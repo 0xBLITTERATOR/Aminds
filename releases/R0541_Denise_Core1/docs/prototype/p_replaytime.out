@@ -1,0 +1,9 @@
+# P-REPLAYTIME (R0541 revision 2, C1): wall time of one am_denise_replay and of one am_denise_take_merge on this host, serial schedule, UNMODIFIED src/machine (HEAD 5f0cb498),
+# gcc (Debian 14.2.0-19) 14.2.0, -O1, ld --wrap of the two functions (p_replaytime.c), CLOCK_MONOTONIC_RAW around each call, 40 fields of each synthetic ROM (p_step.c). Wall time includes any preemption: an UPPER bound.
+# Titles were NOT run (no ROM or diskette is read in a Gate 1 revision); Gate 3 records the same counters on the three titles (ADR-0080 D10.6).
+## run_b
+run_b fields=40 steps=547971 max_lines_in_one_step=585 at_step=88030
+replay: n=12480 mean=578 ns p50=583 p99=667 p99.99=11625 max=23541 ns; take_merge: n=11878 max=84 ns
+## abcd_bpl
+abcd_bpl fields=40 steps=512024 max_lines_in_one_step=1263 at_step=28028
+replay: n=12480 mean=5525 ns p50=6833 p99=7500 p99.99=26125 max=29500 ns; take_merge: n=11218 max=125 ns

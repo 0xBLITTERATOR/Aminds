@@ -1,0 +1,5 @@
+# P-HOSTCLOCK (R0541 revision 2, C1): does the WORKER thread's CPU-time clock stand still while the worker is descheduled?  gcc (Debian 14.2.0-19) 14.2.0, -O1, p_hostclock.c.
+# Two busy threads share CPU 1 (so each runs about half the wall time); core 0 on CPU 0 reads the first one's clock (pthread_getcpuclockid + clock_gettime) every ~1 ms for 400 ms.
+wall elapsed 400 ms; worker CPU clock advanced 199 ms (two busy threads share CPU 1); mean cost of one worker-clock read 1854 ns over 375 reads
+wall elapsed 400 ms; worker CPU clock advanced 199 ms (two busy threads share CPU 1); mean cost of one worker-clock read 1981 ns over 376 reads
+wall elapsed 400 ms; worker CPU clock advanced 199 ms (two busy threads share CPU 1); mean cost of one worker-clock read 2125 ns over 375 reads

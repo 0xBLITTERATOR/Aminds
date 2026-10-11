@@ -1,29 +1,57 @@
-# R0541 - A-Q1: ratifica dell'ADR-0080 (in parole semplici)
+# R0541 - A-Q1 e A-Q2: ratifica dell'ADR-0080 (in parole semplici) - revisione 2
 
-*Nota per la sessione: questa pagina si mostra a Francesco solo dopo il Gate 2 (revisione cieca su Opus, che può ripetersi), come per l'ADR-0079. Il testo di riferimento è `docs/adr_0080.md`; la specifica è `specs/denise_core1_host.md`.*
+*Nota per la sessione: questa pagina si mostra a Francesco solo dopo che il Gate 2 è passato (revisione cieca su Opus; il tentativo 1 è finito FAIL, il tentativo 2 è il prossimo). Il testo di riferimento è `docs/adr_0080.md` (revisione 2); la specifica è `specs/denise_core1_host.md`.*
 
-Hai risposto a Q1-Q6 l'11 ottobre: **S1** (R0541 è la metà "host", R0542 la metà "scheda"), **O1** (la fine del campo si segna nel record e una volta al campo il core 0 aspetta), **Q3 a** (il riassunto `[BF]` dei pixel nell'immagine hash, in R0542), **Q4 a** (si tiene il blocco sulle collisioni), **Q5 sì** (le regole di passaggio delle due sedute, scritte prima), **Q6 Opus** (Gate 2 e 3 su Opus). L'ADR-0080 le applica tutte così come le hai date.
+Hai risposto a Q1-Q6 l'11 ottobre: **S1**, **O1**, **Q3 a**, **Q4 a**, **Q5 sì**, **Q6 Opus**. L'ADR-0080 le applica così come le hai date. Le due domande sono qui sotto, **A-Q2 prima** perché cambia una cosa che avevi già risposto.
 
-## Che cosa ha scoperto il Gate 1 (tre fatti, tutti provati con una prova vera, non letti)
+## Che cosa è successo al Gate 2 (tentativo 1, Opus)
 
-1. **Il problema della fine del campo (F-A) è reale.** Con il codice di oggi, se Denise lavora in ritardo, le righe sono le stesse ma `on_frame` scatta 3 volte su 12 (e 2 su 12 in un altro caso) invece di 12. Con la correzione O1 (il segno nel record, copiato da Denise nella riga) torna a 12, agli stessi passi, anche nel passo che attraversa due campi. La prova è `docs/prototype/p_fa.out`.
-2. **Il problema degli atomici (F-D) è peggio di come lo avevamo scritto.** Con le opzioni della scheda (`-flto`, `-nostdlib`) il flag `-mno-outline-atomics` messo solo sull'unità del blocco, sulla riga di link o come attributo di funzione **non basta**: il link fallisce. Funziona solo il flag su tutta l'immagine. L'ADR lo propone così (sotto `AMINDS_SMP_CORES`, mai quando è spento, quindi l'immagine normale non cambia).
-3. **Un limite dell'host.** Il protocollo di sveglia del lavoratore (`ldaxr` + `wfe`) gira su questo host, ma se si sbaglia l'indirizzo il kernel nasconde il difetto (la sveglia arriva lo stesso, solo più lenta). Quel mutante si ferma quindi con un controllo strutturale, non con un blocco.
+Ha trovato **un difetto che bloccava** (B1) e otto condizioni. Il difetto: nel passo che attraversa la fine di un campo, l'attesa di O1 aspettava solo il record di fine campo; ma lo strumento che produce i file dell'Oracolo mette nel campo tutte le righe consegnate fino alla fine del passo. Così il risultato dipendeva da quanto era veloce il core 1. L'ha dimostrato con una prova vera. Ho corretto tutto nella revisione 2: ho rifatto la prova (ora è identica alla schedula seriale), ho dato ai test sul PC un modo proprio per i tempi limite, ho aggiunto due svuotamenti che mancavano, ho scritto come far girare la suite intera con l'opzione accesa, e ho preparato la ricetta per il passo da 1.155 righe (misurato: 1.170).
 
-## Che cosa decide l'ADR-0080 (in breve)
+**Il freno di ADR-0079 (R-Q3-RETURN, la domanda sulla coda):** il punto (7), i tempi limite, il Gate 2 lo aveva trovato non soddisfatto per il PC. Ora ha una regola propria e lo considero **soddisfatto per il PC**; per la scheda resta una sola conferma da fare in R0542 (il caso peggiore letto sul tripwire). Il Gate 2 tentativo 2 lo riverifica: solo se lo trovasse ancora non soddisfatto la domanda sulla coda tornerebbe a te.
 
-Le celle condivise tra i due core, una per una, con chi scrive e chi legge; la coda di 256 record con gli atomici C11; dove aspetta il core 0 quando la coda è piena (prima del tick del chipset, mai dentro una riga); la fine del campo (O1); il blocco sulle collisioni; i punti dove Paula lavora; gli svuotamenti (reset, cambio del sink video, cambio di classe); i tempi limite Δ = 100 ms e Δ_lock = 1 ms con il calcolo; la prova di vivacità su thread veri del processore del host; **22 mutanti** che devono tutti essere uccisi; e **che cosa eredita R0542** (il lavoratore in assembly, i controlli W1-W9, la coppia PMU, l'immagine hash con `[BF]`, l'immagine del tripwire, le due sedute con le tue regole).
+---
 
-## La domanda
+## A-Q2 - Confermi O1 con il bersaglio dell'attesa corretto? *(è una conferma, con un consiglio)*
 
-**A-Q1.** Ratifichi D1-D15 **e le 29 aggiunte che il Gate 1 ha fatto** oltre al testo del Gate 0 e alle tue risposte? Le aggiunte sono elencate una per una in fondo all'ADR (da (i) a (xxix)), in cinque gruppi:
+**Cosa avevi risposto.** Q2 O1: una volta per campo il core 0 aspetta che Denise abbia rifatto la riga del record di fine campo, poi consegna le righe come fa la schedula seriale.
 
-- **Meccanismo e layout (i-x):** la cella P contiene solo `pub` e il cursore del lavoratore è `replayed_serial`; pool da 256 e anello da 512 *incorporati* (e `am_machine_t` cresce di circa 3,6 MB con l'opzione accesa); allineamento a 128 byte; un secondo flag `den_cores` accanto a `den_defer`; due funzioni di prova solo-test rifiutate su una macchina cores; il nuovo `am_cores.c`; la prova generale del limite dell'anello; il flag di overflow letto a fine passo; il segno di fine campo nel byte di riempimento del record (non nel digest, quindi gli hash delle barriere non cambiano) e **il segno nel log preso dalla riga su tutte le schedule**; l'attesa è per l'ultimo record di wrap del passo.
-- **Opzioni e build (xi-xv):** `AM_CORES_SWITCH` separato; la libreria host `aminds_machine_cores` e l'opzione `AMINDS_MACHINE_CORES` (tutta la suite contro la macchina accesa, come seduta del Gate 4); i nomi e i rifiuti delle opzioni della scheda (di R0542); **il flag image-wide** e il blocco che nomina il proprietario; R0541 si può unire a `main` al freeze perché con l'opzione spenta nessuna immagine cambia (R0542 resta su un ramo).
-- **Attese, svuotamenti, tempi (xvi-xx):** il nuovo stato `AM_ERROR_WORKER_STALLED` e la riga `FATAL`; la tabella dei sei punti; lo svuotamento in sette punti, **compreso il cambio del sink video (F-C)**; i predicati P1-P3; Δ e Δ_lock.
-- **Prove e test (xxi-xxv):** 22 mutanti (i 15 del Gate 0, uno riscritto, sette nuovi); il progetto della prova con thread veri (thread su CPU diverse, "INVALIDO" con meno di due CPU, TSAN come secondo controllo); **l'ipotesi A-T sul trascritto dei sink** (da attaccare al Gate 2) e il suo limite; il protocollo di sveglia nel test e il controllo strutturale; il nuovo `check_cores_structure.sh`, l'ordine dei commit del Gate 3 (E-LPROF per primo, T-FA per secondo), la registrazione nel CMake.
-- **Registro e numerazione (xxvi-xxix):** le righe di ADR-0079 che dicevano "Gate 3/4 di R0541" per cose di scheda passano a R0542; cinque righe nuove; le righe Amends 1-15 (la prima è un *emendamento* dell'ADR-0066 D3, cioè O1 come l'hai risposto, le altre annotazioni); l'elenco esatto di ciò che eredita R0542, compresa la regola di `[BF]` (uguale byte per byte al `frame_hash` dell'esportatore, con `vpos` 0 per le righe segnate da un'istruzione RESET); le regole delle sedute ripetute alla lettera da Q5 (nessun cambiamento voluto).
+**Cosa cambia, e perché.** L'esportatore non chiude il campo nel momento in cui finisce: lo chiude *dopo il passo*, e conta in quel campo tutte le righe consegnate fino alla fine del passo, anche quelle chiuse dopo il cambio di campo nello stesso passo. Se il core 0 aspetta solo il record di fine campo, quante di quelle righe sono arrivate dipende dal core 1: due esecuzioni darebbero risultati diversi, e diversi dal Riferimento. Nella prova sintetica le due righe di campo venivano 624 e 312 invece di 789 e 147; in *State of the Art* sono 3.916 righe di campo su 12.800 di questo tipo. **Correzione:** l'attesa (sempre una sola, a fine passo, solo nel passo che attraversa un campo) aspetta **tutti i record chiusi in quel passo**, non solo quello di fine campo. Provato: 789 e 147, identico alla schedula seriale (anche nel caso del campo fermo).
 
-**Opzioni di risposta:** *sì a tutti i gruppi* (come hai fatto per l'ADR-0079); oppure indica i numeri che vuoi togliere. Se togli (ii) (pool incorporato) l'ADR torna a me per tornare al pool in memoria del chiamante; se togli (xiv) il flag image-wide va riscritto (resta il blocco senza RMW di Peterson, nelle Alternative); le altre si possono togliere senza riscrivere altro.
+**Cosa non cambia.** O1 resta O1 (segno nel record, copiato da Denise nella riga, una sola attesa, consegna nello stesso passo). **Il costo è lo stesso**: una attesa per passo che attraversa un campo; in *Capricorn One*, il titolo del tripwire, è identica; il margine di ADR-0079 regge. Nessun consumatore cambia. Niente torna al Gate 0.
+
+**Opzioni.** **(a)** confermare O1 col bersaglio corretto. **(b)** tornare a Q2 e scegliere O2 (le righe restano in ritardo e ogni consumatore le ordina da sé): cambia lo strumento dell'Oracolo e la presentazione della scheda; non consigliata.
+
+**Risposta suggerita:** *"A-Q2: (a)."*
+
+---
+
+## A-Q1 - Ratifichi D1-D15 e le 40 aggiunte?
+
+Le prime 29 le conosci già (revisione 1; cambiano solo le righe segnate con *). Le altre 11 sono nuove: sono **decisioni della revisione 2** che né il Gate 0 né le tue risposte contenevano. Sono elencate una per una in fondo all'ADR.
+
+**Le 29 della revisione 1 (in breve):**
+- **Meccanismo e layout (i-x):** cella P con il solo `pub`; pool da 256 e anello da 512 incorporati (`am_machine_t` cresce di circa 3,6 MB con l'opzione accesa); allineamento a 128 byte; il flag `den_cores`; `am_cores.c`; il limite dell'anello dimostrato; il flag di overflow letto a fine passo; il segno di fine campo nel record e **preso dalla riga su tutte le schedule**; * l'attesa di fine campo (la (x) è sostituita dalla (xxx)).
+- **Opzioni e build (xi-xv):** `AM_CORES_SWITCH` separato; la libreria host e l'opzione per la suite intera; le opzioni della scheda (di R0542); il flag image-wide `-mno-outline-atomics`; R0541 si può unire a `main` al freeze.
+- **Attese, svuotamenti, tempi (xvi-xx):** `AM_ERROR_WORKER_STALLED` e la riga `FATAL`; * la tabella dei punti (ora sette); * gli svuotamenti (ora nove); i predicati P1-P3; Δ = 100 ms e Δ_lock = 1 ms per la scheda.
+- **Prove e test (xxi-xxv):** * 25 mutanti (erano 22); il progetto della prova con thread veri; * l'ipotesi A-T (corretta); il protocollo di sveglia nel test; `check_cores_structure.sh` e l'ordine dei commit.
+- **Registro (xxvi-xxix):** le righe passate a R0542; le righe Amends 1-16 (la prima emenda *due* frasi dell'ADR-0066 D3); * la regola di `[BF]`; le regole delle sedute ripetute alla lettera.
+
+**Le 11 nuove (xxx-xl):**
+- **(xxx)** L'attesa di fine campo aspetta tutti i record chiusi nel passo (è l'A-Q2). L'ADR-0066 D3 ha un'altra frase (`0066:115`) che viene superata.
+- **(xxxi)** **Tempi limite sul PC**: Δ e Δ_lock della scheda non vanno bene su un thread Linux, che può essere sospeso. Sul PC il tempo si misura sul **tempo di CPU del lavoratore** (1 s e 100 ms): un lavoratore sospeso non lo fa avanzare, quindi un `FATAL` sul PC è sempre un difetto vero, mai un ritardo del sistema; e un controllo a parte (60 s senza progressi) distingue "il lavoratore ha bruciato CPU senza progredire" (errore) da "il sistema non l'ha mai eseguito" (prova INVALIDA, da ripetere).
+- **(xxxii)** Due attese in più: **svuotamento prima di cambiare la finestra di copia** (`am_bus_present_window`) e **fermata ordinata** (`am_machine_cores_stop`); `am_machine_shutdown` rifiuta se i core sono attivi. Le attese sono ora nove.
+- **(xxxiii)** Una frase che mancava: la riga prestata ai sink non passa mai da un core all'altro.
+- **(xxxiv)** La suite intera con l'opzione accesa gira con **`ulimit -s 65536`** (64 MiB) perché la macchina è ~5,06 MB e alcuni test ne mettono tre sullo stack. Nessun test viene modificato o saltato; prima si verifica che con 8 MiB i due test crashino (controllo negativo).
+- **(xxxv)** "Un replay peggiore di Δ/100 (1 ms) è un difetto", letto da R0542 sulla scheda (c'era già, ma non nell'elenco).
+- **(xxxvi)** Una settima regola per W9 (le istruzioni esclusive solo nelle funzioni del blocco).
+- **(xxxvii)** Il contatore `mw` (attese di merge), e `rcm` solo sul PC.
+- **(xxxviii)** **Due librerie sul PC**: la prova ε = 0 e quelle di vivacità girano su quella **senza** `AM_CORES_SWITCH`, cioè con lo stesso codice delle immagini consegnate; la sola prova dello switch usa l'altra. Così la prova sulle immagini consegnate non poggia più su codice che quelle non hanno.
+- **(xxxix)** **`[BF]` segue le righe F dell'esportatore** (una per ogni passo in cui `on_frame` scatta, numerata in ordine), non "una per campo": il tuo Q3 (a) cambia di grana, non di scopo.
+- **(xl)** L'ipotesi A-T corretta (il passo in cui arriva una riga è invisibile solo se non scatta `on_frame`); l'ordine esatto delle chiamate si confronta fino a 511 righe (prima 400, senza spiegazione); la ricetta del passo da 1.155 righe (quattro canali: misurato 1.170).
+
+**Opzioni di risposta:** *sì a tutti i gruppi*; oppure indica i numeri da togliere. Se togli (ii) l'ADR torna a me per il pool in memoria del chiamante; se togli (xiv) va riscritto il blocco (resta Peterson, nelle Alternative); (xxxi) e (xxxviii) non si possono togliere senza riaprire la prova di vivacità sul PC; le altre si possono togliere senza riscrivere altro.
+
+**Risposta suggerita:** *"A-Q1: sì a tutte le aggiunte, (i)-(xl)."*
 
 **Il Gate 2 può far cambiare questa pagina**: se trova aggiunte che mancano, le aggiungo all'elenco prima di mostrartela.

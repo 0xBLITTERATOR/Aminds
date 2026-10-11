@@ -9,6 +9,7 @@
 #   checkw  a passage present in a file of THIS release's working tree (the ADR, the spec, the prototype outputs)
 #   checkn  a phrase ABSENT from a file of this release's working tree (an old claim withdrawn)
 #   checkg  a git fact
+#   checkq  [revision 2] a count computed from a repository file at the base commit (golden manifests)
 set -u
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT="$(cd "$HERE/../../../.." && pwd)"
@@ -24,6 +25,7 @@ checkw() { N=$((N+1)); local n; n="$(printf '%s' "$2" | tr -d '*`' | tr -s ' ')"
   if plain < "$REL/$1" | LC_ALL=C /bin/grep -a -q -F -- "$n"; then echo "  [PASS] $1: \"$2\""; else echo "  [FAIL] $1 does NOT contain: \"$2\""; FAIL=1; fi; }
 checkn() { N=$((N+1)); local n; n="$(printf '%s' "$2" | tr -d '*`' | tr -s ' ')"
   if plain < "$REL/$1" | LC_ALL=C /bin/grep -a -q -F -- "$n"; then echo "  [FAIL] $1 CONTAINS (claimed absent): \"$2\""; FAIL=1; else echo "  [PASS] $1 does not contain \"$2\" (absent, as claimed)"; fi; }
+checkq() { N=$((N+1)); local got; got="$(git -C "$ROOT" show "$BASE_COMMIT:$1" 2>/dev/null | awk "$2" | wc -l | tr -d " ")"; if [ "$got" = "$3" ]; then echo "  [PASS] $1: $4 = $got"; else echo "  [FAIL] $1: $4 = $got, expected $3"; FAIL=1; fi; }
 checkg() { N=$((N+1)); local d="$1"; shift; if git -C "$ROOT" "$@" >/dev/null 2>&1; then echo "  [PASS] git $*: $d"; else echo "  [FAIL] git $*: $d"; FAIL=1; fi; }
 
 echo "=== git facts ==="
@@ -138,16 +140,101 @@ checkw docs/adr_0080.md "the compile option is \`-mno-outline-atomics\`, applied
 checkw docs/adr_0080.md "Delta = 100 ms = 5,400,000 ticks = 150,714,000 cycles; Delta_lock = 1 ms = 54,000 ticks"
 checkw docs/adr_0080.md "R0541: Q1 S1, Q2 O1, Q3 a, Q4 a, Q5 sì, Q6 Opus."
 checkw docs/adr_0080.md "**Gates 2 and 3 run on Opus"
-checkw docs/adr_0080.md "twenty-two mutants"
+checkw docs/adr_0080.md "twenty-five mutants"
 checkw specs/denise_core1_host.md "e010e31a398619ac"
 checkw specs/denise_core1_host.md "**Gates 2 and 3 on Opus, Gates 0, 1, 4, 5 on Sonnet**"
 checkw specs/denise_core1_host.md "The first Gate 3 commit deletes E-LPROF and nothing else"
-# every A-Q1 addition is present: (i) .. (xxix)
-for r in i ii iii iv v vi vii viii ix x xi xii xiii xiv xv xvi xvii xviii xix xx xxi xxii xxiii xxiv xxv xxvi xxvii xxviii xxix; do checkw docs/adr_0080.md "- **($r)**"; done
-# every mutant row 1..22 is present in D13
-for k in $(seq 1 22); do checkw docs/adr_0080.md "| $k | "; done
+# every A-Q1 addition is present: (i) .. (xl) (revision 2: xxx-xl)
+for r in i ii iii iv v vi vii viii ix x xi xii xiii xiv xv xvi xvii xviii xix xx xxi xxii xxiii xxiv xxv xxvi xxvii xxviii xxix xxx xxxi xxxii xxxiii xxxiv xxxv xxxvi xxxvii xxxviii xxxix xl; do checkw docs/adr_0080.md "- **($r)**"; done
+# every mutant row 1..25 is present in D13 (revision 2: 23-25)
+for k in $(seq 1 25); do checkw docs/adr_0080.md "| $k "; done
 # claims withdrawn
 checkn docs/adr_0080.md "P holds \`pub\`, \`mode\` and \`epoch\`"
+
+echo "=== REVISION 2 (Gate 2 attempt 1): the exporter, the golden manifests, the code the review cites, the new records ==="
+# the exporter closes its field AFTER the step (B1)
+checkc tools/refexport/refexport.c "int      field_done;           /* set by on_frame                       */"
+checkc tools/refexport/refexport.c "if (s->field_done) {"
+checkc tools/refexport/refexport.c "snprintf(line, sizeof line, \"F %u %016llx %016llx %u %u %d\\n\", (unsigned)s->field, (unsigned long long)s->frame_hash, (unsigned long long)s->audio_hash, (unsigned)s->audio_samples, (unsigned)s->frame_lines, same);"
+checkc tools/refexport/refexport.c "rx_pending = 1;"
+checkr docs/adr/0066-denise-process.md "the frame hash and the rows file of a consumer that may receive rows after the wrap (cores) close when a row of a later field arrives in serial order"
+# the golden manifests: the Oracle's own per-field line counts (C8 Family A)
+checkq golden/state_of_the_art/manifest.txt '$1=="F" && $6!=312 && $6!=313' 3916 "State of the Art F lines with frame_lines not 312 or 313"
+checkq golden/state_of_the_art/manifest.txt '$1=="F"' 12800 "State of the Art F lines"
+checkq golden/capricorn_one/manifest.txt '$1=="F" && $6!=312 && $6!=313' 0 "Capricorn One F lines with frame_lines not 312 or 313"
+checkq golden/workbench_13/manifest.txt '$1=="F" && $6!=312 && $6!=313' 0 "Workbench 1.3 F lines with frame_lines not 312 or 313"
+# C2: the present_window and shutdown code
+checkc src/machine/am_bus.c "if (log->draining || log->row_w != log->row_r) return AM_ERROR_INVALID_ARGUMENT;"
+checkc src/machine/am_bus.c "if (log->win_pers != 0u) {                        /* a range is declared (A1.D1) */"
+checkc src/machine/am_machine.c "(void)am_drive_flush(&machine->drive);"
+checkc src/machine/am_machine.c "machine->initialized = 0;"
+checkc include/aminds/am_present.h "#define AM_PRES_ROWS            512u"
+# C4: the frames on the stack
+checkc tests/machine/test_machine_timed_bus.c "am_machine_t once = {0};"
+checkc tests/machine/test_machine_timed_bus.c "am_machine_t twice = {0};"
+checkc tests/machine/test_timing_master_clock.c "am_machine_t ntsc = {0};"
+# C5: run B is the largest BLTSIZE
+checkc releases/R0528_Presentation/tests/host/synth_rom.h "rom_nasty_blit(&a, 0x0000u);                               /* 1024 x 64 words: about 1.85 fields */"
+# the review and its evidence
+checkw docs/gate2_review_attempt1.md "**FAIL**, on one BLOCKING finding."
+checkw docs/gate2_review_attempt1.md "serial logged | 789 lines, \`865059faef2340a2\`"
+checkw docs/gate2_attempt1_evidence/out_o1w_cores_run_b.txt "F 5 step=88030 hash=7029051091333c33 lines=624"
+checkw docs/gate2_attempt1_evidence/out_o1all_cores_run_b.txt "F 5 step=88030 hash=865059faef2340a2 lines=789"
+checkw docs/gate2_attempt1_evidence/out_base_serial_run_b.txt "F 6 step=94697 hash=5a2f0dec5ff9279a lines=147"
+# P-FA rev 2 (this revision's run)
+P=docs/prototype
+checkw $P/p_fa_rev2.out "# rom=run_b: WRAP_ALL F lines IDENTICAL to the serial logged schedule's"
+checkw $P/p_fa_rev2.out "# rom=run_b: WRAP_ONLY F lines DIFFER from the serial logged schedule's"
+checkw $P/p_fa_rev2.out "# rom=parked: WRAP_ALL F lines IDENTICAL to the serial logged schedule's"
+checkw $P/p_fa_rev2.out "mode=cores-like(wrap-only) rom=run_b F_lines=11 total=1d8b2731da98074a"
+checkw $P/p_fa_rev2.out "mode=cores-like rom=run_b F_lines=11 total=743b9096bde2dc90"
+checkw $P/p_fa_rev2.out "F 5 step=88030 hash=7029051091333c33 lines=624"
+checkw $P/p_fa_rev2.out "F 5 step=88030 hash=865059faef2340a2 lines=789"
+checkw $P/p_fa_rev2.out "F 1 step=28022 hash=cf24218eaee3e306 lines=390"
+checkw $P/p_fa_rev2.out "# run S: WRAP_ALL F lines IDENTICAL to the serial logged schedule's"
+checkw $P/p_fa_rev2.out "# run S: WRAP_ONLY F lines DIFFER from the serial logged schedule's (390/234 become 312/312)"
+checkw $P/p_fa_rev2.out "is reproduced byte for byte"
+# P-STEP, P-REPLAYTIME, P-HOSTCLOCK
+checkw $P/p_step.out "run_b fields=20 steps=264675 max_lines_in_one_step=585 at_step=88030"
+checkw $P/p_step.out "abcd fields=20 steps=232944 max_lines_in_one_step=1170 at_step=28022"
+checkw $P/p_step.out "abcd_bpl fields=20 steps=228728 max_lines_in_one_step=1263 at_step=28028"
+checkw $P/p_replaytime.out "replay: n=12480 mean=578 ns p50=583 p99=667 p99.99=11625 max=23541 ns; take_merge: n=11878 max=84 ns"
+checkw $P/p_replaytime.out "replay: n=12480 mean=5525 ns p50=6833 p99=7500 p99.99=26125 max=29500 ns; take_merge: n=11218 max=125 ns"
+checkw $P/p_hostclock.out "worker CPU clock advanced 199 ms (two busy threads share CPU 1)"
+checkw $P/wake.out "real: 2000000 rounds, payload mismatches 0, 0.02 s"
+checkw $P/wake.out "mutant: 2000000 rounds, payload mismatches 0, 0.17 s"
+# the ADR and the spec state what revision 2 decided
+checkw docs/adr_0080.md "## Revision log"
+checkw docs/adr_0080.md "revision 2 (R0541 Gate 1 revision after Gate 2 attempt 1"
+checkw docs/adr_0080.md "waits (\`WAIT_WRAP\`, the deadline name \`wrap\`) for \`replayed_serial >= closed_through\`, where \`closed_through = den_serial - 1\`"
+checkw docs/adr_0080.md "*Why the wrap record alone is wrong*"
+checkw docs/adr_0080.md "**3,916 of *State of the Art*'s 12,800 F lines with \`frame_lines\` other than 312 or 313**"
+checkw docs/adr_0080.md "624 / 312 (\`7029051091333c33\`), total \`1d8b2731da98074a\` against \`743b9096bde2dc90\`"
+checkw docs/adr_0080.md "**D3.6 The lend across cores"
+checkw docs/adr_0080.md "\`ulimit -s 65536\`"
+checkw docs/adr_0080.md "6. **The host's deadline rule [rev 2: C1; an addition, A-Q1 (xxxi)].**"
+checkw docs/adr_0080.md "**a host \`FATAL cores-stall\` under this rule is a finding, never a timing artefact**"
+checkw docs/adr_0080.md "Delta_h = 1 s and Delta_lock_h = 100 ms of worker CPU time"
+checkw docs/adr_0080.md "| 8 [rev 2: C2 (a)] | **\`am_bus_present_window\`**"
+checkw docs/adr_0080.md "| 9 [rev 2: C2 (b)] | **machine teardown**"
+checkw docs/adr_0080.md "1,170 lines closed by one step, measured"
+checkw docs/adr_0080.md "**A-Q2 - Does he confirm O1 with the corrected wait target?"
+checkw docs/adr_0080.md "**The cost is unchanged** in order and bound"
+checkw docs/adr_0080.md "R-K-WORST-REPLAY"
+checkw docs/adr_0080.md "T-WAKE-LAT"
+checkw docs/adr_0080.md "The order of calls inside a step is therefore compared exactly for steps of at most 511 lines"
+checkw specs/denise_core1_host.md "## Revision log"
+checkw specs/denise_core1_host.md "### 3.11 T-TEARDOWN"
+checkw specs/denise_core1_host.md "### 3.12 T-WAKE-LAT"
+checkw specs/denise_core1_host.md "**CS10 [rev 2: C6 (iv)]**"
+checkw specs/denise_core1_host.md "the exporter's own accumulation"
+checkw specs/denise_core1_host.md "run S"
+checkw specs/denise_core1_host.md "negative control"
+# claims withdrawn by revision 2 (absent from the ADR and the spec)
+checkn docs/adr_0080.md "waits (\`WAIT_WRAP\`, the deadline name \`wrap\`) for \`replayed_serial >= wrap_serial\`"
+checkn docs/adr_0080.md "call order exact for steps up to 400 lines"
+checkn specs/denise_core1_host.md "(\`rom_nasty_blit\` with a larger BLTSIZE, a test size and not a bound)"
+checkn specs/denise_core1_host.md "a clock hook on \`CLOCK_MONOTONIC\`, \`delta\` = 100 ms"
 
 echo
 if [ $FAIL = 0 ]; then echo "ALL QUOTATIONS PRESENT ($N checks)"; else echo "SOME QUOTATIONS MISSING ($N checks)"; exit 1; fi

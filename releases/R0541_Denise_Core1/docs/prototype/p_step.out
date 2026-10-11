@@ -1,0 +1,6 @@
+# P-STEP (R0541 revision 2, C5): lines closed by ONE am_machine_step (the growth of bus.den_serial across the step), on the UNMODIFIED src/machine at HEAD 5f0cb498.
+# Host aarch64, gcc (Debian 14.2.0-19) 14.2.0, -O1 -std=c11, serial schedule, R0528's synth_rom.h; source p_step.c. 'abcd' = BLTCON0 0x0FCA (channels A,B,C,D, minterm 0xCA), BLTSIZE 0x0000 (1024 x 64 words), 20 fields.
+# 'abcd_bpl' = the same blit plus one lowres bitplane (BPLCON0 0x1200, DDF 0x38-0xD0, BPL1PT 0x60000, DMACON BPLEN). The ROM is a synthetic 256 KB program written by the test; no ROM, ADF or firmware bytes.
+run_b fields=20 steps=264675 max_lines_in_one_step=585 at_step=88030
+abcd fields=20 steps=232944 max_lines_in_one_step=1170 at_step=28022
+abcd_bpl fields=20 steps=228728 max_lines_in_one_step=1263 at_step=28028

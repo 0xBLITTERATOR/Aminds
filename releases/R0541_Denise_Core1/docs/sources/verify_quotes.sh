@@ -145,6 +145,11 @@ checkf arithmetic.out "a +-1 tick read at each of 160 field ends is <= 1.85e-06 
 checkf arithmetic.out "wrap wait (O1): one replay at p50 48128-56320 cycles once a field = 154-181 cycles a line"
 check40 stack_usage_denise.out "den_replay_range 176 static"
 
+echo "=== annotations of R0541 revision 2 (Gate 2 attempt 1, B1/C8): what the exporter does, at the Gate 0 base ==="
+checkr tools/refexport/refexport.c "if (s->field_done) {"
+checkr tools/refexport/refexport.c "snprintf(line, sizeof line, \"F %u %016llx %016llx %u %u %d\\n\", (unsigned)s->field, (unsigned long long)s->frame_hash, (unsigned long long)s->audio_hash, (unsigned)s->audio_samples, (unsigned)s->frame_lines, same);"
+checkr docs/adr/0066-denise-process.md "close when a row of a later field arrives in serial order"
+
 echo "=== git facts ==="
 checkg "the base commit exists" cat-file -e "$BASE^{commit}"
 checkg "the machine tree is the Reference's (R0540's identity, D7.1)" diff --quiet 8aa205e5 40be259d -- src/machine include/aminds
