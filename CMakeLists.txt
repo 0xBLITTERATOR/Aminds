@@ -71,6 +71,47 @@ target_include_directories(aminds_machine PUBLIC include)
 # R0401 - see the note at add_executable(amcheck) above.
 target_link_libraries(amcheck PRIVATE aminds_machine)
 
+# --- R0541 (ADR-0080 D2.3, RATIFIED by Francesco 2026-10-11, "A-Q2: (a); A-Q1: sì a tutti i gruppi."; specs/denise_core1_host.md 2.7,
+# 2.9) - THE CORES LIBRARIES. The same sources plus src/machine/am_cores.c, compiled with AM_CORES (Denise's replay on a worker; default
+# images never define it, D2.1). Three -D sets, each a PUBLIC definition so that no consumer is compiled without the layout the library
+# has (N-10): aminds_machine_cores (AM_CORES: every cores proof but T-SWITCH, the Oracle runs, refexport_cores), aminds_machine_cores_switch
+# (AM_CORES AM_CORES_SWITCH: T-SWITCH alone), aminds_machine_cores_check (AM_CORES AM_CORES_CHECK, the test-only predicate checks: T-LIVE,
+# T-STALL and T-QUEUE (d) alone). On an aarch64 host they are built with -mno-outline-atomics, so the collision lock is the ldaxr/stxr loop
+# the Cortex-A72 runs (D5.3); aminds_machine_cores_check_outline is the check library WITHOUT it, for T-LIVE's one run on the default form.
+# The option AMINDS_MACHINE_CORES (default OFF) builds aminds_machine itself with AM_CORES, for the whole frozen suite against the ON machine
+# (Gate 4 (c), releases/R0541_Denise_Core1/tests/host/run_suite_cores_on.sh; not part of verify).
+option(AMINDS_MACHINE_CORES "R0541 (ADR-0080 D2.3): build aminds_machine with AM_CORES, for the ON-suite sitting; OFF = the default library" OFF)
+get_target_property(R0541_MACHINE_SOURCES aminds_machine SOURCES)
+include(CheckCCompilerFlag)
+set(R0541_ATOMICS_FLAG "")
+if(CMAKE_SYSTEM_PROCESSOR MATCHES "aarch64|arm64")
+    check_c_compiler_flag(-mno-outline-atomics R0541_HAVE_NO_OUTLINE_ATOMICS)
+    if(R0541_HAVE_NO_OUTLINE_ATOMICS)
+        set(R0541_ATOMICS_FLAG -mno-outline-atomics)
+    endif()
+endif()
+foreach(_v cores cores_switch cores_check cores_check_outline)
+    add_library(aminds_machine_${_v} STATIC ${R0541_MACHINE_SOURCES} src/machine/am_cores.c)
+    target_include_directories(aminds_machine_${_v} PUBLIC include)
+endforeach()
+target_compile_definitions(aminds_machine_cores PUBLIC AM_CORES)
+target_compile_definitions(aminds_machine_cores_switch PUBLIC AM_CORES AM_CORES_SWITCH)
+target_compile_definitions(aminds_machine_cores_check PUBLIC AM_CORES AM_CORES_CHECK)
+target_compile_definitions(aminds_machine_cores_check_outline PUBLIC AM_CORES AM_CORES_CHECK)
+target_compile_options(aminds_machine_cores PRIVATE ${R0541_ATOMICS_FLAG})
+target_compile_options(aminds_machine_cores_switch PRIVATE ${R0541_ATOMICS_FLAG})
+target_compile_options(aminds_machine_cores_check PRIVATE ${R0541_ATOMICS_FLAG})
+set(R0541_FLAGS_cores "aminds_machine_cores: AM_CORES ${R0541_ATOMICS_FLAG} ${CMAKE_BUILD_TYPE} ${CMAKE_C_COMPILER_ID} ${CMAKE_C_COMPILER_VERSION}")
+set(R0541_FLAGS_cores_switch "aminds_machine_cores_switch: AM_CORES AM_CORES_SWITCH ${R0541_ATOMICS_FLAG} ${CMAKE_BUILD_TYPE} ${CMAKE_C_COMPILER_ID} ${CMAKE_C_COMPILER_VERSION}")
+set(R0541_FLAGS_cores_check "aminds_machine_cores_check: AM_CORES AM_CORES_CHECK ${R0541_ATOMICS_FLAG} ${CMAKE_BUILD_TYPE} ${CMAKE_C_COMPILER_ID} ${CMAKE_C_COMPILER_VERSION}")
+set(R0541_FLAGS_cores_check_outline "aminds_machine_cores_check_outline: AM_CORES AM_CORES_CHECK (outline atomics, the compiler's default) ${CMAKE_BUILD_TYPE} ${CMAKE_C_COMPILER_ID} ${CMAKE_C_COMPILER_VERSION}")
+if(AMINDS_MACHINE_CORES)
+    target_sources(aminds_machine PRIVATE src/machine/am_cores.c)
+    target_compile_definitions(aminds_machine PUBLIC AM_CORES)
+    target_compile_options(aminds_machine PRIVATE ${R0541_ATOMICS_FLAG})
+endif()
+message(STATUS "R0541 cores libraries: ${R0541_ATOMICS_FLAG}; aminds_machine with AM_CORES: ${AMINDS_MACHINE_CORES}")
+
 # --- R0103 CPU Memory API const Correctness -----------------------------
 # am_cpu_execute_instruction and every opcode handler's own `memory`
 # parameter changed from `const am_memory_t *` to `am_memory_t *`,
@@ -3643,6 +3684,12 @@ add_executable(test_cores_fa ${R0541_TESTS}/test_cores_fa.c)
 target_include_directories(test_cores_fa PRIVATE ${R0528_TESTS} ${R0541_TESTS})
 target_link_libraries(test_cores_fa PRIVATE aminds_machine)
 add_test(NAME cores_fa COMMAND test_cores_fa)
+add_executable(test_cores_layout ${R0541_TESTS}/test_cores_layout.c)
+target_include_directories(test_cores_layout PRIVATE ${R0528_TESTS} ${R0541_TESTS})
+target_link_libraries(test_cores_layout PRIVATE aminds_machine_cores)
+target_compile_definitions(test_cores_layout PRIVATE "R0541_LIB_FLAGS=\"${R0541_FLAGS_cores}\"" "R0541_SRC=\"${CMAKE_SOURCE_DIR}\"")
+add_test(NAME cores_layout COMMAND test_cores_layout)
+add_test(NAME cores_off_preprocessed_identity COMMAND bash ${R0541_TESTS}/off_preprocessed_identity.sh)
 add_test(NAME cores_offbuild_identity COMMAND bash ${R0541_TESTS}/offbuild_identity.sh check)
 add_test(NAME cores_elprof_deletion_identity COMMAND bash ${R0541_TESTS}/elprof_deletion_identity.sh check 09558f1d)
 set_tests_properties(cores_offbuild_identity cores_elprof_deletion_identity PROPERTIES DISABLED TRUE)
@@ -4250,6 +4297,10 @@ add_custom_target(verify
     COMMAND python3 -I -B ${CMAKE_SOURCE_DIR}/releases/R0540_Cores_Allocation/tests/host/reference_sitting_rule.py --selftest
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0541 T-FA - the field's end (F-A): the late-replay driver against the serial logged schedule, run B and the parked loop, ADR-0080 D7..."
     COMMAND $<TARGET_FILE:test_cores_fa>
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0541 T-LAYOUT - the cores layout: cells on 128, no 64-byte line holds two owners' words, ADR-0080 D3.3..."
+    COMMAND $<TARGET_FILE:test_cores_layout>
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0541 the OFF identity - src/machine and include/aminds preprocess to the post-deletion text with AM_CORES undefined, SPEC 7.2 (a)..."
+    COMMAND bash ${R0541_TESTS}/off_preprocessed_identity.sh
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0461 display window - the presented rectangle vs the model own gate, ADR-0058 D7..."
     COMMAND $<TARGET_FILE:test_display_window>
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0461 window single-spelling check - the four numbers live once, in am_chipset.h..."
@@ -4369,6 +4420,6 @@ add_custom_target(verify
             test_swap_unit test_swap_crossing test_swap_seq test_swap_diff
             test_denise_unit test_denise_record_machine r0526_reentry
             test_irq_level test_irq_level_ref test_irq_chain test_irq_chain_ref
-            test_irq_copper test_irq_copper_ref test_cores_fa
+            test_irq_copper test_irq_copper_ref test_cores_fa test_cores_layout
             test_lost_pred test_lost_pred_ref test_lost_run test_lost_run_ref
 )

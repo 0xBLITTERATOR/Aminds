@@ -137,8 +137,14 @@ fi
 # type and so DROPPED the member from the list WITHOUT a failure (the check then still reported PASS over fewer fields: den_line,
 # den_code and den_spr were the three). The prefix is stripped first; and a declaration that yields no member name at all is now
 # a FAILURE, not a silent omission (the guard after the loop), so that the next form this parser cannot read is loud.
+# R0541 (ADR-0080 D3.3, RATIFIED by Francesco 2026-10-11, "A-Q2: (a); A-Q1: sì a tutti i gruppi."; amended where it lives because a ratified
+# rule changed the header): am_denise_t has two forms, the cores layout under AM_CORES (its cells D, R and A anonymous structs, the cell
+# words _Atomic) and the base's under #else. BOTH are read: every line of every typedef of the struct, the typedef lines themselves, the
+# anonymous struct braces and the _Atomic qualifier dropped. Any other form still fails as unparsed.
 decls=$(printf '%s\n' "$denh" | sed -n '/^typedef struct am_denise {/,/^} am_denise_t;/p' \
-         | sed '1d;$d' | sed -E 's/_Alignas\([^)]*\)[[:space:]]*//g' | sed -E 's/\[[^]]*\]//g' | tr ';' '\n')
+         | grep -vE '^(typedef struct am_denise \{|\} am_denise_t;)' | grep -vE '^[[:space:]]*(struct[[:space:]]*\{|\};)[[:space:]]*$' \
+         | sed -E 's/_Atomic[[:space:]]+//g' \
+         | sed -E 's/_Alignas\([^)]*\)[[:space:]]*//g' | sed -E 's/\[[^]]*\]//g' | tr ';' '\n')
 names_of() { printf '%s\n' "$1" | sed -E 's/^[[:space:]]*(const[[:space:]]+)?[a-zA-Z_0-9]+[[:space:]]+//' | tr ',' '\n' \
          | sed -E 's/[[:space:]*]//g' | grep -E '^[a-zA-Z_][a-zA-Z0-9_]*$'; }
 fields=$(names_of "$decls" | sort -u)
@@ -161,7 +167,10 @@ EOF_DECLS
 # the replay's RESET latch reset_instr_seen: set by a RESET_INSTR entry, which
 # calls am_denise_reset in the middle of a replay, and cleared at the replay's
 # end, so it is NOT reset there, by the cursor's precedent
-except=' initialized ring ring_w ring_r rows_produced rows_dropped ring_overflow cont_serial cont_hpos cont_n replayed_serial reset_instr_seen clx_cpf_lut clx_sp_lut '
+# R0541 (ADR-0080 D5.2): two members of the cores layout are excepted by name as well - the collision lock's word (never reset: the reset's
+# own clear of the accumulators runs inside the lock) and lock_me, the holder the replaying core names (set by the worker and by init, like
+# the continuation's cursor not a register the guest can reset)
+except=' initialized ring ring_w ring_r rows_produced rows_dropped ring_overflow cont_serial cont_hpos cont_n replayed_serial reset_instr_seen clx_cpf_lut clx_sp_lut lock lock_me '
 missing=""
 for f in $fields; do
     case "$except" in *" $f "*) continue;; esac

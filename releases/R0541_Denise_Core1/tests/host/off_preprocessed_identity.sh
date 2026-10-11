@@ -1,0 +1,62 @@
+#!/usr/bin/env bash
+#
+# R0541 (specs/denise_core1_host.md 7.2 (a), check CS7; ADR-0080 D2.1, RATIFIED by Francesco 2026-10-11, "A-Q2: (a); A-Q1: sì a tutti i
+# gruppi.") - WITH AM_CORES UNDEFINED, src/machine AND include/aminds PREPROCESS TO THE POST-DELETION TEXT. For every src/machine/*.c, and
+# for every include/aminds/*.h through a one-line includer, `gcc -std=c17 -E -P -I include` at the base (Gate 3 commit 1, 09558f1d: the
+# release base is the wrong comparison because removing am_line_profile.h's include changes the preprocessed text, N9) and in the tree
+# checked are byte-identical after removing blank lines; a file that is new in the tree (am_cores.c, am_cores.h) preprocesses to nothing.
+# With --objects also 7.2 (b): every src/machine object compiled -std=c17 -O2 -g0 -ffile-prefix-map at the base and in the tree, sha256 equal.
+# The tree checked is the working tree (tracked and untracked files under src/machine and include/aminds).
+# Usage: bash off_preprocessed_identity.sh [--objects] [repo-root]
+set -u
+OBJ=0; [ "${1:-}" = "--objects" ] && { OBJ=1; shift; }
+ROOT="$(cd "${1:-$(dirname "${BASH_SOURCE[0]}")/../../../..}" && pwd)"
+BASE=09558f1d
+CC="${CC:-gcc}"
+FAIL=0; N=0
+X="$(mktemp -d "${TMPDIR:-/tmp}/r0541_offpp.XXXXXX")"
+trap 'rm -rf "${X}"' EXIT
+mkdir -p "${X}/base" "${X}/new"
+git -C "${ROOT}" archive "${BASE}" -- src/machine include | tar -x -C "${X}/base" || { echo "  [FAIL] cannot extract ${BASE}"; exit 1; }
+( cd "${ROOT}" && tar -c src/machine include ) | tar -x -C "${X}/new"
+pp() { "${CC}" -std=c17 -E -P -I "$1/include" "$2" 2>/dev/null | grep -v '^[[:space:]]*$'; }
+echo "=== R0541 7.2 (a): the OFF preprocessed identity against ${BASE} (${CC} $(${CC} -dumpfullversion 2>/dev/null)) ==="
+for f in "${X}"/new/src/machine/*.c; do
+    b="${f##*/}"; N=$((N + 1))
+    if [ -f "${X}/base/src/machine/${b}" ]; then
+        if [ "$(pp "${X}/base" "${X}/base/src/machine/${b}" | sha256sum)" = "$(pp "${X}/new" "${f}" | sha256sum)" ]; then :; else echo "  [FAIL] src/machine/${b}: the OFF preprocessing differs from ${BASE}'s"; FAIL=1; fi
+    else
+        if [ -n "$(pp "${X}/new" "${f}")" ]; then echo "  [FAIL] src/machine/${b} is new and preprocesses to something with AM_CORES undefined"; FAIL=1; fi
+    fi
+done
+[ -n "$(ls "${X}"/base/src/machine/*.c 2>/dev/null)" ] || { echo "  [FAIL] no base units"; FAIL=1; }
+for f in "${X}"/base/src/machine/*.c; do [ -f "${X}/new/src/machine/${f##*/}" ] || { echo "  [FAIL] src/machine/${f##*/} is gone"; FAIL=1; }; done
+H=0
+for h in "${X}"/new/include/aminds/*.h; do
+    b="${h##*/}"; H=$((H + 1))
+    printf '#include "aminds/%s"\n' "${b}" > "${X}/inc.c"
+    if [ -f "${X}/base/include/aminds/${b}" ]; then
+        if [ "$(pp "${X}/base" "${X}/inc.c" | sha256sum)" = "$(pp "${X}/new" "${X}/inc.c" | sha256sum)" ]; then :; else echo "  [FAIL] include/aminds/${b}: the OFF preprocessing differs from ${BASE}'s"; FAIL=1; fi
+    else
+        if [ -n "$(pp "${X}/new" "${X}/inc.c")" ]; then echo "  [FAIL] include/aminds/${b} is new and preprocesses to something with AM_CORES undefined"; FAIL=1; fi
+    fi
+done
+[ "${FAIL}" -eq 0 ] && echo "  [PASS] CS7: the ${N} units of src/machine and the ${H} headers of include/aminds preprocess, with AM_CORES undefined, to ${BASE}'s text (new files to nothing)"
+if [ "${OBJ}" -eq 1 ]; then
+    OF=0
+    for t in base new; do
+        for f in "${X}/${t}"/src/machine/*.c; do
+            "${CC}" -std=c17 -O2 -g0 -ffile-prefix-map="${X}/${t}"=. -I "${X}/${t}/include" -c "${f}" -o "${f%.c}.o" || { echo "  [FAIL] compile ${t} ${f##*/}"; OF=1; }
+        done
+    done
+    for f in "${X}"/base/src/machine/*.o; do
+        cmp -s "${f}" "${X}/new/src/machine/${f##*/}" || { echo "  [FAIL] 7.2 (b): src/machine/${f##*/} object differs"; OF=1; }
+    done
+    for f in "${X}"/new/src/machine/*.o; do
+        [ -f "${X}/base/src/machine/${f##*/}" ] && continue
+        if nm "${f}" | grep -q ' [TDBR] '; then echo "  [FAIL] 7.2 (b): the new unit ${f##*/} defines symbols with AM_CORES undefined"; OF=1; fi
+    done
+    [ "${OF}" -eq 0 ] && echo "  [PASS] 7.2 (b): the host objects of src/machine (-O2 -g0) equal ${BASE}'s, unit by unit; the new unit defines nothing"
+    [ "${OF}" -eq 0 ] || FAIL=1
+fi
+exit "${FAIL}"

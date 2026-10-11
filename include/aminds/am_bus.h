@@ -102,6 +102,9 @@
 
 #include <stdint.h>
 #include "aminds/am_status.h"
+#ifdef AM_CORES
+#include "aminds/am_cores.h"   /* R0541 (ADR-0080): am_cores_t, the stall record */
+#endif
 
 /*
  * Forward declarations ONLY. am_bus.h must not depend on the TYPE
@@ -677,6 +680,31 @@ typedef struct am_bus {
      * HASH-EXCLUSIONS). Written only by am_bus_present_start.
      */
     struct am_present_log *pres;
+#ifdef AM_CORES
+    /*
+     * R0541 (ADR-0080 D3.4, D7.4, D9, D10.4, RATIFIED by Francesco 2026-10-11, "A-Q2: (a); A-Q1: sì a tutti i gruppi."): the cores
+     * schedule's core-0 words - written and read by core 0 only, schedule-dependent or instruments, every one EXCLUDED from the barrier
+     * hash by name (am_machine.c's HASH-EXCLUSIONS). den_cores: Denise's replay is the worker's (1) or inline (0: the serial schedule, an
+     * S field); exclusive with den_defer. cores: the shared object, set by am_bus_cores_start and KEPT after the stop (the window call's
+     * refusal keys on it, D8.4 site 8). wrap_pending: a record with the end-of-field mark closed and the wrap wait has not run yet (kept
+     * across a failed step); wrap_serial: its serial, a debug copy (the wait's target is den_serial - 1, D7.4). step_wrapped: a mark closed
+     * in the current step (the class switch's field boundary, AM_CORES_SWITCH). stall: the stall record (D10.4), name 0 = none.
+     * fqw, ww, mw: the full-queue, wrap and merge waits (counts: fq and merge when they had to wait, wrap every one, N-9) and their ticks
+     * of the clock hook; wait_n / wait_spun: entries and real waits per name; spins and wait_max: the spin count and the longest wait in
+     * ticks; wait_active: the wait core 0 is inside (0 none), read by a host watchdog to name a FAIL (D10.6 (d)).
+     */
+    uint8_t  den_cores;
+    struct am_cores *cores;
+    uint8_t  wrap_pending;
+    uint64_t wrap_serial;
+    uint8_t  step_wrapped;
+    am_cores_stall_t stall;
+    uint64_t fqw, ww, mw;
+    uint64_t fqw_t, ww_t, mw_t;
+    uint64_t wait_n[AM_CORES_W_N], wait_spun[AM_CORES_W_N];
+    uint64_t spins, wait_max;
+    uint8_t  wait_active;
+#endif
 } am_bus_t;
 
 /* R0518: a closed record as the barriers see it. R0519 (ADR-0067 D4) adds
@@ -775,6 +803,30 @@ am_status_t am_bus_present_start(am_bus_t *bus, struct am_present_log *log);
 am_status_t am_bus_present_window(am_bus_t *bus, unsigned first_line, unsigned lines,
                                   unsigned first_period, unsigned periods);
 void am_bus_present(am_bus_t *bus);
+
+#ifdef AM_CORES
+/*
+ * R0541 (ADR-0080, RATIFIED by Francesco 2026-10-11, "A-Q2: (a); A-Q1: sì a tutti i gruppi.") - the cores schedule's bus functions.
+ *
+ * am_bus_cores_start (D3.4, D4.2): attach the shared object and switch Denise's replay to the worker. Refused
+ * (AM_ERROR_INVALID_ARGUMENT, nothing changed) for a bus without Denise, a pool that is not AM_DEN_POOL records, a bus with no log
+ * (a cores machine is logged: D7, gate 5), a deferred bus, an already-started bus and a bus with records pending; also when a closed
+ * record is unreplayed (the serial schedule replays at the close, so it cannot be). Copies the clock, publishes pub = replayed_serial.
+ * am_bus_cores_lock0 (D5.2): core 0's acquisition of the collision lock under delta_lock (the `lock` wait); AM_OK or
+ *   AM_ERROR_WORKER_STALLED with the stall record (name lock, the holder read).
+ * am_bus_cores_step_end (D8.2 gate 3): after the merge, the wrap wait to the step's last close when wrap_pending (D7.4), then the read
+ *   of Denise's ring_overflow (acquire, D4.7): AM_OK, AM_ERROR_WORKER_STALLED or AM_ERROR_CAPACITY.
+ * am_bus_cores_quiesce (D8.4 site 9): the `quiesce` wait for replayed_serial >= pub; not a drain.
+ * am_bus_cores_drain_switch (D8.4 site 1, AM_CORES_SWITCH): the P -> S drain - every closed record replayed, its row delivered.
+ */
+am_status_t am_bus_cores_start(am_bus_t *bus, struct am_cores *cores, const am_cores_clock_t *clock);
+am_status_t am_bus_cores_lock0(am_bus_t *bus);
+am_status_t am_bus_cores_step_end(am_bus_t *bus);
+am_status_t am_bus_cores_quiesce(am_bus_t *bus);
+#ifdef AM_CORES_SWITCH
+am_status_t am_bus_cores_drain_switch(am_bus_t *bus);
+#endif
+#endif
 
 /*
  * Initializes the bus and wires it to the machine's own clock and

@@ -30,6 +30,13 @@ typedef enum am_status {
     /* R0518 (ADR-0066 R-DN1): a bounded record or ring is full - never a
      * dropped entry; the step reports it. */
     AM_ERROR_CAPACITY
+#ifdef AM_CORES
+    ,
+    /* R0541 (ADR-0080 D6.3, D10.4, RATIFIED by Francesco 2026-10-11, "A-Q2: (a); A-Q1: sì a tutti i gruppi."): a core-0 wait on the
+     * worker expired - Delta (or Delta_lock) passed with no progress; the bus's stall record names the wait. The step returns it before
+     * the capacity status. Under AM_CORES only; the enumerator's value is R0542's to pin in the FATAL grammar (SPEC 11.4). */
+    AM_ERROR_WORKER_STALLED
+#endif
 } am_status_t;
 
 #endif /* AMINDS_AM_STATUS_H */

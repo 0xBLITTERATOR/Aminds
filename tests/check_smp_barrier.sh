@@ -963,10 +963,17 @@ for p in ("tests/check_smp_release.sh", "tests/check_pmu_confinement.sh", "tests
         bad.append("%s differs from the base" % p)
 lt = run(["git", "-C", GITR, "ls-tree", "-r", BASE, "--", "src/machine", "include/aminds", "reference"]).stdout.splitlines()
 baseblobs = {l.split("\t", 1)[1]: l.split()[2] for l in lt if "\t" in l}
+# R0541 (ADR-0080 D2.1, RATIFIED by Francesco 2026-10-11, "A-Q2: (a); A-Q1: sì a tutti i gruppi."; amended where it lives because a ratified
+# rule changed src/machine): the cores schedule's files are the exceptions to "src/machine, include/aminds, reference equal the base" - every
+# line they gained is under AM_CORES, which no board image defines; their OFF preprocessing is pinned to the post-deletion text by
+# releases/R0541_Denise_Core1/tests/host/off_preprocessed_identity.sh (CS7, in verify) and the images by its offbuild_identity.sh.
+R0541_EXC = ("include/aminds/am_bus.h", "include/aminds/am_cores.h", "include/aminds/am_denise.h", "include/aminds/am_machine.h",
+             "include/aminds/am_status.h", "src/machine/am_bus.c", "src/machine/am_cores.c", "src/machine/am_denise.c", "src/machine/am_machine.c")
+baseblobs = {k: v for k, v in baseblobs.items() if k not in R0541_EXC}
 nowfiles = []
 for top in ("src/machine", "include/aminds", "reference"):
     for dp, dn, fn in os.walk(os.path.join(ROOT, top)):
-        nowfiles += [os.path.relpath(os.path.join(dp, f), ROOT) for f in fn]
+        nowfiles += [os.path.relpath(os.path.join(dp, f), ROOT) for f in fn if os.path.relpath(os.path.join(dp, f), ROOT) not in R0541_EXC]
 if not nowfiles:
     bad.append("src/machine, include/aminds and reference are absent from the tree checked")
 else:
@@ -976,7 +983,7 @@ else:
         dif = sorted(set(k for k in set(nowblobs) | set(baseblobs) if nowblobs.get(k) != baseblobs.get(k)))
         bad.append("src/machine, include/aminds, reference differ from the base: %s" % dif[:4])
 rule("B12", not bad, "boot.S, mmu.c, mmu.h, link.ld, uart0.*, config.txt, smp_layout.h, substrate_probe.* and R0535's/R0460's/the observation "
-     "checks equal the base; src/machine, include/aminds, reference equal the base (%d files)" % len(baseblobs) if not bad else "; ".join(bad[:5]))
+     "checks equal the base; src/machine, include/aminds, reference equal the base (%d files) except R0541's nine (AM_CORES only, pinned by its CS7)" % len(baseblobs) if not bad else "; ".join(bad[:5]))
 
 # ---------------------------------------------------------------- B13
 bad = []

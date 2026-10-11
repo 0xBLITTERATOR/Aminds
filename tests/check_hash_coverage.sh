@@ -99,6 +99,12 @@ for my $t (@covered) {
     (my $tag = $t) =~ s/_t$//;
     $hdrs =~ /typedef\s+struct\s+$tag\s*\{(.*?)\}\s*$t\s*;/s or do { print "ERR no struct $t\n"; next; };
     my $body = $1;
+    # R0541 (ADR-0080 D2.1, D3.3, RATIFIED by Francesco 2026-10-11, "A-Q2: (a); A-Q1: sì a tutti i gruppi."; amended where it lives because a
+    # ratified rule changed the headers): a covered struct may carry AM_CORES members between preprocessor lines, and a member may carry an
+    # _Alignas(N) prefix. The directive lines are dropped and the prefix stripped, so that the members of BOTH configurations are read (each
+    # name once): every member of either form is hashed or excluded by name. Any other form the parser cannot read still fails.
+    $body =~ s/^[ \t]*#[^\n]*$//mg;
+    $body =~ s/_Alignas\s*\([^)]*\)//g;
     if ($body =~ /[{}]/) { print "ERR $t has a nested brace the parser does not read\n"; next; }
     for my $decl (split /;/, $body) {
         $decl =~ s/^\s+|\s+$//g; next if $decl eq "";
@@ -110,6 +116,7 @@ for my $t (@covered) {
         my $ptr = ($sep =~ /\*/ || $tp =~ /\*/) ? 1 : 0;
         $tp =~ s/\*//g; my @w = grep { $_ ne "const" && $_ ne "volatile" && $_ ne "struct" } split /\s+/, $tp;
         my $base = $w[-1] // "?";
+        next if grep { $_->[0] eq $nm } @{$members{$t} // []};   # R0541: a member declared in both configurations is read once
         push @{$members{$t}}, [$nm, $base, $ptr];
         for my $p (@parts) {
             $p =~ /^\s*(\**)\s*(\w+)\s*((?:\[[^\]]*\]\s*)*)$/ or do { print "ERR $t: cannot read declarator $p\n"; next; };

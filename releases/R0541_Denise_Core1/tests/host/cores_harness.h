@@ -30,7 +30,10 @@
 #include "aminds/am_display_sink.h"
 #include "aminds/am_audio_sink.h"
 #include "aminds/am_disk_medium.h"
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Wunused-function"   /* a test that uses one recipe only: synth_rom.h's helpers are file-static */
 #include "synth_rom.h"   /* releases/R0528_Presentation/tests/host/ by include path (R0522's recipes) */
+#pragma GCC diagnostic pop
 
 /* ------------------------------------------------------------------ results */
 #define HX_FN static __attribute__((unused))

@@ -11,14 +11,28 @@
 #include "aminds/am_status.h"
 #include "aminds/am_chipset.h"   /* am_display_line_t, the register selects */
 #include "aminds/am_paula.h"     /* R0519: am_pa_entry_t, Paula's list in the record */
+#ifdef AM_CORES
+#include <stdatomic.h>
+#include "aminds/am_cores.h"     /* R0541 (ADR-0080): AM_DEN_POOL, the lock's functions */
+#endif
 
 #define AM_DEN_PERIODS   912u
 #define AM_DEN_REG_CAP   256u    /* 227 slot-bound + 29 headroom (ADR-0066 D1, R-DN1) */
 #define AM_DEN_LAND_CAP  64u     /* the fetch-cell bound (49 in a hires line)       */
 #define AM_DEN_ENTRY_CAP (AM_DEN_REG_CAP + AM_DEN_LAND_CAP)
 #define AM_DEN_WORDS_CAP (AM_DEN_REG_CAP + AM_DEN_LAND_CAP)
+#ifdef AM_CORES
+/* R0541 (ADR-0080 D4.6, RATIFIED by Francesco 2026-10-11, "A-Q2: (a); A-Q1: sì a tutti i gruppi."): the ring bound in its general form -
+ * at most N - 1 rows produced and not released at any instant, so N + 1 = 257 rows never latch; the power-of-two assert below makes it
+ * 512 (1,884,160 B), the assert untouched */
+#define AM_DEN_RING      512u
+#else
 #define AM_DEN_RING      2u      /* host: the replay and the hook share one clock  */
+#endif
 _Static_assert((AM_DEN_RING & (AM_DEN_RING - 1u)) == 0u, "the free-running ring counters index ring[i % AM_DEN_RING]: a power of two keeps the slot continuous across the 2^32 wrap (ADR-0066 A1.D2)");
+#ifdef AM_CORES
+_Static_assert(AM_DEN_RING >= AM_DEN_POOL + 1u, "R0541 (ADR-0080 D4.6): the ring holds N + 1 rows, N the record pool (the ring bound's general proof)");
+#endif
 
 enum { AM_DEN_PHASE_ENGINE = 0u, AM_DEN_PHASE_TICK = 1u, AM_DEN_PHASE_CPU = 2u };
 enum { AM_DEN_KIND_REG = 0u, AM_DEN_KIND_LANDING = 1u, AM_DEN_KIND_RESET_INSTR = 2u, AM_DEN_KIND_RESET_MACHINE = 3u };
@@ -43,6 +57,10 @@ typedef struct am_den_record {
     uint8_t  first_hpos;   /* 1 for the line that starts at the timing's origin */
     uint8_t  closed;
     uint8_t  reset_only;
+#ifdef AM_CORES
+    uint8_t  eof;          /* R0541 (ADR-0080 D7.1): the end-of-field mark, in the pad byte - bit 0 end of field (the beam at (0,0) at the
+                            * line's close), bit 1 lace, bit 2 lof; stored by the bus at the close, cleared at open; NOT in the digest */
+#endif
     uint16_t n;            /* entries, in append (= key) order               */
     uint16_t n_reg;        /* REG + RESET entries, bounded by AM_DEN_REG_CAP */
     uint16_t n_land;       /* LANDING entries, bounded by AM_DEN_LAND_CAP    */
@@ -68,8 +86,73 @@ typedef struct am_den_row {
     _Alignas(16) uint8_t  code[AM_DEN_PERIODS];
     _Alignas(16) uint8_t  spr[AM_DEN_PERIODS];
     uint8_t  flags;              /* R0528 (ADR-0072 D7): bit 0 = a RESET instruction executed in this line; written only by the replay */
+#ifdef AM_CORES
+    uint8_t  eof;                /* R0541 (ADR-0080 D7.2): the record's mark, copied by the replay; in the tail padding (sizeof unchanged) */
+#endif
 } am_den_row_t;
 
+#ifdef AM_CORES
+/* R0541 (ADR-0080 D3.1, D3.3, RATIFIED by Francesco 2026-10-11, "A-Q2: (a); A-Q1: sì a tutti i gruppi."): the cores layout. The private
+ * image first (written by core 1; by core 0 only at init, in an S field and behind a drain), padded to a multiple of 128 by the cell that
+ * follows; then cell D (core 1 writes; replayed_serial its LAST store of a replay, release), cell R (core 0 writes ring_r, release), cell A
+ * (the accumulators under the collision lock, the named exception of one writer per cell: 3 x 128 B) and the ring, each 128-aligned and
+ * a multiple of 128 bytes, so that no 64-byte line holds words of two owners (D3.3 (2); T-LAYOUT). Member names are the base's. */
+typedef struct am_denise {
+    int initialized;
+    /* --- the private image of Denise's inputs (ADR-0066 D2) --- */
+    uint16_t bplcon0, bplcon1, bplcon2;
+    uint16_t diwstrt, diwstop;
+    uint16_t colour[32];
+    uint16_t clxcon;
+    uint16_t spr_pos[8], spr_ctl[8], spr_data[8], spr_datb[8];
+    uint8_t  spr_armed[8];
+    /* --- own state, the Reference's fields by name --- */
+    uint64_t den_hist[6];
+    uint8_t  clx_cpf_lut[64];
+    uint8_t  clx_sp_lut[256];
+    uint16_t den_sr[6];
+    uint16_t den_hold;
+    uint16_t den_line_vpos;
+    uint16_t den_units;
+    uint16_t den_done_vpos;
+    uint16_t den_done_units;
+    _Alignas(16) uint16_t den_line[2][AM_DEN_PERIODS];
+    _Alignas(16) uint8_t  den_code[2][AM_DEN_PERIODS];
+    _Alignas(16) uint8_t  den_spr[2][AM_DEN_PERIODS];
+    uint8_t  den_sr_left;
+    uint8_t  den_out;
+    uint8_t  den_cur;
+    uint8_t  den_pf_quiet;
+    uint8_t  den_spr_quiet;
+    uint16_t spr_sr_a[8], spr_sr_b[8];
+    uint8_t  spr_sr_left[8];
+    uint8_t  spr_out[8];
+    am_den_key_t cur_key;
+    uint16_t clx_work;  am_den_key_t work_key[16];   /* the working delta: the replay's alone */
+    uint64_t rows_produced, rows_dropped;
+    uint8_t  reset_instr_seen;
+    uint8_t  lock_me;            /* the holder this core names when it takes the lock: 2 while the worker replays, 0 (= 1, core 0) otherwise */
+    uint64_t cont_serial; int16_t cont_hpos; uint16_t cont_n;
+    /* --- cell D (D3.1): core 1 writes; core 0 reads with acquire --- */
+    struct {
+        _Alignas(128) _Atomic uint64_t replayed_serial;   /* the last serial replayed: the release store that ends every replay */
+        _Atomic uint32_t ring_w;                          /* rows produced, free-running: release after the row */
+        _Atomic uint8_t  ring_overflow;                   /* sticky: a full ring at a replay (A1.D2 (d)); read at the step's end (D4.7) */
+    };
+    /* --- cell R (D3.1): core 0 writes (am_denise_ring_release), core 1 reads in the overflow guard --- */
+    struct {
+        _Alignas(128) _Atomic uint32_t ring_r;
+    };
+    /* --- cell A (D3.1, D5): the accumulators, written by both under the collision lock (0 free, 1 core 0, 2 core 1) --- */
+    struct {
+        _Alignas(128) _Atomic uint32_t lock;
+        uint16_t clx_due;   am_den_key_t due_key[16];
+        uint16_t clx_last;  am_den_key_t last_key[16]; uint64_t last_serial;
+    };
+    /* --- the row ring (D3.1): core 1 writes a slot, core 0 copies it out and releases it through cell R --- */
+    _Alignas(128) am_den_row_t ring[AM_DEN_RING];
+} am_denise_t;
+#else
 typedef struct am_denise {
     int initialized;
     /* --- the private image of Denise's inputs (ADR-0066 D2) --- */
@@ -123,6 +206,7 @@ typedef struct am_denise {
      * the record; cont_serial == 0 means none; not cleared by am_denise_reset --- */
     uint64_t cont_serial; int16_t cont_hpos; uint16_t cont_n;
 } am_denise_t;
+#endif
 
 /* R0532 A2.D1 (R-ROW-ALIGN): the declarations above are a performance contract, and a member added or reordered so that one of
  * them stops being 16-aligned is SILENT (the compiler then takes a slower tier of memcpy). These asserts make it loud. The
@@ -137,6 +221,19 @@ _Static_assert(sizeof(am_den_row_t) % 16u == 0u && sizeof(((am_denise_t *)0)->de
                "R0532 A2.D1: the ring's stride and the line buffers' half-stride must be multiples of 16, or the second half is not aligned (R-ROW-ALIGN)");
 _Static_assert(_Alignof(am_den_row_t) % 16u == 0u && _Alignof(am_denise_t) % 16u == 0u,
                "R0532 A2.D1: the types' own alignment must be 16 (R-ROW-ALIGN; kills an _Alignas(8) declaration)");
+
+#ifdef AM_CORES
+/* R0541 (ADR-0080 D3.3 (4), D7.1-D7.2): the layout, pinned (tests/check_cores_structure.sh CS8 greps for each; T-LAYOUT walks it) */
+_Static_assert(sizeof(am_den_record_t) == 6680u && offsetof(am_den_record_t, digest) == 32u, "R0541 D7.1: the mark sits in the record's pad byte - size and offsets unchanged");
+_Static_assert(sizeof(am_den_row_t) == 3680u, "R0541 D7.2: the row's mark sits in its tail padding - size unchanged");
+_Static_assert(_Alignof(am_denise_t) == 128u && sizeof(am_denise_t) % 128u == 0u, "R0541 D3.3 (1): am_denise_t is 128-aligned and a multiple of 128 bytes");
+_Static_assert(offsetof(am_denise_t, replayed_serial) % 128u == 0u && offsetof(am_denise_t, ring_r) - offsetof(am_denise_t, replayed_serial) == 128u,
+               "R0541 D3.3 (2): cell D starts on a multiple of 128 and occupies 128 bytes");
+_Static_assert(offsetof(am_denise_t, lock) - offsetof(am_denise_t, ring_r) == 128u, "R0541 D3.3 (2): cell R occupies 128 bytes");
+_Static_assert(offsetof(am_denise_t, ring) - offsetof(am_denise_t, lock) == 384u && offsetof(am_denise_t, ring) % 128u == 0u,
+               "R0541 D3.3 (2): cell A occupies 3 x 128 bytes; the ring starts on a multiple of 128");
+_Static_assert(offsetof(am_denise_t, ring) + sizeof(((am_denise_t *)0)->ring) == sizeof(am_denise_t), "R0541 D3.3 (2): the ring is last");
+#endif
 
 /* The vertical window, one spelling for Agnus's fetch gate and Denise (ADR-0066 D2, check 6). */
 static inline int am_den_vertical_open(uint16_t diwstrt, uint16_t diwstop, uint16_t vpos)
@@ -167,6 +264,13 @@ uint16_t am_denise_take_merge(am_denise_t *den, uint64_t upto_serial, am_den_key
  * the only writer of ring_r and a no-op on an empty ring */
 int am_denise_ring_peek(const am_denise_t *den, am_display_line_t *out);
 void am_denise_ring_release(am_denise_t *den);
+#ifdef AM_CORES
+/* R0541 (ADR-0080 D7.2): peek's twin - the oldest undelivered row's mark (0 if none); the bus reads the log's marker from it (D7.3) */
+int am_denise_ring_mark(const am_denise_t *den);
+/* R0541 (ADR-0080 D5.1 (iii), D8.3): the merge's body for a caller that already holds the collision lock (core 0 on a cores machine,
+ * which acquires under its deadline); am_denise_take_merge takes and drops the lock around the same body */
+uint16_t am_denise_take_merge_locked(am_denise_t *den, uint64_t upto_serial, am_den_key_t keys_out[16]);
+#endif
 /* TEST ONLY: the newest produced row, whether or not it was released */
 int am_denise_last_row(const am_denise_t *den, am_display_line_t *out);
 

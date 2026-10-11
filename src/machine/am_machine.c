@@ -1121,6 +1121,23 @@ static int line_is_attached(const am_machine_t *machine, const am_line_t *line)
  *   am_bus_t.paula_ring_r - the sample ring's read count, delivery bookkeeping (ADR-0067 D4)
  *   am_bus_t.paula_delivering - zero at every barrier (ADR-0067 Amends)
  *   am_bus_t.pres - host pointer (the presentation log, ADR-0072: output, not state)
+ *   am_bus_t.den_cores - schedule-dependent (R0541, ADR-0080 D3.4: the cores schedule's switch, as den_defer)
+ *   am_bus_t.cores - host pointer (R0541, ADR-0080 D4.2: the cores schedule's shared object)
+ *   am_bus_t.wrap_pending - schedule-dependent (R0541, ADR-0080 D7.4: the wrap wait owed, core 0 only)
+ *   am_bus_t.wrap_serial - schedule-dependent (R0541, ADR-0080 D7.4: a debug copy of the wrap record's serial)
+ *   am_bus_t.step_wrapped - step-local (R0541, ADR-0080 D8.4: a mark closed in this step; the class switch's boundary), zeroed at every step
+ *   am_bus_t.stall - instrument (R0541, ADR-0080 D10.4: the stall record; zero in every run that succeeds)
+ *   am_bus_t.fqw - instrument (R0541, ADR-0080 SPEC 2.3: full-queue waits, a count)
+ *   am_bus_t.ww - instrument (R0541, ADR-0080 D7.5: wrap waits, a count)
+ *   am_bus_t.mw - instrument (R0541, ADR-0080 A-Q1 (xxxvii): merge waits, a count)
+ *   am_bus_t.fqw_t - instrument (R0541: the full-queue waits' ticks of the clock hook)
+ *   am_bus_t.ww_t - instrument (R0541: the wrap waits' ticks)
+ *   am_bus_t.mw_t - instrument (R0541: the merge waits' ticks)
+ *   am_bus_t.wait_n - instrument (R0541: entries per core-0 wait)
+ *   am_bus_t.wait_spun - instrument (R0541: real waits per core-0 wait)
+ *   am_bus_t.spins - instrument (R0541: spins of the core-0 waits)
+ *   am_bus_t.wait_max - instrument (R0541: the longest core-0 wait, in ticks)
+ *   am_bus_t.wait_active - instrument (R0541, ADR-0080 D10.6 (d): the wait core 0 is inside, zero between waits)
  *   am_cpu_t.initialized - lifecycle flag, not machine state
  *   am_chipset_t.initialized - lifecycle flag, not machine state
  *   am_chipset_t.den_rec - host pointer (the open line record)
@@ -1140,6 +1157,7 @@ static int line_is_attached(const am_machine_t *machine, const am_line_t *line)
  *   am_memory_t.rom - a read-only input the machine never writes, identified by the manifest's rom sha256 line
  *   am_machine_t.denise - Denise's process whole (ADR-0066 D6: its output is hashed as the record digests)
  *   am_machine_t.den_rec - record storage; its content reaches group 0 through the record digests
+ *   am_machine_t.cores - the cores schedule's shared object (R0541, ADR-0080 D4.2): host pointers, pub (a copy of a serial), the hook
  *   am_machine_t.den_closed - record storage; its content reaches group 0 through the record digests
  *   am_machine_t.paula - Paula's output process whole (ADR-0067 D4)
  *   am_machine_t.reset_digests - hashed in group 0 by content (the reset-only records' digests)

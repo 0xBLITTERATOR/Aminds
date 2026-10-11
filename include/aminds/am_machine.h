@@ -133,8 +133,18 @@ typedef struct am_machine {
      */
     /* R0518 (ADR-0066): Denise's process, the two line records and the closed
      * records' FIFO (host pointers to these live in am_bus_t) */
+#ifdef AM_CORES
+    /* R0541 (ADR-0080 D3.2 b, D3.3 (3), RATIFIED by Francesco 2026-10-11, "A-Q2: (a); A-Q1: sì a tutti i gruppi."): drive, PADDING TO 128
+     * (am_denise_t is 128-aligned: the private image shares no line with a word the bus writes, F-E), Denise, the shared object (cell P
+     * first), the record pool of AM_DEN_POOL slots used round-robin (128-aligned), den_closed. am_machine_t is 128-aligned through its
+     * members. The machine grows by about 3.6 MB (D3.2 b): a stack frame holding one needs a raised limit (D2.3, R-HOST-STACK). */
+    am_denise_t denise;
+    am_cores_t cores;
+    _Alignas(128) am_den_record_t den_rec[AM_DEN_POOL];
+#else
     am_denise_t denise;
     am_den_record_t den_rec[2];
+#endif
     am_den_closed_t den_closed[4096];   /* >= a maximal step's line ends (ADR-0066 D2: 577-1,155, more under DMA) */
     /* R0519 (ADR-0067): Paula's output process (a pointer to it lives in
      * am_bus_t), and the reset-only digest list - Denise's then Paula's
@@ -162,6 +172,19 @@ typedef struct am_machine {
 /* R0532 A2.D1 (R-ROW-ALIGN): Denise's line buffers sit at 16-aligned offsets of the machine (am_denise.h), so they are 16-aligned
  * in memory only if the machine is: the board's g_machine takes its alignment from this type. */
 _Static_assert(_Alignof(am_machine_t) % 16u == 0u, "R0532 A2.D1: am_machine_t must be 16-byte aligned (R-ROW-ALIGN)");
+#ifdef AM_CORES
+/* R0541 (ADR-0080 D3.3 (1), (3), (4); D4.2, N6): the machine's cores layout, pinned (CS8; T-LAYOUT walks the lines) */
+_Static_assert(_Alignof(am_machine_t) == 128u, "R0541 D3.3 (1): am_machine_t is 128-aligned under AM_CORES");
+_Static_assert(offsetof(am_machine_t, denise) % 128u == 0u && offsetof(am_machine_t, denise) > offsetof(am_machine_t, drive),
+               "R0541 D3.3 (3): drive, padding to 128, Denise");
+_Static_assert(offsetof(am_machine_t, cores) == offsetof(am_machine_t, denise) + sizeof(am_denise_t) && offsetof(am_machine_t, cores) % 128u == 0u,
+               "R0541 D3.3 (3): the shared object follows Denise, 128-aligned");
+_Static_assert(sizeof(((am_cores_t *)0)->P) == 128u && offsetof(am_cores_t, P) == 0u && offsetof(am_cores_t, den) == 128u,
+               "R0541 D4.2 (N6): cell P is alone in its 128 bytes");
+_Static_assert(offsetof(am_machine_t, den_rec) == offsetof(am_machine_t, cores) + sizeof(am_cores_t) && offsetof(am_machine_t, den_rec) % 128u == 0u,
+               "R0541 D3.3 (3): the record pool follows the shared object, 128-aligned");
+_Static_assert(sizeof(((am_machine_t *)0)->den_rec) / sizeof(((am_machine_t *)0)->den_rec[0]) == AM_DEN_POOL, "R0541 D4.1: the pool is AM_DEN_POOL records");
+#endif
 
 /*
  * Initializes machine and all of its subsystems to a deterministic
@@ -711,6 +734,33 @@ am_status_t am_machine_present_start(am_machine_t *machine, struct am_present_lo
  * for the refusals. A machine not composed returns AM_ERROR_NOT_INITIALIZED. The
  * default (never called) is the whole row of every line.
  */
+#ifdef AM_CORES
+/*
+ * R0541 (ADR-0080 D4.2, D8.4 site 9, D3.4; RATIFIED by Francesco 2026-10-11, "A-Q2: (a); A-Q1: sì a tutti i gruppi.") - THE CORES
+ * SCHEDULE. Denise's replay runs on a worker (a host thread, a secondary core) that calls am_cores_worker_run(&machine->cores) between
+ * its own waits on &machine->cores.P.pub; every other component stays on the caller's core (core 0).
+ *
+ * am_machine_cores_start: after am_machine_present_start (a cores machine is logged), between steps. `clock` is the deadline hook
+ *   (D10.2; NULL = no deadline). Refused (AM_ERROR_INVALID_ARGUMENT) as am_bus_cores_start refuses.
+ * am_machine_cores_stop: the `quiesce` wait (replayed_serial >= pub: the worker is idle with nothing left to do), then the started flag
+ *   and den_cores cleared; NOT a drain (rows in the ring stay there). AM_OK; AM_ERROR_WORKER_STALLED with the stall record (the machine
+ *   then stays started); AM_ERROR_INVALID_ARGUMENT from inside a sink callback or on a machine whose cores are not started. It does not
+ *   stop the worker: the caller joins or parks it after the return.
+ * After the stop: a step is refused (AM_ERROR_INVALID_ARGUMENT), the window call stays refused, am_machine_shutdown is allowed.
+ * PRECONDITIONS THE MACHINE CANNOT CHECK (R-TEARDOWN): re-initialising the machine (am_machine_init after am_machine_shutdown) and any
+ *   whole-struct copy of am_machine_t require am_machine_cores_stop first, and the worker joined or parked - the worker reads the pool
+ *   and writes Denise until the stop returns. am_machine_shutdown on a started machine is refused (AM_ERROR_INVALID_ARGUMENT).
+ * On a cores machine am_machine_denise_continue and am_machine_last_row are refused (they read Denise from core 0, D3.5).
+ */
+am_status_t am_machine_cores_start(am_machine_t *machine, const am_cores_clock_t *clock);
+am_status_t am_machine_cores_stop(am_machine_t *machine);
+#ifdef AM_CORES_SWITCH
+/* D2.2, D8.4 sites 1-2 (tripwire images and T-SWITCH only): the field's class, at a field boundary - a step that has just closed a field;
+ * refused otherwise. p != 0: P, the worker replays; 0: S, inline on core 0. P -> S runs the `drain-switch`; S -> P publishes nothing. */
+am_status_t am_machine_cores_set_class(am_machine_t *machine, int p);
+#endif
+#endif
+
 am_status_t am_machine_present_window(am_machine_t *machine, unsigned first_line, unsigned lines,
                                       unsigned first_period, unsigned periods);
 
