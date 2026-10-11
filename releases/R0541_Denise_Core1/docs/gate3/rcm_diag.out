@@ -1,0 +1,8 @@
+# R0541 Gate 3, rcm_diag.c (see its header), Capricorn One, 1,500 fields, no delays, quiet host, aminds_machine_cores (Release, -mno-outline-atomics, gcc 14.2.0), two runs:
+rcm 132875 ns; worker lock-take: n 468000, max CPU 92584 ns, over 10 us 64
+rcm 121291 ns; worker lock-take: n 468000, max CPU 74875 ns, over 10 us 61
+# /proc/stat steal column: 0 on all four CPUs (the VM does not account steal time: a vCPU held off by the hypervisor while a thread runs is counted as that thread's CPU time)
+# R0541 Gate 3: single refexport_cores runs of Capricorn One (12,000 fields), alone on a quiet host (no parallel pair):
+--cores-delay-seed 1: rcm 519,584 ns; F lines = golden
+no delays:            rcm 3,658,292 ns; F lines = golden
+# rcm_diag.c (no delays, 12,000 fields): rcm 489,333 ns; the worker's lock acquisition max 243,125 ns, 520 of 3,744,735 above 10 us

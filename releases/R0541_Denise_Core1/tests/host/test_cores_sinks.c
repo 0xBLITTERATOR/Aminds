@@ -110,10 +110,10 @@ static void compare(const char *name, const char *how)
     }
 }
 
-int main(void)
+int main(int argc, char **argv)
 {
     static const char *syn[3] = { "run B", "run S", "run F" };
-    int k, t;
+    int k, t, quick = argc > 1 && !strcmp(argv[1], "quick");   /* quick: the three synthetic inputs only (the mutation runner's form) */
     printf("=== R0541 T-SINKS: Paula's points and the transcript (library: %s) ===\n", R0541_LIB_FLAGS);
     for (k = 0; k < 3; k++) {
         uint64_t f = k == 2 ? 6u : 12u;
@@ -124,6 +124,7 @@ int main(void)
             compare(syn[k], i == 0 ? "(held)" : "(seeded)");
         }
     }
+    if (quick) return hx_finish("T-SINKS (quick)");
     if (!hx_load_rom()) { HX_CHECK(0, "the Kickstart ROM is required (a missing input fails)"); return hx_finish("T-SINKS"); }
     for (t = 0; t < 3; t++) {
         HX_CHECK(drive(&SER, &SER_LINES, t, 1500u, 0, 0, 0), "%s: the serial reference, 1,500 fields", hx_title_name(t));

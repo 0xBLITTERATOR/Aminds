@@ -18,6 +18,9 @@
  * which the board's hash image links too; its kind codes are this exporter's
  * rx_event_kind_t, pinned here, the one translation unit that sees both. */
 #include "aminds/am_input_record.h"
+#ifdef RX_CORES
+#include "rx_cores.h"   /* R0541 (ADR-0080; specs/denise_core1_host.md 2.6): refexport_cores - Denise's replay on a host worker thread */
+#endif
 _Static_assert(AM_INREC_KEY_MAKE    == (unsigned)RX_EV_KEY_MAKE,    "R0522: kind codes equal rx_event_kind_t");
 _Static_assert(AM_INREC_KEY_BREAK   == (unsigned)RX_EV_KEY_BREAK,   "R0522: kind codes equal rx_event_kind_t");
 _Static_assert(AM_INREC_MOUSE_DX    == (unsigned)RX_EV_MOUSE_DX,    "R0522: kind codes equal rx_event_kind_t");
@@ -435,6 +438,9 @@ int rx_run(const rx_options_t *opt, FILE *out, FILE *log)
 #ifdef RX_NEW_MACHINE
     (void)am_machine_present_start(&s->m, &g_plog);   /* R0528 (ADR-0072 D1): after both sinks are attached */
 #endif
+#ifdef RX_CORES
+    if (rx_cores_start_default(&s->m, log ? log : stderr) != 0) { RX_DETACH(); return 3; }   /* R0541: after present_start (a cores machine is logged) */
+#endif
     if (opt->rows_path) { s->rows_f = fopen(opt->rows_path, "wb"); if (s->rows_f) fwrite("AMROWS1\0", 1, 8, s->rows_f); }
 #ifndef RX_NEW_MACHINE
     if (opt->barriers_path || opt->barrier_groups) { if (log) fprintf(log, "barriers: only the new-machine exporter (refexport_new) writes them\n"); return 2; }
@@ -589,6 +595,20 @@ int rx_run(const rx_options_t *opt, FILE *out, FILE *log)
      * machine's detach delivers any pending sample to the current sink first
      * (ADR-0067 D3 (iii)), which writes to s->audio. */
     (void)am_machine_detach_audio_sink(&s->m); (void)am_machine_detach_display_sink(&s->m);
+#ifdef RX_CORES
+    {   /* R0541 (ADR-0080 D8.4 site 9): after the detaches (the display's is the drain-sink), the quiesce, then the worker joined; the counters
+         * to the log, never to the manifest, which must equal the serial exporter's byte for byte */
+        FILE *lg = log ? log : stderr;
+        am_status_t cs = am_machine_cores_stop(&s->m);
+        fprintf(lg, "cores: stop %d; fqw %llu ww %llu mw %llu (ticks fq %llu wrap %llu merge %llu, longest wait %llu); drains: reset %llu sink %llu; stall %s\n", (int)cs,
+                (unsigned long long)s->m.bus.fqw, (unsigned long long)s->m.bus.ww, (unsigned long long)s->m.bus.mw, (unsigned long long)s->m.bus.fqw_t,
+                (unsigned long long)s->m.bus.ww_t, (unsigned long long)s->m.bus.mw_t, (unsigned long long)s->m.bus.wait_max,
+                (unsigned long long)s->m.bus.wait_n[AM_CORES_W_DRAIN_RESET], (unsigned long long)s->m.bus.wait_n[AM_CORES_W_DRAIN_SINK],
+                am_cores_wait_name(s->m.bus.stall.name));
+        rx_cores_stop(lg);
+        if (cs != AM_OK || rx_cores_clock_failed()) { if (s->audio) fclose(s->audio); free(events); free(stage_hash); return 3; }
+    }
+#endif
     if (s->audio) { fclose(s->audio); s->audio = NULL; }
     free(events); free(stage_hash);
     return 0;

@@ -28,6 +28,7 @@ static bars_t BA, BB;
 static void on_bar(void *ctx, uint32_t f, uint16_t v, uint64_t li, uint64_t h) { bars_t *b = (bars_t *)ctx; (void)f; (void)v; (void)li; if (b->n < BN) b->h[b->n++] = h; }
 static const char CLS[17] = "SSPSSPSSPSSPPPPP";
 static uint64_t g_switches_ps, g_switches_sp, g_s_pub_bad;
+static uint64_t g_fields = 160u;
 
 /* mode 0 all-serial, 1 all-cores, 2 the class table */
 static int run(int t, int mode, hx_rec_t *r, bars_t *b)
@@ -42,7 +43,7 @@ static int run(int t, int mode, hx_rec_t *r, bars_t *b)
     if (am_line_attach(&M, &line) != AM_OK || am_machine_reset(&M) != AM_OK || am_machine_disk_insert(&M, &MED) != AM_OK || !hx_attach(&M, r, &LOG)) return 0;
     if (mode) { hx_cfg(&cfg, RX_DELAY_LIVE, 7u + (uint64_t)t); if (!hx_cores_begin(&M, &cfg)) return 0; }
     g_switches_ps = g_switches_sp = g_s_pub_bad = 0;
-    while (M.bus.fields_closed < 160u) {
+    while (M.bus.fields_closed < g_fields) {
         if (adv > 0u && am_machine_line_barriers(&M, &line) != AM_OK) { ok = 0; break; }
         r->step = adv;
         if (am_machine_line_advance(&M, &line) != AM_OK) { printf("  advance %u failed\n", adv); ok = 0; break; }
@@ -90,8 +91,9 @@ int main(int argc, char **argv)
     int t;
     printf("=== R0541 T-SWITCH: the S/P class switch (library: %s) ===\n", R0541_LIB_FLAGS);
     if (!hx_load_rom()) { HX_CHECK(0, "the Kickstart ROM is required (a missing input fails)"); return hx_finish("T-SWITCH"); }
-    for (t = 0; t < 3 && !(argc > 1 && !strcmp(argv[1], "stall")); t++) {
-        HX_CHECK(run(t, 0, &A, &BA), "%s: the all-serial run, 160 fields, %u barriers", hx_title_name(t), BA.n);
+    if (argc > 1 && !strcmp(argv[1], "quick")) g_fields = 48u;   /* quick: one title, 48 fields - three class-table periods (the mutation runner's form) */
+    for (t = 0; t < (g_fields == 48u ? 1 : 3) && !(argc > 1 && !strcmp(argv[1], "stall")); t++) {
+        HX_CHECK(run(t, 0, &A, &BA), "%s: the all-serial run, %llu fields, %u barriers", hx_title_name(t), (unsigned long long)g_fields, BA.n);
         HX_CHECK(run(t, 1, &B, &BB), "%s: the all-cores run", hx_title_name(t));
         HX_CHECK(BB.n == BA.n && memcmp(BA.h, BB.h, BA.n * sizeof BA.h[0]) == 0 && hx_fl_diff(&A, &B, 1) < 0 && A.chain == B.chain && A.n_sample == B.n_sample,
                  "%s: all-cores equals all-serial: every barrier hash, F line, row and sample", hx_title_name(t));
@@ -99,7 +101,7 @@ int main(int argc, char **argv)
         HX_CHECK(BB.n == BA.n && memcmp(BA.h, BB.h, BA.n * sizeof BA.h[0]) == 0 && hx_fl_diff(&A, &B, 1) < 0 && A.chain == B.chain && A.n_sample == B.n_sample,
                  "%s: the class-table run equals the all-serial and all-cores runs: every barrier hash (%u), F line (%zu), row (%llu) and sample (%llu)", hx_title_name(t),
                  BB.n, B.nfl, (unsigned long long)B.n_line, (unsigned long long)B.n_sample);
-        HX_CHECK(g_switches_ps >= 20u && g_switches_sp >= 20u && g_s_pub_bad == 0u,
+        HX_CHECK(g_switches_ps >= g_fields / 8u && g_switches_sp >= g_fields / 8u && g_s_pub_bad == 0u,
                  "%s: each P -> S ran one drain-switch (counted), and in every S field nothing was published (pub unchanged at every advance)", hx_title_name(t));
     }
     /* the drain-switch's stall */
