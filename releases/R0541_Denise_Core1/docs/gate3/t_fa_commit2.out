@@ -1,0 +1,14 @@
+=== R0541 T-FA: the field's end (F-A), form of Gate 3 commit 2 (today's code) ===
+  [PASS] run B: the serial logged and the late-replay drivers ran 12 fields
+    run B serial: rows=3744 on_frame=12 chain=e010e31a398619ac F-lines=11 total=743b9096bde2dc90 | late: rows=3744 on_frame=3 chain=e010e31a398619ac F-lines=3 total=96471317986f5229
+  [PASS] run B: the serial logged schedule delivers 3,744 rows, row chain e010e31a398619ac, 12 on_frame (p_fa.out)
+  [PASS] run B: the late-replay driver delivers the same rows (the same row chain)
+  [PASS] run B: F-A on today's code - the late-replay driver calls on_frame 3 times, fewer than the serial schedule's 12
+  [PASS] run B serial: 11 F lines (12 fields, the 585-line step wraps two), F 5 = 789 lines 865059faef2340a2, F 6 = 147, total 743b9096bde2dc90 (p_fa_rev2.out)
+  [PASS] parked: the serial logged and the late-replay drivers ran 12 fields
+    parked serial: rows=3744 on_frame=12 chain=e010e31a398619ac F-lines=12 total=6453e91863bc4aed | late: rows=3744 on_frame=2 chain=e010e31a398619ac F-lines=2 total=8566f2acb1cd8ad6
+  [PASS] parked: the serial logged schedule delivers 3,744 rows, row chain e010e31a398619ac, 12 on_frame (p_fa.out)
+  [PASS] parked: the late-replay driver delivers the same rows (the same row chain)
+  [PASS] parked: F-A on today's code - the late-replay driver calls on_frame 2 times, fewer than the serial schedule's 12
+  [PASS] parked serial: 12 F lines, total 6453e91863bc4aed (p_fa_rev2.out)
+T-FA: 10 checks, 0 failures

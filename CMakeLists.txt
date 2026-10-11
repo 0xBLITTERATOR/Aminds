@@ -3634,6 +3634,18 @@ set_tests_properties(flip_identity PROPERTIES DISABLED TRUE)
 # (releases/R0540_Cores_Allocation/tests/target/build_reference_images.sh <F-commit>) and are not part of `verify`.
 add_test(NAME reference_recipe_check COMMAND bash ${CMAKE_SOURCE_DIR}/releases/R0540_Cores_Allocation/tests/host/check_reference_recipe.sh)
 add_test(NAME reference_sitting_rule COMMAND python3 -I -B ${CMAKE_SOURCE_DIR}/releases/R0540_Cores_Allocation/tests/host/reference_sitting_rule.py --selftest)
+# R0541 (ADR-0080, RATIFIED by Francesco 2026-10-11, "A-Q2: (a); A-Q1: sì a tutti i gruppi."; specs/denise_core1_host.md section 9):
+# Denise's replay on core 1, host half. The tests live in the release's own directory and reuse R0528's synth_rom.h by include path.
+# T-FA is written first and run first (SPEC 3.1). The board-image identity scripts (offbuild_identity.sh, elprof_deletion_identity.sh)
+# build with the Arm toolchain and read the Kickstart ROM in place: registered but DISABLED, run by name, not in `verify` (as R0535-R0539).
+set(R0541_TESTS ${CMAKE_SOURCE_DIR}/releases/R0541_Denise_Core1/tests/host)
+add_executable(test_cores_fa ${R0541_TESTS}/test_cores_fa.c)
+target_include_directories(test_cores_fa PRIVATE ${R0528_TESTS} ${R0541_TESTS})
+target_link_libraries(test_cores_fa PRIVATE aminds_machine)
+add_test(NAME cores_fa COMMAND test_cores_fa)
+add_test(NAME cores_offbuild_identity COMMAND bash ${R0541_TESTS}/offbuild_identity.sh check)
+add_test(NAME cores_elprof_deletion_identity COMMAND bash ${R0541_TESTS}/elprof_deletion_identity.sh check 09558f1d)
+set_tests_properties(cores_offbuild_identity cores_elprof_deletion_identity PROPERTIES DISABLED TRUE)
 add_test(NAME display_window COMMAND test_display_window)
 add_test(NAME sd_rpi4 COMMAND test_sd_rpi4)
 add_test(NAME sha256 COMMAND test_sha256)
@@ -4236,6 +4248,8 @@ add_custom_target(verify
     COMMAND bash ${CMAKE_SOURCE_DIR}/releases/R0540_Cores_Allocation/tests/host/check_reference_recipe.sh
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0540 Reference baseline - the self-test of the sitting rule script, spec 4.5: exact or paced, the floor, the validity rules..."
     COMMAND python3 -I -B ${CMAKE_SOURCE_DIR}/releases/R0540_Cores_Allocation/tests/host/reference_sitting_rule.py --selftest
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0541 T-FA - the field's end (F-A): the late-replay driver against the serial logged schedule, run B and the parked loop, ADR-0080 D7..."
+    COMMAND $<TARGET_FILE:test_cores_fa>
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0461 display window - the presented rectangle vs the model own gate, ADR-0058 D7..."
     COMMAND $<TARGET_FILE:test_display_window>
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0461 window single-spelling check - the four numbers live once, in am_chipset.h..."
@@ -4355,6 +4369,6 @@ add_custom_target(verify
             test_swap_unit test_swap_crossing test_swap_seq test_swap_diff
             test_denise_unit test_denise_record_machine r0526_reentry
             test_irq_level test_irq_level_ref test_irq_chain test_irq_chain_ref
-            test_irq_copper test_irq_copper_ref
+            test_irq_copper test_irq_copper_ref test_cores_fa
             test_lost_pred test_lost_pred_ref test_lost_run test_lost_run_ref
 )
