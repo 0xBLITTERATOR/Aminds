@@ -1,0 +1,22 @@
+== flags: -std=c17 -O3 -mcpu=cortex-a72 -mgeneral-regs-only -ffreestanding -fno-builtin  ==
+<load_acq>: ldar x0, [x0]
+<store_rel>: stlr x0, [x1]
+<fetch_add>: bl 0 <__aarch64_ldadd8_acq_rel>
+<cas>: bl 0 <__aarch64_cas4_acq>
+<xchg>: bl 0 <__aarch64_swp4_acq>
+<unlock>: stlr wzr, [x0]
+== flags: -std=c17 -O3 -mcpu=cortex-a72 -mgeneral-regs-only -ffreestanding -fno-builtin -mno-outline-atomics ==
+<load_acq>: ldar x0, [x0]
+<store_rel>: stlr x0, [x1]
+<fetch_add>: ldaxr x0, [x1]
+<fetch_add>: stlxr w3, x2,
+<cas>: ldaxr w3, [x0]
+<cas>: stxr w4, w2,
+<xchg>: ldaxr w0, [x1]
+<xchg>: stxr w3, w2,
+<unlock>: stlr wzr, [x0]
+== link of one exchange with the image's -nostdlib (no libgcc) ==
+link: FAILED
+undefined reference to `__aarch64_swp4_acq'
+== libgcc.a: who defines the LSE flag the helpers read ==
+libgcc.a:lse-init.o:0000000000000000 B __aarch64_have_lse_atomics

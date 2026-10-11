@@ -1,0 +1,18 @@
+closed records a 256-slot pool holds with one open: 255
+pending at a step's start (<= 1, ADR-0066 D4) + a 229-line step: 230  (slack to 255: 25)
+a 585-line step with Denise replaying nothing during it: at least 330 line-start waits of the full-queue kind
+a 1155-line step with Denise replaying nothing during it: at least 900 line-start waits of the full-queue kind
+rows: D undelivered rows against a ring of D+1 = 257 rows; next power of two (ADR-0066 A1.D2 (a) asserts one): 512
+memory: records 1710080 B; ring 257 rows = 945760 B; ring 512 rows = 1884160 B
+one replay at its measured p99 bin edge: 101376 cycles = 67.3 us = 3632 ticks
+Delta = 100 ms = 5400000 ticks = 150714000 cycles
+Delta_lock = 1 ms = 54000 ticks = 1507140 cycles
+Delta / p99 replay = 1487 x; allowing a clock throttled to 600 MHz (x2.51) and a cold restart (x4): 148 x
+wrap wait (O1): one replay at p50 48128-56320 cycles once a field = 154-181 cycles a line averaged over 312 lines
+window: 250 fields, one status print voids 32: 218 counted, 109 of each class (8/16)
+  with 0 extra print(s): 218 counted, 109 of each class
+  with 1 extra print(s): 186 counted, 93 of each class
+  with 2 extra print(s): 154 counted, 77 of each class
+proposed minimum counted fields: 80 of each class: tolerates one extra print (93) and not two (77)
+cross-check: a window of 80 fields is >= 86400000 ticks; a +-1 tick read at each of 160 field ends is <= 1.85e-06 of the window
+a 5% uncounted wait would move the PMCCNTR/CNTPCT ratio by 5e-2: 27000 x the granularity bound

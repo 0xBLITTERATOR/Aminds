@@ -1,0 +1,40 @@
+sizeof am_den_record_t 6680 (mod 64 = 24), am_den_row_t 3680, am_denise_t 15744, am_bus_t 200, am_present_log_t 966704, am_machine_t 1486032
+am_denise_t      bplcon0            off      4 size     2 line64 0..0
+am_denise_t      clx_work           off   7904 size     2 line64 123..123
+am_denise_t      work_key           off   7912 size   128 line64 123..125
+am_denise_t      clx_due            off   8040 size     2 line64 125..125
+am_denise_t      due_key            off   8048 size   128 line64 125..127
+am_denise_t      clx_last           off   8176 size     2 line64 127..127
+am_denise_t      last_key           off   8184 size   128 line64 127..129
+am_denise_t      last_serial        off   8312 size     8 line64 129..129
+am_denise_t      replayed_serial    off   8320 size     8 line64 130..130
+am_denise_t      ring               off   8336 size  7360 line64 130..245
+am_denise_t      ring_w             off  15696 size     4 line64 245..245
+am_denise_t      ring_r             off  15700 size     4 line64 245..245
+am_denise_t      rows_produced      off  15704 size     8 line64 245..245
+am_denise_t      rows_dropped       off  15712 size     8 line64 245..245
+am_denise_t      ring_overflow      off  15720 size     1 line64 245..245
+am_denise_t      reset_instr_seen   off  15721 size     1 line64 245..245
+am_denise_t      cont_serial        off  15728 size     8 line64 245..245
+am_den_record_t  serial             off      0 size     8 line64 0..0
+am_den_record_t  closed             off     15 size     1 line64 0..0
+am_den_record_t  e                  off     48 size  2560 line64 0..40
+am_den_record_t  words              off   2608 size  3840 line64 40..100
+am_den_record_t  pa_n               off   6448 size     2 line64 100..100
+am_den_record_t  pa                 off   6450 size   224 line64 100..104
+am_bus_t         den_open           off     84 size     4 line64 1..1
+am_bus_t         den_pending        off     88 size     4 line64 1..1
+am_bus_t         den_n_pending      off     92 size     4 line64 1..1
+am_bus_t         den_defer          off     96 size     1 line64 1..1
+am_bus_t         den_serial         off    104 size     8 line64 1..1
+am_bus_t         paula_ring_r       off    160 size     8 line64 2..2
+am_bus_t         step_close_first   off    176 size     8 line64 2..2
+am_machine_t     drive              off 1311648 size 12848 line64 20494..20695
+am_machine_t     denise             off 1324496 size 15744 line64 20695..20941
+am_machine_t     den_rec            off 1340240 size 13360 line64 20941..21149
+am_machine_t     den_closed         off 1353600 size 131072 line64 21150..23197
+am_machine_t     paula              off 1484672 size   312 line64 23198..23202
+am_machine_t members around the Denise image: denise ends at 1340240 (mod 64 = 16); den_rec starts at 1340240 (mod 64 = 16)
+denise starts at 1324496 (mod 64 = 16, mod 128 = 80)
+memory: 256 records = 1710080 B; 257 rows = 945760 B; 512 rows = 1884160 B; a 512-row ring replaces 2 rows: am_denise_t would be 1892544 B
+AM_DEN_RING=2 AM_PRES_ROWS=512 AM_PRES_SAMPLES=4096

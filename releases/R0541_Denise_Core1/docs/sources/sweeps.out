@@ -1,0 +1,50 @@
+== 1. files naming the line profile at 59c8fe54 (src include tests tools CMakeLists.txt) ==
+CMakeLists.txt
+include/aminds/am_line_profile.h
+src/hal/rpi4/CMakeLists.txt
+src/hal/rpi4/guest.c
+src/hal/rpi4/smp_bar.c
+src/hal/rpi4/smp_lprof.c
+src/hal/rpi4/smp_lprof.h
+src/hal/rpi4/smp_rpi4.c
+src/machine/am_bus.c
+tests/check_component_observation.sh
+tests/check_line_profile.sh
+tests/check_smp_barrier.sh
+tests/check_smp_flip.sh
+tools/check_rpi4_driver_syntax.sh
+== 2. units that reach Denise's state (->denise, .denise, bus->denise) outside am_denise.c/.h ==
+src/hal/rpi4/guest.c:1152:            ks_put_hex(m->denise.colour[0], 4);   /* R0518: the colour table lives in am_denise_t (ADR-0066 D1) */
+src/machine/am_bus.c:107:    if (bus->timing->hpos == 0u && bus->denise != NULL) {
+src/machine/am_bus.c:1224:    if (rec->reset_only) am_denise_process_reset_only(bus->denise, rec);
+src/machine/am_bus.c:1225:    else (void)am_denise_replay(bus->denise, rec);
+src/machine/am_bus.c:1229:    if (bus->denise->ring_overflow) bus->chipset->den_record_overflow = 1u;
+src/machine/am_bus.c:1299:    bus->denise = denise; bus->den_recs = recs; bus->den_n = n_recs;
+src/machine/am_bus.c:1311:    if (bus == NULL || bus->denise == NULL || pool == NULL || n_recs < 2u) return AM_ERROR_INVALID_ARGUMENT;
+src/machine/am_bus.c:1326:    if (bus == NULL || bus->denise == NULL) return;
+src/machine/am_bus.c:1365:    if (bus == NULL || bus->denise == NULL) return;
+src/machine/am_bus.c:1373:    if (bus == NULL || bus->denise == NULL) return;
+src/machine/am_bus.c:1386:    if (bus == NULL || bus->denise == NULL) return;
+src/machine/am_bus.c:1473:    if (bus == NULL || bus->denise == NULL) return;
+src/machine/am_bus.c:1474:    while (am_denise_ring_peek(bus->denise, &line)) {
+src/machine/am_bus.c:1479:        if (bus->pres != NULL) { if (deliver) bus_pres_push_row(bus, &line); am_denise_ring_release(bus->denise); continue; 
+src/machine/am_bus.c:1481:        am_denise_ring_release(bus->denise);   /* the slot is the sink's for the call only; released before on_frame */
+src/machine/am_bus.c:1570:    if (bus == NULL || paula == NULL || bus->denise == NULL) {
+src/machine/am_bus.c:1607:    if (p == NULL || bus->denise == NULL) return;
+src/machine/am_bus.c:1629:    if (bus == NULL || bus->paula == NULL || bus->denise == NULL) return;
+src/machine/am_machine.c:145:    status = am_denise_init(&machine->denise);
+src/machine/am_machine.c:149:    status = am_bus_den_start(&machine->bus, &machine->denise, machine->den_rec, 2u,
+src/machine/am_machine.c:320:    pre = am_denise_take_merge(&machine->denise, upto, keys);
+src/machine/am_machine.c:1452:    return am_denise_continue(&machine->denise, rec, (unsigned)machine->chipset.den_hpos);
+src/machine/am_machine.c:1459:    return am_denise_last_row(&machine->denise, out) ? AM_OK : AM_ERROR_INVALID_ARGUMENT;
+== 3. files that name ring_r (not paula_ring_r / row_r) at 59c8fe54, with counts ==
+releases/R0526_Denise_Record/tests/host/test_denise_unit.c:20
+tests/check_component_observation.sh:9
+src/machine/am_denise.c:7
+releases/R0526_Denise_Record/tests/host/test_denise_record_machine.c:6
+releases/R0526_Denise_Record/tests/host/mutate_denise_record.sh:5
+releases/R0526_Denise_Record/tests/host/mutate_denise_code.sh:3
+include/aminds/am_denise.h:2
+tests/check_denise_process_structure.sh:1
+src/machine/am_bus.c:1
+releases/R0526_Denise_Record/tests/host/run_controls.sh:1
