@@ -66,7 +66,9 @@ static int start_cores(void (*rom_fn)(unsigned char *), int policy)
     hx_rec_init(&R, 0);
     memset(&SC, 0, sizeof SC); SC.policy = policy;
     if (!hx_boot(&M, ROM, sizeof ROM, NULL) || !hx_attach(&M, &R, &LOG)) return 0;
-    memset(&clk, 0, sizeof clk); clk.now = scripted_now; clk.delta = 0; clk.delta_lock = 0;   /* never expires: the test's worker always comes */
+    /* the test's worker satisfies every wait at its first poll, so a wait that needs 10,000,000 polls is a wait it cannot satisfy: it
+     * stalls and the step fails (a defect, mutant 3, ends in a failure rather than a hang) */
+    memset(&clk, 0, sizeof clk); clk.now = scripted_now; clk.delta = 10000000u; clk.delta_lock = 10000000u;
     if (am_machine_cores_start(&M, &clk) != AM_OK) { puts("  am_machine_cores_start refused"); return 0; }
     return 1;
 }

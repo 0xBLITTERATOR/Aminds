@@ -88,6 +88,11 @@ JT() {
     else BAD=1; echo "  SURVIVED ${label}: killers [${KILLERS:-none}], the specification names ${want}"; fi
 }
 
+# R0541 (ADR-0080 D3.1, RATIFIED by Francesco 2026-10-11, "A-Q2: (a); A-Q1: sì a tutti i gruppi."; specs/denise_core1_host.md 8.2 lists this
+# runner among the older assertions amended where they live): am_denise_process_reset_only's last store is replayed_serial's release under
+# AM_CORES and the plain store under #else, so the line after the cursor's clear is now "#ifdef AM_CORES"; JT11's and JT18's anchors end on
+# that line instead of the plain store. The mutation itself is unchanged (the clear removed, or made unconditional), and the runner builds
+# the OFF form, where the edited text is the same statement sequence as before.
 echo "=== R0526: the 18 code mutants JT01-JT18, against the unit test, the machine test and the check ==="
 fresh; instruments
 if [ -z "${KILLERS}" ]; then echo "  as required  the unmutated copy passes every instrument (the unit test, the machine test, the check)"; else BAD=1; echo "  UNEXPECTED   the unmutated copy is killed by [${KILLERS}]"; cat "${WORK}/b/"*.out 2>/dev/null | grep FAIL | head; fi
@@ -104,7 +109,7 @@ fresh; edit "${BUS}" '    if (bus->denise->ring_overflow) bus->chipset->den_reco
 fresh; inject "${DEN}" am_denise_reset 'den->ring_overflow = 0u;'; JT "JT09 am_denise_reset clears ring_overflow" "unit|check"
 fresh; inject "${DEN}" am_denise_reset 'den->cont_serial = 0u;'; JT "JT10 am_denise_reset clears the cursor (behaviour-neutral: killed only by T-CONT (d)'s direct assertion)" "unit|check"
 fresh; edit "${DEN}" '    if (den->cont_serial == rec->serial) { den->cont_serial = 0u; den->cont_hpos = -1; den->cont_n = 0u; }
-    den->replayed_serial = rec->serial;' '    den->replayed_serial = rec->serial;'; JT "JT11 am_denise_process_reset_only does not clear the cursor (behaviour-neutral: killed only by T-CONT (c))" "unit"
+#ifdef AM_CORES' '#ifdef AM_CORES'; JT "JT11 am_denise_process_reset_only does not clear the cursor (behaviour-neutral: killed only by T-CONT (c))" "unit"
 fresh; edit "${BUS}" 'if (bus->den_n_pending != 0u && next == bus->den_pending) {' 'if (0) {'; JT "JT12 Denise's slot guard removed from bus_den_open" "machine|check"
 fresh; edit "${BUS}" 'if (bus->paula != NULL && bus->paula->cursor.serial + bus->den_n <= bus->den_serial + 1u) {' 'if (0) {'; JT "JT13 Paula's slot guard removed (R0519's frozen T6 (d), a CMake suite, is not driven here: R14 (b) is asserted)" "check"
 fresh; edit "${DEN}" 'if (den != NULL && den->ring_r != den->ring_w) den->ring_r++;' 'if (den != NULL) den->ring_r++;'; JT "JT14 release unguarded on an empty ring" "unit"
@@ -112,8 +117,8 @@ fresh; edit "${DENH}" '#define AM_DEN_RING      2u ' '#define AM_DEN_RING      3
 fresh; edit "${DEN}" 'den->rows_dropped++; den->ring_overflow = 1u;' 'den->ring_overflow = 1u;'; JT "JT16 rows_dropped not incremented in the full-ring case" "unit"
 fresh; edit "${DEN}" '    if (den->cont_serial == rec->serial) { den->cont_serial = 0u; den->cont_hpos = -1; den->cont_n = 0u; }   /* consumed' '    { den->cont_serial = 0u; den->cont_hpos = -1; den->cont_n = 0u; }   /* consumed'; JT "JT17 am_denise_replay clears the cursor unconditionally" "unit"
 fresh; edit "${DEN}" '    if (den->cont_serial == rec->serial) { den->cont_serial = 0u; den->cont_hpos = -1; den->cont_n = 0u; }
-    den->replayed_serial = rec->serial;' '    { den->cont_serial = 0u; den->cont_hpos = -1; den->cont_n = 0u; }
-    den->replayed_serial = rec->serial;'; JT "JT18 am_denise_process_reset_only clears the cursor unconditionally" "unit"
+#ifdef AM_CORES' '    { den->cont_serial = 0u; den->cont_hpos = -1; den->cont_n = 0u; }
+#ifdef AM_CORES'; JT "JT18 am_denise_process_reset_only clears the cursor unconditionally" "unit"
 
 echo
 echo "code mutants: ${KILLED} of ${TOTAL} killed by an instrument the specification names"

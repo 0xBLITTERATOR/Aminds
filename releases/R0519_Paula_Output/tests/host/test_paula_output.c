@@ -468,7 +468,17 @@ int main(void)
             memset(&g_ra, 0, sizeof g_ra); memset(&g_rb, 0, sizeof g_rb); g_ra.m = &g_a; g_rb.m = &g_b;
             sg.on_sample = on_sample; sg.ctx = &g_ra; sh.on_sample = on_sample; sh.ctx = &g_rb;
             (void)am_bus_audio_attach(&g_a.bus, &sg); (void)am_bus_audio_attach(&g_b.bus, &sh);
+#ifdef AM_CORES
+            /* R0541 (ADR-0080 D3.2 b, RATIFIED by Francesco 2026-10-11, "A-Q2: (a); A-Q1: sì a tutti i gruppi."; SPEC 6 (c): amended where it
+             * lives, under AM_CORES ONLY): the record pool is AM_DEN_POOL = 256 records on every schedule under AM_CORES, not 2, so the slot
+             * guard this run waits for needs Paula's lag to reach the whole pool; G's Paula still advances (2 samples a line against H's ~3.6),
+             * so the lag grows by about 0.44 records a line and the guard came at 133,002 clocks when measured (R0541 Gate 3; the OFF run: 661).
+             * The bound is the OFF bound scaled by the pool's ratio, 20,000 x 256 / 2 = 2,560,000 clocks (19 times the measured run, as 20,000
+             * is 30 times the OFF one); the assertions are unchanged. */
+            while (!g_a.bus.den_closed_overflow && clocks < 20000ul * (AM_DEN_POOL / 2u)) {
+#else
             while (!g_a.bus.den_closed_overflow && clocks < 20000ul) {
+#endif
                 if (am_bus_elapse(&g_a.bus, 1u, &g_a.memory) == AM_ERROR_CAPACITY) caps++;
                 (void)am_bus_elapse(&g_b.bus, 1u, &g_b.memory);
                 clocks++;

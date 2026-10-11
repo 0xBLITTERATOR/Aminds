@@ -2161,6 +2161,11 @@ static void den_replay_range(am_denise_t *den, const am_den_record_t *rec, unsig
 static void den_fold(am_denise_t *den, uint64_t serial)
 {
     unsigned b;
+#if defined(AM_CORES) && defined(AM_CORES_CHECK)
+    /* R0541 (ADR-0080 D5.1, D9 P2; SPEC 11.3, the check build's shape refined at Gate 3): the fold is a critical section of the collision
+     * lock - the check build asserts that this thread holds it (mutant 20: the lock released before the fold's last store) */
+    if (am_cores_chk_locked == 0u) am_cores_check_fail("D5.1: den_fold runs outside the collision lock");
+#endif
     for (b = 0u; b < 16u; b++) {
         if (den->clx_last & (1u << b)) { if (den->last_key[b] > den->due_key[b]) den->due_key[b] = den->last_key[b]; }
     }
@@ -2271,6 +2276,9 @@ void am_denise_process_reset_only(am_denise_t *den, const am_den_record_t *rec)
 static uint16_t den_take_merge_body(am_denise_t *den, uint64_t upto_serial, am_den_key_t keys_out[16])
 {
     uint16_t mask = den->clx_due; unsigned b;
+#ifdef AM_CORES_CHECK
+    if (am_cores_chk_locked == 0u) am_cores_check_fail("D5.1: the merge's body runs outside the collision lock");   /* R0541: as den_fold */
+#endif
     for (b = 0u; b < 16u; b++) keys_out[b] = den->due_key[b];
     den->clx_due = 0u;
     for (b = 0u; b < 16u; b++) den->due_key[b] = 0u;

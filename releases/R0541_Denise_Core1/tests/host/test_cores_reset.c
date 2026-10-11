@@ -58,7 +58,7 @@ static int run_storm(hx_rec_t *r, bars_t *b, int cores, int mode, uint64_t seed,
     am_line_t line;
     rx_cores_cfg_t cfg;
     unsigned adv = 0; int ok = 1;
-    rom_run_b(ROM); hx_rec_init(r, 0); memset(b, 0, sizeof *b); *nres = 0;
+    rom_run_b(ROM); hx_rec_init(r, 1); memset(b, 0, sizeof *b); *nres = 0;
     memset(&M, 0, sizeof M);
     if (am_machine_init(&M) != AM_OK || am_memory_load_rom(&M.memory, ROM, sizeof ROM) != AM_OK) return 0;
     memset(&line, 0, sizeof line); line.on_barrier = on_bar; line.on_barrier_ctx = b;
@@ -67,8 +67,10 @@ static int run_storm(hx_rec_t *r, bars_t *b, int cores, int mode, uint64_t seed,
     while (M.bus.fields_closed < 12u && adv < 20000u) {
         am_status_t st;
         if (adv > 0u && am_machine_line_barriers(&M, &line) != AM_OK) { ok = 0; break; }
+        /* the delivery points tagged: 2 x advance for an advance's drain, 2 x advance + 1 for a reset's (ADR-0079 D2.6 (c): Paula's points) */
+        r->step = 2u * adv + 1u;
         if (is_reset_point(adv)) { if (am_machine_reset(&M) != AM_OK) { puts("  a reset failed"); ok = 0; break; } (*nres)++; }
-        r->step = adv;
+        r->step = 2u * adv;
         st = am_machine_line_advance(&M, &line);
         if (st != AM_OK) { printf("  advance %u returned %d\n", adv, (int)st); ok = 0; break; }
         hx_after_step(r);
@@ -77,6 +79,34 @@ static int run_storm(hx_rec_t *r, bars_t *b, int cores, int mode, uint64_t seed,
     if (ok && am_machine_line_barriers(&M, &line) != AM_OK) ok = 0;
     if (cores) ok = hx_cores_end(&M) && ok; else ok = hx_detach(&M) && ok;
     (void)am_line_detach(&M, &line);
+    return ok;
+}
+
+/* (a3): the reset's own Paula synchronisation (ADR-0067 D3 (iv)) has work only when clocks ran since the last step's end: a harness that
+ * advances the bus without a step (am_bus_elapse) and then resets. Five times in run B, 130 colour clocks then a machine reset, mid-field;
+ * every sample tagged with its delivery point (3 x step for a step's drain, 3 x step + 2 for the reset's), compared with the serial run */
+static int run_elapse_reset(hx_rec_t *r, int cores, unsigned *nodd)
+{
+    rx_cores_cfg_t cfg; uint64_t steps = 0; int ok = 1, k = 0; size_t i;
+    rom_run_b(ROM); hx_rec_init(r, 1);
+    if (!hx_boot(&M, ROM, sizeof ROM, NULL) || !hx_attach(&M, r, &LOG)) return 0;
+    if (cores) { hx_cfg(&cfg, RX_DELAY_LOCKSTEP, 0u); if (!hx_cores_begin(&M, &cfg)) return 0; }
+    while (M.bus.fields_closed < 8u && steps < HX_STEP_CAP) {
+        if (k < 5 && steps == 20000u + 9000u * (uint64_t)k) {
+            r->step = 3u * steps + 1u;
+            if (am_bus_elapse(&M.bus, 130u, &M.memory) != AM_OK) { ok = 0; break; }
+            r->step = 3u * steps + 2u;
+            if (am_machine_reset(&M) != AM_OK) { ok = 0; break; }
+            k++;
+        }
+        r->step = 3u * steps;
+        if (am_machine_step(&M) != AM_OK) { ok = 0; break; }
+        hx_after_step(r);
+        steps++;
+    }
+    *nodd = 0;
+    for (i = 0; i < r->nev; i++) if (r->ev[i].kind == HX_EV_SAMPLE && r->ev[i].step % 3u == 2u) (*nodd)++;
+    ok = (cores ? hx_cores_end(&M) : hx_detach(&M)) && ok && k == 5;
     return ok;
 }
 
@@ -114,6 +144,18 @@ static int ev_eq(const hx_rec_t *x, const hx_rec_t *y, int kind)
     }
 }
 
+static int ev_eq_step(const hx_rec_t *x, const hx_rec_t *y, int kind)
+{
+    size_t i = 0, j = 0;
+    for (;;) {
+        while (i < x->nev && x->ev[i].kind != kind) i++;
+        while (j < y->nev && y->ev[j].kind != kind) j++;
+        if (i >= x->nev || j >= y->nev) return i >= x->nev && j >= y->nev;
+        if (x->ev[i].h != y->ev[j].h || x->ev[i].step != y->ev[j].step) return 0;
+        i++; j++;
+    }
+}
+
 /* (e) */
 static int g_cb_window_rc = -1;
 static void cb_line(void *ctx, const am_display_line_t *l) { hx_on_line(ctx, l); if (g_cb_window_rc < 0) g_cb_window_rc = (int)am_machine_present_window(&M, 40u, 21u, 0u, 912u); }
@@ -124,6 +166,7 @@ int main(void)
     printf("=== R0541 T-RESET: the drains and the refusals (library: %s) ===\n", R0541_LIB_FLAGS);
     /* (a) */
     HX_CHECK(run_storm(&SER, &BS, 0, 0, 0, &ns) && ns == 13u, "(a) the serial reference: run B, 12 fields, 13 machine resets between advances, %u barriers", BS.n);
+
     for (k = 0; k < 3u; k++) {
         int mode = k == 0 ? RX_DELAY_LOCKSTEP : RX_DELAY_LIVE;
         g_probe_on = 1; g_probe_n = 0; g_probe_bad = 0;
@@ -131,11 +174,20 @@ int main(void)
                  k == 0 ? "held worker" : k == 1 ? "seeded delays, seed 1" : "seeded delays, seed 2");
         g_probe_on = 0;
         HX_CHECK(BC.n == BS.n && memcmp(BC.h, BS.h, BS.n * sizeof BS.h[0]) == 0, "(a) every one of the %u barrier hashes equals the serial run's", BC.n);
+        HX_CHECK(ev_eq_step(&SER, &COR, HX_EV_SAMPLE), "(a) every sample at the serial run's delivery point - the advance or the reset in which it reaches the sink (mutant 19)");
         HX_CHECK(COR.chain == SER.chain && COR.n_line == SER.n_line && COR.n_sample == SER.n_sample && hx_fl_diff(&SER, &COR, 1) < 0,
                  "(a) the rows (%llu, chain %016llx), the samples (%llu) and the %zu F lines equal the serial run's", (unsigned long long)COR.n_line,
                  (unsigned long long)COR.chain, (unsigned long long)COR.n_sample, COR.nfl);
         HX_CHECK(g_probe_n == 13u && g_probe_bad == 0u, "(a) at each of the %u resets, inside machine_reset after the drain, the reset-only record is replayed and Denise's image and accumulators are clear (%u not)",
                  g_probe_n, g_probe_bad);
+    }
+    /* (a3) */
+    {
+        unsigned ns3 = 0, nc3 = 0;
+        HX_CHECK(run_elapse_reset(&SER, 0, &ns3) && ns3 > 0u, "(a3) the serial reference: five resets after 130 colour clocks of am_bus_elapse each; %u samples reach the sink in the resets' own drains", ns3);
+        HX_CHECK(run_elapse_reset(&COR, 1, &nc3) && ev_eq_step(&SER, &COR, HX_EV_SAMPLE) && nc3 == ns3,
+                 "(a3) the cores schedule (held worker): every sample at the serial run's delivery point, the %u of the resets' drains included (mutant 19: the reset's Paula sync)", nc3);
+        HX_CHECK(COR.chain == SER.chain && COR.n_line == SER.n_line && hx_fl_diff(&SER, &COR, 1) < 0, "(a3) and the rows and F lines equal");
     }
     /* (b) and (c) */
     HX_CHECK(run_swap(&SER, &SER2, 0, 0) && run_swap(&COR, &COR2, 1, 0), "(b) the display sink swapped at step %u on both schedules (the cores one with a held worker: rows in flight)", SW);

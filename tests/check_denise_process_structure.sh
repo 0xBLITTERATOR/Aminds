@@ -403,7 +403,11 @@ else
     fail "R0541 ON (14): clx_work [$work_on] clx_due [$due_on] clx_last [$last_on] (want den_collide den_fold / den_fold den_take_merge_body twice)"
 fi
 bad_on=""
-for f in $(git ls-files 'src/*.c' 'src/*.h' 'include/*.h' 'tools/*.c' 2>/dev/null); do
+# the file list: git's, or - in a scratch copy that is not a work tree (R0526's mutate_denise_record.sh JN2 runs this script on one) - the
+# same four patterns by find, sorted as git sorts; the OFF rule (18) above passes vacuously there, this ON rule requires its two sites
+on_files=$(git ls-files 'src/*.c' 'src/*.h' 'include/*.h' 'tools/*.c' 2>/dev/null)
+[ -n "$on_files" ] || on_files=$( { find src -type f \( -name '*.c' -o -name '*.h' \); find include -type f -name '*.h'; find tools -type f -name '*.c'; } 2>/dev/null | LC_ALL=C sort)
+for f in $on_files; do
     [ "$f" = "$DEN" ] && continue
     c=$(strip_on "$f" | grep -cE '(denise(\.|->)|(^|[^a-zA-Z_])den->)[a-z_0-9]+(\[[^]]*\])*[[:space:]]*(=|\|=|&=|\+=|-=)[^=]')
     [ "$c" -ne 0 ] && bad_on="$bad_on $f($c)"

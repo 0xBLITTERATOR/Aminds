@@ -153,7 +153,16 @@ message(STATUS "R0541 cores libraries: ${R0541_ATOMICS_FLAG}; aminds_machine wit
 # stacks must be >= 8 MiB (the Linux default - see the test-running
 # notes). Applies to every target defined below this line - the test
 # tree - not to the machine library above.
-add_compile_options(-Wframe-larger-than=4500000)
+if(AMINDS_MACHINE_CORES)
+    # R0541 (ADR-0080 D2.3, C4, C-C; SPEC 6 (c): "a test whose assertion is specific to the OFF layout is amended, not skipped"; ADR-0080
+    # RATIFIED by Francesco 2026-10-11, "A-Q2: (a); A-Q1: sì a tutti i gruppi."): amended where it lives, under the ON option ONLY. The guard
+    # above was set just over three OFF machines in one frame (3 x 1,486,032 = 4,458,096 < 4,500,000); the ON machine is 5,060,736 B, so the
+    # same three-machine frame is 15,182,208 B: the guard is scaled by the same headroom (1.0094) to 15,325,000. The default configure keeps
+    # 4,500,000, unchanged.
+    add_compile_options(-Wframe-larger-than=15325000)
+else()
+    add_compile_options(-Wframe-larger-than=4500000)
+endif()
 
 add_executable(test_machine_skeleton tests/machine/test_machine_skeleton.c)
 target_link_libraries(test_machine_skeleton PRIVATE aminds_machine)
@@ -3752,6 +3761,15 @@ target_link_libraries(refexport_cores PRIVATE refexport_core_cores)
 target_link_options(refexport_cores PRIVATE ${R0541_WRAP})
 target_include_directories(refexport_cores PRIVATE ${AMINDS_BUILD_IDENTITY_DIR})
 add_dependencies(refexport_cores aminds_build_identity)
+# R0541 (SPEC 8.1, 4, 5, 6 (c)): the structural check CS1-CS10 and its selftest, the mutation runner (25 mutants, a scratch copy of the
+# tree in ${TMPDIR:-/tmp}/r0541_mutate), the Oracle runs (ROM and diskettes: registered DISABLED, not in verify, as diff_titles.sh was not)
+# and the ON-suite sitting (a second build tree: DISABLED, not in verify)
+add_test(NAME cores_structure_check COMMAND bash ${CMAKE_SOURCE_DIR}/tests/check_cores_structure.sh)
+add_test(NAME cores_structure_selftest COMMAND bash ${CMAKE_SOURCE_DIR}/tests/check_cores_structure.sh --selftest)
+add_test(NAME cores_mutants COMMAND bash ${R0541_TESTS}/mutate_cores.sh)
+add_test(NAME cores_oracle COMMAND bash ${R0541_TESTS}/oracle_cores.sh ${CMAKE_BINARY_DIR} ${CMAKE_BINARY_DIR}/r0541_oracle)
+add_test(NAME cores_suite_on COMMAND bash ${R0541_TESTS}/run_suite_cores_on.sh ${CMAKE_BINARY_DIR}-r0541-cores-on)
+set_tests_properties(cores_oracle cores_suite_on PROPERTIES DISABLED TRUE)
 add_executable(test_cores_wake_lat ${R0541_TESTS}/test_cores_wake_lat.c)
 target_link_libraries(test_cores_wake_lat PRIVATE Threads::Threads)
 add_test(NAME cores_wake_lat COMMAND test_cores_wake_lat)
@@ -4405,6 +4423,11 @@ add_custom_target(verify
     COMMAND ${CMAKE_COMMAND} -E env TSAN_OPTIONS=halt_on_error=1:suppressions=${R0541_TESTS}/tsan.supp $<TARGET_FILE:test_cores_teardown_tsan>
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0541 T-WAKE-LAT - the monitor protocol latency against its ordering variants, ADR-0080 D12.4..."
     COMMAND $<TARGET_FILE:test_cores_wake_lat>
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0541 check_cores_structure.sh - CS1 to CS10: the cells, their writers, the orders, the eight waits, the OFF identity, the -D sets - and its selftest..."
+    COMMAND bash ${CMAKE_SOURCE_DIR}/tests/check_cores_structure.sh
+    COMMAND bash ${CMAKE_SOURCE_DIR}/tests/check_cores_structure.sh --selftest
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0541 mutate_cores.sh - the 25 mutants of ADR-0080 D13 on a scratch copy of the tree, each killed by its test..."
+    COMMAND bash ${R0541_TESTS}/mutate_cores.sh
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0461 display window - the presented rectangle vs the model own gate, ADR-0058 D7..."
     COMMAND $<TARGET_FILE:test_display_window>
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0461 window single-spelling check - the four numbers live once, in am_chipset.h..."

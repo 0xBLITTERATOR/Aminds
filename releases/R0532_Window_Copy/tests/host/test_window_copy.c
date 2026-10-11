@@ -101,6 +101,9 @@ static void fill_log_poison(am_present_log_t *l)
     unsigned r, p;
     for (r = 0; r < AM_PRES_ROWS; r++) for (p = 0; p < 912u; p++) l->rows[r].colour[p] = POISON;
 }
+#ifdef AM_CORES
+static am_denise_t DEN_MARK;   /* R0541 (ADR-0080 D7.3): the hand-built bus's Denise, under AM_CORES only (push_case) */
+#endif
 static void push_case(unsigned units, int have_range, unsigned l0, unsigned nl, unsigned p0, unsigned np, unsigned off, unsigned vpos, int marker, unsigned flags)
 {
     am_display_line_t line;
@@ -115,6 +118,16 @@ static void push_case(unsigned units, int have_range, unsigned l0, unsigned nl, 
     bus.initialized = 1; bus.timing = &tim; bus.chipset = &chip; bus.display = &dsink;
     dsink.on_frame = marker ? nop_frame : NULL; dsink.on_line = nop_line;
     tim.vpos = marker ? 0u : 5u; tim.hpos = marker ? 0u : 9u; tim.lace = 1u; tim.lof = 1u;
+#ifdef AM_CORES
+    /* R0541 (ADR-0080 D7.3, RATIFIED by Francesco 2026-10-11, "A-Q2: (a); A-Q1: sì a tutti i gruppi."; SPEC 6 (c): amended where it lives,
+     * under AM_CORES ONLY - the whole frozen suite runs against the ON machine): under AM_CORES the log's marker is the ROW's mark
+     * (am_denise_ring_mark), not the timing's, so the hand-built bus is given a Denise whose oldest undelivered row carries the mark the
+     * timing above describes (end of field, lace 1, lof 1). The OFF build reads the timing, unchanged. */
+    (void)am_denise_init(&DEN_MARK);
+    DEN_MARK.ring[0].eof = marker ? 7u : 0u;
+    atomic_store_explicit(&DEN_MARK.ring_w, 1u, memory_order_relaxed);
+    bus.denise = &DEN_MARK;
+#endif
     memset(&line, 0, sizeof line);
     line.colour = src; line.units = (uint16_t)units; line.vpos = (uint16_t)vpos; line.frame = 3u; line.serial = 77u; line.flags = (uint8_t)flags;
     /* unwindowed reference push */
