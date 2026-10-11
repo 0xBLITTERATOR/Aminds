@@ -1,0 +1,34 @@
+== plain ==
+link: FAILED
+undefined reference to `__aarch64_swp4_acq'
+== linkflag ==
+link: FAILED
+undefined reference to `__aarch64_swp4_acq'
+== attr_linkflag ==
+link: FAILED
+undefined reference to `__aarch64_swp4_acq'
+== unitflag ==
+link: FAILED
+undefined reference to `__aarch64_swp4_acq'
+== attr ==
+link: FAILED
+undefined reference to `__aarch64_swp4_acq'
+== all TUs compiled with -mno-outline-atomics (and linked with it) ==
+link: ok
+<_start>: ldaxr w1, [x0]
+<_start>: stlr wzr, [x0]
+<_start>: stxr w3, w2,
+== LTO: only the CALLER's unit compiled with the flag ==
+link: ok
+== LTO: only the LOCK's unit compiled with the flag, and the link line carries it ==
+link: FAILED
+undefined reference to `__aarch64_swp4_acq'
+== all TUs, no LTO, with the flag ==
+link: ok
+== pet (no RMW; single unit) ==
+link: ok
+<_start>: ldar w0, [x1]
+<_start>: ldar w0, [x2]
+<_start>: stlr w2, [x0]
+<_start>: stlr wzr, [x1]
+<_start>: stlr wzr, [x2]

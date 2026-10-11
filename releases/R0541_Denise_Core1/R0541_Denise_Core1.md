@@ -1,6 +1,6 @@
 # R0541 - Components on Cores, second release: Denise's replay on core 1 (ADR-0080)
 
-**STATUS: GATE 0 WRITTEN 2026-10-11; Q1-Q6 ANSWERED by Francesco 2026-10-11 (all as recommended); Gate 1 next.** *(Before the answers: GATE 0 WRITTEN 2026-10-11 (research only; questions Q1-Q6 to Francesco).)* Nothing is decided here, nothing in `src/` changed, nothing committed.** Base: `main` at `59c8fe54` (R0540 FROZEN). Next, after his answers: Gate 1 (ADR-0080 draft, Sonnet), then a blind Gate 2 on Opus.
+**STATUS: GATE 1 WRITTEN 2026-10-11 (ADR-0080 PROPOSED revision 1, the specification, the prototypes; Sonnet); Gate 2 (blind architecture review, Opus) next.** *(Before: Q1-Q6 ANSWERED by Francesco 2026-10-11, all as recommended; GATE 0 WRITTEN 2026-10-11.)* Nothing is ratified here, nothing in `src/` changed, nothing committed. Base: `main` at `8763cebe` (`59c8fe54`'s `src`, `include`, `tools`, `tests`, root `CMakeLists.txt`, `docs/adr` and `reference` unchanged). Next: Gate 2 on Opus (`gate-architecture-review`), which records ADR-0079 D2.6 (f) (1)-(8) as met or unmet (R-Q3-RETURN is armed there), then A-Q1 to Francesco.
 
 **Model in force: Sonnet** (Sonnet 5.5, `claude-sonnet-5-5`; Gate Model Policy rules 10, 11, 13). **Gate 0's dependency analysis (rule 10), recorded once: Gates 2 and 3 escalate to Opus; Gates 0, 1, 4, 5 stay on Sonnet; Fable only for a named Gate 3/4 finding.** Reason (rule 13): R0541 is the first release in which two cores write shared machine memory under a memory-ordering protocol, in which C runs on a secondary, and in which a liveness obligation with a real stop (R-Q3-RETURN) must be proved; it adds C11 atomics to `src/machine` for the first time and Gate 0 found three structural defects around the ratified text: F-A (the open row R-SK7-CORES, whose consequence for the Oracle's input is not stated), F-C and F-E (`docs/gate0_research.md` section 3). The case against (R0538 and R0539 ran on Sonnet with one blind Gate 2) and what would send a finding to Fable are in `docs/gate0_research.md` section 8. Q6 asks for confirmation only.
 
@@ -24,13 +24,13 @@
 
 ## Gates
 
-(Written for S1, the recommended cut; where S0 or S2 differs it is said in the Q1 answer and the table is rewritten at Gate 1.)
+(Written for S1, which Francesco chose on 2026-10-11 ("Q1 S1"). Under S1 Gate 4 reads host evidence only; the two sittings are R0542's.)
 
 | Gate | state | model | evidence |
 |---|---|---|---|
 | **0** - research | **DONE 2026-10-11** (this document; Q1-Q6 to Francesco) | Sonnet | `docs/gate0_research.md`, `docs/sources/` (`verify_quotes.sh`, 114 checks), `docs/q_domande.md` |
-| 1 - specification + ADR-0080 draft | not started; opens on his answers | Sonnet | `docs/adr_0080.md`, the wait-for table, the cell list, Delta's derivation, the specification of the tests |
-| 2 - review (blind) and ratification | not started; **expected to run more than once** (ADR-0079 took three attempts); R-Q3-RETURN is armed here: (f) (1)-(8) recorded met or unmet | **Opus** (`gate-architecture-review`) | `docs/gate2_review_attempt*.md` |
+| **1** - specification + ADR-0080 draft | **DONE 2026-10-11** (PROPOSED, revision 1; A-Q1 listing 29 additions, to Francesco after Gate 2) | Sonnet | `docs/adr_0080.md`, `specs/denise_core1_host.md`, `docs/prototype/` (P-FA, P-FD, P-WAKE), `docs/sources/verify_quotes_gate1.sh` (153 checks, ALL QUOTATIONS PRESENT) |
+| 2 - review (blind) and ratification | **next**; **expected to run more than once** (ADR-0079 took three attempts); R-Q3-RETURN is armed here: (f) (1)-(8) recorded met or unmet | **Opus** (`gate-architecture-review`) | `docs/gate2_review_attempt*.md` |
 | 3 - acceptance tests and implementation | not started; first commit is the delete-only E-LPROF step (byte-identical default images, `cmp`) | **Opus** (`gate-new-mechanism-implementation`) | `src/`, `include/`, `tools/refexport`, `tests/`, the mutants |
 | 4 - validation | not started; host evidence only under S1 (the five proofs, the Oracle at epsilon = 0 on the three titles, two cores runs identical); under S0 also Francesco's sittings (b) and (c) | Sonnet reads | `docs/gate4_*.md`, recorded outputs |
 | 5 - freeze | not started | Sonnet | this document, the state file, the register, `CLAUDE.md` item 1 |
@@ -61,5 +61,16 @@ Verbatim: **"R0541: Q1 S1, Q2 O1, Q3 a, Q4 a, Q5 sì, Q6 Opus."** Every answer i
 - **Q5 yes:** the pass rules of sittings (b) and (c) as written in Q5, declared before any capture (80 counted fields per class per window, the 1e-3 PMCCNTR/CNTPCT cross-check, the forced-wait pair INVALID if no wait ran).
 - **Q6 Opus:** Gates 2-3 on Opus; Gates 1, 4, 5 on Sonnet.
 
-**Next: Gate 1** (Sonnet): the ADR-0080 draft and R0541's specification. R0542 is reserved for the board half (Q1 S1).
+**Next after Gate 0: Gate 1** (Sonnet) - done, below. R0542 is reserved for the board half (Q1 S1).
 
+## Result of Gate 1 (2026-10-11, Sonnet)
+
+**Model in force: Sonnet** (Sonnet 5.5, `claude-sonnet-5-5`), as Gate 0's escalation decision and his Q6 "Opus" set it: **Gates 2 and 3 on Opus; Gates 1, 4, 5 on Sonnet.** Files: `docs/adr_0080.md` (ADR-0080, PROPOSED, revision 1; D1-D15, Alternatives, Consequences, Amends/Annotates, Register, A-Q1), `specs/denise_core1_host.md` (the implementable specification of Gate 3), `docs/prototype/` (non-normative; the scratch tree `/home/francesco/projects/r0541-g1-scratch/` was outside the repository and is deleted), `docs/sources/verify_quotes_gate1.sh`. Not touched: `src/`, `include/`, `tests/`, `tools/`, `docs/adr/`, `reference/`, the Manifest, the Roadmap.
+
+1. **F-A is now run, not read** (`docs/prototype/p_fa.out`): on today's code a late-replay driver delivers the same 3,744 rows but calls `on_frame` 3 of 12 times (run B) and 2 of 12 (parked) against 12 on the serial logged schedule; the O1 prototype (the mark in the record, copied into the row, one wait for the last wrap record of the step) restores 12 at the same step indices, including the step that wraps two fields. Its committed form is T-FA (SPEC 3.1), written first and inverted by the commit that lands D7.
+2. **F-D is worse than Gate 0 said** (`docs/prototype/fd_proto.out`): under the board's `-flto -nostdlib`, `-mno-outline-atomics` on the lock's unit, on the link line, or as a function attribute **does not link**; only the flag on every translation unit does. D5.3 recommends it image-wide under `AMINDS_SMP_CORES`; an RMW-free (Peterson) lock is in Alternatives with its trigger.
+3. **A host limit, observed** (`docs/prototype/wake.out`): the `ldaxr`/`wfe` protocol runs in user space on this host, but a lost wake is hidden by the kernel's event stream; mutant 7 is killed structurally (D12.4).
+4. **Two designs differ from Gate 0's proposal**: cell P holds `pub` only and the worker's cursor is `replayed_serial` (no `epoch`, no re-basing); the pool (256) and ring (512) are embedded compile-time constants.
+5. **The 22 mutants** (Gate 0's 15, one reworded, 7 more), **Delta = 100 ms, Delta_lock = 1 ms** with their derivation, the Gate 2 checklist of ADR-0079 D2.6 (f) (1)-(8), and what R0542 inherits are in the ADR (D13, D10, D11, D15).
+6. **A-Q1 lists 29 additions** beyond Gate 0's text and his answers, in five groups; a blind Gate 2 is asked to find any it missed.
+7. **Not settled** (SPEC section 11): the transcript assumption A-T (the board's controller was not re-read at this Gate); the host is not an A72; the `AM_CORES_CHECK` mechanism's exact shape; the `FATAL` line's checker and the status enumerator's value (R0542); the image-size figure in `main.c`.

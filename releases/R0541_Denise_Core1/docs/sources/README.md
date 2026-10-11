@@ -25,3 +25,7 @@ R0540's `stack_usage_denise.sh` was rerun at HEAD; its output is identical to th
 ## Check
 
 `bash verify_quotes.sh`: "ALL QUOTATIONS PRESENT", 114 checks: 10 Arm sentences (excerpts of R0533, R0536, R0540), 30 quotations of ratified texts and records read from the base commit `59c8fe54`, 45 lines of the code at the base, 27 lines of this release's recorded derivations, 2 git facts. (The base is the commit the research was done on; the working tree is not read for repository lines.)
+
+## Gate 1 (added 2026-10-11)
+
+`verify_quotes_gate1.sh`: the passages `docs/adr_0080.md` and `specs/denise_core1_host.md` quote from ratified texts and from the code (read from the base commit `8763cebe`; its `src`, `include`, `tools`, `tests`, root `CMakeLists.txt`, `docs/adr` and `reference` equal `59c8fe54`'s, checked by a git fact), the facts they state about the prototypes' recorded output (`../prototype/`), every A-Q1 item (i)-(xxix), and every mutant row 1-22. "ALL QUOTATIONS PRESENT", 153 checks. Gate 0's `verify_quotes.sh` (114) still passes.

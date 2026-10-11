@@ -1,0 +1,24 @@
+# P-FA results (R0541 Gate 1, 2026-10-11). Host: aarch64 (Apple virtualised, 4 CPUs), gcc 14.2.0, -O1 -std=c11. Source: fa_unit.c; patch: fa_o1.patch.
+# (1) UNMODIFIED src/machine (HEAD 8763cebe)
+mode=serial-logged rom=run_b fields_closed=12 steps=151357 on_line=3744 on_frame=12 rowchain=e010e31a398619ac
+on_frame fired at steps: 15725(fc=1) 30532(fc=2) 46271(fc=3) 62009(fc=4) 77748(fc=5) 88030(fc=7) 88030(fc=7) 94697(fc=8) 108862(fc=9) 123026(fc=10) 137191(fc=11) 151356(fc=12)
+mode=cores-like rom=run_b fields_closed=12 steps=151357 on_line=3744 on_frame=3 rowchain=e010e31a398619ac
+on_frame fired at steps: 15725(fc=1) 62009(fc=4) 123026(fc=10)
+mode=serial-logged rom=parked fields_closed=12 steps=169968 on_line=3744 on_frame=12 rowchain=e010e31a398619ac
+on_frame fired at steps: 14154(fc=1) 28319(fc=2) 42483(fc=3) 56648(fc=4) 70813(fc=5) 84978(fc=6) 99143(fc=7) 113307(fc=8) 127472(fc=9) 141637(fc=10) 155802(fc=11) 169967(fc=12)
+mode=cores-like rom=parked fields_closed=12 steps=169968 on_line=3744 on_frame=2 rowchain=e010e31a398619ac
+on_frame fired at steps: 42483(fc=3) 113307(fc=8)
+# (2) PROTOTYPE of O1 (record mark, row mark, bus_pres_push_row reads the row's mark; the cores-like driver waits for every closed record at the end of every step)
+mode=serial-logged rom=run_b fields_closed=12 steps=151357 on_line=3744 on_frame=12 rowchain=e010e31a398619ac
+on_frame fired at steps: 15725(fc=1) 30532(fc=2) 46271(fc=3) 62009(fc=4) 77748(fc=5) 88030(fc=7) 88030(fc=7) 94697(fc=8) 108862(fc=9) 123026(fc=10) 137191(fc=11) 151356(fc=12)
+mode=cores-like rom=run_b fields_closed=12 steps=151357 on_line=3744 on_frame=12 rowchain=e010e31a398619ac
+on_frame fired at steps: 15725(fc=1) 30532(fc=2) 46271(fc=3) 62009(fc=4) 77748(fc=5) 88030(fc=7) 88030(fc=7) 94697(fc=8) 108862(fc=9) 123026(fc=10) 137191(fc=11) 151356(fc=12)
+mode=serial-logged rom=parked fields_closed=12 steps=169968 on_line=3744 on_frame=12 rowchain=e010e31a398619ac
+on_frame fired at steps: 14154(fc=1) 28319(fc=2) 42483(fc=3) 56648(fc=4) 70813(fc=5) 84978(fc=6) 99143(fc=7) 113307(fc=8) 127472(fc=9) 141637(fc=10) 155802(fc=11) 169967(fc=12)
+mode=cores-like rom=parked fields_closed=12 steps=169968 on_line=3744 on_frame=12 rowchain=e010e31a398619ac
+on_frame fired at steps: 14154(fc=1) 28319(fc=2) 42483(fc=3) 56648(fc=4) 70813(fc=5) 84978(fc=6) 99143(fc=7) 113307(fc=8) 127472(fc=9) 141637(fc=10) 155802(fc=11) 169967(fc=12)
+# (3) same prototype; the cores-like driver waits ONLY for the serial of the last wrap record closed in the step (the wrap wait of O1)
+mode=cores-like rom=run_b fields_closed=12 steps=151357 on_line=3744 on_frame=12 rowchain=e010e31a398619ac
+on_frame fired at steps: 15725(fc=1) 30532(fc=2) 46271(fc=3) 62009(fc=4) 77748(fc=5) 88030(fc=7) 88030(fc=7) 94697(fc=8) 108862(fc=9) 123026(fc=10) 137191(fc=11) 151356(fc=12)
+mode=cores-like rom=parked fields_closed=12 steps=169968 on_line=3744 on_frame=12 rowchain=e010e31a398619ac
+on_frame fired at steps: 14154(fc=1) 28319(fc=2) 42483(fc=3) 56648(fc=4) 70813(fc=5) 84978(fc=6) 99143(fc=7) 113307(fc=8) 127472(fc=9) 141637(fc=10) 155802(fc=11) 169967(fc=12)
