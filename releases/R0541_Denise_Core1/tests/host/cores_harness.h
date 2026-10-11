@@ -161,6 +161,7 @@ HX_FN void hx_fl_print(const char *tag, const hx_rec_t *r, size_t max)
 }
 
 /* ------------------------------------------------------------------ machines and drivers */
+#define HX_STEP_CAP 2000000000ull   /* Workbench 1.3's boot takes about 48,000 steps a field: 40,000,000 was a test-authoring bug */
 static am_display_sink_t hx_ds;
 static am_audio_sink_t hx_as;
 static unsigned char hx_rom[524288];
@@ -192,7 +193,7 @@ HX_FN int hx_attach(am_machine_t *m, hx_rec_t *r, am_present_log_t *log)
 HX_FN uint64_t hx_run_fields(am_machine_t *m, hx_rec_t *r, uint64_t fields, int late)
 {
     uint64_t steps = 0;
-    while (m->bus.fields_closed < fields && steps < 40000000ull) {
+    while (m->bus.fields_closed < fields && steps < HX_STEP_CAP) {
         am_status_t st;
         r->step = steps;
         st = am_machine_step(m);
@@ -201,6 +202,8 @@ HX_FN uint64_t hx_run_fields(am_machine_t *m, hx_rec_t *r, uint64_t fields, int 
         hx_after_step(r);
         steps++;
     }
+    if (m->bus.fields_closed < fields) { printf("  the step cap (%llu) was reached at field %llu of %llu - refusing to pass on a shorter run\n",
+                                                (unsigned long long)HX_STEP_CAP, (unsigned long long)m->bus.fields_closed, (unsigned long long)fields); return 0; }
     return steps;
 }
 

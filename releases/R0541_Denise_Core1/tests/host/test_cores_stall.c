@@ -41,17 +41,39 @@ static hx_rec_t SER, COR;
 #define DELTA_LOCK 200u
 static _Atomic uint64_t TICKS, LIMIT, SLOW_K;
 static _Atomic int STOPPING, SPIN_FOREVER, ONLY_IN_WAIT, BLOCK_HARD, MERGE_WRAP_ONLY, MERGE_ONLY, BUSY_STOP;
-static uint64_t inj_now(void *ctx) { (void)ctx; return atomic_fetch_add(&TICKS, 1u) + 1u; }
+/* THE INJECTED CLOCK, gated by the worker's heartbeat: a tick passes at a poll of core 0 only if the worker's harness loop has run since
+ * the previous poll, so time flows while the worker could act (it runs, or it is held by the test and spins in the hook) and stands still
+ * while the host does not schedule it - a test on a loaded host neither stalls spuriously nor passes vacuously. UNGATED (every poll a
+ * tick) for the lock scenario, where the worker spins inside src/machine's lock, outside the hook. */
+static _Atomic uint64_t HB, HB_SEEN; static _Atomic int UNGATED;
+static uint64_t inj_now(void *ctx)
+{
+    uint64_t h = atomic_load(&HB);
+    (void)ctx;
+    if (atomic_load(&UNGATED) || h != atomic_load(&HB_SEEN)) { atomic_store(&HB_SEEN, h); return atomic_fetch_add(&TICKS, 1u) + 1u; }
+    return atomic_load(&TICKS);
+}
+#define BEAT() atomic_fetch_add(&HB, 1u)
 static void pre_replay(void *ctx)
 {
     uint64_t next = atomic_load_explicit(&M.denise.replayed_serial, memory_order_acquire) + 1u;
     (void)ctx;
-    while (next > atomic_load(&LIMIT) && !atomic_load(&STOPPING)) sched_yield();                  /* (b): stopped above the limit */
-    if (atomic_load(&SLOW_K)) { uint64_t t0 = atomic_load(&TICKS); while (atomic_load(&TICKS) < t0 + atomic_load(&SLOW_K) && !atomic_load(&STOPPING)) sched_yield(); }
-    if (atomic_load(&SPIN_FOREVER)) { volatile uint64_t x = 0; while (!atomic_load(&STOPPING)) x++; }  /* (g2): burns its CPU, no progress */
-    if (atomic_load(&MERGE_WRAP_ONLY)) while (__atomic_load_n(&M.bus.wait_active, __ATOMIC_RELAXED) != AM_CORES_W_MERGE &&
-                                              __atomic_load_n(&M.bus.wait_active, __ATOMIC_RELAXED) != AM_CORES_W_WRAP && !atomic_load(&STOPPING)) sched_yield();
-    if (atomic_load(&MERGE_ONLY)) while (__atomic_load_n(&M.bus.wait_active, __ATOMIC_RELAXED) != AM_CORES_W_MERGE && !atomic_load(&STOPPING)) sched_yield();
+    BEAT();
+    while (next > atomic_load(&LIMIT) && !atomic_load(&STOPPING)) { BEAT(); sched_yield(); }                  /* (b): stopped above the limit */
+    if (atomic_load(&SLOW_K)) { uint64_t t0 = atomic_load(&TICKS); while (atomic_load(&TICKS) < t0 + atomic_load(&SLOW_K) && !atomic_load(&STOPPING)) { BEAT(); sched_yield(); } }
+    if (atomic_load(&SPIN_FOREVER)) { volatile uint64_t x = 0; while (!atomic_load(&STOPPING)) { x++; BEAT(); } }  /* (g2): burns its CPU, no progress */
+    /* a worker that replays only what a merge's (and a wrap's) wait needs - its target read from core 0's words, stable inside the wait;
+     * without the target the worker can race past it before core 0 has left the wait, and the named wait is not the one that expires */
+    if (atomic_load(&MERGE_WRAP_ONLY) || atomic_load(&MERGE_ONLY)) {
+        for (;;) {
+            unsigned w = __atomic_load_n(&M.bus.wait_active, __ATOMIC_RELAXED);
+            uint64_t tgt = 0;
+            if (w == AM_CORES_W_MERGE) tgt = __atomic_load_n(&M.bus.step_close_first, __ATOMIC_RELAXED) + __atomic_load_n(&M.bus.step_close_k, __ATOMIC_RELAXED) - 2u;
+            else if (w == AM_CORES_W_WRAP && atomic_load(&MERGE_WRAP_ONLY)) tgt = __atomic_load_n(&M.bus.den_serial, __ATOMIC_RELAXED) - 1u;
+            if ((tgt != 0u && next <= tgt) || atomic_load(&STOPPING)) break;
+            { BEAT(); sched_yield(); }
+        }
+    }
     /* (g1): replay `next` only while core 0 waits for it - its target read from core 0's words, stable while it is inside the wait */
     if (atomic_load(&ONLY_IN_WAIT)) {
         for (;;) {
@@ -61,7 +83,7 @@ static void pre_replay(void *ctx)
             else if (w == AM_CORES_W_MERGE) tgt = __atomic_load_n(&M.bus.step_close_first, __ATOMIC_RELAXED) + __atomic_load_n(&M.bus.step_close_k, __ATOMIC_RELAXED) - 2u;
             else if (w != AM_CORES_W_NONE) tgt = ds;
             if ((w != AM_CORES_W_NONE && next <= tgt) || atomic_load(&STOPPING)) break;
-            sched_yield();
+            { BEAT(); sched_yield(); }
         }
     }
     if (atomic_load(&BLOCK_HARD)) { struct timespec ts = { 0, 50000000 }; while (!atomic_load(&STOPPING)) nanosleep(&ts, NULL); }   /* (g3a): state S */
@@ -189,7 +211,8 @@ int main(void)
     HX_CHECK(begin(1, DELTA, DELTA_LOCK, -1), "(c) a fresh cores machine; the lock word set to 2 (the worker's) as if it stopped inside the fold");
     st = step_until(c_three_fields, 4000000u);
     { uint64_t s0 = M.bus.den_serial; while (st == AM_OK && M.bus.den_serial == s0) st = am_machine_step(&M); }
-    while (atomic_load_explicit(&M.denise.replayed_serial, memory_order_acquire) < atomic_load_explicit(&M.cores.P.pub, memory_order_acquire)) sched_yield();
+    while (atomic_load_explicit(&M.denise.replayed_serial, memory_order_acquire) < atomic_load_explicit(&M.cores.P.pub, memory_order_acquire)) { BEAT(); sched_yield(); }
+    atomic_store(&UNGATED, 1);
     atomic_store(&M.denise.lock, 2u);   /* the next merge's wait is satisfied (everything replayed); its lock is not */
     { uint64_t s0 = M.bus.den_serial; while (st == AM_OK && M.bus.den_serial == s0) st = am_machine_step(&M); }
     HX_CHECK(st == AM_ERROR_WORKER_STALLED && M.bus.stall.name == AM_CORES_W_LOCK && M.bus.stall.holder == 2u && M.bus.stall.lock == 2u,
@@ -197,6 +220,7 @@ int main(void)
     HX_CHECK(M.bus.stall.elapsed >= DELTA_LOCK && M.bus.stall.elapsed < DELTA, "(d) the lock wait expired after delta_lock (%llu ticks: at least %u, below delta %u)",
              (unsigned long long)M.bus.stall.elapsed, DELTA_LOCK, DELTA);
     atomic_store(&M.denise.lock, 0u);
+    atomic_store(&UNGATED, 0);
     finish();
 
     /* (g1) the host clock, a worker sharing its CPU with a busy thread */

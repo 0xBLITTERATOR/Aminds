@@ -1,0 +1,6 @@
+# R0541 T-LIVE-5 / T-TEARDOWN (c) under ThreadSanitizer: the HARNESS's reads of core 0's plain instrument words from another thread - the
+# progress watchdog's sample of bus.fields_closed and bus.wait_active (tools/refexport/rx_cores.c, D10.6 (d)) and T-LIVE-4's whole-step
+# hook reading bus.wait_active - are racy by design (relaxed loads of words core 0 writes plainly) and are not the machine's. Only reports
+# with one of these harness functions on a stack are suppressed; every report inside src/machine alone still fails the run.
+race:rx_watchdog
+race:pre_whole_step

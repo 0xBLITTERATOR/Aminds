@@ -1,0 +1,11 @@
+=== R0541 T-WAKE-LAT: the wake protocol's latency (2,000 rounds, one store a millisecond; threshold 550 ns, N-4) ===
+  host: evtstrm present; producer cpu 0, worker cpu 1
+  real                 p50      84 ns  p90     334 ns
+  ldar-arms-nothing    p50     833 ns  p90    1375 ns
+  other-word           p50     833 ns  p90    1375 ns
+  armed-after-compare  p50      84 ns  p90     334 ns
+  [PASS] real: p90 334 ns below 550 ns
+  [PASS] ldar-arms-nothing FAILS the test: its p50 833 ns is above the threshold (the real p90 and its p50 on opposite sides)
+  [PASS] other-word FAILS the test: its p50 833 ns is above the threshold
+  [INFO] armed-after-compare: p90 334 ns - NOT separated by latency under a paced producer (its lost wakes need a store inside the compare-to-arm window; R0542's assembly check pins the form)
+T-WAKE-LAT: 0 failure(s)

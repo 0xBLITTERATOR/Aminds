@@ -3724,6 +3724,24 @@ target_link_libraries(test_cores_mark PRIVATE aminds_machine_cores)
 target_link_options(test_cores_mark PRIVATE "-Wl,--wrap=am_denise_ring_mark")   # T-MARK's probe at the log's append
 target_compile_definitions(test_cores_mark PRIVATE "R0541_LIB_FLAGS=\"${R0541_FLAGS_cores}\"")
 add_test(NAME cores_mark COMMAND test_cores_mark)
+r0541_rx_test(test_cores_sinks ${R0541_TESTS}/test_cores_sinks.c aminds_machine_cores "${R0541_FLAGS_cores}")
+add_test(NAME cores_sinks COMMAND test_cores_sinks)
+r0541_rx_test(test_cores_switch ${R0541_TESTS}/test_cores_switch.c aminds_machine_cores_switch "${R0541_FLAGS_cores_switch}")
+add_test(NAME cores_switch COMMAND test_cores_switch)
+r0541_rx_test(test_cores_live ${R0541_TESTS}/test_cores_live.c aminds_machine_cores_check "${R0541_FLAGS_cores_check}")
+add_test(NAME cores_live COMMAND test_cores_live full)
+r0541_rx_test(test_cores_live_outline ${R0541_TESTS}/test_cores_live.c aminds_machine_cores_check_outline "${R0541_FLAGS_cores_check_outline}")
+add_test(NAME cores_live_outline COMMAND test_cores_live_outline quick)
+r0541_rx_test(test_cores_live_plain ${R0541_TESTS}/test_cores_live.c aminds_machine_cores "${R0541_FLAGS_cores}")
+add_test(NAME cores_live_plain COMMAND test_cores_live_plain quick)
+r0541_rx_test(test_cores_live_tsan ${R0541_TESTS}/test_cores_live.c aminds_machine_cores_tsan "${R0541_FLAGS_cores_tsan}")
+target_compile_options(test_cores_live_tsan PRIVATE -fsanitize=thread -g)
+target_link_options(test_cores_live_tsan PRIVATE -fsanitize=thread)
+add_test(NAME cores_live_tsan COMMAND test_cores_live_tsan quick)
+set_tests_properties(cores_live_tsan PROPERTIES ENVIRONMENT "TSAN_OPTIONS=halt_on_error=1:exitcode=66:suppressions=${R0541_TESTS}/tsan.supp")
+add_executable(test_cores_wake_lat ${R0541_TESTS}/test_cores_wake_lat.c)
+target_link_libraries(test_cores_wake_lat PRIVATE Threads::Threads)
+add_test(NAME cores_wake_lat COMMAND test_cores_wake_lat)
 # T-LIVE-5 and T-TEARDOWN (c) under ThreadSanitizer: the cores library (AM_CORES, the -D set of aminds_machine_cores) compiled with
 # -fsanitize=thread, and the tests likewise (TSAN does not see rx_cores' inline-assembly wait, D11 (6))
 add_library(aminds_machine_cores_tsan STATIC ${R0541_MACHINE_SOURCES} src/machine/am_cores.c)
@@ -3735,7 +3753,7 @@ r0541_rx_test(test_cores_teardown_tsan ${R0541_TESTS}/test_cores_teardown.c amin
 target_compile_options(test_cores_teardown_tsan PRIVATE -fsanitize=thread -g)
 target_link_options(test_cores_teardown_tsan PRIVATE -fsanitize=thread)
 add_test(NAME cores_teardown_tsan COMMAND test_cores_teardown_tsan)
-set_tests_properties(cores_teardown_tsan PROPERTIES ENVIRONMENT "TSAN_OPTIONS=halt_on_error=1 exitcode=66")
+set_tests_properties(cores_teardown_tsan PROPERTIES ENVIRONMENT "TSAN_OPTIONS=halt_on_error=1:exitcode=66:suppressions=${R0541_TESTS}/tsan.supp")
 add_test(NAME cores_offbuild_identity COMMAND bash ${R0541_TESTS}/offbuild_identity.sh check)
 add_test(NAME cores_elprof_deletion_identity COMMAND bash ${R0541_TESTS}/elprof_deletion_identity.sh check 09558f1d)
 set_tests_properties(cores_offbuild_identity cores_elprof_deletion_identity PROPERTIES DISABLED TRUE)
@@ -4361,6 +4379,19 @@ add_custom_target(verify
     COMMAND $<TARGET_FILE:test_cores_teardown>
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0541 T-MARK - the row mark equals the timing at every append, three titles 1,500 fields and run B, ADR-0080 D7.3..."
     COMMAND $<TARGET_FILE:test_cores_mark>
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0541 T-SINKS - every sink callback by step, serial against cores: samples and on_frame exact, F lines, rows in order, the drain shape, ADR-0080 D14..."
+    COMMAND $<TARGET_FILE:test_cores_sinks>
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0541 T-SWITCH - the S/P class table over three titles against all-serial and all-cores runs, the drain-switch, AM_CORES_SWITCH..."
+    COMMAND $<TARGET_FILE:test_cores_switch>
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0541 T-LIVE - the pthread liveness proof: seeds 1 to 16 on two titles, the 585-line and 1,170-line steps held, the litmus, ADR-0080 D11..."
+    COMMAND $<TARGET_FILE:test_cores_live> full
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0541 T-LIVE quick on the outline-atomics check library, the un-instrumented library and ThreadSanitizer..."
+    COMMAND $<TARGET_FILE:test_cores_live_outline> quick
+    COMMAND $<TARGET_FILE:test_cores_live_plain> quick
+    COMMAND ${CMAKE_COMMAND} -E env TSAN_OPTIONS=halt_on_error=1:suppressions=${R0541_TESTS}/tsan.supp $<TARGET_FILE:test_cores_live_tsan> quick
+    COMMAND ${CMAKE_COMMAND} -E env TSAN_OPTIONS=halt_on_error=1:suppressions=${R0541_TESTS}/tsan.supp $<TARGET_FILE:test_cores_teardown_tsan>
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0541 T-WAKE-LAT - the monitor protocol latency against its ordering variants, ADR-0080 D12.4..."
+    COMMAND $<TARGET_FILE:test_cores_wake_lat>
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0461 display window - the presented rectangle vs the model own gate, ADR-0058 D7..."
     COMMAND $<TARGET_FILE:test_display_window>
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0461 window single-spelling check - the four numbers live once, in am_chipset.h..."
@@ -4480,6 +4511,6 @@ add_custom_target(verify
             test_swap_unit test_swap_crossing test_swap_seq test_swap_diff
             test_denise_unit test_denise_record_machine r0526_reentry
             test_irq_level test_irq_level_ref test_irq_chain test_irq_chain_ref
-            test_irq_copper test_irq_copper_ref test_cores_fa test_cores_layout test_cores_queue test_cores_queue_check test_cores_merge test_cores_reset test_cores_stall test_cores_teardown test_cores_mark
+            test_irq_copper test_irq_copper_ref test_cores_fa test_cores_layout test_cores_queue test_cores_queue_check test_cores_merge test_cores_reset test_cores_stall test_cores_teardown test_cores_mark test_cores_sinks test_cores_switch test_cores_live test_cores_live_outline test_cores_live_plain test_cores_live_tsan test_cores_teardown_tsan test_cores_wake_lat
             test_lost_pred test_lost_pred_ref test_lost_run test_lost_run_ref
 )

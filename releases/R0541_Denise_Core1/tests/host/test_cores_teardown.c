@@ -24,12 +24,21 @@ static unsigned char ROM[262144];
 static hx_rec_t R;
 static _Atomic uint64_t TICKS, LIMIT;
 static _Atomic int RELEASE;
-static uint64_t inj_now(void *ctx) { (void)ctx; return atomic_fetch_add(&TICKS, 1u) + 1u; }
+/* the injected clock gated by the worker's heartbeat (as T-STALL's): time flows only while the worker's hook runs */
+static _Atomic uint64_t HB, HB_SEEN;
+static uint64_t inj_now(void *ctx)
+{
+    uint64_t h = atomic_load(&HB);
+    (void)ctx;
+    if (h != atomic_load(&HB_SEEN)) { atomic_store(&HB_SEEN, h); return atomic_fetch_add(&TICKS, 1u) + 1u; }
+    return atomic_load(&TICKS);
+}
 static void pre_replay(void *ctx)
 {
     uint64_t next = atomic_load_explicit(&M.denise.replayed_serial, memory_order_acquire) + 1u;
     (void)ctx;
-    while (next > atomic_load(&LIMIT) && !atomic_load(&RELEASE)) sched_yield();
+    atomic_fetch_add(&HB, 1u);
+    while (next > atomic_load(&LIMIT) && !atomic_load(&RELEASE)) { atomic_fetch_add(&HB, 1u); sched_yield(); }
 }
 static int g_cb_stop = -1;
 static void cb_line(void *ctx, const am_display_line_t *l) { hx_on_line(ctx, l); if (g_cb_stop < 0) g_cb_stop = (int)am_machine_cores_stop(&M); }

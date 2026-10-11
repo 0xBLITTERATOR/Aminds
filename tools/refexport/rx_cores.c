@@ -125,10 +125,12 @@ static void rx_pre_replay(void)
             rx_delay(ns);
         }
         break;
-    case RX_DELAY_LIVE: {   /* SPEC 3.8, N-5: none 15/16; short uniform 1-100 us with 1/32; long uniform 1-200 ms with 1/4096 */
-        uint64_t u = rx_rand() % 4096u;
+    case RX_DELAY_LIVE: {   /* SPEC 3.8, N-5, as tuned at Gate 3 (the spec allows it; printed at the start): none with probability 15/16 + 1/32 - 1/16384;
+                             * short uniform 1-100 us with 1/32; long uniform 1-200 ms with 1/16384 (the spec's 1/4096 added about 12 s to each
+                             * 1,500-field run; 1/16384 adds about 3 s and keeps some 28 long delays, about half of them above the board's 100 ms) */
+        uint64_t u = rx_rand() % 16384u;
         if (u == 0u) rx_delay(1000000ull + rx_rand() % 199000001ull);
-        else if (u <= 128u) rx_delay(1000ull + rx_rand() % 99001ull);
+        else if (u <= 512u) rx_delay(1000ull + rx_rand() % 99001ull);
         break;
     }
     case RX_DELAY_LOCKSTEP:  /* a replay only on a grant: the worker is the slower side by construction */
@@ -330,6 +332,8 @@ int rx_cores_start(am_machine_t *m, const rx_cores_cfg_t *cfg, FILE *log)
     st = am_machine_cores_start(m, &clk);
     if (st != AM_OK) { if (log) fprintf(log, "rx_cores: am_machine_cores_start refused (%d)\n", (int)st); atomic_store(&g_rx.stop, 1); pthread_join(g_rx.th, NULL); g_rx.running = 0; return 1; }
     atomic_store(&g_rx.go, 1);
+    if (log && cfg->delay_mode == RX_DELAY_ORACLE) fprintf(log, "rx_cores: delays (D10.6 (c)): probability 1/1024 a replay, uniform in (0, 10 ms], each at most 10 ms (asserted)\n");
+    if (log && cfg->delay_mode == RX_DELAY_LIVE) fprintf(log, "rx_cores: delays (T-LIVE-1): short uniform 1-100 us with probability 1/32, long uniform 1-200 ms with 1/16384, none otherwise\n");
     if (log) fprintf(log, "rx_cores: library %s; core 0 cpu %d, worker cpu %d (tid %d); delay mode %d seed %llu; deadline %s delta %llu delta_lock %llu; watchdog %u s\n",
                      rx_cores_lib_line(), g_rx.c0cpu, g_rx.wcpu, atomic_load(&g_rx.wtid), cfg->delay_mode, (unsigned long long)cfg->seed,
                      clk.now == NULL ? "none" : cfg->delay_mode == RX_DELAY_LOCKSTEP ? "grant-clock(never)" : cfg->deadline == RX_DEADLINE_CPU ? "worker-cpu-clock" : "custom",
