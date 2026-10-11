@@ -205,7 +205,7 @@ checkw $P/wake.out "real: 2000000 rounds, payload mismatches 0, 0.02 s"
 checkw $P/wake.out "mutant: 2000000 rounds, payload mismatches 0, 0.17 s"
 # the ADR and the spec state what revision 2 decided
 checkw docs/adr_0080.md "## Revision log"
-checkw docs/adr_0080.md "revision 2 (R0541 Gate 1 revision after Gate 2 attempt 1"
+checkw docs/adr_0080.md "revision 2.1 (R0541 Gate 1 revision after Gate 2 attempt 2"
 checkw docs/adr_0080.md "waits (\`WAIT_WRAP\`, the deadline name \`wrap\`) for \`replayed_serial >= closed_through\`, where \`closed_through = den_serial - 1\`"
 checkw docs/adr_0080.md "*Why the wrap record alone is wrong*"
 checkw docs/adr_0080.md "**3,916 of *State of the Art*'s 12,800 F lines with \`frame_lines\` other than 312 or 313**"
@@ -215,18 +215,18 @@ checkw docs/adr_0080.md "\`ulimit -s 65536\`"
 checkw docs/adr_0080.md "6. **The host's deadline rule [rev 2: C1; an addition, A-Q1 (xxxi)].**"
 checkw docs/adr_0080.md "**a host \`FATAL cores-stall\` under this rule is a finding, never a timing artefact**"
 checkw docs/adr_0080.md "Delta_h = 1 s and Delta_lock_h = 100 ms of worker CPU time"
-checkw docs/adr_0080.md "| 8 [rev 2: C2 (a)] | **\`am_bus_present_window\`**"
+checkw docs/adr_0080.md "| 8 [rev 2: C2 (a); rev 2.1: C-B, replaced] | **\`am_bus_present_window\`**"
 checkw docs/adr_0080.md "| 9 [rev 2: C2 (b)] | **machine teardown**"
 checkw docs/adr_0080.md "1,170 lines closed by one step, measured"
 checkw docs/adr_0080.md "**A-Q2 - Does he confirm O1 with the corrected wait target?"
 checkw docs/adr_0080.md "**The cost is unchanged** in order and bound"
 checkw docs/adr_0080.md "R-K-WORST-REPLAY"
 checkw docs/adr_0080.md "T-WAKE-LAT"
-checkw docs/adr_0080.md "The order of calls inside a step is therefore compared exactly for steps of at most 511 lines"
+checkw docs/adr_0080.md "The exact-order comparison is therefore for steps of at most 256 lines (L + 255 <= 511)"
 checkw specs/denise_core1_host.md "## Revision log"
 checkw specs/denise_core1_host.md "### 3.11 T-TEARDOWN"
 checkw specs/denise_core1_host.md "### 3.12 T-WAKE-LAT"
-checkw specs/denise_core1_host.md "**CS10 [rev 2: C6 (iv)]**"
+checkw specs/denise_core1_host.md "**CS10 [rev 2: C6 (iv); rev 2.1: C-D, C-F, N-10]**"
 checkw specs/denise_core1_host.md "the exporter's own accumulation"
 checkw specs/denise_core1_host.md "run S"
 checkw specs/denise_core1_host.md "negative control"
@@ -235,6 +235,138 @@ checkn docs/adr_0080.md "waits (\`WAIT_WRAP\`, the deadline name \`wrap\`) for \
 checkn docs/adr_0080.md "call order exact for steps up to 400 lines"
 checkn specs/denise_core1_host.md "(\`rom_nasty_blit\` with a larger BLTSIZE, a test size and not a bound)"
 checkn specs/denise_core1_host.md "a clock hook on \`CLOCK_MONOTONIC\`, \`delta\` = 100 ms"
+
+echo "=== REVISION 2.1 (Gate 2 attempt 2: C-A..C-F): the code and the ratified texts the review cites, at the base ==="
+checkr docs/adr/0072-presentation-detached.md 'and (d) by the producer when the log is full'
+checkc tests/check_component_observation.sh '"$bus:bus_pres_make_room", "$mach:am_machine_step", "$mach:am_machine_reset");'
+checkc tests/check_component_observation.sh 'push @x, "R16 (b): am_bus_present( is called from ['
+checkc src/hal/rpi4/guest.c '/* R0532 (ADR-0072 A1.D3): the copy range the sink reads, declared before the first step */'
+checkc src/hal/rpi4/guest.c 'am_machine_present_window(m, g_ks_win_line0, g_ks_win_lines, g_ks_win_per0, g_ks_win_pers) != AM_OK'
+checkq src/hal/rpi4/guest.c '/am_machine_shutdown\(/' 14 'lines calling am_machine_shutdown('
+checkc src/machine/am_bus.c 'if (log->draining || log->row_w != log->row_r) return AM_ERROR_INVALID_ARGUMENT;'
+checkc src/machine/am_bus.c 'log->inline_drains++;'
+checkc src/machine/am_bus.c 'if (used > log->row_peak) log->row_peak = used;'
+checkc src/machine/am_bus.c 'bus->den_rows_delivered++;'
+checkc src/hal/rpi4/main.c 'put_dec(g_pres_log.inline_drains);'
+checkc tests/machine/test_disk_drive.c 'CHECK(sizeof(am_machine_t) == 1486032u,'
+checkc tests/machine/test_disk_drive.c 'CHECK(sizeof(am_drive_t) == 12848u && sizeof(am_machine_t) == 1486032u,'
+checkq tests/machine/test_disk_drive.c '/sizeof\(am_machine_t\) ==/' 2 'lines asserting sizeof(am_machine_t) =='
+checkq tests/machine/test_audio_sink.c '/m = \(am_machine_t \*\)calloc\(1u, sizeof\(\*m\)\);/' 3 'calloc of the machine'
+checkc tools/refexport/refexport.c 'if (am_machine_line_advance(&s->m, &s->line) != AM_OK)'
+checkc src/machine/am_machine.c '} while (machine->bus.den_serial == start_serial);'
+echo "=== REVISION 2.1: the review record, and the ADR, the spec and the Italian page state what it asks ==="
+checkw docs/gate2_review_attempt2.md '**PASS WITH CONDITIONS.**'
+checkw docs/gate2_review_attempt2.md '**R-Q3-RETURN does not fire.**'
+checkw docs/gate2_review_attempt2.md 'refuse `am_bus_present_window` on a bus whose cores are started'
+checkw docs/gate2_review_attempt2.md 'assert `sizeof(am_machine_t) == 1486032u`'
+checkw docs/gate2_review_attempt2.md 'Amends row 16** (adr:286)'
+checkw docs/gate2_review_attempt2.md 'a second INVALID on a quiet host is a FAIL of the harness'
+checkw docs/gate2_review_attempt2.md 'Use a statistic with separation, for example p90 below about 20 µs'
+checkw docs/gate2_review_attempt2.md 'The exact-order bound under cores is **L ≤ 256**'
+checkw docs/gate2_review_attempt2.md '`-Wl,--wrap=am_denise_replay,--wrap=am_denise_process_reset_only`'
+checkw docs/adr_0080.md '| **2.1** | **2026-10-11** | **R0541 Gate 1 revision 2.1'
+checkw docs/adr_0080.md '**[rev 2.1: C-A. Revision 2 classified the expiry by one reading'
+checkw docs/adr_0080.md '(2) **The worker had work and was blocked** in both readings: **harness FAIL**, named '\''worker blocked by harness code'\'''
+checkw docs/adr_0080.md '(4) **The middle case:** the worker had work, was runnable and `0 < a < Delta_h`: **INVALID**'
+checkw docs/adr_0080.md '**a second INVALID of the same run on a quiet host is a FAIL of the harness**'
+checkw docs/adr_0080.md 'A failed clock read** (`pthread_getcpuclockid` or `clock_gettime` returning an error'
+checkw docs/adr_0080.md 'named `host-clock-read`'
+checkw docs/adr_0080.md '**`am_bus_present_window` returns `AM_ERROR_INVALID_ARGUMENT` when `bus->cores != NULL`**'
+checkw docs/adr_0080.md '`cores` is set by `am_bus_cores_start` and **kept after `am_machine_cores_stop`**'
+checkw docs/adr_0080.md 'ADR-0072 D3'\''s list and R16 (b) stand unchanged'
+checkw docs/adr_0080.md '| 7 [rev 2: C2 (a); rev 2.1: C-B replaced the drain]'
+checkw docs/adr_0080.md 'waits for nothing; only site 9 remains a wait'
+checkw docs/adr_0080.md '**eight**], `lock` (D5.2, bus side)'
+checkw docs/adr_0080.md '| 24 [rev 2: C2 (a); rev 2.1: C-B, reworded] | **the window refusal omitted**'
+checkw docs/adr_0080.md '13. **[rev 2.1: C-B] A `drain-window` wait in `am_bus_present_window`'
+checkw docs/adr_0080.md '14. **[rev 2.1: C-C] Running `test_disk_drive` option-off only'
+checkw docs/adr_0080.md '15. **[rev 2.1: C-D] A per-replay hook inside `am_cores_worker_run`'
+checkw docs/adr_0080.md '**no frozen test is skipped; two frozen assertions are amended where they live, under ON only (SPEC 8.2); no `src/` change**'
+checkw docs/adr_0080.md '`tests/machine/test_disk_drive.c:1405` and `:1417` assert `sizeof(am_machine_t) == 1486032u`'
+checkw docs/adr_0080.md '*N-11:* `tests/machine/test_audio_sink.c:465`, `:511` and `:585` `calloc` the machine'
+checkw docs/adr_0080.md 'PUBLIC compile definition of its library target'
+checkw docs/adr_0080.md 'a third, test-only one: `aminds_machine_cores_check`'
+checkw docs/adr_0080.md 'Three `-D` sets therefore exist, and CS10 (SPEC 8.1) pins all three'
+checkw docs/adr_0080.md '`-Wl,--wrap=am_denise_replay,--wrap=am_denise_process_reset_only`'
+checkw docs/adr_0080.md 'a plain `uint8_t started`, written and read by core 0 only'
+checkw docs/adr_0080.md '**a step after the stop is refused**'
+checkw docs/adr_0080.md 'the machine stays started, so `am_machine_shutdown` is refused for ever'
+checkw docs/adr_0080.md 'the 90th PERCENTILE of the latency below about 20 us'
+checkw docs/adr_0080.md 'The exact-order comparison is therefore for steps of at most 256 lines (L + 255 <= 511)'
+checkw docs/adr_0080.md 'for the Oracle runs each replay is delayed with probability 1/1024'
+checkw docs/adr_0080.md 'This row is what carries item (7)'\''s BOARD deferral'
+checkw docs/adr_0080.md 'Striking it leaves (7) unmet for the board and returns Q3 to Francesco (R-Q3-RETURN) before Gate 3'
+checkw docs/adr_0080.md '- **(xli)** **Amends row 16 and the board half of ADR-0079 D2.6 (f) (7)**'
+checkw docs/adr_0080.md '**If he strikes it, (7) is unmet for the board and Q3 returns to him (R-Q3-RETURN) before Gate 3.**'
+checkw docs/adr_0080.md '- **(xlii)** D8.4 site 8, Amends row 9, mutant 24, Alternatives 13'
+checkw docs/adr_0080.md '- **(xliii)** D2.3, SPEC 6 (c), 8.2, Alternatives 14'
+checkw docs/adr_0080.md '- **(xliv)** D2.3, D10.6, SPEC 2.6, 3 (shared harness), 8.1 (CS10), Alternatives 15'
+checkw docs/adr_0080.md 'R-HOST-STACK (D2.3: the ON suite'\''s stack limit and the two amended `sizeof` pins) and R-TEARDOWN'
+checkw docs/adr_0080.md 'the list is now (i)-(xl), **[rev 2.1: and (xli)-(xliv) after Gate 2 attempt 2, so (i)-(xliv)'
+checkw docs/adr_0080.md '[inferred; `ww` measures it in R0542'\''s forced-wait and tripwire sittings, N-14]'
+checkw docs/adr_0080.md '390 and 234 on run S, the single-wrap step with lines after the wrap'
+checkw docs/adr_0080.md '[rev 2.1: N-1. Revision 2 added '\''with no sink callback between peek and release'\'''
+checkw docs/adr_0080.md '[rev 2.1: N-3. Why the F line '\''after the advance'\'' equals'
+checkw docs/adr_0080.md '[rev 2.1: N-8. Three instrument words are not outputs'
+checkw specs/denise_core1_host.md '| **2.1** | **2026-10-11** | **the matching revision to ADR-0080 revision 2.1**'
+checkw specs/denise_core1_host.md 'the seven gates are the table of D8.2'
+checkw specs/denise_core1_host.md '**There are eight [rev 2: C2 made them nine; rev 2.1: C-B withdraws `drain-window`]'
+checkw specs/denise_core1_host.md '    uint8_t started;'
+checkw specs/denise_core1_host.md '`am_bus_present_window`: returns `AM_ERROR_INVALID_ARGUMENT` when `bus->cores != NULL`'
+checkw specs/denise_core1_host.md '`rcm` is NOT one of them: it is a host-harness value'
+checkw specs/denise_core1_host.md '`__wrap_am_denise_replay` and `__wrap_am_denise_process_reset_only`'
+checkw specs/denise_core1_host.md 'a third, test-only target `aminds_machine_cores_check`'
+checkw specs/denise_core1_host.md 'the replay wraps: every executable that injects a delay or reads `rcm`'
+checkw specs/denise_core1_host.md 'steps of at most **256** lines'
+checkw specs/denise_core1_host.md '(e2) after the cores are started and with rows in flight'
+checkw specs/denise_core1_host.md '(e3) after `am_machine_cores_stop` the call is still refused'
+checkw specs/denise_core1_host.md '`rx_classify(sample)`'
+checkw specs/denise_core1_host.md '(g3a) **live:**'
+checkw specs/denise_core1_host.md '(g3c) **the middle case**'
+checkw specs/denise_core1_host.md '(g3f) **repeats:**'
+checkw specs/denise_core1_host.md '(g3g) **a failed clock read**'
+checkw specs/denise_core1_host.md '**90th percentile** is asserted below about 20 us'
+checkw specs/denise_core1_host.md 'a step returns `AM_ERROR_INVALID_ARGUMENT` and `am_machine_present_window` is still refused'
+checkw specs/denise_core1_host.md 'or a step after the stop not refused'
+checkw specs/denise_core1_host.md 'N-9. The equality has a premise'
+checkw specs/denise_core1_host.md '`tests/machine/test_audio_sink.c:465`, `:511` and `:585` `calloc` the machine'
+checkw specs/denise_core1_host.md '`mutate_cores.sh` **25/25**'
+checkw specs/denise_core1_host.md 'exactly the **eight** waits of D9'
+checkw specs/denise_core1_host.md '**each definition is PUBLIC (a consumer'\''s compile line carries it)'
+checkw specs/denise_core1_host.md '`tests/machine/test_disk_drive.c:1405` and `:1417`, the two frozen assertions `sizeof(am_machine_t) == 1486032u`'
+checkw specs/denise_core1_host.md 'the two frozen `sizeof(am_machine_t)` pins are amended where they live, under ON only (8.2)'
+checkw docs/a_q1_domande.md 'revisione 2.1'
+checkw docs/a_q1_domande.md '**passato con condizioni**'
+checkw docs/a_q1_domande.md 'programma fermo in un ciclo'
+checkw docs/a_q1_domande.md '**390 e 234 (la prova "run S"'
+checkw docs/a_q1_domande.md '**[è una stima, non una misura: la misureranno i contatori `ww` nelle sedute di R0542]**'
+checkw docs/a_q1_domande.md '**Risposta suggerita:** *"A-Q2: (a); A-Q1: sì a tutti i gruppi."*'
+checkw docs/a_q1_domande.md 'Ratificando la riga 16 accetti che la lettura del caso peggiore sull'\''immagine tripwire sia un obbligo di R0542'
+checkw docs/a_q1_domande.md '**Se togli la riga 16, il punto (7) resta non soddisfatto per la scheda e la domanda sulla coda (Q3) torna a te prima del Gate 3.**'
+checkw docs/a_q1_domande.md 'Tre risposte rimandano la domanda sulla coda (Q3) a te prima del Gate 3'
+checkw docs/a_q1_domande.md 'Le altre 15 sono nuove'
+checkw docs/a_q1_domande.md 'Ratifichi D1-D15 e le 44 aggiunte'
+checkw docs/a_q1_domande.md '**un controllo automatico in più: le istruzioni speciali del blocco compaiono solo dentro le due funzioni del blocco.**'
+checkw docs/a_q1_domande.md '**Un contatore che dice quante volte il core 0 ha dovuto aspettare a fine riga**'
+checkw docs/a_q1_domande.md '**Nessun test viene saltato; due controlli congelati sulla dimensione della macchina vengono ritoccati dove stanno**'
+checkw R0541_Denise_Core1.md 'STATUS: GATE 2 ATTEMPT 2 PASS WITH CONDITIONS'
+checkw R0541_Denise_Core1.md 'CONDITIONS C-A..C-F APPLIED IN REVISION 2.1'
+checkw docs/gate0_research.md 'moved out of that row by R0541 Gate 1 revision 2.1, N-13'
+# claims withdrawn by revision 2.1 (absent)
+checkn docs/adr_0080.md 'after the existing `log->draining` refusal: `drain-window`'
+checkn docs/adr_0080.md 'no frozen test is edited, none is skipped, no source changes'
+checkn docs/adr_0080.md 'so a worker that is neither running nor progressing is the kernel'\''s doing)'
+checkn docs/adr_0080.md '**after the `draining` refusal: `drain-window`, then the empty-log check (holds by construction)**'
+checkn specs/denise_core1_host.md '`am_cores_drain(bus, WAIT_WINDOW)` then `am_bus_present(bus)`'
+checkn specs/denise_core1_host.md '_Atomic uint8_t started;'
+checkn specs/denise_core1_host.md 'exactly the **nine** waits of D9'
+checkn specs/denise_core1_host.md 'the six gates are the table of D8.2.'
+checkn specs/denise_core1_host.md '`mutate_cores.sh` 22/22'
+checkn specs/denise_core1_host.md 'No frozen test is edited or skipped; no source changes'
+checkn specs/denise_core1_host.md 'for steps of at most **511** lines'
+checkn docs/a_q1_domande.md 'Nessun test viene modificato o saltato'
+checkn docs/a_q1_domande.md 'campo fermo'
+checkn docs/a_q1_domande.md 'Le altre 11 sono nuove'
 
 echo
 if [ $FAIL = 0 ]; then echo "ALL QUOTATIONS PRESENT ($N checks)"; else echo "SOME QUOTATIONS MISSING ($N checks)"; exit 1; fi
