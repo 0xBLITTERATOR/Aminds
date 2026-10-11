@@ -138,7 +138,8 @@ mk("F1e", "S", "F1", lambda: resub(CMK, r'if\(AMINDS_SMP_BARRIER AND NOT AMINDS_
 mk("F1f", "S", "F1", lambda: edit(CMK, "the hash image is the proof that the board computes what the host computes and no board hash capture with the substrate exists (ADR-0078 D2)",
                                   "the [SMP] lines would corrupt the capture a tool parses"))                                  # the old reason restored
 mk("F1g", "S", "F1", lambda: edit(CMK, "if(AMINDS_SMP AND AMINDS_SUBSTRATE_PROBE)", "if(AMINDS_SUBSTRATE_PROBE)"), skip="F8,F6run,F9run")   # the probe refusal unconditional (the explicit-OFF probe configure fails)
-mk("F1h", "S", "F1", lambda: resub(CMK, r'(option\(AMINDS_LINE_PROFILE "[^"]*"\s+)OFF\)', r"\1ON)"))                          # a research option flipped
+# R0541 (ADR-0080 D1.1; ADR-0079 D6.3): AMINDS_LINE_PROFILE was deleted by R0541's commit 1, so F1h's anchor moves to the research option that remains, AMINDS_SMP_BARRIER (F1 pins it OFF)
+mk("F1h", "S", "F1", lambda: resub(CMK, r'(option\(AMINDS_SMP_BARRIER "[^"]*"\s+)OFF\)', r"\1ON)"))                          # a research option flipped
 
 # F2: boot.S
 mk("F2a", "S", "F2", lambda: edit(BOOT, "#ifdef AMINDS_SMP\n    /* R0539", "    /* R0539"))                                  # hunk outside #ifdef (the #endif left: see F2a2)
@@ -197,8 +198,9 @@ mk("F4d", "S", "F4", lambda: edit("src/hal/rpi4/main.c", "    smp_rpi4_core0_vec
 
 # F5: the print structure
 mk("F5a", "S", "F5", lambda: edit(C, "        smp_release_core(n, freq, &o[n]);\n", '        smp_release_core(n, freq, &o[n]);\n        uart0_puts(".");\n'))     # printing in the loop
-mk("F5b", "S", "F5", lambda: edit(C, "#if defined(AMINDS_SMP_FAULT_TEST) || defined(AMINDS_SMP_BARRIER) || defined(AMINDS_LINE_PROFILE)\n#define SMP_LONG_LINES 1",
-                                  "#if defined(AMINDS_SMP_FAULT_TEST) || defined(AMINDS_LINE_PROFILE)\n#define SMP_LONG_LINES 1"))                                  # macro list short one option
+# R0541 (ADR-0080 D1.1): the macro's list is now two options (the line profile's is gone); the mutant drops AMINDS_SMP_BARRIER, so the list is short one option again
+mk("F5b", "S", "F5", lambda: edit(C, "#if defined(AMINDS_SMP_FAULT_TEST) || defined(AMINDS_SMP_BARRIER)\n#define SMP_LONG_LINES 1",
+                                  "#if defined(AMINDS_SMP_FAULT_TEST)\n#define SMP_LONG_LINES 1"))                                  # macro list short one option
 mk("F5c", "S", "F5", lambda: edit(C, "core0-fp=ok arr_us=", "core0-fp=OK arr_us="))                                              # G6's text changed
 for _i, (_nm, _old, _new) in enumerate([
         ("the release result", "    if (o->result != SMP_R_ARRIVED) {\n        return 0;\n    }\n", ""),
@@ -225,7 +227,8 @@ mk("F6e", "S", "F6", lambda: edit(FLT, "3[01])", "3[0])"), skip="F1fire,F8,F9run
 
 # F7: the comments
 mk("F7a", "S", "F7", lambda: edit(BOOT, "That is all the loop below\n * does.", "That is all the loop below\n * does. Cores 1-3 are independently re-checked and parked here via MPIDR_EL1."))       # old phrase restored
-mk("F7b", "S", "F7", lambda: edit("releases/R0123_CPU_Bare_Metal_Bring_Up/specs/boot_sequence.md", "[Annotated by ADR-0078 (R0539), RATIFIED by Francesco 2026-10-10", "[Annotated by ADR-0078 (R0539), RATIFIED by Francesco <date>", count=2))   # annotation (words) missing
+# R0541 Gate 4: count=1, not 2 - since 9ada3547 (2026-10-10) removed a duplicated annotation, boot_sequence.md holds the annotation once; the anchor was stale on main
+mk("F7b", "S", "F7", lambda: edit("releases/R0123_CPU_Bare_Metal_Bring_Up/specs/boot_sequence.md", "[Annotated by ADR-0078 (R0539), RATIFIED by Francesco 2026-10-10", "[Annotated by ADR-0078 (R0539), RATIFIED by Francesco <date>", count=1))   # annotation (words) missing
 mk("F7c", "S", "F7", lambda: edit(CMK, 'RATIFIED by Francesco 2026-10-10, "A-Q1: sì; C1 a; C8 ramo") flipped', "RATIFIED by Francesco <date>) flipped"))        # a placeholder left in the source
 mk("F7d", "S", "F7", lambda: edit(BOOT, 'RATIFIED by Francesco 2026-10-10, "A-Q1: sì; C1 a;\n     * C8 ramo"', 'RATIFIED by Francesco 2026-10-10, "A-Q1: yes; C1 a;\n     * C8 ramo"'))   # his words changed
 mk("F7e", "S", "F7", lambda: edit(ENTRY, "(R0535 Gate 4 F3, reworded by R0539)", "(R0535 Gate 4 F3)"))                                    # the smp_entry.S comment not reworded

@@ -8,8 +8,8 @@
  *   T-LIVE-1  seeded delays before each replay (seeds 1..16, the distribution printed by rx_cores), the first 1,500 fields of State of the
  *             Art (odd seeds) and Capricorn One (even seeds);
  *   T-LIVE-2  R0522's 585-line step (run B), the worker held without bound relative to any deadline (it replays only on a grant from a
- *             core-0 wait): at least 330 forced full-queue waits;
- *   T-LIVE-3  run F, a step of at least 1,155 lines (asserted before counting; a test size, not a bound): at least 900 forced waits;
+ *             core-0 wait): at least FQ_FLOOR(585) = 165 forced full-queue waits [Gate 4: was 330];
+ *   T-LIVE-3  run F, a step of at least 1,155 lines (asserted before counting; a test size, not a bound): at least FQ_FLOOR(lines) forced waits (450 at 1,155) [Gate 4: was 900];
  *   T-LIVE-4  every delay 0; and a delay of one whole step (the worker released only when core 0 has closed the step, or inside a wait);
  *   LITMUS    (mutant 13) a worker thread replays 200,000 empty records while core 0 reads replayed_serial then ring_w, each with acquire:
  *             the rows produced never trail the records replayed;
@@ -36,6 +36,14 @@ static hx_rec_t REF[5];   /* 0 run B, 1 run F, 2 run S, 3 SotA, 4 Capricorn */
 static _Atomic int IN_STEP, HOLD_STEP, LSTOP;
 static unsigned g_findings;
 
+/* [Gate 4: the bound of the forced full-queue waits, derived from the mechanism and not from the lines alone.] A step that opens L records
+ * needs L - (N - 1) of them to wait for a replay (255 fit in the 256-deep pool with nothing replayed), N = AM_DEN_POOL. The held worker is
+ * granted by core 0's clock hook: one grant at the wait's entry and, at most, one more when a 64th-spin read of the hook happens after the
+ * first replay is done and before the loop reloads replayed_serial (cores_spin, am_bus.c; rx_now_grant, rx_cores.c: at most one grant
+ * outstanding until its replay is done, and the loop exits at the next reload). A wait therefore yields one replay, or two on that race, never
+ * more; one more replay may be carried in from the previous step's last wait. So waits >= ceil((L - (N - 1) - 1) / 2). Gate 3's 330 (and 900)
+ * assumed one replay a wait and sat one above the one-replay floor L - N (329; measured 329 once in verify, 330 once in 80 runs). */
+#define FQ_FLOOR(L) ((((uint64_t)(L)) - (AM_DEN_POOL - 1u)) / 2u)   /* = ceil((L - (N - 1) - 1) / 2) */
 static void pre_whole_step(void *ctx)
 {
     (void)ctx;   /* T-LIVE-4: "a whole step" - the worker waits while core 0 is inside a step and not inside a wait */
@@ -127,12 +135,12 @@ int main(int argc, char **argv)
     printf("=== R0541 T-LIVE: the pthread liveness proof, %s (library: %s) ===\n", full ? "full" : "quick", R0541_LIB_FLAGS);
     for (i = 0; i < 3; i++) HX_CHECK(run(&REF[i], i, 0, 0, 0, NULL), "the serial reference of %s", i == 0 ? "run B" : i == 1 ? "run F" : "run S");
     /* T-LIVE-2, -3 */
-    HX_CHECK(run(&COR, 0, 1, RX_DELAY_LOCKSTEP, 0, &ml) && ml == 585u && M.bus.fqw >= 330u && same(&REF[0], &COR),
-             "T-LIVE-2: run B's 585-line step (%llu lines) with the worker held without bound: %llu forced full-queue waits (at least 330), P1-P3 held, output equal",
-             (unsigned long long)ml, (unsigned long long)M.bus.fqw);
-    HX_CHECK(run(&COR, 1, 1, RX_DELAY_LOCKSTEP, 0, &ml) && ml >= 1155u && M.bus.fqw >= 900u && same(&REF[1], &COR),
-             "T-LIVE-3: run F's step of %llu lines (at least 1,155, asserted before the count) with the worker held: %llu forced waits (at least 900), output equal",
-             (unsigned long long)ml, (unsigned long long)M.bus.fqw);
+    HX_CHECK(run(&COR, 0, 1, RX_DELAY_LOCKSTEP, 0, &ml) && ml == 585u && M.bus.fqw >= FQ_FLOOR(ml) && same(&REF[0], &COR),
+             "T-LIVE-2: run B's 585-line step (%llu lines) with the worker held without bound: %llu forced full-queue waits (at least %llu [Gate 4: the mechanism's floor]), P1-P3 held, output equal",
+             (unsigned long long)ml, (unsigned long long)M.bus.fqw, (unsigned long long)FQ_FLOOR(ml));
+    HX_CHECK(run(&COR, 1, 1, RX_DELAY_LOCKSTEP, 0, &ml) && ml >= 1155u && M.bus.fqw >= FQ_FLOOR(ml) && same(&REF[1], &COR),
+             "T-LIVE-3: run F's step of %llu lines (at least 1,155, asserted before the count) with the worker held: %llu forced waits (at least %llu [Gate 4: the mechanism's floor]), output equal",
+             (unsigned long long)ml, (unsigned long long)M.bus.fqw, (unsigned long long)FQ_FLOOR(ml));
     /* T-LIVE-4 */
     HX_CHECK(run(&COR, 0, 1, RX_DELAY_NONE, 0, NULL) && same(&REF[0], &COR), "T-LIVE-4: run B with every delay 0: output equal");
     atomic_store(&HOLD_STEP, 1);

@@ -188,7 +188,9 @@ PARTA = "#ifdef AMINDS_SMP_BARRIER\n    smp_bar_part_a(pmu_ok);"
 INIT = "    if (am_machine_init(m) != AM_OK) {\n        uart0_puts(\"[R0449 KS] [FAIL] am_machine_init\\n\");\n        return 4;\n    }\n"
 # R0539 Gate 3: R0537 put its '#ifdef AMINDS_LINE_PROFILE' wrapper between part A and am_machine_init (guest.c), so the pattern follows it; the mutant is
 # the same (part A moved after am_machine_init). The runner had been stale since R0537.
-mk("M29", "S", "B9", lambda: resub(G, r"(#ifdef AMINDS_SMP_BARRIER\n    smp_bar_part_a\(pmu_ok\);[^\n]*\n#endif\n)(#ifdef AMINDS_LINE_PROFILE\n[^\n]*\n#endif\n)(" + re.escape(INIT) + ")", r"\2\3\1"))
+# R0541 (ADR-0080 D1.1; ADR-0079 D6.3): R0541's commit 1 deleted the '#ifdef AMINDS_LINE_PROFILE' wrapper again, so part A is once more directly before
+# am_machine_init and the anchor drops the wrapper; the mutant is the same (part A moved after am_machine_init).
+mk("M29", "S", "B9", lambda: resub(G, r"(#ifdef AMINDS_SMP_BARRIER\n    smp_bar_part_a\(pmu_ok\);[^\n]*\n#endif\n)(" + re.escape(INIT) + ")", r"\2\1"))
 
 
 def m30():
@@ -204,6 +206,9 @@ mk("M34", "S", "B11", lambda: append("src/hal/rpi4/boot.S", "#ifdef AMINDS_SMP_B
 mk("M35", "S", "B11", lambda: edit(E, "#else\n    wfe\n    ldr     x0, [x26, #SMP_L_WAKES]\n    add     x0, x0, #1\n    str     x0, [x26, #SMP_L_WAKES]\n    b       smp_idle\n#endif", "#else\n#endif"))
 mk("M36", "S", "B12", lambda: append("src/hal/rpi4/smp_layout.h", "/* edited */\n"))
 # R0539 Gate 3: am_bus.c became R0537's declared exception of B12 (the runner had been stale since R0537); the mutant now edits another machine file
+# R0541 Gate 4: M37 is an EXPECTED SURVIVOR on R0541's tree, pending Francesco's decision on B12. B12 was narrowed in R0541 to exclude nine src/machine and
+# include/aminds files (ADR-0080); the replacing instrument, CS7 (off_preprocessed_identity.sh), compares the OFF PREPROCESSED text, which does not see comments, so a
+# comment appended to am_denise.c is no longer seen by any check. If Francesco does not accept the narrowing, a comment-sensitive check is needed. Not retargeted, not hidden.
 mk("M37", "S", "B12", lambda: append("src/machine/am_denise.c", "/* edited */\n"))
 mk("M38", "S", "B13", lambda: resub(CM, r'(option\(AMINDS_SMP_BARRIER "[^"]*"\s+)OFF\)', r"\1ON)"))
 mk("M39", "S", "B13", lambda: resub(CM, r"if\(AMINDS_SMP_BARRIER AND AMINDS_SMP_FAULT_TEST\)\n[^\n]*\nendif\(\)\n", ""), fire=True)
@@ -285,7 +290,8 @@ mk("U16", "U", "T5", u16)
 def u17():
     # R0539 Gate 3: R0537's '#ifdef AMINDS_LINE_PROFILE' call sits between the closing brace and have_field (smp_bar.c); the anchor follows it, the mutant is the same
     # (ms and rd accumulated outside the if). The runner had been stale since R0537.
-    lp = "#ifdef AMINDS_LINE_PROFILE\n        smp_lprof_field(cls, lp_counted);       /* R0537 (ADR-0076 D5): the field's lines join the class's window, or are dropped, by this rule */\n#endif\n"
+    # R0541 (ADR-0080 D1.1; ADR-0079 D6.3): the profile's call is gone with E-LPROF, so the anchor is the closing brace directly before have_field again.
+    lp = ""
     edit(S, "            g_bar.ms[cls] += g_bar.f_ms;\n            g_bar.rd[cls] += g_bar.f_rd;\n        }\n" + lp + "        g_bar.have_field = 1;",
          "        }\n        g_bar.ms[cls] += g_bar.f_ms;\n        g_bar.rd[cls] += g_bar.f_rd;\n" + lp + "        g_bar.have_field = 1;")
 
