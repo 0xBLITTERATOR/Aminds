@@ -94,6 +94,8 @@ A short evaluation of the Manifest principles this ADR touches (blind Gate 2, C5
 
    > **[Annotated by ADR-0079 (R0540), RATIFIED by Francesco 2026-10-11 ("A-Q2: (i); A-Q3: (a); A-Q1: sì a tutti i gruppi, 256; Manifest: (a).").]** **Retired by deletion** (ADR-0079 D6, Q5 (a)): E-LPROF is deleted whole in R0541 with Denise's move to core 1 - the four macro invocations in `src/machine/am_bus.c`, `include/aminds/am_line_profile.h`, the HAL unit, the option and every named mention, in a delete-only first commit whose identity is shown by hash (D6.1-D6.3, A-Q1 (x)); R-LPROF-WARM, -OPAQUE, -PRINT and -INLINE retire with it. The exception is not deleted by R0540 (no `src/` change).
 
+   > **[Annotated by ADR-0080 (R0541), RATIFIED by Francesco 2026-10-11 ("A-Q2: (a); A-Q1: sì a tutti i gruppi.").]** **Its execution is fixed by ADR-0080 D1.1** (Amends row 12): the deletion is R0541's first Gate 3 commit, delete-only and proved by hash (`cmp` of the default image and the ELF); the deletion list is the specification's. Nothing is deleted by the ratification.
+
 ### D3 — The stamps and the spans
 
 1. **The cycle source is R0536's**: `am_pmu_rpi4_cycles_sync()` (`isb; mrs pmccntr_el0; isb`, ADR-0075 D9), called only from `smp_lprof.c`. **No new PMU function, no allow-list change**: `check_pmu_confinement.sh` passes unedited [prototype]; ADR-0057 D2 is named, not changed; **ADR-0075 D9** (the PMU read) is **annotated**, because it names `smp_bar.c` as the one caller (Amends 5b). (A non-serialising read, E-PROF's 9-cycle pair, is Alternative 3.)

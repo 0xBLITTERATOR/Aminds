@@ -483,6 +483,9 @@ needs per-line attribution inside a k-line boundary.
 - **ADR-0066 D3**: the field boundary of the HAL-side steps is D6's counter on every schedule (the F line and the audio partition stay on `on_frame`); its
   cores clause (`on_frame` from the wrap on cores, the late-row consumer's
   closure) is deferred to *Components on Cores* (R-SK7-CORES).
+
+  > **[Annotated by ADR-0080 (R0541), RATIFIED by Francesco 2026-10-11 ("A-Q2: (a); A-Q1: sì a tutti i gruppi.").]** **Closed** (ADR-0080 D7, Amends row 2): the cores clause (`on_frame` from the wrap on cores, the late-row consumer's closure) is answered by the end-of-field mark in the record and one wait per wrapping step; no consumer changes. R-SK7-CORES closes at R0541's freeze.
+
 - **ADR-0066 D6**: group 0 keeps its order; the hash chains the other groups
   (D1); "AMBAR1's third field and `oracle barriers`' report carry the serial"
   applies to AMBAR2 (D8).

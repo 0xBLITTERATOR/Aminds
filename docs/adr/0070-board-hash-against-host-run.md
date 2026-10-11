@@ -100,6 +100,9 @@ The kind codes are numerically equal to the exporter's `RX_EV_*`, pinned by a st
   D6); fields are compared by `<index>` (0, 1, …), since `frame` repeats after
   a /KBRST; `<fold>` is FNV-1a 64 over the barriers' hashes, each as 8
   little-endian bytes, in order; `<bi_count>` and `<bi_digest>` count and digest (FNV-1a) the `[BI]` lines emitted **between the previous `[BH]` line and this one, in capture order**, over each line's exact bytes from `[` up to, not including, the `\r` that `uart0_puts` adds; `<bk_count>` counts the `[BK]` lines emitted in the same span (they enter `<bi_digest>` too, by the same byte rule), so a lost `[BK]` line is detected; `<drops>` counts the `[BI]` lines the buffer dropped in that span (below); `<check>` is FNV-1a over this line's own preceding text, so a garbled `[BH]` line is detected too; the tool checks that the indices are continuous. A damaged capture is reported as damaged, never as a divergence. The line is built after `am_machine_line_barriers` returns, into the same RAM buffer.
+
+> **[Annotated by ADR-0080 (R0541), RATIFIED by Francesco 2026-10-11 ("A-Q2: (a); A-Q1: sì a tutti i gruppi.").]** **A `[BF]` line is added to the hash image only, by R0542** (ADR-0080 D15.3, Q3 a, Amends row 8): `[BF] <n> <frame_hash 16 hex> <lines>`, printed after each step in which `on_frame` fired, `n` the line's ordinal, reproducing the exporter's F line (`frame_hash` and `frame_lines`) byte for byte; `board_compare.sh` compares it n by n against fields 3 and 6 of the host exporter's F lines. This ratification changes no grammar here; **R0542 amends ADR-0070's** when it builds the line.
+
 - **`[BI] <field>:<line> <event>`**, one line per record of D3, `<event>` in the
   exporter's grammar (R0508's `export_format.md:55-79`, extended by ADR-0069
   D9), `<field>:<line>` the boundary key captured at entry. With the tag
