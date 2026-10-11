@@ -92,6 +92,9 @@ static uint64_t rx_now_cpu(void *ctx)
     atomic_store(&g_rx.last_good, v);
     return v;
 }
+void rx_cores_test_break_clock(void) { g_rx.wclk = (clockid_t)0x7FFFFFF0; }
+uint64_t rx_cores_test_now(void) { return rx_now_cpu(NULL); }
+
 /* the held worker's clock: every poll of a wait in progress is one tick and one grant (core 0 calls it only from a wait; the closing
  * read after a wait, with wait_active already 0, grants nothing, so the worker replays nothing core 0 is not waiting for) */
 static uint64_t rx_now_grant(void *ctx)

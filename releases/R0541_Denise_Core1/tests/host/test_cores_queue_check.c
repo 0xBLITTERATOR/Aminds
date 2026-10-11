@@ -9,9 +9,9 @@
  *   (e) the second caller of bus_den_open: machine resets between steps of a held-worker run; the reset's drain waits, then the open at the
  *       reset's end finds every closed record replayed (asserted in the check build). Without the drain (mutant 10) the assert aborts.
  */
+#define HX_WITH_RX 1
 #include "cores_harness.h"
 #include "aminds/am_cores.h"
-#include "rx_cores.h"
 
 static am_machine_t M;
 static am_present_log_t LOG;

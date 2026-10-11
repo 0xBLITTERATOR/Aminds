@@ -1952,6 +1952,9 @@ void am_den_record_open(am_den_record_t *rec, uint64_t serial, uint32_t frame, u
 {
     rec->serial = serial; rec->frame = frame; rec->vpos = vpos; rec->first_hpos = first_hpos;
     rec->closed = 0u; rec->reset_only = 0u; rec->n = 0u; rec->n_reg = 0u; rec->n_land = 0u; rec->n_words = 0u;
+#ifdef AM_CORES
+    rec->eof = 0u;   /* R0541 (ADR-0080 D7.1): the mark is the bus's, at the close */
+#endif
     rec->digest = 0u;
     rec->pa_n = 0u; rec->pa_digest = 0u;   /* R0519 (ADR-0067 D2): Paula's list, cleared at open */
 }
@@ -2203,6 +2206,7 @@ am_status_t am_denise_replay(am_denise_t *den, const am_den_record_t *rec)
         memcpy(row->colour, den->den_line[den->den_cur], sizeof row->colour);
         memcpy(row->code, den->den_code[den->den_cur], sizeof row->code);
         memcpy(row->spr, den->den_spr[den->den_cur], sizeof row->spr);
+        row->eof = rec->eof;
         row->flags = den->reset_instr_seen ? 1u : 0u;   /* R0528 (ADR-0072 D7): a RESET instruction executed in this line */
         atomic_store_explicit(&den->ring_w, w + 1u, memory_order_release); den->rows_produced++;
     }
@@ -2343,7 +2347,16 @@ void am_denise_ring_release(am_denise_t *den)
 #endif
 }
 
-
+#ifdef AM_CORES
+int am_denise_ring_mark(const am_denise_t *den)
+{
+    uint32_t r;
+    if (den == NULL) return 0;
+    r = atomic_load_explicit(&den->ring_r, memory_order_relaxed);
+    if (r == atomic_load_explicit(&den->ring_w, memory_order_acquire)) return 0;
+    return den->ring[r % AM_DEN_RING].eof;
+}
+#endif
 
 int am_denise_last_row(const am_denise_t *den, am_display_line_t *out)
 {

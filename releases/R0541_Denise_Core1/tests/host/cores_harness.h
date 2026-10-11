@@ -211,6 +211,32 @@ HX_FN int hx_detach(am_machine_t *m)
     return am_machine_detach_display_sink(m) == AM_OK && am_machine_detach_audio_sink(m) == AM_OK;
 }
 
+#ifdef HX_WITH_RX
+/* ------------------------------------------------------------------ the cores schedule (tools/refexport/rx_cores.c; the test links it) */
+#include "rx_cores.h"
+/* start the worker and the cores schedule on a logged machine; fewer than two CPUs is INVALID (exit 2), never a pass */
+HX_FN int hx_cores_begin(am_machine_t *m, const rx_cores_cfg_t *cfg)
+{
+    int st = rx_cores_start(m, cfg, stdout);
+    if (st == 2) { puts("INVALID: fewer than two CPUs - the host cores schedule needs two distinct CPUs (SPEC 3)"); exit(2); }
+    return st == 0;
+}
+/* the end: detach both sinks (the display detach is the drain-sink), the quiesce, then the worker joined */
+HX_FN int hx_cores_end(am_machine_t *m)
+{
+    int ok = hx_detach(m);
+    am_status_t st = am_machine_cores_stop(m);
+    if (st != AM_OK) printf("  am_machine_cores_stop returned %d\n", (int)st);
+    rx_cores_stop(stdout);
+    return ok && st == AM_OK;
+}
+HX_FN void hx_cfg(rx_cores_cfg_t *cfg, int delay_mode, uint64_t seed)
+{
+    rx_cores_cfg_default(cfg);
+    cfg->delay_mode = delay_mode; cfg->seed = seed; cfg->deadline = RX_DEADLINE_NONE; cfg->watchdog_s = 60u;
+}
+#endif
+
 /* ------------------------------------------------------------------ the titles (read in place, never copied) */
 #define HX_ROM_PATH "/home/francesco/Amiga_ROM/Kickstart_v1.3_Rev_34.005_A500.rom"
 #define HX_ADF_DIR  "/home/francesco/Amiga_Floppy/"

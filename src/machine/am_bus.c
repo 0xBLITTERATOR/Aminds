@@ -1330,6 +1330,17 @@ static void bus_den_close(am_bus_t *bus)
 {
     am_den_record_t *rec = &bus->den_recs[bus->den_open];
     bus_rec_close(rec);
+#ifdef AM_CORES
+    /* R0541 (ADR-0080 D7.1): the end-of-field mark is the record's, stored at the line's close after the digests and before the hand-over,
+     * on every schedule - bit 0 the expression the log evaluated at the append (the beam at (0,0)), bits 1-2 the new field's flops as
+     * they stand after the wrap tick. Output, not state: outside the digest. On the cores schedule the step then owes the wrap wait. */
+    rec->eof = (bus->timing->vpos == 0u && bus->timing->hpos == 0u)
+             ? (uint8_t)(1u | (bus->timing->lace ? 2u : 0u) | (bus->timing->lof ? 4u : 0u)) : 0u;
+    if (rec->eof & 1u) {
+        bus->step_wrapped = 1u;
+        if (bus->den_cores) { bus->wrap_pending = 1u; bus->wrap_serial = rec->serial; }
+    }
+#endif
     bus_den_hand_over(bus, rec);   /* the host's schedule: replayed at the line's close */
 }
 
@@ -1490,10 +1501,21 @@ static void bus_pres_push_row(am_bus_t *bus, const am_display_line_t *line)
     slot->serial = line->serial; slot->frame = line->frame; slot->vpos = line->vpos; slot->units = (uint16_t)n;
     slot->flags = 0u;
     slot->lace = 0u; slot->lof = 0u;
+#ifdef AM_CORES
+    {   /* R0541 (ADR-0080 D7.3): the log's marker is the ROW's mark, on every schedule under AM_CORES (the serial one included): the row
+         * being appended is the ring's oldest undelivered (am_bus_deliver_rows peeked it), so am_denise_ring_mark reads its mark */
+        int mk = am_denise_ring_mark(bus->denise);
+        if ((mk & 1) && bus->display->on_frame != NULL) {
+            slot->flags = (uint8_t)(slot->flags | AM_PRES_F_END_OF_FIELD);
+            slot->lace = (uint8_t)((mk >> 1) & 1); slot->lof = (uint8_t)((mk >> 2) & 1);
+        }
+    }
+#else
     if (bus->timing->vpos == 0u && bus->timing->hpos == 0u && bus->display->on_frame != NULL) {
         slot->flags = (uint8_t)(slot->flags | AM_PRES_F_END_OF_FIELD);
         slot->lace = bus->timing->lace; slot->lof = bus->timing->lof;
     }
+#endif
     if (line->flags & 1u) slot->flags = (uint8_t)(slot->flags | AM_PRES_F_RESET_LINE);
     {   /* R0532 (ADR-0072 A1.D2): the periods to copy are [first, end); the row is appended in every case */
         unsigned first = 0u, end = n;
@@ -1773,6 +1795,12 @@ am_status_t am_bus_cores_lock0(am_bus_t *bus)
 am_status_t am_bus_cores_step_end(am_bus_t *bus)
 {
     if (bus->stall.name != 0u) return AM_ERROR_WORKER_STALLED;
+    if (bus->wrap_pending) {
+        /* D7.4 (A-Q2 (a)): the wait for EVERY record closed in the step - the step's last close, den_serial - 1 (= pub, P1) - so the drain
+         * delivers, in this step, every row the serial schedule delivers by its end; not the wrap record alone (mutant 23) */
+        if (cores_spin(bus, AM_CORES_W_WRAP, bus->den_serial - 1u) != AM_OK) return AM_ERROR_WORKER_STALLED;
+        bus->wrap_pending = 0u;
+    }
     /* D4.7: Denise's latch, read once a step after the waits (acquire); a set latch fails the step through the capacity channel */
     if (atomic_load_explicit(&bus->denise->ring_overflow, memory_order_acquire)) {
         bus->chipset->den_record_overflow = 1u;

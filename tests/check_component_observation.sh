@@ -2877,6 +2877,10 @@ sub r19 {
             => "D10.4: the stall record's paula field",
         "R17: draining is named outside the listed functions: src/machine/am_machine.c:am_machine_cores_set_class, src/machine/am_machine.c:am_machine_cores_start, src/machine/am_machine.c:am_machine_cores_stop"
             => "D8.4 site 9 and D3.4: the cores entries are refused from inside a sink callback, as the step and the reset are",
+        "R13 (a): ring_w occurs outside the replay, init, peek, release and the test-only last_row: am_denise_ring_mark"
+            => "D7.2: am_denise_ring_mark, peek's twin, reads the oldest undelivered row's mark (ring_w with acquire)",
+        "R13 (b): ring_r occurs outside init, the replay's guard, peek and release: am_denise_ring_mark"
+            => "D7.2: am_denise_ring_mark reads ring_r, core 0's own word, as peek does",
     );
     my %g = map { $_ => 1 } @got;
     my @undeclared = grep { !exists $declared{$_} } @got;
@@ -2884,7 +2888,7 @@ sub r19 {
     my @x = (@stx, map { "an undeclared finding: $_" } @undeclared);
     push @x, map { "a declared difference is gone (remove it from the list): $_" } @gone;
     if (!@x) {
-        emit('PASS', $n, "R0541 (ADR-0080): in the ON configuration (AM_CORES, AM_CORES_CHECK, AM_CORES_SWITCH) R12, R14 and the rest of R13, R15 and R17 hold as written; their findings are exactly the " . scalar(keys %declared) . " declared differences (the cell words written by explicit release stores - ring_w by the replay and init, ring_r by the release and init, ring_overflow 1u by the replay and 0u by init, replayed_serial last by the replay and the reset-only processing - the latch's read at the step's end, Paula through before the publication, the stall record's paula field, the cores entries' refusals from inside a callback)");
+        emit('PASS', $n, "R0541 (ADR-0080): in the ON configuration (AM_CORES, AM_CORES_CHECK, AM_CORES_SWITCH) R12, R14 and the rest of R13, R15 and R17 hold as written; their findings are exactly the " . scalar(keys %declared) . " declared differences (the cell words written by explicit release stores - ring_w by the replay and init, ring_r by the release and init, ring_overflow 1u by the replay and 0u by init, replayed_serial last by the replay and the reset-only processing - the latch's read at the step's end, Paula through before the publication, the stall record's paula field, the cores entries' refusals from inside a callback, the mark's accessor am_denise_ring_mark reading the ring's two words as peek does)");
     } else {
         emit('FAIL', $n, join("; ", @x));
     }

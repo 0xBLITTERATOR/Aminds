@@ -46,6 +46,9 @@ void     rx_cores_grant(uint64_t n);                   /* LOCKSTEP: grant n repl
 int      rx_cores_worker_cpu(void);
 int      rx_cores_core0_cpu(void);
 const char *rx_cores_lib_line(void);
+/* TEST ONLY (T-STALL (g3g)): make the worker's clock id invalid, and read the CPU-time hook as core 0 would */
+void     rx_cores_test_break_clock(void);
+uint64_t rx_cores_test_now(void);
 
 /* D10.6 (d), C-A: the watchdog's classification, a pure function of one sample (T-STALL (g3) runs it over a table) */
 typedef struct rx_sample {

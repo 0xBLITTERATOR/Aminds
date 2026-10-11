@@ -1,0 +1,55 @@
+=== R0541 T-FA: the field's end (F-A), inverted with D7 (library: aminds_machine_cores: AM_CORES -mno-outline-atomics Release GNU 14.2.0) ===
+  [PASS] run B: the serial logged schedule ran 12 fields (11 F lines)
+  [PASS] run B serial: F 5 = 789 lines 865059faef2340a2, F 6 = 147, total 743b9096bde2dc90, row chain e010e31a398619ac (p_fa_rev2.out, p_fa.out)
+  [PASS] run B: (1) the late-replay driver calls on_frame 12 times at the serial schedule's step indices (12) - F-A fixed by the mark
+  [PASS] run B: (1) its F lines' frame hash, lines and per-row hashes equal the serial schedule's line by line, steps included
+rx_cores: library aminds_machine_cores: AM_CORES -mno-outline-atomics Release GNU 14.2.0; core 0 cpu 0, worker cpu 1 (tid 3179343); delay mode 3 seed 0; deadline grant-clock(never) delta 0 delta_lock 0; watchdog 60 s
+    cores (held worker): fqw 331 ww 11 mw 3131, ww's ticks 189
+rx_cores: stopped; replays 3744, rcm 5542 ns (the worker's largest per-replay CPU time; the reading rule: above 100000 ns is a finding), delays 0 (max 0 ns), clock-read failures 0
+  [PASS] run B: (2) the cores schedule with a HELD worker - 11 F lines equal the serial schedule's line by line (frame hash, lines, per-row hashes, samples, step)
+  [PASS] run B: (2) and every row and sample (chain e010e31a398619ac, 3744 rows, 13279 samples)
+  [PASS] run B: (2) a wrap wait in each of the 11 wrapping steps (ww 11); on run B full-queue waits forced (fqw 331)
+rx_cores: library aminds_machine_cores: AM_CORES -mno-outline-atomics Release GNU 14.2.0; core 0 cpu 0, worker cpu 1 (tid 3179345); delay mode 2 seed 1; deadline none delta 0 delta_lock 0; watchdog 60 s
+    cores (seeded delays, seed 1): fqw 0 ww 11 mw 121, ww's ticks 0
+rx_cores: stopped; replays 3744, rcm 185583 ns (the worker's largest per-replay CPU time; the reading rule: above 100000 ns is a finding), delays 122 (max 59870259 ns), clock-read failures 0
+  [PASS] run B: (2) the cores schedule with seeded delays (seed 1, 122 delays) - F lines, rows and samples equal the serial schedule's
+rx_cores: library aminds_machine_cores: AM_CORES -mno-outline-atomics Release GNU 14.2.0; core 0 cpu 0, worker cpu 1 (tid 3179347); delay mode 2 seed 2; deadline none delta 0 delta_lock 0; watchdog 60 s
+    cores (seeded delays, seed 2): fqw 0 ww 11 mw 99, ww's ticks 0
+rx_cores: stopped; replays 3744, rcm 52833 ns (the worker's largest per-replay CPU time; the reading rule: above 100000 ns is a finding), delays 108 (max 156682772 ns), clock-read failures 0
+  [PASS] run B: (2) the cores schedule with seeded delays (seed 2, 108 delays) - F lines, rows and samples equal the serial schedule's
+  [PASS] run S: the serial logged schedule ran 12 fields (12 F lines)
+  [PASS] run S serial: F 1 = 390 lines, F 2 = 234 (390 and 234: the blit's step closes the field and 78 more lines, p_fa_rev2.out)
+  [PASS] run S: (1) the late-replay driver calls on_frame 12 times at the serial schedule's step indices (12) - F-A fixed by the mark
+  [PASS] run S: (1) its F lines' frame hash, lines and per-row hashes equal the serial schedule's line by line, steps included
+rx_cores: library aminds_machine_cores: AM_CORES -mno-outline-atomics Release GNU 14.2.0; core 0 cpu 0, worker cpu 1 (tid 3179349); delay mode 3 seed 0; deadline grant-clock(never) delta 0 delta_lock 0; watchdog 60 s
+    cores (held worker): fqw 0 ww 12 mw 3587, ww's ticks 212
+rx_cores: stopped; replays 3744, rcm 46208 ns (the worker's largest per-replay CPU time; the reading rule: above 100000 ns is a finding), delays 0 (max 0 ns), clock-read failures 0
+  [PASS] run S: (2) the cores schedule with a HELD worker - 12 F lines equal the serial schedule's line by line (frame hash, lines, per-row hashes, samples, step)
+  [PASS] run S: (2) and every row and sample (chain e010e31a398619ac, 3744 rows, 13279 samples)
+  [PASS] run S: (2) a wrap wait in each of the 12 wrapping steps (ww 12); on run B full-queue waits forced (fqw 0)
+rx_cores: library aminds_machine_cores: AM_CORES -mno-outline-atomics Release GNU 14.2.0; core 0 cpu 0, worker cpu 1 (tid 3179351); delay mode 2 seed 1; deadline none delta 0 delta_lock 0; watchdog 60 s
+    cores (seeded delays, seed 1): fqw 0 ww 12 mw 132, ww's ticks 0
+rx_cores: stopped; replays 3744, rcm 17709 ns (the worker's largest per-replay CPU time; the reading rule: above 100000 ns is a finding), delays 122 (max 59870259 ns), clock-read failures 0
+  [PASS] run S: (2) the cores schedule with seeded delays (seed 1, 122 delays) - F lines, rows and samples equal the serial schedule's
+rx_cores: library aminds_machine_cores: AM_CORES -mno-outline-atomics Release GNU 14.2.0; core 0 cpu 0, worker cpu 1 (tid 3179353); delay mode 2 seed 2; deadline none delta 0 delta_lock 0; watchdog 60 s
+    cores (seeded delays, seed 2): fqw 0 ww 12 mw 110, ww's ticks 0
+rx_cores: stopped; replays 3744, rcm 20334 ns (the worker's largest per-replay CPU time; the reading rule: above 100000 ns is a finding), delays 108 (max 156682772 ns), clock-read failures 0
+  [PASS] run S: (2) the cores schedule with seeded delays (seed 2, 108 delays) - F lines, rows and samples equal the serial schedule's
+  [PASS] parked: the serial logged schedule ran 12 fields (12 F lines)
+  [PASS] parked serial: 12 F lines, total 6453e91863bc4aed (p_fa_rev2.out)
+  [PASS] parked: (1) the late-replay driver calls on_frame 12 times at the serial schedule's step indices (12) - F-A fixed by the mark
+  [PASS] parked: (1) its F lines' frame hash, lines and per-row hashes equal the serial schedule's line by line, steps included
+rx_cores: library aminds_machine_cores: AM_CORES -mno-outline-atomics Release GNU 14.2.0; core 0 cpu 0, worker cpu 1 (tid 3179355); delay mode 3 seed 0; deadline grant-clock(never) delta 0 delta_lock 0; watchdog 60 s
+    cores (held worker): fqw 0 ww 12 mw 3732, ww's ticks 212
+rx_cores: stopped; replays 3744, rcm 49000 ns (the worker's largest per-replay CPU time; the reading rule: above 100000 ns is a finding), delays 0 (max 0 ns), clock-read failures 0
+  [PASS] parked: (2) the cores schedule with a HELD worker - 12 F lines equal the serial schedule's line by line (frame hash, lines, per-row hashes, samples, step)
+  [PASS] parked: (2) and every row and sample (chain e010e31a398619ac, 3744 rows, 13279 samples)
+rx_cores: library aminds_machine_cores: AM_CORES -mno-outline-atomics Release GNU 14.2.0; core 0 cpu 0, worker cpu 1 (tid 3179357); delay mode 2 seed 1; deadline none delta 0 delta_lock 0; watchdog 60 s
+    cores (seeded delays, seed 1): fqw 0 ww 12 mw 131, ww's ticks 0
+rx_cores: stopped; replays 3744, rcm 36708 ns (the worker's largest per-replay CPU time; the reading rule: above 100000 ns is a finding), delays 122 (max 59870259 ns), clock-read failures 0
+  [PASS] parked: (2) the cores schedule with seeded delays (seed 1, 122 delays) - F lines, rows and samples equal the serial schedule's
+rx_cores: library aminds_machine_cores: AM_CORES -mno-outline-atomics Release GNU 14.2.0; core 0 cpu 0, worker cpu 1 (tid 3179359); delay mode 2 seed 2; deadline none delta 0 delta_lock 0; watchdog 60 s
+    cores (seeded delays, seed 2): fqw 0 ww 12 mw 114, ww's ticks 0
+rx_cores: stopped; replays 3744, rcm 24709 ns (the worker's largest per-replay CPU time; the reading rule: above 100000 ns is a finding), delays 108 (max 156682772 ns), clock-read failures 0
+  [PASS] parked: (2) the cores schedule with seeded delays (seed 2, 108 delays) - F lines, rows and samples equal the serial schedule's
+T-FA: 26 checks, 0 failures

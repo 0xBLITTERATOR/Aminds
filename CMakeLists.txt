@@ -3680,9 +3680,18 @@ add_test(NAME reference_sitting_rule COMMAND python3 -I -B ${CMAKE_SOURCE_DIR}/r
 # T-FA is written first and run first (SPEC 3.1). The board-image identity scripts (offbuild_identity.sh, elprof_deletion_identity.sh)
 # build with the Arm toolchain and read the Kickstart ROM in place: registered but DISABLED, run by name, not in `verify` (as R0535-R0539).
 set(R0541_TESTS ${CMAKE_SOURCE_DIR}/releases/R0541_Denise_Core1/tests/host)
-add_executable(test_cores_fa ${R0541_TESTS}/test_cores_fa.c)
-target_include_directories(test_cores_fa PRIVATE ${R0528_TESTS} ${R0541_TESTS})
-target_link_libraries(test_cores_fa PRIVATE aminds_machine)
+# the host cores schedule (tools/refexport/rx_cores.c: the pthread worker, the clocks, the replay wraps, the watchdog): every executable
+# that links it carries the link-time wraps of the replay (C-D; CS10), and only those executables do
+set(R0541_WRAP "-Wl,--wrap=am_denise_replay,--wrap=am_denise_process_reset_only")
+find_package(Threads REQUIRED)
+function(r0541_rx_test name src lib flags)
+    add_executable(${name} ${src} ${CMAKE_SOURCE_DIR}/tools/refexport/rx_cores.c)
+    target_include_directories(${name} PRIVATE ${R0528_TESTS} ${R0541_TESTS} ${CMAKE_SOURCE_DIR}/tools/refexport)
+    target_link_libraries(${name} PRIVATE ${lib} Threads::Threads)
+    target_link_options(${name} PRIVATE ${R0541_WRAP})
+    target_compile_definitions(${name} PRIVATE "R0541_LIB_FLAGS=\"${flags}\"")
+endfunction()
+r0541_rx_test(test_cores_fa ${R0541_TESTS}/test_cores_fa.c aminds_machine_cores "${R0541_FLAGS_cores}")
 add_test(NAME cores_fa COMMAND test_cores_fa)
 add_executable(test_cores_layout ${R0541_TESTS}/test_cores_layout.c)
 target_include_directories(test_cores_layout PRIVATE ${R0528_TESTS} ${R0541_TESTS})
@@ -3695,16 +3704,38 @@ target_include_directories(test_cores_queue PRIVATE ${R0528_TESTS} ${R0541_TESTS
 target_link_libraries(test_cores_queue PRIVATE aminds_machine_cores)
 target_compile_definitions(test_cores_queue PRIVATE "R0541_LIB_FLAGS=\"${R0541_FLAGS_cores}\"")
 add_test(NAME cores_queue COMMAND test_cores_queue)
-# the host cores schedule (tools/refexport/rx_cores.c: the pthread worker, the clocks, the replay wraps, the watchdog) and every executable
-# that links it carries the link-time wraps of the replay (C-D; CS10)
-set(R0541_WRAP "-Wl,--wrap=am_denise_replay,--wrap=am_denise_process_reset_only")
-find_package(Threads REQUIRED)
-add_executable(test_cores_queue_check ${R0541_TESTS}/test_cores_queue_check.c tools/refexport/rx_cores.c)
-target_include_directories(test_cores_queue_check PRIVATE ${R0528_TESTS} ${R0541_TESTS} tools/refexport)
-target_link_libraries(test_cores_queue_check PRIVATE aminds_machine_cores_check Threads::Threads)
-target_link_options(test_cores_queue_check PRIVATE ${R0541_WRAP})
-target_compile_definitions(test_cores_queue_check PRIVATE "R0541_LIB_FLAGS=\"${R0541_FLAGS_cores_check}\"")
+r0541_rx_test(test_cores_queue_check ${R0541_TESTS}/test_cores_queue_check.c aminds_machine_cores_check "${R0541_FLAGS_cores_check}")
 add_test(NAME cores_queue_check COMMAND test_cores_queue_check)
+add_executable(test_cores_merge ${R0541_TESTS}/test_cores_merge.c)
+target_include_directories(test_cores_merge PRIVATE ${R0528_TESTS} ${R0541_TESTS})
+target_link_libraries(test_cores_merge PRIVATE aminds_machine_cores)
+target_compile_definitions(test_cores_merge PRIVATE "R0541_LIB_FLAGS=\"${R0541_FLAGS_cores}\"")
+add_test(NAME cores_merge COMMAND test_cores_merge)
+r0541_rx_test(test_cores_reset ${R0541_TESTS}/test_cores_reset.c aminds_machine_cores "${R0541_FLAGS_cores}")
+target_link_options(test_cores_reset PRIVATE "-Wl,--wrap=am_timing_reset")   # T-RESET (a)'s probe inside machine_reset, after the drain
+add_test(NAME cores_reset COMMAND test_cores_reset)
+r0541_rx_test(test_cores_stall ${R0541_TESTS}/test_cores_stall.c aminds_machine_cores_check "${R0541_FLAGS_cores_check}")
+add_test(NAME cores_stall COMMAND test_cores_stall)
+r0541_rx_test(test_cores_teardown ${R0541_TESTS}/test_cores_teardown.c aminds_machine_cores "${R0541_FLAGS_cores}")
+add_test(NAME cores_teardown COMMAND test_cores_teardown)
+add_executable(test_cores_mark ${R0541_TESTS}/test_cores_mark.c)
+target_include_directories(test_cores_mark PRIVATE ${R0528_TESTS} ${R0541_TESTS})
+target_link_libraries(test_cores_mark PRIVATE aminds_machine_cores)
+target_link_options(test_cores_mark PRIVATE "-Wl,--wrap=am_denise_ring_mark")   # T-MARK's probe at the log's append
+target_compile_definitions(test_cores_mark PRIVATE "R0541_LIB_FLAGS=\"${R0541_FLAGS_cores}\"")
+add_test(NAME cores_mark COMMAND test_cores_mark)
+# T-LIVE-5 and T-TEARDOWN (c) under ThreadSanitizer: the cores library (AM_CORES, the -D set of aminds_machine_cores) compiled with
+# -fsanitize=thread, and the tests likewise (TSAN does not see rx_cores' inline-assembly wait, D11 (6))
+add_library(aminds_machine_cores_tsan STATIC ${R0541_MACHINE_SOURCES} src/machine/am_cores.c)
+target_include_directories(aminds_machine_cores_tsan PUBLIC include)
+target_compile_definitions(aminds_machine_cores_tsan PUBLIC AM_CORES)
+target_compile_options(aminds_machine_cores_tsan PRIVATE ${R0541_ATOMICS_FLAG} -fsanitize=thread -g)
+set(R0541_FLAGS_cores_tsan "aminds_machine_cores_tsan: AM_CORES ${R0541_ATOMICS_FLAG} -fsanitize=thread ${CMAKE_BUILD_TYPE} ${CMAKE_C_COMPILER_ID} ${CMAKE_C_COMPILER_VERSION}")
+r0541_rx_test(test_cores_teardown_tsan ${R0541_TESTS}/test_cores_teardown.c aminds_machine_cores_tsan "${R0541_FLAGS_cores_tsan}")
+target_compile_options(test_cores_teardown_tsan PRIVATE -fsanitize=thread -g)
+target_link_options(test_cores_teardown_tsan PRIVATE -fsanitize=thread)
+add_test(NAME cores_teardown_tsan COMMAND test_cores_teardown_tsan)
+set_tests_properties(cores_teardown_tsan PROPERTIES ENVIRONMENT "TSAN_OPTIONS=halt_on_error=1 exitcode=66")
 add_test(NAME cores_offbuild_identity COMMAND bash ${R0541_TESTS}/offbuild_identity.sh check)
 add_test(NAME cores_elprof_deletion_identity COMMAND bash ${R0541_TESTS}/elprof_deletion_identity.sh check 09558f1d)
 set_tests_properties(cores_offbuild_identity cores_elprof_deletion_identity PROPERTIES DISABLED TRUE)
@@ -4310,16 +4341,26 @@ add_custom_target(verify
     COMMAND bash ${CMAKE_SOURCE_DIR}/releases/R0540_Cores_Allocation/tests/host/check_reference_recipe.sh
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0540 Reference baseline - the self-test of the sitting rule script, spec 4.5: exact or paced, the floor, the validity rules..."
     COMMAND python3 -I -B ${CMAKE_SOURCE_DIR}/releases/R0540_Cores_Allocation/tests/host/reference_sitting_rule.py --selftest
-    COMMAND ${CMAKE_COMMAND} -E echo "Running R0541 T-FA - the end of a field (F-A): the late-replay driver against the serial logged schedule, run B and the parked loop, ADR-0080 D7..."
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0541 T-FA - the end of a field F-A: the late-replay driver against the serial logged schedule, run B and the parked loop, ADR-0080 D7..."
     COMMAND $<TARGET_FILE:test_cores_fa>
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0541 T-LAYOUT - the cores layout: cells on 128, no 64-byte line holds the words of two owners, ADR-0080 D3.3..."
     COMMAND $<TARGET_FILE:test_cores_layout>
-    COMMAND ${CMAKE_COMMAND} -E echo "Running R0541 the OFF identity - src/machine and include/aminds preprocess to the post-deletion text with AM_CORES undefined, SPEC 7.2 (a)..."
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0541 the OFF identity - src/machine and include/aminds preprocess to the post-deletion text with AM_CORES undefined, SPEC 7.2 a..."
     COMMAND bash ${R0541_TESTS}/off_preprocessed_identity.sh
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0541 T-QUEUE - the pool, the ring at its limits, the full-queue wait and its position, a scripted worker, ADR-0080 D4 and D6..."
     COMMAND $<TARGET_FILE:test_cores_queue>
-    COMMAND ${CMAKE_COMMAND} -E echo "Running R0541 T-QUEUE (d)(e) - P1 at every wait and the reset open, a held pthread worker, the check library, ADR-0080 D6.4 and D9..."
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0541 T-QUEUE d and e - P1 at every wait and the reset open, a held pthread worker, the check library, ADR-0080 D6.4 and D9..."
     COMMAND $<TARGET_FILE:test_cores_queue_check>
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0541 T-MERGE - the boundary merge on the cores schedule, a scripted worker at S+k-2, at S+k-1 and only inside waits, ADR-0080 D8.3..."
+    COMMAND $<TARGET_FILE:test_cores_merge>
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0541 T-RESET - the reset drain, the sink drains and the window refusal, a pthread worker, ADR-0080 D8.4..."
+    COMMAND $<TARGET_FILE:test_cores_reset>
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0541 T-STALL - the deadline: injected clock, every wait stalled and named, the host CPU clock, the watchdog classifier, ADR-0080 D10..."
+    COMMAND $<TARGET_FILE:test_cores_stall>
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0541 T-TEARDOWN - the quiesce, the shutdown refusal, the copy and re-init after the stop, ADR-0080 D8.4 site 9..."
+    COMMAND $<TARGET_FILE:test_cores_teardown>
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0541 T-MARK - the row mark equals the timing at every append, three titles 1,500 fields and run B, ADR-0080 D7.3..."
+    COMMAND $<TARGET_FILE:test_cores_mark>
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0461 display window - the presented rectangle vs the model own gate, ADR-0058 D7..."
     COMMAND $<TARGET_FILE:test_display_window>
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0461 window single-spelling check - the four numbers live once, in am_chipset.h..."
@@ -4439,6 +4480,6 @@ add_custom_target(verify
             test_swap_unit test_swap_crossing test_swap_seq test_swap_diff
             test_denise_unit test_denise_record_machine r0526_reentry
             test_irq_level test_irq_level_ref test_irq_chain test_irq_chain_ref
-            test_irq_copper test_irq_copper_ref test_cores_fa test_cores_layout test_cores_queue test_cores_queue_check
+            test_irq_copper test_irq_copper_ref test_cores_fa test_cores_layout test_cores_queue test_cores_queue_check test_cores_merge test_cores_reset test_cores_stall test_cores_teardown test_cores_mark
             test_lost_pred test_lost_pred_ref test_lost_run test_lost_run_ref
 )
