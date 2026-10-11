@@ -1310,6 +1310,14 @@ static void bus_den_hand_over(am_bus_t *bus, am_den_record_t *rec)
         /* R0541 (ADR-0080 D8.2 gate 1, D4.3): Paula through on core 0 (the serial schedule's point, D8.1), THEN the release store of
          * pub - the record, its digests final (bus_rec_close ran), is the worker's to replay. No inline replay. */
         bus_pa_through(bus, rec->serial, 0);
+#ifdef AM_CORES_CHECK
+        /* R0541 (ADR-0080 D4.3, D13 mutant 14; the check build's shape refined at Gate 3): the record is published here, once, after its
+         * close - pub has not reached it yet. The worker's own assert (am_cores.c, the slot holds that closed record) sees an early store
+         * only when it wins the race against the close; this one sees it on every record (Gate 3: mutant 14 survived one run of 2) */
+        if (!rec->closed || atomic_load_explicit(&bus->cores->P.pub, memory_order_acquire) >= rec->serial) {
+            am_cores_check_fail("D4.3: a record published before its hand-over (pub already reached it, or it is not closed)");
+        }
+#endif
         atomic_store_explicit(&bus->cores->P.pub, rec->serial, memory_order_release);
         return;
     }

@@ -44,7 +44,7 @@ M = "src/machine/"
 # mutant id, description, killer, [(file, anchor, replacement), ...], expect ("fail" | "hang")
 MUT = [
  ("1", "Paula only at the boundary: no Paula through at the cores hand-over (the self-deadlock of ADR-0079 D2.6 (c))", "T-LIVE",
-  [(M+"am_bus.c", "        bus_pa_through(bus, rec->serial, 0);\n        atomic_store_explicit(&bus->cores->P.pub", "        atomic_store_explicit(&bus->cores->P.pub")], "fail"),
+  [(M+"am_bus.c", "        bus_pa_through(bus, rec->serial, 0);\n#ifdef AM_CORES_CHECK\n        /* R0541 (ADR-0080 D4.3, D13 mutant 14", "#ifdef AM_CORES_CHECK\n        /* R0541 (ADR-0080 D4.3, D13 mutant 14")], "fail"),
  ("2", "Paula's end-of-step processing dropped on the cores schedule (gate 2)", "T-SINKS",
   [(M+"am_machine.c", "    if (!machine->bus.den_defer && !machine_paula_idle(machine)) {", "    if (!machine->bus.den_defer && !machine->bus.den_cores && !machine_paula_idle(machine)) {")], "fail"),
  ("3", "the full-queue wait after the chipset tick", "T-QUEUE",
@@ -79,7 +79,7 @@ MUT = [
  ("13", "replayed_serial stored before the row (ring_w) is visible", "T-LIVE",
   [(M+"am_denise.c", "    if (atomic_load_explicit(&den->ring_w, memory_order_relaxed) - atomic_load_explicit(&den->ring_r, memory_order_acquire) >= AM_DEN_RING) {",
     "    atomic_store_explicit(&den->replayed_serial, rec->serial, memory_order_release);\n    if (atomic_load_explicit(&den->ring_w, memory_order_relaxed) - atomic_load_explicit(&den->ring_r, memory_order_acquire) >= AM_DEN_RING) {")], "fail"),
- ("14", "pub stored before the digests", "T-LIVE",
+ ("14", "pub stored before the digests (killed on every run by the check build's hand-over assert, am_bus.c)", "T-LIVE",
   [(M+"am_bus.c", "    am_den_record_t *rec = &bus->den_recs[bus->den_open];\n    bus_rec_close(rec);\n#ifdef AM_CORES\n    /* R0541 (ADR-0080 D7.1)",
     "    am_den_record_t *rec = &bus->den_recs[bus->den_open];\n    if (bus->den_cores) atomic_store_explicit(&bus->cores->P.pub, rec->serial, memory_order_release);\n    bus_rec_close(rec);\n#ifdef AM_CORES\n    /* R0541 (ADR-0080 D7.1)")], "fail"),
  ("15", "the ring one slot short of N (255, the asserts that forbid it removed)", "T-QUEUE",
