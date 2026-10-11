@@ -312,6 +312,8 @@ structurally, as ADR-0066 met it for Denise.
 
 > **[Amendment A1 to ADR-0067 (R0527), RATIFIED by Francesco 2026-10-06.]** Restated and made checkable: R12 (the record `const`), R15 (e) (the six members read) and R1 (no identifier of another process); the free-slot count is the bus's read of `samples_produced` (class B).
 
+> **[Annotated by ADR-0079 (R0540), RATIFIED by Francesco 2026-10-11 ("A-Q2: (i); A-Q3: (a); A-Q1: sì a tutti i gruppi, 256; Manifest: (a).").]** **On a cores schedule Paula's output runs on core 0 at exactly the serial schedule's processing points** (D3 (i)-(iv): the record's close, the end of every successful step, the sink's attach and detach, the end of the machine reset); only Denise's replay is deferred (ADR-0079 D2.6 (c), D2.8). The closed-records reading stays rejected: the exporter's field partition is the Oracle's input. A delivery-point test with mutants is owed by R0541's Gate 3. ADR-0067 D3 clause (b) continues to apply.
+
 ### D4 — The hash
 
 The filter state remains outside the barrier hash (ADR-0063 D2 (e) already
@@ -596,6 +598,9 @@ in the project's inline amendment form.
   discipline that lets the record cross a core" (Roadmap v2.1 §9B,
   line 296).
   > **[Amendment A1 to ADR-0067 (R0527), RATIFIED by Francesco 2026-10-06.]** Carried, with additions: the move of the flag reads to the barrier or their being unfireable, the counters' ordering, and the replacement of class D by that milestone's schedule (R-PA6); the row's text names the ring's depth, not the reads, so A1 states the addition.
+
+  > **[Annotated by ADR-0079 (R0540), RATIFIED by Francesco 2026-10-11 ("A-Q2: (i); A-Q3: (a); A-Q1: sì a tutti i gruppi, 256; Manifest: (a).").]** **Carried, with ADR-0079's decisions** (the ring's depth, the Paula-cursor guard and the barrier-or-line-start question stay ADR-0080's to implement): Paula stays on core 0 and runs the serial schedule's processing points; the queue is 256 deep with a wait at the next line's start; the reset and sink-sync drains have per-progress deadlines (ADR-0079 D2.6 (c), (e); D10, R-DN4 and C-0067-CORES stay OPEN for ADR-0080's items, D2.12).
+
 - **A-0067-AUDIT** an open question for *Independent Components*, whose
   audit is "a structural check, not a test" (Roadmap v2.1 §9B, line 298):
   whether Paula's open-record reads on the host (D3 clause (b)) pass it, or

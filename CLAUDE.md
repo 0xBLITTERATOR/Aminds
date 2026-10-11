@@ -42,7 +42,10 @@ Before any release work on this repository:
    received). Its file opens with the **tripwire** (R-GNG-TRIPWIRE, ADR-0077 D4):
    on the first release that puts Denise's replay on a core, the heaviest phase
    must read `T <= 96,450` cycles with `throttled` = 0, or the milestone returns
-   to Francesco. The next release is **R0540**, at Gate 0, not opened.
+   to Francesco. The current release is **R0540** (Cores Allocation): ADR-0079
+   RATIFIED by Francesco 2026-10-11, Gate 3 next (Opus); the state file's ledger
+   names the rest. *(R0540's ratification, 2026-10-11: this sentence said "at Gate
+   0, not opened", true only until 2026-10-10. Fixed, not worked around.)*
    `SMP_SUBSTRATE_MILESTONE_STATE.md` is now closed history: the substrate
    shipped in the default image (cores 1–3 released, FP/SIMD on every core,
    tier 1 on the board), the barrier measured (~0.3 µs round trip), the profile

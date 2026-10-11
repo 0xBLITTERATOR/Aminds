@@ -96,6 +96,8 @@ from the Reference's; only when it is computed.
 **(6) The barrier** (D4): the publications are collected, the merge that
 remains is applied, the state is hashed (D5), and the next line starts.
 
+> **[Annotated by ADR-0079 (R0540), RATIFIED by Francesco 2026-10-11 ("A-Q2: (i); A-Q3: (a); A-Q1: sì a tutti i gruppi, 256; Manifest: (a).").]** **D1's definition of the barrier (the step boundary; a k-line step's replays are "a wait at the barrier, not inside a line") is unchanged, and the full-queue wait of ADR-0079 D2.5 is a second synchronisation point, named so that nobody finds it later.** A line start inside a multi-line step is not a barrier in any ratified text; Manifest 17.3 calls the barrier "the machine's only synchronisation point", and this wait breaks that literal reading. Francesco kept it on the reading that a point *between* two lines is not *inside* a line and that "only synchronisation point" governs publication and the merge, not flow control (A-Q2 (i)); the Manifest is not edited and no erratum is written ("Manifest: (a)"; precedent ADR-0066 A1 reading (b), `0066:438`). R-QUEUE-WAIT-READING records the wait's measured frequency; a Manifest revision or a full-queue wait on a title reopens the question.
+
 ### D2 — What the bus process publishes, and in what form
 
 > **[Amendment by ADR-0067 (R0519), RATIFIED by Francesco 2026-10-03.]** (c) "`am_chipset_reset` zeroes the filter state" → the bus process appends a RESET entry where the machine calls `am_chipset_reset`, and Paula's processing of it zeroes the filter. (e) the hashed state also excepts the sample ring's read index and the delivering flag, and includes Paula's digest after Denise's (ADR-0067 D4).
