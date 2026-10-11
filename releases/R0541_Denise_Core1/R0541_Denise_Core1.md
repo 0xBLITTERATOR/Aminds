@@ -1,6 +1,6 @@
 # R0541 - Components on Cores, second release: Denise's replay on core 1 (ADR-0080)
 
-**STATUS: ADR-0080 RATIFIED by Francesco 2026-10-11 ("A-Q2: (a); A-Q1: sì a tutti i gruppi."; revision 2.1, commit `230f055f`): D1-D15 and A-Q1 (i)-(xliv) none struck, Amends row 16 included (ADR-0079 D2.6 (f) item (7) for the board deferred to R0542's K-image worst-field reading); A-Q2 = (a), O1 confirmed with the corrected wait target. GATE 2 DONE (attempt 1 FAIL on B1, attempt 2 PASS WITH CONDITIONS). NEXT: GATE 3 on Opus (`gate-new-mechanism-implementation`), on branch `r0541-gate3` (ADR-0080 D1.4: R0541 may merge to `main` at its freeze); first commit the delete-only E-LPROF step.** Ratified text: `docs/adr/0080-denise-replay-on-core-1-cores-schedule.md`; `docs/adr_history.md`. Nothing in `src/` changed, nothing committed. *(Before, STATUS: GATE 2 ATTEMPT 2 PASS WITH CONDITIONS (Opus, blind, 2026-10-11: no BLOCKING, B1 closed, ADR-0079 D2.6 (f) (1)-(8) all MET, R-Q3-RETURN does not fire); CONDITIONS C-A..C-F APPLIED IN REVISION 2.1 (ADR-0080 PROPOSED revision 2.1 and the matching specification, Sonnet, in the Gate 1 author's role, text edits only); NEXT: FRANCESCO'S RATIFICATION of A-Q1 (i)-(xliv) and A-Q2 (`docs/a_q1_domande.md`), then Gate 3. *(Before: GATE 2 ATTEMPT 1 FAIL (Opus, blind, B1 + C1-C8 + N1-N10); REVISION 2 WRITTEN 2026-10-11.)* *(Before: GATE 1 WRITTEN 2026-10-11, ADR-0080 PROPOSED revision 1.)* *(Before: Q1-Q6 ANSWERED by Francesco 2026-10-11, all as recommended; GATE 0 WRITTEN 2026-10-11.)* Nothing is ratified here, nothing in `src/` changed, nothing committed. Base: `main` at `8763cebe` (`59c8fe54`'s `src`, `include`, `tools`, `tests`, root `CMakeLists.txt`, `docs/adr` and `reference` unchanged). Next: Gate 2 on Opus (`gate-architecture-review`), which records ADR-0079 D2.6 (f) (1)-(8) as met or unmet (R-Q3-RETURN is armed there), then A-Q1 to Francesco.)
+**STATUS: GATE 3 DONE 2026-10-11 on branch `r0541-gate3` (Opus 5.5, `gate-new-mechanism-implementation`; ten commits, `09558f1d` to this one; not pushed, not merged). The cores schedule is behind `AM_CORES` (default undefined; the four default and four option-configured images are byte-identical to the base); host `verify` 31,816 PASS 0 FAIL; the frozen suite against the ON machine 233/233; the Oracle at epsilon = 0 on the three titles; `mutate_cores.sh` 28/28 rows (the 25 mutants); an `rcm` FINDING (D10.6) reported, not a FATAL. NEXT: GATE 4 (Sonnet reads, host evidence only under S1), after Francesco reviews and pushes the branch.** See "Result of Gate 3" below. *(Before, STATUS: ADR-0080 RATIFIED by Francesco 2026-10-11 ("A-Q2: (a); A-Q1: sì a tutti i gruppi."; revision 2.1, commit `230f055f`): D1-D15 and A-Q1 (i)-(xliv) none struck, Amends row 16 included (ADR-0079 D2.6 (f) item (7) for the board deferred to R0542's K-image worst-field reading); A-Q2 = (a), O1 confirmed with the corrected wait target. GATE 2 DONE (attempt 1 FAIL on B1, attempt 2 PASS WITH CONDITIONS). NEXT: GATE 3 on Opus (`gate-new-mechanism-implementation`), on branch `r0541-gate3` (ADR-0080 D1.4: R0541 may merge to `main` at its freeze); first commit the delete-only E-LPROF step.)* Ratified text: `docs/adr/0080-denise-replay-on-core-1-cores-schedule.md`; `docs/adr_history.md`. Nothing in `src/` changed, nothing committed. *(Before, STATUS: GATE 2 ATTEMPT 2 PASS WITH CONDITIONS (Opus, blind, 2026-10-11: no BLOCKING, B1 closed, ADR-0079 D2.6 (f) (1)-(8) all MET, R-Q3-RETURN does not fire); CONDITIONS C-A..C-F APPLIED IN REVISION 2.1 (ADR-0080 PROPOSED revision 2.1 and the matching specification, Sonnet, in the Gate 1 author's role, text edits only); NEXT: FRANCESCO'S RATIFICATION of A-Q1 (i)-(xliv) and A-Q2 (`docs/a_q1_domande.md`), then Gate 3. *(Before: GATE 2 ATTEMPT 1 FAIL (Opus, blind, B1 + C1-C8 + N1-N10); REVISION 2 WRITTEN 2026-10-11.)* *(Before: GATE 1 WRITTEN 2026-10-11, ADR-0080 PROPOSED revision 1.)* *(Before: Q1-Q6 ANSWERED by Francesco 2026-10-11, all as recommended; GATE 0 WRITTEN 2026-10-11.)* Nothing is ratified here, nothing in `src/` changed, nothing committed. Base: `main` at `8763cebe` (`59c8fe54`'s `src`, `include`, `tools`, `tests`, root `CMakeLists.txt`, `docs/adr` and `reference` unchanged). Next: Gate 2 on Opus (`gate-architecture-review`), which records ADR-0079 D2.6 (f) (1)-(8) as met or unmet (R-Q3-RETURN is armed there), then A-Q1 to Francesco.)
 
 **Model in force: Sonnet** (Sonnet 5.5, `claude-sonnet-5-5`; Gate Model Policy rules 10, 11, 13). **Gate 0's dependency analysis (rule 10), recorded once: Gates 2 and 3 escalate to Opus; Gates 0, 1, 4, 5 stay on Sonnet; Fable only for a named Gate 3/4 finding.** Reason (rule 13): R0541 is the first release in which two cores write shared machine memory under a memory-ordering protocol, in which C runs on a secondary, and in which a liveness obligation with a real stop (R-Q3-RETURN) must be proved; it adds C11 atomics to `src/machine` for the first time and Gate 0 found three structural defects around the ratified text: F-A (the open row R-SK7-CORES, whose consequence for the Oracle's input is not stated), F-C and F-E (`docs/gate0_research.md` section 3). The case against (R0538 and R0539 ran on Sonnet with one blind Gate 2) and what would send a finding to Fable are in `docs/gate0_research.md` section 8. Q6 asks for confirmation only.
 
@@ -31,7 +31,7 @@
 | **0** - research | **DONE 2026-10-11** (this document; Q1-Q6 to Francesco) | Sonnet | `docs/gate0_research.md`, `docs/sources/` (`verify_quotes.sh`, 114 checks), `docs/q_domande.md` |
 | **1** - specification + ADR-0080 draft | **DONE 2026-10-11** (PROPOSED, revision 1; A-Q1 listing 29 additions). **Revision 2 written 2026-10-11** after Gate 2 attempt 1 (A-Q1 (i)-(xl), 25 mutants, A-Q2 for Francesco). **Revision 2.1 written 2026-10-11** after Gate 2 attempt 2 (A-Q1 now (i)-(xliv); both questions are ready for Francesco) | Sonnet | `docs/adr_0080.md`, `specs/denise_core1_host.md`, `docs/prototype/` (P-FA, P-FD, P-WAKE; rev 2: P-FA rev 2, P-STEP, P-REPLAYTIME, P-HOSTCLOCK), `docs/sources/verify_quotes_gate1.sh` (239 checks, ALL QUOTATIONS PRESENT; was 153) and `verify_quotes.sh` (117; was 114) |
 | 2 - review (blind) and ratification | **attempt 1 DONE 2026-10-11: FAIL on B1** (`docs/gate2_review_attempt1.md`; (7) unmet for the host as written, (6) met with conditions). **Attempt 2 DONE 2026-10-11: PASS WITH CONDITIONS** (`docs/gate2_review_attempt2.md`; B1 and C1-C8 closed or reduced to C-A..C-F; (1)-(8) MET, (7) for the board resting on Amends row 16 = A-Q1 (xli); R-Q3-RETURN does not fire). **C-A..C-F applied in revision 2.1** (Sonnet). **RATIFIED by Francesco 2026-10-11 ("A-Q2: (a); A-Q1: sì a tutti i gruppi.")**: A-Q2 (a), A-Q1 (i)-(xliv) none struck; **Gate 2 DONE.** No attempt 3 unless an edit goes beyond the six conditions | **Opus** (`gate-architecture-review`) | `docs/gate2_review_attempt*.md`, `docs/gate2_attempt1_evidence/` |
-| 3 - acceptance tests and implementation | **next** (not started), on branch `r0541-gate3`; first commit is the delete-only E-LPROF step (byte-identical default images, `cmp`) | **Opus** (`gate-new-mechanism-implementation`) | `src/`, `include/`, `tools/refexport`, `tests/`, the mutants |
+| 3 - acceptance tests and implementation | **DONE 2026-10-11** on branch `r0541-gate3` (ten commits; "Result of Gate 3" below). *(Was: next, not started; first commit the delete-only E-LPROF step.)* | **Opus** (`gate-new-mechanism-implementation`) | `src/`, `include/`, `tools/refexport`, `tests/`, the mutants |
 | 4 - validation | not started; host evidence only under S1 (the five proofs, the Oracle at epsilon = 0 on the three titles, two cores runs identical); under S0 also Francesco's sittings (b) and (c) | Sonnet reads | `docs/gate4_*.md`, recorded outputs |
 | 5 - freeze | not started | Sonnet | this document, the state file, the register, `CLAUDE.md` item 1 |
 
@@ -108,3 +108,143 @@ Given by Francesco on **2026-10-11** with the words **"A-Q2: (a); A-Q1: sì a tu
 **Where it was applied** (local, uncommitted at the time of writing): `docs/adr/0080-denise-replay-on-core-1-cores-schedule.md` (created; the release-local draft `docs/adr_0080.md` bannered as history); the amendment of ADR-0066 D3 (two sentences) and the annotations of ADR-0080's "Amends / Annotates" in `docs/adr/0066-*` (also D4, Amendment A1, D2, R-DN4), `0069-*`, `0063-*`, `0067-*`, `0070-*`, `0072-*`, `0074-*`, `0075-*`, `0076-*`, `0077-*` and `0079-*`; `docs/adr_history.md`; the ledger rows and the register of `COMPONENTS_ON_CORES_MILESTONE_STATE.md`; `CLAUDE.md` item 1. **Not done, by design:** `src/`, `include/`, `tests/`, `tools/`, `reference/`, the root `CMakeLists.txt`, the Manifest, the Roadmap; the frozen-test amendments (`tests/machine/test_disk_drive.c:1405`, `:1417`) and E-LPROF's deletion are Gate 3's.
 
 **Next: Gate 3**, on Opus (Gate 0's recorded decision; `gate-new-mechanism-implementation`), **on branch `r0541-gate3`**: the delete-only E-LPROF commit first (byte-identical default images, `cmp`), then T-FA second, the mechanism behind `AM_CORES`, the host cores schedule and its proofs, the 25 mutants. R0541 may merge to `main` at its freeze (D1.4). No board image and no sitting in R0541 (Q1 S1); R0542 is the board half.
+
+## Result of Gate 3 (2026-10-11, Opus)
+
+**Model in force: Opus** (Opus 5.5, `claude-opus-5-5`), run as the `gate-new-mechanism-implementation` subagent (its frontmatter `model: opus`), as Gate 0's escalation (rule 13) and Francesco's Q6 "Opus" set it. Configured effort, read from the settings files and not assumed: `~/.claude/settings.json` `modelSettings` gives `claude-opus-5-5` `effortLevel: high`; this repository's `.claude/settings.json` has no model or effort key. The session saw no fallback. Branch `r0541-gate3`, base `d24ccda7`. The main checkout was not touched. Nothing was pushed, tagged or merged. Nothing ran on the board, and no ROM, ADF or firmware byte is in the tree or the evidence: the ROM and the diskettes were read in place, and only their hashes appear. `reference/` and `docs/adr/` are unchanged.
+
+### Commits
+
+| # | commit | what |
+|---|---|---|
+| 1 | `09558f1d` | E-LPROF deleted, delete-only (ADR-0079 D6.3, ADR-0080 D1.1). The default images are identical by hash and `cmp` (below). |
+| 2 | `28bc0ef0` | T-FA in its "today" form and the shared harness, registered, passing on the base (`docs/gate3/t_fa_commit2.out`). |
+| 3 | `4c16d9ff` | The cores types, layout and `_Static_assert`s under `AM_CORES`; the cores libraries; T-LAYOUT; the OFF preprocessed identity (CS7). |
+| 4 | `e42eb5b0` | The queue, the eight waits, the drains, the publication, the collision lock and the stall record; T-QUEUE. |
+| 5 | `434bce3d` | The end-of-field mark and the wrap wait to `den_serial - 1` (D7, A-Q2 (a)); T-FA inverted (`docs/gate3/t_fa_commit5.out`); T-MARK, T-MERGE, T-RESET, T-STALL, T-TEARDOWN. |
+| 6 | `19af0c5f` | T-SINKS, T-SWITCH, T-LIVE (plus outline-atomics, un-instrumented and TSAN variants), T-WAKE-LAT. |
+| 7 | `ac2b824c` | The exporter's cores mode (`refexport_cores`, `tools/refexport/rx_cores.c`) and the Oracle runs (`docs/gate3/oracle_cores.out`, `rcm_diag.*`). |
+| 8 | `d518bfa0` | `tests/check_cores_structure.sh`, `mutate_cores.sh`, `run_suite_cores_on.sh`, the amended frozen assertions, the root registration and the specification's status row. |
+| 9 | `cfabb574` | Mutant 14 is now killed on every run by a check-build assert at the hand-over (a test-authoring defect, below). |
+| 10 | this commit | This section, the status line and the Gates row. |
+
+### Results (exact)
+
+1. **Default images byte-identical** (`tests/host/offbuild_identity.sh check` on the final tree, and `elprof_deletion_identity.sh check 09558f1d` at commit 1). All 16 hashes (`kernel8.img` and the ELF of the plain, ks, hash, probe, off-plain, off-ks, k-bar and k-fault configurations) equal `tests/host/baseline_hashes.txt`. A literal `cmp` against the base rebuilt the same day finds the plain, ks, hash and probe images and ELFs identical, and the base Kickstart image equals the recorded one. At commit 1 the 13 host objects are identical and the sweep is empty. `kernel8.img` sha256 and size: plain `7fbed399...` 631,348; ks `dee8ee0c...` 913,140; hash `029c7355...` 911,968; probe `087c2a3d...` 615,372; off-plain `ae1eafc8...` 609,028; off-ks `cd9eea6a...` 891,956; k-bar `63fd7788...` 939,148; k-fault `965d33bc...` 913,084. ELF: plain `c9953971...` 770,008; ks `2c315927...` 1,054,128; hash `3d263960...` 1,053,480; probe `c4dc9920...` 753,040.
+2. **Host `verify` with the option OFF** (a clean clone, Release):
+   - base `d24ccda7`: 31,521 PASS, 0 FAIL.
+   - commit 1: 31,490 PASS, 0 FAIL. The 31 lines removed are R0537's E-LPROF block.
+   - final `cfabb574`: **31,816 PASS, 0 FAIL, EXIT 0**.
+
+   The +326 since commit 1, section by section: +3 in R0518's Denise structure check (the ON rows (5)(9), (14), (18)), +1 in R0524's observation check (row (7c)), and +322 for R0541's own sections:
+
+   | R0541 section | PASS lines |
+   |---|---|
+   | T-FA | 26 |
+   | T-LAYOUT | 8 |
+   | OFF identity | 1 |
+   | T-QUEUE | 12 |
+   | T-QUEUE (d)(e) | 6 |
+   | T-MERGE | 11 |
+   | T-RESET | 33 |
+   | T-STALL | 33 |
+   | T-TEARDOWN plus its TSAN run | 13 |
+   | T-MARK | 8 |
+   | T-SINKS | 51 |
+   | T-SWITCH | 22 |
+   | T-LIVE full | 26 |
+   | three T-LIVE quick variants | 40 |
+   | T-WAKE-LAT | 3 |
+   | `check_cores_structure.sh` | 19 |
+   | `mutate_cores.sh` | 10 |
+3. **The frozen suite against the ON machine** (`tests/host/run_suite_cores_on.sh`, a fresh `-DAMINDS_MACHINE_CORES=ON` tree, SPEC 6 (c)):
+   - The stack arithmetic is printed first: 3 x 5,060,736 = 15,182,208 B, limit 65,536 KiB.
+   - Negative control: `test_machine_timed_bus` and `test_timing_master_clock` both crashed with SIGSEGV under 8 MiB, as expected.
+   - ctest under `ulimit -s 65536`: **233/233 passed**. `flip_identity` is DISABLED and was not run, as in the default tree. 12 min 20 s.
+4. **The Oracle at epsilon = 0** (`tests/host/oracle_cores.sh`; output `docs/gate3/oracle_cores.out`, run at commit 7). On *State of the Art* (12,800 fields), *Capricorn One* (12,000) and *Workbench 1.3* (6,000):
+   - The manifest, rows, audio and barrier outputs of the serial and cores runs are all SAME (12 of 12).
+   - The F lines equal the golden manifests line by line, both runs: 12,800 (3,916 of them with `frame_lines` not 312 or 313), 12,000 and 6,000.
+   - The barriers are identical, serial against cores: 3,993,600, 3,744,735 and 1,872,000.
+   - `oracle frames` and `oracle audio` against the Frozen Reference: VERDICT PASS, 0 rows and 0 samples differing.
+   - Two cores runs (`--cores-delay-seed` 1 and 2) are identical at every barrier.
+   - `fqw` is 0 and `ww` equals the F-line count in all six cores runs.
+   - The *Workbench 1.3* 120-field keyboard-reset script (R0522's T7b): the four outputs are SAME.
+
+   **The result carries to the final commit.** The 16 objects of `aminds_machine_cores` and `refexport_core_cores` built from `ac2b824c` and from the final tree are byte-identical. Commits 8 and 9 changed `src/machine` only inside `#ifdef AM_CORES_CHECK`. `refexport_main.c.o` differs only in its embedded build-identity string.
+5. **`rcm` against the 100 us threshold: a FINDING (D10.6's reading rule), not a FATAL.** The worker's largest per-replay CPU time:
+
+   | run | rcm |
+   |---|---|
+   | the Oracle's six cores runs, two at a time | 5.16 ms and 12.62 ms (State of the Art); 4.42 ms and 9.71 ms (Capricorn One); 6.78 ms and 2.16 ms (Workbench 1.3) |
+   | single *Capricorn One* run on a quiet host, seed 1 | 0.52 ms |
+   | the same, no delays | 3.66 ms |
+   | `docs/gate3/rcm_diag.c`, 1,500 fields | 0.133 ms and 0.121 ms (the worker's lock acquisition up to 92.6 us) |
+   | `docs/gate3/rcm_diag.c`, 12,000 fields | 0.489 ms (the lock acquisition up to 243 us) |
+
+   T-LIVE full printed 17 such findings under concurrent load. This VM's `/proc/stat` steal column is 0 on all four CPUs, which is consistent with hypervisor preemption being counted as the thread's CPU time. No run hit the host deadline (Delta_h 1 s, Delta_lock_h 100 ms). Every run's output is exact. Whether this host can show the A72's per-replay cost at all is for Gate 4 to read. The board figure is R0542's K-image reading (Amends row 16).
+6. **The mutants** (`tests/host/mutate_cores.sh`, run in `verify` at `cfabb574`): **28/28 killed**. These are the 25 of D13, with 22 split into 22a (killed by T-LAYOUT) and 22b (a build failure), and 25 split into 25a, 25b and 25c. Mutant 7's two ordering variants also fail T-WAKE-LAT (ldar p90 1,375 ns, other-word p90 1,334 ns). Two kills are hangs to the limit (3 by T-QUEUE, 21 by T-STALL). The selftest (the identity mutant) passed for all 14 named tests.
+7. **Structural checks:**
+   - `check_cores_structure.sh` CS1-CS10: 10 rules, 0 failed; `--selftest` caught 9 of 9 planted defects.
+   - `off_preprocessed_identity.sh` (CS7): the 14 units and 25 headers preprocess, without `AM_CORES`, to `09558f1d`'s text.
+   - Frozen checks: `check_denise_process_structure.sh` 20/0, `check_component_observation.sh` 19/0, `check_smp_barrier.sh` 19/0, `check_smp_flip.sh` 10/0, `check_hash_coverage.sh` 7/0.
+   - The R0526 runners SPEC 8.2 names: `mutate_denise_record.sh` ALL KILLED (42 + 8) with every control as required, and `mutate_denise_code.sh` 18/18.
+   - `check_reference_frozen.sh` passes (`8aa205e5` plus 2 corrections); `tests/verify_repository.sh` ALL CHECKS PASSED.
+   - `docs/sources/verify_quotes.sh` 117 and `verify_quotes_gate1.sh` 367: all quotations present.
+8. **Other measured figures:**
+   - T-LAYOUT: `sizeof(am_machine_t)` ON = 5,060,736, pinned under `AM_CORES` in `tests/machine/test_disk_drive.c:1405`, `:1417` (C-C).
+   - T-QUEUE: 331 forced full-queue waits on run B, 11 wrap waits.
+   - T-WAKE-LAT: real p50 84 ns, p90 333 ns, against the 550 ns threshold.
+   - T-MARK: 468,000 rows per title, the mark equal to the timing at every append.
+
+### Test-authoring defects found and fixed (recorded, not silently corrected)
+
+- **Harness and test bugs:**
+  - The row chain was seeded with FNV instead of 0.
+  - T-QUEUE (a) first ran on the parked loop, where no full-queue wait can occur.
+  - T-QUEUE's scripted worker replayed one record too many, through the closing clock read; `cores_spin` now clears `wait_active` before that read.
+  - The lockstep grant clock banked grants and lost the CPU set after the first pin.
+  - T-FA compared the late driver's audio, and asserted full-queue waits on run S.
+  - T-MERGE's threshold was 1,000 and is now 900.
+  - T-MARK assumed a mark in every field.
+  - A 40M step cap truncated *Workbench 1.3* at about field 825. The cap is now 2e9, and reaching it fails the run.
+  - T-SINKS' per-step line table did not scale.
+  - A T-STALL flag was cleared before the join. That run hung, and was killed by its PID.
+  - The injected clocks were sensitive to load and are now gated by a heartbeat.
+  - The hold-to-target workers raced past the merge target.
+  - TSAN flagged the harness watchdog's own read (`tests/host/tsan.supp`).
+- **Mutant fixes:**
+  - Mutant 19 survived, because the reset's Paula sync had no work between steps. It is now killed by T-RESET (a3): an elapse of 130 colour clocks, then the reset.
+  - Mutant 20 was flaky under TSAN. It is now killed by a check-build assert that `den_fold` and the merge body hold the lock.
+  - Mutant 21 did not build.
+  - Mutant 22 was equivalent, and was split into 22a and 22b.
+  - **Mutant 14 survived the final `verify` of commit 8 (27/28).** Its only killer was the worker's race-dependent assert. Commit 9 added a check-build assert at the hand-over (the record is closed and `pub` has not reached it), which kills it at the first close: 5 runs of 5. Mutant 13, also a race, was killed in 7 runs of 7.
+- **The verify echo lines** broke `/bin/sh`, first on apostrophes and then on parentheses. As a result, `verify` at commits 2 and 4 stopped at R0541's first echo line, with 31,405 and 31,409 PASS and 0 FAIL. Commit 5's `verify` failed R0536 T10 and T11 because my own tests ran beside it and loaded the host. **Commits 2-8 are therefore not each proven `verify`-green as SPEC section 10 asks; the final commit is.**
+
+### Deviations from the specification, with reasons
+
+1. **Commit grouping.** T-MERGE, T-RESET, T-STALL and T-TEARDOWN landed in commit 5, not 4: they need D7's mark to pass. Each amended frozen check landed in the commit that would otherwise have broken it.
+2. **Frozen checks amended beyond SPEC 8.2's list.** Each was amended where it lives, with an R0541 annotation:
+   - `check_hash_coverage.sh` (directive lines, `_Alignas`).
+   - `check_denise_process_structure.sh`: an OFF/ON view plus ON rows; ON (18) falls back to `find` outside a git work tree.
+   - `check_component_observation.sh` (an OFF view; row (7c) requires exactly the 11 declared ON differences).
+   - `check_smp_barrier.sh` B12 (R0541's files excluded; the observation check pinned by sha256).
+   - `check_smp_flip.sh` F1, F3, F5 (the E-LPROF option removed), and R0539's declared patch for `smp_rpi4.c` re-cut.
+   - The root frame guard (`-Wframe-larger-than`), scaled to three ON machines, 15,325,000, under the ON option only.
+   - R0519's T6 (d) clock bound, scaled by the pool's ratio (20,000 x 256 / 2) under `AM_CORES` only; measured 133,002 clocks against the OFF build's 661.
+   - R0532's T-WIN marker case, whose hand-built bus is given a Denise row with the mark under `AM_CORES` only.
+   - R0526's `mutate_denise_code.sh`: JT11's and JT18's anchors.
+3. **T-WAKE-LAT's threshold** is 550 ns, from a measurement on this host, not the 20 us estimate. The armed-after-compare variant is not separated by latency under a paced producer and is printed as INFO: its lost wakes need a store inside the compare-to-arm window, so R0542's assembly check pins the form.
+4. **Five host libraries, not three.** `aminds_machine_cores_check_outline` (default outline atomics) and `aminds_machine_cores_tsan` were added for the T-LIVE variants and TSAN. CS10 checks all five.
+5. **T-QUEUE is two executables** (`test_cores_queue` and `test_cores_queue_check`), because (d) links the check library.
+6. **The drain-switch stall** is tested in T-SWITCH, where the switch library lives, not in T-STALL.
+7. **The LIVE delay distribution** was tuned to long 1/16,384 and short 1/32. Both distributions are printed in every run (N-5).
+8. **Check-build assertions added in `src/machine`** beyond SPEC 11.3's shape: `den_fold` and the merge body hold the lock (mutant 20), and the hand-over's publication (mutant 14). Both are inside `#ifdef AM_CORES_CHECK`.
+9. **`mutate_cores.sh` prints 28 rows for the 25 mutants** (22a/22b, 25a/b/c). Its scratch copy is fresh on every run and is deleted on exit; `R0541_MUT_REUSE=1` keeps it for development.
+
+### Not resolved here (for Gate 4 or later, none a stop)
+
+- **The `rcm` FINDING** (item 5), reported as D10.6 requires. It is not a FATAL and not an R-Q3-RETURN: no deadline fired and logical liveness is proved by T-LIVE, T-STALL and the mutants.
+- **Older runners not re-run against this tree:** R0539's `mutate_flip`, R0536's `mutate_smp_bar`, R0527's `mutate_paula_code.sh` and R0532's `mutate_window_code.sh`. They take board build directories, or were already stale before R0541 (`mutate_flip`, `mutate_smp_bar`). They are not in `verify`.
+- **A pre-existing leak, recorded, not fixed (frozen, outside this release's scope).** `check_smp_barrier.sh:262` and `check_smp_release.sh:89` create `/tmp/r0539_unflip.*` files and never delete them, about 8 per `verify`. The 105 files and those of the last two runs that this session's own runs left behind were deleted, by modification time after the base commit. Older ones are not this session's and were left.
+- **Bare-Metal Target Validation is not applicable to R0541** (Q1 S1: no board image, no sitting). R0542 carries sittings (b) and (c), which are Francesco's alone: the board worker, the options, the hash image's lift and the K image's tripwire and worst-replay reading.
+- Gate 5 (freeze) is a separate, explicit step and is not declared here.
