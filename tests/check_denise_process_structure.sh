@@ -66,7 +66,28 @@ CC_="${CC:-cc}"
 
 echo "R0518 Denise's process structural check (ADR-0066 D7)"
 
-strip() { "$CC_" -fpreprocessed -dD -E "$1" 2>/dev/null | grep -v '^# [0-9]'; }
+# R0541 (ADR-0080 D2.1, RATIFIED by Francesco 2026-10-11, "A-Q2: (a); A-Q1: sì a tutti i gruppi."; amended where it lives because a ratified
+# rule changed src/machine): the files now carry the cores schedule under AM_CORES. cores_view resolves the AM_CORES* conditionals - `off`:
+# none defined, the configuration of every default image, whose preprocessed text releases/R0541_Denise_Core1/tests/host/
+# off_preprocessed_identity.sh (CS7) pins to the base's; `on`: AM_CORES, AM_CORES_CHECK and AM_CORES_SWITCH all defined - and keeps every
+# other directive. Rules (1)-(18) below read the OFF view, unchanged; the section "R0541 ON" at the end checks the ON view against the
+# declared differences of the cores layout, each named with its decision.
+cores_view() {   # cores_view on|off: stdin -> stdout
+    awk -v on="$([ "$1" = on ] && echo 1 || echo 0)" '
+    function isc(s) { return s ~ /(^|[^A-Za-z0-9_])AM_CORES[A-Za-z0-9_]*/ }
+    BEGIN { n = 0; act = 1 }
+    /^[ \t]*#[ \t]*(ifdef|ifndef|if)[ \t(]/ {
+        k = $0; sub(/^[ \t]*#[ \t]*/, "", k); split(k, a, /[ \t(]/); k = a[1]
+        if (isc($0)) { v = (k == "ifndef") ? !on : on; n++; T[n] = "c"; P[n] = act; V[n] = v; act = act && v; print ""; next }
+        n++; T[n] = "o"; P[n] = act; if (act) print; else print ""; next
+    }
+    /^[ \t]*#[ \t]*(else|elif)/ { if (n > 0 && T[n] == "c") { act = P[n] && !V[n]; print ""; next } if (n > 0 && P[n]) print; else print ""; next }
+    /^[ \t]*#[ \t]*endif/ { if (n > 0) { t = T[n]; p = P[n]; n--; act = p; if (t == "c") { print ""; next } if (p) print; else print ""; next } print; next }
+    { if (act) print; else print "" }'
+}
+strip_raw() { "$CC_" -fpreprocessed -dD -E "$1" 2>/dev/null | grep -v '^# [0-9]'; }
+strip() { strip_raw "$1" | cores_view off; }
+strip_on() { strip_raw "$1" | cores_view on; }
 den=$(strip "$DEN"); cs=$(strip "$CS"); mc=$(strip "$MC"); denh=$(strip "$DENH")
 for v in den cs mc denh; do
     if [ -z "${!v}" ]; then echo "  [FAIL] could not strip comments ($v) - reported as failed, not skipped"; exit 1; fi
@@ -344,6 +365,55 @@ if [ -z "$bad" ] && [ "$outside" -eq 0 ] && [ "$lic_ok" -eq 1 ]; then
     pass "(18) nothing in src/, include/ or tools/ outside am_denise.c assigns an am_denise_t field; and the bus process's live Denise inputs (bplcon0, diwstrt/stop, spr_pos/ctl, bpl_dat) are assigned only in am_chipset_custom_write, bpl_tick, am_chipset_init and am_chipset_reset - the write path, the landing, init and reset, so every input change reaches the record (ADR-0066 D7 (18))"
 else
     fail "(18) am_denise_t fields assigned outside am_denise.c:${bad:- none}; live inputs assigned in [$s] (licensed: am_chipset_custom_write, am_chipset_init, am_chipset_reset, bpl_tick; the first, third and fourth required), outside am_chipset.c: $outside"
+fi
+
+# --- R0541 ON: the cores configuration against the declared differences (ADR-0080; AM_CORES, AM_CORES_CHECK, AM_CORES_SWITCH) -------
+den_on=$(strip_on "$DEN"); denh_on=$(strip_on "$DENH")
+den_on_live=$(printf '%s\n' "$den_on" | sed '/^#ifdef AM_[A-Z_]*_SELFTEST/,/^#endif/d')
+reset_on=$(body "$den_on_live" am_denise_reset)
+engine_on=$(printf '%s\n' "$den_on_live" | sed '/^void am_denise_reset/,/^}/d')
+decls_on=$(printf '%s\n' "$denh_on" | sed -n '/^typedef struct am_denise {/,/^} am_denise_t;/p' \
+         | grep -vE '^(typedef struct am_denise \{|\} am_denise_t;)' | grep -vE '^[[:space:]]*(struct[[:space:]]*\{|\};)[[:space:]]*$' \
+         | sed -E 's/_Atomic[[:space:]]+//g' | sed -E 's/_Alignas\([^)]*\)[[:space:]]*//g' | sed -E 's/\[[^]]*\]//g' | tr ';' '\n')
+fields_on=$(names_of "$decls_on" | sort -u)
+unparsed_on=""
+while IFS= read -r d; do
+    [ -z "$(printf '%s' "$d" | tr -d '[:space:]')" ] && continue
+    [ -n "$(names_of "$d")" ] || unparsed_on="$unparsed_on [$(printf '%s' "$d" | tr -s '[:space:]' ' ')]"
+done <<EOF_DECLS_ON
+$decls_on
+EOF_DECLS_ON
+missing_on=""
+for f in $fields_on; do
+    case "$except" in *" $f "*) continue;; esac
+    printf '%s\n' "$reset_on" | grep -qE "den->$f(\[[^]]*\])*[[:space:]]*=[^=]" || missing_on="$missing_on $f"
+done
+want_on=$(printf '%s\n' $fields lock lock_me | sort -u | tr '\n' ' ')
+if [ -z "$missing_on" ] && [ -z "$unparsed_on" ] && [ "$(printf '%s\n' $fields_on | sort -u | tr '\n' ' ')" = "$want_on" ]; then
+    pass "R0541 ON (5)(9): the cores layout of am_denise_t has the base's $(echo $fields | wc -w) fields by name plus lock and lock_me ($(echo $fields_on | wc -w)), the cell words' _Atomic and the anonymous cells read; every one is reset in am_denise_reset or excepted by name (the lock word and lock_me, ADR-0080 D5.2)"
+else
+    fail "R0541 ON (5)(9): fields with no reset line:$missing_on; unparsed:$unparsed_on; $(echo $fields_on | wc -w) fields against the OFF form's $(echo $fields | wc -w)"
+fi
+due_on=$(sites "$engine_on" 'den->clx_due[[:space:]]*(=|\|=)[^=]')
+last_on=$(sites "$engine_on" 'den->clx_last[[:space:]]*(=|\|=)[^=]')
+work_on=$(sites "$engine_on" 'den->clx_work[[:space:]]*(=|\|=)[^=]')
+if [ "$work_on" = "den_collide den_fold " ] && [ "$due_on" = "den_fold den_take_merge_body " ] && [ "$last_on" = "den_fold den_take_merge_body " ]; then
+    pass "R0541 ON (14): the accumulators' writers are the base's, the merge's clear moved into den_take_merge_body - the collision lock's third critical section, called by am_denise_take_merge (which takes the lock) and am_denise_take_merge_locked (ADR-0080 D5.1 (iii))"
+else
+    fail "R0541 ON (14): clx_work [$work_on] clx_due [$due_on] clx_last [$last_on] (want den_collide den_fold / den_fold den_take_merge_body twice)"
+fi
+bad_on=""
+for f in $(git ls-files 'src/*.c' 'src/*.h' 'include/*.h' 'tools/*.c' 2>/dev/null); do
+    [ "$f" = "$DEN" ] && continue
+    c=$(strip_on "$f" | grep -cE '(denise(\.|->)|(^|[^a-zA-Z_])den->)[a-z_0-9]+(\[[^]]*\])*[[:space:]]*(=|\|=|&=|\+=|-=)[^=]')
+    [ "$c" -ne 0 ] && bad_on="$bad_on $f($c)"
+done
+lm_cores=$(strip_on src/machine/am_cores.c | grep -cE '(^|[^a-zA-Z_])den->lock_me[[:space:]]*=[^=]')
+lm_mach=$(strip_on "$MC" | grep -cE 'denise\.lock_me[[:space:]]*=[^=]')
+if [ "$bad_on" = " src/machine/am_cores.c(1) src/machine/am_machine.c(1)" ] && [ "$lm_cores" -eq 1 ] && [ "$lm_mach" -eq 1 ]; then
+    pass "R0541 ON (18): outside am_denise.c exactly two assignments of an am_denise_t field, both lock_me - the holder the worker names before it replays (am_cores_worker_run) and core 0's after the P -> S drain (am_machine_cores_set_class, AM_CORES_SWITCH): ADR-0080 D5.2"
+else
+    fail "R0541 ON (18): am_denise_t fields assigned outside am_denise.c:${bad_on:- none} (want am_cores.c(1) am_machine.c(1), both lock_me: $lm_cores, $lm_mach)"
 fi
 
 exit $FAIL

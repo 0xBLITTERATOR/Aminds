@@ -512,10 +512,44 @@ sub r6_hits {   # text -> { name => count } over G and the macros of G
 
 # ---------------------------------------------------------------- per-file loading
 my %FILE;   # path -> { raw, str (comments gone), code (no pp), st => [statements] }
+# R0541 (ADR-0080 D2.1, RATIFIED by Francesco 2026-10-11, "A-Q2: (a); A-Q1: sì a tutti i gruppi."; specs/denise_core1_host.md 8.2; amended
+# where it lives because a ratified rule changed src/machine): the files carry the cores schedule under AM_CORES. Every file is read in a
+# CONFIGURATION VIEW, its AM_CORES* conditionals resolved and every other directive kept: OFF (none defined; $CORES_ON 0) is every default
+# image's configuration, whose preprocessed text releases/R0541_Denise_Core1/tests/host/off_preprocessed_identity.sh (CS7) pins to the
+# base's - rows (1)-(17) read it, unchanged; ON (AM_CORES, AM_CORES_CHECK and AM_CORES_SWITCH all defined; $CORES_ON 1) is read by row
+# (7c), which runs R12, R13, R14, R15 and R17 again and requires their findings to be EXACTLY the declared differences of the cores
+# schedule, each named with its decision. A finding that is not declared, or a declared one that is gone, fails (7c).
+our $CORES_ON = 0;
+sub cores_view {
+    my ($t, $on) = @_;
+    my (@out, @st);
+    my $act = 1;
+    for my $l (split /\n/, $t, -1) {
+        if ($l =~ /^\s*#\s*(ifdef|ifndef|if)\b/) {
+            my $kw = $1;
+            if ($l =~ /(?:^|[^A-Za-z0-9_])AM_CORES\w*/) {
+                my $v = $kw eq 'ifndef' ? !$on : $on;
+                push @st, ['c', $act, $v ? 1 : 0]; $act = $act && $v; push @out, ''; next;
+            }
+            push @st, ['o', $act, 0]; push @out, ($act ? $l : ''); next;
+        }
+        if ($l =~ /^\s*#\s*(else|elif)\b/ && @st) {
+            if ($st[-1][0] eq 'c') { $act = $st[-1][1] && !$st[-1][2]; push @out, ''; next; }
+            push @out, ($st[-1][1] ? $l : ''); next;
+        }
+        if ($l =~ /^\s*#\s*endif\b/ && @st) {
+            my $e = pop @st; $act = $e->[1];
+            push @out, ($e->[0] eq 'c' ? '' : ($e->[1] ? $l : '')); next;
+        }
+        push @out, ($act ? $l : '');
+    }
+    return join("\n", @out);
+}
 sub load {
     my ($rel) = @_;
-    return $FILE{$rel} if $FILE{$rel};
+    return $FILE{"$CORES_ON:$rel"} if $FILE{"$CORES_ON:$rel"};
     my $raw = slurp("$ROOT/$rel");
+    $raw = cores_view($raw, $CORES_ON) if defined $raw;
     my %f = (rel => $rel, raw => $raw);
     if (defined $raw) {
         $f{str} = strip_all($raw);
@@ -526,7 +560,7 @@ sub load {
         $f{empty} = 1;
         $f{st} = [];
     }
-    $FILE{$rel} = \%f;
+    $FILE{"$CORES_ON:$rel"} = \%f;
     return \%f;
 }
 sub funcs { my ($f) = @_; return grep { $_->{kind} eq 'func' } @{$f->{st}}; }
@@ -877,6 +911,7 @@ sub load_pp {   # path -> comment-stripped text WITH its preprocessor lines, or 
     my ($rel) = @_;
     my $raw = slurp("$ROOT/$rel");
     return undef unless defined $raw;
+    $raw = cores_view($raw, $CORES_ON);   # R0541: the configuration view (above)
     my $t = strip_all($raw);
     return blank($t) ? undef : $t;
 }
@@ -1193,6 +1228,9 @@ sub r15 {   # loaded am_paula.c, am_bus.c, am_machine.c, am_denise.c -> messages
     for my $rel (r15_files()) {
         next if $rel eq 'src/machine/am_paula.c';
         my $f = load($rel);
+        # R0541: a unit that is wholly under AM_CORES (src/machine/am_cores.c) is empty in the OFF view by design (CS7 pins it to nothing);
+        # it is read in the ON view by row (7c). Any other empty unit still fails.
+        if ($f->{empty} && !$CORES_ON && $rel eq "src/machine/am_cores.c" && defined $f->{raw}) { next; }
         if ($f->{empty}) { push @x, "R15: cannot read or strip $rel - refusing to pass on missing text"; next; }
         push @files, $f;
     }
@@ -2781,6 +2819,72 @@ sub r19 {
     }
     if (!@x) {
         emit('PASS', $n, "the presentation log (R0528, ADR-0072): the sinks are invoked only from am_bus_deliver_rows, am_bus_deliver_samples and the drain am_bus_present, which is called only from the step's and the reset's last statement, the sinks' attach and detach and the one inline call E-PRES-FULL (R16 (a)-(c)); the in-clock branches are guarded and the closed list of 11 attach sites holds with the log given only to guest_run_kickstart and rx_run (R16 (d), (e)); the refusals exist (R16 (f)); the board's field work is gov_field_at called from ks_field with the log's parity and the driver's one clock read, the Kickstart sink's on_frame is am_fb_rpi4_sink's non-NULL one, and the governor's body names no machine object (R16 (g), (h)); every word of the log, the three flags and Denise's latch have their writers by object and function (R17); guest_run_kickstart's 40 reads of the machine are the listed 20 paths at their counts and classes, read-only, with class (B)'s one file-scope destination (R18); R0532 (ADR-0072 A1): the copy range's four words have their one writer am_bus_present_window, declared only by guest_run_kickstart from the constants fb_on_line reads (R17 (e)), and the board's memcpy is the tiered, call-free, may_alias form called only from the swept files (R19)");
+    } else {
+        emit('FAIL', $n, join("; ", @x));
+    }
+}
+
+# ================================================================ R0541 (ADR-0080): row (7c) - the ON configuration's declared differences
+{
+    my $n = '7c';
+    local $CORES_ON = 1;
+    my @got;
+    my $den = load($DEN);
+    my ($bus, $mach) = (load("src/machine/am_bus.c"), load("src/machine/am_machine.c"));
+    my $denh = load("include/aminds/am_denise.h");
+    my $pau = load($PAU);
+    push @got, map { "R12 am_denise.c: $_" } r12($den);
+    push @got, map { "R12 am_paula.c: $_" } r12($pau);
+    push @got, r13_denise($den, $denh->{code});
+    push @got, r13_bus($bus, $mach);
+    push @got, r14($bus, $mach, $den);
+    push @got, r15($pau, $bus, $mach, $den);
+    push @got, r17();
+    # R13 (a), (b), (f) in the ON view: the cell words are written by atomic_store_explicit (ADR-0080 D3.1, D4.2), never by an assignment,
+    # so the base's assignment counts read none there; the amended rule counts the explicit stores by function instead.
+    my %st;
+    for my $s (funcs($den)) {
+        for my $w (qw(ring_w ring_r ring_overflow replayed_serial)) {
+            my $k = () = $s->{text} =~ /\batomic_store_explicit\s*\(\s*&\s*den\s*->\s*\Q$w\E\b/g;
+            $st{$w}{$s->{name}} += $k if $k;
+        }
+    }
+    my %want_st = (ring_w => { am_denise_replay => 1, am_denise_init => 1 }, ring_r => { am_denise_ring_release => 1, am_denise_init => 1 },
+                   ring_overflow => { am_denise_replay => 1, am_denise_init => 1 },
+                   replayed_serial => { am_denise_replay => 1, am_denise_process_reset_only => 1, am_denise_init => 1 });
+    my @stx;
+    for my $w (sort keys %want_st) {
+        push @stx, "R13-ON: $w is stored at [" . cnt_str(%{$st{$w} // {}}) . "] (want " . cnt_str(%{$want_st{$w}}) . ")" unless same_counts($st{$w} // {}, $want_st{$w});
+    }
+    my $o1 = 0; my $o0 = 0;
+    for my $s (funcs($den)) {
+        $o1++ if $s->{name} eq 'am_denise_replay' && $s->{text} =~ /atomic_store_explicit\s*\(\s*&\s*den->ring_overflow\s*,\s*1u\b/;
+        $o0++ if $s->{name} eq 'am_denise_init' && $s->{text} =~ /atomic_store_explicit\s*\(\s*&\s*den->ring_overflow\s*,\s*0u\b/;
+    }
+    push @stx, "R13-ON: ring_overflow is not stored 1u by the replay and 0u by init" unless $o1 == 1 && $o0 == 1;
+    # the declared differences, each with its decision (exact strings of the base rules' findings in the ON view)
+    my %declared = (
+        "R13 (a): ring_w is assigned at [none] (want exactly am_denise_replay x1 and am_denise_init x1)" => "D3.1: a cell word, stored with release (R13-ON above)",
+        "R13 (b): ring_r is assigned at [none] (want exactly am_denise_ring_release x1 and am_denise_init x1)" => "D3.1: a cell word, stored with release (R13-ON above)",
+        "R13 (f): ring_overflow is assigned at [none] (want exactly am_denise_replay x1 and am_denise_init x1)" => "D3.1: a cell word (R13-ON above)",
+        "R13 (f): the replay does not assign ring_overflow = 1u exactly once" => "D3.1: stored 1u with release (R13-ON above)",
+        "R13 (f): init does not assign ring_overflow = 0u exactly once" => "D3.1: stored 0u, relaxed, before any worker (R13-ON above)",
+        "R13 (h): the bus reads Denise's ring_overflow at [src/machine/am_bus.c:bus_den_process, src/machine/am_bus.c:am_bus_cores_step_end] (want exactly one site, src/machine/am_bus.c:bus_den_process)"
+            => "D4.7: on the cores schedule the latch is read at the step's end, after the waits, with acquire",
+        "R15 (a): a call of a token at a function: bus_pa_through\@src/machine/am_bus.c:bus_den_hand_over occurs 2 time(s) (want 1)"
+            => "D8.2 gate 1: on the cores schedule Paula goes through on core 0, then the record is published",
+        "R15 (b): a read of Paula's word at a function: cursor\@src/machine/am_bus.c:cores_stall occurs 1 time(s) and is not listed"
+            => "D10.4: the stall record's paula field",
+        "R17: draining is named outside the listed functions: src/machine/am_machine.c:am_machine_cores_set_class, src/machine/am_machine.c:am_machine_cores_start, src/machine/am_machine.c:am_machine_cores_stop"
+            => "D8.4 site 9 and D3.4: the cores entries are refused from inside a sink callback, as the step and the reset are",
+    );
+    my %g = map { $_ => 1 } @got;
+    my @undeclared = grep { !exists $declared{$_} } @got;
+    my @gone = grep { !exists $g{$_} } sort keys %declared;
+    my @x = (@stx, map { "an undeclared finding: $_" } @undeclared);
+    push @x, map { "a declared difference is gone (remove it from the list): $_" } @gone;
+    if (!@x) {
+        emit('PASS', $n, "R0541 (ADR-0080): in the ON configuration (AM_CORES, AM_CORES_CHECK, AM_CORES_SWITCH) R12, R14 and the rest of R13, R15 and R17 hold as written; their findings are exactly the " . scalar(keys %declared) . " declared differences (the cell words written by explicit release stores - ring_w by the replay and init, ring_r by the release and init, ring_overflow 1u by the replay and 0u by init, replayed_serial last by the replay and the reset-only processing - the latch's read at the step's end, Paula through before the publication, the stall record's paula field, the cores entries' refusals from inside a callback)");
     } else {
         emit('FAIL', $n, join("; ", @x));
     }

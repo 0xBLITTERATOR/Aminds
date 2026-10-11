@@ -6,6 +6,11 @@ static void bus_den_close(am_bus_t *bus);
 static int bus_rec_reset_at_last_clock(const struct am_den_record *rec);
 static void bus_den_open(am_bus_t *bus, uint8_t first_hpos);
 static void bus_pa_through(am_bus_t *bus, uint64_t last, int deliver);
+#ifdef AM_CORES
+/* R0541 (ADR-0080 D6, D8.4, D9): the spin primitive of the eight core-0 waits, and the drain built on it */
+static am_status_t cores_spin(am_bus_t *bus, uint8_t name, uint64_t awaited);
+static am_status_t cores_drain(am_bus_t *bus, uint8_t name, uint64_t through);
+#endif
 #include "aminds/am_timing.h"
 #include "aminds/am_chipset.h"
 #include "aminds/am_display_sink.h"   /* R0436 (ADR-0044) - the display hook */
@@ -877,6 +882,14 @@ am_status_t am_bus_display_attach(am_bus_t *bus,
     if (bus->pres != NULL && bus->pres->draining) {
         return AM_ERROR_INVALID_ARGUMENT;
     }
+#ifdef AM_CORES
+    if (bus->den_cores) {   /* R0541 (ADR-0080 D8.4 site 5, F-C): every closed record replayed and its row in the log BEFORE the drain */
+        am_status_t st = cores_drain(bus, AM_CORES_W_DRAIN_SINK, bus->den_serial - 1u);
+        if (st != AM_OK) {
+            return st;
+        }
+    }
+#endif
     am_bus_present(bus);
     bus->display = sink;
     return AM_OK;
@@ -893,6 +906,14 @@ am_status_t am_bus_display_detach(am_bus_t *bus)
     if (bus->pres != NULL && bus->pres->draining) {   /* R0528 (ADR-0072 D4), as the attach above */
         return AM_ERROR_INVALID_ARGUMENT;
     }
+#ifdef AM_CORES
+    if (bus->den_cores) {   /* R0541 (ADR-0080 D8.4 site 5), as the attach above */
+        am_status_t st = cores_drain(bus, AM_CORES_W_DRAIN_SINK, bus->den_serial - 1u);
+        if (st != AM_OK) {
+            return st;
+        }
+    }
+#endif
     am_bus_present(bus);
     bus->display = NULL;
     return AM_OK;
@@ -1221,13 +1242,31 @@ static void bus_den_process(am_bus_t *bus, const am_den_record_t *rec)
     else (void)am_denise_replay(bus->denise, rec);
     /* ADR-0066 A1.D4 (3): the one read of Denise's latched flag, at the hand-off; a full ring at the
      * replay is raised through the existing capacity channel (the R-DN1 pattern) */
+#ifdef AM_CORES
+    if (atomic_load_explicit(&bus->denise->ring_overflow, memory_order_acquire)) bus->chipset->den_record_overflow = 1u;   /* R0541: cell D */
+#else
     if (bus->denise->ring_overflow) bus->chipset->den_record_overflow = 1u;
+#endif
 }
 
 static void bus_den_open(am_bus_t *bus, uint8_t first_hpos)
 {
     am_den_record_t *rec;
     unsigned next = (bus->den_open + 1u) % bus->den_n;
+#ifdef AM_CORES
+    /* R0541 (ADR-0080 D6.1-D6.3): THE FULL-QUEUE WAIT, FIRST - in the clock in which line N closed, after bus_den_close published record
+     * N, before den_open advances, before this clock's am_chipset_tick and its hpos-0 delivery. The slot about to be reused holds serial
+     * den_serial + 1 - N: wait until the worker has replayed it (it runs only when that does not already hold). On expiry the existing
+     * capacity channel fails the clock (R-DN1) and the stall record names the wait; the tick that follows reads only the published
+     * record's immutable `closed` flag (both appends refuse a closed record, N10) - deliberately not a second path. */
+    if (bus->den_cores && bus->den_serial + 1u > (uint64_t)bus->den_n) {
+        if (cores_spin(bus, AM_CORES_W_FQ, bus->den_serial + 1u - (uint64_t)bus->den_n) != AM_OK) {
+            bus->chipset->den_record_overflow = 1u;
+            bus->den_closed_overflow = 1u;
+            return;
+        }
+    }
+#endif
     if (bus->den_n_pending != 0u && next == bus->den_pending) {
         /* the deferred schedule's pool is full: never overwrite a record
          * Denise has not processed (ADR-0066 R-DN1) - the step fails */
@@ -1266,6 +1305,15 @@ static void bus_den_hand_over(am_bus_t *bus, am_den_record_t *rec)
     }
     bus->step_close_any = 1u;
     if (bus->den_retain) bus_den_closed_push(bus, rec);
+#ifdef AM_CORES
+    if (bus->den_cores) {
+        /* R0541 (ADR-0080 D8.2 gate 1, D4.3): Paula through on core 0 (the serial schedule's point, D8.1), THEN the release store of
+         * pub - the record, its digests final (bus_rec_close ran), is the worker's to replay. No inline replay. */
+        bus_pa_through(bus, rec->serial, 0);
+        atomic_store_explicit(&bus->cores->P.pub, rec->serial, memory_order_release);
+        return;
+    }
+#endif
     if (!bus->den_defer) { bus_den_process(bus, rec); bus_pa_through(bus, rec->serial, 0); return; }
     if (bus->den_n_pending == 0u) bus->den_pending = bus->den_open;
     bus->den_n_pending++;
@@ -1303,6 +1351,9 @@ am_status_t am_bus_den_defer(am_bus_t *bus, struct am_den_record *pool, unsigned
 {
     am_den_record_t open_copy;
     if (bus != NULL && bus->pres != NULL) return AM_ERROR_INVALID_ARGUMENT;   /* R0528 (ADR-0072 D3, R-PRES-DEFER): a logged machine runs the host schedule only */
+#ifdef AM_CORES
+    if (bus != NULL && bus->cores != NULL) return AM_ERROR_INVALID_ARGUMENT;  /* R0541 (ADR-0080 D3.4): the two schedules are exclusive */
+#endif
     if (bus == NULL || bus->denise == NULL || pool == NULL || n_recs < 2u) return AM_ERROR_INVALID_ARGUMENT;
     if (bus->den_n_pending != 0u) return AM_ERROR_INVALID_ARGUMENT;
     /* R0519 (ADR-0067 D3): Paula must have finished every closed record - only
@@ -1319,6 +1370,12 @@ am_status_t am_bus_den_defer(am_bus_t *bus, struct am_den_record *pool, unsigned
 void am_bus_den_wait(am_bus_t *bus, uint64_t upto)
 {
     if (bus == NULL || bus->denise == NULL) return;
+#ifdef AM_CORES
+    if (bus->den_cores) {   /* R0541 (ADR-0080 D8.3): the merge's wait for replayed_serial >= upto, no processing; a stall is in the record */
+        (void)cores_spin(bus, AM_CORES_W_MERGE, upto);
+        return;
+    }
+#endif
     while (bus->den_n_pending != 0u) {
         am_den_record_t *rec = &bus->den_recs[bus->den_pending];
         if (rec->serial > upto) break;
@@ -1374,11 +1431,25 @@ void am_bus_den_machine_reset_begin(am_bus_t *bus)
     bus_rec_close(rec);            /* Paula's digest too: the reset-closed close (ADR-0067 D4) */
     bus_den_hand_over(bus, rec);   /* Denise finishes what precedes it, then the reset alone;
                                     * Paula processes its TAPs, then the RESET */
+#ifdef AM_CORES
+    if (bus->den_cores) {   /* R0541 (ADR-0080 D8.4 site 3): wait for the reset-only record (its clear is the worker's, in order), deliver -
+                             * Denise and her accumulators are cleared before the rest of machine_reset, as on the serial schedule;
+                             * a stall is in the record (machine_reset returns it) */
+        (void)cores_drain(bus, AM_CORES_W_DRAIN_RESET, rec->serial);
+    }
+#endif
 }
 
 void am_bus_den_machine_reset_end(am_bus_t *bus)
 {
     if (bus == NULL || bus->denise == NULL) return;
+#if defined(AM_CORES) && defined(AM_CORES_CHECK)
+    /* R0541 (ADR-0080 D6.4): after the reset's drain the pool holds no unreplayed record, so this open cannot refuse (its full-queue
+     * wait's target, den_serial + 1 - N, is below den_serial <= replayed_serial); the test build asserts the drain's postcondition */
+    if (bus->den_cores && atomic_load_explicit(&bus->denise->replayed_serial, memory_order_acquire) < bus->den_serial) {
+        am_cores_check_fail("D6.4: the reset's open with a closed record unreplayed (the reset's drain did not run)");
+    }
+#endif
     bus_den_open(bus, 1u);   /* (frame, vpos) after am_timing_reset; first executed clock 1 */
 }
 
@@ -1501,7 +1572,13 @@ am_status_t am_bus_present_window(am_bus_t *bus, unsigned first_line, unsigned l
     am_present_log_t *log;
     if (bus == NULL || !bus->initialized || bus->pres == NULL) return AM_ERROR_INVALID_ARGUMENT;
     log = bus->pres;
+#ifdef AM_CORES
+    /* R0541 (ADR-0080 D8.4 site 8, C-B): refused once cores are attached (kept after the stop) - rows of the old window may sit in the
+     * ring or in unreplayed records; no wait, no drain, no new caller of am_bus_present */
+    if (log->draining || log->row_w != log->row_r || bus->cores != NULL) return AM_ERROR_INVALID_ARGUMENT;
+#else
     if (log->draining || log->row_w != log->row_r) return AM_ERROR_INVALID_ARGUMENT;
+#endif
     if (lines == 0u || periods == 0u || (uint64_t)first_line + lines > 65535u ||
         (uint64_t)first_period + periods > 912u) return AM_ERROR_INVALID_ARGUMENT;
     log->win_line0 = (uint16_t)first_line; log->win_lines = (uint16_t)lines;
@@ -1555,6 +1632,167 @@ unsigned am_bus_den_closed_count(const am_bus_t *bus)
     return (bus->den_closed_tail + bus->den_closed_cap - bus->den_closed_head) % bus->den_closed_cap;
 }
 
+
+#ifdef AM_CORES
+/* ------------------------------------------------------------------------
+ * R0541 (ADR-0080, RATIFIED by Francesco 2026-10-11, "A-Q2: (a); A-Q1: sì a tutti i gruppi."): the cores schedule's core-0 side.
+ * ------------------------------------------------------------------------ */
+
+#ifdef AM_CORES_CHECK
+/* D9: P1 (awaited <= pub; the lock wait has no target) and P2 (this thread holds no lock inside a wait), at each entry and poll */
+static void cores_check(const am_bus_t *bus, uint8_t name, uint64_t awaited)
+{
+    if (name != AM_CORES_W_LOCK && awaited > atomic_load_explicit(&bus->cores->P.pub, memory_order_relaxed)) {
+        am_cores_check_fail("P1: a core-0 wait awaits a serial that is not published");
+    }
+    if (am_cores_chk_locked != 0u) {
+        am_cores_check_fail("P2: a core-0 wait while this thread holds the collision lock");
+    }
+}
+#endif
+
+/* D10.4: the stall record, filled by core 0 when a wait's deadline expires */
+static void cores_stall(am_bus_t *bus, uint8_t name, uint64_t awaited, uint64_t elapsed)
+{
+    am_cores_stall_t *s = &bus->stall;
+    uint32_t lw = atomic_load_explicit(&bus->denise->lock, memory_order_relaxed);
+    s->name = name; s->awaited = awaited;
+    s->replayed = atomic_load_explicit(&bus->denise->replayed_serial, memory_order_acquire);
+    s->pub = atomic_load_explicit(&bus->cores->P.pub, memory_order_relaxed);
+    s->bus_serial = bus->den_serial;
+    s->paula_serial = bus->paula != NULL ? bus->paula->cursor.serial : 0u;
+    s->pending = (uint32_t)(s->pub > s->replayed ? s->pub - s->replayed : 0u);
+    s->elapsed = elapsed; s->lock = lw; s->holder = lw;
+}
+
+/* D6.1, D9, D10.1-D10.2: THE SPIN PRIMITIVE of every core-0 wait on the worker - a spin on an acquire load (never WFE on core 0,
+ * D12.2), the clock hook read at entry (when it has to wait) and every 64 spins, and a PER-PROGRESS deadline: it expires only after
+ * delta (lock: delta_lock) ticks with no change of replayed_serial (lock: of the lock word or replayed_serial), never per step
+ * (mutant 8). The lock wait (name lock) spins on core 0's try-acquire of the collision lock instead. Callers: exactly the eight waits
+ * of D9 (tests/check_cores_structure.sh CS6); none is reachable from enter_one_cck but the full-queue wait. */
+static am_status_t cores_spin(am_bus_t *bus, uint8_t name, uint64_t awaited)
+{
+    const am_cores_clock_t *k = &bus->cores->clock;
+    struct am_denise *den = bus->denise;
+    uint64_t r, cur, last, t0 = 0u, tl = 0u, spins = 0u, t;
+    uint32_t seen = 0u;
+    int lockw = (name == AM_CORES_W_LOCK);
+
+    bus->wait_n[name]++;
+    if (name == AM_CORES_W_WRAP) bus->ww++;
+#ifdef AM_CORES_CHECK
+    cores_check(bus, name, awaited);
+    am_cores_chk_waits++;
+#endif
+    r = atomic_load_explicit(&den->replayed_serial, memory_order_acquire);
+    if (lockw ? am_lock_try(&den->lock, 1u, &seen) : r >= awaited) {
+#ifdef AM_CORES_CHECK
+        am_cores_chk_waits--;
+#endif
+        return AM_OK;
+    }
+    bus->wait_spun[name]++;
+    bus->wait_active = name;
+    if (name == AM_CORES_W_FQ) bus->fqw++; else if (name == AM_CORES_W_MERGE) bus->mw++;
+    if (k->now != NULL) t0 = tl = k->now(k->ctx);
+    last = lockw ? (((uint64_t)seen << 56) ^ r) : r;
+    for (;;) {
+        r = atomic_load_explicit(&den->replayed_serial, memory_order_acquire);
+        if (lockw) {
+            if (am_lock_try(&den->lock, 1u, &seen)) break;
+            cur = ((uint64_t)seen << 56) ^ r;
+        } else {
+            if (r >= awaited) break;
+            cur = r;
+        }
+        if ((++spins & 63u) == 0u) {
+#ifdef AM_CORES_CHECK
+            if (!lockw) cores_check(bus, name, awaited);
+#endif
+            if (k->now != NULL) {
+                uint64_t d = lockw ? k->delta_lock : k->delta;
+                t = k->now(k->ctx);
+                if (cur != last) { last = cur; tl = t; }
+                else if (d != 0u && t - tl >= d) {
+                    cores_stall(bus, name, awaited, t - t0);
+                    bus->spins += spins; bus->wait_active = 0u;
+#ifdef AM_CORES_CHECK
+                    am_cores_chk_waits--;
+#endif
+                    return AM_ERROR_WORKER_STALLED;
+                }
+            }
+        }
+    }
+    bus->wait_active = 0u;   /* the wait is over: the closing read of the hook below is accounting, not a poll */
+    t = k->now != NULL ? k->now(k->ctx) - t0 : 0u;
+    if (name == AM_CORES_W_FQ) bus->fqw_t += t; else if (name == AM_CORES_W_MERGE) bus->mw_t += t; else if (name == AM_CORES_W_WRAP) bus->ww_t += t;
+    if (t > bus->wait_max) bus->wait_max = t;
+    bus->spins += spins;
+#ifdef AM_CORES_CHECK
+    am_cores_chk_waits--;
+#endif
+    return AM_OK;
+}
+
+/* D8.4: a drain - every closed record through `through` replayed, then its rows delivered to the log */
+static am_status_t cores_drain(am_bus_t *bus, uint8_t name, uint64_t through)
+{
+    am_status_t st = cores_spin(bus, name, through);
+    if (st == AM_OK) am_bus_deliver_rows(bus);
+    return st;
+}
+
+am_status_t am_bus_cores_start(am_bus_t *bus, struct am_cores *cores, const am_cores_clock_t *clock)
+{
+    uint64_t rs;
+    if (bus == NULL || cores == NULL || !bus->initialized || bus->denise == NULL || bus->den_n != AM_DEN_POOL || bus->pres == NULL ||
+        bus->den_defer || bus->cores != NULL || bus->den_cores || bus->den_n_pending != 0u) {
+        return AM_ERROR_INVALID_ARGUMENT;
+    }
+    rs = atomic_load_explicit(&bus->denise->replayed_serial, memory_order_relaxed);
+    if (rs + 1u != bus->den_serial) return AM_ERROR_INVALID_ARGUMENT;   /* every closed record replayed (the serial schedule's invariant) */
+    cores->den = bus->denise; cores->pool = bus->den_recs; cores->pool_n = bus->den_n;
+    if (clock != NULL) cores->clock = *clock; else memset(&cores->clock, 0, sizeof cores->clock);
+    memset(&bus->stall, 0, sizeof bus->stall);
+    bus->wrap_pending = 0u; bus->wrap_serial = 0u; bus->step_wrapped = 0u;
+    bus->fqw = 0u; bus->ww = 0u; bus->mw = 0u; bus->fqw_t = 0u; bus->ww_t = 0u; bus->mw_t = 0u; bus->spins = 0u; bus->wait_max = 0u;
+    memset(bus->wait_n, 0, sizeof bus->wait_n); memset(bus->wait_spun, 0, sizeof bus->wait_spun); bus->wait_active = 0u;
+    cores->started = 1u;
+    bus->cores = cores;
+    bus->den_cores = 1u;
+    atomic_store_explicit(&cores->P.pub, rs, memory_order_release);   /* publishes den, pool, pool_n with it (D4.2) */
+    return AM_OK;
+}
+
+am_status_t am_bus_cores_lock0(am_bus_t *bus)
+{
+    return cores_spin(bus, AM_CORES_W_LOCK, 0u);
+}
+
+am_status_t am_bus_cores_step_end(am_bus_t *bus)
+{
+    if (bus->stall.name != 0u) return AM_ERROR_WORKER_STALLED;
+    /* D4.7: Denise's latch, read once a step after the waits (acquire); a set latch fails the step through the capacity channel */
+    if (atomic_load_explicit(&bus->denise->ring_overflow, memory_order_acquire)) {
+        bus->chipset->den_record_overflow = 1u;
+        return AM_ERROR_CAPACITY;
+    }
+    return AM_OK;
+}
+
+am_status_t am_bus_cores_quiesce(am_bus_t *bus)
+{
+    return cores_spin(bus, AM_CORES_W_QUIESCE, atomic_load_explicit(&bus->cores->P.pub, memory_order_relaxed));
+}
+
+#ifdef AM_CORES_SWITCH
+am_status_t am_bus_cores_drain_switch(am_bus_t *bus)
+{
+    return cores_drain(bus, AM_CORES_W_DRAIN_SWITCH, bus->den_serial - 1u);
+}
+#endif
+#endif /* AM_CORES */
 
 /* ------------------------------------------------------------------------
  * R0519 (ADR-0067): the bus's duties towards Paula's output process.

@@ -3690,6 +3690,21 @@ target_link_libraries(test_cores_layout PRIVATE aminds_machine_cores)
 target_compile_definitions(test_cores_layout PRIVATE "R0541_LIB_FLAGS=\"${R0541_FLAGS_cores}\"" "R0541_SRC=\"${CMAKE_SOURCE_DIR}\"")
 add_test(NAME cores_layout COMMAND test_cores_layout)
 add_test(NAME cores_off_preprocessed_identity COMMAND bash ${R0541_TESTS}/off_preprocessed_identity.sh)
+add_executable(test_cores_queue ${R0541_TESTS}/test_cores_queue.c)
+target_include_directories(test_cores_queue PRIVATE ${R0528_TESTS} ${R0541_TESTS})
+target_link_libraries(test_cores_queue PRIVATE aminds_machine_cores)
+target_compile_definitions(test_cores_queue PRIVATE "R0541_LIB_FLAGS=\"${R0541_FLAGS_cores}\"")
+add_test(NAME cores_queue COMMAND test_cores_queue)
+# the host cores schedule (tools/refexport/rx_cores.c: the pthread worker, the clocks, the replay wraps, the watchdog) and every executable
+# that links it carries the link-time wraps of the replay (C-D; CS10)
+set(R0541_WRAP "-Wl,--wrap=am_denise_replay,--wrap=am_denise_process_reset_only")
+find_package(Threads REQUIRED)
+add_executable(test_cores_queue_check ${R0541_TESTS}/test_cores_queue_check.c tools/refexport/rx_cores.c)
+target_include_directories(test_cores_queue_check PRIVATE ${R0528_TESTS} ${R0541_TESTS} tools/refexport)
+target_link_libraries(test_cores_queue_check PRIVATE aminds_machine_cores_check Threads::Threads)
+target_link_options(test_cores_queue_check PRIVATE ${R0541_WRAP})
+target_compile_definitions(test_cores_queue_check PRIVATE "R0541_LIB_FLAGS=\"${R0541_FLAGS_cores_check}\"")
+add_test(NAME cores_queue_check COMMAND test_cores_queue_check)
 add_test(NAME cores_offbuild_identity COMMAND bash ${R0541_TESTS}/offbuild_identity.sh check)
 add_test(NAME cores_elprof_deletion_identity COMMAND bash ${R0541_TESTS}/elprof_deletion_identity.sh check 09558f1d)
 set_tests_properties(cores_offbuild_identity cores_elprof_deletion_identity PROPERTIES DISABLED TRUE)
@@ -4295,12 +4310,16 @@ add_custom_target(verify
     COMMAND bash ${CMAKE_SOURCE_DIR}/releases/R0540_Cores_Allocation/tests/host/check_reference_recipe.sh
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0540 Reference baseline - the self-test of the sitting rule script, spec 4.5: exact or paced, the floor, the validity rules..."
     COMMAND python3 -I -B ${CMAKE_SOURCE_DIR}/releases/R0540_Cores_Allocation/tests/host/reference_sitting_rule.py --selftest
-    COMMAND ${CMAKE_COMMAND} -E echo "Running R0541 T-FA - the field's end (F-A): the late-replay driver against the serial logged schedule, run B and the parked loop, ADR-0080 D7..."
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0541 T-FA - the end of a field (F-A): the late-replay driver against the serial logged schedule, run B and the parked loop, ADR-0080 D7..."
     COMMAND $<TARGET_FILE:test_cores_fa>
-    COMMAND ${CMAKE_COMMAND} -E echo "Running R0541 T-LAYOUT - the cores layout: cells on 128, no 64-byte line holds two owners' words, ADR-0080 D3.3..."
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0541 T-LAYOUT - the cores layout: cells on 128, no 64-byte line holds the words of two owners, ADR-0080 D3.3..."
     COMMAND $<TARGET_FILE:test_cores_layout>
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0541 the OFF identity - src/machine and include/aminds preprocess to the post-deletion text with AM_CORES undefined, SPEC 7.2 (a)..."
     COMMAND bash ${R0541_TESTS}/off_preprocessed_identity.sh
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0541 T-QUEUE - the pool, the ring at its limits, the full-queue wait and its position, a scripted worker, ADR-0080 D4 and D6..."
+    COMMAND $<TARGET_FILE:test_cores_queue>
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0541 T-QUEUE (d)(e) - P1 at every wait and the reset open, a held pthread worker, the check library, ADR-0080 D6.4 and D9..."
+    COMMAND $<TARGET_FILE:test_cores_queue_check>
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0461 display window - the presented rectangle vs the model own gate, ADR-0058 D7..."
     COMMAND $<TARGET_FILE:test_display_window>
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0461 window single-spelling check - the four numbers live once, in am_chipset.h..."
@@ -4420,6 +4439,6 @@ add_custom_target(verify
             test_swap_unit test_swap_crossing test_swap_seq test_swap_diff
             test_denise_unit test_denise_record_machine r0526_reentry
             test_irq_level test_irq_level_ref test_irq_chain test_irq_chain_ref
-            test_irq_copper test_irq_copper_ref test_cores_fa test_cores_layout
+            test_irq_copper test_irq_copper_ref test_cores_fa test_cores_layout test_cores_queue test_cores_queue_check
             test_lost_pred test_lost_pred_ref test_lost_run test_lost_run_ref
 )

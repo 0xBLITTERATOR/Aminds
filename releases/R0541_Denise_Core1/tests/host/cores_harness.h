@@ -204,6 +204,13 @@ HX_FN uint64_t hx_run_fields(am_machine_t *m, hx_rec_t *r, uint64_t fields, int 
     return steps;
 }
 
+/* the end of a run: both sinks detached (each detach delivers what is pending to the current sink first: on the cores schedule the
+ * display detach is the drain-sink, D8.4 site 5), so two runs are compared over every row and sample they produced */
+HX_FN int hx_detach(am_machine_t *m)
+{
+    return am_machine_detach_display_sink(m) == AM_OK && am_machine_detach_audio_sink(m) == AM_OK;
+}
+
 /* ------------------------------------------------------------------ the titles (read in place, never copied) */
 #define HX_ROM_PATH "/home/francesco/Amiga_ROM/Kickstart_v1.3_Rev_34.005_A500.rom"
 #define HX_ADF_DIR  "/home/francesco/Amiga_Floppy/"

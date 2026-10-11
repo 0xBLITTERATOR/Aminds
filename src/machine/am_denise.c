@@ -2002,6 +2002,15 @@ void am_den_record_close(am_den_record_t *rec)
  * The process (ADR-0066 D2-D4)
  * ------------------------------------------------------------------------ */
 
+#ifdef AM_CORES
+/* R0541 (ADR-0080 D5.2): the holder this core names in the lock word - 2 while the worker replays (am_cores_worker_run sets lock_me),
+ * 1 (core 0) otherwise */
+static uint32_t den_lock_me(const am_denise_t *den)
+{
+    return den->lock_me != 0u ? (uint32_t)den->lock_me : 1u;
+}
+#endif
+
 void am_denise_reset(am_denise_t *den)
 {
     unsigned i;
@@ -2015,9 +2024,21 @@ void am_denise_reset(am_denise_t *den)
     den->den_hold = 0u; den->den_line_vpos = 0u; den->den_cur = 0u; den->den_units = 0u; den->den_done_vpos = 0u; den->den_done_units = 0u;
     for (i = 0u; i < AM_DEN_PERIODS; i++) { den->den_line[0][i] = 0u; den->den_line[1][i] = 0u; den->den_code[0][i] = 0u; den->den_code[1][i] = 0u; den->den_spr[0][i] = 0u; den->den_spr[1][i] = 0u; }
     den_collide_rebuild(den);
+#ifdef AM_CORES
+    /* R0541 (ADR-0080 D5.1 (ii)): the accumulators' clear is a critical section of the collision lock (cell A), on whichever core runs it:
+     * core 1 from a RESET entry mid-replay or a reset-only record, core 0 at init (quiescent, for uniformity) or in an S field */
+    den->cur_key = 0u;
+    den->clx_work = 0u;
+    for (i = 0u; i < 16u; i++) den->work_key[i] = 0u;
+    am_lock_take(&den->lock, den_lock_me(den));
+    den->clx_due = 0u; den->clx_last = 0u; den->last_serial = 0u;
+    for (i = 0u; i < 16u; i++) { den->due_key[i] = 0u; den->last_key[i] = 0u; }
+    am_lock_drop(&den->lock);
+#else
     den->cur_key = 0u;
     den->clx_work = 0u; den->clx_due = 0u; den->clx_last = 0u; den->last_serial = 0u;
     for (i = 0u; i < 16u; i++) { den->work_key[i] = 0u; den->due_key[i] = 0u; den->last_key[i] = 0u; }
+#endif
     /* the row ring, its indices and overflow flag, and the continuation's cursor are NOT reset
      * (ADR-0066 D1 (c), D3; Amendment A1 A1.D1 (b), A1.D2 (d)): the progress of a replay is not a
      * register the guest can reset (a RESET entry calls this function in the middle of one) */
@@ -2028,9 +2049,17 @@ am_status_t am_denise_init(am_denise_t *den)
     if (den == NULL) return AM_ERROR_INVALID_ARGUMENT;
     memset(den, 0, sizeof *den);
     am_denise_reset(den);
+#ifdef AM_CORES
+    /* R0541 (ADR-0080 D4.2): the cell words by explicit stores - no worker exists yet (the start publishes after this) */
+    den->cont_serial = 0u; den->cont_hpos = -1; den->cont_n = 0u; atomic_store_explicit(&den->ring_overflow, 0u, memory_order_relaxed);
+    atomic_store_explicit(&den->ring_w, 0u, memory_order_relaxed); atomic_store_explicit(&den->ring_r, 0u, memory_order_relaxed);
+    den->rows_produced = 0u; den->rows_dropped = 0u; den->lock_me = 0u;
+    atomic_store_explicit(&den->replayed_serial, 0u, memory_order_relaxed);
+#else
     den->cont_serial = 0u; den->cont_hpos = -1; den->cont_n = 0u; den->ring_overflow = 0u;   /* explicit although memset precedes: R13 reads the zero */
     den->ring_w = 0u; den->ring_r = 0u; den->rows_produced = 0u; den->rows_dropped = 0u;
     den->replayed_serial = 0u;
+#endif
     den->initialized = 1;
     return AM_OK;
 }
@@ -2161,6 +2190,29 @@ am_status_t am_denise_replay(am_denise_t *den, const am_den_record_t *rec)
     /* the row, from the current buffer, into the ring (D3). A full ring is a latched error, never a
      * dropped row (A1.D2 (d)): no row is produced, no slot is written (the slot at ring_r may be the
      * sink's), the flag is set and the bus reads it at one site. */
+#ifdef AM_CORES
+    /* R0541 (ADR-0080 D3.1, D4.6, D5.1 (i), D7.2): the same row with explicit ordering - the guard reads ring_r (cell R, core 0's) with
+     * acquire, the row and its mark are written, ring_w is stored with release AFTER the row; the fold runs inside the collision lock;
+     * replayed_serial is the LAST store, release (mutant 13 moves it before the row) */
+    if (atomic_load_explicit(&den->ring_w, memory_order_relaxed) - atomic_load_explicit(&den->ring_r, memory_order_acquire) >= AM_DEN_RING) {
+        den->rows_dropped++; atomic_store_explicit(&den->ring_overflow, 1u, memory_order_release);
+    } else {
+        uint32_t w = atomic_load_explicit(&den->ring_w, memory_order_relaxed);
+        am_den_row_t *row = &den->ring[w % AM_DEN_RING];
+        row->units = den->den_units; row->vpos = rec->vpos; row->frame = rec->frame; row->serial = rec->serial;
+        memcpy(row->colour, den->den_line[den->den_cur], sizeof row->colour);
+        memcpy(row->code, den->den_code[den->den_cur], sizeof row->code);
+        memcpy(row->spr, den->den_spr[den->den_cur], sizeof row->spr);
+        row->flags = den->reset_instr_seen ? 1u : 0u;   /* R0528 (ADR-0072 D7): a RESET instruction executed in this line */
+        atomic_store_explicit(&den->ring_w, w + 1u, memory_order_release); den->rows_produced++;
+    }
+    den->reset_instr_seen = 0u;
+    am_lock_take(&den->lock, den_lock_me(den));
+    den_fold(den, rec->serial);
+    am_lock_drop(&den->lock);
+    atomic_store_explicit(&den->replayed_serial, rec->serial, memory_order_release);
+    return AM_OK;
+#else
     if (den->ring_w - den->ring_r >= AM_DEN_RING) {
         den->rows_dropped++; den->ring_overflow = 1u;
     } else {
@@ -2176,6 +2228,7 @@ am_status_t am_denise_replay(am_denise_t *den, const am_den_record_t *rec)
     den_fold(den, rec->serial);
     den->replayed_serial = rec->serial;
     return AM_OK;
+#endif
 }
 
 am_status_t am_denise_continue(am_denise_t *den, const am_den_record_t *rec, unsigned upto_hpos)
@@ -2202,10 +2255,16 @@ void am_denise_process_reset_only(am_denise_t *den, const am_den_record_t *rec)
     /* behaviour-neutral given the serial key (a stale cursor could never match a later record);
      * hygiene, with the same condition as the replay's (A1.D1 (b)) */
     if (den->cont_serial == rec->serial) { den->cont_serial = 0u; den->cont_hpos = -1; den->cont_n = 0u; }
+#ifdef AM_CORES
+    atomic_store_explicit(&den->replayed_serial, rec->serial, memory_order_release);   /* R0541 (ADR-0080 D3.1): the last store, release */
+#else
     den->replayed_serial = rec->serial;
+#endif
 }
 
-uint16_t am_denise_take_merge(am_denise_t *den, uint64_t upto_serial, am_den_key_t keys_out[16])
+#ifdef AM_CORES
+/* R0541 (ADR-0080 D5.1 (iii)): the merge's body is the lock's third critical section; it contains no wait */
+static uint16_t den_take_merge_body(am_denise_t *den, uint64_t upto_serial, am_den_key_t keys_out[16])
 {
     uint16_t mask = den->clx_due; unsigned b;
     for (b = 0u; b < 16u; b++) keys_out[b] = den->due_key[b];
@@ -2220,13 +2279,51 @@ uint16_t am_denise_take_merge(am_denise_t *den, uint64_t upto_serial, am_den_key
     return mask;
 }
 
+uint16_t am_denise_take_merge(am_denise_t *den, uint64_t upto_serial, am_den_key_t keys_out[16])
+{
+    uint16_t mask;
+    am_lock_take(&den->lock, 1u);   /* core 0, uncontended: a machine whose cores are not running (a cores machine uses the _locked form) */
+    mask = den_take_merge_body(den, upto_serial, keys_out);
+    am_lock_drop(&den->lock);
+    return mask;
+}
+
+uint16_t am_denise_take_merge_locked(am_denise_t *den, uint64_t upto_serial, am_den_key_t keys_out[16])
+{
+    return den_take_merge_body(den, upto_serial, keys_out);
+}
+#else
+uint16_t am_denise_take_merge(am_denise_t *den, uint64_t upto_serial, am_den_key_t keys_out[16])
+{
+    uint16_t mask = den->clx_due; unsigned b;
+    for (b = 0u; b < 16u; b++) keys_out[b] = den->due_key[b];
+    den->clx_due = 0u;
+    for (b = 0u; b < 16u; b++) den->due_key[b] = 0u;
+    if (den->last_serial != 0u && den->last_serial <= upto_serial) {
+        for (b = 0u; b < 16u; b++) if (den->clx_last & (1u << b)) { if (den->last_key[b] > keys_out[b]) keys_out[b] = den->last_key[b]; }
+        mask = (uint16_t)(mask | den->clx_last);
+        den->clx_last = 0u; den->last_serial = 0u;
+        for (b = 0u; b < 16u; b++) den->last_key[b] = 0u;
+    }
+    return mask;
+}
+#endif
+
 /* The row ring's two bus-side functions (A1.D2). A slot is the sink's, to read, from the bus's
  * call to on_line until it returns; peek writes nothing, release is the only writer of ring_r. */
 int am_denise_ring_peek(const am_denise_t *den, am_display_line_t *out)
 {
     const am_den_row_t *row;
+#ifdef AM_CORES
+    uint32_t r;
+    if (den == NULL || out == NULL) return 0;
+    r = atomic_load_explicit(&den->ring_r, memory_order_relaxed);                 /* core 0's own word */
+    if (r == atomic_load_explicit(&den->ring_w, memory_order_acquire)) return 0;    /* acquire: the row's bytes are visible */
+    row = &den->ring[r % AM_DEN_RING];
+#else
     if (den == NULL || out == NULL || den->ring_r == den->ring_w) return 0;
     row = &den->ring[den->ring_r % AM_DEN_RING];
+#endif
     out->colour = row->colour; out->code = row->code; out->sprites = row->spr;
     out->units = row->units; out->vpos = row->vpos; out->frame = row->frame; out->serial = row->serial;
     out->flags = row->flags;   /* R0528 (ADR-0072 D7) */
@@ -2235,14 +2332,32 @@ int am_denise_ring_peek(const am_denise_t *den, am_display_line_t *out)
 
 void am_denise_ring_release(am_denise_t *den)
 {
+#ifdef AM_CORES
+    /* R0541 (ADR-0080 D3.1, D3.6): the release store of ring_r after the row was copied out: the one event that lets core 1 reuse the slot */
+    uint32_t r;
+    if (den == NULL) return;
+    r = atomic_load_explicit(&den->ring_r, memory_order_relaxed);
+    if (r != atomic_load_explicit(&den->ring_w, memory_order_acquire)) atomic_store_explicit(&den->ring_r, r + 1u, memory_order_release);
+#else
     if (den != NULL && den->ring_r != den->ring_w) den->ring_r++;   /* a no-op on an empty ring: never underflows ring_w - ring_r */
+#endif
 }
+
+
 
 int am_denise_last_row(const am_denise_t *den, am_display_line_t *out)
 {
     const am_den_row_t *row;
+#ifdef AM_CORES
+    uint32_t w;
+    if (den == NULL || out == NULL) return 0;
+    w = atomic_load_explicit(&den->ring_w, memory_order_acquire);
+    if (w == 0u) return 0;
+    row = &den->ring[(w - 1u) % AM_DEN_RING];
+#else
     if (den == NULL || out == NULL || den->ring_w == 0u) return 0;
     row = &den->ring[(den->ring_w - 1u) % AM_DEN_RING];
+#endif
     out->colour = row->colour; out->code = row->code; out->sprites = row->spr;
     out->units = row->units; out->vpos = row->vpos; out->frame = row->frame; out->serial = row->serial;
     out->flags = row->flags;   /* R0528 (ADR-0072 D7) */

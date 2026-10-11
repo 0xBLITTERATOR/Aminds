@@ -39,7 +39,7 @@ export BAR_KSMP_BUILD_DIR="${BAR_KSMP_BUILD_DIR:-}"
 export BAR_SKIP_RUN="${BAR_SKIP_RUN:-}"
 export RPI4_TOOLCHAIN_BIN="${RPI4_TOOLCHAIN_BIN:-${HOME}/.local/opt/arm-gnu-toolchain-15.2.rel1-aarch64-aarch64-none-elf/bin}"
 exec python3 -I - <<'PYEOF'
-import ast, os, re, shutil, subprocess, sys, tempfile
+import ast, hashlib, os, re, shutil, subprocess, sys, tempfile
 from collections import Counter
 
 ROOT = os.environ["BAR_ROOT"]
@@ -955,7 +955,14 @@ for f in ("boot.S", "mmu.c", "mmu.h", "link.ld", "uart0.c", "uart0.h", "config.t
     now = open(pu, "rb").read() if pu and os.path.exists(pu) else None
     if bb != now:
         bad.append("%s differs from the base" % p)
-for p in ("tests/check_smp_release.sh", "tests/check_pmu_confinement.sh", "tests/check_component_observation.sh"):
+# R0541 (ADR-0080, RATIFIED by Francesco 2026-10-11, "A-Q2: (a); A-Q1: sì a tutti i gruppi."; specs/denise_core1_host.md 8.2):
+# tests/check_component_observation.sh is amended by R0541 (the configuration view and row (7c)); it is pinned here by the sha256 of its
+# amended text instead of the base's bytes - a later edit fails B12 until the pin is reviewed and changed here.
+R0541_CCO_PIN = "b23badb689369aca77cee6be5ba5eda02b9d7cdddd943963143fe7405a8a91ff"
+_cco = os.path.join(ROOT, "tests/check_component_observation.sh")
+if not os.path.exists(_cco) or hashlib.sha256(open(_cco, "rb").read()).hexdigest() != R0541_CCO_PIN:
+    bad.append("tests/check_component_observation.sh is not R0541's pinned text (sha256 %s...)" % R0541_CCO_PIN[:16])
+for p in ("tests/check_smp_release.sh", "tests/check_pmu_confinement.sh"):
     bb = git_show(p)
     pu = unflip(p)          # R0539 (ADR-0078, RATIFIED by Francesco 2026-10-10, "A-Q1: sì; C1 a; C8 ramo"): check_smp_release.sh without R8's, R10's and R18's amendments
     now = open(pu, "rb").read() if pu and os.path.exists(pu) else None

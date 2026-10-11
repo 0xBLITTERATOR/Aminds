@@ -146,8 +146,14 @@ am_status_t am_machine_init_with_profile(am_machine_t *machine,
     if (status != AM_OK) {
         return status;
     }
+#ifdef AM_CORES
+    /* R0541 (ADR-0080 D3.2 b, D4.1): the pool of AM_DEN_POOL records, used round-robin on every schedule */
+    status = am_bus_den_start(&machine->bus, &machine->denise, machine->den_rec, AM_DEN_POOL,
+                              machine->den_closed, (unsigned)(sizeof machine->den_closed / sizeof machine->den_closed[0]));
+#else
     status = am_bus_den_start(&machine->bus, &machine->denise, machine->den_rec, 2u,
                               machine->den_closed, (unsigned)(sizeof machine->den_closed / sizeof machine->den_closed[0]));
+#endif
     if (status != AM_OK) {
         return status;
     }
@@ -196,6 +202,11 @@ static am_status_t machine_reset(am_machine_t *machine)
      * load-bearing - see am_machine.h for the full statement.
      */
     am_bus_den_machine_reset_begin(&machine->bus);   /* R0518: the reset-only record, stamped before the rewind */
+#ifdef AM_CORES
+    if (machine->bus.stall.name != 0u) {
+        return AM_ERROR_WORKER_STALLED;   /* R0541 (ADR-0080 D8.4 site 3, D10.4): the reset's drain expired */
+    }
+#endif
     status = am_timing_reset(&machine->timing);
     if (status != AM_OK) {
         return status;
@@ -317,7 +328,21 @@ static void machine_merge(am_machine_t *machine, uint64_t s_first, uint64_t k)
     uint16_t pre, mask = 0u;
 
     am_bus_den_wait(&machine->bus, upto);
+#ifdef AM_CORES
+    if (machine->bus.den_cores) {
+        /* R0541 (ADR-0080 D8.3, D5.2): the merge wait ran above (to S+k-2, P1); the accumulators are taken under the collision lock,
+         * acquired by core 0 under delta_lock and dropped at once - no wait inside the section (P2). A stall returns with the record set. */
+        if (machine->bus.stall.name != 0u || am_bus_cores_lock0(&machine->bus) != AM_OK) {
+            return;
+        }
+        pre = am_denise_take_merge_locked(&machine->denise, upto, keys);
+        am_lock_drop(&machine->denise.lock);
+    } else {
+        pre = am_denise_take_merge(&machine->denise, upto, keys);
+    }
+#else
     pre = am_denise_take_merge(&machine->denise, upto, keys);
+#endif
     for (b = 0u; b < 16u; b++) {
         if ((pre & (1u << b)) && keys[b] > machine->bus.den_last_reset_key) mask = (uint16_t)(mask | (1u << b));
     }
@@ -333,6 +358,15 @@ am_status_t am_machine_step(am_machine_t *machine)
     if (machine != NULL && machine->bus.pres != NULL && machine->bus.pres->draining) {
         return AM_ERROR_INVALID_ARGUMENT;
     }
+#ifdef AM_CORES
+    /* R0541 (ADR-0080 D8.4 site 9, N-6): a step after am_machine_cores_stop is refused - the machine is being dismantled */
+    if (machine != NULL && machine->bus.cores != NULL && !machine->bus.cores->started) {
+        return AM_ERROR_INVALID_ARGUMENT;
+    }
+    if (machine != NULL) {
+        machine->bus.step_wrapped = 0u;
+    }
+#endif
     /* R0520 (ADR-0068 D1): the step's close counters start from zero (a count
      * left by am_bus_elapse outside a step, or by a reset between steps, is
      * discarded here); am_bus_reset never touches them */
@@ -342,6 +376,11 @@ am_status_t am_machine_step(am_machine_t *machine)
         machine->bus.step_close_any = 0u;
     }
     status = machine_step(machine);
+#ifdef AM_CORES
+    if (machine != NULL && machine->bus.stall.name != 0u) {
+        return AM_ERROR_WORKER_STALLED;   /* R0541 (ADR-0080 D10.4): the stall before the capacity status (a full-queue wait expired) */
+    }
+#endif
     if (status != AM_OK) {
         return status;
     }
@@ -358,6 +397,15 @@ am_status_t am_machine_step(am_machine_t *machine)
         if (machine->bus.step_close_k > 0u) {
             machine_merge(machine, machine->bus.step_close_first, machine->bus.step_close_k);
         }
+#ifdef AM_CORES
+        if (machine->bus.den_cores) {
+            /* R0541 (ADR-0080 D8.2 gate 3): after the merge, the wrap wait (to the step's last close, D7.4) and Denise's latch (D4.7) */
+            status = am_bus_cores_step_end(&machine->bus);
+            if (status != AM_OK) {
+                return status;
+            }
+        }
+#endif
         if (machine->bus.step_close_any) {
             am_bus_deliver_rows(&machine->bus);   /* the bus delivers at every boundary (ADR-0066 D3 as amended) */
         }
@@ -764,6 +812,12 @@ am_status_t am_machine_shutdown(am_machine_t *machine)
     if (!machine->initialized) {
         return AM_ERROR_NOT_INITIALIZED;
     }
+#ifdef AM_CORES
+    /* R0541 (ADR-0080 D8.4 site 9): refused on a machine whose cores are started - am_machine_cores_stop is the precondition */
+    if (machine->bus.cores != NULL && machine->bus.cores->started) {
+        return AM_ERROR_INVALID_ARGUMENT;
+    }
+#endif
 
     /*
      * R0462 (ADR-0061 D3.2) - THE DRIVE IS FLUSHED FIRST: a dirty track
@@ -1463,6 +1517,9 @@ am_status_t am_machine_denise_continue(am_machine_t *machine)
     const am_den_record_t *rec;
     if (machine == NULL) return AM_ERROR_INVALID_ARGUMENT;
     if (!machine->initialized) return AM_ERROR_NOT_INITIALIZED;
+#ifdef AM_CORES
+    if (machine->bus.cores != NULL) return AM_ERROR_INVALID_ARGUMENT;   /* R0541 (ADR-0080 D3.5 (1)): Denise is the worker's */
+#endif
     rec = &machine->bus.den_recs[machine->bus.den_open];
     if (rec == NULL || rec->closed) return AM_OK;
     /* up to the last clock the bus process has ticked (den_hpos), never the
@@ -1474,8 +1531,56 @@ am_status_t am_machine_last_row(const am_machine_t *machine, am_display_line_t *
 {
     if (machine == NULL || out == NULL) return AM_ERROR_INVALID_ARGUMENT;
     if (!machine->initialized) return AM_ERROR_NOT_INITIALIZED;
+#ifdef AM_CORES
+    if (machine->bus.cores != NULL) return AM_ERROR_INVALID_ARGUMENT;   /* R0541 (ADR-0080 D3.5 (1)) */
+#endif
     return am_denise_last_row(&machine->denise, out) ? AM_OK : AM_ERROR_INVALID_ARGUMENT;
 }
+
+#ifdef AM_CORES
+/* R0541 (ADR-0080 D4.2, D8.4 site 9; am_machine.h) - the cores schedule's machine entries */
+am_status_t am_machine_cores_start(am_machine_t *machine, const am_cores_clock_t *clock)
+{
+    if (machine == NULL) return AM_ERROR_INVALID_ARGUMENT;
+    if (!machine->initialized) return AM_ERROR_NOT_INITIALIZED;
+    if (machine->bus.pres != NULL && machine->bus.pres->draining) return AM_ERROR_INVALID_ARGUMENT;
+    return am_bus_cores_start(&machine->bus, &machine->cores, clock);
+}
+
+am_status_t am_machine_cores_stop(am_machine_t *machine)
+{
+    am_status_t st;
+    if (machine == NULL) return AM_ERROR_INVALID_ARGUMENT;
+    if (!machine->initialized) return AM_ERROR_NOT_INITIALIZED;
+    if (machine->bus.pres != NULL && machine->bus.pres->draining) return AM_ERROR_INVALID_ARGUMENT;
+    if (machine->bus.cores == NULL || !machine->bus.cores->started) return AM_ERROR_INVALID_ARGUMENT;
+    st = am_bus_cores_quiesce(&machine->bus);   /* the `quiesce` wait: replayed_serial >= pub; not a drain */
+    if (st != AM_OK) return st;                 /* a stalled machine stays started (N-6) */
+    machine->bus.cores->started = 0u;
+    machine->bus.den_cores = 0u;
+    return AM_OK;
+}
+
+#ifdef AM_CORES_SWITCH
+am_status_t am_machine_cores_set_class(am_machine_t *machine, int p)
+{
+    am_status_t st;
+    if (machine == NULL) return AM_ERROR_INVALID_ARGUMENT;
+    if (!machine->initialized) return AM_ERROR_NOT_INITIALIZED;
+    if (machine->bus.cores == NULL || !machine->bus.cores->started || !machine->bus.step_wrapped) return AM_ERROR_INVALID_ARGUMENT;
+    if (machine->bus.pres != NULL && machine->bus.pres->draining) return AM_ERROR_INVALID_ARGUMENT;
+    if (p && !machine->bus.den_cores) {
+        machine->bus.den_cores = 1u;   /* S -> P (D8.4 site 2): nothing to drain; the next close publishes its serial, replayed_serial + 1 */
+    } else if (!p && machine->bus.den_cores) {
+        st = am_bus_cores_drain_switch(&machine->bus);   /* P -> S (site 1): the worker idle, its writes ordered before core 0's replay */
+        if (st != AM_OK) return st;
+        machine->bus.den_cores = 0u;
+        machine->denise.lock_me = 0u;
+    }
+    return AM_OK;
+}
+#endif
+#endif
 
 int am_chipset_state_equal(const am_chipset_t *a, const am_chipset_t *b)
 {
