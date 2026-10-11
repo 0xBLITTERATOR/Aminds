@@ -44,13 +44,14 @@ Before any release work on this repository:
    must read `T <= 96,450` cycles with `throttled` = 0, or the milestone returns
    to Francesco. **R0540** (Cores Allocation) is FROZEN (2026-10-11): ADR-0079
    RATIFIED, the Reference measured on the board (the shipped machine runs at
-   about 0.80 of its speed where both are exact; nothing judged); the current
-   release is **R0541** (Denise on core 1, host half): ADR-0080 RATIFIED by
-   Francesco 2026-10-11, Gate 3 next (Opus), on branch `r0541-gate3`; the state
-   file's ledger names the rest. *(R0540's ratification, 2026-10-11: this
-   sentence said "at Gate 0, not opened", true only until 2026-10-10. R0541's
-   ratification, 2026-10-11: it said R0541 was "at Gate 0", true only until
-   2026-10-11. Fixed, not worked around.)*
+   about 0.80 of its speed where both are exact; nothing judged); **R0541**
+   (Denise on core 1, host half) is FROZEN (2026-10-11): ADR-0080 RATIFIED, the
+   cores schedule built behind `AM_CORES` (default images byte-identical),
+   proved on the host, Oracle at epsilon = 0; the next release is **R0542** (the
+   board half), at Gate 0; the state file's ledger names the rest. *(R0540's
+   ratification, 2026-10-11: this sentence said "at Gate 0, not opened", true
+   only until 2026-10-10. R0541's freeze, 2026-10-11: it said R0541 was "Gate 3
+   next", true only until its freeze. Fixed, not worked around.)*
    `SMP_SUBSTRATE_MILESTONE_STATE.md` is now closed history: the substrate
    shipped in the default image (cores 1–3 released, FP/SIMD on every core,
    tier 1 on the board), the barrier measured (~0.3 µs round trip), the profile

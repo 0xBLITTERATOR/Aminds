@@ -2,6 +2,8 @@
 
 **Nessuna seduta in attesa.** La 0000000000000000 (R0540, il Frozen Reference misurato sulla scheda) è fatta e letta il 2026-10-11: R0540 è congelata. Le altre sono storia, più la seduta facoltativa R-DN6. **Firmware (V5 di R0540), 2026-10-11: hai confermato "Firmware R0540: lo stesso" (`start4.elf` del 18/06/2026, nessun `armstub*.bin`); V5 regge, R-PROBE-FWREV non scatta.**
 
+**R0541 (Denise sul core 1, la parte host) non ha richiesto nessuna seduta; le prossime sedute sono quelle di R0542 (la parte scheda).**
+
 *Prima di questa (2026-10-10):* la 000000000000000 (R0539, il benchmark dell'immagine finale) è fatta e letta: fascia 1, R0539 congelata. La decisione di R0538 ("Go per SMP Substrate") non richiedeva sedute. **Firmware (V5 di R0539), 2026-10-10: Francesco ha confermato che il firmware era lo stesso (`start4.elf` del 18/06/2026, nessun `armstub*.bin`); V5 regge, R-PROBE-FWREV non scatta.** SMP Substrate è chiuso (2026-10-10); *Components on Cores* è aperto (R0540).
 
 ## 0000000000000000. R0540: il Frozen Reference sulla scheda, accanto all'immagine di oggi (quando vuoi, circa 40 minuti) — 2026-10-11

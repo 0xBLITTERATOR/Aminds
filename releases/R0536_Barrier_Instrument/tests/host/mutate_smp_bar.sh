@@ -208,7 +208,11 @@ mk("M36", "S", "B12", lambda: append("src/hal/rpi4/smp_layout.h", "/* edited */\
 # R0539 Gate 3: am_bus.c became R0537's declared exception of B12 (the runner had been stale since R0537); the mutant now edits another machine file
 # R0541 Gate 4: M37 is an EXPECTED SURVIVOR on R0541's tree, pending Francesco's decision on B12. B12 was narrowed in R0541 to exclude nine src/machine and
 # include/aminds files (ADR-0080); the replacing instrument, CS7 (off_preprocessed_identity.sh), compares the OFF PREPROCESSED text, which does not see comments, so a
-# comment appended to am_denise.c is no longer seen by any check. If Francesco does not accept the narrowing, a comment-sensitive check is needed. Not retargeted, not hidden.
+# comment appended to am_denise.c is no longer seen by any check. Not retargeted, not hidden.
+# R0541 Gate 5 (2026-10-11): Francesco ACCEPTED the narrowing ("R0541 Gate 4: 1 accetto, 2 accetto, 3 registra"): M37 is an ACCEPTED SURVIVOR on R0541's tree and
+# on every later tree where B12 keeps the narrowing. The runner is NOT changed: it still prints [SURVIVED] M37 and exits 1, because its exit code counts every
+# survivor. READ THE VERDICT as: exit 1 with exactly one survivor, M37, and 84 of 85 killed, is the expected result; any other survivor, a [NOT-TARGETED] line or an
+# exit 2 is a defect. (Precedent: R0532's mutate_window_code.sh declares M-4 and M-8 equivalent and counts them apart.)
 mk("M37", "S", "B12", lambda: append("src/machine/am_denise.c", "/* edited */\n"))
 mk("M38", "S", "B13", lambda: resub(CM, r'(option\(AMINDS_SMP_BARRIER "[^"]*"\s+)OFF\)', r"\1ON)"))
 mk("M39", "S", "B13", lambda: resub(CM, r"if\(AMINDS_SMP_BARRIER AND AMINDS_SMP_FAULT_TEST\)\n[^\n]*\nendif\(\)\n", ""), fire=True)
