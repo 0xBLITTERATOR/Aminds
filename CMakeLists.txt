@@ -3620,8 +3620,6 @@ add_test(NAME smp_release_check COMMAND bash ${CMAKE_SOURCE_DIR}/tests/check_smp
 add_test(NAME smp_release_unit COMMAND bash ${CMAKE_SOURCE_DIR}/releases/R0535_Secondary_Release/tests/host/run_unit_tests.sh)
 add_test(NAME smp_barrier_check COMMAND bash ${CMAKE_SOURCE_DIR}/tests/check_smp_barrier.sh)
 add_test(NAME smp_barrier_unit COMMAND bash ${CMAKE_SOURCE_DIR}/releases/R0536_Barrier_Instrument/tests/host/run_unit_tests.sh)
-add_test(NAME line_profile_check COMMAND bash ${CMAKE_SOURCE_DIR}/tests/check_line_profile.sh)
-add_test(NAME line_profile_unit COMMAND bash ${CMAKE_SOURCE_DIR}/releases/R0537_Line_Profile/tests/host/run_unit_tests.sh)
 # R0539 (R-SMP-FLIP; ADR-0078 D8, RATIFIED by Francesco 2026-10-10, "A-Q1: sì; C1 a; C8 ramo"): the flip's structural check F1-F10, its host unit test
 # F-U1..F-U6, and the OFF-identity-by-hash script. The identity script builds the four OFF images from two trees with the Arm toolchain and
 # reads the Kickstart ROM in place (a missing ROM fails it, it does not skip), so it is registered but DISABLED here: it is run by name
@@ -4226,10 +4224,6 @@ add_custom_target(verify
     COMMAND bash ${CMAKE_SOURCE_DIR}/tests/check_smp_barrier.sh
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0536 barrier instrument - host unit and live tests T1-T12 - core 0 side against faked seams, the real worker over threads..."
     COMMAND bash ${CMAKE_SOURCE_DIR}/releases/R0536_Barrier_Instrument/tests/host/run_unit_tests.sh
-    COMMAND ${CMAKE_COMMAND} -E echo "Running R0537 line profile - the structural check LP1-LP13 of the model header, the four sites, the HAL unit and the refusals..."
-    COMMAND bash ${CMAKE_SOURCE_DIR}/tests/check_line_profile.sh
-    COMMAND ${CMAKE_COMMAND} -E echo "Running R0537 line profile - host unit and live tests LT1-LT11 - the accounting against a scripted clock, the machine hash stream with the stamps on..."
-    COMMAND bash ${CMAKE_SOURCE_DIR}/releases/R0537_Line_Profile/tests/host/run_unit_tests.sh
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0539 SMP flip - the structural check F1-F10: the default, the refusals, the boot.S hunk, the fpcr proof, the print structure, the scan, the comments, FP-neutrality..."
     COMMAND bash ${CMAKE_SOURCE_DIR}/tests/check_smp_flip.sh
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0539 SMP flip - host unit test F-U1..F-U6 - the compact boot line against the R0535 harness, and the capture grammar..."

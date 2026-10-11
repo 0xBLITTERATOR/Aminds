@@ -56,7 +56,8 @@ PINS = {
     "src__hal__rpi4__CMakeLists.txt.patch": "a1cbb68c86685db06cc444577ee31f67af522d41b9f34b3c8ee56d42f6bf7449",
     "src__hal__rpi4__boot.S.patch": "1851b8deef5a44b70563b3340fc4396b1579f268f53df08481224179b184eec1",
     "src__hal__rpi4__smp_entry.S.patch": "ffbbbc0e9920380d2beede0a42f6339cf298da1faf9cc4f8b7d36afc34408497",
-    "src__hal__rpi4__smp_rpi4.c.patch": "9f5bf7a18fc7b51c0be13bec9d845fd7ef9c4c744a73f4a362fc56cce0430555",
+    # R0541 (ADR-0079 D6, E-LPROF deleted; ADR-0080, RATIFIED by Francesco 2026-10-11): the hunk re-cut without the line profile's option (was 9f5bf7a1...)
+    "src__hal__rpi4__smp_rpi4.c.patch": "bdc650b5e54c09ce293a979aac32547e3de0255ca90b8da8da741024139c31e4",
     "tests__check_smp_release.sh.patch": "dd741ef6e75289cb1adce98c89869a7151f37936acfbcfe9cb836351c8cd8be1",
 }
 results = []
@@ -169,7 +170,8 @@ print("=== R0539 SMP flip: structural check (%s) ===" % ROOT)
 bad = []
 CM = read(os.path.join(SRC, "CMakeLists.txt"))
 CMC = re.sub(r"(?m)#.*$", "", CM)
-for o, dflt in (("AMINDS_SMP", "ON"), ("AMINDS_SMP_FAULT_TEST", "OFF"), ("AMINDS_SMP_BARRIER", "OFF"), ("AMINDS_LINE_PROFILE", "OFF")):
+# R0541 (ADR-0079 D6, E-LPROF deleted; ADR-0080, RATIFIED by Francesco 2026-10-11, "A-Q2: (a); A-Q1: sì a tutti i gruppi."): the line profile's option is gone
+for o, dflt in (("AMINDS_SMP", "ON"), ("AMINDS_SMP_FAULT_TEST", "OFF"), ("AMINDS_SMP_BARRIER", "OFF")):
     if not re.search(r'option\(\s*%s\s+"[^"]*"\s+%s\s*\)' % (o, dflt), CMC):
         bad.append("%s is not an option defaulting %s" % (o, dflt))
 m_probe = re.search(r'if\s*\(\s*AMINDS_SMP\s+AND\s+AMINDS_SUBSTRATE_PROBE\s*\)\s*message\s*\(\s*FATAL_ERROR\s+"(R0535: AMINDS_SMP=ON with AMINDS_SUBSTRATE_PROBE=ON is refused[^"]*)"', CMC, re.S)
@@ -229,7 +231,7 @@ else:
             else:
                 fired.append(nm_ + " refused")
     fire = "; scratch configures: %s" % ", ".join(fired)
-rule("F1", not bad, "AMINDS_SMP ON, the fault test / barrier / line profile OFF; the probe and hash refusals keep their R0535 prefixes and say what to type; the hash reason is the corrected one" + fire if not bad else "; ".join(bad))
+rule("F1", not bad, "AMINDS_SMP ON, the fault test / barrier OFF; the probe and hash refusals keep their R0535 prefixes and say what to type; the hash reason is the corrected one" + fire if not bad else "; ".join(bad))
 
 # ---------------------------------------------------------------- F2 boot.S
 bad = []
@@ -303,6 +305,15 @@ for name, pin in sorted(PINS.items()):
     out = os.path.join(tmpd, "rev_" + name)
     r = run(["patch", "-R", "-F", "0", "-s", "-f", "-o", out, cur, pf])
     bb = git_show(rel)
+    if rel == "src/hal/rpi4/CMakeLists.txt" and bb is not None:
+        # R0541 (ADR-0079 D6.3: E-LPROF deleted, Gate 3 commit 1; ADR-0080, RATIFIED by Francesco 2026-10-11, "A-Q2: (a); A-Q1: sì a tutti i
+        # gruppi."): this file lost the line profile's block after the base was cut, so the base blob is compared with the same deletion
+        # applied - R0537's own hunks of the file (88848b33) reverse-applied with zero fuzz. Nothing else of the rule changes.
+        bt = os.path.join(tmpd, "elprof_base_CMakeLists.txt")
+        open(bt, "wb").write(bb)
+        lp = subprocess.run(["git", "-C", GITR, "show", "88848b33", "--", rel], capture_output=True)
+        pr = subprocess.run(["patch", "-R", "-F", "0", "-s", "-f", "-o", bt + ".out", bt], input=lp.stdout, capture_output=True)
+        bb = open(bt + ".out", "rb").read() if lp.returncode == 0 and pr.returncode == 0 else None
     if r.returncode != 0 or bb is None:
         bad.append("%s does not reverse-apply to %s with zero fuzz (%s)" % (name, rel, (r.stdout + r.stderr).strip()[:80]))
     elif open(out, "rb").read() != bb:
@@ -396,9 +407,10 @@ if not re.search(r"#ifndef SMP_LONG_LINES\s*static void smp_print_compact\s*\(",
 if not re.search(r"#ifndef SMP_LONG_LINES\s*if\s*\(\s*nominal\s*\)\s*\{\s*smp_print_compact\s*\(\s*o\s*\)\s*;\s*return\s*;\s*\}\s*#else\s*\(void\)\s*nominal\s*;\s*#endif", C):
     bad.append("the compact path in smp_rpi4_release_all is not exactly '#ifndef SMP_LONG_LINES if (nominal) { smp_print_compact(o); return; } #else (void)nominal; #endif'")
 dm = re.findall(r"#if\s+([^\n]*)\n\s*#define\s+SMP_LONG_LINES\b[^\n]*\n\s*#endif", C)
-if len(dm) != 1 or sorted(re.findall(r"defined\((\w+)\)", dm[0])) != sorted(["AMINDS_SMP_FAULT_TEST", "AMINDS_SMP_BARRIER", "AMINDS_LINE_PROFILE"]) \
+# R0541 (ADR-0079 D6, E-LPROF deleted; ADR-0080, RATIFIED by Francesco 2026-10-11): the research images that print the long lines are two
+if len(dm) != 1 or sorted(re.findall(r"defined\((\w+)\)", dm[0])) != sorted(["AMINDS_SMP_FAULT_TEST", "AMINDS_SMP_BARRIER"]) \
         or re.sub(r"defined\(\w+\)|\|\||\s", "", dm[0]) != "":
-    bad.append("SMP_LONG_LINES is not defined exactly for AMINDS_SMP_FAULT_TEST || AMINDS_SMP_BARRIER || AMINDS_LINE_PROFILE (found %s)" % dm)
+    bad.append("SMP_LONG_LINES is not defined exactly for AMINDS_SMP_FAULT_TEST || AMINDS_SMP_BARRIER (found %s)" % dm)
 if len(re.findall(r"#\s*define\s+SMP_LONG_LINES\b", C)) != 1:
     bad.append("SMP_LONG_LINES is defined %d times in smp_rpi4.c" % len(re.findall(r"#\s*define\s+SMP_LONG_LINES\b", C)))
 pc = CF.get("smp_print_compact", "")

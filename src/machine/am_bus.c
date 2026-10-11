@@ -19,9 +19,6 @@ static void bus_pa_through(am_bus_t *bus, uint64_t last, int deliver);
  * defined (the build-rpi4-pmu research build only), leaving this
  * translation unit byte-identical. See that header. */
 #include "aminds/am_engine_profile.h"
-/* R0537 (ADR-0076), the named exception E-LPROF: the line profile's two stamp sites (bus_den_process, bus_pa_through) expand to
- * nothing unless AM_LINE_PROFILE is defined (the research image only), leaving this translation unit byte-identical. See that header. */
-#include "aminds/am_line_profile.h"
 
 /*
  * One granted word bus cycle is four 68000 clock periods (research
@@ -1220,10 +1217,8 @@ static int bus_rec_reset_at_last_clock(const am_den_record_t *rec)
 
 static void bus_den_process(am_bus_t *bus, const am_den_record_t *rec)
 {
-    AM_LPROF_DEN_BEGIN()
     if (rec->reset_only) am_denise_process_reset_only(bus->denise, rec);
     else (void)am_denise_replay(bus->denise, rec);
-    AM_LPROF_DEN_END(rec)
     /* ADR-0066 A1.D4 (3): the one read of Denise's latched flag, at the hand-off; a full ring at the
      * replay is raised through the existing capacity channel (the R-DN1 pattern) */
     if (bus->denise->ring_overflow) bus->chipset->den_record_overflow = 1u;
@@ -1616,10 +1611,8 @@ static void bus_pa_through(am_bus_t *bus, uint64_t last, int deliver)
             bus->chipset->den_record_overflow = 1u;
             return;
         }
-        AM_LPROF_PAULA_BEGIN()
         st = am_paula_process(p, rec, rec->pa_n, am_paula_ring_free(p, bus->paula_ring_r));
         if (deliver) am_bus_deliver_samples(bus);
-        AM_LPROF_PAULA_END()
         if (st != AM_OK || p->cursor.serial == s) return;   /* the ring is full, or the open prefix is done */
     }
 }

@@ -22,9 +22,6 @@
 #include "smp_rpi4.h"
 #include "am_pmu_rpi4.h"
 #include "smp_bar.h"
-#ifdef AMINDS_LINE_PROFILE
-#include "smp_lprof.h"      /* R0537 (ADR-0076): the line profile rides this unit's hooks */
-#endif
 
 /* ---- storage: .bss, 128-aligned, written and read only after the join (D5) -------------------------------------------- */
 smp_bar_cell_t g_bar_ctl[SMP_NSEC]  __attribute__((aligned(BAR_CELL_SIZE)));
@@ -75,10 +72,6 @@ static const uint8_t k_sched[BAR_PERIOD] = { A_, A_, A_, B_, A_, B_, A_, K1, B_,
 #undef K3
 static const char    k_sched_txt[BAR_PERIOD + 1] = "AAABABA1BBB11A1A3113B33B133A31B3";   /* k_sched, as the [BAR] B begin line prints it */
 _Static_assert(sizeof k_sched_txt == BAR_PERIOD + 1u && BAR_TB <= BAR_HB, "schedule text and histogram sizes");
-#ifdef AMINDS_LINE_PROFILE
-/* R0537 (ADR-0076 D5): the profile's class numbering is this table's - A and B (0, 1) are the OFF classes whose lines its e-histograms pool */
-_Static_assert(BAR_NCLS == LP_NCLS && BAR_CLS_A == 0 && BAR_CLS_B == 1 && LP_OFF_CLASSES == 2u, "the line profile's classes are the schedule's");
-#endif
 
 /* ---- histograms ---------------------------------------------------------------------------------------------------- */
 typedef struct { uint32_t h[BAR_HB + 1u]; uint32_t nb, sh; uint64_t n, min, max, sum; } bar_hist_t;
@@ -407,9 +400,6 @@ void smp_bar_part_a(int pmu_ok)
         uart0_puts("[BAR] A void reason=");
         uart0_puts(!pmu_ok ? "pmu" : (usable == 0u ? "no-worker" : "ring"));
         uart0_puts("\n");
-#ifdef AMINDS_LINE_PROFILE
-        smp_lprof_calibrate(0);
-#endif
         return;
     }
     g_bar.mask = usable;
@@ -444,9 +434,6 @@ void smp_bar_part_a(int pmu_ok)
     bar_put_kv(" cal=", g_bar.cal);
     uart0_puts("\n");
     uart0_tx_flush();
-#ifdef AMINDS_LINE_PROFILE
-    smp_lprof_calibrate(g_bar.b_on);
-#endif
 }
 
 /* ---- the ring and Part B (D7) -------------------------------------------------------------------------------------- */
@@ -536,14 +523,8 @@ void smp_bar_boundary(uint64_t serial, unsigned is_field)
     g_bar.prev_serial = serial;
     if (is_field) {
         const uint64_t s = bar_cyc();
-#ifdef AMINDS_LINE_PROFILE
-        unsigned lp_counted = 0u;
-#endif
 
         if (g_bar.have_field && g_bar.taint == 0u && serial > g_bar.serial_prev_field && s > g_bar.s_prev) {
-#ifdef AMINDS_LINE_PROFILE
-            lp_counted = 1u;
-#endif
             g_bar.nf[cls]++;
             g_bar.sumf[cls] += s - g_bar.s_prev;
             g_bar.suml[cls] += serial - g_bar.serial_prev_field;
@@ -552,9 +533,6 @@ void smp_bar_boundary(uint64_t serial, unsigned is_field)
             g_bar.ms[cls] += g_bar.f_ms;
             g_bar.rd[cls] += g_bar.f_rd;
         }
-#ifdef AMINDS_LINE_PROFILE
-        smp_lprof_field(cls, lp_counted);       /* R0537 (ADR-0076 D5): the field's lines join the class's window, or are dropped, by this rule */
-#endif
         g_bar.have_field = 1;
         if (g_bar.taint != 0u) {
             g_bar.taint--;
@@ -602,9 +580,6 @@ void smp_bar_status_field(void)
 {
     if (!g_bar.b_on) {
         uart0_puts(" bar=void");
-#ifdef AMINDS_LINE_PROFILE
-        smp_lprof_status_field();                                /* prints " lp=void": the profile rides the shadow's hook */
-#endif
         return;
     }
     g_bar.taint = BAR_TAINT;                                     /* the print and the UART drain behind it are not machine work */
@@ -616,8 +591,5 @@ void smp_bar_status_field(void)
     bar_put_tri(" wt=", &g_bar_wt);
     uart0_puts(" rl="); bar_put_dec(g_bar.nls); uart0_puts("/"); bar_put_dec(g_bar.nlr);
     uart0_puts(" dead="); bar_put_hex(g_bar.dead, 1);
-#ifdef AMINDS_LINE_PROFILE
-    smp_lprof_status_field();                                    /* R0537 (ADR-0076 D6): " lp: ..." after " dead=" */
-#endif
     bar_window_reset();
 }

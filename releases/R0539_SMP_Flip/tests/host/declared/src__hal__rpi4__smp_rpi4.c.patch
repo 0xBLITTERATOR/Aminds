@@ -19,9 +19,9 @@
  #include "smp_layout.h"
  #include "smp_rpi4.h"
  
-+/* ADR-0078 D4: the research images (the fault test, the barrier, the line profile) always print the three detailed lines,
++/* ADR-0078 D4: the research images (the fault test, the barrier) always print the three detailed lines,
 + * which their captures and checkers parse; a default image prints one compact line when every core is nominal. */
-+#if defined(AMINDS_SMP_FAULT_TEST) || defined(AMINDS_SMP_BARRIER) || defined(AMINDS_LINE_PROFILE)
++#if defined(AMINDS_SMP_FAULT_TEST) || defined(AMINDS_SMP_BARRIER)
 +#define SMP_LONG_LINES 1
 +#endif
 +
