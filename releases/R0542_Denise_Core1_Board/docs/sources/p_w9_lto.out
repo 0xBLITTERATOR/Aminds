@@ -1,0 +1,18 @@
+# P-W9 (LTO, as the shipped image is built): the instruction scan from smp_den_worker_main over the code reachable by direct branches
+reachable functions: ['am_denise_replay.isra.0', 'am_denise_reset', 'den_apply_entry', 'den_collide_rebuild.lto_priv.0', 'memcpy.isra.0', 'smp_den_worker_main']
+instructions: 2701
+watched instructions:
+   ('smp_den_worker_main', '0x9cba0', 'ldaxr', 'w1, [x20]')
+   ('smp_den_worker_main', '0x9cba8', 'stxr', 'w2, w0, [x20]')
+   ('am_denise_replay.isra.0', '0x97a40', 'ldaxr', 'w2, [x17]')
+   ('am_denise_replay.isra.0', '0x97a48', 'stxr', 'w3, w0, [x17]')
+   ('am_denise_reset', '0x97238', 'ldaxr', 'w3, [x2]')
+   ('am_denise_reset', '0x97240', 'stxr', 'w4, w1, [x2]')
+   ('den_apply_entry', '0x974a8', 'ldaxr', 'w3, [x2]')
+   ('den_apply_entry', '0x974b0', 'stxr', 'w4, w1, [x2]')
+bl targets summary:
+   den_collide_rebuild.lto_priv.0 3
+   am_denise_replay.isra.0 1
+   den_apply_entry 4
+   memcpy.isra.0 3
+   am_denise_reset 1

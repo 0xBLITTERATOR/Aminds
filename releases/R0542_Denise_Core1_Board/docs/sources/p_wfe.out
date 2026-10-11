@@ -1,0 +1,14 @@
+# P-WFE: every wfe/wfi/sev in the prototype cores image, by function (core 0's park, halt and fatal routines; core 1's idle and worker)
+      1 <dw_loop>: wfe
+      1 <hang>: wfe
+      1 <park_loop>: wfe
+      2 <smp_core0_fatal>: wfe
+      1 <smp_halt>: wfe
+      1 <smp_idle>: wfe
+      1 <smp_release_core>: sev
+# the exclusive pair and the acquire/release loads and stores outside the lock functions (b-nolto)
+      1 <am_lock_take>: ldaxr
+      1 <am_lock_take>: stxr
+      1 <am_lock_try>: ldaxr
+      1 <am_lock_try>: stxr
+      1 <dw_loop>: ldaxr

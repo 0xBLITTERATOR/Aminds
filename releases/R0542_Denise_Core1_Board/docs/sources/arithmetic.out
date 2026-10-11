@@ -1,0 +1,13 @@
+1 tick = 27.910 cycles; the core's clock in these units = 1507140000 Hz
+Delta = 5400000 ticks = 100.0 ms = 150714000 cycles; Delta_lock = 54000 ticks = 1.00 ms
+worst-replay reading rule: Delta/100 = 54000 ticks = 1.00 ms = 1507140 cycles
+R0537's p99 bin edge 101376 cycles = 67.3 us = 3632 ticks; the rule is 14.9 x that; Delta is 1487 x that
+a worker run of 229 queued records at R0537's Capricorn One p50/p99 (48,128/56,320 cycles): 7.31 ms / 8.56 ms (the reading rule is 1.00 ms)
+records of 48,128 cycles that fit in the 1 ms rule: 31.3
+forced-wait delay: 2^17 cycles = 131072; in 54 MHz ticks 4696.24; so a delay uniform over 0..4,696 ticks spans 131065 cycles (mean 65533 cycles = 43.5 us); one tick = 18.5 ns
+mean delay against a measured replay (R0537 Capricorn One p50 48,128 cycles): 1.36 x
+counted fields per window: 218, per class 109; one extra print: 93 per class; two: 77 (minimum 80)
+bracket cost per replay, assumed: 280 cycles = 0.58 % of a 48,128-cycle replay
+[BF] volume: about 2400 B/s (50 fields a second, an assumed 48-byte line) against the link's 11,520 B/s at 115,200 baud 8N1 and the 4.5 KB/s of [BH] and status lines (ADR-0070 D4)
+bar 96450 cycles = 64.0 us a line; the prediction T_P 76-81 k plus 1-3 k leaves margin 15142 (18.6 %) from 81,308
+bss: 6,257,344 - 2,682,560 = 3574784 bytes; am_machine_t 5,060,736 - 1,486,032 = 3574704 bytes

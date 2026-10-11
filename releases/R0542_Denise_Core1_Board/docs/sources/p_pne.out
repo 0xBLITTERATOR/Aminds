@@ -1,0 +1,5 @@
+# P-PNE: D12.1's compare as b.ne against b.hi, in the state of an S field of a K image (pub < replayed). Host: aarch64, 4 CPUs, gcc 14; wfe in this VM returns at once (R-HOST-WAKE-MASKED), so only the control flow is observed, not the sleep
+b.ne: in 200 ms with pub < replayed: worker left wfe 0 times, called the C function 43668046 times
+b.hi: in 200 ms with pub < replayed: worker left wfe 15198848 times, called the C function 0 times
+b.ne: in 200 ms with pub < replayed: worker left wfe 0 times, called the C function 45522470 times
+b.hi: in 200 ms with pub < replayed: worker left wfe 15224615 times, called the C function 0 times

@@ -1,0 +1,21 @@
+# P-SIZE: the default image (cores OFF) against the prototype cores image (AM_CORES, -mno-outline-atomics, the worker); size = text data bss dec hex
+== b-base
+ 629510	      4	2682560	3312074	 3289ca	/home/francesco/projects/r0542-g0-scratch/b-base/aminds_rpi4_boot.elf
+kernel8.img bytes: 631348
+== b-lto
+ 633606	      4	6257344	6890954	 6925ca	/home/francesco/projects/r0542-g0-scratch/b-lto/aminds_rpi4_boot.elf
+kernel8.img bytes: 635444
+== b-nolto
+ 633758	      4	6257344	6891106	 692662	/home/francesco/projects/r0542-g0-scratch/b-nolto/aminds_rpi4_boot.elf
+kernel8.img bytes: 635596
+== layout of the cores image (nm)
+000000000011b2d0 B __bss_start
+000000000020bb00 B g_machine
+0000000000707ac0 B g_smp_stack
+0000000000713ac0 B __bss_end
+0000000000717ac0 B _stack_top
+== __aarch64_* symbols in each image (the outline-atomics helpers)
+b-base: 0
+b-lto: 0
+b-wrap: 0
+b-nolto: 0

@@ -1,0 +1,14 @@
+# P-W9 (am_cores.c and the wrapper compiled -fno-lto, --wrap of am_denise_replay)
+reachable functions: ['__wrap_am_denise_replay', 'am_cores_worker_run', 'am_denise_process_reset_only', 'am_denise_replay', 'am_denise_reset', 'am_lock_drop', 'am_lock_take', 'den_apply_entry', 'den_collide_rebuild', 'memcpy.isra.0', 'smp_den_worker_main']
+instructions: 2725
+watched instructions:
+   ('am_lock_take', '0x109d80', 'ldaxr', 'w2, [x0]')
+   ('am_lock_take', '0x109d88', 'stxr', 'w3, w1, [x0]')
+bl targets summary:
+   den_collide_rebuild 3
+   am_lock_take 4
+   am_lock_drop 3
+   am_denise_process_reset_only 2
+   __wrap_am_denise_replay 1
+   den_apply_entry 4
+   memcpy.isra.0 3

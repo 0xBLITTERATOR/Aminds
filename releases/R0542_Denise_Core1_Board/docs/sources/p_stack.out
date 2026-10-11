@@ -1,0 +1,9 @@
+# P-STACK: -fstack-usage of am_denise.c and am_cores.c under AM_CORES, the board's flags (non-LTO, per unit); the chain am_cores_worker_run -> am_denise_replay -> den_replay_range -> den_apply_entry -> am_denise_reset
+../src/machine/am_denise.c:2017:6:am_denise_reset 64 static
+../src/machine/am_denise.c:2070:13:den_apply_entry 64 static
+../src/machine/am_denise.c:2117:13:den_replay_range 176 static
+../src/machine/am_denise.c:2182:13:am_denise_replay 96 static
+../src/machine/am_denise.c:2261:6:am_denise_process_reset_only 64 static
+../src/machine/am_cores.c:31:10:am_cores_worker_run 80 static
+../src/machine/am_cores.c:60:6:am_lock_take 0 static
+../src/machine/am_cores.c:96:6:am_lock_drop 0 static

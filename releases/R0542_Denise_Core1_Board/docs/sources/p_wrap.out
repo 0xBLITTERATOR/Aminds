@@ -1,0 +1,34 @@
+# P-WRAP: who calls am_denise_replay, under -flto with --wrap=am_denise_replay (b-wrap) and with am_cores.c compiled -fno-lto (b-nolto)
+== b-wrap: symbols
+0000000000096860 T __wrap_am_denise_replay
+0000000000097940 T am_denise_replay
+000000000009ca40 T smp_den_worker_main
+== b-wrap: the worker's reachable set calls
+bl targets summary:
+   den_collide_rebuild.lto_priv.0 3
+   am_denise_replay 1
+   den_apply_entry 4
+   memcpy.isra.0 3
+   am_denise_reset 1
+== b-wrap: every bl to the wrapped symbol, with its caller (addr2line -f)
+  <bus_den_hand_over.lto_priv.0>: calls <am_denise_replay>
+  <smp_den_worker_main>: calls <am_denise_replay>
+  <am_machine_step.constprop.0>: calls <__wrap_am_denise_replay>
+== b-nolto: symbols
+0000000000096850 T __wrap_am_denise_replay
+000000000009f8c0 T am_denise_replay
+0000000000109cd0 T am_cores_worker_run
+0000000000109e10 T smp_den_worker_main
+== b-nolto: the worker's reachable set calls
+bl targets summary:
+   den_collide_rebuild 3
+   am_lock_take 4
+   am_lock_drop 3
+   den_apply_entry 4
+   memcpy.isra.0 3
+   am_denise_process_reset_only 2
+   __wrap_am_denise_replay 1
+== b-nolto: every bl to the wrapped symbol, with its caller (addr2line -f)
+  <bus_den_hand_over.lto_priv.0>: calls <__wrap_am_denise_replay>
+  <am_machine_step.constprop.0>: calls <__wrap_am_denise_replay>
+  <am_cores_worker_run>: calls <__wrap_am_denise_replay>
