@@ -4,7 +4,7 @@
 
 ## Verdict
 
-**VALID: the six captures are read, and the tables below are the Reference baseline's numbers.** V1, V2, V3, V4 and V6 hold; V5 (the firmware) is printed as Francesco's words and is not confirmed (section 5). There is no `WARNING` and no `FATAL` in any capture. **Nothing is judged** (ADR-0079 D7.4, Q6, Q7 (a)): there is no pass bar; these are the milestone's denominators. The numbers are computed by `tests/host/reference_sitting_rule.py` (`--selftest` 62 cases, 0 failed), not by hand; its output on the six committed copies is `tests/target/sitting_rule.out`.
+**VALID: the six captures are read, and the tables below are the Reference baseline's numbers.** V1, V2, V3, V4 and V6 hold; V5 (the firmware) is printed as Francesco's words and is not confirmed (section 5). *(Confirmed afterwards, 2026-10-11: "Firmware R0540: lo stesso"; section 5.)* There is no `WARNING` and no `FATAL` in any capture. **Nothing is judged** (ADR-0079 D7.4, Q6, Q7 (a)): there is no pass bar; these are the milestone's denominators. The numbers are computed by `tests/host/reference_sitting_rule.py` (`--selftest` 62 cases, 0 failed), not by hand; its output on the six committed copies is `tests/target/sitting_rule.out`.
 
 ## 1. The captures
 
@@ -105,7 +105,7 @@ What the numbers relate to, without a new claim (every figure below is either pr
 
 ## 5. What this sitting does not show
 
-- **V5, the firmware (open question for Francesco).** The firmware inputs (`start4.elf` of 2026-06-18, no `armstub*.bin`) are in no capture. Francesco's words, as received, were *"i log sono in logs/ , test eseguito come previsto."* and did not state the firmware. The rule printed them as the firmware note ("start4.elf and no armstub*.bin, stated by Francesco: "test eseguito come previsto." (printed, not checkable here)"); **this document does not read them as a confirmation.** Handled as R0539's V5 was: the reading assumes the card is as at the last sittings (the run sheet said so), the assumption rests on his saying nothing to the contrary, and the question is asked of him in `NEXT_BENCH_SITTING.md` (one line). If he changed the firmware, V5 asks him to say so; R-PROBE-FWREV does not trigger on his silence.
+- **V5, the firmware (open question for Francesco).** The firmware inputs (`start4.elf` of 2026-06-18, no `armstub*.bin`) are in no capture. Francesco's words, as received, were *"i log sono in logs/ , test eseguito come previsto."* and did not state the firmware. The rule printed them as the firmware note ("start4.elf and no armstub*.bin, stated by Francesco: "test eseguito come previsto." (printed, not checkable here)"); **this document does not read them as a confirmation.** Handled as R0539's V5 was: the reading assumes the card is as at the last sittings (the run sheet said so), the assumption rests on his saying nothing to the contrary, and the question is asked of him in `NEXT_BENCH_SITTING.md` (one line). If he changed the firmware, V5 asks him to say so; R-PROBE-FWREV does not trigger on his silence. **[Annotated 2026-10-11: Francesco confirmed the firmware, verbatim "Firmware R0540: lo stesso" (`start4.elf` of 2026-06-18, no `armstub*.bin`). V5 holds; R-PROBE-FWREV does not trigger.]**
 - **The Reference's image and audio.** The run sheet did not ask for a judgement of the picture or the sound as a criterion, and Francesco's report says nothing about them.
 - **A cost confined to one window** is in the tables, not in a verdict: nothing here is judged.
 - **The layout lottery** (6.3 %, R0460) is not cancelled (section 4.3).
