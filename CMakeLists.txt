@@ -4522,13 +4522,13 @@ add_custom_target(verify
     COMMAND bash ${R0542_TESTS}/mutate_bf.sh
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0542 the cores capture grammar selftest - the H, W and K parts, the t=60 status line, ADR-0081 D7..."
     COMMAND bash ${CMAKE_SOURCE_DIR}/tests/check_cores_log_grammar.sh --selftest
-    COMMAND ${CMAKE_COMMAND} -E echo "Running R0542 the sitting b and c rules selftest - A-Q3 c, the tripwire's windows, the second readers agreeing, ADR-0081 D14..."
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0542 the sitting b and c rules selftest - A-Q3 c, the tripwire windows, the second readers agreeing, ADR-0081 D14..."
     COMMAND python3 -I -B ${R0542_TESTS}/cores_sitting_rule.py --selftest
-    COMMAND ${CMAKE_COMMAND} -E echo "Running R0542 Part B the K instrument on synthetic reads - the interval, the taint, the classes, the K cell's reader, the pooled histogram, ADR-0081 D10.9..."
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0542 Part B the K instrument on synthetic reads - the interval, the taint, the classes, the K cell reader, the pooled histogram, ADR-0081 D10.9..."
     COMMAND $<TARGET_FILE:test_k_instrument>
-    COMMAND ${CMAKE_COMMAND} -E echo "Running R0542 Part B mutate_k_instrument.sh - the six mutants of the K instrument's test..."
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0542 Part B mutate_k_instrument.sh - the six mutants of the K instrument test..."
     COMMAND bash ${R0542_TESTS}/mutate_k_instrument.sh
-    COMMAND ${CMAKE_COMMAND} -E echo "Running R0542 Part B the cores board structure - the wiring, the loop's prints, the image kinds, the token table, the pair noinline, ADR-0081 D10.6-D10.7, D17..."
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0542 Part B the cores board structure - the wiring, the loop prints, the image kinds, the token table, the pair noinline, ADR-0081 D10.6-D10.7, D17..."
     COMMAND bash ${CMAKE_SOURCE_DIR}/tests/check_cores_board_structure.sh
     COMMAND bash ${CMAKE_SOURCE_DIR}/tests/check_cores_board_structure.sh --selftest
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0461 display window - the presented rectangle vs the model own gate, ADR-0058 D7..."
