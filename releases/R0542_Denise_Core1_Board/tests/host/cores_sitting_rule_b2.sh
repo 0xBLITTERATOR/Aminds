@@ -9,6 +9,9 @@
 # no FATAL, no [FAIL] and no WARNING line; boots 1-2's [BH] lines are identical over the common prefix and boots 3-4's identical to theirs;
 # on the last cores: status line of each W boot fqw > 0 and wws > 0, or the pair is INVALID. A board_compare.sh EXIT 3 (DAMAGED) makes that
 # boot DAMAGED (its grammar failure, if any, read as the damage). FAIL outranks DAMAGED, which outranks INVALID.
+# Francesco's reading, 2026-10-12 ("R0542 riga tagliata: a."): a capture's last line, if the file does not end with a newline, is the cut of
+# the power-off: it is set aside before every read below, and board_compare.sh's output must then carry its `cut tail (power-off), not
+# compared` note, else the boot is a FAIL. Only the final line, and only if unterminated; nothing else changes.
 # Usage: bash cores_sitting_rule_b2.sh <cap1> <cap2> <cap3> <cap4> <cmp1> <cmp2> <cmp3> <cmp4>     exit 0 PASS, 1 FAIL, 3 DAMAGED, 4 INVALID
 set -u
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -21,10 +24,15 @@ ROLE=(H H W W)
 for i in 0 1 2 3; do
     c="${CAPS[$i]}"; k="${CMPS[$i]}"
     tr -d '\r\000' < "${c}" > "${X}/c${i}"
+    tail_cut=0
+    if [ -s "${X}/c${i}" ] && [ "$(tail -c 1 "${X}/c${i}" | od -An -tx1 | tr -d ' \n')" != 0a ]; then   # CT-UNTERMINATED: only without a final newline
+        tail_cut=1
+        head -n -1 "${X}/c${i}" > "${X}/c${i}.body"; mv "${X}/c${i}.body" "${X}/c${i}"                      # CT-LASTONLY: only the final line
+    fi
     grep '^\[BH\] ' "${X}/c${i}" > "${X}/bh${i}" || true
     bash "${ROOT}/tests/check_cores_log_grammar.sh" "${c}" > /dev/null 2>&1; g=$?
     # one awk pass over the capture and the comparison output: the boot's own verdict
-    res=$(awk -v role="${ROLE[$i]}" -v gram="${g}" '
+    res=$(awk -v role="${ROLE[$i]}" -v gram="${g}" -v tailcut="${tail_cut}" '
         FNR == 1 { file++ }
         file == 1 && /^=== Aminds IMAGE: / && !ban { ban = 1; cfg = $0; sub(/^[^[]*\[/, "", cfg); sub(/\].*$/, "", cfg) }
         file == 1 && (/FATAL/ || /\[FAIL\]/ || /WARNING/) { stop = 1 }
@@ -33,12 +41,13 @@ for i in 0 1 2 3; do
         }
         file == 2 && /^PASS over [0-9]+ fields/ { n = $3 }
         file == 2 && /^BF: [0-9]+ lines equal, [0-9]+ not compared$/ { bf = 1 }
+        file == 2 && /^cut tail \(power-off\), not compared: / { note = 1 }
         file == 2 && /^EXIT [0-9]+/ { ex = $2 }
         END {
             ncfg = split(cfg, t, " "); sc = 0; bh = 0; fw = 0
             for (j = 1; j <= ncfg; j++) { if (t[j] == "smp-cores=on") sc = 1; if (t[j] == "board-hash=on") bh = 1; if (t[j] == "cores-fw=on") fw = 1 }
             r = (fw ? "W" : "H"); dmg = (ex == "3")
-            bad = (!sc || !bh || r != role || stop || (ex != "0" && ex != "3") || n == "" || n + 0 < 3000 || (!dmg && (!bf || gram != 0)))
+            bad = (!sc || !bh || r != role || stop || (ex != "0" && ex != "3") || n == "" || n + 0 < 3000 || (!dmg && (!bf || gram != 0 || (tailcut && !note))))
             printf "%s %s %d %d\n", (bad ? "FAIL" : (dmg ? "DAMAGED" : "ok")), (n == "" ? "-" : n), fqw + 0, wws + 0
         }' "${X}/c${i}" "${k}")
     set -- ${res}

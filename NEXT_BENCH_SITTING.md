@@ -65,6 +65,8 @@ Si ripete **solo** su mia indicazione, dopo aver letto le catture: una cattura d
 
 In parole semplici: su ciascuno dei quattro avvii il confronto con l'host deve dire `PASS` su almeno 3.000 quadri, con tutte le righe `[BF]` uguali; le righe `[BH]` dei quattro avvii devono essere identiche fin dove arrivano tutte; nessun `FATAL` né `WARNING`; e sulle due W il core 0 deve aver aspettato davvero, in entrambi i modi. Se tutto questo vale: **PASS**, e si può fondere sul `main` il permesso "hash con il substrato" (dopo, se e quando decidi tu). Se il confronto trova una differenza: **FAIL**, il permesso viene tolto di nuovo e non si fonde niente.
 
+**Riga tagliata (tua decisione del 2026-10-12, "R0542 riga tagliata: a."):** se una cattura finisce con una riga incompleta, senza a capo, la considero il taglio dello spegnimento: la metto da parte e lo scrivo ("cut tail (power-off), not compared"), e confronto tutte le righe prima; se coprono almeno 3.000 quadri e sono tutte uguali, l'avvio passa, mentre ogni altro difetto resta "danneggiato" come prima.
+
 **Dopo:** rimetti i tuoi dischi dalla cartella `parcheggio`. Dimmi:
 - che le quattro catture sono in `logs/`;
 - se hai cambiato qualcosa sulla scheda o nel firmware, e **conferma il firmware** (`start4.elf` del 18/06/2026, nessun `armstub*.bin`), con parole tue: le riporto così come sono;

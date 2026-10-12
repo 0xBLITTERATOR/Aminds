@@ -26,6 +26,11 @@
 #   5. the OFF-boot rule: no ` cores:`, no [CK], no [BF], no FATAL cores- line in a boot whose banner lacks ` smp-cores=on`.
 # A capture that ends early passes if every line it has is in the grammar and in order; the verdict says so.
 #
+#   6. R0542, Francesco's ruling 2026-10-12 ("R0542 riga tagliata: a."): the capture's LAST line, if the file does not end with a newline, is
+#      the cut of the power-off: it is set aside (its bytes and first characters are printed as a note) and the grammar is checked on
+#      everything before it. Only the final line and only when unterminated: the same line with its newline, and a cut line anywhere
+#      else, are grammar failures as before. (tools/board_compare.sh sets the same tail aside for the comparison.)
+#
 # --selftest: the token table (every literal board_cores.c and the stage print for these lines) checked against the regular expressions,
 # every string literal board_cores.c prints required to be in the table, then the mutants of SPEC 5.4 that concern H and W, each a
 # synthetic capture built here that must FAIL (and the identity H and W captures, and a capture ending at a FATAL, that must PASS).
@@ -66,6 +71,10 @@ def fnv(b):
 
 def check(path, quiet=False):
     raw = open(path, "rb").read().decode("utf-8", errors="replace")
+    tail = ""
+    if raw != "" and not raw.endswith("\n"):                      # CT-UNTERMINATED: only a file that does not end with a newline
+        k = raw.rfind("\n") + 1
+        raw, tail = raw[:k], raw[k:]                                # CT-LASTONLY: only the final line
     lines = [l.rstrip("\r") for l in raw.split("\n")]
     if lines and lines[-1] == "":
         lines = lines[:-1]
@@ -160,6 +169,8 @@ def check(path, quiet=False):
     if not quiet:
         for f in fail[:20]:
             print("  [FAIL] " + f)
+        if tail:
+            print("  [NOTE] cut tail (power-off), not compared: %d bytes, first characters '%s'" % (len(tail.encode("utf-8", errors="replace")), "".join(c if c.isprintable() else "?" for c in tail[:40])))
         for x in notes:
             print("  [NOTE] " + x)
         if not fail:
@@ -226,11 +237,23 @@ def selftest():
         ("site= missing", boot("r0542-bench-h", H, hb("h")[:2] + ["FATAL cores-stall wait=wrap awaited=9 replayed=8 pub=9 bus=10 paula=9 pending=1 elapsed=5"]), False),
         ("a [BF] line in an image that is not a cores hash image", boot("r0542-bench-c", " smp-cores=on", [bf(0, 1, 312)]), False),
     ]
+    good = boot("r0542-bench-h", H, hb("h"))
+    midcut = list(good); midcut[-3] = bf(1, 0x5678, 313)[:14]
+    cases += [   # (name, capture lines, want, final piece): the ruling's cases; the final piece is written after the lines' newline
+        ("an unterminated cut [BF] tail (the ruling)", good, True, "[BF] 3 00ab"),
+        ("an unterminated cut status-line tail (the ruling)", good, True, "[R0449 KS] t=15s frame=750 pc=$00FC0000 smp=3/3 wk=1/2/3 fifo_empty"),
+        ("the same cut tail with its newline", good, False, "[BF] 3 00ab\n"),
+        ("a cut line in the middle (terminated)", midcut, False, ""),
+        ("a cut line in the middle and an unterminated tail", midcut, False, "[BF] 3 00ab"),
+        ("a cut line before the unterminated tail (only the final line is set aside)", good + [bf(3, 0x1, 312)[:14]], False, "[BF] 4 00ab"),
+        ("an unterminated tail that is a complete valid line (nothing to cut)", good, True, bf(3, 0x1, 312)),
+    ]
     d = tempfile.mkdtemp(prefix="r0542_gram_st.")
     try:
-        for name, cap, want in cases:
+        for case in cases:
+            name, cap, want = case[:3]
             p = os.path.join(d, "c.log")
-            open(p, "w").write("\n".join(cap) + "\n")
+            open(p, "w").write("\n".join(cap) + "\n" + (case[3] if len(case) > 3 else ""))
             f = check(p, quiet=True)
             ok = (not f) == want
             print("  [%s] selftest: %s %s%s" % ("PASS" if ok else "FAIL", name, "passes" if want else "fails", "" if ok else (" - got: %s" % (f[:2] if f else "a pass"))))

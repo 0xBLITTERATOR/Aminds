@@ -10,7 +10,12 @@
 #   A-Q3 = (c), Francesco 2026-10-12: the forced-wait pair is valid only if fqw > 0 AND wws > 0 (ww read as the wrap waits that really
 #   waited, printed as wws in the cores: block). "Every [BF]" is read as every [BF] the host script determines (ADR-0081 D8.5, N1): those
 #   board_compare.sh's step 6 compares, its line `BF: <k> lines equal, <u> not compared`.
-# The script implements exactly this and adds nothing to it.
+# The script implements exactly this and adds nothing to it - but for one reading Francesco made BEFORE any capture, 2026-10-12, "R0542
+# riga tagliata: a.": the capture's LAST line, if the file does not end with a newline, is the cut of the power-off; it is set aside (its
+# bytes and first characters printed, "not compared") and the rule reads everything before it. Only the final line, and only if it is
+# unterminated; a terminated damaged line, a damaged line anywhere else, a lost line and a NUL stay DAMAGED as before. The 3,000 fields
+# are board_compare.sh's `PASS over n fields` over the lines before the tail; its output must carry the `cut tail (power-off)` note (the
+# tool sets the same tail aside), else the boot is a FAIL (a comparison made without the ruling did not see the tail as the ruling reads it).
 #
 # Inputs: the four captures (roles from the banners: H, or W by ` cores-fw=on`) and the four board_compare.sh outputs, each the tool's
 # stdout and stderr followed by one line `EXIT <status>` (the run sheet's command writes it). Per boot: (i) the banner is a cores hash
@@ -48,14 +53,23 @@ def pair_valid(fqw, ww, wws, mode):
     return {"a": fqw > 0, "b": fqw > 0 or wws > 0, "c": fqw > 0 and wws > 0}[mode]
 
 
-def lines_of(path):
+def split_tail(path):
+    """(the capture's text before its cut tail, the cut tail): the tail is the final line iff the file does not end with a newline"""
     raw = open(path, "rb").read().decode("utf-8", errors="replace").replace("\r", "").replace("\0", "")
-    return raw.split("\n")
+    if raw != "" and not raw.endswith("\n"):                      # CT-UNTERMINATED: only a file that does not end with a newline
+        k = raw.rfind("\n") + 1                                    # CT-LASTONLY: only the final line
+        return raw[:k], raw[k:]
+    return raw, ""
+
+
+def lines_of(path):
+    return split_tail(path)[0].split("\n")
 
 
 def read_boot(cap, cmp_):
     L = lines_of(cap)
-    b = {"cap": cap, "name": "?", "cfg": "", "role": None, "bh": [l for l in L if l.startswith("[BH] ")], "fatal": [], "warn": [], "last": None,
+    tail = split_tail(cap)[1]
+    b = {"tail": tail, "cap": cap, "name": "?", "cfg": "", "role": None, "bh": [l for l in L if l.startswith("[BH] ")], "fatal": [], "warn": [], "last": None,
          "hfqw": 0}
     for l in L:
         m = BANNER.match(l)
@@ -72,7 +86,8 @@ def read_boot(cap, cmp_):
     t = b["cfg"].split()
     b["cores_hash"] = "smp-cores=on" in t and "board-hash=on" in b["cfg"]
     b["role"] = "W" if "cores-fw=on" in t else "H"
-    out = "\n".join(lines_of(cmp_))
+    out = "\n".join(split_tail(cmp_)[0].split("\n"))
+    b["note"] = re.search(r"^cut tail \(power-off\), not compared: ", out, re.M) is not None
     m = re.search(r"^PASS over ([0-9]+) fields", out, re.M)
     b["n"] = int(m.group(1)) if m else None
     m = re.search(r"^BF: ([0-9]+) lines equal, ([0-9]+) not compared$", out, re.M)
@@ -107,6 +122,8 @@ def verdict_b(caps, cmps, out=print, mode=AQ3):
             why.append("board_compare.sh exit %s: %s" % (b["exit"], "; ".join(b["cmp_fail"])[:120] or "no EXIT line"))
         if b["n"] is None or b["n"] < MIN_FIELDS:
             why.append("PASS over %s fields (at least %d)" % (b["n"], MIN_FIELDS))
+        if b["tail"] and not b["note"] and not dmg:
+            why.append("the capture ends with an unterminated line but board_compare.sh's output has no 'cut tail (power-off), not compared' note")
         if b["bf"] is None and not dmg:
             why.append("no 'BF: k lines equal, u not compared' line")
         state = "FAIL" if why else ("DAMAGED" if dmg else "ok")
@@ -118,6 +135,9 @@ def verdict_b(caps, cmps, out=print, mode=AQ3):
         out("boot %d (%s, %s): %s; PASS over %s fields; BF %s; exit %s; fqw %d ww %d wws %d%s%s" % (
             i, b["role"], b["name"], state, b["n"], ("%d equal, %d not compared" % b["bf"]) if b["bf"] else "-", b["exit"], last[0], last[1], last[2],
             "; " + "; ".join(why) if why else "", "; DAMAGED: " + "; ".join(b["cmp_fail"])[:120] if dmg and not why else ""))
+        if b["tail"]:
+            out("  cut tail (power-off), not compared: %d bytes, first characters '%s'" % (len(b["tail"].encode("utf-8", errors="replace")),
+                "".join(c if c.isprintable() else "?" for c in b["tail"][:40])))
         if b["role"] == "H" and last[0] > 0:
             out("  finding (reported, not judged): fqw = %d > 0 on an H boot - R-QUEUE-WAIT-READING re-opens" % last[0])
     def common(a, c):
@@ -155,24 +175,30 @@ def fnv(b):
     return h
 
 
-def synth(d, name, role, fqw=40, wws=19, ww=20, bhmut=False, fatal=False, n=3099, bfline=True, exitc=0, roleflip=False):
+def synth(d, name, role, fqw=40, wws=19, ww=20, bhmut=False, fatal=False, n=3099, bfline=True, exitc=0, roleflip=False, tail="", bhmut_k=3,
+          midcut=False, note=True):
     cfg = " smp-cores=on%s board-hash=on id=x" % (" cores-fw=on" if (role == "W") != roleflip else "")
     kind = "w" if (role == "W") != roleflip else "h"
     L = ["=== Aminds IMAGE: %s [layout=default kickstart=yes music=on stages=off smp=on%s] ===" % (name, cfg.replace(" board-hash=on id=x", " disk=x.adf board-hash=on id=x")),
          "[BOOT] 4 MMU", "[SMP] cores 1-3 arrived 3/3 hyp=ABC fp=ok join=ok stk=ok core0-fp=ok arr_us=1/2/3", "[BOOT] 5 C"]
-    for k in range(6):
+    for k in range(7):
         t = "[BF] %d %016x %d" % (k, 0x1000 + k, 312)
         L.append(t + " %016x" % fnv(t.encode()))
-        L.append("[BH] %d %d 0 312 0 cbf29ce484222325 0 0 %016x %016x" % (k, k, (0xabc0 + k + (1 if bhmut and k == 3 else 0)), 0x77 + k))
+        L.append("[BH] %d %d 0 312 0 cbf29ce484222325 0 0 %016x %016x" % (k, k, (0xabc0 + k + (1 if bhmut and k == bhmut_k else 0)), 0x77 + k))
         if k in (2, 5):
             q = (k // 3) + 1
             L.append("[R0449 KS] t=%ds frame=%d pc=$00FC0000 smp=3/3 wk=1/2/3 fifo_empty_drains=0 cores: kind=%s fqw=%d ww=%d wws=%d mw=1 fqt=1 wwt=1 mwt=1 pend=0 stkhw=272"
                      % (5 * q, 50 * q, kind, fqw * q // 2, ww * q // 2, wws * q // 2))
     if fatal:
         L.append("FATAL cores-stall wait=wrap awaited=9 replayed=8 pub=9 bus=10 paula=9 pending=1 elapsed=5400001 site=step")
+    if midcut:
+        i = next(j for j, l in enumerate(L) if l.startswith("[BF] 2 "))
+        L[i] = L[i][:14]
     cap = os.path.join(d, name + ".log")
-    open(cap, "w").write("\n".join(L) + "\n")
+    open(cap, "w").write("\n".join(L) + "\n" + tail)
     c = ["note: synthetic"]
+    if tail and not tail.endswith("\n") and note:
+        c.append("cut tail (power-off), not compared: %d bytes, first characters '%s'" % (len(tail), tail[:40]))
     if bfline:
         c.append("BF: %d lines equal, 1 not compared" % n)
     c += ["PASS over %d fields (script 0 events, host %d fields)" % (n, n + 2)] if exitc != 3 else ["DAMAGED at [BF] 17: its check x - [BF] 0..16 valid", "PASS over %d fields" % n]
@@ -206,6 +232,16 @@ def selftest():
             ("a missing BF: line", {**base, 3: {"bfline": False}}, {"a": "FAIL", "b": "FAIL", "c": "FAIL"}),
             ("the roles swapped (boot 1 is a W image)", {**base, 1: dict(H0, roleflip=True)}, {"a": "FAIL", "b": "FAIL", "c": "FAIL"}),
             ("a damaged comparison (board_compare.sh DAMAGED, exit 3)", {**base, 2: dict(H0, exitc=3)}, {"a": "DAMAGED", "b": "DAMAGED", "c": "DAMAGED"}),
+            # Francesco's ruling 2026-10-12 ("R0542 riga tagliata: a."): the unterminated last line is the cut of the power-off
+            ("RULING: an unterminated cut [BF] tail after 3,099 good fields (boot 1)", {**base, 1: dict(H0, tail="[BF] 7 00ab")}, {"a": "PASS", "b": "PASS", "c": "PASS"}),
+            ("RULING: an unterminated cut [BH] tail that would differ (boot 2)", {**base, 2: dict(H0, tail="[BH] 7 7 0 31")}, {"a": "PASS", "b": "PASS", "c": "PASS"}),
+            ("RULING: the same [BF] tail WITH its newline (a complete damaged line; board_compare.sh DAMAGED)", {**base, 1: dict(H0, tail="[BF] 7 00ab\n", exitc=3)}, {"a": "DAMAGED", "b": "DAMAGED", "c": "DAMAGED"}),
+            ("RULING: a cut line in the middle (terminated; board_compare.sh DAMAGED)", {**base, 2: dict(H0, midcut=True, exitc=3)}, {"a": "DAMAGED", "b": "DAMAGED", "c": "DAMAGED"}),
+            ("RULING: a cut line in the middle and an unterminated tail", {**base, 2: dict(H0, midcut=True, tail="[BF] 7 00ab", exitc=3)}, {"a": "DAMAGED", "b": "DAMAGED", "c": "DAMAGED"}),
+            ("RULING: a cut tail after fewer than 3,000 good fields (n = 2,500)", {**base, 1: dict(H0, tail="[BF] 7 00ab", n=2500)}, {"a": "FAIL", "b": "FAIL", "c": "FAIL"}),
+            ("RULING: a cut tail and board_compare.sh's output without the note", {**base, 2: dict(H0, tail="[BF] 7 00ab", note=False)}, {"a": "FAIL", "b": "FAIL", "c": "FAIL"}),
+            ("RULING: a terminated last [BH] line that differs in boot 2 (only an unterminated line is set aside)", {**base, 2: dict(H0, bhmut=True, bhmut_k=6)}, {"a": "FAIL", "b": "FAIL", "c": "FAIL"}),
+            ("RULING: a differing [BH] line before an unterminated tail (only the final line is set aside)", {**base, 2: dict(H0, bhmut=True, bhmut_k=6, tail="[BH] 7 7 0 31")}, {"a": "FAIL", "b": "FAIL", "c": "FAIL"}),
         ]
         for name, spec, want in cases:
             caps, cmps = build(spec)

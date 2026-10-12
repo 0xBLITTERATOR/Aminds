@@ -60,6 +60,14 @@
 #   FAIL at [BF] k: the host run has only m F lines               exit 1
 #   DAMAGED at [BF] n: ...    (after comparing the lines before it) exit 3
 #
+# R0542 (Francesco's ruling 2026-10-12, "R0542 riga tagliata: a."; ADR-0080 D14 / ADR-0081 D14 as he read them), cores captures only
+# (a banner with ` smp-cores=on`): the capture's LAST line, if the file does not end with a newline, is the cut of the power-off. It is
+# set aside before every step, and the output says so on a line
+#   cut tail (power-off), not compared: <bytes> bytes, first characters '<...>'
+# and the comparison runs on everything before it. Only the final line, and only when unterminated: a terminated damaged line, a damaged
+# line anywhere else, a lost line and (dropped as above) a NUL stay exactly as they were. A capture without ` smp-cores=on` (R0522's,
+# R0532's) is read exactly as before: this tool's behaviour for it is unchanged.
+#
 # --selftest (R0542, SPEC 4.4): the [BF] step's cases on synthetic captures
 # and a synthetic host manifest built in the script (no ROM, no exporter):
 # the golden set passes with its <u>; a flipped hash digit FAILs with its n;
@@ -80,6 +88,23 @@ OR="${ORACLE:-${ROOT}/build/oracle}"
 
 refuse() { echo "REFUSED: $*"; exit 2; }
 NOTADM=""
+
+# cut_tail FILE (R0542, the ruling above): the unterminated last line of FILE is moved to FILE.tail, FILE keeps everything before it, and
+# the note is printed (status 0); a file that ends with a newline is left alone (status 1). The two lines marked CT-* are the two
+# conditions the ruling gives; mutate_cut_tail.sh drops each of them in a scratch copy and the selftest must fail.
+cut_tail() {
+    local f="$1" last nb first
+    [ -s "${f}" ] || return 1
+    last=$(tail -c 1 "${f}" | od -An -tx1 | tr -d ' \n')
+    [ "${last}" != "0a" ] || return 1                    # CT-UNTERMINATED: only a file that does not end with a newline
+    tail -n 1 "${f}" > "${f}.tail"
+    head -n -1 "${f}" > "${f}.body"                      # CT-LASTONLY: only the final line
+    mv "${f}.body" "${f}"
+    nb=$(wc -c < "${f}.tail" | tr -d ' ')
+    first=$(head -c 40 "${f}.tail" | tr -c '[:print:]' '?')
+    echo "cut tail (power-off), not compared: ${nb} bytes, first characters '${first}'"
+    return 0
+}
 
 # --- 6. R0542 (ADR-0081 D8.5): the [BF] lines of a cores capture ------------
 # bf_step CAP MANIFEST NBH ORACLE SCRATCH -> prints "BF: ..." (status 0), a FAIL line (1) or a DAMAGED line (3); NBH is the number of the
@@ -196,24 +221,46 @@ lost = [x for k, x in enumerate(good) if k != 5]
 cap("lost", BAN_C, body(lost))                                      # [BF] 5 lost: a gap in n
 cap("nobf", BAN_C, body([]))                                        # a cores capture with its [BF] lines removed
 cap("r0522", BAN_0, body([]))                                       # an R0522 capture: no smp-cores=on, no step
+def raw(name, banner, lines, tail):   # the ruling's cases: the lines, then a final piece that may or may not end with a newline
+    open(os.path.join(d, name), "w").write("\n".join([banner] + lines) + "\n" + tail)
+raw("cut", BAN_C, body(good), "[BF] 12 0123abcd")                    # an unterminated cut [BF] tail: set aside, the 12 lines before it compared
+raw("cutnl", BAN_C, body(good), "[BF] 12 0123abcd\n")               # the same tail with its newline: a complete damaged line
+midc = list(good); midc[5] = midc[5][:14]
+raw("cutmid", BAN_C, body(midc), "")                                # a cut line in the middle (terminated): damaged
+pen = list(good[:11]) + [good[11][:14]]
+raw("cut2", BAN_C, body(pen), "[BF] 12 0123abcd")                   # the line before the tail is cut too: only the tail may be set aside
+raw("r0522cut", BAN_0, body([]), "[BF] 12 0123")                    # a non-cores capture with an unterminated tail: read as before, no set-aside
 PYEOF
     SFAIL=0
-    st_case() {   # st_case <name> <want status> <want text>
-        local out rc
+    st_case() {   # st_case <name> <want status> <want text> [<want note: text, or "none">]
+        local out rc note=""
         if ! grep -q ' smp-cores=on' "${ST}/$1"; then out="(no step)"; rc=0
-        else out=$(bf_step "${ST}/$1" "${ST}/host.manifest" 10 "${OR}" "${ST}/w.$1"); rc=$?; fi
-        if [ "${rc}" -eq "$2" ] && printf '%s\n' "${out}" | grep -qF -- "$3"; then echo "  [PASS] selftest $1: ${out}"
+        else
+            cp "${ST}/$1" "${ST}/cut.$1"
+            note=$(cut_tail "${ST}/cut.$1")
+            out=$(bf_step "${ST}/cut.$1" "${ST}/host.manifest" 10 "${OR}" "${ST}/w.$1"); rc=$?
+        fi
+        if [ -n "${4:-}" ]; then
+            if [ "$4" = none ]; then [ -z "${note}" ] || { echo "  [FAIL] selftest $1: a note '${note}' where none is due"; SFAIL=$((SFAIL + 1)); return; }
+            else printf '%s\n' "${note}" | grep -qF -- "$4" || { echo "  [FAIL] selftest $1: note '${note}' (want '$4')"; SFAIL=$((SFAIL + 1)); return; }; fi
+        fi
+        if [ "${rc}" -eq "$2" ] && printf '%s\n' "${out}" | grep -qF -- "$3"; then echo "  [PASS] selftest $1: ${note:+${note}; }${out}"
         else echo "  [FAIL] selftest $1: status ${rc} (want $2), '${out}' (want '$3')"; SFAIL=$((SFAIL + 1)); fi
     }
     echo "=== board_compare.sh --selftest: step 6, the [BF] lines (R0542, ADR-0081 D8.5) ==="
-    st_case golden 0 "BF: 10 lines equal, 2 not compared"
+    st_case golden 0 "BF: 10 lines equal, 2 not compared" none
     st_case flip 1 "FAIL at [BF] 4: board"
     st_case wrong 1 "FAIL at [BF] 6: board"
     st_case damaged 3 "DAMAGED at [BF] 3: its check"
     st_case lost 3 "DAMAGED at [BF] 5: the line carries ordinal 6"
     st_case nobf 3 "DAMAGED at [BF] 0: no valid [BF] line in a cores capture"
     st_case r0522 0 "(no step)"
-    echo "selftest: $((7 - SFAIL)) of 7 cases as declared"
+    st_case cut 0 "BF: 10 lines equal, 2 not compared" "cut tail (power-off), not compared: 16 bytes, first characters '[BF] 12 0123abcd'"
+    st_case cutnl 3 "DAMAGED at [BF] 12: the line after [BF] 11 is not a [BF] line of five fields" none
+    st_case cutmid 3 "DAMAGED at [BF] 5: the line after [BF] 4 is not a [BF] line of five fields" none
+    st_case cut2 3 "DAMAGED at [BF] 11: the line after [BF] 10 is not a [BF] line of five fields" "not compared: 16 bytes"
+    st_case r0522cut 0 "(no step)" none
+    echo "selftest: $((12 - SFAIL)) of 12 cases as declared"
     [ "${SFAIL}" -eq 0 ] && exit 0 || exit 1
 fi
 
@@ -229,6 +276,8 @@ trap 'rm -rf "${TMP}"' EXIT
 # receiver's framing error inserts a NUL (the first sitting's capture, R0522
 # Gate 4); every kept byte stays under the [BH] <check>.
 tr -d '\r\000' < "${CAP}" > "${TMP}/cap"
+# R0542, the ruling in the header: a cores capture's unterminated last line is the cut of the power-off (cores captures only)
+if grep -a -m1 '^=== Aminds IMAGE: ' "${TMP}/cap" | grep -q ' smp-cores=on'; then cut_tail "${TMP}/cap" || true; fi
 
 # --- 1. provenance ------------------------------------------------------
 BAN=$(grep -a -m1 '^=== Aminds IMAGE: ' "${TMP}/cap" || true)
