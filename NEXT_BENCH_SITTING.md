@@ -1,12 +1,94 @@
-# Cosa serve da Francesco — 2026-10-12
+# Cosa serve da Francesco — 2026-10-13
 
-**Una seduta in attesa: la 00000000000000000 (R0542, seduta (b)) — quando vuoi.** È la prima seduta di Denise sul core 1: quattro avvii a freddo con *State of the Art*, il confronto con l'host deciso da uno script. La seduta (c) (il campanello d'allarme, immagine K) verrà dopo: il suo foglio è la sezione 00000000000000000-c, subito sotto la (b), scritto il 2026-10-12 (Gate 3, parte B) — **da fare solo dopo che la (b) ha dato `PASS`**.
+**Una seduta in attesa: la 000000000000000000 (R0542, la nuova coppia W della seduta (b)) — quando vuoi, circa 15 minuti.** Due avvii a freddo con *State of the Art* e la nuova immagine W (profondità 32 e la "trattenuta" del core 1, l'emendamento A1 che hai ratificato il 2026-10-12). Gli avvii H 1 e 2 del 2026-10-12 restano validi e non si rifanno. La seduta (c) è già fatta (PASS, 2026-10-12).
+
+*Prima di questa (2026-10-12):* **Una seduta in attesa: la 00000000000000000 (R0542, seduta (b)) — quando vuoi.** È la prima seduta di Denise sul core 1: quattro avvii a freddo con *State of the Art*, il confronto con l'host deciso da uno script. La seduta (c) (il campanello d'allarme, immagine K) verrà dopo: il suo foglio è la sezione 00000000000000000-c, subito sotto la (b), scritto il 2026-10-12 (Gate 3, parte B) — **da fare solo dopo che la (b) ha dato `PASS`**.
 
 *Prima di questa (2026-10-11):* nessuna seduta in attesa. La 0000000000000000 (R0540, il Frozen Reference misurato sulla scheda) è fatta e letta il 2026-10-11: R0540 è congelata. Le altre sono storia, più la seduta facoltativa R-DN6. **Firmware (V5 di R0540), 2026-10-11: hai confermato "Firmware R0540: lo stesso" (`start4.elf` del 18/06/2026, nessun `armstub*.bin`); V5 regge, R-PROBE-FWREV non scatta.** R0541 (Denise sul core 1, la parte host) non ha richiesto nessuna seduta.
 
 *Prima di questa (2026-10-10):* la 000000000000000 (R0539, il benchmark dell'immagine finale) è fatta e letta: fascia 1, R0539 congelata. La decisione di R0538 ("Go per SMP Substrate") non richiedeva sedute. **Firmware (V5 di R0539), 2026-10-10: Francesco ha confermato che il firmware era lo stesso (`start4.elf` del 18/06/2026, nessun `armstub*.bin`); V5 regge, R-PROBE-FWREV non scatta.** SMP Substrate è chiuso (2026-10-10); *Components on Cores* è aperto (R0540).
 
+## 000000000000000000. R0542: la nuova coppia W della seduta (b) — due avvii, immagine W nuova (quando vuoi, circa 15 minuti) — 2026-10-13
+
+**SEDUTA IN ATTESA.** Sostituisce gli avvii 3 e 4 della sezione (b) qui sotto; gli avvii 1 e 2 (H) di quella sezione sono fatti e restano validi.
+
+**Che cosa e perché.** Il 2026-10-12 la coppia W (avvii 3bis e 4) è risultata **INVALID**: il core 0 aspettava il core 1 a fine quadro (`wws` > 0), ma non ha **mai** aspettato a coda piena (`fqw` = 0). Non era un difetto della scheda: con una coda di 256 righe, su questo titolo la coda non può riempirsi, qualunque cosa faccia il core 1 (il passo più lungo di *State of the Art* chiude 199 righe). Hai deciso (D3 b) un'immagine W nuova e hai ratificato l'emendamento A1 («R0542 A1: A1-Q1 sì a tutti i gruppi; A1-Q2 a; A1-Q4 a.»). La nuova W fa due cose in più, **solo lei**: usa **32** posti della coda invece di 256, e quando vede la coda crescere **trattiene il core 1** finché la coda è piena (oppure finché il core 0 smette di pubblicare per 200 µs, o al massimo 5 ms). Così il core 0 deve finalmente aspettare a coda piena. Le immagini H, C e K e la profondità 256 che hai ratificato non cambiano (l'ho verificato byte per byte). Servono **due avvii a freddo della nuova W**; il verdetto lo calcolano due script con la regola ratificata (sotto), usando anche i tuoi avvii H 1 e 2 del 2026-10-12.
+
+**L'immagine è pronta.** L'ho costruita io il 2026-10-13 con lo script del Gate 3 (`releases/R0542_Denise_Core1_Board/tests/target/build_bench_images.sh 869a9fe7 /home/francesco/projects/Aminds --w2`) da un clone pulito del commit `869a9fe7d276` del ramo `r0542-a1`, con tutti gli avvisi trattati come errori. Lo script ha superato tutti i suoi controlli: le parole del banner (`smp-cores=on cores-fw=on cores-depth=32`), l'identità di build uguale al commit e senza `-dirty`, il controllo W1-W9 del codice del core 1 (18 mutanti presi) e il controllo "nessun `wfe` sul percorso del core 0" (16 mutanti presi). Nella stessa sede ho messo gli strumenti di confronto **di questa immagine** (`build-r0542-w2-cmp/`): servono a me dopo la seduta. **Le vecchie directory (`build-r0542-w-sota` e le altre) non vanno usate e non le ho toccate.** Il file `config.txt` sulla scheda resta com'è.
+
+| avvio | immagine | kernel da copiare come `kernel8.img` | byte | sha256 | disco in `/aminds/disks/` | cattura | fermati a |
+|---|---|---|---|---|---|---|---|
+| **W2-1** | **W nuova** | `/home/francesco/projects/Aminds/build-r0542-w2-sota/kernel8.img` | 942 080 | `20e95de417a44d2c…` | `State of the Art (Spaceballs).adf` | `r0542_w2_1.log` | **3.100 righe `[BH]`** (o 205 s) |
+| **W2-2** | **W nuova** | lo stesso | 942 080 | `20e95de417a44d2c…` | lo stesso | `r0542_w2_2.log` | **3.100 righe `[BH]`** (o 205 s) |
+
+Lo sha256 completo: `20e95de417a44d2cfdc517ac2f11b954ccab9f19a67bb424ec74416c60f80eac` (anche in `/home/francesco/projects/Aminds/build-r0542-w2-sota/bench_images_r0542_w2.txt`). Prima di copiare il kernel, se vuoi, controlla le prime cifre con `sha256sum <file>`. **Attenzione:** il nome dentro l'immagine è ancora `r0542-bench-w`, come la vecchia; si riconosce dal banner, che ora contiene **`cores-depth=32`**: se nella prima riga della cattura (`=== Aminds IMAGE: r0542-bench-w [...]`) non c'è `cores-depth=32`, hai copiato il kernel vecchio: fermati e dimmelo (gli script rifiutano comunque una cattura senza quella parola, come «an old W image»).
+
+**Una previsione, scritta prima della seduta** (ADR-0081 A1 D22.2): su **entrambi** gli avvii mi aspetto `fqw` > 0 (fra le migliaia e le decine di migliaia) e `wws` > 0 (vicino a `ww`), `fqt` diverso da zero, e le righe `[BH]` uguali a quelle dei tuoi avvii H. Se `fqw` restasse 0, vorrebbe dire che sulla scheda il core 0 è più lento, rispetto al core 1, di quanto la trattenuta tollera (lo dice l'emendamento, Context 4): la coppia sarebbe di nuovo INVALID e te lo porterei così com'è. È solo una previsione: il verdetto lo dà la regola.
+
+**Collegamenti e alimentazione** (come il 2026-10-12):
+- Filo RX dell'adattatore sul Pi GPIO14 (pin 8). **Masse comuni:** Pi pin 6 e massa dell'adattatore.
+- Il Pi dal suo alimentatore; HDMI collegato come sempre.
+- **Non toccare niente durante le prove.** Il Pico, la tastiera, il mouse e il joystick non servono: se sono collegati, nessun tasto, niente mouse, niente joystick.
+
+**La scheda SD:**
+- In `/aminds/disks/` deve esserci **solo** `State of the Art (Spaceballs).adf`, con esattamente questo nome, per tutti e due gli avvii. Gli altri dischi nella cartella `parcheggio`.
+- Il firmware è quello delle ultime sedute: nessun `armstub*.bin`, `start4.elf` del 18/06/2026. **Se l'hai aggiornato, dimmelo prima.** Dopo ti chiederò di confermarlo.
+
+**Quando fermarsi.** Come nella (b): **non** si guarda il `t=`, si contano le righe `[BH]` della cattura. In un secondo terminale:
+
+```sh
+watch -n 5 "grep -ac '^\[BH\]' /home/francesco/projects/Aminds/logs/r0542_w2_1.log"
+```
+
+(per il secondo avvio il nome diventa `r0542_w2_2.log`). **Fermati appena il numero arriva ad almeno 3.100.** Limite di tempo: **mai più di 205 secondi dall'accensione** (cronometro fatto partire quando ridai corrente). Mi aspetto 3.100 righe in circa 77–79 secondi di quadri più l'avvio (la vecchia W andava a 24,9 ms per quadro, la trattenuta aggiunge circa mezzo millisecondo): ben prima di 205 secondi. Se a 205 secondi le righe sono meno di 3.100, fermati lo stesso e dimmelo: con meno di 3.000 quadri l'avvio non passa.
+
+**La cattura, ogni volta con il nome della tabella.** Aprila prima di accendere e chiudila dopo lo spegnimento. Va bene in tutti e due i modi:
+
+```sh
+stty -F /dev/ttyUSB0 115200 raw -echo
+cat /dev/ttyUSB0 | tee /home/francesco/projects/Aminds/logs/r0542_w2_1.log
+```
+
+oppure **picocom, esattamente come l'hai usato il 2026-10-12** (115200 baud, `/dev/ttyUSB0`), salvando la cattura con il nome della tabella: per la tua decisione D1 («R0542 seduta b: D1 a») le righe di picocom stesso, all'inizio e alla fine, le tolgono gli strumenti; non serve fare niente a mano.
+
+**Per ogni avvio:**
+1. Con la scheda sul PC, controlla che in `/aminds/disks/` ci sia solo il disco della tabella e copia il kernel **nuovo** come `kernel8.img`.
+2. Apri la cattura (con il nome dell'avvio) e il conteggio `watch` nel secondo terminale.
+3. **Avvio a freddo:** stacca l'alimentatore, aspetta 5 secondi, riattaccalo, e fai partire il cronometro.
+4. La demo parte da sola. **Non toccare niente.** (Lo schermo non si giudica, ma se vedi qualcosa di strano dimmelo.)
+5. Quando il conteggio arriva ad almeno **3.100** (o a 205 secondi, se viene prima), stacca l'alimentatore e chiudi la cattura (Ctrl-C, o l'uscita di picocom come il 2026-10-12), poi il `watch`.
+
+**Cosa è normale.** Come il 2026-10-12: una riga `[SMP] cores 1-3 arrived 3/3 … core0-fp=ok …`, poi righe `[BH]` e `[BF]` (due per quadro), e ogni 5 secondi una riga di stato che finisce con ` cores: kind=w fqw=… ww=… wws=… …`. **La differenza attesa:** ora il numero dopo `fqw=` dovrebbe crescere (il 2026-10-12 restava 0). A `t=60s` il pezzo ` cores: …` finisce su una riga da solo dopo il blocco `[R0454 KS] D8 …`: è normale.
+
+**Che cosa ferma la seduta — fermati e dimmelo, non ripetere l'avvio.** La macchina è deterministica: una ripetizione nasconderebbe la prova. Sono un fermati-e-dimmelo: una riga che comincia con `FATAL`, un `WARNING`, un `[FAIL]`, un blocco (le righe `[BH]` smettono di crescere), una cattura vuota o che finisce dopo `[BOOT] 3`, la mancanza della riga `[SMP] cores 1-3 arrived 3/3 … core0-fp=ok …`, un banner senza `cores-depth=32`. **Una riga `FATAL cores-stall wait=fq …` sarebbe la prima volta in assoluto che l'attesa a coda piena gira sulla scheda e si blocca:** è la cosa più importante che la seduta possa trovare; la porto a te con la cattura (la regola R-Q3-RETURN, ratificata) e con l'analisi di chi l'ha causata, l'attesa o la trattenuta (l'emendamento dice che anche questo fa parte della scoperta), e mi fermo lì.
+
+**Che cosa si ripete — solo su mia indicazione, dopo aver letto le catture, e se lo decidi tu:** una cattura danneggiata (un byte perso, un'interruzione), il disco o il kernel sbagliati. Una cattura danneggiata non si aggiusta a mano: si ripete l'avvio. Una riga tagliata dallo spegnimento alla fine **non** è un danno (la tua regola «R0542 riga tagliata: a.»). **Una coppia W con `fqw` = 0 o `wws` = 0 è INVALID, non un errore tuo:** la riporto così com'è e decidi tu.
+
+**Gli avvii H del 2026-10-12 restano.** Gli avvii 1 e 2 (`logs/r0542_1_h.log`, `logs/r0542_2_h.log`) sono validi (`PASS over 3155` e `3168` quadri, con D1) e **non si rifanno**. I vecchi avvii W (`r0542_3_w.log`, danneggiato; `r0542_3bis_w.log`; `r0542_4_w.log`) sono **ritirati** e restano solo come documentazione: gli script ora li rifiutano («an old W image»).
+
+**La regola che decide, esattamente come l'hai ratificata** (ADR-0080 D14, ripresa senza cambiamenti da ADR-0081 D14; la tua «A-Q3 c» del 2026-10-12; l'emendamento A1 non cambia la regola, A1 D22.1):
+
+> *"Sitting (b): the hash image, State of the Art, two cold boots to at least 3,000 fields; PASS iff `board_compare.sh` prints `PASS over n fields` with n >= 3,000 on each, the two boots' `[BH]` lines are identical over the common prefix, no `FATAL` or `WARNING`, and every `[BF]` equals the host's frame hash; plus a forced-wait pair of boots (a fixed-LFSR delay before each replay, uniform in [0, 2^17) cycles, so that core 1 is the slower side and `fq` and `ww` run thousands of times) that must show the same stream and `fqw` > 0 and `ww` > 0 (a pair that never waited is INVALID, not a pass)."*
+>
+> **A-Q3 = (c):** la coppia W è valida solo se, nell'ultima riga di stato valida di **ciascun** avvio W, `fqw` > 0 **e** `wws` > 0. "Ogni `[BF]`" si legge come ogni `[BF]` che lo script dell'host determina (A-Q1 (lxxvi)).
+>
+> **A1 D22.1 (ratificato il 2026-10-12):** *"The rule is not changed: the pair is valid only if the last valid status line of each W boot shows `fqw > 0` and `wws > 0`; the stream equals boots 1-2's over the common prefix; `n >= 3,000` on each of boots 1-4 (as `cores_sitting_rule.py b` implements it and ADR-0081 D14.6 applies it); no `FATAL` or `WARNING`; every `[BF]` the host script determines equal. A pair for which either counter is 0 is INVALID, not a pass."* **A1 D21.2:** gli script richiedono ` cores-depth=32` nel banner di un avvio W e rifiutano una cattura W senza (una vecchia immagine W).
+
+In parole semplici: ciascuno dei due nuovi avvii deve dare `PASS` su almeno 3.000 quadri nel confronto con l'host, con tutte le righe `[BF]` uguali; le loro righe `[BH]` devono essere identiche a quelle dei tuoi avvii H 1 e 2 fin dove arrivano tutte; nessun `FATAL` né `WARNING`; e in entrambi il core 0 deve aver aspettato davvero **a coda piena** (`fqw` > 0) **e a fine quadro** (`wws` > 0). Se tutto vale, la seduta (b) è **PASS** nel suo insieme (H 1-2 più la nuova coppia W). Se il confronto trova una differenza: **FAIL**. Se uno dei due contatori è 0: **INVALID**.
+
+**Riga tagliata e picocom:** come nella (b) qui sotto («R0542 riga tagliata: a.» e «D1 a»): un'ultima riga incompleta per lo spegnimento si mette da parte e lo si scrive; le righe di picocom stesso all'inizio e alla fine non sono output della scheda.
+
+**Dopo:** rimetti i tuoi dischi dalla cartella `parcheggio`. Dimmi:
+- che le due catture sono in `logs/` (`r0542_w2_1.log`, `r0542_w2_2.log`);
+- se hai cambiato qualcosa sulla scheda o nel firmware, e **conferma il firmware** (`start4.elf` del 18/06/2026, nessun `armstub*.bin`) con parole tue: le riporto così come sono;
+- se hai usato `cat | tee` o picocom;
+- se vuoi (non si giudica): se lo schermo o l'audio ti sono sembrati diversi dal solito.
+
+Poi la sessione, sull'host: per ciascuna **nuova** cattura `REFEXPORT_NEW=build-r0542-w2-cmp/refexport_new ORACLE=build-r0542-w2-cmp/oracle bash tools/board_compare_exit.sh <cattura> <ROM> "<il disco>" > <risultato>` (gli strumenti della **nuova** immagine: la sua identità è `869a9fe7…`, e `board_compare.sh` rifiuta un'identità diversa — l'ho provato: con questi strumenti la vecchia cattura `r0542_3bis_w.log` viene rifiutata); per gli avvii H valgono i risultati del 2026-10-12 fatti con `build-r0542-cmp/` (identità `63fee210…`: due coppie di strumenti, una per identità, come dice A1 D22.6); `bash tests/check_cores_log_grammar.sh <cattura>`; poi `python3 -I -B releases/R0542_Denise_Core1_Board/tests/host/cores_sitting_rule.py b logs/r0542_1_h.log logs/r0542_2_h.log logs/r0542_w2_1.log logs/r0542_w2_2.log <i quattro risultati>` e il secondo lettore `cores_sitting_rule_b2.sh` con gli stessi argomenti, che devono dare lo stesso verdetto. Il ROM e il disco si leggono dove sono, mai copiati. Ti porto il verdetto (`PASS`, `FAIL`, `INVALID` o `DAMAGED`), le righe `PASS over …` e `BF: …` dei due nuovi avvii, e per ciascuno `fqw`, `ww`, `wws`, `fqt` e `fqt / fqw` (registrati, non giudicati). **La sessione si ferma a questo foglio.**
+
 ## 00000000000000000. R0542: Denise sul core 1, la seduta (b) — la scheda contro l'host, con il core 1 al lavoro (quando vuoi, circa 25 minuti) — 2026-10-12
+
+> **2026-10-13:** gli avvii 1 e 2 (H) di questa sezione sono fatti e validi (D1 a). Gli avvii 3 e 4 (W) sono **sostituiti** dalla sezione 000000000000000000 qui sopra (la nuova immagine W, emendamento A1); le righe che seguono, sugli avvii 3 e 4 e sulla vecchia immagine W, restano come erano e non vanno più usate.
 
 **Che cosa e perché.** Da oggi, nelle immagini di questa seduta, il disegno dello schermo (Denise) non lo fa più il core 0: lo fa il **core 1**, in parallelo. Questa è la prima volta che il core 1 esegue codice C sulla scheda. La seduta (b) serve a una cosa sola: **dimostrare che la scheda, così, calcola esattamente quello che calcola l'host**, riga per riga e quadro per quadro. Quattro avvii a freddo con *State of the Art*: due con l'immagine **H** (quella normale con l'hash) e due con l'immagine **W** (la stessa, ma il core 1 viene rallentato apposta prima di ogni riga, così il core 0 è costretto ad aspettarlo: è la prova che le attese funzionano anche sulla scheda). Il verdetto non lo do io a mano: lo calcola uno script con la regola ratificata da te (sotto, parola per parola), e un secondo lettore indipendente lo ripete.
 
@@ -72,10 +154,12 @@ In parole semplici: su ciascuno dei quattro avvii il confronto con l'host deve d
 - se hai cambiato qualcosa sulla scheda o nel firmware, e **conferma il firmware** (`start4.elf` del 18/06/2026, nessun `armstub*.bin`), con parole tue: le riporto così come sono;
 - se vuoi (non si giudica): se lo schermo o l'audio ti sono sembrati diversi dal solito.
 
-Poi la sessione, sull'host, per ciascuna cattura esegue `REFEXPORT_NEW=build-r0542-cmp/refexport_new ORACLE=build-r0542-cmp/oracle bash tools/board_compare.sh <cattura> <ROM> "<il disco>"` (il ROM e il disco letti dove sono, mai copiati) e `bash tests/check_cores_log_grammar.sh <cattura>`, poi `python3 -I -B releases/R0542_Denise_Core1_Board/tests/host/cores_sitting_rule.py b <le quattro catture> <i quattro risultati>` e il secondo lettore `cores_sitting_rule_b2.sh` con gli stessi argomenti, che devono dare lo stesso verdetto. Ti porto il verdetto (`PASS`, `FAIL`, `INVALID` o `DAMAGED`), le quattro righe `PASS over …` e `BF: …` e, per le W, i numeri `fqw`, `ww`, `wws`. La seduta (c), quella del campanello d'allarme con l'immagine K, viene dopo: la parte B di R0542 non è ancora costruita.
+Poi la sessione, sull'host, per ciascuna cattura esegue `REFEXPORT_NEW=build-r0542-cmp/refexport_new ORACLE=build-r0542-cmp/oracle bash tools/board_compare_exit.sh <cattura> <ROM> "<il disco>" > <risultato>` (la riga `EXIT n` la scrive lo script, non io a mano: è esattamente ciò che i due lettori leggono) (il ROM e il disco letti dove sono, mai copiati) e `bash tests/check_cores_log_grammar.sh <cattura>`, poi `python3 -I -B releases/R0542_Denise_Core1_Board/tests/host/cores_sitting_rule.py b <le quattro catture> <i quattro risultati>` e il secondo lettore `cores_sitting_rule_b2.sh` con gli stessi argomenti, che devono dare lo stesso verdetto. Ti porto il verdetto (`PASS`, `FAIL`, `INVALID` o `DAMAGED`), le quattro righe `PASS over …` e `BF: …` e, per le W, i numeri `fqw`, `ww`, `wws`. **D1 (2026-10-12, «R0542 seduta b: D1 a»):** il testo di picocom stesso (le 26 righe d'intestazione all'inizio e le righe «Terminating…», «Skipping tty reset…», «Thanks for using picocom» alla fine) non è output della scheda: gli strumenti lo tolgono, solo se identico e solo all'inizio e alla fine del file, e dicono «picocom header/trailer removed (not board output)»; poi vale la regola della riga tagliata come prima. Il nuovo paio W (D3 b) verrà con un foglio suo; la seduta (c) viene dopo, solo se la (b) dà PASS.
 
 ## 00000000000000000-c. R0542: Denise sul core 1, la seduta (c) — il campanello d'allarme, immagine K (circa 30 minuti) — 2026-10-12
 
+> **Il 2026-10-12 Francesco ha autorizzato, con le parole «R0542: seduta c prima della b: sì.», che questa seduta (c) si faccia PRIMA che la (b) dia `PASS`** (eccezione registrata all'ordine S-1: i boot H e il boot 3bis hanno già mostrato la scheda calcolare esattamente come l'host; alla (b) manca solo la prova dell'attesa a coda piena, che con questi titoli non scatta). Le righe che seguono, scritte prima di questa autorizzazione, restano come erano.
+>
 > **ATTENZIONE: DA FARE SOLO DOPO CHE LA SEDUTA (b), QUI SOPRA, HA DATO `PASS`.** Prima la (b), poi io leggo le catture e ti porto il verdetto; solo se è `PASS` si fa questa. **Se la (b) dà `FAIL`, `INVALID` o `DAMAGED`, questa seduta NON si fa** (si torna prima alla (b)). Questo foglio è scritto adesso (Gate 3, parte B, 2026-10-12) perché sia pronto; stasera la seduta in attesa resta la (b).
 
 **Che cosa e perché.** È la seduta che decide il milestone: il **campanello d'allarme** (la regola che hai ratificato con ADR-0077 D4 e ADR-0079 D5.4). Nell'immagine **K** il lavoro di Denise passa, quadro per quadro, dal core 0 al core 1 e ritorno, secondo una tabella fissa (`SSPSSPSSPSSPPPPP`: **S** = Denise sul core 0 come oggi, **P** = Denise sul core 1). L'immagine misura, nella fase più pesante di *Capricorn One* (le finestre `t=185`, `190`, `195`, `200`), quanti cicli costa al core 0 ogni riga di schermo quando Denise è sul core 1: è il numero `T` dei quadri P. **Il limite è `T` <= 96.450 cicli** (cioè `ratio` 100: il tempo reale). Ogni 5 secondi, dopo la solita riga di stato, l'immagine stampa tre righe nuove `[CK]` con i suoi contatori; il verdetto lo calcola uno script con la regola ratificata da te (sotto, parola per parola), e un secondo lettore indipendente lo ripete. **È anche la prima volta che il core 1 programma il suo contatore di prestazioni (la PMU)**: se non risponde, lo script lo scrive come "void"; non è un errore della seduta e non cambia il verdetto.
