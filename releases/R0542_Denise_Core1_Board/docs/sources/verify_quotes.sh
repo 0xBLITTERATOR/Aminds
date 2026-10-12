@@ -183,7 +183,9 @@ checkf golden_framelines.out 'workbench_13: F lines 6000, frame_lines not 312/31
 echo "=== git facts ==="
 checkg "the base commit is an ancestor of HEAD" merge-base --is-ancestor "$BASE" HEAD
 checkg "no tracked file of src, include, tools, tests, reference, docs/adr or the root CMakeLists.txt differs from HEAD" diff --quiet HEAD -- src include tools tests reference docs/adr CMakeLists.txt
-checkg "the base's src, include, tools, tests, reference, docs/adr equal HEAD's (no commit by this Gate)" diff --quiet "$BASE" HEAD -- src include tools tests reference docs/adr CMakeLists.txt
+# 2026-10-12 (ADR-0081 ratification): this Gate 0 fact is about the Gate 0 commit (5597a019), not a moving HEAD;
+# the ratification edits docs/adr and Gate 3 edits src by design.
+checkg "the base's src, include, tools, tests, reference, docs/adr equal the Gate 0 commit's (no commit by this Gate)" diff --quiet "$BASE" 5597a019 -- src include tools tests reference docs/adr CMakeLists.txt
 
 echo
 if [ "$FAIL" -eq 0 ]; then echo "ALL QUOTATIONS PRESENT ($N checks)"; else echo "SOME QUOTATIONS MISSING ($N checks)"; exit 1; fi
