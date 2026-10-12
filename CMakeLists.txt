@@ -4507,6 +4507,10 @@ add_custom_target(verify
     COMMAND $<TARGET_FILE:test_cores_bf_e2e>
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0542 mutate_bf.sh - the mutants of the BF tests, two declared equivalents counted apart..."
     COMMAND bash ${R0542_TESTS}/mutate_bf.sh
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0542 the cores capture grammar selftest - the H and W parts, ADR-0081 D7..."
+    COMMAND bash ${CMAKE_SOURCE_DIR}/tests/check_cores_log_grammar.sh --selftest
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0542 the sitting b rule selftest - A-Q3 c, the second reader agreeing, ADR-0081 D14..."
+    COMMAND python3 -I -B ${R0542_TESTS}/cores_sitting_rule.py --selftest
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0461 display window - the presented rectangle vs the model own gate, ADR-0058 D7..."
     COMMAND $<TARGET_FILE:test_display_window>
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0461 window single-spelling check - the four numbers live once, in am_chipset.h..."
