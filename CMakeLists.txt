@@ -3801,6 +3801,18 @@ target_include_directories(test_bf_routine PRIVATE tools/refexport src/hal/rpi4)
 target_link_libraries(test_bf_routine PRIVATE aminds_machine)
 target_compile_definitions(test_bf_routine PRIVATE AM_CORES_FRAME_HASH=1)
 add_test(NAME r0542_bf_routine COMMAND test_bf_routine)
+# test_cores_bf_e2e: a cores-schedule test (it links tools/refexport/rx_cores.c, the host worker, with the replay wraps), so it carries
+# R0541's test_cores_ prefix - check_cores_structure.sh CS10 allows the wraps on the cores tests and refexport_cores only
+r0541_rx_test(test_cores_bf_e2e ${R0542_TESTS}/test_bf_e2e.c aminds_machine_cores "${R0541_FLAGS_cores}")
+target_sources(test_cores_bf_e2e PRIVATE src/hal/am_input_port.c src/hal/am_input_record.c src/hal/rpi4/board_hash.c)
+target_include_directories(test_cores_bf_e2e PRIVATE src/hal/rpi4 ${AMINDS_BUILD_IDENTITY_DIR})
+target_compile_definitions(test_cores_bf_e2e PRIVATE AM_CORES_FRAME_HASH=1
+    R0542_TOOL="${CMAKE_SOURCE_DIR}/tools/board_compare.sh"
+    R0542_REFEXPORT_NEW="$<TARGET_FILE:refexport_new>"
+    R0542_ORACLE="$<TARGET_FILE:oracle>")
+add_dependencies(test_cores_bf_e2e refexport_new oracle aminds_build_identity)
+add_test(NAME r0542_bf_e2e COMMAND test_cores_bf_e2e)
+add_test(NAME r0542_board_compare_selftest COMMAND ${CMAKE_COMMAND} -E env ORACLE=$<TARGET_FILE:oracle> bash ${CMAKE_SOURCE_DIR}/tools/board_compare.sh --selftest)
 add_test(NAME r0542_observation_7c_mutants COMMAND bash ${R0542_TESTS}/mutate_observation_7c.sh)
 # the real assembly worker on the host (SPEC 2.3; R-HOST-ASM): only an aarch64 host assembles smp_den_worker.S; elsewhere the test prints
 # SKIPPED. Two configure-time copies, each with its substitutions counted (a drifted source stops the configure instead of testing
@@ -4489,6 +4501,12 @@ add_custom_target(verify
     COMMAND bash ${R0542_TESTS}/mutate_observation_7c.sh
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0542 the BF routine against the exporter on_line, ADR-0081 D8.6..."
     COMMAND $<TARGET_FILE:test_bf_routine>
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0542 board_compare.sh selftest - step 6, the BF lines, ADR-0081 D8.5..."
+    COMMAND ${CMAKE_COMMAND} -E env ORACLE=$<TARGET_FILE:oracle> bash ${CMAKE_SOURCE_DIR}/tools/board_compare.sh --selftest
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0542 the BF end to end test - the H stage loop through board_compare.sh, 3,100 fields, two titles and run R, serial and cores, ADR-0081 D8.8..."
+    COMMAND $<TARGET_FILE:test_cores_bf_e2e>
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0542 mutate_bf.sh - the mutants of the BF tests, two declared equivalents counted apart..."
+    COMMAND bash ${R0542_TESTS}/mutate_bf.sh
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0461 display window - the presented rectangle vs the model own gate, ADR-0058 D7..."
     COMMAND $<TARGET_FILE:test_display_window>
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0461 window single-spelling check - the four numbers live once, in am_chipset.h..."
@@ -4610,5 +4628,5 @@ add_custom_target(verify
             test_irq_level test_irq_level_ref test_irq_chain test_irq_chain_ref
             test_irq_copper test_irq_copper_ref test_cores_fa test_cores_layout test_cores_queue test_cores_queue_check test_cores_merge test_cores_reset test_cores_stall test_cores_teardown test_cores_mark test_cores_sinks test_cores_switch test_cores_live test_cores_live_outline test_cores_live_plain test_cores_live_tsan test_cores_teardown_tsan test_cores_wake_lat
             test_lost_pred test_lost_pred_ref test_lost_run test_lost_run_ref
-            test_bf_routine test_den_worker_asm
+            test_bf_routine test_cores_bf_e2e test_den_worker_asm refexport_new oracle
 )

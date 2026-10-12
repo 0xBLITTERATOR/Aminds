@@ -32,6 +32,21 @@
 #   5. exactly the first n fields are compared by index (frame, first serial,
 #      barriers, fold).
 #
+#   6. R0542 (ADR-0081 D8.5, RATIFIED by Francesco 2026-10-12, "R0542: A-Q1 sì a tutti i gruppi; A-Q2 a;
+#      A-Q3 c."; ADR-0080 D15.3 and ADR-0070 D4 as amended) - ONLY for a capture
+#      whose banner holds ` smp-cores=on` (every earlier capture takes no new
+#      step and prints exactly what it printed): the [BF] lines. A line is
+#      VALID if it has five fields ([BF], n, a 16-hex hash, a decimal lines, a
+#      16-hex check), its check is `oracle fnv` of its text before the last
+#      space, and its n is the next ordinal from 0; the first invalid one ends
+#      the run (DAMAGE), and zero valid [BF] lines is damage too. The valid
+#      lines that precede, in capture order, the last valid [BH] line (the one
+#      step 5 compares last) are compared by n with fields 3 (frame_hash) and 6
+#      (frame_lines) of the host manifest's F line n; those after it are not
+#      determined by the host script and are counted, not compared (read as
+#      ADR-0080 D14's "every [BF] equals the host's frame hash": every [BF] the
+#      host script determines, ADR-0081 D8.5, N1).
+#
 # OUTPUT, one verdict:
 #   PASS over n fields[, comparison stopped at [BK] at field F]   exit 0
 #   FAIL at field k: ...      (a blocking defect, ADR-0070 D6)     exit 1
@@ -39,6 +54,18 @@
 # and, when damage ended the run of valid lines, a line
 #   DAMAGED at field k: ...   before the verdict over 0..k-1;      exit 3
 #                             (exit 1 if that comparison FAILs)
+# R0542 (step 6, cores captures only): before the PASS line, one line
+#   BF: <k> lines equal, <u> not compared
+#   FAIL at [BF] n: board <hash> <lines>, host <hash> <lines>     exit 1
+#   FAIL at [BF] k: the host run has only m F lines               exit 1
+#   DAMAGED at [BF] n: ...    (after comparing the lines before it) exit 3
+#
+# --selftest (R0542, SPEC 4.4): the [BF] step's cases on synthetic captures
+# and a synthetic host manifest built in the script (no ROM, no exporter):
+# the golden set passes with its <u>; a flipped hash digit FAILs with its n;
+# a planted wrong colour word FAILs; a damaged byte, a lost line and a
+# cores capture without [BF] lines are DAMAGED, never FAIL; an R0522
+# capture (no smp-cores=on) takes no step. Exit 0 iff every case holds.
 #
 # Environment: REFEXPORT_NEW, ORACLE (default build/refexport_new,
 # build/oracle); AMINDS_BOARD_COMPARE_ALLOW_DIRTY=1 accepts a dirty build for
@@ -53,6 +80,143 @@ OR="${ORACLE:-${ROOT}/build/oracle}"
 
 refuse() { echo "REFUSED: $*"; exit 2; }
 NOTADM=""
+
+# --- 6. R0542 (ADR-0081 D8.5): the [BF] lines of a cores capture ------------
+# bf_step CAP MANIFEST NBH ORACLE SCRATCH -> prints "BF: ..." (status 0), a FAIL line (1) or a DAMAGED line (3); NBH is the number of the
+# capture's valid [BH] lines (step 2's n): the [BF] lines compared are the valid ones before the NBH-th [BH] line, in capture order.
+bf_step() {
+    local cap="$1" man="$2" nbh="$3" ora="$4" d="$5" nbf k u dmg why fl
+    mkdir -p "${d}/bf"
+    # every [BF] line in capture order: its index among the [BF] lines, whether it precedes the nbh-th [BH] line, its field count and
+    # fields; its text before the last space goes to bf/pre.<i> for oracle fnv (the way step 2 makes pre.j for [BH])
+    awk -v d="${d}/bf" -v nbh="${nbh}" '
+        BEGIN { i = 0; h = 0 }
+        /^\[BH\] / { h++; next }
+        /^\[BF\] / {
+            n = split($0, f, " "); pre = $0; sub(/ [^ ]*$/, "", pre)
+            printf "%s", pre > (d "/pre." i); close(d "/pre." i)
+            printf "%d %d %d %s %s %s %s\n", i, (h < nbh ? 1 : 0), n, (n >= 2 ? f[2] : "-"), (n >= 3 ? f[3] : "-"), (n >= 4 ? f[4] : "-"), (n >= 5 ? f[5] : "-") > (d "/meta")
+            i++
+        }
+        END { close(d "/meta") }
+    ' "${cap}"
+    [ -f "${d}/bf/meta" ] || : > "${d}/bf/meta"
+    nbf=$(wc -l < "${d}/bf/meta")
+    if [ "${nbf}" -gt 0 ]; then
+        for ((k = 0; k < nbf; k++)); do printf '%s\n' "${d}/bf/pre.${k}"; done | xargs -d '\n' "${ora}" fnv > "${d}/bf/fnv" \
+            || { echo "REFUSED: oracle fnv failed on the capture's [BF] lines"; return 2; }
+    else
+        : > "${d}/bf/fnv"
+    fi
+    # the run of valid lines, the comparison of those before the last valid [BH], the count of those after it
+    grep '^F ' "${man}" | awk '{ print $3, $6 }' > "${d}/bf/host"
+    paste -d ' ' "${d}/bf/meta" "${d}/bf/fnv" | awk -v hostf="${d}/bf/host" '
+        BEGIN { nh = 0; while ((getline l < hostf) > 0) { split(l, x, " "); hh[nh] = x[1]; hl[nh] = x[2]; nh++ }
+                v = 0; cmp = 0; after = 0; dmg = ""; fail = "" }
+        {
+            i = $1; before = $2; nf = $3; n = $4; hs = $5; ln = $6; chk = $7; fnv = $8
+            if (nf != 5 || n !~ /^[0-9]+$/ || hs !~ /^[0-9a-f]{16}$/ || ln !~ /^[0-9]+$/ || chk !~ /^[0-9a-f]{16}$/) { dmg = "DAMAGED at [BF] " v ": the line after [BF] " (v - 1) " is not a [BF] line of five fields"; exit }
+            if (chk != fnv) { dmg = "DAMAGED at [BF] " v ": its check " chk " is not the text'"'"'s " fnv; exit }
+            if (n + 0 != v) { dmg = "DAMAGED at [BF] " v ": the line carries ordinal " n " (a lost or repeated line)"; exit }
+            if (before) {
+                if (v >= nh) { fail = "FAIL at [BF] " v ": the host run has only " nh " F lines"; exit }
+                if (hs != hh[v] || ln + 0 != hl[v] + 0) { fail = "FAIL at [BF] " v ": board " hs " " ln ", host " hh[v] " " hl[v]; exit }
+                cmp++
+            } else after++
+            v++
+        }
+        END {
+            if (fail != "") { print "F " fail; exit }
+            if (dmg == "" && v == 0) dmg = "DAMAGED at [BF] 0: no valid [BF] line in a cores capture"
+            if (dmg != "") { print "D " dmg " - [BF] 0.." (v - 1) " valid, " cmp " compared equal"; exit }
+            print "P BF: " cmp " lines equal, " after " not compared"
+        }' > "${d}/bf/verdict"
+    case "$(cut -c1 "${d}/bf/verdict")" in
+        P) cut -c3- "${d}/bf/verdict"; return 0;;
+        F) cut -c3- "${d}/bf/verdict"; return 1;;
+        D) cut -c3- "${d}/bf/verdict"; return 3;;
+    esac
+    echo "REFUSED: the [BF] step produced no verdict"; return 2
+}
+
+# --selftest (R0542, SPEC 4.4): the [BF] step on synthetic captures built here, against a synthetic host manifest; the hashes of the
+# synthetic rows are computed here (FNV-1a 64 over (vpos, units, colour[units]) as refexport.c folds them) and the check words by the
+# same oracle fnv the step uses (ORACLE, default build/oracle).
+if [ "${1:-}" = "--selftest" ]; then
+    [ -x "${OR}" ] || { echo "REFUSED: no oracle at ${OR} (set ORACLE)"; exit 2; }
+    ST="$(mktemp -d "${TMPDIR:-/tmp}/board_compare_st.XXXXXX")" || exit 2
+    trap 'rm -rf "${ST}"' EXIT
+    python3 -I -B - "${ST}" <<'PYEOF' || { echo "REFUSED: the synthetic captures could not be built"; exit 2; }
+import struct, sys, os
+d = sys.argv[1]
+def fnv(h, b):
+    for x in b:
+        h ^= x; h = (h * 0x100000001b3) & 0xFFFFFFFFFFFFFFFF
+    return h
+INIT = 0xcbf29ce484222325          # FNV-1a's offset basis: the check word's, as [BH]'s
+FRAME_INIT = 1469598103934665603  # the exporter's frame hash starts here (refexport.h RX_FNV_INIT), and so does the board's
+def field(k, wrong=False):
+    """a synthetic field k: rows of varying units (1..456, then 908), a row at vpos 0, one with the RESET flag (vpos taken as 0)"""
+    h, n = FRAME_INIT, 0
+    rows = [(0, 1 + (k % 7), 0)] + [(v, 1 + ((v * 37 + k) % 456), 1 if v == 100 else 0) for v in range(1, 40)] + [(40, 908, 0)]
+    for (vpos, units, flags) in rows:
+        col = [((vpos * 131 + i * 7 + k) & 0xFFF) for i in range(units)]
+        if wrong and vpos == 20 and units > 3:
+            col[3] ^= 0x001                                   # one wrong colour word
+        vp = 0 if flags & 1 else vpos
+        h = fnv(h, struct.pack("<H", vp)); h = fnv(h, struct.pack("<H", units)); h = fnv(h, b"".join(struct.pack("<H", c) for c in col)); n += 1
+    return h, n
+def bf(i, h, n):
+    t = "[BF] %d %016x %d" % (i, h, n)
+    return t + " %016x" % fnv(INIT, t.encode())
+host = [field(k) for k in range(12)]
+with open(os.path.join(d, "host.manifest"), "w") as f:
+    f.write("# aminds refexport v1\ncolumns F field frame_hash audio_hash samples lines same_as_previous\n")
+    for k, (h, n) in enumerate(host):
+        f.write("F %d %016x %016x 0 %d 0\n" % (k, h, 0xcbf29ce484222325, n))   # the audio hash is not read by step 6
+BAN_C = "=== Aminds IMAGE: r0542-bench-h [layout=default kickstart=yes smp=on smp-cores=on disk=x.adf board-hash=on id=selftest] ==="
+BAN_0 = "=== Aminds IMAGE: r0522-hash [layout=default kickstart=yes disk=x.adf board-hash=on id=selftest] ==="
+def cap(name, banner, lines):
+    open(os.path.join(d, name), "w").write("\n".join([banner] + lines) + "\n")
+def body(bfs):   # [BF] k before [BH] k (the step's order), 10 [BH] lines, then two [BF] lines after the last [BH]
+    out = []
+    for k in range(12):
+        if k < len(bfs): out.append(bfs[k])
+        if k < 10: out.append("[BH] %d ..." % k)
+    return out
+good = [bf(k, h, n) for k, (h, n) in enumerate(host)]
+cap("golden", BAN_C, body(good))
+flip = list(good); t = flip[4].split(" "); t[2] = ("0" if t[2][0] != "0" else "1") + t[2][1:]; t2 = " ".join(t[:4]); flip[4] = t2 + " %016x" % fnv(INIT, t2.encode())
+cap("flip", BAN_C, body(flip))                                      # a flipped hash digit, re-checked: a divergence at [BF] 4
+wrong = list(good); h6, n6 = field(6, wrong=True); wrong[6] = bf(6, h6, n6)
+cap("wrong", BAN_C, body(wrong))                                    # the board's rows carry one wrong colour word in field 6
+dmg = list(good); dmg[3] = dmg[3][:-1] + ("0" if dmg[3][-1] != "0" else "1")
+cap("damaged", BAN_C, body(dmg))                                    # one byte of [BF] 3 changed: damage, never FAIL
+lost = [x for k, x in enumerate(good) if k != 5]
+cap("lost", BAN_C, body(lost))                                      # [BF] 5 lost: a gap in n
+cap("nobf", BAN_C, body([]))                                        # a cores capture with its [BF] lines removed
+cap("r0522", BAN_0, body([]))                                       # an R0522 capture: no smp-cores=on, no step
+PYEOF
+    SFAIL=0
+    st_case() {   # st_case <name> <want status> <want text>
+        local out rc
+        if ! grep -q ' smp-cores=on' "${ST}/$1"; then out="(no step)"; rc=0
+        else out=$(bf_step "${ST}/$1" "${ST}/host.manifest" 10 "${OR}" "${ST}/w.$1"); rc=$?; fi
+        if [ "${rc}" -eq "$2" ] && printf '%s\n' "${out}" | grep -qF -- "$3"; then echo "  [PASS] selftest $1: ${out}"
+        else echo "  [FAIL] selftest $1: status ${rc} (want $2), '${out}' (want '$3')"; SFAIL=$((SFAIL + 1)); fi
+    }
+    echo "=== board_compare.sh --selftest: step 6, the [BF] lines (R0542, ADR-0081 D8.5) ==="
+    st_case golden 0 "BF: 10 lines equal, 2 not compared"
+    st_case flip 1 "FAIL at [BF] 4: board"
+    st_case wrong 1 "FAIL at [BF] 6: board"
+    st_case damaged 3 "DAMAGED at [BF] 3: its check"
+    st_case lost 3 "DAMAGED at [BF] 5: the line carries ordinal 6"
+    st_case nobf 3 "DAMAGED at [BF] 0: no valid [BF] line in a cores capture"
+    st_case r0522 0 "(no step)"
+    echo "selftest: $((7 - SFAIL)) of 7 cases as declared"
+    [ "${SFAIL}" -eq 0 ] && exit 0 || exit 1
+fi
+
 [ $# -eq 3 ] || refuse "usage: board_compare.sh CAPTURE ROM ADF"
 CAP="$1"; ROM="$2"; ADF="$3"
 for f in "${CAP}" "${ROM}" "${ADF}"; do [ -f "$f" ] || refuse "no such file: $f"; done
@@ -191,10 +355,21 @@ if [ -n "${DIFF}" ]; then
     echo "FAIL at field ${DIFF%% *}: ${DIFF#* }"
     exit 1
 fi
+BFDMG=0
+if printf '%s\n' "${BAN}" | grep -q ' smp-cores=on'; then   # 6. R0542 (ADR-0081 D8.5): the [BF] lines, cores captures only
+    bf_step "${TMP}/cap" "${TMP}/host.manifest" "${N}" "${OR}" "${TMP}"
+    case $? in
+        0) ;;
+        3) BFDMG=1;;
+        1) exit 1;;
+        *) exit 2;;
+    esac
+fi
 if [ -n "${STOP}" ]; then
     echo "PASS over ${N} fields, comparison stopped at [BK] at field ${STOP} (script ${NS} events, host ${F} fields)${NOTADM}"
 else
     echo "PASS over ${N} fields (script ${NS} events, host ${F} fields)${NOTADM}"
 fi
 [ -n "${DAMAGE}" ] && exit 3
+[ "${BFDMG}" -eq 1 ] && exit 3   # R0542: a damaged [BF] run, after the comparison of the lines before it
 exit 0
