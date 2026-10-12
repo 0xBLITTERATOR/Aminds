@@ -1,0 +1,18 @@
+# A1 revision 2: the committed checks on a git clone of the tree at a080e31c (WITH history, so CS7 is meaningful) with a1r2_hold_depth.patch applied
+## tests/check_cores_structure.sh
+=== R0541 check_cores_structure.sh: CS1-CS10 (/home/francesco/projects/r0542-a1r2-scratch/clone) ===
+  [PASS] CS1: every _Atomic object is a cell word of D3.1 (pub; replayed_serial, ring_w, ring_overflow; ring_r; lock)
+  [PASS] CS2: each cell word is stored only by its owner's functions (D3.1); the lock word only by am_cores.c's three
+  [PASS] CS3: am_denise.c and am_cores.c include no am_bus.h and name no am_bus_t member; am_cores_worker_run calls only am_cores_worker_step, which calls only am_denise_* (['am_cores_check_fail', 'am_denise_process_reset_only', 'am_denise_replay'])
+  [PASS] CS4: acquire/release only, relaxed at the 11 listed places; no seq_cst, fence, volatile or assembly in src/machine; every cell word reached through its address; exchanges only in am_cores.c
+  [PASS] CS5: no pthread, sched_, system register or WFE text in src/machine
+  [PASS] CS6: the spin primitive's callers are the eight waits (AM_CORES_W_DRAIN_RESET, AM_CORES_W_DRAIN_SINK, AM_CORES_W_DRAIN_SWITCH, AM_CORES_W_FQ, AM_CORES_W_LOCK, AM_CORES_W_MERGE, AM_CORES_W_QUIESCE, AM_CORES_W_WRAP); none from am_chipset_tick, bus_pres_* or the delivery; the full-queue wait precedes the clock's chipset tick, the wrap wait the step's delivery
+  [PASS] CS7: [PASS] CS7: the 14 units of src/machine and the 25 headers of include/aminds preprocess, with AM_CORES undefined, to 09558f1d's text (new files to nothing)
+  [PASS] CS8: the 10 layout _Static_asserts are present
+  [PASS] CS9: the 18 members R0541 added to am_bus_t and am_machine_t are in HASH-EXCLUSIONS by name, each with its reason
+  [PASS] CS10: the five cores libraries' PUBLIC -D sets; the check libraries linked by T-LIVE (and its outline variant), T-STALL and T-QUEUE (d) only; T-FA, T-SINKS and refexport_cores on aminds_machine_cores; the switch library by T-SWITCH alone; the replay wraps on 13 cores tests and refexport_cores only; no __wrap_/__real_ in src/machine or include/aminds
+10 rule(s) checked, 0 failed
+## tests/check_component_observation.sh (rows (1)-(17) and (7c)): exit 0, 19 PASS; the rows (17) and (7c) lines:
+  [PASS] (17) the presentation log (R0528, ADR-0072): the sinks are invoked only from am_bus_deliver_rows, am_bus_deliver_samples and the drain am_bus_present, which is called only from the step's and the reset's last statement, the sinks' attach and detach an
+  [PASS] (7c) R0541 (ADR-0080): in the ON configuration (AM_CORES, AM_CORES_CHECK, AM_CORES_SWITCH) R12, R14 and the rest of R13, R15 and R17 hold as written; their findings are exactly the 11 declared differences (the cell words written by explicit release st
+## the range assert (gcc -std=c11 -fsyntax-only -DAM_CORES -DAM_DEN_DEPTH=<d> src/machine/am_bus.c): 32u and 256u compile; 1u, 257u and 300u fail with 'AM_DEN_DEPTH: the working depth must be in [2, AM_DEN_POOL]'; undefined: compiles

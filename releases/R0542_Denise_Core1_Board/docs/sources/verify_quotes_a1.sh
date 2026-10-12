@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# R0542 Amendment A1 (revision 1) - every passage docs/adr_0081_A1.md, specs/denise_core1_board.md section 10 and docs/a1_domande.md quote from a
+# R0542 Amendment A1 (revision 2) - every passage docs/adr_0081_A1.md, specs/denise_core1_board.md section 10 and docs/a1_domande.md quote from a
 # ratified text or from the code, every number they state about the sitting's captures and the prototype's output, and a few facts about the
 # documents themselves, are present where they are said to be (R0460's rule: "A quotation that does not grep is not a citation.").
 # Repository texts are read from the BASE COMMIT (b8b02b17, the head A1 began on: r0542-gate3 after Gate 3 part B), not the working tree.
@@ -93,7 +93,7 @@ checkl r0542_3_w.log '\[BH\]' 3188
 checkl r0542_4_w.log '\[BH\]' 3220
 
 echo "=== A1 itself ==="
-checkw docs/adr_0081_A1.md 'PROPOSED - a release-local draft, revision 1'
+checkw docs/adr_0081_A1.md 'PROPOSED - a release-local draft, revision 2'
 checkw docs/adr_0081_A1.md 'R0542 seduta b: D1 a, D2 ripeti, D3 b.'
 checkw docs/adr_0081_A1.md '**The ratified rule A-Q3 (c) stays.**'
 checkw docs/adr_0081_A1.md 'The longest step of *State of the Art* is **199 lines**'
@@ -104,15 +104,18 @@ checkw docs/adr_0081_A1.md 'margin 19 times'
 checkw docs/adr_0081_A1.md '` cores-depth=32`'
 checkw docs/adr_0081_A1.md 'A1-Q1 - ratification of this amendment as a block'
 checkw docs/adr_0081_A1.md 'A1-Q2 - the way the W image fills the queue'
-checkw docs/adr_0081_A1.md 'A1-Q3 - the W boots'"'"' stop and field count'
-checkk docs/adr_0081_A1.md '^\| A1-[0-9]+ \|' 14
-checkk docs/adr_0081_A1.md '^- \((viii|ix|x|xi|xii|xiii|xiv|xv|xvi|xvii|xviii|xix|xx)\) ' 13
-checkk docs/adr_0081_A1.md '^- \((i|ii|iii|iv|v|vi|vii)\) ' 7
+checkw docs/adr_0081_A1.md 'A1-Q3 - withdrawn in revision 2'
+checkw docs/adr_0081_A1.md 'A1-Q4 - the hold'"'"'s release rests on a clock'
+checkk docs/adr_0081_A1.md '^\| A1-[0-9]+ \|' 25
+checkk docs/adr_0081_A1.md '^- \((xiii|xiv|xv|xvi|xvii|xviii|xix|xx|xxi|xxii|xxiii|xxiv|xxv|xxvi|xxvii)\) ' 15
+checkk docs/adr_0081_A1.md '^- \((i|ii|iii|iv|v|vi|vii|viii|ix|x|xi|xii)\) ' 12
 checkw specs/denise_core1_board.md '## 10. Amendment A1'
-checkw specs/denise_core1_board.md '[A1 rev 1: PROPOSED, not ratified'
-checkw docs/a1_domande.md 'R0542 A1: A1-Q1 sì a tutti i gruppi; A1-Q2 a; A1-Q3 a.'
-checkw docs/a1_domande.md 'NON va mostrata a Francesco finché una revisione Gate 2 cieca'
-checkk docs/a1_domande.md '^\*\*A1-Q[123] ' 3
+checkw specs/denise_core1_board.md '[A1 rev 2: PROPOSED, not ratified'
+checkw docs/a1_domande.md 'R0542 A1: A1-Q1 sì a tutti i gruppi; A1-Q2 a; A1-Q4 a.'
+checkw docs/a1_domande.md 'passata con condizioni'
+checkw docs/a1_domande.md 'Tutte le condizioni sono state applicate'
+checkw docs/a1_domande.md 'il 256 è il tuo numero'
+checkk docs/a1_domande.md '^\*\*A1-Q[1234] ' 4
 checkw R0542_Denise_Core1_Board.md 'Amendment A1 (in progress)'
 
 echo "=== the prototype's outputs (the numbers the documents state) ==="
@@ -149,6 +152,72 @@ checkw docs/prototype/a1_hold_depth.patch '+#define FW_HOLD_TRIG  8u'
 checkw docs/prototype/a1_hold_depth.patch '+#define FW_HOLD_QUIET 10800u'
 checkw docs/prototype/a1_hold_depth.patch '+#define FW_HOLD_MAX   270000u'
 checkw docs/prototype/a1_hold_depth.patch '+#define AM_DEN_DEPTH AM_DEN_POOL'
+
+echo "=== revision 2: the ratified texts the new rows and Context 0 quote ==="
+checkr docs/adr/0079-cores-allocation-and-schedule-contract.md 'It is shown by an argument and by a **predicate, never by a timer**'
+checkr docs/adr/0079-cores-allocation-and-schedule-contract.md 'liveness must not depend on a depth'
+checkr docs/adr/0079-cores-allocation-and-schedule-contract.md 'to show the stream does not depend on the schedule'
+checkr docs/adr/0080-denise-replay-on-core-1-cores-schedule.md '**Part 1 - logical liveness, by predicate, never by timer.**'
+checkr docs/adr/0080-denise-replay-on-core-1-cores-schedule.md 'Let `N = AM_DEN_POOL`'
+checkr docs/adr/0080-denise-replay-on-core-1-cores-schedule.md 'on the acceptance set `fq` does not run'
+checkr docs/adr/0080-denise-replay-on-core-1-cores-schedule.md 'It is the single read of `am_cores_t` outside `src/machine` and the worker; it writes nothing.'
+checkr docs/adr/0080-denise-replay-on-core-1-cores-schedule.md '**Acyclic**: core 0 waits for `replayed_serial` and for the lock; core 1 waits for `pub` and for the lock'
+checkr docs/adr/0080-denise-replay-on-core-1-cores-schedule.md 'it never waits for core 0, for ring space or for Paula'
+checkr docs/adr/0081-denise-replay-on-core-1-board-instruments.md 'in forced-wait images a `CNTPCT_EL0` read, and nothing else'
+checkr docs/adr/0081-denise-replay-on-core-1-board-instruments.md 'forced-wait** (W images): neutral plus the delay of D13'
+checkr docs/adr/0081-denise-replay-on-core-1-board-instruments.md 'a capture with fewer than 3,000 fields at 205 s **is a FAIL by the ratified rule (n >= 3,000)**'
+checkr docs/adr/0081-denise-replay-on-core-1-board-instruments.md 'the verdict by a committed script with `--selftest` and mutants, re-run by a second reader'
+checkr COMPONENTS_ON_CORES_MILESTONE_STATE.md 'a full-queue wait on any title'
+checkc tools/board_compare.sh '[ "${ID}" = "${XID}" ] || refuse "build id: the capture'"'"'s ${ID}, the exporter'"'"'s ${XID:-none}"'
+checkc releases/R0542_Denise_Core1_Board/tests/host/cores_sitting_rule_b2.sh 'cores-fw=on'
+
+echo "=== revision 2: the sitting captures (boot 3bis and the cut-tail readings) ==="
+checkl r0542_3bis_w.log '^ cores: kind=w fqw=0 ww=3004 wws=3002 mw=588011 fqt=0 wwt=10734653 mwt=1251604064 pend=0 stkhw=240' 1
+checkl r0542_3bis_w.log '\[BH\]' 3189
+checkl r0542_3bis_w.log 'cores-fw=on' 1
+checkl r0542_3bis_w.log 'board-hash=on id=63fee210f2e027d0eb9f2bd45e6eee464597102c' 1
+checkl r0542_1_h.log 'board-hash=on id=63fee210f2e027d0eb9f2bd45e6eee464597102c' 1
+checkl r0542_cmp_3bis_w.out '^PASS over 3188 fields \(script 0 events, host 3190 fields\)' 1
+checkl r0542_cmp_3_w.out '^DAMAGED at field 1068' 1
+checkl r0542_sitting_b_rule.out '^boot 1 \(H, r0542-bench-h\): DAMAGED; PASS over 3155 fields' 1
+checkl r0542_sitting_b_rule.out '^boot 2 \(H, r0542-bench-h\): DAMAGED; PASS over 3168 fields' 1
+
+echo "=== revision 2: A1's text (Context 0, the corrections, the notes) ==="
+checkw docs/adr_0081_A1.md 'R0542: seduta c prima della b: sì.'
+checkw docs/adr_0081_A1.md 'D1:'
+checkw docs/adr_0081_A1.md 'strip picocom'"'"'s own lines'
+checkw docs/adr_0081_A1.md 'boot 3bis'
+checkn docs/adr_0081_A1.md 'The hold removes the dependence on that unmeasured ratio.'
+checkn docs/adr_0081_A1.md 'does not depend on how fast core 0'"'"'s lines are'
+checkn docs/adr_0081_A1.md '416,512'
+checkw docs/adr_0081_A1.md '416,522'
+checkw docs/adr_0081_A1.md '**about 354 us**'
+checkw docs/adr_0081_A1.md '1 - (T - 1) / (S - 32 + T)'
+checkw docs/adr_0081_A1.md 'at most 57 ms in 3,100 fields'
+checkw docs/adr_0081_A1.md '_Static_assert(AM_DEN_DEPTH >= 2u && AM_DEN_DEPTH <= AM_DEN_POOL'
+checkw docs/adr_0081_A1.md 'No source exists without a machine change'
+checkw docs/adr_0081_A1.md '(a) Accept a timer-bounded hold in the W test image only, as a stated exception to "never by a timer"'
+checkn docs/adr_0081_A1.md 'A1-Q3 - the W boots'"'"' stop and field count'
+checkw docs/adr_0081_A1.md 'R-CORES-DEFAULT'
+checkw docs/adr_0081_A1.md 'R0522'"'"'s run B ROM'
+checkw docs/adr_0081_A1.md '`tests/host/cores_sitting_rule_b2.sh`, the second reader'
+checkw docs/adr_0081_A1.md 'aminds_machine_cores_d32'
+checkw docs/adr_0081_A1.md '**two exporter builds are needed**'
+checkk docs/adr_0081_A1.md 'FW_NOHOLD' 1
+
+echo "=== revision 2: the prototype's outputs ==="
+checkw docs/prototype/a1r2_hold_depth.patch '+#define FW_HOLD_TRIG  4u'
+checkw docs/prototype/a1r2_hold_depth.patch '+#define FW_HOLD_QUIET 10800u'
+checkw docs/prototype/a1r2_hold_depth.patch '+#define FW_HOLD_MAX   270000u'
+checkw docs/prototype/a1r2_hold_depth.patch '+_Static_assert(AM_DEN_DEPTH >= 2u && AM_DEN_DEPTH <= AM_DEN_POOL'
+checkn docs/prototype/a1r2_hold_depth.patch 'FW_NOHOLD'
+checkn docs/prototype/a1r2_hold_depth.patch 'FW_STATS'
+checkw docs/prototype/a1r2_proof.out 'depth=32 fields=3100 cores=0 body=1 ok=1 nfl=3100 digest=f232220dc1d176b8 chain=4e4ed76c63849126'
+checkw docs/prototype/a1r2_proof.out 'depth=32 fields=3100 cores=1 body=1 ok=1 nfl=3100 digest=f232220dc1d176b8 chain=4e4ed76c63849126 fqw=76424 ww=3100 wws=3054'
+checkw docs/prototype/a1r2_proof.out 'HOLDS depth=32 holds=78579 by_full=76411 by_quiet=2168 by_max=0'
+checkw docs/prototype/a1r2_checks.out '10 rule(s) checked, 0 failed'
+checkw docs/prototype/a1r2_checks.out '[PASS] (7c)'
+checkw docs/prototype/a1r2_checks.out 'exit 0, 19 PASS'
 
 echo
 if [ "$FAIL" -eq 0 ]; then echo "ALL QUOTATIONS PRESENT ($N checks)"; else echo "SOME QUOTATIONS MISSING ($N checks)"; exit 1; fi

@@ -1,0 +1,112 @@
+--- a/include/aminds/am_cores.h
++++ b/include/aminds/am_cores.h
+@@ -20,6 +20,12 @@
+ 
+ /* D4.1: the record queue's depth (ADR-0079 A-Q1 (xxii), ratified: 256); the pool is the machine's, embedded (D3.2 b) */
+ #define AM_DEN_POOL 256u
++/* R0542 A1 (ADR-0081 A1 D18): the record queue's WORKING depth - the number of records of the pool the queue uses; AM_DEN_POOL unless the build
++ * defines it (image W only: 32u, defined for every unit of the image). A range guard: the pool is the array, the depth cannot exceed it. */
++#ifndef AM_DEN_DEPTH
++#define AM_DEN_DEPTH AM_DEN_POOL
++#endif
++_Static_assert(AM_DEN_DEPTH >= 2u && AM_DEN_DEPTH <= AM_DEN_POOL, "AM_DEN_DEPTH: the working depth must be in [2, AM_DEN_POOL] (ADR-0081 A1 D18)");
+ 
+ struct am_denise;
+ struct am_den_record;
+--- a/src/machine/am_machine.c
++++ b/src/machine/am_machine.c
+@@ -148,7 +148,7 @@
+     }
+ #ifdef AM_CORES
+     /* R0541 (ADR-0080 D3.2 b, D4.1): the pool of AM_DEN_POOL records, used round-robin on every schedule */
+-    status = am_bus_den_start(&machine->bus, &machine->denise, machine->den_rec, AM_DEN_POOL,
++    status = am_bus_den_start(&machine->bus, &machine->denise, machine->den_rec, AM_DEN_DEPTH,
+                               machine->den_closed, (unsigned)(sizeof machine->den_closed / sizeof machine->den_closed[0]));
+ #else
+     status = am_bus_den_start(&machine->bus, &machine->denise, machine->den_rec, 2u,
+--- a/src/machine/am_bus.c
++++ b/src/machine/am_bus.c
+@@ -1776,7 +1776,7 @@
+ am_status_t am_bus_cores_start(am_bus_t *bus, struct am_cores *cores, const am_cores_clock_t *clock)
+ {
+     uint64_t rs;
+-    if (bus == NULL || cores == NULL || !bus->initialized || bus->denise == NULL || bus->den_n != AM_DEN_POOL || bus->pres == NULL ||
++    if (bus == NULL || cores == NULL || !bus->initialized || bus->denise == NULL || bus->den_n != AM_DEN_DEPTH || bus->pres == NULL ||
+         bus->den_defer || bus->cores != NULL || bus->den_cores || bus->den_n_pending != 0u) {
+         return AM_ERROR_INVALID_ARGUMENT;
+     }
+--- a/src/hal/rpi4/smp_den_worker_main_fw.c
++++ b/src/hal/rpi4/smp_den_worker_main_fw.c
+@@ -16,19 +16,24 @@
+ #include <stdint.h>
+ #include <stddef.h>
+ #include "aminds/am_cores.h"
++#include "aminds/am_denise.h"
+ 
+ #define FW_LFSR_SEED  0x0000ACE1u   /* ADR-0081 D13.3 */
+ #define FW_LFSR_MASK  0x80200003u   /* x^32 + x^22 + x^2 + x + 1, right-shift Galois form */
+ #define FW_DELAY_MOD  4697u         /* ceil(2^17 cycles / 27.91 cycles a tick) */
++#define FW_HOLD_TRIG  4u            /* ADR-0081 A1 D19: lag (published, not yet replayed) that starts a hold */
++#define FW_HOLD_QUIET 10800u        /* A1 D19: ticks without a new publication (200 us) */
++#define FW_HOLD_MAX   270000u       /* A1 D19: ticks, the bound of one hold (5 ms) */
+ 
+-static uint32_t g_fw_lfsr = FW_LFSR_SEED;
++/* core 1's own state, alone in a 64-byte line (ADR-0081 D9.2's rule for the K image's equivalents): the LFSR and pub as the previous iteration saw it */
++static struct { uint32_t lfsr; uint64_t pprev; } g_fw __attribute__((aligned(64))) = { FW_LFSR_SEED, 0u };
+ 
+ static inline __attribute__((always_inline)) uint32_t lfsr_next(void)
+ {
+-    uint32_t x = g_fw_lfsr;
++    uint32_t x = g_fw.lfsr;
+ 
+     x = (x >> 1) ^ ((0u - (x & 1u)) & FW_LFSR_MASK);
+-    g_fw_lfsr = x;
++    g_fw.lfsr = x;
+     return x;
+ }
+ 
+@@ -40,9 +45,44 @@
+     return v;
+ }
+ 
++/* A1 D19: while the queue is building, hold core 1 back until it is full (core 0 then waits in bus_den_open), core 0 stops publishing, or the bound */
++static inline __attribute__((always_inline)) void fw_hold(am_cores_t *c)
++{
++    uint64_t p = atomic_load_explicit(&c->P.pub, memory_order_acquire);
++    const uint64_t r = atomic_load_explicit(&c->den->replayed_serial, memory_order_acquire);
++    uint64_t t0, tq, plast;
++    const uint64_t moved = p != g_fw.pprev;
++
++    g_fw.pprev = p;
++    if (!moved || p <= r || p - r < FW_HOLD_TRIG) {
++        return;
++    }
++    t0 = cntpct();
++    tq = t0;
++    plast = p;
++    for (;;) {
++        const uint64_t now = cntpct();
++
++        p = atomic_load_explicit(&c->P.pub, memory_order_acquire);
++        if (p - r >= (uint64_t)c->pool_n) {
++            break;
++        }
++        if (p != plast) {
++            plast = p;
++            tq = now;
++        } else if (now - tq >= FW_HOLD_QUIET) {
++            break;
++        }
++        if (now - t0 >= FW_HOLD_MAX) {
++            break;
++        }
++    }
++}
++
+ void smp_den_worker_main(am_cores_t *c)
+ {
+     for (;;) {
++        fw_hold(c);
+         const uint64_t d = (uint64_t)(lfsr_next() % FW_DELAY_MOD);
+         const uint64_t t = cntpct();
+ 

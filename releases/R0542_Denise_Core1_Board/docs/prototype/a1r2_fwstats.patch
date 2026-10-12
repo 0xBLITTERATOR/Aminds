@@ -1,0 +1,38 @@
+--- a/src/hal/rpi4/smp_den_worker_main_fw.c
++++ b/src/hal/rpi4/smp_den_worker_main_fw.c
+@@ -37,6 +37,10 @@
+     return x;
+ }
+ 
++uint64_t g_fw_stat[8];
++#define FWS(i, v) (g_fw_stat[i] += (v))
++#define FWM(i, v) do { if ((v) > g_fw_stat[i]) g_fw_stat[i] = (v); } while (0)
++
+ static inline __attribute__((always_inline)) uint64_t cntpct(void)
+ {
+     uint64_t v;
+@@ -60,20 +64,24 @@
+     t0 = cntpct();
+     tq = t0;
+     plast = p;
++    FWS(0, 1);
+     for (;;) {
+         const uint64_t now = cntpct();
+ 
+         p = atomic_load_explicit(&c->P.pub, memory_order_acquire);
+         if (p - r >= (uint64_t)c->pool_n) {
++            FWS(1, 1); FWS(5, now - t0); FWM(4, now - t0);
+             break;
+         }
+         if (p != plast) {
+             plast = p;
+             tq = now;
+         } else if (now - tq >= FW_HOLD_QUIET) {
++            FWS(2, 1); FWS(5, now - t0); FWM(4, now - t0);
+             break;
+         }
+         if (now - t0 >= FW_HOLD_MAX) {
++            FWS(3, 1); FWS(5, now - t0); FWM(4, now - t0);
+             break;
+         }
+     }
