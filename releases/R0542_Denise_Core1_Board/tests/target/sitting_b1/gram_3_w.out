@@ -1,0 +1,26 @@
+=== R0542 check_cores_log_grammar.sh: /home/francesco/projects/Aminds/logs/r0542_3_w.log ===
+  [FAIL] line 2183: [BF] 1068 where 1067 was due
+  [FAIL] line 2185: [BF] 1071 where 1067 was due
+  [FAIL] line 2187: [BF] 1072 where 1067 was due
+  [FAIL] line 2189: [BF] 1073 where 1067 was due
+  [FAIL] line 2191: [BF] 1074 where 1067 was due
+  [FAIL] line 2193: [BF] 1075 where 1067 was due
+  [FAIL] line 2195: [BF] 1076 where 1067 was due
+  [FAIL] line 2197: [BF] 1077 where 1067 was due
+  [FAIL] line 2199: [BF] 1078 where 1067 was due
+  [FAIL] line 2201: [BF] 1079 where 1067 was due
+  [FAIL] line 2203: [BF] 1080 where 1067 was due
+  [FAIL] line 2205: [BF] 1081 where 1067 was due
+  [FAIL] line 2207: [BF] 1082 where 1067 was due
+  [FAIL] line 2209: [BF] 1083 where 1067 was due
+  [FAIL] line 2211: [BF] 1084 where 1067 was due
+  [FAIL] line 2213: [BF] 1085 where 1067 was due
+  [FAIL] line 2215: [BF] 1086 where 1067 was due
+  [FAIL] line 2217: [BF] 1087 where 1067 was due
+  [FAIL] line 2219: [BF] 1088 where 1067 was due
+  [FAIL] line 2221: [BF] 1089 where 1067 was due
+  [NOTE] picocom header removed (not board output): 26 lines
+  [NOTE] picocom trailer removed (not board output): 3 lines
+  [NOTE] cut tail (power-off), not compared: 52 bytes, first characters '[BH] 3189 3189 994970 312 0 cbf29ce48422'
+  [NOTE] line 6072: the cores: block of the status line at line 6066, printed after ks_on_status's t=60 D8 block (5 line(s)) - rejoined
+exit 1

@@ -8,7 +8,7 @@
 # runs both sittings' cases, each through its second reader). For each place and each condition, a scratch copy with that
 # condition dropped (U: any final line is set aside, terminated or not; L: the last two lines are set aside) must make that place's selftest
 # FAIL (KILLED); the identity copy must pass. The working tree is never edited. The oracle: ORACLE (default build_verify/oracle).
-# Usage: bash mutate_cut_tail.sh        exit 0 iff the four identities pass and all eight mutants are killed
+# Usage: bash mutate_cut_tail.sh        exit 0 iff the five identities pass and all 32 mutants are killed (10 of the cut-tail rule, 20 of D1, 2 of D2)
 set -u
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT="$(cd "${HERE}/../../../.." && pwd)"
@@ -32,10 +32,11 @@ run() {   # run <place>: that place's selftest, in the scratch root
         py|b2|c2) python3 -I -B "${S}/r/${REL}/cores_sitting_rule.py" --selftest;;
     esac
 }
-try() {   # try <place> <id> <description> <file> <old> <new>  ('' old = the identity)
+try() {   # try <place> <id> <description> <file> <old> <new> [<old2> <new2>]  ('' old = the identity)
     local place="$1" id="$2" d="$3" f="$4" old="$5" new="$6" out rc
     fresh
     [ -z "${old}" ] || edit "${S}/r/${f}" "${old}" "${new}" || { echo "  [FAIL] ${place}/${id}: the anchor is missing"; TOTAL=$((TOTAL + 1)); return; }
+    [ -z "${7:-}" ] || edit "${S}/r/${f}" "$7" "$8" || { echo "  [FAIL] ${place}/${id}: the second anchor is missing"; TOTAL=$((TOTAL + 1)); return; }
     out="$(run "${place}" 2>&1)"; rc=$?
     if [ -z "${old}" ]; then
         if [ "${rc}" -eq 0 ]; then IDOK=$((IDOK + 1)); echo "  [IDENTITY] ${place}: the selftest passes ($(printf '%s\n' "${out}" | tail -1))"
@@ -68,5 +69,34 @@ try b2 L "the last two lines set aside" "${REL}/cores_sitting_rule_b2.sh" 'head 
 C2U='    if [ -s "${X}/c" ] && [ "$(tail -c 1 "${X}/c" | od -An -tx1 | tr -d '"' \\n'"')" != 0a ]; then'
 try c2 U "any final line set aside, terminated or not" "${REL}/cores_sitting_rule_c2.sh" "${C2U}" '    if [ -s "${X}/c" ]; then'
 try c2 L "the last two lines set aside" "${REL}/cores_sitting_rule_c2.sh" 'head -n -1 "${X}/c" > "${X}/c.body"' 'head -n -2 "${X}/c" > "${X}/c.body"'
+# --- Francesco's decision D1 (2026-10-12, "R0542 seduta b: D1 a"): picocom's own header and closing block are removed, exact text, only at the start and
+# at the end. Four mutants per place (five places: board_compare.sh, the grammar checker, the sitting rule's first reader and its two second readers):
+# EH the header matched by its first line alone, ET the closing block by its last line alone (text that is not exactly picocom's is stripped),
+# HS the header found anywhere, TE the closing block found anywhere (strips elsewhere than the start and the end). Each must make that place's selftest FAIL.
+PYEH='all(pc_line_ok(i, ls[h0 + i]) for i in range(len(PC_HDR)))'
+PYET='[x.rstrip("\r") for x in ls[t0 + 1:t0 + 4]] == PC_TRL'
+PYHS='h0 = 0 '
+PYTE='t0 = len(ls) - 5 '
+for place in gr py; do
+    f="tests/check_cores_log_grammar.sh"; [ "${place}" = py ] && f="${REL}/cores_sitting_rule.py"
+    try "${place}" EH "header matched by its first line alone" "${f}" "${PYEH}" 'pc_line_ok(0, ls[h0])'
+    try "${place}" ET "closing block matched by its last line alone" "${f}" "${PYET}" 'ls[t0 + 3].rstrip("\r") == PC_TRL[2]'
+    try "${place}" HS "header found anywhere" "${f}" "${PYHS}" 'h0 = next((j for j in range(len(ls)) if ls[j].rstrip("\r") == PC_HDR[0]), 0) #'
+    try "${place}" TE "closing block found anywhere" "${f}" "${PYTE}" 't0 = next((j - 1 for j in range(len(ls)) if ls[j].rstrip("\r") == PC_TRL[0]), len(ls) - 5) #' \
+        'and ls[t0 + 4:] == [""]:' ':'
+done
+read -r -d '' SHET <<'EOS'
+"$(sed -n "${e},$((e + 2))p" "${f}")" = "$(printf '%s\n%s\n%s' "Terminating..." "Skipping tty reset..." "Thanks for using picocom")"
+EOS
+for place in bc b2 c2; do
+    case "${place}" in bc) f=tools/board_compare.sh;; b2) f="${REL}/cores_sitting_rule_b2.sh";; c2) f="${REL}/cores_sitting_rule_c2.sh";; esac
+    try "${place}" EH "header matched by its first line alone" "${f}" 'cmp -s - <(pc_header "${port}")' 'grep -qx "picocom v3.1"'
+    try "${place}" ET "closing block matched by its last line alone" "${f}" "${SHET}" '"$(sed -n "$((e + 2))p" "${f}")" = "Thanks for using picocom"'
+    try "${place}" HS "header found anywhere" "${f}" '    s=1 ' '    s=$(grep -an -m1 "^picocom v3.1$" "${f}" | cut -d: -f1); s=${s:-1} #'
+    try "${place}" TE "closing block found anywhere" "${f}" '    e=$((nl - 2)) ' '    e=$(grep -an -m1 "^Terminating\.\.\.$" "${f}" | cut -d: -f1); e=${e:-$((nl - 2))} #'
+done
+# D2 (the same day, "D2 ripeti"): the [BH] streams are compared over each boot's valid prefix, so one boot's transport damage is damage, not a stream difference
+try py D2 "the [BH] lines compared beyond the valid prefix" "${REL}/cores_sitting_rule.py" 'b["bh"] = b["bh"][:b["n"] or 0]' 'b["bh"] = b["bh"]'
+try b2 D2 "the [BH] lines compared beyond the valid prefix" "${REL}/cores_sitting_rule_b2.sh" 'head -n "${nv}" "${X}/bh${i}" > "${X}/bhv${i}"' 'cp "${X}/bh${i}" "${X}/bhv${i}"'
 echo "mutate_cut_tail: ${KILLED}/${TOTAL} mutants killed; ${IDOK}/5 identity selftests pass"
-[ "${KILLED}" -eq "${TOTAL}" ] && [ "${TOTAL}" -eq 10 ] && [ "${IDOK}" -eq 5 ]
+[ "${KILLED}" -eq "${TOTAL}" ] && [ "${TOTAL}" -eq 32 ] && [ "${IDOK}" -eq 5 ]

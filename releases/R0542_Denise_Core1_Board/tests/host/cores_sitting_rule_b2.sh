@@ -14,6 +14,35 @@
 # compared` note, else the boot is a FAIL. Only the final line, and only if unterminated; nothing else changes.
 # Usage: bash cores_sitting_rule_b2.sh <cap1> <cap2> <cap3> <cap4> <cmp1> <cmp2> <cmp3> <cmp4>     exit 0 PASS, 1 FAIL, 3 DAMAGED, 4 INVALID
 set -u
+# picocom_strip FILE (Francesco's decision D1, 2026-10-12, "R0542 seduta b: D1 a"; FILE has had its CR and NUL dropped): picocom's OWN text is not board
+# output. Its header (26 lines, "picocom v3.1" through "Terminal ready", the port line's device the only variable word) at the very start and its
+# closing block (the newline picocom prints before it, then "Terminating...", "Skipping tty reset...", "Thanks for using picocom", each ending with a
+# newline) at the very end are removed, matched by exact text and only there; the same words anywhere else are board lines. A note per removed block is
+# printed. The cut-tail rule then applies unchanged to what is left. The marked lines PC-* are the conditions mutate_cut_tail.sh drops in a scratch copy.
+pc_header() { printf '%s\n' "picocom v3.1" "" "port is        : $1" "flowcontrol    : none" "baudrate is    : 115200" "parity is      : none" "databits are   : 8" \
+    "stopbits are   : 1" "escape is      : C-a" "local echo is  : no" "noinit is      : no" "noreset is     : no" "hangup is      : no" \
+    "nolock is      : no" "send_cmd is    : sz -vv" "receive_cmd is : rz -vv -E" "imap is        : " "omap is        : " \
+    "emap is        : crcrlf,delbs," "logfile is     : none" "initstring     : none" "exit_after is  : not set" "exit is        : no" "" \
+    "Type [C-a] [C-h] to see available commands" "Terminal ready"; }
+picocom_strip() {
+    local f="$1" s pl port e nl
+    s=1                                                                                  # PC-START: the header is the capture's first 26 lines
+    pl=$(sed -n "$((s + 2))p" "${f}")
+    if printf '%s\n' "${pl}" | grep -qE '^port is        : /dev/[A-Za-z0-9_./-]+$'; then
+        port="${pl#port is        : }"
+        if [ "$(awk 'END { print NR }' "${f}")" -gt $((s + 25)) ] && tail -n +"${s}" "${f}" | head -n 26 | cmp -s - <(pc_header "${port}"); then   # PC-EXACT-H: all 26 lines, byte for byte
+            { head -n $((s - 1)) "${f}"; tail -n +$((s + 26)) "${f}"; } > "${f}.pc"; mv "${f}.pc" "${f}"
+            echo "picocom header removed (not board output): 26 lines"
+        fi
+    fi
+    nl=$(awk 'END { print NR }' "${f}")
+    e=$((nl - 2))                                                                        # PC-END: the three closing lines are the file's last three
+    if [ "${e}" -gt 1 ] && [ "$(tail -c 1 "${f}" | od -An -tx1 | tr -d ' \n')" = 0a ] \
+       && [ "$(sed -n "${e},$((e + 2))p" "${f}")" = "$(printf '%s\n%s\n%s' "Terminating..." "Skipping tty reset..." "Thanks for using picocom")" ]; then   # PC-EXACT-T: all three, exactly
+        { head -n $((e - 1)) "${f}" | head -c -1; tail -n +$((e + 3)) "${f}"; } > "${f}.pc"; mv "${f}.pc" "${f}"   # the newline before them is picocom's too
+        echo "picocom trailer removed (not board output): 3 lines"
+    fi
+}
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT="$(cd "${HERE}/../../../.." && pwd)"
 [ $# -eq 8 ] || { echo "usage: $0 <cap1..cap4> <cmp1..cmp4>"; exit 2; }
@@ -24,6 +53,8 @@ ROLE=(H H W W)
 for i in 0 1 2 3; do
     c="${CAPS[$i]}"; k="${CMPS[$i]}"
     tr -d '\r\000' < "${c}" > "${X}/c${i}"
+    PN=$(picocom_strip "${X}/c${i}"); [ -z "${PN}" ] || printf '%s\n' "${PN}" | sed "s/^/boot $((i + 1)): /"   # D1: picocom's own text first
+    pn_want=$(printf '%s' "${PN}" | grep -c . || true)
     tail_cut=0
     if [ -s "${X}/c${i}" ] && [ "$(tail -c 1 "${X}/c${i}" | od -An -tx1 | tr -d ' \n')" != 0a ]; then   # CT-UNTERMINATED: only without a final newline
         tail_cut=1
@@ -32,7 +63,7 @@ for i in 0 1 2 3; do
     grep '^\[BH\] ' "${X}/c${i}" > "${X}/bh${i}" || true
     bash "${ROOT}/tests/check_cores_log_grammar.sh" "${c}" > /dev/null 2>&1; g=$?
     # one awk pass over the capture and the comparison output: the boot's own verdict
-    res=$(awk -v role="${ROLE[$i]}" -v gram="${g}" -v tailcut="${tail_cut}" '
+    res=$(awk -v role="${ROLE[$i]}" -v gram="${g}" -v tailcut="${tail_cut}" -v pnwant="${pn_want}" '
         FNR == 1 { file++ }
         file == 1 && /^=== Aminds IMAGE: / && !ban { ban = 1; cfg = $0; sub(/^[^[]*\[/, "", cfg); sub(/\].*$/, "", cfg) }
         file == 1 && (/FATAL/ || /\[FAIL\]/ || /WARNING/) { stop = 1 }
@@ -42,16 +73,19 @@ for i in 0 1 2 3; do
         file == 2 && /^PASS over [0-9]+ fields/ { n = $3 }
         file == 2 && /^BF: [0-9]+ lines equal, [0-9]+ not compared$/ { bf = 1 }
         file == 2 && /^cut tail \(power-off\), not compared: / { note = 1 }
+        file == 2 && /^picocom (header|trailer) removed \(not board output\)/ { pnhave++ }
         file == 2 && /^EXIT [0-9]+/ { ex = $2 }
         END {
             ncfg = split(cfg, t, " "); sc = 0; bh = 0; fw = 0
             for (j = 1; j <= ncfg; j++) { if (t[j] == "smp-cores=on") sc = 1; if (t[j] == "board-hash=on") bh = 1; if (t[j] == "cores-fw=on") fw = 1 }
             r = (fw ? "W" : "H"); dmg = (ex == "3")
-            bad = (!sc || !bh || r != role || stop || (ex != "0" && ex != "3") || n == "" || n + 0 < 3000 || (!dmg && (!bf || gram != 0 || (tailcut && !note))))
+            bad = (!sc || !bh || r != role || stop || (ex != "0" && ex != "3") || n == "" || n + 0 < 3000 || (!dmg && (!bf || gram != 0 || (tailcut && !note) || pnwant != pnhave + 0)))
             printf "%s %s %d %d\n", (bad ? "FAIL" : (dmg ? "DAMAGED" : "ok")), (n == "" ? "-" : n), fqw + 0, wws + 0
         }' "${X}/c${i}" "${k}")
     set -- ${res}
     echo "boot $((i + 1)) (${ROLE[$i]}): $1; n $2; fqw $3 wws $4"
+    nv="$2"; [ "${nv}" != "-" ] || nv=0
+    head -n "${nv}" "${X}/bh${i}" > "${X}/bhv${i}"; mv "${X}/bhv${i}" "${X}/bh${i}"   # the [BH] lines over this boot's valid prefix (board_compare.sh's n)
     case "$1" in FAIL) FAIL=1;; DAMAGED) DMG=1;; esac
     if [ "${ROLE[$i]}" = W ] && { [ "$3" -eq 0 ] || [ "$4" -eq 0 ]; }; then INV=1; fi
 done

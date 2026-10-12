@@ -68,6 +68,14 @@
 # line anywhere else, a lost line and (dropped as above) a NUL stay exactly as they were. A capture without ` smp-cores=on` (R0522's,
 # R0532's) is read exactly as before: this tool's behaviour for it is unchanged.
 #
+# R0542 (Francesco's decision D1, 2026-10-12, "R0542 seduta b: D1 a"), cores captures only: a picocom capture holds picocom's OWN text, which is not
+# board output - its header (26 lines, "picocom v3.1" through "Terminal ready") at the very start and its closing block ("Terminating...", "Skipping
+# tty reset...", "Thanks for using picocom", with the newline picocom prints before it) at the very end. Each is removed before the cut-tail rule, matched
+# by exact text and only at the start and at the end, and the output says so on a line
+#   picocom header removed (not board output): 26 lines            picocom trailer removed (not board output): 3 lines
+# The same words anywhere else, or a line that is not exactly picocom's, stay board lines. A capture made with cat | tee has none of this text and
+# is read as before. The cut-tail rule then applies unchanged to what is left (a board line that follows the cut is still DAMAGED).
+#
 # --selftest (R0542, SPEC 4.4): the [BF] step's cases on synthetic captures
 # and a synthetic host manifest built in the script (no ROM, no exporter):
 # the golden set passes with its <u>; a flipped hash digit FAILs with its n;
@@ -104,6 +112,36 @@ cut_tail() {
     first=$(head -c 40 "${f}.tail" | tr -c '[:print:]' '?')
     echo "cut tail (power-off), not compared: ${nb} bytes, first characters '${first}'"
     return 0
+}
+
+# picocom_strip FILE (Francesco's decision D1, 2026-10-12, "R0542 seduta b: D1 a"; FILE has had its CR and NUL dropped): picocom's OWN text is not board
+# output. Its header (26 lines, "picocom v3.1" through "Terminal ready", the port line's device the only variable word) at the very start and its
+# closing block (the newline picocom prints before it, then "Terminating...", "Skipping tty reset...", "Thanks for using picocom", each ending with a
+# newline) at the very end are removed, matched by exact text and only there; the same words anywhere else are board lines. A note per removed block is
+# printed. The cut-tail rule then applies unchanged to what is left. The marked lines PC-* are the conditions mutate_cut_tail.sh drops in a scratch copy.
+pc_header() { printf '%s\n' "picocom v3.1" "" "port is        : $1" "flowcontrol    : none" "baudrate is    : 115200" "parity is      : none" "databits are   : 8" \
+    "stopbits are   : 1" "escape is      : C-a" "local echo is  : no" "noinit is      : no" "noreset is     : no" "hangup is      : no" \
+    "nolock is      : no" "send_cmd is    : sz -vv" "receive_cmd is : rz -vv -E" "imap is        : " "omap is        : " \
+    "emap is        : crcrlf,delbs," "logfile is     : none" "initstring     : none" "exit_after is  : not set" "exit is        : no" "" \
+    "Type [C-a] [C-h] to see available commands" "Terminal ready"; }
+picocom_strip() {
+    local f="$1" s pl port e nl
+    s=1                                                                                  # PC-START: the header is the capture's first 26 lines
+    pl=$(sed -n "$((s + 2))p" "${f}")
+    if printf '%s\n' "${pl}" | grep -qE '^port is        : /dev/[A-Za-z0-9_./-]+$'; then
+        port="${pl#port is        : }"
+        if [ "$(awk 'END { print NR }' "${f}")" -gt $((s + 25)) ] && tail -n +"${s}" "${f}" | head -n 26 | cmp -s - <(pc_header "${port}"); then   # PC-EXACT-H: all 26 lines, byte for byte
+            { head -n $((s - 1)) "${f}"; tail -n +$((s + 26)) "${f}"; } > "${f}.pc"; mv "${f}.pc" "${f}"
+            echo "picocom header removed (not board output): 26 lines"
+        fi
+    fi
+    nl=$(awk 'END { print NR }' "${f}")
+    e=$((nl - 2))                                                                        # PC-END: the three closing lines are the file's last three
+    if [ "${e}" -gt 1 ] && [ "$(tail -c 1 "${f}" | od -An -tx1 | tr -d ' \n')" = 0a ] \
+       && [ "$(sed -n "${e},$((e + 2))p" "${f}")" = "$(printf '%s\n%s\n%s' "Terminating..." "Skipping tty reset..." "Thanks for using picocom")" ]; then   # PC-EXACT-T: all three, exactly
+        { head -n $((e - 1)) "${f}" | head -c -1; tail -n +$((e + 3)) "${f}"; } > "${f}.pc"; mv "${f}.pc" "${f}"   # the newline before them is picocom's too
+        echo "picocom trailer removed (not board output): 3 lines"
+    fi
 }
 
 # --- 6. R0542 (ADR-0081 D8.5): the [BF] lines of a cores capture ------------
@@ -171,6 +209,7 @@ if [ "${1:-}" = "--selftest" ]; then
     [ -x "${OR}" ] || { echo "REFUSED: no oracle at ${OR} (set ORACLE)"; exit 2; }
     ST="$(mktemp -d "${TMPDIR:-/tmp}/board_compare_st.XXXXXX")" || exit 2
     trap 'rm -rf "${ST}"' EXIT
+    pc_header /dev/ttyUSB0 > "${ST}/pc.hdr"
     python3 -I -B - "${ST}" <<'PYEOF' || { echo "REFUSED: the synthetic captures could not be built"; exit 2; }
 import struct, sys, os
 d = sys.argv[1]
@@ -229,17 +268,31 @@ midc = list(good); midc[5] = midc[5][:14]
 raw("cutmid", BAN_C, body(midc), "")                                # a cut line in the middle (terminated): damaged
 pen = list(good[:11]) + [good[11][:14]]
 raw("cut2", BAN_C, body(pen), "[BF] 12 0123abcd")                   # the line before the tail is cut too: only the tail may be set aside
-raw("r0522cut", BAN_0, body([]), "[BF] 12 0123")                    # a non-cores capture with an unterminated tail: read as before, no set-aside
+raw("r0522cut", BAN_0, body([]), "[BF] 12 0123")
+PCH = open(os.path.join(d, "pc.hdr")).read()
+PCT = "\nTerminating...\nSkipping tty reset...\nThanks for using picocom\n"   # picocom's closing block, with the newline it prints before it
+def pico(name, banner, lines, tail, trailer=PCT, header=PCH, mid=""):   # a picocom capture: its header, the board's text (mid: a picocom-looking block inside), its trailer
+    ls = list(lines)
+    if mid: ls = ls[:2] + [mid.rstrip("\n")] + ls[2:]
+    open(os.path.join(d, name), "w").write(header + "\n".join([banner] + ls) + "\n" + tail + trailer)
+pico("pico", BAN_C, body(good), "[BF] 12 0123abcd")                   # D1: header and trailer removed, then the cut tail set aside
+pico("picot", BAN_C, body(good), "", trailer="\n" + PCT.lstrip("\n"))  # a board line that ended with its newline, then picocom's own newline and block
+pico("picoafter", BAN_C, body(good), "[BF] 12 0123abcd\nFOO\n", trailer=PCT)   # a board-made line after the cut: not picocom's text
+pico("picoinex", BAN_C, body(good), "[BF] 12 0123abcd", trailer=PCT.replace("picocom\n", "picocom2\n"))   # a closing line that is not exactly picocom's
+pico("picoinex2", BAN_C, body(good), "[BF] 12 0123abcd", trailer=PCT.replace("reset...\n", "reset..!\n"))   # a closing block whose middle line is not exactly picocom's
+pico("picohinex", BAN_C, body(good), "[BF] 12 0123abcd", header=PCH.replace("115200", "9600"))               # a header line that is not exactly picocom's
+pico("picomid", BAN_C, body(good), "", header="", trailer="", mid=PCH + PCT.lstrip("\n"))                               # picocom's text in the middle: board lines                    # a non-cores capture with an unterminated tail: read as before, no set-aside
 PYEOF
     SFAIL=0
-    st_case() {   # st_case <name> <want status> <want text> [<want note: text, or "none">]
+    st_case() {   # st_case <name> <want status> <want text> [<want note: text, or "none">] [<a text the note must not hold>]
         local out rc note=""
         if ! grep -q ' smp-cores=on' "${ST}/$1"; then out="(no step)"; rc=0
         else
             cp "${ST}/$1" "${ST}/cut.$1"
-            note=$(cut_tail "${ST}/cut.$1")
+            note=$(picocom_strip "${ST}/cut.$1"; cut_tail "${ST}/cut.$1")
             out=$(bf_step "${ST}/cut.$1" "${ST}/host.manifest" 10 "${OR}" "${ST}/w.$1"); rc=$?
         fi
+        if [ -n "${5:-}" ] && printf '%s\n' "${note}" | grep -qF -- "$5"; then echo "  [FAIL] selftest $1: the note '${note}' holds '$5'"; SFAIL=$((SFAIL + 1)); return; fi
         if [ -n "${4:-}" ]; then
             if [ "$4" = none ]; then [ -z "${note}" ] || { echo "  [FAIL] selftest $1: a note '${note}' where none is due"; SFAIL=$((SFAIL + 1)); return; }
             else printf '%s\n' "${note}" | grep -qF -- "$4" || { echo "  [FAIL] selftest $1: note '${note}' (want '$4')"; SFAIL=$((SFAIL + 1)); return; }; fi
@@ -260,7 +313,15 @@ PYEOF
     st_case cutmid 3 "DAMAGED at [BF] 5: the line after [BF] 4 is not a [BF] line of five fields" none
     st_case cut2 3 "DAMAGED at [BF] 11: the line after [BF] 10 is not a [BF] line of five fields" "not compared: 16 bytes"
     st_case r0522cut 0 "(no step)" none
-    echo "selftest: $((12 - SFAIL)) of 12 cases as declared"
+    st_case pico 0 "BF: 10 lines equal, 2 not compared" "cut tail (power-off), not compared: 16 bytes"
+    st_case pico 0 "BF: 10 lines equal, 2 not compared" "picocom header removed (not board output): 26 lines"
+    st_case picot 0 "BF: 10 lines equal, 2 not compared" "picocom trailer removed (not board output)" "cut tail"
+    st_case picoafter 3 "DAMAGED at [BF] 12: the line after [BF] 11 is not a [BF] line of five fields" "picocom trailer removed (not board output)" "cut tail"
+    st_case picoinex 3 "DAMAGED at [BF] 12: the line after [BF] 11 is not a [BF] line of five fields" "picocom header removed (not board output)" "picocom trailer"
+    st_case picoinex2 3 "DAMAGED at [BF] 12: the line after [BF] 11 is not a [BF] line of five fields" "picocom header removed (not board output)" "picocom trailer"
+    st_case picohinex 0 "BF: 10 lines equal, 2 not compared" "picocom trailer removed (not board output)" "picocom header"
+    st_case picomid 0 "BF: 10 lines equal, 2 not compared" none "picocom"
+    echo "selftest: $((12 + 8 - SFAIL)) of 20 cases as declared"
     [ "${SFAIL}" -eq 0 ] && exit 0 || exit 1
 fi
 
@@ -277,7 +338,8 @@ trap 'rm -rf "${TMP}"' EXIT
 # Gate 4); every kept byte stays under the [BH] <check>.
 tr -d '\r\000' < "${CAP}" > "${TMP}/cap"
 # R0542, the ruling in the header: a cores capture's unterminated last line is the cut of the power-off (cores captures only)
-if grep -a -m1 '^=== Aminds IMAGE: ' "${TMP}/cap" | grep -q ' smp-cores=on'; then cut_tail "${TMP}/cap" || true; fi
+# and, first, D1 (picocom_strip above): picocom's own header and closing block are not board output
+if grep -a -m1 '^=== Aminds IMAGE: ' "${TMP}/cap" | grep -q ' smp-cores=on'; then picocom_strip "${TMP}/cap"; cut_tail "${TMP}/cap" || true; fi
 
 # --- 1. provenance ------------------------------------------------------
 BAN=$(grep -a -m1 '^=== Aminds IMAGE: ' "${TMP}/cap" || true)

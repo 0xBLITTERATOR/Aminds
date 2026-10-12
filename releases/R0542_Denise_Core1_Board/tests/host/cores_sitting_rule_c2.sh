@@ -16,6 +16,35 @@
 # boundary in every case the selftest builds (a reading on the boundary itself would be read by the first reader's exact rationals).
 # Usage: bash cores_sitting_rule_c2.sh <capricorn-boot-1> <capricorn-boot-2> <state-of-the-art-boot>
 set -u
+# picocom_strip FILE (Francesco's decision D1, 2026-10-12, "R0542 seduta b: D1 a"; FILE has had its CR and NUL dropped): picocom's OWN text is not board
+# output. Its header (26 lines, "picocom v3.1" through "Terminal ready", the port line's device the only variable word) at the very start and its
+# closing block (the newline picocom prints before it, then "Terminating...", "Skipping tty reset...", "Thanks for using picocom", each ending with a
+# newline) at the very end are removed, matched by exact text and only there; the same words anywhere else are board lines. A note per removed block is
+# printed. The cut-tail rule then applies unchanged to what is left. The marked lines PC-* are the conditions mutate_cut_tail.sh drops in a scratch copy.
+pc_header() { printf '%s\n' "picocom v3.1" "" "port is        : $1" "flowcontrol    : none" "baudrate is    : 115200" "parity is      : none" "databits are   : 8" \
+    "stopbits are   : 1" "escape is      : C-a" "local echo is  : no" "noinit is      : no" "noreset is     : no" "hangup is      : no" \
+    "nolock is      : no" "send_cmd is    : sz -vv" "receive_cmd is : rz -vv -E" "imap is        : " "omap is        : " \
+    "emap is        : crcrlf,delbs," "logfile is     : none" "initstring     : none" "exit_after is  : not set" "exit is        : no" "" \
+    "Type [C-a] [C-h] to see available commands" "Terminal ready"; }
+picocom_strip() {
+    local f="$1" s pl port e nl
+    s=1                                                                                  # PC-START: the header is the capture's first 26 lines
+    pl=$(sed -n "$((s + 2))p" "${f}")
+    if printf '%s\n' "${pl}" | grep -qE '^port is        : /dev/[A-Za-z0-9_./-]+$'; then
+        port="${pl#port is        : }"
+        if [ "$(awk 'END { print NR }' "${f}")" -gt $((s + 25)) ] && tail -n +"${s}" "${f}" | head -n 26 | cmp -s - <(pc_header "${port}"); then   # PC-EXACT-H: all 26 lines, byte for byte
+            { head -n $((s - 1)) "${f}"; tail -n +$((s + 26)) "${f}"; } > "${f}.pc"; mv "${f}.pc" "${f}"
+            echo "picocom header removed (not board output): 26 lines"
+        fi
+    fi
+    nl=$(awk 'END { print NR }' "${f}")
+    e=$((nl - 2))                                                                        # PC-END: the three closing lines are the file's last three
+    if [ "${e}" -gt 1 ] && [ "$(tail -c 1 "${f}" | od -An -tx1 | tr -d ' \n')" = 0a ] \
+       && [ "$(sed -n "${e},$((e + 2))p" "${f}")" = "$(printf '%s\n%s\n%s' "Terminating..." "Skipping tty reset..." "Thanks for using picocom")" ]; then   # PC-EXACT-T: all three, exactly
+        { head -n $((e - 1)) "${f}" | head -c -1; tail -n +$((e + 3)) "${f}"; } > "${f}.pc"; mv "${f}.pc" "${f}"   # the newline before them is picocom's too
+        echo "picocom trailer removed (not board output): 3 lines"
+    fi
+}
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT="$(cd "${HERE}/../../../.." && pwd)"
 [ $# -eq 3 ] || { echo "usage: $0 <capricorn1> <capricorn2> <sota>"; exit 2; }
@@ -25,6 +54,7 @@ TITLE=("Capricorn One" "Capricorn One" "State of the Art"); STOPT=(205 205 180)
 i=0
 for c in "$@"; do
     tr -d '\r\000' < "${c}" > "${X}/c"
+    PN=$(picocom_strip "${X}/c"); [ -z "${PN}" ] || printf '%s\n' "${PN}" | sed "s/^/boot $((i + 1)): /"   # D1: picocom's own text first
     if [ -s "${X}/c" ] && [ "$(tail -c 1 "${X}/c" | od -An -tx1 | tr -d ' \n')" != 0a ]; then   # CT-UNTERMINATED: only without a final newline
         head -n -1 "${X}/c" > "${X}/c.body"; mv "${X}/c.body" "${X}/c"                          # CT-LASTONLY: only the final line
     fi
