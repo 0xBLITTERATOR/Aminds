@@ -1,0 +1,76 @@
+fields 3100 steps 27104809
+step of 1 lines: 830892
+step of 2 lines: 1296
+step of 3 lines: 116
+step of 4 lines: 39
+step of 5 lines: 42
+step of 6 lines: 63
+step of 7 lines: 26
+step of 17 lines: 1
+step of 18 lines: 1
+step of 58 lines: 3
+step of 61 lines: 1
+step of 65 lines: 17
+step of 66 lines: 72
+step of 67 lines: 207
+step of 68 lines: 90
+step of 69 lines: 18
+step of 70 lines: 10
+step of 71 lines: 50
+step of 72 lines: 235
+step of 73 lines: 136
+step of 74 lines: 8
+step of 75 lines: 3
+step of 76 lines: 1
+step of 78 lines: 1
+step of 80 lines: 2
+step of 81 lines: 1
+step of 82 lines: 1
+step of 83 lines: 2
+step of 84 lines: 3
+step of 85 lines: 217
+step of 86 lines: 124
+step of 87 lines: 13
+step of 88 lines: 6
+step of 89 lines: 3
+step of 90 lines: 1
+step of 91 lines: 1
+step of 92 lines: 7
+step of 93 lines: 12
+step of 94 lines: 23
+step of 95 lines: 1
+step of 96 lines: 1
+step of 98 lines: 3
+step of 99 lines: 1
+step of 100 lines: 2
+step of 102 lines: 1
+step of 105 lines: 1
+step of 106 lines: 1
+step of 107 lines: 2
+step of 108 lines: 2
+step of 109 lines: 1
+step of 113 lines: 1
+step of 114 lines: 6
+step of 115 lines: 8
+step of 135 lines: 4
+step of 136 lines: 20
+step of 137 lines: 41
+step of 138 lines: 65
+step of 139 lines: 40
+step of 140 lines: 11
+step of 141 lines: 3
+step of 142 lines: 9
+step of 143 lines: 27
+step of 144 lines: 13
+step of 145 lines: 6
+step of 152 lines: 1
+step of 181 lines: 1
+step of 199 lines: 1
+fields whose longest step is >= 229 lines: 0 of 3100
+fields whose longest step is >= 192 lines: 1 of 3100
+fields whose longest step is >= 160 lines: 2 of 3100
+fields whose longest step is >= 128 lines: 208 of 3100
+fields whose longest step is >= 96 lines: 238 of 3100
+fields whose longest step is >= 64 lines: 1069 of 3100
+fields whose longest step is >= 32 lines: 1069 of 3100
+fields whose longest step is >= 16 lines: 1069 of 3100

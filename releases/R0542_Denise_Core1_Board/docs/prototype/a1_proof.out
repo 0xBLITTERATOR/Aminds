@@ -1,0 +1,25 @@
+# A1 host proof runs (scratch tree outside the repository, aarch64 host, 4 CPUs, load average about 6: wall times are NOT comparable with the board)
+# the real smp_den_worker.S, the host copy of the forced-wait wrapper (cntpct_el0 -> cntvct_el0, 24 MHz here, 54 MHz on the board), State of the Art in place
+# R1 serial logged schedule, depth 256, 3100 fields
+RESULT depth=256 fields=3100 cores=0 body=1 ok=1 nfl=3100 digest=f232220dc1d176b8 chain=4e4ed76c63849126 fqw=0 ww=0 wws=0 mw=0 fqt=0 wwt=0 mwt=0 secs=18.5
+HOLDS depth=256 holds=0 by_full=0 by_quiet=0 by_max=0 max_ticks=0 total_ticks=0
+# R2 the ratified W wrapper (no hold), depth 256 (the sitting's configuration), 3100 fields
+RESULT depth=256 fields=3100 cores=1 body=1 ok=1 nfl=3100 digest=f232220dc1d176b8 chain=4e4ed76c63849126 fqw=0 ww=3100 wws=3092 mw=796184 fqt=0 wwt=0 mwt=0 secs=103.0
+HOLDS depth=256 holds=0 by_full=0 by_quiet=0 by_max=0 max_ticks=0 total_ticks=0
+# R3 hold wrapper, depth 256 (hold alone, board constants), 3100 fields
+RESULT depth=256 fields=3100 cores=1 body=1 ok=1 nfl=3100 digest=f232220dc1d176b8 chain=4e4ed76c63849126 fqw=0 ww=3100 wws=3028 mw=785885 fqt=0 wwt=0 mwt=0 secs=197.3
+HOLDS depth=256 holds=3074 by_full=0 by_quiet=3074 by_max=0 max_ticks=128240 total_ticks=67029128
+# R4 hold wrapper, depth 32, board constants (delay modulus 4697, hold trig 8 / quiet 10800 / max 270000 ticks) 3100 fields
+RESULT depth=32 fields=3100 cores=1 body=1 ok=1 nfl=3100 digest=f232220dc1d176b8 chain=4e4ed76c63849126 fqw=65282 ww=3100 wws=2978 mw=782756 fqt=0 wwt=0 mwt=0 secs=225.3
+HOLDS depth=32 holds=67541 by_full=64933 by_quiet=2608 by_max=0 max_ticks=203739 total_ticks=74854012
+# R5 hold wrapper, depth 32, host-calibrated ratio (modulus 570, quiet 1300, max 33000) 3100 fields
+RESULT depth=32 fields=3100 cores=1 body=1 ok=1 nfl=3100 digest=f232220dc1d176b8 chain=4e4ed76c63849126 fqw=67713 ww=3100 wws=3081 mw=562273 fqt=0 wwt=0 mwt=0 secs=40.6
+HOLDS depth=32 holds=69514 by_full=67598 by_quiet=1913 by_max=3 max_ticks=196838 total_ticks=33074387
+# R6 hold wrapper, depth 256, calibrated
+RESULT depth=256 fields=3100 cores=1 body=1 ok=1 nfl=3100 digest=f232220dc1d176b8 chain=4e4ed76c63849126 fqw=0 ww=3100 wws=3057 mw=557018 fqt=0 wwt=0 mwt=0 secs=59.4
+HOLDS depth=256 holds=3255 by_full=0 by_quiet=3162 by_max=93 max_ticks=204260 total_ticks=39931167
+# R7 stress: hold wrapper, depth 32, delay modulus 40 (core 1 nearly as fast as core 0), 3100 fields
+RESULT depth=32 fields=3100 cores=1 body=1 ok=1 nfl=3100 digest=f232220dc1d176b8 chain=4e4ed76c63849126 fqw=4638 ww=3100 wws=2957 mw=4824 fqt=0 wwt=0 mwt=0 secs=31.6
+HOLDS depth=32 holds=4837 by_full=4548 by_quiet=289 by_max=0 max_ticks=110312 total_ticks=5693831
+# back to back, 1000 fields, same load: ratified W wrapper at depth 256, then hold at depth 32 (board constants)
+# (the two RESULT lines of the run: secs 68.3 and 70.7; the digests are equal)

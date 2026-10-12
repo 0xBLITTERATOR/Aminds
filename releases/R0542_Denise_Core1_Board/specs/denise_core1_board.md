@@ -395,3 +395,54 @@ Structural, on sources and the linked ELF: (1) no `wfe`/`wfi` reachable from the
 11. *[rev 2]* **The K cell's reader/writer protocol and its codegen (A81 D9.2; P5)**; **the taint test at the read that ends the interval (D10.6)** against R0536's `smp_bar.c`; **the `[CH]` pooled p95 (D7.3)**; **the `pend`/`lag` clamp**; **the end-to-end `[BF]` test (C8)**.
 8. **The hash image's pace** (4.6): the stop is a count of `[BH]` lines; the wall time is not known.
 9. **The trailing delay of the forced-wait loop** (A81 D13.3, 3.5): the delay count is the number of step calls, not of replays.
+
+---
+
+## 10. Amendment A1 - the W image's working depth and the hold *[A1 rev 1: PROPOSED, not ratified; every line of this section is conditional on A1-Q1 and A1-Q2 (a); where it and `docs/adr_0081_A1.md` differ, the ADR wins]*
+
+Source: `docs/adr_0081_A1.md` (D18-D23). Nothing above this section is edited; the sections named below are amended **by this section if A1 is ratified**, and the amendment is applied to their text in the ratification commit.
+
+### 10.1 3.5 *Forced-wait* - the wrapper's shape *[A1 rev 1: amends 3.5's last-but-one paragraph]*
+
+`smp_den_worker_main_fw.c` gains, before the existing loop body, one more inlined function and one static: `static uint64_t g_fw_pprev;` (core 1's own) and `static inline __attribute__((always_inline)) void fw_hold(am_cores_t *c)`, and the loop becomes `for (;;) { fw_hold(c); d = lfsr_next() % 4697u; t = cntpct(); while (cntpct() - t < d) {} if (am_cores_worker_step(c) == 0u) break; }`. `fw_hold` (the prototype is `docs/prototype/a1_hold_depth.patch`):
+1. `p = acquire(c->P.pub)`; `r = acquire(c->den->replayed_serial)`; `moved = (p != g_fw_pprev)`; `g_fw_pprev = p`; return if `!moved` or `p <= r` or `p - r < 8`.
+2. `t0 = tq = cntpct(); plast = p;` then loop: `now = cntpct(); p = acquire(c->P.pub);` exit if `p - r >= c->pool_n`; else if `p != plast` { `plast = p; tq = now` } else if `now - tq >= 10800` exit; and exit if `now - t0 >= 270000`.
+3. Constants (ticks of the 54 MHz counter, `cntpct_el0`): trigger 8 records, quiet 10,800 ticks (200 us), bound 270,000 ticks (5 ms). Includes: `<stdint.h> <stddef.h> "aminds/am_cores.h" "aminds/am_denise.h"` (W4: machine headers). Exactly two mentions of `cntpct_el0` in the file (the CMake guard of the host copy).
+4. The measure-only counters of the prototype (`FW_STATS`) are **not** part of the image.
+
+### 10.2 4.1 *Options, refusals, banner, matrix* - the define and the token *[A1 rev 1: amends 4.1; no option and no refusal is added]*
+
+When `AMINDS_CORES_FORCE_WAIT` is ON, `src/hal/rpi4/CMakeLists.txt` defines **`AM_DEN_DEPTH=32`** on the machine sources (beside the `AM_CORES*` definitions) and appends ` cores-depth=32` after ` cores-fw=on` to the banner's configuration string. `include/aminds/am_cores.h` defines `AM_DEN_DEPTH` as `AM_DEN_POOL` unless defined; `src/machine/am_machine.c` (the `am_bus_den_start` call under `AM_CORES`) and `src/machine/am_bus.c` (`am_bus_cores_start`'s equality) use it instead of `AM_DEN_POOL`. The matrix row W reads: H plus `FORCE_WAIT`, depth 32. `check_cores_options.sh` checks that W's configure line defines it and prints the token, and that C, H and K do neither. The thirteen refusals are unchanged.
+
+### 10.3 4.3 *The hash and forced-wait images* - "W's wrapper is 3.5's" *[A1 rev 1]*
+
+Stands, with 3.5 as amended by 10.1. The H image is unchanged (depth 256): `fqw` > 0 on H stays a finding and stays 0.
+
+### 10.4 4.5 and 4.6 *The verdict and run sheet (b)* *[A1 rev 1]*
+
+`cores_sitting_rule.py b` requires ` cores-depth=32` in the banner of a W boot (the role W is still ` cores-fw=on`) and **refuses a W capture without it** ("an old W image"); `check_cores_log_grammar.sh` accepts the token in a W banner and fails it in any other. Run sheet (b), Italian, at Gate 3 after ratification: the H boots are not repeated unless Francesco says so (his D2 "ripeti" is read at the sitting's report, not here); boots 3-4 use the **new** W image (name of equal length, `build-r0542-w-sota/` rebuilt from the committed tree; sizes and sha256 printed by `build_bench_images.sh`); the prediction line is **`fqw > 0` and `wws > 0` on both boots**; the stop is the same (at least 3,100 `[BH]` lines or 205 s; the estimate is 78-95 s, A1 D22.3); the report also gives `fqt`, `fqt / fqw`. A pair with either counter 0 is INVALID, not a pass.
+
+### 10.5 7 *Declared before any capture exists* - added rows *[A1 rev 1]*
+
+| item | value | where |
+|---|---|---|
+| the forced-wait image's working depth | **32** of the 256-slot array (`AM_DEN_DEPTH`) | 10.2 |
+| the hold: trigger, quiet, bound | **8 records; 10,800 ticks (200 us); 270,000 ticks (5 ms)** | 10.1 |
+| the hold's margin to Delta | bound 5 ms against Delta 100 ms (Delta / 20; with a delay and a replay, 19 times) | A1 D20 |
+| the forced-wait delay | `lfsr % 4,697` ticks before each step call (**unchanged**), the hold before it | 3.5, 10.1 |
+| the W pair's prediction | `fqw > 0` and `wws > 0` on both boots | 10.4 |
+| the W banner | ` smp-cores=on cores-fw=on cores-depth=32 board-hash=on` (order as the existing tokens) | 10.2 |
+
+### 10.6 8 *Acceptance list* - added items *[A1 rev 1]*
+
+10. The prototype's R3 and R4 as tests of this release (`tests/host/`, new file): the real assembly worker with the hold at depth 32 over 3,100 fields of *State of the Art*: `fqw > 0`, `wws > 0`, F-line digest and row chain equal to the serial run's at 256; the same at 256: `fqw == 0` (the necessity result); the same with the host clock hook (Delta_h): no stall. Mutants: the hold removed (`fqw` falls), the hold's bound removed (the injected-clock stall), the `moved` test removed (`by_quiet` rises), depth 256 on the W image (the options check).
+11. `test_cores_bf_e2e` at depth 32: `PASS over 3,099 fields`, as `a1_bf_e2e_depth32.out`.
+12. `check_den_worker.sh` on the W ELF (the new reads and the new static); `check_component_observation.sh` unedited green (rows (1)-(17), (7c)); `check_cores_structure.sh` green; `offbuild_identity.sh check`: the eight default images byte-identical.
+
+### 10.7 9 *What Gate 2 should attack, and what is unsettled* - added items *[A1 rev 1]*
+
+12. **The bound of the occupancy** (A1 Context 2): that the lag at any moment is at most 1 plus the lines the current step has closed, for *every* path (the Paula guard, a failed step, the reset's open, `wrap_pending` carried over a failed step) - the argument rests on the merge and wrap waits of ADR-0080 D7.4 and D8.3 and on ADR-0066 D4's "at most 1".
+13. **The step census** (A1 Context 3) is *State of the Art*'s first 3,100 fields on the host; the board's `max_step_cck` agrees at 199 lines, but the board's distribution of long steps is not measured; the depth 32 and the trigger 8 hold for the 58-line shortest and would need re-deriving for another title.
+14. **The hold as a third core-1 wait** (D19.5): whether the three exits break the wait-for cycle for every interleaving, in particular a hold that begins while core 0 enters a merge wait for a record that is not yet published.
+15. **The first board run of the full-queue wait**: a `FATAL cores-stall wait=fq` would be a finding about the wait (R-Q3-RETURN); the margin to Delta is 19 times.
+16. **The pace** (D22.3) is an estimate from the first W pair; the stop is a count of lines.
