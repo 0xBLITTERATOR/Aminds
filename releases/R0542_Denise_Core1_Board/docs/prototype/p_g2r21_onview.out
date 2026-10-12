@@ -1,0 +1,62 @@
+# R0542 revision 2.1 (CA) - row (17)'s five rules run in the ON view against the revision 2.1 wiring; and the wiring COMPILED
+# scratch tree: /home/francesco/projects/r0542-rev21-scratch (git archive of main HEAD 61e1b8b4 + docs/prototype/p_g2r21_wiring.patch; outside the repository; deleted afterwards)
+# board toolchain: aarch64-none-elf-gcc (Arm GNU Toolchain 15.2.Rel1 (Build arm-15.86)) 15.2.1 20251203; absolute CMAKE_TOOLCHAIN_FILE; Kickstart ROM read in place by the configure step only (no ROM byte is in this file)
+
+== 1. tests/check_component_observation.sh AS COMMITTED (unedited), against the rev 2.1 wiring: rows (1)-(17), (7c) ==
+   [PASS] lines: 19 (rows (1)-(17), (7c) and the closing line); [FAIL] lines: 0; exit status 0
+
+== 2. every rule of row (17) in the ON view (AM_CORES, AM_CORES_CHECK, AM_CORES_SWITCH, AM_CORES_FRAME_HASH all defined: the UNION of H/W's and K's macros; a scratch copy of the script with one block after (7c): r16, r17, r18, r17e, r19 under 'local $CORES_ON = 1') ==
+ONVIEW	r16	0
+ONVIEW	r17	1
+ONVIEW	r17	[1] R17: draining is named outside the listed functions: src/machine/am_machine.c:am_machine_cores_set_class, src/machine/am_machine.c:am_machine_cores_start, src/machine/am_machine.c:am_machine_cores_stop
+ONVIEW	r18	3
+ONVIEW	r18	[1] R18 (a): a read through m-> whose statement is in neither class (a print, a comparison selecting a print, a printed loop local; or a baseline statement): bus.stall in 'am_cores_stall_t sr = m->bus.stall'; bus.stall in 'am_cores_stall_t sr = m->bus.stall'; bus.fqw in 'o.fqw = m->bus.fqw'; bus.ww in 'o.ww = m->bus.ww'; bus.mw in 'o.mw = m->bus.mw'; bus.wait_spun[AM_CORES_W_WRAP] in 'o.wws = m->bus.wait_spun[AM_CORES_W_WRAP]'; bus.fqw_t in 'o.fqt = m->bus.fqw_t'; bus.ww_t in 'o.wwt = m->bus.ww_t'; bus.mw_t in 'o.mwt = m->bus.mw_t'; cores.P.pub in 'o.pub = m->cores.P.pub'; denise.replayed_serial in 'o.repl = m->denise.replayed_serial'; bus in 'if (am_bus_cores_quiesce(&m->bus) != AM_OK)'; bus.stall in 'am_cores_stall_t sr = m->bus.stall'; bus.fqw in 'o.fqw = m->bus.fqw'; bus.ww in 'o.ww = m->bus.ww'; bus.mw in 'o.mw = m->bus.mw'; bus.wait_spun[AM_CORES_W_WRAP] in 'o.wws = m->bus.wait_spun[AM_CORES_W_WRAP]'; bus.fqw_t in 'o.fqt = m->bus.fqw_t'; bus.ww_t in 'o.wwt = m->bus.ww_t'; bus.mw_t in 'o.mwt = m->bus.mw_t'; cores.P.pub in 'o.pub = m->cores.P.pub'; denise.replayed_serial in 'o.repl = m->denise.replayed_serial'
+ONVIEW	r18	[2] R18 (b): &m-> occurs 4 time(s), 3 as the argument of am_cia_port_a_pin( or am_memory_load_rom( (the only two)
+ONVIEW	r18	[3] R18 (b): m is passed bare to am_machine_cores_start, am_machine_cores_set_class, which is not a listed machine-facing call
+ONVIEW	r17e	2
+ONVIEW	r17e	[1] R17 (e) (2): src/hal/rpi4/main.c calls guest_set_present_window( at [none], want exactly one call
+ONVIEW	r17e	[2] R17 (e) (2):  guest_set_present_window call does not take AM_CHIPSET_PAL_STD_WINDOW_FIRST_LINE, _LINES, _FIRST_PERIOD, _PERIODS in that order (identifiers, not literals)
+ONVIEW	r19	0
+
+== 3. the list, as counted ==
+R16: 0 findings
+R17: 1 finding  (R0541's, already declared in row (7c): 'draining is named outside the listed functions: am_machine_cores_set_class, _start, _stop')
+R18: 3 findings ((a) one finding holding 11 paths at 22 sites; (b) '&m-> occurs 4 time(s), 3 as the argument of ...'; (b) 'm is passed bare to am_machine_cores_start, am_machine_cores_set_class')
+R17 (e): 2 findings ((2) 'main.c calls guest_set_present_window( at [none], want exactly one call'; (2) 'guest_set_present_window call does not take AM_CHIPSET_PAL_STD_WINDOW_FIRST_LINE, _LINES, _FIRST_PERIOD, _PERIODS in that order')
+R19: 0 findings
+R18 (a) paths: bus.stall x3 (step, switch, status), bus.fqw x2, bus.ww x2, bus.mw x2, bus.wait_spun[AM_CORES_W_WRAP] x2, bus.fqw_t x2, bus.ww_t x2, bus.mw_t x2, cores.P.pub x2, denise.replayed_serial x2, bus x1 (the quiesce's &m->bus) = 11 paths, 22 sites
+
+== 4. the _Atomic copies' form (CA (iv)) ==
+plain lvalue read  'o.pub = m->cores.P.pub;'  : R18 (b) '&m-> occurs 4 time(s)'  (above)
+atomic_load_explicit(&m->cores.P.pub, memory_order_acquire) (and the same for replayed_serial), 4 sites: R18 (b) '&m-> occurs 8 time(s), 3 as the argument ...'  -> 4 more &m-> sites: the list would no longer be exact
+codegen of the plain read (aarch64-none-elf-gcc -O3 -mcpu=cortex-a72 -mgeneral-regs-only, objects without -flto): K guest.c.o has 4 'ldar' (pub, replayed_serial at the status block and at the field-end read), H guest.c.o has 2, C and OFF have 0; no ldxr/ldaxr/stxr/stlxr/LSE instruction in any of the objects
+
+== 5. the wiring COMPILED (CA, note N7): guest.c, am_fb_rpi4.c, main.c, -O3 -mcpu=cortex-a72 -mgeneral-regs-only -Wall -Wextra -Werror -std=gnu17 (the flags of compile_commands.json, minus -flto), one configuration per image kind ==
+   C = -DAM_CORES; H = -DAM_CORES -DAM_CORES_FRAME_HASH (hash build directory); W = H + -DAM_CORES_FORCE_WAIT; K = -DAM_CORES -DAM_CORES_SWITCH; OFF = none
+C guest.c rc=0 
+C am_fb_rpi4.c rc=0 
+C main.c rc=0 
+H guest.c rc=0 
+H am_fb_rpi4.c rc=0 
+H main.c rc=0 
+W guest.c rc=0 
+W am_fb_rpi4.c rc=0 
+W main.c rc=0 
+K guest.c rc=0 
+K am_fb_rpi4.c rc=0 
+K main.c rc=0 
+OFF-plain guest.c rc=0 
+OFF-plain am_fb_rpi4.c rc=0 
+OFF-plain main.c rc=0 
+OFF-hash guest.c rc=0 
+OFF-hash am_fb_rpi4.c rc=0 
+OFF-hash main.c rc=0 
+
+== 6. OFF is the base's text: preprocessed (-E -P) guest.c, main.c, am_fb_rpi4.c of the patched tree against HEAD's, plain and hash configurations ==
+   plain guest.c identical; plain am_fb_rpi4.c identical; plain main.c identical; hash guest.c identical; hash am_fb_rpi4.c identical; hash main.c identical (the six -E -P outputs byte-equal)
+
+== 7. what the compile found (rev 2's wiring was 'checked, never compiled') ==
+   (i) rev 2's '#include "board_cores.h"' sat inside guest.c's '#ifdef AMINDS_BOARD_HASH' block: images C and K (no hash) would not have compiled -> moved to an '#ifdef AM_CORES' block after the hash block
+   (ii) the same trap in main.c: 'smp_den_ctx.h' needs an include of its own outside the '#ifdef AMINDS_BOARD_HASH' includes (rev 2 had none) -> added under '#ifdef AM_CORES' before the hash block
+   (iii) am_fb_rpi4.c includes board_hash.h for bh_frame_row/bh_frame_end under AM_CORES_FRAME_HASH (rev 2 had none); main.c's sizeof(am_machine_t) assertion carries 5,060,736 under AM_CORES (D6.5)
+   board_cores.h, smp_den_ctx.h and the two bh_frame_* declarations were scratch stubs with the signatures of SPEC 5.5.1; the real units are Gate 3's

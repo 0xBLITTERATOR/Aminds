@@ -1,3 +1,4 @@
+# [rev 2.1, N7: this record is a STATIC check only - the revision 2 wiring was never compiled, and it did not compile for images C and K (two include traps). Superseded by p_g2r21_onview.out (all five rules of row (17), the wiring compiled for C, H, W, K).]
 # R0542 Gate 1 revision 2 - the pins run against the scratch wiring (scratch tree: HEAD 5aa39c66 src include tools + tests/check_component_observation.sh; deleted afterwards)
 # patch: docs/prototype/p_g2_wiring.patch (guest.c, am_fb_rpi4.c, main.c, all under AM_CORES / AM_CORES_FRAME_HASH; board_cores.h a stub)
 == 1. tests/check_component_observation.sh AS COMMITTED (unamended), against the wiring: rows (1)-(17) read the OFF view, (7c) the ON view for R12-R15, R17 ==

@@ -204,8 +204,8 @@ checkw specs/denise_core1_board.md 'cores_sitting_rule.py c'
 checkw specs/denise_core1_board.md 'pair that never waited is INVALID'
 checkw specs/denise_core1_board.md 'and every `[BF]` equals the host'"'"'s frame hash; plus a forced-wait pair of boots'
 checkw specs/denise_core1_board.md 'SITTING (c): MILESTONE RETURNS TO FRANCESCO'
-checkk docs/adr_0081.md '^- \*\*\([ivxlc]+\)\*\*' 80
-checkk docs/adr_0081.md '^\| [0-9]+ \| (\*\*|\*\[rev 2)' 31
+checkk docs/adr_0081.md '^- \*\*\([ivxlc]+\)\*\*' 86
+checkk docs/adr_0081.md '^\| [0-9]+ \| (\*\*|\*\[rev 2)' 32
 checkn docs/adr_0081.md 'b.ne run; wfe; b dw_loop'
 
 echo "=== revision 2 (Gate 2 attempt 1's B1, C1-C8): the frozen checks and the code, read at the base ==="
@@ -295,6 +295,65 @@ checkn specs/denise_core1_board.md 'predicted to pass unchanged'
 checkn specs/denise_core1_board.md 'counted only if it was 0 at its start'
 checkn docs/a_q1_domande.md 'riportate parola per parola'
 checkk docs/adr_0081.md '^\*\*A-Q[123] - ' 3
+
+echo "=== revision 2.1 (Gate 2 attempt 2: CA-CE and the notes): this release's recorded runs ==="
+checkw docs/prototype/p_g2r21_onview.out 'ONVIEW r16 0'
+checkw docs/prototype/p_g2r21_onview.out 'ONVIEW r19 0'
+checkw docs/prototype/p_g2r21_onview.out 'ONVIEW r18 3'
+checkw docs/prototype/p_g2r21_onview.out 'ONVIEW r17e 2'
+checkw docs/prototype/p_g2r21_onview.out 'ONVIEW r17 1'
+checkw docs/prototype/p_g2r21_onview.out 'R17 (e) (2): src/hal/rpi4/main.c calls guest_set_present_window( at [none], want exactly one call'
+checkw docs/prototype/p_g2r21_onview.out 'R18 (b): m is passed bare to am_machine_cores_start, am_machine_cores_set_class'
+checkw docs/prototype/p_g2r21_onview.out 'R18 (b): &m-> occurs 4 time(s), 3 as the argument of am_cia_port_a_pin('
+checkw docs/prototype/p_g2r21_onview.out "&m-> occurs 8 time(s), 3 as the argument"
+checkw docs/prototype/p_g2r21_onview.out '[FAIL] lines: 0; exit status 0'
+checkw docs/prototype/p_g2r21_onview.out 'K guest.c.o has 4 '"'"'ldar'"'"''
+for img in C H W K; do for f in guest.c am_fb_rpi4.c main.c; do checkw docs/prototype/p_g2r21_onview.out "$img $f rc=0"; done; done
+checkw docs/prototype/p_g2r21_onview.out 'plain main.c identical'
+checkw docs/prototype/p_g2r21_onview.out 'hash guest.c identical'
+checkw docs/prototype/p_g2r21_wiring.patch 'BOARD_CORES_SITE_SWITCH'
+checkw docs/prototype/p_g2r21_wiring.patch '#if defined(AM_CORES_FRAME_HASH) || defined(AM_CORES_SWITCH)'
+checkw docs/prototype/p_g2r21_wiring.patch '[rev 2.1: CE (i)] the hash images'"'"' halt paths drain the RAM buffer first'
+echo "=== revision 2.1: the documents say what the revision decided ==="
+checkw docs/adr_0081.md '| 2.1 | 2026-10-12 | R0542 Gate 1, revision after Gate 2 attempt 2'
+checkw docs/adr_0081.md 'The ON view is a union that no real image matches'
+checkw docs/adr_0081.md 'So the exact list, as run, is **R18 (a) x1 (11 paths), R18 (b) x2, R17 (e) (2) x2**'
+checkw docs/adr_0081.md 'site=<step|status|switch>'
+checkw docs/adr_0081.md 'wait=drain-switch ... site=switch` (R-Q3-RETURN'
+checkw docs/adr_0081.md '`AM_CORES_FORCE_WAIT=1` is a new compile definition'
+checkw docs/adr_0081.md '**'"'"'indeterminate at bin resolution'"'"'**'
+checkw docs/adr_0081.md '_Static_assert(sizeof(k_ee_t) % 128 == 0)'
+checkw docs/adr_0081.md '**A-Q3 depends on A-Q2**'
+checkw docs/adr_0081.md 'you are being asked to accept a change of the kind you refused at Q2b'
+checkw docs/adr_0081.md 'The honest exceptions'
+checkw docs/adr_0081.md 'no cores board image can exist at all, not even image C'
+checkw docs/adr_0081.md '| 32 | *[rev 2.1, CB]* **ADR-0080 D4.2**'
+checkw docs/adr_0081.md '| **amends, by A-Q2** |'
+checkw docs/adr_0081.md 'written **as plain lvalue reads**'
+checkw docs/adr_0081.md '`bh_flush()` first in the hash images'
+checkw docs/adr_0081.md 'or Francesco flips `AMINDS_SMP_CORES` to ON by default'
+checkn docs/adr_0081.md 'No pin is edited; no machine file changes'
+checkn docs/adr_0081.md 'the form you already ratified for the cores configuration'
+checkn docs/a_q1_domande.md 'Nessun testo di controllo modificato'
+checkn docs/a_q1_domande.md 'che hai già ratificato per le immagini'
+checkn docs/a_q1_domande.md 'non danno nessun problema'
+checkw docs/a_q1_domande.md 'passato con condizioni'
+checkw docs/a_q1_domande.md 'La pagina è pronta per Francesco'
+checkw docs/a_q1_domande.md 'R0542: A-Q1 sì a tutti i gruppi; A-Q2 a; A-Q3 c.'
+checkw docs/a_q1_domande.md 'Che cosa rifiutò davvero il R0532 Q2b'
+checkw docs/a_q1_domande.md '**non può esistere nessuna immagine con i core, nemmeno la C**'
+checkw docs/a_q1_domande.md '**Dipende da A-Q2.**'
+checkw specs/denise_core1_board.md 'worst replay **above** 54,000 ticks is a defect'
+checkn specs/denise_core1_board.md 'worst replay >= 54,000 ticks is a defect'
+checkn specs/denise_core1_board.md 'INVALID under (b)-(c) only: the script'
+checkw specs/denise_core1_board.md '**INVALID under (c) only; valid under (a) and (b)**'
+checkw specs/denise_core1_board.md '_Static_assert(sizeof(k_priv_t) % 128 == 0)'
+checkw specs/denise_core1_board.md 'bh_flush(); [#endif] uart0_tx_flush(); return 2; }'
+checkw specs/denise_core1_board.md 'site=(?:step|status|switch)'
+checkw specs/denise_core1_board.md '**indeterminate at bin resolution**'
+checkw specs/denise_core1_board.md '**`kind` is known in `board_cores.c` by macros**'
+checkw R0542_Denise_Core1_Board.md 'GATE 2 ATTEMPT 2 PASS WITH CONDITIONS'
+checkw R0542_Denise_Core1_Board.md 'CA-CE applied in revision 2.1'
 
 echo
 if [ "$FAIL" -eq 0 ]; then echo "ALL QUOTATIONS PRESENT ($N checks)"; else echo "SOME QUOTATIONS MISSING ($N checks)"; exit 1; fi
