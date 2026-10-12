@@ -144,8 +144,49 @@ def rejoin(rows, notes):
     return out
 
 
+# R0542, Francesco's decision D1 (2026-10-12, "R0542 seduta b: D1 a"): picocom's OWN text is not board output. Its header at the very start of
+# the capture (26 lines, "picocom v3.1" through "Terminal ready", the port line's device the only variable word) and its closing block at the very
+# end ("\r\n", "Terminating...", "Skipping tty reset...", "Thanks for using picocom", each line ending with a newline) are removed, matched by
+# exact text and only there; a line like these anywhere else is a board line. The cut-tail rule then applies unchanged to what is left.
+PC_HDR = ["picocom v3.1", "", "port is        : ", "flowcontrol    : none", "baudrate is    : 115200", "parity is      : none", "databits are   : 8",
+          "stopbits are   : 1", "escape is      : C-a", "local echo is  : no", "noinit is      : no", "noreset is     : no", "hangup is      : no",
+          "nolock is      : no", "send_cmd is    : sz -vv", "receive_cmd is : rz -vv -E", "imap is        : ", "omap is        : ",
+          "emap is        : crcrlf,delbs,", "logfile is     : none", "initstring     : none", "exit_after is  : not set", "exit is        : no", "",
+          "Type [C-a] [C-h] to see available commands", "Terminal ready"]
+PC_TRL = ["Terminating...", "Skipping tty reset...", "Thanks for using picocom"]
+PC_PORT = re.compile(r"^port is        : /dev/[A-Za-z0-9_./-]+$")
+
+
+def pc_line_ok(i, l):
+    l = l.rstrip("\r")
+    return PC_PORT.match(l) is not None if i == 2 else l == PC_HDR[i]
+
+
+def strip_picocom(raw):
+    """(raw without picocom's header at its start and closing block at its end, the notes): exact text, only at the start and the end"""
+    notes = []
+    ls = raw.split("\n")
+    h0 = 0                                                          # PC-START: the header is the capture's first 26 lines
+    if len(ls) > h0 + len(PC_HDR) and all(pc_line_ok(i, ls[h0 + i]) for i in range(len(PC_HDR))):   # PC-EXACT-H: every line, byte for byte
+        ls = ls[:h0] + ls[h0 + len(PC_HDR):]
+        notes.append("picocom header removed (not board output): %d lines" % len(PC_HDR))
+    t0 = len(ls) - 5                                                # PC-END: the board's last chunk, the three lines, the piece after the last newline
+    if t0 >= 0 and [x.rstrip("\r") for x in ls[t0 + 1:t0 + 4]] == PC_TRL and ls[t0 + 4:] == [""]:   # PC-EXACT-T: every line, and nothing after
+        pre = "\n".join(ls[:t0 + 1])
+        raw = pre[:-1] if pre.endswith("\r") else pre              # the "\r\n" picocom prints before "Terminating..." goes with the block
+        notes.append("picocom trailer removed (not board output): %d lines" % len(PC_TRL))
+    else:
+        raw = "\n".join(ls)
+    return raw, notes
+
+
+PICO_NOTES = []   # the notes of the last check() (the selftest reads them)
+
+
 def check(path, quiet=False):
     raw = open(path, "rb").read().decode("utf-8", errors="replace")
+    raw, pnotes = strip_picocom(raw)                              # D1: picocom's own header and closing block, first
+    PICO_NOTES[:] = pnotes
     tail = ""
     if raw != "" and not raw.endswith("\n"):                      # CT-UNTERMINATED: only a file that does not end with a newline
         k = raw.rfind("\n") + 1
@@ -262,6 +303,8 @@ def check(path, quiet=False):
     if not quiet:
         for f in fail[:20]:
             print("  [FAIL] " + f)
+        for x in pnotes:
+            print("  [NOTE] " + x)
         if tail:
             print("  [NOTE] cut tail (power-off), not compared: %d bytes, first characters '%s'" % (len(tail.encode("utf-8", errors="replace")), "".join(c if c.isprintable() else "?" for c in tail[:40])))
         for x in notes:
@@ -407,6 +450,27 @@ def selftest():
             f = check(p, quiet=True)
             ok = (not f) == want
             print("  [%s] selftest: %s %s%s" % ("PASS" if ok else "FAIL", name, "passes" if want else "fails", "" if ok else (" - got: %s" % (f[:2] if f else "a pass"))))
+            bad += 0 if ok else 1
+        PCH = "\n".join(PC_HDR[:2] + ["port is        : /dev/ttyUSB0"] + PC_HDR[3:]) + "\n"
+        PCT = "\nTerminating...\nSkipping tty reset...\nThanks for using picocom\n"   # picocom's closing block with the newline it prints before it
+        pcut = "[BF] 3 00ab"
+        pcases = [   # D1 (Francesco, 2026-10-12): (name, header, lines, tail+trailer, want pass, header removed, trailer removed)
+            ("D1: a picocom capture with a cut tail", PCH, good, pcut + PCT, True, True, True),
+            ("D1: a picocom capture whose last board line is terminated", PCH, good, PCT, True, True, True),
+            ("D1: a board-made line after the cut (not picocom's text) stays a failure", PCH, good, pcut + "\nFOO\n" + PCT, False, True, True),
+            ("D1: a closing line that is not exactly picocom's is not removed", PCH, good, pcut + PCT.replace("picocom\n", "picocom2\n"), False, True, False),
+            ("D1: a closing block whose middle line is not exactly picocom's is not removed", PCH, good, pcut + PCT.replace("reset...\n", "reset..!\n"), False, True, False),
+            ("D1: a header line that is not exactly picocom's is not removed", PCH.replace("115200", "9600"), good, pcut + PCT, True, False, True),
+            ("D1: picocom's blocks in the middle are board lines", "", good[:2] + (PCH + PCT.lstrip("\n")).split("\n") + good[2:], "", True, False, False),
+        ]
+        for name, hdr, cap, rest, want, wh, wt in pcases:
+            p = os.path.join(d, "c.log")
+            open(p, "w").write(hdr + "\n".join(cap) + "\n" + rest)
+            f = check(p, quiet=True)
+            gh, gt = any(x.startswith("picocom header") for x in PICO_NOTES), any(x.startswith("picocom trailer") for x in PICO_NOTES)
+            ok = (not f) == want and gh == wh and gt == wt
+            print("  [%s] selftest: %s %s%s%s" % ("PASS" if ok else "FAIL", name, "passes" if want else "fails", ("; header removed" if gh else "") + ("; trailer removed" if gt else ""),
+                  "" if ok else (" - got: %s" % (f[:2] if f else "a pass"))))
             bad += 0 if ok else 1
     finally:
         subprocess.run(["rm", "-rf", d])

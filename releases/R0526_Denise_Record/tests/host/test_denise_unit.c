@@ -155,6 +155,11 @@ static int slot_bytes_equal(const am_denise_t *a, const am_denise_t *b, unsigned
 static void t_spsc(void)
 {
     am_display_line_t out, out2;
+    /* [Amended at R0542 Gate 4, 2026-10-12: a test-authoring defect, not a rule change. am_display_line_t has 7 bytes of trailing
+     * padding after `flags`; peek writes the fields, never the padding, so check (2)'s memcmp(&out, &out2) compared two stack
+     * garbages and failed once in a host verify run. Zeroing both makes the comparison mean "same row". The rule tested is unchanged.] */
+    memset(&out, 0, sizeof out);
+    memset(&out2, 0, sizeof out2);
     const am_denise_t *cd;
     unsigned i;
     printf("T-SPSC: the row ring - peek, release, the latch, the wrap (ADR-0066 A1.D2)\n");

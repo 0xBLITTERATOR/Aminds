@@ -56,13 +56,57 @@ def pair_valid(fqw, ww, wws, mode):
     return {"a": fqw > 0, "b": fqw > 0 or wws > 0, "c": fqw > 0 and wws > 0}[mode]
 
 
-def split_tail(path):
-    """(the capture's text before its cut tail, the cut tail): the tail is the final line iff the file does not end with a newline"""
+# R0542, Francesco's decision D1 (2026-10-12, "R0542 seduta b: D1 a"): picocom's OWN text is not board output. Its header at the very start of
+# the capture (26 lines, "picocom v3.1" through "Terminal ready", the port line's device the only variable word) and its closing block at the very
+# end ("\r\n", "Terminating...", "Skipping tty reset...", "Thanks for using picocom", each line ending with a newline) are removed, matched by
+# exact text and only there; a line like these anywhere else is a board line. The cut-tail rule then applies unchanged to what is left.
+PC_HDR = ["picocom v3.1", "", "port is        : ", "flowcontrol    : none", "baudrate is    : 115200", "parity is      : none", "databits are   : 8",
+          "stopbits are   : 1", "escape is      : C-a", "local echo is  : no", "noinit is      : no", "noreset is     : no", "hangup is      : no",
+          "nolock is      : no", "send_cmd is    : sz -vv", "receive_cmd is : rz -vv -E", "imap is        : ", "omap is        : ",
+          "emap is        : crcrlf,delbs,", "logfile is     : none", "initstring     : none", "exit_after is  : not set", "exit is        : no", "",
+          "Type [C-a] [C-h] to see available commands", "Terminal ready"]
+PC_TRL = ["Terminating...", "Skipping tty reset...", "Thanks for using picocom"]
+PC_PORT = re.compile(r"^port is        : /dev/[A-Za-z0-9_./-]+$")
+
+
+def pc_line_ok(i, l):
+    l = l.rstrip("\r")
+    return PC_PORT.match(l) is not None if i == 2 else l == PC_HDR[i]
+
+
+def strip_picocom(raw):
+    """(raw without picocom's header at its start and closing block at its end, the notes): exact text, only at the start and the end"""
+    notes = []
+    ls = raw.split("\n")
+    h0 = 0                                                          # PC-START: the header is the capture's first 26 lines
+    if len(ls) > h0 + len(PC_HDR) and all(pc_line_ok(i, ls[h0 + i]) for i in range(len(PC_HDR))):   # PC-EXACT-H: every line, byte for byte
+        ls = ls[:h0] + ls[h0 + len(PC_HDR):]
+        notes.append("picocom header removed (not board output): %d lines" % len(PC_HDR))
+    t0 = len(ls) - 5                                                # PC-END: the board's last chunk, the three lines, the piece after the last newline
+    if t0 >= 0 and [x.rstrip("\r") for x in ls[t0 + 1:t0 + 4]] == PC_TRL and ls[t0 + 4:] == [""]:   # PC-EXACT-T: every line, and nothing after
+        pre = "\n".join(ls[:t0 + 1])
+        raw = pre[:-1] if pre.endswith("\r") else pre              # the "\r\n" picocom prints before "Terminating..." goes with the block
+        notes.append("picocom trailer removed (not board output): %d lines" % len(PC_TRL))
+    else:
+        raw = "\n".join(ls)
+    return raw, notes
+
+
+def split_tail3(path, pico=True):
+    """(the capture's text before its cut tail, the cut tail, the picocom notes): picocom's own header and closing block (D1) are removed first, then
+    the tail is the final line iff the file does not end with a newline. pico=False for a file that is not a capture (board_compare.sh's output)."""
     raw = open(path, "rb").read().decode("utf-8", errors="replace").replace("\r", "").replace("\0", "")
+    notes = []
+    if pico:
+        raw, notes = strip_picocom(raw)
     if raw != "" and not raw.endswith("\n"):                      # CT-UNTERMINATED: only a file that does not end with a newline
         k = raw.rfind("\n") + 1                                    # CT-LASTONLY: only the final line
-        return raw[:k], raw[k:]
-    return raw, ""
+        return raw[:k], raw[k:], notes
+    return raw, "", notes
+
+
+def split_tail(path, pico=True):
+    return split_tail3(path, pico)[:2]
 
 
 def lines_of(path):
@@ -70,9 +114,9 @@ def lines_of(path):
 
 
 def read_boot(cap, cmp_):
-    L = lines_of(cap)
-    tail = split_tail(cap)[1]
-    b = {"tail": tail, "cap": cap, "name": "?", "cfg": "", "role": None, "bh": [l for l in L if l.startswith("[BH] ")], "fatal": [], "warn": [], "last": None,
+    body, tail, pnotes = split_tail3(cap)
+    L = body.split("\n")
+    b = {"tail": tail, "pico": pnotes, "cap": cap, "name": "?", "cfg": "", "role": None, "bh": [l for l in L if l.startswith("[BH] ")], "fatal": [], "warn": [], "last": None,
          "hfqw": 0}
     for l in L:
         m = BANNER.match(l)
@@ -89,7 +133,9 @@ def read_boot(cap, cmp_):
     t = b["cfg"].split()
     b["cores_hash"] = "smp-cores=on" in t and "board-hash=on" in b["cfg"]
     b["role"] = "W" if "cores-fw=on" in t else "H"
-    out = "\n".join(split_tail(cmp_)[0].split("\n"))
+    out = "\n".join(split_tail(cmp_, pico=False)[0].split("\n"))
+    b["pnote"] = (re.search(r"^picocom header removed \(not board output\)", out, re.M) is not None) == any(n.startswith("picocom header") for n in pnotes) \
+        and (re.search(r"^picocom trailer removed \(not board output\)", out, re.M) is not None) == any(n.startswith("picocom trailer") for n in pnotes)
     b["note"] = re.search(r"^cut tail \(power-off\), not compared: ", out, re.M) is not None
     m = re.search(r"^PASS over ([0-9]+) fields", out, re.M)
     b["n"] = int(m.group(1)) if m else None
@@ -127,6 +173,8 @@ def verdict_b(caps, cmps, out=print, mode=AQ3):
             why.append("PASS over %s fields (at least %d)" % (b["n"], MIN_FIELDS))
         if b["tail"] and not b["note"] and not dmg:
             why.append("the capture ends with an unterminated line but board_compare.sh's output has no 'cut tail (power-off), not compared' note")
+        if b["pico"] and not b["pnote"] and not dmg:
+            why.append("the capture holds picocom's own header or closing block but board_compare.sh's output does not say it removed them (a comparison made without D1)")
         if b["bf"] is None and not dmg:
             why.append("no 'BF: k lines equal, u not compared' line")
         state = "FAIL" if why else ("DAMAGED" if dmg else "ok")
@@ -138,6 +186,8 @@ def verdict_b(caps, cmps, out=print, mode=AQ3):
         out("boot %d (%s, %s): %s; PASS over %s fields; BF %s; exit %s; fqw %d ww %d wws %d%s%s" % (
             i, b["role"], b["name"], state, b["n"], ("%d equal, %d not compared" % b["bf"]) if b["bf"] else "-", b["exit"], last[0], last[1], last[2],
             "; " + "; ".join(why) if why else "", "; DAMAGED: " + "; ".join(b["cmp_fail"])[:120] if dmg and not why else ""))
+        for x in b["pico"]:
+            out("  " + x)
         if b["tail"]:
             out("  cut tail (power-off), not compared: %d bytes, first characters '%s'" % (len(b["tail"].encode("utf-8", errors="replace")),
                 "".join(c if c.isprintable() else "?" for c in b["tail"][:40])))
@@ -146,6 +196,8 @@ def verdict_b(caps, cmps, out=print, mode=AQ3):
     def common(a, c):
         k = min(len(a), len(c))
         return next((j for j in range(k) if a[j] != c[j]), None), k
+    for b in boots:   # each boot's [BH] lines over ITS valid prefix (board_compare.sh's n): one boot's transport damage is damage, never a stream difference
+        b["bh"] = b["bh"][:b["n"] or 0]
     d12, k12 = common(boots[0]["bh"], boots[1]["bh"])
     p1 = d12 is None
     out("pair 1-2 (H): the [BH] lines %s over the common prefix of %d" % ("identical" if p1 else "DIFFER at [BH] line %d" % d12, k12))
@@ -220,8 +272,8 @@ def checked(l):
 
 
 def read_k(cap):
-    body, tail = split_tail(cap)
-    b = {"cap": cap, "tail": tail, "name": "?", "cfg": "", "fatal": [], "warn": [], "st": {}, "ck": {}, "ch": None, "bad": [], "last_t": None}
+    body, tail, pnotes = split_tail3(cap)
+    b = {"cap": cap, "tail": tail, "pico": pnotes, "name": "?", "cfg": "", "fatal": [], "warn": [], "st": {}, "ck": {}, "ch": None, "bad": [], "last_t": None}
     for l in body.split("\n"):
         m = BANNER.match(l)
         if m and b["name"] == "?":
@@ -340,6 +392,8 @@ def verdict_c(caps, out=print):
     for i, (b, (title, stop_t)) in enumerate(zip(boots, TITLES), 1):
         tag = "boot %d (%s, %s)" % (i, title, b["name"])
         why_d = []
+        for x in b["pico"]:
+            out("%s: %s" % (tag, x))
         t = b["cfg"].split()
         if "smp-cores=on" not in t or "cores-k=on" not in t:
             why_d.append("not a K image (the banner lacks smp-cores=on or cores-k=on)")
@@ -430,13 +484,42 @@ def fnv(b):
     return h
 
 
+PCH = "\n".join(PC_HDR[:2] + ["port is        : /dev/ttyUSB0"] + PC_HDR[3:]) + "\n"
+PCT = "\nTerminating...\nSkipping tty reset...\nThanks for using picocom\n"   # picocom's closing block, with the newline it prints before it
+
+
+def pico_wrap(L, tail, pico):
+    """the capture's text as picocom would write it: pico = None (cat | tee), 'wrap' (its header and closing block), 'inex_t' (a closing line that is not
+    exactly its), 'inex_h' (a header line that is not exactly its), 'mid' (its text in the middle of the board's lines, nothing at the ends)"""
+    if pico == "mid":
+        L = L[:2] + (PCH + PCT.lstrip("\n")).rstrip("\n").split("\n") + L[2:]
+    text = "\n".join(L) + "\n" + tail
+    if pico == "wrap":
+        return PCH + text + PCT
+    if pico == "inex_t":
+        return PCH + text + PCT.replace("picocom\n", "picocom2\n")
+    if pico == "inex_t2":
+        return PCH + text + PCT.replace("Skipping tty reset...\n", "Skipping tty reset..!\n")
+    if pico == "inex_h":
+        return PCH.replace("115200", "9600") + text + PCT
+    return text
+
+
+def pico_notes(pico):
+    """the lines board_compare.sh prints for that capture"""
+    return {"wrap": ["picocom header removed (not board output): 26 lines", "picocom trailer removed (not board output): 3 lines"],
+            "inex_t": ["picocom header removed (not board output): 26 lines"],
+            "inex_t2": ["picocom header removed (not board output): 26 lines"],
+            "inex_h": ["picocom trailer removed (not board output): 3 lines"]}.get(pico, [])
+
+
 def synth(d, name, role, fqw=40, wws=19, ww=20, bhmut=False, fatal=False, n=3099, bfline=True, exitc=0, roleflip=False, tail="", bhmut_k=3,
-          midcut=False, note=True, t60_wws=None):
+          midcut=False, note=True, t60_wws=None, pico=None, nbh=7, pnote=True):
     cfg = " smp-cores=on%s board-hash=on id=x" % (" cores-fw=on" if (role == "W") != roleflip else "")
     kind = "w" if (role == "W") != roleflip else "h"
     L = ["=== Aminds IMAGE: %s [layout=default kickstart=yes music=on stages=off smp=on%s] ===" % (name, cfg.replace(" board-hash=on id=x", " disk=x.adf board-hash=on id=x")),
          "[BOOT] 4 MMU", "[SMP] cores 1-3 arrived 3/3 hyp=ABC fp=ok join=ok stk=ok core0-fp=ok arr_us=1/2/3", "[BOOT] 5 C"]
-    for k in range(7):
+    for k in range(nbh):
         t = "[BF] %d %016x %d" % (k, 0x1000 + k, 312)
         L.append(t + " %016x" % fnv(t.encode()))
         L.append("[BH] %d %d 0 312 0 cbf29ce484222325 0 0 %016x %016x" % (k, k, (0xabc0 + k + (1 if bhmut and k == bhmut_k else 0)), 0x77 + k))
@@ -454,8 +537,10 @@ def synth(d, name, role, fqw=40, wws=19, ww=20, bhmut=False, fatal=False, n=3099
         i = next(j for j, l in enumerate(L) if l.startswith("[BF] 2 "))
         L[i] = L[i][:14]
     cap = os.path.join(d, name + ".log")
-    open(cap, "w").write("\n".join(L) + "\n" + tail)
+    open(cap, "w").write(pico_wrap(L, tail, pico))
     c = ["note: synthetic"]
+    if pnote:
+        c += pico_notes(pico)
     if tail and not tail.endswith("\n") and note:
         c.append("cut tail (power-off), not compared: %d bytes, first characters '%s'" % (len(tail), tail[:40]))
     if bfline:
@@ -503,14 +588,46 @@ def selftest():
             ("RULING: a cut tail and board_compare.sh's output without the note", {**base, 2: dict(H0, tail="[BF] 7 00ab", note=False)}, {"a": "FAIL", "b": "FAIL", "c": "FAIL"}),
             ("RULING: a terminated last [BH] line that differs in boot 2 (only an unterminated line is set aside)", {**base, 2: dict(H0, bhmut=True, bhmut_k=6)}, {"a": "FAIL", "b": "FAIL", "c": "FAIL"}),
             ("RULING: a differing [BH] line before an unterminated tail (only the final line is set aside)", {**base, 2: dict(H0, bhmut=True, bhmut_k=6, tail="[BH] 7 7 0 31")}, {"a": "FAIL", "b": "FAIL", "c": "FAIL"}),
+            # Francesco's decision D1 (2026-10-12, "R0542 seduta b: D1 a"): picocom's own header and closing block are not board output
+            ("D1: all four captures picocom-wrapped, boots 1-2 with a cut tail", {1: dict(H0, pico="wrap", tail="[BF] 7 00ab"), 2: dict(H0, pico="wrap", tail="[BH] 7 7 0 31"), 3: {"pico": "wrap"}, 4: {"pico": "wrap"}},
+             {"a": "PASS", "b": "PASS", "c": "PASS"}, [["picocom header removed (not board output)", "picocom trailer removed (not board output)", "cut tail (power-off)"], []]),
+            ("D1: a picocom-wrapped capture whose last board line is terminated (no cut tail)", {**base, 2: dict(H0, pico="wrap")},
+             {"a": "PASS", "b": "PASS", "c": "PASS"}, [["picocom header removed (not board output)", "picocom trailer removed (not board output)"], ["cut tail"]]),
+            ("D1: a board-made line after the cut, picocom-wrapped (not picocom's text: stays damaged)", {**base, 1: dict(H0, pico="wrap", tail="[BF] 7 00ab\nFOO\n", exitc=3)},
+             {"a": "DAMAGED", "b": "DAMAGED", "c": "DAMAGED"}, [["picocom trailer removed (not board output)"], ["cut tail"]]),
+            ("D1: a closing line that is not exactly picocom's is not removed (stays damaged)", {**base, 1: dict(H0, pico="inex_t", tail="[BF] 7 00ab", exitc=3)},
+             {"a": "DAMAGED", "b": "DAMAGED", "c": "DAMAGED"}, [["picocom header removed (not board output)"], ["picocom trailer removed", "cut tail"]]),
+            ("D1: a closing block whose middle line is not exactly picocom's is not removed (stays damaged)", {**base, 1: dict(H0, pico="inex_t2", tail="[BF] 7 00ab", exitc=3)},
+             {"a": "DAMAGED", "b": "DAMAGED", "c": "DAMAGED"}, [["picocom header removed (not board output)"], ["picocom trailer removed", "cut tail"]]),
+            ("D1: a header line that is not exactly picocom's is not removed", {**base, 1: dict(H0, pico="inex_h", tail="[BF] 7 00ab")},
+             {"a": "PASS", "b": "PASS", "c": "PASS"}, [["picocom trailer removed (not board output)"], ["picocom header removed"]]),
+            ("D1: picocom's text in the middle is board text (not removed)", {**base, 2: dict(H0, pico="mid")},
+             {"a": "PASS", "b": "PASS", "c": "PASS"}, [[], ["picocom header removed", "picocom trailer removed"]]),
+            ("D1: a comparison output that does not say it removed picocom's text", {**base, 1: dict(H0, pico="wrap", pnote=False)},
+             {"a": "FAIL", "b": "FAIL", "c": "FAIL"}),
+            ("D2: a W boot damaged after its valid prefix (its [BH] line 3,100) is damage, never a stream difference",
+             {1: dict(H0, nbh=3101), 2: dict(H0, nbh=3101), 3: dict(nbh=3101, bhmut=True, bhmut_k=3100, exitc=3), 4: dict(nbh=3101)}, {"a": "DAMAGED", "b": "DAMAGED", "c": "DAMAGED"}),
+            ("D2: the same difference inside a W boot's valid prefix (its [BH] line 3,000) is a FAIL",
+             {1: dict(H0, nbh=3101), 2: dict(H0, nbh=3101), 3: dict(nbh=3101, bhmut=True, bhmut_k=3000), 4: dict(nbh=3101)}, {"a": "FAIL", "b": "FAIL", "c": "FAIL"}),
         ]
-        for name, spec, want in cases:
+        for case in cases:
+            name, spec, want = case[:3]
+            must, mustnot = (case[3] + [[], []])[:2] if len(case) > 3 else ([], [])
             caps, cmps = build(spec)
             got = {m: verdict_b(caps, cmps, out=lambda s: None, mode=m) for m in ("a", "b", "c")}
             ok = got == want
+            first = []
+            verdict_b(caps, cmps, out=first.append, mode="c")
+            ftext = "\n".join(first)
             r2 = subprocess.run(["bash", SECOND] + caps + cmps, capture_output=True, text=True)
             v2 = next((l.split(": ", 1)[1] for l in r2.stdout.splitlines() if l.startswith("SITTING (b): ")), "?")
             ok2 = v2 == want["c"] and r2.returncode == EXIT[want["c"]]
+            for s in must:   # D1's cases: what the readers must say (the second reader too, but for the cut-tail line it does not print)
+                ok = ok and s in ftext
+                ok2 = ok2 and (s in r2.stdout or not s.startswith("picocom"))
+            for s in mustnot:
+                ok = ok and s not in ftext
+                ok2 = ok2 and s not in r2.stdout
             print("  [%s] selftest: %s -> (a) %s, (b) %s, (c) %s [the verdict reads (c)]; the second reader %s (exit %d)%s" % (
                 "PASS" if ok and ok2 else "FAIL", name, got["a"], got["b"], got["c"], v2, r2.returncode,
                 "" if ok else " - want %s" % want))
@@ -523,7 +640,7 @@ def selftest():
 
 # ------------------------------------------------------------------ the self-test of sitting (c)
 def synth_k(d, name, title="Capricorn One", stop=205, start=150, over=None, ch=None, tail="", fatal=None, banner_k=True, damage_t=None, worst=2087,
-            snap=None, k1="ok", damage_ch=False, end_at_status=False):
+            snap=None, k1="ok", damage_ch=False, end_at_status=False, pico=None):
     """a synthetic K capture that passes the grammar checker: status lines t = start..stop, each with its three [CK] lines; over[t] overrides a
     window: {'late': , 'thr': , 'nP': , 'TP': , 'xP': (ticks factor of P), 'eeS': }; ch: [(lo, count), ...] for the [CH] line"""
     over = over or {}
@@ -569,7 +686,7 @@ def synth_k(d, name, title="Capricorn One", stop=205, start=150, over=None, ch=N
             L.append("FATAL cores-stall wait=drain-switch awaited=9 replayed=8 pub=9 bus=10 paula=9 pending=1 elapsed=5400001 site=switch")
             break
     cap = os.path.join(d, name + ".log")
-    open(cap, "w").write("\n".join(L) + "\n" + tail)
+    open(cap, "w").write(pico_wrap(L, tail, pico))
     return cap
 
 
@@ -613,7 +730,19 @@ def selftest_c():
             ("RULING: a FATAL as the capture's last line, terminated (only an unterminated line is set aside)", ({}, {"fatal": 205}, {}), "STOP", "R-Q3-RETURN"),
             ("a window invalid in boot 1 and boot 2 damaged: the milestone returns", ({"over": {185: {"late": 1}}}, {"damage_t": 190}, {}), "MILESTONE RETURNS TO FRANCESCO", None),
         ]
-        for name, (k1_, k2_, k3_), want, must in cases:
+        cases += [   # Francesco's decision D1 (2026-10-12): picocom's own header and closing block are not board output
+            ("D1: picocom-wrapped, boot 1 with a cut tail", ({"pico": "wrap", "tail": "[CK] 210 P n=10"}, {}, {}), "PASS", "picocom header removed (not board output)", ["picocom trailer removed (not board output)", "cut tail (power-off)"], []),
+            ("D1: picocom-wrapped, boot 2 ending in a cut status line", ({}, {"pico": "wrap", "tail": "[R0449 KS] t=210s frame=10500 pc=$00FC0000 smp=3/3 wk=1"}, {}), "PASS", "picocom header removed (not board output)", ["picocom trailer removed (not board output)", "cut tail (power-off), not compared"], []),
+            ("D1: picocom-wrapped, boot 2 whose last board line is terminated", ({}, {"pico": "wrap"}, {}), "PASS", None, ["picocom header removed (not board output)", "picocom trailer removed (not board output)"], ["cut tail"]),
+            ("D1: a board-made line after the cut, picocom-wrapped (stays damaged)", ({"pico": "wrap", "tail": "[CK] 210 P n=10\nFOO\n"}, {}, {}), "DAMAGED", "grammar checker fails", ["picocom trailer removed (not board output)"], ["cut tail"]),
+            ("D1: a closing line that is not exactly picocom's is not removed (stays damaged)", ({"pico": "inex_t", "tail": "[CK] 210 P n=10"}, {}, {}), "DAMAGED", "grammar checker fails", ["picocom header removed (not board output)"], ["picocom trailer removed"]),
+            ("D1: a closing block whose middle line is not exactly picocom's is not removed (stays damaged)", ({"pico": "inex_t2", "tail": "[CK] 210 P n=10"}, {}, {}), "DAMAGED", "grammar checker fails", ["picocom header removed (not board output)"], ["picocom trailer removed"]),
+            ("D1: a header line that is not exactly picocom's is not removed", ({"pico": "inex_h", "tail": "[CK] 210 P n=10"}, {}, {}), "PASS", None, ["picocom trailer removed (not board output)"], ["picocom header removed"]),
+            ("D1: picocom's text in the middle is board text (not removed)", ({}, {"pico": "mid"}, {}), "PASS", None, [], ["picocom header removed", "picocom trailer removed"]),
+        ]
+        for case in cases:
+            name, (k1_, k2_, k3_), want, must = case[:4]
+            pmust, pnot = case[4:6] if len(case) > 4 else ([], [])
             caps = []
             for j, kw in enumerate((k1_, k2_, k3_), 1):
                 kw = dict(kw)
@@ -623,10 +752,10 @@ def selftest_c():
             outl = []
             got = verdict_c(caps, out=outl.append)
             text = "\n".join(outl)
-            ok = got == want and (must is None or must in text)
+            ok = got == want and (must is None or must in text) and all(s in text for s in pmust) and not any(s in text for s in pnot)
             r2 = subprocess.run(["bash", S2] + caps, capture_output=True, text=True)
             v2 = next((l.split(": ", 1)[1] for l in r2.stdout.splitlines() if l.startswith("SITTING (c): ")), "?")
-            ok2 = v2 == want and r2.returncode == EXIT_C[want]
+            ok2 = v2 == want and r2.returncode == EXIT_C[want] and all(s in r2.stdout for s in pmust if s.startswith("picocom")) and not any(s in r2.stdout for s in pnot if s.startswith("picocom"))
             print("  [%s] selftest (c): %s -> %s%s; the second reader %s (exit %d)" % ("PASS" if ok and ok2 else "FAIL", name, got,
                   "" if ok else " - want %s%s" % (want, (", printing '%s'" % must) if must else ""), v2, r2.returncode))
             bad += 0 if ok and ok2 else 1
