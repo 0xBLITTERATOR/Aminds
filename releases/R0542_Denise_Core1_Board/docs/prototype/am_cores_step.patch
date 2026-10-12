@@ -1,0 +1,70 @@
+--- /dev/fd/63	2026-10-12 06:29:51.149920147 +0200
++++ src/machine/am_cores.c	2026-10-12 06:29:46.309918879 +0200
+@@ -25,36 +25,44 @@
+ }
+ #endif
+ 
+-/* D4.4: replay serials replayed_serial + 1 .. pub, then return. The slot of serial s is pool[(s - 1) mod pool_n] (am_bus.c's round
+- * robin from serial 1 at slot 0), so serial r + 1 is pool[r mod pool_n]. pub's acquire orders the record's bytes (written by core 0
+- * before its release store, digests included) before this read; the slot is not reused before replayed_serial passes it (D4.5). */
+-unsigned am_cores_worker_run(am_cores_t *c)
++/* D4.4 (R0542, ADR-0081 D1): replay ONE record - the serial replayed_serial + 1 - and return 1; return 0 when none is pending
++ * (replayed_serial >= pub). The slot of serial s is pool[(s - 1) mod pool_n] (am_bus.c's round robin from serial 1 at slot 0), so serial
++ * r + 1 is pool[r mod pool_n]. pub's acquire orders the record's bytes (written by core 0 before its release store, digests included)
++ * before this read; the slot is not reused before replayed_serial passes it (D4.5). Never waits. */
++unsigned am_cores_worker_step(am_cores_t *c)
+ {
+     struct am_denise *den = c->den;
+-    unsigned n = 0u;
+-
+-    for (;;) {
+-        uint64_t r = atomic_load_explicit(&den->replayed_serial, memory_order_acquire);
+-        uint64_t p = atomic_load_explicit(&c->P.pub, memory_order_acquire);
+-        const am_den_record_t *rec;
++    uint64_t r = atomic_load_explicit(&den->replayed_serial, memory_order_acquire);
++    uint64_t p = atomic_load_explicit(&c->P.pub, memory_order_acquire);
++    const am_den_record_t *rec;
+ 
+-        if (r >= p) {
+-            return n;
+-        }
+-        rec = &c->pool[r % c->pool_n];
++    if (r >= p) {
++        return 0u;
++    }
++    rec = &c->pool[r % c->pool_n];
+ #ifdef AM_CORES_CHECK
+-        if (rec->serial != r + 1u || !rec->closed) {
+-            am_cores_check_fail("D4.4: the slot of serial replayed_serial + 1 does not hold that closed record");
+-        }
++    if (rec->serial != r + 1u || !rec->closed) {
++        am_cores_check_fail("D4.4: the slot of serial replayed_serial + 1 does not hold that closed record");
++    }
+ #endif
+-        den->lock_me = 2u;   /* the holder the collision lock names while this core replays (D5.2); Denise's private image */
+-        if (rec->reset_only) {
+-            am_denise_process_reset_only(den, rec);
+-        } else {
+-            (void)am_denise_replay(den, rec);
+-        }
++    den->lock_me = 2u;   /* the holder the collision lock names while this core replays (D5.2); Denise's private image */
++    if (rec->reset_only) {
++        am_denise_process_reset_only(den, rec);
++    } else {
++        (void)am_denise_replay(den, rec);
++    }
++    return 1u;
++}
++
++/* D4.4: replay serials replayed_serial + 1 .. pub, then return the number replayed: the loop of am_cores_worker_step. */
++unsigned am_cores_worker_run(am_cores_t *c)
++{
++    unsigned n = 0u;
++
++    while (am_cores_worker_step(c) != 0u) {
+         n++;
+     }
++    return n;
+ }
+ 
+ void am_lock_take(_Atomic uint32_t *lock, uint32_t me)

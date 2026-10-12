@@ -1,0 +1,59 @@
+== scan: root smp_den_worker_main
+reachable functions (10): ['am_cores_worker_run', 'am_denise_process_reset_only', 'am_denise_replay', 'am_denise_reset', 'am_lock_drop', 'am_lock_take', 'den_apply_entry', 'den_collide_rebuild', 'memcpy.isra.0', 'smp_den_worker_main']
+instructions in range: 2720
+bl targets: {'am_denise_process_reset_only': 2, 'am_denise_replay': 1, 'den_apply_entry': 4, 'am_lock_take': 4, 'am_lock_drop': 3, 'memcpy': 3, 'den_collide_rebuild': 3}
+exclusive-pair instructions by function (rule 7): {'am_lock_take': 2}
+violations: none
+
+== scan: root smp_den_worker_main
+reachable functions (10): ['am_cores_worker_step', 'am_denise_process_reset_only', 'am_denise_replay', 'am_denise_reset', 'am_lock_drop', 'am_lock_take', 'den_apply_entry', 'den_collide_rebuild', 'memcpy.isra.0', 'smp_den_worker_main']
+instructions in range: 2748
+bl targets: {'am_cores_worker_step': 1, 'am_denise_replay': 1, 'am_denise_process_reset_only': 2, 'den_collide_rebuild': 3, 'am_lock_take': 4, 'am_lock_drop': 3, 'den_apply_entry': 4, 'memcpy': 3}
+exclusive-pair instructions by function (rule 7): {'am_lock_take': 2}
+violations: none
+
+# self-test: text mutants of the step image's listing
+mutant blr in the range             killed by ['rule2/3']
+mutant wfi in the range             killed by ['rule2/3']
+mutant mrs pmccntr in the range     killed by ['rule1']
+mutant ldaxr outside the lock       killed by ['rule7']
+mutant callee outside the allow-list killed by ['rule2/3', 'rule4']
+
+# the worker assembly as linked (b.hi form, one bl)
+000000000010cdd4 <smp_den_worker>:
+  10cdd4:	90000089 	adrp	x9, 11c000 <g_uart0_tx_head>
+  10cdd8:	911a0129 	add	x9, x9, #0x680
+  10cddc:	f9400133 	ldr	x19, [x9]
+  10cde0:	f940053c 	ldr	x28, [x9, #8]
+  10cde4:	f9400934 	ldr	x20, [x9, #16]
+
+000000000010cde8 <dw_loop>:
+  10cde8:	c8dfff82 	ldar	x2, [x28]
+  10cdec:	c85ffe61 	ldaxr	x1, [x19]
+  10cdf0:	eb02003f 	cmp	x1, x2
+  10cdf4:	540000c8 	b.hi	10ce0c <dw_run>  // b.pmore
+  10cdf8:	d503205f 	wfe
+  10cdfc:	f9402340 	ldr	x0, [x26, #64]
+  10ce00:	91000400 	add	x0, x0, #0x1
+  10ce04:	f9002340 	str	x0, [x26, #64]
+  10ce08:	17fffff8 	b	10cde8 <dw_loop>
+
+000000000010ce0c <dw_run>:
+  10ce0c:	aa1403e0 	mov	x0, x20
+  10ce10:	97fe269c 	bl	96880 <smp_den_worker_main>
+  10ce14:	17fffff5 	b	10cde8 <dw_loop>
+
+000000000010ce18 <smp_secondary_entry>:
+  10ce18:	aa0003f7 	mov	x23, x0
+  10ce1c:	d53800b5 	mrs	x21, mpidr_el1
+  10ce20:	92401eb5 	and	x21, x21, #0xff
+  10ce24:	d10006b6 	sub	x22, x21, #0x1
+  10ce28:	f1000edf 	cmp	x22, #0x3
+  10ce2c:	54001682 	b.cs	10d0fc <smp_halt>  // b.hs, b.nlast
+
+# exclusive-pair instructions by function in the whole b-step image
+      1 <am_lock_take>: ldaxr
+      1 <am_lock_take>: stxr
+      1 <am_lock_try>: ldaxr
+      1 <am_lock_try>: stxr
+      1 <dw_loop>: ldaxr

@@ -1,0 +1,13 @@
+# P2: cores board images, am_cores.c compiled -fno-lto (the rest -flto), -mno-outline-atomics image-wide, descriptor-addressed worker (HEAD 9e91961e)
+== b-neutral
+ 633758	      4	6257344	6891106	 692662	/home/francesco/projects/r0542-g1-scratch/b/b-neutral/aminds_rpi4_boot.elf
+__aarch64_* symbols: 0
+am_cores.c symbols present: am_cores_worker_run am_cores_worker_step am_lock_take 
+g_machine / g_den_ctx:
+000000000011c680 B g_den_ctx
+== b-step
+ 633758	      8	6257344	6891110	 692666	/home/francesco/projects/r0542-g1-scratch/b/b-step/aminds_rpi4_boot.elf
+__aarch64_* symbols: 0
+am_cores.c symbols present: am_cores_worker_run am_cores_worker_step am_lock_take 
+g_machine / g_den_ctx:
+000000000011c680 B g_den_ctx

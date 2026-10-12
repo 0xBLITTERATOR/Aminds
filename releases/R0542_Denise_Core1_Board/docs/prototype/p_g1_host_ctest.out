@@ -1,0 +1,90 @@
+# P1 - R0541's cores host tests with am_cores_worker_step added and am_cores_worker_run as its loop (HEAD 9e91961e + am_cores_step.patch; Release build, host aarch64, gcc 14.2.0)
+# Run 1: the patched tree as it stands (no frozen text amended), ctest -R '^cores_' -j2 --timeout 600 (summary lines)
+ 1/25 Test #179: cores_layout ......................   Passed    0.01 sec
+ 2/25 Test #180: cores_off_preprocessed_identity ...***Failed    0.01 sec
+ 3/25 Test #181: cores_queue .......................   Passed    0.09 sec
+ 4/25 Test #182: cores_queue_check .................   Passed    2.12 sec
+ 5/25 Test #183: cores_merge .......................   Passed    0.07 sec
+ 6/25 Test #178: cores_fa ..........................   Passed    9.46 sec
+ 7/25 Test #184: cores_reset .......................   Passed    7.28 sec
+ 8/25 Test #186: cores_teardown ....................   Passed    0.05 sec
+ 9/25 Test #185: cores_stall .......................   Passed   17.71 sec
+10/25 Test #187: cores_mark ........................   Passed   23.78 sec
+11/25 Test #189: cores_switch ......................   Passed   63.17 sec
+12/25 Test #188: cores_sinks .......................***Timeout 600.11 sec
+13/25 Test #191: cores_live_outline ................   Passed   19.19 sec
+14/25 Test #192: cores_live_plain ..................   Passed   27.19 sec
+15/25 Test #190: cores_live ........................***Timeout 600.01 sec
+16/25 Test #194: cores_structure_check .............***Failed    0.54 sec
+17/25 Test #195: cores_structure_selftest ..........***Failed    4.93 sec
+18/25 Test #196: cores_mutants .....................***Failed    0.01 sec
+19/25 Test #197: cores_oracle ......................***Not Run (Disabled)   0.00 sec
+20/25 Test #198: cores_suite_on ....................***Not Run (Disabled)   0.00 sec
+21/25 Test #193: cores_live_tsan ...................   Passed   29.66 sec
+22/25 Test #200: cores_teardown_tsan ...............***Not Run   0.00 sec
+23/25 Test #201: cores_offbuild_identity ...........***Not Run (Disabled)   0.00 sec
+24/25 Test #202: cores_elprof_deletion_identity ....***Not Run (Disabled)   0.00 sec
+25/25 Test #199: cores_wake_lat ....................   Passed    8.63 sec
+67% tests passed, 7 tests failed out of 21
+The following tests did not run:
+The following tests FAILED:
+	180 - cores_off_preprocessed_identity (Failed)
+	188 - cores_sinks (Timeout)
+	190 - cores_live (Timeout)
+	194 - cores_structure_check (Failed)
+	195 - cores_structure_selftest (Failed)
+	196 - cores_mutants (Failed)
+	200 - cores_teardown_tsan (Not Run)
+
+# Run 1 reading: cores_structure_check and cores_structure_selftest FAIL on CS3 ('am_cores_worker_run calls [am_cores_worker_step]'): the frozen text pins the old shape (amended where it lives, A81 D16).
+# cores_off_preprocessed_identity and cores_mutants need a git work tree (the scratch copy was a git-archive): environment, rerun in Run 3. cores_sinks and cores_live timed out under -j2 load: rerun alone in Run 2. cores_teardown_tsan was not built.
+
+# Run 2: cores_sinks, cores_live (full), cores_teardown_tsan alone, -j1 --timeout 3000
+1/3 Test #188: cores_sinks ......................   Passed   63.49 sec
+2/3 Test #190: cores_live .......................   Passed  252.18 sec
+3/3 Test #200: cores_teardown_tsan ..............   Passed    0.35 sec
+100% tests passed, 0 tests failed out of 3
+
+# Run 3: a scratch git clone of HEAD + the patch + CS3 and mutant 12's anchors amended where they live (tests/check_cores_structure.sh, mutate_cores.sh), ctest -R '^cores_' -E cores_mutants -j2 --timeout 1800
+ 1/24 Test #194: cores_structure_check .............   Passed    1.27 sec
+ 2/24 Test #180: cores_off_preprocessed_identity ...   Passed    0.73 sec
+ 3/24 Test #195: cores_structure_selftest ..........   Passed    4.81 sec
+ 4/24 Test #179: cores_layout ......................   Passed    0.01 sec
+ 5/24 Test #181: cores_queue .......................   Passed    0.08 sec
+ 6/24 Test #182: cores_queue_check .................   Passed    2.15 sec
+ 7/24 Test #183: cores_merge .......................   Passed    0.09 sec
+ 8/24 Test #178: cores_fa ..........................   Passed    9.38 sec
+ 9/24 Test #184: cores_reset .......................   Passed   25.44 sec
+10/24 Test #186: cores_teardown ....................   Passed    0.03 sec
+11/24 Test #185: cores_stall .......................   Passed   22.32 sec
+12/24 Test #187: cores_mark ........................   Passed   23.41 sec
+13/24 Test #189: cores_switch ......................   Passed  145.23 sec
+14/24 Test #188: cores_sinks .......................   Passed  805.22 sec
+15/24 Test #191: cores_live_outline ................   Passed   24.29 sec
+16/24 Test #192: cores_live_plain ..................   Passed    8.17 sec
+17/24 Test #193: cores_live_tsan ...................   Passed   37.69 sec
+18/24 Test #197: cores_oracle ......................***Not Run (Disabled)   0.00 sec
+19/24 Test #198: cores_suite_on ....................***Not Run (Disabled)   0.00 sec
+20/24 Test #199: cores_wake_lat ....................***Failed    8.59 sec
+21/24 Test #200: cores_teardown_tsan ...............   Passed    2.00 sec
+22/24 Test #201: cores_offbuild_identity ...........***Not Run (Disabled)   0.00 sec
+23/24 Test #202: cores_elprof_deletion_identity ....***Not Run (Disabled)   0.00 sec
+24/24 Test #190: cores_live ........................   Passed  849.98 sec
+95% tests passed, 1 tests failed out of 20
+The following tests did not run:
+	197 - cores_oracle (Disabled)
+	198 - cores_suite_on (Disabled)
+	201 - cores_offbuild_identity (Disabled)
+	202 - cores_elprof_deletion_identity (Disabled)
+The following tests FAILED:
+	199 - cores_wake_lat (Failed)
+
+# Run 3 reading: every test passes except cores_wake_lat, a host TIMING test (p90 of a wake latency) that links no machine library and fails under the -j2 load of cores_live (p90 491 us); run alone:
+1/1 Test #199: cores_wake_lat ...................   Passed    8.61 sec
+100% tests passed, 0 tests failed out of 1
+
+# cores_mutants: only mutant 12 (the one the change touches) was rerun, with its anchors amended for the new loop shape:
+  [KILLED] mutant 12  the worker keeps a private cursor instead of reading replayed_serial   fail by T-SWITCH (62 s)    1/1 killed
+# check_denise_process_structure.sh (R0541 ON (18)): [PASS] unchanged.
+
+RESULT: 19 of 20 cores tests pass in the loaded run, 20 of 20 with cores_wake_lat run alone; the two frozen texts that failed are the two A81 D16 lists; with them amended the structure check, its self-test and the OFF-identity pass and mutant 12 is KILLED. The ctest summary line of Run 3 above reads 'tests passed'.
