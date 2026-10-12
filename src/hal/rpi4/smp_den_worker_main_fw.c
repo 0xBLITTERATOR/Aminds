@@ -37,8 +37,9 @@
 #define FW_HOLD_MAX   270000u       /* A1 D19.2: ticks, the bound of one hold (5 ms = Delta / 20; 28 lines to fill at 100 us is 2.8 ms) */
 
 /* core 1's own state, alone in a 64-byte line (A1 D19.7, N12; ADR-0081 D9.2's rule for the K image's equivalents): the LFSR and pub as the
- * previous iteration saw it. The alignment is on the TYPE, so the object's size is rounded to 64 and nothing else shares the line. */
-static struct __attribute__((aligned(64))) { uint32_t lfsr; uint64_t pprev; } g_fw = { FW_LFSR_SEED, 0u };
+ * previous iteration saw it. The alignment is on the TYPE (the attribute after the closing brace), so the object's size is rounded to 64 and
+ * nothing else shares the line; on the declarator it would align the object only (sizeof 16). */
+static struct { uint32_t lfsr; uint64_t pprev; } __attribute__((aligned(64))) g_fw = { FW_LFSR_SEED, 0u };
 _Static_assert(sizeof g_fw == 64u, "A1 D19.7: the forced-wait wrapper's state is one 64-byte block");
 
 static inline __attribute__((always_inline)) uint32_t lfsr_next(void)
