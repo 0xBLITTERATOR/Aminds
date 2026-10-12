@@ -1,6 +1,6 @@
 # Cosa serve da Francesco — 2026-10-12
 
-**Una seduta in attesa: la 00000000000000000 (R0542, seduta (b)) — quando vuoi.** È la prima seduta di Denise sul core 1: quattro avvii a freddo con *State of the Art*, il confronto con l'host deciso da uno script. La seduta (c) (il campanello d'allarme, immagine K) verrà dopo, quando la parte B di R0542 sarà costruita.
+**Una seduta in attesa: la 00000000000000000 (R0542, seduta (b)) — quando vuoi.** È la prima seduta di Denise sul core 1: quattro avvii a freddo con *State of the Art*, il confronto con l'host deciso da uno script. La seduta (c) (il campanello d'allarme, immagine K) verrà dopo: il suo foglio è la sezione 00000000000000000-c, subito sotto la (b), scritto il 2026-10-12 (Gate 3, parte B) — **da fare solo dopo che la (b) ha dato `PASS`**.
 
 *Prima di questa (2026-10-11):* nessuna seduta in attesa. La 0000000000000000 (R0540, il Frozen Reference misurato sulla scheda) è fatta e letta il 2026-10-11: R0540 è congelata. Le altre sono storia, più la seduta facoltativa R-DN6. **Firmware (V5 di R0540), 2026-10-11: hai confermato "Firmware R0540: lo stesso" (`start4.elf` del 18/06/2026, nessun `armstub*.bin`); V5 regge, R-PROBE-FWREV non scatta.** R0541 (Denise sul core 1, la parte host) non ha richiesto nessuna seduta.
 
@@ -73,6 +73,76 @@ In parole semplici: su ciascuno dei quattro avvii il confronto con l'host deve d
 - se vuoi (non si giudica): se lo schermo o l'audio ti sono sembrati diversi dal solito.
 
 Poi la sessione, sull'host, per ciascuna cattura esegue `REFEXPORT_NEW=build-r0542-cmp/refexport_new ORACLE=build-r0542-cmp/oracle bash tools/board_compare.sh <cattura> <ROM> "<il disco>"` (il ROM e il disco letti dove sono, mai copiati) e `bash tests/check_cores_log_grammar.sh <cattura>`, poi `python3 -I -B releases/R0542_Denise_Core1_Board/tests/host/cores_sitting_rule.py b <le quattro catture> <i quattro risultati>` e il secondo lettore `cores_sitting_rule_b2.sh` con gli stessi argomenti, che devono dare lo stesso verdetto. Ti porto il verdetto (`PASS`, `FAIL`, `INVALID` o `DAMAGED`), le quattro righe `PASS over …` e `BF: …` e, per le W, i numeri `fqw`, `ww`, `wws`. La seduta (c), quella del campanello d'allarme con l'immagine K, viene dopo: la parte B di R0542 non è ancora costruita.
+
+## 00000000000000000-c. R0542: Denise sul core 1, la seduta (c) — il campanello d'allarme, immagine K (circa 30 minuti) — 2026-10-12
+
+> **ATTENZIONE: DA FARE SOLO DOPO CHE LA SEDUTA (b), QUI SOPRA, HA DATO `PASS`.** Prima la (b), poi io leggo le catture e ti porto il verdetto; solo se è `PASS` si fa questa. **Se la (b) dà `FAIL`, `INVALID` o `DAMAGED`, questa seduta NON si fa** (si torna prima alla (b)). Questo foglio è scritto adesso (Gate 3, parte B, 2026-10-12) perché sia pronto; stasera la seduta in attesa resta la (b).
+
+**Che cosa e perché.** È la seduta che decide il milestone: il **campanello d'allarme** (la regola che hai ratificato con ADR-0077 D4 e ADR-0079 D5.4). Nell'immagine **K** il lavoro di Denise passa, quadro per quadro, dal core 0 al core 1 e ritorno, secondo una tabella fissa (`SSPSSPSSPSSPPPPP`: **S** = Denise sul core 0 come oggi, **P** = Denise sul core 1). L'immagine misura, nella fase più pesante di *Capricorn One* (le finestre `t=185`, `190`, `195`, `200`), quanti cicli costa al core 0 ogni riga di schermo quando Denise è sul core 1: è il numero `T` dei quadri P. **Il limite è `T` <= 96.450 cicli** (cioè `ratio` 100: il tempo reale). Ogni 5 secondi, dopo la solita riga di stato, l'immagine stampa tre righe nuove `[CK]` con i suoi contatori; il verdetto lo calcola uno script con la regola ratificata da te (sotto, parola per parola), e un secondo lettore indipendente lo ripete. **È anche la prima volta che il core 1 programma il suo contatore di prestazioni (la PMU)**: se non risponde, lo script lo scrive come "void"; non è un errore della seduta e non cambia il verdetto.
+
+**Le immagini sono pronte.** Le ho costruite io il 2026-10-12 con lo script del Gate 3 (`releases/R0542_Denise_Core1_Board/tests/target/build_bench_images.sh 6a8142b3 /home/francesco/projects/Aminds --k`) da un clone pulito del commit `6a8142b380a3` del ramo `r0542-partb`. Lo script ha superato tutti i suoi controlli: le parole del banner giuste (`smp-cores=on cores-k=on`, il disco giusto), il controllo W1-W9 del codice che gira sul core 1 (con tutti i suoi 19 mutanti presi) e il controllo della struttura (nessun `wfe`/`wfi` sul percorso del core 0, con tutti i suoi 16 mutanti presi). Sono due kernel con lo stesso nome `r0542-bench-k`: cambia solo il disco scritto dentro. Prima di copiare un kernel, se vuoi, controlla le prime cifre dello sha256 con `sha256sum <file>`. **Il file `config.txt` sulla scheda resta com'è** per tutti e tre gli avvii.
+
+| avvio | immagine | kernel da copiare come `kernel8.img` | byte | sha256 | disco in `/aminds/disks/` | cattura | fermati a |
+|---|---|---|---|---|---|---|---|
+| **1** | **K** | `/home/francesco/projects/Aminds/build-r0542-k-capricorn/kernel8.img` | 936 556 | `a9380091709a10f1…` | `Capricorn One (Cydonia).adf` | `r0542_c1_k.log` | **`t=205s`** |
+| **2** | **K** | lo stesso | 936 556 | `a9380091709a10f1…` | lo stesso | `r0542_c2_k.log` | **`t=205s`** |
+| **3** | **K** | `/home/francesco/projects/Aminds/build-r0542-k-sota/kernel8.img` | 936 564 | `3d879a1a933e8161…` | `State of the Art (Spaceballs).adf` | `r0542_c3_k.log` | **`t=180s`** |
+
+L'ordine è **1, 2, 3**: due volte *Capricorn One*, poi una volta *State of the Art*. Gli sha256 completi: Capricorn One `a9380091709a10f1b5e4415c63e62efa771cbbb308aeb0068049653ce12f26ae`, State of the Art `3d879a1a933e81613082e0f67a178d17288060717ac84444119b9c1472034768` (anche in `/home/francesco/projects/Aminds/build-r0542-k-capricorn/bench_images_r0542_k.txt`). Le immagini H, W e C della seduta (b) **non** vanno usate qui.
+
+**Una previsione, scritta prima della seduta** (come chiede la regola, ADR-0079 D5.4): mi aspetto `T` dei quadri P intorno a **76.000–81.000 cicli, più 1.000–3.000** per il costo di avere Denise sull'altro core. **Sopra circa 90.000** sarebbe il primo segno di un costo che il modello non prevedeva. **Il limite è 96.450.** È solo una previsione: il verdetto lo dà la regola, non questo numero.
+
+**Collegamenti e alimentazione:**
+- Filo RX dell'adattatore sul Pi GPIO14 (pin 8). **Masse comuni:** Pi pin 6 e massa dell'adattatore.
+- Il Pi dal suo alimentatore; HDMI collegato come sempre.
+- **Non toccare niente durante le prove.** Il Pico, la tastiera, il mouse e il joystick non servono: se sono collegati, nessun tasto, niente mouse, niente joystick. (Un tasto o un cambio disco stampano righe che falsano la misura.)
+
+**La scheda SD:**
+- Per ogni avvio, in `/aminds/disks/` deve esserci **solo il disco di quell'avvio**, con esattamente il nome della tabella: *Capricorn One (Cydonia).adf* per gli avvii 1 e 2, *State of the Art (Spaceballs).adf* per l'avvio 3. Gli altri dischi vanno nella cartella `parcheggio`, come nelle ultime sedute.
+- Il firmware è come nelle ultime sedute: nessun `armstub*.bin`, `start4.elf` del 18/06/2026. **Se l'hai aggiornato, dimmelo prima.** Nella risposta ti chiederò di confermarlo di nuovo.
+
+**Quale orologio guardare:** questa volta **sì**, il numero `t=…s` nella riga di stato della console (come a R0540), non l'orologio di casa e non un conteggio di righe. Nella fase pesante di *Capricorn One* la macchina va più lenta del tempo reale, quindi 205 secondi di `t` sono un po' più di 205 secondi veri (circa 4 minuti). **Fermati appena compare la riga con `t=205s`** (avvii 1 e 2) o **`t=180s`** (avvio 3): dopo quella riga ne arrivano altre tre `[CK]`; se riesci, aspetta che escano (un attimo), ma **non andare mai oltre**: niente catture oltre `t=205s` (la regola R-UART-RX-DAMAGE). Se lo spegnimento taglia a metà l'ultima riga, va bene (la tua regola "riga tagliata", sotto).
+
+**La cattura, ogni volta con il nome della tabella.** Aprila prima di accendere e chiudila dopo lo spegnimento:
+
+```sh
+stty -F /dev/ttyUSB0 115200 raw -echo
+cat /dev/ttyUSB0 | tee /home/francesco/projects/Aminds/logs/r0542_c1_k.log
+```
+
+(per gli avvii 2 e 3 il nome diventa `r0542_c2_k.log` e `r0542_c3_k.log`).
+
+**Per ogni avvio:**
+1. Con la scheda sul PC, controlla che in `/aminds/disks/` ci sia solo il disco della tabella e copia il kernel giusto come `kernel8.img`.
+2. Apri la cattura (il comando sopra, con il nome dell'avvio).
+3. **Avvio a freddo:** stacca l'alimentatore, aspetta 5 secondi, riattaccalo.
+4. Il titolo parte da solo. **Non toccare niente.** Lo schermo mostra la demo o il gioco come al solito (l'immagine K disegna normalmente; non si giudica, ma se vedi qualcosa di strano dimmelo).
+5. Quando la riga di stato mostra **`t=205s`** (avvii 1 e 2) o **`t=180s`** (avvio 3), stacca l'alimentatore e poi chiudi la cattura (Ctrl-C).
+
+**Cosa è normale.** All'inizio, come a R0539, una sola riga `[SMP] cores 1-3 arrived 3/3 … core0-fp=ok …`. Poi, ogni 5 secondi, la riga di stato che **finisce** con un pezzo nuovo, ` cores: kind=k …`, e subito dopo **tre righe `[CK]`**: una che comincia con `[CK] <t> P`, una con `[CK] <t> S` e una con `[CK] <t> 1`. Una sola volta, dopo le righe `[CK]` di `t=200s`, una riga `[CH] 200 P …`. A `t=60s` la riga di stato è seguita dal blocco `[R0454 KS] D8 …` (come sempre) e il pezzo ` cores: kind=k …` finisce su una riga da solo, dopo quel blocco: è normale. Su questa immagine **non** ci sono righe `[BH]` né `[BF]`.
+
+**Se qualcosa non va, fermati e dimmelo — non ripetere l'avvio.** La macchina è deterministica: una ripetizione nasconderebbe la prova. Sono un **fermati-e-dimmelo**: una riga che comincia con `FATAL`, un `WARNING`, un `[FAIL]`, un blocco (il `t=` smette di crescere), una cattura vuota o che finisce dopo `[BOOT] 3`, la mancanza della riga `[SMP] cores 1-3 arrived 3/3 … core0-fp=ok …`, la mancanza delle righe `[CK]` dopo una riga di stato. Una riga **`FATAL cores-stall …`** è la cosa più importante che la seduta possa trovare: se compare, la domanda Q3 di R0540 torna a te (la regola R-Q3-RETURN, ratificata) e io mi fermo lì. (Una riga `FATAL cores-class refused …` o `[R0542 KS] [FAIL] am_machine_cores_start` è invece un fermo dello strumento: anche lì mi fermo e te lo porto.)
+Si ripete **solo** su mia indicazione, dopo aver letto le catture, **al massimo una volta** e solo se lo decidi tu: una cattura danneggiata (un byte perso, un'interruzione), il disco o il kernel sbagliati, una cattura che finisce prima di `t=205s` (o `180s`) perché l'hai fermata presto. Una cattura danneggiata non si aggiusta a mano: si ripete l'avvio.
+
+**La regola che decide, esattamente come l'hai ratificata** (ADR-0080 D14, ripresa senza cambiamenti da ADR-0081 D14):
+
+> *"Sitting (c): the tripwire image, Capricorn One to `t` = 205 s on two cold boots (plus State of the Art to 180 s on one); all eight windows `t` = 185-200 valid (`late == fields`, `throttled` = 0 on every status line, at least 80 counted fields of each class, the PMCCNTR/CNTPCT ratio of the P class within 1e-3 of the S class's) and each window's mean of class P's busy `T` at or below 96,450; any window above or invalid returns the milestone to him with the capture."*
+>
+> **"Counted fields"** si legge come gli intervalli contati (ADR-0081 D10.3, la tua A-Q1 (lxxiii)): su *Capricorn One* è la stessa cosa, un intervallo per quadro. Un intervallo non si conta se contiene una stampa o viene entro i 31 dopo una stampa (la riga di stato e le `[CK]` sono stampe).
+
+In parole semplici: nei due avvii di *Capricorn One*, ciascuna delle otto finestre (`t=185`, `190`, `195`, `200`, due volte) deve essere **valida** (la macchina è rimasta indietro rispetto al tempo reale in tutti i quadri, `late == fields`; la scheda non è andata in protezione termica, `throttled=0x00000000`; almeno 80 intervalli contati di ciascun tipo, P e S; e i due orologi della scheda devono dare lo stesso ritmo nei quadri P e S, entro un millesimo), e in ciascuna la media `T` dei quadri P deve stare **a 96.450 o sotto**. Se tutto questo vale: **PASS** — Denise sul core 1 regge la fase più pesante. Se anche una sola finestra è sopra 96.450, o non è valida: **il milestone torna a te** con le catture e i numeri (ADR-0077 D4); io non propongo rimedi. In tutti e due i casi il codice dell'immagine K si può fondere sul `main` (è la prova), quando e se lo decidi tu (ADR-0081 D15.3); accendere i core per default resta una tua decisione a parte. L'avvio di *State of the Art* si registra e non si giudica.
+
+**Cose che si registrano ma non fermano niente** (le ho dichiarate prima, ADR-0081 D14.5): la replica più lunga del core 1 sopra 1 ms (in quel caso alzo il margine Delta e lo scrivo; non si ripete niente); il 95° percentile di `T` sopra 96.450, o "indeterminato" alla risoluzione della tabella, con la media sotto; `fqw` diverso da zero; `T` dei quadri S lontano più di 7.934 cicli dal valore di R0537; `ee` > 0 in una finestra S; la PMU del core 1 "void"; una lettura dei contatori del core 1 "torn" o "span".
+
+**Riga tagliata (tua decisione del 2026-10-12, "R0542 riga tagliata: a."):** se una cattura finisce con una riga incompleta, senza a capo, la considero il taglio dello spegnimento: la metto da parte e lo scrivo ("cut tail (power-off), not compared"), e leggo tutte le righe prima; ogni altro difetto resta "danneggiato" come prima.
+
+**Dopo:** rimetti i tuoi dischi dalla cartella `parcheggio`. Dimmi:
+- che le tre catture sono in `logs/`;
+- se hai cambiato qualcosa sulla scheda o nel firmware, e **conferma il firmware** (`start4.elf` del 18/06/2026, nessun `armstub*.bin`), con parole tue: le riporto così come sono;
+- se una cattura si è fermata prima di `t=205s` (o `180s`): se l'hai fermata tu o se la scheda si è bloccata (dai log non si può distinguere: un blocco è un fermo, una fermata anticipata si ripete);
+- se vuoi (non si giudica): se lo schermo o l'audio ti sono sembrati diversi dal solito.
+
+Poi la sessione, sull'host, per ciascuna cattura esegue `bash tests/check_cores_log_grammar.sh <cattura>`, poi `python3 -I -B releases/R0542_Denise_Core1_Board/tests/host/cores_sitting_rule.py c logs/r0542_c1_k.log logs/r0542_c2_k.log logs/r0542_c3_k.log` e il secondo lettore `bash releases/R0542_Denise_Core1_Board/tests/host/cores_sitting_rule_c2.sh` con gli stessi argomenti, che devono dare lo stesso verdetto. Ti porto il verdetto (`PASS`, `MILESTONE RETURNS TO FRANCESCO`, `DAMAGED` o `STOP`), le otto righe delle finestre con i loro `T`, e le cose registrate. **La sessione si ferma a questo foglio.**
 
 ## 0000000000000000. R0540: il Frozen Reference sulla scheda, accanto all'immagine di oggi (quando vuoi, circa 40 minuti) — 2026-10-11
 
