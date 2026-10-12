@@ -20,6 +20,14 @@
 #   R24 the PMU guard's three texts and its run                       R25 the three syntax passes   R26 the four copied constants
 #   R27 the EL1 handler's early/late selection                        R28 the one-shot guard on core 0's fault path
 #   R29 no mrs/msr of a PMU register in smp_layout.h, smp_rpi4.h, smp_rpi4.c (the guard's allow-list, Francesco 2026-10-09)
+# [Amended by ADR-0081 (R0542), RATIFIED by Francesco 2026-10-12 ("R0542: A-Q1 sì a tutti i gruppi; A-Q2 a; A-Q3 c."), D16 and
+# specs/denise_core1_board.md 3.4: in images built with AMINDS_SMP_CORES core 1 leaves smp_idle for Denise's worker. The assembly is
+# preprocessed in a third variant, "cores" (-DAM_CORES=1): R4 there allows exactly one branch out of the file, smp_idle's
+# `b.eq smp_den_worker`, and requires the worker's only bl to be in smp_den_worker.S (one bl, to smp_den_worker_main; every other branch
+# target a label of that file); R13 and R15 also read smp_den_worker.S; R14 there is `cmp x21, #1; b.eq smp_den_worker` before the
+# unchanged idle loop. R8 compares the pre-R0542 view of mmu.h and link.ld (tests/r0542_frozen_view.py: R0542's comment annotations of
+# ADR-0081 D6.5 deleted); R18 reads the lift of the board-hash refusal (`AMINDS_SMP AND NOT AMINDS_SMP_CORES`, ADR-0081 D6.3). The plain
+# and fault variants and every other rule are unchanged.]
 #
 # Usage:  bash tests/check_smp_release.sh
 # Environment:
@@ -43,6 +51,9 @@ import os, re, subprocess, sys, tempfile, shutil
 
 ROOT = os.environ["SMP_ROOT"]
 GITR = os.environ["SMP_GIT"]
+sys.dont_write_bytecode = True                      # R0542 (ADR-0081 D16): the shared pre-R0542 view, without a __pycache__ in tests/
+sys.path.insert(0, os.path.join(ROOT, "tests"))
+import r0542_frozen_view as _R0542
 BDIR = os.environ.get("SMP_BUILD_DIR", "")
 SKIPRUN = set(t for t in os.environ.get("SMP_SKIP_RUN", "").split(",") if t)
 TCB = os.environ["RPI4_TOOLCHAIN_BIN"]
@@ -82,13 +93,23 @@ def unflip(rel):
     reverse-applied (releases/R0539_SMP_Flip/tests/host/declared/; the pin is R0539's own T-DECL). A path; the file itself when it has no
     declared hunk; None when the hunks do not reverse-apply (the file was edited outside them). The rules that call it were written
     against the pre-flip files and are unchanged except where marked R0539."""
+    # [Amended by ADR-0081 (R0542), RATIFIED by Francesco 2026-10-12 ("R0542: A-Q1 sì a tutti i gruppi; A-Q2 a; A-Q3 c."), D16: the file is first taken in its PRE-R0542 VIEW
+    # (tests/r0542_frozen_view.py - the AM_CORES* conditionals resolved OFF, R0542's comment annotations deleted, or R0542's pinned declared
+    # patch reverse-applied), so these pins hold with the option OFF; None when that view cannot be made.]
     p = os.path.join(ROOT, rel)
+    pre = _R0542.pre_r0542(ROOT, rel, open(p, "rb").read()) if os.path.exists(p) else None
+    if pre is None:
+        return None
+    fd, src = tempfile.mkstemp(prefix="r0542_pre.")
+    os.write(fd, pre)
+    os.close(fd)
     pf = os.path.join(ROOT, "releases/R0539_SMP_Flip/tests/host/declared", rel.replace("/", "__") + ".patch")
     if not os.path.exists(pf):
-        return p
+        return src
     fd, out = tempfile.mkstemp(prefix="r0539_unflip.")
     os.close(fd)
-    r = subprocess.run(["patch", "-R", "-F", "0", "-s", "-f", "-o", out, p, pf], capture_output=True, text=True)
+    r = subprocess.run(["patch", "-R", "-F", "0", "-s", "-f", "-o", out, src, pf], capture_output=True, text=True)
+    os.unlink(src)
     return out if r.returncode == 0 else None
 
 
@@ -298,7 +319,7 @@ def memop(e):
 RAW_S = read(os.path.join(SRC, "smp_entry.S"))
 CS_S = strip_comments(RAW_S)
 VAR = {}
-for tag, defs in (("plain", []), ("fault", ["-DAMINDS_SMP_FAULT_TEST=1"])):
+for tag, defs in (("plain", []), ("fault", ["-DAMINDS_SMP_FAULT_TEST=1"]), ("cores", ["-DAM_CORES=1"])):   # R0542 (ADR-0081 D16): "cores"
     sym = cpp_asm(defs, True)
     num = cpp_asm(defs, False)
     VAR[tag] = {"sym": sym, "num": num}
@@ -481,8 +502,28 @@ for tag in VAR:
         if mn == "b" or mn.startswith("b.") or mn in ("cbz", "cbnz", "tbz", "tbnz"):
             t = ops(e).split(",")[-1].strip()
             mm = re.fullmatch(r"(\d+)[fb]", t)
+            if tag == "cores" and e[1] == "b.eq smp_den_worker":   # R0542 (ADR-0081 D2.1): the one branch out of the file, in smp_idle
+                continue
             if not ((mm and mm.group(1) in nums) or t in labels):
                 bad.append("%s: '%s' branches to '%s', not a label of the file" % (tag, e[1], t))
+    if tag == "cores":
+        outs = [e[1] for e in insns(st) if e[1] == "b.eq smp_den_worker"]
+        k_ = lab_idx(st, "smp_idle")
+        if len(outs) != 1 or k_ < 0 or ("ins", "b.eq smp_den_worker") not in st[k_ + 1:k_ + 4]:
+            bad.append("cores: %d 'b.eq smp_den_worker' (want exactly one, in smp_idle)" % len(outs))
+# R0542 (ADR-0081 D2.2, D16): the worker's only bl is in smp_den_worker.S - one bl, to smp_den_worker_main, every other branch to a label of
+# that file; it is the cores images' file (CMake adds it only with AMINDS_SMP_CORES)
+_dw = strip_comments(read(os.path.join(SRC, "smp_den_worker.S"))) if os.path.exists(os.path.join(SRC, "smp_den_worker.S")) else ""
+if not _dw:
+    bad.append("smp_den_worker.S is missing")
+else:
+    _lab = set(re.findall(r"(?m)^\s*([A-Za-z_]\w*):", _dw))
+    _bl = re.findall(r"(?m)^\s*(bl|blr|br)\s+(\S+)", _dw)
+    if _bl != [("bl", "smp_den_worker_main")]:
+        bad.append("smp_den_worker.S calls %s (want exactly one 'bl smp_den_worker_main')" % _bl)
+    for m_ in re.finditer(r"(?m)^\s*(b|b\.\w+|cbn?z|tbn?z)\s+(?:[^\n]*,\s*)?([A-Za-z_]\w*)\s*$", _dw):
+        if m_.group(2) not in _lab:
+            bad.append("smp_den_worker.S: '%s' branches to '%s', not a label of the file" % (m_.group(1), m_.group(2)))
 rule("R4", not bad, "the only call is bl smp_core0_fatal inside smp_core0_fault; every branch target is a label of the file (both variants)" if not bad else "; ".join(bad[:4]))
 
 # ---------------------------------------------------------------- R5
@@ -783,6 +824,8 @@ rule("R12", not b12, "msr hcr_el2 written whole from mov #0x80000000; bic #4 bef
 
 # ---------------------------------------------------------------- R13
 hits = re.findall(r"uart0|am_pmu|kernel_main|mmu_enable|build_tables|__bss_start|__bss_end|_stack_top", CS_S)
+hits += re.findall(r"uart0|am_pmu|kernel_main|mmu_enable|build_tables|__bss_start|__bss_end|_stack_top|pm\w+_el0",   # R0542 (ADR-0081 D16): and the worker's file
+                   strip_comments(read(os.path.join(SRC, "smp_den_worker.S"))) if os.path.exists(os.path.join(SRC, "smp_den_worker.S")) else "")
 rule("R13", not hits, "smp_entry.S names no uart0, am_pmu, kernel_main, mmu_enable, build_tables, __bss_start/__bss_end, _stack_top" if not hits else "found: %s" % sorted(set(hits)))
 
 # ---------------------------------------------------------------- R14
@@ -790,6 +833,11 @@ bad = []
 for tag in VAR:
     st = VAR[tag].get("st") or []
     k = lab_idx(st, "smp_idle")
+    if tag == "cores":   # R0542 (ADR-0081 D2.1, D16): core 1's exit first, then the unchanged idle loop
+        pre2 = insns(st[k + 1:k + 1 + 6])[:2]
+        if [e[1] for e in pre2] != ["cmp x21, #1", "b.eq smp_den_worker"]:
+            bad.append("cores: smp_idle begins %s (want cmp x21, #1; b.eq smp_den_worker)" % [e[1] for e in pre2])
+        st = st[:k + 1] + [e for e in st[k + 1:] if e not in pre2][:]   # the rest of the rule reads the loop after them
     seq = insns(st[k + 1:k + 1 + 12])[:5]
     ok = len(seq) == 5 and seq[0][1] == "wfe" and mnem(seq[1]) == "ldr" and mnem(seq[2]) == "add" and imm(ops(seq[2]).split(",")[-1]) == 1 \
         and mnem(seq[3]) == "str" and seq[4][1] == "b smp_idle"
@@ -804,6 +852,11 @@ bad = []
 nsev = {f: len(re.findall(r"\bsev\b", strip_comments(read(os.path.join(SRC, f))))) for f in NEWF}
 if nsev != {"smp_layout.h": 0, "smp_rpi4.h": 0, "smp_rpi4.c": 1, "smp_entry.S": 0}:
     bad.append("sev counts %s (want once, in smp_rpi4.c)" % nsev)
+_dws = strip_comments(read(os.path.join(SRC, "smp_den_worker.S"))) if os.path.exists(os.path.join(SRC, "smp_den_worker.S")) else ""
+if re.search(r"\b(sev|sevl|hvc|smc|wfi)\b", _dws):   # R0542 (ADR-0081 D16): the cores worker's file has none either
+    bad.append("smp_den_worker.S holds a sev, sevl, hvc, smc or wfi")
+if any(mnem(e) == "hvc" for e in insns(VAR.get("cores", {}).get("st") or [])):
+    bad.append("the cores variant of smp_entry.S holds an hvc")
 pl, fl = insns(VAR["plain"].get("st") or []), insns(VAR["fault"].get("st") or [])
 for tag, ii, want in (("without the macro", pl, 0), ("with the macro", fl, 1)):
     h = sum(1 for e in ii if mnem(e) == "hvc")
@@ -886,7 +939,7 @@ if not fat(r"AMINDS_SMP_FAULT_TEST\s+AND\s+NOT\s+AMINDS_SMP", "R0535: AMINDS_SMP
 if not fat(r"AMINDS_SMP\s+AND\s+AMINDS_SUBSTRATE_PROBE", "R0535: AMINDS_SMP=ON with AMINDS_SUBSTRATE_PROBE=ON is refused"):
     bad.append("no SMP-with-probe refusal (m9)")
 hb = re.search(r"if\s*\(\s*AMINDS_BOARD_HASH\s*\)(.*?)\nendif\(\)", CMC, re.S)
-if not hb or not re.search(r'if\s*\(\s*AMINDS_SMP\s*\)\s*message\s*\(\s*FATAL_ERROR\s+"R0535: AMINDS_SMP=ON with AMINDS_BOARD_HASH=ON is refused', hb.group(1)):
+if not hb or not re.search(r'if\s*\(\s*AMINDS_SMP\s+AND\s+NOT\s+AMINDS_SMP_CORES\s*\)\s*message\s*\(\s*FATAL_ERROR\s+"R0535: AMINDS_SMP=ON with AMINDS_BOARD_HASH=ON is refused', hb.group(1)):   # R0542 (ADR-0081 D6.3): the lift, at its one site
     bad.append("no SMP-with-board-hash refusal in the AMINDS_BOARD_HASH block")
 sfp = re.findall(r"set_source_files_properties\s*\(([^)]*)\)", CMC)
 if not any("smp_rpi4.c" in s and "-fno-lto" in s for s in sfp):

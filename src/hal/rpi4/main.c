@@ -51,6 +51,9 @@
  * header (Gate 3 finding, recorded in the release document) and this is its
  * first consumer. */
 #include "kbd_input.h"
+#ifdef AM_CORES
+#include "smp_den_ctx.h"   /* R0542 (ADR-0081 D2.4): the worker's descriptor - every cores image; outside the hash block */
+#endif
 #ifdef AMINDS_BOARD_HASH
 /* R0522 (ADR-0070 D2, D4): the hash image's buffer, its build identity
  * (generated at build time) and the shared record unit's [BM] formatter */
@@ -223,9 +226,17 @@ void kernel_main(uint64_t entry_exception_level);
  * struct's size, it must not fit the reserved stack, or ADR-0016 C10's
  * rule would be advice rather than arithmetic.
  */
+#ifdef AM_CORES
+/* R0542 (ADR-0081 D6.5, RATIFIED by Francesco 2026-10-12, "R0542: A-Q1 sì a tutti i gruppi; A-Q2 a; A-Q3 c."; ADR-0080 D15.6): in a cores image
+ * (AMINDS_SMP_CORES) the machine is built with AM_CORES and carries R0541's cells, pool and ring: 5,060,736 bytes, R0541's T-LAYOUT figure
+ * (tests/machine/test_disk_drive.c pins the same ON figure on the host). The OFF figure below is unchanged. */
+_Static_assert(sizeof(am_machine_t) == 5060736u,
+               "am_machine_t (AM_CORES) changed size: update the figure here, in mmu.h and in R0541's ON pins");
+#else
 _Static_assert(sizeof(am_machine_t) == 1486032u,   /* R0532 A2.D1: was 1,486,008 */
                "am_machine_t changed size: update the figure in this comment "
                "and in mmu.h, both of which state it (R0398/F-3)");
+#endif
 
 /*
  * R0464 - THE DISK BLOCK'S LAYOUT, asserted rather than assumed, which
@@ -2824,6 +2835,14 @@ void kernel_main(uint64_t entry_exception_level)
      */
     marker("4 MMU and caches ENABLED - this line came through the new mapping");
 
+#ifdef AM_CORES
+    /* R0542 (ADR-0081 D2.4): the worker's descriptor, filled IMMEDIATELY before the release by address-of expressions only - no machine state
+     * is read (am_machine_init has not run). Core 1 reads it after the release (core 0's dsb sy and sev in the release order these stores);
+     * g_machine stays static. */
+    g_den_ctx.pub = (uint64_t)(uintptr_t)&g_machine.cores.P.pub;
+    g_den_ctx.repl = (uint64_t)(uintptr_t)&g_machine.denise.replayed_serial;
+    g_den_ctx.cores = (uint64_t)(uintptr_t)&g_machine.cores;
+#endif
 #ifdef AMINDS_SMP
     smp_rpi4_release_all();     /* R0535 (ADR-0074 D2): cores 1-3, after mmu_enable and never before (I2) */
 #endif

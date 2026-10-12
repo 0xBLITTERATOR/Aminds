@@ -44,6 +44,9 @@ from collections import Counter
 
 ROOT = os.environ["BAR_ROOT"]
 GITR = os.environ["BAR_GIT"]
+sys.dont_write_bytecode = True                      # R0542 (ADR-0081 D16): the shared pre-R0542 view, without a __pycache__ in tests/
+sys.path.insert(0, os.path.join(ROOT, "tests"))
+import r0542_frozen_view as _R0542
 BDIR = os.environ.get("SMP_BUILD_DIR", "")
 KSMP = os.environ.get("BAR_KSMP_BUILD_DIR", "")
 SKIPRUN = set(t for t in os.environ.get("BAR_SKIP_RUN", "").split(",") if t)
@@ -255,13 +258,24 @@ def unflip(rel):
     reverse-applied (releases/R0539_SMP_Flip/tests/host/declared/; the pin is R0539's own T-DECL). A path; the file itself when it has no
     declared hunk; None when the hunks do not reverse-apply (the file was edited outside them). The rules that call it were written
     against the pre-flip files and are unchanged except where marked R0539."""
+    # [Amended by ADR-0081 (R0542), RATIFIED by Francesco 2026-10-12 ("R0542: A-Q1 sì a tutti i gruppi; A-Q2 a; A-Q3 c."), D16: the file is first taken in its PRE-R0542 VIEW
+    # (tests/r0542_frozen_view.py - the AM_CORES* conditionals resolved OFF, R0542's comment annotations deleted, or R0542's pinned declared
+    # patch reverse-applied), so B11's and B12's pins hold with the option OFF ("the pin holds with the option OFF; with it ON the file's diff
+    # is exactly that branch", SPEC 3.4); None when that view cannot be made.]
     p = os.path.join(ROOT, rel)
+    pre = _R0542.pre_r0542(ROOT, rel, open(p, "rb").read()) if os.path.exists(p) else None
+    if pre is None:
+        return None
+    fd, src = tempfile.mkstemp(prefix="r0542_pre.")
+    os.write(fd, pre)
+    os.close(fd)
     pf = os.path.join(ROOT, "releases/R0539_SMP_Flip/tests/host/declared", rel.replace("/", "__") + ".patch")
     if not os.path.exists(pf):
-        return p
+        return src
     fd, out = tempfile.mkstemp(prefix="r0539_unflip.")
     os.close(fd)
-    r = subprocess.run(["patch", "-R", "-F", "0", "-s", "-f", "-o", out, p, pf], capture_output=True, text=True)
+    r = subprocess.run(["patch", "-R", "-F", "0", "-s", "-f", "-o", out, src, pf], capture_output=True, text=True)
+    os.unlink(src)
     return out if r.returncode == 0 else None
 
 

@@ -3788,6 +3788,14 @@ set_tests_properties(cores_teardown_tsan PROPERTIES ENVIRONMENT "TSAN_OPTIONS=ha
 add_test(NAME cores_offbuild_identity COMMAND bash ${R0541_TESTS}/offbuild_identity.sh check)
 add_test(NAME cores_elprof_deletion_identity COMMAND bash ${R0541_TESTS}/elprof_deletion_identity.sh check 09558f1d)
 set_tests_properties(cores_offbuild_identity cores_elprof_deletion_identity PROPERTIES DISABLED TRUE)
+# R0542 (ADR-0081, RATIFIED by Francesco 2026-10-12, "R0542: A-Q1 sì a tutti i gruppi; A-Q2 a; A-Q3 c."; releases/R0542_Denise_Core1_Board/
+# specs/denise_core1_board.md): Denise's replay on core 1, the board half - the release's own host tests, in its own directory. The [BF]
+# routine compiled from the board's own src/hal/rpi4/board_hash.c with AM_CORES_FRAME_HASH (as the H and W images), against the exporter's
+# own on_line (test_bf_routine) and end to end through tools/board_compare.sh on the serial and the cores host schedules (test_bf_e2e,
+# the Kickstart ROM and two diskettes read in place, as R0522's test_board_method does); the real assembly worker on an aarch64 host
+# (test_den_worker_asm). Board-image scripts (check_den_worker.sh, build_bench_images.sh, the identity script) need the Arm toolchain and
+# are run by name, not in `verify`.
+set(R0542_TESTS ${CMAKE_SOURCE_DIR}/releases/R0542_Denise_Core1_Board/tests/host)
 add_test(NAME display_window COMMAND test_display_window)
 add_test(NAME sd_rpi4 COMMAND test_sd_rpi4)
 add_test(NAME sha256 COMMAND test_sha256)
@@ -4428,6 +4436,8 @@ add_custom_target(verify
     COMMAND bash ${CMAKE_SOURCE_DIR}/tests/check_cores_structure.sh --selftest
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0541 mutate_cores.sh - the 25 mutants of ADR-0080 D13 on a scratch copy of the tree, each killed by its test..."
     COMMAND bash ${R0541_TESTS}/mutate_cores.sh
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0542 the cores options - the thirteen refusals and the part A matrix configured, ADR-0081 D6..."
+    COMMAND bash ${R0542_TESTS}/check_cores_options.sh
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0461 display window - the presented rectangle vs the model own gate, ADR-0058 D7..."
     COMMAND $<TARGET_FILE:test_display_window>
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0461 window single-spelling check - the four numbers live once, in am_chipset.h..."

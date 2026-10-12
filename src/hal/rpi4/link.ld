@@ -90,6 +90,9 @@ SECTIONS
     __bss_end = .;
 
     . = ALIGN(16);
+    /* [Annotated by ADR-0081 (R0542), RATIFIED by Francesco 2026-10-12, D6.5: in a cores image (AMINDS_SMP_CORES) core 1 also reaches C
+     * code - Denise's replay - on ITS OWN 16 KiB stack, g_smp_stack's slice (smp_rpi4.c, smp_layout.h), never on this one. The comment
+     * on the next line is the default images'.] */
     . = . + 0x4000; /* 16 KiB stack, core 0 only - no other core reaches C code */
     _stack_top = .;
 

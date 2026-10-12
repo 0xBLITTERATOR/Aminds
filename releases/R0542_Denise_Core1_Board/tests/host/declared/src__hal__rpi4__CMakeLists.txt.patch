@@ -1,0 +1,135 @@
+--- a/src/hal/rpi4/CMakeLists.txt
++++ b/src/hal/rpi4/CMakeLists.txt
+@@ -263,6 +263,18 @@
+ endif()
+ message(STATUS "R0536 barrier instrument: ${AMINDS_SMP_BARRIER}")
+ 
++# ------------------------------------------------------------------
++# R0542 (Components on Cores; ADR-0081 D6, RATIFIED by Francesco 2026-10-12, "R0542: A-Q1 sì a tutti i gruppi; A-Q2 a; A-Q3 c.";
++# ADR-0080 D2.4 as amended) - DENISE'S REPLAY ON CORE 1, THE BOARD HALF. Three options, all OFF by default; with all three OFF every image is
++# BYTE-IDENTICAL to the base (releases/R0541_Denise_Core1/tests/host/offbuild_identity.sh, the eight default images). Their thirteen
++# refusals are below the board-hash block, where AMINDS_KICKSTART_ROM and AMINDS_BOARD_HASH are settled; the lift of refusal (11) is in
++# that block. The images (ADR-0081 D6.4): C = SMP_CORES + ROM (built and scanned, not sat); H = BOARD_HASH + SMP_CORES (sitting (b) boots
++# 1-2); W = H + CORES_FORCE_WAIT (boots 3-4); K = SMP_CORES + CORES_K (sitting (c), R0542 Part B).
++# ------------------------------------------------------------------
++option(AMINDS_SMP_CORES "R0542 (ADR-0081 D6): Denise's replay on core 1 - the machine built with AM_CORES, core 1 running the worker (needs AMINDS_SMP and AMINDS_KICKSTART_ROM; OFF = byte-identical images)" OFF)
++option(AMINDS_CORES_K "R0542 (ADR-0081 D6, D10): the tripwire image's instrument - the class switch, the PMU pair on core 1, the [CK] lines (needs AMINDS_SMP_CORES and AMINDS_KICKSTART_ROM; refused with AMINDS_BOARD_HASH)" OFF)
++option(AMINDS_CORES_FORCE_WAIT "R0542 (ADR-0081 D13): the forced-wait image - a fixed-LFSR delay of lfsr % 4,697 ticks before each step call on core 1 (needs AMINDS_SMP_CORES and AMINDS_BOARD_HASH; refused with AMINDS_CORES_K)" OFF)
++
+ # R0510-B: the vblank-aligned deferred flip. WITHDRAWN AS DEFAULT after the
+ # 2026-10-02 sitting (release document: every resync waited a whole period,
+ # flips late by up to a field across long machine steps, ratio 98, audio lead
+@@ -336,6 +348,15 @@
+     if(AMINDS_SMP_BARRIER)
+         string(APPEND _img_cfg " smp-bar=on")      # R0536: the image says which one it is
+     endif()
++    if(AMINDS_SMP_CORES)
++        string(APPEND _img_cfg " smp-cores=on")    # R0542 (ADR-0081 D6.1): the image says which one it is (R0460's rule)
++        if(AMINDS_CORES_K)
++            string(APPEND _img_cfg " cores-k=on")
++        endif()
++        if(AMINDS_CORES_FORCE_WAIT)
++            string(APPEND _img_cfg " cores-fw=on")
++        endif()
++    endif()
+ endif()
+ if(NOT AMINDS_IMAGE_NAME)
+     set(AMINDS_IMAGE_NAME "unnamed-build")
+@@ -552,8 +573,11 @@
+     if(AMINDS_SUBSTRATE_PROBE)
+         message(FATAL_ERROR "R0534: AMINDS_SUBSTRATE_PROBE=ON with AMINDS_BOARD_HASH=ON is refused - the hash image's capture is parsed by a tool (ADR-0070) and the probe's lines would corrupt it")
+     endif()
+-    if(AMINDS_SMP)
+-        message(FATAL_ERROR "R0535: AMINDS_SMP=ON with AMINDS_BOARD_HASH=ON is refused - the hash image is the proof that the board computes what the host computes and no board hash capture with the substrate exists (ADR-0078 D2). R0539: AMINDS_SMP defaults to ON - build the hash image with -DAMINDS_SMP=OFF")
++    # R0542 (ADR-0081 D6.2 refusal (11) and D6.3, the lift; ADR-0079 D4): the refusal stands for the substrate alone and is lifted only for
++    # the cores hash images (H, W). The lift is the one change sitting (b) can refute: it is merged only after (b) reads equal and is
++    # restored if (b) does not (ADR-0081 D15.2).
++    if(AMINDS_SMP AND NOT AMINDS_SMP_CORES)
++        message(FATAL_ERROR "R0535: AMINDS_SMP=ON with AMINDS_BOARD_HASH=ON is refused - the hash image is the proof that the board computes what the host computes and no board hash capture with the substrate exists (ADR-0078 D2). R0539: AMINDS_SMP defaults to ON - build the hash image with -DAMINDS_SMP=OFF. R0542: or give -DAMINDS_SMP_CORES=ON (the cores hash image, ADR-0081 D6)")
+     endif()
+     add_compile_definitions(AMINDS_BOARD_HASH=1)
+ endif()
+@@ -563,6 +587,68 @@
+     message(FATAL_ERROR "R0536: AMINDS_SMP_BARRIER=ON needs AMINDS_KICKSTART_ROM - the shadow barrier's hook is in the Kickstart stage's loop (a stale option must not silently do nothing).")
+ endif()
+ 
++# R0542 (ADR-0081 D6.2): THE THIRTEEN REFUSALS of the cores options, each saying what to type (the first seven are ADR-0080 D2.4's, the
++# rest ADR-0081's; refusal (11) is the board-hash block's, above). R0535's rule: a combination nobody sits is not offered; R0536's: a stale
++# option must not silently do nothing.
++if(AMINDS_SMP_CORES AND NOT AMINDS_SMP)                                        # (1)
++    message(FATAL_ERROR "R0542: AMINDS_SMP_CORES=ON needs AMINDS_SMP=ON - core 1 is released by the substrate (ADR-0080 D2.4). Type -DAMINDS_SMP=ON (or leave it out: it defaults to ON).")
++endif()
++if(AMINDS_SMP_CORES AND AMINDS_SMP_BARRIER)                                    # (2)
++    message(FATAL_ERROR "R0542: AMINDS_SMP_CORES=ON with AMINDS_SMP_BARRIER=ON is refused - both claim smp_idle on core 1 (ADR-0081 D2.1). Type -DAMINDS_SMP_BARRIER=OFF.")
++endif()
++if(AMINDS_SMP_CORES AND AMINDS_SMP_FAULT_TEST)                                 # (3)
++    message(FATAL_ERROR "R0542: AMINDS_SMP_CORES=ON with AMINDS_SMP_FAULT_TEST=ON is refused - cores 2 and 3 fault on purpose there; a combination nobody sits is not offered. Type -DAMINDS_SMP_FAULT_TEST=OFF.")
++endif()
++if(AMINDS_SMP_CORES AND AMINDS_SUBSTRATE_PROBE)                                # (4)
++    message(FATAL_ERROR "R0542: AMINDS_SMP_CORES=ON with AMINDS_SUBSTRATE_PROBE=ON is refused - the probe clears .bss again at EL2; a combination nobody sits is not offered. Type -DAMINDS_SUBSTRATE_PROBE=OFF.")
++endif()
++if(AMINDS_SMP_CORES AND AMINDS_ENGINE_PROFILE)                                 # (5)
++    message(FATAL_ERROR "R0542: AMINDS_SMP_CORES=ON with AMINDS_ENGINE_PROFILE=ON is refused - the profile image compiles out the Kickstart stage's governor; a combination nobody sits is not offered. Type -DAMINDS_ENGINE_PROFILE=OFF.")
++endif()
++if(AMINDS_CORES_K AND NOT AMINDS_SMP_CORES)                                    # (6)
++    message(FATAL_ERROR "R0542: AMINDS_CORES_K=ON needs AMINDS_SMP_CORES=ON - the tripwire instrument measures the cores schedule (a stale option must not silently do nothing). Type -DAMINDS_SMP_CORES=ON.")
++endif()
++if(AMINDS_CORES_K AND NOT AMINDS_KICKSTART_ROM)                                # (7)
++    message(FATAL_ERROR "R0542: AMINDS_CORES_K=ON needs AMINDS_KICKSTART_ROM - the class switch and the field-end reads are in the Kickstart stage's loop. Type -DAMINDS_KICKSTART_ROM=<the ROM's absolute path>.")
++endif()
++if(AMINDS_SMP_CORES AND NOT AMINDS_KICKSTART_ROM)                              # (8)
++    message(FATAL_ERROR "R0542: AMINDS_SMP_CORES=ON needs AMINDS_KICKSTART_ROM - the machine is driven on the cores schedule only in the Kickstart stage (a stale option must not silently do nothing). Type -DAMINDS_KICKSTART_ROM=<the ROM's absolute path>.")
++endif()
++if(AMINDS_CORES_K AND AMINDS_BOARD_HASH)                                       # (9)
++    message(FATAL_ERROR "R0542: AMINDS_CORES_K=ON with AMINDS_BOARD_HASH=ON is refused - the hash image has no class control (ADR-0079 D5.1); the tripwire image is built without the hash. Type -DAMINDS_BOARD_HASH=OFF.")
++endif()
++if(AMINDS_CORES_FORCE_WAIT AND (NOT AMINDS_SMP_CORES OR NOT AMINDS_BOARD_HASH OR AMINDS_CORES_K))   # (10)
++    message(FATAL_ERROR "R0542: AMINDS_CORES_FORCE_WAIT=ON needs AMINDS_SMP_CORES=ON and AMINDS_BOARD_HASH=ON and is refused with AMINDS_CORES_K=ON - the forced-wait image is the hash-cores image with a delay before each step call (ADR-0081 D13). Type -DAMINDS_SMP_CORES=ON -DAMINDS_BOARD_HASH=ON -DAMINDS_CORES_K=OFF.")
++endif()
++if(AMINDS_SMP_CORES AND NOT AMINDS_LAYOUT STREQUAL "default")                  # (12)
++    message(FATAL_ERROR "R0542: AMINDS_SMP_CORES=ON with AMINDS_LAYOUT=${AMINDS_LAYOUT} is refused - the pin layout's link script does not know the new units and align64 is the known-bad candidate; a combination nobody sits is not offered. Type -DAMINDS_LAYOUT=default.")
++endif()
++if(AMINDS_SMP_CORES AND AMINDS_VSYNC_ALIGN)                                    # (13)
++    message(FATAL_ERROR "R0542: AMINDS_SMP_CORES=ON with AMINDS_VSYNC_ALIGN=ON is refused - a deferred flip on core 0 in an image whose class timing, hash or instrument is the thing sat; a combination nobody sits is not offered. Type -DAMINDS_VSYNC_ALIGN=OFF.")
++endif()
++if(AMINDS_CORES_K)
++    # R0542 Part A (ADR-0081 D15.1, SPEC 1.3): the K image's wrapper, PMU pair and instrument are Part B's commits B1-B4; until they land the
++    # option is declared (its refusals above are Part A's) and an accepted K configuration is refused here rather than built without them
++    # (a stale option must not silently do nothing). Part B removes this block.
++    message(FATAL_ERROR "R0542: AMINDS_CORES_K=ON is accepted by the refusals but the tripwire image is R0542 Part B (commits B1-B4), not built yet on this tree. Build C, H or W instead.")
++endif()
++if(AMINDS_SMP_CORES)
++    # R0542 (ADR-0081 D6.1, D3.2; ADR-0080 D5.3): AM_CORES on every unit (the machine is the cores machine, 5,060,736 bytes), and
++    # -mno-outline-atomics on every compile and on the link line, so that no C11 atomic becomes a call to an __aarch64_* helper the -nostdlib
++    # link cannot resolve (R-CORES-RMW; W9 rule 6). AM_CORES_FRAME_HASH marks the H and W images (the frame-hash tap, the [BF] line, no
++    # presentation window); AM_CORES_FORCE_WAIT marks W (read by board_cores.c alone, for kind=w: ADR-0081 D7.1).
++    add_compile_definitions(AM_CORES=1)
++    add_compile_options(-mno-outline-atomics)
++    add_link_options(-mno-outline-atomics)
++    if(AMINDS_BOARD_HASH)
++        add_compile_definitions(AM_CORES_FRAME_HASH=1)
++    endif()
++    if(AMINDS_CORES_FORCE_WAIT)
++        add_compile_definitions(AM_CORES_FORCE_WAIT=1)
++    endif()
++endif()
++message(STATUS "R0542 cores: ${AMINDS_SMP_CORES}, K: ${AMINDS_CORES_K}, FORCE_WAIT: ${AMINDS_CORES_FORCE_WAIT}")
++
+ # R0374: the machine model, linked into kernel8.img for the first time.
+ # src/machine is platform-independent by construction (ADR-0008), so it
+ # is compiled here unmodified - this campaign's zero-diff requirement is
+@@ -694,6 +780,14 @@
+     set_source_files_properties(smp_bar.c PROPERTIES COMPILE_OPTIONS "-fno-lto")
+ endif()
+ 
++if(AMINDS_SMP_CORES)
++    # R0542 (ADR-0081 D2, D3): the worker - the machine's am_cores.c compiled WITHOUT LTO (D3.2: the lock's exclusive pair then sits in
++    # am_lock_take and am_lock_try alone, so W9 rule 7 is a fixed list; the precedent of smp_rpi4.c and smp_bar.c), the assembly loop
++    # entered from smp_idle on core 1, its descriptor and the neutral wrapper unit. No OFF image contains any of them.
++    target_sources(aminds_rpi4_boot PRIVATE ${AMINDS_ROOT}/src/machine/am_cores.c smp_den_worker.S smp_den_ctx.c smp_den_worker_main.c)
++    set_source_files_properties(${AMINDS_ROOT}/src/machine/am_cores.c PROPERTIES COMPILE_OPTIONS "-fno-lto")
++endif()
++
+ if(AMINDS_BOARD_HASH)
+     # R0522 (ADR-0070 D2-D4): the buffer, and the shared record unit the host
+     # tools link too; the build identity, regenerated on every build

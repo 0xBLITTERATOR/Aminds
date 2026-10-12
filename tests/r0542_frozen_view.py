@@ -1,0 +1,100 @@
+# r0542_frozen_view.py - R0542 (ADR-0081 D16, RATIFIED by Francesco 2026-10-12, "R0542: A-Q1 sì a tutti i gruppi; A-Q2 a; A-Q3 c.";
+# specs/denise_core1_board.md 3.4): THE PRE-R0542 VIEW of a file that a frozen check pins to its base. Imported by the frozen checks that
+# compare src/hal/rpi4 files with a base commit (tests/check_smp_release.sh R8; tests/check_smp_barrier.sh B11, B12;
+# tests/check_smp_flip.sh F3), as each was amended where it lives: "the pin holds with the option OFF; with it ON the file's diff is exactly
+# that branch" (SPEC 3.4). Three mechanisms, each exact:
+#   (1) the OFF view of a C, header or assembly file: every conditional whose directive names an AM_CORES* macro is resolved OFF (its ON
+#       branch and its directive lines deleted, its #else branch kept without the directives); every other line is kept byte for byte.
+#       R0542's src/hal/rpi4 edits are all under AM_CORES, AM_CORES_FRAME_HASH, AM_CORES_FORCE_WAIT or AM_CORES_SWITCH, which no default
+#       image defines.
+#   (2) R0542's comment annotations: a block that begins with "[Annotated by ADR-0081 (R0542)" and ends at the first line that ends "]"
+#       (or "] */") is deleted, every deleted line being comment text (it starts with "/*" or "*"); the annotation of mmu.h's size
+#       statement and link.ld's stack comment (ADR-0081 D6.5).
+#   (3) a DECLARED PATCH for the two files R0542 edits that are not C or carry no conditionals - src/hal/rpi4/CMakeLists.txt (the options,
+#       the refusals, the lift of refusal (11)) and tests/check_smp_release.sh (R4, R8, R13-R15, R18 amended) - in
+#       releases/R0542_Denise_Core1_Board/tests/host/declared/, each pinned below by its sha256 and reverse-applied with zero fuzz: a later
+#       edit of either file fails the checks that pin it until its patch is re-cut and the pin reviewed here (R0539's F3 discipline).
+import hashlib, os, re, subprocess, tempfile
+
+DECLARED = {   # rel path -> sha256 of releases/R0542_Denise_Core1_Board/tests/host/declared/<rel with / as __>.patch
+    "src/hal/rpi4/CMakeLists.txt": "564fe64d455db4f7d418fe04b53261a16d62e5a96eb21ef451ee4763b1d26e59",
+    "tests/check_smp_release.sh": "22f6b94e99e6aab9753dfa8ef2bb7ffe85f8adc3c2e4f973ff2279bfa8a6d80d",
+}
+_COND = re.compile(r"^\s*#\s*(ifdef|ifndef|if|elif|else|endif)\b(.*)$")
+_CORES = re.compile(r"(?:^|[^A-Za-z0-9_])AM_CORES\w*")
+
+
+def off_view(text):
+    """(1): AM_CORES* conditionals resolved OFF, their directives deleted; every other line byte for byte."""
+    out, st = [], []   # st: [is_cores, keep_this_branch, parent_active]
+    for line in text.split("\n"):
+        m = _COND.match(line)
+        active = all(k for _, k, _ in st)
+        if m:
+            kw = m.group(1)
+            if kw in ("if", "ifdef", "ifndef"):
+                cores = bool(_CORES.search(m.group(2)))
+                st.append([cores, (kw == "ifndef") if cores else True, active])
+                if not cores and active:
+                    out.append(line)
+                continue
+            if kw in ("else", "elif") and st:
+                if st[-1][0]:
+                    st[-1][1] = not st[-1][1] if kw == "else" else False
+                    continue
+                if active or st[-1][2]:
+                    out.append(line)
+                continue
+            if kw == "endif" and st:
+                cores = st.pop()[0]
+                if not cores and all(k for _, k, _ in st):
+                    out.append(line)
+                continue
+        if active:
+            out.append(line)
+    return "\n".join(out)
+
+
+def strip_annotations(text):
+    """(2): R0542's comment annotations deleted; None if a deleted line is not comment text."""
+    lines, out, i = text.split("\n"), [], 0
+    while i < len(lines):
+        if "[Annotated by ADR-0081 (R0542)" in lines[i]:
+            j = i
+            while j < len(lines) and not re.search(r"\]\s*(\*/)?\s*$", lines[j]):
+                j += 1
+            block = lines[i:j + 1]
+            if any(not re.match(r"^\s*(/\*|\*)", l) for l in block):
+                return None
+            i = j + 1
+            continue
+        out.append(lines[i]); i += 1
+    return "\n".join(out)
+
+
+def undo_declared(root, rel, data):
+    """(3): the file before R0542's declared patch, or None (patch missing, pin wrong, or it does not reverse-apply with zero fuzz)."""
+    pf = os.path.join(root, "releases/R0542_Denise_Core1_Board/tests/host/declared", rel.replace("/", "__") + ".patch")
+    if not os.path.exists(pf) or hashlib.sha256(open(pf, "rb").read()).hexdigest() != DECLARED[rel]:
+        return None
+    d = tempfile.mkdtemp(prefix="r0542_undo.")
+    try:
+        cur = os.path.join(d, "cur"); out = os.path.join(d, "out")
+        open(cur, "wb").write(data)
+        r = subprocess.run(["patch", "-R", "-F", "0", "-s", "-f", "-o", out, cur, pf], capture_output=True)
+        return open(out, "rb").read() if r.returncode == 0 else None
+    finally:
+        subprocess.run(["rm", "-rf", d])
+
+
+def pre_r0542(root, rel, data):
+    """the file's bytes as they were before R0542 (bytes in, bytes or None out)."""
+    if rel in DECLARED:
+        return undo_declared(root, rel, data)
+    t = data.decode("utf-8", errors="surrogateescape")
+    t = strip_annotations(t)
+    if t is None:
+        return None
+    if rel.endswith((".c", ".h", ".S")):
+        t = off_view(t)
+    return t.encode("utf-8", errors="surrogateescape")

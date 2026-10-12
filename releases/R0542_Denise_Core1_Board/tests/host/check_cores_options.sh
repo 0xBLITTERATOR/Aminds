@@ -1,0 +1,87 @@
+#!/usr/bin/env bash
+#
+# check_cores_options.sh - R0542 (ADR-0081 D6.1-D6.4, RATIFIED by Francesco 2026-10-12, "R0542: A-Q1 sì a tutti i gruppi; A-Q2 a; A-Q3 c.";
+# specs/denise_core1_board.md 4.1): THE CORES OPTIONS AT CONFIGURE. Each of the thirteen refusals is configured in a scratch directory
+# outside every work tree (the ROM placement rule allows it; the Kickstart ROM is read in place by CMake, never copied) and must stop with
+# its message; the accepted combinations of the part-A matrix (C, H, W) and the default must configure, with the banner tokens and the
+# definitions each image needs. A refusal that another, earlier refusal shadows for the same combination is configured anyway and the
+# message that does fire is required (the combination is refused either way); the test says which.
+#   (1) CORES without AMINDS_SMP            (2) with AMINDS_SMP_BARRIER        (3) with AMINDS_SMP_FAULT_TEST
+#   (4) with AMINDS_SUBSTRATE_PROBE - shadowed: R0535's "AMINDS_SMP=ON with AMINDS_SUBSTRATE_PROBE=ON" fires first (CORES needs SMP)
+#   (5) with AMINDS_ENGINE_PROFILE (no ROM: with the ROM R0449's own refusal of the profile fires first)
+#   (6) CORES_K without CORES               (7) CORES_K without the ROM        (8) CORES without the ROM
+#   (9) CORES_K with AMINDS_BOARD_HASH      (10) FORCE_WAIT without CORES / without the hash / with CORES_K (each reachable form)
+#   (11) AMINDS_SMP with AMINDS_BOARD_HASH without CORES (the lift's one site; its text says what to type, R0542 included)
+#   (12) CORES with AMINDS_LAYOUT other than default                           (13) CORES with AMINDS_VSYNC_ALIGN=ON
+#   accepted: the default plain image; C; H; W. And, until R0542 Part B lands, an accepted K configuration is refused by Part A's
+#   placeholder (SPEC 1.3: the K image is commits B1-B4) - asserted, so the placeholder cannot outlive Part B unnoticed.
+# Needs cmake and the Arm toolchain's file; exit 0 iff every case holds. Usage: bash check_cores_options.sh
+set -u
+HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+ROOT="$(cd "${HERE}/../../../.." && pwd)"
+ROM="${AMINDS_KICKSTART_ROM:-/home/francesco/Amiga_ROM/Kickstart_v1.3_Rev_34.005_A500.rom}"
+TC="${ROOT}/tools/rpi4-baremetal.toolchain.cmake"
+TCB="${RPI4_TOOLCHAIN_BIN:-${HOME}/.local/opt/arm-gnu-toolchain-15.2.rel1-aarch64-aarch64-none-elf/bin}"
+export PATH="${TCB}:${PATH}"
+[ -f "${ROM}" ] || { echo "[FAIL] the Kickstart ROM is required (read in place): ${ROM}"; exit 2; }
+command -v aarch64-none-elf-gcc >/dev/null || { echo "[FAIL] aarch64-none-elf-gcc not found"; exit 2; }
+X="$(mktemp -d "${TMPDIR:-/tmp}/r0542_opts.XXXXXX")"; trap 'rm -rf "${X}"' EXIT
+case "${X}" in "${ROOT}"/*) echo "[FAIL] the scratch directory must be outside the work tree"; exit 2;; esac
+R="-DAMINDS_KICKSTART_ROM=${ROM}"
+FAIL=0; N=0
+cfg() {   # cfg <args...> -> sets OUT (whitespace-collapsed output) and RC
+    rm -rf "${X}/b"
+    cmake -B "${X}/b" -S "${ROOT}/src/hal/rpi4" -DCMAKE_TOOLCHAIN_FILE="${TC}" -DAMINDS_IMAGE_NAME=r0542-opts "$@" > "${X}/out" 2>&1
+    RC=$?
+    OUT=$(tr -s ' \n\t' '   ' < "${X}/out")
+}
+refused() {   # refused <label> <text> <args...>
+    local lab="$1" txt="$2"; shift 2
+    N=$((N + 1)); cfg "$@"
+    if [ "${RC}" -ne 0 ] && printf '%s' "${OUT}" | grep -qF -- "${txt}"; then echo "  [PASS] ${lab}: refused - \"${txt}\""
+    else echo "  [FAIL] ${lab}: rc ${RC}, message \"${txt}\" $(printf '%s' "${OUT}" | grep -qF -- "${txt}" && echo present || echo absent)"; FAIL=1; fi
+}
+accepted() {   # accepted <label> <banner tokens to find in the cache's image config> <definitions> -- <args...>
+    local lab="$1" toks="$2" defs="$3"; shift 4
+    N=$((N + 1)); cfg "$@"
+    local cfgl defl ok=1 t
+    cfgl=$(printf '%s' "${OUT}" | grep -o 'R0460 image name: [^]]*\]' | head -1)
+    defl=$(grep -h -o 'AM_CORES[A-Z_]*=1' "${X}/b/CMakeFiles/aminds_rpi4_boot.dir/flags.make" 2>/dev/null | sort -u | tr '\n' ' ')
+    [ "${RC}" -eq 0 ] || ok=0
+    for t in ${toks}; do case "${t}" in -*) printf '%s' "${cfgl}" | grep -q -- " ${t#-}" && ok=0;; *) printf '%s' "${cfgl}" | grep -q -- " ${t}" || ok=0;; esac; done
+    [ "${defl}" = "${defs}" ] || ok=0
+    local fm="${X}/b/CMakeFiles/aminds_rpi4_boot.dir/flags.make" lk="${X}/b/CMakeFiles/aminds_rpi4_boot.dir/link.txt" at=""
+    if [ -n "${defs}" ]; then   # a cores image: -mno-outline-atomics on every compile and on the link line, am_cores.c -fno-lto (D3.2, D6.1)
+        grep -q -- '-mno-outline-atomics' "${fm}" && grep -q -- '-mno-outline-atomics' "${lk}" || ok=0
+        grep -qE -- '-fno-lto -MD -MT [^ ]*src/machine/am_cores\.c\.obj' "${X}/b/CMakeFiles/aminds_rpi4_boot.dir/build.make" || ok=0
+        at="; -mno-outline-atomics on the compiles and the link, am_cores.c -fno-lto"
+    else
+        grep -q -- '-mno-outline-atomics' "${fm}" "${lk}" && ok=0
+    fi
+    if [ "${ok}" -eq 1 ]; then echo "  [PASS] ${lab}: configures; banner [${cfgl#R0460 image name: r0542-opts }; definitions: ${defl:-none}${at}"
+    else echo "  [FAIL] ${lab}: rc ${RC}; banner '${cfgl}'; definitions '${defl}' (want '${defs}', tokens ${toks})"; FAIL=1; fi
+}
+echo "=== R0542 check_cores_options.sh: the cores options, the thirteen refusals and the part-A matrix (ADR-0081 D6) ==="
+refused "(1) CORES without AMINDS_SMP" "R0542: AMINDS_SMP_CORES=ON needs AMINDS_SMP=ON" -DAMINDS_SMP=OFF -DAMINDS_SMP_CORES=ON "${R}"
+refused "(2) CORES with AMINDS_SMP_BARRIER" "R0542: AMINDS_SMP_CORES=ON with AMINDS_SMP_BARRIER=ON is refused" -DAMINDS_SMP_CORES=ON -DAMINDS_SMP_BARRIER=ON "${R}"
+refused "(3) CORES with AMINDS_SMP_FAULT_TEST" "R0542: AMINDS_SMP_CORES=ON with AMINDS_SMP_FAULT_TEST=ON is refused" -DAMINDS_SMP_CORES=ON -DAMINDS_SMP_FAULT_TEST=ON "${R}"
+refused "(4) CORES with AMINDS_SUBSTRATE_PROBE (shadowed by R0535's refusal, which fires first)" "R0535: AMINDS_SMP=ON with AMINDS_SUBSTRATE_PROBE=ON is refused" -DAMINDS_SMP_CORES=ON -DAMINDS_SUBSTRATE_PROBE=ON
+refused "(5) CORES with AMINDS_ENGINE_PROFILE" "R0542: AMINDS_SMP_CORES=ON with AMINDS_ENGINE_PROFILE=ON is refused" -DAMINDS_SMP_CORES=ON -DAMINDS_ENGINE_PROFILE=ON
+refused "(6) CORES_K without CORES" "R0542: AMINDS_CORES_K=ON needs AMINDS_SMP_CORES=ON" -DAMINDS_CORES_K=ON "${R}"
+refused "(7) CORES_K without the ROM" "R0542: AMINDS_CORES_K=ON needs AMINDS_KICKSTART_ROM" -DAMINDS_SMP_CORES=ON -DAMINDS_CORES_K=ON
+refused "(8) CORES without the ROM" "R0542: AMINDS_SMP_CORES=ON needs AMINDS_KICKSTART_ROM" -DAMINDS_SMP_CORES=ON
+refused "(9) CORES_K with AMINDS_BOARD_HASH" "R0542: AMINDS_CORES_K=ON with AMINDS_BOARD_HASH=ON is refused" -DAMINDS_SMP_CORES=ON -DAMINDS_CORES_K=ON -DAMINDS_BOARD_HASH=ON "${R}"
+refused "(10) FORCE_WAIT without CORES" "R0542: AMINDS_CORES_FORCE_WAIT=ON needs AMINDS_SMP_CORES=ON and AMINDS_BOARD_HASH=ON" -DAMINDS_CORES_FORCE_WAIT=ON "${R}"
+refused "(10) FORCE_WAIT without the hash" "R0542: AMINDS_CORES_FORCE_WAIT=ON needs AMINDS_SMP_CORES=ON and AMINDS_BOARD_HASH=ON" -DAMINDS_SMP_CORES=ON -DAMINDS_CORES_FORCE_WAIT=ON "${R}"
+refused "(10) FORCE_WAIT with CORES_K (no hash: (9) does not apply)" "R0542: AMINDS_CORES_FORCE_WAIT=ON needs AMINDS_SMP_CORES=ON and AMINDS_BOARD_HASH=ON" -DAMINDS_SMP_CORES=ON -DAMINDS_CORES_K=ON -DAMINDS_CORES_FORCE_WAIT=ON "${R}"
+refused "(11) AMINDS_SMP with AMINDS_BOARD_HASH without CORES (the lift's site)" "R0542: or give -DAMINDS_SMP_CORES=ON" -DAMINDS_BOARD_HASH=ON "${R}"
+refused "(12) CORES with AMINDS_LAYOUT=pin" "R0542: AMINDS_SMP_CORES=ON with AMINDS_LAYOUT=pin is refused" -DAMINDS_SMP_CORES=ON -DAMINDS_LAYOUT=pin "${R}"
+refused "(12) CORES with AMINDS_LAYOUT=align64" "R0542: AMINDS_SMP_CORES=ON with AMINDS_LAYOUT=align64 is refused" -DAMINDS_SMP_CORES=ON -DAMINDS_LAYOUT=align64 "${R}"
+refused "(13) CORES with AMINDS_VSYNC_ALIGN=ON" "R0542: AMINDS_SMP_CORES=ON with AMINDS_VSYNC_ALIGN=ON is refused" -DAMINDS_SMP_CORES=ON -DAMINDS_VSYNC_ALIGN=ON "${R}"
+refused "K accepted by the refusals, refused by Part A's placeholder until Part B" "R0542: AMINDS_CORES_K=ON is accepted by the refusals but the tripwire image is R0542 Part B" -DAMINDS_SMP_CORES=ON -DAMINDS_CORES_K=ON "${R}"
+accepted "the default plain image" "smp=on -smp-cores=on -cores-fw=on -cores-k=on" "" --
+accepted "C (cores-plain)" "smp=on smp-cores=on -cores-fw=on -cores-k=on" "AM_CORES=1 " -- -DAMINDS_SMP_CORES=ON "${R}"
+accepted "H (hash-cores)" "smp=on smp-cores=on -cores-fw=on -cores-k=on" "AM_CORES=1 AM_CORES_FRAME_HASH=1 " -- -DAMINDS_SMP_CORES=ON -DAMINDS_BOARD_HASH=ON "${R}"
+accepted "W (forced-wait)" "smp=on smp-cores=on cores-fw=on -cores-k=on" "AM_CORES=1 AM_CORES_FORCE_WAIT=1 AM_CORES_FRAME_HASH=1 " -- -DAMINDS_SMP_CORES=ON -DAMINDS_BOARD_HASH=ON -DAMINDS_CORES_FORCE_WAIT=ON "${R}"
+echo "check_cores_options: ${N} configurations, $([ "${FAIL}" -eq 0 ] && echo 'every one as declared' || echo 'FAILURES above')"
+exit "${FAIL}"

@@ -13,6 +13,11 @@
 #   F7 the comments (the three new texts, the old phrases gone, the frozen spec annotated)
 #   F8 FP-neutrality: the ON image with and without the hunk, per symbol                F9 the sitting rule's self-test
 #   F10 the registration in the root CMakeLists.txt
+# [Amended by ADR-0081 (R0542), RATIFIED by Francesco 2026-10-12 ("R0542: A-Q1 sì a tutti i gruppi; A-Q2 a; A-Q3 c."), D16: F1 reads the hash
+# refusal's condition as lifted at its one site, `if(AMINDS_SMP AND NOT AMINDS_SMP_CORES)` (ADR-0081 D6.3; refusal (11) of D6.2), its
+# R0535/R0539 text kept and "R0542: or give -DAMINDS_SMP_CORES=ON" added; F3 reverse-applies R0539's patches to the PRE-R0542 VIEW of each
+# file (tests/r0542_frozen_view.py: smp_entry.S with its AM_CORES block resolved OFF; CMakeLists.txt and tests/check_smp_release.sh with
+# R0542's own pinned declared patch reverse-applied first). Everything else of F1-F10 is unchanged.]
 # An object or execution part that cannot run prints a separate [SKIP] line and never passes silently (Gate 4 accepts no SKIP).
 #
 # Usage:  bash tests/check_smp_flip.sh
@@ -34,6 +39,9 @@ exec python3 -I - <<'PYEOF'
 import hashlib, os, re, shutil, subprocess, sys, tempfile
 
 ROOT = os.environ["FLIP_ROOT"]
+sys.dont_write_bytecode = True                      # R0542 (ADR-0081 D16): the shared pre-R0542 view, without a __pycache__ in tests/
+sys.path.insert(0, os.path.join(ROOT, "tests"))
+import r0542_frozen_view as _R0542
 GITR = os.environ["FLIP_GIT"]
 BDIR = os.environ.get("FLIP_BUILD_DIR", "")
 SKIPRUN = set(t for t in os.environ.get("FLIP_SKIP_RUN", "").split(",") if t)
@@ -175,7 +183,7 @@ for o, dflt in (("AMINDS_SMP", "ON"), ("AMINDS_SMP_FAULT_TEST", "OFF"), ("AMINDS
     if not re.search(r'option\(\s*%s\s+"[^"]*"\s+%s\s*\)' % (o, dflt), CMC):
         bad.append("%s is not an option defaulting %s" % (o, dflt))
 m_probe = re.search(r'if\s*\(\s*AMINDS_SMP\s+AND\s+AMINDS_SUBSTRATE_PROBE\s*\)\s*message\s*\(\s*FATAL_ERROR\s+"(R0535: AMINDS_SMP=ON with AMINDS_SUBSTRATE_PROBE=ON is refused[^"]*)"', CMC, re.S)
-m_hash = re.search(r'if\s*\(\s*AMINDS_SMP\s*\)\s*message\s*\(\s*FATAL_ERROR\s+"(R0535: AMINDS_SMP=ON with AMINDS_BOARD_HASH=ON is refused[^"]*)"', CMC, re.S)
+m_hash = re.search(r'if\s*\(\s*AMINDS_SMP\s+AND\s+NOT\s+AMINDS_SMP_CORES\s*\)\s*message\s*\(\s*FATAL_ERROR\s+"(R0535: AMINDS_SMP=ON with AMINDS_BOARD_HASH=ON is refused[^"]*)"', CMC, re.S)   # R0542 (ADR-0081 D6.3): the lift
 if not m_probe:
     bad.append("the probe refusal (if(AMINDS_SMP AND AMINDS_SUBSTRATE_PROBE) ... R0535 prefix) is missing")
 elif "R0539: AMINDS_SMP defaults to ON - build the probe image with -DAMINDS_SMP=OFF" not in re.sub(r"\s+", " ", m_probe.group(1)):
@@ -302,6 +310,11 @@ for name, pin in sorted(PINS.items()):
         bad.append("%s: sha256 %s is not the pinned %s" % (name, h[:16], pin[:16]))
     rel = name[:-len(".patch")].replace("__", "/")
     cur = os.path.join(ROOT, rel)
+    _pre = _R0542.pre_r0542(ROOT, rel, open(cur, "rb").read()) if os.path.exists(cur) else None   # R0542 (ADR-0081 D16): the pre-R0542 view
+    if _pre is None:
+        bad.append("%s: the pre-R0542 view cannot be made (R0542's declared patch missing, its pin wrong, or it does not reverse-apply)" % rel); continue
+    cur = os.path.join(tmpd, "pre_" + name)
+    open(cur, "wb").write(_pre)
     out = os.path.join(tmpd, "rev_" + name)
     r = run(["patch", "-R", "-F", "0", "-s", "-f", "-o", out, cur, pf])
     bb = git_show(rel)
