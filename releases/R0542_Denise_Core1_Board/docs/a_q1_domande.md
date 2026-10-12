@@ -1,44 +1,65 @@
-# R0542 - A-Q1: ratifica dell'ADR-0081 (in parole semplici) - revisione 1
+# R0542 - A-Q1, A-Q2, A-Q3: ratifica dell'ADR-0081 (in parole semplici) - revisione 2
 
-*Nota per la sessione: questa è la pagina del Gate 1 (Sonnet), scritta **prima** del Gate 2 (Opus, revisione cieca). Il Gate 2 può cambiare l'ADR; se lo cambia, questa pagina viene rifatta prima di arrivare a Francesco. Il testo di riferimento è `docs/adr_0081.md`; la specifica per il Gate 3 è `specs/denise_core1_board.md`; le citazioni sono controllate da `docs/sources/verify_quotes_gate1.sh`.*
+*Nota per la sessione: questa è la pagina della **revisione 2** del Gate 1 (Sonnet), scritta dopo che il Gate 2 (Opus, revisione cieca, tentativo 1) ha **bocciato** la revisione 1 su un punto (B1) e ha chiesto otto correzioni (C1-C8). **Non va mostrata a Francesco finché il Gate 2 (tentativo 2, Opus) non è passato**: il Gate 2 può cambiare ancora l'ADR, e allora la pagina viene rifatta. Il testo di riferimento è `docs/adr_0081.md` (revisione 2); la specifica è `specs/denise_core1_board.md`; le citazioni sono controllate da `docs/sources/verify_quotes.sh` e `verify_quotes_gate1.sh`.*
 
-Hai risposto a Q1-Q6 il 12 ottobre: **Q1 a, Q2 S-1, Q3 a, Q4 iv, Q5 a, Q6 Opus**. L'ADR-0081 le applica come le hai date. Non decide niente di quello che ADR-0079 e ADR-0080 hanno già deciso: dà una casa ratificata a quello che ADR-0080 aveva lasciato a R0542 (le righe che l'immagine stampa, la cella del core 1, le funzioni per il contatore di prestazioni, l'immagine con attese forzate) e **corregge cinque frasi ratificate che, lette contro il codice, non si potevano costruire come erano scritte**.
+Hai risposto a Q1-Q6 il 12 ottobre: **Q1 a, Q2 S-1, Q3 a, Q4 iv, Q5 a, Q6 Opus**. L'ADR-0081 le applica come le hai date e non decide niente di quello che ADR-0079 e ADR-0080 hanno già deciso.
 
-## Che cosa ho fatto in questo Gate, e cosa ho provato
+## Che cosa è successo al Gate 2 (tentativo 1)
 
-Ho scritto l'ADR-0081 (16 decisioni, D1-D16), la specifica, e ho costruito **un piccolo prototipo fuori dal progetto** (poi cancellato; i risultati sono in `docs/prototype/`):
+Il Gate 2 ha **bocciato** la prima versione. Il motivo principale: io avevo scritto che i controlli congelati R16 e R18 (quelli che fanno l'inventario di tutto ciò che il programma della scheda legge dalla macchina) "restavano com'erano". **Non era vero**: i collegamenti che avevo disegnato li avrebbero violati. Nel R0532 (Q2b) mi avevi già detto di no a una modifica simile di quegli stessi controlli, e io non l'avevo nominato.
 
-1. **La funzione nuova `am_cores_worker_step`** (un solo lavoro di Denise alla volta), con `am_cores_worker_run` come suo ciclo: i test del PC di R0541 passano. Due controlli congelati che guardano la *forma* del vecchio testo si rompono, come previsto, e vanno ritoccati dove stanno: il controllo CS3 e l'ancora del mutante 12. Con quei due ritocchi (fatti solo nella copia di prova) passano, e il mutante 12 viene ancora ucciso.
-2. **`am_cores.c` compilato senza LTO** si collega in un'immagine per la scheda con `-mno-outline-atomics`: zero simboli `__aarch64_*`, e la coppia di istruzioni del lucchetto compare **solo** in `am_lock_take` e `am_lock_try` (più la sola `ldaxr` del ciclo di attesa).
-3. **La scansione delle regole W9** sull'immagine collegata: nessuna violazione; cinque falsificazioni del listato (un `blr`, un `wfi`, una lettura PMU, una `ldaxr` fuori dal lucchetto, una chiamata fuori elenco) vengono tutte scoperte dalla regola che le nomina.
-4. Il generatore di ritardi per l'immagine con attese forzate: **periodo 2^32 - 1**, verificato.
+Che cosa ho fatto in questa revisione, e **provato davvero** su una copia di prova (poi cancellata):
 
-Non ho provato (e lo dico): il contatore di prestazioni del core 1 (nessuno l'ha mai acceso, si saprà alla tua seduta (c)); il programma sul core 1 non è mai stato avviato.
+1. **Ho riprogettato i collegamenti** in modo che i testi di R16, R17 e R18 **non vengano toccati**. Provato: lanciando il controllo com'è, non segnala niente. Due cose ora sono a posto senza chiederti niente: l'impronta dello schermo (hash) si calcola dentro lo schermo che c'è già, e la riga ` cores:` la stampa il programma di scena come ultimo campo della riga di stato.
+2. **Ho scoperto una cosa importante**: i controlli, così come sono, guardano solo la configurazione normale (quella delle immagini di sempre). Il codice per i core non lo vedono affatto: la mia prima versione passava lo stesso. Quindi "i controlli passano" non voleva dire niente per le immagini con i core.
+3. Quello che resta (le immagini con i core devono fare tre chiamate alla macchina e leggere undici valori in più) **non posso deciderlo io**: è la domanda **A-Q2**, più sotto.
+4. Ho corretto le altre cose trovate (C1-C8 e 14 note): sotto, in breve.
 
-## Le cinque correzioni di frasi ratificate (A-Q1 (i)-(v))
+## A-Q1 - ratifica dell'ADR in blocco (con tutte le aggiunte elencate)
 
-- **(i) ADR-0080 D4.4 / D15.1:** si aggiunge `am_cores_worker_step` (un solo lavoro, restituisce 1 o 0). Serve perché "inquadrare ogni lavoro" non si poteva fare: la funzione di prima eseguiva tutta la coda in una chiamata (fino a 229 lavori, 7 ms).
-- **(ii) ADR-0080 D12.1:** il confronto del ciclo di attesa è `b.hi`, non `b.ne`. Con `b.ne` il core 1 girerebbe a vuoto per tutta la durata dei campi "S" (provato sul PC: 43,7-45,5 milioni di chiamate in 200 ms contro zero).
-- **(iii) ADR-0080 D15.1:** i programmi di contorno sono tre (neutro, tripwire, attese forzate), non due.
-- **(iv) ADR-0080 D15.3:** la riga `[BF]` ha anche una parola di controllo (come `[BH]`: un byte rovinato deve risultare "capture danneggiata", non "pixel diversi"); l'immagine hash non dichiara la finestra di presentazione e usa un "sink" che calcola e non disegna.
-- **(v) ADR-0079 D5.5:** le due misure senza strumento (la latenza del core 1 occupato e i cicli di consumo righe del core 0) sono sostituite dalle letture di Q3 (a); R-LPROF-BESIDE si chiude su `T` e sui contatori delle attese.
+Le 62 voci della revisione 1 restano (alcune ritoccate sul posto). **Se ne aggiungono 18 (da (lxiii) a (lxxx))**, in gruppi:
 
-## Le aggiunte (A-Q1 (vi)-(lxii)), in gruppi
+- **I collegamenti della scheda (lxiii-lxvii):** l'impronta dello schermo si calcola in `fb_on_line` (solo immagini H e W; queste immagini ora **disegnano** lo schermo, come già faceva l'immagine hash di R0522); la riga ` cores:` è l'**ultimo campo** della riga di stato e ha un campo nuovo, `wws` (le attese di fine campo che hanno davvero atteso); la seconda chiamata di svuotamento (quella prima della stampa dello stato) è elencata, e la riga `FATAL` dice dove è successo (`site=step` o `site=status`). Le voci (lxv) e (lxvi) **dipendono da A-Q2**.
+- **La cella del core 1 (lxviii):** correzione dell'ordine delle scritture (prima, un lettore avrebbe potuto accettare numeri "strappati" senza accorgersene); nessuna istruzione "esclusiva" (che la regola W9 vieta); il contatore `ee` ha una cella tutta sua; dopo una lettura strappata, la finestra seguente è marcata `snap=span`. Provato sul compilatore della scheda.
+- **Il conteggio degli intervalli (lxix-lxxi):** l'intervallo che contiene la stampa **non si conta** (nella versione 1, per errore, si contava, e avrebbe potuto far scattare il freno senza motivo); qualunque stampa del ciclo annulla l'intervallo, non solo quella di stato; il 95° percentile "raggruppato" della tua regola ora si può calcolare (una riga nuova `[CH]` stampata una volta a t = 200); `pend` e `lag` non possono più andare sotto zero.
+- **I controlli (lxxii, lxxiv, lxxv):** le funzioni di supporto dei programmi del core 1 sono "sempre in linea" (altrimenti il controllo W9 poteva fallire); la finestra "periferiche" del controllo parte da `0xFE000000` (prima era un numero senza fonte); **un test sul PC che prova l'intero percorso di `[BF]` contro l'esportatore, prima della tua seduta (b)** (se sbagliasse, perderesti una seduta per niente); due rifiuti in più al configure (in tutto **13**); tutti i 28 mutanti rilanciati al Gate 3.
+- **Letture dichiarate come "letture" (lxxiii, lxxvi):** *non* sono più "parola per parola": nelle regole di passaggio che hai ratificato, **"campi contati" è letto come "intervalli contati"** (identico su *Capricorn One*, un intervallo per campo; su *State of the Art* cambiano due cose, ma quella prova non è tra le otto finestre del freno) e **"ogni `[BF]`" è letto come "ogni `[BF]` che lo script dell'host determina"** (quelli stampati dopo l'ultima `[BH]` non si confrontano, e il loro numero viene stampato). Inoltre: meno di 3.000 campi a 205 s è un **FAIL**, non "un'osservazione sul ritmo".
+- **Classificazione (lxxvii):** ADR-0070 D4 e ADR-0080 D2.4 sono **emendati** (non solo annotati); D12.3 e la seconda chiamata di svuotamento sono elencati; la tabella passa a 31 righe.
+- **Le 14 note (lxxviii) e il registro Gate 0 (lxxx):** applicate come frasi; i due vuoti del Gate 0 sono annotati, non riscritti.
 
-- **Il programma e la compilazione (vi-xv):** il salto a `smp_den_worker` per il solo core 1 sotto l'opzione; il "descrittore" con tre indirizzi riempito dal core 0 un attimo prima di rilasciare i core (così `g_machine` resta `static`); il contatore di risvegli, la vernice della pila del core 1; `am_cores.c` senza LTO; la terza opzione `AMINDS_CORES_FORCE_WAIT` e i nomi nel banner; gli **undici rifiuti** al configure (sette già nominati da ADR-0080 e quattro nuovi); l'elenco delle immagini (C, H, W, K) e i loro nomi; la tabella delle dimensioni; l'elenco dei controlli congelati da ritoccare dove stanno.
-- **W9 e PMU (xvi-xviii):** le nove regole come elenco fisso (con la regola nuova "la coppia di istruzioni del lucchetto non sta da nessun'altra parte in tutta l'immagine"); le due funzioni PMU del core 1 (marcate `noinline`, sei eventi: 0x03, 0x15-0x19; prova di funzionamento).
-- **Cosa stampa la scheda (xix-xxi):** il blocco ` cores:` nella riga di stato (immagini H, W, K); tre righe `[CK]` dopo ogni riga di stato nella sola immagine K, ognuna con la sua parola di controllo; la forma della riga `FATAL`; il controllore della forma.
-- **L'immagine tripwire (xxii-xxxi):** una scelta da guardare con attenzione, **(xxii)**: se il contatore del core 1 non risponde, il Gate 0 aveva scritto che la finestra è invalida; io propongo che **annulli solo le letture del core 1 e non la finestra**, perché altrimenti un contatore che non risponde farebbe tornare il lavoro a te per un motivo che non è un difetto della composizione (l'alternativa più severa è in "Alternatives" n. 7: se la preferisci, basta dirlo). Poi: la cella del core 1 (fuori dalla macchina, un solo scrittore), la tabella S/P (indice, confine, "intervallo" come unità di conteggio: nessun campo viene scartato, e *State of the Art* con i suoi 3.916 campi "misti" si conta com'è), il drenaggio P→S addebitato a P, le letture, il controllo "niente WFE sul core 0" con mutante, le letture di Q3 (a), la lettura del caso peggiore e la regola di Delta.
-- **L'immagine con attese forzate (xxxii):** ritardo `lfsr % 4.697` tick (media 43,5 µs) prima di ogni chiamata a `am_cores_worker_step`.
-- **`[BF]` e `board_compare.sh` (xxxiii-xxxvi):** quali righe `[BF]` si confrontano (quelle che precedono l'ultima `[BH]` valida), i casi "danneggiata" (mai "diversa"), la prova con un colore sbagliato di proposito, il test in comune con l'esportatore.
-- **Le dichiarazioni prima di qualunque cattura (xxxvii-xxxix):** minimo **80** intervalli per classe per finestra; tolleranza **1e-3**; i bin degli istogrammi; il limite dei tentativi di lettura; cosa è un "reperto" e non un "stop"; la fine della seduta (b) a **3.100 righe `[BH]`** e non oltre 205 s; gli script di verdetto con secondo lettore e mutanti; il programma vero in assembly provato anche sul PC (solo su macchine aarch64).
-- **Il piano (xl-xlii):** ramo `r0542-gate3` spinto; Gate 3 in due parti; **niente si unisce prima che la seduta (b) risulti uguale**; se non è uguale il divieto "hash + sottosistema" torna; **l'accensione di default non la fa mai la sessione**; il codice dell'immagine K si può unire dopo (c) sia che il tripwire passi sia che si fermi; le righe nuove del registro (R-CORES-INSTR, R-PMU-CORE1, R-BF-WINDOW, R-CORES-NOLTO, R-CORES-DESC, R-HOST-ASM) e quelle chiuse (R-CLASS-TABLE, R-MIXED-FIELD); la tabella con 24 righe di "Amends / Annotates".
-- **Le voci piccole (xliii-lxii):** i nomi dei file e dei simboli; il percorso di errore dell'immagine hash; i valori del gancio del tempo limite; "niente `am_machine_shutdown` dopo l'avvio"; `ee` e il contatore di risvegli come conferma di `b.hi`; l'immagine C costruita e scansionata ma non provata; la parola di controllo (FNV-1a come `[BH]`); la regola dei test che non toccano i controllori vecchi; ecc.
+**Risposta suggerita:** *"R0542: A-Q1 sì a tutti i gruppi."* (la voce (lxv)/(lxvi) e la (lxxix) valgono solo secondo le tue risposte qui sotto).
+
+## A-Q2 - Come fa la scheda a guardare dentro la macchina, nelle immagini con i core? (i controlli R16 e R18)
+
+**Spiegazione.** Nel progetto ci sono controlli congelati che fanno l'inventario di ciò che il programma della scheda legge dalla macchina: una lista chiusa, scritta apposta perché nessuno aggiunga letture di nascosto. Al R0532 hai detto di no a una funzione che toccava quell'inventario (Q2b). Ora le immagini con i core hanno bisogno di **tre chiamate alla macchina** (avviare i core, cambiare classe S/P, aspettare lo svuotamento prima di leggere il colore) e di **leggere dieci valori in più** (solo per stamparli o sommarli, mai per scriverli); in lista sono undici voci, con l'indirizzo usato per lo svuotamento. Il controllo R18 non le ammette, perché non sono nella sua lista. Provato: per le immagini normali tutti i controlli passano come prima; il testo dei controlli non cambia in nessuna delle opzioni; l'impronta dello schermo e la riga ` cores:` non danno nessun problema.
+
+**Opzioni.**
+- **(a) Dichiarare le differenze, e controllarle.** Si estende la riga di controllo (7c) (quella che hai già ratificato per R0541) in modo che legga anche R16 e R18 nella configurazione con i core e **richieda esattamente questa lista**: tre chiamate, undici voci di lettura, ognuna con il suo motivo. Se qualcuno aggiunge una lettura non in lista, il controllo fallisce. Nessun testo di controllo modificato, nessun file della macchina toccato.
+- **(b) Come (a), più una seconda funzione in `src/machine`** che copia i contatori e fa lo svuotamento: la lista si accorcia (restano due chiamate), ma si tocca un file congelato per la seconda volta.
+- **(c) Funzioni di gancio che arrivano alla macchina "di nascosto"** (tramite un puntatore): nessun controllo protesta, e questo è il problema: le letture escono dall'inventario che i controlli servono a proteggere. Sconsigliata.
+- **(d) Dire di no, come al R0532:** le immagini con i core non possono leggere i contatori, quindi le sedute (b) e (c) non si possono fare; il lavoro torna al Gate 0.
+
+**Consiglio: (a).** È la stessa forma che hai già ratificato per le immagini con i core (ADR-0080 D2.1); non modifica nessun controllo né file congelato; la lista è corta, chiusa e provata con mutanti; e per la prima volta il codice dei core diventa visibile ai controlli. Se rispondi no ad (a), il Gate 1 torna con (b) o (c).
+
+**Risposta suggerita:** *"R0542: A-Q2 a."*
+
+## A-Q3 - Che cosa deve verificare la regola "una coppia che non ha mai atteso è NON VALIDA"?
+
+**Spiegazione.** Alla seduta (b) fai due avvii "con attese forzate" per vedere sulla scheda i percorsi di attesa del core 0. La regola che hai ratificato dice: la coppia vale solo se `fqw > 0` **e** `ww > 0`. Ma `ww` conta ogni volta che la macchina *arriva* all'attesa di fine campo, **anche quando ritorna subito senza aspettare**. Quindi `ww` è sempre maggiore di zero: in pratica la regola verifica solo `fqw`, e l'attesa di fine campo non verrebbe mai davvero provata. Il bus conta già le attese di fine campo che hanno **davvero** atteso; le stampo come `wws` nella riga ` cores:`. Il Gate 0 aveva citato il contatore ma non l'aveva confrontato con la regola (annotato).
+
+**Opzioni.**
+- **(a)** Leggere la regola come "`fqw > 0`" soltanto, dicendo che "aveva atteso" voleva dire questo: la più debole; l'attesa di fine campo resta non provata.
+- **(b)** Valida se `fqw > 0` **oppure** `wws > 0`: la "e" ratificata diventa "o".
+- **(c)** Valida solo se **`fqw > 0` e `wws > 0`**: la "e" che hai ratificato, con `ww` letto come "attese di fine campo che hanno atteso".
+
+**Consiglio: (c).** Tiene la congiunzione ratificata e il suo scopo (tutti e due i percorsi di attesa girano sulla scheda con il core 1 più lento). Il rischio: una coppia NON VALIDA perché nessuna attesa di fine campo ha davvero atteso; è improbabile [stima] perché il ritardo medio è 1,36 volte un replay, quindi la coda si riempie prima di ogni fine campo; e una coppia NON VALIDA costa una ripetizione solo se lo decidi tu.
+
+**Risposta suggerita:** *"R0542: A-Q3 c."*
 
 ## Che cosa NON cambia
 
-Le regole di passaggio delle sedute (b) e (c) sono **quelle che hai ratificato** (D14 di ADR-0080, riportate parola per parola); il freno del tripwire e **R-Q3-RETURN** sono intatti; il significato di "se la barra non è raggiunta il lavoro torna a te" è invariato; né il Manifesto né la Roadmap né `reference/` sono toccati.
+Le regole di passaggio delle sedute (b) e (c) sono quelle che hai ratificato (ADR-0080 D14), con due **letture** dichiarate (campi contati = intervalli contati; ogni `[BF]` = ogni `[BF]` che l'host determina) e una domanda (A-Q3); il freno del tripwire e **R-Q3-RETURN** sono intatti; i testi di R16, R17, R18 e di ADR-0072 D9 non sono modificati; né il Manifesto né la Roadmap né `reference/` sono toccati.
 
-## Cosa serve da te
+## Cosa serve da te (quando il Gate 2 avrà finito)
 
-**Una sola risposta, quando il Gate 2 avrà finito:** *"R0542: A-Q1 sì a tutti i gruppi."* (o con i gruppi o le voci che vuoi togliere). Le sedute (b) e (c) sono tue e la sessione si ferma a ciascuna.
+Una riga sola: ***"R0542: A-Q1 sì a tutti i gruppi; A-Q2 a; A-Q3 c."*** (oppure con le correzioni che vuoi). Le sedute (b) e (c) sono tue e la sessione si ferma a ciascuna.

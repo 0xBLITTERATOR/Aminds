@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# R0542 Gate 1 - every passage docs/adr_0081.md and specs/denise_core1_board.md quote from a ratified text or from the code, every number
+# R0542 Gate 1 (revision 2 adds the sections 'revision 2' below) - every passage docs/adr_0081.md and specs/denise_core1_board.md quote from a ratified text or from the code, every number
 # they state about the prototypes' output, and a few facts about the two documents themselves, are present where they are said to be
 # (R0460's rule: "A quotation that does not grep is not a citation."). Matching is on FLATTENED text (newlines, tabs and runs of blanks -> one
 # space; emphasis markers - asterisks and backticks - removed from BOTH sides for the ratified texts, which the ADR quotes without them).
@@ -204,9 +204,97 @@ checkw specs/denise_core1_board.md 'cores_sitting_rule.py c'
 checkw specs/denise_core1_board.md 'pair that never waited is INVALID'
 checkw specs/denise_core1_board.md 'and every `[BF]` equals the host'"'"'s frame hash; plus a forced-wait pair of boots'
 checkw specs/denise_core1_board.md 'SITTING (c): MILESTONE RETURNS TO FRANCESCO'
-checkk docs/adr_0081.md '^- \*\*\([ivxlc]+\)\*\*' 62
-checkk docs/adr_0081.md '^\| [0-9]+ \| \*\*' 24
+checkk docs/adr_0081.md '^- \*\*\([ivxlc]+\)\*\*' 80
+checkk docs/adr_0081.md '^\| [0-9]+ \| (\*\*|\*\[rev 2)' 31
 checkn docs/adr_0081.md 'b.ne run; wfe; b dw_loop'
+
+echo "=== revision 2 (Gate 2 attempt 1's B1, C1-C8): the frozen checks and the code, read at the base ==="
+CO=tests/check_component_observation.sh
+checkr $CO 'R16 (g) (ii): main.c must call guest_run_kickstart exactly once, passing &g_fb_sink'
+checkr $CO "R18 (b): m is passed bare to"
+checkr $CO "R18 (c): ks_on_status names a machine object"
+checkr $CO "R16 (g) (ii): main.c assigns g_fb_sink other than by 'g_fb_sink = am_fb_rpi4_sink(&g_fb);'"
+checkr $CO 'rows (1)-(17) read it, unchanged'
+checkr $CO 'sub cores_view {'
+checkr $CO "R18 (b): &m-> occurs"
+checkr $CO "qw(am_machine_init am_machine_reset am_machine_step am_machine_shutdown am_machine_attach_display_sink am_machine_attach_audio_sink am_machine_present_start am_machine_present_window am_line_attach am_line_watch_init am_line_watch_step am_line_watch_rebase am_machine_line_barriers)"
+checkr docs/adr/0072-presentation-detached.md 'an amendment of four ratified structural pins'
+checkr docs/adr/0072-presentation-detached.md '**ANSWERED no: the bench is not adopted.**'
+checkc src/machine/am_bus.c 'if (name == AM_CORES_W_WRAP) bus->ww++;'
+checkc src/machine/am_bus.c 'bus->wait_spun[name]++;'
+checkc src/machine/am_bus.c 'if (name == AM_CORES_W_FQ) bus->fqw++; else if (name == AM_CORES_W_MERGE) bus->mw++;'
+checkc src/hal/rpi4/mmu.h '#define MMU_DEVICE_BASE 0xFE000000u'
+checkc src/hal/rpi4/smp_bar.c 'if (g_bar.have_field && g_bar.taint == 0u && serial > g_bar.serial_prev_field && s > g_bar.s_prev) {'
+checkc src/hal/rpi4/smp_bar.c 'if (g_bar.taint != 0u) { g_bar.taint--; }'
+checkc src/hal/rpi4/smp_bar.c 'g_bar.taint = BAR_TAINT;'
+checkr src/hal/rpi4/smp_bar.c "the print's own and the 31 after it"
+checkc src/hal/rpi4/guest.c 'am_pmu_rpi4_poll();'
+checkc src/hal/rpi4/guest.c 'uart0_puts("[R0449 KS] MACHINE TIME REWOUND (reset): t= and the"'
+checkc src/hal/rpi4/guest.c 'uart0_puts("[R0449 KS] LED: CIA-A PA1 pin ");'
+checkc src/hal/rpi4/guest.c 'on_status(ctx, next_status / (uint64_t)AM_TIMING_CCK_HZ_PAL);'
+checkc src/hal/rpi4/guest.c 'if (g_ks_plog != NULL && g_ks_win_pers != 0u &&'
+checkc src/hal/rpi4/am_fb_rpi4.c 's.on_frame = fb_on_frame;'
+checkc src/hal/rpi4/am_fb_rpi4.c 'if (fb == NULL || !fb->ready || line == NULL) {'
+checkc src/machine/am_bus.c 'if (log->win_pers != 0u) { /* a range is declared (A1.D1) */'
+checkr docs/adr/0070-board-hash-against-host-run.md '**Bandwidth, stated**: the `[BH]` and status lines are about 4.5 KB/s'
+checkr docs/adr/0070-board-hash-against-host-run.md 'about 16 KB, well under 64 KiB'
+checkr $A80 'must be the same four-instruction loop (a structural check)'
+checkr $A80 'R0542 amends'
+checkr $A80 'named here so nothing is invented later'
+checkr $A79 'p95 is taken **pooled over the P fields of the windows 185-200 of one boot**'
+checkr $A79 'no print inside it'
+
+echo "=== revision 2: this release's recorded runs ==="
+checkw docs/prototype/p_g2_pins.out 'FAIL lines: 0; exit status: 0'
+checkw docs/prototype/p_g2_pins.out 'R16/R18 in the ON view: 3 finding(s)'
+checkw docs/prototype/p_g2_pins.out 'm is passed bare to am_machine_cores_start, am_machine_cores_set_class'
+checkw docs/prototype/p_g2_pins.out "bus.wait_spun[AM_CORES_W_WRAP] in 'o.wws = m->bus.wait_spun[AM_CORES_W_WRAP]'"
+checkw docs/prototype/p_g2_pins.out '&m-> occurs 4 time(s), 3 as the argument of am_cia_port_a_pin('
+checkw docs/prototype/p_g2_pins.out 'committed script (OFF view) FAIL lines: 0'
+checkw docs/prototype/p_g2_pins.out 'ON[1] R16 (g) (ii): main.c must call guest_run_kickstart exactly once, passing &g_fb_sink'
+checkn docs/prototype/p_g2_pins.out 'R16 (a)'
+checkw docs/prototype/p_g2_kcell.out 'exclusive-pair or LSE instructions in the whole object (ldxr ldaxr stxr stlxr cas swp ld<op>): 0'
+checkw docs/prototype/p_g2_kcell.out 'dmb ish'
+checkw docs/prototype/p_g2_kcell.out 'stlr'
+checkw docs/prototype/p_g2_kcell.out 'k_snapshot barriers: ldar x6, [x5]; dmb ishld;'
+checkw docs/prototype/p_g2_kcell.out 'aarch64-none-elf-gcc (Arm GNU Toolchain 15.2.Rel1'
+checkw docs/prototype/p_g2_lfsr_corr.out 'mean 2348.0 lag1 0.126'
+checkw docs/prototype/p_g2_lfsr_corr.out 'at 1.500 GHz: 130444 cycles'
+checkw docs/prototype/p_g2_wiring.patch 'if (am_machine_cores_start(m, &clk) != AM_OK) {'
+checkw docs/prototype/p_g2_wiring.patch '#ifdef AM_CORES_FRAME_HASH'
+checkw docs/gate2_review_attempt1.md 'Verdict: FAIL (recommendation for Francesco'"'"'s approval, not a gate-pass)'
+checkw docs/gate2_review_attempt1.md 'B1 - The observation wiring of the H, W and K images breaks ratified structural pins'
+checkw docs/gate0_research.md '## 10. Annotations after Gate 2 attempt 1'
+checkw docs/gate0_research.md 'Family A (completeness), A-ii: an on-topic node consulted without disposition.'
+checkw docs/gate0_research.md 'B-iv: a recorded resolution not weighed.'
+checkw R0542_Denise_Core1_Board.md 'GATE 2 ATTEMPT 1 FAIL'
+
+echo "=== revision 2: the two documents say what the revision decided ==="
+checkw docs/adr_0081.md 'D17 - Where the instruments read the machine'
+checkw docs/adr_0081.md '**A-Q2 - How does the board read the machine in the cores images?'
+checkw docs/adr_0081.md '**A-Q3 - What does'
+checkw docs/adr_0081.md 'Alternatives 1-16 above'
+checkw docs/adr_0081.md '`s = load(seq, relaxed); store(seq, s + 1, relaxed)` (odd)'
+checkw docs/adr_0081.md 'counted = (taint == 0)'
+checkw docs/adr_0081.md 'pub > replayed_serial ? pub - replayed_serial : 0'
+checkw docs/adr_0081.md '`[CH] 200 P n=<counted P intervals pooled> bins=<k>'
+checkw docs/adr_0081.md '`static inline __attribute__((always_inline))`'
+checkw docs/adr_0081.md '`MMU_DEVICE_BASE` = `0xFE000000`'
+checkw docs/adr_0081.md 'is a FAIL by the ratified rule (n >= 3,000)'
+checkw docs/adr_0081.md 'tests/host/test_bf_e2e.c'
+checkw docs/adr_0081.md 'site=<step|status>'
+checkw docs/adr_0081.md '| 6 | **ADR-0080 D2.4**'
+checkw docs/adr_0081.md '| **amends** |'
+checkw specs/denise_core1_board.md '[rev 2: marks `[rev 2: ...]` show every change'
+checkw specs/denise_core1_board.md '**The thirteen refusals**'
+checkw specs/denise_core1_board.md 'It includes `aminds/am_cores.h` (the stall record'"'"'s type) and no other machine header.'
+checkw specs/denise_core1_board.md '`counted = (taint == 0)` is taken first, then `if (taint) taint--`'
+checkn docs/adr_0081.md 'so R18'"'"'s table (20 paths, 40 sites) stays as it is'
+checkn docs/adr_0081.md 'The hash image'"'"'s sink is standalone'
+checkn specs/denise_core1_board.md 'predicted to pass unchanged'
+checkn specs/denise_core1_board.md 'counted only if it was 0 at its start'
+checkn docs/a_q1_domande.md 'riportate parola per parola'
+checkk docs/adr_0081.md '^\*\*A-Q[123] - ' 3
 
 echo
 if [ "$FAIL" -eq 0 ]; then echo "ALL QUOTATIONS PRESENT ($N checks)"; else echo "SOME QUOTATIONS MISSING ($N checks)"; exit 1; fi

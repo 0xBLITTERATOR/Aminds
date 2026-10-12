@@ -102,6 +102,7 @@ Each has the evidence that carries it. **F-A to F-F bear on the design and each 
 **F-E. Frozen checks R16 and R18 are closed-world over exactly the places R0542 must touch.** [read, `check_component_observation.sh`]
 - R16 (a): the sink invocations `->on_line(`, `->on_frame(`, `->on_sample(` over every `.c` and `.h` of `src/`, `include/`, `tools/` equal six listed sites in `am_bus.c`. **A hash-image sink that wraps the framebuffer sink and forwards `inner->on_line(...)` adds a seventh site.** R16 (e) pins the attach sites (11 calls). R18: the driver's reads of `m->` inside `guest_run_kickstart` are a table of 20 paths and 40 sites. Every new `m->bus.fqw`, `m->bus.stall`, `m->denise` read there changes the table.
 - **Recommendation (Gate 1):** the hash image attaches a **standalone hashing sink** (it hashes, sets the `on_frame` flag, draws nothing: the hash image is the proof that the machine computes what the host computes, not a display), passed through the existing `disp` argument (no new attach site, no forwarding call, no R16 change); the new reads go through the HAL's own accessor functions, and each amended table row is amended where it lives with the R0542 annotation. Alternative, not recommended: a forwarding sink and an amended R16 (a).
+- **[annotated 2026-10-12, R0542 Gate 1 revision 2, after Gate 2 attempt 1's B1 - the recommendation above is withdrawn, not rewritten.]** This section read R16 (a), (e) and R18 (a) only. R16 (g) (ii) (`main.c` must call `guest_run_kickstart` once passing `&g_fb_sink`), R18 (b) (`m` bare only to a listed set of calls; `&m->` only twice) and R18 (c) (`ks_on_status` names no machine object) forbid a standalone sink passed as `disp` and HAL accessors taking `m`; and rows (1)-(17) of the check read the OFF configuration view, so the cores code was invisible to them. See section 10.
 
 **F-F. Two readings ratified as "recorded" have no instrument: the busy `x_d` and core 0's row-consumption cycles a line.** [read]
 - ADR-0079 D5.5 and R-GNG-TRIPWIRE ask for "the busy `x_d` (p50, p99, max) against R0536's sleeping 12-15 / 50-60 / 101-156 ticks" and "core 0's row-consumption cycles a line". R0536's `x_d` is `t_seen - t_pub`, and `t_pub` rode in the payload core 0 wrote before the publish. The Denise queue carries **no payload but the serial** (`pub`): nothing records when core 0 published, and the machine has no hook there (the four E-LPROF macros were deleted by R0541 under ADR-0079 D6). R0540's Gate 0 wrote "the worker stamps `CNTPCT_EL0` on entry", which gives `t_seen` and no `t_pub`. Core 0's cycles inside `am_bus_deliver_rows` are inside LTO'd `am_machine_step`; no bracket exists there either.
@@ -356,3 +357,28 @@ Q1-Q6 are in the Release Document and, in plain Italian, in `docs/q_domande.md`.
 - **The K cell's snapshot protocol** (a sequence word, retry) and the histogram difference were not prototyped; Gate 1 specifies them and Gate 2 attacks them.
 - **Frozen checks R16 and R18** were read, not run against a modified tree; the list in 4.14 is by reading, to be completed by running them at Gate 3.
 - **State of the Art's mixed fields on the board** are inferred from the host's golden manifests (the same machine, the same output); the board's partition by `watch.fields` was not compared.
+
+---
+
+## 10. Annotations after Gate 2 attempt 1 (added 2026-10-12 by Gate 1 revision 2; sections 1-9 above are not rewritten)
+
+Gate 2 attempt 1 (`gate2_review_attempt1.md`, section 7) found one gap in each of the protocol's two families. They are recorded here, with their dispositions, as annotations.
+
+**Family A (completeness), A-ii: an on-topic node consulted without disposition.** The search table lists `check_component_observation.sh` as read "for R16 and R18", and F-E dispositions R16 (a), R16 (e) and R18 (a) only. Not dispositioned at the time, and now:
+
+| node | where | disposition (revision 2) |
+|---|---|---|
+| R16 (g) (ii) | `tests/check_component_observation.sh:2594-2604` | **read, governs the sink's wiring**: `main.c` assigns `g_fb_sink` only by `g_fb_sink = am_fb_rpi4_sink(&g_fb);` and calls `guest_run_kickstart` once passing `&g_fb_sink`. A hash image's own sink as `disp` is refused. Answer: the frame hash is taken inside `fb_on_line` (A81 D8.4); PROTO P4's control shows the ON view catching rev 1's form. |
+| R18 (b) | `:2713-2725` | **read, governs the stage's machine-facing calls**: `m` bare only to a closed list; `&m->` only for `am_cia_port_a_pin` and `am_memory_load_rom`. `am_machine_cores_start`, `am_machine_cores_set_class` and `&m->bus` into the quiesce are not on it: declared differences, A-Q2. |
+| R18 (c) | `:2728-2731` | **read, governs where the `cores:` block is printed**: `ks_on_status` names no machine object. Answer: the block is the status line's last field, printed by the stage (A81 D7.2). |
+| the configuration view (`cores_view`, `:516-546`) | same file | **read, governs what "the pins pass" means**: rows (1)-(17) read the OFF view (every `AM_CORES*` conditional resolved to OFF); only (7c) reads the ON view, and only for R12-R15 and R17. R16 and R18 do not see code under `AM_CORES` as committed (A81 D17.2). |
+| R0532's Q2b (ADR-0072 `:299`, `:373`) | `docs/adr/0072-presentation-detached.md` | **read, governs the question to Francesco**: a HAL function taking `m` bare and reading the model's buffers was refused as "an amendment of four ratified structural pins"; Francesco answered no. A resolution of his is reopened explicitly, not inherited silently (A81 D17.1, A-Q2). |
+
+**Family B (source weighting), B-ii: two statements that should have been set against each other.** The research quotes, in section 2 (the inputs; R0541's Gate 4, "`ww` equal to the F-line count on all six Oracle runs"), the fact that `ww` counts every wrap-wait entry, and quotes the ratified pass rule "`fqw` > 0 and `ww` > 0 ... a pair that never waited is INVALID" (4.11), but does not set the one against the other.
+
+| claim | candidates | which governs, and why |
+|---|---|---|
+| what `ww > 0` can show | (a) ADR-0080 D14 / ADR-0079 D11 (b): "`fqw` > 0 and `ww` > 0 ... a pair that never waited is INVALID, not a pass"; (b) `am_bus.c:1712`: `cores_spin` increments `ww` at entry, before the test that returns without spinning; `wait_spun[]` and `ww_t` count only real waits | **(b), the code, for what the counter measures; (a) for what is ratified.** They cannot both be met by `ww > 0`: it holds in every cores capture, so the clause rests on `fqw` alone. A ratified pass rule is Francesco's to read: A-Q3. |
+
+**B-iv: a recorded resolution not weighed.** R0532's Q2b (a refusal to amend four structural pins for a HAL function taking `m` bare) is the recorded resolution closest to F-E and was not weighed there. It is weighed in section 10's Family A table and in A81 D17.
+

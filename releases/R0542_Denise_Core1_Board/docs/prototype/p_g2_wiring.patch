@@ -1,0 +1,149 @@
+--- src/hal/rpi4/guest.c	2026-10-11 23:57:47.286340337 +0200
++++ src/hal/rpi4/guest.c	2026-10-12 07:44:00.805582814 +0200
+@@ -787,6 +787,7 @@
+  * the RAM buffer before it stops.
+  */
+ #include "board_hash.h"
++#include "board_cores.h"
+ 
+ static am_line_t g_ks_line;
+ static uint64_t  g_ks_key_field;
+@@ -926,6 +927,17 @@
+         return 4;
+     }
+ 
++#ifdef AM_CORES
++    {   /* R0542 (ADR-0081 D17.3): the cores schedule starts after the window call and before the first step */
++        const am_cores_clock_t clk = board_cores_clock();
++
++        if (am_machine_cores_start(m, &clk) != AM_OK) {
++            uart0_puts("[R0542 KS] [FAIL] am_machine_cores_start\n");
++            (void)am_machine_shutdown(m);
++            return 4;
++        }
++    }
++#endif
+     /* The governor prime and the audio counters' reset, AFTER the load, the
+      * reset and the prints above (R0447's procedure): the counters see the
+      * stage's own stepping and nothing before it. */
+@@ -943,6 +955,12 @@
+         am_status_t st = am_machine_step(m);
+ 
+         if (st != AM_OK) {
++#ifdef AM_CORES
++            if (st == AM_ERROR_WORKER_STALLED) {
++                am_cores_stall_t sr = m->bus.stall;   /* the record by value; the HAL printer takes it, not m */
++                board_cores_fatal_line(&sr);
++            }
++#endif
+             uart0_puts("\n[R0449 KS] [FAIL] am_machine_step -> status ");
+             put_dec_width((uint64_t)(unsigned)st, 0);
+             uart0_puts(" at PC=$");
+@@ -1003,9 +1021,26 @@
+                 bh_boundary_key(g_ks_key_field, g_ks_key_line);
+ #endif
+                 if (b & AM_LINE_WATCH_FIELD) {
++#ifdef AM_CORES_SWITCH
++                    if (am_machine_cores_set_class(m, board_cores_k_class(watch.fields)) != AM_OK) {
++                        board_cores_k_class_fatal(watch.fields);
++                        uart0_tx_flush();
++                        return 2;
++                    }
++#endif
+                     if (on_field != NULL) {
+                         on_field(ctx);
+                     }
++#ifdef AM_CORES_SWITCH
++                    {   /* ADR-0081 D10.2 (c): the field-end read; machine words copied into a HAL sample, nothing else */
++                        board_cores_obs_t o;
++                        o.fqw = m->bus.fqw; o.ww = m->bus.ww; o.mw = m->bus.mw;
++                        o.wws = m->bus.wait_spun[AM_CORES_W_WRAP];
++                        o.fqt = m->bus.fqw_t; o.wwt = m->bus.ww_t; o.mwt = m->bus.mw_t;
++                        o.pub = m->cores.P.pub; o.repl = m->denise.replayed_serial;
++                        board_cores_k_field_end(&o, watch.fields);
++                    }
++#endif
+                 } else if (on_boundary != NULL) {
+                     on_boundary(ctx);
+                 }
+@@ -1114,6 +1149,14 @@
+             }
+         }
+         if (m->timing.cck >= next_status) {
++#ifdef AM_CORES
++            if (am_bus_cores_quiesce(&m->bus) != AM_OK) {   /* ADR-0080 D3.5 (2): the drain behind the colour[0] read */
++                am_cores_stall_t sr = m->bus.stall;
++                board_cores_fatal_line(&sr);
++                uart0_tx_flush();
++                return 2;
++            }
++#endif
+             uint64_t now = timer_now();
+             uint64_t pcy, pev[AM_PMU_RPI4_COUNTERS];   /* R0532 A2.D2: read at the same instant as `now`; written whole by a successful snapshot, used only then */
+             int pmu_valid = pmu_ok && am_pmu_rpi4_snapshot(&pcy, pev);
+@@ -1236,6 +1279,16 @@
+                  * computed once, passed, never re-derived (R0454, A2.2(1)). */
+                 on_status(ctx, next_status / (uint64_t)AM_TIMING_CCK_HZ_PAL);
+             }
++#ifdef AM_CORES
++            {   /* ADR-0081 D7.2: the cores: block, the line's last field */
++                board_cores_obs_t o;
++                o.fqw = m->bus.fqw; o.ww = m->bus.ww; o.mw = m->bus.mw;
++                o.wws = m->bus.wait_spun[AM_CORES_W_WRAP];
++                o.fqt = m->bus.fqw_t; o.wwt = m->bus.ww_t; o.mwt = m->bus.mw_t;
++                o.pub = m->cores.P.pub; o.repl = m->denise.replayed_serial;
++                board_cores_status_print(&o);
++            }
++#endif
+             uart0_puts("\n");
+             next_status += KS_STATUS_CCK;
+             max_step_cck = 0;
+--- src/hal/rpi4/am_fb_rpi4.c	2026-10-02 00:43:31.559493161 +0200
++++ src/hal/rpi4/am_fb_rpi4.c	2026-10-12 07:45:20.653768661 +0200
+@@ -604,6 +604,11 @@
+     uint32_t top;
+     unsigned woven;
+ 
++#ifdef AM_CORES_FRAME_HASH
++    if (line != NULL) {
++        bh_frame_row(line->vpos, line->units, line->flags, line->colour);   /* ADR-0081 D8.4: every delivered row, as the exporter's on_line */
++    }
++#endif
+     if (fb == NULL || !fb->ready || line == NULL) {
+         return;
+     }
+@@ -732,6 +737,9 @@
+ static void fb_on_frame(void *ctx)
+ {
+     (void)ctx;
++#ifdef AM_CORES_FRAME_HASH
++    bh_frame_end();
++#endif
+ }
+ 
+ am_display_sink_t am_fb_rpi4_sink(am_fb_rpi4_t *fb)
+--- src/hal/rpi4/main.c	2026-10-10 10:23:07.719812530 +0200
++++ src/hal/rpi4/main.c	2026-10-12 07:45:35.573803324 +0200
+@@ -2824,6 +2824,11 @@
+      */
+     marker("4 MMU and caches ENABLED - this line came through the new mapping");
+ 
++#ifdef AM_CORES
++    g_den_ctx.pub = (uint64_t)(uintptr_t)&g_machine.cores.P.pub;       /* ADR-0081 D2.4: address-of only, no machine state read */
++    g_den_ctx.repl = (uint64_t)(uintptr_t)&g_machine.denise.replayed_serial;
++    g_den_ctx.cores = (uint64_t)(uintptr_t)&g_machine.cores;
++#endif
+ #ifdef AMINDS_SMP
+     smp_rpi4_release_all();     /* R0535 (ADR-0074 D2): cores 1-3, after mmu_enable and never before (I2) */
+ #endif
+@@ -3606,8 +3611,10 @@
+                        "the window must fit the log slot's colour[912]");
+         _Static_assert(AM_CHIPSET_PAL_STD_WINDOW_FIRST_LINE + AM_CHIPSET_PAL_STD_WINDOW_LINES <= 313u,
+                        "the window must fit the field");
++#ifndef AM_CORES_FRAME_HASH   /* ADR-0081 D8.3: the hash-cores images declare no window (the exporter hashes whole rows) */
+         guest_set_present_window(AM_CHIPSET_PAL_STD_WINDOW_FIRST_LINE, AM_CHIPSET_PAL_STD_WINDOW_LINES,
+                                  AM_CHIPSET_PAL_STD_WINDOW_FIRST_PERIOD, AM_CHIPSET_PAL_STD_WINDOW_PERIODS);
++#endif
+         ks = guest_run_kickstart(&g_machine, &g_fb_sink, &g_audio_sink,
+                                  ks_drain, &g_audio,
+                                  ks_on_start, ks_field, ks_boundary, ks_on_status,

@@ -1,0 +1,11 @@
+# R0542 Gate 1 revision 2 - the K cell's publish and snapshot (docs/prototype/p_g2_kcell.c), compiled with the board's flags
+# compiler: aarch64-none-elf-gcc (Arm GNU Toolchain 15.2.Rel1 (Build arm-15.86)) 15.2.1 20251203; flags: -O3 -mcpu=cortex-a72 -mgeneral-regs-only -mno-outline-atomics -ffreestanding
+	ldr	x5, [x3]
+	str	x0, [x3]
+	dmb	ish
+	ldr	x1, [x3, 768]
+	stlr	x5, [x3]
+-- k_publish: first four loads/stores, then every barrier and release store above (str odd; dmb ish; ...; stlr even)
+exclusive-pair or LSE instructions in the whole object (ldxr ldaxr stxr stlxr cas swp ld<op>): 0
+k_ee_inc:  add x0, x0, :lo12:.LANCHOR0; add x0, x0, 1536; ldr x1, [x0]; add x1, x1, 1; str x1, [x0];
+k_snapshot barriers:  ldar x6, [x5]; dmb ishld;
