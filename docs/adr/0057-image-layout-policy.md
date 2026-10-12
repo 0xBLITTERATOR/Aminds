@@ -161,6 +161,8 @@ here are the ones a reviewer must be able to check:
 
    > **[Annotated by ADR-0074 (R0535), RATIFIED by Francesco 2026-10-09 ("atifico ADR-0074, A-Q3 a"; first letter lost in transmission).]** D2.5's clear is not the only one: in AMINDS_SMP images the same clear runs on each released core's EL2 path (`smp_entry.S`, step 10; ADR-0074 D3). `boot.S`'s common path does not change. The guard `tests/check_pmu_confinement.sh` ("every PMU system-register access lives in `src/hal/rpi4/am_pmu_rpi4.c` or in `boot.S`", header `:2-4`) gains `src/hal/rpi4/smp_entry.S` in its `ALLOWED` list (`:15`) — Francesco's A-Q1, 2026-10-09, "sì, aggiungi smp_entry.S alla whitelist" — and its header and PASS message (`:30`) change with it; applied at R0535's Gate 3, when the file exists. ADR-0008 now carries the annotation this paragraph promised (R-0008-D25, closed by ADR-0074).
 
+   > **[Annotated by ADR-0081 (R0542), RATIFIED by Francesco 2026-10-12 ("R0542: A-Q1 sì a tutti i gruppi; A-Q2 a; A-Q3 c.").]** **The PMU instrument has a per-core worker pair** (ADR-0081 D5.6, Amends row 11; A-Q1): `am_pmu_rpi4_worker_begin()` and `am_pmu_rpi4_worker_read()` in `am_pmu_rpi4.c`, under `AMINDS_CORES_K` only, both `noinline`, programming core 1's own PMU (never programmed before; a probe tests it, R-PMU-CORE1) and bracketing each replay on core 1. `check_pmu_confinement.sh` ("every `mrs`/`msr` of the PMU is in `am_pmu_rpi4.c` and `boot.S`") needs no change.
+
 ### D3 — The candidates, and which of them the rule can choose
 
 `specs/image_layout_policy.md` §1 is normative.
@@ -269,6 +271,8 @@ is — and they are classified as such here so they are ratified as such
    > **[Annotated by ADR-0076 (R0537), RATIFIED by Francesco 2026-10-10 ("R0537: A-Q1 sì, A-Q2 no").]** Images built with `AMINDS_LINE_PROFILE=ON` (which carry `AMINDS_SMP_BARRIER`) also print two `[LP]` boot lines, an ` lp:` status field and six `[LP]` lines after each status line: D6.0-class output decided for measurement reasons (ADR-0076 D7); no shipped image prints it. The ` pmu:`, ` smp=` and ` bar:` fields are unaffected.
 
    > **[Annotated by ADR-0078 (R0539), RATIFIED by Francesco 2026-10-10 ("A-Q1: sì; C1 a; C8 ramo").]** The `[SMP]` boot line and the ` smp=` status field are now in **every default image** (`AMINDS_SMP` on by default): D6.0-class output decided for measurement and for the shipped substrate (ADR-0078 D4: one compact `[SMP]` line on a nominal release, the three detailed lines on a deviation and in the research images). The ` pmu:` field is unaffected.
+
+   > **[Annotated by ADR-0081 (R0542), RATIFIED by Francesco 2026-10-12 ("R0542: A-Q1 sì a tutti i gruppi; A-Q2 a; A-Q3 c.").]** Images built with `AMINDS_SMP_CORES` and one of the board-hash, forced-wait or tripwire options print the ` cores:` block in the status line (kind `h`, `w` or `k`) and, in the tripwire image, the `[CK]` and `[CH]` lines (ADR-0081 D7, Amends row 12): D6.0-class output decided for measurement reasons. No shipped image prints it; the cores-plain image C prints none of it.
 
 1. **The instrument perturbs what it measures**, and D5 answers it: because
    it ships in the image rather than behind a build switch, the measured

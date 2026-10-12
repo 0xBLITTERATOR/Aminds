@@ -47,11 +47,14 @@ Before any release work on this repository:
    about 0.80 of its speed where both are exact; nothing judged); **R0541**
    (Denise on core 1, host half) is FROZEN (2026-10-11): ADR-0080 RATIFIED, the
    cores schedule built behind `AM_CORES` (default images byte-identical),
-   proved on the host, Oracle at epsilon = 0; the next release is **R0542** (the
-   board half), at Gate 0; the state file's ledger names the rest. *(R0540's
-   ratification, 2026-10-11: this sentence said "at Gate 0, not opened", true
-   only until 2026-10-10. R0541's freeze, 2026-10-11: it said R0541 was "Gate 3
-   next", true only until its freeze. Fixed, not worked around.)*
+   proved on the host, Oracle at epsilon = 0; the current release is **R0542**
+   (Denise on core 1, board half): ADR-0081 RATIFIED by Francesco 2026-10-12,
+   Gate 3 part A next (Opus), on branch `r0542-gate3`; the state file's ledger
+   names the rest. *(R0540's ratification, 2026-10-11: this sentence said "at
+   Gate 0, not opened", true only until 2026-10-10. R0541's freeze, 2026-10-11:
+   it said R0541 was "Gate 3 next", true only until its freeze. R0542's
+   ratification, 2026-10-12: it said R0542 was "at Gate 0", true only until
+   2026-10-12. Fixed, not worked around.)*
    `SMP_SUBSTRATE_MILESTONE_STATE.md` is now closed history: the substrate
    shipped in the default image (cores 1–3 released, FP/SIMD on every core,
    tier 1 on the board), the barrier measured (~0.3 µs round trip), the profile
