@@ -34,7 +34,9 @@ checkl() { N=$((N+1)); local got; got="$(LC_ALL=C /bin/grep -a -c -E -- "$2" "$L
 
 echo "=== git facts ==="
 checkg "the A1 branch is on the Gate 3 part B head" merge-base --is-ancestor "$BASE_COMMIT" HEAD
-checkg "src include tools tests reference docs/adr CMakeLists.txt are unchanged between the base and HEAD (A1 is design only)" diff --quiet "$BASE_COMMIT" HEAD -- src include tools tests reference docs/adr CMakeLists.txt
+# 2026-10-12: pinned to A1 revision 2's own commit (050e3c67), not a moving HEAD: the merge of r0542-gate3 and the ratification
+# bring tests/docs/adr changes by design.
+checkg "src include tools tests reference docs/adr CMakeLists.txt are unchanged between the base and A1 rev 2 (A1 is design only)" diff --quiet "$BASE_COMMIT" 050e3c67 -- src include tools tests reference docs/adr CMakeLists.txt
 
 echo "=== the ratified texts A1 amends or applies ==="
 checkr docs/adr/0081-denise-replay-on-core-1-board-instruments.md 'the W image is H plus this wrapper'
