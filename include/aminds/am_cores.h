@@ -8,7 +8,8 @@
  *
  * Ordering is C11 acquire/release only (ADR-0079 D2.11, D4.2): no ARM barrier, no `volatile` and no assembly in src/machine, so the
  * host pthread proof runs the code the board runs (D11 (6)). The idle wait of the worker (the monitor protocol, D12) is the HAL's, never
- * this code's: am_cores_worker_run never waits.
+ * this code's: am_cores_worker_run never waits, and neither does am_cores_worker_step (R0542, ADR-0081 D1: one record per call; the
+ * board's K and forced-wait wrappers call it in their own loop).
  */
 #ifndef AMINDS_AM_CORES_H
 #define AMINDS_AM_CORES_H
@@ -70,6 +71,11 @@ typedef struct am_cores {
  * replayed_serial; returns the number replayed when replayed_serial == pub. NEVER WAITS but for the lock inside a fold or a reset's
  * clear (D9). The cursor is replayed_serial itself, read at every iteration (D3.2 a; mutant 12). */
 unsigned am_cores_worker_run(am_cores_t *c);
+
+/* R0542 (ADR-0081 D1, RATIFIED by Francesco 2026-10-12, "R0542: A-Q1 sì a tutti i gruppi; A-Q2 a; A-Q3 c."; amends ADR-0080 D4.4): one
+ * iteration of that loop - replays the serial replayed_serial + 1 and returns 1, or returns 0 when none is pending; never waits.
+ * am_cores_worker_run is `n = 0; while (am_cores_worker_step(c)) n++; return n;`. */
+unsigned am_cores_worker_step(am_cores_t *c);
 
 /* D5.2: the collision lock - 0 free, 1 held by core 0, 2 held by core 1 (the FATAL names the holder). The worker's side spins without
  * a deadline (bounded by core 0's critical section, which contains no wait); core 0 never calls am_lock_take on a cores machine: it

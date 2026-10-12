@@ -415,7 +415,10 @@ done
 lm_cores=$(strip_on src/machine/am_cores.c | grep -cE '(^|[^a-zA-Z_])den->lock_me[[:space:]]*=[^=]')
 lm_mach=$(strip_on "$MC" | grep -cE 'denise\.lock_me[[:space:]]*=[^=]')
 if [ "$bad_on" = " src/machine/am_cores.c(1) src/machine/am_machine.c(1)" ] && [ "$lm_cores" -eq 1 ] && [ "$lm_mach" -eq 1 ]; then
-    pass "R0541 ON (18): outside am_denise.c exactly two assignments of an am_denise_t field, both lock_me - the holder the worker names before it replays (am_cores_worker_run) and core 0's after the P -> S drain (am_machine_cores_set_class, AM_CORES_SWITCH): ADR-0080 D5.2"
+    # [Annotated by ADR-0081 (R0542), RATIFIED by Francesco 2026-10-12 ("R0542: A-Q1 sì a tutti i gruppi; A-Q2 a; A-Q3 c."), D1 and D16:
+    # the worker's lock_me assignment is now in am_cores_worker_step, the one record am_cores_worker_run loops over; the rule (one assignment
+    # in am_cores.c) is unchanged and passes unchanged; only this message names the function.]
+    pass "R0541 ON (18): outside am_denise.c exactly two assignments of an am_denise_t field, both lock_me - the holder the worker names before it replays (am_cores_worker_step, R0542: the loop body of am_cores_worker_run) and core 0's after the P -> S drain (am_machine_cores_set_class, AM_CORES_SWITCH): ADR-0080 D5.2"
 else
     fail "R0541 ON (18): am_denise_t fields assigned outside am_denise.c:${bad_on:- none} (want am_cores.c(1) am_machine.c(1), both lock_me: $lm_cores, $lm_mach)"
 fi

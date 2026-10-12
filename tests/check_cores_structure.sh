@@ -8,6 +8,9 @@
 #   CS2  a store to a cell word occurs only in its owner's functions (D3.1); the lock word is CASed and stored only in am_cores.c
 #   CS3  the worker's units (am_denise.c, am_cores.c) include no am_bus.h and name no am_bus_t member; am_cores_worker_run calls only
 #        am_denise_* functions (and the check build's failure function)
+#        [Amended by ADR-0081 (R0542), RATIFIED by Francesco 2026-10-12 ("R0542: A-Q1 sì a tutti i gruppi; A-Q2 a; A-Q3 c."), D1 and D16:
+#        the worker's one record is am_cores_worker_step and am_cores_worker_run is its loop - so am_cores_worker_run calls only
+#        am_cores_worker_step, and am_cores_worker_step calls only am_denise_* functions (and the check build's failure function).]
 #   CS4  memory orders: acquire and release, relaxed only at the listed places (own-word loads, init stores, the CAS failure order);
 #        no seq_cst, no atomic_thread_fence, no volatile and no __asm__ in src/machine; no implicit atomic access (every cell word is
 #        reached through its address: atomic_*_explicit(&..., or the lock functions); compare-exchange only in am_cores.c
@@ -112,12 +115,19 @@ for f in ("am_denise.c", "am_cores.c"):
     if re.search(r"\bbus\s*->|\bam_bus_t\b|\bstruct\s+am_bus\b", SRC[f]): bad.append("%s names the bus" % f)
     for mem in ("den_serial", "den_open", "den_recs", "den_cores", "wrap_pending", "pres", "stall", "wait_active", "fields_closed"):
         if re.search(r"->\s*%s\b" % mem, SRC[f]): bad.append("%s names am_bus_t's %s" % (f, mem))
+# R0542 (ADR-0081 D1, D16; amended where it lives): am_cores_worker_run is the loop of am_cores_worker_step and calls nothing else; the step
+# calls only am_denise_* (and the check build's failure function). Was: am_cores_worker_run calls only am_denise_*.
+KW = {"if", "for", "while", "return", "atomic_load_explicit", "sizeof"}
 w = funcs(SRC["am_cores.c"]).get("am_cores_worker_run", "")
-calls = set(re.findall(r"\b([A-Za-z_]\w*)\s*\(", w)) - {"if", "for", "while", "return", "atomic_load_explicit", "sizeof"}
+ws = funcs(SRC["am_cores.c"]).get("am_cores_worker_step", "")
+calls_run = set(re.findall(r"\b([A-Za-z_]\w*)\s*\(", w)) - KW
+calls = set(re.findall(r"\b([A-Za-z_]\w*)\s*\(", ws)) - KW
 extra = sorted(c for c in calls if not c.startswith("am_denise_") and c != "am_cores_check_fail")
 if not w: bad.append("am_cores_worker_run not found")
-if extra: bad.append("am_cores_worker_run calls %s" % extra)
-rule("CS3", not bad, "am_denise.c and am_cores.c include no am_bus.h and name no am_bus_t member; am_cores_worker_run calls only am_denise_* (%s)" % sorted(calls) if not bad else "; ".join(bad))
+if not ws: bad.append("am_cores_worker_step not found")
+if w and calls_run != {"am_cores_worker_step"}: bad.append("am_cores_worker_run calls %s (want only am_cores_worker_step)" % sorted(calls_run))
+if extra: bad.append("am_cores_worker_step calls %s" % extra)
+rule("CS3", not bad, "am_denise.c and am_cores.c include no am_bus.h and name no am_bus_t member; am_cores_worker_run calls only am_cores_worker_step, which calls only am_denise_* (%s)" % sorted(calls) if not bad else "; ".join(bad))
 # ---- CS4
 RELAX = {("am_denise.c", "am_denise_init"), ("am_denise.c", "am_denise_replay"), ("am_denise.c", "am_denise_ring_peek"),
          ("am_denise.c", "am_denise_ring_release"), ("am_denise.c", "am_denise_ring_mark"), ("am_cores.c", "am_lock_take"),
