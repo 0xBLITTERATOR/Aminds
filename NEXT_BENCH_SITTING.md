@@ -1,10 +1,78 @@
-# Cosa serve da Francesco — 2026-10-11
+# Cosa serve da Francesco — 2026-10-12
 
-**Nessuna seduta in attesa.** La 0000000000000000 (R0540, il Frozen Reference misurato sulla scheda) è fatta e letta il 2026-10-11: R0540 è congelata. Le altre sono storia, più la seduta facoltativa R-DN6. **Firmware (V5 di R0540), 2026-10-11: hai confermato "Firmware R0540: lo stesso" (`start4.elf` del 18/06/2026, nessun `armstub*.bin`); V5 regge, R-PROBE-FWREV non scatta.**
+**Una seduta in attesa: la 00000000000000000 (R0542, seduta (b)) — quando vuoi.** È la prima seduta di Denise sul core 1: quattro avvii a freddo con *State of the Art*, il confronto con l'host deciso da uno script. La seduta (c) (il campanello d'allarme, immagine K) verrà dopo, quando la parte B di R0542 sarà costruita.
 
-**R0541 (Denise sul core 1, la parte host) non ha richiesto nessuna seduta; le prossime sedute sono quelle di R0542 (la parte scheda).**
+*Prima di questa (2026-10-11):* nessuna seduta in attesa. La 0000000000000000 (R0540, il Frozen Reference misurato sulla scheda) è fatta e letta il 2026-10-11: R0540 è congelata. Le altre sono storia, più la seduta facoltativa R-DN6. **Firmware (V5 di R0540), 2026-10-11: hai confermato "Firmware R0540: lo stesso" (`start4.elf` del 18/06/2026, nessun `armstub*.bin`); V5 regge, R-PROBE-FWREV non scatta.** R0541 (Denise sul core 1, la parte host) non ha richiesto nessuna seduta.
 
 *Prima di questa (2026-10-10):* la 000000000000000 (R0539, il benchmark dell'immagine finale) è fatta e letta: fascia 1, R0539 congelata. La decisione di R0538 ("Go per SMP Substrate") non richiedeva sedute. **Firmware (V5 di R0539), 2026-10-10: Francesco ha confermato che il firmware era lo stesso (`start4.elf` del 18/06/2026, nessun `armstub*.bin`); V5 regge, R-PROBE-FWREV non scatta.** SMP Substrate è chiuso (2026-10-10); *Components on Cores* è aperto (R0540).
+
+## 00000000000000000. R0542: Denise sul core 1, la seduta (b) — la scheda contro l'host, con il core 1 al lavoro (quando vuoi, circa 25 minuti) — 2026-10-12
+
+**Che cosa e perché.** Da oggi, nelle immagini di questa seduta, il disegno dello schermo (Denise) non lo fa più il core 0: lo fa il **core 1**, in parallelo. Questa è la prima volta che il core 1 esegue codice C sulla scheda. La seduta (b) serve a una cosa sola: **dimostrare che la scheda, così, calcola esattamente quello che calcola l'host**, riga per riga e quadro per quadro. Quattro avvii a freddo con *State of the Art*: due con l'immagine **H** (quella normale con l'hash) e due con l'immagine **W** (la stessa, ma il core 1 viene rallentato apposta prima di ogni riga, così il core 0 è costretto ad aspettarlo: è la prova che le attese funzionano anche sulla scheda). Il verdetto non lo do io a mano: lo calcola uno script con la regola ratificata da te (sotto, parola per parola), e un secondo lettore indipendente lo ripete.
+
+**Le immagini sono pronte.** Le ho costruite io il 2026-10-12 con lo script del Gate 3 (`releases/R0542_Denise_Core1_Board/tests/target/build_bench_images.sh 63fee210`) da un clone pulito del commit `63fee210f2e0` del ramo `r0542-gate3`. Lo script ha superato tutti i suoi controlli: le parole del banner giuste per ogni immagine, l'identità di build uguale al commit e senza `-dirty`, e il controllo W1-W9 del codice che gira sul core 1 (con tutti i suoi mutanti presi). Nella stessa directory ho messo anche gli strumenti di confronto costruiti dallo stesso commit (`build-r0542-cmp/`): servono a me dopo la seduta. Prima di copiare un kernel, se vuoi, controlla le prime cifre dello sha256 con `sha256sum <file>`. **Il file `config.txt` sulla scheda resta com'è** per tutti e quattro gli avvii.
+
+| avvio | immagine | kernel da copiare come `kernel8.img` | byte | sha256 | disco in `/aminds/disks/` | cattura | fermati a |
+|---|---|---|---|---|---|---|---|
+| **1** | **H** | `/home/francesco/projects/Aminds/build-r0542-h-sota/kernel8.img` | 941 944 | `7e5dd3c18a148bd1…` | `State of the Art (Spaceballs).adf` | `r0542_1_h.log` | **3.100 righe `[BH]`** |
+| **2** | **H** | lo stesso | 941 944 | `7e5dd3c18a148bd1…` | lo stesso | `r0542_2_h.log` | **3.100 righe `[BH]`** |
+| **3** | **W** | `/home/francesco/projects/Aminds/build-r0542-w-sota/kernel8.img` | 941 956 | `3f900ced735e1b6a…` | lo stesso | `r0542_3_w.log` | **3.100 righe `[BH]`** |
+| **4** | **W** | lo stesso | 941 956 | `3f900ced735e1b6a…` | lo stesso | `r0542_4_w.log` | **3.100 righe `[BH]`** |
+
+L'ordine è **H H W W**: va rispettato. Gli sha256 completi: H `7e5dd3c18a148bd1e7244f1df3fb0937f3b1360c612c5f5bda6651e6438ba2af`, W `3f900ced735e1b6ad494981699b2f8aa617f05df1cab8e6f5d89351eaf0b7931` (anche in `/home/francesco/projects/Aminds/build-r0542-cmp/bench_images_r0542.txt`). C'è anche una terza immagine, **C** (`build-r0542-c-sota/`, `r0542-bench-c`): **non va usata in questa seduta**, l'ho costruita solo per controllarne il codice.
+
+**Collegamenti e alimentazione:**
+- Filo RX dell'adattatore sul Pi GPIO14 (pin 8). **Masse comuni:** Pi pin 6 e massa dell'adattatore.
+- Il Pi dal suo alimentatore; HDMI collegato come sempre.
+- **Non toccare niente durante le prove.** Il Pico, la tastiera, il mouse e il joystick non servono: se sono collegati, nessun tasto, niente mouse, niente joystick.
+
+**La scheda SD:**
+- In `/aminds/disks/` deve esserci **solo** `State of the Art (Spaceballs).adf`, con esattamente questo nome, per tutti e quattro gli avvii. Gli altri dischi vanno nella cartella `parcheggio`, come nelle ultime sedute.
+- Il firmware è come nelle ultime sedute: nessun `armstub*.bin`, `start4.elf` del 18/06/2026. **Se l'hai aggiornato, dimmelo prima.** Nella risposta ti chiederò di confermarlo di nuovo.
+
+**Quando fermarsi, e quale orologio guardare.** Questa volta **non** si guarda il `t=` della riga di stato: si contano le righe `[BH]` della cattura (una per quadro). Mentre la cattura gira, in un secondo terminale:
+
+```sh
+watch -n 5 "grep -ac '^\[BH\]' /home/francesco/projects/Aminds/logs/r0542_1_h.log"
+```
+
+(per gli avvii 2, 3 e 4 il nome diventa `r0542_2_h.log`, `r0542_3_w.log`, `r0542_4_w.log`). **Fermati appena il numero arriva ad almeno 3.100.** C'è anche un limite di tempo: **mai più di 205 secondi dall'accensione** (guarda un cronometro, per esempio quello del telefono, fatto partire quando ridai corrente). Mi aspetto che 3.100 righe arrivino molto prima, in circa un minuto e mezzo su H e un po' di più su W, ma è una stima: questa immagine sulla scheda non l'ha mai fatta girare nessuno. Se a 205 secondi le righe sono meno di 3.100, fermati lo stesso e dimmelo: con meno di 3.000 quadri l'avvio non passa, per la regola che hai ratificato.
+
+**La cattura, ogni volta con il nome della tabella.** Aprila prima di accendere e chiudila dopo lo spegnimento:
+
+```sh
+stty -F /dev/ttyUSB0 115200 raw -echo
+cat /dev/ttyUSB0 | tee /home/francesco/projects/Aminds/logs/r0542_1_h.log
+```
+
+**Per ogni avvio:**
+1. Con la scheda sul PC, controlla che in `/aminds/disks/` ci sia solo il disco della tabella e copia il kernel giusto come `kernel8.img`.
+2. Apri la cattura (il comando sopra, con il nome dell'avvio) e il conteggio `watch` nel secondo terminale.
+3. **Avvio a freddo:** stacca l'alimentatore, aspetta 5 secondi, riattaccalo, e fai partire il cronometro.
+4. La demo parte da sola. **Non toccare niente.** Lo schermo mostra la demo come al solito (queste immagini disegnano: l'immagine non si giudica, ma se vedi qualcosa di strano dimmelo).
+5. Quando il conteggio arriva ad almeno **3.100** (o a 205 secondi, se viene prima), stacca l'alimentatore e chiudi la cattura (Ctrl-C), poi chiudi il `watch`.
+
+**Cosa è normale.** All'inizio, come a R0539, una sola riga `[SMP] cores 1-3 arrived 3/3 … core0-fp=ok …`. Poi tante righe `[BH]` e `[BF]` (due per quadro) e, ogni 5 secondi, una riga di stato che **finisce** con un pezzo nuovo: ` cores: kind=h …` sulle H, ` cores: kind=w …` sulle W. È giusto così.
+
+**Se qualcosa non va, fermati e dimmelo — non ripetere l'avvio.** La macchina è deterministica: una ripetizione nasconderebbe la prova. Sono un **fermati-e-dimmelo**: una riga che comincia con `FATAL`, un `WARNING`, un `[FAIL]`, un blocco (le righe `[BH]` smettono di crescere), una cattura vuota o che finisce dopo `[BOOT] 3`, la mancanza della riga `[SMP] cores 1-3 arrived 3/3 … core0-fp=ok …`. Una riga `FATAL cores-stall …` in particolare è la cosa più importante che la seduta possa trovare: se compare, la domanda Q3 di R0540 torna a te (la regola R-Q3-RETURN, ratificata), e io mi fermo lì.
+Si ripete **solo** su mia indicazione, dopo aver letto le catture: una cattura danneggiata (un byte perso, un'interruzione), il disco o il kernel sbagliati. Una cattura danneggiata non si aggiusta a mano: si ripete l'avvio. **Una coppia W che non ha mai aspettato è "INVALID"**: non è un errore tuo né della scheda, la riporto così com'è e decidi tu se ripetere.
+
+**La regola che decide, esattamente come l'hai ratificata** (ADR-0080 D14, ripresa senza cambiamenti da ADR-0081 D14; la tua risposta "A-Q3 c" del 2026-10-12 decide come si legge "`ww` > 0"):
+
+> *"Sitting (b): the hash image, State of the Art, two cold boots to at least 3,000 fields; PASS iff `board_compare.sh` prints `PASS over n fields` with n >= 3,000 on each, the two boots' `[BH]` lines are identical over the common prefix, no `FATAL` or `WARNING`, and every `[BF]` equals the host's frame hash; plus a forced-wait pair of boots (a fixed-LFSR delay before each replay, uniform in [0, 2^17) cycles, so that core 1 is the slower side and `fq` and `ww` run thousands of times) that must show the same stream and `fqw` > 0 and `ww` > 0 (a pair that never waited is INVALID, not a pass)."*
+>
+> **A-Q3 = (c):** la coppia W è valida solo se, nell'ultima riga di stato valida di **ciascun** avvio W, `fqw` > 0 **e** `wws` > 0 (`wws` conta le attese di fine quadro che hanno davvero aspettato). "Ogni `[BF]`" si legge come ogni `[BF]` che lo script dell'host determina (quelle prima dell'ultima riga `[BH]` valida), come hai ratificato con A-Q1 (lxxvi); quelle dopo si contano e si riportano.
+
+In parole semplici: su ciascuno dei quattro avvii il confronto con l'host deve dire `PASS` su almeno 3.000 quadri, con tutte le righe `[BF]` uguali; le righe `[BH]` dei quattro avvii devono essere identiche fin dove arrivano tutte; nessun `FATAL` né `WARNING`; e sulle due W il core 0 deve aver aspettato davvero, in entrambi i modi. Se tutto questo vale: **PASS**, e si può fondere sul `main` il permesso "hash con il substrato" (dopo, se e quando decidi tu). Se il confronto trova una differenza: **FAIL**, il permesso viene tolto di nuovo e non si fonde niente.
+
+**Riga tagliata (tua decisione del 2026-10-12, "R0542 riga tagliata: a."):** se una cattura finisce con una riga incompleta, senza a capo, la considero il taglio dello spegnimento: la metto da parte e lo scrivo ("cut tail (power-off), not compared"), e confronto tutte le righe prima; se coprono almeno 3.000 quadri e sono tutte uguali, l'avvio passa, mentre ogni altro difetto resta "danneggiato" come prima.
+
+**Dopo:** rimetti i tuoi dischi dalla cartella `parcheggio`. Dimmi:
+- che le quattro catture sono in `logs/`;
+- se hai cambiato qualcosa sulla scheda o nel firmware, e **conferma il firmware** (`start4.elf` del 18/06/2026, nessun `armstub*.bin`), con parole tue: le riporto così come sono;
+- se vuoi (non si giudica): se lo schermo o l'audio ti sono sembrati diversi dal solito.
+
+Poi la sessione, sull'host, per ciascuna cattura esegue `REFEXPORT_NEW=build-r0542-cmp/refexport_new ORACLE=build-r0542-cmp/oracle bash tools/board_compare.sh <cattura> <ROM> "<il disco>"` (il ROM e il disco letti dove sono, mai copiati) e `bash tests/check_cores_log_grammar.sh <cattura>`, poi `python3 -I -B releases/R0542_Denise_Core1_Board/tests/host/cores_sitting_rule.py b <le quattro catture> <i quattro risultati>` e il secondo lettore `cores_sitting_rule_b2.sh` con gli stessi argomenti, che devono dare lo stesso verdetto. Ti porto il verdetto (`PASS`, `FAIL`, `INVALID` o `DAMAGED`), le quattro righe `PASS over …` e `BF: …` e, per le W, i numeri `fqw`, `ww`, `wws`. La seduta (c), quella del campanello d'allarme con l'immagine K, viene dopo: la parte B di R0542 non è ancora costruita.
 
 ## 0000000000000000. R0540: il Frozen Reference sulla scheda, accanto all'immagine di oggi (quando vuoi, circa 40 minuti) — 2026-10-11
 
