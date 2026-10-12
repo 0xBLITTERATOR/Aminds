@@ -20,6 +20,15 @@
 
 /* D4.1: the record queue's depth (ADR-0079 A-Q1 (xxii), ratified: 256); the pool is the machine's, embedded (D3.2 b) */
 #define AM_DEN_POOL 256u
+/* R0542 A1 (ADR-0081 Amendment A1 D18, RATIFIED by Francesco 2026-10-12, "R0542 A1: A1-Q1 sì a tutti i gruppi; A1-Q2 a; A1-Q4 a."): the record queue's WORKING depth -
+ * the number of the pool's records the queue uses (am_machine_init's n_recs, am_bus_cores_start's equality). AM_DEN_POOL unless the build
+ * defines it: only image W does, as 32u on every unit of the image (src/hal/rpi4/CMakeLists.txt), and the host library
+ * aminds_machine_cores_d32. The array stays AM_DEN_POOL records. The range guard: am_bus_den_start checks only n_recs < 2u, and a depth above
+ * the array would round-robin past den_rec[AM_DEN_POOL] (No Magic, D18.1); it also makes ADR-0080 D4.6's ring bound follow a fortiori. */
+#ifndef AM_DEN_DEPTH
+#define AM_DEN_DEPTH AM_DEN_POOL
+#endif
+_Static_assert(AM_DEN_DEPTH >= 2u && AM_DEN_DEPTH <= AM_DEN_POOL, "AM_DEN_DEPTH: the working depth must be in [2, AM_DEN_POOL] (ADR-0081 A1 D18)");
 
 struct am_denise;
 struct am_den_record;

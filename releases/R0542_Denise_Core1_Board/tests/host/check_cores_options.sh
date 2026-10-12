@@ -16,6 +16,9 @@
 #   accepted: the default plain image; C; H; W; and (R0542 Part B, which removed Part A's placeholder refusal of K) K, with
 #   AM_CORES_SWITCH. Each cores image compiles exactly its one wrapper unit: the neutral one in C and H, the forced-wait one in W, the K
 #   one in K.
+#   [R0542 A1 (ADR-0081 Amendment A1 D18.2, D21.2, D21.4 (v), RATIFIED by Francesco 2026-10-12, "R0542 A1: A1-Q1 sì a tutti i gruppi;
+#   A1-Q2 a; A1-Q4 a."): W's compile definitions carry AM_DEN_DEPTH=32u (one value, on the C compiles of the image's one target) and its
+#   banner ` cores-depth=32`; the default, C, H and K carry neither. No option and no refusal is added: the thirteen stand.]
 # Needs cmake and the Arm toolchain's file; exit 0 iff every case holds. Usage: bash check_cores_options.sh
 set -u
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -51,6 +54,12 @@ accepted() {   # accepted <label> <banner tokens to find in the cache's image co
     [ "${RC}" -eq 0 ] || ok=0
     for t in ${toks}; do case "${t}" in -*) printf '%s' "${cfgl}" | grep -q -- " ${t#-}" && ok=0;; *) printf '%s' "${cfgl}" | grep -q -- " ${t}" || ok=0;; esac; done
     [ "${defl}" = "${defs}" ] || ok=0
+    # R0542 A1: the working depth - W alone, 32u, on the C compiles (the image's units are one target's: flags.make's C_DEFINES)
+    local ddl wantd=""
+    ddl=$(grep -h -o 'AM_DEN_DEPTH=[0-9A-Za-z]*' "${X}/b/CMakeFiles/aminds_rpi4_boot.dir/flags.make" 2>/dev/null | sort -u | tr '\n' ' ')
+    case "${defs}" in *AM_CORES_FORCE_WAIT*) wantd="AM_DEN_DEPTH=32u ";; esac
+    [ "${ddl}" = "${wantd}" ] || ok=0
+    if [ -n "${wantd}" ]; then grep -q '^C_DEFINES = .*-DAM_DEN_DEPTH=32u' "${X}/b/CMakeFiles/aminds_rpi4_boot.dir/flags.make" || ok=0; fi
     local fm="${X}/b/CMakeFiles/aminds_rpi4_boot.dir/flags.make" lk="${X}/b/CMakeFiles/aminds_rpi4_boot.dir/link.txt" at=""
     if [ -n "${defs}" ]; then   # a cores image: -mno-outline-atomics on every compile and on the link line, am_cores.c -fno-lto (D3.2, D6.1)
         grep -q -- '-mno-outline-atomics' "${fm}" && grep -q -- '-mno-outline-atomics' "${lk}" || ok=0
@@ -65,8 +74,8 @@ accepted() {   # accepted <label> <banner tokens to find in the cache's image co
     else
         grep -q -- '-mno-outline-atomics' "${fm}" "${lk}" && ok=0
     fi
-    if [ "${ok}" -eq 1 ]; then echo "  [PASS] ${lab}: configures; banner [${cfgl#R0460 image name: r0542-opts }; definitions: ${defl:-none}${at}"
-    else echo "  [FAIL] ${lab}: rc ${RC}; banner '${cfgl}'; definitions '${defl}' (want '${defs}', tokens ${toks})"; FAIL=1; fi
+    if [ "${ok}" -eq 1 ]; then echo "  [PASS] ${lab}: configures; banner [${cfgl#R0460 image name: r0542-opts }; definitions: ${defl:-none}${ddl:+${ddl}}${at}"
+    else echo "  [FAIL] ${lab}: rc ${RC}; banner '${cfgl}'; definitions '${defl}${ddl}' (want '${defs}${wantd}', tokens ${toks})"; FAIL=1; fi
 }
 echo "=== R0542 check_cores_options.sh: the cores options, the thirteen refusals and the matrix C, H, W, K (ADR-0081 D6) ==="
 refused "(1) CORES without AMINDS_SMP" "R0542: AMINDS_SMP_CORES=ON needs AMINDS_SMP=ON" -DAMINDS_SMP=OFF -DAMINDS_SMP_CORES=ON "${R}"
@@ -85,10 +94,10 @@ refused "(11) AMINDS_SMP with AMINDS_BOARD_HASH without CORES (the lift's site)"
 refused "(12) CORES with AMINDS_LAYOUT=pin" "R0542: AMINDS_SMP_CORES=ON with AMINDS_LAYOUT=pin is refused" -DAMINDS_SMP_CORES=ON -DAMINDS_LAYOUT=pin "${R}"
 refused "(12) CORES with AMINDS_LAYOUT=align64" "R0542: AMINDS_SMP_CORES=ON with AMINDS_LAYOUT=align64 is refused" -DAMINDS_SMP_CORES=ON -DAMINDS_LAYOUT=align64 "${R}"
 refused "(13) CORES with AMINDS_VSYNC_ALIGN=ON" "R0542: AMINDS_SMP_CORES=ON with AMINDS_VSYNC_ALIGN=ON is refused" -DAMINDS_SMP_CORES=ON -DAMINDS_VSYNC_ALIGN=ON "${R}"
-accepted "the default plain image" "smp=on -smp-cores=on -cores-fw=on -cores-k=on" "" --
-accepted "C (cores-plain)" "smp=on smp-cores=on -cores-fw=on -cores-k=on" "AM_CORES=1 " -- -DAMINDS_SMP_CORES=ON "${R}"
-accepted "H (hash-cores)" "smp=on smp-cores=on -cores-fw=on -cores-k=on" "AM_CORES=1 AM_CORES_FRAME_HASH=1 " -- -DAMINDS_SMP_CORES=ON -DAMINDS_BOARD_HASH=ON "${R}"
-accepted "W (forced-wait)" "smp=on smp-cores=on cores-fw=on -cores-k=on" "AM_CORES=1 AM_CORES_FORCE_WAIT=1 AM_CORES_FRAME_HASH=1 " -- -DAMINDS_SMP_CORES=ON -DAMINDS_BOARD_HASH=ON -DAMINDS_CORES_FORCE_WAIT=ON "${R}"
-accepted "K (tripwire; R0542 Part B)" "smp=on smp-cores=on -cores-fw=on cores-k=on -board-hash=on" "AM_CORES=1 AM_CORES_SWITCH=1 " -- -DAMINDS_SMP_CORES=ON -DAMINDS_CORES_K=ON "${R}"
+accepted "the default plain image" "smp=on -smp-cores=on -cores-fw=on -cores-k=on -cores-depth=32" "" --
+accepted "C (cores-plain)" "smp=on smp-cores=on -cores-fw=on -cores-k=on -cores-depth=32" "AM_CORES=1 " -- -DAMINDS_SMP_CORES=ON "${R}"
+accepted "H (hash-cores)" "smp=on smp-cores=on -cores-fw=on -cores-k=on -cores-depth=32" "AM_CORES=1 AM_CORES_FRAME_HASH=1 " -- -DAMINDS_SMP_CORES=ON -DAMINDS_BOARD_HASH=ON "${R}"
+accepted "W (forced-wait; R0542 A1: depth 32)" "smp=on smp-cores=on cores-fw=on cores-depth=32 -cores-k=on" "AM_CORES=1 AM_CORES_FORCE_WAIT=1 AM_CORES_FRAME_HASH=1 " -- -DAMINDS_SMP_CORES=ON -DAMINDS_BOARD_HASH=ON -DAMINDS_CORES_FORCE_WAIT=ON "${R}"
+accepted "K (tripwire; R0542 Part B)" "smp=on smp-cores=on -cores-fw=on cores-k=on -board-hash=on -cores-depth=32" "AM_CORES=1 AM_CORES_SWITCH=1 " -- -DAMINDS_SMP_CORES=ON -DAMINDS_CORES_K=ON "${R}"
 echo "check_cores_options: ${N} configurations, $([ "${FAIL}" -eq 0 ] && echo 'every one as declared' || echo 'FAILURES above')"
 exit "${FAIL}"

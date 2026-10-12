@@ -26,6 +26,9 @@
 #   CS10 the -D sets of the cores libraries (PUBLIC; AM_CORES alone, + AM_CORES_SWITCH, + AM_CORES_CHECK); the check libraries linked by
 #        T-LIVE, T-STALL and T-QUEUE (d) only; T-FA, T-SINKS and refexport_cores linked to aminds_machine_cores; the replay wraps only on
 #        the cores tests and refexport_cores; no __wrap_ or __real_ in src/machine or include/aminds
+#        [Amended by ADR-0081 Amendment A1 (R0542), RATIFIED by Francesco 2026-10-12 ("R0542 A1: A1-Q1 sì a tutti i gruppi; A1-Q2 a;
+#        A1-Q4 a."), Amends A1-25 (D21.4 (i)): a SIXTH library, aminds_machine_cores_d32, PUBLIC AM_CORES AM_DEN_DEPTH=32u (the W image's
+#        working depth), linked by test_den_worker_asm_w32 and by nothing else.]
 #
 # Comment-blind: the rules read comment-stripped text in the ON view (AM_CORES, AM_CORES_CHECK, AM_CORES_SWITCH defined; other directives
 # kept). --selftest applies one planted defect per rule to a scratch copy and requires that rule, and only it, to fail.
@@ -222,7 +225,8 @@ rule("CS9", not miss, "the %d members R0541 added to am_bus_t and am_machine_t a
 cm = read("CMakeLists.txt"); cmc = re.sub(r"#[^\n]*", "", cm)
 bad = []
 for lib, want in (("aminds_machine_cores", "AM_CORES"), ("aminds_machine_cores_switch", "AM_CORES AM_CORES_SWITCH"), ("aminds_machine_cores_check", "AM_CORES AM_CORES_CHECK"),
-                  ("aminds_machine_cores_check_outline", "AM_CORES AM_CORES_CHECK"), ("aminds_machine_cores_tsan", "AM_CORES")):
+                  ("aminds_machine_cores_check_outline", "AM_CORES AM_CORES_CHECK"), ("aminds_machine_cores_tsan", "AM_CORES"),
+                  ("aminds_machine_cores_d32", "AM_CORES AM_DEN_DEPTH=32u")):   # the sixth: ADR-0081 Amendment A1 (R0542), Amends A1-25
     m = re.search(r"target_compile_definitions\(\s*%s\s+PUBLIC\s+([^)]*)\)" % re.escape(lib), cmc)
     if not m or m.group(1).split() != want.split(): bad.append("%s's -D set is %s, want PUBLIC %s" % (lib, m.group(1).split() if m else None, want))
 links = {}
@@ -235,6 +239,8 @@ for t in ("test_cores_fa", "test_cores_sinks", "refexport_core_cores"):
     if links.get(t) != "aminds_machine_cores": bad.append("%s links %s, not aminds_machine_cores" % (t, links.get(t)))
 sw = sorted(t for t, l in links.items() if l == "aminds_machine_cores_switch")
 if sw != ["test_cores_switch"]: bad.append("the switch library is linked by %s" % sw)
+d32 = sorted(t for t, l in links.items() if l == "aminds_machine_cores_d32")   # ADR-0081 Amendment A1 (R0542), Amends A1-25: the new depth-32 test only
+if d32 != ["test_den_worker_asm_w32"]: bad.append("the depth-32 library is linked by %s" % d32)
 wrapped = set(m.group(1) for m in re.finditer(r"r0541_rx_test\(\s*(\w+)", cmc)) | set(m.group(1) for m in re.finditer(r"target_link_options\(\s*(\w+)\s+PRIVATE\s+\$\{R0541_WRAP\}", cmc))
 wrapped.discard("${name}")
 okw = all(t.startswith("test_cores_") or t == "refexport_cores" for t in wrapped)
@@ -243,7 +249,7 @@ if len(re.findall(r"--wrap=am_denise_replay", cmc)) != 1: bad.append("the replay
 for d in ("src/machine", "include/aminds"):
     for f in os.listdir(os.path.join(ROOT, d)):
         if re.search(r"__wrap_|__real_", read(os.path.join(d, f))): bad.append("%s/%s names __wrap_/__real_" % (d, f))
-rule("CS10", not bad, "the five cores libraries' PUBLIC -D sets; the check libraries linked by T-LIVE (and its outline variant), T-STALL and T-QUEUE (d) only; T-FA, T-SINKS and refexport_cores on aminds_machine_cores; the switch library by T-SWITCH alone; the replay wraps on %d cores tests and refexport_cores only; no __wrap_/__real_ in src/machine or include/aminds" % (len(wrapped) - 1) if not bad else "; ".join(bad))
+rule("CS10", not bad, "the six cores libraries' PUBLIC -D sets (the sixth, aminds_machine_cores_d32, linked by test_den_worker_asm_w32 alone: ADR-0081 A1-25); the check libraries linked by T-LIVE (and its outline variant), T-STALL and T-QUEUE (d) only; T-FA, T-SINKS and refexport_cores on aminds_machine_cores; the switch library by T-SWITCH alone; the replay wraps on %d cores tests and refexport_cores only; no __wrap_/__real_ in src/machine or include/aminds" % (len(wrapped) - 1) if not bad else "; ".join(bad))
 nf = sum(1 for _, ok in res if not ok)
 print("%d rule(s) checked, %d failed" % (len(res), nf))
 sys.exit(1 if nf else 0)
@@ -282,5 +288,8 @@ plant CS6 src/machine/am_bus.c "    if (bus->stall.name != 0u) return AM_ERROR_W
 plant CS8 include/aminds/am_denise.h "_Static_assert(sizeof(am_den_row_t) == 3680u," "_Static_assert(sizeof(am_den_row_t) >= 3680u,"
 plant CS9 src/machine/am_machine.c " *   am_bus_t.wait_active - instrument" " *   am_bus_t.wait_activ - instrument"
 plant CS10 CMakeLists.txt "target_compile_definitions(aminds_machine_cores PUBLIC AM_CORES)" "target_compile_definitions(aminds_machine_cores PRIVATE AM_CORES)"
-echo "selftest: $((9 - FAILS)) of 9 planted defects caught by their rule alone (CS7 is the OFF identity script, which carries its own controls)"
+# [Amended by ADR-0081 Amendment A1 (R0542), RATIFIED by Francesco 2026-10-12, Amends A1-25: a second CS10 plant - the depth-32 library linked
+# by a second executable (the helper) - so the sixth library's clause is shown to bite; the count below is 10.]
+plant CS10 CMakeLists.txt "target_link_libraries(test_den_worker_asm_w32_at256 PRIVATE aminds_machine_cores Threads::Threads)" "target_link_libraries(test_den_worker_asm_w32_at256 PRIVATE aminds_machine_cores_d32 Threads::Threads)"
+echo "selftest: $((10 - FAILS)) of 10 planted defects caught by their rule alone (CS7 is the OFF identity script, which carries its own controls)"
 [ "${FAILS}" -eq 0 ]

@@ -33,6 +33,11 @@
 # and fqw above 0; fqw = 0 with wws above 0; a FATAL line; n = 2,999; a missing BF: line; the roles swapped; a damaged comparison), each
 # under the three readings A-Q3 offered (a: fqw alone, b: fqw or wws, c: fqw and wws - the ratified one, the only one the verdict uses), and
 # each also through the second reader (cores_sitting_rule_b2.sh), which must give the same verdict under (c).
+# [R0542 A1 (ADR-0081 Amendment A1 D21.2, D22.1, RATIFIED by Francesco 2026-10-12, "R0542 A1: A1-Q1 sì a tutti i gruppi; A1-Q2 a;
+# A1-Q4 a."; Amends A1-4): a W boot's banner must also hold ` cores-depth=32` (the W image's working depth): a W capture without it is AN
+# OLD W IMAGE (the retired forced-wait image of 63fee210, whose pair could not wait at a full queue) and the boot is a FAIL, so the retired
+# boots can never be mixed into the new pair. The role is still read from ` cores-fw=on`; the rule is otherwise unchanged. The second
+# reader requires and refuses the same; the self-test's "old W image" cases show both.]
 # Mode c (sitting (c), R0542 Part B): the rule, its readings and its verdict are the comment block above verdict_c below; its self-test
 # (selftest_c: SPEC 6.7's planted defects, each also through the second reader cores_sitting_rule_c2.sh) runs with --selftest.
 # Usage: python3 -I -B cores_sitting_rule.py b <cap1> <cap2> <cap3> <cap4> <cmp1> <cmp2> <cmp3> <cmp4>
@@ -133,6 +138,7 @@ def read_boot(cap, cmp_):
     t = b["cfg"].split()
     b["cores_hash"] = "smp-cores=on" in t and "board-hash=on" in b["cfg"]
     b["role"] = "W" if "cores-fw=on" in t else "H"
+    b["depth32"] = "cores-depth=32" in t   # R0542 A1 (D21.2): the new W image says its working depth
     out = "\n".join(split_tail(cmp_, pico=False)[0].split("\n"))
     b["pnote"] = (re.search(r"^picocom header removed \(not board output\)", out, re.M) is not None) == any(n.startswith("picocom header") for n in pnotes) \
         and (re.search(r"^picocom trailer removed \(not board output\)", out, re.M) is not None) == any(n.startswith("picocom trailer") for n in pnotes)
@@ -160,6 +166,8 @@ def verdict_b(caps, cmps, out=print, mode=AQ3):
             why.append("not a cores hash image (the banner lacks smp-cores=on or board-hash=on)")
         if b["role"] != want[i - 1]:
             why.append("its banner says %s, boot %d is %s (the order is H H W W)" % (b["role"], i, want[i - 1]))
+        if b["role"] == "W" and not b["depth32"]:   # R0542 A1 (ADR-0081 Amendment A1 D21.2): the retired W image is refused
+            why.append("an old W image: its banner lacks cores-depth=32 (the retired forced-wait image; ADR-0081 A1 D21.2)")
         dmg = b["exit"] == 3
         if not b["grammar"] and not dmg:
             why.append("the grammar checker fails it: %s" % b["grammar_why"][:100])
@@ -514,8 +522,8 @@ def pico_notes(pico):
 
 
 def synth(d, name, role, fqw=40, wws=19, ww=20, bhmut=False, fatal=False, n=3099, bfline=True, exitc=0, roleflip=False, tail="", bhmut_k=3,
-          midcut=False, note=True, t60_wws=None, pico=None, nbh=7, pnote=True):
-    cfg = " smp-cores=on%s board-hash=on id=x" % (" cores-fw=on" if (role == "W") != roleflip else "")
+          midcut=False, note=True, t60_wws=None, pico=None, nbh=7, pnote=True, depth=True):
+    cfg = " smp-cores=on%s board-hash=on id=x" % ((" cores-fw=on" + (" cores-depth=32" if depth else "")) if (role == "W") != roleflip else "")
     kind = "w" if (role == "W") != roleflip else "h"
     L = ["=== Aminds IMAGE: %s [layout=default kickstart=yes music=on stages=off smp=on%s] ===" % (name, cfg.replace(" board-hash=on id=x", " disk=x.adf board-hash=on id=x")),
          "[BOOT] 4 MMU", "[SMP] cores 1-3 arrived 3/3 hyp=ABC fp=ok join=ok stk=ok core0-fp=ok arr_us=1/2/3", "[BOOT] 5 C"]
@@ -575,6 +583,9 @@ def selftest():
             ("n = 2,999", {**base, 1: dict(H0, n=2999)}, {"a": "FAIL", "b": "FAIL", "c": "FAIL"}),
             ("a missing BF: line", {**base, 3: {"bfline": False}}, {"a": "FAIL", "b": "FAIL", "c": "FAIL"}),
             ("the roles swapped (boot 1 is a W image)", {**base, 1: dict(H0, roleflip=True)}, {"a": "FAIL", "b": "FAIL", "c": "FAIL"}),
+            # R0542 A1 (ADR-0081 Amendment A1 D21.2): the retired W image (no cores-depth=32) is refused on a W boot
+            ("A1: an old W image as boot 3 (its banner lacks cores-depth=32)", {**base, 3: {"depth": False}}, {"a": "FAIL", "b": "FAIL", "c": "FAIL"}, [["an old W image"], []]),
+            ("A1: both W boots old W images, the counters otherwise valid", {**base, 3: {"depth": False}, 4: {"depth": False}}, {"a": "FAIL", "b": "FAIL", "c": "FAIL"}, [["an old W image"], []]),
             ("part B: the t=60 status line's cores: block alone after the D8 block is the last one read (wws 0 before it, 5 in it)", {**base, 3: {"wws": 0, "t60_wws": 5}, 4: {"wws": 0, "t60_wws": 5}}, {"a": "PASS", "b": "PASS", "c": "PASS"}),
             ("part B: the same with wws still 0 in the t=60 block", {**base, 3: {"wws": 0, "t60_wws": 0}}, {"a": "PASS", "b": "PASS", "c": "INVALID"}),
             ("a damaged comparison (board_compare.sh DAMAGED, exit 3)", {**base, 2: dict(H0, exitc=3)}, {"a": "DAMAGED", "b": "DAMAGED", "c": "DAMAGED"}),

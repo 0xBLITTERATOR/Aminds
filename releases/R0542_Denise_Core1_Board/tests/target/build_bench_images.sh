@@ -32,13 +32,24 @@
 # no ' cores-fw=on', no 'board-hash=on', and its diskette's name; tests/check_den_worker.sh (kind K) passes and its --selftest kills every
 # mutant; tests/check_cores_board_structure.sh passes on the ELF (S1: no wfe/wfi on core 0's path; S4: the pair two functions) and its
 # --selftest kills every mutant. The table of sizes and sha256 goes to <out-dir>/build-r0542-k-capricorn/bench_images_r0542_k.txt.
-# Usage:  bash build_bench_images.sh <commit> [out-dir] [--k]     (out-dir defaults to the repository root, where build-*/ is ignored by git)
+# --w2 (R0542 A1: ADR-0081 Amendment A1 D21, D22.6, RATIFIED by Francesco 2026-10-12, "R0542 A1: A1-Q1 sì a tutti i gruppi; A1-Q2 a; A1-Q4
+# a."): builds ONLY the NEW W image (working depth 32 and the hold) and ITS comparison tools, into new directories, and touches no other
+# (not build-r0542-h-sota, -w-sota, -c-sota, -cmp or -k-*: the evidence of sittings (b) and (c)):
+#   W  r0542-bench-w  -DAMINDS_BOARD_HASH=ON -DAMINDS_SMP_CORES=ON -DAMINDS_CORES_FORCE_WAIT=ON  build-r0542-w2-sota  (the new W pair)
+#   cmp  build-r0542-w2-cmp: refexport_new and oracle from the same commit - the new W captures carry this commit's id, the H captures
+#        63fee210's, and board_compare.sh admits a capture only against an exporter of its own id: two exporter builds (A1 D22.6).
+# Checks: the configure prints "R0542 cores: ON, K: OFF, FORCE_WAIT: ON" and defines AM_DEN_DEPTH=32u on the C compiles; the image holds
+# ' smp-cores=on cores-fw=on cores-depth=32', ' board-hash=on id=<commit>' clean, no ' cores-k=on'; check_den_worker.sh (kind W) and its
+# --selftest; check_cores_board_structure.sh on the ELF (S1: no wfe/wfi on core 0's path) and its --selftest; refexport_new --version.
+# The table goes to <out-dir>/build-r0542-w2-sota/bench_images_r0542_w2.txt (image and ELF bytes and sha256).
+# R0542 A1 also adds to the default mode: W's image must hold ' cores-depth=32' and its flags AM_DEN_DEPTH=32u; H and C neither.
+# Usage:  bash build_bench_images.sh <commit> [out-dir] [--k|--w2]     (out-dir defaults to the repository root, where build-*/ is ignored by git)
 set -u
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO="$(git -C "${HERE}" rev-parse --show-toplevel)"
-KONLY=0; ARGS=()
-for a in "$@"; do if [ "${a}" = "--k" ]; then KONLY=1; else ARGS+=("${a}"); fi; done
-C="${ARGS[0]:?usage: build_bench_images.sh <commit> [out-dir] [--k]}"
+KONLY=0; W2ONLY=0; ARGS=()
+for a in "$@"; do if [ "${a}" = "--k" ]; then KONLY=1; elif [ "${a}" = "--w2" ]; then W2ONLY=1; else ARGS+=("${a}"); fi; done
+C="${ARGS[0]:?usage: build_bench_images.sh <commit> [out-dir] [--k|--w2]}"
 OUT="$(cd "${ARGS[1]:-${REPO}}" && pwd)"
 ROM="${AMINDS_KICKSTART_ROM:-/home/francesco/Amiga_ROM/Kickstart_v1.3_Rev_34.005_A500.rom}"
 TCBIN="${RPI4_TOOLCHAIN_BIN:-${HOME}/.local/opt/arm-gnu-toolchain-15.2.rel1-aarch64-aarch64-none-elf/bin}"
@@ -78,6 +89,7 @@ if [ "${KONLY}" -eq 1 ]; then
         grep -qa " smp-cores=on" "${img}" || ok=0
         grep -qa " cores-k=on" "${img}" || ok=0
         grep -qa " cores-fw=on" "${img}" && ok=0
+        grep -qa "cores-depth=" "${img}" && ok=0   # R0542 A1: the working-depth token is W's alone
         grep -qa "board-hash=on" "${img}" && ok=0
         grep -qaF "disk=${DISK}" "${img}" || ok=0
         [ "${ok}" -eq 1 ] && echo "  [PASS] K ${d}: configure 'R0542 cores: ON, K: ON, FORCE_WAIT: OFF'; banner smp-cores=on cores-k=on, no cores-fw, no board-hash; disk=${DISK}" \
@@ -101,6 +113,45 @@ if [ "${KONLY}" -eq 1 ]; then
     [ "${FAIL}" -eq 0 ] && echo "K BENCH IMAGES OK (written ${OUT}/build-r0542-k-capricorn/bench_images_r0542_k.txt)" || echo "K BENCH IMAGES: A CHECK FAILED"
     exit "${FAIL}"
 fi
+if [ "${W2ONLY}" -eq 1 ]; then
+    echo "=== R0542 A1 the new W image (--w2) from ${COMMIT} (a clean clone outside every work tree); build directories in ${OUT} ==="
+    d=build-r0542-w2-sota; n=r0542-bench-w
+    build W "${d}" "${n}" -DAMINDS_BOARD_HASH=ON -DAMINDS_SMP_CORES=ON -DAMINDS_CORES_FORCE_WAIT=ON
+    img="${OUT}/${d}/kernel8.img"; elf="${OUT}/${d}/aminds_rpi4_boot.elf"
+    sha="$(sha256sum "${img}" | cut -d' ' -f1)"; size="$(stat -c %s "${img}")"
+    esha="$(sha256sum "${elf}" | cut -d' ' -f1)"; esize="$(stat -c %s "${elf}")"
+    ok=1
+    grep -q "R0542 cores: ON, K: OFF, FORCE_WAIT: ON" "${OUT}/${d}.cfg.log" || ok=0
+    grep -q '^C_DEFINES = .*-DAM_DEN_DEPTH=32u' "${OUT}/${d}/CMakeFiles/aminds_rpi4_boot.dir/flags.make" || ok=0
+    grep -qa " smp-cores=on cores-fw=on cores-depth=32 " "${img}" || ok=0
+    grep -qa " cores-k=on" "${img}" && ok=0
+    grep -qa " board-hash=on id=${COMMIT}" "${img}" || ok=0
+    grep -qa " board-hash=on id=${COMMIT}-dirty" "${img}" && ok=0
+    grep -qaF "disk=${DISK}" "${img}" || ok=0
+    [ "${ok}" -eq 1 ] && echo "  [PASS] W ${d}: configure 'R0542 cores: ON, K: OFF, FORCE_WAIT: ON', AM_DEN_DEPTH=32u on the C compiles; banner smp-cores=on cores-fw=on cores-depth=32, no cores-k; identity ${COMMIT:0:12}..., clean; disk=${DISK}" \
+                      || { echo "  [FAIL] W ${d}: the configure line, the definitions or the banner tokens are not the new W image's"; FAIL=1; }
+    if bash "${T}/tests/check_den_worker.sh" "${elf}" W > "${OUT}/${d}.w9.log" 2>&1; then echo "  [PASS] W: check_den_worker.sh W1-W9 on the ELF ($(grep -c '\[PASS\] W9-' "${OUT}/${d}.w9.log") rules; $(grep -o 'static stack chain[^(]*' "${OUT}/${d}.w9.log" | head -1))"
+    else echo "  [FAIL] W: check_den_worker.sh: $(grep '\[FAIL\]' "${OUT}/${d}.w9.log" | head -2 | tr '\n' ' ')"; FAIL=1; fi
+    if bash "${T}/tests/check_den_worker.sh" --selftest "${elf}" W > "${OUT}/${d}.w9st.log" 2>&1; then echo "  [PASS] W: check_den_worker.sh --selftest ($(grep -c 'fails W9-' "${OUT}/${d}.w9st.log") mutants killed, each by its rule alone)"
+    else echo "  [FAIL] W: check_den_worker.sh --selftest: $(grep '\[FAIL\]' "${OUT}/${d}.w9st.log" | head -2 | tr '\n' ' ')"; FAIL=1; fi
+    if bash "${T}/tests/check_cores_board_structure.sh" "${elf}" > "${OUT}/${d}.cbs.log" 2>&1; then echo "  [PASS] W: check_cores_board_structure.sh on the ELF ($(grep -c '\[PASS\] S' "${OUT}/${d}.cbs.log") rules)"
+    else echo "  [FAIL] W: check_cores_board_structure.sh: $(grep '\[FAIL\]' "${OUT}/${d}.cbs.log" | head -2 | tr '\n' ' ')"; FAIL=1; fi
+    if bash "${T}/tests/check_cores_board_structure.sh" --selftest "${elf}" > "${OUT}/${d}.cbsst.log" 2>&1; then echo "  [PASS] W: check_cores_board_structure.sh --selftest ($(grep -c "selftest: mutant .* fails S" "${OUT}/${d}.cbsst.log") mutants killed, each by its rule alone)"
+    else echo "  [FAIL] W: check_cores_board_structure.sh --selftest: $(grep '\[FAIL\]' "${OUT}/${d}.cbsst.log" | head -2 | tr '\n' ' ')"; FAIL=1; fi
+    D="${OUT}/build-r0542-w2-cmp"; rm -rf "${D}"
+    cmake -S "${T}" -B "${D}" -DCMAKE_BUILD_TYPE=Release > "${D}.cfg.log" 2>&1 && cmake --build "${D}" -j4 --target refexport_new oracle > "${D}.build.log" 2>&1 \
+        || { echo "[FAIL] the comparison tools (refexport_new, oracle) did not build: $(tail -3 "${D}.build.log")"; exit 2; }
+    XID="$("${D}/refexport_new" --version 2>/dev/null | sed -n 's/^refexport id=//p')"
+    [ "${XID}" = "${COMMIT}" ] && echo "  [PASS] build-r0542-w2-cmp: refexport_new --version is ${XID:0:12}..., the new W image's identity" \
+                               || { echo "  [FAIL] build-r0542-w2-cmp: refexport_new --version is '${XID}', not ${COMMIT}"; FAIL=1; }
+    {
+        echo "R0542 A1 the new W image - commit ${COMMIT}; built $(date -u +%Y-%m-%dT%H:%M:%SZ); comparison tools in ${D}"
+        echo "kind directory image-name kernel8.img-bytes kernel8.img-sha256 elf-bytes elf-sha256"
+        echo "W ${d} ${n} ${size} ${sha} ${esize} ${esha}"
+    } | tee "${OUT}/${d}/bench_images_r0542_w2.txt"
+    [ "${FAIL}" -eq 0 ] && echo "W2 BENCH IMAGE OK (written ${OUT}/${d}/bench_images_r0542_w2.txt)" || echo "W2 BENCH IMAGE: A CHECK FAILED"
+    exit "${FAIL}"
+fi
 echo "=== R0542 sitting (b) images from ${COMMIT} (a clean clone outside every work tree); build directories in ${OUT} ==="
 ROWS=""
 for spec in "H|build-r0542-h-sota|r0542-bench-h|-DAMINDS_BOARD_HASH=ON -DAMINDS_SMP_CORES=ON" \
@@ -117,6 +168,9 @@ for spec in "H|build-r0542-h-sota|r0542-bench-h|-DAMINDS_BOARD_HASH=ON -DAMINDS_
     grep -qa " smp-cores=on" "${img}" || ok=0
     grep -qa " cores-k=on" "${img}" && ok=0
     if [ "${k}" = W ]; then grep -qa " cores-fw=on" "${img}" || ok=0; else grep -qa " cores-fw=on" "${img}" && ok=0; fi
+    # R0542 A1 (ADR-0081 Amendment A1 D21.2, D18.2): W's banner says its working depth and its units define it; H and C neither
+    if [ "${k}" = W ]; then grep -qa " cores-depth=32" "${img}" || ok=0; grep -q -- '-DAM_DEN_DEPTH=32u' "${OUT}/${d}/CMakeFiles/aminds_rpi4_boot.dir/flags.make" || ok=0
+    else grep -qa "cores-depth=" "${img}" && ok=0; grep -q -- 'AM_DEN_DEPTH' "${OUT}/${d}/CMakeFiles/aminds_rpi4_boot.dir/flags.make" && ok=0; fi
     if [ "${k}" != C ]; then
         grep -qa " board-hash=on id=${COMMIT}" "${img}" || ok=0
         grep -qa " board-hash=on id=${COMMIT}-dirty" "${img}" && ok=0

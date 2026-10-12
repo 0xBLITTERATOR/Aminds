@@ -8,6 +8,10 @@
  * EL0 may not read the physical counter on this host (SIGILL, observed at Gate 3), the virtual counter runs at the same frequency; the
  * substitution is the build's (CMakeLists.txt, R0542 block) and counted there. R0542 Part B (N9): and the real K wrapper smp_den_worker_main_k.c,
  * compiled with its entry renamed (den_body_k) and the PMU pair stubbed here; after each K run the K cell must hold every replay.
+ * [Annotated by ADR-0081 Amendment A1 (R0542), RATIFIED by Francesco 2026-10-12 ("R0542 A1: A1-Q1 sì a tutti i gruppi; A1-Q2 a; A1-Q4 a."),
+ * D21.4 (ii): the forced-wait body is now the wrapper WITH THE HOLD, run here at depth 256 (aminds_machine_cores, unchanged): its fqw, ww, wws
+ * and mw are printed, not asserted, so no assertion of this file changes. The depth-32 runs and the hold's own checks are
+ * test_den_worker_asm_w32.c's.]
  *
  * The worker thread enters the assembly as core 1 enters it from smp_idle: x22 = 0 (the stack index), x26 = a scratch late area (its
  * SMP_L_WAKES word counts the wakes), sp = the top of g_smp_stack's slice - here a 1 MiB host array, so the stack paint (from the slice's

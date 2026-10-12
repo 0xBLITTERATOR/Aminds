@@ -45,6 +45,10 @@
 #      the cut of the power-off: it is set aside (its bytes and first characters are printed as a note) and the grammar is checked on
 #      everything before it. Only the final line and only when unterminated: the same line with its newline, and a cut line anywhere
 #      else, are grammar failures as before. (tools/board_compare.sh sets the same tail aside for the comparison.)
+#   8. R0542 A1 (ADR-0081 Amendment A1 D21.2, RATIFIED by Francesco 2026-10-12, "R0542 A1: A1-Q1 sì a tutti i gruppi; A1-Q2 a; A1-Q4 a."):
+#      the banner token ` cores-depth=32` (the W image's working depth) is accepted in a W banner (smp-cores=on and cores-fw=on) and fails
+#      in any other image's; no other ` cores-depth=` value exists. A W banner without it is in the grammar (the old W captures of
+#      2026-10-12 stay readable); the sitting (b) readers, not this checker, require it on a W boot of the pair.
 #
 # --selftest: the token table (every literal board_cores.c and the stage print for these lines) checked against the regular expressions,
 # every string literal board_cores.c prints required to be in the table, then the mutants of SPEC 5.4 that concern H and W, each a
@@ -222,6 +226,9 @@ def check(path, quiet=False):
         hashb = cores and "board-hash=on" in b["cfg"]
         kind = "k" if "cores-k=on" in t else ("w" if "cores-fw=on" in t else ("h" if "board-hash=on" in b["cfg"] else None))
         printing = cores and kind is not None
+        dep = [x for x in t if x.startswith("cores-depth=")]   # 8 (R0542 A1): the working-depth token, W only, value 32 only
+        if dep and not (cores and "cores-fw=on" in t and "cores-k=on" not in t and dep == ["cores-depth=32"]):
+            fail.append("banner of %s: %s is the W image's token alone (ADR-0081 A1 D21.2: cores-depth=32 in a banner with smp-cores=on and cores-fw=on)" % (b["name"], " ".join(dep)))
         kboot = printing and kind == "k"
         prev, nst, nbf, ended = None, 0, 0, None
         expect, ch_seen, nck = [], False, 0                       # 7: the [CK] block a K status line owes, in order
@@ -364,6 +371,11 @@ def selftest():
         ("site=switch with wait=wrap", boot("r0542-bench-h", H, hb("h")[:2] + ["FATAL cores-stall wait=wrap awaited=9 replayed=8 pub=9 bus=10 paula=9 pending=1 elapsed=5 site=switch"]), False),
         ("a cores: block in image C", boot("r0542-bench-c", " smp-cores=on", [st(5, "h", (0, 1, 1, 0, 0, 0, 0))]), False),
         ("kind disagreeing with the banner", boot("r0542-bench-w", W, hb("h")), False),
+        # 8 (R0542 A1, ADR-0081 Amendment A1 D21.2): the working-depth token
+        ("A1: identity W with cores-depth=32 (the new W image)", boot("r0542-bench-w", W.replace(" cores-fw=on", " cores-fw=on cores-depth=32"), hb("w", (40, 20, 19, 5, 900, 30, 7))), True),
+        ("A1: cores-depth=32 in an H banner", boot("r0542-bench-h", H.replace(" smp-cores=on", " smp-cores=on cores-depth=32"), hb("h")), False),
+        ("A1: cores-depth=64 in a W banner", boot("r0542-bench-w", W.replace(" cores-fw=on", " cores-fw=on cores-depth=64"), hb("w", (40, 20, 19, 5, 900, 30, 7))), False),
+        ("A1: cores-depth=32 in an OFF hash banner", ["=== Aminds IMAGE: r0522-hash [layout=default kickstart=yes music=on stages=off cores-depth=32 disk=x.adf board-hash=on id=x] ==="], False),
         ("a cores: field in an OFF boot", ["=== Aminds IMAGE: r0522-hash [layout=default kickstart=yes music=on stages=off disk=x.adf board-hash=on id=x] ===",
                                            st(5, "h", (0, 1, 1, 0, 0, 0, 0)).replace(" smp=3/3 wk=1/2/3", "")], False),
         ("lock= with wait=fq", boot("r0542-bench-h", H, hb("h")[:2] + ["FATAL cores-stall wait=fq awaited=9 replayed=8 pub=9 bus=10 paula=9 pending=1 elapsed=5 site=step lock=1 holder=2"]), False),

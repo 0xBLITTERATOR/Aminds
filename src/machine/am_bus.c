@@ -1776,7 +1776,7 @@ static am_status_t cores_drain(am_bus_t *bus, uint8_t name, uint64_t through)
 am_status_t am_bus_cores_start(am_bus_t *bus, struct am_cores *cores, const am_cores_clock_t *clock)
 {
     uint64_t rs;
-    if (bus == NULL || cores == NULL || !bus->initialized || bus->denise == NULL || bus->den_n != AM_DEN_POOL || bus->pres == NULL ||
+    if (bus == NULL || cores == NULL || !bus->initialized || bus->denise == NULL || bus->den_n != AM_DEN_DEPTH || bus->pres == NULL ||
         bus->den_defer || bus->cores != NULL || bus->den_cores || bus->den_n_pending != 0u) {
         return AM_ERROR_INVALID_ARGUMENT;
     }

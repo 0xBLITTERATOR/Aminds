@@ -12,6 +12,8 @@
 # Francesco's reading, 2026-10-12 ("R0542 riga tagliata: a."): a capture's last line, if the file does not end with a newline, is the cut of
 # the power-off: it is set aside before every read below, and board_compare.sh's output must then carry its `cut tail (power-off), not
 # compared` note, else the boot is a FAIL. Only the final line, and only if unterminated; nothing else changes.
+# R0542 A1 (ADR-0081 Amendment A1 D21.2, RATIFIED by Francesco 2026-10-12, "R0542 A1: A1-Q1 sì a tutti i gruppi; A1-Q2 a; A1-Q4 a."): a W
+# boot's banner must also hold cores-depth=32; a W capture without it is an old W image (the retired forced-wait image) and the boot is a FAIL.
 # Usage: bash cores_sitting_rule_b2.sh <cap1> <cap2> <cap3> <cap4> <cmp1> <cmp2> <cmp3> <cmp4>     exit 0 PASS, 1 FAIL, 3 DAMAGED, 4 INVALID
 set -u
 # picocom_strip FILE (Francesco's decision D1, 2026-10-12, "R0542 seduta b: D1 a"; FILE has had its CR and NUL dropped): picocom's OWN text is not board
@@ -76,14 +78,14 @@ for i in 0 1 2 3; do
         file == 2 && /^picocom (header|trailer) removed \(not board output\)/ { pnhave++ }
         file == 2 && /^EXIT [0-9]+/ { ex = $2 }
         END {
-            ncfg = split(cfg, t, " "); sc = 0; bh = 0; fw = 0
-            for (j = 1; j <= ncfg; j++) { if (t[j] == "smp-cores=on") sc = 1; if (t[j] == "board-hash=on") bh = 1; if (t[j] == "cores-fw=on") fw = 1 }
-            r = (fw ? "W" : "H"); dmg = (ex == "3")
-            bad = (!sc || !bh || r != role || stop || (ex != "0" && ex != "3") || n == "" || n + 0 < 3000 || (!dmg && (!bf || gram != 0 || (tailcut && !note) || pnwant != pnhave + 0)))
-            printf "%s %s %d %d\n", (bad ? "FAIL" : (dmg ? "DAMAGED" : "ok")), (n == "" ? "-" : n), fqw + 0, wws + 0
+            ncfg = split(cfg, t, " "); sc = 0; bh = 0; fw = 0; d32 = 0
+            for (j = 1; j <= ncfg; j++) { if (t[j] == "smp-cores=on") sc = 1; if (t[j] == "board-hash=on") bh = 1; if (t[j] == "cores-fw=on") fw = 1; if (t[j] == "cores-depth=32") d32 = 1 }
+            r = (fw ? "W" : "H"); dmg = (ex == "3"); oldw = (r == "W" && !d32)
+            bad = (!sc || !bh || r != role || oldw || stop || (ex != "0" && ex != "3") || n == "" || n + 0 < 3000 || (!dmg && (!bf || gram != 0 || (tailcut && !note) || pnwant != pnhave + 0)))
+            printf "%s %s %d %d %d\n", (bad ? "FAIL" : (dmg ? "DAMAGED" : "ok")), (n == "" ? "-" : n), fqw + 0, wws + 0, oldw
         }' "${X}/c${i}" "${k}")
     set -- ${res}
-    echo "boot $((i + 1)) (${ROLE[$i]}): $1; n $2; fqw $3 wws $4"
+    echo "boot $((i + 1)) (${ROLE[$i]}): $1; n $2; fqw $3 wws $4$([ "$5" = 1 ] && echo '; an old W image (no cores-depth=32 in its banner)')"
     nv="$2"; [ "${nv}" != "-" ] || nv=0
     head -n "${nv}" "${X}/bh${i}" > "${X}/bhv${i}"; mv "${X}/bhv${i}" "${X}/bh${i}"   # the [BH] lines over this boot's valid prefix (board_compare.sh's n)
     case "$1" in FAIL) FAIL=1;; DAMAGED) DMG=1;; esac

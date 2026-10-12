@@ -3856,6 +3856,56 @@ else()
     add_executable(test_den_worker_asm ${R0542_TESTS}/test_den_worker_asm.c)
 endif()
 add_test(NAME r0542_den_worker_asm COMMAND test_den_worker_asm)
+# R0542 A1 (ADR-0081 Amendment A1 D18, D19, D21.4, RATIFIED by Francesco 2026-10-12, "R0542 A1: A1-Q1 sì a tutti i gruppi; A1-Q2 a; A1-Q4 a.";
+# specs/denise_core1_board.md 10.4, 10.6 item 10) - THE W IMAGE'S WORKING DEPTH ON THE HOST. A SIXTH cores library, aminds_machine_cores_d32:
+# the same sources compiled AM_CORES AM_DEN_DEPTH=32u (PUBLIC, N-10: no consumer without the library's constants; -mno-outline-atomics on an
+# aarch64 host, as aminds_machine_cores), linked by test_den_worker_asm_w32 ONLY (tests/check_cores_structure.sh CS10, amended where it lives,
+# Amends A1-25). test_den_worker_asm stays on aminds_machine_cores at depth 256. test_den_worker_asm_w32's helper (the depth-256 runs) is the
+# same file linked to aminds_machine_cores. Both link the real smp_den_worker.S, smp_den_ctx.c and a configure-time copy of the forced-wait
+# wrapper in which cntpct_el0 is read as cntvct_el0 and the hold's statistics (fw_hold_stats.h) are inserted at five anchors - each
+# substitution counted, a drifted source stopping the configure; nothing else of the unit is changed. Its mutants: mutate_fw_hold.sh.
+add_library(aminds_machine_cores_d32 STATIC ${R0541_MACHINE_SOURCES} src/machine/am_cores.c)
+target_include_directories(aminds_machine_cores_d32 PUBLIC include)
+target_compile_definitions(aminds_machine_cores_d32 PUBLIC AM_CORES AM_DEN_DEPTH=32u)
+target_compile_options(aminds_machine_cores_d32 PRIVATE ${R0541_ATOMICS_FLAG})
+if(CMAKE_SYSTEM_PROCESSOR MATCHES "^(aarch64|arm64|ARM64)$")
+    set(_r0542a1_fw "${_r0542_fw}")   # the wrapper with cntvct_el0 (the substitution counted above)
+    foreach(_pair
+            "#include \"aminds/am_denise.h\"\n|#include \"aminds/am_denise.h\"\n#include \"fw_hold_stats.h\"   /* R0542 A1 host copy: the hold's statistics */\n"
+            "    g_fw.pprev = p;\n|    fw_stat_entry(p, g_fw.pprev);\n    g_fw.pprev = p;\n"
+            "    t0 = cntpct();\n|    t0 = cntpct();\n    fw_stat_begin(p, r);\n"
+            "break;   /* exit (a)|fw_stat_exit(0u, now - t0); break;   /* exit (a)"
+            "break;   /* exit (b)|fw_stat_exit(1u, now - t0); break;   /* exit (b)"
+            "break;   /* exit (c)|fw_stat_exit(2u, now - t0); break;   /* exit (c)")
+        string(FIND "${_pair}" "|" _bar)
+        string(SUBSTRING "${_pair}" 0 ${_bar} _from)
+        math(EXPR _bar1 "${_bar} + 1")
+        string(SUBSTRING "${_pair}" ${_bar1} -1 _to)
+        string(REPLACE "${_from}" "@R0542A1@" _probe "${_r0542a1_fw}")
+        string(REGEX MATCHALL "@R0542A1@" _hits "${_probe}")
+        list(LENGTH _hits _nhits)
+        if(NOT _nhits EQUAL 1)
+            message(FATAL_ERROR "R0542 A1: smp_den_worker_main_fw.c holds the anchor '${_from}' ${_nhits} times (want 1): re-cut the statistics copy of test_den_worker_asm_w32")
+        endif()
+        string(REPLACE "${_from}" "${_to}" _r0542a1_fw "${_r0542a1_fw}")
+    endforeach()
+    file(WRITE ${_r0542_gen}/smp_den_worker_main_fw_stats.c "${_r0542a1_fw}")
+    foreach(_t test_den_worker_asm_w32 test_den_worker_asm_w32_at256)
+        add_executable(${_t} ${R0542_TESTS}/test_den_worker_asm_w32.c ${CMAKE_SOURCE_DIR}/src/hal/rpi4/smp_den_worker.S
+                       ${CMAKE_SOURCE_DIR}/src/hal/rpi4/smp_den_ctx.c ${_r0542_gen}/smp_den_worker_main_fw_stats.c)
+        target_include_directories(${_t} PRIVATE ${CMAKE_SOURCE_DIR}/src/hal/rpi4 ${R0528_TESTS} ${R0541_TESTS} ${R0542_TESTS})
+    endforeach()
+    set_source_files_properties(${_r0542_gen}/smp_den_worker_main_fw_stats.c PROPERTIES COMPILE_DEFINITIONS "smp_den_worker_main=den_body_fw")
+    target_link_libraries(test_den_worker_asm_w32 PRIVATE aminds_machine_cores_d32 Threads::Threads)
+    target_link_libraries(test_den_worker_asm_w32_at256 PRIVATE aminds_machine_cores Threads::Threads)
+    target_compile_definitions(test_den_worker_asm_w32 PRIVATE R0542_AT256_EXE="$<TARGET_FILE:test_den_worker_asm_w32_at256>")
+    add_dependencies(test_den_worker_asm_w32 test_den_worker_asm_w32_at256)
+else()
+    add_executable(test_den_worker_asm_w32 ${R0542_TESTS}/test_den_worker_asm_w32.c)
+    add_executable(test_den_worker_asm_w32_at256 ${R0542_TESTS}/test_den_worker_asm_w32.c)
+endif()
+add_test(NAME r0542_a1_den_worker_asm_w32 COMMAND test_den_worker_asm_w32)
+add_test(NAME r0542_a1_fw_hold_mutants COMMAND bash ${R0542_TESTS}/mutate_fw_hold.sh)
 # R0542 Part B (ADR-0081 D10.9; SPEC 6.4): the K instrument's core-0 half - the board's own board_cores.c compiled as the K image
 # (AM_CORES, AM_CORES_SWITCH) with BOARD_CORES_HOST_SEAM (the test supplies the hardware reads, the K and ee cells and uart0_puts); no
 # machine library (am_cores_wait_name is stubbed by the test, as on no board). Its six mutants: mutate_k_instrument.sh.
@@ -4510,6 +4560,10 @@ add_custom_target(verify
     COMMAND bash ${R0542_TESTS}/check_cores_options.sh
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0542 the real assembly worker on an aarch64 host - T-FA inputs and State of the Art with the neutral, forced-wait and K bodies, rule 8, the S-field mutant, ADR-0081 D2..."
     COMMAND $<TARGET_FILE:test_den_worker_asm>
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0542 A1 the W image depth 32 and the hold on the host - the real assembly worker, 3,100 fields, fqw and wws above 0, the necessity at depth 256, the deadline hook, ADR-0081 Amendment A1 D21.4..."
+    COMMAND $<TARGET_FILE:test_den_worker_asm_w32>
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0542 A1 mutate_fw_hold.sh - the hold removed, its time bound removed, the moved test removed, the depth range, the W define and token, the readers and the grammar..."
+    COMMAND bash ${R0542_TESTS}/mutate_fw_hold.sh
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0542 row 7c mutants - the cores view of row 17 against eight mutants, ADR-0081 D17.6..."
     COMMAND bash ${R0542_TESTS}/mutate_observation_7c.sh
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0542 the BF routine against the exporter on_line, ADR-0081 D8.6..."
@@ -4653,4 +4707,5 @@ add_custom_target(verify
             test_irq_copper test_irq_copper_ref test_cores_fa test_cores_layout test_cores_queue test_cores_queue_check test_cores_merge test_cores_reset test_cores_stall test_cores_teardown test_cores_mark test_cores_sinks test_cores_switch test_cores_live test_cores_live_outline test_cores_live_plain test_cores_live_tsan test_cores_teardown_tsan test_cores_wake_lat
             test_lost_pred test_lost_pred_ref test_lost_run test_lost_run_ref
             test_bf_routine test_cores_bf_e2e test_den_worker_asm refexport_new oracle test_k_instrument
+            test_den_worker_asm_w32 test_den_worker_asm_w32_at256
 )

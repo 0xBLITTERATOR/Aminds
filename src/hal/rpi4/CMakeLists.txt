@@ -273,7 +273,7 @@ message(STATUS "R0536 barrier instrument: ${AMINDS_SMP_BARRIER}")
 # ------------------------------------------------------------------
 option(AMINDS_SMP_CORES "R0542 (ADR-0081 D6): Denise's replay on core 1 - the machine built with AM_CORES, core 1 running the worker (needs AMINDS_SMP and AMINDS_KICKSTART_ROM; OFF = byte-identical images)" OFF)
 option(AMINDS_CORES_K "R0542 (ADR-0081 D6, D10): the tripwire image's instrument - the class switch, the PMU pair on core 1, the [CK] lines (needs AMINDS_SMP_CORES and AMINDS_KICKSTART_ROM; refused with AMINDS_BOARD_HASH)" OFF)
-option(AMINDS_CORES_FORCE_WAIT "R0542 (ADR-0081 D13): the forced-wait image - a fixed-LFSR delay of lfsr % 4,697 ticks before each step call on core 1 (needs AMINDS_SMP_CORES and AMINDS_BOARD_HASH; refused with AMINDS_CORES_K)" OFF)
+option(AMINDS_CORES_FORCE_WAIT "R0542 (ADR-0081 D13): the forced-wait image - a fixed-LFSR delay of lfsr % 4,697 ticks before each step call on core 1, and (R0542 A1, ADR-0081 Amendment A1 D18-D19) the hold before it and a working depth of 32 (needs AMINDS_SMP_CORES and AMINDS_BOARD_HASH; refused with AMINDS_CORES_K)" OFF)
 
 # R0510-B: the vblank-aligned deferred flip. WITHDRAWN AS DEFAULT after the
 # 2026-10-02 sitting (release document: every resync waited a whole period,
@@ -355,6 +355,9 @@ if(AMINDS_SMP)
         endif()
         if(AMINDS_CORES_FORCE_WAIT)
             string(APPEND _img_cfg " cores-fw=on")
+            # R0542 A1 (ADR-0081 Amendment A1 D21.2, RATIFIED by Francesco 2026-10-12): the W image says its working depth; after cores-fw=on,
+            # before board-hash=on (board_compare.sh reads the id after "board-hash=on id="); the same condition defines AM_DEN_DEPTH below
+            string(APPEND _img_cfg " cores-depth=32")
         endif()
     endif()
 endif()
@@ -639,6 +642,9 @@ if(AMINDS_SMP_CORES)
     endif()
     if(AMINDS_CORES_FORCE_WAIT)
         add_compile_definitions(AM_CORES_FORCE_WAIT=1)
+        # R0542 A1 (ADR-0081 Amendment A1 D18.2, RATIFIED by Francesco 2026-10-12): the W image runs the record queue at a working depth of 32
+        # of the 256-slot array, defined on EVERY unit of the image (the machine sources and the wrapper: one value of the macro in the image)
+        add_compile_definitions(AM_DEN_DEPTH=32u)
     endif()
     if(AMINDS_CORES_K)
         # R0542 Part B (ADR-0081 D6.1, D10; SPEC 4.1): AM_CORES_SWITCH marks the K image - the machine's class switch
