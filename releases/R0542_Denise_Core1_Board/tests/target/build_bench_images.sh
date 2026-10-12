@@ -20,7 +20,8 @@
 # Checks, per image: the configure prints "R0542 cores: ON" (and FORCE_WAIT: ON for W only); the image holds ' smp-cores=on', H and W
 # ' board-hash=on id=<commit>' without -dirty, W alone ' cores-fw=on', none ' cores-k=on'; tests/check_den_worker.sh passes on the ELF and
 # its --selftest kills every mutant; and refexport_new --version prints the same identity. Prints, for the run sheet, each kernel8.img's
-# size and sha256, and writes them to <out-dir>/bench_images_r0542.txt (not committed).
+# size and sha256, and writes them to <out-dir>/build-r0542-cmp/bench_images_r0542.txt - inside a build-*/ directory, which git ignores:
+# nothing is written to the out-dir itself but the build-r0542-* directories and their build-r0542-*.log files (also ignored).
 # Usage:  bash build_bench_images.sh <commit> [out-dir]     (out-dir defaults to the repository root, where build-*/ is ignored by git)
 set -u
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -92,6 +93,6 @@ XID="$("${D}/refexport_new" --version 2>/dev/null | sed -n 's/^refexport id=//p'
     echo "R0542 sitting (b) images - commit ${COMMIT}; built $(date -u +%Y-%m-%dT%H:%M:%SZ); comparison tools in ${D}"
     echo "kind directory image-name bytes sha256"
     printf '%s' "${ROWS}"
-} | tee "${OUT}/bench_images_r0542.txt"
-[ "${FAIL}" -eq 0 ] && echo "BENCH IMAGES OK (written ${OUT}/bench_images_r0542.txt)" || echo "BENCH IMAGES: A CHECK FAILED"
+} | tee "${D}/bench_images_r0542.txt"
+[ "${FAIL}" -eq 0 ] && echo "BENCH IMAGES OK (written ${D}/bench_images_r0542.txt)" || echo "BENCH IMAGES: A CHECK FAILED"
 exit "${FAIL}"
