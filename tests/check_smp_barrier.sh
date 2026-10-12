@@ -532,8 +532,13 @@ SB_H = strip_comments(read(os.path.join(SRC, "smp_bar.h")))
 SB_S = strip_comments(read(os.path.join(SRC, "smp_bar_worker.S")))
 GUEST = strip_comments(read(os.path.join(SRC, "guest.c")))
 MAIN = strip_comments(read(os.path.join(SRC, "main.c")))
-PMU_C = strip_comments(read(os.path.join(SRC, "am_pmu_rpi4.c")))
-PMU_H = strip_comments(read(os.path.join(SRC, "am_pmu_rpi4.h")))
+# [Amended by ADR-0081 (R0542), RATIFIED by Francesco 2026-10-12 ("R0542: A-Q1 sì a tutti i gruppi; A-Q2 a; A-Q3 c."), D16, D10.5: B8 reads
+# am_pmu_rpi4.c and .h in their PRE-R0542 VIEW (tests/r0542_frozen_view.py's off_view, the AM_CORES* conditionals resolved OFF). R0542
+# Part B's K image needs core 0's field-end read, the same function under AM_CORES_SWITCH (SPEC 6.4: "cy = am_pmu_rpi4_cycles_sync()"),
+# defined a second time beside the worker pair; the two options are refused together (ADR-0081 D6.2 (2)), so an image has one. With the
+# option OFF the pin holds exactly as written: defined once, alone under #ifdef AMINDS_SMP_BARRIER.]
+PMU_C = strip_comments(_R0542.off_view(read(os.path.join(SRC, "am_pmu_rpi4.c"))))
+PMU_H = strip_comments(_R0542.off_view(read(os.path.join(SRC, "am_pmu_rpi4.h"))))
 CM = read(os.path.join(SRC, "CMakeLists.txt"))
 CMC = re.sub(r"(?m)#.*$", "", CM)
 inc = lambda t: [m.group(1) for m in re.finditer(r'#\s*include\s*[<"]([^>"]+)[>"]', t)]

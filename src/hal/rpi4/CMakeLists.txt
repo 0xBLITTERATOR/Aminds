@@ -626,12 +626,6 @@ endif()
 if(AMINDS_SMP_CORES AND AMINDS_VSYNC_ALIGN)                                    # (13)
     message(FATAL_ERROR "R0542: AMINDS_SMP_CORES=ON with AMINDS_VSYNC_ALIGN=ON is refused - a deferred flip on core 0 in an image whose class timing, hash or instrument is the thing sat; a combination nobody sits is not offered. Type -DAMINDS_VSYNC_ALIGN=OFF.")
 endif()
-if(AMINDS_CORES_K)
-    # R0542 Part A (ADR-0081 D15.1, SPEC 1.3): the K image's wrapper, PMU pair and instrument are Part B's commits B1-B4; until they land the
-    # option is declared (its refusals above are Part A's) and an accepted K configuration is refused here rather than built without them
-    # (a stale option must not silently do nothing). Part B removes this block.
-    message(FATAL_ERROR "R0542: AMINDS_CORES_K=ON is accepted by the refusals but the tripwire image is R0542 Part B (commits B1-B4), not built yet on this tree. Build C, H or W instead.")
-endif()
 if(AMINDS_SMP_CORES)
     # R0542 (ADR-0081 D6.1, D3.2; ADR-0080 D5.3): AM_CORES on every unit (the machine is the cores machine, 5,060,736 bytes), and
     # -mno-outline-atomics on every compile and on the link line, so that no C11 atomic becomes a call to an __aarch64_* helper the -nostdlib
@@ -645,6 +639,11 @@ if(AMINDS_SMP_CORES)
     endif()
     if(AMINDS_CORES_FORCE_WAIT)
         add_compile_definitions(AM_CORES_FORCE_WAIT=1)
+    endif()
+    if(AMINDS_CORES_K)
+        # R0542 Part B (ADR-0081 D6.1, D10; SPEC 4.1): AM_CORES_SWITCH marks the K image - the machine's class switch
+        # (am_machine_cores_set_class), the stage's switch and field-end read, the PMU pair and the K instrument of board_cores.c.
+        add_compile_definitions(AM_CORES_SWITCH=1)
     endif()
 endif()
 message(STATUS "R0542 cores: ${AMINDS_SMP_CORES}, K: ${AMINDS_CORES_K}, FORCE_WAIT: ${AMINDS_CORES_FORCE_WAIT}")
@@ -784,11 +783,14 @@ if(AMINDS_SMP_CORES)
     # R0542 (ADR-0081 D2, D3, D17): the worker - the machine's am_cores.c compiled WITHOUT LTO (D3.2: the lock's exclusive pair then sits in
     # am_lock_take and am_lock_try alone, so W9 rule 7 is a fixed list; the precedent of smp_rpi4.c and smp_bar.c), the assembly loop
     # entered from smp_idle on core 1, its descriptor, the HAL printers of the cores stage and ONE wrapper unit: the forced-wait wrapper in W,
-    # the neutral one in C and H. No OFF image contains any of them.
+    # the K wrapper in K (R0542 Part B: it brackets each step call with the PMU pair and publishes the K cell), the neutral one in C and H.
+    # No OFF image contains any of them.
     target_sources(aminds_rpi4_boot PRIVATE ${AMINDS_ROOT}/src/machine/am_cores.c smp_den_worker.S smp_den_ctx.c board_cores.c)
     set_source_files_properties(${AMINDS_ROOT}/src/machine/am_cores.c PROPERTIES COMPILE_OPTIONS "-fno-lto")
     if(AMINDS_CORES_FORCE_WAIT)
         target_sources(aminds_rpi4_boot PRIVATE smp_den_worker_main_fw.c)
+    elseif(AMINDS_CORES_K)
+        target_sources(aminds_rpi4_boot PRIVATE smp_den_worker_main_k.c)
     else()
         target_sources(aminds_rpi4_boot PRIVATE smp_den_worker_main.c)
     endif()

@@ -13,8 +13,9 @@
 #   (9) CORES_K with AMINDS_BOARD_HASH      (10) FORCE_WAIT without CORES / without the hash / with CORES_K (each reachable form)
 #   (11) AMINDS_SMP with AMINDS_BOARD_HASH without CORES (the lift's one site; its text says what to type, R0542 included)
 #   (12) CORES with AMINDS_LAYOUT other than default                           (13) CORES with AMINDS_VSYNC_ALIGN=ON
-#   accepted: the default plain image; C; H; W. And, until R0542 Part B lands, an accepted K configuration is refused by Part A's
-#   placeholder (SPEC 1.3: the K image is commits B1-B4) - asserted, so the placeholder cannot outlive Part B unnoticed.
+#   accepted: the default plain image; C; H; W; and (R0542 Part B, which removed Part A's placeholder refusal of K) K, with
+#   AM_CORES_SWITCH. Each cores image compiles exactly its one wrapper unit: the neutral one in C and H, the forced-wait one in W, the K
+#   one in K.
 # Needs cmake and the Arm toolchain's file; exit 0 iff every case holds. Usage: bash check_cores_options.sh
 set -u
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -55,13 +56,19 @@ accepted() {   # accepted <label> <banner tokens to find in the cache's image co
         grep -q -- '-mno-outline-atomics' "${fm}" && grep -q -- '-mno-outline-atomics' "${lk}" || ok=0
         grep -qE -- '-fno-lto -MD -MT [^ ]*src/machine/am_cores\.c\.obj' "${X}/b/CMakeFiles/aminds_rpi4_boot.dir/build.make" || ok=0
         at="; -mno-outline-atomics on the compiles and the link, am_cores.c -fno-lto"
+        # R0542 Part B: exactly one wrapper unit, the kind's
+        local want_w="smp_den_worker_main.c" bm="${X}/b/CMakeFiles/aminds_rpi4_boot.dir/build.make" nw
+        case "${defs}" in *AM_CORES_FORCE_WAIT*) want_w="smp_den_worker_main_fw.c";; *AM_CORES_SWITCH*) want_w="smp_den_worker_main_k.c";; esac
+        nw=$(grep -oE 'smp_den_worker_main(_fw|_k)?\.c\.obj:' "${bm}" | sort -u | tr '\n' ' ')
+        [ "${nw}" = "${want_w}.obj: " ] || ok=0
+        at="${at}; the one wrapper ${want_w}"
     else
         grep -q -- '-mno-outline-atomics' "${fm}" "${lk}" && ok=0
     fi
     if [ "${ok}" -eq 1 ]; then echo "  [PASS] ${lab}: configures; banner [${cfgl#R0460 image name: r0542-opts }; definitions: ${defl:-none}${at}"
     else echo "  [FAIL] ${lab}: rc ${RC}; banner '${cfgl}'; definitions '${defl}' (want '${defs}', tokens ${toks})"; FAIL=1; fi
 }
-echo "=== R0542 check_cores_options.sh: the cores options, the thirteen refusals and the part-A matrix (ADR-0081 D6) ==="
+echo "=== R0542 check_cores_options.sh: the cores options, the thirteen refusals and the matrix C, H, W, K (ADR-0081 D6) ==="
 refused "(1) CORES without AMINDS_SMP" "R0542: AMINDS_SMP_CORES=ON needs AMINDS_SMP=ON" -DAMINDS_SMP=OFF -DAMINDS_SMP_CORES=ON "${R}"
 refused "(2) CORES with AMINDS_SMP_BARRIER" "R0542: AMINDS_SMP_CORES=ON with AMINDS_SMP_BARRIER=ON is refused" -DAMINDS_SMP_CORES=ON -DAMINDS_SMP_BARRIER=ON "${R}"
 refused "(3) CORES with AMINDS_SMP_FAULT_TEST" "R0542: AMINDS_SMP_CORES=ON with AMINDS_SMP_FAULT_TEST=ON is refused" -DAMINDS_SMP_CORES=ON -DAMINDS_SMP_FAULT_TEST=ON "${R}"
@@ -78,10 +85,10 @@ refused "(11) AMINDS_SMP with AMINDS_BOARD_HASH without CORES (the lift's site)"
 refused "(12) CORES with AMINDS_LAYOUT=pin" "R0542: AMINDS_SMP_CORES=ON with AMINDS_LAYOUT=pin is refused" -DAMINDS_SMP_CORES=ON -DAMINDS_LAYOUT=pin "${R}"
 refused "(12) CORES with AMINDS_LAYOUT=align64" "R0542: AMINDS_SMP_CORES=ON with AMINDS_LAYOUT=align64 is refused" -DAMINDS_SMP_CORES=ON -DAMINDS_LAYOUT=align64 "${R}"
 refused "(13) CORES with AMINDS_VSYNC_ALIGN=ON" "R0542: AMINDS_SMP_CORES=ON with AMINDS_VSYNC_ALIGN=ON is refused" -DAMINDS_SMP_CORES=ON -DAMINDS_VSYNC_ALIGN=ON "${R}"
-refused "K accepted by the refusals, refused by Part A's placeholder until Part B" "R0542: AMINDS_CORES_K=ON is accepted by the refusals but the tripwire image is R0542 Part B" -DAMINDS_SMP_CORES=ON -DAMINDS_CORES_K=ON "${R}"
 accepted "the default plain image" "smp=on -smp-cores=on -cores-fw=on -cores-k=on" "" --
 accepted "C (cores-plain)" "smp=on smp-cores=on -cores-fw=on -cores-k=on" "AM_CORES=1 " -- -DAMINDS_SMP_CORES=ON "${R}"
 accepted "H (hash-cores)" "smp=on smp-cores=on -cores-fw=on -cores-k=on" "AM_CORES=1 AM_CORES_FRAME_HASH=1 " -- -DAMINDS_SMP_CORES=ON -DAMINDS_BOARD_HASH=ON "${R}"
 accepted "W (forced-wait)" "smp=on smp-cores=on cores-fw=on -cores-k=on" "AM_CORES=1 AM_CORES_FORCE_WAIT=1 AM_CORES_FRAME_HASH=1 " -- -DAMINDS_SMP_CORES=ON -DAMINDS_BOARD_HASH=ON -DAMINDS_CORES_FORCE_WAIT=ON "${R}"
+accepted "K (tripwire; R0542 Part B)" "smp=on smp-cores=on -cores-fw=on cores-k=on -board-hash=on" "AM_CORES=1 AM_CORES_SWITCH=1 " -- -DAMINDS_SMP_CORES=ON -DAMINDS_CORES_K=ON "${R}"
 echo "check_cores_options: ${N} configurations, $([ "${FAIL}" -eq 0 ] && echo 'every one as declared' || echo 'FAILURES above')"
 exit "${FAIL}"

@@ -41,13 +41,27 @@ void board_cores_status_print(const board_cores_obs_t *o);
 #endif
 
 #ifdef AM_CORES_SWITCH
-/* R0542 Part B (ADR-0081 D10, SPEC 6.4; commit B2): the K image's class table, its refusal line, the field-end read, the [CK] block and
- * the taint. Declared here because the stage's K wiring (SPEC 5.5.2 item 5) is part of the stage wiring of commit A5; defined in Part B,
- * when AMINDS_CORES_K stops being refused at configure. No Part A image defines AM_CORES_SWITCH. */
-int  board_cores_k_class(uint64_t watch_fields);                               /* "SSPSSPSSPSSPPPPP"[k % 16] == 'P' */
-void board_cores_k_class_fatal(uint64_t watch_fields);                         /* FATAL cores-class refused class=<P|S> field=N */
-void board_cores_k_field_end(const board_cores_obs_t *o, uint64_t watch_fields);
-void board_cores_k_status(const board_cores_obs_t *o);
+/* R0542 Part B (ADR-0081 D10, D11, D12; SPEC 5.2, 6.3-6.6): THE TRIPWIRE IMAGE'S INSTRUMENT, core 0's half (core 1's is the K wrapper and
+ * the PMU pair). Declared in Part A because the stage's K wiring (SPEC 5.5.2 item 5) is part of the stage wiring of commit A5.
+ *   board_cores_k_class(k)          the class of the interval that begins at the read that makes watch.fields == k: "SSPSSPSSPSSPPPPP"[k %
+ *                                   16] == 'P' (ADR-0079 D5.3; ADR-0081 D10.1)
+ *   board_cores_k_class_fatal(k)    `FATAL cores-class refused class=<P|S> field=<k>` - a non-stall refusal of the switch, an instrument stop
+ *   board_cores_k_field_end(o, k, s) the field-end read (D10.5), after on_field: PMCCNTR (isb-synchronised), CNTPCT, core 0's six events,
+ *                                   the copied wait counters and pub / replayed_serial, core 1's wake counter and the ee cell; the
+ *                                   differences from the previous read are the interval that ends, charged to the class that ended, and
+ *                                   added to that class's window accumulators only if the interval is COUNTED (D10.6: no print inside it
+ *                                   or in the 31 before it, tested here, before the decrement; the first interval is never counted). s is
+ *                                   the line watch's serial: an interval's lines are its serial difference (R0536's way, ADR-0079 D5.2).
+ *   board_cores_k_status(o, t)      after the status line's newline: the three [CK] lines of the window labelled t (P, S, core 1) and, at
+ *                                   t = 200, the [CH] line (the pooled P histogram of the windows 185-200); it taints and resets the window
+ *   board_cores_k_taint()           any other print of the loop: the interval it falls in and the 31 after are not counted (D10.6)
+ * The watch serial of board_cores_k_field_end and the t of board_cores_k_status are additions to SPEC 5.5.1's signatures (R0542 Gate 3
+ * part B, recorded): D10.5 counts an interval's lines as the watch's serial difference and D7.3 labels each [CK] line with its status
+ * line's t; neither is a machine word (the stage's own loop locals: the watch's baseline and the label it has just printed). */
+int  board_cores_k_class(uint64_t watch_fields);
+void board_cores_k_class_fatal(uint64_t watch_fields);
+void board_cores_k_field_end(const board_cores_obs_t *o, uint64_t watch_fields, uint64_t watch_serial);
+void board_cores_k_status(const board_cores_obs_t *o, uint64_t t);
 void board_cores_k_taint(void);
 #endif
 

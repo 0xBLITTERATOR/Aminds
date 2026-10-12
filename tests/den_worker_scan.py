@@ -35,6 +35,10 @@ LSE = re.compile(r"^(casp?|swp|ld(add|clr|eor|set|smax|smin|umax|umin)|st(add|cl
 WIN_LO, WIN_HI = 0xFE000000, 0xFFFFFFFF                                    # mmu.h:69 MMU_DEVICE_BASE (N7), to the top of 32 bits
 WRAPPERS = {"C": "smp_den_worker_main.c", "H": "smp_den_worker_main.c", "W": "smp_den_worker_main_fw.c", "K": "smp_den_worker_main_k.c"}
 ALL_WRAPPERS = ["smp_den_worker_main.c", "smp_den_worker_main_fw.c", "smp_den_worker_main_k.c"]
+# R0542 Part B (ADR-0081 D3.1, C6; SPEC 3.1): the K cell's header holds the K wrapper's helpers (k_accumulate, k_publish, k_ee_inc), so
+# rule 9 reads it as part of the K wrapper's sources: the C library's freestanding headers only, no device name, no mrs/msr text, and every
+# function it defines static inline __attribute__((always_inline)) (it defines no smp_den_worker_main)
+K_HEADER = "smp_den_k.h"
 INS = re.compile(r"^\s*([0-9a-f]+):\s+([0-9a-f]{8})\s+(\S+)\s*(.*)$")
 SYM = re.compile(r"^([0-9a-f]{16}) <(.+)>:$")
 TGT = re.compile(r"\b([0-9a-f]+) <([^>+]+)(\+0x[0-9a-f]+)?>")
@@ -283,24 +287,26 @@ def strip_c(t):
 def source_rules(src_root, kind, texts=None):
     bad = []
     d = os.path.join(src_root, "src/hal/rpi4")
-    names = ALL_WRAPPERS if texts is None else list(texts)
+    names = ALL_WRAPPERS + [K_HEADER] if texts is None else list(texts)
     for w in names:
         if texts is not None:
             raw = texts[w]
         else:
             p = os.path.join(d, w)
             if not os.path.exists(p):
-                if w == WRAPPERS.get(kind):
-                    bad.append("%s (this image's wrapper) does not exist" % w)
+                if w == WRAPPERS.get(kind) or (w == K_HEADER and kind == "K"):
+                    bad.append("%s (this image's wrapper%s) does not exist" % (w, "'s header" if w == K_HEADER else ""))
                 continue
             raw = open(p, encoding="utf-8", errors="replace").read()
         code = strip_c(raw)
-        allowed = {"<stdint.h>", "<stddef.h>"} | ({'"smp_den_k.h"', '"am_pmu_rpi4.h"'} if w.endswith("_k.c") else set())
+        allowed = {"<stdint.h>", "<stddef.h>"} | ({'"smp_den_k.h"', '"am_pmu_rpi4.h"'} if w.endswith("_k.c") else set()) | \
+                  ({"<stdatomic.h>"} if w == K_HEADER else set())
         for inc in re.findall(r'^\s*#\s*include\s*([<"][^>"]+[>"])', code, flags=re.M):
-            if inc not in allowed and not re.match(r'^"aminds/[\w]+\.h"$', inc):
+            if inc not in allowed and (w == K_HEADER or not re.match(r'^"aminds/[\w]+\.h"$', inc)):
                 bad.append("%s includes %s (W4's set: <stdint.h>, <stddef.h>, the machine's headers%s)" % (w, inc, "; smp_den_k.h and the pair's am_pmu_rpi4.h in K" if w.endswith("_k.c") else ""))
         noquote = re.sub(r'"(?:\\.|[^"\\\n])*"', '""', code)
-        names_bad = re.findall(r"\b(uart0_\w+|am_fb_\w+|am_audio_\w+|am_storage_\w+|am_sd_\w+|mmu_\w+|MMU_\w+|am_pmu_\w+|pm\w+_el[0-3])\b", code)
+        # names, outside string literals (R0542 Part B: the K wrapper's #include "am_pmu_rpi4.h" is the include rule's to judge, not a name)
+        names_bad = re.findall(r"\b(uart0_\w+|am_fb_\w+|am_audio_\w+|am_storage_\w+|am_sd_\w+|mmu_\w+|MMU_\w+|am_pmu_\w+|pm\w+_el[0-3])\b", noquote)
         if w.endswith("_k.c"):
             names_bad = [n for n in names_bad if n not in ALLOW_K and n != "am_pmu_worker_delta_t"]
         if names_bad:
@@ -308,7 +314,7 @@ def source_rules(src_root, kind, texts=None):
         n_any = len(re.findall(r"\b(?:mrs|msr)\b", code))
         mrs_regs = re.findall(r"\bmrs\s+%?\w+\s*,\s*(\w+)", code)
         msr_regs = re.findall(r"\bmsr\s+(\w+)", code)
-        if w.endswith("_k.c"):
+        if w.endswith("_k.c") or w == K_HEADER:
             if n_any:
                 bad.append("%s (the K wrapper) holds mrs/msr text: it calls the pair, it names no register" % w)
         elif n_any != len(mrs_regs) + len(msr_regs) or msr_regs or any(r != "cntpct_el0" for r in mrs_regs):
@@ -396,7 +402,7 @@ def selftest(dis, nm, elf, kind, src_root):
         raise SystemExit("selftest: am_denise_replay is not in the image")
     W = "smp_den_worker_main"
     srcd = os.path.join(src_root, "src/hal/rpi4")
-    wsrc = {w: open(os.path.join(srcd, w), encoding="utf-8").read() for w in ALL_WRAPPERS if os.path.exists(os.path.join(srcd, w))}
+    wsrc = {w: open(os.path.join(srcd, w), encoding="utf-8").read() for w in ALL_WRAPPERS + [K_HEADER] if os.path.exists(os.path.join(srcd, w))}
     mine = WRAPPERS[kind] if WRAPPERS[kind] in wsrc else "smp_den_worker_main.c"
     def swap_loop(d, a, b):
         return d.replace(a, b, 1) if a in d else (_ for _ in ()).throw(SystemExit("selftest: anchor %r missing" % a))
@@ -425,6 +431,9 @@ def selftest(dis, nm, elf, kind, src_root):
         ('an #include "uart0.h" in a wrapper', "9", "CHWK", None, None, lambda t: dict(t, **{mine: t[mine].replace('#include "aminds/am_cores.h"', '#include "aminds/am_cores.h"\n#include "uart0.h"', 1)})),
         ("mrs text in the K wrapper", "9", "CHWK", None, None, lambda t: dict(t, **{"smp_den_worker_main_k.c": t.get("smp_den_worker_main_k.c", "#include <stdint.h>\nvoid smp_den_worker_main(void *c) { (void)c; }\n") + "\nstatic inline __attribute__((always_inline)) unsigned long rd(void) { unsigned long v; __asm__ volatile(\"mrs %0, pmccntr_el0\" : \"=r\"(v)); return v; }\n"})),
         ("a helper without the attribute", "9", "CHWK", None, None, lambda t: dict(t, **{mine: t[mine] + "\nstatic unsigned helper_r0542(unsigned x)\n{\n    return x + 1u;\n}\n"})),
+        # R0542 Part B: the K wrapper's helpers live in smp_den_k.h, which rule 9 reads with the K wrapper
+        ("a K-cell helper in smp_den_k.h without the attribute", "9", "K", None, None, lambda t: dict(t, **{K_HEADER: t[K_HEADER].replace("static inline __attribute__((always_inline)) void k_ee_inc(void)", "static inline void k_ee_inc(void)", 1)})),
+        ('an #include "uart0.h" in smp_den_k.h', "9", "K", None, None, lambda t: dict(t, **{K_HEADER: t[K_HEADER].replace("#include <stdatomic.h>", "#include <stdatomic.h>\n#include \"uart0.h\"", 1)})),
     ]
     fails = 0
     base_v, _ = scan(dis, nm, elf, kind, src_root)

@@ -3844,8 +3844,11 @@ if(CMAKE_SYSTEM_PROCESSOR MATCHES "^(aarch64|arm64|ARM64)$")
     file(WRITE ${_r0542_gen}/smp_den_worker_main_fw_host.c "${_r0542_fw}")
     set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${CMAKE_SOURCE_DIR}/src/hal/rpi4/smp_den_worker.S ${CMAKE_SOURCE_DIR}/src/hal/rpi4/smp_den_worker_main_fw.c)
     add_executable(test_den_worker_asm ${R0542_TESTS}/test_den_worker_asm.c ${CMAKE_SOURCE_DIR}/src/hal/rpi4/smp_den_worker.S ${_r0542_gen}/smp_den_worker_bne.S
-                   ${CMAKE_SOURCE_DIR}/src/hal/rpi4/smp_den_ctx.c ${CMAKE_SOURCE_DIR}/src/hal/rpi4/smp_den_worker_main.c ${_r0542_gen}/smp_den_worker_main_fw_host.c)
+                   ${CMAKE_SOURCE_DIR}/src/hal/rpi4/smp_den_ctx.c ${CMAKE_SOURCE_DIR}/src/hal/rpi4/smp_den_worker_main.c ${_r0542_gen}/smp_den_worker_main_fw_host.c
+                   ${CMAKE_SOURCE_DIR}/src/hal/rpi4/smp_den_worker_main_k.c)
     set_source_files_properties(${CMAKE_SOURCE_DIR}/src/hal/rpi4/smp_den_worker_main.c PROPERTIES COMPILE_DEFINITIONS "smp_den_worker_main=den_body_neutral")
+    # R0542 Part B (N9): the real K wrapper, its entry renamed, with AM_CORES_SWITCH for am_pmu_rpi4.h's pair (stubbed by the test)
+    set_source_files_properties(${CMAKE_SOURCE_DIR}/src/hal/rpi4/smp_den_worker_main_k.c PROPERTIES COMPILE_DEFINITIONS "smp_den_worker_main=den_body_k;AM_CORES_SWITCH=1")
     set_source_files_properties(${_r0542_gen}/smp_den_worker_main_fw_host.c PROPERTIES COMPILE_DEFINITIONS "smp_den_worker_main=den_body_fw")
     target_include_directories(test_den_worker_asm PRIVATE ${CMAKE_SOURCE_DIR}/src/hal/rpi4 ${R0528_TESTS} ${R0541_TESTS})
     target_link_libraries(test_den_worker_asm PRIVATE aminds_machine_cores Threads::Threads)
@@ -3853,6 +3856,16 @@ else()
     add_executable(test_den_worker_asm ${R0542_TESTS}/test_den_worker_asm.c)
 endif()
 add_test(NAME r0542_den_worker_asm COMMAND test_den_worker_asm)
+# R0542 Part B (ADR-0081 D10.9; SPEC 6.4): the K instrument's core-0 half - the board's own board_cores.c compiled as the K image
+# (AM_CORES, AM_CORES_SWITCH) with BOARD_CORES_HOST_SEAM (the test supplies the hardware reads, the K and ee cells and uart0_puts); no
+# machine library (am_cores_wait_name is stubbed by the test, as on no board). Its six mutants: mutate_k_instrument.sh.
+add_executable(test_k_instrument ${R0542_TESTS}/test_k_instrument.c src/hal/rpi4/board_cores.c)
+target_include_directories(test_k_instrument PRIVATE include src/hal/rpi4)
+target_compile_definitions(test_k_instrument PRIVATE AM_CORES=1 AM_CORES_SWITCH=1 BOARD_CORES_HOST_SEAM=1)
+add_test(NAME r0542_k_instrument COMMAND test_k_instrument)
+add_test(NAME r0542_k_instrument_mutants COMMAND bash ${R0542_TESTS}/mutate_k_instrument.sh)
+add_test(NAME r0542_cores_board_structure COMMAND bash ${CMAKE_SOURCE_DIR}/tests/check_cores_board_structure.sh)
+add_test(NAME r0542_cores_board_structure_selftest COMMAND bash ${CMAKE_SOURCE_DIR}/tests/check_cores_board_structure.sh --selftest)
 add_test(NAME display_window COMMAND test_display_window)
 add_test(NAME sd_rpi4 COMMAND test_sd_rpi4)
 add_test(NAME sha256 COMMAND test_sha256)
@@ -4493,9 +4506,9 @@ add_custom_target(verify
     COMMAND bash ${CMAKE_SOURCE_DIR}/tests/check_cores_structure.sh --selftest
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0541 mutate_cores.sh - the 25 mutants of ADR-0080 D13 on a scratch copy of the tree, each killed by its test..."
     COMMAND bash ${R0541_TESTS}/mutate_cores.sh
-    COMMAND ${CMAKE_COMMAND} -E echo "Running R0542 the cores options - the thirteen refusals and the part A matrix configured, ADR-0081 D6..."
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0542 the cores options - the thirteen refusals and the matrix C, H, W, K configured, ADR-0081 D6..."
     COMMAND bash ${R0542_TESTS}/check_cores_options.sh
-    COMMAND ${CMAKE_COMMAND} -E echo "Running R0542 the real assembly worker on an aarch64 host - T-FA inputs and State of the Art with the neutral and forced-wait bodies, rule 8, the S-field mutant, ADR-0081 D2..."
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0542 the real assembly worker on an aarch64 host - T-FA inputs and State of the Art with the neutral, forced-wait and K bodies, rule 8, the S-field mutant, ADR-0081 D2..."
     COMMAND $<TARGET_FILE:test_den_worker_asm>
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0542 row 7c mutants - the cores view of row 17 against eight mutants, ADR-0081 D17.6..."
     COMMAND bash ${R0542_TESTS}/mutate_observation_7c.sh
@@ -4507,10 +4520,17 @@ add_custom_target(verify
     COMMAND $<TARGET_FILE:test_cores_bf_e2e>
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0542 mutate_bf.sh - the mutants of the BF tests, two declared equivalents counted apart..."
     COMMAND bash ${R0542_TESTS}/mutate_bf.sh
-    COMMAND ${CMAKE_COMMAND} -E echo "Running R0542 the cores capture grammar selftest - the H and W parts, ADR-0081 D7..."
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0542 the cores capture grammar selftest - the H, W and K parts, the t=60 status line, ADR-0081 D7..."
     COMMAND bash ${CMAKE_SOURCE_DIR}/tests/check_cores_log_grammar.sh --selftest
-    COMMAND ${CMAKE_COMMAND} -E echo "Running R0542 the sitting b rule selftest - A-Q3 c, the second reader agreeing, ADR-0081 D14..."
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0542 the sitting b and c rules selftest - A-Q3 c, the tripwire's windows, the second readers agreeing, ADR-0081 D14..."
     COMMAND python3 -I -B ${R0542_TESTS}/cores_sitting_rule.py --selftest
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0542 Part B the K instrument on synthetic reads - the interval, the taint, the classes, the K cell's reader, the pooled histogram, ADR-0081 D10.9..."
+    COMMAND $<TARGET_FILE:test_k_instrument>
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0542 Part B mutate_k_instrument.sh - the six mutants of the K instrument's test..."
+    COMMAND bash ${R0542_TESTS}/mutate_k_instrument.sh
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0542 Part B the cores board structure - the wiring, the loop's prints, the image kinds, the token table, the pair noinline, ADR-0081 D10.6-D10.7, D17..."
+    COMMAND bash ${CMAKE_SOURCE_DIR}/tests/check_cores_board_structure.sh
+    COMMAND bash ${CMAKE_SOURCE_DIR}/tests/check_cores_board_structure.sh --selftest
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0461 display window - the presented rectangle vs the model own gate, ADR-0058 D7..."
     COMMAND $<TARGET_FILE:test_display_window>
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0461 window single-spelling check - the four numbers live once, in am_chipset.h..."
@@ -4632,5 +4652,5 @@ add_custom_target(verify
             test_irq_level test_irq_level_ref test_irq_chain test_irq_chain_ref
             test_irq_copper test_irq_copper_ref test_cores_fa test_cores_layout test_cores_queue test_cores_queue_check test_cores_merge test_cores_reset test_cores_stall test_cores_teardown test_cores_mark test_cores_sinks test_cores_switch test_cores_live test_cores_live_outline test_cores_live_plain test_cores_live_tsan test_cores_teardown_tsan test_cores_wake_lat
             test_lost_pred test_lost_pred_ref test_lost_run test_lost_run_ref
-            test_bf_routine test_cores_bf_e2e test_den_worker_asm refexport_new oracle
+            test_bf_routine test_cores_bf_e2e test_den_worker_asm refexport_new oracle test_k_instrument
 )

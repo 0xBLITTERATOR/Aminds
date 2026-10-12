@@ -1060,7 +1060,7 @@ int guest_run_kickstart(am_machine_t *m,
                         o.wws = m->bus.wait_spun[AM_CORES_W_WRAP];
                         o.fqt = m->bus.fqw_t; o.wwt = m->bus.ww_t; o.mwt = m->bus.mw_t;
                         o.pub = m->cores.P.pub; o.repl = m->denise.replayed_serial;
-                        board_cores_k_field_end(&o, watch.fields);
+                        board_cores_k_field_end(&o, watch.fields, watch.serial);   /* the watch's serial: the interval's lines (D10.5) */
                     }
 #endif
                 } else if (on_boundary != NULL) {
@@ -1323,7 +1323,7 @@ int guest_run_kickstart(am_machine_t *m,
                 board_cores_status_print(&o);
                 uart0_puts("\n");
 #ifdef AM_CORES_SWITCH
-                board_cores_k_status(&o);   /* SPEC 5.5.2 item 4 (R0542 Part B): after the newline, the three [CK] lines, and [CH] at t = 200 */
+                board_cores_k_status(&o, next_status / (uint64_t)AM_TIMING_CCK_HZ_PAL);   /* SPEC 5.5.2 item 4 (R0542 Part B): after the newline, the three [CK] lines of the window labelled t - the same value the line printed (R0454) - and [CH] at t = 200 */
 #endif
             }
 #else

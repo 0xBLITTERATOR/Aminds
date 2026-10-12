@@ -6,7 +6,8 @@
  * entry renamed (-Dsmp_den_worker_main=...) so that this file's smp_den_worker_main - the symbol the assembly's one bl reaches - can call
  * either. The forced-wait unit is compiled from a configure-time copy in which `cntpct_el0` is replaced by `cntvct_el0` and nothing else:
  * EL0 may not read the physical counter on this host (SIGILL, observed at Gate 3), the virtual counter runs at the same frequency; the
- * substitution is the build's (CMakeLists.txt, R0542 block) and counted there. The K body is Part B's (its PMU pair stubbed then).
+ * substitution is the build's (CMakeLists.txt, R0542 block) and counted there. R0542 Part B (N9): and the real K wrapper smp_den_worker_main_k.c,
+ * compiled with its entry renamed (den_body_k) and the PMU pair stubbed here; after each K run the K cell must hold every replay.
  *
  * The worker thread enters the assembly as core 1 enters it from smp_idle: x22 = 0 (the stack index), x26 = a scratch late area (its
  * SMP_L_WAKES word counts the wakes), sp = the top of g_smp_stack's slice - here a 1 MiB host array, so the stack paint (from the slice's
@@ -29,6 +30,7 @@
  */
 #define _GNU_SOURCE
 #include <stdio.h>
+#define AM_CORES_SWITCH 1   /* R0542 Part B: am_pmu_rpi4.h's worker pair and its delta (the K body's stubs below); no layout depends on it */
 #if !defined(__aarch64__)
 int main(void) { puts("SKIPPED: not an aarch64 host - the real assembly worker runs on the board only (R-HOST-ASM)"); return 0; }
 #else
@@ -37,6 +39,8 @@ int main(void) { puts("SKIPPED: not an aarch64 host - the real assembly worker r
 #include "aminds/am_denise.h"
 #include "smp_den_ctx.h"
 #include "smp_layout.h"
+#include "am_pmu_rpi4.h"
+#include "smp_den_k.h"
 #include <pthread.h>
 #include <sched.h>
 #include <stdatomic.h>
@@ -50,8 +54,25 @@ void smp_den_worker(void);
 void smp_den_worker_bne(void);
 void den_body_neutral(am_cores_t *c);
 void den_body_fw(am_cores_t *c);
+void den_body_k(am_cores_t *c);
 
-enum { BODY_NEUTRAL = 0, BODY_FW = 1, BODY_COUNT = 2 };
+/* R0542 Part B (N9): the K body runs with the PMU pair STUBBED by host functions of the same names - the bracket's ticks from the virtual
+ * counter (EL0 may read it; the physical one traps on this host), cycles a fixed multiple, no events, the probe "ok". The real pair programs
+ * core 1's PMU on the board only (R-PMU-CORE1). Core 1's thread is the only caller, so the bracket's start is a plain static. */
+static uint64_t g_stub_t0;
+static uint64_t stub_cnt(void) { uint64_t v; __asm__ volatile("isb\n\tmrs %0, cntvct_el0" : "=r"(v) :: "memory"); return v; }
+__attribute__((noinline)) void am_pmu_rpi4_worker_begin(void) { g_stub_t0 = stub_cnt(); }
+__attribute__((noinline)) int am_pmu_rpi4_worker_read(am_pmu_worker_delta_t *d)
+{
+    unsigned i;
+    d->ticks = stub_cnt() - g_stub_t0;
+    d->cycles = d->ticks * 28u;
+    for (i = 0; i < AM_PMU_WORKER_EVENTS; i++) d->ev[i] = 0u;
+    d->pmceid0 = 0x7FFF0F3Fu;
+    return 1;
+}
+
+enum { BODY_NEUTRAL = 0, BODY_FW = 1, BODY_K = 2, BODY_COUNT = 3 };
 static int g_body;
 static _Atomic uint64_t g_calls;
 /* the symbol the assembly's one bl reaches: the wrapper body this scenario names */
@@ -61,6 +82,7 @@ void smp_den_worker_main(am_cores_t *c)
     atomic_fetch_add_explicit(&g_calls, 1u, memory_order_relaxed);
     if (g_body == BODY_NEUTRAL) den_body_neutral(c);
     else if (g_body == BODY_FW) den_body_fw(c);
+    else if (g_body == BODY_K) den_body_k(c);
     else (void)am_cores_worker_run(c);
 }
 
@@ -92,7 +114,7 @@ static am_present_log_t LOG;
 static unsigned char ROM[262144];
 static am_disk_medium_t MED;
 static hx_rec_t REC;
-typedef struct { uint64_t digest, chain, n_line, n_sample, nfl, fqw, ww, wws, mw, calls, wakes; int ok; } result_t;
+typedef struct { uint64_t digest, chain, n_line, n_sample, nfl, fqw, ww, wws, mw, calls, wakes, repl, k_replays, k_ee, k_hist, k_bticks; uint32_t k_probe, k_pm; int ok, k_seq_even; } result_t;
 static int boot_input(int in)
 {
     if (in == 0) rom_run_b(ROM); else if (in == 1) rom_run_s(ROM); else if (in == 2) rom_parked(ROM);
@@ -102,7 +124,7 @@ static int boot_input(int in)
 static uint64_t fields_of(int in) { return in <= 2 ? 12u : 300u; }
 static void run_child(int in, int cores, int body, int fd)
 {
-    result_t r; size_t i; uint64_t steps = 0;
+    result_t r; size_t i; uint64_t steps = 0, repl0 = 0;
     memset(&r, 0, sizeof r);
     pin(0);
     hx_rec_init(&REC, 0);
@@ -116,6 +138,7 @@ static void run_child(int in, int cores, int body, int fd)
         if (!start_worker()) goto out;
         if (am_machine_cores_start(&M, &clk) != AM_OK) goto out;
         if (g_den_ctx.pub != (uint64_t)(uintptr_t)&M.cores.P.pub) goto out;   /* the monitored address is the word core 0 stores */
+        repl0 = atomic_load(&M.denise.replayed_serial);                       /* the replays before the start were core 0's, inline */
     }
     while (M.bus.fields_closed < fields_of(in) && steps < HX_STEP_CAP) {
         REC.step = steps;
@@ -134,6 +157,20 @@ static void run_child(int in, int cores, int body, int fd)
     r.chain = REC.chain; r.n_line = REC.n_line; r.n_sample = REC.n_sample; r.nfl = REC.nfl;
     r.fqw = M.bus.fqw; r.ww = M.bus.ww; r.wws = M.bus.wait_spun[AM_CORES_W_WRAP]; r.mw = M.bus.mw;
     r.calls = atomic_load(&g_calls); r.wakes = g_late[SMP_L_WAKES / 8];
+    r.repl = atomic_load(&M.denise.replayed_serial) - repl0;                  /* the replays since the start: core 1's */
+    if (cores && body == BODY_K) {   /* the K cell after the last run's publish (the worker publishes when its loop exits: wait for it, at most 1 s) */
+        int w; unsigned b;
+        struct timespec ms = { 0, 1000000 };
+        for (w = 0; w < 1000; w++) {
+            uint64_t s = atomic_load_explicit(&g_k_cell.seq, memory_order_acquire);
+            if ((s & 1u) == 0u && atomic_load_explicit(&g_k_cell.replays, memory_order_relaxed) == r.repl) break;
+            nanosleep(&ms, NULL);
+        }
+        r.k_seq_even = (atomic_load(&g_k_cell.seq) & 1u) == 0u;
+        r.k_replays = atomic_load(&g_k_cell.replays); r.k_ee = atomic_load(&g_k_ee.ee); r.k_bticks = atomic_load(&g_k_cell.bticks);
+        r.k_probe = atomic_load(&g_k_cell.probe); r.k_pm = atomic_load(&g_k_cell.pmceid0);
+        for (b = 0; b < K_HIST_BINS; b++) r.k_hist += atomic_load(&g_k_cell.hist[b]);
+    }
     r.ok = 1;
 out:
     if (write(fd, &r, sizeof r) != (ssize_t)sizeof r) _exit(3);
@@ -230,12 +267,17 @@ int main(void)
     for (in = 0; in < 4; in++) {
         result_t ser = child(in, 0, 0);
         HX_CHECK(ser.ok, "%s: the serial logged schedule (%llu F lines)", nm[in], (unsigned long long)ser.nfl);
-        for (body = BODY_NEUTRAL; body <= BODY_FW; body++) {
+        for (body = BODY_NEUTRAL; body <= BODY_K; body++) {
             result_t cor = child(in, 1, body);
             HX_CHECK(cor.ok && ser.ok && cor.digest == ser.digest && cor.chain == ser.chain && cor.n_line == ser.n_line && cor.n_sample == ser.n_sample && cor.nfl == ser.nfl,
                      "%s, the cores schedule with the real assembly worker and the %s body: every F line, the row chain and the counts equal the serial run's (%llu F lines; fqw %llu ww %llu wws %llu mw %llu; the C function called %llu times, %llu wakes)",
-                     nm[in], body == BODY_FW ? "forced-wait" : "neutral", (unsigned long long)cor.nfl, (unsigned long long)cor.fqw, (unsigned long long)cor.ww,
+                     nm[in], body == BODY_FW ? "forced-wait" : (body == BODY_K ? "K (pair stubbed)" : "neutral"), (unsigned long long)cor.nfl, (unsigned long long)cor.fqw, (unsigned long long)cor.ww,
                      (unsigned long long)cor.wws, (unsigned long long)cor.mw, (unsigned long long)cor.calls, (unsigned long long)cor.wakes);
+            if (body == BODY_K)
+                HX_CHECK(cor.ok && cor.k_seq_even && cor.k_replays == cor.repl && cor.k_hist == cor.repl && cor.k_ee == 0u && cor.k_probe == K_PROBE_OK && cor.k_pm == 0x7FFF0F3Fu,
+                         "%s, the K body: the K cell after the last publish - seq even, replays %llu = the replays since the start %llu (replayed_serial's advance), histogram total %llu, ee %llu (0: no empty entry with b.hi), probe ok, PMCEID0 handed over; busy ticks %llu",
+                         nm[in], (unsigned long long)cor.k_replays, (unsigned long long)cor.repl, (unsigned long long)cor.k_hist, (unsigned long long)cor.k_ee,
+                         (unsigned long long)cor.k_bticks);
         }
     }
     {

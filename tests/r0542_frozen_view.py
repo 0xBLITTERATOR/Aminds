@@ -17,7 +17,9 @@
 import hashlib, os, re, subprocess, tempfile
 
 DECLARED = {   # rel path -> sha256 of releases/R0542_Denise_Core1_Board/tests/host/declared/<rel with / as __>.patch
-    "src/hal/rpi4/CMakeLists.txt": "dfb697b43524df0afbdf6b2f0d185631f0260b2c6b3bbe79904d6296143dea06",
+    # R0542 Part B re-cut (the K image: Part A's placeholder refusal of AMINDS_CORES_K removed, AM_CORES_SWITCH defined for it, the K
+    # wrapper selected); Part A's pin was dfb697b43524df0afbdf6b2f0d185631f0260b2c6b3bbe79904d6296143dea06
+    "src/hal/rpi4/CMakeLists.txt": "670fa842ba90be16c115c65c84fef5d9d0c06386e99533cc583f6cd9a5e76b24",
     "tests/check_smp_release.sh": "22f6b94e99e6aab9753dfa8ef2bb7ffe85f8adc3c2e4f973ff2279bfa8a6d80d",
 }
 _COND = re.compile(r"^\s*#\s*(ifdef|ifndef|if|elif|else|endif)\b(.*)$")

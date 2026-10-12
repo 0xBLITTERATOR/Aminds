@@ -110,6 +110,134 @@ uint64_t am_pmu_rpi4_cycles_sync(void)
 }
 
 #endif
+#ifdef AM_CORES_SWITCH
+/*
+ * R0542 (ADR-0081 D5, D10.5, RATIFIED by Francesco 2026-10-12, "R0542: A-Q1 sì a tutti i gruppi; A-Q2 a; A-Q3 c."; SPEC 6.2) - the K
+ * image's pieces; the contract is in am_pmu_rpi4.h. Compiled only into the K image (AM_CORES_SWITCH).
+ *
+ * core 0's field-end read: the barrier image's read, the same asm (ADR-0075 D9); the barrier and cores options are refused together.
+ */
+uint64_t am_pmu_rpi4_cycles_sync(void)
+{
+    uint64_t v;
+
+    __asm__ volatile("isb\n\tmrs %0, pmccntr_el0\n\tisb" : "=r"(v) : : "memory");
+    return v;
+}
+
+/*
+ * THE WORKER PAIR, core 1 only. Its state is core 1's own: one 128-aligned block that core 0 never writes or reads (so it shares no cache
+ * line with core 0's g_wraps / g_cycle_flag / g_begun above, ADR-0079 D2.3's spacing), and the probe's 64 KiB buffer, also 128-aligned.
+ * Every helper is static inline always_inline: under -flto no other function remains for W9 rule 4 to find, and an always_inline that
+ * cannot be inlined is a compile error. No switch on a counter index (a jump table is a `br`, W9 rule 3): the six counters are named one
+ * by one.
+ */
+#define PMUW_FRESH 0u
+#define PMUW_OK    1u
+#define PMUW_VOID  2u
+#define PMUW_PROBE_BYTES 65536u
+#define PMUW_LINE        64u      /* the A72's cache line: one load per line streams the buffer */
+typedef struct pmuw_state {
+    _Alignas(128) uint32_t state;            /* PMUW_FRESH until the first begin, then PMUW_OK or PMUW_VOID */
+    uint32_t pmceid0;
+    uint64_t t0, c0;                          /* the open bracket: CNTPCT_EL0, PMCCNTR_EL0 */
+    uint32_t e0[AM_PMU_WORKER_EVENTS];        /* and the six counters */
+    uint64_t sink;                            /* the probe's loads land here, so they are not dead */
+} pmuw_state_t;
+_Static_assert(sizeof(pmuw_state_t) % 128u == 0u, "the worker pair's state must own its cache lines");
+static pmuw_state_t g_pmuw;
+static volatile uint8_t g_pmuw_probe[PMUW_PROBE_BYTES] __attribute__((aligned(128)));
+
+/* isb; CNTPCT_EL0, PMCCNTR_EL0, the six event counters; isb - one asm statement, so nothing is scheduled between the reads */
+static inline __attribute__((always_inline)) void pmuw_read(uint64_t *t, uint64_t *c, uint32_t e[AM_PMU_WORKER_EVENTS])
+{
+    uint64_t tk, cy, v0, v1, v2, v3, v4, v5;
+
+    __asm__ volatile("isb\n\t"
+                     "mrs %0, cntpct_el0\n\t"
+                     "mrs %1, pmccntr_el0\n\t"
+                     "mrs %2, pmevcntr0_el0\n\t"
+                     "mrs %3, pmevcntr1_el0\n\t"
+                     "mrs %4, pmevcntr2_el0\n\t"
+                     "mrs %5, pmevcntr3_el0\n\t"
+                     "mrs %6, pmevcntr4_el0\n\t"
+                     "mrs %7, pmevcntr5_el0\n\t"
+                     "isb"
+                     : "=&r"(tk), "=&r"(cy), "=&r"(v0), "=&r"(v1), "=&r"(v2), "=&r"(v3), "=&r"(v4), "=&r"(v5) : : "memory");
+    *t = tk;
+    *c = cy;
+    e[0] = (uint32_t)v0; e[1] = (uint32_t)v1; e[2] = (uint32_t)v2;
+    e[3] = (uint32_t)v3; e[4] = (uint32_t)v4; e[5] = (uint32_t)v5;
+}
+
+/* the programming sequence of am_pmu_rpi4_begin, on this core, with the write-side events; then the probe. Returns PMUW_OK or PMUW_VOID */
+static inline __attribute__((always_inline)) uint32_t pmuw_program_and_probe(void)
+{
+    uint64_t v, t, c0, c1;
+    uint32_t e0[AM_PMU_WORKER_EVENTS], e1[AM_PMU_WORKER_EVENTS];
+    uint64_t s = 0u;
+    unsigned i;
+
+    __asm__ volatile("mrs %0, pmcr_el0" : "=r"(v));
+    v &= ~(uint64_t)1u;                                                   /* E = 0: stop */
+    __asm__ volatile("msr pmcr_el0, %0" : : "r"(v) : "memory");
+    v = (uint64_t)AM_PMU_WEV_L1D_CACHE_REFILL; __asm__ volatile("msr pmevtyper0_el0, %0" : : "r"(v) : "memory");   /* P = U = 0 */
+    v = (uint64_t)AM_PMU_WEV_L1D_CACHE_WB;     __asm__ volatile("msr pmevtyper1_el0, %0" : : "r"(v) : "memory");
+    v = (uint64_t)AM_PMU_WEV_L2D_CACHE;        __asm__ volatile("msr pmevtyper2_el0, %0" : : "r"(v) : "memory");
+    v = (uint64_t)AM_PMU_WEV_L2D_CACHE_REFILL; __asm__ volatile("msr pmevtyper3_el0, %0" : : "r"(v) : "memory");
+    v = (uint64_t)AM_PMU_WEV_L2D_CACHE_WB;     __asm__ volatile("msr pmevtyper4_el0, %0" : : "r"(v) : "memory");
+    v = (uint64_t)AM_PMU_WEV_BUS_ACCESS;       __asm__ volatile("msr pmevtyper5_el0, %0" : : "r"(v) : "memory");
+    __asm__ volatile("msr pmccfiltr_el0, xzr" : : : "memory");
+    v = 0xFFFFFFFFull;
+    __asm__ volatile("msr pmovsclr_el0, %0" : : "r"(v) : "memory");    /* stale overflow flags */
+    v = 0x8000003Full;                                                    /* the six counters and the cycle counter */
+    __asm__ volatile("msr pmcntenset_el0, %0" : : "r"(v) : "memory");
+    __asm__ volatile("mrs %0, pmcr_el0" : "=r"(v));
+    v |= (1ull << 0) | (1ull << 1) | (1ull << 2) | (1ull << 6);          /* E | P | C | LC */
+    __asm__ volatile("msr pmcr_el0, %0" : : "r"(v) : "memory");
+    __asm__ volatile("isb" : : : "memory");
+    __asm__ volatile("mrs %0, pmceid0_el0" : "=r"(v));
+    g_pmuw.pmceid0 = (uint32_t)v;
+
+    /* the probe: stream the 64 KiB buffer (twice the A72's 32 KiB L1D) with one load per line, then read. PMCCNTR_EL0, L1D_CACHE_REFILL
+     * (counter 0) and L2D_CACHE (counter 2) must advance; a zero on the other four is a reading, not a failure (R0460's rule) */
+    pmuw_read(&t, &c0, e0);
+    for (i = 0u; i < PMUW_PROBE_BYTES; i += PMUW_LINE) {
+        s += g_pmuw_probe[i];
+    }
+    g_pmuw.sink = s;
+    pmuw_read(&t, &c1, e1);
+    return (c1 > c0 && e1[0] != e0[0] && e1[2] != e0[2]) ? PMUW_OK : PMUW_VOID;   /* the events modulo 2^32 */
+}
+
+__attribute__((noinline)) void am_pmu_rpi4_worker_begin(void)
+{
+    if (g_pmuw.state == PMUW_FRESH) {
+        g_pmuw.state = pmuw_program_and_probe();
+    }
+    pmuw_read(&g_pmuw.t0, &g_pmuw.c0, g_pmuw.e0);
+}
+
+__attribute__((noinline)) int am_pmu_rpi4_worker_read(am_pmu_worker_delta_t *d)
+{
+    uint64_t t, c;
+    uint32_t e[AM_PMU_WORKER_EVENTS];
+    const int ok = (g_pmuw.state == PMUW_OK);
+
+    pmuw_read(&t, &c, e);
+    d->ticks = t - g_pmuw.t0;
+    d->cycles = ok ? c - g_pmuw.c0 : 0u;
+    d->ev[0] = ok ? e[0] - g_pmuw.e0[0] : 0u;   /* 32-bit modular differences */
+    d->ev[1] = ok ? e[1] - g_pmuw.e0[1] : 0u;
+    d->ev[2] = ok ? e[2] - g_pmuw.e0[2] : 0u;
+    d->ev[3] = ok ? e[3] - g_pmuw.e0[3] : 0u;
+    d->ev[4] = ok ? e[4] - g_pmuw.e0[4] : 0u;
+    d->ev[5] = ok ? e[5] - g_pmuw.e0[5] : 0u;
+    d->pmceid0 = g_pmuw.pmceid0;
+    return ok;
+}
+
+#endif
 int am_pmu_rpi4_begin(void)
 {
     uint64_t v;

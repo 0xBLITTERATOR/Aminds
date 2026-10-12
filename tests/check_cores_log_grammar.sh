@@ -24,6 +24,15 @@
 #      that ends at one of them passes if every line before it is in the grammar, and the verdict says so (the sitting rule makes it a
 #      stop). The elapsed ticks are also printed in cycles (x 27.91) and ms.
 #   5. the OFF-boot rule: no ` cores:`, no [CK], no [BF], no FATAL cores- line in a boot whose banner lacks ` smp-cores=on`.
+#   7. R0542 Part B (ADR-0081 D7.3, D9.2; SPEC 5.2): in a K boot (cores-k=on) every status line is followed AT ONCE by exactly three lines,
+#        `[CK] <t> P n=N lines=N cyc=N ticks=N tmed=N tp95=N tmax=N ev=N/N/N/N/N/N fq=N/N ww=N/N mw=N/N lag=N/N wk=N ee=N <check>`, the
+#        same with S, and `[CK] <t> 1 rp=N bt=N bc=(N|-) ev=(N/N/N/N/N/N|-/-/-/-/-/-) worst=N/N k1=(ok|void|pending) pm=0x<8 HEX>
+#        snap=(ok|torn|span) <check>`, <t> the status line's own t; after those of the FIRST status line labelled t=200, one
+#        `[CH] 200 P n=N bins=N( <lower edge>:<count>)* <check>` (non-empty bins of 1,024 cycles, ascending, k pairs, counts summing to n).
+#      Each <check> is FNV-1a 64 of the text before it ([BH]'s rule). In a non-torn [CK] 1 line bc and ev are `-` iff k1 is not ok; a
+#      `snap=torn` line prints no number it did not read (`rp=0 bt=0 bc=- ev=-/-/-/-/-/- worst=0/0`, N4). No [CK] or [CH] line anywhere
+#      else, and none in an H, W, C or OFF boot. A capture that ends inside a status line's [CK] block (the power-off at the stop time)
+#      passes, and the verdict says so.
 # A capture that ends early passes if every line it has is in the grammar and in order; the verdict says so.
 #
 #   1b. THE t=60 STATUS LINE (R0542 Gate 3 part B, a defect of part A found and fixed - recorded): at t = 60 s ks_on_status prints ADR-0056
@@ -58,12 +67,22 @@ FATAL_STALL = r"^FATAL cores-stall wait=(%s) awaited=%s replayed=%s pub=%s bus=%
 FATAL_CLASS = r"^FATAL cores-class refused class=[PS] field=%s$" % N
 START_FAIL = r"^\[R0542 KS\] \[FAIL\] am_machine_cores_start$"
 BF = r"^\[BF\] (%s) ([0-9a-f]{16}) (%s) ([0-9a-f]{16})$" % (N, N)
+CKC = (r"^\[CK\] (%s) (P|S) n=(%s) lines=(%s) cyc=(%s) ticks=(%s) tmed=(%s) tp95=(%s) tmax=(%s) ev=%s/%s/%s/%s/%s/%s fq=%s/%s ww=%s/%s mw=%s/%s "
+       r"lag=%s/%s wk=%s ee=(%s) ([0-9a-f]{16})$") % ((N,) * 24)
+CK1 = (r"^\[CK\] (%s) 1 rp=(%s) bt=(%s) bc=(%s|-) ev=((?:%s/%s/%s/%s/%s/%s)|-/-/-/-/-/-) worst=(%s)/(%s) k1=(ok|void|pending) pm=0x([0-9A-F]{8}) "
+       r"snap=(ok|torn|span) ([0-9a-f]{16})$") % ((N,) * 12)
+CH = r"^\[CH\] 200 P n=(%s) bins=(%s)((?: %s:%s)*) ([0-9a-f]{16})$" % ((N,) * 4)
 BANNER = re.compile(r"^=== Aminds IMAGE: (\S+) \[([^\]]*)\]")
 # the token table: every literal the C prints for these lines (board_cores.c; guest.c's start-failure line), and the wait names
 # am_cores_wait_name gives (am_cores.c). Checked against the expressions above by --selftest.
 TOKENS = [" cores: kind=h", " cores: kind=w", " cores: kind=k", " fqw=", " ww=", " wws=", " mw=", " fqt=", " wwt=", " mwt=", " pend=", " stkhw=",
           "FATAL cores-stall wait=", " awaited=", " replayed=", " pub=", " bus=", " paula=", " pending=", " elapsed=", " site=",
-          "step", "status", "switch", " lock=", " holder=", "\n", "[R0542 KS] [FAIL] am_machine_cores_start\n"]
+          "step", "status", "switch", " lock=", " holder=", "\n", "[R0542 KS] [FAIL] am_machine_cores_start\n",
+          # R0542 Part B (SPEC 5.2, 5.3): the K image's [CK], [CH] and FATAL cores-class literals (board_cores.c, bk_puts and uart0_puts)
+          "[CK] ", " P n=", " S n=", " lines=", " cyc=", " ticks=", " tmed=", " tp95=", " tmax=", " ev=", "/", " fq=", " lag=", " wk=", " ee=", " ",
+          " 1 rp=", " bt=", " bc=", "-", " ev=-/-/-/-/-/-", " worst=", " k1=", "ok", "void", "pending", " pm=0x", " snap=ok", " snap=span",
+          " snap=torn", " 1 rp=0 bt=0 bc=- ev=-/-/-/-/-/- worst=0/0 k1=", "[CH] 200 P n=", " bins=", ":",
+          "FATAL cores-class refused class=", "P", "S", " field="]
 WAIT_NAMES = WAITS.split("|")
 
 
@@ -73,6 +92,37 @@ def fnv(b):
         h ^= x
         h = (h * 0x100000001b3) & 0xFFFFFFFFFFFFFFFF
     return h
+
+
+def ck_line(l, k, t):
+    """7: '' if l is the [CK] (k = P, S, 1) or [CH] (k = H) line owed for the status line labelled t, else why not"""
+    name = {"P": "[CK] %d P" % t, "S": "[CK] %d S" % t, "1": "[CK] %d 1" % t, "H": "[CH] 200 P"}[k]
+    rx = {"P": CKC, "S": CKC, "1": CK1, "H": CH}[k]
+    m = re.match(rx, l)
+    if not m:
+        return "a %s line was due, got %r" % (name, l[:100])
+    pre = l[:l.rfind(" ")]
+    if "%016x" % fnv(pre.encode()) != l[l.rfind(" ") + 1:]:
+        return "%s fails its check" % name
+    if k in ("P", "S", "1") and int(m.group(1)) != t:
+        return "a %s line was due, got t=%s" % (name, m.group(1))
+    if k in ("P", "S") and m.group(2) != k:
+        return "a %s line was due, got class %s" % (name, m.group(2))
+    if k == "1":
+        bc, ev, k1, snap = m.group(4), m.group(5), m.group(8), m.group(10)
+        if snap == "torn":
+            if (m.group(2), m.group(3), bc, ev, m.group(6), m.group(7)) != ("0", "0", "-", "-/-/-/-/-/-", "0", "0"):
+                return "%s snap=torn prints a number it did not read (N4: rp=0 bt=0 bc=- ev=-/-/-/-/-/- worst=0/0)" % name
+        elif (bc == "-") != (k1 != "ok") or (ev == "-/-/-/-/-/-") != (k1 != "ok"):
+            return "%s: bc and ev are '-' iff k1 is not ok (k1=%s bc=%s ev=%s)" % (name, k1, bc, ev)
+    if k == "H":
+        pairs = [tuple(int(x) for x in p.split(":")) for p in m.group(3).split()]
+        edges = [e for e, _ in pairs]
+        if len(pairs) != int(m.group(2)) or sum(c for _, c in pairs) != int(m.group(1)) or edges != sorted(set(edges)) \
+                or any(e % 1024 or e > 262144 or c == 0 for e, c in pairs):
+            return "[CH] 200 P: bins=%s with %d pair(s), counts summing to %d for n=%s, edges %s (non-empty 1,024-cycle bins, ascending, summing to n)" % (
+                m.group(2), len(pairs), sum(c for _, c in pairs), m.group(1), edges[:6])
+    return ""
 
 
 def rejoin(rows, notes):
@@ -131,10 +181,21 @@ def check(path, quiet=False):
         hashb = cores and "board-hash=on" in b["cfg"]
         kind = "k" if "cores-k=on" in t else ("w" if "cores-fw=on" in t else ("h" if "board-hash=on" in b["cfg"] else None))
         printing = cores and kind is not None
+        kboot = printing and kind == "k"
         prev, nst, nbf, ended = None, 0, 0, None
+        expect, ch_seen, nck = [], False, 0                       # 7: the [CK] block a K status line owes, in order
         for n, l in b["body"]:
             if ended is not None:
                 fail.append("line %d: a line after the capture's stop line (line %d)" % (n, ended)); break
+            if expect:
+                want_k, want_t = expect.pop(0)
+                why = ck_line(l, want_k, want_t)
+                if why:
+                    fail.append("line %d: %s" % (n, why)); expect = []; continue
+                nck += 1
+                if want_k == "H":
+                    ch_seen = True
+                continue
             if l.startswith("[R0449 KS] t="):
                 nst += 1
                 m = re.search(CORES, l)
@@ -148,6 +209,9 @@ def check(path, quiet=False):
                     fail.append("line %d: the status line does not end with exactly one cores: block: %r" % (n, l[l.find(" cores:"):][:120] if " cores:" in l else "(none)")); continue
                 if m.group(1) != kind:
                     fail.append("line %d: kind=%s, the banner says %s" % (n, m.group(1), kind))
+                if kboot:
+                    st_t = int(re.match(r"^\[R0449 KS\] t=([0-9]+)s", l).group(1))
+                    expect = [("P", st_t), ("S", st_t), ("1", st_t)] + ([("H", 200)] if st_t == 200 and not ch_seen else [])
                 vals = [int(m.group(i)) for i in range(2, 9)]
                 if prev is not None:
                     for name, a, c in zip(("fqw", "ww", "wws", "mw", "fqt", "wwt", "mwt"), prev, vals):
@@ -171,7 +235,7 @@ def check(path, quiet=False):
                 nbf += 1
                 continue
             if l.startswith("[CK] ") or l.startswith("[CH] "):
-                fail.append("line %d: a %s line (the K image's grammar is R0542 Part B's)" % (n, l[:4])); continue
+                fail.append("line %d: a %s line %s" % (n, l[:4], "not owed by the status line before it (each status line is followed by exactly its three [CK] lines, and [CH] only after t=200's)" if kboot else "in a boot that is not a K image (%s)" % b["name"])); continue
             if l.startswith("FATAL cores-") or l.startswith("[R0542 KS]"):
                 if not cores:
                     fail.append("line %d: a cores FATAL in a boot without smp-cores=on" % n); continue
@@ -188,8 +252,11 @@ def check(path, quiet=False):
                 if re.match(FATAL_CLASS, l) or re.match(START_FAIL, l):
                     notes.append("line %d: %s - an instrument stop, not R-Q3-RETURN" % (n, l)); ended = n; continue
                 fail.append("line %d: a cores FATAL line not in the grammar: %r" % (n, l[:140]))
-        summary.append("%s: %s%s, %d status line(s)%s%s" % (b["name"], "cores " if cores else "OFF", ("kind=" + kind) if printing else ("image C" if cores else ""),
-                       nst, (", %d [BF] line(s) in order" % nbf) if hashb else "", "; ends at its stop line" if ended else ""))
+        if expect:
+            notes.append("%s: the capture ends inside the [CK] block of t=%d (%d line(s) of it not printed: the power-off at the stop time)" % (b["name"], expect[0][1], len(expect)))
+        summary.append("%s: %s%s, %d status line(s)%s%s%s" % (b["name"], "cores " if cores else "OFF", ("kind=" + kind) if printing else ("image C" if cores else ""),
+                       nst, (", %d [BF] line(s) in order" % nbf) if hashb else "", (", %d [CK]/[CH] line(s) in order, [CH] %s" % (nck, "present" if ch_seen else "absent")) if kboot else "",
+                       "; ends at its stop line" if ended else ""))
     if not boots:
         fail.append("no banner line")
     if not quiet:
@@ -222,7 +289,7 @@ def selftest():
     src = open(os.path.join(ROOT, "src/hal/rpi4/board_cores.c"), encoding="utf-8").read()
     src = re.sub(r"/\*.*?\*/|//[^\n]*", " ", src, flags=re.S)
     lits = set()
-    for m in re.finditer(r"\buart0_puts\s*\(", src):   # every literal inside a uart0_puts argument, ternaries included
+    for m in re.finditer(r"\b(?:uart0_puts|bk_puts)\s*\(", src):   # every literal inside a uart0_puts or (K, part B) bk_puts argument, ternaries included
         i, depth = m.end(), 1
         while i < len(src) and depth:
             depth += {"(": 1, ")": -1}.get(src[i], 0); i += 1
@@ -275,6 +342,51 @@ def selftest():
         ("a lone cores: block after a D8 block whose status line already has one", boot("r0542-bench-h", H, hb("h") + [t60] + D8 + [t60[k60:]]), False),
         ("the t=60 status line with its D8 block and no cores: block at all", boot("r0542-bench-h", H, hb("h") + [t60[:k60]] + D8 + [bf(3, 0x77, 312)]), False),
     ]
+    # 7 (part B): the K image's [CK] and [CH] lines
+    K = " smp-cores=on cores-k=on"
+    def chk(x):
+        return x + " %016x" % fnv(x.encode())
+    def ckc(tt, c, n=109):
+        return chk("[CK] %d %s n=%d lines=%d cyc=%d ticks=%d tmed=79872 tp95=82944 tmax=84001 ev=1/2/3/4/5/6 fq=0/0 ww=%d/9 mw=1/2 lag=40/3 wk=%d ee=0"
+                   % (tt, c, n, n * 312, n * 312 * 80000, n * 312 * 80000 // 28, n, n if c == "P" else 0))
+    def ck1(tt, snap="ok", k1="ok", torn_nums=False):
+        if snap == "torn":
+            return chk("[CK] %d 1 rp=%s bt=0 bc=- ev=-/-/-/-/-/- worst=0/0 k1=%s pm=0x7FFF0F3F snap=torn" % (tt, "5" if torn_nums else "0", k1))
+        bc, ev = ("123456", "1/2/3/4/5/6") if k1 == "ok" else ("-", "-/-/-/-/-/-")
+        return chk("[CK] %d 1 rp=34000 bt=50000000 bc=%s ev=%s worst=2100/2087 k1=%s pm=0x7FFF0F3F snap=%s" % (tt, bc, ev, k1, snap))
+    def chline(pairs, n=None):
+        return chk("[CH] 200 P n=%d bins=%d%s" % (sum(c for _, c in pairs) if n is None else n, len(pairs), "".join(" %d:%d" % pc for pc in pairs)))
+    def kst(tt, c, extra=""):
+        return st(tt, "k", c, extra)
+    def kwin(tt, c, snap="ok", k1="ok", torn_nums=False, ch=None):
+        return [kst(tt, c), ckc(tt, "P"), ckc(tt, "S"), ck1(tt, snap, k1, torn_nums)] + ([ch] if ch else [])
+    CH0 = chline([(78848, 100), (79872, 300), (80896, 36)])
+    def kb(**kw):
+        return (kwin(195, (0, 10, 9, 2, 0, 15, 3)) + kwin(200, (0, 20, 18, 4, 0, 30, 6), ch=CH0) + kwin(205, (0, 30, 27, 6, 0, 45, 9)))
+    k60 = kst(60, (0, 5, 4, 1, 0, 7, 1))
+    j60 = k60.find(" cores:")
+    cases += [
+        ("identity K (t=195, 200 with [CH], 205)", boot("r0542-bench-k", K, kb()), True),
+        ("K: the t=60 status line, its D8 block, its cores: block alone, then its [CK] lines",
+         boot("r0542-bench-k", K, [k60[:j60]] + D8 + [k60[j60:], ckc(60, "P"), ckc(60, "S"), ck1(60)] + kb()), True),
+        ("K: a snap=torn line printing no number it did not read", boot("r0542-bench-k", K, kwin(195, (0, 1, 1, 0, 0, 0, 0), snap="torn")), True),
+        ("K: a void probe (bc and ev '-')", boot("r0542-bench-k", K, kwin(195, (0, 1, 1, 0, 0, 0, 0), k1="void")), True),
+        ("K: the capture ends inside t=205's [CK] block (the power-off)", boot("r0542-bench-k", K, kb()[:-2]), True),
+        ("K: a missing [CK] ... 1 line", boot("r0542-bench-k", K, kb()[:3] + kb()[4:]), False),
+        ("K: a [CH] line at t=195", boot("r0542-bench-k", K, kwin(195, (0, 1, 1, 0, 0, 0, 0), ch=CH0)), False),
+        ("K: a changed digit under a [CK] check", boot("r0542-bench-k", K, kb()[:1] + [kb()[1][:-1] + ("0" if not kb()[1].endswith("0") else "1")] + kb()[2:]), False),
+        ("K: a [CK] line with another t", boot("r0542-bench-k", K, [kst(195, (0, 1, 1, 0, 0, 0, 0)), ckc(190, "P"), ckc(195, "S"), ck1(195)]), False),
+        ("K: the S line before the P line", boot("r0542-bench-k", K, [kst(195, (0, 1, 1, 0, 0, 0, 0)), ckc(195, "S"), ckc(195, "P"), ck1(195)]), False),
+        ("K: a snap=torn line printing a number", boot("r0542-bench-k", K, kwin(195, (0, 1, 1, 0, 0, 0, 0), snap="torn", torn_nums=True)), False),
+        ("K: bc '-' with k1=ok", boot("r0542-bench-k", K, [kst(195, (0, 1, 1, 0, 0, 0, 0)), ckc(195, "P"), ckc(195, "S"),
+                                                           chk("[CK] 195 1 rp=1 bt=1 bc=- ev=1/2/3/4/5/6 worst=50/50 k1=ok pm=0x7FFF0F3F snap=ok")]), False),
+        ("K: a [CH] whose counts do not sum to n", boot("r0542-bench-k", K, kwin(195, (0, 1, 1, 0, 0, 0, 0)) + kwin(200, (0, 2, 2, 0, 0, 0, 0), ch=chline([(79872, 3)], n=4))), False),
+        ("K: a damaged [CH] check", boot("r0542-bench-k", K, kwin(195, (0, 1, 1, 0, 0, 0, 0)) + kwin(200, (0, 2, 2, 0, 0, 0, 0), ch=CH0[:-1] + ("0" if not CH0.endswith("0") else "1"))), False),
+        ("K: a second [CH] (a later t=200 after a rewind)", boot("r0542-bench-k", K, kb()[:8] + kwin(200, (0, 21, 19, 4, 0, 31, 6), ch=CH0)), False),
+        ("K: a [CK] line in an H boot", boot("r0542-bench-h", H, hb("h")[:2] + [ckc(5, "P")]), False),
+        ("K: kind=h in a K boot", boot("r0542-bench-k", K, [st(195, "h", (0, 1, 1, 0, 0, 0, 0)), ckc(195, "P"), ckc(195, "S"), ck1(195)]), False),
+        ("K: a FATAL cores-class refused line ends the capture", boot("r0542-bench-k", K, kb()[:4] + ["FATAL cores-class refused class=S field=4097"]), True),
+    ]
     good = boot("r0542-bench-h", H, hb("h"))
     midcut = list(good); midcut[-3] = bf(1, 0x5678, 313)[:14]
     cases += [   # (name, capture lines, want, final piece): the ruling's cases; the final piece is written after the lines' newline
@@ -303,7 +415,7 @@ def selftest():
 
 
 if ARG == "--selftest":
-    print("=== R0542 check_cores_log_grammar.sh --selftest (ADR-0081 D7; SPEC 5.4; the H and W parts) ===")
+    print("=== R0542 check_cores_log_grammar.sh --selftest (ADR-0081 D7; SPEC 5.4; the H, W and K parts) ===")
     sys.exit(1 if selftest() else 0)
 print("=== R0542 check_cores_log_grammar.sh: %s ===" % ARG)
 sys.exit(1 if check(ARG) else 0)
