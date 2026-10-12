@@ -1,5 +1,7 @@
 # R0542 - Emendamento A1 all'ADR-0081: l'immagine W deve riempire la coda (in parole semplici) - revisione 2
 
+> **Risposta di Francesco, 12 ottobre 2026: R0542 A1: A1-Q1 sì a tutti i gruppi; A1-Q2 a; A1-Q4 a.** Questa pagina è storia: l'emendamento è ratificato nell'ADR-0081 (ultima sezione) e la bozza `docs/adr_0081_A1.md` è superata.
+
 *Stato: la revisione Gate 2 cieca (Opus) della revisione 1 è **passata con condizioni** (otto condizioni, tredici note, nessun blocco, e R-Q3-RETURN non scatta). **Tutte le condizioni sono state applicate** in questa revisione 2; non serve un terzo Gate 2. Il testo di riferimento è `docs/adr_0081_A1.md`; se questa pagina e l'ADR dicono cose diverse, vale l'ADR.*
 
 ## Che cosa avevi deciso, e che cosa è successo dopo

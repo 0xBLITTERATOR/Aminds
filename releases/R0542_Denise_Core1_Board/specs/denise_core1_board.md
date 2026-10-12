@@ -113,6 +113,8 @@ A shell front-end and a Python scanner (`python3 -I`), in the form of `check_log
 
 ### 3.5 The wrappers' code (shapes)
 
+*[Amended by ADR-0081 Amendment A1 (R0542), RATIFIED by Francesco 2026-10-12 ("R0542 A1: A1-Q1 sì a tutti i gruppi; A1-Q2 a; A1-Q4 a."), Amends A1-12, for the W image: see section 10.1 below.]*
+
 *Neutral* (`smp_den_worker_main.c`): `#include <stdint.h> <stddef.h> "aminds/am_cores.h"`; `void smp_den_worker_main(am_cores_t *c) { (void)am_cores_worker_run(c); }` (PROTO: `p_wrapper_neutral.c`).
 *Forced-wait* (`smp_den_worker_main_fw.c`; *[rev 2, C6]* `lfsr_next` and `cntpct` are `static inline __attribute__((always_inline))`): `for (;;) { d = lfsr_next() % 4697u; t = cntpct(); while (cntpct() - t < d) {} if (am_cores_worker_step(c) == 0u) break; }` with `lfsr_next` the 32-bit Galois LFSR of A81 D13.3 (state in a static of the unit, seed `0x0000ACE1`, `x = (x >> 1) ^ (-(x & 1u) & 0x80200003u)`), `cntpct()` = `isb; mrs ..., cntpct_el0` (PROTO: `p_wrapper_step.c` is its shape with a different LFSR). *K*: 6.1.
 
@@ -121,6 +123,8 @@ A shell front-end and a Python scanner (`python3 -I`), in the form of `check_log
 ## 4. Part A - the board: options, images, `[BF]`, comparison, run sheet (b) (commits A2, A5-A8)
 
 ### 4.1 Options, refusals, banner, matrix (A81 D6)
+
+*[Amended by ADR-0081 Amendment A1 (R0542), RATIFIED by Francesco 2026-10-12 ("R0542 A1: A1-Q1 sì a tutti i gruppi; A1-Q2 a; A1-Q4 a."), Amends A1-12, for the W image: see section 10.2 below.]*
 
 `src/hal/rpi4/CMakeLists.txt`: `option(AMINDS_SMP_CORES ... OFF)`, `option(AMINDS_CORES_K ... OFF)`, `option(AMINDS_CORES_FORCE_WAIT ... OFF)`. With `AMINDS_SMP_CORES`: `add_compile_definitions(AM_CORES=1)` *[rev 2, B1: and, with `AMINDS_BOARD_HASH` too, `AM_CORES_FRAME_HASH=1` - the H and W images only]*, `add_compile_options(-mno-outline-atomics)` and `add_link_options(-mno-outline-atomics)` (every unit and the link line), the sources `src/machine/am_cores.c` (with `set_source_files_properties(... COMPILE_OPTIONS "-fno-lto")`), `smp_den_worker.S`, `smp_den_ctx.c`, `board_cores.c` and the one wrapper unit; with `AMINDS_CORES_K` also `AM_CORES_SWITCH=1` and the K sources; *[rev 2.1, CE (ii): with `AMINDS_CORES_FORCE_WAIT` also `AM_CORES_FORCE_WAIT=1` - a new compile definition, read by `board_cores.c` alone to print `kind=w`]*; the banner's configuration string gains ` smp-cores=on`, ` cores-k=on`, ` cores-fw=on`.
 
@@ -141,6 +145,8 @@ A shell front-end and a Python scanner (`python3 -I`), in the form of `check_log
 R0541's `offbuild_identity.sh` is rerun by name (it is disabled in `verify` because it needs the Arm toolchain and the ROM; the ROM is read in place): `check` against `releases/R0541_Denise_Core1/tests/host/baseline_hashes.txt`: the eight configurations (`plain`, `ks`, `hash`, `probe`, `off-plain`, `off-ks`, `k-bar`, `k-fault`), `kernel8.img` **and** the ELF `cmp`-identical to the base's. A failure is a Gate 3 defect (the only expected cause is a `__LINE__`-bearing string reaching a default image through an edited line; the edit is restructured, A81 D6.5). The grammar checker's OFF-boot rule (5.4) asserts that a default image's status line holds no `cores:` field and that no `[CK]`/`[BF]` line appears.
 
 ### 4.3 The hash and forced-wait images (A81 D8, D13)
+
+*[Amended by ADR-0081 Amendment A1 (R0542), RATIFIED by Francesco 2026-10-12 ("R0542 A1: A1-Q1 sì a tutti i gruppi; A1-Q2 a; A1-Q4 a."), Amends A1-12, for the W image: see section 10.3 below.]*
 
 - **No window (H, W).** *[rev 2, B1: by `main.c`, not by a stage edit]* `main.c`'s call `guest_set_present_window(...)` is wrapped in `#ifndef AM_CORES_FRAME_HASH`; with it undefined for the call, `g_ks_win_pers` stays 0 and `guest_run_kickstart`'s existing test (`g_ks_plog != NULL && g_ks_win_pers != 0u`) skips `am_machine_present_window`. The existing hash image without cores keeps its behaviour. Every other cores image calls the window **before** `am_machine_cores_start`.
 - **The frame-hash tap in the framebuffer sink** *[rev 2, B1; rev 1 had a standalone `bh_frame_sink()` passed as `disp`, which R16 (g) (ii) refuses]*. `am_fb_rpi4.c`, under `AM_CORES_FRAME_HASH`: `fb_on_line`'s **first statement** is `if (line != NULL) bh_frame_row(line->vpos, line->units, line->flags, line->colour);` (before the `ready` and window returns: every delivered row, as the exporter's `on_line`), and `fb_on_frame` calls `bh_frame_end()`. `board_hash.c`, under the same macro: `bh_frame_row` folds `(vpos, units, colour[units])` into the running FNV-1a 64 (`vpos` taken as 0 for a row whose `flags` bit 0 is set), counts `lines`; `bh_frame_end` sets the flag. Neither prints or calls anything but the hash and the flag. `am_fb_rpi4_sink`, `main.c`'s `g_fb_sink = am_fb_rpi4_sink(&g_fb);` and the call `guest_run_kickstart(&g_machine, &g_fb_sink, ...)` are unchanged (R16 (g) (i), (ii)). **The H and W images draw**, as the existing R0522 hash image does; nothing about the picture is judged (N6 does not arise). *Audio:* the existing audio sink stays attached as in the R0522 hash image. *[rev 2, N8: `bh_frame_row`, `bh_frame_end`, `bh_frame_emit` and the tap are all under `AM_CORES_FRAME_HASH`, so the default `hash` image of the eight is byte-identical to the base's - the `cmp` of 4.2 judges.]*
@@ -173,6 +179,8 @@ Python (`python3 -I -B`), in `tests/` of this release; `--selftest` with planted
 **[ruling 2026-10-12: Francesco's decision D1, "R0542 seduta b: D1 a, D2 ripeti, D3 b." - D1 (a): picocom's OWN text is not board output. Its header (26 lines, `picocom v3.1` through `Terminal ready`) at the very start and its closing block (the newline it prints before it, `Terminating...`, `Skipping tty reset...`, `Thanks for using picocom`) at the very end are removed from a cores capture, matched by exact text and only there, before the cut-tail rule, which then applies unchanged; each removal is printed `picocom header removed (not board output)` / `picocom trailer removed (not board output)`; a `cat | tee` capture is read as before. It lives in `board_compare.sh`, `check_cores_log_grammar.sh`, `cores_sitting_rule.py` and the second readers `cores_sitting_rule_b2.sh` and `cores_sitting_rule_c2.sh`. With it, the readers take the comparison output from `tools/board_compare_exit.sh` (which writes the `EXIT n` line itself), and the `[BH]` streams of the pairs are compared over each boot's valid prefix (`PASS over n fields`), so a boot's transport damage is damage and not a stream difference. D2 and D3 (a new forced-wait W image, an ADR-0081 amendment, a new W pair) are recorded in `docs/gate4_sitting_b_attempt1.md`.]**
 
 ### 4.6 Run sheet (b) (Italian, `tests/target/run_sheet_b.md`, at Gate 3; the content)
+
+*[Amended by ADR-0081 Amendment A1 (R0542), RATIFIED by Francesco 2026-10-12 ("R0542 A1: A1-Q1 sì a tutti i gruppi; A1-Q2 a; A1-Q4 a."), Amends A1-12, for the W image: see section 10.4 below.]*
 
 - **Preconditions:** the firmware as in the last sittings (`start4.elf` of 2026-06-18, no `armstub*.bin`: his words); HDMI as usual; RX of the adapter on GPIO14 (pin 8), common grounds; the Pico, keyboard, mouse and joystick not used; `/aminds/disks/` holds only *State of the Art (Spaceballs).adf*, exactly named; the capture open before power-on; boots cold, 5 s with the power off between; **hands off**.
 - **The images** (built by `build_bench_images.sh` from the committed tree on `r0542-gate3`, names of equal length, sizes and sha256 printed): `r0542-bench-h` (H) and `r0542-bench-w` (W), `kernel8.img` from `build-r0542-h-sota/` and `build-r0542-w-sota/`.
@@ -348,6 +356,8 @@ Structural, on sources and the linked ELF: (1) no `wfe`/`wfi` reachable from the
 
 ## 7. Declared before any capture exists (A81 D14; ADR-0079 D5.2, D5.4, D11)
 
+*[Amended by ADR-0081 Amendment A1 (R0542), RATIFIED by Francesco 2026-10-12 ("R0542 A1: A1-Q1 sì a tutti i gruppi; A1-Q2 a; A1-Q4 a."), Amends A1-12, for the W image: see section 10.5 below.]*
+
 | item | value | where |
 |---|---|---|
 | minimum counted intervals per class per window | **80** (a window has about 218, 109 of each; one extra print leaves 93, two leave 77) | 6.7 |
@@ -387,6 +397,8 @@ Structural, on sources and the linked ELF: (1) no `wfe`/`wfi` reachable from the
 
 ## 9. What Gate 2 should attack, and what is unsettled
 
+*[Amended by ADR-0081 Amendment A1 (R0542), RATIFIED by Francesco 2026-10-12 ("R0542 A1: A1-Q1 sì a tutti i gruppi; A1-Q2 a; A1-Q4 a."), Amends A1-12, for the W image: see section 10.7 below.]*
+
 1. **The `[BF]` pairing rule** (4.4 step 2): "the valid `[BF]` lines that precede the last valid `[BH]`" and its soundness argument (A81 D8.5): is a `[BF]` printed before `[BH] n-1` always determined by the script? In particular, a `[BF]` of a wrapping step that also closed lines of the next field.
 2. **The interval and the drain's charge** (A81 D10.3-D10.4): that the S -> P call lands in S and the P -> S drain in P, and that `T_S`'s upward bias cannot move the stop.
 3. **The probe narrowing** (A81 D5.5, A-Q1 (xxii)): a `void` core-1 probe not invalidating a window.
@@ -401,9 +413,9 @@ Structural, on sources and the linked ELF: (1) no `wfe`/`wfi` reachable from the
 
 ---
 
-## 10. Amendment A1 - the W image's working depth and the hold *[A1 rev 2: PROPOSED, not ratified; every line of this section is conditional on A1-Q1 and on A1-Q2 (a) with A1-Q4 (a) where it says so; where it and `docs/adr_0081_A1.md` differ, the ADR wins]*
+## 10. Amendment A1 - the W image's working depth and the hold *[A1 rev 2: RATIFIED by Francesco 2026-10-12 ("R0542 A1: A1-Q1 sì a tutti i gruppi; A1-Q2 a; A1-Q4 a."): A1-Q1 none struck, A1-Q2 (a), A1-Q4 (a), so every conditional below holds; where it and `docs/adr/0081-denise-replay-on-core-1-board-instruments.md` (last section) differ, the ADR wins]*
 
-Source: `docs/adr_0081_A1.md` (D18-D23). Nothing above this section is edited; the sections named below are amended **by this section if A1 is ratified**, and the amendment is applied to their text in the ratification commit. *[A1 rev 2: if A1-Q2 is (b) (depth 32 and no hold), 10.1's `fw_hold` and everything that names it, the reads of 10.1 item 5 and the constants of 10.5 other than the depth fall; 10.2-10.4 and the rest stand.]*
+Source: `docs/adr_0081_A1.md` (D18-D23). Nothing above this section is edited; the sections named below are amended **by this section** (A1 is ratified) and carry a pointer note since the ratification commit; their own text is not edited. *[A1 rev 2: if A1-Q2 is (b) (depth 32 and no hold), 10.1's `fw_hold` and everything that names it, the reads of 10.1 item 5 and the constants of 10.5 other than the depth fall; 10.2-10.4 and the rest stand.]*
 
 ### 10.1 3.5 *Forced-wait* - the wrapper's shape *[A1 rev 2: amends 3.5's last-but-one paragraph]*
 

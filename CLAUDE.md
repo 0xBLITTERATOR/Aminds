@@ -49,12 +49,15 @@ Before any release work on this repository:
    cores schedule built behind `AM_CORES` (default images byte-identical),
    proved on the host, Oracle at epsilon = 0; the current release is **R0542**
    (Denise on core 1, board half): ADR-0081 RATIFIED by Francesco 2026-10-12,
-   Gate 3 part A next (Opus), on branch `r0542-gate3`; the state file's ledger
-   names the rest. *(R0540's ratification, 2026-10-11: this sentence said "at
+   Gate 3 parts A and B done, sitting (c) PASSED (R-GNG-TRIPWIRE met: the
+   milestone does not return to Francesco), ADR-0081 Amendment A1 RATIFIED
+   2026-10-12 (the W image's depth 32 and bounded hold), A1's Gate 3 next
+   (Opus); the state file's ledger names the rest. *(R0540's ratification, 2026-10-11: this sentence said "at
    Gate 0, not opened", true only until 2026-10-10. R0541's freeze, 2026-10-11:
    it said R0541 was "Gate 3 next", true only until its freeze. R0542's
    ratification, 2026-10-12: it said R0542 was "at Gate 0", true only until
-   2026-10-12. Fixed, not worked around.)*
+   2026-10-12. A1's ratification, 2026-10-12: it said "Gate 3 part A next",
+   true only until Part A. Fixed, not worked around.)*
    `SMP_SUBSTRATE_MILESTONE_STATE.md` is now closed history: the substrate
    shipped in the default image (cores 1–3 released, FP/SIMD on every core,
    tier 1 on the board), the barrier measured (~0.3 µs round trip), the profile

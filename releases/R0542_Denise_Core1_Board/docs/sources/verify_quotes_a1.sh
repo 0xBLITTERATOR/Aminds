@@ -3,6 +3,7 @@
 # ratified text or from the code, every number they state about the sitting's captures and the prototype's output, and a few facts about the
 # documents themselves, are present where they are said to be (R0460's rule: "A quotation that does not grep is not a citation.").
 # Repository texts are read from the BASE COMMIT (b8b02b17, the head A1 began on: r0542-gate3 after Gate 3 part B), not the working tree.
+# 2026-10-12 (A1 ratification): two checkw phrases that described the draft-time state ("PROPOSED, not ratified" in the spec section 10, "Amendment A1 (in progress)" in the Release Document) were retargeted to the ratified wording; nothing else changed.
 # The sitting's captures are outside the repository (logs/ of the main checkout, read only): checkl greps them in place.
 #   checkr  a passage of the repository at the base commit (emphasis removed from both sides)
 #   checkc  a line of code at the base commit (exact, flattened)
@@ -112,13 +113,13 @@ checkk docs/adr_0081_A1.md '^\| A1-[0-9]+ \|' 25
 checkk docs/adr_0081_A1.md '^- \((xiii|xiv|xv|xvi|xvii|xviii|xix|xx|xxi|xxii|xxiii|xxiv|xxv|xxvi|xxvii)\) ' 15
 checkk docs/adr_0081_A1.md '^- \((i|ii|iii|iv|v|vi|vii|viii|ix|x|xi|xii)\) ' 12
 checkw specs/denise_core1_board.md '## 10. Amendment A1'
-checkw specs/denise_core1_board.md '[A1 rev 2: PROPOSED, not ratified'
+checkw specs/denise_core1_board.md '[A1 rev 2: RATIFIED by Francesco 2026-10-12'
 checkw docs/a1_domande.md 'R0542 A1: A1-Q1 sì a tutti i gruppi; A1-Q2 a; A1-Q4 a.'
 checkw docs/a1_domande.md 'passata con condizioni'
 checkw docs/a1_domande.md 'Tutte le condizioni sono state applicate'
 checkw docs/a1_domande.md 'il 256 è il tuo numero'
 checkk docs/a1_domande.md '^\*\*A1-Q[1234] ' 4
-checkw R0542_Denise_Core1_Board.md 'Amendment A1 (in progress)'
+checkw R0542_Denise_Core1_Board.md 'Amendment A1 (RATIFIED 2026-10-12)'
 
 echo "=== the prototype's outputs (the numbers the documents state) ==="
 checkw docs/prototype/a1_steplen.out 'fields 3100 steps 27104809'
