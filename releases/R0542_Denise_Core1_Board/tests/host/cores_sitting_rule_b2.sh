@@ -36,7 +36,7 @@ for i in 0 1 2 3; do
         FNR == 1 { file++ }
         file == 1 && /^=== Aminds IMAGE: / && !ban { ban = 1; cfg = $0; sub(/^[^[]*\[/, "", cfg); sub(/\].*$/, "", cfg) }
         file == 1 && (/FATAL/ || /\[FAIL\]/ || /WARNING/) { stop = 1 }
-        file == 1 && /^\[R0449 KS\] t=/ && / cores: kind=/ {
+        file == 1 && (/^\[R0449 KS\] t=/ && / cores: kind=/ || /^ cores: kind=/) {
             for (j = 1; j <= NF; j++) { split($j, kv, "="); if (kv[1] == "fqw") fqw = kv[2]; if (kv[1] == "wws") wws = kv[2] }
         }
         file == 2 && /^PASS over [0-9]+ fields/ { n = $3 }

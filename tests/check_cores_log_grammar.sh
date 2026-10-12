@@ -26,6 +26,12 @@
 #   5. the OFF-boot rule: no ` cores:`, no [CK], no [BF], no FATAL cores- line in a boot whose banner lacks ` smp-cores=on`.
 # A capture that ends early passes if every line it has is in the grammar and in order; the verdict says so.
 #
+#   1b. THE t=60 STATUS LINE (R0542 Gate 3 part B, a defect of part A found and fixed - recorded): at t = 60 s ks_on_status prints ADR-0056
+#      D8's run-end block (R0454: "\n", the [R0454 KS] D8 lines, their indented continuations, the audio delivery line, each ending with a
+#      newline) BEFORE it returns, so the stage's ` cores:` block - printed after on_status returns, before the newline (SPEC 5.1) - lands on
+#      a line of its own, after that block. Such a line - exactly a cores: block, preceded only by [R0454 KS] lines and 8-space
+#      continuations back to a status line that has no block - is that status line's last field: the status line is rejoined with it, at
+#      the block's place (so a K image's [CK] lines follow it), and the verdict says so. A lone block anywhere else still fails.
 #   6. R0542, Francesco's ruling 2026-10-12 ("R0542 riga tagliata: a."): the capture's LAST line, if the file does not end with a newline, is
 #      the cut of the power-off: it is set aside (its bytes and first characters are printed as a note) and the grammar is checked on
 #      everything before it. Only the final line and only when unterminated: the same line with its newline, and a cut line anywhere
@@ -69,6 +75,25 @@ def fnv(b):
     return h
 
 
+def rejoin(rows, notes):
+    """1b: a line that is exactly a cores: block, after the t=60 D8 block, is the last field of the status line before that block"""
+    out, i = list(rows), 0
+    while i < len(out):
+        n, l = out[i]
+        if l.startswith(" cores: kind="):
+            j = i - 1
+            while j >= 0 and (out[j][1].startswith("[R0454 KS] ") or out[j][1].startswith("        ")):
+                j -= 1
+            if 0 <= j < i - 1 and out[j][1].startswith("[R0449 KS] t=") and " cores:" not in out[j][1]:
+                sn, sl = out[j]
+                notes.append("line %d: the cores: block of the status line at line %d, printed after ks_on_status's t=60 D8 block (%d line(s)) - rejoined"
+                             % (n, sn, i - j - 1))
+                out = out[:j] + out[j + 1:i] + [(sn, sl + l)] + out[i + 1:]
+                continue
+        i += 1
+    return out
+
+
 def check(path, quiet=False):
     raw = open(path, "rb").read().decode("utf-8", errors="replace")
     tail = ""
@@ -79,8 +104,9 @@ def check(path, quiet=False):
     if lines and lines[-1] == "":
         lines = lines[:-1]
     fail, notes, summary = [], [], []
+    rows = rejoin(list(enumerate(lines, 1)), notes)              # 1b: the t=60 status line's block, after the D8 block
     # 1. R0535's and R0539's rules, on the capture with the cores: tails removed
-    stripped = [re.sub(CORES, "", l) if l.startswith("[R0449 KS] t=") else l for l in lines]
+    stripped = [re.sub(CORES, "", l) if l.startswith("[R0449 KS] t=") else l for _, l in rows]
     fd, tmp = tempfile.mkstemp(prefix="r0542_gram.", suffix=".log")
     os.write(fd, ("\n".join(stripped) + "\n").encode("utf-8", errors="replace")); os.close(fd)
     r = subprocess.run(["bash", R0539, tmp], capture_output=True, text=True)
@@ -89,7 +115,7 @@ def check(path, quiet=False):
         fail += ["R0535/R0539: " + l.strip() for l in r.stdout.splitlines() if "[FAIL]" in l] or ["R0535/R0539: exit %d" % r.returncode]
     # per boot
     boots, cur = [], None
-    for n, l in enumerate(lines, 1):
+    for n, l in rows:
         m = BANNER.match(l)
         if m:
             cur = {"name": m.group(1), "toks": m.group(2).split(), "cfg": m.group(2), "body": []}
@@ -236,6 +262,18 @@ def selftest():
         ("a cores: field not at the line's tail", boot("r0542-bench-h", H, hb("h", mid=st(10, "h", (1, 20, 18, 5, 9, 30, 7)) + " bh_drops=0")), False),
         ("site= missing", boot("r0542-bench-h", H, hb("h")[:2] + ["FATAL cores-stall wait=wrap awaited=9 replayed=8 pub=9 bus=10 paula=9 pending=1 elapsed=5"]), False),
         ("a [BF] line in an image that is not a cores hash image", boot("r0542-bench-c", " smp-cores=on", [bf(0, 1, 312)]), False),
+    ]
+    # 1b (part B, the t=60 status line): ks_on_status's D8 block ends with its own newline, so the block lands on a line of its own
+    D8 = ["[R0454 KS] D8 [prime, run end]: path=dma dma_hold_episodes=120", "        fifo_empty_seen=0 fifo_full_seen=0",
+          "        final_fill=2224 (whole queue at run end; target 2304)", "[R0454 KS] audio delivery: DMA self-test pacing=PASS"]
+    t60 = st(60, "h", (1, 21, 19, 5, 9, 31, 7))
+    k60 = t60.find(" cores:")
+    cases += [
+        ("the t=60 status line with ks_on_status's D8 block, its cores: block on the line after (rejoined)",
+         boot("r0542-bench-h", H, hb("h") + [t60[:k60]] + D8 + [t60[k60:], bf(3, 0x77, 312)]), True),
+        ("a lone cores: block not after a D8 block", boot("r0542-bench-h", H, hb("h") + [t60[:k60], bf(3, 0x77, 312), t60[k60:]]), False),
+        ("a lone cores: block after a D8 block whose status line already has one", boot("r0542-bench-h", H, hb("h") + [t60] + D8 + [t60[k60:]]), False),
+        ("the t=60 status line with its D8 block and no cores: block at all", boot("r0542-bench-h", H, hb("h") + [t60[:k60]] + D8 + [bf(3, 0x77, 312)]), False),
     ]
     good = boot("r0542-bench-h", H, hb("h"))
     midcut = list(good); midcut[-3] = bf(1, 0x5678, 313)[:14]

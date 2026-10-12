@@ -79,7 +79,7 @@ def read_boot(cap, cmp_):
             b["fatal"].append(l)
         if "WARNING" in l:
             b["warn"].append(l)
-        if l.startswith("[R0449 KS] t="):
+        if l.startswith("[R0449 KS] t=") or l.startswith(" cores: kind="):   # part B: the t=60 status line's block, alone after the D8 block
             m = CORES.search(l)
             if m:
                 b["last"] = tuple(int(m.group(i)) for i in range(2, 5))   # fqw, ww, wws
@@ -176,7 +176,7 @@ def fnv(b):
 
 
 def synth(d, name, role, fqw=40, wws=19, ww=20, bhmut=False, fatal=False, n=3099, bfline=True, exitc=0, roleflip=False, tail="", bhmut_k=3,
-          midcut=False, note=True):
+          midcut=False, note=True, t60_wws=None):
     cfg = " smp-cores=on%s board-hash=on id=x" % (" cores-fw=on" if (role == "W") != roleflip else "")
     kind = "w" if (role == "W") != roleflip else "h"
     L = ["=== Aminds IMAGE: %s [layout=default kickstart=yes music=on stages=off smp=on%s] ===" % (name, cfg.replace(" board-hash=on id=x", " disk=x.adf board-hash=on id=x")),
@@ -189,6 +189,10 @@ def synth(d, name, role, fqw=40, wws=19, ww=20, bhmut=False, fatal=False, n=3099
             q = (k // 3) + 1
             L.append("[R0449 KS] t=%ds frame=%d pc=$00FC0000 smp=3/3 wk=1/2/3 fifo_empty_drains=0 cores: kind=%s fqw=%d ww=%d wws=%d mw=1 fqt=1 wwt=1 mwt=1 pend=0 stkhw=272"
                      % (5 * q, 50 * q, kind, fqw * q // 2, ww * q // 2, wws * q // 2))
+    if t60_wws is not None:   # part B: the t=60 status line, ks_on_status's D8 block, then its cores: block alone (the grammar's rule 1b)
+        L.append("[R0449 KS] t=60s frame=3000 pc=$00FC0000 smp=3/3 wk=1/2/3 fifo_empty_drains=0")
+        L += ["[R0454 KS] D8 [prime, run end]: path=dma", "        final_fill=2224", "[R0454 KS] audio delivery: DMA"]
+        L.append(" cores: kind=%s fqw=%d ww=%d wws=%d mw=1 fqt=1 wwt=1 mwt=1 pend=0 stkhw=272" % (kind, fqw, ww, max(wws, t60_wws)))
     if fatal:
         L.append("FATAL cores-stall wait=wrap awaited=9 replayed=8 pub=9 bus=10 paula=9 pending=1 elapsed=5400001 site=step")
     if midcut:
@@ -231,6 +235,8 @@ def selftest():
             ("n = 2,999", {**base, 1: dict(H0, n=2999)}, {"a": "FAIL", "b": "FAIL", "c": "FAIL"}),
             ("a missing BF: line", {**base, 3: {"bfline": False}}, {"a": "FAIL", "b": "FAIL", "c": "FAIL"}),
             ("the roles swapped (boot 1 is a W image)", {**base, 1: dict(H0, roleflip=True)}, {"a": "FAIL", "b": "FAIL", "c": "FAIL"}),
+            ("part B: the t=60 status line's cores: block alone after the D8 block is the last one read (wws 0 before it, 5 in it)", {**base, 3: {"wws": 0, "t60_wws": 5}, 4: {"wws": 0, "t60_wws": 5}}, {"a": "PASS", "b": "PASS", "c": "PASS"}),
+            ("part B: the same with wws still 0 in the t=60 block", {**base, 3: {"wws": 0, "t60_wws": 0}}, {"a": "PASS", "b": "PASS", "c": "INVALID"}),
             ("a damaged comparison (board_compare.sh DAMAGED, exit 3)", {**base, 2: dict(H0, exitc=3)}, {"a": "DAMAGED", "b": "DAMAGED", "c": "DAMAGED"}),
             # Francesco's ruling 2026-10-12 ("R0542 riga tagliata: a."): the unterminated last line is the cut of the power-off
             ("RULING: an unterminated cut [BF] tail after 3,099 good fields (boot 1)", {**base, 1: dict(H0, tail="[BF] 7 00ab")}, {"a": "PASS", "b": "PASS", "c": "PASS"}),
