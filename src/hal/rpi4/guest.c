@@ -811,6 +811,9 @@ am_line_t *guest_line_terms(void)
     return &g_ks_line;
 }
 #endif /* AMINDS_BOARD_HASH */
+#ifdef AM_CORES
+#include "board_cores.h"   /* R0542 (ADR-0081 D17): every cores image (C, H, W, K); outside the hash block */
+#endif
 
 static void ks_put_hex(uint32_t v, int digits)
 {
@@ -925,6 +928,19 @@ int guest_run_kickstart(am_machine_t *m,
         (void)am_machine_shutdown(m);
         return 4;
     }
+#ifdef AM_CORES
+    {   /* R0542 (ADR-0081 D17.3 (c); ADR-0080 D15.6): the cores schedule starts after the window call and before the first step. A refused
+         * start leaves the machine not started, so the shutdown here is legal; after a SUCCESSFUL start the stage never calls
+         * am_machine_shutdown (G0 F-J; ADR-0081 A-Q1 (xlvi)). */
+        const am_cores_clock_t clk = board_cores_clock();
+
+        if (am_machine_cores_start(m, &clk) != AM_OK) {
+            uart0_puts("[R0542 KS] [FAIL] am_machine_cores_start\n");
+            (void)am_machine_shutdown(m);
+            return 4;
+        }
+    }
+#endif
 
     /* The governor prime and the audio counters' reset, AFTER the load, the
      * reset and the prints above (R0447's procedure): the counters see the
@@ -943,6 +959,12 @@ int guest_run_kickstart(am_machine_t *m,
         am_status_t st = am_machine_step(m);
 
         if (st != AM_OK) {
+#ifdef AM_CORES
+            if (st == AM_ERROR_WORKER_STALLED) {   /* R0542 (ADR-0081 D7.4; ADR-0080 D10.4): the stall record, by value - the printer takes it, not m */
+                am_cores_stall_t sr = m->bus.stall;
+                board_cores_fatal_line(&sr, BOARD_CORES_SITE_STEP);
+            }
+#endif
             uart0_puts("\n[R0449 KS] [FAIL] am_machine_step -> status ");
             put_dec_width((uint64_t)(unsigned)st, 0);
             uart0_puts(" at PC=$");
@@ -958,6 +980,13 @@ int guest_run_kickstart(am_machine_t *m,
             uart0_tx_flush();   /* R0483: the loop that drained the ring is ending */
             return 2;
         }
+#ifdef AM_CORES_FRAME_HASH
+        /* R0542 (ADR-0081 D8.2): the [BF] line, right after each am_machine_step return at which fb_on_frame set the flag - before the
+         * boundary processing, the exporter's order (its F line is written after the advance, before the next one) */
+        if (bh_frame_pending()) {
+            bh_frame_emit();
+        }
+#endif
         /* The longest single step of the window, in colour clocks: no drain
          * can run inside a step, so a step longer than the PWM FIFO's 144 us
          * is where fifo_empty_drains would come from (gate3_notes.md). */
@@ -1003,9 +1032,37 @@ int guest_run_kickstart(am_machine_t *m,
                 bh_boundary_key(g_ks_key_field, g_ks_key_line);
 #endif
                 if (b & AM_LINE_WATCH_FIELD) {
+#ifdef AM_CORES_SWITCH
+                    {   /* R0542 (ADR-0081 D10.2 (a), D7.4; SPEC 5.5.2 item 5): the class of the interval that begins here. A worker stall in the
+                         * P -> S drain is the ratified stall (R-Q3-RETURN), not an instrument stop; any other refusal is FATAL cores-class. */
+                        const am_status_t cs = am_machine_cores_set_class(m, board_cores_k_class(watch.fields));
+
+                        if (cs == AM_ERROR_WORKER_STALLED) {
+                            am_cores_stall_t sr = m->bus.stall;
+                            board_cores_fatal_line(&sr, BOARD_CORES_SITE_SWITCH);
+                            uart0_tx_flush();
+                            return 2;
+                        }
+                        if (cs != AM_OK) {
+                            board_cores_k_class_fatal(watch.fields);
+                            uart0_tx_flush();
+                            return 2;
+                        }
+                    }
+#endif
                     if (on_field != NULL) {
                         on_field(ctx);
                     }
+#ifdef AM_CORES_SWITCH
+                    {   /* R0542 (ADR-0081 D10.2 (c), D10.5): the field-end read - machine words copied into a HAL sample, nothing else */
+                        board_cores_obs_t o;
+                        o.fqw = m->bus.fqw; o.ww = m->bus.ww; o.mw = m->bus.mw;
+                        o.wws = m->bus.wait_spun[AM_CORES_W_WRAP];
+                        o.fqt = m->bus.fqw_t; o.wwt = m->bus.ww_t; o.mwt = m->bus.mw_t;
+                        o.pub = m->cores.P.pub; o.repl = m->denise.replayed_serial;
+                        board_cores_k_field_end(&o, watch.fields);
+                    }
+#endif
                 } else if (on_boundary != NULL) {
                     on_boundary(ctx);
                 }
@@ -1093,6 +1150,9 @@ int guest_run_kickstart(am_machine_t *m,
             uart0_puts("[R0449 KS] MACHINE TIME REWOUND (reset): t= and the"
                        " status window restart from here; the governor"
                        " re-anchors on its next field\n");
+#ifdef AM_CORES_SWITCH
+            board_cores_k_taint();   /* R0542 (ADR-0081 D10.6): a print of the loop voids the interval and the 31 after */
+#endif
         }
         if (drain != NULL && (steps % DRAIN_EVERY) == 0u) {
             drain(drain_ctx);
@@ -1110,10 +1170,26 @@ int guest_run_kickstart(am_machine_t *m,
                 uart0_puts(" cck ");
                 put_dec_width(m->timing.cck, 0);
                 uart0_puts("\n");
+#ifdef AM_CORES_SWITCH
+                board_cores_k_taint();   /* R0542 (ADR-0081 D10.6) */
+#endif
                 led = p;
             }
         }
         if (m->timing.cck >= next_status) {
+#ifdef AM_CORES
+            /* R0542 (ADR-0080 D3.5 (2), D15.6; ADR-0081 D17.3 (c)): the drain behind the colour[0] read below - a second call site of D9's
+             * quiesce. It updates only the bus's hash-excluded instrument words (N9). A stall is the ratified FATAL, site=status. */
+            if (am_bus_cores_quiesce(&m->bus) != AM_OK) {
+                am_cores_stall_t sr = m->bus.stall;
+                board_cores_fatal_line(&sr, BOARD_CORES_SITE_STATUS);
+#ifdef AMINDS_BOARD_HASH
+                bh_flush();     /* ADR-0081 A-Q1 (xliv), CE (i): the hash images' halt paths drain the RAM buffer first */
+#endif
+                uart0_tx_flush();
+                return 2;
+            }
+#endif
             uint64_t now = timer_now();
             uint64_t pcy, pev[AM_PMU_RPI4_COUNTERS];   /* R0532 A2.D2: read at the same instant as `now`; written whole by a successful snapshot, used only then */
             int pmu_valid = pmu_ok && am_pmu_rpi4_snapshot(&pcy, pev);
@@ -1236,7 +1312,23 @@ int guest_run_kickstart(am_machine_t *m,
                  * computed once, passed, never re-derived (R0454, A2.2(1)). */
                 on_status(ctx, next_status / (uint64_t)AM_TIMING_CCK_HZ_PAL);
             }
+#if defined(AM_CORES_FRAME_HASH) || defined(AM_CORES_SWITCH)
+            {   /* R0542 (ADR-0081 D7.1-D7.2, D17.3 (d); CE (ii): H, W and K, never image C): the cores: block, the line's last field - the
+                 * machine words copied into a HAL struct by plain lvalue reads (class (I)), printed by the HAL */
+                board_cores_obs_t o;
+                o.fqw = m->bus.fqw; o.ww = m->bus.ww; o.mw = m->bus.mw;
+                o.wws = m->bus.wait_spun[AM_CORES_W_WRAP];
+                o.fqt = m->bus.fqw_t; o.wwt = m->bus.ww_t; o.mwt = m->bus.mw_t;
+                o.pub = m->cores.P.pub; o.repl = m->denise.replayed_serial;
+                board_cores_status_print(&o);
+                uart0_puts("\n");
+#ifdef AM_CORES_SWITCH
+                board_cores_k_status(&o);   /* SPEC 5.5.2 item 4 (R0542 Part B): after the newline, the three [CK] lines, and [CH] at t = 200 */
+#endif
+            }
+#else
             uart0_puts("\n");
+#endif
             next_status += KS_STATUS_CCK;
             max_step_cck = 0;
             /* The next window starts where this one was measured, so the

@@ -3796,6 +3796,51 @@ set_tests_properties(cores_offbuild_identity cores_elprof_deletion_identity PROP
 # (test_den_worker_asm). Board-image scripts (check_den_worker.sh, build_bench_images.sh, the identity script) need the Arm toolchain and
 # are run by name, not in `verify`.
 set(R0542_TESTS ${CMAKE_SOURCE_DIR}/releases/R0542_Denise_Core1_Board/tests/host)
+add_executable(test_bf_routine ${R0542_TESTS}/test_bf_routine.c src/hal/am_input_record.c src/hal/rpi4/board_hash.c)
+target_include_directories(test_bf_routine PRIVATE tools/refexport src/hal/rpi4)
+target_link_libraries(test_bf_routine PRIVATE aminds_machine)
+target_compile_definitions(test_bf_routine PRIVATE AM_CORES_FRAME_HASH=1)
+add_test(NAME r0542_bf_routine COMMAND test_bf_routine)
+add_test(NAME r0542_observation_7c_mutants COMMAND bash ${R0542_TESTS}/mutate_observation_7c.sh)
+# the real assembly worker on the host (SPEC 2.3; R-HOST-ASM): only an aarch64 host assembles smp_den_worker.S; elsewhere the test prints
+# SKIPPED. Two configure-time copies, each with its substitutions counted (a drifted source stops the configure instead of testing
+# something else): the b.ne mutant of the loop (its global symbol renamed so both link) and the forced-wait wrapper with cntpct_el0 read as
+# cntvct_el0 (EL0 may not read the physical counter on a Linux host; the same frequency). The neutral and forced-wait bodies are linked
+# with their entry renamed, so that the test's own smp_den_worker_main - the assembly's one bl - can call either.
+if(CMAKE_SYSTEM_PROCESSOR MATCHES "^(aarch64|arm64|ARM64)$")
+    enable_language(ASM)
+    set(_r0542_gen ${CMAKE_BINARY_DIR}/generated/r0542)
+    file(READ ${CMAKE_SOURCE_DIR}/src/hal/rpi4/smp_den_worker.S _r0542_dw)
+    string(REGEX MATCHALL "b\\.hi    dw_run" _r0542_n1 "${_r0542_dw}")
+    string(REGEX MATCHALL "smp_den_worker\n" _r0542_n2 "${_r0542_dw}")
+    list(LENGTH _r0542_n1 _r0542_c1)
+    list(LENGTH _r0542_n2 _r0542_c2)
+    if(NOT _r0542_c1 EQUAL 1 OR NOT _r0542_c2 EQUAL 1)
+        message(FATAL_ERROR "R0542: smp_den_worker.S no longer has exactly one 'b.hi    dw_run' (${_r0542_c1}) and one global label line (${_r0542_c2}): re-cut the b.ne copy of test_den_worker_asm")
+    endif()
+    string(REPLACE "b.hi    dw_run" "b.ne    dw_run" _r0542_dwb "${_r0542_dw}")
+    string(REPLACE ".global smp_den_worker\n" ".global smp_den_worker_bne\n" _r0542_dwb "${_r0542_dwb}")
+    string(REPLACE "\nsmp_den_worker:" "\nsmp_den_worker_bne:" _r0542_dwb "${_r0542_dwb}")
+    file(WRITE ${_r0542_gen}/smp_den_worker_bne.S "${_r0542_dwb}")
+    file(READ ${CMAKE_SOURCE_DIR}/src/hal/rpi4/smp_den_worker_main_fw.c _r0542_fw)
+    string(REGEX MATCHALL "cntpct_el0" _r0542_n3 "${_r0542_fw}")
+    list(LENGTH _r0542_n3 _r0542_c3)
+    if(NOT _r0542_c3 EQUAL 2)
+        message(FATAL_ERROR "R0542: smp_den_worker_main_fw.c names cntpct_el0 ${_r0542_c3} times (want 2: a comment and the read): re-cut the host copy of test_den_worker_asm")
+    endif()
+    string(REPLACE "cntpct_el0" "cntvct_el0" _r0542_fw "${_r0542_fw}")
+    file(WRITE ${_r0542_gen}/smp_den_worker_main_fw_host.c "${_r0542_fw}")
+    set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${CMAKE_SOURCE_DIR}/src/hal/rpi4/smp_den_worker.S ${CMAKE_SOURCE_DIR}/src/hal/rpi4/smp_den_worker_main_fw.c)
+    add_executable(test_den_worker_asm ${R0542_TESTS}/test_den_worker_asm.c ${CMAKE_SOURCE_DIR}/src/hal/rpi4/smp_den_worker.S ${_r0542_gen}/smp_den_worker_bne.S
+                   ${CMAKE_SOURCE_DIR}/src/hal/rpi4/smp_den_ctx.c ${CMAKE_SOURCE_DIR}/src/hal/rpi4/smp_den_worker_main.c ${_r0542_gen}/smp_den_worker_main_fw_host.c)
+    set_source_files_properties(${CMAKE_SOURCE_DIR}/src/hal/rpi4/smp_den_worker_main.c PROPERTIES COMPILE_DEFINITIONS "smp_den_worker_main=den_body_neutral")
+    set_source_files_properties(${_r0542_gen}/smp_den_worker_main_fw_host.c PROPERTIES COMPILE_DEFINITIONS "smp_den_worker_main=den_body_fw")
+    target_include_directories(test_den_worker_asm PRIVATE ${CMAKE_SOURCE_DIR}/src/hal/rpi4 ${R0528_TESTS} ${R0541_TESTS})
+    target_link_libraries(test_den_worker_asm PRIVATE aminds_machine_cores Threads::Threads)
+else()
+    add_executable(test_den_worker_asm ${R0542_TESTS}/test_den_worker_asm.c)
+endif()
+add_test(NAME r0542_den_worker_asm COMMAND test_den_worker_asm)
 add_test(NAME display_window COMMAND test_display_window)
 add_test(NAME sd_rpi4 COMMAND test_sd_rpi4)
 add_test(NAME sha256 COMMAND test_sha256)
@@ -4438,6 +4483,12 @@ add_custom_target(verify
     COMMAND bash ${R0541_TESTS}/mutate_cores.sh
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0542 the cores options - the thirteen refusals and the part A matrix configured, ADR-0081 D6..."
     COMMAND bash ${R0542_TESTS}/check_cores_options.sh
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0542 the real assembly worker on an aarch64 host - T-FA inputs and State of the Art with the neutral and forced-wait bodies, rule 8, the S-field mutant, ADR-0081 D2..."
+    COMMAND $<TARGET_FILE:test_den_worker_asm>
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0542 row 7c mutants - the cores view of row 17 against eight mutants, ADR-0081 D17.6..."
+    COMMAND bash ${R0542_TESTS}/mutate_observation_7c.sh
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0542 the BF routine against the exporter on_line, ADR-0081 D8.6..."
+    COMMAND $<TARGET_FILE:test_bf_routine>
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0461 display window - the presented rectangle vs the model own gate, ADR-0058 D7..."
     COMMAND $<TARGET_FILE:test_display_window>
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0461 window single-spelling check - the four numbers live once, in am_chipset.h..."
@@ -4559,4 +4610,5 @@ add_custom_target(verify
             test_irq_level test_irq_level_ref test_irq_chain test_irq_chain_ref
             test_irq_copper test_irq_copper_ref test_cores_fa test_cores_layout test_cores_queue test_cores_queue_check test_cores_merge test_cores_reset test_cores_stall test_cores_teardown test_cores_mark test_cores_sinks test_cores_switch test_cores_live test_cores_live_outline test_cores_live_plain test_cores_live_tsan test_cores_teardown_tsan test_cores_wake_lat
             test_lost_pred test_lost_pred_ref test_lost_run test_lost_run_ref
+            test_bf_routine test_den_worker_asm
 )

@@ -239,6 +239,90 @@ void bh_barriers_done(void)
     g_nlost = 0u;
 }
 
+#ifdef AM_CORES_FRAME_HASH
+/* R0542 (ADR-0081 D8.1, D8.4): the frame hash and its [BF] line. The contract is in board_hash.h.
+ * THE FRAME HASH'S STARTING VALUE IS THE EXPORTER'S, 1469598103934665603 (tools/refexport/refexport.h:74, RX_FNV_INIT, R0513), and not
+ * FNV-1a's standard offset basis 14695981039346656037 (AM_INREC_FNV_INIT, which the check word below uses, as [BH]'s does): the [BF] hash
+ * must equal the F line's frame_hash, so it starts where the exporter's does. Found by R0542's test_bf_routine at Gate 3 (the first draft
+ * started from AM_INREC_FNV_INIT and every [BF] differed). */
+#define BF_FRAME_INIT 1469598103934665603ull
+static uint64_t g_bf_hash = BF_FRAME_INIT;       /* over the rows delivered since the previous [BF] */
+static uint32_t g_bf_lines;                      /* those rows: the exporter's frame_lines            */
+static int      g_bf_flag;                       /* on_frame came since the previous [BF]             */
+static uint64_t g_bf_n;                          /* the next [BF]'s ordinal: the exporter's F counter */
+
+void bh_frame_row(uint16_t vpos, uint16_t units, uint8_t flags, const uint16_t *colour)
+{
+    if ((flags & 1u) != 0u) {
+        vpos = 0u;   /* ADR-0072 D7 (R-0069-STAMP): refexport.c's on_line stamps a RESET line's row 0 */
+    }
+    g_bf_hash = am_inrec_fnv(g_bf_hash, &vpos, sizeof vpos);
+    g_bf_hash = am_inrec_fnv(g_bf_hash, &units, sizeof units);
+    g_bf_hash = am_inrec_fnv(g_bf_hash, colour, (uint32_t)units * sizeof(uint16_t));
+    g_bf_lines++;
+}
+
+void bh_frame_end(void)
+{
+    g_bf_flag = 1;
+}
+
+int bh_frame_pending(void)
+{
+    return g_bf_flag;
+}
+
+static char *bf_dec(char *p, uint64_t v)
+{
+    char b[20];
+    int i = 0;
+
+    do {
+        b[i++] = (char)('0' + (int)(v % 10u));
+        v /= 10u;
+    } while (v != 0u);
+    while (i > 0) {
+        *p++ = b[--i];
+    }
+    return p;
+}
+
+static char *bf_hex16(char *p, uint64_t v)
+{
+    static const char hx[] = "0123456789abcdef";
+    int i;
+
+    for (i = 15; i >= 0; i--) {
+        *p++ = hx[(v >> (4 * i)) & 0xFu];
+    }
+    return p;
+}
+
+void bh_frame_emit(void)
+{
+    char buf[80];   /* "[BF] " + 20 + 1 + 16 + 1 + 10 + 1 + 16 = 70 at most, and the NUL */
+    char *p = buf;
+    uint64_t check;
+
+    p[0] = '['; p[1] = 'B'; p[2] = 'F'; p[3] = ']'; p[4] = ' ';
+    p += 5;
+    p = bf_dec(p, g_bf_n);
+    *p++ = ' ';
+    p = bf_hex16(p, g_bf_hash);
+    *p++ = ' ';
+    p = bf_dec(p, g_bf_lines);
+    check = am_inrec_fnv(AM_INREC_FNV_INIT, buf, (size_t)(p - buf));   /* '[' up to, not including, the space before the check */
+    *p++ = ' ';
+    p = bf_hex16(p, check);
+    *p = '\0';
+    bh_append(buf);
+    g_bf_n++;
+    g_bf_flag = 0;
+    g_bf_hash = BF_FRAME_INIT;
+    g_bf_lines = 0u;
+}
+
+#endif /* AM_CORES_FRAME_HASH */
 void bh_counters(uint32_t *waits, uint64_t *max_us, uint32_t *drops)
 {
     *waits = g_waits;

@@ -781,11 +781,17 @@ if(AMINDS_SMP_BARRIER)
 endif()
 
 if(AMINDS_SMP_CORES)
-    # R0542 (ADR-0081 D2, D3): the worker - the machine's am_cores.c compiled WITHOUT LTO (D3.2: the lock's exclusive pair then sits in
+    # R0542 (ADR-0081 D2, D3, D17): the worker - the machine's am_cores.c compiled WITHOUT LTO (D3.2: the lock's exclusive pair then sits in
     # am_lock_take and am_lock_try alone, so W9 rule 7 is a fixed list; the precedent of smp_rpi4.c and smp_bar.c), the assembly loop
-    # entered from smp_idle on core 1, its descriptor and the neutral wrapper unit. No OFF image contains any of them.
-    target_sources(aminds_rpi4_boot PRIVATE ${AMINDS_ROOT}/src/machine/am_cores.c smp_den_worker.S smp_den_ctx.c smp_den_worker_main.c)
+    # entered from smp_idle on core 1, its descriptor, the HAL printers of the cores stage and ONE wrapper unit: the forced-wait wrapper in W,
+    # the neutral one in C and H. No OFF image contains any of them.
+    target_sources(aminds_rpi4_boot PRIVATE ${AMINDS_ROOT}/src/machine/am_cores.c smp_den_worker.S smp_den_ctx.c board_cores.c)
     set_source_files_properties(${AMINDS_ROOT}/src/machine/am_cores.c PROPERTIES COMPILE_OPTIONS "-fno-lto")
+    if(AMINDS_CORES_FORCE_WAIT)
+        target_sources(aminds_rpi4_boot PRIVATE smp_den_worker_main_fw.c)
+    else()
+        target_sources(aminds_rpi4_boot PRIVATE smp_den_worker_main.c)
+    endif()
 endif()
 
 if(AMINDS_BOARD_HASH)

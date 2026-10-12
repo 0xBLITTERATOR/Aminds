@@ -1,6 +1,8 @@
+diff --git a/src/hal/rpi4/CMakeLists.txt b/src/hal/rpi4/CMakeLists.txt
+index c3331e0f..831762cc 100644
 --- a/src/hal/rpi4/CMakeLists.txt
 +++ b/src/hal/rpi4/CMakeLists.txt
-@@ -263,6 +263,18 @@
+@@ -263,6 +263,18 @@ if(AMINDS_SMP_BARRIER)
  endif()
  message(STATUS "R0536 barrier instrument: ${AMINDS_SMP_BARRIER}")
  
@@ -19,7 +21,7 @@
  # R0510-B: the vblank-aligned deferred flip. WITHDRAWN AS DEFAULT after the
  # 2026-10-02 sitting (release document: every resync waited a whole period,
  # flips late by up to a field across long machine steps, ratio 98, audio lead
-@@ -336,6 +348,15 @@
+@@ -336,6 +348,15 @@ if(AMINDS_SMP)
      if(AMINDS_SMP_BARRIER)
          string(APPEND _img_cfg " smp-bar=on")      # R0536: the image says which one it is
      endif()
@@ -35,7 +37,7 @@
  endif()
  if(NOT AMINDS_IMAGE_NAME)
      set(AMINDS_IMAGE_NAME "unnamed-build")
-@@ -552,8 +573,11 @@
+@@ -552,8 +573,11 @@ if(AMINDS_BOARD_HASH)
      if(AMINDS_SUBSTRATE_PROBE)
          message(FATAL_ERROR "R0534: AMINDS_SUBSTRATE_PROBE=ON with AMINDS_BOARD_HASH=ON is refused - the hash image's capture is parsed by a tool (ADR-0070) and the probe's lines would corrupt it")
      endif()
@@ -49,7 +51,7 @@
      endif()
      add_compile_definitions(AMINDS_BOARD_HASH=1)
  endif()
-@@ -563,6 +587,68 @@
+@@ -563,6 +587,68 @@ if(AMINDS_SMP_BARRIER AND NOT AMINDS_KICKSTART_ROM)
      message(FATAL_ERROR "R0536: AMINDS_SMP_BARRIER=ON needs AMINDS_KICKSTART_ROM - the shadow barrier's hook is in the Kickstart stage's loop (a stale option must not silently do nothing).")
  endif()
  
@@ -118,16 +120,22 @@
  # R0374: the machine model, linked into kernel8.img for the first time.
  # src/machine is platform-independent by construction (ADR-0008), so it
  # is compiled here unmodified - this campaign's zero-diff requirement is
-@@ -694,6 +780,14 @@
+@@ -694,6 +780,20 @@ if(AMINDS_SMP_BARRIER)
      set_source_files_properties(smp_bar.c PROPERTIES COMPILE_OPTIONS "-fno-lto")
  endif()
  
 +if(AMINDS_SMP_CORES)
-+    # R0542 (ADR-0081 D2, D3): the worker - the machine's am_cores.c compiled WITHOUT LTO (D3.2: the lock's exclusive pair then sits in
++    # R0542 (ADR-0081 D2, D3, D17): the worker - the machine's am_cores.c compiled WITHOUT LTO (D3.2: the lock's exclusive pair then sits in
 +    # am_lock_take and am_lock_try alone, so W9 rule 7 is a fixed list; the precedent of smp_rpi4.c and smp_bar.c), the assembly loop
-+    # entered from smp_idle on core 1, its descriptor and the neutral wrapper unit. No OFF image contains any of them.
-+    target_sources(aminds_rpi4_boot PRIVATE ${AMINDS_ROOT}/src/machine/am_cores.c smp_den_worker.S smp_den_ctx.c smp_den_worker_main.c)
++    # entered from smp_idle on core 1, its descriptor, the HAL printers of the cores stage and ONE wrapper unit: the forced-wait wrapper in W,
++    # the neutral one in C and H. No OFF image contains any of them.
++    target_sources(aminds_rpi4_boot PRIVATE ${AMINDS_ROOT}/src/machine/am_cores.c smp_den_worker.S smp_den_ctx.c board_cores.c)
 +    set_source_files_properties(${AMINDS_ROOT}/src/machine/am_cores.c PROPERTIES COMPILE_OPTIONS "-fno-lto")
++    if(AMINDS_CORES_FORCE_WAIT)
++        target_sources(aminds_rpi4_boot PRIVATE smp_den_worker_main_fw.c)
++    else()
++        target_sources(aminds_rpi4_boot PRIVATE smp_den_worker_main.c)
++    endif()
 +endif()
 +
  if(AMINDS_BOARD_HASH)

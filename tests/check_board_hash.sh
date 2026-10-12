@@ -49,6 +49,17 @@
 #       guest.c's loop; refexport.c's rx_run);
 #  (11) no float or double, outside comments, in src/machine or in the shared
 #       record unit (Manifest v2.1 Sec 17.8's floating-point premise).
+#  (12) [Amended by ADR-0081 (R0542), RATIFIED by Francesco 2026-10-12 ("R0542: A-Q1 sì a tutti i gruppi; A-Q2 a; A-Q3 c."), D8.4 and D16]: the [BF] line's frame-hash tap of the hash-cores images H and W -
+#       bh_frame_row and bh_frame_end (board_hash.c, under AM_CORES_FRAME_HASH) print nothing and
+#       call only the hash (am_inrec_fnv) and set only the flag; fb_on_line's FIRST statement is
+#       the tap `if (line != NULL) bh_frame_row(line->vpos, line->units, line->flags,
+#       line->colour);` under AM_CORES_FRAME_HASH, and fb_on_frame calls bh_frame_end under the
+#       same macro; the stage emits [BF] (bh_frame_pending, bh_frame_emit) right after
+#       am_machine_step returns, under the same macro.
+#  [Amended by ADR-0081 (R0542), RATIFIED by Francesco 2026-10-12 ("R0542: A-Q1 sì a tutti i gruppi; A-Q2 a; A-Q3 c."), D8.4 and D16]: (8) reads AM_CORES_FRAME_HASH as a hash conditional too - CMake
+#       defines it only with AMINDS_SMP_CORES AND AMINDS_BOARD_HASH (src/hal/rpi4/CMakeLists.txt),
+#       so code under it is hash-image code - and scans am_fb_rpi4.c beside guest.c, main.c and
+#       kbd_input.c.
 #
 # COMMENT-BLIND (R0387's rule: a stripper that produces nothing fails the
 # check). SOURCE-LEVEL: #if is not evaluated - both branches of the option are
@@ -252,13 +263,13 @@ fi
 outside() {
     sed -e 's://.*$::' "$1" | perl -0777 -pe 's{/\*.*?\*/}{ my $c = $&; $c =~ s/[^\n]//g; $c }gse' | awk -v f="${1#${ROOT}/}" '
         function on() { for (i = d; i >= 1; i--) if (st[i] != "") return st[i] == "on"; return 0 }
-        /^[[:space:]]*#[[:space:]]*if/ { d++; st[d] = ""; if ($0 ~ /#[[:space:]]*ifdef[[:space:]]+AMINDS_BOARD_HASH/) st[d] = "on"; else if ($0 ~ /#[[:space:]]*ifndef[[:space:]]+AMINDS_BOARD_HASH/) st[d] = "off"; next }
+        /^[[:space:]]*#[[:space:]]*if/ { d++; st[d] = ""; if ($0 ~ /#[[:space:]]*ifdef[[:space:]]+(AMINDS_BOARD_HASH|AM_CORES_FRAME_HASH)/) st[d] = "on"; else if ($0 ~ /#[[:space:]]*ifndef[[:space:]]+(AMINDS_BOARD_HASH|AM_CORES_FRAME_HASH)/) st[d] = "off"; next }
         /^[[:space:]]*#[[:space:]]*else/ { if (st[d] == "on") st[d] = "off"; else if (st[d] == "off") st[d] = "on"; next }
         /^[[:space:]]*#[[:space:]]*endif/ { delete st[d]; d--; next }
         /^[[:space:]]*#[[:space:]]*include/ { if ($0 ~ /board_hash\.h|am_build_identity\.h|am_input_record\.h/ && !on()) print f ":" NR; next }
         /am_line_attach\(|am_machine_line_barriers\(|(^|[^a-zA-Z_])bh_[a-z_]+\(|am_inrec_[a-z_]+\(|g_ks_line|kbd_input_bind_record|guest_line_terms|guest_boundary_key|AM_BUILD_ID/ { if (!on()) print f ":" NR }'
 }
-O8="$(outside "${GUEST}")$(outside "${MAIN}")$(outside "${DRV}")"
+O8="$(outside "${GUEST}")$(outside "${MAIN}")$(outside "${DRV}")$(outside "${ROOT}/src/hal/rpi4/am_fb_rpi4.c")"   # R0542: and the framebuffer sink
 CMKC=$(sed -e 's/#.*$//' "${CMK}")   # CMake comments out
 CM8=$(printf '%s\n' "${CMKC}" | awk '/^if\(AMINDS_BOARD_HASH\)/ {d=1} d && /^endif\(\)/ {d=0} /board_hash\.c|am_input_record\.c|build_identity/ && !d {print NR}' | tr '\n' ' ')
 CM8b=$(printf '%s\n' "${CMKC}" | awk '/^if\(AMINDS_BOARD_HASH\)/ {d=1} d && /^endif\(\)/ {d=0} /board_hash\.c|am_input_record\.c/ && d {n++} END {print n+0}')
@@ -317,6 +328,38 @@ if [ -z "${F11}" ]; then
     pass "(11) no float or double outside comments in src/machine or in the shared record unit (Manifest v2.1 Sec 17.8)"
 else
     fail "(11) floating point in:${F11}"
+fi
+
+# --- (12) R0542 (ADR-0081 D8.4): the [BF] tap ---------------------------------------
+FB="${ROOT}/src/hal/rpi4/am_fb_rpi4.c"
+FBC=$(strip "${FB}")
+T12=""
+for fn in bh_frame_row bh_frame_end; do
+    B12=$(fbody "${BC}" "^void ${fn}\\(")
+    [ -n "${B12}" ] || { T12="${T12} ${fn} not found;"; continue; }
+    CALLS=$(printf '%s\n' "${B12}" | sed 1d | grep -oE '[A-Za-z_][A-Za-z0-9_]*[[:space:]]*\(' | sed 's/[[:space:](]//g' | grep -vxE 'if|while|for|sizeof|return' | sort -u | tr '\n' ' ')
+    case "${fn}" in
+        bh_frame_row) [ "${CALLS}" = "am_inrec_fnv " ] || T12="${T12} bh_frame_row calls [${CALLS}] (want only am_inrec_fnv);";;
+        bh_frame_end) [ -z "${CALLS}" ] && printf '%s\n' "${B12}" | grep -q 'g_bf_flag = 1;' || T12="${T12} bh_frame_end calls [${CALLS}] or sets no flag;";;
+    esac
+    printf '%s\n' "${B12}" | grep -qE 'uart0_|bh_append|put_line' && T12="${T12} ${fn} prints;"
+done
+AWKG='/^[[:space:]]*#[[:space:]]*if/ {d++; c[d]=($0 ~ /#[[:space:]]*ifdef[[:space:]]+AM_CORES_FRAME_HASH/)} /^[[:space:]]*#[[:space:]]*endif/ {d--} {g=0; for (i=1;i<=d;i++) if (c[i]) g=1}'
+FOL=$(sed -n '/^static void fb_on_line(void \*ctx, const am_display_line_t \*line)$/,/^}/p' "${FB}" | sed -e 's://.*$::' | perl -0777 -pe 's{/\*.*?\*/}{}gs')
+FIRST=$(printf '%s\n' "${FOL}" | awk 'NR > 2 && !/^[[:space:]]*$/ && !/^[[:space:]]*(volatile[[:space:]]+)?(uint8_t|uint32_t|uintptr_t|unsigned|am_fb_rpi4_t)[[:space:]].*;[[:space:]]*$/ {print; exit}')   # the first line after the declarations
+TAP=$(printf '%s\n' "${FOL}" | awk "${AWKG}"' /bh_frame_row\(line->vpos, line->units, line->flags, line->colour\);/ {print g; exit}')
+[ "$(printf '%s' "${FIRST}" | tr -d '[:space:]')" = "#ifdefAM_CORES_FRAME_HASH" ] || T12="${T12} fb_on_line's first statement is not the AM_CORES_FRAME_HASH tap ('${FIRST}');"
+[ "${TAP}" = "1" ] || T12="${T12} the tap is not under AM_CORES_FRAME_HASH;"
+FOF=$(sed -n '/^static void fb_on_frame(void \*ctx)$/,/^}/p' "${FB}")
+printf '%s\n' "${FOF}" | awk "${AWKG}"' /bh_frame_end\(\);/ {print g; exit}' | grep -qx 1 || T12="${T12} fb_on_frame does not call bh_frame_end under AM_CORES_FRAME_HASH;"
+EM=$(printf '%s\n' "${GC}" | awk "${AWKG}"' /if \(bh_frame_pending\(\)\) \{/ {p=g} /bh_frame_emit\(\);/ {print p g; exit}')
+[ "${EM}" = "11" ] || T12="${T12} the stage's bh_frame_pending/bh_frame_emit are not under AM_CORES_FRAME_HASH;"
+SE=$(printf '%s\n' "${GC}" | awk '/am_status_t st = am_machine_step\(m\);/ {s=NR} s && /bh_frame_emit\(\);/ {print NR - s; exit}')
+[ -n "${SE}" ] && [ "${SE}" -lt 40 ] || T12="${T12} bh_frame_emit is not right after am_machine_step (${SE:-none} lines);"
+if [ -z "${T12}" ]; then
+    pass "(12) R0542 (ADR-0081 D8.4): bh_frame_row calls only the hash and bh_frame_end only sets the flag, neither prints; fb_on_line's first statement is the AM_CORES_FRAME_HASH tap and fb_on_frame calls bh_frame_end under it; the stage emits [BF] right after am_machine_step, under it"
+else
+    fail "(12) the [BF] tap:${T12}"
 fi
 
 if [ "${FAIL}" -eq 0 ]; then

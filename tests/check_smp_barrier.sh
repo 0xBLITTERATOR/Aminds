@@ -972,7 +972,10 @@ for f in ("boot.S", "mmu.c", "mmu.h", "link.ld", "uart0.c", "uart0.h", "config.t
 # R0541 (ADR-0080, RATIFIED by Francesco 2026-10-11, "A-Q2: (a); A-Q1: sì a tutti i gruppi."; specs/denise_core1_host.md 8.2):
 # tests/check_component_observation.sh is amended by R0541 (the configuration view and row (7c)); it is pinned here by the sha256 of its
 # amended text instead of the base's bytes - a later edit fails B12 until the pin is reviewed and changed here.
-R0541_CCO_PIN = "6a2cec97ef2c1a45d266c8afc713ebcf9586facbe0724d6c798f2134cb96f1a6"
+# [Amended by ADR-0081 (R0542), RATIFIED by Francesco 2026-10-12 ("R0542: A-Q1 sì a tutti i gruppi; A-Q2 a; A-Q3 c."), D16 and Amends row 26 (A-Q2 (a)): row (7c) is extended to all of row (17)'s
+# rules in the cores view with exactly ADR-0081 D17.4's declared list; the pin is moved to R0542's text. Was R0541's
+# 6a2cec97ef2c1a45d266c8afc713ebcf9586facbe0724d6c798f2134cb96f1a6.]
+R0541_CCO_PIN = "0a7f852124c469a80ea223f3cf59444669a2c7080b74e98b1c4000e3beb2b0eb"
 _cco = os.path.join(ROOT, "tests/check_component_observation.sh")
 if not os.path.exists(_cco) or hashlib.sha256(open(_cco, "rb").read()).hexdigest() != R0541_CCO_PIN:
     bad.append("tests/check_component_observation.sh is not R0541's pinned text (sha256 %s...)" % R0541_CCO_PIN[:16])

@@ -77,6 +77,24 @@ void bh_barrier(uint32_t frame, uint64_t line_index, uint64_t hash);
  * that closed during the call, in order. */
 void bh_barriers_done(void);
 
+#ifdef AM_CORES_FRAME_HASH
+/* R0542 (ADR-0081 D8, RATIFIED by Francesco 2026-10-12, "R0542: A-Q1 sì a tutti i gruppi; A-Q2 a; A-Q3 c."; ADR-0080 D15.3 and ADR-0070
+ * D4 as amended): THE [BF] LINE of the hash-cores images H and W - the frame hash core 0 sees, compared by tools/board_compare.sh step 6
+ * with the exporter's F line of the same ordinal. Only under AM_CORES_FRAME_HASH (AMINDS_SMP_CORES with AMINDS_BOARD_HASH), so the default
+ * hash image is byte-identical (N8).
+ *   bh_frame_row   am_fb_rpi4.c's fb_on_line calls it as its FIRST statement, for every delivered row (the exporter's on_line): FNV-1a 64
+ *                  over (vpos, units, colour[units]) as the exporter folds them, vpos taken as 0 for a row whose flags bit 0 is set; counts
+ *                  the row. Prints nothing; calls only the hash.
+ *   bh_frame_end   fb_on_frame calls it: sets the flag. Prints nothing.
+ *   bh_frame_pending / bh_frame_emit   guest_run_kickstart, right after each am_machine_step return: if the flag is set, emit
+ *                  "[BF] <n> <hash 16 hex> <lines> <check 16 hex>" through bh_append (the reserve rule of [BH]: never dropped by it), n
+ *                  from 0, check = FNV-1a 64 of the text before its last space; then clear the flag, the hash and the count. */
+void bh_frame_row(uint16_t vpos, uint16_t units, uint8_t flags, const uint16_t *colour);
+void bh_frame_end(void);
+int  bh_frame_pending(void);
+void bh_frame_emit(void);
+
+#endif
 /* The status line's counters. */
 void bh_counters(uint32_t *waits, uint64_t *max_us, uint32_t *drops);
 /* Bytes buffered now (the host harness reads it). */

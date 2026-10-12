@@ -3625,8 +3625,10 @@ void kernel_main(uint64_t entry_exception_level)
                        "the window must fit the log slot's colour[912]");
         _Static_assert(AM_CHIPSET_PAL_STD_WINDOW_FIRST_LINE + AM_CHIPSET_PAL_STD_WINDOW_LINES <= 313u,
                        "the window must fit the field");
+#ifndef AM_CORES_FRAME_HASH   /* R0542 (ADR-0081 D8.3, R-BF-WINDOW): the hash-cores images (H, W) declare no window - the exporter hashes whole rows */
         guest_set_present_window(AM_CHIPSET_PAL_STD_WINDOW_FIRST_LINE, AM_CHIPSET_PAL_STD_WINDOW_LINES,
                                  AM_CHIPSET_PAL_STD_WINDOW_FIRST_PERIOD, AM_CHIPSET_PAL_STD_WINDOW_PERIODS);
+#endif
         ks = guest_run_kickstart(&g_machine, &g_fb_sink, &g_audio_sink,
                                  ks_drain, &g_audio,
                                  ks_on_start, ks_field, ks_boundary, ks_on_status,
