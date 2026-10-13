@@ -1,0 +1,35 @@
+=== R0541 7.1/7.2 (c): the board images against the base d24ccda7 (mode check) ===
+ROM sha256 ee05862d8102a084... (read in place); aarch64-none-elf-gcc (Arm GNU Toolchain 15.2.Rel1 (Build arm-15.86)) 15.2.1 20251203
+plain kernel8.img 7fbed3999414f9c3dcd1b1ef76d27115d38a17c354def6a104663aaf97a5e890 631348
+plain aminds_rpi4_boot.elf c9953971560b863fe7fd5f9f38f9584c8b3e98109ebeb8230c3d3cf40cf0359d 770008
+ks kernel8.img 88f46c8facfd891eb56d7c4a2335c73b3055d5a11bdd4125f5413e59436bbd28 919784
+ks aminds_rpi4_boot.elf 2654edb134ad24b09c0f74b8966ae201aae8b4ae81cce4d7c9a80e8d9c93510e 1061800
+hash kernel8.img 029c735580944458bd1bb44292cfce016dcdd7c50e9eb61e7676018d9ac50852 911968
+hash aminds_rpi4_boot.elf 3d2639609907ac2b85260a557817a047285d8a7038fa17a7fe9671a74c10c885 1053480
+probe kernel8.img 087c2a3d1bc3c3207cd27cfda9256607c650908c11b30a25a91a8d0aa15e394f 615372
+probe aminds_rpi4_boot.elf c4dc992035eed1ff4b9e5445a30a4ae16f8bbd816cda7fff52a7099f8173f52e 753040
+off-plain kernel8.img ae1eafc872d80d26ceb2142589fa220047e3e5d809563f2976828cd657e4e45a 609028
+off-plain aminds_rpi4_boot.elf 1a08d8821bc5788273158b28538d4936f6a5e3f5d734ec0c6cd51f648f9e478a 746280
+off-ks kernel8.img cd9eea6ab48ba0cbcd0f720d4a20ecb0c8c7dc9025ed4a54670dd0218b272c2e 891956
+off-ks aminds_rpi4_boot.elf 7b1e51c896c4a3f6d6284031c3376724c869ec3dc479e180536c6fc171312a56 1031584
+k-bar kernel8.img 63fd7788fb804292479dabba9f4e959b3ebf92c226193a8a06dd058679a4aadf 939148
+k-bar aminds_rpi4_boot.elf 5562d147e5d8323fe8f9b03ef1ece6a445f155a3a79f29b5ccaf2e8adefd9c54 1081648
+k-fault kernel8.img 965d33bc6def6676b6e5d206b149a31e8860bd35fddb44823b100c40fd2ddc65 913084
+k-fault aminds_rpi4_boot.elf a670a4307b8f9a202706cf49cf65f8dcf916c39fc1ff21aaf56079d6cc0869cc 1054152
+  [FAIL] the images differ from the recorded baseline:
+    3,4c3,4
+    < ks kernel8.img dee8ee0c86f85c8711e1c0274e6f652e8a2abcbb4a2d2007de528b1be5c6dc0f 913140
+    < ks aminds_rpi4_boot.elf 2c3159275ebd1407056f70ffcfdb72cb0acea98342855398e9bc011e4ca4e084 1054128
+    ---
+    > ks kernel8.img 88f46c8facfd891eb56d7c4a2335c73b3055d5a11bdd4125f5413e59436bbd28 919784
+    > ks aminds_rpi4_boot.elf 2654edb134ad24b09c0f74b8966ae201aae8b4ae81cce4d7c9a80e8d9c93510e 1061800
+  [PASS] cmp plain/kernel8.img: identical to the base rebuilt now
+  [PASS] cmp plain/aminds_rpi4_boot.elf: identical to the base rebuilt now
+  [FAIL] cmp ks/kernel8.img: differs from the base rebuilt now
+  [FAIL] cmp ks/aminds_rpi4_boot.elf: differs from the base rebuilt now
+  [PASS] cmp hash/kernel8.img: identical to the base rebuilt now
+  [PASS] cmp hash/aminds_rpi4_boot.elf: identical to the base rebuilt now
+  [PASS] cmp probe/kernel8.img: identical to the base rebuilt now
+  [PASS] cmp probe/aminds_rpi4_boot.elf: identical to the base rebuilt now
+  [PASS] the base Kickstart image rebuilt now equals the recorded one (the toolchain and the ROM are the baseline's)
+IDENTITY FAILED

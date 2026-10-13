@@ -1,0 +1,20 @@
+# Arm Architecture Reference Manual for A-profile, DDI 0487 Issue M.d, same file and sha256 as ddi0487_md_d24_2_83_isar0_atomic.txt.
+# Extracted 2026-10-13 (R0543 Gate 0) with pdfminer under python3 -I, pdfminer page index 336 (printed B2-337); SHORT verbatim cut (lines 12-22 and 34-46 of the page's extraction), blank lines dropped, nothing else changed. B2.12.2 Exclusive access instructions and Non-cacheable memory: the global monitor.
+
+[pdfminer page index 336]
+•
+A global monitor that marks a PA as exclusive access for a particular PE. This marking is used later to determine
+whether a Store-Exclusive to that address that has not been failed by the local monitor can occur. Any successful
+write to the marked block by any other observer in the shareability domain of the memory location is guaranteed to
+clear the marking. For each PE in the system, the global monitor:
+— Can hold at least one marked block.
+— Maintains a state machine for each marked block it can hold.
+Note
+For shareable memory locations, in some implementations and for some memory types, the properties of the global monitor
+require functionality outside the PE. Some system implementations might not implement this functionality for all locations
+of memory. In particular, this can apply to:
+•
+•
+Any type of memory in the system implementation that does not support hardware cache coherency.
+Non-cacheable memory, or memory treated as Non-cacheable, in an implementation that does support hardware
+cache coherency.

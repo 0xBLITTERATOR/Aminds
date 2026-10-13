@@ -1,0 +1,19 @@
+# image sizes, measured 2026-10-13 in the scratch (HEAD 1ae48e01 as a git clone; same image name r0543-g0-x, same diskette name, -DAMINDS_VSYNC_PROBE=OFF -DAMINDS_VSYNC_ALIGN=OFF)
+919832 b-c/kernel8.img
+941944 b-h/kernel8.img
+936564 b-k/kernel8.img
+913188 b-ks/kernel8.img
+b-ks:  911350	      4	5498560	6409914	 61ceba	b-ks/aminds_rpi4_boot.elf
+b-c:  917985	      4	9073344	9991333	 9874a5	b-c/aminds_rpi4_boot.elf
+b-h:  940073	     24	9601728	10541825	 a0db01	b-h/aminds_rpi4_boot.elf
+b-k:  934719	      4	9154240	10088963	 99f203	b-k/aminds_rpi4_boot.elf
+--- banners
+layout=default kickstart=yes music=on stages=off smp=on disk=State of the Art (Spaceballs).adf
+layout=default kickstart=yes music=on stages=off smp=on smp-cores=on disk=State of the Art (Spaceballs).adf
+--- ks (today's default) vs the proto default: byte identity
+ks(HEAD) == ks(prototype, -DAMINDS_SMP_CORES=OFF): kernel8.img and ELF identical
+C(HEAD, explicit ON) == ks(prototype, default): kernel8.img identical
+ELF identical
+--- -mno-outline-atomics image-wide on today's ks image
+ks with the flag on every compile and on the link line == ks without: kernel8.img identical
+--- __aarch64_ helper symbols: ks 0, C 0

@@ -1,0 +1,30 @@
+== check_smp_flip: naive default ON (flipc): 7 PASS, 3 FAIL | computed default, hash/K/FW excluded (proto2): 9 PASS, 1 FAIL | unmodified (clonebase): 10 PASS, 0 FAIL
+== check_smp_release: naive default ON (flipc): 29 PASS, 1 FAIL | computed default, hash/K/FW excluded (proto2): 30 PASS, 0 FAIL | unmodified (clonebase): 30 PASS, 0 FAIL
+== check_board_hash: naive default ON (flipc): 13 PASS, 0 FAIL | computed default, hash/K/FW excluded (proto2): 13 PASS, 0 FAIL | unmodified (clonebase): 13 PASS, 0 FAIL
+== check_component_observation: naive default ON (flipc): 19 PASS, 0 FAIL | computed default, hash/K/FW excluded (proto2): 19 PASS, 0 FAIL | unmodified (clonebase): 19 PASS, 0 FAIL
+== check_substrate_probe: naive default ON (flipc): 18 PASS, 1 FAIL | computed default, hash/K/FW excluded (proto2): 19 PASS, 0 FAIL | unmodified (clonebase): 19 PASS, 0 FAIL
+== check_smp_barrier: naive default ON (flipc): 17 PASS, 2 FAIL | computed default, hash/K/FW excluded (proto2): 18 PASS, 1 FAIL | unmodified (clonebase): 19 PASS, 0 FAIL
+== check_cores_structure: naive default ON (flipc): 10 PASS, 0 FAIL | computed default, hash/K/FW excluded (proto2): 10 PASS, 0 FAIL | unmodified (clonebase): 10 PASS, 0 FAIL
+== check_cores_options.sh (R0542): naive: 18 PASS, 4 FAIL | computed(proto2): 21 PASS, 0 FAIL
+
+-- failing lines, naive default ON:
+  [FAIL] B11: src/hal/rpi4/CMakeLists.txt: R0539's declared hunks do not reverse-apply
+  [FAIL] B13: configure with the board hash (R0535's refusal): rc 1, refusal message absent
+  [FAIL] (6) CORES_K without CORES: rc 0, message "R0542: AMINDS_CORES_K=ON needs AMINDS_SMP_CORES=ON" absent
+  [FAIL] (11) AMINDS_SMP with AMINDS_BOARD_HASH without CORES (the lift's site): rc 0, message "R0542: or give -DAMINDS_SMP_CORES=ON" absent
+  [FAIL] the default plain image: rc 1; banner 'R0460 image name: r0542-opts [layout=default kickstart=no music=on stages=off smp=on smp-cores=on disk=Wb13_1.adf]'; definitions '' (want '', tokens smp=on -smp-cores=on -c
+  [FAIL] F1: configure the default plain image: rc 1, expected to configure ( driven on the cores schedule only in the Kickstart stage (a stale option must not silently do nothing). Type -DAMINDS_KICKSTART_ROM=<the ROM's
+  [FAIL] F3: src/hal/rpi4/CMakeLists.txt: the pre-R0542 view cannot be made (R0542's declared patch missing, its pin wrong, or it does not reverse-apply)
+  [FAIL] F8: the on build fails: ven on the cores schedule only in the Kickstart stage (a stale option
+  [FAIL] R7: configure rc 1; 0 generated file(s) name the unit
+  [FAIL] R18: configure with SMP with the board hash: rc 0, refusal message absent; configure with the board hash with the default: rc 0, refusal message absent; configure with the probe with -DAMINDS_SMP=OFF: rc 1, not 
+
+-- failing lines, computed default (hash/K/FW excluded):
+  [FAIL] B11: src/hal/rpi4/CMakeLists.txt: R0539's declared hunks do not reverse-apply
+  [FAIL] F3: src/hal/rpi4/CMakeLists.txt: the pre-R0542 view cannot be made (R0542's declared patch missing, its pin wrong, or it does not reverse-apply)
+
+-- tools/check_rpi4_boot_image.sh on the C ELF:
+  __bss_start=0x0000000000160918  __bss_end=0x0000000000a082c0  size=9075112 bytes
+  [FAIL] .bss is 9075112 bytes - expected roughly 1.4 MiB; is g_machine actually linked?
+-- on the ks ELF (today's default):
+  __bss_start=0x000000000015ef28  __bss_end=0x000000000069d6c0  size=5498776 bytes

@@ -1,0 +1,22 @@
+plain | rc=0 | R0542 cores: OFF | 
+ks | rc=0 | R0542 cores: OFF | 
+hash-SMPOFF | rc=0 | R0542 cores: OFF | 
+hash-default | rc=1 |  | CMake Error at CMakeLists.txt:583 (message): R0535: AMINDS_SMP=ON with AMINDS_BOARD_HASH=ON is refused - the hash image is the proof that the board computes what the host comp
+probe-SMPOFF | rc=0 | R0542 cores: OFF | 
+probe-default | rc=1 |  | CMake Error at CMakeLists.txt:235 (message): R0535: AMINDS_SMP=ON with AMINDS_SUBSTRATE_PROBE=ON is refused - the probe clears .bss again at EL2 and is not a sitting configur
+off-plain | rc=0 | R0542 cores: OFF | 
+off-ks | rc=0 | R0542 cores: OFF | 
+k-bar | rc=0 | R0542 cores: OFF | 
+k-fault | rc=0 | R0542 cores: OFF | 
+engprof | rc=0 | R0542 cores: OFF | 
+engprof-ks | rc=1 |  | CMake Error at CMakeLists.txt:456 (message): R0449: AMINDS_KICKSTART_ROM=/home/francesco/Amiga_ROM/Kickstart_v1.3_Rev_34.005_A500.rom REFUSED - AMINDS_ENGINE_PROFILE is ON: the 
+layout-pin | rc=0 | R0542 cores: OFF | 
+vsync-align | rc=0 | R0542 cores: OFF | 
+nomusic | rc=0 | R0542 cores: OFF | 
+bringup | rc=0 | R0542 cores: OFF | 
+lineprofile | rc=0 | R0542 cores: OFF | 
+H | rc=0 | R0542 cores: ON | 
+K | rc=0 | R0542 cores: ON | 
+K-nocores-flag | rc=1 |  | CMake Error at CMakeLists.txt:612 (message): R0542: AMINDS_CORES_K=ON needs AMINDS_SMP_CORES=ON - the tripwire instrument measures the cores schedule (a stale option must no
+W | rc=1 |  | CMake Error at CMakeLists.txt:583 (message): R0535: AMINDS_SMP=ON with AMINDS_BOARD_HASH=ON is refused - the hash image is the proof that the board computes what the host computes and no
+vsyncprobe-on | rc=0 | R0542 cores: OFF | 

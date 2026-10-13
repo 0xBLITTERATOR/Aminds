@@ -1,0 +1,22 @@
+plain | rc=1 |  | CMake Error at CMakeLists.txt:618 (message): R0542: AMINDS_SMP_CORES=ON needs AMINDS_KICKSTART_ROM - the machine is driven on the cores schedule only in the Kickstart stage (a stale 
+ks | rc=0 | R0542 cores: ON | 
+hash-SMPOFF | rc=1 |  | CMake Error at CMakeLists.txt:597 (message): R0542: AMINDS_SMP_CORES=ON needs AMINDS_SMP=ON - core 1 is released by the substrate (ADR-0080 D2.4). Type -DAMINDS_SMP=ON (or leav
+hash-default | rc=0 | R0542 cores: ON | 
+probe-SMPOFF | rc=1 |  | CMake Error at CMakeLists.txt:597 (message): R0542: AMINDS_SMP_CORES=ON needs AMINDS_SMP=ON - core 1 is released by the substrate (ADR-0080 D2.4). Type -DAMINDS_SMP=ON (or lea
+probe-default | rc=1 |  | CMake Error at CMakeLists.txt:235 (message): R0535: AMINDS_SMP=ON with AMINDS_SUBSTRATE_PROBE=ON is refused - the probe clears .bss again at EL2 and is not a sitting configur
+off-plain | rc=1 |  | CMake Error at CMakeLists.txt:597 (message): R0542: AMINDS_SMP_CORES=ON needs AMINDS_SMP=ON - core 1 is released by the substrate (ADR-0080 D2.4). Type -DAMINDS_SMP=ON (or leave 
+off-ks | rc=1 |  | CMake Error at CMakeLists.txt:597 (message): R0542: AMINDS_SMP_CORES=ON needs AMINDS_SMP=ON - core 1 is released by the substrate (ADR-0080 D2.4). Type -DAMINDS_SMP=ON (or leave it 
+k-bar | rc=1 |  | CMake Error at CMakeLists.txt:600 (message): R0542: AMINDS_SMP_CORES=ON with AMINDS_SMP_BARRIER=ON is refused - both claim smp_idle on core 1 (ADR-0081 D2.1). Type -DAMINDS_SMP_BARRI
+k-fault | rc=1 |  | CMake Error at CMakeLists.txt:603 (message): R0542: AMINDS_SMP_CORES=ON with AMINDS_SMP_FAULT_TEST=ON is refused - cores 2 and 3 fault on purpose there; a combination nobody sits i
+engprof | rc=1 |  | CMake Error at CMakeLists.txt:609 (message): R0542: AMINDS_SMP_CORES=ON with AMINDS_ENGINE_PROFILE=ON is refused - the profile image compiles out the Kickstart stage's governor; a 
+engprof-ks | rc=1 |  | CMake Error at CMakeLists.txt:456 (message): R0449: AMINDS_KICKSTART_ROM=/home/francesco/Amiga_ROM/Kickstart_v1.3_Rev_34.005_A500.rom REFUSED - AMINDS_ENGINE_PROFILE is ON: the 
+layout-pin | rc=1 |  | CMake Error at CMakeLists.txt:627 (message): R0542: AMINDS_SMP_CORES=ON with AMINDS_LAYOUT=pin is refused - the pin layout's link script does not know the new units and align64 
+vsync-align | rc=1 |  | CMake Error at CMakeLists.txt:630 (message): R0542: AMINDS_SMP_CORES=ON with AMINDS_VSYNC_ALIGN=ON is refused - a deferred flip on core 0 in an image whose class timing, hash o
+nomusic | rc=0 | R0542 cores: ON | 
+bringup | rc=0 | R0542 cores: ON | 
+lineprofile | rc=0 | R0542 cores: ON | 
+H | rc=0 | R0542 cores: ON | 
+K | rc=0 | R0542 cores: ON | 
+K-nocores-flag | rc=0 | R0542 cores: ON | 
+W | rc=0 | R0542 cores: ON | 
+vsyncprobe-on | rc=0 | R0542 cores: ON | 

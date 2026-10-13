@@ -1,0 +1,7 @@
+01-s-sota.log vs 02-f-sota.log: windows in common 37, identical state fields 37
+04-s-capricorn.log vs 03-f-capricorn.log: windows in common 41, identical state fields 41
+03-f-capricorn.log vs c1-k-capricorn.log: windows in common 41, identical state fields 41
+03-f-capricorn.log vs c2-k-capricorn.log: windows in common 41, identical state fields 41
+02-f-sota.log vs c3-k-sota.log: windows in common 37, identical state fields 37
+02-f-sota.log vs w2_1-w-sota.log: windows in common 12, identical state fields 12
+06-f-wb13.log vs 05-r-wb13.log: windows in common 41, identical state fields 41

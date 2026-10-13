@@ -1,0 +1,14 @@
+image  exclusive-pair instructions (ldxr ldaxr stxr stlxr)   wfe
+C      5                                              7
+H      5                                              7
+K      5                                              7
+function (md5 of the normalised text / lines)  C  H  K
+am_lock_take                             af0715dc/9 af0715dc/9 af0715dc/9
+am_lock_try                              97177e69/13 97177e69/13 97177e69/13
+am_cores_worker_step                     fa546081/33 fa546081/33 fa546081/33
+am_cores_worker_run                      ac98d426/45 ac98d426/45 ac98d426/45
+cores_spin.lto_priv.0                    bef420c5/241 bef420c5/241 bef420c5/241
+bus_den_hand_over.lto_priv.0             8278cd4e/97 8278cd4e/97 8278cd4e/97
+den_take_merge_body.constprop.0          19476680/169 19476680/169 750f2a4b/169
+smp_den_worker                           36f24e33/10 36f24e33/10 8d4ff6d4/10
+smp_den_worker_main                      14aca4fb/5 14aca4fb/5 9cecec43/161
