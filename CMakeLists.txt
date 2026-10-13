@@ -4600,9 +4600,9 @@ add_custom_target(verify
     COMMAND bash ${CMAKE_SOURCE_DIR}/tests/check_cores_default.sh
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0543 mutate_default_flip.sh - the mutants of the computed default, the declared chain, the boot-image bound and the closed-world rule on a scratch copy..."
     COMMAND bash ${R0543_TESTS}/mutate_default_flip.sh
-    COMMAND ${CMAKE_COMMAND} -E echo "Running R0543 row 7d mutants - image C's inventory against its mutants, ADR-0082 D10..."
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0543 row 7d mutants - the inventory of image C against its mutants, ADR-0082 D10..."
     COMMAND bash ${R0543_TESTS}/mutate_observation_7d.sh
-    COMMAND ${CMAKE_COMMAND} -E echo "Running R0543 the sitting rule's self-test, which feeds every case through its second reader too (default_flip_rule_2.sh), ADR-0082 D6..."
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0543 the sitting rule self-test, which feeds every case through its second reader too (default_flip_rule_2.sh), ADR-0082 D6..."
     COMMAND python3 -I -B ${R0543_TESTS}/default_flip_rule.py --selftest
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0461 display window - the presented rectangle vs the model own gate, ADR-0058 D7..."
     COMMAND $<TARGET_FILE:test_display_window>
