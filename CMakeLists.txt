@@ -4602,7 +4602,7 @@ add_custom_target(verify
     COMMAND bash ${R0543_TESTS}/mutate_default_flip.sh
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0543 row 7d mutants - the inventory of image C against its mutants, ADR-0082 D10..."
     COMMAND bash ${R0543_TESTS}/mutate_observation_7d.sh
-    COMMAND ${CMAKE_COMMAND} -E echo "Running R0543 the sitting rule self-test, which feeds every case through its second reader too (default_flip_rule_2.sh), ADR-0082 D6..."
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0543 the sitting rule self-test, which feeds every case through its second reader too, ADR-0082 D6..."
     COMMAND python3 -I -B ${R0543_TESTS}/default_flip_rule.py --selftest
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0461 display window - the presented rectangle vs the model own gate, ADR-0058 D7..."
     COMMAND $<TARGET_FILE:test_display_window>
