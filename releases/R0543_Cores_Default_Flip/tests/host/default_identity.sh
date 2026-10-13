@@ -5,7 +5,8 @@
 # not SKIP), kernel8.img and the ELF are compared by sha256 and size and, where the spec says so, by cmp.
 #
 #   rows (new tree = the working tree, or the commit given; base tree = base_commit.txt, the commit r0543-gate3 was cut from):
-#     seven   plain hash probe off-plain off-ks k-bar k-fault, args as R0541's args_of      -> EQUAL to R0541's baseline_hashes.txt
+#     seven   plain hash probe off-plain off-ks k-bar k-fault, args as R0541's args_of      -> EQUAL to R0541's baseline_hashes.txt AND cmp-identical to the base commit's own build
+#             of the same configuration (DI_NO_BASE_CMP=1 skips the second, for the mutation runner)
 #     ks-default      the ROM alone (the computed default = image C)                          -> DIFFERS from the baseline ks
 #     ks-explicit-ON  the ROM and -DAMINDS_SMP_CORES=ON                                       -> cmp-equal to ks-default (kernel8.img and ELF)
 #     ks-off          the ROM and -DAMINDS_SMP_CORES=OFF                                      -> EQUAL to the baseline ks (913,140 bytes)
@@ -80,6 +81,12 @@ for c in plain hash probe off-plain off-ks k-bar k-fault; do
     if [ "$(hashes "${c}" "${X}/b-${c}")" = "$(grep "^${c} " "${BASEF}")" ]; then
         echo "  [PASS] ${c}: kernel8.img ($(stat -c %s "${X}/b-${c}/kernel8.img") bytes) and the ELF equal R0541's recorded baseline (sha256 and size)"
     else echo "  [FAIL] ${c}: differs from R0541's recorded baseline"; diff <(grep "^${c} " "${BASEF}") <(hashes "${c}" "${X}/b-${c}") | sed 's/^/    /'; FAIL=1; fi
+done
+for c in plain hash probe off-plain off-ks k-bar k-fault; do   # and byte for byte against the base commit's own build of the same configuration (main before the flip)
+    want "${c}" || continue
+    [ "${DI_NO_BASE_CMP:-0}" = 1 ] && continue
+    build "${X}/base" "${X}/b-base7-${c}" "${c}"
+    cmp2 "${c}: the new tree == main at ${BASEC:0:8} (same configuration, built now)" "${X}/b-base7-${c}" "${X}/b-${c}"
 done
 if want ks-default; then
     if ! [ "$(hl ks kernel8.img "${X}/b-ks-default")" = "$(grep '^ks kernel8.img' "${BASEF}")" ]; then

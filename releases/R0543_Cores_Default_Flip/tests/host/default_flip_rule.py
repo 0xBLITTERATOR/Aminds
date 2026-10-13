@@ -892,6 +892,8 @@ def selftest():
         F_over={"sota": {t: dict(w, brmis=w["brmis"] + 8 * 250) for t, w in dr_case(99, "0.03").items()}})
     sit("... the same with ipf +1 %: not covered -> tier 3", 11, S_over={"sota": S99},
         F_over={"sota": {t: dict(w, brmis=w["brmis"] + 8 * 250, inst=Fraction(w["inst"]) * Fraction("1.01")) for t, w in dr_case(99, "0.03").items()}})
+    # tau: dR -2 with cycles +0.4 % at dm = 0 is covered only through the tau term (dcyc 16 <= tau 20): tier 2; without tau it would be tier 3
+    sit("tau: dR -2 with cycles +0.4 % at dm = 0 is covered through tau (dcyc 16 <= 20): tier 2", 10, S_over={"sota": S99}, F_over={"sota": dr_case(97, "0.004")})
     # a unit where F is paced everywhere has no dC and cannot be adverse by it (cycles +50 %, ratio_F = 100)
     Fp = scaled(ws(range(5, 185, 5), 90), ts_sota, Fraction("0.5"), scale_ratio=False)
     for w in Fp.values():
@@ -970,11 +972,11 @@ def selftest():
     # --- V7
     sit("V7: one pc differing at one t is a STOP (20)", 20, per={("sota", "F"): {"v7": {95: {"pc": "$00000001"}}}})
     sit("V7: one gen differing at one t is a STOP (20)", 20, per={("wb13", "F"): {"v7": {150: {"gen": "1"}}}})
-    for k in V7F:
+    for k in ("frame", "pc", "dmacon", "bplcon0", "color00", "dsk", "chng", "gen"):   # the literal eight: a script that reads fewer must fail here
         rc, out, sec = sitting(per={("capricorn", "F"): {"v7": {100: {k: "X9"}}}})
         case("V7 reads the field %s (a difference there is a STOP)" % k, rc == 20 and agree(sec, rc, out) and sec is not None, "rc %d" % rc)
     # --- V8
-    for k in V8F:
+    for k in ("dsk_overflows", "dsk_underruns", "fifo_empty_drains", "tx_stalls", "uart_rx_overruns", "wt_failures"):   # the literal six
         rc, out, sec = sitting(per={("sota", "F"): {"counters": {100: {k: 1}}}})
         case("V8: %s higher in one F window caps the result at tier 2 (S1 = a): exit 10" % k, rc == 10 and agree(sec, rc, out) and sec is not None, "rc %d" % rc)
     rc, out, sec = sitting(per={("sota", "S"): {"counters": {100: {"tx_stalls": 3}}}, ("sota", "F"): {"counters": {100: {"tx_stalls": 3}}}})
@@ -1009,6 +1011,17 @@ def selftest():
     for p in ps:
         os.remove(p)
     os.rmdir(tmp)
+    # --- picocom's text and the cut tail, read directly from load()
+    tmpp = tempfile.mkdtemp(prefix="r0543_pc.")
+    pp = os.path.join(tmpp, "pc.log")
+    open(pp, "w").write(capture_text("F", SOTA, {t: W(ratio=100) for t in range(5, 185, 5)}, 180, picocom=True))
+    cpp = load(pp)
+    case("load(): picocom's header and trailer are removed from the body and noted (2 notes)", "picocom" not in cpp["body"] and "Terminating" not in cpp["body"] and len(cpp["pico"]) == 2 and cpp["tail"] == "", str(cpp["pico"]))
+    open(pp, "w").write(capture_text("F", SOTA, {t: W(ratio=100) for t in range(5, 185, 5)}, 180, cut_tail=True))
+    cpp = load(pp)
+    case("load(): the cut tail (an unterminated last line) is set aside, not read", cpp["tail"].startswith("[R0449 KS] t=999s") and "t=999s" not in cpp["body"] and all(t != 999 for t, _ in cpp["status"]))
+    os.remove(pp)
+    os.rmdir(tmpp)
     # --- the write test
     def wt(over7=None, over8=None, walk1="dirs=33 errors=0 unref=0 bmx=0", walk2="dirs=33 errors=0 unref=0 bmx=0", stop8=60, sha=None):
         tmp = tempfile.mkdtemp(prefix="r0543_wt.")

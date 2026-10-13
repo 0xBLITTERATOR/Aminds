@@ -215,7 +215,7 @@ mk("DC4-B11-outside", [("bar", "B11")], lambda: append(CMK, "\nset(R0543_MUT 1)\
 mk("DC5-hunk-not-recut", [("bar", "B11"), ("flip", "F3")], lambda: edit(CMK, "THE DEFAULT IS COMPUTED, ONCE", "THE DEFAULT IS COMPUTEX, ONCE"), "the declared hunk edited in the file but not re-cut")
 mk("DC6-B12-byte", [("bar", "B12")], lambda: append("tests/check_component_observation.sh", "\n# edited\n"), "the observation check edited by one byte")
 mk("DC7-B12-old-pin", [("bar", "B12")], lambda: resub("tests/check_smp_barrier.sh", r'(R0541_CCO_PIN = ")[0-9a-f]{64}', r"\g<1>0a7f852124c469a80ea223f3cf59444669a2c7080b74e98b1c4000e3beb2b0eb"), "the pin left at R0542's value")
-mk("DC8-F6-string", [("flip", "F6")], lambda: edit(CHK, "the FP/SIMD scan is broken", "the scan is fine"), "a string F6 requires deleted from the boot-image check")
+mk("DC8-F6-string", [("flip", "F6")], lambda: edit(CHK, "the FP/SIMD scan is broken", "the scan is fine", count=4), "a string F6 requires deleted from the boot-image check")
 # ---------------------------------------------------------------- the identity script (builds: DI_ROWS restricts them)
 def _id_baseline():
     s = open(os.path.join(ROOT, "releases/R0541_Denise_Core1/tests/host/baseline_hashes.txt")).read()
@@ -324,7 +324,7 @@ def main():
         if "rule" in keys:
             failed["rule"] = r_rule()[1]
         if "id" in keys:
-            env = {"DI_ROWS": kw["id"], "DI_REPO": ROOT, "DI_TMP": W}
+            env = {"DI_ROWS": kw["id"], "DI_REPO": ROOT, "DI_TMP": W, "DI_NO_BASE_CMP": "1"}
             if kw.get("own"):
                 shutil.copy(os.path.join(ROOT, H43, "base_commit.txt"), os.path.join(T, H43, "base_commit.txt"))
             else:

@@ -1,6 +1,8 @@
 # Cosa serve da Francesco — 2026-10-13
 
-**Nessuna seduta in attesa.** La coppia W nuova (R0542, seduta (b), 2026-10-13) è fatta e letta: PASS. Anche la (b) nel suo insieme (H H W W) e la (c) danno PASS; R0542 è congelata. La prossima, se la vorrai, sarà quella di R0543 (il "flip" dei core di default, come release separata: l'hai confermato, «R0543: sì, accensione come release separata.»); per ora nessuna.
+**Una seduta in attesa: la 0000000000000000000 (R0543, il "flip" dei core di default) — quando vuoi, circa 45 minuti.** Sei avvii a coppie (immagine di oggi S contro immagine con i core accesi F, *State of the Art*, *Capricorn One*, *Workbench 1.3*, nell'ordine S F F S S F), poi la prova di scrittura del dischetto (due avvii) e, se vuoi, due avvii facoltativi di un minuto (*Bubble Bobble*, *MonkIsla_orig*). Il foglio è la sezione qui sotto. Alla fine ti chiedo, a parole tue, se immagine e suono erano come al solito: la fusione con `main` aspetta quella risposta.
+
+*Prima di questa (2026-10-13, dopo R0542):* **nessuna seduta in attesa.** La coppia W nuova (R0542, seduta (b), 2026-10-13) è fatta e letta: PASS. Anche la (b) nel suo insieme (H H W W) e la (c) danno PASS; R0542 è congelata. La prossima, se la vorrai, sarà quella di R0543 (il "flip" dei core di default, come release separata: l'hai confermato, «R0543: sì, accensione come release separata.»); per ora nessuna.
 
 *Prima di questa (2026-10-13, mattina):* **(era) Una seduta in attesa: la 000000000000000000 (R0542, la nuova coppia W della seduta (b)) — quando vuoi, circa 15 minuti.** Due avvii a freddo con *State of the Art* e la nuova immagine W (profondità 32 e la "trattenuta" del core 1, l'emendamento A1 che hai ratificato il 2026-10-12). Gli avvii H 1 e 2 del 2026-10-12 restano validi e non si rifanno. La seduta (c) è già fatta (PASS, 2026-10-12).
 
@@ -9,6 +11,120 @@
 *Prima di questa (2026-10-11):* nessuna seduta in attesa. La 0000000000000000 (R0540, il Frozen Reference misurato sulla scheda) è fatta e letta il 2026-10-11: R0540 è congelata. Le altre sono storia, più la seduta facoltativa R-DN6. **Firmware (V5 di R0540), 2026-10-11: hai confermato "Firmware R0540: lo stesso" (`start4.elf` del 18/06/2026, nessun `armstub*.bin`); V5 regge, R-PROBE-FWREV non scatta.** R0541 (Denise sul core 1, la parte host) non ha richiesto nessuna seduta.
 
 *Prima di questa (2026-10-10):* la 000000000000000 (R0539, il benchmark dell'immagine finale) è fatta e letta: fascia 1, R0539 congelata. La decisione di R0538 ("Go per SMP Substrate") non richiedeva sedute. **Firmware (V5 di R0539), 2026-10-10: Francesco ha confermato che il firmware era lo stesso (`start4.elf` del 18/06/2026, nessun `armstub*.bin`); V5 regge, R-PROBE-FWREV non scatta.** SMP Substrate è chiuso (2026-10-10); *Components on Cores* è aperto (R0540).
+
+## 0000000000000000000. R0543: l'immagine finale con i core accesi — il benchmark prima e dopo, la prova di scrittura e due avvii facoltativi (quando vuoi, circa 45 minuti) — 2026-10-13
+
+**FATTA il:** *(da scrivere dopo la seduta)*
+
+**SEDUTA IN ATTESA.** È la seduta di R0543, il "flip": l'immagine che si spedisce (quella che hai chiamato `ks`, con la ROM Kickstart) ora fa lavorare **Denise sul core 1**, come hai chiesto il 2026-10-13 («R0542: unisci a main al congelamento e accendi i core di default»; «R0543: sì, accensione come release separata.»). Il 2026-10-13 hai ratificato il piano con le parole «R0543: S1 a; S2 b; S3 sì; S4 MonkIsla_orig; S5 sì in blocco.» e hai scelto *MonkIsla_orig.adf* per il secondo avvio facoltativo. **La seduta è tua e solo tua** (è la validazione sulla scheda vera: io non la faccio e non la simulo): io ho solo preparato i kernel, gli script e questo foglio.
+
+**Che cosa e perché, in breve.** Finora i core 1–3 erano accesi ma Denise lavorava sul core 0, come sempre. Ora il core 1 fa il lavoro di Denise e il core 0 va più veloce. Questa seduta risponde a una domanda sola: **l'immagine nuova (F) va almeno tanto veloce quanto l'immagine di oggi (S) e, come ho previsto, va in tempo reale (`ratio` 100) su tutti e tre i titoli, senza niente di peggio?** Si misura con sei avvii a coppie (S e F sugli stessi tre titoli). Poi la prova di scrittura del dischetto (il metodo di R0531) con l'immagine nuova, perché ora la scrittura sulla scheda avviene mentre il core 1 lavora; e, se ne hai voglia, due avvii di un minuto con altri due giochi. Se tutto torna, `r0543-gate3` si unisce a `main`; se no, `main` resta com'è (core spenti) e il ramo resta come prova.
+
+**Un avvertimento sulla cartella (il tranello di CMake).** Ogni immagine si costruisce in una cartella *nuova con un nome nuovo*, e si leggono i due segni: la riga di configurazione `R0542 cores: ON` e la parola ` smp-cores=on` nel banner (per le immagini S, invece, `R0542 cores: OFF` e *nessuna* parola `smp-cores`). Lo script che ha costruito i kernel di questa seduta (`releases/R0543_Cores_Default_Flip/tests/target/build_bench_images.sh`) li ha controllati tutti e due per ogni immagine, e ha controllato che l'immagine S sia *esattamente* il commit del flip costruito con un solo interruttore (`-DAMINDS_SMP_CORES=OFF`): i due file sono identici byte per byte.
+
+**I kernel sono pronti.** Li ho costruiti io il 2026-10-13, da cloni puliti, con lo script del Gate 3: le immagini F (e la prova di scrittura e i facoltativi) dal commit del flip `f4a805f848da…` del ramo `r0543-gate3`; le immagini S da `main` prima del flip, il commit `6c5b1c34…`. I nomi dentro le immagini sono `r0543-bench-s` (oggi) e `r0543-bench-f` (core accesi), della stessa lunghezza; **si riconoscono dal banner**: l'immagine F contiene ` smp-cores=on`, la S no. Lo script ha superato tutti i suoi controlli (banner, controllo dell'immagine di boot, controlli del lavoratore del core 1, il confronto byte per byte S contro "flip con un interruttore"). Gli sha256 completi sono qui sotto e in `/home/francesco/projects/Aminds/build-r0543-f-sota/bench_images_r0543.txt`.
+| avvio | immagine | titolo | kernel da copiare come `kernel8.img` | byte | sha256 (inizio) | disco in `/aminds/disks/` | cattura (in `logs/`) | fermati a |
+|---|---|---|---|---|---|---|---|---|
+| **1** | **S (oggi)** | State of the Art | `/home/francesco/projects/Aminds/build-r0543-s-sota/kernel8.img` | 913188 | `48e98688918bdd89…` | `State of the Art (Spaceballs).adf` | `r0543_1_s_sota.log` | **`t=180`** |
+| **2** | **F (core accesi)** | State of the Art | `/home/francesco/projects/Aminds/build-r0543-f-sota/kernel8.img` | 919832 | `3ecff8cb21db8a4d…` | `State of the Art (Spaceballs).adf` | `r0543_2_f_sota.log` | **`t=180`** |
+| **3** | **F (core accesi)** | Capricorn One | `/home/francesco/projects/Aminds/build-r0543-f-capricorn/kernel8.img` | 919816 | `826c65de3f6d0d30…` | `Capricorn One (Cydonia).adf` | `r0543_3_f_capricorn.log` | **`t=205`** |
+| **4** | **S (oggi)** | Capricorn One | `/home/francesco/projects/Aminds/build-r0543-s-capricorn/kernel8.img` | 913180 | `ba337db368fec872…` | `Capricorn One (Cydonia).adf` | `r0543_4_s_capricorn.log` | **`t=205`** |
+| **5** | **S (oggi)** | Workbench 1.3 | `/home/francesco/projects/Aminds/build-r0543-s-wb13/kernel8.img` | 913140 | `58483cb120db974c…` | `Wb13_1.adf` | `r0543_5_s_wb13.log` | **`t=200`** |
+| **6** | **F (core accesi)** | Workbench 1.3 | `/home/francesco/projects/Aminds/build-r0543-f-wb13/kernel8.img` | 919784 | `70141f6db23edcb2…` | `Wb13_1.adf` | `r0543_6_f_wb13.log` | **`t=200`** |
+| **7** | **F (core accesi)** | prova di scrittura (1) | `/home/francesco/projects/Aminds/build-r0543-f-wbtest/kernel8.img` | 919784 | `b0b4990f8936a70e…` | `wbtest.adf` | `r0543_7_t_wbtest1.log` | **`t=255`** |
+| **8** | **F (core accesi)** | prova di scrittura (2) | `/home/francesco/projects/Aminds/build-r0543-f-wbtest/kernel8.img` | 919784 | `b0b4990f8936a70e…` | `wbtest.adf` | `r0543_8_t_wbtest2.log` | **`t=60`** |
+| **9** | **F (core accesi)** | Bubble Bobble (facoltativo) | `/home/francesco/projects/Aminds/build-r0543-f-bubble/kernel8.img` | 919800 | `e66ab84d5c8ca866…` | `Bubble Bobble.adf` | `r0543_9_o_bubble.log` | **`t=60`** |
+| **10** | **F (core accesi)** | MonkIsla (facoltativo) | `/home/francesco/projects/Aminds/build-r0543-f-monkisla/kernel8.img` | 919800 | `06b1d30ce3da9df5…` | `MonkIsla_orig.adf` | `r0543_10_o_monkisla.log` | **`t=60`** |
+
+**Gli sha256 completi** (anche sulla tabella le prime 16 cifre bastano per riconoscerli; prima di copiare un kernel, se vuoi, controllalo con `sha256sum <file>`):
+
+- `build-r0543-s-sota`: 913188 byte, `48e98688918bdd894b8dc7ea9b5558a4c58c00136f5f647987805b7945ce5456`
+- `build-r0543-s-capricorn`: 913180 byte, `ba337db368fec8724eab73a15bc7af25b6f403f739227a0bb31e0c382114f01e`
+- `build-r0543-s-wb13`: 913140 byte, `58483cb120db974c8c8c2610ea414e0013ac14acadc9509db95bc16fa4f484d5`
+- `build-r0543-f-sota`: 919832 byte, `3ecff8cb21db8a4ddb04693b4e21adbe36099f8cb3d7e833006d11cc0c4dc4cc`
+- `build-r0543-f-capricorn`: 919816 byte, `826c65de3f6d0d30cf52054d35b3d7953c72fab929157769c28f96def9fcef7c`
+- `build-r0543-f-wb13`: 919784 byte, `70141f6db23edcb25a6454d01fce92f544b045aa5669acd93fb0d38a02a7b2e9`
+- `build-r0543-f-wbtest`: 919784 byte, `b0b4990f8936a70e5a166772c92981f00723db4a8e4f70f9c61452ea480139d7`
+- `build-r0543-f-bubble`: 919800 byte, `e66ab84d5c8ca866207f447883eaab0426a6f843efca7fb6463f56a38fc7a3d5`
+- `build-r0543-f-monkisla`: 919800 byte, `06b1d30ce3da9df53c87d9bfccd070155a1c76bbc8bebd54f7c961cb1315d16c`
+
+**Importante: sempre COPIE sulla scheda, mai gli originali.** I dischetti sono copie dei file di `~/Amiga_Floppy/` (che non si toccano mai); in particolare **`wbtest.adf` è una copia di `~/Amiga_Floppy/r0531_test.adf`** (sha256 `a450c5719831c5ecd2904c34dd664109a3ccfb054ac0eef7e5ec28ca19f7f556`), esattamente come per R0531: l'avvio 7 *scrive* in quel file sulla scheda, quindi prima dell'avvio 7 la copia dev'essere fresca (stesso sha256 dell'originale).
+
+**Collegamenti e alimentazione** (come l'ultima volta):
+- Filo RX dell'adattatore sul Pi GPIO14 (pin 8), e il filo del Pico come sempre (Pico GP0 → GPIO15). **Masse comuni:** Pi pin 6, massa dell'adattatore e massa del Pico.
+- La tastiera resta sul Pico, ma **mani a posto**: né tastiera, né mouse, né joystick durante gli avvii. **Non toccare niente.**
+- Il Pi dal suo alimentatore; HDMI collegato come sempre.
+
+**La scheda SD:**
+- In `/aminds/disks/` deve esserci **solo** il dischetto dell'avvio (nome esatto, vedi la tabella); gli altri nella cartella `parcheggio`. La scheda è la stessa per tutti gli avvii.
+- Il firmware è quello delle ultime sedute: nessun `armstub*.bin`, `start4.elf` del 18/06/2026. **Se l'hai aggiornato, dimmelo prima.** Dopo ti chiederò di confermarlo.
+
+**La cattura** (aprila prima di accendere, chiudila dopo lo spegnimento; il nome è quello della tabella). Vanno bene tutti e due i modi:
+
+```sh
+stty -F /dev/ttyUSB0 115200 raw -echo
+cat /dev/ttyUSB0 | tee /home/francesco/projects/Aminds/logs/r0543_1_s_sota.log
+```
+
+oppure **picocom, come l'hai usato il 2026-10-12** (115200 baud, `/dev/ttyUSB0`): le righe di picocom stesso, all'inizio e alla fine, le tolgono gli strumenti (la tua decisione D1, «R0542 seduta b: D1 a»); non serve fare niente a mano. **L'ultima riga tagliata dallo spegnimento** (senza a-capo finale) **non è un danno**: gli strumenti la mettono da parte e la stampano (la tua regola «R0542 riga tagliata: a.»).
+
+Per seguire l'avvio in un secondo terminale (cambia il nome del file a ogni avvio):
+
+```sh
+watch -n 5 "grep -a '^\[R0449 KS\] t=' /home/francesco/projects/Aminds/logs/r0543_2_f_sota.log | tail -1 | grep -aoE '^\[R0449 KS\] t=[0-9]+s|ratio=[0-9]+|wk=[0-9/]+'"
+```
+
+mostra l'ultimo `t=`, il `ratio` e il `wk`.
+
+**L'avvio a freddo, ogni volta:** stacca l'alimentatore, **aspetta 5 secondi**, riattaccalo, con la cattura già aperta. La demo parte da sola.
+
+**Quando fermarsi.** Si guarda il **`t=` dell'ultima riga di stato** (`[R0449 KS] t=180s …`): quando arriva al numero della tabella, stacca l'alimentatore e chiudi la cattura. (Il `t=` corre più piano del tempo vero finché `ratio` è sotto 100: le immagini S ci mettono circa 3,5–4,5 minuti per i tre titoli grandi, le F circa 3,5 minuti; i facoltativi e il secondo avvio della prova di scrittura circa 1 minuto.) **Non fermarti prima** (una cattura corta si ripete) **e non lasciar andare molto oltre** (oltre i 3,5–4 minuti la ricezione della porta seriale può danneggiarsi: R-UART-RX-DAMAGE).
+
+**L'ordine degli avvii** — è *S F F S S F*: *State of the Art* prima S poi F, *Capricorn One* prima F poi S, *Workbench 1.3* prima S poi F (così una deriva lineare nel tempo, il riscaldamento della scheda, si cancella fra i due bracci). Poi le due della prova di scrittura, poi i due facoltativi:
+
+**Per ogni avvio:**
+1. Con la scheda sul PC: in `/aminds/disks/` solo il dischetto della tabella (una copia) e il kernel della tabella copiato come `kernel8.img`.
+2. Apri la cattura (nome della tabella) e il `watch`.
+3. **Avvio a freddo** (sopra). **Non toccare niente.**
+4. Al `t=` della tabella: stacca, chiudi la cattura.
+
+**Dopo l'avvio 7 (prima dell'avvio 8!):** metti la scheda sul PC e **copia il file `wbtest.adf` della scheda come `~/Amiga_Floppy/card_r0543_1.adf`** (è il dischetto *scritto* dall'avvio 7: serve per il controllo del dischetto). **Non rimettere una copia fresca**: l'avvio 8 usa il file com'è stato lasciato (Workbench deve ripartire dal dischetto scritto, e `gen` deve restare 0). **Dopo l'avvio 8:** copia di nuovo il `wbtest.adf` della scheda come `~/Amiga_Floppy/card_r0543_2.adf`. Durante l'avvio 8 (circa un minuto) guarda lo schermo: **dimmi se Workbench è arrivato alla scrivania** (non è una cosa che la cattura mostra).
+
+Gli avvii 9 e 10 sono **facoltativi** (un minuto ciascuno, *Bubble Bobble* e *MonkIsla_orig*, copie in `/aminds/disks/` una alla volta): non contano per il verdetto, servono a vedere che con i core accesi non cada nulla su due giochi diversi.
+
+**Cosa è normale.**
+- Nei kernel F: il banner con ` smp-cores=on`, **una** riga `[SMP] cores 1-3 arrived 3/3 … core0-fp=ok …`, nessun blocco ` cores:` (l'immagine finale non lo stampa), e in ogni riga di stato ` smp=3/3 wk=<numero>/2/1` dove **il primo numero di `wk` cresce** (di migliaia a ogni riga: è il core 1 che lavora). I kernel F vanno in tempo reale (`ratio` 100 se la previsione regge).
+- Nei kernel S (l'immagine di oggi): niente `smp-cores` nel banner e `wk=3/2/1` **sempre uguale**.
+- Le righe di stato di F sono un po' più lunghe di quelle di S: è normale.
+
+**Che cosa ferma la seduta — fermati e dimmelo, non ripetere l'avvio.** La macchina è deterministica: una ripetizione nasconderebbe la prova. Sono un fermati-e-dimmelo: una riga che comincia con `FATAL`, un `WARNING`, un `[FAIL]`; un blocco (le righe di stato smettono di arrivare); una cattura vuota o che finisce dopo `[BOOT] 3`; in un kernel F la mancanza della riga `[SMP] … core0-fp=ok`; **un `wk` che non si muove (o si muove troppo piano) in un kernel F**, oppure **un `wk` che si muove in un kernel S**; una differenza fra S e F nello stato della macchina che lo script segnala (`pc`, `frame`, `gen`…, V7); un esito della prova di scrittura che non torna. **E, soprattutto, se l'immagine o il suono di un avvio F (o della prova di scrittura) ti sembrano diversi dal solito — un disturbo, un colore, un suono mancante o sbagliato — è uno STOP con un risultato: dimmelo subito, non si ripete e nulla si unisce a `main`.** Nessuno strumento sulla scheda confronta i pixel o il suono: li giudichi solo tu.
+
+**Che cosa si ripete — solo su mia indicazione, dopo aver letto le catture, e se lo decidi tu:** una cattura danneggiata (un byte perso, un'interruzione), il disco o il kernel sbagliati, un `throttled` diverso da zero. Una cattura danneggiata non si aggiusta a mano: si ripete l'avvio. La riga tagliata dallo spegnimento alla fine **non** è un danno.
+
+**La regola che decide, esattamente come l'hai ratificata** (ADR-0082 D6, la tua «sì, con 99 e 1.000»; la tua «S1 a» del 2026-10-13: un contatore d'uscita peggiore in F non può dare mai la fascia 1):
+
+> *"Tier 1 = no unit adverse **and** `eff >= 99` in every unit (**99 is his**); **tier 2** (to Francesco, never accepted by the session) = no unit tier 3 and either `eff < 99` in some unit (the effect short) or an adverse unit covered by R0539's misprediction band or a V8 violation; **tier 3** (STOP) = an adverse unit not covered. A favourable difference is never a reason for tier 2. The title's tier is its worst unit, the outcome the worst title; `n(H) < 5` is undetermined."* — con una unità **avversa** se `dR < -1.0` oppure `dC > +2.0 %`; le unità sono H (le finestre con `ratio_S < 100`) e i suoi blocchi di 5 finestre; `wk` deve salire di almeno **1.000** per finestra dopo `t = 30` (anche questo è tuo).
+
+In parole: **fascia 1** = su ogni titolo, in ogni blocco, F non è peggiore di S e la velocità reale è almeno 99 (cioè va in tempo reale); **fascia 2** = qualcosa di corto o di peggio ma spiegabile: **la decidi tu, io non la accetto mai**; **fascia 3** = STOP. Con la fascia 1 il flip si unisce a `main` **solo dopo che mi hai detto che immagine e suono erano come al solito** (vedi sotto): fino ad allora il verdetto è «fascia 1, in attesa della tua parola».
+
+**La previsione, scritta prima di qualunque cattura** (ADR-0082 D7, non si modifica dopo): F va a `ratio` 100 (in tempo reale) in ogni finestra su *State of the Art*, *Capricorn One* e *Workbench 1.3*, quindi la mediana di `ratio_F` è almeno 99 in H e in ogni blocco, e la fascia è la 1. Il margine è 11,6 punti di risparmio sul titolo peggiore (serve un risparmio del 23,2 % su *Capricorn One*, 19,2 % su *State of the Art*, 10,1 % su *Workbench*; il core 1 ne ha dato il 34,8 % nella misura di R0542). Su *Workbench* non c'è una misura diretta: lì è una stima.
+
+**Dopo la seduta, dimmi (con le tue parole):**
+1. Che le catture sono in `logs/` con i nomi della tabella (`cat` o picocom, uguale), e i due file `card_r0543_1.adf` e `card_r0543_2.adf` in `~/Amiga_Floppy/`.
+2. **Il firmware:** è lo stesso delle ultime sedute (`start4.elf` del 18/06/2026, nessun `armstub*.bin`)?
+3. **Workbench è arrivato alla scrivania** nell'avvio 8?
+4. **La domanda che chiedo a parole, e la fusione aspetta la tua risposta (il silenzio non è consenso): l'immagine e il suono degli avvii F (2, 3, 6), della prova di scrittura (7, 8) e degli eventuali facoltativi erano come al solito?** Se qualcosa era diverso è uno STOP con un risultato (vedi sopra).
+
+**Poi io lancio sul PC** (non serve che tu faccia niente):
+```sh
+python3 -I -B releases/R0543_Cores_Default_Flip/tests/host/default_flip_rule.py benchmark logs/r0543_{1_s_sota,2_f_sota,3_f_capricorn,4_s_capricorn,5_s_wb13,6_f_wb13}.log /home/francesco/projects/Aminds/build-r0543-f-sota/bench_images_r0543.txt
+bash releases/R0543_Cores_Default_Flip/tests/host/default_flip_rule_2.sh benchmark logs/r0543_{1_s_sota,2_f_sota,3_f_capricorn,4_s_capricorn,5_s_wb13,6_f_wb13}.log
+python3 -I -B releases/R0531_Lost_Sector/tests/host/adf_tools.py walk ~/Amiga_Floppy/card_r0543_1.adf     # e _2, poi: default_flip_rule.py w <cat7> <cat8> <walk1> <walk2> [sha]
+python3 -I -B releases/R0543_Cores_Default_Flip/tests/host/default_flip_rule.py o logs/r0543_9_o_bubble.log logs/r0543_10_o_monkisla.log
+```
+Sono due letture indipendenti (Python, e Perl con `Math::BigRat`) che devono dare lo stesso verdetto; poi ne leggo i numeri insieme a te.
+
+**Durata:** circa 45 minuti in tutto (sei avvii da 3,5–4,5 minuti, due della prova di scrittura da 4–5 e 1 minuto, due facoltativi da 1 minuto, più i cambi di scheda).
 
 ## 000000000000000000. R0542: la nuova coppia W della seduta (b) — due avvii, immagine W nuova (quando vuoi, circa 15 minuti) — 2026-10-13
 
