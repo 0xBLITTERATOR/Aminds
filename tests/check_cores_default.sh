@@ -1,0 +1,277 @@
+#!/usr/bin/env bash
+#
+# check_cores_default.sh - R0543 (ADR-0082 D1, D2, D10, D11, RATIFIED by Francesco 2026-10-13, "R0543: S1 a; S2 b; S3 sì; S4 MonkIsla_orig; S5 sì in
+# blocco."; releases/R0543_Cores_Default_Flip/specs/cores_default_flip.md 2.5 and 4): THE COMPUTED DEFAULT OF AMINDS_SMP_CORES.
+#   CD1 the hunk: src/hal/rpi4/CMakeLists.txt differs from its pre-R0543 blob (9aa01d47...) by R0543's pinned declared patch and nothing else; the
+#       hunk is the block of SPEC 2.1 with its fourteen terms in that order, the variable OFF before the if, the option taking ${_aminds_cores_default},
+#       Francesco's real date and words in the comment (a placeholder fails)
+#   CD2 the matrix: the 32 configurations of SPEC 2.3 configured (never built) in scratch directories outside every work tree, each with its expected
+#       rc, `R0542 cores:` token and, for the seven refusals, the message; and the stale-directory row (first configure without the ROM stays OFF)
+#   CD3 the built part: a Kickstart configure with no cores option, built once: the cache holds AMINDS_SMP_CORES:BOOL=ON, kernel8.img holds
+#       " smp-cores=on" and none of " cores-k=on", " cores-fw=on", "board-hash=on"; the same tree with -DAMINDS_SMP_CORES=OFF holds none of them
+#   CD4 main.c's two _Static_asserts (5060736u and 1486032u) and tools/check_rpi4_boot_image.sh's use of them (1486032 in the bound)
+#   CD5 the registration of this check, of default_identity.sh and of the runners in the root CMakeLists.txt (add_test and verify)
+#   CD6 tools/check_rpi4_boot_image.sh on the two CD3 ELFs (both pass) and on three doctored `nm` cases (all FAIL, as they must)
+#   CD7 the closed-world rule: every AMINDS_* configuration input of src/hal/rpi4/CMakeLists.txt is one of the fourteen terms of the condition (read from
+#       the condition itself) or in the named exemption list below, each with its reason; no stale exemption
+# Environment: CD_ROOT (the tree to check; default this repository), CD_RULES="CD1 CD7" (a subset; default all), CD_SKIP_RUN=build (CD3 and CD6 are
+#   skipped, for the mutation runner, which supplies the ELFs it needs another way), CD_TMP (scratch parent), AMINDS_KICKSTART_ROM, RPI4_TOOLCHAIN_BIN.
+# Usage: bash tests/check_cores_default.sh [--selftest]
+set -u
+HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+ROOT="$(cd "${CD_ROOT:-${HERE}/..}" && pwd)"
+RULES="${CD_RULES:-CD1 CD2 CD3 CD4 CD5 CD6 CD7}"
+ROM="${AMINDS_KICKSTART_ROM:-/home/francesco/Amiga_ROM/Kickstart_v1.3_Rev_34.005_A500.rom}"
+TCB="${RPI4_TOOLCHAIN_BIN:-${HOME}/.local/opt/arm-gnu-toolchain-15.2.rel1-aarch64-aarch64-none-elf/bin}"
+export PATH="${TCB}:${PATH}"
+CML="${ROOT}/src/hal/rpi4/CMakeLists.txt"
+PRE_BLOB=9aa01d47f369f50dc898ac651914a08f1e30cb16        # git rev-parse 6c5b1c34:src/hal/rpi4/CMakeLists.txt = the file before R0543 (and R0542's frozen text)
+FAIL=0
+run() { case " ${RULES} " in *" $1 "*) return 0;; *) return 1;; esac; }
+rule() { if [ "$2" = ok ]; then echo "  [PASS] $1: $3"; else echo "  [FAIL] $1: $3"; FAIL=1; fi; }
+X="$(mktemp -d "${CD_TMP:-${TMPDIR:-/tmp}}/r0543_cd.XXXXXX")"; trap 'rm -rf "${X}"' EXIT
+case "${X}" in "${ROOT}"/*) echo "[FAIL] the scratch directory must be outside the work tree"; exit 2;; esac
+echo "=== R0543 check_cores_default.sh: the computed default of AMINDS_SMP_CORES (ADR-0082 D1, D2, D10, D11) ==="
+
+# ---------------------------------------------------------------- CD1
+if run CD1; then
+python3 -I -B - "${ROOT}" "${PRE_BLOB}" > "${X}/cd1.out" 2>&1 <<'PY'
+import sys, os, re, hashlib, subprocess, tempfile
+root, pre = sys.argv[1], sys.argv[2]
+bad = []
+p = os.path.join(root, "src/hal/rpi4/CMakeLists.txt")
+txt = open(p, encoding="utf-8").read()
+TERMS = ["AMINDS_SMP", "AMINDS_KICKSTART_ROM", 'AMINDS_LAYOUT STREQUAL "default"', "NOT AMINDS_SMP_BARRIER", "NOT AMINDS_SMP_FAULT_TEST",
+         "NOT AMINDS_SUBSTRATE_PROBE", "NOT AMINDS_ENGINE_PROFILE", "NOT AMINDS_VSYNC_ALIGN", "NOT AMINDS_BOARD_HASH", "NOT AMINDS_CORES_K",
+         "NOT AMINDS_CORES_FORCE_WAIT", "NOT AMINDS_NO_MUSIC", "NOT AMINDS_BRINGUP_STAGES", "NOT AMINDS_VSYNC_PROBE"]
+# (a) the patch: pinned, the only file of its directory, reverse-applying with zero fuzz to exactly the pre-R0543 blob
+d = os.path.join(root, "releases/R0543_Cores_Default_Flip/tests/host/declared")
+files = sorted(os.listdir(d)) if os.path.isdir(d) else []
+if files != ["src__hal__rpi4__CMakeLists.txt.patch"]:
+    bad.append("the declared directory holds %r, want exactly src__hal__rpi4__CMakeLists.txt.patch" % files)
+else:
+    pf = os.path.join(d, files[0]); sha = hashlib.sha256(open(pf, "rb").read()).hexdigest()
+    mod = open(os.path.join(root, "tests/r0542_frozen_view.py"), encoding="utf-8").read()
+    m = re.search(r'R0543_DECLARED\s*=\s*\{[^}]*"src/hal/rpi4/CMakeLists.txt":\s*"([0-9a-f]{64})"', mod)
+    if not m or m.group(1) != sha:
+        bad.append("R0543_DECLARED's pin in tests/r0542_frozen_view.py is %s, the patch is %s" % (m.group(1)[:16] if m else None, sha[:16]))
+    t = tempfile.mkdtemp(prefix="cd1.")
+    try:
+        out = os.path.join(t, "out")
+        r = subprocess.run(["patch", "-R", "-F", "0", "-s", "-f", "-o", out, p, pf], capture_output=True)
+        if r.returncode != 0:
+            bad.append("the declared patch does not reverse-apply (patch -R -F 0) to src/hal/rpi4/CMakeLists.txt")
+        else:
+            blob = subprocess.run(["git", "hash-object", out], capture_output=True, text=True).stdout.strip()
+            if blob != pre:
+                bad.append("the file with the declared patch off is blob %s, want %s (the pre-R0543 file): the file differs from it by more than the hunk" % (blob[:8], pre[:8]))
+    finally:
+        subprocess.run(["rm", "-rf", t])
+# (b) the hunk's text
+m = re.search(r'^set\(_aminds_cores_default OFF\)\nif\((.*?)\)\n    set\(_aminds_cores_default ON\)\nendif\(\)\noption\(AMINDS_SMP_CORES "([^"]*)" \$\{_aminds_cores_default\}\)\n', txt, re.S | re.M)
+if not m:
+    bad.append("the block 'set(_aminds_cores_default OFF) / if(...) / set(... ON) / endif() / option(AMINDS_SMP_CORES \"...\" ${_aminds_cores_default})' is not in the file")
+else:
+    cond = re.sub(r"\s+", " ", m.group(1)).strip()
+    want = " AND ".join(TERMS)
+    if cond != want:
+        got = [x.strip() for x in cond.split(" AND ")]
+        bad.append("the condition's terms are not the fourteen in order: missing %s, extra %s" % ([t for t in TERMS if t not in got], [t for t in got if t not in TERMS]) if sorted(got) != sorted(TERMS) else "the condition's terms are the fourteen but not in the declared order")
+    if txt.count("set(_aminds_cores_default") != 2: bad.append("set(_aminds_cores_default ...) occurs %d time(s), want 2 (OFF before the if, ON inside it)" % txt.count("set(_aminds_cores_default"))
+    if txt.count("option(AMINDS_SMP_CORES ") != 1: bad.append("option(AMINDS_SMP_CORES ...) occurs %d time(s), want 1" % txt.count("option(AMINDS_SMP_CORES "))
+    pre_ctx = txt[:m.start()]
+    cm = pre_ctx.rstrip("\n").split("\n")[-4:]
+    ctext = "\n".join(cm)
+    for need in ("2026-10-13", "S5 sì in blocco", "R0543: S1 a; S2 b; S3 sì; S4 MonkIsla_orig", "ADR-0082", "RATIFIED by Francesco"):
+        if need not in ctext: bad.append("the comment above the hunk does not hold %r (Francesco's real date and words)" % need)
+    for ph in ("<date>", "<his words>", "TBD", "XXX"):
+        if ph in txt[max(0, m.start() - 1500):m.end()]: bad.append("a placeholder %r is left in the hunk's comment" % ph)
+if bad:
+    print("FAIL\t" + "; ".join(bad))
+else:
+    print("OK\tthe file is the pre-R0543 blob (%s) plus R0543's pinned declared patch and nothing else; the hunk holds the fourteen terms in order, the variable OFF before the if, the option on ${_aminds_cores_default}, and Francesco's date and words in the comment" % pre[:8])
+PY
+R="$(head -1 "${X}/cd1.out")"; if [ "${R%%$'\t'*}" = OK ]; then rule CD1 ok "${R#*$'\t'}"; else rule CD1 bad "${R#*$'\t'}"; fi
+fi
+
+# ---------------------------------------------------------------- CD2
+cfg_one() {   # cfg_one <args...> -> RC, OUT (whitespace-collapsed), TOK
+    rm -rf "${X}/b"
+    cmake -B "${X}/b" -S "${ROOT}/src/hal/rpi4" -DCMAKE_TOOLCHAIN_FILE="${ROOT}/tools/rpi4-baremetal.toolchain.cmake" -DAMINDS_IMAGE_NAME=r0543-cd "$@" > "${X}/out" 2>&1
+    RC=$?; OUT=$(tr -s ' \n\t' '   ' < "${X}/out"); TOK=$(grep -o 'R0542 cores: [A-Z]*' "${X}/out" | head -1)
+}
+if run CD2; then
+    if [ ! -f "${ROM}" ]; then rule CD2 bad "the Kickstart ROM is required and not present (read in place): ${ROM}"; else
+    R="-DAMINDS_KICKSTART_ROM=${ROM}"; N=0; BADN=0; BADL=""
+    R0535H="R0535: AMINDS_SMP=ON with AMINDS_BOARD_HASH=ON is refused"
+    # label | expect (ON, OFF or REFUSED:<message>) | arguments
+    while IFS='|' read -r lab exp args; do
+        [ -n "${lab}" ] || continue
+        N=$((N + 1))
+        # shellcheck disable=SC2086
+        cfg_one ${args//@R@/${ROM}}
+        case "${exp}" in
+            REFUSED:*) msg="${exp#REFUSED:}"; if [ "${RC}" -ne 0 ] && printf '%s' "${OUT}" | grep -qF -- "${msg}" && [ -z "${TOK}" ]; then :; else BADN=$((BADN + 1)); BADL="${BADL} ${lab}(rc ${RC}; want refusal '${msg:0:40}')"; fi;;
+            ON|OFF) if [ "${RC}" -eq 0 ] && [ "${TOK}" = "R0542 cores: ${exp}" ]; then :; else BADN=$((BADN + 1)); BADL="${BADL} ${lab}(rc ${RC}; '${TOK}', want ${exp})"; fi;;
+        esac
+    done <<TABLE
+plain|OFF|
+ks|ON|-DAMINDS_KICKSTART_ROM=@R@
+ks-explicit-ON|ON|-DAMINDS_KICKSTART_ROM=@R@ -DAMINDS_SMP_CORES=ON
+ks-explicit-OFF|OFF|-DAMINDS_KICKSTART_ROM=@R@ -DAMINDS_SMP_CORES=OFF
+hash-SMPOFF|OFF|-DAMINDS_SMP=OFF -DAMINDS_BOARD_HASH=ON -DAMINDS_KICKSTART_ROM=@R@
+hash-default|REFUSED:${R0535H}|-DAMINDS_BOARD_HASH=ON -DAMINDS_KICKSTART_ROM=@R@
+probe-SMPOFF|OFF|-DAMINDS_SMP=OFF -DAMINDS_SUBSTRATE_PROBE=ON
+probe-default|REFUSED:R0535: AMINDS_SMP=ON with AMINDS_SUBSTRATE_PROBE=ON is refused|-DAMINDS_SUBSTRATE_PROBE=ON
+off-plain|OFF|-DAMINDS_SMP=OFF
+off-ks|OFF|-DAMINDS_SMP=OFF -DAMINDS_KICKSTART_ROM=@R@
+k-bar|OFF|-DAMINDS_SMP_BARRIER=ON -DAMINDS_KICKSTART_ROM=@R@
+k-fault|OFF|-DAMINDS_SMP_FAULT_TEST=ON -DAMINDS_KICKSTART_ROM=@R@
+engprof|OFF|-DAMINDS_ENGINE_PROFILE=ON
+engprof-ks|REFUSED:REFUSED - AMINDS_ENGINE_PROFILE is ON|-DAMINDS_ENGINE_PROFILE=ON -DAMINDS_KICKSTART_ROM=@R@
+layout-pin|OFF|-DAMINDS_KICKSTART_ROM=@R@ -DAMINDS_LAYOUT=pin
+layout-align64|OFF|-DAMINDS_KICKSTART_ROM=@R@ -DAMINDS_LAYOUT=align64
+vsync-align|OFF|-DAMINDS_KICKSTART_ROM=@R@ -DAMINDS_VSYNC_ALIGN=ON
+nomusic|OFF|-DAMINDS_KICKSTART_ROM=@R@ -DAMINDS_NO_MUSIC=ON
+bringup|OFF|-DAMINDS_KICKSTART_ROM=@R@ -DAMINDS_BRINGUP_STAGES=ON
+vsyncprobe-on|OFF|-DAMINDS_KICKSTART_ROM=@R@ -DAMINDS_VSYNC_PROBE=ON
+vsyncprobe-off-vsyncalign-off|ON|-DAMINDS_KICKSTART_ROM=@R@ -DAMINDS_VSYNC_PROBE=OFF -DAMINDS_VSYNC_ALIGN=OFF
+bench-recipe-S|OFF|-DAMINDS_KICKSTART_ROM=@R@ -DAMINDS_SMP_CORES=OFF -DAMINDS_VSYNC_PROBE=OFF -DAMINDS_VSYNC_ALIGN=OFF
+bench-recipe-F|ON|-DAMINDS_KICKSTART_ROM=@R@ -DAMINDS_VSYNC_PROBE=OFF -DAMINDS_VSYNC_ALIGN=OFF
+lineprofile-ignored|ON|-DAMINDS_KICKSTART_ROM=@R@ -DAMINDS_LINE_PROFILE=ON
+H|ON|-DAMINDS_KICKSTART_ROM=@R@ -DAMINDS_BOARD_HASH=ON -DAMINDS_SMP_CORES=ON
+C-explicit|ON|-DAMINDS_KICKSTART_ROM=@R@ -DAMINDS_SMP_CORES=ON
+K|ON|-DAMINDS_KICKSTART_ROM=@R@ -DAMINDS_SMP_CORES=ON -DAMINDS_CORES_K=ON
+K-nocores-flag|REFUSED:R0542: AMINDS_CORES_K=ON needs AMINDS_SMP_CORES=ON|-DAMINDS_KICKSTART_ROM=@R@ -DAMINDS_CORES_K=ON
+K-cores-off|REFUSED:R0542: AMINDS_CORES_K=ON needs AMINDS_SMP_CORES=ON|-DAMINDS_KICKSTART_ROM=@R@ -DAMINDS_SMP_CORES=OFF -DAMINDS_CORES_K=ON
+W|ON|-DAMINDS_KICKSTART_ROM=@R@ -DAMINDS_BOARD_HASH=ON -DAMINDS_SMP_CORES=ON -DAMINDS_CORES_FORCE_WAIT=ON
+W-nocores-flag|REFUSED:${R0535H}|-DAMINDS_KICKSTART_ROM=@R@ -DAMINDS_BOARD_HASH=ON -DAMINDS_CORES_FORCE_WAIT=ON
+smpoff-cores-on|REFUSED:R0542: AMINDS_SMP_CORES=ON needs AMINDS_SMP=ON|-DAMINDS_SMP=OFF -DAMINDS_SMP_CORES=ON -DAMINDS_KICKSTART_ROM=@R@
+TABLE
+    # the stale directory: first configure without the ROM, second with it, the same directory (CMake caches the option: D2's trap)
+    N=$((N + 1)); rm -rf "${X}/s"
+    cmake -B "${X}/s" -S "${ROOT}/src/hal/rpi4" -DCMAKE_TOOLCHAIN_FILE="${ROOT}/tools/rpi4-baremetal.toolchain.cmake" -DAMINDS_IMAGE_NAME=r0543-cd > "${X}/s1.log" 2>&1
+    cmake -B "${X}/s" -S "${ROOT}/src/hal/rpi4" -DAMINDS_KICKSTART_ROM="${ROM}" > "${X}/s2.log" 2>&1; SRC=$?
+    STOK=$(grep -o 'R0542 cores: [A-Z]*' "${X}/s2.log" | head -1)
+    if [ "${SRC}" -ne 0 ] || [ "${STOK}" != "R0542 cores: OFF" ]; then BADN=$((BADN + 1)); BADL="${BADL} stale-dir(rc ${SRC}; '${STOK}', want OFF)"; fi
+    if [ "${BADN}" -eq 0 ]; then rule CD2 ok "${N} configurations (32 + the stale-directory row) configured as declared: the same seven refused with the same messages, nine ON (the shipped configuration in four spellings and H, W, K, C-explicit... as SPEC 2.3), the rest OFF, the stale directory stays OFF"
+    else rule CD2 bad "${BADN} of ${N} configurations differ from SPEC 2.3:${BADL}"; fi
+    fi
+fi
+
+# ---------------------------------------------------------------- CD3 and CD6 (built)
+if { run CD3 || run CD6; } && [ "${CD_SKIP_RUN:-}" != build ]; then
+    if [ ! -f "${ROM}" ]; then rule CD3 bad "the Kickstart ROM is required and not present (read in place): ${ROM}"; else
+        TCF="${ROOT}/tools/rpi4-baremetal.toolchain.cmake"
+        for v in on off; do
+            A=""; [ "${v}" = off ] && A="-DAMINDS_SMP_CORES=OFF"
+            rm -rf "${X}/b-${v}"
+            cmake -B "${X}/b-${v}" -S "${ROOT}/src/hal/rpi4" -DCMAKE_TOOLCHAIN_FILE="${TCF}" -DAMINDS_IMAGE_NAME=r0543-cd -DAMINDS_KICKSTART_ROM="${ROM}" ${A} > "${X}/b-${v}.cfg" 2>&1 && \
+            cmake --build "${X}/b-${v}" -j4 > "${X}/b-${v}.log" 2>&1 || { echo "  [FAIL] CD3: the ${v} build failed (${X}/b-${v}.log)"; tail -3 "${X}/b-${v}.log"; FAIL=1; }
+        done
+        if run CD3; then
+            ok=1; why=""
+            grep -q '^AMINDS_SMP_CORES:BOOL=ON$' "${X}/b-on/CMakeCache.txt" 2>/dev/null || { ok=0; why="${why} cache(on)"; }
+            grep -q '^AMINDS_SMP_CORES:BOOL=OFF$' "${X}/b-off/CMakeCache.txt" 2>/dev/null || { ok=0; why="${why} cache(off)"; }
+            grep -qa -- ' smp-cores=on' "${X}/b-on/kernel8.img" 2>/dev/null || { ok=0; why="${why} token(on)"; }
+            for t in ' cores-k=on' ' cores-fw=on' 'board-hash=on'; do
+                grep -qa -- "${t}" "${X}/b-on/kernel8.img" 2>/dev/null && { ok=0; why="${why} on-has(${t})"; }
+                grep -qa -- "${t}" "${X}/b-off/kernel8.img" 2>/dev/null && { ok=0; why="${why} off-has(${t})"; }
+            done
+            grep -qa -- ' smp-cores=on' "${X}/b-off/kernel8.img" 2>/dev/null && { ok=0; why="${why} off-has(smp-cores)"; }
+            grep -q 'R0542 cores: ON' "${X}/b-on.cfg" && grep -q 'R0542 cores: OFF' "${X}/b-off.cfg" || { ok=0; why="${why} witness(configure line)"; }
+            if [ "${ok}" = 1 ]; then rule CD3 ok "a Kickstart configure with no cores option and built: the cache holds AMINDS_SMP_CORES:BOOL=ON, the configure line reads R0542 cores: ON, kernel8.img ($(stat -c %s "${X}/b-on/kernel8.img") bytes) holds ' smp-cores=on' and none of ' cores-k=on', ' cores-fw=on', 'board-hash=on'; the same tree with -DAMINDS_SMP_CORES=OFF ($(stat -c %s "${X}/b-off/kernel8.img") bytes) holds none of them"
+            else rule CD3 bad "the built default is not as declared:${why}"; fi
+        fi
+        if run CD6; then
+            BI="${ROOT}/tools/check_rpi4_boot_image.sh"; ok=1; why=""
+            for v in on off; do
+                bash "${BI}" "${X}/b-${v}/aminds_rpi4_boot.elf" "${X}/b-${v}/kernel8.img" > "${X}/bi-${v}.out" 2>&1; birc=$?
+                if [ "${birc}" -eq 0 ] && ! grep -q '\[FAIL\]' "${X}/bi-${v}.out" && grep -q '\[PASS\] \.bss is' "${X}/bi-${v}.out"; then :; else ok=0; why="${why} ${v}-image-fails(rc ${birc})"; fi
+            done
+            L1=$(grep -h '\.bss is' "${X}/bi-on.out" | sed 's/^ *\[PASS\] //'); L2=$(grep -h '\.bss is' "${X}/bi-off.out" | sed 's/^ *\[PASS\] //')
+            # three doctored nm wrappers (the script's RPI4_NM hook): each rewrites one nm -S line
+            NMB="${TCB}/aarch64-none-elf-nm"; GON=$("${NMB}" -S "${X}/b-on/aminds_rpi4_boot.elf" | awk '$4 ~ /^g_machine/ {print $2; exit}')
+            GOFF=$("${NMB}" -S "${X}/b-off/aminds_rpi4_boot.elf" | awk '$4 ~ /^g_machine/ {print $2; exit}')
+            printf '#!/usr/bin/env bash\n%s "$@" | sed "s/%s B g_machine/0000000000800000 B g_machine/"\n' "${NMB}" "${GOFF}" > "${X}/nm_big.sh"
+            printf '#!/usr/bin/env bash\n%s "$@" | sed "s/ g_machine/ g_mach1ne/"\n' "${NMB}" > "${X}/nm_none.sh"
+            printf '#!/usr/bin/env bash\n%s "$@" | sed "s/%s B g_machine/%s B g_machine/"\n' "${NMB}" "${GON}" "${GOFF}" > "${X}/nm_small.sh"
+            chmod +x "${X}"/nm_*.sh
+            dok=1
+            RPI4_NM="${X}/nm_big.sh"   bash "${BI}" "${X}/b-off/aminds_rpi4_boot.elf" "${X}/b-off/kernel8.img" 2>&1 | grep -q '\[FAIL\] \.bss is' || { dok=0; why="${why} doctored(ks, g_machine claimed 8 MiB) not refused"; }
+            RPI4_NM="${X}/nm_none.sh"  bash "${BI}" "${X}/b-off/aminds_rpi4_boot.elf" "${X}/b-off/kernel8.img" 2>&1 | grep -q '\[FAIL\] g_machine' || { dok=0; why="${why} doctored(g_machine absent) not refused"; }
+            RPI4_NM="${X}/nm_small.sh" bash "${BI}" "${X}/b-on/aminds_rpi4_boot.elf" "${X}/b-on/kernel8.img" 2>&1 | grep -q '\[FAIL\] \.bss is' || { dok=0; why="${why} doctored(C, g_machine claimed the OFF size) not refused"; }
+            [ "${dok}" = 1 ] || ok=0
+            if [ "${ok}" = 1 ]; then rule CD6 ok "tools/check_rpi4_boot_image.sh passes on the shipped image C (${L1}) and on the OFF image (${L2}) and FAILS on the three doctored nm cases (g_machine claimed 8 MiB, g_machine absent, C with the OFF size)"
+            else rule CD6 bad "the boot-image check's .bss rule:${why}"; fi
+        fi
+    fi
+fi
+
+# ---------------------------------------------------------------- CD4
+if run CD4; then
+    ok=1; why=""
+    grep -q '_Static_assert(sizeof(am_machine_t) == 5060736u' "${ROOT}/src/hal/rpi4/main.c" || { ok=0; why="${why} main.c lacks the 5060736u assert;"; }
+    grep -q '_Static_assert(sizeof(am_machine_t) == 1486032u' "${ROOT}/src/hal/rpi4/main.c" || { ok=0; why="${why} main.c lacks the 1486032u assert;"; }
+    grep -q 'BSS_MAX=\$(( 8388608 + GM_SIZE - 1486032 ))' "${ROOT}/tools/check_rpi4_boot_image.sh" || { ok=0; why="${why} the script's bound is not 8388608 + GM_SIZE - 1486032;"; }
+    grep -q 'GM_SIZE=\$("\${NM}" -S "\${ELF}"' "${ROOT}/tools/check_rpi4_boot_image.sh" || { ok=0; why="${why} the script does not read g_machine's size from nm -S;"; }
+    grep -q 'BSS_MIN=1400000; \[ "\${GM_SIZE}" -gt "\${BSS_MIN}" \] && BSS_MIN="\${GM_SIZE}"' "${ROOT}/tools/check_rpi4_boot_image.sh" || { ok=0; why="${why} the script's lower bound is not max(1400000, GM_SIZE);"; }
+    if [ "${ok}" = 1 ]; then rule CD4 ok "main.c holds the _Static_asserts of 5060736u (cores) and 1486032u (OFF) and the boot-image check derives its .bss bound from nm -S (lower max(1,400,000, g_machine), upper 8,388,608 + g_machine - 1,486,032)"
+    else rule CD4 bad "${why}"; fi
+fi
+
+# ---------------------------------------------------------------- CD5
+if run CD5; then
+    ok=1; why=""; RC_="${ROOT}/CMakeLists.txt"
+    for pat in 'add_test(NAME cores_default_check COMMAND bash ${CMAKE_SOURCE_DIR}/tests/check_cores_default.sh)' \
+               'add_test(NAME cores_default_identity COMMAND bash ${R0543_TESTS}/default_identity.sh' \
+               'add_test(NAME r0543_default_flip_mutants COMMAND bash ${R0543_TESTS}/mutate_default_flip.sh)' \
+               'add_test(NAME r0543_observation_7d_mutants COMMAND bash ${R0543_TESTS}/mutate_observation_7d.sh)' \
+               'COMMAND bash ${CMAKE_SOURCE_DIR}/tests/check_cores_default.sh' \
+               'COMMAND bash ${R0543_TESTS}/mutate_default_flip.sh' \
+               'COMMAND bash ${R0543_TESTS}/mutate_observation_7d.sh' \
+               'COMMAND bash ${R0543_TESTS}/default_flip_rule_2.sh --selftest' \
+               'COMMAND python3 -I -B ${R0543_TESTS}/default_flip_rule.py --selftest'; do
+        grep -qF -- "${pat}" "${RC_}" || { ok=0; why="${why} [${pat:0:70}]"; }
+    done
+    grep -qF 'set_tests_properties(cores_default_identity PROPERTIES DISABLED TRUE)' "${RC_}" || { ok=0; why="${why} [identity DISABLED, as R0539's]"; }
+    if [ "${ok}" = 1 ]; then rule CD5 ok "check_cores_default.sh, the identity script (registered DISABLED, it builds twelve images and reads the ROM, as R0539's), the runner, the 7d mutants and the rule script with its second reader's self-test are registered in the root CMakeLists.txt (add_test, and verify for the runnable ones)"
+    else rule CD5 bad "not registered:${why}"; fi
+fi
+
+# ---------------------------------------------------------------- CD7
+if run CD7; then
+python3 -I -B - "${ROOT}" > "${X}/cd7.out" 2>&1 <<'PY'
+import sys, os, re
+root = sys.argv[1]
+txt = open(os.path.join(root, "src/hal/rpi4/CMakeLists.txt"), encoding="utf-8").read()
+bad = []
+# the terms are read from the condition itself, so CD7 and CD1 cannot drift apart
+m = re.search(r'^set\(_aminds_cores_default OFF\)\nif\((.*?)\)\n', txt, re.S | re.M)
+if not m: print("FAIL\tthe condition of the computed default is not in the file"); sys.exit(0)
+terms = set(re.findall(r"AMINDS_[A-Z0-9_]+", m.group(1)))
+# the named exemption list, each with its reason (the reviewed place; a new input is added here only with a reason)
+EXEMPT = {
+    "AMINDS_SMP_CORES": "the option itself (its default is what the condition computes)",
+    "AMINDS_IMAGE_NAME": "a name string in the image; the same recipe with another name is the same image up to that string",
+    "AMINDS_DISK_IMAGE": "a name string in the image (the diskette's file name); the same recipe with another diskette is the same image up to that string",
+    "AMINDS_VSYNC_LEAD_US": "a numeric parameter read only with the AMINDS_VSYNC_ALIGN term (which forces OFF)",
+    "AMINDS_SUBSTRATE_PROBE_SKIP": "a parameter of the AMINDS_SUBSTRATE_PROBE term (which forces OFF)",
+}
+inputs = set()
+inputs |= set(re.findall(r"^\s*option\((AMINDS_[A-Z0-9_]+)\b", txt, re.M))
+inputs |= set(re.findall(r"^\s*set\((AMINDS_[A-Z0-9_]+)\s[^\n]*?\bCACHE\b", txt, re.M))
+inputs |= set(re.findall(r"if\(NOT (AMINDS_[A-Z0-9_]+)\)\s*\n\s*set\(\1\s", txt))
+unclassified = sorted(inputs - terms - set(EXEMPT))
+stale = sorted(n for n in EXEMPT if not re.search(r"\b%s\b" % n, txt) or (n not in inputs and n != "AMINDS_SMP_CORES"))
+termsgone = sorted(t for t in terms if t not in inputs)
+if unclassified: bad.append("configuration input(s) that are neither a term of the condition nor exempt: %s (add the term, or the name with its reason to the exemption list)" % unclassified)
+if stale: bad.append("exempt name(s) that are no longer inputs of the file (no stale exemptions): %s" % stale)
+if termsgone: bad.append("term(s) of the condition that are not inputs of the file: %s" % termsgone)
+if bad: print("FAIL\t" + "; ".join(bad))
+else: print("OK\t%d AMINDS_* configuration inputs: the %d terms of the condition read from it, the %d exempt (%s) with their reasons; none unclassified, none stale" % (len(inputs), len(terms), len(EXEMPT), ", ".join(sorted(EXEMPT))))
+PY
+R="$(head -1 "${X}/cd7.out")"; if [ "${R%%$'\t'*}" = OK ]; then rule CD7 ok "${R#*$'\t'}"; else rule CD7 bad "${R#*$'\t'}"; fi
+fi
+echo "check_cores_default: $([ "${FAIL}" -eq 0 ] && echo 'every rule holds' || echo 'FAILURES above')"
+exit "${FAIL}"

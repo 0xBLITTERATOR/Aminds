@@ -982,7 +982,7 @@ for f in ("boot.S", "mmu.c", "mmu.h", "link.ld", "uart0.c", "uart0.h", "config.t
 # 6a2cec97ef2c1a45d266c8afc713ebcf9586facbe0724d6c798f2134cb96f1a6.]
 # [Amended by ADR-0082 (R0543), RATIFIED by Francesco 2026-10-13 ("R0543: S1 a; S2 b; S3 sì; S4 MonkIsla_orig; S5 sì in blocco."), D11 and SPEC 3.2 row 3 (S3 = sì): row (7d) and the C configuration view are added to the file; the pin
 # is moved to R0543's text (the R0541 and R0542 history above is kept). Was R0542's 0a7f852124c469a80ea223f3cf59444669a2c7080b74e98b1c4000e3beb2b0eb.]
-R0541_CCO_PIN = "bfc9b5a7aec6bfdd69334bd1f328d7bee9c1309f01ad2048301b326c8395de6d"
+R0541_CCO_PIN = "300a0d0550fec965d0e8a3e5279da6dd4a95d6b040d90e6df1c5898c26866503"
 _cco = os.path.join(ROOT, "tests/check_component_observation.sh")
 if not os.path.exists(_cco) or hashlib.sha256(open(_cco, "rb").read()).hexdigest() != R0541_CCO_PIN:
     bad.append("tests/check_component_observation.sh is not R0541's pinned text (sha256 %s...)" % R0541_CCO_PIN[:16])

@@ -566,7 +566,8 @@ sub cores_view_c {
             }
             push @out, ($st[-1][1] ? $l : ''); next;
         }
-        if ($l =~ /^\s*#\s*endif\b/ && @st) {
+        if ($l =~ /^\s*#\s*endif\b/) {
+            die "cores_view_c: unbalanced conditionals (an #endif with no open conditional)\n" unless @st;
             my $e = pop @st; $act = $e->[1];
             push @out, ($e->[0] eq 'c' ? '' : ($e->[1] ? $l : '')); next;
         }
