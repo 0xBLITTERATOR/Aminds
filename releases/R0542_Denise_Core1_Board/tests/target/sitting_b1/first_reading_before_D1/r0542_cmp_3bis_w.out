@@ -1,0 +1,3 @@
+DAMAGED at field 3188: [BH] line 3188 fails its check - fields 0..3187 compared
+BF: 3188 lines equal, 1 not compared
+PASS over 3188 fields (script 0 events, host 3190 fields)

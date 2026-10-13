@@ -1,0 +1,6 @@
+picocom header removed (not board output): 26 lines
+picocom trailer removed (not board output): 3 lines
+cut tail (power-off), not compared: 36 bytes, first characters '[BF] 3155 dc63845d19ab33a7 312 15125'
+BF: 3155 lines equal, 0 not compared
+PASS over 3155 fields (script 0 events, host 3157 fields)
+EXIT 0

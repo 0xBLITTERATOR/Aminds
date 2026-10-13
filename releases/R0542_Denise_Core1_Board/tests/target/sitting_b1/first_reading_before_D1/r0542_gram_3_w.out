@@ -1,0 +1,22 @@
+=== R0542 check_cores_log_grammar.sh: /home/francesco/projects/Aminds/logs/r0542_3_w.log ===
+  [FAIL] line 2209: [BF] 1068 where 1067 was due
+  [FAIL] line 2211: [BF] 1071 where 1067 was due
+  [FAIL] line 2213: [BF] 1072 where 1067 was due
+  [FAIL] line 2215: [BF] 1073 where 1067 was due
+  [FAIL] line 2217: [BF] 1074 where 1067 was due
+  [FAIL] line 2219: [BF] 1075 where 1067 was due
+  [FAIL] line 2221: [BF] 1076 where 1067 was due
+  [FAIL] line 2223: [BF] 1077 where 1067 was due
+  [FAIL] line 2225: [BF] 1078 where 1067 was due
+  [FAIL] line 2227: [BF] 1079 where 1067 was due
+  [FAIL] line 2229: [BF] 1080 where 1067 was due
+  [FAIL] line 2231: [BF] 1081 where 1067 was due
+  [FAIL] line 2233: [BF] 1082 where 1067 was due
+  [FAIL] line 2235: [BF] 1083 where 1067 was due
+  [FAIL] line 2237: [BF] 1084 where 1067 was due
+  [FAIL] line 2239: [BF] 1085 where 1067 was due
+  [FAIL] line 2241: [BF] 1086 where 1067 was due
+  [FAIL] line 2243: [BF] 1087 where 1067 was due
+  [FAIL] line 2245: [BF] 1088 where 1067 was due
+  [FAIL] line 2247: [BF] 1089 where 1067 was due
+  [NOTE] line 6098: the cores: block of the status line at line 6092, printed after ks_on_status's t=60 D8 block (5 line(s)) - rejoined

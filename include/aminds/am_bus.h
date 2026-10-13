@@ -809,7 +809,8 @@ void am_bus_present(am_bus_t *bus);
  * R0541 (ADR-0080, RATIFIED by Francesco 2026-10-11, "A-Q2: (a); A-Q1: sì a tutti i gruppi.") - the cores schedule's bus functions.
  *
  * am_bus_cores_start (D3.4, D4.2): attach the shared object and switch Denise's replay to the worker. Refused
- * (AM_ERROR_INVALID_ARGUMENT, nothing changed) for a bus without Denise, a pool that is not AM_DEN_POOL records, a bus with no log
+ * (AM_ERROR_INVALID_ARGUMENT, nothing changed) for a bus without Denise, a pool that is not AM_DEN_POOL records
+ * [Amended by ADR-0081 Amendment A1 (R0542), RATIFIED 2026-10-12, D18: AM_DEN_DEPTH records - AM_DEN_POOL unless the build defines it], a bus with no log
  * (a cores machine is logged: D7, gate 5), a deferred bus, an already-started bus and a bus with records pending; also when a closed
  * record is unreplayed (the serial schedule replays at the close, so it cannot be). Copies the clock, publishes pub = replayed_serial.
  * am_bus_cores_lock0 (D5.2): core 0's acquisition of the collision lock under delta_lock (the `lock` wait); AM_OK or

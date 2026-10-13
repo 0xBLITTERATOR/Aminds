@@ -1,0 +1,9 @@
+=== R0542 cores_sitting_rule.py b: sitting (b), the hash-cores image and the forced-wait pair (ADR-0080 D14, ADR-0081 D14; A-Q3 (c)) ===
+boot 1 (H, r0542-bench-h): DAMAGED; PASS over 3155 fields; BF -; exit 3; fqw 0 ww 3004 wws 2748; DAMAGED: DAMAGED at [BF] 3155: the line after [BF] 3154 is not a [BF] line of five fields - [BF] 0..3154 valid, 3155 compared equ
+boot 2 (H, r0542-bench-h): DAMAGED; PASS over 3168 fields; BF 3168 equal, 1 not compared; exit 3; fqw 0 ww 3004 wws 2748; DAMAGED: DAMAGED at field 3168: [BH] line 3168 fails its check - fields 0..3167 compared
+boot 3 (W, r0542-bench-w): FAIL; PASS over 1068 fields; BF -; exit 3; fqw 0 ww 3004 wws 3002; PASS over 1068 fields (at least 3000)
+boot 4 (W, r0542-bench-w): ok; PASS over 3220 fields; BF 3220 equal, 0 not compared; exit 0; fqw 0 ww 3004 wws 3003
+pair 1-2 (H): the [BH] lines identical over the common prefix of 3155
+pair 3-4 (W): the [BH] lines DIFFER against boots 1-2's (common prefixes 3169 and 3169); fqw [0, 0], ww [3004, 3004], wws [3002, 3003]; INVALID (a pair that never waited) under A-Q3 (c)
+reminder: the firmware (start4.elf of 2026-06-18, no armstub*.bin) is Francesco's statement in the run sheet's form; this script does not check it
+SITTING (b): FAIL

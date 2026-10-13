@@ -147,8 +147,9 @@ am_status_t am_machine_init_with_profile(am_machine_t *machine,
         return status;
     }
 #ifdef AM_CORES
-    /* R0541 (ADR-0080 D3.2 b, D4.1): the pool of AM_DEN_POOL records, used round-robin on every schedule */
-    status = am_bus_den_start(&machine->bus, &machine->denise, machine->den_rec, AM_DEN_POOL,
+    /* R0541 (ADR-0080 D3.2 b, D4.1): the pool of AM_DEN_POOL records, used round-robin on every schedule. R0542 A1 (ADR-0081 A1 D18): the
+     * queue uses AM_DEN_DEPTH of them - AM_DEN_POOL unless the build defines it (image W: 32) */
+    status = am_bus_den_start(&machine->bus, &machine->denise, machine->den_rec, AM_DEN_DEPTH,
                               machine->den_closed, (unsigned)(sizeof machine->den_closed / sizeof machine->den_closed[0]));
 #else
     status = am_bus_den_start(&machine->bus, &machine->denise, machine->den_rec, 2u,

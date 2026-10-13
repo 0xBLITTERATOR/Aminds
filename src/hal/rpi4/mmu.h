@@ -19,6 +19,9 @@
  * treated as Device-nGnRnE memory type", and "The data cache has no
  * effect when the MMU is disabled."
  *
+ * [Annotated by ADR-0081 (R0542), RATIFIED by Francesco 2026-10-12, D6.5: in a cores image (AMINDS_SMP_CORES, AM_CORES) am_machine_t
+ * is 5,060,736 bytes - R0541's cells, pool and ring - and .bss grows by 3,574,784 bytes; main.c asserts both figures, each under its
+ * configuration. The figures below are the default images'.]
  * am_machine_t is 1,486,032 bytes since R0532 (ADR-0072 A2.D1: Denise's line buffers and the row ring's arrays 16-byte aligned,
  * +24) - it was 1,486,008 bytes since R0528 (ADR-0072: the presentation log
  * pointer in am_bus_t and Denise's RESET latch and row flag, +24) - it was

@@ -1,0 +1,12 @@
+# the unmodified test_den_worker_asm of the branch at b8b02b17, aarch64 host (depth 256, ratified wrapper): the existing forced-wait case 'run B' (a 585-line synthetic step) reaches the full-queue wait on the host
+  [PASS] run B: the serial logged schedule (11 F lines)
+  [PASS] run B, the cores schedule with the real assembly worker and the neutral body: every F line, the row chain and the counts equal the serial run's (11 F lines; fqw 0 ww 11 wws 10 mw 9; the C function called 3735 times, 38257 wakes)
+  [PASS] run B, the cores schedule with the real assembly worker and the forced-wait body: every F line, the row chain and the counts equal the serial run's (11 F lines; fqw 312 ww 11 wws 11 mw 2985; the C function called 31 times, 2787 wakes)
+  [PASS] run B, the cores schedule with the real assembly worker and the K (pair stubbed) body: every F line, the row chain and the counts equal the serial run's (11 F lines; fqw 0 ww 11 wws 10 mw 4; the C function called 3737 times, 38362 wakes)
+  [PASS] run B, the K body: the K cell after the last publish - seq even, replays 3744 = the replays since the start 3744 (replayed_serial's advance), histogram total 3744, ee 0 (0: no empty entry with b.hi), probe ok, PMCEID0 handed over; busy ticks 26887
+  [PASS] State of the Art (300 fields): the serial logged schedule (300 F lines)
+  [PASS] State of the Art (300 fields), the cores schedule with the real assembly worker and the neutral body: every F line, the row chain and the counts equal the serial run's (300 F lines; fqw 0 ww 300 wws 251 mw 92; the C function called 91645 times, 906268 wakes)
+  [PASS] State of the Art (300 fields), the cores schedule with the real assembly worker and the forced-wait body: every F line, the row chain and the counts equal the serial run's (300 F lines; fqw 0 ww 300 wws 300 mw 80492; the C function called 746 times, 45047 wakes)
+  [PASS] State of the Art (300 fields), the cores schedule with the real assembly worker and the K (pair stubbed) body: every F line, the row chain and the counts equal the serial run's (300 F lines; fqw 0 ww 300 wws 268 mw 101; the C function called 91356 times, 892105 wakes)
+  [PASS] State of the Art (300 fields), the K body: the K cell after the last publish - seq even, replays 93600 = the replays since the start 93600 (replayed_serial's advance), histogram total 93600, ee 0 (0: no empty entry with b.hi), probe ok, PMCEID0 handed over; busy ticks 5182860
+test_den_worker_asm: 23 checks, 0 failures

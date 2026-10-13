@@ -1,0 +1,8 @@
+# A1 revision 2 host proof (scratch tree outside the repository, aarch64 host, 4 CPUs, a release verify running beside it: wall times are NOT comparable with the board's)
+# the real smp_den_worker.S, the host copy of the revision 2 forced-wait wrapper (a1r2_hold_depth.patch: trigger 4, quiet 10800, max 270000 ticks, no override knobs, one 64-byte-aligned state struct) plus the measure-only counters of a1r2_fwstats.patch; cntpct_el0 -> cntvct_el0 (24 MHz here, 54 MHz on the board); machine built -DAM_DEN_DEPTH=32u; State of the Art in place; Release
+# R1 serial logged schedule (cores=0), 3100 fields
+RESULT depth=32 fields=3100 cores=0 body=1 ok=1 nfl=3100 digest=f232220dc1d176b8 chain=4e4ed76c63849126 fqw=0 ww=0 wws=0 mw=0 fqt=0 wwt=0 mwt=0 secs=18.8
+# R4 hold wrapper, depth 32, board constants (delay modulus 4697 ticks, hold trigger 4 / quiet 10800 / max 270000 ticks), 3100 fields
+RESULT depth=32 fields=3100 cores=1 body=1 ok=1 nfl=3100 digest=f232220dc1d176b8 chain=4e4ed76c63849126 fqw=76424 ww=3100 wws=3054 mw=793536 fqt=0 wwt=0 mwt=0 secs=126.1
+HOLDS depth=32 holds=78579 by_full=76411 by_quiet=2168 by_max=0 max_ticks=196857 total_ticks=48147735
+# R3 (depth 256) and the stress run were NOT re-run at trigger 4: trigger 4 only adds holds that end by the quiet rule at depth 256 (no step fills 256), and the output is independent of the schedule by construction (D18.5)

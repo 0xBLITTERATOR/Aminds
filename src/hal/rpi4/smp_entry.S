@@ -239,6 +239,12 @@ smp_test_hvc:
 #endif
 
 smp_idle:
+#ifdef AM_CORES
+    /* R0542 (ADR-0081 D2.1, RATIFIED by Francesco 2026-10-12): in a cores image core 1 leaves the idle loop for Denise's worker
+     * (smp_den_worker.S); cores 2 and 3 keep the wfe loop below. AMINDS_SMP_BARRIER is refused with AMINDS_SMP_CORES (both claim it). */
+    cmp     x21, #1
+    b.eq    smp_den_worker
+#endif
 #ifdef AMINDS_SMP_BARRIER
     b       smp_bar_worker                   /* ADR-0075 D8: the idle loop continues in smp_bar_worker.S (assembly, no call) */
 #else

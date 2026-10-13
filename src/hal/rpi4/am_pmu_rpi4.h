@@ -143,6 +143,48 @@ void am_pmu_rpi4_end(am_pmu_rpi4_reading_t *out);
 uint64_t am_pmu_rpi4_cycles_sync(void);
 #endif
 
+#ifdef AM_CORES_SWITCH
+/*
+ * R0542 (ADR-0081 D5, D10.5, RATIFIED by Francesco 2026-10-12, "R0542: A-Q1 sì a tutti i gruppi; A-Q2 a; A-Q3 c."; ADR-0079 W6; SPEC 6.2):
+ * THE TRIPWIRE IMAGE'S PMU PIECES, compiled only into the K image (AMINDS_CORES_K defines AM_CORES_SWITCH). Every register access stays in
+ * am_pmu_rpi4.c (ADR-0057 D2; tests/check_pmu_confinement.sh unchanged).
+ *
+ * am_pmu_rpi4_cycles_sync - core 0's field-end read of the cycle counter (isb; mrs pmccntr_el0; isb), R0536's read (ADR-0075 D9), the same
+ * function the barrier image has under AMINDS_SMP_BARRIER; the two options are refused together (refusal (2)), so an image has one.
+ *
+ * THE WORKER PAIR - core 1's per-replay bracket, called by the K wrapper (smp_den_worker_main_k.c) around each am_cores_worker_step call.
+ * Both are noinline so that they stay two named functions under -flto and W9 rule 1 can restrict the PMU registers to them; their helpers
+ * are always_inline (W9 rule 4: no other function is reached). begin, on its FIRST call on the core, programs THAT core's PMU (the sequence
+ * of am_pmu_rpi4_begin, with the six events 0x03 0x15 0x16 0x17 0x18 0x19 in counters 0-5) and runs the probe (a 64 KiB static buffer
+ * streamed with loads; PMCCNTR_EL0, counter 0 (0x03) and counter 2 (0x16) must advance; a zero on the other four is a reading); then,
+ * every call, it opens a bracket: isb; mrs CNTPCT_EL0, PMCCNTR_EL0 and the six counters; isb. read closes it the same way and returns the
+ * differences (32-bit modular for the events: a replay is far below 2^32 of any). read returns 1 when the probe passed, 0 when it failed
+ * - then `cycles` and `ev` are zero and only `ticks` is a reading (ADR-0081 D5.5: a failed probe voids core 1's PMU readings, never a
+ * window). Core 1's PMU has never been programmed before this release (G0 F-K, R-PMU-CORE1): the probe's outcome is a sitting fact.
+ *
+ * `pmceid0` is an addition to SPEC 6.2's delta (R0542 Gate 3 part B, recorded): ADR-0081 D7.3 and D9.3 put core 1's PMCEID0 in the K cell
+ * and on the [CK] 1 line, and the K wrapper names no register (W9 rule 9), so the pair hands it over in the delta (read once, at the
+ * probe).
+ */
+#define AM_PMU_WORKER_EVENTS          6u
+#define AM_PMU_WEV_L1D_CACHE_REFILL   0x03u   /* counter 0 - must advance in the probe */
+#define AM_PMU_WEV_L1D_CACHE_WB       0x15u   /* counter 1 */
+#define AM_PMU_WEV_L2D_CACHE          0x16u   /* counter 2 - must advance in the probe */
+#define AM_PMU_WEV_L2D_CACHE_REFILL   0x17u   /* counter 3 */
+#define AM_PMU_WEV_L2D_CACHE_WB       0x18u   /* counter 4 */
+#define AM_PMU_WEV_BUS_ACCESS         0x19u   /* counter 5 */
+/* the names-to-numbers pairing is by order in the TRM's table extraction: [inferred], as R0540 recorded (ADR-0081 D5.3) */
+typedef struct am_pmu_worker_delta {
+    uint64_t ticks;                          /* CNTPCT_EL0 (54 MHz) across the bracket: always a reading */
+    uint64_t cycles;                         /* PMCCNTR_EL0 across the bracket; 0 when the probe failed */
+    uint32_t ev[AM_PMU_WORKER_EVENTS];       /* the six events across the bracket; 0 when the probe failed */
+    uint32_t pmceid0;                        /* this core's PMCEID0_EL0, read at the probe */
+} am_pmu_worker_delta_t;
+uint64_t am_pmu_rpi4_cycles_sync(void);
+__attribute__((noinline)) void am_pmu_rpi4_worker_begin(void);
+__attribute__((noinline)) int  am_pmu_rpi4_worker_read(am_pmu_worker_delta_t *d);
+
+#endif
 #ifdef AM_ENGINE_PROFILE
 /* The per-engine profile's own cycle source. Research build only; it does
  * not ship with the measurement API above. */

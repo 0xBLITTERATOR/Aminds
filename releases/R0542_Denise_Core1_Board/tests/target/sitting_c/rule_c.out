@@ -1,0 +1,243 @@
+=== R0542 cores_sitting_rule.py c: sitting (c), the tripwire image - Capricorn One twice to t=205, State of the Art to t=180 (ADR-0080 D14, ADR-0081 D14) ===
+boot 1 (Capricorn One, r0542-bench-k): picocom header removed (not board output): 26 lines
+boot 1 (Capricorn One, r0542-bench-k): picocom trailer removed (not board output): 3 lines
+boot 1 (Capricorn One, r0542-bench-k): intact; last status t=220; runs past t=205 (R-UART-RX-DAMAGE: no stop time above 205 s)
+  window t=185: VALID; T_P = 80591.63 <= 96,450; n P 109 S 109; late 250 fields 250; throttled 0x00000000; cross-check 0.000000
+    T_S = 127311.5 (R0537's S 125,938: +1373.5); T_P' = 79722.1; T_P - T_S = -46719.9
+    P: n=109 T=80591.6 tmed=79872 tp95=79872 tmax=87311 l1d/line=157.9381 lag=0/0 fq=0/0 ww=109/2695 mw=0/0 (count/ticks) wk=68016 ee=0
+    S: n=109 T=127311.5 tmed=126976 tp95=126976 tmax=130659 l1d/line=206.3516 lag=0/0 fq=0/0 ww=0/0 mw=0/0 (count/ticks) wk=0 ee=0
+    core 1: rp=39162 bt=66510608 k1=ok pm=0x7FFF0F3F snap=ok worst=2100/2867 ticks; per replay: 47176 busy cycles, 1698.3 ticks, events 32.4/19.0/149.4/27.4/18.7/315.9
+  window t=190: VALID; T_P = 80547.69 <= 96,450; n P 108 S 110; late 250 fields 250; throttled 0x00000000; cross-check 0.000000
+    T_S = 127371.5 (R0537's S 125,938: +1433.5); T_P' = 79641.2; T_P - T_S = -46823.8
+    P: n=108 T=80547.7 tmed=79872 tp95=79872 tmax=83934 l1d/line=156.5910 lag=0/0 fq=0/0 ww=108/3138 mw=0/0 (count/ticks) wk=67392 ee=0
+    S: n=110 T=127371.5 tmed=126976 tp95=126976 tmax=133827 l1d/line=205.5727 lag=0/0 fq=0/0 ww=0/0 mw=0/0 (count/ticks) wk=0 ee=0
+    core 1: rp=38813 bt=65829250 k1=ok pm=0x7FFF0F3F snap=ok worst=2100/2867 ticks; per replay: 47113 busy cycles, 1696.1 ticks, events 32.4/19.0/149.4/27.2/18.6/314.5
+  window t=195: VALID; T_P = 80525.49 <= 96,450; n P 111 S 108; late 251 fields 251; throttled 0x00000000; cross-check 0.000000
+    T_S = 127516.5 (R0537's S 125,938: +1578.5); T_P' = 79528.7; T_P - T_S = -46991.0
+    P: n=111 T=80525.5 tmed=79872 tp95=79872 tmax=83004 l1d/line=157.9964 lag=0/0 fq=0/0 ww=111/2224 mw=0/0 (count/ticks) wk=69264 ee=0
+    S: n=108 T=127516.5 tmed=126976 tp95=126976 tmax=142972 l1d/line=206.3954 lag=0/0 fq=0/0 ww=0/0 mw=0/0 (count/ticks) wk=0 ee=0
+    core 1: rp=39337 bt=66765213 k1=ok pm=0x7FFF0F3F snap=ok worst=2150/2867 ticks; per replay: 47146 busy cycles, 1697.3 ticks, events 32.3/19.0/149.6/27.2/18.5/314.5
+  window t=200: VALID; T_P = 77609.34 <= 96,450; n P 108 S 110; late 250 fields 250; throttled 0x00000000; cross-check 0.000000
+    T_S = 123635.8 (R0537's S 125,938: -2302.2); T_P' = 79054.5; T_P - T_S = -46026.4
+    P: n=108 T=77609.3 tmed=79872 tp95=79872 tmax=88825 l1d/line=153.8217 lag=0/0 fq=0/0 ww=108/3951 mw=182/19047 (count/ticks) wk=66878 ee=0
+    S: n=110 T=123635.8 tmed=126976 tp95=126976 tmax=130638 l1d/line=199.6788 lag=0/0 fq=0/0 ww=0/0 mw=0/0 (count/ticks) wk=0 ee=0
+    core 1: rp=38914 bt=65455076 k1=ok pm=0x7FFF0F3F snap=ok worst=2500/2867 ticks; per replay: 46724 busy cycles, 1682.0 ticks, events 31.9/18.8/150.3/27.3/18.5/314.9
+  worst replay since boot: 2867 ticks = 0.053 ms (Delta / 100 = 54,000 ticks = 1 ms; margin Delta / worst = 1883.5)
+    pooled p95 ([CH] 200 P, n=436, rank 415): the bin [79872, 80896) - below 96,450, no finding
+boot 2 (Capricorn One, r0542-bench-k): picocom header removed (not board output): 26 lines
+boot 2 (Capricorn One, r0542-bench-k): picocom trailer removed (not board output): 3 lines
+boot 2 (Capricorn One, r0542-bench-k): intact; last status t=210; runs past t=205 (R-UART-RX-DAMAGE: no stop time above 205 s)
+  window t=185: VALID; T_P = 80550.77 <= 96,450; n P 109 S 109; late 250 fields 250; throttled 0x00000000; cross-check 0.000000
+    T_S = 127476.9 (R0537's S 125,938: +1538.9); T_P' = 79578.4; T_P - T_S = -46926.1
+    P: n=109 T=80550.8 tmed=79872 tp95=79872 tmax=87880 l1d/line=158.1567 lag=0/0 fq=0/0 ww=109/2905 mw=0/0 (count/ticks) wk=68016 ee=0
+    S: n=109 T=127476.9 tmed=126976 tp95=126976 tmax=141374 l1d/line=206.2648 lag=0/0 fq=0/0 ww=0/0 mw=0/0 (count/ticks) wk=0 ee=0
+    core 1: rp=39162 bt=66535775 k1=ok pm=0x7FFF0F3F snap=ok worst=2100/2819 ticks; per replay: 47194 busy cycles, 1699.0 ticks, events 32.4/19.0/153.4/29.8/20.0/330.9
+  window t=190: VALID; T_P = 80582.93 <= 96,450; n P 108 S 110; late 250 fields 250; throttled 0x00000000; cross-check 0.000000
+    T_S = 127516.7 (R0537's S 125,938: +1578.7); T_P' = 79585.3; T_P - T_S = -46933.8
+    P: n=108 T=80582.9 tmed=79872 tp95=79872 tmax=88740 l1d/line=156.9165 lag=0/0 fq=0/0 ww=108/3160 mw=0/0 (count/ticks) wk=67392 ee=0
+    S: n=110 T=127516.7 tmed=126976 tp95=128000 tmax=142792 l1d/line=205.4945 lag=0/0 fq=0/0 ww=0/0 mw=0/0 (count/ticks) wk=0 ee=0
+    core 1: rp=38813 bt=65861115 k1=ok pm=0x7FFF0F3F snap=ok worst=2150/2819 ticks; per replay: 47136 busy cycles, 1696.9 ticks, events 32.4/19.0/153.5/29.6/20.0/329.9
+  window t=195: VALID; T_P = 80624.56 <= 96,450; n P 111 S 108; late 251 fields 251; throttled 0x00000000; cross-check 0.000000
+    T_S = 127376.8 (R0537's S 125,938: +1438.8); T_P' = 79713.8; T_P - T_S = -46752.3
+    P: n=111 T=80624.6 tmed=79872 tp95=79872 tmax=88660 l1d/line=158.2668 lag=0/0 fq=0/0 ww=111/2467 mw=0/0 (count/ticks) wk=69264 ee=0
+    S: n=108 T=127376.8 tmed=126976 tp95=126976 tmax=128061 l1d/line=206.3680 lag=0/0 fq=0/0 ww=0/0 mw=0/0 (count/ticks) wk=0 ee=0
+    core 1: rp=39337 bt=66796378 k1=ok pm=0x7FFF0F3F snap=ok worst=2100/2819 ticks; per replay: 47168 busy cycles, 1698.1 ticks, events 32.3/19.0/153.6/29.6/19.9/329.8
+  window t=200: VALID; T_P = 77619.10 <= 96,450; n P 108 S 110; late 250 fields 250; throttled 0x00000000; cross-check 0.000000
+    T_S = 123772.3 (R0537's S 125,938: -2165.7); T_P' = 78977.2; T_P - T_S = -46153.3
+    P: n=108 T=77619.1 tmed=79872 tp95=79872 tmax=88739 l1d/line=153.9761 lag=0/0 fq=0/0 ww=108/4035 mw=174/19295 (count/ticks) wk=66873 ee=0
+    S: n=110 T=123772.3 tmed=126976 tp95=128000 tmax=133084 l1d/line=199.6941 lag=0/0 fq=0/0 ww=0/0 mw=0/0 (count/ticks) wk=0 ee=0
+    core 1: rp=38914 bt=65485607 k1=ok pm=0x7FFF0F3F snap=ok worst=2500/2819 ticks; per replay: 46745 busy cycles, 1682.8 ticks, events 31.9/18.8/153.0/28.9/19.4/324.7
+  worst replay since boot: 2819 ticks = 0.052 ms (Delta / 100 = 54,000 ticks = 1 ms; margin Delta / worst = 1915.6)
+    pooled p95 ([CH] 200 P, n=436, rank 415): the bin [79872, 80896) - below 96,450, no finding
+boot 3 (State of the Art, r0542-bench-k): picocom header removed (not board output): 26 lines
+boot 3 (State of the Art, r0542-bench-k): picocom trailer removed (not board output): 3 lines
+boot 3 (State of the Art, r0542-bench-k): intact; last status t=185
+  window t=5 (recorded, not judged): would be invalid: late 9 != fields 200; T_P = 95271.63; n P 91 S 94; late 9 fields 200; throttled 0x00000000; cross-check 0.000000
+    T_S = 96799.1 (R0537's S 125,938: -29138.9, a finding: beyond 7,934); T_P' = 123950.7; T_P - T_S = -1527.5
+    P: n=91 T=95271.6 tmed=95232 tp95=95232 tmax=96016 l1d/line=119.5219 lag=0/0 fq=0/0 ww=91/22524 mw=297/433967 (count/ticks) wk=55382 ee=0
+    S: n=94 T=96799.1 tmed=95232 tp95=105472 tmax=112797 l1d/line=149.2943 lag=0/0 fq=0/0 ww=0/0 mw=0/0 (count/ticks) wk=0 ee=0
+    core 1: rp=38800 bt=25143307 k1=ok pm=0x7FFF0F3F snap=ok worst=3700/3688 ticks; per replay: 18001 busy cycles, 648.0 ticks, events 24.0/16.8/119.3/23.7/15.6/288.9
+  window t=10 (recorded, not judged): would be invalid: late 143 != fields 250; T_P = 84727.48; n P 94 S 92; late 143 fields 250; throttled 0x00000000; cross-check 0.000000
+    T_S = 107716.9 (R0537's S 125,938: -18221.1, a finding: beyond 7,934); T_P' = 99059.7; T_P - T_S = -22989.5
+    P: n=94 T=84727.5 tmed=79872 tp95=95232 tmax=96194 l1d/line=137.5103 lag=0/0 fq=0/0 ww=94/166691 mw=4276/1017469 (count/ticks) wk=40663 ee=0
+    S: n=92 T=107716.9 tmed=107520 tp95=116736 tmax=118385 l1d/line=170.2497 lag=0/0 fq=0/0 ww=0/0 mw=0/0 (count/ticks) wk=0 ee=0
+    core 1: rp=39135 bt=68003384 k1=ok pm=0x7FFF0F3F snap=ok worst=2500/3688 ticks; per replay: 48268 busy cycles, 1737.7 ticks, events 31.0/17.9/151.2/27.8/18.0/313.9
+  window t=15 (recorded, not judged): would be invalid: late 210 != fields 251; T_P = 75566.92; n P 110 S 109; late 210 fields 251; throttled 0x00000000; cross-check 0.000000
+    T_S = 116397.5 (R0537's S 125,938: -9540.5, a finding: beyond 7,934); T_P' = 81760.7; T_P - T_S = -40830.6
+    P: n=110 T=75566.9 tmed=70656 tp95=95232 tmax=96234 l1d/line=138.6808 lag=0/0 fq=0/0 ww=110/181796 mw=171/37659 (count/ticks) wk=67948 ee=0
+    S: n=109 T=116397.5 tmed=115712 tp95=121856 tmax=127737 l1d/line=173.4807 lag=0/0 fq=0/0 ww=0/0 mw=0/0 (count/ticks) wk=0 ee=0
+    core 1: rp=39413 bt=68093371 k1=ok pm=0x7FFF0F3F snap=ok worst=2500/3688 ticks; per replay: 47991 busy cycles, 1727.7 ticks, events 31.7/18.3/152.4/28.1/18.0/314.8
+  window t=20 (recorded, not judged): would be invalid: late 221 != fields 250; T_P = 74439.61; n P 108 S 110; late 221 fields 250; throttled 0x00000000; cross-check 0.000000
+    T_S = 117758.1 (R0537's S 125,938: -8179.9, a finding: beyond 7,934); T_P' = 79610.4; T_P - T_S = -43318.5
+    P: n=108 T=74439.6 tmed=70656 tp95=95232 tmax=96215 l1d/line=138.2968 lag=0/0 fq=0/0 ww=108/186469 mw=158/38119 (count/ticks) wk=66389 ee=0
+    S: n=110 T=117758.1 tmed=118784 tp95=120832 tmax=124709 l1d/line=175.1901 lag=0/0 fq=0/0 ww=0/0 mw=0/0 (count/ticks) wk=0 ee=0
+    core 1: rp=38635 bt=68142083 k1=ok pm=0x7FFF0F3F snap=ok worst=2500/3688 ticks; per replay: 48993 busy cycles, 1763.7 ticks, events 31.7/18.4/154.9/29.4/18.9/324.3
+  window t=25 (recorded, not judged): would be invalid: late 230 != fields 251; T_P = 73139.91; n P 110 S 109; late 230 fields 251; throttled 0x00000000; cross-check 0.000000
+    T_S = 118782.5 (R0537's S 125,938: -7155.5); T_P' = 77545.9; T_P - T_S = -45642.5
+    P: n=110 T=73139.9 tmed=70656 tp95=94208 tmax=96005 l1d/line=137.3508 lag=0/0 fq=0/0 ww=110/174497 mw=104/35227 (count/ticks) wk=68005 ee=0
+    S: n=109 T=118782.5 tmed=117760 tp95=121856 tmax=123192 l1d/line=174.0697 lag=0/0 fq=0/0 ww=0/0 mw=0/0 (count/ticks) wk=0 ee=0
+    core 1: rp=39303 bt=69570450 k1=ok pm=0x7FFF0F3F snap=ok worst=2500/3688 ticks; per replay: 49170 busy cycles, 1770.1 ticks, events 31.6/18.5/154.8/29.2/18.9/323.2
+  window t=30 (recorded, not judged): would be invalid: late 155 != fields 250; T_P = 82584.68; n P 109 S 109; late 155 fields 250; throttled 0x00000000; cross-check 0.000000
+    T_S = 109324.5 (R0537's S 125,938: -16613.5, a finding: beyond 7,934); T_P' = 95134.7; T_P - T_S = -26739.8
+    P: n=109 T=82584.7 tmed=76800 tp95=95232 tmax=96011 l1d/line=133.0018 lag=0/0 fq=0/0 ww=109/15306 mw=2876/418895 (count/ticks) wk=56233 ee=0
+    S: n=109 T=109324.5 tmed=106496 tp95=114688 tmax=115280 l1d/line=170.1827 lag=0/0 fq=0/0 ww=0/0 mw=0/0 (count/ticks) wk=0 ee=0
+    core 1: rp=39128 bt=69589825 k1=ok pm=0x7FFF0F3F snap=ok worst=2500/3688 ticks; per replay: 49403 busy cycles, 1778.5 ticks, events 32.6/19.0/156.9/29.1/19.1/324.2
+  window t=35 (recorded, not judged): would be invalid: late 132 != fields 250; T_P = 87864.26; n P 108 S 110; late 132 fields 250; throttled 0x00000000; cross-check 0.000000
+    T_S = 104163.5 (R0537's S 125,938: -21774.5, a finding: beyond 7,934); T_P' = 106231.5; T_P - T_S = -16299.3
+    P: n=108 T=87864.3 tmed=81920 tp95=95232 tmax=96011 l1d/line=130.0552 lag=0/0 fq=0/0 ww=108/14290 mw=4014/627866 (count/ticks) wk=46760 ee=0
+    S: n=110 T=104163.5 tmed=102400 tp95=106496 tmax=115064 l1d/line=163.9542 lag=0/0 fq=0/0 ww=0/0 mw=0/0 (count/ticks) wk=0 ee=0
+    core 1: rp=38814 bt=68505181 k1=ok pm=0x7FFF0F3F snap=ok worst=2500/3688 ticks; per replay: 49027 busy cycles, 1765.0 ticks, events 32.9/18.9/157.9/28.4/18.8/320.5
+  window t=40 (recorded, not judged): would be invalid: late 115 != fields 251; T_P = 92714.69; n P 95 S 92; late 115 fields 251; throttled 0x00000000; cross-check 0.000000
+    T_S = 99289.2 (R0537's S 125,938: -26648.8, a finding: beyond 7,934); T_P' = 117598.9; T_P - T_S = -6574.6
+    P: n=95 T=92714.7 tmed=95232 tp95=95232 tmax=96004 l1d/line=140.5407 lag=0/0 fq=0/0 ww=95/144709 mw=14953/1450987 (count/ticks) wk=16512 ee=0
+    S: n=92 T=99289.2 tmed=98304 tp95=104448 tmax=105594 l1d/line=176.0357 lag=0/0 fq=0/0 ww=0/0 mw=0/0 (count/ticks) wk=0 ee=0
+    core 1: rp=39370 bt=67570450 k1=ok pm=0x7FFF0F3F snap=ok worst=2500/3688 ticks; per replay: 47675 busy cycles, 1716.3 ticks, events 35.4/18.5/173.5/29.8/19.3/328.1
+  window t=45 (recorded, not judged): would be invalid: late 126 != fields 250; T_P = 94428.25; n P 108 S 110; late 126 fields 250; throttled 0x00000000; cross-check 0.000000
+    T_S = 97542.0 (R0537's S 125,938: -28396.0, a finding: beyond 7,934); T_P' = 121917.7; T_P - T_S = -3113.8
+    P: n=108 T=94428.2 tmed=95232 tp95=95232 tmax=96060 l1d/line=140.5187 lag=0/0 fq=0/0 ww=108/193058 mw=21653/2271456 (count/ticks) wk=10419 ee=0
+    S: n=110 T=97542.0 tmed=96256 tp95=99328 tmax=102958 l1d/line=174.9635 lag=0/0 fq=0/0 ww=0/0 mw=0/0 (count/ticks) wk=0 ee=0
+    core 1: rp=38880 bt=65922425 k1=ok pm=0x7FFF0F3F snap=ok worst=2500/3688 ticks; per replay: 47098 busy cycles, 1695.5 ticks, events 36.7/18.2/182.0/30.2/19.3/329.6
+  window t=50 (recorded, not judged): would be invalid: late 182 != fields 251; T_P = 81568.79; n P 89 S 91; late 182 fields 251; throttled 0x00000000; cross-check 0.000000
+    T_S = 111922.1 (R0537's S 125,938: -14015.9, a finding: beyond 7,934); T_P' = 91783.6; T_P - T_S = -30353.3
+    P: n=89 T=81568.8 tmed=84992 tp95=95232 tmax=96011 l1d/line=145.1199 lag=0/0 fq=0/0 ww=89/160769 mw=12760/1669975 (count/ticks) wk=27580 ee=0
+    S: n=91 T=111922.1 tmed=100352 tp95=129024 tmax=132920 l1d/line=183.5533 lag=0/0 fq=0/0 ww=0/0 mw=0/0 (count/ticks) wk=0 ee=0
+    core 1: rp=38793 bt=71424672 k1=ok pm=0x7FFF0F3F snap=ok worst=2600/3688 ticks; per replay: 51144 busy cycles, 1841.2 ticks, events 34.3/18.3/168.8/29.9/19.2/327.9
+  window t=55 (recorded, not judged): valid; T_P = 71258.21; n P 110 S 108; late 250 fields 250; throttled 0x00000000; cross-check 0.000000
+    T_S = 124015.2 (R0537's S 125,938: -1922.8); T_P' = 72363.1; T_P - T_S = -52757.0
+    P: n=110 T=71258.2 tmed=71680 tp95=72704 tmax=74804 l1d/line=148.1540 lag=0/0 fq=0/0 ww=110/188214 mw=585/81873 (count/ticks) wk=65657 ee=0
+    S: n=108 T=124015.2 tmed=124928 tp95=130048 tmax=133335 l1d/line=187.1826 lag=0/0 fq=0/0 ww=0/0 mw=0/0 (count/ticks) wk=0 ee=0
+    core 1: rp=39488 bt=75656852 k1=ok pm=0x7FFF0F3F snap=ok worst=2600/3688 ticks; per replay: 53221 busy cycles, 1915.9 ticks, events 32.0/18.6/157.9/30.5/19.5/330.6
+  window t=60 (recorded, not judged): would be invalid: late 136 != fields 250; T_P = 82847.00; n P 108 S 110; late 136 fields 250; throttled 0x00000000; cross-check 0.000000
+    T_S = 103284.6 (R0537's S 125,938: -22653.4, a finding: beyond 7,934); T_P' = 101017.8; T_P - T_S = -20437.6
+    P: n=108 T=82847.0 tmed=95232 tp95=95232 tmax=96011 l1d/line=130.3218 lag=0/0 fq=0/0 ww=108/67204 mw=268/63106 (count/ticks) wk=66016 ee=0
+    S: n=110 T=103284.6 tmed=95232 tp95=126976 tmax=128326 l1d/line=167.1882 lag=0/0 fq=0/0 ww=0/0 mw=0/0 (count/ticks) wk=0 ee=0
+    core 1: rp=38744 bt=48106036 k1=ok pm=0x7FFF0F3F snap=ok worst=2700/3688 ticks; per replay: 34490 busy cycles, 1241.6 ticks, events 28.6/17.9/138.0/25.1/16.4/297.5
+  window t=65 (recorded, not judged): would be invalid: late 213 != fields 251; T_P = 72890.49; n P 110 S 109; late 213 fields 251; throttled 0x00000000; cross-check 0.000000
+    T_S = 118846.1 (R0537's S 125,938: -7091.9); T_P' = 77240.1; T_P - T_S = -45955.6
+    P: n=110 T=72890.5 tmed=68608 tp95=95232 tmax=96094 l1d/line=139.6136 lag=0/0 fq=0/0 ww=110/157983 mw=168/95830 (count/ticks) wk=63444 ee=0
+    S: n=109 T=118846.1 tmed=118784 tp95=123904 tmax=125414 l1d/line=174.4963 lag=0/0 fq=0/0 ww=0/0 mw=0/0 (count/ticks) wk=0 ee=0
+    core 1: rp=38965 bt=70239351 k1=ok pm=0x7FFF0F3F snap=ok worst=2500/3688 ticks; per replay: 50073 busy cycles, 1802.6 ticks, events 31.0/18.0/148.6/26.9/17.6/308.7
+  window t=70 (recorded, not judged): would be invalid: late 224 != fields 250; T_P = 72343.36; n P 110 S 108; late 224 fields 250; throttled 0x00000000; cross-check 0.000000
+    T_S = 119589.8 (R0537's S 125,938: -6348.2); T_P' = 76183.6; T_P - T_S = -47246.5
+    P: n=110 T=72343.4 tmed=68608 tp95=95232 tmax=96106 l1d/line=141.0478 lag=0/0 fq=0/0 ww=110/157343 mw=200/101076 (count/ticks) wk=64713 ee=0
+    S: n=108 T=119589.8 tmed=118784 tp95=125952 tmax=141739 l1d/line=175.8309 lag=0/0 fq=0/0 ww=0/0 mw=0/0 (count/ticks) wk=0 ee=0
+    core 1: rp=39132 bt=72278065 k1=ok pm=0x7FFF0F3F snap=ok worst=2500/3688 ticks; per replay: 51306 busy cycles, 1847.0 ticks, events 31.5/18.2/154.5/29.8/19.2/326.5
+  window t=75 (recorded, not judged): would be invalid: late 237 != fields 251; T_P = 72697.77; n P 108 S 111; late 237 fields 251; throttled 0x00000000; cross-check 0.000000
+    T_S = 120613.7 (R0537's S 125,938: -5324.3); T_P' = 75906.9; T_P - T_S = -47915.9
+    P: n=108 T=72697.8 tmed=70656 tp95=95232 tmax=96034 l1d/line=141.8103 lag=0/0 fq=0/0 ww=108/169268 mw=336/296137 (count/ticks) wk=66697 ee=0
+    S: n=111 T=120613.7 tmed=119808 tp95=122880 tmax=167635 l1d/line=177.4855 lag=0/0 fq=0/0 ww=0/0 mw=0/0 (count/ticks) wk=0 ee=0
+    core 1: rp=38765 bt=67870805 k1=ok pm=0x7FFF0F3F snap=ok worst=3750/3738 ticks; per replay: 48634 busy cycles, 1750.8 ticks, events 34.8/18.4/169.7/29.8/18.1/322.2
+  window t=80 (recorded, not judged): valid; T_P = 72050.77; n P 110 S 108; late 250 fields 250; throttled 0x00000000; cross-check 0.000000
+    T_S = 120778.1 (R0537's S 125,938: -5159.9); T_P' = 75129.0; T_P - T_S = -48727.3
+    P: n=110 T=72050.8 tmed=70656 tp95=73728 tmax=76388 l1d/line=144.4457 lag=0/0 fq=0/0 ww=110/175703 mw=102/32862 (count/ticks) wk=68396 ee=0
+    S: n=108 T=120778.1 tmed=119808 tp95=121856 tmax=127883 l1d/line=176.6375 lag=0/0 fq=0/0 ww=0/0 mw=0/0 (count/ticks) wk=0 ee=0
+    core 1: rp=39270 bt=69836383 k1=ok pm=0x7FFF0F3F snap=ok worst=2500/3738 ticks; per replay: 49399 busy cycles, 1778.4 ticks, events 36.5/18.4/178.2/30.2/17.2/319.6
+  window t=85 (recorded, not judged): valid; T_P = 71115.50; n P 110 S 108; late 250 fields 250; throttled 0x00000000; cross-check 0.000000
+    T_S = 121949.4 (R0537's S 125,938: -3988.6); T_P' = 73441.5; T_P - T_S = -50833.9
+    P: n=110 T=71115.5 tmed=69632 tp95=73728 tmax=115967 l1d/line=143.5923 lag=0/0 fq=0/0 ww=110/201896 mw=2489/2280698 (count/ticks) wk=52553 ee=0
+    S: n=108 T=121949.4 tmed=120832 tp95=133120 tmax=171939 l1d/line=176.8470 lag=0/0 fq=0/0 ww=0/0 mw=0/0 (count/ticks) wk=0 ee=0
+    core 1: rp=39279 bt=74737079 k1=ok pm=0x7FFF0F3F snap=ok worst=4150/4137 ticks; per replay: 52853 busy cycles, 1902.7 ticks, events 34.0/18.0/167.4/29.7/18.1/321.7
+  window t=90 (recorded, not judged): valid; T_P = 68018.42; n P 107 S 112; late 251 fields 251; throttled 0x00000000; cross-check 0.000000
+    T_S = 123674.7 (R0537's S 125,938: -2263.3); T_P' = 69263.2; T_P - T_S = -55656.3
+    P: n=107 T=68018.4 tmed=67584 tp95=68608 tmax=71400 l1d/line=143.4589 lag=0/0 fq=0/0 ww=107/221248 mw=4585/2360207 (count/ticks) wk=28631 ee=0
+    S: n=112 T=123674.7 tmed=122880 tp95=130048 tmax=141647 l1d/line=177.8080 lag=0/0 fq=0/0 ww=0/0 mw=0/0 (count/ticks) wk=0 ee=0
+    core 1: rp=38534 bt=80317291 k1=ok pm=0x7FFF0F3F snap=ok worst=2700/4137 ticks; per replay: 57898 busy cycles, 2084.3 ticks, events 30.0/17.3/152.3/29.1/18.5/321.0
+  window t=95 (recorded, not judged): would be invalid: late 118 != fields 250; T_P = 85781.76; n P 110 S 108; late 118 fields 250; throttled 0x00000000; cross-check 0.000000
+    T_S = 108865.8 (R0537's S 125,938: -17072.2, a finding: beyond 7,934); T_P' = 99234.0; T_P - T_S = -23084.0
+    P: n=110 T=85781.8 tmed=95232 tp95=95232 tmax=96012 l1d/line=133.6635 lag=0/0 fq=0/0 ww=110/91999 mw=305/85523 (count/ticks) wk=66990 ee=0
+    S: n=108 T=108865.8 tmed=95232 tp95=126976 tmax=130984 l1d/line=171.4600 lag=0/0 fq=0/0 ww=0/0 mw=0/0 (count/ticks) wk=0 ee=0
+    core 1: rp=39294 bt=52158127 k1=ok pm=0x7FFF0F3F snap=ok worst=2650/4137 ticks; per replay: 36872 busy cycles, 1327.4 ticks, events 28.6/17.9/139.2/25.8/16.7/301.3
+  window t=100 (recorded, not judged): valid; T_P = 70468.38; n P 111 S 108; late 251 fields 251; throttled 0x00000000; cross-check 0.000000
+    T_S = 124686.7 (R0537's S 125,938: -1251.3); T_P' = 71175.6; T_P - T_S = -54218.4
+    P: n=111 T=70468.4 tmed=69632 tp95=72704 tmax=75986 l1d/line=139.9297 lag=0/0 fq=0/0 ww=111/185201 mw=862/153079 (count/ticks) wk=63774 ee=0
+    S: n=108 T=124686.7 tmed=124928 tp95=129024 tmax=134696 l1d/line=175.0712 lag=0/0 fq=0/0 ww=0/0 mw=0/0 (count/ticks) wk=0 ee=0
+    core 1: rp=39433 bt=77771688 k1=ok pm=0x7FFF0F3F snap=ok worst=2750/4137 ticks; per replay: 54785 busy cycles, 1972.2 ticks, events 32.1/18.5/158.1/29.7/18.8/324.9
+  window t=105 (recorded, not judged): valid; T_P = 70081.18; n P 107 S 111; late 250 fields 250; throttled 0x00000000; cross-check 0.000000
+    T_S = 124126.3 (R0537's S 125,938: -1811.7); T_P' = 71104.0; T_P - T_S = -54045.1
+    P: n=107 T=70081.2 tmed=69632 tp95=72704 tmax=78185 l1d/line=138.6308 lag=0/0 fq=0/0 ww=107/183172 mw=926/168914 (count/ticks) wk=60978 ee=0
+    S: n=111 T=124126.3 tmed=123904 tp95=129024 tmax=133153 l1d/line=173.9036 lag=0/0 fq=0/0 ww=0/0 mw=0/0 (count/ticks) wk=0 ee=0
+    core 1: rp=38359 bt=75679358 k1=ok pm=0x7FFF0F3F snap=ok worst=2750/4137 ticks; per replay: 54804 busy cycles, 1972.9 ticks, events 32.1/18.5/158.1/29.8/18.9/325.2
+  window t=110 (recorded, not judged): valid; T_P = 69104.69; n P 110 S 108; late 250 fields 250; throttled 0x00000000; cross-check 0.000000
+    T_S = 122215.0 (R0537's S 125,938: -3723.0); T_P' = 71209.8; T_P - T_S = -53110.3
+    P: n=110 T=69104.7 tmed=68608 tp95=71680 tmax=74906 l1d/line=138.7745 lag=0/0 fq=0/0 ww=110/171884 mw=799/371073 (count/ticks) wk=58872 ee=0
+    S: n=108 T=122215.0 tmed=121856 tp95=129024 tmax=131672 l1d/line=174.3418 lag=0/0 fq=0/0 ww=0/0 mw=0/0 (count/ticks) wk=0 ee=0
+    core 1: rp=39291 bt=76774718 k1=ok pm=0x7FFF0F3F snap=ok worst=2700/4137 ticks; per replay: 54278 busy cycles, 1954.0 ticks, events 31.5/18.3/156.1/29.7/19.0/325.2
+  window t=115 (recorded, not judged): valid; T_P = 67249.66; n P 110 S 109; late 251 fields 251; throttled 0x00000000; cross-check 0.000000
+    T_S = 121497.5 (R0537's S 125,938: -4440.5); T_P' = 69707.5; T_P - T_S = -54247.9
+    P: n=110 T=67249.7 tmed=66560 tp95=67584 tmax=74668 l1d/line=140.1916 lag=0/0 fq=0/0 ww=110/178476 mw=1183/839550 (count/ticks) wk=49886 ee=0
+    S: n=109 T=121497.5 tmed=119808 tp95=126976 tmax=130859 l1d/line=176.7887 lag=0/0 fq=0/0 ww=0/0 mw=0/0 (count/ticks) wk=0 ee=0
+    core 1: rp=39517 bt=78359754 k1=ok pm=0x7FFF0F3F snap=ok worst=2650/4137 ticks; per replay: 55082 busy cycles, 1982.9 ticks, events 30.7/17.8/153.5/29.8/19.4/327.4
+  window t=120 (recorded, not judged): would be invalid: late 241 != fields 250; T_P = 68133.31; n P 108 S 110; late 241 fields 250; throttled 0x00000000; cross-check 0.000000
+    T_S = 120637.4 (R0537's S 125,938: -5300.6); T_P' = 71127.0; T_P - T_S = -52504.1
+    P: n=108 T=68133.3 tmed=66560 tp95=76800 tmax=96012 l1d/line=141.2495 lag=0/0 fq=0/0 ww=108/166201 mw=1707/768357 (count/ticks) wk=49227 ee=0
+    S: n=110 T=120637.4 tmed=118784 tp95=126976 tmax=127785 l1d/line=176.9388 lag=0/0 fq=0/0 ww=0/0 mw=0/0 (count/ticks) wk=0 ee=0
+    core 1: rp=38686 bt=76757768 k1=ok pm=0x7FFF0F3F snap=ok worst=2600/4137 ticks; per replay: 55115 busy cycles, 1984.1 ticks, events 31.0/18.0/154.2/29.7/19.2/326.4
+  window t=125 (recorded, not judged): would be invalid: late 232 != fields 251; T_P = 69946.30; n P 110 S 109; late 232 fields 251; throttled 0x00000000; cross-check 0.000000
+    T_S = 122245.3 (R0537's S 125,938: -3692.7); T_P' = 72059.2; T_P - T_S = -52299.0
+    P: n=110 T=69946.3 tmed=67584 tp95=95232 tmax=96001 l1d/line=140.6238 lag=0/0 fq=0/0 ww=110/192670 mw=2541/1638164 (count/ticks) wk=40897 ee=0
+    S: n=109 T=122245.3 tmed=121856 tp95=129024 tmax=133131 l1d/line=175.9114 lag=0/0 fq=0/0 ww=0/0 mw=0/0 (count/ticks) wk=0 ee=0
+    core 1: rp=39385 bt=79348429 k1=ok pm=0x7FFF0F3F snap=ok worst=2600/4137 ticks; per replay: 55964 busy cycles, 2014.7 ticks, events 30.4/17.6/153.0/29.4/18.9/323.4
+  window t=130 (recorded, not judged): would be invalid: late 233 != fields 250; T_P = 69767.30; n P 109 S 109; late 233 fields 250; throttled 0x00000000; cross-check 0.000000
+    T_S = 122391.9 (R0537's S 125,938: -3546.1); T_P' = 71788.7; T_P - T_S = -52624.6
+    P: n=109 T=69767.3 tmed=67584 tp95=87040 tmax=96156 l1d/line=143.4097 lag=0/0 fq=0/0 ww=109/197869 mw=2947/1386477 (count/ticks) wk=40027 ee=0
+    S: n=109 T=122391.9 tmed=121856 tp95=129024 tmax=150023 l1d/line=180.4760 lag=0/0 fq=0/0 ww=0/0 mw=0/0 (count/ticks) wk=0 ee=0
+    core 1: rp=39274 bt=79726782 k1=ok pm=0x7FFF0F3F snap=ok worst=2650/4137 ticks; per replay: 56389 busy cycles, 2030.0 ticks, events 30.5/17.6/153.5/29.2/18.8/322.7
+  window t=135 (recorded, not judged): would be invalid: late 230 != fields 250; T_P = 69859.96; n P 108 S 110; late 230 fields 250; throttled 0x00000000; cross-check 0.000000
+    T_S = 121827.1 (R0537's S 125,938: -4110.9); T_P' = 72217.3; T_P - T_S = -51967.1
+    P: n=108 T=69860.0 tmed=66560 tp95=93184 tmax=96295 l1d/line=144.6164 lag=0/0 fq=0/0 ww=108/195876 mw=3004/1074713 (count/ticks) wk=42115 ee=0
+    S: n=110 T=121827.1 tmed=120832 tp95=128000 tmax=130160 l1d/line=181.1489 lag=0/0 fq=0/0 ww=0/0 mw=0/0 (count/ticks) wk=0 ee=0
+    core 1: rp=38721 bt=78719717 k1=ok pm=0x7FFF0F3F snap=ok worst=2600/4137 ticks; per replay: 56472 busy cycles, 2033.0 ticks, events 31.0/17.9/154.9/29.6/19.0/325.3
+  window t=140 (recorded, not judged): would be invalid: late 231 != fields 251; T_P = 70105.56; n P 111 S 108; late 231 fields 251; throttled 0x00000000; cross-check 0.000000
+    T_S = 122026.0 (R0537's S 125,938: -3912.0); T_P' = 72353.1; T_P - T_S = -51920.4
+    P: n=111 T=70105.6 tmed=67584 tp95=95232 tmax=95958 l1d/line=142.2006 lag=0/0 fq=0/0 ww=111/199404 mw=2559/1465581 (count/ticks) wk=41642 ee=0
+    S: n=108 T=122026.0 tmed=120832 tp95=129024 tmax=130328 l1d/line=180.0389 lag=0/0 fq=0/0 ww=0/0 mw=0/0 (count/ticks) wk=0 ee=0
+    core 1: rp=39424 bt=80286730 k1=ok pm=0x7FFF0F3F snap=ok worst=2600/4137 ticks; per replay: 56569 busy cycles, 2036.5 ticks, events 30.5/17.6/153.6/29.5/18.8/323.7
+  window t=145 (recorded, not judged): would be invalid: late 234 != fields 250; T_P = 69391.04; n P 108 S 110; late 234 fields 250; throttled 0x00000000; cross-check 0.000000
+    T_S = 122134.9 (R0537's S 125,938: -3803.1); T_P' = 71551.8; T_P - T_S = -52743.9
+    P: n=108 T=69391.0 tmed=67584 tp95=87040 tmax=96008 l1d/line=142.0431 lag=0/0 fq=0/0 ww=108/203715 mw=2796/1464518 (count/ticks) wk=40098 ee=0
+    S: n=110 T=122134.9 tmed=120832 tp95=128000 tmax=129906 l1d/line=180.3990 lag=0/0 fq=0/0 ww=0/0 mw=0/0 (count/ticks) wk=0 ee=0
+    core 1: rp=38674 bt=78525183 k1=ok pm=0x7FFF0F3F snap=ok worst=2750/4137 ticks; per replay: 56401 busy cycles, 2030.4 ticks, events 30.6/17.7/153.1/29.0/18.6/321.0
+  window t=150 (recorded, not judged): would be invalid: late 233 != fields 251; T_P = 69570.51; n P 109 S 110; late 233 fields 251; throttled 0x00000000; cross-check 0.000000
+    T_S = 122230.8 (R0537's S 125,938: -3707.2); T_P' = 71680.5; T_P - T_S = -52660.3
+    P: n=109 T=69570.5 tmed=66560 tp95=91136 tmax=96288 l1d/line=143.9092 lag=0/0 fq=0/0 ww=109/194380 mw=3137/1227946 (count/ticks) wk=40373 ee=0
+    S: n=110 T=122230.8 tmed=121856 tp95=129024 tmax=137114 l1d/line=180.8614 lag=0/0 fq=0/0 ww=0/0 mw=0/0 (count/ticks) wk=0 ee=0
+    core 1: rp=38788 bt=78708558 k1=ok pm=0x7FFF0F3F snap=ok worst=2600/4137 ticks; per replay: 56367 busy cycles, 2029.2 ticks, events 30.9/17.8/152.7/28.4/18.4/317.8
+  window t=155 (recorded, not judged): would be invalid: late 227 != fields 250; T_P = 70121.95; n P 110 S 108; late 227 fields 250; throttled 0x00000000; cross-check 0.000000
+    T_S = 121224.9 (R0537's S 125,938: -4713.1); T_P' = 72848.2; T_P - T_S = -51103.0
+    P: n=110 T=70121.9 tmed=66560 tp95=95232 tmax=95999 l1d/line=142.6537 lag=0/0 fq=0/0 ww=110/192894 mw=2826/1201199 (count/ticks) wk=42607 ee=0
+    S: n=108 T=121224.9 tmed=120832 tp95=128000 tmax=137550 l1d/line=179.0195 lag=0/0 fq=0/0 ww=0/0 mw=0/0 (count/ticks) wk=0 ee=0
+    core 1: rp=39307 bt=79223610 k1=ok pm=0x7FFF0F3F snap=ok worst=2600/4137 ticks; per replay: 55986 busy cycles, 2015.5 ticks, events 30.6/17.7/152.5/28.4/18.4/317.9
+  window t=160 (recorded, not judged): would be invalid: late 243 != fields 250; T_P = 70734.72; n P 108 S 110; late 243 fields 250; throttled 0x00000000; cross-check 0.000000
+    T_S = 121447.2 (R0537's S 125,938: -4490.8); T_P' = 73350.3; T_P - T_S = -50712.5
+    P: n=108 T=70734.7 tmed=69632 tp95=72704 tmax=76484 l1d/line=138.7793 lag=0/0 fq=0/0 ww=108/156303 mw=140/33389 (count/ticks) wk=62903 ee=0
+    S: n=110 T=121447.2 tmed=120832 tp95=125952 tmax=147407 l1d/line=174.0372 lag=0/0 fq=0/0 ww=0/0 mw=0/0 (count/ticks) wk=0 ee=0
+    core 1: rp=38600 bt=70297162 k1=ok pm=0x7FFF0F3F snap=ok worst=2650/4137 ticks; per replay: 50588 busy cycles, 1821.2 ticks, events 30.6/17.8/152.8/29.0/17.8/317.6
+  window t=165 (recorded, not judged): would be invalid: late 247 != fields 251; T_P = 70609.07; n P 110 S 109; late 247 fields 251; throttled 0x00000000; cross-check 0.000000
+    T_S = 120868.3 (R0537's S 125,938: -5069.7); T_P' = 73570.7; T_P - T_S = -50259.3
+    P: n=110 T=70609.1 tmed=69632 tp95=72704 tmax=91953 l1d/line=138.2970 lag=0/0 fq=0/0 ww=110/153089 mw=149/35567 (count/ticks) wk=63999 ee=0
+    S: n=109 T=120868.3 tmed=119808 tp95=124928 tmax=133915 l1d/line=171.5987 lag=0/0 fq=0/0 ww=0/0 mw=0/0 (count/ticks) wk=0 ee=0
+    core 1: rp=38964 bt=71651978 k1=ok pm=0x7FFF0F3F snap=ok worst=2600/4137 ticks; per replay: 51081 busy cycles, 1838.9 ticks, events 30.8/17.9/153.7/29.0/17.8/317.4
+  window t=170 (recorded, not judged): would be invalid: late 244 != fields 250; T_P = 70664.84; n P 110 S 108; late 244 fields 250; throttled 0x00000000; cross-check 0.000000
+    T_S = 121121.8 (R0537's S 125,938: -4816.2); T_P' = 73474.7; T_P - T_S = -50457.0
+    P: n=110 T=70664.8 tmed=69632 tp95=73728 tmax=92825 l1d/line=139.8370 lag=0/0 fq=0/0 ww=110/150838 mw=169/35124 (count/ticks) wk=63616 ee=0
+    S: n=108 T=121121.8 tmed=120832 tp95=124928 tmax=136127 l1d/line=172.5831 lag=0/0 fq=0/0 ww=0/0 mw=0/0 (count/ticks) wk=0 ee=0
+    core 1: rp=39140 bt=72581796 k1=ok pm=0x7FFF0F3F snap=ok worst=2650/4137 ticks; per replay: 51511 busy cycles, 1854.4 ticks, events 30.8/17.9/153.0/28.7/17.8/316.4
+  window t=175 (recorded, not judged): would be invalid: late 240 != fields 251; T_P = 70303.84; n P 108 S 111; late 240 fields 251; throttled 0x00000000; cross-check 0.000000
+    T_S = 121945.7 (R0537's S 125,938: -3992.3); T_P' = 72605.5; T_P - T_S = -51641.9
+    P: n=108 T=70303.8 tmed=68608 tp95=83968 tmax=96007 l1d/line=141.6057 lag=0/0 fq=0/0 ww=108/176755 mw=1016/653841 (count/ticks) wk=52077 ee=0
+    S: n=111 T=121945.7 tmed=120832 tp95=131072 tmax=132516 l1d/line=175.9643 lag=0/0 fq=0/0 ww=0/0 mw=0/0 (count/ticks) wk=0 ee=0
+    core 1: rp=39003 bt=75183270 k1=ok pm=0x7FFF0F3F snap=ok worst=2650/4137 ticks; per replay: 53545 busy cycles, 1927.6 ticks, events 30.5/17.7/152.1/28.7/18.2/318.1
+  window t=180 (recorded, not judged): would be invalid: late 237 != fields 250; T_P = 69032.67; n P 110 S 108; late 237 fields 250; throttled 0x00000000; cross-check 0.000000
+    T_S = 122986.3 (R0537's S 125,938: -2951.7); T_P' = 70689.5; T_P - T_S = -53953.6
+    P: n=110 T=69032.7 tmed=66560 tp95=82944 tmax=95912 l1d/line=142.5669 lag=0/0 fq=0/0 ww=110/187925 mw=1627/973130 (count/ticks) wk=46935 ee=0
+    S: n=108 T=122986.3 tmed=122880 tp95=131072 tmax=140430 l1d/line=180.1137 lag=0/0 fq=0/0 ww=0/0 mw=0/0 (count/ticks) wk=0 ee=0
+    core 1: rp=39316 bt=79114780 k1=ok pm=0x7FFF0F3F snap=ok worst=2600/4137 ticks; per replay: 55897 busy cycles, 2012.3 ticks, events 30.7/17.8/151.5/28.3/18.6/318.5
+  window t=185 (recorded, not judged): would be invalid: late 225 != fields 250; T_P = 70401.78; n P 110 S 108; late 225 fields 250; throttled 0x00000000; cross-check 0.000000
+    T_S = 121650.0 (R0537's S 125,938: -4288.0); T_P' = 72883.4; T_P - T_S = -51248.2
+    P: n=110 T=70401.8 tmed=67584 tp95=95232 tmax=96006 l1d/line=141.3105 lag=0/0 fq=0/0 ww=110/195884 mw=2546/1268302 (count/ticks) wk=37482 ee=0
+    S: n=108 T=121650.0 tmed=120832 tp95=128000 tmax=128775 l1d/line=174.3986 lag=0/0 fq=0/0 ww=0/0 mw=0/0 (count/ticks) wk=0 ee=0
+    core 1: rp=39354 bt=78915164 k1=ok pm=0x7FFF0F3F snap=ok worst=2600/4137 ticks; per replay: 55702 busy cycles, 2005.3 ticks, events 30.2/17.5/150.8/27.7/17.5/311.0
+  worst replay since boot: 4137 ticks = 0.077 ms (Delta / 100 = 54,000 ticks = 1 ms; margin Delta / worst = 1305.3)
+recorded, not judged: the prediction written beforehand - T_P 76-81 k plus 1-3 k; above about 90 k is the first sign of a cost the model did not hold
+reminder: the firmware (start4.elf of 2026-06-18, no armstub*.bin) is Francesco's statement in the run sheet's form; this script does not check it
+SITTING (c): PASS

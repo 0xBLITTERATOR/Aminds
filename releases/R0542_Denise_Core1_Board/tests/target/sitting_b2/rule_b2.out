@@ -1,0 +1,15 @@
+boot 1: picocom header removed (not board output): 26 lines
+boot 1: picocom trailer removed (not board output): 3 lines
+boot 1 (H): ok; n 3155; fqw 0 wws 2748
+boot 2: picocom header removed (not board output): 26 lines
+boot 2: picocom trailer removed (not board output): 3 lines
+boot 2 (H): ok; n 3168; fqw 0 wws 2748
+boot 3: picocom header removed (not board output): 26 lines
+boot 3: picocom trailer removed (not board output): 3 lines
+boot 3 (W): ok; n 3141; fqw 69114 wws 3002
+boot 4: picocom header removed (not board output): 26 lines
+boot 4: picocom trailer removed (not board output): 3 lines
+boot 4 (W): ok; n 3146; fqw 69061 wws 3004
+pair 1-2: [BH] identical over the common prefix
+pair 3-4: [BH] identical to boots 1-2's
+SITTING (b): PASS

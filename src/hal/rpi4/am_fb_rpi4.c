@@ -19,6 +19,9 @@
  * the arbiter.
  */
 #include "am_fb_rpi4.h"
+#ifdef AM_CORES_FRAME_HASH
+#include "board_hash.h"   /* R0542 (ADR-0081 D8.4): bh_frame_row, bh_frame_end - the hash-cores images H and W only */
+#endif
 #include <stddef.h>
 
 #define MMIO32(addr) (*(volatile uint32_t *)(uintptr_t)(addr))
@@ -604,6 +607,13 @@ static void fb_on_line(void *ctx, const am_display_line_t *line)
     uint32_t top;
     unsigned woven;
 
+#ifdef AM_CORES_FRAME_HASH
+    /* R0542 (ADR-0081 D8.4, RATIFIED by Francesco 2026-10-12): the frame hash of the H and W images, the FIRST statement - before the ready
+     * and window returns, so every delivered row is folded, as the exporter's on_line folds it. It prints nothing and calls only the hash. */
+    if (line != NULL) {
+        bh_frame_row(line->vpos, line->units, line->flags, line->colour);
+    }
+#endif
     if (fb == NULL || !fb->ready || line == NULL) {
         return;
     }
@@ -732,6 +742,9 @@ void am_fb_rpi4_set_field(am_fb_rpi4_t *fb, unsigned lace, unsigned lof)
 static void fb_on_frame(void *ctx)
 {
     (void)ctx;
+#ifdef AM_CORES_FRAME_HASH
+    bh_frame_end();   /* R0542 (ADR-0081 D8.4): the flag the stage tests after each step; [BF] is emitted there */
+#endif
 }
 
 am_display_sink_t am_fb_rpi4_sink(am_fb_rpi4_t *fb)

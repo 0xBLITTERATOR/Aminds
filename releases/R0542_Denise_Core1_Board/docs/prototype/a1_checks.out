@@ -1,0 +1,10 @@
+# A1: the committed checks run on the scratch copy of the tree at b8b02b17 with the prototype's changes (a1_hold_depth.patch) applied; the scratch tree is a git archive, so CS7 (needs history) is not meaningful and is run at Gate 3
+## tests/check_component_observation.sh (rows (1)-(17) and (7c))
+  [PASS] (17) the presentation log (R0528, ADR-0072): the sinks are invoked only from am_bus_deliver_rows, am_bus_deliver_samples and the drain am_bus_present, which is called only from the step's and the reset's last statement, the sinks' attach and detach an
+  [PASS] (7c) R0541 (ADR-0080): in the ON configuration (AM_CORES, AM_CORES_CHECK, AM_CORES_SWITCH) R12, R14 and the rest of R13, R15 and R17 hold as written; their findings are exactly the 11 declared differences (the cell words written by explicit release st
+## tests/check_cores_structure.sh
+=== R0541 check_cores_structure.sh: CS1-CS10 (/home/francesco/projects/r0542-a1-scratch/src) ===
+  [PASS] CS8: the 10 layout _Static_asserts are present
+  [PASS] CS9: the 18 members R0541 added to am_bus_t and am_machine_t are in HASH-EXCLUSIONS by name, each with its reason
+  [PASS] CS10: the five cores libraries' PUBLIC -D sets; the check libraries linked by T-LIVE (and its outline variant), T-STALL and T-QUEUE (d) only; T-FA, T-SINKS and refexport_cores on aminds_machi
+10 rule(s) checked, 1 failed

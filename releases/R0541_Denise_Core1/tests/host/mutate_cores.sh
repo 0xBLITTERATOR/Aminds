@@ -72,10 +72,14 @@ MUT = [
  ("11", "the display sink's change without its drain", "T-RESET",
   [(M+"am_bus.c", "        am_status_t st = cores_drain(bus, AM_CORES_W_DRAIN_SINK, bus->den_serial - 1u);\n        if (st != AM_OK) {\n            return st;\n        }\n    }\n#endif\n    am_bus_present(bus);\n    bus->display = sink;",
     "        am_status_t st = AM_OK;\n        if (st != AM_OK) {\n            return st;\n        }\n    }\n#endif\n    am_bus_present(bus);\n    bus->display = sink;")], "fail"),
+ # R0542 (ADR-0081 D1.2 and D16, RATIFIED by Francesco 2026-10-12, "R0542: A-Q1 sì a tutti i gruppi; A-Q2 a; A-Q3 c."): mutant 12's anchors
+ # amended where they live for the new loop shape - the worker's one record is am_cores_worker_step and am_cores_worker_run is its loop, so
+ # the private cursor is a static read in am_cores_worker_step and incremented before its `return 1u` (the mutant itself is unchanged: a
+ # cursor kept across calls instead of replayed_serial loaded at every call). Was: three anchors in am_cores_worker_run's for-loop.
  ("12", "the worker keeps a private cursor instead of reading replayed_serial", "T-SWITCH",
-  [(M+"am_cores.c", "    struct am_denise *den = c->den;\n    unsigned n = 0u;\n", "    struct am_denise *den = c->den;\n    unsigned n = 0u;\n    static uint64_t cursor;\n    if (cursor == 0u) cursor = atomic_load_explicit(&den->replayed_serial, memory_order_acquire);\n"),
-   (M+"am_cores.c", "        uint64_t r = atomic_load_explicit(&den->replayed_serial, memory_order_acquire);", "        uint64_t r = cursor;"),
-   (M+"am_cores.c", "        n++;\n    }\n}", "        n++; cursor++;\n    }\n}")], "fail"),
+  [(M+"am_cores.c", "    uint64_t r = atomic_load_explicit(&den->replayed_serial, memory_order_acquire);\n    uint64_t p =",
+    "    static uint64_t cursor;\n    uint64_t r = (cursor != 0u) ? cursor : (cursor = atomic_load_explicit(&den->replayed_serial, memory_order_acquire));\n    uint64_t p ="),
+   (M+"am_cores.c", "    }\n    return 1u;\n}", "    }\n    cursor++;\n    return 1u;\n}")], "fail"),
  ("13", "replayed_serial stored before the row (ring_w) is visible", "T-LIVE",
   [(M+"am_denise.c", "    if (atomic_load_explicit(&den->ring_w, memory_order_relaxed) - atomic_load_explicit(&den->ring_r, memory_order_acquire) >= AM_DEN_RING) {",
     "    atomic_store_explicit(&den->replayed_serial, rec->serial, memory_order_release);\n    if (atomic_load_explicit(&den->ring_w, memory_order_relaxed) - atomic_load_explicit(&den->ring_r, memory_order_acquire) >= AM_DEN_RING) {")], "fail"),

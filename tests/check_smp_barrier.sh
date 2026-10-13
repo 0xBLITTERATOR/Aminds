@@ -44,6 +44,9 @@ from collections import Counter
 
 ROOT = os.environ["BAR_ROOT"]
 GITR = os.environ["BAR_GIT"]
+sys.dont_write_bytecode = True                      # R0542 (ADR-0081 D16): the shared pre-R0542 view, without a __pycache__ in tests/
+sys.path.insert(0, os.path.join(ROOT, "tests"))
+import r0542_frozen_view as _R0542
 BDIR = os.environ.get("SMP_BUILD_DIR", "")
 KSMP = os.environ.get("BAR_KSMP_BUILD_DIR", "")
 SKIPRUN = set(t for t in os.environ.get("BAR_SKIP_RUN", "").split(",") if t)
@@ -255,13 +258,24 @@ def unflip(rel):
     reverse-applied (releases/R0539_SMP_Flip/tests/host/declared/; the pin is R0539's own T-DECL). A path; the file itself when it has no
     declared hunk; None when the hunks do not reverse-apply (the file was edited outside them). The rules that call it were written
     against the pre-flip files and are unchanged except where marked R0539."""
+    # [Amended by ADR-0081 (R0542), RATIFIED by Francesco 2026-10-12 ("R0542: A-Q1 sì a tutti i gruppi; A-Q2 a; A-Q3 c."), D16: the file is first taken in its PRE-R0542 VIEW
+    # (tests/r0542_frozen_view.py - the AM_CORES* conditionals resolved OFF, R0542's comment annotations deleted, or R0542's pinned declared
+    # patch reverse-applied), so B11's and B12's pins hold with the option OFF ("the pin holds with the option OFF; with it ON the file's diff
+    # is exactly that branch", SPEC 3.4); None when that view cannot be made.]
     p = os.path.join(ROOT, rel)
+    pre = _R0542.pre_r0542(ROOT, rel, open(p, "rb").read()) if os.path.exists(p) else None
+    if pre is None:
+        return None
+    fd, src = tempfile.mkstemp(prefix="r0542_pre.")
+    os.write(fd, pre)
+    os.close(fd)
     pf = os.path.join(ROOT, "releases/R0539_SMP_Flip/tests/host/declared", rel.replace("/", "__") + ".patch")
     if not os.path.exists(pf):
-        return p
+        return src
     fd, out = tempfile.mkstemp(prefix="r0539_unflip.")
     os.close(fd)
-    r = subprocess.run(["patch", "-R", "-F", "0", "-s", "-f", "-o", out, p, pf], capture_output=True, text=True)
+    r = subprocess.run(["patch", "-R", "-F", "0", "-s", "-f", "-o", out, src, pf], capture_output=True, text=True)
+    os.unlink(src)
     return out if r.returncode == 0 else None
 
 
@@ -518,8 +532,13 @@ SB_H = strip_comments(read(os.path.join(SRC, "smp_bar.h")))
 SB_S = strip_comments(read(os.path.join(SRC, "smp_bar_worker.S")))
 GUEST = strip_comments(read(os.path.join(SRC, "guest.c")))
 MAIN = strip_comments(read(os.path.join(SRC, "main.c")))
-PMU_C = strip_comments(read(os.path.join(SRC, "am_pmu_rpi4.c")))
-PMU_H = strip_comments(read(os.path.join(SRC, "am_pmu_rpi4.h")))
+# [Amended by ADR-0081 (R0542), RATIFIED by Francesco 2026-10-12 ("R0542: A-Q1 sì a tutti i gruppi; A-Q2 a; A-Q3 c."), D16, D10.5: B8 reads
+# am_pmu_rpi4.c and .h in their PRE-R0542 VIEW (tests/r0542_frozen_view.py's off_view, the AM_CORES* conditionals resolved OFF). R0542
+# Part B's K image needs core 0's field-end read, the same function under AM_CORES_SWITCH (SPEC 6.4: "cy = am_pmu_rpi4_cycles_sync()"),
+# defined a second time beside the worker pair; the two options are refused together (ADR-0081 D6.2 (2)), so an image has one. With the
+# option OFF the pin holds exactly as written: defined once, alone under #ifdef AMINDS_SMP_BARRIER.]
+PMU_C = strip_comments(_R0542.off_view(read(os.path.join(SRC, "am_pmu_rpi4.c"))))
+PMU_H = strip_comments(_R0542.off_view(read(os.path.join(SRC, "am_pmu_rpi4.h"))))
 CM = read(os.path.join(SRC, "CMakeLists.txt"))
 CMC = re.sub(r"(?m)#.*$", "", CM)
 inc = lambda t: [m.group(1) for m in re.finditer(r'#\s*include\s*[<"]([^>"]+)[>"]', t)]
@@ -958,7 +977,10 @@ for f in ("boot.S", "mmu.c", "mmu.h", "link.ld", "uart0.c", "uart0.h", "config.t
 # R0541 (ADR-0080, RATIFIED by Francesco 2026-10-11, "A-Q2: (a); A-Q1: sì a tutti i gruppi."; specs/denise_core1_host.md 8.2):
 # tests/check_component_observation.sh is amended by R0541 (the configuration view and row (7c)); it is pinned here by the sha256 of its
 # amended text instead of the base's bytes - a later edit fails B12 until the pin is reviewed and changed here.
-R0541_CCO_PIN = "6a2cec97ef2c1a45d266c8afc713ebcf9586facbe0724d6c798f2134cb96f1a6"
+# [Amended by ADR-0081 (R0542), RATIFIED by Francesco 2026-10-12 ("R0542: A-Q1 sì a tutti i gruppi; A-Q2 a; A-Q3 c."), D16 and Amends row 26 (A-Q2 (a)): row (7c) is extended to all of row (17)'s
+# rules in the cores view with exactly ADR-0081 D17.4's declared list; the pin is moved to R0542's text. Was R0541's
+# 6a2cec97ef2c1a45d266c8afc713ebcf9586facbe0724d6c798f2134cb96f1a6.]
+R0541_CCO_PIN = "0a7f852124c469a80ea223f3cf59444669a2c7080b74e98b1c4000e3beb2b0eb"
 _cco = os.path.join(ROOT, "tests/check_component_observation.sh")
 if not os.path.exists(_cco) or hashlib.sha256(open(_cco, "rb").read()).hexdigest() != R0541_CCO_PIN:
     bad.append("tests/check_component_observation.sh is not R0541's pinned text (sha256 %s...)" % R0541_CCO_PIN[:16])

@@ -2882,13 +2882,64 @@ sub r19 {
         "R13 (b): ring_r occurs outside init, the replay's guard, peek and release: am_denise_ring_mark"
             => "D7.2: am_denise_ring_mark reads ring_r, core 0's own word, as peek does",
     );
+    # ---- [Amended by ADR-0081 (R0542), RATIFIED by Francesco 2026-10-12 ("R0542: A-Q1 sì a tutti i gruppi; A-Q2 a; A-Q3 c."), D17.4 and
+    # D17.6; Amends row 26 (ADR-0072 D9's inventory amended for the cores images BY DECLARATION) and row 32 (ADR-0080 D4.2: one HAL read
+    # of pub).] Row (7c) now runs ALL OF ROW (17) in the cores view - R16, R17 (above, R0541's), R18, R17 (e) and R19 - and requires their
+    # findings to be EXACTLY ADR-0081 D17.4's list: R18 (a) one finding of eleven class (I) paths at 22 sites (matched site by site below),
+    # R18 (b) two, R17 (e) (2) two, plus R0541's R17 item above. A finding not on the list, or a listed one (or site) gone, fails (7c). The
+    # cores view is the UNION of every AM_CORES* macro (H and W's AM_CORES_FRAME_HASH with K's AM_CORES_SWITCH), which no image has
+    # (D17.7): each item names the image kinds that hold it. The text of R16, R17, R18 and R19 is not edited; rows (1)-(17) still read the
+    # OFF view, unchanged. Francesco accepted this knowingly as a change of the kind he refused at R0532 Q2b (ADR-0081, A-Q2).
+    my %r18a_declared = (   # "path in 'statement'" => [sites, decision, image kinds]
+        "bus.stall in 'am_cores_stall_t sr = m->bus.stall'"
+            => [3, "ADR-0080 D10.4 and ADR-0081 D7.4: the stall record by value for the FATAL printer - the step's stall (C H W K), the class switch's P -> S drain stall (K) and the status drain's (C H W K)", "C H W K"],
+        "bus.fqw in 'o.fqw = m->bus.fqw'" => [2, "ADR-0080 D14 and Q3 (a): the full-queue wait count - the cores: block (H W K) and the field-end read (K)", "H W K"],
+        "bus.ww in 'o.ww = m->bus.ww'" => [2, "ADR-0080 D14: the wrap wait count - the cores: block and the field-end read", "H W K"],
+        "bus.mw in 'o.mw = m->bus.mw'" => [2, "ADR-0080 D15.4 and Q3 (a): the merge wait count - the cores: block and the field-end read", "H W K"],
+        "bus.wait_spun[AM_CORES_W_WRAP] in 'o.wws = m->bus.wait_spun[AM_CORES_W_WRAP]'" => [2, "ADR-0081 D7.2 and A-Q3 (c): wws, the wrap waits that really waited - the cores: block and the field-end read", "H W K"],
+        "bus.fqw_t in 'o.fqt = m->bus.fqw_t'" => [2, "Q3 (a): the full-queue wait's ticks - the cores: block and the field-end read", "H W K"],
+        "bus.ww_t in 'o.wwt = m->bus.ww_t'" => [2, "Q3 (a): the wrap wait's ticks - the cores: block and the field-end read", "H W K"],
+        "bus.mw_t in 'o.mwt = m->bus.mw_t'" => [2, "Q3 (a): the merge wait's ticks - the cores: block and the field-end read", "H W K"],
+        "cores.P.pub in 'o.pub = m->cores.P.pub'" => [2, "ADR-0081 D7.2, D10.5 (pend, lag) and D17.8: the one HAL read of pub, a plain lvalue copy (Amends row 32, ADR-0080 D4.2) - the cores: block and the field-end read", "H W K"],
+        "denise.replayed_serial in 'o.repl = m->denise.replayed_serial'" => [2, "ADR-0081 D7.2, D10.5: pend and lag - the cores: block and the field-end read", "H W K"],
+        "bus in 'if (am_bus_cores_quiesce(&m->bus) != AM_OK)'" => [1, "ADR-0080 D3.5 (2) and D15.6: the drain behind the status print's colour[0] read, a second call site of D9's quiesce (a section 14.2 point, Amends row 25)", "C H W K"],
+    );
+    my %row17_declared = (
+        "R18 (b): &m-> occurs 4 time(s), 3 as the argument of am_cia_port_a_pin( or am_memory_load_rom( (the only two)"
+            => "ADR-0080 D3.5 (2): the one more &m-> is the status drain's am_bus_cores_quiesce(&m->bus) (C H W K)",
+        "R18 (b): m is passed bare to am_machine_cores_start, am_machine_cores_set_class, which is not a listed machine-facing call"
+            => "ADR-0080 D15.6 and D15.4: the cores start after the window (C H W K) and the class switch at the field boundary (K)",
+        "R17 (e) (2): src/hal/rpi4/main.c calls guest_set_present_window( at [none], want exactly one call"
+            => "ADR-0081 D8.3 (R-BF-WINDOW): the H and W images declare no window (#ifndef AM_CORES_FRAME_HASH around main.c's call); K and C call it",
+        "R17 (e) (2):  guest_set_present_window call does not take AM_CHIPSET_PAL_STD_WINDOW_FIRST_LINE, _LINES, _FIRST_PERIOD, _PERIODS in that order (identifiers, not literals)"
+            => "ADR-0081 D8.3: the same skip, seen by the rule's second clause (H and W)",
+    );
+    my $r18a_pre = "R18 (a): a read through m-> whose statement is in neither class (a print, a comparison selecting a print, a printed loop local; or a baseline statement): ";
+    my (@row17x, %r18a_got);
+    for my $f (r16(), r18(), r17e(), r19()) {
+        if (index($f, $r18a_pre) == 0) { $r18a_got{$_}++ for split(/; /, substr($f, length $r18a_pre)); next; }
+        if (exists $row17_declared{$f}) { $row17_declared{$f} = undef; next; }   # seen
+        push @row17x, "an undeclared finding of row (17) in the cores view: $f";
+    }
+    for my $k (sort keys %row17_declared) {
+        push @row17x, "a declared difference of row (17) is gone (remove it from the list): $k" if defined $row17_declared{$k};
+    }
+    my $r18a_sites = 0;
+    for my $k (sort(keys %r18a_got, grep { !exists $r18a_got{$_} } keys %r18a_declared)) {
+        my $got = $r18a_got{$k} // 0; my $want = exists $r18a_declared{$k} ? $r18a_declared{$k}[0] : 0;
+        $r18a_sites += $got if $got == $want;
+        next if $got == $want;
+        push @row17x, $want == 0 ? "an undeclared R18 (a) read in the cores view: $k ($got site(s))"
+                                 : "R18 (a) in the cores view: $k at $got site(s), declared $want (" . $r18a_declared{$k}[1] . "; images " . $r18a_declared{$k}[2] . ")";
+    }
     my %g = map { $_ => 1 } @got;
     my @undeclared = grep { !exists $declared{$_} } @got;
     my @gone = grep { !exists $g{$_} } sort keys %declared;
     my @x = (@stx, map { "an undeclared finding: $_" } @undeclared);
     push @x, map { "a declared difference is gone (remove it from the list): $_" } @gone;
+    push @x, @row17x;
     if (!@x) {
-        emit('PASS', $n, "R0541 (ADR-0080): in the ON configuration (AM_CORES, AM_CORES_CHECK, AM_CORES_SWITCH) R12, R14 and the rest of R13, R15 and R17 hold as written; their findings are exactly the " . scalar(keys %declared) . " declared differences (the cell words written by explicit release stores - ring_w by the replay and init, ring_r by the release and init, ring_overflow 1u by the replay and 0u by init, replayed_serial last by the replay and the reset-only processing - the latch's read at the step's end, Paula through before the publication, the stall record's paula field, the cores entries' refusals from inside a callback, the mark's accessor am_denise_ring_mark reading the ring's two words as peek does)");
+        emit('PASS', $n, "R0541 (ADR-0080): in the ON configuration (AM_CORES, AM_CORES_CHECK, AM_CORES_SWITCH) R12, R14 and the rest of R13, R15 and R17 hold as written; their findings are exactly the " . scalar(keys %declared) . " declared differences (the cell words written by explicit release stores - ring_w by the replay and init, ring_r by the release and init, ring_overflow 1u by the replay and 0u by init, replayed_serial last by the replay and the reset-only processing - the latch's read at the step's end, Paula through before the publication, the stall record's paula field, the cores entries' refusals from inside a callback, the mark's accessor am_denise_ring_mark reading the ring's two words as peek does); R0542 (ADR-0081 D17.4, A-Q2 (a)): all of row (17) in the cores view - R16 0, R19 0, R18 (c) and (e) 0 - holds but for exactly the declared list: R18 (a) " . scalar(keys %r18a_declared) . " paths at $r18a_sites sites (the stall copies, the cores: block's and the field-end read's copies, the quiesce), R18 (b) 2 (the quiesce's &m->; m bare to am_machine_cores_start and am_machine_cores_set_class), R17 (e) (2) 2 (the H and W window skip)");
     } else {
         emit('FAIL', $n, join("; ", @x));
     }

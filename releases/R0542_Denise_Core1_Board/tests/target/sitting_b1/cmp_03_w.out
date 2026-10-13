@@ -1,0 +1,7 @@
+picocom header removed (not board output): 26 lines
+picocom trailer removed (not board output): 3 lines
+cut tail (power-off), not compared: 52 bytes, first characters '[BH] 3189 3189 994970 312 0 cbf29ce48422'
+DAMAGED at field 1068: [BH] line 1068 fails its check - fields 0..1067 compared
+DAMAGED at [BF] 1069: the line carries ordinal 1071 (a lost or repeated line) - [BF] 0..1068 valid, 1068 compared equal
+PASS over 1068 fields (script 0 events, host 1070 fields)
+EXIT 3

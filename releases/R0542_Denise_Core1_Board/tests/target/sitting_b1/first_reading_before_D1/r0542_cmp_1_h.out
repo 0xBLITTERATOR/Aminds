@@ -1,0 +1,3 @@
+DAMAGED at [BF] 3155: the line after [BF] 3154 is not a [BF] line of five fields - [BF] 0..3154 valid, 3155 compared equal
+PASS over 3155 fields (script 0 events, host 3157 fields)
+EXIT 3

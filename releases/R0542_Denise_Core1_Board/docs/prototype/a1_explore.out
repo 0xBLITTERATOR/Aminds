@@ -1,0 +1,25 @@
+# exploration, 300 fields of State of the Art, depth 32, FINAL hold constants (8 / 10800 / 270000 ticks) against the ratified wrapper without a hold (FW_NOHOLD), at four delay moduli (board: 4697 ticks = 2^17 cycles)
+## modulus 40, no hold
+RESULT depth=32 fields=300 cores=1 body=1 ok=1 nfl=300 digest=4418d7a550d8a5db chain=0ce52515454b67c4 fqw=40 ww=300 wws=269 mw=408 fqt=0 wwt=0 mwt=0 secs=2.2
+HOLDS depth=32 holds=0 by_full=0 by_quiet=0 by_max=0 max_ticks=0 total_ticks=0
+## modulus 40, hold
+RESULT depth=32 fields=300 cores=1 body=1 ok=1 nfl=300 digest=4418d7a550d8a5db chain=0ce52515454b67c4 fqw=497 ww=300 wws=269 mw=416 fqt=0 wwt=0 mwt=0 secs=2.5
+HOLDS depth=32 holds=535 by_full=496 by_quiet=39 by_max=0 max_ticks=123159 total_ticks=897963
+## modulus 150, no hold
+RESULT depth=32 fields=300 cores=1 body=1 ok=1 nfl=300 digest=4418d7a550d8a5db chain=0ce52515454b67c4 fqw=529 ww=300 wws=291 mw=814 fqt=0 wwt=0 mwt=0 secs=2.2
+HOLDS depth=32 holds=0 by_full=0 by_quiet=0 by_max=0 max_ticks=0 total_ticks=0
+## modulus 150, hold
+RESULT depth=32 fields=300 cores=1 body=1 ok=1 nfl=300 digest=4418d7a550d8a5db chain=0ce52515454b67c4 fqw=3315 ww=300 wws=286 mw=886 fqt=0 wwt=0 mwt=0 secs=3.4
+HOLDS depth=32 holds=3386 by_full=3313 by_quiet=73 by_max=0 max_ticks=127029 total_ticks=2523041
+## modulus 570, no hold
+RESULT depth=32 fields=300 cores=1 body=1 ok=1 nfl=300 digest=4418d7a550d8a5db chain=0ce52515454b67c4 fqw=4143 ww=300 wws=300 mw=43056 fqt=0 wwt=0 mwt=0 secs=3.1
+HOLDS depth=32 holds=0 by_full=0 by_quiet=0 by_max=0 max_ticks=0 total_ticks=0
+## modulus 570, hold
+RESULT depth=32 fields=300 cores=1 body=1 ok=1 nfl=300 digest=4418d7a550d8a5db chain=0ce52515454b67c4 fqw=5692 ww=300 wws=297 mw=43330 fqt=0 wwt=0 mwt=0 secs=3.0
+HOLDS depth=32 holds=5772 by_full=5689 by_quiet=83 by_max=0 max_ticks=197176 total_ticks=3177349
+## modulus 4697, no hold
+RESULT depth=32 fields=300 cores=1 body=1 ok=1 nfl=300 digest=4418d7a550d8a5db chain=0ce52515454b67c4 fqw=6478 ww=300 wws=293 mw=78993 fqt=0 wwt=0 mwt=0 secs=17.8
+HOLDS depth=32 holds=0 by_full=0 by_quiet=0 by_max=0 max_ticks=0 total_ticks=0
+## modulus 4697, hold
+RESULT depth=32 fields=300 cores=1 body=1 ok=1 nfl=300 digest=4418d7a550d8a5db chain=0ce52515454b67c4 fqw=6600 ww=300 wws=300 mw=80364 fqt=0 wwt=0 mwt=0 secs=9.8
+HOLDS depth=32 holds=6661 by_full=6599 by_quiet=62 by_max=0 max_ticks=10800 total_ticks=2118262

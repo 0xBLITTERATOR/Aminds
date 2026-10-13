@@ -1,0 +1,6 @@
+=== R0542 check_cores_log_grammar.sh: /tmp/claude-1000/-home-francesco-projects-Aminds/bb2d4b3e-4dd7-4fbc-bae5-1b9bacf30f9a/scratchpad/g4/r0542_w2_1.log ===
+  [NOTE] picocom header removed (not board output): 26 lines
+  [NOTE] picocom trailer removed (not board output): 3 lines
+  [NOTE] cut tail (power-off), not compared: 49 bytes, first characters '[BH] 3141 3141 979994 312 0 cbf29ce48422'
+  [NOTE] line 6077: the cores: block of the status line at line 6071, printed after ks_on_status's t=60 D8 block (5 line(s)) - rejoined
+  [PASS] cores grammar: r0542-bench-w: cores kind=w, 12 status line(s), 3142 [BF] line(s) in order

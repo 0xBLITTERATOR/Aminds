@@ -98,4 +98,14 @@
 #define SMP_L_F_CUREL       0xB0
 #define SMP_L_SP            0xC0
 
+#ifdef AM_CORES
+/* R0542 (ADR-0081 D2.4, RATIFIED by Francesco 2026-10-12, "R0542: A-Q1 sì a tutti i gruppi; A-Q2 a; A-Q3 c."): the cores worker's
+ * descriptor g_den_ctx (smp_den_ctx.h), three 8-byte words core 0 fills by address-of before the release; smp_den_worker.S loads them at
+ * these offsets and smp_den_ctx.c _Static_asserts its struct against them. Only in images built with AMINDS_SMP_CORES (AM_CORES), so the
+ * default images' view of this file is the base's. */
+#define CTX_PUB             0          /* &machine.cores.P.pub             */
+#define CTX_REPL            8          /* &machine.denise.replayed_serial  */
+#define CTX_CORES           16         /* &machine.cores                   */
+
+#endif
 #endif

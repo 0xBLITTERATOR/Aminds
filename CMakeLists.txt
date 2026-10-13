@@ -3788,6 +3788,134 @@ set_tests_properties(cores_teardown_tsan PROPERTIES ENVIRONMENT "TSAN_OPTIONS=ha
 add_test(NAME cores_offbuild_identity COMMAND bash ${R0541_TESTS}/offbuild_identity.sh check)
 add_test(NAME cores_elprof_deletion_identity COMMAND bash ${R0541_TESTS}/elprof_deletion_identity.sh check 09558f1d)
 set_tests_properties(cores_offbuild_identity cores_elprof_deletion_identity PROPERTIES DISABLED TRUE)
+# R0542 (ADR-0081, RATIFIED by Francesco 2026-10-12, "R0542: A-Q1 sì a tutti i gruppi; A-Q2 a; A-Q3 c."; releases/R0542_Denise_Core1_Board/
+# specs/denise_core1_board.md): Denise's replay on core 1, the board half - the release's own host tests, in its own directory. The [BF]
+# routine compiled from the board's own src/hal/rpi4/board_hash.c with AM_CORES_FRAME_HASH (as the H and W images), against the exporter's
+# own on_line (test_bf_routine) and end to end through tools/board_compare.sh on the serial and the cores host schedules (test_bf_e2e,
+# the Kickstart ROM and two diskettes read in place, as R0522's test_board_method does); the real assembly worker on an aarch64 host
+# (test_den_worker_asm). Board-image scripts (check_den_worker.sh, build_bench_images.sh, the identity script) need the Arm toolchain and
+# are run by name, not in `verify`.
+set(R0542_TESTS ${CMAKE_SOURCE_DIR}/releases/R0542_Denise_Core1_Board/tests/host)
+add_executable(test_bf_routine ${R0542_TESTS}/test_bf_routine.c src/hal/am_input_record.c src/hal/rpi4/board_hash.c)
+target_include_directories(test_bf_routine PRIVATE tools/refexport src/hal/rpi4)
+target_link_libraries(test_bf_routine PRIVATE aminds_machine)
+target_compile_definitions(test_bf_routine PRIVATE AM_CORES_FRAME_HASH=1)
+add_test(NAME r0542_bf_routine COMMAND test_bf_routine)
+# test_cores_bf_e2e: a cores-schedule test (it links tools/refexport/rx_cores.c, the host worker, with the replay wraps), so it carries
+# R0541's test_cores_ prefix - check_cores_structure.sh CS10 allows the wraps on the cores tests and refexport_cores only
+r0541_rx_test(test_cores_bf_e2e ${R0542_TESTS}/test_bf_e2e.c aminds_machine_cores "${R0541_FLAGS_cores}")
+target_sources(test_cores_bf_e2e PRIVATE src/hal/am_input_port.c src/hal/am_input_record.c src/hal/rpi4/board_hash.c)
+target_include_directories(test_cores_bf_e2e PRIVATE src/hal/rpi4 ${AMINDS_BUILD_IDENTITY_DIR})
+target_compile_definitions(test_cores_bf_e2e PRIVATE AM_CORES_FRAME_HASH=1
+    R0542_TOOL="${CMAKE_SOURCE_DIR}/tools/board_compare.sh"
+    R0542_REFEXPORT_NEW="$<TARGET_FILE:refexport_new>"
+    R0542_ORACLE="$<TARGET_FILE:oracle>")
+add_dependencies(test_cores_bf_e2e refexport_new oracle aminds_build_identity)
+add_test(NAME r0542_bf_e2e COMMAND test_cores_bf_e2e)
+add_test(NAME r0542_board_compare_selftest COMMAND ${CMAKE_COMMAND} -E env ORACLE=$<TARGET_FILE:oracle> bash ${CMAKE_SOURCE_DIR}/tools/board_compare.sh --selftest)
+add_test(NAME r0542_observation_7c_mutants COMMAND bash ${R0542_TESTS}/mutate_observation_7c.sh)
+# the real assembly worker on the host (SPEC 2.3; R-HOST-ASM): only an aarch64 host assembles smp_den_worker.S; elsewhere the test prints
+# SKIPPED. Two configure-time copies, each with its substitutions counted (a drifted source stops the configure instead of testing
+# something else): the b.ne mutant of the loop (its global symbol renamed so both link) and the forced-wait wrapper with cntpct_el0 read as
+# cntvct_el0 (EL0 may not read the physical counter on a Linux host; the same frequency). The neutral and forced-wait bodies are linked
+# with their entry renamed, so that the test's own smp_den_worker_main - the assembly's one bl - can call either.
+if(CMAKE_SYSTEM_PROCESSOR MATCHES "^(aarch64|arm64|ARM64)$")
+    enable_language(ASM)
+    set(_r0542_gen ${CMAKE_BINARY_DIR}/generated/r0542)
+    file(READ ${CMAKE_SOURCE_DIR}/src/hal/rpi4/smp_den_worker.S _r0542_dw)
+    string(REGEX MATCHALL "b\\.hi    dw_run" _r0542_n1 "${_r0542_dw}")
+    string(REGEX MATCHALL "smp_den_worker\n" _r0542_n2 "${_r0542_dw}")
+    list(LENGTH _r0542_n1 _r0542_c1)
+    list(LENGTH _r0542_n2 _r0542_c2)
+    if(NOT _r0542_c1 EQUAL 1 OR NOT _r0542_c2 EQUAL 1)
+        message(FATAL_ERROR "R0542: smp_den_worker.S no longer has exactly one 'b.hi    dw_run' (${_r0542_c1}) and one global label line (${_r0542_c2}): re-cut the b.ne copy of test_den_worker_asm")
+    endif()
+    string(REPLACE "b.hi    dw_run" "b.ne    dw_run" _r0542_dwb "${_r0542_dw}")
+    string(REPLACE ".global smp_den_worker\n" ".global smp_den_worker_bne\n" _r0542_dwb "${_r0542_dwb}")
+    string(REPLACE "\nsmp_den_worker:" "\nsmp_den_worker_bne:" _r0542_dwb "${_r0542_dwb}")
+    file(WRITE ${_r0542_gen}/smp_den_worker_bne.S "${_r0542_dwb}")
+    file(READ ${CMAKE_SOURCE_DIR}/src/hal/rpi4/smp_den_worker_main_fw.c _r0542_fw)
+    string(REGEX MATCHALL "cntpct_el0" _r0542_n3 "${_r0542_fw}")
+    list(LENGTH _r0542_n3 _r0542_c3)
+    if(NOT _r0542_c3 EQUAL 2)
+        message(FATAL_ERROR "R0542: smp_den_worker_main_fw.c names cntpct_el0 ${_r0542_c3} times (want 2: a comment and the read): re-cut the host copy of test_den_worker_asm")
+    endif()
+    string(REPLACE "cntpct_el0" "cntvct_el0" _r0542_fw "${_r0542_fw}")
+    file(WRITE ${_r0542_gen}/smp_den_worker_main_fw_host.c "${_r0542_fw}")
+    set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${CMAKE_SOURCE_DIR}/src/hal/rpi4/smp_den_worker.S ${CMAKE_SOURCE_DIR}/src/hal/rpi4/smp_den_worker_main_fw.c)
+    add_executable(test_den_worker_asm ${R0542_TESTS}/test_den_worker_asm.c ${CMAKE_SOURCE_DIR}/src/hal/rpi4/smp_den_worker.S ${_r0542_gen}/smp_den_worker_bne.S
+                   ${CMAKE_SOURCE_DIR}/src/hal/rpi4/smp_den_ctx.c ${CMAKE_SOURCE_DIR}/src/hal/rpi4/smp_den_worker_main.c ${_r0542_gen}/smp_den_worker_main_fw_host.c
+                   ${CMAKE_SOURCE_DIR}/src/hal/rpi4/smp_den_worker_main_k.c)
+    set_source_files_properties(${CMAKE_SOURCE_DIR}/src/hal/rpi4/smp_den_worker_main.c PROPERTIES COMPILE_DEFINITIONS "smp_den_worker_main=den_body_neutral")
+    # R0542 Part B (N9): the real K wrapper, its entry renamed, with AM_CORES_SWITCH for am_pmu_rpi4.h's pair (stubbed by the test)
+    set_source_files_properties(${CMAKE_SOURCE_DIR}/src/hal/rpi4/smp_den_worker_main_k.c PROPERTIES COMPILE_DEFINITIONS "smp_den_worker_main=den_body_k;AM_CORES_SWITCH=1")
+    set_source_files_properties(${_r0542_gen}/smp_den_worker_main_fw_host.c PROPERTIES COMPILE_DEFINITIONS "smp_den_worker_main=den_body_fw")
+    target_include_directories(test_den_worker_asm PRIVATE ${CMAKE_SOURCE_DIR}/src/hal/rpi4 ${R0528_TESTS} ${R0541_TESTS})
+    target_link_libraries(test_den_worker_asm PRIVATE aminds_machine_cores Threads::Threads)
+else()
+    add_executable(test_den_worker_asm ${R0542_TESTS}/test_den_worker_asm.c)
+endif()
+add_test(NAME r0542_den_worker_asm COMMAND test_den_worker_asm)
+# R0542 A1 (ADR-0081 Amendment A1 D18, D19, D21.4, RATIFIED by Francesco 2026-10-12, "R0542 A1: A1-Q1 sì a tutti i gruppi; A1-Q2 a; A1-Q4 a.";
+# specs/denise_core1_board.md 10.4, 10.6 item 10) - THE W IMAGE'S WORKING DEPTH ON THE HOST. A SIXTH cores library, aminds_machine_cores_d32:
+# the same sources compiled AM_CORES AM_DEN_DEPTH=32u (PUBLIC, N-10: no consumer without the library's constants; -mno-outline-atomics on an
+# aarch64 host, as aminds_machine_cores), linked by test_den_worker_asm_w32 ONLY (tests/check_cores_structure.sh CS10, amended where it lives,
+# Amends A1-25). test_den_worker_asm stays on aminds_machine_cores at depth 256. test_den_worker_asm_w32's helper (the depth-256 runs) is the
+# same file linked to aminds_machine_cores. Both link the real smp_den_worker.S, smp_den_ctx.c and a configure-time copy of the forced-wait
+# wrapper in which cntpct_el0 is read as cntvct_el0 and the hold's statistics (fw_hold_stats.h) are inserted at five anchors - each
+# substitution counted, a drifted source stopping the configure; nothing else of the unit is changed. Its mutants: mutate_fw_hold.sh.
+add_library(aminds_machine_cores_d32 STATIC ${R0541_MACHINE_SOURCES} src/machine/am_cores.c)
+target_include_directories(aminds_machine_cores_d32 PUBLIC include)
+target_compile_definitions(aminds_machine_cores_d32 PUBLIC AM_CORES AM_DEN_DEPTH=32u)
+target_compile_options(aminds_machine_cores_d32 PRIVATE ${R0541_ATOMICS_FLAG})
+if(CMAKE_SYSTEM_PROCESSOR MATCHES "^(aarch64|arm64|ARM64)$")
+    set(_r0542a1_fw "${_r0542_fw}")   # the wrapper with cntvct_el0 (the substitution counted above)
+    foreach(_pair
+            "#include \"aminds/am_denise.h\"\n|#include \"aminds/am_denise.h\"\n#include \"fw_hold_stats.h\"   /* R0542 A1 host copy: the hold's statistics */\n"
+            "    g_fw.pprev = p;\n|    fw_stat_entry(p, g_fw.pprev);\n    g_fw.pprev = p;\n"
+            "    t0 = cntpct();\n|    t0 = cntpct();\n    fw_stat_begin(p, r);\n"
+            "break;   /* exit (a)|fw_stat_exit(0u, now - t0); break;   /* exit (a)"
+            "break;   /* exit (b)|fw_stat_exit(1u, now - t0); break;   /* exit (b)"
+            "break;   /* exit (c)|fw_stat_exit(2u, now - t0); break;   /* exit (c)")
+        string(FIND "${_pair}" "|" _bar)
+        string(SUBSTRING "${_pair}" 0 ${_bar} _from)
+        math(EXPR _bar1 "${_bar} + 1")
+        string(SUBSTRING "${_pair}" ${_bar1} -1 _to)
+        string(REPLACE "${_from}" "@R0542A1@" _probe "${_r0542a1_fw}")
+        string(REGEX MATCHALL "@R0542A1@" _hits "${_probe}")
+        list(LENGTH _hits _nhits)
+        if(NOT _nhits EQUAL 1)
+            message(FATAL_ERROR "R0542 A1: smp_den_worker_main_fw.c holds the anchor '${_from}' ${_nhits} times (want 1): re-cut the statistics copy of test_den_worker_asm_w32")
+        endif()
+        string(REPLACE "${_from}" "${_to}" _r0542a1_fw "${_r0542a1_fw}")
+    endforeach()
+    file(WRITE ${_r0542_gen}/smp_den_worker_main_fw_stats.c "${_r0542a1_fw}")
+    foreach(_t test_den_worker_asm_w32 test_den_worker_asm_w32_at256)
+        add_executable(${_t} ${R0542_TESTS}/test_den_worker_asm_w32.c ${CMAKE_SOURCE_DIR}/src/hal/rpi4/smp_den_worker.S
+                       ${CMAKE_SOURCE_DIR}/src/hal/rpi4/smp_den_ctx.c ${_r0542_gen}/smp_den_worker_main_fw_stats.c)
+        target_include_directories(${_t} PRIVATE ${CMAKE_SOURCE_DIR}/src/hal/rpi4 ${R0528_TESTS} ${R0541_TESTS} ${R0542_TESTS})
+    endforeach()
+    set_source_files_properties(${_r0542_gen}/smp_den_worker_main_fw_stats.c PROPERTIES COMPILE_DEFINITIONS "smp_den_worker_main=den_body_fw")
+    target_link_libraries(test_den_worker_asm_w32 PRIVATE aminds_machine_cores_d32 Threads::Threads)
+    target_link_libraries(test_den_worker_asm_w32_at256 PRIVATE aminds_machine_cores Threads::Threads)
+    target_compile_definitions(test_den_worker_asm_w32 PRIVATE R0542_AT256_EXE="$<TARGET_FILE:test_den_worker_asm_w32_at256>")
+    add_dependencies(test_den_worker_asm_w32 test_den_worker_asm_w32_at256)
+else()
+    add_executable(test_den_worker_asm_w32 ${R0542_TESTS}/test_den_worker_asm_w32.c)
+    add_executable(test_den_worker_asm_w32_at256 ${R0542_TESTS}/test_den_worker_asm_w32.c)
+endif()
+add_test(NAME r0542_a1_den_worker_asm_w32 COMMAND test_den_worker_asm_w32)
+add_test(NAME r0542_a1_fw_hold_mutants COMMAND bash ${R0542_TESTS}/mutate_fw_hold.sh)
+# R0542 Part B (ADR-0081 D10.9; SPEC 6.4): the K instrument's core-0 half - the board's own board_cores.c compiled as the K image
+# (AM_CORES, AM_CORES_SWITCH) with BOARD_CORES_HOST_SEAM (the test supplies the hardware reads, the K and ee cells and uart0_puts); no
+# machine library (am_cores_wait_name is stubbed by the test, as on no board). Its six mutants: mutate_k_instrument.sh.
+add_executable(test_k_instrument ${R0542_TESTS}/test_k_instrument.c src/hal/rpi4/board_cores.c)
+target_include_directories(test_k_instrument PRIVATE include src/hal/rpi4)
+target_compile_definitions(test_k_instrument PRIVATE AM_CORES=1 AM_CORES_SWITCH=1 BOARD_CORES_HOST_SEAM=1)
+add_test(NAME r0542_k_instrument COMMAND test_k_instrument)
+add_test(NAME r0542_k_instrument_mutants COMMAND bash ${R0542_TESTS}/mutate_k_instrument.sh)
+add_test(NAME r0542_cores_board_structure COMMAND bash ${CMAKE_SOURCE_DIR}/tests/check_cores_board_structure.sh)
+add_test(NAME r0542_cores_board_structure_selftest COMMAND bash ${CMAKE_SOURCE_DIR}/tests/check_cores_board_structure.sh --selftest)
 add_test(NAME display_window COMMAND test_display_window)
 add_test(NAME sd_rpi4 COMMAND test_sd_rpi4)
 add_test(NAME sha256 COMMAND test_sha256)
@@ -4428,6 +4556,35 @@ add_custom_target(verify
     COMMAND bash ${CMAKE_SOURCE_DIR}/tests/check_cores_structure.sh --selftest
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0541 mutate_cores.sh - the 25 mutants of ADR-0080 D13 on a scratch copy of the tree, each killed by its test..."
     COMMAND bash ${R0541_TESTS}/mutate_cores.sh
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0542 the cores options - the thirteen refusals and the matrix C, H, W, K configured, ADR-0081 D6..."
+    COMMAND bash ${R0542_TESTS}/check_cores_options.sh
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0542 the real assembly worker on an aarch64 host - T-FA inputs and State of the Art with the neutral, forced-wait and K bodies, rule 8, the S-field mutant, ADR-0081 D2..."
+    COMMAND $<TARGET_FILE:test_den_worker_asm>
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0542 A1 the W image depth 32 and the hold on the host - the real assembly worker, 3,100 fields, fqw and wws above 0, the necessity at depth 256, the deadline hook, ADR-0081 Amendment A1 D21.4..."
+    COMMAND $<TARGET_FILE:test_den_worker_asm_w32>
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0542 A1 mutate_fw_hold.sh - the hold removed, its time bound removed, the moved test removed, the depth range, the W define and token, the readers and the grammar..."
+    COMMAND bash ${R0542_TESTS}/mutate_fw_hold.sh
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0542 row 7c mutants - the cores view of row 17 against eight mutants, ADR-0081 D17.6..."
+    COMMAND bash ${R0542_TESTS}/mutate_observation_7c.sh
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0542 the BF routine against the exporter on_line, ADR-0081 D8.6..."
+    COMMAND $<TARGET_FILE:test_bf_routine>
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0542 board_compare.sh selftest - step 6, the BF lines, ADR-0081 D8.5..."
+    COMMAND ${CMAKE_COMMAND} -E env ORACLE=$<TARGET_FILE:oracle> bash ${CMAKE_SOURCE_DIR}/tools/board_compare.sh --selftest
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0542 the BF end to end test - the H stage loop through board_compare.sh, 3,100 fields, two titles and run R, serial and cores, ADR-0081 D8.8..."
+    COMMAND $<TARGET_FILE:test_cores_bf_e2e>
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0542 mutate_bf.sh - the mutants of the BF tests, two declared equivalents counted apart..."
+    COMMAND bash ${R0542_TESTS}/mutate_bf.sh
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0542 the cores capture grammar selftest - the H, W and K parts, the t=60 status line, ADR-0081 D7..."
+    COMMAND bash ${CMAKE_SOURCE_DIR}/tests/check_cores_log_grammar.sh --selftest
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0542 the sitting b and c rules selftest - A-Q3 c, the tripwire windows, the second readers agreeing, ADR-0081 D14..."
+    COMMAND python3 -I -B ${R0542_TESTS}/cores_sitting_rule.py --selftest
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0542 Part B the K instrument on synthetic reads - the interval, the taint, the classes, the K cell reader, the pooled histogram, ADR-0081 D10.9..."
+    COMMAND $<TARGET_FILE:test_k_instrument>
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0542 Part B mutate_k_instrument.sh - the six mutants of the K instrument test..."
+    COMMAND bash ${R0542_TESTS}/mutate_k_instrument.sh
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0542 Part B the cores board structure - the wiring, the loop prints, the image kinds, the token table, the pair noinline, ADR-0081 D10.6-D10.7, D17..."
+    COMMAND bash ${CMAKE_SOURCE_DIR}/tests/check_cores_board_structure.sh
+    COMMAND bash ${CMAKE_SOURCE_DIR}/tests/check_cores_board_structure.sh --selftest
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0461 display window - the presented rectangle vs the model own gate, ADR-0058 D7..."
     COMMAND $<TARGET_FILE:test_display_window>
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0461 window single-spelling check - the four numbers live once, in am_chipset.h..."
@@ -4549,4 +4706,6 @@ add_custom_target(verify
             test_irq_level test_irq_level_ref test_irq_chain test_irq_chain_ref
             test_irq_copper test_irq_copper_ref test_cores_fa test_cores_layout test_cores_queue test_cores_queue_check test_cores_merge test_cores_reset test_cores_stall test_cores_teardown test_cores_mark test_cores_sinks test_cores_switch test_cores_live test_cores_live_outline test_cores_live_plain test_cores_live_tsan test_cores_teardown_tsan test_cores_wake_lat
             test_lost_pred test_lost_pred_ref test_lost_run test_lost_run_ref
+            test_bf_routine test_cores_bf_e2e test_den_worker_asm refexport_new oracle test_k_instrument
+            test_den_worker_asm_w32 test_den_worker_asm_w32_at256
 )

@@ -1,0 +1,12 @@
+=== R0542 test_bf_e2e: [BF]'s grain and ordinals end to end, through tools/board_compare.sh (ADR-0081 D8.8); build unknown-dirty; 3100 fields ===
+rx_cores: library aminds_machine_cores: AM_CORES -mno-outline-atomics Release GNU 14.2.0; core 0 cpu 0, worker cpu 1 (tid 1802438); delay mode 0 seed 0; deadline none delta 0 delta_lock 0; watchdog 60 s
+    cores run: fqw 284 ww 3100 wws 2860 mw 4678, replays 967200
+rx_cores: stopped; replays 967200, rcm 493958 ns (the worker's largest per-replay CPU time; the reading rule: above 100000 ns is a finding), delays 0 (max 0 ns), clock-read failures 0
+    rows with the RESET stamp at a vpos other than 0, seen by the tap: 0
+  [PASS] state_of_the_art, cores schedule: the H stage's loop ran 3100 fields as the board does (harness status 0)
+note: dirty build unknown-dirty accepted (AMINDS_BOARD_COMPARE_ALLOW_DIRTY=1)
+BF: 3099 lines equal, 1 not compared
+PASS over 3099 fields (script 0 events, host 3101 fields) - NOT ADMISSIBLE (dirty build)
+  [PASS] state_of_the_art, cores schedule: tools/board_compare.sh PASS over 3099 fields, every [BF] the host script determines equal to the exporter's F line of its ordinal (BF: 3099 lines equal, 1 not compared), exit 0
+  [PASS] state_of_the_art, cores schedule: the compared [BF] lines include 475 fields whose frame_lines is not 312 or 313 (the wrapping step closed lines of the next field)
+test_bf_e2e: 3 checks, 0 failures
