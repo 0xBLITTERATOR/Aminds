@@ -72,3 +72,22 @@ R-CORES-DEFAULT: closes at the freeze on tier 1 (or tier 2 accepted by you). R-F
 ## Next
 
 Francesco answers Q1-Q12 (`docs/q_domande.md` has a line to copy). Then Gate 1: the specification and ADR-0082 (revision 1), the rule script's design, the build script's design; nothing in `src/` before ADR-0082 is ratified.
+
+## Francesco's answers (2026-10-13)
+
+Verbatim: **"R0543: Q1 sì, solo l'immagine vera, le tre varianti spente; Q2 a; Q3 sì; Q4 accetto; Q5 otto avvii e i due facoltativi; Q6 sì, con 99 e 1.000; Q7 no, basta il confronto delle righe di stato; Q8 C; Q9 c; Q10 ADR-0082; Q11 fuori; Q12 sì, Sonnet."** Every answer is the recommendation:
+- **Q1:** the computed default is ON only for the shipped configuration (Kickstart, `AMINDS_SMP` on, no research or instrument option); the three bench variants (`AMINDS_NO_MUSIC`, `AMINDS_BRINGUP_STAGES`, `AMINDS_VSYNC_PROBE=ON`) stay OFF.
+- **Q2 (a):** an ordinary option whose initial value is computed by Q1's rule; fresh build directories and the two witnesses (`R0542 cores: ON`, ` smp-cores=on`).
+- **Q3:** the work lives on branch `r0543-gate3`; it merges to `main` at the freeze only on tier 1 (or tier 2 accepted by him); otherwise `main` keeps cores OFF by default.
+- **Q4:** image C prints no `cores:` block; `wk` is the witness.
+- **Q5:** eight boots (six benchmark S F F S S F on State of the Art, Capricorn One, Workbench 1.3, plus the R0531 Workbench write test on two boots) and the two optional ones (Bubble Bobble, MonkIsla; judged only for no FATAL/WARNING).
+- **Q6:** the one-sided rule: tier 1 = nothing worse (dR >= -1.0, dC <= +2.0 % over the set and every 5-block) and F's median `ratio` >= 99 over the set and every block; validity includes `wk` rising >= 1,000 a window and status-line machine fields identical at every `t` between S and F.
+- **Q7:** no board-vs-host hash for C; the status-line comparison suffices (plus the host Oracle with cores at Gate 4).
+- **Q8 (C):** R-FQ-BOARD closed by argument and reduced to trigger-only.
+- **Q9 (c):** a new row (7d) reading R16-R19 in a C-only view that requires exactly the C part of ADR-0081 D17.4.
+- **Q10:** a short ADR-0082.
+- **Q11:** the Reference speedup stays out; R0543 claims no speedup against the Reference.
+- **Q12:** Gates 0-5 on Sonnet, including the blind Gate 2 (a recorded deviation of `gate-architecture-review`, as at R0539); Fable only for a named Gate 4 finding.
+
+**Next: Gate 1** (Sonnet): the ADR-0082 draft and the specification.
+
