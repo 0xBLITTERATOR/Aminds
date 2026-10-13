@@ -169,6 +169,9 @@ Modelled on ADR-0078 D6.6 (R0539's V1-V6) and on R0542's grammar discipline:
 | R0539 F vs R0542 K (cores), *State of the Art* | 37 | 37 |
 | R0539 F vs R0542 W (cores, depth 32), *State of the Art* | 12 | 12 |
 | R0540 F (today's image) vs R0540 R (the **Frozen Reference** image), *Workbench 1.3* | 41 | 41 |
+| **[rev 1.1 (R0543 Gate 2 C6 (a)): the datum Gate 0 ran and did not list]** R0540 R (the Frozen Reference image, `logs/r0540_1_r_sota.log`) vs R0540 F (today's image, boot 2, `logs/r0540_2_r_sota.log`), *State of the Art* | 37 | **36** (differs at `t=80` in `color00`, `$0BFA` against `$0EF8`; the other seven fields equal) |
+
+**[rev 1.1]** V7 is therefore exact only between images with the same step structure (ADR-0082 D8): the Reference's loop and the shipped scanline loop sample the machine at different step boundaries. The pairs of S against F, F against K and F against W share one step structure and read equal (41/41, 41/41, 37/37, 12/12). The row above is the one pair of a different structure on *State of the Art*; it does not bear on V7 between S and F, and it is in the record because ADR-0082 D6 makes any V7 difference a STOP with no repeat.
 
 These fields are printed when the emulated clock crosses a 5-second multiple, so they are a function of the emulated machine, not of the wall clock (scanline determinism, Manifest 4.4: "every scanline's published state ... is identical between runs - whatever cores executed the line's processes, in whatever order" [read]). The rule V7 costs nothing in sitting time and **already holds between a pre-cores board image and cores images on two of the three titles**. It includes `dsk=`, `chng` and `gen`: the drive state and the write counter. [measured; the fields are sampled every 5 s, so V7 is far weaker than the hash stream; it is not offered as a replacement of sitting (b), only as the C-specific check.]
 
