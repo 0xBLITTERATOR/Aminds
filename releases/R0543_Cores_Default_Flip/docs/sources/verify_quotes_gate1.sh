@@ -15,6 +15,16 @@ checkr() {  # checkr <repo-relative file> <string>
     if flat_all "$ROOT/$1" | LC_ALL=C /bin/grep -a -q -F -- "$2"; then echo "  [PASS] $1: \"$2\""
     else echo "  [FAIL] $1 does NOT contain: \"$2\""; FAIL=1; fi
 }
+# [Amended by ADR-0082 (R0543, Gate 3), RATIFIED by Francesco 2026-10-13 ("R0543: S1 a; S2 b; S3 sì; S4 MonkIsla_orig; S5 sì in blocco."): a quotation of SOURCE that the flip itself changes (the option's default line;
+# the boot-image check's old .bss rule) can no longer be read from the working tree, which now holds the flip; it is read from the BASE commit's blob (checkb,
+# below), the tree the Gate 0 and Gate 1 documents quoted. The quotation strings are unchanged.
+checkb() {  # checkb <repo-relative file> <string>: the file as it was BEFORE the flip (the blob of tests/host/base_commit.txt)
+    N=$((N+1))
+    local bc; bc="$(cat "$ROOT/releases/R0543_Cores_Default_Flip/tests/host/base_commit.txt")"
+    if ! git -C "$ROOT" cat-file -e "${bc}:$1" 2>/dev/null; then echo "  [FAIL] $1 is not in the base commit ${bc:0:8}"; FAIL=1; return; fi
+    if git -C "$ROOT" show "${bc}:$1" | tr '\n\t' '  ' | tr -s ' ' | LC_ALL=C /bin/grep -a -q -F -- "$2"; then echo "  [PASS] $1 (base ${bc:0:8}): \"$2\""
+    else echo "  [FAIL] $1 (base ${bc:0:8}) does NOT contain: \"$2\""; FAIL=1; fi
+}
 checkp() {  # checkp <file in docs/prototype> <string>
     checkr "$REL/docs/prototype/$1" "$2"
 }
@@ -60,12 +70,12 @@ checkr src/hal/rpi4/CMakeLists.txt "A different ROM is a different release's dec
 checkr src/hal/rpi4/CMakeLists.txt "string(APPEND _img_cfg \" smp-cores=on\")"
 checkr src/hal/rpi4/CMakeLists.txt "message(STATUS \"R0542 cores: \${AMINDS_SMP_CORES}, K: \${AMINDS_CORES_K}, FORCE_WAIT: \${AMINDS_CORES_FORCE_WAIT}\")"
 checkr src/hal/rpi4/CMakeLists.txt "a combination nobody sits is not offered"
-checkr src/hal/rpi4/CMakeLists.txt "option(AMINDS_SMP_CORES \"R0542 (ADR-0081 D6): Denise's replay on core 1"
+checkb src/hal/rpi4/CMakeLists.txt "option(AMINDS_SMP_CORES \"R0542 (ADR-0081 D6): Denise's replay on core 1"
 checkr src/hal/rpi4/main.c "_Static_assert(sizeof(am_machine_t) == 5060736u"
 checkr src/hal/rpi4/main.c "_Static_assert(sizeof(am_machine_t) == 1486032u"
 checkr tools/check_rpi4_boot_image.sh "am_machine_t is 1,311,416 bytes and ADR-0018's dispatch index is a"
-checkr tools/check_rpi4_boot_image.sh "if [ \"\${BSS_SIZE}\" -ge 1400000 ] && [ \"\${BSS_SIZE}\" -lt 8388608 ]"
-checkr tests/check_smp_barrier.sh "R0541_CCO_PIN = \"0a7f852124c469a80ea223f3cf59444669a2c7080b74e98b1c4000e3beb2b0eb\""
+checkb tools/check_rpi4_boot_image.sh "if [ \"\${BSS_SIZE}\" -ge 1400000 ] && [ \"\${BSS_SIZE}\" -lt 8388608 ]"
+checkb tests/check_smp_barrier.sh "R0541_CCO_PIN = \"0a7f852124c469a80ea223f3cf59444669a2c7080b74e98b1c4000e3beb2b0eb\""
 checkr tests/check_component_observation.sh "is every default"
 checkr tests/check_component_observation.sh "image's configuration, whose preprocessed text"
 checkr tests/check_component_observation.sh "cores view is the UNION of every AM_CORES* macro (H and W's AM_CORES_FRAME_HASH with K's AM_CORES_SWITCH), which no image has"
