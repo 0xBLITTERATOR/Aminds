@@ -47,12 +47,15 @@ Before any release work on this repository:
    about 0.80 of its speed where both are exact; nothing judged); **R0541**
    (Denise on core 1, host half) is FROZEN (2026-10-11): ADR-0080 RATIFIED, the
    cores schedule built behind `AM_CORES` (default images byte-identical),
-   proved on the host, Oracle at epsilon = 0; the current release is **R0542**
-   (Denise on core 1, board half): ADR-0081 RATIFIED by Francesco 2026-10-12,
-   Gate 3 parts A and B done, sitting (c) PASSED (R-GNG-TRIPWIRE met: the
-   milestone does not return to Francesco), ADR-0081 Amendment A1 RATIFIED
-   2026-10-12 (the W image's depth 32 and bounded hold), A1's Gate 3 next
-   (Opus); the state file's ledger names the rest. *(R0540's ratification, 2026-10-11: this sentence said "at
+   proved on the host, Oracle at epsilon = 0; **R0542**
+   (Denise on core 1, board half) is FROZEN (2026-10-13): ADR-0081 and its
+   Amendment A1 RATIFIED, sittings (b) and (c) both PASSED (R-GNG-TRIPWIRE
+   met, closed; R-Q3-RETURN did not fire), merged to `main` at its freeze on
+   Francesco's decision of 2026-10-13 ("R0542: unisci a main al congelamento e
+   accendi i core di default"); `AMINDS_SMP_CORES` stays OFF by default. The
+   current release is **R0543**, the cores default flip (his request, received;
+   separate release confirmed by him: "R0543: sì, accensione come release separata."); the state file's ledger names the rest.
+   *(R0542's freeze, 2026-10-13: this sentence said R0542 was at A1's Gate 3, true only until its freeze. R0540's ratification, 2026-10-11: this sentence said "at
    Gate 0, not opened", true only until 2026-10-10. R0541's freeze, 2026-10-11:
    it said R0541 was "Gate 3 next", true only until its freeze. R0542's
    ratification, 2026-10-12: it said R0542 was "at Gate 0", true only until
