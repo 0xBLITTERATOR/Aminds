@@ -1,0 +1,19 @@
+=== R0542 mutate_observation_7c.sh: row (7c)'s extension (ADR-0081 D17.6) against eight mutants of the cores view ===
+  [PASS] identity: (7c) and rows (1)-(17) pass on the tree as it is
+  [PASS] M1 killed by (7c), rows (1)-(17) unchanged: rev 1's bh_frame_sink() as disp (R16 (g) (ii))
+        (7c): an undeclared finding of row (17) in the cores view: R16 (g) (ii): main.c must call guest_run_kickstart exactly once, passing &g_fb_sink (and none of null_sink, eff_sink, lut_sink)
+  [PASS] M2 killed by (7c), rows (1)-(17) unchanged: a machine read in ks_on_status (R18 (c))
+        (7c): an undeclared finding of row (17) in the cores view: R18 (c): ks_on_status names a machine object (g_machine)
+  [PASS] M3 killed by (7c), rows (1)-(17) unchanged: a copy written atomic_load_explicit(&m->...) (R18 (b))
+        (7c): an undeclared finding of row (17) in the cores view: R18 (b): &m-> occurs 5 time(s), 3 as the argument of am_cia_port_a_pin( or am_memory_load_rom( (the only two); a declared difference of row (17) is gone (remove it from the list): R18 (b): &m-> occurs 4 time(s), 3 as the argument of am_cia_port_a_
+  [PASS] M4 killed by (7c), rows (1)-(17) unchanged: an extra read, a path not on the list (R18 (a))
+        (7c): an undeclared R18 (a) read in the cores view: bus.spins in 'o.mw = m->bus.spins' (1 site(s))
+  [PASS] M5 killed by (7c), rows (1)-(17) unchanged: a fourth read of the stall record (R18 (a): 4 sites, declared 3)
+        (7c): an undeclared R18 (a) read in the cores view: bus.stall in 'sr = m->bus.stall' (1 site(s))
+  [PASS] M6 killed by (7c), rows (1)-(17) unchanged: a missing declared item: the step's stall copy gone (R18 (a): 2 sites, declared 3)
+        (7c): R18 (a) in the cores view: bus.stall in 'am_cores_stall_t sr = m->bus.stall' at 2 site(s), declared 3 (ADR-0080 D10.4 and ADR-0081 D7.4: the stall record by value for the FATAL printer - the step's stall (C H W K), the class switch's P -> S drain stall (K) and the status drain's (C H W K); images C 
+  [PASS] M7 killed by (7c), rows (1)-(17) unchanged: the window call restored in the H/W branch (R17 (e) (2) gone)
+        (7c): a declared difference of row (17) is gone (remove it from the list): R17 (e) (2):  guest_set_present_window call does not take AM_CHIPSET_PAL_STD_WINDOW_FIRST_LINE, _LINES, _FIRST_PERIOD, _PERIODS in that order (identifiers, not literals); a declared difference of row (17) is gone (remove it from th
+  [PASS] M8 killed by (7c), rows (1)-(17) unchanged: the quiesce removed (R18 (a) bus gone, R18 (b) &m-> back to 3)
+        (7c): a declared difference of row (17) is gone (remove it from the list): R18 (b): &m-> occurs 4 time(s), 3 as the argument of am_cia_port_a_pin( or am_memory_load_rom( (the only two); R18 (a) in the cores view: bus in 'if (am_bus_cores_quiesce(&m->bus) != AM_OK)' at 0 site(s), declared 1 (ADR-0080 D3.5 
+mutate_observation_7c: 8/8 killed

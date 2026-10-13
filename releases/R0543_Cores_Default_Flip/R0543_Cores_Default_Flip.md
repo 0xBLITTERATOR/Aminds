@@ -1,6 +1,6 @@
 # R0543 - the cores default flip (`AMINDS_SMP_CORES` on by default in the shipped board image, and the shipped-image benchmark)
 
-**STATUS: GATE 0 WRITTEN 2026-10-13 (Sonnet 5.5, `claude-sonnet-5-5`); questions Q1-Q12 to Francesco; nothing else done.** The fourth release of *Components on Cores* (`COMPONENTS_ON_CORES_MILESTONE_STATE.md`, ledger row R0543), on `main` at `1ae48e01` (R0542 FROZEN and merged, the option OFF by default). **Research only:** no `src/`, `include/`, `tests/`, `tools/`, `CMakeLists.txt` change; no ADR text; `reference/`, the Manifest and the Roadmap untouched; nothing committed, pushed or tagged; nothing run on the board; the scratch builds were made outside the work tree and deleted. Evidence: `docs/gate0_research.md` (cited "G0 section n"), `docs/sources/` (two new DDI 0487 M.d excerpts, the prototype evidence, `verify_quotes.sh` **97 checks, "ALL QUOTATIONS PRESENT"**), `docs/q_domande.md` (the questions in plain Italian).
+**STATUS: GATE 1 WRITTEN 2026-10-13 (Sonnet 5.5, `claude-sonnet-5-5`); ADR-0082 PROPOSED (revision 1) and the specification written; A-Q1 (`docs/a_q1_domande.md`) is shown to Francesco only after Gate 2 passes.** The fourth release of *Components on Cores* (`COMPONENTS_ON_CORES_MILESTONE_STATE.md`, ledger row R0543), on `main` at `63c582c9` (R0542 FROZEN and merged, the option OFF by default). Gate 0 was written the same day (questions Q1-Q12, answered in full below). **Gate 1 wrote documents only:** no `src/`, `include/`, `tests/`, `tools/`, `CMakeLists.txt` change; `docs/adr/`, `reference/`, the Manifest and the Roadmap untouched; nothing committed, pushed or tagged; nothing run on the board; the Gate 1 prototype was built in a scratch directory outside the work tree and deleted (results in `docs/prototype/`). Evidence: `docs/gate0_research.md` (cited "G0 section n"), `docs/sources/` (`verify_quotes.sh` **97 checks** and `verify_quotes_gate1.sh` **97 checks**, both "ALL QUOTATIONS PRESENT"), `docs/adr_0082.md`, `specs/cores_default_flip.md`, `docs/prototype/`, `docs/a_q1_domande.md`.
 
 **Francesco's decisions, verbatim, 2026-10-13:** *"R0542: unisci a main al congelamento e accendi i core di default"* and *"R0543: sì, accensione come release separata."* The first half is done (R0542 merged at its freeze); the second is this release.
 
@@ -30,8 +30,8 @@
 
 | Gate | state | model | evidence |
 |---|---|---|---|
-| **0** - research | **DONE 2026-10-13** (this document; Q1-Q12 to Francesco) | Sonnet 5.5 | `docs/gate0_research.md`, `docs/sources/` (`verify_quotes.sh` 97), `docs/q_domande.md` |
-| 1 - specification + ADR-0082 draft | not started; opens when Q1-Q12 are answered | Sonnet (rule 13: no escalation, G0 9) | `specs/`, `docs/adr_0082.md` |
+| **0** - research | **DONE 2026-10-13** (Q1-Q12 answered the same day) | Sonnet 5.5 | `docs/gate0_research.md`, `docs/sources/` (`verify_quotes.sh` 97), `docs/q_domande.md` |
+| **1** - specification + ADR-0082 draft | **DONE 2026-10-13** (ADR-0082 PROPOSED revision 1; A-Q1 lists nineteen additions; Gate 2 is next) | Sonnet 5.5 (rule 13: no escalation, G0 9) | `specs/cores_default_flip.md`, `docs/adr_0082.md`, `docs/prototype/`, `docs/a_q1_domande.md`, `docs/sources/verify_quotes_gate1.sh` |
 | 2 - review (blind) and ratification | not started; the reviewer's model is Q12 | Sonnet (a recorded deviation from the agent's Opus default, as R0539, if Q12 = a) | `docs/gate2_review.md` |
 | 3 - acceptance tests and implementation | not started; on a branch `r0543-gate3`, **nothing merged before the sitting reads PASS** | Sonnet | `tests/`, the declared hunk, the checks, the rule script, the run sheet |
 | 4 - validation | not started; the sitting is **Francesco's alone** | Sonnet (Fable only for a named finding) | captures, the rule's output, the Oracle re-run |
@@ -71,7 +71,7 @@ R-CORES-DEFAULT: closes at the freeze on tier 1 (or tier 2 accepted by you). R-F
 
 ## Next
 
-Francesco answers Q1-Q12 (`docs/q_domande.md` has a line to copy). Then Gate 1: the specification and ADR-0082 (revision 1), the rule script's design, the build script's design; nothing in `src/` before ADR-0082 is ratified.
+*(Gate 0's text, kept: Francesco answered Q1-Q12 the same day, and Gate 1 is written - see the last section. Fixed, not worked around.)* Gate 2 next; nothing in `src/` before ADR-0082 is ratified.
 
 ## Francesco's answers (2026-10-13)
 
@@ -91,3 +91,12 @@ Verbatim: **"R0543: Q1 sì, solo l'immagine vera, le tre varianti spente; Q2 a; 
 
 **Next: Gate 1** (Sonnet): the ADR-0082 draft and the specification.
 
+## Gate 1 (2026-10-13, Sonnet 5.5): specification and ADR-0082 draft
+
+**Written:** `docs/adr_0082.md` (ADR-0082, PROPOSED, revision 1; D1-D12, Alternatives, Consequences, Amends / Annotates, Register, A-Q1), `specs/cores_default_flip.md` (the implementable specification for Gate 3), `docs/prototype/` (the non-normative prototype and its outputs), `docs/sources/verify_quotes_gate1.sh`, `docs/a_q1_domande.md` (plain Italian, for Francesco, shown only after Gate 2 passes).
+
+**The decisions (ADR-0082), one line each:** D1 the computed default, ON only for the shipped configuration (fourteen terms, the three bench variants forced OFF); D2 an `option()` whose initial value is computed once, fresh directories, witnesses `R0542 cores: ON` and ` smp-cores=on`; D3 the branch `r0543-gate3` and the merge rule (tier 1, or tier 2 accepted by him); D4 image C prints no `cores:` block, `wk` is the witness; D5 the sitting (S F F S S F, the R0531 write test on two boots, two optional boots); D6 the one-sided rule with 99 and 1,000 and validity V1-V8; D7 the prediction declared beforehand and the condition under which it fails; D8 no board-vs-host hash for C, V7 state equality instead; D9 R-FQ-BOARD argued closed on the board and re-homed trigger-only; D10 row (7d), image C's inventory; D11 the frozen assertions amended where they live and the identity proofs; D12 what does not change, no Reference speedup claimed.
+
+**What the prototype showed** (`docs/prototype/README.md`): the final form of the default configures as intended on 32 configurations (the same seven refused, nine ON, of which four are spellings of the shipped configuration); `ks` = C byte for byte and `-DAMINDS_SMP_CORES=OFF` = today's `ks`, R0541's identity script (one argument) `IDENTITY OK`; the boot-image check passes on C with a `.bss` rule stated against `g_machine`'s own size; row (7d) passes on today's tree with its list derived by running and nine mutants killed (one of which (7c) cannot see); the frozen checks all pass on the prototype once the declared-hunk layer and B12's pin are in. **Two findings Gate 0 did not have:** B12 pins `check_component_observation.sh` by sha256, and **the four frozen mutation runners fail their own baseline at `main`** (stale since R0541/R0542; recorded as a register row, not repaired).
+
+**Next:** Gate 2, the blind review of ADR-0082 and the specification (Sonnet, a recorded deviation from the `gate-architecture-review` agent's Opus default, as Francesco decided in Q12); then A-Q1 to Francesco (`docs/a_q1_domande.md`); then Gate 3 on `r0543-gate3`.

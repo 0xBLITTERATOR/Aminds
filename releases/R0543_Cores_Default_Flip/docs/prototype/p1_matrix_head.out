@@ -1,0 +1,33 @@
+plain | rc=0 | R0542 cores: OFF | 
+ks | rc=0 | R0542 cores: OFF | 
+ks-explicit-ON | rc=0 | R0542 cores: ON | 
+ks-explicit-OFF | rc=0 | R0542 cores: OFF | 
+hash-SMPOFF | rc=0 | R0542 cores: OFF | 
+hash-default | rc=1 |  | CMake Error at CMakeLists.txt:583 (message): R0535: AMINDS_SMP=ON with AMINDS_BOARD_HASH=ON is refused - the hash image is the proof that the board computes what the host computes and no board hash ca
+probe-SMPOFF | rc=0 | R0542 cores: OFF | 
+probe-default | rc=1 |  | CMake Error at CMakeLists.txt:235 (message): R0535: AMINDS_SMP=ON with AMINDS_SUBSTRATE_PROBE=ON is refused - the probe clears .bss again at EL2 and is not a sitting configuration; the two instruments
+off-plain | rc=0 | R0542 cores: OFF | 
+off-ks | rc=0 | R0542 cores: OFF | 
+k-bar | rc=0 | R0542 cores: OFF | 
+k-fault | rc=0 | R0542 cores: OFF | 
+engprof | rc=0 | R0542 cores: OFF | 
+engprof-ks | rc=1 |  | CMake Error at CMakeLists.txt:456 (message): R0449: AMINDS_KICKSTART_ROM=/home/francesco/Amiga_ROM/Kickstart_v1.3_Rev_34.005_A500.rom REFUSED - AMINDS_ENGINE_PROFILE is ON: the Kickstart stage runs un
+layout-pin | rc=0 | R0542 cores: OFF | 
+layout-align64 | rc=0 | R0542 cores: OFF | 
+vsync-align | rc=0 | R0542 cores: OFF | 
+nomusic | rc=0 | R0542 cores: OFF | 
+bringup | rc=0 | R0542 cores: OFF | 
+vsyncprobe-on | rc=0 | R0542 cores: OFF | 
+vsyncprobe-off-vsyncalign-off | rc=0 | R0542 cores: OFF | 
+bench-recipe-S | rc=0 | R0542 cores: OFF | 
+bench-recipe-F | rc=0 | R0542 cores: OFF | 
+lineprofile-ignored | rc=0 | R0542 cores: OFF | 
+H | rc=0 | R0542 cores: ON | 
+C-explicit | rc=0 | R0542 cores: ON | 
+K | rc=0 | R0542 cores: ON | 
+K-nocores-flag | rc=1 |  | CMake Error at CMakeLists.txt:612 (message): R0542: AMINDS_CORES_K=ON needs AMINDS_SMP_CORES=ON - the tripwire instrument measures the cores schedule (a stale option must not silently do nothing). Typ
+K-cores-off | rc=1 |  | CMake Error at CMakeLists.txt:612 (message): R0542: AMINDS_CORES_K=ON needs AMINDS_SMP_CORES=ON - the tripwire instrument measures the cores schedule (a stale option must not silently do nothing). Typ
+W | rc=0 | R0542 cores: ON | 
+W-nocores-flag | rc=1 |  | CMake Error at CMakeLists.txt:583 (message): R0535: AMINDS_SMP=ON with AMINDS_BOARD_HASH=ON is refused - the hash image is the proof that the board computes what the host computes and no board hash ca
+smpoff-cores-on | rc=1 |  | CMake Error at CMakeLists.txt:597 (message): R0542: AMINDS_SMP_CORES=ON needs AMINDS_SMP=ON - core 1 is released by the substrate (ADR-0080 D2.4). Type -DAMINDS_SMP=ON (or leave it out: it defaults to
+stale-dir (first without ROM, then with ROM, same directory) | rc=0 | R0542 cores: OFF

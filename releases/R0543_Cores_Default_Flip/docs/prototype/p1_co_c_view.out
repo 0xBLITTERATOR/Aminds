@@ -1,0 +1,13 @@
+# R0543 Gate 1 prototype: row (7d) on the flip tree (63c582c9 + the prototype edit of tests/check_component_observation.sh). First the C-view findings of row (17) listed by a trial print (R17, R16, R18, R17 (e), R19 in that order; the trial print is not in the row), then the whole check's PASS/FAIL lines for (7c) and (7d).
+  [PASS] (7c) R0541 (ADR-0080): in the ON configuration (AM_CORES, AM_CORES_CHECK, AM_CORES_SWITCH) R12, R14 and the rest of R13, R15 and R17 hold as written; their findings are exactly the 11 declared differences (the cell words written by explicit release stores - ring_w by the replay and init, ring_r by the release and init, ring_overflow 1u by the replay and 0u by init, replayed_serial last by the replay and the reset-only processing - the latch's read at the step's end, Paula through before the publication, the stall record's paula field, the cores entries' refusals from inside a callback, the mark's accessor am_denise_ring_mark reading the ring's two words as peek does); R0542 (ADR-0081 D17.4, A-Q2 (a)): all of row (17) in the cores view - R16 0, R19 0, R18 (c) and (e) 0 - holds but for exactly the declared list: R18 (a) 11 paths at 22 sites (the stall copies, the cores: block's an
+  [PASS] (7d) R0543 (ADR-0082): in image C's configuration (AM_CORES alone) row (17) - R16, R17, R18, R17 (e), R19 - finds exactly the C part of ADR-0081 D17.4: R17 x1 (the cores entries), R18 (a) x1 (2 paths at 3 sites, class (I): the step's and the status drain's stall copies and the quiesce), R18 (b) x2 (the one more &m->, the bare m to am_machine_cores_start); nothing the H, W and K images carry (the cores: block's counters, the field-end reads, the class switch, the skipped window call) is in the shipped inventory, and R16-R19's text is not edited
+  [INFO] C-view findings of row (17) (4):
+  [INFO]   - R17: draining is named outside the listed functions: src/machine/am_machine.c:am_machine_cores_start, src/machine/am_machine.c:am_machine_cores_stop
+  [INFO]   - R18 (a): a read through m-> whose statement is in neither class (a print, a comparison selecting a print, a printed loop local; or a baseline statement): bus.stall in 'am_cores_stall_t sr = m->bus.stall'; bus in 'if (am_bus_cores_quiesce(&m->bus) != AM_OK)'; bus.stall in 'am_cores_stall_t sr = m->bus.stall'
+  [INFO]   - R18 (b): &m-> occurs 4 time(s), 3 as the argument of am_cia_port_a_pin( or am_memory_load_rom( (the only two)
+  [INFO]   - R18 (b): m is passed bare to am_machine_cores_start, which is not a listed machine-facing call
+
+# the same check on the unmodified base tree (tree-head): the passes, to show the other results are unchanged
+19
+PASS lines on tree-head above; on tree-flip:
+20

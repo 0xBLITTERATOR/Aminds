@@ -1,0 +1,37 @@
+# R0543 Gate 1 prototype: the four frozen mutation runners run at 63c582c9 (the work tree, nothing edited), first lines only. Each fails its own unmutated baseline.
+
+== releases/R0535_Secondary_Release/tests/host/mutate_smp.sh
+=== R0535 mutants (scratch: <scratch> ===
+unmutated: structural rc 1 ['check-error']; unit rc 0 []
+ERROR: the unmutated tree must pass first
+Traceback (most recent call last):
+  File "<stdin>", line 7, in <module>
+ModuleNotFoundError: No module named 'r0542_frozen_view'
+(s) (G1,G1,G1), 2 status line(s), 0 latched W1
+  [PASS] T17: check_log_grammar.sh on t3's capture: grammar: r0535-unit: ON, 3 [SMP] line(s) (G1,G2,G1), 2 status line(s), 0 latched W1
+
+== releases/R0536_Barrier_Instrument/tests/host/mutate_smp_bar.sh
+=== R0536 mutation runner: 85 mutants (66 structural, 19 unit/live); scratch <scratch> live tests on (aarch64) ===
+ERROR: the unmutated copy fails the structural check: ['check-error']
+Traceback (most recent call last):
+  File "<stdin>", line 8, in <module>
+ModuleNotFoundError: No module named 'r0542_frozen_view'
+
+
+== releases/R0537_Line_Profile/tests/host/mutate_lprof.sh
+=== R0537 mutation runner: 63 mutants (50 structural, 13 unit/live); scratch <scratch> ===
+Traceback (most recent call last):
+  File "<stdin>", line 277, in <module>
+  File "<stdin>", line 33, in fresh
+  File "/usr/lib/python3.13/shutil.py", line 428, in copy
+    copyfile(src, dst, follow_symlinks=follow_symlinks)
+    ~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.13/shutil.py", line 260, in copyfile
+
+== releases/R0539_SMP_Flip/tests/host/mutate_flip.sh
+=== R0539 mutation runner: 93 mutants (scratch <scratch> ===
+ERROR: the unmutated copy fails the check (every part run): ['check-error']
+Traceback (most recent call last):
+  File "<stdin>", line 6, in <module>
+ModuleNotFoundError: No module named 'r0542_frozen_view'
+

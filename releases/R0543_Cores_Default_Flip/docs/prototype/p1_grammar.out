@@ -1,0 +1,14 @@
+# R0543 Gate 1 prototype: the two existing capture-grammar checkers on a REAL S capture (R0540's 02-f-sota.log, today's image) and on a SYNTHETIC F capture made from it by sed: banner ' smp-cores=on' added, wk=<n>/2/1 -> wk=1000/2/1. Console text only.
+--- tests/check_cores_log_grammar.sh (R0542), real S capture
+  [NOTE] picocom trailer removed (not board output): 3 lines
+  [PASS] cores grammar: r0540-bench-f: OFF, 37 status line(s)
+--- tests/check_cores_log_grammar.sh (R0542), synthetic F capture
+  [NOTE] picocom trailer removed (not board output): 3 lines
+  [PASS] cores grammar: r0540-bench-f: cores image C, 37 status line(s)
+--- releases/R0539_SMP_Flip/tests/host/check_flip_grammar.sh, real S capture
+  [PASS] grammar: r0540-bench-f: DEFAULT, 1 G6, 37 status line(s), 0 latched W1
+--- releases/R0539_SMP_Flip/tests/host/check_flip_grammar.sh, synthetic F capture
+  [PASS] grammar: r0540-bench-f: DEFAULT, 1 G6, 37 status line(s), 0 latched W1
+--- a synthetic F capture with a cores: block appended to one status line (image C must refuse it)
+  [FAIL] line 94: a cores: field in image C (smp-cores=on and none of board-hash=on, cores-fw=on, cores-k=on)
+  [NOTE] picocom trailer removed (not board output): 3 lines

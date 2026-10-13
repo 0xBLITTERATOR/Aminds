@@ -1,0 +1,8 @@
+== tests/check_smp_flip.sh rc=0 PASS=10 FAIL=0 SKIP=0
+== tests/check_smp_release.sh rc=0 PASS=30 FAIL=0 SKIP=0
+== tests/check_smp_barrier.sh rc=0 PASS=19 FAIL=0 SKIP=1
+== tests/check_board_hash.sh rc=0 PASS=13 FAIL=0 SKIP=0
+== tests/check_component_observation.sh rc=0 PASS=20 FAIL=0 SKIP=0
+== tests/check_substrate_probe.sh rc=0 PASS=19 FAIL=0 SKIP=0
+== tests/check_cores_structure.sh rc=0 PASS=10 FAIL=0 SKIP=0
+== releases/R0542_Denise_Core1_Board/tests/host/check_cores_options.sh rc=0 PASS=21 FAIL=0 SKIP=0

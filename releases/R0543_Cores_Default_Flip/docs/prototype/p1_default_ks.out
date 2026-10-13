@@ -1,0 +1,9 @@
+A rc=0 R0542 cores: ON 919784 c484150af4eb0480 elf 2875ac2e0446b1f8
+B rc=0 R0542 cores: ON 919784 c484150af4eb0480 elf 2875ac2e0446b1f8
+C0 rc=0 R0542 cores: OFF 913140 7345c88de65ae4d7 elf d648d395e1270c83
+D rc=0 R0542 cores: OFF 913140 7345c88de65ae4d7 elf d648d395e1270c83
+cmp A B kernel8.img identical
+cmp A B aminds_rpi4_boot.elf identical
+cmp C0 D kernel8.img identical
+cmp C0 D aminds_rpi4_boot.elf identical
+A differs from C0 (as expected)

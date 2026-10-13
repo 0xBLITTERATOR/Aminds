@@ -1,0 +1,19 @@
+m0_unmutated: 7c=PASS 7d=PASS 
+m1_widen_cores_block: 7c=PASS 7d=FAIL 
+       [FAIL] (7d) an undeclared R18 (a) read in the C view: bus.fqw in 'o.fqw = m->bus.fqw' (1 site(s)); an undeclared R18 (a) read in the C view: bus.fqw_t in 'o.fqt = m->bus.fqw_t' (1 site(s)); an undeclared R18 (a) read in the C view: bus.mw in 'o.mw = m->bus.mw' (1 site(s)); an undeclared R18 (a) read in the C view: bus.mw_t in 
+m2_new_read_under_AM_CORES: 7c=FAIL 7d=FAIL 
+       [FAIL] (7d) an undeclared R18 (a) read in the C view: bus.den_serial in 'unsigned long zz = m->bus.den_serial' (1 site(s))
+m3_quiesce_guard_narrowed: 7c=PASS 7d=FAIL 
+       [FAIL] (7d) a declared difference of row (17) is gone from the C view (remove it from the list): R18 (b): &m-> occurs 4 time(s), 3 as the argument of am_cia_port_a_pin( or am_memory_load_rom( (the only two); R18 (a) in the C view: bus in 'if (am_bus_cores_quiesce(&m->bus) != AM_OK)' at 0 site(s), declared 1 (ADR-0080 D3.5 (2) 
+m4_new_bare_m_call: 7c=FAIL 7d=FAIL 
+       [FAIL] (7d) an undeclared finding of row (17) in the C view: R18 (b): m is passed bare to am_machine_cores_peek, am_machine_cores_start, which is not a listed machine-facing call; a declared difference of row (17) is gone from the C view (remove it from the list): R18 (b): m is passed bare to am_machine_cores_start, which is n
+m5_window_skip_in_C: 7c=PASS 7d=FAIL 
+       [FAIL] (7d) an undeclared finding of row (17) in the C view: R17 (e) (2): src/hal/rpi4/main.c calls guest_set_present_window( at [none], want exactly one call; an undeclared finding of row (17) in the C view: R17 (e) (2):  guest_set_present_window call does not take AM_CHIPSET_PAL_STD_WINDOW_FIRST_LINE, _LINES, _FIRST_PERIOD, 
+m6_view_has_switch: 7c=PASS 7d=FAIL 
+       [FAIL] (7d) an undeclared finding of row (17) in the C view: R17: draining is named outside the listed functions: src/machine/am_machine.c:am_machine_cores_set_class, src/machine/am_machine.c:am_machine_cores_start, src/machine/am_machine.c:am_machine_cores_stop; an undeclared finding of row (17) in the C view: R18 (b): m is p
+m7_view_has_framehash: 7c=PASS 7d=FAIL 
+       [FAIL] (7d) an undeclared finding of row (17) in the C view: R17 (e) (2): src/hal/rpi4/main.c calls guest_set_present_window( at [none], want exactly one call; an undeclared finding of row (17) in the C view: R17 (e) (2):  guest_set_present_window call does not take AM_CHIPSET_PAL_STD_WINDOW_FIRST_LINE, _LINES, _FIRST_PERIOD, 
+m8_view_empty: 7c=PASS 7d=FAIL 
+       [FAIL] (7d) a declared difference of row (17) is gone from the C view (remove it from the list): R17: draining is named outside the listed functions: src/machine/am_machine.c:am_machine_cores_start, src/machine/am_machine.c:am_machine_cores_stop; a declared difference of row (17) is gone from the C view (remove it from the lis
+m9_declared_item_removed: 7c=PASS 7d=FAIL 
+       [FAIL] (7d) an undeclared R18 (a) read in the C view: bus in 'if (am_bus_cores_quiesce(&m->bus) != AM_OK)' (1 site(s)); R18 (a) in the C view: bus in 'if (am_bus_cores_quiesce_X(&m->bus) != AM_OK)' at 0 site(s), declared 1 (ADR-0080 D3.5 (2) and D15.6: the drain behind the status print's colour[0] read (Amends row 25))

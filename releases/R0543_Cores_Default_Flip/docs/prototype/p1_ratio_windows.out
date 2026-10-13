@@ -1,0 +1,6 @@
+# R0543 Gate 1: the valid-stop windows of R0540's captures of today's image (the shipped machine, no cores), console text only. ratio per status line, 30 <= t <= stop; T_S = 96,450 * 100 / ratio (ratio 100 = the bar T 96,450). Before the pmu:/throttled filter the rule applies.
+State of the Art windows=31  ratio<100: 28  min=80  median=82  max=103   T_S(min)=120562   saving needed for ratio>=99 at the worst window: 19.2 %
+Capricorn One    windows=36  ratio<100: 12  min=76  median=100.0  max=128   T_S(min)=126908   saving needed for ratio>=99 at the worst window: 23.2 %
+Workbench 1.3    windows=35  ratio<100: 35  min=89  median=93  max=94   T_S(min)=108371   saving needed for ratio>=99 at the worst window: 10.1 %
+# ratio >= 99 needs T <= 96,450 * 100 / 99 = 97424.2 cycles a line
+# K (R0542 sitting (c), Capricorn One t=185-200, eight windows): T_P 77,609-80,625, T_S 123,636-127,517; saving 1 - 80,625/123,636 = 34.8 % (least favourable pairing), 1 - 80,625/127,300 = 36.7 % (the report's 37 %)

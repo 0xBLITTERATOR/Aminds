@@ -1,0 +1,29 @@
+# R0543 Gate 1 prototype: the amended .bss rule of tools/check_rpi4_boot_image.sh. The ELFs are the scratch builds b-A (the flip tree's default Kickstart image = C) and b-C0 (the base tree's default = today's ks); the doctored cases use the script's RPI4_NM hook with the fake_nm_*.sh wrappers (they rewrite one nm -S line).
+== amended check on b-A (C)
+  [PASS] kernel8.img is 919784 bytes (sane range for this Release's own minimal scope)
+=== Checking .bss size (R0374) ===
+  __bss_start=0x00000000001608e8  __bss_end=0x0000000000a082c0  size=9075160 bytes
+  [PASS] .bss is 9075160 bytes (g_machine 5060736; bound [5060736, 11963312) ) - the machine instance and the dispatch index are linked
+  [PASS] both __bss_start and __bss_end are 8-byte aligned - bss_clear_loop can neither overrun nor under-clear
+  [PASS] _stack_top is above __bss_end and inside RAM
+PASS lines: 41, FAIL lines: 0
+== amended check on b-C0 (ks)
+  [PASS] kernel8.img is 913140 bytes (sane range for this Release's own minimal scope)
+=== Checking .bss size (R0374) ===
+  __bss_start=0x000000000015eef8  __bss_end=0x000000000069d6c0  size=5498824 bytes
+  [PASS] .bss is 5498824 bytes (g_machine 1486032; bound [1486032, 8388608) ) - the machine instance and the dispatch index are linked
+  [PASS] both __bss_start and __bss_end are 8-byte aligned - bss_clear_loop can neither overrun nor under-clear
+  [PASS] _stack_top is above __bss_end and inside RAM
+PASS lines: 41, FAIL lines: 0
+== the UNAMENDED check (base tree's script) on C
+  [FAIL] .bss is 9075160 bytes - expected roughly 1.4 MiB; is g_machine actually linked?
+== doctored: ks with g_machine claimed 8 MiB
+  [FAIL] .bss is 5498824 bytes - expected [8388608, 15291184) for a g_machine of 8388608 bytes; is g_machine actually linked?
+== doctored: ks with g_machine absent
+  [FAIL] g_machine (or its LTO-renamed g_machine.*) not found with a size in the ELF - the .bss bound cannot be derived
+== doctored: C with g_machine claimed the OFF size
+  [FAIL] .bss is 9075160 bytes - expected [1486032, 8388608) for a g_machine of 1486032 bytes; is g_machine actually linked?
+== nm -S g_machine
+0000000000525f80 00000000004d3880 B g_machine.lto_priv.0
+000000000027a0b0 000000000016acd0 B g_machine.lto_priv.0
+== sizes of kernel8.img: C 919784, ks 913140; the check's limit 1048576
