@@ -107,6 +107,7 @@ if run CD2; then
     # label | expect (ON, OFF or REFUSED:<message>) | arguments
     while IFS='|' read -r lab exp args; do
         [ -n "${lab}" ] || continue
+        if [ -n "${CD2_ONLY:-}" ]; then case " ${CD2_ONLY} " in *" ${lab} "*) ;; *) continue;; esac; fi
         N=$((N + 1))
         # shellcheck disable=SC2086
         cfg_one ${args//@R@/${ROM}}
@@ -149,11 +150,13 @@ W-nocores-flag|REFUSED:${R0535H}|-DAMINDS_KICKSTART_ROM=@R@ -DAMINDS_BOARD_HASH=
 smpoff-cores-on|REFUSED:R0542: AMINDS_SMP_CORES=ON needs AMINDS_SMP=ON|-DAMINDS_SMP=OFF -DAMINDS_SMP_CORES=ON -DAMINDS_KICKSTART_ROM=@R@
 TABLE
     # the stale directory: first configure without the ROM, second with it, the same directory (CMake caches the option: D2's trap)
+    if [ -z "${CD2_ONLY:-}" ] || case " ${CD2_ONLY} " in *" stale-dir "*) true;; *) false;; esac; then
     N=$((N + 1)); rm -rf "${X}/s"
     cmake -B "${X}/s" -S "${ROOT}/src/hal/rpi4" -DCMAKE_TOOLCHAIN_FILE="${ROOT}/tools/rpi4-baremetal.toolchain.cmake" -DAMINDS_IMAGE_NAME=r0543-cd > "${X}/s1.log" 2>&1
     cmake -B "${X}/s" -S "${ROOT}/src/hal/rpi4" -DAMINDS_KICKSTART_ROM="${ROM}" > "${X}/s2.log" 2>&1; SRC=$?
     STOK=$(grep -o 'R0542 cores: [A-Z]*' "${X}/s2.log" | head -1)
     if [ "${SRC}" -ne 0 ] || [ "${STOK}" != "R0542 cores: OFF" ]; then BADN=$((BADN + 1)); BADL="${BADL} stale-dir(rc ${SRC}; '${STOK}', want OFF)"; fi
+    fi
     if [ "${BADN}" -eq 0 ]; then rule CD2 ok "${N} configurations (32 + the stale-directory row) configured as declared: the same seven refused with the same messages, nine ON (the shipped configuration in four spellings and H, W, K, C-explicit... as SPEC 2.3), the rest OFF, the stale directory stays OFF"
     else rule CD2 bad "${BADN} of ${N} configurations differ from SPEC 2.3:${BADL}"; fi
     fi
@@ -163,44 +166,49 @@ fi
 if { run CD3 || run CD6; } && [ "${CD_SKIP_RUN:-}" != build ]; then
     if [ ! -f "${ROM}" ]; then rule CD3 bad "the Kickstart ROM is required and not present (read in place): ${ROM}"; else
         TCF="${ROOT}/tools/rpi4-baremetal.toolchain.cmake"
+        BD="${X}"
+        if [ -n "${CD_PREBUILT:-}" ]; then   # the mutation runner builds the two images once from the unmutated tree and reuses them for the mutants that edit only a script
+            BD="${CD_PREBUILT}"
+        else
         for v in on off; do
             A=""; [ "${v}" = off ] && A="-DAMINDS_SMP_CORES=OFF"
             rm -rf "${X}/b-${v}"
             cmake -B "${X}/b-${v}" -S "${ROOT}/src/hal/rpi4" -DCMAKE_TOOLCHAIN_FILE="${TCF}" -DAMINDS_IMAGE_NAME=r0543-cd -DAMINDS_KICKSTART_ROM="${ROM}" ${A} > "${X}/b-${v}.cfg" 2>&1 && \
             cmake --build "${X}/b-${v}" -j4 > "${X}/b-${v}.log" 2>&1 || { echo "  [FAIL] CD3: the ${v} build failed (${X}/b-${v}.log)"; tail -3 "${X}/b-${v}.log"; FAIL=1; }
         done
+        fi
         if run CD3; then
             ok=1; why=""
-            grep -q '^AMINDS_SMP_CORES:BOOL=ON$' "${X}/b-on/CMakeCache.txt" 2>/dev/null || { ok=0; why="${why} cache(on)"; }
-            grep -q '^AMINDS_SMP_CORES:BOOL=OFF$' "${X}/b-off/CMakeCache.txt" 2>/dev/null || { ok=0; why="${why} cache(off)"; }
-            grep -qa -- ' smp-cores=on' "${X}/b-on/kernel8.img" 2>/dev/null || { ok=0; why="${why} token(on)"; }
+            grep -q '^AMINDS_SMP_CORES:BOOL=ON$' "${BD}/b-on/CMakeCache.txt" 2>/dev/null || { ok=0; why="${why} cache(on)"; }
+            grep -q '^AMINDS_SMP_CORES:BOOL=OFF$' "${BD}/b-off/CMakeCache.txt" 2>/dev/null || { ok=0; why="${why} cache(off)"; }
+            grep -qa -- ' smp-cores=on' "${BD}/b-on/kernel8.img" 2>/dev/null || { ok=0; why="${why} token(on)"; }
             for t in ' cores-k=on' ' cores-fw=on' 'board-hash=on'; do
-                grep -qa -- "${t}" "${X}/b-on/kernel8.img" 2>/dev/null && { ok=0; why="${why} on-has(${t})"; }
-                grep -qa -- "${t}" "${X}/b-off/kernel8.img" 2>/dev/null && { ok=0; why="${why} off-has(${t})"; }
+                grep -qa -- "${t}" "${BD}/b-on/kernel8.img" 2>/dev/null && { ok=0; why="${why} on-has(${t})"; }
+                grep -qa -- "${t}" "${BD}/b-off/kernel8.img" 2>/dev/null && { ok=0; why="${why} off-has(${t})"; }
             done
-            grep -qa -- ' smp-cores=on' "${X}/b-off/kernel8.img" 2>/dev/null && { ok=0; why="${why} off-has(smp-cores)"; }
-            grep -q 'R0542 cores: ON' "${X}/b-on.cfg" && grep -q 'R0542 cores: OFF' "${X}/b-off.cfg" || { ok=0; why="${why} witness(configure line)"; }
-            if [ "${ok}" = 1 ]; then rule CD3 ok "a Kickstart configure with no cores option and built: the cache holds AMINDS_SMP_CORES:BOOL=ON, the configure line reads R0542 cores: ON, kernel8.img ($(stat -c %s "${X}/b-on/kernel8.img") bytes) holds ' smp-cores=on' and none of ' cores-k=on', ' cores-fw=on', 'board-hash=on'; the same tree with -DAMINDS_SMP_CORES=OFF ($(stat -c %s "${X}/b-off/kernel8.img") bytes) holds none of them"
+            grep -qa -- ' smp-cores=on' "${BD}/b-off/kernel8.img" 2>/dev/null && { ok=0; why="${why} off-has(smp-cores)"; }
+            grep -q 'R0542 cores: ON' "${BD}/b-on.cfg" && grep -q 'R0542 cores: OFF' "${BD}/b-off.cfg" || { ok=0; why="${why} witness(configure line)"; }
+            if [ "${ok}" = 1 ]; then rule CD3 ok "a Kickstart configure with no cores option and built: the cache holds AMINDS_SMP_CORES:BOOL=ON, the configure line reads R0542 cores: ON, kernel8.img ($(stat -c %s "${BD}/b-on/kernel8.img") bytes) holds ' smp-cores=on' and none of ' cores-k=on', ' cores-fw=on', 'board-hash=on'; the same tree with -DAMINDS_SMP_CORES=OFF ($(stat -c %s "${BD}/b-off/kernel8.img") bytes) holds none of them"
             else rule CD3 bad "the built default is not as declared:${why}"; fi
         fi
         if run CD6; then
             BI="${ROOT}/tools/check_rpi4_boot_image.sh"; ok=1; why=""
             for v in on off; do
-                bash "${BI}" "${X}/b-${v}/aminds_rpi4_boot.elf" "${X}/b-${v}/kernel8.img" > "${X}/bi-${v}.out" 2>&1; birc=$?
-                if [ "${birc}" -eq 0 ] && ! grep -q '\[FAIL\]' "${X}/bi-${v}.out" && grep -q '\[PASS\] \.bss is' "${X}/bi-${v}.out"; then :; else ok=0; why="${why} ${v}-image-fails(rc ${birc})"; fi
+                bash "${BI}" "${BD}/b-${v}/aminds_rpi4_boot.elf" "${BD}/b-${v}/kernel8.img" > "${X}/bi-${v}.out" 2>&1; birc=$?
+                if [ "${birc}" -eq 0 ] && ! grep -q '\[FAIL\]' "${X}/bi-${v}.out" && grep -q '\[PASS\] \.bss is' "${X}/bi-${v}.out"; then :; else ok=0; why="${why} ${v}-image-fails(rc ${birc}: $(grep -m1 '\[FAIL\]' "${X}/bi-${v}.out" | cut -c1-120))"; fi
             done
             L1=$(grep -h '\.bss is' "${X}/bi-on.out" | sed 's/^ *\[PASS\] //'); L2=$(grep -h '\.bss is' "${X}/bi-off.out" | sed 's/^ *\[PASS\] //')
             # three doctored nm wrappers (the script's RPI4_NM hook): each rewrites one nm -S line
-            NMB="${TCB}/aarch64-none-elf-nm"; GON=$("${NMB}" -S "${X}/b-on/aminds_rpi4_boot.elf" | awk '$4 ~ /^g_machine/ {print $2; exit}')
-            GOFF=$("${NMB}" -S "${X}/b-off/aminds_rpi4_boot.elf" | awk '$4 ~ /^g_machine/ {print $2; exit}')
+            NMB="${TCB}/aarch64-none-elf-nm"; GON=$("${NMB}" -S "${BD}/b-on/aminds_rpi4_boot.elf" | awk '$4 ~ /^g_machine/ {print $2; exit}')
+            GOFF=$("${NMB}" -S "${BD}/b-off/aminds_rpi4_boot.elf" | awk '$4 ~ /^g_machine/ {print $2; exit}')
             printf '#!/usr/bin/env bash\n%s "$@" | sed "s/%s B g_machine/0000000000800000 B g_machine/"\n' "${NMB}" "${GOFF}" > "${X}/nm_big.sh"
             printf '#!/usr/bin/env bash\n%s "$@" | sed "s/ g_machine/ g_mach1ne/"\n' "${NMB}" > "${X}/nm_none.sh"
             printf '#!/usr/bin/env bash\n%s "$@" | sed "s/%s B g_machine/%s B g_machine/"\n' "${NMB}" "${GON}" "${GOFF}" > "${X}/nm_small.sh"
             chmod +x "${X}"/nm_*.sh
             dok=1
-            RPI4_NM="${X}/nm_big.sh"   bash "${BI}" "${X}/b-off/aminds_rpi4_boot.elf" "${X}/b-off/kernel8.img" 2>&1 | grep -q '\[FAIL\] \.bss is' || { dok=0; why="${why} doctored(ks, g_machine claimed 8 MiB) not refused"; }
-            RPI4_NM="${X}/nm_none.sh"  bash "${BI}" "${X}/b-off/aminds_rpi4_boot.elf" "${X}/b-off/kernel8.img" 2>&1 | grep -q '\[FAIL\] g_machine' || { dok=0; why="${why} doctored(g_machine absent) not refused"; }
-            RPI4_NM="${X}/nm_small.sh" bash "${BI}" "${X}/b-on/aminds_rpi4_boot.elf" "${X}/b-on/kernel8.img" 2>&1 | grep -q '\[FAIL\] \.bss is' || { dok=0; why="${why} doctored(C, g_machine claimed the OFF size) not refused"; }
+            RPI4_NM="${X}/nm_big.sh"   bash "${BI}" "${BD}/b-off/aminds_rpi4_boot.elf" "${BD}/b-off/kernel8.img" 2>&1 | grep -q '\[FAIL\] \.bss is' || { dok=0; why="${why} doctored(ks, g_machine claimed 8 MiB) not refused"; }
+            RPI4_NM="${X}/nm_none.sh"  bash "${BI}" "${BD}/b-off/aminds_rpi4_boot.elf" "${BD}/b-off/kernel8.img" 2>&1 | grep -q '\[FAIL\] g_machine' || { dok=0; why="${why} doctored(g_machine absent) not refused"; }
+            RPI4_NM="${X}/nm_small.sh" bash "${BI}" "${BD}/b-on/aminds_rpi4_boot.elf" "${BD}/b-on/kernel8.img" 2>&1 | grep -q '\[FAIL\] \.bss is' || { dok=0; why="${why} doctored(C, g_machine claimed the OFF size) not refused"; }
             [ "${dok}" = 1 ] || ok=0
             if [ "${ok}" = 1 ]; then rule CD6 ok "tools/check_rpi4_boot_image.sh passes on the shipped image C (${L1}) and on the OFF image (${L2}) and FAILS on the three doctored nm cases (g_machine claimed 8 MiB, g_machine absent, C with the OFF size)"
             else rule CD6 bad "the boot-image check's .bss rule:${why}"; fi

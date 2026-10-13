@@ -45,6 +45,12 @@ def fresh():
     # R0539 (ADR-0078 D7.5 / Gate 2 C5, RATIFIED by Francesco 2026-10-10, "A-Q1: sì; C1 a; C8 ramo"): the scratch tree carries R0539's declared
     # hunks, or unflip() returns the file itself and R8 compares the hunk-bearing boot.S with the base (the unmutated copy would fail)
     shutil.copytree(os.path.join(ROOT, DECLDIR), os.path.join(T, DECLDIR))
+    # [Amended by ADR-0082 (R0543), RATIFIED by Francesco 2026-10-13 ("R0543: S1 a; S2 b; S3 sì; S4 MonkIsla_orig; S5 sì in blocco."), A-Q2 (b) = S2 (b): the baseline copies. Since R0542 the pins this runner's
+    # check reads go through the pre-R0542 view (tests/r0542_frozen_view.py, R0542's declared patches) and since R0543 through a third layer (R0543's declared
+    # patch); the module and the two declared directories are copied here (without them: ModuleNotFoundError: r0542_frozen_view). Nothing else of fresh() changes.
+    shutil.copy(os.path.join(ROOT, "tests/r0542_frozen_view.py"), os.path.join(T, "tests/r0542_frozen_view.py"))
+    for _d in ("releases/R0542_Denise_Core1_Board/tests/host/declared", "releases/R0543_Cores_Default_Flip/tests/host/declared"):
+        shutil.copytree(os.path.join(ROOT, _d), os.path.join(T, _d))
 
 
 def edit(path, old, new, count=1):
@@ -201,7 +207,10 @@ def mutants():
     OPT = 'default ON since R0539 (ADR-0078 D1): release cores 1-3 into an idle loop with their own stacks, vectors and FP/SIMD, and enable core 0\'s FP/SIMD (OFF = the pre-R0539 images, byte for byte; the hash and probe images need OFF)" ON)'
     m("M55", lambda: edit(CM, OPT, OPT[:-3] + 'OFF)'), "R18", "R24run,R25run")                              # the option's default flipped back to OFF
     m("M56", lambda: edit(CM, ". R0539: AMINDS_SMP defaults to ON - build the probe image with -DAMINDS_SMP=OFF", ""), "R18", "R24run,R25run")   # the probe message loses its instruction
-    m("M57", lambda: edit(CM, '    if(AMINDS_SMP)\n        message(FATAL_ERROR "R0535: AMINDS_SMP=ON with AMINDS_BOARD_HASH=ON is refused - the hash image is the proof that the board computes what the host computes and no board hash capture with the substrate exists (ADR-0078 D2). R0539: AMINDS_SMP defaults to ON - build the hash image with -DAMINDS_SMP=OFF")\n    endif()\n', ""),
+    # [Amended by ADR-0082 (R0543), RATIFIED by Francesco 2026-10-13 ("R0543: S1 a; S2 b; S3 sì; S4 MonkIsla_orig; S5 sì in blocco."), A-Q2 (b): the anchor of M57 was stale since R0542 lifted the hash refusal's condition
+    # (ADR-0081 D6.3) to `if(AMINDS_SMP AND NOT AMINDS_SMP_CORES)`; the text follows the file as it is today, the mutant is the same (the hash refusal deleted). Previous line kept:
+    # m("M57", lambda: edit(CM, '    if(AMINDS_SMP)\n        message(FATAL_ERROR "R0535: AMINDS_SMP=ON with AMINDS_BOARD_HASH=ON is refused - the hash image is the proof that the board computes what the host computes and no board hash capture with the substrate exists (ADR-0078 D2). R0539: AMINDS_SMP defaults to ON - build the hash image with -DAMINDS_SMP=OFF")\n    endif()\n', ""),
+    m("M57", lambda: edit(CM, '    if(AMINDS_SMP AND NOT AMINDS_SMP_CORES)\n        message(FATAL_ERROR "R0535: AMINDS_SMP=ON with AMINDS_BOARD_HASH=ON is refused - the hash image is the proof that the board computes what the host computes and no board hash capture with the substrate exists (ADR-0078 D2). R0539: AMINDS_SMP defaults to ON - build the hash image with -DAMINDS_SMP=OFF")\n    endif()\n', ""),
       "R18", "R24run,R25run")                                                                               # the hash refusal deleted
     m("M58", lambda: edit(CM, "if(AMINDS_SMP AND AMINDS_SUBSTRATE_PROBE)", "if(AMINDS_SUBSTRATE_PROBE)"), "R18", "R24run,R25run")   # the probe refusal unconditional: the explicit-OFF configure fails
     m("M59", lambda: edit(C, "    (void)smp_rd_fpcr();", "    (void)&smp_rd_fpcr;"), "T15")                              # core0_vectors without the fpcr read (T15 fails)

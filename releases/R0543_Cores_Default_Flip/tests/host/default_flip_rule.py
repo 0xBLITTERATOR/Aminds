@@ -785,6 +785,9 @@ def selftest():
         if not cond:
             fails.append(name + (": " + detail if detail else ""))
             print("  [FAIL] " + name + (": " + detail if detail else ""))
+            if os.environ.get("DFR_FAILFAST"):          # the mutation runner: the first failed case is the kill
+                print("%d case(s), %d failed (stopped at the first: DFR_FAILFAST)" % (n[0], len(fails)))
+                sys.exit(1)
         else:
             print("  [PASS] " + name)
 

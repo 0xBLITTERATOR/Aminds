@@ -56,6 +56,12 @@ def fresh():
     # R0539 (ADR-0078 D7.5 / Gate 2 C5, RATIFIED by Francesco 2026-10-10, "A-Q1: sì; C1 a; C8 ramo"): the scratch tree carries R0539's declared hunks,
     # or unflip() returns the file itself and B11/B12 compare the hunk-bearing files with the base (the unmutated copy would fail)
     shutil.copytree(os.path.join(ROOT, DECLDIR), os.path.join(T, DECLDIR))
+    # [Amended by ADR-0082 (R0543), RATIFIED by Francesco 2026-10-13 ("R0543: S1 a; S2 b; S3 sì; S4 MonkIsla_orig; S5 sì in blocco."), A-Q2 (b) = S2 (b): the baseline copies. Since R0542 the pins this runner's
+    # check reads go through the pre-R0542 view (tests/r0542_frozen_view.py, R0542's declared patches) and since R0543 through a third layer (R0543's declared
+    # patch); the module and the two declared directories are copied here (without them: ModuleNotFoundError: r0542_frozen_view). Nothing else of fresh() changes.
+    shutil.copy(os.path.join(ROOT, "tests/r0542_frozen_view.py"), os.path.join(T, "tests/r0542_frozen_view.py"))
+    for _d in ("releases/R0542_Denise_Core1_Board/tests/host/declared", "releases/R0543_Cores_Default_Flip/tests/host/declared"):
+        shutil.copytree(os.path.join(ROOT, _d), os.path.join(T, _d))
 
 
 def edit(path, old, new, count=1):
@@ -171,7 +177,12 @@ mk("M51", "S", "B6", lambda: edit(S, "static __attribute__((noinline, noclone)) 
 mk("M21", "S", "B7", lambda: edit(S, HOOK_ANCHOR, "    if (!g_bar.b_on) {\n        return;\n    }\n    __atomic_fetch_add(&g_bar.dead, 1u, __ATOMIC_SEQ_CST);\n    cls = k_sched"))
 mk("M22", "S", "B7", lambda: edit(S, HOOK_ANCHOR, "    if (!g_bar.b_on) {\n        return;\n    }\n    (void)__atomic_exchange_n(&g_bar.dead, 0u, __ATOMIC_SEQ_CST);\n    cls = k_sched"))
 mk("M23", "S", "B8", lambda: edit(S, HOOK_ANCHOR, "    if (!g_bar.b_on) {\n        return;\n    }\n    { uint64_t v_; __asm__ volatile(\"mrs %0, pmccntr_el0\" : \"=r\"(v_)); (void)v_; }\n    cls = k_sched"))
-mk("M24", "S", "B8", lambda: edit(PC, '"isb\\n\\tmrs %0, pmccntr_el0\\n\\tisb"', '"mrs %0, pmccntr_el0\\n\\tisb"'))
+# [Amended by ADR-0082 (R0543), RATIFIED by Francesco 2026-10-13 ("R0543: S1 a; S2 b; S3 sì; S4 MonkIsla_orig; S5 sì in blocco."), A-Q2 (b): the anchor was found twice since R0542 added the K image's own copy of
+# am_pmu_rpi4_cycles_sync (under AM_CORES_SWITCH); the mutant targets the barrier image's copy, so the anchor now carries the comment that precedes that copy alone
+# ("Compiled only under AMINDS_SMP_BARRIER; every PMU access stays here. */" and the function head). The mutant itself is unchanged. Previous line kept:
+#   mk("M24", "S", "B8", lambda: edit(PC, '"isb\\n\\tmrs %0, pmccntr_el0\\n\\tisb"', '"mrs %0, pmccntr_el0\\n\\tisb"'))
+_M24 = 'Compiled only under AMINDS_SMP_BARRIER; every PMU access stays here. */\nuint64_t am_pmu_rpi4_cycles_sync(void)\n{\n    uint64_t v;\n\n    __asm__ volatile('
+mk("M24", "S", "B8", lambda: edit(PC, _M24 + '"isb\\n\\tmrs %0, pmccntr_el0\\n\\tisb"', _M24 + '"mrs %0, pmccntr_el0\\n\\tisb"'))
 
 
 def m25():
