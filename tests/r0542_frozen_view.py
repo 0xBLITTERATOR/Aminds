@@ -14,6 +14,12 @@
 #       the refusals, the lift of refusal (11)) and tests/check_smp_release.sh (R4, R8, R13-R15, R18 amended) - in
 #       releases/R0542_Denise_Core1_Board/tests/host/declared/, each pinned below by its sha256 and reverse-applied with zero fuzz: a later
 #       edit of either file fails the checks that pin it until its patch is re-cut and the pin reviewed here (R0539's F3 discipline).
+#
+# [Annotated by ADR-0082 (R0543), RATIFIED by Francesco 2026-10-13 ("R0543: S1 a; S2 b; S3 sì; S4 MonkIsla_orig; S5 sì in blocco."), D4 and SPEC 3.1 (S3 = sì): a THIRD LAYER in this module.
+# pre_r0542 now takes R0543's declared patch off first, for the one file it edits (src/hal/rpi4/CMakeLists.txt: the computed default of
+# AMINDS_SMP_CORES), in releases/R0543_Cores_Default_Flip/tests/host/declared/, pinned below by its sha256 (R0543_DECLARED) and
+# reverse-applied with zero fuzz; the file then goes through R0542's declared patch (above) as before. The chain for the file is: current ->
+# R0543's patch off -> R0542's patch off -> (the callers' own R0539 steps). No caller changes. The text above is not removed.]
 import hashlib, os, re, subprocess, tempfile
 
 DECLARED = {   # rel path -> sha256 of releases/R0542_Denise_Core1_Board/tests/host/declared/<rel with / as __>.patch
@@ -91,8 +97,32 @@ def undo_declared(root, rel, data):
         subprocess.run(["rm", "-rf", d])
 
 
+R0543_DECLARED = {   # R0543 (ADR-0082 D4): rel path -> sha256 of releases/R0543_Cores_Default_Flip/tests/host/declared/<rel with / as __>.patch
+    "src/hal/rpi4/CMakeLists.txt": "ac36a0411120348c187aadf7624eb95fec0174694be50dd43f14664d71e786d9",
+}
+
+
+def undo_r0543(root, rel, data):
+    """R0543's declared patch (the computed default of AMINDS_SMP_CORES) reverse-applied with zero fuzz, or None (missing, pin wrong, or no fit)."""
+    pf = os.path.join(root, "releases/R0543_Cores_Default_Flip/tests/host/declared", rel.replace("/", "__") + ".patch")
+    if not os.path.exists(pf) or hashlib.sha256(open(pf, "rb").read()).hexdigest() != R0543_DECLARED[rel]:
+        return None
+    d = tempfile.mkdtemp(prefix="r0543_undo.")
+    try:
+        cur = os.path.join(d, "cur"); out = os.path.join(d, "out")
+        open(cur, "wb").write(data)
+        r = subprocess.run(["patch", "-R", "-F", "0", "-s", "-f", "-o", out, cur, pf], capture_output=True)
+        return open(out, "rb").read() if r.returncode == 0 else None
+    finally:
+        subprocess.run(["rm", "-rf", d])
+
+
 def pre_r0542(root, rel, data):
-    """the file's bytes as they were before R0542 (bytes in, bytes or None out)."""
+    """the file's bytes as they were before R0542 (bytes in, bytes or None out); [Annotated by ADR-0082 (R0543)] R0543's declared patch, where it has one, comes off first (the third layer)."""
+    if rel in R0543_DECLARED:
+        data = undo_r0543(root, rel, data)
+        if data is None:
+            return None
     if rel in DECLARED:
         return undo_declared(root, rel, data)
     t = data.decode("utf-8", errors="surrogateescape")

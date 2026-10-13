@@ -519,9 +519,65 @@ my %FILE;   # path -> { raw, str (comments gone), code (no pp), st => [statement
 # base's - rows (1)-(17) read it, unchanged; ON (AM_CORES, AM_CORES_CHECK and AM_CORES_SWITCH all defined; $CORES_ON 1) is read by row
 # (7c), which runs R12, R13, R14, R15 and R17 again and requires their findings to be EXACTLY the declared differences of the cores
 # schedule, each named with its decision. A finding that is not declared, or a declared one that is gone, fails (7c).
+# [Annotated by ADR-0082 (R0543), RATIFIED by Francesco 2026-10-13 ("R0543: S1 a; S2 b; S3 sì; S4 MonkIsla_orig; S5 sì in blocco."), D10 and SPEC 5.4: since R0543 the shipped image is image C, so "every
+# default image's configuration" above is no longer all of them: the OFF view describes the host machine and every OFF-built image, (7c) the UNION for H,
+# W and K, and row (7d) image C's own inventory (the 'C' view below). The text above is kept.]
 our $CORES_ON = 0;
+# R0543 (ADR-0082 D10, RATIFIED by Francesco 2026-10-13 ("R0543: S1 a; S2 b; S3 sì; S4 MonkIsla_orig; S5 sì in blocco."); R-CORES-ONVIEW): a THIRD view, 'C' - exactly the macros image C defines
+# (AM_CORES, and nothing else of the AM_CORES* family: not AM_CORES_CHECK, which no board image defines, and not AM_CORES_FRAME_HASH,
+# AM_CORES_FORCE_WAIT, AM_CORES_SWITCH, which H, W and K define). Views 0 and 1 are read by the code below, which is NOT edited; the C view
+# is read by cores_view_c, which evaluates every conditional that names an AM_CORES* macro (#if/#ifdef/#ifndef/#elif/#else, defined(),
+# !, &&, ||, parentheses) against the macro set, fails closed on anything else, and keeps every other directive and line as the others do.
+our %VIEW_MACROS = ( C => { AM_CORES => 1 } );
+sub cores_eval_c {
+    my ($kw, $rest, $view) = @_;
+    my $m = $VIEW_MACROS{$view} or die "unknown configuration view '$view'\n";
+    my $e = $rest;
+    $e =~ s{//.*$}{}; $e =~ s{/\*.*?\*/}{}g; $e =~ s/^\s+|\s+$//g;
+    if ($kw eq 'ifdef' || $kw eq 'ifndef') {
+        die "cores_view_c: '#$kw $rest' is not a single macro\n" unless $e =~ /^(\w+)$/;
+        my $d = $m->{$1} ? 1 : 0; return $kw eq 'ifdef' ? $d : 1 - $d;
+    }
+    $e =~ s{\bdefined\s*\(\s*(\w+)\s*\)|\bdefined\s+(\w+)}{ $m->{$1 // $2} ? 1 : 0 }ge;
+    die "cores_view_c: cannot evaluate '#$kw $rest' (only defined(), !, &&, || and parentheses over AM_CORES* macros)\n" if $e !~ /^[01\s!&|()]*$/;
+    return eval($e) ? 1 : 0;
+}
+sub cores_view_c {
+    my ($t, $view) = @_;
+    my (@out, @st);   # st: ['c', parent_active, taken_any, this_branch_active] | ['o', parent_active]
+    my $act = 1;
+    for my $l (split /\n/, $t, -1) {
+        if ($l =~ /^\s*#\s*(ifdef|ifndef|if)\b(.*)$/) {
+            my ($kw, $rest) = ($1, $2);
+            if ($l =~ /(?:^|[^A-Za-z0-9_])AM_CORES\w*/) {
+                my $c = cores_eval_c($kw, $rest, $view);
+                push @st, ['c', $act, $c, $act && $c]; $act = $act && $c; push @out, ''; next;
+            }
+            push @st, ['o', $act]; push @out, ($act ? $l : ''); next;
+        }
+        if ($l =~ /^\s*#\s*(elif|else)\b(.*)$/ && @st) {
+            my ($kw, $rest) = ($1, $2);
+            if ($st[-1][0] eq 'c') {
+                my $f = $st[-1];
+                if ($kw eq 'else') { $f->[3] = $f->[1] && !$f->[2]; $f->[2] = 1; }
+                else { my $c = ($l =~ /AM_CORES\w*/) ? cores_eval_c('if', $rest, $view) : die "cores_view_c: an #elif that names no AM_CORES* macro inside an AM_CORES* conditional\n";
+                       $f->[3] = $f->[1] && !$f->[2] && $c; $f->[2] ||= $c; }
+                $act = $f->[3]; push @out, ''; next;
+            }
+            push @out, ($st[-1][1] ? $l : ''); next;
+        }
+        if ($l =~ /^\s*#\s*endif\b/ && @st) {
+            my $e = pop @st; $act = $e->[1];
+            push @out, ($e->[0] eq 'c' ? '' : ($e->[1] ? $l : '')); next;
+        }
+        push @out, ($act ? $l : '');
+    }
+    die "cores_view_c: unbalanced conditionals\n" if @st;
+    return join("\n", @out);
+}
 sub cores_view {
     my ($t, $on) = @_;
+    return cores_view_c($t, $on) if defined $on && $on !~ /^[01]$/;
     my (@out, @st);
     my $act = 1;
     for my $l (split /\n/, $t, -1) {
@@ -2890,6 +2946,8 @@ sub r19 {
     # cores view is the UNION of every AM_CORES* macro (H and W's AM_CORES_FRAME_HASH with K's AM_CORES_SWITCH), which no image has
     # (D17.7): each item names the image kinds that hold it. The text of R16, R17, R18 and R19 is not edited; rows (1)-(17) still read the
     # OFF view, unchanged. Francesco accepted this knowingly as a change of the kind he refused at R0532 Q2b (ADR-0081, A-Q2).
+    # [Annotated by ADR-0082 (R0543), RATIFIED by Francesco 2026-10-13 ("R0543: S1 a; S2 b; S3 sì; S4 MonkIsla_orig; S5 sì in blocco."), D10 and SPEC 5.4: "which no image has" held until R0543; since
+    # R0543 image C (AM_CORES alone) is the shipped image and row (7d) below declares its inventory. (7c) still reads the union, for H, W and K.]
     my %r18a_declared = (   # "path in 'statement'" => [sites, decision, image kinds]
         "bus.stall in 'am_cores_stall_t sr = m->bus.stall'"
             => [3, "ADR-0080 D10.4 and ADR-0081 D7.4: the stall record by value for the FATAL printer - the step's stall (C H W K), the class switch's P -> S drain stall (K) and the status drain's (C H W K)", "C H W K"],
@@ -2940,6 +2998,58 @@ sub r19 {
     push @x, @row17x;
     if (!@x) {
         emit('PASS', $n, "R0541 (ADR-0080): in the ON configuration (AM_CORES, AM_CORES_CHECK, AM_CORES_SWITCH) R12, R14 and the rest of R13, R15 and R17 hold as written; their findings are exactly the " . scalar(keys %declared) . " declared differences (the cell words written by explicit release stores - ring_w by the replay and init, ring_r by the release and init, ring_overflow 1u by the replay and 0u by init, replayed_serial last by the replay and the reset-only processing - the latch's read at the step's end, Paula through before the publication, the stall record's paula field, the cores entries' refusals from inside a callback, the mark's accessor am_denise_ring_mark reading the ring's two words as peek does); R0542 (ADR-0081 D17.4, A-Q2 (a)): all of row (17) in the cores view - R16 0, R19 0, R18 (c) and (e) 0 - holds but for exactly the declared list: R18 (a) " . scalar(keys %r18a_declared) . " paths at $r18a_sites sites (the stall copies, the cores: block's and the field-end read's copies, the quiesce), R18 (b) 2 (the quiesce's &m->; m bare to am_machine_cores_start and am_machine_cores_set_class), R17 (e) (2) 2 (the H and W window skip)");
+    } else {
+        emit('FAIL', $n, join("; ", @x));
+    }
+}
+
+
+# ================================================================ R0543 (ADR-0082 D10): row (7d) - image C's declared inventory
+# R-CORES-ONVIEW (ADR-0081 D17, A-Q2 (a); its default-flip trigger fired at R0543): the shipped image runs the cores schedule, so ADR-0072 D9's
+# inventory for it is no longer the OFF view's and is not the union of (7c) either (the union holds items that only H, W and K carry). Row (7d)
+# runs ALL OF ROW (17) - R16, R17 (R0541's, above), R18, R17 (e), R19 - in the C view (AM_CORES and nothing else) and requires the findings to be
+# EXACTLY the "C" part of ADR-0081 D17.4's list: R17 x1, R18 (a) x1 (two paths at three sites, class (I)), R18 (b) x2. Nothing in R16-R19 is
+# edited; (7c) is untouched (the union, for H, W and K).
+{
+    my $n = '7d';
+    local $CORES_ON = 'C';
+    my %r17_declared = (
+        "R17: draining is named outside the listed functions: src/machine/am_machine.c:am_machine_cores_start, src/machine/am_machine.c:am_machine_cores_stop"
+            => "ADR-0080 D8.4 site 9 and D3.4: the cores entries are refused from inside a sink callback, as the step and the reset are (the class switch is K's)",
+    );
+    my %r18a_declared = (   # "path in 'statement'" => [sites, decision]
+        "bus.stall in 'am_cores_stall_t sr = m->bus.stall'"
+            => [2, "ADR-0080 D10.4 and ADR-0081 D7.4: the stall record by value for the FATAL printer - the step's stall and the status drain's (the class switch's is K's)"],
+        "bus in 'if (am_bus_cores_quiesce(&m->bus) != AM_OK)'"
+            => [1, "ADR-0080 D3.5 (2) and D15.6: the drain behind the status print's colour[0] read (Amends row 25)"],
+    );
+    my %r18b_declared = (
+        "R18 (b): &m-> occurs 4 time(s), 3 as the argument of am_cia_port_a_pin( or am_memory_load_rom( (the only two)"
+            => "ADR-0080 D3.5 (2): the one more &m-> is the status drain's am_bus_cores_quiesce(&m->bus)",
+        "R18 (b): m is passed bare to am_machine_cores_start, which is not a listed machine-facing call"
+            => "ADR-0080 D15.6: the cores start after the window call",
+    );
+    my $r18a_pre = "R18 (a): a read through m-> whose statement is in neither class (a print, a comparison selecting a print, a printed loop local; or a baseline statement): ";
+    my @x; my %r18a_got;
+    my %seen;
+    for my $f (r17(), r16(), r18(), r17e(), r19()) {
+        if (index($f, $r18a_pre) == 0) { $r18a_got{$_}++ for split(/; /, substr($f, length $r18a_pre)); next; }
+        if (exists $r17_declared{$f} || exists $r18b_declared{$f}) { $seen{$f}++; next; }
+        push @x, "an undeclared finding of row (17) in the C view: $f";
+    }
+    for my $k (sort(keys %r17_declared, keys %r18b_declared)) {
+        push @x, "a declared difference of row (17) is gone from the C view (remove it from the list): $k" unless $seen{$k};
+    }
+    my $sites = 0;
+    for my $k (sort(keys %r18a_got, grep { !exists $r18a_got{$_} } keys %r18a_declared)) {
+        my $got = $r18a_got{$k} // 0; my $want = exists $r18a_declared{$k} ? $r18a_declared{$k}[0] : 0;
+        $sites += $got if $got == $want;
+        next if $got == $want;
+        push @x, $want == 0 ? "an undeclared R18 (a) read in the C view: $k ($got site(s))"
+                            : "R18 (a) in the C view: $k at $got site(s), declared $want (" . $r18a_declared{$k}[1] . ")";
+    }
+    if (!@x) {
+        emit('PASS', $n, "R0543 (ADR-0082): in image C's configuration (AM_CORES alone) row (17) - R16, R17, R18, R17 (e), R19 - finds exactly the C part of ADR-0081 D17.4: R17 x1 (the cores entries), R18 (a) x1 (2 paths at $sites sites, class (I): the step's and the status drain's stall copies and the quiesce), R18 (b) x2 (the one more &m->, the bare m to am_machine_cores_start); nothing the H, W and K images carry (the cores: block's counters, the field-end reads, the class switch, the skipped window call) is in the shipped inventory, and R16-R19's text is not edited");
     } else {
         emit('FAIL', $n, join("; ", @x));
     }

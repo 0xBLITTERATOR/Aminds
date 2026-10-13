@@ -58,7 +58,7 @@ extract_tree() {     # the working tree: tracked and untracked-not-ignored files
 args_of() {          # args_of <config>
     case "$1" in
         plain)     echo "" ;;
-        ks)        echo "-DAMINDS_KICKSTART_ROM=${ROM}" ;;
+        ks)        echo "-DAMINDS_SMP_CORES=OFF -DAMINDS_KICKSTART_ROM=${ROM}" ;;   # [Amended by ADR-0082 (R0543) D11, RATIFIED by Francesco 2026-10-13 ("R0543: S1 a; S2 b; S3 sì; S4 MonkIsla_orig; S5 sì in blocco."): the default Kickstart image is image C; the pre-flip image is typed; the baseline file is not edited]
         hash)      echo "-DAMINDS_SMP=OFF -DAMINDS_BOARD_HASH=ON -DAMINDS_KICKSTART_ROM=${ROM}" ;;
         probe)     echo "-DAMINDS_SMP=OFF -DAMINDS_SUBSTRATE_PROBE=ON" ;;
         off-plain) echo "-DAMINDS_SMP=OFF" ;;
