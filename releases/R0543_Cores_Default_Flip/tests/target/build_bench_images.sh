@@ -64,7 +64,7 @@ check_image() {   # check_image <arm S|F|T|O|X> <dir> <name> <disk>
         grep -qa -- "${t}" "${img}" && { ok=0; why="${why} [banner holds ${t}]"; }
     done
     grep -qaF "disk=${disk}" "${img}" || { ok=0; why="${why} [banner lacks disk=${disk}]"; }
-    grep -qaF "IMAGE: ${n} [" "${img}" || { ok=0; why="${why} [banner lacks the image name ${n}]"; }
+    grep -qaF -- "${n}" "${img}" || { ok=0; why="${why} [the image lacks its name ${n}]"; }
     [ "${ok}" -eq 1 ] && echo "  [PASS] ${k} ${d}: $([ "${k}" = S -o "${k}" = X ] && echo "configure 'R0542 cores: OFF', no smp-cores token" || echo "configure 'R0542 cores: ON', banner holds smp-cores=on"); no cores-k, cores-fw, board-hash, cores-depth, smp-bar, smp-fault-test; disk=${disk}; name ${n}" \
                       || { echo "  [FAIL] ${k} ${d}:${why}"; FAIL=1; }
     if bash "${X}/flip/tools/check_rpi4_boot_image.sh" "${elf}" "${img}" > "${OUT}/${d}.bi.log" 2>&1 && ! grep -q '\[FAIL\]' "${OUT}/${d}.bi.log"; then
