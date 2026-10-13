@@ -1,0 +1,6 @@
+=== R0542 check_cores_log_grammar.sh: /home/francesco/projects/Aminds/logs/r0542_w2_2.log ===
+  [NOTE] picocom header removed (not board output): 26 lines
+  [NOTE] picocom trailer removed (not board output): 3 lines
+  [NOTE] cut tail (power-off), not compared: 8 bytes, first characters '[BH] 314'
+  [NOTE] line 6076: the cores: block of the status line at line 6070, printed after ks_on_status's t=60 D8 block (5 line(s)) - rejoined
+  [PASS] cores grammar: r0542-bench-w: cores kind=w, 12 status line(s), 3147 [BF] line(s) in order

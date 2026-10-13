@@ -1,0 +1,10 @@
+boot 1: picocom header removed (not board output): 26 lines
+boot 1: picocom trailer removed (not board output): 3 lines
+boot 1: intact; its windows valid and at or below 96,450
+boot 2: picocom header removed (not board output): 26 lines
+boot 2: picocom trailer removed (not board output): 3 lines
+boot 2: intact; its windows valid and at or below 96,450
+boot 3: picocom header removed (not board output): 26 lines
+boot 3: picocom trailer removed (not board output): 3 lines
+boot 3: intact; its windows valid and at or below 96,450
+SITTING (c): PASS

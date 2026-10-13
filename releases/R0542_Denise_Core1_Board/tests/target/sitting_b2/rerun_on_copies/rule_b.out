@@ -1,0 +1,21 @@
+=== R0542 cores_sitting_rule.py b: sitting (b), the hash-cores image and the forced-wait pair (ADR-0080 D14, ADR-0081 D14; A-Q3 (c)) ===
+boot 1 (H, r0542-bench-h): ok; PASS over 3155 fields; BF 3155 equal, 0 not compared; exit 0; fqw 0 ww 3004 wws 2748
+  picocom header removed (not board output): 26 lines
+  picocom trailer removed (not board output): 3 lines
+  cut tail (power-off), not compared: 36 bytes, first characters '[BF] 3155 dc63845d19ab33a7 312 15125'
+boot 2 (H, r0542-bench-h): ok; PASS over 3168 fields; BF 3168 equal, 1 not compared; exit 0; fqw 0 ww 3004 wws 2748
+  picocom header removed (not board output): 26 lines
+  picocom trailer removed (not board output): 3 lines
+  cut tail (power-off), not compared: 13 bytes, first characters '[BH] 3168 316'
+boot 3 (W, r0542-bench-w): ok; PASS over 3141 fields; BF 3141 equal, 1 not compared; exit 0; fqw 69114 ww 3004 wws 3002
+  picocom header removed (not board output): 26 lines
+  picocom trailer removed (not board output): 3 lines
+  cut tail (power-off), not compared: 49 bytes, first characters '[BH] 3141 3141 979994 312 0 cbf29ce48422'
+boot 4 (W, r0542-bench-w): ok; PASS over 3146 fields; BF 3146 equal, 1 not compared; exit 0; fqw 69061 ww 3004 wws 3004
+  picocom header removed (not board output): 26 lines
+  picocom trailer removed (not board output): 3 lines
+  cut tail (power-off), not compared: 8 bytes, first characters '[BH] 314'
+pair 1-2 (H): the [BH] lines identical over the common prefix of 3155
+pair 3-4 (W): the [BH] lines identical against boots 1-2's (common prefixes 3141 and 3146); fqw [69114, 69061], ww [3004, 3004], wws [3002, 3004]; valid under A-Q3 (c)
+reminder: the firmware (start4.elf of 2026-06-18, no armstub*.bin) is Francesco's statement in the run sheet's form; this script does not check it
+SITTING (b): PASS
