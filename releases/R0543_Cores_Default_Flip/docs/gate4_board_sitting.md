@@ -37,6 +37,7 @@ All six were taken with picocom (115200 8N1), cold starts, hands off. Copies are
 
 Full sha256 of the originals: `4ada45c7e5522d2732d2f3d0fa062078c870985b602d9e2e3887d81bdf2df44a`, `9c60945a12285d365749c08560cfd061235433d501d0467bc4c798987d5470f7`, `0d10d513999689737b60230764fa541189e4474e64db4eb750b85c61f4a1492c`, `5c32b21ebe830090ea35efcbc3c0d83a52df6bc0ce9ae464c12851fd0c57c214`, `241c0e9011d36625f081dc8165d87c4653c27c72f84381fca7f0506a769a05b8`, `ad730d76bb9446e0f4f5f629e088e40dac21c59c6848c96328f44f3d80bf24e5`. Full sha256 of the copies: `d2fc9b7c5618e52da13bef7ea9e09d6b81aee0c0e0751a2ba5c3cf95b6565ce2`, `a0fe3da8d451cb6c2957cd113a9097554ed67b953b426d0b791cd8ea07e79b76`, `21b0fe4bad490f72e7a07299dd4111ff8ece5d386c0e76e3138bd3fe8720a49b`, `7766f280c693a0d0755ed6a16327c5ed852394aa2ea07f85b281d07f024bfda4`, `0e975c41c80b4521898a3a1451e9b44b024b2381724950b59dea26fb2d37ff09`, `6133246c90aac93c7deb1270f2181d7df34b9b81de24998131512d37b6b54cc5`.
 
+- **Source of the F images.** Built from `f4a805f8`; `git diff --stat f4a805f8 HEAD -- src include tools tests third_party reference` is empty at Gate 4, and `CMakeLists.txt` differs by two lines (Gate 3's later fixes to `verify`'s echo lines, `f38726fe` and `cd3c86e5`; no build input).
 - **Banners.** `r0543-bench-s` / `r0543-bench-f` as expected; the F banners hold ` smp=on smp-cores=on`, the S banners no `smp-cores` (R-CORES-STALEDIR's two witnesses, read). Each capture loaded the title named in the banner.
 - **F boots.** Each has exactly one `[SMP] cores 1-3 arrived 3/3 hyp=ABC fp=ok join=ok stk=ok core0-fp=ok arr_us=6/6/6`; `wk` rises on every F line (boot 2: 153,278 to 4,606,882; boot 3: 156,182 to 6,381,147; boot 6: 156,178 to 5,873,820; the other two cores at 2/1) and is constant `3/2/1` on every S line (V2, V3).
 - **Faults.** No `FATAL`, no `WARNING`; `throttled=0x00000000` on every status line of all six (36, 36, 41, 44, 40, 40 lines) (V4).
@@ -110,7 +111,19 @@ Only *Monkey Island* (`MonkIsla_orig.adf`, sha256 `6069fb51d462cc1adba4736596a44
 
 ## 6. The host validation (SPEC 10)
 
-(results are appended in the freeze commit that follows this one)
+All on a fresh `git clone` of `r0543-gate3` at `f8e333df` (the commit before this one; it differs from this one by this section only) under `/home/francesco/projects/r0543-g4-scratch/` (deleted afterwards); Release build, `AMINDS_MACHINE_CORES` at its default OFF. The root build has no `AMINDS_SMP_CORES` option (it is the board image's, `src/hal/rpi4/CMakeLists.txt`), so the "option OFF" and "default" images are compared by `default_identity.sh` (below), not by two `verify` runs.
+
+| check | result |
+|---|---|
+| host `verify` (Release, clean build, `cmake --build . -j4 --target verify`) | **green, exit 0**; 32,239 `[PASS]` lines; the only `[FAIL]` text in the log is on the 20 lines of mutants reporting the failure that kills them (e.g. `[KILLED] ... [FAIL] (4a) ...`); the runners inside it: `mutate_cores.sh` 28/28, `mutate_fw_hold.sh` 10/10, `mutate_observation_7c.sh` 8/8, `mutate_observation_7d.sh` 20/20, `mutate_bf.sh` 8/8 (5 declared equivalents), `mutate_k_instrument` 6/6, **R0543's `mutate_default_flip.sh` 76 mutants, 76 killed, 0 survived** |
+| `tests/check_reference_frozen.sh` | `reference/ equals commit 8aa205e5 plus 2 correction(s) (R0530_level_latch.patch, R0531_last_sector.patch) (30 listed files)`; exit 0 |
+| `tests/verify_repository.sh` | `=== RESULT: ALL CHECKS PASSED ===` |
+| `default_identity.sh check-commit HEAD` (the commit above; `src/`, `include/`, `tools/`, `tests/`, `third_party/`, `reference/` identical to `f4a805f8`'s, the commit the F images were built from) | **19 PASS, 0 FAIL, `IDENTITY OK`**: the seven (`plain` 631,348, `hash` 911,968, `probe` 615,372, `off-plain` 609,028, `off-ks` 891,956, `k-bar` 939,148, `k-fault` 913,084 bytes) equal R0541's recorded baseline and are cmp-identical to the same configuration built from `main` `6c5b1c34`; `ks-default` (919,784 bytes, sha256 `88f46c8facfd891e...`) differs from the baseline `ks` and is cmp-identical to `-DAMINDS_SMP_CORES=ON` (here and from `main`'s `6c5b1c34`); `-DAMINDS_SMP_CORES=OFF` (913,140 bytes, sha256 `dee8ee0c86f85c87...`) equals the baseline `ks` and the base's own default `ks` |
+| `docs/sources/verify_quotes.sh` and `verify_quotes_gate1.sh` (R0543's two) | both **ALL QUOTATIONS PRESENT (97 checks)** each; R0539's (two), R0540's (two), R0541's (two: 117 and 367), R0542's (three: 139, 306, 167) all present; R0534's, R0535's and R0536's fail with 1, 7 and 2 FAIL lines, **as they do at `main` `6c5b1c34`** (Gate 3 compared the lines; pre-existing, not touched) |
+| `default_flip_rule.py --selftest` and its second reader's wrapper | 98 case(s), 0 failed, each |
+| the Oracle with cores | section 3 |
+
+The Oracle runs and the host `verify` were run one after the other (the Oracle first, on an otherwise idle host; no `exit 4`).
 
 ## 7. Rows closed or changed by this reading (ADR-0082 Register)
 
