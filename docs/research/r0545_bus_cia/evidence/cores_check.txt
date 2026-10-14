@@ -1,0 +1,8 @@
+# R0545 refexport_cores (Denise's replay on a worker thread, ADR-0080 queue and drains) built with P1+P2+P3, Capricorn One 12,000 fields, taskset -c 0,1, --cores-delay-seed 1, against the unchanged SERIAL machine's four outputs (w/or/base.capricorn_one.*).
+cores rc 0
+  manifest: SAME as the unchanged serial machine
+  rows: SAME as the unchanged serial machine
+  audio: SAME as the unchanged serial machine
+  bar: SAME as the unchanged serial machine
+cores: stop 0; fqw 0 ww 12000 mw 6685 (ticks fq 0 wrap 6006011 merge 95372705, longest wait 2641250); drains: reset 0 sink 1; stall none
+rx_cores: stopped; replays 3744735, rcm 1057542 ns (the worker's largest per-replay CPU time; the reading rule: above 100000 ns is a finding), delays 3566 (max 9999457 ns), clock-read failures 0

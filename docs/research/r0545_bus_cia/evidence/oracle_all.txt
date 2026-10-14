@@ -1,0 +1,31 @@
+# R0545 Oracle, P1 + P2 + P3 (the composite). Form of R0541's oracle_cores.sh (read, not copied): refexport (the Frozen Reference), refexport_new (the unchanged serial scanline machine) and refexport_new built with the prototype, --rows --audio --barriers --barrier-groups, ROM and ADFs read in place; fields: State of the Art 12,800, Capricorn One 12,000, Workbench 1.3 6,000. 'SAME' = cmp of the file with the unchanged machine's. 'oracle barriers' compares the whole-machine hash (groups) at every line.
+# script: tools/oracle_cmp.sh; run 2026-10-14 in the scratch tree.
+
+--- state_of_the_art (12800 fields)
+  manifest: SAME as the unchanged serial machine (7fae9c3d1d7fe228)
+  rows: SAME as the unchanged serial machine (296818cdc779d8aa)
+  audio: SAME as the unchanged serial machine (e8165613f5c7dd46)
+  bar: SAME as the unchanged serial machine (89e3009b11345288)
+  F lines (12800) equal golden/state_of_the_art/manifest.txt
+  oracle barriers (base vs all): BARRIERS PASS identical at 3993600 barriers
+  oracle frames  (Reference vs all): SUMMARY fields 12800 exact 12800 admitted 0 failed 0 rows differing 0 admitted 0 rejected 0 VERDICT PASS 
+  oracle audio   (Reference vs all): SUMMARY fields 12800 exact 12800 admitted 0 failed_exact 0 failed_spectral 0 samples 14164800 differing 0 admitted 0 rejected 0 worst_band 0.00 dB (field 0, 0 Hz) VERDICT PASS 
+--- capricorn_one (12000 fields)
+  manifest: SAME as the unchanged serial machine (a5f094ae0b2f0bfe)
+  rows: SAME as the unchanged serial machine (470e729c7e54d19e)
+  audio: SAME as the unchanged serial machine (de7fde60030439dc)
+  bar: SAME as the unchanged serial machine (f2b28ca1a2291d91)
+  F lines (12000) equal golden/capricorn_one/manifest.txt
+  oracle barriers (base vs all): BARRIERS PASS identical at 3744735 barriers
+  oracle frames  (Reference vs all): SUMMARY fields 12000 exact 12000 admitted 0 failed 0 rows differing 0 admitted 0 rejected 0 VERDICT PASS 
+  oracle audio   (Reference vs all): SUMMARY fields 12000 exact 12000 admitted 0 failed_exact 0 failed_spectral 0 samples 13282107 differing 0 admitted 0 rejected 0 worst_band 0.00 dB (field 0, 0 Hz) VERDICT PASS 
+--- workbench_13 (6000 fields)
+  manifest: SAME as the unchanged serial machine (aa02fe9792829897)
+  rows: SAME as the unchanged serial machine (bc3c717ead7dc486)
+  audio: SAME as the unchanged serial machine (a544a8516bdf168e)
+  bar: SAME as the unchanged serial machine (38431355188aa6ae)
+  F lines (6000) equal golden/workbench_13/manifest.txt
+  oracle barriers (base vs all): BARRIERS PASS identical at 1872000 barriers
+  oracle frames  (Reference vs all): SUMMARY fields 6000 exact 6000 admitted 0 failed 0 rows differing 0 admitted 0 rejected 0 VERDICT PASS 
+  oracle audio   (Reference vs all): SUMMARY fields 6000 exact 6000 admitted 0 failed_exact 0 failed_spectral 0 samples 6639750 differing 0 admitted 0 rejected 0 worst_band 0.00 dB (field 0, 0 Hz) VERDICT PASS 
+exit 0

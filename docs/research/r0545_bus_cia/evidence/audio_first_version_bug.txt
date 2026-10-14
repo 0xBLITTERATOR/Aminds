@@ -1,0 +1,7 @@
+# R0545: reproduction of the first (wrong) lazy-audio prototype: the horizon is cleared neither by a write to an AUDx register nor by a DMACON write. Capricorn One, 2,500 fields, from power-on, against the unchanged machine.
+rows: identical
+audio: w/dbg/b_prof.aud w/dbg/bug.aud differenza: byte 7994401, riga 45276
+manifest: w/dbg/b_prof.man w/dbg/bug.man differenza: byte 93257, riga 1815
+barriers: BARRIERS FAIL first difference at barrier 305464: frame 979 vpos 16 line 305466 hash 3ebd25ad950fab5d vs 0e3c9a0f1e6fd96f: first differing group 3 (86fd528c9309e6b2 vs ca66dbe5030a82be)
+
+# reading: raw audio is s16le stereo, 4 bytes a sample; the tap runs every 64th colour clock, 70,944 colour clocks a field => byte 7,994,401 is sample 1,998,600 = about field 1,803. The per-line hash first differs at frame 979, vpos 16. The rows were identical over all 2,500 fields.

@@ -1,0 +1,27 @@
+== capricorn_one: total 169736 samples; Denise 33.9%, Paula out 0.8%, harness 0.2%, BUS PROCESS 65.1% of run
+== state_of_the_art: total 232613 samples; Denise 48.7%, Paula out 0.7%, harness 0.1%, BUS PROCESS 50.4% of run
+== workbench_13: total 93201 samples; Denise 47.6%, Paula out 0.9%, harness 1.1%, BUS PROCESS 50.4% of run
+share of the BUS PROCESS (%)                          Capricorn       SotA  Workbench
+bus (grant loop, arbitration, records)                    15.58      16.07      17.93
+memory/bus path                                           13.10      11.37       7.65
+audio DMA/channels (aud_*)                                14.97      15.26       1.18
+bitplane DMA (bpl_*)                                       7.62       9.19       9.96
+chipset tick glue (pot, irq checks, derive)                8.77       7.96       9.24
+Blitter (blt_*)                                            8.64       7.53       1.94
+machine step/glue                                          2.29       1.79      13.85
+CIA (E-tick block in am_chipset_tick)                      4.32       4.98       6.39
+68000 core                                                 4.83       3.63       6.30
+Copper (cop_*)                                             3.91       4.40       4.62
+timing tick                                                3.47       3.70       4.69
+sprite DMA (spr_*)                                         1.29       3.08       3.64
+disk DMA (dsk_*)                                           2.13       2.01       2.73
+slot classification                                        3.38       2.56       0.28
+other:??                                                   1.67       1.60       1.86
+CIA (am_cia.c)                                             1.27       1.74       1.56
+serial (ser_*)                                             0.95       1.01       1.21
+other chipset (den_record_landing)                         0.51       0.86       1.64
+other chipset (am_chipset_ipl)                             0.25       0.18       2.07
+drive                                                      0.04       0.16       0.70
+other:am_drive.h                                           0.13       0.13       0.38
+other chipset (am_chipset_custom_write)                    0.27       0.36       0.02
+other chipset (am_chipset_beam_read)                       0.21       0.00       0.00

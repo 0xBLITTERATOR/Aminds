@@ -1,0 +1,50 @@
+# CIA event statistics, host run of the unchanged machine, counted inside the tick (scratch counters, -DR0545_STATS; no behaviour change)
+# E ticks are counted once per tick for the PAIR; 'running' = START set (and INMODE=0 for CIA A's Timer A): the timer that would be stepped by am_cia_e_tick
+
+== capricorn_one (12000 fields = 240 s of Amiga time)
+E ticks (both CIAs)                         170010971   (= 45.4 per line)
+CIA-A Timer A running                         1395886     0.82 % of E ticks
+CIA-A Timer B running                          399803     0.24 % of E ticks
+CIA-B Timer A running                         1822486     1.07 % of E ticks
+CIA-B Timer B running                               0     0.00 % of E ticks
+any timer running on CIA-A                    1795689     1.06 % of E ticks
+any timer running on CIA-B                    1822486     1.07 % of E ticks
+any timer running on either CIA               3605723     2.12 % of E ticks
+a PB timer pulse pending (any)                   5805     0.00 % of E ticks
+CIA-A /IRQ asserted at the tick                 15305     0.01 % of E ticks
+CIA-B /IRQ asserted at the tick                 59012     0.03 % of E ticks
+underflows: Timer A 5794, Timer B 11; with the source enabled in ICR mask: 5517 (0.46 per field)
+CPU accesses: reads CIA-A 280067, CIA-B 6169; of the reads, timer registers 4227; writes CIA-A 632, CIA-B 6604 (24.5 accesses per field)
+=> lazy evaluation needs ~298989 synchronisation points (accesses + enabled underflows) against 170010971 E ticks: 0.1759 %
+
+== state_of_the_art (12800 fields = 256 s of Amiga time)
+E ticks (both CIAs)                         181309440   (= 45.4 per line)
+CIA-A Timer A running                               0     0.00 % of E ticks
+CIA-A Timer B running                          399087     0.22 % of E ticks
+CIA-B Timer A running                       148237053    81.76 % of E ticks
+CIA-B Timer B running                               0     0.00 % of E ticks
+any timer running on CIA-A                     399087     0.22 % of E ticks
+any timer running on CIA-B                  148237053    81.76 % of E ticks
+any timer running on either CIA             148636140    81.98 % of E ticks
+a PB timer pulse pending (any)                  12892     0.01 % of E ticks
+CIA-A /IRQ asserted at the tick                 15265     0.01 % of E ticks
+CIA-B /IRQ asserted at the tick              11655878     6.43 % of E ticks
+underflows: Timer A 12882, Timer B 10; with the source enabled in ICR mask: 12891 (1.01 per field)
+CPU accesses: reads CIA-A 9367, CIA-B 14385; of the reads, timer registers 4227; writes CIA-A 62, CIA-B 3799 (2.2 accesses per field)
+=> lazy evaluation needs ~40504 synchronisation points (accesses + enabled underflows) against 181309440 E ticks: 0.0223 %
+
+== workbench_13 (6000 fields = 120 s of Amiga time)
+E ticks (both CIAs)                          84988800   (= 45.4 per line)
+CIA-A Timer A running                               0     0.00 % of E ticks
+CIA-A Timer B running                        19522587    22.97 % of E ticks
+CIA-B Timer A running                               0     0.00 % of E ticks
+CIA-B Timer B running                               0     0.00 % of E ticks
+any timer running on CIA-A                   19522587    22.97 % of E ticks
+any timer running on CIA-B                          0     0.00 % of E ticks
+any timer running on either CIA              19522587    22.97 % of E ticks
+a PB timer pulse pending (any)                   2413     0.00 % of E ticks
+CIA-A /IRQ asserted at the tick                128316     0.15 % of E ticks
+CIA-B /IRQ asserted at the tick                     0     0.00 % of E ticks
+underflows: Timer A 0, Timer B 2413; with the source enabled in ICR mask: 2413 (0.40 per field)
+CPU accesses: reads CIA-A 35881, CIA-B 11792; of the reads, timer registers 4227; writes CIA-A 8584, CIA-B 42796 (16.5 accesses per field)
+=> lazy evaluation needs ~101466 synchronisation points (accesses + enabled underflows) against 84988800 E ticks: 0.1194 %

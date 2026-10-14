@@ -1,0 +1,14 @@
+# R0545 CIA differential test (tools/test_cia_lazy.c), run 2026-10-14 on the scratch tree. REFERENCE = am_cia_e_tick every fifth colour clock; CANDIDATE = the lazy CIA (sync + deadline).
+# usage: test_cia_lazy <seeds> <colour clocks per seed>
+
+== unchanged candidate: 400 seeds x 400,000 colour clocks
+PASS 400 seeds x 400000 colour clocks; 5047230 accesses, 1240585 lazy wake-ups, irq_line equal at every colour clock (46306163 CCK with irq asserted)
+
+== deliberately broken candidates (200 seeds x 200,000): each must FAIL
+mutant 1 [A deadline one E tick late (Timer A)]: FAIL seed 2 cck 43655: irq_line ref 1 lazy 0 (no sync)
+mutant 2 [Timer B chained to Timer A never arms its deadline]: FAIL seed 3 cck 37460: irq_line ref 1 lazy 0 (no sync)
+mutant 3 [(no-op edit; not a mutant)]: PASS 200 seeds x 200000 colour clocks; 1260356 accesses, 283132 lazy wake-ups, irq_line equal at every colour clock (100
+mutant 4 [Timer B deadline three E ticks late]: FAIL seed 2 cck 168230: irq_line ref 1 lazy 0 (no sync)
+mutant 5 [the pure run subtracts one too few]: FAIL seed 1 cck 157046: state differs after op
+mutant 6 [Timer A deadline keyed on the Timer B mask bit]: FAIL seed 3 cck 22875: irq_line ref 1 lazy 0 (no sync)
+mutant 7 [adopt at reset one tick ahead]: FAIL seed 3 cck 99: state differs after op

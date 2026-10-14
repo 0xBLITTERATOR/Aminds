@@ -1,0 +1,14 @@
+Linux 6.12.107+deb13-arm64 aarch64
+Architecture:                            aarch64
+CPU(s):                                  4
+On-line CPU(s) list:                     0-3
+Vendor ID:                               Apple
+Model name:                              -
+Thread(s) per core:                      1
+BogoMIPS:                                48,00
+Flags:                                   fp asimd evtstrm aes pmull sha1 sha2 crc32 atomics fphp asimdhp cpuid asimdrdm jscvt fcma lrcpc dcpop sha3 asimddp sha512 asimdfhm dit uscat ilrcpc flagm sb pa
+NUMA node0 CPU(s):                       0-3
+gcc (Debian 14.2.0-19) 14.2.0
+qemu
+3
+CMAKE_C_FLAGS_RELEASE=-O3 -DNDEBUG (no LTO on the host build; the board image is -O3 -flto); extra -g only for symbolisation

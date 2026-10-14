@@ -1,0 +1,20 @@
+# R0545 per-cycle bus trace equivalence (ADR-0064 D5; Manifest 4.4). bench_bus -t: am_bus_trace_attach, 4,096-record buffer drained after every step into an FNV-1a digest over every record's bytes (cck, address, waits, published_n, kind, is_write, width, cls, e_wait, steal_wait).
+# columns: title build steps N samples N state <end-state digest> stream <rows+audio digest; unused here> trace <digest of every bus record> records N dropped N
+# fields from power-on: Capricorn One 2500, State of the Art 2500, Workbench 1.3 1500. Builds: b_base unchanged; b_lazy P1; b_aud P2; b_both P1+P2; b_all P1+P2+P3.
+capricorn_one b_base steps 26187924 samples 2767215 state b5590d65658473c0 stream 14650fb0739d0383 trace 3e6a5f1c2f051887 records 83983943 dropped 0
+capricorn_one b_lazy steps 26187924 samples 2767215 state b5590d65658473c0 stream 14650fb0739d0383 trace 3e6a5f1c2f051887 records 83983943 dropped 0
+capricorn_one b_aud steps 26187924 samples 2767215 state b5590d65658473c0 stream 14650fb0739d0383 trace 3e6a5f1c2f051887 records 83983943 dropped 0
+capricorn_one b_both steps 26187924 samples 2767215 state b5590d65658473c0 stream 14650fb0739d0383 trace 3e6a5f1c2f051887 records 83983943 dropped 0
+capricorn_one b_all steps 26187924 samples 2767215 state b5590d65658473c0 stream 14650fb0739d0383 trace 3e6a5f1c2f051887 records 83983943 dropped 0
+state_of_the_art b_base steps 22362071 samples 2766562 state cb4fb331c37fff8b stream 14650fb0739d0383 trace 16fc5729fd1b1de2 records 62994770 dropped 0
+state_of_the_art b_lazy steps 22362071 samples 2766562 state cb4fb331c37fff8b stream 14650fb0739d0383 trace 16fc5729fd1b1de2 records 62994770 dropped 0
+state_of_the_art b_aud steps 22362071 samples 2766562 state cb4fb331c37fff8b stream 14650fb0739d0383 trace 16fc5729fd1b1de2 records 62994770 dropped 0
+state_of_the_art b_both steps 22362071 samples 2766562 state cb4fb331c37fff8b stream 14650fb0739d0383 trace 16fc5729fd1b1de2 records 62994770 dropped 0
+state_of_the_art b_all steps 22362071 samples 2766562 state cb4fb331c37fff8b stream 14650fb0739d0383 trace 16fc5729fd1b1de2 records 62994770 dropped 0
+workbench_13 b_base steps 77787513 samples 1659937 state 1988f5936c2f0d38 stream 14650fb0739d0383 trace 2799754d6e30fef4 records 19702529 dropped 0
+workbench_13 b_lazy steps 77787513 samples 1659937 state 1988f5936c2f0d38 stream 14650fb0739d0383 trace 2799754d6e30fef4 records 19702529 dropped 0
+workbench_13 b_aud steps 77787513 samples 1659937 state 1988f5936c2f0d38 stream 14650fb0739d0383 trace 2799754d6e30fef4 records 19702529 dropped 0
+workbench_13 b_both steps 77787513 samples 1659937 state 1988f5936c2f0d38 stream 14650fb0739d0383 trace 2799754d6e30fef4 records 19702529 dropped 0
+workbench_13 b_all steps 77787513 samples 1659937 state 1988f5936c2f0d38 stream 14650fb0739d0383 trace 2799754d6e30fef4 records 19702529 dropped 0
+
+# result: for each title the five lines are identical (steps, samples, state, trace digest, record count, 0 dropped).

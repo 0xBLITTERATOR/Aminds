@@ -1,0 +1,83 @@
+# am_cia_e_tick as compiled by the board's toolchain (aarch64-none-elf-gcc 15.2.1, -std=c17 -O3 -mcpu=cortex-a72 -ffreestanding -fno-builtin -mgeneral-regs-only), am_cia.c alone, no LTO. A disassembly of this repository's own source; no firmware or ROM bytes.
+Disassembly of section .text:
+
+00000000000000f0 <am_cia_e_tick>:
+  f0:	mov	x1, x0
+  f4:	cbz	x0, 1ac <am_cia_e_tick+0xbc>
+  f8:	ldr	w2, [x1]
+  fc:	mov	w0, #0x2                   	// #2
+ 100:	cbz	w2, 148 <am_cia_e_tick+0x58>
+ 104:	strb	wzr, [x1, #19]
+ 108:	mov	x3, #0x2100000000          	// #141733920768
+ 10c:	mov	x2, #0x100000000           	// #4294967296
+ 110:	ldr	x0, [x1, #16]
+ 114:	strb	wzr, [x1, #13]
+ 118:	and	x0, x0, x3
+ 11c:	cmp	x0, x2
+ 120:	b.eq	14c <am_cia_e_tick+0x5c>  // b.none
+ 124:	mov	w2, #0x0                   	// #0
+ 128:	ldrb	w0, [x1, #21]
+ 12c:	tbz	w0, #0, 144 <am_cia_e_tick+0x54>
+ 130:	tst	w0, #0x60
+ 134:	b.eq	1b4 <am_cia_e_tick+0xc4>  // b.none
+ 138:	tst	x0, #0x40
+ 13c:	ccmp	w2, #0x0, #0x4, ne	// ne = any
+ 140:	b.ne	1b4 <am_cia_e_tick+0xc4>  // b.any
+ 144:	mov	w0, #0x0                   	// #0
+ 148:	ret
+ 14c:	ldrh	w0, [x1, #8]
+ 150:	cbnz	w0, 220 <am_cia_e_tick+0x130>
+ 154:	ldrb	w0, [x1, #45]
+ 158:	ldrb	w2, [x1, #46]
+ 15c:	ldrb	w3, [x1, #20]
+ 160:	orr	w0, w0, #0x1
+ 164:	and	w2, w0, w2
+ 168:	strb	w0, [x1, #45]
+ 16c:	tst	x2, #0x1f
+ 170:	b.eq	17c <am_cia_e_tick+0x8c>  // b.none
+ 174:	mov	w0, #0x1                   	// #1
+ 178:	strb	w0, [x1, #47]
+ 17c:	ldrh	w2, [x1, #10]
+ 180:	mov	w4, #0x1                   	// #1
+ 184:	strb	w4, [x1, #13]
+ 188:	strh	w2, [x1, #8]
+ 18c:	ldrb	w2, [x1, #12]
+ 190:	eor	w2, w2, #0x1
+ 194:	strb	w2, [x1, #12]
+ 198:	tbz	w3, #3, 1a4 <am_cia_e_tick+0xb4>
+ 19c:	and	w3, w3, #0xfffffffe
+ 1a0:	strb	w3, [x1, #20]
+ 1a4:	mov	w2, #0x1                   	// #1
+ 1a8:	b	128 <am_cia_e_tick+0x38>
+ 1ac:	mov	w0, #0x1                   	// #1
+ 1b0:	ret
+ 1b4:	ldrh	w2, [x1, #14]
+ 1b8:	cbnz	w2, 210 <am_cia_e_tick+0x120>
+ 1bc:	ldrb	w2, [x1, #45]
+ 1c0:	ldrb	w3, [x1, #46]
+ 1c4:	orr	w2, w2, #0x2
+ 1c8:	and	w3, w2, w3
+ 1cc:	strb	w2, [x1, #45]
+ 1d0:	tst	x3, #0x1f
+ 1d4:	b.eq	1e0 <am_cia_e_tick+0xf0>  // b.none
+ 1d8:	mov	w2, #0x1                   	// #1
+ 1dc:	strb	w2, [x1, #47]
+ 1e0:	ldrh	w3, [x1, #16]
+ 1e4:	mov	w4, #0x1                   	// #1
+ 1e8:	strb	w4, [x1, #19]
+ 1ec:	strh	w3, [x1, #14]
+ 1f0:	ldrb	w3, [x1, #18]
+ 1f4:	eor	w3, w3, #0x1
+ 1f8:	strb	w3, [x1, #18]
+ 1fc:	tbz	w0, #3, 144 <am_cia_e_tick+0x54>
+ 200:	and	w0, w0, #0xfffffffe
+ 204:	strb	w0, [x1, #21]
+ 208:	mov	w0, #0x0                   	// #0
+ 20c:	b	148 <am_cia_e_tick+0x58>
+ 210:	sub	w2, w2, #0x1
+ 214:	mov	w0, #0x0                   	// #0
+ 218:	strh	w2, [x1, #14]
+ 21c:	b	148 <am_cia_e_tick+0x58>
+ 220:	sub	w0, w0, #0x1
+ 224:	strh	w0, [x1, #8]
+ 228:	b	124 <am_cia_e_tick+0x34>

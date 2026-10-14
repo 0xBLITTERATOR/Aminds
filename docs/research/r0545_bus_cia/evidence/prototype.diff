@@ -1,0 +1,490 @@
+# R0545 prototype patch: the scratch tree against main 6e8fe37f, the six files that differ. Variants by macro: R0545_LAZY_CIA (P1), R0545_LAZY_AUD (P2), R0545_RESOLVE (P3, with its self-test), R0545_CIA_IDLE (variant A), R0545_CIA_PHASE (variant B), R0545_STATS (counters for cia_event_statistics.txt). Not a proposal for the code: a release writes its own, with its own ADR.
+--- a/src/machine/am_cia.c	2026-09-16 08:38:24.327166413 +0200
++++ b/src/machine/am_cia.c	2026-10-14 14:55:19.985569251 +0200
+@@ -9,15 +9,22 @@
+  * such absence is stated where a reader would look for it.
+  */
+ #include "aminds/am_cia.h"
++#include "aminds/am_timing.h"
+ #include <stddef.h>
+ #include <string.h>
+ 
+ am_status_t am_cia_init(am_cia_t *cia)
+ {
++    const uint64_t *keep_cck;
++
+     if (cia == NULL) {
+         return AM_ERROR_INVALID_ARGUMENT;
+     }
++    keep_cck = cia->cck;   /* r0545: the clock binding survives a reset */
+     memset(cia, 0, sizeof(*cia));
++    cia->cck = keep_cck;
++    cia->e_synced = UINT64_MAX;
++    cia->next_ev = UINT64_MAX;
+     /*
+      * Reset state is node0153, TRANSCRIBED (rev 1's convention CC-4
+      * claimed this was undocumented and was wrong - Gate 2 finding
+@@ -104,6 +111,9 @@
+         t->counter--;
+         return 0;
+     }
++#ifdef R0545_STATS
++    { extern uint64_t r0545_s[64]; r0545_s[11 + is_b + (cia == NULL)]++; if (cia->icr_mask & (is_b ? AM_CIA_ICR_TB : AM_CIA_ICR_TA)) r0545_s[13]++; }
++#endif
+     /* counter at zero: this step is the underflow */
+     icr_raise(cia, is_b ? AM_CIA_ICR_TB : AM_CIA_ICR_TA);
+     t->counter = t->latch;
+@@ -196,6 +206,79 @@
+ /* TOD                                                                 */
+ /* ------------------------------------------------------------------ */
+ 
++/* ------------------------------------------------------------------ */
++/* r0545 PROTOTYPE - lazy E-clock evaluation                           */
++/* ------------------------------------------------------------------ */
++#ifdef R0545_LAZY_CIA
++static int a_running(const am_cia_t *c) { return (c->cra & AM_CIA_CR_START) != 0u && (c->cra & AM_CIA_CRA_INMODE) == 0u; }
++static int b_running(const am_cia_t *c) { return (c->crb & AM_CIA_CR_START) != 0u; }
++static int b_inmode_e(const am_cia_t *c) { return (c->crb & AM_CIA_CRB_INMODE_MASK) == AM_CIA_CRB_INMODE_E; }
++static int b_inmode_ta(const am_cia_t *c) { uint8_t m = (uint8_t)(c->crb & AM_CIA_CRB_INMODE_MASK); return m == AM_CIA_CRB_INMODE_TA || m == AM_CIA_CRB_INMODE_CNT_TA; }
++
++/* Apply n >= 1 E ticks. Ticks with no underflow only decrement the counters that count E, so a run of them is one
++ * subtraction; the tick on which something underflows is run by am_cia_e_tick itself, the unchanged reference code. */
++static void cia_advance(am_cia_t *cia, uint64_t n)
++{
++    while (n > 0u) {
++        int ar = a_running(cia);
++        int be = b_running(cia) && b_inmode_e(cia);
++        uint64_t ua = ar ? (uint64_t)cia->ta.counter + 1u : UINT64_MAX;
++        uint64_t ub = be ? (uint64_t)cia->tb.counter + 1u : UINT64_MAX;
++        uint64_t t = ua < ub ? ua : ub;
++
++        if (t > n) {
++            if (ar) { cia->ta.counter = (uint16_t)(cia->ta.counter - n); }
++            if (be) { cia->tb.counter = (uint16_t)(cia->tb.counter - n); }
++            cia->ta.pb_pulse = 0u;
++            cia->tb.pb_pulse = 0u;
++            return;
++        }
++        if (t > 1u) {
++            if (ar) { cia->ta.counter = (uint16_t)(cia->ta.counter - (t - 1u)); }
++            if (be) { cia->tb.counter = (uint16_t)(cia->tb.counter - (t - 1u)); }
++        }
++        (void)am_cia_e_tick(cia);
++        n -= t;
++    }
++}
++
++/* The next E tick at which an underflow could raise an ENABLED source (or feed Timer B's chain while TB is enabled) */
++static void cia_recompute(am_cia_t *cia)
++{
++    uint64_t best = UINT64_MAX;
++    int tb_wants_a = b_running(cia) && b_inmode_ta(cia) && (cia->icr_mask & AM_CIA_ICR_TB) != 0u;
++
++    if (a_running(cia) && ((cia->icr_mask & AM_CIA_ICR_TA) != 0u || tb_wants_a)) {
++        best = cia->e_synced + (uint64_t)cia->ta.counter + 1u;
++    }
++    if (b_running(cia) && b_inmode_e(cia) && (cia->icr_mask & AM_CIA_ICR_TB) != 0u) {
++        uint64_t c = cia->e_synced + (uint64_t)cia->tb.counter + 1u;
++        if (c < best) { best = c; }
++    }
++    cia->next_ev = best;
++}
++
++void am_cia_sync(am_cia_t *cia)
++{
++    uint64_t e_now;
++
++    if (cia->cck == NULL) { return; }
++    e_now = *cia->cck / (uint64_t)AM_TIMING_E_PERIOD_CCK;
++    if (cia->e_synced == UINT64_MAX) {
++        cia->e_synced = e_now;          /* freshly reset: no timer runs, ticks change nothing */
++        cia_recompute(cia);
++        return;
++    }
++    if (e_now > cia->e_synced) {
++        cia_advance(cia, e_now - cia->e_synced);
++        cia->e_synced = e_now;
++        cia_recompute(cia);
++    }
++}
++#else
++void am_cia_sync(am_cia_t *cia) { (void)cia; }
++#endif
++
+ am_status_t am_cia_tod_tick(am_cia_t *cia)
+ {
+     if (cia == NULL) {
+@@ -426,6 +509,7 @@
+     if (cia == NULL || !cia->initialized || bit > 7u) {
+         return 1;
+     }
++    if (bit >= 6u) { am_cia_sync((am_cia_t *)cia); }   /* r0545: PB6/PB7 can carry a timer output */
+     return (prb_read(cia) >> bit) & 1u;
+ }
+ 
+@@ -485,6 +569,9 @@
+ /* Register file                                                       */
+ /* ------------------------------------------------------------------ */
+ 
++#ifdef R0545_LAZY_CIA
++static am_status_t am_cia_write_body(am_cia_t *cia, uint8_t reg, uint8_t value);
++#endif
+ am_status_t am_cia_read(am_cia_t *cia, uint8_t reg, uint8_t *out_value)
+ {
+     uint32_t tod_view;
+@@ -499,6 +586,7 @@
+         return AM_ERROR_INVALID_ARGUMENT; /* the ROUTER's defect, not masked */
+     }
+ 
++    am_cia_sync(cia);
+     tod_view = cia->tod_latched ? cia->tod_latch : cia->tod;
+ 
+     switch (reg) {
+@@ -608,7 +696,16 @@
+     if (reg > 0x0Fu) {
+         return AM_ERROR_INVALID_ARGUMENT;
+     }
+-
++    am_cia_sync(cia);
++#ifdef R0545_LAZY_CIA
++    {   am_status_t st_ = am_cia_write_body(cia, reg, value);
++        if (cia->cck != NULL) { cia_recompute(cia); }
++        return st_;
++    }
++}
++static am_status_t am_cia_write_body(am_cia_t *cia, uint8_t reg, uint8_t value)
++{
++#endif
+     switch (reg) {
+     case AM_CIA_REG_PRA:  cia->pra = value;  return AM_OK;
+     case AM_CIA_REG_PRB:  cia->prb = value;  return AM_OK;
+--- a/src/machine/am_chipset.c	2026-10-06 08:12:11.196554656 +0200
++++ b/src/machine/am_chipset.c	2026-10-14 16:05:27.163669143 +0200
+@@ -357,6 +357,11 @@
+      * (clxcon = 0 must give CLXDAT $0001, the "all planes disabled ->
+      * collisions continuous" fact, node0025). Build them here too.
+      */
++    chipset->cia_a.cck = NULL; chipset->cia_b.cck = NULL;
++#ifdef R0545_LAZY_CIA
++    chipset->cia_a.cck = &chipset->cck_now; chipset->cia_b.cck = &chipset->cck_now;
++#endif
++    chipset->cia_next_cck = UINT64_MAX;
+     status = am_cia_init(&chipset->cia_a);
+     if (status != AM_OK) {
+         return status;
+@@ -698,6 +703,7 @@
+      * there (attempt 2's C-2).
+      */
+     chipset->aud_quiet = 0x0Fu;
++    chipset->aud_base_cck = chipset->cck_now; chipset->aud_skip_until = 0u; chipset->aud_in_tick = 0u;   /* r0545 */
+     chipset->adkcon = 0u;
+     /*
+      * R0416 (ADR-0031 Decision 1), under the SAME node0171 sentence a
+@@ -978,7 +984,9 @@
+     if (status != AM_OK) {
+         return status;
+     }
+-    return am_cia_reset(&chipset->cia_b);
++    status = am_cia_reset(&chipset->cia_b);
++    chipset->cia_next_cck = UINT64_MAX;
++    return status;
+ }
+ 
+ am_status_t am_chipset_ipl(const am_chipset_t *chipset, uint8_t *out_level)
+@@ -1841,6 +1849,8 @@
+          * The delivery's timing is what makes aud_tick's ASCENDING
+          * channel order load-bearing; see aud_tick's own comment.
+          */
++        am_chipset_aud_flush(chipset);   /* r0545 */
++        if (!chipset->aud_in_tick) { chipset->aud_skip_until = 0u; }
+         chipset->aud_quiet &= (uint8_t)~(uint8_t)(1u << channel);
+ 
+         switch (index % 6u) {
+@@ -2468,6 +2478,8 @@
+      * four registers.
+      */
+     if (reg == (uint8_t)AM_CHIPSET_CUSTOM_DMACON) {
++        am_chipset_aud_flush(chipset);   /* r0545 */
++        chipset->aud_skip_until = 0u;
+         chipset->aud_quiet = 0u;
+     }
+     /*
+@@ -5702,14 +5714,66 @@
+  * including the dma_slot_taken write. So the skip is an EQUIVALENCE at
+  * every instant, not an approximation.
+  */
++
++#ifdef R0545_LAZY_AUD
++/* Bring the stored aud_percnt of every non-quiet channel up to the end of cck_now (a write, or the barrier's hash, is about to read or change them) */
++void am_chipset_aud_flush(am_chipset_t *chipset)
++{
++    if (chipset->aud_in_tick) { return; }
++    if (chipset->aud_quiet != 0x0Fu && chipset->cck_now > chipset->aud_base_cck) {
++        uint64_t d = chipset->cck_now - chipset->aud_base_cck;
++        unsigned c;
++        for (c = 0u; c < 4u; c++) {
++            if ((chipset->aud_quiet & (uint8_t)(1u << c)) == 0u) { chipset->aud_percnt[c] = (uint16_t)(chipset->aud_percnt[c] - d); }
++        }
++    }
++    chipset->aud_base_cck = chipset->cck_now;
++}
++#else
++void am_chipset_aud_flush(am_chipset_t *chipset) { (void)chipset; }
++#endif
++static void aud_tick_slow(am_chipset_t *chipset, const struct am_timing *timing,
++                     const struct am_memory *storage, int *changed);
+ static void aud_tick(am_chipset_t *chipset, const struct am_timing *timing,
+                      const struct am_memory *storage, int *changed)
+ {
+-    unsigned channel;
+-
+     if (chipset->aud_quiet == 0x0Fu) {
+         return;         /* all four in 000, DMA off, counters loaded */
+     }
++#ifdef R0545_LAZY_AUD
++    if (timing->cck < chipset->aud_skip_until
++            && (unsigned)((unsigned)timing->hpos - (unsigned)AM_CHIPSET_AUD_SLOT0) > 6u) {
++        return;         /* a pure countdown tick: materialised later */
++    }
++    {   unsigned c; uint64_t m = UINT64_MAX; int ok = 1;
++        uint64_t d = timing->cck - chipset->aud_base_cck - 1u;      /* skipped ticks since the stored values were exact */
++        if (d != 0u) {
++            for (c = 0u; c < 4u; c++) {
++                if ((chipset->aud_quiet & (uint8_t)(1u << c)) == 0u) { chipset->aud_percnt[c] = (uint16_t)(chipset->aud_percnt[c] - d); }
++            }
++        }
++        chipset->aud_in_tick = 1u;
++        aud_tick_slow(chipset, timing, storage, changed);
++        chipset->aud_in_tick = 0u;
++        chipset->aud_base_cck = timing->cck;
++        for (c = 0u; c < 4u; c++) {
++            uint8_t st;
++            if ((chipset->aud_quiet & (uint8_t)(1u << c)) != 0u) { continue; }
++            st = chipset->aud_state[c];
++            if ((st != (uint8_t)AM_CHIPSET_AUD_OUT_HI && st != (uint8_t)AM_CHIPSET_AUD_OUT_LO) || chipset->aud_percnt[c] == 0u) { ok = 0; break; }
++            if (chipset->aud_percnt[c] < m) { m = chipset->aud_percnt[c]; }
++        }
++        chipset->aud_skip_until = ok ? timing->cck + m : 0u;
++    }
++#else
++    aud_tick_slow(chipset, timing, storage, changed);
++#endif
++}
++static void aud_tick_slow(am_chipset_t *chipset, const struct am_timing *timing,
++                     const struct am_memory *storage, int *changed)
++{
++    unsigned channel;
++
+     for (channel = 0u; channel < 4u; channel++) {
+         if ((chipset->aud_quiet & (uint8_t)(1u << channel)) != 0u) {
+             continue;
+@@ -7601,6 +7665,16 @@
+ 
+ #endif /* AM_ENGINE_PROFILE */
+ 
++#ifdef R0545_LAZY_CIA
++void am_chipset_cia_resched(am_chipset_t *chipset)
++{
++    uint64_t e = chipset->cia_a.next_ev < chipset->cia_b.next_ev ? chipset->cia_a.next_ev : chipset->cia_b.next_ev;
++    chipset->cia_next_cck = (e == UINT64_MAX) ? UINT64_MAX : e * (uint64_t)AM_TIMING_E_PERIOD_CCK;
++}
++#else
++void am_chipset_cia_resched(am_chipset_t *chipset) { (void)chipset; }
++#endif
++
+ am_status_t am_chipset_tick(am_chipset_t *chipset, const struct am_timing *timing,
+                             struct am_memory *storage)
+ {
+@@ -7665,6 +7739,27 @@
+      * has already advanced the clock, so a refusal here would lose that
+      * colour clock irrecoverably rather than report anything.
+      */
++#if defined(R0545_LAZY_CIA) || defined(R0545_LAZY_AUD)
++    chipset->cck_now = timing->cck;
++#endif
++#ifdef R0545_LAZY_CIA
++    if (timing->cck == chipset->cia_next_cck) {
++        am_cia_sync(&chipset->cia_a);
++        am_cia_sync(&chipset->cia_b);
++        am_chipset_cia_resched(chipset);
++    }
++#elif defined(R0545_CIA_PHASE)
++    /* attribution variant B (not a candidate): the E-clock test without the 64-bit modulo; the E ticks are still stepped one by one */
++    if (timing->cck != chipset->cia_next_cck && timing->cck < chipset->cia_next_cck && chipset->cia_next_cck != UINT64_MAX) {
++        /* not an E clock */
++    } else {
++        if (timing->cck % AM_TIMING_E_PERIOD_CCK == 0u) {
++            (void)am_cia_e_tick(&chipset->cia_a);
++            (void)am_cia_e_tick(&chipset->cia_b);
++        }
++        chipset->cia_next_cck = (timing->cck / AM_TIMING_E_PERIOD_CCK + 1u) * AM_TIMING_E_PERIOD_CCK;
++    }
++#else
+     AM_ENGINE_PROF_BEGIN(CIA, (timing->cck % AM_TIMING_E_PERIOD_CCK == 0u) ? 1u : 0u)
+     if (timing->cck % AM_TIMING_E_PERIOD_CCK == 0u) {
+         /* E = CCK/5, exact (F-CC1); phase 0 at reset (CC-3). The first
+@@ -7677,10 +7772,29 @@
+          * but the bus's ESYNC cost now derives from the same name, and
+          * two spellings of one number is how the two would eventually
+          * have disagreed. */
++#ifdef R0545_STATS
++        { extern uint64_t r0545_s[64];
++          int ra = (chipset->cia_a.cra & 1u) != 0u, rb = (chipset->cia_a.crb & 1u) != 0u, sa = (chipset->cia_b.cra & 1u) != 0u, sb = (chipset->cia_b.crb & 1u) != 0u;
++          r0545_s[0]++; r0545_s[1] += ra; r0545_s[2] += rb; r0545_s[3] += sa; r0545_s[4] += sb;
++          r0545_s[5] += (ra || rb); r0545_s[6] += (sa || sb); r0545_s[7] += (ra || rb || sa || sb);
++          r0545_s[8] += (chipset->cia_a.ta.pb_pulse || chipset->cia_a.tb.pb_pulse || chipset->cia_b.ta.pb_pulse || chipset->cia_b.tb.pb_pulse);
++          r0545_s[9] += (chipset->cia_a.irq_line != 0u); r0545_s[10] += (chipset->cia_b.irq_line != 0u); }
++#endif
++#ifdef R0545_CIA_IDLE
++        /* variant A: an E tick on a CIA with both timers stopped and no pulse to clear changes nothing */
++        if (((chipset->cia_a.cra | chipset->cia_a.crb) & AM_CIA_CR_START) != 0u || (chipset->cia_a.ta.pb_pulse | chipset->cia_a.tb.pb_pulse) != 0u) {
++            (void)am_cia_e_tick(&chipset->cia_a);
++        }
++        if (((chipset->cia_b.cra | chipset->cia_b.crb) & AM_CIA_CR_START) != 0u || (chipset->cia_b.ta.pb_pulse | chipset->cia_b.tb.pb_pulse) != 0u) {
++            (void)am_cia_e_tick(&chipset->cia_b);
++        }
++#else
+         (void)am_cia_e_tick(&chipset->cia_a);
+         (void)am_cia_e_tick(&chipset->cia_b);
++#endif
+     }
+     AM_ENGINE_PROF_END(CIA)
++#endif
+     if (timing->hpos == 0u) {
+         /* Post-tick hpos 0 IS the line wrap, and is true exactly once
+          * per line. CIA-B's TOD is the HSYNC-derived one (F-CC3). */
+--- a/src/machine/am_memory.c	2026-10-02 23:01:13.578318193 +0200
++++ b/src/machine/am_memory.c	2026-10-14 15:24:30.732884717 +0200
+@@ -153,10 +153,32 @@
+     am_bus_access_class_t cls;   /* R0356: the window's ADR-0016 D1 timing class */
+ } resolved_t;
+ 
++#ifdef R0545_RESOLVE
++/* r0545 variant: the same function as the window scan below, decided by the address's top byte. Equivalence is checked
++ * exhaustively over all 2^24 addresses against the table (instr/test_resolve.c). */
++static resolved_t resolve_cycle_scan(uint32_t address);
+ static resolved_t resolve_cycle(uint32_t address)
+ {
+     resolved_t r;
+     uint32_t masked = address & 0x00FFFFFFu;
++    uint32_t hi = masked >> 16;
++    uint32_t base;
++
++    if (hi < 0x08u) { base = 0x000000u; r.kind = AM_MEMORY_REGION_CHIP; r.cls = AM_BUS_ACCESS_ARBITRATED; }
++    else if (hi >= 0xFCu) { base = 0xFC0000u; r.kind = AM_MEMORY_REGION_ROM; r.cls = AM_BUS_ACCESS_UNCONDITIONED; }
++    else if (hi >= 0x20u && hi <= 0x9Fu) { base = 0x200000u; r.kind = AM_MEMORY_REGION_DEVICE; r.cls = AM_BUS_ACCESS_UNCONDITIONED; }
++    else if (hi >= 0xC0u && hi <= 0xC7u) { base = 0xC00000u; r.kind = AM_MEMORY_REGION_SLOW; r.cls = AM_BUS_ACCESS_ARBITRATED; }
++    else { return resolve_cycle_scan(address); }   /* the small windows: 8520s, RTC, custom registers, auto-config */
++    r.offset = masked - base;
++    return r;
++}
++static resolved_t resolve_cycle_scan(uint32_t address)
++#else
++static resolved_t resolve_cycle(uint32_t address)
++#endif
++{
++    resolved_t r;
++    uint32_t masked = address & 0x00FFFFFFu;
+     size_t i;
+ 
+     for (i = 0u; i < sizeof(k_window_table) / sizeof(k_window_table[0]); i++) {
+@@ -188,6 +210,21 @@
+  * arrives here with its own address, so the $03FFFF/$040000 seam
+  * splits between image and chip exactly as the map's own seams do.
+  */
++#ifdef R0545_RESOLVE
++/* exhaustive self-test: every 24-bit address, with every value of the unmasked upper byte for a sample, fast against scan */
++unsigned long long r0545_resolve_selftest(void)
++{
++    unsigned long long bad = 0u;
++    uint32_t a;
++    for (a = 0u; a < 0x01000000u; a++) {
++        uint32_t u = a | ((a * 2654435761u) & 0xFF000000u);   /* a different upper byte at every address */
++        resolved_t f = resolve_cycle(u), s2 = resolve_cycle_scan(u);
++        if (f.kind != s2.kind || f.offset != s2.offset || f.cls != s2.cls) { bad++; }
++    }
++    return bad;
++}
++#endif
++
+ static resolved_t resolve_timed_cycle(const am_memory_t *memory, uint32_t address)
+ {
+     uint32_t masked = address & 0x00FFFFFFu;
+@@ -614,6 +651,9 @@
+             (void)am_chipset_disk_sense(memory->chipset,
+                                         am_bus_drive_sense_bits(memory->bus));
+         }
++#ifdef R0545_STATS
++        { extern uint64_t r0545_s[64]; r0545_s[20 + (cia == &memory->chipset->cia_b)]++; r0545_s[22 + (reg >= 4 && reg <= 7)]++; }
++#endif
+         (void)am_cia_read(cia, reg, &value);
+         return value;
+     }
+@@ -691,8 +731,14 @@
+     /* R0406, clause (3). */
+     cia = cia_for_cycle(memory, address & 0x00FFFFFFu, &reg);
+     if (cia != NULL) {
+-        if (am_cia_write(cia, reg, value) != AM_OK) {
+-            return; /* no write happened: nothing to re-derive */
++#ifdef R0545_STATS
++        { extern uint64_t r0545_s[64]; r0545_s[24 + (cia == &memory->chipset->cia_b)]++; }
++#endif
++        {   am_status_t w_ = am_cia_write(cia, reg, value);
++            am_chipset_cia_resched(memory->chipset);   /* r0545 prototype: the write may have moved the next deadline */
++            if (w_ != AM_OK) {
++                return; /* no write happened: nothing to re-derive */
++            }
+         }
+         if (cia == &memory->chipset->cia_a
+                 && (reg == AM_CIA_REG_PRA || reg == AM_CIA_REG_DDRA)) {
+--- a/src/machine/am_machine.c	2026-10-13 07:20:01.455055977 +0200
++++ b/src/machine/am_machine.c	2026-10-14 15:02:17.054154516 +0200
+@@ -1263,6 +1263,8 @@
+     const am_bus_t *b = &m->bus;
+     unsigned i;
+ 
++    am_chipset_aud_flush((am_chipset_t *)cs);   /* r0545 prototype: lazy state is brought up to the clock before it is hashed */
++    am_cia_sync((am_cia_t *)&cs->cia_a); am_cia_sync((am_cia_t *)&cs->cia_b);
+ #define LH(x)  h = am_line_fnv1a64(h, &(x), sizeof (x))
+ #define LHW(x) do { uint32_t w_ = (uint32_t)(x); h = am_line_fnv1a64(h, &w_, sizeof w_); } while (0)
+     /* group 0 - R0520's sequence, byte for byte */
+--- a/include/aminds/am_cia.h	2026-09-16 08:38:24.323166376 +0200
++++ b/include/aminds/am_cia.h	2026-10-14 14:55:07.565548877 +0200
+@@ -195,7 +195,14 @@
+      */
+     uint8_t port_a_input;
+     uint8_t port_b_input;
++
++    /* r0545 PROTOTYPE (scratch only): lazy E-clock evaluation. With `cck` bound, the E ticks are NOT applied one by one:
++     * the state is brought up to the master clock by am_cia_sync() before anything observes it. */
++    uint64_t e_synced;        /* E-tick index up to which the state is applied; UINT64_MAX = adopt at the next sync */
++    uint64_t next_ev;         /* E-tick index of the next underflow that can raise an enabled interrupt; UINT64_MAX none */
++    const uint64_t *cck;      /* the chipset's mirror of the master clock; NULL = explicit am_cia_e_tick stepping (unit tests) */
+ } am_cia_t;
++void am_cia_sync(am_cia_t *cia);
+ 
+ am_status_t am_cia_init(am_cia_t *cia);
+ am_status_t am_cia_reset(am_cia_t *cia);
+--- a/include/aminds/am_chipset.h	2026-10-06 22:48:29.602008624 +0200
++++ b/include/aminds/am_chipset.h	2026-10-14 15:02:09.998145828 +0200
+@@ -2752,6 +2752,11 @@
+     struct am_den_record *den_rec;
+     uint8_t  den_hpos;
+     uint8_t  den_tick_phase;
++    uint64_t cck_now;           /* r0545 prototype: master clock at the last tick, read by the CIAs' lazy sync */
++    uint64_t aud_base_cck;      /* r0545 prototype (lazy audio): the CCK at whose end the stored aud_percnt values are exact */
++    uint64_t aud_skip_until;    /* r0545 prototype: ticks before this CCK (and outside the slot window) only decrement aud_percnt */
++    uint8_t  aud_in_tick;       /* r0545 prototype: inside the slow path of aud_tick */
++    uint64_t cia_next_cck;      /* r0545 prototype: the CCK of the next CIA interrupt deadline; UINT64_MAX none */
+     uint8_t  den_record_overflow;   /* set when an append failed (R-DN1): the step reports it */
+     /*
+      * R0443 (ADR-0051): the collision LUT's per-machine tables, a PURE
+@@ -3162,6 +3167,8 @@
+ }
+ 
+ am_status_t am_chipset_init(am_chipset_t *chipset);
++void am_chipset_cia_resched(am_chipset_t *chipset);
++void am_chipset_aud_flush(am_chipset_t *chipset);
+ am_status_t am_chipset_reset(am_chipset_t *chipset);
+ 
+ /*

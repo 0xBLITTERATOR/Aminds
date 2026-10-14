@@ -1,0 +1,11 @@
+# R0545 exhaustive equivalence of the decode-based resolve_cycle (P3) against the original ten-row window scan, all 2^24 addresses, with a different upper byte at every address (am_memory.c under -DR0545_RESOLVE, r0545_resolve_selftest, tools/test_resolve.c).
+
+== unchanged P3
+resolve_cycle fast vs scan: 0 mismatches over 16,777,216 addresses
+
+== three deliberately broken decodes (each must report mismatches)
+mutant 1 (ROM offset base wrong by one 64 KiB page): resolve_cycle fast vs scan: 262144 mismatches over 16,777,216 addresses
+mutant 2 (the device window one page too long (0xA0 is unmapped)): resolve_cycle fast vs scan: 65536 mismatches over 16,777,216 addresses
+mutant 3 (slow RAM class wrong): resolve_cycle fast vs scan: 524288 mismatches over 16,777,216 addresses
+
+== note (recorded as it happened): the first attempt at a broken decode moved the ROM window's lower bound one page; it reported 0 mismatches because the fast function then falls back to the original scan for any address it declines, which is functionally invisible. It is not a mutant. The three above change a value the fast path returns.
