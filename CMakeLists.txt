@@ -3916,6 +3916,17 @@ add_test(NAME r0542_k_instrument COMMAND test_k_instrument)
 add_test(NAME r0542_k_instrument_mutants COMMAND bash ${R0542_TESTS}/mutate_k_instrument.sh)
 add_test(NAME r0542_cores_board_structure COMMAND bash ${CMAKE_SOURCE_DIR}/tests/check_cores_board_structure.sh)
 add_test(NAME r0542_cores_board_structure_selftest COMMAND bash ${CMAKE_SOURCE_DIR}/tests/check_cores_board_structure.sh --selftest)
+# R0543 (ADR-0082 D11; RATIFIED by Francesco 2026-10-13, "R0543: S1 a; S2 b; S3 sì; S4 MonkIsla_orig; S5 sì in blocco."): the cores default flip - the computed
+# default's check CD1-CD7, the identity script (it builds twelve images and reads the Kickstart ROM in place, so it is registered DISABLED as R0539's is,
+# and run by name), R0543's mutation runner, row (7d)'s mutants, and the sitting rule's self-test with its second reader. Registration only.
+set(R0543_TESTS ${CMAKE_SOURCE_DIR}/releases/R0543_Cores_Default_Flip/tests/host)
+add_test(NAME cores_default_check COMMAND bash ${CMAKE_SOURCE_DIR}/tests/check_cores_default.sh)
+add_test(NAME cores_default_identity COMMAND bash ${R0543_TESTS}/default_identity.sh check)
+set_tests_properties(cores_default_identity PROPERTIES DISABLED TRUE)
+add_test(NAME r0543_default_flip_mutants COMMAND bash ${R0543_TESTS}/mutate_default_flip.sh)
+add_test(NAME r0543_observation_7d_mutants COMMAND bash ${R0543_TESTS}/mutate_observation_7d.sh)
+add_test(NAME r0543_flip_rule_selftest COMMAND python3 -I -B ${R0543_TESTS}/default_flip_rule.py --selftest)
+add_test(NAME r0543_flip_rule_2_selftest COMMAND bash ${R0543_TESTS}/default_flip_rule_2.sh --selftest)
 add_test(NAME display_window COMMAND test_display_window)
 add_test(NAME sd_rpi4 COMMAND test_sd_rpi4)
 add_test(NAME sha256 COMMAND test_sha256)
@@ -4585,6 +4596,14 @@ add_custom_target(verify
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0542 Part B the cores board structure - the wiring, the loop prints, the image kinds, the token table, the pair noinline, ADR-0081 D10.6-D10.7, D17..."
     COMMAND bash ${CMAKE_SOURCE_DIR}/tests/check_cores_board_structure.sh
     COMMAND bash ${CMAKE_SOURCE_DIR}/tests/check_cores_board_structure.sh --selftest
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0543 the cores default flip - CD1-CD7: the computed default, the 32-configuration matrix, the built default, the boot-image bound, the registration, the closed-world rule, ADR-0082..."
+    COMMAND bash ${CMAKE_SOURCE_DIR}/tests/check_cores_default.sh
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0543 mutate_default_flip.sh - the mutants of the computed default, the declared chain, the boot-image bound and the closed-world rule on a scratch copy..."
+    COMMAND bash ${R0543_TESTS}/mutate_default_flip.sh
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0543 row 7d mutants - the inventory of image C against its mutants, ADR-0082 D10..."
+    COMMAND bash ${R0543_TESTS}/mutate_observation_7d.sh
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0543 the sitting rule self-test, which feeds every case through its second reader too, ADR-0082 D6..."
+    COMMAND python3 -I -B ${R0543_TESTS}/default_flip_rule.py --selftest
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0461 display window - the presented rectangle vs the model own gate, ADR-0058 D7..."
     COMMAND $<TARGET_FILE:test_display_window>
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0461 window single-spelling check - the four numbers live once, in am_chipset.h..."

@@ -18,6 +18,9 @@
 # R0535/R0539 text kept and "R0542: or give -DAMINDS_SMP_CORES=ON" added; F3 reverse-applies R0539's patches to the PRE-R0542 VIEW of each
 # file (tests/r0542_frozen_view.py: smp_entry.S with its AM_CORES block resolved OFF; CMakeLists.txt and tests/check_smp_release.sh with
 # R0542's own pinned declared patch reverse-applied first). Everything else of F1-F10 is unchanged.]
+# [Annotated by ADR-0082 (R0543), RATIFIED by Francesco 2026-10-13 ("R0543: S1 a; S2 b; S3 sì; S4 MonkIsla_orig; S5 sì in blocco."), D4 (S3 = sì): the
+# PRE-R0542 VIEW of src/hal/rpi4/CMakeLists.txt now has a third layer, R0543's pinned declared patch (the computed default of
+# AMINDS_SMP_CORES), reverse-applied first by tests/r0542_frozen_view.py; this comment is the only edit of this file and F3's text is unchanged.]
 # An object or execution part that cannot run prints a separate [SKIP] line and never passes silently (Gate 4 accepts no SKIP).
 #
 # Usage:  bash tests/check_smp_flip.sh

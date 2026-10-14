@@ -1,5 +1,11 @@
 #!/usr/bin/env bash
 #
+# [Annotated by ADR-0082 (R0543), RATIFIED by Francesco 2026-10-13 ("R0543: S1 a; S2 b; S3 sì; S4 MonkIsla_orig; S5 sì in blocco."), A-Q2 (b) = S2 (b): RETIRED. This runner's subject, E-LPROF (the line profile:
+# tests/check_line_profile.sh, AMINDS_LINE_PROFILE, the K-LP build), was DELETED at R0541 (ADR-0080 D1.1; commit 1); the runner has failed its own unmutated baseline since
+# then (a shutil.copy error on the deleted subject - the finding of R0543 Gate 1, docs/prototype/p1_stale_runners.out) and nothing in it can be repaired by an anchor update.
+# It is not run, not registered and not revived; its 61 mutants (MS1-MS48, LU1-LU13) target a check that no longer exists. Nothing else of this file is edited; R-MUT-RUNNERS-STALE
+# closes at R0543's freeze with this annotation.]
+#
 # R0537 (specs/line_profile.md 5.2, 5.3) - THE MUTANTS: 48 structural (MS1-MS48) and 13 unit/live (LU1-LU13), 61 in all.
 # The structural check (tests/check_line_profile.sh) or the host tests (run_unit_tests.sh) must FAIL on each, and on the rule or test the
 # specification names. R0535's and R0536's pattern: a scratch copy of the tree, one change, run, require a non-zero exit and record which

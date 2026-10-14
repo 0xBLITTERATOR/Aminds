@@ -1,0 +1,8 @@
+=== R0543 sitting rule (write test, R0531's method): boots 7 and 8 ===
+  [FAIL] boot 7: gen=0 on the last status line (t=255), want 26 (R0531's reading)
+  [FAIL] boot 7: wt_commits=0 on the last status line (t=255), want 26 (R0531's reading)
+  [FAIL] boot 7: wt_sectors=0 on the last status line (t=255), want 26 (R0531's reading)
+  [FAIL] WALK1 (the card file after boot 7) is 'dirs=23 errors=0 unref=0 bmx=0', want dirs=33 errors=0 unref=0 bmx=0
+  [FAIL] WALK2 (after boot 8) is 'dirs=23 errors=0 unref=0 bmx=0', want dirs=33 errors=0 unref=0 bmx=0
+  Francesco's report that Workbench reached the desktop in boot 8: his words, recorded by the session, not a thing a capture shows
+WRITE TEST: FAIL - a STOP with a finding (never repeated)

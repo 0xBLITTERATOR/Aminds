@@ -22,6 +22,16 @@ checkr() {  # checkr <repo-relative file> <string>
     if flat_all "$ROOT/$1" | LC_ALL=C /bin/grep -a -q -F -- "$2"; then echo "  [PASS] $1: \"$2\""
     else echo "  [FAIL] $1 does NOT contain: \"$2\""; FAIL=1; fi
 }
+# [Amended by ADR-0082 (R0543, Gate 3), RATIFIED by Francesco 2026-10-13 ("R0543: S1 a; S2 b; S3 sì; S4 MonkIsla_orig; S5 sì in blocco."): a quotation of SOURCE that the flip itself changes (the option's default line;
+# the boot-image check's old .bss rule) can no longer be read from the working tree, which now holds the flip; it is read from the BASE commit's blob (checkb,
+# below), the tree the Gate 0 and Gate 1 documents quoted. The quotation strings are unchanged.
+checkb() {  # checkb <repo-relative file> <string>: the file as it was BEFORE the flip (the blob of tests/host/base_commit.txt)
+    N=$((N+1))
+    local bc; bc="$(cat "$ROOT/releases/R0543_Cores_Default_Flip/tests/host/base_commit.txt")"
+    if ! git -C "$ROOT" cat-file -e "${bc}:$1" 2>/dev/null; then echo "  [FAIL] $1 is not in the base commit ${bc:0:8}"; FAIL=1; return; fi
+    if git -C "$ROOT" show "${bc}:$1" | tr '\n\t' '  ' | tr -s ' ' | LC_ALL=C /bin/grep -a -q -F -- "$2"; then echo "  [PASS] $1 (base ${bc:0:8}): \"$2\""
+    else echo "  [FAIL] $1 (base ${bc:0:8}) does NOT contain: \"$2\""; FAIL=1; fi
+}
 checkx() {  # checkx <repo-relative excerpt file with '#' header lines> <string>
     N=$((N+1))
     if [ ! -f "$ROOT/$1" ]; then echo "  [FAIL] $1 is missing"; FAIL=1; return; fi
@@ -124,13 +134,13 @@ checkr releases/R0539_SMP_Flip/tests/host/flip_sitting_rule.py "adverse = dR < -
 checkr releases/R0539_SMP_Flip/docs/gate4_board_sitting.md "TIER 1"
 
 echo "=== The code the flip touches (read in place) ==="
-checkr src/hal/rpi4/CMakeLists.txt "option(AMINDS_SMP_CORES \"R0542 (ADR-0081 D6): Denise's replay on core 1 - the machine built with AM_CORES, core 1 running the worker (needs AMINDS_SMP and AMINDS_KICKSTART_ROM; OFF = byte-identical images)\" OFF)"
+checkb src/hal/rpi4/CMakeLists.txt "option(AMINDS_SMP_CORES \"R0542 (ADR-0081 D6): Denise's replay on core 1 - the machine built with AM_CORES, core 1 running the worker (needs AMINDS_SMP and AMINDS_KICKSTART_ROM; OFF = byte-identical images)\" OFF)"
 checkr src/hal/rpi4/CMakeLists.txt "R0542: AMINDS_SMP_CORES=ON needs AMINDS_KICKSTART_ROM - the machine is driven on the cores schedule only in the Kickstart stage"
 checkr src/hal/rpi4/CMakeLists.txt "add_compile_options(-mno-outline-atomics)"
 checkr src/hal/rpi4/CMakeLists.txt "if(NOT _ks_sha STREQUAL AMINDS_KS_SHA256)"
 checkr src/hal/rpi4/CMakeLists.txt "A different ROM is a different release's decision."
 checkr src/hal/rpi4/guest.c "H, W and K, never image C"
-checkr tools/check_rpi4_boot_image.sh "if [ \"\${BSS_SIZE}\" -ge 1400000 ] && [ \"\${BSS_SIZE}\" -lt 8388608 ]; then"
+checkb tools/check_rpi4_boot_image.sh "if [ \"\${BSS_SIZE}\" -ge 1400000 ] && [ \"\${BSS_SIZE}\" -lt 8388608 ]; then"
 checkr tests/check_component_observation.sh "OFF (none defined; \$CORES_ON 0) is every default"
 checkr tests/check_component_observation.sh "cores view is the UNION of every AM_CORES* macro"
 checkr releases/R0528_Presentation/tests/host/synth_rom.h "run B's recipe: a delay, a multi-line blit, a delay, the 1024 x 64-word blit that holds one step across two field wraps (585 lines)"

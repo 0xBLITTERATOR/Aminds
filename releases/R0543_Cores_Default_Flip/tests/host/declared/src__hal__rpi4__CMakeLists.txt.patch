@@ -1,0 +1,24 @@
+diff --git a/src/hal/rpi4/CMakeLists.txt b/src/hal/rpi4/CMakeLists.txt
+index 9aa01d47..4dc240da 100644
+--- a/src/hal/rpi4/CMakeLists.txt
++++ b/src/hal/rpi4/CMakeLists.txt
+@@ -271,7 +271,18 @@ message(STATUS "R0536 barrier instrument: ${AMINDS_SMP_BARRIER}")
+ # that block. The images (ADR-0081 D6.4): C = SMP_CORES + ROM (built and scanned, not sat); H = BOARD_HASH + SMP_CORES (sitting (b) boots
+ # 1-2); W = H + CORES_FORCE_WAIT (boots 3-4); K = SMP_CORES + CORES_K (sitting (c), R0542 Part B).
+ # ------------------------------------------------------------------
+-option(AMINDS_SMP_CORES "R0542 (ADR-0081 D6): Denise's replay on core 1 - the machine built with AM_CORES, core 1 running the worker (needs AMINDS_SMP and AMINDS_KICKSTART_ROM; OFF = byte-identical images)" OFF)
++# R0543 (ADR-0082 D1, D2, RATIFIED by Francesco 2026-10-13 ("R0543: S1 a; S2 b; S3 sì; S4 MonkIsla_orig; S5 sì in blocco.")) - THE DEFAULT IS COMPUTED, ONCE, AT THE OPTION'S FIRST CONFIGURE:
++# ON only for the shipped configuration (the Kickstart image with the substrate on and none of the research, instrument or bench options
++# below), OFF for every other, so that every image but the shipped one, and every refusal, is what it was. -DAMINDS_SMP_CORES=OFF is the
++# pre-flip image, byte for byte. A build directory keeps the value it first computed (CMake caches an option): use a fresh, named directory.
++set(_aminds_cores_default OFF)
++if(AMINDS_SMP AND AMINDS_KICKSTART_ROM AND AMINDS_LAYOUT STREQUAL "default"
++   AND NOT AMINDS_SMP_BARRIER AND NOT AMINDS_SMP_FAULT_TEST AND NOT AMINDS_SUBSTRATE_PROBE AND NOT AMINDS_ENGINE_PROFILE
++   AND NOT AMINDS_VSYNC_ALIGN AND NOT AMINDS_BOARD_HASH AND NOT AMINDS_CORES_K AND NOT AMINDS_CORES_FORCE_WAIT
++   AND NOT AMINDS_NO_MUSIC AND NOT AMINDS_BRINGUP_STAGES AND NOT AMINDS_VSYNC_PROBE)
++    set(_aminds_cores_default ON)
++endif()
++option(AMINDS_SMP_CORES "R0542 (ADR-0081 D6), default ON for the shipped configuration since R0543 (ADR-0082 D1): Denise's replay on core 1 - the machine built with AM_CORES, core 1 running the worker (needs AMINDS_SMP and AMINDS_KICKSTART_ROM; -DAMINDS_SMP_CORES=OFF = the pre-R0543 image, byte for byte)" ${_aminds_cores_default})
+ option(AMINDS_CORES_K "R0542 (ADR-0081 D6, D10): the tripwire image's instrument - the class switch, the PMU pair on core 1, the [CK] lines (needs AMINDS_SMP_CORES and AMINDS_KICKSTART_ROM; refused with AMINDS_BOARD_HASH)" OFF)
+ option(AMINDS_CORES_FORCE_WAIT "R0542 (ADR-0081 D13): the forced-wait image - a fixed-LFSR delay of lfsr % 4,697 ticks before each step call on core 1, and (R0542 A1, ADR-0081 Amendment A1 D18-D19) the hold before it and a working depth of 32 (needs AMINDS_SMP_CORES and AMINDS_BOARD_HASH; refused with AMINDS_CORES_K)" OFF)
+ 

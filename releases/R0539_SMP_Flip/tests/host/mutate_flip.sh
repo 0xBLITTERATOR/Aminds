@@ -52,6 +52,13 @@ def fresh():
     for f in ("tests/check_smp_flip.sh", "tests/check_smp_release.sh", "CMakeLists.txt"):
         shutil.copy(os.path.join(ROOT, f), os.path.join(T, f))
     shutil.copytree(os.path.join(ROOT, HOSTDIR), os.path.join(T, HOSTDIR))
+    # [Amended by ADR-0082 (R0543), RATIFIED by Francesco 2026-10-13 ("R0543: S1 a; S2 b; S3 sì; S4 MonkIsla_orig; S5 sì in blocco."), A-Q2 (b) = S2 (b): the baseline copies. Since R0542 the
+    # check reads the pre-R0542 view of the files it pins (tests/r0542_frozen_view.py, with R0542's declared patches) and since R0543 a third layer
+    # (R0543's declared patch) - the module and the three declared directories are copied; without them the unmutated copy could not even import
+    # the module (ModuleNotFoundError: r0542_frozen_view). Nothing else of fresh() changes.]
+    shutil.copy(os.path.join(ROOT, "tests/r0542_frozen_view.py"), os.path.join(T, "tests/r0542_frozen_view.py"))
+    for _d in ("releases/R0542_Denise_Core1_Board/tests/host/declared", "releases/R0543_Cores_Default_Flip/tests/host/declared"):
+        shutil.copytree(os.path.join(ROOT, _d), os.path.join(T, _d))
     shutil.copytree(os.path.join(ROOT, R35), os.path.join(T, R35))
     os.makedirs(os.path.join(T, "releases/R0534_Substrate_Probe/tests/host"))
     shutil.copy(os.path.join(ROOT, "releases/R0534_Substrate_Probe/tests/host/boot_S_baseline.pp"), os.path.join(T, "releases/R0534_Substrate_Probe/tests/host/boot_S_baseline.pp"))
@@ -133,7 +140,10 @@ OPTLINE = 'the hash and probe images need OFF)" ON)'
 mk("F1a", "S", "F1", lambda: edit(CMK, OPTLINE, OPTLINE[:-3] + "OFF)"))                                                   # default OFF
 mk("F1b", "S", "F1", lambda: edit(CMK, ". R0539: AMINDS_SMP defaults to ON - build the probe image with -DAMINDS_SMP=OFF", ""))      # text without the instruction (probe)
 mk("F1c", "S", "F1", lambda: edit(CMK, ". R0539: AMINDS_SMP defaults to ON - build the hash image with -DAMINDS_SMP=OFF", ""))       # text without the instruction (hash)
-mk("F1d", "S", "F1", lambda: resub(CMK, r'    if\(AMINDS_SMP\)\n        message\(FATAL_ERROR "R0535: AMINDS_SMP=ON with AMINDS_BOARD_HASH=ON[^\n]*\n    endif\(\)\n', ""))   # a refusal deleted
+# [Amended by ADR-0082 (R0543), RATIFIED by Francesco 2026-10-13 ("R0543: S1 a; S2 b; S3 sì; S4 MonkIsla_orig; S5 sì in blocco."), A-Q2 (b): the anchor below was stale since R0542 lifted the hash refusal's condition
+# (ADR-0081 D6.3) to `if(AMINDS_SMP AND NOT AMINDS_SMP_CORES)`; the pattern follows the file as it is today and the mutant is the same (the hash refusal deleted). Was:
+#   mk("F1d", "S", "F1", lambda: resub(CMK, r'    if\(AMINDS_SMP\)\n        message\(FATAL_ERROR "R0535: AMINDS_SMP=ON with AMINDS_BOARD_HASH=ON[^\n]*\n    endif\(\)\n', ""))   # a refusal deleted]
+mk("F1d", "S", "F1", lambda: resub(CMK, r'    if\(AMINDS_SMP AND NOT AMINDS_SMP_CORES\)\n        message\(FATAL_ERROR "R0535: AMINDS_SMP=ON with AMINDS_BOARD_HASH=ON[^\n]*\n    endif\(\)\n', ""))   # a refusal deleted
 mk("F1e", "S", "F1", lambda: resub(CMK, r'if\(AMINDS_SMP_BARRIER AND NOT AMINDS_SMP\)\n[^\n]*\nendif\(\)\n', ""), skip="F8,F6run,F9run")         # SMP-OFF barrier accepted
 mk("F1f", "S", "F1", lambda: edit(CMK, "the hash image is the proof that the board computes what the host computes and no board hash capture with the substrate exists (ADR-0078 D2)",
                                   "the [SMP] lines would corrupt the capture a tool parses"))                                  # the old reason restored

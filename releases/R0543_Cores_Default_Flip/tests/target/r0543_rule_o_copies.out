@@ -1,0 +1,6 @@
+=== R0543 sitting rule (optional boots) ===
+  releases/R0543_Cores_Default_Flip/tests/target/r0543_10_o_monkisla.log: disk=MonkIsla_orig.adf, max_step_cck 1131 cck = 5.0 lines, wk last (10508776, 2, 1) (printed, not judged)
+  [NOT OK] optional boot 9 V2 releases/R0543_Cores_Default_Flip/tests/target/r0543_10_o_monkisla.log: 2 G6 line(s), want exactly 1
+  [NOT OK] releases/R0543_Cores_Default_Flip/tests/target/r0543_10_o_monkisla.log: 2 banners (the capture must hold exactly one boot)
+  [NOT OK] V1 releases/R0543_Cores_Default_Flip/tests/target/r0543_10_o_monkisla.log: 32 duplicate status line(s) (t repeated)
+OPTIONAL BOOTS: NOT OK (never part of the tier)
