@@ -1,0 +1,3 @@
+=== R0543 sitting rule (write test, R0531's method): boots 7 and 8 ===
+  Francesco's report that Workbench reached the desktop in boot 8: his words, recorded by the session, not a thing a capture shows
+WRITE TEST: PASS (boot 7: gen=26 wt_commits=26 wt_sectors=26 wt_failures=0 wt_long_stops=0, walker dirs=33 errors=0 unref=0 bmx=0; boot 8: gen=0 wt_commits=0 on every line, walker the same)

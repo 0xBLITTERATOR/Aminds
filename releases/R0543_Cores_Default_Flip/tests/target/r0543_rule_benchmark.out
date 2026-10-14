@@ -1,0 +1,215 @@
+=== R0543 sitting rule (benchmark): 6 capture(s) ===
+  V1 holds
+  V2 holds
+  V3 holds
+  V4 holds
+  V6 holds
+  V7 holds
+  V8 holds
+  V5 (start4.elf of 2026-06-18, no armstub*.bin: Francesco states it after the sitting; not checkable here, not judged)
+  V7 note: state equality is exact only between images with the same step structure (ADR-0082 D8): S and F share it; the Reference's loop does not (the Reference-against-today pair on State of the Art reads 36/37, G0 4.3). The eight fields are the author's choice (A-Q1 (v)): frame pc dmacon bplcon0 color00 dsk chng gen
+  V6 build evidence (quoted from /home/francesco/projects/Aminds/build-r0543-f-sota/bench_images_r0543.txt):
+      R0543 sitting images - F, T, O, X from f4a805f848dae732dac568e0045b410fc274576e; S from 6c5b1c340c5b3fb5eceea16b057f793d0a5a4aab; built 2026-10-13T20:58:00Z
+      V6: build-r0543-x-sota (flip commit, -DAMINDS_SMP_CORES=OFF) vs build-r0543-s-sota (main before the flip): kernel8.img and ELF cmp-identical = yes
+      arm directory image-name disk kernel8.img-bytes kernel8.img-sha256 elf-bytes elf-sha256
+      S build-r0543-s-sota r0543-bench-s "State of the Art (Spaceballs).adf" 913188 48e98688918bdd894b8dc7ea9b5558a4c58c00136f5f647987805b7945ce5456 1054176 efdfea0a5ee0dcff4bec0dfd93297
+      S build-r0543-s-capricorn r0543-bench-s "Capricorn One (Cydonia).adf" 913180 ba337db368fec8724eab73a15bc7af25b6f403f739227a0bb31e0c382114f01e 1054168 14f3db3e03324157202aedf20776f4
+      S build-r0543-s-wb13 r0543-bench-s "Wb13_1.adf" 913140 58483cb120db974c8c8c2610ea414e0013ac14acadc9509db95bc16fa4f484d5 1054128 5abf91f9b7e81bb9788a4c7c0786fe0ba253bad863416bf04284
+      F build-r0543-f-sota r0543-bench-f "State of the Art (Spaceballs).adf" 919832 3ecff8cb21db8a4ddb04693b4e21adbe36099f8cb3d7e833006d11cc0c4dc4cc 1061848 6c0257be6f1d9142b4615f2aa4c07
+      F build-r0543-f-capricorn r0543-bench-f "Capricorn One (Cydonia).adf" 919816 826c65de3f6d0d30cf52054d35b3d7953c72fab929157769c28f96def9fcef7c 1061832 e8ae22181ddedb748b473ce5019c12
+      F build-r0543-f-wb13 r0543-bench-f "Wb13_1.adf" 919784 70141f6db23edcb25a6454d01fce92f544b045aa5669acd93fb0d38a02a7b2e9 1061800 9aa276fccdffb5d97d7075057cb37b92dbf6cb539e9994ab0c98
+      T build-r0543-f-wbtest r0543-bench-f "wbtest.adf" 919784 b0b4990f8936a70e5a166772c92981f00723db4a8e4f70f9c61452ea480139d7 1061800 dc678331a31867a65a90835ec3bd9518ebc475b4be49371e91
+      O build-r0543-f-bubble r0543-bench-f "Bubble Bobble.adf" 919800 e66ab84d5c8ca866207f447883eaab0426a6f843efca7fb6463f56a38fc7a3d5 1061816 23d61531bb176b01cb6002ba9e0e41a1c4e538abcda
+      O build-r0543-f-monkisla r0543-bench-f "MonkIsla_orig.adf" 919800 06b1d30ce3da9df53c87d9bfccd070155a1c76bbc8bebd54f7c961cb1315d16c 1061816 c19e4171827bb8d0dc14a07d218108d33574b76cb
+      X build-r0543-x-sota r0543-bench-s "State of the Art (Spaceballs).adf" 913188 48e98688918bdd894b8dc7ea9b5558a4c58c00136f5f647987805b7945ce5456 1054176 efdfea0a5ee0dcff4bec0dfd93297
+  max_step_cck Capricorn One    F: 178 cck = 0.8 lines
+  max_step_cck Capricorn One    S: 178 cck = 0.8 lines
+  max_step_cck State of the Art F: 45210 cck = 199.2 lines
+  max_step_cck State of the Art S: 45210 cck = 199.2 lines
+  max_step_cck Workbench 1.3    F: 182 cck = 0.8 lines
+  max_step_cck Workbench 1.3    S: 182 cck = 0.8 lines
+
+--- State of the Art (stop t=180s): valid windows S=31 F=31, common 31, n(H)=28, runs [(30, 35, 2), (50, 55, 2), (65, 180, 24)]
+    H                  n=28  nHc=0   dR=18.00 eff=100.0 min(ratio_F)=100 dC=n/a% dI=n/a% dL=n/a% dcyc=n/a dm=n/a tau=n/a -> tier 1
+    block t=65..85     n=5   nHc=0   dR=17.00 eff=100.0 min(ratio_F)=100 dC=n/a% dI=n/a% dL=n/a% dcyc=n/a dm=n/a tau=n/a -> tier 1
+    block t=70..90     n=5   nHc=0   dR=18.00 eff=100.0 min(ratio_F)=100 dC=n/a% dI=n/a% dL=n/a% dcyc=n/a dm=n/a tau=n/a -> tier 1
+    block t=75..95     n=5   nHc=0   dR=18.00 eff=100.0 min(ratio_F)=100 dC=n/a% dI=n/a% dL=n/a% dcyc=n/a dm=n/a tau=n/a -> tier 1
+    block t=80..100    n=5   nHc=0   dR=19.00 eff=100.0 min(ratio_F)=100 dC=n/a% dI=n/a% dL=n/a% dcyc=n/a dm=n/a tau=n/a -> tier 1
+    block t=85..105    n=5   nHc=0   dR=20.00 eff=100.0 min(ratio_F)=100 dC=n/a% dI=n/a% dL=n/a% dcyc=n/a dm=n/a tau=n/a -> tier 1
+    block t=90..110    n=5   nHc=0   dR=20.00 eff=100.0 min(ratio_F)=100 dC=n/a% dI=n/a% dL=n/a% dcyc=n/a dm=n/a tau=n/a -> tier 1
+    block t=95..115    n=5   nHc=0   dR=19.00 eff=100.0 min(ratio_F)=100 dC=n/a% dI=n/a% dL=n/a% dcyc=n/a dm=n/a tau=n/a -> tier 1
+    block t=100..120   n=5   nHc=0   dR=19.00 eff=100.0 min(ratio_F)=100 dC=n/a% dI=n/a% dL=n/a% dcyc=n/a dm=n/a tau=n/a -> tier 1
+    block t=105..125   n=5   nHc=0   dR=18.00 eff=100.0 min(ratio_F)=100 dC=n/a% dI=n/a% dL=n/a% dcyc=n/a dm=n/a tau=n/a -> tier 1
+    block t=110..130   n=5   nHc=0   dR=18.00 eff=100.0 min(ratio_F)=100 dC=n/a% dI=n/a% dL=n/a% dcyc=n/a dm=n/a tau=n/a -> tier 1
+    block t=115..135   n=5   nHc=0   dR=18.00 eff=100.0 min(ratio_F)=100 dC=n/a% dI=n/a% dL=n/a% dcyc=n/a dm=n/a tau=n/a -> tier 1
+    block t=120..140   n=5   nHc=0   dR=19.00 eff=100.0 min(ratio_F)=100 dC=n/a% dI=n/a% dL=n/a% dcyc=n/a dm=n/a tau=n/a -> tier 1
+    block t=125..145   n=5   nHc=0   dR=19.00 eff=100.0 min(ratio_F)=100 dC=n/a% dI=n/a% dL=n/a% dcyc=n/a dm=n/a tau=n/a -> tier 1
+    block t=130..150   n=5   nHc=0   dR=19.00 eff=100.0 min(ratio_F)=100 dC=n/a% dI=n/a% dL=n/a% dcyc=n/a dm=n/a tau=n/a -> tier 1
+    block t=135..155   n=5   nHc=0   dR=19.00 eff=100.0 min(ratio_F)=100 dC=n/a% dI=n/a% dL=n/a% dcyc=n/a dm=n/a tau=n/a -> tier 1
+    block t=140..160   n=5   nHc=0   dR=18.00 eff=100.0 min(ratio_F)=100 dC=n/a% dI=n/a% dL=n/a% dcyc=n/a dm=n/a tau=n/a -> tier 1
+    block t=145..165   n=5   nHc=0   dR=18.00 eff=100.0 min(ratio_F)=100 dC=n/a% dI=n/a% dL=n/a% dcyc=n/a dm=n/a tau=n/a -> tier 1
+    block t=150..170   n=5   nHc=0   dR=18.00 eff=100.0 min(ratio_F)=100 dC=n/a% dI=n/a% dL=n/a% dcyc=n/a dm=n/a tau=n/a -> tier 1
+    block t=155..175   n=5   nHc=0   dR=18.00 eff=100.0 min(ratio_F)=100 dC=n/a% dI=n/a% dL=n/a% dcyc=n/a dm=n/a tau=n/a -> tier 1
+    block t=160..180   n=5   nHc=0   dR=18.00 eff=100.0 min(ratio_F)=100 dC=n/a% dI=n/a% dL=n/a% dcyc=n/a dm=n/a tau=n/a -> tier 1
+    title tier 1; the worst unit: H, windows t=30,35,50,55,65,70,75,80,85,90,95,100,105,110,115,120,125,130,135,140,145,150,155,160,165,170,175,180
+    window table (t: ratio S/F, cpf S/F, bpf S/F, ipf S/F, lpf S/F, temp_mC S/F; * = in H):
+      t=30   * ratio  90/100 cpf 33207559.6/29977992.1 bpf 167908.124/98066.128 ipf 57419243.2/34566224.7 lpf 38976.28/42276.40 temp 32090/36473
+      t=35   * ratio  94/100 cpf 31790241.2/29981990.7 bpf 148845.520/91267.688 ipf 55215173.4/32703358.3 lpf 37617.40/41342.36 temp 33064/37447
+      t=40     ratio 100/100 cpf 29913014.5/29907402.7 bpf 134832.243/72817.968 ipf 51917162.7/31313179.8 lpf 40890.10/44500.61 temp 33064/39396
+      t=45     ratio 103/100 cpf 29161683.6/29977939.0 bpf 136564.368/67864.552 ipf 50584765.1/30803995.7 lpf 43089.54/44420.56 temp 34525/38909
+      t=50   * ratio  89/100 cpf 33534066.4/29914825.3 bpf 162275.124/92665.721 ipf 58853364.9/34841434.7 lpf 44103.00/46177.27 temp 34525/38909
+      t=55   * ratio  80/100 cpf 37518017.0/29989875.8 bpf 183547.332/116943.980 ipf 66783149.1/39326221.7 lpf 46055.00/48077.08 temp 35986/39396
+      t=60     ratio 101/100 cpf 29700647.1/29977311.6 bpf 143153.920/106796.056 ipf 53170558.3/37835120.8 lpf 39463.76/42609.24 temp 35986/40370
+      t=65   * ratio  85/100 cpf 35323828.7/29904800.0 bpf 167065.052/103561.673 ipf 63211317.2/38956122.4 lpf 41479.20/43605.41 temp 36960/41831
+      t=70   * ratio  83/100 cpf 35938998.0/29986958.7 bpf 173771.196/107735.180 ipf 64068662.5/39067621.9 lpf 43030.54/44522.62 temp 37447/41831
+      t=75   * ratio  83/100 cpf 35956027.4/29901563.4 bpf 214061.657/136086.693 ipf 61874193.3/38560783.9 lpf 41452.40/44465.57 temp 36473/41831
+      t=80   * ratio  82/100 cpf 36766606.4/30022901.8 bpf 239969.716/153658.768 ipf 62114790.4/38788115.1 lpf 41587.17/45451.66 temp 36960/42318
+      t=85   * ratio  81/100 cpf 36911397.6/29956800.7 bpf 229973.344/131561.876 ipf 63437887.0/38693479.1 lpf 42820.47/45224.34 temp 38421/43779
+      t=90   * ratio  80/100 cpf 37223728.3/29901662.0 bpf 223478.717/104771.853 ipf 65354639.6/38493830.4 lpf 44305.89/44957.76 temp 38909/43292
+      t=95   * ratio  99/100 cpf 30354574.8/29980952.6 bpf 147379.252/106636.492 ipf 54042037.9/37888305.7 lpf 41007.50/43800.88 temp 38909/43292
+      t=100  * ratio  80/100 cpf 37455064.9/29897628.8 bpf 178692.291/114798.538 ipf 67511308.8/39197612.4 lpf 42058.86/43979.31 temp 40370/43779
+      t=105  * ratio  80/100 cpf 37333658.1/29987845.8 bpf 176927.616/115996.000 ipf 67596713.6/39207953.7 lpf 41749.23/43489.36 temp 40857/44753
+      t=110  * ratio  81/100 cpf 36908333.0/29982098.3 bpf 185580.484/111093.280 ipf 66142998.7/39035561.7 lpf 41918.29/43703.74 temp 38909/45727
+      t=115  * ratio  82/100 cpf 36481895.2/29911062.3 bpf 203411.853/105372.482 ipf 64313824.7/38562404.5 lpf 42734.09/44027.09 temp 39883/45240
+      t=120  * ratio  82/100 cpf 36404799.4/29974537.9 bpf 202539.252/105319.592 ipf 64271899.0/38473830.7 lpf 42917.97/44189.99 temp 41344/44753
+      t=125  * ratio  82/100 cpf 36683888.0/29929921.5 bpf 203003.841/104091.422 ipf 65014127.1/38527352.6 lpf 42581.27/44162.31 temp 41344/45240
+      t=130  * ratio  81/100 cpf 36798248.8/29957294.9 bpf 206333.868/105184.416 ipf 65038847.2/38429181.5 lpf 44281.52/45142.80 temp 41344/46214
+      t=135  * ratio  81/100 cpf 36813630.4/29987678.2 bpf 206896.048/105617.492 ipf 65030657.7/38389190.0 lpf 44850.54/45467.73 temp 42805/46701
+      t=140  * ratio  81/100 cpf 36830565.6/29938451.6 bpf 204674.984/105072.064 ipf 65226723.6/38432435.3 lpf 43848.63/44946.44 temp 41831/46701
+      t=145  * ratio  81/100 cpf 36796290.0/29958344.7 bpf 204931.780/105494.284 ipf 65147137.4/38473877.2 lpf 44309.92/45159.59 temp 43292/46214
+      t=150  * ratio  82/100 cpf 36705221.1/29916699.3 bpf 205313.777/105195.243 ipf 64886013.1/38317046.7 lpf 44562.91/45255.65 temp 42805/46701
+      t=155  * ratio  82/100 cpf 36536442.6/29955606.3 bpf 203457.416/104962.380 ipf 64614033.8/38407781.0 lpf 43955.85/44925.09 temp 42318/46214
+      t=160  * ratio  83/100 cpf 36351185.3/29996018.4 bpf 189150.756/123111.588 ipf 64235624.7/39442890.4 lpf 42100.47/43735.32 temp 42805/46701
+      t=165  * ratio  82/100 cpf 36330621.5/29907259.4 bpf 187192.335/122898.251 ipf 64398890.8/39327934.0 lpf 41471.89/43355.39 temp 42318/47675
+      t=170  * ratio  82/100 cpf 36560509.9/29983060.9 bpf 190204.304/123523.000 ipf 64794764.8/39445805.8 lpf 42107.79/43837.62 temp 43292/48162
+      t=175  * ratio  81/100 cpf 36719999.4/29917701.2 bpf 195961.135/110923.355 ipf 64869996.0/39175929.1 lpf 42668.41/44423.24 temp 43292/48650
+      t=180  * ratio  81/100 cpf 37009888.7/29958841.8 bpf 205717.704/103787.144 ipf 65237685.1/38855708.7 lpf 44152.69/45330.68 temp 43779/48162
+    F minus S over ALL common windows (recorded, not judged): n=31 dR=18.00 dC=n/a% dI=n/a% dL=n/a%
+    l1d per field (R-FLIP-L1D: read and recorded, not judged): median over H, S 42701.253 F 44444.408; median over all common windows, S 42668.414 F 44423.243
+    windows outside H (ratio_S >= 100; F not judged there): 3 [t: ratio S/F 40: 100/100, 45: 103/100, 60: 101/100]; reading, the floor 'F >= 99 where S >= 99': held
+
+--- Capricorn One (stop t=205s): valid windows S=36 F=36, common 36, n(H)=12, runs [(30, 40, 3), (105, 115, 3), (180, 205, 6)]
+    H                  n=12  nHc=0   dR=8.50 eff=100.0 min(ratio_F)=100 dC=n/a% dI=n/a% dL=n/a% dcyc=n/a dm=n/a tau=n/a -> tier 1
+    block t=30..40     n=3   nHc=0   dR=8.00 eff=100.0 min(ratio_F)=100 dC=n/a% dI=n/a% dL=n/a% dcyc=n/a dm=n/a tau=n/a -> tier 1
+    block t=105..115   n=3   nHc=0   dR=5.00 eff=100.0 min(ratio_F)=100 dC=n/a% dI=n/a% dL=n/a% dcyc=n/a dm=n/a tau=n/a -> tier 1
+    block t=180..200   n=5   nHc=0   dR=24.00 eff=100.0 min(ratio_F)=100 dC=n/a% dI=n/a% dL=n/a% dcyc=n/a dm=n/a tau=n/a -> tier 1
+    block t=185..205   n=5   nHc=0   dR=24.00 eff=100.0 min(ratio_F)=100 dC=n/a% dI=n/a% dL=n/a% dcyc=n/a dm=n/a tau=n/a -> tier 1
+    title tier 1; the worst unit: H, windows t=30,35,40,105,110,115,180,185,190,195,200,205
+    window table (t: ratio S/F, cpf S/F, bpf S/F, ipf S/F, lpf S/F, temp_mC S/F; * = in H):
+      t=30   * ratio  92/100 cpf 32456433.4/29981040.6 bpf 143045.124/83511.936 ipf 59370104.7/37604698.2 lpf 41723.32/41648.63 temp 36473/37447
+      t=35   * ratio  92/100 cpf 32668278.8/29984936.5 bpf 143118.512/92465.324 ipf 59094141.5/38108830.5 lpf 41776.20/42436.94 temp 36473/39396
+      t=40   * ratio  93/100 cpf 32019031.4/29903355.0 bpf 140486.498/89770.713 ipf 58367844.9/37775843.6 lpf 38528.60/39998.60 temp 37934/39396
+      t=45     ratio 106/100 cpf 28365591.3/29987977.9 bpf 121894.512/80915.008 ipf 52462364.5/37192509.5 lpf 31469.00/34059.90 temp 36960/38909
+      t=50     ratio 128/100 cpf 23479976.8/30000156.4 bpf 98836.276/66908.188 ipf 45105875.5/35915267.3 lpf 17942.34/23893.55 temp 37934/40370
+      t=55     ratio 106/100 cpf 28421240.1/29999439.9 bpf 102523.776/70047.208 ipf 46963908.0/36137483.9 lpf 18128.43/24519.01 temp 38421/40857
+      t=60     ratio 100/100 cpf 30000475.1/30000278.0 bpf 101043.948/68718.060 ipf 47531637.3/36188137.1 lpf 19619.56/24862.39 temp 38909/41831
+      t=65     ratio 100/100 cpf 29999664.8/29999689.5 bpf 99708.008/67071.432 ipf 47328011.4/36001627.2 lpf 18711.54/24088.35 temp 38421/41831
+      t=70     ratio 100/100 cpf 30000435.9/30000413.2 bpf 100219.932/68400.676 ipf 47254683.6/35940897.7 lpf 17498.85/23844.74 temp 39883/42318
+      t=75     ratio 100/100 cpf 30009784.9/30004300.1 bpf 152719.496/124093.000 ipf 47920765.1/38564941.8 lpf 34080.68/36544.43 temp 41344/43292
+      t=80     ratio 100/100 cpf 29883858.7/29896979.8 bpf 177564.020/150149.849 ipf 47439257.9/39289388.6 lpf 42414.03/42390.27 temp 39883/42805
+      t=85     ratio 100/100 cpf 29996951.6/29988174.6 bpf 177943.912/150680.852 ipf 47628194.0/39431216.3 lpf 42490.72/42505.84 temp 40857/43292
+      t=90     ratio 100/100 cpf 29999270.0/29990138.0 bpf 177793.996/150104.596 ipf 47635015.4/39438674.6 lpf 42517.43/42568.25 temp 40370/43779
+      t=95     ratio 100/100 cpf 29882037.5/29895727.8 bpf 178417.375/150896.992 ipf 47437160.8/39284603.3 lpf 42232.94/42258.00 temp 41344/42805
+      t=100    ratio 100/100 cpf 29999073.4/29978431.3 bpf 152837.736/124566.576 ipf 47787005.0/38337592.1 lpf 43821.34/43992.28 temp 40857/44266
+      t=105  * ratio  98/100 cpf 30583606.7/29906116.9 bpf 129721.602/82367.645 ipf 54631154.2/37423383.8 lpf 59411.90/58001.62 temp 42805/45240
+      t=110  * ratio  94/100 cpf 31916603.4/29983742.4 bpf 142334.384/85601.328 ipf 57264855.3/38112830.4 lpf 55697.12/57114.55 temp 42318/45240
+      t=115  * ratio  95/100 cpf 31503646.5/29982874.8 bpf 137685.748/84223.836 ipf 56767997.1/37772890.4 lpf 56261.07/56995.27 temp 43292/44753
+      t=120    ratio 100/100 cpf 29768956.8/29905033.1 bpf 127223.295/82099.853 ipf 53220443.0/37437258.2 lpf 57895.70/56765.39 temp 43292/46214
+      t=125    ratio 108/100 cpf 27860581.0/29984879.5 bpf 151827.820/121138.216 ipf 47837966.8/38600857.0 lpf 50310.88/49342.72 temp 43292/45727
+      t=130    ratio 107/100 cpf 28015348.0/29905325.4 bpf 150019.582/125798.805 ipf 45935275.6/38419458.9 lpf 49744.09/47572.62 temp 43779/45240
+      t=135    ratio 100/100 cpf 29988961.8/29982296.9 bpf 154486.840/130975.204 ipf 46459124.1/38676552.5 lpf 50304.70/48079.41 temp 44266/45727
+      t=140    ratio 100/100 cpf 29993827.5/29984300.7 bpf 153730.168/129901.088 ipf 46542879.1/38672330.6 lpf 50451.07/48382.86 temp 43779/46214
+      t=145    ratio 100/100 cpf 29887773.4/29903545.9 bpf 151019.924/126841.359 ipf 46534600.1/38471878.0 lpf 49940.62/47883.84 temp 44266/46214
+      t=150    ratio 100/100 cpf 29998897.7/29984772.2 bpf 155618.732/130791.028 ipf 46672131.9/38679243.4 lpf 50338.25/48342.29 temp 45240/46701
+      t=155    ratio 100/100 cpf 29891040.5/29905541.3 bpf 152278.251/127831.482 ipf 46555704.1/38495139.0 lpf 50054.23/48062.97 temp 44753/46214
+      t=160    ratio 100/100 cpf 29989512.6/29982372.9 bpf 152244.040/127824.888 ipf 46718551.7/38628853.2 lpf 50422.89/48336.04 temp 45727/47188
+      t=165    ratio 100/100 cpf 30010854.5/29997181.1 bpf 154550.824/129973.152 ipf 46787627.1/38743788.8 lpf 50820.05/48696.18 temp 46214/47675
+      t=170    ratio 100/100 cpf 29870491.0/29890445.5 bpf 154735.462/130859.283 ipf 46385862.9/38563180.1 lpf 50153.73/48113.60 temp 46214/47675
+      t=175    ratio 100/100 cpf 30010882.4/29994664.8 bpf 151525.448/127501.584 ipf 46592162.3/38583257.5 lpf 49976.08/47909.68 temp 45727/47675
+      t=180  * ratio  91/100 cpf 32888277.3/29896342.0 bpf 177324.064/139252.849 ipf 52236757.2/39169504.5 lpf 50513.63/47931.95 temp 46214/47675
+      t=185  * ratio  76/100 cpf 39355947.0/29992326.0 bpf 244111.432/171749.916 ipf 64855304.7/40848401.7 lpf 54477.70/49926.79 temp 45727/47675
+      t=190  * ratio  76/100 cpf 39325514.3/29992962.2 bpf 244188.828/171802.476 ipf 64778363.4/40844182.7 lpf 54249.80/49410.46 temp 46214/49137
+      t=195  * ratio  76/100 cpf 39207587.8/29891075.6 bpf 243446.980/171736.283 ipf 64598573.8/40692092.3 lpf 53980.91/49628.71 temp 46701/49137
+      t=200  * ratio  78/100 cpf 38224484.8/29979825.9 bpf 226961.044/158418.252 ipf 63718426.9/40373515.9 lpf 52261.50/48901.50 temp 46214/49624
+      t=205  * ratio  90/100 cpf 33191237.7/29902450.1 bpf 152972.040/96565.988 ipf 58945263.1/38298929.2 lpf 43524.34/44301.92 temp 47188/49624
+    F minus S over ALL common windows (recorded, not judged): n=36 dR=0.00 dC=n/a% dI=n/a% dL=n/a%
+    l1d per field (R-FLIP-L1D: read and recorded, not judged): median over H, S 53121.202 F 49155.976; median over all common windows, S 49958.349 F 47896.760
+    windows outside H (ratio_S >= 100; F not judged there): 24 [t: ratio S/F 45: 106/100, 50: 128/100, 55: 106/100, 60: 100/100, 65: 100/100, 70: 100/100, 75: 100/100, 80: 100/100, 85: 100/100, 90: 100/100, 95: 100/100, 100: 100/100 ...]; reading, the floor 'F >= 99 where S >= 99': held
+
+--- Workbench 1.3 (stop t=200s): valid windows S=35 F=35, common 35, n(H)=35, runs [(30, 200, 35)]
+    H                  n=35  nHc=0   dR=7.00 eff=100.0 min(ratio_F)=100 dC=n/a% dI=n/a% dL=n/a% dcyc=n/a dm=n/a tau=n/a -> tier 1
+    block t=30..50     n=5   nHc=0   dR=11.00 eff=100.0 min(ratio_F)=100 dC=n/a% dI=n/a% dL=n/a% dcyc=n/a dm=n/a tau=n/a -> tier 1
+    block t=35..55     n=5   nHc=0   dR=10.00 eff=100.0 min(ratio_F)=100 dC=n/a% dI=n/a% dL=n/a% dcyc=n/a dm=n/a tau=n/a -> tier 1
+    block t=40..60     n=5   nHc=0   dR=10.00 eff=100.0 min(ratio_F)=100 dC=n/a% dI=n/a% dL=n/a% dcyc=n/a dm=n/a tau=n/a -> tier 1
+    block t=45..65     n=5   nHc=0   dR=10.00 eff=100.0 min(ratio_F)=100 dC=n/a% dI=n/a% dL=n/a% dcyc=n/a dm=n/a tau=n/a -> tier 1
+    block t=50..70     n=5   nHc=0   dR=10.00 eff=100.0 min(ratio_F)=100 dC=n/a% dI=n/a% dL=n/a% dcyc=n/a dm=n/a tau=n/a -> tier 1
+    block t=55..75     n=5   nHc=0   dR=9.00 eff=100.0 min(ratio_F)=100 dC=n/a% dI=n/a% dL=n/a% dcyc=n/a dm=n/a tau=n/a -> tier 1
+    block t=60..80     n=5   nHc=0   dR=7.00 eff=100.0 min(ratio_F)=100 dC=n/a% dI=n/a% dL=n/a% dcyc=n/a dm=n/a tau=n/a -> tier 1
+    block t=65..85     n=5   nHc=0   dR=7.00 eff=100.0 min(ratio_F)=100 dC=n/a% dI=n/a% dL=n/a% dcyc=n/a dm=n/a tau=n/a -> tier 1
+    block t=70..90     n=5   nHc=0   dR=7.00 eff=100.0 min(ratio_F)=100 dC=n/a% dI=n/a% dL=n/a% dcyc=n/a dm=n/a tau=n/a -> tier 1
+    block t=75..95     n=5   nHc=0   dR=7.00 eff=100.0 min(ratio_F)=100 dC=n/a% dI=n/a% dL=n/a% dcyc=n/a dm=n/a tau=n/a -> tier 1
+    block t=80..100    n=5   nHc=0   dR=7.00 eff=100.0 min(ratio_F)=100 dC=n/a% dI=n/a% dL=n/a% dcyc=n/a dm=n/a tau=n/a -> tier 1
+    block t=85..105    n=5   nHc=0   dR=7.00 eff=100.0 min(ratio_F)=100 dC=n/a% dI=n/a% dL=n/a% dcyc=n/a dm=n/a tau=n/a -> tier 1
+    block t=90..110    n=5   nHc=0   dR=7.00 eff=100.0 min(ratio_F)=100 dC=n/a% dI=n/a% dL=n/a% dcyc=n/a dm=n/a tau=n/a -> tier 1
+    block t=95..115    n=5   nHc=0   dR=7.00 eff=100.0 min(ratio_F)=100 dC=n/a% dI=n/a% dL=n/a% dcyc=n/a dm=n/a tau=n/a -> tier 1
+    block t=100..120   n=5   nHc=0   dR=7.00 eff=100.0 min(ratio_F)=100 dC=n/a% dI=n/a% dL=n/a% dcyc=n/a dm=n/a tau=n/a -> tier 1
+    block t=105..125   n=5   nHc=0   dR=7.00 eff=100.0 min(ratio_F)=100 dC=n/a% dI=n/a% dL=n/a% dcyc=n/a dm=n/a tau=n/a -> tier 1
+    block t=110..130   n=5   nHc=0   dR=7.00 eff=100.0 min(ratio_F)=100 dC=n/a% dI=n/a% dL=n/a% dcyc=n/a dm=n/a tau=n/a -> tier 1
+    block t=115..135   n=5   nHc=0   dR=7.00 eff=100.0 min(ratio_F)=100 dC=n/a% dI=n/a% dL=n/a% dcyc=n/a dm=n/a tau=n/a -> tier 1
+    block t=120..140   n=5   nHc=0   dR=7.00 eff=100.0 min(ratio_F)=100 dC=n/a% dI=n/a% dL=n/a% dcyc=n/a dm=n/a tau=n/a -> tier 1
+    block t=125..145   n=5   nHc=0   dR=7.00 eff=100.0 min(ratio_F)=100 dC=n/a% dI=n/a% dL=n/a% dcyc=n/a dm=n/a tau=n/a -> tier 1
+    block t=130..150   n=5   nHc=0   dR=7.00 eff=100.0 min(ratio_F)=100 dC=n/a% dI=n/a% dL=n/a% dcyc=n/a dm=n/a tau=n/a -> tier 1
+    block t=135..155   n=5   nHc=0   dR=7.00 eff=100.0 min(ratio_F)=100 dC=n/a% dI=n/a% dL=n/a% dcyc=n/a dm=n/a tau=n/a -> tier 1
+    block t=140..160   n=5   nHc=0   dR=7.00 eff=100.0 min(ratio_F)=100 dC=n/a% dI=n/a% dL=n/a% dcyc=n/a dm=n/a tau=n/a -> tier 1
+    block t=145..165   n=5   nHc=0   dR=7.00 eff=100.0 min(ratio_F)=100 dC=n/a% dI=n/a% dL=n/a% dcyc=n/a dm=n/a tau=n/a -> tier 1
+    block t=150..170   n=5   nHc=0   dR=7.00 eff=100.0 min(ratio_F)=100 dC=n/a% dI=n/a% dL=n/a% dcyc=n/a dm=n/a tau=n/a -> tier 1
+    block t=155..175   n=5   nHc=0   dR=7.00 eff=100.0 min(ratio_F)=100 dC=n/a% dI=n/a% dL=n/a% dcyc=n/a dm=n/a tau=n/a -> tier 1
+    block t=160..180   n=5   nHc=0   dR=7.00 eff=100.0 min(ratio_F)=100 dC=n/a% dI=n/a% dL=n/a% dcyc=n/a dm=n/a tau=n/a -> tier 1
+    block t=165..185   n=5   nHc=0   dR=7.00 eff=100.0 min(ratio_F)=100 dC=n/a% dI=n/a% dL=n/a% dcyc=n/a dm=n/a tau=n/a -> tier 1
+    block t=170..190   n=5   nHc=0   dR=7.00 eff=100.0 min(ratio_F)=100 dC=n/a% dI=n/a% dL=n/a% dcyc=n/a dm=n/a tau=n/a -> tier 1
+    block t=175..195   n=5   nHc=0   dR=7.00 eff=100.0 min(ratio_F)=100 dC=n/a% dI=n/a% dL=n/a% dcyc=n/a dm=n/a tau=n/a -> tier 1
+    block t=180..200   n=5   nHc=0   dR=7.00 eff=100.0 min(ratio_F)=100 dC=n/a% dI=n/a% dL=n/a% dcyc=n/a dm=n/a tau=n/a -> tier 1
+    title tier 1; the worst unit: H, windows t=30,35,40,45,50,55,60,65,70,75,80,85,90,95,100,105,110,115,120,125,130,135,140,145,150,155,160,165,170,175,180,185,190,195,200
+    window table (t: ratio S/F, cpf S/F, bpf S/F, ipf S/F, lpf S/F, temp_mC S/F; * = in H):
+      t=30   * ratio  89/100 cpf 33701488.7/29983282.1 bpf 160822.460/99282.956 ipf 56384974.7/35937187.0 lpf 43219.07/45898.26 temp 39396/42318
+      t=35   * ratio  90/100 cpf 33286632.0/29990027.2 bpf 157155.852/94927.656 ipf 56012265.2/35743277.4 lpf 41698.15/44971.82 temp 40370/43292
+      t=40   * ratio  90/100 cpf 33203652.9/29898230.4 bpf 156731.028/94162.888 ipf 55829048.7/35660113.7 lpf 41336.31/44643.23 temp 40857/43779
+      t=45   * ratio  89/100 cpf 33572653.0/29985377.7 bpf 159693.872/96577.280 ipf 56134388.0/35749297.4 lpf 42444.17/45437.72 temp 41344/43779
+      t=50   * ratio  89/100 cpf 33558285.6/29903263.2 bpf 160287.884/98224.721 ipf 56040855.1/35642605.6 lpf 43657.53/45999.79 temp 41831/44753
+      t=55   * ratio  90/100 cpf 33396112.8/29984481.9 bpf 158413.544/95759.716 ipf 56060866.5/35730339.4 lpf 42470.64/45294.46 temp 42318/45240
+      t=60   * ratio  90/100 cpf 33494624.5/29986001.3 bpf 158309.252/96764.012 ipf 56200137.7/35818819.4 lpf 42959.88/45712.60 temp 43292/46214
+      t=65   * ratio  91/100 cpf 32828421.8/29901069.8 bpf 153016.335/90583.928 ipf 55339520.3/35531296.7 lpf 39937.92/43399.83 temp 42805/45240
+      t=70   * ratio  93/100 cpf 32103060.1/29985137.3 bpf 147444.040/84499.736 ipf 54653284.1/35506100.1 lpf 37935.66/41928.33 temp 42805/46701
+      t=75   * ratio  94/100 cpf 31955905.8/29903532.7 bpf 147570.606/83946.586 ipf 54428243.7/35375839.5 lpf 37833.35/41682.84 temp 43779/45727
+      t=80   * ratio  94/100 cpf 32014111.9/29983760.1 bpf 148136.104/84266.896 ipf 54644617.0/35506907.0 lpf 38130.93/41838.20 temp 45240/46214
+      t=85   * ratio  93/100 cpf 32107163.4/29986081.9 bpf 148349.708/84332.724 ipf 54654581.7/35506522.2 lpf 37961.55/41867.23 temp 44753/46214
+      t=90   * ratio  93/100 cpf 32013427.6/29902755.9 bpf 147681.956/84121.797 ipf 54424226.0/35378125.3 lpf 37709.08/41662.32 temp 44266/47188
+      t=95   * ratio  93/100 cpf 32119303.2/29985109.5 bpf 148310.876/84394.280 ipf 54646387.0/35508475.4 lpf 37869.19/41849.98 temp 45727/47675
+      t=100  * ratio  93/100 cpf 32037297.0/29902430.6 bpf 147620.614/84001.239 ipf 54436402.3/35375459.5 lpf 37700.67/41666.94 temp 46214/48162
+      t=105  * ratio  93/100 cpf 32161955.8/29984145.8 bpf 148161.936/84469.088 ipf 54655967.1/35508430.5 lpf 37850.92/41853.68 temp 44753/48162
+      t=110  * ratio  93/100 cpf 32101706.3/29985942.0 bpf 148113.068/84354.348 ipf 54642758.8/35508824.5 lpf 37851.22/41869.00 temp 46214/48162
+      t=115  * ratio  93/100 cpf 32007292.0/29901995.3 bpf 147633.155/84006.163 ipf 54422348.6/35375954.2 lpf 37678.00/41667.20 temp 45240/48650
+      t=120  * ratio  93/100 cpf 32178546.9/29984907.5 bpf 147953.812/84300.040 ipf 54666614.8/35510352.3 lpf 37866.21/41862.41 temp 46214/48650
+      t=125  * ratio  93/100 cpf 31980283.2/29903076.0 bpf 147426.669/83943.080 ipf 54418132.6/35376397.1 lpf 37722.30/41688.25 temp 45727/48650
+      t=130  * ratio  93/100 cpf 32125022.6/29984320.5 bpf 148090.556/84313.228 ipf 54647275.3/35506341.5 lpf 37847.54/41865.37 temp 46214/48650
+      t=135  * ratio  93/100 cpf 32138625.7/29986063.4 bpf 148222.112/84384.300 ipf 54653854.6/35508382.3 lpf 37871.80/41858.61 temp 45240/49624
+      t=140  * ratio  93/100 cpf 32010735.4/29901918.4 bpf 147389.155/84004.422 ipf 54424652.9/35379511.6 lpf 37690.27/41689.88 temp 46701/49137
+      t=145  * ratio  93/100 cpf 32119380.5/29985024.5 bpf 148053.596/84417.872 ipf 54647416.4/35510667.0 lpf 37869.28/41863.76 temp 47188/49624
+      t=150  * ratio  93/100 cpf 31985950.7/29903122.4 bpf 147414.068/83989.502 ipf 54418710.8/35378188.1 lpf 37705.12/41690.93 temp 47675/50111
+      t=155  * ratio  93/100 cpf 32119127.8/29985003.2 bpf 148046.724/84364.020 ipf 54647061.1/35509519.9 lpf 37863.07/41856.14 temp 46214/50111
+      t=160  * ratio  93/100 cpf 32167628.7/29986148.5 bpf 148133.324/84412.544 ipf 54663502.5/35513149.3 lpf 37868.98/41859.03 temp 47675/49624
+      t=165  * ratio  93/100 cpf 32030763.4/29901030.8 bpf 147280.195/84111.275 ipf 54430740.3/35377740.8 lpf 37694.75/41684.39 temp 48162/51085
+      t=170  * ratio  93/100 cpf 32160670.5/29985094.8 bpf 148208.228/84397.764 ipf 54659417.7/35511629.9 lpf 37877.42/41875.59 temp 49137/50111
+      t=175  * ratio  93/100 cpf 32004864.6/29902485.0 bpf 147500.745/83998.044 ipf 54423869.1/35380882.3 lpf 37693.73/41678.78 temp 47675/50111
+      t=180  * ratio  93/100 cpf 32164558.0/29984811.5 bpf 148048.548/84281.000 ipf 54662086.2/35511131.1 lpf 37863.00/41867.18 temp 47188/50598
+      t=185  * ratio  93/100 cpf 32137389.2/29986196.5 bpf 147942.640/84394.500 ipf 54654634.2/35513476.3 lpf 37856.93/41871.42 temp 49624/50598
+      t=190  * ratio  93/100 cpf 31970589.0/29902272.1 bpf 147558.530/84047.805 ipf 54412330.5/35377793.1 lpf 37682.01/41672.73 temp 47675/51085
+      t=195  * ratio  93/100 cpf 32163313.7/29985291.0 bpf 148067.916/84377.264 ipf 54661275.3/35513612.8 lpf 37868.90/41886.14 temp 48650/51085
+      t=200  * ratio  93/100 cpf 32016298.9/29901534.7 bpf 147395.430/84046.590 ipf 54426353.9/35377147.8 lpf 37684.37/41676.46 temp 48650/50111
+    F minus S over ALL common windows (recorded, not judged): n=35 dR=7.00 dC=n/a% dI=n/a% dL=n/a%
+    l1d per field (R-FLIP-L1D: read and recorded, not judged): median over H, S 37866.212 F 41862.412; median over all common windows, S 37866.212 F 41862.412
+    windows outside H (ratio_S >= 100; F not judged there): 0; reading, the floor 'F >= 99 where S >= 99': held
+
+OUTCOME = the worst tier of the three titles = tier 1
+PICTURE/SOUND: Francesco's statement outstanding - a tier 1 verdict is 'tier 1, pending his statement' (ADR-0082 D3)
+VERDICT: TIER 1, pending his statement - the shipped image with the cores on is not worse than today's image on the three titles, for H and for every block, with the effect present (median ratio_F >= 99). R-CORES-DEFAULT closes at the freeze, and r0543-gate3 merges, once he has said that picture and sound were as usual (ADR-0082 D3).

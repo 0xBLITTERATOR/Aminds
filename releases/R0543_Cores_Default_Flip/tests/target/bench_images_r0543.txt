@@ -1,0 +1,13 @@
+R0543 sitting images - F, T, O, X from f4a805f848dae732dac568e0045b410fc274576e; S from 6c5b1c340c5b3fb5eceea16b057f793d0a5a4aab; built 2026-10-13T20:58:00Z
+V6: build-r0543-x-sota (flip commit, -DAMINDS_SMP_CORES=OFF) vs build-r0543-s-sota (main before the flip): kernel8.img and ELF cmp-identical = yes
+arm directory image-name disk kernel8.img-bytes kernel8.img-sha256 elf-bytes elf-sha256
+S build-r0543-s-sota r0543-bench-s "State of the Art (Spaceballs).adf" 913188 48e98688918bdd894b8dc7ea9b5558a4c58c00136f5f647987805b7945ce5456 1054176 efdfea0a5ee0dcff4bec0dfd93297ccd92257f717245dc4c3c3731c769460b45
+S build-r0543-s-capricorn r0543-bench-s "Capricorn One (Cydonia).adf" 913180 ba337db368fec8724eab73a15bc7af25b6f403f739227a0bb31e0c382114f01e 1054168 14f3db3e03324157202aedf20776f4b353a728d26f535f5d9f4c2e504be579d5
+S build-r0543-s-wb13 r0543-bench-s "Wb13_1.adf" 913140 58483cb120db974c8c8c2610ea414e0013ac14acadc9509db95bc16fa4f484d5 1054128 5abf91f9b7e81bb9788a4c7c0786fe0ba253bad863416bf04284877b071e3584
+F build-r0543-f-sota r0543-bench-f "State of the Art (Spaceballs).adf" 919832 3ecff8cb21db8a4ddb04693b4e21adbe36099f8cb3d7e833006d11cc0c4dc4cc 1061848 6c0257be6f1d9142b4615f2aa4c075e2fb3b59624dadd7e6bf1303b9e1c7757f
+F build-r0543-f-capricorn r0543-bench-f "Capricorn One (Cydonia).adf" 919816 826c65de3f6d0d30cf52054d35b3d7953c72fab929157769c28f96def9fcef7c 1061832 e8ae22181ddedb748b473ce5019c120a22b43a0a93f5211a00d50768edad3db7
+F build-r0543-f-wb13 r0543-bench-f "Wb13_1.adf" 919784 70141f6db23edcb25a6454d01fce92f544b045aa5669acd93fb0d38a02a7b2e9 1061800 9aa276fccdffb5d97d7075057cb37b92dbf6cb539e9994ab0c9859d08df6c2be
+T build-r0543-f-wbtest r0543-bench-f "wbtest.adf" 919784 b0b4990f8936a70e5a166772c92981f00723db4a8e4f70f9c61452ea480139d7 1061800 dc678331a31867a65a90835ec3bd9518ebc475b4be49371e9181266d60317a4b
+O build-r0543-f-bubble r0543-bench-f "Bubble Bobble.adf" 919800 e66ab84d5c8ca866207f447883eaab0426a6f843efca7fb6463f56a38fc7a3d5 1061816 23d61531bb176b01cb6002ba9e0e41a1c4e538abcda89a9fe9d026cb8c5d030d
+O build-r0543-f-monkisla r0543-bench-f "MonkIsla_orig.adf" 919800 06b1d30ce3da9df53c87d9bfccd070155a1c76bbc8bebd54f7c961cb1315d16c 1061816 c19e4171827bb8d0dc14a07d218108d33574b76cb507fdb34a3076ca216a069f
+X build-r0543-x-sota r0543-bench-s "State of the Art (Spaceballs).adf" 913188 48e98688918bdd894b8dc7ea9b5558a4c58c00136f5f647987805b7945ce5456 1054176 efdfea0a5ee0dcff4bec0dfd93297ccd92257f717245dc4c3c3731c769460b45

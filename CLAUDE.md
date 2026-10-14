@@ -52,9 +52,20 @@ Before any release work on this repository:
    Amendment A1 RATIFIED, sittings (b) and (c) both PASSED (R-GNG-TRIPWIRE
    met, closed; R-Q3-RETURN did not fire), merged to `main` at its freeze on
    Francesco's decision of 2026-10-13 ("R0542: unisci a main al congelamento e
-   accendi i core di default"); `AMINDS_SMP_CORES` stays OFF by default. The
-   current release is **R0543**, the cores default flip (his request, received;
-   separate release confirmed by him: "R0543: sì, accensione come release separata."); the state file's ledger names the rest.
+   accendi i core di default"); `AMINDS_SMP_CORES` stayed OFF by default at R0542. **R0543**
+   (the cores default flip; his request, received; separate release confirmed by
+   him: "R0543: sì, accensione come release separata.") is FROZEN (2026-10-15):
+   ADR-0082 RATIFIED, the board sitting read **TIER 1** on the three titles with
+   his statement ("tearing uguale a prima, nessun peggioramento": the tearing is
+   the pre-existing R0510-B, not a regression), the write test PASS after a
+   wrong-disk invalid boot pair was repeated, the Oracle with cores at epsilon = 0;
+   **`AMINDS_SMP_CORES` is now ON by default for the shipped image** (the Kickstart
+   image with the substrate on and no research option; the bench variants and every
+   other image stay as they were; `-DAMINDS_SMP_CORES=OFF` reproduces the pre-flip
+   image), merged to `main` at the freeze (ADR-0082 D3). The next release is
+   **R0544** (Cores Acceptance), its Gate 0 written and its questions Q1-Q9
+   awaiting his answers; a research record, R0545 (bus process and CIA
+   optimisation), awaits his questions too; the state file's ledger names the rest.
    *(R0542's freeze, 2026-10-13: this sentence said R0542 was at A1's Gate 3, true only until its freeze. R0540's ratification, 2026-10-11: this sentence said "at
    Gate 0, not opened", true only until 2026-10-10. R0541's freeze, 2026-10-11:
    it said R0541 was "Gate 3 next", true only until its freeze. R0542's

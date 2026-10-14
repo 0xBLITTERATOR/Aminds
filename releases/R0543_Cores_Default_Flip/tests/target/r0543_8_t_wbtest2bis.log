@@ -1,0 +1,93 @@
+# R0543 Cores Default Flip - the board sitting 2026-10-14/15, boot 8 redone (T, write test second boot)
+# Original: logs/r0543_8_t_wbtest2bis.log (13953 bytes, sha256 6a03f3ff097e8dcb080656ee53c5f042948344823ee1f386b068a36fa46cf667); 65 CR and 1 NUL byte(s) dropped here; the remaining non-printable bytes (none) would be shown as ?
+# Performed by Francesco on the physical Raspberry Pi 4 Model B Rev 1.5 (NEXT_BENCH_SITTING.md, R0543 section), cold start, hands off; picocom capture. This copy = the original minus CR and NUL plus these # lines. Console text only: no ROM, ADF or firmware bytes.
+# ---- capture follows ----
+picocom v3.1
+
+port is        : /dev/ttyUSB0
+flowcontrol    : none
+baudrate is    : 115200
+parity is      : none
+databits are   : 8
+stopbits are   : 1
+escape is      : C-a
+local echo is  : no
+noinit is      : no
+noreset is     : no
+hangup is      : no
+nolock is      : no
+send_cmd is    : sz -vv
+receive_cmd is : rz -vv -E
+imap is        : 
+omap is        : 
+emap is        : crcrlf,delbs,
+logfile is     : none
+initstring     : none
+exit_after is  : not set
+exit is        : no
+
+Type [C-a] [C-h] to see available commands
+Terminal ready
+
+=== Aminds IMAGE: r0543-bench-f [layout=default kickstart=yes music=on stages=off smp=on smp-cores=on disk=wbtest.adf] ===
+=== Aminds R0374 - Target Configuration ===
+[BOOT] 1-2 entry reached, .bss cleared; firmware entry EL=2, running at EL1
+[BOOT] 3 building translation tables, enabling MMU + D-cache + I-cache
+[BOOT] 4 MMU and caches ENABLED - this line came through the new mapping
+[SMP] cores 1-3 arrived 3/3 hyp=ABC fp=ok join=ok stk=ok core0-fp=ok arr_us=6/6/6
+[BOOT] 5 C environment live, machine model linked
+[BOOT] 6 am_machine_init -> AM_OK
+[BOOT] 7 am_memory_load_rom -> AM_OK
+[BOOT] 8 am_machine_reset -> AM_OK
+
+*** R0374 PASS: the reset ran through the bus, the overlay
+    and the ROM window, on the target, with MMU and caches on.
+[R0454] firmware DMA channel mask (tag 0x00060001) = 0x000037F5
+[R0497] short path: framebuffer and audio up, wait hooks installed (ring cap=4096); bring-up stages built out - the stage follows
+
+=== Aminds R0449 - Kickstart 1.3 cold start === ROM 262144 bytes, sha256 ee05862d8102a084... (checked at configure time), reset PC=$00FC00D2
+[R0449 KS] LED: CIA-A PA1 pin=1 at reset
+[R0463] sd: fw=1779362425 emmc2=0Hz measured=99997560Hz power0=1
+[R0463] sd: asfound 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000
+[R0463] sd: asfound 00000020 00000000 1FFF0000 00800000 00000000 00000000 00000000 00000000 00000000
+[R0463] sd: asfound 00000040 45EE6432 0000A525 00080008 00000000 00000000 00000000 00000000 00000000
+[R0463] sd: asfound 00000060 00020080 00020001 00000001 00010000 00000000 00000000 00000000 00000000
+[R0463] sd: asfound 00000080 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000
+[R0463] sd: asfound 000000A0 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000
+[R0463] sd: asfound 000000C0 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000
+[R0463] sd: asfound 000000E0 00000000 00000000 00000000 00000000 00000000 00000000 00000000 10020000
+[R0463] sd: signaling 1v8=0
+[R0463] sd: init ok base=100000000Hz mbox=0 id=400000Hz data=25000000Hz ver=2 ocr=C0FF8000 rca=000021DF us=4595
+[R0463] storage: entry ._wbtest.adf 4096
+[R0463] storage: entry wbtest.adf 901120
+[R0463] storage: entry parcheggio dir
+[R0463] storage: 3 entries in /aminds/disks
+[R0463] storage: loaded wbtest.adf bytes=901120 clusters=1760 sectors=1760 stop=715900us sha256=e59b19eb1723f7853421ffb463f003e62ad7b5a536cb7d4183c72ef76d9b74b4
+[R0463] sd: inserted df0 generation=0
+[R0454 KS] audio delivery: DMA (mask=0x000037F5 ch=7 DMA-Lite DEBUG.LITE=1) self-test pacing=PASS refetch=not-run fallback=none quiesce_timeouts=0
+[R0449 KS] LED: CIA-A PA1 pin 1->0 at frame 16 cck 1179727
+[R0449 KS] LED: CIA-A PA1 pin 0->1 at frame 16 cck 1179742
+[R0449 KS] LED: CIA-A PA1 pin 1->0 at frame 104 cck 7396232
+[R0449 KS] t=5s frame=250 pc=$00FC0F94 dmacon=$02D0 bplcon0=$1302 color00=$0FFF ratio=100 max_step_cck=155 dsk_overflows=0 dsk_underruns=0 dsk=m0c0s0d0a0l$4000 chng=0 gen=0 pmu: inst=7832947056 cyc=7478270604 brmis=9372726 brpred=1893829958 l1d=9294596 ipc_x100=104 w=1/0/0/0/0/0 smp=3/3 wk=156180/2/1 fifo_empty_drains=0 max_drain_gap_us=120 vs: off aw: fields=200 fill_min=2253 rs_step=65504..65691 lead_min_us=6469 late=0 kbd_present=false kbd_bad_sync=0 kbd_bad_frame=0 kbd_seq_gaps=0 uart_rx_overruns=0 in_refused=0 kbd_packets=631 wt_commits=0 wt_sectors=0 wt_failures=0 wt_max_stop_us=0 wt_first_stop_us=0 wt_last_stop_us=0 wt_long_stops=0 tx_stalls=0 tx_max_fill=2376 pres_inline=0 pres_peak=2/3 throttled=0x00000000 temp_mC=38909
+[R0449 KS] t=10s frame=500 pc=$00FC0F94 dmacon=$02D0 bplcon0=$1302 color00=$0FFF ratio=100 max_step_cck=155 dsk_overflows=0 dsk_underruns=0 dsk=m1c51s1d0a1l$9CBE chng=0 gen=0 pmu: inst=7527337223 cyc=7494085992 brmis=8372720 brpred=1782614048 l1d=9265461 ipc_x100=100 w=3/0/1/0/0/0 smp=3/3 wk=312430/2/1 fifo_empty_drains=0 max_drain_gap_us=192 vs: off aw: fields=250 fill_min=2015 rs_step=65351..65556 lead_min_us=4709 late=0 kbd_present=false kbd_bad_sync=0 kbd_bad_frame=0 kbd_seq_gaps=0 uart_rx_overruns=0 in_refused=0 kbd_packets=1261 wt_commits=0 wt_sectors=0 wt_failures=0 wt_max_stop_us=0 wt_first_stop_us=0 wt_last_stop_us=0 wt_long_stops=0 tx_stalls=0 tx_max_fill=2376 pres_inline=0 pres_peak=2/3 throttled=0x00000000 temp_mC=40370
+[R0449 KS] t=15s frame=751 pc=$00FC0F94 dmacon=$03F0 bplcon0=$A302 color00=$005A ratio=100 max_step_cck=181 dsk_overflows=0 dsk_underruns=0 dsk=m1c33s1d0a1l$9CBE chng=0 gen=0 pmu: inst=8872052127 cyc=7510185510 brmis=23217083 brpred=2077315035 l1d=11285182 ipc_x100=118 w=5/0/2/0/1/0 smp=3/3 wk=459481/2/1 fifo_empty_drains=0 max_drain_gap_us=210 vs: off aw: fields=251 fill_min=1880 rs_step=65265..65526 lead_min_us=1822 late=0 kbd_present=false kbd_bad_sync=0 kbd_bad_frame=0 kbd_seq_gaps=0 uart_rx_overruns=0 in_refused=0 kbd_packets=1891 wt_commits=0 wt_sectors=0 wt_failures=0 wt_max_stop_us=0 wt_first_stop_us=0 wt_last_stop_us=0 wt_long_stops=0 tx_stalls=0 tx_max_fill=2376 pres_inline=0 pres_peak=2/3 throttled=0x00000000 temp_mC=41344
+[R0449 KS] t=20s frame=1001 pc=$00FC0F94 dmacon=$03F0 bplcon0=$A302 color00=$005A ratio=100 max_step_cck=182 dsk_overflows=0 dsk_underruns=0 dsk=m1c62s0d0a1l$9CBE chng=0 gen=0 pmu: inst=8957933191 cyc=7496241924 brmis=23903438 brpred=2091426341 l1d=11436135 ipc_x100=119 w=7/0/2/0/1/0 smp=3/3 wk=605779/2/1 fifo_empty_drains=0 max_drain_gap_us=210 vs: off aw: fields=250 fill_min=2108 rs_step=65411..65529 lead_min_us=2631 late=0 kbd_present=false kbd_bad_sync=0 kbd_bad_frame=0 kbd_seq_gaps=0 uart_rx_overruns=0 in_refused=0 kbd_packets=2521 wt_commits=0 wt_sectors=0 wt_failures=0 wt_max_stop_us=0 wt_first_stop_us=0 wt_last_stop_us=0 wt_long_stops=0 tx_stalls=0 tx_max_fill=2376 pres_inline=0 pres_peak=2/3 throttled=0x00000000 temp_mC=42318
+[R0449 KS] t=25s frame=1252 pc=$00FE5906 dmacon=$03F0 bplcon0=$0302 color00=$005A ratio=100 max_step_cck=179 dsk_overflows=0 dsk_underruns=0 dsk=m1c0s0d0a1l$9CBE chng=0 gen=0 pmu: inst=8903287429 cyc=7505898738 brmis=22307803 brpred=2076952294 l1d=10816597 ipc_x100=118 w=9/0/3/0/2/0 smp=3/3 wk=752087/2/1 fifo_empty_drains=0 max_drain_gap_us=212 vs: off aw: fields=251 fill_min=2116 rs_step=65416..65527 lead_min_us=2783 late=0 kbd_present=false kbd_bad_sync=0 kbd_bad_frame=0 kbd_seq_gaps=0 uart_rx_overruns=0 in_refused=0 kbd_packets=3152 wt_commits=0 wt_sectors=0 wt_failures=0 wt_max_stop_us=0 wt_first_stop_us=0 wt_last_stop_us=0 wt_long_stops=0 tx_stalls=0 tx_max_fill=2376 pres_inline=0 pres_peak=2/3 throttled=0x00000000 temp_mC=44266
+[R0449 KS] t=30s frame=1502 pc=$00FC0F94 dmacon=$03F0 bplcon0=$A302 color00=$005A ratio=100 max_step_cck=181 dsk_overflows=0 dsk_underruns=0 dsk=m1c46s0d0a1l$9CBE chng=0 gen=0 pmu: inst=8979531389 cyc=7495856676 brmis=24612639 brpred=2102583965 l1d=11486866 ipc_x100=119 w=11/0/4/0/2/0 smp=3/3 wk=898352/2/1 fifo_empty_drains=0 max_drain_gap_us=212 vs: off aw: fields=250 fill_min=2141 rs_step=65432..65537 lead_min_us=3380 late=0 kbd_present=false kbd_bad_sync=0 kbd_bad_frame=0 kbd_seq_gaps=0 uart_rx_overruns=0 in_refused=0 kbd_packets=3781 wt_commits=0 wt_sectors=0 wt_failures=0 wt_max_stop_us=0 wt_first_stop_us=0 wt_last_stop_us=0 wt_long_stops=0 tx_stalls=0 tx_max_fill=2376 pres_inline=0 pres_peak=2/3 throttled=0x00000000 temp_mC=45240
+[R0449 KS] t=35s frame=1752 pc=$00FEAC06 dmacon=$03F0 bplcon0=$A302 color00=$005A ratio=100 max_step_cck=181 dsk_overflows=0 dsk_underruns=0 dsk=m1c47s0d0a0l$4000 chng=0 gen=0 pmu: inst=8939233042 cyc=7496880219 brmis=23621792 brpred=2089412151 l1d=11295688 ipc_x100=119 w=14/0/5/0/3/0 smp=3/3 wk=1044668/2/1 fifo_empty_drains=0 max_drain_gap_us=213 vs: off aw: fields=250 fill_min=2106 rs_step=65410..65528 lead_min_us=2637 late=0 kbd_present=false kbd_bad_sync=0 kbd_bad_frame=0 kbd_seq_gaps=0 uart_rx_overruns=0 in_refused=0 kbd_packets=4411 wt_commits=0 wt_sectors=0 wt_failures=0 wt_max_stop_us=0 wt_first_stop_us=0 wt_last_stop_us=0 wt_long_stops=0 tx_stalls=0 tx_max_fill=2376 pres_inline=0 pres_peak=2/3 throttled=0x00000000 temp_mC=43292
+[R0449 KS] t=40s frame=2003 pc=$00FC0F94 dmacon=$03F0 bplcon0=$A302 color00=$005A ratio=100 max_step_cck=181 dsk_overflows=0 dsk_underruns=0 dsk=m1c30s1d0a1l$9CBE chng=0 gen=0 pmu: inst=8949529519 cyc=7505059723 brmis=23532239 brpred=2091915773 l1d=11229370 ipc_x100=119 w=16/0/6/0/3/0 smp=3/3 wk=1190926/2/1 fifo_empty_drains=0 max_drain_gap_us=213 vs: off aw: fields=251 fill_min=2140 rs_step=65431..65527 lead_min_us=3269 late=0 kbd_present=false kbd_bad_sync=0 kbd_bad_frame=0 kbd_seq_gaps=0 uart_rx_overruns=0 in_refused=0 kbd_packets=5042 wt_commits=0 wt_sectors=0 wt_failures=0 wt_max_stop_us=0 wt_first_stop_us=0 wt_last_stop_us=0 wt_long_stops=0 tx_stalls=0 tx_max_fill=2376 pres_inline=0 pres_peak=2/3 throttled=0x00000000 temp_mC=45240
+[R0449 KS] t=45s frame=2253 pc=$00FC0F94 dmacon=$03F0 bplcon0=$A302 color00=$005A ratio=100 max_step_cck=181 dsk_overflows=0 dsk_underruns=0 dsk=m1c15s0d0a1l$9CBE chng=0 gen=0 pmu: inst=8944587525 cyc=7496304092 brmis=24117362 brpred=2093123206 l1d=11459739 ipc_x100=119 w=18/0/7/0/4/0 smp=3/3 wk=1337253/2/1 fifo_empty_drains=0 max_drain_gap_us=219 vs: off aw: fields=250 fill_min=2111 rs_step=65413..65528 lead_min_us=2582 late=0 kbd_present=false kbd_bad_sync=0 kbd_bad_frame=0 kbd_seq_gaps=0 uart_rx_overruns=0 in_refused=0 kbd_packets=5671 wt_commits=0 wt_sectors=0 wt_failures=0 wt_max_stop_us=0 wt_first_stop_us=0 wt_last_stop_us=0 wt_long_stops=0 tx_stalls=0 tx_max_fill=2376 pres_inline=0 pres_peak=2/3 throttled=0x00000000 temp_mC=45240
+[R0449 KS] t=50s frame=2504 pc=$00FE9428 dmacon=$03F0 bplcon0=$0302 color00=$005A ratio=100 max_step_cck=181 dsk_overflows=0 dsk_underruns=0 dsk=m1c43s0d0a1l$9CBE chng=0 gen=0 pmu: inst=8959606824 cyc=7505768976 brmis=24571601 brpred=2096374784 l1d=11670933 ipc_x100=119 w=20/0/7/0/4/0 smp=3/3 wk=1483637/2/1 fifo_empty_drains=0 max_drain_gap_us=219 vs: off aw: fields=251 fill_min=2156 rs_step=65442..65529 lead_min_us=3411 late=0 kbd_present=false kbd_bad_sync=0 kbd_bad_frame=0 kbd_seq_gaps=0 uart_rx_overruns=0 in_refused=0 kbd_packets=6302 wt_commits=0 wt_sectors=0 wt_failures=0 wt_max_stop_us=0 wt_first_stop_us=0 wt_last_stop_us=0 wt_long_stops=0 tx_stalls=0 tx_max_fill=2376 pres_inline=0 pres_peak=2/3 throttled=0x00000000 temp_mC=45727
+[R0449 KS] t=55s frame=2754 pc=$00FC0F94 dmacon=$03F0 bplcon0=$A302 color00=$005A ratio=100 max_step_cck=181 dsk_overflows=0 dsk_underruns=0 dsk=m1c53s0d0a1l$9CBE chng=0 gen=0 pmu: inst=8929565574 cyc=7496056494 brmis=23561230 brpred=2088352593 l1d=11266898 ipc_x100=119 w=22/0/8/0/5/0 smp=3/3 wk=1629897/2/1 fifo_empty_drains=0 max_drain_gap_us=219 vs: off aw: fields=250 fill_min=2100 rs_step=65406..65531 lead_min_us=2495 late=0 kbd_present=false kbd_bad_sync=0 kbd_bad_frame=0 kbd_seq_gaps=0 uart_rx_overruns=0 in_refused=0 kbd_packets=6931 wt_commits=0 wt_sectors=0 wt_failures=0 wt_max_stop_us=0 wt_first_stop_us=0 wt_last_stop_us=0 wt_long_stops=0 tx_stalls=0 tx_max_fill=2376 pres_inline=0 pres_peak=2/3 throttled=0x00000000 temp_mC=46701
+[R0449 KS] t=60s frame=3004 pc=$00FC0F94 dmacon=$03F0 bplcon0=$A302 color00=$005A ratio=100 max_step_cck=181 dsk_overflows=0 dsk_underruns=0 dsk=m1c17s0d0a0l$4000 chng=0 gen=0 pmu: inst=8972696587 cyc=7497414207 brmis=23855658 brpred=2093999242 l1d=11441424 ipc_x100=119 w=24/0/9/0/5/0 smp=3/3 wk=1776191/2/1 fifo_empty_drains=0 max_drain_gap_us=219 vs: off aw: fields=250 fill_min=2158 rs_step=65443..65529 lead_min_us=3441 late=0 kbd_present=false kbd_bad_sync=0 kbd_bad_frame=0 kbd_seq_gaps=0 uart_rx_overruns=0 in_refused=0 kbd_packets=7561 wt_commits=0 wt_sectors=0 wt_failures=0 wt_max_stop_us=0 wt_first_stop_us=0 wt_last_stop_us=0 wt_long_stops=0 tx_stalls=0 tx_max_fill=2376 pres_inline=0 pres_peak=2/3 throttled=0x00000000 temp_mC=46214
+[R0454 KS] D8 [prime, run end]: path=dma dma_hold_episodes=0 dma_late_links=0 min_fresh_segments=5 max_producer_gap_us=219
+        fifo_empty_seen=0 fifo_full_seen=0 ring_short=5271881 rs_step_min=65265 rs_step_max=65691 rs_step_min5=65265 rs_step_max5=65539
+        rs_step_end=65502 rs_step_mean5=65506 lead_min5_us=1822 lead_at_step_min5_us=1822 lead_end_us=5058 q_dl_min5=1748 q_dl_max5=1979 q_dl_dmax5=4 q_dl_fields=2704 window_drops=0 dma_errors=0 dma_stalls=0 dma_fallbacks=0
+        final_fill=2214 (whole queue at run end; target 2304) PWM_STA(end)=0x00000600 [bit2 WERR1 bit3 RERR1 bit4 GAPO1 bit5 GAPO2 bit8 BERR]
+[R0454 KS] audio delivery: DMA (mask=0x000037F5 ch=7 DMA-Lite DEBUG.LITE=1) self-test pacing=PASS refetch=PASS fallback=none quiesce_timeouts=0
+
+[R0449 KS] t=65s frame=3255 pc=$00FC0F94 dmacon=$03F0 bplcon0=$A302 color00=$005A ratio=100 max_step_cck=181 dsk_overflows=0 dsk_underruns=0 dsk=m1c34s0d0a0l$4000 chng=0 gen=0 pmu: inst=8935517385 cyc=7504289742 brmis=22947761 brpred=2085975517 l1d=11028242 ipc_x100=119 w=26/0/10/0/6/0 smp=3/3 wk=1922493/2/1 fifo_empty_drains=0 max_drain_gap_us=219 vs: off aw: fields=251 fill_min=2063 rs_step=65382..65530 lead_min_us=1897 late=0 kbd_present=false kbd_bad_sync=0 kbd_bad_frame=0 kbd_seq_gaps=0 uart_rx_overruns=0 in_refused=0 kbd_packets=8192 wt_commits=0 wt_sectors=0 wt_failures=0 wt_max_stop_us=0 wt_first_stop_us=0 wt_last_stop_us=0 wt_long_stops=0 tx_stalls=0 tx_max_fill=2376 pres_inline=0 pres_peak=2/3 throttled=0x00000000 temp_mC=47188
+
+Terminating...
+Skipping tty reset...
+Thanks for using picocom

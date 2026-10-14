@@ -1,0 +1,5 @@
+=== R0543 sitting rule (write test, R0531's method): boots 7 and 8 ===
+  card file 1 sha (recorded, not judged): e59b19eb1723f7853421ffb463f003e62ad7b5a536cb7d4183c72ef76d9b74b4  card_r0543_1bi  == R0531's first-boot file
+  card file 2 sha (recorded, not judged): e59b19eb1723f7853421ffb463f003e62ad7b5a536cb7d4183c72ef76d9b74b4  card_r0543_2bi
+  Francesco's report that Workbench reached the desktop in boot 8: his words, recorded by the session, not a thing a capture shows
+WRITE TEST: PASS (boot 7: gen=26 wt_commits=26 wt_sectors=26 wt_failures=0 wt_long_stops=0, walker dirs=33 errors=0 unref=0 bmx=0; boot 8: gen=0 wt_commits=0 on every line, walker the same)
