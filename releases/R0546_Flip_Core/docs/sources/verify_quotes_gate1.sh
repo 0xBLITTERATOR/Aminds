@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# R0546 Gate 1 (revision 4, after Gate 2 attempt 3's FAIL) - every passage docs/adr_0084.md, specs/flip_core.md, docs/a_q1_domande.md and the Release Document's Gate 1 sections quote from the Manifest, an ADR,
+# R0546 Gate 1 (revision 5, after Gate 2 attempt 4's FAIL; revision 4 was after attempt 3's) - every passage docs/adr_0084.md, specs/flip_core.md, docs/a_q1_domande.md and the Release Document's Gate 1 sections quote from the Manifest, an ADR,
 # a frozen release's tool, the source tree or this Gate's prototype must be CONTAINED in the file it names (R0460's rule, restated in R0535's, R0543's, R0544's and this
 # release's Gate 0 verify_quotes.sh: "A quotation that does not grep is not a citation."). Matching is on FLATTENED text (newlines, tabs and runs of blanks -> one
 # space; markdown emphasis marks and backticks removed on both sides; GATE0_RESEARCH_PROTOCOL A-iv-ter).
@@ -10,6 +10,7 @@
 #   PIN0 = d5be7717  main at Gate 0 (the commit Gate 0's verify_quotes.sh pins; it is an ancestor of PIN)
 #   PIN2 = 17e97ae9  main at Gate 2 attempt 1 (the review's commit; a descendant of PIN)
 #   PIN3 = 923f8588  main at Gate 2 attempt 2 (the review's commit; a descendant of PIN2)
+#   PIN5 = 514ba957  main at Gate 1 revision 5's start (Gate 2 attempt 4's review is in it; a descendant of PIN4)
 #   PIN4 = a25eed96  main at Gate 1 revision 4's start (Gate 2 attempt 3's review f0457fef and Francesco's F-1 to F-3 are in it; a descendant of PIN3; the working tree is read for this release's own files)
 # This release's own files (docs/prototype/*, docs/sources/*) are read from the working tree. Gate 0's script is run first.
 set -u
@@ -21,6 +22,7 @@ PIN0=d5be7717
 PIN2=17e97ae9
 PIN3=923f8588
 PIN4=a25eed96
+PIN5=514ba957
 FAIL=0; N=0
 flat_stdin() { tr '\n\t' '  ' | tr -d '*`' | tr -s ' '; }
 q() { printf '%s' "$1" | tr -d '*`' | tr -s ' '; }
@@ -74,6 +76,11 @@ gitfact "the Gate 2 review of attempt 2 is unchanged since PIN3 (it is not edite
 gitfact "PIN4 $PIN4 is a commit and a descendant of PIN3" git -C "$ROOT" merge-base --is-ancestor "$PIN3" "$PIN4"
 gitfact "HEAD is PIN4 or a descendant of it" git -C "$ROOT" merge-base --is-ancestor "$PIN4" HEAD
 gitfact "the Gate 2 review of attempt 3 is unchanged since PIN4 (it is not edited by a Gate 1 revision)" git -C "$ROOT" diff --quiet "$PIN4" -- releases/R0546_Flip_Core/docs/gate2_review_attempt3.md
+gitfact "PIN5 $PIN5 is a commit and a descendant of PIN4" git -C "$ROOT" merge-base --is-ancestor "$PIN4" "$PIN5"
+gitfact "HEAD is PIN5 or a descendant of it" git -C "$ROOT" merge-base --is-ancestor "$PIN5" HEAD
+gitfact "the Gate 2 review of attempt 4 is unchanged since PIN5 (it is not edited by a Gate 1 revision)" git -C "$ROOT" diff --quiet "$PIN5" -- releases/R0546_Flip_Core/docs/gate2_review_attempt4.md
+gitfact "revision 3's ADR (eb7d6052) holds D12, the section revision 5 restores" bash -c "git -C '$ROOT' show eb7d6052:releases/R0546_Flip_Core/docs/adr_0084.md | grep -q '^### D12 - The product image and sitting (b)'"
+gitfact "revision 4's ADR (PIN5) has no D12 heading (the defect attempt 4 found)" bash -c "! git -C '$ROOT' show $PIN5:releases/R0546_Flip_Core/docs/adr_0084.md | grep -q '^### D12 '"
 gitfact "Gate 0's script still passes" bash "$HERE/verify_quotes.sh"
 
 echo "=== Manifest v2.1 ==="
@@ -349,6 +356,33 @@ for t in "(their call sites only" "three call sites" "G2a" "G2b"; do
     N=$((N+1))
     if /bin/grep -q -F -- "$t" "$REL/specs/flip_core.md" "$REL/docs/adr_0084.md" 2>/dev/null; then echo "  [FAIL] the SPEC or the ADR still contains: $t"; FAIL=1; else echo "  [PASS] neither the SPEC nor the ADR contains: $t"; fi
 done
+
+echo "=== revision 5: source facts at PIN, and the restored D12 ==="
+checkp $A82 "tier 3 stops; nothing is merged"
+checkp $HAL/main.c "ks = guest_run_kickstart(&g_machine, &g_fb_sink,"
+checkp $HAL/main.c "g_fb_sink = am_fb_rpi4_sink(&g_fb);"
+checkp $HAL/am_fb_rpi4.c "fb->last_flip_parity = parity & 1u;"
+checkp $HAL/am_fb_rpi4.c "Fall back to the requested 2x only if the firmware left the readback 0."
+checkp $HAL/am_fb_rpi4.c "#define MBOX_BUF_WORDS 36u"
+gitfact "core 0's mbox_call has no time-out: am_fb_rpi4.c at PIN has no 'timeout' at all" test "$(git -C "$ROOT" show "$PIN:$HAL/am_fb_rpi4.c" | /bin/grep -ci timeout)" = 0
+for t in "### D12 - The product image and sitting (b)" "F1 alive" "F2 timely" "F3 anchored" "F4 cadence" "F5 the machine unchanged" "F6 both tear classes" "F7 his statement" "R0543's tier 3" "firmware_same: no" "PASS, Q5 reopened" "An optional diagnostic boot G" "If A-Q4 is answered (a)" "Precedence: the first row that applies decides"; do
+    checkw docs/adr_0084.md "$t"
+done
+for n in 2 3 4 5 6 7; do   # every D12.n cited anywhere has its item in D12
+    N=$((N+1))
+    cited=$(/bin/grep -c -F -- "D12.$n" "$REL/docs/adr_0084.md" "$REL/specs/flip_core.md" "$REL/R0546_Flip_Core.md" "$REL/docs/a_q1_domande.md" | awk -F: '{s+=$2} END{print s}')
+    if /bin/grep -q -E "^$n\. \*\*" <(sed -n '/^### D12 /,/^### D13 /p' "$REL/docs/adr_0084.md"); then echo "  [PASS] D12.$n exists (cited $cited times)"; else echo "  [FAIL] D12.$n is cited but D12 has no item $n"; FAIL=1; fi
+done
+N=$((N+1))
+if [ "$(sed -n '/^### D12 /,/^### D13 /p' "$REL/docs/adr_0084.md" | /bin/grep -c -E '^   (10|[1-9])\. ')" = 10 ]; then echo "  [PASS] D12.4 has ten rows"; else echo "  [FAIL] D12.4 does not have ten rows"; FAIL=1; fi
+for t in "fancbad=" "ks_cut" "M8"; do checkw specs/flip_core.md "$t"; done
+checkw specs/flip_core.md "R0543's tier 3 is in row 1"
+checkw docs/adr_0084.md "installs the cut hook"
+checkw docs/adr_0084.md "a strictly milder failure of the same fault, not a new one"
+checkw docs/a_q1_domande.md "K - Aggiunte della revisione 5"
+arith "fw_mbox: core 0's 36-word g_mbox in bytes" "36 * 4" 144
+arith "fw_mbox: 144 bytes rounded up to whole 64-byte lines" "(144 + 63) / 64 * 64" 192
+arith "the health query's 12 words in bytes (one line would suffice)" "12 * 4" 48
 
 echo "=== arithmetic the texts quote ==="
 arith "six buffers' virtual height in rows (the largest count in the set)" "6 * 512" 3072
