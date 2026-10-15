@@ -62,3 +62,20 @@ Each has its explanation and a line to copy in `docs/q_domande.md`. The recommen
 ## Next
 
 Francesco answers Q1-Q10; then Gate 1 (the ADR-0084 draft and the specification, on Sonnet), Gate 2 (blind, Opus). R0544 is not blocked by this release; its closure audit is.
+
+## Francesco's answers (2026-10-15)
+
+Verbatim: **"R0546: Q1 a; Q2 a; Q3 a; Q4 una release; Q5 sì; Q6 sì, foto; Q7 a; Q8 a; Q9 sì; Q10 sì, ADR-0084, Opus."** Every answer is the recommendation:
+- **Q1 (a):** a flip worker on core 2; core 0 keeps the drain, the draw and the cache clean and publishes the finished buffer; core 2 flips at the predicted vertical blank.
+- **Q2 (a):** the buffer switch moves to the field marker (behind its own switch), curing T2 (mixed fields); it reopens his ADR-0072 Q7 convention (C-PRES-PICT) by his decision; a `mix` counter reports any remaining mixed fields.
+- **Q3 (a):** sources limited to the system counter and the firmware vsync tag; no display-hardware register (HVS, Pixel Valve) is used; the stop rule returns the release to him if they do not suffice.
+- **Q4:** one release in two parts with two sittings: (a) calibration (a seam swept across flip phases; a measurement, nothing judged) and (b) the product sitting (judged by a rule declared before capture, his statement deciding), with the stop rule; sitting (b) also carries R0544's deferred acceptance sittings (ADR-0083, A4 b).
+- **Q5 yes:** the picture's extra latency (mean half a field, at most one field) is accepted.
+- **Q6 yes, photos:** the success rule as proposed; at the calibration sitting he photographs the seam.
+- **Q7 (a):** the numbers fixed by sitting (a) (buffer count, flip phase, thresholds) are set by the session within the bounds ADR-0084 writes, annotated, and put in run sheet (b) before he boots.
+- **Q8 (a):** the flip core goes ON in the shipped image at the freeze only if sitting (b) passes and he reports picture and sound as usual (ADR-0082 D3's rule).
+- **Q9 yes:** R0544 stands (frozen); E-PRES-FULL does not fire (the drain stays on core 0); G-GIC stays trigger-only.
+- **Q10:** ADR-0084; Gates 2-3 on Opus, Gates 0, 1, 4, 5 on Sonnet.
+
+**Next: Gate 1** (Sonnet): the ADR-0084 draft and the specification.
+
