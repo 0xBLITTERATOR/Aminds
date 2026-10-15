@@ -255,6 +255,8 @@ card is read or written.
   - The write-back prints its own line, with the stop's duration, starting
     with `"\n"`, as `ks_on_status` does before the D8 block
     (`main.c:1012`). The status line is therefore not split.
+
+  > **[Annotated by ADR-0084 (R0546), RATIFIED by Francesco 2026-10-15 ("R0546 A-Q1 sì a tutti i gruppi; A-Q4 b; A-Q5 b; A-Q6 b").]** **In flip-core images the status line is still one physical line** (ADR-0084 D7.1, Amends row 14): ` vs: off` is replaced by the ` flip:` block; in every other image the status line is unchanged.
   - The next window's ratio is read net of that printed duration.
 
 **C-SW1 is a Platform Input convention.**

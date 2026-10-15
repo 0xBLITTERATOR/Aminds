@@ -62,12 +62,17 @@ R44=releases/R0544_Cores_Acceptance/tests
 echo "=== git facts ==="
 gitfact "PIN $PIN is a commit" git -C "$ROOT" cat-file -e "$PIN^{commit}"
 gitfact "PIN0 $PIN0 is a commit and an ancestor of PIN" git -C "$ROOT" merge-base --is-ancestor "$PIN0" "$PIN"
-gitfact "no tracked change under src, include, reference, tests, tools, docs/adr, CMakeLists.txt, the Manifest and the Roadmap since HEAD" \
-    git -C "$ROOT" diff --quiet HEAD -- src include reference tests tools docs/adr CMakeLists.txt Aminds_Development_Manifest_v2.1.md Aminds_Strategic_Roadmap_v2.1.md
+# 2026-10-15 (ADR-0084 ratification): these facts are about the pre-ratification commit PRE (81ab743c), not a moving HEAD;
+# the ratification edits docs/adr by design (notes in ten ADRs and the new ADR-0084), as Gate 3 edits src and tests by design.
+PRE=81ab743c
+gitfact "no tracked change under src, include, reference, tests, tools, CMakeLists.txt, the Manifest and the Roadmap since HEAD" \
+    git -C "$ROOT" diff --quiet HEAD -- src include reference tests tools CMakeLists.txt Aminds_Development_Manifest_v2.1.md Aminds_Strategic_Roadmap_v2.1.md
+gitfact "docs/adr at the pre-ratification commit $PRE equals the base's $PIN (the draft applied nothing to any other document)" \
+    git -C "$ROOT" diff --quiet "$PIN" "$PRE" -- docs/adr
 gitfact "no untracked file under src, include, reference, tests, tools, docs/adr" \
     test -z "$(git -C "$ROOT" ls-files --others --exclude-standard -- src include reference tests tools docs/adr)"
-gitfact "no tracked change outside releases/R0546_Flip_Core since HEAD" \
-    test -z "$(git -C "$ROOT" diff --name-only HEAD | grep -v '^releases/R0546_Flip_Core/')"
+gitfact "no tracked change outside releases/R0546_Flip_Core between the base $PIN and the pre-ratification commit $PRE" \
+    test -z "$(git -C "$ROOT" diff --name-only "$PIN" "$PRE" | grep -v '^releases/R0546_Flip_Core/')"
 gitfact "HEAD is PIN or a descendant of it" git -C "$ROOT" merge-base --is-ancestor "$PIN" HEAD
 gitfact "PIN2 $PIN2 is a commit and a descendant of PIN" git -C "$ROOT" merge-base --is-ancestor "$PIN" "$PIN2"
 gitfact "HEAD is PIN2 or a descendant of it" git -C "$ROOT" merge-base --is-ancestor "$PIN2" HEAD
@@ -396,7 +401,7 @@ done
 for t in "Gate 3 carried conditions" "C-B1" "C-B2" "C-B3" "C-B4" "C-B5" "C-B6" "C-B7" "main.c:3620 against :3632" "unique while L_max <= 10" "beside row 10 it reads \"PASS, Q5 reopened\"" "n_1 = min(100, max(1, floor(b / (24 d))))"; do
     checkw specs/flip_core.md "$t"
 done
-for t in "Gate 2 attempt 5 conditions A applied" "Gate 3 carried conditions" "C-B1" "C-B7" "Gate 2 PASS WITH CONDITIONS (attempt 5), conditions A applied; ratification next" "costs latency only, in O2"; do
+for t in "Gate 2 attempt 5 conditions A applied" "Gate 3 carried conditions" "C-B1" "C-B7" "Gate 2 DONE: attempt 5 PASS WITH CONDITIONS, conditions A applied; ADR-0084 RATIFIED by Francesco 2026-10-15" "costs latency only, in O2"; do
     checkw R0546_Flip_Core.md "$t"
 done
 for t in "Stato: PRONTA DA MOSTRARE" "undici voci che mancavano" "(xxxviii)" "(xxxix)" "(xl)" "PASS, Q5 riaperta" "circa 120 KB" "R0546 A-Q1 sì a tutti i gruppi; A-Q4 b; A-Q5 b; A-Q6 b" "nel caso O2" "si spende la seduta in più, a cui puoi rinunciare"; do
@@ -422,7 +427,8 @@ want=set(range(1,41))
 print(sorted(want-ia), sorted(want-ib), sorted(ia^ib))
 sys.exit(0 if ia==want and ib==want else 1)
 PY
-N=$((N+1)); sz=$(wc -c < "$REL/docs/adr_0084.md"); if [ "$sz" -ge 119500 ] && [ "$sz" -le 120499 ]; then echo "  [PASS] the ADR is $sz bytes: 'circa 120 KB' on the Italian page and in the Release Document holds"; else echo "  [FAIL] the ADR is $sz bytes: the stated 120 KB is stale"; FAIL=1; fi
+# 2026-10-15: the ratification banner added about 0.5 KB to the draft; "circa 120 KB" still holds (bound 121000)
+N=$((N+1)); sz=$(wc -c < "$REL/docs/adr_0084.md"); if [ "$sz" -ge 119500 ] && [ "$sz" -le 121000 ]; then echo "  [PASS] the ADR is $sz bytes: 'circa 120 KB' on the Italian page and in the Release Document holds"; else echo "  [FAIL] the ADR is $sz bytes: the stated 120 KB is stale"; FAIL=1; fi
 arith "n_1 under O1: the first re-anchor at field n_1 = 12.5 b (b = 224 us) is about field 2,800 = t 56 s at 50 fields/s: the cap of 100 is far inside t = 60 s (3,000 fields)" "60 * 50" 3000
 arith "L_max <= 10 needs s_max + J <= 10,000 us: J below 7.9 ms with s_max 2.1 ms (in hundreds of us)" "(10000 - 2100) / 100" 79
 

@@ -998,6 +998,8 @@ changes no ratified rule", which `0052:73` falsified; attempt 9 B-1.)*
 **Francesco decides; the amendment is written so that either
 choice needs no further text beyond deleting the other.**
 
+> **[Annotated by ADR-0084 (R0546), RATIFIED by Francesco 2026-10-15 ("R0546 A-Q1 sì a tutti i gruppi; A-Q4 b; A-Q5 b; A-Q6 b").]** **The flip's unit** (ADR-0084 D4, Amends row 12): option (b)'s "the flip's unit is the half" holds for every image without the flip core; in the flip-core image the unit is a buffer index of the granted count, with the lace gating kept exactly (the parity travels with the post).
+
 **A2.D4 — Transitions.** LACE 0 → 1: the two halves hold two consecutive
 progressive fields, doubled; the first laced field is a long one (C-IL2) and
 overwrites its parity rows; the other parity's rows keep progressive lines

@@ -68,10 +68,15 @@ Before any release work on this repository:
    its second reader, the board-Oracle verdict, the H-image recipe), and **its
    acceptance sittings deferred to R0546's final image (A4 b)**: it has no sitting
    of its own. The current release is **R0546** (presentation's flip on a free core,
-   R0510-B reopened by his words), which carries the acceptance sittings; then the
-   closure audit (a draft and a proposal until then). A research record, R0545 (bus
+   R0510-B reopened by his words), which carries the acceptance sittings:
+   **ADR-0084 RATIFIED 2026-10-15** ("R0546 A-Q1 sì a tutti i gruppi; A-Q4 b; A-Q5 b;
+   A-Q6 b": D1-D17 and A-Q1 (i)-(xl) none struck, cadence recorded and not judged,
+   R0544's frozen files untouched, hold of reply + 2P + 1 ms), **Gate 3 part A is next,
+   on Opus, on branch `r0546-gate3`**; then the closure audit (a draft and a proposal
+   until then). A research record, R0545 (bus
    process and CIA optimisation), awaits his questions; the state file's ledger names
    the rest.
+   *(R0546's ratification, 2026-10-15: this sentence said R0546 was the current release with the acceptance sittings and named no ADR state, true only until Francesco ratified ADR-0084. Fixed, not worked around.)*
    *(R0544's freeze, 2026-10-15: this sentence said R0544 was the next release with its questions awaiting his answers, true only until its freeze. Fixed, not worked around. R0542's freeze, 2026-10-13: this sentence said R0542 was at A1's Gate 3, true only until its freeze. R0540's ratification, 2026-10-11: this sentence said "at
    Gate 0, not opened", true only until 2026-10-10. R0541's freeze, 2026-10-11:
    it said R0541 was "Gate 3 next", true only until its freeze. R0542's

@@ -101,6 +101,8 @@ Historical Boot; eliminating it would require lock-to-display, which D1 rejects.
 60/25 = 2.4 refreshes per presentation, two or three — so its beat is 5 Hz;
 the 10 Hz figure is the progressive one.)*
 
+> **[Annotated by ADR-0084 (R0546), RATIFIED by Francesco 2026-10-15 ("R0546 A-Q1 sì a tutti i gruppi; A-Q4 b; A-Q5 b; A-Q6 b").]** **One message per field, kept; the unit changes** (ADR-0084 D4, D13, Amends rows 12 and 13): in the flip-core image the flip's unit is a buffer index of the granted count (five or six buffers of 512 rows), posted by core 2 at the display's vertical blank; the lace gating is kept exactly. The picture's latency convention is ADR-0084 D13 (recorded, not judged). Every other image is unchanged.
+
 ### D3 — Elastic audio: a slow tracking controller, not a per-sample fixed resample (F-PG2, ANNEX §A.3)
 
 > **Erratum, annotated in place 2026-09-09 (R0447 Gate 0, F-AR3).** The
@@ -413,6 +415,8 @@ it wrongly.)
   can stay dirty in the cache and the GPU shows older RAM (G4T-F1, a
   static screen's worst case). R0436's verified mechanism is extended
   from a one-shot to every present.
+
+> **[Amended by ADR-0084 (R0546), RATIFIED by Francesco 2026-10-15 ("R0546 A-Q1 sì a tutti i gruppi; A-Q4 b; A-Q5 b; A-Q6 b").]** **A1.1's start rule and its invariant are replaced in the started mode** (ADR-0084 A-Q1 (xl), Amends row 12; changes a rule he ratified at R0456): "the back buffer starts on the half other than the one last flipped" (`gov_prime`) and the invariant `back_parity == last_flip_parity ^ 1` (`main.c:1901-1906`) give way, when the flip core is started, to "**D is none of busy, reserved, closing**" (ADR-0084 D4.3, SPEC 3.3). The clean before the post, A1.1's other clauses and the not-started path (R0543's immediate flip) are unchanged.
 
 ### A1.2 — Every presenting stage starts from a clean slate, by construction
 

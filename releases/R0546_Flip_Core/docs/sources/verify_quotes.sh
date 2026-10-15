@@ -63,8 +63,13 @@ echo "=== git facts (the pins exist; this Gate changed nothing outside its own f
 gitfact "PIN $PIN is a commit" git -C "$ROOT" cat-file -e "$PIN^{commit}"
 gitfact "PIN2 $PIN2 is a commit" git -C "$ROOT" cat-file -e "$PIN2^{commit}"
 gitfact "PIN is an ancestor of PIN2" git -C "$ROOT" merge-base --is-ancestor "$PIN" "$PIN2"
-gitfact "no tracked change under src, include, reference, tests, tools, docs/adr, CMakeLists.txt, the Manifest and the Roadmap since HEAD" \
-    git -C "$ROOT" diff --quiet HEAD -- src include reference tests tools docs/adr CMakeLists.txt Aminds_Development_Manifest_v2.1.md Aminds_Strategic_Roadmap_v2.1.md
+# 2026-10-15 (ADR-0084 ratification): these facts are about the pre-ratification commit PRE (81ab743c), not a moving HEAD;
+# the ratification edits docs/adr by design (notes in ten ADRs and the new ADR-0084), as Gate 3 edits src and tests by design.
+PRE=81ab743c
+gitfact "no tracked change under src, include, reference, tests, tools, CMakeLists.txt, the Manifest and the Roadmap since HEAD" \
+    git -C "$ROOT" diff --quiet HEAD -- src include reference tests tools CMakeLists.txt Aminds_Development_Manifest_v2.1.md Aminds_Strategic_Roadmap_v2.1.md
+gitfact "docs/adr at the pre-ratification commit $PRE equals the release base 62c53946's (the draft applied nothing to any other document)" \
+    git -C "$ROOT" diff --quiet 62c53946 "$PRE" -- docs/adr
 gitfact "no untracked file under src, include, reference, tests, tools, docs/adr" \
     test -z "$(git -C "$ROOT" ls-files --others --exclude-standard -- src include reference tests tools docs/adr)"
 

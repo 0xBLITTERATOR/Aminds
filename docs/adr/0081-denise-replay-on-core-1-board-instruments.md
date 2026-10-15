@@ -122,6 +122,8 @@ The check `tests/check_den_worker.sh` (with a Python scanner, `--selftest`, muta
    > **[Annotated by ADR-0082 (R0543), RATIFIED by Francesco 2026-10-13 ("R0543: S1 a; S2 b; S3 sì; S4 MonkIsla_orig; S5 sì in blocco.").]** **"The eight default images ... byte-identical" is true of seven** (ADR-0082 D11.4, Amends row 3): after the computed default `ks` differs from R0541's baseline and equals the explicit `-DAMINDS_SMP_CORES=ON` image (C) byte for byte; `ks` typed `-DAMINDS_SMP_CORES=OFF` equals the baseline and the base commit's default `ks`. R0541's script takes one argument more for that; its `baseline_hashes.txt` is not edited.
 5. **The size table** (ADR-0080 D15.6): `main.c`'s `_Static_assert(sizeof(am_machine_t) == 1486032u, ...)` carries the ON figure **5,060,736** under `AM_CORES` (G0 F-I, `p_offsets.out`; PROTO P2 built with it), `mmu.h`'s statement and `link.ld:93`'s comment ("16 KiB stack, core 0 only - no other core reaches C code", false in a cores image) are annotated; the OFF text is unchanged. *(Comment edits shift line numbers; if a `__LINE__`-bearing string reaches the default image the `cmp` of D15 would fail and Gate 3 restructures the edit - the `cmp` is the judge, not this sentence.)*
 
+> **[Annotated by ADR-0084 (R0546), RATIFIED by Francesco 2026-10-15 ("R0546 A-Q1 sì a tutti i gruppi; A-Q4 b; A-Q5 b; A-Q6 b").]** **D6.2 is not amended** (ADR-0084 D8.2, Amends row 10): the flip core's new refusals are numbered after its thirteen; the thirteen keep their text and their numbers.
+
 ### D7 - The console grammar of the instrument images (ADR-0080 D10.4's "grammar and checker are R0542's"; annotates ADR-0057 D6.0)
 
 The exact regular expressions are SPEC 5; their content is decided here.
