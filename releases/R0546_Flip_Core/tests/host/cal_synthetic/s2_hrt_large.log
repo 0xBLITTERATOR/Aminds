@@ -1,0 +1,48 @@
+=== Aminds IMAGE: r0546-bench-c [layout=default kickstart=no music=on stages=off smp=on flip-core=on flip-cal=on disk=Wb13_1.adf] ===
+[R0546 CAL] grant virt_h=3072 buffers=6 height=512 pitch=2560
+[R0546 CAL] started (buffers=6 mode=CAL)
+[R0546 CAL] anchored period_us=19994 r12=270000000
+[R0546 CAL] step 0 round 1/2 y=0:0 y=512:512 y=1024:1024 y=1536:1536 y=2048:2048 y=2560:2560
+[R0546 CAL] step 0 round 2/2 y=0:0 y=512:512 y=1024:1024 y=1536:1536 y=2048:2048 y=2560:2560
+[R0546 CAL] step 1/20 phi=-10000 fl=600 fskew=1/2/6/9 frt=140/180/236/260 hrt=310/6500 fL=19000 fanc=0 fsync=1 fsp=2004/2011 fmis=0 hfail=0 hage_ms=500 throttled=0x00000000 temp_mC=45000
+[R0546 CAL] step 2/20 phi=-9000 fl=600 fskew=1/2/6/9 frt=140/180/236/260 hrt=310/6500 fL=19000 fanc=3 fsync=1 fsp=2004/2011 fmis=0 hfail=0 hage_ms=500 throttled=0x00000000 temp_mC=45000
+[R0546 CAL] step 3/20 phi=-8000 fl=600 fskew=1/2/6/9 frt=140/180/236/260 hrt=310/6500 fL=19000 fanc=3 fsync=1 fsp=2004/2011 fmis=0 hfail=0 hage_ms=500 throttled=0x00000000 temp_mC=45000
+[R0546 CAL] step 4/20 phi=-7000 fl=600 fskew=1/2/6/9 frt=140/180/236/260 hrt=310/6500 fL=19000 fanc=3 fsync=1 fsp=2004/2011 fmis=0 hfail=0 hage_ms=500 throttled=0x00000000 temp_mC=45000
+[R0546 CAL] step 5/20 phi=-6000 fl=600 fskew=1/2/6/9 frt=140/180/236/260 hrt=310/6500 fL=19000 fanc=3 fsync=1 fsp=2004/2011 fmis=0 hfail=0 hage_ms=500 throttled=0x00000000 temp_mC=45000
+[R0546 CAL] step 6/20 phi=-5000 fl=600 fskew=1/2/6/9 frt=140/180/236/260 hrt=310/6500 fL=19000 fanc=3 fsync=1 fsp=2004/2011 fmis=0 hfail=0 hage_ms=500 throttled=0x00000000 temp_mC=45000
+[R0546 CAL] step 7/20 phi=-4000 fl=600 fskew=1/2/6/9 frt=140/180/236/260 hrt=310/6500 fL=19000 fanc=3 fsync=1 fsp=2004/2011 fmis=0 hfail=0 hage_ms=500 throttled=0x00000000 temp_mC=45000
+[R0546 CAL] step 8/20 phi=-3000 fl=600 fskew=1/2/6/9 frt=140/180/236/260 hrt=310/6500 fL=19000 fanc=3 fsync=1 fsp=2004/2011 fmis=0 hfail=0 hage_ms=500 throttled=0x00000000 temp_mC=45000
+[R0546 CAL] step 9/20 phi=-2000 fl=600 fskew=1/2/6/9 frt=140/180/236/260 hrt=310/6500 fL=19000 fanc=3 fsync=1 fsp=2004/2011 fmis=0 hfail=0 hage_ms=500 throttled=0x00000000 temp_mC=45000
+[R0546 CAL] step 10/20 phi=-1000 fl=600 fskew=1/2/6/9 frt=140/180/236/260 hrt=310/6500 fL=19000 fanc=3 fsync=1 fsp=2004/2011 fmis=0 hfail=0 hage_ms=500 throttled=0x00000000 temp_mC=45000
+[R0546 CAL] step 11/20 phi=0 fl=600 fskew=1/2/6/9 frt=140/180/236/260 hrt=310/6500 fL=19000 fanc=3 fsync=1 fsp=2004/2011 fmis=0 hfail=0 hage_ms=500 throttled=0x00000000 temp_mC=45000
+[R0546 CAL] step 12/20 phi=1000 fl=600 fskew=1/2/6/9 frt=140/180/236/260 hrt=310/6500 fL=19000 fanc=3 fsync=1 fsp=2004/2011 fmis=0 hfail=0 hage_ms=500 throttled=0x00000000 temp_mC=45000
+[R0546 CAL] step 13/20 phi=2000 fl=600 fskew=1/2/6/9 frt=140/180/236/260 hrt=310/6500 fL=19000 fanc=3 fsync=1 fsp=2004/2011 fmis=0 hfail=0 hage_ms=500 throttled=0x00000000 temp_mC=45000
+[R0546 CAL] step 14/20 phi=3000 fl=600 fskew=1/2/6/9 frt=140/180/236/260 hrt=310/6500 fL=19000 fanc=3 fsync=1 fsp=2004/2011 fmis=0 hfail=0 hage_ms=500 throttled=0x00000000 temp_mC=45000
+[R0546 CAL] step 15/20 phi=4000 fl=600 fskew=1/2/6/9 frt=140/180/236/260 hrt=310/6500 fL=19000 fanc=3 fsync=1 fsp=2004/2011 fmis=0 hfail=0 hage_ms=500 throttled=0x00000000 temp_mC=45000
+[R0546 CAL] step 16/20 phi=5000 fl=600 fskew=1/2/6/9 frt=140/180/236/260 hrt=310/6500 fL=19000 fanc=3 fsync=1 fsp=2004/2011 fmis=0 hfail=0 hage_ms=500 throttled=0x00000000 temp_mC=45000
+[R0546 CAL] step 17/20 phi=6000 fl=600 fskew=1/2/6/9 frt=140/180/236/260 hrt=310/6500 fL=19000 fanc=3 fsync=1 fsp=2004/2011 fmis=0 hfail=0 hage_ms=500 throttled=0x00000000 temp_mC=45000
+[R0546 CAL] step 18/20 phi=7000 fl=600 fskew=1/2/6/9 frt=140/180/236/260 hrt=310/6500 fL=19000 fanc=3 fsync=1 fsp=2004/2011 fmis=0 hfail=0 hage_ms=500 throttled=0x00000000 temp_mC=45000
+[R0546 CAL] step 19/20 phi=8000 fl=600 fskew=1/2/6/9 frt=140/180/236/260 hrt=310/6500 fL=19000 fanc=3 fsync=1 fsp=2004/2011 fmis=0 hfail=0 hage_ms=500 throttled=0x00000000 temp_mC=45000
+[R0546 CAL] step 20/20 phi=9000 fl=600 fskew=1/2/6/9 frt=140/180/236/260 hrt=310/6500 fL=19000 fanc=3 fsync=1 fsp=2004/2011 fmis=0 hfail=0 hage_ms=500 throttled=0x00000000 temp_mC=45000
+[R0546 CAL] table begin sweep=1
+[R0546 CAL] table step 1/20 phi=-10000 fl=600 fskew=1/2/6/9 frt=140/180/236/260 hrt=310/6500 fL=19000 fanc=0 fsync=1 fsp=2004/2011 fmis=0 hfail=0 hage_ms=500 throttled=0x00000000 temp_mC=45000
+[R0546 CAL] table step 2/20 phi=-9000 fl=600 fskew=1/2/6/9 frt=140/180/236/260 hrt=310/6500 fL=19000 fanc=3 fsync=1 fsp=2004/2011 fmis=0 hfail=0 hage_ms=500 throttled=0x00000000 temp_mC=45000
+[R0546 CAL] table step 3/20 phi=-8000 fl=600 fskew=1/2/6/9 frt=140/180/236/260 hrt=310/6500 fL=19000 fanc=3 fsync=1 fsp=2004/2011 fmis=0 hfail=0 hage_ms=500 throttled=0x00000000 temp_mC=45000
+[R0546 CAL] table step 4/20 phi=-7000 fl=600 fskew=1/2/6/9 frt=140/180/236/260 hrt=310/6500 fL=19000 fanc=3 fsync=1 fsp=2004/2011 fmis=0 hfail=0 hage_ms=500 throttled=0x00000000 temp_mC=45000
+[R0546 CAL] table step 5/20 phi=-6000 fl=600 fskew=1/2/6/9 frt=140/180/236/260 hrt=310/6500 fL=19000 fanc=3 fsync=1 fsp=2004/2011 fmis=0 hfail=0 hage_ms=500 throttled=0x00000000 temp_mC=45000
+[R0546 CAL] table step 6/20 phi=-5000 fl=600 fskew=1/2/6/9 frt=140/180/236/260 hrt=310/6500 fL=19000 fanc=3 fsync=1 fsp=2004/2011 fmis=0 hfail=0 hage_ms=500 throttled=0x00000000 temp_mC=45000
+[R0546 CAL] table step 7/20 phi=-4000 fl=600 fskew=1/2/6/9 frt=140/180/236/260 hrt=310/6500 fL=19000 fanc=3 fsync=1 fsp=2004/2011 fmis=0 hfail=0 hage_ms=500 throttled=0x00000000 temp_mC=45000
+[R0546 CAL] table step 8/20 phi=-3000 fl=600 fskew=1/2/6/9 frt=140/180/236/260 hrt=310/6500 fL=19000 fanc=3 fsync=1 fsp=2004/2011 fmis=0 hfail=0 hage_ms=500 throttled=0x00000000 temp_mC=45000
+[R0546 CAL] table step 9/20 phi=-2000 fl=600 fskew=1/2/6/9 frt=140/180/236/260 hrt=310/6500 fL=19000 fanc=3 fsync=1 fsp=2004/2011 fmis=0 hfail=0 hage_ms=500 throttled=0x00000000 temp_mC=45000
+[R0546 CAL] table step 10/20 phi=-1000 fl=600 fskew=1/2/6/9 frt=140/180/236/260 hrt=310/6500 fL=19000 fanc=3 fsync=1 fsp=2004/2011 fmis=0 hfail=0 hage_ms=500 throttled=0x00000000 temp_mC=45000
+[R0546 CAL] table step 11/20 phi=0 fl=600 fskew=1/2/6/9 frt=140/180/236/260 hrt=310/6500 fL=19000 fanc=3 fsync=1 fsp=2004/2011 fmis=0 hfail=0 hage_ms=500 throttled=0x00000000 temp_mC=45000
+[R0546 CAL] table step 12/20 phi=1000 fl=600 fskew=1/2/6/9 frt=140/180/236/260 hrt=310/6500 fL=19000 fanc=3 fsync=1 fsp=2004/2011 fmis=0 hfail=0 hage_ms=500 throttled=0x00000000 temp_mC=45000
+[R0546 CAL] table step 13/20 phi=2000 fl=600 fskew=1/2/6/9 frt=140/180/236/260 hrt=310/6500 fL=19000 fanc=3 fsync=1 fsp=2004/2011 fmis=0 hfail=0 hage_ms=500 throttled=0x00000000 temp_mC=45000
+[R0546 CAL] table step 14/20 phi=3000 fl=600 fskew=1/2/6/9 frt=140/180/236/260 hrt=310/6500 fL=19000 fanc=3 fsync=1 fsp=2004/2011 fmis=0 hfail=0 hage_ms=500 throttled=0x00000000 temp_mC=45000
+[R0546 CAL] table step 15/20 phi=4000 fl=600 fskew=1/2/6/9 frt=140/180/236/260 hrt=310/6500 fL=19000 fanc=3 fsync=1 fsp=2004/2011 fmis=0 hfail=0 hage_ms=500 throttled=0x00000000 temp_mC=45000
+[R0546 CAL] table step 16/20 phi=5000 fl=600 fskew=1/2/6/9 frt=140/180/236/260 hrt=310/6500 fL=19000 fanc=3 fsync=1 fsp=2004/2011 fmis=0 hfail=0 hage_ms=500 throttled=0x00000000 temp_mC=45000
+[R0546 CAL] table step 17/20 phi=6000 fl=600 fskew=1/2/6/9 frt=140/180/236/260 hrt=310/6500 fL=19000 fanc=3 fsync=1 fsp=2004/2011 fmis=0 hfail=0 hage_ms=500 throttled=0x00000000 temp_mC=45000
+[R0546 CAL] table step 18/20 phi=7000 fl=600 fskew=1/2/6/9 frt=140/180/236/260 hrt=310/6500 fL=19000 fanc=3 fsync=1 fsp=2004/2011 fmis=0 hfail=0 hage_ms=500 throttled=0x00000000 temp_mC=45000
+[R0546 CAL] table step 19/20 phi=8000 fl=600 fskew=1/2/6/9 frt=140/180/236/260 hrt=310/6500 fL=19000 fanc=3 fsync=1 fsp=2004/2011 fmis=0 hfail=0 hage_ms=500 throttled=0x00000000 temp_mC=45000
+[R0546 CAL] table step 20/20 phi=9000 fl=600 fskew=1/2/6/9 frt=140/180/236/260 hrt=310/6500 fL=19000 fanc=3 fsync=1 fsp=2004/2011 fmis=0 hfail=0 hage_ms=500 throttled=0x00000000 temp_mC=45000
+[R0546 CAL] table end

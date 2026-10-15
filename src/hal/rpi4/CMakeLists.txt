@@ -919,7 +919,7 @@ if(AMINDS_FLIP_CAL)
     # R0546 (ADR-0084 D9.1; SPEC 2.2): THE CALIBRATION IMAGE - the flip worker without a machine run and without Denise's worker (no board_cores.c,
     # no am_cores.c): the same three worker files, the worker's unit -fno-lto and -mno-outline-atomics (D1.2; this image is not a cores image, so
     # the option is not global here), and core 0's calibration program (flip_cal.c, Gate 3 part A commit A5).
-    target_sources(aminds_rpi4_boot PRIVATE smp_flip_worker.S smp_flip_ctx.c smp_flip_worker_main.c)
+    target_sources(aminds_rpi4_boot PRIVATE smp_flip_worker.S smp_flip_ctx.c smp_flip_worker_main.c flip_cal.c)
     set_source_files_properties(smp_flip_worker_main.c PROPERTIES COMPILE_OPTIONS "-fno-lto;-mno-outline-atomics")
 endif()
 

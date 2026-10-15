@@ -54,6 +54,9 @@
 #ifdef AM_CORES
 #include "smp_den_ctx.h"   /* R0542 (ADR-0081 D2.4): the worker's descriptor - every cores image; outside the hash block */
 #endif
+#ifdef AM_CORES_FLIP_CAL
+#include "flip_cal.h"      /* R0546 (ADR-0084 D9): the calibration image's core-0 program */
+#endif
 #ifdef AM_CORES_FLIP
 #include "smp_flip_ctx.h"  /* R0546 (ADR-0084, RATIFIED by Francesco 2026-10-15, "R0546 A-Q1 sì a tutti i gruppi; A-Q4 b; A-Q5 b; A-Q6 b"): the flip worker's descriptor, the cells, the Part A values */
 #endif
@@ -3727,6 +3730,12 @@ void kernel_main(uint64_t entry_exception_level)
     }
 #endif
 #endif /* AMINDS_BRINGUP_STAGES */
+#ifdef AM_CORES_FLIP_CAL
+    /* R0546 (ADR-0084 D9, RATIFIED by Francesco 2026-10-15, "R0546 A-Q1 sì a tutti i gruppi; A-Q4 b; A-Q5 b; A-Q6 b"; SPEC 9.2): THE CALIBRATION
+     * IMAGE - the framebuffer is up (the 3,072-row request), the descriptor was filled before the release; the program never returns, and no
+     * stage after it runs in this image (it has no Kickstart ROM and no machine run) */
+    flip_cal_run(&g_fb);
+#endif
 
 #ifndef AM_ENGINE_PROFILE
     /* (skipped in the build-rpi4-pmu research image: measured twice already,

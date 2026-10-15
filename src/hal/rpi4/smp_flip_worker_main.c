@@ -288,7 +288,6 @@ void smp_flip_worker_main(fc_shared_t *S)
                 uint32_t y = j * S->ctl.height, echoed;
                 while ((int64_t)(fw_now() - next) < 0) { }
                 echoed = fw_set_offset(y);
-                S->stat.v[FS_STEP] = 0u;                                 /* (published with the round below) */
                 if (echoed == y) w.fl++; else w.fmis++;
                 {   uint64_t s = fw_seq_open(&S->stat);
                     S->stat.v[FS_ECHO0 + j] = echoed; S->stat.v[FS_S0_ROUND] = round;

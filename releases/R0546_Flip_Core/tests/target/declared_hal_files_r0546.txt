@@ -1,0 +1,16 @@
+# declared_hal_files_r0546.txt - R0546 (ADR-0084 D12.5, D15.3; specs/flip_core.md 2.1, 12.1, 12.4): the src/hal files this release may change (new or
+# edited). `git diff --name-only <base> <commit> -- src/hal` must be a subset of this list; src/machine, include, reference, third_party and tools
+# must not change at all. One path per line; '#' starts a comment.
+src/hal/rpi4/smp_flip_cells.h
+src/hal/rpi4/smp_flip_worker.S
+src/hal/rpi4/smp_flip_worker_main.c
+src/hal/rpi4/smp_flip_ctx.h
+src/hal/rpi4/smp_flip_ctx.c
+src/hal/rpi4/flip_cal.c
+src/hal/rpi4/flip_cal.h
+src/hal/rpi4/am_fb_rpi4.c
+src/hal/rpi4/am_fb_rpi4.h
+src/hal/rpi4/main.c
+src/hal/rpi4/smp_entry.S
+src/hal/rpi4/smp_layout.h
+src/hal/rpi4/CMakeLists.txt
