@@ -3131,6 +3131,12 @@ void kernel_main(uint64_t entry_exception_level)
      */
     marker("4 MMU and caches ENABLED - this line came through the new mapping");
 
+#ifdef AM_CORES_FLIP
+    /* R0546 (ADR-0084, RATIFIED by Francesco 2026-10-15, "R0546 A-Q1 sì a tutti i gruppi; A-Q4 b; A-Q5 b; A-Q6 b"), D1.2 (ADR-0081 D2.4's rule): the flip worker's descriptor, filled IMMEDIATELY
+     * before the release by an address-of expression only (only the other descriptor fills lie between, R0542's below), in the Kickstart image and the
+     * calibration image alike; core 2 reloads it in its wait */
+    g_flip_ctx.shared = (uint64_t)(uintptr_t)&g_flip_shared;
+#endif
 #ifdef AM_CORES
     /* R0542 (ADR-0081 D2.4): the worker's descriptor, filled IMMEDIATELY before the release by address-of expressions only - no machine state
      * is read (am_machine_init has not run). Core 1 reads it after the release (core 0's dsb sy and sev in the release order these stores);
@@ -3138,11 +3144,6 @@ void kernel_main(uint64_t entry_exception_level)
     g_den_ctx.pub = (uint64_t)(uintptr_t)&g_machine.cores.P.pub;
     g_den_ctx.repl = (uint64_t)(uintptr_t)&g_machine.denise.replayed_serial;
     g_den_ctx.cores = (uint64_t)(uintptr_t)&g_machine.cores;
-#endif
-#ifdef AM_CORES_FLIP
-    /* R0546 (ADR-0084, RATIFIED by Francesco 2026-10-15, "R0546 A-Q1 sì a tutti i gruppi; A-Q4 b; A-Q5 b; A-Q6 b"), D1.2 (ADR-0081 D2.4's rule): the flip worker's descriptor, filled IMMEDIATELY
-     * before the release by an address-of expression only, in the Kickstart image and the calibration image alike; core 2 reloads it in its wait */
-    g_flip_ctx.shared = (uint64_t)(uintptr_t)&g_flip_shared;
 #endif
 #ifdef AMINDS_SMP
     smp_rpi4_release_all();     /* R0535 (ADR-0074 D2): cores 1-3, after mmu_enable and never before (I2) */
