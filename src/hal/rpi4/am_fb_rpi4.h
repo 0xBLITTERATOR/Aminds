@@ -27,6 +27,9 @@
 #include <stdint.h>
 #include "aminds/am_chipset.h"
 #include "aminds/am_display_sink.h"
+#ifdef AM_CORES_FLIP
+#include "smp_flip_cells.h"   /* R0546 (ADR-0084, RATIFIED by Francesco 2026-10-15, "R0546 A-Q1 sì a tutti i gruppi; A-Q4 b; A-Q5 b; A-Q6 b"): core 0's protocol state (fc0_t) and the cells */
+#endif
 
 /*
  * The framebuffer geometry requested from the firmware.
@@ -58,6 +61,13 @@
 #define AM_FB_RPI4_REQ_WIDTH   AM_CHIPSET_PAL_STD_WINDOW_PERIODS
 #define AM_FB_RPI4_REQ_HEIGHT  (AM_CHIPSET_PAL_STD_WINDOW_LINES * 2u)
 #define AM_FB_RPI4_REQ_DEPTH   32u    /* XRGB8888 - the likely bring-up depth */
+#ifdef AM_CORES_FLIP
+/* R0546 (ADR-0084, RATIFIED by Francesco 2026-10-15, "R0546 A-Q1 sì a tutti i gruppi; A-Q4 b; A-Q5 b; A-Q6 b"), D4.1, D3.8; SPEC 3.4): the flip-core images request 6 x 512 = 3,072
+ * virtual rows (six buffers); the flip core runs with N = min(N_max, granted rows / height) buffers when the readback is non-zero and N is at
+ * least five, else it is not started. N_max is the request's count until annotation A-1 sets it from sitting (a)'s step 0. */
+#define AM_FB_RPI4_FC_NMAX     6u
+#define AM_FB_RPI4_FC_NMIN     5u
+#endif
 
 typedef struct am_fb_rpi4 {
     volatile uint32_t *base;   /* framebuffer base, ARM-visible virtual addr */
@@ -133,6 +143,22 @@ typedef struct am_fb_rpi4 {
      */
     unsigned lace;
     unsigned field_parity;
+#ifdef AM_CORES_FLIP
+    /*
+     * R0546 (ADR-0084, RATIFIED by Francesco 2026-10-15, "R0546 A-Q1 sì a tutti i gruppi; A-Q4 b; A-Q5 b; A-Q6 b"), D3.2, D3.8, D4; SPEC 3.3, 3.4, 6.1): THE FLIP CORE'S DRIVER STATE.
+     * fc_virt_h is the virtual height the firmware read back (0: it left the word 0 - never taken for a grant); fc_nbuf the buffers the flip
+     * core may use (min(N_max, fc_virt_h / height) when that is at least five, else 0: the not-started path, R0543's double buffer above);
+     * fc_rerequest is 1 when the 3,072-row request failed in both shapes and today's 1,024 rows were requested instead. fc_on is 1 once
+     * am_fb_rpi4_fc_start ran (the started mode): fb_on_line then draws into buffer fc.d - THE DRAW INDEX D of ADR-0084 D4.3, "none of busy,
+     * reserved, closing" - and never into back_parity's half; in the not-started mode fc_on is 0 and the draw index is back_parity, toggled as
+     * R0543 toggles it. fc is core 0's protocol state of smp_flip_cells.h (D, the closing list, the publication count, cdrop).
+     */
+    uint32_t fc_virt_h;
+    uint32_t fc_nbuf;
+    uint32_t fc_rerequest;
+    int      fc_on;
+    fc0_t    fc;
+#endif
 } am_fb_rpi4_t;
 
 /*
@@ -259,5 +285,30 @@ int am_fb_rpi4_query_firmware_revision(uint32_t *out_revision);
 int am_fb_rpi4_query_power_state(uint32_t device_id, uint32_t *out_state);
 int am_fb_rpi4_query_clock_rate(uint32_t clock_id, uint32_t *out_hz);
 int am_fb_rpi4_query_clock_rate_measured(uint32_t clock_id, uint32_t *out_hz);
+
+#ifdef AM_CORES_FLIP
+/*
+ * R0546 (ADR-0084, RATIFIED by Francesco 2026-10-15, "R0546 A-Q1 sì a tutti i gruppi; A-Q4 b; A-Q5 b; A-Q6 b"), D3.2, D3.3, D4.3, D4.7; SPEC 3.3, 4.3, 6.1): the flip core's accessors.
+ *
+ * g_fb_mbox_closed: set by core 0's fc_start (main.c) immediately before the release-store of ctl.start; from then on core 2 owns the property
+ * mailbox, and this driver's transport refuses every call: it prints `WARNING flip-mbox: core 0 call after the handover` once and returns
+ * failure without touching the mailbox. Never cleared (teardown does not reopen it, D3.8).
+ *
+ * am_fb_rpi4_fc_shown: the buffer the screen shows, from the CHECKED ECHO of the last "set virtual offset" this driver posted (Gate 2
+ * attempt 5, C-B5): flip_yoff / height when flip_resp is the success code, flip_yoff is a whole number of buffers and the index is below
+ * fc_nbuf; 0 otherwise. Never from last_flip_parity, which fb_post_virt_offset records whether or not the echo matched.
+ *
+ * am_fb_rpi4_fc_start: enters the started mode with `shown` on the screen: fc.d = the lowest index other than `shown`, the closing list empty,
+ * no publication yet, fc.nbuf = fc_nbuf, fc_on = 1. No mailbox.
+ *
+ * am_fb_rpi4_fc_publish_closing: cleans each closing buffer to RAM (fb_clean_lines, the wait hook every 1,024 lines, its terminal dsb sy) and
+ * then publishes them in order (fc0_publish: the slots, then a release-store of head per buffer), stamped with the counter after the clean
+ * (D4.3, D4.7: nothing the display reads is dirty in a cache). Core 0's only publication path. No mailbox.
+ */
+extern volatile int g_fb_mbox_closed;
+uint32_t am_fb_rpi4_fc_shown(const am_fb_rpi4_t *fb);
+void am_fb_rpi4_fc_start(am_fb_rpi4_t *fb, uint32_t shown);
+void am_fb_rpi4_fc_publish_closing(am_fb_rpi4_t *fb, fc_pub_t *P);
+#endif
 
 #endif /* AMINDS_HAL_RPI4_AM_FB_RPI4_H */

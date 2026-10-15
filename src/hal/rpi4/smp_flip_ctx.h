@@ -21,4 +21,17 @@ typedef struct smp_flip_ctx {
 extern smp_flip_ctx_t g_flip_ctx;      /* 128-aligned (smp_flip_ctx.c): its own line, written by core 0 once, before the release */
 extern fc_shared_t g_flip_shared;      /* 128-aligned: the cells */
 
+/* the configuration core 0 writes into ctl before start - THE PART A VALUES (ADR-0084 D9.1, D11; SPEC 9.2, 9.5), fixed until annotation A-1
+ * sets phi, H_guard, L_late and n_1 from sitting (a); m, the health period, fstall's threshold, the teardown wait and the window are fixed by
+ * the ADR (D4.5, D11, D7.1) and never set by the session */
+#define AM_FC_PHASE_US      0          /* phi, microseconds (signed): 0, the placeholder of the measurement image M (D9.1) */
+#define AM_FC_MARGIN_US     1000u      /* m: the hold is t_reply + 2P + m (D4.5) */
+#define AM_FC_HEALTH_MS     1000u      /* the health period (D3.6, D11) */
+#define AM_FC_N1            100u       /* n_1: re-anchors at n_1, 4 n_1, 12 n_1, every 12 n_1 fields (D5.3; the O2 value) */
+#define AM_FC_H_GUARD_US    12000u     /* H_guard: the largest value S2 allows (D9.1) */
+#define AM_FC_L_LATE_US     10000u     /* L_late = P / 2 (D9.1, D11) */
+#define AM_FC_WIN_MS        5000u      /* the instrument's window (D7.1) */
+#define AM_FC_STALL_FIELDS  50u        /* fstall: publications unconsumed over 50 fields (D11, D15.1) */
+#define AM_FC_STOP_MS       100u       /* the teardown's bounded wait for stat.ack (D11, D15.2) */
+
 #endif /* AMINDS_HAL_RPI4_SMP_FLIP_CTX_H */

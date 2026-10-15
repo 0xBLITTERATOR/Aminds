@@ -54,6 +54,9 @@
 #ifdef AM_CORES
 #include "smp_den_ctx.h"   /* R0542 (ADR-0081 D2.4): the worker's descriptor - every cores image; outside the hash block */
 #endif
+#ifdef AM_CORES_FLIP
+#include "smp_flip_ctx.h"  /* R0546 (ADR-0084, RATIFIED by Francesco 2026-10-15, "R0546 A-Q1 sì a tutti i gruppi; A-Q4 b; A-Q5 b; A-Q6 b"): the flip worker's descriptor, the cells, the Part A values */
+#endif
 #ifdef AMINDS_BOARD_HASH
 /* R0522 (ADR-0070 D2, D4): the hash image's buffer, its build identity
  * (generated at build time) and the shared record unit's [BM] formatter */
@@ -1171,6 +1174,7 @@ static void vs_calibrate(void)
 }
 #endif /* AMINDS_VSYNC_ALIGN */
 
+#ifndef AM_CORES_FLIP   /* R0546 (ADR-0084 D8.6): R0510-B's dormant flip and poll, kept; a flip image compiles neither them nor their two call sites */
 static void vs_flip_now(void)
 {
     am_fb_rpi4_flip(&g_fb, g_vs.parity);
@@ -1208,6 +1212,7 @@ static void vs_poll(void)
         vs_flip_now();
     }
 }
+#endif /* !AM_CORES_FLIP - R0546 (ADR-0084 D8.6): core 0 calls no mailbox after the handover; -Werror refuses an unused static */
 
 /* R-PLAIN-WERROR (R0535): unused without AMINDS_KICKSTART; no code change */
 static __attribute__((unused)) void vs_status(void)
@@ -1248,6 +1253,101 @@ static uint64_t gov_deadline(uint64_t cck_now)
          + ((cck_now - g_gov.cck0) * g_gov.freq) / (uint64_t)AM_TIMING_CCK_HZ_PAL;
 }
 
+#ifdef AM_CORES_FLIP
+/*
+ * R0546 (ADR-0084, RATIFIED by Francesco 2026-10-15, "R0546 A-Q1 sì a tutti i gruppi; A-Q4 b; A-Q5 b; A-Q6 b"), D3.2, D4.3, D6.3, D7, D15.1; SPEC 4.3, 6.2, 7): THE FLIP CORE, CORE 0'S
+ * GOVERNOR SIDE. g_fc_active is the run-time word of the not-started path (D8.7): 0 until fc_start succeeds (ks_on_start), and with it 0 the
+ * image runs R0543's code. With it set, the governor's field work (gov_present_gated) does no flip: it performs THE CUT AT THE GOVERNOR'S OLD
+ * PLACE (D6.3, AMINDS_FLIP_CUT off: Part A has no cut at the marker), cleans the closing buffers and publishes them (the driver's
+ * am_fb_rpi4_fc_publish_closing), and watches the worker: fstall (publications unconsumed over 50 fields), and the boot line and the WARNING
+ * lines of D7.3, each printed once and never repeated. None of it names a machine object (R16 (h)); none of it waits for core 2.
+ */
+static int g_fc_active;
+static uint32_t g_fc_last_tail, g_fc_stall_fields;
+static uint64_t g_fc_fstall;
+static int g_fc_said_anchored, g_fc_said_anchor, g_fc_said_offset, g_fc_said_stall;
+static uint64_t g_fc_watch[FS_NV];
+
+/* the stat cell, read under its seqlock (ADR-0081 D9's reader): 1 and a consistent copy, or 0 after eight torn attempts */
+static int fc_read_stat(uint64_t *v)
+{
+    unsigned tries, i;
+
+    for (tries = 0u; tries < 8u; tries++) {
+        uint64_t s0 = atomic_load_explicit(&g_flip_shared.stat.seq, memory_order_acquire), s1;
+
+        if (s0 & 1u) {
+            continue;
+        }
+        for (i = 0u; i < (unsigned)FS_NV; i++) {
+            v[i] = ((const volatile uint64_t *)g_flip_shared.stat.v)[i];
+        }
+        atomic_thread_fence(memory_order_acquire);
+        s1 = atomic_load_explicit(&g_flip_shared.stat.seq, memory_order_relaxed);
+        if (s0 == s1) {
+            return 1;
+        }
+    }
+    return 0;
+}
+
+/* the cut at the governor's old place (D6.3): close D, take the lowest free buffer (none free: cdrop, D stays), clean and publish */
+static void fc_cut_publish(void)
+{
+    (void)fc0_cut(&g_fb.fc, &g_flip_shared.pub, &g_flip_shared.back);
+    am_fb_rpi4_fc_publish_closing(&g_fb, &g_flip_shared.pub);
+}
+
+/* the watch, once per field in the started mode (D7.3, D15.1) */
+static void fc_field(void)
+{
+    uint64_t bv = atomic_load_explicit(&g_flip_shared.back.back, memory_order_acquire);
+    uint32_t tail = (uint32_t)(bv >> 32);
+    uint32_t pending = (uint32_t)g_fb.fc.head - tail;
+
+    if (pending != 0u && tail == g_fc_last_tail) {
+        if (++g_fc_stall_fields == AM_FC_STALL_FIELDS) {
+            g_fc_fstall++;
+            if (!g_fc_said_stall) {
+                g_fc_said_stall = 1;
+                uart0_puts("WARNING flip-stall pending=");
+                put_dec((uint64_t)pending);
+                uart0_puts(" fields=");
+                put_dec((uint64_t)g_fc_stall_fields);
+                uart0_puts("\n");
+            }
+        }
+    } else {
+        g_fc_stall_fields = 0u;
+    }
+    g_fc_last_tail = tail;
+    if (fc_read_stat(g_fc_watch)) {
+        if (!g_fc_said_anchored && g_fc_watch[FS_STATE] == FC_STATE_ANCHORED) {
+            g_fc_said_anchored = 1;
+            uart0_puts("[R0546] flip core: anchored period_us=");
+            put_dec(g_fc_watch[FS_PERIOD_US]);
+            uart0_puts(" r12=");
+            put_dec(g_fc_watch[FS_R12]);
+            uart0_puts("\n");
+        }
+        if (!g_fc_said_anchor && (g_fc_watch[FS_STATE] == FC_STATE_UNANCHORED || g_fc_watch[FS_FANCBAD] != 0u)) {
+            g_fc_said_anchor = 1;
+            uart0_puts("WARNING flip-anchor: ");
+            uart0_puts(g_fc_watch[FS_STATE] == FC_STATE_UNANCHORED ? "the anchor was refused or its period is outside [19.5, 20.5] ms - flipping on the configured period"
+                                                                   : "a re-anchor was not used - flipping on the last good period");
+            uart0_puts(" (fancbad=");
+            put_dec(g_fc_watch[FS_FANCBAD]);
+            uart0_puts(")\n");
+        }
+        if (!g_fc_said_offset && g_fc_watch[FS_FMIS] != 0u) {
+            g_fc_said_offset = 1;
+            uart0_puts("WARNING flip-offset: the firmware did not take the offset (fmis=");
+            put_dec(g_fc_watch[FS_FMIS]);
+            uart0_puts(")\n");
+        }
+    }
+}
+#endif /* AM_CORES_FLIP */
 /*
  * The per-field governor work common to both variants, SPLIT in two by
  * R0488 (ADR-0058 Amendment A2.D3 option (b), RATIFIED 2026-09-23):
@@ -1284,6 +1384,9 @@ static void gov_present_gated(unsigned lace_in, unsigned lof_in)
 
     am_fb_rpi4_set_field(&g_fb, lace, lof);   /* A2.D2: before this field's window lines */
     if (!lace || lof) {
+#ifdef AM_CORES_FLIP
+        if (!g_fc_active) {   /* R0546 (ADR-0084 D8.7): the not-started path - R0543's code, unchanged */
+#endif
         if (g_vs.calibrated) {
             /* R0510-B: defer the present to the display's vertical blank
              * (vs_poll); a field still pending is replaced, counted. */
@@ -1293,7 +1396,19 @@ static void gov_present_gated(unsigned lace_in, unsigned lof_in)
             am_fb_rpi4_flip(&g_fb, p);        /* present the just-drawn buffer, or pair (D2, A2.D3 b) */
         }
         g_fb.back_parity = p ^ 1u;            /* draw the next field into the other  */
+#ifdef AM_CORES_FLIP
+        } else {
+            /* R0546 (ADR-0084 D6.3; SPEC 6.2): the started mode, the cut off - the cut at the governor's old place under the lace gate
+             * kept exactly (one cut per field pair under LACE), the clean and the publication; no flip (core 2's) and no toggle */
+            fc_cut_publish();
+        }
+#endif
     }
+#ifdef AM_CORES_FLIP
+    if (g_fc_active) {
+        fc_field();                           /* R0546 (ADR-0084 D7.3, D15.1): the watch, every field */
+    }
+#endif
 }
 
 static void gov_present_and_track(unsigned lace, unsigned lof)
@@ -1379,7 +1494,9 @@ static void gov_field_at(unsigned lace, unsigned lof, uint64_t cck)
          * fallback's conservative rule. On the DMA path this call is the
          * producer, which refills freed segments.]* */
         am_audio_rpi4_drain(&g_audio);
+#ifndef AM_CORES_FLIP   /* R0546 (ADR-0084 D8.6) */
         vs_poll();                              /* R0510-B: the deferred flip, if its vsync is due */
+#endif
         __asm__ volatile("mrs %0, cntpct_el0" : "=r"(now));
         if ((int64_t)(now - deadline) >= 0) {
             break;   /* deadline reached (signed compare tolerates wrap) */
@@ -1880,6 +1997,165 @@ static void ks_storage_load(am_machine_t *m)
     uart0_puts("\n");
 }
 
+#ifdef AM_CORES_FLIP
+/*
+ * R0546 (ADR-0084, RATIFIED by Francesco 2026-10-15, "R0546 A-Q1 sì a tutti i gruppi; A-Q4 b; A-Q5 b; A-Q6 b"), D3.2, D3.8, D7.1, D7.3, D15.2; SPEC 4.3, 7.1): THE HANDOVER, THE TEARDOWN AND
+ * THE STATUS BLOCK of the Kickstart flip image.
+ *
+ * fc_start runs in ks_on_start where vs_calibrate stood (the #else branch of #ifdef AMINDS_VSYNC_ALIGN, which a flip image always takes),
+ * after ks_storage_load and gov_prime and after every other call that reaches the mailbox. If the grant is below five buffers (or its readback
+ * is 0) it prints the refusal and returns: g_fc_active stays 0 and the image runs R0543's code (D3.8). Otherwise it fills ctl (with `shown`
+ * from the driver's checked echo), stores back's initial value - ONCE, before ctl.start, never after (D3.2, Amends 3b) - enters the driver's
+ * started mode, sets g_fc_active, closes core 0's mailbox and release-stores ctl.start. (Part B installs the cut hook here, after g_fc_active
+ * is set, under AM_CORES_FLIP_CUT: specs/flip_core.md 4.3, M8.)
+ */
+static void fc_start(void)
+{
+    fc_ctl_t *c = &g_flip_shared.ctl;
+    uint32_t shown;
+
+    uart0_puts("[R0546] flip core: grant ");
+    if (g_fb.fc_nbuf < AM_FB_RPI4_FC_NMIN) {
+        uart0_puts("refused (virt_h=");
+        put_dec((uint64_t)g_fb.fc_virt_h);
+        uart0_puts(g_fb.fc_rerequest ? ", the 3072-row request failed: 1024 requested" : "");
+        uart0_puts(")\n");
+        return;
+    }
+    uart0_puts("ok (virt_h=");
+    put_dec((uint64_t)g_fb.fc_virt_h);
+    uart0_puts(")\n");
+    shown = am_fb_rpi4_fc_shown(&g_fb);
+    c->nbuf = g_fb.fc_nbuf;
+    c->height = g_fb.height;
+    c->pitch_bytes = (uint64_t)g_fb.pitch;
+    c->hold_margin_us = AM_FC_MARGIN_US;
+    c->phase_us = (uint32_t)(int32_t)AM_FC_PHASE_US;
+    c->mode = FC_MODE_PRODUCT;
+    c->health_ms = AM_FC_HEALTH_MS;
+    c->reanchor0 = AM_FC_N1;
+    c->h_guard_us = AM_FC_H_GUARD_US;
+    c->l_late_us = AM_FC_L_LATE_US;
+    c->win_ms = AM_FC_WIN_MS;
+    c->shown = shown;
+    atomic_store_explicit(&g_flip_shared.back.back, fc_pack(0u, 1u << shown), memory_order_relaxed);   /* once, before start (D3.2) */
+    am_fb_rpi4_fc_start(&g_fb, shown);
+    g_fc_last_tail = 0u;
+    g_fc_stall_fields = 0u;
+    g_fc_active = 1;
+    g_fb_mbox_closed = 1;                 /* from here core 2 owns the property mailbox (D3.2, D3.3) */
+    atomic_store_explicit(&c->start, 1u, memory_order_release);
+    uart0_puts("[R0546] flip core: started (nbuf=");
+    put_dec((uint64_t)g_fb.fc_nbuf);
+    uart0_puts(" cut=0 phi=");
+    put_signed((int64_t)AM_FC_PHASE_US);
+    uart0_puts(" m=");
+    put_dec((uint64_t)AM_FC_MARGIN_US);
+    uart0_puts(")\n");
+}
+
+/* the teardown (D15.2): at the Kickstart stage's end of run, outside any line - stop, then wait at most 100 ms of the counter for stat.ack */
+static void fc_stop(void)
+{
+    uint64_t freq, t0, t;
+
+    if (!g_fc_active) {
+        return;
+    }
+    atomic_store_explicit(&g_flip_shared.ctl.stop, 1u, memory_order_release);
+    __asm__ volatile("mrs %0, cntfrq_el0" : "=r"(freq));
+    __asm__ volatile("isb\n\tmrs %0, cntpct_el0" : "=r"(t0) :: "memory");
+    for (;;) {
+        if (atomic_load_explicit(&g_flip_shared.stat.ack, memory_order_acquire) != 0u) {
+            return;
+        }
+        __asm__ volatile("isb\n\tmrs %0, cntpct_el0" : "=r"(t) :: "memory");
+        if (t - t0 > (freq / 1000u) * AM_FC_STOP_MS) {
+            uart0_puts("[R0546] flip core: stop timed out\n");
+            return;
+        }
+    }
+}
+
+/* core 2's stack high-water mark (fstkhw): the worker painted its slice (g_smp_stack[1], core 2) above the canary; a diagnostic read */
+static uint64_t fc_stack_high_water(void)
+{
+    const volatile uint64_t *w = (const volatile uint64_t *)(uintptr_t)&g_smp_stack[1][8];
+    const volatile uint64_t *top = (const volatile uint64_t *)(uintptr_t)&g_smp_stack[1][SMP_STACK_SIZE];
+
+    while (w < top && *w == SMP_STK_PATTERN) {
+        w++;
+    }
+    return (uint64_t)((uintptr_t)top - (uintptr_t)w);
+}
+
+/* THE STATUS BLOCK (D7.1; SPEC 7.1), in the place of " vs: off" in flip images only; its snapshot also serves the health fields */
+static int g_fc_snap_ok;
+static uint64_t g_fc_snap[FS_NV];
+static void fc_put_quad(uint64_t a, uint64_t b, uint64_t c, uint64_t d, int sgn)
+{
+    if (sgn) { put_signed((int64_t)a); uart0_puts("/"); put_signed((int64_t)b); uart0_puts("/"); put_signed((int64_t)c); uart0_puts("/"); put_signed((int64_t)d); }
+    else { put_dec(a); uart0_puts("/"); put_dec(b); uart0_puts("/"); put_dec(c); uart0_puts("/"); put_dec(d); }
+}
+static void fc_status(void)
+{
+    const uint64_t *v = g_fc_snap;
+    uint64_t freq, now, hage;
+
+    g_fc_snap_ok = 0;
+    if (!g_fc_active) {
+        uart0_puts(" flip: refused");
+        return;
+    }
+    if (!fc_read_stat(g_fc_snap)) {
+        uart0_puts(" flip: torn");
+        return;
+    }
+    g_fc_snap_ok = 1;
+    __asm__ volatile("mrs %0, cntfrq_el0" : "=r"(freq));
+    __asm__ volatile("isb\n\tmrs %0, cntpct_el0" : "=r"(now) :: "memory");
+    hage = ((now - v[FS_TREAD]) * 1000u) / (freq ? freq : 1u);   /* the reading's age; before the first read t_read is 0: the uptime */
+    uart0_puts(" flip: on n="); put_dec((uint64_t)g_fb.fc_nbuf);
+    uart0_puts(" cut=0 mode=unk phi="); put_signed((int64_t)AM_FC_PHASE_US);
+    uart0_puts(" m="); put_dec((uint64_t)AM_FC_MARGIN_US);
+    uart0_puts(" fl="); put_dec(v[FS_FL]);
+    uart0_puts(" fp="); put_dec(g_fb.fc.head);
+    uart0_puts(" cdrop="); put_dec(g_fb.fc.cdrop);
+    uart0_puts(" fdrop="); put_dec(v[FS_FDROP]);
+    uart0_puts(" frep="); put_dec(v[FS_FREP]);
+    uart0_puts(" fskip="); put_dec(v[FS_FSKIP]);
+    uart0_puts(" fmis="); put_dec(v[FS_FMIS]);
+    uart0_puts(" fage="); put_dec(v[FS_FAGE_MEAN]); uart0_puts("/"); put_dec(v[FS_FAGE_MAX]);
+    uart0_puts(" fph="); put_dec(v[FS_PH5]); uart0_puts("/"); put_dec(v[FS_PH50]); uart0_puts("/"); put_dec(v[FS_PH95]);
+    uart0_puts(" fskew="); fc_put_quad(v[FS_SK_MIN], v[FS_SK_P50], v[FS_SK_P99], v[FS_SK_MAX], 1);
+    uart0_puts(" frt="); fc_put_quad(v[FS_RT_MIN], v[FS_RT_P50], v[FS_RT_P99], v[FS_RT_MAX], 0);
+    uart0_puts(" hrt="); put_dec(v[FS_HRT_MIN]); uart0_puts("/"); put_dec(v[FS_HRT_MAX]);
+    uart0_puts(" hfail="); put_dec(v[FS_HFAIL]);
+    uart0_puts(" fL="); put_dec(v[FS_FL_US]);
+    uart0_puts(" fanc="); put_dec(v[FS_FANC_MAX]);
+    uart0_puts(" fsync="); put_dec(v[FS_FSYNC]);
+    uart0_puts(" fancbad="); put_dec(v[FS_FANCBAD]);
+    uart0_puts(" fstall="); put_dec(g_fc_fstall);
+    uart0_puts(" late="); put_dec(v[FS_LATE]);
+    uart0_puts(" early="); put_dec(v[FS_EARLY]);
+    uart0_puts(" mix=0");                 /* counted by the cut's commit (specs/flip_core.md 1.3, B2); Part A images print 0 */
+    uart0_puts(" hage_ms="); put_dec(hage);
+    uart0_puts(" fstkhw="); put_dec(fc_stack_high_water());
+}
+/* the health fields of the started mode: core 2's last reading (D3.6), " throttled=0x........ temp_mC=N" unchanged; none yet or torn: the
+ * failure token today's line already uses */
+static void fc_health_print(void)
+{
+    if (!g_fc_snap_ok || g_fc_snap[FS_TREAD] == 0u) {
+        uart0_puts(" health=query-failed");
+        return;
+    }
+    uart0_puts(" throttled=0x");
+    put_hex32((uint32_t)g_fc_snap[FS_THR]);
+    uart0_puts(" temp_mC=");
+    put_dec(g_fc_snap[FS_TEMP]);
+}
+#endif /* AM_CORES_FLIP */
 /*
  * R0520 (ADR-0068 D3) - THE /KBRST RE-ANCHOR, as the input port's
  * on_machine_reset callback (am_input_port_boundary calls it after a
@@ -1940,6 +2216,9 @@ static void ks_on_start(void *ctx)
     uart0_puts("\n");
 #else
     g_vs.calibrated = 0;    /* R0510-B withdrawn as default: immediate flips (R0510-A behaviour) */
+#ifdef AM_CORES_FLIP
+    fc_start();             /* R0546 (ADR-0084 D3.2): the handover, where vs_calibrate stood; after every call that reaches the mailbox */
+#endif
 #endif
     am_audio_rpi4_reset_counters(&g_audio);
     g_gapo_armed = 0;
@@ -2031,7 +2310,11 @@ static void ks_on_status(void *ctx, uint64_t seconds)
     put_dec((uint64_t)g_audio.fifo_empty_drains);
     uart0_puts(" max_drain_gap_us=");
     put_dec((g_audio.max_drain_gap * 1000000u) / freq);
+#ifdef AM_CORES_FLIP
+    fc_status();            /* R0546 (ADR-0084 D7.1): the flip block in the place of " vs: off", in flip images only */
+#else
     vs_status();            /* R0510-B */
+#endif
     /*
      * R0489 (R-AUD1): THE AUDIO STATUS WINDOW - what the fields INSIDE this
      * 5 s window did, on the line whose `ratio` is only their average.
@@ -2181,6 +2464,9 @@ static void ks_on_status(void *ctx, uint64_t seconds)
         put_dec((uint64_t)bd);
     }
 #endif
+#ifdef AM_CORES_FLIP
+    if (!g_fc_active) {     /* R0546 (ADR-0084 D3.6, D8.7): the not-started path queries on core 0, as today */
+#endif
     if (am_fb_rpi4_query_health(&temp_mC, &thr)) {
         uart0_puts(" throttled=0x");
         put_hex32(thr);
@@ -2189,6 +2475,11 @@ static void ks_on_status(void *ctx, uint64_t seconds)
     } else {
         uart0_puts(" health=query-failed");
     }
+#ifdef AM_CORES_FLIP
+    } else {
+        fc_health_print();  /* R0546 (ADR-0084 D3.6): the health reading moved to core 2, read from the stat cell */
+    }
+#endif
 
     /*
      * R0454 (ADR-0056 D8, Amendment A2.2(1), RATIFIED 2026-09-11) - THE
@@ -2311,7 +2602,9 @@ static void ks_on_status(void *ctx, uint64_t seconds)
 static void ks_drain(void *ctx)
 {
     audio_drain_cb(ctx);    /* unchanged, FIRST, in full */
+#ifndef AM_CORES_FLIP   /* R0546 (ADR-0084 D8.6) */
     vs_poll();              /* R0510-B: the deferred flip at the display's vblank, ~28,000 polls/s */
+#endif
     kbd_input_poll();       /* R0474 */
 #ifdef AMINDS_BOARD_HASH
     /* R0522 (ADR-0070 D4): the hash image's buffer - whole lines into the
@@ -2842,6 +3135,11 @@ void kernel_main(uint64_t entry_exception_level)
     g_den_ctx.pub = (uint64_t)(uintptr_t)&g_machine.cores.P.pub;
     g_den_ctx.repl = (uint64_t)(uintptr_t)&g_machine.denise.replayed_serial;
     g_den_ctx.cores = (uint64_t)(uintptr_t)&g_machine.cores;
+#endif
+#ifdef AM_CORES_FLIP
+    /* R0546 (ADR-0084, RATIFIED by Francesco 2026-10-15, "R0546 A-Q1 sì a tutti i gruppi; A-Q4 b; A-Q5 b; A-Q6 b"), D1.2 (ADR-0081 D2.4's rule): the flip worker's descriptor, filled IMMEDIATELY
+     * before the release by an address-of expression only, in the Kickstart image and the calibration image alike; core 2 reloads it in its wait */
+    g_flip_ctx.shared = (uint64_t)(uintptr_t)&g_flip_shared;
 #endif
 #ifdef AMINDS_SMP
     smp_rpi4_release_all();     /* R0535 (ADR-0074 D2): cores 1-3, after mmu_enable and never before (I2) */
@@ -3633,6 +3931,9 @@ void kernel_main(uint64_t entry_exception_level)
                                  ks_drain, &g_audio,
                                  ks_on_start, ks_field, ks_boundary, ks_on_status,
                                  &g_machine);
+#ifdef AM_CORES_FLIP
+        fc_stop();          /* R0546 (ADR-0084 D15.2): after the stage's own cores stop, outside any line; bounded at 100 ms */
+#endif
         uart0_puts("\n*** R0449: the Kickstart stage STOPPED (code ");
         put_dec((uint64_t)(unsigned)ks);
         uart0_puts(") - send the whole capture, do not interpret it. Halting. ***\n");

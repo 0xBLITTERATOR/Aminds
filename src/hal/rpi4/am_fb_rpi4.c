@@ -23,6 +23,9 @@
 #include "board_hash.h"   /* R0542 (ADR-0081 D8.4): bh_frame_row, bh_frame_end - the hash-cores images H and W only */
 #endif
 #include <stddef.h>
+#ifdef AM_CORES_FLIP
+#include "uart0.h"        /* R0546 (ADR-0084, RATIFIED by Francesco 2026-10-15, "R0546 A-Q1 sì a tutti i gruppi; A-Q4 b; A-Q5 b; A-Q6 b"), D3.3: the one WARNING flip-mbox line of the transport's guard */
+#endif
 
 #define MMIO32(addr) (*(volatile uint32_t *)(uintptr_t)(addr))
 
@@ -130,6 +133,13 @@ static void mbox_buf_clean_invalidate(void)
  */
 static void (*g_wait_hook)(void *);
 static void *g_wait_hook_ctx;
+#ifdef AM_CORES_FLIP
+/* R0546 (ADR-0084, RATIFIED by Francesco 2026-10-15, "R0546 A-Q1 sì a tutti i gruppi; A-Q4 b; A-Q5 b; A-Q6 b"), D3.2, D3.3, D4.1; SPEC 3.4, 4.3): the handover's flag (am_fb_rpi4.h), the
+ * guard's once-only print, and the virtual height the next configure requests (3,072 rows; 1,024 - today's - on the one re-request) */
+volatile int g_fb_mbox_closed;
+static int g_fb_mbox_warned;
+static uint32_t g_fc_virt_req = AM_FB_RPI4_FC_NMAX * AM_FB_RPI4_REQ_HEIGHT;
+#endif
 
 void am_fb_rpi4_set_wait_hook(void (*hook)(void *), void *ctx)
 {
@@ -185,6 +195,17 @@ static void fb_clean_lines(uintptr_t addr, uintptr_t len)
 
 static int mbox_call(void)
 {
+#ifdef AM_CORES_FLIP
+    /* R0546 (ADR-0084, RATIFIED by Francesco 2026-10-15, "R0546 A-Q1 sì a tutti i gruppi; A-Q4 b; A-Q5 b; A-Q6 b"), D3.3: THE GUARD, first - after the handover core 2 owns the mailbox; a core-0
+     * call touches nothing, says so once, and fails (no interleaving of two cores' transactions is possible) */
+    if (g_fb_mbox_closed) {
+        if (!g_fb_mbox_warned) {
+            g_fb_mbox_warned = 1;
+            uart0_puts("WARNING flip-mbox: core 0 call after the handover\n");
+        }
+        return 0;
+    }
+#endif
     uint32_t addr = ARM_TO_VC_BUS(g_mbox);
     uint32_t msg = (addr & ~0xFu) | (MBOX_CHANNEL_PROP & 0xFu);
     uint32_t got;
@@ -256,7 +277,11 @@ static uint32_t put_config_tags(uint32_t i)
      * unchanged above. If the firmware grants less than 2x, init falls back
      * to single buffer.
      */
+#ifdef AM_CORES_FLIP
+    g_mbox[i++] = g_fc_virt_req;                 /* word MBOX_VIRT_H_IDX - R0546 (ADR-0084 D4.1): 3,072 rows, or 1,024 on the re-request (D3.8) */
+#else
     g_mbox[i++] = 2u * AM_FB_RPI4_REQ_HEIGHT;   /* word MBOX_VIRT_H_IDX */
+#endif
 
     g_mbox[i++] = TAG_SET_DEPTH;
     g_mbox[i++] = 4u;
@@ -405,6 +430,21 @@ int am_fb_rpi4_init(am_fb_rpi4_t *fb)
     fb->last_flip_parity = 0u;
     fb->lace = 0u;            /* R0488 (ADR-0058 A2.D2): progressive until a governor says otherwise */
     fb->field_parity = 0u;
+#ifdef AM_CORES_FLIP
+    /* R0546 (ADR-0084, RATIFIED by Francesco 2026-10-15, "R0546 A-Q1 sì a tutti i gruppi; A-Q4 b; A-Q5 b; A-Q6 b"), D3.8, D4.1: not started until fc_start; the 3,072-row request first */
+    fb->fc_virt_h = 0u;
+    fb->fc_nbuf = 0u;
+    fb->fc_rerequest = 0u;
+    fb->fc_on = 0;
+    fb->fc.head = 0u;
+    fb->fc.d = 0u;
+    fb->fc.nclosing = 0u;
+    fb->fc.nbuf = 0u;
+    fb->fc.cdrop = 0u;
+    fb->fc.fcut = 0u;
+    g_fc_virt_req = AM_FB_RPI4_FC_NMAX * AM_FB_RPI4_REQ_HEIGHT;
+fc_request:
+#endif
 
     /*
      * ATTEMPT 1 - set the mode and allocate in ONE property message, the
@@ -456,6 +496,15 @@ int am_fb_rpi4_init(am_fb_rpi4_t *fb)
          * output words are in fb->resp_*, fb->base_*, fb->pitch_* for
          * main.c to print - the D4 capture, not a bare "failed".
          */
+#ifdef AM_CORES_FLIP
+        /* R0546 (ADR-0084, RATIFIED by Francesco 2026-10-15, "R0546 A-Q1 sì a tutti i gruppi; A-Q4 b; A-Q5 b; A-Q6 b"), D3.8 row 1: the 3,072-row request refused in both shapes - ONE re-request
+         * with today's 1,024-row geometry; if that fails too, today's failure */
+        if (g_fc_virt_req != 2u * AM_FB_RPI4_REQ_HEIGHT) {
+            g_fc_virt_req = 2u * AM_FB_RPI4_REQ_HEIGHT;
+            fb->fc_rerequest = 1u;
+            goto fc_request;
+        }
+#endif
         return 2;
     }
 
@@ -506,6 +555,20 @@ int am_fb_rpi4_init(am_fb_rpi4_t *fb)
                                              : (2u * AM_FB_RPI4_REQ_HEIGHT);
     fb->double_buffered = (fb->virt_height >= 2u * fb->height) ? 1 : 0;
     fb->back_parity = 0u;
+#ifdef AM_CORES_FLIP
+    /* R0546 (ADR-0084, RATIFIED by Francesco 2026-10-15, "R0546 A-Q1 sì a tutti i gruppi; A-Q4 b; A-Q5 b; A-Q6 b"), D3.8, D4.1; SPEC 3.4): N from a NON-ZERO readback only (the requested value
+     * is never assumed for N; a readback of 0 behaves as today above: 1,024 rows, double-buffered); below five buffers the flip core is not
+     * started and R0543's double buffer stands */
+    fb->fc_virt_h = granted_virt_h;
+    {
+        uint32_t n = (granted_virt_h != 0u && fb->height != 0u) ? granted_virt_h / fb->height : 0u;
+
+        if (n > AM_FB_RPI4_FC_NMAX) {
+            n = AM_FB_RPI4_FC_NMAX;
+        }
+        fb->fc_nbuf = (n >= AM_FB_RPI4_FC_NMIN) ? n : 0u;
+    }
+#endif
 
     /*
      * R0456 (ADR-0052 Amendment A1.2): every presenting stage starts from
@@ -525,8 +588,15 @@ int am_fb_rpi4_init(am_fb_rpi4_t *fb)
         __asm__ volatile("mrs %0, ctr_el0" : "=r"(ctr));
         g_clean_stride = 4u << ((uint32_t)(ctr >> 16) & 0xFu);
 
+#ifdef AM_CORES_FLIP
+        /* R0546 (ADR-0084 SPEC 3.4): all N buffers of a grant the flip core may use, else what R0543 zeroes */
+        zero_len = (uintptr_t)(fb->fc_nbuf ? fb->fc_nbuf * fb->height
+                                           : (fb->double_buffered ? 2u * fb->height : fb->height))
+                 * (uintptr_t)fb->pitch;
+#else
         zero_len = (uintptr_t)(fb->double_buffered ? 2u * fb->height : fb->height)
                  * (uintptr_t)fb->pitch;
+#endif
         for (z = 0u; z < zero_len; z++) {
             zp[z] = 0u;
         }
@@ -680,10 +750,21 @@ static void fb_on_line(void *ctx, const am_display_line_t *line)
      * buffered back_parity is forced 0 and this is the one buffer, exactly
      * as before this release.
      */
+#ifdef AM_CORES_FLIP
+    /* R0546 (ADR-0084 D4.3; SPEC 3.3): in the started mode the draw buffer is D (fc.d), which is none of busy, reserved, closing; in the
+     * not-started mode it is back_parity's half, exactly as R0543 draws */
+    back_off = fb->fc_on
+             ? (uintptr_t)fb->fc.d * (uintptr_t)fb->height * (uintptr_t)fb->pitch
+             : (fb->double_buffered
+                ? (uintptr_t)(fb->back_parity & 1u) * (uintptr_t)fb->height
+                  * (uintptr_t)fb->pitch
+                : 0u);
+#else
     back_off = fb->double_buffered
              ? (uintptr_t)(fb->back_parity & 1u) * (uintptr_t)fb->height
                * (uintptr_t)fb->pitch
              : 0u;
+#endif
     row = (volatile uint8_t *)fb->base + back_off
         + (uintptr_t)top * fb->pitch;
     if (woven) {
@@ -1011,3 +1092,68 @@ int am_fb_rpi4_query_clock_rate_measured(uint32_t clock_id, uint32_t *out_hz)
 {
     return fb_query_id_value(TAG_GET_CLOCK_RATE_MEASURED, clock_id, out_hz);
 }
+
+#ifdef AM_CORES_FLIP
+/*
+ * R0546 (ADR-0084, RATIFIED by Francesco 2026-10-15, "R0546 A-Q1 sì a tutti i gruppi; A-Q4 b; A-Q5 b; A-Q6 b"), D3.2, D4.3, D4.7; SPEC 3.3, 6.1; Gate 2 attempt 5 C-B5): THE FLIP CORE'S
+ * ACCESSORS (contracts: am_fb_rpi4.h). None touches the mailbox.
+ *
+ * Why am_fb_rpi4_fc_shown's fallback 0 is safe (C-B5, verified from the code): in a flip-core image every "set virtual offset" core 0 posts
+ * before fc_start is am_fb_rpi4_init's own y = 0 post (this file, above: "fb_post_virt_offset(fb, 0u)"): main.c calls am_fb_rpi4_init in the
+ * short path and again at the Kickstart stage (main.c, the #else branch of #ifdef AMINDS_BRINGUP_STAGES and the #ifdef AMINDS_KICKSTART stage),
+ * the R-PO measurement stages that flip parity 1 are compiled out of the Kickstart image (the #else of that #ifdef AMINDS_KICKSTART), the
+ * bring-up stages are refused with the flip core (refusal (16)), and gov_present_gated - the run's flip - runs only on a field, after
+ * ks_on_start, where fc_start runs. So the only index any post before fc_start ever requested is 0: when the echo of that post was not a
+ * success, 0 is still the last index requested and the screen's buffer if the firmware took anything; the "last successfully echoed index"
+ * C-B5 asks for as the fallback is therefore 0 too.
+ */
+uint32_t am_fb_rpi4_fc_shown(const am_fb_rpi4_t *fb)
+{
+    uint32_t idx;
+
+    if (fb == NULL || fb->height == 0u || fb->flip_resp != MBOX_CODE_RESP_SUCCESS) {
+        return 0u;
+    }
+    if (fb->flip_yoff % fb->height != 0u) {
+        return 0u;                        /* not a whole buffer: not an offset this driver posts */
+    }
+    idx = fb->flip_yoff / fb->height;
+    return (idx < fb->fc_nbuf) ? idx : 0u;
+}
+
+void am_fb_rpi4_fc_start(am_fb_rpi4_t *fb, uint32_t shown)
+{
+    uint32_t d = 0u;
+
+    if (fb == NULL) {
+        return;
+    }
+    while (d == shown) {
+        d++;                              /* the lowest index other than the one on the screen (SPEC 3.3) */
+    }
+    fb->fc.head = 0u;
+    fb->fc.d = d;
+    fb->fc.nclosing = 0u;
+    fb->fc.nbuf = fb->fc_nbuf;
+    fb->fc.cdrop = 0u;
+    fb->fc.fcut = 0u;
+    fb->fc_on = 1;
+}
+
+void am_fb_rpi4_fc_publish_closing(am_fb_rpi4_t *fb, fc_pub_t *P)
+{
+    uint32_t i;
+    uint64_t stamp;
+
+    if (fb == NULL || !fb->ready || fb->fc.nclosing == 0u) {
+        return;
+    }
+    for (i = 0u; i < fb->fc.nclosing; i++) {
+        fb_clean_lines((uintptr_t)fb->base
+                       + (uintptr_t)fb->fc.closing[i] * (uintptr_t)fb->height * (uintptr_t)fb->pitch,
+                       (uintptr_t)fb->height * (uintptr_t)fb->pitch);
+    }
+    __asm__ volatile("isb\n\tmrs %0, cntpct_el0" : "=r"(stamp) :: "memory");   /* after fb_clean_lines' terminal dsb sy (D4.7) */
+    fc0_publish(&fb->fc, P, stamp);
+}
+#endif
