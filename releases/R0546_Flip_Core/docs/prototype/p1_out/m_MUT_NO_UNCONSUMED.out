@@ -1,2 +1,0 @@
-# NBUF=4 HOLD_VS=1 LATCHED=1 FIELDS=8 VSYNCS=8 random
-[d=1 scr=0 busy=3 head=2 tail=1 vs=3] schedules=5000000 violating=4106973 first="I2: core 0 draws into a buffer core 2 holds" (sum core0 drops=3233123, core2 repeats=20129550 over all schedules)

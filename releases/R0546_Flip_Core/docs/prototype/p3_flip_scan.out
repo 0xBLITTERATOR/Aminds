@@ -6,7 +6,8 @@
   [PASS] F5 peripheral window: only the three mailbox addresses, only in fw_mbox_call
   [PASS] F6 cache maintenance: dc civac only, only in fw_mbox_call
   [PASS] F7 no exclusive pair, no LSE
-  [PASS] F8 the assembly's form
+  [PASS] F8 the assembly's form: the descriptor is reloaded and tested before use
+  [PASS] F10 data addresses: only the allow-listed symbol (fw_mbox)
   [PASS] selftest: mutant 'a PMU mrs in the worker' fails F1 alone
   [PASS] selftest: mutant 'an msr in the worker' fails F1 alone
   [PASS] selftest: mutant 'a wfe in the worker' fails F2 alone
@@ -19,3 +20,6 @@
   [PASS] selftest: mutant 'a ldaxr in the worker' fails F7 alone
   [PASS] selftest: mutant 'a second bl in the assembly' fails F8 alone
   [PASS] selftest: mutant 'a wfe in the assembly's idle tail' fails F2 alone
+  [PASS] selftest: mutant 'the descriptor is loaded once, before the wait (rev 1's shape, Gate 2 C2)' fails F8 alone
+  [PASS] selftest: mutant 'an extern read of machine memory (adrp + ldr of g_machine)' fails F10 alone
+  [PASS] selftest: mutant 'an extern store to the Denise descriptor (adrp + add + str)' fails F10 alone

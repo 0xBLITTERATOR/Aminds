@@ -1,10 +1,15 @@
 /*
- * fc_cells.h - R0546 Gate 1 PROTOTYPE (non-normative; the Gate 3 header is not this file).
- * The single-writer publication cell and the buffer-ownership protocol of ADR-0084 D3, as ONE header used unchanged by the host
- * explorer (FC_YIELD = a switch point between two shared-memory accesses) and, with FC_YIELD empty, by the board prototype.
+ * fc_cells.h - R0546 Gate 1 revision 2 PROTOTYPE (non-normative; the Gate 3 header is not this file).
+ * The single-writer publication cell and the buffer-ownership protocol of ADR-0084 D4, as ONE header used unchanged by the host explorer
+ * (FC_YIELD = a switch point between two shared-memory accesses), the host threads test and, with FC_YIELD empty, the board prototype.
  *   pub  : writer core 0, reader core 2.  head (publications so far, release) and a ring of FC_Q slots {idx, stamp}.
  *   back : writer core 2, reader core 0.  ONE 64-bit word: (tail << 32) | busy_mask  -- the two halves are read and written together.
+ * Revision 2: the hold list is part of the header (rev 1 kept it in the callers, where the explorer and the worker had different rules);
+ * a hold has ONE definition: a buffer that leaves the screen is released at a time chosen by the caller (D4.5), and the header releases every
+ * hold that is due in ONE store of `back`.  FC_MAXBUF is 5, the largest count in ADR-0084 D11's bounds.
  * No read-modify-write anywhere: loads, stores, acquire/release only (so no exclusive pair, no LSE: W9 rule 7's whole-image clause is untouched).
+ * `tail` is stored in 32 bits of `back` and compared modulo 2^32 (Gate 2 N8): head and tail are 64-bit counters in the cells, but the
+ * word carries tail's low 32 bits and core 0 forms the reserved range from the DIFFERENCE head - tail (modulo 2^32), never from the raw tail.
  */
 #ifndef FC_CELLS_H
 #define FC_CELLS_H
@@ -14,7 +19,7 @@
 #define FC_YIELD() ((void)0)
 #endif
 #define FC_Q       8u
-#define FC_MAXBUF  4u
+#define FC_MAXBUF  5u
 #define FC_NONE    0xFFu
 
 typedef struct { _Atomic uint64_t head; uint32_t slot_idx[FC_Q]; uint64_t slot_t[FC_Q]; } fc_pub_t;   /* core 0 writes */
@@ -26,8 +31,9 @@ typedef struct { _Atomic uint64_t back; } fc_back_t;                            
 
 /* core 0's private state */
 typedef struct { uint64_t head; uint32_t d; uint32_t closing[FC_MAXBUF]; uint32_t nclosing; uint32_t nbuf; uint64_t fdrop, fcut; } fc0_t;
-/* core 2's private state */
-typedef struct { uint64_t tail; uint32_t busy; uint32_t nbuf; uint64_t fl, fdrop, frep; } fc2_t;
+/* core 2's private state; held[]/held_until[] are the buffers that left the screen and are not yet released */
+typedef struct { uint64_t tail; uint32_t busy; uint32_t nbuf; uint32_t nheld; uint32_t held_idx[FC_MAXBUF]; uint64_t held_until[FC_MAXBUF];
+                 uint64_t fl, fdrop, frep; } fc2_t;
 
 static inline uint64_t fc_pack(uint64_t tail, uint32_t busy) { return (tail << 32) | busy; }
 
@@ -35,7 +41,7 @@ static inline uint64_t fc_pack(uint64_t tail, uint32_t busy) { return (tail << 3
  * 0 if no buffer is free (the finished field is dropped: d stays, the next field overwrites it; nothing waits). */
 static inline int fc0_cut(fc0_t *c, fc_pub_t *P, fc_back_t *B)
 {
-    uint64_t bv; uint32_t tail, busy, res, b, i; uint64_t h;
+    uint64_t bv; uint32_t tail, busy, res, b, i, n;
     FC_YIELD();
 #ifdef MUT_SPLIT_WORD
     busy = atomic_load_explicit(&B->busy, memory_order_acquire);   /* MUTANT: busy read first ... */
@@ -49,9 +55,10 @@ static inline int fc0_cut(fc0_t *c, fc_pub_t *P, fc_back_t *B)
     res = busy | (1u << c->d);
     for (i = 0; i < c->nclosing; i++) res |= 1u << c->closing[i];
 #ifndef MUT_NO_UNCONSUMED
-    for (h = tail; h < c->head; h++) res |= 1u << P->slot_idx[h % FC_Q];      /* published, not yet taken by core 2: reserved */
+    n = (uint32_t)c->head - tail;                                       /* published, not yet taken by core 2: reserved (modulo 2^32) */
+    for (i = 0; i < n; i++) res |= 1u << P->slot_idx[(tail + i) % FC_Q];
 #else
-    (void)h;
+    (void)n;
 #endif
     for (b = 0; b < c->nbuf; b++) {
         if (!((res >> b) & 1u)) {
@@ -76,8 +83,7 @@ static inline void fc0_publish(fc0_t *c, fc_pub_t *P, uint64_t stamp)
     c->nclosing = 0;
 }
 
-/* core 2, at its target: take the newest publication, if any. Returns the buffer index or FC_NONE (a repeat). The commit (the store that
- * reserves the buffer for core 2) is a separate step so that the mutant "reserve after the request" can reorder it. */
+/* core 2: the store that reserves (or releases) buffers for core 2 */
 static inline void fc2_commit(fc2_t *s, fc_back_t *B)
 {
     FC_YIELD();
@@ -86,9 +92,11 @@ static inline void fc2_commit(fc2_t *s, fc_back_t *B)
     FC_YIELD();
     atomic_store_explicit(&B->busy, s->busy, memory_order_release);             /* ... busy second */
 #else
-    atomic_store_explicit(&B->back, fc_pack(s->tail, s->busy), memory_order_release);
+    atomic_store_explicit(&B->back, fc_pack((uint32_t)s->tail, s->busy), memory_order_release);
 #endif
 }
+/* core 2, at its target: take the newest publication, if any. Returns the buffer index or FC_NONE (a repeat). The commit is a separate step
+ * so that the mutant "reserve after the request" can reorder it. */
 static inline uint32_t fc2_take_read(fc2_t *s, fc_pub_t *P)
 {
     uint64_t h; uint32_t idx;
@@ -109,10 +117,43 @@ static inline uint32_t fc2_take(fc2_t *s, fc_pub_t *P, fc_back_t *B)
     return idx;
 }
 
-/* core 2: a buffer leaves the busy set (the hold has elapsed and the reply is in) */
+/* core 2: a buffer leaves the busy set at once (hold rule H0, or the unit tests) */
 static inline void fc2_release(fc2_t *s, fc_back_t *B, uint32_t idx)
 {
     s->busy &= ~(1u << idx);
     fc2_commit(s, B);
+}
+/* core 2: a buffer has left the screen; it stays busy until `until` (ADR-0084 D4.5; the unit of `until` is the caller's: ticks on the host) */
+static inline void fc2_hold(fc2_t *s, uint32_t idx, uint64_t until)
+{
+    s->held_idx[s->nheld] = idx; s->held_until[s->nheld] = until; s->nheld++;
+}
+/* core 2: release every hold whose time has come, in ONE store. Returns the number released. */
+static inline uint32_t fc2_release_due(fc2_t *s, fc_back_t *B, uint64_t now)
+{
+    uint32_t i = 0, n = 0;
+    while (i < s->nheld) {
+#ifdef MUT_REL_ALL
+        if (1) {                                                        /* MUTANT: every hold released whenever core 2 looks, due or not */
+#else
+#ifdef MUT_REL_EARLY
+        if (s->held_until[i] <= now + 1) {                              /* MUTANT: released one unit early */
+#else
+        if (s->held_until[i] <= now) {
+#endif
+#endif
+            s->busy &= ~(1u << s->held_idx[i]);
+            s->nheld--; s->held_idx[i] = s->held_idx[s->nheld]; s->held_until[i] = s->held_until[s->nheld]; n++;
+        } else i++;
+    }
+    if (n) fc2_commit(s, B);
+    return n;
+}
+/* core 2: the earliest hold expiry (UINT64_MAX if none) */
+static inline uint64_t fc2_next_due(const fc2_t *s)
+{
+    uint64_t m = UINT64_MAX; uint32_t i;
+    for (i = 0; i < s->nheld; i++) if (s->held_until[i] < m) m = s->held_until[i];
+    return m;
 }
 #endif

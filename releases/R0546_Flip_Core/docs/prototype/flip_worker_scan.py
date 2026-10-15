@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# R0546 Gate 1 PROTOTYPE P3 (non-normative; Gate 3 writes tests/check_flip_worker.sh + tests/flip_worker_scan.py). The F1-F8 scan of the flip worker on the
+# R0546 Gate 1 revision 2 PROTOTYPE P3 (non-normative; Gate 3 writes tests/check_flip_worker.sh + tests/flip_worker_scan.py). The F1-F8 and F10 scan of the flip worker on the
 # LINKED ELF, reusing the loaders of tests/den_worker_scan.py (imported by path). Rules (ADR-0084 D4):
 #  F1 every mrs in the range is cntpct_el0 or cntfrq_el0; no msr
 #  F2 no svc hvc smc sev sevl wfi wfe in the range or in the worker's assembly
@@ -9,12 +9,26 @@
 #     (adrp 0xFE00B000), only in fw_mbox_call (the compiler builds ONE of them and derives the others by offset: the linked code builds 0xFE00B898 twice)
 #  F6 cache maintenance: `dc civac` only, only in fw_mbox_call; no ic, tlbi, at, no other dc
 #  F7 no exclusive-pair and no LSE instruction in the range or in the worker's assembly
-#  F8 the assembly's form: one bl, to smp_flip_worker_main; no wfe; the wait loop is ldar; cbnz; yield; b
+#  F8 the assembly's form: one bl, to smp_flip_worker_main; no wfe; the wait loop RELOADS the descriptor word and tests it for zero before using it (Gate 2 C2):
+#     ldr x19,[x9]; cbz x19,pause; add; ldar; cbnz run; yield; b fw_wait
+#  F10 (Gate 2 N4) data addresses: every address the range forms with adrp (+ add, or as the base of a load or store) lies inside an allow-listed data symbol
+#     {fw_mbox}; the shared block is reached only through the argument pointer, never through a literal address
 import sys, re, importlib.util, collections
 spec = importlib.util.spec_from_file_location("dws", sys.argv[1]); dws = importlib.util.module_from_spec(spec); spec.loader.exec_module(dws)
 dis_p, nm_p, elf_p = sys.argv[2:5]
+SYMS = []
+for l in open(nm_p):
+    p = l.split()
+    if len(p) == 4:
+        try: SYMS.append((int(p[0], 16), int(p[1], 16), p[3]))
+        except ValueError: pass
+def data_ok(a):
+    return any(lo <= a <= lo + sz and n in DATA_ALLOW for lo, sz, n in SYMS)      # one past the end is a valid pointer (a loop bound)
 selftest = "--selftest" in sys.argv
 ALLOW = {"smp_flip_worker_main", "fw_mbox_call"}
+DATA_ALLOW = {"fw_mbox"}
+ADD = re.compile(r"^(x\d+),\s*(x\d+),\s*#(0x[0-9a-f]+|\d+)$")
+MEM = re.compile(r"^[xw]\d+(?:,\s*[xw]\d+)?,\s*\[(x\d+)(?:,\s*#(-?0x[0-9a-f]+|-?\d+))?\]")
 MBOX = {0xFE00B880, 0xFE00B898, 0xFE00B8A0}
 FORBID2 = {"svc", "hvc", "smc", "sev", "sevl", "wfi", "wfe"}
 def scan(dis_text, elf):
@@ -26,7 +40,7 @@ def scan(dis_text, elf):
     while todo:
         f = todo.pop()
         if f in seen or f not in funcs: continue
-        seen.add(f); bf = dws.base(f); regs = {}
+        seen.add(f); bf = dws.base(f); regs = {}; pg = {}
         for addr, op, args, word in funcs[f]:
             if op in ("mrs", "msr"):
                 reg = (args.split(",")[1] if op == "mrs" else args.split(",")[0]).strip().lower()
@@ -36,6 +50,23 @@ def scan(dis_text, elf):
             if dws.EXCL.match(op) or dws.LSE.match(op): v["7"].append("%s: %s" % (f, op))
             if op == "dc" and not (args.startswith("civac") and bf == "fw_mbox_call"): v["6"].append("%s: dc %s" % (f, args))
             if op in ("ic", "tlbi", "at"): v["6"].append("%s: %s" % (f, op))
+            if op == "adrp":
+                m = dws.TGT.search(args)
+                if m: pg[args.split(",")[0].strip()] = int(m.group(1), 16)
+            elif op == "add":
+                m = ADD.match(args)
+                if m and m.group(2) in pg:
+                    ea = pg[m.group(2)] + int(m.group(3), 0)
+                    if not data_ok(ea): v["10"].append("%s: forms 0x%x outside the allow-listed data" % (f, ea))
+                    pg[m.group(1)] = ea
+            elif op in ("ldr", "str", "ldp", "stp", "ldrb", "strb", "ldrh", "strh", "ldrsw", "ldar", "stlr"):
+                m = MEM.match(args)
+                if m and m.group(1) in pg:
+                    ea = pg[m.group(1)] + (int(m.group(2), 0) if m.group(2) else 0)
+                    if not data_ok(ea) and not (dws.WIN_LO <= ea <= dws.WIN_HI): v["10"].append("%s: %s at 0x%x outside the allow-listed data" % (f, op, ea))
+            if op not in ("adrp", "str", "stp", "strb", "strh", "stlr", "cmp", "cmn", "tst", "b", "bl", "cbz", "cbnz", "tbz", "tbnz", "dc", "ic", "msr", "isb", "dsb", "dmb", "yield", "ret", "nop"):
+                rd0 = args.split(",")[0].strip() if args else ""
+                if re.match(r"^x\d+$", rd0) and not (op == "add" and rd0 in pg and ADD.match(args) and ADD.match(args).group(2) in pg): pg.pop(rd0, None)
             top = (word >> 23) & 0xFF
             if top in (0xA5, 0xE5):
                 rn, sf, hw, imm = word & 31, word >> 31, (word >> 21) & 3, (word >> 5) & 0xFFFF
@@ -75,16 +106,16 @@ def scan(dis_text, elf):
     if len(bls) != 1 or "<smp_flip_worker_main>" not in bls[0][1]: v["8"].append("the assembly holds %d bl: %s" % (len(bls), bls))
     if "fw_wait" in funcs:
         ops = [op for _, op, _a, _w in funcs["fw_wait"]]
-        if ops[:2] != ["add", "ldar"] or "cbnz" not in ops or "yield" not in ops: v["8"].append("fw_wait is not add; ldar; cbnz; yield; b: %s" % ops)
+        if ops != ["ldr", "cbz", "add", "ldar", "cbnz", "yield", "b"]: v["8"].append("fw_wait is not ldr; cbz; add; ldar; cbnz; yield; b: %s" % ops)
     else: v["8"].append("fw_wait is not in the image")
     return v, seen
 TITLE = {"1": "system registers: cntpct_el0, cntfrq_el0 reads only", "2": "no svc hvc smc sev sevl wfi wfe", "3": "no br, no blr", "4": "branch targets in {smp_flip_worker_main, fw_mbox_call}",
-         "5": "peripheral window: only the three mailbox addresses, only in fw_mbox_call", "6": "cache maintenance: dc civac only, only in fw_mbox_call", "7": "no exclusive pair, no LSE", "8": "the assembly's form"}
+         "5": "peripheral window: only the three mailbox addresses, only in fw_mbox_call", "6": "cache maintenance: dc civac only, only in fw_mbox_call", "7": "no exclusive pair, no LSE", "8": "the assembly's form: the descriptor is reloaded and tested before use", "10": "data addresses: only the allow-listed symbol (fw_mbox)"}
 dis = open(dis_p).read(); elf = dws.Elf(elf_p)
 v, seen = scan(dis, elf)
 print("== flip worker: %d functions reachable from smp_flip_worker_main: %s" % (len(seen), ", ".join(sorted(seen))))
 bad = 0
-for r in "12345678":
+for r in ("1", "2", "3", "4", "5", "6", "7", "8", "10"):
     print("  [%s] F%s %s%s" % ("FAIL" if v.get(r) else "PASS", r, TITLE[r], (": " + "; ".join(v[r][:4])) if v.get(r) else "")); bad += bool(v.get(r))
 if selftest:
     def inject(d, func, lines, words=None):
@@ -97,6 +128,15 @@ if selftest:
                 out.extend("  ffffff%02x:\t%08x \t%s" % (i, (words[i] if words else 0xFFFFFFFF), x) for i, x in enumerate(lines)); done = True
         assert done, func
         return "\n".join(out)
+    GM = next(a for a, sz, n in SYMS if n.startswith("g_machine")); GD = next(a for a, sz, n in SYMS if n == "g_den_ctx")
+    def dropcbz(d):
+        out, inside = [], False
+        for l in d.split("\n"):
+            m = dws.SYM.match(l.rstrip())
+            if m: inside = m.group(2) == "fw_wait"
+            if inside and dws.INS.match(l) and dws.INS.match(l).group(3) == "cbz": continue
+            out.append(l)
+        return "\n".join(out)
     M = [("a PMU mrs in the worker", "1", lambda d: inject(d, "smp_flip_worker_main", ["mrs\tx0, pmccntr_el0"])),
          ("an msr in the worker", "1", lambda d: inject(d, "smp_flip_worker_main", ["msr\tdaifclr, #2"])),
          ("a wfe in the worker", "2", lambda d: inject(d, "smp_flip_worker_main", ["wfe"])),
@@ -108,11 +148,14 @@ if selftest:
          ("a tlbi", "6", lambda d: inject(d, "smp_flip_worker_main", ["tlbi\tvmalle1"])),
          ("a ldaxr in the worker", "7", lambda d: inject(d, "smp_flip_worker_main", ["ldaxr\tx1, [x0]"])),
          ("a second bl in the assembly", "8", lambda d: inject(d, "fw_run", ["bl\t80000 <smp_flip_worker_main>"])),
-         ("a wfe in the assembly's idle tail", "2", lambda d: inject(d, "fw_idle", ["wfe"]))]
+         ("a wfe in the assembly's idle tail", "2", lambda d: inject(d, "fw_idle", ["wfe"])),
+         ("the descriptor is loaded once, before the wait (rev 1's shape, Gate 2 C2)", "8", dropcbz),
+         ("an extern read of machine memory (adrp + ldr of g_machine)", "10", lambda d: inject(d, "smp_flip_worker_main", ["adrp\tx5, %x <g_machine>" % (GM & ~0xfff), "ldr\tx6, [x5, #8]"])),
+         ("an extern store to the Denise descriptor (adrp + add + str)", "10", lambda d: inject(d, "smp_flip_worker_main", ["adrp\tx5, %x <g_den_ctx>" % (GD & ~0xfff), "add\tx5, x5, #0x%x" % (GD & 0xfff), "str\tx6, [x5]"]))]
     for name, rule, mut in M:
         try: vv, _ = scan(mut(dis), elf)
         except AssertionError as e: print("  [FAIL] selftest cannot plant:", name, e); bad += 1; continue
-        failed = sorted(r for r in "12345678" if vv.get(r))
+        failed = sorted(r for r in ("1", "2", "3", "4", "5", "6", "7", "8", "10") if vv.get(r))
         ok = failed == [rule]
         print("  [%s] selftest: mutant '%s' fails F%s alone%s" % ("PASS" if ok else "FAIL", name, rule, "" if ok else " (got %s)" % failed)); bad += not ok
 sys.exit(1 if bad else 0)

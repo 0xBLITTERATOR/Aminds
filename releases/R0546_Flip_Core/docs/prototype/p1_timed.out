@@ -1,0 +1,112 @@
+== A. Gate 2 B1 reproduced: rev 1's hold rules, N=4, one publication per period (PF = P) at phase u, rt=1000, per 2000 periods
+   (cut and publication at the same instant, delay 0, no publication jitter; max over u in 0..19000 step 1000 of (cdrop+fdrop) / frep)
+   R1_NEWTS  issue jitter  0 us : worst-u (cdrop+fdrop)/frep 666/667
+   R1_NEWTS  issue jitter 50 us : worst-u (cdrop+fdrop)/frep 1000/999
+   R1_ADR    issue jitter 50 us : worst-u (cdrop+fdrop)/frep 1000/999
+   R1_SPEC   issue jitter 50 us : worst-u (cdrop+fdrop)/frep 1200/1199
+== B. The rev 2 rules, O1 (lam=0), 2000 periods, PF = P, delay 1500 us, issue jitter 50 us, rt uniform [0, rt]
+   per cell: worst over the 20 publication phases u = 0..19000 step 1000 of cdrop+fdrop (frep in brackets); unsafe_rel+unsafe_cut summed
+   H0  N=3  rt200:1000(1000)  rt1000:1000(1000)  rt2000:1000(1000)  rt4000:1000(1000)   unsafe=0
+   H0  N=4  rt200:1(2)  rt1000:1(2)  rt2000:1(2)  rt4000:1(2)   unsafe=0
+   H0  N=5  rt200:0(2)  rt1000:0(2)  rt2000:0(2)  rt4000:0(2)   unsafe=0
+   H1  N=3  rt200:1333(1333)  rt1000:1333(1333)  rt2000:1333(1333)  rt4000:1333(1333)   unsafe=0
+   H1  N=4  rt200:666(667)  rt1000:666(667)  rt2000:666(667)  rt4000:666(667)   unsafe=0
+   H1  N=5  rt200:0(2)  rt1000:0(2)  rt2000:0(2)  rt4000:0(2)   unsafe=0
+== B. The rev 2 rules, O2 (lam=2000), 2000 periods, PF = P, delay 1500 us, issue jitter 50 us, rt uniform [0, rt]
+   per cell: worst over the 20 publication phases u = 0..19000 step 1000 of cdrop+fdrop (frep in brackets); unsafe_rel+unsafe_cut summed
+   H0  N=3  rt200:1000(1000)  rt1000:1000(1000)  rt2000:1000(1000)  rt4000:1000(1000)   unsafe=114769
+   H0  N=4  rt200:1(2)  rt1000:1(2)  rt2000:1(2)  rt4000:1(2)   unsafe=125026
+   H0  N=5  rt200:0(2)  rt1000:0(2)  rt2000:0(2)  rt4000:0(2)   unsafe=125026
+   H1  N=3  rt200:1333(1333)  rt1000:1333(1333)  rt2000:1333(1333)  rt4000:1333(1333)   unsafe=0
+   H1  N=4  rt200:666(667)  rt1000:666(667)  rt2000:666(667)  rt4000:666(667)   unsafe=0
+   H1  N=5  rt200:0(2)  rt1000:0(2)  rt2000:0(2)  rt4000:0(2)   unsafe=0
+   H2  N=3  rt200:1000(1000)  rt1000:1000(1000)  rt2000:1333(1333)  rt4000:1333(1333)   unsafe=0
+   H2  N=4  rt200:1(2)  rt1000:1(2)  rt2000:666(667)  rt4000:666(667)   unsafe=0
+   H2  N=5  rt200:0(2)  rt1000:0(2)  rt2000:0(2)  rt4000:0(2)   unsafe=0
+== C. The beat: PF = 19967 against P = 20000 (phase drifts 33 us per field through the whole period), 12,800 fields, publication jitter w, delay 1500 +/- 1000 us,
+   issue jitter 50 us, rt uniform [0, 2000]; totals per run; seeds 1..3 mean
+   w=   0 H0  N=3 : fl=11566 cdrop=1232 fdrop=0 frep=1211 unsafe=0
+   w=   0 H0  N=4 : fl=12568 cdrop=0 fdrop=230 frep=209 unsafe=0
+   w=   0 H0  N=5 : fl=12568 cdrop=0 fdrop=230 frep=209 unsafe=0
+   w=   0 H1  N=3 : fl=5894 cdrop=6904 fdrop=0 frep=6883 unsafe=0
+   w=   0 H1  N=4 : fl=11698 cdrop=971 fdrop=129 frep=1079 unsafe=0
+   w=   0 H1  N=5 : fl=12568 cdrop=0 fdrop=230 frep=209 unsafe=0
+   w= 500 H0  N=3 : fl=11550 cdrop=1248 fdrop=0 frep=1227 unsafe=0
+   w= 500 H0  N=4 : fl=12569 cdrop=0 fdrop=230 frep=209 unsafe=0
+   w= 500 H0  N=5 : fl=12569 cdrop=0 fdrop=230 frep=209 unsafe=0
+   w= 500 H1  N=3 : fl=5884 cdrop=6915 fdrop=0 frep=6893 unsafe=0
+   w= 500 H1  N=4 : fl=11681 cdrop=974 fdrop=143 frep=1096 unsafe=0
+   w= 500 H1  N=5 : fl=12569 cdrop=0 fdrop=230 frep=209 unsafe=0
+   w=2000 H0  N=3 : fl=11469 cdrop=1329 fdrop=0 frep=1308 unsafe=0
+   w=2000 H0  N=4 : fl=12486 cdrop=0 fdrop=311 frep=291 unsafe=0
+   w=2000 H0  N=5 : fl=12486 cdrop=0 fdrop=311 frep=291 unsafe=0
+   w=2000 H1  N=3 : fl=5872 cdrop=6927 fdrop=0 frep=6905 unsafe=0
+   w=2000 H1  N=4 : fl=11595 cdrop=1024 fdrop=179 frep=1182 unsafe=0
+   w=2000 H1  N=5 : fl=12486 cdrop=0 fdrop=311 frep=291 unsafe=0
+== C. The beat: PF = 19967 against P = 20000 (phase drifts 33 us per field through the whole period), 12,800 fields, publication jitter w, delay 1500 +/- 1000 us,
+   issue jitter 50 us, rt uniform [0, 2000]; totals per run; seeds 1..3 mean
+   w=   0 H0  N=3 : fl=11566 cdrop=1232 fdrop=0 frep=1211 unsafe=894
+   w=   0 H0  N=4 : fl=12568 cdrop=0 fdrop=230 frep=209 unsafe=793
+   w=   0 H0  N=5 : fl=12568 cdrop=0 fdrop=230 frep=209 unsafe=793
+   w=   0 H1  N=3 : fl=5894 cdrop=6904 fdrop=0 frep=6883 unsafe=0
+   w=   0 H1  N=4 : fl=11698 cdrop=971 fdrop=129 frep=1079 unsafe=0
+   w=   0 H1  N=5 : fl=12568 cdrop=0 fdrop=230 frep=209 unsafe=0
+   w=   0 H2  N=3 : fl=5898 cdrop=6902 fdrop=0 frep=6880 unsafe=0
+   w=   0 H2  N=4 : fl=11710 cdrop=959 fdrop=128 frep=1067 unsafe=0
+   w=   0 H2  N=5 : fl=12568 cdrop=0 fdrop=230 frep=209 unsafe=0
+   w= 500 H0  N=3 : fl=11550 cdrop=1248 fdrop=0 frep=1227 unsafe=827
+   w= 500 H0  N=4 : fl=12569 cdrop=0 fdrop=230 frep=209 unsafe=939
+   w= 500 H0  N=5 : fl=12569 cdrop=0 fdrop=230 frep=209 unsafe=939
+   w= 500 H1  N=3 : fl=5884 cdrop=6915 fdrop=0 frep=6893 unsafe=0
+   w= 500 H1  N=4 : fl=11681 cdrop=974 fdrop=143 frep=1096 unsafe=0
+   w= 500 H1  N=5 : fl=12569 cdrop=0 fdrop=230 frep=209 unsafe=0
+   w= 500 H2  N=3 : fl=5889 cdrop=6910 fdrop=0 frep=6888 unsafe=0
+   w= 500 H2  N=4 : fl=11689 cdrop=973 fdrop=136 frep=1089 unsafe=0
+   w= 500 H2  N=5 : fl=12569 cdrop=0 fdrop=230 frep=209 unsafe=0
+   w=2000 H0  N=3 : fl=11469 cdrop=1329 fdrop=0 frep=1308 unsafe=814
+   w=2000 H0  N=4 : fl=12486 cdrop=0 fdrop=311 frep=291 unsafe=923
+   w=2000 H0  N=5 : fl=12486 cdrop=0 fdrop=311 frep=291 unsafe=923
+   w=2000 H1  N=3 : fl=5872 cdrop=6927 fdrop=0 frep=6905 unsafe=0
+   w=2000 H1  N=4 : fl=11595 cdrop=1024 fdrop=179 frep=1182 unsafe=0
+   w=2000 H1  N=5 : fl=12486 cdrop=0 fdrop=311 frep=291 unsafe=0
+   w=2000 H2  N=3 : fl=5878 cdrop=6920 fdrop=0 frep=6899 unsafe=0
+   w=2000 H2  N=4 : fl=11597 cdrop=1020 fdrop=181 frep=1181 unsafe=0
+   w=2000 H2  N=5 : fl=12486 cdrop=0 fdrop=311 frep=291 unsafe=0
+== E. The decision rule's input: the smallest N with cdrop = 0 over the beat (12,800 fields, publication jitter w = 2000 us, delay 500..2500 us,
+   burst probability 0.084 = ADR-0072 Context 12's wrap-spanning steps (1,074 of 12,800), issue jitter 50 us, seeds 1..3: the WORST seed's cdrop)
+   O1 H0  rt<= 200 : N=3 cdrop=1767  N=4 cdrop=171  N=5 cdrop=15  N=6 cdrop=2
+   O1 H0  rt<=1000 : N=3 cdrop=1999  N=4 cdrop=171  N=5 cdrop=15  N=6 cdrop=2
+   O1 H0  rt<=2000 : N=3 cdrop=2255  N=4 cdrop=171  N=5 cdrop=15  N=6 cdrop=2
+   O1 H0  rt<=4000 : N=3 cdrop=2825  N=4 cdrop=171  N=5 cdrop=15  N=6 cdrop=2
+   O2 H1  rt<= 200 : N=3 cdrop=7023  N=4 cdrop=764  N=5 cdrop=15  N=6 cdrop=2
+   O2 H1  rt<=1000 : N=3 cdrop=7101  N=4 cdrop=934  N=5 cdrop=15  N=6 cdrop=2
+   O2 H1  rt<=2000 : N=3 cdrop=7182  N=4 cdrop=1148  N=5 cdrop=15  N=6 cdrop=2
+   O2 H1  rt<=4000 : N=3 cdrop=7383  N=4 cdrop=1567  N=5 cdrop=15  N=6 cdrop=2
+   O2 H2  rt<= 200 : N=3 cdrop=2527  N=4 cdrop=171  N=5 cdrop=15  N=6 cdrop=2
+   O2 H2  rt<=1000 : N=3 cdrop=2527  N=4 cdrop=171  N=5 cdrop=15  N=6 cdrop=2
+   O2 H2  rt<=2000 : N=3 cdrop=7179  N=4 cdrop=1134  N=5 cdrop=15  N=6 cdrop=2
+   O2 H2  rt<=4000 : N=3 cdrop=7179  N=4 cdrop=1134  N=5 cdrop=15  N=6 cdrop=2
+== D. Safety of the hold rules against the physics (the hold must never release a buffer the display shows or will show)
+   rt in {200, 1000, 4000, 12000} us (a slow reply: a = rt, the latest the firmware may process), latch at lam = 2000, issue at T..T+50, N=5;
+   600 periods; unsafe_rel+unsafe_cut over every u (0..18000 step 2000) and every rt
+   O1 H0        : 0 unsafe events
+   O1 H1        : 0 unsafe events
+   O1 H2        : 0 unsafe events
+   O1 R1_NEWTS  : 0 unsafe events
+   O1 R1_ADR    : 0 unsafe events
+   O1 R1_EXP    : 0 unsafe events
+   O2 H0        : 33488 unsafe events
+   O2 H1        : 0 unsafe events
+   O2 H2        : 0 unsafe events
+   O2 R1_NEWTS  : 0 unsafe events
+   O2 R1_ADR    : 0 unsafe events
+   O2 R1_EXP    : 13156 unsafe events
+   R1_EXP (issue-anchored, released at expiry) by round trip, O2, worst case a = rt:
+     rt=  200 us : 0 unsafe events
+     rt=  500 us : 0 unsafe events
+     rt=  900 us : 0 unsafe events
+     rt= 1000 us : 0 unsafe events
+     rt= 1100 us : 0 unsafe events
+     rt= 2000 us : 6578 unsafe events
+     rt= 4000 us : 6578 unsafe events
+     rt=12000 us : 6578 unsafe events

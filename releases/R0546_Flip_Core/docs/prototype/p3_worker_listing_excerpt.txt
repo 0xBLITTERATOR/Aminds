@@ -1,14 +1,15 @@
-# R0546 Gate 1 P3: excerpts of the linked prototype image's listing (objdump -d of b1/aminds_rpi4_boot.elf; non-normative)
-## smp_flip_worker_main: prologue and size
+# R0546 Gate 1 revision 2 P3: excerpts of the linked prototype image's listing (objdump -d of p3/build/aminds_rpi4_boot.elf; non-normative)
+## smp_flip_worker_main: prologue and size (revision 2: the hold list is in the header, so the frame is 192 bytes, not 112)
 000000000010cde0 <smp_flip_worker_main>:
-  10cde0:	a9b97bfd 	stp	x29, x30, [sp, #-112]!
+  10cde0:	a9b47bfd 	stp	x29, x30, [sp, #-192]!
   10cde4:	910003fd 	mov	x29, sp
-  10cde8:	aa0003eb 	mov	x11, x0
+  10cde8:	aa0003ee 	mov	x14, x0
   10cdec:	a90153f3 	stp	x19, x20, [sp, #16]
   10cdf0:	a9025bf5 	stp	x21, x22, [sp, #32]
-  10cdf4:	f9001bf7 	str	x23, [sp, #48]
-  10cdf8:	d53be00f 	mrs	x15, cntfrq_el0
--- 151 lines including the symbol line, up to the first ret
+  10cdf4:	a90363f7 	stp	x23, x24, [sp, #48]
+  10cdf8:	f90023f9 	str	x25, [sp, #64]
+  10cdfc:	d53be000 	mrs	x0, cntfrq_el0
+-- 204 lines including the symbol line, up to the first ret
 ## fw_mbox_call.isra.0 (the only code that builds a peripheral-window address)
 000000000010cd30 <fw_mbox_call.isra.0>:
   10cd30:	f0003025 	adrp	x5, 713000 <g_smp_stack+0xb440>
@@ -55,40 +56,4 @@
   10cdd4:	d5033fdf 	isb
   10cdd8:	b94004a0 	ldr	w0, [x5, #4]
   10cddc:	d65f03c0 	ret
-## the assembly
-000000000010e878 <smp_flip_worker>:
-  10e878:	b0002fc0 	adrp	x0, 707000 <g_smp_c0_fatal_stack+0x470>
-  10e87c:	912f0000 	add	x0, x0, #0xbc0
-  10e880:	8b163800 	add	x0, x0, x22, lsl #14
-  10e884:	91002000 	add	x0, x0, #0x8
-  10e888:	910003e1 	mov	x1, sp
-  10e88c:	d294ab42 	mov	x2, #0xa55a                	// #42330
-  10e890:	f2b4ab42 	movk	x2, #0xa55a, lsl #16
-  10e894:	f2d4ab42 	movk	x2, #0xa55a, lsl #32
-  10e898:	f2f4ab42 	movk	x2, #0xa55a, lsl #48
 
-000000000010e89c <fw_paint>:
-  10e89c:	eb01001f 	cmp	x0, x1
-  10e8a0:	54000062 	b.cs	10e8ac <fw_ctx>  // b.hs, b.nlast
-  10e8a4:	f8008402 	str	x2, [x0], #8
-  10e8a8:	17fffffd 	b	10e89c <fw_paint>
-
-000000000010e8ac <fw_ctx>:
-  10e8ac:	90002ec9 	adrp	x9, 6e6000 <g+0x5a70>
-  10e8b0:	910c0129 	add	x9, x9, #0x300
-  10e8b4:	f9400133 	ldr	x19, [x9]
-
-000000000010e8b8 <fw_wait>:
-  10e8b8:	91040262 	add	x2, x19, #0x100
-  10e8bc:	c8dffc41 	ldar	x1, [x2]
-  10e8c0:	b5000061 	cbnz	x1, 10e8cc <fw_run>
-  10e8c4:	d503203f 	yield
-  10e8c8:	17fffffc 	b	10e8b8 <fw_wait>
-
-000000000010e8cc <fw_run>:
-  10e8cc:	aa1303e0 	mov	x0, x19
-  10e8d0:	97fff944 	bl	10cde0 <smp_flip_worker_main>
-
-000000000010e8d4 <fw_idle>:
-  10e8d4:	d503203f 	yield
-  10e8d8:	17ffffff 	b	10e8d4 <fw_idle>

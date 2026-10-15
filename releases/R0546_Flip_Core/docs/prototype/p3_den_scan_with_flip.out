@@ -1,4 +1,4 @@
-=== R0542 check_den_worker.sh: W1-W9 on b1/aminds_rpi4_boot.elf (kind C) ===
+=== R0542 check_den_worker.sh: W1-W9 on build/aminds_rpi4_boot.elf (kind C) ===
 == aminds_rpi4_boot.elf (kind C): 10 functions reachable from smp_den_worker_main, 2720 instructions
    reachable: am_cores_worker_run, am_denise_process_reset_only, am_denise_replay, am_denise_reset, am_lock_drop, am_lock_take, den_apply_entry, den_collide_rebuild, memcpy.isra.0, smp_den_worker_main
    exclusive/LSE instructions by function (whole image): am_lock_take ldaxr x1, am_lock_take stxr x1, am_lock_try ldaxr x1, am_lock_try stxr x1, dw_loop ldaxr x1

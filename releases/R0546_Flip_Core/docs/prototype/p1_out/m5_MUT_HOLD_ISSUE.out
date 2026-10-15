@@ -1,0 +1,2 @@
+# NBUF=5 HOLDR=1 LATCHED=1 Q=2 LAM=1 FIELDS=6 TARGETS=5 TEND=12 exhaustive (stateful)
+states=2470254 runs=3832688 violating_runs=212841 first="M4: the displayed buffer is not in core 2's busy set (released while shown)" reuse_states=2208724 cdrop_states=866652 max_depth=86

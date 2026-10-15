@@ -1,4 +1,4 @@
-=== R0542 check_den_worker.sh: W1-W9 on b1/aminds_rpi4_boot.elf (kind C), selftest ===
+=== R0542 check_den_worker.sh: W1-W9 on build/aminds_rpi4_boot.elf (kind C), selftest ===
   [PASS] selftest: the identity case (no mutant) passes, kind C
   [PASS] selftest: mutant 'a PMU mrs in the neutral wrapper' fails W9-1 alone
   [PASS] selftest: mutant 'a PMU mrs in the K wrapper (outside the pair)' fails W9-1 alone

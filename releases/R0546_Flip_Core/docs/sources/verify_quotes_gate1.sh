@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# R0546 Gate 1 - every passage docs/adr_0084.md, specs/flip_core.md, docs/a_q1_domande.md and the Release Document's Gate 1 section quote from the Manifest, an ADR,
+# R0546 Gate 1 (revision 2, after Gate 2 attempt 1's FAIL) - every passage docs/adr_0084.md, specs/flip_core.md, docs/a_q1_domande.md and the Release Document's Gate 1 sections quote from the Manifest, an ADR,
 # a frozen release's tool, the source tree or this Gate's prototype must be CONTAINED in the file it names (R0460's rule, restated in R0535's, R0543's, R0544's and this
 # release's Gate 0 verify_quotes.sh: "A quotation that does not grep is not a citation."). Matching is on FLATTENED text (newlines, tabs and runs of blanks -> one
 # space; markdown emphasis marks and backticks removed on both sides; GATE0_RESEARCH_PROTOCOL A-iv-ter).
@@ -8,6 +8,7 @@
 # own files) cannot change what this script checks:
 #   PIN  = 62c53946  main at Gate 1's start (R0546: Francesco's answers recorded)
 #   PIN0 = d5be7717  main at Gate 0 (the commit Gate 0's verify_quotes.sh pins; it is an ancestor of PIN)
+#   PIN2 = 17e97ae9  main at Gate 2 attempt 1 (the review's commit; a descendant of PIN; the working tree is read for this release's own files)
 # This release's own files (docs/prototype/*, docs/sources/*) are read from the working tree. Gate 0's script is run first.
 set -u
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -15,6 +16,7 @@ ROOT="$(cd "$HERE/../../../.." && pwd)"
 REL="$(cd "$HERE/../.." && pwd)"
 PIN=62c53946
 PIN0=d5be7717
+PIN2=17e97ae9
 FAIL=0; N=0
 flat_stdin() { tr '\n\t' '  ' | tr -d '*`' | tr -s ' '; }
 q() { printf '%s' "$1" | tr -d '*`' | tr -s ' '; }
@@ -59,6 +61,9 @@ gitfact "no untracked file under src, include, reference, tests, tools, docs/adr
 gitfact "no tracked change outside releases/R0546_Flip_Core since HEAD" \
     test -z "$(git -C "$ROOT" diff --name-only HEAD | grep -v '^releases/R0546_Flip_Core/')"
 gitfact "HEAD is PIN or a descendant of it" git -C "$ROOT" merge-base --is-ancestor "$PIN" HEAD
+gitfact "PIN2 $PIN2 is a commit and a descendant of PIN" git -C "$ROOT" merge-base --is-ancestor "$PIN" "$PIN2"
+gitfact "HEAD is PIN2 or a descendant of it" git -C "$ROOT" merge-base --is-ancestor "$PIN2" HEAD
+gitfact "the Gate 2 review file is unchanged since PIN2 (it is not edited by a Gate 1 revision)" git -C "$ROOT" diff --quiet "$PIN2" -- releases/R0546_Flip_Core/docs/gate2_review_attempt1.md
 gitfact "Gate 0's script still passes" bash "$HERE/verify_quotes.sh"
 
 echo "=== Manifest v2.1 ==="
@@ -103,6 +108,9 @@ checkp $A83 "the closing reading is repeated on the new image by the same rule"
 checkp $A83 "an AMBIGUOUS reading is reported to Francesco and Q3 (b) is not run by the session"
 checkp $A83 "the formal amendment of ADR-0072 Q4's text is made at R0546's Gate 0"
 checkp $A83 "git diff f4a805f8 <commit> -- src include tools third_party reference"
+checkp $A83 "The H images are not built at R0544: the recipe takes the commit as its parameter and R0546's final commit supplies it."
+checkp $A82 "seven of R0541's eight images equal its baseline"
+checkp $A82 "-DAMINDS_SMP_CORES=OFF is today's shipped image, byte for byte"
 
 echo "=== the source tree at the pin ==="
 checkp $HAL/smp_entry.S "cmp x21, #1"
@@ -121,6 +129,10 @@ checkp $HAL/am_fb_rpi4.c "#define TAG_SET_VSYNC 0x0004800Eu"
 checkp $HAL/am_fb_rpi4.c "#define TAG_SET_VIRT_OFFSET 0x00048009u"
 checkp $HAL/main.c "ks_storage_load((am_machine_t *)ctx);"
 checkp $HAL/main.c "gov_prime();"
+checkp $HAL/main.c "the worker's descriptor, filled IMMEDIATELY before the release by address-of expressions only"
+checkp $HAL/main.c "smp_rpi4_release_all();     /* R0535 (ADR-0074 D2): cores 1-3, after mmu_enable and never before (I2) */"
+checkp $HAL/main.c "uart0_puts(\" board-hash=on id=\" AM_BUILD_ID);"
+checkp $HAL/main.c "#define AM_KS_FIELD_US 19967u"
 checkp $HAL/main.c "vs_calibrate();"
 checkp $HAL/main.c "vs_poll(); /* R0510-B: the deferred flip at the display's vblank, ~28,000 polls/s */"
 checkp $HAL/main.c "gov_field_at(g_pres_log.field_lace, g_pres_log.field_lof, g_machine.timing.cck);"
@@ -138,54 +150,110 @@ checkp tests/check_cores_default.sh '"AMINDS_VSYNC_LEAD_US": "a numeric paramete
 checkp $HAL/CMakeLists.txt "if(AMINDS_SMP_CORES AND AMINDS_VSYNC_ALIGN) # (13)"
 checkp $R44/target/build_hash_images.sh 'if git -C "${REPO}" diff --quiet "${FLIP}" "${COMMIT}" -- src include tools third_party reference; then'
 checkp $R44/host/speedup_reading.py 'FLIP_BASE = "f4a805f8"'
+checkp $R44/host/speedup_reading.py '    if o["shipped"]:'
+checkp releases/R0510_Present_At_Vblank/docs/board_sitting_2026-10-02/reading.md "the finale (dancers strobing on the white dotted field, frames"
+checkp releases/R0510_Present_At_Vblank/docs/board_sitting_2026-10-02/reading.md "end page at t = 255 s, frame 12,770"
+WIKI=releases/R0440_Display_DMA_Line_Copy/docs/sources/firmware_mailbox_property_interface.md
+gitfact "the admitted firmware wiki copy has no line with the throttle-flags tag 30046" test "$(git -C "$ROOT" show "$PIN:$WIKI" | /bin/grep -c 30046)" = 0
+gitfact "the admitted firmware wiki copy has no 'sticky' (G2 C3: no stickiness claim)" test "$(git -C "$ROOT" show "$PIN:$WIKI" | /bin/grep -ci sticky)" = 0
 
-echo "=== this Gate's prototype (working tree) ==="
-checkw docs/prototype/p1_out/e_n4h1la.out "schedules=33695624 violating=0"
-checkw docs/prototype/p1_out/e_n4h1im.out "schedules=33695624 violating=0"
-checkw docs/prototype/p1_out/e_n3h0im.out "schedules=14514752 violating=0"
-checkw docs/prototype/p1_out/e_n3h1la.out "schedules=6896574 violating=0"
-checkw docs/prototype/p1_out/r_n4h1la.out "schedules=5000000 violating=0"
-checkw docs/prototype/p1_out/r_n4h0la.out "violating=1747463"
-checkw docs/prototype/p1_out/r_n3h0la.out "violating=1116476"
-checkw docs/prototype/p1_out/m_MUT_SPLIT_WORD.out "violating=3412442"
-checkw docs/prototype/p1_out/m_MUT_NO_UNCONSUMED.out "violating=4106973"
-checkw docs/prototype/p1_out/m_MUT_REL_ALL.out "violating=1342980"
-checkw docs/prototype/p1_out/m_MUT_BUSY_LATE.out "schedules=5000000 violating=0"
+echo "=== the Gate 2 review (this release's committed file, working tree) ==="
+checkw docs/gate2_review_attempt1.md "Verdict: FAIL (recommendation for Francesco's approval, not a gate-pass)"
+checkw docs/gate2_review_attempt1.md "B1 - As specified, the hold makes four buffers behave like three."
+checkw docs/gate2_review_attempt1.md "B3 - D11's application-model table and the stop rules misread the physics."
+checkw docs/gate2_review_attempt1.md "A sync-latched offset leaves no seam."
+checkw docs/gate2_review_attempt1.md "Nothing returns to Gate 0."
+
+echo "=== this Gate's prototype, revision 2 (working tree) ==="
+checkw docs/prototype/p1_out/e_n5_h1_o2.out "states=4840574 runs=7413113 violating_runs=0"
+checkw docs/prototype/p1_out/e_n5_h1_o2.out "reuse_states=4266296"
+checkw docs/prototype/p1_out/e_n4_h1_o2.out "states=339677 runs=518853 violating_runs=0"
+checkw docs/prototype/p1_out/e_n4_h1_o2.out "reuse_states=242123"
+checkw docs/prototype/p1_out/e_n5_h1_o1.out "violating_runs=0"
+checkw docs/prototype/p1_out/e_n5_h0_o1.out "violating_runs=0"
+checkw docs/prototype/p1_out/e_n3_h1_o2.out "states=62304"
+checkw docs/prototype/p1_out/u_n4_h0_o2.out "violating_runs=22352"
+checkw docs/prototype/p1_out/u_n5_h0_o2.out "violating_runs=163502"
+checkw docs/prototype/p1_out/u_n5_h0_o2.out "M4: the displayed buffer is not in core 2's busy set (released while shown)"
+checkw docs/prototype/p1_out/m5_MUT_SPLIT_WORD.out "violating_runs=915280"
+checkw docs/prototype/p1_out/m5_MUT_NO_UNCONSUMED.out "violating_runs=68433"
+checkw docs/prototype/p1_out/m5_MUT_REL_ALL.out "violating_runs=182693"
+checkw docs/prototype/p1_out/m5_MUT_REL_EARLY.out "violating_runs=160300"
+checkw docs/prototype/p1_out/m5_MUT_HOLD_ISSUE.out "violating_runs=212841"
+checkw docs/prototype/p1_out/m5_MUT_BUSY_LATE.out "violating_runs=0"
+checkw docs/prototype/p1_out/rm5_MUT_BUSY_LATE.out "runs=5000000 violating=0"
+checkw docs/prototype/p1_out/r_n5_h1_o2.out "runs=5000000 violating=0"
+checkw docs/prototype/p1_out/ru_n5_h0_o2.out "violating=4998081"
+checkw docs/prototype/p1_out/rm5_MUT_REL_EARLY.out "violating=321494"
 checkw docs/prototype/p1_threads_tsan.out "tsan warnings: 0"
-checkw docs/prototype/p1_threads.out "NBUF=4 HOLD_VS=0 LATCHED=1 fields=20000"
-checkw docs/prototype/p1_steady.out "N=3 hold=0"
-checkw docs/prototype/p1_steady.out "1000/1000 1000/1000 1000/1000 1000/1000 1000/1000"
-checkw docs/prototype/p3_flip_scan.out "[PASS] F8 the assembly's form"
+checkw docs/prototype/p1_threads.out "NBUF=5 HOLD_VS=1 LATCHED=1 fields=20000"
+checkw docs/prototype/p1_timed.out "R1_NEWTS  issue jitter  0 us : worst-u (cdrop+fdrop)/frep 666/667"
+checkw docs/prototype/p1_timed.out "R1_SPEC   issue jitter 50 us : worst-u (cdrop+fdrop)/frep 1200/1199"
+checkw docs/prototype/p1_timed.out "O2 H0        : 33488 unsafe events"
+checkw docs/prototype/p1_timed.out "O2 R1_EXP    : 13156 unsafe events"
+checkw docs/prototype/p1_timed.out "O2 H1        : 0 unsafe events"
+checkw docs/prototype/p1_timed.out "H1  N=4  rt200:666(667)"
+checkw docs/prototype/p1_timed.out "O1 H0  rt<= 200 : N=3 cdrop=1767  N=4 cdrop=171  N=5 cdrop=15  N=6 cdrop=2"
+checkw docs/prototype/p1_timed.out "O2 H1  rt<=1000 : N=3 cdrop=7101  N=4 cdrop=934  N=5 cdrop=15  N=6 cdrop=2"
+checkw docs/prototype/p1_timed.out "O2 H2  rt<=2000 : N=3 cdrop=7179  N=4 cdrop=1134  N=5 cdrop=15  N=6 cdrop=2"
+checkw docs/prototype/p1_timed.out "w=2000 H1  N=5 : fl=12486 cdrop=0 fdrop=311 frep=291"
+checkw docs/prototype/p1_timed.out "w=   0 H0  N=3 : fl=11566 cdrop=1232"
+checkw docs/prototype/p3_flip_scan.out "[PASS] F8 the assembly's form: the descriptor is reloaded and tested before use"
+checkw docs/prototype/p3_flip_scan.out "[PASS] F10 data addresses: only the allow-listed symbol (fw_mbox)"
+checkw docs/prototype/p3_flip_scan.out "selftest: mutant 'the descriptor is loaded once, before the wait (rev 1's shape, Gate 2 C2)' fails F8 alone"
+checkw docs/prototype/p3_flip_scan.out "selftest: mutant 'an extern read of machine memory (adrp + ldr of g_machine)' fails F10 alone"
 checkw docs/prototype/p3_flip_scan.out "selftest: mutant 'a second bl in the assembly' fails F8 alone"
 checkw docs/prototype/p3_den_scan_with_flip.out "[PASS] W9-9 the wrappers' sources: W4's includes, no HAL device names, helpers always_inline"
 checkw docs/prototype/p3_den_scan_with_flip.out "[PASS] W9-8 the assembly's form: ldar; ldaxr; cmp; b.hi; wfe; ...; b dw_loop, the address from CTX_PUB, one bl"
 checkw docs/prototype/p3_den_scan_selftest.out "selftest: mutant 'a second bl in the assembly' fails W9-8 alone"
 checkw docs/prototype/p3_frozen_view_name.out "#ifdef AM_FLIP_CORE : off_view equals the base's off_view: False"
 checkw docs/prototype/p3_frozen_view_name.out "#ifdef AM_CORES_FLIP: off_view equals the base's off_view: True"
-checkw docs/prototype/p3_worker_listing_excerpt.txt "stp x29, x30, [sp, #-112]!"
+checkw docs/prototype/p3_worker_listing_excerpt.txt "stp x29, x30, [sp, #-192]!"
 checkw docs/prototype/p3_worker_listing_excerpt.txt "movk x4, #0xfe00, lsl #16"
 checkw docs/prototype/p2_mbox_owner.out "main.c gov_present_gated (from line 1280) am_fb_rpi4_flip"
 checkw docs/prototype/p2_mbox_owner.out "main.c ks_on_status (from line 2016) am_fb_rpi4_query_health"
 checkw docs/prototype/p2_mbox_owner.out "main.c ks_storage_load (from line 1729)"
 checkw docs/prototype/p2_mbox_owner.out "main.c vs_poll (from line 1182) am_fb_rpi4_set_vsync_once"
+checkw docs/prototype/fc_cells.h "FC_MAXBUF  5u"
+checkw docs/prototype/fc_cells.h "n = (uint32_t)c->head - tail;"
+checkw docs/prototype/smp_flip_worker.S "cbz     x19, .Lfw_pause"
 
 echo "=== this Gate's own texts agree with the prototype ==="
-checkw docs/adr_0084.md "33,695,624 schedules for N = 4, hold one period, latched, 0 violations"
-checkw docs/adr_0084.md "1,747,463 violations in 5,000,000 random schedules; the same with N = 3: 1,116,476"
+checkw docs/adr_0084.md "0 violations over 339,677 and 4,840,574 visited states"
+checkw docs/adr_0084.md "242,123 and 4,266,296 are states in which core 0 has re-drawn into a buffer that had been published before"
+checkw docs/adr_0084.md "(22,352 and 163,502 violating runs)"
+checkw docs/adr_0084.md "the split back word (915,280), unconsumed publications not reserved (68,433), every hold released at every look (182,693), a hold released one tick early (160,300), and a hold anchored at the issue instead of the reply (212,841)"
+checkw docs/adr_0084.md "the timed model counts 33,488 unsafe events"
+checkw docs/adr_0084.md "four drop 1.3 % of the fields when the offset is applied at once and 6-12 % when it is latched"
+checkw docs/adr_0084.md "five drop 0.1 %"
 checkw specs/flip_core.md "FW_CTL_OFF = 256"
+checkw specs/flip_core.md "4,840,574 states for N = 5, H1, latched, tick 1; 339,677 for N = 4"
+checkw docs/prototype/README.md "4,840,574 states, 4,266,296 with reuse"
+checkw docs/prototype/README.md "22,352 violating runs at N = 4, 163,502 at N = 5"
 
 echo "=== arithmetic the texts quote ==="
-arith "four buffers' virtual height in rows" "4 * 512" 2048
-arith "four buffers in bytes" "4 * 640 * 512 * 4" 5242880
+arith "five buffers' virtual height in rows (the largest count in the bounds)" "5 * 512" 2560
+arith "four buffers' virtual height in rows (the smallest)" "4 * 512" 2048
+arith "five buffers in bytes" "5 * 640 * 512 * 4" 6553600
+arith "one buffer in bytes" "640 * 512 * 4" 1310720
 arith "one buffer in 64-byte lines" "640 * 512 * 4 / 64" 20480
 arith "one 20 ms period in 54 MHz ticks" "54000000 / 50" 1080000
 arith "ticks per microsecond" "54000000 / 1000000" 54
-arith "the 800 us blanking in ticks" "54000000 * 800 / 1000000" 43200
-arith "30 lines of a 750-line frame at 50 Hz, in microseconds" "30 * 20000 / 750" 800
-arith "720 active lines of a 750-line frame at 50 Hz, in microseconds" "720 * 20000 / 750" 19200
-arith "the anchor's worst error over 250 periods, in microseconds: (2+2)/10 us times 250, in tenths of a microsecond times ten" "(2000 + 2000) * 250 / 10" 100000
+arith "the anchor's worst error per period, in nanoseconds: (2 us + 2 us) / 10" "(2000 + 2000) / 10" 400
+arith "n_1 for a timing budget b of 400 us: b / 1.6 us, in nanoseconds" "400 * 1000 / 1600" 250
+arith "the stop floor on b: 100 fields times 1.6 us per field, in microseconds" "100 * 1600 / 1000" 160
 arith "the stack bound, an eighth of 16,384" "16384 / 8" 2048
-arith "the hold: one period plus one millisecond, in microseconds" "20000 + 1000" 21000
+arith "the stack bound against revision 1's 112-byte chain, whole times" "2048 / 112" 18
+arith "the stack bound against revision 2's 192-byte frame, whole times" "2048 / 192" 10
+arith "the hold: one period plus the 1 ms margin, in microseconds" "20000 + 1000" 21000
+arith "N = 5 cdrop 15 of 12,800 fields, in hundredths of a percent" "15 * 10000 / 12800" 11
+arith "N = 4 cdrop 171 of 12,800 fields (O1/H0 with bursts), in tenths of a percent" "171 * 1000 / 12800" 13
+arith "N = 4 cdrop 764 of 12,800 fields (O2/H1, rt up to 200 us), in percent" "764 * 100 / 12800" 5
+arith "N = 4 cdrop 1567 of 12,800 fields (O2/H1, rt up to 4 ms), in percent" "1567 * 100 / 12800" 12
+arith "wrap-spanning steps, 1,074 of 12,800 fields, in tenths of a percent" "1074 * 1000 / 12800" 83
+arith "the field period the governor uses against the display's: the beat, microseconds per field" "20000 - 19967" 33
+arith "the demo's end page: frame 12,770 at 50 fields/s, in whole seconds" "12770 / 50" 255
+arith "the finale's first frame 11,000 at 50 fields/s, in seconds" "11000 / 50" 220
 
 echo
 if [ "$FAIL" -eq 0 ]; then echo "ALL QUOTATIONS PRESENT ($N checks)"; exit 0; else echo "A QUOTATION IS MISSING ($N checks)"; exit 1; fi

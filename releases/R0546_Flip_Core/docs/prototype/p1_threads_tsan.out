@@ -1,2 +1,1 @@
-NBUF=4 HOLD_VS=1 LATCHED=1 fields=20000 shown=16598 core0_drops=2441 core2_repeats=2897 core2_drops=959 violations=0
 tsan warnings: 0

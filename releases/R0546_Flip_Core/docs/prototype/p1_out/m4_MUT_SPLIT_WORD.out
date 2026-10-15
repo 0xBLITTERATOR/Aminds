@@ -1,0 +1,2 @@
+# NBUF=4 HOLDR=1 LATCHED=1 Q=2 LAM=1 FIELDS=5 TARGETS=4 TEND=10 exhaustive (stateful)
+states=662183 runs=1031826 violating_runs=82925 first="M2: core 0 draws into a buffer core 2 holds" reuse_states=431478 cdrop_states=395856 max_depth=83

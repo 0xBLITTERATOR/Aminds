@@ -1,0 +1,2 @@
+# NBUF=5 HOLDR=1 LATCHED=0 Q=2 LAM=1 FIELDS=6 TARGETS=5 TEND=12 exhaustive (stateful)
+states=3748113 runs=5764890 violating_runs=0 first="-" reuse_states=3303954 cdrop_states=1322068 max_depth=86

@@ -1,14 +1,25 @@
 /*
- * p1_explore.c - R0546 Gate 1 PROTOTYPE P1 (non-normative). Stateless exhaustive interleaving of fc_cells.h (the SAME code the board would run)
- * between three fibers: core 0 (draw / cut / publish), core 2 (take / post / release) and the display (vsync events, the firmware's offset
- * application, scan-out checks). A switch point (FC_YIELD) sits between every two shared-memory accesses. The schedule is a vector of choices;
- * the explorer re-runs the program from scratch for each vector (DFS) or samples random vectors.
- * Parameters (compile-time): NBUF, HOLD_VS (0: release the old buffer at the reply; 1: one vsync after the issue), LATCHED (0: the firmware
- * applies the offset at the post; 1: at the next vsync event), FIELDS, VSYNCS.
- * Invariants checked at every core-0 draw and every apply:
- *   I1 core 0 never draws into the buffer being scanned out;                        (the tear)
- *   I2 core 0 never draws into a buffer core 2 holds (S, I or held);                (ownership)
- *   I3 the buffer the firmware switches to still holds the token it was published with (a published buffer is not overwritten before it is shown).
+ * p1_explore.c - R0546 Gate 1 revision 2, PROTOTYPE P1 (non-normative).  A STATEFUL interleaving explorer of fc_cells.h (the SAME code the board
+ * would run) between four fibers, with TIME in the model and the continuous invariants Gate 2 attempt 1 (C1) asked for.
+ *   core 0  : per field: draw (twice, so the draw spans cut to cut), cut, publish.  Never waits.
+ *   core 2  : per target k = 1..V (target tick k*Q): release every hold that is due (also between targets, at expiry), take the newest
+ *             publication, post the offset, WAIT FOR THE REPLY (arbitrarily late), then hold (or release) the buffer that left the screen.
+ *   time    : the display's clock: `now` ticks 1..TEND (Q ticks per display period); in the LATCHED model the display applies the pending
+ *             offset at every tick with now % Q == LAM, atomically with the tick.
+ *   fw      : the firmware: processes the posted request at an arbitrary instant between the post and the reply (the reply cannot precede it).
+ * The scheduler is the only nondeterminism.  Invariants are checked after EVERY fiber step (not at one instant):
+ *   M1 core 0's draw buffer is neither the displayed buffer nor the one about to be displayed;      (the tear)
+ *   M2 core 0's draw buffer is not in core 2's busy set;                                             (ownership)
+ *   M3 core 0's draw buffer is neither closing nor published-and-unconsumed;
+ *   M4 the displayed buffer and the pending buffer are in core 2's busy set;                         (a release never frees a buffer the display shows)
+ *   M5 the displayed (and the pending) buffer still holds what it was published with.               (a shown buffer is not overwritten)
+ *   L  liveness: the run ends with core 2 done.
+ * STATEFUL: at every decision with two or more options, the abstract state (the world, each fiber's registers and live stack bytes) is hashed;
+ * a state already visited is not explored again.  The search is therefore EXHAUSTIVE over the reachable abstract states of the bound, and
+ * the count printed is states, not schedules.  `reuse` counts visited states in which core 0 has re-drawn into a buffer that had been
+ * published before (the property rev 1's bound lacked: Gate 2 C1); `cdrop` those in which a cut found no free buffer.
+ * Compile-time: NBUF, HOLDR (0: H0 release at the reply; 1: H1 hold until reply + Q), LATCHED (0: O1 applied at once, 1: O2 latched),
+ * Q, LAM, FIELDS (F), TARGETS (V), mutants MUT_*.   Run: ./x [random_runs [seed]]   (no argument: exhaustive)
  */
 #define _GNU_SOURCE
 #include <stdio.h>
@@ -20,190 +31,307 @@
 #ifndef NBUF
 #define NBUF 4
 #endif
-#ifndef HOLD_VS
-#define HOLD_VS 1
+#ifndef HOLDR
+#define HOLDR 1
 #endif
 #ifndef LATCHED
 #define LATCHED 1
 #endif
+#ifndef Q
+#define Q 2
+#endif
+#ifndef LAM
+#define LAM 1
+#endif
 #ifndef FIELDS
-#define FIELDS 2
+#define FIELDS 4
 #endif
-#ifndef VSYNCS
-#define VSYNCS 2
+#ifndef TARGETS
+#define TARGETS 3
 #endif
+#define TEND (TARGETS * Q + Q)
+#define STACK 4096
 
-typedef struct { co_t ctx; char stack[65536] __attribute__((aligned(16))); int done; int blocked_on_vs; } fiber_t;
-static fiber_t fib[3];
+enum { IDLE = 0, POSTED = 1, PROCESSED = 2 };
+typedef struct { co_t ctx; char stack[STACK] __attribute__((aligned(16))); int done; } fiber_t;
+static fiber_t fib[4];
 static co_t sched;
 static int cur;
 
-/* the shared world */
-static fc_pub_t P; static fc_back_t B;
-static fc0_t c0; static fc2_t s2;
-static int tok[FC_MAXBUF];          /* content token of each buffer (0 = blank) */
-static int pubtok[FC_MAXBUF];       /* the token a buffer carried when published */
-static int vs;                      /* vsync counter (the display fiber advances it) */
-static int scr;                     /* the buffer the display is scanning */
-static int req_pending, req_idx;    /* latched request */
+static struct {
+    fc_pub_t P; fc_back_t B; fc0_t c0; fc2_t s2;
+    int tok[FC_MAXBUF], pubtok[FC_MAXBUF], ever[FC_MAXBUF];
+    int now, disp, pend;
+    int req_state, req_idx, S2, ti;
+    int wait2, wait_reply;
+    int reuse, cdrop_seen, core2_done;
+} W;
 static long violations; static const char *vmsg;
-
-static char dbg[200]; static void fail(const char *m) { if (!violations) { vmsg = m; snprintf(dbg,sizeof dbg,"d=%u scr=%d busy=%x head=%llu tail=%llu vs=%d", c0.d, scr, s2.busy, (unsigned long long)c0.head, (unsigned long long)s2.tail, vs); } violations++; }
+static void fail(const char *m) { if (!violations) vmsg = m; violations++; }
 
 void fc_yield_hook(void) { co_switch(&fib[cur].ctx, &sched); }
-
-static void apply_offset(int idx)
-{
-    if (tok[idx] != pubtok[idx]) fail("I3: shown buffer was overwritten after publication");
-    scr = idx;
-}
 
 static void core0(void)
 {
     int n;
     for (n = 1; n <= FIELDS; n++) {
+        FC_YIELD(); W.tok[W.c0.d] = n;                      /* the first rows of the field */
+        FC_YIELD(); W.tok[W.c0.d] = n;                      /* ... the draw goes on until the next cut */
         FC_YIELD();
-        if ((int)c0.d == scr) fail("I1: core 0 draws into the buffer being scanned out");
-        if ((s2.busy >> c0.d) & 1u) fail("I2: core 0 draws into a buffer core 2 holds");
-        tok[c0.d] = n;
-        if (fc0_cut(&c0, &P, &B)) { pubtok[c0.closing[0]] = n; }
-        fc0_publish(&c0, &P, 0);
+        {
+            uint32_t old = W.c0.d;
+            if (fc0_cut(&W.c0, &W.P, &W.B)) {
+                W.pubtok[old] = W.tok[old];
+                if (W.ever[W.c0.d]) { if (W.reuse < 2) W.reuse++; }
+                W.ever[old] = 1;
+            } else { if (W.cdrop_seen < 2) W.cdrop_seen++; }
+        }
+        fc0_publish(&W.c0, &W.P, 0);
     }
     fib[0].done = 1;
 }
 
 static void core2(void)
 {
-    int k, i, S = 0, nh = 0, held[4], until[4];
-    for (k = 1; k <= VSYNCS; k++) {
-        fib[2].blocked_on_vs = k;               /* wait for vsync k */
-        FC_YIELD();
-        for (i = 0; i < nh; ) {                  /* release every EXPIRED hold, and only those */
-#ifdef MUT_REL_ALL
-            if (1) {                                 /* MUTANT: every hold released at the next take, expired or not */
-#else
-            if (vs >= until[i]) {
-#endif
-                fc2_release(&s2, &B, held[i]); held[i] = held[nh - 1]; until[i] = until[nh - 1]; nh--; }
-            else i++;
+    int k;
+    for (k = 1; k <= TARGETS; k++) {
+        for (;;) {
+            uint64_t thr = (uint64_t)k * Q, e = fc2_next_due(&W.s2);
+            if (e < thr) thr = e;
+            W.wait2 = (int)thr;                              /* blocked until the target or the earliest hold expiry */
+            FC_YIELD();
+            W.wait2 = 0;
+            fc2_release_due(&W.s2, &W.B, (uint64_t)W.now);
+            if (W.now >= k * Q) break;
         }
         {
-            int vs_post;
 #ifdef MUT_BUSY_LATE
-            uint32_t idx = fc2_take_read(&s2, &P);            /* MUTANT: the request is posted BEFORE the reservation is stored */
+            uint32_t idx = fc2_take_read(&W.s2, &W.P);            /* MUTANT: the request is posted BEFORE the reservation is stored (an equivalent mutant) */
             if (idx != FC_NONE) {
                 FC_YIELD();
-                vs_post = vs;
-                if (LATCHED) { req_pending = 1; req_idx = idx; } else { apply_offset(idx); }
-                fc2_commit(&s2, &B);
-#else
-            uint32_t idx = fc2_take(&s2, &P, &B);
-            if (idx != FC_NONE) {
-                FC_YIELD();
-                vs_post = vs;
-                if (LATCHED) { req_pending = 1; req_idx = idx; } else { apply_offset(idx); }
-#endif
-                FC_YIELD();                      /* the reply */
-                if (HOLD_VS == 0) { fc2_release(&s2, &B, S); }
-                else { held[nh] = S; until[nh] = vs_post + HOLD_VS; nh++; }
-                S = idx;
+                W.ti = W.now; W.req_idx = (int)idx; W.req_state = POSTED;
+                fc2_commit(&W.s2, &W.B);
             }
+            if (idx != FC_NONE) {
+                int tr, old;
+                W.wait_reply = 1; FC_YIELD(); W.wait_reply = 0;
+                tr = W.now; W.req_state = IDLE;
+                old = W.S2; W.S2 = (int)idx;
+#if HOLDR == 0
+                fc2_release(&W.s2, &W.B, (uint32_t)old);
+#else
+                fc2_hold(&W.s2, (uint32_t)old, (uint64_t)(tr + Q));
+#endif
+            }
+#else
+            uint32_t idx = fc2_take(&W.s2, &W.P, &W.B);
+            if (idx != FC_NONE) {
+                int tr, old;
+                FC_YIELD();
+                W.ti = W.now; W.req_idx = (int)idx; W.req_state = POSTED;
+                W.wait_reply = 1; FC_YIELD(); W.wait_reply = 0;       /* the reply: after the firmware processed the request */
+                tr = W.now; W.req_state = IDLE;
+                old = W.S2; W.S2 = (int)idx;
+#if HOLDR == 0
+                fc2_release(&W.s2, &W.B, (uint32_t)old);              /* H0: released at the reply */
+#else
+#ifdef MUT_HOLD_ISSUE
+                fc2_hold(&W.s2, (uint32_t)old, (uint64_t)(W.ti + Q)); /* MUTANT (rev 1's anchor): the hold runs from the ISSUE, not the reply */
+#else
+                fc2_hold(&W.s2, (uint32_t)old, (uint64_t)(tr + Q));   /* H1: one display period after the reply */
+#endif
+#endif
+            }
+#endif
         }
     }
-    fib[2].blocked_on_vs = 0;
-    fib[2].done = 1;
+    W.core2_done = 1; fib[2].done = 1;
 }
 
-static void display(void)
+static void timer(void)
 {
-    int k;
-    for (k = 1; k <= VSYNCS; k++) {
+    int t;
+    for (t = 1; t <= TEND; t++) {
         FC_YIELD();
-        vs++;
-        if (req_pending) { apply_offset(req_idx); req_pending = 0; }
-        FC_YIELD();                              /* a scan-out step: the buffer on the screen is read */
+        W.now++;
+#if LATCHED
+        if (W.now % Q == LAM && W.pend >= 0) { W.disp = W.pend; W.pend = -1; }
+#endif
     }
     fib[1].done = 1;
 }
 
-static void trampoline(void) { int i = cur; if (i == 0) core0(); else if (i == 1) display(); else core2(); co_switch(&fib[i].ctx, &sched); }
+static void firmware(void)
+{
+    for (;;) {
+        FC_YIELD();                                              /* blocked until a request is posted (or core 2 is done) */
+        if (W.req_state != POSTED) break;
+#if LATCHED
+        W.pend = W.req_idx;
+#else
+        W.disp = W.req_idx;
+#endif
+        W.req_state = PROCESSED;
+    }
+    fib[3].done = 1;
+}
+
+static void trampoline(void) { int i = cur; if (i == 0) core0(); else if (i == 1) timer(); else if (i == 2) core2(); else firmware(); co_switch(&fib[i].ctx, &sched); }
+
+static int in_busy(int b) { return (W.s2.busy >> b) & 1; }
+static void monitor(void)
+{
+    uint32_t i; uint64_t h; int d = (int)W.c0.d;
+    if (violations) return;
+    if (d == W.disp || (W.pend >= 0 && d == W.pend)) fail("M1: core 0 draws into the buffer being scanned out (or about to be)");
+    else if (in_busy(d)) fail("M2: core 0 draws into a buffer core 2 holds");
+    else {
+        for (i = 0; i < W.c0.nclosing; i++) if ((int)W.c0.closing[i] == d) fail("M3: core 0 draws into a closing buffer");
+        for (h = W.s2.tail; h < W.c0.head; h++) if ((int)W.P.slot_idx[h % FC_Q] == d) fail("M3: core 0 draws into a published, unconsumed buffer");
+    }
+    if (!in_busy(W.disp)) fail("M4: the displayed buffer is not in core 2's busy set (released while shown)");
+    else if (W.pend >= 0 && !in_busy(W.pend)) fail("M4: the pending buffer is not in core 2's busy set");
+    if (W.tok[W.disp] != W.pubtok[W.disp]) fail("M5: the displayed buffer was overwritten after publication");
+    else if (W.pend >= 0 && W.tok[W.pend] != W.pubtok[W.pend]) fail("M5: the pending buffer was overwritten after publication");
+}
 
 static void reset(void)
 {
-    memset(&P, 0, sizeof P); memset(&B, 0, sizeof B); memset(&c0, 0, sizeof c0); memset(&s2, 0, sizeof s2);
-    memset(tok, 0, sizeof tok); memset(pubtok, 0, sizeof pubtok);
-    vs = 0; scr = 0; req_pending = 0; req_idx = 0;
-    c0.nbuf = NBUF; s2.nbuf = NBUF; c0.d = 1; s2.busy = 1u;   /* buffer 0 is on the screen from boot: the cell says so before either core runs */
+    int i;
+    memset(&W, 0, sizeof W);
+    W.c0.nbuf = NBUF; W.s2.nbuf = NBUF; W.c0.d = 1; W.s2.busy = 1u;   /* buffer 0 is on the screen from boot */
+    W.disp = 0; W.pend = -1; W.S2 = 0; W.ever[0] = 1;
 #ifdef MUT_SPLIT_WORD
-    atomic_store(&B.tail, 0); atomic_store(&B.busy, 1u);
+    atomic_store(&W.B.tail, 0); atomic_store(&W.B.busy, 1u);
 #else
-    atomic_store(&B.back, fc_pack(0, 1u));
+    atomic_store(&W.B.back, fc_pack(0, 1u));
 #endif
-    for (int i = 0; i < 3; i++) {
-        fib[i].done = 0; fib[i].blocked_on_vs = 0;
-        memset(&fib[i].ctx, 0, sizeof fib[i].ctx);
-        fib[i].ctx.sp = (uint64_t)(fib[i].stack + sizeof fib[i].stack - 64);
-        fib[i].ctx.r[11] = (uint64_t)trampoline;          /* x30: the first switch 'returns' into trampoline */
+    for (i = 0; i < 4; i++) {
+        memset(&fib[i], 0, sizeof fib[i]);
+        fib[i].ctx.sp = (uint64_t)(fib[i].stack + STACK - 64);
+        fib[i].ctx.r[11] = (uint64_t)trampoline;
     }
 }
 
-#define MAXDEPTH 400
-static int choice[MAXDEPTH], nopt[MAXDEPTH]; static int depth;
-static unsigned long long runs;
-
-/* one run following 'choice' as far as it goes (the rest: first runnable). Returns the depth reached. */
-static int run_once(int randomize, unsigned *seed)
+static int runnable(int i)
 {
-    int d = 0;
+    if (fib[i].done) return 0;
+    if (i == 2) { if (W.wait_reply && W.req_state != PROCESSED) return 0; if (W.wait2 && W.now < W.wait2) return 0; return 1; }
+    if (i == 3) return W.req_state == POSTED || W.core2_done;
+    return 1;
+}
+
+/* ---- the state hash: the world, each fiber's saved registers and live stack bytes ---- */
+static inline uint64_t mix(uint64_t h, uint64_t v) { h ^= v + 0x9E3779B97F4A7C15ull + (h << 6) + (h >> 2); h *= 0xFF51AFD7ED558CCDull; h ^= h >> 32; return h; }
+static uint64_t state_hash(void)
+{
+    uint64_t h = 0x1234567ull; uint32_t i; int j;
+    h = mix(h, atomic_load(&W.P.head)); h = mix(h, W.c0.head); h = mix(h, W.c0.d); h = mix(h, W.c0.nclosing);
+    for (i = 0; i < W.c0.nclosing; i++) h = mix(h, W.c0.closing[i]);
+    for (i = 0; i < FC_Q; i++) h = mix(h, W.P.slot_idx[i]);
+#ifdef MUT_SPLIT_WORD
+    h = mix(h, atomic_load(&W.B.tail)); h = mix(h, atomic_load(&W.B.busy));
+#else
+    h = mix(h, atomic_load(&W.B.back));
+#endif
+    h = mix(h, W.s2.tail); h = mix(h, W.s2.busy); h = mix(h, W.s2.nheld);
+    for (i = 0; i < W.s2.nheld; i++) { h = mix(h, W.s2.held_idx[i]); h = mix(h, W.s2.held_until[i]); }
+    for (j = 0; j < (int)FC_MAXBUF; j++) { h = mix(h, (uint64_t)W.tok[j]); h = mix(h, (uint64_t)W.pubtok[j]); h = mix(h, (uint64_t)W.ever[j]); }
+    h = mix(h, (uint64_t)W.now); h = mix(h, (uint64_t)W.disp); h = mix(h, (uint64_t)(W.pend + 1)); h = mix(h, (uint64_t)W.req_state);
+    h = mix(h, (uint64_t)W.req_idx); h = mix(h, (uint64_t)W.S2); h = mix(h, (uint64_t)W.ti); h = mix(h, (uint64_t)W.wait2); h = mix(h, (uint64_t)W.wait_reply);
+    h = mix(h, (uint64_t)W.reuse); h = mix(h, (uint64_t)W.cdrop_seen);
+    for (j = 0; j < 4; j++) {
+        h = mix(h, (uint64_t)fib[j].done);
+        if (!fib[j].done) {
+            const uint64_t *p = (const uint64_t *)&fib[j].ctx; int w;
+            for (w = 0; w < 15; w++) h = mix(h, p[w]);                 /* x19-x30 (12 slots), the x30 slot, sp */
+            {
+                uintptr_t lo = (uintptr_t)fib[j].ctx.sp, hi = (uintptr_t)(fib[j].stack + STACK - 64);
+                for (; lo < hi; lo += 8) h = mix(h, *(const uint64_t *)lo);
+            }
+        }
+    }
+    return h ? h : 1;
+}
+
+/* ---- the visited set (open addressing, 64-bit hashes) ---- */
+static uint64_t *vis; static uint64_t vmask, vcount;
+static int visit_new(uint64_t h)       /* 1 if h was not present (and is now), 0 if it was */
+{
+    uint64_t i = h & vmask;
+    while (vis[i]) { if (vis[i] == h) return 0; i = (i + 1) & vmask; }
+    vis[i] = h; vcount++;
+    if (vcount * 10 > (vmask + 1) * 7) { fprintf(stderr, "visited set over 70%% full: raise VBITS\n"); exit(3); }
+    return 1;
+}
+
+#define MAXDEPTH 4000
+static int choice[MAXDEPTH], nopt[MAXDEPTH]; static int depth;
+static unsigned long long runs, states, st_reuse, st_cdrop, maxd; static long vruns;
+static const char *firstmsg;
+
+/* one run: follow choice[0..depth-1], then extend with option 0, hashing each new decision. Returns the depth of the last recorded decision + 1
+ * (negated when the run was cut short by a state already visited). */
+static int run_once(int randomize, unsigned *seed, int stateful)
+{
+    int d = 0, i;
     reset(); violations = 0; vmsg = NULL;
     for (;;) {
-        int opts[3], n = 0, i;
-        for (i = 0; i < 3; i++) {
-            if (fib[i].done) continue;
-            if (i == 2 && fib[2].blocked_on_vs && vs < fib[2].blocked_on_vs) continue;     /* core 2 waits for its vsync */
-            opts[n++] = i;
-        }
+        int opts[4], n = 0;
+        monitor();
+        if (violations) break;
+        if (fib[2].done && !fib[3].done && W.req_state != POSTED) fib[3].done = 1;
+        for (i = 0; i < 4; i++) if (runnable(i)) opts[n++] = i;
         if (n == 0) break;
         {
             int pick;
             if (randomize) pick = rand_r(seed) % n;
             else if (d < depth) pick = choice[d] < n ? choice[d] : 0;
-            else pick = 0;
-            if (!randomize) { choice[d] = pick; nopt[d] = n; }
+            else {
+                pick = 0;
+                if (stateful && n >= 2) {
+                    uint64_t h = state_hash();
+                    if (!visit_new(h)) { nopt[d] = 0; choice[d] = 0; d++; return -d; }          /* pruned: a state already explored */
+                    states++; if (W.reuse) st_reuse++; if (W.cdrop_seen) st_cdrop++;
+                }
+            }
+            if (!randomize && d >= depth) { choice[d] = pick; nopt[d] = n; }
             cur = opts[pick];
         }
         co_switch(&sched, &fib[cur].ctx);
         d++;
         if (d >= MAXDEPTH) { fprintf(stderr, "depth exceeded\n"); exit(2); }
     }
+    if (!violations && !W.core2_done) fail("L: the run ended with core 2 not done (liveness)");
     return d;
 }
 
 int main(int argc, char **argv)
 {
-    long total_viol = 0; unsigned long long maxruns = argc > 1 ? strtoull(argv[1], 0, 10) : 0; /* 0 = exhaustive */
-    unsigned seed = argc > 2 ? (unsigned)atoi(argv[2]) : 1;
-    const char *first = NULL; long fdrops = 0, reps = 0, fl = 0;
-    printf("# NBUF=%d HOLD_VS=%d LATCHED=%d FIELDS=%d VSYNCS=%d %s\n", NBUF, HOLD_VS, LATCHED, FIELDS, VSYNCS, maxruns ? "random" : "exhaustive");
+    unsigned long long maxruns = argc > 1 ? strtoull(argv[1], 0, 10) : 0; unsigned seed = argc > 2 ? (unsigned)atoi(argv[2]) : 1;
+    int vbits = 26;
+#ifdef VBITS
+    vbits = VBITS;
+#endif
+    printf("# NBUF=%d HOLDR=%d LATCHED=%d Q=%d LAM=%d FIELDS=%d TARGETS=%d TEND=%d %s\n", NBUF, HOLDR, LATCHED, Q, LAM, FIELDS, TARGETS, TEND, maxruns ? "random" : "exhaustive (stateful)");
     if (maxruns) {
-        unsigned long long r;
-        for (r = 0; r < maxruns; r++) {
-            run_once(1, &seed); runs++;
-            if (violations) { total_viol++; if (!first) first = vmsg; }
-            fdrops += (long)c0.fdrop; reps += (long)s2.frep;
-        }
+        unsigned long long r; long viol = 0;
+        for (r = 0; r < maxruns; r++) { run_once(1, &seed, 0); runs++; if (violations) { viol++; if (!firstmsg) firstmsg = vmsg; } }
+        printf("runs=%llu violating=%ld first=\"%s\"\n", runs, viol, firstmsg ? firstmsg : "-");
+        return viol ? 1 : 0;
     } else {
         int d;
+        vmask = (1ull << vbits) - 1; vis = calloc(vmask + 1, sizeof *vis);
         depth = 0;
         for (;;) {
-            d = run_once(0, NULL); runs++;
-            if (violations) { total_viol++; if (!first) first = vmsg; }
-            fdrops += (long)c0.fdrop; reps += (long)s2.frep; (void)fl;
-            /* backtrack: advance the deepest choice that has another option */
+            d = run_once(0, NULL, 1); runs++;
+            if (violations) { vruns++; if (!firstmsg) firstmsg = vmsg; }
+            if (d < 0) d = -d;
+            if ((unsigned long long)d > maxd) maxd = (unsigned long long)d;
             for (d = d - 1; d >= 0; d--) { if (choice[d] + 1 < nopt[d]) { choice[d]++; depth = d + 1; break; } }
             if (d < 0) break;
         }
+        printf("states=%llu runs=%llu violating_runs=%ld first=\"%s\" reuse_states=%llu cdrop_states=%llu max_depth=%llu\n", states, runs, vruns, firstmsg ? firstmsg : "-", st_reuse, st_cdrop, maxd);
+        return vruns ? 1 : 0;
     }
-    printf("[%s] schedules=%llu violating=%ld first=\"%s\" (sum core0 drops=%ld, core2 repeats=%ld over all schedules)\n", dbg, runs, total_viol, first ? first : "-", fdrops, reps);
-    return total_viol ? 1 : 0;
 }

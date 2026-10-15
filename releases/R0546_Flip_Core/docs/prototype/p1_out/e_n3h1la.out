@@ -1,2 +1,0 @@
-# NBUF=3 HOLD_VS=1 LATCHED=1 FIELDS=2 VSYNCS=2 exhaustive
-[] schedules=6896574 violating=0 first="-" (sum core0 drops=5940402, core2 repeats=6524022 over all schedules)

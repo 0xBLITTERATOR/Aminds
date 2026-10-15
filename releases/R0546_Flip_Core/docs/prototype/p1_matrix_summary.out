@@ -1,54 +1,111 @@
---- e_n3h0im.out
-# NBUF=3 HOLD_VS=0 LATCHED=0 FIELDS=2 VSYNCS=2 exhaustive
-[] schedules=14514752 violating=0 first="-" (sum core0 drops=5305848, core2 repeats=9337844 over all schedules)
---- e_n3h0la.out
-# NBUF=3 HOLD_VS=0 LATCHED=1 FIELDS=2 VSYNCS=2 exhaustive
-[] schedules=14514752 violating=0 first="-" (sum core0 drops=5305848, core2 repeats=9337844 over all schedules)
---- e_n3h1la.out
-# NBUF=3 HOLD_VS=1 LATCHED=1 FIELDS=2 VSYNCS=2 exhaustive
-[] schedules=6896574 violating=0 first="-" (sum core0 drops=5940402, core2 repeats=6524022 over all schedules)
---- e_n4h0im.out
-# NBUF=4 HOLD_VS=0 LATCHED=0 FIELDS=2 VSYNCS=2 exhaustive
-[] schedules=52259002 violating=0 first="-" (sum core0 drops=0, core2 repeats=17632940 over all schedules)
---- e_n4h0la.out
-# NBUF=4 HOLD_VS=0 LATCHED=1 FIELDS=2 VSYNCS=2 exhaustive
-[] schedules=52259002 violating=0 first="-" (sum core0 drops=0, core2 repeats=17632940 over all schedules)
---- e_n4h1im.out
-# NBUF=4 HOLD_VS=1 LATCHED=0 FIELDS=2 VSYNCS=2 exhaustive
-[] schedules=33695624 violating=0 first="-" (sum core0 drops=0, core2 repeats=12011334 over all schedules)
---- e_n4h1la.out
-# NBUF=4 HOLD_VS=1 LATCHED=1 FIELDS=2 VSYNCS=2 exhaustive
-[] schedules=33695624 violating=0 first="-" (sum core0 drops=0, core2 repeats=12011334 over all schedules)
---- m_MUT_BUSY_LATE.out
-# NBUF=4 HOLD_VS=1 LATCHED=1 FIELDS=8 VSYNCS=8 random
-[] schedules=5000000 violating=0 first="-" (sum core0 drops=21991524, core2 repeats=24805329 over all schedules)
---- m_MUT_NO_UNCONSUMED.out
-# NBUF=4 HOLD_VS=1 LATCHED=1 FIELDS=8 VSYNCS=8 random
-[d=1 scr=0 busy=3 head=2 tail=1 vs=3] schedules=5000000 violating=4106973 first="I2: core 0 draws into a buffer core 2 holds" (sum core0 drops=3233123, core2 repeats=20129550 over all schedules)
---- m_MUT_REL_ALL.out
-# NBUF=4 HOLD_VS=1 LATCHED=1 FIELDS=8 VSYNCS=8 random
-[d=1 scr=1 busy=c head=4 tail=3 vs=8] schedules=5000000 violating=1342980 first="I1: core 0 draws into the buffer being scanned out" (sum core0 drops=18889619, core2 repeats=22370374 over all schedules)
---- m_MUT_SPLIT_WORD.out
-# NBUF=4 HOLD_VS=1 LATCHED=1 FIELDS=8 VSYNCS=8 random
-[d=1 scr=0 busy=3 head=2 tail=1 vs=6] schedules=5000000 violating=3412442 first="I2: core 0 draws into a buffer core 2 holds" (sum core0 drops=17385480, core2 repeats=21914839 over all schedules)
---- r_n3h0im.out
-# NBUF=3 HOLD_VS=0 LATCHED=0 FIELDS=8 VSYNCS=8 random
-[] schedules=5000000 violating=0 first="-" (sum core0 drops=28132899, core2 repeats=28346557 over all schedules)
---- r_n3h0la.out
-# NBUF=3 HOLD_VS=0 LATCHED=1 FIELDS=8 VSYNCS=8 random
-[d=1 scr=1 busy=4 head=3 tail=2 vs=8] schedules=5000000 violating=1116476 first="I1: core 0 draws into the buffer being scanned out" (sum core0 drops=28132899, core2 repeats=28346557 over all schedules)
---- r_n3h1la.out
-# NBUF=3 HOLD_VS=1 LATCHED=1 FIELDS=8 VSYNCS=8 random
-[] schedules=5000000 violating=0 first="-" (sum core0 drops=30755730, core2 repeats=30845917 over all schedules)
---- r_n4h0im.out
-# NBUF=4 HOLD_VS=0 LATCHED=0 FIELDS=8 VSYNCS=8 random
-[] schedules=5000000 violating=0 first="-" (sum core0 drops=17068469, core2 repeats=22380856 over all schedules)
---- r_n4h0la.out
-# NBUF=4 HOLD_VS=0 LATCHED=1 FIELDS=8 VSYNCS=8 random
-[d=1 scr=1 busy=8 head=5 tail=3 vs=6] schedules=5000000 violating=1747463 first="I1: core 0 draws into the buffer being scanned out" (sum core0 drops=17068469, core2 repeats=22380856 over all schedules)
---- r_n4h1im.out
-# NBUF=4 HOLD_VS=1 LATCHED=0 FIELDS=8 VSYNCS=8 random
-[] schedules=5000000 violating=0 first="-" (sum core0 drops=22620328, core2 repeats=25243903 over all schedules)
---- r_n4h1la.out
-# NBUF=4 HOLD_VS=1 LATCHED=1 FIELDS=8 VSYNCS=8 random
-[] schedules=5000000 violating=0 first="-" (sum core0 drops=22620328, core2 repeats=25243903 over all schedules)
+--- e_n3_h0_o1.out
+# NBUF=3 HOLDR=0 LATCHED=0 Q=2 LAM=1 FIELDS=5 TARGETS=4 TEND=10 exhaustive (stateful)
+states=43066 runs=69057 violating_runs=0 first="-" reuse_states=29989 cdrop_states=34354 max_depth=71
+--- e_n3_h1_o2.out
+# NBUF=3 HOLDR=1 LATCHED=1 Q=2 LAM=1 FIELDS=5 TARGETS=4 TEND=10 exhaustive (stateful)
+states=62304 runs=97695 violating_runs=0 first="-" reuse_states=32380 cdrop_states=49337 max_depth=69
+--- e_n4_h0_o1.out
+# NBUF=4 HOLDR=0 LATCHED=0 Q=2 LAM=1 FIELDS=5 TARGETS=4 TEND=10 exhaustive (stateful)
+states=135351 runs=214059 violating_runs=0 first="-" reuse_states=108225 cdrop_states=65175 max_depth=71
+--- e_n4_h1_o1.out
+# NBUF=4 HOLDR=1 LATCHED=0 Q=2 LAM=1 FIELDS=5 TARGETS=4 TEND=10 exhaustive (stateful)
+states=269649 runs=413919 violating_runs=0 first="-" reuse_states=193258 cdrop_states=146633 max_depth=71
+--- e_n4_h1_o2_lam0.out
+# NBUF=4 HOLDR=1 LATCHED=1 Q=2 LAM=0 FIELDS=5 TARGETS=4 TEND=10 exhaustive (stateful)
+states=335519 runs=516353 violating_runs=0 first="-" reuse_states=239374 cdrop_states=183735 max_depth=71
+--- e_n4_h1_o2.out
+# NBUF=4 HOLDR=1 LATCHED=1 Q=2 LAM=1 FIELDS=5 TARGETS=4 TEND=10 exhaustive (stateful)
+states=339677 runs=518853 violating_runs=0 first="-" reuse_states=242123 cdrop_states=185702 max_depth=71
+--- e_n5_h0_o1.out
+# NBUF=5 HOLDR=0 LATCHED=0 Q=2 LAM=1 FIELDS=6 TARGETS=5 TEND=12 exhaustive (stateful)
+states=961124 runs=1543553 violating_runs=0 first="-" reuse_states=872569 cdrop_states=254751 max_depth=86
+--- e_n5_h1_o1.out
+# NBUF=5 HOLDR=1 LATCHED=0 Q=2 LAM=1 FIELDS=6 TARGETS=5 TEND=12 exhaustive (stateful)
+states=3748113 runs=5764890 violating_runs=0 first="-" reuse_states=3303954 cdrop_states=1322068 max_depth=86
+--- e_n5_h1_o2_lam0.out
+# NBUF=5 HOLDR=1 LATCHED=1 Q=2 LAM=0 FIELDS=6 TARGETS=5 TEND=12 exhaustive (stateful)
+states=4783877 runs=7383527 violating_runs=0 first="-" reuse_states=4217532 cdrop_states=1701143 max_depth=86
+--- e_n5_h1_o2.out
+# NBUF=5 HOLDR=1 LATCHED=1 Q=2 LAM=1 FIELDS=6 TARGETS=5 TEND=12 exhaustive (stateful)
+states=4840574 runs=7413113 violating_runs=0 first="-" reuse_states=4266296 cdrop_states=1714324 max_depth=86
+--- m4_MUT_BUSY_LATE.out
+# NBUF=4 HOLDR=1 LATCHED=1 Q=2 LAM=1 FIELDS=5 TARGETS=4 TEND=10 exhaustive (stateful)
+states=361220 runs=575626 violating_runs=0 first="-" reuse_states=252454 cdrop_states=198013 max_depth=71
+--- m4_MUT_HOLD_ISSUE.out
+# NBUF=4 HOLDR=1 LATCHED=1 Q=2 LAM=1 FIELDS=5 TARGETS=4 TEND=10 exhaustive (stateful)
+states=185165 runs=288331 violating_runs=12450 first="M4: the displayed buffer is not in core 2's busy set (released while shown)" reuse_states=138050 cdrop_states=97424 max_depth=71
+--- m4_MUT_NO_UNCONSUMED.out
+# NBUF=4 HOLDR=1 LATCHED=1 Q=2 LAM=1 FIELDS=5 TARGETS=4 TEND=10 exhaustive (stateful)
+states=112900 runs=174781 violating_runs=11639 first="M3: core 0 draws into a published, unconsumed buffer" reuse_states=63484 cdrop_states=37065 max_depth=71
+--- m4_MUT_REL_ALL.out
+# NBUF=4 HOLDR=1 LATCHED=1 Q=2 LAM=1 FIELDS=5 TARGETS=4 TEND=10 exhaustive (stateful)
+states=148295 runs=232142 violating_runs=22278 first="M4: the displayed buffer is not in core 2's busy set (released while shown)" reuse_states=110955 cdrop_states=73805 max_depth=70
+--- m4_MUT_REL_EARLY.out
+# NBUF=4 HOLDR=1 LATCHED=1 Q=2 LAM=1 FIELDS=5 TARGETS=4 TEND=10 exhaustive (stateful)
+states=300014 runs=458863 violating_runs=10908 first="M4: the displayed buffer is not in core 2's busy set (released while shown)" reuse_states=214201 cdrop_states=162086 max_depth=70
+--- m4_MUT_SPLIT_WORD.out
+# NBUF=4 HOLDR=1 LATCHED=1 Q=2 LAM=1 FIELDS=5 TARGETS=4 TEND=10 exhaustive (stateful)
+states=662183 runs=1031826 violating_runs=82925 first="M2: core 0 draws into a buffer core 2 holds" reuse_states=431478 cdrop_states=395856 max_depth=83
+--- m5_MUT_BUSY_LATE.out
+# NBUF=5 HOLDR=1 LATCHED=1 Q=2 LAM=1 FIELDS=6 TARGETS=5 TEND=12 exhaustive (stateful)
+states=5083161 runs=8085068 violating_runs=0 first="-" reuse_states=4455791 cdrop_states=1827443 max_depth=86
+--- m5_MUT_HOLD_ISSUE.out
+# NBUF=5 HOLDR=1 LATCHED=1 Q=2 LAM=1 FIELDS=6 TARGETS=5 TEND=12 exhaustive (stateful)
+states=2470254 runs=3832688 violating_runs=212841 first="M4: the displayed buffer is not in core 2's busy set (released while shown)" reuse_states=2208724 cdrop_states=866652 max_depth=86
+--- m5_MUT_NO_UNCONSUMED.out
+# NBUF=5 HOLDR=1 LATCHED=1 Q=2 LAM=1 FIELDS=6 TARGETS=5 TEND=12 exhaustive (stateful)
+states=596674 runs=936994 violating_runs=68433 first="M3: core 0 draws into a published, unconsumed buffer" reuse_states=449780 cdrop_states=69372 max_depth=86
+--- m5_MUT_REL_ALL.out
+# NBUF=5 HOLDR=1 LATCHED=1 Q=2 LAM=1 FIELDS=6 TARGETS=5 TEND=12 exhaustive (stateful)
+states=1132333 runs=1798367 violating_runs=182693 first="M4: the displayed buffer is not in core 2's busy set (released while shown)" reuse_states=1000799 cdrop_states=315983 max_depth=85
+--- m5_MUT_REL_EARLY.out
+# NBUF=5 HOLDR=1 LATCHED=1 Q=2 LAM=1 FIELDS=6 TARGETS=5 TEND=12 exhaustive (stateful)
+states=3782042 runs=5807935 violating_runs=160300 first="M4: the displayed buffer is not in core 2's busy set (released while shown)" reuse_states=3313501 cdrop_states=1302358 max_depth=85
+--- m5_MUT_SPLIT_WORD.out
+# NBUF=5 HOLDR=1 LATCHED=1 Q=2 LAM=1 FIELDS=6 TARGETS=5 TEND=12 exhaustive (stateful)
+states=8764147 runs=13733412 violating_runs=915280 first="M2: core 0 draws into a buffer core 2 holds" reuse_states=7476279 cdrop_states=3313808 max_depth=101
+--- rm5_MUT_BUSY_LATE.out
+# NBUF=5 HOLDR=1 LATCHED=1 Q=3 LAM=2 FIELDS=8 TARGETS=8 TEND=27 random
+runs=5000000 violating=0 first="-"
+--- rm5_MUT_HOLD_ISSUE.out
+# NBUF=5 HOLDR=1 LATCHED=1 Q=3 LAM=2 FIELDS=8 TARGETS=8 TEND=27 random
+runs=5000000 violating=1699800 first="M4: the displayed buffer is not in core 2's busy set (released while shown)"
+--- rm5_MUT_NO_UNCONSUMED.out
+# NBUF=5 HOLDR=1 LATCHED=1 Q=3 LAM=2 FIELDS=8 TARGETS=8 TEND=27 random
+runs=5000000 violating=4950194 first="M3: core 0 draws into a published, unconsumed buffer"
+--- rm5_MUT_REL_ALL.out
+# NBUF=5 HOLDR=1 LATCHED=1 Q=3 LAM=2 FIELDS=8 TARGETS=8 TEND=27 random
+runs=5000000 violating=4984836 first="M4: the displayed buffer is not in core 2's busy set (released while shown)"
+--- rm5_MUT_REL_EARLY.out
+# NBUF=5 HOLDR=1 LATCHED=1 Q=3 LAM=2 FIELDS=8 TARGETS=8 TEND=27 random
+runs=5000000 violating=321494 first="M4: the displayed buffer is not in core 2's busy set (released while shown)"
+--- rm5_MUT_SPLIT_WORD.out
+# NBUF=5 HOLDR=1 LATCHED=1 Q=3 LAM=2 FIELDS=8 TARGETS=8 TEND=27 random
+runs=5000000 violating=3043583 first="M1: core 0 draws into the buffer being scanned out (or about to be)"
+--- r_n4_h0_o1.out
+# NBUF=4 HOLDR=0 LATCHED=0 Q=3 LAM=2 FIELDS=8 TARGETS=8 TEND=27 random
+runs=5000000 violating=0 first="-"
+--- r_n4_h1_o2.out
+# NBUF=4 HOLDR=1 LATCHED=1 Q=3 LAM=2 FIELDS=8 TARGETS=8 TEND=27 random
+runs=5000000 violating=0 first="-"
+--- r_n5_h0_o1.out
+# NBUF=5 HOLDR=0 LATCHED=0 Q=3 LAM=2 FIELDS=8 TARGETS=8 TEND=27 random
+runs=5000000 violating=0 first="-"
+--- r_n5_h1_o1.out
+# NBUF=5 HOLDR=1 LATCHED=0 Q=3 LAM=2 FIELDS=8 TARGETS=8 TEND=27 random
+runs=5000000 violating=0 first="-"
+--- r_n5_h1_o2.out
+# NBUF=5 HOLDR=1 LATCHED=1 Q=3 LAM=2 FIELDS=8 TARGETS=8 TEND=27 random
+runs=5000000 violating=0 first="-"
+--- ru_n4_h0_o2.out
+# NBUF=4 HOLDR=0 LATCHED=1 Q=3 LAM=2 FIELDS=8 TARGETS=8 TEND=27 random
+runs=5000000 violating=4997159 first="M4: the displayed buffer is not in core 2's busy set (released while shown)"
+--- ru_n5_h0_o2.out
+# NBUF=5 HOLDR=0 LATCHED=1 Q=3 LAM=2 FIELDS=8 TARGETS=8 TEND=27 random
+runs=5000000 violating=4998081 first="M4: the displayed buffer is not in core 2's busy set (released while shown)"
+--- u_n4_h0_o2.out
+# NBUF=4 HOLDR=0 LATCHED=1 Q=2 LAM=1 FIELDS=5 TARGETS=4 TEND=10 exhaustive (stateful)
+states=113113 runs=179717 violating_runs=22352 first="M4: the displayed buffer is not in core 2's busy set (released while shown)" reuse_states=87786 cdrop_states=55151 max_depth=71
+--- u_n5_h0_o2.out
+# NBUF=5 HOLDR=0 LATCHED=1 Q=2 LAM=1 FIELDS=6 TARGETS=5 TEND=12 exhaustive (stateful)
+states=822768 runs=1324774 violating_runs=163502 first="M4: the displayed buffer is not in core 2's busy set (released while shown)" reuse_states=738752 cdrop_states=222493 max_depth=86

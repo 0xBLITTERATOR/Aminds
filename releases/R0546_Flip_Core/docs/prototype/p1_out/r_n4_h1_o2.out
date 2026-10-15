@@ -1,0 +1,2 @@
+# NBUF=4 HOLDR=1 LATCHED=1 Q=3 LAM=2 FIELDS=8 TARGETS=8 TEND=27 random
+runs=5000000 violating=0 first="-"

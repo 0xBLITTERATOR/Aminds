@@ -56,21 +56,29 @@ static inline __attribute__((always_inline)) uint64_t fw_tag_vsync(void)
     return fw_now();
 }
 
+/* Revision 2 (Gate 2 attempt 1, B1): ONE definition of the hold - the buffer that left the screen is released AT EXPIRY, between targets, and the expiry
+ * runs from the REPLY: hold_mode 0 (H0, only if sitting (a) showed the offset applied at once) releases it at the reply; hold_mode 1 (H1) holds it until
+ * reply + one period + hold_margin_us.  The header (fc2_hold, fc2_release_due) is the same code the explorer exercises. */
 void smp_flip_worker_main(fc_shared_t *S)
 {
-    fc2_t s2 = { 0 };
-    uint64_t period = fw_freq() / 50u, next, held_until[4] = { 0 }; uint32_t held[4] = { 0 }, nh = 0, i, cur = 0;
-    s2.nbuf = S->ctl.nbuf; s2.busy = 1u;
-    next = fw_tag_vsync() + period + (uint64_t)S->ctl.phase_us * (fw_freq() / 1000000u);
+    fc2_t s2;
+    uint64_t freq = fw_freq(), period = freq / 50u, mf = freq / 1000000u, next; uint32_t cur = 0;
+    s2.tail = 0u; s2.busy = 1u; s2.nbuf = S->ctl.nbuf; s2.nheld = 0u; s2.fl = 0u; s2.fdrop = 0u; s2.frep = 0u;   /* explicit: a struct initialiser would call memset (F4 caught it) */
+    next = fw_tag_vsync() + period + (uint64_t)S->ctl.phase_us * mf;
     while (atomic_load_explicit(&S->ctl.stop, memory_order_acquire) == 0) {
-        uint32_t idx;
-        while ((int64_t)(fw_now() - next) < 0) { }
-        for (i = 0; i < nh; ) { if (fw_now() >= held_until[i]) { fc2_release(&s2, &S->back, held[i]); held[i] = held[nh-1]; held_until[i] = held_until[nh-1]; nh--; } else i++; }
+        uint32_t idx; uint64_t t;
+        for (;;) {                                               /* spin to the target; release the holds that fall due on the way */
+            t = fw_now();
+            if ((int64_t)(t - next) >= 0) break;
+            if (fc2_next_due(&s2) <= t) (void)fc2_release_due(&s2, &S->back, t);
+        }
+        (void)fc2_release_due(&s2, &S->back, t);
         idx = fc2_take(&s2, &S->pub, &S->back);
         if (idx != FC_NONE) {
-            uint64_t t_issue = fw_now();
             (void)fw_set_offset(idx * S->ctl.height);
-            held[nh] = cur; held_until[nh] = t_issue + period + (uint64_t)S->ctl.hold_us * (fw_freq() / 1000000u); nh++;
+            t = fw_now();                                        /* the reply */
+            if (S->ctl.hold_mode == 0u) fc2_release(&s2, &S->back, cur);
+            else fc2_hold(&s2, cur, t + period + (uint64_t)S->ctl.hold_margin_us * mf);
             cur = idx;
             atomic_store_explicit(&S->stat.fl, s2.fl + 1u, memory_order_release); s2.fl++;
         }

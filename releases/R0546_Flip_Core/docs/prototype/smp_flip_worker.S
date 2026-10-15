@@ -1,6 +1,6 @@
 /*
  * smp_flip_worker.S - R0546 Gate 1 PROTOTYPE (non-normative). Entered from smp_idle on core 2 only, late area in x26 and stack index in x22.
- *   fw_entry   paints the stack slice above the canary, loads the descriptor's one word, then polls the start flag with ldar + yield:
+ *   fw_entry   paints the stack slice above the canary, then (revision 2) reloads the descriptor's one word on every pass and polls the start flag with ldar + yield:
  *              NO exclusive instruction, NO wfe (so ADR-0081 D4 rule 7's whole-image clause and rule 8 are untouched).
  *   fw_run     the one bl: smp_flip_worker_main(shared). It returns after the stop word; the loop then polls forever (no exit).
  */
@@ -28,11 +28,13 @@ fw_paint:
 fw_ctx:
     adrp    x9, g_flip_ctx
     add     x9, x9, :lo12:g_flip_ctx
-    ldr     x19, [x9, #0]                       /* the shared block */
 fw_wait:
+    ldr     x19, [x9, #0]                       /* the descriptor word, RELOADED on every pass (Gate 2 C2): core 0 fills it before the release of the secondaries, */
+    cbz     x19, .Lfw_pause                     /* but a zero is never dereferenced: until it is non-zero this core only yields */
     add     x2, x19, #FW_CTL_OFF                /* &ctl.start */
     ldar    x1, [x2]                            /* ctl.start (acquire) */
     cbnz    x1, fw_run
+.Lfw_pause:
     yield
     b       fw_wait
 fw_run:
