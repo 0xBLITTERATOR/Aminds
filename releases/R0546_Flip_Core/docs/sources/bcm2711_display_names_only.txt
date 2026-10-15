@@ -1,0 +1,41 @@
+# BCM2711 ARM Peripherals (Raspberry Pi Ltd), https://datasheets.raspberrypi.com/bcm2711/bcm2711-peripherals.pdf, 1,329,416 bytes, sha256 d6e16ea089a1716e80621f99a26e130a2379f0a81d945dc22e4f80dc49dcdc78 (the file R0440 pinned; downloaded again 2026-10-15 and the hash recomputed). Not stored. Extracted with pdfminer under python3 -I (166 pages; '[[PAGE n]]' is the extractor index, the printed folio is the footer line that follows the page's text). Short verbatim cuts: the only places the display pipeline is named.
+# Cut 1: 6.2.3/6.2.4 the VideoCore peripheral interrupt table (the names only: HVS, Pixel Valve 0..4, HDMI 0/1, HDMI CEC); no register of the HVS or of a Pixel Valve is documented anywhere in this file (see bcm2711_sweep.out).
+
+DMA 0
+DMA 1
+#
+32
+33
+IRQ 32-47
+HDMI CEC
+HVS
+#
+48
+49
+...
+RPIVID
+SDC
+DSI 0
+Pixel Valve 2
+Camera 0
+Camera 1
+HDMI 0
+HDMI 1
+#
+50
+51
+...
+47
+SPI/BSC Slave
+DSI 1
+Pixel Valve 0
+Pixel Valve 1 & 4
+CPR
+59
+
+# Cut 2: the lines of the file that contain the string vsync (case-insensitive): the GPIO alternate-function names LCD_VSYNC of the DPI parallel display pins, not the HDMI output.
+LCD_VSYNC
+LCD_VSYNC
+
+# Cut 3: the only sentence about HDMI and the BSC masters.
+BSC7 masters are dedicated for use by the HDMI interfaces and should not be accessed by user programs.

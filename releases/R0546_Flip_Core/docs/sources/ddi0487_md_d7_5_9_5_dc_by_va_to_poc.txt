@@ -1,0 +1,31 @@
+# Arm Architecture Reference Manual for A-profile, DDI 0487 Issue M.d (S5), file DDI0487M_d_a-profile_architecture_reference_manual.pdf, sha256 80d589a4645feba6bdb9d77edfaf04d4394d5d5444a4c41f97cf4fdd20eee3d5 (recomputed 2026-10-15), held OUTSIDE the repository (Francesco: /home/francesco/aminds-sources/ddi0487/); extracted 2026-10-15 with pdfminer under python3 -I (R0546 Gate 0); short verbatim cuts, the document itself is never committed. "pdfminer page index n" is the extractor index; the printed folio of that page is the footer line that follows its text.
+# Cut: D7.5.9.5 Effects of instructions that operate by VA to the PoC, and Table D7-3 (printed D7-7660 / D7-7661; pdfminer page indexes 7659 and 7660).
+
+[pdfminer page index 7659]
+Effects of instructions that operate by VA to the PoC
+For Normal memory that is not Inner Write-Through or Inner Non-cacheable, Outer Write-Through or Outer
+Non-cacheable, cache maintenance instructions that operate by VA to the PoC affect the caches of other PEs in the
+shareability domain described by the shareability attributes of the VA supplied with the instruction.
+For Device memory or Normal memory that is Inner Write-Through or Inner Non-cacheable, Outer Write-Through or Outer
+Non-cacheable, these instructions affect the caches of all PEs in the Outer Shareable shareability domain of the PE on which
+the instructions are operating.
+In all cases, for any affected PE, these instructions affect all data and unified caches to the PoC. Table D7-3 shows the scope
+
+[pdfminer page index 7660]
+Non-shareable
+The PE executing the instruction
+Table D7-3 PEs affected by cache maintenance instructions to the PoC
+Effective to
+The PoC of the entire system
+The PoC of the entire system
+Inner Shareable
+Outer Shareable
+All PEs in the same Inner Shareable shareability domain as the PE executing the
+instruction
+All PEs in the same Outer Shareable shareability domain as the PE executing the
+instruction
+The PoC of the entire system
+Note
+It is IMPLEMENTATION DEFINED by the system whether the cache maintenance instructions have an effect on the caches of
+observers that are not PEs within the affected shareability domain to which the cache maintenance instructions apply.
+D7.5.9.6

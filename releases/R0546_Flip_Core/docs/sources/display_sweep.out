@@ -1,0 +1,50 @@
+datasheet sha256: d6e16ea089a1716e80621f99a26e130a2379f0a81d945dc22e4f80dc49dcdc78
+wiki      sha256: 1197d7f52ae2ce6b731bb1ea8e1fce93df4395983629994069e71d498160dd8b
+datasheet pages extracted: 166
+datasheet  HVS            1 line(s)
+datasheet  Pixel Valve    4 line(s)
+datasheet  PixelValve     0 line(s)
+datasheet  vsync          2 line(s)
+datasheet  vertical       1 line(s)
+datasheet  blanking       0 line(s)
+datasheet  scan-out       0 line(s)
+datasheet  scanout        0 line(s)
+datasheet  framebuffer    0 line(s)
+datasheet  frame buffer   0 line(s)
+datasheet  HDMI           7 line(s)
+datasheet  display        5 line(s)
+datasheet  PV_            0 line(s)
+datasheet  line counter   0 line(s)
+--- datasheet lines for HVS, Pixel Valve, vsync, vertical:
+6771:LCD_VSYNC
+7335:LCD_VSYNC
+7867:HVS
+7928:Pixel Valve 2
+7957:Pixel Valve 3
+7987:Pixel Valve 0
+7988:Pixel Valve 1 & 4
+8006:connected, with the vertically-aligned numbers inside the grey boxes indicating bit-positions within the registers.
+wiki       vsync              0 line(s)
+wiki       vblank             0 line(s)
+wiki       vertical sync      0 line(s)
+wiki       0x0004800e         0 line(s)
+wiki       4800e              0 line(s)
+wiki       Set virtual offset 1 line(s)
+wiki       Wait               4 line(s)
+wiki       pan                0 line(s)
+--- wiki 'Set virtual offset' section (the whole of what it says):
+#### Set virtual offset
+ * Tag: 0x00048009
+ * Request:
+   * Length: 8
+   * Value:
+     * u32: X in pixels
+     * u32: Y in pixels
+ * Response:
+   * Length: 8
+   * Value:
+     * u32: X in pixels
+     * u32: Y in pixels
+
+The response may not be the same as the request so it must be checked. May be the previous offset or 0 for unsupported.
+

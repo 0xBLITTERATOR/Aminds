@@ -1,0 +1,14 @@
+# Arm Architecture Reference Manual for A-profile, DDI 0487 Issue M.d (S5), file DDI0487M_d_a-profile_architecture_reference_manual.pdf, sha256 80d589a4645feba6bdb9d77edfaf04d4394d5d5444a4c41f97cf4fdd20eee3d5 (recomputed 2026-10-15), held OUTSIDE the repository (Francesco: /home/francesco/aminds-sources/ddi0487/); extracted 2026-10-15 with pdfminer under python3 -I (R0546 Gate 0); short verbatim cuts, the document itself is never committed. "pdfminer page index n" is the extractor index; the printed folio of that page is the footer line that follows its text.
+# Cuts: D12.1.1 the full set of Generic Timer components (pdfminer page index 7932) and D12.2.1 the physical counter (pdfminer page index 7936; printed D12-7937).
+
+[pdfminer page index 7932]
+The system counter
+This provides a uniform view of system time, see The system counter. Because this must be implemented
+A physical counter, which gives access to the count value of the system counter. “When
+
+[pdfminer page index 7936]
+D12.2.1
+The physical counter
+The PE includes a physical counter that contains the count value of the system counter. The CNTPCT_EL0 register holds
+the current physical counter value. This is defined as the pseudocode function PhysicalCountInt(). Reads of
+Reads of CNTPCT_EL0 can occur speculatively and out of order relative to other instructions executed on the same PE.
