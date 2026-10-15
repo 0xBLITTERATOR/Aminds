@@ -1,0 +1,14 @@
+--- a/src/hal/rpi4/CMakeLists.txt	2026-10-15 12:39:06.031476996 +0200
++++ b/src/hal/rpi4/CMakeLists.txt	2026-10-15 12:40:46.667889110 +0200
+@@ -788,6 +788,11 @@
+     # shipped image contains neither file.
+     target_sources(aminds_rpi4_boot PRIVATE smp_rpi4.c smp_entry.S)
+     set_source_files_properties(smp_rpi4.c PROPERTIES COMPILE_OPTIONS "-fno-lto")
++    if(AMINDS_FLIP_CORE AND NOT AMINDS_SMP_CORES)   # scratch only: a calibration-like image (no Denise worker, no machine)
++        add_compile_definitions(AM_FLIP_CORE=1)
++        target_sources(aminds_rpi4_boot PRIVATE smp_flip_worker.S smp_flip_ctx.c smp_flip_worker_main.c)
++        set_source_files_properties(smp_flip_worker_main.c PROPERTIES COMPILE_OPTIONS "-fno-lto")
++    endif()
+ endif()
+ 
+ if(AMINDS_SMP_BARRIER)

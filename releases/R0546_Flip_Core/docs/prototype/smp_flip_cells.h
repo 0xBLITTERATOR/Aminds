@@ -1,5 +1,5 @@
 /*
- * smp_flip_cells.h - R0546 Gate 1 revision 3 PROTOTYPE (the board copy of fc_cells.h plus the shared block) (non-normative; the Gate 3 header is not this file).
+ * smp_flip_cells.h - R0546 Gate 1 revision 4 PROTOTYPE (the board copy of fc_cells.h plus the shared block) (non-normative; the Gate 3 header is not this file).
  * The single-writer publication cell and the buffer-ownership protocol of ADR-0084 D4, as ONE header used unchanged by the host explorer
  * (FC_YIELD = a switch point between two shared-memory accesses), the host threads test and, with FC_YIELD empty, the board prototype.
  *   pub  : writer core 0, reader core 2.  head (publications so far, release) and a ring of FC_Q slots {idx, stamp}.
@@ -160,10 +160,11 @@ static inline uint64_t fc2_next_due(const fc2_t *s)
 }
 #endif
 
-/* ---- the shared block (prototype, revision 3): one descriptor word locates it; each cell is its own 128-byte-aligned multiple of 128 bytes, one writer each ---- */
+/* ---- the shared block (prototype, revision 4): one descriptor word locates it; each cell is its own 128-byte-aligned multiple of 128 bytes, one writer each ---- */
 typedef struct fc_ctl {            /* writer: core 0 (config before start; start/stop release-stored); reader: core 2 */
     _Atomic uint64_t start, stop;
     uint32_t nbuf, height, hold_margin_us, phase_us, mode, health_ms, reanchor0, h_guard_us, l_late_us, win_ms;
+    uint32_t shown;               /* revision 4 (Gate 2 attempt 3, N2): the buffer on the screen at start, from the driver; written by core 0 before the release-store of start, never after */
     uint64_t pitch_bytes;
 } fc_ctl_t;
 #define FC_MODE_PRODUCT 0u
@@ -171,7 +172,8 @@ typedef struct fc_ctl {            /* writer: core 0 (config before start; start
 /* stat: writer core 2, reader core 0, a seqlock (ADR-0081 D9's K cell): the writer's sequence word is incremented by a plain load and a plain store; v[] is named by FS_* */
 enum { FS_STATE, FS_FL, FS_FDROP, FS_FREP, FS_FSKIP, FS_FSYNC, FS_FMIS, FS_LATE, FS_EARLY, FS_WIN, FS_STEP,
        FS_FAGE_MEAN, FS_FAGE_MAX, FS_PH5, FS_PH50, FS_PH95, FS_SK_MIN, FS_SK_P50, FS_SK_P99, FS_SK_MAX, FS_RT_MIN, FS_RT_P50, FS_RT_P99, FS_RT_MAX,
-       FS_HRT_MIN, FS_HRT_MAX, FS_FANC_MAX, FS_FL_US, FS_TEMP, FS_THR, FS_TREAD, FS_SP_MED, FS_SP_MAX, FS_PERIOD_US, FS_R12, FS_NV };
+       FS_HRT_MIN, FS_HRT_MAX, FS_FANC_MAX, FS_FL_US, FS_TEMP, FS_THR, FS_TREAD, FS_SP_MED, FS_SP_MAX, FS_PERIOD_US, FS_R12,
+       FS_HFAIL, FS_FANCBAD, FS_NV };   /* revision 4: FS_HFAIL health queries that failed (C4); FS_FANCBAD re-anchors not used (C1) */
 typedef struct fc_stat {
     _Atomic uint64_t seq;
     _Atomic uint64_t ack;

@@ -1,9 +1,8 @@
 /*
- * smp_flip_worker_main.c - R0546 Gate 1 revision 3 PROTOTYPE (non-normative; Gate 3 writes the real unit).  Revision 2's prototype had no window statistics, no re-anchor and no
- * health query: its 192-byte frame and its F10 pass did not describe the SPECIFIED unit (Gate 2 attempt 2, C9).  This one carries the instrument of SPEC 4.2: the anchor with its gate,
+ * smp_flip_worker_main.c - R0546 Gate 1 revision 4 PROTOTYPE (non-normative; Gate 3 writes the real unit).  It carries the instrument of SPEC 4.2: the anchor with its gate,
  * the target loop with the hold of 2P + m, the echo check, the exact extremes and the 4 us / 100 us histograms (in the unit's own .bss symbol `fw_hist`, written and read by core 2 only,
- * so the stack bound survives), the re-anchor schedule, the health query timed on the product schedule, the seqlock publication, and the calibration program of SPEC 9.2 (step 0, Phase A
- * with two posts a period, Phase B alternating).  Shape only: the F-rules (ADR-0084 D2) are tested against this unit's code as linked.  It includes the C library's two headers and its own
+ * so the stack bound survives), the re-anchor schedule, the health query timed on the product schedule, the seqlock publication, and the calibration program of SPEC 9.2 (step 0, then Phase A
+ * with two posts a period; Phase B is gone: Francesco's F-2 (b)).  Shape only: the F-rules (ADR-0084 D2) are tested against this unit's code as linked.  It includes the C library's two headers and its own
  * cells header; it reads cntpct_el0 and cntfrq_el0; it touches the mailbox through ONE noinline function holding the three register addresses; it calls nothing else.
  */
 #include <stdint.h>
@@ -22,7 +21,8 @@
 #define RT_BINS 300u      /* frt:   4 us bins over [0, 1200) us */
 #define PH_BINS 200u      /* fph:   100 us bins over [0, 20000) us */
 
-static volatile uint32_t fw_mbox[36] __attribute__((aligned(16)));
+static volatile uint32_t fw_mbox[48] __attribute__((aligned(64)));   /* Gate 2 attempt 3 N1: whole 64-byte lines only (dc civac covers lines other cores may write) */
+_Static_assert(sizeof(fw_mbox) % 64u == 0u, "fw_mbox must be a whole number of 64-byte cache lines");
 /* the unit's own statistics arrays: core 2 writes and reads them, nothing else does; F10 allow-lists this symbol (ADR-0084 D2) */
 static struct { uint32_t sk[SK_BINS]; uint32_t rt[RT_BINS]; uint32_t ph[PH_BINS]; } fw_hist;
 
@@ -81,7 +81,7 @@ static inline __attribute__((always_inline)) int fw_health(uint32_t *temp, uint3
 
 /* ---- statistics ---- */
 typedef struct {
-    uint64_t fl, fskip, fsync, fmis, late, early, win_no, fage_sum, fage_n, fage_max, sp_n, sp_sum_unused, sp_max, sp_last;
+    uint64_t fl, fskip, fsync, fmis, late, early, win_no, hfail, fancbad, fage_sum, fage_n, fage_max, sp_n, sp_sum_unused, sp_max, sp_last;
     int64_t sk_min, sk_max, fanc_max; uint64_t rt_min, rt_max, hrt_min, hrt_max, n_sk, n_rt, n_ph;
 } fw_win_t;
 
@@ -125,7 +125,7 @@ static inline __attribute__((always_inline)) void fw_publish(fc_stat_t *st, cons
     st->v[FS_RT_MIN] = w->rt_min; st->v[FS_RT_MAX] = w->rt_max;
     st->v[FS_RT_P50] = 4u * fw_pct(fw_hist.rt, RT_BINS, w->n_rt, 50, 100); st->v[FS_RT_P99] = 4u * fw_pct(fw_hist.rt, RT_BINS, w->n_rt, 99, 100);
     st->v[FS_HRT_MIN] = w->hrt_min; st->v[FS_HRT_MAX] = w->hrt_max; st->v[FS_FANC_MAX] = (uint64_t)w->fanc_max;
-    st->v[FS_TEMP] = temp; st->v[FS_THR] = thr; st->v[FS_TREAD] = tread; st->v[FS_SP_MED] = sp_med; st->v[FS_SP_MAX] = w->sp_max; st->v[FS_PERIOD_US] = period_us; st->v[FS_R12] = r12;
+    st->v[FS_HFAIL] = w->hfail; st->v[FS_FANCBAD] = w->fancbad; st->v[FS_TEMP] = temp; st->v[FS_THR] = thr; st->v[FS_TREAD] = tread; st->v[FS_SP_MED] = sp_med; st->v[FS_SP_MAX] = w->sp_max; st->v[FS_PERIOD_US] = period_us; st->v[FS_R12] = r12;
     (void)mf;
     atomic_store_explicit(&st->seq, s + 2u, memory_order_release);
 }
@@ -170,22 +170,22 @@ void smp_flip_worker_main(fc_shared_t *S)
     fc2_t s2; fw_win_t w;
     uint64_t freq = fw_freq(), mf = freq / 1000000u, period, p0, r[13], next, base, win_end, health_next, health_ms_t;
     uint64_t margin = (uint64_t)S->ctl.hold_margin_us * mf, state = 0, temp = 0, thr = 0, tread = 0, step = 0, step_end = 0, nfields = 0, next_re;
-    uint32_t cur = 0, i, bad_re = 0, refused = 0, mode = S->ctl.mode;
+    uint32_t cur = S->ctl.shown, i, refused = 0, mode = S->ctl.mode;   /* N2: the buffer on the screen at start, written by core 0 before ctl.start */
     int64_t phi = (int64_t)(int32_t)S->ctl.phase_us * (int64_t)mf;
-    s2.tail = 0u; s2.busy = 1u; s2.nbuf = S->ctl.nbuf; s2.nheld = 0u; s2.fl = 0u; s2.fdrop = 0u; s2.frep = 0u;   /* explicit: a struct initialiser would call memset (F4 caught it) */
-    w.fl = 0; w.fskip = 0; w.fsync = 0; w.fmis = 0; w.late = 0; w.early = 0; w.win_no = 0; w.sp_last = 0;
+    s2.tail = 0u; s2.busy = 1u << S->ctl.shown; s2.nbuf = S->ctl.nbuf; s2.nheld = 0u; s2.fl = 0u; s2.fdrop = 0u; s2.frep = 0u;   /* explicit: a struct initialiser would call memset (F4 caught it) */
+    w.fl = 0; w.fskip = 0; w.fsync = 0; w.fmis = 0; w.late = 0; w.early = 0; w.win_no = 0; w.sp_last = 0; w.hfail = 0; w.fancbad = 0;
     fw_win_reset(&w);
 
-    /* ANCHOR (D5.2): twelve blocking tag calls; the period from r_2..r_12; the gate [19.5, 20.5] ms */
+    /* ANCHOR (D5.2): twelve blocking tag calls; the period from r_2..r_12; the gate [19.5, 20.5] ms.  A refusal does NOT stop the worker (Gate 2 attempt 3, C1: no hand-back of the mailbox exists):
+     * it keeps flipping on the configured period (50 Hz, 20,000 us) from the last return instant, state 2 = unanchored, and core 0 prints WARNING flip-anchor once. */
     for (i = 1; i <= 12; i++) { int ok = fw_tag_vsync(&r[i]); if (!ok) refused = 1; }
     p0 = (r[12] - r[2]) / 10u; period = p0;
-    if (refused || period < 19500u * mf || period > 20500u * mf) { state = 2; refused = 1; } else state = 1;
+    if (refused || period < 19500u * mf || period > 20500u * mf) { state = 2; period = 20000u * mf; } else state = 1;
     base = r[12]; next = base + period + (uint64_t)phi; nfields = 0;
     next_re = (uint64_t)S->ctl.reanchor0;
     win_end = fw_now() + (uint64_t)S->ctl.win_ms * 1000u * mf;
     health_ms_t = (uint64_t)S->ctl.health_ms * 1000u * mf; health_next = fw_now() + health_ms_t;
     fw_publish(&S->stat, &w, mf, state, 0, period / mf, r[12], temp, thr, tread, w.sp_n ? w.sp_last : 0);
-    if (refused) { while (atomic_load_explicit(&S->ctl.stop, memory_order_acquire) == 0) { } atomic_store_explicit(&S->stat.ack, 1u, memory_order_release); return; }
 
     if (mode == FC_MODE_CAL) { step = 0; step_end = fw_now(); }
     while (atomic_load_explicit(&S->ctl.stop, memory_order_acquire) == 0) {
@@ -196,7 +196,7 @@ void smp_flip_worker_main(fc_shared_t *S)
             if (fc2_next_due(&s2) <= t) (void)fc2_release_due(&s2, &S->back, t);
             if ((int64_t)(t - health_next) >= 0 && (int64_t)(next - t) > (int64_t)((uint64_t)S->ctl.h_guard_us * mf)) {
                 uint32_t tp, th; uint64_t h0 = fw_now(), h1;
-                if (fw_health(&tp, &th)) { temp = tp; thr = th; tread = fw_now(); }
+                if (fw_health(&tp, &th)) { temp = tp; thr = th; tread = fw_now(); } else w.hfail++;   /* C4: a failed query keeps the last reading; hfail and the reading's age (hage_ms) are published */
                 h1 = fw_now() - h0; h1 /= mf;
                 if (h1 < w.hrt_min) w.hrt_min = h1;
                 if (h1 > w.hrt_max) w.hrt_max = h1;
@@ -218,15 +218,15 @@ void smp_flip_worker_main(fc_shared_t *S)
                 { int64_t ph = (int64_t)((st_ - next + 4u * period) % period) / (int64_t)mf; w.n_ph++; fw_add_hist(fw_hist.ph, PH_BINS, ph / 100); }
             }
         } else {
-            /* CALIBRATION (SPEC 9.2): step 0 shows the offsets in turn; Phase A (steps 1-20) posts buffer 0 at the target and buffer 1 two milliseconds later, every period;
-             * Phase B (steps 21-24) posts alternating buffers 0 and 1 once a period.  The step ends by the counter; the window of the step is published with its number. */
+            /* CALIBRATION (SPEC 9.2): step 0 shows the offsets in turn; Phase A (steps 1-20) posts buffer 0 at the target and buffer 1 two milliseconds later, every period.
+             * The step ends by the counter; the window of the step is published with its number.  The health query runs only in the spin BEFORE an A target (above), so it cannot sit between the two posts. */
             if ((int64_t)(t - step_end) >= 0) {
                 if (step > 0 || nfields > 0) { w.win_no++; fw_publish(&S->stat, &w, mf, state, step, period / mf, r[12], temp, thr, tread, w.sp_n ? w.sp_last : 0); fw_win_reset(&w); }
-                step = (step >= 24u) ? 1u : step + 1u;
+                step = (step >= 20u) ? 1u : step + 1u;
                 if (step == 1u && nfields) { /* the sweep restarts */ }
                 {
-                    uint64_t secs = step <= 20u ? 6u : 10u;
-                    int64_t ph_us = step <= 20u ? -10000 + 1000 * (int64_t)(step - 1u) : -10000 + 5000 * (int64_t)(step - 21u);
+                    uint64_t secs = 6u;
+                    int64_t ph_us = -10000 + 1000 * (int64_t)(step - 1u);
                     phi = ph_us * (int64_t)mf;
                     { uint64_t rr; if (fw_tag_vsync(&rr)) { base = rr; next = rr + period + (uint64_t)phi; } }       /* each step begins with a re-anchor */
                     step_end = fw_now() + secs * 1000000u * mf;
@@ -234,7 +234,7 @@ void smp_flip_worker_main(fc_shared_t *S)
                     continue;
                 }
             }
-            if (step <= 20u) {
+            {
                 uint64_t t2 = next + 2000u * mf, i1, i2;
                 i1 = fw_now();
                 (void)fw_post(&s2, S, &w, 0u, &cur, next, 0, mf, period, margin, S->ctl.l_late_us, 0);
@@ -242,24 +242,22 @@ void smp_flip_worker_main(fc_shared_t *S)
                 i2 = fw_now();
                 (void)fw_post(&s2, S, &w, 1u, &cur, t2, 0, mf, period, margin, S->ctl.l_late_us, 0);
                 { uint64_t sp = (i2 - i1) / mf; w.sp_n++; if (sp > w.sp_max) w.sp_max = sp; w.sp_last = sp; }
-            } else {
-                (void)fw_post(&s2, S, &w, (uint32_t)(nfields & 1u), &cur, next, 0, mf, period, margin, S->ctl.l_late_us, 0);
             }
         }
         nfields++;
         next += period;
-        /* the re-anchor schedule (D5.3): at fields n_1, 4 n_1, 12 n_1 and every 12 n_1 after; one blocking tag call at T_k + 2 ms in a period with at least 4 ms to its next target */
+        /* the re-anchor schedule (D5.3): at fields n_1, 4 n_1, 12 n_1 and every 12 n_1 after; one blocking tag call made right after the period's flip reply (no offset delta: Gate 2 attempt 3, N5) */
         if (mode == FC_MODE_PRODUCT && next_re && nfields >= next_re) {
             uint64_t rr, pred; uint64_t nper;
             if (fw_tag_vsync(&rr)) {
                 nper = (rr - r[12] + period / 2u) / period;
                 pred = r[12] + nper * period;
                 { int64_t fa = ((int64_t)(pred - rr)) / (int64_t)mf; int64_t afa = fa < 0 ? -fa : fa; if (afa > w.fanc_max) w.fanc_max = afa; }
-                if (rr - r[12] > 0 && nper) { uint64_t np = (rr - r[12]) / nper; if (np >= 19500u * mf && np <= 20500u * mf) { period = np; bad_re = 0; w.fsync++; } else bad_re++; }
+                if (rr - r[12] > 0 && nper) { uint64_t np = (rr - r[12]) / nper; if (np >= 19500u * mf && np <= 20500u * mf) { period = np; w.fsync++; } else w.fancbad++; }
+                else w.fancbad++;
                 next = rr + period + (uint64_t)phi;
                 if (phi < 0) w.fskip++;
-            } else bad_re++;
-            if (bad_re >= 3u) { state = 2; refused = 1; }
+            } else w.fancbad++;                           /* C1: a re-anchor outside the gate is not used; the last good period and anchor stay; core 0 prints WARNING flip-anchor once */
             next_re = (next_re < (uint64_t)S->ctl.reanchor0 * 4u) ? (uint64_t)S->ctl.reanchor0 * 4u : (next_re < (uint64_t)S->ctl.reanchor0 * 12u ? (uint64_t)S->ctl.reanchor0 * 12u : next_re + (uint64_t)S->ctl.reanchor0 * 12u);
         }
     }

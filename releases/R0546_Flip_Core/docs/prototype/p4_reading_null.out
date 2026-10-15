@@ -1,29 +1,19 @@
-== P4. Phase B's accidental agreement (uniform camera seams, window range <= 32 rows of 512), 200000 trials per cell, seed 11
-   P(a step shows a false cluster): n photographs, s camera seams each, K photographs required
-   n= 8 s=1  K=5: 0.0031  K=6: 0.0001  K=7: 0.0000
-   n= 8 s=2  K=5: 0.0650  K=6: 0.0056  K=7: 0.0003
-   n=10 s=1  K=5: 0.0121  K=6: 0.0009  K=7: 0.0000
-   n=10 s=2  K=5: 0.2091  K=6: 0.0313  K=7: 0.0030
-   n=12 s=1  K=5: 0.0328  K=6: 0.0030  K=7: 0.0002
-   n=12 s=2  K=5: 0.4403  K=6: 0.0992  K=7: 0.0142
-   the rule of ADR-0084 rev 3 D9.7: n = 10, K = 6, W = 32; O3 needs a cluster at >= C = 3 of the 4 steps with windows within 32 rows of each other;
-   O2 needs NO cluster at any of the 4 steps (anything between is ambiguous and goes to the one repeat)
-   s=1 : P(a step shows a false cluster) = 0.00087 ; P(false-ambiguous: >= 1 false cluster among 4 steps) = 0.0035
-   s=2 : P(a step shows a false cluster) = 0.03130 ; P(false-ambiguous: >= 1 false cluster among 4 steps) = 0.1195
-   P(O3 read from nothing), n = 10, K = 6:
-   s=1 C=2 : 0.000000
-   s=1 C=3 : 0.000000
-   s=2 C=2 : 0.000735
-   s=2 C=3 : 0.000000
-== Power: the display makes a seam at one row in a photograph with probability v (a fixed row, jitter 4 rows); the camera adds s = 1 uniform seam; n = 10, K = 6
-   v=0.3 : P(a step shows its cluster) 0.122 ; P(O3 read, C=3 of 4) 0.007 ; P(read as O2 although the tear exists, 0 clusters) ~ 0.5931
-   v=0.5 : P(a step shows its cluster) 0.509 ; P(O3 read, C=3 of 4) 0.324 ; P(read as O2 although the tear exists, 0 clusters) ~ 0.0581
-   v=0.7 : P(a step shows its cluster) 0.899 ; P(O3 read, C=3 of 4) 0.948 ; P(read as O2 although the tear exists, 0 clusters) ~ 0.0001
-   v=0.9 : P(a step shows its cluster) 0.999 ; P(O3 read, C=3 of 4) 1.000 ; P(read as O2 although the tear exists, 0 clusters) ~ 0.0000
-   v=1.0 : P(a step shows its cluster) 1.000 ; P(O3 read, C=3 of 4) 1.000 ; P(read as O2 although the tear exists, 0 clusters) ~ 0.0000
-== Phase A's accidental line: m visible edge readings, a candidate line explains an edge with probability <= 2 rho / 512 = 1/16 by chance (rho = 16 rows);
-   the rule needs at least 90 percent of the m edges within rho of ONE line (sigma in [25.6, 60] rows/ms step 0.05: 689 values, phi_w step 10 us: 2000 values: 1,378,000 candidates)
-   m=20 edges, k=18 : P(one line) = 3.561e-20 ; over all candidates (union bound) <= 4.907e-14
-   m=24 edges, k=22 : P(one line) = 7.884e-25 ; over all candidates (union bound) <= 1.086e-18
-   m=30 edges, k=27 : P(one line) = 1.038e-29 ; over all candidates (union bound) <= 1.431e-23
-   m=38 edges, k=35 : P(one line) = 5.015e-39 ; over all candidates (union bound) <= 6.911e-33
+== P4. Phase A under its two physical outcomes (ADR-0084 D9.6, D11); 1000 latched and 300 applied-at-once trials per cell; seeds 41..55
+   (the fit's grid here is sigma step 0.2 rows/ms, phi_w step 100 us; the reading script's is 0.05 and 10 us; a trial with fewer than 16 readable steps is an invalid sitting and is not read)
+   the fewest edges a fitted line predicts visible on 20 readable steps over the whole sigma range: V_min = 16
+   spread s = the firmware's landing spread in us; q = the chance a non-periodic photograph is non-whole (latched only); read as: O1 / O2 / unclassified
+   latched, q=0.3    s=  100 us : 1000 read   O1   0.0 %   O2 100.0 %   unclassified   0.0 %   (X empty 0)
+   latched, q=0.7    s=  100 us : 1000 read   O1   0.0 %   O2 100.0 %   unclassified   0.0 %   (X empty 0)
+   applied at once   s=  100 us :  300 read   O1  99.3 %   O2   0.0 %   unclassified   0.7 %   (X empty 0)
+   latched, q=0.3    s=  300 us : 1000 read   O1   0.0 %   O2 100.0 %   unclassified   0.0 %   (X empty 0)
+   latched, q=0.7    s=  300 us : 1000 read   O1   0.0 %   O2 100.0 %   unclassified   0.0 %   (X empty 0)
+   applied at once   s=  300 us :  300 read   O1  97.7 %   O2   0.0 %   unclassified   2.3 %   (X empty 0)
+   latched, q=0.3    s=  600 us : 1000 read   O1   0.0 %   O2 100.0 %   unclassified   0.0 %   (X empty 0)
+   latched, q=0.7    s=  600 us : 1000 read   O1   0.0 %   O2 100.0 %   unclassified   0.0 %   (X empty 0)
+   applied at once   s=  600 us :  300 read   O1  97.3 %   O2   0.0 %   unclassified   2.7 %   (X empty 0)
+   latched, q=0.3    s= 1000 us : 1000 read   O1   0.0 %   O2 100.0 %   unclassified   0.0 %   (X empty 0)
+   latched, q=0.7    s= 1000 us : 1000 read   O1   0.0 %   O2 100.0 %   unclassified   0.0 %   (X empty 0)
+   applied at once   s= 1000 us :  300 read   O1  64.3 %   O2   0.0 %   unclassified  35.7 %   (X empty 0)
+   latched, q=0.3    s= 1800 us : 1000 read   O1   0.0 %   O2 100.0 %   unclassified   0.0 %   (X empty 0)
+   latched, q=0.7    s= 1800 us : 1000 read   O1   0.0 %   O2 100.0 %   unclassified   0.0 %   (X empty 0)
+   applied at once   s= 1800 us :  300 read   O1   4.3 %   O2   0.0 %   unclassified  95.7 %   (X empty 0)

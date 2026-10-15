@@ -1,35 +1,36 @@
-# R0546 Gate 1 revision 3 P3: excerpts of the linked prototype image's listing (objdump -d of p3/build/aminds_rpi4_boot.elf; non-normative)
-# the prototype now carries the WHOLE specified instrument (anchor, re-anchor, health query, window statistics with fw_hist, seqlock publication, calibration program): Gate 2 attempt 2 C9
-## smp_flip_worker_main: prologue and size (the frame is 0x280 = 640 bytes; 1620 instructions)
-000000000010cdf0 <smp_flip_worker_main>:
-  10cdf0:	d10a03ff 	sub	sp, sp, #0x280
-  10cdf4:	a9007bfd 	stp	x29, x30, [sp]
-  10cdf8:	910003fd 	mov	x29, sp
-  10cdfc:	a90153f3 	stp	x19, x20, [sp, #16]
-  10ce00:	a9025bf5 	stp	x21, x22, [sp, #32]
-  10ce04:	a90363f7 	stp	x23, x24, [sp, #48]
-  10ce08:	aa0003f7 	mov	x23, x0
-  10ce0c:	a9046bf9 	stp	x25, x26, [sp, #64]
-  10ce10:	d53be015 	mrs	x21, cntfrq_el0
-  10ce14:	d2869b60 	mov	x0, #0x34db                	// #13531
-  10ce18:	f2baf6c0 	movk	x0, #0xd7b6, lsl #16
-  10ce1c:	f2dbd040 	movk	x0, #0xde82, lsl #32
-  10ce20:	f2e86360 	movk	x0, #0x431b, lsl #48
+# R0546 Gate 1 revision 4 P3: excerpts of the linked prototype image's listing (objdump -d of build/aminds_rpi4_boot.elf; non-normative)
+# the prototype carries the WHOLE specified instrument (anchor, re-anchor, health query, window statistics with fw_hist, seqlock publication, calibration program of 20 steps) and, since revision 4, an anchor refusal that does not stop it, fw_mbox in whole 64-byte lines and the on-screen buffer from ctl.shown
+## smp_flip_worker_main: prologue and size (the frame is 0x290 = 656 bytes; 1469 instructions)
+000000000010ce00 <smp_flip_worker_main>:
+  10ce00:	d10a43ff 	sub	sp, sp, #0x290
+  10ce04:	a9007bfd 	stp	x29, x30, [sp]
+  10ce08:	910003fd 	mov	x29, sp
+  10ce0c:	a90153f3 	stp	x19, x20, [sp, #16]
+  10ce10:	a9025bf5 	stp	x21, x22, [sp, #32]
+  10ce14:	a90363f7 	stp	x23, x24, [sp, #48]
+  10ce18:	a9046bf9 	stp	x25, x26, [sp, #64]
+  10ce1c:	aa0003f9 	mov	x25, x0
+  10ce20:	a90573fb 	stp	x27, x28, [sp, #80]
+  10ce24:	d53be014 	mrs	x20, cntfrq_el0
+  10ce28:	d2869b60 	mov	x0, #0x34db                	// #13531
+  10ce2c:	f2baf6c0 	movk	x0, #0xd7b6, lsl #16
+  10ce30:	f2dbd040 	movk	x0, #0xde82, lsl #32
+  10ce34:	f2e86360 	movk	x0, #0x431b, lsl #48
+  10ce38:	b9811f21 	ldrsw	x1, [x25, #284]
 ## the unit's data references (adrp lines naming fw_hist or fw_mbox)
-  10ce28:	9000304c 	adrp	x12, 714000 <g_smp_stack+0xb440>
-  10cd30:	90003045 	adrp	x5, 714000 <g_smp_stack+0xb440>
+  10ce40:	9000304b 	adrp	x11, 714000 <g_smp_stack+0xb440>
 ## fw_mbox_call (the only code that builds a peripheral-window address; a leaf, no stack frame)
 000000000010cd30 <fw_mbox_call>:
-  10cd30:	90003045 	adrp	x5, 714000 <g_smp_stack+0xb440>
-  10cd34:	912f00a5 	add	x5, x5, #0xbc0
-  10cd38:	52800106 	mov	w6, #0x8                   	// #8
-  10cd3c:	72b80006 	movk	w6, #0xc000, lsl #16
-  10cd40:	aa0503e2 	mov	x2, x5
-  10cd44:	2a0500c6 	orr	w6, w6, w5
-  10cd48:	910240a3 	add	x3, x5, #0x90
-## nm -S: the unit's own data (fw_mbox 0x90 = 144 bytes, fw_hist 0xc80 = 3,200 bytes) and the worker's code size (smp_flip_worker_main 0x1950 = 6,480 bytes)
-000000000010cd30 00000000000000bc t fw_mbox_call
-000000000010cdf0 0000000000001950 T smp_flip_worker_main
+  10cd30:	90003042 	adrp	x2, 714000 <g_smp_stack+0xb440>
+  10cd34:	912f0042 	add	x2, x2, #0xbc0
+  10cd38:	52800105 	mov	w5, #0x8                   	// #8
+  10cd3c:	72b80005 	movk	w5, #0xc000, lsl #16
+  10cd40:	91030044 	add	x4, x2, #0xc0
+  10cd44:	2a0200a5 	orr	w5, w5, w2
+  10cd48:	d5033f9f 	dsb	sy
+## nm -S: the unit's own data (fw_mbox 0xc0 = 192 bytes, 64-byte aligned; fw_hist 0xc80 = 3,200 bytes) and the worker's code size
+000000000010cd30 00000000000000c4 t fw_mbox_call
+000000000010ce00 00000000000016f4 T smp_flip_worker_main
 00000000006e7300 0000000000000008 B g_flip_ctx
-0000000000714bc0 0000000000000090 b fw_mbox
-0000000000714c50 0000000000000c80 b fw_hist
+0000000000714bc0 00000000000000c0 b fw_mbox
+0000000000714c80 0000000000000c80 b fw_hist

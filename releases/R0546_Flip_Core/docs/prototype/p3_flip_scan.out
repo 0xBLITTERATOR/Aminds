@@ -7,7 +7,9 @@
   [PASS] F6 cache maintenance: dc civac only, only in fw_mbox_call
   [PASS] F7 no exclusive pair, no LSE
   [PASS] F8 the assembly's form: the descriptor is reloaded and tested before use
-  [PASS] F10 data addresses: only the allow-listed symbols (fw_mbox, fw_hist)
+  [PASS] F10 data addresses: only the allow-listed symbols (fw_mbox, fw_hist); fw_mbox in whole 64-byte lines
+  [PASS] selftest: mutant 'fw_mbox 144 bytes, not whole 64-byte lines' fails F10 alone
+  [PASS] selftest: mutant 'fw_mbox starting 16 bytes into a line' fails F10 alone
   [PASS] selftest: mutant 'a PMU mrs in the worker' fails F1 alone
   [PASS] selftest: mutant 'an msr in the worker' fails F1 alone
   [PASS] selftest: mutant 'a wfe in the worker' fails F2 alone
@@ -20,6 +22,6 @@
   [PASS] selftest: mutant 'a ldaxr in the worker' fails F7 alone
   [PASS] selftest: mutant 'a second bl in the assembly' fails F8 alone
   [PASS] selftest: mutant 'a wfe in the assembly's idle tail' fails F2 alone
-  [PASS] selftest: mutant 'the descriptor is loaded once, before the wait (rev 1's shape, Gate 2 C2)' fails F8 alone
-  [PASS] selftest: mutant 'an extern read of machine memory (adrp + ldr of g_machine)' fails F10 alone
-  [PASS] selftest: mutant 'an extern store to the Denise descriptor (adrp + add + str)' fails F10 alone
+  [PASS] selftest: mutant 'the descriptor is loaded once, before the wait' fails F8 alone
+  [PASS] selftest: mutant 'an extern read of data outside the allow-list (adrp + ldr; g_machine, or g_smp_stack in an image without a machine)' fails F10 alone
+  [PASS] selftest: mutant 'an extern store to data outside the allow-list (adrp + add + str; g_den_ctx, or g_flip_ctx in an image without a Denise worker)' fails F10 alone
