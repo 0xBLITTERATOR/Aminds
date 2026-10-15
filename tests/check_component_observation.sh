@@ -2646,6 +2646,21 @@ sub r16 {   # -> messages
         (my $a0 = ($asg[0] // '')) =~ s/\s+/ /g;
         push @x, "R16 (g) (i): am_fb_rpi4_sink's body must contain exactly one assignment to on_frame, 's.on_frame = fb_on_frame;' (found " . scalar(@asg) . ": '$a0')" unless @asg == 1 && $sk->{body} =~ /\bs\s*\.\s*on_frame\s*=\s*fb_on_frame\s*;/;
         push @x, "R16 (g) (i): fb_on_frame is not defined in am_fb_rpi4.c" unless grep { $_->{name} eq 'fb_on_frame' } funcs($fbf);
+        # [Amended by ADR-0084 (R0546), RATIFIED by Francesco 2026-10-15, D16.1 (Gate 3 part B): fb_on_frame is no longer a no-op in a flip image - it zeroes
+        #  the draw buffer's after-marker count and, with the cut, calls the hook fc_start installs (ks_cut). Pinned here, in every view: its body names
+        #  no machine object (g_machine, m->, am_machine_t, a timing member, the log) and calls nothing but bh_frame_end( (the hash images) and the
+        #  installed hook through fb->fc_cut_hook(. (ii) below is unchanged: the hook is installed by am_fb_rpi4_set_cut_hook, never by an
+        #  assignment to g_fb_sink or its on_frame.]
+        my ($ff) = grep { $_->{name} eq 'fb_on_frame' } funcs($fbf);
+        if ($ff) {
+            my $b = $ff->{body}; my @hit;
+            push @hit, 'g_machine' if $b =~ /\bg_machine\b/; push @hit, 'm->' if $b =~ /\bm\s*->/; push @hit, 'am_machine_t' if $b =~ /\bam_machine_t\b/;
+            push @hit, 'a timing member' if $b =~ /(?:\.|->)\s*timing\b/; push @hit, 'the log' if $b =~ /\bg_pres_log\b|\bam_present_log_t\b|\bfield_l(?:ace|of)\b/;
+            my @calls = grep { $_ !~ /^(?:if|for|while|switch|return|sizeof)$/ } ($b =~ /\b(\w+)\s*\(/g);
+            my @bad = grep { $_ ne 'bh_frame_end' && $_ ne 'fc_cut_hook' } @calls;
+            push @x, "R16 (g) (i): fb_on_frame names a machine object (" . join(", ", @hit) . ")" if @hit;
+            push @x, "R16 (g) (i): fb_on_frame calls " . join(", ", @bad) . " (want only bh_frame_end and the installed hook fb->fc_cut_hook)" if @bad;
+        }
     }
     # (ii) main.c assigns no .on_frame to the Kickstart sink
     {
@@ -2713,6 +2728,10 @@ sub r17 {   # -> messages
         }
     }
     my %want_acc = ("src/hal/rpi4/main.c:ks_on_status" => "inline_drains,row_peak,smp_peak", "src/hal/rpi4/main.c:ks_field" => "field_lace,field_lof");
+    # [Amended by ADR-0084 (R0546), RATIFIED by Francesco 2026-10-15 ("R0546 A-Q1 sì a tutti i gruppi; A-Q4 b; A-Q5 b; A-Q6 b"), D6.1, D16.1 (Gate 3 part B): in the F view (the flip
+    #  image with the cut at the marker) ks_cut is ONE NEW READER SITE of the two words ADR-0072 D6 lets the HAL read - field_lace and field_lof, read
+    #  at the marker by the hook fb_on_frame calls - and nothing else of the log; in views 0, 1 and C ks_cut does not exist and the list is as before.]
+    $want_acc{"src/hal/rpi4/main.c:ks_cut"} = "field_lace,field_lof" if $CORES_ON eq 'F';
     my %got_acc = map { $_ => join(",", sort keys %{$acc{$_}}) } keys %acc;
     push @x, "R17: src/hal and tools name the log's members at [" . join("; ", map { "$_: $got_acc{$_}" } sort keys %got_acc) . "], want only [" . join("; ", map { "$_: $want_acc{$_}" } sort keys %want_acc) . "]" unless eq_hash(\%got_acc, \%want_acc);
     return @x;
@@ -3020,6 +3039,9 @@ sub r19 {
 #  TWO views - C (above) and F, image C with AM_CORES_FLIP and AM_CORES_FLIP_CUT defined - and requires each to find exactly the list below. F's list
 #  was derived by running (Gate 3 part A): it is C's list, item for item and site for site - the flip core's core-0 code (fc_start, the status block,
 #  the governor's cut, the watch) names no machine object and reads no log word. A difference in either view fails the row.]
+# [Amended again by ADR-0084 (R0546), D6.1, D16.1 (Gate 3 part B, the cut at the marker): F's list is still C's list, item for item - because R17's
+#  reader list itself now names ks_cut's reads of field_lace and field_lof in the F view (R17, above: one new reader site, the only log words the cut
+#  reads). Derived by running at part B: without that line the F view finds exactly one more item, the R17 reader list with ks_cut in it.]
 {
     my $n = '7d';
     my %r17_declared = (
@@ -3062,7 +3084,7 @@ sub r19 {
     }
     }
     if (!@x) {
-        emit('PASS', $n, "R0543 (ADR-0082): in image C's configuration (AM_CORES alone) row (17) - R16, R17, R18, R17 (e), R19 - finds exactly the C part of ADR-0081 D17.4: R17 x1 (the cores entries), R18 (a) x1 (2 paths at $sites sites, class (I): the step's and the status drain's stall copies and the quiesce), R18 (b) x2 (the one more &m->, the bare m to am_machine_cores_start); nothing the H, W and K images carry (the cores: block's counters, the field-end reads, the class switch, the skipped window call) is in the shipped inventory, and R16-R19's text is not edited; R0546 (ADR-0084 D16.1): the F view (C with AM_CORES_FLIP and AM_CORES_FLIP_CUT) finds the same list, item for item");
+        emit('PASS', $n, "R0543 (ADR-0082): in image C's configuration (AM_CORES alone) row (17) - R16, R17, R18, R17 (e), R19 - finds exactly the C part of ADR-0081 D17.4: R17 x1 (the cores entries), R18 (a) x1 (2 paths at $sites sites, class (I): the step's and the status drain's stall copies and the quiesce), R18 (b) x2 (the one more &m->, the bare m to am_machine_cores_start); nothing the H, W and K images carry (the cores: block's counters, the field-end reads, the class switch, the skipped window call) is in the shipped inventory, and R16-R19's text is not edited; R0546 (ADR-0084 D16.1): the F view (C with AM_CORES_FLIP and AM_CORES_FLIP_CUT) finds the same list, item for item, with ks_cut's reads of field_lace and field_lof declared in R17's F-view reader list (Gate 3 part B)");
     } else {
         emit('FAIL', $n, join("; ", @x));
     }

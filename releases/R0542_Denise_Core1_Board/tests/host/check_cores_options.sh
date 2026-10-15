@@ -121,7 +121,8 @@ accepted "C (cores-plain)" "smp=on smp-cores=on -cores-fw=on -cores-k=on -cores-
 accepted "H (hash-cores)" "smp=on smp-cores=on -cores-fw=on -cores-k=on -cores-depth=32" "AM_CORES=1 AM_CORES_FRAME_HASH=1 " -- -DAMINDS_SMP_CORES=ON -DAMINDS_BOARD_HASH=ON "${R}"
 accepted "W (forced-wait; R0542 A1: depth 32)" "smp=on smp-cores=on cores-fw=on cores-depth=32 -cores-k=on" "AM_CORES=1 AM_CORES_FORCE_WAIT=1 AM_CORES_FRAME_HASH=1 " -- -DAMINDS_SMP_CORES=ON -DAMINDS_BOARD_HASH=ON -DAMINDS_CORES_FORCE_WAIT=ON "${R}"
 accepted "K (tripwire; R0542 Part B)" "smp=on smp-cores=on -cores-fw=on cores-k=on -board-hash=on -cores-depth=32" "AM_CORES=1 AM_CORES_SWITCH=1 " -- -DAMINDS_SMP_CORES=ON -DAMINDS_CORES_K=ON "${R}"
-# [R0546 (ADR-0084 D8.2; SPEC 2.3): the flip-core refusals (14)-(20), part A's placeholder, and the two accepted recipes]
+# [R0546 (ADR-0084 D8.2; SPEC 2.3): the flip-core refusals (14)-(20), part A's placeholder, and the two accepted recipes] [Gate 3 part B (B2): the
+#  placeholder row is replaced by a third accepted recipe, F (the cut on)]
 F="-DAMINDS_FLIP_CORE=ON"
 refused "(14) FLIP_CORE without AMINDS_SMP" "R0546: AMINDS_FLIP_CORE=ON needs AMINDS_SMP=ON" -DAMINDS_SMP=OFF ${F} -DAMINDS_FLIP_CAL=ON
 refused "(15) FLIP_CORE without CORES or CAL" "R0546: AMINDS_FLIP_CORE=ON needs AMINDS_SMP_CORES=ON or AMINDS_FLIP_CAL=ON" ${F} -DAMINDS_SMP_CORES=OFF "${R}"
@@ -144,8 +145,9 @@ refused "(20) FLIP_CAL with the ROM" "R0546: AMINDS_FLIP_CAL=ON with AMINDS_KICK
 refused "(20) FLIP_CAL with CORES (shadowed: without the ROM (8) fires first, with it (20)'s ROM refusal - this message is defence in depth)" "R0542: AMINDS_SMP_CORES=ON needs AMINDS_KICKSTART_ROM" ${F} -DAMINDS_SMP_CORES=ON -DAMINDS_FLIP_CAL=ON
 refused "(20) FLIP_CAL with CORES and the ROM (shadowed by (20)'s ROM refusal, which comes first)" "R0546: AMINDS_FLIP_CAL=ON with AMINDS_KICKSTART_ROM is refused" ${F} -DAMINDS_SMP_CORES=ON -DAMINDS_FLIP_CAL=ON "${R}"
 refused "(20) FLIP_CAL with AMINDS_BOARD_HASH (shadowed: R0522's 'needs the ROM' fires first; with the ROM, (16) - defence in depth)" "R0522: AMINDS_BOARD_HASH=ON needs AMINDS_KICKSTART_ROM" ${F} -DAMINDS_FLIP_CAL=ON -DAMINDS_BOARD_HASH=ON -DAMINDS_SMP=OFF
-refused "(part A) FLIP_CUT in Gate 3 part A (the cut is part B's)" "R0546: AMINDS_FLIP_CUT=ON is refused in Gate 3 part A" ${F} -DAMINDS_FLIP_CUT=ON "${R}"
+# [R0546 Gate 3 part B (B2): part A's placeholder refusal of AMINDS_FLIP_CUT is gone; its row becomes the accepted F recipe below]
 accepted "M (the flip core in the cores Kickstart image, the measurement image's recipe)" "smp=on smp-cores=on flip-core=on -flip-cut=on -flip-cal=on -cores-fw=on -cores-k=on -cores-depth=32" "AM_CORES=1 AM_CORES_FLIP=1 " -- ${F} "${R}"
+accepted "F (the product image's recipe: the flip core with the cut at the marker; Gate 3 part B)" "smp=on smp-cores=on flip-core=on flip-cut=on -flip-cal=on -cores-fw=on -cores-k=on -cores-depth=32" "AM_CORES=1 AM_CORES_FLIP=1 AM_CORES_FLIP_CUT=1 " -- ${F} -DAMINDS_FLIP_CUT=ON "${R}"
 accepted "cal (the calibration image's recipe)" "smp=on flip-core=on flip-cal=on -smp-cores=on -flip-cut=on" "AM_CORES_FLIP=1 AM_CORES_FLIP_CAL=1 " -- ${F} -DAMINDS_FLIP_CAL=ON -DAMINDS_SMP=ON
 echo "check_cores_options: ${N} configurations, $([ "${FAIL}" -eq 0 ] && echo 'every one as declared' || echo 'FAILURES above')"
 exit "${FAIL}"

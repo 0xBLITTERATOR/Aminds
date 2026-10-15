@@ -28,10 +28,13 @@
 #   M8 (C-B4) in F: am_fb_rpi4_set_cut_hook has exactly one call site, in fc_start, after `g_fc_active = 1;` (never where g_fb_sink is made), and
 #      ks_cut begins `if (!g_fc_active) return;`; in M and CAL: no call site and no ks_cut. GATE 3 PART A: while src/hal/rpi4/CMakeLists.txt
 #      refuses AMINDS_FLIP_CUT ("is refused in Gate 3 part A") the cut is not built and F's expected count is ZERO (said on the line, PENDING);
-#      once the placeholder is gone the count must be exactly one.
+#      once the placeholder is gone the count must be exactly one. [Gate 3 part B (B2): the placeholder is gone and the cut is built; F's count is
+#      one, and the part A mutant "the placeholder removed with no cut built" is replaced by "the hook's call removed from fc_start" and "ks_cut
+#      without its guard".]
 #   --selftest   the mutants of SPEC 4.4, each in a scratch copy of the sources: the cut hook installed where g_fb_sink is made; a new caller; M4's
 #                order swapped; the guard removed; vs_poll left under the flip; the descriptor filled after the release; the flip called without
-#                the g_fc_active test; g_fb_mbox_closed set first; and part A's placeholder removed with no cut built; each must fail its own row
+#                the g_fc_active test; g_fb_mbox_closed set first; the hook's call removed from fc_start; ks_cut without its guard (part B);
+#                each must fail its own row
 #                (other rows it also fails are named).
 # Usage: bash tests/check_flip_mbox.sh [--selftest]     exit 0 iff every row (and, with --selftest, every mutant) behaves. Not in `verify`.
 set -u
@@ -282,9 +285,11 @@ if SELF:
         ("the descriptor filled after the release", "M6", lambda t: (edit(t, "main.c", "    g_flip_ctx.shared = (uint64_t)(uintptr_t)&g_flip_shared;\n", ""),
                                                                      edit(t, "main.c", "    smp_rpi4_release_all();     /* R0535", "    smp_rpi4_release_all();\n#ifdef AM_CORES_FLIP\n    g_flip_ctx.shared = (uint64_t)(uintptr_t)&g_flip_shared;\n#endif\n    /* R0535"))),
         ("the flip called without the g_fc_active test", "M3", lambda t: edit(t, "main.c", "        if (!g_fc_active) {   /* R0546 (ADR-0084 D8.7): the not-started path", "        if (1) {   /* mutant: the not-started path")),
-        ("g_fb_mbox_closed set first", "M7", lambda t: (edit(t, "main.c", "    g_fc_active = 1;\n    g_fb_mbox_closed = 1;", "    g_fb_mbox_closed = 1;\n    g_fc_active = 1;"))),
-        ("part A's placeholder removed with no cut built (part B must then install exactly one hook)", "M8",
-            lambda t: edit(t, "CMakeLists.txt", "is refused in Gate 3 part A", "is refused (mutant)")),
+        ("g_fb_mbox_closed set first", "M7", lambda t: (edit(t, "main.c", "    g_fc_active = 1;\n#ifdef AM_CORES_FLIP_CUT\n", "    g_fb_mbox_closed = 1;\n    g_fc_active = 1;\n#ifdef AM_CORES_FLIP_CUT\n"),
+                                                        edit(t, "main.c", "#endif\n    g_fb_mbox_closed = 1;                 /* from here", "#endif\n    /* mutant: moved */                 /* from here"))),   # [part B: the hook now sits between the two]
+        ("the hook's call removed from fc_start (part B: exactly one site is required)", "M8",
+            lambda t: edit(t, "main.c", "    am_fb_rpi4_set_cut_hook(&g_fb, ks_cut, &g_fb);", "    /* mutant: no hook */")),
+        ("ks_cut without its guard (part B)", "M8", lambda t: edit(t, "main.c", "    if (!g_fc_active) return;\n    am_fb_rpi4_t *fb = (am_fb_rpi4_t *)ctx;", "    am_fb_rpi4_t *fb = (am_fb_rpi4_t *)ctx;")),
     ]
     for name, row, mut in MUT:
         t = tempfile.mkdtemp(prefix="r0546_mbox.")

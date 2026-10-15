@@ -166,6 +166,18 @@ typedef struct am_fb_rpi4 {
     uint32_t fc_rerequest;
     int      fc_on;
     fc0_t    fc;
+    /*
+     * R0546 Gate 3 part B (ADR-0084 D6.1, D6.4; SPEC 6.1): `mix` and the cut hook. fc_rows_after_marker[b] counts the window rows drawn into
+     * buffer b since the last field marker that found b as the draw buffer (fb_on_line increments it for D in the started mode; fb_on_frame
+     * zeroes it for D); at a publication fc_mix counts each closing buffer whose counter is above zero - a published frame holding rows of
+     * the field after its marker (T2). With the cut at the marker (AM_CORES_FLIP_CUT) the buffer is closed at the marker, so fc_mix is 0 as a
+     * consequence of the code path (D6.4). fc_cut_hook / fc_cut_ctx: the hook fb_on_frame calls after zeroing the counter, installed by
+     * am_fb_rpi4_set_cut_hook only (main.c's fc_start, after the grant was accepted: D3.2, D6.1); NULL until then.
+     */
+    uint32_t fc_rows_after_marker[FC_MAXBUF];
+    uint64_t fc_mix;
+    void   (*fc_cut_hook)(void *);
+    void    *fc_cut_ctx;
 #endif
 } am_fb_rpi4_t;
 
@@ -317,6 +329,14 @@ extern volatile int g_fb_mbox_closed;
 uint32_t am_fb_rpi4_fc_shown(const am_fb_rpi4_t *fb);
 void am_fb_rpi4_fc_start(am_fb_rpi4_t *fb, uint32_t shown);
 void am_fb_rpi4_fc_publish_closing(am_fb_rpi4_t *fb, fc_pub_t *P);
+/*
+ * am_fb_rpi4_set_cut_hook (R0546 Gate 3 part B, ADR-0084 D6.1; SPEC 6.1): installs the function fb_on_frame calls at each field marker (after
+ * the hash tap and after zeroing D's fc_rows_after_marker counter), with its context; NULL removes it. Compiled only with AM_CORES_FLIP_CUT,
+ * called only by main.c's fc_start once the flip core is started (tests/check_flip_mbox.sh M8). No mailbox.
+ */
+#ifdef AM_CORES_FLIP_CUT
+void am_fb_rpi4_set_cut_hook(am_fb_rpi4_t *fb, void (*fn)(void *), void *ctx);
+#endif
 #endif
 
 #endif /* AMINDS_HAL_RPI4_AM_FB_RPI4_H */

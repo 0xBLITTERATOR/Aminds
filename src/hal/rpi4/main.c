@@ -1265,6 +1265,11 @@ static uint64_t gov_deadline(uint64_t cck_now)
  * am_fb_rpi4_fc_publish_closing), and watches the worker: fstall (publications unconsumed over 50 fields), and the boot line and the WARNING
  * lines of D7.3, each printed once and never repeated. None of it names a machine object (R16 (h)); none of it waits for core 2.
  */
+#ifdef AM_CORES_FLIP_CUT
+#define AM_FC_CUT_TOKEN " cut=1"            /* R0546 part B (D7.1): the status block and the started line say which cut the image has */
+#else
+#define AM_FC_CUT_TOKEN " cut=0"
+#endif
 static int g_fc_active;
 static uint32_t g_fc_last_tail, g_fc_stall_fields;
 static uint64_t g_fc_fstall;
@@ -1385,6 +1390,16 @@ static void gov_present_gated(unsigned lace_in, unsigned lof_in)
     unsigned lace = lace_in & 1u;
     unsigned lof = lof_in & 1u;
 
+#ifdef AM_CORES_FLIP_CUT
+    if (g_fc_active) {
+        /* R0546 Gate 3 part B (ADR-0084 D6.1; SPEC 6.2): the started mode WITH THE CUT AT THE MARKER - ks_cut already handed the sink the
+         * field's parity and closed D at the marker, under the lace gate; the governor does not set the field, does not cut and does not
+         * toggle: it cleans and publishes the closing buffers (mix is counted there, from each one's own counter) and runs the watch */
+        am_fb_rpi4_fc_publish_closing(&g_fb, &g_flip_shared.pub);
+        fc_field();
+        return;
+    }
+#endif
     am_fb_rpi4_set_field(&g_fb, lace, lof);   /* A2.D2: before this field's window lines */
     if (!lace || lof) {
 #ifdef AM_CORES_FLIP
@@ -2009,9 +2024,32 @@ static void ks_storage_load(am_machine_t *m)
  * after ks_storage_load and gov_prime and after every other call that reaches the mailbox. If the grant is below five buffers (or its readback
  * is 0) it prints the refusal and returns: g_fc_active stays 0 and the image runs R0543's code (D3.8). Otherwise it fills ctl (with `shown`
  * from the driver's checked echo), stores back's initial value - ONCE, before ctl.start, never after (D3.2, Amends 3b) - enters the driver's
- * started mode, sets g_fc_active, closes core 0's mailbox and release-stores ctl.start. (Part B installs the cut hook here, after g_fc_active
- * is set, under AM_CORES_FLIP_CUT: specs/flip_core.md 4.3, M8.)
+ * started mode, sets g_fc_active, closes core 0's mailbox and release-stores ctl.start. With the cut (AM_CORES_FLIP_CUT, Gate 3 part B) it installs
+ * the cut hook ks_cut after g_fc_active is set and before the mailbox closes (specs/flip_core.md 4.3, M8).
  */
+#ifdef AM_CORES_FLIP_CUT
+/*
+ * R0546 Gate 3 part B (ADR-0084 D6.1, D6.2; SPEC 6.2): THE CUT AT THE FIELD MARKER, the hook the driver's fb_on_frame calls immediately after the
+ * marker row's on_line, in log order (not named ks_on_frame: R16 (g)). It reads the two log words ADR-0072 D6 lets the HAL read, hands the
+ * sink the new field's parity so that the rows after the marker use it, and - under the lace gate of gov_present_gated, kept exactly (one cut
+ * per field pair under LACE) - runs the cut of D4.3: D closes, the lowest free buffer becomes D, or none is free and the field is dropped
+ * (cdrop). Non-blocking: one acquire load of `back`, no clean, no mailbox, no UART, no wait, no write to any machine object. It returns at once
+ * while the flip core is not started (installed by fc_start only, after the grant was accepted; the guard is the not-started path's).
+ */
+static void ks_cut(void *ctx)
+{
+    if (!g_fc_active) return;
+    am_fb_rpi4_t *fb = (am_fb_rpi4_t *)ctx;
+    unsigned lace = g_pres_log.field_lace & 1u;
+    unsigned lof = g_pres_log.field_lof & 1u;
+
+    am_fb_rpi4_set_field(fb, lace, lof);
+    if (!lace || lof) {
+        (void)fc0_cut(&fb->fc, &g_flip_shared.pub, &g_flip_shared.back);
+    }
+}
+#endif
+
 static void fc_start(void)
 {
     fc_ctl_t *c = &g_flip_shared.ctl;
@@ -2046,11 +2084,14 @@ static void fc_start(void)
     g_fc_last_tail = 0u;
     g_fc_stall_fields = 0u;
     g_fc_active = 1;
+#ifdef AM_CORES_FLIP_CUT
+    am_fb_rpi4_set_cut_hook(&g_fb, ks_cut, &g_fb);   /* R0546 part B (D3.2, D6.1): the only call site, once the flip core is started */
+#endif
     g_fb_mbox_closed = 1;                 /* from here core 2 owns the property mailbox (D3.2, D3.3) */
     atomic_store_explicit(&c->start, 1u, memory_order_release);
     uart0_puts("[R0546] flip core: started (nbuf=");
     put_dec((uint64_t)g_fb.fc_nbuf);
-    uart0_puts(" cut=0 phi=");
+    uart0_puts(AM_FC_CUT_TOKEN " phi=");
     put_signed((int64_t)AM_FC_PHASE_US);
     uart0_puts(" m=");
     put_dec((uint64_t)AM_FC_MARGIN_US);
@@ -2119,7 +2160,7 @@ static void fc_status(void)
     __asm__ volatile("isb\n\tmrs %0, cntpct_el0" : "=r"(now) :: "memory");
     hage = ((now - v[FS_TREAD]) * 1000u) / (freq ? freq : 1u);   /* the reading's age; before the first read t_read is 0: the uptime */
     uart0_puts(" flip: on n="); put_dec((uint64_t)g_fb.fc_nbuf);
-    uart0_puts(" cut=0 mode=" AM_FC_MODE_TOKEN " phi="); put_signed((int64_t)AM_FC_PHASE_US);   /* mode: A-1 */
+    uart0_puts(AM_FC_CUT_TOKEN " mode=" AM_FC_MODE_TOKEN " phi="); put_signed((int64_t)AM_FC_PHASE_US);   /* mode: A-1 */
     uart0_puts(" m="); put_dec((uint64_t)AM_FC_MARGIN_US);
     uart0_puts(" fl="); put_dec(v[FS_FL]);
     uart0_puts(" fp="); put_dec(g_fb.fc.head);
@@ -2141,7 +2182,7 @@ static void fc_status(void)
     uart0_puts(" fstall="); put_dec(g_fc_fstall);
     uart0_puts(" late="); put_dec(v[FS_LATE]);
     uart0_puts(" early="); put_dec(v[FS_EARLY]);
-    uart0_puts(" mix=0");                 /* counted by the cut's commit (specs/flip_core.md 1.3, B2); Part A images print 0 */
+    uart0_puts(" mix="); put_dec(g_fb.fc_mix);   /* R0546 part B (D6.4): publications holding rows of the field after their marker */
     uart0_puts(" hage_ms="); put_dec(hage);
     uart0_puts(" fstkhw="); put_dec(fc_stack_high_water());
 }

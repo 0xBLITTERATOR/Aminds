@@ -23,7 +23,7 @@
 #
 # [Annotated by ADR-0084 (R0546), RATIFIED by Francesco 2026-10-15 ("R0546 A-Q1 sì a tutti i gruppi; A-Q4 b; A-Q5 b; A-Q6 b"), D16.2 and SPEC 12.3: a FOURTH LAYER.
 # pre_r0542 now takes R0546's declared patch off first, for the one file it edits (src/hal/rpi4/CMakeLists.txt: the three flip-core options, their
-# refusals (14)-(20) and Gate 3 part A's placeholder, the banner tokens, the definitions, the sources, and the fifteenth deny term of the cores
+# refusals (14)-(20) (and, in Gate 3 part A only, its placeholder), the banner tokens, the definitions, the sources, and the fifteenth deny term of the cores
 # default), in releases/R0546_Flip_Core/tests/host/declared/, pinned below by its sha256 (R0546_DECLARED) and reverse-applied with zero fuzz; it
 # is cut against 62c53946 and RE-CUT in the freeze commit (D8.5), the previous pin recorded where it moves. The chain for the file is: current ->
 # R0546's patch off -> R0543's patch off -> R0542's patch off -> (the callers' own R0539 steps). R0546's C, header and assembly edits are all
@@ -127,7 +127,9 @@ def undo_r0543(root, rel, data):
 
 
 R0546_DECLARED = {   # R0546 (ADR-0084 D16.2): rel path -> sha256 of releases/R0546_Flip_Core/tests/host/declared/<rel with / as __>.patch
-    "src/hal/rpi4/CMakeLists.txt": "d23b2751e421082fed4a0b315dbf6791996fbd57ed47aa4923a505bcedee4a7f",
+    # [R0546 Gate 3 part B (B2, the cut): the patch is re-cut against 62c53946 with part A's placeholder refusal removed and AM_CORES_FLIP_CUT
+    #  defined; the pin moves with it. Was part A's d23b2751e421082fed4a0b315dbf6791996fbd57ed47aa4923a505bcedee4a7f. The freeze re-cuts it again (D8.5).]
+    "src/hal/rpi4/CMakeLists.txt": "8f351d3eb06914809ede2bc5f4f2b7ef42df24d8cc1b64250564585bb7a7d510",
 }
 
 

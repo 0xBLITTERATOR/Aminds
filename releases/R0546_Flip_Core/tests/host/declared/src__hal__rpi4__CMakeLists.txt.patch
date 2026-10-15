@@ -1,5 +1,5 @@
 diff --git a/src/hal/rpi4/CMakeLists.txt b/src/hal/rpi4/CMakeLists.txt
-index 4dc240da..5db0dac9 100644
+index 4dc240da..ab456cee 100644
 --- a/src/hal/rpi4/CMakeLists.txt
 +++ b/src/hal/rpi4/CMakeLists.txt
 @@ -271,6 +271,9 @@ message(STATUS "R0536 barrier instrument: ${AMINDS_SMP_BARRIER}")
@@ -29,7 +29,7 @@ index 4dc240da..5db0dac9 100644
 +# AM_CORES (D8.1: tests/r0542_frozen_view.py resolves the AM_CORES* conditionals OFF for the frozen checks). Their refusals, (14)-(20), follow
 +# R0542's thirteen below; the banner tokens sit after smp-cores=on's place.
 +option(AMINDS_FLIP_CORE "R0546 (ADR-0084 D1, D3, D4): the flip worker on core 2, the cells, the N buffers and core 0's publication (AM_CORES_FLIP; needs AMINDS_SMP and AMINDS_SMP_CORES or AMINDS_FLIP_CAL; OFF through Gate 3)" OFF)
-+option(AMINDS_FLIP_CUT "R0546 (ADR-0084 D6): the buffer switch at the field marker (AM_CORES_FLIP_CUT; needs AMINDS_FLIP_CORE and AMINDS_KICKSTART_ROM; built in Gate 3 part B)" OFF)
++option(AMINDS_FLIP_CUT "R0546 (ADR-0084 D6): the buffer switch at the field marker (AM_CORES_FLIP_CUT; needs AMINDS_FLIP_CORE and AMINDS_KICKSTART_ROM; OFF through Gate 3)" OFF)
 +option(AMINDS_FLIP_CAL "R0546 (ADR-0084 D9): the calibration image of sitting (a) - no machine (AM_CORES_FLIP_CAL; needs AMINDS_FLIP_CORE; refused with AMINDS_KICKSTART_ROM, AMINDS_SMP_CORES, AMINDS_BOARD_HASH)" OFF)
 +
  # R0510-B: the vblank-aligned deferred flip. WITHDRAWN AS DEFAULT after the
@@ -115,18 +115,18 @@ index 4dc240da..5db0dac9 100644
 +if(AMINDS_FLIP_CAL AND AMINDS_BOARD_HASH)                                       # (20)
 +    message(FATAL_ERROR "R0546: AMINDS_FLIP_CAL=ON with AMINDS_BOARD_HASH=ON is refused - the calibration image has no machine to hash (ADR-0084 D9.1). Type -DAMINDS_BOARD_HASH=OFF.")
 +endif()
-+# R0546 Gate 3 PART A ONLY (the precedent of R0542 Part A's placeholder refusal of AMINDS_CORES_K, removed by its Part B re-cut): the cut at the
-+# field marker is commit B2 of specs/flip_core.md 1.3, built after sitting (a); until then the option is refused, so that no image says
-+# flip-cut=on without the cut (a stale option must not silently do nothing). Part B removes this block and defines AM_CORES_FLIP_CUT.
-+if(AMINDS_FLIP_CUT)                                                             # (part A)
-+    message(FATAL_ERROR "R0546: AMINDS_FLIP_CUT=ON is refused in Gate 3 part A - the cut at the field marker is built in part B (ADR-0084 D6; specs/flip_core.md 1.3, commit B2), after sitting (a). Type -DAMINDS_FLIP_CUT=OFF.")
-+endif()
 +if(AMINDS_FLIP_CORE)
 +    # R0546 (ADR-0084 D8.1): AM_CORES_FLIP on every unit of a flip-core image (the worker, the cells, core 0's side under #ifdef); the
 +    # calibration image also AM_CORES_FLIP_CAL (D9.1). No OFF image defines either.
 +    add_compile_definitions(AM_CORES_FLIP=1)
 +    if(AMINDS_FLIP_CAL)
 +        add_compile_definitions(AM_CORES_FLIP_CAL=1)
++    endif()
++    # R0546 Gate 3 part B (ADR-0084 D6; specs/flip_core.md 1.3, commit B2): the cut at the field marker - the driver's on_frame calls the hook
++    # fc_start installs (ks_cut). Part A's placeholder refusal of AMINDS_FLIP_CUT is removed here (R0542 Part B's re-cut is the precedent);
++    # refusals (17)-(19) stand above.
++    if(AMINDS_FLIP_CUT)
++        add_compile_definitions(AM_CORES_FLIP_CUT=1)
 +    endif()
 +endif()
 +message(STATUS "R0546 flip: ${AMINDS_FLIP_CORE}, cut: ${AMINDS_FLIP_CUT}, cal: ${AMINDS_FLIP_CAL}")

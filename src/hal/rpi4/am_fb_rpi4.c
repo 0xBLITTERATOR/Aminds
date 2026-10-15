@@ -404,6 +404,9 @@ int am_fb_rpi4_init(am_fb_rpi4_t *fb)
     uint32_t granted_w = 0u;
     uint32_t granted_h = 0u;
     uint32_t granted_virt_h = 0u;
+#ifdef AM_CORES_FLIP
+    uint32_t fc_i;
+#endif
 
     if (fb == NULL) {
         return 1;
@@ -442,6 +445,12 @@ int am_fb_rpi4_init(am_fb_rpi4_t *fb)
     fb->fc.nbuf = 0u;
     fb->fc.cdrop = 0u;
     fb->fc.fcut = 0u;
+    for (fc_i = 0u; fc_i < FC_MAXBUF; fc_i++) {
+        fb->fc_rows_after_marker[fc_i] = 0u;   /* R0546 part B (D6.4) */
+    }
+    fb->fc_mix = 0u;
+    fb->fc_cut_hook = NULL;                     /* R0546 part B (D6.1): no hook until fc_start installs it */
+    fb->fc_cut_ctx = NULL;
     g_fc_virt_req = AM_FB_RPI4_FC_NREQ * AM_FB_RPI4_REQ_HEIGHT;
 fc_request:
 #endif
@@ -752,7 +761,11 @@ static void fb_on_line(void *ctx, const am_display_line_t *line)
      */
 #ifdef AM_CORES_FLIP
     /* R0546 (ADR-0084 D4.3; SPEC 3.3): in the started mode the draw buffer is D (fc.d), which is none of busy, reserved, closing; in the
-     * not-started mode it is back_parity's half, exactly as R0543 draws */
+     * not-started mode it is back_parity's half, exactly as R0543 draws. R0546 part B (D6.4): a window row drawn into D in the started mode
+     * counts in D's fc_rows_after_marker (the `mix` instrument; fb_on_frame zeroes it at the marker) */
+    if (fb->fc_on) {
+        fb->fc_rows_after_marker[fb->fc.d]++;
+    }
     back_off = fb->fc_on
              ? (uintptr_t)fb->fc.d * (uintptr_t)fb->height * (uintptr_t)fb->pitch
              : (fb->double_buffered
@@ -822,9 +835,29 @@ void am_fb_rpi4_set_field(am_fb_rpi4_t *fb, unsigned lace, unsigned lof)
  */
 static void fb_on_frame(void *ctx)
 {
+#ifdef AM_CORES_FLIP
+    am_fb_rpi4_t *fb = (am_fb_rpi4_t *)ctx;
+#else
     (void)ctx;
+#endif
 #ifdef AM_CORES_FRAME_HASH
     bh_frame_end();   /* R0542 (ADR-0081 D8.4): the flag the stage tests after each step; [BF] is emitted there */
+#endif
+#ifdef AM_CORES_FLIP
+    /*
+     * R0546 Gate 3 part B (ADR-0084 D6.1, D6.4; SPEC 6.1): THE FIELD MARKER. The drain calls this immediately after the marker row's on_line,
+     * in log order. In the started mode D's after-marker count starts again here (the rows that follow belong to the next field); with the cut
+     * (AM_CORES_FLIP_CUT) the hook fc_start installed - main.c's ks_cut: set_field and the cut of D4.3, non-blocking, no machine object - then
+     * closes D, so the rows that follow go to a new buffer. No hook exists until fc_start installs it; this function names no machine object.
+     */
+    if (fb != NULL && fb->fc_on) {
+        fb->fc_rows_after_marker[fb->fc.d] = 0u;
+    }
+#ifdef AM_CORES_FLIP_CUT
+    if (fb != NULL && fb->fc_cut_hook != NULL) {
+        fb->fc_cut_hook(fb->fc_cut_ctx);
+    }
+#endif
 #endif
 }
 
@@ -1124,6 +1157,7 @@ uint32_t am_fb_rpi4_fc_shown(const am_fb_rpi4_t *fb)
 void am_fb_rpi4_fc_start(am_fb_rpi4_t *fb, uint32_t shown)
 {
     uint32_t d = 0u;
+    uint32_t b;
 
     if (fb == NULL) {
         return;
@@ -1137,6 +1171,10 @@ void am_fb_rpi4_fc_start(am_fb_rpi4_t *fb, uint32_t shown)
     fb->fc.nbuf = fb->fc_nbuf;
     fb->fc.cdrop = 0u;
     fb->fc.fcut = 0u;
+    for (b = 0u; b < FC_MAXBUF; b++) {
+        fb->fc_rows_after_marker[b] = 0u;   /* R0546 part B (D6.4): the not-started mode counted nothing */
+    }
+    fb->fc_mix = 0u;
     fb->fc_on = 1;
 }
 
@@ -1149,6 +1187,11 @@ void am_fb_rpi4_fc_publish_closing(am_fb_rpi4_t *fb, fc_pub_t *P)
         return;
     }
     for (i = 0u; i < fb->fc.nclosing; i++) {
+        if (fb->fc_rows_after_marker[fb->fc.closing[i]] != 0u) {
+            fb->fc_mix++;                 /* R0546 part B (D6.4): a published frame holding rows of the field after its marker (T2) */
+        }
+    }
+    for (i = 0u; i < fb->fc.nclosing; i++) {
         fb_clean_lines((uintptr_t)fb->base
                        + (uintptr_t)fb->fc.closing[i] * (uintptr_t)fb->height * (uintptr_t)fb->pitch,
                        (uintptr_t)fb->height * (uintptr_t)fb->pitch);
@@ -1156,4 +1199,15 @@ void am_fb_rpi4_fc_publish_closing(am_fb_rpi4_t *fb, fc_pub_t *P)
     __asm__ volatile("isb\n\tmrs %0, cntpct_el0" : "=r"(stamp) :: "memory");   /* after fb_clean_lines' terminal dsb sy (D4.7) */
     fc0_publish(&fb->fc, P, stamp);
 }
+
+#ifdef AM_CORES_FLIP_CUT
+void am_fb_rpi4_set_cut_hook(am_fb_rpi4_t *fb, void (*fn)(void *), void *ctx)
+{
+    if (fb == NULL) {
+        return;
+    }
+    fb->fc_cut_ctx = ctx;
+    fb->fc_cut_hook = fn;
+}
+#endif
 #endif

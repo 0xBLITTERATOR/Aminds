@@ -18,7 +18,7 @@
 #   pinned declared patch (the fourth layer, releases/R0546_Flip_Core/tests/host/declared/) off first, then R0543's, and the condition has FIFTEEN terms,
 #   the fifteenth NOT AMINDS_FLIP_CAL (D8.5: the calibration image is a deny term of the cores default); CD2 also requires `R0546 flip: OFF` on every
 #   row that configures (the flip core's default is OFF through Gate 3, D8.4) and gains the flip-core rows (the M and calibration recipes ON, the
-#   refusals (14)-(20) and Gate 3 part A's placeholder, and -DAMINDS_SMP_CORES=ON -DAMINDS_VSYNC_PROBE=ON); CD7 exempts AMINDS_FLIP_CORE and
+#   refusals (14)-(20) and Gate 3 part A's placeholder - in part B (B2) the F recipe -, and -DAMINDS_SMP_CORES=ON -DAMINDS_VSYNC_PROBE=ON); CD7 exempts AMINDS_FLIP_CORE and
 #   AMINDS_FLIP_CUT ("dependent option: it cannot turn the cores default on"). The text above is kept.]
 # Environment: CD_ROOT (the tree to check; default this repository), CD_RULES="CD1 CD7" (a subset; default all), CD_SKIP_RUN=build (CD3 and CD6 are
 #   skipped, for the mutation runner, which supplies the ELFs it needs another way), CD_TMP (scratch parent), AMINDS_KICKSTART_ROM, RPI4_TOOLCHAIN_BIN.
@@ -196,7 +196,7 @@ flip-r17-cutnocore|REFUSED:R0546: AMINDS_FLIP_CUT=ON needs AMINDS_FLIP_CORE=ON|-
 flip-r18-cutnorom|REFUSED:R0546: AMINDS_FLIP_CUT=ON needs AMINDS_KICKSTART_ROM|-DAMINDS_FLIP_CORE=ON -DAMINDS_FLIP_CAL=ON -DAMINDS_FLIP_CUT=ON
 flip-r20-calnocore|REFUSED:R0546: AMINDS_FLIP_CAL=ON needs AMINDS_FLIP_CORE=ON|-DAMINDS_FLIP_CAL=ON
 flip-r20-calrom|REFUSED:R0546: AMINDS_FLIP_CAL=ON with AMINDS_KICKSTART_ROM is refused|-DAMINDS_KICKSTART_ROM=@R@ -DAMINDS_SMP_CORES=OFF -DAMINDS_FLIP_CORE=ON -DAMINDS_FLIP_CAL=ON
-flip-cut-partA|REFUSED:R0546: AMINDS_FLIP_CUT=ON is refused in Gate 3 part A|-DAMINDS_KICKSTART_ROM=@R@ -DAMINDS_FLIP_CORE=ON -DAMINDS_FLIP_CUT=ON
+flip-F|ON+FON|-DAMINDS_KICKSTART_ROM=@R@ -DAMINDS_FLIP_CORE=ON -DAMINDS_FLIP_CUT=ON
 TABLE
     # the stale directory: first configure without the ROM, second with it, the same directory (CMake caches the option: D2's trap)
     if [ -z "${CD2_ONLY:-}" ] || case " ${CD2_ONLY} " in *" stale-dir "*) true;; *) false;; esac; then
@@ -206,7 +206,7 @@ TABLE
     STOK=$(grep -o 'R0542 cores: [A-Z]*' "${X}/s2.log" | head -1)
     if [ "${SRC}" -ne 0 ] || [ "${STOK}" != "R0542 cores: OFF" ]; then BADN=$((BADN + 1)); BADL="${BADL} stale-dir(rc ${SRC}; '${STOK}', want OFF)"; fi
     fi
-    if [ "${BADN}" -eq 0 ]; then rule CD2 ok "${N} configurations (32 + the stale-directory row + R0546's 21 flip-core rows) configured as declared: the same seven refused with the same messages, nine ON (the shipped configuration in four spellings and H, W, K, C-explicit... as SPEC 2.3), the rest OFF, the stale directory stays OFF; R0546: every configuring row reads 'R0546 flip: OFF' but the M and calibration recipes (ON), and the refusals (14)-(20) and part A's placeholder fire (or an earlier refusal of the same combination)"
+    if [ "${BADN}" -eq 0 ]; then rule CD2 ok "${N} configurations (32 + the stale-directory row + R0546's 21 flip-core rows) configured as declared: the same seven refused with the same messages, nine ON (the shipped configuration in four spellings and H, W, K, C-explicit... as SPEC 2.3), the rest OFF, the stale directory stays OFF; R0546: every configuring row reads 'R0546 flip: OFF' but the M, F and calibration recipes (ON), and the refusals (14)-(20) fire (or an earlier refusal of the same combination); part A's placeholder row is part B's F recipe"
     else rule CD2 bad "${BADN} of ${N} configurations differ from SPEC 2.3:${BADL}"; fi
     fi
 fi
