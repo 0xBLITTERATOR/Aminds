@@ -1,0 +1,57 @@
+=== R0546 run_flip_cells_tests.sh: the cells and buffer protocol on the real header (00f393c856ca7a10...) ===
+--- T-EXPLORE (exhaustive, the hold of reply + 2P; 0 violating runs, reuse and cdrop exercised; the prototype's figures)
+  [PASS] T-EXPLORE e_n4_p2_o1: states=229894 violating_runs=0 reuse_states=145144 cdrop_states=137105 (= PROTO)
+  [PASS] T-EXPLORE e_n4_p2_o2s1: states=292250 violating_runs=0 reuse_states=184635 cdrop_states=174652 (= PROTO)
+  [PASS] T-EXPLORE e_n4_p2_o2s2: states=372054 violating_runs=0 reuse_states=232719 cdrop_states=224268 (= PROTO)
+  [PASS] T-EXPLORE e_n5_p2_o1: states=4120822 violating_runs=0 reuse_states=3540426 cdrop_states=1666956 (= PROTO)
+  [PASS] T-EXPLORE e_n5_p2_o2s1: states=5329576 violating_runs=0 reuse_states=4587333 cdrop_states=2152664 (= PROTO)
+  [PASS] T-EXPLORE e_n5_p2_o2s2: states=7303876 violating_runs=0 reuse_states=6297521 cdrop_states=2969409 (= PROTO)
+  [PASS] T-EXPLORE e_n5_p2_o2s2_lam0: states=7112783 violating_runs=0 reuse_states=6127267 cdrop_states=2909987 (= PROTO)
+  [PASS] T-EXPLORE e_n6_p2_o1: states=7294953 violating_runs=0 reuse_states=6240805 cdrop_states=748022 (= PROTO)
+  [PASS] T-EXPLORE e_n6_p2_o2s1: states=9513810 violating_runs=0 reuse_states=8150941 cdrop_states=973377 (= PROTO)
+  [PASS] T-EXPLORE e_n6_p2_o2s2: states=13447564 violating_runs=0 reuse_states=11542299 cdrop_states=1389904 (= PROTO)
+  [PASS] T-EXPLORE e_n5_p1_o2s1: states=4840574 violating_runs=0 reuse_states=4266296 cdrop_states=1714324 (= PROTO)
+--- T-SENSE (exhaustive, the unsafe configurations: violating runs > 0)
+  [PASS] T-SENSE u_n4_p1_o2s2: violating_runs=23461 first=M4: the displayed buffer is not in core ... (= PROTO)
+  [PASS] T-SENSE u_n5_p1_o2s2: violating_runs=478869 first=M4: the displayed buffer is not in core ... (= PROTO)
+  [PASS] T-SENSE u_n6_p1_o2s2: violating_runs=862479 first=M4: the displayed buffer is not in core ... (= PROTO)
+  [PASS] T-SENSE u_n4_p0_o2s1: violating_runs=22352 first=M4: the displayed buffer is not in core ... (= PROTO)
+  [PASS] T-SENSE u_n5_p0_o2s1: violating_runs=163502 first=M4: the displayed buffer is not in core ... (= PROTO)
+--- T-RANDOM (5,000,000 schedules, 8 x 8, Q = 3, seed 7)
+  [PASS] T-RANDOM r_n4_p2_o1: violating=0 (= PROTO)
+  [PASS] T-RANDOM r_n5_p2_o1: violating=0 (= PROTO)
+  [PASS] T-RANDOM r_n6_p2_o1: violating=0 (= PROTO)
+  [PASS] T-RANDOM r_n4_p2_o2s2: violating=0 (= PROTO)
+  [PASS] T-RANDOM r_n5_p2_o2s2: violating=0 (= PROTO)
+  [PASS] T-RANDOM r_n6_p2_o2s2: violating=0 (= PROTO)
+  [PASS] T-RANDOM r_n5_p2_o2s1: violating=0 (= PROTO)
+  [PASS] T-RANDOM ru_n5_p1_o2s2: violating=1942671 (unsafe, found; = PROTO)
+  [PASS] T-RANDOM ru_n5_p0_o2s1: violating=4998081 (unsafe, found; = PROTO)
+--- T-MUT (mutate_flip_cells.sh: each mutant applied to a copy of the header; exhaustive at N = 4 and 5, random at N = 5)
+    [PASS] T-MUT MUT_SPLIT_WORD killed: m4=101324 m5=1602908 rm5=3116086 (violating runs; = PROTO)
+    [PASS] T-MUT MUT_NO_UNCONSUMED killed: m4=10791 m5=104925 rm5=4924020 (violating runs; = PROTO)
+    [PASS] T-MUT MUT_REL_ALL killed: m4=35181 m5=258862 rm5=4999113 (violating runs; = PROTO)
+    [PASS] T-MUT MUT_REL_EARLY killed: m4=8675 m5=215227 rm5=204346 (violating runs; = PROTO)
+    [PASS] T-MUT MUT_HOLD_ISSUE killed: m4=12862 m5=355076 rm5=1498128 (violating runs; = PROTO)
+    [PASS] T-MUT MUT_NO_BUSY killed: m4=8490 m5=27672 rm5=4999891 (violating runs; = PROTO)
+    [PASS] T-MUT MUT_BUSY_LATE SURVIVES, as declared (equivalent, ADR-0084 D4.8): m4=0 m5=0 rm5=0
+--- T-THREADS (three real threads, 20,000 fields; random by nature: the counts are of a kind, not figures)
+  [PASS] T-THREADS NBUF=5 HOLDP=2 STAGES=2 LATCHED=1 fields=20000 shown=7328 core0_drops=11400 core2_repeats=915 core2_drops=1270 violations=0
+  [PASS] T-THREADS NBUF=5 HOLDP=2 STAGES=1 LATCHED=1 fields=20000 shown=7337 core0_drops=11389 core2_repeats=905 core2_drops=1273 violations=0
+  [PASS] T-THREADS NBUF=5 HOLDP=2 STAGES=1 LATCHED=0 fields=20000 shown=7301 core0_drops=11392 core2_repeats=928 core2_drops=1307 violations=0
+  [PASS] T-THREADS NBUF=6 HOLDP=2 STAGES=2 LATCHED=1 fields=20000 shown=8211 core0_drops=5543 core2_repeats=18 core2_drops=6244 violations=0
+  [PASS] T-THREADS NBUF=4 HOLDP=2 STAGES=2 LATCHED=1 fields=20000 shown=5114 core0_drops=14677 core2_repeats=3117 core2_drops=208 violations=0
+  [INFO] T-THREADS (the one-period hold under a one-stage latch; SPEC 3.5 requires nothing of it) NBUF=5 HOLDP=1 STAGES=1 LATCHED=1 fields=20000 shown=8223 core0_drops=5624 core2_repeats=19 core2_drops=6152 violations=0
+  [PASS] T-THREADS (unsafe, found) NBUF=5 HOLDP=1 STAGES=2 LATCHED=1 fields=20000 shown=8253 core0_drops=5555 core2_repeats=20 core2_drops=6190 violations=2973
+  [PASS] T-THREADS (unsafe, found) NBUF=5 HOLDP=0 STAGES=1 LATCHED=1 fields=20000 shown=8243 core0_drops=660 core2_repeats=7 core2_drops=11095 violations=4263
+  [PASS] T-THREADS (unsafe, found) NBUF=4 HOLDP=0 STAGES=1 LATCHED=1 fields=20000 shown=8239 core0_drops=4579 core2_repeats=2 core2_drops=7180 violations=5557
+  [PASS] T-THREADS under ThreadSanitizer: 0 reports (NBUF=5 HOLDP=2 STAGES=2 LATCHED=1 fields=20000 shown=7379 core0_drops=11354 core2_repeats=897 core2_drops=1264 violations=0)
+  [INFO] T-MUT MUT_ACQ_RELAXED under ThreadSanitizer (SPEC 3.5: run and reported, whatever it is): 1 ThreadSanitizer report(s); data race (pid=847609; run: NBUF=5 HOLDP=2 STAGES=2 LATCHED=1 fields=20000 shown=7345 core0_drops=11384 core2_repeats=901 core2_drops=1269 violations=0
+--- T-TIMED (the time-driven model; the output equals docs/prototype/p1_timed.out to the byte)
+  [PASS] T-TIMED: 132 lines equal to p1_timed.out (table E: N=6 cdrop 0, N=5 421-945, N=4 4559-4870; D: HP2 unsafe 0 in O1, O2, O2S2)
+=== ALL R0546 CELL TESTS PASS (outputs in /home/francesco/projects/r0546-gate3-wt/build-r0546-cells) ===
+
+real	6m42,949s
+user	14m43,518s
+sys	0m21,126s
+rc=0

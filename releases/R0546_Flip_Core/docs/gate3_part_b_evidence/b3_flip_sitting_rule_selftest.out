@@ -1,0 +1,50 @@
+  [PASS] row 10: PASS (all clean, tearing gone, picture and sound as usual, no stutter, no lag), exit 0
+  [PASS] row 10 with lag_noticed: yes -> 'PASS, Q5 REOPENED', exit 5 (C-B2: its own exit code)
+  [PASS] row 3: no statement.txt -> NOT A PASS, exit 7 (C-B2)
+  [PASS] row 2: firmware_same: no -> NOT READ, exit 6 (C-B2), before row 4 (tearing worse) and row 9
+  [PASS] C-B1 row 1: R0543's tier 3 with a perfect statement -> STOP, exit 3 (a tier 3 never reaches PASS)
+  [PASS] row 1: fmis above 0 on an F boot -> STOP (hard)
+  [PASS] row 1: a WARNING on an F boot -> STOP
+  [PASS] row 1: throttled above 0 on an F boot -> STOP (hard, R-FLIP-POWER), not a repeat
+  [PASS] row 1: core 1's wk constant on an F boot -> STOP
+  [PASS] row 1: an F capture that ends before its stop (State of the Art at 200 s of 260) -> a hang, STOP
+  [PASS] row 1: the F banner without flip-cut=on (not the F image) -> STOP (a V-rule)
+  [PASS] row 1: a V7 state difference between F and S -> STOP
+  [PASS] C-B6 row 1: the board Oracle's hash difference (EXIT 1) -> STOP
+  [PASS] INVALID: throttled above 0 on an S boot -> exit 1, the boot repeated
+  [PASS] C-B3: the same S boot's REPEAT invalid again (--repeated S:capricorn) -> STOP, row 1
+  [PASS] C-B3: a DIFFERENT boot's first invalid capture is repeated once (--repeated S:capricorn, the damage on S:wb13) -> INVALID, exit 1
+  [PASS] INVALID: a wrong diskette on an F boot -> exit 1
+  [PASS] C-B6 INVALID: an H boot DAMAGED (a lost byte, EXIT 3) -> exit 1
+  [PASS] row 4: tearing as before on one title (the worst decides), stutter also seen -> STOP
+  [PASS] row 4: tearing worse with picture not as usual -> STOP (row 4 before row 5)
+  [PASS] row 5: picture or sound not as usual, with an instrument failure and stutter -> STOP (row 5 before 6, 9)
+  [PASS] row 5: picture not as usual with an instrument failure and tearing less -> STOP, row 5 (row 5 before row 6: both STOP, the row differs)
+  [PASS] row 1 before row 2: a hard failure (fmis) with firmware_same: no -> STOP, row 1
+  [PASS] row 6: an instrument failure (F2: Delta late 1) with tearing less -> STOP (row 6 before row 7)
+  [PASS] row 6: F6 mix above 0 with tearing less -> STOP
+  [PASS] row 6 (C-B6): the board Oracle FAIL on time (2,999 fields) with tearing less -> STOP
+  [PASS] row 7: tearing less, stutter also seen, tier 2 also -> PARTIAL (row 7 before rows 8, 9)
+  [PASS] C-B1 row 8: R0543's tier 2 (S 98, F 98: the effect short) with tearing gone and stutter -> PARTIAL (row 8 before row 9)
+  [PASS] C-B1 row 8: hage_ms above 2 s after t = 30 (the throttle reading undetermined) -> PARTIAL
+  [PASS] row 8: hage_ms exactly 2,000 is inside the bound -> PASS
+  [PASS] row 8: an instrument failure (F3: fsync 0 until t = 65) with tearing gone -> PARTIAL
+  [PASS] C-B6 row 8: the board Oracle FAIL on time with tearing gone -> PARTIAL (an instrument failure, not row 1)
+  [PASS] row 8: n(H) < 5 on a title (undetermined) -> PARTIAL
+  [PASS] row 8: F1 fstall above 0 with tearing gone -> PARTIAL
+  [PASS] row 8: F1 flip: refused (the grant refused) with tearing gone -> PARTIAL
+  [PASS] row 9: stutter or flashing seen (the finale's flash), everything else clean -> PARTIAL
+  [PASS] row 9 with lag_noticed: yes -> still PARTIAL (lag printed beside, changes nothing outside row 10)
+  [PASS] C-B1 F4 recorded, not judged (A-Q4 (b)): fdrop and frep climbing by 100 a window change no outcome -> PASS
+  [PASS] C-B1: the optional G capture (mix 54) and g_sota_tearing: worse change no outcome -> PASS
+  [PASS] without the H boots (no --oracle) there is no outcome: INVALID, the two boots to make (D12.5: the Oracle boots are not negotiable)
+  [PASS] the grammars on (R0543's two checkers and check_flip_log_grammar.sh), picocom's text and a cut tail on every F capture -> PASS
+  [PASS] the grammars on: a byte lost inside one flip block (fskp=) -> the flip grammar rejects it: INVALID, the boot repeated
+  [PASS] C-B3 statement: firmware_same missing is refused (the session asks him; never maps)
+  [PASS] C-B3 statement: a tearing word outside the keys ('a bit') is refused (the session asks him; never maps)
+  [PASS] C-B3 statement: stutter 'maybe' is refused (the session asks him; never maps)
+  [PASS] machine check: an empty machine diff and declared src/hal files hold
+  [PASS] machine check: a changed src/machine file is refused
+  [PASS] machine check: a src/hal file outside the list is refused
+  [PASS] the ten ordered rows of D12.4 are a list, numbered 1..10 in order
+flip_sitting_rule --selftest: 49 case(s), 0 failed

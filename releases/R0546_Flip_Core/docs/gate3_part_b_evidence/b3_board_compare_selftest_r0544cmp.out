@@ -1,0 +1,30 @@
+=== board_compare.sh --selftest: step 6, the [BF] lines (R0542, ADR-0081 D8.5) ===
+  [PASS] selftest golden: BF: 10 lines equal, 2 not compared
+  [PASS] selftest flip: FAIL at [BF] 4: board 0957d96a5c0ab3d2 41, host d957d96a5c0ab3d2 41
+  [PASS] selftest wrong: FAIL at [BF] 6: board e52d63babf3510d3 41, host 7930f414014312b2 41
+  [PASS] selftest damaged: DAMAGED at [BF] 3: its check 2437ea9a330edeb0 is not the text's 2437ea9a330edebb - [BF] 0..2 valid, 3 compared equal
+  [PASS] selftest lost: DAMAGED at [BF] 5: the line carries ordinal 6 (a lost or repeated line) - [BF] 0..4 valid, 5 compared equal
+  [PASS] selftest nobf: DAMAGED at [BF] 0: no valid [BF] line in a cores capture - [BF] 0..-1 valid, 0 compared equal
+  [PASS] selftest r0522: (no step)
+  [PASS] selftest cut: cut tail (power-off), not compared: 16 bytes, first characters '[BF] 12 0123abcd'; BF: 10 lines equal, 2 not compared
+  [PASS] selftest cutnl: DAMAGED at [BF] 12: the line after [BF] 11 is not a [BF] line of five fields - [BF] 0..11 valid, 10 compared equal
+  [PASS] selftest cutmid: DAMAGED at [BF] 5: the line after [BF] 4 is not a [BF] line of five fields - [BF] 0..4 valid, 5 compared equal
+  [PASS] selftest cut2: cut tail (power-off), not compared: 16 bytes, first characters '[BF] 12 0123abcd'; DAMAGED at [BF] 11: the line after [BF] 10 is not a [BF] line of five fields - [BF] 0..10 valid, 10 compared equal
+  [PASS] selftest r0522cut: (no step)
+  [PASS] selftest pico: picocom header removed (not board output): 26 lines
+picocom trailer removed (not board output): 3 lines
+cut tail (power-off), not compared: 16 bytes, first characters '[BF] 12 0123abcd'; BF: 10 lines equal, 2 not compared
+  [PASS] selftest pico: picocom header removed (not board output): 26 lines
+picocom trailer removed (not board output): 3 lines
+cut tail (power-off), not compared: 16 bytes, first characters '[BF] 12 0123abcd'; BF: 10 lines equal, 2 not compared
+  [PASS] selftest picot: picocom header removed (not board output): 26 lines
+picocom trailer removed (not board output): 3 lines; BF: 10 lines equal, 2 not compared
+  [PASS] selftest picoafter: picocom header removed (not board output): 26 lines
+picocom trailer removed (not board output): 3 lines; DAMAGED at [BF] 12: the line after [BF] 11 is not a [BF] line of five fields - [BF] 0..11 valid, 10 compared equal
+  [PASS] selftest picoinex: picocom header removed (not board output): 26 lines; DAMAGED at [BF] 12: the line after [BF] 11 is not a [BF] line of five fields - [BF] 0..11 valid, 10 compared equal
+  [PASS] selftest picoinex2: picocom header removed (not board output): 26 lines; DAMAGED at [BF] 12: the line after [BF] 11 is not a [BF] line of five fields - [BF] 0..11 valid, 10 compared equal
+  [PASS] selftest picohinex: picocom trailer removed (not board output): 3 lines
+cut tail (power-off), not compared: 16 bytes, first characters '[BF] 12 0123abcd'; BF: 10 lines equal, 2 not compared
+  [PASS] selftest picomid: BF: 10 lines equal, 2 not compared
+selftest: 20 of 20 cases as declared
+rc=0

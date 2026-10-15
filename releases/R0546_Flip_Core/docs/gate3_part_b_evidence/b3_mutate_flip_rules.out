@@ -1,0 +1,30 @@
+  [PASS] identity: the unmutated copy passes its --selftest (flip_sitting_rule --selftest: 49 case(s), 0 failed)
+  [PASS] mutant 'rows 2 and 3 reordered' KILLED: [FAIL] the ten ordered rows of D12.4 are a list, numbered 1..10 in order
+  [PASS] mutant 'rows 4 and 5 reordered' KILLED: [FAIL] row 4: tearing worse with picture not as usual -> STOP (row 4 before row 5): row 5 exit 3 (want 4 / 3); canonical: row=5 outcome=STOP exit=3 ti
+  [PASS] mutant 'rows 5 and 6 reordered' KILLED: [FAIL] row 5: picture not as usual with an instrument failure and tearing less -> STOP, row 5 (row 5 before row 6: both STOP, the row differs): row 6 
+  [PASS] mutant 'rows 6 and 7 reordered' KILLED: [FAIL] row 6: an instrument failure (F2: Delta late 1) with tearing less -> STOP (row 6 before row 7): row 7 exit 4 (want 6 / 3); canonical: row=7 out
+  [PASS] mutant 'rows 7 and 8 reordered' KILLED: [FAIL] row 7: tearing less, stutter also seen, tier 2 also -> PARTIAL (row 7 before rows 8, 9): row 8 exit 4 (want 7 / 4); canonical: row=8 outcome=PA
+  [PASS] mutant 'rows 8 and 9 reordered' KILLED: [FAIL] C-B1 row 8: R0543's tier 2 (S 98, F 98: the effect short) with tearing gone and stutter -> PARTIAL (row 8 before row 9): row 9 exit 4 (want 8 /
+  [PASS] mutant 'rows 1 and 2 reordered' KILLED: [FAIL] row 1 before row 2: a hard failure (fmis) with firmware_same: no -> STOP, row 1: row 2 exit 6 (want 1 / 3); canonical: row=2 outcome=NOT_READ e
+  [PASS] mutant 'rows 9 and 10 reordered' KILLED: [FAIL] row 9: stutter or flashing seen (the finale's flash), everything else clean -> PARTIAL: row 10 exit 0 (want 9 / 4); canonical: row=10 outcome=P
+  [PASS] mutant 'tier 3 not hard (C-B1)' KILLED: [FAIL] C-B1 row 1: R0543's tier 3 with a perfect statement -> STOP, exit 3 (a tier 3 never reaches PASS): row 10 exit 0 (want 1 / 3); canonical: row=1
+  [PASS] mutant 'tier 2 not row 8 (C-B1)' KILLED: [FAIL] C-B1 row 8: R0543's tier 2 (S 98, F 98: the effect short) with tearing gone and stutter -> PARTIAL (row 8 before row 9): row 9 exit 4 (want 8 /
+  [PASS] mutant 'hage_ms bound strict at 2,000 (C-B1)' KILLED: [FAIL] row 8: hage_ms exactly 2,000 is inside the bound -> PASS: row 8 exit 4 (want 10 / 0); canonical: row=8 outcome=PARTIAL exit=4 tier=1 undetermin
+  [PASS] mutant 'hage_ms not judged (C-B1)' KILLED: [FAIL] C-B1 row 8: hage_ms above 2 s after t = 30 (the throttle reading undetermined) -> PARTIAL: row 10 exit 0 (want 8 / 4); canonical: row=10 outcom
+  [PASS] mutant 'the Oracle's FAIL made hard (C-B6)' KILLED: [FAIL] row 6 (C-B6): the board Oracle FAIL on time (2,999 fields) with tearing less -> STOP: row 1 exit 3 (want 6 / 3); canonical: row=1 outcome=STOP 
+  [PASS] mutant 'the Oracle's STOP made an instrument failure (C-B6)' KILLED: [FAIL] C-B6 row 1: the board Oracle's hash difference (EXIT 1) -> STOP: row 8 exit 4 (want 1 / 3); canonical: row=8 outcome=PARTIAL exit=4 tier=1 unde
+  [PASS] mutant 'the Oracle's DAMAGED ignored (C-B6)' KILLED: [FAIL] C-B6 INVALID: an H boot DAMAGED (a lost byte, EXIT 3) -> exit 1: row 10 exit 0 (want - / 1); canonical: row=10 outcome=PASS exit=0 tier=1 undet
+  [PASS] mutant 'a repeat invalid again not a STOP (C-B3)' KILLED: [FAIL] C-B3: the same S boot's REPEAT invalid again (--repeated S:capricorn) -> STOP, row 1: row - exit 1 (want 1 / 3); canonical: row=- outcome=INVAL
+  [PASS] mutant 'the repeat bound counted over all boots (C-B3: per arm and title)' KILLED: [FAIL] C-B3: a DIFFERENT boot's first invalid capture is repeated once (--repeated S:capricorn, the damage on S:wb13) -> INVALID, exit 1: row 1 exit 3
+  [PASS] mutant 'throttled on an F boot an invalid boot, not hard' KILLED: [FAIL] row 1: throttled above 0 on an F boot -> STOP (hard, R-FLIP-POWER), not a repeat: row - exit 1 (want 1 / 3); canonical: row=- outcome=INVALID e
+  [PASS] mutant 'lag_noticed ignored at row 10 (C-B2)' KILLED: [FAIL] row 10 with lag_noticed: yes -> 'PASS, Q5 REOPENED', exit 5 (C-B2: its own exit code): row 10 exit 0 (want 10 / 5); canonical: row=10 outcome=P
+  [PASS] mutant 'no statement read as a pass (row 3)' KILLED: [FAIL] row 3: no statement.txt -> NOT A PASS, exit 7 (C-B2): row 10 exit 0 (want 3 / 7); canonical: row=10 outcome=PASS exit=0 tier=1 undetermined=0 i
+  [PASS] mutant 'F3's re-anchor deadline t = 60 moved to t = 65' KILLED: [FAIL] row 8: an instrument failure (F3: fsync 0 until t = 65) with tearing gone -> PARTIAL: row 10 exit 0 (want 8 / 4); canonical: row=10 outcome=PAS
+  [PASS] mutant 'F4 judged (fdrop climbing an instrument failure; A-Q4 is (b))' KILLED: [FAIL] C-B1 F4 recorded, not judged (A-Q4 (b)): fdrop and frep climbing by 100 a window change no outcome -> PASS: row 8 exit 4 (want 10 / 0); canonic
+  [PASS] mutant 'G changes the outcome (its mix an instrument failure; C-B1)' KILLED: [FAIL] C-B1: the optional G capture (mix 54) and g_sota_tearing: worse change no outcome -> PASS: row 8 exit 4 (want 10 / 0); canonical: row=8 outcome
+  [PASS] mutant 'the H boots not required' KILLED: [FAIL] without the H boots (no --oracle) there is no outcome: INVALID, the two boots to make (D12.5: the Oracle boots are not negotiable): row 10 exit
+  [PASS] mutant 'the machine check ignores src/hal files outside the list' KILLED: [FAIL] machine check: a src/hal file outside the list is refused
+  [PASS] mutant 'the worst tearing read as the best' KILLED: [FAIL] row 4: tearing as before on one title (the worst decides), stutter also seen -> STOP: row 9 exit 4 (want 4 / 3); canonical: row=9 outcome=PARTI
+  [PASS] mutant 'fmis an instrument failure, not hard' KILLED: [FAIL] row 1: fmis above 0 on an F boot -> STOP (hard): row 8 exit 4 (want 1 / 3); canonical: row=8 outcome=PARTIAL exit=4 tier=1 undetermined=0 instr
+  [PASS] mutant 'a statement without firmware_same accepted (C-B3)' KILLED: [FAIL] C-B3 statement: firmware_same missing is refused (the session asks him; never maps): crashed: KeyError('firmware_same')
+mutate_flip_rules: 28 mutants, every one killed
