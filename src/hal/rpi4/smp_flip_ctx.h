@@ -44,8 +44,9 @@ extern fc_shared_t g_flip_shared;      /* 128-aligned: the cells */
 #define AM_FC_WIN_MS        5000u      /* the instrument's window (D7.1) */
 #define AM_FC_STALL_FIELDS  50u        /* fstall: publications unconsumed over 50 fields (D11, D15.1) */
 #define AM_FC_STOP_MS       100u       /* the teardown's bounded wait for stat.ack (D11, D15.2) */
-/* THE CALIBRATION IMAGE KEEPS D9.1'S FIXED VALUES: it is sitting (a)'s instrument, not a product of A-1, so the image sat on 2026-10-15
- * (r0546-bench-c, kernel8.img sha256 87f1d3c4...) is what this tree still builds (build_flip_images.sh compares it byte for byte) */
+/* THE CALIBRATION IMAGE KEEPS D9.1'S FIXED VALUES: it is sitting (a)'s instrument, not a product of A-1 (with A-1 applied, B1, the tree built the
+ * image sat on 2026-10-15, r0546-bench-c, kernel8.img sha256 87f1d3c4..., byte for byte; Gate 3 part B's B2 then compiled the driver's cut and mix
+ * fields into it too, unreachable there - the image sat is rebuilt from 66d4240f) */
 #define AM_FC_CAL_H_GUARD_US 12000u    /* H_guard before annotation A-1: the largest value S2 allows (D9.1) */
 
 #endif /* AMINDS_HAL_RPI4_SMP_FLIP_CTX_H */
