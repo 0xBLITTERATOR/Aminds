@@ -1,0 +1,20 @@
+=== R0546 off_identity.sh: the OFF images of e277e0210ba6 against the base 62c539464045 (flip options OFF: their default through Gate 3) ===
+  [PASS] plain: kernel8.img (631348 bytes, sha256 ab36c0a5db0e302a...) and the ELF cmp-identical to the base's
+  [PASS] hash: kernel8.img (911968 bytes, sha256 53cf87f4f90d8bde...) and the ELF cmp-identical to the base's (build id normalised: board-hash=on id=unknown-dirty)
+  [PASS] probe: kernel8.img (615372 bytes, sha256 beee94f237deeadb...) and the ELF cmp-identical to the base's
+  [PASS] off-plain: kernel8.img (609028 bytes, sha256 93b57d3451e97f60...) and the ELF cmp-identical to the base's
+  [PASS] off-ks: kernel8.img (891956 bytes, sha256 60948203b613315d...) and the ELF cmp-identical to the base's
+  [PASS] k-bar: kernel8.img (939148 bytes, sha256 c7e4ca596ad44f39...) and the ELF cmp-identical to the base's
+  [PASS] k-fault: kernel8.img (913084 bytes, sha256 d1a0427343886410...) and the ELF cmp-identical to the base's
+  [PASS] ks: kernel8.img (919784 bytes, sha256 13fb0bdec90bb42e...) and the ELF cmp-identical to the base's
+  [PASS] ks-cores-off: kernel8.img (913140 bytes, sha256 0fe50c4cbb1ec74a...) and the ELF cmp-identical to the base's
+  [PASS] C-typed: kernel8.img (919784 bytes, sha256 13fb0bdec90bb42e...) and the ELF cmp-identical to the base's
+  [PASS] H: kernel8.img (941864 bytes, sha256 a99546b278b0ce34...) and the ELF cmp-identical to the base's (build id normalised: board-hash=on id=unknown-dirty)
+  [PASS] W: kernel8.img (942016 bytes, sha256 8767c71ee8b251aa...) and the ELF cmp-identical to the base's (build id normalised: board-hash=on id=unknown-dirty)
+  [PASS] K: kernel8.img (936516 bytes, sha256 1fb38f4deecf2f5d...) and the ELF cmp-identical to the base's
+  [PASS] nomusic: kernel8.img (913148 bytes, sha256 0da08ca3ba70b679...) and the ELF cmp-identical to the base's
+  [PASS] bringup: kernel8.img (939604 bytes, sha256 02460dd7a36de991...) and the ELF cmp-identical to the base's
+  [PASS] vsyncprobe: kernel8.img (915252 bytes, sha256 8c36aea8619ff44c...) and the ELF cmp-identical to the base's
+  [PASS] pin: kernel8.img (913140 bytes, sha256 65f255b5d5096791...) cmp-identical to the base's (both trees stop at the pre-existing C4 assertion; the ELF is deleted by make, kernel8.img alone compared)
+=== OFF IDENTITY OK: 17 rows ===
+exit=0

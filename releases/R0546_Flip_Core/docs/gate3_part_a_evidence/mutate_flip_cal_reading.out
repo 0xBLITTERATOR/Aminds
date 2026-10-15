@@ -1,0 +1,17 @@
+  [PASS] identity: the unmutated readers pass their self-test
+  [PASS] killed: python: rho 16 -> 15 (o1_steep: rc 4 (want 0), 'OUTCOME O1' ABSENT; the committed case matches; the second reade)
+  [PASS] killed: python: O1's explained share 90 % -> 80 % (o1_partly_explained: rc 0 (want 4), 'explained/read=36/41'; the committed case matches; th)
+  [PASS] killed: python: O1's coverage clause (read >= 0.9 V) dropped (o1_too_few_read: rc 0 (want 4), 'OUTCOME unclassified' ABSENT; the committed case matches;)
+  [PASS] killed: python: L_max's ceiling -> floor (o2_latched: rc 4 (want 0), 'OUTCOME O2' ABSENT; the committed case matches; the second rea)
+  [PASS] killed: python: J without the round trip's maximum (o1_clean: rc 0 (want 0), 'OUTCOME O1'; the committed case matches; the second reader disag)
+  [PASS] killed: python: O2's phi without - J (o2_latched: rc 0 (want 0), 'OUTCOME O2'; the committed case matches; the second reader dis)
+  [PASS] killed: python: e_fit one standard error, not two (o1_clean: rc 0 (want 0), 'OUTCOME O1'; the committed case matches; the second reader disag)
+  [PASS] killed: python: a B-begins edge at the nominal 2,000 us, not the printed median (o1_clean: rc 0 (want 0), 'OUTCOME O1'; the committed case matches; the second reader disag)
+  [PASS] killed: python: a step readable with one photograph (invalid_unreadable: rc 4 (want 4), 'VA3'; the committed case matches; the second reader di)
+  [PASS] killed: python: S2's bound 12 ms -> 13 ms (s2_hrt_large: rc 0 (want 3), 'S2' ABSENT; the committed case matches; the second reader di)
+  [PASS] killed: python: VA3 16 -> 15 (the printed verdict) (invalid_unreadable: rc 4 (want 4), 'VA3'; the committed case matches; the second reader di)
+  [PASS] killed: python: an unclassified second sitting is not S4 (C-B7) (s4_second_sitting: rc 4 (want 3), 'stops: S4' ABSENT; the committed case matches; the seco)
+  [PASS] killed: perl: rho 16 -> 17 (o1_steep: rc 0 (want 0), 'OUTCOME O1'; the committed case matches; the second reader disag)
+  [PASS] killed: perl: J without the round trip's maximum (o1_clean: rc 0 (want 0), 'OUTCOME O1'; the committed case matches; the second reader disag)
+  [PASS] killed: perl: L_max's ceiling -> floor (o2_latched: rc 0 (want 0), 'OUTCOME O2'; the committed case matches; the second reader dis)
+mutate_flip_cal_reading: 15/15 killed

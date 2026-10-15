@@ -1,0 +1,20 @@
+=== R0542 check_den_worker.sh: W1-W9 on /home/francesco/projects/r0546-gate3-wt/build-r0546-m-sota/aminds_rpi4_boot.elf (kind C), selftest ===
+  [PASS] selftest: the identity case (no mutant) passes, kind C
+  [PASS] selftest: mutant 'a PMU mrs in the neutral wrapper' fails W9-1 alone
+  [PASS] selftest: mutant 'a PMU mrs in the K wrapper (outside the pair)' fails W9-1 alone
+  [PASS] selftest: mutant 'a wfi in the range' fails W9-2 alone
+  [PASS] selftest: mutant 'a wfe in the range' fails W9-2 alone
+  [PASS] selftest: mutant 'a blr (a function pointer)' fails W9-3 alone
+  [PASS] selftest: mutant 'a call to uart0_puts' fails W9-4 alone
+  [PASS] selftest: mutant 'a callee inlined: a tail branch into a function outside the list' fails W9-4 alone
+  [PASS] selftest: mutant 'a movz/movk of 0xFE201000 (the PL011)' fails W9-5 alone
+  [PASS] selftest: mutant 'a reference to __aarch64_swp4_acq' fails W9-6 alone
+  [PASS] selftest: mutant 'a ldaxr in am_denise_replay' fails W9-7 alone
+  [PASS] selftest: mutant 'a byte ldxrb in the range' fails W9-7 alone
+  [PASS] selftest: mutant 'a K-cell seq++ on an _Atomic (ldxr/stlxr in the wrapper)' fails W9-7 alone
+  [PASS] selftest: mutant 'b.ne in place of b.hi' fails W9-8 alone
+  [PASS] selftest: mutant 'the monitored address loaded from CTX_REPL' fails W9-8 alone
+  [PASS] selftest: mutant 'a second bl in the assembly' fails W9-8 alone
+  [PASS] selftest: mutant 'an #include "uart0.h" in a wrapper' fails W9-9 alone
+  [PASS] selftest: mutant 'mrs text in the K wrapper' fails W9-9 alone
+  [PASS] selftest: mutant 'a helper without the attribute' fails W9-9 alone

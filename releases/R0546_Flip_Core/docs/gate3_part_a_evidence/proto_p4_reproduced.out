@@ -1,0 +1,19 @@
+== P4. Phase A under its two physical outcomes (ADR-0084 D9.6, D11); 1000 latched and 300 applied-at-once trials per cell; seeds 41..55
+   (the fit's grid here is sigma step 0.2 rows/ms, phi_w step 100 us; the reading script's is 0.05 and 10 us; a trial with fewer than 16 readable steps is an invalid sitting and is not read)
+   the fewest edges a fitted line predicts visible on 20 readable steps over the whole sigma range: V_min = 16
+   spread s = the firmware's landing spread in us; q = the chance a non-periodic photograph is non-whole (latched only); read as: O1 / O2 / unclassified
+   latched, q=0.3    s=  100 us : 1000 read   O1   0.0 %   O2 100.0 %   unclassified   0.0 %   (X empty 0)
+   latched, q=0.7    s=  100 us : 1000 read   O1   0.0 %   O2 100.0 %   unclassified   0.0 %   (X empty 0)
+   applied at once   s=  100 us :  300 read   O1  99.3 %   O2   0.0 %   unclassified   0.7 %   (X empty 0)
+   latched, q=0.3    s=  300 us : 1000 read   O1   0.0 %   O2 100.0 %   unclassified   0.0 %   (X empty 0)
+   latched, q=0.7    s=  300 us : 1000 read   O1   0.0 %   O2 100.0 %   unclassified   0.0 %   (X empty 0)
+   applied at once   s=  300 us :  300 read   O1  97.7 %   O2   0.0 %   unclassified   2.3 %   (X empty 0)
+   latched, q=0.3    s=  600 us : 1000 read   O1   0.0 %   O2 100.0 %   unclassified   0.0 %   (X empty 0)
+   latched, q=0.7    s=  600 us : 1000 read   O1   0.0 %   O2 100.0 %   unclassified   0.0 %   (X empty 0)
+   applied at once   s=  600 us :  300 read   O1  97.3 %   O2   0.0 %   unclassified   2.7 %   (X empty 0)
+   latched, q=0.3    s= 1000 us : 1000 read   O1   0.0 %   O2 100.0 %   unclassified   0.0 %   (X empty 0)
+   latched, q=0.7    s= 1000 us : 1000 read   O1   0.0 %   O2 100.0 %   unclassified   0.0 %   (X empty 0)
+   applied at once   s= 1000 us :  300 read   O1  64.3 %   O2   0.0 %   unclassified  35.7 %   (X empty 0)
+   latched, q=0.3    s= 1800 us : 1000 read   O1   0.0 %   O2 100.0 %   unclassified   0.0 %   (X empty 0)
+   latched, q=0.7    s= 1800 us : 1000 read   O1   0.0 %   O2 100.0 %   unclassified   0.0 %   (X empty 0)
+   applied at once   s= 1800 us :  300 read   O1   4.3 %   O2   0.0 %   unclassified  95.7 %   (X empty 0)
