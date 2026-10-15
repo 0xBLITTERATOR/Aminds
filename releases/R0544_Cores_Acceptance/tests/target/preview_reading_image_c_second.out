@@ -1,0 +1,11 @@
+T sota common=31 rexact=3 cexact=0 both=0 floor=3
+ROWS sota 90:f:0.990 100:f:1.010 105:f:1.000
+CTL sota n=31 med=0 min=-1 max=1 holds=1
+T capricorn common=36 rexact=5 cexact=0 both=0 floor=5
+ROWS capricorn 185:f:1.053 190:f:1.053 195:f:1.053 200:f:1.020 205:f:0.877
+HEAVY capricorn mR=95.75 mC=100.00 floor=1.044 median=1.053
+CTL capricorn n=14 med=0 min=-1 max=0 holds=1
+T wb13 common=35 rexact=0 cexact=0 both=0 floor=0
+ROWS wb13 -
+CTL wb13 n=35 med=0 min=-1 max=1 holds=1
+READING UNAMBIGUOUS

@@ -1,0 +1,48 @@
+*** preview on the pre-R0546 image, not the acceptance reading (A4 b) ***
+=== R0544 speedup reading: 12 capture(s); R = the Frozen Reference, C = image r0543-bench-f ===
+  V1 holds
+  V2 holds
+  V3 holds
+  V4 holds
+  V5 firmware, R and P (the Reference's and R0540's F image): Francesco's statement: "Firmware R0540: lo stesso" (printed, not checkable here)
+  V5 firmware, S and C (R0543's images): Francesco's statement: "il firmware non è cambiato" (printed, not checkable here)
+  V6 holds: identity releases/R0540_Cores_Allocation/tests/target/reference_identity.out, C is the shipped machine (git diff f4a805f8 HEAD empty)
+  V6 recipe row: S build-r0543-s-sota r0543-bench-s "State of the Art (Spaceballs).adf" 913188 48e98688918bdd894b8dc7ea9b5558a4c58c00136f5f647987805b7945ce5456 1054176 efdfea0a5ee0dcff4bec0dfd93297ccd92257f717245dc4c3
+  V6 recipe row: S build-r0543-s-capricorn r0543-bench-s "Capricorn One (Cydonia).adf" 913180 ba337db368fec8724eab73a15bc7af25b6f403f739227a0bb31e0c382114f01e 1054168 14f3db3e03324157202aedf20776f4b353a728d26f535f5d9f
+  V6 recipe row: S build-r0543-s-wb13 r0543-bench-s "Wb13_1.adf" 913140 58483cb120db974c8c8c2610ea414e0013ac14acadc9509db95bc16fa4f484d5 1054128 5abf91f9b7e81bb9788a4c7c0786fe0ba253bad863416bf04284877b071e3584
+  V6 recipe row: F build-r0543-f-sota r0543-bench-f "State of the Art (Spaceballs).adf" 919832 3ecff8cb21db8a4ddb04693b4e21adbe36099f8cb3d7e833006d11cc0c4dc4cc 1061848 6c0257be6f1d9142b4615f2aa4c075e2fb3b59624dadd7e6b
+  V6 recipe row: F build-r0543-f-capricorn r0543-bench-f "Capricorn One (Cydonia).adf" 919816 826c65de3f6d0d30cf52054d35b3d7953c72fab929157769c28f96def9fcef7c 1061832 e8ae22181ddedb748b473ce5019c120a22b43a0a93f5211a00
+  V6 recipe row: F build-r0543-f-wb13 r0543-bench-f "Wb13_1.adf" 919784 70141f6db23edcb25a6454d01fce92f544b045aa5669acd93fb0d38a02a7b2e9 1061800 9aa276fccdffb5d97d7075057cb37b92dbf6cb539e9994ab0c9859d08df6c2be
+
+--- State of the Art (sota, stop t=180s): common windows 31; R exact 3, C exact 0, both exact 0, floor (R exact, C paced) 3
+    t     ratio R/C  late/fields R  late/fields C  class R/C     speedup
+    t=90   101/100    251/251          0/251     exact/paced  speedup 0.990 floor (at least) - no speedup shown; neither speedup nor slowdown is established (C is paced: ratio_C >= 100 only)
+    t=100   99/100    251/251          0/251     exact/paced  speedup 1.010 floor (at least)
+    t=105  100/100    250/250          0/250     exact/paced  speedup 1.000 floor (at least)
+    R paced (no speedup printed) in 28 of 31 common windows; ratio_C median 100 min 100 max 100; C exact in 0 window(s)
+    HEADLINE (floors, at least): t=90 0.990, t=100 1.010, t=105 1.000; no figure in the other 28
+
+--- Capricorn One (capricorn, stop t=205s): common windows 36; R exact 5, C exact 0, both exact 0, floor (R exact, C paced) 5
+    t     ratio R/C  late/fields R  late/fields C  class R/C     speedup
+    t=185   95/100    250/250          0/250     exact/paced  speedup 1.053 floor (at least)
+    t=190   95/100    250/250          0/250     exact/paced  speedup 1.053 floor (at least)
+    t=195   95/100    251/251          0/251     exact/paced  speedup 1.053 floor (at least)
+    t=200   98/100    250/250          0/250     exact/paced  speedup 1.020 floor (at least)
+    t=205  114/100    251/251          0/251     exact/paced  speedup 0.877 floor (at least) - no speedup shown; neither speedup nor slowdown is established (C is paced: ratio_C >= 100 only)
+    R paced (no speedup printed) in 31 of 36 common windows; ratio_C median 100 min 100 max 100; C exact in 0 window(s)
+    HEADLINE (heavy phase t=185-200, 4 windows, R exact and C paced in each): mean ratio R 95.75, C 100.00; FLOOR (at least) = mean_C / mean_R = 1.044 (ratio_C is held at its cap by the governor, so this is 100 / mean_R; no measurement of C enters it); per-window floors 1.053, 1.053, 1.053, 1.020; their median 1.053
+
+--- Wb13_1.adf (wb13, stop t=200s): common windows 35; R exact 0, C exact 0, both exact 0, floor (R exact, C paced) 0
+    t     ratio R/C  late/fields R  late/fields C  class R/C     speedup
+    R paced (no speedup printed) in 35 of 35 common windows; ratio_C median 100 min 100 max 100; C exact in 0 window(s)
+    HEADLINE: no speedup figure: R paced in every common window
+
+--- the day-to-day control (ADR-0083 D1.4): P = R0540's F arm against S = R0543's S arm, windows where BOTH are exact ---
+    title      both-exact windows   median(S-P)   min    max   verdict
+    sota          31                0               -1    1   holds (>= 5 windows, |median| <= 1, every |d| <= 2)
+    capricorn     14                0               -1    0   holds (>= 5 windows, |median| <= 1, every |d| <= 2)
+      heavy phase t=185-200, (t, P, S): [(185, 76, 76), (190, 76, 76), (195, 76, 76), (200, 78, 78)]
+    wb13          35                0               -1    1   holds (>= 5 windows, |median| <= 1, every |d| <= 2)
+
+READING: UNAMBIGUOUS - certifies ONLY "no day-to-day drift detected" between two serial images (R0540 F, R0543 S) two days apart; does NOT cover R's own repeatability (one R boot per title) or R0460's 6.3 % layout lottery; the headline floor (1.044, 4.4 %) is smaller than that lottery: C is shown at or above the Reference to within the lottery, not by a measured margin; only Capricorn One's heavy phase bears on a printed figure.
+NOT JUDGED: no pass bar (ADR-0079 D7.4, Q6, Q7 (a)); R and C are two images, one build per arm per title, so each ratio and floor carries the 6.3 % layout lottery of R0460 and it is not cancelled here (ADR-0079 D7.5); R0460's 6.3 % is not cancelled; one R boot per title.

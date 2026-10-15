@@ -62,11 +62,17 @@ Before any release work on this repository:
    **`AMINDS_SMP_CORES` is now ON by default for the shipped image** (the Kickstart
    image with the substrate on and no research option; the bench variants and every
    other image stay as they were; `-DAMINDS_SMP_CORES=OFF` reproduces the pre-flip
-   image), merged to `main` at the freeze (ADR-0082 D3). The next release is
-   **R0544** (Cores Acceptance), its Gate 0 written and its questions Q1-Q9
-   awaiting his answers; a research record, R0545 (bus process and CIA
-   optimisation), awaits his questions too; the state file's ledger names the rest.
-   *(R0542's freeze, 2026-10-13: this sentence said R0542 was at A1's Gate 3, true only until its freeze. R0540's ratification, 2026-10-11: this sentence said "at
+   image), merged to `main` at the freeze (ADR-0082 D3). **R0544**
+   (Cores Acceptance) is FROZEN (2026-10-15): ADR-0083 RATIFIED by "R0544 A-Q1: A1 a;
+   A2 a; A3 a; A4 b; A5 sì in blocco.", its tools built (the speedup reading with
+   its second reader, the board-Oracle verdict, the H-image recipe), and **its
+   acceptance sittings deferred to R0546's final image (A4 b)**: it has no sitting
+   of its own. The current release is **R0546** (presentation's flip on a free core,
+   R0510-B reopened by his words), which carries the acceptance sittings; then the
+   closure audit (a draft and a proposal until then). A research record, R0545 (bus
+   process and CIA optimisation), awaits his questions; the state file's ledger names
+   the rest.
+   *(R0544's freeze, 2026-10-15: this sentence said R0544 was the next release with its questions awaiting his answers, true only until its freeze. Fixed, not worked around. R0542's freeze, 2026-10-13: this sentence said R0542 was at A1's Gate 3, true only until its freeze. R0540's ratification, 2026-10-11: this sentence said "at
    Gate 0, not opened", true only until 2026-10-10. R0541's freeze, 2026-10-11:
    it said R0541 was "Gate 3 next", true only until its freeze. R0542's
    ratification, 2026-10-12: it said R0542 was "at Gate 0", true only until

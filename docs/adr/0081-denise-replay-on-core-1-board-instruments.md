@@ -416,6 +416,8 @@ By reading (Gate 3 completes the list by running them): `tests/check_cores_struc
 - **(xlvii)** The shipped images' wake counter and `smp_idle` unchanged under OFF; `cores:` absent from a default image's status line (proved by the identity and by the grammar checker's OFF-boot rule) (SPEC 4.2).
 - **(xlviii)** The `ee` counter and the per-class wake counter as corroboration of `b.hi` on the board, recorded not judged (D2.6, D9.5).
 - **(xlix)** Image C is built and scanned, not sat (D6.4); a sitting of it is the milestone's closing speedup sitting, named not decided.
+
+   > **[Annotated by ADR-0083 (R0544), RATIFIED by Francesco 2026-10-15 ("R0544 A-Q1: A1 a; A2 a; A3 a; A4 b; A5 sì in blocco.").]** **Decided** (ADR-0083 D1, A-Q2 (b), Amends row 4): the reading against the Reference is R0544's tool, run on R0546's final image; R0544 runs it on the committed captures as a preview. Image C was sat by R0543 (ADR-0082).
 - **(l)** The pass rules of D14 restated verbatim and unchanged (a restatement, not an addition; listed so that Gate 2 checks it).
 - **(li)** The tripwire's stop and R-Q3-RETURN are untouched (a statement, listed for the same reason).
 - **(lii)** The stack high-water mark read by core 0 from core 1's stack memory at the status print (a diagnostic read of a region core 1 may be writing) (D2.5).

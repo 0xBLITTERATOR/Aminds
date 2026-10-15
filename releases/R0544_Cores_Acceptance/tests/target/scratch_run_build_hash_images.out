@@ -1,0 +1,19 @@
+# SCRATCH RUN of tests/target/build_hash_images.sh at 0b77e35a (R0544 Gate 3, 2026-10-15): proves that the recipe runs. NOT the sitting's images (A4 b: the sitting is R0546's final image); the sha256 below are not the sitting's. Scratch tree deleted.
+=== R0544 hash images from 0b77e35a62d6cdabe59035a3e1d0ae4dc7f74677 (a clean clone outside every work tree); build directories in /home/francesco/projects/r0544-g3-scratch/h ===
+  [PASS] C: git diff f4a805f8 0b77e35a -- src include tools third_party reference is empty (H's cores code is image C's)
+  [PASS] H build-r0544-h-capricorn: configure 'R0542 cores: ON', FORCE_WAIT OFF; banner smp-cores=on, board-hash=on id=0b77e35a62d6... clean, no cores-k/-fw/-depth, smp-bar, smp-fault-test, line-profile; disk=Capricorn One (Cydonia).adf
+  [PASS] H build-r0544-h-capricorn: check_den_worker.sh (kind H) on the ELF (9 rules)
+  [PASS] H build-r0544-h-capricorn: check_den_worker.sh --selftest (18 mutants killed, each by its rule alone)
+  [PASS] H build-r0544-h-wb13: configure 'R0542 cores: ON', FORCE_WAIT OFF; banner smp-cores=on, board-hash=on id=0b77e35a62d6... clean, no cores-k/-fw/-depth, smp-bar, smp-fault-test, line-profile; disk=Wb13_1.adf
+  [PASS] H build-r0544-h-wb13: check_den_worker.sh (kind H) on the ELF (9 rules)
+  [PASS] H build-r0544-h-wb13: check_den_worker.sh --selftest (18 mutants killed, each by its rule alone)
+  [PASS] build-r0544-cmp: refexport_new --version is 0b77e35a62d6..., the images' identity
+  [PASS] host export: Capricorn One (Cydonia).adf: 3200 F lines (3,200 fields)
+  [PASS] host export: Wb13_1.adf: 3200 F lines (3,200 fields)
+  [PASS] board_compare.sh --selftest
+R0544 hash images - commit 0b77e35a62d6cdabe59035a3e1d0ae4dc7f74677; built 2026-10-15T06:16:26Z; comparison tools in /home/francesco/projects/r0544-g3-scratch/h/build-r0544-cmp
+kind directory image-name disk kernel8.img-bytes kernel8.img-sha256 elf-bytes elf-sha256
+H build-r0544-h-capricorn r0544-bench-h "Capricorn One (Cydonia).adf" 941928 d52ca5d68ef263693e1d2a45cbd093106fcb034c8d0d0def09f264abdccae894 1085864 4d29f19380fbac38810a99e5208207d0afea1689040e72093f6d1f16b4cb9299
+H build-r0544-h-wb13 r0544-bench-h "Wb13_1.adf" 941896 4150151db142972334f8285e9411db94499eecbc9edddf0954150fb1561e6328 1085832 c017c8c753e39ddb54feaaa5a516af4ff23a2985ee019f6a63ed352e7befdb72
+HASH IMAGES OK (written /home/francesco/projects/r0544-g3-scratch/h/build-r0544-cmp/bench_images_r0544.txt)
+rc=0

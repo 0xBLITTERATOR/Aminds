@@ -123,6 +123,8 @@ C cannot show `fqw` (D4), and **no board image can boot R0522's run-B synthetic 
 
 `reference/`; `src/machine`; `include/aminds`; `main.c`, `guest.c`, `board_cores.c`, `mmu.c`, `link.ld` (no change), the host default and the Oracle's configuration; the refusals; `-mno-outline-atomics` and the lock (R-CORES-RMW, R-SMP-MAPCOUPLE stand with their new weight); the GIC (not built, no interrupt unmasked); the Roadmap and the Manifest (named, not edited). **The milestone's closing speedup sitting against the Frozen Reference stays out** (ADR-0081 (xlix): "named, not decided"); this sitting produces C captures on the three titles that a later closing sitting could reuse beside R0540's R captures, and **R0543 claims no speedup against the Reference**; its figures are S against F, the shipped image before and after, and nothing more.
 
+> **[Annotated by ADR-0083 (R0544), RATIFIED by Francesco 2026-10-15 ("R0544 A-Q1: A1 a; A2 a; A3 a; A4 b; A5 sì in blocco.").]** **The Reference speedup is claimed by R0544's reading, nothing more** (ADR-0083 D1, Amends row 4): the floors of D1.2-D1.3 (the *Capricorn One* heavy-phase floor, the *State of the Art* floors, no figure for *Workbench 1.3*), read on R0546's final image under A-Q2 (b); R0543 itself still claims none.
+
 ## Alternatives considered
 
 1. **A plain `option(AMINDS_SMP_CORES ... ON)`.** Not taken: 10 of 22 configurations stop at configure, a refused configuration silently becomes image H, seven frozen checks break, and every R0539/R0542 recipe is rewritten (Context 2).
