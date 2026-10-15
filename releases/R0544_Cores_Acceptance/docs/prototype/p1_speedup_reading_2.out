@@ -1,0 +1,7 @@
+sota: common 31, R paced 28, C exact 0, floors t=90 0.990, t=100 1.010, t=105 1.000
+sota control: 31 both-exact windows, median(S-P) 0, min -1 max 1
+capricorn: common 36, R paced 31, C exact 0, floors t=185 1.053, t=190 1.053, t=195 1.053, t=200 1.020, t=205 0.877
+capricorn heavy phase: mean R 383/4, mean C 100, floor 1.044 (400/383)
+capricorn control: 14 both-exact windows, median(S-P) 0, min -1 max 0
+wb13: common 35, R paced 35, C exact 0, floors 
+wb13 control: 35 both-exact windows, median(S-P) 0, min -1 max 1

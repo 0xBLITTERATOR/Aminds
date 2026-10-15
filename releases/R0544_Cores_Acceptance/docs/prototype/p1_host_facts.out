@@ -1,0 +1,6 @@
+host export, refexport_new of build-r0544-cmp (commit d5be7717), 3200 fields each, ROM and ADFs read in place:
+Capricorn One (Cydonia).adf: 3200 F lines, 14.7 s; Wb13_1.adf: 3200 F lines, 16.4 s (manifests not kept)
+git diff --stat 90ec97ed f4a805f8-d5be7717 facts:
+src/hal/rpi4/config.txt, 90ec97ed..d5be7717: 0 lines of diff stat (empty)
+src include third_party reference tools tests, f4a805f8..d5be7717: 0 lines (empty)
+CMakeLists.txt, f4a805f8..d5be7717: 2 echo lines (verify's messages), no build input

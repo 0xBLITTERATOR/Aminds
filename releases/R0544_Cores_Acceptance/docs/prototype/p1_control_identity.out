@@ -1,0 +1,4 @@
+Stat kernel8.img: IDENTICAL (913188 bytes)
+Stat aminds_rpi4_boot.elf: IDENTICAL (1054176 bytes)
+Wb13 kernel8.img: IDENTICAL (913140 bytes)
+Wb13 aminds_rpi4_boot.elf: IDENTICAL (1054128 bytes)

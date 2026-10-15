@@ -1,6 +1,6 @@
 # R0544 - the next correct step of *Components on Cores* (Gate 0): the acceptance reading and the closure audit, or a further placement
 
-**STATUS: GATE 0 WRITTEN 2026-10-14 (Sonnet 5.5, `claude-sonnet-5-5`), questions to Francesco (Q1-Q9). DEPENDS ON R0543's SITTING** (Francesco's, 2026-10-14): written assuming R0543 merges (tier 1, or tier 2 he accepts, and no adverse report on picture or sound); what changes if it does not is in `docs/gate0_research.md` section 7 and in Q2. The seventh release of *Components on Cores* (`COMPONENTS_ON_CORES_MILESTONE_STATE.md`, ledger row R0544), on `main` at `6058ccc7`. **Gate 0 is research only:** no `src/`, `include/`, `tests/`, `tools/`, `CMakeLists.txt`, `reference/`, `docs/adr/`, Manifest or Roadmap change; R0543's branch and `releases/R0543_*` untouched; nothing committed, pushed or tagged; nothing run on the board; no build, no new measurement, no scratch directory. Evidence: `docs/gate0_research.md` (cited "G0 section n"), `docs/sources/verify_quotes.sh` (**98 checks**, "ALL QUOTATIONS PRESENT"), `docs/q_domande.md` (plain Italian).
+**STATUS: GATE 1 WRITTEN 2026-10-15 (Sonnet 5.5): ADR-0083 draft (revision 1, PROPOSED), `specs/cores_acceptance.md`, `docs/prototype/`, `docs/a_q1_domande.md` (to be shown only after Gate 2); next Gate 2, blind. His message of 2026-10-15, "R0510-B: riapri come R0546, prima della chiusura.", supersedes Q7 (a): R0510-B is release R0546, after R0544 and before the milestone's closure. Earlier: GATE 0 WRITTEN 2026-10-14 (Sonnet 5.5, `claude-sonnet-5-5`), questions to Francesco (Q1-Q9). DEPENDS ON R0543's SITTING** (Francesco's, 2026-10-14): written assuming R0543 merges (tier 1, or tier 2 he accepts, and no adverse report on picture or sound); what changes if it does not is in `docs/gate0_research.md` section 7 and in Q2. The seventh release of *Components on Cores* (`COMPONENTS_ON_CORES_MILESTONE_STATE.md`, ledger row R0544), on `main` at `6058ccc7`. **Gate 0 is research only:** no `src/`, `include/`, `tests/`, `tools/`, `CMakeLists.txt`, `reference/`, `docs/adr/`, Manifest or Roadmap change; R0543's branch and `releases/R0543_*` untouched; nothing committed, pushed or tagged; nothing run on the board; no build, no new measurement, no scratch directory. Evidence: `docs/gate0_research.md` (cited "G0 section n"), `docs/sources/verify_quotes.sh` (**98 checks**, "ALL QUOTATIONS PRESENT"), `docs/q_domande.md` (plain Italian).
 
 ## Release definition (Manifest section 28.3), for the recommended option
 
@@ -29,11 +29,11 @@
 | Gate | state | model | evidence |
 |---|---|---|---|
 | **0** - research | **DONE 2026-10-14**; questions to Francesco; **depends on R0543's sitting** | Sonnet 5.5 | `docs/gate0_research.md`, `docs/sources/` (`verify_quotes.sh` 98), `docs/q_domande.md` |
-| 1 - specification + ADR-0083 draft | not started (waits for the answers and R0543's result) | Sonnet (rule 13: no escalation, G0 8) | |
+| 1 - specification + ADR-0083 draft | **DONE 2026-10-15** (his answers and R0543's merge in hand; his R0546 message applied) | Sonnet 5.5 (rule 13: no escalation, G0 8) | `docs/adr_0083.md`, `specs/cores_acceptance.md`, `docs/prototype/` (PROTO), `docs/a_q1_domande.md`, `docs/sources/verify_quotes_gate1.sh` |
 | 2 - review (blind) and ratification | not started; reopens ADR-0072 Q4 by annotation, so a real Gate 2 | Sonnet (a recorded deviation from the agent's Opus default, as R0539 and R0543), unless he asks otherwise | |
 | 3 - acceptance tests and implementation | not started: the reading script, the two hash-image recipes, the run sheet | Sonnet | |
 | 4 - validation | not started; the board part is **Francesco's alone** | Sonnet (Fable only for a named finding) | |
-| 5 - freeze, with the closure audit as the proposal | not started | Sonnet | |
+| 5 - freeze, with the closure audit *draft* (the audit itself is put to him after R0546) | not started | Sonnet | |
 
 ## How R0544 interacts with R0543's outcome
 
@@ -81,3 +81,17 @@ Verbatim: **"R0544: Q1 b; Q2 sì; Q3 a; Q4 confermo; Q5 b; Q6 a; Q7 a; Q8 a; Q9 
 
 **Next: Gate 1** (Sonnet): the ADR-0083 draft and the specification. R0543's precondition is met.
 
+
+
+## Gate 1 (2026-10-15, Sonnet 5.5)
+
+**His message that changes the order, as received:** *"R0510-B: riapri come R0546, prima della chiusura."* Q7 (a) is superseded (recorded, not edited, above). R0546 = presentation on a free core (2 or 3) flipping at vblank; it runs after R0544 and before the closure. R0544's scope is otherwise unchanged: **no placement here, no `src/`**. Consequences written into the ADR: the closure audit comes after R0546 (R0544 writes an outline and a draft); E-PRES-FULL keeps its corrected expiry and R0546 is the release expected to fire it; the closing reading repeats on the final image if R0546 changes it (D1.9, R-ACC-REPEAT).
+
+**What Gate 1 produced.**
+- `docs/adr_0083.md` (PROPOSED, revision 1): D1 the speedup reading (R0540 boots 1, 4, 5 against R0543 boots 2, 3, 6; D7.5 unchanged; the forms printed; the *declared* condition of ambiguity: the day-to-day control A1 and C-exact A2); D2 the board Oracle on *Capricorn One* and *Workbench 1.3* (one H boot each, n >= 3,000, `[BF]` equal, declared limit: the first minute); D3 E-PRES-FULL's expiry; D4 R0510-B/G-GIC/R-SMP-PREFETCH; D5 the closure audit after R0546; Amends/Annotates, Alternatives, Register, an exhaustive A-Q1 (xiv items).
+- `specs/cores_acceptance.md`: the reading script with a Perl second reader, `--selftest` cases, 13 mutants; the H recipe; the verdict script of D2; the Italian run sheet content (two boots, about 10 minutes); the audit outline.
+- `docs/prototype/` (PROTO; scratch `/home/francesco/projects/r0544-g1-scratch/`, deleted): the reading on the committed captures (*State of the Art* floors 0.990, 1.010, 1.000; *Capricorn One* heavy-phase floor 1.044; *Workbench 1.3* none; control median 0 on all three titles; **UNAMBIGUOUS**), the Perl reader agreeing, both H images and the comparison tools building with every check PASS, the control builds byte-identical.
+- `docs/a_q1_domande.md`: the plain-Italian questions, **not to be shown before Gate 2**.
+- Checks: `docs/sources/verify_quotes.sh` 98 and `verify_quotes_gate1.sh` both "ALL QUOTATIONS PRESENT".
+
+**Unsettled for Gate 2 / Francesco** are listed at the end of `docs/adr_0083.md`'s A-Q1 and in this report to the coordinator: the control's thresholds (seen after the data), D1.9, and whether the Perl second reader may be waived for D2's small script.

@@ -1,0 +1,33 @@
+=== R0544 speedup reading (PROTOTYPE): R = R0540's Reference, C = R0543's shipped cores image ===
+
+--- State of the Art (sota, stop t=180s): common windows 31; R exact 3, C exact 0, both exact 0, floor (R exact, C paced) 3
+    t     ratio R/C  late/fields R  late/fields C  class R/C      T_R   speedup
+    t=90   101/100    251/251          0/251     exact/paced    95495  speedup 0.990 F paced: floor
+    t=100   99/100    251/251          0/251     exact/paced    97424  speedup 1.010 F paced: floor
+    t=105  100/100    250/250          0/250     exact/paced    96450  speedup 1.000 F paced: floor
+    R paced (no speedup printed) in 28 of 31 common windows; ratio_C median 100 min 100 max 100; C exact in 0 window(s)
+    HEADLINE: floors in the R-exact windows: t=90 0.990, t=100 1.010, t=105 1.000; no figure in the other 28
+
+--- Capricorn One (capricorn, stop t=205s): common windows 36; R exact 5, C exact 0, both exact 0, floor (R exact, C paced) 5
+    t     ratio R/C  late/fields R  late/fields C  class R/C      T_R   speedup
+    t=185   95/100    250/250          0/250     exact/paced   101526  speedup 1.053 F paced: floor
+    t=190   95/100    250/250          0/250     exact/paced   101526  speedup 1.053 F paced: floor
+    t=195   95/100    251/251          0/251     exact/paced   101526  speedup 1.053 F paced: floor
+    t=200   98/100    250/250          0/250     exact/paced    98418  speedup 1.020 F paced: floor
+    t=205  114/100    251/251          0/251     exact/paced    84605  speedup 0.877 F paced: floor
+    R paced (no speedup printed) in 31 of 36 common windows; ratio_C median 100 min 100 max 100; C exact in 0 window(s)
+    HEADLINE (heavy phase t=185-200, 4 windows, R exact and C paced in each): mean ratio R 95.75, C 100.00; FLOOR = mean_C / mean_R = 1.044 (per-window floors 1.053, 1.053, 1.053, 1.020; their median 1.053)
+
+--- Wb13_1.adf (wb13, stop t=200s): common windows 35; R exact 0, C exact 0, both exact 0, floor (R exact, C paced) 0
+    t     ratio R/C  late/fields R  late/fields C  class R/C      T_R   speedup
+    R paced (no speedup printed) in 35 of 35 common windows; ratio_C median 100 min 100 max 100; C exact in 0 window(s)
+    HEADLINE: no speedup figure: R paced in every common window
+
+--- day-to-day control (ADR-0083 D1.4): P = R0540's F arm (the shipped image of 2026-10-11) against S = R0543's S arm (main before the flip, 2026-10-14), windows where BOTH are exact ---
+    title      both-exact windows   median(S-P)   min    max   verdict
+    sota          31                0               -1    1   holds (|median| <= 1, every |d| <= 2)
+    capricorn     14                0               -1    0   holds (|median| <= 1, every |d| <= 2)
+      heavy phase t=185-200, (t, P, S): [(185, 76, 76), (190, 76, 76), (195, 76, 76), (200, 78, 78)]
+    wb13          35                0               -1    1   holds (|median| <= 1, every |d| <= 2)
+
+READING: UNAMBIGUOUS (A1 and A2 do not fire)

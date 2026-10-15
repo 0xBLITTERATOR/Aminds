@@ -1,0 +1,14 @@
+=== R0544 hash images from d5be7717cddf15d8ac45f2d568f56e946342aae8 (a clean clone outside every work tree); build directories in /home/francesco/projects/r0544-g1-scratch/out ===
+  [PASS] C: git diff f4a805f8 d5be7717 -- src include third_party reference is empty (H's cores code is image C's)
+  [PASS] H build-r0544-h-capricorn: configure 'R0542 cores: ON', FORCE_WAIT OFF; banner smp-cores=on, board-hash=on id=d5be7717cddf... clean, no cores-k/-fw/-depth, smp-bar, smp-fault-test, line-profile; disk=Capricorn One (Cydonia).adf
+  [PASS] H build-r0544-h-capricorn: check_den_worker.sh (kind H) on the ELF (9 rules)
+  [PASS] H build-r0544-h-capricorn: check_den_worker.sh --selftest (18 mutants killed, each by its rule alone)
+  [PASS] H build-r0544-h-wb13: configure 'R0542 cores: ON', FORCE_WAIT OFF; banner smp-cores=on, board-hash=on id=d5be7717cddf... clean, no cores-k/-fw/-depth, smp-bar, smp-fault-test, line-profile; disk=Wb13_1.adf
+  [PASS] H build-r0544-h-wb13: check_den_worker.sh (kind H) on the ELF (9 rules)
+  [PASS] H build-r0544-h-wb13: check_den_worker.sh --selftest (18 mutants killed, each by its rule alone)
+  [PASS] build-r0544-cmp: refexport_new --version is d5be7717cddf..., the images' identity
+R0544 hash images - commit d5be7717cddf15d8ac45f2d568f56e946342aae8; built 2026-10-15T05:42:15Z; comparison tools in /home/francesco/projects/r0544-g1-scratch/out/build-r0544-cmp
+kind directory image-name disk kernel8.img-bytes kernel8.img-sha256 elf-bytes elf-sha256
+H build-r0544-h-capricorn r0544-bench-h "Capricorn One (Cydonia).adf" 941928 e605a99305d785b5d5ad0e56cc5c7d2c5bec8b85adbe48c1d81bc5b2f1b63d2d 1085864 53bd1a09944b8365113767450e2c936fd411c31a103024765c2c85e2e12a18e6
+H build-r0544-h-wb13 r0544-bench-h "Wb13_1.adf" 941896 40c946fa5093bb7b73d6f2ba43d7d5466d08a5e5f90b298525603628d073d7f5 1085832 27d13231cc75cf4db002878c07dc66be457e6df0a80892fec6d1fcc9851f0b0a
+HASH IMAGES OK (written /home/francesco/projects/r0544-g1-scratch/out/build-r0544-cmp/bench_images_r0544.txt)
