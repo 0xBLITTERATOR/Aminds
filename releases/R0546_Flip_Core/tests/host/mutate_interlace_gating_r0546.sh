@@ -6,11 +6,11 @@
 # #ifdef AM_CORES_FLIP_CUT; gov_present_gated's gate changed. Usage: bash mutate_interlace_gating_r0546.sh   (exit 0 iff every mutant is killed)
 set -u
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"; ROOT="$(cd "${HERE}/../../../.." && pwd)"
-X="$(mktemp -d "${TMPDIR:-/tmp}/r0546_igm.XXXXXX")"; trap 'rm -rf "${X}"' EXIT
+X="$(mktemp -d "${TMPDIR:-/tmp}/r0546_igm.XXXXXX")"; trap 'rm -rf "${X}"' EXIT   # (no exec below: the trap must run)
 mkdir -p "${X}/tests" "${X}/src/hal/rpi4" "${X}/releases/R0488_Interlace_Presentation/tests/host"
 cp "${ROOT}/tests/check_interlace_gating.sh" "${X}/tests/"; cp "${ROOT}/src/hal/rpi4/am_fb_rpi4.c" "${X}/src/hal/rpi4/"
 cp "${ROOT}/releases/R0488_Interlace_Presentation/tests/host/test_interlace_presentation.c" "${X}/releases/R0488_Interlace_Presentation/tests/host/"
-exec python3 -I -B - "${X}" "${ROOT}/src/hal/rpi4/main.c" <<'PY'
+python3 -I -B - "${X}" "${ROOT}/src/hal/rpi4/main.c" <<'PY'
 import subprocess, sys
 X, main = sys.argv[1], sys.argv[2]
 src = open(main).read()
@@ -37,3 +37,4 @@ for k, (a, b) in muts.items():
 print("mutate_interlace_gating_r0546: %s" % ("every mutant killed" if not bad else "FAILURES above"))
 sys.exit(1 if bad else 0)
 PY
+exit $?

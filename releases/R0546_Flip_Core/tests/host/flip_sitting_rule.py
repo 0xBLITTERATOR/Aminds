@@ -532,6 +532,8 @@ def selftest():
     SOTA, CAP, WB = "State of the Art (Spaceballs).adf", "Capricorn One (Cydonia).adf", "Wb13_1.adf"
     W = r43.W
     tmp = tempfile.mkdtemp(prefix="r0546_fsr.")
+    import atexit, shutil
+    atexit.register(shutil.rmtree, tmp, True)  # also on FSR_FAILFAST's sys.exit (mutate_flip_rules.sh): the scratch never leaks
 
     def case(name, cond, detail=""):
         n[0] += 1
@@ -667,7 +669,6 @@ def selftest():
     case("machine check: a src/hal file outside the list is refused", machine_check([], ["src/hal/rpi4/uart0.c"], decl) != [])
     # ---- the rows are ten, ordered 1..10
     case("the ten ordered rows of D12.4 are a list, numbered 1..10 in order", [r[0] for r in ROWS] == list(range(1, 11)))
-    import shutil
     shutil.rmtree(tmp, ignore_errors=True)
     print("flip_sitting_rule --selftest: %d case(s), %d failed%s" % (n[0], len(fails), "" if not fails else ": " + "; ".join(fails[:5])))
     return 1 if fails else 0
