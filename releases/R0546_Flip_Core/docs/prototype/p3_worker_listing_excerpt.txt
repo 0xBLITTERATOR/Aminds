@@ -1,0 +1,94 @@
+# R0546 Gate 1 P3: excerpts of the linked prototype image's listing (objdump -d of b1/aminds_rpi4_boot.elf; non-normative)
+## smp_flip_worker_main: prologue and size
+000000000010cde0 <smp_flip_worker_main>:
+  10cde0:	a9b97bfd 	stp	x29, x30, [sp, #-112]!
+  10cde4:	910003fd 	mov	x29, sp
+  10cde8:	aa0003eb 	mov	x11, x0
+  10cdec:	a90153f3 	stp	x19, x20, [sp, #16]
+  10cdf0:	a9025bf5 	stp	x21, x22, [sp, #32]
+  10cdf4:	f9001bf7 	str	x23, [sp, #48]
+  10cdf8:	d53be00f 	mrs	x15, cntfrq_el0
+-- 151 lines including the symbol line, up to the first ret
+## fw_mbox_call.isra.0 (the only code that builds a peripheral-window address)
+000000000010cd30 <fw_mbox_call.isra.0>:
+  10cd30:	f0003025 	adrp	x5, 713000 <g_smp_stack+0xb440>
+  10cd34:	912f00a5 	add	x5, x5, #0xbc0
+  10cd38:	52800106 	mov	w6, #0x8                   	// #8
+  10cd3c:	72b80006 	movk	w6, #0xc000, lsl #16
+  10cd40:	aa0503e2 	mov	x2, x5
+  10cd44:	2a0500c6 	orr	w6, w6, w5
+  10cd48:	910240a3 	add	x3, x5, #0x90
+  10cd4c:	d5033f9f 	dsb	sy
+  10cd50:	eb0300bf 	cmp	x5, x3
+  10cd54:	540000e2 	b.cs	10cd70 <fw_mbox_call.isra.0+0x40>  // b.hs, b.nlast
+  10cd58:	aa0503e0 	mov	x0, x5
+  10cd5c:	d503201f 	nop
+  10cd60:	d50b7e20 	dc	civac, x0
+  10cd64:	91010000 	add	x0, x0, #0x40
+  10cd68:	eb00007f 	cmp	x3, x0
+  10cd6c:	54ffffa8 	b.hi	10cd60 <fw_mbox_call.isra.0+0x30>  // b.pmore
+  10cd70:	d5033f9f 	dsb	sy
+  10cd74:	d5033fdf 	isb
+  10cd78:	d2971304 	mov	x4, #0xb898                	// #47256
+  10cd7c:	f2bfc004 	movk	x4, #0xfe00, lsl #16
+  10cd80:	b9400080 	ldr	w0, [x4]
+  10cd84:	37ffffe0 	tbnz	w0, #31, 10cd80 <fw_mbox_call.isra.0+0x50>
+  10cd88:	d2971301 	mov	x1, #0xb898                	// #47256
+  10cd8c:	f2bfc001 	movk	x1, #0xfe00, lsl #16
+  10cd90:	b9000886 	str	w6, [x4, #8]
+  10cd94:	d1006024 	sub	x4, x1, #0x18
+  10cd98:	b9400020 	ldr	w0, [x1]
+  10cd9c:	37f7ffe0 	tbnz	w0, #30, 10cd98 <fw_mbox_call.isra.0+0x68>
+  10cda0:	b9400080 	ldr	w0, [x4]
+  10cda4:	12000c00 	and	w0, w0, #0xf
+  10cda8:	7100201f 	cmp	w0, #0x8
+  10cdac:	54ffff61 	b.ne	10cd98 <fw_mbox_call.isra.0+0x68>  // b.any
+  10cdb0:	d5033f9f 	dsb	sy
+  10cdb4:	eb0300bf 	cmp	x5, x3
+  10cdb8:	540000c2 	b.cs	10cdd0 <fw_mbox_call.isra.0+0xa0>  // b.hs, b.nlast
+  10cdbc:	d503201f 	nop
+  10cdc0:	d50b7e22 	dc	civac, x2
+  10cdc4:	91010042 	add	x2, x2, #0x40
+  10cdc8:	eb02007f 	cmp	x3, x2
+  10cdcc:	54ffffa8 	b.hi	10cdc0 <fw_mbox_call.isra.0+0x90>  // b.pmore
+  10cdd0:	d5033f9f 	dsb	sy
+  10cdd4:	d5033fdf 	isb
+  10cdd8:	b94004a0 	ldr	w0, [x5, #4]
+  10cddc:	d65f03c0 	ret
+## the assembly
+000000000010e878 <smp_flip_worker>:
+  10e878:	b0002fc0 	adrp	x0, 707000 <g_smp_c0_fatal_stack+0x470>
+  10e87c:	912f0000 	add	x0, x0, #0xbc0
+  10e880:	8b163800 	add	x0, x0, x22, lsl #14
+  10e884:	91002000 	add	x0, x0, #0x8
+  10e888:	910003e1 	mov	x1, sp
+  10e88c:	d294ab42 	mov	x2, #0xa55a                	// #42330
+  10e890:	f2b4ab42 	movk	x2, #0xa55a, lsl #16
+  10e894:	f2d4ab42 	movk	x2, #0xa55a, lsl #32
+  10e898:	f2f4ab42 	movk	x2, #0xa55a, lsl #48
+
+000000000010e89c <fw_paint>:
+  10e89c:	eb01001f 	cmp	x0, x1
+  10e8a0:	54000062 	b.cs	10e8ac <fw_ctx>  // b.hs, b.nlast
+  10e8a4:	f8008402 	str	x2, [x0], #8
+  10e8a8:	17fffffd 	b	10e89c <fw_paint>
+
+000000000010e8ac <fw_ctx>:
+  10e8ac:	90002ec9 	adrp	x9, 6e6000 <g+0x5a70>
+  10e8b0:	910c0129 	add	x9, x9, #0x300
+  10e8b4:	f9400133 	ldr	x19, [x9]
+
+000000000010e8b8 <fw_wait>:
+  10e8b8:	91040262 	add	x2, x19, #0x100
+  10e8bc:	c8dffc41 	ldar	x1, [x2]
+  10e8c0:	b5000061 	cbnz	x1, 10e8cc <fw_run>
+  10e8c4:	d503203f 	yield
+  10e8c8:	17fffffc 	b	10e8b8 <fw_wait>
+
+000000000010e8cc <fw_run>:
+  10e8cc:	aa1303e0 	mov	x0, x19
+  10e8d0:	97fff944 	bl	10cde0 <smp_flip_worker_main>
+
+000000000010e8d4 <fw_idle>:
+  10e8d4:	d503203f 	yield
+  10e8d8:	17ffffff 	b	10e8d4 <fw_idle>

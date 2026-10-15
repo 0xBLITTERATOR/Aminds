@@ -1,0 +1,54 @@
+--- e_n3h0im.out
+# NBUF=3 HOLD_VS=0 LATCHED=0 FIELDS=2 VSYNCS=2 exhaustive
+[] schedules=14514752 violating=0 first="-" (sum core0 drops=5305848, core2 repeats=9337844 over all schedules)
+--- e_n3h0la.out
+# NBUF=3 HOLD_VS=0 LATCHED=1 FIELDS=2 VSYNCS=2 exhaustive
+[] schedules=14514752 violating=0 first="-" (sum core0 drops=5305848, core2 repeats=9337844 over all schedules)
+--- e_n3h1la.out
+# NBUF=3 HOLD_VS=1 LATCHED=1 FIELDS=2 VSYNCS=2 exhaustive
+[] schedules=6896574 violating=0 first="-" (sum core0 drops=5940402, core2 repeats=6524022 over all schedules)
+--- e_n4h0im.out
+# NBUF=4 HOLD_VS=0 LATCHED=0 FIELDS=2 VSYNCS=2 exhaustive
+[] schedules=52259002 violating=0 first="-" (sum core0 drops=0, core2 repeats=17632940 over all schedules)
+--- e_n4h0la.out
+# NBUF=4 HOLD_VS=0 LATCHED=1 FIELDS=2 VSYNCS=2 exhaustive
+[] schedules=52259002 violating=0 first="-" (sum core0 drops=0, core2 repeats=17632940 over all schedules)
+--- e_n4h1im.out
+# NBUF=4 HOLD_VS=1 LATCHED=0 FIELDS=2 VSYNCS=2 exhaustive
+[] schedules=33695624 violating=0 first="-" (sum core0 drops=0, core2 repeats=12011334 over all schedules)
+--- e_n4h1la.out
+# NBUF=4 HOLD_VS=1 LATCHED=1 FIELDS=2 VSYNCS=2 exhaustive
+[] schedules=33695624 violating=0 first="-" (sum core0 drops=0, core2 repeats=12011334 over all schedules)
+--- m_MUT_BUSY_LATE.out
+# NBUF=4 HOLD_VS=1 LATCHED=1 FIELDS=8 VSYNCS=8 random
+[] schedules=5000000 violating=0 first="-" (sum core0 drops=21991524, core2 repeats=24805329 over all schedules)
+--- m_MUT_NO_UNCONSUMED.out
+# NBUF=4 HOLD_VS=1 LATCHED=1 FIELDS=8 VSYNCS=8 random
+[d=1 scr=0 busy=3 head=2 tail=1 vs=3] schedules=5000000 violating=4106973 first="I2: core 0 draws into a buffer core 2 holds" (sum core0 drops=3233123, core2 repeats=20129550 over all schedules)
+--- m_MUT_REL_ALL.out
+# NBUF=4 HOLD_VS=1 LATCHED=1 FIELDS=8 VSYNCS=8 random
+[d=1 scr=1 busy=c head=4 tail=3 vs=8] schedules=5000000 violating=1342980 first="I1: core 0 draws into the buffer being scanned out" (sum core0 drops=18889619, core2 repeats=22370374 over all schedules)
+--- m_MUT_SPLIT_WORD.out
+# NBUF=4 HOLD_VS=1 LATCHED=1 FIELDS=8 VSYNCS=8 random
+[d=1 scr=0 busy=3 head=2 tail=1 vs=6] schedules=5000000 violating=3412442 first="I2: core 0 draws into a buffer core 2 holds" (sum core0 drops=17385480, core2 repeats=21914839 over all schedules)
+--- r_n3h0im.out
+# NBUF=3 HOLD_VS=0 LATCHED=0 FIELDS=8 VSYNCS=8 random
+[] schedules=5000000 violating=0 first="-" (sum core0 drops=28132899, core2 repeats=28346557 over all schedules)
+--- r_n3h0la.out
+# NBUF=3 HOLD_VS=0 LATCHED=1 FIELDS=8 VSYNCS=8 random
+[d=1 scr=1 busy=4 head=3 tail=2 vs=8] schedules=5000000 violating=1116476 first="I1: core 0 draws into the buffer being scanned out" (sum core0 drops=28132899, core2 repeats=28346557 over all schedules)
+--- r_n3h1la.out
+# NBUF=3 HOLD_VS=1 LATCHED=1 FIELDS=8 VSYNCS=8 random
+[] schedules=5000000 violating=0 first="-" (sum core0 drops=30755730, core2 repeats=30845917 over all schedules)
+--- r_n4h0im.out
+# NBUF=4 HOLD_VS=0 LATCHED=0 FIELDS=8 VSYNCS=8 random
+[] schedules=5000000 violating=0 first="-" (sum core0 drops=17068469, core2 repeats=22380856 over all schedules)
+--- r_n4h0la.out
+# NBUF=4 HOLD_VS=0 LATCHED=1 FIELDS=8 VSYNCS=8 random
+[d=1 scr=1 busy=8 head=5 tail=3 vs=6] schedules=5000000 violating=1747463 first="I1: core 0 draws into the buffer being scanned out" (sum core0 drops=17068469, core2 repeats=22380856 over all schedules)
+--- r_n4h1im.out
+# NBUF=4 HOLD_VS=1 LATCHED=0 FIELDS=8 VSYNCS=8 random
+[] schedules=5000000 violating=0 first="-" (sum core0 drops=22620328, core2 repeats=25243903 over all schedules)
+--- r_n4h1la.out
+# NBUF=4 HOLD_VS=1 LATCHED=1 FIELDS=8 VSYNCS=8 random
+[] schedules=5000000 violating=0 first="-" (sum core0 drops=22620328, core2 repeats=25243903 over all schedules)

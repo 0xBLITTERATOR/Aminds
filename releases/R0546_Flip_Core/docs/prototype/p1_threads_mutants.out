@@ -1,0 +1,8 @@
+# MUT_SPLIT_WORD (3 runs)
+NBUF=4 HOLD_VS=1 LATCHED=1 fields=20000 shown=16432 core0_drops=2549 core2_repeats=2936 core2_drops=1019 violations=0
+NBUF=4 HOLD_VS=1 LATCHED=1 fields=20000 shown=16502 core0_drops=2518 core2_repeats=2872 core2_drops=980 violations=0
+NBUF=4 HOLD_VS=1 LATCHED=1 fields=20000 shown=16463 core0_drops=2521 core2_repeats=2924 core2_drops=1016 violations=0
+# MUT_NO_UNCONSUMED (3 runs)
+NBUF=4 HOLD_VS=1 LATCHED=1 fields=20000 shown=16541 core0_drops=0 core2_repeats=2852 core2_drops=3459 violations=2
+NBUF=4 HOLD_VS=1 LATCHED=1 fields=20000 shown=16583 core0_drops=0 core2_repeats=2855 core2_drops=3416 violations=4
+NBUF=4 HOLD_VS=1 LATCHED=1 fields=20000 shown=16463 core0_drops=0 core2_repeats=3024 core2_drops=3537 violations=2

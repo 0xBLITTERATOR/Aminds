@@ -1,0 +1,2 @@
+smp_entry.S with the core-2 branch under #ifdef AM_FLIP_CORE : off_view equals the base's off_view: False
+smp_entry.S with the core-2 branch under #ifdef AM_CORES_FLIP: off_view equals the base's off_view: True

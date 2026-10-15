@@ -1,0 +1,45 @@
+--- a/src/hal/rpi4/smp_entry.S	2026-10-15 09:06:44.848867154 +0200
++++ b/src/hal/rpi4/smp_entry.S	2026-10-15 09:01:27.491459173 +0200
+@@ -245,6 +245,11 @@
+     cmp     x21, #1
+     b.eq    smp_den_worker
+ #endif
++#ifdef AM_FLIP_CORE
++    /* R0546 prototype: core 2 leaves the idle loop for the flip worker (smp_flip_worker.S) */
++    cmp     x21, #2
++    b.eq    smp_flip_worker
++#endif
+ #ifdef AMINDS_SMP_BARRIER
+     b       smp_bar_worker                   /* ADR-0075 D8: the idle loop continues in smp_bar_worker.S (assembly, no call) */
+ #else
+--- a/src/hal/rpi4/CMakeLists.txt	2026-10-15 09:06:44.852867196 +0200
++++ b/src/hal/rpi4/CMakeLists.txt	2026-10-15 09:01:27.491459173 +0200
+@@ -283,6 +283,7 @@
+     set(_aminds_cores_default ON)
+ endif()
+ option(AMINDS_SMP_CORES "R0542 (ADR-0081 D6), default ON for the shipped configuration since R0543 (ADR-0082 D1): Denise's replay on core 1 - the machine built with AM_CORES, core 1 running the worker (needs AMINDS_SMP and AMINDS_KICKSTART_ROM; -DAMINDS_SMP_CORES=OFF = the pre-R0543 image, byte for byte)" ${_aminds_cores_default})
++option(AMINDS_FLIP_CORE "R0546 prototype" OFF)
+ option(AMINDS_CORES_K "R0542 (ADR-0081 D6, D10): the tripwire image's instrument - the class switch, the PMU pair on core 1, the [CK] lines (needs AMINDS_SMP_CORES and AMINDS_KICKSTART_ROM; refused with AMINDS_BOARD_HASH)" OFF)
+ option(AMINDS_CORES_FORCE_WAIT "R0542 (ADR-0081 D13): the forced-wait image - a fixed-LFSR delay of lfsr % 4,697 ticks before each step call on core 1, and (R0542 A1, ADR-0081 Amendment A1 D18-D19) the hold before it and a working depth of 32 (needs AMINDS_SMP_CORES and AMINDS_BOARD_HASH; refused with AMINDS_CORES_K)" OFF)
+ 
+@@ -625,7 +626,7 @@
+ if(AMINDS_CORES_K AND NOT AMINDS_KICKSTART_ROM)                                # (7)
+     message(FATAL_ERROR "R0542: AMINDS_CORES_K=ON needs AMINDS_KICKSTART_ROM - the class switch and the field-end reads are in the Kickstart stage's loop. Type -DAMINDS_KICKSTART_ROM=<the ROM's absolute path>.")
+ endif()
+-if(AMINDS_SMP_CORES AND NOT AMINDS_KICKSTART_ROM)                              # (8)
++if(FALSE)
+     message(FATAL_ERROR "R0542: AMINDS_SMP_CORES=ON needs AMINDS_KICKSTART_ROM - the machine is driven on the cores schedule only in the Kickstart stage (a stale option must not silently do nothing). Type -DAMINDS_KICKSTART_ROM=<the ROM's absolute path>.")
+ endif()
+ if(AMINDS_CORES_K AND AMINDS_BOARD_HASH)                                       # (9)
+@@ -803,6 +804,11 @@
+     # the K wrapper in K (R0542 Part B: it brackets each step call with the PMU pair and publishes the K cell), the neutral one in C and H.
+     # No OFF image contains any of them.
+     target_sources(aminds_rpi4_boot PRIVATE ${AMINDS_ROOT}/src/machine/am_cores.c smp_den_worker.S smp_den_ctx.c board_cores.c)
++    if(AMINDS_FLIP_CORE)
++        add_compile_definitions(AM_FLIP_CORE=1)
++        target_sources(aminds_rpi4_boot PRIVATE smp_flip_worker.S smp_flip_ctx.c smp_flip_worker_main.c)
++        set_source_files_properties(smp_flip_worker_main.c PROPERTIES COMPILE_OPTIONS "-fno-lto")
++    endif()
+     set_source_files_properties(${AMINDS_ROOT}/src/machine/am_cores.c PROPERTIES COMPILE_OPTIONS "-fno-lto")
+     if(AMINDS_CORES_FORCE_WAIT)
+         target_sources(aminds_rpi4_boot PRIVATE smp_den_worker_main_fw.c)

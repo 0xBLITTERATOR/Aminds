@@ -1,0 +1,2 @@
+# NBUF=4 HOLD_VS=1 LATCHED=1 FIELDS=8 VSYNCS=8 random
+[] schedules=5000000 violating=0 first="-" (sum core0 drops=21991524, core2 repeats=24805329 over all schedules)

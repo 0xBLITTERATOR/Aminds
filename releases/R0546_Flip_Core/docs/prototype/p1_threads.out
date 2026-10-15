@@ -1,0 +1,6 @@
+NBUF=4 HOLD_VS=1 LATCHED=1 fields=20000 shown=16498 core0_drops=2528 core2_repeats=2829 core2_drops=974 violations=0
+NBUF=4 HOLD_VS=1 LATCHED=0 fields=20000 shown=16465 core0_drops=2516 core2_repeats=2933 core2_drops=1019 violations=0
+NBUF=4 HOLD_VS=0 LATCHED=0 fields=20000 shown=16487 core0_drops=68 core2_repeats=2901 core2_drops=3445 violations=0
+NBUF=3 HOLD_VS=0 LATCHED=0 fields=20000 shown=15032 core0_drops=4968 core2_repeats=4428 core2_drops=0 violations=0
+NBUF=3 HOLD_VS=1 LATCHED=1 fields=20000 shown=8998 core0_drops=11002 core2_repeats=10353 core2_drops=0 violations=0
+NBUF=4 HOLD_VS=0 LATCHED=1 fields=20000 shown=16535 core0_drops=90 core2_repeats=2944 core2_drops=3374 violations=476

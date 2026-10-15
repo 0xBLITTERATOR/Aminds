@@ -1,0 +1,24 @@
+== functions of am_fb_rpi4.c that reach mbox_call: am_fb_rpi4_flip, am_fb_rpi4_init, am_fb_rpi4_query_clock_rate, am_fb_rpi4_query_clock_rate_measured, am_fb_rpi4_query_dma_mask, am_fb_rpi4_query_firmware_revision, am_fb_rpi4_query_health, am_fb_rpi4_query_power_state, am_fb_rpi4_set_vsync_once, fb_post_virt_offset, fb_query_id_value, mbox_call, mbox_post
+== the public mailbox API: am_fb_rpi4_flip, am_fb_rpi4_init, am_fb_rpi4_query_clock_rate, am_fb_rpi4_query_clock_rate_measured, am_fb_rpi4_query_dma_mask, am_fb_rpi4_query_firmware_revision, am_fb_rpi4_query_health, am_fb_rpi4_query_power_state, am_fb_rpi4_set_vsync_once
+
+== callers outside am_fb_rpi4.c (file:line function -> API)
+  main.c             gov_present_gated                  (from line 1280)  am_fb_rpi4_flip
+  main.c             kernel_main                        (from line 2779)  am_fb_rpi4_init, am_fb_rpi4_query_dma_mask, am_fb_rpi4_set_vsync_once
+  main.c             ks_on_status                       (from line 2016)  am_fb_rpi4_query_health
+  main.c             ks_storage_load                    (from line 1729)  am_fb_rpi4_query_clock_rate, am_fb_rpi4_query_clock_rate_measured, am_fb_rpi4_query_firmware_revision, am_fb_rpi4_query_power_state
+  main.c             print_health                       (from line  717)  am_fb_rpi4_query_health
+  main.c             print_pmu_reading                  (from line  640)  am_fb_rpi4_query_health
+  main.c             vs_calibrate                       (from line 1153)  am_fb_rpi4_set_vsync_once
+  main.c             vs_flip_now                        (from line 1175)  am_fb_rpi4_flip
+  main.c             vs_poll                            (from line 1182)  am_fb_rpi4_set_vsync_once
+
+== one level up: who calls each of those caller functions
+  gov_present_gated                  <- gov_present_and_track
+  kernel_main                        <- (address taken or entry)
+  ks_on_status                       <- (address taken or entry)
+  ks_storage_load                    <- ks_on_start
+  print_health                       <- kernel_main
+  print_pmu_reading                  <- kernel_main
+  vs_calibrate                       <- ks_on_start
+  vs_flip_now                        <- vs_poll
+  vs_poll                            <- gov_field_at, ks_drain

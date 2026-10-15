@@ -1,0 +1,21 @@
+== flip worker: 2 functions reachable from smp_flip_worker_main: fw_mbox_call.isra.0, smp_flip_worker_main
+  [PASS] F1 system registers: cntpct_el0, cntfrq_el0 reads only
+  [PASS] F2 no svc hvc smc sev sevl wfi wfe
+  [PASS] F3 no br, no blr
+  [PASS] F4 branch targets in {smp_flip_worker_main, fw_mbox_call}
+  [PASS] F5 peripheral window: only the three mailbox addresses, only in fw_mbox_call
+  [PASS] F6 cache maintenance: dc civac only, only in fw_mbox_call
+  [PASS] F7 no exclusive pair, no LSE
+  [PASS] F8 the assembly's form
+  [PASS] selftest: mutant 'a PMU mrs in the worker' fails F1 alone
+  [PASS] selftest: mutant 'an msr in the worker' fails F1 alone
+  [PASS] selftest: mutant 'a wfe in the worker' fails F2 alone
+  [PASS] selftest: mutant 'a blr' fails F3 alone
+  [PASS] selftest: mutant 'a call to uart0_puts' fails F4 alone
+  [PASS] selftest: mutant 'a movz/movk of 0xFE201000 (the PL011) in the worker' fails F5 alone
+  [PASS] selftest: mutant 'the mailbox write address built outside fw_mbox_call' fails F5 alone
+  [PASS] selftest: mutant 'a dc zva in the worker' fails F6 alone
+  [PASS] selftest: mutant 'a tlbi' fails F6 alone
+  [PASS] selftest: mutant 'a ldaxr in the worker' fails F7 alone
+  [PASS] selftest: mutant 'a second bl in the assembly' fails F8 alone
+  [PASS] selftest: mutant 'a wfe in the assembly's idle tail' fails F2 alone

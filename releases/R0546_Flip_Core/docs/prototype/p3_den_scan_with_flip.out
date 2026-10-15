@@ -1,0 +1,14 @@
+=== R0542 check_den_worker.sh: W1-W9 on b1/aminds_rpi4_boot.elf (kind C) ===
+== aminds_rpi4_boot.elf (kind C): 10 functions reachable from smp_den_worker_main, 2720 instructions
+   reachable: am_cores_worker_run, am_denise_process_reset_only, am_denise_replay, am_denise_reset, am_lock_drop, am_lock_take, den_apply_entry, den_collide_rebuild, memcpy.isra.0, smp_den_worker_main
+   exclusive/LSE instructions by function (whole image): am_lock_take ldaxr x1, am_lock_take stxr x1, am_lock_try ldaxr x1, am_lock_try stxr x1, dw_loop ldaxr x1
+   static stack chain (ADR-0081 D2.5, information): 272 bytes, am_cores_worker_run -> am_denise_replay -> am_denise_reset (SMP_STACK_SIZE 16,384)
+  [PASS] W9-1 system registers: cntpct_el0 only (K: the PMU registers inside the pair)
+  [PASS] W9-2 no svc hvc smc sev sevl wfi wfe
+  [PASS] W9-3 no br, no blr
+  [PASS] W9-4 every branch target in the fixed allow-list
+  [PASS] W9-5 no literal in the peripheral window 0xFE000000-0xFFFFFFFF
+  [PASS] W9-6 no __aarch64_* symbol in the image
+  [PASS] W9-7 the exclusive pair and LSE only in am_lock_take/am_lock_try (image: and dw_loop's one ldaxr)
+  [PASS] W9-8 the assembly's form: ldar; ldaxr; cmp; b.hi; wfe; ...; b dw_loop, the address from CTX_PUB, one bl
+  [PASS] W9-9 the wrappers' sources: W4's includes, no HAL device names, helpers always_inline
