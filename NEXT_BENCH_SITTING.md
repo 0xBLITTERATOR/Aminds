@@ -1,6 +1,8 @@
 # Cosa serve da Francesco — 2026-10-15 (sera)
 
-**Una seduta in attesa: R0546, seduta (a) — la calibrazione del "flip core" e l'avvio di misura, quando vuoi, circa 20 minuti.** Due avvii a freddo: la calibrazione (circa 60 foto, tre per passo) e *State of the Art* fino a `t=260` col kernel di misura. Nulla viene giudicato. Il foglio qui sotto è la copia di `releases/R0546_Flip_Core/docs/run_sheet_a.md` del ramo `r0546-gate3` (commit `1d148fba`).
+**Nessuna seduta in attesa.** La seduta (a) di R0546 è **FATTA il 2026-10-15**: calibrazione letta, esito **O2** (il firmware cambia l'immagine solo al vblank: nessuna cucitura in 64 foto), 5 buffer, nessuna condizione d'arresto; firmware «si non ho mai cambiato il firmware»; avvio di misura fino a `t=260` senza errori, ripetizioni e salti l'8,2 % dei cambi (9,2 % nel finale). Prossima: la seduta (b), il cui foglio arriva con il Gate 3 parte B.
+
+*(Era)* **Una seduta in attesa: R0546, seduta (a) — la calibrazione del "flip core" e l'avvio di misura, quando vuoi, circa 20 minuti.** Due avvii a freddo: la calibrazione (circa 60 foto, tre per passo) e *State of the Art* fino a `t=260` col kernel di misura. Nulla viene giudicato. Il foglio qui sotto è la copia di `releases/R0546_Flip_Core/docs/run_sheet_a.md` del ramo `r0546-gate3` (commit `1d148fba`).
 
 ## R0546, seduta (a)
 
