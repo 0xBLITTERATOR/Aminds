@@ -96,3 +96,10 @@ The F, G and S images carry the ROM's bytes (as every Kickstart image) and live 
 - **OB-5 Registration in `verify`** of the new source-only checks (part A's O-3, now also `run_flip_cut_tests.sh`, `flip_sitting_rule.py --selftest`, `mutate_flip_rules.sh`, `mutate_interlace_gating_r0546.sh`): root `CMakeLists.txt` untouched (SPEC 3.5); a question for Gate 4 / the freeze.
 - **OB-6 Part A's open items still standing**: O-1 (`fL`'s definition; at (a) it tracked where each re-anchor call landed, not a latency), O-4 (`.bss` growth, the F image's `.bss` 9,081,640 bytes, 2.88 MB to spare), O-6 (the pre-existing `-DAMINDS_LAYOUT=pin` defect at the base), O-9 (core 2's wk: now read by the rule's V2 as constant). O-2 (`mix`) and O-8 (part B's scope) are closed by this part; O-5 is 3.14.
 - **OB-7 Worth his eye, nothing judged**: boot 2's largest window `frt` maximum was 3,887 us (above the sweep's 1,907 us; under O2 it costs latency only, D12.3 F2); the M image's `fsync` reached 12 by t = 255 (F3's `fsync >= 1` by t = 60 met at t = 10).
+
+**OB-2 settled by the orchestrating session (2026-10-16), before any sitting (b) capture exists.** D-B5's reading stands: a V8 violation caps the result at tier 2 (row 8, PARTIAL, taken to Francesco). The reasons:
+- ADR-0084 D12.3 F5 reads R0543's V-rules "as R0543's rule has them and with no clause added".
+- R0543's rule was ratified by Francesco as "S1 a: V8 caps the result at tier 2 … It stops nothing" (ADR-0082, 2026-10-13).
+- Reading D12.4 row 1's "V6-V8" as making V8 hard would add exactly the clause F5 forbids, and would reverse his S1 (a).
+
+This is recorded in the report to Francesco so he can object before he sits.
