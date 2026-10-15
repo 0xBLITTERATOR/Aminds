@@ -68,7 +68,7 @@ cat /dev/ttyUSB0 | tee /home/francesco/projects/Aminds/logs/r0546_a1_cal.log
    - strisce verticali bianche e nere con un riquadro nero al centro e dentro una grande **A**;
    - strisce verticali (spostate) con dentro una grande **B**;
    - poi una grande cifra **2**, una **3**, una **4**, una **5** (bianche su fondo nero, a tutto schermo).
-   **Guarda e ricordati se le hai viste tutte e sei** (A, B, 2, 3, 4, 5) e se qualcuna era sbagliata (per esempio confusa, nera, o un'immagine diversa). Le foto del passo 0 sono **facoltative**: se ti è comodo, una foto per schermata va benissimo.
+   **Guarda e ricordati quali hai visto.** *(Corretto il 2026-10-15, sera, dopo la tua domanda: questo passo **misura** quanti buffer il firmware mostra; **il "5" può mancare ed è un risultato, non un errore**: se compare, la release userà 6 buffer, se manca 5. Ci si ferma solo se manca anche il "4".)* Dimmi anche se qualcuna era sbagliata (per esempio confusa, nera, o un'immagine diversa). Le foto del passo 0 sono **facoltative**: se ti è comodo, una foto per schermata va benissimo.
 
 2. **I passi da 1 a 20, 6 secondi ciascuno (circa 2 minuti).** Lo schermo mostra **sempre la stessa immagine**: strisce verticali bianche e nere, il riquadro al centro con **A** o **B**, e **a volte una fascia orizzontale** in cui le strisce sono spostate. Sono normali tutte e due le cose: l'immagine intera (A o B) e la fascia. **In alto a sinistra c'è scritto il passo** (`STEP 01`, `STEP 02`, … `STEP 20`), e **sul bordo sinistro c'è un righello** con tacche e numeri di riga (000, 064, 128, …).
 
@@ -119,7 +119,8 @@ Se questo avvio va storto (nessuna immagine, righe di stato che smettono di arri
 ## Che cosa ferma la seduta — fermati e dimmelo, non ripetere
 
 - Una riga che comincia con `FATAL`, un blocco (le righe smettono di arrivare), una cattura vuota.
-- Nell'avvio 1: le schermate del passo 0 diverse da quanto descritto, oppure nessuna immagine a strisce.
+- Nell'avvio 1: nessuna immagine a strisce, oppure al passo 0 manca anche il "4" (o compaiono schermate che non sono A, B, 2, 3, 4, 5). *(Il solo "5" mancante non ferma niente: vedi sopra.)*
+- **Avvio 2 (misura): aspetta che io abbia letto la cattura della calibrazione** (2026-10-15, sera: se il firmware mostra solo 5 buffer ti preparo un kernel di misura limitato a 5).
 - Una riga `[R0546 CAL] anchor refused …` **non** è un motivo per ripetere: è un'informazione (la leggo io).
 
 ---
