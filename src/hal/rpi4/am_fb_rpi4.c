@@ -138,7 +138,7 @@ static void *g_wait_hook_ctx;
  * guard's once-only print, and the virtual height the next configure requests (3,072 rows; 1,024 - today's - on the one re-request) */
 volatile int g_fb_mbox_closed;
 static int g_fb_mbox_warned;
-static uint32_t g_fc_virt_req = AM_FB_RPI4_FC_NMAX * AM_FB_RPI4_REQ_HEIGHT;
+static uint32_t g_fc_virt_req = AM_FB_RPI4_FC_NREQ * AM_FB_RPI4_REQ_HEIGHT;
 #endif
 
 void am_fb_rpi4_set_wait_hook(void (*hook)(void *), void *ctx)
@@ -442,7 +442,7 @@ int am_fb_rpi4_init(am_fb_rpi4_t *fb)
     fb->fc.nbuf = 0u;
     fb->fc.cdrop = 0u;
     fb->fc.fcut = 0u;
-    g_fc_virt_req = AM_FB_RPI4_FC_NMAX * AM_FB_RPI4_REQ_HEIGHT;
+    g_fc_virt_req = AM_FB_RPI4_FC_NREQ * AM_FB_RPI4_REQ_HEIGHT;
 fc_request:
 #endif
 

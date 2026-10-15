@@ -63,9 +63,17 @@
 #define AM_FB_RPI4_REQ_DEPTH   32u    /* XRGB8888 - the likely bring-up depth */
 #ifdef AM_CORES_FLIP
 /* R0546 (ADR-0084, RATIFIED by Francesco 2026-10-15, "R0546 A-Q1 sì a tutti i gruppi; A-Q4 b; A-Q5 b; A-Q6 b"), D4.1, D3.8; SPEC 3.4): the flip-core images request 6 x 512 = 3,072
- * virtual rows (six buffers); the flip core runs with N = min(N_max, granted rows / height) buffers when the readback is non-zero and N is at
- * least five, else it is not started. N_max is the request's count until annotation A-1 sets it from sitting (a)'s step 0. */
-#define AM_FB_RPI4_FC_NMAX     6u
+ * virtual rows (six buffers, AM_FB_RPI4_FC_NREQ); the flip core runs with N = min(N_max, granted rows / height) buffers when the readback is
+ * non-zero and N is at least five, else it is not started. N_max = 5 by ADR-0084 annotation A-1 (2026-10-15): sitting (a)'s step 0 echoed
+ * y = 2,560 as 2,048 (the sixth offset is not honoured) and honoured 0 .. 2,048; the grant was virt_h = 2,560 (five buffers). The calibration
+ * image is sitting (a)'s instrument, not A-1's product: it keeps the request as its cap (its step 0 tests every requested offset), so the image
+ * sat on 2026-10-15 is what this tree still builds. */
+#define AM_FB_RPI4_FC_NREQ     6u
+#ifdef AM_CORES_FLIP_CAL
+#define AM_FB_RPI4_FC_NMAX     AM_FB_RPI4_FC_NREQ
+#else
+#define AM_FB_RPI4_FC_NMAX     5u
+#endif
 #define AM_FB_RPI4_FC_NMIN     5u
 #endif
 

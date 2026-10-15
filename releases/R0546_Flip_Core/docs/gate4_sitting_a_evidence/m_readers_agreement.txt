@@ -1,0 +1,4 @@
+reader1 flip_cal_reading.py measure exit 0; reader2 flip_cal_reading_2.sh measure exit 0; outputs byte-identical (cmp: no difference)
+16873460f62fe19f6d3a373f0ddbe33f373654be15ad6aafae097bb8f1d72c34  releases/R0546_Flip_Core/tests/host/flip_cal_reading.py
+f96b8cd89a5b4b867964de01907ed581ba2b8fa282e180cd27559f0e9393ab97  releases/R0546_Flip_Core/tests/host/flip_cal_reading_2.sh
+run at Gate 3 part B, 2026-10-15, branch r0546-gate3 at d4e3a81a (the readers unchanged since 1d148fba)

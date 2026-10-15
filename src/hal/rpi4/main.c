@@ -2119,7 +2119,7 @@ static void fc_status(void)
     __asm__ volatile("isb\n\tmrs %0, cntpct_el0" : "=r"(now) :: "memory");
     hage = ((now - v[FS_TREAD]) * 1000u) / (freq ? freq : 1u);   /* the reading's age; before the first read t_read is 0: the uptime */
     uart0_puts(" flip: on n="); put_dec((uint64_t)g_fb.fc_nbuf);
-    uart0_puts(" cut=0 mode=unk phi="); put_signed((int64_t)AM_FC_PHASE_US);
+    uart0_puts(" cut=0 mode=" AM_FC_MODE_TOKEN " phi="); put_signed((int64_t)AM_FC_PHASE_US);   /* mode: A-1 */
     uart0_puts(" m="); put_dec((uint64_t)AM_FC_MARGIN_US);
     uart0_puts(" fl="); put_dec(v[FS_FL]);
     uart0_puts(" fp="); put_dec(g_fb.fc.head);

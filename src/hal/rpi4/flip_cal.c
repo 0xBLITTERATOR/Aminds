@@ -174,7 +174,7 @@ void flip_cal_run(am_fb_rpi4_t *fb)
 
     g_cal_fb = fb;
     n = (fb != NULL && fb->fc_virt_h != 0u && fb->height != 0u) ? fb->fc_virt_h / fb->height : 0u;
-    if (n > AM_FB_RPI4_FC_NMAX) n = AM_FB_RPI4_FC_NMAX;
+    if (n > AM_FB_RPI4_FC_NREQ) n = AM_FB_RPI4_FC_NREQ;   /* step 0 tests every requested buffer (D9.4) */
     g_cal_nbuf = n;
     uart0_puts("[R0546 CAL] grant virt_h="); cal_dec(fb != NULL ? fb->fc_virt_h : 0u); uart0_puts(" buffers="); cal_dec(n);
     uart0_puts(" height="); cal_dec(fb != NULL ? fb->height : 0u); uart0_puts(" pitch="); cal_dec(fb != NULL ? fb->pitch : 0u);
@@ -187,7 +187,7 @@ void flip_cal_run(am_fb_rpi4_t *fb)
     cal_fill();
     shown = am_fb_rpi4_fc_shown(fb);
     c->nbuf = n; c->height = fb->height; c->pitch_bytes = (uint64_t)fb->pitch; c->hold_margin_us = AM_FC_MARGIN_US;
-    c->phase_us = 0u; c->mode = FC_MODE_CAL; c->health_ms = AM_FC_HEALTH_MS; c->reanchor0 = AM_FC_N1; c->h_guard_us = AM_FC_H_GUARD_US;
+    c->phase_us = 0u; c->mode = FC_MODE_CAL; c->health_ms = AM_FC_HEALTH_MS; c->reanchor0 = AM_FC_N1; c->h_guard_us = AM_FC_CAL_H_GUARD_US;
     c->l_late_us = AM_FC_L_LATE_US; c->win_ms = AM_FC_WIN_MS; c->shown = shown;
     atomic_store_explicit(&g_flip_shared.back.back, fc_pack(0u, 1u << shown), memory_order_relaxed);
     g_fb_mbox_closed = 1;                 /* core 2 owns the property mailbox from here (ADR-0084 D3.2) */
