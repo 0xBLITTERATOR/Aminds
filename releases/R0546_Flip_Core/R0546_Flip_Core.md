@@ -123,3 +123,12 @@ Verbatim: **"R0546: Q1 a; Q2 a; Q3 a; Q4 una release; Q5 sì; Q6 sì, foto; Q7 a
 **Prototype figures** (`docs/prototype/README.md`): stateful explorer, hold of two periods, N = 5 at 6 fields x 5 targets, two-stage latch: **7,303,876 states, 0 violations, 6,297,521 with buffer reuse** (N = 6: 13,447,564; N = 4: 372,054; an offset applied at once and a one-stage latch also clean); revision 2's hold under the two-stage latch: **23,461 / 478,869 / 862,479 violating runs at N = 4 / 5 / 6**; seven mutants found exhaustively, `MUT_BUSY_LATE` equivalent; 5 M random runs; threads + ThreadSanitizer 0; timed model with six buffers: no field dropped, five 3.3-7.4 %, four 36-38 %; the instrument-complete worker: **F1-F8 and F10 pass, 15 mutants fail alone, Denise scan 9 rules and 19 selftest checks pass, static stack 640 bytes, `fw_hist` 3,200 bytes**; P4 chances as above.
 
 **Unsettled** (`specs/flip_core.md` 14): AR1, AR2 and the margin *m* (unverified; AR2 unobservable at (a)); the model behind Phase B's chances (camera seams uniform and independent, a flip seam visible in a fraction *v* of the photographs; below one half it cannot be told from none); whether Phase A's picture is truly periodic under the firmware's behaviour; every firmware figure (sitting (a)'s); whether the exhaustive runs join `verify`; the datasheet's page count (Gate 0's A-iv, [unverified]).
+
+## Francesco's answers to Gate 2 attempt 3's F-1 to F-3 (2026-10-15)
+
+Verbatim: **"R0546 F-1 a; F-2 b; F-3 a"**. All three are the recommendations.
+- **F-1 (a):** Q5 restated. The picture's delay is about one period. It is **recorded, not judged**. The instrument's own check is that the flip core never misses a vertical blank while a picture is waiting (F-1 (b) as a check). If he perceives lag at sitting (b), his statement says so.
+- **F-2 (b):** Phase B is dropped. A fixed-position tear is caught by his statement at sitting (b). Q6's photographs remain, in Phase A.
+- **F-3 (a):** with a grant of exactly five buffers, the release proceeds. The measurement boot shows him the real repeat/drop figure before sitting (b), where he may still stop it.
+
+**Next: Gate 1 revision 4 by subtraction.** It applies removals R1-R7 and fixes B1, B2, C1-C6 and N1-N20. Sitting (a) decides only whether the offset is applied at once or latched, with a robust phase when latched. Latency and cadence are recorded, not judged.
