@@ -120,7 +120,7 @@ Se questo avvio va storto (nessuna immagine, righe di stato che smettono di arri
 
 - Una riga che comincia con `FATAL`, un blocco (le righe smettono di arrivare), una cattura vuota.
 - Nell'avvio 1: nessuna immagine a strisce, oppure al passo 0 manca anche il "4" (o compaiono schermate che non sono A, B, 2, 3, 4, 5). *(Il solo "5" mancante non ferma niente: vedi sopra.)*
-- **Avvio 2 (misura): aspetta che io abbia letto la cattura della calibrazione** (2026-10-15, sera: se il firmware mostra solo 5 buffer ti preparo un kernel di misura limitato a 5).
+- ~~Avvio 2 (misura): aspetta che io abbia letto la cattura della calibrazione~~ **Via libera (2026-10-15, sera):** la calibrazione è fatta; il firmware ha concesso 5 buffer (`grant virt_h=2560 buffers=5`, il "5" mostrato come "4"), e il kernel di misura prende da solo il numero concesso, quindi usa 5 buffer **così com'è**: l'avvio 2 si fa con il kernel della tabella, senza cambiamenti.
 - Una riga `[R0546 CAL] anchor refused …` **non** è un motivo per ripetere: è un'informazione (la leggo io).
 
 ---
