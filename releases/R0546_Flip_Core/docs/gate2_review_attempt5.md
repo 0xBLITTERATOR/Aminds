@@ -336,3 +336,37 @@ These change the text Francesco is asked to "ratify as written", so they belong 
 - C-B7: a waived extra sitting is S4 at once.
 
 **The Italian A-Q page:** not ready to show today. It is ready once C-A3 (a), C-A4, C-A6, C-A7 and C-A8 (b)-(d) are applied to it.
+
+---
+
+## Confirmation read (conditions A and notes, applied at `dddead98`)
+
+**Model:** Opus 5.5 (`claude-opus-5-5`), effort high, as above. **Read:** `git diff b85363f9 dddead98 -- releases/R0546_Flip_Core/` (five files; the review file itself is unchanged), the amended D12 in full, the ADR's A-Q1 groups D and K, SPEC 5, 9.3, 9.5, 11.2-11.6 and 14, and the whole Italian page. **Ran:** `verify_quotes.sh` gives **ALL QUOTATIONS PRESENT (159 checks)**, and `verify_quotes_gate1.sh` gives **ALL QUOTATIONS PRESENT (419 checks)**. Nothing was edited but this section. Nothing was committed, and nothing is left running.
+
+| item | verdict | where checked |
+|---|---|---|
+| **C-A1** row 1's "F5 failing" | **CONFIRMED** | D12.4 row 1 spells out V1-V4, V6-V8 or tier 3, and sends tier 2, an undetermined reading and `hage_ms` > 2 s to row 8. This agrees with F5's "(a PARTIAL, row 8)" and with SPEC 11.4. |
+| **C-A2** row 8's parenthesis | **CONFIRMED** | Row 8 now reads "(ADR-0082 D6's `n(H) < 5`, or an undetermined throttle reading)". No "AMBIGUOUS reading of ADR-0083" is left in any file. |
+| **C-A3** (a) F4 under A-Q4 (a); (b) the contingency's trigger | **CONFIRMED** | (a) The D12.4 precedence sentence, ADR A-Q4 (a), Italian A-Q4 (a) and SPEC 11.4. (b) The D12.5 contingency now triggers on "not row 10, or row 10 with Q5 reopened not followed by his approval of the freeze", and the speedup clause prints "not the shipped image". Also in SPEC 11.4, A-Q1 (xxvii) and Italian (xxvii). There is no "F7 does not pass" left. |
+| **C-A4** a second failure of M | **CONFIRMED** | D12.2 and D9.7, SPEC 9.5, 11.2 row (M) and 11.6, A-Q1 (xxii) and (xxxv), and Italian section 0, 0bis F-3 and (xxii)/(xxxv). The pause stays, the model's figures are named, and **he** decides whether boot 1 goes ahead. |
+| **C-A5** *n_1* capped at 100 | **NOT CONFIRMED: one place missed** | It is correct in D5.3 (`adr:93`), SPEC 5, SPEC 9.3's annotation A-1 and the Italian group D. **But the D11 numbers table, `adr:183`, still reads "O1: floor(*b* / (24 *d*)), at least 1"**, which is uncapped. That place was named in C-A5. Being the table of "the numbers and who sets them", it now contradicts D5.3. Separately, A-Q1 group D (`adr:326`) reads "min(100, floor(b / 24 d))", without the floor of 1. *Fix:* in both places write "min(100, max(1, floor(*b* / (24 *d*)))), *d* = 0 giving 100 (D5.3)". |
+| **C-A6** A-Q1 numbering and three items | **CONFIRMED** | The ADR's A-Q1 has group K (xxx)-(xl) with the same numbers and content as the Italian group K (eleven items). (xxxviii) `shown`, (xxxix) readback 0 and (xl) Amends 12 are in both, and (xl) is declared as changing his R0456 decision. Italian group J names 12. |
+| **C-A7** C2 scoped to O2 | **CONFIRMED** | "in O2" is in the ADR's answers paragraph, in `rd:79` and in the Italian section 0 (O2 and O1 each get a sentence). D12.3 F2 carries the O1 sentence (`frt` max printed, a tear caught by his statement, rows 4 and 7). |
+| **C-A8** `lag_noticed`, size, large spread | **CONFIRMED** | (a) SPEC 11.3 now prints `lag_noticed` beside every outcome and reads "PASS, Q5 reopened" beside row 10. (b) `it:16` matches row 10. (c) The Italian page says 120 KB, with the reason (the ADR is 120,059 bytes). (d) The large-spread sentence now spends the extra sitting, which he may waive, before the stop. |
+| **N1** Release Document | **CONFIRMED** | STATUS, Gates rows 1 and 2, the evidence cell, "the five review files" and the questions heading are fixed. One new stale phrase of the same kind: the heading "Gate 2 attempt 5 conditions A applied (... text only, nothing committed)", though it is committed at `dddead98`. This is cosmetic and not a condition. |
+| **N2** `main.c:3632` | **CONFIRMED** | ADR D6.1 and SPEC 6.2. No `:3631` is left. |
+| **N3** uniqueness bound | **CONFIRMED** | ADR D11 "*L_max* is at most 10, that is *J* below about 7.9 ms"; SPEC 9.3 "<= 10". |
+| **N4** script header | **CONFIRMED** | PIN, PIN0, PIN2-PIN6 in order. |
+| **N5** "in a cut-on image" | **CONFIRMED** | ADR D3.2. |
+
+**New defects:** none of substance. The conditions B are carried verbatim, both in SPEC 14 and in the Release Document. The status lines were updated consistently. The precedence sentence, rows 1-10, the contingency and the A-Q1 groups read coherently together. No reference broke: the script checks every D12 item, and I re-checked the rows cited from outside D12.
+
+**The Italian page** (`docs/a_q1_domande.md`):
+- Its own content is correct and complete against the ADR: status "PRONTA DA MOSTRARE", section 0's account of the conditions, groups A-K, A-Q4/A-Q5/A-Q6.
+- The answer line reads exactly `R0546 A-Q1 sì a tutti i gruppi; A-Q4 b; A-Q5 b; A-Q6 b`.
+- **It needs no edit.** It should be shown once `adr:183` (and A-Q1 group D's floor of 1) are fixed. A-Q1 asks him to ratify D1-D17 *as written*, and the ADR must not then disagree with itself on *n_1*.
+
+**Overall: NOT CONFIRMED, on C-A5 alone.**
+- The remaining fix is a one-cell edit (two places), with nothing to decide.
+- After it, a grep for "floor(" in `docs/adr_0084.md` suffices as confirmation (every hit must carry `min(100, max(1,`); no further review is needed.
+- Everything else is confirmed, and the page is then ready to show Francesco.

@@ -118,7 +118,7 @@ Verbatim: **"R0546 F-1 a; F-2 b; F-3 a"**. All three are the recommendations.
 
 **Size, said once (revision 5 as committed; with conditions A the ADR is 120 KB, see below):** the ADR is 116 KB (revision 4: 97.8 KB), more than attempt 4's 104-105 KB estimate: D12 came back at 10.5 KB (revision 3: 9.0 KB; the rows are longer) and the other findings add about 7 KB.
 
-## Gate 2 attempt 5 conditions A applied (2026-10-15; Sonnet 5.5, per Q10; text only, nothing committed)
+## Gate 2 attempt 5 conditions A applied (2026-10-15; Sonnet 5.5, per Q10; text only; committed at `dddead98`, the C-A5 residue at `adr:183` and A-Q1 group D fixed after the confirmation read)
 
 Attempt 5 (`docs/gate2_review_attempt5.md`, `b85363f9`, blind delta review, Opus): **PASS WITH CONDITIONS, no BLOCKING, no new question.** Conditions A are applied as the review states them; a confirmation read of the places below suffices (no attempt 6). The A-Q page is ready to show.
 
