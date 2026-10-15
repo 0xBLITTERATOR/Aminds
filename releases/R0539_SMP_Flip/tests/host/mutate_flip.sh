@@ -57,7 +57,9 @@ def fresh():
     # (R0543's declared patch) - the module and the three declared directories are copied; without them the unmutated copy could not even import
     # the module (ModuleNotFoundError: r0542_frozen_view). Nothing else of fresh() changes.]
     shutil.copy(os.path.join(ROOT, "tests/r0542_frozen_view.py"), os.path.join(T, "tests/r0542_frozen_view.py"))
-    for _d in ("releases/R0542_Denise_Core1_Board/tests/host/declared", "releases/R0543_Cores_Default_Flip/tests/host/declared"):
+    # [Amended by ADR-0084 (R0546), RATIFIED by Francesco 2026-10-15 ("R0546 A-Q1 sì a tutti i gruppi; A-Q4 b; A-Q5 b; A-Q6 b"), D16.2: the fourth layer - R0546's declared
+    # directory is copied too (tests/r0542_frozen_view.py takes R0546's patch off CMakeLists.txt first; without it the pre-R0542 view is None). Nothing else changes.]
+    for _d in ("releases/R0542_Denise_Core1_Board/tests/host/declared", "releases/R0543_Cores_Default_Flip/tests/host/declared", "releases/R0546_Flip_Core/tests/host/declared"):
         shutil.copytree(os.path.join(ROOT, _d), os.path.join(T, _d))
     shutil.copytree(os.path.join(ROOT, R35), os.path.join(T, R35))
     os.makedirs(os.path.join(T, "releases/R0534_Substrate_Probe/tests/host"))

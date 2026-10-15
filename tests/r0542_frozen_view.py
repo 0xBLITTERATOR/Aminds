@@ -20,6 +20,15 @@
 # AMINDS_SMP_CORES), in releases/R0543_Cores_Default_Flip/tests/host/declared/, pinned below by its sha256 (R0543_DECLARED) and
 # reverse-applied with zero fuzz; the file then goes through R0542's declared patch (above) as before. The chain for the file is: current ->
 # R0543's patch off -> R0542's patch off -> (the callers' own R0539 steps). No caller changes. The text above is not removed.]
+#
+# [Annotated by ADR-0084 (R0546), RATIFIED by Francesco 2026-10-15 ("R0546 A-Q1 sì a tutti i gruppi; A-Q4 b; A-Q5 b; A-Q6 b"), D16.2 and SPEC 12.3: a FOURTH LAYER.
+# pre_r0542 now takes R0546's declared patch off first, for the one file it edits (src/hal/rpi4/CMakeLists.txt: the three flip-core options, their
+# refusals (14)-(20) and Gate 3 part A's placeholder, the banner tokens, the definitions, the sources, and the fifteenth deny term of the cores
+# default), in releases/R0546_Flip_Core/tests/host/declared/, pinned below by its sha256 (R0546_DECLARED) and reverse-applied with zero fuzz; it
+# is cut against 62c53946 and RE-CUT in the freeze commit (D8.5), the previous pin recorded where it moves. The chain for the file is: current ->
+# R0546's patch off -> R0543's patch off -> R0542's patch off -> (the callers' own R0539 steps). R0546's C, header and assembly edits are all
+# under AM_CORES_FLIP* conditionals, which mechanism (1) already resolves OFF (the AM_CORES\w* pattern; PROTO P3b). No caller changes. The text
+# above is not removed.]
 import hashlib, os, re, subprocess, tempfile
 
 DECLARED = {   # rel path -> sha256 of releases/R0542_Denise_Core1_Board/tests/host/declared/<rel with / as __>.patch
@@ -117,8 +126,32 @@ def undo_r0543(root, rel, data):
         subprocess.run(["rm", "-rf", d])
 
 
+R0546_DECLARED = {   # R0546 (ADR-0084 D16.2): rel path -> sha256 of releases/R0546_Flip_Core/tests/host/declared/<rel with / as __>.patch
+    "src/hal/rpi4/CMakeLists.txt": "3b0a742930568a03abaea9d4986545eb5a8565a05d90fa124cd2023f82f2d828",
+}
+
+
+def undo_r0546(root, rel, data):
+    """R0546's declared patch (the flip-core options, refusals, tokens, definitions, sources, the fifteenth term) reverse-applied with zero fuzz, or None (missing, pin wrong, or no fit)."""
+    pf = os.path.join(root, "releases/R0546_Flip_Core/tests/host/declared", rel.replace("/", "__") + ".patch")
+    if not os.path.exists(pf) or hashlib.sha256(open(pf, "rb").read()).hexdigest() != R0546_DECLARED[rel]:
+        return None
+    d = tempfile.mkdtemp(prefix="r0546_undo.")
+    try:
+        cur = os.path.join(d, "cur"); out = os.path.join(d, "out")
+        open(cur, "wb").write(data)
+        r = subprocess.run(["patch", "-R", "-F", "0", "-s", "-f", "-o", out, cur, pf], capture_output=True)
+        return open(out, "rb").read() if r.returncode == 0 else None
+    finally:
+        subprocess.run(["rm", "-rf", d])
+
+
 def pre_r0542(root, rel, data):
-    """the file's bytes as they were before R0542 (bytes in, bytes or None out); [Annotated by ADR-0082 (R0543)] R0543's declared patch, where it has one, comes off first (the third layer)."""
+    """the file's bytes as they were before R0542 (bytes in, bytes or None out); [Annotated by ADR-0082 (R0543)] R0543's declared patch, where it has one, comes off first (the third layer). [Annotated by ADR-0084 (R0546)] R0546's, where it has one, comes off before it (the fourth layer)."""
+    if rel in R0546_DECLARED:
+        data = undo_r0546(root, rel, data)
+        if data is None:
+            return None
     if rel in R0543_DECLARED:
         data = undo_r0543(root, rel, data)
         if data is None:
