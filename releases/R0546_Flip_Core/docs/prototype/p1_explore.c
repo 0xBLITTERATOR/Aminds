@@ -18,7 +18,7 @@
  * a state already visited is not explored again.  The search is therefore EXHAUSTIVE over the reachable abstract states of the bound, and
  * the count printed is states, not schedules.  `reuse` counts visited states in which core 0 has re-drawn into a buffer that had been
  * published before (the property rev 1's bound lacked: Gate 2 C1); `cdrop` those in which a cut found no free buffer.
- * Compile-time: NBUF, HOLDR (0: H0 release at the reply; 1: H1 hold until reply + Q), LATCHED (0: O1 applied at once, 1: O2 latched),
+ * Compile-time: NBUF, HOLDP (0: released at the reply; 1: held one period after the reply; 2: two periods), LATCHED (0: applied at once, 1: latched), STAGES (1: the first latch after the processing switches the screen; 2: the SECOND, the pipeline of Gate 2 attempt 2 B2),
  * Q, LAM, FIELDS (F), TARGETS (V), mutants MUT_*.   Run: ./x [random_runs [seed]]   (no argument: exhaustive)
  */
 #define _GNU_SOURCE
@@ -31,8 +31,11 @@
 #ifndef NBUF
 #define NBUF 4
 #endif
-#ifndef HOLDR
-#define HOLDR 1
+#ifndef HOLDP
+#define HOLDP 2      /* the hold, in display periods after the reply: 0 = released at the reply, 1 = one period, 2 = two periods (ADR-0084 rev 3 D4.5) */
+#endif
+#ifndef STAGES
+#define STAGES 1     /* the latched model's pipeline: 1 = the offset is applied at the first latch after the processing, 2 = at the SECOND (Gate 2 attempt 2, B2) */
 #endif
 #ifndef LATCHED
 #define LATCHED 1
@@ -61,7 +64,7 @@ static int cur;
 static struct {
     fc_pub_t P; fc_back_t B; fc0_t c0; fc2_t s2;
     int tok[FC_MAXBUF], pubtok[FC_MAXBUF], ever[FC_MAXBUF];
-    int now, disp, pend;
+    int now, disp, pend, stg;
     int req_state, req_idx, S2, ti;
     int wait2, wait_reply;
     int reuse, cdrop_seen, core2_done;
@@ -117,10 +120,10 @@ static void core2(void)
                 W.wait_reply = 1; FC_YIELD(); W.wait_reply = 0;
                 tr = W.now; W.req_state = IDLE;
                 old = W.S2; W.S2 = (int)idx;
-#if HOLDR == 0
+#if HOLDP == 0
                 fc2_release(&W.s2, &W.B, (uint32_t)old);
 #else
-                fc2_hold(&W.s2, (uint32_t)old, (uint64_t)(tr + Q));
+                fc2_hold(&W.s2, (uint32_t)old, (uint64_t)(tr + HOLDP * Q));
 #endif
             }
 #else
@@ -132,13 +135,13 @@ static void core2(void)
                 W.wait_reply = 1; FC_YIELD(); W.wait_reply = 0;       /* the reply: after the firmware processed the request */
                 tr = W.now; W.req_state = IDLE;
                 old = W.S2; W.S2 = (int)idx;
-#if HOLDR == 0
-                fc2_release(&W.s2, &W.B, (uint32_t)old);              /* H0: released at the reply */
+#if HOLDP == 0
+                fc2_release(&W.s2, &W.B, (uint32_t)old);              /* released at the reply */
 #else
 #ifdef MUT_HOLD_ISSUE
-                fc2_hold(&W.s2, (uint32_t)old, (uint64_t)(W.ti + Q)); /* MUTANT (rev 1's anchor): the hold runs from the ISSUE, not the reply */
+                fc2_hold(&W.s2, (uint32_t)old, (uint64_t)(W.ti + HOLDP * Q)); /* MUTANT (rev 1's anchor): the hold runs from the ISSUE, not the reply */
 #else
-                fc2_hold(&W.s2, (uint32_t)old, (uint64_t)(tr + Q));   /* H1: one display period after the reply */
+                fc2_hold(&W.s2, (uint32_t)old, (uint64_t)(tr + HOLDP * Q));   /* HOLDP display periods after the reply */
 #endif
 #endif
             }
@@ -155,7 +158,14 @@ static void timer(void)
         FC_YIELD();
         W.now++;
 #if LATCHED
-        if (W.now % Q == LAM && W.pend >= 0) { W.disp = W.pend; W.pend = -1; }
+        if (W.now % Q == LAM) {
+#if STAGES == 2
+            if (W.stg >= 0) { W.disp = W.stg; W.stg = -1; }      /* the staged request reaches the screen at this latch ... */
+            if (W.pend >= 0) { W.stg = W.pend; W.pend = -1; }    /* ... and the processed one is staged: it needs one more latch */
+#else
+            if (W.pend >= 0) { W.disp = W.pend; W.pend = -1; }
+#endif
+        }
 #endif
     }
     fib[1].done = 1;
@@ -183,7 +193,7 @@ static void monitor(void)
 {
     uint32_t i; uint64_t h; int d = (int)W.c0.d;
     if (violations) return;
-    if (d == W.disp || (W.pend >= 0 && d == W.pend)) fail("M1: core 0 draws into the buffer being scanned out (or about to be)");
+    if (d == W.disp || (W.pend >= 0 && d == W.pend) || (W.stg >= 0 && d == W.stg)) fail("M1: core 0 draws into the buffer being scanned out (or about to be)");
     else if (in_busy(d)) fail("M2: core 0 draws into a buffer core 2 holds");
     else {
         for (i = 0; i < W.c0.nclosing; i++) if ((int)W.c0.closing[i] == d) fail("M3: core 0 draws into a closing buffer");
@@ -191,8 +201,10 @@ static void monitor(void)
     }
     if (!in_busy(W.disp)) fail("M4: the displayed buffer is not in core 2's busy set (released while shown)");
     else if (W.pend >= 0 && !in_busy(W.pend)) fail("M4: the pending buffer is not in core 2's busy set");
+    else if (W.stg >= 0 && !in_busy(W.stg)) fail("M4: the staged buffer is not in core 2's busy set");
     if (W.tok[W.disp] != W.pubtok[W.disp]) fail("M5: the displayed buffer was overwritten after publication");
     else if (W.pend >= 0 && W.tok[W.pend] != W.pubtok[W.pend]) fail("M5: the pending buffer was overwritten after publication");
+    else if (W.stg >= 0 && W.tok[W.stg] != W.pubtok[W.stg]) fail("M5: the staged buffer was overwritten after publication");
 }
 
 static void reset(void)
@@ -200,7 +212,7 @@ static void reset(void)
     int i;
     memset(&W, 0, sizeof W);
     W.c0.nbuf = NBUF; W.s2.nbuf = NBUF; W.c0.d = 1; W.s2.busy = 1u;   /* buffer 0 is on the screen from boot */
-    W.disp = 0; W.pend = -1; W.S2 = 0; W.ever[0] = 1;
+    W.disp = 0; W.pend = -1; W.stg = -1; W.S2 = 0; W.ever[0] = 1;
 #ifdef MUT_SPLIT_WORD
     atomic_store(&W.B.tail, 0); atomic_store(&W.B.busy, 1u);
 #else
@@ -237,7 +249,7 @@ static uint64_t state_hash(void)
     h = mix(h, W.s2.tail); h = mix(h, W.s2.busy); h = mix(h, W.s2.nheld);
     for (i = 0; i < W.s2.nheld; i++) { h = mix(h, W.s2.held_idx[i]); h = mix(h, W.s2.held_until[i]); }
     for (j = 0; j < (int)FC_MAXBUF; j++) { h = mix(h, (uint64_t)W.tok[j]); h = mix(h, (uint64_t)W.pubtok[j]); h = mix(h, (uint64_t)W.ever[j]); }
-    h = mix(h, (uint64_t)W.now); h = mix(h, (uint64_t)W.disp); h = mix(h, (uint64_t)(W.pend + 1)); h = mix(h, (uint64_t)W.req_state);
+    h = mix(h, (uint64_t)W.now); h = mix(h, (uint64_t)W.disp); h = mix(h, (uint64_t)(W.pend + 1)); h = mix(h, (uint64_t)(W.stg + 1)); h = mix(h, (uint64_t)W.req_state);
     h = mix(h, (uint64_t)W.req_idx); h = mix(h, (uint64_t)W.S2); h = mix(h, (uint64_t)W.ti); h = mix(h, (uint64_t)W.wait2); h = mix(h, (uint64_t)W.wait_reply);
     h = mix(h, (uint64_t)W.reuse); h = mix(h, (uint64_t)W.cdrop_seen);
     for (j = 0; j < 4; j++) {
@@ -313,7 +325,7 @@ int main(int argc, char **argv)
 #ifdef VBITS
     vbits = VBITS;
 #endif
-    printf("# NBUF=%d HOLDR=%d LATCHED=%d Q=%d LAM=%d FIELDS=%d TARGETS=%d TEND=%d %s\n", NBUF, HOLDR, LATCHED, Q, LAM, FIELDS, TARGETS, TEND, maxruns ? "random" : "exhaustive (stateful)");
+    printf("# NBUF=%d HOLDP=%d LATCHED=%d STAGES=%d Q=%d LAM=%d FIELDS=%d TARGETS=%d TEND=%d %s\n", NBUF, HOLDP, LATCHED, STAGES, Q, LAM, FIELDS, TARGETS, TEND, maxruns ? "random" : "exhaustive (stateful)");
     if (maxruns) {
         unsigned long long r; long viol = 0;
         for (r = 0; r < maxruns; r++) { run_once(1, &seed, 0); runs++; if (violations) { viol++; if (!firstmsg) firstmsg = vmsg; } }

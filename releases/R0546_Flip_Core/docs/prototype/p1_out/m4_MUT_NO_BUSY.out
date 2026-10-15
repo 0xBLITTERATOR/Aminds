@@ -1,0 +1,2 @@
+# NBUF=4 HOLDP=2 LATCHED=1 STAGES=2 Q=2 LAM=1 FIELDS=5 TARGETS=4 TEND=10 exhaustive (stateful)
+states=20496 runs=34830 violating_runs=8490 first="M4: the pending buffer is not in core 2's busy set" reuse_states=10872 cdrop_states=10751 max_depth=50

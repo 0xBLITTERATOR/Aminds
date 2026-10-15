@@ -1,59 +1,35 @@
-# R0546 Gate 1 revision 2 P3: excerpts of the linked prototype image's listing (objdump -d of p3/build/aminds_rpi4_boot.elf; non-normative)
-## smp_flip_worker_main: prologue and size (revision 2: the hold list is in the header, so the frame is 192 bytes, not 112)
-000000000010cde0 <smp_flip_worker_main>:
-  10cde0:	a9b47bfd 	stp	x29, x30, [sp, #-192]!
-  10cde4:	910003fd 	mov	x29, sp
-  10cde8:	aa0003ee 	mov	x14, x0
-  10cdec:	a90153f3 	stp	x19, x20, [sp, #16]
-  10cdf0:	a9025bf5 	stp	x21, x22, [sp, #32]
-  10cdf4:	a90363f7 	stp	x23, x24, [sp, #48]
-  10cdf8:	f90023f9 	str	x25, [sp, #64]
-  10cdfc:	d53be000 	mrs	x0, cntfrq_el0
--- 204 lines including the symbol line, up to the first ret
-## fw_mbox_call.isra.0 (the only code that builds a peripheral-window address)
-000000000010cd30 <fw_mbox_call.isra.0>:
-  10cd30:	f0003025 	adrp	x5, 713000 <g_smp_stack+0xb440>
+# R0546 Gate 1 revision 3 P3: excerpts of the linked prototype image's listing (objdump -d of p3/build/aminds_rpi4_boot.elf; non-normative)
+# the prototype now carries the WHOLE specified instrument (anchor, re-anchor, health query, window statistics with fw_hist, seqlock publication, calibration program): Gate 2 attempt 2 C9
+## smp_flip_worker_main: prologue and size (the frame is 0x280 = 640 bytes; 1620 instructions)
+000000000010cdf0 <smp_flip_worker_main>:
+  10cdf0:	d10a03ff 	sub	sp, sp, #0x280
+  10cdf4:	a9007bfd 	stp	x29, x30, [sp]
+  10cdf8:	910003fd 	mov	x29, sp
+  10cdfc:	a90153f3 	stp	x19, x20, [sp, #16]
+  10ce00:	a9025bf5 	stp	x21, x22, [sp, #32]
+  10ce04:	a90363f7 	stp	x23, x24, [sp, #48]
+  10ce08:	aa0003f7 	mov	x23, x0
+  10ce0c:	a9046bf9 	stp	x25, x26, [sp, #64]
+  10ce10:	d53be015 	mrs	x21, cntfrq_el0
+  10ce14:	d2869b60 	mov	x0, #0x34db                	// #13531
+  10ce18:	f2baf6c0 	movk	x0, #0xd7b6, lsl #16
+  10ce1c:	f2dbd040 	movk	x0, #0xde82, lsl #32
+  10ce20:	f2e86360 	movk	x0, #0x431b, lsl #48
+## the unit's data references (adrp lines naming fw_hist or fw_mbox)
+  10ce28:	9000304c 	adrp	x12, 714000 <g_smp_stack+0xb440>
+  10cd30:	90003045 	adrp	x5, 714000 <g_smp_stack+0xb440>
+## fw_mbox_call (the only code that builds a peripheral-window address; a leaf, no stack frame)
+000000000010cd30 <fw_mbox_call>:
+  10cd30:	90003045 	adrp	x5, 714000 <g_smp_stack+0xb440>
   10cd34:	912f00a5 	add	x5, x5, #0xbc0
   10cd38:	52800106 	mov	w6, #0x8                   	// #8
   10cd3c:	72b80006 	movk	w6, #0xc000, lsl #16
   10cd40:	aa0503e2 	mov	x2, x5
   10cd44:	2a0500c6 	orr	w6, w6, w5
   10cd48:	910240a3 	add	x3, x5, #0x90
-  10cd4c:	d5033f9f 	dsb	sy
-  10cd50:	eb0300bf 	cmp	x5, x3
-  10cd54:	540000e2 	b.cs	10cd70 <fw_mbox_call.isra.0+0x40>  // b.hs, b.nlast
-  10cd58:	aa0503e0 	mov	x0, x5
-  10cd5c:	d503201f 	nop
-  10cd60:	d50b7e20 	dc	civac, x0
-  10cd64:	91010000 	add	x0, x0, #0x40
-  10cd68:	eb00007f 	cmp	x3, x0
-  10cd6c:	54ffffa8 	b.hi	10cd60 <fw_mbox_call.isra.0+0x30>  // b.pmore
-  10cd70:	d5033f9f 	dsb	sy
-  10cd74:	d5033fdf 	isb
-  10cd78:	d2971304 	mov	x4, #0xb898                	// #47256
-  10cd7c:	f2bfc004 	movk	x4, #0xfe00, lsl #16
-  10cd80:	b9400080 	ldr	w0, [x4]
-  10cd84:	37ffffe0 	tbnz	w0, #31, 10cd80 <fw_mbox_call.isra.0+0x50>
-  10cd88:	d2971301 	mov	x1, #0xb898                	// #47256
-  10cd8c:	f2bfc001 	movk	x1, #0xfe00, lsl #16
-  10cd90:	b9000886 	str	w6, [x4, #8]
-  10cd94:	d1006024 	sub	x4, x1, #0x18
-  10cd98:	b9400020 	ldr	w0, [x1]
-  10cd9c:	37f7ffe0 	tbnz	w0, #30, 10cd98 <fw_mbox_call.isra.0+0x68>
-  10cda0:	b9400080 	ldr	w0, [x4]
-  10cda4:	12000c00 	and	w0, w0, #0xf
-  10cda8:	7100201f 	cmp	w0, #0x8
-  10cdac:	54ffff61 	b.ne	10cd98 <fw_mbox_call.isra.0+0x68>  // b.any
-  10cdb0:	d5033f9f 	dsb	sy
-  10cdb4:	eb0300bf 	cmp	x5, x3
-  10cdb8:	540000c2 	b.cs	10cdd0 <fw_mbox_call.isra.0+0xa0>  // b.hs, b.nlast
-  10cdbc:	d503201f 	nop
-  10cdc0:	d50b7e22 	dc	civac, x2
-  10cdc4:	91010042 	add	x2, x2, #0x40
-  10cdc8:	eb02007f 	cmp	x3, x2
-  10cdcc:	54ffffa8 	b.hi	10cdc0 <fw_mbox_call.isra.0+0x90>  // b.pmore
-  10cdd0:	d5033f9f 	dsb	sy
-  10cdd4:	d5033fdf 	isb
-  10cdd8:	b94004a0 	ldr	w0, [x5, #4]
-  10cddc:	d65f03c0 	ret
-
+## nm -S: the unit's own data (fw_mbox 0x90 = 144 bytes, fw_hist 0xc80 = 3,200 bytes) and the worker's code size (smp_flip_worker_main 0x1950 = 6,480 bytes)
+000000000010cd30 00000000000000bc t fw_mbox_call
+000000000010cdf0 0000000000001950 T smp_flip_worker_main
+00000000006e7300 0000000000000008 B g_flip_ctx
+0000000000714bc0 0000000000000090 b fw_mbox
+0000000000714c50 0000000000000c80 b fw_hist

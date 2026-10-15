@@ -6,7 +6,7 @@
  *   back : writer core 2, reader core 0.  ONE 64-bit word: (tail << 32) | busy_mask  -- the two halves are read and written together.
  * Revision 2: the hold list is part of the header (rev 1 kept it in the callers, where the explorer and the worker had different rules);
  * a hold has ONE definition: a buffer that leaves the screen is released at a time chosen by the caller (D4.5), and the header releases every
- * hold that is due in ONE store of `back`.  FC_MAXBUF is 5, the largest count in ADR-0084 D11's bounds.
+ * hold that is due in ONE store of `back`.  FC_MAXBUF is 6, the largest count in ADR-0084 rev 3 D4.1's set {5, 6}.
  * No read-modify-write anywhere: loads, stores, acquire/release only (so no exclusive pair, no LSE: W9 rule 7's whole-image clause is untouched).
  * `tail` is stored in 32 bits of `back` and compared modulo 2^32 (Gate 2 N8): head and tail are 64-bit counters in the cells, but the
  * word carries tail's low 32 bits and core 0 forms the reserved range from the DIFFERENCE head - tail (modulo 2^32), never from the raw tail.
@@ -19,7 +19,7 @@
 #define FC_YIELD() ((void)0)
 #endif
 #define FC_Q       8u
-#define FC_MAXBUF  5u
+#define FC_MAXBUF  6u
 #define FC_NONE    0xFFu
 
 typedef struct { _Atomic uint64_t head; uint32_t slot_idx[FC_Q]; uint64_t slot_t[FC_Q]; } fc_pub_t;   /* core 0 writes */
@@ -107,7 +107,9 @@ static inline uint32_t fc2_take_read(fc2_t *s, fc_pub_t *P)
     idx = P->slot_idx[(h - 1) % FC_Q];
     s->fdrop += h - 1 - s->tail;
     s->tail = h;
+#ifndef MUT_NO_BUSY
     s->busy |= 1u << idx;
+#endif                                                                  /* MUTANT MUT_NO_BUSY (Gate 2 attempt 2's probe): the taken buffer is never marked busy */
     return idx;
 }
 static inline uint32_t fc2_take(fc2_t *s, fc_pub_t *P, fc_back_t *B)

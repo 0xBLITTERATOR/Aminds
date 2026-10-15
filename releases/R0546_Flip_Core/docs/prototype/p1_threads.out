@@ -1,7 +1,9 @@
-NBUF=5 HOLD_VS=1 LATCHED=1 fields=20000 shown=14424 core0_drops=3961 core2_repeats=3917 core2_drops=1615 violations=0
-NBUF=5 HOLD_VS=1 LATCHED=0 fields=20000 shown=14471 core0_drops=3960 core2_repeats=3964 core2_drops=1569 violations=0
-NBUF=5 HOLD_VS=0 LATCHED=0 fields=20000 shown=15642 core0_drops=202 core2_repeats=2670 core2_drops=4156 violations=0
-NBUF=4 HOLD_VS=1 LATCHED=1 fields=20000 shown=10675 core0_drops=8945 core2_repeats=8025 core2_drops=380 violations=0
-NBUF=4 HOLD_VS=0 LATCHED=0 fields=20000 shown=15739 core0_drops=1717 core2_repeats=2578 core2_drops=2544 violations=0
-NBUF=4 HOLD_VS=0 LATCHED=1 fields=20000 shown=15612 core0_drops=1724 core2_repeats=2689 core2_drops=2664 violations=456
-NBUF=5 HOLD_VS=0 LATCHED=1 fields=20000 shown=15671 core0_drops=194 core2_repeats=2459 core2_drops=4135 violations=399
+NBUF=5 HOLDP=2 STAGES=2 LATCHED=1 fields=20000 shown=7329 core0_drops=11409 core2_repeats=898 core2_drops=1260 violations=0
+NBUF=5 HOLDP=2 STAGES=1 LATCHED=1 fields=20000 shown=7335 core0_drops=11414 core2_repeats=903 core2_drops=1249 violations=0
+NBUF=5 HOLDP=2 STAGES=1 LATCHED=0 fields=20000 shown=7396 core0_drops=11367 core2_repeats=891 core2_drops=1237 violations=0
+NBUF=6 HOLDP=2 STAGES=2 LATCHED=1 fields=20000 shown=8257 core0_drops=5489 core2_repeats=18 core2_drops=6251 violations=0
+NBUF=4 HOLDP=2 STAGES=2 LATCHED=1 fields=20000 shown=5115 core0_drops=14692 core2_repeats=3089 core2_drops=191 violations=0
+NBUF=5 HOLDP=1 STAGES=1 LATCHED=1 fields=20000 shown=8203 core0_drops=5599 core2_repeats=13 core2_drops=6197 violations=0
+NBUF=5 HOLDP=1 STAGES=2 LATCHED=1 fields=20000 shown=8185 core0_drops=5590 core2_repeats=20 core2_drops=6222 violations=2974
+NBUF=5 HOLDP=0 STAGES=1 LATCHED=1 fields=20000 shown=8208 core0_drops=675 core2_repeats=2 core2_drops=11116 violations=4238
+NBUF=4 HOLDP=0 STAGES=1 LATCHED=1 fields=20000 shown=8237 core0_drops=4622 core2_repeats=5 core2_drops=7140 violations=5526

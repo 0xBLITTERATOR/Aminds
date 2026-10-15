@@ -1,2 +1,2 @@
-# NBUF=5 HOLDR=1 LATCHED=1 Q=2 LAM=1 FIELDS=6 TARGETS=5 TEND=12 exhaustive (stateful)
-states=596674 runs=936994 violating_runs=68433 first="M3: core 0 draws into a published, unconsumed buffer" reuse_states=449780 cdrop_states=69372 max_depth=86
+# NBUF=5 HOLDP=2 LATCHED=1 STAGES=2 Q=2 LAM=1 FIELDS=6 TARGETS=5 TEND=12 exhaustive (stateful)
+states=1009556 runs=1556370 violating_runs=104925 first="M3: core 0 draws into a published, unconsumed buffer" reuse_states=681038 cdrop_states=236149 max_depth=85

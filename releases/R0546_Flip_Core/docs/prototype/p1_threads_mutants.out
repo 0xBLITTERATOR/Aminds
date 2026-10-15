@@ -1,12 +1,12 @@
 # MUT_SPLIT_WORD (3 runs)
-NBUF=5 HOLD_VS=1 LATCHED=1 fields=20000 shown=14444 core0_drops=3951 core2_repeats=3919 core2_drops=1605 violations=0
-NBUF=5 HOLD_VS=1 LATCHED=1 fields=20000 shown=14479 core0_drops=3897 core2_repeats=3969 core2_drops=1624 violations=0
-NBUF=5 HOLD_VS=1 LATCHED=1 fields=20000 shown=14459 core0_drops=3883 core2_repeats=3993 core2_drops=1657 violations=0
+NBUF=5 HOLDP=2 STAGES=2 LATCHED=1 fields=20000 shown=7365 core0_drops=11388 core2_repeats=891 core2_drops=1246 violations=0
+NBUF=5 HOLDP=2 STAGES=2 LATCHED=1 fields=20000 shown=7345 core0_drops=11389 core2_repeats=894 core2_drops=1263 violations=0
+NBUF=5 HOLDP=2 STAGES=2 LATCHED=1 fields=20000 shown=7352 core0_drops=11401 core2_repeats=892 core2_drops=1246 violations=0
 # MUT_NO_UNCONSUMED (3 runs)
-NBUF=5 HOLD_VS=1 LATCHED=1 fields=20000 shown=14439 core0_drops=1578 core2_repeats=3978 core2_drops=3983 violations=0
-NBUF=5 HOLD_VS=1 LATCHED=1 fields=20000 shown=14436 core0_drops=1600 core2_repeats=3962 core2_drops=3964 violations=1
-NBUF=5 HOLD_VS=1 LATCHED=1 fields=20000 shown=14488 core0_drops=1480 core2_repeats=3945 core2_drops=4032 violations=0
+NBUF=5 HOLDP=2 STAGES=2 LATCHED=1 fields=20000 shown=7370 core0_drops=5622 core2_repeats=905 core2_drops=7006 violations=0
+NBUF=5 HOLDP=2 STAGES=2 LATCHED=1 fields=20000 shown=7284 core0_drops=5606 core2_repeats=922 core2_drops=7108 violations=0
+NBUF=5 HOLDP=2 STAGES=2 LATCHED=1 fields=20000 shown=7378 core0_drops=5707 core2_repeats=884 core2_drops=6914 violations=0
 # MUT_REL_ALL (3 runs)
-NBUF=5 HOLD_VS=1 LATCHED=1 fields=20000 shown=15622 core0_drops=191 core2_repeats=2720 core2_drops=4187 violations=406
-NBUF=5 HOLD_VS=1 LATCHED=1 fields=20000 shown=15692 core0_drops=191 core2_repeats=2598 core2_drops=4116 violations=419
-NBUF=5 HOLD_VS=1 LATCHED=1 fields=20000 shown=15664 core0_drops=197 core2_repeats=2672 core2_drops=4139 violations=402
+NBUF=5 HOLDP=2 STAGES=2 LATCHED=1 fields=20000 shown=8244 core0_drops=598 core2_repeats=5 core2_drops=11155 violations=5144
+NBUF=5 HOLDP=2 STAGES=2 LATCHED=1 fields=20000 shown=8208 core0_drops=672 core2_repeats=4 core2_drops=11118 violations=5089
+NBUF=5 HOLDP=2 STAGES=2 LATCHED=1 fields=20000 shown=8202 core0_drops=684 core2_repeats=6 core2_drops=11112 violations=5018

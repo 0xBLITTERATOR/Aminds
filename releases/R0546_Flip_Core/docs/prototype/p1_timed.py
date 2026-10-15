@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-p1_timed.py - R0546 Gate 1 revision 2, PROTOTYPE P1b' (non-normative).  A TIME-DRIVEN model of the flip core's buffer pipeline with the
+p1_timed.py - R0546 Gate 1 revision 3, PROTOTYPE P1b'' (non-normative; revision 2's model with the two-stage pipeline of Gate 2 attempt 2 B2, the hold of 2P + m, and NO wrap bursts: Gate 2 C1).  A TIME-DRIVEN model of the flip core's buffer pipeline with the
 hold ACTUALLY SPECIFIED, issue jitter, publication jitter, a publication delay after the cut, a round trip and a physical display that
 applies the offset at once (O1) or at a vertical-sync latch (O2).  It replaces rev 1's p1_steady.py, whose hold was a knife-edge
 (Gate 2 attempt 1, B1).  It models the BUFFER PROTOCOL of ADR-0084 D4 (cut -> closing -> published -> taken -> busy -> held -> released);
@@ -13,9 +13,12 @@ takes the newest publication (counting older ones as fdrop), reserves it, posts 
 and gets the reply rt later.  The firmware processes the request a in [0, rt] after the issue (a = rt*frac, frac uniform) and
   O1 (AT ONCE)  the display switches at the processing instant;
   O2 (LATCHED)  the display switches at the first latch V_j = j*P + lam at or after the processing instant.
+  O2S2 (LATCHED, TWO STAGES)  the display switches at the SECOND latch at or after the processing instant (Gate 2 attempt 2, B2: the firmware defers the
+                offset to its own interrupt and the register it writes is itself latched at the following frame boundary).
 Hold rules (what happens to the buffer X that leaves the screen):
   H0        released at the reply
   H1        released at reply + P + m                                   (ADR-0084 rev 2 D4.5, reply-anchored, released AT EXPIRY)
+  HP2       released at reply + 2P + m                                  (ADR-0084 rev 3 D4.5: safe under the one-stage and the two-stage pipeline)
   H2        released at the first grid point T_j + lam + m at or after the reply (needs the latch located, D9 locator)
   R1_NEWTS  rev 1 as the MODEL had it: expiry t_issue + P, released at a target when expiry <= target
   R1_ADR    rev 1 as ADR D4.4-D4.5 WROTE it: expiry t_issue + 21000, released at a target
@@ -54,13 +57,13 @@ def run(N=4, hold="H1", model="O2", lam=2000, rt=1000, rtfrac="uniform", js=50, 
         push(k * P, "target", k)
         k += 1
     # latches
-    if model == "O2":
+    if model in ("O2", "O2S2"):
         j = 0
         while j * P + lam < horizon + 4 * P:
             push(j * P + lam, "latch", j)
             j += 1
     # state
-    st = dict(D=1, closing=[], pubq=[], busy={0}, S=0, held=[], disp=0, pend=None, fl=0, fdrop=0, frep=0, cdrop=0,
+    st = dict(D=1, closing=[], pubq=[], busy={0}, S=0, held=[], disp=0, pend=None, stg=None, fl=0, fdrop=0, frep=0, cdrop=0,
               unsafe_rel=0, unsafe_cut=0, ages=[], pubt={}, lastrel=0)
     st["busy"] = {0}
     sw_time = {}
@@ -76,7 +79,7 @@ def run(N=4, hold="H1", model="O2", lam=2000, rt=1000, rtfrac="uniform", js=50, 
         D["held"] = keep
 
     def do_release(b, t):
-        if b == D["disp"] or b == D["pend"]:
+        if b == D["disp"] or b == D["pend"] or b == D["stg"]:
             D["unsafe_rel"] += 1
         D["busy"].discard(b)
 
@@ -89,7 +92,7 @@ def run(N=4, hold="H1", model="O2", lam=2000, rt=1000, rtfrac="uniform", js=50, 
             free = [b for b in range(N) if b not in reserved]
             if free:
                 nb = free[0]
-                if nb == D["disp"] or nb == D["pend"]:
+                if nb == D["disp"] or nb == D["pend"] or nb == D["stg"]:
                     D["unsafe_cut"] += 1
                 D["closing"].append(D["D"])
                 fin = D["D"]
@@ -149,7 +152,15 @@ def run(N=4, hold="H1", model="O2", lam=2000, rt=1000, rtfrac="uniform", js=50, 
             else:
                 D["pend"] = new
         elif kind == "latch":
-            if D["pend"] is not None:
+            if model == "O2S2":
+                if D["stg"] is not None:
+                    D["disp"] = D["stg"]
+                    D["ages"].append(t - D["pubt"].get(D["stg"], t))
+                    D["stg"] = None
+                if D["pend"] is not None:
+                    D["stg"] = D["pend"]
+                    D["pend"] = None
+            elif D["pend"] is not None:
                 D["disp"] = D["pend"]
                 D["ages"].append(t - D["pubt"].get(D["pend"], t))
                 D["pend"] = None
@@ -161,6 +172,10 @@ def run(N=4, hold="H1", model="O2", lam=2000, rt=1000, rtfrac="uniform", js=50, 
                 continue
             if hold == "H0":
                 do_release(old, t)
+            elif hold == "HP2":
+                texp = t + 2 * P + m
+                D["held"].append((old, texp, "expiry"))
+                push(texp, "release", (old,))
             elif hold == "H1":
                 texp = t + P + m
                 D["held"].append((old, texp, "expiry"))
@@ -204,73 +219,96 @@ def tab_rev1_regression():
         print("   %-9s issue jitter %2d us : worst-u (cdrop+fdrop)/frep %d/%d" % (rule, js, worst[0], worst[1]))
 
 
-def tab_rules_grid(model, lam):
-    print("== B. The rev 2 rules, %s (lam=%d), 2000 periods, PF = P, delay 1500 us, issue jitter 50 us, rt uniform [0, rt]" % (model, lam))
+MODELS = (("O1", 0), ("O2", 2000), ("O2S2", 2000))
+
+
+def tab_rules_grid():
+    print("== B. The rules at the worst publication phase: 2000 periods, PF = P, delay 1500 us, issue jitter 50 us, rt uniform [0, rt], N = 4, 5, 6")
     print("   per cell: worst over the 20 publication phases u = 0..19000 step 1000 of cdrop+fdrop (frep in brackets); unsafe_rel+unsafe_cut summed")
-    for hold in (("H0", "H1", "H2") if model == "O2" else ("H0", "H1")):
-        for N in (3, 4, 5):
-            cells = []
-            unsafe = 0
-            for rt in (200, 1000, 2000, 4000):
-                wc = (0, 0)
-                for u in range(0, 20000, 1000):
-                    r = run(N=N, hold=hold, model=model, lam=lam, rt=rt, js=50, PF=P, u=u, delay=1500, fields=2000, seed=5)
-                    wc = max(wc, (r["cdrop"] + r["fdrop"], r["frep"]))
-                    unsafe += r["unsafe_rel"] + r["unsafe_cut"]
-                cells.append("rt%d:%d(%d)" % (rt, wc[0], wc[1]))
-            print("   %-3s N=%d  %s   unsafe=%d" % (hold, N, "  ".join(cells), unsafe))
+    for model, lam in MODELS:
+        for hold in ("H1", "HP2"):
+            for N in (4, 5, 6):
+                cells = []
+                unsafe = 0
+                for rt in (200, 1000, 2000, 4000):
+                    wc = (0, 0)
+                    for u in range(0, 20000, 1000):
+                        r = run(N=N, hold=hold, model=model, lam=lam, rt=rt, js=50, PF=P, u=u, delay=1500, fields=2000, seed=5)
+                        wc = max(wc, (r["cdrop"] + r["fdrop"], r["frep"]))
+                        unsafe += r["unsafe_rel"] + r["unsafe_cut"]
+                    cells.append("rt%d:%d(%d)" % (rt, wc[0], wc[1]))
+                print("   %-4s %-3s N=%d  %s   unsafe=%d" % (model, hold, N, "  ".join(cells), unsafe))
 
 
-def tab_beat(model, lam):
+def tab_beat():
     print("== C. The beat: PF = 19967 against P = 20000 (phase drifts 33 us per field through the whole period), 12,800 fields, publication jitter w, delay 1500 +/- 1000 us,")
-    print("   issue jitter 50 us, rt uniform [0, 2000]; totals per run; seeds 1..3 mean")
-    for w in (0, 500, 2000):
-        for hold in (("H0", "H1", "H2") if model == "O2" else ("H0", "H1")):
-            for N in (3, 4, 5):
+    print("   issue jitter 50 us, rt uniform [0, 2000], hold HP2 (reply + 2P + m, m = 1000); totals per run; seeds 1..3 mean; NO wrap bursts (Gate 2 C1)")
+    for model, lam in MODELS:
+        for w in (0, 500, 2000):
+            for N in (4, 5, 6):
                 tot = dict(fl=0, fdrop=0, frep=0, cdrop=0, unsafe_rel=0, unsafe_cut=0)
                 for sd in (1, 2, 3):
-                    r = run(N=N, hold=hold, model=model, lam=lam, rt=2000, js=50, w=w, PF=19967, u=0, delay=1500, fields=12800, seed=sd,
+                    r = run(N=N, hold="HP2", model=model, lam=lam, rt=2000, js=50, w=w, PF=19967, u=0, delay=1500, fields=12800, seed=sd,
                             dc=lambda g: 500 + g.random() * 2000)
                     for kk in tot:
                         tot[kk] += r[kk]
-                print("   w=%4d %-3s N=%d : fl=%d cdrop=%d fdrop=%d frep=%d unsafe=%d" % (
-                    w, hold, N, tot["fl"] // 3, tot["cdrop"] // 3, tot["fdrop"] // 3, tot["frep"] // 3, tot["unsafe_rel"] + tot["unsafe_cut"]))
+                print("   %-4s w=%4d HP2 N=%d : fl=%d cdrop=%d fdrop=%d frep=%d unsafe=%d" % (
+                    model, w, N, tot["fl"] // 3, tot["cdrop"] // 3, tot["fdrop"] // 3, tot["frep"] // 3, tot["unsafe_rel"] + tot["unsafe_cut"]))
 
 
 def tab_rule():
-    print("== E. The decision rule's input: the smallest N with cdrop = 0 over the beat (12,800 fields, publication jitter w = 2000 us, delay 500..2500 us,")
-    print("   burst probability 0.084 = ADR-0072 Context 12's wrap-spanning steps (1,074 of 12,800), issue jitter 50 us, seeds 1..3: the WORST seed's cdrop)")
-    for model, holds in (("O1", ("H0",)), ("O2", ("H1", "H2"))):
-        for hold in holds:
-            for rt in (200, 1000, 2000, 4000):
+    print("== E. The cost of the buffer count under HP2 (ADR-0084 rev 3 D4.1): cdrop over the beat, 12,800 fields, publication jitter 0, 2, 6 and 12 ms,")
+    print("   delay 500..2500 us, issue jitter 50 us, rt uniform [0, rt], NO wrap bursts; the WORST seed of 1..3 (a cdrop is a field the cut found no free buffer for)")
+    for model, lam in MODELS:
+        for w in (0, 2000, 6000, 12000):
+            for rt in (200, 2000):
                 out = []
                 for N in (3, 4, 5, 6):
                     cd = 0
                     for sd in (1, 2, 3):
-                        r = run(N=N, hold=hold, model=model, lam=2000, rt=rt, js=50, w=2000, PF=19967, u=0, delay=1500, fields=12800, seed=sd,
-                                burst=0.084, dc=lambda g: 500 + g.random() * 2000)
+                        r = run(N=N, hold="HP2", model=model, lam=lam, rt=rt, js=50, w=w, PF=19967, u=0, delay=1500, fields=12800, seed=sd,
+                                dc=lambda g: 500 + g.random() * 2000)
                         cd = max(cd, r["cdrop"])
                     out.append("N=%d cdrop=%d" % (N, cd))
-                print("   %s %-3s rt<=%4d : %s" % (model, hold, rt, "  ".join(out)))
+                print("   %-4s w=%5d rt<=%4d : %s" % (model, w, rt, "  ".join(out)))
+
+
+def tab_h1_cost():
+    print("== F. The cost of A-Q6 (a), revision 2's hold H1 (reply + P + m): cdrop over the beat, 12,800 fields, publication jitter 0, 2, 6 and 12 ms,")
+    print("   delay 500..2500 us, issue jitter 50 us, rt uniform [0, rt], NO wrap bursts; the WORST seed of 1..3 (compare table E, the hold HP2)")
+    for model, lam in (("O1", 0), ("O2", 2000)):
+        for w in (0, 2000, 6000, 12000):
+            for rt in (200, 2000):
+                out = []
+                for N in (3, 4, 5):
+                    cd = 0
+                    for sd in (1, 2, 3):
+                        r = run(N=N, hold="H1", model=model, lam=lam, rt=rt, js=50, w=w, PF=19967, u=0, delay=1500, fields=12800, seed=sd,
+                                dc=lambda g: 500 + g.random() * 2000)
+                        cd = max(cd, r["cdrop"])
+                    out.append("N=%d cdrop=%d" % (N, cd))
+                print("   %-4s w=%5d rt<=%4d : %s" % (model, w, rt, "  ".join(out)))
 
 
 def tab_unsafe():
     print("== D. Safety of the hold rules against the physics (the hold must never release a buffer the display shows or will show)")
-    print("   rt in {200, 1000, 4000, 12000} us (a slow reply: a = rt, the latest the firmware may process), latch at lam = 2000, issue at T..T+50, N=5;")
+    print("   rt in {200, 1000, 4000, 12000} us (a slow reply: a = rt, the latest the firmware may process), latch at lam = 2000, issue at T..T+50, N=6;")
     print("   600 periods; unsafe_rel+unsafe_cut over every u (0..18000 step 2000) and every rt")
-    for model in ("O1", "O2"):
-        for hold in ("H0", "H1", "H2", "R1_NEWTS", "R1_ADR", "R1_EXP"):
+    for model, lam in MODELS:
+        for hold in ("H0", "H1", "HP2", "H2", "R1_NEWTS", "R1_ADR", "R1_EXP"):
+            if model != "O1" and hold == "H2":
+                pass
             n = 0
             for rt in (200, 1000, 4000, 12000):
                 for u in range(0, 20000, 2000):
-                    r = run(N=5, hold=hold, model=model, lam=2000, rt=rt, js=50, PF=P, u=u, delay=1500, fields=600, seed=9, rtfrac="worst")
+                    r = run(N=6, hold=hold, model=model, lam=lam, rt=rt, js=50, PF=P, u=u, delay=1500, fields=600, seed=9, rtfrac="worst")
                     n += r["unsafe_rel"] + r["unsafe_cut"]
-            print("   %s %-9s : %d unsafe events" % (model, hold, n))
+            print("   %-4s %-9s : %d unsafe events" % (model, hold, n))
     print("   R1_EXP (issue-anchored, released at expiry) by round trip, O2, worst case a = rt:")
     for rt in (200, 500, 900, 1000, 1100, 2000, 4000, 12000):
         n = 0
         for u in range(0, 20000, 2000):
-            r = run(N=5, hold="R1_EXP", model="O2", lam=2000, rt=rt, js=50, PF=P, u=u, delay=1500, fields=600, seed=9, rtfrac="worst")
+            r = run(N=6, hold="R1_EXP", model="O2", lam=2000, rt=rt, js=50, PF=P, u=u, delay=1500, fields=600, seed=9, rtfrac="worst")
             n += r["unsafe_rel"] + r["unsafe_cut"]
         print("     rt=%5d us : %d unsafe events" % (rt, n))
 
@@ -280,12 +318,12 @@ if __name__ == "__main__":
     if which in ("all", "A"):
         tab_rev1_regression()
     if which in ("all", "B"):
-        tab_rules_grid("O1", 0)
-        tab_rules_grid("O2", 2000)
+        tab_rules_grid()
     if which in ("all", "C"):
-        tab_beat("O1", 0)
-        tab_beat("O2", 2000)
+        tab_beat()
     if which in ("all", "E"):
         tab_rule()
     if which in ("all", "D"):
         tab_unsafe()
+    if which in ("all", "F"):
+        tab_h1_cost()

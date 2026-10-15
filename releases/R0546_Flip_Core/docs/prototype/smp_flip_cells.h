@@ -1,12 +1,12 @@
 /*
- * smp_flip_cells.h - R0546 Gate 1 revision 2 PROTOTYPE (the board copy of fc_cells.h plus the shared block) (non-normative; the Gate 3 header is not this file).
+ * smp_flip_cells.h - R0546 Gate 1 revision 3 PROTOTYPE (the board copy of fc_cells.h plus the shared block) (non-normative; the Gate 3 header is not this file).
  * The single-writer publication cell and the buffer-ownership protocol of ADR-0084 D4, as ONE header used unchanged by the host explorer
  * (FC_YIELD = a switch point between two shared-memory accesses), the host threads test and, with FC_YIELD empty, the board prototype.
  *   pub  : writer core 0, reader core 2.  head (publications so far, release) and a ring of FC_Q slots {idx, stamp}.
  *   back : writer core 2, reader core 0.  ONE 64-bit word: (tail << 32) | busy_mask  -- the two halves are read and written together.
  * Revision 2: the hold list is part of the header (rev 1 kept it in the callers, where the explorer and the worker had different rules);
  * a hold has ONE definition: a buffer that leaves the screen is released at a time chosen by the caller (D4.5), and the header releases every
- * hold that is due in ONE store of `back`.  FC_MAXBUF is 5, the largest count in ADR-0084 D11's bounds.
+ * hold that is due in ONE store of `back`.  FC_MAXBUF is 6, the largest count in ADR-0084 rev 3 D4.1's set {5, 6}.
  * No read-modify-write anywhere: loads, stores, acquire/release only (so no exclusive pair, no LSE: W9 rule 7's whole-image clause is untouched).
  * `tail` is stored in 32 bits of `back` and compared modulo 2^32 (Gate 2 N8): head and tail are 64-bit counters in the cells, but the
  * word carries tail's low 32 bits and core 0 forms the reserved range from the DIFFERENCE head - tail (modulo 2^32), never from the raw tail.
@@ -19,7 +19,7 @@
 #define FC_YIELD() ((void)0)
 #endif
 #define FC_Q       8u
-#define FC_MAXBUF  5u
+#define FC_MAXBUF  6u
 #define FC_NONE    0xFFu
 
 typedef struct { _Atomic uint64_t head; uint32_t slot_idx[FC_Q]; uint64_t slot_t[FC_Q]; } fc_pub_t;   /* core 0 writes */
@@ -107,7 +107,9 @@ static inline uint32_t fc2_take_read(fc2_t *s, fc_pub_t *P)
     idx = P->slot_idx[(h - 1) % FC_Q];
     s->fdrop += h - 1 - s->tail;
     s->tail = h;
+#ifndef MUT_NO_BUSY
     s->busy |= 1u << idx;
+#endif                                                                  /* MUTANT MUT_NO_BUSY (Gate 2 attempt 2's probe): the taken buffer is never marked busy */
     return idx;
 }
 static inline uint32_t fc2_take(fc2_t *s, fc_pub_t *P, fc_back_t *B)
@@ -158,14 +160,22 @@ static inline uint64_t fc2_next_due(const fc2_t *s)
 }
 #endif
 
-/* ---- the shared block (prototype): one descriptor word locates it; each cell is its own 128-byte-aligned line pair, one writer each ---- */
+/* ---- the shared block (prototype, revision 3): one descriptor word locates it; each cell is its own 128-byte-aligned multiple of 128 bytes, one writer each ---- */
 typedef struct fc_ctl {            /* writer: core 0 (config before start; start/stop release-stored); reader: core 2 */
     _Atomic uint64_t start, stop;
-    uint32_t nbuf, height, hold_mode, hold_margin_us, phase_us;
+    uint32_t nbuf, height, hold_margin_us, phase_us, mode, health_ms, reanchor0, h_guard_us, l_late_us, win_ms;
     uint64_t pitch_bytes;
 } fc_ctl_t;
-typedef struct fc_stat {           /* writer: core 2; reader: core 0 (a seqlock in Gate 3) */
-    _Atomic uint64_t ack, fl, fdrop, frep, frt_max, fskew_max;
+#define FC_MODE_PRODUCT 0u
+#define FC_MODE_CAL     1u
+/* stat: writer core 2, reader core 0, a seqlock (ADR-0081 D9's K cell): the writer's sequence word is incremented by a plain load and a plain store; v[] is named by FS_* */
+enum { FS_STATE, FS_FL, FS_FDROP, FS_FREP, FS_FSKIP, FS_FSYNC, FS_FMIS, FS_LATE, FS_EARLY, FS_WIN, FS_STEP,
+       FS_FAGE_MEAN, FS_FAGE_MAX, FS_PH5, FS_PH50, FS_PH95, FS_SK_MIN, FS_SK_P50, FS_SK_P99, FS_SK_MAX, FS_RT_MIN, FS_RT_P50, FS_RT_P99, FS_RT_MAX,
+       FS_HRT_MIN, FS_HRT_MAX, FS_FANC_MAX, FS_FL_US, FS_TEMP, FS_THR, FS_TREAD, FS_SP_MED, FS_SP_MAX, FS_PERIOD_US, FS_R12, FS_NV };
+typedef struct fc_stat {
+    _Atomic uint64_t seq;
+    _Atomic uint64_t ack;
+    uint64_t v[FS_NV];
 } fc_stat_t;
 typedef struct fc_shared {
     _Alignas(128) fc_pub_t  pub;

@@ -1,4 +1,4 @@
-== flip worker: 2 functions reachable from smp_flip_worker_main: fw_mbox_call.isra.0, smp_flip_worker_main
+== flip worker: 2 functions reachable from smp_flip_worker_main: fw_mbox_call, smp_flip_worker_main
   [PASS] F1 system registers: cntpct_el0, cntfrq_el0 reads only
   [PASS] F2 no svc hvc smc sev sevl wfi wfe
   [PASS] F3 no br, no blr
@@ -7,7 +7,7 @@
   [PASS] F6 cache maintenance: dc civac only, only in fw_mbox_call
   [PASS] F7 no exclusive pair, no LSE
   [PASS] F8 the assembly's form: the descriptor is reloaded and tested before use
-  [PASS] F10 data addresses: only the allow-listed symbol (fw_mbox)
+  [PASS] F10 data addresses: only the allow-listed symbols (fw_mbox, fw_hist)
   [PASS] selftest: mutant 'a PMU mrs in the worker' fails F1 alone
   [PASS] selftest: mutant 'an msr in the worker' fails F1 alone
   [PASS] selftest: mutant 'a wfe in the worker' fails F2 alone

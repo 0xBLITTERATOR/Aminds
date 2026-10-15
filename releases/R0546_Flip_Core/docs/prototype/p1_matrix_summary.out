@@ -1,111 +1,46 @@
---- e_n3_h0_o1.out
-# NBUF=3 HOLDR=0 LATCHED=0 Q=2 LAM=1 FIELDS=5 TARGETS=4 TEND=10 exhaustive (stateful)
-states=43066 runs=69057 violating_runs=0 first="-" reuse_states=29989 cdrop_states=34354 max_depth=71
---- e_n3_h1_o2.out
-# NBUF=3 HOLDR=1 LATCHED=1 Q=2 LAM=1 FIELDS=5 TARGETS=4 TEND=10 exhaustive (stateful)
-states=62304 runs=97695 violating_runs=0 first="-" reuse_states=32380 cdrop_states=49337 max_depth=69
---- e_n4_h0_o1.out
-# NBUF=4 HOLDR=0 LATCHED=0 Q=2 LAM=1 FIELDS=5 TARGETS=4 TEND=10 exhaustive (stateful)
-states=135351 runs=214059 violating_runs=0 first="-" reuse_states=108225 cdrop_states=65175 max_depth=71
---- e_n4_h1_o1.out
-# NBUF=4 HOLDR=1 LATCHED=0 Q=2 LAM=1 FIELDS=5 TARGETS=4 TEND=10 exhaustive (stateful)
-states=269649 runs=413919 violating_runs=0 first="-" reuse_states=193258 cdrop_states=146633 max_depth=71
---- e_n4_h1_o2_lam0.out
-# NBUF=4 HOLDR=1 LATCHED=1 Q=2 LAM=0 FIELDS=5 TARGETS=4 TEND=10 exhaustive (stateful)
-states=335519 runs=516353 violating_runs=0 first="-" reuse_states=239374 cdrop_states=183735 max_depth=71
---- e_n4_h1_o2.out
-# NBUF=4 HOLDR=1 LATCHED=1 Q=2 LAM=1 FIELDS=5 TARGETS=4 TEND=10 exhaustive (stateful)
-states=339677 runs=518853 violating_runs=0 first="-" reuse_states=242123 cdrop_states=185702 max_depth=71
---- e_n5_h0_o1.out
-# NBUF=5 HOLDR=0 LATCHED=0 Q=2 LAM=1 FIELDS=6 TARGETS=5 TEND=12 exhaustive (stateful)
-states=961124 runs=1543553 violating_runs=0 first="-" reuse_states=872569 cdrop_states=254751 max_depth=86
---- e_n5_h1_o1.out
-# NBUF=5 HOLDR=1 LATCHED=0 Q=2 LAM=1 FIELDS=6 TARGETS=5 TEND=12 exhaustive (stateful)
-states=3748113 runs=5764890 violating_runs=0 first="-" reuse_states=3303954 cdrop_states=1322068 max_depth=86
---- e_n5_h1_o2_lam0.out
-# NBUF=5 HOLDR=1 LATCHED=1 Q=2 LAM=0 FIELDS=6 TARGETS=5 TEND=12 exhaustive (stateful)
-states=4783877 runs=7383527 violating_runs=0 first="-" reuse_states=4217532 cdrop_states=1701143 max_depth=86
---- e_n5_h1_o2.out
-# NBUF=5 HOLDR=1 LATCHED=1 Q=2 LAM=1 FIELDS=6 TARGETS=5 TEND=12 exhaustive (stateful)
-states=4840574 runs=7413113 violating_runs=0 first="-" reuse_states=4266296 cdrop_states=1714324 max_depth=86
---- m4_MUT_BUSY_LATE.out
-# NBUF=4 HOLDR=1 LATCHED=1 Q=2 LAM=1 FIELDS=5 TARGETS=4 TEND=10 exhaustive (stateful)
-states=361220 runs=575626 violating_runs=0 first="-" reuse_states=252454 cdrop_states=198013 max_depth=71
---- m4_MUT_HOLD_ISSUE.out
-# NBUF=4 HOLDR=1 LATCHED=1 Q=2 LAM=1 FIELDS=5 TARGETS=4 TEND=10 exhaustive (stateful)
-states=185165 runs=288331 violating_runs=12450 first="M4: the displayed buffer is not in core 2's busy set (released while shown)" reuse_states=138050 cdrop_states=97424 max_depth=71
---- m4_MUT_NO_UNCONSUMED.out
-# NBUF=4 HOLDR=1 LATCHED=1 Q=2 LAM=1 FIELDS=5 TARGETS=4 TEND=10 exhaustive (stateful)
-states=112900 runs=174781 violating_runs=11639 first="M3: core 0 draws into a published, unconsumed buffer" reuse_states=63484 cdrop_states=37065 max_depth=71
---- m4_MUT_REL_ALL.out
-# NBUF=4 HOLDR=1 LATCHED=1 Q=2 LAM=1 FIELDS=5 TARGETS=4 TEND=10 exhaustive (stateful)
-states=148295 runs=232142 violating_runs=22278 first="M4: the displayed buffer is not in core 2's busy set (released while shown)" reuse_states=110955 cdrop_states=73805 max_depth=70
---- m4_MUT_REL_EARLY.out
-# NBUF=4 HOLDR=1 LATCHED=1 Q=2 LAM=1 FIELDS=5 TARGETS=4 TEND=10 exhaustive (stateful)
-states=300014 runs=458863 violating_runs=10908 first="M4: the displayed buffer is not in core 2's busy set (released while shown)" reuse_states=214201 cdrop_states=162086 max_depth=70
---- m4_MUT_SPLIT_WORD.out
-# NBUF=4 HOLDR=1 LATCHED=1 Q=2 LAM=1 FIELDS=5 TARGETS=4 TEND=10 exhaustive (stateful)
-states=662183 runs=1031826 violating_runs=82925 first="M2: core 0 draws into a buffer core 2 holds" reuse_states=431478 cdrop_states=395856 max_depth=83
---- m5_MUT_BUSY_LATE.out
-# NBUF=5 HOLDR=1 LATCHED=1 Q=2 LAM=1 FIELDS=6 TARGETS=5 TEND=12 exhaustive (stateful)
-states=5083161 runs=8085068 violating_runs=0 first="-" reuse_states=4455791 cdrop_states=1827443 max_depth=86
---- m5_MUT_HOLD_ISSUE.out
-# NBUF=5 HOLDR=1 LATCHED=1 Q=2 LAM=1 FIELDS=6 TARGETS=5 TEND=12 exhaustive (stateful)
-states=2470254 runs=3832688 violating_runs=212841 first="M4: the displayed buffer is not in core 2's busy set (released while shown)" reuse_states=2208724 cdrop_states=866652 max_depth=86
---- m5_MUT_NO_UNCONSUMED.out
-# NBUF=5 HOLDR=1 LATCHED=1 Q=2 LAM=1 FIELDS=6 TARGETS=5 TEND=12 exhaustive (stateful)
-states=596674 runs=936994 violating_runs=68433 first="M3: core 0 draws into a published, unconsumed buffer" reuse_states=449780 cdrop_states=69372 max_depth=86
---- m5_MUT_REL_ALL.out
-# NBUF=5 HOLDR=1 LATCHED=1 Q=2 LAM=1 FIELDS=6 TARGETS=5 TEND=12 exhaustive (stateful)
-states=1132333 runs=1798367 violating_runs=182693 first="M4: the displayed buffer is not in core 2's busy set (released while shown)" reuse_states=1000799 cdrop_states=315983 max_depth=85
---- m5_MUT_REL_EARLY.out
-# NBUF=5 HOLDR=1 LATCHED=1 Q=2 LAM=1 FIELDS=6 TARGETS=5 TEND=12 exhaustive (stateful)
-states=3782042 runs=5807935 violating_runs=160300 first="M4: the displayed buffer is not in core 2's busy set (released while shown)" reuse_states=3313501 cdrop_states=1302358 max_depth=85
---- m5_MUT_SPLIT_WORD.out
-# NBUF=5 HOLDR=1 LATCHED=1 Q=2 LAM=1 FIELDS=6 TARGETS=5 TEND=12 exhaustive (stateful)
-states=8764147 runs=13733412 violating_runs=915280 first="M2: core 0 draws into a buffer core 2 holds" reuse_states=7476279 cdrop_states=3313808 max_depth=101
---- rm5_MUT_BUSY_LATE.out
-# NBUF=5 HOLDR=1 LATCHED=1 Q=3 LAM=2 FIELDS=8 TARGETS=8 TEND=27 random
-runs=5000000 violating=0 first="-"
---- rm5_MUT_HOLD_ISSUE.out
-# NBUF=5 HOLDR=1 LATCHED=1 Q=3 LAM=2 FIELDS=8 TARGETS=8 TEND=27 random
-runs=5000000 violating=1699800 first="M4: the displayed buffer is not in core 2's busy set (released while shown)"
---- rm5_MUT_NO_UNCONSUMED.out
-# NBUF=5 HOLDR=1 LATCHED=1 Q=3 LAM=2 FIELDS=8 TARGETS=8 TEND=27 random
-runs=5000000 violating=4950194 first="M3: core 0 draws into a published, unconsumed buffer"
---- rm5_MUT_REL_ALL.out
-# NBUF=5 HOLDR=1 LATCHED=1 Q=3 LAM=2 FIELDS=8 TARGETS=8 TEND=27 random
-runs=5000000 violating=4984836 first="M4: the displayed buffer is not in core 2's busy set (released while shown)"
---- rm5_MUT_REL_EARLY.out
-# NBUF=5 HOLDR=1 LATCHED=1 Q=3 LAM=2 FIELDS=8 TARGETS=8 TEND=27 random
-runs=5000000 violating=321494 first="M4: the displayed buffer is not in core 2's busy set (released while shown)"
---- rm5_MUT_SPLIT_WORD.out
-# NBUF=5 HOLDR=1 LATCHED=1 Q=3 LAM=2 FIELDS=8 TARGETS=8 TEND=27 random
-runs=5000000 violating=3043583 first="M1: core 0 draws into the buffer being scanned out (or about to be)"
---- r_n4_h0_o1.out
-# NBUF=4 HOLDR=0 LATCHED=0 Q=3 LAM=2 FIELDS=8 TARGETS=8 TEND=27 random
-runs=5000000 violating=0 first="-"
---- r_n4_h1_o2.out
-# NBUF=4 HOLDR=1 LATCHED=1 Q=3 LAM=2 FIELDS=8 TARGETS=8 TEND=27 random
-runs=5000000 violating=0 first="-"
---- r_n5_h0_o1.out
-# NBUF=5 HOLDR=0 LATCHED=0 Q=3 LAM=2 FIELDS=8 TARGETS=8 TEND=27 random
-runs=5000000 violating=0 first="-"
---- r_n5_h1_o1.out
-# NBUF=5 HOLDR=1 LATCHED=0 Q=3 LAM=2 FIELDS=8 TARGETS=8 TEND=27 random
-runs=5000000 violating=0 first="-"
---- r_n5_h1_o2.out
-# NBUF=5 HOLDR=1 LATCHED=1 Q=3 LAM=2 FIELDS=8 TARGETS=8 TEND=27 random
-runs=5000000 violating=0 first="-"
---- ru_n4_h0_o2.out
-# NBUF=4 HOLDR=0 LATCHED=1 Q=3 LAM=2 FIELDS=8 TARGETS=8 TEND=27 random
-runs=5000000 violating=4997159 first="M4: the displayed buffer is not in core 2's busy set (released while shown)"
---- ru_n5_h0_o2.out
-# NBUF=5 HOLDR=0 LATCHED=1 Q=3 LAM=2 FIELDS=8 TARGETS=8 TEND=27 random
-runs=5000000 violating=4998081 first="M4: the displayed buffer is not in core 2's busy set (released while shown)"
---- u_n4_h0_o2.out
-# NBUF=4 HOLDR=0 LATCHED=1 Q=2 LAM=1 FIELDS=5 TARGETS=4 TEND=10 exhaustive (stateful)
-states=113113 runs=179717 violating_runs=22352 first="M4: the displayed buffer is not in core 2's busy set (released while shown)" reuse_states=87786 cdrop_states=55151 max_depth=71
---- u_n5_h0_o2.out
-# NBUF=5 HOLDR=0 LATCHED=1 Q=2 LAM=1 FIELDS=6 TARGETS=5 TEND=12 exhaustive (stateful)
-states=822768 runs=1324774 violating_runs=163502 first="M4: the displayed buffer is not in core 2's busy set (released while shown)" reuse_states=738752 cdrop_states=222493 max_depth=86
+e_n4_p2_o1                 states=229894 runs=351873 violating_runs=0 first="-" reuse_states=145144 cdrop_states=137105 max_depth=69
+e_n4_p2_o2s1               states=292250 runs=445387 violating_runs=0 first="-" reuse_states=184635 cdrop_states=174652 max_depth=69
+e_n4_p2_o2s2               states=372054 runs=565111 violating_runs=0 first="-" reuse_states=232719 cdrop_states=224268 max_depth=69
+e_n5_p1_o2s1               states=4840574 runs=7413113 violating_runs=0 first="-" reuse_states=4266296 cdrop_states=1714324 max_depth=86
+e_n5_p2_o1                 states=4120822 runs=6272509 violating_runs=0 first="-" reuse_states=3540426 cdrop_states=1666956 max_depth=85
+e_n5_p2_o2s1               states=5329576 runs=8085688 violating_runs=0 first="-" reuse_states=4587333 cdrop_states=2152664 max_depth=85
+e_n5_p2_o2s2_lam0          states=7112783 runs=10863211 violating_runs=0 first="-" reuse_states=6127267 cdrop_states=2909987 max_depth=85
+e_n5_p2_o2s2               states=7303876 runs=11051731 violating_runs=0 first="-" reuse_states=6297521 cdrop_states=2969409 max_depth=85
+e_n6_p2_o1                 states=7294953 runs=10922844 violating_runs=0 first="-" reuse_states=6240805 cdrop_states=748022 max_depth=85
+e_n6_p2_o2s1               states=9513810 runs=14198564 violating_runs=0 first="-" reuse_states=8150941 cdrop_states=973377 max_depth=85
+e_n6_p2_o2s2               states=13447564 runs=20001440 violating_runs=0 first="-" reuse_states=11542299 cdrop_states=1389904 max_depth=85
+m4_MUT_BUSY_LATE           states=402705 runs=638375 violating_runs=0 first="-" reuse_states=248596 cdrop_states=242539 max_depth=69
+m4_MUT_HOLD_ISSUE          states=196112 runs=303608 violating_runs=12862 first="M4: the displayed buffer is not in core 2's busy set (released while shown)" reuse_states=129320 cdrop_states=115763 max_depth=69
+m4_MUT_NO_BUSY             states=20496 runs=34830 violating_runs=8490 first="M4: the pending buffer is not in core 2's busy set" reuse_states=10872 cdrop_states=10751 max_depth=50
+m4_MUT_NO_UNCONSUMED       states=131782 runs=201069 violating_runs=10791 first="M3: core 0 draws into a published, unconsumed buffer" reuse_states=52632 cdrop_states=58326 max_depth=69
+m4_MUT_REL_ALL             states=108235 runs=169853 violating_runs=35181 first="M4: the displayed buffer is not in core 2's busy set (released while shown)" reuse_states=71524 cdrop_states=57117 max_depth=64
+m4_MUT_REL_EARLY           states=383508 runs=582722 violating_runs=8675 first="M4: the displayed buffer is not in core 2's busy set (released while shown)" reuse_states=251359 cdrop_states=223776 max_depth=69
+m4_MUT_SPLIT_WORD          states=739295 runs=1140861 violating_runs=101324 first="M2: core 0 draws into a buffer core 2 holds" reuse_states=410574 cdrop_states=489729 max_depth=80
+m5_MUT_BUSY_LATE           states=7853048 runs=12358703 violating_runs=0 first="-" reuse_states=6752224 cdrop_states=3223498 max_depth=85
+m5_MUT_HOLD_ISSUE          states=3883981 runs=5936255 violating_runs=355076 first="M4: the displayed buffer is not in core 2's busy set (released while shown)" reuse_states=3399684 cdrop_states=1584438 max_depth=85
+m5_MUT_NO_BUSY             states=63634 runs=110459 violating_runs=27672 first="M4: the pending buffer is not in core 2's busy set" reuse_states=38150 cdrop_states=26509 max_depth=60
+m5_MUT_NO_UNCONSUMED       states=1009556 runs=1556370 violating_runs=104925 first="M3: core 0 draws into a published, unconsumed buffer" reuse_states=681038 cdrop_states=236149 max_depth=85
+m5_MUT_REL_ALL             states=765320 runs=1220323 violating_runs=258862 first="M4: the displayed buffer is not in core 2's busy set (released while shown)" reuse_states=634487 cdrop_states=246175 max_depth=73
+m5_MUT_REL_EARLY           states=6538430 runs=9937057 violating_runs=215227 first="M4: the displayed buffer is not in core 2's busy set (released while shown)" reuse_states=5661708 cdrop_states=2540222 max_depth=84
+m5_MUT_SPLIT_WORD          states=13220408 runs=20477423 violating_runs=1602908 first="M2: core 0 draws into a buffer core 2 holds" reuse_states=10935810 cdrop_states=5860041 max_depth=99
+rm5_MUT_BUSY_LATE          runs=5000000 violating=0 first="-"
+rm5_MUT_HOLD_ISSUE         runs=5000000 violating=1498128 first="M4: the displayed buffer is not in core 2's busy set (released while shown)"
+rm5_MUT_NO_BUSY            runs=5000000 violating=4999891 first="M4: the pending buffer is not in core 2's busy set"
+rm5_MUT_NO_UNCONSUMED      runs=5000000 violating=4924020 first="M3: core 0 draws into a published, unconsumed buffer"
+rm5_MUT_REL_ALL            runs=5000000 violating=4999113 first="M4: the displayed buffer is not in core 2's busy set (released while shown)"
+rm5_MUT_REL_EARLY          runs=5000000 violating=204346 first="M4: the displayed buffer is not in core 2's busy set (released while shown)"
+rm5_MUT_SPLIT_WORD         runs=5000000 violating=3116086 first="M1: core 0 draws into the buffer being scanned out (or about to be)"
+r_n4_p2_o1                 runs=5000000 violating=0 first="-"
+r_n4_p2_o2s2               runs=5000000 violating=0 first="-"
+r_n5_p2_o1                 runs=5000000 violating=0 first="-"
+r_n5_p2_o2s1               runs=5000000 violating=0 first="-"
+r_n5_p2_o2s2               runs=5000000 violating=0 first="-"
+r_n6_p2_o1                 runs=5000000 violating=0 first="-"
+r_n6_p2_o2s2               runs=5000000 violating=0 first="-"
+ru_n5_p0_o2s1              runs=5000000 violating=4998081 first="M4: the displayed buffer is not in core 2's busy set (released while shown)"
+ru_n5_p1_o2s2              runs=5000000 violating=1942671 first="M4: the displayed buffer is not in core 2's busy set (released while shown)"
+u_n4_p0_o2s1               states=113113 runs=179717 violating_runs=22352 first="M4: the displayed buffer is not in core 2's busy set (released while shown)" reuse_states=87786 cdrop_states=55151 max_depth=71
+u_n4_p1_o2s2               states=357645 runs=545220 violating_runs=23461 first="M4: the displayed buffer is not in core 2's busy set (released while shown)" reuse_states=236388 cdrop_states=208029 max_depth=71
+u_n5_p0_o2s1               states=822768 runs=1324774 violating_runs=163502 first="M4: the displayed buffer is not in core 2's busy set (released while shown)" reuse_states=738752 cdrop_states=222493 max_depth=86
+u_n5_p1_o2s2               states=5602940 runs=8563397 violating_runs=478869 first="M4: the displayed buffer is not in core 2's busy set (released while shown)" reuse_states=4852792 cdrop_states=2134641 max_depth=86
+u_n6_p1_o2s2               states=8935236 runs=13501381 violating_runs=862479 first="M4: the displayed buffer is not in core 2's busy set (released while shown)" reuse_states=7691897 cdrop_states=833582 max_depth=86

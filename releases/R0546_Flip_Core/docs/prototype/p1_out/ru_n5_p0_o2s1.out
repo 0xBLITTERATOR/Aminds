@@ -1,2 +1,2 @@
-# NBUF=5 HOLDR=0 LATCHED=1 Q=3 LAM=2 FIELDS=8 TARGETS=8 TEND=27 random
+# NBUF=5 HOLDP=0 LATCHED=1 STAGES=1 Q=3 LAM=2 FIELDS=8 TARGETS=8 TEND=27 random
 runs=5000000 violating=4998081 first="M4: the displayed buffer is not in core 2's busy set (released while shown)"

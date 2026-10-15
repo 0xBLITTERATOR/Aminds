@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# R0546 Gate 1 revision 2 PROTOTYPE P3 (non-normative; Gate 3 writes tests/check_flip_worker.sh + tests/flip_worker_scan.py). The F1-F8 and F10 scan of the flip worker on the
+# R0546 Gate 1 revision 3 PROTOTYPE P3 (non-normative; Gate 3 writes tests/check_flip_worker.sh + tests/flip_worker_scan.py). The F1-F8 and F10 scan of the flip worker on the
 # LINKED ELF, reusing the loaders of tests/den_worker_scan.py (imported by path). Rules (ADR-0084 D4):
 #  F1 every mrs in the range is cntpct_el0 or cntfrq_el0; no msr
 #  F2 no svc hvc smc sev sevl wfi wfe in the range or in the worker's assembly
@@ -12,7 +12,7 @@
 #  F8 the assembly's form: one bl, to smp_flip_worker_main; no wfe; the wait loop RELOADS the descriptor word and tests it for zero before using it (Gate 2 C2):
 #     ldr x19,[x9]; cbz x19,pause; add; ldar; cbnz run; yield; b fw_wait
 #  F10 (Gate 2 N4) data addresses: every address the range forms with adrp (+ add, or as the base of a load or store) lies inside an allow-listed data symbol
-#     {fw_mbox}; the shared block is reached only through the argument pointer, never through a literal address
+#     {fw_mbox, fw_hist}; the shared block is reached only through the argument pointer, never through a literal address
 import sys, re, importlib.util, collections
 spec = importlib.util.spec_from_file_location("dws", sys.argv[1]); dws = importlib.util.module_from_spec(spec); spec.loader.exec_module(dws)
 dis_p, nm_p, elf_p = sys.argv[2:5]
@@ -26,7 +26,7 @@ def data_ok(a):
     return any(lo <= a <= lo + sz and n in DATA_ALLOW for lo, sz, n in SYMS)      # one past the end is a valid pointer (a loop bound)
 selftest = "--selftest" in sys.argv
 ALLOW = {"smp_flip_worker_main", "fw_mbox_call"}
-DATA_ALLOW = {"fw_mbox"}
+DATA_ALLOW = {"fw_mbox", "fw_hist"}
 ADD = re.compile(r"^(x\d+),\s*(x\d+),\s*#(0x[0-9a-f]+|\d+)$")
 MEM = re.compile(r"^[xw]\d+(?:,\s*[xw]\d+)?,\s*\[(x\d+)(?:,\s*#(-?0x[0-9a-f]+|-?\d+))?\]")
 MBOX = {0xFE00B880, 0xFE00B898, 0xFE00B8A0}
@@ -110,7 +110,7 @@ def scan(dis_text, elf):
     else: v["8"].append("fw_wait is not in the image")
     return v, seen
 TITLE = {"1": "system registers: cntpct_el0, cntfrq_el0 reads only", "2": "no svc hvc smc sev sevl wfi wfe", "3": "no br, no blr", "4": "branch targets in {smp_flip_worker_main, fw_mbox_call}",
-         "5": "peripheral window: only the three mailbox addresses, only in fw_mbox_call", "6": "cache maintenance: dc civac only, only in fw_mbox_call", "7": "no exclusive pair, no LSE", "8": "the assembly's form: the descriptor is reloaded and tested before use", "10": "data addresses: only the allow-listed symbol (fw_mbox)"}
+         "5": "peripheral window: only the three mailbox addresses, only in fw_mbox_call", "6": "cache maintenance: dc civac only, only in fw_mbox_call", "7": "no exclusive pair, no LSE", "8": "the assembly's form: the descriptor is reloaded and tested before use", "10": "data addresses: only the allow-listed symbols (fw_mbox, fw_hist)"}
 dis = open(dis_p).read(); elf = dws.Elf(elf_p)
 v, seen = scan(dis, elf)
 print("== flip worker: %d functions reachable from smp_flip_worker_main: %s" % (len(seen), ", ".join(sorted(seen))))
