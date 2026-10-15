@@ -65,3 +65,19 @@ Each has its explanation and a recommendation; `docs/q_domande.md` has them in p
 **Q8 - G-GIC and R-SMP-PREFETCH.** (a) G-GIC re-homed trigger-only (no placement needs an interrupt); R-SMP-PREFETCH not scheduled (the tripwire read 80.6 k, the trigger is about 90 k; a lower `T` cannot raise a `ratio` the governor holds at 100), re-offered once at closure; (b) schedule the prefetch measurement (a write-back probe, then a comparison: two sittings). **Recommendation: (a).** Reason: both triggers are unmet and the row stays available for a title below 100.
 
 **Q9 - Scope, ADR and model.** One release: ADR-0083 (the closing reading's rules, E-PRES-FULL's annotation, the Oracle's board coverage), a reading script with a second reader, two build recipes, an Italian run sheet, and the closure audit written as the proposal you decide (the closure itself is yours: "Chiudo ..."); Gates 0-5 on Sonnet, Fable only for a named Gate 4 finding; the blind Gate 2 on Sonnet as at R0539 and R0543. **Recommendation: yes.** Reason: no new architecture or CPU state, no `src/`; precedents R0539, R0540, R0543; Opus is yours to ask for (and is the Gate 2-3 model if you choose Q1 (a)).
+
+## Francesco's answers (2026-10-15)
+
+Verbatim: **"R0544: Q1 b; Q2 sì; Q3 a; Q4 confermo; Q5 b; Q6 a; Q7 a; Q8 a; Q9 sì, ADR-0083, Sonnet"**. Every answer is the recommendation:
+- **Q1 (b):** the milestone's acceptance reading and closure audit; no further placement.
+- **Q2 yes:** R0544 runs only because R0543 merged to `main` (it did: R0543 FROZEN and merged 2026-10-15, `34be9e1f`; `AMINDS_SMP_CORES` ON by default for the shipped image).
+- **Q3 (a):** reuse R0540's Reference captures with R0543's F captures; a new Reference sitting (b) only if the reading is ambiguous.
+- **Q4 confirmed:** ADR-0079 D7.5's rule (no speedup where R is paced, a floor where F is paced); the cycles-per-line figure only as labelled context; the unpaced bench stays with *State of the Art*.
+- **Q5 (b):** two more boots with the hash image H built for *Capricorn One* and *Workbench 1.3* (about 3,100 fields each), so the board Oracle covers the three titles.
+- **Q6 (a):** E-PRES-FULL kept, its expiry corrected to "while presentation runs on the bus core".
+- **Q7 (a):** R0510-B stays parked.
+- **Q8 (a):** G-GIC trigger-only; R-SMP-PREFETCH not scheduled, re-offered once at the closure.
+- **Q9:** a short ADR-0083; Gates 0-5 on Sonnet (blind Gate 2 on Sonnet, a recorded deviation as at R0539 and R0543).
+
+**Next: Gate 1** (Sonnet): the ADR-0083 draft and the specification. R0543's precondition is met.
+
