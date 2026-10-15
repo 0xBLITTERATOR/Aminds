@@ -10,8 +10,9 @@
 #   PIN0 = d5be7717  main at Gate 0 (the commit Gate 0's verify_quotes.sh pins; it is an ancestor of PIN)
 #   PIN2 = 17e97ae9  main at Gate 2 attempt 1 (the review's commit; a descendant of PIN)
 #   PIN3 = 923f8588  main at Gate 2 attempt 2 (the review's commit; a descendant of PIN2)
-#   PIN5 = 514ba957  main at Gate 1 revision 5's start (Gate 2 attempt 4's review is in it; a descendant of PIN4)
 #   PIN4 = a25eed96  main at Gate 1 revision 4's start (Gate 2 attempt 3's review f0457fef and Francesco's F-1 to F-3 are in it; a descendant of PIN3; the working tree is read for this release's own files)
+#   PIN5 = 514ba957  main at Gate 1 revision 5's start (Gate 2 attempt 4's review is in it; a descendant of PIN4)
+#   PIN6 = b85363f9  main at the application of Gate 2 attempt 5's conditions A (the review, PASS WITH CONDITIONS, is in it; a descendant of PIN5)
 # This release's own files (docs/prototype/*, docs/sources/*) are read from the working tree. Gate 0's script is run first.
 set -u
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -23,6 +24,7 @@ PIN2=17e97ae9
 PIN3=923f8588
 PIN4=a25eed96
 PIN5=514ba957
+PIN6=b85363f9
 FAIL=0; N=0
 flat_stdin() { tr '\n\t' '  ' | tr -d '*`' | tr -s ' '; }
 q() { printf '%s' "$1" | tr -d '*`' | tr -s ' '; }
@@ -383,6 +385,46 @@ checkw docs/a_q1_domande.md "K - Aggiunte della revisione 5"
 arith "fw_mbox: core 0's 36-word g_mbox in bytes" "36 * 4" 144
 arith "fw_mbox: 144 bytes rounded up to whole 64-byte lines" "(144 + 63) / 64 * 64" 192
 arith "the health query's 12 words in bytes (one line would suffice)" "12 * 4" 48
+
+echo "=== Gate 2 attempt 5: conditions A applied (the review is pinned; the changed texts are grepped) ==="
+gitfact "PIN6 $PIN6 is a commit and a descendant of PIN5" git -C "$ROOT" merge-base --is-ancestor "$PIN5" "$PIN6"
+checkw docs/gate2_review_attempt5.md "Verdict: PASS WITH CONDITIONS"
+git -C "$ROOT" cat-file -e "$PIN6:releases/R0546_Flip_Core/docs/gate2_review_attempt5.md" 2>/dev/null && { N=$((N+1)); echo "  [PASS] attempt 5's review exists at PIN6"; } || { N=$((N+1)); echo "  [FAIL] attempt 5's review is missing at PIN6"; FAIL=1; }
+for t in "F5 failing (R0543's validity rules V1-V4 and V6-V8, or its tier 3" "are row 8, not this row" "(ADR-0082 D6's n(H) < 5, or an undetermined throttle reading)" "F4 joins Instrument: rows 6 and 8" "if the outcome is not row 10, or row 10 with Q5 reopened is not followed by his approval of the freeze" "printed as \"not the shipped image\"" "and he says whether boot 1 goes ahead (F-3 a: his veto is kept" "n_1 = min(100, max(1, floor(b / (24 d))))" "In O1 a round trip above the sweep's frt max is not judged either" "costs latency only, in O2 (D13)" "(in a cut-on image; D6.1" "main.c:3620 against :3632" "unique while L_max is at most 10" "(xxxviii) shown is derived from the checked echo" "(xxxix) in the not-started path a readback of 0 behaves as today" "(xl) Amends 12" "(xxx) D12 is written again"; do
+    checkw docs/adr_0084.md "$t"
+done
+for t in "Gate 3 carried conditions" "C-B1" "C-B2" "C-B3" "C-B4" "C-B5" "C-B6" "C-B7" "main.c:3620 against :3632" "unique while L_max <= 10" "beside row 10 it reads \"PASS, Q5 reopened\"" "n_1 = min(100, max(1, floor(b / (24 d))))"; do
+    checkw specs/flip_core.md "$t"
+done
+for t in "Gate 2 attempt 5 conditions A applied" "Gate 3 carried conditions" "C-B1" "C-B7" "Gate 2 PASS WITH CONDITIONS (attempt 5), conditions A applied; ratification next" "costs latency only, in O2"; do
+    checkw R0546_Flip_Core.md "$t"
+done
+for t in "Stato: PRONTA DA MOSTRARE" "undici voci che mancavano" "(xxxviii)" "(xxxix)" "(xl)" "PASS, Q5 riaperta" "circa 120 KB" "R0546 A-Q1 sì a tutti i gruppi; A-Q4 b; A-Q5 b; A-Q6 b" "nel caso O2" "si spende la seduta in più, a cui puoi rinunciare"; do
+    checkw docs/a_q1_domande.md "$t"
+done
+# every item number the Italian A-Q1 lists exists in the ADR's A-Q1 (and the reverse), (i)-(xl)
+N=$((N+1)); python3 - "$REL" <<'PY' && echo "  [PASS] the ADR's A-Q1 and the Italian A-Q1 list the same items (i)-(xl)" || { echo "  [FAIL] the two A-Q1 lists differ"; FAIL=1; }
+import re,sys
+rel=sys.argv[1]
+def items(text):
+    return set(re.findall(r'\(([ivxl]+)\) ', text))
+adr=open(rel+'/docs/adr_0084.md',encoding='utf-8').read()
+a=adr[adr.index('**A-Q1 - Ratification'):adr.index('**A-Q2 - (withdrawn)')]
+it=open(rel+'/docs/a_q1_domande.md',encoding='utf-8').read()
+b=it[it.index('### A-Q1 - '):it.index('### A-Q2 -')]
+def rom(n):
+    v={'i':1,'v':5,'x':10,'l':50}; t=0
+    for i,c in enumerate(n):
+        t+= -v[c] if i+1<len(n) and v[c]<v[n[i+1]] else v[c]
+    return t
+ia={rom(x) for x in items(a)}; ib={rom(x) for x in items(b)}
+want=set(range(1,41))
+print(sorted(want-ia), sorted(want-ib), sorted(ia^ib))
+sys.exit(0 if ia==want and ib==want else 1)
+PY
+N=$((N+1)); sz=$(wc -c < "$REL/docs/adr_0084.md"); if [ "$sz" -ge 119500 ] && [ "$sz" -le 120499 ]; then echo "  [PASS] the ADR is $sz bytes: 'circa 120 KB' on the Italian page and in the Release Document holds"; else echo "  [FAIL] the ADR is $sz bytes: the stated 120 KB is stale"; FAIL=1; fi
+arith "n_1 under O1: the first re-anchor at field n_1 = 12.5 b (b = 224 us) is about field 2,800 = t 56 s at 50 fields/s: the cap of 100 is far inside t = 60 s (3,000 fields)" "60 * 50" 3000
+arith "L_max <= 10 needs s_max + J <= 10,000 us: J below 7.9 ms with s_max 2.1 ms (in hundreds of us)" "(10000 - 2100) / 100" 79
 
 echo "=== arithmetic the texts quote ==="
 arith "six buffers' virtual height in rows (the largest count in the set)" "6 * 512" 3072
