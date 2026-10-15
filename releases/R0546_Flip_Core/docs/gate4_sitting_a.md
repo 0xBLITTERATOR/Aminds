@@ -80,3 +80,5 @@ The numbers are provisional until the firmware word completes VA1. They are not 
 2. Boot 2 (the measurement boot) is not done; run sheet (b) cannot carry the measured figures until it is.
 3. His "STEP1:A" phrase (above), if it was meant as a reading of step 1.
 4. Part B applies annotation A-1 (SPEC 10: ADR-0084 `docs/adr_0084.md` annotation, B1 commit, run sheet (b) box "Valori fissati dalla seduta (a)") only after he has had the veto and the firmware word is in.
+
+**Open item 3 closed (2026-10-15):** Francesco, verbatim: "STEP1:A\" è stato un errore". The phrase "STEP1:A" in his first report was a slip, so the photographs stand: step 1 reads B. Nothing in the reading changes.
