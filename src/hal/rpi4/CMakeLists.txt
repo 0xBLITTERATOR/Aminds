@@ -906,6 +906,21 @@ if(AMINDS_SMP_CORES)
     else()
         target_sources(aminds_rpi4_boot PRIVATE smp_den_worker_main.c)
     endif()
+    if(AMINDS_FLIP_CORE)
+        # R0546 (ADR-0084 D1.2, RATIFIED by Francesco 2026-10-15, "R0546 A-Q1 sì a tutti i gruppi; A-Q4 b; A-Q5 b; A-Q6 b"; SPEC 2.2): the flip worker on
+        # core 2 - its assembly entry, its descriptor and shared block, and its one C unit compiled WITHOUT LTO (the F-rules read its machine code in
+        # the linked ELF: tests/check_flip_worker.sh; the precedent of am_cores.c). The cores image already carries -mno-outline-atomics everywhere.
+        target_sources(aminds_rpi4_boot PRIVATE smp_flip_worker.S smp_flip_ctx.c smp_flip_worker_main.c)
+        set_source_files_properties(smp_flip_worker_main.c PROPERTIES COMPILE_OPTIONS "-fno-lto")
+    endif()
+endif()
+
+if(AMINDS_FLIP_CAL)
+    # R0546 (ADR-0084 D9.1; SPEC 2.2): THE CALIBRATION IMAGE - the flip worker without a machine run and without Denise's worker (no board_cores.c,
+    # no am_cores.c): the same three worker files, the worker's unit -fno-lto and -mno-outline-atomics (D1.2; this image is not a cores image, so
+    # the option is not global here), and core 0's calibration program (flip_cal.c, Gate 3 part A commit A5).
+    target_sources(aminds_rpi4_boot PRIVATE smp_flip_worker.S smp_flip_ctx.c smp_flip_worker_main.c)
+    set_source_files_properties(smp_flip_worker_main.c PROPERTIES COMPILE_OPTIONS "-fno-lto;-mno-outline-atomics")
 endif()
 
 if(AMINDS_BOARD_HASH)

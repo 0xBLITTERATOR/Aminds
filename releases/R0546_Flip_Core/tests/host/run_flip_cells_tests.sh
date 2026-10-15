@@ -140,7 +140,7 @@ rm -f "${TO}/xt"
 
 echo "--- T-TIMED (the time-driven model; the output equals docs/prototype/p1_timed.out to the byte)"
 if python3 -I -B "${HERE}/flip_cells_timed.py" all > "${O}/timed.out" 2>&1 && cmp -s "${O}/timed.out" "${PROTO}/p1_timed.out"; then
-    pass "T-TIMED: $(wc -l < "${O}/timed.out") lines equal to p1_timed.out (table E: N=6 cdrop 0, N=5 $(awk '/^== E/{e=1} e&&/O1/{for(i=1;i<=NF;i++) if($i=="N=5") print $(i+1)}' "${O}/timed.out" | sed 's/cdrop=//' | sort -n | sed -n '1p;$p' | paste -sd- ), N=4 $(awk '/^== E/{e=1} e&&/O1/{for(i=1;i<=NF;i++) if($i=="N=4") print $(i+1)}' "${O}/timed.out" | sed 's/cdrop=//' | sort -n | sed -n '1p;$p' | paste -sd-); D: HP2 unsafe 0 in O1, O2, O2S2)"
+    pass "T-TIMED: $(wc -l < "${O}/timed.out") lines equal to p1_timed.out (table E: N=6 cdrop 0, N=5 $(awk '/^== /{e=0} /^== E/{e=1} e&&/O1/{for(i=1;i<=NF;i++) if($i=="N=5") print $(i+1)}' "${O}/timed.out" | sed 's/cdrop=//' | sort -n | sed -n '1p;$p' | paste -sd- ), N=4 $(awk '/^== /{e=0} /^== E/{e=1} e&&/O1/{for(i=1;i<=NF;i++) if($i=="N=4") print $(i+1)}' "${O}/timed.out" | sed 's/cdrop=//' | sort -n | sed -n '1p;$p' | paste -sd-); D: HP2 unsafe 0 in O1, O2, O2S2)"
 else
     fail "T-TIMED: the model's output differs from p1_timed.out ($(diff "${O}/timed.out" "${PROTO}/p1_timed.out" | head -4 | tr '\n' ' '))"
 fi

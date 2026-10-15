@@ -78,8 +78,24 @@ accepted() {   # accepted <label> <banner tokens to find in the cache's image co
         [ "${nw}" = "${want_w}.obj: " ] || ok=0
         at="${at}; the one wrapper ${want_w}"
     else
-        grep -q -- '-mno-outline-atomics' "${fm}" "${lk}" && ok=0
+        # [R0546: flags.make's '# Custom flags' comment lines carry a unit's own options (the calibration image's flip unit); the image-wide flags are the
+        #  non-comment lines, and the link line]
+        { grep -v '^#' "${fm}"; cat "${lk}"; } | grep -q -- '-mno-outline-atomics' && ok=0
     fi
+    # [R0546 (ADR-0084 D1.2; SPEC 2.2): a flip-core image compiles the worker's three units, its C unit -fno-lto (and, in the calibration image,
+    #  which is not a cores image, -mno-outline-atomics on that unit); an image without AM_CORES_FLIP compiles none of them]
+    local bm2="${X}/b/CMakeFiles/aminds_rpi4_boot.dir/build.make" nf
+    nf=$(grep -oE 'smp_flip_(worker\.S|ctx\.c|worker_main\.c)\.obj:' "${bm2}" | LC_ALL=C sort -u | tr '\n' ' ')
+    case "${defs}" in
+        *AM_CORES_FLIP=1*)
+            [ "${nf}" = "smp_flip_ctx.c.obj: smp_flip_worker.S.obj: smp_flip_worker_main.c.obj: " ] || ok=0
+            case "${defs}" in
+                *AM_CORES_FLIP_CAL=1*) grep -qE -- '-fno-lto -mno-outline-atomics -MD -MT [^ ]*smp_flip_worker_main\.c\.obj' "${bm2}" || ok=0;;
+                *) grep -qE -- '-fno-lto -MD -MT [^ ]*smp_flip_worker_main\.c\.obj' "${bm2}" || ok=0;;
+            esac
+            at="${at}; the flip worker's three units, smp_flip_worker_main.c -fno-lto";;
+        *) [ -z "${nf}" ] || ok=0;;
+    esac
     if [ "${ok}" -eq 1 ]; then echo "  [PASS] ${lab}: configures; banner [${cfgl#R0460 image name: r0542-opts }; definitions: ${defl:-none}${ddl:+${ddl}}${at}"
     else echo "  [FAIL] ${lab}: rc ${RC}; banner '${cfgl}'; definitions '${defl}${ddl}' (want '${defs}${wantd}', tokens ${toks})"; FAIL=1; fi
 }

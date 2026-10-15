@@ -127,7 +127,7 @@ def undo_r0543(root, rel, data):
 
 
 R0546_DECLARED = {   # R0546 (ADR-0084 D16.2): rel path -> sha256 of releases/R0546_Flip_Core/tests/host/declared/<rel with / as __>.patch
-    "src/hal/rpi4/CMakeLists.txt": "3b0a742930568a03abaea9d4986545eb5a8565a05d90fa124cd2023f82f2d828",
+    "src/hal/rpi4/CMakeLists.txt": "aa15a0afd3a8b346ee2d7159dcf2fc9cc59999e365d90ed005aea03e021e9251",
 }
 
 

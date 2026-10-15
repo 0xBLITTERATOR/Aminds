@@ -16,6 +16,12 @@
 #     C-typed      -DAMINDS_SMP_CORES=ON + ROM       H      cores hash                                      W      cores hash + forced wait
 #     K            cores + CORES_K                   nomusic, bringup, vsyncprobe  the three bench variants + ROM          pin   -DAMINDS_LAYOUT=pin + ROM
 #
+#   THE pin ROW, A PRE-EXISTING DEFECT (found by this script, Gate 3 part A): -DAMINDS_LAYOUT=pin does not build at the base 62c53946 itself -
+#   tools/check_layout_pin.sh, the POST_BUILD assertion of ADR-0057's candidate C4, finds 0 symbols for am_machine_step and am_chipset_tick
+#   ("candidate C4's link-time contract is BROKEN"), and make deletes the ELF. kernel8.img is written by the objcopy POST_BUILD step that runs
+#   before it. So the row requires: both trees fail with that same assertion, and their kernel8.img are cmp-identical (no ELF to compare).
+#   C4 is not a shipped configuration (refusal (12) refuses it with the cores); the defect is not this release's to repair (Manifest 6.5).
+#
 # Usage: bash off_identity.sh <commit> [base-commit]     (base defaults to 62c53946, the base of branch r0546-gate3; IDENT_ROWS restricts the rows;
 #        IDENT_TMP the scratch parent, which must be outside every repository). Exit 0 iff every row is cmp-identical on both files.
 set -u
@@ -60,18 +66,21 @@ for r in ${ROWS}; do
         # shellcheck disable=SC2086
         if ! cmake -B "${X}/b-${t}" -S "${X}/${t}/src/hal/rpi4" -DCMAKE_TOOLCHAIN_FILE="${X}/${t}/tools/rpi4-baremetal.toolchain.cmake" -DAMINDS_IMAGE_NAME=r0546-identity ${A} > "${X}/${t}.cfg" 2>&1 \
            || ! cmake --build "${X}/b-${t}" -j4 > "${X}/${t}.log" 2>&1; then
+            if [ "${r}" = pin ] && grep -q "candidate C4's link-time contract is BROKEN" "${X}/${t}.log" && [ -f "${X}/b-${t}/kernel8.img" ]; then continue; fi   # the pre-existing defect (header)
             echo "  [FAIL] ${r}: the ${t} build failed: $(grep -m1 -E 'Error|error' "${X}/${t}.cfg" "${X}/${t}.log" | cut -c1-160)"; ok=0; FAIL=1; break
         fi
+        [ "${r}" = pin ] && { echo "  [FAIL] pin: the ${t} build passed its C4 assertion - the pre-existing defect is gone: re-read this row"; ok=0; FAIL=1; break; }
     done
     [ "${ok}" -eq 1 ] || continue
-    if [ "${t}" = new ] && grep -q 'R0546 flip: ON' "${X}/new.cfg"; then echo "  [FAIL] ${r}: the new tree configured the flip core ON (its default must be OFF)"; FAIL=1; continue; fi
-    why=""
-    for f in kernel8.img aminds_rpi4_boot.elf; do
+    if grep -q 'R0546 flip: ON' "${X}/new.cfg"; then echo "  [FAIL] ${r}: the new tree configured the flip core ON (its default must be OFF)"; FAIL=1; continue; fi
+    why=""; FILES="kernel8.img aminds_rpi4_boot.elf"; [ "${r}" = pin ] && FILES="kernel8.img"
+    for f in ${FILES}; do
         if ! cmp -s <(norm "${X}/b-base/${f}") <(norm "${X}/b-new/${f}"); then why="${why} ${f} differs"; fi
     done
     sz="$(stat -c %s "${X}/b-new/kernel8.img")"; sh="$(sha256sum "${X}/b-new/kernel8.img" | cut -c1-16)"
-    idn=""; LC_ALL=C grep -aqE '[0-9a-f]{40}|unknown-dirty' "${X}/b-new/kernel8.img" && idn=" (build id normalised: $(LC_ALL=C grep -aoE 'board-hash=on id=[^]]*' "${X}/b-new/kernel8.img" | head -1))"
-    if [ -z "${why}" ]; then echo "  [PASS] ${r}: kernel8.img (${sz} bytes, sha256 ${sh}...) and the ELF cmp-identical to the base's${idn}"
+    idn=""; LC_ALL=C grep -aq 'board-hash=on id=' "${X}/b-new/kernel8.img" && idn=" (build id normalised: $(LC_ALL=C grep -aoE 'board-hash=on id=[0-9a-z-]*' "${X}/b-new/kernel8.img" | tr -d '\000' | head -1))"
+    pinn=""; [ "${r}" = pin ] && pinn=" (both trees stop at the pre-existing C4 assertion; the ELF is deleted by make, kernel8.img alone compared)"
+    if [ -z "${why}" ]; then echo "  [PASS] ${r}: kernel8.img (${sz} bytes, sha256 ${sh}...)$([ "${r}" = pin ] || echo ' and the ELF') cmp-identical to the base's${idn}${pinn}"
     else echo "  [FAIL] ${r}:${why}"; FAIL=1; fi
 done
 echo "=== $([ "${FAIL}" -eq 0 ] && echo "OFF IDENTITY OK: ${N} rows" || echo 'OFF IDENTITY FAILED') ==="

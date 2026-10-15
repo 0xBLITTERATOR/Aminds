@@ -108,4 +108,14 @@
 #define CTX_CORES           16         /* &machine.cores                   */
 
 #endif
+#ifdef AM_CORES_FLIP
+/* R0546 (ADR-0084 D1.2, RATIFIED by Francesco 2026-10-15, "R0546 A-Q1 sì a tutti i gruppi; A-Q4 b; A-Q5 b; A-Q6 b"; SPEC 2.1, 4.1): the flip
+ * worker's descriptor g_flip_ctx (smp_flip_ctx.h), ONE 8-byte word - the address of the shared block - that core 0 fills by address-of before the
+ * release; smp_flip_worker.S loads it at FCTX_SHARED on every pass of its wait and reaches ctl.start at FW_CTL_OFF from it. smp_flip_ctx.c
+ * _Static_asserts the struct and the block against both. Only in images built with AMINDS_FLIP_CORE (AM_CORES_FLIP), as CTX_* is under AM_CORES,
+ * so every other image's view of this file is the base's. */
+#define FCTX_SHARED         0          /* g_flip_ctx.shared = &g_flip_shared                  */
+#define FW_CTL_OFF          256        /* offsetof(fc_shared_t, ctl): ctl.start is its first word */
+
+#endif
 #endif
