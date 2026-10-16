@@ -1,0 +1,5 @@
+# R0546 diagnostic kernels (finding B1-HANG, option A; NOT product images) from eb88800e6a13ec4f4421d150ba760de6a87382b3; built 2026-10-16T19:55:19Z
+# kernel directory image-name disk kernel8.img-bytes kernel8.img-sha256 elf-bytes elf-sha256
+D1 build-r0546-diag-d1 r0546-diag-d1 "State of the Art (Spaceballs).adf" 933052 19737315bb3a8d3668c79ccc89523f224d6873d69ce56e42f066305a5cf35e1a 1076296 9aa5f7a056943d99f2e616b00bd8f1a9150ca9cad720e40ec72882b20c34c165
+D2 build-r0546-diag-d2 r0546-diag-d2 "State of the Art (Spaceballs).adf" 933052 0201d76bf15fa7881f1d8deebeccf36099b820f0fb5a3cf33ba7408670bf12ab 1076296 45f6277e28eba220c859b6a5ca941588b6bfe2ec5b71a0550ea46a8ae98a7660
+D3 build-r0546-diag-d3 r0546-diag-d3 "State of the Art (Spaceballs).adf" 933076 d45a7db8b81e827dcf8951cffedc6bcc7bf7a065e49b451491408e7b585dc81c 1076192 212f09658399bdbd1b82a67abe4eef5d02d9add7a6a3e7fd448430673877864d
