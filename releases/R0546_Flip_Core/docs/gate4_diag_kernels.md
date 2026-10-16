@@ -105,7 +105,16 @@ They were built from commit `eb88800e` on branch `r0546-gate3` by `tests/target/
 
 The command was `cmake -B build-verify -S . -DCMAKE_BUILD_TYPE=Release && cmake --build build-verify -j3 --target verify`, with `TMPDIR` in the scratch directory.
 
-The result is recorded in `docs/gate4_diag_evidence/verify_eb88800e_summary.out` (filled in when the run ends; see the commit that adds it).
+The summary is `docs/gate4_diag_evidence/verify_eb88800e_summary.out`.
+
+- **Run 1: exit 2**, at R0541's T-WAKE-LAT, a host timing test. The real protocol's p90 was 583 ns against the 550 ns threshold. `verify` stops at the first failing command, so the commands after it did not run.
+  - Run alone three times right after, on the same build, the test gave p90 459, 417 and 375 ns, with 0 failures each time.
+  - It is a timing measurement of the host. `src/machine` is not changed, and the change under test is HAL CMake and a HAL header only.
+  - **Recorded, not hidden.**
+- **Run 2: exit 0** (the same build, the whole target again). `=== RESULT: ALL CHECKS PASSED ===`.
+  - 46,313 lines, of which 32,264 are `[PASS]` lines. Part B's run at `14cceab0` also had 32,264.
+  - The 20 lines that print `[FAIL]` are the mutant runners' quoted expected failures. They are the same 20 as part B's (`gate3_part_b_evidence/b3_verify_14cceab0_summary.out`), differing only in measured numbers.
+  - Every check this step amends passed: `check_cores_default.sh` CD1-CD7 (sixteen terms) and R0543's `mutate_default_flip.sh`. So did the frozen checks that read `src/hal/rpi4/CMakeLists.txt`: `check_cores_options.sh`, `check_smp_release.sh`, `check_smp_barrier.sh`, `check_smp_flip.sh`, `check_component_observation.sh` and `check_interlace_gating.sh`.
 
 ## 7. The run sheet
 

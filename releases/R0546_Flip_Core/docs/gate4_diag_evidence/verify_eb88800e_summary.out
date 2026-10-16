@@ -1,0 +1,223 @@
+# host verify on a clean clone of eb88800e (cmake -B build-verify -S . -DCMAKE_BUILD_TYPE=Release && cmake --build build-verify -j3 --target verify; TMPDIR in the scratch directory)
+# run 1: exit 2 at R0541 T-WAKE-LAT, a host timing test (real p90 583 ns against the 550 ns threshold); verify stops at the first failing command, so the commands after it did not run in run 1:
+=== R0541 T-WAKE-LAT: the wake protocol's latency (2,000 rounds, one store a millisecond; threshold 550 ns, N-4) ===
+  host: evtstrm present; producer cpu 0, worker cpu 1
+  real                 p50     125 ns  p90     583 ns
+  ldar-arms-nothing    p50     917 ns  p90    1542 ns
+  other-word           p50     875 ns  p90    1417 ns
+  armed-after-compare  p50     125 ns  p90     541 ns
+  [FAIL] real: p90 583 ns
+  [PASS] ldar-arms-nothing FAILS the test: its p50 917 ns is above the threshold (the real p90 and its p50 on opposite sides)
+  [PASS] other-word FAILS the test: its p50 875 ns is above the threshold
+  [INFO] armed-after-compare: p90 541 ns - NOT separated by latency under a paced producer (its lost wakes need a store inside the compare-to-arm window; R0542's assembly check pins the form)
+# the test alone, three times on the same build right after: real p90 459, 417, 375 ns, 0 failures each
+# run 2 (the same build, the whole target again): exit 0
+lines 46313; [PASS] lines 32264; lines printing [FAIL] 20 (the mutant runners' quoted expected failures; part B's 14cceab0 run: 32,264 and 20)
+=== RESULT: ALL CHECKS PASSED ===
+=== RESULT: ALL CHECKS PASSED ===
+=== RESULT: ALL CHECKS PASSED ===
+=== RESULT: ALL CHECKS PASSED ===
+=== RESULT: ALL CHECKS PASSED ===
+=== RESULT: ALL CHECKS PASSED ===
+=== RESULT: ALL CHECKS PASSED ===
+=== RESULT: ALL CHECKS PASSED ===
+=== RESULT: ALL CHECKS PASSED ===
+=== RESULT: ALL CHECKS PASSED ===
+=== RESULT: ALL CHECKS PASSED ===
+=== RESULT: ALL CHECKS PASSED ===
+=== RESULT: ALL CHECKS PASSED ===
+=== RESULT: ALL CHECKS PASSED ===
+  [PASS] the destination's own OLD value (0xFFFF0000) at A0+8 is read, ANDed with D1 (0xFF00FF00), and the RESULT written back to that SAME effective address
+  [PASS] the destination's own OLD value (0x0F) at the three-term-sum effective address is read, ANDed with D1 (0xFF), and the RESULT (0x0F) written back to that SAME address
+  [PASS] the destination's own OLD value (0x0F) at the three-term-sum effective address is read, ANDed with D1's low byte (0xFF), and the RESULT (0x0F) written back to that SAME address
+  [PASS] the destination's own OLD value (0x0F0F) at the three-term-sum effective address is read, ANDed with D1's low word (0xFFFF), and the RESULT (0x0F0F) written back to that SAME address
+  [PASS] the destination's own OLD value (0x0F) at the extension-word-given address is read, ANDed with D1 (0xFF), and the RESULT (0x0F) written back to that SAME effective address
+  [PASS] the destination's own OLD value (0x0F) at the extension-word-given address is read, ANDed with D1's low byte (0xFF), and the RESULT (0x0F) written back to that SAME address
+  [PASS] the destination's own OLD value (0x0F0F) at the extension-word-given address is read, ANDed with D1's low word (0xFFFF), and the RESULT (0x0F0F) written back to that SAME address
+  [PASS] the destination's own OLD value (0x0F) at the address-word-given address is read, ANDed with D1 (0xFF), and the RESULT (0x0F) written back to that SAME effective address
+  [PASS] the destination's own OLD value (0x0F) at the address-word-given address is read, ANDed with D1's low byte (0xFF), and the RESULT (0x0F) written back to that SAME address
+  [PASS] the destination's own OLD value (0x0F0F) at the address-word-given address is read, ANDed with D1's low word (0xFFFF), and the RESULT (0x0F0F) written back to that SAME address
+=== RESULT: ALL CHECKS PASSED ===
+  [PASS] the destination's own OLD value (0x00F000F0) at A0+8 is read, ORed with D1 (0x0F000F00), and the RESULT written back to that SAME effective address
+  [PASS] the destination's own OLD value at the three-term-sum effective address is read, ORed with D1, and the RESULT written back to that SAME address
+  [PASS] the destination's own OLD value (0x0F) at the three-term-sum effective address is read, ORed with D1's low byte (0xF0), and the RESULT (0xFF) written back to that SAME address
+  [PASS] the destination's own OLD value (0x0F0F) at the three-term-sum effective address is read, ORed with D1's low word (0xF0F0), and the RESULT (0xFFFF) written back to that SAME address
+  [PASS] the destination's own OLD value (0x0F) at the extension-word-given address is read, ORed with D1 (0xF0), and the RESULT (0xFF) written back to that SAME effective address
+  [PASS] the destination's own OLD value (0x0F) at the extension-word-given address is read, ORed with D1's low byte (0xF0), and the RESULT (0xFF) written back to that SAME address
+  [PASS] the destination's own OLD value (0x0F0F) at the extension-word-given address is read, ORed with D1's low word (0xF0F0), and the RESULT (0xFFFF) written back to that SAME address
+  [PASS] the destination's own OLD value (0x0F) at the address-word-given address is read, ORed with D1 (0xF0), and the RESULT (0xFF) written back to that SAME effective address
+  [PASS] the destination's own OLD value (0x0F) at the address-word-given address is read, ORed with D1's low byte (0xF0), and the RESULT (0xFF) written back to that SAME address
+  [PASS] the destination's own OLD value (0x0F0F) at the address-word-given address is read, ORed with D1's low word (0x0000), and the RESULT (0x0F0F) written back to that SAME address
+=== RESULT: ALL CHECKS PASSED ===
+  [PASS] the destination's own OLD value (0xFFFF0000) at A0+8 is read, XORed with D1 (0xFF00FF00), and the RESULT written back to that SAME effective address
+  [PASS] the destination's own OLD value (0x0F) at the three-term-sum effective address is read, XORed with D1 (0xFF), and the RESULT (0xF0) written back to that SAME address
+  [PASS] the destination's own OLD value (0x0F) at the three-term-sum effective address is read, XORed with D1's low byte (0xFF), and the RESULT (0xF0) written back to that SAME address
+  [PASS] the destination's own OLD value is read, XORed with D1's low word, and the RESULT written back
+  [PASS] the destination's own OLD value (0x0F) at the extension-word-given address is read, XORed with D1 (0xFF), and the RESULT (0xF0) written back to that SAME effective address
+  [PASS] the destination's own OLD value (0x0F) at the extension-word-given address is read, XORed with D1's low byte (0xFF), and the RESULT (0xF0) written back to that SAME address
+  [PASS] the destination's own OLD value is read, XORed with D1's low word, and the RESULT written back
+  [PASS] the destination's own OLD value (0x0F) at the address-word-given address is read, XORed with D1 (0xFF), and the RESULT (0xF0) written back to that SAME effective address
+  [PASS] the destination's own OLD value (0x0F) at the address-word-given address is read, XORed with D1's low byte (0xFF), and the RESULT (0xF0) written back to that SAME address
+  [PASS] the destination's own OLD value is read, XORed with D1's low word, and the RESULT written back
+=== RESULT: ALL CHECKS PASSED ===
+=== RESULT: ALL CHECKS PASSED ===
+=== RESULT: ALL CHECKS PASSED ===
+=== RESULT: ALL CHECKS PASSED ===
+=== RESULT: ALL CHECKS PASSED ===
+=== RESULT: ALL CHECKS PASSED ===
+=== RESULT: ALL CHECKS PASSED ===
+=== RESULT: ALL CHECKS PASSED ===
+=== RESULT: ALL CHECKS PASSED ===
+=== RESULT: ALL CHECKS PASSED ===
+=== RESULT: ALL CHECKS PASSED ===
+=== RESULT: ALL CHECKS PASSED ===
+=== RESULT: ALL CHECKS PASSED ===
+=== RESULT: ALL CHECKS PASSED ===
+=== RESULT: ALL CHECKS PASSED ===
+=== RESULT: ALL CHECKS PASSED ===
+=== RESULT: ALL CHECKS PASSED ===
+=== RESULT: ALL CHECKS PASSED ===
+=== RESULT: ALL CHECKS PASSED ===
+=== RESULT: ALL CHECKS PASSED ===
+=== RESULT: ALL CHECKS PASSED ===
+=== RESULT: ALL CHECKS PASSED ===
+=== RESULT: ALL CHECKS PASSED ===
+=== RESULT: ALL CHECKS PASSED ===
+=== RESULT: ALL CHECKS PASSED ===
+=== RESULT: ALL CHECKS PASSED ===
+=== RESULT: ALL CHECKS PASSED ===
+=== RESULT: ALL CHECKS PASSED ===
+=== RESULT: ALL CHECKS PASSED ===
+=== RESULT: ALL CHECKS PASSED ===
+=== RESULT: ALL CHECKS PASSED ===
+=== RESULT: ALL CHECKS PASSED ===
+=== RESULT: ALL CHECKS PASSED ===
+=== RESULT: ALL CHECKS PASSED ===
+=== RESULT: ALL CHECKS PASSED ===
+=== RESULT: ALL CHECKS PASSED ===
+=== RESULT: ALL CHECKS PASSED ===
+=== RESULT: ALL CHECKS PASSED ===
+=== RESULT: ALL CHECKS PASSED ===
+=== RESULT: ALL CHECKS PASSED ===
+=== RESULT: ALL CHECKS PASSED ===
+=== RESULT: ALL CHECKS PASSED ===
+=== RESULT: ALL CHECKS PASSED ===
+=== RESULT: ALL CHECKS PASSED ===
+=== RESULT: ALL CHECKS PASSED ===
+=== RESULT: ALL CHECKS PASSED ===
+=== RESULT: ALL CHECKS PASSED ===
+=== RESULT: ALL CHECKS PASSED ===
+=== RESULT: ALL CHECKS PASSED ===
+=== RESULT: ALL CHECKS PASSED ===
+=== RESULT: ALL CHECKS PASSED ===
+=== RESULT: ALL CHECKS PASSED ===
+=== RESULT: ALL CHECKS PASSED ===
+=== RESULT: ALL CHECKS PASSED ===
+=== RESULT: ALL CHECKS PASSED ===
+=== RESULT: ALL CHECKS PASSED ===
+=== RESULT: ALL CHECKS PASSED ===
+=== RESULT: ALL CHECKS PASSED ===
+=== RESULT: ALL CHECKS PASSED ===
+=== RESULT: ALL CHECKS PASSED ===
+=== RESULT: ALL CHECKS PASSED ===
+=== RESULT: ALL CHECKS PASSED ===
+=== RESULT: ALL CHECKS PASSED ===
+=== RESULT: ALL CHECKS PASSED ===
+=== RESULT: ALL CHECKS PASSED ===
+=== RESULT: ALL CHECKS PASSED ===
+=== RESULT: ALL CHECKS PASSED ===
+=== RESULT: ALL CHECKS PASSED ===
+=== RESULT: ALL CHECKS PASSED ===
+=== RESULT: ALL CHECKS PASSED ===
+=== RESULT: ALL CHECKS PASSED ===
+=== RESULT: ALL CHECKS PASSED ===
+=== RESULT: ALL CHECKS PASSED ===
+=== RESULT: ALL CHECKS PASSED ===
+=== RESULT: ALL CHECKS PASSED ===
+=== RESULT: ALL CHECKS PASSED ===
+=== RESULT: ALL CHECKS PASSED ===
+=== RESULT: ALL CHECKS PASSED ===
+=== RESULT: ALL CHECKS PASSED ===
+=== RESULT: ALL CHECKS PASSED ===
+=== RESULT: ALL CHECKS PASSED ===
+=== RESULT: ALL CHECKS PASSED ===
+=== RESULT: ALL CHECKS PASSED ===
+=== RESULT: ALL CHECKS PASSED ===
+=== RESULT: ALL CHECKS PASSED ===
+=== RESULT: ALL CHECKS PASSED ===
+=== RESULT: ALL CHECKS PASSED ===
+=== RESULT: ALL CHECKS PASSED ===
+=== RESULT: ALL CHECKS PASSED ===
+=== RESULT: ALL CHECKS PASSED ===
+=== RESULT: ALL CHECKS PASSED ===
+=== RESULT: ALL CHECKS PASSED ===
+=== RESULT: ALL CHECKS PASSED ===
+=== RESULT: ALL CHECKS PASSED ===
+=== RESULT: ALL CHECKS PASSED ===
+=== RESULT: ALL CHECKS PASSED ===
+=== RESULT: ALL CHECKS PASSED ===
+=== RESULT: ALL CHECKS PASSED ===
+=== RESULT: ALL CHECKS PASSED ===
+=== RESULT: ALL CHECKS PASSED ===
+=== RESULT: ALL CHECKS PASSED ===
+=== RESULT: ALL CHECKS PASSED ===
+  [PASS] *** and the tick presented nothing: R0353's sentence "no source drives ipl" is retired - INTENA/INTREQ drive it now - but the RESULT is the same on a machine whose Paula has not been programmed, because an empty
+=== RESULT: ALL CHECKS PASSED ===
+=== RESULT: ALL CHECKS PASSED ===
+=== RESULT: ALL CHECKS PASSED ===
+=== RESULT: ALL CHECKS PASSED ===
+=== RESULT: ALL CHECKS PASSED ===
+=== RESULT: ALL CHECKS PASSED ===
+=== RESULT: ALL CHECKS PASSED ===
+  [PASS] every ADR-0038 D1 field is ZERO after am_machine_reset - the four sprite arrays and both 912-entry presence buffers. am_chipset_reset may not memset the struct, so each is assigned by name; tests/check_denise_st
+=== RESULT: ALL CHECKS PASSED ===
+=== RESULT: ALL CHECKS PASSED ===
+=== RESULT: ALL CHECKS PASSED ===
+=== RESULT: ALL CHECKS PASSED ===
+=== RESULT: ALL CHECKS PASSED ===
+=== RESULT: ALL CHECKS PASSED ===
+=== RESULT: ALL CHECKS PASSED ===
+=== RESULT: ALL CHECKS PASSED ===
+=== RESULT: ALL CHECKS PASSED ===
+RESULT: ALL CHECKS PASSED
+RESULT: ALL CHECKS PASSED
+=== RESULT: ALL CHECKS PASSED ===
+=== R0541 T-WAKE-LAT: the wake protocol's latency (2,000 rounds, one store a millisecond; threshold 550 ns, N-4) ===
+  real                 p50      84 ns  p90     416 ns
+T-WAKE-LAT: 0 failure(s)
+=== R0542 check_cores_options.sh: the cores options, the thirteen refusals and the matrix C, H, W, K (ADR-0081 D6) ===
+check_cores_options: 45 configurations, every one as declared
+  [PASS] identity: check_cores_options.sh on the tree as it is
+Running R0543 the cores default flip - CD1-CD7: the computed default, the 32-configuration matrix, the built default, the boot-image bound, the registration, the closed-world rule, ADR-0082...
+  [PASS] CD1: the file is the pre-R0543 blob (9aa01d47) plus R0543's and R0546's pinned declared patches and nothing else; the hunk holds the 16 terms in order, the variable OFF before the if, the option on ${_aminds_cor
+  [PASS] CD2: 54 configurations (32 + the stale-directory row + R0546's 21 flip-core rows) configured as declared: the same seven refused with the same messages, nine ON (the shipped configuration in four spellings and H
+  [PASS] CD3: a Kickstart configure with no cores option and built: the cache holds AMINDS_SMP_CORES:BOOL=ON, the configure line reads R0542 cores: ON, kernel8.img (919784 bytes) holds ' smp-cores=on' and none of ' cores
+  [PASS] CD6: tools/check_rpi4_boot_image.sh passes on the shipped image C (.bss is 9075160 bytes (g_machine 5060736; bound [5060736, 11963312) ) - the machine instance and the dispatch index are linked) and on the OFF i
+  [PASS] CD4: main.c holds the _Static_asserts of 5060736u (cores) and 1486032u (OFF) and the boot-image check derives its .bss bound from nm -S (lower max(1,400,000, g_machine), upper 8,388,608 + g_machine - 1,486,032)
+  [PASS] CD5: check_cores_default.sh, the identity script (registered DISABLED, it builds twelve images and reads the ROM, as R0539's), the runner, the 7d mutants and the rule script with its second reader's self-test ar
+  [PASS] CD7: 23 AMINDS_* configuration inputs: the 16 terms of the condition read from it, the 7 exempt (AMINDS_DISK_IMAGE, AMINDS_FLIP_CORE, AMINDS_FLIP_CUT, AMINDS_IMAGE_NAME, AMINDS_SMP_CORES, AMINDS_SUBSTRATE_PROBE_
+  [KILLED]   CD1-drop-NOT_AMINDS_SUBSTRATE_PROBE term dropped: NOT AMINDS_SUBSTRATE_PROBE: failed {'cd': ['CD1']}   CD2: equivalent mutant, the matrix is identical row for row (PASS) - stated, not killed there
+  [KILLED]   CD1-drop-NOT_AMINDS_ENGINE_PROFILE term dropped: NOT AMINDS_ENGINE_PROFILE: failed {'cd': ['CD1']}   CD2: equivalent mutant, the matrix is identical row for row (PASS) - stated, not killed there
+  [KILLED]   CD1-drop-NOT_AMINDS_CORES_FORCE_WAIT term dropped: NOT AMINDS_CORES_FORCE_WAIT: failed {'cd': ['CD1']}   CD2: equivalent mutant, the matrix is identical row for row (PASS) - stated, not killed there
+=== RESULT: ALL CHECKS PASSED ===
+# the lines printing [FAIL]:
+44586:  [info] broken scan: the filter removed / `exit 0` / `cat` / without the operand alternative -> '[FAIL] the FP/SIMD scan is broken', never the scan's PASS
+45438:  [KILLED] mutant 7 ordering variant ldar                     T-WAKE-LAT   [FAIL] ldar-arms-nothing: p90 1375 ns not below the threshold
+45439:  [KILLED] mutant 7 ordering variant other                    T-WAKE-LAT   [FAIL] other-word: p90 1375 ns not below the threshold
+45541:  [KILLED] H1 the hold removed:   [FAIL] (4a) the hold ran and filled the queue: 0 holds, 0 ended at a full queue
+45543:  [KILLED] H2 the hold's time bound removed (the quiet rule and the cap):   [FAIL] (5a) under the host deadline hook no wait stalled (stall name 2, wait=merge)
+45545:  [KILLED] H3 the moved test removed:   [FAIL] (4b) every hold began with pub moved since the previous iteration and at a lag of at least 4 (D19.1): 4388 began unmoved, 0 below the trigger (want
+45555:  [KILLED] W1 depth 256 on the W image (the define removed):   [FAIL] W (forced-wait; R0542 A1: depth 32): rc 0; banner 'R0460 image name: r0542-opts [layout=default kickstart=yes music=on stage
+45556:  [KILLED] W2 the W banner token removed:   [FAIL] W (forced-wait; R0542 A1: depth 32): rc 0; banner 'R0460 image name: r0542-opts [layout=default kickstart=yes music=on stages=off smp=on smp-co
+45557:  [KILLED] R1 the rule script's old-W-image refusal removed:   [FAIL] selftest: A1: an old W image as boot 3 (its banner lacks cores-depth=32) -> (a) PASS, (b) PASS, (c) PASS [the verdict reads 
+45558:  [KILLED] R2 the second reader's old-W-image refusal removed:   [FAIL] selftest: A1: an old W image as boot 3 (its banner lacks cores-depth=32) -> (a) FAIL, (b) FAIL, (c) FAIL [the verdict read
+45559:  [KILLED] R3 the grammar's token rule removed:   [FAIL] selftest: A1: cores-depth=32 in an H banner fails - got: a pass
+45672:  [KILLED] R1 one wrong colour word in the board's input:   [FAIL] field 3: [BF] 3 be6b2555694c660d 67 - exporter f55d16f90852e79d 67, check dbc369097f2a3cb9 (the text's dbc369097f2a3cb9)
+45673:  [KILLED] R2 the check off by one byte (damaged by step 6's rule):   [FAIL] field 0: [BF] 0 6b762617f27ccb58 40 - exporter 6b762617f27ccb58 40, check 124c87fc7da1b5e1 (the text's 124c87fc7da1b5
+45679:  [KILLED] R3 the vpos rule dropped (test_bf_routine):   [FAIL] field 0: [BF] 0 5ada66338a64f2a4 40 - exporter 6b762617f27ccb58 40, check 29bb8f5d215df494 (the text's 29bb8f5d215df494)
+45847:  [KILLED] 1 the print interval counted (the taint read at the interval's start):   [FAIL] T1: after the print, the print's interval and the 31 after are not counted: 40 intervals, n = 9 (want 8
+45848:  [KILLED] 2 lines summed over all intervals:   [FAIL] T2: lines, cyc and ticks add the 8 counted intervals only (12480 2496000 89136)
+45849:  [KILLED] 3 the first interval counted:   [FAIL] T1: the first interval is not counted: 41 reads, n = 41 (want 40)
+45850:  [KILLED] 4 the class attributed after the switch:   [FAIL] T3: the class that ends is charged: T_P = 37440000/24960, T_S = 37440000/24960 (want exactly 1,000 and 2,000 a line)
+45851:  [KILLED] 5 the taint tested after the decrement:   [FAIL] T1: after the print, the print's interval and the 31 after are not counted: 40 intervals, n = 9 (want 8)
+45852:  [KILLED] 6 lag as an unguarded unsigned subtraction:   [FAIL] T4: pub 5 < replayed_serial 10: lag 18446744073709551566/18446744073709551611 (want 0/0, never 2^64 - 5)
