@@ -1,6 +1,8 @@
 # Cosa serve da Francesco — 2026-10-16
 
-**Una seduta in attesa: R0546, seduta (b) — il kernel finale del "flip core", quando vuoi, circa 45 minuti.** Tre avvii F (giudichi tu il tearing), tre avvii S di controllo, due avvii H (l'Oracolo sulla scheda), uno facoltativo G. È anche l'accettazione del milestone *Components on Cores*. Il foglio qui sotto è la copia di `releases/R0546_Flip_Core/docs/run_sheet_b.md` del ramo `r0546-gate3` (commit `c2c63c1e`).
+**Nessuna seduta in attesa (2026-10-16, sera): la seduta (b) di R0546 si è FERMATA al primo avvio** (il kernel F si blocca a `t=75`, anche su *Capricorn One*): è uno STOP con un risultato, non si ripete; aspetto la tua decisione sulla diagnosi. Il foglio qui sotto resta come storia.
+
+*(Era)* **Una seduta in attesa: R0546, seduta (b) — il kernel finale del "flip core", quando vuoi, circa 45 minuti.** Tre avvii F (giudichi tu il tearing), tre avvii S di controllo, due avvii H (l'Oracolo sulla scheda), uno facoltativo G. È anche l'accettazione del milestone *Components on Cores*. Il foglio qui sotto è la copia di `releases/R0546_Flip_Core/docs/run_sheet_b.md` del ramo `r0546-gate3` (commit `c2c63c1e`).
 
 ## R0546, seduta (b)
 
