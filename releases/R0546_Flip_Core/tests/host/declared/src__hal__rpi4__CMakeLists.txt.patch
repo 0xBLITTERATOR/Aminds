@@ -1,23 +1,27 @@
 diff --git a/src/hal/rpi4/CMakeLists.txt b/src/hal/rpi4/CMakeLists.txt
-index 4dc240da..ab456cee 100644
+index 4dc240da..71c4df8b 100644
 --- a/src/hal/rpi4/CMakeLists.txt
 +++ b/src/hal/rpi4/CMakeLists.txt
-@@ -271,6 +271,9 @@ message(STATUS "R0536 barrier instrument: ${AMINDS_SMP_BARRIER}")
+@@ -271,6 +271,12 @@ message(STATUS "R0536 barrier instrument: ${AMINDS_SMP_BARRIER}")
  # that block. The images (ADR-0081 D6.4): C = SMP_CORES + ROM (built and scanned, not sat); H = BOARD_HASH + SMP_CORES (sitting (b) boots
  # 1-2); W = H + CORES_FORCE_WAIT (boots 3-4); K = SMP_CORES + CORES_K (sitting (c), R0542 Part B).
  # ------------------------------------------------------------------
++# R0546 Gate 4 finding B1-HANG, option A (Francesco, 2026-10-16, "1": the first option of the finding's section 8): the sixteenth term, NOT
++# AMINDS_FLIP_DIAG - a diagnostic kernel is never the shipped configuration (its recipes type -DAMINDS_SMP_CORES=ON); OFF, its default, computes
++# what the condition computed before. The option is below the flip core's three.
 +# R0546 (ADR-0084, RATIFIED by Francesco 2026-10-15, "R0546 A-Q1 sì a tutti i gruppi; A-Q4 b; A-Q5 b; A-Q6 b"), D8.5 and Amends row 9: the fifteenth term of the condition below, NOT AMINDS_FLIP_CAL - the
 +# calibration image (no machine, refused with the ROM) is a deny term of this default (rule CD7, ADR-0082 D1.6); with the option OFF, its default,
 +# the condition computes what it computed before, so every image is what it was.
  # R0543 (ADR-0082 D1, D2, RATIFIED by Francesco 2026-10-13 ("R0543: S1 a; S2 b; S3 sì; S4 MonkIsla_orig; S5 sì in blocco.")) - THE DEFAULT IS COMPUTED, ONCE, AT THE OPTION'S FIRST CONFIGURE:
  # ON only for the shipped configuration (the Kickstart image with the substrate on and none of the research, instrument or bench options
  # below), OFF for every other, so that every image but the shipped one, and every refusal, is what it was. -DAMINDS_SMP_CORES=OFF is the
-@@ -279,13 +282,21 @@ set(_aminds_cores_default OFF)
+@@ -279,13 +285,30 @@ set(_aminds_cores_default OFF)
  if(AMINDS_SMP AND AMINDS_KICKSTART_ROM AND AMINDS_LAYOUT STREQUAL "default"
     AND NOT AMINDS_SMP_BARRIER AND NOT AMINDS_SMP_FAULT_TEST AND NOT AMINDS_SUBSTRATE_PROBE AND NOT AMINDS_ENGINE_PROFILE
     AND NOT AMINDS_VSYNC_ALIGN AND NOT AMINDS_BOARD_HASH AND NOT AMINDS_CORES_K AND NOT AMINDS_CORES_FORCE_WAIT
 -   AND NOT AMINDS_NO_MUSIC AND NOT AMINDS_BRINGUP_STAGES AND NOT AMINDS_VSYNC_PROBE)
-+   AND NOT AMINDS_NO_MUSIC AND NOT AMINDS_BRINGUP_STAGES AND NOT AMINDS_VSYNC_PROBE AND NOT AMINDS_FLIP_CAL)
++   AND NOT AMINDS_NO_MUSIC AND NOT AMINDS_BRINGUP_STAGES AND NOT AMINDS_VSYNC_PROBE AND NOT AMINDS_FLIP_CAL
++   AND NOT AMINDS_FLIP_DIAG)
      set(_aminds_cores_default ON)
  endif()
  option(AMINDS_SMP_CORES "R0542 (ADR-0081 D6), default ON for the shipped configuration since R0543 (ADR-0082 D1): Denise's replay on core 1 - the machine built with AM_CORES, core 1 running the worker (needs AMINDS_SMP and AMINDS_KICKSTART_ROM; -DAMINDS_SMP_CORES=OFF = the pre-R0543 image, byte for byte)" ${_aminds_cores_default})
@@ -31,11 +35,19 @@ index 4dc240da..ab456cee 100644
 +option(AMINDS_FLIP_CORE "R0546 (ADR-0084 D1, D3, D4): the flip worker on core 2, the cells, the N buffers and core 0's publication (AM_CORES_FLIP; needs AMINDS_SMP and AMINDS_SMP_CORES or AMINDS_FLIP_CAL; OFF through Gate 3)" OFF)
 +option(AMINDS_FLIP_CUT "R0546 (ADR-0084 D6): the buffer switch at the field marker (AM_CORES_FLIP_CUT; needs AMINDS_FLIP_CORE and AMINDS_KICKSTART_ROM; OFF through Gate 3)" OFF)
 +option(AMINDS_FLIP_CAL "R0546 (ADR-0084 D9): the calibration image of sitting (a) - no machine (AM_CORES_FLIP_CAL; needs AMINDS_FLIP_CORE; refused with AMINDS_KICKSTART_ROM, AMINDS_SMP_CORES, AMINDS_BOARD_HASH)" OFF)
++# R0546 Gate 4 finding B1-HANG (docs/gate4_finding_b1_hang.md), option A, chosen by Francesco 2026-10-16 ("1", read as option A, the first of section
++# 8's list) - THE DIAGNOSTIC KERNELS, A RESEARCH-ONLY INPUT, NEVER A PRODUCT. OFF (the default, and the value of the shipped recipe and of every other
++# recipe) compiles nothing. D1: H_guard = 12,000 us (M's value, AM_FC_CAL_H_GUARD_US) in place of annotation A-1's 1,000 us; D2: D1 and phi = 0 in
++# place of A-1's -4,907 us (the run sheet's third kernel is D2 with -DAMINDS_FLIP_CUT=OFF). Outside ADR-0084's numbers BY DESIGN, as the diagnosis of
++# a stop; nothing is judged on these kernels (releases/R0546_Flip_Core/docs/gate4_diag_kernels.md). The sixteenth deny term of the cores default
++# above; refusals (21) below; the banner token flip-diag=D1|D2; the definitions AM_CORES_FLIP_DIAG_HG12 and AM_CORES_FLIP_DIAG_PHI0 (smp_flip_ctx.h).
++set(AMINDS_FLIP_DIAG OFF CACHE STRING "R0546 B1-HANG option A: DIAGNOSTIC kernels only - OFF (default), D1 (H_guard 12 ms), D2 (D1 and phi 0); needs AMINDS_FLIP_CORE with AMINDS_SMP_CORES; never a product")
++set_property(CACHE AMINDS_FLIP_DIAG PROPERTY STRINGS OFF D1 D2)
 +
  # R0510-B: the vblank-aligned deferred flip. WITHDRAWN AS DEFAULT after the
  # 2026-10-02 sitting (release document: every resync waited a whole period,
  # flips late by up to a field across long machine steps, ratio 98, audio lead
-@@ -371,6 +382,16 @@ if(AMINDS_SMP)
+@@ -371,6 +394,19 @@ if(AMINDS_SMP)
              string(APPEND _img_cfg " cores-depth=32")
          endif()
      endif()
@@ -49,10 +61,13 @@ index 4dc240da..ab456cee 100644
 +    if(AMINDS_FLIP_CAL)
 +        string(APPEND _img_cfg " flip-cal=on")
 +    endif()
++    if(AMINDS_FLIP_DIAG)
++        string(APPEND _img_cfg " flip-diag=${AMINDS_FLIP_DIAG}")   # R0546 B1-HANG option A: the diagnostic kernel says which one it is
++    endif()
  endif()
  if(NOT AMINDS_IMAGE_NAME)
      set(AMINDS_IMAGE_NAME "unnamed-build")
-@@ -640,6 +661,80 @@ endif()
+@@ -640,6 +676,99 @@ endif()
  if(AMINDS_SMP_CORES AND AMINDS_VSYNC_ALIGN)                                    # (13)
      message(FATAL_ERROR "R0542: AMINDS_SMP_CORES=ON with AMINDS_VSYNC_ALIGN=ON is refused - a deferred flip on core 0 in an image whose class timing, hash or instrument is the thing sat; a combination nobody sits is not offered. Type -DAMINDS_VSYNC_ALIGN=OFF.")
  endif()
@@ -115,6 +130,15 @@ index 4dc240da..ab456cee 100644
 +if(AMINDS_FLIP_CAL AND AMINDS_BOARD_HASH)                                       # (20)
 +    message(FATAL_ERROR "R0546: AMINDS_FLIP_CAL=ON with AMINDS_BOARD_HASH=ON is refused - the calibration image has no machine to hash (ADR-0084 D9.1). Type -DAMINDS_BOARD_HASH=OFF.")
 +endif()
++if(NOT AMINDS_FLIP_DIAG MATCHES "^(OFF|D1|D2)$")                               # (21)
++    message(FATAL_ERROR "R0546: AMINDS_FLIP_DIAG=${AMINDS_FLIP_DIAG} is refused - the diagnostic kernels of finding B1-HANG are OFF, D1 or D2. Type -DAMINDS_FLIP_DIAG=OFF (or leave it out).")
++endif()
++if(AMINDS_FLIP_DIAG AND NOT AMINDS_FLIP_CORE)                                   # (21)
++    message(FATAL_ERROR "R0546: AMINDS_FLIP_DIAG=${AMINDS_FLIP_DIAG} needs AMINDS_FLIP_CORE=ON - a diagnostic kernel changes the flip core's numbers (finding B1-HANG, option A). Type -DAMINDS_FLIP_CORE=ON -DAMINDS_SMP_CORES=ON.")
++endif()
++if(AMINDS_FLIP_DIAG AND AMINDS_FLIP_CAL)                                        # (21)
++    message(FATAL_ERROR "R0546: AMINDS_FLIP_DIAG=${AMINDS_FLIP_DIAG} with AMINDS_FLIP_CAL=ON is refused - the diagnostic kernels are the F kernel's code with a number changed, not the calibration image. Type -DAMINDS_FLIP_CAL=OFF.")
++endif()
 +if(AMINDS_FLIP_CORE)
 +    # R0546 (ADR-0084 D8.1): AM_CORES_FLIP on every unit of a flip-core image (the worker, the cells, core 0's side under #ifdef); the
 +    # calibration image also AM_CORES_FLIP_CAL (D9.1). No OFF image defines either.
@@ -128,12 +152,22 @@ index 4dc240da..ab456cee 100644
 +    if(AMINDS_FLIP_CUT)
 +        add_compile_definitions(AM_CORES_FLIP_CUT=1)
 +    endif()
++    # R0546 B1-HANG option A: the diagnostic kernels' definitions (smp_flip_ctx.h); refusals (21) above
++    if(AMINDS_FLIP_DIAG STREQUAL "D1" OR AMINDS_FLIP_DIAG STREQUAL "D2")
++        add_compile_definitions(AM_CORES_FLIP_DIAG_HG12=1)
++    endif()
++    if(AMINDS_FLIP_DIAG STREQUAL "D2")
++        add_compile_definitions(AM_CORES_FLIP_DIAG_PHI0=1)
++    endif()
 +endif()
 +message(STATUS "R0546 flip: ${AMINDS_FLIP_CORE}, cut: ${AMINDS_FLIP_CUT}, cal: ${AMINDS_FLIP_CAL}")
++if(AMINDS_FLIP_DIAG)
++    message(STATUS "R0546 flip diag: ${AMINDS_FLIP_DIAG} (a DIAGNOSTIC kernel of finding B1-HANG, not a product)")
++endif()
  if(AMINDS_SMP_CORES)
      # R0542 (ADR-0081 D6.1, D3.2; ADR-0080 D5.3): AM_CORES on every unit (the machine is the cores machine, 5,060,736 bytes), and
      # -mno-outline-atomics on every compile and on the link line, so that no C11 atomic becomes a call to an __aarch64_* helper the -nostdlib
-@@ -811,6 +906,21 @@ if(AMINDS_SMP_CORES)
+@@ -811,6 +940,21 @@ if(AMINDS_SMP_CORES)
      else()
          target_sources(aminds_rpi4_boot PRIVATE smp_den_worker_main.c)
      endif()

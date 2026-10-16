@@ -129,7 +129,10 @@ def undo_r0543(root, rel, data):
 R0546_DECLARED = {   # R0546 (ADR-0084 D16.2): rel path -> sha256 of releases/R0546_Flip_Core/tests/host/declared/<rel with / as __>.patch
     # [R0546 Gate 3 part B (B2, the cut): the patch is re-cut against 62c53946 with part A's placeholder refusal removed and AM_CORES_FLIP_CUT
     #  defined; the pin moves with it. Was part A's d23b2751e421082fed4a0b315dbf6791996fbd57ed47aa4923a505bcedee4a7f. The freeze re-cuts it again (D8.5).]
-    "src/hal/rpi4/CMakeLists.txt": "8f351d3eb06914809ede2bc5f4f2b7ef42df24d8cc1b64250564585bb7a7d510",
+    # [R0546 Gate 4 finding B1-HANG, option A (Francesco, 2026-10-16, "1"): the patch is re-cut against 62c53946 with the diagnostic kernels'
+    #  research-only input AMINDS_FLIP_DIAG (the sixteenth deny term, refusals (21), the banner token, two definitions); the pin moves with it.
+    #  Was part B's 8f351d3eb06914809ede2bc5f4f2b7ef42df24d8cc1b64250564585bb7a7d510.]
+    "src/hal/rpi4/CMakeLists.txt": "077afb1eddc150a7762f654ea922cbb373e19865be5162364fcc777b9854e552",
 }
 
 
