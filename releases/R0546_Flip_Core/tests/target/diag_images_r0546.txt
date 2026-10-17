@@ -1,4 +1,4 @@
-# R0546 diagnostic kernels (finding B1-HANG, option A; NOT product images) from 4da8513d8fcb933b6f026556fb60d9bfedbe76ab; built 2026-10-17T15:50:53Z
+# R0546 diagnostic kernels (finding B1-HANG, option A; NOT product images) from 5a68df513015e5fbb05919a9cd942a0c5a3ce134; built 2026-10-17T17:57:51Z
 # kernel directory image-name disk kernel8.img-bytes kernel8.img-sha256 elf-bytes elf-sha256
 D1 build-r0546-diag-d1 r0546-diag-d1 "State of the Art (Spaceballs).adf" 933052 19737315bb3a8d3668c79ccc89523f224d6873d69ce56e42f066305a5cf35e1a 1076296 9aa5f7a056943d99f2e616b00bd8f1a9150ca9cad720e40ec72882b20c34c165
 D2 build-r0546-diag-d2 r0546-diag-d2 "State of the Art (Spaceballs).adf" 933052 0201d76bf15fa7881f1d8deebeccf36099b820f0fb5a3cf33ba7408670bf12ab 1076296 45f6277e28eba220c859b6a5ca941588b6bfe2ec5b71a0550ea46a8ae98a7660
@@ -8,3 +8,5 @@ D5 build-r0546-diag-d5 r0546-diag-d5 "State of the Art (Spaceballs).adf" 933052 
 D6 build-r0546-diag-d6 r0546-diag-d6 "State of the Art (Spaceballs).adf" 933052 338b792ff2b8c6b74d830af444484d0705d036b589095ae5303c959a8d60d607 1076536 d0e1aec1fb9a77da245dcb85b62cd74554aaa63fd7cd95d825a2ec598961fdb4
 D7 build-r0546-diag-d7 r0546-diag-d7 "State of the Art (Spaceballs).adf" 933052 a31280f72a657453ab3fc4e699c5126b2f3d8dc7b7d44e99915fd913feb7499f 1077776 155a13fc2e4db0a44b9cf1cd46951b98863d5475f4f9c9cce602f40a367c7dee
 D9 build-r0546-diag-d9 r0546-diag-d9 "State of the Art (Spaceballs).adf" 933052 d2aedf4c3dce3d8827b9fa56148369e1a03323714505db1e59ef02edbe4480f8 1076296 ac3f81ff0657c7d0096169ebc6739cb34f296b7f4e2747c6b21da6dcece270a8
+DA build-r0546-diag-da r0546-diag-da "State of the Art (Spaceballs).adf" 933052 e0f8adfd8e7b50dc5f87950e43209785b3e2a4d01f3e5e8fa3f160d20212e38f 1077912 84dc90b52bebefed94c4af7d0664b342565bba1a2fff9281fbbc2b02a6158d95
+DR build-r0546-diag-dr r0546-diag-dr "State of the Art (Spaceballs).adf" 933052 4a8411d3d5171f40d00b1a38311e6a22c71a88fbb7390323509611d011b38464 1077912 aad5dc921dc2c71c429359801b2519be6b4969a704d1b8da5be4713cec644349
