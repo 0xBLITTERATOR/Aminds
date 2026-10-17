@@ -1,0 +1,24 @@
+# host verify on a clean clone of acc0cd23 (git clone --no-hardlinks, detached, status clean; cmake -B build-verify -S . -DCMAKE_BUILD_TYPE=Release && cmake --build build-verify -j3 --target verify; TMPDIR in the scratch directory)
+# exit 0; lines 47110; [PASS] lines 32264; lines printing [FAIL] 20 (the mutant runners' quoted expected failures, the same 20 as ff610562's run, numbers and the earlier summary's truncation aside); last RESULT line:
+=== RESULT: ALL CHECKS PASSED ===
+# the 20 lines:
+  [info] broken scan: the filter removed / `exit 0` / `cat` / without the operand alternative -> '[FAIL] the FP/SIMD scan is broken', never the scan's PASS
+  [KILLED] mutant 7 ordering variant ldar                     T-WAKE-LAT   [FAIL] ldar-arms-nothing: p90 1333 ns not below the threshold
+  [KILLED] mutant 7 ordering variant other                    T-WAKE-LAT   [FAIL] other-word: p90 1333 ns not below the threshold
+  [KILLED] H1 the hold removed:   [FAIL] (4a) the hold ran and filled the queue: 0 holds, 0 ended at a full queue
+  [KILLED] H2 the hold's time bound removed (the quiet rule and the cap):   [FAIL] (5a) under the host deadline hook no wait stalled (stall name 2, wait=merge)
+  [KILLED] H3 the moved test removed:   [FAIL] (4b) every hold began with pub moved since the previous iteration and at a lag of at least 4 (D19.1): 4389 began unmoved, 0 below the trigger (want 0, 0); 4578 ended by the quiet rule
+  [KILLED] W1 depth 256 on the W image (the define removed):   [FAIL] W (forced-wait; R0542 A1: depth 32): rc 0; banner 'R0460 image name: r0542-opts [layout=default kickstart=yes music=on stages=off smp=on smp-cores=on cores-fw=on cores-depth=32 disk=Wb13_1.a
+  [KILLED] W2 the W banner token removed:   [FAIL] W (forced-wait; R0542 A1: depth 32): rc 0; banner 'R0460 image name: r0542-opts [layout=default kickstart=yes music=on stages=off smp=on smp-cores=on cores-fw=on disk=Wb13_1.adf]'; definition
+  [KILLED] R1 the rule script's old-W-image refusal removed:   [FAIL] selftest: A1: an old W image as boot 3 (its banner lacks cores-depth=32) -> (a) PASS, (b) PASS, (c) PASS [the verdict reads (c)]; the second reader FAIL (exit 1) - want {'a': 'FAIL', 'b': 'F
+  [KILLED] R2 the second reader's old-W-image refusal removed:   [FAIL] selftest: A1: an old W image as boot 3 (its banner lacks cores-depth=32) -> (a) FAIL, (b) FAIL, (c) FAIL [the verdict reads (c)]; the second reader PASS (exit 0)
+  [KILLED] R3 the grammar's token rule removed:   [FAIL] selftest: A1: cores-depth=32 in an H banner fails - got: a pass
+  [KILLED] R1 one wrong colour word in the board's input:   [FAIL] field 3: [BF] 3 be6b2555694c660d 67 - exporter f55d16f90852e79d 67, check dbc369097f2a3cb9 (the text's dbc369097f2a3cb9)
+  [KILLED] R2 the check off by one byte (damaged by step 6's rule):   [FAIL] field 0: [BF] 0 6b762617f27ccb58 40 - exporter 6b762617f27ccb58 40, check 124c87fc7da1b5e1 (the text's 124c87fc7da1b5e0)
+  [KILLED] R3 the vpos rule dropped (test_bf_routine):   [FAIL] field 0: [BF] 0 5ada66338a64f2a4 40 - exporter 6b762617f27ccb58 40, check 29bb8f5d215df494 (the text's 29bb8f5d215df494)
+  [KILLED] 1 the print interval counted (the taint read at the interval's start):   [FAIL] T1: after the print, the print's interval and the 31 after are not counted: 40 intervals, n = 9 (want 8)
+  [KILLED] 2 lines summed over all intervals:   [FAIL] T2: lines, cyc and ticks add the 8 counted intervals only (12480 2496000 89136)
+  [KILLED] 3 the first interval counted:   [FAIL] T1: the first interval is not counted: 41 reads, n = 41 (want 40)
+  [KILLED] 4 the class attributed after the switch:   [FAIL] T3: the class that ends is charged: T_P = 37440000/24960, T_S = 37440000/24960 (want exactly 1,000 and 2,000 a line)
+  [KILLED] 5 the taint tested after the decrement:   [FAIL] T1: after the print, the print's interval and the 31 after are not counted: 40 intervals, n = 9 (want 8)
+  [KILLED] 6 lag as an unguarded unsigned subtraction:   [FAIL] T4: pub 5 < replayed_serial 10: lag 18446744073709551566/18446744073709551611 (want 0/0, never 2^64 - 5)

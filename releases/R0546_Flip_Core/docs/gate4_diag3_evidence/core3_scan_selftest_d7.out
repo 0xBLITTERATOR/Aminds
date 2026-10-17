@@ -1,0 +1,8 @@
+  [PASS] selftest: the identity case passes every rule
+  [PASS] selftest: mutant 'a call to uart0_putc on core 3' fails C1
+  [PASS] selftest: mutant 'a store not on sp in fdw_dec' fails C2
+  [PASS] selftest: mutant 'a wfe on core 3' fails C3
+  [PASS] selftest: mutant 'an adrp of .bss' fails C4
+  [PASS] selftest: mutant 'a second branch to am_fdw_core3' fails C5
+  [PASS] selftest: mutant 'core 3's stack not set' fails C6
+  [PASS] selftest: mutant 'a recorder store elsewhere' fails C7

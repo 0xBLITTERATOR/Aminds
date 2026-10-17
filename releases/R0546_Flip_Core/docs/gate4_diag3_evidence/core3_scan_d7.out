@@ -1,0 +1,8 @@
+  [PASS] C1 core 3's chain is closed (am_fdw_core3, am_fdw_watch_main, fdw_* only)
+  [PASS] C2 core 3's stores: on sp, and one 32-bit store to the PL011's data register in fdw_putc
+  [PASS] C3 no msr/wfe/wfi/sev/cache/TLB/exception/indirect/exclusive/atomic instruction on core 3
+  [PASS] C4 core 3 addresses no data symbol (adrp only to .text.boot's page, its strings)
+  [PASS] C5 one way in: a b.eq in smp_idle after cmp x21, #0x3
+  [PASS] C6 core 3's stack is the area's page 1 (sp = 0x1000000 + 0x2000)
+  [PASS] C7 core 0's recorder writes the area and its own saves only; the 14 entries mov x16, #n; b
+  [INFO] core 3's chain: am_fdw_core3, am_fdw_watch_main, fdw_dec, fdw_entry, fdw_hex, fdw_lbl, fdw_mem, fdw_nl, fdw_putc, fdw_puts, fdw_sleep, fdw_tag

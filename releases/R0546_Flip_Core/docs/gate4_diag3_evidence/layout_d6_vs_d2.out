@@ -1,0 +1,8 @@
+data symbols (nm b, B, d, D): 86 in D2, 86 here; 0 differ in name, address or size
+sections .text/.rodata/.data/.bss: 0 differ (address; and size but for .text): []
+.rodata symbols (nm r, R): 86 in D2, 86 here; 0 differ: []
+  .text.boot D2 ('0x80000', '0xd8') here ('0x80000', '0xd8')
+  .text      D2 ('0x80800', '0x968e0') here ('0x80800', '0x968e0')
+  .rodata    D2 ('0x1170e0', '0x4cbd1') here ('0x1170e0', '0x4cbd1')
+  .data      D2 ('0x163cb4', '0x8') here ('0x163cb4', '0x8')
+  .bss       D2 ('0x164000', '0x8a9000') here ('0x164000', '0x8a9000')
