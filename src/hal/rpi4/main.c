@@ -1427,7 +1427,7 @@ static int fc_tr_live(void)
 }
 
 /* fb_on_frame, immediately before the call through the hook, with the two words it is about to use */
-void am_fc_diag_tr_hook_in(void (*h)(void *), void *x)
+__attribute__((noinline)) void am_fc_diag_tr_hook_in(void (*h)(void *), void *x)
 {
     if (!fc_tr_live()) return;
     if ((uintptr_t)h != g_fc_tr_h0 || (uintptr_t)x != g_fc_tr_x0) {
@@ -1438,7 +1438,7 @@ void am_fc_diag_tr_hook_in(void (*h)(void *), void *x)
 }
 
 /* fb_on_frame, immediately after the call through the hook */
-void am_fc_diag_tr_hook_out(void)
+__attribute__((noinline)) void am_fc_diag_tr_hook_out(void)
 {
     if (!g_fc_tr_on) return;
     uart0_puts("M\n");
@@ -2178,7 +2178,7 @@ static void ks_cut(void *ctx)
  * calls this DIRECTLY, with its own context (&g_fb, the context fc_start installs), instead of calling through g_fb.fc_cut_hook / fc_cut_ctx, which
  * it then never reads. It tests the finding's hypothesis (a), a wild jump through the hook, alone (docs/gate4_diag2_kernels.md).
  */
-void am_fc_diag_cut(void *ctx)
+__attribute__((noinline)) void am_fc_diag_cut(void *ctx)
 {
     ks_cut(ctx);
 }
