@@ -305,9 +305,12 @@ option(AMINDS_FLIP_CAL "R0546 (ADR-0084 D9): the calibration image of sitting (a
 # recipe) compiles nothing. D1: H_guard = 12,000 us (M's value, AM_FC_CAL_H_GUARD_US) in place of annotation A-1's 1,000 us; D2: D1 and phi = 0 in
 # place of A-1's -4,907 us (the run sheet's third kernel is D2 with -DAMINDS_FLIP_CUT=OFF). Outside ADR-0084's numbers BY DESIGN, as the diagnosis of
 # a stop; nothing is judged on these kernels (releases/R0546_Flip_Core/docs/gate4_diag_kernels.md). The sixteenth deny term of the cores default
-# above; refusals (21) below; the banner token flip-diag=D1|D2; the definitions AM_CORES_FLIP_DIAG_HG12 and AM_CORES_FLIP_DIAG_PHI0 (smp_flip_ctx.h).
-set(AMINDS_FLIP_DIAG OFF CACHE STRING "R0546 B1-HANG option A: DIAGNOSTIC kernels only - OFF (default), D1 (H_guard 12 ms), D2 (D1 and phi 0); needs AMINDS_FLIP_CORE with AMINDS_SMP_CORES; never a product")
-set_property(CACHE AMINDS_FLIP_DIAG PROPERTY STRINGS OFF D1 D2)
+# above; refusals (21) below; the banner token flip-diag=D1|D2 (D4|D5 below); the definitions AM_CORES_FLIP_DIAG_HG12 and AM_CORES_FLIP_DIAG_PHI0 (smp_flip_ctx.h).
+# The bisection's second round (2026-10-17, the cut implicated: docs/gate4_finding_b1_hang.md Addendum 1; docs/gate4_diag2_kernels.md), both D2 with
+# the cut and needing AMINDS_FLIP_CUT=ON: D4, D2 and a per-field trace of core 0's cut path on the console from field 3,700
+# (AM_CORES_FLIP_DIAG_TRACE, main.c); D5, D2 with ks_cut called directly by fb_on_frame instead of through the hook (AM_CORES_FLIP_DIAG_DIRECT).
+set(AMINDS_FLIP_DIAG OFF CACHE STRING "R0546 B1-HANG option A: DIAGNOSTIC kernels only - OFF (default), D1 (H_guard 12 ms), D2 (D1 and phi 0), D4 (D2 and the cut path's trace), D5 (D2 with ks_cut called directly); needs AMINDS_FLIP_CORE with AMINDS_SMP_CORES (D4, D5 also AMINDS_FLIP_CUT); never a product")
+set_property(CACHE AMINDS_FLIP_DIAG PROPERTY STRINGS OFF D1 D2 D4 D5)
 
 # R0510-B: the vblank-aligned deferred flip. WITHDRAWN AS DEFAULT after the
 # 2026-10-02 sitting (release document: every resync waited a whole period,
@@ -735,14 +738,17 @@ endif()
 if(AMINDS_FLIP_CAL AND AMINDS_BOARD_HASH)                                       # (20)
     message(FATAL_ERROR "R0546: AMINDS_FLIP_CAL=ON with AMINDS_BOARD_HASH=ON is refused - the calibration image has no machine to hash (ADR-0084 D9.1). Type -DAMINDS_BOARD_HASH=OFF.")
 endif()
-if(NOT AMINDS_FLIP_DIAG MATCHES "^(OFF|D1|D2)$")                               # (21)
-    message(FATAL_ERROR "R0546: AMINDS_FLIP_DIAG=${AMINDS_FLIP_DIAG} is refused - the diagnostic kernels of finding B1-HANG are OFF, D1 or D2. Type -DAMINDS_FLIP_DIAG=OFF (or leave it out).")
+if(NOT AMINDS_FLIP_DIAG MATCHES "^(OFF|D1|D2|D4|D5)$")                         # (21)
+    message(FATAL_ERROR "R0546: AMINDS_FLIP_DIAG=${AMINDS_FLIP_DIAG} is refused - the diagnostic kernels of finding B1-HANG are OFF, D1, D2, D4 or D5. Type -DAMINDS_FLIP_DIAG=OFF (or leave it out).")
 endif()
 if(AMINDS_FLIP_DIAG AND NOT AMINDS_FLIP_CORE)                                   # (21)
     message(FATAL_ERROR "R0546: AMINDS_FLIP_DIAG=${AMINDS_FLIP_DIAG} needs AMINDS_FLIP_CORE=ON - a diagnostic kernel changes the flip core's numbers (finding B1-HANG, option A). Type -DAMINDS_FLIP_CORE=ON -DAMINDS_SMP_CORES=ON.")
 endif()
 if(AMINDS_FLIP_DIAG AND AMINDS_FLIP_CAL)                                        # (21)
     message(FATAL_ERROR "R0546: AMINDS_FLIP_DIAG=${AMINDS_FLIP_DIAG} with AMINDS_FLIP_CAL=ON is refused - the diagnostic kernels are the F kernel's code with a number changed, not the calibration image. Type -DAMINDS_FLIP_CAL=OFF.")
+endif()
+if((AMINDS_FLIP_DIAG STREQUAL "D4" OR AMINDS_FLIP_DIAG STREQUAL "D5") AND NOT AMINDS_FLIP_CUT)   # (21)
+    message(FATAL_ERROR "R0546: AMINDS_FLIP_DIAG=${AMINDS_FLIP_DIAG} needs AMINDS_FLIP_CUT=ON - D4 traces and D5 calls the cut at the field marker (finding B1-HANG, option A). Type -DAMINDS_FLIP_CUT=ON.")
 endif()
 if(AMINDS_FLIP_CORE)
     # R0546 (ADR-0084 D8.1): AM_CORES_FLIP on every unit of a flip-core image (the worker, the cells, core 0's side under #ifdef); the
@@ -758,11 +764,17 @@ if(AMINDS_FLIP_CORE)
         add_compile_definitions(AM_CORES_FLIP_CUT=1)
     endif()
     # R0546 B1-HANG option A: the diagnostic kernels' definitions (smp_flip_ctx.h); refusals (21) above
-    if(AMINDS_FLIP_DIAG STREQUAL "D1" OR AMINDS_FLIP_DIAG STREQUAL "D2")
+    if(AMINDS_FLIP_DIAG STREQUAL "D1" OR AMINDS_FLIP_DIAG STREQUAL "D2" OR AMINDS_FLIP_DIAG STREQUAL "D4" OR AMINDS_FLIP_DIAG STREQUAL "D5")
         add_compile_definitions(AM_CORES_FLIP_DIAG_HG12=1)
     endif()
-    if(AMINDS_FLIP_DIAG STREQUAL "D2")
+    if(AMINDS_FLIP_DIAG STREQUAL "D2" OR AMINDS_FLIP_DIAG STREQUAL "D4" OR AMINDS_FLIP_DIAG STREQUAL "D5")
         add_compile_definitions(AM_CORES_FLIP_DIAG_PHI0=1)
+    endif()
+    if(AMINDS_FLIP_DIAG STREQUAL "D4")
+        add_compile_definitions(AM_CORES_FLIP_DIAG_TRACE=1)    # D4: the cut path's trace (main.c, am_fb_rpi4.c)
+    endif()
+    if(AMINDS_FLIP_DIAG STREQUAL "D5")
+        add_compile_definitions(AM_CORES_FLIP_DIAG_DIRECT=1)   # D5: ks_cut called directly by fb_on_frame
     endif()
 endif()
 message(STATUS "R0546 flip: ${AMINDS_FLIP_CORE}, cut: ${AMINDS_FLIP_CUT}, cal: ${AMINDS_FLIP_CAL}")

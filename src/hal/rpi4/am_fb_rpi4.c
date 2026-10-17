@@ -854,9 +854,27 @@ static void fb_on_frame(void *ctx)
         fb->fc_rows_after_marker[fb->fc.d] = 0u;
     }
 #ifdef AM_CORES_FLIP_CUT
-    if (fb != NULL && fb->fc_cut_hook != NULL) {
-        fb->fc_cut_hook(fb->fc_cut_ctx);
+#ifdef AM_CORES_FLIP_DIAG_DIRECT
+    /* R0546 B1-HANG, DIAGNOSTIC kernel D5 only: main.c's ks_cut called directly, with this function's own context (&g_fb, the one fc_start
+     * installs); fc_cut_hook and fc_cut_ctx are never read. ks_cut returns at once while the flip core is not started. */
+    if (fb != NULL) {
+        am_fc_diag_cut(fb);
     }
+#else
+    if (fb != NULL && fb->fc_cut_hook != NULL) {
+#ifdef AM_CORES_FLIP_DIAG_TRACE
+        /* R0546 B1-HANG, DIAGNOSTIC kernel D4 only: the two words read once, traced, then used for the call (main.c's trace) */
+        void (*h)(void *) = fb->fc_cut_hook;
+        void *x = fb->fc_cut_ctx;
+
+        am_fc_diag_tr_hook_in(h, x);
+        h(x);
+        am_fc_diag_tr_hook_out();
+#else
+        fb->fc_cut_hook(fb->fc_cut_ctx);
+#endif
+    }
+#endif
 #endif
 #endif
 }

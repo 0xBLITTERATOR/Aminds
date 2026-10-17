@@ -1355,6 +1355,114 @@ static void fc_field(void)
         }
     }
 }
+#ifdef AM_CORES_FLIP_DIAG_TRACE
+/*
+ * R0546 GATE 4 FINDING B1-HANG, OPTION A (Francesco, 2026-10-16: "1"), KERNEL D4 - THE TRACE. A DIAGNOSTIC kernel only, never a product: defined
+ * only by -DAMINDS_FLIP_DIAG=D4 (CMakeLists.txt, refusals (21)), which no shipped or other recipe sets; nothing is judged on it
+ * (releases/R0546_Flip_Core/docs/gate4_diag2_kernels.md, which also holds the byte budget). From machine field AM_FC_TR_FROM to the stop, core 0
+ * prints on its own console, and each print is FLUSHED (uart0_tx_flush: the transmit ring empty, every byte in the PL011's FIFO, which empties on
+ * its own) before core 0 goes on, so that the last bytes on the wire say where core 0 stopped:
+ *   per field, at the marker (fb_on_frame):    "[R0546 TR] m", ks_cut's 'k' and 'K', then "M\n"  (before the call through the hook, ks_cut's
+ *                                              entry and exit, after the call)
+ *   per field, at the governor's cut branch:   "[R0546 TR] g", 'p' and 'P', then "G\n"  (its entry, around am_fb_rpi4_fc_publish_closing, its
+ *                                              exit; fc_field runs between 'P' and 'G')
+ *   the full line "[R0546 TR] <w> f=<field> c=<CNTPCT high>:<low> h=<fc_cut_hook> x=<fc_cut_ctx> n=<nclosing> hd=<head> b=<back high>:<low>
+ *   d=<d>" (hex: CNTPCT, the two pointers, back): at the first traced field (w = S), at the governor's entry every tenth field (w = F), and at
+ *   the marker, before the call, whenever the hook or its context differs from the values recorded at S (w = H).
+ * Nothing here waits for core 2. The one wait is the UART's own, which feeds the audio FIFO through its TX-wait hook (R0453).
+ */
+#define AM_FC_TR_FROM 3700u
+static int g_fc_tr_on;
+static uintptr_t g_fc_tr_h0, g_fc_tr_x0;
+
+static void fc_tr_mark(char c)
+{
+    if (!g_fc_tr_on) return;
+    uart0_putc(c);
+    uart0_tx_flush();
+}
+
+static void fc_tr_full(char w, uintptr_t h, uintptr_t x)
+{
+    uint64_t c, bv;
+
+    __asm__ volatile("isb\n\tmrs %0, cntpct_el0" : "=r"(c) :: "memory");
+    bv = atomic_load_explicit(&g_flip_shared.back.back, memory_order_acquire);
+    uart0_puts("[R0546 TR] ");
+    uart0_putc(w);
+    uart0_puts(" f=");
+    put_dec((uint64_t)g_machine.timing.frame);
+    uart0_puts(" c=");
+    put_hex32((uint32_t)(c >> 32));
+    uart0_putc(':');
+    put_hex32((uint32_t)(c & 0xFFFFFFFFu));
+    uart0_puts(" h=");
+    put_hex64((uint64_t)h);
+    uart0_puts(" x=");
+    put_hex64((uint64_t)x);
+    uart0_puts(" n=");
+    put_dec((uint64_t)g_fb.fc.nclosing);
+    uart0_puts(" hd=");
+    put_dec(g_fb.fc.head);
+    uart0_puts(" b=");
+    put_hex32((uint32_t)(bv >> 32));
+    uart0_putc(':');
+    put_hex32((uint32_t)(bv & 0xFFFFFFFFu));
+    uart0_puts(" d=");
+    put_dec((uint64_t)g_fb.fc.d);
+    uart0_puts("\n");
+    uart0_tx_flush();
+}
+
+/* the trace starts once, at the first marker or governor call of a started flip core at or after field AM_FC_TR_FROM, and never stops */
+static int fc_tr_live(void)
+{
+    if (!g_fc_tr_on && g_fc_active && g_machine.timing.frame >= AM_FC_TR_FROM) {
+        g_fc_tr_on = 1;
+        g_fc_tr_h0 = (uintptr_t)g_fb.fc_cut_hook;
+        g_fc_tr_x0 = (uintptr_t)g_fb.fc_cut_ctx;
+        fc_tr_full('S', g_fc_tr_h0, g_fc_tr_x0);
+    }
+    return g_fc_tr_on;
+}
+
+/* fb_on_frame, immediately before the call through the hook, with the two words it is about to use */
+void am_fc_diag_tr_hook_in(void (*h)(void *), void *x)
+{
+    if (!fc_tr_live()) return;
+    if ((uintptr_t)h != g_fc_tr_h0 || (uintptr_t)x != g_fc_tr_x0) {
+        fc_tr_full('H', (uintptr_t)h, (uintptr_t)x);
+    }
+    uart0_puts("[R0546 TR] m");
+    uart0_tx_flush();
+}
+
+/* fb_on_frame, immediately after the call through the hook */
+void am_fc_diag_tr_hook_out(void)
+{
+    if (!g_fc_tr_on) return;
+    uart0_puts("M\n");
+    uart0_tx_flush();
+}
+
+/* the governor's cut branch: its entry (the full line every tenth field first) and its exit */
+static void fc_tr_gov_in(void)
+{
+    if (!fc_tr_live()) return;
+    if (g_machine.timing.frame % 10u == 0u) {
+        fc_tr_full('F', (uintptr_t)g_fb.fc_cut_hook, (uintptr_t)g_fb.fc_cut_ctx);
+    }
+    uart0_puts("[R0546 TR] g");
+    uart0_tx_flush();
+}
+
+static void fc_tr_gov_out(void)
+{
+    if (!g_fc_tr_on) return;
+    uart0_puts("G\n");
+    uart0_tx_flush();
+}
+#endif /* AM_CORES_FLIP_DIAG_TRACE */
 #endif /* AM_CORES_FLIP */
 /*
  * The per-field governor work common to both variants, SPLIT in two by
@@ -1395,8 +1503,18 @@ static void gov_present_gated(unsigned lace_in, unsigned lof_in)
         /* R0546 Gate 3 part B (ADR-0084 D6.1; SPEC 6.2): the started mode WITH THE CUT AT THE MARKER - ks_cut already handed the sink the
          * field's parity and closed D at the marker, under the lace gate; the governor does not set the field, does not cut and does not
          * toggle: it cleans and publishes the closing buffers (mix is counted there, from each one's own counter) and runs the watch */
+#ifdef AM_CORES_FLIP_DIAG_TRACE
+        fc_tr_gov_in();      /* R0546 B1-HANG, D4: 'g' (and the full line every tenth field), then 'p' */
+        fc_tr_mark('p');
+#endif
         am_fb_rpi4_fc_publish_closing(&g_fb, &g_flip_shared.pub);
+#ifdef AM_CORES_FLIP_DIAG_TRACE
+        fc_tr_mark('P');     /* R0546 B1-HANG, D4 */
+#endif
         fc_field();
+#ifdef AM_CORES_FLIP_DIAG_TRACE
+        fc_tr_gov_out();     /* R0546 B1-HANG, D4: 'G' and the line's end */
+#endif
         return;
     }
 #endif
@@ -2040,6 +2158,9 @@ static void ks_cut(void *ctx)
 {
     if (!g_fc_active) return;
     am_fb_rpi4_t *fb = (am_fb_rpi4_t *)ctx;
+#ifdef AM_CORES_FLIP_DIAG_TRACE
+    fc_tr_mark('k');   /* R0546 B1-HANG, D4: ks_cut's entry */
+#endif
     unsigned lace = g_pres_log.field_lace & 1u;
     unsigned lof = g_pres_log.field_lof & 1u;
 
@@ -2047,7 +2168,21 @@ static void ks_cut(void *ctx)
     if (!lace || lof) {
         (void)fc0_cut(&fb->fc, &g_flip_shared.pub, &g_flip_shared.back);
     }
+#ifdef AM_CORES_FLIP_DIAG_TRACE
+    fc_tr_mark('K');   /* R0546 B1-HANG, D4: ks_cut's exit */
+#endif
 }
+#ifdef AM_CORES_FLIP_DIAG_DIRECT
+/*
+ * R0546 GATE 4 FINDING B1-HANG, OPTION A, KERNEL D5 (a DIAGNOSTIC kernel only, never a product: defined only by -DAMINDS_FLIP_DIAG=D5): fb_on_frame
+ * calls this DIRECTLY, with its own context (&g_fb, the context fc_start installs), instead of calling through g_fb.fc_cut_hook / fc_cut_ctx, which
+ * it then never reads. It tests the finding's hypothesis (a), a wild jump through the hook, alone (docs/gate4_diag2_kernels.md).
+ */
+void am_fc_diag_cut(void *ctx)
+{
+    ks_cut(ctx);
+}
+#endif
 #endif
 
 static void fc_start(void)

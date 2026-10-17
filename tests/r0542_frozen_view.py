@@ -132,7 +132,10 @@ R0546_DECLARED = {   # R0546 (ADR-0084 D16.2): rel path -> sha256 of releases/R0
     # [R0546 Gate 4 finding B1-HANG, option A (Francesco, 2026-10-16, "1"): the patch is re-cut against 62c53946 with the diagnostic kernels'
     #  research-only input AMINDS_FLIP_DIAG (the sixteenth deny term, refusals (21), the banner token, two definitions); the pin moves with it.
     #  Was part B's 8f351d3eb06914809ede2bc5f4f2b7ef42df24d8cc1b64250564585bb7a7d510.]
-    "src/hal/rpi4/CMakeLists.txt": "077afb1eddc150a7762f654ea922cbb373e19865be5162364fcc777b9854e552",
+    # [R0546 B1-HANG option A, the second round (2026-10-17, docs/gate4_diag2_kernels.md): re-cut against 62c53946 with D4 and D5 added to
+    #  AMINDS_FLIP_DIAG (the values, refusal (21)'s new row, the definitions AM_CORES_FLIP_DIAG_TRACE / _DIRECT); the pin moves with it.
+    #  Was 077afb1eddc150a7762f654ea922cbb373e19865be5162364fcc777b9854e552.]
+    "src/hal/rpi4/CMakeLists.txt": "71910e4f0f78f0e4f6bcc75a5179649ee018d960ed867a6dda56fedaa2168c1a",
 }
 
 
