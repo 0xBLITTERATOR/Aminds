@@ -466,3 +466,138 @@ I checked each candidate the brief named against the D2 ELF.
 - **For:** it unblocks R0546 with what is proved: the flip core works and T1 goes, and the cut is kept for a later release once B5 has found its defect. That would be an honest split, with the open defect carried as a register row.
 - **Against:** it ships a known-defective option, compiled but off. If the defect is in fact layout-dependent (B3), the cut-off image's correctness rests on its layout too, until the cause is known. D3 and M passing are two boots, not a proof.
 - **Recommendation:** run D7 (and D6) first, in the same sitting as the restarted calibration. Take the cut-off route only if that sitting does not name the line. Either way the decision is Francesco's.
+
+---
+
+## Addendum 3 (2026-10-17): D7's watchdog dump decoded; core 0 never leaves `am_fb_rpi4_fc_publish_closing`
+
+**Model:** Opus 5.5 (`claude-opus-5-5`), assigned by the orchestrating session; the same recorded deviation as above. Diagnosis only: no `src/` edit, the board not touched. Symbols are from `build-r0546-diag-d7/aminds_rpi4_boot.elf` (built from `acc0cd23`; its `.data`/`.bss` equal D2's by `nm`, as `b09146f5` records).
+
+**His words, as received:** **"Avvio 1 e 2 completato log e foto nella directory indicata, avvio 3 bloccato a t=75 anche il quaesto caso il log disponibile nella directory indicata"**. The captures are `logs/r0546_f1_probe.log` and `logs/r0546_f2_cal.log` (with `logs/r0546_r_foto/`), and **`logs/r0546_f3_d7_sota.log`**. D6, boot 4, has not been reported at the time of writing.
+
+### C1. The dump, decoded
+
+**The header.** `stall ms=500 k=1 n=64265632 t=00000000fda72e2d a=0000000002fb3b7b`:
+- The recorder was armed at CNTPCT `0x2fb3b7b`, which is 0.926 s of uptime, at `fc_start`.
+- The dump fires 500 ms after the last crumb.
+- The second dump (`k=2`, `stall ms=11523`, the same `n`) shows core 0 still stopped 11.5 s later: it is a permanent stop, not a long stall.
+- `pc: not readable`, as designed.
+
+**The last crumbs.** Ids from `flip_diag_watch.h`; CNTPCT runs at 54 MHz.
+
+| crumb | id | field | CNTPCT | meaning |
+|---|---|---|---|---|
+| …624 | 13 STEP_IN | 3875 | `fc0a5f3a` | the last step begins (field 3875 ran many tiny steps, about 1 µs each, alternating 13 and 14) |
+| …625 | 2 MARK | 3876 | `fc0a6737` | the field marker, inside that step's drain |
+| …626 | 3 CUT_IN | 3876 | `fc0a6740` | `ks_cut` entered |
+| …627 | 4 CUT_OUT | 3876 | `fc0a6760` | `ks_cut` returned, after 0.6 µs |
+| …628 | 14 STEP_OUT | 3876 | `fc0a6761` | the step returned |
+| …629 | 1 FIELD | 3876 | `fc0a6773` | `ks_field` entered |
+| …630 | 5 GOV_IN | 3876 | `fc0a6781` | the governor's cut branch |
+| …631 | 6 PUB_IN | 3876 | `fc0a678a` | **`am_fb_rpi4_fc_publish_closing` called. No crumb follows.** |
+
+The last-of-kind table agrees:
+- PUB_OUT (7) and GOV_OUT (8) last at field 3875, CNTPCT `fbfa40be` / `fbfa40cf`. That is exactly one field (1,058,508 ticks, 19.6 ms) before this PUB_IN.
+- DRAIN (9/10) last at field 3875.
+- STAT (11/12) at field 3756: the t = 75 line, the last printed.
+
+**Where it stopped in time.** At `fc0a678a` = 4,228,540,298 ticks = **78.306 s of uptime**. `g_gov` (B dump, `0x1642f0`) gives `t0` = `0x3036e9b` (0.936 s), `cck0` = `0x114aa` and `freq` = 54,000,000, so this is **machine t ≈ 77.37 s, field 3,876**. The 2^32 crossing (79.536 s) is **1.23 s later**: the stop is not at the wrap. This settles B2's open coincidence.
+
+**D: `g_fb.fc` (`fc0_t`) at `0x164380`.**
+- `head` = 3,770 (`0xeba`);
+- `d` = 2;
+- `closing[0]` = 1, `closing[1..5]` = 0;
+- `nclosing` = 1;
+- `nbuf` = 5;
+- `cdrop` = 105 (`0x69`);
+- **`fcut` = 3,771 (`0xebb`)**.
+
+`fcut = head + 1` with `nclosing = 1`: the cut at field 3876's marker closed buffer 1, and **`fc0_publish` never ran** (it would have made `head` 3,771 and `nclosing` 0). Every value is in range.
+
+**K: `back` at `0x164b00`** = `0x00000eba_00000001`: `tail` = 3,770 = `head` (core 2 consumed everything published), and `busy` = {0}. Buffer 0 is on the screen, and no hold remains, as expected 0.5 s after the last publication.
+
+**A: `0x164980`-`0x164b00`.** This is `g_fc_active`'s cell and its neighbours (`flip_diag_watch.c:385`), not audio or DMA state as the brief guessed:
+- the tail of `g_dump` (zeros);
+- **`g_fc_active` = 1** at `0x164a00`;
+- the start of `pub`.
+
+**S: `g_flip_shared` ± 128 bytes.**
+- **`pub`:** `head` = 3,770; the slots `slot_idx[0..7]` = 3, 0, 4, 3, 0, 1, 2, 4; the slot for publication 3,769 (index 1) is buffer 0, stamped `fbfa40bd`, one tick before field 3875's PUB_OUT.
+- **`ctl`** (`0x164b80`): `start` = 1, `stop` = 0, `nbuf` 5, `height` 512, `hold_margin` 1,000, `phase` 0, `mode` 0, `health` 1,000, `reanchor0` 100, **`h_guard` 12,000**, `l_late` 10,000, `win` 5,000, `shown` 0, `pitch` 2,560. These are D2's numbers.
+- **`stat`** (`0x164c00`), `seq` = 186 (even, not torn): `state` 1, `fl` 3,627, `fdrop` 37, `frep` 118, `fskip` 2, `fsync` 5, `win` 15, `fage` 10,939/15,085, `fph` 5,400/8,900/12,800, `fskew` max 8, `frt` 53/52/104/2,503, `hrt` 11/13, `fL` 19,944, `temp` 47,188, `throttled` 0, `t_read` `fbe8afe4`, `period_us` 20,000, `r12` 62,924,951.
+- **The line after the block** (`0x164d80`): `g_fb_mbox_closed` = 1, `warned` 0, **`g_fc_last_tail` = 3,769**, `stall_fields` 0, `fstall` 0, `said_stall` 0, then `g_fc_watch`, an exact copy of window 15's `stat`.
+
+All of S is consistent with a healthy core 2. **None of the B3 neighbourhood words is corrupted.**
+
+**B: `g_fb` ± 64 bytes.**
+- base **`0x3e5ba000`** (bus `0xfe5ba000`, alias 0b11);
+- pitch 2,560, width 640, height 512, depth 32, `ready` 1, `double_buffered` 1;
+- `flip_resp` = `0x80000000`, `fc_virt_h` 2,560, `fc_nbuf` 5;
+- `fc` as in D;
+- `fc_rows_after_marker[]` all 0, `fc_mix` 0;
+- **`fc_cut_hook` = `0x83930` (`ks_cut`), `fc_cut_ctx` = `0x164310` (`&g_fb`)**;
+- then `g_disk_select` (its catalogue string "State of the Art (Spaceballs).adf").
+
+### C2. Where inside `publish_closing` core 0 can stop
+
+`am_fb_rpi4_fc_publish_closing` (`am_fb_rpi4.c:1181-1201`; in the D7 ELF the outlined `am_fb_rpi4_fc_publish_closing.constprop.0`, as in D2) does four things:
+1. **The mix loop** over `nclosing` = 1: one load. It cannot stop.
+2. **`fb_clean_lines` on buffer 1**: `0x3e5ba000 + 1·512·2560` = `0x3e6fa000` to `0x3e83a000`, 1,310,720 bytes, 20,480 `dc cvac` at the 64-byte stride. The wait hook is called every 1,024 lines (20 calls); `g_wait_hook` is `hal_wait_cb` = `am_audio_rpi4_drain` (`dma_produce` → `am_pwm_dma_service` → `append_segment`/`dma_fill`/`rs_take`, the DMA and PWM MMIO reads, `mmio_clean`) followed by `kbd_input_poll` (`uart0_getc_nb` until the RX FIFO is empty).
+3. **The CNTPCT read.**
+4. **`fc0_publish`**, not reached (C1, D).
+
+**So core 0 stopped inside step 2: the clean loop or one of its 20 hook calls.**
+
+Every loop on that path was read in the board code; each is bounded by its software alone:
+- the clean loop by `end` and the stride;
+- `am_pwm_dma_service`'s append loop by `nseg - 1`;
+- `rs_take` by the ring;
+- `mmio_clean` by its length;
+- `pwm_delay` and `pwm_space` by constants;
+- the chain's re-fetch self-test by three laps;
+- `kbd_input_poll` by the RX FIFO.
+
+That leaves **three ways to stop silently, with no exception and no FATAL**:
+- **(i) The clean loop never ends because the stride it reloads reads 0.**
+  - In the board code the loop reloads `g_clean_stride` (`.data`, `0x163cb4` in D2/D5/D6/D7) at every step: `ldr w1, [x21, #3252]` at `0x83b44`, `0x83b74`, `0x83b88`, `0x83b9c` of the D2 function, because the hook call and the `dc` asm clobber memory.
+  - With a stride of 0, `p` never advances, the hook keeps being called every 1,024 iterations, the audio producer drains a ring that nothing refills (silence), and the picture freezes. These are exactly his symptoms.
+  - **No writer of `g_clean_stride` after `am_fb_rpi4_init` is known, and the dump did not include it.**
+- **(ii) A bus stall on a memory or MMIO access inside the hook**: the DMA channel's `CS`, `CONBLK_AD`, `TXFR_LEN`; `PWM_STA`; the UART's `FR`/`DR`. Or a stall on a `dc cvac` of the framebuffer.
+  - A read from a peripheral that never answers stops the core without an exception.
+  - The same reads run in the cut-off images, from `ks_drain`, the governor's wait and the UART waits. So if this is the mechanism, what the cut changes is the context, not the access.
+- **(iii) An unbounded software loop on the path.** **None exists** (above).
+
+### C3. Why only the cut configuration reaches it: what the evidence does and does not say
+
+**Where and when `publish_closing` is called.**
+- **Cut off** (D3, M): from `gov_present_gated`'s not-cut branch, through `fc_cut_publish`, immediately after `fc0_cut`, under the lace gate. LTO inlines it into `ks_field` (the D3 ELF has no `publish_closing` symbol; its clean loop is at `ks_field+0xd6c`, reloading the stride the same way, `ldr w1, [x2, #4]`).
+- **Cut on** (F, D1, D2, D5, D7): at the top of the cut branch, every field, after `ks_cut` has already closed the buffer and moved D at the marker. LTO keeps it outlined as `.constprop.0`.
+- **Its arguments and the closing buffer are the same kind in both:** one buffer, cleaned whole, the same hook.
+- **Re-entrancy: none.** `hal_wait_cb` reaches the audio ring and the UART RX only, never `am_bus_present`, `ks_cut` or `fc0_*`. `am_bus_present` guards itself with `draining`, and the drain does not run from any hook. The cut's state (`fc`) is not touched by anything the hook reaches.
+- **A DMA control block or FIFO state:** `append_segment`'s CBs live in `g_audio`'s store (`0x525db8`...), written and cleaned by core 0 alone. Nothing on the cut path touches them, and the dump does not cover them.
+
+**The configuration difference is still confounded with the data layout** (Addendum 2 B3), and the D7 data confirm it is the layout that travels with the hang:
+- The `.data` section is 8 bytes: `g_clean_stride` and `g_fc_virt_req`, the last objects before `__bss_start`.
+- In **every stopping image** (F, D1, D2, D5, D6, D7) **`g_clean_stride` comes first**. In M, D3 and G, `g_fc_virt_req` comes first and `g_clean_stride` sits after it. D4 (stride first, but at `0x163d34`, and with ms of prints) is the one exception.
+- The `.bss` neighbourhoods of B3 likewise travel with the cut.
+- **A fixed-address stray write is excluded:** F's stride is at `0x163ccc`, D3's `g_fc_virt_req` is at `0x163ccc`, and F stops while D3 runs.
+
+The evidence therefore narrows the place (inside the publication's clean, at field 3,876, in machine time) but not yet the agent.
+
+**D6** (D2's layout, D4's timing as a busy-wait) decides between the two remaining explanations of D4's survival:
+- **If D6 stops**, the trigger travels with the layout, and (i) becomes the leading mechanism.
+- **If D6 runs**, the trigger is timing-sensitive, which favours (ii).
+
+### C4. The next instrument, if D6 does not settle it: D8 = D7 plus four probes, D2's layout kept
+
+1. **Crumbs inside the clean.** Before and after each `g_wait_hook` call in `fb_clean_lines`, and every 4,096 lines a crumb carrying the line address. A stride of 0 shows as the same address repeating with hooks in between. A stall shows as a missing "after".
+2. **Crumbs inside `hal_wait_cb`:** audio in, after `dma_produce`'s `PWM_STA` read, after `am_pwm_dma_service`'s `CS` / `CONBLK_AD` / `TXFR_LEN` reads, audio out, `kbd` in and out. The last crumb names the access that never completed.
+3. **The watchdog also dumps** `g_clean_stride`, `g_fc_virt_req`, `g_wait_hook`, `g_wait_hook_ctx` and the 64 bytes around `.data`.
+4. **The watchdog then probes the peripherals itself**, printing each label *before* the read: `PWM_STA`, the DMA channel's `CS`, `CONBLK_AD`, `TXFR_LEN`. If core 3 prints a label and nothing after, that peripheral's bus is hung (ii); if every read returns, the bus is alive and (i) or a core-local cause remains.
+
+Each probe is a one-instruction crumb, the form D7 used to keep `nm` equal to D2's. Building it is a diagnostic kernel, so his decision first.
+
+**Fix direction once the agent is named (none implemented):**
+- **Under (i):** make the clean's stride a local constant computed once (or a `const` from `CTR_EL0` at init, passed in), so that no memory word can stall the loop. Then find who writes `g_clean_stride`.
+- **Under (ii):** a bounded wait or a guard on the peripheral read. Under ADR-0084 D3.8's reasoning it may need its own decision, because it touches the audio path (ADR-0056), not the flip core.
+- **Either way,** the cut-off alternative of Addendum 2 B6 remains available, with the caveat B6 states: the cut-off images' safety from this defect is a property of their layout until the agent is known.
