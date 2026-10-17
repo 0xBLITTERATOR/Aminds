@@ -632,3 +632,112 @@ Each probe is a one-instruction crumb, the form D7 used to keep `nm` equal to D2
 - **Under (i):** an implementation fix inside the ratified ADR: the stride becomes a value computed once and passed, not a memory word reloaded in the loop. Then the writer is found.
 - **Under (ii'):** a fix in the audio producer's path, or simply no producer call inside the publication's clean. That touches ADR-0056's (audio) "every wait feeds the FIFO" rule as R0447 and R0453 applied it to `fb_clean_lines`, and needs its own annotation and his decision.
 - **Either way:** a confirmation sitting on the three titles.
+
+---
+
+## Addendum 4 (2026-10-17): D9 passed; the hook path examined; the root cause not yet at instruction level; the smallest confirming boot for Francesco's "b"
+
+**Model:** Opus 5.5 (`claude-opus-5-5`), assigned by the orchestrating session; the same recorded deviation as above. Diagnosis only: no `src/` edit, the board not touched. Code was read in the D2 ELF (`build-r0546-diag-d2`) and the sources at `4da8513d`.
+
+**His words, as received:**
+- **"D9 è arrivata sino in fondo."** The capture is `logs/r0546_g1_d9_sota.log`: banner `r0546-diag-d9`, to `t=255s frame=12770`, `ratio=100`, `cut=1`, `mix=0`, no FATAL or WARNING, `fifo_empty_drains=0`, `max_drain_gap_us=14020`, `fill_min` 2,162, `throttled=0x00000000`.
+- **His decision on the fix: "b"**: find and fix the real defect in the hook and producer path within the ratified ADRs. D9's avoidance is the fallback only.
+
+### D1. What D9 proves, and what it does not
+
+- **D9** is D2 with one change: the publication's clean (`am_fb_rpi4_fc_publish_closing`) calls `fb_clean_lines_nohook`, the same loop without the `g_wait_hook` call (`am_fb_rpi4.c`, under `AM_CORES_FLIP_DIAG_NOHOOK`). D2's `.data`/`.bss` are kept by `nm`.
+- **It ran to the end.** So the stop requires **the wait hook, `hal_wait_cb`, called from inside that clean**. Without it the audio did not starve (`fifo_empty_drains=0`, `max_drain_gap_us` 14,020, as in M).
+- **D9's loop still reloads `g_clean_stride` at every line** (the `dc` asm clobbers memory). A stride corrupted *independently* of the hook would still have stopped D9. Mechanism (i) of Addendum 3 is therefore excluded except in the form "the hook's execution corrupts the clean's state", which D2 below finds no code for.
+
+### D2. The hook path, examined in the board's code
+
+`hal_wait_cb` (D2 ELF `0x8b170`) runs either `am_audio_rpi4_drain.part.0` (the polled drain) or `dma_produce` (the DMA producer), then tail-calls `kbd_input_poll`. `dma_produce` reaches `am_pwm_dma_service` (inlined), which calls through the port (`mmio_cs`, `mmio_conblk_ad`, `mmio_txfr_len`, `mmio_now`, `mmio_clean`, `mmio_barrier`, `mmio_quiesce`, `mmio_arm`) and the source (`dma_prefill_ready`, `dma_can_fill`, `dma_fill` → `rs_take`). On a failure it runs `chain_fail` → `mmio_quiesce` → `dma_reset_channel`, then `pwm_fifo_restart` and the switch to the polled drain.
+
+| question | finding |
+|---|---|
+| **an unbounded software loop?** | none. The append loop is bounded by `nseg - 1`; `rs_take` by the ring; `dma_fill` by `npairs`; `mmio_clean` by its length; `dma_reset_channel` by `DMA_RESET_SPINS` (1,000); `mmio_quiesce` by its deadline (1 ms); `pwm_delay`/`pwm_space` by 300; the re-fetch self-test by three laps; the polled drain (`am_audio_rpi4.c:525-549`) ends on `PWM_STA.FULL1` **or** on the ring running empty after a pair, so at most a ring's worth; `kbd_input_poll` ends when the RX FIFO is empty |
+| **a callee-saved register the hook fails to preserve?** (the clean loop keeps `p`, `end` and the stride's base in x19-x21 across the call) | a path-sensitive check of the D2 code (every path from entry to `ret` or tail-call, tracking saves and restores of x19-x28) over `hal_wait_cb`, `dma_produce`, `kbd_input_poll`, `am_audio_rpi4_drain.part.0`, `dma_fill`, `dma_can_fill`, `mmio_quiesce`, `mmio_arm`, `mmio_clean`: **all preserve them**. No inline assembly on the path declares fewer clobbers than it writes (only `dsb`, `isb`, `mrs` and `dc cvac`) |
+| **a stack overflow into the caller's frame?** | no variable-index store to the stack in `dma_produce` or `kbd_input_poll`; their frames are 224 and 208 bytes; the one `memset` (`kbd_input_poll` → `memset.constprop.0.isra.0`, 16 bytes) zeroes a global (`x21 - 0x88`), not the stack |
+| **re-entrancy?** | none. The hook reaches the audio ring, the DMA store, the PWM, the DMA channel and the UART RX. It never reaches `am_bus_present`, `ks_cut`, `fc0_*` or `g_fb` |
+| **a control block or source buffer in memory the publication's clean touches?** | no. The CBs and segments are in `g_store` (`0x4f1480`, 0x48c0 bytes) and the chain in `g_chain` (`0x1640e0`, 0x1a0 bytes), the same addresses in D2, D3 and M. The clean covers `0x3e6fa000`-`0x3e83a000`, the framebuffer in the VideoCore's region |
+| **the coherency of the CB area** | `append_segment` writes the segment, the hold and both CBs, cleans each with `dc cvac` and `dsb sy` before linking; the link is written in both places and cleaned again before the second `dsb sy` (`am_pwm_dma_rpi4.c:326-377`). That is ADR-0056's ordering, and the image has no invalidate-only operation (Addendum 2 B4) |
+| **`pwm_fifo_restart`** | three register writes with `pwm_delay` spacing, reached only after a chain failure, which ends with the polled drain, itself bounded (above) |
+| **the UART RX drain** | it reads `FR` and `DR` until `RXFE`. No input was connected (`kbd_present=false`, `uart_rx_overruns=0` on every line), so it returns on its first read |
+
+**Conclusion of the reading: no software defect on the hook path can keep core 0 inside it**, in any state its data can take. **What remains is an access that never completes** while the hook runs inside the publication's clean:
+- a DMA channel register (`CS`, `CONBLK_AD`, `TXFR_LEN`, `DEBUG`);
+- a PWM register (`STA`, `FIF1`, `CTL`, `DMAC`);
+- the UART's `FR`;
+- or one of the producer's own `dc cvac`/`dsb`, issued while the clean's 1.3 MB of write-backs to the VideoCore's region are in flight.
+
+**The D7 dump cannot say which:**
+- its A, S and K regions are the flip core's cells and `g_fc_active`'s neighbourhood, not the audio state;
+- `g_chain` (`0x1640e0`-`0x164280`) ends just below the B dump's first address (`0x1642d0`);
+- `g_audio` and `g_store` were not dumped.
+
+**Why only this configuration, in the evidence so far.** The same hook runs inside a 1.3-MB framebuffer clean:
+- every field in the shipped R0543 image (its flip clean);
+- in the cut-off images (M to t = 260, D3 to t = 265: the same `publish_closing`, inlined into `ks_field`);
+- from `ks_drain`, the governor's wait and the UART waits everywhere.
+
+None of those has stopped. The cut-on images stop at field ≈ 3,876 every time, unless the producer is kept busy elsewhere (D4: thousands of extra producer calls during its UART flushes) or kept out of this clean (D9). The machine's audio around t = 75-77 drains the DMA queue (every image: `fill_min` 1,830, `lead_min_us` -1,856, `late=3`), so at field 3,876 the producer inside the clean appends a segment.
+- **What makes the cut-on images different at that instant is not found in code.** The candidates are the code and data placement that travels with the cut (Addendum 2 B3, Addendum 3 C3), and the outlined call structure: `publish_closing.constprop.0` with its own frame, against inlined in `ks_field`.
+- **I cannot name the access or the reason from the evidence in hand, and I will not guess one** (Manifest 6.4).
+
+### D3. The smallest boot that names it: D10, D2's layout kept
+
+D10 = D2 + D7's recorder and watchdog (as built at `acc0cd23`), plus one-instruction crumbs (the form D7 proved layout-neutral) **inside the hook path**:
+- `hal_wait_cb` entry, after the audio half, after `kbd_input_poll`;
+- in `dma_produce`: after the `PWM_STA` read;
+- in `am_pwm_dma_service`: after the `CS` read, after the `CONBLK_AD` read, after the `TXFR_LEN` read;
+- around `append_segment`: before `dma_fill`, after it, after the CB cleans, after the link's `dsb`;
+- at `chain_fail`, after `mmio_quiesce`, at `pwm_fifo_restart`;
+- at the polled drain's entry and exit;
+- in the publication's clean, the line address at each hook call.
+
+Core 3's dump adds:
+- `g_chain` (0x1a0 bytes: `state`, `reason`, `reason_word`, `seq[]`, `linked[]`, `seen[]`, `tail`, `next_seq`, the counters);
+- the head of `g_audio` (ring `head`/`tail`, `rs_step`, `rs_frac`, the `dma` pointer, `ready`);
+- `g_store`'s 17 control blocks;
+- `.data` (`g_clean_stride`, `g_fc_virt_req`).
+
+Then come **labelled probes**: core 3 prints a label, then reads `PWM_STA`, `PWM_CTL`, `PWM_DMAC`, the DMA channel's `CS`, `CONBLK_AD`, `TXFR_LEN` and `DEBUG`, and `UART FR`, one at a time. A label with nothing after it names a peripheral whose bus no longer answers.
+
+**One boot of about 80 s. If it stops as D2 does:**
+- **the last crumb** names the access (the instruction is then known);
+- **`g_chain` and the CBs** show the producer's state at that moment;
+- **the probes** tell a dead peripheral bus from a core-local stall.
+
+**If D10 does not stop**, its crumbs inside the producer perturbed it (the D4 effect), and the crumbs are reduced to those around the MMIO reads only. Building it is a diagnostic kernel, as D1-D9 were, so his decision first.
+
+### D4. The fix, under "b"
+
+**Not yet concrete, because the access is not yet named.** What D10's outcomes lead to:
+
+| D10 shows | the defect | the fix (within the ratified ADRs?) |
+|---|---|---|
+| the last crumb before a DMA or PWM register read, and core 3's probe of that register also hangs | that peripheral stops answering in the producer's state at that instant (for example a register access sequence too close to a `CS.RESET`, or a write to `PWM_DMAC`/`CTL` without the spacing R0438/R0440 used) | correct the access sequence (spacing, or the order of the quiesce and reset), proved by D10 rebuilt with the fix to t = 260. **Implementation within ADR-0056 D7** if the sequence is ADR-0056's own text applied wrongly; an **annotation** if ADR-0056 itself must change |
+| the last crumb before a register read, but the probes answer | a core-local stall: the read issued inside the clean's write-back storm | separate the producer from the storm without removing the feed: the publication's clean calls the hook only between whole buffers or every N lines with a `dsb` first (a variant of D9 that keeps "every wait feeds the FIFO" in spirit). That is an **annotation of ADR-0056's rule as R0447/R0453 applied it to `fb_clean_lines`**, his decision |
+| the clean's address stops advancing with the hooks continuing | the clean's state corrupted by the hook (not visible in the code today) | a stride and bounds held in locals computed once; the writer found from the crumbs. **Implementation**, within the ADRs |
+| the last crumb in the polled drain or `kbd_input_poll` | a loop condition read from hardware that never changes | bound that loop by its FIFO depth. **Implementation**, within ADR-0056 / ADR-0068 |
+
+**The fallback, (a), stays as written:** D9's change made permanent. It needs an annotation of ADR-0056's "every wait feeds the FIFO" as applied to `fb_clean_lines`, and his decision. D9 shows the audio does not starve without it on *State of the Art*.
+
+**Its residual risk, honestly:** the same hook runs inside other long waits in every image. If the root cause is an access that can hang in a producer state reached elsewhere too, (a) removes only the one call site where it has been seen, and a future change of layout or timing could expose another. That is how a latent defect surfaced at R0546 in an image that only added a cut.
+
+### D5. Does it threaten the shipped image (R0543) or the cut-off path?
+
+- **No stop has been observed in either.** R0543's shipped image runs the hook inside its flip clean every field and passed its sittings (tier 1 on the three titles, ADR-0082). M ran to t = 260 and D3 to t = 265, both with the hook inside the same clean.
+- **That is evidence, not proof.** Until D10 names the access, the defect is not shown to be confined to the cut-on images' placement. **The honest statement is that R0543 and the cut-off path are exposed to the same unexplained mechanism and have not triggered it in the boots recorded.**
+- Should D10 implicate the producer itself, the fix of D4 applies to every image, R0543 included, and its confirmation should include a shipped-configuration boot.
+
+### D6. A host test
+
+**Not before D10.**
+- The path's software is bounded on the host as on the board (D2).
+- What remains is an access that never completes, which the host cannot model: no PWM, no DMA engine, no VideoCore region.
+- Once D10 names the access and the register values around it, the producer's logic can be replayed on the host against a fake port (R0454's host tests already drive `am_pwm_dma_service` through `am_pwm_dma_port_t`) to pin the sequence that leads there, and the fix can be proved against that sequence before the board confirms it.
+
+### D7. State and the next step
+
+The hang is localised to `hal_wait_cb` called from the publication's clean (D7's crumbs plus D9's pass). The instruction is not yet named. **Next: D10, one boot, his decision; then the fix of D4 and a confirmation sitting** (D10 rebuilt with the fix to t = 260 on *State of the Art*, then the restarted sitting (b) on the three titles). Two sittings at least.
