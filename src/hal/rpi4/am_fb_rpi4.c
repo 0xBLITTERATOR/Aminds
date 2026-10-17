@@ -195,6 +195,27 @@ static void fb_clean_lines(uintptr_t addr, uintptr_t len)
     }
     __asm__ volatile("dsb sy" ::: "memory");
 }
+#ifdef AM_CORES_FLIP_DIAG_NOHOOK
+/*
+ * R0546 GATE 4 FINDING B1-HANG, DIAGNOSTIC kernel D9 only (-DAMINDS_FLIP_DIAG=D9; Francesco, 2026-10-17: "R0546: D9 e D8";
+ * releases/R0546_Flip_Core/docs/gate4_diag4_kernels.md): fb_clean_lines WITHOUT the wait hook, for the publication's clean alone
+ * (am_fb_rpi4_fc_publish_closing below); every other caller keeps fb_clean_lines and its hook. The loop is fb_clean_lines' own, the hook's
+ * counter and call removed: the same dsb sy before and after, the same dc cvac, the same stride reloaded from g_clean_stride at every step (the
+ * asm's memory clobber forces the reload, as in fb_clean_lines), so that a stride reading 0 (Addendum 3's mechanism (i)) still spins here. Never
+ * a product: nothing is judged on D9.
+ */
+static void fb_clean_lines_nohook(uintptr_t addr, uintptr_t len)
+{
+    uintptr_t p = addr;
+    uintptr_t end = addr + len;
+
+    __asm__ volatile("dsb sy" ::: "memory");
+    for (; p < end; p += g_clean_stride) {
+        __asm__ volatile("dc cvac, %0" :: "r"(p) : "memory");
+    }
+    __asm__ volatile("dsb sy" ::: "memory");
+}
+#endif
 
 static int mbox_call(void)
 {
@@ -1216,9 +1237,15 @@ void am_fb_rpi4_fc_publish_closing(am_fb_rpi4_t *fb, fc_pub_t *P)
         }
     }
     for (i = 0u; i < fb->fc.nclosing; i++) {
+#ifdef AM_CORES_FLIP_DIAG_NOHOOK
+        fb_clean_lines_nohook((uintptr_t)fb->base   /* R0546 B1-HANG, DIAGNOSTIC kernel D9 only: this clean without the wait hook */
+                              + (uintptr_t)fb->fc.closing[i] * (uintptr_t)fb->height * (uintptr_t)fb->pitch,
+                              (uintptr_t)fb->height * (uintptr_t)fb->pitch);
+#else
         fb_clean_lines((uintptr_t)fb->base
                        + (uintptr_t)fb->fc.closing[i] * (uintptr_t)fb->height * (uintptr_t)fb->pitch,
                        (uintptr_t)fb->height * (uintptr_t)fb->pitch);
+#endif
     }
     __asm__ volatile("isb\n\tmrs %0, cntpct_el0" : "=r"(stamp) :: "memory");   /* after fb_clean_lines' terminal dsb sy (D4.7) */
     fc0_publish(&fb->fc, P, stamp);

@@ -138,7 +138,10 @@ R0546_DECLARED = {   # R0546 (ADR-0084 D16.2): rel path -> sha256 of releases/R0
     # [R0546 B1-HANG option A, the last round (Francesco, 2026-10-17: "a"; docs/gate4_diag3_kernels.md): re-cut against 62c53946 with D6 and D7
     #  added to AMINDS_FLIP_DIAG (the values, refusal (21)'s new row, the definitions AM_CORES_FLIP_DIAG_PACE / _WATCH, the two units D6 and D7
     #  compile without LTO); the pin moves with it. Was 71910e4f0f78f0e4f6bcc75a5179649ee018d960ed867a6dda56fedaa2168c1a.]
-    "src/hal/rpi4/CMakeLists.txt": "3f9e1a26f4d3c0e1671225497847061a47b73f2da9ee5d79d4cc78af883f12a3",
+    # [R0546 B1-HANG option A, the fourth round (Francesco, 2026-10-17: "R0546: D9 e D8"; docs/gate4_diag4_kernels.md): re-cut against 62c53946 with D9
+    #  added to AMINDS_FLIP_DIAG (the value, refusal (21)'s new row, the definition AM_CORES_FLIP_DIAG_NOHOOK); D8 is not added (its layout, section 5
+    #  of the record); the pin moves with it. Was 3f9e1a26f4d3c0e1671225497847061a47b73f2da9ee5d79d4cc78af883f12a3.]
+    "src/hal/rpi4/CMakeLists.txt": "78b259842a053aaba09afcf7cf8cc481ad3a660f9c4c101c2af70e9f2d3bc8b8",
 }
 
 

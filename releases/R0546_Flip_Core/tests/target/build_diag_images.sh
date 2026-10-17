@@ -14,6 +14,9 @@
 #   [the last round, 2026-10-17 (Francesco: "a"; docs/gate4_diag3_kernels.md), both with D2's .data/.bss layout byte for byte:]
 #     D6  r0546-diag-d6  F + -DAMINDS_FLIP_DIAG=D6: D2 and D4's print cost as a busy-wait from field 3,700, no new data                           build-r0546-diag-d6
 #     D7  r0546-diag-d7  F + -DAMINDS_FLIP_DIAG=D7: D2 and core 0's breadcrumbs outside .data/.bss with core 3's watchdog                         build-r0546-diag-d7
+#   [the fourth round, 2026-10-17 (Francesco: "R0546: D9 e D8"; docs/gate4_diag4_kernels.md), with D2's .data/.bss layout byte for byte; D8 is not built (its
+#    layout, the record's section 5):]
+#     D9  r0546-diag-d9  F + -DAMINDS_FLIP_DIAG=D9: D2 with the wait hook removed from the publication's clean only                                build-r0546-diag-d9
 #   D1-D3 are built again exactly as before, so their rows must reproduce the table committed at eb88800e (the committed copy is checked here);
 #   [the last round:] D4 and D5 likewise reproduce the rows committed at ff610562.
 #   [the last round's checks, D6 and D7:] THE LAYOUT: every data symbol (nm types b, B, d, D: name, address, size) equal to D2's of the same run, and
@@ -21,6 +24,10 @@
 #   listed); THE OBJECT: the diagnostic unit (flip_diag_pace.c / flip_diag_watch.c, without LTO) has no .data, .bss or .rodata byte; D6: one call of
 #   each of am_fdp_0..3 and no core-3 code; D7: the area above _stack_top (FDW_BASE 0x1000000 + 0x2000), .text.boot under .text's 0x80800, every
 #   recorder entry called from core 0's code, and check_core3_watch.py C1-C7 with its --selftest (7 mutants).
+#   [the fourth round's checks, D9:] THE LAYOUT against D2 of the same run, as D6 and D7; THE CLEAN: am_fb_rpi4_fc_publish_closing has a dc cvac loop
+#   and no register branch (no wait-hook call), and that loop reloads the stride from g_clean_stride (an ldr of nm's address of g_clean_stride, through
+#   adrp of its page); the other cleans keep their hook (am_fb_rpi4_init: dc cvac and a register branch, as in D2); no diagnostic unit (no
+#   am_fdw_/am_fdp_ symbol) and core 3 idle (no cmp x21, #3 in smp_idle). D1-D7's rows reproduce the committed table (D6 and D7 from acc0cd23).
 #   AMINDS_FLIP_DIAG is the cores default's sixteenth deny term, so every recipe here types -DAMINDS_SMP_CORES=ON (the value F computes).
 #   Checks, each a PASS/FAIL line: the machine diff against R0546's base is EMPTY and the src/hal files changed are in declared_hal_files_r0546.txt;
 #   per kernel the configure witnesses ("R0546 flip: ON, cut: <cut>, cal: OFF", "R0542 cores: ON", "R0546 flip diag: <D>"), the banner tokens present
@@ -55,7 +62,7 @@ d="${X}"; while [ "${d}" != / ]; do [ -e "${d}/.git" ] && { echo "[FAIL] the scr
 T="${X}/t"
 git clone --quiet --no-hardlinks --no-checkout "${REPO}" "${T}" && git -C "${T}" checkout --quiet --detach "${CC}" || { echo "[FAIL] cannot clone ${REPO} at ${CC}"; exit 2; }
 [ -z "$(git -C "${T}" status --porcelain --untracked-files=normal)" ] || { echo "[FAIL] the clone at ${CC} is not clean"; exit 2; }
-echo "=== R0546 build_diag_images.sh: the diagnostic kernels D1-D7 (finding B1-HANG, option A) from ${CC:0:12} (a clean clone outside every work tree); build directories in ${OUT} ==="
+echo "=== R0546 build_diag_images.sh: the diagnostic kernels D1-D7 and D9 (finding B1-HANG, option A) from ${CC:0:12} (a clean clone outside every work tree); build directories in ${OUT} ==="
 if [ -z "$(git -C "${T}" diff "${BASE}" "${CC}" -- src/machine include reference third_party tools)" ]; then echo "  [PASS] the machine diff: git diff ${BASE} ${CC:0:12} -- src/machine include reference third_party tools is empty"
 else echo "  [FAIL] the machine diff is not empty"; FAIL=1; fi
 DECL="${T}/releases/R0546_Flip_Core/tests/target/declared_hal_files_r0546.txt"
@@ -63,7 +70,7 @@ OUTSIDE="$(git -C "${T}" diff --name-only "${BASE}" "${CC}" -- src/hal | grep -v
 if [ -z "${OUTSIDE}" ]; then echo "  [PASS] the src/hal files changed since ${BASE} are all in the declared list"; else echo "  [FAIL] src/hal files changed outside the declared list: ${OUTSIDE}"; FAIL=1; fi
 NM="${TCBIN}/aarch64-none-elf-nm"; OD="${TCBIN}/aarch64-none-elf-objdump"
 ROWS=""
-for spec in "d1|D1|ON|12000|-4907" "d2|D2|ON|12000|0" "d3|D2|OFF|12000|0" "d4|D4|ON|12000|0" "d5|D5|ON|12000|0" "d6|D6|ON|12000|0" "d7|D7|ON|12000|0"; do
+for spec in "d1|D1|ON|12000|-4907" "d2|D2|ON|12000|0" "d3|D2|OFF|12000|0" "d4|D4|ON|12000|0" "d5|D5|ON|12000|0" "d6|D6|ON|12000|0" "d7|D7|ON|12000|0" "d9|D9|ON|12000|0"; do
     IFS='|' read -r k dg cut hg phi <<< "${spec}"
     dd="build-r0546-diag-${k}"; n="r0546-diag-${k}"; D="${OUT}/${dd}"; img="${D}/kernel8.img"; elf="${D}/aminds_rpi4_boot.elf"
     rm -rf "${D}"
@@ -107,7 +114,7 @@ PY
     case "${dg}" in
         D4) [ "${ntr}" -gt 0 ] && [ "${nhk}" -ge 1 ] && [ "${nrb}" -ge 1 ]; tw=$?;;
         D5) [ "${ntr}" -eq 0 ] && [ "${nhk}" -eq 0 ] && [ "${nrb}" -eq 0 ]; tw=$?;;
-        D6|D7) [ "${ntr}" -eq 0 ] && [ "${nhk}" -ge 1 ] && [ "${nrb}" -ge 1 ]; tw=$?;;   # D2's call through the hook, kept
+        D6|D7|D9) [ "${ntr}" -eq 0 ] && [ "${nhk}" -ge 1 ] && [ "${nrb}" -ge 1 ]; tw=$?;;   # D2's call through the hook, kept
         *)  [ "${ntr}" -eq 0 ]; tw=$?;;
     esac
     if [ -n "${FOF}" ] && [ "${tw}" -eq 0 ]; then echo "  [PASS] ${k}: the trace and the call read back - '[R0546 TR]' in the image ${ntr} time(s); fb_on_frame: ${nhk} load(s) of the hook word (+208), ${nrb} register branch(es)"
@@ -129,7 +136,7 @@ PY
     if bash "${T}/tests/check_cores_board_structure.sh" --selftest "${elf}" > "${D}.cbsst.log" 2>&1; then echo "  [PASS] ${k}: check_cores_board_structure.sh --selftest ($(grep -c "selftest: mutant .* fails S" "${D}.cbsst.log") mutants killed)"
     else echo "  [FAIL] ${k}: check_cores_board_structure.sh --selftest: $(grep '\[FAIL\]' "${D}.cbsst.log" | head -2 | tr '\n' ' ')"; FAIL=1; fi
     # the last round: D6 and D7 against D2 of this same run
-    if [ "${k}" = d6 ] || [ "${k}" = d7 ]; then
+    if [ "${k}" = d6 ] || [ "${k}" = d7 ] || [ "${k}" = d9 ]; then
         E2="${OUT}/build-r0546-diag-d2/aminds_rpi4_boot.elf"
         RE="${TCBIN}/aarch64-none-elf-readelf"
         "${NM}" -n -S "${E2}" > "${X}/nm2"; "${NM}" -n -S "${elf}" > "${X}/nmk"; "${RE}" -S -W "${E2}" > "${X}/sec2"; "${RE}" -S -W "${elf}" > "${X}/seck"
@@ -163,6 +170,38 @@ sys.exit(0 if not d and not sd else 1)
 PY
         then echo "  [PASS] ${k}: THE LAYOUT IS D2's - $(head -1 "${D}.layout.log"); sections at D2's addresses; $(sed -n 3p "${D}.layout.log" | cut -c1-160)"
         else echo "  [FAIL] ${k}: the layout differs from D2's: $(head -3 "${D}.layout.log" | tr '\n' ' ' | cut -c1-300)"; FAIL=1; fi
+        if [ "${k}" = d9 ]; then
+            # the fourth round: D9's clean, read back from the linked image
+            python3 -I -B - "${X}/dis" "${X}/nmk" > "${D}.clean.log" 2>&1 <<'PY'
+import re, sys
+dis = open(sys.argv[1], encoding="utf-8", errors="replace").read(); nm = open(sys.argv[2]).read()
+def body(name):
+    m = re.search(r"^[0-9a-f]+ <(%s(?:\.[a-z]+\.\d+)*)>:\n(.*?)(?:\n\n|\Z)" % re.escape(name), dis, re.M | re.S)
+    return (m.group(1), m.group(2)) if m else (None, "")
+st = re.search(r"^([0-9a-f]+) [0-9a-f]+ d g_clean_stride$", nm, re.M)
+stride = int(st.group(1), 16) if st else None
+ok, why = True, []
+pn, pb = body("am_fb_rpi4_fc_publish_closing")
+ndc, nrb = len(re.findall(r"\tdc\tcvac,", pb)), len(re.findall(r"\t(blr|br)\t", pb))
+pages = {int(a, 16): r for r, a in re.findall(r"adrp\t(x\d+), ([0-9a-f]+) <", pb)}
+loads = re.findall(r"ldr\tw\d+, \[(x\d+), #(\d+)\]", pb)
+reload = stride is not None and any((stride & ~0xFFF) in pages and pages[stride & ~0xFFF] == r and int(o) == (stride & 0xFFF) for r, o in loads)
+if pn is None or ndc < 1 or nrb != 0 or not reload:
+    ok = False; why.append("publication %s: dc cvac %d, register branches %d, stride reload %s" % (pn, ndc, nrb, reload))
+inn, ib = body("am_fb_rpi4_init")
+if inn is None or len(re.findall(r"\tdc\tcvac,", ib)) < 1 or len(re.findall(r"\tblr\t", ib)) < 1:
+    ok = False; why.append("am_fb_rpi4_init's clean lost its hook (%s)" % inn)
+idle = body("smp_idle")[1]
+if re.search(r"cmp\tx21, #0x3", idle) or re.search(r" am_fd[wp]_", nm):
+    ok = False; why.append("a diagnostic unit or core 3's branch is present")
+print(("publication %s: %d dc cvac, no register branch, the stride reloaded from g_clean_stride (0x%x) in the loop; am_fb_rpi4_init keeps its hook; no diagnostic unit, core 3 idle" % (pn, ndc, stride)) if ok else "; ".join(why))
+sys.exit(0 if ok else 1)
+PY
+            if [ $? -eq 0 ]; then echo "  [PASS] d9: $(cat "${D}.clean.log")"; else echo "  [FAIL] d9: $(cat "${D}.clean.log")"; FAIL=1; fi
+            ROWS="${ROWS}${k^^} ${dd} ${n} \"${SOTA}\" $(stat -c %s "${img}") $(sha256sum "${img}" | cut -d' ' -f1) $(stat -c %s "${elf}") $(sha256sum "${elf}" | cut -d' ' -f1)
+"
+            continue
+        fi
         if [ "${k}" = d6 ]; then OBJ="${D}/CMakeFiles/aminds_rpi4_boot.dir/flip_diag_pace.c.obj"; UNDEF_OK="uart0_tx_flush"; else OBJ="${D}/CMakeFiles/aminds_rpi4_boot.dir/flip_diag_watch.c.obj"; UNDEF_OK=""; fi
         osz="$("${TCBIN}/aarch64-none-elf-size" -A "${OBJ}" 2>/dev/null)"; und="$("${NM}" -u "${OBJ}" 2>/dev/null | awk '{print $2}' | tr '\n' ' ' | sed 's/ $//')"
         dsz="$(printf '%s\n' "${osz}" | awk '$1==".data"||$1==".bss"{s+=$2} $1 ~ /^\.rodata/{s+=$2+1} END{print s+0}')"
@@ -196,8 +235,9 @@ done
 } > "${X}/tab"
 mkdir -p "${OUT}/build-r0546-tables"; cp "${X}/tab" "${OUT}/build-r0546-tables/diag_images_r0546.txt"
 # D1-D5 against the committed table's rows (D1-D3 as built from eb88800e, D4-D5 from ff610562): the same sizes and sha256, kernel8.img and ELF
+# [the fourth round: D6 and D7 too, as built from acc0cd23]
 COMMITTED="${T}/releases/R0546_Flip_Core/tests/target/diag_images_r0546.txt"
-for k in D1 D2 D3 D4 D5; do
+for k in D1 D2 D3 D4 D5 D6 D7; do
     a="$(grep "^${k} " "${COMMITTED}" | cut -d'"' -f3)"; b="$(grep "^${k} " "${X}/tab" | cut -d'"' -f3)"
     if [ -n "${a}" ] && [ "${a}" = "${b}" ]; then echo "  [PASS] ${k}: sizes and sha256 equal to the committed table's row (${b:1:80}...)"
     else echo "  [FAIL] ${k}: the row differs from the committed table's (committed '${a}', built '${b}')"; FAIL=1; fi
