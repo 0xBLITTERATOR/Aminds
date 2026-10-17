@@ -188,9 +188,15 @@ static void fb_clean_lines(uintptr_t addr, uintptr_t len)
         since_wait++;
         if (since_wait >= 1024u) {
             since_wait = 0u;
+#ifdef AM_CORES_FLIP_DIAG_HOOK
+            FDW_HPCV(p);   /* R0546 B1-HANG, DIAGNOSTIC kernel D10 only: the line address reached, before the wait hook */
+#endif
             if (g_wait_hook != NULL) {
                 g_wait_hook(g_wait_hook_ctx);
             }
+#ifdef AM_CORES_FLIP_DIAG_HOOK
+            FDW_HPC();     /* R0546 B1-HANG, D10: the hook returned */
+#endif
         }
     }
     __asm__ volatile("dsb sy" ::: "memory");
@@ -1221,6 +1227,14 @@ void am_fb_rpi4_fc_start(am_fb_rpi4_t *fb, uint32_t shown)
     }
     fb->fc_mix = 0u;
     fb->fc_on = 1;
+#ifdef AM_CORES_FLIP_DIAG_HOOK
+    /* R0546 B1-HANG, DIAGNOSTIC kernel D10 only: the addresses of the clean's words for core 3's dump, by address-of expressions only, before
+     * fc_start arms the recorder (am_fdw_arm's dmb orders them before the magic) */
+    FDW_W(FDW_STRIDEP_OFF, (uintptr_t)&g_clean_stride);
+    FDW_W(FDW_VIRTP_OFF, (uintptr_t)&g_fc_virt_req);
+    FDW_W(FDW_HOOKP_OFF, (uintptr_t)&g_wait_hook);
+    FDW_W(FDW_HOOKCP_OFF, (uintptr_t)&g_wait_hook_ctx);
+#endif
 }
 
 void am_fb_rpi4_fc_publish_closing(am_fb_rpi4_t *fb, fc_pub_t *P)

@@ -26,6 +26,24 @@
  *     0x100  the ring: 64 entries of 16 bytes {id << 32 | field, CNTPCT}, entry (count % 64)
  *     0x500  the last-of-kind table: 16 entries of 16 bytes, entry id (non-step events only)
  *   page 1 (0x1000-0x1FFF): core 3's stack; core 0 never touches it.
+ *
+ * KERNELS D10 AND D10R (Francesco, 2026-10-17: "R0546: D10."; releases/R0546_Flip_Core/docs/gate4_finding_b1_hang.md Addendum 4 D3;
+ * docs/gate4_diag5_kernels.md) are D7 with AM_CORES_FLIP_DIAG_HOOK defined (D10 also AM_CORES_FLIP_DIAG_HOOKALL), D2's .data/.bss layout kept
+ * (the build proves it with nm):
+ *   (3) PC CRUMBS inside the wait hook's path: `bl am_fdw_pc` records { return address << 32 | field, CNTPCT } and `bl am_fdw_pcv` (the
+ *       value in x15) records { (return address | 1 << 31) << 32 | the value's low 32 bits, CNTPCT }, ring only. The site is named by its
+ *       address (the build lists every call site with its function); the "before" crumb of a register read sits immediately before the read,
+ *       the "after" crumb carries the value read. D10R keeps only the crumbs around the DMA, PWM and UART register reads (FDW_RPC/FDW_RD32);
+ *       D10 adds the others (FDW_HPC/FDW_HPCV: hal_wait_cb, the publication's clean with its line address at each hook call, the append,
+ *       the cache cleans and barriers, the fallback path, the polled drain's entry and exit, kbd_input_poll, the register writes).
+ *   (4) THE RING IS 128 ENTRIES (0x100-0x8FF) and the last-of-kind table moves to 0x900 (16 entries, D7's ids); core 0 writes at
+ *       0x0C0-0x0E8 the addresses core 3 needs (g_clean_stride, g_fc_virt_req, g_wait_hook, g_wait_hook_ctx: am_fb_rpi4_fc_start; g_audio:
+ *       kernel_main; the chain g_audio.dma held at fc_start).
+ *   (5) THE TRIGGER IS THE MACHINE FIELD, not the crumb count (a loop that keeps calling the hook keeps recording): 500 ms without a field
+ *       change -> a dump; the count is printed at its start and its end.
+ *   (6) THE DUMP ADDS .data's neighbourhood, the hook words, g_chain, g_audio from its ring head on, the 17 control blocks, and then THE
+ *       PROBES: core 3 prints a label, completes it with a dsb sy, then reads UART FR, PWM_STA, PWM_CTL, PWM_DMAC and the chain's channel's CS,
+ *       CONBLK_AD, TXFR_LEN and DEBUG one at a time; a label left without a value names a register whose bus no longer answers.
  */
 #ifndef AMINDS_HAL_RPI4_FLIP_DIAG_WATCH_H
 #define AMINDS_HAL_RPI4_FLIP_DIAG_WATCH_H
@@ -48,8 +66,19 @@
 #define FDW_ARMT_OFF    0x068u
 #define FDW_COUNT_OFF   0x080u
 #define FDW_RING_OFF    0x100u
+#ifndef AM_CORES_FLIP_DIAG_HOOK
 #define FDW_RING_N      64u
 #define FDW_LAST_OFF    0x500u
+#else
+#define FDW_RING_N      128u             /* D10: 0x100-0x8FF */
+#define FDW_LAST_OFF    0x900u           /* D10: 0x900-0x9FF */
+#define FDW_STRIDEP_OFF 0x0C0u           /* D10: &g_clean_stride (am_fb_rpi4_fc_start) */
+#define FDW_VIRTP_OFF   0x0C8u           /* D10: &g_fc_virt_req */
+#define FDW_HOOKP_OFF   0x0D0u           /* D10: &g_wait_hook */
+#define FDW_HOOKCP_OFF  0x0D8u           /* D10: &g_wait_hook_ctx */
+#define FDW_AUDIO_OFF   0x0E0u           /* D10: &g_audio (kernel_main) */
+#define FDW_CHAIN_OFF   0x0E8u           /* D10: g_audio.dma at fc_start (the chain, &g_chain; 0 if the polled drain was already in force) */
+#endif
 #define FDW_LAST_N      16u
 #define FDW_STACK_TOP   0x2000u          /* core 3's sp: FDW_BASE + FDW_STACK_TOP, growing down into page 1 */
 #define FDW_MAGIC       0x4644573741524D44ull   /* "FDW7ARMD" */
@@ -82,6 +111,28 @@
  * (g_sd_wait_hook behind the others, D5's first-build shift); with one instruction D7's data layout is D2's (docs/gate4_diag3_kernels.md). */
 #define FDW_CRUMB(id)      __asm__ volatile("bl am_fdw_crumb_%c0" :: "i"(id) : "x16", "x17", "x30", "cc", "memory")
 #define FDW_CRUMB_STEP(id) FDW_CRUMB(id)   /* ids 13 and 14: the entries branch to am_fdw_crumb_step (the ring only) */
+
+#ifdef AM_CORES_FLIP_DIAG_HOOK
+/* D10/D10R: the pc crumbs - ONE `bl` (FDW_PC) or a mov into x15 and one `bl` (FDW_PCV); the recorder keeps every register but x16, x17, x30 */
+#define FDW_PC()   __asm__ volatile("bl am_fdw_pc" ::: "x16", "x17", "x30", "cc", "memory")
+#define FDW_PCV(v) do { \
+        register uint64_t fdw_v15_ __asm__("x15") = (uint64_t)(v); \
+        __asm__ volatile("bl am_fdw_pcv" :: "r"(fdw_v15_) : "x16", "x17", "x30", "cc", "memory"); \
+    } while (0)
+/* a register read with its two crumbs: before it (its site's address) and after it (the value read) - D10 and D10R */
+#define FDW_RPC()  FDW_PC()
+#define FDW_RD32(a) __extension__({ \
+        uintptr_t fdw_ra_ = (uintptr_t)(a); uint32_t fdw_rv_; \
+        FDW_PC(); fdw_rv_ = *(volatile uint32_t *)fdw_ra_; FDW_PCV(fdw_rv_); fdw_rv_; })
+#ifdef AM_CORES_FLIP_DIAG_HOOKALL
+/* D10 only: the crumbs that are not around a register read */
+#define FDW_HPC()   FDW_PC()
+#define FDW_HPCV(v) FDW_PCV(v)
+#else
+#define FDW_HPC()   ((void)0)
+#define FDW_HPCV(v) ((void)0)
+#endif
+#endif
 
 void am_fdw_reset(void);   /* core 0, kernel_main, before the release: the area's page 0 zeroed (magic 0: the recorder off) */
 void am_fdw_arm(void);     /* core 0, fc_start, once the flip core is started: CNTPCT at the arm, then the magic (the recorder on) */

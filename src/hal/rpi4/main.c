@@ -388,8 +388,17 @@ static void audio_drain_cb(void *ctx)
 
 static void hal_wait_cb(void *ctx)
 {
+#ifdef AM_CORES_FLIP_DIAG_HOOK
+    FDW_HPC();              /* R0546 B1-HANG, DIAGNOSTIC kernel D10 only: the hook entered */
+#endif
     audio_drain_cb(ctx);    /* R0453: feed the PWM FIFO, FIRST */
+#ifdef AM_CORES_FLIP_DIAG_HOOK
+    FDW_HPC();              /* R0546 B1-HANG, D10: the audio half returned */
+#endif
     kbd_input_poll();       /* R0474: and drain the UART, for the same reason */
+#ifdef AM_CORES_FLIP_DIAG_HOOK
+    FDW_HPC();              /* R0546 B1-HANG, D10: kbd_input_poll returned */
+#endif
 }
 
 
@@ -2256,6 +2265,9 @@ static void fc_start(void)
 #ifdef AM_CORES_FLIP_CUT
     am_fb_rpi4_set_cut_hook(&g_fb, ks_cut, &g_fb);   /* R0546 part B (D3.2, D6.1): the only call site, once the flip core is started */
 #endif
+#ifdef AM_CORES_FLIP_DIAG_HOOK
+    FDW_W(FDW_CHAIN_OFF, (uintptr_t)g_audio.dma);   /* R0546 B1-HANG, D10: the chain core 3 dumps (g_chain; 0 if the polled drain is in force) */
+#endif
 #ifdef AM_CORES_FLIP_DIAG_WATCH
     am_fdw_arm();   /* R0546 B1-HANG, D7: the recorder on (core 3's watchdog starts polling), once the flip core is started */
 #endif
@@ -3376,6 +3388,9 @@ void kernel_main(uint64_t entry_exception_level)
     FDW_W(FDW_SH_OFF, (uintptr_t)&g_flip_shared);
     FDW_W(FDW_SHSZ_OFF, sizeof g_flip_shared);
     FDW_W(FDW_FCOFF_OFF, offsetof(am_fb_rpi4_t, fc));
+#ifdef AM_CORES_FLIP_DIAG_HOOK
+    FDW_W(FDW_AUDIO_OFF, (uintptr_t)&g_audio);   /* R0546 B1-HANG, D10: the audio device core 3 dumps from its ring head on */
+#endif
 #endif
 #ifdef AM_CORES_FLIP
     /* R0546 (ADR-0084, RATIFIED by Francesco 2026-10-15, "R0546 A-Q1 sì a tutti i gruppi; A-Q4 b; A-Q5 b; A-Q6 b"), D1.2 (ADR-0081 D2.4's rule): the flip worker's descriptor, filled IMMEDIATELY

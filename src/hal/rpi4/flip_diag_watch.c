@@ -25,6 +25,10 @@
 #include "flip_diag_watch.h"
 #include "smp_flip_cells.h"   /* fc0_t, fc_pub_t, fc_shared_t: offsets only */
 #include "smp_flip_ctx.h"
+#ifdef AM_CORES_FLIP_DIAG_HOOK
+#include "am_audio_rpi4.h"     /* D10: offsetof(am_audio_rpi4_t, head), sizeof: offsets only, no code */
+#include "am_pwm_dma_rpi4.h"   /* D10: the chain's and the store's layout (am_pwm_dma_chain_t, am_pwm_dma_store_t, AM_PWM_DMA_NCB): offsets only */
+#endif
 
 #define FDW_SEC  __attribute__((section(".text.boot")))   /* the gap before .text (link.ld: .text is 2,048-aligned at 0x80800) */
 #define FDW_TXT  __attribute__((noinline))               /* plain .text: this object is the last of the link, so its .text lands after every other
@@ -37,11 +41,37 @@
 #define FDW_PL011_FR    0xFE201018u
 #define FDW_FR_TXFF     (1u << 5)
 #define FDW_IMG_LO      0x80000u          /* the image's first byte (link.ld): a pointer from the area is followed only inside [FDW_IMG_LO, FDW_BASE) */
+#ifdef AM_CORES_FLIP_DIAG_HOOK
+#define FDW_SEC10 FDW_TXT   /* D10: what .text.boot (2,048 bytes less boot.S's 216) cannot hold joins the small helpers in the gap before the vectors */
+/* D10's probes, read by core 3; each address checked against the code and the datasheet extracts (docs/gate4_diag5_kernels.md section 4.4):
+ *   the PL011's FR: uart0.c's UART0_FR = UART0_BASE 0xFE201000 + 0x18 (FDW_PL011_FR above; PL011 TRM via R0474's extract: RO flags);
+ *   PWM1: am_audio_rpi4.c's PWM_BASE = PERIPHERAL_BASE 0xFE000000 + 0x20C800 (BCM2711 ARM Peripherals 8.6: "the PWM1 register base address is
+ *   0x7e20c800", Table 152: CTL 0x00, STA 0x04, DMAC 0x08; STA's flags RO or W1C, CTL and DMAC RW: a read has no side effect);
+ *   the DMA channel: am_pwm_dma_rpi4.c's ch_reg() = 0xFE007000 + 0x100 x channel + {CS 0x00, CONBLK_AD 0x04, TXFR_LEN 0x14, DEBUG 0x20}
+ *   (ch. 4.2: "Channel 0 ... 0x7e007000 ... adjacent DMA Channels are offset by 0x100", Table 37); the channel read from the chain
+ *   (g_chain.channel, pick_channel's 0-10) and refused outside 0..10, so no DMA4 channel (11-14, whose DEBUG errors clear on a read) is read;
+ *   on channels 0-10 DEBUG's error bits are W1C (Table 49), CS's RO bits are read without effect. */
+#define FDW_PWM_CTL     0xFE20C800u
+#define FDW_PWM_STA     0xFE20C804u
+#define FDW_PWM_DMAC    0xFE20C808u
+#define FDW_DMA_CH0     0xFE007000u
+#endif
 
 /* the literal numbers the assembly below uses, tied to the header's names */
 _Static_assert(FDW_BASE == 0x01000000u, "D7: the assembly's movz #0x100, lsl #16");
 _Static_assert(FDW_MAGIC_OFF == 0x000u && FDW_FRAMEP_OFF == 0x008u && FDW_COUNT_OFF == 0x080u, "D7: the recorder's offsets");
+#ifndef AM_CORES_FLIP_DIAG_HOOK
 _Static_assert(FDW_RING_OFF == 0x100u && FDW_RING_N == 64u && FDW_LAST_OFF == 0x500u && FDW_LAST_N == 16u, "D7: the ring and the table");
+#define FDW_S_LAST  "0x500"   /* the asm's FDW_LAST_OFF */
+#define FDW_S_RMASK "63"      /* the asm's FDW_RING_N - 1 */
+#define FDW_S_L5    ""
+#else
+_Static_assert(FDW_RING_OFF == 0x100u && FDW_RING_N == 128u && FDW_LAST_OFF == 0x900u && FDW_LAST_N == 16u, "D10: the ring and the table");
+_Static_assert(FDW_CHAIN_OFF + 8u <= FDW_RING_OFF && FDW_STRIDEP_OFF >= FDW_COUNT_OFF + 64u, "D10: the pointers sit between the count's line and the ring");
+#define FDW_S_LAST  "0x900"
+#define FDW_S_RMASK "127"
+#define FDW_S_L5    "5:"      /* am_fdw_pcv joins the recorder here, with x0 = the value */
+#endif
 _Static_assert(FDW_RING_OFF + 16u * FDW_RING_N <= FDW_LAST_OFF && FDW_LAST_OFF + 16u * FDW_LAST_N <= 0x1000u, "D7: page 0 holds the records");
 _Static_assert(FDW_STACK_TOP == 0x2000u && FDW_SIZE == 0x2000u, "D7: core 3's stack is page 1");
 _Static_assert(FDW_EV_STEP_OUT < FDW_LAST_N, "D7: every id indexes the table");
@@ -131,14 +161,15 @@ __asm__(
     "    cbz  x0, 3f\n"
     "    ldr  x0, [x17, #0x008]\n"              /* &g_machine.timing.frame */
     "    ldr  w0, [x0]\n"
+    FDW_S_L5
     "    orr  x0, x0, x16, lsl #32\n"           /* (id << 32) | field */
     "    mrs  x1, cntpct_el0\n"
     "    cbz  x2, 2f\n"
-    "    add  x3, x17, #0x500\n"                /* FDW_LAST_OFF */
+    "    add  x3, x17, #" FDW_S_LAST "\n"                /* FDW_LAST_OFF */
     "    add  x3, x3, x16, lsl #4\n"
     "    stp  x0, x1, [x3]\n"
     "2:  ldr  x3, [x17, #0x080]\n"              /* the count */
-    "    and  x2, x3, #63\n"
+    "    and  x2, x3, #" FDW_S_RMASK "\n"
     "    add  x2, x17, x2, lsl #4\n"
     "    stp  x0, x1, [x2, #0x100]\n"           /* FDW_RING_OFF */
     "    add  x3, x3, #1\n"
@@ -147,6 +178,33 @@ __asm__(
     "    ldp  x0, x1, [sp], #32\n"
     "    ret\n"
     "    .size am_fdw_crumb, . - am_fdw_crumb\n"
+#ifdef AM_CORES_FLIP_DIAG_HOOK
+    /* D10: the pc crumbs. Site `bl am_fdw_pc`: the id is the return address (x30), the ring only; site `mov x15, <v>; bl am_fdw_pcv`: the id
+     * is the return address with bit 31 set (the image lies below 16 MiB, so bit 31 marks a value crumb), and the value's low 32 bits take the
+     * field's place. Both save as am_fdw_crumb does and join it (1: the magic test; 5: the record) */
+    "    .global am_fdw_pc\n"
+    "    .type am_fdw_pc, %function\n"
+    "am_fdw_pc:\n"
+    "    stp  x0, x1, [sp, #-32]!\n"
+    "    stp  x2, x3, [sp, #16]\n"
+    "    mov  x16, x30\n"
+    "    mov  x2, #0\n"
+    "    b    1b\n"
+    "    .size am_fdw_pc, . - am_fdw_pc\n"
+    "    .global am_fdw_pcv\n"
+    "    .type am_fdw_pcv, %function\n"
+    "am_fdw_pcv:\n"
+    "    stp  x0, x1, [sp, #-32]!\n"
+    "    stp  x2, x3, [sp, #16]\n"
+    "    orr  x16, x30, #0x80000000\n"
+    "    mov  x2, #0\n"
+    "    movz x17, #0x100, lsl #16\n"
+    "    ldr  x0, [x17, #0x000]\n"
+    "    cbz  x0, 3b\n"
+    "    mov  w0, w15\n"
+    "    b    5b\n"
+    "    .size am_fdw_pcv, . - am_fdw_pcv\n"
+#endif
     "    .global am_fdw_core3\n"
     "    .type am_fdw_core3, %function\n"
     "am_fdw_core3:\n"                           /* core 3, from smp_idle: its own stack, page 1 of the area */
@@ -161,7 +219,9 @@ __asm__(
     "fdw_s_hdr:   .asciz \"\\r\\n[R0546 WD] stall ms=\"\n"
     "fdw_s_pc:    .asciz \"\\r\\n[R0546 WD] pc: not readable\\r\\n\"\n"
     "fdw_s_tag:   .asciz \"[R0546 WD] \"\n"
+#ifndef AM_CORES_FLIP_DIAG_HOOK
     "fdw_s_words: .asciz \"fc_active=\", \"mbox_closed=\", \"last_tail=\", \"stall_fields=\", \"fstall=\", \"said_stall=\"\n"
+#endif
     "fdw_s_bad:   .asciz \" bad pointer\"\n"
     "fdw_s_end:   .asciz \"end dump\"\n"
     "    .balign 4\n"
@@ -292,7 +352,11 @@ FDW_SEC static int fdw_ok(uint64_t p, uint64_t len)
 }
 
 /* a word of core 0's, through a pointer from the area: 0 if the pointer is outside the image */
+#ifdef AM_CORES_FLIP_DIAG_HOOK
+FDW_SEC10 static uint64_t fdw_word(uint32_t off, unsigned bytes)
+#else
 FDW_SEC static uint64_t fdw_word(uint32_t off, unsigned bytes)
+#endif
 {
     uint64_t p = FDW_RD(off);
 
@@ -328,11 +392,36 @@ FDW_SEC static void fdw_entry(char kind, uint64_t i, uint32_t off)
     uint64_t w0 = FDW_RD(off), w1 = FDW_RD(off + 8u);
 
     fdw_tag(kind); fdw_putc(' '); fdw_dec(i);
+#ifdef AM_CORES_FLIP_DIAG_HOOK
+    /* D10: both halves in hex - e below 0x80000 is one of D7's ids (f the field); from 0x80000 up a pc crumb's return address, bit 31 set when
+     * f is the value read (am_fdw_pcv), clear when f is the field (am_fdw_pc) */
+    fdw_lbl('e'); fdw_hex(w0 >> 32);
+    fdw_lbl('f'); fdw_hex(w0 & 0xFFFFFFFFu);
+#else
     fdw_lbl('e'); fdw_dec(w0 >> 32);
     fdw_lbl('f'); fdw_dec(w0 & 0xFFFFFFFFu);
+#endif
     fdw_lbl('c'); fdw_hex(w1);
     fdw_nl();
 }
+#ifdef AM_CORES_FLIP_DIAG_HOOK
+
+/* D10: "[R0546 WD] P<kind> <address>=<value>", the label and the address ON THE WIRE BEFORE THE READ: the dsb sy completes the label's writes
+ * to the PL011 (its FIFO then sends them on its own), so a read that never completes leaves "P<kind> <address>=" with no value after it */
+FDW_TXT static void fdw_probe(char kind, uint64_t a)
+{
+    fdw_tag('P'); fdw_putc(kind); fdw_putc(' '); fdw_hex(a); fdw_putc('=');
+    __asm__ volatile("dsb sy" ::: "memory");
+    fdw_hex(*(volatile const uint32_t *)(uintptr_t)a);
+    fdw_nl();
+}
+
+/* D10: a pointer core 0 put in the area, followed for an 8-byte word: 0 when either is outside the image */
+FDW_SEC10 static uint64_t fdw_at(uint64_t p, uint64_t off)
+{
+    return (p != 0u && fdw_ok(p + off, 8u)) ? *(volatile const uint64_t *)(uintptr_t)(p + off) : 0u;
+}
+#endif
 
 /*
  * ONE DUMP. The lines, each beginning "[R0546 WD] ":
@@ -351,7 +440,9 @@ FDW_SEC static void fdw_dump(uint64_t k, uint64_t c, uint64_t stall, uint64_t f)
 {
     uint64_t i, n, fb, sh;
     unsigned j;
+#ifndef AM_CORES_FLIP_DIAG_HOOK
     const char *s;
+#endif
 
     fdw_puts(fdw_s_hdr); fdw_dec(stall / (f / 1000u));
     fdw_lbl('k'); fdw_dec(k);
@@ -368,7 +459,10 @@ FDW_SEC static void fdw_dump(uint64_t k, uint64_t c, uint64_t stall, uint64_t f)
             fdw_entry('l', j, FDW_LAST_OFF + 16u * j);
         }
     }
-    /* the six words: their pointers sit at FDW_ACTIVE_OFF + 8 j, j = 0..5, in fdw_s_words' order; the fifth (g_fc_fstall) is 64-bit */
+#ifndef AM_CORES_FLIP_DIAG_HOOK
+    /* the six words: their pointers sit at FDW_ACTIVE_OFF + 8 j, j = 0..5, in fdw_s_words' order; the fifth (g_fc_fstall) is 64-bit
+     * [D10: not printed - the same six words are in the "A" and "S" dumps below (D2's layout: g_fc_active alone at 0x164a00, the other five on
+     * the line after g_flip_shared), and .text.boot cannot hold both] */
     fdw_tag('w');
     for (j = 0u, s = fdw_s_words; j < 6u; j++) {
         fdw_putc(' ');
@@ -378,6 +472,7 @@ FDW_SEC static void fdw_dump(uint64_t k, uint64_t c, uint64_t stall, uint64_t f)
         fdw_dec(fdw_word(FDW_ACTIVE_OFF + 8u * j, j == 4u ? 8u : 4u));
     }
     fdw_nl();
+#endif
     fb = FDW_RD(FDW_FB_OFF);
     sh = FDW_RD(FDW_SH_OFF);
     fdw_mem('D', fb + FDW_RD(FDW_FCOFF_OFF), sizeof(fc0_t));
@@ -385,14 +480,56 @@ FDW_SEC static void fdw_dump(uint64_t k, uint64_t c, uint64_t stall, uint64_t f)
     fdw_mem('A', (FDW_RD(FDW_ACTIVE_OFF) & ~(uint64_t)127u) - 128u, 384u);
     fdw_mem('S', sh - 128u, FDW_RD(FDW_SHSZ_OFF) + 256u);
     fdw_mem('B', fb - 64u, FDW_RD(FDW_FBSZ_OFF) + 128u);
+#ifdef AM_CORES_FLIP_DIAG_HOOK
+    /* D10, through the pointers core 0 put in the area (fdw_mem and fdw_at follow none outside the image):
+     *   "X" .data's neighbourhood, 64 bytes from 32 below g_clean_stride (.data is g_clean_stride and g_fc_virt_req, 8 bytes);
+     *   "H" the 16-byte lines holding g_wait_hook and g_wait_hook_ctx;
+     *   "G" the chain (am_pwm_dma_chain_t: state, reason, reason_word, seq[], linked[], seen[], tail, next_seq, the counters, the channel);
+     *   "U" g_audio from its ring's head to its end (head, tail, last, the counters, ready, rs_frac, rs_step, the dma pointer ...);
+     *   "C" the 17 control blocks, 64 bytes each (ti, source_ad, dest_ad, txfr_len, word4, nextconbk, two reserved words, the padding);
+     * then THE PROBES, last, because a probe that never returns stops core 3 too. */
+    {
+        uint64_t ch = FDW_RD(FDW_CHAIN_OFF), au = FDW_RD(FDW_AUDIO_OFF), st, n;
+
+        fdw_mem('X', FDW_RD(FDW_STRIDEP_OFF) - 32u, 64u);
+        fdw_mem('H', FDW_RD(FDW_HOOKP_OFF), 16u);
+        fdw_mem('H', FDW_RD(FDW_HOOKCP_OFF), 16u);
+        fdw_mem('G', ch, sizeof(am_pwm_dma_chain_t));
+        fdw_mem('U', au + offsetof(am_audio_rpi4_t, head), sizeof(am_audio_rpi4_t) - offsetof(am_audio_rpi4_t, head));
+        st = fdw_at(ch, offsetof(am_pwm_dma_chain_t, st));
+        fdw_mem('C', st + offsetof(am_pwm_dma_store_t, cb), sizeof(((am_pwm_dma_store_t *)0)->cb));   /* the 17 blocks, 64 bytes each */
+        fdw_probe('F', FDW_PL011_FR);
+        fdw_probe('S', FDW_PWM_STA);
+        fdw_probe('L', FDW_PWM_CTL);
+        fdw_probe('M', FDW_PWM_DMAC);
+        n = fdw_at(ch, offsetof(am_pwm_dma_chain_t, channel)) & 0xFFFFFFFFu;   /* int channel, little-endian: the low word */
+        if (ch != 0u && n <= 10u) {
+            n = FDW_DMA_CH0 + 0x100u * n;
+            fdw_probe('C', n);
+            fdw_probe('A', n + 0x04u);
+            fdw_probe('T', n + 0x14u);
+            fdw_probe('D', n + 0x20u);
+        } else {
+            fdw_tag('P'); fdw_puts(fdw_s_bad); fdw_nl();   /* no chain, or a channel outside 0..10: the DMA probes are not run */
+        }
+    }
+#endif
     fdw_tag(' ');
     fdw_puts(fdw_s_end);
     fdw_lbl('k'); fdw_dec(k);
+#ifdef AM_CORES_FLIP_DIAG_HOOK
+    fdw_lbl('n'); fdw_dec(FDW_RD(FDW_COUNT_OFF));   /* D10: the count again - moved since the header, core 0 is still recording */
+#endif
     fdw_nl();
 }
 
 /* the watchdog: wait for the arm; poll the count every 10 ms; 500 ms without a crumb -> dump, then every 10 s while the count stays still; a count
  * that moves again ends the dumps (core 0 runs: core 3 goes silent and watches again) */
+#ifdef AM_CORES_FLIP_DIAG_HOOK
+#define FDW_PROGRESS() fdw_word(FDW_FRAMEP_OFF, 4u)   /* D10: the machine field (core 0 may keep recording while stuck in a loop) */
+#else
+#define FDW_PROGRESS() FDW_RD(FDW_COUNT_OFF)          /* D7: the crumb count */
+#endif
 FDW_SEC void am_fdw_watch_main(void)
 {
     const uint64_t f = fdw_freq();
@@ -402,13 +539,13 @@ FDW_SEC void am_fdw_watch_main(void)
     while (FDW_RD(FDW_MAGIC_OFF) != FDW_MAGIC) {
         fdw_sleep(tick);
     }
-    last = FDW_RD(FDW_COUNT_OFF);
+    last = FDW_PROGRESS();
     t_last = fdw_now();
     for (;;) {
         uint64_t c, now;
 
         fdw_sleep(tick);
-        c = FDW_RD(FDW_COUNT_OFF);
+        c = FDW_PROGRESS();
         now = fdw_now();
         if (c != last) {
             last = c;
@@ -422,11 +559,15 @@ FDW_SEC void am_fdw_watch_main(void)
             uint64_t t1;
             int moved = 0;
 
+#ifdef AM_CORES_FLIP_DIAG_HOOK
+            fdw_dump(++k, FDW_RD(FDW_COUNT_OFF), now - t_last, f);   /* D10: the ring is indexed by the count; the trigger was the field */
+#else
             fdw_dump(++k, c, now - t_last, f);
+#endif
             t1 = fdw_now();
             while (fdw_now() - t1 < 10u * f) {
                 fdw_sleep(tick);
-                if (FDW_RD(FDW_COUNT_OFF) != c) {
+                if (FDW_PROGRESS() != c) {
                     moved = 1;
                     break;
                 }
@@ -436,7 +577,7 @@ FDW_SEC void am_fdw_watch_main(void)
             }
             now = fdw_now();
         }
-        last = FDW_RD(FDW_COUNT_OFF);
+        last = FDW_PROGRESS();
         t_last = fdw_now();
     }
 }

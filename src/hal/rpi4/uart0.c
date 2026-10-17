@@ -12,6 +12,12 @@
 #include <stddef.h>
 #include "uart0.h"
 #include <stdint.h>
+#ifdef AM_CORES_FLIP_DIAG_HOOK
+/* R0546 GATE 4 FINDING B1-HANG, DIAGNOSTIC kernels D10 and D10R only (-DAMINDS_FLIP_DIAG=D10|D10R; Francesco, 2026-10-17: "R0546: D10.";
+ * releases/R0546_Flip_Core/docs/gate4_diag5_kernels.md): uart0_getc_nb's FR and DR reads with their crumbs (D10, D10R), the receive path the wait hook's kbd_input_poll takes (flip_diag_watch.h). The recorder writes only its area outside .data/.bss and
+ * calls nothing. Never a product. */
+#include "flip_diag_watch.h"
+#endif
 
 /*
  * R0483: the ONE seam through which this file touches hardware. A host test
@@ -242,12 +248,22 @@ int uart0_getc_nb(void)
 {
     uint32_t dr;
 
+#ifdef AM_CORES_FLIP_DIAG_HOOK
+    if ((FDW_RD32(UART0_FR) & UART0_FR_RXFE) != 0u) {   /* R0546 B1-HANG, D10/D10R: the same read, its site before and its value after */
+#else
     if ((MMIO32(UART0_FR) & UART0_FR_RXFE) != 0u) {
+#endif
         return -1;
     }
     /* ONE read: the flags and the character arrive together, and reading
      * DR twice would be reading two different characters. */
+#ifdef AM_CORES_FLIP_DIAG_HOOK
+    FDW_RPC();   /* R0546 B1-HANG, D10/D10R: before the DR read (still ONE read of DR) */
+#endif
     dr = MMIO32(UART0_DR);
+#ifdef AM_CORES_FLIP_DIAG_HOOK
+    FDW_PCV(dr);   /* R0546 B1-HANG, D10/D10R: the value read */
+#endif
     if ((dr & UART0_DR_OE) != 0u) {
         g_uart0_rx_overruns++;
     }

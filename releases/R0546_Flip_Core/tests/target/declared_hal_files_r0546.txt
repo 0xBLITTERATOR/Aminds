@@ -22,3 +22,10 @@ src/hal/rpi4/flip_diag_pace.c
 src/hal/rpi4/flip_diag_pace.h
 src/hal/rpi4/flip_diag_watch.c
 src/hal/rpi4/flip_diag_watch.h
+# [R0546 Gate 4 finding B1-HANG, option A, the fifth round (Francesco, 2026-10-17: "R0546: D10."; docs/gate4_diag5_kernels.md): the DIAGNOSTIC kernels
+#  D10 and D10r (the values DA and DR) add four files to this list - the wait hook's path they instrument - a recorded deviation from SPEC 12.1's list
+#  for a research image, not a product change: every line they add is under AM_CORES_FLIP_DIAG_HOOK (or _HOOKALL), which only those two values define.]
+src/hal/rpi4/am_audio_rpi4.c
+src/hal/rpi4/am_pwm_dma_rpi4.c
+src/hal/rpi4/kbd_input.c
+src/hal/rpi4/uart0.c

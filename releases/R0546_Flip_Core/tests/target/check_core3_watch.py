@@ -18,7 +18,16 @@ core 0, 1 or 2 reads", and these rules check it on the machine code, not on the 
      am_fdw_crumb_1..14 are each `mov x16, #<n>; b <recorder>` (1-12 to am_fdw_crumb, 13-14 to am_fdw_crumb_step); no other code branches into
      the recorder except through an entry.
 
-Usage:  python3 -I -B check_core3_watch.py [--selftest] <objdump -d --no-show-raw-insn listing> <nm -n -S listing>
+  [The fifth round (Francesco, 2026-10-17: "R0546: D10."; docs/gate4_diag5_kernels.md): with --d10, the kernels D10 and D10r (the values DA and
+   DR: D7 plus pc breadcrumbs through the wait hook's path, core 3's dump and its probes). C1-C7 hold as written, and two rules are added:
+  C8 THE PC RECORDER (core 0): am_fdw_pc's and am_fdw_pcv's stores are exactly the two saves on sp, am_fdw_pcv builds x17 = 0x1000000, their
+     only branches go into am_fdw_crumb (its magic test, its exit, its record), and nothing else branches to them but `bl` call sites; the call
+     sites are listed by function (the site table that decodes a dump's p= words).
+  C9 CORE 3's PERIPHERAL READS: fdw_probe holds exactly one load whose base is not sp, a 32-bit ldr, and a dsb sy before it (the label is on
+     the wire before the read); fdw_probe is called from am_fdw_watch_main only. (Which addresses it is handed - the PL011's FR, PWM_STA, CTL,
+     DMAC and the chain's channel's CS, CONBLK_AD, TXFR_LEN, DEBUG, the channel range-checked - is read in the source and in the record.)]
+
+Usage:  python3 -I -B check_core3_watch.py [--selftest] [--d10] <objdump -d --no-show-raw-insn listing> <nm -n -S listing>
 Exit 1 on any failure; --selftest plants one mutant per rule in a copy of the listing and requires that rule AND NO OTHER to fail.
 """
 import re
@@ -57,9 +66,9 @@ def targets(ins):
     return out
 
 
-def scan(dis, nm):
+def scan(dis, nm, d10=False):
     F = parse(dis)
-    R = {k: [] for k in ("C1", "C2", "C3", "C4", "C5", "C6", "C7")}
+    R = {k: [] for k in (("C1", "C2", "C3", "C4", "C5", "C6", "C7") + (("C8", "C9") if d10 else ()))}
     tb = re.search(r"^([0-9a-f]+) ([0-9a-f]+) [Tt] _start$", nm, re.M)
     # the chain
     if "am_fdw_core3" not in F:
@@ -136,6 +145,42 @@ def scan(dis, nm):
     into = [(f, a) for f, a, mn, op in ins_all if re.search(r"<am_fdw_crumb(_step)?>", op) and f not in entries and f not in ("am_fdw_crumb", "am_fdw_crumb_step")]
     if into:
         R["C7"].append("branches into the recorder not through an entry: %s" % into)
+    if d10:
+        # C8 the pc recorder and its call sites
+        for e in ("am_fdw_pc", "am_fdw_pcv"):
+            ins = F.get(e, [])
+            st8 = sorted("%s %s" % (mn, op.replace(" ", "")) for _, mn, op in ins if STORE.match(mn))
+            if not ins or st8 != sorted(["stp x0,x1,[sp,#-32]!", "stp x2,x3,[sp,#16]"]):
+                R["C8"].append("%s's stores are %s (want the two saves)" % (e, st8))
+            br8 = [t for mn, t in targets(ins)]
+            if not br8 or any(t != "am_fdw_crumb" for t in br8):
+                R["C8"].append("%s branches to %s (want am_fdw_crumb only)" % (e, br8))
+        if not any(mn == "mov" and op.replace(" ", "") == "x17,#0x1000000" for _, mn, op in F.get("am_fdw_pcv", [])):
+            R["C8"].append("am_fdw_pcv does not build x17 = 0x1000000")
+        sites, bad8 = {}, []
+        for f, a, mn, op in ins_all:
+            m = re.search(r"<(am_fdw_pcv?)>", op)
+            if m:
+                if mn != "bl":
+                    bad8.append("%s %x %s" % (f, a, mn))
+                else:
+                    sites.setdefault(f, []).append((a, m.group(1)))
+        if bad8:
+            R["C8"].append("branches to the pc recorder that are not bl: %s" % bad8[:4])
+        if not sites:
+            R["C8"].append("no call of am_fdw_pc or am_fdw_pcv")
+        R["_sites"] = sites
+        # C9 core 3's peripheral reads
+        LOAD = re.compile(r"^ld(r|ur|p)[bh]?$|^ldrs[bhw]$")
+        pr = F.get("fdw_probe", [])
+        ld = [(i, a, mn, op) for i, (a, mn, op) in enumerate(pr) if LOAD.match(mn) and not re.search(r"\[sp\b", op)]
+        if "fdw_probe" not in chain or len(ld) != 1 or ld[0][2] != "ldr" or not ld[0][3].startswith("w"):
+            R["C9"].append("fdw_probe's loads not on sp: %s (want one 32-bit ldr)" % [(hex(a), mn, op) for _, a, mn, op in ld])
+        elif not any(mn == "dsb" and op.startswith("sy") for _, mn, op in pr[:ld[0][0]]):
+            R["C9"].append("fdw_probe's read has no dsb sy before it")
+        callers = sorted({f for f, a, mn, op in ins_all if mn == "bl" and re.search(r"<fdw_probe>", op)})
+        if callers != ["am_fdw_watch_main"]:
+            R["C9"].append("fdw_probe is called from %s (want am_fdw_watch_main only)" % callers)
     return R, chain
 
 
@@ -147,11 +192,14 @@ TITLES = {
     "C5": "one way in: a b.eq in smp_idle after cmp x21, #0x3",
     "C6": "core 3's stack is the area's page 1 (sp = 0x1000000 + 0x2000)",
     "C7": "core 0's recorder writes the area and its own saves only; the 14 entries mov x16, #n; b",
+    "C8": "D10: the pc recorder writes its saves only and joins am_fdw_crumb; every call of it is a bl (the sites listed)",
+    "C9": "D10: core 3's one peripheral read is fdw_probe's 32-bit ldr, after a dsb sy, called from am_fdw_watch_main only",
 }
 
 
 def report(R, chain, quiet=False):
     ok = True
+    sites = R.pop("_sites", None)
     for k in sorted(R):
         if R[k]:
             ok = False
@@ -159,10 +207,15 @@ def report(R, chain, quiet=False):
             print("  [%s] %s %s%s" % ("FAIL" if R[k] else "PASS", k, TITLES[k], (": " + "; ".join(R[k][:3])) if R[k] else ""))
     if not quiet:
         print("  [INFO] core 3's chain: %s" % ", ".join(chain))
+        if sites is not None:
+            print("  [INFO] the pc crumbs' call sites: %d in %d functions" % (sum(len(v) for v in sites.values()), len(sites)))
+            for f in sorted(sites):
+                for a, e in sites[f]:
+                    print("  [SITE] %x %s %s (return address %x)" % (a, e, f, a + 4))
     return ok
 
 
-def selftest(dis, nm):
+def selftest(dis, nm, d10=False):
     def ins_after(label, new):
         i = dis.index("<%s>:\n" % label) + len("<%s>:\n" % label)
         j = dis.index("\n", i) + 1
@@ -176,14 +229,22 @@ def selftest(dis, nm):
         ("core 3's stack not set", "C6", dis[:dis.index("<am_fdw_core3>:\n")] + dis[dis.index("<am_fdw_core3>:\n"):].replace("\tmov\tsp, x0\n", "\tnop\n", 1)),
         ("a recorder store elsewhere", "C7", ins_after("am_fdw_crumb", "  ffff0000:\tstr\tx0, [x0]\n")),
     ]
+    if d10:
+        M += [
+            ("a pc-recorder store elsewhere", "C8", ins_after("am_fdw_pcv", "  ffff0000:\tstr\tx0, [x0]\n")),
+            ("a branch (not bl) to the pc recorder", "C8", ins_after("kbd_input_poll", "  ffff0000:\tb\t801b4 <am_fdw_pc>\n")),
+            ("a second peripheral read in fdw_probe", "C9", ins_after("fdw_probe", "  ffff0000:\tldr\tw1, [x2]\n")),
+            ("the probe's dsb removed", "C9", dis[:dis.index("<fdw_probe>:\n")] + dis[dis.index("<fdw_probe>:\n"):].replace("\tdsb\tsy\n", "\tnop\n", 1)),
+        ]
     ok = True
-    R, chain = scan(dis, nm)
+    R, chain = scan(dis, nm, d10)
     if not report(R, chain, quiet=True):
         print("  [FAIL] selftest: the identity case fails"); ok = False
     else:
         print("  [PASS] selftest: the identity case passes every rule")
     for title, rule, d2 in M:
-        R, _ = scan(d2, nm)
+        R, _ = scan(d2, nm, d10)
+        R.pop("_sites", None)
         failed = sorted(k for k in R if R[k])
         good = failed == [rule]
         ok = ok and good
@@ -192,15 +253,17 @@ def selftest(dis, nm):
 
 
 def main(argv):
-    st = len(argv) > 1 and argv[1] == "--selftest"
-    a = argv[2:] if st else argv[1:]
+    a = argv[1:]
+    st = "--selftest" in a
+    d10 = "--d10" in a
+    a = [x for x in a if x not in ("--selftest", "--d10")]
     if len(a) != 2:
         print(__doc__.split("\n\n")[-1]); return 2
     dis = open(a[0], encoding="utf-8", errors="replace").read()
     nm = open(a[1], encoding="utf-8", errors="replace").read()
     if st:
-        return 0 if selftest(dis, nm) else 1
-    R, chain = scan(dis, nm)
+        return 0 if selftest(dis, nm, d10) else 1
+    R, chain = scan(dis, nm, d10)
     return 0 if report(R, chain) else 1
 
 
