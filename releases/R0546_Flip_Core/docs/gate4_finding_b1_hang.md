@@ -189,3 +189,177 @@ What was run, in the scratch directory (since deleted), against the real header 
 Boot 1 of sitting (b) did not complete: it stopped at t = 75 s. The F boot on *Capricorn One* stopped at the same point, and its capture was not saved.
 
 This finding judges no outcome. Reading sitting (b) under D12.4 belongs to the orchestrating session and to Francesco. The next step is his choice among section 8's options, A first.
+
+---
+
+## Addendum 1 (2026-10-17): the diagnostic boots, the bisection to the cut, and the hunt
+
+**Model:** Opus 5.5 (`claude-opus-5-5`), assigned by the orchestrating session; the same recorded deviation as above (Q10 names Fable). Diagnosis only: no `src/` edit, the board not touched. The scratch work ran in `/home/francesco/projects/r0546-inv-scratch/`, deleted afterwards (section A6 describes each program).
+
+### A1. The new evidence
+
+**His words, as received:**
+- D3's two short boots in `logs/r0546_d3_sota.log`: **"interrotti io"**.
+- The real D3 kernel: **"il test D3 è arrivato sino in fondo"**.
+
+| capture | kernel (banner) | differs from F in | firmware (`sd: fw=`) | last status line |
+|---|---|---|---|---|
+| `r0546_b1_f_sota.log` | `r0546-bench-f` | (F itself: cut on, phi -4,907, `H_guard` 1 ms) | 1779362425 | `t=75s frame=3756`, then nothing |
+| (no capture) | `r0546-bench-f`, *Capricorn One* | title | old card | "T=75" (his word) |
+| `r0546_d1_sota.log` | `r0546-diag-d1` | `H_guard` 12 ms | 1779362425 | `t=75s frame=3756`, then nothing |
+| `r0546_d2_sota.log` | `r0546-diag-d2` | `H_guard` 12 ms, phi 0 (M's core-2 numbers) | 1779362425 | `t=75s frame=3756`, then nothing |
+| `r0546_d3_sota.log`, boot 3 | `r0546-diag-d1` (copied by mistake) | as D1 | **1789397370 (the new card)** | `t=75s frame=3756`, then nothing |
+| `r0546_d3_sota.log`, boots 1-2 | `r0546-diag-d1` | as D1, no diskette | 1789397370 | t=25, **powered off by him** ("interrotti io") |
+| `r0546_d3bis_sota.log` | `r0546-diag-d3` (banner `flip-diag=D2`, no `flip-cut`) | **D2 with the cut off** | new card | **`t=265s frame=13271`**: `ratio=100`, no FATAL or WARNING, `throttled=0`; `cut=0 fl=12439 fp=12970 cdrop=301 fdrop=293 frep=548 mix=1074` |
+
+**The capture line is not unique to F.** In every image (F, M, D1-D3) the status line at t = 75 carries `frame=3756`: the frame number is machine time, identical on any title. So the statement this finding can make is **"every cut-on boot stops between machine t = 75 s and t = 80 s (frames 3,756-4,006)"**, not "after frame 3,756".
+
+**What the boots settle:**
+1. **Section 5's candidate is retracted**: the health query's phase and `H_guard` 1 ms. D1 (`H_guard` 12 ms) and D2 (also phi 0) stop at the same point.
+2. **The firmware is ruled out.** D3 boot 3 runs on the new firmware and stops at the same point.
+3. **The display phase and core 2's timing are ruled out.** `r12` differs from boot to boot, and so do the core-2 counters at t = 75 (`cdrop` 58 / 64 / 99 / 75, `fdrop` 57 / 58 / 41 / 46). Five stops in the same 5-s window after 75 s is impossible for a memoryless race. The trigger is fixed in machine time and does not depend on core 2's phase.
+4. **The bisection.** D3 differs from D2 only in the cut (both banners say `flip-diag=D2`). D2 stops; D3 runs to t = 265 s. **The cut path (`AM_CORES_FLIP_CUT`) is necessary for the stop.**
+5. **D3 behaves as predicted.** Its `mix` = 1,074 is exactly T-CUT's independent count of wrap-spanning steps on *State of the Art* (part B 3.3).
+
+### A2. D3 boot 1's `WARNING flip-stall pending=3 fields=50` before any `anchored` line
+
+Every counter of that boot says **core 2 never finished its anchor**:
+- `fl=0`, `fsync=0`;
+- `fL=0`: no tag call completed in any window;
+- `hage_ms` equals the uptime (5,187 ... 25,191): `t_read` is 0, so no health query ever ran;
+- no `anchored` line: `FS_STATE` stayed 0.
+
+Core 2 was therefore inside its first mailbox transaction, the first of the twelve vsync-tag calls, and **the new firmware never replied for the 25 s the boot ran**. Boot 2 had the same card, the same kernel and the same missing diskette, and it anchored normally (`fL=2652`). So the non-reply is one-off. It fits the row R-FLIP-FIRMWARE of ADR-0084 D3.8.
+
+The rest of the line is the protocol working as designed:
+- Core 0 published three buffers before core 2 took anything (`fp=3`).
+- With N = 5, the screen's buffer is busy, D is in use and three are reserved, so no buffer is free. Every later cut is a `cdrop`: 247 at t = 5, 1,249 at t = 25.
+- 50 fields with a publication pending and no movement of `tail` set `fstall` = 1 and printed the WARNING once (`main.c:1316-1327`).
+- **The machine, the audio and the status lines ran on to t = 25 until he powered off.**
+
+**This retracts the "platform class" of section 5.** A core 2 hung in the mailbox did *not* stop core 0 on the board, exactly as ADR-0084 D3.8 and D15.1 claim. The b1 hang is something else, and the bisection puts it on core 0's cut path.
+
+### A3. The hunt: every counter, index, array and ring that only the cut path touches
+
+The window is machine t 75-80 s: fields 3,756-4,006. Within it, cuts = `fp` + `cdrop` = frames exactly (3,756 at t = 75 on every boot). `fp` runs 3,657-3,698 at t = 75, so about 3,900-3,950 at t = 80; core 2's `fl` runs 3,378-3,402 at t = 75, so about 3,620-3,650 at t = 80.
+
+| object | where | size or type | value in the window | verdict |
+|---|---|---|---|---|
+| `fc0_t.head` (`fp`), `fcut` | `smp_flip_cells.h:49` | 64-bit | about 3,650-3,950 | no wrap; slots taken `% FC_Q` (8) |
+| `fc0_t.closing[]`, `nclosing` | `:49`, `fc0_cut :81` | 6 entries | at most N - 1 = 4 by construction (closing ∪ {D} is distinct and excludes the busy screen); host runs measured at most 2 at a governor call | in bounds (no guard; see A5) |
+| `fc0_t.cdrop` | `:85` | 64-bit | 58-99 | — |
+| the reserved-range loop | `fc0_cut :74-75` | `n = (uint32)head - tail` | at most 3 measured (bound N - 1) | bounded while `tail <= head`; core 2's `tail` is always a value of `pub.head` |
+| `back` (`tail << 32 \| busy`) | `:45` | `tail` 32-bit | about 3,600-3,950 | no wrap |
+| `pub.slot_idx[8]`, `slot_t[8]` | `:41` | ring of 8 | at most 3 unconsumed | no overrun |
+| `fc_rows_after_marker[6]` | `am_fb_rpi4.h`, `fb_on_line :766-767`, `fb_on_frame :853-854` | uint32, indexed by D (0-4) | at most about 512 rows in a field; zeroed at the marker | in bounds |
+| `fc_mix` | `publish_closing :1189-1193` | 64-bit | 0 | — |
+| `fc_cut_hook`, `fc_cut_ctx` | `am_fb_rpi4.h`; written only by `am_fb_rpi4_set_cut_hook` (`main.c:2088`) and at init | pointers at `g_fb` + 208 / + 216 | — | the **only indirect branch on the cut path** (`fb_on_frame`: `ldr x1,[x0,#208]; ... br x16`) |
+| core 2's `held_idx[6]` / `held_until[6]` | `smp_flip_cells.h:51` | 6 entries | at most 3 measured | in bounds |
+| `stat.v[FS_NV]` | `:208-212` | 44 words in a 46-word span | fixed indices | in bounds |
+| `fw_hist` | worker `:64` | bins clamped (`fw_add_hist`) | — | in bounds |
+| `g_fc_stall_fields` | `main.c:1317` | reset each field `tail` moves | 0 | — |
+
+**Nothing on the cut path reaches a size, a wrap or a threshold inside fields 3,756-4,006.**
+- No structure on the path is 4,096 entries, 2^12, or a row-times-buffer product that ends there.
+- The power-of-two crossings near the window are outside it or not the cut's:
+  - `fp` and fields reach 4,096 only at about t = 82;
+  - total rows drawn reach 2^20 at field 4,096;
+  - the 4,096-sample `AM_PRES_SAMPLES` ring and the audio ring cap count samples, not fields, and run identically in D3.
+
+**The compiled code was read, not only the source.** The cut-only functions in the D2 ELF (`build-r0546-diag-d2`) are `ks_cut`, `fb_on_frame`, `am_fb_rpi4_fc_publish_closing.constprop.0`, `fc_field` and `ks_field`'s cut branch. Each matches its source:
+- `ks_cut` at 0x83920: the `g_fc_active` test, the two log bytes, the `set_field` store, the `ldar` of `back`, the reserved loop counting `tail` up to `(uint32)head`, the unrolled closing scan, and the free-buffer loop bounded by `nbuf`;
+- `fb_on_frame`: the zeroing at `fb + 176 + 4·D` and the tail call through `fc_cut_hook`;
+- `ks_field` at 0x8aa94: `bl publish_closing; bl fc_field`, then the governor's common tail.
+
+No loop in them has a bound other than `nbuf`, `nclosing` or `head - tail`.
+
+**Checked and rejected, recorded so nobody repeats them:**
+- **The 2^32-tick wrap of the system counter.** It falls at uptime 79.54 s, which is machine t ≈ 78.6 s on every boot (`r12` ≈ 61.6-61.9 M ticks), inside the window for every title and firmware. But:
+  - no 32-bit use of the counter exists on core 0 or in the worker (a scan of every `mrs cntpct_el0` in the D2 ELF and the worker);
+  - M and D3 cross it and run on;
+  - the host run of A6 (5) crosses it with the real worker and a counter scaled to the board's 54 MHz starting at 0.95 s, and does not stop.
+- **LTO code-generation differences in the 68000 handlers.** `handle_adda_w_di`, `handle_suba_w_di`, `handle_jsr_ix`, `handle_pea_ix` and `handle_cmp_b_ix_dn` differ in size between images. The differences do not track the outcome: F and D1 (stop) equal D3 (runs); D2 (stop) equals M (runs). Noise.
+- **Core 0's stack running into `fw_hist`.** `fw_hist` is the last `.bss` object and sits just below core 0's 16 KiB stack (`link.ld`), the same in every image. But the largest frames on core 0's paths are a few hundred bytes (`guest_run_kickstart` 496, `ks_storage_load` 432), and the cut adds no frame (`fb_on_frame` tail-calls `ks_cut`, a leaf).
+- **A different build configuration.** The `CMakeCache` options of M and D2 differ only in `AMINDS_FLIP_CUT`, `AMINDS_FLIP_DIAG` and the image name; those of F and G only in the cut and the name.
+
+### A4. Host reproduction: five runs of rising fidelity, none stops
+
+All runs used the real `src/hal/rpi4/am_fb_rpi4.c` (the one counter substitution T-CUT makes), the real `ks_cut` extracted from `main.c`, and the real `smp_flip_cells.h`, with N = 5 and the ROM and diskettes read in place.
+
+| run | machine | core 2 | core 0 governor | fields | result |
+|---|---|---|---|---|---|
+| (1) T-CUT, part B 3.3 | serial library | idealised (takes and releases at once) | publish only | 12,800 / 12,000 / 6,000 | no stop, mismatch 0 |
+| (2) timed-core-2 harness | serial library | the header's `fc2_*` on a simulated 20,000-us clock, holds of `reply + 2P + m`, replies up to 3.8 ms, publication jitter 0-12 ms (`cdrop` about 25 %, a stress) | publish | 4,500 on *State of the Art* and *Capricorn One* | no stop; invariants M2/M3 and the closing checks 0 violations; `head - tail` at most 2; at most 3 holds |
+| (3) as (2) | **`libaminds_machine_cores.a` (AM_CORES: the board's row-mark marker path)**, serial schedule | as (2) | publish | 4,500 | no stop; same chain as (2) |
+| (4) as (3) | **AM_CORES with the cores schedule started and Denise's replay on a second thread**, the board's declared window | as (2) | publish | 4,500 | no stop; same chain |
+| (5) the faithful run | AM_CORES, cores schedule, window, **paced to 19,967 us a field** | **the real `smp_flip_worker_main.c`** on a third thread, against a fake mailbox (offset echoed after 85 us, vsync tag blocking to a 19,999.5-us clock, health 15 us); D2's and F's numbers | publish **plus the real `fc_field`/`fc_read_stat`** extracted from `main.c` | 4,300 (past `fp` = 4,096) | **no stop**: `cdrop` 72-94 and `fdrop` 76-91 by field 4,000, the board's own figures; a variant with the counter scaled to 54 MHz from 0.95 s crosses 2^32 at field ≈ 3,935 and does not stop either |
+
+An event trace of run (4) over 4,500 fields found:
+- every marker carries `lace=0 lof=0`;
+- exactly one marker between two governor calls;
+- no first-time event anywhere in fields 3,756-4,006.
+
+The field stream there is regular.
+
+**Why T-CUT did not catch it, and why no host run has:**
+- **Not because of the field count.** T-CUT runs the same `ks_cut` and driver over the same deterministic field stream through field 12,800, and run (5) adds the real worker, the cores schedule and real-time pacing.
+- **T-CUT's specific blind spots, which (2)-(5) removed one by one without effect:**
+  - the idealised core 2 (no holds, no `cdrop`, never two closing buffers);
+  - the serial non-cores library (the marker taken from the timing, not from Denise's row mark);
+  - no cores schedule;
+  - no real time;
+  - no `fc_field`.
+- **What no host run has:**
+  - the board's compilation and link (LTO, the board flags, the real `main.c` around the hook);
+  - the board's memory: the real framebuffer at the VideoCore's address, the board `.bss` and its neighbours of `g_fb`;
+  - the real caches and cache maintenance against the framebuffer;
+  - the real mailbox and firmware;
+  - the real PWM DMA.
+
+**The defect lies in an interaction among those, on the cut path.**
+
+### A5. Conclusion: the exact line is not found; what is established, and the next boot that would name it
+
+**Established:**
+1. **The stop is caused by the cut path.** D2 → D3 changes only `AM_CORES_FLIP_CUT`, and D2 stops while D3 runs.
+2. **It is fixed in machine time**, between t = 75 and 80 s, on every cut-on boot. Neither firmware, nor `H_guard`, nor phi, nor the display phase matters.
+3. **Core 0 stops without an exception and without a Denise-wait FATAL**, and with it the audio and the picture.
+4. **The cut code, as source and as compiled for the board, has no loop or index that can run away for any value its inputs can take** (A3). Five host runs of increasing fidelity, the last with the real worker in real time, do not reproduce it (A4).
+
+**What remains, ranked by what the evidence supports:**
+- **(a) A wild jump through the cut hook.** `fb_on_frame` (`am_fb_rpi4.c:857-858`) is the only indirect branch the cut adds. It is reached once per field, inside the drain, from `g_fb.fc_cut_hook` / `fc_cut_ctx`, two words of core 0's `.bss` (`g_fb` + 208 / + 216). In D3 the words exist but are never read (the call is compiled out), so their corruption would be harmless there and fatal here.
+  - A jump into code with no exception, for example the firmware's spin-table parking loop at address 0 or any polling loop, stops core 0 exactly as observed: silent, no FATAL, audio and picture gone.
+  - **No writer of those two words other than `am_fb_rpi4_set_cut_hook` and `am_fb_rpi4_init` was found.** This is a hypothesis with a mechanism, not a finding.
+- **(b) Work at the marker that the board treats differently from the host.** `set_field` and `fc0_cut` run inside the drain, at the end of a step, under the cores schedule, against the real framebuffer and a `back` line core 2 writes. Run (4) has the same order and does not stop; what the board adds is hardware.
+- **(c) An interaction with the governor's cut branch on the board.** It publishes without `set_field` and without its own cut (`main.c:1393-1401`), and runs `fc_field` right after.
+
+**The next boot that names the line** (diagnostic kernels like option A's, so his decision first; nothing is judged on them):
+- **D4, the breadcrumb kernel: D2 plus a per-field trace on core 0 from field 3,700.**
+  - At each field marker, before and after the hook, one short synchronous line (flushed, about 30 characters, about 1,500 characters a second, under the wire's 11,520) carrying the field number and `fc_cut_hook`'s value.
+  - At the governor, a breadcrumb at entry, after `publish_closing`, after `fc_field` and at exit.
+  - The last line before the stop names the phase in which core 0 stopped, and shows whether the hook pointer had changed.
+  - **One boot of about 80 s answers "where".**
+- **D5: D2 with `ks_cut` called directly from `fb_on_frame` instead of through the pointer.** It tests (a) on its own. If D5 runs to t = 260 s and D2 does not, the pointer, or memory it reads, is implicated.
+- **D6: D2 with `ks_cut` doing only `set_field`, the cut back at the governor.** It splits (b) between `set_field` and `fc0_cut` at the marker.
+
+**Fix options: none implemented, and the cut's fix waits for the line.**
+- **Keep the cut off** in the product (`AMINDS_FLIP_CUT` off: D3's configuration, the shipped G image). That is ADR-0084 D6.3's own fallback and a decision for Francesco: D6 / Q2 (a) would not ship and C-PRES-MIX would not close. It needs an ADR amendment (or a recorded decision under D8) if it became the default.
+- **Option E stays as written in section 8:** a bound on `fc0_cut`'s reserved loop. It is implementation hardening and **not** this defect's cause.
+- **If D5 implicates the pointer:** replace the hook with a direct call under `AM_CORES_FLIP_CUT`. That is an implementation change within ADR-0084 D6.1's text, which says "a hook installed in the driver by `fc_start`"; strictly, the wording would need an annotation. Then find who writes `g_fb`.
+
+**D15 under the new evidence.**
+- **D3 boot 1 is board evidence for D15.1 and D3.8's system claim**, retracting section 7's doubt: a core 2 hung in its first mailbox call left core 0, the audio and the status lines running.
+- **The b1 hang is a stop of core 0 on its own cut path**, and no evidence says core 0 was waiting for core 2. Whether it breaks D15.1's letter ("core 0 never waits for core 2") depends on the mechanism, which is not yet known. It does break the release's liveness in fact: the machine stops.
+
+### A6. The scratch programs (deleted)
+
+All were built against the worktree at `49d59d44` (`src/` equal to `eb88800e` for every file used) and the host libraries in `build-b2-host/` and `build_verify/`.
+
+| program | what it was |
+|---|---|
+| `pict_timed` | T-CUT's `flip_cut_pict.c` with the idealised consumer replaced by a timed core 2 built from the header's `fc2_*`, plus invariant checks |
+| `pict_timed_cores` | the same, linked to `libaminds_machine_cores.a` and built with `-DAM_CORES` |
+| `pict_cores` | the same, plus `am_machine_present_window` with the board's window, `am_machine_cores_start` and a Denise worker thread running `am_cores_worker_run` |
+| `pict_events` | `pict_cores` with a first-occurrence event trace (marker parity, markers per governor call, `nclosing`) |
+| `pict_real2_*` / `pict_real3_D2` | `pict_cores` with the real `smp_flip_worker_main.c` on a thread (its counter read as `cntvct_el0`, its `FW_MMIO32` routed to a fake mailbox that processes each message synchronously), the shared block's `ctl` filled as `fc_start` fills it, the machine paced to 19,967 us a field, and, in `real3`, the real `fc_field` and `fc_read_stat` extracted from `main.c` |
+| `pict_c0_F` | `real3` with every counter read the worker and the driver make replaced by a 54-MHz counter starting at 0.95 s, so that it crosses 2^32 at field ≈ 3,935 as on the board |
