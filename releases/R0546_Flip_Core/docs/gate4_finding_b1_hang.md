@@ -363,3 +363,106 @@ All were built against the worktree at `49d59d44` (`src/` equal to `eb88800e` fo
 | `pict_events` | `pict_cores` with a first-occurrence event trace (marker parity, markers per governor call, `nclosing`) |
 | `pict_real2_*` / `pict_real3_D2` | `pict_cores` with the real `smp_flip_worker_main.c` on a thread (its counter read as `cntvct_el0`, its `FW_MMIO32` routed to a fake mailbox that processes each message synchronously), the shared block's `ctl` filled as `fc_start` fills it, the machine paced to 19,967 us a field, and, in `real3`, the real `fc_field` and `fc_read_stat` extracted from `main.c` |
 | `pict_c0_F` | `real3` with every counter read the worker and the driver make replaced by a 54-MHz counter starting at 0.95 s, so that it crosses 2^32 at field ≈ 3,935 as on the board |
+
+---
+
+## Addendum 2 (2026-10-17): D4 and D5, the trace read, the layout confound, the next diagnostic, and the cut-off alternative
+
+**Model:** Opus 5.5 (`claude-opus-5-5`), assigned by the orchestrating session; the same recorded deviation as above. Diagnosis only: no `src/` edit, the board not touched. Everything below was read from the captures and from the ELF files in the worktree's build directories, built from `ff610562` (D4, D5) and `eb88800e` (D1-D3).
+
+### B1. The evidence
+
+**His words, as received:**
+- **"D4 è arrivato sino alla fine"**: `logs/r0546_d4_sota.log`, the trace kernel with the cut on. It ran to `t=305s` with no FATAL or WARNING, `ratio=100`, and the last status line reads `cut=1 mix=0 cdrop=545 fdrop=756 frep=1251`.
+- **"D5 si è bloccato al medesimo punto del video di D2"**: `logs/r0546_d5_sota.log`, the cut called directly instead of through the hook. Its last line is t = 75, then nothing.
+
+**Settled:**
+1. **The hook pointer is not the cause.** D5 never reads `fc_cut_hook`/`fc_cut_ctx` and stops all the same. D4 read them at every marker and printed no `H` line: they never changed. Addendum 1's hypothesis (a) is closed.
+2. **The stop is at the same picture.** His "medesimo punto del video" confirms what the captures say: the stop is fixed in machine time.
+
+### B2. D4's trace, fields 3,700 to 15,270
+
+There are 24,571 trace lines: 11,697 marker lines, 11,697 governor lines, one `S` line and 1,170 `F` lines.
+- **The order is strictly regular.** Every field is `mkKM`, the marker with `ks_cut` entered and left, followed by `gpPG`, the governor with the publication and `fc_field`. That holds for every field from 3,700 to the end.
+  - The four apparent "double" lines are wire damage, not doubles: NUL bytes inside a line, at fields 4,470, 4,480, 7,250 and 12,500, plus two at the start. Without the damaged lines the alternation is perfect.
+  - No `mM` without `k`: `ks_cut` never returned early.
+- **The state at the governor's entry (every tenth field, 1,170 samples):**
+  - `n` (closing buffers) is 1 in 1,107 samples and 0 in 63 (the field was a `cdrop`); never 2 or more.
+  - `head - tail` is 0 or 1.
+  - D was in core 2's busy set 0 times.
+  - The busy set held 3 buffers in 1,062 samples, 2 in 71, 4 in 32, 1 in 5.
+  - D ran over all five buffers (0: 285, 1: 156, 2: 260, 3: 247, 4: 222).
+- **Across fields 3,756-4,006, where D2 and D5 stop, nothing is irregular.** `n=1` and `head = tail` throughout (3,643 → 3,880). D sits at 4 on every sample from 3,770 to 4,000, with the busy set alternating `0b01011` / `0b01101`: a phase-locked run of the beat. The same kind of run recurs ten more times in the trace (for example 7,580-7,760, 9,640-9,760, 15,040-15,270), harmlessly. The first `cdrop` samples come at 4,010 and 4,020.
+- **A correction to the brief.** It said the trace's first full line already shows `c=00000001:…`. It does not: the `S` line at field 3,700 reads **`c=00000000:F0B690A0`**. The counter's high word becomes 1 between the `F` lines of fields 3,930 and 3,940: **the 2^32 crossing falls inside the window where D2 and D5 stop** (machine t ≈ 78.7 s). D4 crossed it and ran on. So D4 does not show the wrap passed before field 3,700; it shows one cut-on kernel surviving it. The wrap stays rejected on the grounds of Addendum 1 A3 (no 32-bit use of the counter anywhere; a host run crossing it does not stop), not on D4's first line. That the crossing sits inside every stop window remains a coincidence that the next diagnostic should time-stamp (B5).
+
+### B3. The confound in the bisection: the data layout follows the cut
+
+`nm -n` of every image, over the addresses from `g_dump` to `g_fc_watch` (D1-D3 and D5 from `eb88800e`/`ff610562`, F from `14cceab0`):
+
+| image | stops? | the 128 bytes before the shared block | right after `g_flip_shared` (block + 768) |
+|---|---|---|---|
+| F, D1, D2, D5 | **yes** | `g_fc_active` alone at `0x164a00` | `g_fb_mbox_closed`, `g_fb_mbox_warned`, `g_fc_last_tail`, `g_fc_stall_fields`, `g_fc_fstall`, `g_fc_said_stall` on line `0x164d80`, then `g_fc_watch` |
+| M | no | `g_fb_mbox_closed`, `g_fb_mbox_warned`, `g_fc_snap_ok`, `g_fc_active` at `0x1649d0`-`0x1649dc` | `g_fc_snap` |
+| D3, G | no (G not sat) | `g_fb_mbox_closed`, `g_fb_mbox_warned`, `g_fc_snap_ok`, `g_fc_active` at `0x164a00`-`0x164a0c` | `g_fc_snap` |
+| D4 | no | `g_uart0_tx_tail`, `g_uart0_tx_head` | `g_uart0_tx_stalls`, `g_uart0_wait_hook`, ..., `g_fc_active` at `0x164d30`, `g_fc_watch` |
+
+**The four stopping images share one data layout, and every passing image has another.** The compiler places these statics by their uses, so building the cut in or out changes the layout. D3 is "D2 without the cut" in its code **and** in its data layout after `g_dump`: `gate4_diag2_evidence/layout_d2_d4_d5.out` compared six symbols only and reported D3 = D2, which is true for those six and false for the block's neighbours. D5 keeps D2's layout and stops. D4 changes both the layout and the timing, and runs.
+
+**So the evidence so far cannot tell "the cut's code" from "the data layout the cut's code produces".** Both stay candidates, and D4's survival is either its timing (about 3 ms of flushed prints a field, inside the drain and the governor) or its layout.
+
+### B4. The cut path re-read for layout- or timing-sensitive errors
+
+I checked each candidate the brief named against the D2 ELF.
+
+| candidate | what was checked | finding |
+|---|---|---|
+| a race with core 2 on a cache line | `back` (`0x164b00`) and `stat` (`0x164c00`-`0x164d7f`) each on their own 128-byte cells. Core 2 writes only them, `fw_mbox`, `fw_hist` and its stack. Stat's last used byte is block + 752 and the struct is 768: no core-2 store reaches line `0x164d80` | no shared line; ordering by acquire/release (`ldar` in `ks_cut`, `stlr` in `fc0_publish`) |
+| a race with core 1 | core 1 writes Denise's state and the cores cells inside `g_machine` (`0x529f80`...), far from `g_fb`/`g_flip_shared` | none on the cut path |
+| a missing barrier or clean | the publication's release store follows `fb_clean_lines`' `dsb sy`; `ks_cut` publishes nothing | none found |
+| cache maintenance on a wrong range | the whole image has **no `dc ivac`** (invalidate-only, the only operation that can lose a neighbour's data): `dc cvac` (framebuffer cleans, init), `dc civac` (core 2's `fw_mbox`; core 0's closed `mbox_call`; `smp_fetch`), one `dc cisw` at boot. A clean or a clean-and-invalidate cannot corrupt memory, whatever its range. The framebuffer cleans cover `base + closing[i]·height·pitch` for one buffer, `closing[i] <= 4` | cannot corrupt |
+| an out-of-bounds write into a neighbour | every store the cut path makes is relative to `&g_fb`: `set_field` (+84/+88), `nclosing` (+148), `closing[]` (+124..+144, index at most 4 by construction and at most 1 observed), D (+120), `fcut`, `cdrop`; `fb_on_frame`'s zeroing at +176 + 4·D | all inside `g_fb` (224 bytes); `g_fb`'s neighbours (`g_gov` before, `g_disk_select` after) are the same in D2 and D4 |
+| the marker work at the long step | `max_step_cck=41984`, `pres_inline=0`, `pres_peak=200/706` at t = 75 in D2-D5 and M alike; the host runs replay the same long step through the same cut code | nothing cut-specific |
+
+**Conclusion of the re-read: no defect is visible in the cut path's code or its compiled form.** The board-only factor is either a timing interaction or a data placement, and the code alone cannot say which.
+
+### B5. The single most discriminating next diagnostic
+
+**D7: D2 exactly, plus a watchdog on core 3 that dumps what core 0 was doing.** It keeps D2's `.bss` byte for byte and D2's timing to within single stores.
+- **The breadcrumbs.** Core 0 stores a breadcrumb (event id, machine field, full 64-bit counter) into a 64-entry ring at a fixed address **outside `.bss`** (for example a page above `_stack_top`), so `nm` shows D2's data layout unchanged. The events: step start and end, drain start and end, `on_frame`, `ks_cut` in and out, governor in, after the publication, after `fc_field`, out, the audio producer in and out, the status print in and out, each cores wait in and out.
+- **The watchdog.** Core 3, idle today, polls the ring's head every 10 ms. If it stops moving for 500 ms, core 3 writes directly to the PL011, polled, without the driver's ring:
+  - the last 64 breadcrumbs;
+  - the words `g_fc_active`, `g_fb_mbox_closed`, `g_fb.fc` (D, `nclosing`, `closing[]`, `head`), `fc_cut_hook`;
+  - `back`, `pub.head`;
+  - a hex dump of `0x164a00`-`0x164a80` and `0x164d80`-`0x164e00` (the two neighbourhoods B3 singles out).
+- **What one boot gives.** If D7 stops like D2, a single boot gives: the phase core 0 stopped in, the exact counter value (against the 2^32 crossing), and whether any of those words changed. If D7 does not stop, its own tiny perturbation masked it, which itself says "timing", and the next step is D6.
+- **D6: D2 plus a timing-only delay** (a busy-wait the length of D4's flushes at the marker and at the governor, no new data). It answers "timing or layout" in one boot. Its `nm` must equal D2's, checked before the sitting. It can be booted in the same sitting as D7 (about 3 minutes each).
+- **What it needs.** D7 runs code on core 3, which ADR-0084 D1.1 keeps idle. As a diagnostic kernel only (option A's precedent, never a product), it needs Francesco's go-ahead as D1-D5 did.
+
+**An honest estimate of the sittings still needed:**
+- **If D7 stops as D2 does:** one sitting names the phase, and very probably the mechanism. A fix then needs one confirmation sitting (the fixed F to t = 260 on the three titles, inside the restarted sitting (b)): **two sittings** in that case.
+- **If D7 masks the stop:** D6 in the same sitting tells timing from layout, and a third, targeted kernel follows: **three or more**.
+- I cannot promise fewer. Six diagnostic boots have narrowed it from "the platform" to "the cut, or the layout it produces", but the remaining factor is one the host cannot model.
+
+### B6. The alternative: ship the flip core with the cut off
+
+**What D3's configuration is.** `AMINDS_FLIP_CUT` OFF: the same cells, the same five buffers, core 2's flip at the display's blank, and the cut at the governor's step end. That is ADR-0084 D6.3: "with the flip core on and the cut off, the same cell protocol runs with the cut performed at the governor's step end, where the flip stood: the picture is Form H (T2 present), the buffers and the flip are the new ones". **D3 ran clean to t = 265 s** (one boot, *State of the Art*, D2's core-2 numbers). The G image (F with the cut off, A-1's numbers) is built from `14cceab0` and has not been sat.
+
+**What it delivers:**
+- **T1 removed.** The flip no longer lands mid-scan: core 2 issues it at a phase of the display (the purpose of R0510-B and of Q1 (a)).
+- **T2 remains.** On a step that spans a field wrap, the presented frame holds rows of two fields: **`mix` = 1,074 of 12,970 publications on *State of the Art* over 265 s (8.3 %)**, exactly T-CUT's independent count of wrap-spanning steps, and **0 on *Capricorn One* and *Workbench 1.3*** (part B 3.3). That is HEAD's and R0543's picture today (Form H): no regression against the shipped image, but not the one-field-per-frame picture Q2 (a) chose.
+- **The cadence cost** is recorded, not judged (A-Q4 (b)): `cdrop` + `fdrop` + `frep` = 1,142 on D3's run.
+
+**What it needs:**
+1. **Francesco's decision.** Q2 (a), the cut at the marker, would not ship. ADR-0072 Q7 / C-PRES-MIX would stay open rather than close at the freeze, and his statement on tearing would be read against T2 remaining on *State of the Art*.
+2. **An ADR-0084 amendment**, because the cut-off configuration exists in the ADR as a diagnostic and measurement image (D6.3, D9.7, D12.6), not as the product:
+   - **D8.5's default rule** ("`AMINDS_FLIP_CUT` ON iff the core is", OB-4) becomes cut OFF in the shipped image.
+   - **D12.3 F6** ("`mix` = 0 in every window (the cut is on)") becomes "`mix` recorded", or the rule reads a cut-off boot as row 6 (STOP).
+   - The run sheet's tearing questions follow.
+   - The cut stays compiled as an option under investigation (`AMINDS_FLIP_CUT`), off by default.
+3. **The sitting it already needs anyway.** A-1's numbers are suspended since the firmware changed (`main` at `5c00b945`), so sitting (a)'s calibration is repeated on the new firmware before any product image is judged. The cut-off product would be the G image at the new A-1 numbers.
+4. **No new code.** The cut-off path is the measurement image's (part A), proved on the host (T-CUT's cut-off build, `mix` = 1,074) and on the board (M to t = 260, D3 to t = 265).
+
+**Weighing it.**
+- **For:** it unblocks R0546 with what is proved: the flip core works and T1 goes, and the cut is kept for a later release once B5 has found its defect. That would be an honest split, with the open defect carried as a register row.
+- **Against:** it ships a known-defective option, compiled but off. If the defect is in fact layout-dependent (B3), the cut-off image's correctness rests on its layout too, until the cause is known. D3 and M passing are two boots, not a proof.
+- **Recommendation:** run D7 (and D6) first, in the same sitting as the restarted calibration. Take the cut-off route only if that sitting does not name the line. Either way the decision is Francesco's.
