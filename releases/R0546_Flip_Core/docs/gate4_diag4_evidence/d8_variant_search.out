@@ -1,0 +1,46 @@
+form-m0_aud-cond_polled-on_addr-all | relative-diffs: 18 of 83 83 | nm-diff-lines: 30 | vec_end 115fd4
+form-m0_aud-cond_polled-on_addr-cs | relative-diffs: 18 of 83 83 | nm-diff-lines: 30 | vec_end 115fd4
+form-m0_aud-cond_polled-off_addr-all | relative-diffs: 18 of 83 83 | nm-diff-lines: 30 | vec_end 115fd4
+form-m0_aud-cond_polled-off_addr-cs | relative-diffs: 18 of 83 83 | nm-diff-lines: 30 | vec_end 115fc4
+form-m0_aud-dev_polled-on_addr-all | relative-diffs: 18 of 83 83 | nm-diff-lines: 30 | vec_end 115f64
+form-m0_aud-dev_polled-on_addr-cs | relative-diffs: 18 of 83 83 | nm-diff-lines: 30 | vec_end 115f64
+form-m0_aud-dev_polled-off_addr-all | relative-diffs: 18 of 83 83 | nm-diff-lines: 30 | vec_end 115f04
+form-m0_aud-dev_polled-off_addr-cs | relative-diffs: 18 of 83 83 | nm-diff-lines: 30 | vec_end 115ef4
+form-m0_aud-zero_polled-on_addr-all | relative-diffs: 18 of 83 83 | nm-diff-lines: 30 | vec_end 115f14
+form-m0_aud-zero_polled-on_addr-cs | relative-diffs: 18 of 83 83 | nm-diff-lines: 30 | vec_end 115f14
+form-m0_aud-zero_polled-off_addr-all | relative-diffs: 18 of 83 83 | nm-diff-lines: 30 | vec_end 115eb4
+form-m0_aud-zero_polled-off_addr-cs | relative-diffs: 18 of 83 83 | nm-diff-lines: 30 | vec_end 115ea4
+form-m5_aud-cond_polled-on_addr-all | relative-diffs: 18 of 83 83 | nm-diff-lines: 30 | vec_end 115fe4
+form-m5_aud-cond_polled-on_addr-cs | relative-diffs: 18 of 83 83 | nm-diff-lines: 30 | vec_end 115ff4
+form-m5_aud-cond_polled-off_addr-all | relative-diffs: 18 of 83 83 | nm-diff-lines: 30 | vec_end 115f74
+form-m5_aud-cond_polled-off_addr-cs | relative-diffs: 18 of 83 83 | nm-diff-lines: 30 | vec_end 115f74
+form-m5_aud-dev_polled-on_addr-all | relative-diffs: 18 of 83 83 | nm-diff-lines: 166 | vec_end 116004
+form-m5_aud-dev_polled-on_addr-cs | relative-diffs: 18 of 83 83 | nm-diff-lines: 166 | vec_end 116014
+form-m5_aud-dev_polled-off_addr-all | relative-diffs: 18 of 83 83 | nm-diff-lines: 30 | vec_end 115f94
+form-m5_aud-dev_polled-off_addr-cs | relative-diffs: 18 of 83 83 | nm-diff-lines: 30 | vec_end 115f94
+form-m5_aud-zero_polled-on_addr-all | relative-diffs: 18 of 83 83 | nm-diff-lines: 30 | vec_end 115fb4
+form-m5_aud-zero_polled-on_addr-cs | relative-diffs: 18 of 83 83 | nm-diff-lines: 30 | vec_end 115fc4
+form-m5_aud-zero_polled-off_addr-all | relative-diffs: 18 of 83 83 | nm-diff-lines: 30 | vec_end 115f44
+form-m5_aud-zero_polled-off_addr-cs | relative-diffs: 18 of 83 83 | nm-diff-lines: 30 | vec_end 115f44
+ni_kbd | relative-diffs: 18 of 83 83 | nm-diff-lines: 30
+ni_getc | relative-diffs: 34 of 83 83 | nm-diff-lines: 62
+ni_drain | relative-diffs: 18 of 83 83 | nm-diff-lines: 30
+ni_produce | relative-diffs: 18 of 83 83 | nm-diff-lines: 30
+ni_kbd-getc | relative-diffs: 34 of 83 83 | nm-diff-lines: 62
+ni_kbd-drain | relative-diffs: 18 of 83 83 | nm-diff-lines: 30
+ni_getc-drain | relative-diffs: 51 of 83 83 | nm-diff-lines: 46
+ni_kbd-getc-drain | relative-diffs: 51 of 83 83 | nm-diff-lines: 46
+ni_kbd-getc-drain-produce | relative-diffs: 51 of 83 83 | nm-diff-lines: 46
+ni_drain-produce | relative-diffs: 18 of 83 83 | nm-diff-lines: 30
+k_none | relative-diffs: 0 of 83 83 | nm-diff-lines: 0
+k_CLN_S | relative-diffs: 18 of 83 83 | nm-diff-lines: 30
+k_CLN_P-CLN_S | relative-diffs: 18 of 83 83 | nm-diff-lines: 30
+k_CLN_IN-CLN_P-CLN_S-CLN_OUT | relative-diffs: 18 of 83 83 | nm-diff-lines: 30
+k_CLN_P-CLN_S-AUD_IN-AUD_OUT | relative-diffs: 18 of 83 83 | nm-diff-lines: 30
+k_CLN_P-CLN_S-KBD_IN-KBD_OUT | relative-diffs: 18 of 83 83 | nm-diff-lines: 30
+k_CLN_P-CLN_S-STA_B-STA_A | relative-diffs: 18 of 83 83 | nm-diff-lines: 30
+k_CLN_P-CLN_S-CS_B-CS_A-CB_B-CB_A-TX_B-TX_A | relative-diffs: 18 of 83 83 | nm-diff-lines: 30
+# single-unit bisection (value crumbs neutered per unit; D8 candidate otherwise)
+all units off: relative-diffs 0 (layout equal)
+each unit alone on (am_fb_rpi4, am_audio_rpi4, am_pwm_dma_rpi4, kbd_input, uart0): 15 objects moved in every case
+one crumb only (KBD_IN): layout equal; two (KBD_IN, KBD_OUT): 15 objects moved

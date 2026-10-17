@@ -1,0 +1,887 @@
+diff --git a/releases/R0546_Flip_Core/tests/target/check_core3_watch.py b/releases/R0546_Flip_Core/tests/target/check_core3_watch.py
+index 8944bd99..c93c391d 100644
+--- a/releases/R0546_Flip_Core/tests/target/check_core3_watch.py
++++ b/releases/R0546_Flip_Core/tests/target/check_core3_watch.py
+@@ -18,7 +18,17 @@ core 0, 1 or 2 reads", and these rules check it on the machine code, not on the
+      am_fdw_crumb_1..14 are each `mov x16, #<n>; b <recorder>` (1-12 to am_fdw_crumb, 13-14 to am_fdw_crumb_step); no other code branches into
+      the recorder except through an entry.
+ 
+-Usage:  python3 -I -B check_core3_watch.py [--selftest] <objdump -d --no-show-raw-insn listing> <nm -n -S listing>
++  [The fourth round (Francesco, 2026-10-17: "R0546: D9 e D8"; docs/gate4_diag4_kernels.md): with --d8, the kernel D8 (D7 plus value breadcrumbs,
++   core 3's .data words and its probes). C1-C7 hold as written, and two rules are added:
++  C8 THE VALUE RECORDER (core 0): am_fdw_crumbv's stores are exactly the two saves on sp, it builds x17 = 0x1000000, its only branches go back
++     into am_fdw_crumb (the magic's exit and the join), and every call of it in the image is `mov x16, #<n>; bl am_fdw_crumbv` with n in 15..43
++     (FDW_EV_V_FIRST..FDW_EV_V_LAST); the ids the image calls are listed.
++  C9 CORE 3's ONE PERIPHERAL READ: fdw_probe holds exactly one load whose base is not sp, a 32-bit ldr, and a dsb sy before it (the label is on
++     the wire before the read); fdw_probe is called from am_fdw_watch_main only. (Which addresses it is handed - PWM_STA and the DMA
++     channel's three registers, the channel range-checked - is read in the source: the compiler builds unrelated constants with the same
++     movk shape, so no static rule on the immediates is exact.)]
++
++Usage:  python3 -I -B check_core3_watch.py [--selftest] [--d8] <objdump -d --no-show-raw-insn listing> <nm -n -S listing>
+ Exit 1 on any failure; --selftest plants one mutant per rule in a copy of the listing and requires that rule AND NO OTHER to fail.
+ """
+ import re
+@@ -57,9 +67,9 @@ def targets(ins):
+     return out
+ 
+ 
+-def scan(dis, nm):
++def scan(dis, nm, d8=False):
+     F = parse(dis)
+-    R = {k: [] for k in ("C1", "C2", "C3", "C4", "C5", "C6", "C7")}
++    R = {k: [] for k in (("C1", "C2", "C3", "C4", "C5", "C6", "C7") + (("C8", "C9") if d8 else ()))}
+     tb = re.search(r"^([0-9a-f]+) ([0-9a-f]+) [Tt] _start$", nm, re.M)
+     # the chain
+     if "am_fdw_core3" not in F:
+@@ -136,6 +146,44 @@ def scan(dis, nm):
+     into = [(f, a) for f, a, mn, op in ins_all if re.search(r"<am_fdw_crumb(_step)?>", op) and f not in entries and f not in ("am_fdw_crumb", "am_fdw_crumb_step")]
+     if into:
+         R["C7"].append("branches into the recorder not through an entry: %s" % into)
++    if d8:
++        # C8 the value recorder and its call sites
++        cv = F.get("am_fdw_crumbv", [])
++        st8 = sorted("%s %s" % (mn, op.replace(" ", "")) for _, mn, op in cv if STORE.match(mn))
++        if not cv or st8 != sorted(["stp x0,x1,[sp,#-32]!", "stp x2,x3,[sp,#16]"]):
++            R["C8"].append("am_fdw_crumbv's stores are %s (want the two saves)" % st8)
++        if not any(mn == "mov" and op.replace(" ", "") == "x17,#0x1000000" for _, mn, op in cv):
++            R["C8"].append("am_fdw_crumbv does not build x17 = 0x1000000")
++        for mn, t in targets(cv):
++            if t != "am_fdw_crumb":
++                R["C8"].append("am_fdw_crumbv branches to %s" % t)
++        if not any(mn == "b" for mn, t in targets(cv)):
++            R["C8"].append("am_fdw_crumbv does not join the recorder")
++        ids, badc = set(), []
++        for f, ins in F.items():
++            for k, (a, mn, op) in enumerate(ins):
++                if mn == "bl" and re.search(r"<am_fdw_crumbv>", op):
++                    m = re.match(r"x16,#0x([0-9a-f]+)$", ins[k - 1][2].replace(" ", "")) if k > 0 and ins[k - 1][1] == "mov" else None
++                    if not m or not 15 <= int(m.group(1), 16) <= 43:
++                        badc.append("%s %x" % (f, a))
++                    else:
++                        ids.add(int(m.group(1), 16))
++        if badc:
++            R["C8"].append("calls of am_fdw_crumbv without mov x16, #15..43 before them: %s" % badc[:4])
++        if not ids:
++            R["C8"].append("no call of am_fdw_crumbv")
++        R["_ids"] = sorted(ids)
++        # C9 core 3's peripheral reads
++        LOAD = re.compile(r"^ld(r|ur|p)[bh]?$|^ldrs[bhw]$")
++        pr = F.get("fdw_probe", [])
++        ld = [(i, a, mn, op) for i, (a, mn, op) in enumerate(pr) if LOAD.match(mn) and not re.search(r"\[sp\b", op)]
++        if "fdw_probe" not in chain or len(ld) != 1 or ld[0][2] != "ldr" or not ld[0][3].startswith("w"):
++            R["C9"].append("fdw_probe's loads not on sp: %s (want one 32-bit ldr)" % [(hex(a), mn, op) for _, a, mn, op in ld])
++        elif not any(mn == "dsb" and op.startswith("sy") for _, mn, op in pr[:ld[0][0]]):
++            R["C9"].append("fdw_probe's read has no dsb sy before it")
++        callers = sorted({f for f, a, mn, op in ins_all if mn == "bl" and re.search(r"<fdw_probe>", op)})
++        if callers != ["am_fdw_watch_main"]:
++            R["C9"].append("fdw_probe is called from %s (want am_fdw_watch_main only)" % callers)
+     return R, chain
+ 
+ 
+@@ -147,11 +195,14 @@ TITLES = {
+     "C5": "one way in: a b.eq in smp_idle after cmp x21, #0x3",
+     "C6": "core 3's stack is the area's page 1 (sp = 0x1000000 + 0x2000)",
+     "C7": "core 0's recorder writes the area and its own saves only; the 14 entries mov x16, #n; b",
++    "C8": "D8: the value recorder writes its saves only and joins am_fdw_crumb; every call is mov x16, #15..43; bl am_fdw_crumbv",
++    "C9": "D8: core 3's one peripheral read is fdw_probe's 32-bit ldr, after a dsb sy",
+ }
+ 
+ 
+ def report(R, chain, quiet=False):
+     ok = True
++    ids = R.pop("_ids", None)
+     for k in sorted(R):
+         if R[k]:
+             ok = False
+@@ -159,10 +210,12 @@ def report(R, chain, quiet=False):
+             print("  [%s] %s %s%s" % ("FAIL" if R[k] else "PASS", k, TITLES[k], (": " + "; ".join(R[k][:3])) if R[k] else ""))
+     if not quiet:
+         print("  [INFO] core 3's chain: %s" % ", ".join(chain))
++        if ids is not None:
++            print("  [INFO] the value crumbs called (ids): %s" % ",".join(str(i) for i in ids))
+     return ok
+ 
+ 
+-def selftest(dis, nm):
++def selftest(dis, nm, d8=False):
+     def ins_after(label, new):
+         i = dis.index("<%s>:\n" % label) + len("<%s>:\n" % label)
+         j = dis.index("\n", i) + 1
+@@ -176,14 +229,22 @@ def selftest(dis, nm):
+         ("core 3's stack not set", "C6", dis[:dis.index("<am_fdw_core3>:\n")] + dis[dis.index("<am_fdw_core3>:\n"):].replace("\tmov\tsp, x0\n", "\tnop\n", 1)),
+         ("a recorder store elsewhere", "C7", ins_after("am_fdw_crumb", "  ffff0000:\tstr\tx0, [x0]\n")),
+     ]
++    if d8:
++        M += [
++            ("a value-recorder store elsewhere", "C8", ins_after("am_fdw_crumbv", "  ffff0000:\tstr\tx0, [x0]\n")),
++            ("a value crumb without its id", "C8", ins_after("kbd_input_poll", "  ffff0000:\tnop\n  ffff0004:\tbl\t801b4 <am_fdw_crumbv>\n")),
++            ("a second peripheral read in fdw_probe", "C9", ins_after("fdw_probe", "  ffff0000:\tldr\tw1, [x2]\n")),
++            ("the probe's dsb removed", "C9", dis[:dis.index("<fdw_probe>:\n")] + dis[dis.index("<fdw_probe>:\n"):].replace("\tdsb\tsy\n", "\tnop\n", 1)),
++        ]
+     ok = True
+-    R, chain = scan(dis, nm)
++    R, chain = scan(dis, nm, d8)
+     if not report(R, chain, quiet=True):
+         print("  [FAIL] selftest: the identity case fails"); ok = False
+     else:
+         print("  [PASS] selftest: the identity case passes every rule")
+     for title, rule, d2 in M:
+-        R, _ = scan(d2, nm)
++        R, _ = scan(d2, nm, d8)
++        R.pop("_ids", None)
+         failed = sorted(k for k in R if R[k])
+         good = failed == [rule]
+         ok = ok and good
+@@ -192,15 +253,17 @@ def selftest(dis, nm):
+ 
+ 
+ def main(argv):
+-    st = len(argv) > 1 and argv[1] == "--selftest"
+-    a = argv[2:] if st else argv[1:]
++    a = argv[1:]
++    st = "--selftest" in a
++    d8 = "--d8" in a
++    a = [x for x in a if x not in ("--selftest", "--d8")]
+     if len(a) != 2:
+         print(__doc__.split("\n\n")[-1]); return 2
+     dis = open(a[0], encoding="utf-8", errors="replace").read()
+     nm = open(a[1], encoding="utf-8", errors="replace").read()
+     if st:
+-        return 0 if selftest(dis, nm) else 1
+-    R, chain = scan(dis, nm)
++        return 0 if selftest(dis, nm, d8) else 1
++    R, chain = scan(dis, nm, d8)
+     return 0 if report(R, chain) else 1
+ 
+ 
+diff --git a/src/hal/rpi4/CMakeLists.txt b/src/hal/rpi4/CMakeLists.txt
+index 8ecfa7a5..2612df46 100644
+--- a/src/hal/rpi4/CMakeLists.txt
++++ b/src/hal/rpi4/CMakeLists.txt
+@@ -313,11 +313,13 @@ option(AMINDS_FLIP_CAL "R0546 (ADR-0084 D9): the calibration image of sitting (a
+ # build compares them by nm): D6, D2 and a busy-wait at the marker and the governor with D4's print cost, from field 3,700, no new data
+ # (AM_CORES_FLIP_DIAG_PACE; flip_diag_pace.c without LTO, main.c); D7, D2 and core 0's breadcrumbs in an area outside .data/.bss with core 3's watchdog (AM_CORES_FLIP_DIAG_WATCH;
+ # flip_diag_watch.c without LTO, in .text.boot; core 3 leaves smp_idle - ADR-0084 D1.1's "core 3 idle" departed from for this diagnosis only).
+-# The fourth round (Francesco, 2026-10-17: "R0546: D9 e D8"; docs/gate4_finding_b1_hang.md Addendum 3 C6; docs/gate4_diag4_kernels.md): D9, D2 with the
+-# wait hook removed from the publication's clean only, D2's .data/.bss layout byte for byte (the build compares them by nm) (AM_CORES_FLIP_DIAG_NOHOOK,
+-# am_fb_rpi4.c). D8 is not a value: as specified it cannot keep D2's layout (docs/gate4_diag4_kernels.md section 5), and it waits for his decision.
+-set(AMINDS_FLIP_DIAG OFF CACHE STRING "R0546 B1-HANG option A: DIAGNOSTIC kernels only - OFF (default), D1 (H_guard 12 ms), D2 (D1 and phi 0), D4 (D2 and the cut path's trace), D5 (D2 with ks_cut called directly), D6 (D2 and D4's print cost as a busy-wait), D7 (D2 and core 3's breadcrumb watchdog), D9 (D2 without the wait hook in the publication's clean); needs AMINDS_FLIP_CORE with AMINDS_SMP_CORES (D4-D9 also AMINDS_FLIP_CUT); never a product")
+-set_property(CACHE AMINDS_FLIP_DIAG PROPERTY STRINGS OFF D1 D2 D4 D5 D6 D7 D9)
++# The fourth round (Francesco, 2026-10-17: "R0546: D9 e D8"; docs/gate4_finding_b1_hang.md Addendum 3 C6; docs/gate4_diag4_kernels.md), both D2 with the cut
++# and with D2's .data/.bss layout byte for byte (the build compares them by nm): D9, D2 with the wait hook removed from the publication's clean only
++# (AM_CORES_FLIP_DIAG_NOHOOK, am_fb_rpi4.c); D8, D7 and value breadcrumbs inside fb_clean_lines and the wait hook's callees, core 3's dump of the
++# .data words and its labelled probes of PWM_STA and the DMA channel (AM_CORES_FLIP_DIAG_WATCH and AM_CORES_FLIP_DIAG_WATCH8; am_fb_rpi4.c, am_audio_rpi4.c,
++# am_pwm_dma_rpi4.c, kbd_input.c, uart0.c, flip_diag_watch.c).
++set(AMINDS_FLIP_DIAG OFF CACHE STRING "R0546 B1-HANG option A: DIAGNOSTIC kernels only - OFF (default), D1 (H_guard 12 ms), D2 (D1 and phi 0), D4 (D2 and the cut path's trace), D5 (D2 with ks_cut called directly), D6 (D2 and D4's print cost as a busy-wait), D7 (D2 and core 3's breadcrumb watchdog), D8 (D7 and the clean's and the wait hook's breadcrumbs, core 3's probes), D9 (D2 without the wait hook in the publication's clean); needs AMINDS_FLIP_CORE with AMINDS_SMP_CORES (D4-D9 also AMINDS_FLIP_CUT); never a product")
++set_property(CACHE AMINDS_FLIP_DIAG PROPERTY STRINGS OFF D1 D2 D4 D5 D6 D7 D8 D9)
+ 
+ # R0510-B: the vblank-aligned deferred flip. WITHDRAWN AS DEFAULT after the
+ # 2026-10-02 sitting (release document: every resync waited a whole period,
+@@ -745,8 +747,8 @@ endif()
+ if(AMINDS_FLIP_CAL AND AMINDS_BOARD_HASH)                                       # (20)
+     message(FATAL_ERROR "R0546: AMINDS_FLIP_CAL=ON with AMINDS_BOARD_HASH=ON is refused - the calibration image has no machine to hash (ADR-0084 D9.1). Type -DAMINDS_BOARD_HASH=OFF.")
+ endif()
+-if(NOT AMINDS_FLIP_DIAG MATCHES "^(OFF|D1|D2|D4|D5|D6|D7|D9)$")                # (21)
+-    message(FATAL_ERROR "R0546: AMINDS_FLIP_DIAG=${AMINDS_FLIP_DIAG} is refused - the diagnostic kernels of finding B1-HANG are OFF, D1, D2, D4, D5, D6, D7 or D9. Type -DAMINDS_FLIP_DIAG=OFF (or leave it out).")
++if(NOT AMINDS_FLIP_DIAG MATCHES "^(OFF|D1|D2|D4|D5|D6|D7|D8|D9)$")             # (21)
++    message(FATAL_ERROR "R0546: AMINDS_FLIP_DIAG=${AMINDS_FLIP_DIAG} is refused - the diagnostic kernels of finding B1-HANG are OFF, D1, D2, D4, D5, D6, D7, D8 or D9. Type -DAMINDS_FLIP_DIAG=OFF (or leave it out).")
+ endif()
+ if(AMINDS_FLIP_DIAG AND NOT AMINDS_FLIP_CORE)                                   # (21)
+     message(FATAL_ERROR "R0546: AMINDS_FLIP_DIAG=${AMINDS_FLIP_DIAG} needs AMINDS_FLIP_CORE=ON - a diagnostic kernel changes the flip core's numbers (finding B1-HANG, option A). Type -DAMINDS_FLIP_CORE=ON -DAMINDS_SMP_CORES=ON.")
+@@ -760,8 +762,8 @@ endif()
+ if((AMINDS_FLIP_DIAG STREQUAL "D6" OR AMINDS_FLIP_DIAG STREQUAL "D7") AND NOT AMINDS_FLIP_CUT)   # (21)
+     message(FATAL_ERROR "R0546: AMINDS_FLIP_DIAG=${AMINDS_FLIP_DIAG} needs AMINDS_FLIP_CUT=ON - D6 and D7 are D2 with the cut at the field marker, the image that stops (finding B1-HANG, option A). Type -DAMINDS_FLIP_CUT=ON.")
+ endif()
+-if(AMINDS_FLIP_DIAG STREQUAL "D9" AND NOT AMINDS_FLIP_CUT)                     # (21)
+-    message(FATAL_ERROR "R0546: AMINDS_FLIP_DIAG=${AMINDS_FLIP_DIAG} needs AMINDS_FLIP_CUT=ON - D9 changes the publication's clean of the cut, the image that stops (finding B1-HANG, option A). Type -DAMINDS_FLIP_CUT=ON.")
++if((AMINDS_FLIP_DIAG STREQUAL "D8" OR AMINDS_FLIP_DIAG STREQUAL "D9") AND NOT AMINDS_FLIP_CUT)   # (21)
++    message(FATAL_ERROR "R0546: AMINDS_FLIP_DIAG=${AMINDS_FLIP_DIAG} needs AMINDS_FLIP_CUT=ON - D8 and D9 instrument and change the publication's clean of the cut, the image that stops (finding B1-HANG, option A). Type -DAMINDS_FLIP_CUT=ON.")
+ endif()
+ if(AMINDS_FLIP_CORE)
+     # R0546 (ADR-0084 D8.1): AM_CORES_FLIP on every unit of a flip-core image (the worker, the cells, core 0's side under #ifdef); the
+@@ -777,10 +779,10 @@ if(AMINDS_FLIP_CORE)
+         add_compile_definitions(AM_CORES_FLIP_CUT=1)
+     endif()
+     # R0546 B1-HANG option A: the diagnostic kernels' definitions (smp_flip_ctx.h); refusals (21) above
+-    if(AMINDS_FLIP_DIAG MATCHES "^(D1|D2|D4|D5|D6|D7|D9)$")
++    if(AMINDS_FLIP_DIAG MATCHES "^(D1|D2|D4|D5|D6|D7|D8|D9)$")
+         add_compile_definitions(AM_CORES_FLIP_DIAG_HG12=1)
+     endif()
+-    if(AMINDS_FLIP_DIAG MATCHES "^(D2|D4|D5|D6|D7|D9)$")
++    if(AMINDS_FLIP_DIAG MATCHES "^(D2|D4|D5|D6|D7|D8|D9)$")
+         add_compile_definitions(AM_CORES_FLIP_DIAG_PHI0=1)
+     endif()
+     if(AMINDS_FLIP_DIAG STREQUAL "D4")
+@@ -795,6 +797,10 @@ if(AMINDS_FLIP_CORE)
+     if(AMINDS_FLIP_DIAG STREQUAL "D7")
+         add_compile_definitions(AM_CORES_FLIP_DIAG_WATCH=1)    # D7: the breadcrumbs and core 3's watchdog (flip_diag_watch.c, main.c, am_fb_rpi4.c, guest.c, smp_entry.S)
+     endif()
++    if(AMINDS_FLIP_DIAG STREQUAL "D8")
++        add_compile_definitions(AM_CORES_FLIP_DIAG_WATCH=1)    # D8: D7's breadcrumbs and watchdog, and ...
++        add_compile_definitions(AM_CORES_FLIP_DIAG_WATCH8=1)   # ... the value breadcrumbs, the field trigger, the .data words, the probes (flip_diag_watch.c, am_fb_rpi4.c, am_audio_rpi4.c, am_pwm_dma_rpi4.c, kbd_input.c, uart0.c)
++    endif()
+     if(AMINDS_FLIP_DIAG STREQUAL "D9")
+         add_compile_definitions(AM_CORES_FLIP_DIAG_NOHOOK=1)   # D9: the publication's clean without the wait hook (am_fb_rpi4.c)
+     endif()
+@@ -985,9 +991,9 @@ if(AMINDS_SMP_CORES)
+             target_sources(aminds_rpi4_boot PRIVATE flip_diag_pace.c)
+             set_source_files_properties(flip_diag_pace.c PROPERTIES COMPILE_OPTIONS "-fno-lto")
+         endif()
+-        if(AMINDS_FLIP_DIAG STREQUAL "D7")
+-            # R0546 B1-HANG, DIAGNOSTIC kernel D7 only: the recorder and core 3's watchdog, WITHOUT LTO and -Os, all of it in .text.boot (the gap
+-            # before .text's 2,048-aligned start), no data object, no memset (docs/gate4_diag3_kernels.md)
++        if(AMINDS_FLIP_DIAG STREQUAL "D7" OR AMINDS_FLIP_DIAG STREQUAL "D8")
++            # R0546 B1-HANG, DIAGNOSTIC kernels D7 and D8 only: the recorder and core 3's watchdog, WITHOUT LTO and -Os, all of it in .text.boot (the gap
++            # before .text's 2,048-aligned start), no data object, no memset (docs/gate4_diag3_kernels.md; D8: docs/gate4_diag4_kernels.md)
+             target_sources(aminds_rpi4_boot PRIVATE flip_diag_watch.c)
+             set_source_files_properties(flip_diag_watch.c PROPERTIES COMPILE_OPTIONS "-fno-lto;-Os;-fno-tree-loop-distribute-patterns")
+         endif()
+diff --git a/src/hal/rpi4/am_audio_rpi4.c b/src/hal/rpi4/am_audio_rpi4.c
+index 5a473cec..d65c1162 100644
+--- a/src/hal/rpi4/am_audio_rpi4.c
++++ b/src/hal/rpi4/am_audio_rpi4.c
+@@ -31,6 +31,13 @@
+  */
+ #include "am_audio_rpi4.h"
+ #include <stddef.h>
++#ifdef AM_CORES_FLIP_DIAG_WATCH8
++/* R0546 GATE 4 FINDING B1-HANG, DIAGNOSTIC kernel D8 only (-DAMINDS_FLIP_DIAG=D8; Francesco, 2026-10-17: "R0546: D9 e D8";
++ * releases/R0546_Flip_Core/docs/gate4_diag4_kernels.md): the producer's breadcrumbs - its entry and exit, and every PWM register access with
++ * its address before and its value after (flip_diag_watch.h). The recorder writes only its area outside .data/.bss; it prints nothing and
++ * calls nothing, so the drain's rules (no print, no mailbox, no storage call) hold. Never a product. */
++#include "flip_diag_watch.h"
++#endif
+ 
+ #define MMIO32(addr) (*(volatile uint32_t *)(uintptr_t)(addr))
+ 
+@@ -480,7 +487,11 @@ static void dma_produce(am_audio_rpi4_t *dev)
+         dev->max_drain_gap = now - dev->last_drain_t;
+     }
+     dev->last_drain_t = now;
++#ifdef AM_CORES_FLIP_DIAG_WATCH8
++    sta = FDW_RD32(PWM_STA, FDW_EV_STA_B, FDW_EV_STA_A);   /* R0546 B1-HANG, D8: the same read, its address before and its value after */
++#else
+     sta = MMIO32(PWM_STA);
++#endif
+     if ((sta & PWM_STA_EMPT1) != 0u) {
+         dev->fifo_empty_drains++;
+     }
+@@ -497,18 +508,31 @@ static void dma_produce(am_audio_rpi4_t *dev)
+ 
+ void am_audio_rpi4_drain(am_audio_rpi4_t *dev)
+ {
++#ifdef AM_CORES_FLIP_DIAG_WATCH8
++    FDW_CRUMBV(FDW_EV_AUD_IN, dev != NULL ? (uintptr_t)dev->dma : 0u);   /* R0546 B1-HANG, D8: the producer entered (v = the chain; 0 = the polled drain) */
++#endif
+     if (dev == NULL || !dev->ready) {
++#ifdef AM_CORES_FLIP_DIAG_WATCH8
++        FDW_CRUMBV(FDW_EV_AUD_OUT, 0u);   /* R0546 B1-HANG, D8 */
++#endif
+         return;
+     }
+     if (dev->dma != NULL) {
+         dma_produce(dev);
++#ifdef AM_CORES_FLIP_DIAG_WATCH8
++        FDW_CRUMBV(FDW_EV_AUD_OUT, 1u);   /* R0546 B1-HANG, D8: dma_produce returned */
++#endif
+         return;
+     }
+     {
+         /* R0447 boot 10 - the starvation instrument (see the header). */
+         uint64_t now;
+         __asm__ volatile("mrs %0, cntpct_el0" : "=r"(now));
++#ifdef AM_CORES_FLIP_DIAG_WATCH8
++        if ((FDW_RD32(PWM_STA, FDW_EV_RD_B, FDW_EV_RD_A) & PWM_STA_EMPT1) != 0u) {   /* R0546 B1-HANG, D8 */
++#else
+         if ((MMIO32(PWM_STA) & PWM_STA_EMPT1) != 0u) {
++#endif
+             dev->fifo_empty_drains++;
+         }
+         if (dev->last_drain_t != 0u && (now - dev->last_drain_t) > dev->max_drain_gap) {
+@@ -522,7 +546,11 @@ void am_audio_rpi4_drain(am_audio_rpi4_t *dev)
+      * output, 1.02 consumes 2 % more (the ring drains), 0.98 fewer (it
+      * fills). The rate correction is therefore continuous - a slightly
+      * stretched or squeezed waveform, never a dropped or repeated sample. */
++#ifdef AM_CORES_FLIP_DIAG_WATCH8
++    while ((FDW_RD32(PWM_STA, FDW_EV_RD_B, FDW_EV_RD_A) & PWM_STA_FULL1) == 0u) {   /* R0546 B1-HANG, D8 */
++#else
+     while ((MMIO32(PWM_STA) & PWM_STA_FULL1) == 0u) {
++#endif
+         am_audio_rpi4_sample_t s;
+ 
+         if (dev->tail == dev->head) {
+@@ -531,8 +559,13 @@ void am_audio_rpi4_drain(am_audio_rpi4_t *dev)
+         } else {
+             s = rs_take(dev);   /* R0454: the same R0447 arithmetic, moved into rs_take */
+         }
++#ifdef AM_CORES_FLIP_DIAG_WATCH8
++        FDW_WR32(PWM_FIF1, sample_to_pwm(s.right), FDW_EV_WR_B, FDW_EV_WR_A);   /* R0546 B1-HANG, D8 */
++        if ((FDW_RD32(PWM_STA, FDW_EV_RD_B, FDW_EV_RD_A) & PWM_STA_FULL1) != 0u) {   /* R0546 B1-HANG, D8 */
++#else
+         MMIO32(PWM_FIF1) = sample_to_pwm(s.right);
+         if ((MMIO32(PWM_STA) & PWM_STA_FULL1) != 0u) {
++#endif
+             /* R0447 diagnostic: the FIFO filled between the two words of a
+              * pair. The channels take FIFO words alternately, so from here
+              * the words land in the wrong channel until the count realigns -
+@@ -541,11 +574,18 @@ void am_audio_rpi4_drain(am_audio_rpi4_t *dev)
+             dev->half_pairs++;
+             break;
+         }
++#ifdef AM_CORES_FLIP_DIAG_WATCH8
++        FDW_WR32(PWM_FIF1, sample_to_pwm(s.left), FDW_EV_WR_B, FDW_EV_WR_A);   /* R0546 B1-HANG, D8 */
++#else
+         MMIO32(PWM_FIF1) = sample_to_pwm(s.left);
++#endif
+         if (dev->tail == dev->head) {
+             break;
+         }
+     }
++#ifdef AM_CORES_FLIP_DIAG_WATCH8
++    FDW_CRUMBV(FDW_EV_AUD_OUT, 2u);   /* R0546 B1-HANG, D8: the polled drain returns */
++#endif
+ }
+ 
+ /* R0447 diagnostic: read-and-clear the PWM error/gap flags (GAPO1/2, WERR,
+diff --git a/src/hal/rpi4/am_fb_rpi4.c b/src/hal/rpi4/am_fb_rpi4.c
+index 32fc7f5a..a8ef32a3 100644
+--- a/src/hal/rpi4/am_fb_rpi4.c
++++ b/src/hal/rpi4/am_fb_rpi4.c
+@@ -183,17 +183,29 @@ static void fb_clean_lines(uintptr_t addr, uintptr_t len)
+     uint32_t since_wait = 0u;
+ 
+     __asm__ volatile("dsb sy" ::: "memory");
++#ifdef AM_CORES_FLIP_DIAG_WATCH8
++    FDW_CRUMBV(FDW_EV_CLN_IN, p);   /* R0546 B1-HANG, DIAGNOSTIC kernel D8 only: the clean's first line */
++#endif
+     for (; p < end; p += g_clean_stride) {
+         __asm__ volatile("dc cvac, %0" :: "r"(p) : "memory");
+         since_wait++;
+         if (since_wait >= 1024u) {
+             since_wait = 0u;
++#ifdef AM_CORES_FLIP_DIAG_WATCH8
++            FDW_CRUMBV(FDW_EV_CLN_P, p);   /* R0546 B1-HANG, D8: the line reached, before the wait hook */
++#endif
+             if (g_wait_hook != NULL) {
+                 g_wait_hook(g_wait_hook_ctx);
+             }
++#ifdef AM_CORES_FLIP_DIAG_WATCH8
++            FDW_CRUMBV(FDW_EV_CLN_S, g_clean_stride);   /* R0546 B1-HANG, D8: the hook returned; the stride as read here (the step below reloads it) */
++#endif
+         }
+     }
+     __asm__ volatile("dsb sy" ::: "memory");
++#ifdef AM_CORES_FLIP_DIAG_WATCH8
++    FDW_CRUMBV(FDW_EV_CLN_OUT, p);   /* R0546 B1-HANG, D8: the clean's end, after its terminal dsb sy */
++#endif
+ }
+ #ifdef AM_CORES_FLIP_DIAG_NOHOOK
+ /*
+@@ -1221,6 +1233,14 @@ void am_fb_rpi4_fc_start(am_fb_rpi4_t *fb, uint32_t shown)
+     }
+     fb->fc_mix = 0u;
+     fb->fc_on = 1;
++#ifdef AM_CORES_FLIP_DIAG_WATCH8
++    /* R0546 B1-HANG, DIAGNOSTIC kernel D8 only: the addresses of the clean's words for core 3's dump, by address-of expressions only, before
++     * fc_start arms the recorder (am_fdw_arm's dmb orders them before the magic) */
++    FDW_W(FDW_STRIDEP_OFF, (uintptr_t)&g_clean_stride);
++    FDW_W(FDW_VIRTP_OFF, (uintptr_t)&g_fc_virt_req);
++    FDW_W(FDW_HOOKP_OFF, (uintptr_t)&g_wait_hook);
++    FDW_W(FDW_HOOKCP_OFF, (uintptr_t)&g_wait_hook_ctx);
++#endif
+ }
+ 
+ void am_fb_rpi4_fc_publish_closing(am_fb_rpi4_t *fb, fc_pub_t *P)
+diff --git a/src/hal/rpi4/am_pwm_dma_rpi4.c b/src/hal/rpi4/am_pwm_dma_rpi4.c
+index 209db966..7c1a554b 100644
+--- a/src/hal/rpi4/am_pwm_dma_rpi4.c
++++ b/src/hal/rpi4/am_pwm_dma_rpi4.c
+@@ -10,6 +10,13 @@
+  */
+ #include "am_pwm_dma_rpi4.h"
+ #include <stddef.h>
++#ifdef AM_CORES_FLIP_DIAG_WATCH8
++/* R0546 GATE 4 FINDING B1-HANG, DIAGNOSTIC kernel D8 only (-DAMINDS_FLIP_DIAG=D8; Francesco, 2026-10-17: "R0546: D9 e D8";
++ * releases/R0546_Flip_Core/docs/gate4_diag4_kernels.md): the chain's breadcrumbs - every DMA and PWM register access of the producer's path
++ * with its address before and its value after, the cache cleans, the append, the fallback (flip_diag_watch.h). The recorder writes only its
++ * area outside .data/.bss and calls nothing; the host unit never defines the macro. Never a product. */
++#include "flip_diag_watch.h"
++#endif
+ 
+ /* =====================================================================
+  * PART 1 - THE CHAIN LOGIC. No MMIO, no asm: the engine and the memory
+@@ -116,6 +123,9 @@ static void fill_hold(uint32_t *h, uint32_t r, uint32_t l)
+  */
+ static void chain_fail(am_pwm_dma_chain_t *ch, int reason, uint32_t word)
+ {
++#ifdef AM_CORES_FLIP_DIAG_WATCH8
++    FDW_CRUMBV(FDW_EV_FAIL, (uint32_t)reason);   /* R0546 B1-HANG, D8: the fallback, its reason */
++#endif
+     ch->reason = reason;
+     ch->reason_word = word;
+     if (reason == AM_PWM_DMA_REASON_CS_ERROR
+@@ -337,6 +347,9 @@ static void append_segment(am_pwm_dma_chain_t *ch, uint32_t k,
+     uint32_t last = 2u * ch->spairs - 2u;
+     uint32_t th = hold_index(ch->tail);
+ 
++#ifdef AM_CORES_FLIP_DIAG_WATCH8
++    FDW_CRUMBV(FDW_EV_APP_IN, k);   /* R0546 B1-HANG, D8: an append, its slot */
++#endif
+     /* 1. Publish. */
+     src->fill(src->ctx, words, ch->spairs);
+     fill_hold(h, words[last], words[last + 1u]);
+@@ -374,6 +387,9 @@ static void append_segment(am_pwm_dma_chain_t *ch, uint32_t k,
+     ch->tail = (int)k;
+     ch->seq[k] = ch->next_seq++;
+     ch->cnt.appends++;
++#ifdef AM_CORES_FLIP_DIAG_WATCH8
++    FDW_CRUMBV(FDW_EV_APP_OUT, k);   /* R0546 B1-HANG, D8 */
++#endif
+ }
+ 
+ void am_pwm_dma_service(am_pwm_dma_chain_t *ch, const am_pwm_dma_source_t *src,
+@@ -709,20 +725,33 @@ static void pwm_space(void)
+ static uint32_t mmio_conblk_ad(void *ctx)
+ {
+     (void)ctx;
++#ifdef AM_CORES_FLIP_DIAG_WATCH8
++    return FDW_RD32(ch_reg(DMA_CONBLK_AD), FDW_EV_CB_B, FDW_EV_CB_A);   /* R0546 B1-HANG, D8: the same read, its address before, its value after */
++#else
+     return MMIO32(ch_reg(DMA_CONBLK_AD));
++#endif
+ }
+ 
+ static uint32_t mmio_txfr_len(void *ctx)
+ {
+     (void)ctx;
++#ifdef AM_CORES_FLIP_DIAG_WATCH8
++    return FDW_RD32(ch_reg(DMA_TXFR_LEN), FDW_EV_TX_B, FDW_EV_TX_A)   /* R0546 B1-HANG, D8 */
++           & (g_chain.lite ? DMA_TXFR_MASK_LITE : DMA_TXFR_MASK_FULL);
++#else
+     return MMIO32(ch_reg(DMA_TXFR_LEN))
+            & (g_chain.lite ? DMA_TXFR_MASK_LITE : DMA_TXFR_MASK_FULL);
++#endif
+ }
+ 
+ static uint32_t mmio_cs(void *ctx)
+ {
+     (void)ctx;
++#ifdef AM_CORES_FLIP_DIAG_WATCH8
++    return FDW_RD32(ch_reg(DMA_CS), FDW_EV_CS_B, FDW_EV_CS_A);   /* R0546 B1-HANG, D8 */
++#else
+     return MMIO32(ch_reg(DMA_CS));
++#endif
+ }
+ 
+ static uint64_t mmio_now(void *ctx)
+@@ -740,9 +769,15 @@ static void mmio_clean(void *ctx, const void *p, uint32_t bytes)
+     uintptr_t end = (uintptr_t)p + bytes;
+ 
+     (void)ctx;
++#ifdef AM_CORES_FLIP_DIAG_WATCH8
++    FDW_CRUMBV(FDW_EV_MCL_B, a);   /* R0546 B1-HANG, D8: the clean's first line */
++#endif
+     for (; a < end; a += 64u) {
+         __asm__ volatile("dc cvac, %0" :: "r"(a) : "memory");
+     }
++#ifdef AM_CORES_FLIP_DIAG_WATCH8
++    FDW_CRUMBV(FDW_EV_MCL_A, bytes);   /* R0546 B1-HANG, D8: the clean issued */
++#endif
+ }
+ 
+ static void mmio_barrier(void *ctx)
+diff --git a/src/hal/rpi4/flip_diag_watch.c b/src/hal/rpi4/flip_diag_watch.c
+index 72b78446..26ec6d23 100644
+--- a/src/hal/rpi4/flip_diag_watch.c
++++ b/src/hal/rpi4/flip_diag_watch.c
+@@ -30,6 +30,12 @@
+ #define FDW_TXT  __attribute__((noinline))               /* plain .text: this object is the last of the link, so its .text lands after every other
+                                                             unit's .text and before smp_entry.S's .text.smp, in the gap before the 2,048-aligned
+                                                             vectors (smp_vectors_el2); nothing after them moves */
++#ifdef AM_CORES_FLIP_DIAG_WATCH8
++#define FDW_SEC8 FDW_TXT   /* D8: .text.boot (2,048 bytes less boot.S's 216) cannot hold D8's additions; fdw_word, which D8's field trigger calls from
++                              several places and the compiler no longer inlines, joins the small helpers in the gap before the vectors. D7 keeps it in .text.boot */
++#else
++#define FDW_SEC8 FDW_SEC
++#endif
+ #define FDW_RD(off) (*(volatile const uint64_t *)(uintptr_t)(FDW_BASE + (off)))
+ 
+ /* the PL011's two registers this unit touches, as uart0.c defines them (UART0_BASE 0xFE201000, DR +0x00, FR +0x18, FR.TXFF bit 5) */
+@@ -37,11 +43,34 @@
+ #define FDW_PL011_FR    0xFE201018u
+ #define FDW_FR_TXFF     (1u << 5)
+ #define FDW_IMG_LO      0x80000u          /* the image's first byte (link.ld): a pointer from the area is followed only inside [FDW_IMG_LO, FDW_BASE) */
++#ifdef AM_CORES_FLIP_DIAG_WATCH8
++/* D8's probes, read by core 3 (docs/gate4_diag4_kernels.md section 4.3 checks each against the code and the datasheet extracts):
++ *   PWM_STA: PWM1's status register, am_audio_rpi4.c's PWM_STA = PERIPHERAL_BASE 0xFE000000 + 0x20C800 + 0x04 (BCM2711 ARM Peripherals ch. 8.6,
++ *   PWM1 at legacy 0x7E20C800, STA at +0x04);
++ *   the DMA channel: am_pwm_dma_rpi4.c's ch_reg() = 0xFE007000 + 0x100 x channel + {CS 0x00, CONBLK_AD 0x04, TXFR_LEN 0x14} (ch. 4, Tables 38, 39,
++ *   43/48); the channel is taken from the CS address core 0 last read (its CS_B crumb, last-of-kind table), accepted only as 0xFE007000 +
++ *   0x100 x n with n <= 10 (pick_channel's range, 0-10; channel 7, DMA-Lite, in every capture of this card: "ch=7 DMA-Lite DEBUG.LITE=1").
++ * Each is a read without side effect (the CS bits that act are written, never read-cleared; PWM_STA's error bits are write-1-to-clear). */
++#define FDW_PWM_STA     0xFE20C804u
++#define FDW_DMA_LO      0xFE007000u
++#define FDW_DMA_HI      0xFE007A00u
++#endif
+ 
+ /* the literal numbers the assembly below uses, tied to the header's names */
+ _Static_assert(FDW_BASE == 0x01000000u, "D7: the assembly's movz #0x100, lsl #16");
+ _Static_assert(FDW_MAGIC_OFF == 0x000u && FDW_FRAMEP_OFF == 0x008u && FDW_COUNT_OFF == 0x080u, "D7: the recorder's offsets");
++#ifndef AM_CORES_FLIP_DIAG_WATCH8
+ _Static_assert(FDW_RING_OFF == 0x100u && FDW_RING_N == 64u && FDW_LAST_OFF == 0x500u && FDW_LAST_N == 16u, "D7: the ring and the table");
++#define FDW_S_LAST  "0x500"   /* the asm's FDW_LAST_OFF */
++#define FDW_S_RMASK "63"      /* the asm's FDW_RING_N - 1 */
++#define FDW_S_L5    ""
++#else
++_Static_assert(FDW_RING_OFF == 0x100u && FDW_RING_N == 128u && FDW_LAST_OFF == 0x900u && FDW_LAST_N == 64u, "D8: the ring and the table");
++_Static_assert(FDW_EV_V_LAST < FDW_LAST_N && FDW_HOOKCP_OFF + 8u <= FDW_RING_OFF && FDW_STRIDEP_OFF >= FDW_COUNT_OFF + 64u, "D8: ids and pointers");
++#define FDW_S_LAST  "0x900"
++#define FDW_S_RMASK "127"
++#define FDW_S_L5    "5:"      /* am_fdw_crumbv joins the recorder here, with x0 = the value */
++#endif
+ _Static_assert(FDW_RING_OFF + 16u * FDW_RING_N <= FDW_LAST_OFF && FDW_LAST_OFF + 16u * FDW_LAST_N <= 0x1000u, "D7: page 0 holds the records");
+ _Static_assert(FDW_STACK_TOP == 0x2000u && FDW_SIZE == 0x2000u, "D7: core 3's stack is page 1");
+ _Static_assert(FDW_EV_STEP_OUT < FDW_LAST_N, "D7: every id indexes the table");
+@@ -131,14 +160,15 @@ __asm__(
+     "    cbz  x0, 3f\n"
+     "    ldr  x0, [x17, #0x008]\n"              /* &g_machine.timing.frame */
+     "    ldr  w0, [x0]\n"
++    FDW_S_L5
+     "    orr  x0, x0, x16, lsl #32\n"           /* (id << 32) | field */
+     "    mrs  x1, cntpct_el0\n"
+     "    cbz  x2, 2f\n"
+-    "    add  x3, x17, #0x500\n"                /* FDW_LAST_OFF */
++    "    add  x3, x17, #" FDW_S_LAST "\n"                /* FDW_LAST_OFF */
+     "    add  x3, x3, x16, lsl #4\n"
+     "    stp  x0, x1, [x3]\n"
+     "2:  ldr  x3, [x17, #0x080]\n"              /* the count */
+-    "    and  x2, x3, #63\n"
++    "    and  x2, x3, #" FDW_S_RMASK "\n"
+     "    add  x2, x17, x2, lsl #4\n"
+     "    stp  x0, x1, [x2, #0x100]\n"           /* FDW_RING_OFF */
+     "    add  x3, x3, #1\n"
+@@ -147,6 +177,22 @@ __asm__(
+     "    ldp  x0, x1, [sp], #32\n"
+     "    ret\n"
+     "    .size am_fdw_crumb, . - am_fdw_crumb\n"
++#ifdef AM_CORES_FLIP_DIAG_WATCH8
++    /* D8: the value crumb. The call site is `mov x16, #id; bl am_fdw_crumbv` with the value in x15; the entry saves as am_fdw_crumb does, tests
++     * the magic, puts the value's low 32 bits in x0 and joins the recorder at 5 (the id or'ed in above them, the counter, the table, the ring) */
++    "    .global am_fdw_crumbv\n"
++    "    .type am_fdw_crumbv, %function\n"
++    "am_fdw_crumbv:\n"
++    "    stp  x0, x1, [sp, #-32]!\n"
++    "    stp  x2, x3, [sp, #16]\n"
++    "    mov  x2, #1\n"
++    "    movz x17, #0x100, lsl #16\n"
++    "    ldr  x0, [x17, #0x000]\n"
++    "    cbz  x0, 3b\n"
++    "    mov  w0, w15\n"
++    "    b    5b\n"
++    "    .size am_fdw_crumbv, . - am_fdw_crumbv\n"
++#endif
+     "    .global am_fdw_core3\n"
+     "    .type am_fdw_core3, %function\n"
+     "am_fdw_core3:\n"                           /* core 3, from smp_idle: its own stack, page 1 of the area */
+@@ -292,7 +338,7 @@ FDW_SEC static int fdw_ok(uint64_t p, uint64_t len)
+ }
+ 
+ /* a word of core 0's, through a pointer from the area: 0 if the pointer is outside the image */
+-FDW_SEC static uint64_t fdw_word(uint32_t off, unsigned bytes)
++FDW_SEC8 static uint64_t fdw_word(uint32_t off, unsigned bytes)
+ {
+     uint64_t p = FDW_RD(off);
+ 
+@@ -329,10 +375,30 @@ FDW_SEC static void fdw_entry(char kind, uint64_t i, uint32_t off)
+ 
+     fdw_tag(kind); fdw_putc(' '); fdw_dec(i);
+     fdw_lbl('e'); fdw_dec(w0 >> 32);
++#ifdef AM_CORES_FLIP_DIAG_WATCH8
++    if ((w0 >> 32) >= FDW_EV_V_FIRST) {
++        fdw_lbl('v'); fdw_hex(w0 & 0xFFFFFFFFu);   /* D8: a value crumb, the value in hex in place of the field */
++    } else {
++        fdw_lbl('f'); fdw_dec(w0 & 0xFFFFFFFFu);
++    }
++#else
+     fdw_lbl('f'); fdw_dec(w0 & 0xFFFFFFFFu);
++#endif
+     fdw_lbl('c'); fdw_hex(w1);
+     fdw_nl();
+ }
++#ifdef AM_CORES_FLIP_DIAG_WATCH8
++
++/* D8: "[R0546 WD] P<kind> <address>=<value>", the label and the address ON THE WIRE BEFORE THE READ: the dsb sy completes the label's writes to
++ * the PL011 (its FIFO then sends them on its own), so a read that never completes leaves "P<kind> <address>=" with no value after it */
++FDW_TXT static void fdw_probe(char kind, uint64_t a)
++{
++    fdw_tag('P'); fdw_putc(kind); fdw_putc(' '); fdw_hex(a); fdw_putc('=');
++    __asm__ volatile("dsb sy" ::: "memory");
++    fdw_hex(*(volatile const uint32_t *)(uintptr_t)a);
++    fdw_nl();
++}
++#endif
+ 
+ /*
+  * ONE DUMP. The lines, each beginning "[R0546 WD] ":
+@@ -385,14 +451,37 @@ FDW_SEC static void fdw_dump(uint64_t k, uint64_t c, uint64_t stall, uint64_t f)
+     fdw_mem('A', (FDW_RD(FDW_ACTIVE_OFF) & ~(uint64_t)127u) - 128u, 384u);
+     fdw_mem('S', sh - 128u, FDW_RD(FDW_SHSZ_OFF) + 256u);
+     fdw_mem('B', fb - 64u, FDW_RD(FDW_FBSZ_OFF) + 128u);
++#ifdef AM_CORES_FLIP_DIAG_WATCH8
++    /* D8: through the pointers am_fb_rpi4_fc_start put in the area: "X" .data's neighbourhood, 64 bytes from 32 below g_clean_stride (.data
++     * is g_clean_stride and g_fc_virt_req, 8 bytes), "H" the 16-byte lines holding g_wait_hook and g_wait_hook_ctx; then the probes, last,
++     * because a probe that never returns stops core 3 too. The words' addresses are nm's (docs/gate4_diag4_kernels.md decodes the lines). */
++    fdw_mem('X', FDW_RD(FDW_STRIDEP_OFF) - 32u, 64u);
++    fdw_mem('H', FDW_RD(FDW_HOOKP_OFF), 16u);
++    fdw_mem('H', FDW_RD(FDW_HOOKCP_OFF), 16u);
++    fdw_probe('S', FDW_PWM_STA);
++    i = FDW_RD(FDW_LAST_OFF + 16u * FDW_EV_CS_B) & 0xFFFFFFFFu;   /* the CS address of core 0's last CS read */
++    if (i >= FDW_DMA_LO && i <= FDW_DMA_HI && (i & 0xFFu) == 0u) {
++        fdw_probe('C', i);
++        fdw_probe('A', i + 0x04u);
++        fdw_probe('T', i + 0x14u);
++    }
++#endif
+     fdw_tag(' ');
+     fdw_puts(fdw_s_end);
+     fdw_lbl('k'); fdw_dec(k);
++#ifdef AM_CORES_FLIP_DIAG_WATCH8
++    fdw_lbl('n'); fdw_dec(FDW_RD(FDW_COUNT_OFF));   /* D8: the count again - moved since the header, core 0 is still recording */
++#endif
+     fdw_nl();
+ }
+ 
+ /* the watchdog: wait for the arm; poll the count every 10 ms; 500 ms without a crumb -> dump, then every 10 s while the count stays still; a count
+  * that moves again ends the dumps (core 0 runs: core 3 goes silent and watches again) */
++#ifdef AM_CORES_FLIP_DIAG_WATCH8
++#define FDW_PROGRESS() fdw_word(FDW_FRAMEP_OFF, 4u)   /* D8: the machine field (core 0 may record while stuck: mechanism (i)) */
++#else
++#define FDW_PROGRESS() FDW_RD(FDW_COUNT_OFF)          /* D7: the crumb count */
++#endif
+ FDW_SEC void am_fdw_watch_main(void)
+ {
+     const uint64_t f = fdw_freq();
+@@ -402,13 +491,13 @@ FDW_SEC void am_fdw_watch_main(void)
+     while (FDW_RD(FDW_MAGIC_OFF) != FDW_MAGIC) {
+         fdw_sleep(tick);
+     }
+-    last = FDW_RD(FDW_COUNT_OFF);
++    last = FDW_PROGRESS();
+     t_last = fdw_now();
+     for (;;) {
+         uint64_t c, now;
+ 
+         fdw_sleep(tick);
+-        c = FDW_RD(FDW_COUNT_OFF);
++        c = FDW_PROGRESS();
+         now = fdw_now();
+         if (c != last) {
+             last = c;
+@@ -422,11 +511,15 @@ FDW_SEC void am_fdw_watch_main(void)
+             uint64_t t1;
+             int moved = 0;
+ 
++#ifdef AM_CORES_FLIP_DIAG_WATCH8
++            fdw_dump(++k, FDW_RD(FDW_COUNT_OFF), now - t_last, f);   /* D8: the ring is indexed by the count, the trigger was the field */
++#else
+             fdw_dump(++k, c, now - t_last, f);
++#endif
+             t1 = fdw_now();
+             while (fdw_now() - t1 < 10u * f) {
+                 fdw_sleep(tick);
+-                if (FDW_RD(FDW_COUNT_OFF) != c) {
++                if (FDW_PROGRESS() != c) {
+                     moved = 1;
+                     break;
+                 }
+@@ -436,7 +529,7 @@ FDW_SEC void am_fdw_watch_main(void)
+             }
+             now = fdw_now();
+         }
+-        last = FDW_RD(FDW_COUNT_OFF);
++        last = FDW_PROGRESS();
+         t_last = fdw_now();
+     }
+ }
+diff --git a/src/hal/rpi4/flip_diag_watch.h b/src/hal/rpi4/flip_diag_watch.h
+index b17d863b..e81a54d8 100644
+--- a/src/hal/rpi4/flip_diag_watch.h
++++ b/src/hal/rpi4/flip_diag_watch.h
+@@ -26,6 +26,23 @@
+  *     0x100  the ring: 64 entries of 16 bytes {id << 32 | field, CNTPCT}, entry (count % 64)
+  *     0x500  the last-of-kind table: 16 entries of 16 bytes, entry id (non-step events only)
+  *   page 1 (0x1000-0x1FFF): core 3's stack; core 0 never touches it.
++ *
++ * KERNEL D8 (Francesco, 2026-10-17: "R0546: D9 e D8"; releases/R0546_Flip_Core/docs/gate4_finding_b1_hang.md Addendum 3 C4, C6;
++ * docs/gate4_diag4_kernels.md) is D7 with AM_CORES_FLIP_DIAG_WATCH8 also defined, and D2's .data/.bss layout kept (the build proves it with nm):
++ *   (3) VALUE CRUMBS, ids 15-43 below: { id << 32 | the low 32 bits of a value, CNTPCT } in place of the field, recorded by am_fdw_crumbv (the
++ *       call site: `mov x16, #id; bl am_fdw_crumbv`, the value in x15), inside fb_clean_lines (entry, every 1,024 lines the line address p
++ *       before the wait hook and the stride read after it, exit) and inside the wait hook's callees (the audio producer's entry and exit, every
++ *       DMA, PWM and UART register access with its address before and its value after, the producer's cache cleans, kbd_input_poll's entry and
++ *       exit). Every value recorded fits in 32 bits: the addresses are below 4 GiB, the registers are 32-bit, the stride is at most 2,048.
++ *   (4) THE RING IS 128 ENTRIES (0x100-0x8FF) and the last-of-kind table 64 (0x900-0xCFF), so that one stall keeps more than one wait hook's
++ *       crumbs; core 0 also writes, in am_fb_rpi4_fc_start, the addresses of g_clean_stride, g_fc_virt_req, g_wait_hook and g_wait_hook_ctx at
++ *       0x0C0-0x0D8 (core 3 reads the words through them).
++ *   (5) THE TRIGGER IS THE MACHINE FIELD, not the crumb count: under Addendum 3's mechanism (i) (a stride of 0) core 0 never stops recording -
++ *       the hook is still called every 1,024 iterations - so core 3 dumps when the field has not moved for 500 ms, and prints the crumb count
++ *       at the dump's start and at its end (a count that moved during the dump says core 0 is still running).
++ *   (6) THE PROBES: at the dump's end core 3 prints a label, then reads PWM_STA and the DMA channel's CS, CONBLK_AD and TXFR_LEN (the channel
++ *       taken from the CS address core 0 last read, its CS_B crumb), each label on the wire before its read, so a read that never completes is
++ *       the label left without a value.
+  */
+ #ifndef AMINDS_HAL_RPI4_FLIP_DIAG_WATCH_H
+ #define AMINDS_HAL_RPI4_FLIP_DIAG_WATCH_H
+@@ -48,9 +65,19 @@
+ #define FDW_ARMT_OFF    0x068u
+ #define FDW_COUNT_OFF   0x080u
+ #define FDW_RING_OFF    0x100u
++#ifndef AM_CORES_FLIP_DIAG_WATCH8
+ #define FDW_RING_N      64u
+ #define FDW_LAST_OFF    0x500u
+ #define FDW_LAST_N      16u
++#else
++#define FDW_RING_N      128u             /* D8: 0x100-0x8FF */
++#define FDW_LAST_OFF    0x900u           /* D8: 0x900-0xCFF */
++#define FDW_LAST_N      64u
++#define FDW_STRIDEP_OFF 0x0C0u           /* D8: &g_clean_stride (am_fb_rpi4_fc_start) */
++#define FDW_VIRTP_OFF   0x0C8u           /* D8: &g_fc_virt_req */
++#define FDW_HOOKP_OFF   0x0D0u           /* D8: &g_wait_hook */
++#define FDW_HOOKCP_OFF  0x0D8u           /* D8: &g_wait_hook_ctx */
++#endif
+ #define FDW_STACK_TOP   0x2000u          /* core 3's sp: FDW_BASE + FDW_STACK_TOP, growing down into page 1 */
+ #define FDW_MAGIC       0x4644573741524D44ull   /* "FDW7ARMD" */
+ 
+@@ -69,6 +96,40 @@
+ #define FDW_EV_STAT_OUT  12u  /* ks_on_status about to return */
+ #define FDW_EV_STEP_IN   13u  /* guest.c: before am_machine_step (ring only) */
+ #define FDW_EV_STEP_OUT  14u  /* guest.c: am_machine_step returned (ring only) */
++#ifdef AM_CORES_FLIP_DIAG_WATCH8
++/* D8's value crumbs (v = the value recorded in place of the field) */
++#define FDW_EV_V_FIRST   15u
++#define FDW_EV_CLN_IN    15u  /* fb_clean_lines (am_fb_rpi4.c) after its first dsb sy: v = the first line's address */
++#define FDW_EV_CLN_P     16u  /* every 1,024 lines, before the wait hook: v = p, the line address reached */
++#define FDW_EV_CLN_S     17u  /* every 1,024 lines, after the wait hook returned: v = g_clean_stride as read there */
++#define FDW_EV_CLN_OUT   18u  /* after the terminal dsb sy: v = p */
++#define FDW_EV_AUD_IN    19u  /* am_audio_rpi4_drain entered (am_audio_rpi4.c): v = dev->dma (0: the polled drain; dev NULL: 0) */
++#define FDW_EV_AUD_OUT   20u  /* it returns: v = 1 after dma_produce, 2 after the polled drain, 0 not ready */
++#define FDW_EV_STA_B     21u  /* dma_produce: before its PWM_STA read: v = the address */
++#define FDW_EV_STA_A     22u  /* after: v = the value read */
++#define FDW_EV_CS_B      23u  /* mmio_cs (am_pwm_dma_rpi4.c): before the channel's CS read: v = the address */
++#define FDW_EV_CS_A      24u  /* after: v = the value */
++#define FDW_EV_CB_B      25u  /* mmio_conblk_ad: before the CONBLK_AD read: v = the address */
++#define FDW_EV_CB_A      26u  /* after: v = the value */
++#define FDW_EV_TX_B      27u  /* mmio_txfr_len: before the TXFR_LEN read: v = the address */
++#define FDW_EV_TX_A      28u  /* after: v = the register as read (before the Lite mask) */
++#define FDW_EV_MCL_B     29u  /* mmio_clean: before its dc cvac loop: v = the address */
++#define FDW_EV_MCL_A     30u  /* after: v = the bytes */
++#define FDW_EV_APP_IN    31u  /* append_segment entered: v = the slot k */
++#define FDW_EV_APP_OUT   32u  /* append_segment about to return: v = the slot k */
++#define FDW_EV_FAIL      33u  /* chain_fail: v = the reason (the fallback; the quiesce and the FIFO restart follow) */
++#define FDW_EV_RD_B      34u  /* any other register read on the producer's path (the polled drain, the quiesce, the channel reset): v = the address */
++#define FDW_EV_RD_A      35u  /* after: v = the value */
++#define FDW_EV_WR_B      36u  /* any register write on the producer's path (PWM_FIF1, PWM_CTL, PWM_STA, PWM_DMAC, the channel's CS): v = the address */
++#define FDW_EV_WR_A      37u  /* after: v = the value written */
++#define FDW_EV_KBD_IN    38u  /* kbd_input_poll entered (kbd_input.c) */
++#define FDW_EV_KBD_OUT   39u  /* kbd_input_poll about to return */
++#define FDW_EV_UFR_B     40u  /* uart0_getc_nb (uart0.c): before the FR read: v = the address */
++#define FDW_EV_UFR_A     41u  /* after: v = the value */
++#define FDW_EV_UDR_B     42u  /* before the DR read: v = the address */
++#define FDW_EV_UDR_A     43u  /* after: v = the value */
++#define FDW_EV_V_LAST    43u
++#endif
+ 
+ #ifndef __ASSEMBLER__
+ #include <stdint.h>
+@@ -83,6 +144,22 @@
+ #define FDW_CRUMB(id)      __asm__ volatile("bl am_fdw_crumb_%c0" :: "i"(id) : "x16", "x17", "x30", "cc", "memory")
+ #define FDW_CRUMB_STEP(id) FDW_CRUMB(id)   /* ids 13 and 14: the entries branch to am_fdw_crumb_step (the ring only) */
+ 
++#ifdef AM_CORES_FLIP_DIAG_WATCH8
++/* D8: a value crumb, `mov x16, #id; bl am_fdw_crumbv`, the value in x15 (the recorder keeps x15 and every register but x16, x17, x30) */
++#define FDW_CRUMBV(id, v) do { \
++        register uint64_t fdw_v15_ __asm__("x15") = (uint64_t)(v); \
++        __asm__ volatile("mov x16, #%c0\n\tbl am_fdw_crumbv" :: "i"(id), "r"(fdw_v15_) : "x16", "x17", "x30", "cc", "memory"); \
++    } while (0)
++/* D8: a register read with its two crumbs (the address before, the value after), and a register write likewise */
++#define FDW_RD32(a, ib, ia) __extension__({ \
++        uintptr_t fdw_ra_ = (uintptr_t)(a); uint32_t fdw_rv_; \
++        FDW_CRUMBV(ib, fdw_ra_); fdw_rv_ = *(volatile uint32_t *)fdw_ra_; FDW_CRUMBV(ia, fdw_rv_); fdw_rv_; })
++#define FDW_WR32(a, v, ib, ia) do { \
++        uintptr_t fdw_wa_ = (uintptr_t)(a); uint32_t fdw_wv_ = (uint32_t)(v); \
++        FDW_CRUMBV(ib, fdw_wa_); *(volatile uint32_t *)fdw_wa_ = fdw_wv_; FDW_CRUMBV(ia, fdw_wv_); \
++    } while (0)
++#endif
++
+ void am_fdw_reset(void);   /* core 0, kernel_main, before the release: the area's page 0 zeroed (magic 0: the recorder off) */
+ void am_fdw_arm(void);     /* core 0, fc_start, once the flip core is started: CNTPCT at the arm, then the magic (the recorder on) */
+ #endif
+diff --git a/src/hal/rpi4/kbd_input.c b/src/hal/rpi4/kbd_input.c
+index b8a848a6..8d5e1a84 100644
+--- a/src/hal/rpi4/kbd_input.c
++++ b/src/hal/rpi4/kbd_input.c
+@@ -37,6 +37,11 @@
+ #include "uart0.h"
+ #include "am_disk_select.h"
+ #include "kbd_input.h"
++#ifdef AM_CORES_FLIP_DIAG_WATCH8
++/* R0546 GATE 4 FINDING B1-HANG, DIAGNOSTIC kernel D8 only (-DAMINDS_FLIP_DIAG=D8; Francesco, 2026-10-17: "R0546: D9 e D8";
++ * releases/R0546_Flip_Core/docs/gate4_diag4_kernels.md): kbd_input_poll's entry and exit breadcrumbs (flip_diag_watch.h). Never a product. */
++#include "flip_diag_watch.h"
++#endif
+ #ifdef AMINDS_BOARD_HASH
+ #include "aminds/am_input_record.h"
+ #include "guest.h"
+@@ -170,9 +175,15 @@ void kbd_input_poll(void)
+ {
+     int c;
+ 
++#ifdef AM_CORES_FLIP_DIAG_WATCH8
++    FDW_CRUMBV(FDW_EV_KBD_IN, 0u);   /* R0546 B1-HANG, D8 */
++#endif
+     while ((c = uart0_getc_nb()) >= 0) {
+         am_input_bridge_byte(&g_bridge, (uint8_t)c);
+     }
++#ifdef AM_CORES_FLIP_DIAG_WATCH8
++    FDW_CRUMBV(FDW_EV_KBD_OUT, 0u);   /* R0546 B1-HANG, D8 */
++#endif
+ }
+ 
+ /* R0520 (ADR-0068 D3, D5): the port, for the Kickstart loop's boundary
+diff --git a/src/hal/rpi4/uart0.c b/src/hal/rpi4/uart0.c
+index e8643723..52a3b776 100644
+--- a/src/hal/rpi4/uart0.c
++++ b/src/hal/rpi4/uart0.c
+@@ -12,6 +12,12 @@
+ #include <stddef.h>
+ #include "uart0.h"
+ #include <stdint.h>
++#ifdef AM_CORES_FLIP_DIAG_WATCH8
++/* R0546 GATE 4 FINDING B1-HANG, DIAGNOSTIC kernel D8 only (-DAMINDS_FLIP_DIAG=D8; Francesco, 2026-10-17: "R0546: D9 e D8";
++ * releases/R0546_Flip_Core/docs/gate4_diag4_kernels.md): uart0_getc_nb's FR and DR reads with their breadcrumbs (flip_diag_watch.h), the
++ * receive path the wait hook's kbd_input_poll takes. Never a product. */
++#include "flip_diag_watch.h"
++#endif
+ 
+ /*
+  * R0483: the ONE seam through which this file touches hardware. A host test
+@@ -242,12 +248,20 @@ int uart0_getc_nb(void)
+ {
+     uint32_t dr;
+ 
++#ifdef AM_CORES_FLIP_DIAG_WATCH8
++    if ((FDW_RD32(UART0_FR, FDW_EV_UFR_B, FDW_EV_UFR_A) & UART0_FR_RXFE) != 0u) {   /* R0546 B1-HANG, D8: the same read, with its two crumbs */
++#else
+     if ((MMIO32(UART0_FR) & UART0_FR_RXFE) != 0u) {
++#endif
+         return -1;
+     }
+     /* ONE read: the flags and the character arrive together, and reading
+      * DR twice would be reading two different characters. */
++#ifdef AM_CORES_FLIP_DIAG_WATCH8
++    dr = FDW_RD32(UART0_DR, FDW_EV_UDR_B, FDW_EV_UDR_A);   /* R0546 B1-HANG, D8: still ONE read of DR */
++#else
+     dr = MMIO32(UART0_DR);
++#endif
+     if ((dr & UART0_DR_OE) != 0u) {
+         g_uart0_rx_overruns++;
+     }

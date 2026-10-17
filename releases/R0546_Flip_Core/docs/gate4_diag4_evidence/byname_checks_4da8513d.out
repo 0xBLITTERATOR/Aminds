@@ -1,0 +1,8 @@
+# run by name at 4da8513d in the work tree (status clean but for docs), before and after the commit
+check_smp_flip.sh: exit 0, 10 PASS, 0 FAIL; last line: 10 rule(s) checked, 0 failed
+check_flip_mbox.sh: exit 0, 8 PASS, 0 FAIL; last line: check_flip_mbox: every row as declared
+check_component_observation.sh: exit 0, 20 PASS, 0 FAIL; last line:   [PASS] the port's two halves, the bridge, the driver, the exporter's host half, Denise and Paula's output, a
+check_interlace_gating.sh: exit 0, 9 PASS, 0 FAIL; last line: check_interlace_gating: PASS
+check_smp_release.sh: exit 0, 30 PASS, 0 FAIL; last line: 30 rule(s) checked, 0 failed
+check_smp_barrier.sh: exit 0, 19 PASS, 0 FAIL; last line: 19 rule(s) checked, 0 failed
+check_cores_default.sh: exit 0, 7 PASS, 0 FAIL; last line: check_cores_default: every rule holds
