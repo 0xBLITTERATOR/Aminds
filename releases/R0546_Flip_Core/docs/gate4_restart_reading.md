@@ -87,3 +87,5 @@ Both readers exit 0 with **byte-identical output** (`reader1_py_*.out` = `reader
 2. **His veto of the re-proposed A-1** (phi -4,907 -> -6,112 us; J 1,907 -> 3,112 us) before any code or ADR annotation changes; and whether the A-1 constants stay as applied (they were set on the old firmware and the cut-off image).
 3. The old firmware's build-id was never captured, so "firmware changed" rests on his word and file dates.
 4. The 6 October card file date is his word; the copy's own mtimes are copy times.
+
+**Open item 1 closed (2026-10-17):** Francesco's step-0 word for the repeated calibration, verbatim: "ho visto Mi aspetto A, B, 2, 3, 4, senza il 5." He saw A, B, 2, 3, 4 without the 5, which is `--step0-seen 5` and matches the echoes (y=2560 echoed 2048). The reading with `--step0-seen 5` stands; nothing else changes.
