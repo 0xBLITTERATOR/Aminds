@@ -26,6 +26,9 @@
 #ifdef AM_CORES_FLIP
 #include "uart0.h"        /* R0546 (ADR-0084, RATIFIED by Francesco 2026-10-15, "R0546 A-Q1 sì a tutti i gruppi; A-Q4 b; A-Q5 b; A-Q6 b"), D3.3: the one WARNING flip-mbox line of the transport's guard */
 #endif
+#ifdef AM_CORES_FLIP_DIAG_WATCH
+#include "flip_diag_watch.h"   /* R0546 B1-HANG, DIAGNOSTIC kernel D7 only: the marker's breadcrumb */
+#endif
 
 #define MMIO32(addr) (*(volatile uint32_t *)(uintptr_t)(addr))
 
@@ -871,6 +874,9 @@ static void fb_on_frame(void *ctx)
         h(x);
         am_fc_diag_tr_hook_out();
 #else
+#ifdef AM_CORES_FLIP_DIAG_WATCH
+        FDW_CRUMB(FDW_EV_MARK);   /* R0546 B1-HANG, DIAGNOSTIC kernel D7 only: the marker, before the call through the hook */
+#endif
         fb->fc_cut_hook(fb->fc_cut_ctx);
 #endif
     }

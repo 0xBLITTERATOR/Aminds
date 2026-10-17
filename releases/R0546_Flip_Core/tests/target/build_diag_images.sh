@@ -11,7 +11,16 @@
 #   [the bisection's second round, 2026-10-17 (D2 stops, D3 runs: the cut implicated; docs/gate4_finding_b1_hang.md Addendum 1, docs/gate4_diag2_kernels.md):]
 #     D4  r0546-diag-d4  F + -DAMINDS_FLIP_DIAG=D4: D2 and a per-field trace of core 0's cut path on the console from field 3,700                   build-r0546-diag-d4
 #     D5  r0546-diag-d5  F + -DAMINDS_FLIP_DIAG=D5: D2 with ks_cut called directly by fb_on_frame, not through the hook                           build-r0546-diag-d5
-#   D1-D3 are built again exactly as before, so their rows must reproduce the table committed at eb88800e (the committed copy is checked here).
+#   [the last round, 2026-10-17 (Francesco: "a"; docs/gate4_diag3_kernels.md), both with D2's .data/.bss layout byte for byte:]
+#     D6  r0546-diag-d6  F + -DAMINDS_FLIP_DIAG=D6: D2 and D4's print cost as a busy-wait from field 3,700, no new data                           build-r0546-diag-d6
+#     D7  r0546-diag-d7  F + -DAMINDS_FLIP_DIAG=D7: D2 and core 0's breadcrumbs outside .data/.bss with core 3's watchdog                         build-r0546-diag-d7
+#   D1-D3 are built again exactly as before, so their rows must reproduce the table committed at eb88800e (the committed copy is checked here);
+#   [the last round:] D4 and D5 likewise reproduce the rows committed at ff610562.
+#   [the last round's checks, D6 and D7:] THE LAYOUT: every data symbol (nm types b, B, d, D: name, address, size) equal to D2's of the same run, and
+#   .text, .rodata, .data and .bss at D2's addresses with D2's .rodata, .data and .bss sizes (the .rodata symbols compared and their differences
+#   listed); THE OBJECT: the diagnostic unit (flip_diag_pace.c / flip_diag_watch.c, without LTO) has no .data, .bss or .rodata byte; D6: one call of
+#   each of am_fdp_0..3 and no core-3 code; D7: the area above _stack_top (FDW_BASE 0x1000000 + 0x2000), .text.boot under .text's 0x80800, every
+#   recorder entry called from core 0's code, and check_core3_watch.py C1-C7 with its --selftest (7 mutants).
 #   AMINDS_FLIP_DIAG is the cores default's sixteenth deny term, so every recipe here types -DAMINDS_SMP_CORES=ON (the value F computes).
 #   Checks, each a PASS/FAIL line: the machine diff against R0546's base is EMPTY and the src/hal files changed are in declared_hal_files_r0546.txt;
 #   per kernel the configure witnesses ("R0546 flip: ON, cut: <cut>, cal: OFF", "R0542 cores: ON", "R0546 flip diag: <D>"), the banner tokens present
@@ -46,7 +55,7 @@ d="${X}"; while [ "${d}" != / ]; do [ -e "${d}/.git" ] && { echo "[FAIL] the scr
 T="${X}/t"
 git clone --quiet --no-hardlinks --no-checkout "${REPO}" "${T}" && git -C "${T}" checkout --quiet --detach "${CC}" || { echo "[FAIL] cannot clone ${REPO} at ${CC}"; exit 2; }
 [ -z "$(git -C "${T}" status --porcelain --untracked-files=normal)" ] || { echo "[FAIL] the clone at ${CC} is not clean"; exit 2; }
-echo "=== R0546 build_diag_images.sh: the diagnostic kernels D1-D5 (finding B1-HANG, option A) from ${CC:0:12} (a clean clone outside every work tree); build directories in ${OUT} ==="
+echo "=== R0546 build_diag_images.sh: the diagnostic kernels D1-D7 (finding B1-HANG, option A) from ${CC:0:12} (a clean clone outside every work tree); build directories in ${OUT} ==="
 if [ -z "$(git -C "${T}" diff "${BASE}" "${CC}" -- src/machine include reference third_party tools)" ]; then echo "  [PASS] the machine diff: git diff ${BASE} ${CC:0:12} -- src/machine include reference third_party tools is empty"
 else echo "  [FAIL] the machine diff is not empty"; FAIL=1; fi
 DECL="${T}/releases/R0546_Flip_Core/tests/target/declared_hal_files_r0546.txt"
@@ -54,7 +63,7 @@ OUTSIDE="$(git -C "${T}" diff --name-only "${BASE}" "${CC}" -- src/hal | grep -v
 if [ -z "${OUTSIDE}" ]; then echo "  [PASS] the src/hal files changed since ${BASE} are all in the declared list"; else echo "  [FAIL] src/hal files changed outside the declared list: ${OUTSIDE}"; FAIL=1; fi
 NM="${TCBIN}/aarch64-none-elf-nm"; OD="${TCBIN}/aarch64-none-elf-objdump"
 ROWS=""
-for spec in "d1|D1|ON|12000|-4907" "d2|D2|ON|12000|0" "d3|D2|OFF|12000|0" "d4|D4|ON|12000|0" "d5|D5|ON|12000|0"; do
+for spec in "d1|D1|ON|12000|-4907" "d2|D2|ON|12000|0" "d3|D2|OFF|12000|0" "d4|D4|ON|12000|0" "d5|D5|ON|12000|0" "d6|D6|ON|12000|0" "d7|D7|ON|12000|0"; do
     IFS='|' read -r k dg cut hg phi <<< "${spec}"
     dd="build-r0546-diag-${k}"; n="r0546-diag-${k}"; D="${OUT}/${dd}"; img="${D}/kernel8.img"; elf="${D}/aminds_rpi4_boot.elf"
     rm -rf "${D}"
@@ -98,6 +107,7 @@ PY
     case "${dg}" in
         D4) [ "${ntr}" -gt 0 ] && [ "${nhk}" -ge 1 ] && [ "${nrb}" -ge 1 ]; tw=$?;;
         D5) [ "${ntr}" -eq 0 ] && [ "${nhk}" -eq 0 ] && [ "${nrb}" -eq 0 ]; tw=$?;;
+        D6|D7) [ "${ntr}" -eq 0 ] && [ "${nhk}" -ge 1 ] && [ "${nrb}" -ge 1 ]; tw=$?;;   # D2's call through the hook, kept
         *)  [ "${ntr}" -eq 0 ]; tw=$?;;
     esac
     if [ -n "${FOF}" ] && [ "${tw}" -eq 0 ]; then echo "  [PASS] ${k}: the trace and the call read back - '[R0546 TR]' in the image ${ntr} time(s); fb_on_frame: ${nhk} load(s) of the hook word (+208), ${nrb} register branch(es)"
@@ -118,6 +128,64 @@ PY
     else echo "  [FAIL] ${k}: check_cores_board_structure.sh: $(grep '\[FAIL\]' "${D}.cbs.log" | head -2 | tr '\n' ' ')"; FAIL=1; fi
     if bash "${T}/tests/check_cores_board_structure.sh" --selftest "${elf}" > "${D}.cbsst.log" 2>&1; then echo "  [PASS] ${k}: check_cores_board_structure.sh --selftest ($(grep -c "selftest: mutant .* fails S" "${D}.cbsst.log") mutants killed)"
     else echo "  [FAIL] ${k}: check_cores_board_structure.sh --selftest: $(grep '\[FAIL\]' "${D}.cbsst.log" | head -2 | tr '\n' ' ')"; FAIL=1; fi
+    # the last round: D6 and D7 against D2 of this same run
+    if [ "${k}" = d6 ] || [ "${k}" = d7 ]; then
+        E2="${OUT}/build-r0546-diag-d2/aminds_rpi4_boot.elf"
+        RE="${TCBIN}/aarch64-none-elf-readelf"
+        "${NM}" -n -S "${E2}" > "${X}/nm2"; "${NM}" -n -S "${elf}" > "${X}/nmk"; "${RE}" -S -W "${E2}" > "${X}/sec2"; "${RE}" -S -W "${elf}" > "${X}/seck"
+        if python3 -I -B - "${X}/nm2" "${X}/nmk" "${X}/sec2" "${X}/seck" > "${D}.layout.log" 2>&1 <<'PY'
+import re, sys
+def syms(p, types):
+    r = {}
+    for l in open(p):
+        f = l.split()
+        if len(f) == 4 and f[2] in types: r.setdefault(f[3], []).append((int(f[0], 16), int(f[1], 16)))
+        elif len(f) == 3 and f[1] in types: r.setdefault(f[2], []).append((int(f[0], 16), 0))
+    return r
+def secs(p):
+    r = {}
+    for l in open(p):
+        m = re.match(r"\s*\[\s*\d+\]\s+(\S+)\s+\S+\s+([0-9a-f]+)\s+[0-9a-f]+\s+([0-9a-f]+)", l)
+        if m: r[m.group(1)] = (int(m.group(2), 16), int(m.group(3), 16))
+    return r
+A, B = syms(sys.argv[1], "bBdD"), syms(sys.argv[2], "bBdD")
+d = [(n, A.get(n), B.get(n)) for n in sorted(set(A) | set(B)) if A.get(n) != B.get(n)]
+SA, SB = secs(sys.argv[3]), secs(sys.argv[4])
+sd = [(n, SA.get(n), SB.get(n)) for n in (".text", ".rodata", ".data", ".bss") if (SA.get(n) or (None, None))[0] != (SB.get(n) or (None, None))[0] or (n != ".text" and SA.get(n) != SB.get(n))]
+RA, RB = syms(sys.argv[1], "rR"), syms(sys.argv[2], "rR")
+rd = [(n, RA.get(n), RB.get(n)) for n in sorted(set(RA) | set(RB)) if RA.get(n) != RB.get(n)]
+print("data symbols (nm b, B, d, D): %d in D2, %d here; %d differ in name, address or size" % (sum(map(len, A.values())), sum(map(len, B.values())), len(d)))
+for x in d: print("  DIFF", x)
+print("sections .text/.rodata/.data/.bss: %d differ (address; and size but for .text): %s" % (len(sd), sd))
+print(".rodata symbols (nm r, R): %d in D2, %d here; %d differ: %s" % (sum(map(len, RA.values())), sum(map(len, RB.values())), len(rd), rd))
+for n in (".text.boot", ".text", ".rodata", ".data", ".bss"): print("  %-10s D2 %s here %s" % (n, tuple(hex(v) for v in SA.get(n, ())), tuple(hex(v) for v in SB.get(n, ()))))
+sys.exit(0 if not d and not sd else 1)
+PY
+        then echo "  [PASS] ${k}: THE LAYOUT IS D2's - $(head -1 "${D}.layout.log"); sections at D2's addresses; $(sed -n 3p "${D}.layout.log" | cut -c1-160)"
+        else echo "  [FAIL] ${k}: the layout differs from D2's: $(head -3 "${D}.layout.log" | tr '\n' ' ' | cut -c1-300)"; FAIL=1; fi
+        if [ "${k}" = d6 ]; then OBJ="${D}/CMakeFiles/aminds_rpi4_boot.dir/flip_diag_pace.c.obj"; UNDEF_OK="uart0_tx_flush"; else OBJ="${D}/CMakeFiles/aminds_rpi4_boot.dir/flip_diag_watch.c.obj"; UNDEF_OK=""; fi
+        osz="$("${TCBIN}/aarch64-none-elf-size" -A "${OBJ}" 2>/dev/null)"; und="$("${NM}" -u "${OBJ}" 2>/dev/null | awk '{print $2}' | tr '\n' ' ' | sed 's/ $//')"
+        dsz="$(printf '%s\n' "${osz}" | awk '$1==".data"||$1==".bss"{s+=$2} $1 ~ /^\.rodata/{s+=$2+1} END{print s+0}')"
+        if [ -f "${OBJ}" ] && [ "${dsz}" -eq 0 ] && [ "${und}" = "${UNDEF_OK}" ]; then echo "  [PASS] ${k}: the diagnostic object $(basename "${OBJ}") has no .data, .bss or .rodata byte ($(printf '%s\n' "${osz}" | awk '$1 ~ /^\.text/{printf "%s %s ", $1, $2}')); undefined: '${und}'"
+        else echo "  [FAIL] ${k}: the diagnostic object: data/bss/rodata ${dsz}, undefined '${und}' (want '${UNDEF_OK}')"; FAIL=1; fi
+        if [ "${k}" = d6 ]; then
+            ok6=1; for e in 0 1 2 3; do c=$(grep -cE "[[:space:]]bl[[:space:]]+[0-9a-f]+ <am_fdp_${e}>" "${X}/dis"); [ "${c}" -eq 1 ] || ok6=0; done
+            idle3=$(awk '/<smp_idle>:/,/^$/' "${X}/dis" | grep -cE 'cmp[[:space:]]+x21, #0x3')
+            if [ "${ok6}" -eq 1 ] && [ "${idle3}" -eq 0 ] && ! grep -q ' am_fdw_' "${X}/nmk"; then echo "  [PASS] d6: one call of each of am_fdp_0..3 (the marker, before and after the publication, after fc_field); core 3 stays in smp_idle (no cmp x21, #3; no am_fdw_ symbol)"
+            else echo "  [FAIL] d6: the four sites or core 3's idle loop (sites ok ${ok6}, smp_idle cmp x21 #3 ${idle3})"; FAIL=1; fi
+        else
+            st=$(awk '$NF=="_stack_top"{print $1}' "${X}/nmk")
+            okA=$([ $((16#${st})) -le $((0x1000000)) ] && echo 1 || echo 0)
+            okT=$(grep -E '\] \.text ' "${X}/seck" | grep -q ' 0000000000080800 ' && echo 1 || echo 0)
+            ncalls=0; miss=""; for e in $(seq 1 14); do c=$(grep -cE "[[:space:]]bl[[:space:]]+[0-9a-f]+ <am_fdw_crumb_${e}>" "${X}/dis"); [ "${c}" -ge 1 ] || miss="${miss} ${e}"; ncalls=$((ncalls + c)); done
+            if [ "${okA}" -eq 1 ] && [ "${okT}" -eq 1 ] && [ -z "${miss}" ]; then echo "  [PASS] d7: _stack_top 0x${st} below the area (0x1000000-0x1002000); .text still at 0x80800 (.text.boot $(grep -E '\] \.text\.boot ' "${X}/seck" | awk '{print "0x"$7}') bytes); the 14 recorder entries called from core 0 (${ncalls} call sites)"
+            else echo "  [FAIL] d7: the area or the entries (_stack_top 0x${st} ok ${okA}; .text at 0x80800 ${okT}; entries never called:${miss})"; FAIL=1; fi
+            if python3 -I -B "${T}/releases/R0546_Flip_Core/tests/target/check_core3_watch.py" "${X}/dis" "${X}/nmk" > "${D}.c3.log" 2>&1; then echo "  [PASS] d7: check_core3_watch.py C1-C7 ($(grep -c '\[PASS\] C' "${D}.c3.log") rules; $(grep -o 'core 3.s chain: .*' "${D}.c3.log" | cut -c1-120))"
+            else echo "  [FAIL] d7: check_core3_watch.py: $(grep '\[FAIL\]' "${D}.c3.log" | head -2 | tr '\n' ' ')"; FAIL=1; fi
+            if python3 -I -B "${T}/releases/R0546_Flip_Core/tests/target/check_core3_watch.py" --selftest "${X}/dis" "${X}/nmk" > "${D}.c3st.log" 2>&1; then echo "  [PASS] d7: check_core3_watch.py --selftest ($(grep -c 'selftest: mutant' "${D}.c3st.log") mutants, each failing its rule alone; the identity case passes)"
+            else echo "  [FAIL] d7: check_core3_watch.py --selftest: $(grep '\[FAIL\]' "${D}.c3st.log" | head -2 | tr '\n' ' ')"; FAIL=1; fi
+        fi
+    fi
     ROWS="${ROWS}${k^^} ${dd} ${n} \"${SOTA}\" $(stat -c %s "${img}") $(sha256sum "${img}" | cut -d' ' -f1) $(stat -c %s "${elf}") $(sha256sum "${elf}" | cut -d' ' -f1)
 "
 done
@@ -127,9 +195,9 @@ done
     printf '%s' "${ROWS}"
 } > "${X}/tab"
 mkdir -p "${OUT}/build-r0546-tables"; cp "${X}/tab" "${OUT}/build-r0546-tables/diag_images_r0546.txt"
-# D1-D3 against the committed table's rows (as built from eb88800e): the same sizes and sha256, kernel8.img and ELF
+# D1-D5 against the committed table's rows (D1-D3 as built from eb88800e, D4-D5 from ff610562): the same sizes and sha256, kernel8.img and ELF
 COMMITTED="${T}/releases/R0546_Flip_Core/tests/target/diag_images_r0546.txt"
-for k in D1 D2 D3; do
+for k in D1 D2 D3 D4 D5; do
     a="$(grep "^${k} " "${COMMITTED}" | cut -d'"' -f3)"; b="$(grep "^${k} " "${X}/tab" | cut -d'"' -f3)"
     if [ -n "${a}" ] && [ "${a}" = "${b}" ]; then echo "  [PASS] ${k}: sizes and sha256 equal to the committed table's row (${b:1:80}...)"
     else echo "  [FAIL] ${k}: the row differs from the committed table's (committed '${a}', built '${b}')"; FAIL=1; fi

@@ -309,8 +309,12 @@ option(AMINDS_FLIP_CAL "R0546 (ADR-0084 D9): the calibration image of sitting (a
 # The bisection's second round (2026-10-17, the cut implicated: docs/gate4_finding_b1_hang.md Addendum 1; docs/gate4_diag2_kernels.md), both D2 with
 # the cut and needing AMINDS_FLIP_CUT=ON: D4, D2 and a per-field trace of core 0's cut path on the console from field 3,700
 # (AM_CORES_FLIP_DIAG_TRACE, main.c); D5, D2 with ks_cut called directly by fb_on_frame instead of through the hook (AM_CORES_FLIP_DIAG_DIRECT).
-set(AMINDS_FLIP_DIAG OFF CACHE STRING "R0546 B1-HANG option A: DIAGNOSTIC kernels only - OFF (default), D1 (H_guard 12 ms), D2 (D1 and phi 0), D4 (D2 and the cut path's trace), D5 (D2 with ks_cut called directly); needs AMINDS_FLIP_CORE with AMINDS_SMP_CORES (D4, D5 also AMINDS_FLIP_CUT); never a product")
-set_property(CACHE AMINDS_FLIP_DIAG PROPERTY STRINGS OFF D1 D2 D4 D5)
+# The last round (Francesco, 2026-10-17: "a"; docs/gate4_diag3_kernels.md), both D2 with the cut and with D2's .data/.bss layout byte for byte (the
+# build compares them by nm): D6, D2 and a busy-wait at the marker and the governor with D4's print cost, from field 3,700, no new data
+# (AM_CORES_FLIP_DIAG_PACE; flip_diag_pace.c without LTO, main.c); D7, D2 and core 0's breadcrumbs in an area outside .data/.bss with core 3's watchdog (AM_CORES_FLIP_DIAG_WATCH;
+# flip_diag_watch.c without LTO, in .text.boot; core 3 leaves smp_idle - ADR-0084 D1.1's "core 3 idle" departed from for this diagnosis only).
+set(AMINDS_FLIP_DIAG OFF CACHE STRING "R0546 B1-HANG option A: DIAGNOSTIC kernels only - OFF (default), D1 (H_guard 12 ms), D2 (D1 and phi 0), D4 (D2 and the cut path's trace), D5 (D2 with ks_cut called directly), D6 (D2 and D4's print cost as a busy-wait), D7 (D2 and core 3's breadcrumb watchdog); needs AMINDS_FLIP_CORE with AMINDS_SMP_CORES (D4-D7 also AMINDS_FLIP_CUT); never a product")
+set_property(CACHE AMINDS_FLIP_DIAG PROPERTY STRINGS OFF D1 D2 D4 D5 D6 D7)
 
 # R0510-B: the vblank-aligned deferred flip. WITHDRAWN AS DEFAULT after the
 # 2026-10-02 sitting (release document: every resync waited a whole period,
@@ -738,8 +742,8 @@ endif()
 if(AMINDS_FLIP_CAL AND AMINDS_BOARD_HASH)                                       # (20)
     message(FATAL_ERROR "R0546: AMINDS_FLIP_CAL=ON with AMINDS_BOARD_HASH=ON is refused - the calibration image has no machine to hash (ADR-0084 D9.1). Type -DAMINDS_BOARD_HASH=OFF.")
 endif()
-if(NOT AMINDS_FLIP_DIAG MATCHES "^(OFF|D1|D2|D4|D5)$")                         # (21)
-    message(FATAL_ERROR "R0546: AMINDS_FLIP_DIAG=${AMINDS_FLIP_DIAG} is refused - the diagnostic kernels of finding B1-HANG are OFF, D1, D2, D4 or D5. Type -DAMINDS_FLIP_DIAG=OFF (or leave it out).")
+if(NOT AMINDS_FLIP_DIAG MATCHES "^(OFF|D1|D2|D4|D5|D6|D7)$")                   # (21)
+    message(FATAL_ERROR "R0546: AMINDS_FLIP_DIAG=${AMINDS_FLIP_DIAG} is refused - the diagnostic kernels of finding B1-HANG are OFF, D1, D2, D4, D5, D6 or D7. Type -DAMINDS_FLIP_DIAG=OFF (or leave it out).")
 endif()
 if(AMINDS_FLIP_DIAG AND NOT AMINDS_FLIP_CORE)                                   # (21)
     message(FATAL_ERROR "R0546: AMINDS_FLIP_DIAG=${AMINDS_FLIP_DIAG} needs AMINDS_FLIP_CORE=ON - a diagnostic kernel changes the flip core's numbers (finding B1-HANG, option A). Type -DAMINDS_FLIP_CORE=ON -DAMINDS_SMP_CORES=ON.")
@@ -749,6 +753,9 @@ if(AMINDS_FLIP_DIAG AND AMINDS_FLIP_CAL)                                        
 endif()
 if((AMINDS_FLIP_DIAG STREQUAL "D4" OR AMINDS_FLIP_DIAG STREQUAL "D5") AND NOT AMINDS_FLIP_CUT)   # (21)
     message(FATAL_ERROR "R0546: AMINDS_FLIP_DIAG=${AMINDS_FLIP_DIAG} needs AMINDS_FLIP_CUT=ON - D4 traces and D5 calls the cut at the field marker (finding B1-HANG, option A). Type -DAMINDS_FLIP_CUT=ON.")
+endif()
+if((AMINDS_FLIP_DIAG STREQUAL "D6" OR AMINDS_FLIP_DIAG STREQUAL "D7") AND NOT AMINDS_FLIP_CUT)   # (21)
+    message(FATAL_ERROR "R0546: AMINDS_FLIP_DIAG=${AMINDS_FLIP_DIAG} needs AMINDS_FLIP_CUT=ON - D6 and D7 are D2 with the cut at the field marker, the image that stops (finding B1-HANG, option A). Type -DAMINDS_FLIP_CUT=ON.")
 endif()
 if(AMINDS_FLIP_CORE)
     # R0546 (ADR-0084 D8.1): AM_CORES_FLIP on every unit of a flip-core image (the worker, the cells, core 0's side under #ifdef); the
@@ -764,10 +771,10 @@ if(AMINDS_FLIP_CORE)
         add_compile_definitions(AM_CORES_FLIP_CUT=1)
     endif()
     # R0546 B1-HANG option A: the diagnostic kernels' definitions (smp_flip_ctx.h); refusals (21) above
-    if(AMINDS_FLIP_DIAG STREQUAL "D1" OR AMINDS_FLIP_DIAG STREQUAL "D2" OR AMINDS_FLIP_DIAG STREQUAL "D4" OR AMINDS_FLIP_DIAG STREQUAL "D5")
+    if(AMINDS_FLIP_DIAG MATCHES "^(D1|D2|D4|D5|D6|D7)$")
         add_compile_definitions(AM_CORES_FLIP_DIAG_HG12=1)
     endif()
-    if(AMINDS_FLIP_DIAG STREQUAL "D2" OR AMINDS_FLIP_DIAG STREQUAL "D4" OR AMINDS_FLIP_DIAG STREQUAL "D5")
+    if(AMINDS_FLIP_DIAG MATCHES "^(D2|D4|D5|D6|D7)$")
         add_compile_definitions(AM_CORES_FLIP_DIAG_PHI0=1)
     endif()
     if(AMINDS_FLIP_DIAG STREQUAL "D4")
@@ -775,6 +782,12 @@ if(AMINDS_FLIP_CORE)
     endif()
     if(AMINDS_FLIP_DIAG STREQUAL "D5")
         add_compile_definitions(AM_CORES_FLIP_DIAG_DIRECT=1)   # D5: ks_cut called directly by fb_on_frame
+    endif()
+    if(AMINDS_FLIP_DIAG STREQUAL "D6")
+        add_compile_definitions(AM_CORES_FLIP_DIAG_PACE=1)     # D6: D4's print cost as a busy-wait, no new data (flip_diag_pace.c, main.c)
+    endif()
+    if(AMINDS_FLIP_DIAG STREQUAL "D7")
+        add_compile_definitions(AM_CORES_FLIP_DIAG_WATCH=1)    # D7: the breadcrumbs and core 3's watchdog (flip_diag_watch.c, main.c, am_fb_rpi4.c, guest.c, smp_entry.S)
     endif()
 endif()
 message(STATUS "R0546 flip: ${AMINDS_FLIP_CORE}, cut: ${AMINDS_FLIP_CUT}, cal: ${AMINDS_FLIP_CAL}")
@@ -958,6 +971,17 @@ if(AMINDS_SMP_CORES)
         # the linked ELF: tests/check_flip_worker.sh; the precedent of am_cores.c). The cores image already carries -mno-outline-atomics everywhere.
         target_sources(aminds_rpi4_boot PRIVATE smp_flip_worker.S smp_flip_ctx.c smp_flip_worker_main.c)
         set_source_files_properties(smp_flip_worker_main.c PROPERTIES COMPILE_OPTIONS "-fno-lto")
+        if(AMINDS_FLIP_DIAG STREQUAL "D6")
+            # R0546 B1-HANG, DIAGNOSTIC kernel D6 only: D4's print cost as a busy-wait, WITHOUT LTO, no data object (docs/gate4_diag3_kernels.md)
+            target_sources(aminds_rpi4_boot PRIVATE flip_diag_pace.c)
+            set_source_files_properties(flip_diag_pace.c PROPERTIES COMPILE_OPTIONS "-fno-lto")
+        endif()
+        if(AMINDS_FLIP_DIAG STREQUAL "D7")
+            # R0546 B1-HANG, DIAGNOSTIC kernel D7 only: the recorder and core 3's watchdog, WITHOUT LTO and -Os, all of it in .text.boot (the gap
+            # before .text's 2,048-aligned start), no data object, no memset (docs/gate4_diag3_kernels.md)
+            target_sources(aminds_rpi4_boot PRIVATE flip_diag_watch.c)
+            set_source_files_properties(flip_diag_watch.c PROPERTIES COMPILE_OPTIONS "-fno-lto;-Os;-fno-tree-loop-distribute-patterns")
+        endif()
     endif()
 endif()
 

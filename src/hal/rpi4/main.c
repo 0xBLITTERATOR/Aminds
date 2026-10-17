@@ -60,6 +60,12 @@
 #ifdef AM_CORES_FLIP
 #include "smp_flip_ctx.h"  /* R0546 (ADR-0084, RATIFIED by Francesco 2026-10-15, "R0546 A-Q1 sì a tutti i gruppi; A-Q4 b; A-Q5 b; A-Q6 b"): the flip worker's descriptor, the cells, the Part A values */
 #endif
+#ifdef AM_CORES_FLIP_DIAG_WATCH
+#include "flip_diag_watch.h"   /* R0546 B1-HANG, DIAGNOSTIC kernel D7 only: the breadcrumbs and core 3's watchdog */
+#endif
+#ifdef AM_CORES_FLIP_DIAG_PACE
+#include "flip_diag_pace.h"    /* R0546 B1-HANG, DIAGNOSTIC kernel D6 only: D4's print cost as a busy-wait */
+#endif
 #ifdef AMINDS_BOARD_HASH
 /* R0522 (ADR-0070 D2, D4): the hash image's buffer, its build identity
  * (generated at build time) and the shared record unit's [BM] formatter */
@@ -1507,13 +1513,32 @@ static void gov_present_gated(unsigned lace_in, unsigned lof_in)
         fc_tr_gov_in();      /* R0546 B1-HANG, D4: 'g' (and the full line every tenth field), then 'p' */
         fc_tr_mark('p');
 #endif
+#ifdef AM_CORES_FLIP_DIAG_WATCH
+        FDW_CRUMB(FDW_EV_GOV_IN);    /* R0546 B1-HANG, D7: the branch entered */
+        FDW_CRUMB(FDW_EV_PUB_IN);    /* R0546 B1-HANG, D7: the publication about to run */
+#endif
+#ifdef AM_CORES_FLIP_DIAG_PACE
+        FDP_SITE(1, g_machine.timing.frame);   /* R0546 B1-HANG, D6: D4's F line, 'g' and 'p' (tenth fields) */
+#endif
         am_fb_rpi4_fc_publish_closing(&g_fb, &g_flip_shared.pub);
 #ifdef AM_CORES_FLIP_DIAG_TRACE
         fc_tr_mark('P');     /* R0546 B1-HANG, D4 */
 #endif
+#ifdef AM_CORES_FLIP_DIAG_WATCH
+        FDW_CRUMB(FDW_EV_PUB_OUT);   /* R0546 B1-HANG, D7 */
+#endif
+#ifdef AM_CORES_FLIP_DIAG_PACE
+        FDP_SITE(2, g_machine.timing.frame);   /* R0546 B1-HANG, D6: D4's 'P' (tenth fields) */
+#endif
         fc_field();
 #ifdef AM_CORES_FLIP_DIAG_TRACE
         fc_tr_gov_out();     /* R0546 B1-HANG, D4: 'G' and the line's end */
+#endif
+#ifdef AM_CORES_FLIP_DIAG_WATCH
+        FDW_CRUMB(FDW_EV_GOV_OUT);   /* R0546 B1-HANG, D7: fc_field returned */
+#endif
+#ifdef AM_CORES_FLIP_DIAG_PACE
+        FDP_SITE(3, g_machine.timing.frame);   /* R0546 B1-HANG, D6: D4's "G\r\n" */
 #endif
         return;
     }
@@ -2161,6 +2186,12 @@ static void ks_cut(void *ctx)
 #ifdef AM_CORES_FLIP_DIAG_TRACE
     fc_tr_mark('k');   /* R0546 B1-HANG, D4: ks_cut's entry */
 #endif
+#ifdef AM_CORES_FLIP_DIAG_WATCH
+    FDW_CRUMB(FDW_EV_CUT_IN);   /* R0546 B1-HANG, D7: ks_cut's entry */
+#endif
+#ifdef AM_CORES_FLIP_DIAG_PACE
+    FDP_SITE(0, g_machine.timing.frame);   /* R0546 B1-HANG, D6: D4's marker-phase flushes (the S line at field 3,700) */
+#endif
     unsigned lace = g_pres_log.field_lace & 1u;
     unsigned lof = g_pres_log.field_lof & 1u;
 
@@ -2170,6 +2201,9 @@ static void ks_cut(void *ctx)
     }
 #ifdef AM_CORES_FLIP_DIAG_TRACE
     fc_tr_mark('K');   /* R0546 B1-HANG, D4: ks_cut's exit */
+#endif
+#ifdef AM_CORES_FLIP_DIAG_WATCH
+    FDW_CRUMB(FDW_EV_CUT_OUT);   /* R0546 B1-HANG, D7: ks_cut's exit */
 #endif
 }
 #ifdef AM_CORES_FLIP_DIAG_DIRECT
@@ -2221,6 +2255,9 @@ static void fc_start(void)
     g_fc_active = 1;
 #ifdef AM_CORES_FLIP_CUT
     am_fb_rpi4_set_cut_hook(&g_fb, ks_cut, &g_fb);   /* R0546 part B (D3.2, D6.1): the only call site, once the flip core is started */
+#endif
+#ifdef AM_CORES_FLIP_DIAG_WATCH
+    am_fdw_arm();   /* R0546 B1-HANG, D7: the recorder on (core 3's watchdog starts polling), once the flip core is started */
 #endif
     g_fb_mbox_closed = 1;                 /* from here core 2 owns the property mailbox (D3.2, D3.3) */
     atomic_store_explicit(&c->start, 1u, memory_order_release);
@@ -2478,6 +2515,9 @@ static void ks_on_status(void *ctx, uint64_t seconds)
     am_disk_io_stats_t wt;
 
     (void)ctx;
+#ifdef AM_CORES_FLIP_DIAG_WATCH
+    FDW_CRUMB(FDW_EV_STAT_IN);   /* R0546 B1-HANG, D7 */
+#endif
 #ifdef AMINDS_SMP
     smp_rpi4_status_field();    /* R0535 (ADR-0074 D10): " smp=a/3 wk=..." and the latched WARNINGs, after pmu: */
 #endif
@@ -2721,6 +2761,9 @@ static void ks_on_status(void *ctx, uint64_t seconds)
      * guards remain in the storage unit, host-tested and unreached from here.
      */
     (void)seconds;
+#ifdef AM_CORES_FLIP_DIAG_WATCH
+    FDW_CRUMB(FDW_EV_STAT_OUT);   /* R0546 B1-HANG, D7 */
+#endif
 }
 
 /*
@@ -2780,6 +2823,9 @@ static void ks_on_status(void *ctx, uint64_t seconds)
  */
 static void ks_drain(void *ctx)
 {
+#ifdef AM_CORES_FLIP_DIAG_WATCH
+    FDW_CRUMB(FDW_EV_DRAIN_IN);   /* R0546 B1-HANG, D7 */
+#endif
     audio_drain_cb(ctx);    /* unchanged, FIRST, in full */
 #ifndef AM_CORES_FLIP   /* R0546 (ADR-0084 D8.6) */
     vs_poll();              /* R0510-B: the deferred flip at the display's vblank, ~28,000 polls/s */
@@ -2798,6 +2844,9 @@ static void ks_drain(void *ctx)
      * the input drain, for the same reason those two are ordered: nothing
      * sits inside the audio producer's deadline. */
     (void)uart0_tx_drain();
+#ifdef AM_CORES_FLIP_DIAG_WATCH
+    FDW_CRUMB(FDW_EV_DRAIN_OUT);   /* R0546 B1-HANG, D7 */
+#endif
 }
 
 /*
@@ -3034,6 +3083,9 @@ static void ks_field(void *ctx)
      * gov_field_paced made it through `m`. This is the one machine read in ks_field (R16 (g)); ctx is the machine the
      * loop passes (unused: the Kickstart image has the one machine, g_machine). */
     (void)ctx;
+#ifdef AM_CORES_FLIP_DIAG_WATCH
+    FDW_CRUMB(FDW_EV_FIELD);   /* R0546 B1-HANG, D7: core 0's field start */
+#endif
     gov_field_at(g_pres_log.field_lace, g_pres_log.field_lof, g_machine.timing.cck);
     kbd_input_poll();                      /* drain UART0 RX into the bridge (decode only) */
     /*
@@ -3307,6 +3359,24 @@ void kernel_main(uint64_t entry_exception_level)
      */
     marker("4 MMU and caches ENABLED - this line came through the new mapping");
 
+#ifdef AM_CORES_FLIP_DIAG_WATCH
+    /* R0546 B1-HANG, DIAGNOSTIC kernel D7 only: the area's page 0 zeroed (the recorder off, core 3 waiting), then the pointers core 3 reads,
+     * by address-of expressions only, before the release (ADR-0081 D2.4's rule), and before the other descriptor fills so that those stay
+     * contiguous with the release; fc_start arms the recorder */
+    am_fdw_reset();
+    FDW_W(FDW_FRAMEP_OFF, (uintptr_t)&g_machine.timing.frame);
+    FDW_W(FDW_ACTIVE_OFF, (uintptr_t)&g_fc_active);
+    FDW_W(FDW_MBOXC_OFF, (uintptr_t)&g_fb_mbox_closed);
+    FDW_W(FDW_LTAIL_OFF, (uintptr_t)&g_fc_last_tail);
+    FDW_W(FDW_SFIELDS_OFF, (uintptr_t)&g_fc_stall_fields);
+    FDW_W(FDW_FSTALL_OFF, (uintptr_t)&g_fc_fstall);
+    FDW_W(FDW_SAIDST_OFF, (uintptr_t)&g_fc_said_stall);
+    FDW_W(FDW_FB_OFF, (uintptr_t)&g_fb);
+    FDW_W(FDW_FBSZ_OFF, sizeof g_fb);
+    FDW_W(FDW_SH_OFF, (uintptr_t)&g_flip_shared);
+    FDW_W(FDW_SHSZ_OFF, sizeof g_flip_shared);
+    FDW_W(FDW_FCOFF_OFF, offsetof(am_fb_rpi4_t, fc));
+#endif
 #ifdef AM_CORES_FLIP
     /* R0546 (ADR-0084, RATIFIED by Francesco 2026-10-15, "R0546 A-Q1 sì a tutti i gruppi; A-Q4 b; A-Q5 b; A-Q6 b"), D1.2 (ADR-0081 D2.4's rule): the flip worker's descriptor, filled IMMEDIATELY
      * before the release by an address-of expression only (only the other descriptor fills lie between, R0542's below), in the Kickstart image and the

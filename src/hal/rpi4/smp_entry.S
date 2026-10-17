@@ -252,6 +252,13 @@ smp_idle:
     cmp     x21, #2
     b.eq    smp_flip_worker
 #endif
+#ifdef AM_CORES_FLIP_DIAG_WATCH
+    /* R0546 GATE 4 FINDING B1-HANG, DIAGNOSTIC kernel D7 only (-DAMINDS_FLIP_DIAG=D7; Francesco, 2026-10-17: "a", core 3's use disclosed to him
+     * as a departure from ADR-0084 D1.1 for this diagnosis only): core 3 leaves the idle loop for the watchdog (flip_diag_watch.c), on its own
+     * stack in the area outside .data/.bss; every other image keeps core 3 in the wfe loop below. */
+    cmp     x21, #3
+    b.eq    am_fdw_core3
+#endif
 #ifdef AMINDS_SMP_BARRIER
     b       smp_bar_worker                   /* ADR-0075 D8: the idle loop continues in smp_bar_worker.S (assembly, no call) */
 #else

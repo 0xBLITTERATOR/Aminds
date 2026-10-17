@@ -8,6 +8,9 @@
 #   OFF, and refusal (15) fires); refusals (21): a value other than OFF/D1/D2, D1 without the flip core, D1 with the calibration image.
 #   [The bisection's second round, 2026-10-17 (docs/gate4_diag2_kernels.md): the recipes of D4 (D2 and the cut path's trace) and D5 (D2 with ks_cut
 #   called directly) accepted; refusal (21)'s new row, D4 or D5 without AMINDS_FLIP_CUT, fires for each; D3 is still not a value.]
+#   [The last round, 2026-10-17 (Francesco: "a"; docs/gate4_diag3_kernels.md): the recipes of D6 (D2 and D4's print cost as a busy-wait) and D7 (D2
+#   and core 3's breadcrumb watchdog) accepted; refusal (21)'s new row, D6 or D7 without AMINDS_FLIP_CUT, fires for each; the computed default
+#   refuses D7 as it refuses D1; D8 is not a value.]
 # Usage: bash check_diag_options.sh      (DIAG_TMP: the scratch parent; AMINDS_KICKSTART_ROM, RPI4_TOOLCHAIN_BIN)     exit 0 iff every row holds
 set -u
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"; ROOT="$(cd "${HERE}/../../../.." && pwd)"
@@ -39,6 +42,8 @@ D2-recipe|ON,D2|@F@ -DAMINDS_SMP_CORES=ON -DAMINDS_FLIP_CUT=ON -DAMINDS_FLIP_DIA
 D3-recipe|ON,D2|@F@ -DAMINDS_SMP_CORES=ON -DAMINDS_FLIP_CUT=OFF -DAMINDS_FLIP_DIAG=D2
 D4-recipe|ON,D4|@F@ -DAMINDS_SMP_CORES=ON -DAMINDS_FLIP_CUT=ON -DAMINDS_FLIP_DIAG=D4
 D5-recipe|ON,D5|@F@ -DAMINDS_SMP_CORES=ON -DAMINDS_FLIP_CUT=ON -DAMINDS_FLIP_DIAG=D5
+D6-recipe|ON,D6|@F@ -DAMINDS_SMP_CORES=ON -DAMINDS_FLIP_CUT=ON -DAMINDS_FLIP_DIAG=D6
+D7-recipe|ON,D7|@F@ -DAMINDS_SMP_CORES=ON -DAMINDS_FLIP_CUT=ON -DAMINDS_FLIP_DIAG=D7
 shipped-diag-OFF-typed|ON,none|-DAMINDS_KICKSTART_ROM=${ROM} -DAMINDS_FLIP_DIAG=OFF
 F-recipe-unchanged|ON,none|@F@ -DAMINDS_FLIP_CUT=ON
 computed-default-refuses|REFUSED:R0546: AMINDS_FLIP_CORE=ON needs AMINDS_SMP_CORES=ON or AMINDS_FLIP_CAL=ON|@F@ -DAMINDS_FLIP_CUT=ON -DAMINDS_FLIP_DIAG=D1
@@ -47,6 +52,10 @@ r21-nocore|REFUSED:R0546: AMINDS_FLIP_DIAG=D1 needs AMINDS_FLIP_CORE=ON|-DAMINDS
 r21-cal|REFUSED:R0546: AMINDS_FLIP_DIAG=D1 with AMINDS_FLIP_CAL=ON is refused|-DAMINDS_FLIP_CORE=ON -DAMINDS_FLIP_CAL=ON -DAMINDS_SMP=ON -DAMINDS_FLIP_DIAG=D1
 r21-d4-nocut|REFUSED:R0546: AMINDS_FLIP_DIAG=D4 needs AMINDS_FLIP_CUT=ON|@F@ -DAMINDS_SMP_CORES=ON -DAMINDS_FLIP_CUT=OFF -DAMINDS_FLIP_DIAG=D4
 r21-d5-nocut|REFUSED:R0546: AMINDS_FLIP_DIAG=D5 needs AMINDS_FLIP_CUT=ON|@F@ -DAMINDS_SMP_CORES=ON -DAMINDS_FLIP_DIAG=D5
+r21-d6-nocut|REFUSED:R0546: AMINDS_FLIP_DIAG=D6 needs AMINDS_FLIP_CUT=ON|@F@ -DAMINDS_SMP_CORES=ON -DAMINDS_FLIP_CUT=OFF -DAMINDS_FLIP_DIAG=D6
+r21-d7-nocut|REFUSED:R0546: AMINDS_FLIP_DIAG=D7 needs AMINDS_FLIP_CUT=ON|@F@ -DAMINDS_SMP_CORES=ON -DAMINDS_FLIP_DIAG=D7
+computed-default-refuses-d7|REFUSED:R0546: AMINDS_FLIP_CORE=ON needs AMINDS_SMP_CORES=ON or AMINDS_FLIP_CAL=ON|@F@ -DAMINDS_FLIP_CUT=ON -DAMINDS_FLIP_DIAG=D7
+r21-value-d8|REFUSED:R0546: AMINDS_FLIP_DIAG=D8 is refused|@F@ -DAMINDS_SMP_CORES=ON -DAMINDS_FLIP_DIAG=D8
 TABLE
 echo "=== $([ "${FAIL}" -eq 0 ] && echo "DIAG OPTIONS OK: ${N} rows" || echo 'DIAG OPTIONS FAILED') ==="
 exit "${FAIL}"

@@ -814,6 +814,9 @@ am_line_t *guest_line_terms(void)
 #ifdef AM_CORES
 #include "board_cores.h"   /* R0542 (ADR-0081 D17): every cores image (C, H, W, K); outside the hash block */
 #endif
+#ifdef AM_CORES_FLIP_DIAG_WATCH
+#include "flip_diag_watch.h"   /* R0546 B1-HANG, DIAGNOSTIC kernel D7 only: the step's two breadcrumbs */
+#endif
 
 static void ks_put_hex(uint32_t v, int digits)
 {
@@ -956,7 +959,13 @@ int guest_run_kickstart(am_machine_t *m,
     for (;;) {
         uint32_t pc = m->cpu.pc;
         uint64_t cck0 = m->timing.cck;
+#ifdef AM_CORES_FLIP_DIAG_WATCH
+        FDW_CRUMB_STEP(FDW_EV_STEP_IN);    /* R0546 B1-HANG, DIAGNOSTIC kernel D7 only: the step's start */
+#endif
         am_status_t st = am_machine_step(m);
+#ifdef AM_CORES_FLIP_DIAG_WATCH
+        FDW_CRUMB_STEP(FDW_EV_STEP_OUT);   /* R0546 B1-HANG, D7: the step's end */
+#endif
 
         if (st != AM_OK) {
 #ifdef AM_CORES
