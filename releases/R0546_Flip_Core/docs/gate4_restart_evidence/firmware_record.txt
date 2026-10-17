@@ -1,0 +1,14 @@
+firmware copy: /home/francesco/aminds-target-images/fw-2026-10-06 (names, sha256 and build-id fields only; no bytes)
+file mtimes as copied: start4.elf 2026-10-17 09:26, fixup4.dat 2026-10-17 09:27 (copy times; the card file date 6 October is Francesco's word)
+560ead37044d849325755d3684ac1f74654b3ce6450604a42df6dd832cda9ede  start4.elf
+d181d5055daebac22513d6904fa9ce21d1e99b852cc391af095ade6f0b45c400  fixup4.dat
+size start4.elf 2298912 fixup4.dat 5510
+build-id fields of start4.elf:
+VC_BUILD_ID_USER: dom
+VC_BUILD_ID_BRANCH: HEAD
+VC_BUILD_ID_TIME: 14:49:30
+VC_BUILD_ID_VARIANT: start
+VC_BUILD_ID_TIME: Sep 14 2026
+VC_BUILD_ID_HOSTNAME: buildbot
+VC_BUILD_ID_PLATFORM: raspberrypi_linux
+VC_BUILD_ID_VERSION: a86983925695a7e63166327d7c002d64040ed31d (clean)
