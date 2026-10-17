@@ -601,3 +601,34 @@ Each probe is a one-instruction crumb, the form D7 used to keep `nm` equal to D2
 - **Under (i):** make the clean's stride a local constant computed once (or a `const` from `CTR_EL0` at init, passed in), so that no memory word can stall the loop. Then find who writes `g_clean_stride`.
 - **Under (ii):** a bounded wait or a guard on the peripheral read. Under ADR-0084 D3.8's reasoning it may need its own decision, because it touches the audio path (ADR-0056), not the flip core.
 - **Either way,** the cut-off alternative of Addendum 2 B6 remains available, with the caveat B6 states: the cut-off images' safety from this defect is a property of their layout until the agent is known.
+
+### C5. D6 stopped too: weighed with D7's location
+
+**His words, as received:** **"AVVIO 4: D6 si è bloccato al t=75. Confermo che la scheda aveva ancora il start4.elf e fixup4.dat del 6 ottobre, nessun armstub*.bin, e config.txt di main senza modifiche."** The capture is `logs/r0546_f4_d6_sota.log`: banner `r0546-diag-d6`, last line `t=75s frame=3756`, no FATAL or WARNING. The firmware, armstub and `config.txt` are those of the D7 boot.
+
+**What D6 removes.** D6 is D2's layout with D4's print cost as a busy-wait (`flip_diag_pace.c`, `fdp_busy`: a spin on CNTPCT). **The time spent does not rescue D2's layout.**
+
+**D4 and D6 still differ in two ways**, and D4's survival must come from one of them:
+- **(1) The data layout.** 57 objects moved in D4 (Addendum 2 B3); its `.data` sits at `0x163d34`.
+- **(2) What D4 did while it waited.** Its waits were `uart0_tx_flush`, whose loop calls the UART's wait hook, `hal_wait_cb`, between transmitted bytes (`uart0.c:217-222`). So for about 3 ms a field D4 ran **the audio producer** (`am_audio_rpi4_drain` → `dma_produce` → `am_pwm_dma_service`) and **the UART RX drain** thousands of extra times. D6's spin calls nothing.
+
+**Together with D7's location**, inside the publication's buffer clean, whose only outside calls are the 20 `hal_wait_cb` calls, (2) has weight. **Addendum 3's mechanism (ii) is narrowed to (ii'): the audio producer, called from the wait hook inside the clean, takes a path that never returns at field ≈ 3,876.**
+- D4 kept the DMA queue topped up by constant extra producer calls. So at the critical moment the producer inside the clean would find no free segment and append nothing: no `dma_fill`, no CB writes and cleans, no links.
+- In D2, D6 and D7 the queue has just been drained by the long steps around t = 75. Every image shows `fill_min` 1,830, `lead_min_us` -1,856 and `late=3` there, and the audio window's `rs_step` minimum. So the producer inside the clean appends.
+- **What (ii') still has to explain:** why the cut-off images, which run the same producer from the same clean at the same machine moment, survive. The candidates are again their layout, which moves `g_audio`'s neighbours too, or the cut-only call structure (`publish_closing` outlined, with its own frame, rather than inlined into `ks_field`). **No code defect in the producer has been found**: every loop in it is bounded (C2).
+
+**(i), the stride reading 0, is not excluded by D6.** It travels with the layout and would stop D6 just as it stops D2.
+
+### C6. The most discriminating next boots (diagnostic kernels; his decision first; each keeps D2's `.data`/`.bss` by `nm`)
+
+- **D9: D2 with the wait-hook call removed from the publication's clean only.** The clean in `am_fb_rpi4_fc_publish_closing` runs without `g_wait_hook`; the init clean, the UART waits, `ks_drain` and the governor's wait are unchanged. Code change only, no new data.
+  - Under (ii') D9 runs past t = 80, perhaps with a brief audio dip at each clean.
+  - Under (i) it still stops (a stride of 0 spins with or without the hook), now with the audio going silent at once instead of after the ring empties.
+  - **One boot tells (i) from (ii').**
+- **D8 (C4): D7 plus the crumbs inside the clean and inside `hal_wait_cb`, the `.data` dump, and core 3's labelled peripheral probes.** If D9 runs, it names which access in the producer never completes. If D9 stops, it shows whether the clean's address stopped advancing.
+- **Order:** D9 first, because it is the cheaper build and the sharper answer. D8 in the same sitting, if he agrees to two boots.
+
+**What the decision would be after them.**
+- **Under (i):** an implementation fix inside the ratified ADR: the stride becomes a value computed once and passed, not a memory word reloaded in the loop. Then the writer is found.
+- **Under (ii'):** a fix in the audio producer's path, or simply no producer call inside the publication's clean. That touches ADR-0056's (audio) "every wait feeds the FIFO" rule as R0447 and R0453 applied it to `fb_clean_lines`, and needs its own annotation and his decision.
+- **Either way:** a confirmation sitting on the three titles.
