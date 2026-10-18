@@ -23,6 +23,9 @@
 # [Amended by R0546 Gate 4 finding B1-HANG, option A (Francesco, 2026-10-16, "1", the first option of section 8): the diagnostic kernels' research-only
 #   input AMINDS_FLIP_DIAG is the SIXTEENTH deny term (a diagnostic kernel is never the shipped configuration), so CD1 reads sixteen terms and CD7
 #   finds it among them; R0546's declared patch is re-cut with it and its pin moved (tests/r0542_frozen_view.py). The text above is kept.]
+# [Amended by R0546 Gate 4 finding B1-HANG, the layout lottery (Francesco, 2026-10-18, "ok test con più disposizioni"; releases/R0546_Flip_Core/docs/
+#   gate4_lottery.md): the lottery kernels' input AMINDS_FLIP_LOT is the SEVENTEENTH deny term (a lottery kernel is never the shipped configuration),
+#   so CD1 reads seventeen terms and CD7 finds it among them; R0546's declared patch is re-cut with it and its pin moved. The text above is kept.]
 # Environment: CD_ROOT (the tree to check; default this repository), CD_RULES="CD1 CD7" (a subset; default all), CD_SKIP_RUN=build (CD3 and CD6 are
 #   skipped, for the mutation runner, which supplies the ELFs it needs another way), CD_TMP (scratch parent), AMINDS_KICKSTART_ROM, RPI4_TOOLCHAIN_BIN.
 # Usage: bash tests/check_cores_default.sh [--selftest]
@@ -54,7 +57,8 @@ TERMS = ["AMINDS_SMP", "AMINDS_KICKSTART_ROM", 'AMINDS_LAYOUT STREQUAL "default"
          "NOT AMINDS_SUBSTRATE_PROBE", "NOT AMINDS_ENGINE_PROFILE", "NOT AMINDS_VSYNC_ALIGN", "NOT AMINDS_BOARD_HASH", "NOT AMINDS_CORES_K",
          "NOT AMINDS_CORES_FORCE_WAIT", "NOT AMINDS_NO_MUSIC", "NOT AMINDS_BRINGUP_STAGES", "NOT AMINDS_VSYNC_PROBE",
          "NOT AMINDS_FLIP_CAL",   # [Amended by ADR-0084 (R0546), D8.5: the fifteenth term]
-         "NOT AMINDS_FLIP_DIAG"]  # [Amended by R0546 finding B1-HANG, option A (2026-10-16): the sixteenth term, the diagnostic kernels]
+         "NOT AMINDS_FLIP_DIAG",  # [Amended by R0546 finding B1-HANG, option A (2026-10-16): the sixteenth term, the diagnostic kernels]
+         "NOT AMINDS_FLIP_LOT"]   # [Amended by R0546 finding B1-HANG, the layout lottery (2026-10-18): the seventeenth term, the lottery kernels]
 # [Amended by ADR-0084 (R0546), D16.2: the fourth layer - R0546's pinned declared patch, the only file of its directory, comes off the file first,
 #  zero fuzz; what CD1 reads below is the file before R0546, which R0543's patch must take to exactly the pre-R0543 blob]
 d46 = os.path.join(root, "releases/R0546_Flip_Core/tests/host/declared")
