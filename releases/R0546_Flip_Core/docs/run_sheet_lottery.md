@@ -69,7 +69,7 @@ Tra una seduta e l'altra **non cambiare niente sulla scheda** tranne `kernel8.im
 
 ## 3. I kernel (già pronti)
 
-Costruiti dal commit **`d7c99960`** del ramo `r0546-gate3` (tabella completa anche in `releases/R0546_Flip_Core/tests/target/lot_images_r0546.txt`). Ogni kernel è il file `kernel8.img` nella sua cartella dentro `/home/francesco/projects/r0546-gate3-wt/`.
+Costruiti dal commit **`d7c99960`** del ramo `r0546-gate3` (e ricostruiti identici, byte per byte, dal commit `2adf46ba`) (tabella completa anche in `releases/R0546_Flip_Core/tests/target/lot_images_r0546.txt`). Ogni kernel è il file `kernel8.img` nella sua cartella dentro `/home/francesco/projects/r0546-gate3-wt/`.
 
 | n. | avvio | file da copiare come `kernel8.img` | banner | byte | sha256 (prime 8) | cattura (in `logs/`) |
 |---|---|---|---|---|---|---|

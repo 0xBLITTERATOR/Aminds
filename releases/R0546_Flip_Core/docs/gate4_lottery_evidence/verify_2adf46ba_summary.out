@@ -1,0 +1,6 @@
+# host verify on a clean clone of 2adf46ba (git clone --no-hardlinks, detached, status clean: 0 porcelain lines); cmake -B build-verify -S . -DCMAKE_BUILD_TYPE=Release && cmake --build build-verify -j3 --target verify; TMPDIR in the scratch directory
+verify exit=0
+lines: 47109
+[PASS] lines: 32264
+[FAIL] lines: 20, all on [KILLED] or [info] lines (the mutant runners' quoted expected failures): 20
+the run's last line of its own: === RESULT: ALL CHECKS PASSED === (138 RESULT lines, all ALL CHECKS PASSED; 138 RESULT lines in all)

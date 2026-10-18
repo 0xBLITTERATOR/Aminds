@@ -3,7 +3,7 @@
 **Model in force:** Opus 5.5 (`claude-opus-5-5`), the model the orchestrating session assigned to this step. `.claude/settings.json` carries no model pin. ADR-0084's Q10 puts Gate 4 on Sonnet and names Fable for a named Gate 3/4 finding, so running this step on Opus is a **recorded deviation** (Concurrent Release Protocol rule 14), as it was for the finding and every diagnostic round. It is not a stalled step.
 
 **Scope:**
-- The mechanism (`AMINDS_FLIP_LOT`, commit `d7c99960`), the 32 kernels built from it, the reading tool with its second reader, this record and the Italian run sheet `docs/run_sheet_lottery.md`.
+- The mechanism (`AMINDS_FLIP_LOT`, commit `d7c99960`), the 32 kernels built from it (and rebuilt byte for byte from `2adf46ba`), the reading tool with its second reader, this record and the Italian run sheet `docs/run_sheet_lottery.md`.
 - The board was not touched, and no sitting was simulated.
 - No ROM, ADF or firmware bytes were copied. The Kickstart ROM was read in place by CMake; the diskette is only a name in the image. Two earlier captures (`logs/r0546_b1_f_sota.log`, `logs/r0546_g1_d9_sota.log`) were copied into the scratch directory to test the readers on the real format, and deleted with it.
 - The scratch work ran in `/home/francesco/projects/r0546-lot-scratch/`, outside every work tree, and is deleted afterwards. Nothing was left running.
@@ -180,7 +180,9 @@ The kernel8.img sizes run from 933,076 to 933,136 bytes (pad C is inside `.data`
 
 **The readers:** `lottery_reading.py --selftest` (`lottery_reading_selftest.out`): **19 cases and the declared table, both readers byte-identical on each, every verdict and exit code as declared** (all reach; F alone; one U not F; two, eight and sixteen U with X clean; X stops with and without U stops; t = 100 reached and t = 95 stopped; no status line; FATAL and WARNING counted; missing, no banner, two boots, wrong name, u00 named `r0546-lot-u00`, configuration not F's; missing plus an X stop). A second reader mutated to read t = 95 as reached is caught (case 08, readers differ). On two earlier real captures copied into scratch, both readers read F's b1 capture as `ok(r0546-bench-f) STOPPED after t=75` and refuse D9's as the wrong name, byte-identically (`lottery_reading_real_format.out`).
 
-<!-- VERIFY -->
+**The rerun from the committed script.** After the first build, `build_lot_images.sh`'s sidecar files were renamed to the ignored `build-*.log` form (they had been left untracked in the work tree's root) and its INFO line's wording corrected; that is commit `2adf46ba`, whose `src/` is `d7c99960`'s. The script was run again from `2adf46ba` (`build_lot_images_2adf46ba.out`): **ALL CHECKS PASS**, and **the 32 rows (sizes and sha256, kernel8.img and ELF) are identical to the `d7c99960` build's**, so the kernels the run sheet names are the committed script's.
+
+**The host `verify` on a clean clone of `2adf46ba`** (`git clone --no-hardlinks`, detached, status clean; `cmake -B build-verify -S . -DCMAKE_BUILD_TYPE=Release && cmake --build build-verify -j3 --target verify`, `TMPDIR` in the scratch directory; `verify_2adf46ba_summary.out`): **exit 0, `=== RESULT: ALL CHECKS PASSED ===`, in one run**; 47,109 lines and 32,264 `[PASS]` lines, the same `[PASS]` count as the D9 and D10 rounds' runs; the 20 lines that print `[FAIL]` are the mutant runners' quoted expected failures (each on a `[KILLED]` or `[info]` line), as before. The later commits change only `releases/R0546_Flip_Core/docs/`.
 
 ## 8. The candidate fix and ADR-0056
 
