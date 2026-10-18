@@ -89,9 +89,9 @@ for V in ${ALL}; do
     grep -qaF -- "${n}" "${img}" || { ok=0; why="${why} [the image lacks its name]"; }
     [ "${ok}" -eq 1 ] && echo "  [PASS] ${v} ${dd}: configure 'R0546 flip: ON, cut: ON, cal: OFF', 'R0542 cores: ON', 'R0546 flip lottery: ${V} (pads A=${PA} B=${PB} C=${PC} E=${PE}', no diag line; banner: name ${n}, F's configuration string exactly; none of ${abs// /, }; built under -Wall -Wextra -Werror" \
                       || { echo "  [FAIL] ${v} ${dd}:${why}"; FAIL=1; }
-    "${OD}" -d --no-show-raw-insn "${elf}" > "${D}.dis.tmp" 2>/dev/null
+    "${OD}" -d --no-show-raw-insn "${elf}" > "${D}.dis.log" 2>/dev/null
     # the numbers core 2 is handed: A-1's, as F's (build_diag_images.sh's differential witness, the F side)
-    python3 -I -B - "${D}.dis.tmp" > "${X}/nums" 2>&1 <<'PY'
+    python3 -I -B - "${D}.dis.log" > "${X}/nums" 2>&1 <<'PY'
 import re, sys
 txt = open(sys.argv[1], encoding="utf-8", errors="replace").read()
 def n(h): return len(re.findall(r"\bmov[kn]?\s+[wx]\d+, #0x%s\b" % h, txt))
@@ -118,8 +118,8 @@ PY
     if bash "${T}/tests/check_cores_board_structure.sh" --selftest "${elf}" > "${D}.cbsst.log" 2>&1; then echo "  [PASS] ${v}: check_cores_board_structure.sh --selftest ($(grep -c "selftest: mutant .* fails S" "${D}.cbsst.log") mutants killed)"
     else echo "  [FAIL] ${v}: check_cores_board_structure.sh --selftest: $(grep '\[FAIL\]' "${D}.cbsst.log" | head -2 | tr '\n' ' ')"; FAIL=1; fi
     # THE CLEAN, read back from the linked image (build_diag_images.sh's D9 check, with U's side)
-    "${NM}" -n -S "${elf}" > "${D}.nm.tmp"
-    python3 -I -B - "${D}.dis.tmp" "${D}.nm.tmp" "${arm}" > "${D}.clean.log" 2>&1 <<'PY'
+    "${NM}" -n -S "${elf}" > "${D}.nm.log"
+    python3 -I -B - "${D}.dis.log" "${D}.nm.log" "${arm}" > "${D}.clean.log" 2>&1 <<'PY'
 import re, sys
 dis = open(sys.argv[1], encoding="utf-8", errors="replace").read(); nm = open(sys.argv[2]).read(); arm = sys.argv[3]
 def body(name):
@@ -150,7 +150,7 @@ print(("publication %s: %d dc cvac, %s; am_fb_rpi4_init keeps its hook; no diagn
 sys.exit(0 if ok else 1)
 PY
     if [ $? -eq 0 ]; then echo "  [PASS] ${v}: $(cat "${D}.clean.log")"; else echo "  [FAIL] ${v}: $(cat "${D}.clean.log")"; FAIL=1; fi
-    "${RE}" -S -W "${elf}" > "${D}.sec.tmp"
+    "${RE}" -S -W "${elf}" > "${D}.sec.log"
     if [ "${V}" = U00 ]; then
         si="$(sha256sum "${img}" | cut -d' ' -f1)"; se="$(sha256sum "${elf}" | cut -d' ' -f1)"
         if [ "${si}" = "${F_IMG}" ] && [ "${se}" = "${F_ELF}" ]; then echo "  [PASS] u00: VARIANT 0 IS F - kernel8.img sha256 ${si} and ELF sha256 ${se} are bench_images_r0546.txt's F State of the Art row (built from 14cceab0)"
@@ -158,8 +158,8 @@ PY
     fi
     # THE PLACEMENT against the arm's row 00
     R="${OUT}/build-r0546-lot-${arm,,}00"
-    if [ -f "${R}.nm.tmp" ]; then
-        python3 -I -B - "${R}.nm.tmp" "${D}.nm.tmp" "${R}.sec.tmp" "${D}.sec.tmp" "${PA}" "${PB}" "${PC}" "${PE}" > "${D}.place.log" 2>&1 <<'PY'
+    if [ -f "${R}.nm.log" ]; then
+        python3 -I -B - "${R}.nm.log" "${D}.nm.log" "${R}.sec.log" "${D}.sec.log" "${PA}" "${PB}" "${PC}" "${PE}" > "${D}.place.log" 2>&1 <<'PY'
 import re, sys
 def syms(p):
     r = {}
@@ -224,7 +224,7 @@ PY
         PLACE="${PLACE}${V} $(sed -n 1p "${D}.place.log" | sed 's/MEASURED //') | $(sed -n 3p "${D}.place.log")
 "
     else echo "  [FAIL] ${v}: no reference ${arm,,}00 listing (build it first)"; FAIL=1; fi
-    grep -E ' [bBdD] ' "${D}.nm.tmp" | sha256sum | cut -c1-64 > "${D}.nmdata.sha"; sha256sum "${D}.nm.tmp" | cut -c1-64 > "${D}.nmall.sha"
+    grep -E ' [bBdD] ' "${D}.nm.log" | sha256sum | cut -c1-64 > "${D}.nmdata.log"; sha256sum "${D}.nm.log" | cut -c1-64 > "${D}.nmall.log"
     TABROWS="${TABROWS}${V} ${dd} ${n} \"${SOTA}\" $(stat -c %s "${img}") $(sha256sum "${img}" | cut -d' ' -f1) $(stat -c %s "${elf}") $(sha256sum "${elf}" | cut -d' ' -f1) ${ROWS[${k}]}
 "
 done
@@ -234,10 +234,10 @@ if [ -z "${LOT_ONLY:-}" ]; then
         nd="$(printf '%s' "${PLACE}" | grep "^${a}" | cut -d'|' -f1 | awk '{print $2,$3,$4,$5}' | sort -u | wc -l)"
         [ "${nd}" -eq 16 ] && echo "  [PASS] arm ${a}: the sixteen measured placements (A, B, C, E) are pairwise different" || { echo "  [FAIL] arm ${a}: ${nd} distinct measured placements of 16"; FAIL=1; }
     done
-    na="$(cat "${OUT}"/build-r0546-lot-[ux][0-9][0-9].nmall.sha | sort -u | wc -l)"
+    na="$(cat "${OUT}"/build-r0546-lot-[ux][0-9][0-9].nmall.log | sort -u | wc -l)"
     [ "${na}" -eq 32 ] && echo "  [PASS] the 32 nm listings (every symbol, address and size) are pairwise different" || { echo "  [FAIL] ${na} distinct nm listings of 32"; FAIL=1; }
-    ne=0; for i in $(seq -w 0 15); do cmp -s "${OUT}/build-r0546-lot-u${i}.nmdata.sha" "${OUT}/build-r0546-lot-x${i}.nmdata.sha" && ne=$((ne + 1)); done
-    echo "  [INFO] X_k's data layout (nm types b, B, d, D) equal to U_k's in ${ne} of 16 placements (D9's change is code only; it moves no data object in F's partition when equal)"
+    ne=0; for i in $(seq -w 0 15); do cmp -s "${OUT}/build-r0546-lot-u${i}.nmdata.log" "${OUT}/build-r0546-lot-x${i}.nmdata.log" && ne=$((ne + 1)); done
+    echo "  [INFO] X_k's data layout (nm types b, B, d, D) equal to U_k's in ${ne} of 16 placements (D9's change is code only, but it shrinks LTO partition 0, which can reorder that partition's .bss: docs/gate4_lottery.md 5.3)"
 fi
 {
     echo "# R0546 layout lottery (finding B1-HANG; arm U = DIAGNOSTIC kernels, F's code; arm X = CANDIDATE-fix kernels, F + D9's change; NOT product images) from ${CC}; built $(date -u +%Y-%m-%dT%H:%M:%SZ)"
@@ -250,7 +250,7 @@ fi
     printf '%s' "${PLACE}"
 } > "${X}/place"
 mkdir -p "${OUT}/build-r0546-tables"; cp "${X}/tab" "${OUT}/build-r0546-tables/lot_images_r0546.txt"; cp "${X}/place" "${OUT}/build-r0546-tables/lot_placement_r0546.txt"
-rm -f "${OUT}"/build-r0546-lot-*.dis.tmp
+rm -f "${OUT}"/build-r0546-lot-*.dis.log
 echo "--- the kernels (also in ${OUT}/build-r0546-tables/lot_images_r0546.txt)"; sed 's/^/  /' "${X}/tab"
 echo "--- the placements (also in ${OUT}/build-r0546-tables/lot_placement_r0546.txt)"; sed 's/^/  /' "${X}/place"
 echo "=== $([ "${FAIL}" -eq 0 ] && echo 'ALL CHECKS PASS' || echo 'FAILURES above') ==="

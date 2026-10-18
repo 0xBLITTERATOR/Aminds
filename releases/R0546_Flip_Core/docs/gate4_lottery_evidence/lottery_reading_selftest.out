@@ -1,0 +1,21 @@
+  [PASS] case 00 all reach: canonical: u=0 x=0 valid=32 verdict=INCONCLUSIVE_(U_=_0), exit 4/4 (want INCONCLUSIVE_(U_=_0), 4); readers byte-identical
+  [PASS] case 01 F alone stops: canonical: u=1 x=0 valid=32 verdict=INCONCLUSIVE_(U_=_1), exit 4/4 (want INCONCLUSIVE_(U_=_1), 4); readers byte-identical
+  [PASS] case 02 one U stops, not F: canonical: u=1 x=0 valid=32 verdict=INCONCLUSIVE_(U_=_1), exit 4/4 (want INCONCLUSIVE_(U_=_1), 4); readers byte-identical
+  [PASS] case 03 two U stop, X clean: canonical: u=2 x=0 valid=32 verdict=FIX_SHOWN, exit 0/0 (want FIX_SHOWN, 0); readers byte-identical
+  [PASS] case 04 eight U stop, X clean: canonical: u=8 x=0 valid=32 verdict=FIX_SHOWN, exit 0/0 (want FIX_SHOWN, 0); readers byte-identical
+  [PASS] case 05 U stops, one X stops: canonical: u=2 x=1 valid=32 verdict=FIX_NOT_SHOWN, exit 3/3 (want FIX_NOT_SHOWN, 3); readers byte-identical
+  [PASS] case 06 U clean, one X stops: canonical: u=0 x=1 valid=32 verdict=FIX_NOT_SHOWN, exit 3/3 (want FIX_NOT_SHOWN, 3); readers byte-identical
+  [PASS] case 07 t=100 exactly is reached: canonical: u=1 x=0 valid=32 verdict=INCONCLUSIVE_(U_=_1), exit 4/4 (want INCONCLUSIVE_(U_=_1), 4); readers byte-identical
+  [PASS] case 08 t=95 is a stop: canonical: u=2 x=0 valid=32 verdict=FIX_SHOWN, exit 0/0 (want FIX_SHOWN, 0); readers byte-identical
+  [PASS] case 09 no status line is a stop: canonical: u=2 x=0 valid=32 verdict=FIX_SHOWN, exit 0/0 (want FIX_SHOWN, 0); readers byte-identical
+  [PASS] case 10 FATAL and WARNING counted, reached: canonical: u=0 x=0 valid=32 verdict=INCONCLUSIVE_(U_=_0), exit 4/4 (want INCONCLUSIVE_(U_=_0), 4); readers byte-identical
+  [PASS] case 11 a missing capture: pending: canonical: u=0 x=0 valid=31 verdict=PENDING, exit 6/6 (want PENDING, 6); readers byte-identical
+  [PASS] case 12 missing plus an X stop: pending, already determined: canonical: u=0 x=1 valid=31 verdict=PENDING, exit 6/6 (want PENDING, 6); readers byte-identical
+  [PASS] case 13 no banner: invalid, pending: canonical: u=0 x=0 valid=31 verdict=PENDING, exit 6/6 (want PENDING, 6); readers byte-identical
+  [PASS] case 14 two boots in one file: invalid: canonical: u=0 x=0 valid=31 verdict=PENDING, exit 6/6 (want PENDING, 6); readers byte-identical
+  [PASS] case 15 wrong name: invalid: canonical: u=0 x=0 valid=31 verdict=PENDING, exit 6/6 (want PENDING, 6); readers byte-identical
+  [PASS] case 16 u00 named r0546-lot-u00 is wrong: canonical: u=0 x=0 valid=31 verdict=PENDING, exit 6/6 (want PENDING, 6); readers byte-identical
+  [PASS] case 17 configuration not F's: invalid: canonical: u=0 x=0 valid=31 verdict=PENDING, exit 6/6 (want PENDING, 6); readers byte-identical
+  [PASS] case 18 all U stop, X clean: canonical: u=16 x=0 valid=32 verdict=FIX_SHOWN, exit 0/0 (want FIX_SHOWN, 0); readers byte-identical
+  [PASS] the declared table: readers byte-identical
+=== SELFTEST PASS: 19 cases + the table ===
