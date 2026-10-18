@@ -1,0 +1,68 @@
+--- tools/refexport/refexport.c	2026-10-11 23:57:47.294340394 +0200
++++ /home/francesco/projects/r0547-scratch/src/refexport_trace.c	2026-10-18 12:41:44.762887995 +0200
+@@ -343,6 +343,44 @@
+  * outside the clock; the Reference build (refexport_core, which links aminds_reference) has none. 0.96 MB: static. */
+ static am_present_log_t g_plog;
+ #endif
++
++/* ---- r0547 scratch trace (not in the tree) ---- */
++#include <stdio.h>
++static FILE *tr; static struct { uint16_t c[4]; uint16_t lat[4]; uint8_t cr[4]; uint8_t icm[2]; uint16_t intena, dmacon, adk, per[4], vol[4]; uint16_t intreq; uint32_t uf[4]; uint32_t ir[16]; int init; uint32_t dsk; } P;
++static void tr_step(rx_state_t *s)
++{
++    am_chipset_t *c = &s->m.chipset; uint32_t fl = s->field; int i; uint16_t cur[4] = { c->cia_a.ta.counter, c->cia_a.tb.counter, c->cia_b.ta.counter, c->cia_b.tb.counter };
++    uint16_t lat[4] = { c->cia_a.ta.latch, c->cia_a.tb.latch, c->cia_b.ta.latch, c->cia_b.tb.latch };
++    uint8_t cr[4] = { c->cia_a.cra, c->cia_a.crb, c->cia_b.cra, c->cia_b.crb };
++    const char *nm[4] = { "A.TA", "A.TB", "B.TA", "B.TB" };
++    if (!tr) tr = fopen(getenv("R47_TRACE"), "w");
++    if (!P.init) { P.init = 1; for (i = 0; i < 4; i++) { P.c[i] = cur[i]; P.lat[i] = ~lat[i]; P.cr[i] = ~cr[i]; } P.intena = ~c->intena; P.dmacon = ~c->dmacon; P.adk = ~c->adkcon; for (i = 0; i < 4; i++) { P.per[i] = ~c->aud_per[i]; P.vol[i] = ~c->aud_vol[i]; } P.icm[0] = ~c->cia_a.icr_mask; P.icm[1] = ~c->cia_b.icr_mask; }
++    for (i = 0; i < 4; i++) {
++        if (cur[i] > P.c[i] && (cr[i] & 1)) { P.uf[i]++; if (i == 2 || i == 0) fprintf(tr, "U %u %u %llu %s\n", fl, s->m.timing.vpos, (unsigned long long)s->m.timing.cck, nm[i]); }       /* a reload: the counter went up while running */
++        P.c[i] = cur[i];
++        if (lat[i] != P.lat[i]) { fprintf(tr, "C %u %u %llu %s latch %04x\n", fl, s->m.timing.vpos, (unsigned long long)s->m.timing.cck, nm[i], lat[i]); P.lat[i] = lat[i]; }
++        if (cr[i] != P.cr[i]) { fprintf(tr, "C %u %u %llu %s cr %02x\n", fl, s->m.timing.vpos, (unsigned long long)s->m.timing.cck, nm[i], cr[i]); P.cr[i] = cr[i]; }
++    }
++    if (c->cia_a.icr_mask != P.icm[0]) { fprintf(tr, "C %u %u %llu A icrmask %02x\n", fl, s->m.timing.vpos, (unsigned long long)s->m.timing.cck, c->cia_a.icr_mask); P.icm[0] = c->cia_a.icr_mask; }
++    if (c->cia_b.icr_mask != P.icm[1]) { fprintf(tr, "C %u %u %llu B icrmask %02x\n", fl, s->m.timing.vpos, (unsigned long long)s->m.timing.cck, c->cia_b.icr_mask); P.icm[1] = c->cia_b.icr_mask; }
++    if (c->intena != P.intena) { fprintf(tr, "N %u %u %llu intena %04x pc %06x\n", fl, s->m.timing.vpos, (unsigned long long)s->m.timing.cck, c->intena, (unsigned)s->m.cpu.pc); P.intena = c->intena; }
++    if (c->dmacon != P.dmacon) { fprintf(tr, "D %u %u %llu dmacon %04x\n", fl, s->m.timing.vpos, (unsigned long long)s->m.timing.cck, c->dmacon); P.dmacon = c->dmacon; }
++    if (c->adkcon != P.adk) { fprintf(tr, "D %u %u %llu adkcon %04x\n", fl, s->m.timing.vpos, (unsigned long long)s->m.timing.cck, c->adkcon); P.adk = c->adkcon; }
++    for (i = 0; i < 4; i++) {
++        if (c->aud_per[i] != P.per[i]) { fprintf(tr, "A %u %u %llu per%d %u pc %06x sr %04x\n", fl, s->m.timing.vpos, (unsigned long long)s->m.timing.cck, i, c->aud_per[i], (unsigned)s->m.cpu.pc, (unsigned)s->m.cpu.sr); P.per[i] = c->aud_per[i]; }
++        if (c->aud_vol[i] != P.vol[i]) { fprintf(tr, "A %u %u %llu vol%d %u pc %06x sr %04x\n", fl, s->m.timing.vpos, (unsigned long long)s->m.timing.cck, i, c->aud_vol[i], (unsigned)s->m.cpu.pc, (unsigned)s->m.cpu.sr); P.vol[i] = c->aud_vol[i]; }
++    }
++    if (c->dsk_active) P.dsk++;
++    { uint16_t rise = (uint16_t)(c->intreq & ~P.intreq); for (i = 0; i < 15; i++) if (rise & (1u << i)) P.ir[i]++; P.intreq = c->intreq; }
++}
++static void tr_field(rx_state_t *s)
++{
++    int i; fprintf(tr, "F %u cck %llu tf %u vpos %u lines %u uf %u %u %u %u ir", (unsigned)s->field, (unsigned long long)s->m.timing.cck, (unsigned)s->m.timing.frame, (unsigned)s->m.timing.vpos, (unsigned)s->frame_lines, P.uf[0], P.uf[1], P.uf[2], P.uf[3]);
++    for (i = 0; i < 15; i++) fprintf(tr, " %u", P.ir[i]); fprintf(tr, "\n");
++    fprintf(tr, "K %u motor %u cyl %u dskact %u\n", (unsigned)s->field, (unsigned)s->m.drive.motor, (unsigned)s->m.drive.cyl, P.dsk); P.dsk = 0;
++    for (i = 0; i < 4; i++) P.uf[i] = 0; for (i = 0; i < 16; i++) P.ir[i] = 0;
++}
++
+ static rx_state_t g_state;   /* the machine is large; keep it off the stack */
+ 
+ int rx_run(const rx_options_t *opt, FILE *out, FILE *log)
+@@ -522,9 +560,11 @@
+ #else
+         if (am_machine_step(&s->m) != AM_OK) { fprintf(out, "ERROR machine step failed at field %u\n", (unsigned)s->field); break; }
+ #endif
++        if (getenv("R47_TRACE")) tr_step(s);
+         if (s->field_done) {
+             int same; char line[256];
+             s->field_done = 0;
++            if (getenv("R47_TRACE")) tr_field(s);
+ #if RX_FAULT == 4
+             if (s->field == 0u && s->fault_line_skip == 0u) { s->fault_line_skip = 1u; s->frame_hash = RX_FNV_INIT; s->audio_hash = RX_FNV_INIT; s->audio_samples = 0; s->frame_lines = 0; continue; }
+ #endif
+@@ -540,7 +580,7 @@
+                 for (i = 0; i < nst; i++) if (stages[i].frame <= s->field && (si < 0 || stages[i].frame >= stages[si].frame)) si = (int)i;
+                 if (si >= 0) { st_sum[si] += us; st_n[si]++; if (us > st_max[si]) st_max[si] = us; } else { pre_sum += us; pre_n++; if (us > pre_max) pre_max = us; }
+             }
+-            if (opt->frames_dir && opt->frames_every && (s->field % opt->frames_every) == 0u) write_ppm(s, opt->frames_dir, s->field);
++            if (opt->frames_dir && opt->frames_every && (s->field % opt->frames_every) == 0u && s->field >= (uint32_t)atoi(getenv("R47_LO")?getenv("R47_LO"):"0") && s->field <= (uint32_t)atoi(getenv("R47_HI")?getenv("R47_HI"):"99999")) write_ppm(s, opt->frames_dir, s->field);
+             s->prev_frame_hash = s->frame_hash; s->frame_hash = RX_FNV_INIT; s->audio_hash = RX_FNV_INIT; s->audio_samples = 0; s->frame_lines = 0; s->field++;
+ #ifndef RX_NEW_MACHINE
+             am_kbd_model_tick(&s->kbd, RX_FIELD_US);   /* the HAL's per-field keyboard tick */

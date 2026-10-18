@@ -1,0 +1,12 @@
+# r0547: the three machines of the experiment, State of the Art, 12,800 fields, ROM and ADF read in place
+# (ROM sha256 ee05862d8102a08436ac4056da7d549db31625c7d47b24dfb7b3c9a5c113ca53, ADF sha256 6eb968f6b97f22ed49322d99f7b142242fea458f82fcb91eff40ba52e6b4d703)
+# base = the shipped scanline machine at main c5cf1ee6 = the Frozen Reference (manifest F lines and raw audio byte-identical, cmp)
+# r1   = base + R0507's experiment patch, rule 1 only (a blitter IDLE entry does not claim the slot)      [scratch, never in the tree]
+# both = base + R0507's experiment patch, rules 1+2 (rule 2: fill, D without C, one more idle cycle)     [scratch, never in the tree]
+variant  music-B-first-loud  last-nonzero-sample  end-page(white>0.9)  dancer-on-white-first  music-B-length(fields)  picture(music start->end page)
+base     2390                12612                12770                11776                  10222                   10380 (data: loud-start) / 10389 (CIA start 2381)
+r1       2348                12561                12564                11570                  10213                   10216 / 10234
+both     2317                12488 (then DC hold)  12488                11494                  10171 (cut at the page) 10171 / 10189
+# CIA-B timer-A latch ramp (tempo ramp) start, field:  base 11797   r1 11747   both 11716      music start (CIA-B TA continuous): base 2381  r1 2330  both 2299
+# ramp start minus music start:  base 9416  r1 9417  both 9417  -> the song itself is a fixed length on every variant
+# last latch write minus music start: base 10210 (12591)  r1 10211 (12541)
