@@ -201,14 +201,19 @@ static void fb_clean_lines(uintptr_t addr, uintptr_t len)
     }
     __asm__ volatile("dsb sy" ::: "memory");
 }
-#ifdef AM_CORES_FLIP_DIAG_NOHOOK
+#ifdef AM_CORES_FLIP_CUT
 /*
- * R0546 GATE 4 FINDING B1-HANG, DIAGNOSTIC kernel D9 only (-DAMINDS_FLIP_DIAG=D9; Francesco, 2026-10-17: "R0546: D9 e D8";
- * releases/R0546_Flip_Core/docs/gate4_diag4_kernels.md): fb_clean_lines WITHOUT the wait hook, for the publication's clean alone
- * (am_fb_rpi4_fc_publish_closing below); every other caller keeps fb_clean_lines and its hook. The loop is fb_clean_lines' own, the hook's
- * counter and call removed: the same dsb sy before and after, the same dc cvac, the same stride reloaded from g_clean_stride at every step (the
- * asm's memory clobber forces the reload, as in fb_clean_lines), so that a stride reading 0 (Addendum 3's mechanism (i)) still spins here. Never
- * a product: nothing is judged on D9.
+ * R0546 Gate 3 part C (finding B1-HANG; Francesco, 2026-10-31, verbatim: "R0546: correzione D9; poi release per il livello 2"; ADR-0056 D7 and
+ * ADR-0084, annotated 2026-10-31): THE PUBLICATION'S CLEAN, WITHOUT THE WAIT HOOK, in every image with the cut at the marker. It is
+ * fb_clean_lines' loop with the hook's counter and call removed (the same dsb sy before and after, the same dc cvac, the stride reloaded from
+ * g_clean_stride at every step). Its one caller is am_fb_rpi4_fc_publish_closing; every other clean (am_fb_rpi4_init's clear, am_fb_rpi4_flip's
+ * clean) and every other wait (mbox_call) keeps the hook. Why: with the cut on, core 0 stopped inside the wait hook called from this clean
+ * (D7's watchdog dump; releases/R0546_Flip_Core/docs/gate4_finding_b1_hang.md, Addenda 3-4) in every code placement the layout lottery's U arm
+ * ran, and ran on every time this clean called no hook (D9 to t = 255; the lottery's X arm at eight placements, docs/gate4_lottery.md). The
+ * access that never completes is not named: removing the hook from every framebuffer clean, in every image, is a later release's (level 2),
+ * with an audio sitting.
+ * Checked by releases/R0546_Flip_Core/tests/host/check_publish_clean.sh and run_publish_nohook_test.sh. (Gate 4's diagnostic kernel D9 built
+ * this function under AM_CORES_FLIP_DIAG_NOHOOK; that macro now changes nothing.)
  */
 static void fb_clean_lines_nohook(uintptr_t addr, uintptr_t len)
 {
@@ -1251,8 +1256,8 @@ void am_fb_rpi4_fc_publish_closing(am_fb_rpi4_t *fb, fc_pub_t *P)
         }
     }
     for (i = 0u; i < fb->fc.nclosing; i++) {
-#ifdef AM_CORES_FLIP_DIAG_NOHOOK
-        fb_clean_lines_nohook((uintptr_t)fb->base   /* R0546 B1-HANG, DIAGNOSTIC kernel D9 only: this clean without the wait hook */
+#ifdef AM_CORES_FLIP_CUT
+        fb_clean_lines_nohook((uintptr_t)fb->base   /* R0546 part C (B1-HANG, "correzione D9"): the publication's clean calls no wait hook */
                               + (uintptr_t)fb->fc.closing[i] * (uintptr_t)fb->height * (uintptr_t)fb->pitch,
                               (uintptr_t)fb->height * (uintptr_t)fb->pitch);
 #else

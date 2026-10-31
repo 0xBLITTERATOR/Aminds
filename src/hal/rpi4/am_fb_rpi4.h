@@ -320,7 +320,7 @@ int am_fb_rpi4_query_clock_rate_measured(uint32_t clock_id, uint32_t *out_hz);
  * am_fb_rpi4_fc_start: enters the started mode with `shown` on the screen: fc.d = the lowest index other than `shown`, the closing list empty,
  * no publication yet, fc.nbuf = fc_nbuf, fc_on = 1. No mailbox.
  *
- * am_fb_rpi4_fc_publish_closing: cleans each closing buffer to RAM (fb_clean_lines, the wait hook every 1,024 lines, its terminal dsb sy) and
+ * am_fb_rpi4_fc_publish_closing: cleans each closing buffer to RAM (with the cut, no wait hook: R0546 part C; else fb_clean_lines' hook; dsb sy) and
  * then publishes them in order (fc0_publish: the slots, then a release-store of head per buffer), stamped with the counter after the clean
  * (D4.3, D4.7: nothing the display reads is dirty in a cache). Core 0's only publication path. No mailbox.
  */
