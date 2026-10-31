@@ -39,3 +39,15 @@ Nel messaggio precedente la sessione aveva scritto che la regola 1 "è la correz
 3. **vAmiga** applica entrambe le regole e arriva alla pagina finale verso il campo 12.750, vicino al Reference (12.770): qualcos'altro nel suo modello è più lento del nostro.
 
 Quindi abbiamo due video e Amiberry che non dicono la stessa cosa, e un elemento che li distingue senza cronometro: **il pettine nella scena delle mani**. Con la regola 1 non c'è; sul Reference e su Amiberry cycle-exact c'è. Le domande nuove sono a lui (messaggio di chat dello stesso giorno): il pettine nel video 89wq5EoXy-0 nei primi 10-20 s, e le impostazioni di Amiberry (cycle-exact o no) quando ha visto la musica finire con la ballerina. Niente viene proposto finché queste risposte non ci sono.
+
+### Risposte alle due domande della correzione (2026-10-31)
+
+Parole sue: "1: no, 2:si".
+
+- **1, il pettine nel video 89wq5EoXy-0 (0:15-0:20): no.** Nel video i contorni fantasma delle mani non ci sono. Il video è quindi coerente con la regola 1 su entrambe le cose osservate: niente pettine e pagina finale con la fine della musica.
+- **2, Amiberry in cycle-exact 1× quando la musica finiva con la ballerina: sì.** Ma con le stesse impostazioni Amiberry il 2026-10-01 mostrava il pettine (R0507). Quindi **Amiberry cycle-exact ha il pettine come il Reference e la fine come la regola 1**: su Amiberry i 3 s di differenza vengono da qualcos'altro, non dai cicli liberi del blitter (la regola 1 il pettine lo toglie).
+
+Lettura della sessione, nessuna decisione:
+- Le due osservazioni non stanno insieme sotto una sola regola. Il video (niente pettine) può venire da una macchina vera o da un emulatore non cycle-exact, che R0507 aveva già trovato più veloce. La sua provenienza ora pesa di più.
+- Amiberry dice che il ritardo di 3 s si può togliere **senza** togliere il pettine. La causa del ritardo va quindi cercata anche fuori dal blitter. Un candidato da misurare: il caricatore della versione Skid Row (sostituito, dice la pagina finale) e la velocità del floppy (la domanda 3, a Amiberry al 100 % o turbo, è ancora senza risposta).
+- Prossimo passo della sessione: misurare sull'host in quali tratti della demo si accumulano i 3 s (caricamenti dal disco o scene disegnate).
