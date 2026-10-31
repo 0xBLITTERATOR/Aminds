@@ -16,3 +16,5 @@ Le domande servono solo a misurare meglio; nessuna blocca niente.
 ## Risposte
 
 - 2026-10-31, domanda 4, parole sue: "non ho un A500 vero". La misura su hardware vero deve venire da un'altra fonte, per esempio una registrazione pubblicata di un A500 di serie senza acceleratore (R0507 aveva usato un video con ACA500+, che non è di serie).
+- 2026-10-31, un video trovato da lui: https://www.youtube.com/watch?v=89wq5EoXy-0 ("Spaceballs - State of the Art - Amiga Demo (HD 50fps)", canale RetroDemoScene, 2 nov 2014, durata 4:12; la descrizione dice "now in HD 50 fps! (See Below)"; macchina vera o emulatore non ancora letto). Parole sue: "Comunque su quel video l'audio termina a 4.07" e "la ballerina scompare su fondo bianco esattamente a 4minuti e 07 secondi, come da immagine in allegato." (due schermate a 4:07, prima con la ballerina, poi la pagina bianca; tenute fuori da git, `logs/r0547_photos/`). Quindi nel video la musica e la scomparsa della ballerina cadono nello stesso secondo, come su Amiberry.
+- 2026-10-31, parole sue: "voglio che aminda abbia questo comportamento che mi sembra verosimile" (il comportamento del video: la musica finisce con la ballerina).
