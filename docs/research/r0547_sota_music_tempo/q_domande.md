@@ -12,3 +12,7 @@ Le domande servono solo a misurare meglio; nessuna blocca niente.
 4. **A500 vero.** Se hai ancora l'Amiga a portata di mano: il distacco tra la fine dell'ultimo suono e la scomparsa della ballerina, anche a occhio in secondi interi. E' il numero che deciderebbe se il comportamento di Amiberry (distacco zero) e' quello della macchina vera.
 5. **Il lampeggio della ballerina.** Sulla nostra macchina, nella scena della ballerina su sfondo bianco, ogni 4 campi 2 mostrano la figura e 2 sono neri. Sul vero A500 o su Amiberry la scena lampeggia cosi', o e' fissa? (E' un'altra possibile differenza; non e' stata studiata qui.)
 6. **Decisione tua, solo dopo le misure.** Se le risposte 1 e 4 confermano distacco zero fuori dalla nostra macchina, vuoi che R-BL-IDLE (la regola del blitter sui cicli liberi) venga riaperto come correzione del Reference (procedura base piu' patch, ADR-0023 A1)? Non lo propongo adesso.
+
+## Risposte
+
+- 2026-10-31, domanda 4, parole sue: "non ho un A500 vero". La misura su hardware vero deve venire da un'altra fonte, per esempio una registrazione pubblicata di un A500 di serie senza acceleratore (R0507 aveva usato un video con ACA500+, che non è di serie).
