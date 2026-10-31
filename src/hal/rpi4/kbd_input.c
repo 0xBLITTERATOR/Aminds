@@ -37,12 +37,6 @@
 #include "uart0.h"
 #include "am_disk_select.h"
 #include "kbd_input.h"
-#ifdef AM_CORES_FLIP_DIAG_HOOK
-/* R0546 GATE 4 FINDING B1-HANG, DIAGNOSTIC kernels D10 and D10R only (-DAMINDS_FLIP_DIAG=D10|D10R; Francesco, 2026-10-17: "R0546: D10.";
- * releases/R0546_Flip_Core/docs/gate4_diag5_kernels.md): kbd_input_poll's entry and exit (D10) (flip_diag_watch.h). The recorder writes only its area outside .data/.bss and
- * calls nothing. Never a product. */
-#include "flip_diag_watch.h"
-#endif
 #ifdef AMINDS_BOARD_HASH
 #include "aminds/am_input_record.h"
 #include "guest.h"
@@ -176,15 +170,9 @@ void kbd_input_poll(void)
 {
     int c;
 
-#ifdef AM_CORES_FLIP_DIAG_HOOK
-    FDW_HPC();   /* R0546 B1-HANG, D10: kbd_input_poll entered */
-#endif
     while ((c = uart0_getc_nb()) >= 0) {
         am_input_bridge_byte(&g_bridge, (uint8_t)c);
     }
-#ifdef AM_CORES_FLIP_DIAG_HOOK
-    FDW_HPC();   /* R0546 B1-HANG, D10: kbd_input_poll returns */
-#endif
 }
 
 /* R0520 (ADR-0068 D3, D5): the port, for the Kickstart loop's boundary

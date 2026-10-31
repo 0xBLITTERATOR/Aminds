@@ -56,18 +56,4 @@ extern fc_shared_t g_flip_shared;      /* 128-aligned: the cells */
  * fields into it too, unreachable there - the image sat is rebuilt from 66d4240f) */
 #define AM_FC_CAL_H_GUARD_US 12000u    /* H_guard before annotation A-1: the largest value S2 allows (D9.1) */
 
-/* R0546 GATE 4 FINDING B1-HANG, OPTION A (Francesco, 2026-10-16: "1", the first option of docs/gate4_finding_b1_hang.md section 8) - THE DIAGNOSTIC
- * KERNELS, never a product: defined only by -DAMINDS_FLIP_DIAG=D1|D2 (and D4|D5, each D2 with the cut: docs/gate4_diag2_kernels.md) (CMakeLists.txt,
- * refusals (21)), which no shipped or other recipe sets. Each
- * overrides ONE of annotation A-1's numbers above, outside ADR-0084's numbers by design, to tell the candidates of the stop at t = 75 s apart; nothing
- * is judged on these kernels (docs/gate4_diag_kernels.md). The worker is unchanged: core 0 hands both numbers to core 2 through ctl (fc_start). */
-#ifdef AM_CORES_FLIP_DIAG_HG12
-#undef AM_FC_H_GUARD_US
-#define AM_FC_H_GUARD_US    AM_FC_CAL_H_GUARD_US   /* D1, D2: H_guard = 12,000 us, M's value (the image that ran to t = 260 s) */
-#endif
-#ifdef AM_CORES_FLIP_DIAG_PHI0
-#undef AM_FC_PHASE_US
-#define AM_FC_PHASE_US      0                      /* D2: phi = 0, M's value */
-#endif
-
 #endif /* AMINDS_HAL_RPI4_SMP_FLIP_CTX_H */

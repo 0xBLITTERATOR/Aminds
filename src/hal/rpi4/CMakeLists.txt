@@ -271,12 +271,6 @@ message(STATUS "R0536 barrier instrument: ${AMINDS_SMP_BARRIER}")
 # that block. The images (ADR-0081 D6.4): C = SMP_CORES + ROM (built and scanned, not sat); H = BOARD_HASH + SMP_CORES (sitting (b) boots
 # 1-2); W = H + CORES_FORCE_WAIT (boots 3-4); K = SMP_CORES + CORES_K (sitting (c), R0542 Part B).
 # ------------------------------------------------------------------
-# R0546 Gate 4 finding B1-HANG, option A (Francesco, 2026-10-16, "1": the first option of the finding's section 8): the sixteenth term, NOT
-# AMINDS_FLIP_DIAG - a diagnostic kernel is never the shipped configuration (its recipes type -DAMINDS_SMP_CORES=ON); OFF, its default, computes
-# what the condition computed before. The option is below the flip core's three.
-# R0546 B1-HANG, the layout lottery (Francesco, 2026-10-18, "ok test con più disposizioni"; docs/gate4_lottery.md): the seventeenth term, NOT
-# AMINDS_FLIP_LOT - a lottery kernel is never the shipped configuration (its recipes type -DAMINDS_SMP_CORES=ON); OFF, its default, computes what
-# the condition computed before. The option is below AMINDS_FLIP_DIAG.
 # R0546 (ADR-0084, RATIFIED by Francesco 2026-10-15, "R0546 A-Q1 sì a tutti i gruppi; A-Q4 b; A-Q5 b; A-Q6 b"), D8.5 and Amends row 9: the fifteenth term of the condition below, NOT AMINDS_FLIP_CAL - the
 # calibration image (no machine, refused with the ROM) is a deny term of this default (rule CD7, ADR-0082 D1.6); with the option OFF, its default,
 # the condition computes what it computed before, so every image is what it was.
@@ -288,8 +282,7 @@ set(_aminds_cores_default OFF)
 if(AMINDS_SMP AND AMINDS_KICKSTART_ROM AND AMINDS_LAYOUT STREQUAL "default"
    AND NOT AMINDS_SMP_BARRIER AND NOT AMINDS_SMP_FAULT_TEST AND NOT AMINDS_SUBSTRATE_PROBE AND NOT AMINDS_ENGINE_PROFILE
    AND NOT AMINDS_VSYNC_ALIGN AND NOT AMINDS_BOARD_HASH AND NOT AMINDS_CORES_K AND NOT AMINDS_CORES_FORCE_WAIT
-   AND NOT AMINDS_NO_MUSIC AND NOT AMINDS_BRINGUP_STAGES AND NOT AMINDS_VSYNC_PROBE AND NOT AMINDS_FLIP_CAL
-   AND NOT AMINDS_FLIP_DIAG AND NOT AMINDS_FLIP_LOT)
+   AND NOT AMINDS_NO_MUSIC AND NOT AMINDS_BRINGUP_STAGES AND NOT AMINDS_VSYNC_PROBE AND NOT AMINDS_FLIP_CAL)
     set(_aminds_cores_default ON)
 endif()
 option(AMINDS_SMP_CORES "R0542 (ADR-0081 D6), default ON for the shipped configuration since R0543 (ADR-0082 D1): Denise's replay on core 1 - the machine built with AM_CORES, core 1 running the worker (needs AMINDS_SMP and AMINDS_KICKSTART_ROM; -DAMINDS_SMP_CORES=OFF = the pre-R0543 image, byte for byte)" ${_aminds_cores_default})
@@ -303,45 +296,6 @@ option(AMINDS_CORES_FORCE_WAIT "R0542 (ADR-0081 D13): the forced-wait image - a 
 option(AMINDS_FLIP_CORE "R0546 (ADR-0084 D1, D3, D4): the flip worker on core 2, the cells, the N buffers and core 0's publication (AM_CORES_FLIP; needs AMINDS_SMP and AMINDS_SMP_CORES or AMINDS_FLIP_CAL; OFF through Gate 3)" OFF)
 option(AMINDS_FLIP_CUT "R0546 (ADR-0084 D6): the buffer switch at the field marker (AM_CORES_FLIP_CUT; needs AMINDS_FLIP_CORE and AMINDS_KICKSTART_ROM; OFF through Gate 3)" OFF)
 option(AMINDS_FLIP_CAL "R0546 (ADR-0084 D9): the calibration image of sitting (a) - no machine (AM_CORES_FLIP_CAL; needs AMINDS_FLIP_CORE; refused with AMINDS_KICKSTART_ROM, AMINDS_SMP_CORES, AMINDS_BOARD_HASH)" OFF)
-# R0546 Gate 4 finding B1-HANG (docs/gate4_finding_b1_hang.md), option A, chosen by Francesco 2026-10-16 ("1", read as option A, the first of section
-# 8's list) - THE DIAGNOSTIC KERNELS, A RESEARCH-ONLY INPUT, NEVER A PRODUCT. OFF (the default, and the value of the shipped recipe and of every other
-# recipe) compiles nothing. D1: H_guard = 12,000 us (M's value, AM_FC_CAL_H_GUARD_US) in place of annotation A-1's 1,000 us; D2: D1 and phi = 0 in
-# place of A-1's -4,907 us (the run sheet's third kernel is D2 with -DAMINDS_FLIP_CUT=OFF). Outside ADR-0084's numbers BY DESIGN, as the diagnosis of
-# a stop; nothing is judged on these kernels (releases/R0546_Flip_Core/docs/gate4_diag_kernels.md). The sixteenth deny term of the cores default
-# above; refusals (21) below; the banner token flip-diag=D1|D2 (D4|D5 below); the definitions AM_CORES_FLIP_DIAG_HG12 and AM_CORES_FLIP_DIAG_PHI0 (smp_flip_ctx.h).
-# The bisection's second round (2026-10-17, the cut implicated: docs/gate4_finding_b1_hang.md Addendum 1; docs/gate4_diag2_kernels.md), both D2 with
-# the cut and needing AMINDS_FLIP_CUT=ON: D4, D2 and a per-field trace of core 0's cut path on the console from field 3,700
-# (AM_CORES_FLIP_DIAG_TRACE, main.c); D5, D2 with ks_cut called directly by fb_on_frame instead of through the hook (AM_CORES_FLIP_DIAG_DIRECT).
-# The last round (Francesco, 2026-10-17: "a"; docs/gate4_diag3_kernels.md), both D2 with the cut and with D2's .data/.bss layout byte for byte (the
-# build compares them by nm): D6, D2 and a busy-wait at the marker and the governor with D4's print cost, from field 3,700, no new data
-# (AM_CORES_FLIP_DIAG_PACE; flip_diag_pace.c without LTO, main.c); D7, D2 and core 0's breadcrumbs in an area outside .data/.bss with core 3's watchdog (AM_CORES_FLIP_DIAG_WATCH;
-# flip_diag_watch.c without LTO, in .text.boot; core 3 leaves smp_idle - ADR-0084 D1.1's "core 3 idle" departed from for this diagnosis only).
-# The fourth round (Francesco, 2026-10-17: "R0546: D9 e D8"; docs/gate4_finding_b1_hang.md Addendum 3 C6; docs/gate4_diag4_kernels.md): D9, D2 with the
-# wait hook removed from the publication's clean only, D2's .data/.bss layout byte for byte (the build compares them by nm) (AM_CORES_FLIP_DIAG_NOHOOK,
-# am_fb_rpi4.c). D8 is not a value: as specified it cannot keep D2's layout (docs/gate4_diag4_kernels.md section 5), and it waits for his decision.
-# The fifth round (Francesco, 2026-10-17: "R0546: D10."; docs/gate4_finding_b1_hang.md Addendum 4 D3; docs/gate4_diag5_kernels.md), both D7 with the
-# cut and with D2's .data/.bss layout byte for byte (the build compares them by nm): D10 (value DA), D7 and pc breadcrumbs through the wait hook's path - around
-# every DMA, PWM and UART register read, at the publication's clean's line address at each hook call, the append, the cleans and barriers, the
-# fallback - with core 3's field trigger, its dump of .data, g_chain, g_audio and the 17 control blocks, and its labelled register probes
-# (AM_CORES_FLIP_DIAG_WATCH, AM_CORES_FLIP_DIAG_HOOK and AM_CORES_FLIP_DIAG_HOOKALL; am_fb_rpi4.c, am_audio_rpi4.c, am_pwm_dma_rpi4.c, kbd_input.c,
-# uart0.c, main.c, flip_diag_watch.c); D10r, D10 with the crumbs around the register reads only (no AM_CORES_FLIP_DIAG_HOOKALL). Their values are DA
-# (D10; A, ten in hexadecimal) and DR (D10r): the banner's token keeps D2's two characters, because a longer one moves the disk name's tail merge in
-# .rodata and with it .data (docs/gate4_diag5_kernels.md section 5). Both link with a WPA partition target of 10,775 (below; measured, section 5).
-set(AMINDS_FLIP_DIAG OFF CACHE STRING "R0546 B1-HANG option A: DIAGNOSTIC kernels only - OFF (default), D1 (H_guard 12 ms), D2 (D1 and phi 0), D4 (D2 and the cut path's trace), D5 (D2 with ks_cut called directly), D6 (D2 and D4's print cost as a busy-wait), D7 (D2 and core 3's breadcrumb watchdog), D9 (D2 without the wait hook in the publication's clean), DA (kernel D10: D7 and the wait hook's breadcrumbs, core 3's dump and probes), DR (kernel D10r: D10 with the register reads' breadcrumbs only); needs AMINDS_FLIP_CORE with AMINDS_SMP_CORES (D4-DR also AMINDS_FLIP_CUT); never a product")
-set_property(CACHE AMINDS_FLIP_DIAG PROPERTY STRINGS OFF D1 D2 D4 D5 D6 D7 D9 DA DR)
-# R0546 B1-HANG, THE LAYOUT LOTTERY (Francesco, 2026-10-18, verbatim: "ok test con più disposizioni"; docs/gate4_lottery.md) - DIAGNOSTIC AND
-# CANDIDATE kernels only, never a product. U<nn>: the F kernel (State of the Art, cut on, A-1's numbers) LINKED at placement nn; X<nn>: the same plus
-# D9's change (the publication's clean without the wait hook, AM_CORES_FLIP_DIAG_NOHOOK; every other caller keeps it) - the CANDIDATE fix, which
-# drops one "every wait feeds the FIFO" call site of ADR-0056 and as a product needs an ADR-0056 annotation and his decision. The placement is
-# link-time only (the compiled code is F's or X00's): a generated copy of link.ld with four pads - A before .text's inputs (all code), B after
-# LTO partition 0's .text (the machine against the HAL glue), C inside .data (g_clean_stride and g_fc_virt_req against their cache line), E
-# before .bss (whole pages: .bss, the stacks) - from the table _aminds_lot_rows below; row 00 is (0,0,0,0), so U00 is F byte for byte. No
-# banner token (it would make U00 differ from F): the 13-character image name says the variant, and refusal (22) ties it to the value. The
-# seventeenth deny term of the cores default; refusals (22) below.
-set(AMINDS_FLIP_LOT OFF CACHE STRING "R0546 B1-HANG layout lottery: DIAGNOSTIC/CANDIDATE kernels only - OFF (default), U00-U15 (F at placement nn; U00 is F), X00-X15 (F with D9's change, the candidate fix, at placement nn); needs the F recipe with -DAMINDS_SMP_CORES=ON and the image name r0546-lot-<value> (U00: r0546-bench-f); never a product")
-set_property(CACHE AMINDS_FLIP_LOT PROPERTY STRINGS OFF
-    U00 U01 U02 U03 U04 U05 U06 U07 U08 U09 U10 U11 U12 U13 U14 U15
-    X00 X01 X02 X03 X04 X05 X06 X07 X08 X09 X10 X11 X12 X13 X14 X15)
 
 # R0510-B: the vblank-aligned deferred flip. WITHDRAWN AS DEFAULT after the
 # 2026-10-02 sitting (release document: every resync waited a whole period,
@@ -437,9 +391,6 @@ if(AMINDS_SMP)
     endif()
     if(AMINDS_FLIP_CAL)
         string(APPEND _img_cfg " flip-cal=on")
-    endif()
-    if(AMINDS_FLIP_DIAG)
-        string(APPEND _img_cfg " flip-diag=${AMINDS_FLIP_DIAG}")   # R0546 B1-HANG option A: the diagnostic kernel says which one it is
     endif()
 endif()
 if(NOT AMINDS_IMAGE_NAME)
@@ -769,56 +720,6 @@ endif()
 if(AMINDS_FLIP_CAL AND AMINDS_BOARD_HASH)                                       # (20)
     message(FATAL_ERROR "R0546: AMINDS_FLIP_CAL=ON with AMINDS_BOARD_HASH=ON is refused - the calibration image has no machine to hash (ADR-0084 D9.1). Type -DAMINDS_BOARD_HASH=OFF.")
 endif()
-if(NOT AMINDS_FLIP_DIAG MATCHES "^(OFF|D1|D2|D4|D5|D6|D7|D9|DA|DR)$")           # (21)
-    message(FATAL_ERROR "R0546: AMINDS_FLIP_DIAG=${AMINDS_FLIP_DIAG} is refused - the diagnostic kernels of finding B1-HANG are OFF, D1, D2, D4, D5, D6, D7, D9, DA (D10) or DR (D10r). Type -DAMINDS_FLIP_DIAG=OFF (or leave it out).")
-endif()
-if(AMINDS_FLIP_DIAG AND NOT AMINDS_FLIP_CORE)                                   # (21)
-    message(FATAL_ERROR "R0546: AMINDS_FLIP_DIAG=${AMINDS_FLIP_DIAG} needs AMINDS_FLIP_CORE=ON - a diagnostic kernel changes the flip core's numbers (finding B1-HANG, option A). Type -DAMINDS_FLIP_CORE=ON -DAMINDS_SMP_CORES=ON.")
-endif()
-if(AMINDS_FLIP_DIAG AND AMINDS_FLIP_CAL)                                        # (21)
-    message(FATAL_ERROR "R0546: AMINDS_FLIP_DIAG=${AMINDS_FLIP_DIAG} with AMINDS_FLIP_CAL=ON is refused - the diagnostic kernels are the F kernel's code with a number changed, not the calibration image. Type -DAMINDS_FLIP_CAL=OFF.")
-endif()
-if((AMINDS_FLIP_DIAG STREQUAL "D4" OR AMINDS_FLIP_DIAG STREQUAL "D5") AND NOT AMINDS_FLIP_CUT)   # (21)
-    message(FATAL_ERROR "R0546: AMINDS_FLIP_DIAG=${AMINDS_FLIP_DIAG} needs AMINDS_FLIP_CUT=ON - D4 traces and D5 calls the cut at the field marker (finding B1-HANG, option A). Type -DAMINDS_FLIP_CUT=ON.")
-endif()
-if((AMINDS_FLIP_DIAG STREQUAL "D6" OR AMINDS_FLIP_DIAG STREQUAL "D7") AND NOT AMINDS_FLIP_CUT)   # (21)
-    message(FATAL_ERROR "R0546: AMINDS_FLIP_DIAG=${AMINDS_FLIP_DIAG} needs AMINDS_FLIP_CUT=ON - D6 and D7 are D2 with the cut at the field marker, the image that stops (finding B1-HANG, option A). Type -DAMINDS_FLIP_CUT=ON.")
-endif()
-if(AMINDS_FLIP_DIAG STREQUAL "D9" AND NOT AMINDS_FLIP_CUT)                     # (21)
-    message(FATAL_ERROR "R0546: AMINDS_FLIP_DIAG=${AMINDS_FLIP_DIAG} needs AMINDS_FLIP_CUT=ON - D9 changes the publication's clean of the cut, the image that stops (finding B1-HANG, option A). Type -DAMINDS_FLIP_CUT=ON.")
-endif()
-if(AMINDS_FLIP_DIAG MATCHES "^(DA|DR)$" AND NOT AMINDS_FLIP_CUT)                # (21)
-    message(FATAL_ERROR "R0546: AMINDS_FLIP_DIAG=${AMINDS_FLIP_DIAG} needs AMINDS_FLIP_CUT=ON - DA (D10) and DR (D10r) instrument the wait hook inside the publication's clean of the cut, the image that stops (finding B1-HANG, option A). Type -DAMINDS_FLIP_CUT=ON.")
-endif()
-# R0546 B1-HANG, the layout lottery (Francesco, 2026-10-18, "ok test con più disposizioni"; docs/gate4_lottery.md): REFUSALS (22). A lottery kernel
-# is the F kernel (or F with D9's change) at another placement, so everything but the placement must be F's: the flip core with the cut, no
-# diagnostic value, no vsync probe, F's configuration string on State of the Art, and the image name that says the variant.
-if(NOT AMINDS_FLIP_LOT MATCHES "^(OFF|[UX](0[0-9]|1[0-5]))$")                   # (22)
-    message(FATAL_ERROR "R0546: AMINDS_FLIP_LOT=${AMINDS_FLIP_LOT} is refused - the layout lottery's kernels are OFF, U00-U15 or X00-X15 (finding B1-HANG). Type -DAMINDS_FLIP_LOT=OFF (or leave it out).")
-endif()
-if(AMINDS_FLIP_LOT AND (NOT AMINDS_FLIP_CORE OR NOT AMINDS_FLIP_CUT))           # (22)
-    message(FATAL_ERROR "R0546: AMINDS_FLIP_LOT=${AMINDS_FLIP_LOT} needs AMINDS_FLIP_CORE=ON and AMINDS_FLIP_CUT=ON - the lottery places the F kernel, the image that stops (finding B1-HANG). Type -DAMINDS_FLIP_CORE=ON -DAMINDS_FLIP_CUT=ON -DAMINDS_SMP_CORES=ON.")
-endif()
-if(AMINDS_FLIP_LOT AND AMINDS_FLIP_DIAG)                                        # (22)
-    message(FATAL_ERROR "R0546: AMINDS_FLIP_LOT=${AMINDS_FLIP_LOT} with AMINDS_FLIP_DIAG=${AMINDS_FLIP_DIAG} is refused - a lottery kernel is F's code (X: with D9's change alone), not a diagnostic kernel's. Type -DAMINDS_FLIP_DIAG=OFF.")
-endif()
-if(AMINDS_FLIP_LOT AND AMINDS_VSYNC_PROBE)                                      # (22)
-    message(FATAL_ERROR "R0546: AMINDS_FLIP_LOT=${AMINDS_FLIP_LOT} with AMINDS_VSYNC_PROBE=ON is refused - the F recipe types it OFF. Type -DAMINDS_VSYNC_PROBE=OFF.")
-endif()
-set(_aminds_lot_cfg "layout=default kickstart=yes music=on stages=off smp=on smp-cores=on flip-core=on flip-cut=on disk=State of the Art (Spaceballs).adf")
-if(AMINDS_FLIP_LOT AND NOT _img_cfg STREQUAL _aminds_lot_cfg)                   # (22)
-    message(FATAL_ERROR "R0546: AMINDS_FLIP_LOT=${AMINDS_FLIP_LOT} with the configuration [${_img_cfg}] is refused - a lottery kernel is the F kernel on State of the Art, whose configuration is [${_aminds_lot_cfg}]. Type the F recipe (build_lot_images.sh).")
-endif()
-if(AMINDS_FLIP_LOT)
-    if(AMINDS_FLIP_LOT STREQUAL "U00")
-        set(_aminds_lot_name "r0546-bench-f")   # U00 is the F kernel itself, byte for byte: its name is F's
-    else()
-        string(TOLOWER "r0546-lot-${AMINDS_FLIP_LOT}" _aminds_lot_name)
-    endif()
-    if(NOT AMINDS_IMAGE_NAME STREQUAL _aminds_lot_name)                         # (22)
-        message(FATAL_ERROR "R0546: AMINDS_FLIP_LOT=${AMINDS_FLIP_LOT} with the image name ${AMINDS_IMAGE_NAME} is refused - the banner carries no lottery token (U00 must be F byte for byte), so the 13-character name says the variant. Type -DAMINDS_IMAGE_NAME=${_aminds_lot_name}.")
-    endif()
-endif()
 if(AMINDS_FLIP_CORE)
     # R0546 (ADR-0084 D8.1): AM_CORES_FLIP on every unit of a flip-core image (the worker, the cells, core 0's side under #ifdef); the
     # calibration image also AM_CORES_FLIP_CAL (D9.1). No OFF image defines either.
@@ -832,81 +733,8 @@ if(AMINDS_FLIP_CORE)
     if(AMINDS_FLIP_CUT)
         add_compile_definitions(AM_CORES_FLIP_CUT=1)
     endif()
-    # R0546 B1-HANG option A: the diagnostic kernels' definitions (smp_flip_ctx.h); refusals (21) above
-    if(AMINDS_FLIP_DIAG MATCHES "^(D1|D2|D4|D5|D6|D7|D9|DA|DR)$")
-        add_compile_definitions(AM_CORES_FLIP_DIAG_HG12=1)
-    endif()
-    if(AMINDS_FLIP_DIAG MATCHES "^(D2|D4|D5|D6|D7|D9|DA|DR)$")
-        add_compile_definitions(AM_CORES_FLIP_DIAG_PHI0=1)
-    endif()
-    if(AMINDS_FLIP_DIAG STREQUAL "D4")
-        add_compile_definitions(AM_CORES_FLIP_DIAG_TRACE=1)    # D4: the cut path's trace (main.c, am_fb_rpi4.c)
-    endif()
-    if(AMINDS_FLIP_DIAG STREQUAL "D5")
-        add_compile_definitions(AM_CORES_FLIP_DIAG_DIRECT=1)   # D5: ks_cut called directly by fb_on_frame
-    endif()
-    if(AMINDS_FLIP_DIAG STREQUAL "D6")
-        add_compile_definitions(AM_CORES_FLIP_DIAG_PACE=1)     # D6: D4's print cost as a busy-wait, no new data (flip_diag_pace.c, main.c)
-    endif()
-    if(AMINDS_FLIP_DIAG MATCHES "^(D7|DA|DR)$")
-        add_compile_definitions(AM_CORES_FLIP_DIAG_WATCH=1)    # D7: the breadcrumbs and core 3's watchdog (flip_diag_watch.c, main.c, am_fb_rpi4.c, guest.c, smp_entry.S)
-    endif()
-    if(AMINDS_FLIP_DIAG MATCHES "^(DA|DR)$")
-        add_compile_definitions(AM_CORES_FLIP_DIAG_HOOK=1)     # DA (D10), DR (D10r): the register reads' pc crumbs, the field trigger, the dump and the probes (flip_diag_watch.c, am_audio_rpi4.c, am_pwm_dma_rpi4.c, uart0.c, am_fb_rpi4.c, main.c)
-    endif()
-    if(AMINDS_FLIP_DIAG STREQUAL "DA")
-        add_compile_definitions(AM_CORES_FLIP_DIAG_HOOKALL=1)  # DA (D10): the hook path's other pc crumbs (main.c, am_fb_rpi4.c, am_audio_rpi4.c, am_pwm_dma_rpi4.c, kbd_input.c)
-    endif()
-    if(AMINDS_FLIP_DIAG STREQUAL "D9" OR AMINDS_FLIP_LOT MATCHES "^X")
-        add_compile_definitions(AM_CORES_FLIP_DIAG_NOHOOK=1)   # D9, and the lottery's X kernels (D9's change on F): the publication's clean without the wait hook (am_fb_rpi4.c)
-    endif()
 endif()
 message(STATUS "R0546 flip: ${AMINDS_FLIP_CORE}, cut: ${AMINDS_FLIP_CUT}, cal: ${AMINDS_FLIP_CAL}")
-if(AMINDS_FLIP_DIAG)
-    message(STATUS "R0546 flip diag: ${AMINDS_FLIP_DIAG} (a DIAGNOSTIC kernel of finding B1-HANG, not a product)")
-endif()
-# R0546 B1-HANG, the layout lottery (docs/gate4_lottery.md): THE PLACEMENT TABLE, one row "A:B:C:E" (bytes) per variant 00-15. Row 00 is F's own
-# placement. A and B are multiples of 16 (the alignment of every LTO partition's .text, so the code moves whole) with A mod 64 = 16 (nn mod 4) and
-# B mod 64 = 16 (nn div 4): the sixteen pairs of offsets within a 64-byte line once each; A up to 816 and A + B up to 1,168, under the 1,284 bytes
-# between F's last code and the vectors at 0x116000, so the vectors, .rodata and everything after stay where F has them. C = 4 (5 nn mod 16): the
-# sixteen 4-byte slots of g_clean_stride's 64-byte line once each. E = 4,096 ((nn mod 4 + nn div 4) mod 4): .bss, the stacks and g_machine at F's
-# page or 1-3 pages up (L1D/L2 set indices), a Latin square against the two code residues. A row's link script is generated from link.ld at
-# configure time (the anchors must each occur once, or the configure fails); link.ld itself is unchanged and every other image links it as before.
-set(_aminds_ld ${CMAKE_CURRENT_SOURCE_DIR}/link.ld)
-if(AMINDS_FLIP_LOT)
-    set(_aminds_lot_rows "0:0:0:0;464:192:20:4096;96:384:40:8192;560:128:60:12288;128:336:16:4096;592:80:36:8192;224:272:56:12288;688:16:12:0;256:224:32:8192;720:416:52:12288;352:160:8:0;816:352:28:4096;384:112:48:12288;16:304:4:0;480:48:24:4096;112:240:44:8192")
-    string(SUBSTRING "${AMINDS_FLIP_LOT}" 1 2 _aminds_lot_nn)
-    math(EXPR _aminds_lot_i "1${_aminds_lot_nn} - 100")
-    list(GET _aminds_lot_rows ${_aminds_lot_i} _aminds_lot_row)
-    string(REPLACE ":" ";" _aminds_lot_f "${_aminds_lot_row}")
-    list(GET _aminds_lot_f 0 _aminds_lot_a)
-    list(GET _aminds_lot_f 1 _aminds_lot_b)
-    list(GET _aminds_lot_f 2 _aminds_lot_c)
-    list(GET _aminds_lot_f 3 _aminds_lot_e)
-    file(READ ${CMAKE_CURRENT_SOURCE_DIR}/link.ld _aminds_lot_ld)
-    set(_aminds_lot_t0 "        *(.text) *(.text.*)\n")
-    set(_aminds_lot_t1 "        . += ${_aminds_lot_a};   /* R0546 lottery ${AMINDS_FLIP_LOT}: pad A, all code */\n        *.ltrans0.ltrans.o(.text)\n        . += ${_aminds_lot_b};   /* pad B: the machine against LTO partition 0 (the HAL glue) */\n        *(.text) *(.text.*)\n")
-    set(_aminds_lot_d0 "    .data      : { *(.data) *(.data.*) } :data\n")
-    set(_aminds_lot_d1 "    .data      : { . += ${_aminds_lot_c}; *(.data) *(.data.*) } :data   /* R0546 lottery ${AMINDS_FLIP_LOT}: pad C */\n    . += ${_aminds_lot_e};   /* pad E: .bss in whole pages */\n")
-    foreach(_aminds_lot_anchor _aminds_lot_t0 _aminds_lot_d0)
-        string(FIND "${_aminds_lot_ld}" "${${_aminds_lot_anchor}}" _aminds_lot_p0)
-        string(FIND "${_aminds_lot_ld}" "${${_aminds_lot_anchor}}" _aminds_lot_p1 REVERSE)
-        if(_aminds_lot_p0 EQUAL -1 OR NOT _aminds_lot_p0 EQUAL _aminds_lot_p1)
-            message(FATAL_ERROR "R0546: the layout lottery's anchor '${${_aminds_lot_anchor}}' is not in link.ld exactly once - the pads cannot be placed (docs/gate4_lottery.md).")
-        endif()
-    endforeach()
-    string(REPLACE "${_aminds_lot_t0}" "${_aminds_lot_t1}" _aminds_lot_ld "${_aminds_lot_ld}")
-    string(REPLACE "${_aminds_lot_d0}" "${_aminds_lot_d1}" _aminds_lot_ld "${_aminds_lot_ld}")
-    file(WRITE ${CMAKE_CURRENT_BINARY_DIR}/link_r0546_lot.ld.tmp "${_aminds_lot_ld}")
-    configure_file(${CMAKE_CURRENT_BINARY_DIR}/link_r0546_lot.ld.tmp ${CMAKE_CURRENT_BINARY_DIR}/link_r0546_lot.ld COPYONLY)
-    set(_aminds_ld ${CMAKE_CURRENT_BINARY_DIR}/link_r0546_lot.ld)
-    if(AMINDS_FLIP_LOT MATCHES "^X")
-        set(_aminds_lot_kind "a CANDIDATE-fix kernel (D9's change)")
-    else()
-        set(_aminds_lot_kind "a DIAGNOSTIC kernel (F's code)")
-    endif()
-    message(STATUS "R0546 flip lottery: ${AMINDS_FLIP_LOT} (pads A=${_aminds_lot_a} B=${_aminds_lot_b} C=${_aminds_lot_c} E=${_aminds_lot_e}; ${_aminds_ld}) - ${_aminds_lot_kind} of finding B1-HANG, not a product")
-endif()
 if(AMINDS_SMP_CORES)
     # R0542 (ADR-0081 D6.1, D3.2; ADR-0080 D5.3): AM_CORES on every unit (the machine is the cores machine, 5,060,736 bytes), and
     # -mno-outline-atomics on every compile and on the link line, so that no C11 atomic becomes a call to an __aarch64_* helper the -nostdlib
@@ -1084,27 +912,6 @@ if(AMINDS_SMP_CORES)
         # the linked ELF: tests/check_flip_worker.sh; the precedent of am_cores.c). The cores image already carries -mno-outline-atomics everywhere.
         target_sources(aminds_rpi4_boot PRIVATE smp_flip_worker.S smp_flip_ctx.c smp_flip_worker_main.c)
         set_source_files_properties(smp_flip_worker_main.c PROPERTIES COMPILE_OPTIONS "-fno-lto")
-        if(AMINDS_FLIP_DIAG STREQUAL "D6")
-            # R0546 B1-HANG, DIAGNOSTIC kernel D6 only: D4's print cost as a busy-wait, WITHOUT LTO, no data object (docs/gate4_diag3_kernels.md)
-            target_sources(aminds_rpi4_boot PRIVATE flip_diag_pace.c)
-            set_source_files_properties(flip_diag_pace.c PROPERTIES COMPILE_OPTIONS "-fno-lto")
-        endif()
-        if(AMINDS_FLIP_DIAG MATCHES "^(D7|DA|DR)$")
-            # R0546 B1-HANG, DIAGNOSTIC kernel D7 only: the recorder and core 3's watchdog, WITHOUT LTO and -Os, all of it in .text.boot (the gap
-            # before .text's 2,048-aligned start), no data object, no memset (docs/gate4_diag3_kernels.md) [DA, DR: the same unit with its D10 parts]
-            target_sources(aminds_rpi4_boot PRIVATE flip_diag_watch.c)
-            set_source_files_properties(flip_diag_watch.c PROPERTIES COMPILE_OPTIONS "-fno-lto;-Os;-fno-tree-loop-distribute-patterns")
-        endif()
-        if(AMINDS_FLIP_DIAG MATCHES "^(DA|DR)$")
-            # R0546 B1-HANG, DIAGNOSTIC kernels D10 (DA) and D10r (DR) only: THE LINK'S WPA PARTITION TARGET, so that D2's .data/.bss layout is kept
-            # (docs/gate4_diag5_kernels.md section 5, measured). GCC's balanced partitioner closes a partition beyond 9/8 of its target
-            # (lto-min-partition, 10,000 by default: 11,250); D10's crumbs put partition 0 at 11,336 estimated insns (D10r 11,297), past it, which
-            # moves am_sd_rpi4_set_wait_hook and fifteen .bss objects into the next partition (D8's shift). With a target of 10,775 the cut is
-            # 12,121, partition 0 keeps every function and every data object D2 gives it, in D2's order, and nm shows D2's data layout byte for
-            # byte; 10,700-10,875 all do (the build compares with D2), 10,775 is the middle. The other partitions are re-cut (14 in place of 15),
-            # which moves code and the order of some .rodata constants, not data. A diagnostic link option only; no other image carries it.
-            target_link_options(aminds_rpi4_boot PRIVATE "--param=lto-min-partition=10775")
-        endif()
     endif()
 endif()
 
@@ -1204,10 +1011,10 @@ endforeach()
 
 target_link_options(aminds_rpi4_boot PRIVATE
     -nostdlib
-    -T ${_aminds_ld}
+    -T ${CMAKE_CURRENT_SOURCE_DIR}/link.ld
 )
 set_target_properties(aminds_rpi4_boot PROPERTIES
-    LINK_DEPENDS ${_aminds_ld}
+    LINK_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/link.ld
 )
 
 add_custom_command(

@@ -29,3 +29,7 @@ src/hal/rpi4/am_audio_rpi4.c
 src/hal/rpi4/am_pwm_dma_rpi4.c
 src/hal/rpi4/kbd_input.c
 src/hal/rpi4/uart0.c
+# [R0546 Gate 5, the freeze (ADR-0084's note of 2026-10-31: the diagnostic options' removal is a freeze-time step): the nine files the two notes
+#  above add are, from the freeze's first commit, again the base's byte for byte (guest.c, kbd_input.c, uart0.c, am_audio_rpi4.c, am_pwm_dma_rpi4.c)
+#  or deleted (flip_diag_pace.[ch], flip_diag_watch.[ch]). Their lines are kept: flip_sitting_rule.py reads this list from the working tree, so the
+#  reading of sitting (b2) at 8ca283b1 stays reproducible.]

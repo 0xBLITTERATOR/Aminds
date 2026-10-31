@@ -149,7 +149,11 @@ R0546_DECLARED = {   # R0546 (ADR-0084 D16.2): rel path -> sha256 of releases/R0
     #  the input AMINDS_FLIP_LOT (U00-U15, X00-X15: the seventeenth deny term, refusals (22), the placement table and the generated link script,
     #  AM_CORES_FLIP_DIAG_NOHOOK for X, the -T line reading the script's path, link.ld's own path for every other image); the pin moves with it.
     #  Was 4df620a12528ca616e3a004bf185b5d83b40ff38d19f4bbde6e51638c4b7dd75.]
-    "src/hal/rpi4/CMakeLists.txt": "676bfccc392d4c942ad7ebe526100a7707fe30b35c030740b46cbe95be73aaed",
+    # [R0546 Gate 5, the freeze (ADR-0084 D8.5, D16.2; its note of 2026-10-31: the diagnostic options' removal is a freeze-time step), first
+    #  commit: AMINDS_FLIP_DIAG and AMINDS_FLIP_LOT removed with their refusals (21)-(22), terms sixteen and seventeen, definitions, units and
+    #  the lottery's link script; re-cut against 62c53946, the patch is part B's again, byte for byte (8f351d3e...); the pin moves with it.
+    #  Was 676bfccc392d4c942ad7ebe526100a7707fe30b35c030740b46cbe95be73aaed.]
+    "src/hal/rpi4/CMakeLists.txt": "8f351d3eb06914809ede2bc5f4f2b7ef42df24d8cc1b64250564585bb7a7d510",
 }
 
 

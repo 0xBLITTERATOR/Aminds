@@ -26,9 +26,6 @@
 #ifdef AM_CORES_FLIP
 #include "uart0.h"        /* R0546 (ADR-0084, RATIFIED by Francesco 2026-10-15, "R0546 A-Q1 sì a tutti i gruppi; A-Q4 b; A-Q5 b; A-Q6 b"), D3.3: the one WARNING flip-mbox line of the transport's guard */
 #endif
-#ifdef AM_CORES_FLIP_DIAG_WATCH
-#include "flip_diag_watch.h"   /* R0546 B1-HANG, DIAGNOSTIC kernel D7 only: the marker's breadcrumb */
-#endif
 
 #define MMIO32(addr) (*(volatile uint32_t *)(uintptr_t)(addr))
 
@@ -188,15 +185,9 @@ static void fb_clean_lines(uintptr_t addr, uintptr_t len)
         since_wait++;
         if (since_wait >= 1024u) {
             since_wait = 0u;
-#ifdef AM_CORES_FLIP_DIAG_HOOK
-            FDW_HPCV(p);   /* R0546 B1-HANG, DIAGNOSTIC kernel D10 only: the line address reached, before the wait hook */
-#endif
             if (g_wait_hook != NULL) {
                 g_wait_hook(g_wait_hook_ctx);
             }
-#ifdef AM_CORES_FLIP_DIAG_HOOK
-            FDW_HPC();     /* R0546 B1-HANG, D10: the hook returned */
-#endif
         }
     }
     __asm__ volatile("dsb sy" ::: "memory");
@@ -213,7 +204,7 @@ static void fb_clean_lines(uintptr_t addr, uintptr_t len)
  * access that never completes is not named: removing the hook from every framebuffer clean, in every image, is a later release's (level 2),
  * with an audio sitting.
  * Checked by releases/R0546_Flip_Core/tests/host/check_publish_clean.sh and run_publish_nohook_test.sh. (Gate 4's diagnostic kernel D9 built
- * this function under AM_CORES_FLIP_DIAG_NOHOOK; that macro now changes nothing.)
+ * this function under a diagnostic macro; the diagnostic options were removed at the freeze, R0546 Gate 5.)
  */
 static void fb_clean_lines_nohook(uintptr_t addr, uintptr_t len)
 {
@@ -889,30 +880,9 @@ static void fb_on_frame(void *ctx)
         fb->fc_rows_after_marker[fb->fc.d] = 0u;
     }
 #ifdef AM_CORES_FLIP_CUT
-#ifdef AM_CORES_FLIP_DIAG_DIRECT
-    /* R0546 B1-HANG, DIAGNOSTIC kernel D5 only: main.c's ks_cut called directly, with this function's own context (&g_fb, the one fc_start
-     * installs); fc_cut_hook and fc_cut_ctx are never read. ks_cut returns at once while the flip core is not started. */
-    if (fb != NULL) {
-        am_fc_diag_cut(fb);
-    }
-#else
     if (fb != NULL && fb->fc_cut_hook != NULL) {
-#ifdef AM_CORES_FLIP_DIAG_TRACE
-        /* R0546 B1-HANG, DIAGNOSTIC kernel D4 only: the two words read once, traced, then used for the call (main.c's trace) */
-        void (*h)(void *) = fb->fc_cut_hook;
-        void *x = fb->fc_cut_ctx;
-
-        am_fc_diag_tr_hook_in(h, x);
-        h(x);
-        am_fc_diag_tr_hook_out();
-#else
-#ifdef AM_CORES_FLIP_DIAG_WATCH
-        FDW_CRUMB(FDW_EV_MARK);   /* R0546 B1-HANG, DIAGNOSTIC kernel D7 only: the marker, before the call through the hook */
-#endif
         fb->fc_cut_hook(fb->fc_cut_ctx);
-#endif
     }
-#endif
 #endif
 #endif
 }
@@ -1232,14 +1202,6 @@ void am_fb_rpi4_fc_start(am_fb_rpi4_t *fb, uint32_t shown)
     }
     fb->fc_mix = 0u;
     fb->fc_on = 1;
-#ifdef AM_CORES_FLIP_DIAG_HOOK
-    /* R0546 B1-HANG, DIAGNOSTIC kernel D10 only: the addresses of the clean's words for core 3's dump, by address-of expressions only, before
-     * fc_start arms the recorder (am_fdw_arm's dmb orders them before the magic) */
-    FDW_W(FDW_STRIDEP_OFF, (uintptr_t)&g_clean_stride);
-    FDW_W(FDW_VIRTP_OFF, (uintptr_t)&g_fc_virt_req);
-    FDW_W(FDW_HOOKP_OFF, (uintptr_t)&g_wait_hook);
-    FDW_W(FDW_HOOKCP_OFF, (uintptr_t)&g_wait_hook_ctx);
-#endif
 }
 
 void am_fb_rpi4_fc_publish_closing(am_fb_rpi4_t *fb, fc_pub_t *P)

@@ -31,12 +31,6 @@
  */
 #include "am_audio_rpi4.h"
 #include <stddef.h>
-#ifdef AM_CORES_FLIP_DIAG_HOOK
-/* R0546 GATE 4 FINDING B1-HANG, DIAGNOSTIC kernels D10 and D10R only (-DAMINDS_FLIP_DIAG=D10|D10R; Francesco, 2026-10-17: "R0546: D10.";
- * releases/R0546_Flip_Core/docs/gate4_diag5_kernels.md): the wait hook's audio half - the crumbs around its PWM register reads (D10, D10R), and around its writes and the polled drain's entry and exit (D10) (flip_diag_watch.h). The recorder writes only its area outside .data/.bss and
- * calls nothing. Never a product. */
-#include "flip_diag_watch.h"
-#endif
 
 #define MMIO32(addr) (*(volatile uint32_t *)(uintptr_t)(addr))
 
@@ -220,24 +214,12 @@ static am_audio_rpi4_sample_t rs_take(am_audio_rpi4_t *dev)
 static void pwm_fifo_restart(void)
 {
     pwm_delay();
-#ifdef AM_CORES_FLIP_DIAG_HOOK
-    FDW_HPC();   /* R0546 B1-HANG, D10: before the PWM_CTL write (CLRF1) */
-#endif
     MMIO32(PWM_CTL) = PWM_CTL_CLRF1;
     pwm_delay();
-#ifdef AM_CORES_FLIP_DIAG_HOOK
-    FDW_HPC();   /* R0546 B1-HANG, D10: before the PWM_CTL write (the channels on) */
-#endif
     MMIO32(PWM_CTL) = PWM_CTL_PWEN1 | PWM_CTL_USEF1
                     | PWM_CTL_PWEN2 | PWM_CTL_USEF2;
     pwm_delay();
-#ifdef AM_CORES_FLIP_DIAG_HOOK
-    FDW_HPC();   /* R0546 B1-HANG, D10: before the PWM_STA write (BERR) */
-#endif
     MMIO32(PWM_STA) = PWM_STA_BERR;
-#ifdef AM_CORES_FLIP_DIAG_HOOK
-    FDW_HPC();   /* R0546 B1-HANG, D10: pwm_fifo_restart done */
-#endif
 }
 
 /* ---- R0454: what the chain asks this device (am_pwm_dma_source_t) ---- */
@@ -498,11 +480,7 @@ static void dma_produce(am_audio_rpi4_t *dev)
         dev->max_drain_gap = now - dev->last_drain_t;
     }
     dev->last_drain_t = now;
-#ifdef AM_CORES_FLIP_DIAG_HOOK
-    sta = FDW_RD32(PWM_STA);   /* R0546 B1-HANG, D10/D10R: the same read, its site before and its value after */
-#else
     sta = MMIO32(PWM_STA);
-#endif
     if ((sta & PWM_STA_EMPT1) != 0u) {
         dev->fifo_empty_drains++;
     }
@@ -529,16 +507,8 @@ void am_audio_rpi4_drain(am_audio_rpi4_t *dev)
     {
         /* R0447 boot 10 - the starvation instrument (see the header). */
         uint64_t now;
-#ifdef AM_CORES_FLIP_DIAG_HOOK
-        FDW_HPC();   /* R0546 B1-HANG, D10: the polled drain entered */
-#endif
         __asm__ volatile("mrs %0, cntpct_el0" : "=r"(now));
-#ifdef AM_CORES_FLIP_DIAG_HOOK
-        if ((FDW_RD32(PWM_STA) & PWM_STA_EMPT1) != 0u) {   /* R0546 B1-HANG, D10/D10R */
-#else
         if ((MMIO32(PWM_STA) & PWM_STA_EMPT1) != 0u) {
-#endif
-
             dev->fifo_empty_drains++;
         }
         if (dev->last_drain_t != 0u && (now - dev->last_drain_t) > dev->max_drain_gap) {
@@ -552,11 +522,7 @@ void am_audio_rpi4_drain(am_audio_rpi4_t *dev)
      * output, 1.02 consumes 2 % more (the ring drains), 0.98 fewer (it
      * fills). The rate correction is therefore continuous - a slightly
      * stretched or squeezed waveform, never a dropped or repeated sample. */
-#ifdef AM_CORES_FLIP_DIAG_HOOK
-    while ((FDW_RD32(PWM_STA) & PWM_STA_FULL1) == 0u) {   /* R0546 B1-HANG, D10/D10R */
-#else
     while ((MMIO32(PWM_STA) & PWM_STA_FULL1) == 0u) {
-#endif
         am_audio_rpi4_sample_t s;
 
         if (dev->tail == dev->head) {
@@ -565,16 +531,8 @@ void am_audio_rpi4_drain(am_audio_rpi4_t *dev)
         } else {
             s = rs_take(dev);   /* R0454: the same R0447 arithmetic, moved into rs_take */
         }
-#ifdef AM_CORES_FLIP_DIAG_HOOK
-        FDW_HPC();   /* R0546 B1-HANG, D10: before the PWM_FIF1 write */
-#endif
         MMIO32(PWM_FIF1) = sample_to_pwm(s.right);
-#ifdef AM_CORES_FLIP_DIAG_HOOK
-        if ((FDW_RD32(PWM_STA) & PWM_STA_FULL1) != 0u) {   /* R0546 B1-HANG, D10/D10R */
-#else
         if ((MMIO32(PWM_STA) & PWM_STA_FULL1) != 0u) {
-#endif
-
             /* R0447 diagnostic: the FIFO filled between the two words of a
              * pair. The channels take FIFO words alternately, so from here
              * the words land in the wrong channel until the count realigns -
@@ -583,17 +541,11 @@ void am_audio_rpi4_drain(am_audio_rpi4_t *dev)
             dev->half_pairs++;
             break;
         }
-#ifdef AM_CORES_FLIP_DIAG_HOOK
-        FDW_HPC();   /* R0546 B1-HANG, D10: before the PWM_FIF1 write */
-#endif
         MMIO32(PWM_FIF1) = sample_to_pwm(s.left);
         if (dev->tail == dev->head) {
             break;
         }
     }
-#ifdef AM_CORES_FLIP_DIAG_HOOK
-    FDW_HPC();   /* R0546 B1-HANG, D10: the polled drain returns */
-#endif
 }
 
 /* R0447 diagnostic: read-and-clear the PWM error/gap flags (GAPO1/2, WERR,

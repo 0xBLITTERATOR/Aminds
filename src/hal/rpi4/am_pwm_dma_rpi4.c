@@ -10,12 +10,6 @@
  */
 #include "am_pwm_dma_rpi4.h"
 #include <stddef.h>
-#ifdef AM_CORES_FLIP_DIAG_HOOK
-/* R0546 GATE 4 FINDING B1-HANG, DIAGNOSTIC kernels D10 and D10R only (-DAMINDS_FLIP_DIAG=D10|D10R; Francesco, 2026-10-17: "R0546: D10.";
- * releases/R0546_Flip_Core/docs/gate4_diag5_kernels.md): the chain's crumbs - around every DMA register read of the producer's path (D10, D10R), and the append, the cache cleans, the barriers, the fallback and its register writes (D10) (flip_diag_watch.h). The recorder writes only its area outside .data/.bss and
- * calls nothing. Never a product. */
-#include "flip_diag_watch.h"
-#endif
 
 /* =====================================================================
  * PART 1 - THE CHAIN LOGIC. No MMIO, no asm: the engine and the memory
@@ -343,14 +337,8 @@ static void append_segment(am_pwm_dma_chain_t *ch, uint32_t k,
     uint32_t last = 2u * ch->spairs - 2u;
     uint32_t th = hold_index(ch->tail);
 
-#ifdef AM_CORES_FLIP_DIAG_HOOK
-    FDW_HPCV(k);   /* R0546 B1-HANG, D10: an append, its slot, before the source's fill (dma_fill) */
-#endif
     /* 1. Publish. */
     src->fill(src->ctx, words, ch->spairs);
-#ifdef AM_CORES_FLIP_DIAG_HOOK
-    FDW_HPC();     /* R0546 B1-HANG, D10: the fill returned */
-#endif
     fill_hold(h, words[last], words[last + 1u]);
     write_cb(ck, AM_PWM_DMA_BUS(words), ch->spairs * 8u,
              cb_bus(ch, AM_PWM_DMA_CB_H(k)));
@@ -386,9 +374,6 @@ static void append_segment(am_pwm_dma_chain_t *ch, uint32_t k,
     ch->tail = (int)k;
     ch->seq[k] = ch->next_seq++;
     ch->cnt.appends++;
-#ifdef AM_CORES_FLIP_DIAG_HOOK
-    FDW_HPC();     /* R0546 B1-HANG, D10: the append's end */
-#endif
 }
 
 void am_pwm_dma_service(am_pwm_dma_chain_t *ch, const am_pwm_dma_source_t *src,
@@ -724,33 +709,20 @@ static void pwm_space(void)
 static uint32_t mmio_conblk_ad(void *ctx)
 {
     (void)ctx;
-#ifdef AM_CORES_FLIP_DIAG_HOOK
-    return FDW_RD32(ch_reg(DMA_CONBLK_AD));   /* R0546 B1-HANG, D10/D10R: the same read, its site before and its value after */
-#else
     return MMIO32(ch_reg(DMA_CONBLK_AD));
-#endif
 }
 
 static uint32_t mmio_txfr_len(void *ctx)
 {
     (void)ctx;
-#ifdef AM_CORES_FLIP_DIAG_HOOK
-    return FDW_RD32(ch_reg(DMA_TXFR_LEN))   /* R0546 B1-HANG, D10/D10R */
-           & (g_chain.lite ? DMA_TXFR_MASK_LITE : DMA_TXFR_MASK_FULL);
-#else
     return MMIO32(ch_reg(DMA_TXFR_LEN))
            & (g_chain.lite ? DMA_TXFR_MASK_LITE : DMA_TXFR_MASK_FULL);
-#endif
 }
 
 static uint32_t mmio_cs(void *ctx)
 {
     (void)ctx;
-#ifdef AM_CORES_FLIP_DIAG_HOOK
-    return FDW_RD32(ch_reg(DMA_CS));   /* R0546 B1-HANG, D10/D10R */
-#else
     return MMIO32(ch_reg(DMA_CS));
-#endif
 }
 
 static uint64_t mmio_now(void *ctx)
@@ -768,44 +740,24 @@ static void mmio_clean(void *ctx, const void *p, uint32_t bytes)
     uintptr_t end = (uintptr_t)p + bytes;
 
     (void)ctx;
-#ifdef AM_CORES_FLIP_DIAG_HOOK
-    FDW_HPCV(a);   /* R0546 B1-HANG, D10: a cache clean (control block, segment or hold), its first line */
-#endif
     for (; a < end; a += 64u) {
         __asm__ volatile("dc cvac, %0" :: "r"(a) : "memory");
     }
-#ifdef AM_CORES_FLIP_DIAG_HOOK
-    FDW_HPC();     /* R0546 B1-HANG, D10: the clean issued */
-#endif
 }
 
 static void mmio_barrier(void *ctx)
 {
     (void)ctx;
-#ifdef AM_CORES_FLIP_DIAG_HOOK
-    FDW_HPC();     /* R0546 B1-HANG, D10: before the barrier (the publication's or the link's dsb sy) */
-#endif
     __asm__ volatile("dsb sy" ::: "memory");
-#ifdef AM_CORES_FLIP_DIAG_HOOK
-    FDW_HPC();     /* R0546 B1-HANG, D10: the barrier completed */
-#endif
 }
 
 static void dma_reset_channel(void)
 {
     uint32_t i;
 
-#ifdef AM_CORES_FLIP_DIAG_HOOK
-    FDW_HPC();     /* R0546 B1-HANG, D10: before the CS write (RESET) */
-#endif
     MMIO32(ch_reg(DMA_CS)) = AM_PWM_DMA_CS_RESET;
     for (i = 0u; i < DMA_RESET_SPINS; i++) {
-#ifdef AM_CORES_FLIP_DIAG_HOOK
-        if ((FDW_RD32(ch_reg(DMA_CS)) & AM_PWM_DMA_CS_ACTIVE) == 0u) {   /* R0546 B1-HANG, D10/D10R */
-#else
         if ((MMIO32(ch_reg(DMA_CS)) & AM_PWM_DMA_CS_ACTIVE) == 0u) {
-#endif
-
             break;
         }
     }
@@ -856,19 +808,11 @@ static void mmio_quiesce(void *ctx)
 
     (void)ctx;
     __asm__ volatile("dsb sy" ::: "memory");
-#ifdef AM_CORES_FLIP_DIAG_HOOK
-    FDW_HPC();     /* R0546 B1-HANG, D10: the quiesce entered, before the PWM_DMAC write (ENAB off) */
-#endif
     MMIO32(PWM_DMAC) = PWM_DMAC_THRESHOLDS;
     deadline = timer_now() + timer_hz() / QUIESCE_WAIT_DIVISOR;
     for (;;) {
-#ifdef AM_CORES_FLIP_DIAG_HOOK
-        uint32_t cs = FDW_RD32(ch_reg(DMA_CS));        /* R0546 B1-HANG, D10/D10R */
-        uint32_t dbg = FDW_RD32(ch_reg(DMA_DEBUG));    /* R0546 B1-HANG, D10/D10R */
-#else
         uint32_t cs = MMIO32(ch_reg(DMA_CS));
         uint32_t dbg = MMIO32(ch_reg(DMA_DEBUG));
-#endif
 
         if ((cs & AM_PWM_DMA_CS_DREQ_STOPS_DMA) != 0u
                 && DMA_DEBUG_OUTSTANDING(dbg) == 0u) {
@@ -882,9 +826,6 @@ static void mmio_quiesce(void *ctx)
     dma_reset_channel();
     pwm_space();
     __asm__ volatile("dsb sy" ::: "memory");
-#ifdef AM_CORES_FLIP_DIAG_HOOK
-    FDW_HPC();     /* R0546 B1-HANG, D10: the quiesce done */
-#endif
 }
 
 static const am_pwm_dma_port_t g_mmio_port = {

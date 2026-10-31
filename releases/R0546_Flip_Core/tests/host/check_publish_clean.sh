@@ -6,6 +6,8 @@
 # macro is resolved against the view's macro set by a fail-closed evaluator (check_flip_mbox.sh's: #ifdef/#ifndef/#if/#elif/#else, defined(),
 # !, &&, ||, parentheses; anything else dies); every other line is kept. The diagnostic macros (AM_CORES_FLIP_DIAG_*) are undefined in every
 # view: the views are the product's.
+# [R0546 Gate 5, the freeze: the diagnostic macros and their code are removed from the tree (ADR-0084's note of 2026-10-31); the P3 mutant's
+#  anchor, which named D10's crumb after the hook call, is anchored on the loop's own text instead. The rows are unchanged.]
 #   F    AM_CORES, AM_CORES_FLIP, AM_CORES_FLIP_CUT   - the flip core with the cut (the F image, the default flip of the freeze)
 #   M    AM_CORES, AM_CORES_FLIP                      - the flip core without the cut (G, M)
 #   CAL  AM_CORES_FLIP, AM_CORES_FLIP_CAL             - the calibration image
@@ -170,8 +172,8 @@ if SELF:
         ("the publication calls fb_clean_lines again", "P1", lambda p: edit(p, "        fb_clean_lines_nohook((uintptr_t)fb->base   /* R0546 part C", "        fb_clean_lines((uintptr_t)fb->base   /* R0546 part C")),
         ("a hook call planted in the no-hook loop", "P2", lambda p: edit(p, NOHOOK_LOOP, NOHOOK_LOOP.replace("\"memory\");\n    }\n", "\"memory\");\n        if (g_wait_hook != NULL) {\n            g_wait_hook(g_wait_hook_ctx);\n        }\n    }\n", 1))),
         ("a call to fb_clean_lines planted in the no-hook loop", "P2", lambda p: edit(p, NOHOOK_LOOP, NOHOOK_LOOP.replace("\"memory\");\n    }\n", "\"memory\");\n        fb_clean_lines(p, 0u);\n    }\n", 1))),
-        ("fb_clean_lines loses its hook call", "P3", lambda p: edit(p, "            if (g_wait_hook != NULL) {\n                g_wait_hook(g_wait_hook_ctx);\n            }\n#ifdef AM_CORES_FLIP_DIAG_HOOK\n            FDW_HPC();",
-                                                                 "            (void)0;\n#ifdef AM_CORES_FLIP_DIAG_HOOK\n            FDW_HPC();")),
+        ("fb_clean_lines loses its hook call", "P3", lambda p: edit(p, "            since_wait = 0u;\n            if (g_wait_hook != NULL) {\n                g_wait_hook(g_wait_hook_ctx);\n            }\n        }",
+                                                                 "            since_wait = 0u;\n            (void)0;\n        }")),   # [R0546 Gate 5: anchored without D10's crumbs, removed at the freeze]
         ("am_fb_rpi4_init's clean switched to the no-hook clean", "P4", lambda p: edit(p, "        fb_clean_lines((uintptr_t)fb->base, zero_len);", "        fb_clean_lines_nohook((uintptr_t)fb->base, zero_len);")),
         ("am_fb_rpi4_flip's clean switched to the no-hook clean", "P4", lambda p: edit(p, "    fb_clean_lines((uintptr_t)fb->base + back_off,", "    fb_clean_lines_nohook((uintptr_t)fb->base + back_off,")),
         ("the guard widened from AM_CORES_FLIP_CUT to AM_CORES_FLIP", "P5", lambda p: (edit(p, "#ifdef AM_CORES_FLIP_CUT\n/*\n * R0546 Gate 3 part C", "#ifdef AM_CORES_FLIP\n/*\n * R0546 Gate 3 part C"),

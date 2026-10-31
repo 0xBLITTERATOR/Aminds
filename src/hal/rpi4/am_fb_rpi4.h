@@ -335,15 +335,6 @@ void am_fb_rpi4_fc_publish_closing(am_fb_rpi4_t *fb, fc_pub_t *P);
  */
 #ifdef AM_CORES_FLIP_CUT
 void am_fb_rpi4_set_cut_hook(am_fb_rpi4_t *fb, void (*fn)(void *), void *ctx);
-/* R0546 Gate 4 finding B1-HANG, option A: the DIAGNOSTIC kernels' entry points in main.c, never a product (-DAMINDS_FLIP_DIAG=D4 / D5 only):
- * D4's trace around the call through the hook, and D5's direct call of ks_cut (releases/R0546_Flip_Core/docs/gate4_diag2_kernels.md) */
-#ifdef AM_CORES_FLIP_DIAG_TRACE
-void am_fc_diag_tr_hook_in(void (*h)(void *), void *x);
-void am_fc_diag_tr_hook_out(void);
-#endif
-#ifdef AM_CORES_FLIP_DIAG_DIRECT
-void am_fc_diag_cut(void *ctx);
-#endif
 #endif
 #endif
 
