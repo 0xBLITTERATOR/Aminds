@@ -1,0 +1,91 @@
+## base
+load   192- 1279 (1087 fields) tracks  61  cyl 0/0 .. 29/1
+load  1583- 1743 ( 160 fields) tracks  11  cyl 30/0 .. 35/0
+load  1944- 2076 ( 132 fields) tracks   8  cyl 35/1 .. 39/0
+load  2382- 2479 (  97 fields) tracks   6  cyl 39/1 .. 42/0
+load  2859- 2904 (  45 fields) tracks   3  cyl 42/1 .. 43/1
+load  3141- 3596 ( 455 fields) tracks  18  cyl 45/1 .. 54/0
+load  4164- 4273 ( 109 fields) tracks   5  cyl 54/1 .. 56/1
+load  4660- 4874 ( 214 fields) tracks  13  cyl 57/0 .. 63/0
+load  5417- 5540 ( 123 fields) tracks   7  cyl 63/1 .. 66/1
+load  6137- 6229 (  92 fields) tracks   5  cyl 67/0 .. 69/0
+load  7759- 7910 ( 151 fields) tracks   7  cyl 69/1 .. 72/1
+load  8857- 9006 ( 149 fields) tracks   8  cyl 73/0 .. 76/1
+load  9668- 9801 ( 133 fields) tracks   6  cyl 77/0 .. 79/1
+load 10184-10223 (  39 fields) tracks   2  cyl 44/0 .. 44/1
+## r1
+load   192- 1229 (1037 fields) tracks  61  cyl 0/0 .. 29/1
+load  1533- 1693 ( 160 fields) tracks  11  cyl 30/0 .. 35/0
+load  1894- 2026 ( 132 fields) tracks   8  cyl 35/1 .. 39/0
+load  2331- 2425 (  94 fields) tracks   6  cyl 39/1 .. 42/0
+load  2808- 2850 (  42 fields) tracks   3  cyl 42/1 .. 43/1
+load  3070- 3361 ( 291 fields) tracks  17  cyl 45/1 .. 53/1
+load  3531- 3545 (  14 fields) tracks   1  cyl 54/0 .. 54/0
+load  4005- 4097 (  92 fields) tracks   5  cyl 54/1 .. 56/1
+load  4500- 4704 ( 204 fields) tracks  13  cyl 57/0 .. 63/0
+load  5257- 5376 ( 119 fields) tracks   7  cyl 63/1 .. 66/1
+load  5976- 6065 (  89 fields) tracks   5  cyl 67/0 .. 69/0
+load  7597- 7734 ( 137 fields) tracks   7  cyl 69/1 .. 72/1
+load  8638- 8785 ( 147 fields) tracks   8  cyl 73/0 .. 76/1
+load  9462- 9586 ( 124 fields) tracks   6  cyl 77/0 .. 79/1
+load  9898- 9935 (  37 fields) tracks   2  cyl 44/0 .. 44/1
+## drv101
+load   192- 1196 (1004 fields) tracks  61  cyl 0/0 .. 29/1
+load  1500- 1643 ( 143 fields) tracks  11  cyl 30/0 .. 35/0
+load  1843- 1967 ( 124 fields) tracks   8  cyl 35/1 .. 39/0
+load  2273- 2362 (  89 fields) tracks   6  cyl 39/1 .. 42/0
+load  2750- 2788 (  38 fields) tracks   3  cyl 42/1 .. 43/1
+load  3032- 3486 ( 454 fields) tracks  18  cyl 45/1 .. 54/0
+load  4055- 4155 ( 100 fields) tracks   5  cyl 54/1 .. 56/1
+load  4551- 4744 ( 193 fields) tracks  13  cyl 57/0 .. 63/0
+load  5308- 5424 ( 116 fields) tracks   7  cyl 63/1 .. 66/1
+load  6028- 6116 (  88 fields) tracks   5  cyl 67/0 .. 69/0
+load  7650- 7793 ( 143 fields) tracks   7  cyl 69/1 .. 72/1
+load  8748- 8880 ( 132 fields) tracks   8  cyl 73/0 .. 76/1
+load  9559- 9685 ( 126 fields) tracks   6  cyl 77/0 .. 79/1
+load 10071-10105 (  34 fields) tracks   2  cyl 44/0 .. 44/1
+## drv110
+load   192- 1268 (1076 fields) tracks  61  cyl 0/0 .. 29/1
+load  1572- 1732 ( 160 fields) tracks  11  cyl 30/0 .. 35/0
+load  1933- 2065 ( 132 fields) tracks   8  cyl 35/1 .. 39/0
+load  2372- 2469 (  97 fields) tracks   6  cyl 39/1 .. 42/0
+load  2849- 2890 (  41 fields) tracks   3  cyl 42/1 .. 43/1
+load  3131- 3585 ( 454 fields) tracks  18  cyl 45/1 .. 54/0
+load  4154- 4253 (  99 fields) tracks   5  cyl 54/1 .. 56/1
+load  4650- 4862 ( 212 fields) tracks  13  cyl 57/0 .. 63/0
+load  5407- 5530 ( 123 fields) tracks   7  cyl 63/1 .. 66/1
+load  6127- 6218 (  91 fields) tracks   5  cyl 67/0 .. 69/0
+load  7749- 7900 ( 151 fields) tracks   7  cyl 69/1 .. 72/1
+load  8847- 8996 ( 149 fields) tracks   8  cyl 73/0 .. 76/1
+load  9658- 9792 ( 134 fields) tracks   6  cyl 77/0 .. 79/1
+load 10174-10213 (  39 fields) tracks   2  cyl 44/0 .. 44/1
+
+## main-loop code segments (base | rule 1), field ranges and top PC page
+    0-   56   57  00000	    0-   56   57  00000
+   57-  104   48  fc0000	   57-  104   48  fc0000
+  111-  163   53  fc3000	  111-  163   53  fc3000
+  166-  203   38  fc0000	  166-  203   38  fc0000
+  206-  234   29  00000	  206-  234   29  00000
+  235- 1280 1046  3f000	  235- 1231  997  3f000
+ 1281- 1744  464  52000	 1232- 1694  463  52000
+ 1745- 1814   70  3e000	 1695- 1764   70  3e000
+ 1815- 1842   28  52000	 1765- 1792   28  52000
+ 1843- 2219  377  3e000	 1793- 2169  377  3e000
+ 2220- 2482  263  50000	 2170- 2427  258  50000
+ 2483- 2719  237  40000	 2428- 2609  182  40000
+ 2720- 2858  139  50000	 2610- 2807  198  50000
+ 2859- 3008  150  40000	 2808- 2957  150  40000
+ 3009- 3578  570  45000	 2958- 3527  570  45000
+ 3586- 4156  571  50000	 3531- 3998  468  50000
+ 4171- 4513  343  40000	 3999- 4354  356  40000
+ 4516- 4582   67  45000	 4357- 4422   66  45000
+ 4583- 4657   75  50000	 4423- 4498   76  50000
+ 4658- 5414  757  45000	 4499- 5253  755  45000
+ 5415- 6130  716  50000	 5254- 5970  717  50000
+ 6131- 7754 1624  40000	 5971- 7593 1623  40000
+ 7759- 8606  848  4c000	 7598- 8412  815  4c000
+ 8656- 9662 1007  40000	 8413- 9457 1045  40000
+ 9668-10240  573  4f000	 9462- 9946  485  4f000
+10241-10615  375  40000	 9947-10253  307  40000
+10616-11051  436  4f000	10254-10845  592  4f000
+11054-12799 1746  40000	10848-12799 1952  40000
