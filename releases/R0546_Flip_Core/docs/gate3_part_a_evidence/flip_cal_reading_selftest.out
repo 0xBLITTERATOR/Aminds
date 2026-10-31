@@ -1,0 +1,21 @@
+  [PASS] selftest o1_clean: rc 0 (want 0), 'OUTCOME O1'; the committed case matches; the second reader agrees to the digit
+  [PASS] selftest o1_narrow_j: rc 0 (want 0), 'OUTCOME O1'; the committed case matches; the second reader agrees to the digit
+  [PASS] selftest o1_steep: rc 0 (want 0), 'OUTCOME O1'; the committed case matches; the second reader agrees to the digit
+  [PASS] selftest o2_latched: rc 0 (want 0), 'OUTCOME O2'; the committed case matches; the second reader agrees to the digit
+  [PASS] selftest o2_wrap: rc 0 (want 0), 'OUTCOME O2'; the committed case matches; the second reader agrees to the digit
+  [PASS] selftest o1_partly_explained: rc 4 (want 4), 'explained/read=36/41'; the committed case matches; the second reader agrees to the digit
+  [PASS] selftest o1_too_few_read: rc 4 (want 4), 'OUTCOME unclassified'; the committed case matches; the second reader agrees to the digit
+  [PASS] selftest unclassified_blurred_o1: rc 4 (want 4), 'OUTCOME unclassified'; the committed case matches; the second reader agrees to the digit
+  [PASS] selftest s4_second_sitting: rc 3 (want 3), 'stops: S4'; the committed case matches; the second reader agrees to the digit
+  [PASS] selftest s1_four_buffers: rc 3 (want 3), 'stops: S1'; the committed case matches; the second reader agrees to the digit
+  [PASS] selftest s1_echo_refused: rc 3 (want 3), 'stops: S1'; the committed case matches; the second reader agrees to the digit
+  [PASS] selftest s2_anchor_refused: rc 3 (want 3), 'S2'; the committed case matches; the second reader agrees to the digit
+  [PASS] selftest s2_hrt_large: rc 3 (want 3), 'S2'; the committed case matches; the second reader agrees to the digit
+  [PASS] selftest s3_o1_no_budget: rc 3 (want 3), 'S3'; the committed case matches; the second reader agrees to the digit
+  [PASS] selftest invalid_throttled: rc 4 (want 4), 'INVALID (VA2)'; the committed case matches; the second reader agrees to the digit
+  [PASS] selftest invalid_no_table: rc 4 (want 4), 'INVALID (VA1)'; the committed case matches; the second reader agrees to the digit
+  [PASS] selftest invalid_unreadable: rc 4 (want 4), 'VA3'; the committed case matches; the second reader agrees to the digit
+  [PASS] selftest firmware_not_same: rc 4 (want 4), 'INVALID (VA1)'; the committed case matches; the second reader agrees to the digit
+  [PASS] selftest seen_five: rc 0 (want 0), 'N_max = 5'; the committed case matches; the second reader agrees to the digit
+  [PASS] selftest measure: rc 0, the finale and the whole run printed; the committed case matches; the second reader agrees
+flip_cal_reading selftest: every case as declared, both readers agreeing

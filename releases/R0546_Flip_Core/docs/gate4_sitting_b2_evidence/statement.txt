@@ -1,0 +1,13 @@
+# R0546 sitting (b2), 2026-10-31. Keys mapped one-to-one from Francesco's own words (each recorded verbatim in r0546_b2_statement_words.txt, quoted below).
+# sota: "sparito" (after "State of art il tearing è trascurabile, si oresetna solo in altro tra t=55s e T=65s.")
+# capricorn: "sparito" (after "il \"come prima\" si riferisce alle lineette accanto al nastro" - R-CAPRI-LINE, drawn by the machine - and "il tearing con il kernel8-r0546-c5-s-capricorn.img  è peggio di kernel8-r0546-c2-f-capricorn.img")
+# wb13: "workbench il tearing è sparito" (after "worckbench non ha mai presentato tearing, com eprima")
+# picture/sound: "i mmagine e suono come al solito: sì"; Workbench sharpness: "la nitidezza tra F ed S è identica"
+# stutter: "scatti o lampi: no"; lag: "immagine in ritardo: no"; firmware: "firmware ancora quello del 6 ottobre: sì."
+sota_tearing: gone
+capricorn_tearing: gone
+wb13_tearing: gone
+picture_sound_usual_apart_from_tearing: yes
+stutter_or_flashing_seen: no
+lag_noticed: no
+firmware_same: yes

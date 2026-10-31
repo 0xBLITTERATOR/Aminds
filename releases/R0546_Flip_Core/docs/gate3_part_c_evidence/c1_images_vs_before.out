@@ -1,0 +1,12 @@
+# R0546 Gate 3 part C: what the fix alone (C1, cccd1de1, A-1's numbers still in force) changes in the images - cmp of kernel8.img and ELF
+# 1. F (State of the Art) at cccd1de1 against the lottery's X00 kernel (d7c99960/2adf46ba, F + D9's change at row 00), X00's 13-character name r0546-lot-x00 replaced by r0546-bench-f (same length) on X00's side:
+  kernel8.img: X00 sha256 d3146903ed866a8d..., name occurrences 1; F@cccd1de1 sha256 fea6ab4a71e86486...; after the name replacement: IDENTICAL; raw cmp -l differing bytes: 7
+  aminds_rpi4_boot.elf: X00 sha256 5d01775b05e71181..., name occurrences 1; F@cccd1de1 sha256 5422b86fbc1e1cb2...; after the name replacement: IDENTICAL; raw cmp -l differing bytes: 7
+# 2. the images without the cut, at cccd1de1 against the tree before part C (14cceab0 for cal and G, part B's table; efa09f56 for M, built here):
+  cal build-r0546-cal kernel8 8b1a25e2b54b67aa3d12bc80a434b32771f356b8d6a42d874c075c0a114515f7 elf facb910e66949f6f130fa120a131e5bcbf339dd0a199e189bec87ab545896b3c
+  part B (14cceab0): cal 8b1a25e2b54b67aa3d12bc80a434b32771f356b8d6a42d874c075c0a114515f7 (the B3 rebuild, D-B3); G d1ca7990e38b186463d046226f8b998eb6ee152f9d1b9afe66d141fa80ab182f (tests/target/bench_images_r0546.txt at 14cceab0)
+  G build-r0546-g-sota @cccd1de1 kernel8 d1ca7990e38b186463d046226f8b998eb6ee152f9d1b9afe66d141fa80ab182f elf 25149bc2b43d562b868b54c8404562ecf548992cdedcd2a61d0b853e3f2cb55e -> EQUAL to part B's G
+  cal @cccd1de1 -> EQUAL to part B's cal
+  M build-r0546-m-sota @cccd1de1 kernel8 9fb7d93ab9928985198443d64c838f2b7df4578e704dcc75cfc2e05360bbd572 elf 2737daffb9c545fcff2d487c6796bd85f116fbbee09540d065720d0aee47388f
+  M build-r0546-m-sota @efa09f56 kernel8 9fb7d93ab9928985198443d64c838f2b7df4578e704dcc75cfc2e05360bbd572 elf 2737daffb9c545fcff2d487c6796bd85f116fbbee09540d065720d0aee47388f
+  M: kernel8.img and ELF EQUAL

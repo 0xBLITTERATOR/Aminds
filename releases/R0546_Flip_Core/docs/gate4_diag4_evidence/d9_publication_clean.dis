@@ -1,0 +1,10 @@
+   83b18:	dsb	sy
+   83b1c:	cmp	x0, x2
+   83b20:	b.cs	83b3c <am_fb_rpi4_fc_publish_closing.constprop.0+0xac>  // b.hs, b.nlast
+   83b24:	nop
+   83b28:	dc	cvac, x0
+   83b2c:	ldr	w1, [x3, #3252]
+   83b30:	add	x0, x0, x1
+   83b34:	cmp	x2, x0
+   83b38:	b.hi	83b28 <am_fb_rpi4_fc_publish_closing.constprop.0+0x98>  // b.pmore
+   83b3c:	dsb	sy

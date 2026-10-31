@@ -44,3 +44,12 @@ Ratified by Francesco on **2026-10-15** with the words **"R0546 A-Q1 sì a tutti
 **It is a ratification of the text, not of any code, measurement or photograph.** The worker, its checker, the cells, the cut, the instrument, the two images, the run sheets and the numbers sitting (a) sets are Gate 3's; the sittings are his alone.
 
 **Where it was applied** (the ratification commit): `docs/adr/0084-flip-core.md` (created); dated notes in `docs/adr/0052`, `0058`, `0059`, `0072`, `0074`, `0075`, `0079`, `0081`, `0082`, `0083`; `docs/adr_0084.md` (banner); this file; the Release Document; the ledger row and register rows of `COMPONENTS_ON_CORES_MILESTONE_STATE.md`; `CLAUDE.md` item 1; the pins of `docs/sources/verify_quotes.sh` and `verify_quotes_gate1.sh`. Frozen release test files are not edited; Gate 3 amends assertions where they live.
+
+## Gates 4-5: sitting (b2) read and the freeze (2026-10-31, Opus 5.5)
+
+**Gate 4.** Sitting (b2) (`docs/gate4_sitting_b2.md`) read **D12.4 row 10, PASS** by `flip_sitting_rule.py` and its Perl second reader, `lag_noticed: no`; his statement: tearing "sparito" on the three titles, picture and sound as usual, no stutter, firmware the same.
+
+**Gate 5.** ADR-0084's Register disposes of the rows as written, so no ADR text is edited at the freeze: **R0510 / R0510-B** closes (a pass); **C-PRES-MIX** closes (the cut ships); R-VS-DORMANT stands for the closure audit; R-FLIP-LATENCY, R-FLIP-CADENCE, R-FLIP-POWER not fired; R-ACC-REPEAT and R-ORACLE-MINUTE executed by (b2). **D8.5 executed:** the diagnostic options removed (`f17adfc2`, the note of 2026-10-31), then the default of `AMINDS_FLIP_CORE` and `AMINDS_FLIP_CUT` computed ON for the shipped image (`90bf0479`), the fourth layer re-cut and its pin moved, D16's assertions and D16.3's identity rows amended where they live; the freeze's proofs (ADR-0082 D11.4's form) in `docs/gate5_freeze.md`.
+
+**Where it was applied** (committed on `r0546-gate3`, merged to `main` at the freeze by D8.5): `src/hal/rpi4/CMakeLists.txt` and the sources of `f17adfc2`; `tests/` and the release folders of R0542, R0543 and R0546 named in `docs/gate5_freeze.md` section 4; the root `CMakeLists.txt`; the Release Document; this file. On `main` after the merge: the state file's ledger row and register, `CLAUDE.md` item 1, `NEXT_BENCH_SITTING.md`.
+

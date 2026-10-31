@@ -1,0 +1,57 @@
+=== Checking /home/francesco/projects/r0546-gate3-wt/build-r0546-m-sota/aminds_rpi4_boot.elf entry point ===
+  [PASS] ELF entry point is 0x80000 (Pi 4 kernel8.img load address)
+=== Checking for floating-point/SIMD instructions ===
+  [PASS] FP/SIMD scan controls hold (mnemonic, operand-only, clean)
+  [PASS] no floating-point/SIMD instruction or register operand in disassembly (instruction columns)
+=== Checking kernel8.img size ===
+  [PASS] kernel8.img is 933068 bytes (sane range for this Release's own minimal scope)
+=== Checking .bss size (R0374) ===
+  __bss_start=0x0000000000163cd0  __bss_end=0x0000000000a0d000  size=9081648 bytes
+  [PASS] .bss is 9081648 bytes (g_machine 5060736; bound [5060736, 11963312) ) - the machine instance and the dispatch index are linked
+  [PASS] both __bss_start and __bss_end are 8-byte aligned - bss_clear_loop can neither overrun nor under-clear
+=== Checking _stack_top (R0374) ===
+  _stack_top=0x0000000000a11000
+  [PASS] _stack_top is above __bss_end and inside RAM
+=== Checking freestanding libc resolution (R0374) ===
+  [PASS] the linked image has no undefined symbols at all
+  [PASS] memset resolves to a local definition in src/hal/rpi4
+  [PASS] memcpy resolves to a local definition in src/hal/rpi4
+  [PASS] snprintf resolves to a local definition in src/hal/rpi4
+  [PASS] memcmp inlined away under LTO (no undefined reference remains)
+  [PASS] strchr inlined away under LTO (no undefined reference remains)
+  [PASS] memset does not call itself
+  [PASS] memcpy does not call itself
+  [PASS] memcmp does not call itself
+  [PASS] strchr does not call itself
+=== Checking the audio drain never prints (R0453) ===
+  [PASS] am_audio_rpi4.c makes no uart0_ call (the drain may run inside the UART wait)
+=== Checking the DMA audio path never prints and never calls the mailbox (R0454) ===
+  [PASS] am_audio_rpi4.c makes no uart0_ call
+  [PASS] am_audio_rpi4.c makes no mailbox call (no am_fb_rpi4_*, no mbox)
+  [PASS] am_audio_rpi4.c makes no storage call (no am_sd_rpi4_*, am_storage_*, am_sha256_*, FatFs or disk_*)
+  [PASS] am_pwm_dma_rpi4.c makes no uart0_ call
+  [PASS] am_pwm_dma_rpi4.c makes no mailbox call (no am_fb_rpi4_*, no mbox)
+  [PASS] am_pwm_dma_rpi4.c makes no storage call (no am_sd_rpi4_*, am_storage_*, am_sha256_*, FatFs or disk_*)
+  [PASS] am_audio_rs_window.c makes no uart0_ call
+  [PASS] am_audio_rs_window.c makes no mailbox call (no am_fb_rpi4_*, no mbox)
+  [PASS] am_audio_rs_window.c makes no storage call (no am_sd_rpi4_*, am_storage_*, am_sha256_*, FatFs or disk_*)
+=== Checking the EMMC2 block device never prints and never calls the mailbox (R0463) ===
+  [PASS] am_sd_rpi4.c makes no print and no mailbox call
+=== Checking the image carries the storage path (R0463, spec §8.1 item 10) ===
+  [PASS] all eleven storage and block-device entry points are defined in the image (-Wl,--undefined= held)
+=== Checking the storage stage's wiring (R0463, spec §8.1 item 13) ===
+  [PASS] the load runs inside ks_on_start BEFORE gov_prime() (ADR-0059 D3)
+  [PASS] the card is read by exactly one call, am_storage_load inside ks_card_load, which the disk unit reaches only through am_disk_io_load, called from exactly two named places: the boot load and ks_disk_swap (R0479, ADR-0068 A2)
+  [PASS] the card is written from exactly one place: am_storage_write_sectors inside ks_card_write, which the disk unit reaches only through am_disk_io_persist, called once, in ks_persist (R0482, ADR-0068 A2); the whole-image write-back is unreached
+  [PASS] the write-back window is 65 s, asserted above ADR-0056 D8's t = 60 s run end
+  [PASS] the storage driver's wait hook is installed and feeds the audio drain (ADR-0059 D3 item 2)
+=== Checking am_fb_rpi4_flip cleans before its early return / mailbox post (R0456, ADR-0052 A1.1) ===
+  [PASS] am_fb_rpi4_flip cleans (line 13) before its single-buffer early return (line 16) and before the mailbox post (line 21)
+=== Checking the controller's instrument window (R0454, ADR-0056 A3.5) ===
+  [PASS] am_audio_rs_window.c is pure (no MMIO32, no system register, no asm)
+  [PASS] print_d8_line prints every A3 field of the snapshot
+  [PASS] print_d8_line reads the snapshot, never the live window
+  [PASS] the signed fields go through put_signed (5 calls)
+=== Checking the embedded guest image (R0375) ===
+  [PASS] guest_image.h carries the frozen binary's hash (b9137c749f846e73a03ef6f0b3f6f4a2d95e941c4fd8876722dcf8edf03b8ea5)
+  [PASS] the frozen binary still matches its recorded hash

@@ -1,0 +1,15 @@
+# GCC 15.2 WPA partitioning, measured from -save-temps -fdump-ipa-cgraph links in scratch (kernel8.img of each equal to the build without the dump flags where checked: D2 0201d76b, DA e0f8adfd, DR 4a8411d3)
+# per build: the partitions WPA wrote (estimated insns), the ltrans that defines the original am_sd_rpi4_set_wait_hook (its lowest order number), and every
+# LTO-defined data object of D2's nm list with its defining partition and its order (labels in ltransN.ltrans.s), compared with D2's
+# w2 = D2; w7 = D7; wa0/wr0 = DA/DR with the default target (lto-min-partition 10,000); wa/wr = DA/DR as committed (--param=lto-min-partition=10775)
+w2: 15 partitions, sizes [11216, 8342, 8718, 8708, 8734, 8645, 8701, 8748, 8744, 8730, 8744, 8701, 8666, 8644, 6194]; am_sd_rpi4_set_wait_hook/456 defined in ltrans0; 75 of D2's 83 data objects defined by LTO partitions
+w7: 15 partitions, sizes [11246, 8342, 8718, 8708, 8734, 8645, 8711, 8748, 8744, 8730, 8744, 8701, 8666, 8644, 6194]; am_sd_rpi4_set_wait_hook/459 defined in ltrans0; 75 of D2's 83 data objects defined by LTO partitions
+   every LTO data object in D2's partition and order: True
+wa0: 15 partitions, sizes [11331, 8347, 8718, 8708, 8734, 8645, 8711, 8748, 8744, 8730, 8744, 8701, 8666, 8644, 6194]; am_sd_rpi4_set_wait_hook/460 defined in ltrans1; 75 of D2's 83 data objects defined by LTO partitions
+   every LTO data object in D2's partition and order: False (first differences [((0, 'g_sd_wait_hook.lto_priv.0'), (0, 'g_kbd_model')), ((0, 'g_sd_wait_hook_ctx.lto_priv.0'), (0, 'g_pointing_model')), ((0, 'g_kbd_model'), (0, 'g_wraps.lto_priv.0'))])
+wr0: 15 partitions, sizes [11292, 8347, 8718, 8708, 8734, 8645, 8711, 8748, 8744, 8730, 8744, 8701, 8666, 8644, 6194]; am_sd_rpi4_set_wait_hook/460 defined in ltrans1; 75 of D2's 83 data objects defined by LTO partitions
+   every LTO data object in D2's partition and order: False (first differences [((0, 'g_sd_wait_hook.lto_priv.0'), (0, 'g_kbd_model')), ((0, 'g_sd_wait_hook_ctx.lto_priv.0'), (0, 'g_pointing_model')), ((0, 'g_kbd_model'), (0, 'g_wraps.lto_priv.0'))])
+wa: 14 partitions, sizes [11336, 9341, 9416, 9380, 9396, 9389, 9410, 9380, 9425, 9374, 9365, 9380, 9319, 6454]; am_sd_rpi4_set_wait_hook/460 defined in ltrans0; 75 of D2's 83 data objects defined by LTO partitions
+   every LTO data object in D2's partition and order: True
+wr: 14 partitions, sizes [11297, 9341, 9416, 9380, 9396, 9389, 9410, 9380, 9425, 9374, 9365, 9380, 9319, 6454]; am_sd_rpi4_set_wait_hook/460 defined in ltrans0; 75 of D2's 83 data objects defined by LTO partitions
+   every LTO data object in D2's partition and order: True

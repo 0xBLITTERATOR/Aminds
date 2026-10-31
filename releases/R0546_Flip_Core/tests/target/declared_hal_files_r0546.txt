@@ -1,0 +1,35 @@
+# declared_hal_files_r0546.txt - R0546 (ADR-0084 D12.5, D15.3; specs/flip_core.md 2.1, 12.1, 12.4): the src/hal files this release may change (new or
+# edited). `git diff --name-only <base> <commit> -- src/hal` must be a subset of this list; src/machine, include, reference, third_party and tools
+# must not change at all. One path per line; '#' starts a comment.
+src/hal/rpi4/smp_flip_cells.h
+src/hal/rpi4/smp_flip_worker.S
+src/hal/rpi4/smp_flip_worker_main.c
+src/hal/rpi4/smp_flip_ctx.h
+src/hal/rpi4/smp_flip_ctx.c
+src/hal/rpi4/flip_cal.c
+src/hal/rpi4/flip_cal.h
+src/hal/rpi4/am_fb_rpi4.c
+src/hal/rpi4/am_fb_rpi4.h
+src/hal/rpi4/main.c
+src/hal/rpi4/smp_entry.S
+src/hal/rpi4/smp_layout.h
+src/hal/rpi4/CMakeLists.txt
+# [R0546 Gate 4 finding B1-HANG, option A, the last round (Francesco, 2026-10-17: "a"; docs/gate4_diag3_kernels.md): the DIAGNOSTIC kernels D6 and D7
+#  add five files to this list - a recorded deviation from SPEC 12.1's list for a research image, not a product change: every line they add is
+#  under AM_CORES_FLIP_DIAG_PACE or AM_CORES_FLIP_DIAG_WATCH (guest.c: D7's two step breadcrumbs) or in a unit compiled only for D6 or D7.]
+src/hal/rpi4/guest.c
+src/hal/rpi4/flip_diag_pace.c
+src/hal/rpi4/flip_diag_pace.h
+src/hal/rpi4/flip_diag_watch.c
+src/hal/rpi4/flip_diag_watch.h
+# [R0546 Gate 4 finding B1-HANG, option A, the fifth round (Francesco, 2026-10-17: "R0546: D10."; docs/gate4_diag5_kernels.md): the DIAGNOSTIC kernels
+#  D10 and D10r (the values DA and DR) add four files to this list - the wait hook's path they instrument - a recorded deviation from SPEC 12.1's list
+#  for a research image, not a product change: every line they add is under AM_CORES_FLIP_DIAG_HOOK (or _HOOKALL), which only those two values define.]
+src/hal/rpi4/am_audio_rpi4.c
+src/hal/rpi4/am_pwm_dma_rpi4.c
+src/hal/rpi4/kbd_input.c
+src/hal/rpi4/uart0.c
+# [R0546 Gate 5, the freeze (ADR-0084's note of 2026-10-31: the diagnostic options' removal is a freeze-time step): the nine files the two notes
+#  above add are, from the freeze's first commit, again the base's byte for byte (guest.c, kbd_input.c, uart0.c, am_audio_rpi4.c, am_pwm_dma_rpi4.c)
+#  or deleted (flip_diag_pace.[ch], flip_diag_watch.[ch]). Their lines are kept: flip_sitting_rule.py reads this list from the working tree, so the
+#  reading of sitting (b2) at 8ca283b1 stays reproducible.]

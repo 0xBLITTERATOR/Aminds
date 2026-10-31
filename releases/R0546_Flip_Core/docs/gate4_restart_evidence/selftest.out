@@ -1,0 +1,3 @@
+  [PASS] selftest seen_five: rc 0 (want 0), 'N_max = 5'; the committed case matches; the second reader agrees to the digit
+  [PASS] selftest measure: rc 0, the finale and the whole run printed; the committed case matches; the second reader agrees
+flip_cal_reading selftest: every case as declared, both readers agreeing

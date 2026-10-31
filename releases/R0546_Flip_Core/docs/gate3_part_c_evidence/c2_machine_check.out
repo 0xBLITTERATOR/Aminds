@@ -1,0 +1,1 @@
+flip_sitting_rule.git_machine_check("8ca283b1") (SPEC 12.4: git diff f4a805f8 8ca283b1 -- src/machine include tools third_party reference empty; every changed src/hal file declared): HOLDS (no violation)

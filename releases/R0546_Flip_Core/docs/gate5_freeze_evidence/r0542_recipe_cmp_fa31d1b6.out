@@ -1,0 +1,6 @@
+c kernel8.img IDENTICAL
+c aminds_rpi4_boot.elf IDENTICAL
+h kernel8.img IDENTICAL (id normalised)
+h aminds_rpi4_boot.elf IDENTICAL (id normalised)
+w kernel8.img IDENTICAL (id normalised)
+w aminds_rpi4_boot.elf IDENTICAL (id normalised)

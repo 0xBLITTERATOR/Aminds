@@ -1,0 +1,53 @@
+# why the values are DA and DR, not D10 and D10R: the same code built with the value spelled D10R (banner token 'flip-diag=D10R', two characters longer than D2's 'flip-diag=D2'), --param=lto-min-partition=10400, against D2:
+  .rodata bytes: D2 314321, D10R-spelled 314329 (+8); .data moves by the same 8 bytes (0x163cb4 -> 0x163cbc)
+  + State of the Art (Spaceballs).adf
+  + layout=default kickstart=yes music=on stages=off smp=on smp-cores=on flip-core=on flip-cut=on flip-diag=D10R disk=State of the Art (Spaceballs).adf
+  + r0546-di-d10r
+  - layout=default kickstart=yes music=on stages=off smp=on smp-cores=on flip-core=on flip-cut=on flip-diag=D2 disk=State of the Art (Spaceballs).adf
+  - r0546-diag-d2
+# the standalone 'State of the Art (Spaceballs).adf' is the disk name. In D2 it is not stored on its own: the linker keeps it as the tail of the banner
+# string (a tail merge in the 8-aligned string section; D2's banner is 145 characters and the name starts at its offset 112, a multiple of 8). With a
+# token one or two characters longer the name is stored again (+40 bytes with alignment, partly absorbed by the banner's own padding) and .data moves.
+# That the merge needs the suffix's offset to be a multiple of the section's 8-byte alignment is the reading consistent with these builds (DA/DR keep
+# it, D10/D10R lose it), not a claim made from the linker's source.
+# A two-character token (DA, DR) keeps the banner's length and the merge; the scan with the value D10R (N = 10,025 to 11,000) never reaches .data 0x163cb4:
+  10025 | LAYOUT DIFFERS: 18 lines | 0000000000163cdc 
+  10050 | LAYOUT DIFFERS: 3 lines | 0000000000163cdc 
+  10075 | LAYOUT DIFFERS: 86 lines | 00000000001644dc 
+  10100 | LAYOUT DIFFERS: 86 lines | 00000000001644bc 
+  10125 | LAYOUT DIFFERS: 86 lines | 00000000001644bc 
+  10150 | LAYOUT DIFFERS: 86 lines | 00000000001644bc 
+  10175 | LAYOUT DIFFERS: 86 lines | 00000000001644bc 
+  10200 | LAYOUT DIFFERS: 86 lines | 00000000001644bc 
+  10225 | LAYOUT DIFFERS: 86 lines | 00000000001644bc 
+  10250 | LAYOUT DIFFERS: 86 lines | 00000000001644bc 
+  10275 | LAYOUT DIFFERS: 86 lines | 00000000001644cc 
+  10300 | LAYOUT DIFFERS: 86 lines | 00000000001644bc 
+  10325 | LAYOUT DIFFERS: 86 lines | 00000000001644bc 
+  10350 | LAYOUT DIFFERS: 86 lines | 00000000001644bc 
+  10375 | LAYOUT DIFFERS: 3 lines | 0000000000163cbc 
+  10400 | LAYOUT DIFFERS: 3 lines | 0000000000163cbc 
+  10425 | LAYOUT DIFFERS: 3 lines | 0000000000163cbc 
+  10450 | LAYOUT DIFFERS: 3 lines | 0000000000163cbc 
+  10475 | LAYOUT DIFFERS: 3 lines | 0000000000163cbc 
+  10500 | LAYOUT DIFFERS: 3 lines | 0000000000163cbc 
+  10525 | LAYOUT DIFFERS: 3 lines | 0000000000163cbc 
+  10550 | LAYOUT DIFFERS: 3 lines | 0000000000163cbc 
+  10575 | LAYOUT DIFFERS: 3 lines | 0000000000163cbc 
+  10600 | LAYOUT DIFFERS: 3 lines | 0000000000163cbc 
+  10625 | LAYOUT DIFFERS: 3 lines | 0000000000163cbc 
+  10650 | LAYOUT DIFFERS: 3 lines | 0000000000163cbc 
+  10675 | LAYOUT DIFFERS: 3 lines | 0000000000163cbc 
+  10700 | LAYOUT DIFFERS: 3 lines | 0000000000163cdc 
+  10725 | LAYOUT DIFFERS: 3 lines | 0000000000163cdc 
+  10750 | LAYOUT DIFFERS: 3 lines | 0000000000163cdc 
+  10775 | LAYOUT DIFFERS: 3 lines | 0000000000163cdc 
+  10800 | LAYOUT DIFFERS: 3 lines | 0000000000163cdc 
+  10825 | LAYOUT DIFFERS: 3 lines | 0000000000163cdc 
+  10850 | LAYOUT DIFFERS: 3 lines | 0000000000163cdc 
+  10875 | LAYOUT DIFFERS: 3 lines | 0000000000163cdc 
+  10900 | LAYOUT DIFFERS: 3 lines | 0000000000163cbc 
+  10925 | LAYOUT DIFFERS: 3 lines | 0000000000163cbc 
+  10950 | LAYOUT DIFFERS: 3 lines | 0000000000163cbc 
+  10975 | LAYOUT DIFFERS: 3 lines | 0000000000163cbc 
+  11000 | LAYOUT DIFFERS: 3 lines | 0000000000163cbc 

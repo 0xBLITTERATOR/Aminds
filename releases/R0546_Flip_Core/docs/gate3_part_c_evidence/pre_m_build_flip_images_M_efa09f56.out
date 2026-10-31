@@ -1,0 +1,18 @@
+=== R0546 build_flip_images.sh: arms M from efa09f562eac (clean clones outside every work tree; S from 6c5b1c340c5b; H's base 62c539464045); build directories in /home/francesco/projects/r0546-partc-scratch/pre ===
+  [PASS] the machine diff: git diff 62c53946 efa09f562eac -- src/machine include reference third_party tools is empty
+  [PASS] the src/hal files changed since 62c53946 (22) are all in the declared list
+  [PASS] M build-r0546-m-sota: configure 'R0546 flip: ON, cut: OFF, cal: OFF'; banner holds smp=on, smp-cores=on, flip-core=on; none of flip-cut=on, flip-cal=on, cores-k=on, cores-fw=on, board-hash=on; disk=State of the Art (Spaceballs).adf; name r0546-bench-m; built under -Wall -Wextra -Werror
+  [PASS] M build-r0546-m-sota: tools/check_rpi4_boot_image.sh (41 PASS; .bss is 9081648 bytes (g_machine 5060736; bound [5060736, 11963312))
+  [PASS] M build-r0546-m-sota: check_flip_worker.sh F1-F10 (static chain from smp_flip_worker_main is 688 bytes; census: census (image kind cores): am_lock_take ldaxr x1, am_lock_take stxr x1, am_lock_try ldaxr )
+  [PASS] M build-r0546-m-sota: check_flip_worker.sh --selftest (25 mutants, each failing its rule alone; the identity case passes)
+  [PASS] M build-r0546-m-sota: check_den_worker.sh (kind C), unchanged (9 rules)
+  [PASS] M build-r0546-m-sota: check_den_worker.sh --selftest (18 mutants killed, each by its rule alone)
+  [PASS] M build-r0546-m-sota: check_cores_board_structure.sh (10 rules)
+  [PASS] M build-r0546-m-sota: check_cores_board_structure.sh --selftest (16 mutants killed)
+  [NOTE] M: built after annotation A-1, this is NOT the image sat at (a) (66d4240f's r0546-bench-m, sha256 bd164895...): its phi and H_guard are A-1's
+--- the images (also in /home/francesco/projects/r0546-partc-scratch/pre/build-r0546-tables/bench_images_r0546.txt)
+  # R0546 sitting images - F, G, X, cal (and H's identity build) from efa09f562eac37b5f45badd0df021a5fe2e60cb9; S from 6c5b1c340c5b3fb5eceea16b057f793d0a5a4aab (R0543's recipe); H boots from R0544's recipe at 62c539464045b701b1499b4ab0c6c9ef67e50bfe; built 2026-10-31T10:26:37Z
+  # arm directory image-name disk kernel8.img-bytes kernel8.img-sha256 elf-bytes elf-sha256
+  M build-r0546-m-sota r0546-bench-m "State of the Art (Spaceballs).adf" 933068 9fb7d93ab9928985198443d64c838f2b7df4578e704dcc75cfc2e05360bbd572 1076184 2737daffb9c545fcff2d487c6796bd85f116fbbee09540d065720d0aee47388f
+=== ALL CHECKS PASS ===
+rc=0

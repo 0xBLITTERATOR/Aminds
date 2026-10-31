@@ -70,8 +70,10 @@ def fresh():
         shutil.copy(os.path.join(ROOT, "tests", f), os.path.join(T, "tests", f))
     shutil.copy(os.path.join(ROOT, "CMakeLists.txt"), os.path.join(T, "CMakeLists.txt"))
     shutil.copytree(os.path.join(ROOT, "tests/execution/frozen"), os.path.join(T, "tests/execution/frozen"))   # the boot-image check compares the embedded guest image with the frozen binary and its record
+    # [Amended by ADR-0084 (R0546), RATIFIED by Francesco 2026-10-15 ("R0546 A-Q1 sì a tutti i gruppi; A-Q4 b; A-Q5 b; A-Q6 b"), D16.2: the fourth layer - R0546's declared
+    # directory is copied too (tests/r0542_frozen_view.py takes R0546's patch off CMakeLists.txt first; without it the pre-R0542 view is None). Nothing else changes.]
     for d in (H43, "releases/R0539_SMP_Flip/tests/host", "releases/R0535_Secondary_Release/tests/host", "releases/R0536_Barrier_Instrument/tests/host",
-              "releases/R0542_Denise_Core1_Board/tests/host/declared"):
+              "releases/R0542_Denise_Core1_Board/tests/host/declared", "releases/R0546_Flip_Core/tests/host/declared"):
         shutil.copytree(os.path.join(ROOT, d), os.path.join(T, d))
     os.makedirs(os.path.join(T, "releases/R0542_Denise_Core1_Board/tests/host"), exist_ok=True)
     shutil.copy(os.path.join(ROOT, "releases/R0542_Denise_Core1_Board/tests/host/cores_sitting_rule.py"), os.path.join(T, "releases/R0542_Denise_Core1_Board/tests/host/cores_sitting_rule.py"))

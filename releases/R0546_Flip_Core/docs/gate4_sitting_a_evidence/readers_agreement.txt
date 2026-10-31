@@ -1,0 +1,4 @@
+reader1 flip_cal_reading.py exit 0; reader2 flip_cal_reading_2.sh exit 0; outputs byte-identical (diff empty)
+16873460f62fe19f6d3a373f0ddbe33f373654be15ad6aafae097bb8f1d72c34  tests/host/flip_cal_reading.py
+f96b8cd89a5b4b867964de01907ed581ba2b8fa282e180cd27559f0e9393ab97  tests/host/flip_cal_reading_2.sh
+178513952eb78a473c503e2c5ea0409fc9332a191dd6e79ba2122712d48236c6  docs/gate4_sitting_a_evidence/photos.csv

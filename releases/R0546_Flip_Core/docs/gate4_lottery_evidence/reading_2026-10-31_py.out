@@ -1,0 +1,42 @@
+R0546 layout lottery reading - captures in /home/francesco/projects/Aminds/logs (the rule declared before capture: docs/gate4_lottery.md section 6)
+variant capture banner outcome FATAL WARNING
+u00 r0546_lu00_sota.log INVALID(2 banners) - FATAL=0 WARNING=0
+u01 r0546_lu01_sota.log ok(r0546-lot-u01) STOPPED after t=75 FATAL=0 WARNING=0
+u02 r0546_lu02_sota.log ok(r0546-lot-u02) STOPPED after t=75 FATAL=0 WARNING=0
+u03 r0546_lu03_sota.log ok(r0546-lot-u03) STOPPED after t=75 FATAL=0 WARNING=0
+u04 r0546_lu04_sota.log ok(r0546-lot-u04) STOPPED after t=75 FATAL=0 WARNING=0
+u05 r0546_lu05_sota.log ok(r0546-lot-u05) STOPPED after t=75 FATAL=0 WARNING=0
+u06 r0546_lu06_sota.log ok(r0546-lot-u06) STOPPED after t=75 FATAL=0 WARNING=0
+u07 r0546_lu07_sota.log ok(r0546-lot-u07) STOPPED after t=75 FATAL=0 WARNING=0
+u08 r0546_lu08_sota.log ok(r0546-lot-u08) STOPPED after t=75 FATAL=0 WARNING=0
+u09 r0546_lu09_sota.log ok(r0546-lot-u09) STOPPED after t=75 FATAL=0 WARNING=0
+u10 r0546_lu10_sota.log ok(r0546-lot-u10) STOPPED after t=75 FATAL=0 WARNING=0
+u11 r0546_lu11_sota.log MISSING - FATAL=0 WARNING=0
+u12 r0546_lu12_sota.log MISSING - FATAL=0 WARNING=0
+u13 r0546_lu13_sota.log MISSING - FATAL=0 WARNING=0
+u14 r0546_lu14_sota.log MISSING - FATAL=0 WARNING=0
+u15 r0546_lu15_sota.log MISSING - FATAL=0 WARNING=0
+x00 r0546_lx00_sota.log ok(r0546-lot-x00) REACHED t=100 FATAL=0 WARNING=0
+x01 r0546_lx01_sota.log ok(r0546-lot-x01) REACHED t=100 FATAL=0 WARNING=0
+x02 r0546_lx02_sota.log ok(r0546-lot-x02) REACHED t=100 FATAL=0 WARNING=0
+x03 r0546_lx03_sota.log ok(r0546-lot-x03) REACHED t=100 FATAL=0 WARNING=0
+x04 r0546_lx04_sota.log ok(r0546-lot-x04) REACHED t=105 FATAL=0 WARNING=0
+x05 r0546_lx05_sota.log ok(r0546-lot-x05) REACHED t=100 FATAL=0 WARNING=0
+x06 r0546_lx06_sota.log ok(r0546-lot-x06) REACHED t=100 FATAL=0 WARNING=0
+x07 r0546_lx07_sota.log ok(r0546-lot-x07) REACHED t=100 FATAL=0 WARNING=0
+x08 r0546_lx08_sota.log MISSING - FATAL=0 WARNING=0
+x09 r0546_lx09_sota.log MISSING - FATAL=0 WARNING=0
+x10 r0546_lx10_sota.log MISSING - FATAL=0 WARNING=0
+x11 r0546_lx11_sota.log MISSING - FATAL=0 WARNING=0
+x12 r0546_lx12_sota.log MISSING - FATAL=0 WARNING=0
+x13 r0546_lx13_sota.log MISSING - FATAL=0 WARNING=0
+x14 r0546_lx14_sota.log MISSING - FATAL=0 WARNING=0
+x15 r0546_lx15_sota.log MISSING - FATAL=0 WARNING=0
+counts: U valid=10 stops=10 (u01 u02 u03 u04 u05 u06 u07 u08 u09 u10); X valid=8 stops=0 (none)
+variant 0 (u00 = F, the known-stopping build): not read (INVALID(2 banners))
+arithmetic (declared before capture):
+  the plan's reference: p = 1/5; P(no X stop in 16 placements | the change does nothing) = (4/5)^16 = 4294967296/152587890625 = 0.028147
+  plug-in from U: p = 10/16; (1 - p)^16 = 43046721/281474976710656 = 0.000000
+  Fisher, one-sided, conditional on the 10 stop(s) among 32 placements: P(X stops <= 0 | the change does nothing) = 77/620310 = 0.000124
+verdict: PENDING - 18 of 32 captures valid; missing or invalid: u00 u11 u12 u13 u14 u15 x08 x09 x10 x11 x12 x13 x14 x15
+canonical: u=10 x=0 valid=18 verdict=PENDING

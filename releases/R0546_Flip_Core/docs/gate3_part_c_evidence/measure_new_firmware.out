@@ -1,0 +1,52 @@
+# R0546 Gate 3 part C: the repeat/drop figures on the new firmware with the cut on, read by flip_cal_reading.py measure (first reader) and flip_cal_reading_2.sh measure (Perl, second reader)
+# NOT measured at annotation A-2: D9 carries D2's numbers (phi 0, H_guard 12 ms) and the X boots A-1's (phi -4,907 us, H_guard 1 ms); see docs/gate3_part_c.md
+# readers' sha256: 16873460f62fe19f... f96b8cd89a5b4b86...
+=== r0546_g1_d9_sota.log sha256 bf6ac1fe3d08df79e8c902ec9f36b9ff5ad9ebd198fd25cbf63316ca3b931014 started: [R0546] flip core: started (nbuf=5 cut=1 phi=0 m=1000)
+readers: rc 0 / 0, outputs byte-identical
+the finale t=220-255 s (t=220..255 s): cdrop + fdrop + frep = 135 of 1753 cuts = 7.70 %
+the whole run (t=0..255 s): cdrop + fdrop + frep = 957 of 12770 cuts = 7.49 %
+throttled: 0 on every status line
+=== r0546_lx00_sota.log sha256 860fc525d0e5a7da781683f0ade77eb5e7bd649be8946c90c29bcd872ec217ab started: [R0546] flip core: started (nbuf=5 cut=1 phi=-4907 m=1000)
+readers: rc 0 / 0, outputs byte-identical
+the finale t=220-255 s: not covered by the capture
+the whole run (t=0..100 s): cdrop + fdrop + frep = 322 of 5008 cuts = 6.43 %
+throttled: 0 on every status line
+=== r0546_lx01_sota.log sha256 e26ccd9ad03950f8af9455c43ac7378939100de6422fafe6d66353b63af6dadd started: [R0546] flip core: started (nbuf=5 cut=1 phi=-4907 m=1000)
+readers: rc 0 / 0, outputs byte-identical
+the finale t=220-255 s: not covered by the capture
+the whole run (t=0..100 s): cdrop + fdrop + frep = 367 of 5008 cuts = 7.33 %
+throttled: 0 on every status line
+=== r0546_lx02_sota.log sha256 bdb54a5d2a9db62c3cc0fcd07facd25d4ca939327289b5f52190e584ec289fd9 started: [R0546] flip core: started (nbuf=5 cut=1 phi=-4907 m=1000)
+readers: rc 0 / 0, outputs byte-identical
+the finale t=220-255 s: not covered by the capture
+the whole run (t=0..100 s): cdrop + fdrop + frep = 307 of 5008 cuts = 6.13 %
+throttled: 0 on every status line
+=== r0546_lx03_sota.log sha256 758f82de405cbdd545aa9e2707015df6ff6c7d8cc6d6cb40ec913935d907c415 started: [R0546] flip core: started (nbuf=5 cut=1 phi=-4907 m=1000)
+readers: rc 0 / 0, outputs byte-identical
+the finale t=220-255 s: not covered by the capture
+the whole run (t=0..100 s): cdrop + fdrop + frep = 365 of 5008 cuts = 7.29 %
+throttled: 0 on every status line
+=== r0546_lx04_sota.log sha256 390e244ce0289e3642ce5ac8f7a3119e3078a0a6f18cc7e4fde239240eaebdc8 started: [R0546] flip core: started (nbuf=5 cut=1 phi=-4907 m=1000)
+readers: rc 0 / 0, outputs byte-identical
+the finale t=220-255 s: not covered by the capture
+the whole run (t=0..105 s): cdrop + fdrop + frep = 412 of 5258 cuts = 7.84 %
+throttled: 0 on every status line
+=== r0546_lx05_sota.log sha256 333f363e2743b33540251a4c69f613801c7a53684b0e9f16bbe0e0241a5277e5 started: [R0546] flip core: started (nbuf=5 cut=1 phi=-4907 m=1000)
+readers: rc 0 / 0, outputs byte-identical
+the finale t=220-255 s: not covered by the capture
+the whole run (t=0..100 s): cdrop + fdrop + frep = 374 of 5008 cuts = 7.47 %
+throttled: 0 on every status line
+=== r0546_lx06_sota.log sha256 b6fe26aed1829bb3faf09adc5210e067e03bb1cd63667fb128f4198045dd2ad2 started: [R0546] flip core: started (nbuf=5 cut=1 phi=-4907 m=1000)
+readers: rc 0 / 0, outputs byte-identical
+the finale t=220-255 s: not covered by the capture
+the whole run (t=0..100 s): cdrop + fdrop + frep = 348 of 5008 cuts = 6.95 %
+throttled: 0 on every status line
+=== r0546_lx07_sota.log sha256 4b4c3853d2c7e919a610a408538585b8e3f6131e7f6e7e7b456b91837fb24b59 started: [R0546] flip core: started (nbuf=5 cut=1 phi=-4907 m=1000)
+readers: rc 0 / 0, outputs byte-identical
+the finale t=220-255 s: not covered by the capture
+the whole run (t=0..100 s): cdrop + fdrop + frep = 376 of 5008 cuts = 7.51 %
+throttled: 0 on every status line
+=== D9 truncated at t = 100 (the status lines with t <= 100 kept, by awk, for a window equal to the X boots')
+readers: outputs byte-identical
+the whole run (t=0..100 s): cdrop + fdrop + frep = 310 of 5008 cuts = 6.19 %
+throttled: 0 on every status line

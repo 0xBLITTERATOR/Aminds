@@ -1,0 +1,25 @@
+# the candidate D8 (949cfa73..., built in scratch from d8_candidate_vs_4da8513d.patch; NOT delivered): check_core3_watch.py --d8 from that patch
+  [PASS] C1 core 3's chain is closed (am_fdw_core3, am_fdw_watch_main, fdw_* only)
+  [PASS] C2 core 3's stores: on sp, and one 32-bit store to the PL011's data register in fdw_putc
+  [PASS] C3 no msr/wfe/wfi/sev/cache/TLB/exception/indirect/exclusive/atomic instruction on core 3
+  [PASS] C4 core 3 addresses no data symbol (adrp only to .text.boot's page, its strings)
+  [PASS] C5 one way in: a b.eq in smp_idle after cmp x21, #0x3
+  [PASS] C6 core 3's stack is the area's page 1 (sp = 0x1000000 + 0x2000)
+  [PASS] C7 core 0's recorder writes the area and its own saves only; the 14 entries mov x16, #n; b
+  [PASS] C8 D8: the value recorder writes its saves only and joins am_fdw_crumb; every call is mov x16, #15..43; bl am_fdw_crumbv
+  [PASS] C9 D8: core 3's one peripheral read is fdw_probe's 32-bit ldr, after a dsb sy
+  [INFO] core 3's chain: am_fdw_core3, am_fdw_watch_main, fdw_dec, fdw_entry, fdw_hex, fdw_lbl, fdw_mem, fdw_nl, fdw_probe, fdw_putc, fdw_puts, fdw_sleep, fdw_tag, fdw_word
+  [INFO] the value crumbs called (ids): 15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43
+# --selftest --d8
+  [PASS] selftest: the identity case passes every rule
+  [PASS] selftest: mutant 'a call to uart0_putc on core 3' fails C1
+  [PASS] selftest: mutant 'a store not on sp in fdw_dec' fails C2
+  [PASS] selftest: mutant 'a wfe on core 3' fails C3
+  [PASS] selftest: mutant 'an adrp of .bss' fails C4
+  [PASS] selftest: mutant 'a second branch to am_fdw_core3' fails C5
+  [PASS] selftest: mutant 'core 3's stack not set' fails C6
+  [PASS] selftest: mutant 'a recorder store elsewhere' fails C7
+  [PASS] selftest: mutant 'a value-recorder store elsewhere' fails C8
+  [PASS] selftest: mutant 'a value crumb without its id' fails C8
+  [PASS] selftest: mutant 'a second peripheral read in fdw_probe' fails C9
+  [PASS] selftest: mutant 'the probe's dsb removed' fails C9

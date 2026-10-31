@@ -13,6 +13,12 @@
 #     base-ks         the base tree's default Kickstart image, built now                      -> cmp-equal to ks-off (the pre-flip image is one flag)
 #     base-ks-ON      the base tree with -DAMINDS_SMP_CORES=ON                                -> cmp-equal to ks-default (C is what R0542 built as C)
 #   The R0541 baseline file is not edited (it is R0541's, frozen).
+#   [Amended by R0546 Gate 5, the freeze (ADR-0084 D8.5, D16.3, sitting (b2) read row 10, PASS, 2026-10-31): the computed default of the Kickstart
+#   image is now the flip image (AMINDS_FLIP_CORE and AMINDS_FLIP_CUT ON). D16.3 names three rows of this table whose meaning changes - ks-default
+#   ("the computed default = image C"), ks-explicit-ON and base-ks-ON ("C is what R0542 built as C") - and its rule, "a recipe that means image C
+#   types -DAMINDS_FLIP_CORE=OFF": the four ks rows that mean image C (ks-default, ks-explicit-ON, and on the base tree base-ks-ON, which shares
+#   their arguments) type it, and every relation of the table holds as written, for image C. The base tree does not know the option (CMake notes an
+#   unused variable). The flip image itself is proved by R0546's build_flip_images.sh (the default Kickstart image = the sat F image).]
 # Environment (for the mutation runner, which proves the rows fail when they should): DI_ROWS="a b ..." restricts the rows (ks-default ks-explicit-ON
 #   ks-off base-ks base-ks-ON and the seven names; default all); DI_BASELINE=<file> overrides the baseline file; DI_REPO=<root> the repository.
 # Usage: bash default_identity.sh [check | check-commit <commit>]
@@ -48,8 +54,9 @@ args_of() {          # R0541's args_of, for the seven; the ks rows are this scri
         off-ks)         echo "-DAMINDS_SMP=OFF -DAMINDS_KICKSTART_ROM=${ROM}" ;;
         k-bar)          echo "-DAMINDS_SMP_BARRIER=ON -DAMINDS_KICKSTART_ROM=${ROM}" ;;
         k-fault)        echo "-DAMINDS_SMP_FAULT_TEST=ON -DAMINDS_KICKSTART_ROM=${ROM}" ;;
-        ks-default|base-ks)           echo "-DAMINDS_KICKSTART_ROM=${ROM}" ;;
-        ks-explicit-ON|base-ks-ON)   echo "-DAMINDS_SMP_CORES=ON -DAMINDS_KICKSTART_ROM=${ROM}" ;;
+        base-ks)        echo "-DAMINDS_KICKSTART_ROM=${ROM}" ;;
+        ks-default)     echo "-DAMINDS_KICKSTART_ROM=${ROM} -DAMINDS_FLIP_CORE=OFF" ;;   # [R0546 Gate 5, D16.3: image C types the flip core off]
+        ks-explicit-ON|base-ks-ON)   echo "-DAMINDS_SMP_CORES=ON -DAMINDS_KICKSTART_ROM=${ROM} -DAMINDS_FLIP_CORE=OFF" ;;   # [R0546 Gate 5, D16.3]
         ks-off)         echo "-DAMINDS_SMP_CORES=OFF -DAMINDS_KICKSTART_ROM=${ROM}" ;;
     esac
 }

@@ -1,0 +1,69 @@
+=== R0546 build_flip_images.sh: arms cal F G S X H from 14cceab06036 (clean clones outside every work tree; S from 6c5b1c340c5b; H's base 62c539464045); build directories in /home/francesco/projects/r0546-gate3-wt ===
+  [PASS] the machine diff: git diff 62c53946 14cceab06036 -- src/machine include reference third_party tools is empty
+  [PASS] the src/hal files changed since 62c53946 (13) are all in the declared list
+  [PASS] cal build-r0546-cal: configure 'R0546 flip: ON, cut: OFF, cal: ON'; banner holds smp=on, flip-core=on, flip-cal=on; none of flip-cut=on, smp-cores=on, cores-k=on, cores-fw=on, board-hash=on; disk=Wb13_1.adf; name r0546-bench-c; built under -Wall -Wextra -Werror
+  [PASS] cal build-r0546-cal: tools/check_rpi4_boot_image.sh (41 PASS; .bss is 2692128 bytes (g_machine 1486032; bound [1486032, 8388608))
+  [PASS] cal build-r0546-cal: check_flip_worker.sh F1-F10 (static chain from smp_flip_worker_main is 688 bytes; census: census (image kind cal): empty)
+  [PASS] cal build-r0546-cal: check_flip_worker.sh --selftest (25 mutants, each failing its rule alone; the identity case passes)
+  [NOTE] cal: kernel8.img sha256 8b1a25e2b54b67aa... is not the image sat (87f1d3c43de095cb..., 66d4240f): annotation A-1 left the calibration's values as sat (B1 built it byte for byte), and from B2 the shared driver's cut and mix fields are compiled into it too - unreachable there (no on_frame, fc_on never set). Not a sitting image any more; the image sat is rebuilt from 66d4240f
+  [PASS] F build-r0546-f-sota: configure 'R0546 flip: ON, cut: ON, cal: OFF R0542 cores: ON'; banner holds smp=on, smp-cores=on, flip-core=on, flip-cut=on; none of flip-cal=on, cores-k=on, cores-fw=on, board-hash=on, cores-depth=; disk=State of the Art (Spaceballs).adf; name r0546-bench-f; built under -Wall -Wextra -Werror
+  [PASS] F build-r0546-f-sota: tools/check_rpi4_boot_image.sh (41 PASS; .bss is 9081640 bytes (g_machine 5060736; bound [5060736, 11963312))
+  [PASS] F build-r0546-f-sota: check_flip_worker.sh F1-F10 (static chain from smp_flip_worker_main is 688 bytes; census: census (image kind cores): am_lock_take ldaxr x1, am_lock_take stxr x1, am_lock_try ldaxr )
+  [PASS] F build-r0546-f-sota: check_flip_worker.sh --selftest (25 mutants, each failing its rule alone; the identity case passes)
+  [PASS] F build-r0546-f-sota: check_den_worker.sh (kind C), unchanged (9 rules)
+  [PASS] F build-r0546-f-sota: check_den_worker.sh --selftest (18 mutants killed, each by its rule alone)
+  [PASS] F build-r0546-f-sota: check_cores_board_structure.sh (10 rules)
+  [PASS] F build-r0546-f-sota: check_cores_board_structure.sh --selftest (16 mutants killed)
+  [PASS] F build-r0546-f-capricorn: configure 'R0546 flip: ON, cut: ON, cal: OFF R0542 cores: ON'; banner holds smp=on, smp-cores=on, flip-core=on, flip-cut=on; none of flip-cal=on, cores-k=on, cores-fw=on, board-hash=on, cores-depth=; disk=Capricorn One (Cydonia).adf; name r0546-bench-f; built under -Wall -Wextra -Werror
+  [PASS] F build-r0546-f-capricorn: tools/check_rpi4_boot_image.sh (41 PASS; .bss is 9081656 bytes (g_machine 5060736; bound [5060736, 11963312))
+  [PASS] F build-r0546-f-capricorn: check_flip_worker.sh F1-F10 (static chain from smp_flip_worker_main is 688 bytes; census: census (image kind cores): am_lock_take ldaxr x1, am_lock_take stxr x1, am_lock_try ldaxr )
+  [PASS] F build-r0546-f-capricorn: check_flip_worker.sh --selftest (25 mutants, each failing its rule alone; the identity case passes)
+  [PASS] F build-r0546-f-capricorn: check_den_worker.sh (kind C), unchanged (9 rules)
+  [PASS] F build-r0546-f-capricorn: check_den_worker.sh --selftest (18 mutants killed, each by its rule alone)
+  [PASS] F build-r0546-f-capricorn: check_cores_board_structure.sh (10 rules)
+  [PASS] F build-r0546-f-capricorn: check_cores_board_structure.sh --selftest (16 mutants killed)
+  [PASS] F build-r0546-f-wb13: configure 'R0546 flip: ON, cut: ON, cal: OFF R0542 cores: ON'; banner holds smp=on, smp-cores=on, flip-core=on, flip-cut=on; none of flip-cal=on, cores-k=on, cores-fw=on, board-hash=on, cores-depth=; disk=Wb13_1.adf; name r0546-bench-f; built under -Wall -Wextra -Werror
+  [PASS] F build-r0546-f-wb13: tools/check_rpi4_boot_image.sh (41 PASS; .bss is 9081688 bytes (g_machine 5060736; bound [5060736, 11963312))
+  [PASS] F build-r0546-f-wb13: check_flip_worker.sh F1-F10 (static chain from smp_flip_worker_main is 688 bytes; census: census (image kind cores): am_lock_take ldaxr x1, am_lock_take stxr x1, am_lock_try ldaxr )
+  [PASS] F build-r0546-f-wb13: check_flip_worker.sh --selftest (25 mutants, each failing its rule alone; the identity case passes)
+  [PASS] F build-r0546-f-wb13: check_den_worker.sh (kind C), unchanged (9 rules)
+  [PASS] F build-r0546-f-wb13: check_den_worker.sh --selftest (18 mutants killed, each by its rule alone)
+  [PASS] F build-r0546-f-wb13: check_cores_board_structure.sh (10 rules)
+  [PASS] F build-r0546-f-wb13: check_cores_board_structure.sh --selftest (16 mutants killed)
+  [PASS] G build-r0546-g-sota: configure 'R0546 flip: ON, cut: OFF, cal: OFF R0542 cores: ON'; banner holds smp=on, smp-cores=on, flip-core=on; none of flip-cut=on, flip-cal=on, cores-k=on, cores-fw=on, board-hash=on, cores-depth=; disk=State of the Art (Spaceballs).adf; name r0546-bench-g; built under -Wall -Wextra -Werror
+  [PASS] G build-r0546-g-sota: tools/check_rpi4_boot_image.sh (41 PASS; .bss is 9081648 bytes (g_machine 5060736; bound [5060736, 11963312))
+  [PASS] G build-r0546-g-sota: check_flip_worker.sh F1-F10 (static chain from smp_flip_worker_main is 688 bytes; census: census (image kind cores): am_lock_take ldaxr x1, am_lock_take stxr x1, am_lock_try ldaxr )
+  [PASS] G build-r0546-g-sota: check_flip_worker.sh --selftest (25 mutants, each failing its rule alone; the identity case passes)
+  [PASS] G build-r0546-g-sota: check_den_worker.sh (kind C), unchanged (9 rules)
+  [PASS] G build-r0546-g-sota: check_den_worker.sh --selftest (18 mutants killed, each by its rule alone)
+  [PASS] G build-r0546-g-sota: check_cores_board_structure.sh (10 rules)
+  [PASS] G build-r0546-g-sota: check_cores_board_structure.sh --selftest (16 mutants killed)
+  [PASS] S build-r0546-s-sota: configure 'R0542 cores: OFF'; banner holds smp=on; none of smp-cores=on, flip-core=on, flip-cut=on, flip-cal=on, cores-k=on, cores-fw=on, board-hash=on, cores-depth=; disk=State of the Art (Spaceballs).adf; name r0546-bench-s; built under -Wall -Wextra -Werror
+  [PASS] S build-r0546-s-sota: tools/check_rpi4_boot_image.sh (41 PASS; )
+  [PASS] S build-r0546-s-capricorn: configure 'R0542 cores: OFF'; banner holds smp=on; none of smp-cores=on, flip-core=on, flip-cut=on, flip-cal=on, cores-k=on, cores-fw=on, board-hash=on, cores-depth=; disk=Capricorn One (Cydonia).adf; name r0546-bench-s; built under -Wall -Wextra -Werror
+  [PASS] S build-r0546-s-capricorn: tools/check_rpi4_boot_image.sh (41 PASS; )
+  [PASS] S build-r0546-s-wb13: configure 'R0542 cores: OFF'; banner holds smp=on; none of smp-cores=on, flip-core=on, flip-cut=on, flip-cal=on, cores-k=on, cores-fw=on, board-hash=on, cores-depth=; disk=Wb13_1.adf; name r0546-bench-s; built under -Wall -Wextra -Werror
+  [PASS] S build-r0546-s-wb13: tools/check_rpi4_boot_image.sh (41 PASS; )
+  [PASS] X: this commit with -DAMINDS_SMP_CORES=OFF (build-r0546-x-sota) and R0543's S recipe at 6c5b1c34 (build-r0546-s-sota) give cmp-identical kernel8.img and ELF: the S arm is this tree with one flag
+  --- H: R0544's build_hash_images.sh, unchanged (the base tree's text), at 62c539464045: the images of the two H boots and the comparison tools
+  [PASS] H: R0544's recipe at 62c539464045: 8 PASS lines, HASH IMAGES OK (log build-r0544-hash.log)
+  [PASS] H capricorn: H at 14cceab06036 (flip core off) and R0544's H at 62c539464045, the same name r0544-bench-h and diskette, identities clean: kernel8.img and ELF cmp-identical after the 40-hex id is normalised (A-Q5 b)
+  [PASS] H wb13: H at 14cceab06036 (flip core off) and R0544's H at 62c539464045, the same name r0544-bench-h and diskette, identities clean: kernel8.img and ELF cmp-identical after the 40-hex id is normalised (A-Q5 b)
+--- the images (also in /home/francesco/projects/r0546-gate3-wt/build-r0546-tables/bench_images_r0546.txt)
+  # R0546 sitting images - F, G, X, cal (and H's identity build) from 14cceab06036e2d892151e1dbe50076c0583131c; S from 6c5b1c340c5b3fb5eceea16b057f793d0a5a4aab (R0543's recipe); H boots from R0544's recipe at 62c539464045b701b1499b4ab0c6c9ef67e50bfe; built 2026-10-15T21:11:29Z
+  # arm directory image-name disk kernel8.img-bytes kernel8.img-sha256 elf-bytes elf-sha256
+  cal build-r0546-cal r0546-bench-c "(none)" 636892 8b1a25e2b54b67aa3d12bc80a434b32771f356b8d6a42d874c075c0a114515f7 777112 facb910e66949f6f130fa120a131e5bcbf339dd0a199e189bec87ab545896b3c
+  F build-r0546-f-sota r0546-bench-f "State of the Art (Spaceballs).adf" 933076 3ad0408d9f6ad5f8139b0d0f84bc13aa137133b14afc28904fe6c04b14b650eb 1076320 7aba267fbe4f8491f893e68e9f7c5c3735760af1401af9ddb95156fc0bd08266
+  F build-r0546-f-capricorn r0546-bench-f "Capricorn One (Cydonia).adf" 933060 e43cebca1ab0ec565f491a28ca35064d170da5bb33478991c4e0718c36a4d2c0 1076304 24ecc1d24a97c38c0b984c42da6ca3206ac00a3672caf54d36c9d17d1294ccbf
+  F build-r0546-f-wb13 r0546-bench-f "Wb13_1.adf" 933028 1653ff1c8b8015dd97b6ea4702407ff2ecb40cc0dacaf8ac504a8f2baee18dfb 1076272 94365dec60b0e43e9bc0185f3365731d8b09bc2d327c9480bfe983e4a73847df
+  G build-r0546-g-sota r0546-bench-g "State of the Art (Spaceballs).adf" 933068 d1ca7990e38b186463d046226f8b998eb6ee152f9d1b9afe66d141fa80ab182f 1076184 25149bc2b43d562b868b54c8404562ecf548992cdedcd2a61d0b853e3f2cb55e
+  S build-r0546-s-sota r0546-bench-s "State of the Art (Spaceballs).adf" 913188 fc7da63a968b54069d55257d9538b97fb9edfd9646858cae1007bfddd083db6d 1054176 0b3cab148fd9ed7841142916babca3ac1966a1ccd526cde211e25cebf4010674
+  S build-r0546-s-capricorn r0546-bench-s "Capricorn One (Cydonia).adf" 913180 3da90bee416a0b10764b0a31ccd8379de61c7d80d00cf38d5ad5c4dd5242423c 1054168 5385b22668b329b9850e83901114942962faa385c2f120c2f4f65027be3edb66
+  S build-r0546-s-wb13 r0546-bench-s "Wb13_1.adf" 913140 9d6e494e612f68c0f81b49dc3f9525556b36f11b23c1e0b6b5283dac95ed5e51 1054128 9233bd870e5f0e5094cc093821f2aea586f1228a86645283d053f6b56c7d2027
+  H build-r0544-h-capricorn r0544-bench-h "Capricorn One (Cydonia).adf" 941928 77eecaf5953300301adb6d27a913729927fb876183c53a179de75525e957f08b 1085864 417bbde508adbe209350d6177d4cdf0a3b5204b5139dcb3a79db89b609ce3fe0
+  H build-r0544-h-wb13 r0544-bench-h "Wb13_1.adf" 941896 32443646899412bdc7749188b432dc6499e671f927a9c8854213253ca62c96f7 1085832 b1a51de618cb112edbd724c84d0abf4463796dfc80b5cf1ddd5be6ac6b7fdaac
+=== ALL CHECKS PASS ===
+
+real	3m20,206s
+user	5m48,755s
+sys	0m12,224s

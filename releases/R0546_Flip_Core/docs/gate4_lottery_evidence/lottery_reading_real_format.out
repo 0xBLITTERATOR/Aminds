@@ -1,0 +1,7 @@
+# both readers on two earlier captures copied into scratch as r0546_lu00_sota.log (logs/r0546_b1_f_sota.log, F) and r0546_lx00_sota.log (logs/r0546_g1_d9_sota.log, D9): the real capture format; outputs cmp-identical: yes
+u00 r0546_lu00_sota.log ok(r0546-bench-f) STOPPED after t=75 FATAL=0 WARNING=0
+x00 r0546_lx00_sota.log INVALID(name r0546-diag-d9, want r0546-lot-x00) - FATAL=0 WARNING=0
+counts: U valid=1 stops=1 (u00); X valid=0 stops=0 (none)
+variant 0 (u00 = F, the known-stopping build): STOPPED after t=75
+verdict: PENDING - 1 of 32 captures valid; missing or invalid: u01 u02 u03 u04 u05 u06 u07 u08 u09 u10 u11 u12 u13 u14 u15 x00 x01 x02 x03 x04 x05 x06 x07 x08 x09 x10 x11 x12 x13 x14 x15
+canonical: u=1 x=0 valid=1 verdict=PENDING

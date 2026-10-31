@@ -1,0 +1,6 @@
+/bin/sh: 1: Syntax error: "(" unexpected
+gmake[3]: *** [CMakeFiles/verify.dir/build.make:899: CMakeFiles/verify] Error 2
+gmake[2]: *** [CMakeFiles/Makefile2:10813: CMakeFiles/verify.dir/all] Error 2
+gmake[1]: *** [CMakeFiles/Makefile2:10820: CMakeFiles/verify.dir/rule] Error 2
+gmake: *** [Makefile:4008: verify] Error 2
+exit=2

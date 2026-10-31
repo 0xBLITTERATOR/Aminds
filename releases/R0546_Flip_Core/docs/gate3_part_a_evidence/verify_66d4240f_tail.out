@@ -1,0 +1,61 @@
+# the full host verify on a clean clone of 66d4240f (Release build, cmake --build build-verify --target verify): 47109 lines, 32263 [PASS] lines, exit 0; its last 60 lines:
+=== Checking R0463's output lines have ONE spelling (spec §6, I-SD12) ===
+  [PASS] AM_STORAGE_LINE_PREFIX is "[R0463] ", defined once in am_storage_rpi4.h (I-SD12)
+  [PASS] [R0463] appears exactly once in src/ and include/, in that #define
+  [PASS] spec §6's five line shapes are built from exactly the 20 pinned fragments
+  [PASS] am_storage_error_name spells spec §6's 25 codes, in §6's order
+  [PASS] the storage enum holds exactly 25 codes before AM_STORAGE_ERR_COUNT
+  [PASS] a code outside the set still prints "?" (spec §1.2)
+  [PASS] am_sd_rpi4_error_name spells its 26 codes, in the enum's order, and "?" outside the set
+  [PASS] the block device's enum holds exactly 26 codes before AM_SD_ERR_COUNT
+  [PASS] 100 files swept: every hyphenated code (and sdsc) is spelled once, in its own unit
+  [PASS] spec §6's stage lines are built from exactly the 25 pinned fragments (I-SD18)
+  [PASS] the stage prints the block device's names through one am_sd_rpi4_error_name call
+Running R0395 fixed DMA slot grid check...
+=== Aminds R0395/R0414 - fixed DMA slot grid (Figure 6-9 AS READ) ===
+
+test_no_fixed_channel_ever_takes_a_cpu_cycle
+  [PASS] the fixed grid claims exactly 26 slots per line - 3 refresh + 3 disk + 4 audio + 16 sprite. The figure DRAWS four refresh cells, the fourth at CCK -1 under its own 'adjusted chart' footnote (and node0042 states 'four refresh time slots' in text) - the model names three and discloses the fourth as unplaced, CC-24; this message says why so no reader files an erratum against the erratum
+  [PASS] *** NOT ONE of them falls on a cycle the 68000 is eligible for. This is why the AHRM can say the CPU 'appears to have the memory all of the time', and it is the test that decides finding F-13: Chapter 2's opposite labelling would put every fixed channel exactly where the CPU wants to be
+test_the_regions_match_figure_6_9_as_read
+  [PASS] $01/$03/$05 are refresh - three of the figure's four cells; the fourth sits at CCK -1 (CC-24, disclosed unplaced)
+  [PASS] *** $07/$09/$0B are disk - LEGIBLE in the figure (three cells inside the DISK DMA TIME arrow). H-M8's question - which odd position of $08-$0F is unused - was mooted by the reading: disk is not inside $08-$0F at all. The convention retires (ADR-0030)
+  [PASS] $0D/$0F/$11/$13 are audio - the four cells with channel numbers 0 1 2 3 PRINTED beneath them: the in-order assignment is a transcription now, not an interpretation
+  [PASS] sprite 0 owns ($15,$17) - the pair printed beneath
+  [PASS] sprite 1 owns ($19,$1B) - the pair printed beneath
+  [PASS] sprite 2 owns ($1D,$1F) - the pair printed beneath
+  [PASS] sprite 3 owns ($21,$23) - the pair printed beneath
+  [PASS] sprite 4 owns ($25,$27) - the pair printed beneath
+  [PASS] sprite 5 owns ($29,$2B) - the pair printed beneath
+  [PASS] sprite 6 owns ($2D,$2F) - the pair printed beneath
+  [PASS] sprite 7 owns ($31,$33) - the pair printed beneath
+  [PASS] *** $35/$37 are FREE - the first odd positions owned by nobody (an INFERENCE, labeled: no printed glyph, the SPRITE arrow ends at $34, and the figure's own -2 fetch block covers $34-$37 as bitplane DMA - which also positively excludes them from being CC-24's slot)
+  [PASS] $38 and beyond carry NO fixed claim - conditional bitplane territory, Agnus's, unchanged by the corrective
+test_the_sub_sprite_span_is_exactly_full
+  [PASS] *** the ten odd positions of $01-$13 are ALL claimed - refresh, disk and audio fill the sub-sprite span exactly, with no gap (the old grid's free $0F was an artifact of the wrong anchors)
+test_the_clamp_invariant
+  [PASS] *** THE INVARIANT (ADR-0030): the DDF hardware clamp $18 sits INSIDE the sprite region - refresh, disk, audio AND SPRITE 0 ($15/$17) are structurally beyond any DDF program's reach. This is the model form of the figure's own caption: a wide display can 'wipe out MOST of the sprites' - 7 of 8, never sprite 0 - 'but leaves the audio and disk DMA untouched'
+test_even_positions_are_never_claimed
+  [PASS] every even position in a whole line is FREE of fixed claims
+test_null_arguments_are_refused
+  [PASS] a NULL class pointer is an invalid argument
+  [PASS] so is a NULL eligibility pointer
+test_the_grid_covers_the_longest_line_either_profile_produces
+  [PASS] *** the grid answers for every CCK of the longest line either machine profile produces - which is a question that could only be asked at all once R0394 made an NTSC machine composable
+
+=== RESULT: ALL CHECKS PASSED ===
+Running R0391 MOVE matrix page-image check...
+R0391 MOVE matrix page-image check: 216 printed cells verified
+PASS - every cell matches the page images
+
+=== Oracles exercised by this run ===
+  [x] the in-house acceptance suites
+  [x] MCL68 - the MicroCoreLabs opcode suite, run as a real 68000 program
+  [ ] SingleStepTests/m68000 - NOT RUN BY THIS TARGET
+      ~138 MB of third-party data, deliberately not committed.
+      It is the oracle that found most of the real defects in
+      R0367-R0393, so a green run here is NOT the whole story.
+      Fetch it with tools/fetch_vectors.sh, then sweep it with
+      tools/vecflat.py piped into build/am68k_vectors.
+[100%] Built target verify
+exit=0

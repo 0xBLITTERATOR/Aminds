@@ -1,0 +1,6 @@
+=== R0546 old_grammars_on_flip.sh: the old grammar checkers on r0543_2_f_sota.log and on its synthetic flip-core twin ===
+  [PASS] R0535's checker: the same verdict on both (rc 1): original '  [FAIL] r0543-bench-f: the core lines are [], not core 1, 2, 3 once each in order (or one G4)' / synthetic '  [FAIL] r0543-bench-f: the core lines are [], not core 1, 2, 3 once each in order (or one G4)'
+  [PASS] R0539's checker: the same verdict on both (rc 0): original '  [PASS] grammar: r0543-bench-f: DEFAULT, 1 G6, 36 status line(s), 0 latched W1' / synthetic '  [PASS] grammar: r0543-bench-f: DEFAULT, 1 G6, 36 status line(s), 0 latched W1'
+  [PASS] R0542's checker: the same verdict on both (rc 0): original '  [PASS] cores grammar: r0543-bench-f: cores image C, 36 status line(s)' / synthetic '  [PASS] cores grammar: r0543-bench-f: cores image C, 36 status line(s)'
+  [PASS] R0543's checker: the same verdict on both (rc 0): original 'R0543 run_grammar (its load, then the R0542 and R0539 checkers on the body): no failure' / synthetic 'R0543 run_grammar (its load, then the R0542 and R0539 checkers on the body): no failure'
+  [PASS] R0546's checker: the same verdict on both (rc 0): original '  [PASS] FG8' / synthetic '  [PASS] FG8'

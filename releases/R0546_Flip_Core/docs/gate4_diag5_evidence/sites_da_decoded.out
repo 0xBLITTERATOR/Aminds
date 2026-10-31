@@ -1,0 +1,65 @@
+# each pc crumb call site: its return address (the e= word of a dump line, bit 31 clear; bit 31 set for am_fdw_pcv), the function, and the instruction before and the two after the bl
+8192c am_fdw_pc  am_audio_rpi4_drain.part.0                    | before: 81924: mov x29, sp | after: 8192c: mrs x2, cntpct_el0 ; 81930: bl 801b4 <am_fdw_pc>
+81934 am_fdw_pc  am_audio_rpi4_drain.part.0                    | before: 8192c: mrs x2, cntpct_el0 | after: 81934: mov x1, #0xc804 // #51204 ; 81938: movk x1, #0xfe20, lsl #16
+81948 am_fdw_pcv am_audio_rpi4_drain.part.0                    | before: 81940: mov w15, w1 | after: 81948: tbz w1, #1, 8195c <am_audio_rpi4_drain.part.0+0x3c> ; 8194c: add x3, x0, #0x4, lsl #12
+819ac am_fdw_pc  am_audio_rpi4_drain.part.0                    | before: 819a4: str w2, [x1, #24] | after: 819ac: add w5, w5, #0x8, lsl #12 ; 819b0: mul w5, w5, w8
+819c0 am_fdw_pc  am_audio_rpi4_drain.part.0                    | before: 819b8: str w5, [x9] | after: 819c0: mov x2, #0xc804 // #51204 ; 819c4: movk x2, #0xfe20, lsl #16
+819d4 am_fdw_pcv am_audio_rpi4_drain.part.0                    | before: 819cc: mov w15, w2 | after: 819d4: tbnz w2, #0, 81aec <am_audio_rpi4_drain.part.0+0x1cc> ; 819d8: bl 801b4 <am_fdw_pc>
+819dc am_fdw_pc  am_audio_rpi4_drain.part.0                    | before: 819d4: tbnz w2, #0, 81aec <am_audio_rpi4_drain.part.0+0x1cc> | after: 819dc: add w6, w6, #0x8, lsl #12 ; 819e0: mul w6, w6, w8
+81a00 am_fdw_pc  am_audio_rpi4_drain.part.0                    | before: 819f8: b.eq 81af8 <am_audio_rpi4_drain.part.0+0x1d8> // b.none | after: 81a00: ldr w2, [x10] ; 81a04: mov w15, w2
+81a0c am_fdw_pcv am_audio_rpi4_drain.part.0                    | before: 81a04: mov w15, w2 | after: 81a0c: tbnz w2, #0, 81af8 <am_audio_rpi4_drain.part.0+0x1d8> ; 81a10: ldr w3, [x1, #4]
+81afc am_fdw_pc  am_audio_rpi4_drain.part.0                    | before: 81af4: str w0, [x1, #52] | after: 81afc: ldp x29, x30, [sp], #16 ; 81b00: ret
+815fc am_fdw_pc  am_audio_rpi4_init.part.0.constprop.0         | before: 815f4: b.ls 815e0 <am_audio_rpi4_init.part.0.constprop.0+0x6c0> // b.plast | after: 815fc: mov x0, #0xc800 // #51200 ; 81600: movk x0, #0xfe20, lsl #16
+8163c am_fdw_pc  am_audio_rpi4_init.part.0.constprop.0         | before: 81634: b.ls 81620 <am_audio_rpi4_init.part.0.constprop.0+0x700> // b.plast | after: 8163c: mov x0, #0xc800 // #51200 ; 81640: movk x0, #0xfe20, lsl #16
+8167c am_fdw_pc  am_audio_rpi4_init.part.0.constprop.0         | before: 81674: b.ls 81660 <am_audio_rpi4_init.part.0.constprop.0+0x740> // b.plast | after: 8167c: mov w1, #0x100 // #256 ; 81680: mov x0, #0xc804 // #51204
+81690 am_fdw_pc  am_audio_rpi4_init.part.0.constprop.0         | before: 81688: str w1, [x0] | after: 81690: mov w0, #0x1 // #1 ; 81694: str w0, [x20, #28]
+83cc8 am_fdw_pcv am_fb_rpi4_fc_publish_closing.constprop.0     | before: 83cc0: b.ne 83d08 <am_fb_rpi4_fc_publish_closing.constprop.0+0x108> // b.any | after: 83cc8: ldr x1, [x22, #200] ; 83ccc: cbz x1, 83cd8 <am_fb_rpi4_fc_publish_closing.constprop.0+0xd8>
+83cdc am_fdw_pc  am_fb_rpi4_fc_publish_closing.constprop.0     | before: 83cd4: blr x1 | after: 83cdc: ldr w0, [x21, #3252] ; 83ce0: add x19, x0, x19
+84844 am_fdw_pcv am_fb_rpi4_init.constprop.0                   | before: 8483c: b.ne 84884 <am_fb_rpi4_init.constprop.0+0x4a4> // b.any | after: 84844: ldr x2, [x28, #200] ; 84848: cbz x2, 84854 <am_fb_rpi4_init.constprop.0+0x474>
+84858 am_fdw_pc  am_fb_rpi4_init.constprop.0                   | before: 84850: blr x2 | after: 84858: ldr w0, [x20] ; 8485c: add x19, x0, x19
+81bf0 am_fdw_pc  dma_produce                                   | before: 81be8: str x20, [x21, #16456] | after: 81bf0: mov x0, #0xc804 // #51204 ; 81bf4: movk x0, #0xfe20, lsl #16
+81c04 am_fdw_pcv dma_produce                                   | before: 81bfc: mov w15, w0 | after: 81c04: tbz w0, #1, 81c18 <dma_produce+0x68> ; 81c08: add x2, x21, #0x4, lsl #12
+81e6c am_fdw_pcv dma_produce                                   | before: 81e64: str w13, [sp, #140] | after: 81e6c: ldr x0, [sp, #112] ; 81e70: str x1, [sp, #120]
+81e84 am_fdw_pc  dma_produce                                   | before: 81e7c: blr x14 | after: 81e84: ldp x1, x11, [sp, #120] ; 81e88: mov x3, #0xc818 // #51224
+82044 am_fdw_pc  dma_produce                                   | before: 8203c: str w0, [x19, #408] | after: 82044: ldr w0, [sp, #108] ; 82048: cbz w0, 8226c <dma_produce+0x6bc>
+821a4 am_fdw_pc  dma_produce                                   | before: 8219c: b.ls 82188 <dma_produce+0x5d8> // b.plast | after: 821a4: mov x0, #0xc800 // #51200 ; 821a8: movk x0, #0xfe20, lsl #16
+821e4 am_fdw_pc  dma_produce                                   | before: 821dc: b.ls 821c8 <dma_produce+0x618> // b.plast | after: 821e4: mov x0, #0xc800 // #51200 ; 821e8: movk x0, #0xfe20, lsl #16
+82224 am_fdw_pc  dma_produce                                   | before: 8221c: b.ls 82208 <dma_produce+0x658> // b.plast | after: 82224: mov w1, #0x100 // #256 ; 82228: mov x0, #0xc804 // #51204
+82238 am_fdw_pc  dma_produce                                   | before: 82230: str w1, [x0] | after: 82238: str xzr, [x21, #16472] ; 8223c: dsb sy
+8b27c am_fdw_pc  hal_wait_cb                                   | before: 8b274: mov x29, sp | after: 8b27c: cbz x0, 8b298 <hal_wait_cb+0x28> ; 8b280: add x2, x0, #0x4, lsl #12
+8b29c am_fdw_pc  hal_wait_cb                                   | before: 8b294: bl 81920 <am_audio_rpi4_drain.part.0> | after: 8b29c: bl 89ee0 <kbd_input_poll> ; 8b2a0: bl 801b4 <am_fdw_pc>
+8b2a4 am_fdw_pc  hal_wait_cb                                   | before: 8b29c: bl 89ee0 <kbd_input_poll> | after: 8b2a4: ldp x29, x30, [sp], #16 ; 8b2a8: ret
+8b2b4 am_fdw_pc  hal_wait_cb                                   | before: 8b2ac: bl 81bb0 <dma_produce> | after: 8b2b4: bl 89ee0 <kbd_input_poll> ; 8b2b8: bl 801b4 <am_fdw_pc>
+8b2bc am_fdw_pc  hal_wait_cb                                   | before: 8b2b4: bl 89ee0 <kbd_input_poll> | after: 8b2bc: ldp x29, x30, [sp], #16 ; 8b2c0: ret
+89ef0 am_fdw_pc  kbd_input_poll                                | before: 89ee8: stp x21, x22, [sp, #32] | after: 89ef0: bl 801b4 <am_fdw_pc> ; 89ef4: mov x22, #0x1018 // #4120
+89ef4 am_fdw_pc  kbd_input_poll                                | before: 89eec: bl 801b4 <am_fdw_pc> | after: 89ef4: mov x22, #0x1018 // #4120 ; 89ef8: movk x22, #0xfe20, lsl #16
+89f08 am_fdw_pcv kbd_input_poll                                | before: 89f00: mov w15, w0 | after: 89f08: tbnz w0, #4, 8a150 <kbd_input_poll+0x270> ; 89f0c: adrp x21, 165000 <g_fc_snap+0xf0>
+89f4c am_fdw_pc  kbd_input_poll                                | before: 89f44: str w0, [x20, #64] | after: 89f4c: ldr w0, [x22] ; 89f50: mov w15, w0
+89f58 am_fdw_pcv kbd_input_poll                                | before: 89f50: mov w15, w0 | after: 89f58: tbnz w0, #4, 8a144 <kbd_input_poll+0x264> ; 89f5c: bl 801b4 <am_fdw_pc>
+89f60 am_fdw_pc  kbd_input_poll                                | before: 89f58: tbnz w0, #4, 8a144 <kbd_input_poll+0x264> | after: 89f60: ldr w0, [x23] ; 89f64: mov w15, w0
+89f6c am_fdw_pcv kbd_input_poll                                | before: 89f64: mov w15, w0 | after: 89f6c: tbz w0, #11, 89f7c <kbd_input_poll+0x9c> ; 89f70: ldur w1, [x21, #-56]
+8a154 am_fdw_pc  kbd_input_poll                                | before: 8a14c: ldp x25, x26, [sp, #64] | after: 8a154: ldp x21, x22, [sp, #32] ; 8a158: ldp x29, x30, [sp], #208
+8af58 am_fdw_pcv ks_field                                      | before: 8af50: b.ne 8afac <ks_field+0xa5c> // b.any | after: 8af58: ldr x3, [x20, #200] ; 8af5c: cbz x3, 8af7c <ks_field+0xa2c>
+8af80 am_fdw_pc  ks_field                                      | before: 8af78: ldr w4, [sp, #96] | after: 8af80: ldr w0, [x2, #3252] ; 8af84: add x26, x0, x26
+826fc am_fdw_pc  mmio_arm                                      | before: 826f4: str w0, [x4] | after: 826fc: ldr w0, [x3, #280] ; 82700: sub x4, x4, #0xff0
+8272c am_fdw_pc  mmio_arm                                      | before: 82724: lsl w0, w0, #8 | after: 8272c: ldr w0, [x4, w0, uxtw] ; 82730: mov w15, w0
+82738 am_fdw_pcv mmio_arm                                      | before: 82730: mov w15, w0 | after: 82738: tbnz w0, #0, 82718 <mmio_arm+0x68> ; 8273c: ldr w2, [x3, #280]
+8269c am_fdw_pc  mmio_barrier                                  | before: 82694: mov x29, sp | after: 8269c: dsb sy ; 826a0: bl 801b4 <am_fdw_pc>
+826a4 am_fdw_pc  mmio_barrier                                  | before: 8269c: dsb sy | after: 826a4: ldp x29, x30, [sp], #16 ; 826a8: ret
+82664 am_fdw_pcv mmio_clean                                    | before: 8265c: add x2, x1, w2, uxtw | after: 82664: cmp x15, x2 ; 82668: b.cs 82680 <mmio_clean+0x30> // b.hs, b.nlast
+82684 am_fdw_pc  mmio_clean                                    | before: 8267c: b.hi 82670 <mmio_clean+0x20> // b.pmore | after: 82684: ldp x29, x30, [sp], #16 ; 82688: ret
+82590 am_fdw_pc  mmio_conblk_ad                                | before: 82588: lsl w0, w0, #8 | after: 82590: ldr w0, [x1, w0, uxtw] ; 82594: mov w15, w0
+8259c am_fdw_pcv mmio_conblk_ad                                | before: 82594: mov w15, w0 | after: 8259c: ldp x29, x30, [sp], #16 ; 825a0: ret
+82620 am_fdw_pc  mmio_cs                                       | before: 82618: lsl w0, w0, #8 | after: 82620: ldr w0, [x1, w0, uxtw] ; 82624: mov w15, w0
+8262c am_fdw_pcv mmio_cs                                       | before: 82624: mov w15, w0 | after: 8262c: ldp x29, x30, [sp], #16 ; 82630: ret
+82820 am_fdw_pc  mmio_quiesce                                  | before: 82818: dsb sy | after: 82820: mov w1, #0x707 // #1799 ; 82824: mov x0, #0xc808 // #51208
+82874 am_fdw_pc  mmio_quiesce                                  | before: 8286c: lsl w0, w0, #8 | after: 82874: ldr w2, [x4, w0, uxtw] ; 82878: mov w15, w2
+82880 am_fdw_pcv mmio_quiesce                                  | before: 82878: mov w15, w2 | after: 82880: ldr w0, [x1, #280] ; 82884: lsl w0, w0, #8
+8288c am_fdw_pc  mmio_quiesce                                  | before: 82884: lsl w0, w0, #8 | after: 8288c: ldr w0, [x5, w0, uxtw] ; 82890: mov w15, w0
+82898 am_fdw_pcv mmio_quiesce                                  | before: 82890: mov w15, w0 | after: 82898: tbz w2, #5, 828a4 <mmio_quiesce+0x94> ; 8289c: tst w0, #0xf0
+828c0 am_fdw_pc  mmio_quiesce                                  | before: 828b8: str w0, [x1, #308] | after: 828c0: ldr w0, [x1, #280] ; 828c4: mov x3, #0x7000 // #28672
+828f4 am_fdw_pc  mmio_quiesce                                  | before: 828ec: lsl w0, w0, #8 | after: 828f4: ldr w0, [x3, w0, uxtw] ; 828f8: mov w15, w0
+82900 am_fdw_pcv mmio_quiesce                                  | before: 828f8: mov w15, w0 | after: 82900: tbnz w0, #0, 828e0 <mmio_quiesce+0xd0> ; 82904: str wzr, [sp, #28]
+82938 am_fdw_pc  mmio_quiesce                                  | before: 82930: dsb sy | after: 82938: ldp x29, x30, [sp], #32 ; 8293c: ret
+825d4 am_fdw_pc  mmio_txfr_len                                 | before: 825cc: lsl w0, w0, #8 | after: 825d4: ldr w2, [x2, w0, uxtw] ; 825d8: mov w15, w2
+825e0 am_fdw_pcv mmio_txfr_len                                 | before: 825d8: mov w15, w2 | after: 825e0: ldr w3, [x1, #284] ; 825e4: mov w0, #0x3fffffff // #1073741823

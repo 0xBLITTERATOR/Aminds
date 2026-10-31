@@ -19,6 +19,16 @@
 #   [R0542 A1 (ADR-0081 Amendment A1 D18.2, D21.2, D21.4 (v), RATIFIED by Francesco 2026-10-12, "R0542 A1: A1-Q1 sì a tutti i gruppi;
 #   A1-Q2 a; A1-Q4 a."): W's compile definitions carry AM_DEN_DEPTH=32u (one value, on the C compiles of the image's one target) and its
 #   banner ` cores-depth=32`; the default, C, H and K carry neither. No option and no refusal is added: the thirteen stand.]
+#   [Amended by ADR-0084 (R0546), RATIFIED by Francesco 2026-10-15 ("R0546 A-Q1 sì a tutti i gruppi; A-Q4 b; A-Q5 b; A-Q6 b"), D8.2 and SPEC 2.3, 12.3: a row per refusal (14)-(20) of the flip-core options (each with rc 1 and its message, or the earlier refusal of the same
+#   combination, said in the label), Gate 3 part A's placeholder refusal of AMINDS_FLIP_CUT, and the two accepted flip-core recipes - M (the
+#   Kickstart cores image with AMINDS_FLIP_CORE: AM_CORES and AM_CORES_FLIP, the banner's flip-core=on) and the calibration image (AM_CORES_FLIP
+#   and AM_CORES_FLIP_CAL, no AM_CORES: not a cores image, so the cores-image branch below now keys on AM_CORES=1 rather than on any definition).
+#   The thirteen and the matrix above are unchanged.]
+#   [Amended by R0546 Gate 5, the freeze (ADR-0084 D8.5, D16.2, D16.3; sitting (b2) read row 10, PASS, 2026-10-31): AMINDS_FLIP_CORE now defaults to ON
+#   for the shipped configuration (the ROM, the cores on, nothing else) and AMINDS_FLIP_CUT with it. By D16.3's rule ("a recipe that means image C types
+#   -DAMINDS_FLIP_CORE=OFF") the C row types it; the M row types -DAMINDS_FLIP_CUT=OFF (the measurement recipe, as build_flip_images.sh types it); the
+#   (17) row types -DAMINDS_FLIP_CORE=OFF (with the ROM the core is now ON); one accepted row is added, the default Kickstart image (the ROM alone),
+#   which is now the flip image with the cut (F's definitions and tokens). Every refusal's message and every other row is unchanged.]
 # Needs cmake and the Arm toolchain's file; exit 0 iff every case holds. Usage: bash check_cores_options.sh
 set -u
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -61,7 +71,8 @@ accepted() {   # accepted <label> <banner tokens to find in the cache's image co
     [ "${ddl}" = "${wantd}" ] || ok=0
     if [ -n "${wantd}" ]; then grep -q '^C_DEFINES = .*-DAM_DEN_DEPTH=32u' "${X}/b/CMakeFiles/aminds_rpi4_boot.dir/flags.make" || ok=0; fi
     local fm="${X}/b/CMakeFiles/aminds_rpi4_boot.dir/flags.make" lk="${X}/b/CMakeFiles/aminds_rpi4_boot.dir/link.txt" at=""
-    if [ -n "${defs}" ]; then   # a cores image: -mno-outline-atomics on every compile and on the link line, am_cores.c -fno-lto (D3.2, D6.1)
+    case "${defs}" in *"AM_CORES=1 "*) iscores=1;; *) iscores=0;; esac   # [R0546: a cores image is one that defines AM_CORES; the calibration image defines only AM_CORES_FLIP*]
+    if [ "${iscores}" -eq 1 ]; then   # a cores image: -mno-outline-atomics on every compile and on the link line, am_cores.c -fno-lto (D3.2, D6.1)
         grep -q -- '-mno-outline-atomics' "${fm}" && grep -q -- '-mno-outline-atomics' "${lk}" || ok=0
         grep -qE -- '-fno-lto -MD -MT [^ ]*src/machine/am_cores\.c\.obj' "${X}/b/CMakeFiles/aminds_rpi4_boot.dir/build.make" || ok=0
         at="; -mno-outline-atomics on the compiles and the link, am_cores.c -fno-lto"
@@ -72,8 +83,24 @@ accepted() {   # accepted <label> <banner tokens to find in the cache's image co
         [ "${nw}" = "${want_w}.obj: " ] || ok=0
         at="${at}; the one wrapper ${want_w}"
     else
-        grep -q -- '-mno-outline-atomics' "${fm}" "${lk}" && ok=0
+        # [R0546: flags.make's '# Custom flags' comment lines carry a unit's own options (the calibration image's flip unit); the image-wide flags are the
+        #  non-comment lines, and the link line]
+        { grep -v '^#' "${fm}"; cat "${lk}"; } | grep -q -- '-mno-outline-atomics' && ok=0
     fi
+    # [R0546 (ADR-0084 D1.2; SPEC 2.2): a flip-core image compiles the worker's three units, its C unit -fno-lto (and, in the calibration image,
+    #  which is not a cores image, -mno-outline-atomics on that unit); an image without AM_CORES_FLIP compiles none of them]
+    local bm2="${X}/b/CMakeFiles/aminds_rpi4_boot.dir/build.make" nf
+    nf=$(grep -oE 'smp_flip_(worker\.S|ctx\.c|worker_main\.c)\.obj:' "${bm2}" | LC_ALL=C sort -u | tr '\n' ' ')
+    case "${defs}" in
+        *AM_CORES_FLIP=1*)
+            [ "${nf}" = "smp_flip_ctx.c.obj: smp_flip_worker.S.obj: smp_flip_worker_main.c.obj: " ] || ok=0
+            case "${defs}" in
+                *AM_CORES_FLIP_CAL=1*) grep -qE -- '-fno-lto -mno-outline-atomics -MD -MT [^ ]*smp_flip_worker_main\.c\.obj' "${bm2}" || ok=0;;
+                *) grep -qE -- '-fno-lto -MD -MT [^ ]*smp_flip_worker_main\.c\.obj' "${bm2}" || ok=0;;
+            esac
+            at="${at}; the flip worker's three units, smp_flip_worker_main.c -fno-lto";;
+        *) [ -z "${nf}" ] || ok=0;;
+    esac
     if [ "${ok}" -eq 1 ]; then echo "  [PASS] ${lab}: configures; banner [${cfgl#R0460 image name: r0542-opts }; definitions: ${defl:-none}${ddl:+${ddl}}${at}"
     else echo "  [FAIL] ${lab}: rc ${RC}; banner '${cfgl}'; definitions '${defl}${ddl}' (want '${defs}${wantd}', tokens ${toks})"; FAIL=1; fi
 }
@@ -95,9 +122,38 @@ refused "(12) CORES with AMINDS_LAYOUT=pin" "R0542: AMINDS_SMP_CORES=ON with AMI
 refused "(12) CORES with AMINDS_LAYOUT=align64" "R0542: AMINDS_SMP_CORES=ON with AMINDS_LAYOUT=align64 is refused" -DAMINDS_SMP_CORES=ON -DAMINDS_LAYOUT=align64 "${R}"
 refused "(13) CORES with AMINDS_VSYNC_ALIGN=ON" "R0542: AMINDS_SMP_CORES=ON with AMINDS_VSYNC_ALIGN=ON is refused" -DAMINDS_SMP_CORES=ON -DAMINDS_VSYNC_ALIGN=ON "${R}"
 accepted "the default plain image" "smp=on -smp-cores=on -cores-fw=on -cores-k=on -cores-depth=32" "" --
-accepted "C (cores-plain)" "smp=on smp-cores=on -cores-fw=on -cores-k=on -cores-depth=32" "AM_CORES=1 " -- -DAMINDS_SMP_CORES=ON "${R}"
+accepted "C (cores-plain; R0546 Gate 5: typed -DAMINDS_FLIP_CORE=OFF, D16.3)" "smp=on smp-cores=on -cores-fw=on -cores-k=on -cores-depth=32 -flip-core=on -flip-cut=on" "AM_CORES=1 " -- -DAMINDS_SMP_CORES=ON -DAMINDS_FLIP_CORE=OFF "${R}"
 accepted "H (hash-cores)" "smp=on smp-cores=on -cores-fw=on -cores-k=on -cores-depth=32" "AM_CORES=1 AM_CORES_FRAME_HASH=1 " -- -DAMINDS_SMP_CORES=ON -DAMINDS_BOARD_HASH=ON "${R}"
 accepted "W (forced-wait; R0542 A1: depth 32)" "smp=on smp-cores=on cores-fw=on cores-depth=32 -cores-k=on" "AM_CORES=1 AM_CORES_FORCE_WAIT=1 AM_CORES_FRAME_HASH=1 " -- -DAMINDS_SMP_CORES=ON -DAMINDS_BOARD_HASH=ON -DAMINDS_CORES_FORCE_WAIT=ON "${R}"
 accepted "K (tripwire; R0542 Part B)" "smp=on smp-cores=on -cores-fw=on cores-k=on -board-hash=on -cores-depth=32" "AM_CORES=1 AM_CORES_SWITCH=1 " -- -DAMINDS_SMP_CORES=ON -DAMINDS_CORES_K=ON "${R}"
+# [R0546 (ADR-0084 D8.2; SPEC 2.3): the flip-core refusals (14)-(20), part A's placeholder, and the two accepted recipes] [Gate 3 part B (B2): the
+#  placeholder row is replaced by a third accepted recipe, F (the cut on)]
+F="-DAMINDS_FLIP_CORE=ON"
+refused "(14) FLIP_CORE without AMINDS_SMP" "R0546: AMINDS_FLIP_CORE=ON needs AMINDS_SMP=ON" -DAMINDS_SMP=OFF ${F} -DAMINDS_FLIP_CAL=ON
+refused "(15) FLIP_CORE without CORES or CAL" "R0546: AMINDS_FLIP_CORE=ON needs AMINDS_SMP_CORES=ON or AMINDS_FLIP_CAL=ON" ${F} -DAMINDS_SMP_CORES=OFF "${R}"
+refused "(16) FLIP_CORE with AMINDS_BOARD_HASH" "R0546: AMINDS_FLIP_CORE=ON with AMINDS_BOARD_HASH=ON is refused" ${F} -DAMINDS_SMP_CORES=ON -DAMINDS_BOARD_HASH=ON "${R}"
+refused "(16) FLIP_CORE with AMINDS_CORES_K" "R0546: AMINDS_FLIP_CORE=ON with AMINDS_CORES_K=ON is refused" ${F} -DAMINDS_SMP_CORES=ON -DAMINDS_CORES_K=ON "${R}"
+refused "(16) FLIP_CORE with AMINDS_CORES_FORCE_WAIT (shadowed by (16) BOARD_HASH: W needs the hash)" "R0546: AMINDS_FLIP_CORE=ON with AMINDS_BOARD_HASH=ON is refused" ${F} -DAMINDS_SMP_CORES=ON -DAMINDS_BOARD_HASH=ON -DAMINDS_CORES_FORCE_WAIT=ON "${R}"
+refused "(16) FLIP_CORE with AMINDS_SMP_BARRIER (shadowed by (2), which fires first)" "R0542: AMINDS_SMP_CORES=ON with AMINDS_SMP_BARRIER=ON is refused" ${F} -DAMINDS_SMP_CORES=ON -DAMINDS_SMP_BARRIER=ON "${R}"
+refused "(16) FLIP_CORE with AMINDS_SMP_BARRIER in the calibration image" "R0546: AMINDS_FLIP_CORE=ON with AMINDS_SMP_BARRIER=ON is refused" ${F} -DAMINDS_FLIP_CAL=ON -DAMINDS_SMP_BARRIER=ON "${R}"
+refused "(16) FLIP_CORE with AMINDS_SMP_FAULT_TEST in the calibration image" "R0546: AMINDS_FLIP_CORE=ON with AMINDS_SMP_FAULT_TEST=ON is refused" ${F} -DAMINDS_FLIP_CAL=ON -DAMINDS_SMP_FAULT_TEST=ON
+refused "(16) FLIP_CORE with AMINDS_SUBSTRATE_PROBE (shadowed by R0535's refusal, which fires first)" "R0535: AMINDS_SMP=ON with AMINDS_SUBSTRATE_PROBE=ON is refused" ${F} -DAMINDS_FLIP_CAL=ON -DAMINDS_SUBSTRATE_PROBE=ON
+refused "(16) FLIP_CORE with AMINDS_ENGINE_PROFILE" "R0546: AMINDS_FLIP_CORE=ON with AMINDS_ENGINE_PROFILE=ON is refused" ${F} -DAMINDS_FLIP_CAL=ON -DAMINDS_ENGINE_PROFILE=ON
+refused "(16) FLIP_CORE with AMINDS_BRINGUP_STAGES" "R0546: AMINDS_FLIP_CORE=ON with AMINDS_BRINGUP_STAGES=ON is refused" ${F} -DAMINDS_SMP_CORES=ON -DAMINDS_BRINGUP_STAGES=ON "${R}"
+refused "(16) FLIP_CORE with AMINDS_NO_MUSIC" "R0546: AMINDS_FLIP_CORE=ON with AMINDS_NO_MUSIC=ON is refused" ${F} -DAMINDS_SMP_CORES=ON -DAMINDS_NO_MUSIC=ON "${R}"
+refused "(16) FLIP_CORE with AMINDS_VSYNC_ALIGN (calibration image; with CORES (13) fires first)" "R0546: AMINDS_FLIP_CORE=ON with AMINDS_VSYNC_ALIGN=ON is refused" ${F} -DAMINDS_FLIP_CAL=ON -DAMINDS_VSYNC_ALIGN=ON
+refused "(17) FLIP_CUT without FLIP_CORE (R0546 Gate 5: the core typed off)" "R0546: AMINDS_FLIP_CUT=ON needs AMINDS_FLIP_CORE=ON" -DAMINDS_FLIP_CORE=OFF -DAMINDS_FLIP_CUT=ON "${R}"
+refused "(18) FLIP_CUT without the ROM" "R0546: AMINDS_FLIP_CUT=ON needs AMINDS_KICKSTART_ROM" ${F} -DAMINDS_FLIP_CAL=ON -DAMINDS_FLIP_CUT=ON
+refused "(19) FLIP_CUT with FLIP_CAL (with the ROM: (18) does not apply, (20)'s ROM refusal comes after)" "R0546: AMINDS_FLIP_CUT=ON with AMINDS_FLIP_CAL=ON is refused" ${F} -DAMINDS_SMP_CORES=OFF -DAMINDS_FLIP_CAL=ON -DAMINDS_FLIP_CUT=ON "${R}"
+refused "(20) FLIP_CAL without FLIP_CORE" "R0546: AMINDS_FLIP_CAL=ON needs AMINDS_FLIP_CORE=ON" -DAMINDS_FLIP_CAL=ON
+refused "(20) FLIP_CAL with the ROM" "R0546: AMINDS_FLIP_CAL=ON with AMINDS_KICKSTART_ROM is refused" ${F} -DAMINDS_SMP_CORES=OFF -DAMINDS_FLIP_CAL=ON "${R}"
+refused "(20) FLIP_CAL with CORES (shadowed: without the ROM (8) fires first, with it (20)'s ROM refusal - this message is defence in depth)" "R0542: AMINDS_SMP_CORES=ON needs AMINDS_KICKSTART_ROM" ${F} -DAMINDS_SMP_CORES=ON -DAMINDS_FLIP_CAL=ON
+refused "(20) FLIP_CAL with CORES and the ROM (shadowed by (20)'s ROM refusal, which comes first)" "R0546: AMINDS_FLIP_CAL=ON with AMINDS_KICKSTART_ROM is refused" ${F} -DAMINDS_SMP_CORES=ON -DAMINDS_FLIP_CAL=ON "${R}"
+refused "(20) FLIP_CAL with AMINDS_BOARD_HASH (shadowed: R0522's 'needs the ROM' fires first; with the ROM, (16) - defence in depth)" "R0522: AMINDS_BOARD_HASH=ON needs AMINDS_KICKSTART_ROM" ${F} -DAMINDS_FLIP_CAL=ON -DAMINDS_BOARD_HASH=ON -DAMINDS_SMP=OFF
+# [R0546 Gate 3 part B (B2): part A's placeholder refusal of AMINDS_FLIP_CUT is gone; its row becomes the accepted F recipe below]
+accepted "M (the flip core in the cores Kickstart image, the measurement image's recipe)" "smp=on smp-cores=on flip-core=on -flip-cut=on -flip-cal=on -cores-fw=on -cores-k=on -cores-depth=32" "AM_CORES=1 AM_CORES_FLIP=1 " -- ${F} -DAMINDS_FLIP_CUT=OFF "${R}"
+accepted "F (the product image's recipe: the flip core with the cut at the marker; Gate 3 part B)" "smp=on smp-cores=on flip-core=on flip-cut=on -flip-cal=on -cores-fw=on -cores-k=on -cores-depth=32" "AM_CORES=1 AM_CORES_FLIP=1 AM_CORES_FLIP_CUT=1 " -- ${F} -DAMINDS_FLIP_CUT=ON "${R}"
+accepted "the default Kickstart image (R0546 Gate 5: the ROM alone computes the flip core and the cut ON, D8.5)" "smp=on smp-cores=on flip-core=on flip-cut=on -flip-cal=on -cores-fw=on -cores-k=on -cores-depth=32" "AM_CORES=1 AM_CORES_FLIP=1 AM_CORES_FLIP_CUT=1 " -- "${R}"
+accepted "cal (the calibration image's recipe)" "smp=on flip-core=on flip-cal=on -smp-cores=on -flip-cut=on" "AM_CORES_FLIP=1 AM_CORES_FLIP_CAL=1 " -- ${F} -DAMINDS_FLIP_CAL=ON -DAMINDS_SMP=ON
 echo "check_cores_options: ${N} configurations, $([ "${FAIL}" -eq 0 ] && echo 'every one as declared' || echo 'FAILURES above')"
 exit "${FAIL}"

@@ -11,11 +11,27 @@ FB="$ROOT/src/hal/rpi4/am_fb_rpi4.c"
 fail=0
 pass() { echo "  [PASS] $1"; }
 bad()  { echo "  [FAIL] $1"; fail=1; }
-n=$(grep -c 'if (!lace || lof) {' "$MAIN")
-[ "$n" = "1" ] && pass "main.c spells the gate 'if (!lace || lof)' exactly once (gov_present_gated)" || bad "main.c spells the gate $n time(s), expected 1"
+# [Amended by ADR-0084 (R0546), RATIFIED by Francesco 2026-10-15 ("R0546 A-Q1 sì a tutti i gruppi; A-Q4 b; A-Q5 b; A-Q6 b"), D6.1 (the cut at the field
+#  marker, Gate 3 part B): with AMINDS_FLIP_CUT the same gate is applied a second time, at the marker, by ks_cut (one cut per field pair under LACE,
+#  "the gating rule of gov_present_gated, kept exactly"), and ks_cut hands the sink the field's parity there. So: OUTSIDE ks_cut main.c still
+#  spells the gate exactly once (gov_present_gated) and set_field exactly once, as before; INSIDE ks_cut, which must lie under #ifdef
+#  AM_CORES_FLIP_CUT, the gate is spelled exactly once with the same text and set_field is called exactly once, before it. A change to either
+#  spelling that does not change the other fails here, as it always did. Without ks_cut in the file the checks below read exactly as before.]
+KSCUT=$(awk '/^static void ks_cut\(void \*ctx\)$/,/^}/' "$MAIN")
+OUTSIDE=$(awk '/^static void ks_cut\(void \*ctx\)$/{skip=1} !skip{print} skip&&/^}/{skip=0}' "$MAIN")
+n=$(printf '%s\n' "$OUTSIDE" | grep -c 'if (!lace || lof) {')
+[ "$n" = "1" ] && pass "main.c spells the gate 'if (!lace || lof)' exactly once outside ks_cut (gov_present_gated)" || bad "main.c spells the gate $n time(s) outside ks_cut, expected 1"
+if [ -n "$KSCUT" ]; then
+    k1=$(printf '%s\n' "$KSCUT" | grep -c 'if (!lace || lof) {'); k2=$(printf '%s\n' "$KSCUT" | grep -c 'am_fb_rpi4_set_field(fb, lace, lof);')
+    kg=$(printf '%s\n' "$KSCUT" | grep -n 'if (!lace || lof) {' | cut -d: -f1); ks=$(printf '%s\n' "$KSCUT" | grep -n 'am_fb_rpi4_set_field(fb, lace, lof);' | cut -d: -f1)
+    guard=$(awk '/^#ifdef AM_CORES_FLIP_CUT$/{d++} /^#endif/{if(d>0)d--} /^static void ks_cut\(void \*ctx\)$/{print (d>0)?"yes":"no"; exit}' "$MAIN")
+    [ "$k1" = 1 ] && [ "$k2" = 1 ] && [ "$ks" -lt "$kg" ] && [ "$guard" = yes ] \
+        && pass "R0546: ks_cut (under #ifdef AM_CORES_FLIP_CUT) spells the same gate once and hands the sink the field once, before the gate" \
+        || bad "R0546: ks_cut spells the gate $k1 time(s) and set_field $k2 time(s) (want 1 and 1, set_field first; under #ifdef AM_CORES_FLIP_CUT: $guard)"
+fi
 n=$(grep -c 'int flips = (!lace || lof);' "$TEST")
 [ "$n" = "1" ] && pass "the host test's truth table uses the same predicate" || bad "the host test's predicate differs ($n)"
-n=$(grep -c 'am_fb_rpi4_set_field(&g_fb, lace, lof);' "$MAIN")
+n=$(printf '%s\n' "$OUTSIDE" | grep -c 'am_fb_rpi4_set_field(&g_fb, lace, lof);')   # [R0546: outside ks_cut, as above]
 [ "$n" = "1" ] && pass "the governor hands the sink the field BEFORE the gate (set_field once, in gov_present_gated)" || bad "set_field call count in main.c: $n"
 grep -q 'am_fb_rpi4_set_field(&g_fb, lace, lof);' "$MAIN" && awk '/static void gov_present_gated/,/^}/' "$MAIN" | grep -q 'am_fb_rpi4_flip(&g_fb, p);' && pass "the flip sits inside gov_present_gated" || bad "the flip is not inside gov_present_gated"
 awk '/static void gov_present_and_track/,/^}/' "$MAIN" | grep -q 'am_audio_rpi4_elastic_field(&g_audio);' && pass "the elastic controller runs in gov_present_and_track, outside the gate" || bad "the controller is not where A3.1 anchors it"

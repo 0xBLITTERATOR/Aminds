@@ -1,0 +1,65 @@
+=== R0546 build_diag_images.sh: the diagnostic kernels D1-D5 (finding B1-HANG, option A) from ff610562dc91 (a clean clone outside every work tree); build directories in /home/francesco/projects/r0546-gate3-wt ===
+  [PASS] the machine diff: git diff 62c53946 ff610562dc91 -- src/machine include reference third_party tools is empty
+  [PASS] the src/hal files changed since 62c53946 are all in the declared list
+  [PASS] d1 build-r0546-diag-d1: configure 'R0546 flip: ON, cut: ON, cal: OFF', 'R0542 cores: ON', 'R0546 flip diag: D1'; banner holds smp=on, smp-cores=on, flip-core=on, flip-diag=D1, flip-cut=on; none of flip-cal=on, cores-k=on, cores-fw=on, board-hash=on, cores-depth=; disk=State of the Art (Spaceballs).adf; name r0546-diag-d1; built under -Wall -Wextra -Werror
+  [PASS] d1: the numbers core 2 is handed, read from the linked image against F's disassembly - H_guard 12000: 0x2ee0 materialised 1 time(s) (as required); phi -4907: 0x132b 2, 0xecd5 1 time(s) (as required)
+  [PASS] d1: the trace and the call read back - '[R0546 TR]' in the image 0 time(s); fb_on_frame: 1 load(s) of the hook word (+208), 1 register branch(es)
+  [PASS] d1: tools/check_rpi4_boot_image.sh (41 PASS; .bss is 9081664 bytes (g_machine 5060736; bound [5060736, 11963312))
+  [PASS] d1: check_flip_worker.sh F1-F10 (static chain from smp_flip_worker_main is 688 bytes; census: census (image kind cores): am_lock_take ldaxr x1, am_lock_take stxr x1, am_lock_try ldaxr )
+  [PASS] d1: check_flip_worker.sh --selftest (25 mutants, each failing its rule alone; the identity case passes)
+  [PASS] d1: check_den_worker.sh (kind C), unchanged (9 rules)
+  [PASS] d1: check_den_worker.sh --selftest (18 mutants killed, each by its rule alone)
+  [PASS] d1: check_cores_board_structure.sh (10 rules)
+  [PASS] d1: check_cores_board_structure.sh --selftest (16 mutants killed)
+  [PASS] d2 build-r0546-diag-d2: configure 'R0546 flip: ON, cut: ON, cal: OFF', 'R0542 cores: ON', 'R0546 flip diag: D2'; banner holds smp=on, smp-cores=on, flip-core=on, flip-diag=D2, flip-cut=on; none of flip-cal=on, cores-k=on, cores-fw=on, board-hash=on, cores-depth=; disk=State of the Art (Spaceballs).adf; name r0546-diag-d2; built under -Wall -Wextra -Werror
+  [PASS] d2: the numbers core 2 is handed, read from the linked image against F's disassembly - H_guard 12000: 0x2ee0 materialised 1 time(s) (as required); phi 0: 0x132b 0, 0xecd5 0 time(s) (as required)
+  [PASS] d2: the trace and the call read back - '[R0546 TR]' in the image 0 time(s); fb_on_frame: 1 load(s) of the hook word (+208), 1 register branch(es)
+  [PASS] d2: tools/check_rpi4_boot_image.sh (41 PASS; .bss is 9081664 bytes (g_machine 5060736; bound [5060736, 11963312))
+  [PASS] d2: check_flip_worker.sh F1-F10 (static chain from smp_flip_worker_main is 688 bytes; census: census (image kind cores): am_lock_take ldaxr x1, am_lock_take stxr x1, am_lock_try ldaxr )
+  [PASS] d2: check_flip_worker.sh --selftest (25 mutants, each failing its rule alone; the identity case passes)
+  [PASS] d2: check_den_worker.sh (kind C), unchanged (9 rules)
+  [PASS] d2: check_den_worker.sh --selftest (18 mutants killed, each by its rule alone)
+  [PASS] d2: check_cores_board_structure.sh (10 rules)
+  [PASS] d2: check_cores_board_structure.sh --selftest (16 mutants killed)
+  [PASS] d3 build-r0546-diag-d3: configure 'R0546 flip: ON, cut: OFF, cal: OFF', 'R0542 cores: ON', 'R0546 flip diag: D2'; banner holds smp=on, smp-cores=on, flip-core=on, flip-diag=D2; none of flip-cal=on, cores-k=on, cores-fw=on, board-hash=on, cores-depth=, flip-cut=on; disk=State of the Art (Spaceballs).adf; name r0546-diag-d3; built under -Wall -Wextra -Werror
+  [PASS] d3: the numbers core 2 is handed, read from the linked image against F's disassembly - H_guard 12000: 0x2ee0 materialised 1 time(s) (as required); phi 0: 0x132b 0, 0xecd5 0 time(s) (as required)
+  [PASS] d3: the trace and the call read back - '[R0546 TR]' in the image 0 time(s); fb_on_frame: 0 load(s) of the hook word (+208), 0 register branch(es)
+  [PASS] d3: tools/check_rpi4_boot_image.sh (41 PASS; .bss is 9081640 bytes (g_machine 5060736; bound [5060736, 11963312))
+  [PASS] d3: check_flip_worker.sh F1-F10 (static chain from smp_flip_worker_main is 688 bytes; census: census (image kind cores): am_lock_take ldaxr x1, am_lock_take stxr x1, am_lock_try ldaxr )
+  [PASS] d3: check_flip_worker.sh --selftest (25 mutants, each failing its rule alone; the identity case passes)
+  [PASS] d3: check_den_worker.sh (kind C), unchanged (9 rules)
+  [PASS] d3: check_den_worker.sh --selftest (18 mutants killed, each by its rule alone)
+  [PASS] d3: check_cores_board_structure.sh (10 rules)
+  [PASS] d3: check_cores_board_structure.sh --selftest (16 mutants killed)
+  [PASS] d4 build-r0546-diag-d4: configure 'R0546 flip: ON, cut: ON, cal: OFF', 'R0542 cores: ON', 'R0546 flip diag: D4'; banner holds smp=on, smp-cores=on, flip-core=on, flip-diag=D4, flip-cut=on; none of flip-cal=on, cores-k=on, cores-fw=on, board-hash=on, cores-depth=; disk=State of the Art (Spaceballs).adf; name r0546-diag-d4; built under -Wall -Wextra -Werror
+  [PASS] d4: the numbers core 2 is handed, read from the linked image against F's disassembly - H_guard 12000: 0x2ee0 materialised 1 time(s) (as required); phi 0: 0x132b 0, 0xecd5 0 time(s) (as required)
+  [PASS] d4: the trace and the call read back - '[R0546 TR]' in the image 2 time(s); fb_on_frame: 1 load(s) of the hook word (+208), 1 register branch(es)
+  [PASS] d4: tools/check_rpi4_boot_image.sh (41 PASS; .bss is 9081536 bytes (g_machine 5060736; bound [5060736, 11963312))
+  [PASS] d4: check_flip_worker.sh F1-F10 (static chain from smp_flip_worker_main is 688 bytes; census: census (image kind cores): am_lock_take ldaxr x1, am_lock_take stxr x1, am_lock_try ldaxr )
+  [PASS] d4: check_flip_worker.sh --selftest (25 mutants, each failing its rule alone; the identity case passes)
+  [PASS] d4: check_den_worker.sh (kind C), unchanged (9 rules)
+  [PASS] d4: check_den_worker.sh --selftest (18 mutants killed, each by its rule alone)
+  [PASS] d4: check_cores_board_structure.sh (10 rules)
+  [PASS] d4: check_cores_board_structure.sh --selftest (16 mutants killed)
+  [PASS] d5 build-r0546-diag-d5: configure 'R0546 flip: ON, cut: ON, cal: OFF', 'R0542 cores: ON', 'R0546 flip diag: D5'; banner holds smp=on, smp-cores=on, flip-core=on, flip-diag=D5, flip-cut=on; none of flip-cal=on, cores-k=on, cores-fw=on, board-hash=on, cores-depth=; disk=State of the Art (Spaceballs).adf; name r0546-diag-d5; built under -Wall -Wextra -Werror
+  [PASS] d5: the numbers core 2 is handed, read from the linked image against F's disassembly - H_guard 12000: 0x2ee0 materialised 1 time(s) (as required); phi 0: 0x132b 0, 0xecd5 0 time(s) (as required)
+  [PASS] d5: the trace and the call read back - '[R0546 TR]' in the image 0 time(s); fb_on_frame: 0 load(s) of the hook word (+208), 0 register branch(es)
+  [PASS] d5: tools/check_rpi4_boot_image.sh (41 PASS; .bss is 9081664 bytes (g_machine 5060736; bound [5060736, 11963312))
+  [PASS] d5: check_flip_worker.sh F1-F10 (static chain from smp_flip_worker_main is 688 bytes; census: census (image kind cores): am_lock_take ldaxr x1, am_lock_take stxr x1, am_lock_try ldaxr )
+  [PASS] d5: check_flip_worker.sh --selftest (25 mutants, each failing its rule alone; the identity case passes)
+  [PASS] d5: check_den_worker.sh (kind C), unchanged (9 rules)
+  [PASS] d5: check_den_worker.sh --selftest (18 mutants killed, each by its rule alone)
+  [PASS] d5: check_cores_board_structure.sh (10 rules)
+  [PASS] d5: check_cores_board_structure.sh --selftest (16 mutants killed)
+  [PASS] D1: sizes and sha256 equal to the committed table's row (933052 19737315bb3a8d3668c79ccc89523f224d6873d69ce56e42f066305a5cf35e1a 1076296 ...)
+  [PASS] D2: sizes and sha256 equal to the committed table's row (933052 0201d76bf15fa7881f1d8deebeccf36099b820f0fb5a3cf33ba7408670bf12ab 1076296 ...)
+  [PASS] D3: sizes and sha256 equal to the committed table's row (933076 d45a7db8b81e827dcf8951cffedc6bcc7bf7a065e49b451491408e7b585dc81c 1076192 ...)
+--- the kernels (also in /home/francesco/projects/r0546-gate3-wt/build-r0546-tables/diag_images_r0546.txt)
+  # R0546 diagnostic kernels (finding B1-HANG, option A; NOT product images) from ff610562dc91747cfdd75f13de9ff9487176f945; built 2026-10-17T08:34:10Z
+  # kernel directory image-name disk kernel8.img-bytes kernel8.img-sha256 elf-bytes elf-sha256
+  D1 build-r0546-diag-d1 r0546-diag-d1 "State of the Art (Spaceballs).adf" 933052 19737315bb3a8d3668c79ccc89523f224d6873d69ce56e42f066305a5cf35e1a 1076296 9aa5f7a056943d99f2e616b00bd8f1a9150ca9cad720e40ec72882b20c34c165
+  D2 build-r0546-diag-d2 r0546-diag-d2 "State of the Art (Spaceballs).adf" 933052 0201d76bf15fa7881f1d8deebeccf36099b820f0fb5a3cf33ba7408670bf12ab 1076296 45f6277e28eba220c859b6a5ca941588b6bfe2ec5b71a0550ea46a8ae98a7660
+  D3 build-r0546-diag-d3 r0546-diag-d3 "State of the Art (Spaceballs).adf" 933076 d45a7db8b81e827dcf8951cffedc6bcc7bf7a065e49b451491408e7b585dc81c 1076192 212f09658399bdbd1b82a67abe4eef5d02d9add7a6a3e7fd448430673877864d
+  D4 build-r0546-diag-d4 r0546-diag-d4 "State of the Art (Spaceballs).adf" 933180 2313d574a5da069cfba5d2620a4ef41f45a9a6e165f0ca2f0e825412c9149a0b 1076672 8c7acd873cce386e86be830887f32d1924f12dbbb0b707e55da055c8bf5139d7
+  D5 build-r0546-diag-d5 r0546-diag-d5 "State of the Art (Spaceballs).adf" 933052 8bc44b9c66ed78374fac44c7762e508de7b16ff78a7eeaf9b83f4bb869e5faa1 1076336 385571eed36f6f02aad7c5f0abcfaf962aa164749ea3d5d830a79988058883e8
+=== ALL CHECKS PASS ===

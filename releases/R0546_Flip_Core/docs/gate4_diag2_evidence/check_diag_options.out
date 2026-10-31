@@ -1,0 +1,15 @@
+=== R0546 check_diag_options.sh: AMINDS_FLIP_DIAG (finding B1-HANG, option A; diagnostic kernels, never a product) ===
+  [PASS] D1-recipe: accepted, 'R0542 cores: ON', 'R0546 flip diag: D1'
+  [PASS] D2-recipe: accepted, 'R0542 cores: ON', 'R0546 flip diag: D2'
+  [PASS] D3-recipe: accepted, 'R0542 cores: ON', 'R0546 flip diag: D2'
+  [PASS] D4-recipe: accepted, 'R0542 cores: ON', 'R0546 flip diag: D4'
+  [PASS] D5-recipe: accepted, 'R0542 cores: ON', 'R0546 flip diag: D5'
+  [PASS] shipped-diag-OFF-typed: accepted, 'R0542 cores: ON', no diag line
+  [PASS] F-recipe-unchanged: accepted, 'R0542 cores: ON', no diag line
+  [PASS] computed-default-refuses: refused - 'R0546: AMINDS_FLIP_CORE=ON needs AMINDS_SMP_CORES=ON or AMINDS_FLIP_CAL=ON'
+  [PASS] r21-value: refused - 'R0546: AMINDS_FLIP_DIAG=D3 is refused'
+  [PASS] r21-nocore: refused - 'R0546: AMINDS_FLIP_DIAG=D1 needs AMINDS_FLIP_CORE=ON'
+  [PASS] r21-cal: refused - 'R0546: AMINDS_FLIP_DIAG=D1 with AMINDS_FLIP_CAL=ON is refused'
+  [PASS] r21-d4-nocut: refused - 'R0546: AMINDS_FLIP_DIAG=D4 needs AMINDS_FLIP_CUT=ON'
+  [PASS] r21-d5-nocut: refused - 'R0546: AMINDS_FLIP_DIAG=D5 needs AMINDS_FLIP_CUT=ON'
+=== DIAG OPTIONS OK: 13 rows ===

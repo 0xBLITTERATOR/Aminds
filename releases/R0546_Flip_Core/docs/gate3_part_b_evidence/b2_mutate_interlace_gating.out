@@ -1,0 +1,6 @@
+  [PASS] identity: the check passes on the unmutated text
+  [PASS] mutant 'ks_cut's gate changed' KILLED: [FAIL] R0546: ks_cut spells the gate 0 time(s) and set_field 1 time(s) (want 1 and 1, set_field first; under #ifdef AM_CORES_FLIP_CUT: yes)
+  [PASS] mutant 'ks_cut's set_field after the gate' KILLED: [FAIL] R0546: ks_cut spells the gate 1 time(s) and set_field 1 time(s) (want 1 and 1, set_field first; under #ifdef AM_CORES_FLIP_CUT: yes)
+  [PASS] mutant 'ks_cut outside #ifdef AM_CORES_FLIP_CUT' KILLED: [FAIL] R0546: ks_cut spells the gate 1 time(s) and set_field 1 time(s) (want 1 and 1, set_field first; under #ifdef AM_CORES_FLIP_CUT: no)
+  [PASS] mutant 'gov_present_gated's gate changed' KILLED: [FAIL] main.c spells the gate 0 time(s) outside ks_cut, expected 1
+mutate_interlace_gating_r0546: every mutant killed

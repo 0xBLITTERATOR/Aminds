@@ -245,6 +245,13 @@ smp_idle:
     cmp     x21, #1
     b.eq    smp_den_worker
 #endif
+#ifdef AM_CORES_FLIP
+    /* R0546 (ADR-0084 D1.1, RATIFIED by Francesco 2026-10-15, "R0546 A-Q1 sì a tutti i gruppi; A-Q4 b; A-Q5 b; A-Q6 b"): in a flip-core image core 2
+     * leaves the idle loop for the flip worker (smp_flip_worker.S), after the core-1 branch; core 3 keeps the wfe loop below. AMINDS_SMP_BARRIER
+     * is refused with AMINDS_FLIP_CORE (refusal (16)). */
+    cmp     x21, #2
+    b.eq    smp_flip_worker
+#endif
 #ifdef AMINDS_SMP_BARRIER
     b       smp_bar_worker                   /* ADR-0075 D8: the idle loop continues in smp_bar_worker.S (assembly, no call) */
 #else

@@ -271,6 +271,9 @@ message(STATUS "R0536 barrier instrument: ${AMINDS_SMP_BARRIER}")
 # that block. The images (ADR-0081 D6.4): C = SMP_CORES + ROM (built and scanned, not sat); H = BOARD_HASH + SMP_CORES (sitting (b) boots
 # 1-2); W = H + CORES_FORCE_WAIT (boots 3-4); K = SMP_CORES + CORES_K (sitting (c), R0542 Part B).
 # ------------------------------------------------------------------
+# R0546 (ADR-0084, RATIFIED by Francesco 2026-10-15, "R0546 A-Q1 sì a tutti i gruppi; A-Q4 b; A-Q5 b; A-Q6 b"), D8.5 and Amends row 9: the fifteenth term of the condition below, NOT AMINDS_FLIP_CAL - the
+# calibration image (no machine, refused with the ROM) is a deny term of this default (rule CD7, ADR-0082 D1.6); with the option OFF, its default,
+# the condition computes what it computed before, so every image is what it was.
 # R0543 (ADR-0082 D1, D2, RATIFIED by Francesco 2026-10-13 ("R0543: S1 a; S2 b; S3 sì; S4 MonkIsla_orig; S5 sì in blocco.")) - THE DEFAULT IS COMPUTED, ONCE, AT THE OPTION'S FIRST CONFIGURE:
 # ON only for the shipped configuration (the Kickstart image with the substrate on and none of the research, instrument or bench options
 # below), OFF for every other, so that every image but the shipped one, and every refusal, is what it was. -DAMINDS_SMP_CORES=OFF is the
@@ -279,12 +282,35 @@ set(_aminds_cores_default OFF)
 if(AMINDS_SMP AND AMINDS_KICKSTART_ROM AND AMINDS_LAYOUT STREQUAL "default"
    AND NOT AMINDS_SMP_BARRIER AND NOT AMINDS_SMP_FAULT_TEST AND NOT AMINDS_SUBSTRATE_PROBE AND NOT AMINDS_ENGINE_PROFILE
    AND NOT AMINDS_VSYNC_ALIGN AND NOT AMINDS_BOARD_HASH AND NOT AMINDS_CORES_K AND NOT AMINDS_CORES_FORCE_WAIT
-   AND NOT AMINDS_NO_MUSIC AND NOT AMINDS_BRINGUP_STAGES AND NOT AMINDS_VSYNC_PROBE)
+   AND NOT AMINDS_NO_MUSIC AND NOT AMINDS_BRINGUP_STAGES AND NOT AMINDS_VSYNC_PROBE AND NOT AMINDS_FLIP_CAL)
     set(_aminds_cores_default ON)
 endif()
 option(AMINDS_SMP_CORES "R0542 (ADR-0081 D6), default ON for the shipped configuration since R0543 (ADR-0082 D1): Denise's replay on core 1 - the machine built with AM_CORES, core 1 running the worker (needs AMINDS_SMP and AMINDS_KICKSTART_ROM; -DAMINDS_SMP_CORES=OFF = the pre-R0543 image, byte for byte)" ${_aminds_cores_default})
 option(AMINDS_CORES_K "R0542 (ADR-0081 D6, D10): the tripwire image's instrument - the class switch, the PMU pair on core 1, the [CK] lines (needs AMINDS_SMP_CORES and AMINDS_KICKSTART_ROM; refused with AMINDS_BOARD_HASH)" OFF)
 option(AMINDS_CORES_FORCE_WAIT "R0542 (ADR-0081 D13): the forced-wait image - a fixed-LFSR delay of lfsr % 4,697 ticks before each step call on core 1, and (R0542 A1, ADR-0081 Amendment A1 D18-D19) the hold before it and a working depth of 32 (needs AMINDS_SMP_CORES and AMINDS_BOARD_HASH; refused with AMINDS_CORES_K)" OFF)
+
+# R0546 (ADR-0084, RATIFIED by Francesco 2026-10-15, "R0546 A-Q1 sì a tutti i gruppi; A-Q4 b; A-Q5 b; A-Q6 b"), D8.1-D8.4; specs/flip_core.md 2.2) - THE FLIP CORE. Three options, all
+# OFF through Gate 3 (D8.4: with all three OFF every image is byte-identical to the base, the shipped Kickstart image included); the macros begin
+# AM_CORES (D8.1: tests/r0542_frozen_view.py resolves the AM_CORES* conditionals OFF for the frozen checks). Their refusals, (14)-(20), follow
+# R0542's thirteen below; the banner tokens sit after smp-cores=on's place.
+# R0546 GATE 5, THE FREEZE (ADR-0084 D8.5, ADR-0082 D3's rule; sitting (b2) of 2026-10-31 read row 10, PASS, with Francesco's statement that
+# picture and sound were as usual, releases/R0546_Flip_Core/docs/gate4_sitting_b2.md) - THE FLIP CORE'S DEFAULT, COMPUTED AT THE OPTION'S FIRST CONFIGURE
+# (once, as R0543's above): AMINDS_FLIP_CORE defaults to ON iff the cores default above is ON (ADR-0082 D1's predicate) AND the effective AMINDS_SMP_CORES is ON
+# AND AMINDS_FLIP_CAL is OFF - the shipped image only; AMINDS_FLIP_CUT defaults to ON iff that default is ON and the core is (so the
+# calibration recipe, which has no ROM, and -DAMINDS_FLIP_CORE=OFF alone both leave it OFF). Every other image (H, W, K, the bench variants,
+# -DAMINDS_SMP_CORES=ON with -DAMINDS_VSYNC_PROBE=ON, the plain and research images) computes OFF and is what it was. -DAMINDS_FLIP_CORE=OFF is
+# the pre-flip shipped image (R0543's image C), byte for byte. A build directory keeps the value it first computed: use a fresh, named directory.
+set(_aminds_flip_default OFF)
+if(_aminds_cores_default AND AMINDS_SMP_CORES AND NOT AMINDS_FLIP_CAL)
+    set(_aminds_flip_default ON)
+endif()
+option(AMINDS_FLIP_CORE "R0546 (ADR-0084 D1, D3, D4): the flip worker on core 2, the cells, the N buffers and core 0's publication (AM_CORES_FLIP; needs AMINDS_SMP and AMINDS_SMP_CORES or AMINDS_FLIP_CAL; default ON for the shipped configuration since R0546's freeze, D8.5; -DAMINDS_FLIP_CORE=OFF = the pre-R0546 image, byte for byte)" ${_aminds_flip_default})
+set(_aminds_flip_cut_default OFF)
+if(_aminds_flip_default AND AMINDS_FLIP_CORE)
+    set(_aminds_flip_cut_default ON)
+endif()
+option(AMINDS_FLIP_CUT "R0546 (ADR-0084 D6): the buffer switch at the field marker (AM_CORES_FLIP_CUT; needs AMINDS_FLIP_CORE and AMINDS_KICKSTART_ROM; default ON iff the flip core's computed default is ON and the core is, D8.5)" ${_aminds_flip_cut_default})
+option(AMINDS_FLIP_CAL "R0546 (ADR-0084 D9): the calibration image of sitting (a) - no machine (AM_CORES_FLIP_CAL; needs AMINDS_FLIP_CORE; refused with AMINDS_KICKSTART_ROM, AMINDS_SMP_CORES, AMINDS_BOARD_HASH)" OFF)
 
 # R0510-B: the vblank-aligned deferred flip. WITHDRAWN AS DEFAULT after the
 # 2026-10-02 sitting (release document: every resync waited a whole period,
@@ -370,6 +396,16 @@ if(AMINDS_SMP)
             # before board-hash=on (board_compare.sh reads the id after "board-hash=on id="); the same condition defines AM_DEN_DEPTH below
             string(APPEND _img_cfg " cores-depth=32")
         endif()
+    endif()
+    # R0546 (ADR-0084 D8.3; SPEC 2.4): the image says which flip-core image it is, after smp-cores=on's place; absent when off
+    if(AMINDS_FLIP_CORE)
+        string(APPEND _img_cfg " flip-core=on")
+    endif()
+    if(AMINDS_FLIP_CUT)
+        string(APPEND _img_cfg " flip-cut=on")
+    endif()
+    if(AMINDS_FLIP_CAL)
+        string(APPEND _img_cfg " flip-cal=on")
     endif()
 endif()
 if(NOT AMINDS_IMAGE_NAME)
@@ -640,6 +676,80 @@ endif()
 if(AMINDS_SMP_CORES AND AMINDS_VSYNC_ALIGN)                                    # (13)
     message(FATAL_ERROR "R0542: AMINDS_SMP_CORES=ON with AMINDS_VSYNC_ALIGN=ON is refused - a deferred flip on core 0 in an image whose class timing, hash or instrument is the thing sat; a combination nobody sits is not offered. Type -DAMINDS_VSYNC_ALIGN=OFF.")
 endif()
+# R0546 (ADR-0084, RATIFIED by Francesco 2026-10-15, "R0546 A-Q1 sì a tutti i gruppi; A-Q4 b; A-Q5 b; A-Q6 b"), D8.2; SPEC 2.3) - THE FLIP CORE'S REFUSALS, (14)-(20), numbered after ADR-0081
+# D6.2's thirteen, each saying what to type; refusal (13) stands. (16) is ten messages, so each names its option.
+if(AMINDS_FLIP_CORE AND NOT AMINDS_SMP)                                         # (14)
+    message(FATAL_ERROR "R0546: AMINDS_FLIP_CORE=ON needs AMINDS_SMP=ON - the flip worker runs on core 2, which the substrate releases (ADR-0084 D1.1). Type -DAMINDS_SMP=ON (or leave it out: it defaults to ON).")
+endif()
+if(AMINDS_FLIP_CORE AND NOT AMINDS_SMP_CORES AND NOT AMINDS_FLIP_CAL)           # (15)
+    message(FATAL_ERROR "R0546: AMINDS_FLIP_CORE=ON needs AMINDS_SMP_CORES=ON or AMINDS_FLIP_CAL=ON - the flip core is built into the cores Kickstart image or the calibration image only (ADR-0084 D8.2). Type -DAMINDS_SMP_CORES=ON (with the ROM) or -DAMINDS_FLIP_CAL=ON.")
+endif()
+if(AMINDS_FLIP_CORE AND AMINDS_BOARD_HASH)                                         # (16)
+    message(FATAL_ERROR "R0546: AMINDS_FLIP_CORE=ON with AMINDS_BOARD_HASH=ON is refused - the hash image is built with the flip core off, so the board hash covers the machine R0544's Oracle boots compare (ADR-0084 D15.3). Type -DAMINDS_BOARD_HASH=OFF.")
+endif()
+if(AMINDS_FLIP_CORE AND AMINDS_CORES_K)                                            # (16)
+    message(FATAL_ERROR "R0546: AMINDS_FLIP_CORE=ON with AMINDS_CORES_K=ON is refused - the tripwire image's class timing is the thing sat there; a combination nobody sits is not offered. Type -DAMINDS_CORES_K=OFF.")
+endif()
+if(AMINDS_FLIP_CORE AND AMINDS_CORES_FORCE_WAIT)                                   # (16)
+    message(FATAL_ERROR "R0546: AMINDS_FLIP_CORE=ON with AMINDS_CORES_FORCE_WAIT=ON is refused - the forced-wait image is a hash image; a combination nobody sits is not offered. Type -DAMINDS_CORES_FORCE_WAIT=OFF.")
+endif()
+if(AMINDS_FLIP_CORE AND AMINDS_SMP_BARRIER)                                        # (16)
+    message(FATAL_ERROR "R0546: AMINDS_FLIP_CORE=ON with AMINDS_SMP_BARRIER=ON is refused - the barrier instrument's workers claim the secondaries; a combination nobody sits is not offered. Type -DAMINDS_SMP_BARRIER=OFF.")
+endif()
+if(AMINDS_FLIP_CORE AND AMINDS_SMP_FAULT_TEST)                                     # (16)
+    message(FATAL_ERROR "R0546: AMINDS_FLIP_CORE=ON with AMINDS_SMP_FAULT_TEST=ON is refused - core 2 faults on purpose there; a combination nobody sits is not offered. Type -DAMINDS_SMP_FAULT_TEST=OFF.")
+endif()
+if(AMINDS_FLIP_CORE AND AMINDS_SUBSTRATE_PROBE)                                    # (16)
+    message(FATAL_ERROR "R0546: AMINDS_FLIP_CORE=ON with AMINDS_SUBSTRATE_PROBE=ON is refused - the probe clears .bss again at EL2; a combination nobody sits is not offered. Type -DAMINDS_SUBSTRATE_PROBE=OFF.")
+endif()
+if(AMINDS_FLIP_CORE AND AMINDS_ENGINE_PROFILE)                                     # (16)
+    message(FATAL_ERROR "R0546: AMINDS_FLIP_CORE=ON with AMINDS_ENGINE_PROFILE=ON is refused - the profile image compiles out the Kickstart stage's governor; a combination nobody sits is not offered. Type -DAMINDS_ENGINE_PROFILE=OFF.")
+endif()
+if(AMINDS_FLIP_CORE AND AMINDS_BRINGUP_STAGES)                                     # (16)
+    message(FATAL_ERROR "R0546: AMINDS_FLIP_CORE=ON with AMINDS_BRINGUP_STAGES=ON is refused - the bring-up stages call the mailbox from core 0 after boot; a combination nobody sits is not offered. Type -DAMINDS_BRINGUP_STAGES=OFF.")
+endif()
+if(AMINDS_FLIP_CORE AND AMINDS_NO_MUSIC)                                           # (16)
+    message(FATAL_ERROR "R0546: AMINDS_FLIP_CORE=ON with AMINDS_NO_MUSIC=ON is refused - a perturbation probe of the layout, not a flip-core image; a combination nobody sits is not offered. Type -DAMINDS_NO_MUSIC=OFF.")
+endif()
+if(AMINDS_FLIP_CORE AND AMINDS_VSYNC_ALIGN)                                        # (16)
+    message(FATAL_ERROR "R0546: AMINDS_FLIP_CORE=ON with AMINDS_VSYNC_ALIGN=ON is refused - R0510-B's dormant deferred flip would call the mailbox from core 0 after the handover (ADR-0084 D8.2, D8.6). Type -DAMINDS_VSYNC_ALIGN=OFF.")
+endif()
+if(AMINDS_FLIP_CUT AND NOT AMINDS_FLIP_CORE)                                    # (17)
+    message(FATAL_ERROR "R0546: AMINDS_FLIP_CUT=ON needs AMINDS_FLIP_CORE=ON - the cut moves the flip core's buffer switch to the field marker (ADR-0084 D6.1). Type -DAMINDS_FLIP_CORE=ON.")
+endif()
+if(AMINDS_FLIP_CUT AND NOT AMINDS_KICKSTART_ROM)                                # (18)
+    message(FATAL_ERROR "R0546: AMINDS_FLIP_CUT=ON needs AMINDS_KICKSTART_ROM - the field marker is the Kickstart stage's presentation log (ADR-0084 D6.1). Type -DAMINDS_KICKSTART_ROM=<the ROM's absolute path>.")
+endif()
+if(AMINDS_FLIP_CUT AND AMINDS_FLIP_CAL)                                         # (19)
+    message(FATAL_ERROR "R0546: AMINDS_FLIP_CUT=ON with AMINDS_FLIP_CAL=ON is refused - the calibration image has no machine and no field marker (ADR-0084 D9.1). Type -DAMINDS_FLIP_CUT=OFF.")
+endif()
+if(AMINDS_FLIP_CAL AND NOT AMINDS_FLIP_CORE)                                    # (20)
+    message(FATAL_ERROR "R0546: AMINDS_FLIP_CAL=ON needs AMINDS_FLIP_CORE=ON - the calibration image is the flip worker without a machine (ADR-0084 D9.1). Type -DAMINDS_FLIP_CORE=ON.")
+endif()
+if(AMINDS_FLIP_CAL AND AMINDS_KICKSTART_ROM)                                    # (20)
+    message(FATAL_ERROR "R0546: AMINDS_FLIP_CAL=ON with AMINDS_KICKSTART_ROM is refused - the calibration image has no machine (ADR-0084 D9.1). Type -DAMINDS_KICKSTART_ROM= (empty).")
+endif()
+if(AMINDS_FLIP_CAL AND AMINDS_SMP_CORES)                                        # (20)
+    message(FATAL_ERROR "R0546: AMINDS_FLIP_CAL=ON with AMINDS_SMP_CORES=ON is refused - the calibration image has no machine and no Denise worker (ADR-0084 D9.1). Type -DAMINDS_SMP_CORES=OFF.")
+endif()
+if(AMINDS_FLIP_CAL AND AMINDS_BOARD_HASH)                                       # (20)
+    message(FATAL_ERROR "R0546: AMINDS_FLIP_CAL=ON with AMINDS_BOARD_HASH=ON is refused - the calibration image has no machine to hash (ADR-0084 D9.1). Type -DAMINDS_BOARD_HASH=OFF.")
+endif()
+if(AMINDS_FLIP_CORE)
+    # R0546 (ADR-0084 D8.1): AM_CORES_FLIP on every unit of a flip-core image (the worker, the cells, core 0's side under #ifdef); the
+    # calibration image also AM_CORES_FLIP_CAL (D9.1). No OFF image defines either.
+    add_compile_definitions(AM_CORES_FLIP=1)
+    if(AMINDS_FLIP_CAL)
+        add_compile_definitions(AM_CORES_FLIP_CAL=1)
+    endif()
+    # R0546 Gate 3 part B (ADR-0084 D6; specs/flip_core.md 1.3, commit B2): the cut at the field marker - the driver's on_frame calls the hook
+    # fc_start installs (ks_cut). Part A's placeholder refusal of AMINDS_FLIP_CUT is removed here (R0542 Part B's re-cut is the precedent);
+    # refusals (17)-(19) stand above.
+    if(AMINDS_FLIP_CUT)
+        add_compile_definitions(AM_CORES_FLIP_CUT=1)
+    endif()
+endif()
+message(STATUS "R0546 flip: ${AMINDS_FLIP_CORE}, cut: ${AMINDS_FLIP_CUT}, cal: ${AMINDS_FLIP_CAL}")
 if(AMINDS_SMP_CORES)
     # R0542 (ADR-0081 D6.1, D3.2; ADR-0080 D5.3): AM_CORES on every unit (the machine is the cores machine, 5,060,736 bytes), and
     # -mno-outline-atomics on every compile and on the link line, so that no C11 atomic becomes a call to an __aarch64_* helper the -nostdlib
@@ -811,6 +921,21 @@ if(AMINDS_SMP_CORES)
     else()
         target_sources(aminds_rpi4_boot PRIVATE smp_den_worker_main.c)
     endif()
+    if(AMINDS_FLIP_CORE)
+        # R0546 (ADR-0084 D1.2, RATIFIED by Francesco 2026-10-15, "R0546 A-Q1 sì a tutti i gruppi; A-Q4 b; A-Q5 b; A-Q6 b"; SPEC 2.2): the flip worker on
+        # core 2 - its assembly entry, its descriptor and shared block, and its one C unit compiled WITHOUT LTO (the F-rules read its machine code in
+        # the linked ELF: tests/check_flip_worker.sh; the precedent of am_cores.c). The cores image already carries -mno-outline-atomics everywhere.
+        target_sources(aminds_rpi4_boot PRIVATE smp_flip_worker.S smp_flip_ctx.c smp_flip_worker_main.c)
+        set_source_files_properties(smp_flip_worker_main.c PROPERTIES COMPILE_OPTIONS "-fno-lto")
+    endif()
+endif()
+
+if(AMINDS_FLIP_CAL)
+    # R0546 (ADR-0084 D9.1; SPEC 2.2): THE CALIBRATION IMAGE - the flip worker without a machine run and without Denise's worker (no board_cores.c,
+    # no am_cores.c): the same three worker files, the worker's unit -fno-lto and -mno-outline-atomics (D1.2; this image is not a cores image, so
+    # the option is not global here), and core 0's calibration program (flip_cal.c, Gate 3 part A commit A5).
+    target_sources(aminds_rpi4_boot PRIVATE smp_flip_worker.S smp_flip_ctx.c smp_flip_worker_main.c flip_cal.c)
+    set_source_files_properties(smp_flip_worker_main.c PROPERTIES COMPILE_OPTIONS "-fno-lto;-mno-outline-atomics")
 endif()
 
 if(AMINDS_BOARD_HASH)

@@ -1,0 +1,15 @@
+# D9 (4da8513d) against D2 (reproduced at 4da8513d): every function whose instructions differ once branch targets are read as symbol+offset
+# functions: D2 1354, D9 1354; only in D2: []; only in D9: []
+am_fb_rpi4_fc_publish_closing.constprop.0     D2  184 insns, D9  152 insns: CODE DIFFERS
+guest_run_kickstart.constprop.0               D2 2104 insns, D9 2104 insns: address only (an adrp page or its add, code that moved by 0x80)
+handle_cmp_b_ix_dn.lto_priv.0                 D2  108 insns, D9  112 insns: CODE DIFFERS
+handle_cmpm_b.lto_priv.0                      D2  196 insns, D9  193 insns: CODE DIFFERS
+handle_eori_b_ai.lto_priv.0                   D2   80 insns, D9   80 insns: CODE DIFFERS
+handle_jsr_ix.lto_priv.0                      D2  112 insns, D9  120 insns: CODE DIFFERS
+kernel_main                                   D2 1000 insns, D9 1000 insns: address only (an adrp page or its add, code that moved by 0x80)
+ks_on_start                                   D2  552 insns, D9  552 insns: address only (an adrp page or its add, code that moved by 0x80)
+smp_release_core                              D2  272 insns, D9  272 insns: address only (an adrp page or its add, code that moved by 0x80)
+# the precedent: 68000 instruction handlers whose length differs from D2's (D6, D7 built from acc0cd23; D9 from 4da8513d)
+# D6 ['handle_cmpm_b.lto_priv.0']
+# D7 ['handle_cmp_b_ix_dn.lto_priv.0']
+# D9 ['handle_cmp_b_ix_dn.lto_priv.0', 'handle_cmpm_b.lto_priv.0', 'handle_jsr_ix.lto_priv.0']

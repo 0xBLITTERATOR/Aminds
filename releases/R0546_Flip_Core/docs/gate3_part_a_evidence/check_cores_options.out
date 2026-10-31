@@ -1,0 +1,47 @@
+=== R0542 check_cores_options.sh: the cores options, the thirteen refusals and the matrix C, H, W, K (ADR-0081 D6) ===
+  [PASS] (1) CORES without AMINDS_SMP: refused - "R0542: AMINDS_SMP_CORES=ON needs AMINDS_SMP=ON"
+  [PASS] (2) CORES with AMINDS_SMP_BARRIER: refused - "R0542: AMINDS_SMP_CORES=ON with AMINDS_SMP_BARRIER=ON is refused"
+  [PASS] (3) CORES with AMINDS_SMP_FAULT_TEST: refused - "R0542: AMINDS_SMP_CORES=ON with AMINDS_SMP_FAULT_TEST=ON is refused"
+  [PASS] (4) CORES with AMINDS_SUBSTRATE_PROBE (shadowed by R0535's refusal, which fires first): refused - "R0535: AMINDS_SMP=ON with AMINDS_SUBSTRATE_PROBE=ON is refused"
+  [PASS] (5) CORES with AMINDS_ENGINE_PROFILE: refused - "R0542: AMINDS_SMP_CORES=ON with AMINDS_ENGINE_PROFILE=ON is refused"
+  [PASS] (6) CORES_K without CORES: refused - "R0542: AMINDS_CORES_K=ON needs AMINDS_SMP_CORES=ON"
+  [PASS] (7) CORES_K without the ROM: refused - "R0542: AMINDS_CORES_K=ON needs AMINDS_KICKSTART_ROM"
+  [PASS] (8) CORES without the ROM: refused - "R0542: AMINDS_SMP_CORES=ON needs AMINDS_KICKSTART_ROM"
+  [PASS] (9) CORES_K with AMINDS_BOARD_HASH: refused - "R0542: AMINDS_CORES_K=ON with AMINDS_BOARD_HASH=ON is refused"
+  [PASS] (10) FORCE_WAIT without CORES: refused - "R0542: AMINDS_CORES_FORCE_WAIT=ON needs AMINDS_SMP_CORES=ON and AMINDS_BOARD_HASH=ON"
+  [PASS] (10) FORCE_WAIT without the hash: refused - "R0542: AMINDS_CORES_FORCE_WAIT=ON needs AMINDS_SMP_CORES=ON and AMINDS_BOARD_HASH=ON"
+  [PASS] (10) FORCE_WAIT with CORES_K (no hash: (9) does not apply): refused - "R0542: AMINDS_CORES_FORCE_WAIT=ON needs AMINDS_SMP_CORES=ON and AMINDS_BOARD_HASH=ON"
+  [PASS] (11) AMINDS_SMP with AMINDS_BOARD_HASH without CORES (the lift's site): refused - "R0542: or give -DAMINDS_SMP_CORES=ON"
+  [PASS] (12) CORES with AMINDS_LAYOUT=pin: refused - "R0542: AMINDS_SMP_CORES=ON with AMINDS_LAYOUT=pin is refused"
+  [PASS] (12) CORES with AMINDS_LAYOUT=align64: refused - "R0542: AMINDS_SMP_CORES=ON with AMINDS_LAYOUT=align64 is refused"
+  [PASS] (13) CORES with AMINDS_VSYNC_ALIGN=ON: refused - "R0542: AMINDS_SMP_CORES=ON with AMINDS_VSYNC_ALIGN=ON is refused"
+  [PASS] the default plain image: configures; banner [[layout=default kickstart=no music=on stages=off smp=on disk=Wb13_1.adf]; definitions: none
+  [PASS] C (cores-plain): configures; banner [[layout=default kickstart=yes music=on stages=off smp=on smp-cores=on disk=Wb13_1.adf]; definitions: AM_CORES=1 ; -mno-outline-atomics on the compiles and the link, am_cores.c -fno-lto; the one wrapper smp_den_worker_main.c
+  [PASS] H (hash-cores): configures; banner [[layout=default kickstart=yes music=on stages=off smp=on smp-cores=on disk=Wb13_1.adf]; definitions: AM_CORES=1 AM_CORES_FRAME_HASH=1 ; -mno-outline-atomics on the compiles and the link, am_cores.c -fno-lto; the one wrapper smp_den_worker_main.c
+  [PASS] W (forced-wait; R0542 A1: depth 32): configures; banner [[layout=default kickstart=yes music=on stages=off smp=on smp-cores=on cores-fw=on cores-depth=32 disk=Wb13_1.adf]; definitions: AM_CORES=1 AM_CORES_FORCE_WAIT=1 AM_CORES_FRAME_HASH=1 AM_DEN_DEPTH=32u ; -mno-outline-atomics on the compiles and the link, am_cores.c -fno-lto; the one wrapper smp_den_worker_main_fw.c
+  [PASS] K (tripwire; R0542 Part B): configures; banner [[layout=default kickstart=yes music=on stages=off smp=on smp-cores=on cores-k=on disk=Wb13_1.adf]; definitions: AM_CORES=1 AM_CORES_SWITCH=1 ; -mno-outline-atomics on the compiles and the link, am_cores.c -fno-lto; the one wrapper smp_den_worker_main_k.c
+  [PASS] (14) FLIP_CORE without AMINDS_SMP: refused - "R0546: AMINDS_FLIP_CORE=ON needs AMINDS_SMP=ON"
+  [PASS] (15) FLIP_CORE without CORES or CAL: refused - "R0546: AMINDS_FLIP_CORE=ON needs AMINDS_SMP_CORES=ON or AMINDS_FLIP_CAL=ON"
+  [PASS] (16) FLIP_CORE with AMINDS_BOARD_HASH: refused - "R0546: AMINDS_FLIP_CORE=ON with AMINDS_BOARD_HASH=ON is refused"
+  [PASS] (16) FLIP_CORE with AMINDS_CORES_K: refused - "R0546: AMINDS_FLIP_CORE=ON with AMINDS_CORES_K=ON is refused"
+  [PASS] (16) FLIP_CORE with AMINDS_CORES_FORCE_WAIT (shadowed by (16) BOARD_HASH: W needs the hash): refused - "R0546: AMINDS_FLIP_CORE=ON with AMINDS_BOARD_HASH=ON is refused"
+  [PASS] (16) FLIP_CORE with AMINDS_SMP_BARRIER (shadowed by (2), which fires first): refused - "R0542: AMINDS_SMP_CORES=ON with AMINDS_SMP_BARRIER=ON is refused"
+  [PASS] (16) FLIP_CORE with AMINDS_SMP_BARRIER in the calibration image: refused - "R0546: AMINDS_FLIP_CORE=ON with AMINDS_SMP_BARRIER=ON is refused"
+  [PASS] (16) FLIP_CORE with AMINDS_SMP_FAULT_TEST in the calibration image: refused - "R0546: AMINDS_FLIP_CORE=ON with AMINDS_SMP_FAULT_TEST=ON is refused"
+  [PASS] (16) FLIP_CORE with AMINDS_SUBSTRATE_PROBE (shadowed by R0535's refusal, which fires first): refused - "R0535: AMINDS_SMP=ON with AMINDS_SUBSTRATE_PROBE=ON is refused"
+  [PASS] (16) FLIP_CORE with AMINDS_ENGINE_PROFILE: refused - "R0546: AMINDS_FLIP_CORE=ON with AMINDS_ENGINE_PROFILE=ON is refused"
+  [PASS] (16) FLIP_CORE with AMINDS_BRINGUP_STAGES: refused - "R0546: AMINDS_FLIP_CORE=ON with AMINDS_BRINGUP_STAGES=ON is refused"
+  [PASS] (16) FLIP_CORE with AMINDS_NO_MUSIC: refused - "R0546: AMINDS_FLIP_CORE=ON with AMINDS_NO_MUSIC=ON is refused"
+  [PASS] (16) FLIP_CORE with AMINDS_VSYNC_ALIGN (calibration image; with CORES (13) fires first): refused - "R0546: AMINDS_FLIP_CORE=ON with AMINDS_VSYNC_ALIGN=ON is refused"
+  [PASS] (17) FLIP_CUT without FLIP_CORE: refused - "R0546: AMINDS_FLIP_CUT=ON needs AMINDS_FLIP_CORE=ON"
+  [PASS] (18) FLIP_CUT without the ROM: refused - "R0546: AMINDS_FLIP_CUT=ON needs AMINDS_KICKSTART_ROM"
+  [PASS] (19) FLIP_CUT with FLIP_CAL (with the ROM: (18) does not apply, (20)'s ROM refusal comes after): refused - "R0546: AMINDS_FLIP_CUT=ON with AMINDS_FLIP_CAL=ON is refused"
+  [PASS] (20) FLIP_CAL without FLIP_CORE: refused - "R0546: AMINDS_FLIP_CAL=ON needs AMINDS_FLIP_CORE=ON"
+  [PASS] (20) FLIP_CAL with the ROM: refused - "R0546: AMINDS_FLIP_CAL=ON with AMINDS_KICKSTART_ROM is refused"
+  [PASS] (20) FLIP_CAL with CORES (shadowed: without the ROM (8) fires first, with it (20)'s ROM refusal - this message is defence in depth): refused - "R0542: AMINDS_SMP_CORES=ON needs AMINDS_KICKSTART_ROM"
+  [PASS] (20) FLIP_CAL with CORES and the ROM (shadowed by (20)'s ROM refusal, which comes first): refused - "R0546: AMINDS_FLIP_CAL=ON with AMINDS_KICKSTART_ROM is refused"
+  [PASS] (20) FLIP_CAL with AMINDS_BOARD_HASH (shadowed: R0522's 'needs the ROM' fires first; with the ROM, (16) - defence in depth): refused - "R0522: AMINDS_BOARD_HASH=ON needs AMINDS_KICKSTART_ROM"
+  [PASS] (part A) FLIP_CUT in Gate 3 part A (the cut is part B's): refused - "R0546: AMINDS_FLIP_CUT=ON is refused in Gate 3 part A"
+  [PASS] M (the flip core in the cores Kickstart image, the measurement image's recipe): configures; banner [[layout=default kickstart=yes music=on stages=off smp=on smp-cores=on flip-core=on disk=Wb13_1.adf]; definitions: AM_CORES=1 AM_CORES_FLIP=1 ; -mno-outline-atomics on the compiles and the link, am_cores.c -fno-lto; the one wrapper smp_den_worker_main.c; the flip worker's three units, smp_flip_worker_main.c -fno-lto
+  [PASS] cal (the calibration image's recipe): configures; banner [[layout=default kickstart=no music=on stages=off smp=on flip-core=on flip-cal=on disk=Wb13_1.adf]; definitions: AM_CORES_FLIP=1 AM_CORES_FLIP_CAL=1 ; the flip worker's three units, smp_flip_worker_main.c -fno-lto
+check_cores_options: 45 configurations, every one as declared

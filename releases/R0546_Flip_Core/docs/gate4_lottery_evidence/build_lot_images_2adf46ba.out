@@ -1,0 +1,433 @@
+=== R0546 build_lot_images.sh: the layout lottery, arms U (F) and X (F + D9's change), 16 placements each (finding B1-HANG) from 2adf46baa5a9 (a clean clone outside every work tree); build directories in /home/francesco/projects/r0546-gate3-wt ===
+  [PASS] the machine diff: git diff 62c53946 2adf46baa5a9 -- src/machine include reference third_party tools is empty
+  [PASS] the src/hal files changed since 62c53946 are all in the declared list
+  [PASS] the placement table in src/hal/rpi4/CMakeLists.txt is this script's ROWS (16 rows)
+  [PASS] u00 build-r0546-lot-u00: configure 'R0546 flip: ON, cut: ON, cal: OFF', 'R0542 cores: ON', 'R0546 flip lottery: U00 (pads A=0 B=0 C=0 E=0', no diag line; banner: name r0546-bench-f, F's configuration string exactly; none of flip-diag=, flip-lot, flip-cal=on, cores-k=on, cores-fw=on, board-hash=on, cores-depth=; built under -Wall -Wextra -Werror
+  [PASS] u00: A-1's numbers as F: 0x2ee0 (12,000) materialised 0 time(s), 0x132b 2 and 0xecd5 1 time(s) (phi -4,907) - as F
+  [PASS] u00: tools/check_rpi4_boot_image.sh (41 PASS; .bss is 9081640 bytes (g_machine 5060736; bound [5060736, 11963312))
+  [PASS] u00: check_flip_worker.sh F1-F10 (static chain from smp_flip_worker_main is 688 bytes)
+  [PASS] u00: check_flip_worker.sh --selftest (25 mutants, each failing its rule alone; the identity case passes)
+  [PASS] u00: check_den_worker.sh (kind C), unchanged (9 rules)
+  [PASS] u00: check_den_worker.sh --selftest (18 mutants killed, each by its rule alone)
+  [PASS] u00: check_cores_board_structure.sh (10 rules)
+  [PASS] u00: check_cores_board_structure.sh --selftest (16 mutants killed)
+  [PASS] u00: publication am_fb_rpi4_fc_publish_closing.constprop.0: 3 dc cvac, 1 register branch(es): the wait hook called from the clean, as F; am_fb_rpi4_init keeps its hook; no diagnostic unit, core 3 idle
+  [PASS] u00: VARIANT 0 IS F - kernel8.img sha256 3ad0408d9f6ad5f8139b0d0f84bc13aa137133b14afc28904fe6c04b14b650eb and ELF sha256 7aba267fbe4f8491f893e68e9f7c5c3735760af1401af9ddb95156fc0bd08266 are bench_images_r0546.txt's F State of the Art row (built from 14cceab0)
+  [PASS] u00: THE PLACEMENT against u00 - MEASURED A=0 B=0 C=0 E=0; code symbols below the vectors: 1335 moved by A=0 (LTO partition 0), 0 by A+B=0, 0 by A+B rounded up (<=48, 64-aligned sections); 20 code symbols in .text.boot and from 0x116000 on unmoved; 84 .rodata unmoved; 2 .data by C=0; 84 .bss by E=0; 0 names not in both; 0 deviation(s)
+  [PASS] u01 build-r0546-lot-u01: configure 'R0546 flip: ON, cut: ON, cal: OFF', 'R0542 cores: ON', 'R0546 flip lottery: U01 (pads A=464 B=192 C=20 E=4096', no diag line; banner: name r0546-lot-u01, F's configuration string exactly; none of flip-diag=, flip-lot, flip-cal=on, cores-k=on, cores-fw=on, board-hash=on, cores-depth=; built under -Wall -Wextra -Werror
+  [PASS] u01: A-1's numbers as F: 0x2ee0 (12,000) materialised 0 time(s), 0x132b 2 and 0xecd5 1 time(s) (phi -4,907) - as F
+  [PASS] u01: tools/check_rpi4_boot_image.sh (41 PASS; .bss is 9081624 bytes (g_machine 5060736; bound [5060736, 11963312))
+  [PASS] u01: check_flip_worker.sh F1-F10 (static chain from smp_flip_worker_main is 688 bytes)
+  [PASS] u01: check_flip_worker.sh --selftest (25 mutants, each failing its rule alone; the identity case passes)
+  [PASS] u01: check_den_worker.sh (kind C), unchanged (9 rules)
+  [PASS] u01: check_den_worker.sh --selftest (18 mutants killed, each by its rule alone)
+  [PASS] u01: check_cores_board_structure.sh (10 rules)
+  [PASS] u01: check_cores_board_structure.sh --selftest (16 mutants killed)
+  [PASS] u01: publication am_fb_rpi4_fc_publish_closing.constprop.0: 3 dc cvac, 1 register branch(es): the wait hook called from the clean, as F; am_fb_rpi4_init keeps its hook; no diagnostic unit, core 3 idle
+  [PASS] u01: THE PLACEMENT against u00 - MEASURED A=464 B=192 C=20 E=4096; code symbols below the vectors: 61 moved by A=464 (LTO partition 0), 1274 by A+B=656, 0 by A+B rounded up (<=48, 64-aligned sections); 20 code symbols in .text.boot and from 0x116000 on unmoved; 84 .rodata unmoved; 2 .data by C=20; 84 .bss by E=4096; 0 names not in both; 0 deviation(s)
+  [PASS] u02 build-r0546-lot-u02: configure 'R0546 flip: ON, cut: ON, cal: OFF', 'R0542 cores: ON', 'R0546 flip lottery: U02 (pads A=96 B=384 C=40 E=8192', no diag line; banner: name r0546-lot-u02, F's configuration string exactly; none of flip-diag=, flip-lot, flip-cal=on, cores-k=on, cores-fw=on, board-hash=on, cores-depth=; built under -Wall -Wextra -Werror
+  [PASS] u02: A-1's numbers as F: 0x2ee0 (12,000) materialised 0 time(s), 0x132b 2 and 0xecd5 1 time(s) (phi -4,907) - as F
+  [PASS] u02: tools/check_rpi4_boot_image.sh (41 PASS; .bss is 9081600 bytes (g_machine 5060736; bound [5060736, 11963312))
+  [PASS] u02: check_flip_worker.sh F1-F10 (static chain from smp_flip_worker_main is 688 bytes)
+  [PASS] u02: check_flip_worker.sh --selftest (25 mutants, each failing its rule alone; the identity case passes)
+  [PASS] u02: check_den_worker.sh (kind C), unchanged (9 rules)
+  [PASS] u02: check_den_worker.sh --selftest (18 mutants killed, each by its rule alone)
+  [PASS] u02: check_cores_board_structure.sh (10 rules)
+  [PASS] u02: check_cores_board_structure.sh --selftest (16 mutants killed)
+  [PASS] u02: publication am_fb_rpi4_fc_publish_closing.constprop.0: 3 dc cvac, 1 register branch(es): the wait hook called from the clean, as F; am_fb_rpi4_init keeps its hook; no diagnostic unit, core 3 idle
+  [PASS] u02: THE PLACEMENT against u00 - MEASURED A=96 B=384 C=40 E=8192; code symbols below the vectors: 61 moved by A=96 (LTO partition 0), 1274 by A+B=480, 0 by A+B rounded up (<=48, 64-aligned sections); 20 code symbols in .text.boot and from 0x116000 on unmoved; 84 .rodata unmoved; 2 .data by C=40; 84 .bss by E=8192; 0 names not in both; 0 deviation(s)
+  [PASS] u03 build-r0546-lot-u03: configure 'R0546 flip: ON, cut: ON, cal: OFF', 'R0542 cores: ON', 'R0546 flip lottery: U03 (pads A=560 B=128 C=60 E=12288', no diag line; banner: name r0546-lot-u03, F's configuration string exactly; none of flip-diag=, flip-lot, flip-cal=on, cores-k=on, cores-fw=on, board-hash=on, cores-depth=; built under -Wall -Wextra -Werror
+  [PASS] u03: A-1's numbers as F: 0x2ee0 (12,000) materialised 0 time(s), 0x132b 2 and 0xecd5 1 time(s) (phi -4,907) - as F
+  [PASS] u03: tools/check_rpi4_boot_image.sh (41 PASS; .bss is 9081584 bytes (g_machine 5060736; bound [5060736, 11963312))
+  [PASS] u03: check_flip_worker.sh F1-F10 (static chain from smp_flip_worker_main is 688 bytes)
+  [PASS] u03: check_flip_worker.sh --selftest (25 mutants, each failing its rule alone; the identity case passes)
+  [PASS] u03: check_den_worker.sh (kind C), unchanged (9 rules)
+  [PASS] u03: check_den_worker.sh --selftest (18 mutants killed, each by its rule alone)
+  [PASS] u03: check_cores_board_structure.sh (10 rules)
+  [PASS] u03: check_cores_board_structure.sh --selftest (16 mutants killed)
+  [PASS] u03: publication am_fb_rpi4_fc_publish_closing.constprop.0: 3 dc cvac, 1 register branch(es): the wait hook called from the clean, as F; am_fb_rpi4_init keeps its hook; no diagnostic unit, core 3 idle
+  [PASS] u03: THE PLACEMENT against u00 - MEASURED A=560 B=128 C=60 E=12288; code symbols below the vectors: 61 moved by A=560 (LTO partition 0), 1274 by A+B=688, 0 by A+B rounded up (<=48, 64-aligned sections); 20 code symbols in .text.boot and from 0x116000 on unmoved; 84 .rodata unmoved; 2 .data by C=60; 84 .bss by E=12288; 0 names not in both; 0 deviation(s)
+  [PASS] u04 build-r0546-lot-u04: configure 'R0546 flip: ON, cut: ON, cal: OFF', 'R0542 cores: ON', 'R0546 flip lottery: U04 (pads A=128 B=336 C=16 E=4096', no diag line; banner: name r0546-lot-u04, F's configuration string exactly; none of flip-diag=, flip-lot, flip-cal=on, cores-k=on, cores-fw=on, board-hash=on, cores-depth=; built under -Wall -Wextra -Werror
+  [PASS] u04: A-1's numbers as F: 0x2ee0 (12,000) materialised 0 time(s), 0x132b 2 and 0xecd5 1 time(s) (phi -4,907) - as F
+  [PASS] u04: tools/check_rpi4_boot_image.sh (41 PASS; .bss is 9081624 bytes (g_machine 5060736; bound [5060736, 11963312))
+  [PASS] u04: check_flip_worker.sh F1-F10 (static chain from smp_flip_worker_main is 688 bytes)
+  [PASS] u04: check_flip_worker.sh --selftest (25 mutants, each failing its rule alone; the identity case passes)
+  [PASS] u04: check_den_worker.sh (kind C), unchanged (9 rules)
+  [PASS] u04: check_den_worker.sh --selftest (18 mutants killed, each by its rule alone)
+  [PASS] u04: check_cores_board_structure.sh (10 rules)
+  [PASS] u04: check_cores_board_structure.sh --selftest (16 mutants killed)
+  [PASS] u04: publication am_fb_rpi4_fc_publish_closing.constprop.0: 3 dc cvac, 1 register branch(es): the wait hook called from the clean, as F; am_fb_rpi4_init keeps its hook; no diagnostic unit, core 3 idle
+  [PASS] u04: THE PLACEMENT against u00 - MEASURED A=128 B=336 C=16 E=4096; code symbols below the vectors: 61 moved by A=128 (LTO partition 0), 1274 by A+B=464, 0 by A+B rounded up (<=48, 64-aligned sections); 20 code symbols in .text.boot and from 0x116000 on unmoved; 84 .rodata unmoved; 2 .data by C=16; 84 .bss by E=4096; 0 names not in both; 0 deviation(s)
+  [PASS] u05 build-r0546-lot-u05: configure 'R0546 flip: ON, cut: ON, cal: OFF', 'R0542 cores: ON', 'R0546 flip lottery: U05 (pads A=592 B=80 C=36 E=8192', no diag line; banner: name r0546-lot-u05, F's configuration string exactly; none of flip-diag=, flip-lot, flip-cal=on, cores-k=on, cores-fw=on, board-hash=on, cores-depth=; built under -Wall -Wextra -Werror
+  [PASS] u05: A-1's numbers as F: 0x2ee0 (12,000) materialised 0 time(s), 0x132b 2 and 0xecd5 1 time(s) (phi -4,907) - as F
+  [PASS] u05: tools/check_rpi4_boot_image.sh (41 PASS; .bss is 9081608 bytes (g_machine 5060736; bound [5060736, 11963312))
+  [PASS] u05: check_flip_worker.sh F1-F10 (static chain from smp_flip_worker_main is 688 bytes)
+  [PASS] u05: check_flip_worker.sh --selftest (25 mutants, each failing its rule alone; the identity case passes)
+  [PASS] u05: check_den_worker.sh (kind C), unchanged (9 rules)
+  [PASS] u05: check_den_worker.sh --selftest (18 mutants killed, each by its rule alone)
+  [PASS] u05: check_cores_board_structure.sh (10 rules)
+  [PASS] u05: check_cores_board_structure.sh --selftest (16 mutants killed)
+  [PASS] u05: publication am_fb_rpi4_fc_publish_closing.constprop.0: 3 dc cvac, 1 register branch(es): the wait hook called from the clean, as F; am_fb_rpi4_init keeps its hook; no diagnostic unit, core 3 idle
+  [PASS] u05: THE PLACEMENT against u00 - MEASURED A=592 B=80 C=36 E=8192; code symbols below the vectors: 61 moved by A=592 (LTO partition 0), 1274 by A+B=672, 0 by A+B rounded up (<=48, 64-aligned sections); 20 code symbols in .text.boot and from 0x116000 on unmoved; 84 .rodata unmoved; 2 .data by C=36; 84 .bss by E=8192; 0 names not in both; 0 deviation(s)
+  [PASS] u06 build-r0546-lot-u06: configure 'R0546 flip: ON, cut: ON, cal: OFF', 'R0542 cores: ON', 'R0546 flip lottery: U06 (pads A=224 B=272 C=56 E=12288', no diag line; banner: name r0546-lot-u06, F's configuration string exactly; none of flip-diag=, flip-lot, flip-cal=on, cores-k=on, cores-fw=on, board-hash=on, cores-depth=; built under -Wall -Wextra -Werror
+  [PASS] u06: A-1's numbers as F: 0x2ee0 (12,000) materialised 0 time(s), 0x132b 2 and 0xecd5 1 time(s) (phi -4,907) - as F
+  [PASS] u06: tools/check_rpi4_boot_image.sh (41 PASS; .bss is 9081584 bytes (g_machine 5060736; bound [5060736, 11963312))
+  [PASS] u06: check_flip_worker.sh F1-F10 (static chain from smp_flip_worker_main is 688 bytes)
+  [PASS] u06: check_flip_worker.sh --selftest (25 mutants, each failing its rule alone; the identity case passes)
+  [PASS] u06: check_den_worker.sh (kind C), unchanged (9 rules)
+  [PASS] u06: check_den_worker.sh --selftest (18 mutants killed, each by its rule alone)
+  [PASS] u06: check_cores_board_structure.sh (10 rules)
+  [PASS] u06: check_cores_board_structure.sh --selftest (16 mutants killed)
+  [PASS] u06: publication am_fb_rpi4_fc_publish_closing.constprop.0: 3 dc cvac, 1 register branch(es): the wait hook called from the clean, as F; am_fb_rpi4_init keeps its hook; no diagnostic unit, core 3 idle
+  [PASS] u06: THE PLACEMENT against u00 - MEASURED A=224 B=272 C=56 E=12288; code symbols below the vectors: 61 moved by A=224 (LTO partition 0), 1274 by A+B=496, 0 by A+B rounded up (<=48, 64-aligned sections); 20 code symbols in .text.boot and from 0x116000 on unmoved; 84 .rodata unmoved; 2 .data by C=56; 84 .bss by E=12288; 0 names not in both; 0 deviation(s)
+  [PASS] u07 build-r0546-lot-u07: configure 'R0546 flip: ON, cut: ON, cal: OFF', 'R0542 cores: ON', 'R0546 flip lottery: U07 (pads A=688 B=16 C=12 E=0', no diag line; banner: name r0546-lot-u07, F's configuration string exactly; none of flip-diag=, flip-lot, flip-cal=on, cores-k=on, cores-fw=on, board-hash=on, cores-depth=; built under -Wall -Wextra -Werror
+  [PASS] u07: A-1's numbers as F: 0x2ee0 (12,000) materialised 0 time(s), 0x132b 2 and 0xecd5 1 time(s) (phi -4,907) - as F
+  [PASS] u07: tools/check_rpi4_boot_image.sh (41 PASS; .bss is 9081632 bytes (g_machine 5060736; bound [5060736, 11963312))
+  [PASS] u07: check_flip_worker.sh F1-F10 (static chain from smp_flip_worker_main is 688 bytes)
+  [PASS] u07: check_flip_worker.sh --selftest (25 mutants, each failing its rule alone; the identity case passes)
+  [PASS] u07: check_den_worker.sh (kind C), unchanged (9 rules)
+  [PASS] u07: check_den_worker.sh --selftest (18 mutants killed, each by its rule alone)
+  [PASS] u07: check_cores_board_structure.sh (10 rules)
+  [PASS] u07: check_cores_board_structure.sh --selftest (16 mutants killed)
+  [PASS] u07: publication am_fb_rpi4_fc_publish_closing.constprop.0: 3 dc cvac, 1 register branch(es): the wait hook called from the clean, as F; am_fb_rpi4_init keeps its hook; no diagnostic unit, core 3 idle
+  [PASS] u07: THE PLACEMENT against u00 - MEASURED A=688 B=16 C=12 E=0; code symbols below the vectors: 61 moved by A=688 (LTO partition 0), 1274 by A+B=704, 0 by A+B rounded up (<=48, 64-aligned sections); 20 code symbols in .text.boot and from 0x116000 on unmoved; 84 .rodata unmoved; 2 .data by C=12; 84 .bss by E=0; 0 names not in both; 0 deviation(s)
+  [PASS] u08 build-r0546-lot-u08: configure 'R0546 flip: ON, cut: ON, cal: OFF', 'R0542 cores: ON', 'R0546 flip lottery: U08 (pads A=256 B=224 C=32 E=8192', no diag line; banner: name r0546-lot-u08, F's configuration string exactly; none of flip-diag=, flip-lot, flip-cal=on, cores-k=on, cores-fw=on, board-hash=on, cores-depth=; built under -Wall -Wextra -Werror
+  [PASS] u08: A-1's numbers as F: 0x2ee0 (12,000) materialised 0 time(s), 0x132b 2 and 0xecd5 1 time(s) (phi -4,907) - as F
+  [PASS] u08: tools/check_rpi4_boot_image.sh (41 PASS; .bss is 9081608 bytes (g_machine 5060736; bound [5060736, 11963312))
+  [PASS] u08: check_flip_worker.sh F1-F10 (static chain from smp_flip_worker_main is 688 bytes)
+  [PASS] u08: check_flip_worker.sh --selftest (25 mutants, each failing its rule alone; the identity case passes)
+  [PASS] u08: check_den_worker.sh (kind C), unchanged (9 rules)
+  [PASS] u08: check_den_worker.sh --selftest (18 mutants killed, each by its rule alone)
+  [PASS] u08: check_cores_board_structure.sh (10 rules)
+  [PASS] u08: check_cores_board_structure.sh --selftest (16 mutants killed)
+  [PASS] u08: publication am_fb_rpi4_fc_publish_closing.constprop.0: 3 dc cvac, 1 register branch(es): the wait hook called from the clean, as F; am_fb_rpi4_init keeps its hook; no diagnostic unit, core 3 idle
+  [PASS] u08: THE PLACEMENT against u00 - MEASURED A=256 B=224 C=32 E=8192; code symbols below the vectors: 61 moved by A=256 (LTO partition 0), 1274 by A+B=480, 0 by A+B rounded up (<=48, 64-aligned sections); 20 code symbols in .text.boot and from 0x116000 on unmoved; 84 .rodata unmoved; 2 .data by C=32; 84 .bss by E=8192; 0 names not in both; 0 deviation(s)
+  [PASS] u09 build-r0546-lot-u09: configure 'R0546 flip: ON, cut: ON, cal: OFF', 'R0542 cores: ON', 'R0546 flip lottery: U09 (pads A=720 B=416 C=52 E=12288', no diag line; banner: name r0546-lot-u09, F's configuration string exactly; none of flip-diag=, flip-lot, flip-cal=on, cores-k=on, cores-fw=on, board-hash=on, cores-depth=; built under -Wall -Wextra -Werror
+  [PASS] u09: A-1's numbers as F: 0x2ee0 (12,000) materialised 0 time(s), 0x132b 2 and 0xecd5 1 time(s) (phi -4,907) - as F
+  [PASS] u09: tools/check_rpi4_boot_image.sh (41 PASS; .bss is 9081592 bytes (g_machine 5060736; bound [5060736, 11963312))
+  [PASS] u09: check_flip_worker.sh F1-F10 (static chain from smp_flip_worker_main is 688 bytes)
+  [PASS] u09: check_flip_worker.sh --selftest (25 mutants, each failing its rule alone; the identity case passes)
+  [PASS] u09: check_den_worker.sh (kind C), unchanged (9 rules)
+  [PASS] u09: check_den_worker.sh --selftest (18 mutants killed, each by its rule alone)
+  [PASS] u09: check_cores_board_structure.sh (10 rules)
+  [PASS] u09: check_cores_board_structure.sh --selftest (16 mutants killed)
+  [PASS] u09: publication am_fb_rpi4_fc_publish_closing.constprop.0: 3 dc cvac, 1 register branch(es): the wait hook called from the clean, as F; am_fb_rpi4_init keeps its hook; no diagnostic unit, core 3 idle
+  [PASS] u09: THE PLACEMENT against u00 - MEASURED A=720 B=416 C=52 E=12288; code symbols below the vectors: 61 moved by A=720 (LTO partition 0), 1274 by A+B=1136, 0 by A+B rounded up (<=48, 64-aligned sections); 20 code symbols in .text.boot and from 0x116000 on unmoved; 84 .rodata unmoved; 2 .data by C=52; 84 .bss by E=12288; 0 names not in both; 0 deviation(s)
+  [PASS] u10 build-r0546-lot-u10: configure 'R0546 flip: ON, cut: ON, cal: OFF', 'R0542 cores: ON', 'R0546 flip lottery: U10 (pads A=352 B=160 C=8 E=0', no diag line; banner: name r0546-lot-u10, F's configuration string exactly; none of flip-diag=, flip-lot, flip-cal=on, cores-k=on, cores-fw=on, board-hash=on, cores-depth=; built under -Wall -Wextra -Werror
+  [PASS] u10: A-1's numbers as F: 0x2ee0 (12,000) materialised 0 time(s), 0x132b 2 and 0xecd5 1 time(s) (phi -4,907) - as F
+  [PASS] u10: tools/check_rpi4_boot_image.sh (41 PASS; .bss is 9081632 bytes (g_machine 5060736; bound [5060736, 11963312))
+  [PASS] u10: check_flip_worker.sh F1-F10 (static chain from smp_flip_worker_main is 688 bytes)
+  [PASS] u10: check_flip_worker.sh --selftest (25 mutants, each failing its rule alone; the identity case passes)
+  [PASS] u10: check_den_worker.sh (kind C), unchanged (9 rules)
+  [PASS] u10: check_den_worker.sh --selftest (18 mutants killed, each by its rule alone)
+  [PASS] u10: check_cores_board_structure.sh (10 rules)
+  [PASS] u10: check_cores_board_structure.sh --selftest (16 mutants killed)
+  [PASS] u10: publication am_fb_rpi4_fc_publish_closing.constprop.0: 3 dc cvac, 1 register branch(es): the wait hook called from the clean, as F; am_fb_rpi4_init keeps its hook; no diagnostic unit, core 3 idle
+  [PASS] u10: THE PLACEMENT against u00 - MEASURED A=352 B=160 C=8 E=0; code symbols below the vectors: 61 moved by A=352 (LTO partition 0), 1274 by A+B=512, 0 by A+B rounded up (<=48, 64-aligned sections); 20 code symbols in .text.boot and from 0x116000 on unmoved; 84 .rodata unmoved; 2 .data by C=8; 84 .bss by E=0; 0 names not in both; 0 deviation(s)
+  [PASS] u11 build-r0546-lot-u11: configure 'R0546 flip: ON, cut: ON, cal: OFF', 'R0542 cores: ON', 'R0546 flip lottery: U11 (pads A=816 B=352 C=28 E=4096', no diag line; banner: name r0546-lot-u11, F's configuration string exactly; none of flip-diag=, flip-lot, flip-cal=on, cores-k=on, cores-fw=on, board-hash=on, cores-depth=; built under -Wall -Wextra -Werror
+  [PASS] u11: A-1's numbers as F: 0x2ee0 (12,000) materialised 0 time(s), 0x132b 2 and 0xecd5 1 time(s) (phi -4,907) - as F
+  [PASS] u11: tools/check_rpi4_boot_image.sh (41 PASS; .bss is 9081616 bytes (g_machine 5060736; bound [5060736, 11963312))
+  [PASS] u11: check_flip_worker.sh F1-F10 (static chain from smp_flip_worker_main is 688 bytes)
+  [PASS] u11: check_flip_worker.sh --selftest (25 mutants, each failing its rule alone; the identity case passes)
+  [PASS] u11: check_den_worker.sh (kind C), unchanged (9 rules)
+  [PASS] u11: check_den_worker.sh --selftest (18 mutants killed, each by its rule alone)
+  [PASS] u11: check_cores_board_structure.sh (10 rules)
+  [PASS] u11: check_cores_board_structure.sh --selftest (16 mutants killed)
+  [PASS] u11: publication am_fb_rpi4_fc_publish_closing.constprop.0: 3 dc cvac, 1 register branch(es): the wait hook called from the clean, as F; am_fb_rpi4_init keeps its hook; no diagnostic unit, core 3 idle
+  [PASS] u11: THE PLACEMENT against u00 - MEASURED A=816 B=352 C=28 E=4096; code symbols below the vectors: 61 moved by A=816 (LTO partition 0), 1274 by A+B=1168, 0 by A+B rounded up (<=48, 64-aligned sections); 20 code symbols in .text.boot and from 0x116000 on unmoved; 84 .rodata unmoved; 2 .data by C=28; 84 .bss by E=4096; 0 names not in both; 0 deviation(s)
+  [PASS] u12 build-r0546-lot-u12: configure 'R0546 flip: ON, cut: ON, cal: OFF', 'R0542 cores: ON', 'R0546 flip lottery: U12 (pads A=384 B=112 C=48 E=12288', no diag line; banner: name r0546-lot-u12, F's configuration string exactly; none of flip-diag=, flip-lot, flip-cal=on, cores-k=on, cores-fw=on, board-hash=on, cores-depth=; built under -Wall -Wextra -Werror
+  [PASS] u12: A-1's numbers as F: 0x2ee0 (12,000) materialised 0 time(s), 0x132b 2 and 0xecd5 1 time(s) (phi -4,907) - as F
+  [PASS] u12: tools/check_rpi4_boot_image.sh (41 PASS; .bss is 9081592 bytes (g_machine 5060736; bound [5060736, 11963312))
+  [PASS] u12: check_flip_worker.sh F1-F10 (static chain from smp_flip_worker_main is 688 bytes)
+  [PASS] u12: check_flip_worker.sh --selftest (25 mutants, each failing its rule alone; the identity case passes)
+  [PASS] u12: check_den_worker.sh (kind C), unchanged (9 rules)
+  [PASS] u12: check_den_worker.sh --selftest (18 mutants killed, each by its rule alone)
+  [PASS] u12: check_cores_board_structure.sh (10 rules)
+  [PASS] u12: check_cores_board_structure.sh --selftest (16 mutants killed)
+  [PASS] u12: publication am_fb_rpi4_fc_publish_closing.constprop.0: 3 dc cvac, 1 register branch(es): the wait hook called from the clean, as F; am_fb_rpi4_init keeps its hook; no diagnostic unit, core 3 idle
+  [PASS] u12: THE PLACEMENT against u00 - MEASURED A=384 B=112 C=48 E=12288; code symbols below the vectors: 61 moved by A=384 (LTO partition 0), 1274 by A+B=496, 0 by A+B rounded up (<=48, 64-aligned sections); 20 code symbols in .text.boot and from 0x116000 on unmoved; 84 .rodata unmoved; 2 .data by C=48; 84 .bss by E=12288; 0 names not in both; 0 deviation(s)
+  [PASS] u13 build-r0546-lot-u13: configure 'R0546 flip: ON, cut: ON, cal: OFF', 'R0542 cores: ON', 'R0546 flip lottery: U13 (pads A=16 B=304 C=4 E=0', no diag line; banner: name r0546-lot-u13, F's configuration string exactly; none of flip-diag=, flip-lot, flip-cal=on, cores-k=on, cores-fw=on, board-hash=on, cores-depth=; built under -Wall -Wextra -Werror
+  [PASS] u13: A-1's numbers as F: 0x2ee0 (12,000) materialised 0 time(s), 0x132b 2 and 0xecd5 1 time(s) (phi -4,907) - as F
+  [PASS] u13: tools/check_rpi4_boot_image.sh (41 PASS; .bss is 9081640 bytes (g_machine 5060736; bound [5060736, 11963312))
+  [PASS] u13: check_flip_worker.sh F1-F10 (static chain from smp_flip_worker_main is 688 bytes)
+  [PASS] u13: check_flip_worker.sh --selftest (25 mutants, each failing its rule alone; the identity case passes)
+  [PASS] u13: check_den_worker.sh (kind C), unchanged (9 rules)
+  [PASS] u13: check_den_worker.sh --selftest (18 mutants killed, each by its rule alone)
+  [PASS] u13: check_cores_board_structure.sh (10 rules)
+  [PASS] u13: check_cores_board_structure.sh --selftest (16 mutants killed)
+  [PASS] u13: publication am_fb_rpi4_fc_publish_closing.constprop.0: 3 dc cvac, 1 register branch(es): the wait hook called from the clean, as F; am_fb_rpi4_init keeps its hook; no diagnostic unit, core 3 idle
+  [PASS] u13: THE PLACEMENT against u00 - MEASURED A=16 B=304 C=4 E=0; code symbols below the vectors: 61 moved by A=16 (LTO partition 0), 1274 by A+B=320, 0 by A+B rounded up (<=48, 64-aligned sections); 20 code symbols in .text.boot and from 0x116000 on unmoved; 84 .rodata unmoved; 2 .data by C=4; 84 .bss by E=0; 0 names not in both; 0 deviation(s)
+  [PASS] u14 build-r0546-lot-u14: configure 'R0546 flip: ON, cut: ON, cal: OFF', 'R0542 cores: ON', 'R0546 flip lottery: U14 (pads A=480 B=48 C=24 E=4096', no diag line; banner: name r0546-lot-u14, F's configuration string exactly; none of flip-diag=, flip-lot, flip-cal=on, cores-k=on, cores-fw=on, board-hash=on, cores-depth=; built under -Wall -Wextra -Werror
+  [PASS] u14: A-1's numbers as F: 0x2ee0 (12,000) materialised 0 time(s), 0x132b 2 and 0xecd5 1 time(s) (phi -4,907) - as F
+  [PASS] u14: tools/check_rpi4_boot_image.sh (41 PASS; .bss is 9081616 bytes (g_machine 5060736; bound [5060736, 11963312))
+  [PASS] u14: check_flip_worker.sh F1-F10 (static chain from smp_flip_worker_main is 688 bytes)
+  [PASS] u14: check_flip_worker.sh --selftest (25 mutants, each failing its rule alone; the identity case passes)
+  [PASS] u14: check_den_worker.sh (kind C), unchanged (9 rules)
+  [PASS] u14: check_den_worker.sh --selftest (18 mutants killed, each by its rule alone)
+  [PASS] u14: check_cores_board_structure.sh (10 rules)
+  [PASS] u14: check_cores_board_structure.sh --selftest (16 mutants killed)
+  [PASS] u14: publication am_fb_rpi4_fc_publish_closing.constprop.0: 3 dc cvac, 1 register branch(es): the wait hook called from the clean, as F; am_fb_rpi4_init keeps its hook; no diagnostic unit, core 3 idle
+  [PASS] u14: THE PLACEMENT against u00 - MEASURED A=480 B=48 C=24 E=4096; code symbols below the vectors: 61 moved by A=480 (LTO partition 0), 1274 by A+B=528, 0 by A+B rounded up (<=48, 64-aligned sections); 20 code symbols in .text.boot and from 0x116000 on unmoved; 84 .rodata unmoved; 2 .data by C=24; 84 .bss by E=4096; 0 names not in both; 0 deviation(s)
+  [PASS] u15 build-r0546-lot-u15: configure 'R0546 flip: ON, cut: ON, cal: OFF', 'R0542 cores: ON', 'R0546 flip lottery: U15 (pads A=112 B=240 C=44 E=8192', no diag line; banner: name r0546-lot-u15, F's configuration string exactly; none of flip-diag=, flip-lot, flip-cal=on, cores-k=on, cores-fw=on, board-hash=on, cores-depth=; built under -Wall -Wextra -Werror
+  [PASS] u15: A-1's numbers as F: 0x2ee0 (12,000) materialised 0 time(s), 0x132b 2 and 0xecd5 1 time(s) (phi -4,907) - as F
+  [PASS] u15: tools/check_rpi4_boot_image.sh (41 PASS; .bss is 9081600 bytes (g_machine 5060736; bound [5060736, 11963312))
+  [PASS] u15: check_flip_worker.sh F1-F10 (static chain from smp_flip_worker_main is 688 bytes)
+  [PASS] u15: check_flip_worker.sh --selftest (25 mutants, each failing its rule alone; the identity case passes)
+  [PASS] u15: check_den_worker.sh (kind C), unchanged (9 rules)
+  [PASS] u15: check_den_worker.sh --selftest (18 mutants killed, each by its rule alone)
+  [PASS] u15: check_cores_board_structure.sh (10 rules)
+  [PASS] u15: check_cores_board_structure.sh --selftest (16 mutants killed)
+  [PASS] u15: publication am_fb_rpi4_fc_publish_closing.constprop.0: 3 dc cvac, 1 register branch(es): the wait hook called from the clean, as F; am_fb_rpi4_init keeps its hook; no diagnostic unit, core 3 idle
+  [PASS] u15: THE PLACEMENT against u00 - MEASURED A=112 B=240 C=44 E=8192; code symbols below the vectors: 61 moved by A=112 (LTO partition 0), 1274 by A+B=352, 0 by A+B rounded up (<=48, 64-aligned sections); 20 code symbols in .text.boot and from 0x116000 on unmoved; 84 .rodata unmoved; 2 .data by C=44; 84 .bss by E=8192; 0 names not in both; 0 deviation(s)
+  [PASS] x00 build-r0546-lot-x00: configure 'R0546 flip: ON, cut: ON, cal: OFF', 'R0542 cores: ON', 'R0546 flip lottery: X00 (pads A=0 B=0 C=0 E=0', no diag line; banner: name r0546-lot-x00, F's configuration string exactly; none of flip-diag=, flip-lot, flip-cal=on, cores-k=on, cores-fw=on, board-hash=on, cores-depth=; built under -Wall -Wextra -Werror
+  [PASS] x00: A-1's numbers as F: 0x2ee0 (12,000) materialised 0 time(s), 0x132b 2 and 0xecd5 1 time(s) (phi -4,907) - as F
+  [PASS] x00: tools/check_rpi4_boot_image.sh (41 PASS; .bss is 9081640 bytes (g_machine 5060736; bound [5060736, 11963312))
+  [PASS] x00: check_flip_worker.sh F1-F10 (static chain from smp_flip_worker_main is 688 bytes)
+  [PASS] x00: check_flip_worker.sh --selftest (25 mutants, each failing its rule alone; the identity case passes)
+  [PASS] x00: check_den_worker.sh (kind C), unchanged (9 rules)
+  [PASS] x00: check_den_worker.sh --selftest (18 mutants killed, each by its rule alone)
+  [PASS] x00: check_cores_board_structure.sh (10 rules)
+  [PASS] x00: check_cores_board_structure.sh --selftest (16 mutants killed)
+  [PASS] x00: publication am_fb_rpi4_fc_publish_closing.constprop.0: 1 dc cvac, no register branch, the stride reloaded from g_clean_stride (0x163ccc) in the loop (D9's change); am_fb_rpi4_init keeps its hook; no diagnostic unit, core 3 idle
+  [PASS] x00: THE PLACEMENT against x00 - MEASURED A=0 B=0 C=0 E=0; code symbols below the vectors: 1335 moved by A=0 (LTO partition 0), 0 by A+B=0, 0 by A+B rounded up (<=48, 64-aligned sections); 20 code symbols in .text.boot and from 0x116000 on unmoved; 84 .rodata unmoved; 2 .data by C=0; 84 .bss by E=0; 0 names not in both; 0 deviation(s)
+  [PASS] x01 build-r0546-lot-x01: configure 'R0546 flip: ON, cut: ON, cal: OFF', 'R0542 cores: ON', 'R0546 flip lottery: X01 (pads A=464 B=192 C=20 E=4096', no diag line; banner: name r0546-lot-x01, F's configuration string exactly; none of flip-diag=, flip-lot, flip-cal=on, cores-k=on, cores-fw=on, board-hash=on, cores-depth=; built under -Wall -Wextra -Werror
+  [PASS] x01: A-1's numbers as F: 0x2ee0 (12,000) materialised 0 time(s), 0x132b 2 and 0xecd5 1 time(s) (phi -4,907) - as F
+  [PASS] x01: tools/check_rpi4_boot_image.sh (41 PASS; .bss is 9081624 bytes (g_machine 5060736; bound [5060736, 11963312))
+  [PASS] x01: check_flip_worker.sh F1-F10 (static chain from smp_flip_worker_main is 688 bytes)
+  [PASS] x01: check_flip_worker.sh --selftest (25 mutants, each failing its rule alone; the identity case passes)
+  [PASS] x01: check_den_worker.sh (kind C), unchanged (9 rules)
+  [PASS] x01: check_den_worker.sh --selftest (18 mutants killed, each by its rule alone)
+  [PASS] x01: check_cores_board_structure.sh (10 rules)
+  [PASS] x01: check_cores_board_structure.sh --selftest (16 mutants killed)
+  [PASS] x01: publication am_fb_rpi4_fc_publish_closing.constprop.0: 1 dc cvac, no register branch, the stride reloaded from g_clean_stride (0x163ce0) in the loop (D9's change); am_fb_rpi4_init keeps its hook; no diagnostic unit, core 3 idle
+  [PASS] x01: THE PLACEMENT against x00 - MEASURED A=464 B=192 C=20 E=4096; code symbols below the vectors: 62 moved by A=464 (LTO partition 0), 1273 by A+B=656, 0 by A+B rounded up (<=48, 64-aligned sections); 20 code symbols in .text.boot and from 0x116000 on unmoved; 84 .rodata unmoved; 2 .data by C=20; 84 .bss by E=4096; 0 names not in both; 0 deviation(s)
+  [PASS] x02 build-r0546-lot-x02: configure 'R0546 flip: ON, cut: ON, cal: OFF', 'R0542 cores: ON', 'R0546 flip lottery: X02 (pads A=96 B=384 C=40 E=8192', no diag line; banner: name r0546-lot-x02, F's configuration string exactly; none of flip-diag=, flip-lot, flip-cal=on, cores-k=on, cores-fw=on, board-hash=on, cores-depth=; built under -Wall -Wextra -Werror
+  [PASS] x02: A-1's numbers as F: 0x2ee0 (12,000) materialised 0 time(s), 0x132b 2 and 0xecd5 1 time(s) (phi -4,907) - as F
+  [PASS] x02: tools/check_rpi4_boot_image.sh (41 PASS; .bss is 9081600 bytes (g_machine 5060736; bound [5060736, 11963312))
+  [PASS] x02: check_flip_worker.sh F1-F10 (static chain from smp_flip_worker_main is 688 bytes)
+  [PASS] x02: check_flip_worker.sh --selftest (25 mutants, each failing its rule alone; the identity case passes)
+  [PASS] x02: check_den_worker.sh (kind C), unchanged (9 rules)
+  [PASS] x02: check_den_worker.sh --selftest (18 mutants killed, each by its rule alone)
+  [PASS] x02: check_cores_board_structure.sh (10 rules)
+  [PASS] x02: check_cores_board_structure.sh --selftest (16 mutants killed)
+  [PASS] x02: publication am_fb_rpi4_fc_publish_closing.constprop.0: 1 dc cvac, no register branch, the stride reloaded from g_clean_stride (0x163cf4) in the loop (D9's change); am_fb_rpi4_init keeps its hook; no diagnostic unit, core 3 idle
+  [PASS] x02: THE PLACEMENT against x00 - MEASURED A=96 B=384 C=40 E=8192; code symbols below the vectors: 62 moved by A=96 (LTO partition 0), 1273 by A+B=480, 0 by A+B rounded up (<=48, 64-aligned sections); 20 code symbols in .text.boot and from 0x116000 on unmoved; 84 .rodata unmoved; 2 .data by C=40; 84 .bss by E=8192; 0 names not in both; 0 deviation(s)
+  [PASS] x03 build-r0546-lot-x03: configure 'R0546 flip: ON, cut: ON, cal: OFF', 'R0542 cores: ON', 'R0546 flip lottery: X03 (pads A=560 B=128 C=60 E=12288', no diag line; banner: name r0546-lot-x03, F's configuration string exactly; none of flip-diag=, flip-lot, flip-cal=on, cores-k=on, cores-fw=on, board-hash=on, cores-depth=; built under -Wall -Wextra -Werror
+  [PASS] x03: A-1's numbers as F: 0x2ee0 (12,000) materialised 0 time(s), 0x132b 2 and 0xecd5 1 time(s) (phi -4,907) - as F
+  [PASS] x03: tools/check_rpi4_boot_image.sh (41 PASS; .bss is 9081584 bytes (g_machine 5060736; bound [5060736, 11963312))
+  [PASS] x03: check_flip_worker.sh F1-F10 (static chain from smp_flip_worker_main is 688 bytes)
+  [PASS] x03: check_flip_worker.sh --selftest (25 mutants, each failing its rule alone; the identity case passes)
+  [PASS] x03: check_den_worker.sh (kind C), unchanged (9 rules)
+  [PASS] x03: check_den_worker.sh --selftest (18 mutants killed, each by its rule alone)
+  [PASS] x03: check_cores_board_structure.sh (10 rules)
+  [PASS] x03: check_cores_board_structure.sh --selftest (16 mutants killed)
+  [PASS] x03: publication am_fb_rpi4_fc_publish_closing.constprop.0: 1 dc cvac, no register branch, the stride reloaded from g_clean_stride (0x163d08) in the loop (D9's change); am_fb_rpi4_init keeps its hook; no diagnostic unit, core 3 idle
+  [PASS] x03: THE PLACEMENT against x00 - MEASURED A=560 B=128 C=60 E=12288; code symbols below the vectors: 62 moved by A=560 (LTO partition 0), 1273 by A+B=688, 0 by A+B rounded up (<=48, 64-aligned sections); 20 code symbols in .text.boot and from 0x116000 on unmoved; 84 .rodata unmoved; 2 .data by C=60; 84 .bss by E=12288; 0 names not in both; 0 deviation(s)
+  [PASS] x04 build-r0546-lot-x04: configure 'R0546 flip: ON, cut: ON, cal: OFF', 'R0542 cores: ON', 'R0546 flip lottery: X04 (pads A=128 B=336 C=16 E=4096', no diag line; banner: name r0546-lot-x04, F's configuration string exactly; none of flip-diag=, flip-lot, flip-cal=on, cores-k=on, cores-fw=on, board-hash=on, cores-depth=; built under -Wall -Wextra -Werror
+  [PASS] x04: A-1's numbers as F: 0x2ee0 (12,000) materialised 0 time(s), 0x132b 2 and 0xecd5 1 time(s) (phi -4,907) - as F
+  [PASS] x04: tools/check_rpi4_boot_image.sh (41 PASS; .bss is 9081624 bytes (g_machine 5060736; bound [5060736, 11963312))
+  [PASS] x04: check_flip_worker.sh F1-F10 (static chain from smp_flip_worker_main is 688 bytes)
+  [PASS] x04: check_flip_worker.sh --selftest (25 mutants, each failing its rule alone; the identity case passes)
+  [PASS] x04: check_den_worker.sh (kind C), unchanged (9 rules)
+  [PASS] x04: check_den_worker.sh --selftest (18 mutants killed, each by its rule alone)
+  [PASS] x04: check_cores_board_structure.sh (10 rules)
+  [PASS] x04: check_cores_board_structure.sh --selftest (16 mutants killed)
+  [PASS] x04: publication am_fb_rpi4_fc_publish_closing.constprop.0: 1 dc cvac, no register branch, the stride reloaded from g_clean_stride (0x163cdc) in the loop (D9's change); am_fb_rpi4_init keeps its hook; no diagnostic unit, core 3 idle
+  [PASS] x04: THE PLACEMENT against x00 - MEASURED A=128 B=336 C=16 E=4096; code symbols below the vectors: 62 moved by A=128 (LTO partition 0), 1273 by A+B=464, 0 by A+B rounded up (<=48, 64-aligned sections); 20 code symbols in .text.boot and from 0x116000 on unmoved; 84 .rodata unmoved; 2 .data by C=16; 84 .bss by E=4096; 0 names not in both; 0 deviation(s)
+  [PASS] x05 build-r0546-lot-x05: configure 'R0546 flip: ON, cut: ON, cal: OFF', 'R0542 cores: ON', 'R0546 flip lottery: X05 (pads A=592 B=80 C=36 E=8192', no diag line; banner: name r0546-lot-x05, F's configuration string exactly; none of flip-diag=, flip-lot, flip-cal=on, cores-k=on, cores-fw=on, board-hash=on, cores-depth=; built under -Wall -Wextra -Werror
+  [PASS] x05: A-1's numbers as F: 0x2ee0 (12,000) materialised 0 time(s), 0x132b 2 and 0xecd5 1 time(s) (phi -4,907) - as F
+  [PASS] x05: tools/check_rpi4_boot_image.sh (41 PASS; .bss is 9081608 bytes (g_machine 5060736; bound [5060736, 11963312))
+  [PASS] x05: check_flip_worker.sh F1-F10 (static chain from smp_flip_worker_main is 688 bytes)
+  [PASS] x05: check_flip_worker.sh --selftest (25 mutants, each failing its rule alone; the identity case passes)
+  [PASS] x05: check_den_worker.sh (kind C), unchanged (9 rules)
+  [PASS] x05: check_den_worker.sh --selftest (18 mutants killed, each by its rule alone)
+  [PASS] x05: check_cores_board_structure.sh (10 rules)
+  [PASS] x05: check_cores_board_structure.sh --selftest (16 mutants killed)
+  [PASS] x05: publication am_fb_rpi4_fc_publish_closing.constprop.0: 1 dc cvac, no register branch, the stride reloaded from g_clean_stride (0x163cf0) in the loop (D9's change); am_fb_rpi4_init keeps its hook; no diagnostic unit, core 3 idle
+  [PASS] x05: THE PLACEMENT against x00 - MEASURED A=592 B=80 C=36 E=8192; code symbols below the vectors: 62 moved by A=592 (LTO partition 0), 1273 by A+B=672, 0 by A+B rounded up (<=48, 64-aligned sections); 20 code symbols in .text.boot and from 0x116000 on unmoved; 84 .rodata unmoved; 2 .data by C=36; 84 .bss by E=8192; 0 names not in both; 0 deviation(s)
+  [PASS] x06 build-r0546-lot-x06: configure 'R0546 flip: ON, cut: ON, cal: OFF', 'R0542 cores: ON', 'R0546 flip lottery: X06 (pads A=224 B=272 C=56 E=12288', no diag line; banner: name r0546-lot-x06, F's configuration string exactly; none of flip-diag=, flip-lot, flip-cal=on, cores-k=on, cores-fw=on, board-hash=on, cores-depth=; built under -Wall -Wextra -Werror
+  [PASS] x06: A-1's numbers as F: 0x2ee0 (12,000) materialised 0 time(s), 0x132b 2 and 0xecd5 1 time(s) (phi -4,907) - as F
+  [PASS] x06: tools/check_rpi4_boot_image.sh (41 PASS; .bss is 9081584 bytes (g_machine 5060736; bound [5060736, 11963312))
+  [PASS] x06: check_flip_worker.sh F1-F10 (static chain from smp_flip_worker_main is 688 bytes)
+  [PASS] x06: check_flip_worker.sh --selftest (25 mutants, each failing its rule alone; the identity case passes)
+  [PASS] x06: check_den_worker.sh (kind C), unchanged (9 rules)
+  [PASS] x06: check_den_worker.sh --selftest (18 mutants killed, each by its rule alone)
+  [PASS] x06: check_cores_board_structure.sh (10 rules)
+  [PASS] x06: check_cores_board_structure.sh --selftest (16 mutants killed)
+  [PASS] x06: publication am_fb_rpi4_fc_publish_closing.constprop.0: 1 dc cvac, no register branch, the stride reloaded from g_clean_stride (0x163d04) in the loop (D9's change); am_fb_rpi4_init keeps its hook; no diagnostic unit, core 3 idle
+  [PASS] x06: THE PLACEMENT against x00 - MEASURED A=224 B=272 C=56 E=12288; code symbols below the vectors: 62 moved by A=224 (LTO partition 0), 1273 by A+B=496, 0 by A+B rounded up (<=48, 64-aligned sections); 20 code symbols in .text.boot and from 0x116000 on unmoved; 84 .rodata unmoved; 2 .data by C=56; 84 .bss by E=12288; 0 names not in both; 0 deviation(s)
+  [PASS] x07 build-r0546-lot-x07: configure 'R0546 flip: ON, cut: ON, cal: OFF', 'R0542 cores: ON', 'R0546 flip lottery: X07 (pads A=688 B=16 C=12 E=0', no diag line; banner: name r0546-lot-x07, F's configuration string exactly; none of flip-diag=, flip-lot, flip-cal=on, cores-k=on, cores-fw=on, board-hash=on, cores-depth=; built under -Wall -Wextra -Werror
+  [PASS] x07: A-1's numbers as F: 0x2ee0 (12,000) materialised 0 time(s), 0x132b 2 and 0xecd5 1 time(s) (phi -4,907) - as F
+  [PASS] x07: tools/check_rpi4_boot_image.sh (41 PASS; .bss is 9081632 bytes (g_machine 5060736; bound [5060736, 11963312))
+  [PASS] x07: check_flip_worker.sh F1-F10 (static chain from smp_flip_worker_main is 688 bytes)
+  [PASS] x07: check_flip_worker.sh --selftest (25 mutants, each failing its rule alone; the identity case passes)
+  [PASS] x07: check_den_worker.sh (kind C), unchanged (9 rules)
+  [PASS] x07: check_den_worker.sh --selftest (18 mutants killed, each by its rule alone)
+  [PASS] x07: check_cores_board_structure.sh (10 rules)
+  [PASS] x07: check_cores_board_structure.sh --selftest (16 mutants killed)
+  [PASS] x07: publication am_fb_rpi4_fc_publish_closing.constprop.0: 1 dc cvac, no register branch, the stride reloaded from g_clean_stride (0x163cd8) in the loop (D9's change); am_fb_rpi4_init keeps its hook; no diagnostic unit, core 3 idle
+  [PASS] x07: THE PLACEMENT against x00 - MEASURED A=688 B=16 C=12 E=0; code symbols below the vectors: 62 moved by A=688 (LTO partition 0), 1273 by A+B=704, 0 by A+B rounded up (<=48, 64-aligned sections); 20 code symbols in .text.boot and from 0x116000 on unmoved; 84 .rodata unmoved; 2 .data by C=12; 84 .bss by E=0; 0 names not in both; 0 deviation(s)
+  [PASS] x08 build-r0546-lot-x08: configure 'R0546 flip: ON, cut: ON, cal: OFF', 'R0542 cores: ON', 'R0546 flip lottery: X08 (pads A=256 B=224 C=32 E=8192', no diag line; banner: name r0546-lot-x08, F's configuration string exactly; none of flip-diag=, flip-lot, flip-cal=on, cores-k=on, cores-fw=on, board-hash=on, cores-depth=; built under -Wall -Wextra -Werror
+  [PASS] x08: A-1's numbers as F: 0x2ee0 (12,000) materialised 0 time(s), 0x132b 2 and 0xecd5 1 time(s) (phi -4,907) - as F
+  [PASS] x08: tools/check_rpi4_boot_image.sh (41 PASS; .bss is 9081608 bytes (g_machine 5060736; bound [5060736, 11963312))
+  [PASS] x08: check_flip_worker.sh F1-F10 (static chain from smp_flip_worker_main is 688 bytes)
+  [PASS] x08: check_flip_worker.sh --selftest (25 mutants, each failing its rule alone; the identity case passes)
+  [PASS] x08: check_den_worker.sh (kind C), unchanged (9 rules)
+  [PASS] x08: check_den_worker.sh --selftest (18 mutants killed, each by its rule alone)
+  [PASS] x08: check_cores_board_structure.sh (10 rules)
+  [PASS] x08: check_cores_board_structure.sh --selftest (16 mutants killed)
+  [PASS] x08: publication am_fb_rpi4_fc_publish_closing.constprop.0: 1 dc cvac, no register branch, the stride reloaded from g_clean_stride (0x163cec) in the loop (D9's change); am_fb_rpi4_init keeps its hook; no diagnostic unit, core 3 idle
+  [PASS] x08: THE PLACEMENT against x00 - MEASURED A=256 B=224 C=32 E=8192; code symbols below the vectors: 62 moved by A=256 (LTO partition 0), 1273 by A+B=480, 0 by A+B rounded up (<=48, 64-aligned sections); 20 code symbols in .text.boot and from 0x116000 on unmoved; 84 .rodata unmoved; 2 .data by C=32; 84 .bss by E=8192; 0 names not in both; 0 deviation(s)
+  [PASS] x09 build-r0546-lot-x09: configure 'R0546 flip: ON, cut: ON, cal: OFF', 'R0542 cores: ON', 'R0546 flip lottery: X09 (pads A=720 B=416 C=52 E=12288', no diag line; banner: name r0546-lot-x09, F's configuration string exactly; none of flip-diag=, flip-lot, flip-cal=on, cores-k=on, cores-fw=on, board-hash=on, cores-depth=; built under -Wall -Wextra -Werror
+  [PASS] x09: A-1's numbers as F: 0x2ee0 (12,000) materialised 0 time(s), 0x132b 2 and 0xecd5 1 time(s) (phi -4,907) - as F
+  [PASS] x09: tools/check_rpi4_boot_image.sh (41 PASS; .bss is 9081592 bytes (g_machine 5060736; bound [5060736, 11963312))
+  [PASS] x09: check_flip_worker.sh F1-F10 (static chain from smp_flip_worker_main is 688 bytes)
+  [PASS] x09: check_flip_worker.sh --selftest (25 mutants, each failing its rule alone; the identity case passes)
+  [PASS] x09: check_den_worker.sh (kind C), unchanged (9 rules)
+  [PASS] x09: check_den_worker.sh --selftest (18 mutants killed, each by its rule alone)
+  [PASS] x09: check_cores_board_structure.sh (10 rules)
+  [PASS] x09: check_cores_board_structure.sh --selftest (16 mutants killed)
+  [PASS] x09: publication am_fb_rpi4_fc_publish_closing.constprop.0: 1 dc cvac, no register branch, the stride reloaded from g_clean_stride (0x163d00) in the loop (D9's change); am_fb_rpi4_init keeps its hook; no diagnostic unit, core 3 idle
+  [PASS] x09: THE PLACEMENT against x00 - MEASURED A=720 B=416 C=52 E=12288; code symbols below the vectors: 62 moved by A=720 (LTO partition 0), 1273 by A+B=1136, 0 by A+B rounded up (<=48, 64-aligned sections); 20 code symbols in .text.boot and from 0x116000 on unmoved; 84 .rodata unmoved; 2 .data by C=52; 84 .bss by E=12288; 0 names not in both; 0 deviation(s)
+  [PASS] x10 build-r0546-lot-x10: configure 'R0546 flip: ON, cut: ON, cal: OFF', 'R0542 cores: ON', 'R0546 flip lottery: X10 (pads A=352 B=160 C=8 E=0', no diag line; banner: name r0546-lot-x10, F's configuration string exactly; none of flip-diag=, flip-lot, flip-cal=on, cores-k=on, cores-fw=on, board-hash=on, cores-depth=; built under -Wall -Wextra -Werror
+  [PASS] x10: A-1's numbers as F: 0x2ee0 (12,000) materialised 0 time(s), 0x132b 2 and 0xecd5 1 time(s) (phi -4,907) - as F
+  [PASS] x10: tools/check_rpi4_boot_image.sh (41 PASS; .bss is 9081632 bytes (g_machine 5060736; bound [5060736, 11963312))
+  [PASS] x10: check_flip_worker.sh F1-F10 (static chain from smp_flip_worker_main is 688 bytes)
+  [PASS] x10: check_flip_worker.sh --selftest (25 mutants, each failing its rule alone; the identity case passes)
+  [PASS] x10: check_den_worker.sh (kind C), unchanged (9 rules)
+  [PASS] x10: check_den_worker.sh --selftest (18 mutants killed, each by its rule alone)
+  [PASS] x10: check_cores_board_structure.sh (10 rules)
+  [PASS] x10: check_cores_board_structure.sh --selftest (16 mutants killed)
+  [PASS] x10: publication am_fb_rpi4_fc_publish_closing.constprop.0: 1 dc cvac, no register branch, the stride reloaded from g_clean_stride (0x163cd4) in the loop (D9's change); am_fb_rpi4_init keeps its hook; no diagnostic unit, core 3 idle
+  [PASS] x10: THE PLACEMENT against x00 - MEASURED A=352 B=160 C=8 E=0; code symbols below the vectors: 62 moved by A=352 (LTO partition 0), 1273 by A+B=512, 0 by A+B rounded up (<=48, 64-aligned sections); 20 code symbols in .text.boot and from 0x116000 on unmoved; 84 .rodata unmoved; 2 .data by C=8; 84 .bss by E=0; 0 names not in both; 0 deviation(s)
+  [PASS] x11 build-r0546-lot-x11: configure 'R0546 flip: ON, cut: ON, cal: OFF', 'R0542 cores: ON', 'R0546 flip lottery: X11 (pads A=816 B=352 C=28 E=4096', no diag line; banner: name r0546-lot-x11, F's configuration string exactly; none of flip-diag=, flip-lot, flip-cal=on, cores-k=on, cores-fw=on, board-hash=on, cores-depth=; built under -Wall -Wextra -Werror
+  [PASS] x11: A-1's numbers as F: 0x2ee0 (12,000) materialised 0 time(s), 0x132b 2 and 0xecd5 1 time(s) (phi -4,907) - as F
+  [PASS] x11: tools/check_rpi4_boot_image.sh (41 PASS; .bss is 9081616 bytes (g_machine 5060736; bound [5060736, 11963312))
+  [PASS] x11: check_flip_worker.sh F1-F10 (static chain from smp_flip_worker_main is 688 bytes)
+  [PASS] x11: check_flip_worker.sh --selftest (25 mutants, each failing its rule alone; the identity case passes)
+  [PASS] x11: check_den_worker.sh (kind C), unchanged (9 rules)
+  [PASS] x11: check_den_worker.sh --selftest (18 mutants killed, each by its rule alone)
+  [PASS] x11: check_cores_board_structure.sh (10 rules)
+  [PASS] x11: check_cores_board_structure.sh --selftest (16 mutants killed)
+  [PASS] x11: publication am_fb_rpi4_fc_publish_closing.constprop.0: 1 dc cvac, no register branch, the stride reloaded from g_clean_stride (0x163ce8) in the loop (D9's change); am_fb_rpi4_init keeps its hook; no diagnostic unit, core 3 idle
+  [PASS] x11: THE PLACEMENT against x00 - MEASURED A=816 B=352 C=28 E=4096; code symbols below the vectors: 62 moved by A=816 (LTO partition 0), 1273 by A+B=1168, 0 by A+B rounded up (<=48, 64-aligned sections); 20 code symbols in .text.boot and from 0x116000 on unmoved; 84 .rodata unmoved; 2 .data by C=28; 84 .bss by E=4096; 0 names not in both; 0 deviation(s)
+  [PASS] x12 build-r0546-lot-x12: configure 'R0546 flip: ON, cut: ON, cal: OFF', 'R0542 cores: ON', 'R0546 flip lottery: X12 (pads A=384 B=112 C=48 E=12288', no diag line; banner: name r0546-lot-x12, F's configuration string exactly; none of flip-diag=, flip-lot, flip-cal=on, cores-k=on, cores-fw=on, board-hash=on, cores-depth=; built under -Wall -Wextra -Werror
+  [PASS] x12: A-1's numbers as F: 0x2ee0 (12,000) materialised 0 time(s), 0x132b 2 and 0xecd5 1 time(s) (phi -4,907) - as F
+  [PASS] x12: tools/check_rpi4_boot_image.sh (41 PASS; .bss is 9081592 bytes (g_machine 5060736; bound [5060736, 11963312))
+  [PASS] x12: check_flip_worker.sh F1-F10 (static chain from smp_flip_worker_main is 688 bytes)
+  [PASS] x12: check_flip_worker.sh --selftest (25 mutants, each failing its rule alone; the identity case passes)
+  [PASS] x12: check_den_worker.sh (kind C), unchanged (9 rules)
+  [PASS] x12: check_den_worker.sh --selftest (18 mutants killed, each by its rule alone)
+  [PASS] x12: check_cores_board_structure.sh (10 rules)
+  [PASS] x12: check_cores_board_structure.sh --selftest (16 mutants killed)
+  [PASS] x12: publication am_fb_rpi4_fc_publish_closing.constprop.0: 1 dc cvac, no register branch, the stride reloaded from g_clean_stride (0x163cfc) in the loop (D9's change); am_fb_rpi4_init keeps its hook; no diagnostic unit, core 3 idle
+  [PASS] x12: THE PLACEMENT against x00 - MEASURED A=384 B=112 C=48 E=12288; code symbols below the vectors: 62 moved by A=384 (LTO partition 0), 1273 by A+B=496, 0 by A+B rounded up (<=48, 64-aligned sections); 20 code symbols in .text.boot and from 0x116000 on unmoved; 84 .rodata unmoved; 2 .data by C=48; 84 .bss by E=12288; 0 names not in both; 0 deviation(s)
+  [PASS] x13 build-r0546-lot-x13: configure 'R0546 flip: ON, cut: ON, cal: OFF', 'R0542 cores: ON', 'R0546 flip lottery: X13 (pads A=16 B=304 C=4 E=0', no diag line; banner: name r0546-lot-x13, F's configuration string exactly; none of flip-diag=, flip-lot, flip-cal=on, cores-k=on, cores-fw=on, board-hash=on, cores-depth=; built under -Wall -Wextra -Werror
+  [PASS] x13: A-1's numbers as F: 0x2ee0 (12,000) materialised 0 time(s), 0x132b 2 and 0xecd5 1 time(s) (phi -4,907) - as F
+  [PASS] x13: tools/check_rpi4_boot_image.sh (41 PASS; .bss is 9081640 bytes (g_machine 5060736; bound [5060736, 11963312))
+  [PASS] x13: check_flip_worker.sh F1-F10 (static chain from smp_flip_worker_main is 688 bytes)
+  [PASS] x13: check_flip_worker.sh --selftest (25 mutants, each failing its rule alone; the identity case passes)
+  [PASS] x13: check_den_worker.sh (kind C), unchanged (9 rules)
+  [PASS] x13: check_den_worker.sh --selftest (18 mutants killed, each by its rule alone)
+  [PASS] x13: check_cores_board_structure.sh (10 rules)
+  [PASS] x13: check_cores_board_structure.sh --selftest (16 mutants killed)
+  [PASS] x13: publication am_fb_rpi4_fc_publish_closing.constprop.0: 1 dc cvac, no register branch, the stride reloaded from g_clean_stride (0x163cd0) in the loop (D9's change); am_fb_rpi4_init keeps its hook; no diagnostic unit, core 3 idle
+  [PASS] x13: THE PLACEMENT against x00 - MEASURED A=16 B=304 C=4 E=0; code symbols below the vectors: 62 moved by A=16 (LTO partition 0), 1273 by A+B=320, 0 by A+B rounded up (<=48, 64-aligned sections); 20 code symbols in .text.boot and from 0x116000 on unmoved; 84 .rodata unmoved; 2 .data by C=4; 84 .bss by E=0; 0 names not in both; 0 deviation(s)
+  [PASS] x14 build-r0546-lot-x14: configure 'R0546 flip: ON, cut: ON, cal: OFF', 'R0542 cores: ON', 'R0546 flip lottery: X14 (pads A=480 B=48 C=24 E=4096', no diag line; banner: name r0546-lot-x14, F's configuration string exactly; none of flip-diag=, flip-lot, flip-cal=on, cores-k=on, cores-fw=on, board-hash=on, cores-depth=; built under -Wall -Wextra -Werror
+  [PASS] x14: A-1's numbers as F: 0x2ee0 (12,000) materialised 0 time(s), 0x132b 2 and 0xecd5 1 time(s) (phi -4,907) - as F
+  [PASS] x14: tools/check_rpi4_boot_image.sh (41 PASS; .bss is 9081616 bytes (g_machine 5060736; bound [5060736, 11963312))
+  [PASS] x14: check_flip_worker.sh F1-F10 (static chain from smp_flip_worker_main is 688 bytes)
+  [PASS] x14: check_flip_worker.sh --selftest (25 mutants, each failing its rule alone; the identity case passes)
+  [PASS] x14: check_den_worker.sh (kind C), unchanged (9 rules)
+  [PASS] x14: check_den_worker.sh --selftest (18 mutants killed, each by its rule alone)
+  [PASS] x14: check_cores_board_structure.sh (10 rules)
+  [PASS] x14: check_cores_board_structure.sh --selftest (16 mutants killed)
+  [PASS] x14: publication am_fb_rpi4_fc_publish_closing.constprop.0: 1 dc cvac, no register branch, the stride reloaded from g_clean_stride (0x163ce4) in the loop (D9's change); am_fb_rpi4_init keeps its hook; no diagnostic unit, core 3 idle
+  [PASS] x14: THE PLACEMENT against x00 - MEASURED A=480 B=48 C=24 E=4096; code symbols below the vectors: 62 moved by A=480 (LTO partition 0), 1273 by A+B=528, 0 by A+B rounded up (<=48, 64-aligned sections); 20 code symbols in .text.boot and from 0x116000 on unmoved; 84 .rodata unmoved; 2 .data by C=24; 84 .bss by E=4096; 0 names not in both; 0 deviation(s)
+  [PASS] x15 build-r0546-lot-x15: configure 'R0546 flip: ON, cut: ON, cal: OFF', 'R0542 cores: ON', 'R0546 flip lottery: X15 (pads A=112 B=240 C=44 E=8192', no diag line; banner: name r0546-lot-x15, F's configuration string exactly; none of flip-diag=, flip-lot, flip-cal=on, cores-k=on, cores-fw=on, board-hash=on, cores-depth=; built under -Wall -Wextra -Werror
+  [PASS] x15: A-1's numbers as F: 0x2ee0 (12,000) materialised 0 time(s), 0x132b 2 and 0xecd5 1 time(s) (phi -4,907) - as F
+  [PASS] x15: tools/check_rpi4_boot_image.sh (41 PASS; .bss is 9081600 bytes (g_machine 5060736; bound [5060736, 11963312))
+  [PASS] x15: check_flip_worker.sh F1-F10 (static chain from smp_flip_worker_main is 688 bytes)
+  [PASS] x15: check_flip_worker.sh --selftest (25 mutants, each failing its rule alone; the identity case passes)
+  [PASS] x15: check_den_worker.sh (kind C), unchanged (9 rules)
+  [PASS] x15: check_den_worker.sh --selftest (18 mutants killed, each by its rule alone)
+  [PASS] x15: check_cores_board_structure.sh (10 rules)
+  [PASS] x15: check_cores_board_structure.sh --selftest (16 mutants killed)
+  [PASS] x15: publication am_fb_rpi4_fc_publish_closing.constprop.0: 1 dc cvac, no register branch, the stride reloaded from g_clean_stride (0x163cf8) in the loop (D9's change); am_fb_rpi4_init keeps its hook; no diagnostic unit, core 3 idle
+  [PASS] x15: THE PLACEMENT against x00 - MEASURED A=112 B=240 C=44 E=8192; code symbols below the vectors: 62 moved by A=112 (LTO partition 0), 1273 by A+B=352, 0 by A+B rounded up (<=48, 64-aligned sections); 20 code symbols in .text.boot and from 0x116000 on unmoved; 84 .rodata unmoved; 2 .data by C=44; 84 .bss by E=8192; 0 names not in both; 0 deviation(s)
+  [PASS] arm U: the sixteen measured placements (A, B, C, E) are pairwise different
+  [PASS] arm X: the sixteen measured placements (A, B, C, E) are pairwise different
+  [PASS] the 32 nm listings (every symbol, address and size) are pairwise different
+  [INFO] X_k's data layout (nm types b, B, d, D) equal to U_k's in 0 of 16 placements (D9's change is code only, but it shrinks LTO partition 0, which can reorder that partition's .bss: docs/gate4_lottery.md 5.3)
+--- the kernels (also in /home/francesco/projects/r0546-gate3-wt/build-r0546-tables/lot_images_r0546.txt)
+  # R0546 layout lottery (finding B1-HANG; arm U = DIAGNOSTIC kernels, F's code; arm X = CANDIDATE-fix kernels, F + D9's change; NOT product images) from 2adf46baa5a91318f3bc2618b10a108ac8e6609c; built 2026-10-18T11:13:14Z
+  # variant directory image-name disk kernel8.img-bytes kernel8.img-sha256 elf-bytes elf-sha256 placement-A:B:C:E
+  U00 build-r0546-lot-u00 r0546-bench-f "State of the Art (Spaceballs).adf" 933076 3ad0408d9f6ad5f8139b0d0f84bc13aa137133b14afc28904fe6c04b14b650eb 1076320 7aba267fbe4f8491f893e68e9f7c5c3735760af1401af9ddb95156fc0bd08266 0:0:0:0
+  U01 build-r0546-lot-u01 r0546-lot-u01 "State of the Art (Spaceballs).adf" 933096 d896449bd7d52fdbe51ffc9f1c999488d8c8fde836ec0ff48762bcd5a3fb296f 1076336 1de6234f2657a1f0e16a5cc3314225a8cc1bccf9fcfa3ad081ed7e1010814a3a 464:192:20:4096
+  U02 build-r0546-lot-u02 r0546-lot-u02 "State of the Art (Spaceballs).adf" 933116 5b332731458553bd7996b02a84fe12b80785afe0065f3e3c2abd6463f094d39f 1076360 073bc0782d7d68a340c6cf1c5fb9f126d0ec139a6a134936057b8980edc9db08 96:384:40:8192
+  U03 build-r0546-lot-u03 r0546-lot-u03 "State of the Art (Spaceballs).adf" 933136 a2282b34c1d8da3cc8d860ab5753bff5ef14ecf8c14f6d70aa9230028a8aa9ba 1076376 c5b6ce6190572416c526b476255bfd46fffc3c8f552947bf057bbab6dbb52b9a 560:128:60:12288
+  U04 build-r0546-lot-u04 r0546-lot-u04 "State of the Art (Spaceballs).adf" 933092 13c4a9f21a7b3eccb026783a3a8714d7511ed9e376390a72bf17f4d0e971e4dd 1076336 8f44ad6ac377dc92e11891c3a62776d6462377b2032657b168deb2735183f51d 128:336:16:4096
+  U05 build-r0546-lot-u05 r0546-lot-u05 "State of the Art (Spaceballs).adf" 933112 12fb7195166265634946280253e5f0ca52188d39547292510d15b1beb2e09418 1076352 71ceb93bfea0ca50a21c4bc1a8108dc15851f8e2898a8d9a286fcbde03f76388 592:80:36:8192
+  U06 build-r0546-lot-u06 r0546-lot-u06 "State of the Art (Spaceballs).adf" 933132 46286d4c3f8dd9003b0899cec79d713ff1e0b42c020c443d91a73ddda127059e 1076376 8cfbef1e5159bb362fa9172af006456e0711d979bd4c89950f5b57079438cd15 224:272:56:12288
+  U07 build-r0546-lot-u07 r0546-lot-u07 "State of the Art (Spaceballs).adf" 933088 0c471a81a85c8a9b900be1697723ef50812f34534b8a30573711b8b44c0c1364 1076328 a59952c532d373954ab8a4a771ba4c20f31f75f3e8e217af971473e8311c8fc3 688:16:12:0
+  U08 build-r0546-lot-u08 r0546-lot-u08 "State of the Art (Spaceballs).adf" 933108 2c4116bdfae9f6065da05f89222c2dd84cb6f9b139b99672160d49beeb6f7b35 1076352 4ffde90503f6b6bdccf0fd74b8137ed493e984a3c2640ca679ad47ba904f4e6d 256:224:32:8192
+  U09 build-r0546-lot-u09 r0546-lot-u09 "State of the Art (Spaceballs).adf" 933128 23be9d849d878a054e9bc4202b81b4b747ab2d280839e9891ac67fa6327c309a 1076368 a16102fb9362e110016da599ae42b27b3e08d1df8fddb650b6c9a1bc0081914a 720:416:52:12288
+  U10 build-r0546-lot-u10 r0546-lot-u10 "State of the Art (Spaceballs).adf" 933084 f449dfbca8a19493639771fc6b05157b81a10306f70c36d14f502d1a08b4dd0e 1076328 51a425775c171d49d7ca1956cb26fba806a6d2115e0a45b4208a872db6b3c987 352:160:8:0
+  U11 build-r0546-lot-u11 r0546-lot-u11 "State of the Art (Spaceballs).adf" 933104 f6148f8517e54e01b9ab84c7de1ee832dd68bb4466270fef0c3699b2724c1dcd 1076344 c86bbf8548ea2b611a6b2e575b28ad4f8c93cc7ba0138a2fd140b70a43476529 816:352:28:4096
+  U12 build-r0546-lot-u12 r0546-lot-u12 "State of the Art (Spaceballs).adf" 933124 6154fe28e1b9889143d4ed83f5794c5733e051f3bec39d751041f3cb4aa4f930 1076368 de4ed8c0d94e844389efe2a72b2a5574762b7b94ff50e2674c6c407d83333002 384:112:48:12288
+  U13 build-r0546-lot-u13 r0546-lot-u13 "State of the Art (Spaceballs).adf" 933080 7790b8958992561ebdd25a9174ab93829632edff8bba91070b2805242b2aa273 1076320 851e935fe4ee169f7f976432390975f7a74a2f74144394bcbabbd7b47ad6d9af 16:304:4:0
+  U14 build-r0546-lot-u14 r0546-lot-u14 "State of the Art (Spaceballs).adf" 933100 a8a453f7383f0fc1877ca86c8bc6657e23e32f30d4e7fedcf0b42aa255e5521d 1076344 e4e84eb4c63a23e7ead105b0a53be44971b813e54ea7e5b9b67d719454843d59 480:48:24:4096
+  U15 build-r0546-lot-u15 r0546-lot-u15 "State of the Art (Spaceballs).adf" 933120 fc5fa397c9bef01c6bc980170ebb9f9cc69e1414073dc7d10d0e5f25dd8c37c6 1076360 ecbfb361c992f0acee43df54f76b3e95c93c74fec7c5170b2bedd12145e1804d 112:240:44:8192
+  X00 build-r0546-lot-x00 r0546-lot-x00 "State of the Art (Spaceballs).adf" 933076 d3146903ed866a8dfd6bc5e0e81bff4cfb726d7ce104980570f3e60060491a32 1076320 5d01775b05e7118177b22815336596f4491c59cbb298de09fdd11500f890ad6b 0:0:0:0
+  X01 build-r0546-lot-x01 r0546-lot-x01 "State of the Art (Spaceballs).adf" 933096 4ff01423e463dd7451a483fc2488c72a6e442157de909348a3f76882461f0f7f 1076336 145ca6ef927ab921d9781219b0716b8d5e84424c627017ef4c636f3769a61b03 464:192:20:4096
+  X02 build-r0546-lot-x02 r0546-lot-x02 "State of the Art (Spaceballs).adf" 933116 749bee758d9d436b05d7ccab0348a8ed18b8856910a430b647fc42d95e59126c 1076360 9ba9ab142045723314523aff0a8dbf38c5c3d05b397e9a0676be4a6efb6868e6 96:384:40:8192
+  X03 build-r0546-lot-x03 r0546-lot-x03 "State of the Art (Spaceballs).adf" 933136 1f35d2f7420e06284a49494abd383bee884c7ff3d46777977644fb157827a168 1076376 51efde9deb268ff55d9a214fb2bfbeedbf45ad0119b2b4cecf07eff34d07a999 560:128:60:12288
+  X04 build-r0546-lot-x04 r0546-lot-x04 "State of the Art (Spaceballs).adf" 933092 cd493b0d5af68bcebf7ee4c255b71e54592111355cf2a831d84d484265614df2 1076336 f963af0c226678e3221c41bf7fb23557ac89805e8eb74a880665f2fe86d02c7c 128:336:16:4096
+  X05 build-r0546-lot-x05 r0546-lot-x05 "State of the Art (Spaceballs).adf" 933112 0b326f7af2558a1d63fadd6e46ce376d1c0a166c52e63196beb50eca963e7b62 1076352 09f6bb063c3247c84ae8a4243ed0be672fd61d41af6def2c6905b78e14bf8527 592:80:36:8192
+  X06 build-r0546-lot-x06 r0546-lot-x06 "State of the Art (Spaceballs).adf" 933132 643caf377764b353a59a7806403400a935a76a14efb25c1bf231ae1440150fa4 1076376 8bc8015bf36a65c88c9e01b37c4e86e969bbadf9ba21f08bc3e88ee625c048cf 224:272:56:12288
+  X07 build-r0546-lot-x07 r0546-lot-x07 "State of the Art (Spaceballs).adf" 933088 8666a12699aab27736fdecf59859d6dba89cd2f8f4de38b9ff17fafba2927905 1076328 d858c827429830cdb655004f5cd0844cf6bddffb91feaf85b6e94dcff91321e5 688:16:12:0
+  X08 build-r0546-lot-x08 r0546-lot-x08 "State of the Art (Spaceballs).adf" 933108 e003a1bfeac6565719d239f0ba00dda4e874afaf51a4ac293e99fc1520fae9dd 1076352 2b95a1bb3ca7a1b1cb280c489d65876e966438a7c121c454b52fb0c1d3202c7f 256:224:32:8192
+  X09 build-r0546-lot-x09 r0546-lot-x09 "State of the Art (Spaceballs).adf" 933128 ef1191b0926f07b20dd9e544d64c0ebcdc5bbbd2dd2b29a246b4d0f4d1617517 1076368 495324c0f22364b7d25e5bc1ec4b5e6c357ea5887f6aae9b7f9f6bcf9632b6d0 720:416:52:12288
+  X10 build-r0546-lot-x10 r0546-lot-x10 "State of the Art (Spaceballs).adf" 933084 d9eee248e382d367c1ef094dffeea0fd00fbd8bb68c9203b05a182b566968b10 1076328 c3c08a0513f6a862ef27ea6adf945f62bcef003682ec1c6e2c971b93df48b247 352:160:8:0
+  X11 build-r0546-lot-x11 r0546-lot-x11 "State of the Art (Spaceballs).adf" 933104 65360295fb971b920296713893a86d2952a80dcdd32de33e8895eb5771e9cde9 1076344 e7f1fa4241770c1120265fd8d352fe3d692d279817fd5ec9c95a0b74e399db66 816:352:28:4096
+  X12 build-r0546-lot-x12 r0546-lot-x12 "State of the Art (Spaceballs).adf" 933124 b9b9327ff6d28f78f1732fc102faa7844dccb3cbf955efaab3cb9b959e9c9218 1076368 c15f16be8a8ea7eecc50205a6fadfc3029d867150f39be5a6b641a0418e9253d 384:112:48:12288
+  X13 build-r0546-lot-x13 r0546-lot-x13 "State of the Art (Spaceballs).adf" 933080 e43f832945db1f8ba168aa0289ffdfbf53cf85aec66647cdaf2c7d872d61a69d 1076320 9ffe864b672c7085c855b5fb2477de1ffd550e411896b8a3cecc7f35b81b3b0e 16:304:4:0
+  X14 build-r0546-lot-x14 r0546-lot-x14 "State of the Art (Spaceballs).adf" 933100 bcdfb885e051b5962760b564b6d4e12d881006547b38f7b63df03d82768883dd 1076344 fe45c5ebaae45fcec7b6fae392fab4412281ff675910feaace4e70818be6f4e9 480:48:24:4096
+  X15 build-r0546-lot-x15 r0546-lot-x15 "State of the Art (Spaceballs).adf" 933120 e3ce95c43b4ada66cf83ca7fbca0aca930d2a781fdbd4c69d35cf9f1fdb6a6d9 1076360 e565595e4bf2f0a3d60f12bf8498cbbe3d7866795fcda097084278657f5c76de 112:240:44:8192
+--- the placements (also in /home/francesco/projects/r0546-gate3-wt/build-r0546-tables/lot_placement_r0546.txt)
+  # R0546 layout lottery: the placement measured from nm against the arm's row 00 (U00 = F; X00 = F + D9's change at F's placement), from 2adf46baa5a91318f3bc2618b10a108ac8e6609c
+  # variant A B C E | anchors
+  U00 A=0 B=0 C=0 E=0 | g_clean_stride 0x163ccc (offset 12 in its 64-byte line); hal_wait_cb 0x8b170; am_bus_present 0x9e1e0; g_fb 0x164310; .bss 0x164000; _stack_top 0xa11000
+  U01 A=464 B=192 C=20 E=4096 | g_clean_stride 0x163ce0 (offset 32 in its 64-byte line); hal_wait_cb 0x8b340; am_bus_present 0x9e470; g_fb 0x165310; .bss 0x165000; _stack_top 0xa12000
+  U02 A=96 B=384 C=40 E=8192 | g_clean_stride 0x163cf4 (offset 52 in its 64-byte line); hal_wait_cb 0x8b1d0; am_bus_present 0x9e3c0; g_fb 0x166310; .bss 0x166000; _stack_top 0xa13000
+  U03 A=560 B=128 C=60 E=12288 | g_clean_stride 0x163d08 (offset 8 in its 64-byte line); hal_wait_cb 0x8b3a0; am_bus_present 0x9e490; g_fb 0x167310; .bss 0x167000; _stack_top 0xa14000
+  U04 A=128 B=336 C=16 E=4096 | g_clean_stride 0x163cdc (offset 28 in its 64-byte line); hal_wait_cb 0x8b1f0; am_bus_present 0x9e3b0; g_fb 0x165310; .bss 0x165000; _stack_top 0xa12000
+  U05 A=592 B=80 C=36 E=8192 | g_clean_stride 0x163cf0 (offset 48 in its 64-byte line); hal_wait_cb 0x8b3c0; am_bus_present 0x9e480; g_fb 0x166310; .bss 0x166000; _stack_top 0xa13000
+  U06 A=224 B=272 C=56 E=12288 | g_clean_stride 0x163d04 (offset 4 in its 64-byte line); hal_wait_cb 0x8b250; am_bus_present 0x9e3d0; g_fb 0x167310; .bss 0x167000; _stack_top 0xa14000
+  U07 A=688 B=16 C=12 E=0 | g_clean_stride 0x163cd8 (offset 24 in its 64-byte line); hal_wait_cb 0x8b420; am_bus_present 0x9e4a0; g_fb 0x164310; .bss 0x164000; _stack_top 0xa11000
+  U08 A=256 B=224 C=32 E=8192 | g_clean_stride 0x163cec (offset 44 in its 64-byte line); hal_wait_cb 0x8b270; am_bus_present 0x9e3c0; g_fb 0x166310; .bss 0x166000; _stack_top 0xa13000
+  U09 A=720 B=416 C=52 E=12288 | g_clean_stride 0x163d00 (offset 0 in its 64-byte line); hal_wait_cb 0x8b440; am_bus_present 0x9e650; g_fb 0x167310; .bss 0x167000; _stack_top 0xa14000
+  U10 A=352 B=160 C=8 E=0 | g_clean_stride 0x163cd4 (offset 20 in its 64-byte line); hal_wait_cb 0x8b2d0; am_bus_present 0x9e3e0; g_fb 0x164310; .bss 0x164000; _stack_top 0xa11000
+  U11 A=816 B=352 C=28 E=4096 | g_clean_stride 0x163ce8 (offset 40 in its 64-byte line); hal_wait_cb 0x8b4a0; am_bus_present 0x9e670; g_fb 0x165310; .bss 0x165000; _stack_top 0xa12000
+  U12 A=384 B=112 C=48 E=12288 | g_clean_stride 0x163cfc (offset 60 in its 64-byte line); hal_wait_cb 0x8b2f0; am_bus_present 0x9e3d0; g_fb 0x167310; .bss 0x167000; _stack_top 0xa14000
+  U13 A=16 B=304 C=4 E=0 | g_clean_stride 0x163cd0 (offset 16 in its 64-byte line); hal_wait_cb 0x8b180; am_bus_present 0x9e320; g_fb 0x164310; .bss 0x164000; _stack_top 0xa11000
+  U14 A=480 B=48 C=24 E=4096 | g_clean_stride 0x163ce4 (offset 36 in its 64-byte line); hal_wait_cb 0x8b350; am_bus_present 0x9e3f0; g_fb 0x165310; .bss 0x165000; _stack_top 0xa12000
+  U15 A=112 B=240 C=44 E=8192 | g_clean_stride 0x163cf8 (offset 56 in its 64-byte line); hal_wait_cb 0x8b1e0; am_bus_present 0x9e340; g_fb 0x166310; .bss 0x166000; _stack_top 0xa13000
+  X00 A=0 B=0 C=0 E=0 | g_clean_stride 0x163ccc (offset 12 in its 64-byte line); hal_wait_cb 0x8b0f0; am_bus_present 0x9e140; g_fb 0x164310; .bss 0x164000; _stack_top 0xa11000
+  X01 A=464 B=192 C=20 E=4096 | g_clean_stride 0x163ce0 (offset 32 in its 64-byte line); hal_wait_cb 0x8b2c0; am_bus_present 0x9e3d0; g_fb 0x165310; .bss 0x165000; _stack_top 0xa12000
+  X02 A=96 B=384 C=40 E=8192 | g_clean_stride 0x163cf4 (offset 52 in its 64-byte line); hal_wait_cb 0x8b150; am_bus_present 0x9e320; g_fb 0x166310; .bss 0x166000; _stack_top 0xa13000
+  X03 A=560 B=128 C=60 E=12288 | g_clean_stride 0x163d08 (offset 8 in its 64-byte line); hal_wait_cb 0x8b320; am_bus_present 0x9e3f0; g_fb 0x167310; .bss 0x167000; _stack_top 0xa14000
+  X04 A=128 B=336 C=16 E=4096 | g_clean_stride 0x163cdc (offset 28 in its 64-byte line); hal_wait_cb 0x8b170; am_bus_present 0x9e310; g_fb 0x165310; .bss 0x165000; _stack_top 0xa12000
+  X05 A=592 B=80 C=36 E=8192 | g_clean_stride 0x163cf0 (offset 48 in its 64-byte line); hal_wait_cb 0x8b340; am_bus_present 0x9e3e0; g_fb 0x166310; .bss 0x166000; _stack_top 0xa13000
+  X06 A=224 B=272 C=56 E=12288 | g_clean_stride 0x163d04 (offset 4 in its 64-byte line); hal_wait_cb 0x8b1d0; am_bus_present 0x9e330; g_fb 0x167310; .bss 0x167000; _stack_top 0xa14000
+  X07 A=688 B=16 C=12 E=0 | g_clean_stride 0x163cd8 (offset 24 in its 64-byte line); hal_wait_cb 0x8b3a0; am_bus_present 0x9e400; g_fb 0x164310; .bss 0x164000; _stack_top 0xa11000
+  X08 A=256 B=224 C=32 E=8192 | g_clean_stride 0x163cec (offset 44 in its 64-byte line); hal_wait_cb 0x8b1f0; am_bus_present 0x9e320; g_fb 0x166310; .bss 0x166000; _stack_top 0xa13000
+  X09 A=720 B=416 C=52 E=12288 | g_clean_stride 0x163d00 (offset 0 in its 64-byte line); hal_wait_cb 0x8b3c0; am_bus_present 0x9e5b0; g_fb 0x167310; .bss 0x167000; _stack_top 0xa14000
+  X10 A=352 B=160 C=8 E=0 | g_clean_stride 0x163cd4 (offset 20 in its 64-byte line); hal_wait_cb 0x8b250; am_bus_present 0x9e340; g_fb 0x164310; .bss 0x164000; _stack_top 0xa11000
+  X11 A=816 B=352 C=28 E=4096 | g_clean_stride 0x163ce8 (offset 40 in its 64-byte line); hal_wait_cb 0x8b420; am_bus_present 0x9e5d0; g_fb 0x165310; .bss 0x165000; _stack_top 0xa12000
+  X12 A=384 B=112 C=48 E=12288 | g_clean_stride 0x163cfc (offset 60 in its 64-byte line); hal_wait_cb 0x8b270; am_bus_present 0x9e330; g_fb 0x167310; .bss 0x167000; _stack_top 0xa14000
+  X13 A=16 B=304 C=4 E=0 | g_clean_stride 0x163cd0 (offset 16 in its 64-byte line); hal_wait_cb 0x8b100; am_bus_present 0x9e280; g_fb 0x164310; .bss 0x164000; _stack_top 0xa11000
+  X14 A=480 B=48 C=24 E=4096 | g_clean_stride 0x163ce4 (offset 36 in its 64-byte line); hal_wait_cb 0x8b2d0; am_bus_present 0x9e350; g_fb 0x165310; .bss 0x165000; _stack_top 0xa12000
+  X15 A=112 B=240 C=44 E=8192 | g_clean_stride 0x163cf8 (offset 56 in its 64-byte line); hal_wait_cb 0x8b160; am_bus_present 0x9e2a0; g_fb 0x166310; .bss 0x166000; _stack_top 0xa13000
+=== ALL CHECKS PASS ===
+exit=0

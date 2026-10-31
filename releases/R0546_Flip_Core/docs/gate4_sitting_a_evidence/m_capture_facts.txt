@@ -1,0 +1,14 @@
+# facts of logs/r0546_a2_m_sota.log (boot 2, the measurement image r0546-bench-m, kernel8.img sha256 bd164895...; read with /usr/bin/grep -a)
+banner: === Aminds IMAGE: r0546-bench-m [layout=default kickstart=yes music=on stages=off smp=on smp-cores=on flip-core=on disk=State of the Art (Spaceballs).adf] ===
+lines with FATAL or WARNING: 0
+status lines: 52; last: t=260s
+ratio values on the status lines:  52 ratio=100;
+throttled values:  52 throttled=0x00000000;
+temp_mC range: 31603 55468 
+[R0546] boot lines:
+  [R0546] flip core: grant ok (virt_h=2560)
+  [R0546] flip core: started (nbuf=5 cut=0 phi=0 m=1000)
+  [R0546] flip core: anchored period_us=19999 r12=61673895
+wk on the status lines (first, last):  wk=153287/0/1  wk=6908425/0/1  - the middle number (core 2) constant 0 throughout: 0  (open item O-9)
+frt max over the run (the window maxima): 3887 us; late:  late=0 early 
+the last flip block (t=260): flip: on n=5 cut=0 mode=unk phi=0 m=1000 fl=12230 fp=12717 cdrop=303 fdrop=260 frep=507 fskip=6 fmis=0 fage=12192/19368 fph=3100/7900/12300 fskew=0/0/0/7 frt=85/84/1176/1520 hrt=14/15 hfail=0 fL=0 fanc=0 fsync=12 fancbad=0 fstall=0 late=0 early=0 mix=0 hage_ms=512 fstkhw=688

@@ -1,0 +1,5 @@
+=== R0546 off_identity.sh: the OFF images of fa31d1b608b8 against the base 0c0119e836d3 (flip options OFF: their default through Gate 3) ===
+  [PASS] ks: kernel8.img (919784 bytes, sha256 13fb0bdec90bb42e...) and the ELF cmp-identical to the base's
+  [PASS] C-typed: kernel8.img (919784 bytes, sha256 13fb0bdec90bb42e...) and the ELF cmp-identical to the base's
+=== OFF IDENTITY OK: 2 rows ===
+rc=0

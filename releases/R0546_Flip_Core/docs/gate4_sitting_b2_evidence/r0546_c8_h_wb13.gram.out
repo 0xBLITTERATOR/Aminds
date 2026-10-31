@@ -1,0 +1,4 @@
+=== R0542 check_cores_log_grammar.sh: /home/francesco/projects/Aminds/logs/r0546_c8_h_wb13.log ===
+  [NOTE] cut tail (power-off), not compared: 45 bytes, first characters '[BF] 9041 b26dafec28571b43 312 ac73679d3'
+  [NOTE] line 6071: the cores: block of the status line at line 6065, printed after ks_on_status's t=60 D8 block (5 line(s)) - rejoined
+  [PASS] cores grammar: r0544-bench-h: cores kind=h, 36 status line(s), 9041 [BF] line(s) in order

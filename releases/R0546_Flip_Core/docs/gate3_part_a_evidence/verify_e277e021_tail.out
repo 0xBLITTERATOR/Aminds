@@ -1,0 +1,41 @@
+# the first full host verify, on a clean clone of e277e021 (Release build): its last 40 lines - the failure of finding 9
+  [PASS] T5: a torn read prints no number it did not read, k1/pm from the last good snapshot ([CK] 40 1 rp=0 bt=0 bc=- ev=-/-/-/-/-/- worst=0/0 k1=ok pm=0x7FFF0F3F snap=torn 024256be53781b1c)
+  [PASS] T5: the next good read spans two windows (rp 150 = 250 - 100), snap=span; the overflow bin's window bound is the since-boot worst ([CK] 45 1 rp=150 bt=150000 bc=7200000 ev=450/0/0/0/0/0 worst=60000/60000 k1=ok pm=0x7FFF0F3F snap=span 661a896cdfd94b29)
+  [PASS] T5: a void probe prints bc and ev as '-' ([CK] 50 1 rp=10 bt=10000 bc=- ev=-/-/-/-/-/- worst=200/60000 k1=void pm=0x7FFF0F3F snap=ok daa5debc8e8d52be)
+  [PASS] T6: t=200 prints its three [CK] lines and then [CH] (4 lines)
+  [PASS] T6: [CH] printed once, pooling windows 185-200 only (n=40, four bins of 10; not 180's 50,000 nor 205's 99,000): [CH] 200 P n=40 bins=4 79872:10 80896:10 81920:10 82944:10 6be67c668661e6cd
+test_k_instrument: 20 checks, 0 failures
+Running R0542 Part B mutate_k_instrument.sh - the six mutants of the K instrument test...
+=== R0542 mutate_k_instrument.sh: the six mutants of the K instrument (ADR-0081 D10.9) ===
+  [IDENTITY] the test passes on the unmutated copy (test_k_instrument: 20 checks, 0 failures)
+  [KILLED] 1 the print interval counted (the taint read at the interval's start):   [FAIL] T1: after the print, the print's interval and the 31 after are not counted: 40 intervals, n = 9 (want 8)
+  [KILLED] 2 lines summed over all intervals:   [FAIL] T2: lines, cyc and ticks add the 8 counted intervals only (12480 2496000 89136)
+  [KILLED] 3 the first interval counted:   [FAIL] T1: the first interval is not counted: 41 reads, n = 41 (want 40)
+  [KILLED] 4 the class attributed after the switch:   [FAIL] T3: the class that ends is charged: T_P = 37440000/24960, T_S = 37440000/24960 (want exactly 1,000 and 2,000 a line)
+  [KILLED] 5 the taint tested after the decrement:   [FAIL] T1: after the print, the print's interval and the 31 after are not counted: 40 intervals, n = 9 (want 8)
+  [KILLED] 6 lag as an unguarded unsigned subtraction:   [FAIL] T4: pub 5 < replayed_serial 10: lag 18446744073709551566/18446744073709551611 (want 0/0, never 2^64 - 5)
+mutate_k_instrument: 6/6 mutants killed; identity passes
+Running R0542 Part B the cores board structure - the wiring, the loop prints, the image kinds, the token table, the pair noinline, ADR-0081 D10.6-D10.7, D17...
+=== R0542 check_cores_board_structure.sh: the cores images' structure (ADR-0081 D10.6-D10.7, D17; SPEC 6.8) ===
+  [SKIP] S1 no wfe/wfi on core 0's path: only in park_loop, hang, smp_halt, smp_core0_fatal (and smp_idle, dw_loop on cores 1-3); the stage reaches no core-1 code (no ELF given)
+  [PASS] S2a g_den_ctx filled by address-of expressions of g_machine, before smp_rpi4_release_all()
+  [PASS] S2b the presentation window declared before am_machine_cores_start
+  [PASS] S2c no am_machine_shutdown after a successful am_machine_cores_start
+  [PASS] S2d the K wrapper calls only the pair, am_cores_worker_step and smp_den_k.h's helpers
+  [PASS] S2e the stage's machine-facing calls exactly cores_start, cores_set_class, bus_cores_quiesce(&m->bus); board_cores.c names no machine
+  [PASS] S2f every print of the field loop that does not end the run is the status block or followed by board_cores_k_taint() (2 loop print site(s))
+  [PASS] S2g per kind: the cores: block (H W K, guarded), the FATAL sites, the switch's stall test first, bh_flush in H/W, AM_CORES_FORCE_WAIT in board_cores.c alone
+  [PASS] S3 every literal board_cores.c prints is in the grammar's token table
+  [PASS] S4 the PMU pair is noinline (and, in a K image, two functions of the linked image)
+=== R0542 check_cores_board_structure.sh: the cores images' structure (ADR-0081 D10.6-D10.7, D17; SPEC 6.8), selftest ===
+  [PASS] selftest: the identity passes
+Traceback (most recent call last):
+  File "<stdin>", line 424, in <module>
+  File "<stdin>", line 397, in selftest
+  File "<stdin>", line 366, in g
+AssertionError: ('anchor missing', 'main.c', '    g_den_ctx.cores = (uint64_t)(uintptr_t)&g_machine.cores;')
+gmake[3]: *** [CMakeFiles/verify.dir/build.make:878: CMakeFiles/verify] Error 1
+gmake[2]: *** [CMakeFiles/Makefile2:10813: CMakeFiles/verify.dir/all] Error 2
+gmake[1]: *** [CMakeFiles/Makefile2:10820: CMakeFiles/verify.dir/rule] Error 2
+gmake: *** [Makefile:4008: verify] Error 2
+exit=2

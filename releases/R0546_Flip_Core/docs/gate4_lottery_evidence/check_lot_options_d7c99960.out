@@ -1,0 +1,25 @@
+=== R0546 check_lot_options.sh: AMINDS_FLIP_LOT (finding B1-HANG, the layout lottery; diagnostic and candidate kernels, never a product) ===
+  [PASS] U00-recipe: accepted, 'R0542 cores: ON', 'R0546 flip lottery: U00 A=0 B=0 C=0 E=0'
+  [PASS] U07-recipe: accepted, 'R0542 cores: ON', 'R0546 flip lottery: U07 A=688 B=16 C=12 E=0'
+  [PASS] U15-recipe: accepted, 'R0542 cores: ON', 'R0546 flip lottery: U15 A=112 B=240 C=44 E=8192'
+  [PASS] X00-recipe: accepted, 'R0542 cores: ON', 'R0546 flip lottery: X00 A=0 B=0 C=0 E=0'
+  [PASS] X09-recipe: accepted, 'R0542 cores: ON', 'R0546 flip lottery: X09 A=720 B=416 C=52 E=12288'
+  [PASS] X15-recipe: accepted, 'R0542 cores: ON', 'R0546 flip lottery: X15 A=112 B=240 C=44 E=8192'
+  [PASS] shipped-lot-OFF-typed: accepted, 'R0542 cores: ON', no lottery line
+  [PASS] F-recipe-unchanged: accepted, 'R0542 cores: ON', no lottery line
+  [PASS] F-recipe-lot-OFF-typed: accepted, 'R0542 cores: ON', no lottery line
+  [PASS] computed-default-refuses: refused - 'R0546: AMINDS_FLIP_CORE=ON needs AMINDS_SMP_CORES=ON or AMINDS_FLIP_CAL=ON'
+  [PASS] computed-default-refuses-x: refused - 'R0546: AMINDS_FLIP_CORE=ON needs AMINDS_SMP_CORES=ON or AMINDS_FLIP_CAL=ON'
+  [PASS] r22-value-u16: refused - 'R0546: AMINDS_FLIP_LOT=U16 is refused'
+  [PASS] r22-value-x1: refused - 'R0546: AMINDS_FLIP_LOT=X1 is refused'
+  [PASS] r22-value-l03: refused - 'R0546: AMINDS_FLIP_LOT=L03 is refused'
+  [PASS] r22-value-lowercase: refused - 'R0546: AMINDS_FLIP_LOT=u01 is refused'
+  [PASS] r22-nocut: refused - 'R0546: AMINDS_FLIP_LOT=U01 needs AMINDS_FLIP_CORE=ON and AMINDS_FLIP_CUT=ON'
+  [PASS] r22-nocore: refused - 'R0546: AMINDS_FLIP_LOT=X02 needs AMINDS_FLIP_CORE=ON and AMINDS_FLIP_CUT=ON'
+  [PASS] r22-with-diag: refused - 'R0546: AMINDS_FLIP_LOT=X04 with AMINDS_FLIP_DIAG=D9 is refused'
+  [PASS] r22-vsync-probe: refused - 'R0546: AMINDS_FLIP_LOT=U05 with AMINDS_VSYNC_PROBE=ON is refused'
+  [PASS] r22-other-disk: refused - 'R0546: AMINDS_FLIP_LOT=U06 with the configuration'
+  [PASS] r22-name-u00: refused - 'R0546: AMINDS_FLIP_LOT=U00 with the image name r0546-lot-u00 is refused'
+  [PASS] r22-name-u01: refused - 'R0546: AMINDS_FLIP_LOT=U01 with the image name r0546-lot-u02 is refused'
+  [PASS] r22-name-x03: refused - 'R0546: AMINDS_FLIP_LOT=X03 with the image name r0546-lot-u03 is refused'
+=== LOT OPTIONS OK: 23 rows ===

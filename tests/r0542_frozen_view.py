@@ -20,6 +20,15 @@
 # AMINDS_SMP_CORES), in releases/R0543_Cores_Default_Flip/tests/host/declared/, pinned below by its sha256 (R0543_DECLARED) and
 # reverse-applied with zero fuzz; the file then goes through R0542's declared patch (above) as before. The chain for the file is: current ->
 # R0543's patch off -> R0542's patch off -> (the callers' own R0539 steps). No caller changes. The text above is not removed.]
+#
+# [Annotated by ADR-0084 (R0546), RATIFIED by Francesco 2026-10-15 ("R0546 A-Q1 sì a tutti i gruppi; A-Q4 b; A-Q5 b; A-Q6 b"), D16.2 and SPEC 12.3: a FOURTH LAYER.
+# pre_r0542 now takes R0546's declared patch off first, for the one file it edits (src/hal/rpi4/CMakeLists.txt: the three flip-core options, their
+# refusals (14)-(20) (and, in Gate 3 part A only, its placeholder), the banner tokens, the definitions, the sources, and the fifteenth deny term of the cores
+# default), in releases/R0546_Flip_Core/tests/host/declared/, pinned below by its sha256 (R0546_DECLARED) and reverse-applied with zero fuzz; it
+# is cut against 62c53946 and RE-CUT in the freeze commit (D8.5), the previous pin recorded where it moves. The chain for the file is: current ->
+# R0546's patch off -> R0543's patch off -> R0542's patch off -> (the callers' own R0539 steps). R0546's C, header and assembly edits are all
+# under AM_CORES_FLIP* conditionals, which mechanism (1) already resolves OFF (the AM_CORES\w* pattern; PROTO P3b). No caller changes. The text
+# above is not removed.]
 import hashlib, os, re, subprocess, tempfile
 
 DECLARED = {   # rel path -> sha256 of releases/R0542_Denise_Core1_Board/tests/host/declared/<rel with / as __>.patch
@@ -117,8 +126,62 @@ def undo_r0543(root, rel, data):
         subprocess.run(["rm", "-rf", d])
 
 
+R0546_DECLARED = {   # R0546 (ADR-0084 D16.2): rel path -> sha256 of releases/R0546_Flip_Core/tests/host/declared/<rel with / as __>.patch
+    # [R0546 Gate 3 part B (B2, the cut): the patch is re-cut against 62c53946 with part A's placeholder refusal removed and AM_CORES_FLIP_CUT
+    #  defined; the pin moves with it. Was part A's d23b2751e421082fed4a0b315dbf6791996fbd57ed47aa4923a505bcedee4a7f. The freeze re-cuts it again (D8.5).]
+    # [R0546 Gate 4 finding B1-HANG, option A (Francesco, 2026-10-16, "1"): the patch is re-cut against 62c53946 with the diagnostic kernels'
+    #  research-only input AMINDS_FLIP_DIAG (the sixteenth deny term, refusals (21), the banner token, two definitions); the pin moves with it.
+    #  Was part B's 8f351d3eb06914809ede2bc5f4f2b7ef42df24d8cc1b64250564585bb7a7d510.]
+    # [R0546 B1-HANG option A, the second round (2026-10-17, docs/gate4_diag2_kernels.md): re-cut against 62c53946 with D4 and D5 added to
+    #  AMINDS_FLIP_DIAG (the values, refusal (21)'s new row, the definitions AM_CORES_FLIP_DIAG_TRACE / _DIRECT); the pin moves with it.
+    #  Was 077afb1eddc150a7762f654ea922cbb373e19865be5162364fcc777b9854e552.]
+    # [R0546 B1-HANG option A, the last round (Francesco, 2026-10-17: "a"; docs/gate4_diag3_kernels.md): re-cut against 62c53946 with D6 and D7
+    #  added to AMINDS_FLIP_DIAG (the values, refusal (21)'s new row, the definitions AM_CORES_FLIP_DIAG_PACE / _WATCH, the two units D6 and D7
+    #  compile without LTO); the pin moves with it. Was 71910e4f0f78f0e4f6bcc75a5179649ee018d960ed867a6dda56fedaa2168c1a.]
+    # [R0546 B1-HANG option A, the fourth round (Francesco, 2026-10-17: "R0546: D9 e D8"; docs/gate4_diag4_kernels.md): re-cut against 62c53946 with D9
+    #  added to AMINDS_FLIP_DIAG (the value, refusal (21)'s new row, the definition AM_CORES_FLIP_DIAG_NOHOOK); D8 is not added (its layout, section 5
+    #  of the record); the pin moves with it. Was 3f9e1a26f4d3c0e1671225497847061a47b73f2da9ee5d79d4cc78af883f12a3.]
+    # [R0546 B1-HANG option A, the fifth round (Francesco, 2026-10-17: "R0546: D10."; docs/gate4_diag5_kernels.md): re-cut against 62c53946 with the
+    #  values DA (kernel D10) and DR (kernel D10r) added to AMINDS_FLIP_DIAG (the values, refusal (21)'s new row, the definitions
+    #  AM_CORES_FLIP_DIAG_HOOK / _HOOKALL, flip_diag_watch.c compiled for them, their link's WPA partition target); the pin moves with it.
+    #  Was 78b259842a053aaba09afcf7cf8cc481ad3a660f9c4c101c2af70e9f2d3bc8b8.]
+    # [R0546 B1-HANG, the layout lottery (Francesco, 2026-10-18: "ok test con più disposizioni"; docs/gate4_lottery.md): re-cut against 62c53946 with
+    #  the input AMINDS_FLIP_LOT (U00-U15, X00-X15: the seventeenth deny term, refusals (22), the placement table and the generated link script,
+    #  AM_CORES_FLIP_DIAG_NOHOOK for X, the -T line reading the script's path, link.ld's own path for every other image); the pin moves with it.
+    #  Was 4df620a12528ca616e3a004bf185b5d83b40ff38d19f4bbde6e51638c4b7dd75.]
+    # [R0546 Gate 5, the freeze (ADR-0084 D8.5, D16.2; its note of 2026-10-31: the diagnostic options' removal is a freeze-time step), first
+    #  commit: AMINDS_FLIP_DIAG and AMINDS_FLIP_LOT removed with their refusals (21)-(22), terms sixteen and seventeen, definitions, units and
+    #  the lottery's link script; re-cut against 62c53946, the patch is part B's again, byte for byte (8f351d3e...); the pin moves with it.
+    #  Was 676bfccc392d4c942ad7ebe526100a7707fe30b35c030740b46cbe95be73aaed.]
+    # [R0546 Gate 5, the freeze, the default flip (ADR-0084 D8.5: "the fourth layer's patch is re-cut in the freeze commit and its sha256 pin in
+    #  tests/r0542_frozen_view.py moves with it, the previous pin recorded"): re-cut against 62c53946 with AMINDS_FLIP_CORE's computed default (ON
+    #  iff the cores default is ON, the effective AMINDS_SMP_CORES is ON and AMINDS_FLIP_CAL is OFF) and AMINDS_FLIP_CUT's (ON iff that default is
+    #  ON and the core is); the pin moves with it. Was 8f351d3eb06914809ede2bc5f4f2b7ef42df24d8cc1b64250564585bb7a7d510.]
+    "src/hal/rpi4/CMakeLists.txt": "e5e3feb6370bbf335f26edba47901107c22ee3e6da5751fe1e2c732c279726d9",
+}
+
+
+def undo_r0546(root, rel, data):
+    """R0546's declared patch (the flip-core options, refusals, tokens, definitions, sources, the fifteenth term) reverse-applied with zero fuzz, or None (missing, pin wrong, or no fit)."""
+    pf = os.path.join(root, "releases/R0546_Flip_Core/tests/host/declared", rel.replace("/", "__") + ".patch")
+    if not os.path.exists(pf) or hashlib.sha256(open(pf, "rb").read()).hexdigest() != R0546_DECLARED[rel]:
+        return None
+    d = tempfile.mkdtemp(prefix="r0546_undo.")
+    try:
+        cur = os.path.join(d, "cur"); out = os.path.join(d, "out")
+        open(cur, "wb").write(data)
+        r = subprocess.run(["patch", "-R", "-F", "0", "-s", "-f", "-o", out, cur, pf], capture_output=True)
+        return open(out, "rb").read() if r.returncode == 0 else None
+    finally:
+        subprocess.run(["rm", "-rf", d])
+
+
 def pre_r0542(root, rel, data):
-    """the file's bytes as they were before R0542 (bytes in, bytes or None out); [Annotated by ADR-0082 (R0543)] R0543's declared patch, where it has one, comes off first (the third layer)."""
+    """the file's bytes as they were before R0542 (bytes in, bytes or None out); [Annotated by ADR-0082 (R0543)] R0543's declared patch, where it has one, comes off first (the third layer). [Annotated by ADR-0084 (R0546)] R0546's, where it has one, comes off before it (the fourth layer)."""
+    if rel in R0546_DECLARED:
+        data = undo_r0546(root, rel, data)
+        if data is None:
+            return None
     if rel in R0543_DECLARED:
         data = undo_r0543(root, rel, data)
         if data is None:

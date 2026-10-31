@@ -1,0 +1,80 @@
+=== R0543 mutation runner: 76 mutants (scratch /tmp/claude-1000/-home-francesco-projects-Aminds/bb2d4b3e-4dd7-4fbc-bae5-1b9bacf30f9a/scratchpad/r0543_mut.wtezedba) ===
+  unmutated copy: check_cores_default.sh CD1-CD7 rc 0, check_smp_flip.sh F1-F10 rc 0 (F1fire, F8, F6run, F9run skipped: the old runners' FAST set), check_smp_barrier.sh B1-B19 rc 0, the rule script's self-test rc 0
+  [KILLED]   CD1-drop-AMINDS_SMP      term dropped: AMINDS_SMP: failed {'cd': ['CD1']}   CD2 also kills (row off-ks)
+  [KILLED]   CD1-drop-AMINDS_KICKSTART_ROM term dropped: AMINDS_KICKSTART_ROM: failed {'cd': ['CD1']}   CD2 also kills (row plain)
+  [KILLED]   CD1-drop-AMINDS_LAYOUT_STREQUAL_default term dropped: AMINDS_LAYOUT STREQUAL "default": failed {'cd': ['CD1']}   CD2 also kills (row layout-pin)
+  [KILLED]   CD1-drop-NOT_AMINDS_SMP_BARRIER term dropped: NOT AMINDS_SMP_BARRIER: failed {'cd': ['CD1']}   CD2 also kills (row k-bar)
+  [KILLED]   CD1-drop-NOT_AMINDS_SMP_FAULT_TEST term dropped: NOT AMINDS_SMP_FAULT_TEST: failed {'cd': ['CD1']}   CD2 also kills (row k-fault)
+  [KILLED]   CD1-drop-NOT_AMINDS_SUBSTRATE_PROBE term dropped: NOT AMINDS_SUBSTRATE_PROBE: failed {'cd': ['CD1']}   CD2: equivalent mutant, the matrix is identical row for row (PASS) - stated, not killed there
+  [KILLED]   CD1-drop-NOT_AMINDS_ENGINE_PROFILE term dropped: NOT AMINDS_ENGINE_PROFILE: failed {'cd': ['CD1']}   CD2: equivalent mutant, the matrix is identical row for row (PASS) - stated, not killed there
+  [KILLED]   CD1-drop-NOT_AMINDS_VSYNC_ALIGN term dropped: NOT AMINDS_VSYNC_ALIGN: failed {'cd': ['CD1']}   CD2 also kills (row vsync-align)
+  [KILLED]   CD1-drop-NOT_AMINDS_BOARD_HASH term dropped: NOT AMINDS_BOARD_HASH: failed {'cd': ['CD1']}   CD2 also kills (row hash-default)
+  [KILLED]   CD1-drop-NOT_AMINDS_CORES_K term dropped: NOT AMINDS_CORES_K: failed {'cd': ['CD1']}   CD2 also kills (row K-nocores-flag)
+  [KILLED]   CD1-drop-NOT_AMINDS_CORES_FORCE_WAIT term dropped: NOT AMINDS_CORES_FORCE_WAIT: failed {'cd': ['CD1']}   CD2: equivalent mutant, the matrix is identical row for row (PASS) - stated, not killed there
+  [KILLED]   CD1-drop-NOT_AMINDS_NO_MUSIC term dropped: NOT AMINDS_NO_MUSIC: failed {'cd': ['CD1']}   CD2 also kills (row nomusic)
+  [KILLED]   CD1-drop-NOT_AMINDS_BRINGUP_STAGES term dropped: NOT AMINDS_BRINGUP_STAGES: failed {'cd': ['CD1']}   CD2 also kills (row bringup)
+  [KILLED]   CD1-drop-NOT_AMINDS_VSYNC_PROBE term dropped: NOT AMINDS_VSYNC_PROBE: failed {'cd': ['CD1']}   CD2 also kills (row vsyncprobe-on)
+  [KILLED]   CD1-negate               a term negated: failed {'cd': ['CD1']}
+  [KILLED]   CD1-init-ON              the initial value ON: failed {'cd': ['CD1']}
+  [KILLED]   CD1-option-ON            a plain option(... ON): failed {'cd': ['CD1']}
+  [KILLED]   CD1-weak-if              the if weakened to AMINDS_SMP alone: failed {'cd': ['CD1']}
+  [KILLED]   CD1-placeholder          the placeholder left: failed {'cd': ['CD1']}
+  [KILLED]   CD2-default-ON-hash      the default ON for hash-SMPOFF (the condition is only the ROM): failed {'cd': ['CD2']}
+  [KILLED]   CD2-refusal-text         a refusal message edited: failed {'cd': ['CD2']}
+  [KILLED]   CD3-token                the banner token removed from the CMake string: failed {'cd': ['CD3']}
+  [KILLED]   CD3-AM_CORES             the option's definition (AM_CORES) not applied: failed {'cd': ['CD3']}
+  [KILLED]   CD4-script               the script's constant 1486032 changed: failed {'cd': ['CD4']}
+  [KILLED]   CD4-main                 main.c's 5060736u changed: failed {'cd': ['CD4']}
+  [KILLED]   CD5-registration         the registration deleted: failed {'cd': ['CD5']}
+  [KILLED]   CD6-old-rule             the old fixed rule restored (C fails): failed {'cd': ['CD6']}
+  [KILLED]   CD6-growth-dropped       the bound's growth term dropped: failed {'cd': ['CD6']}
+  [KILLED]   CD6-lookup-dropped       the symbol lookup dropped (g_machine's size fixed): failed {'cd': ['CD6']}
+  [KILLED]   CD7-new-option           a new option(AMINDS_NEWTHING ...) in the file: failed {'cd': ['CD7']}
+  [PASS-NEG] CD7-exempt-list          the same name added to the exemption list (a NEGATIVE case: the list is the reviewed place): the rule stays PASS
+  [KILLED]   CD7-stale-exemption      an exempt name gone from the file: failed {'cd': ['CD7']}
+  [KILLED]   CD7-term-deleted         a term deleted from the condition while its option stays: failed {'cd': ['CD7']}
+  [KILLED]   CD7-if-not-set           an AMINDS_* name defaulted by if(NOT ...) set(...): failed {'cd': ['CD7']}
+  [KILLED]   DC1-patch-byte           R0543's patch altered by one byte: failed {'cd': ['CD1'], 'flip': ['F3']}
+  [KILLED]   DC2-patch-missing        R0543's patch missing: failed {'cd': ['CD1'], 'flip': ['F3']}
+  [KILLED]   DC3-pin-module           the pin changed in the module only: failed {'cd': ['CD1'], 'flip': ['F3']}
+  [KILLED]   DC4-B11-outside          a CMake line added outside the declared hunk and the barrier blocks: failed {'bar': ['B11']}
+  [KILLED]   DC5-hunk-not-recut       the declared hunk edited in the file but not re-cut: failed {'flip': ['F3'], 'bar': ['B11']}
+  [KILLED]   DC6-B12-byte             the observation check edited by one byte: failed {'bar': ['B12']}
+  [KILLED]   DC7-B12-old-pin          the pin left at R0542's value: failed {'bar': ['B12']}
+  [KILLED]   DC8-F6-string            a string F6 requires deleted from the boot-image check: failed {'flip': ['F6']}
+  [KILLED]   ID1-baseline-ks          the baseline ks hash altered in a scratch copy of the file: failed {'id': ['ks-off']}
+  [KILLED]   ID2-flag-dropped         -DAMINDS_SMP_CORES=OFF dropped from ks-off (it then equals ks-default): failed {'id': ['ks-off']}
+  [KILLED]   ID3-R0541-flag           R0541's script with the flag removed (the script fails on ks: 7 of 8): failed {'id41': ['ks']}
+  [KILLED]   R-two-sided              the one-sided clause made two-sided: failed {'rule': ['selftest']}
+  [KILLED]   R-eff100                 eff threshold 99 -> 100: failed {'rule': ['selftest']}
+  [KILLED]   R-eff98                  eff threshold 99 -> 98: failed {'rule': ['selftest']}
+  [KILLED]   R-block7                 blocks of 7 windows: failed {'rule': ['selftest']}
+  [KILLED]   R-block9                 blocks of 9 windows: failed {'rule': ['selftest']}
+  [KILLED]   R-block-runs             blocks cut at run boundaries only: failed {'rule': ['selftest']}
+  [KILLED]   R-block-off              blocks removed: failed {'rule': ['selftest']}
+  [KILLED]   R-worst-best             the worst block replaced by the best: failed {'rule': ['selftest']}
+  [KILLED]   R-worst-first            the worst block replaced by the first: failed {'rule': ['selftest']}
+  [KILLED]   R-Hc-dropped             Hc dropped (cycle statistics over all windows): failed {'rule': ['selftest']}
+  [KILLED]   R-H-le100                H defined with <= 100: failed {'rule': ['selftest']}
+  [KILLED]   R-mean                   mean for median: failed {'rule': ['selftest']}
+  [KILLED]   R-tau                    the tau term dropped: failed {'rule': ['selftest']}
+  [KILLED]   R-10-20                  the 10 and 20 swapped: failed {'rule': ['selftest']}
+  [KILLED]   R-fav-tier3              favourable treated as tier 3: failed {'rule': ['selftest']}
+  [KILLED]   R-align-index            alignment by index: failed {'rule': ['selftest']}
+  [KILLED]   R-warm0                  the 30 s warm-up skipped: failed {'rule': ['selftest']}
+  [KILLED]   R-V8-reversed            V8 reversed: failed {'rule': ['selftest']}
+  [KILLED]   R-wk0                    wk bound 1,000 -> 0: failed {'rule': ['selftest']}
+  [KILLED]   R-wk100000               wk bound 1,000 -> 100,000: failed {'rule': ['selftest']}
+  [KILLED]   R-role-from-name         roles read from the file name: failed {'rule': ['selftest']}
+  [KILLED]   R-cut-tail-off           the cut-tail rule off: failed {'rule': ['selftest']}
+  [KILLED]   R-picocom-off            the picocom strip off: failed {'rule': ['selftest']}
+  [KILLED]   R-V7-drop-frame          V7 reads seven fields (frame dropped): failed {'rule': ['selftest']}
+  [KILLED]   R-V7-drop-pc             V7 reads seven fields (pc dropped): failed {'rule': ['selftest']}
+  [KILLED]   R-V7-drop-dmacon         V7 reads seven fields (dmacon dropped): failed {'rule': ['selftest']}
+  [KILLED]   R-V7-drop-bplcon0        V7 reads seven fields (bplcon0 dropped): failed {'rule': ['selftest']}
+  [KILLED]   R-V7-drop-color00        V7 reads seven fields (color00 dropped): failed {'rule': ['selftest']}
+  [KILLED]   R-V7-drop-dsk            V7 reads seven fields (dsk dropped): failed {'rule': ['selftest']}
+  [KILLED]   R-V7-drop-chng           V7 reads seven fields (chng dropped): failed {'rule': ['selftest']}
+  [KILLED]   R-V7-drop-gen            V7 reads seven fields (gen dropped): failed {'rule': ['selftest']}
+76 mutant(s): 76 killed, 0 survived
+exit=0

@@ -1,0 +1,8 @@
+the delivered shipped image (built from clean clones of fa31d1b6 and of 1f398709: cmp-identical; ROM and -DAMINDS_IMAGE_NAME=r0546-shipped only)
+R0478 diskette: Wb13_1.adf
+R0546 flip: ON, cut: ON, cal: OFF
+R0542 cores: ON
+933028 /home/francesco/aminds-target-images/kernel8-r0546-shipped.img
+0e0e85232ab16cd878eaf4dcdcbf336f0931697119c8ec192be3003f4ccd0818  kernel8-r0546-shipped.img
+check_rpi4_boot_image.sh: 41 PASS, 0 FAIL
+= the sat F Workbench 1.3 image (5564ebd9...) except the 13-character name: 7 bytes differ (cmp -l); with r0546-shipped replaced by r0546-bench-f, kernel8.img and ELF cmp-identical

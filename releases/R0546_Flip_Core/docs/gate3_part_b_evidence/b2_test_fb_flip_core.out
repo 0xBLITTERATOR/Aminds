@@ -1,0 +1,17 @@
+=== R0546 test_fb_flip_core: the flip core's driver accessors on the host ===
+  [PASS] C-B5 (1): a checked echo y = 1024 with nbuf 6 gives buffer 2
+  [PASS] C-B5 (2): an echo y = 515, not a whole buffer, gives 0
+  [PASS] C-B5 (3): an echo y = 3072, index 6 at or above nbuf 6, gives 0
+  [PASS] C-B5 (3'): index 5 with nbuf 5 gives 0
+  [PASS] C-B5 (4): an echo whose response code is not success (0x80000001) gives 0
+  [PASS] C-B5 (4'): the same echo with the success code gives buffer 1
+  [PASS] C-B5 (5): NULL gives 0
+  [PASS] C-B5 (5'): a zero height gives 0
+  [PASS] START: shown 0 -> D = 1, started, nothing closing or published, nbuf 6
+  [PASS] START: shown 3 -> D = 0 (the lowest index other than the one shown)
+  [PASS] CUT: D 1 closes; D moves to 2 (0 busy, 1 closing)
+  [PASS] PUB: buffer 1 published (slot 0, head 1, a stamp), the closing list empty
+  [PASS] CUT: every other buffer busy or reserved -> a drop (cdrop 1), D stays 2
+  [PASS] DRAW: not started (fc_on 0), back_parity 1 -> rows 0-1 of half 1 only, as R0543 draws
+  [PASS] DRAW: started, D = 4 -> rows 0-1 of buffer 4 only (back_parity 1 ignored)
+test_fb_flip_core: every case as declared

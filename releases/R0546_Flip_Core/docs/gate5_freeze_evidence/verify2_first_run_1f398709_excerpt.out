@@ -1,0 +1,17 @@
+Running R0541 T-WAKE-LAT - the monitor protocol latency against its ordering variants, ADR-0080 D12.4...
+=== R0541 T-WAKE-LAT: the wake protocol's latency (2,000 rounds, one store a millisecond; threshold 550 ns, N-4) ===
+  host: evtstrm present; producer cpu 0, worker cpu 1
+  real                 p50     125 ns  p90     625 ns
+  ldar-arms-nothing    p50     917 ns  p90    1625 ns
+  other-word           p50    1000 ns  p90    1667 ns
+  armed-after-compare  p50     292 ns  p90     667 ns
+  [FAIL] real: p90 625 ns
+  [PASS] ldar-arms-nothing FAILS the test: its p50 917 ns is above the threshold (the real p90 and its p50 on opposite sides)
+  [PASS] other-word FAILS the test: its p50 1000 ns is above the threshold
+  [INFO] armed-after-compare: p90 667 ns - separated (its lost wakes need a store inside the compare-to-arm window; R0542's assembly check pins the form)
+T-WAKE-LAT: 1 failure(s)
+gmake[3]: *** [CMakeFiles/verify.dir/build.make:844: CMakeFiles/verify] Error 1
+gmake[2]: *** [CMakeFiles/Makefile2:10813: CMakeFiles/verify.dir/all] Error 2
+gmake[1]: *** [CMakeFiles/Makefile2:10820: CMakeFiles/verify.dir/rule] Error 2
+gmake: *** [Makefile:4008: verify] Error 2
+exit=2

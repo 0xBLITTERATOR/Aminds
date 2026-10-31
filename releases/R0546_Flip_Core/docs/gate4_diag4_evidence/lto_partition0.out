@@ -1,0 +1,11 @@
+# GCC 15.2 WPA partitioning (-save-temps -fdump-ipa-cgraph at the link, scratch builds only; the kernel8.img of each is byte-identical to the build without the dump flags where checked: D2 0201d76b, D8 candidate 949cfa73)
+# build | partition 0 as written (estimated insns) | the partition holding the original am_sd_rpi4_set_wait_hook/4xx | data layout vs D2
+D2 | 11216 | ltrans0.o | equal
+d7 | 11246 | ltrans0.o | equal (diag3)
+d9 | 11205 | ltrans0.o | equal
+D8cand | 11537 | ltrans1.o | 15 objects moved
+D7+CLN_S | 11257 | ltrans1.o | 15 objects moved
+# partition sizes written, D2: 11216 8342 8718 8708 8734 8645 8701 8748 8744 8730 8744 8701 8666 8644 6194 
+# the toolchain's parameters: lto-partitions 128, lto-min-partition 10000 (gcc -Q --help=params), so the target is 10,000 insns (the program is far below 128 x 10,000);
+# GCC's balanced map, as read (lto-partition.cc), stops a partition beyond 9/8 of the target and unwinds to its best cut: 11,250 here. Consistent with the table:
+# every written partition 0 that keeps set_wait_hook/4xx is <= 11,250 (D2 11,216, D7 11,246, D9 11,205), every one that loses it was pushed past it (11,257, 11,537).

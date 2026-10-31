@@ -1,0 +1,6 @@
+capture: 15 of 15 dig lines; spin present; fw present
+armstub8                 256 bytes: defines  7 windows,  1 equal to the board's, first difference at window 000; d8/e0/e8 equal to the build's: True/True/True -> not equal
+armstub8-gic             512 bytes: defines 15 windows, 10 equal to the board's, first difference at window 020; d8/e0/e8 equal to the build's: True/True/True -> not equal
+armstub8-gic-highperi    512 bytes: defines 15 windows,  9 equal to the board's, first difference at window 020; d8/e0/e8 equal to the build's: True/True/True -> not equal
+reported, never compared: f0=0x0000000000000000; f8=0x2EFF1E00 fc=0x00080000
+VERDICT: NO MATCH

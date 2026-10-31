@@ -1,0 +1,20 @@
+=== R0546 check_flip_mbox.sh: the mailbox's one owner after the handover (ADR-0084 D3; SPEC 4.4) ===
+  [PASS] M1 am_fb_rpi4.c's public mailbox API is P2's nine
+  [PASS] M2 its callers outside am_fb_rpi4.c are P2's list
+  [PASS] M3 flip views: run-phase callers, the flip and the health query under if (!g_fc_active), no vsync tag, vs_poll/vs_flip_now out, -Werror
+  [PASS] M4 fc_start in ks_on_start's #else, after ks_storage_load and every mailbox call
+  [PASS] M5 mbox_call tests g_fb_mbox_closed first
+  [PASS] M6 the descriptor assigned once, address-of, before the release
+  [PASS] M7 g_fc_active, then g_fb_mbox_closed, then ctl.start
+  [PASS] M8 the cut hook (C-B4, view F): one site in fc_start after g_fc_active, ks_cut guarded; none in M and CAL
+  [PASS] selftest: mutant 'the cut hook installed where g_fb_sink is made' fails M8
+  [PASS] selftest: mutant 'a new caller of the mailbox API' fails M2 (rows failing: ['M2', 'M3'])
+  [PASS] selftest: mutant 'M4's order swapped (fc_start before ks_storage_load)' fails M4
+  [PASS] selftest: mutant 'the guard removed' fails M5
+  [PASS] selftest: mutant 'vs_poll left under the flip (gov_field_at's call site)' fails M3
+  [PASS] selftest: mutant 'the descriptor filled after the release' fails M6
+  [PASS] selftest: mutant 'the flip called without the g_fc_active test' fails M3
+  [PASS] selftest: mutant 'g_fb_mbox_closed set first' fails M7
+  [PASS] selftest: mutant 'the hook's call removed from fc_start (part B: exactly one site is required)' fails M8
+  [PASS] selftest: mutant 'ks_cut without its guard (part B)' fails M8
+check_flip_mbox: every row as declared

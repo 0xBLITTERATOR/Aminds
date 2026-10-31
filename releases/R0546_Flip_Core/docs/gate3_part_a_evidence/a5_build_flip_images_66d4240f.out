@@ -1,0 +1,18 @@
+=== R0546 build_flip_images.sh: Gate 3 part A's images (cal, M) from 66d4240fc1c2, a clean clone outside every work tree; build directories in /home/francesco/projects/r0546-gate3-wt ===
+  [PASS] the machine diff: git diff 62c53946 66d4240fc1c2 -- src/machine include reference third_party tools is empty
+  [PASS] the src/hal files changed since 62c53946 (13) are all in the declared list
+  [PASS] cal build-r0546-cal: configure 'R0546 flip: ON, cut: OFF, cal: ON'; banner holds smp=on, flip-core=on, flip-cal=on; none of flip-cut=on, smp-cores=on, cores-k=on, cores-fw=on, board-hash=on; disk=Wb13_1.adf; name r0546-bench-c; built under -Wall -Wextra -Werror
+  [PASS] cal build-r0546-cal: tools/check_rpi4_boot_image.sh (41 PASS; .bss is 2692128 bytes (g_machine 1486032; bound [1486032, 8388608))
+  [PASS] cal build-r0546-cal: check_flip_worker.sh F1-F10 (static chain from smp_flip_worker_main is 688 bytes; census: census (image kind cal): empty)
+  [PASS] cal build-r0546-cal: check_flip_worker.sh --selftest (25 mutants, each failing its rule alone; the identity case passes)
+  [PASS] M build-r0546-m-sota: configure 'R0546 flip: ON, cut: OFF, cal: OFF'; banner holds smp=on, smp-cores=on, flip-core=on; none of flip-cut=on, flip-cal=on, cores-k=on, cores-fw=on, board-hash=on; disk=State of the Art (Spaceballs).adf; name r0546-bench-m; built under -Wall -Wextra -Werror
+  [PASS] M build-r0546-m-sota: tools/check_rpi4_boot_image.sh (41 PASS; .bss is 9081648 bytes (g_machine 5060736; bound [5060736, 11963312))
+  [PASS] M build-r0546-m-sota: check_flip_worker.sh F1-F10 (static chain from smp_flip_worker_main is 688 bytes; census: census (image kind cores): am_lock_take ldaxr x1, am_lock_take stxr x1, am_lock_try ldaxr )
+  [PASS] M build-r0546-m-sota: check_flip_worker.sh --selftest (25 mutants, each failing its rule alone; the identity case passes)
+  [PASS] M build-r0546-m-sota: check_den_worker.sh (kind C), unchanged (9 rules)
+  [PASS] M build-r0546-m-sota: check_den_worker.sh --selftest (18 mutants killed, each by its rule alone)
+--- the images (also in /home/francesco/projects/r0546-gate3-wt/build-r0546-m-sota/bench_images_r0546.txt)
+  # R0546 Gate 3 part A images, from 66d4240fc1c249e1a716562f8e7cb6241057d9c2 (a clean clone); kernel8.img and ELF sizes and sha256
+  cal build-r0546-cal r0546-bench-c kernel8.img 636892 87f1d3c43de095cb718801bbf0d32cc54969533e26c0515c6a46f49dac9bfb52 ELF 777144 cea279650231860927fdd6036693e4f8591d0f4f2d5056ee45d9c9a73cebd152 disk=(none)
+  M build-r0546-m-sota r0546-bench-m kernel8.img 933068 bd164895709fc0640c58ab34b86d228f0688fea4a2d69c3ffb28ec7ac0635923 ELF 1076184 318e0368f58c73c301c721533bf59b1f18b68b462300e2c6299701ecf53feae8 disk=State of the Art (Spaceballs).adf
+=== ALL CHECKS PASS ===

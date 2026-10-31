@@ -1,0 +1,7 @@
+the F-rules' readers on the REAL boot-2 capture (r0546-bench-m, cut off; information only - M is not an F boot):
+  hard: none
+  instrument: none
+  hage undetermined: none
+  V2 wk (core 1 rising >= 1,000 a window, cores 2-3 constant): holds
+  V2 tokens as an F capture (expected to miss flip-cut=on, M has the cut off): ['banner has no flip-cut=on']
+  flip grammar: passes

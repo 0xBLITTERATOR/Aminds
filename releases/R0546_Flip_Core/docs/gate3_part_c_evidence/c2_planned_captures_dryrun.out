@@ -1,0 +1,65 @@
+rewritten: f_capricorn.log f_sota.log f_wb13.log s_capricorn.log s_sota.log s_wb13.log
+=== (1) R0544's speedup_reading.py, unedited, on the planned shape (R and P: R0540's committed captures; C' = r0546-bench-f, S = r0546-bench-s) ===
+    *** DRY RUN on R0543's captures renamed - not a result ***
+    === R0544 speedup reading: 12 capture(s); R = the Frozen Reference, C = image r0546-bench-f ===
+      V1 holds
+      V2 holds
+      V3 holds
+      V4 holds
+      V5 firmware, R and P (the Reference's and R0540's F image): NOT STATED
+      V5 firmware, S and C (R0543's images): NOT STATED
+      V6 holds: identity /home/francesco/projects/r0546-gate3-wt/releases/R0540_Cores_Allocation/tests/target/reference_identity.out
+    
+    --- State of the Art (sota, stop t=180s): common windows 31; R exact 3, C exact 0, both exact 0, floor (R exact, C paced) 3
+        t     ratio R/C  late/fields R  late/fields C  class R/C     speedup
+        t=90   101/100    251/251          0/251     exact/paced  speedup 0.990 floor (at least) - no speedup shown; neither speedup nor slowdown is established (C is paced: ratio_C >= 100 only)
+        t=100   99/100    251/251          0/251     exact/paced  speedup 1.010 floor (at least)
+        t=105  100/100    250/250          0/250     exact/paced  speedup 1.000 floor (at least)
+        R paced (no speedup printed) in 28 of 31 common windows; ratio_C median 100 min 100 max 100; C exact in 0 window(s)
+        HEADLINE (floors, at least): t=90 0.990, t=100 1.010, t=105 1.000; no figure in the other 28
+    
+    --- Capricorn One (capricorn, stop t=205s): common windows 36; R exact 5, C exact 0, both exact 0, floor (R exact, C paced) 5
+        t     ratio R/C  late/fields R  late/fields C  class R/C     speedup
+        t=185   95/100    250/250          0/250     exact/paced  speedup 1.053 floor (at least)
+        t=190   95/100    250/250          0/250     exact/paced  speedup 1.053 floor (at least)
+        t=195   95/100    251/251          0/251     exact/paced  speedup 1.053 floor (at least)
+        t=200   98/100    250/250          0/250     exact/paced  speedup 1.020 floor (at least)
+        t=205  114/100    251/251          0/251     exact/paced  speedup 0.877 floor (at least) - no speedup shown; neither speedup nor slowdown is established (C is paced: ratio_C >= 100 only)
+        R paced (no speedup printed) in 31 of 36 common windows; ratio_C median 100 min 100 max 100; C exact in 0 window(s)
+        HEADLINE (heavy phase t=185-200, 4 windows, R exact and C paced in each): mean ratio R 95.75, C 100.00; FLOOR (at least) = mean_C / mean_R = 1.044 (ratio_C is held at its cap by the governor, so this is 100 / mean_R; no measurement of C enters it); per-window floors 1.053, 1.053, 1.053, 1.020; their median 1.053
+    
+    --- Wb13_1.adf (wb13, stop t=200s): common windows 35; R exact 0, C exact 0, both exact 0, floor (R exact, C paced) 0
+        t     ratio R/C  late/fields R  late/fields C  class R/C     speedup
+        R paced (no speedup printed) in 35 of 35 common windows; ratio_C median 100 min 100 max 100; C exact in 0 window(s)
+        HEADLINE: no speedup figure: R paced in every common window
+    
+    --- the day-to-day control (ADR-0083 D1.4): P = R0540's F arm against S = R0543's S arm, windows where BOTH are exact ---
+        title      both-exact windows   median(S-P)   min    max   verdict
+        sota          31                0               -1    1   holds (>= 5 windows, |median| <= 1, every |d| <= 2)
+        capricorn     14                0               -1    0   holds (>= 5 windows, |median| <= 1, every |d| <= 2)
+          heavy phase t=185-200, (t, P, S): [(185, 76, 76), (190, 76, 76), (195, 76, 76), (200, 78, 78)]
+        wb13          35                0               -1    1   holds (>= 5 windows, |median| <= 1, every |d| <= 2)
+    
+    READING: UNAMBIGUOUS - certifies ONLY "no day-to-day drift detected" between two serial images (P, S) on different days; does NOT cover R's own repeatability (one R boot per title) or R0460's 6.3 % layout lottery; the headline floor (1.044, 4.4 %) is smaller than that lottery: C is shown at or above the Reference to within the lottery, not by a measured margin; only Capricorn One's heavy phase bears on a printed figure.
+    V5 NOT STATED for: R, C
+    NOT JUDGED: no pass bar (ADR-0079 D7.4, Q6, Q7 (a)); R and C are two images, one build per arm per title, so each ratio and floor carries the 6.3 % layout lottery of R0460 and it is not cancelled here (ADR-0079 D7.5); R0460's 6.3 % is not cancelled; one R boot per title.
+  [PASS] speedup_reading.py reads the planned shape: exit 0, READING: UNAMBIGUOUS - certifies ONLY "no day-to-day drift d...
+=== (2) flip_sitting_rule.py and flip_sitting_rule_2.sh on the six rewritten captures (grammars on), synthetic H boots and statement ===
+    === R0546 sitting (b) rule (ADR-0084 D12, annotation A-1): 6 benchmark capture(s), the H boots ===
+      [oracle] === R0544 board Oracle (ADR-0083 D2): two cold boots of r0544-bench-h, id=abc1234 ===
+      [oracle] boot 1 (Capricorn One): PASS; PASS over 3155 fields; BF 3155 equal, 1 not compared; [BH] lines 3120; last status t=60; exit 0
+      [oracle] boot 2 (Workbench 1.3): PASS; PASS over 3155 fields; BF 3155 equal, 1 not compared; [BH] lines 3120; last status t=60; exit 0
+      [oracle] BOARD ORACLE: PASS
+      [oracle] limit (declared, ADR-0083 D2.3): board: first minute - the first minute of each title on H, not the heavy phase; the UART's pace (R-UART-RX-DAMAGE)
+      [oracle] firmware (V5): NOT STATED (start4.elf and no armstub*.bin: Francesco's statement is missing)
+      [oracle] [canonical] 1=PASS 2=PASS PASS
+      F5 tier State of the Art: 1 (n(H) 28)
+      F5 tier Capricorn One: 1 (n(H) 12)
+      F5 tier Workbench 1.3: 1 (n(H) 35)
+      V5 firmware: firmware_same: yes (the statement's key)
+    OUTCOME: row 10 (otherwise): PASS
+      lag_noticed: no (printed beside; it changes nothing outside row 10)
+    canonical: row=10 outcome=PASS exit=0 tier=1 undetermined=0 instrument=0 hage_und=0 hard=0 invalid=0 oracle=PASS
+    second reader: canonical: row=10 outcome=PASS exit=0 tier=1 undetermined=0 instrument=0 hage_und=0 hard=0 invalid=0 oracle=PASS
+  [PASS] both rule readers read the planned shape and agree (exit 0): row=10 outcome=PASS exit=0 tier=1 undetermined=0 instrument=0 hage_und=0 hard=0 invalid=0 oracle=PASS
+planned_captures_dryrun: the readings accept the planned shape end to end (NOT a result)

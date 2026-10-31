@@ -43,6 +43,9 @@
 # --selftest; check_cores_board_structure.sh on the ELF (S1: no wfe/wfi on core 0's path) and its --selftest; refexport_new --version.
 # The table goes to <out-dir>/build-r0542-w2-sota/bench_images_r0542_w2.txt (image and ELF bytes and sha256).
 # R0542 A1 also adds to the default mode: W's image must hold ' cores-depth=32' and its flags AM_DEN_DEPTH=32u; H and C neither.
+# [Amended by R0546 Gate 5, the freeze (ADR-0084 D8.5, D16.3): from the freeze the ROM with -DAMINDS_SMP_CORES=ON computes the flip core ON; recipe
+#  C means image C, so it types -DAMINDS_FLIP_CORE=OFF (D16.3's rule). At a commit before R0546 CMake notes the variable unused and the image is
+#  the same; H, W and K compute the flip core OFF (BOARD_HASH, CORES_K are deny terms) and are not touched.]
 # Usage:  bash build_bench_images.sh <commit> [out-dir] [--k|--w2]     (out-dir defaults to the repository root, where build-*/ is ignored by git)
 set -u
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -156,7 +159,7 @@ echo "=== R0542 sitting (b) images from ${COMMIT} (a clean clone outside every w
 ROWS=""
 for spec in "H|build-r0542-h-sota|r0542-bench-h|-DAMINDS_BOARD_HASH=ON -DAMINDS_SMP_CORES=ON" \
             "W|build-r0542-w-sota|r0542-bench-w|-DAMINDS_BOARD_HASH=ON -DAMINDS_SMP_CORES=ON -DAMINDS_CORES_FORCE_WAIT=ON" \
-            "C|build-r0542-c-sota|r0542-bench-c|-DAMINDS_SMP_CORES=ON"; do
+            "C|build-r0542-c-sota|r0542-bench-c|-DAMINDS_SMP_CORES=ON -DAMINDS_FLIP_CORE=OFF"; do   # [R0546 Gate 5, ADR-0084 D16.3: image C types the flip core off; a tree before R0546 notes an unused variable]
     IFS='|' read -r k d n opts <<< "${spec}"
     # shellcheck disable=SC2086
     build "${k}" "${d}" "${n}" ${opts}

@@ -1,0 +1,16 @@
+=== R0546 check_publish_clean.sh: the publication's clean calls no wait hook; every other caller still does (part C, B1-HANG) ===
+  [PASS] P1 F: the publication's clean is fb_clean_lines_nohook, never fb_clean_lines
+  [PASS] P2 F: fb_clean_lines_nohook names no hook and calls nothing
+  [PASS] P3 every view: fb_clean_lines calls g_wait_hook once (the hook kept for its callers)
+  [PASS] P4 every view: fb_clean_lines' callers are am_fb_rpi4_init and am_fb_rpi4_flip; F: the no-hook clean's one caller is the publication
+  [PASS] P5 M, CAL, C, OFF: no no-hook clean, the publication (M, CAL) calls fb_clean_lines
+  [PASS] P6 every view: g_wait_hook called at fb_clean_lines (1) and mbox_call (2), each guarded
+  [PASS] selftest: mutant 'the publication calls fb_clean_lines again' fails P1 (rows failing: ['P1', 'P4'])
+  [PASS] selftest: mutant 'a hook call planted in the no-hook loop' fails P2 (rows failing: ['P2', 'P6'])
+  [PASS] selftest: mutant 'a call to fb_clean_lines planted in the no-hook loop' fails P2 (rows failing: ['P2', 'P4'])
+  [PASS] selftest: mutant 'fb_clean_lines loses its hook call' fails P3 (rows failing: ['P3', 'P6'])
+  [PASS] selftest: mutant 'am_fb_rpi4_init's clean switched to the no-hook clean' fails P4 (rows failing: ['P4', 'P5'])
+  [PASS] selftest: mutant 'am_fb_rpi4_flip's clean switched to the no-hook clean' fails P4 (rows failing: ['P4', 'P5'])
+  [PASS] selftest: mutant 'the guard widened from AM_CORES_FLIP_CUT to AM_CORES_FLIP' fails P5
+  [PASS] selftest: mutant 'mbox_call's first spin loses its hook' fails P6
+check_publish_clean: every row as declared

@@ -1,0 +1,51 @@
+2026-10-31, dopo l'avvio 1 (F, State of the Art), parole di Francesco come ricevute:
+State of art il tearing è trascurabile, si oresetna solo in altro tra t=55s e T=65s.
+
+2026-10-31 15:16, risposta di Francesco per State of the Art, dopo la nota sulle quattro parole della regola, come ricevuta:
+sparito
+
+2026-10-31, dopo l'avvio 2 (F, Capricorn One), parole di Francesco come ricevute:
+Completata Capricorn One   a t=75s, in corrispondenza del nastro arrotolato è presente un artefatto  a destra del natro (un piccola linea orizzontale) che scorre dal basso versro l'altro
+
+2026-10-31, sulla lineetta di Capricorn One, parole di Francesco come ricevute:
+la lineetta è stata sempre prensente in tutte le sedute di capriconr one fatte sino ad oggi. la sto segnalando adesso.
+
+2026-10-31, risposte di Francesco dopo gli avvii 1-2 (l'avvio 3 non ancora fatto), come ricevute:
+Capricorn One: come prima.i mmagine e suono come al solito: sì ;
+scatti o lampi: no;
+immagine in ritardo: no;
+firmware ancora quello del 6 ottobre: sì.
+
+2026-10-31, dopo l'avvio 3 (F, Workbench 1.3), parole di Francesco come ricevute:
+workbench comletato a t=200s, l'immagine sembra leggermente più sfocata rispetto a prima..
+(nota della sessione: la cattura dell'avvio 3 era stata salvata come r0546_c6_s_wb13.log; il banner è r0546-bench-f, disco Wb13_1.adf, riga started phi=-6112: rinominata r0546_c3_f_wb13.log, contenuto non toccato.)
+
+2026-10-31, tearing su Workbench 1.3, parole di Francesco come ricevute:
+worckbench non ha mai presentato tearing, com eprima
+
+2026-10-31, con tre foto (logs/r0546_b2_photos/1-3.jpg), parole di Francesco come ricevute:
+prima di procedere in queste immagini gli artefatti: lineette a destra del nastro che scrorrono dal basso verso l'alto. Su amibeyy non sono presenti.
+
+2026-10-31, dopo l'avvio 4 (S, State of the Art), parole di Francesco come ricevute:
+-kernel8-r0546-c4-s-sota.img: un disastro, sicuramente un decisivo passo indietro, tearing, lentezza, la demo non è godibile
+
+2026-10-31, dopo l'avvio 5 (S, Capricorn One), parole di Francesco come ricevute:
+-kernel8-r0546-c5-s-capricorn.img: un disasto, lento e presenta le lineette di tearing accanto al nastro
+
+2026-10-31, precisazione di Francesco sull'avvio 2, dopo la domanda della sessione (le lineette accanto al nastro non sono tearing nel senso del foglio: le disegna la macchina, R-CAPRI-LINE), come ricevuta:
+ell'avvio 2 (F su Capricorn One), il "come prima" si riferisce alle lineette accanto al nastro.
+
+2026-10-31, risposta di Francesco alla domanda sulla parola per Capricorn One (lineette escluse), come ricevuta:
+il tearing era peggio
+
+2026-10-31, precisazione di Francesco (confronto dello stesso giorno), come ricevuta:
+il tearing con il kernel8-r0546-c5-s-capricorn.img  è peggio di kernel8-r0546-c2-f-capricorn.img
+
+2026-10-31, parola di Francesco per il tearing su Capricorn One nell'avvio 2 (F), lineette accanto al nastro escluse, come ricevuta:
+sparito
+
+2026-10-31, dopo l'avvio 6 (S, Workbench 1.3), parole di Francesco come ricevute:
+eseguito workbench la nitidezza tra F ed S è identica
+
+2026-10-31, parola di Francesco per Workbench 1.3 (F), come ricevuta:
+workbench il tearing è sparito

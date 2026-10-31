@@ -1,0 +1,39 @@
+  [PASS] C1 core 3's chain is closed (am_fdw_core3, am_fdw_watch_main, fdw_* only)
+  [PASS] C2 core 3's stores: on sp, and one 32-bit store to the PL011's data register in fdw_putc
+  [PASS] C3 no msr/wfe/wfi/sev/cache/TLB/exception/indirect/exclusive/atomic instruction on core 3
+  [PASS] C4 core 3 addresses no data symbol (adrp only to .text.boot's page, its strings)
+  [PASS] C5 one way in: a b.eq in smp_idle after cmp x21, #0x3
+  [PASS] C6 core 3's stack is the area's page 1 (sp = 0x1000000 + 0x2000)
+  [PASS] C7 core 0's recorder writes the area and its own saves only; the 14 entries mov x16, #n; b
+  [PASS] C8 D10: the pc recorder writes its saves only and joins am_fdw_crumb; every call of it is a bl (the sites listed)
+  [PASS] C9 D10: core 3's one peripheral read is fdw_probe's 32-bit ldr, after a dsb sy, called from am_fdw_watch_main only
+  [INFO] core 3's chain: am_fdw_core3, am_fdw_watch_main, fdw_at, fdw_dec, fdw_entry, fdw_hex, fdw_lbl, fdw_mem, fdw_nl, fdw_probe, fdw_putc, fdw_puts, fdw_sleep, fdw_tag, fdw_word.constprop.0
+  [INFO] the pc crumbs' call sites: 28 in 8 functions
+  [SITE] 8191c am_fdw_pc am_audio_rpi4_drain.part.0 (return address 81920)
+  [SITE] 81930 am_fdw_pcv am_audio_rpi4_drain.part.0 (return address 81934)
+  [SITE] 819a4 am_fdw_pc am_audio_rpi4_drain.part.0 (return address 819a8)
+  [SITE] 819b8 am_fdw_pcv am_audio_rpi4_drain.part.0 (return address 819bc)
+  [SITE] 819e0 am_fdw_pc am_audio_rpi4_drain.part.0 (return address 819e4)
+  [SITE] 819ec am_fdw_pcv am_audio_rpi4_drain.part.0 (return address 819f0)
+  [SITE] 81bcc am_fdw_pc dma_produce (return address 81bd0)
+  [SITE] 81be0 am_fdw_pcv dma_produce (return address 81be4)
+  [SITE] 89e6c am_fdw_pc kbd_input_poll (return address 89e70)
+  [SITE] 89e80 am_fdw_pcv kbd_input_poll (return address 89e84)
+  [SITE] 89ec4 am_fdw_pc kbd_input_poll (return address 89ec8)
+  [SITE] 89ed0 am_fdw_pcv kbd_input_poll (return address 89ed4)
+  [SITE] 89ed8 am_fdw_pc kbd_input_poll (return address 89edc)
+  [SITE] 89ee4 am_fdw_pcv kbd_input_poll (return address 89ee8)
+  [SITE] 826a0 am_fdw_pc mmio_arm (return address 826a4)
+  [SITE] 826ac am_fdw_pcv mmio_arm (return address 826b0)
+  [SITE] 8252c am_fdw_pc mmio_conblk_ad (return address 82530)
+  [SITE] 82538 am_fdw_pcv mmio_conblk_ad (return address 8253c)
+  [SITE] 825bc am_fdw_pc mmio_cs (return address 825c0)
+  [SITE] 825c8 am_fdw_pcv mmio_cs (return address 825cc)
+  [SITE] 827e0 am_fdw_pc mmio_quiesce (return address 827e4)
+  [SITE] 827ec am_fdw_pcv mmio_quiesce (return address 827f0)
+  [SITE] 827f8 am_fdw_pc mmio_quiesce (return address 827fc)
+  [SITE] 82804 am_fdw_pcv mmio_quiesce (return address 82808)
+  [SITE] 8285c am_fdw_pc mmio_quiesce (return address 82860)
+  [SITE] 82868 am_fdw_pcv mmio_quiesce (return address 8286c)
+  [SITE] 82570 am_fdw_pc mmio_txfr_len (return address 82574)
+  [SITE] 8257c am_fdw_pcv mmio_txfr_len (return address 82580)
