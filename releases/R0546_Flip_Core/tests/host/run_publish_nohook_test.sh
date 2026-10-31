@@ -6,6 +6,7 @@
 # EL0 reads of the physical counter). Then ONE MUTANT, in another scratch copy: the publication's clean switched back to fb_clean_lines in the cut
 # build, which must make the CUT case fail (20 calls, not 0). Scratch under TMPDIR, removed on exit.
 # Usage: bash run_publish_nohook_test.sh     exit 0 iff both builds pass and the mutant is killed. Not in `verify` (release-local: OB-5).
+# [R0546 Gate 5: registered in `verify` at the freeze.]
 set -u
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"; ROOT="$(cd "${HERE}/../../../.." && pwd)"
 [ "$(uname -m)" = aarch64 ] || { echo "[FAIL] an aarch64 host is required (the driver's cache maintenance is AArch64)"; exit 2; }

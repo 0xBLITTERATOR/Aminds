@@ -153,7 +153,11 @@ R0546_DECLARED = {   # R0546 (ADR-0084 D16.2): rel path -> sha256 of releases/R0
     #  commit: AMINDS_FLIP_DIAG and AMINDS_FLIP_LOT removed with their refusals (21)-(22), terms sixteen and seventeen, definitions, units and
     #  the lottery's link script; re-cut against 62c53946, the patch is part B's again, byte for byte (8f351d3e...); the pin moves with it.
     #  Was 676bfccc392d4c942ad7ebe526100a7707fe30b35c030740b46cbe95be73aaed.]
-    "src/hal/rpi4/CMakeLists.txt": "8f351d3eb06914809ede2bc5f4f2b7ef42df24d8cc1b64250564585bb7a7d510",
+    # [R0546 Gate 5, the freeze, the default flip (ADR-0084 D8.5: "the fourth layer's patch is re-cut in the freeze commit and its sha256 pin in
+    #  tests/r0542_frozen_view.py moves with it, the previous pin recorded"): re-cut against 62c53946 with AMINDS_FLIP_CORE's computed default (ON
+    #  iff the cores default is ON, the effective AMINDS_SMP_CORES is ON and AMINDS_FLIP_CAL is OFF) and AMINDS_FLIP_CUT's (ON iff that default is
+    #  ON and the core is); the pin moves with it. Was 8f351d3eb06914809ede2bc5f4f2b7ef42df24d8cc1b64250564585bb7a7d510.]
+    "src/hal/rpi4/CMakeLists.txt": "e5e3feb6370bbf335f26edba47901107c22ee3e6da5751fe1e2c732c279726d9",
 }
 
 

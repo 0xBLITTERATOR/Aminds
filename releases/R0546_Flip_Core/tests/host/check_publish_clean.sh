@@ -30,7 +30,7 @@
 #                am_fb_rpi4_flip's clean switched to it (P4); the guard widened from AM_CORES_FLIP_CUT to AM_CORES_FLIP (P5); mbox_call's first
 #                spin loses its hook (P6)
 # Usage: bash check_publish_clean.sh [--selftest]     exit 0 iff every row (and, with --selftest, every mutant) behaves. Scratch under TMPDIR
-#        (a copy of one source file per mutant), removed on exit. Not in `verify` (release-local, as part B's checks: open item OB-5).
+#        (a copy of one source file per mutant), removed on exit. Not in `verify` (release-local, as part B's checks: open item OB-5). [R0546 Gate 5: registered in `verify` at the freeze.]
 set -u
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../../.." && pwd)"
 SELF=0; [ "${1:-}" = "--selftest" ] && SELF=1

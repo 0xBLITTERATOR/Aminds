@@ -31,6 +31,11 @@
 #   as tests/target/bench_images_r0546.txt for the run sheet).
 #   [Gate 3 part C, 2026-10-31: on F, G and M the numbers read back from the ELF are annotation A-2's (phi -6,112 us; A-1's absent), and on F the
 #   publication's clean holds no wait-hook call while am_fb_rpi4_init's keeps one (the level-1 fix of finding B1-HANG, "correzione D9").]
+#   [Gate 5, the freeze (ADR-0084 D8.5, SPEC 11.1 last row and 12.4: "the freeze byte-proof is run by build_flip_images.sh at the freeze"): arm D -
+#   the DEFAULT Kickstart image of <commit>, typed with nothing but the ROM, the image name r0546-bench-f and the diskette (build-r0546-d-<title>),
+#   must be cmp-identical (kernel8.img and ELF) to this commit's F of the same title when F is built in the same run, and its kernel8.img and ELF
+#   sha256 must be the SAT F images' (sitting (b2), 2026-10-31, built from 8ca283b1: the three rows below); the configure line must read
+#   "R0546 flip: ON, cut: ON, cal: OFF" with "R0542 cores: ON".]
 # Usage:  bash build_flip_images.sh <commit> [out-dir]      (out-dir defaults to the repository root, where build-*/ is ignored); exit non-zero on a FAIL
 set -u
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -41,6 +46,10 @@ ARMS=" ${ARMS:-cal F G S X H} "
 BASE=62c53946
 S_COMMIT=6c5b1c34
 SAT_CAL=87f1d3c43de095cb718801bbf0d32cc54969533e26c0515c6a46f49dac9bfb52
+# [Gate 5] the sat F images of sitting (b2) (tests/target/bench_images_r0546.txt at 8ca283b1): title kernel8.img-sha256 elf-sha256
+SAT_F_sota="adc969dca5dd9404d705374051e3fc9f2c07b420c20a846a7bd51e87bb953d4f fd6f67676c0a0bb5b4a722ca77b261d53680d51d7d3d79b848d5e85464e9677e"
+SAT_F_capricorn="10a821b3697ee4cac21e00749844cb451eb7795d6dc79b375aa3570b909a15c8 f4b5a66bc18b129b5d03cf614a69279a501a166d9b56ea6dd88e0b1c58fd1946"
+SAT_F_wb13="5564ebd95517f447b117c139e699264527ec6ef5192eaec41c8999cabf21cb85 41b2f8588b75741f2869aab520c1f84e158433cafff9328150838e79f0ae0ca4"
 ROM="${AMINDS_KICKSTART_ROM:-/home/francesco/Amiga_ROM/Kickstart_v1.3_Rev_34.005_A500.rom}"
 TCBIN="${RPI4_TOOLCHAIN_BIN:-${HOME}/.local/opt/arm-gnu-toolchain-15.2.rel1-aarch64-aarch64-none-elf/bin}"
 export PATH="${TCBIN}:${PATH}"
@@ -171,6 +180,27 @@ if [ "${ARMS#* M }" != "${ARMS}" ] && build "${T}" build-r0546-m-sota r0546-benc
     readback M build-r0546-m-sota 0
     echo "  [NOTE] M: built after annotation A-1, this is NOT the image sat at (a) (66d4240f's r0546-bench-m, sha256 bd164895...): its phi and H_guard are A-1's"
     row M build-r0546-m-sota r0546-bench-m "${SOTA}"
+fi
+# ---- D (Gate 5, the freeze: the default Kickstart image = the sat F image, ADR-0084 D8.5)
+if [ "${ARMS#* D }" != "${ARMS}" ]; then
+    for spec in "sota|${SOTA}" "capricorn|${CAPR}" "wb13|${WB13}"; do
+        IFS='|' read -r tk disk <<< "${spec}"
+        if build "${T}" "build-r0546-d-${tk}" r0546-bench-f "-DAMINDS_KICKSTART_ROM=${ROM}" "-DAMINDS_DISK_IMAGE=${disk}"; then
+            tokens D "build-r0546-d-${tk}" r0546-bench-f "${disk}" "R0546_flip:_ON,_cut:_ON,_cal:_OFF|R0542_cores:_ON" "smp=on smp-cores=on flip-core=on flip-cut=on" "flip-cal=on cores-k=on cores-fw=on board-hash=on cores-depth="
+            dd="${OUT}/build-r0546-d-${tk}"; v="SAT_F_${tk}"; read -r wk we <<< "${!v}"; ok=1; why=""
+            gk="$(sha256sum "${dd}/kernel8.img" | cut -d' ' -f1)"; ge="$(sha256sum "${dd}/aminds_rpi4_boot.elf" | cut -d' ' -f1)"
+            [ "${gk}" = "${wk}" ] || { ok=0; why="${why} [kernel8.img ${gk:0:16}... is not the sat F's ${wk:0:16}...]"; }
+            [ "${ge}" = "${we}" ] || { ok=0; why="${why} [ELF ${ge:0:16}... is not the sat F's ${we:0:16}...]"; }
+            ff="${OUT}/build-r0546-f-${tk}"; fnote="F not built in this run"
+            if [ "${ARMS#* F }" != "${ARMS}" ] && [ -f "${ff}/kernel8.img" ]; then
+                fnote="cmp-identical to this commit's F (build-r0546-f-${tk})"
+                for f in kernel8.img aminds_rpi4_boot.elf; do cmp -s "${dd}/${f}" "${ff}/${f}" || { ok=0; why="${why} [${f} differs from this commit's F]"; fnote="differs from this commit's F"; }; done
+            fi
+            [ "${ok}" -eq 1 ] && echo "  [PASS] D ${tk}: the default Kickstart image (ROM, name and diskette only) is the SAT F image byte for byte - kernel8.img ${gk:0:16}..., ELF ${ge:0:16}... (sitting (b2)); ${fnote}" \
+                              || { echo "  [FAIL] D ${tk}:${why}"; FAIL=1; }
+            row D "build-r0546-d-${tk}" r0546-bench-f "${disk}"
+        fi
+    done
 fi
 # ---- S (R0543's recipe at 6c5b1c34) and X (this commit with one flag)
 if [ "${ARMS#* S }" != "${ARMS}" ]; then

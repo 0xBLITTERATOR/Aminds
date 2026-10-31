@@ -293,8 +293,23 @@ option(AMINDS_CORES_FORCE_WAIT "R0542 (ADR-0081 D13): the forced-wait image - a 
 # OFF through Gate 3 (D8.4: with all three OFF every image is byte-identical to the base, the shipped Kickstart image included); the macros begin
 # AM_CORES (D8.1: tests/r0542_frozen_view.py resolves the AM_CORES* conditionals OFF for the frozen checks). Their refusals, (14)-(20), follow
 # R0542's thirteen below; the banner tokens sit after smp-cores=on's place.
-option(AMINDS_FLIP_CORE "R0546 (ADR-0084 D1, D3, D4): the flip worker on core 2, the cells, the N buffers and core 0's publication (AM_CORES_FLIP; needs AMINDS_SMP and AMINDS_SMP_CORES or AMINDS_FLIP_CAL; OFF through Gate 3)" OFF)
-option(AMINDS_FLIP_CUT "R0546 (ADR-0084 D6): the buffer switch at the field marker (AM_CORES_FLIP_CUT; needs AMINDS_FLIP_CORE and AMINDS_KICKSTART_ROM; OFF through Gate 3)" OFF)
+# R0546 GATE 5, THE FREEZE (ADR-0084 D8.5, ADR-0082 D3's rule; sitting (b2) of 2026-10-31 read row 10, PASS, with Francesco's statement that
+# picture and sound were as usual, releases/R0546_Flip_Core/docs/gate4_sitting_b2.md) - THE FLIP CORE'S DEFAULT, COMPUTED AT THE OPTION'S FIRST CONFIGURE
+# (once, as R0543's above): AMINDS_FLIP_CORE defaults to ON iff the cores default above is ON (ADR-0082 D1's predicate) AND the effective AMINDS_SMP_CORES is ON
+# AND AMINDS_FLIP_CAL is OFF - the shipped image only; AMINDS_FLIP_CUT defaults to ON iff that default is ON and the core is (so the
+# calibration recipe, which has no ROM, and -DAMINDS_FLIP_CORE=OFF alone both leave it OFF). Every other image (H, W, K, the bench variants,
+# -DAMINDS_SMP_CORES=ON with -DAMINDS_VSYNC_PROBE=ON, the plain and research images) computes OFF and is what it was. -DAMINDS_FLIP_CORE=OFF is
+# the pre-flip shipped image (R0543's image C), byte for byte. A build directory keeps the value it first computed: use a fresh, named directory.
+set(_aminds_flip_default OFF)
+if(_aminds_cores_default AND AMINDS_SMP_CORES AND NOT AMINDS_FLIP_CAL)
+    set(_aminds_flip_default ON)
+endif()
+option(AMINDS_FLIP_CORE "R0546 (ADR-0084 D1, D3, D4): the flip worker on core 2, the cells, the N buffers and core 0's publication (AM_CORES_FLIP; needs AMINDS_SMP and AMINDS_SMP_CORES or AMINDS_FLIP_CAL; default ON for the shipped configuration since R0546's freeze, D8.5; -DAMINDS_FLIP_CORE=OFF = the pre-R0546 image, byte for byte)" ${_aminds_flip_default})
+set(_aminds_flip_cut_default OFF)
+if(_aminds_flip_default AND AMINDS_FLIP_CORE)
+    set(_aminds_flip_cut_default ON)
+endif()
+option(AMINDS_FLIP_CUT "R0546 (ADR-0084 D6): the buffer switch at the field marker (AM_CORES_FLIP_CUT; needs AMINDS_FLIP_CORE and AMINDS_KICKSTART_ROM; default ON iff the flip core's computed default is ON and the core is, D8.5)" ${_aminds_flip_cut_default})
 option(AMINDS_FLIP_CAL "R0546 (ADR-0084 D9): the calibration image of sitting (a) - no machine (AM_CORES_FLIP_CAL; needs AMINDS_FLIP_CORE; refused with AMINDS_KICKSTART_ROM, AMINDS_SMP_CORES, AMINDS_BOARD_HASH)" OFF)
 
 # R0510-B: the vblank-aligned deferred flip. WITHDRAWN AS DEFAULT after the

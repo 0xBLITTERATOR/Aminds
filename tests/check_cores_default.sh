@@ -29,6 +29,15 @@
 # [Amended by R0546 Gate 5, the freeze (ADR-0084 D8.5, D16.2; its note of 2026-10-31): AMINDS_FLIP_DIAG and AMINDS_FLIP_LOT are removed with their
 #   code, so the sixteenth and seventeenth terms go and CD1 reads FIFTEEN terms again; R0546's declared patch is re-cut and its pin moved. The text
 #   above is kept.]
+# [Amended by R0546 Gate 5, the freeze (ADR-0084 D8.5, D16.2, D16.3; sitting (b2) read row 10, PASS, 2026-10-31): AMINDS_FLIP_CORE defaults to ON iff
+#   the cores default is ON, the effective AMINDS_SMP_CORES is ON and AMINDS_FLIP_CAL is OFF, and AMINDS_FLIP_CUT to ON iff that default is ON and the
+#   core is. CD2: the shipped configuration's spellings (ks, ks-explicit-ON, vsyncprobe-off-vsyncalign-off, bench-recipe-F, lineprofile-ignored)
+#   and C-explicit now expect ON+FCUT ('R0546 flip: ON, cut: ON, cal: OFF'); two rows type -DAMINDS_FLIP_CORE=OFF and expect the cores ON with the
+#   flip OFF (the pre-flip image C, D16.3's rule "a recipe that means image C types -DAMINDS_FLIP_CORE=OFF"); flip-r17-cutnocore types
+#   -DAMINDS_FLIP_CORE=OFF (with the ROM alone the core is now ON, so refusal (17) needs the core typed off); every other row is unchanged and still
+#   reads 'R0546 flip: OFF' (H, W, K, the bench variants, -DAMINDS_SMP_CORES=ON -DAMINDS_VSYNC_PROBE=ON). CD3: the built default also holds the
+#   configure line 'R0546 flip: ON, cut: ON', the cache AMINDS_FLIP_CORE:BOOL=ON and the banner tokens ' flip-core=on' ' flip-cut=on' (the third
+#   witness, ADR-0084 D8.3); the -DAMINDS_SMP_CORES=OFF build holds neither. The text above is kept.]
 # Environment: CD_ROOT (the tree to check; default this repository), CD_RULES="CD1 CD7" (a subset; default all), CD_SKIP_RUN=build (CD3 and CD6 are
 #   skipped, for the mutation runner, which supplies the ELFs it needs another way), CD_TMP (scratch parent), AMINDS_KICKSTART_ROM, RPI4_TOOLCHAIN_BIN.
 # Usage: bash tests/check_cores_default.sh [--selftest]
@@ -136,6 +145,7 @@ cfg_one() {   # cfg_one <args...> -> RC, OUT (whitespace-collapsed), TOK
     cmake -B "${X}/b" -S "${ROOT}/src/hal/rpi4" -DCMAKE_TOOLCHAIN_FILE="${ROOT}/tools/rpi4-baremetal.toolchain.cmake" -DAMINDS_IMAGE_NAME=r0543-cd "$@" > "${X}/out" 2>&1
     RC=$?; OUT=$(tr -s ' \n\t' '   ' < "${X}/out"); TOK=$(grep -o 'R0542 cores: [A-Z]*' "${X}/out" | head -1)
     FTOK=$(grep -o 'R0546 flip: [A-Z]*' "${X}/out" | head -1)   # [Amended by ADR-0084 (R0546), D8.4: the flip core's configure line]
+    FLINE=$(grep -o 'R0546 flip: [A-Z]*, cut: [A-Z]*, cal: [A-Z]*' "${X}/out" | head -1)   # [R0546 Gate 5: the whole line, for ON+FCUT]
 }
 if run CD2; then
     if [ ! -f "${ROM}" ]; then rule CD2 bad "the Kickstart ROM is required and not present (read in place): ${ROM}"; else
@@ -151,12 +161,13 @@ if run CD2; then
         case "${exp}" in
             REFUSED:*) msg="${exp#REFUSED:}"; if [ "${RC}" -ne 0 ] && printf '%s' "${OUT}" | grep -qF -- "${msg}" && [ -z "${TOK}" ]; then :; else BADN=$((BADN + 1)); BADL="${BADL} ${lab}(rc ${RC}; want refusal '${msg:0:40}')"; fi;;
             ON|OFF) if [ "${RC}" -eq 0 ] && [ "${TOK}" = "R0542 cores: ${exp}" ] && [ "${FTOK}" = "R0546 flip: OFF" ]; then :; else BADN=$((BADN + 1)); BADL="${BADL} ${lab}(rc ${RC}; '${TOK}', '${FTOK}', want ${exp} and flip OFF)"; fi;;   # [R0546: and flip OFF, D8.4]
+            ON+FCUT) if [ "${RC}" -eq 0 ] && [ "${TOK}" = "R0542 cores: ON" ] && [ "${FLINE}" = "R0546 flip: ON, cut: ON, cal: OFF" ]; then :; else BADN=$((BADN + 1)); BADL="${BADL} ${lab}(rc ${RC}; '${TOK}', '${FLINE}', want ON+FCUT)"; fi;;   # [R0546 Gate 5: the shipped image, D8.5]
             ON+FON|OFF+FON) if [ "${RC}" -eq 0 ] && [ "${TOK}" = "R0542 cores: ${exp%+FON}" ] && [ "${FTOK}" = "R0546 flip: ON" ]; then :; else BADN=$((BADN + 1)); BADL="${BADL} ${lab}(rc ${RC}; '${TOK}', '${FTOK}', want ${exp})"; fi;;   # [R0546: a flip-core recipe]
         esac
     done <<TABLE
 plain|OFF|
-ks|ON|-DAMINDS_KICKSTART_ROM=@R@
-ks-explicit-ON|ON|-DAMINDS_KICKSTART_ROM=@R@ -DAMINDS_SMP_CORES=ON
+ks|ON+FCUT|-DAMINDS_KICKSTART_ROM=@R@
+ks-explicit-ON|ON+FCUT|-DAMINDS_KICKSTART_ROM=@R@ -DAMINDS_SMP_CORES=ON
 ks-explicit-OFF|OFF|-DAMINDS_KICKSTART_ROM=@R@ -DAMINDS_SMP_CORES=OFF
 hash-SMPOFF|OFF|-DAMINDS_SMP=OFF -DAMINDS_BOARD_HASH=ON -DAMINDS_KICKSTART_ROM=@R@
 hash-default|REFUSED:${R0535H}|-DAMINDS_BOARD_HASH=ON -DAMINDS_KICKSTART_ROM=@R@
@@ -174,12 +185,12 @@ vsync-align|OFF|-DAMINDS_KICKSTART_ROM=@R@ -DAMINDS_VSYNC_ALIGN=ON
 nomusic|OFF|-DAMINDS_KICKSTART_ROM=@R@ -DAMINDS_NO_MUSIC=ON
 bringup|OFF|-DAMINDS_KICKSTART_ROM=@R@ -DAMINDS_BRINGUP_STAGES=ON
 vsyncprobe-on|OFF|-DAMINDS_KICKSTART_ROM=@R@ -DAMINDS_VSYNC_PROBE=ON
-vsyncprobe-off-vsyncalign-off|ON|-DAMINDS_KICKSTART_ROM=@R@ -DAMINDS_VSYNC_PROBE=OFF -DAMINDS_VSYNC_ALIGN=OFF
+vsyncprobe-off-vsyncalign-off|ON+FCUT|-DAMINDS_KICKSTART_ROM=@R@ -DAMINDS_VSYNC_PROBE=OFF -DAMINDS_VSYNC_ALIGN=OFF
 bench-recipe-S|OFF|-DAMINDS_KICKSTART_ROM=@R@ -DAMINDS_SMP_CORES=OFF -DAMINDS_VSYNC_PROBE=OFF -DAMINDS_VSYNC_ALIGN=OFF
-bench-recipe-F|ON|-DAMINDS_KICKSTART_ROM=@R@ -DAMINDS_VSYNC_PROBE=OFF -DAMINDS_VSYNC_ALIGN=OFF
-lineprofile-ignored|ON|-DAMINDS_KICKSTART_ROM=@R@ -DAMINDS_LINE_PROFILE=ON
+bench-recipe-F|ON+FCUT|-DAMINDS_KICKSTART_ROM=@R@ -DAMINDS_VSYNC_PROBE=OFF -DAMINDS_VSYNC_ALIGN=OFF
+lineprofile-ignored|ON+FCUT|-DAMINDS_KICKSTART_ROM=@R@ -DAMINDS_LINE_PROFILE=ON
 H|ON|-DAMINDS_KICKSTART_ROM=@R@ -DAMINDS_BOARD_HASH=ON -DAMINDS_SMP_CORES=ON
-C-explicit|ON|-DAMINDS_KICKSTART_ROM=@R@ -DAMINDS_SMP_CORES=ON
+C-explicit|ON+FCUT|-DAMINDS_KICKSTART_ROM=@R@ -DAMINDS_SMP_CORES=ON
 K|ON|-DAMINDS_KICKSTART_ROM=@R@ -DAMINDS_SMP_CORES=ON -DAMINDS_CORES_K=ON
 K-nocores-flag|REFUSED:R0542: AMINDS_CORES_K=ON needs AMINDS_SMP_CORES=ON|-DAMINDS_KICKSTART_ROM=@R@ -DAMINDS_CORES_K=ON
 K-cores-off|REFUSED:R0542: AMINDS_CORES_K=ON needs AMINDS_SMP_CORES=ON|-DAMINDS_KICKSTART_ROM=@R@ -DAMINDS_SMP_CORES=OFF -DAMINDS_CORES_K=ON
@@ -202,11 +213,13 @@ flip-r16-engprof|REFUSED:R0546: AMINDS_FLIP_CORE=ON with AMINDS_ENGINE_PROFILE=O
 flip-r16-bringup|REFUSED:R0546: AMINDS_FLIP_CORE=ON with AMINDS_BRINGUP_STAGES=ON is refused|-DAMINDS_KICKSTART_ROM=@R@ -DAMINDS_BRINGUP_STAGES=ON -DAMINDS_SMP_CORES=ON -DAMINDS_FLIP_CORE=ON
 flip-r16-nomusic|REFUSED:R0546: AMINDS_FLIP_CORE=ON with AMINDS_NO_MUSIC=ON is refused|-DAMINDS_KICKSTART_ROM=@R@ -DAMINDS_NO_MUSIC=ON -DAMINDS_SMP_CORES=ON -DAMINDS_FLIP_CORE=ON
 flip-r16-vsyncalign|REFUSED:R0546: AMINDS_FLIP_CORE=ON with AMINDS_VSYNC_ALIGN=ON is refused|-DAMINDS_VSYNC_ALIGN=ON -DAMINDS_FLIP_CORE=ON -DAMINDS_FLIP_CAL=ON
-flip-r17-cutnocore|REFUSED:R0546: AMINDS_FLIP_CUT=ON needs AMINDS_FLIP_CORE=ON|-DAMINDS_KICKSTART_ROM=@R@ -DAMINDS_FLIP_CUT=ON
+flip-r17-cutnocore|REFUSED:R0546: AMINDS_FLIP_CUT=ON needs AMINDS_FLIP_CORE=ON|-DAMINDS_KICKSTART_ROM=@R@ -DAMINDS_FLIP_CORE=OFF -DAMINDS_FLIP_CUT=ON
 flip-r18-cutnorom|REFUSED:R0546: AMINDS_FLIP_CUT=ON needs AMINDS_KICKSTART_ROM|-DAMINDS_FLIP_CORE=ON -DAMINDS_FLIP_CAL=ON -DAMINDS_FLIP_CUT=ON
 flip-r20-calnocore|REFUSED:R0546: AMINDS_FLIP_CAL=ON needs AMINDS_FLIP_CORE=ON|-DAMINDS_FLIP_CAL=ON
 flip-r20-calrom|REFUSED:R0546: AMINDS_FLIP_CAL=ON with AMINDS_KICKSTART_ROM is refused|-DAMINDS_KICKSTART_ROM=@R@ -DAMINDS_SMP_CORES=OFF -DAMINDS_FLIP_CORE=ON -DAMINDS_FLIP_CAL=ON
 flip-F|ON+FON|-DAMINDS_KICKSTART_ROM=@R@ -DAMINDS_FLIP_CORE=ON -DAMINDS_FLIP_CUT=ON
+ks-flip-off|ON|-DAMINDS_KICKSTART_ROM=@R@ -DAMINDS_FLIP_CORE=OFF
+C-explicit-flip-off|ON|-DAMINDS_KICKSTART_ROM=@R@ -DAMINDS_SMP_CORES=ON -DAMINDS_FLIP_CORE=OFF
 TABLE
     # the stale directory: first configure without the ROM, second with it, the same directory (CMake caches the option: D2's trap)
     if [ -z "${CD2_ONLY:-}" ] || case " ${CD2_ONLY} " in *" stale-dir "*) true;; *) false;; esac; then
@@ -216,7 +229,7 @@ TABLE
     STOK=$(grep -o 'R0542 cores: [A-Z]*' "${X}/s2.log" | head -1)
     if [ "${SRC}" -ne 0 ] || [ "${STOK}" != "R0542 cores: OFF" ]; then BADN=$((BADN + 1)); BADL="${BADL} stale-dir(rc ${SRC}; '${STOK}', want OFF)"; fi
     fi
-    if [ "${BADN}" -eq 0 ]; then rule CD2 ok "${N} configurations (32 + the stale-directory row + R0546's 21 flip-core rows) configured as declared: the same seven refused with the same messages, nine ON (the shipped configuration in four spellings and H, W, K, C-explicit... as SPEC 2.3), the rest OFF, the stale directory stays OFF; R0546: every configuring row reads 'R0546 flip: OFF' but the M, F and calibration recipes (ON), and the refusals (14)-(20) fire (or an earlier refusal of the same combination); part A's placeholder row is part B's F recipe"
+    if [ "${BADN}" -eq 0 ]; then rule CD2 ok "${N} configurations (32 + the stale-directory row + R0546's 21 flip-core rows) configured as declared: the same seven refused with the same messages, nine ON (the shipped configuration in four spellings and H, W, K, C-explicit... as SPEC 2.3), the rest OFF, the stale directory stays OFF; R0546: every configuring row reads 'R0546 flip: OFF' but the M, F and calibration recipes (ON) and, from the freeze, the shipped spellings and C-explicit (ON, cut ON), and the refusals (14)-(20) fire (or an earlier refusal of the same combination); part A's placeholder row is part B's F recipe; the two flip-off rows (image C) read cores ON, flip OFF"
     else rule CD2 bad "${BADN} of ${N} configurations differ from SPEC 2.3:${BADL}"; fi
     fi
 fi
@@ -247,7 +260,14 @@ if { run CD3 || run CD6; } && [ "${CD_SKIP_RUN:-}" != build ]; then
             done
             grep -qa -- ' smp-cores=on' "${BD}/b-off/kernel8.img" 2>/dev/null && { ok=0; why="${why} off-has(smp-cores)"; }
             grep -q 'R0542 cores: ON' "${BD}/b-on.cfg" && grep -q 'R0542 cores: OFF' "${BD}/b-off.cfg" || { ok=0; why="${why} witness(configure line)"; }
-            if [ "${ok}" = 1 ]; then rule CD3 ok "a Kickstart configure with no cores option and built: the cache holds AMINDS_SMP_CORES:BOOL=ON, the configure line reads R0542 cores: ON, kernel8.img ($(stat -c %s "${BD}/b-on/kernel8.img") bytes) holds ' smp-cores=on' and none of ' cores-k=on', ' cores-fw=on', 'board-hash=on'; the same tree with -DAMINDS_SMP_CORES=OFF ($(stat -c %s "${BD}/b-off/kernel8.img") bytes) holds none of them"
+            # [R0546 Gate 5 (ADR-0084 D8.3, D8.5): the default is the flip image - its three witnesses present; the cores-off image holds none]
+            grep -q '^AMINDS_FLIP_CORE:BOOL=ON$' "${BD}/b-on/CMakeCache.txt" 2>/dev/null || { ok=0; why="${why} flip-cache(on)"; }
+            grep -q 'R0546 flip: ON, cut: ON, cal: OFF' "${BD}/b-on.cfg" && grep -q 'R0546 flip: OFF, cut: OFF, cal: OFF' "${BD}/b-off.cfg" || { ok=0; why="${why} flip-witness(configure line)"; }
+            for t in ' flip-core=on' ' flip-cut=on'; do
+                grep -qa -- "${t}" "${BD}/b-on/kernel8.img" 2>/dev/null || { ok=0; why="${why} on-lacks(${t})"; }
+                grep -qa -- "${t}" "${BD}/b-off/kernel8.img" 2>/dev/null && { ok=0; why="${why} off-has(${t})"; }
+            done
+            if [ "${ok}" = 1 ]; then rule CD3 ok "a Kickstart configure with no cores option and built: the cache holds AMINDS_SMP_CORES:BOOL=ON, the configure line reads R0542 cores: ON, kernel8.img ($(stat -c %s "${BD}/b-on/kernel8.img") bytes) holds ' smp-cores=on' and none of ' cores-k=on', ' cores-fw=on', 'board-hash=on' (R0546 Gate 5: and ' flip-core=on' ' flip-cut=on', the cache AMINDS_FLIP_CORE:BOOL=ON, 'R0546 flip: ON, cut: ON'); the same tree with -DAMINDS_SMP_CORES=OFF ($(stat -c %s "${BD}/b-off/kernel8.img") bytes) holds none of them"
             else rule CD3 bad "the built default is not as declared:${why}"; fi
         fi
         if run CD6; then

@@ -3042,6 +3042,10 @@ sub r19 {
 # [Amended again by ADR-0084 (R0546), D6.1, D16.1 (Gate 3 part B, the cut at the marker): F's list is still C's list, item for item - because R17's
 #  reader list itself now names ks_cut's reads of field_lace and field_lof in the F view (R17, above: one new reader site, the only log words the cut
 #  reads). Derived by running at part B: without that line the F view finds exactly one more item, the R17 reader list with ks_cut in it.]
+# [Amended by R0546 Gate 5, the freeze (ADR-0084 D8.5, D16.1): from the freeze commit the F view IS the shipped image's (the default Kickstart image
+#  computes AMINDS_FLIP_CORE and AMINDS_FLIP_CUT ON) and C is the flip-off image, typed -DAMINDS_FLIP_CORE=OFF. The F list is re-derived by running at
+#  the freeze, after the diagnostic options' removal (their AM_CORES_FLIP_DIAG_* blocks were undefined in every view): unchanged, C's list item for
+#  item with ks_cut's two log words declared in R17's F-view reader list. Nothing in the row's code changes.]
 {
     my $n = '7d';
     my %r17_declared = (

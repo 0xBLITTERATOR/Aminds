@@ -20,7 +20,7 @@
 #         bash tests/check_flip_log_grammar.sh --selftest        the identity synthetic captures pass; each mutant (a missing field, a reordered field,
 #                                                                 a decreasing counter, a second block, cut disagreeing with the banner, a vs: token
 #                                                                 beside the block, a repeated WARNING, a status line without the block, a grant line
-#                                                                 after started, a phi that changes) fails its rule; FG6/FG8 notes. Not in `verify`.
+#                                                                 after started, a phi that changes) fails its rule; FG6/FG8 notes. Not in `verify`. [R0546 Gate 5: --selftest registered in `verify` at the freeze.]
 set -u
 exec python3 -I -B - "$@" <<'PY'
 import re, sys

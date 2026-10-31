@@ -3927,6 +3927,29 @@ add_test(NAME r0543_default_flip_mutants COMMAND bash ${R0543_TESTS}/mutate_defa
 add_test(NAME r0543_observation_7d_mutants COMMAND bash ${R0543_TESTS}/mutate_observation_7d.sh)
 add_test(NAME r0543_flip_rule_selftest COMMAND python3 -I -B ${R0543_TESTS}/default_flip_rule.py --selftest)
 add_test(NAME r0543_flip_rule_2_selftest COMMAND bash ${R0543_TESTS}/default_flip_rule_2.sh --selftest)
+# R0546 (ADR-0084, RATIFIED by Francesco 2026-10-15, "R0546 A-Q1 sì a tutti i gruppi; A-Q4 b; A-Q5 b; A-Q6 b"; registered at the freeze, Gate 5,
+# 2026-10-31, part B's open item OB-5 and part C's OC-6): the flip core's source-only checks - the publication's clean without the wait hook and its
+# mutants (part C, the level-1 fix of finding B1-HANG), the driver on the host, the mailbox's one owner, the capture grammar, the old grammars on a
+# flip capture, the sitting and calibration reading scripts with their second readers and mutants, the interlace gate's R0546 mutants. The checks
+# that read the Kickstart ROM and the diskettes in place or build board images (T-CUT, the OFF identity, the cell explorer with ThreadSanitizer and
+# its mutants) are registered DISABLED, as R0543's identity script is, and run by name. Registration only.
+set(R0546_TESTS ${CMAKE_SOURCE_DIR}/releases/R0546_Flip_Core/tests/host)
+add_test(NAME r0546_publish_clean COMMAND bash ${R0546_TESTS}/check_publish_clean.sh --selftest)
+add_test(NAME r0546_publish_nohook COMMAND bash ${R0546_TESTS}/run_publish_nohook_test.sh)
+add_test(NAME r0546_fb_flip_core COMMAND bash ${R0546_TESTS}/run_fb_flip_core_test.sh)
+add_test(NAME r0546_flip_mbox COMMAND bash ${CMAKE_SOURCE_DIR}/tests/check_flip_mbox.sh --selftest)
+add_test(NAME r0546_flip_log_grammar COMMAND bash ${CMAKE_SOURCE_DIR}/tests/check_flip_log_grammar.sh --selftest)
+add_test(NAME r0546_old_grammars_on_flip COMMAND bash ${R0546_TESTS}/old_grammars_on_flip.sh)
+add_test(NAME r0546_flip_sitting_rule_selftest COMMAND python3 -I -B ${R0546_TESTS}/flip_sitting_rule.py --selftest)
+add_test(NAME r0546_flip_rules_mutants COMMAND bash ${R0546_TESTS}/mutate_flip_rules.sh)
+add_test(NAME r0546_flip_cal_reading_selftest COMMAND python3 -I -B ${R0546_TESTS}/flip_cal_reading.py --selftest)
+add_test(NAME r0546_flip_cal_reading_mutants COMMAND bash ${R0546_TESTS}/mutate_flip_cal_reading.sh)
+add_test(NAME r0546_interlace_gating_mutants COMMAND bash ${R0546_TESTS}/mutate_interlace_gating_r0546.sh)
+add_test(NAME r0546_flip_cut_tests COMMAND bash ${R0546_TESTS}/run_flip_cut_tests.sh)
+add_test(NAME r0546_flip_cells_tests COMMAND bash ${R0546_TESTS}/run_flip_cells_tests.sh)
+add_test(NAME r0546_flip_cells_mutants COMMAND bash ${R0546_TESTS}/mutate_flip_cells.sh)
+add_test(NAME r0546_off_identity COMMAND bash ${R0546_TESTS}/off_identity.sh HEAD)
+set_tests_properties(r0546_flip_cut_tests r0546_flip_cells_tests r0546_flip_cells_mutants r0546_off_identity PROPERTIES DISABLED TRUE)
 add_test(NAME display_window COMMAND test_display_window)
 add_test(NAME sd_rpi4 COMMAND test_sd_rpi4)
 add_test(NAME sha256 COMMAND test_sha256)
@@ -4604,6 +4627,27 @@ add_custom_target(verify
     COMMAND bash ${R0543_TESTS}/mutate_observation_7d.sh
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0543 the sitting rule self-test, which feeds every case through its second reader too, ADR-0082 D6..."
     COMMAND python3 -I -B ${R0543_TESTS}/default_flip_rule.py --selftest
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0546 the publication clean - no wait hook with the cut, every other caller keeps it, P1-P6 over five views and eight mutants, the level-1 fix of finding B1-HANG, ADR-0084 note of 2026-10-31, ADR-0056 D7..."
+    COMMAND bash ${R0546_TESTS}/check_publish_clean.sh --selftest
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0546 the publication clean on the host - the real driver, 0 hook calls with the cut and 20 without, and its mutant..."
+    COMMAND bash ${R0546_TESTS}/run_publish_nohook_test.sh
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0546 the driver flip-core accessors on the host - the grant, shown from the checked echo, the start, the publication, ADR-0084 D3-D4..."
+    COMMAND bash ${R0546_TESTS}/run_fb_flip_core_test.sh
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0546 the mailbox with one owner - M1-M8 in the effective preprocessor view and their mutants, ADR-0084 D3..."
+    COMMAND bash ${CMAKE_SOURCE_DIR}/tests/check_flip_mbox.sh --selftest
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0546 the flip capture grammar self-test - the flip: block, the boot and WARNING lines, ADR-0084 D7..."
+    COMMAND bash ${CMAKE_SOURCE_DIR}/tests/check_flip_log_grammar.sh --selftest
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0546 the four old grammar checkers on a real capture and its flip twin..."
+    COMMAND bash ${R0546_TESTS}/old_grammars_on_flip.sh
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0546 the sitting b rule self-test - every row of D12.4, both readers agreeing, ADR-0084 D12..."
+    COMMAND python3 -I -B ${R0546_TESTS}/flip_sitting_rule.py --selftest
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0546 mutate_flip_rules.sh - the mutants of the rule readers..."
+    COMMAND bash ${R0546_TESTS}/mutate_flip_rules.sh
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0546 the calibration reading self-test and its mutants - O1, O2, unclassified, the stops, ADR-0084 D10-D11..."
+    COMMAND python3 -I -B ${R0546_TESTS}/flip_cal_reading.py --selftest
+    COMMAND bash ${R0546_TESTS}/mutate_flip_cal_reading.sh
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0546 the interlace gate mutants under the cut, ADR-0084 D6..."
+    COMMAND bash ${R0546_TESTS}/mutate_interlace_gating_r0546.sh
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0461 display window - the presented rectangle vs the model own gate, ADR-0058 D7..."
     COMMAND $<TARGET_FILE:test_display_window>
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0461 window single-spelling check - the four numbers live once, in am_chipset.h..."

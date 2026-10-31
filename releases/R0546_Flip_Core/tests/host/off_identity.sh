@@ -22,6 +22,11 @@
 #   before it. So the row requires: both trees fail with that same assertion, and their kernel8.img are cmp-identical (no ELF to compare).
 #   C4 is not a shipped configuration (refusal (12) refuses it with the cores); the defect is not this release's to repair (Manifest 6.5).
 #
+# [R0546 Gate 5, the freeze (ADR-0084 D8.5, D16.3): AMINDS_FLIP_CORE defaults to ON for the shipped configuration, so the two rows that mean image C -
+#  ks (the ROM alone) and C-typed (-DAMINDS_SMP_CORES=ON) - type -DAMINDS_FLIP_CORE=OFF, D16.3's rule; with it both are R0543's image C byte for
+#  byte (the rollback property: -DAMINDS_FLIP_CORE=OFF reproduces the pre-flip shipped image). The base tree does not know the option (CMake
+#  notes an unused variable; nothing else). Every other row computes the flip core OFF with nothing typed and is unchanged: so this table, run at
+#  the freeze commit, is also D8.5's proof that the H, W, K and bench images are unchanged by the flip of the default.]
 # Usage: bash off_identity.sh <commit> [base-commit]     (base defaults to 62c53946, the base of branch r0546-gate3; IDENT_ROWS restricts the rows;
 #        IDENT_TMP the scratch parent, which must be outside every repository). Exit 0 iff every row is cmp-identical on both files.
 set -u
@@ -45,8 +50,8 @@ args_of() {
         plain) echo "";;                                   hash) echo "-DAMINDS_SMP=OFF -DAMINDS_BOARD_HASH=ON -DAMINDS_KICKSTART_ROM=${ROM}";;
         probe) echo "-DAMINDS_SMP=OFF -DAMINDS_SUBSTRATE_PROBE=ON";;   off-plain) echo "-DAMINDS_SMP=OFF";;
         off-ks) echo "-DAMINDS_SMP=OFF -DAMINDS_KICKSTART_ROM=${ROM}";; k-bar) echo "-DAMINDS_SMP_BARRIER=ON -DAMINDS_KICKSTART_ROM=${ROM}";;
-        k-fault) echo "-DAMINDS_SMP_FAULT_TEST=ON -DAMINDS_KICKSTART_ROM=${ROM}";; ks) echo "-DAMINDS_KICKSTART_ROM=${ROM}";;
-        ks-cores-off) echo "-DAMINDS_SMP_CORES=OFF -DAMINDS_KICKSTART_ROM=${ROM}";; C-typed) echo "-DAMINDS_SMP_CORES=ON -DAMINDS_KICKSTART_ROM=${ROM}";;
+        k-fault) echo "-DAMINDS_SMP_FAULT_TEST=ON -DAMINDS_KICKSTART_ROM=${ROM}";; ks) echo "-DAMINDS_KICKSTART_ROM=${ROM} -DAMINDS_FLIP_CORE=OFF";;
+        ks-cores-off) echo "-DAMINDS_SMP_CORES=OFF -DAMINDS_KICKSTART_ROM=${ROM}";; C-typed) echo "-DAMINDS_SMP_CORES=ON -DAMINDS_KICKSTART_ROM=${ROM} -DAMINDS_FLIP_CORE=OFF";;
         H) echo "-DAMINDS_SMP_CORES=ON -DAMINDS_BOARD_HASH=ON -DAMINDS_KICKSTART_ROM=${ROM}";;
         W) echo "-DAMINDS_SMP_CORES=ON -DAMINDS_BOARD_HASH=ON -DAMINDS_CORES_FORCE_WAIT=ON -DAMINDS_KICKSTART_ROM=${ROM}";;
         K) echo "-DAMINDS_SMP_CORES=ON -DAMINDS_CORES_K=ON -DAMINDS_KICKSTART_ROM=${ROM}";;

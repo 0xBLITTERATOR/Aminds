@@ -986,7 +986,9 @@ for f in ("boot.S", "mmu.c", "mmu.h", "link.ld", "uart0.c", "uart0.h", "config.t
 # undefined and row (7d) reads a fourth view F; the pin is moved to R0546's text (the history above is kept). Was R0543's 300a0d0550fec965d0e8a3e5279da6dd4a95d6b040d90e6df1c5898c26866503.]
 # [Amended by ADR-0084 (R0546), D16.1 (Gate 3 part B, the cut at the marker): R17's reader list names ks_cut's two log words in the F view and R16 (g) (i)
 # pins fb_on_frame's body; the pin moves with the file (the history above is kept). Was R0546 part A's 0c713c99813b4240d1021b0d0fddcb4343f76a75e102c58ce5adfe4abb44fcc3.]
-R0541_CCO_PIN = "38ddaed73ec3493849ed0d627fb0ca60edb2cbbe8999fcf5a64b601daf2def6d"
+# [Amended by R0546 Gate 5, the freeze (ADR-0084 D16.1): row (7d)'s note that the F view is now the shipped image's; the pin moves with the file
+# (the history above is kept). Was R0546 part B's 38ddaed73ec3493849ed0d627fb0ca60edb2cbbe8999fcf5a64b601daf2def6d.]
+R0541_CCO_PIN = "19e248cef60e885ada95024aa3b153e7ea9a4fdbde8e523161aaea76be3e943b"
 _cco = os.path.join(ROOT, "tests/check_component_observation.sh")
 if not os.path.exists(_cco) or hashlib.sha256(open(_cco, "rb").read()).hexdigest() != R0541_CCO_PIN:
     bad.append("tests/check_component_observation.sh is not R0541's pinned text (sha256 %s...)" % R0541_CCO_PIN[:16])

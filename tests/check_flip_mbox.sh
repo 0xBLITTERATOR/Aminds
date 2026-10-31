@@ -36,7 +36,7 @@
 #                the g_fc_active test; g_fb_mbox_closed set first; the hook's call removed from fc_start; ks_cut without its guard (part B);
 #                each must fail its own row
 #                (other rows it also fails are named).
-# Usage: bash tests/check_flip_mbox.sh [--selftest]     exit 0 iff every row (and, with --selftest, every mutant) behaves. Not in `verify`.
+# Usage: bash tests/check_flip_mbox.sh [--selftest]     exit 0 iff every row (and, with --selftest, every mutant) behaves. Not in `verify`. [R0546 Gate 5: --selftest registered in `verify` at the freeze.]
 set -u
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 SELF=0; [ "${1:-}" = "--selftest" ] && SELF=1

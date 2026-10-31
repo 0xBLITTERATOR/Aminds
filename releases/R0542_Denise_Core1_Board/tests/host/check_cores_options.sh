@@ -24,6 +24,11 @@
 #   Kickstart cores image with AMINDS_FLIP_CORE: AM_CORES and AM_CORES_FLIP, the banner's flip-core=on) and the calibration image (AM_CORES_FLIP
 #   and AM_CORES_FLIP_CAL, no AM_CORES: not a cores image, so the cores-image branch below now keys on AM_CORES=1 rather than on any definition).
 #   The thirteen and the matrix above are unchanged.]
+#   [Amended by R0546 Gate 5, the freeze (ADR-0084 D8.5, D16.2, D16.3; sitting (b2) read row 10, PASS, 2026-10-31): AMINDS_FLIP_CORE now defaults to ON
+#   for the shipped configuration (the ROM, the cores on, nothing else) and AMINDS_FLIP_CUT with it. By D16.3's rule ("a recipe that means image C types
+#   -DAMINDS_FLIP_CORE=OFF") the C row types it; the M row types -DAMINDS_FLIP_CUT=OFF (the measurement recipe, as build_flip_images.sh types it); the
+#   (17) row types -DAMINDS_FLIP_CORE=OFF (with the ROM the core is now ON); one accepted row is added, the default Kickstart image (the ROM alone),
+#   which is now the flip image with the cut (F's definitions and tokens). Every refusal's message and every other row is unchanged.]
 # Needs cmake and the Arm toolchain's file; exit 0 iff every case holds. Usage: bash check_cores_options.sh
 set -u
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -117,7 +122,7 @@ refused "(12) CORES with AMINDS_LAYOUT=pin" "R0542: AMINDS_SMP_CORES=ON with AMI
 refused "(12) CORES with AMINDS_LAYOUT=align64" "R0542: AMINDS_SMP_CORES=ON with AMINDS_LAYOUT=align64 is refused" -DAMINDS_SMP_CORES=ON -DAMINDS_LAYOUT=align64 "${R}"
 refused "(13) CORES with AMINDS_VSYNC_ALIGN=ON" "R0542: AMINDS_SMP_CORES=ON with AMINDS_VSYNC_ALIGN=ON is refused" -DAMINDS_SMP_CORES=ON -DAMINDS_VSYNC_ALIGN=ON "${R}"
 accepted "the default plain image" "smp=on -smp-cores=on -cores-fw=on -cores-k=on -cores-depth=32" "" --
-accepted "C (cores-plain)" "smp=on smp-cores=on -cores-fw=on -cores-k=on -cores-depth=32" "AM_CORES=1 " -- -DAMINDS_SMP_CORES=ON "${R}"
+accepted "C (cores-plain; R0546 Gate 5: typed -DAMINDS_FLIP_CORE=OFF, D16.3)" "smp=on smp-cores=on -cores-fw=on -cores-k=on -cores-depth=32 -flip-core=on -flip-cut=on" "AM_CORES=1 " -- -DAMINDS_SMP_CORES=ON -DAMINDS_FLIP_CORE=OFF "${R}"
 accepted "H (hash-cores)" "smp=on smp-cores=on -cores-fw=on -cores-k=on -cores-depth=32" "AM_CORES=1 AM_CORES_FRAME_HASH=1 " -- -DAMINDS_SMP_CORES=ON -DAMINDS_BOARD_HASH=ON "${R}"
 accepted "W (forced-wait; R0542 A1: depth 32)" "smp=on smp-cores=on cores-fw=on cores-depth=32 -cores-k=on" "AM_CORES=1 AM_CORES_FORCE_WAIT=1 AM_CORES_FRAME_HASH=1 " -- -DAMINDS_SMP_CORES=ON -DAMINDS_BOARD_HASH=ON -DAMINDS_CORES_FORCE_WAIT=ON "${R}"
 accepted "K (tripwire; R0542 Part B)" "smp=on smp-cores=on -cores-fw=on cores-k=on -board-hash=on -cores-depth=32" "AM_CORES=1 AM_CORES_SWITCH=1 " -- -DAMINDS_SMP_CORES=ON -DAMINDS_CORES_K=ON "${R}"
@@ -137,7 +142,7 @@ refused "(16) FLIP_CORE with AMINDS_ENGINE_PROFILE" "R0546: AMINDS_FLIP_CORE=ON 
 refused "(16) FLIP_CORE with AMINDS_BRINGUP_STAGES" "R0546: AMINDS_FLIP_CORE=ON with AMINDS_BRINGUP_STAGES=ON is refused" ${F} -DAMINDS_SMP_CORES=ON -DAMINDS_BRINGUP_STAGES=ON "${R}"
 refused "(16) FLIP_CORE with AMINDS_NO_MUSIC" "R0546: AMINDS_FLIP_CORE=ON with AMINDS_NO_MUSIC=ON is refused" ${F} -DAMINDS_SMP_CORES=ON -DAMINDS_NO_MUSIC=ON "${R}"
 refused "(16) FLIP_CORE with AMINDS_VSYNC_ALIGN (calibration image; with CORES (13) fires first)" "R0546: AMINDS_FLIP_CORE=ON with AMINDS_VSYNC_ALIGN=ON is refused" ${F} -DAMINDS_FLIP_CAL=ON -DAMINDS_VSYNC_ALIGN=ON
-refused "(17) FLIP_CUT without FLIP_CORE" "R0546: AMINDS_FLIP_CUT=ON needs AMINDS_FLIP_CORE=ON" -DAMINDS_FLIP_CUT=ON "${R}"
+refused "(17) FLIP_CUT without FLIP_CORE (R0546 Gate 5: the core typed off)" "R0546: AMINDS_FLIP_CUT=ON needs AMINDS_FLIP_CORE=ON" -DAMINDS_FLIP_CORE=OFF -DAMINDS_FLIP_CUT=ON "${R}"
 refused "(18) FLIP_CUT without the ROM" "R0546: AMINDS_FLIP_CUT=ON needs AMINDS_KICKSTART_ROM" ${F} -DAMINDS_FLIP_CAL=ON -DAMINDS_FLIP_CUT=ON
 refused "(19) FLIP_CUT with FLIP_CAL (with the ROM: (18) does not apply, (20)'s ROM refusal comes after)" "R0546: AMINDS_FLIP_CUT=ON with AMINDS_FLIP_CAL=ON is refused" ${F} -DAMINDS_SMP_CORES=OFF -DAMINDS_FLIP_CAL=ON -DAMINDS_FLIP_CUT=ON "${R}"
 refused "(20) FLIP_CAL without FLIP_CORE" "R0546: AMINDS_FLIP_CAL=ON needs AMINDS_FLIP_CORE=ON" -DAMINDS_FLIP_CAL=ON
@@ -146,8 +151,9 @@ refused "(20) FLIP_CAL with CORES (shadowed: without the ROM (8) fires first, wi
 refused "(20) FLIP_CAL with CORES and the ROM (shadowed by (20)'s ROM refusal, which comes first)" "R0546: AMINDS_FLIP_CAL=ON with AMINDS_KICKSTART_ROM is refused" ${F} -DAMINDS_SMP_CORES=ON -DAMINDS_FLIP_CAL=ON "${R}"
 refused "(20) FLIP_CAL with AMINDS_BOARD_HASH (shadowed: R0522's 'needs the ROM' fires first; with the ROM, (16) - defence in depth)" "R0522: AMINDS_BOARD_HASH=ON needs AMINDS_KICKSTART_ROM" ${F} -DAMINDS_FLIP_CAL=ON -DAMINDS_BOARD_HASH=ON -DAMINDS_SMP=OFF
 # [R0546 Gate 3 part B (B2): part A's placeholder refusal of AMINDS_FLIP_CUT is gone; its row becomes the accepted F recipe below]
-accepted "M (the flip core in the cores Kickstart image, the measurement image's recipe)" "smp=on smp-cores=on flip-core=on -flip-cut=on -flip-cal=on -cores-fw=on -cores-k=on -cores-depth=32" "AM_CORES=1 AM_CORES_FLIP=1 " -- ${F} "${R}"
+accepted "M (the flip core in the cores Kickstart image, the measurement image's recipe)" "smp=on smp-cores=on flip-core=on -flip-cut=on -flip-cal=on -cores-fw=on -cores-k=on -cores-depth=32" "AM_CORES=1 AM_CORES_FLIP=1 " -- ${F} -DAMINDS_FLIP_CUT=OFF "${R}"
 accepted "F (the product image's recipe: the flip core with the cut at the marker; Gate 3 part B)" "smp=on smp-cores=on flip-core=on flip-cut=on -flip-cal=on -cores-fw=on -cores-k=on -cores-depth=32" "AM_CORES=1 AM_CORES_FLIP=1 AM_CORES_FLIP_CUT=1 " -- ${F} -DAMINDS_FLIP_CUT=ON "${R}"
+accepted "the default Kickstart image (R0546 Gate 5: the ROM alone computes the flip core and the cut ON, D8.5)" "smp=on smp-cores=on flip-core=on flip-cut=on -flip-cal=on -cores-fw=on -cores-k=on -cores-depth=32" "AM_CORES=1 AM_CORES_FLIP=1 AM_CORES_FLIP_CUT=1 " -- "${R}"
 accepted "cal (the calibration image's recipe)" "smp=on flip-core=on flip-cal=on -smp-cores=on -flip-cut=on" "AM_CORES_FLIP=1 AM_CORES_FLIP_CAL=1 " -- ${F} -DAMINDS_FLIP_CAL=ON -DAMINDS_SMP=ON
 echo "check_cores_options: ${N} configurations, $([ "${FAIL}" -eq 0 ] && echo 'every one as declared' || echo 'FAILURES above')"
 exit "${FAIL}"
