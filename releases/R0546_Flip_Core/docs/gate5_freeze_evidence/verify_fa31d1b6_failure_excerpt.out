@@ -1,0 +1,48 @@
+Running R0543 mutate_default_flip.sh - the mutants of the computed default, the declared chain, the boot-image bound and the closed-world rule on a scratch copy...
+=== R0543 mutation runner: 76 mutants (scratch /home/francesco/aminds-build/r0546-freeze/vtmp/r0543_mut.pqtryx3d) ===
+  unmutated copy: check_cores_default.sh CD1-CD7 rc 0, check_smp_flip.sh F1-F10 rc 0 (F1fire, F8, F6run, F9run skipped: the old runners' FAST set), check_smp_barrier.sh B1-B19 rc 0, the rule script's self-test rc 0
+  [KILLED]   CD1-drop-AMINDS_SMP      term dropped: AMINDS_SMP: failed {'cd': ['CD1']}   CD2 also kills (row off-ks)
+  [KILLED]   CD1-drop-AMINDS_KICKSTART_ROM term dropped: AMINDS_KICKSTART_ROM: failed {'cd': ['CD1']}   CD2 also kills (row plain)
+  [KILLED]   CD1-drop-AMINDS_LAYOUT_STREQUAL_default term dropped: AMINDS_LAYOUT STREQUAL "default": failed {'cd': ['CD1']}   CD2 also kills (row layout-pin)
+  [KILLED]   CD1-drop-NOT_AMINDS_SMP_BARRIER term dropped: NOT AMINDS_SMP_BARRIER: failed {'cd': ['CD1']}   CD2 also kills (row k-bar)
+  [KILLED]   CD1-drop-NOT_AMINDS_SMP_FAULT_TEST term dropped: NOT AMINDS_SMP_FAULT_TEST: failed {'cd': ['CD1']}   CD2 also kills (row k-fault)
+  [KILLED]   CD1-drop-NOT_AMINDS_SUBSTRATE_PROBE term dropped: NOT AMINDS_SUBSTRATE_PROBE: failed {'cd': ['CD1']}   CD2: equivalent mutant, the matrix is identical row for row (PASS) - stated, not killed there
+  [KILLED]   CD1-drop-NOT_AMINDS_ENGINE_PROFILE term dropped: NOT AMINDS_ENGINE_PROFILE: failed {'cd': ['CD1']}   CD2: equivalent mutant, the matrix is identical row for row (PASS) - stated, not killed there
+  [KILLED]   CD1-drop-NOT_AMINDS_VSYNC_ALIGN term dropped: NOT AMINDS_VSYNC_ALIGN: failed {'cd': ['CD1']}   CD2 also kills (row vsync-align)
+  [KILLED]   CD1-drop-NOT_AMINDS_BOARD_HASH term dropped: NOT AMINDS_BOARD_HASH: failed {'cd': ['CD1']}   CD2 also kills (row hash-default)
+  [KILLED]   CD1-drop-NOT_AMINDS_CORES_K term dropped: NOT AMINDS_CORES_K: failed {'cd': ['CD1']}   CD2 also kills (row K-nocores-flag)
+  [KILLED]   CD1-drop-NOT_AMINDS_CORES_FORCE_WAIT term dropped: NOT AMINDS_CORES_FORCE_WAIT: failed {'cd': ['CD1']}   CD2: equivalent mutant, the matrix is identical row for row (PASS) - stated, not killed there
+  [KILLED]   CD1-drop-NOT_AMINDS_NO_MUSIC term dropped: NOT AMINDS_NO_MUSIC: failed {'cd': ['CD1']}   CD2 also kills (row nomusic)
+  [KILLED]   CD1-drop-NOT_AMINDS_BRINGUP_STAGES term dropped: NOT AMINDS_BRINGUP_STAGES: failed {'cd': ['CD1']}   CD2 also kills (row bringup)
+  [KILLED]   CD1-drop-NOT_AMINDS_VSYNC_PROBE term dropped: NOT AMINDS_VSYNC_PROBE: failed {'cd': ['CD1']}   CD2 also kills (row vsyncprobe-on)
+  [KILLED]   CD1-negate               a term negated: failed {'cd': ['CD1']}
+  [KILLED]   CD1-init-ON              the initial value ON: failed {'cd': ['CD1']}
+  [KILLED]   CD1-option-ON            a plain option(... ON): failed {'cd': ['CD1']}
+  [KILLED]   CD1-weak-if              the if weakened to AMINDS_SMP alone: failed {'cd': ['CD1']}
+  [KILLED]   CD1-placeholder          the placeholder left: failed {'cd': ['CD1']}
+  [KILLED]   CD2-default-ON-hash      the default ON for hash-SMPOFF (the condition is only the ROM): failed {'cd': ['CD2']}
+  [KILLED]   CD2-refusal-text         a refusal message edited: failed {'cd': ['CD2']}
+  [KILLED]   CD3-token                the banner token removed from the CMake string: failed {'cd': ['CD3']}
+  [KILLED]   CD3-AM_CORES             the option's definition (AM_CORES) not applied: failed {'cd': ['CD3']}
+  [KILLED]   CD4-script               the script's constant 1486032 changed: failed {'cd': ['CD4']}
+  [KILLED]   CD4-main                 main.c's 5060736u changed: failed {'cd': ['CD4']}
+  [KILLED]   CD5-registration         the registration deleted: failed {'cd': ['CD5']}
+  [KILLED]   CD6-old-rule             the old fixed rule restored (C fails): failed {'cd': ['CD6']}
+  [KILLED]   CD6-growth-dropped       the bound's growth term dropped: failed {'cd': ['CD6']}
+  [KILLED]   CD6-lookup-dropped       the symbol lookup dropped (g_machine's size fixed): failed {'cd': ['CD6']}
+  [KILLED]   CD7-new-option           a new option(AMINDS_NEWTHING ...) in the file: failed {'cd': ['CD7']}
+  [PASS-NEG] CD7-exempt-list          the same name added to the exemption list (a NEGATIVE case: the list is the reviewed place): the rule stays PASS
+  [KILLED]   CD7-stale-exemption      an exempt name gone from the file: failed {'cd': ['CD7']}
+  [KILLED]   CD7-term-deleted         a term deleted from the condition while its option stays: failed {'cd': ['CD7']}
+  [KILLED]   CD7-if-not-set           an AMINDS_* name defaulted by if(NOT ...) set(...): failed {'cd': ['CD7']}
+  [KILLED]   DC1-patch-byte           R0543's patch altered by one byte: failed {'cd': ['CD1'], 'flip': ['F3']}
+  [KILLED]   DC2-patch-missing        R0543's patch missing: failed {'cd': ['CD1'], 'flip': ['F3']}
+  [KILLED]   DC3-pin-module           the pin changed in the module only: failed {'cd': ['CD1'], 'flip': ['F3']}
+  [KILLED]   DC4-B11-outside          a CMake line added outside the declared hunk and the barrier blocks: failed {'bar': ['B11']}
+ERROR (runner, not a pass): anchor found 2 time(s), want 1, in src/hal/rpi4/CMakeLists.txt:
+THE DEFAULT IS COMPUTED, ONCE
+gmake[3]: *** [CMakeFiles/verify.dir/build.make:882: CMakeFiles/verify] Error 2
+gmake[2]: *** [CMakeFiles/Makefile2:10813: CMakeFiles/verify.dir/all] Error 2
+gmake[1]: *** [CMakeFiles/Makefile2:10820: CMakeFiles/verify.dir/rule] Error 2
+gmake: *** [Makefile:4008: verify] Error 2
+exit=2

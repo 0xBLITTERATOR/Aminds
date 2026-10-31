@@ -1,0 +1,37 @@
+=== R0546 build_flip_images.sh: arms F from f17adfc23fed (clean clones outside every work tree; S from 6c5b1c340c5b; H's base 62c539464045); build directories in /home/francesco/aminds-build/r0546-freeze/f1 ===
+  [PASS] the machine diff: git diff 62c53946 f17adfc23fed -- src/machine include reference third_party tools is empty
+  [PASS] the src/hal files changed since 62c53946 (13) are all in the declared list
+  [PASS] F build-r0546-f-sota: configure 'R0546 flip: ON, cut: ON, cal: OFF R0542 cores: ON'; banner holds smp=on, smp-cores=on, flip-core=on, flip-cut=on; none of flip-cal=on, cores-k=on, cores-fw=on, board-hash=on, cores-depth=; disk=State of the Art (Spaceballs).adf; name r0546-bench-f; built under -Wall -Wextra -Werror
+  [PASS] F build-r0546-f-sota: tools/check_rpi4_boot_image.sh (41 PASS; .bss is 9081640 bytes (g_machine 5060736; bound [5060736, 11963312))
+  [PASS] F build-r0546-f-sota: check_flip_worker.sh F1-F10 (static chain from smp_flip_worker_main is 688 bytes; census: census (image kind cores): am_lock_take ldaxr x1, am_lock_take stxr x1, am_lock_try ldaxr )
+  [PASS] F build-r0546-f-sota: check_flip_worker.sh --selftest (25 mutants, each failing its rule alone; the identity case passes)
+  [PASS] F build-r0546-f-sota: check_den_worker.sh (kind C), unchanged (9 rules)
+  [PASS] F build-r0546-f-sota: check_den_worker.sh --selftest (18 mutants killed, each by its rule alone)
+  [PASS] F build-r0546-f-sota: check_cores_board_structure.sh (10 rules)
+  [PASS] F build-r0546-f-sota: check_cores_board_structure.sh --selftest (16 mutants killed)
+  [PASS] F build-r0546-f-sota: read back - A-2's phi -6,112 materialised 3 time(s) (0x17e0/0xe820), A-1's -4,907 0 (0x132b/0xecd5), 0x2ee0 (12,000) 0; the publication am_fb_rpi4_fc_publish_closing.constprop.0: 1 dc cvac, 0 register branch(es) (want 0: no wait hook); am_fb_rpi4_init: 1 register branch(es) (its hook kept)
+  [PASS] F build-r0546-f-capricorn: configure 'R0546 flip: ON, cut: ON, cal: OFF R0542 cores: ON'; banner holds smp=on, smp-cores=on, flip-core=on, flip-cut=on; none of flip-cal=on, cores-k=on, cores-fw=on, board-hash=on, cores-depth=; disk=Capricorn One (Cydonia).adf; name r0546-bench-f; built under -Wall -Wextra -Werror
+  [PASS] F build-r0546-f-capricorn: tools/check_rpi4_boot_image.sh (41 PASS; .bss is 9081656 bytes (g_machine 5060736; bound [5060736, 11963312))
+  [PASS] F build-r0546-f-capricorn: check_flip_worker.sh F1-F10 (static chain from smp_flip_worker_main is 688 bytes; census: census (image kind cores): am_lock_take ldaxr x1, am_lock_take stxr x1, am_lock_try ldaxr )
+  [PASS] F build-r0546-f-capricorn: check_flip_worker.sh --selftest (25 mutants, each failing its rule alone; the identity case passes)
+  [PASS] F build-r0546-f-capricorn: check_den_worker.sh (kind C), unchanged (9 rules)
+  [PASS] F build-r0546-f-capricorn: check_den_worker.sh --selftest (18 mutants killed, each by its rule alone)
+  [PASS] F build-r0546-f-capricorn: check_cores_board_structure.sh (10 rules)
+  [PASS] F build-r0546-f-capricorn: check_cores_board_structure.sh --selftest (16 mutants killed)
+  [PASS] F build-r0546-f-capricorn: read back - A-2's phi -6,112 materialised 3 time(s) (0x17e0/0xe820), A-1's -4,907 0 (0x132b/0xecd5), 0x2ee0 (12,000) 0; the publication am_fb_rpi4_fc_publish_closing.constprop.0: 1 dc cvac, 0 register branch(es) (want 0: no wait hook); am_fb_rpi4_init: 1 register branch(es) (its hook kept)
+  [PASS] F build-r0546-f-wb13: configure 'R0546 flip: ON, cut: ON, cal: OFF R0542 cores: ON'; banner holds smp=on, smp-cores=on, flip-core=on, flip-cut=on; none of flip-cal=on, cores-k=on, cores-fw=on, board-hash=on, cores-depth=; disk=Wb13_1.adf; name r0546-bench-f; built under -Wall -Wextra -Werror
+  [PASS] F build-r0546-f-wb13: tools/check_rpi4_boot_image.sh (41 PASS; .bss is 9081688 bytes (g_machine 5060736; bound [5060736, 11963312))
+  [PASS] F build-r0546-f-wb13: check_flip_worker.sh F1-F10 (static chain from smp_flip_worker_main is 688 bytes; census: census (image kind cores): am_lock_take ldaxr x1, am_lock_take stxr x1, am_lock_try ldaxr )
+  [PASS] F build-r0546-f-wb13: check_flip_worker.sh --selftest (25 mutants, each failing its rule alone; the identity case passes)
+  [PASS] F build-r0546-f-wb13: check_den_worker.sh (kind C), unchanged (9 rules)
+  [PASS] F build-r0546-f-wb13: check_den_worker.sh --selftest (18 mutants killed, each by its rule alone)
+  [PASS] F build-r0546-f-wb13: check_cores_board_structure.sh (10 rules)
+  [PASS] F build-r0546-f-wb13: check_cores_board_structure.sh --selftest (16 mutants killed)
+  [PASS] F build-r0546-f-wb13: read back - A-2's phi -6,112 materialised 3 time(s) (0x17e0/0xe820), A-1's -4,907 0 (0x132b/0xecd5), 0x2ee0 (12,000) 0; the publication am_fb_rpi4_fc_publish_closing.constprop.0: 1 dc cvac, 0 register branch(es) (want 0: no wait hook); am_fb_rpi4_init: 1 register branch(es) (its hook kept)
+--- the images (also in /home/francesco/aminds-build/r0546-freeze/f1/build-r0546-tables/bench_images_r0546.txt)
+  # R0546 sitting images - F, G, X, cal (and H's identity build) from f17adfc23fedb3f07b6e8459061867fb9ea36c5c; S from 6c5b1c340c5b3fb5eceea16b057f793d0a5a4aab (R0543's recipe); H boots from R0544's recipe at 62c539464045b701b1499b4ab0c6c9ef67e50bfe; built 2026-10-31T15:49:42Z
+  # arm directory image-name disk kernel8.img-bytes kernel8.img-sha256 elf-bytes elf-sha256
+  F build-r0546-f-sota r0546-bench-f "State of the Art (Spaceballs).adf" 933076 adc969dca5dd9404d705374051e3fc9f2c07b420c20a846a7bd51e87bb953d4f 1076320 fd6f67676c0a0bb5b4a722ca77b261d53680d51d7d3d79b848d5e85464e9677e
+  F build-r0546-f-capricorn r0546-bench-f "Capricorn One (Cydonia).adf" 933060 10a821b3697ee4cac21e00749844cb451eb7795d6dc79b375aa3570b909a15c8 1076304 f4b5a66bc18b129b5d03cf614a69279a501a166d9b56ea6dd88e0b1c58fd1946
+  F build-r0546-f-wb13 r0546-bench-f "Wb13_1.adf" 933028 5564ebd95517f447b117c139e699264527ec6ef5192eaec41c8999cabf21cb85 1076272 41b2f8588b75741f2869aab520c1f84e158433cafff9328150838e79f0ae0ca4
+=== ALL CHECKS PASS ===

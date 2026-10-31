@@ -1,0 +1,8 @@
+  [PASS] a gap of more than 5 s splits a run
+98 case(s), 0 failed
+/bin/sh: 1: Syntax error: Unterminated quoted string
+gmake[3]: *** [CMakeFiles/verify.dir/build.make:887: CMakeFiles/verify] Error 2
+gmake[2]: *** [CMakeFiles/Makefile2:10813: CMakeFiles/verify.dir/all] Error 2
+gmake[1]: *** [CMakeFiles/Makefile2:10820: CMakeFiles/verify.dir/rule] Error 2
+gmake: *** [Makefile:4008: verify] Error 2
+exit=2

@@ -1,0 +1,23 @@
+=== R0543 SPEC 6: the default-image identity proofs, against the base 6c5b1c34 (mode check-commit fa31d1b6; rows: plain hash probe off-plain off-ks k-bar k-fault ks-default ks-explicit-ON ks-off base-ks base-ks-ON) ===
+ROM sha256 ee05862d8102a084... (read in place); aarch64-none-elf-gcc (Arm GNU Toolchain 15.2.Rel1 (Build arm-15.86)) 15.2.1 20251203
+  [PASS] plain: kernel8.img (631348 bytes) and the ELF equal R0541's recorded baseline (sha256 and size)
+  [PASS] hash: kernel8.img (911968 bytes) and the ELF equal R0541's recorded baseline (sha256 and size)
+  [PASS] probe: kernel8.img (615372 bytes) and the ELF equal R0541's recorded baseline (sha256 and size)
+  [PASS] off-plain: kernel8.img (609028 bytes) and the ELF equal R0541's recorded baseline (sha256 and size)
+  [PASS] off-ks: kernel8.img (891956 bytes) and the ELF equal R0541's recorded baseline (sha256 and size)
+  [PASS] k-bar: kernel8.img (939148 bytes) and the ELF equal R0541's recorded baseline (sha256 and size)
+  [PASS] k-fault: kernel8.img (913084 bytes) and the ELF equal R0541's recorded baseline (sha256 and size)
+  [PASS] plain: the new tree == main at 6c5b1c34 (same configuration, built now): kernel8.img (631348 bytes, sha256 7fbed3999414f9c3...) and the ELF are cmp-identical
+  [PASS] hash: the new tree == main at 6c5b1c34 (same configuration, built now): kernel8.img (911968 bytes, sha256 029c735580944458...) and the ELF are cmp-identical
+  [PASS] probe: the new tree == main at 6c5b1c34 (same configuration, built now): kernel8.img (615372 bytes, sha256 087c2a3d1bc3c320...) and the ELF are cmp-identical
+  [PASS] off-plain: the new tree == main at 6c5b1c34 (same configuration, built now): kernel8.img (609028 bytes, sha256 ae1eafc872d80d26...) and the ELF are cmp-identical
+  [PASS] off-ks: the new tree == main at 6c5b1c34 (same configuration, built now): kernel8.img (891956 bytes, sha256 cd9eea6ab48ba0cb...) and the ELF are cmp-identical
+  [PASS] k-bar: the new tree == main at 6c5b1c34 (same configuration, built now): kernel8.img (939148 bytes, sha256 63fd7788fb804292...) and the ELF are cmp-identical
+  [PASS] k-fault: the new tree == main at 6c5b1c34 (same configuration, built now): kernel8.img (913084 bytes, sha256 965d33bc6def6676...) and the ELF are cmp-identical
+  [PASS] ks-default (the computed default = image C) DIFFERS from the baseline ks (919784 bytes against 913140)
+  [PASS] ks-default == ks-explicit-ON (the shipped configuration is -DAMINDS_SMP_CORES=ON): kernel8.img (919784 bytes, sha256 88f46c8facfd891e...) and the ELF are cmp-identical
+  [PASS] ks-off (-DAMINDS_SMP_CORES=OFF): kernel8.img (913140 bytes) and the ELF equal R0541's recorded baseline ks
+  [PASS] base-ks == ks-off (the pre-flip image is reproducible with one flag): kernel8.img (913140 bytes, sha256 dee8ee0c86f85c87...) and the ELF are cmp-identical
+  [PASS] base-ks-ON == ks-default (C is what R0542 built as C): kernel8.img (919784 bytes, sha256 88f46c8facfd891e...) and the ELF are cmp-identical
+IDENTITY OK
+rc=0
