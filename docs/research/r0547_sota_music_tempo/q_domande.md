@@ -29,3 +29,13 @@ Le domande servono solo a misurare meglio; nessuna blocca niente.
 | durata della musica | 204 s ±1 | 204,3 s | 204,3 s |
 
   La partenza della musica non distingue (1 s, dentro la lettura al secondo); la pagina finale sì: il video sta con la regola 1 e non con il Reference, di 3-4 s. Il video resta di provenienza non letta (macchina vera o emulatore), quindi è un indizio, non una fonte primaria.
+
+### Correzione della sessione (2026-10-31, dopo il congelamento di R0546)
+
+Nel messaggio precedente la sessione aveva scritto che la regola 1 "è la correzione verso cui puntano le prove". **È detto troppo, e lo correggo qui senza riscriverlo.** Rileggendo R0507 (`releases/R0507_Blitter_Idle_Cycles/R0507_Blitter_Idle_Cycles.md`, sezioni "Francesco's answer" e "Original hardware, by video") ci sono tre prove contrarie già registrate:
+
+1. **Amiberry in cycle-exact 1×** (sue catture del 2026-10-01) mostra il pettine di contorni delle mani nella scena d'apertura, come il Reference. **La regola 1 il pettine lo toglie** (29 passi persi → 0). Un Amiberry che ha il pettine si comporta come il Reference, non come la regola 1, almeno in quella scena.
+2. **Un altro video su macchina vera** (<https://www.youtube.com/watch?v=SMDau8msLrY>, A500 con ACA500+): sua lettura di allora, "la musica finisce qualche attimo prima della pagina finale". Questo sta con il Reference (3,15 s), non con la regola 1. Il caveat dell'ACA500+ resta.
+3. **vAmiga** applica entrambe le regole e arriva alla pagina finale verso il campo 12.750, vicino al Reference (12.770): qualcos'altro nel suo modello è più lento del nostro.
+
+Quindi abbiamo due video e Amiberry che non dicono la stessa cosa, e un elemento che li distingue senza cronometro: **il pettine nella scena delle mani**. Con la regola 1 non c'è; sul Reference e su Amiberry cycle-exact c'è. Le domande nuove sono a lui (messaggio di chat dello stesso giorno): il pettine nel video 89wq5EoXy-0 nei primi 10-20 s, e le impostazioni di Amiberry (cycle-exact o no) quando ha visto la musica finire con la ballerina. Niente viene proposto finché queste risposte non ci sono.
