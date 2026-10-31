@@ -1,11 +1,16 @@
-# Cosa serve da Francesco — 2026-10-31
+# Cosa serve da Francesco — 2026-10-31 (dopo il congelamento di R0546)
 
-**Una seduta in attesa: R0546, la seduta (b) rifatta con la correzione — tre avvii F (giudichi tu il tearing), tre S di controllo, due H (l'Oracolo), uno G facoltativo; circa 45 minuti.** È anche l'accettazione del milestone *Components on Cores*. La prova su più disposizioni qui sotto è fatta (U bloccati tutti, X tutti in fondo). Il foglio è la copia di `releases/R0546_Flip_Core/docs/run_sheet_b2.md` del ramo `r0546-gate3` (commit `981f172e`).
+**Nessuna seduta in attesa.** La seduta (b) rifatta di R0546 è stata letta: **riga 10, PASS** (il tearing "sparito" sui tre titoli, immagine e suono come al solito, nessuno scatto, nessun ritardo; l'Oracolo sulla scheda PASS; la lettura della velocità UNAMBIGUOUS). R0546 è **congelata** e unita a `main`: **il core del cambio d'immagine e il taglio al marcatore sono ora accesi nell'immagine di serie.**
 
+> **L'immagine di serie nuova sta nella cartella unica dei kernel, `/home/francesco/aminds-target-images/`**: `kernel8-r0546-shipped.img` (933.028 byte, sha256 `0e0e85232ab16cd878eaf4dcdcbf336f0931697119c8ec192be3003f4ccd0818`, controllabile con il file `SHA256SUMS` della cartella). È il kernel F di *Workbench 1.3* che hai provato nella seduta, byte per byte, salvo il nome nel banner (`r0546-shipped`); il dischetto di partenza è `Wb13_1.adf`. Il firmware resta quello della cartella `fw-2026-10-06/` (il `start4.elf` del 6 ottobre), `config.txt` da `main`, nessun `armstub*.bin`. I nove kernel della seduta sono stati tolti dalla cartella. Usarla non è una seduta: non c'è niente da catturare né da giudicare.
 
-> **Dal 2026-10-31 (tua richiesta) i kernel per la scheda stanno tutti in una sola cartella, `/home/francesco/aminds-target-images/`**, con i nomi `kernel8-<release>-<avvio>-<kernel>-<titolo>.img` e un file `SHA256SUMS`; lì c'è solo la seduta in corso. Le build vecchie sono state cancellate: i percorsi nelle sezioni più in basso (sedute passate) non esistono più.
+**Prossimo passo (mio, poi tuo):** la proposta di chiusura del milestone *Components on Cores* (l'audit), che ti porterò perché decida tu; dopo, R0548 (il "livello 2" della correzione), riservata e non ancora aperta.
 
-## R0546, seduta (b) rifatta
+---
+
+*Le sezioni qui sotto sono la storia delle sedute passate: i percorsi che nominano non esistono più.*
+
+## R0546, seduta (b) rifatta — FATTA il 2026-10-31 (riga 10, PASS)
 
 **Che cos'è.** È la seduta (b) di R0546, **rifatta da capo con un kernel nuovo**. La prima volta (il 2026-10-16) il kernel nuovo si è **bloccato a `t=75`** al primo avvio, e la seduta si è fermata lì (un blocco è uno STOP e non si ripete: per questo oggi non si ripete quell'avvio, si prova un kernel diverso, quello corretto, come hai deciso tu). Abbiamo trovato **dove** si blocca: nel momento in cui il core 0 pulisce dalla cache il quadro appena finito, chiama anche la routine dell'audio, e lì, solo con il taglio acceso, si ferma. Hai deciso tu, il 2026-10-31: **«R0546: correzione D9; poi release per il livello 2»**. Quindi:
 - in questo kernel quella pulizia **non chiama più** la routine dell'audio (la "correzione D9", la stessa del kernel D9 e degli otto kernel X della lotteria, che sono arrivati in fondo senza bloccarsi); tutte le altre attese continuano a chiamarla come prima;

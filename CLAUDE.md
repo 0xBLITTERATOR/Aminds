@@ -67,15 +67,19 @@ Before any release work on this repository:
    A2 a; A3 a; A4 b; A5 sì in blocco.", its tools built (the speedup reading with
    its second reader, the board-Oracle verdict, the H-image recipe), and **its
    acceptance sittings deferred to R0546's final image (A4 b)**: it has no sitting
-   of its own. The current release is **R0546** (presentation's flip on a free core,
-   R0510-B reopened by his words), which carries the acceptance sittings:
-   **ADR-0084 RATIFIED 2026-10-15** ("R0546 A-Q1 sì a tutti i gruppi; A-Q4 b; A-Q5 b;
-   A-Q6 b": D1-D17 and A-Q1 (i)-(xl) none struck, cadence recorded and not judged,
-   R0544's frozen files untouched, hold of reply + 2P + 1 ms), **Gate 3 part A is next,
-   on Opus, on branch `r0546-gate3`**; then the closure audit (a draft and a proposal
-   until then). A research record, R0545 (bus
-   process and CIA optimisation), awaits his questions; the state file's ledger names
-   the rest.
+   of its own. **R0546** (presentation's flip on a free core, R0510-B reopened by his
+   words; ADR-0084 RATIFIED 2026-10-15) is FROZEN (2026-10-31): sitting (b2) read
+   row 10, PASS, with his statement (tearing "sparito" on the three titles, picture and
+   sound as usual, no stutter, no lag), and it is the milestone's acceptance reading
+   (board Oracle PASS, speedup UNAMBIGUOUS); **`AMINDS_FLIP_CORE` and `AMINDS_FLIP_CUT`
+   are now ON by default for the shipped image** (`-DAMINDS_FLIP_CORE=OFF` reproduces
+   R0543's image byte for byte), the diagnostic options removed, merged to `main` at
+   the freeze (ADR-0084 D8.5); R0510-B and C-PRES-MIX closed. **Next: the Components
+   on Cores closure audit proposal**, then R0548 (level 2 of the B1-HANG fix, reserved,
+   not opened). Research records R0545 (bus process and CIA optimisation) and R0547
+   (*State of the Art*'s music tempo) await his questions; the state file's ledger
+   names the rest.
+   *(R0546's freeze, 2026-10-31: this sentence said Gate 3 part A of R0546 was next, true only until 2026-10-15; it was not brought up to date through Gate 3, Gate 4 and the freeze. Fixed, not worked around.)*
    *(R0546's ratification, 2026-10-15: this sentence said R0546 was the current release with the acceptance sittings and named no ADR state, true only until Francesco ratified ADR-0084. Fixed, not worked around.)*
    *(R0544's freeze, 2026-10-15: this sentence said R0544 was the next release with its questions awaiting his answers, true only until its freeze. Fixed, not worked around. R0542's freeze, 2026-10-13: this sentence said R0542 was at A1's Gate 3, true only until its freeze. R0540's ratification, 2026-10-11: this sentence said "at
    Gate 0, not opened", true only until 2026-10-10. R0541's freeze, 2026-10-11:
