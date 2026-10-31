@@ -1,0 +1,81 @@
+diff --git a/src/machine/am_chipset.c b/src/machine/am_chipset.c
+index 82ffdfde..6fe3cd18 100644
+--- a/src/machine/am_chipset.c
++++ b/src/machine/am_chipset.c
+@@ -2943,6 +2943,12 @@ am_status_t am_chipset_custom_decode(uint16_t offset, uint8_t *out_select,
+  * THE CDANG GATE IS NOT HERE. It is the Copper caller's, because the
+  * CPU's path to a custom register was never CDANG-gated (ADR-0027 D4).
+  */
++
++/* RESEARCH ONLY (R-CAPRI-LINE scratch clone, never committed) */
++#include <stdio.h>
++#include "aminds/am_timing.h"
++const struct am_timing *g_dbg_timing = 0; FILE *g_dbg_f = 0; unsigned g_dbg_field = 0; int g_dbg_cop = 0;
++static int dbg_want(uint16_t o){ return (o>=0x080&&o<=0x08A)||(o>=0x08E&&o<=0x094)||(o>=0x0E0&&o<=0x0FE)||(o>=0x100&&o<=0x10A)||(o>=0x110&&o<=0x11A)||(o>=0x120&&o<=0x17E)||o==0x096; }
+ am_status_t am_chipset_custom_write_offset(am_chipset_t *chipset, uint16_t offset,
+                                            uint16_t value)
+ {
+@@ -2959,6 +2965,7 @@ am_status_t am_chipset_custom_write_offset(am_chipset_t *chipset, uint16_t offse
+      * are locals here - so the status carries no information and the
+      * class it wrote is the whole answer. */
+     (void)am_chipset_custom_decode(offset, &select, &cls);
++    if (g_dbg_f && g_dbg_timing && !(g_dbg_field & 0x80000000u) && dbg_want(offset)) fprintf(g_dbg_f, "W %u %u %u %s %03X %04X\n", g_dbg_field, (unsigned)g_dbg_timing->vpos, (unsigned)g_dbg_timing->hpos, g_dbg_cop?"cop":"cpu", (unsigned)offset, (unsigned)value);
+     switch (cls) {
+     case AM_CHIPSET_CUSTOM_CLASS_WRITE:
+         return am_chipset_custom_write(chipset, select, value);
+@@ -4420,7 +4427,7 @@ static void cop_execute(am_chipset_t *chipset, const struct am_timing *timing)
+             return;
+         }
+         chipset->cop_state = (uint8_t)AM_CHIPSET_COP_FETCH1;
+-        (void)am_chipset_custom_write_offset(chipset, offset, chipset->cop_ir2);
++        g_dbg_cop = 1; (void)am_chipset_custom_write_offset(chipset, offset, chipset->cop_ir2); g_dbg_cop = 0;
+         return;
+     }
+     if ((chipset->cop_ir2 & 0x0001u) == 0u) {
+diff --git a/src/machine/am_denise.c b/src/machine/am_denise.c
+index 585321b5..e5869806 100644
+--- a/src/machine/am_denise.c
++++ b/src/machine/am_denise.c
+@@ -1503,6 +1503,12 @@ static void den_emit(am_denise_t *den, uint16_t merged, uint8_t code,
+  * current one. Passing the two scalars is what makes "replay clock
+  * hpos0 + k of line vpos" expressible at all.
+  */
++
++/* RESEARCH ONLY (R-CAPRI-LINE scratch clone) */
++#include <stdio.h>
++extern FILE *g_dbg_f; extern unsigned g_dbg_field; extern int g_dbg_den_n; extern unsigned g_dbg_den_f[16], g_dbg_den_v[16];
++int g_dbg_den_n = 0; unsigned g_dbg_den_f[16], g_dbg_den_v[16];
++static int dbg_den_want(unsigned vpos){ int i; for(i=0;i<g_dbg_den_n;i++) if(g_dbg_den_f[i]==g_dbg_field && g_dbg_den_v[i]==vpos) return 1; return 0; }
+ static void den_tick(am_denise_t *den, unsigned hpos, unsigned vpos)
+ {
+     int hires = (den->bplcon0 & AM_CHIPSET_BPLCON0_HIRES) != 0u;
+@@ -1638,6 +1644,7 @@ static void den_tick(am_denise_t *den, unsigned hpos, unsigned vpos)
+          * one sentence of the manual this model overrides.
+          */
+         den_emit(den, merged, code, present, rgb);
++        if (g_dbg_f && hpos >= 150u && hpos <= 215u && dbg_den_want(vpos)) fprintf(g_dbg_f, "D %u %u %u %u x=%u p=%u win=%d hs=%u he=%u b=%02X code=%02X spr=%02X rgb=%03X out=%03X con0=%04X con1=%04X diw=%04X/%04X\n", g_dbg_field, vpos, hpos, q, hpos*4u+q, (unsigned)p, in_window, (unsigned)hstart, (unsigned)hstop, (unsigned)b, (unsigned)code, (unsigned)present, (unsigned)rgb, (unsigned)merged, (unsigned)den->bplcon0, (unsigned)den->bplcon1, (unsigned)den->diwstrt, (unsigned)den->diwstop);
+     }
+ 
+     /*
+diff --git a/tools/refexport/refexport.c b/tools/refexport/refexport.c
+index 6800da7c..6f2537fb 100644
+--- a/tools/refexport/refexport.c
++++ b/tools/refexport/refexport.c
+@@ -441,6 +441,9 @@ int rx_run(const rx_options_t *opt, FILE *out, FILE *log)
+ #ifdef RX_CORES
+     if (rx_cores_start_default(&s->m, log ? log : stderr) != 0) { RX_DETACH(); return 3; }   /* R0541: after present_start (a cores machine is logged) */
+ #endif
++    { extern const struct am_timing *g_dbg_timing; extern FILE *g_dbg_f; extern int g_dbg_den_n; extern unsigned g_dbg_den_f[16], g_dbg_den_v[16]; const char *e = getenv("DBG_OUT"); const char *d = getenv("DBG_DEN");
++      g_dbg_timing = &s->m.timing; if (e) g_dbg_f = fopen(e, "w");
++      while (d && *d && g_dbg_den_n < 16) { unsigned f, v; int n; if (sscanf(d, "%u:%u%n", &f, &v, &n) != 2) break; g_dbg_den_f[g_dbg_den_n] = f; g_dbg_den_v[g_dbg_den_n] = v; g_dbg_den_n++; d += n; if (*d == ',') d++; } }
+     if (opt->rows_path) { s->rows_f = fopen(opt->rows_path, "wb"); if (s->rows_f) fwrite("AMROWS1\0", 1, 8, s->rows_f); }
+ #ifndef RX_NEW_MACHINE
+     if (opt->barriers_path || opt->barrier_groups) { if (log) fprintf(log, "barriers: only the new-machine exporter (refexport_new) writes them\n"); return 2; }
+@@ -463,6 +466,7 @@ int rx_run(const rx_options_t *opt, FILE *out, FILE *log)
+ #endif
+ 
+     while (s->field < opt->fields) {
++        { extern unsigned g_dbg_field; extern FILE *g_dbg_f; static unsigned lo = 0, hi = 0; static int init = 0; if (!init) { const char *r = getenv("DBG_RANGE"); if (r) sscanf(r, "%u:%u", &lo, &hi); init = 1; } g_dbg_field = s->field; (void)g_dbg_f; if (s->field < lo || s->field > hi) g_dbg_field = s->field | 0x80000000u; }
+         /* events due at or before this point of the field */
+         while (next_ev < nev && events[next_ev].frame == s->field && events[next_ev].line <= s->m.timing.vpos) {
+             int r = apply_event(s, &events[next_ev], log);
