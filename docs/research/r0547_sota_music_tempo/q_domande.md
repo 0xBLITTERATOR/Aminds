@@ -20,3 +20,12 @@ Le domande servono solo a misurare meglio; nessuna blocca niente.
 - 2026-10-31, parole sue: "voglio che aminda abbia questo comportamento che mi sembra verosimile" (il comportamento del video: la musica finisce con la ballerina).
 - 2026-10-31, parole sue: "i titoli su fondo bianco companioni qualche attimo dopo sempre a 4:07 come da screen allegato". La pagina finale del video dice "SKID ROW DEBUGGED IT.. How could this demo win???? Lame programming and useless trackloader": è la versione rifatta da Skid Row (caricatore sostituito). **Il nostro ADF (sha256 della riga di R0547) mostra la stessa pagina** (rendering sull'host, campo 12.850, sessione 2026-10-31): il video e Aminds girano la stessa versione, quindi il confronto è tra lo stesso disco.
 - 2026-10-31, parole sue: "2. la musica parte a 0:43 secondi". Nel video la musica dura quindi 4:07 − 0:43 = 204 s (±1 s, letture al secondo): uguale ai 204,3 s della nostra macchina (il ritmo della CIA è giusto). Dalla partenza della musica alla pagina finale il video fa 204 s ±1; il Reference 207,4 s; la regola 1 di R0507 204,3 s.
+- 2026-10-31, parole sue: "1. il video parte già con lo schermo tutto bianco e a 00:01 (dopo un secondo) sono già vidibili parti dello sfondo nero". Sulla macchina (host, sessione): lo schermo è tutto bianco dal campo 106 e il bianco si rompe al campo 240, uguale con la regola 1 (scratch, `62c53946` + solo il frammento della regola 1). Preso il campo 240 come lo 0:00-0:01 del video (±1 s):
+
+| dal bianco che si rompe | video | Reference oggi | regola 1 |
+|---|---|---|---|
+| partenza della musica | 42-43 s | 42,8 s | 41,8 s |
+| pagina finale | 246-248 s | **250,6 s** | **246,5 s** |
+| durata della musica | 204 s ±1 | 204,3 s | 204,3 s |
+
+  La partenza della musica non distingue (1 s, dentro la lettura al secondo); la pagina finale sì: il video sta con la regola 1 e non con il Reference, di 3-4 s. Il video resta di provenienza non letta (macchina vera o emulatore), quindi è un indizio, non una fonte primaria.
