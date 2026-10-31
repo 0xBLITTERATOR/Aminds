@@ -33,8 +33,15 @@ extern fc_shared_t g_flip_shared;      /* 128-aligned: the cells */
  *   mode     O2, printed in the status block (`mode=O2`); F3's fanc bound in O2: printed, not bounded
  *   N_max    5 (am_fb_rpi4.h: step 0 echoed y = 2,560 as 2,048; offsets up to 2,048 honoured)
  * m, the health period, fstall's threshold, the teardown wait and the window are fixed by the ADR (D4.5, D11, D7.1) and never set by the session.
- * A number changed after a capture of sitting (b) exists is a finding, not an edit. */
-#define AM_FC_PHASE_US      (-4907)    /* phi, microseconds (signed): A-1 (O2) */
+ * A number changed after a capture of sitting (b) exists is a finding, not an edit.
+ *
+ * ADR-0084 ANNOTATION A-2 (2026-10-31, Gate 3 part C; "set by the session by the rules of D11, Q7 (a)"; run sheet (b2) puts them before Francesco,
+ * who may veto them before booting): the calibration REPEATED on the new firmware (2026-10-17, start4.elf sha256 560ead37..., capture
+ * logs/r0546_f2_cal.log sha256 8ec4546e..., docs/gate4_restart_evidence/photos.csv): O2 again (X = steps 8-9), no stop; A-1's numbers were
+ * suspended for the new firmware (docs/gate4_sd_restart.md section 4). Only phi moves:
+ *   phi      O2: -3,000 - J = -3,000 - 3,112 = -6,112 us (J = 0 + frt max 3,112 us; s_max 3,112 us, L_max = ceil(6,224 / 1,000) = 7, reading only)
+ *   H_guard  2 x hrt max = 2 x 14 us: 1 ms (unchanged);  L_late, n_1, mode, N_max unchanged */
+#define AM_FC_PHASE_US      (-6112)    /* phi, microseconds (signed): A-2 (O2, the new firmware); A-1's was -4,907 */
 #define AM_FC_MARGIN_US     1000u      /* m: the hold is t_reply + 2P + m (D4.5; fixed, not A-1's) */
 #define AM_FC_HEALTH_MS     1000u      /* the health period (D3.6, D11; fixed) */
 #define AM_FC_N1            100u       /* n_1: re-anchors at n_1, 4 n_1, 12 n_1, every 12 n_1 fields (D5.3; A-1, O2) */

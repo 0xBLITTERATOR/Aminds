@@ -29,6 +29,8 @@
 #   --selftest and tests/check_cores_board_structure.sh and its --selftest. The sizes and sha256 of every kernel8.img and ELF go to
 #   <out-dir>/build-r0546-tables/bench_images_r0546.txt (R0543's row form, which speedup_reading.py --images quotes; git-ignored there, a copy is committed
 #   as tests/target/bench_images_r0546.txt for the run sheet).
+#   [Gate 3 part C, 2026-10-31: on F, G and M the numbers read back from the ELF are annotation A-2's (phi -6,112 us; A-1's absent), and on F the
+#   publication's clean holds no wait-hook call while am_fb_rpi4_init's keeps one (the level-1 fix of finding B1-HANG, "correzione D9").]
 # Usage:  bash build_flip_images.sh <commit> [out-dir]      (out-dir defaults to the repository root, where build-*/ is ignored); exit non-zero on a FAIL
 set -u
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -107,6 +109,34 @@ tokens() {   # tokens <arm> <dir> <name> <disk> <witness-grep> <present> <absent
     [ "${ok}" -eq 1 ] && echo "  [PASS] ${k} ${dd}: configure '${wit//[_|]/ }'; banner holds ${pres// /, }; none of ${abs// /, }; disk=${disk}; name ${n}; built under -Wall -Wextra -Werror" \
                       || { echo "  [FAIL] ${k} ${dd}:${why}"; FAIL=1; }
 }
+readback() {   # readback <arm> <dir> <cut 0|1> - [Gate 3 part C, 2026-10-31] read back from the linked ELF: the numbers core 2 is handed are
+    # annotation A-2's (phi -6,112 us materialised as 0x17e0 or 0xe820; A-1's 0x132b / 0xecd5 and H_guard 12,000's 0x2ee0 absent); with the cut,
+    # THE PUBLICATION'S CLEAN: am_fb_rpi4_fc_publish_closing holds the dc cvac loop and no register branch (no wait-hook call, the level-1 fix of
+    # finding B1-HANG, "correzione D9"), while am_fb_rpi4_init's clean keeps its hook (a register branch), as the lottery's X check read it
+    local k="$1" dd="$2" cut="$3" elf="${OUT}/$2/aminds_rpi4_boot.elf"
+    "${TCBIN}/aarch64-none-elf-objdump" -d --no-show-raw-insn "${elf}" > "${OUT}/${dd}.dis.log" 2>/dev/null
+    if python3 -I -B - "${OUT}/${dd}.dis.log" "${cut}" > "${OUT}/${dd}.rb.log" 2>&1 <<'PY'
+import re, sys
+dis = open(sys.argv[1], encoding="utf-8", errors="replace").read(); cut = sys.argv[2] == "1"
+def n(h): return len(re.findall(r"\bmov[kn]?\s+[wx]\d+, #0x%s\b" % h, dis))
+def body(name):
+    m = re.search(r"^[0-9a-f]+ <(%s(?:\.[a-z]+\.\d+)*)>:\n(.*?)(?:\n\n|\Z)" % re.escape(name), dis, re.M | re.S)
+    return (m.group(1), m.group(2)) if m else (None, "")
+ok, out = True, []
+a2, a1, hg = n("17e0") + n("e820"), n("132b") + n("ecd5"), n("2ee0")
+if a2 == 0 or a1 or hg: ok = False
+out.append("A-2's phi -6,112 materialised %d time(s) (0x17e0/0xe820), A-1's -4,907 %d (0x132b/0xecd5), 0x2ee0 (12,000) %d" % (a2, a1, hg))
+if cut:
+    pn, pb = body("am_fb_rpi4_fc_publish_closing"); inn, ib = body("am_fb_rpi4_init")
+    ndc, nrb = len(re.findall(r"\tdc\tcvac,", pb)), len(re.findall(r"\t(blr|br)\t", pb))
+    ihk = len(re.findall(r"\tblr\t", ib))
+    if pn is None or ndc < 1 or nrb != 0 or inn is None or ihk < 1: ok = False
+    out.append("the publication %s: %d dc cvac, %d register branch(es) (want 0: no wait hook); am_fb_rpi4_init: %d register branch(es) (its hook kept)" % (pn, ndc, nrb, ihk))
+print("; ".join(out)); sys.exit(0 if ok else 1)
+PY
+    then echo "  [PASS] ${k} ${dd}: read back - $(cat "${OUT}/${dd}.rb.log")"
+    else echo "  [FAIL] ${k} ${dd}: read back - $(cat "${OUT}/${dd}.rb.log")"; FAIL=1; fi
+}
 NOTF="flip-core=on flip-cut=on flip-cal=on"
 # ---- cal
 if [ "${ARMS#* cal }" != "${ARMS}" ] && build "${T}" build-r0546-cal r0546-bench-c -DAMINDS_FLIP_CORE=ON -DAMINDS_FLIP_CAL=ON -DAMINDS_SMP=ON; then
@@ -124,6 +154,7 @@ if [ "${ARMS#* F }" != "${ARMS}" ]; then
         if build "${T}" "build-r0546-f-${tk}" r0546-bench-f "-DAMINDS_KICKSTART_ROM=${ROM}" "-DAMINDS_DISK_IMAGE=${disk}" -DAMINDS_FLIP_CORE=ON -DAMINDS_FLIP_CUT=ON -DAMINDS_VSYNC_PROBE=OFF -DAMINDS_VSYNC_ALIGN=OFF; then
             tokens F "build-r0546-f-${tk}" r0546-bench-f "${disk}" "R0546_flip:_ON,_cut:_ON,_cal:_OFF|R0542_cores:_ON" "smp=on smp-cores=on flip-core=on flip-cut=on" "flip-cal=on cores-k=on cores-fw=on board-hash=on cores-depth="
             scan F "build-r0546-f-${tk}" "${T}" 1 1
+            readback F "build-r0546-f-${tk}" 1
             row F "build-r0546-f-${tk}" r0546-bench-f "${disk}"
         fi
     done
@@ -131,11 +162,13 @@ fi
 if [ "${ARMS#* G }" != "${ARMS}" ] && build "${T}" build-r0546-g-sota r0546-bench-g "-DAMINDS_KICKSTART_ROM=${ROM}" "-DAMINDS_DISK_IMAGE=${SOTA}" -DAMINDS_FLIP_CORE=ON -DAMINDS_FLIP_CUT=OFF -DAMINDS_VSYNC_PROBE=OFF -DAMINDS_VSYNC_ALIGN=OFF; then
     tokens G build-r0546-g-sota r0546-bench-g "${SOTA}" "R0546_flip:_ON,_cut:_OFF,_cal:_OFF|R0542_cores:_ON" "smp=on smp-cores=on flip-core=on" "flip-cut=on flip-cal=on cores-k=on cores-fw=on board-hash=on cores-depth="
     scan G build-r0546-g-sota "${T}" 1 1
+    readback G build-r0546-g-sota 0
     row G build-r0546-g-sota r0546-bench-g "${SOTA}"
 fi
 if [ "${ARMS#* M }" != "${ARMS}" ] && build "${T}" build-r0546-m-sota r0546-bench-m "-DAMINDS_KICKSTART_ROM=${ROM}" "-DAMINDS_DISK_IMAGE=${SOTA}" -DAMINDS_FLIP_CORE=ON -DAMINDS_FLIP_CUT=OFF; then
     tokens M build-r0546-m-sota r0546-bench-m "${SOTA}" "R0546_flip:_ON,_cut:_OFF,_cal:_OFF" "smp=on smp-cores=on flip-core=on" "flip-cut=on flip-cal=on cores-k=on cores-fw=on board-hash=on"
     scan M build-r0546-m-sota "${T}" 1 1
+    readback M build-r0546-m-sota 0
     echo "  [NOTE] M: built after annotation A-1, this is NOT the image sat at (a) (66d4240f's r0546-bench-m, sha256 bd164895...): its phi and H_guard are A-1's"
     row M build-r0546-m-sota r0546-bench-m "${SOTA}"
 fi
