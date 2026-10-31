@@ -206,3 +206,22 @@ The kernel8.img sizes run from 933,076 to 933,136 bytes (pad C is inside `.data`
 
 - `docs/run_sheet_lottery.md`, in Italian, for Francesco: the card as it is (the 6 October firmware, `config.txt` from `main`, no `armstub*.bin`, a COPY of *State of the Art*); each boot to t = 100 or until no status line for 15 s; the captures `r0546_lu00_sota.log` … `r0546_lu15_sota.log`, then `r0546_lx00_sota.log` … `r0546_lx15_sota.log`; **arm U first, all 16, then arm X**; sessions of 8 boots allowed; a stop is recorded with its t and he moves on; the table of every kernel's path, bytes and sha256 with the sha256 check on the card stressed (32 nearly identical files); a checklist to tick.
 - **The reading:** `python3 -I -B releases/R0546_Flip_Core/tests/host/lottery_reading.py --dir /home/francesco/projects/Aminds/logs` and `bash releases/R0546_Flip_Core/tests/host/lottery_reading_2.sh --dir /home/francesco/projects/Aminds/logs`, side by side; their outputs must be byte-identical. `lottery_reading.py --selftest` runs 19 synthetic cases and the declared table through both readers.
+
+## Reading, 2026-10-31 (Sonnet-class session reading; nothing judged beyond the declared rule)
+
+**His words, verbatim:**
+- arm U: "u00 bloccato a t=75s / u01 bloccato a t=75s / U02 bloccato a t=75s / u03 bloccato a t=75s / u04 bloccato a t=75sù / u05 bloccato a t=75s / u06 bloccato a t=75s / U07 bloccato a t=75s"
+- arm X: "da x00 a x07 sono arrivato a t=100s senza alcun blocco, trovi i log dove indicato"
+
+**Captures.** Both readers give byte-identical counts (`gate4_lottery_evidence/reading_2026-10-31_{py,pl}.out`; capture hashes in `captures_2026-10-31.sha256`):
+- **Arm U:** u01-u10 STOPPED after t=75 (10 valid). u09 is counted as stopped; its capture ends at t=30, and whether he cut it short is asked.
+- **u00:** INVALID for the reader, because the capture holds two boots: u00's, then the start of u01's, after the capture was left open. Read by eye, u00's boot stops after t=75 like F.
+- **Arm X:** x00-x07 REACHED t=100, with no FATAL and no WARNING.
+
+**Change to the declared plan.** The plan was 16 + 16 placements. After U stopped at every placement, the session proposed reducing arm X to 8 placements and dropping u11-u15. Francesco ran x00-x07, which is taken as acceptance; it is recorded here as a change made after seeing data. The declared rule's condition (U >= 2 stops and X = 0) is met. The reader prints PENDING only because it requires all 32 captures.
+
+**Arithmetic.**
+- Conditional on the 18 valid placements (10 U stops, 0 of 8 X stops), the exact one-sided Fisher probability that X is clean by chance if the change did nothing is 1/C(18,8) = 1/43,758 ≈ 2.3e-5.
+- The readers' own figure, which conditions on 32 placements, is 77/620,310 ≈ 1.2e-4.
+
+**Conclusion.** The hang is not placement-sensitive: every U placement stops at t=75. D9's change removes it at every placement tried. The mechanism is the wait-hook call made from inside the publication's clean. The exact failing access inside the hook is still unnamed (Addendum 4).
