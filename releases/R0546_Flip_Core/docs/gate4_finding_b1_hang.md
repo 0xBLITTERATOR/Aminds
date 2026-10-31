@@ -741,3 +741,27 @@ Then come **labelled probes**: core 3 prints a label, then reads `PWM_STA`, `PWM
 ### D7. State and the next step
 
 The hang is localised to `hal_wait_cb` called from the publication's clean (D7's crumbs plus D9's pass). The instruction is not yet named. **Next: D10, one boot, his decision; then the fix of D4 and a confirmation sitting** (D10 rebuilt with the fix to t = 260 on *State of the Art*, then the restarted sitting (b) on the three titles). Two sittings at least.
+
+---
+
+## Addendum 5 (2026-10-31): the closure path - cause located, level-1 fix applied, the failing access unnamed (the level-2 release's residue)
+
+**Model:** Opus 5.5 (`claude-opus-5-5`), Gate 3 part C, assigned by the orchestrating session under Q10 (Gates 2 and 3 on Opus): no deviation for this step. The board was not touched.
+
+**His decisions, as received (2026-10-31):**
+- **"u09 si l'ho interrotta io"** - recorded in `gate4_lottery.md` ("The u09 question, closed"); it changes no outcome.
+- **"R0546: correzione D9; poi release per il livello 2"** - put to him as: R0546 adopts **level 1**, D9's change (no wait hook in the publication's clean, `am_fb_rpi4_fc_publish_closing`, only; every other caller keeps the hook); **a separate later release takes level 2** (no audio hook inside any framebuffer clean, in every image including the shipped one, with an audio measurement sitting); the level-1 change needs an annotation of ADR-0056's "every wait feeds the FIFO" rule (D7), which his words approve.
+
+**E1. The cause, located.** Core 0 stops inside the wait hook (`hal_wait_cb`: the audio producer, then the UART receive drain) called from the publication's buffer clean, in the images with the cut at the marker, at field ≈ 3,876 (machine t ≈ 77 s) on *State of the Art*:
+- D7's watchdog dump put core 0 inside `am_fb_rpi4_fc_publish_closing`, in the clean or one of its 20 hook calls (Addendum 3 C1-C2);
+- D9, the same kernel with no hook in that clean, ran to t = 255 s (Addendum 4 D1);
+- the layout lottery (`gate4_lottery.md`) stopped the unfixed kernel at t = 75 s in every placement of its U arm that ran (u00-u10; u09 counted or not, by his word) and never stopped the kernel with D9's change at eight placements (X); Fisher's one-sided probability of that by chance, if the change did nothing, is 1/24,310 (u09 excluded) or 1/43,758 (counted). So the stop is not a code-placement accident: it needs the hook called from that clean.
+
+**E2. The fix, applied (Gate 3 part C, `docs/gate3_part_c.md`).** `src/hal/rpi4/am_fb_rpi4.c`, commit `cccd1de1`: under `AM_CORES_FLIP_CUT` the publication cleans each closing buffer with `fb_clean_lines_nohook` (D9's loop without the hook); every other clean and wait keeps the hook; images without the cut keep their source view, and every flip-off image is byte-identical to the base (the OFF identity, 17 rows). ADR-0056 D7 is annotated where it lives; ADR-0084 carries the note of 2026-10-31 and annotation A-2 (the new firmware's numbers, commit `8ca283b1`). The product image F built with the fix and A-1's numbers is the lottery's X00 kernel byte for byte except its 13-character name (`docs/gate3_part_c.md`): the code that ran clean at eight placements is the code shipped to sitting (b2).
+
+**E3. What remains open, honestly.**
+- **The failing access is not named.** No software defect on the hook path was found (Addendum 4 D2): no unbounded loop, no clobbered callee-saved register, no stack overrun, no re-entrancy. What remains is a memory or MMIO access, or a cache operation, that does not complete when the producer runs inside that clean (Addendum 4 D2's list). D10 and D10r, built to name it, ran to the end: their crumbs moved the code (`7cf60a13`).
+- **Level 1 removes one call site, not the mechanism.** The same hook runs inside other long waits in every image, the shipped R0543 image's flip clean included; none has stopped in the boots recorded (Addendum 4 D5). If the access can hang in a producer state reached elsewhere, a future change of layout or timing could expose another call site.
+- **Both belong to the level-2 release**, which his words name: no audio hook inside any framebuffer clean in every image, with an audio measurement sitting. The kernels that reproduce the stop are kept reproducible: F (`14cceab0`), D1-D7, D9, DA, DR and the lottery's U and X kernels (`2adf46ba` and before), byte for byte as their records list them. From part C on, the same options built from this tree carry the fix (the macro `AM_CORES_FLIP_DIAG_NOHOOK` changes nothing any more); the diagnostic options stay in the tree, OFF and refused by default, until the freeze removes them.
+
+**E4. State.** Finding B1-HANG is **closed for R0546 by the level-1 fix**, pending its confirmation by the repeated sitting (b) (`docs/run_sheet_b2.md`), which is Francesco's alone. A stop of the same kind at sitting (b2) would reopen it (D12.4 row 1: a hang is a STOP with a finding).

@@ -225,3 +225,15 @@ The kernel8.img sizes run from 933,076 to 933,136 bytes (pad C is inside `.data`
 - The readers' own figure, which conditions on 32 placements, is 77/620,310 ≈ 1.2e-4.
 
 **Conclusion.** The hang is not placement-sensitive: every U placement stops at t=75. D9's change removes it at every placement tried. The mechanism is the wait-hook call made from inside the publication's clean. The exact failing access inside the hook is still unnamed (Addendum 4).
+
+## The u09 question, closed (2026-10-31, Gate 3 part C; Opus 5.5)
+
+**His words, verbatim:** **"u09 si l'ho interrotta io"** (2026-10-31), in answer to the question the reading above left open ("whether he cut it short"). The orchestrating session's instruction: it closes the u09 question.
+
+**What the capture says, read again for this record** (`logs/r0546_lu09_sota.log`, sha256 `eecbbb6df8b47547c71b5bbc8127a955d40f56739432a65cc7d2a5972701ef65`, the same as in `gate4_lottery_evidence/captures_2026-10-31.sha256`, so the file is the one read): one boot, banner `r0546-lot-u09`, fifteen status lines **t = 5 to t = 75**, the last complete (`temp_mC=51572`), nothing after it, no FATAL or WARNING, `late=3` and `fill_min` 1,831 at t = 75 as in u01-u08 and u10. Both readers printed `ok(r0546-lot-u09) STOPPED after t=75` (`gate4_lottery_evidence/reading_2026-10-31_py.out`, line 12). **The reading's sentence "its capture ends at t=30" is wrong**: no capture of the lottery ends at t = 30 (u00's second boot ends at t = 10; every other U capture at t = 75). It is a recording error of the 2026-10-31 reading, recorded here and not silently corrected; the sentence above is left as written.
+
+**How u09 is counted from now on.** His word says he interrupted u09; the capture shows the same stop at t = 75 as its neighbours, and an interruption after a stop at t = 75 (he powers off every boot after the last line) cannot be told from a stop. **u09 is taken out of the count, the conservative reading, and nothing depends on the choice:**
+- **u09 excluded:** U has 9 valid stops at t = 75 (u01-u08, u10) and u00's stop by eye; X 0 of 8. The declared condition (u >= 2 and x = 0) holds. Fisher's exact one-sided probability that X is clean by chance if the change did nothing, conditional on the 17 valid placements: **1/C(17,8) = 1/24,310, about 4.1e-5**.
+- **u09 counted** (the readers' count): 10 and 0 of 8, **1/C(18,8) = 1/43,758, about 2.3e-5**, as above.
+
+The conclusion of the reading stands in both: the stop does not depend on the code placement, and D9's change removes it at every placement tried. **If his words meant something else** (for instance that he powered u09 off after it froze, as every boot ends), the count is the readers' and the figure the second; the session does not map his words, and asking him would change no outcome.

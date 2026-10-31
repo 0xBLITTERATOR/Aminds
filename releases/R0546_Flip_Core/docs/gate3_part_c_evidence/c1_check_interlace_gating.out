@@ -1,0 +1,10 @@
+  [PASS] main.c spells the gate 'if (!lace || lof)' exactly once outside ks_cut (gov_present_gated)
+  [PASS] R0546: ks_cut (under #ifdef AM_CORES_FLIP_CUT) spells the same gate once and hands the sink the field once, before the gate
+  [PASS] the host test's truth table uses the same predicate
+  [PASS] the governor hands the sink the field BEFORE the gate (set_field once, in gov_present_gated)
+  [PASS] the flip sits inside gov_present_gated
+  [PASS] the elastic controller runs in gov_present_and_track, outside the gate
+  [PASS] fb_on_line tests the field state once per line
+  [PASS] fb->lace is read/written at exactly three sites (init, set_field, the per-line test)
+  [PASS] fb->field_parity likewise (init, set_field, the row rule)
+check_interlace_gating: PASS

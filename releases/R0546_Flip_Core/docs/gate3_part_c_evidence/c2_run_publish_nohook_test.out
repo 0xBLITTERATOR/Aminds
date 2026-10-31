@@ -1,0 +1,7 @@
+=== R0546 run_publish_nohook_test.sh: the publication's clean and the wait hook, by behaviour (part C) ===
+  [PASS] CUT: the publication of one 512 x 2,560-byte buffer called the wait hook 0 time(s) (expected 0)
+  [PASS] CUT: buffer 1 published (head 1, slot 0 = 1, the closing list empty)
+  [PASS] NOCUT: the publication of one 512 x 2,560-byte buffer called the wait hook 20 time(s) (expected 20)
+  [PASS] NOCUT: buffer 1 published (head 1, slot 0 = 1, the closing list empty)
+  [PASS] mutant 'the publication's clean calls fb_clean_lines in the cut build' KILLED: [FAIL] CUT: the publication of one 512 x 2,560-byte buffer called the wait hook 20 time(s) (expected 0)
+run_publish_nohook_test: ALL PASS

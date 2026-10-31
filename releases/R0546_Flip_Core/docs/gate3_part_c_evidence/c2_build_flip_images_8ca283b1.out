@@ -1,0 +1,100 @@
+hint: Using 'master' as the name for the initial branch. This default branch name
+hint: is subject to change. To configure the initial branch name to use in all
+hint: of your new repositories, which will suppress this warning, call:
+hint:
+hint: 	git config --global init.defaultBranch <name>
+hint:
+hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+hint: 'development'. The just-created branch can be renamed via this command:
+hint:
+hint: 	git branch -m <name>
+=== R0546 build_flip_images.sh: arms cal F G S X H from 8ca283b12178 (clean clones outside every work tree; S from 6c5b1c340c5b; H's base 62c539464045); build directories in /home/francesco/projects/r0546-gate3-wt/build-r0546-b2 ===
+  [PASS] the machine diff: git diff 62c53946 8ca283b12178 -- src/machine include reference third_party tools is empty
+  [PASS] the src/hal files changed since 62c53946 (22) are all in the declared list
+  [PASS] cal build-r0546-cal: configure 'R0546 flip: ON, cut: OFF, cal: ON'; banner holds smp=on, flip-core=on, flip-cal=on; none of flip-cut=on, smp-cores=on, cores-k=on, cores-fw=on, board-hash=on; disk=Wb13_1.adf; name r0546-bench-c; built under -Wall -Wextra -Werror
+  [PASS] cal build-r0546-cal: tools/check_rpi4_boot_image.sh (41 PASS; .bss is 2692128 bytes (g_machine 1486032; bound [1486032, 8388608))
+  [PASS] cal build-r0546-cal: check_flip_worker.sh F1-F10 (static chain from smp_flip_worker_main is 688 bytes; census: census (image kind cal): empty)
+  [PASS] cal build-r0546-cal: check_flip_worker.sh --selftest (25 mutants, each failing its rule alone; the identity case passes)
+  [NOTE] cal: kernel8.img sha256 8b1a25e2b54b67aa... is not the image sat (87f1d3c43de095cb..., 66d4240f): annotation A-1 left the calibration's values as sat (B1 built it byte for byte), and from B2 the shared driver's cut and mix fields are compiled into it too - unreachable there (no on_frame, fc_on never set). Not a sitting image any more; the image sat is rebuilt from 66d4240f
+  [PASS] F build-r0546-f-sota: configure 'R0546 flip: ON, cut: ON, cal: OFF R0542 cores: ON'; banner holds smp=on, smp-cores=on, flip-core=on, flip-cut=on; none of flip-cal=on, cores-k=on, cores-fw=on, board-hash=on, cores-depth=; disk=State of the Art (Spaceballs).adf; name r0546-bench-f; built under -Wall -Wextra -Werror
+  [PASS] F build-r0546-f-sota: tools/check_rpi4_boot_image.sh (41 PASS; .bss is 9081640 bytes (g_machine 5060736; bound [5060736, 11963312))
+  [PASS] F build-r0546-f-sota: check_flip_worker.sh F1-F10 (static chain from smp_flip_worker_main is 688 bytes; census: census (image kind cores): am_lock_take ldaxr x1, am_lock_take stxr x1, am_lock_try ldaxr )
+  [PASS] F build-r0546-f-sota: check_flip_worker.sh --selftest (25 mutants, each failing its rule alone; the identity case passes)
+  [PASS] F build-r0546-f-sota: check_den_worker.sh (kind C), unchanged (9 rules)
+  [PASS] F build-r0546-f-sota: check_den_worker.sh --selftest (18 mutants killed, each by its rule alone)
+  [PASS] F build-r0546-f-sota: check_cores_board_structure.sh (10 rules)
+  [PASS] F build-r0546-f-sota: check_cores_board_structure.sh --selftest (16 mutants killed)
+  [PASS] F build-r0546-f-sota: read back - A-2's phi -6,112 materialised 3 time(s) (0x17e0/0xe820), A-1's -4,907 0 (0x132b/0xecd5), 0x2ee0 (12,000) 0; the publication am_fb_rpi4_fc_publish_closing.constprop.0: 1 dc cvac, 0 register branch(es) (want 0: no wait hook); am_fb_rpi4_init: 1 register branch(es) (its hook kept)
+  [PASS] F build-r0546-f-capricorn: configure 'R0546 flip: ON, cut: ON, cal: OFF R0542 cores: ON'; banner holds smp=on, smp-cores=on, flip-core=on, flip-cut=on; none of flip-cal=on, cores-k=on, cores-fw=on, board-hash=on, cores-depth=; disk=Capricorn One (Cydonia).adf; name r0546-bench-f; built under -Wall -Wextra -Werror
+  [PASS] F build-r0546-f-capricorn: tools/check_rpi4_boot_image.sh (41 PASS; .bss is 9081656 bytes (g_machine 5060736; bound [5060736, 11963312))
+  [PASS] F build-r0546-f-capricorn: check_flip_worker.sh F1-F10 (static chain from smp_flip_worker_main is 688 bytes; census: census (image kind cores): am_lock_take ldaxr x1, am_lock_take stxr x1, am_lock_try ldaxr )
+  [PASS] F build-r0546-f-capricorn: check_flip_worker.sh --selftest (25 mutants, each failing its rule alone; the identity case passes)
+  [PASS] F build-r0546-f-capricorn: check_den_worker.sh (kind C), unchanged (9 rules)
+  [PASS] F build-r0546-f-capricorn: check_den_worker.sh --selftest (18 mutants killed, each by its rule alone)
+  [PASS] F build-r0546-f-capricorn: check_cores_board_structure.sh (10 rules)
+  [PASS] F build-r0546-f-capricorn: check_cores_board_structure.sh --selftest (16 mutants killed)
+  [PASS] F build-r0546-f-capricorn: read back - A-2's phi -6,112 materialised 3 time(s) (0x17e0/0xe820), A-1's -4,907 0 (0x132b/0xecd5), 0x2ee0 (12,000) 0; the publication am_fb_rpi4_fc_publish_closing.constprop.0: 1 dc cvac, 0 register branch(es) (want 0: no wait hook); am_fb_rpi4_init: 1 register branch(es) (its hook kept)
+  [PASS] F build-r0546-f-wb13: configure 'R0546 flip: ON, cut: ON, cal: OFF R0542 cores: ON'; banner holds smp=on, smp-cores=on, flip-core=on, flip-cut=on; none of flip-cal=on, cores-k=on, cores-fw=on, board-hash=on, cores-depth=; disk=Wb13_1.adf; name r0546-bench-f; built under -Wall -Wextra -Werror
+  [PASS] F build-r0546-f-wb13: tools/check_rpi4_boot_image.sh (41 PASS; .bss is 9081688 bytes (g_machine 5060736; bound [5060736, 11963312))
+  [PASS] F build-r0546-f-wb13: check_flip_worker.sh F1-F10 (static chain from smp_flip_worker_main is 688 bytes; census: census (image kind cores): am_lock_take ldaxr x1, am_lock_take stxr x1, am_lock_try ldaxr )
+  [PASS] F build-r0546-f-wb13: check_flip_worker.sh --selftest (25 mutants, each failing its rule alone; the identity case passes)
+  [PASS] F build-r0546-f-wb13: check_den_worker.sh (kind C), unchanged (9 rules)
+  [PASS] F build-r0546-f-wb13: check_den_worker.sh --selftest (18 mutants killed, each by its rule alone)
+  [PASS] F build-r0546-f-wb13: check_cores_board_structure.sh (10 rules)
+  [PASS] F build-r0546-f-wb13: check_cores_board_structure.sh --selftest (16 mutants killed)
+  [PASS] F build-r0546-f-wb13: read back - A-2's phi -6,112 materialised 3 time(s) (0x17e0/0xe820), A-1's -4,907 0 (0x132b/0xecd5), 0x2ee0 (12,000) 0; the publication am_fb_rpi4_fc_publish_closing.constprop.0: 1 dc cvac, 0 register branch(es) (want 0: no wait hook); am_fb_rpi4_init: 1 register branch(es) (its hook kept)
+  [PASS] G build-r0546-g-sota: configure 'R0546 flip: ON, cut: OFF, cal: OFF R0542 cores: ON'; banner holds smp=on, smp-cores=on, flip-core=on; none of flip-cut=on, flip-cal=on, cores-k=on, cores-fw=on, board-hash=on, cores-depth=; disk=State of the Art (Spaceballs).adf; name r0546-bench-g; built under -Wall -Wextra -Werror
+  [PASS] G build-r0546-g-sota: tools/check_rpi4_boot_image.sh (41 PASS; .bss is 9081648 bytes (g_machine 5060736; bound [5060736, 11963312))
+  [PASS] G build-r0546-g-sota: check_flip_worker.sh F1-F10 (static chain from smp_flip_worker_main is 688 bytes; census: census (image kind cores): am_lock_take ldaxr x1, am_lock_take stxr x1, am_lock_try ldaxr )
+  [PASS] G build-r0546-g-sota: check_flip_worker.sh --selftest (25 mutants, each failing its rule alone; the identity case passes)
+  [PASS] G build-r0546-g-sota: check_den_worker.sh (kind C), unchanged (9 rules)
+  [PASS] G build-r0546-g-sota: check_den_worker.sh --selftest (18 mutants killed, each by its rule alone)
+  [PASS] G build-r0546-g-sota: check_cores_board_structure.sh (10 rules)
+  [PASS] G build-r0546-g-sota: check_cores_board_structure.sh --selftest (16 mutants killed)
+  [PASS] G build-r0546-g-sota: read back - A-2's phi -6,112 materialised 3 time(s) (0x17e0/0xe820), A-1's -4,907 0 (0x132b/0xecd5), 0x2ee0 (12,000) 0
+hint: Using 'master' as the name for the initial branch. This default branch name
+hint: is subject to change. To configure the initial branch name to use in all
+hint: of your new repositories, which will suppress this warning, call:
+hint:
+hint: 	git config --global init.defaultBranch <name>
+hint:
+hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+hint: 'development'. The just-created branch can be renamed via this command:
+hint:
+hint: 	git branch -m <name>
+  [PASS] S build-r0546-s-sota: configure 'R0542 cores: OFF'; banner holds smp=on; none of smp-cores=on, flip-core=on, flip-cut=on, flip-cal=on, cores-k=on, cores-fw=on, board-hash=on, cores-depth=; disk=State of the Art (Spaceballs).adf; name r0546-bench-s; built under -Wall -Wextra -Werror
+  [PASS] S build-r0546-s-sota: tools/check_rpi4_boot_image.sh (41 PASS; )
+  [PASS] S build-r0546-s-capricorn: configure 'R0542 cores: OFF'; banner holds smp=on; none of smp-cores=on, flip-core=on, flip-cut=on, flip-cal=on, cores-k=on, cores-fw=on, board-hash=on, cores-depth=; disk=Capricorn One (Cydonia).adf; name r0546-bench-s; built under -Wall -Wextra -Werror
+  [PASS] S build-r0546-s-capricorn: tools/check_rpi4_boot_image.sh (41 PASS; )
+  [PASS] S build-r0546-s-wb13: configure 'R0542 cores: OFF'; banner holds smp=on; none of smp-cores=on, flip-core=on, flip-cut=on, flip-cal=on, cores-k=on, cores-fw=on, board-hash=on, cores-depth=; disk=Wb13_1.adf; name r0546-bench-s; built under -Wall -Wextra -Werror
+  [PASS] S build-r0546-s-wb13: tools/check_rpi4_boot_image.sh (41 PASS; )
+  [PASS] X: this commit with -DAMINDS_SMP_CORES=OFF (build-r0546-x-sota) and R0543's S recipe at 6c5b1c34 (build-r0546-s-sota) give cmp-identical kernel8.img and ELF: the S arm is this tree with one flag
+hint: Using 'master' as the name for the initial branch. This default branch name
+hint: is subject to change. To configure the initial branch name to use in all
+hint: of your new repositories, which will suppress this warning, call:
+hint:
+hint: 	git config --global init.defaultBranch <name>
+hint:
+hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+hint: 'development'. The just-created branch can be renamed via this command:
+hint:
+hint: 	git branch -m <name>
+  --- H: R0544's build_hash_images.sh, unchanged (the base tree's text), at 62c539464045: the images of the two H boots and the comparison tools
+  [PASS] H: R0544's recipe at 62c539464045: 8 PASS lines, HASH IMAGES OK (log build-r0544-hash.log)
+  [PASS] H capricorn: H at 8ca283b12178 (flip core off) and R0544's H at 62c539464045, the same name r0544-bench-h and diskette, identities clean: kernel8.img and ELF cmp-identical after the 40-hex id is normalised (A-Q5 b)
+  [PASS] H wb13: H at 8ca283b12178 (flip core off) and R0544's H at 62c539464045, the same name r0544-bench-h and diskette, identities clean: kernel8.img and ELF cmp-identical after the 40-hex id is normalised (A-Q5 b)
+--- the images (also in /home/francesco/projects/r0546-gate3-wt/build-r0546-b2/build-r0546-tables/bench_images_r0546.txt)
+  # R0546 sitting images - F, G, X, cal (and H's identity build) from 8ca283b12178159c6d6b765192bb00b8a4e452a1; S from 6c5b1c340c5b3fb5eceea16b057f793d0a5a4aab (R0543's recipe); H boots from R0544's recipe at 62c539464045b701b1499b4ab0c6c9ef67e50bfe; built 2026-10-31T10:34:25Z
+  # arm directory image-name disk kernel8.img-bytes kernel8.img-sha256 elf-bytes elf-sha256
+  cal build-r0546-cal r0546-bench-c "(none)" 636892 8b1a25e2b54b67aa3d12bc80a434b32771f356b8d6a42d874c075c0a114515f7 777112 facb910e66949f6f130fa120a131e5bcbf339dd0a199e189bec87ab545896b3c
+  F build-r0546-f-sota r0546-bench-f "State of the Art (Spaceballs).adf" 933076 adc969dca5dd9404d705374051e3fc9f2c07b420c20a846a7bd51e87bb953d4f 1076320 fd6f67676c0a0bb5b4a722ca77b261d53680d51d7d3d79b848d5e85464e9677e
+  F build-r0546-f-capricorn r0546-bench-f "Capricorn One (Cydonia).adf" 933060 10a821b3697ee4cac21e00749844cb451eb7795d6dc79b375aa3570b909a15c8 1076304 f4b5a66bc18b129b5d03cf614a69279a501a166d9b56ea6dd88e0b1c58fd1946
+  F build-r0546-f-wb13 r0546-bench-f "Wb13_1.adf" 933028 5564ebd95517f447b117c139e699264527ec6ef5192eaec41c8999cabf21cb85 1076272 41b2f8588b75741f2869aab520c1f84e158433cafff9328150838e79f0ae0ca4
+  G build-r0546-g-sota r0546-bench-g "State of the Art (Spaceballs).adf" 933068 f1605adc1c3ef2fac4d33e407615eeff082fe7afbf0b6ee7b6fdc0f41b41eef3 1076184 98e88157f4c3c7ea1c9f963fe0f07f174b6760ac9b76d01d42e38adfe0cd647a
+  S build-r0546-s-sota r0546-bench-s "State of the Art (Spaceballs).adf" 913188 fc7da63a968b54069d55257d9538b97fb9edfd9646858cae1007bfddd083db6d 1054176 0b3cab148fd9ed7841142916babca3ac1966a1ccd526cde211e25cebf4010674
+  S build-r0546-s-capricorn r0546-bench-s "Capricorn One (Cydonia).adf" 913180 3da90bee416a0b10764b0a31ccd8379de61c7d80d00cf38d5ad5c4dd5242423c 1054168 5385b22668b329b9850e83901114942962faa385c2f120c2f4f65027be3edb66
+  S build-r0546-s-wb13 r0546-bench-s "Wb13_1.adf" 913140 9d6e494e612f68c0f81b49dc3f9525556b36f11b23c1e0b6b5283dac95ed5e51 1054128 9233bd870e5f0e5094cc093821f2aea586f1228a86645283d053f6b56c7d2027
+  H build-r0544-h-capricorn r0544-bench-h "Capricorn One (Cydonia).adf" 941928 77eecaf5953300301adb6d27a913729927fb876183c53a179de75525e957f08b 1085864 417bbde508adbe209350d6177d4cdf0a3b5204b5139dcb3a79db89b609ce3fe0
+  H build-r0544-h-wb13 r0544-bench-h "Wb13_1.adf" 941896 32443646899412bdc7749188b432dc6499e671f927a9c8854213253ca62c96f7 1085832 b1a51de618cb112edbd724c84d0abf4463796dfc80b5cf1ddd5be6ac6b7fdaac
+=== ALL CHECKS PASS ===
+rc=0

@@ -1,0 +1,18 @@
+  [PASS] selftest: the synthetic flip capture passes
+  [PASS] selftest: the synthetic flip-off capture passes
+  [PASS] selftest: a capture ending inside a status line (FG8) passes
+  [PASS] selftest: a WARNING flip-mbox ending the boot (FG6) passes
+  [PASS] selftest: a refused grant (flip: refused) passes
+  [PASS] selftest: mutant 'a missing field (hfail)' fails FG4
+  [PASS] selftest: mutant 'a reordered field (fdrop before cdrop)' fails FG4
+  [PASS] selftest: mutant 'a decreasing counter (fl)' fails FG3
+  [PASS] selftest: mutant 'a second block' fails FG1
+  [PASS] selftest: mutant 'cut disagreeing with the banner' fails FG4
+  [PASS] selftest: mutant 'a vs: token beside the block' fails FG1
+  [PASS] selftest: mutant 'a repeated WARNING flip-offset' fails FG7
+  [PASS] selftest: mutant 'a status line without the block' fails FG1
+  [PASS] selftest: mutant 'a grant line after started' fails FG5
+  [PASS] selftest: mutant 'phi changing' fails FG4
+  [PASS] selftest: mutant 'n outside {5, 6}' fails FG4
+  [PASS] selftest: mutant 'a flip block in a flip-off image' fails FG2
+check_flip_log_grammar selftest: every case as declared
