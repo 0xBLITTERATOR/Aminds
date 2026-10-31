@@ -2,6 +2,9 @@
 
 **Una seduta in attesa: R0546, la seduta (b) rifatta con la correzione — tre avvii F (giudichi tu il tearing), tre S di controllo, due H (l'Oracolo), uno G facoltativo; circa 45 minuti.** È anche l'accettazione del milestone *Components on Cores*. La prova su più disposizioni qui sotto è fatta (U bloccati tutti, X tutti in fondo). Il foglio è la copia di `releases/R0546_Flip_Core/docs/run_sheet_b2.md` del ramo `r0546-gate3` (commit `981f172e`).
 
+
+> **Dal 2026-10-31 (tua richiesta) i kernel per la scheda stanno tutti in una sola cartella, `/home/francesco/aminds-target-images/`**, con i nomi `kernel8-<release>-<avvio>-<kernel>-<titolo>.img` e un file `SHA256SUMS`; lì c'è solo la seduta in corso. Le build vecchie sono state cancellate: i percorsi nelle sezioni più in basso (sedute passate) non esistono più.
+
 ## R0546, seduta (b) rifatta
 
 **Che cos'è.** È la seduta (b) di R0546, **rifatta da capo con un kernel nuovo**. La prima volta (il 2026-10-16) il kernel nuovo si è **bloccato a `t=75`** al primo avvio, e la seduta si è fermata lì (un blocco è uno STOP e non si ripete: per questo oggi non si ripete quell'avvio, si prova un kernel diverso, quello corretto, come hai deciso tu). Abbiamo trovato **dove** si blocca: nel momento in cui il core 0 pulisce dalla cache il quadro appena finito, chiama anche la routine dell'audio, e lì, solo con il taglio acceso, si ferma. Hai deciso tu, il 2026-10-31: **«R0546: correzione D9; poi release per il livello 2»**. Quindi:
@@ -18,7 +21,7 @@
 1. **la correzione D9** (sopra);
 2. **il firmware è quello nuovo**, già sulla scheda: `start4.elf` del 6 ottobre (sha256 `560ead37…`), `fixup4.dat` dello stesso pacchetto, **nessun `armstub*.bin`**, `config.txt` copiato da `main` senza modifiche. È lo stesso della calibrazione ripetuta del 17 ottobre e dei kernel della lotteria;
 3. **i numeri fissati dalla calibrazione ripetuta** (il riquadro qui sotto): cambia solo il "momento del cambio";
-4. **i kernel sono nuovi e stanno in una cartella nuova**, `build-r0546-b2/`. **Non usare i kernel del 15 ottobre** (quelli in `build-r0546-f-sota/` ecc., senza `b2`): sono quelli che si bloccano.
+4. **i kernel sono nuovi e stanno nella cartella unica dei kernel**, `/home/francesco/aminds-target-images/` (dal 2026-10-31 tutti i kernel per la scheda stanno lì e solo lì; le build vecchie, compresi i kernel del 15 ottobre che si bloccano, sono state cancellate). Lì trovi anche il file `SHA256SUMS`: `cd /home/francesco/aminds-target-images && sha256sum -c SHA256SUMS` li controlla tutti in un colpo.
 
 ---
 
@@ -63,32 +66,32 @@ Li ho costruiti io il 2026-10-31, da cloni puliti, con lo script `releases/R0546
 - i kernel **S** (il controllo: l'immagine di prima dei core, la stessa delle tue sedute di R0543) con la ricetta di R0543, dal commit `6c5b1c34…`; lo script ha anche controllato che sono identici byte per byte al commit nuovo costruito con un solo interruttore; **sono gli stessi byte dei kernel S del 15 ottobre**;
 - i kernel **H** (l'Oracolo sulla scheda) con la ricetta di R0544, **senza modifiche**, dal commit `62c53946…`; lo script ha controllato che l'H costruito dal commit nuovo (con il flip core spento) è identico byte per byte, a parte l'identità del commit scritta dentro; **sono gli stessi byte dei kernel H del 15 ottobre**.
 
-**Si riconoscono dal banner** (la prima riga della cattura): F ha `r0546-bench-f` e ` flip-core=on flip-cut=on`; S ha `r0546-bench-s` e niente `smp-cores`; H ha `r0544-bench-h` e ` board-hash=on id=62c539464045…`; G ha `r0546-bench-g` e ` flip-core=on` senza `flip-cut`. **Il kernel F di oggi e quello del 15 ottobre hanno lo stesso nome e lo stesso banner**: si distinguono dalla cartella (`build-r0546-b2/`), dallo sha256 e, nella cattura, dalla riga `[R0546] flip core: started (nbuf=5 cut=1 phi=-6112 m=1000)` (quello vecchio diceva `phi=-4907`).
+**Si riconoscono dal banner** (la prima riga della cattura): F ha `r0546-bench-f` e ` flip-core=on flip-cut=on`; S ha `r0546-bench-s` e niente `smp-cores`; H ha `r0544-bench-h` e ` board-hash=on id=62c539464045…`; G ha `r0546-bench-g` e ` flip-core=on` senza `flip-cut`. **Il kernel F di oggi e quello del 15 ottobre hanno lo stesso nome e lo stesso banner**: si distinguono dallo sha256 (quelli vecchi sono stati cancellati) e, nella cattura, dalla riga `[R0546] flip core: started (nbuf=5 cut=1 phi=-6112 m=1000)` (quello vecchio diceva `phi=-4907`).
 
-| avvio | kernel | titolo | da copiare come `kernel8.img` | byte | sha256 (inizio) | disco in `/aminds/disks/` | cattura (in `logs/`) | fermati a |
+| avvio | kernel | titolo | da copiare sulla scheda **rinominato `kernel8.img`** | byte | sha256 (inizio) | disco in `/aminds/disks/` | cattura (in `logs/`) | fermati a |
 |---|---|---|---|---|---|---|---|---|
-| **1** | **F** | State of the Art | `/home/francesco/projects/r0546-gate3-wt/build-r0546-b2/build-r0546-f-sota/kernel8.img` | 933076 | `adc969dca5dd9404…` | `State of the Art (Spaceballs).adf` | `r0546_c1_f_sota.log` | **`t=260`** |
-| **2** | **F** | Capricorn One | `/home/francesco/projects/r0546-gate3-wt/build-r0546-b2/build-r0546-f-capricorn/kernel8.img` | 933060 | `10a821b3697ee4ca…` | `Capricorn One (Cydonia).adf` | `r0546_c2_f_capricorn.log` | **`t=205`** |
-| **3** | **F** | Workbench 1.3 | `/home/francesco/projects/r0546-gate3-wt/build-r0546-b2/build-r0546-f-wb13/kernel8.img` | 933028 | `5564ebd95517f447…` | `Wb13_1.adf` | `r0546_c3_f_wb13.log` | **`t=200`** |
+| **1** | **F** | State of the Art | `/home/francesco/aminds-target-images/kernel8-r0546-c1-f-sota.img` | 933076 | `adc969dca5dd9404…` | `State of the Art (Spaceballs).adf` | `r0546_c1_f_sota.log` | **`t=260`** |
+| **2** | **F** | Capricorn One | `/home/francesco/aminds-target-images/kernel8-r0546-c2-f-capricorn.img` | 933060 | `10a821b3697ee4ca…` | `Capricorn One (Cydonia).adf` | `r0546_c2_f_capricorn.log` | **`t=205`** |
+| **3** | **F** | Workbench 1.3 | `/home/francesco/aminds-target-images/kernel8-r0546-c3-f-wb13.img` | 933028 | `5564ebd95517f447…` | `Wb13_1.adf` | `r0546_c3_f_wb13.log` | **`t=200`** |
 | | | **qui scrivi le tue risposte (sotto) prima di andare avanti** | | | | | | |
-| **4** | **S** | State of the Art | `/home/francesco/projects/r0546-gate3-wt/build-r0546-b2/build-r0546-s-sota/kernel8.img` | 913188 | `fc7da63a968b5406…` | `State of the Art (Spaceballs).adf` | `r0546_c4_s_sota.log` | **`t=180`** |
-| **5** | **S** | Capricorn One | `/home/francesco/projects/r0546-gate3-wt/build-r0546-b2/build-r0546-s-capricorn/kernel8.img` | 913180 | `3da90bee416a0b10…` | `Capricorn One (Cydonia).adf` | `r0546_c5_s_capricorn.log` | **`t=205`** |
-| **6** | **S** | Workbench 1.3 | `/home/francesco/projects/r0546-gate3-wt/build-r0546-b2/build-r0546-s-wb13/kernel8.img` | 913140 | `9d6e494e612f68c0…` | `Wb13_1.adf` | `r0546_c6_s_wb13.log` | **`t=200`** |
-| **7** | **H** | Capricorn One | `/home/francesco/projects/r0546-gate3-wt/build-r0546-b2/build-r0544-h-capricorn/kernel8.img` | 941928 | `77eecaf595330030…` | `Capricorn One (Cydonia).adf` | `r0546_c7_h_capricorn.log` | **3.100 righe `[BH]`** (o `t=205`) |
-| **8** | **H** | Workbench 1.3 | `/home/francesco/projects/r0546-gate3-wt/build-r0546-b2/build-r0544-h-wb13/kernel8.img` | 941896 | `32443646899412bd…` | `Wb13_1.adf` | `r0546_c8_h_wb13.log` | **3.100 righe `[BH]`** (o `t=205`) |
-| **9** (facoltativo) | **G** | State of the Art | `/home/francesco/projects/r0546-gate3-wt/build-r0546-b2/build-r0546-g-sota/kernel8.img` | 933068 | `f1605adc1c3ef2fa…` | `State of the Art (Spaceballs).adf` | `r0546_c9_g_sota.log` | **`t=180`** |
+| **4** | **S** | State of the Art | `/home/francesco/aminds-target-images/kernel8-r0546-c4-s-sota.img` | 913188 | `fc7da63a968b5406…` | `State of the Art (Spaceballs).adf` | `r0546_c4_s_sota.log` | **`t=180`** |
+| **5** | **S** | Capricorn One | `/home/francesco/aminds-target-images/kernel8-r0546-c5-s-capricorn.img` | 913180 | `3da90bee416a0b10…` | `Capricorn One (Cydonia).adf` | `r0546_c5_s_capricorn.log` | **`t=205`** |
+| **6** | **S** | Workbench 1.3 | `/home/francesco/aminds-target-images/kernel8-r0546-c6-s-wb13.img` | 913140 | `9d6e494e612f68c0…` | `Wb13_1.adf` | `r0546_c6_s_wb13.log` | **`t=200`** |
+| **7** | **H** | Capricorn One | `/home/francesco/aminds-target-images/kernel8-r0546-c7-h-capricorn.img` | 941928 | `77eecaf595330030…` | `Capricorn One (Cydonia).adf` | `r0546_c7_h_capricorn.log` | **3.100 righe `[BH]`** (o `t=205`) |
+| **8** | **H** | Workbench 1.3 | `/home/francesco/aminds-target-images/kernel8-r0546-c8-h-wb13.img` | 941896 | `32443646899412bd…` | `Wb13_1.adf` | `r0546_c8_h_wb13.log` | **3.100 righe `[BH]`** (o `t=205`) |
+| **9** (facoltativo) | **G** | State of the Art | `/home/francesco/aminds-target-images/kernel8-r0546-c9-g-sota.img` | 933068 | `f1605adc1c3ef2fa…` | `State of the Art (Spaceballs).adf` | `r0546_c9_g_sota.log` | **`t=180`** |
 
 **Gli sha256 completi** (prima di copiare un kernel, **controllalo** con `sha256sum <file>`: il kernel F di oggi e quello del 15 ottobre sono quasi uguali; sono anche in `releases/R0546_Flip_Core/tests/target/bench_images_r0546.txt`):
 
-- `build-r0546-b2/build-r0546-f-sota`: 933076 byte, `adc969dca5dd9404d705374051e3fc9f2c07b420c20a846a7bd51e87bb953d4f`
-- `build-r0546-b2/build-r0546-f-capricorn`: 933060 byte, `10a821b3697ee4cac21e00749844cb451eb7795d6dc79b375aa3570b909a15c8`
-- `build-r0546-b2/build-r0546-f-wb13`: 933028 byte, `5564ebd95517f447b117c139e699264527ec6ef5192eaec41c8999cabf21cb85`
-- `build-r0546-b2/build-r0546-s-sota`: 913188 byte, `fc7da63a968b54069d55257d9538b97fb9edfd9646858cae1007bfddd083db6d`
-- `build-r0546-b2/build-r0546-s-capricorn`: 913180 byte, `3da90bee416a0b10764b0a31ccd8379de61c7d80d00cf38d5ad5c4dd5242423c`
-- `build-r0546-b2/build-r0546-s-wb13`: 913140 byte, `9d6e494e612f68c0f81b49dc3f9525556b36f11b23c1e0b6b5283dac95ed5e51`
-- `build-r0546-b2/build-r0544-h-capricorn`: 941928 byte, `77eecaf5953300301adb6d27a913729927fb876183c53a179de75525e957f08b`
-- `build-r0546-b2/build-r0544-h-wb13`: 941896 byte, `32443646899412bdc7749188b432dc6499e671f927a9c8854213253ca62c96f7`
-- `build-r0546-b2/build-r0546-g-sota` (facoltativo): 933068 byte, `f1605adc1c3ef2fac4d33e407615eeff082fe7afbf0b6ee7b6fdc0f41b41eef3`
+- `kernel8-r0546-c1-f-sota.img`: 933076 byte, `adc969dca5dd9404d705374051e3fc9f2c07b420c20a846a7bd51e87bb953d4f`
+- `kernel8-r0546-c2-f-capricorn.img`: 933060 byte, `10a821b3697ee4cac21e00749844cb451eb7795d6dc79b375aa3570b909a15c8`
+- `kernel8-r0546-c3-f-wb13.img`: 933028 byte, `5564ebd95517f447b117c139e699264527ec6ef5192eaec41c8999cabf21cb85`
+- `kernel8-r0546-c4-s-sota.img`: 913188 byte, `fc7da63a968b54069d55257d9538b97fb9edfd9646858cae1007bfddd083db6d`
+- `kernel8-r0546-c5-s-capricorn.img`: 913180 byte, `3da90bee416a0b10764b0a31ccd8379de61c7d80d00cf38d5ad5c4dd5242423c`
+- `kernel8-r0546-c6-s-wb13.img`: 913140 byte, `9d6e494e612f68c0f81b49dc3f9525556b36f11b23c1e0b6b5283dac95ed5e51`
+- `kernel8-r0546-c7-h-capricorn.img`: 941928 byte, `77eecaf5953300301adb6d27a913729927fb876183c53a179de75525e957f08b`
+- `kernel8-r0546-c8-h-wb13.img`: 941896 byte, `32443646899412bdc7749188b432dc6499e671f927a9c8854213253ca62c96f7`
+- `kernel8-r0546-c9-g-sota.img` (facoltativo): 933068 byte, `f1605adc1c3ef2fac4d33e407615eeff082fe7afbf0b6ee7b6fdc0f41b41eef3`
 
 **Il firmware e `config.txt` restano come sono ora sulla scheda**: `start4.elf` del 6 ottobre (sha256 `560ead37044d849325755d3684ac1f74654b3ce6450604a42df6dd832cda9ede`), `fixup4.dat` dello stesso pacchetto, **nessun `armstub*.bin`**, `config.txt` copiato da `main` (`src/hal/rpi4/config.txt`) senza modifiche. **Se qualcosa di questo è cambiato dal 31 ottobre, dimmelo prima di cominciare.**
 
@@ -254,10 +257,10 @@ Una cattura danneggiata (un byte perso, un'interruzione), il disco o il kernel s
 
 **Questa seduta è anche la lettura di accettazione del milestone** *Components on Cores* (la tua «A4 b» di R0544): la lettura della velocità sui tre avvii F e sui tre S, e l'Oracolo sui due H, si fanno da queste catture.
 
-**Poi io lancio sul PC** (non serve che tu faccia niente): il confronto dei due avvii H con l'host (`tools/board_compare_exit.sh`, con gli strumenti costruiti dalla stessa ricetta di R0544 in `build-r0546-b2/build-r0544-cmp`), poi le due letture indipendenti della regola (Python e Perl, devono dare la stessa riga finale), con le tue risposte copiate parola per parola nel file `statement.txt`:
+**Poi io lancio sul PC** (non serve che tu faccia niente): il confronto dei due avvii H con l'host (`tools/board_compare_exit.sh`, con gli strumenti costruiti dalla stessa ricetta di R0544 in `/home/francesco/aminds-build/r0546-b2/build-r0544-cmp`), poi le due letture indipendenti della regola (Python e Perl, devono dare la stessa riga finale), con le tue risposte copiate parola per parola nel file `statement.txt`:
 
 ```sh
-REFEXPORT_NEW=/home/francesco/projects/r0546-gate3-wt/build-r0546-b2/build-r0544-cmp/refexport_new ORACLE=/home/francesco/projects/r0546-gate3-wt/build-r0546-b2/build-r0544-cmp/oracle \
+REFEXPORT_NEW=/home/francesco/aminds-build/r0546-b2/build-r0544-cmp/refexport_new ORACLE=/home/francesco/aminds-build/r0546-b2/build-r0544-cmp/oracle \
   bash tools/board_compare_exit.sh logs/r0546_c7_h_capricorn.log /home/francesco/Amiga_ROM/Kickstart_v1.3_Rev_34.005_A500.rom "/home/francesco/Amiga_Floppy/Capricorn One (Cydonia).adf" > logs/r0546_c7_h_capricorn.cmp.out
 #   (lo stesso per r0546_c8_h_wb13 con Wb13_1.adf; e tests/check_cores_log_grammar.sh su ogni cattura H > .gram.out)
 python3 -I -B releases/R0546_Flip_Core/tests/host/flip_sitting_rule.py logs/r0546_c{1_f_sota,2_f_capricorn,3_f_wb13,4_s_sota,5_s_capricorn,6_s_wb13}.log \
