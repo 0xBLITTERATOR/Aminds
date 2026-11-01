@@ -1,0 +1,41 @@
+[ 53%] Building C object CMakeFiles/test_idle_claim.dir/releases/R0549_Blitter_Idle_Correction/tests/host/test_idle_claim.c.o
+[ 53%] Building C object CMakeFiles/test_idle_claim_ref.dir/releases/R0549_Blitter_Idle_Correction/tests/host/test_idle_claim.c.o
+check_reference_frozen: reference/ equals commit 8aa205e5 plus 3 correction(s) (corrections/R0530_level_latch.patch corrections/R0531_last_sector.patch corrections/R0549_blitter_idle.patch) (31 listed files)
+  [PASS] *** BLTPRI = 1: the 68000 is denied for the blit's WHOLE remaining span of moving words and granted the moment it ends - 5 colour clocks, $42-$46 (R0506: the odd clock after them is open and taken at once). node002F, verbatim: BLTPRI is "preventing micro from stealing any bus cycles while blitter DMA is running" [R0549 / ADR-0036 A3: re-derived from $42; the cycles meant are the ones the blitter uses, D1 (a)]
+  [PASS] ...and the trace records five thefts and no mis-phase - every slot from $42 moves a word and is held [R0549 / A3: was seven, idle included, under the old C-BL1]. `steal_wait` was widened BY DEFINITION at ADR-0027 to "any Agnus DMA claimant", which was written for this - the record is still 24 bytes and per-thief attribution stays deferred (ADR-0036 D9)
+  [PASS] *** BLTPRI = 0: the 68000 is unsatisfied for THREE COLOUR CLOCKS - refused at $42, waiting at $43, refused at $44 - and granted the released $45, three colour clocks [R0549 / A3: re-derived from $42]. node012B: "A memory cycle is approximately 280 ns"; "If the 68000 is unsatisfied for three consecutive memory cycles, the blitter will release the bus for one cycle" (ADR-0036 A2)
+  [PASS] ...three thefts (R0549 / A3: $43 is D0, a moving word, held) and the blit is NOT over - the released cycle costs it exactly one colour clock (C-BL2 as rewritten by A2)
+  [PASS] *** 1. refused $42, waited $43, refused $44, GRANTED the released ODD $45: three colour clocks - node012B's "three consecutive memory cycles" at its own unit, "approximately 280 ns" (D7-A2.1, A2.3) [R0549 / A3: two clocks later than before]
+  [PASS] *** 2. waited $43, refused $44, waited $45, GRANTED the released $46 - three colour clocks again; the waited odd slots count (D7-A2.1) [R0549 / A3: two clocks later]
+  [PASS] *** 5. BLTPRI = 1: no release at all - the 68000 waits for the blit's whole span of moving words and `blt_released` is never set (node002F, unchanged by A2; R0549 / A3: the span from $42, every slot a moving word)
+Running R0549 idle claim - an idle blitter slot leaves the bus open, ADR-0036 A3, in the machine tree...
+test_idle_claim (R0549, ADR-0036 A3) - the machine tree
+Running R0549 idle claim - the same rule in the Frozen Reference tree...
+test_idle_claim (R0549, ADR-0036 A3) - the FROZEN REFERENCE tree
+  [PASS] the guard counted three corrections (R0549: was two)
+Running R0549 T-REFGUARD - check_reference_frozen.sh passes on the tree with three patches and fails on each tampered copy of the third, ADR-0036 Amendment A3...
+  [PASS] the third patch deleted: the guard fails (sha256sum: corrections/R0549_blitter_idle.patch: File o directory non esistente)
+  [PASS] the third patch edited (a trailing line): the guard fails (corrections/R0549_blitter_idle.patch: NON RIUSCITO)
+  [PASS] the third patch edited (one word of its comment): the guard fails (corrections/R0549_blitter_idle.patch: NON RIUSCITO)
+  [PASS] B12: boot.S, mmu.c, mmu.h, link.ld, uart0.*, config.txt, smp_layout.h, substrate_probe.* and R0535's/R0460's/the observation checks equal the base; src/machine, include/aminds, reference equal the base (57 files) except R0541's nine (AM_CORES only, pinned by its CS7) and R0549's six (pinned by sha256)
+  [info] broken scan: the filter removed / `exit 0` / `cat` / without the operand alternative -> '[FAIL] the FP/SIMD scan is broken', never the scan's PASS
+=== R0541 7.2 (a): the OFF preprocessed identity against 09558f1d plus R0549 declared hunk (gcc 14.2.0) ===
+  [KILLED] mutant 7 ordering variant ldar                     T-WAKE-LAT   [FAIL] ldar-arms-nothing: p90 1375 ns not below the threshold
+  [KILLED] mutant 7 ordering variant other                    T-WAKE-LAT   [FAIL] other-word: p90 1375 ns not below the threshold
+  [KILLED] H1 the hold removed:   [FAIL] (4a) the hold ran and filled the queue: 0 holds, 0 ended at a full queue
+  [KILLED] H2 the hold's time bound removed (the quiet rule and the cap):   [FAIL] (5a) under the host deadline hook no wait stalled (stall name 2, wait=merge)
+  [KILLED] H3 the moved test removed:   [FAIL] (4b) every hold began with pub moved since the previous iteration and at a lag of at least 4 (D19.1): 2188 began unmoved, 0 below the trigger (want 0, 0); 2269 ended by the quiet rule
+  [KILLED] W1 depth 256 on the W image (the define removed):   [FAIL] W (forced-wait; R0542 A1: depth 32): rc 0; banner 'R0460 image name: r0542-opts [layout=default kickstart=yes music=on stages=off smp=on smp-cores=on cores-fw=on cores-depth=32 disk=Wb13_1.ad
+  [KILLED] W2 the W banner token removed:   [FAIL] W (forced-wait; R0542 A1: depth 32): rc 0; banner 'R0460 image name: r0542-opts [layout=default kickstart=yes music=on stages=off smp=on smp-cores=on cores-fw=on disk=Wb13_1.adf]'; definition
+  [KILLED] R1 the rule script's old-W-image refusal removed:   [FAIL] selftest: A1: an old W image as boot 3 (its banner lacks cores-depth=32) -> (a) PASS, (b) PASS, (c) PASS [the verdict reads (c)]; the second reader FAIL (exit 1) - want {'a': 'FAIL', 'b': 'FA
+  [KILLED] R2 the second reader's old-W-image refusal removed:   [FAIL] selftest: A1: an old W image as boot 3 (its banner lacks cores-depth=32) -> (a) FAIL, (b) FAIL, (c) FAIL [the verdict reads (c)]; the second reader PASS (exit 0)
+  [KILLED] R3 the grammar's token rule removed:   [FAIL] selftest: A1: cores-depth=32 in an H banner fails - got: a pass
+  [KILLED] R1 one wrong colour word in the board's input:   [FAIL] field 3: [BF] 3 be6b2555694c660d 67 - exporter f55d16f90852e79d 67, check dbc369097f2a3cb9 (the text's dbc369097f2a3cb9)
+  [KILLED] R2 the check off by one byte (damaged by step 6's rule):   [FAIL] field 0: [BF] 0 6b762617f27ccb58 40 - exporter 6b762617f27ccb58 40, check 124c87fc7da1b5e1 (the text's 124c87fc7da1b5e0)
+  [KILLED] R3 the vpos rule dropped (test_bf_routine):   [FAIL] field 0: [BF] 0 5ada66338a64f2a4 40 - exporter 6b762617f27ccb58 40, check 29bb8f5d215df494 (the text's 29bb8f5d215df494)
+  [KILLED] 1 the print interval counted (the taint read at the interval's start):   [FAIL] T1: after the print, the print's interval and the 31 after are not counted: 40 intervals, n = 9 (want 8)
+  [KILLED] 2 lines summed over all intervals:   [FAIL] T2: lines, cyc and ticks add the 8 counted intervals only (12480 2496000 89136)
+  [KILLED] 3 the first interval counted:   [FAIL] T1: the first interval is not counted: 41 reads, n = 41 (want 40)
+  [KILLED] 4 the class attributed after the switch:   [FAIL] T3: the class that ends is charged: T_P = 37440000/24960, T_S = 37440000/24960 (want exactly 1,000 and 2,000 a line)
+  [KILLED] 5 the taint tested after the decrement:   [FAIL] T1: after the print, the print's interval and the 31 after are not counted: 40 intervals, n = 9 (want 8)
+lines 47442 PASS 32556
