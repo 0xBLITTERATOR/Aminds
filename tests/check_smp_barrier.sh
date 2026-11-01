@@ -1012,8 +1012,8 @@ baseblobs = {k: v for k, v in baseblobs.items() if k not in R0541_EXC}
 # in reference/ (a third correction, its manifest and README row) and comments in the header. These six files are taken out of the base
 # comparison and PINNED by the sha256 of their R0549 text instead - a later edit fails B12 until the pin is reviewed and changed here.
 R0549_PINS = {
-    "src/machine/am_chipset.c": "18cbd3d479a2e108f1fe35e6bead3cad323d840c3f3069165e32bbb3fdf86988",
-    "include/aminds/am_chipset.h": "3b152acc521d45b2cbfb9680ad66edae4c7c7d12c2dfcd2e953a1c3de7bce6fa",
+    "src/machine/am_chipset.c": "481004e01d7eedda7519b02b9ef7818b549a5e3cab7bd18e0ec90ec12f4e89cd",   # R0549 Gate 5: the A3.6 comment corrected (was 18cbd3d4...)
+    "include/aminds/am_chipset.h": "2ba456fa70d9c02a59720d84a563f7f63dcc94a4406314d314a98bf094182872",   # R0549 Gate 5: the A3.6 comment corrected (was 3b152acc...)
     "reference/src/machine/am_chipset.c": "1c691ebc35fd930436698eb65ce70dcf7d982dcdf345a5e09a936dfd7bd72261",
     "reference/MANIFEST.sha256": "bd4ae119ba514a8ea285bea7b0387a55565769a36487a3ebaf3adebac0d5585b",
     "reference/README.md": "1691887ff856fb6378b99487d1656b1e0f6109698e312ff63fb3e1d5fece900e",
