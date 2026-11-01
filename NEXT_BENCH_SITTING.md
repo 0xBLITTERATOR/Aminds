@@ -1,6 +1,14 @@
-# Cosa serve da Francesco — 2026-11-01: la seduta di R0549
+# Cosa serve da Francesco — 2026-11-01: nessuna seduta in attesa
 
-**Una seduta in attesa: R0549, il blitter che lascia libero il bus** (la correzione del Frozen Reference che hai deciso: «R0549: D1 a, D2 sì, D3 a, D4 sì, D5 sì, D6 sì», e dopo la revisione indipendente «R0549: B2 i; B3 sì; B4 ristretta; C5 sì»). Circa 30 minuti, quando vuoi. Il foglio completo, con che cosa guardare e le risposte da darmi, è `releases/R0549_Blitter_Idle_Correction/docs/run_sheet.md` sul ramo `r0549-gate0`.
+**Nessuna seduta in attesa.** La seduta di R0549 è fatta e letta il 2026-11-01: catture pulite, `throttled` sempre 0, l'Oracolo sulla scheda dà PASS (*Capricorn One* 12.164 campi uguali, *Workbench 1.3* 3.407). Le tue parole: «fantasmi: no», «la musica finisce insieme alla ballerina- >SI», «free memory 887200», «scatti o lampi no, immagine in ritardo no, firmware del 6 ottobre sì.». Il test di scrittura non è stato fatto («test scrittura no»; il kernel per farlo non l'avevo preparato: un mio errore nel piano). **R0549 è congelata e unita a `main`.** Resoconto: `releases/R0549_Blitter_Idle_Correction/docs/gate4_board_sitting.md`.
+
+**L'immagine di serie** è `/home/francesco/aminds-target-images/kernel8-r0549-shipped.img` (933.028 byte, sha256 `2390fd8dd6268cc6…`, controllo con `SHA256SUMS`). È il kernel F di *Workbench 1.3* che hai provato, con il nome cambiato. I cinque kernel della seduta sono stati tolti.
+
+*Le sezioni qui sotto sono la storia delle sedute passate: i percorsi che nominano non esistono più.*
+
+## R0549 — FATTA il 2026-11-01
+
+**(Era) Una seduta in attesa: R0549, il blitter che lascia libero il bus** (la correzione del Frozen Reference che hai deciso: «R0549: D1 a, D2 sì, D3 a, D4 sì, D5 sì, D6 sì», e dopo la revisione indipendente «R0549: B2 i; B3 sì; B4 ristretta; C5 sì»). Circa 30 minuti, quando vuoi. Il foglio completo, con che cosa guardare e le risposte da darmi, è `releases/R0549_Blitter_Idle_Correction/docs/run_sheet.md` sul ramo `r0549-gate0`.
 
 **I kernel stanno in `/home/francesco/aminds-target-images/`** (controllo: `cd /home/francesco/aminds-target-images && sha256sum -c SHA256SUMS`). Firmware `fw-2026-10-06/` come sempre, `config.txt` da `main`, nessun `armstub*.bin`, dischi in `/aminds/disks/` sempre **copie**.
 
