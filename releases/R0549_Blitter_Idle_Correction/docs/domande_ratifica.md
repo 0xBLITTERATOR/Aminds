@@ -1,0 +1,61 @@
+# R0549: le domande a Francesco per la ratifica
+
+L'emendamento A3 all'ADR-0036 e la correzione del Frozen Reference partono solo con le tue risposte. Le domande sono in ordine di importanza. Per ognuna trovi la mia raccomandazione e il motivo.
+
+## D1. La regola vale anche con la priorità del blitter attiva (BLTPRI = 1)?
+
+*State of the Art* fa i suoi riempimenti con BLTPRI = 1. Se la regola vale solo con BLTPRI = 0, su *State of the Art* non cambia niente.
+
+Il manuale (node002F) dice che BLTPRI impedisce al processore di "rubare qualsiasi ciclo di bus mentre la DMA del blitter è attiva". Ci sono due letture:
+
+- **(a)** "Rubare" vuol dire prendere un ciclo che il blitter **userebbe**. Un ciclo vuoto del blitter non lo usa nessuno, quindi il processore lo prende senza rubarlo. Questa lettura è coerente con il segnale che BLTPRI disattiva, il piedino d'ingresso "Blitter slowdown" di Agnus, e con il senso in cui il manuale usa "steal" in node0005.
+- **(b)** "Qualsiasi ciclo" vuol dire tutti, anche quelli vuoti. È la lettura che abbiamo ratificato il 2 settembre.
+
+Rispondere (a) significa decidere che il manuale non dice di chi sono i cicli vuoti. In quel caso decide l'osservazione sull'A500 vero.
+
+- **Raccomandazione: (a).** È l'unica che rende la regola efficace su *State of the Art*, ed è compatibile con il testo. Sappi però che è un'interpretazione, non una frase del manuale.
+
+## D2. Ammetti il video 6LQZejQ3t54 come prova su hardware originale?
+
+L'ammissione del 10 settembre riguarda il software di sistema Commodore. *State of the Art* non lo è. Per la regola del blitter "nasty" (A2, 23 settembre) avevi ammesso la stessa demo confermando di persona sul tuo A500.
+
+Ti chiedo di ammettere questo video nello stesso modo, solo per quello che si vede: niente fantasmi delle mani, e la musica che finisce con la ballerina. I 30 secondi tra le due scritte restano un indizio, non una prova, perché sono una misura di tempo.
+
+C'è anche una prova contraria. Il video di ottobre con l'ACA500+ era stato letto come "la musica finisce qualche attimo prima della pagina finale". Se riesci a riguardarlo (i fantasmi delle mani nei primi 15–20 secondi, e la fine della musica), la contraddizione si chiude. Altrimenti resta registrata.
+
+- **Raccomandazione: sì, ammettilo.** Se puoi, riguarda anche il video con l'ACA500+.
+
+## D3. Il passo D delle linee resta "occupato" anche quando il punto non viene disegnato?
+
+Nell'esperimento di R0507, quando il blitter traccia una linea, il ciclo di scrittura di ogni punto tiene il bus anche se il punto non viene disegnato (modo SING). Nessuna fonte lo dice. WinUAE dice "uguale in modo blocco e in modo linea", cioè senza eccezioni.
+
+- **(a)** Tenere l'eccezione, come nell'esperimento: è la versione misurata su tutti e tre i titoli.
+- **(b)** Toglierla: è più semplice, ma non è ancora misurata.
+
+- **Raccomandazione: (a).** È la versione di cui conosciamo gli effetti. Diventa la convenzione C-BL24, con il suo trigger.
+
+## D4. In che ordine: R0549 prima di R0548 e della chiusura della milestone?
+
+- R0548 (il livello 2 del blocco del disco) tocca solo la parte Raspberry. Non condivide file con R0549.
+- La chiusura di *Components on Cores* va scritta dopo, perché R0549 cambia il Reference e tutte le misure di riferimento al banco. La chiusura dirà che l'accettazione (seduta b2) è stata letta sul Reference di prima, e che l'Oracolo è stato riconfermato su quello nuovo.
+
+- **Raccomandazione: R0549, poi R0548, poi la chiusura.** È la tua priorità ("io vorrei dare priorità al riatdo su state of art ed alla lineetta su capricorn").
+
+## D5. Accetti gli effetti sugli altri due titoli?
+
+- ***Capricorn One*:** dalla prima scena rossa in poi tutto arriva 1,5 secondi prima. Le immagini sono le stesse e la lineetta resta, perché è un altro difetto.
+- ***Workbench 1.3*:** nella barra del titolo la memoria libera passa da "887144" a "887200" (56 byte). La causa non è ancora cercata. Probabilmente il numero viene letto in un momento leggermente diverso dell'avvio, quando una piccola allocazione è ancora presente oppure è già stata liberata.
+
+Nessuna prova esterna dice quale versione è giusta per questi due titoli: sono conseguenze della regola. Se vuoi, al Gate 3 trovo la causa dei 56 byte prima del congelamento.
+
+- **Raccomandazione:** accetta, e fai cercare la causa dei 56 byte al Gate 3.
+
+## D6. La revisione indipendente al Gate 2 la faccio su Opus?
+
+Per regola il Gate 2 resterebbe su Sonnet, perché non c'è architettura nuova. Però A3 riapre una lettura del manuale che avevi già ratificato. R0530 e R0531 hanno avuto una revisione cieca su Opus.
+
+- **Raccomandazione: sì**, revisione cieca su Opus. La registro come deviazione motivata.
+
+---
+
+Per rispondere bastano poche parole, per esempio: "R0549: D1 a, D2 sì, D3 a, D4 sì, D5 sì, D6 sì".
