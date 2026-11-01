@@ -1,0 +1,67 @@
+diff --git a/src/machine/am_chipset.c b/src/machine/am_chipset.c
+index a15cc13..5028845 100644
+--- a/src/machine/am_chipset.c
++++ b/src/machine/am_chipset.c
+@@ -6756,6 +6756,11 @@ static uint16_t blt_minterm(uint8_t lf, uint16_t a, uint16_t b, uint16_t c)
+  * own "-" entries, part of the blit's cycle; a blit that gave them away
+  * would let the micro steal cycles while blitter DMA is running, which
+  * is the thing node002F says BLTPRI prevents.
++ * [R0549 / ADR-0036 Amendment A3 (decisions of Francesco 2026-11-01,
++ * D1 (a)): superseded for the CLAIM - every entry still needs and takes
++ * an open slot, but only a step that moves a word claims it; "stealing"
++ * is read as taking a cycle the blitter would use, and the A500 shows
++ * the 68000 in the idle ones (C-BL1 rewritten; blt_tick's tail).]
+  */
+ static void blt_build_sequence(am_chipset_t *chipset)
+ {
+@@ -7275,6 +7280,8 @@ static void blt_step(am_chipset_t *chipset, struct am_memory *storage, int *chan
+      * ENTRY, and the distinction shows up in exactly one place: a D-slot
+      * that finds nothing pending (word 0 of any sourced blit) and a LINE
+      * D-slot whose write ONEDOT suppressed. Both HOLD the slot - C-BL1 -
++     * [R0549 / ADR-0036 A3: the first no longer holds it (it moves no
++     * word, D5-A3.1); the LINE D-slot still does (C-BL24)]
+      * but neither moves a word, and Table 6-2 draws both as "-". Row F's
+      * fourth entry is printed "-" for exactly this reason, so recording
+      * IDLE there is what makes the acceptance suite's sequences
+@@ -7334,7 +7341,8 @@ static void blt_step(am_chipset_t *chipset, struct am_memory *storage, int *chan
+         }
+         break;
+     default:
+-        break;      /* IDLE: an obtained slot with no transfer (C-BL1) */
++        break;      /* IDLE: an obtained slot with no transfer (C-BL1; R0549 /
++                     * ADR-0036 A3: obtained, executed, not claimed) */
+     }
+ 
+     if (!last_slot) {
+@@ -7546,8 +7554,29 @@ static void blt_tick(am_chipset_t *chipset, const struct am_timing *timing,
+         return;                 /* the bench posture: nothing moves */
+     }
+ 
+-    chipset->blt_claimed = 1u;
+-    blt_step(chipset, storage, changed);
++    /*
++     * R0549 (ADR-0036 Amendment A3, decisions of Francesco 2026-11-01):
++     * A SLOT CLAIMS ONLY IF A WORD MOVES IN IT (D5-A3.1). The step still
++     * needs the open slot tested above and still executes in it, so the
++     * blit advances one entry whatever happens next (D5-A3.3: its
++     * duration does not depend on the 68000); but a step that moved no
++     * word - a template IDLE entry, or a D entry that found nothing
++     * pending - leaves `blt_claimed` 0, and the 68000 may take the same
++     * slot (R0506: the first open slot at either parity). At BLTPRI = 1
++     * too (D1 (a)): the blitter never yields a slot it USES. The claim
++     * follows `blt_step_kind`, which records the transfer, not the entry.
++     *
++     * C-BL24 (D3 (a)): in LINE mode a pixel's fourth slot claims whether
++     * or not its write happens. The position is read BEFORE blt_step,
++     * which advances or rebuilds it: it names the entry being executed.
++     */
++    {
++        int line_d = ((chipset->blt_con1 & BLT_LINE) != 0u) && (chipset->blt_seq_pos == 3u);
++
++        blt_step(chipset, storage, changed);
++        chipset->blt_claimed = (uint8_t)((chipset->blt_step_kind != (uint8_t)AM_CHIPSET_BLT_STEP_IDLE
++                                          || line_d) ? 1u : 0u);
++    }
+ }
+ 
+ /*

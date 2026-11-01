@@ -53,7 +53,7 @@ instruction straddled the boundary. This is the exporter's own predicate
 **(2) The bus process runs the line** — the Reference's code, instruction
 by instruction and clock by clock: the 68000 with its bus coupling
 (ADR-0015 D4 as amended by R0506, R0425's prefetch), the Copper (ADR-0027, R0505's SKIP timing C-CP-A2), the Blitter and its nasty monitor
-(ADR-0036 D5, D7-A2, C-BL1, C-BL19, C-BL22), the bitplane and sprite
+(ADR-0036 D5, D7-A2, C-BL1, C-BL19, C-BL22) *[Amendment A3 (R0549), ADR-0036, RATIFIED 2026-11-01: C-BL1 now reads as A3 rewrote it (a step that moves no word claims nothing; C-BL24, C-BL25 added); the principle here holds, because the Reference and the machine change identically (Oracle at epsilon = 0, R0549).]*, the bitplane and sprite
 fetches (ADR-0026, ADR-0028), the audio DMA request engine (ADR-0029,
 its delivery ADR-0056), the disk DMA (ADR-0031 with its Amendments A1 (R0464) and A2 (R0476)), **the
 drive** (ADR-0061: its word boundaries, index pulse, pin events and sense

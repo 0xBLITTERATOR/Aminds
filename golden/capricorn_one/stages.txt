@@ -1,11 +1,14 @@
 # Capricorn One (Cydonia) - stage anchors on the Reference, from the
 # 2026-10-01 colour-signature timeline (every 100 frames) in
 # docs/research/reference_vs_vamiga/README.md. Declared, not detected.
+# R0549 (ADR-0036 Amendment A3, Francesco 2026-11-01): first_red_scene 9000 -> 8925 and end 11900 -> 11825, the
+# old S frame hash found again 75 fields earlier (specs/blitter_idle.md section 3); every other anchor shows
+# the same picture at the same field and is unchanged.
 title_light 200
 dark 300
 picture 1000
 light_scene 2200
 light_scene_end 3500
-first_red_scene 9000
+first_red_scene 8925
 second_red_scene 11400
-end 11900
+end 11825

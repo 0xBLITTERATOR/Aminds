@@ -1,0 +1,11 @@
+==> /home/francesco/aminds-build/r0549-verify/pict/capr.out <==
+fields=12000 flips=11265 chain=c73ac2db51a730b5
+markers=12000 fields_closed=12000 hooks=12000 hooks_without_marker=0 wraps=12000 case_a=0 inline_drains=0 row_peak=1 smp_peak=0
+
+==> /home/francesco/aminds-build/r0549-verify/pict/sota.out <==
+fields=12800 flips=12800 chain=8e9f40e4396876c7
+markers=12800 fields_closed=12800 hooks=12800 hooks_without_marker=0 wraps=12800 case_a=0 inline_drains=0 row_peak=194 smp_peak=0
+
+==> /home/francesco/aminds-build/r0549-verify/pict/wb.out <==
+fields=6000 flips=6000 chain=3add5292f4a0cca3
+markers=6000 fields_closed=6000 hooks=6000 hooks_without_marker=0 wraps=6000 case_a=0 inline_drains=0 row_peak=1 smp_peak=0

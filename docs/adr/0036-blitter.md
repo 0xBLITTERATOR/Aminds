@@ -1,6 +1,6 @@
 # ADR-0036 — Blitter: the OCS block-image transfer engine
 
-- **Status:** **RATIFIED by Francesco, 2026-09-02**; **Amendment A1 (R0450) RATIFIED by Francesco 2026-09-10 ("ratifico"), together with the evidence-class ruling (A1.5) — D4's LINE start bit and D pointer re-decided on Kickstart 1.3 evidence; see the end of this document** **Amendment A2 (R0495) RATIFIED by Francesco 2026-09-23 ("Ok ratifico ADR-0036, confermo che su Amiga 500 i buchi non ci sono e si sente tutto alla perfezione") — D7's nasty-off release rule re-decided at node012B's own unit (three colour clocks, a released cycle the 68000 can use), the demo's clean playback on his A500 admitted as the secondary evidence class; shipped by the fix release R0496; see the end of this document.** ("ok procedi con
+- **Status:** **RATIFIED by Francesco, 2026-09-02**; **Amendment A1 (R0450) RATIFIED by Francesco 2026-09-10 ("ratifico"), together with the evidence-class ruling (A1.5) — D4's LINE start bit and D pointer re-decided on Kickstart 1.3 evidence; see the end of this document** **Amendment A2 (R0495) RATIFIED by Francesco 2026-09-23 ("Ok ratifico ADR-0036, confermo che su Amiga 500 i buchi non ci sono e si sente tutto alla perfezione") — D7's nasty-off release rule re-decided at node012B's own unit (three colour clocks, a released cycle the 68000 can use), the demo's clean playback on his A500 admitted as the secondary evidence class; shipped by the fix release R0496; see the end of this document.** **Amendment A3 (R0549) RATIFIED by Francesco 2026-11-01 ("R0549: D1 a, D2 sì, D3 a, D4 sì, D5 sì, D6 sì"; after the blind Gate 2, "R0549: B2 i; B3 sì; B4 ristretta; C5 sì") — C-BL1 re-decided: a blit step that moves no word executes in an open slot and claims nothing, at either BLTPRI (D5-A3.1); C-BL24 (LINE fourth slot) and C-BL25 (BLTPRI = 0 release on a no-move entry) added; the Frozen Reference corrected by base plus patch (R0549); see the end of this document.** ("ok procedi con
   il Gate3", after the attempt-2 PASS WITH CONDITIONS below was carried
   to him with its conditions applied). Gate 3 implementation follows on
   Opus within D11's bounds. **Gate 3/4 annotations (2026-09-03, rule
@@ -130,8 +130,8 @@ no dynamic allocation, byte-wise deterministic), the blitter adds:
 | `blt_seq[5]`, `blt_seq_len`, `blt_seq_pos` | u8 | the current word's slot sequence (D5), built once per word from the USE bits; five entries because the last word of a blit carries the template's N ≤ 4 steps plus the flush D (D5) |
 | `blt_line_dot_done` | u8 | ONEDOT: a pixel has been written on the current scan line (D4) |
 | `blt_busy`, `blt_zero` | u8 | BBUSY, BZERO (D8) |
-| `blt_claimed` | u8 | THIS colour clock's request scalar, `bpl_claimed`/`cop_claimed`'s single-spelling pattern (D6) |
-| `blt_step_kind` | u8 | the step performed this CCK — `AM_CHIPSET_BLT_STEP_NONE/A/B/C/D/IDLE` — an observability scalar for Gate 4 (Table 6-2's sequences are asserted from it, D11), written every tick. *Gate 3 rendering R-2 (2026-09-03): it records the TRANSFER, not the template entry — a D-slot with nothing pending (word 0 of any sourced blit) and a LINE D-slot whose write ONEDOT suppressed hold the slot (C-BL1) but record IDLE, which is what Table 6-2 draws ("-") and what makes the asserted sequences literally comparable to node0127* |
+| `blt_claimed` | u8 | THIS colour clock's request scalar, `bpl_claimed`/`cop_claimed`'s single-spelling pattern (D6) *[Amendment A3 (R0549), RATIFIED 2026-11-01: set where the claim is decided — 1 only if a word moves in the step (D5-A3.1) or C-BL24's LINE fourth slot; a step that moves no word executes and leaves it 0.]* |
+| `blt_step_kind` | u8 | the step performed this CCK — `AM_CHIPSET_BLT_STEP_NONE/A/B/C/D/IDLE` — an observability scalar for Gate 4 (Table 6-2's sequences are asserted from it, D11), written every tick. *Gate 3 rendering R-2 (2026-09-03): it records the TRANSFER, not the template entry — a D-slot with nothing pending (word 0 of any sourced blit) and a LINE D-slot whose write ONEDOT suppressed hold the slot (C-BL1) but record IDLE, which is what Table 6-2 draws ("-") and what makes the asserted sequences literally comparable to node0127* *[Amendment A3 (R0549), RATIFIED 2026-11-01: superseded in part — such a slot no longer holds the slot: a step that moves no word claims nothing (D5-A3.1), except the LINE fourth slot (C-BL24); and the scalar is no longer observation-only: it DECIDES the claim (A3.2, "The role of `blt_step_kind` changes").]* |
 | `blt_cpu_denied`, `blt_deny_count` | u8 | the BLS* monitor (D7) |
 | `blt_released` | u8 | *[Amendment A2 (R0495/R0496), RATIFIED 2026-09-23: the released colour clock — 1 in exactly the CCK the blitter yields (D7-A2.2); cleared at the head of every `blt_tick` like `blt_claimed`; reset 0; the bus's only reader is `am_chipset_blitter_released` (C-BL22).]* |
 | `dma_slot_taken` | u8 | NOT a blitter scalar: "a fixed-slot engine used this colour clock's slot". **Owner: `am_chipset_tick` itself** — a per-colour-clock scalar that the tick clears at its head and that exactly one producer may set per CCK: `dsk_tick`, `aud_tick` or `spr_tick`, when it actually transfers. Single-writer per CCK holds by an invariant stated in D6 and checked structurally at Gate 4 (*B7a*) |
@@ -484,7 +484,7 @@ away would let the micro steal cycles while blitter DMA is running —
 the thing node002F says BLTPRI prevents. So: **every step of a blit —
 fetch, write or idle — requires ONE open slot, obtained through D6's
 claim; exactly one step executes per obtained slot; a slot the blitter
-does not obtain delays the blit by one CCK and executes nothing.** The
+does not obtain delays the blit by one CCK and executes nothing.** *[Amendment A3 (R0549), RATIFIED 2026-11-01: superseded — a step that moves no word (a template IDLE entry, or a D entry with nothing pending such as word 0's D) still requires one open slot and executes in it, but does NOT claim it (D5-A3.1); P1 and P4 are read as in A3.2 (D1 (a), B3).]* The
 record is amended in place with a note pointing here (it is not
 frozen).
 
@@ -609,7 +609,7 @@ asymptotics.
 
 **The request scalar** `blt_claimed` is cleared at the head of
 `blt_tick` and set to 1 in exactly one place — when the blitter takes
-the slot (D5's "obtained") — the single-spelling discipline of
+the slot (D5's "obtained") *[Amendment A3 (R0549), RATIFIED 2026-11-01: superseded in part — still one place, but "obtained" is no longer "claimed": a no-move step obtains its open slot and leaves the scalar 0 (D5-A3.1).]* — the single-spelling discipline of
 `bpl_claimed` and `cop_claimed` (ADR-0026 D3, ADR-0027 D4). A new
 inline predicate `am_chipset_blitter_claims(chipset)` reads it, and
 `cpu_slot_is_eligible` in `am_bus.c` tests it AFTER the Copper's test:
@@ -695,7 +695,7 @@ Result under continuous contention with BLTPRI = 0: the blitter holds
 three consecutive CPU-eligible slots the CPU asked for, then yields the
 fourth — the 68000 obtains one access per four even CCKs, every odd
 slot still going to the blitter *[Amendment A2 (R0495/R0496), RATIFIED 2026-09-23: superseded — the count is over COLOUR CLOCKS and the release is the next OPEN slot at either parity, which the 68000 takes — one access per FIVE colour clocks (C-BL22); see the end of this document.]*. With BLTPRI = 1 it never yields
-(node002F). The denial is counted whoever caused it (Copper or
+(node002F). *[Amendment A3 (R0549), RATIFIED 2026-11-01: it never yields a slot it USES; slots in which no word moves stay open to the 68000 at either BLTPRI (D5-A3.1); at BLTPRI = 0 a release can fall on a no-move entry (C-BL25).]* The denial is counted whoever caused it (Copper or
 bitplanes included): "the 68000 is unsatisfied" is a statement about
 the CPU, and the release is the blitter's response to it. Convention
 C-BL2 is thereby refined from the record's form to: the count is over
@@ -780,10 +780,13 @@ convention below names it as its trigger).
 
 | id | convention as decided | trigger |
 |---|---|---|
-| C-BL1 | **every blit step, idle included, holds one obtained slot** (D5; reversed from the record's draft) | hardware trace showing the CPU inside a blit's idle slots with BLTPRI = 1 |
+| ~~C-BL1~~ | ~~**every blit step, idle included, holds one obtained slot** (D5; reversed from the record's draft)~~ *[Amendment A3 (R0549), RATIFIED 2026-11-01: struck; C-BL1 rewritten below (A3.3).]* | ~~hardware trace showing the CPU inside a blit's idle slots with BLTPRI = 1~~ |
 | C-BL2 | nasty-off = three consecutive refused CPU-eligible slots, then one released even slot (D7) *[ADR-0036 A2, R0496, 2026-09-23: rewritten — three consecutive COLOUR CLOCKS unsatisfied, then one released OPEN slot at either parity, which the 68000 takes; the even-slot rendering was twice node012B's unit.]* | CPU-throughput trace against a nasty-off blit; an original program whose timing fails under the rule and passes under a neighbour (A2) |
 | C-BL22 *(A2, R0496)* | the 68000 is admitted to an ODD slot in exactly one case — the blitter released it this colour clock (`blt_released`); a deviation from node012B's "the 68000 uses only the even-numbered memory access cycles" / Figure 6-10 (F-6) and an amendment of ADR-0015 D4, taken on the rule's purpose, the manual's inconsistent parity labels (F-13) and Francesco's A500 (A2.3, A2.4). Owner: Custom Chipset | a hardware trace of the 68000's throughput against a nasty-off blit that resolves the released cycle's parity; or an original program whose timing discriminates V1 from this rule beyond the model's event-accuracy class |
 | C-BL23 *(R0504, 2026-09-29)* | in LINE mode the D write is enabled by USEC, not USED; with USEC clear nothing is drawn (D4 step 5 as amended; corpus silent — WinUAE `975a167c` blitter.cpp:729, vAmiga `7ae95310` SlowBlitter.cpp:1449, *State of the Art*'s `$xA4A`) | a hardware capture of a LINE blit with exactly one of USEC/USED set |
+| C-BL1 *(rewritten, A3, R0549)* | a blit step that moves a word holds one obtained slot (an A, B or C fetch, a D write with a word pending, the flush D, the LINE C, and the LINE fourth slot under C-BL24); a step that moves no word (a template IDLE entry, or a D entry with nothing pending, such as word 0's D of a sourced blit, Table 6-2's "-") needs an open slot, executes in it, and claims nothing, at either BLTPRI (D5-A3.1). Owner: R0549 / Amendment A3 | a hardware bus trace showing the 68000 refused a no-move step's slot during a blit, at either BLTPRI; or a primary statement that such slots occupy the bus |
+| C-BL24 *(A3, R0549)* | in LINE mode a pixel's fourth slot claims whether or not a word moves in it — SING-suppressed, USED = 0, or USEC = 0 (C-BL23) (D5-A3.2; Francesco D3 (a)). Owner: R0549 / Amendment A3 | a hardware trace or a primary statement on the bus cycle of a line pixel's write slot when no write happens |
+| C-BL25 *(A3, R0549)* | at BLTPRI = 0 A2's release is decided before the step; when the count reaches 3 at a no-move entry, that slot is the released cycle and the entry does not execute there, so the blit loses the colour clock (D5-A3.4; Francesco "B2 i"). Alternative not chosen: the idle step runs and the 68000's request counts as satisfied. Owner: R0549 / Amendment A3 | a hardware trace of a nasty-off blit with idle entries against a contending 68000, or a primary statement ordering the release against the blitter's sequencer |
 | C-BL3 | LINE = 4 slots per pixel, `[C][-][-][D]`, no flush (D5) | bus trace of a line blit |
 | C-BL4 | Bresenham at 2× scale; SIGN recomputed from BLTAPTL; tie (acc = 0) steps the minor axis; program's initial SIGN honoured for pixel 0 only (D4) | hardware pixel dump of a zero-term line, or of an inconsistent-SIGN program *[Amendment A1 (R0450), RATIFIED 2026-09-10: rewritten: scale-free for any consistent triple; the tie rule places two pixels of Kickstart 1.3's hand (#27, #33) — A1.2.]* |
 | C-BL5 | texture bit for pixel k = bit 0 of the load-rotated B value rotated left k times = written-word bit (BSH − k) mod 16, replicated across the B word (D4) | a program whose line LF reads B outside the pixel position, with a hardware dump *[Amendment A1 (R0450), RATIFIED 2026-09-10: unchanged — B's load-time rotation stays C-BL5's source in LINE mode (A1.2).]* |
@@ -907,7 +910,7 @@ chipset struct's scalars and step the machine by colour clocks):
    CCK; a Copper-MOVE BLTSIZE live (BBUSY, `cop_claimed`) in the same CCK
    and stepping at the next open slot.
 5. **Contention**: a CPU loop with the bus trace on, against (a)
-   BLTPRI = 1 — every even slot of the blit's span in `steal_wait`,
+   BLTPRI = 1 — every even slot of the blit's span in `steal_wait`, *[Amendment A3 (R0549), RATIFIED 2026-11-01: every slot in which a word moves; the slots that move none are the 68000's (D5-A3.1; R0549's T-IDLE1, T-CONT).]*
    the CPU access lands after the blit; (b) BLTPRI = 0 — the
    one-in-four pattern of D7 *[A2: the one-in-five pattern of D7 as amended]*; (c) an odd slot taken by a sprite fetch
    (`dma_slot_taken`) — the blit delayed one CCK, the sprite fetch
@@ -931,7 +934,7 @@ chipset struct's scalars and step the machine by colour clocks):
 
 - **Idle slots leave the bus open (the record's C-BL1).** Rejected on
   node002F and node012B (D5). It would also make a blit's duration
-  depend on the CPU's instruction mix in a way no source describes.
+  depend on the CPU's instruction mix in a way no source describes. *[Amendment A3 (R0549), RATIFIED 2026-11-01: ADOPTED in the form of D5-A3.1 on the hardware observation O1 and the readings of A3.2; the duration ground does not apply at BLTPRI = 1, and at BLTPRI = 0 the dependence is node012B's own release rule (D5-A3.3, C-BL25).]*
 - **Pipelined LINE writes (D of pixel k in pixel k+1's cycle, mirroring
   the area pipeline).** Two consecutive pixels in one word would then
   read C before the previous pixel's write, losing the earlier pixel —
@@ -1007,7 +1010,7 @@ chipset struct's scalars and step the machine by colour clocks):
   carrying every engine; keeping the blitter in `am_chipset.c` is tied
   to check (4)'s by-name exemption (D5).
 - **Liveness.** With BLTPRI = 1 a blit denies the CPU every
-  CPU-eligible slot for its whole span — a 1024 × 64 four-channel blit
+  CPU-eligible slot for its whole span *[Amendment A3 (R0549), RATIFIED 2026-11-01: every slot in which a word moves; a D-only clear leaves one slot in two to the 68000, an A+B+C+D blit only word 0's D (D5-A3.1).]* — a 1024 × 64 four-channel blit
   is ≈ 262,000 CCK, some fifteen frames — during which an ARBITRATED CPU
   access spins in `am_bus_cpu_cycle`'s denial loop. That is the
   hardware's behaviour (node002F: "preventing micro from stealing any
@@ -1693,3 +1696,245 @@ counter remain the blitter's own bookkeeping of D10). The R0496 cases that
 counted "grid waits" from an odd-slot request (E+1, E+2, E+3 → granted E+4)
 were re-derived in that release's own `tests/` — the request is granted at
 E when E is open; see `releases/R0506_CPU_Slot_Parity/docs/fallout_rederivation.md`.]*
+
+## Amendment A3 (R0549) — a blit step that moves no word advances the blit and leaves the bus open
+
+*Text as ratified (revision 3); the release's copy is `releases/R0549_Blitter_Idle_Correction/docs/adr_0036_a3.md`. Section numbers A3.n below refer to this amendment.*
+
+**Status: RATIFIED by Francesco 2026-11-01, revision 3.** His decisions, verbatim and in order:
+- "R0549: D1 a, D2 sì, D3 a, D4 sì, D5 sì, D6 sì" (`domande_ratifica.md`, Risposte);
+- after the blind Gate 2 (`gate2_blind_review_1.md`, PASS WITH CONDITIONS C1-C11): "R0549: B2 i; B3 sì; B4 ristretta; C5 sì" (`domande_ratifica.md`, Risposte al Gate 2).
+
+What they decide:
+- **D1 (a)**, confirmed by **B3** to cover node012B too: the rule applies under BLTPRI = 1, on the reading in A3.2.
+- **D2**, narrowed by **B4**: the 6LQZejQ3t54 observation is admitted for **O1 (no comb) as the deciding observation**; O2 (the music ends with the dancer) and O3 (30 s) are supporting only.
+- **D3 (a):** C-BL24 kept.
+- **D4:** R0549, then R0548, then the closure audit.
+- **D5:** the side effects on *Capricorn One* and *Workbench 1.3* accepted.
+- **B2 (i):** the release-on-idle interaction at BLTPRI = 0 kept as measured, as convention C-BL25.
+- **C5:** the §2.3.1 reading of A3.7 confirmed.
+
+**Applied to `docs/adr/0036-blitter.md` as "Amendment A3"** on 2026-11-01, with the superseded sentences annotated in place, never rewritten, as A1 and A2 were. **Revision history:**
+- revision 1, Gate 0;
+- revision 2, the D1-D6 choices;
+- revision 3, the blind review's conditions C1-C11 and the B2-C5 answers. The changes from revision 2 are listed at the end.
+
+**Release:** R0549, a Reference-correcting release (Manifest §28.5, §31.4; `reference/README.md` "The procedure"; ADR-0023 Amendment A1). **Gate 0 record:** `releases/R0549_Blitter_Idle_Correction/docs/gate0_research.md`. **Register row closed on shipment:** R-BL-IDLE, its rule-1 half only.
+
+### A3.1 — Why
+
+**What C-BL1 decided, and on what grounds.** C-BL1 (D5, D10) decides that "every blit step, idle included, holds one obtained slot". It rests on two primary statements:
+- **P1, node002F:** "preventing micro from stealing any bus cycles while blitter DMA is running".
+- **P4, node012B:** "If DMAF_BLITHOG is a 1, the blitter will keep the bus for every available Chip memory cycle. This could potentially be every cycle".
+
+The **rejected alternative**, "Idle slots leave the bus open", was rejected on the same two sentences and on a second ground: it "would also make a blit's duration depend on the CPU's instruction mix in a way no source describes".
+
+**What fired, and what did not.**
+- **C-BL1's own trigger** is a "hardware trace showing the CPU inside a blit's idle slots with BLTPRI = 1". It has **not** fired: no bus trace exists.
+- **R-BL-IDLE's trigger** was set at R0507's Gate 0: "an observation on original hardware of the opening hands scene". It fired on 2026-11-01 (gate0_research §5).
+- The reopening therefore rests on R-BL-IDLE's trigger and on Francesco's rulings D1 (with B3) and D2 (with B4), not on C-BL1's own trigger.
+
+**The deciding observation (O1).** An Amiga 500, filmed by a camera while loading *State of the Art* from floppy, with no expansion named (video `6LQZejQ3t54`), shows **no comb of hand outlines** in the opening hands scene.
+- Under C-BL1 the Reference drops 29 animation steps in that scene and draws the comb.
+- With slots that move no word open to the 68000 (R0507's rule 1), the hands scene runs in lockstep and there is no comb (R0507).
+
+**Supporting only (B4, narrowed by Francesco).** In the same video **the music ends as the dancer leaves** (O2), and the two text screens are **30 s** apart (O3).
+- Under C-BL1 the music ends 3.15 s ahead of the end page, and the screens are 33.1 s apart.
+- Under rule 1 the gap is 2 fields (R0547), and the screens are 31.0 s apart.
+- **O2 is a judgement by eye and ear of a 3 s coincidence.** The same observer recorded a counter-instance: at the R0506 board sitting he wrote "Ok schermata gialla e fine musica con video" about the Reference, where R0547 later measured the 3.15 s gap. That is why it carries no weight of its own.
+
+**Where rule 1 acts in the demo (N1, corrected).** The demo's blits run with BLTPRI = 1 (R0507). Under rule 1 alone (C-BL19 unchanged):
+- the **D-only clears** free one slot in two;
+- the **line blits** free two slots in four;
+- an **A→D fill** (USE 9) frees only word 0's D.
+
+Revision 2 called the fills "the critical case". That was wrong: the effect comes from the clears and the line blits. The premise stands that a rule limited to BLTPRI = 0 changes nothing in this demo.
+
+**The limits, carried from Gate 0 §5.**
+- Amiberry in cycle-exact mode carries rule 1 in its code and still shows the comb (R0507; WinUAE drops the steps for another reason).
+- "No other measured mechanism removes both the comb and the gap" is weaker than "none exists".
+
+### A3.2 — The decisions
+
+**D5-A3.1 — A step that moves no word claims nothing (C1).**
+- **The rule.** A blit step in which no word moves still requires an open slot, as every step does (D6's open test, unchanged). In that slot it executes, so the blit advances by one entry, but it **does not claim** the slot: `blt_claimed` stays 0, and the slot remains open to the next claimant in D6's order, which is the 68000.
+- **Which steps move no word.** A template IDLE entry, and an AREA D entry that finds nothing pending. The second case is **word 0's D of a sourced blit**, which Table 6-2 draws as "-" (node0127, row F's fourth entry "A0 B0 C0 -"). Revision 2 said "A, B, C and D entries claim exactly as before"; that contradicted the code for word 0's D, and the code's form is the measured one (R0547, R0507).
+- **Steps that move a word claim exactly as before.** These are an A, B or C fetch, a D write with a pending word, the flush D (C-BL11) and LINE mode's C fetch. The claim follows `blt_step_kind`, which records the transfer, not the template entry.
+- **BLTPRI.** The rule applies whatever BLTPRI is (D1 (a), Francesco 2026-11-01).
+- **Under BLTPRI = 1 (D7).** The blitter never yields a slot it **uses**.
+- **Under BLTPRI = 0 (A2's release rule).** The three-colour-clock count is unchanged. It counts refusals, and a no-move slot the 68000 takes satisfies its request, so it is not a refusal. The interaction with the release is convention C-BL25 (D5-A3.4).
+
+**D5-A3.2 — In LINE mode a pixel's fourth slot claims (C-BL24, N5 widened).**
+- In LINE mode the fourth entry of a pixel (`[C or IDLE] [IDLE] [IDLE] [D or IDLE]`, C-BL3) **claims its slot whether or not a write happens**: when SING suppresses the dot, when USED = 0 makes the entry IDLE, and when USEC = 0 means nothing is drawn (C-BL23). The condition reads the template position, not the transfer.
+- This is R0507's convention: the write cycle happens, the dot does not. **No source supports or contradicts it** (gate0_research §6: WinUAE's comment makes no LINE exception).
+- **New convention C-BL24** (D3 (a), Francesco 2026-11-01). The alternative, not chosen, was to drop the exception, so that a fourth slot moving no word would claim nothing.
+
+**D5-A3.3 — Duration (C2, restated).**
+- **At BLTPRI = 1 a blit's duration does not depend on the 68000.** A no-move step waits for an open slot and executes there; the 68000 may then use the same slot. Only the claim is withdrawn. Tests T-DUR and T-CONT pin this.
+- **At BLTPRI = 0 it does, through A2's release** (D5-A3.4, C-BL25). This was already so under A2, which made the 68000's three refused colour clocks cost the blit one; A3 adds that the release can fall on a no-move entry. T-REL pins this.
+- **The rejected alternative's second ground** ("a blit's duration depend[ing] on the CPU's instruction mix in a way no source describes") **does not apply at BLTPRI = 1**. At BLTPRI = 0 the dependence is node012B's own rule (P5: the blitter "will release the bus for one cycle"), a dependence a source does describe. It is annotated as such.
+
+**D5-A3.4 — At BLTPRI = 0, the release can fall on a no-move entry (C-BL25, B2 (i)).**
+- **The order.** A2's release decision is taken in `blt_tick` **before** the step (A2 clause (ii)). When the count reaches 3, the next open slot is released and **no step executes**, whatever that step would have been, a no-move entry included.
+- **The common case.** With the blitter's own moving entries as the refusers, the count often reaches 3 exactly at an IDLE entry. In B+C+D (`[B][C][D][-]`), refusals at B, C and D bring the count to 3 at the idle slot. The 68000 then receives the idle slot **through a release**, the idle entry does not execute there, and the blit loses that colour clock.
+- **Measured** (blind review B2, 22×50 blits with a 68000 read loop, BLTPRI = 0):
+
+  | blit | alone | with the 68000 | releases (on a no-move entry) |
+  |---|---|---|---|
+  | B+C+D | 4,458 CCK | 4,738 CCK | 273 (257) |
+  | C+D | 3,344 CCK | 3,362 CCK | 15 (15) |
+  | A→D | 2,231 CCK | 2,795 CCK | 557 (0) |
+
+  Test T-REL measures 132 against 152 CCK on a 4×8 B+C+D blit.
+- **The convention, chosen by Francesco 2026-11-01 ("B2 i").** The measured form is kept: A2's clause order unchanged. It is the form that produced D5's measured effects and the new `golden/`.
+- **The alternative, not chosen (B2 (ii)).** Let the idle step execute when a release would fall on a no-move entry, counted as the 68000 satisfied, with the count reset. It gives 137 CCK on T-REL's blit, and mutant M6 is that form. It would have moved the goldens wherever BLTPRI = 0 blits with idle entries meet a contending 68000.
+- **A tension, recorded.** A3.2 reads /BLS as the forced release of a cycle the blitter would use, while C-BL25 lets a release fall on a cycle the blitter would not use. C-BL25 follows A2's ratified clause order literally, and that clause was written when idle entries claimed. The tension is the convention's own; its trigger reopens it.
+- **A2's evidence base is untouched.** The replayer's blit (R0495, A→D, USE 9) has no template idle entry: 0 of 557 releases fall on one.
+
+**The reading of the primary sources (D1 (a), with B3; taken by Francesco 2026-11-01).**
+- **P1, node002F.** A3 rests on reading "stealing" as taking a cycle **the blitter would use**. Three things support that reading:
+  - the /BLS mechanism, an Agnus input "Blitter slowdown" (node023B, node023E);
+  - the sense in which node0005 uses "steal", and node012B ("the blitter would steal every available Chip memory cycle") and node0048 ("the Copper steals memory cycles from either the blitter or the 680x0"), each meaning taking from a would-be user.
+
+  It does not read "stealing" as using any cycle while a blit runs. Under this reading BLTPRI disables the micro's forced release of a **used** cycle, and a step that moves no word is not such a cycle.
+- **P4, node012B (B3, Francesco "B3 sì").** "The blitter will keep the bus for every available Chip memory cycle" is read as keeping every cycle **in which the blitter has a memory cycle to execute**.
+  - node011B is the corpus's own wording for a channel that moves nothing: "When disabled, no memory cycles will be executed for that channel". A template IDLE entry is a disabled channel's place in the sequence, and word 0's D has nothing to write. Neither executes a memory cycle, so neither is a "Chip memory cycle" the blitter keeps.
+  - P4's "This could potentially be every cycle" stays reachable under A3. The USE codes without template idles (ABCD, A+D, A+C, A+B+D, A+B+C) still keep every available cycle except word 0's D.
+  - Gate 0 §3 had classed P4 as an abstention ("It does not say whether the blitter asks for a cycle it has nothing to move in"); revision 3 carries that argument here.
+- **These are readings, not facts** (gate0_research §4). Ratifying A3 is a ruling that the primary sources leave idle-slot ownership undefined, so that the secondary observation decides, on the 2026-09-10 terms. Francesco took it for P1 (D1 (a)) and confirmed it for P4 (B3).
+
+**The role of `blt_step_kind` changes (N3).**
+- ADR-0036 D1 made it "an OBSERVABILITY scalar and nothing else (§16.2): no branch in the engine reads it". It now **decides the claim** (§16.2 Component Isolation, §16.3 No Hidden Coupling).
+- **The coupling.** The claim depends on `blt_step`'s transfer record and on the template position read *before* the call. Both are commented at the statement and pinned by T-ORDER and mutant M3.
+- **The alternative, not taken.** `blt_step` could return "a word moved", keeping the scalar observational. It was not taken because the scalar already records exactly that, in the same translation unit, and it is the measured form; a second channel carrying the same fact would be a second source of truth.
+- `include/aminds/am_chipset.h` carries the annotation in the machine tree (N2).
+
+### A3.3 — D10, the conventions register
+
+- **C-BL1**, rewritten (C1):
+  - **Convention:** *a blit step that moves a word holds one obtained slot (an A, B or C fetch, a D write with a word pending, the flush D, the LINE C, and the LINE fourth slot under C-BL24); a step that moves no word (a template IDLE entry, or a D entry with nothing pending, such as word 0's D of a sourced blit, Table 6-2's "-") needs an open slot, executes in it, and claims nothing (D5-A3.1).*
+  - **Owner:** R0549 / this amendment.
+  - **Trigger:** a hardware bus trace showing the 68000 refused a no-move step's slot during a blit, at either BLTPRI; or a primary statement that such slots occupy the bus.
+  - The old row is kept, struck through and annotated "A3, R0549".
+- **C-BL24 (new):**
+  - **Convention:** *in LINE mode a pixel's fourth slot claims whether or not a word moves in it: SING-suppressed, USED = 0, or USEC = 0 (C-BL23) (D5-A3.2).*
+  - **Owner:** R0549 / this amendment.
+  - **Trigger:** a hardware trace or a primary statement on the bus cycle of a line pixel's write slot when no write happens.
+- **C-BL25 (new):**
+  - **Convention:** *at BLTPRI = 0, A2's release is decided before the step; when the count reaches 3 at a no-move entry, that slot is the released cycle and the entry does not execute there, so the blit loses the colour clock (D5-A3.4; Francesco 2026-11-01, "B2 i").*
+  - **Owner:** R0549 / this amendment.
+  - **Trigger:** a hardware trace of a nasty-off blit with idle entries against a contending 68000, or a primary statement ordering the release against the blitter's sequencer.
+  - **Alternative:** B2 (ii), the idle step runs and the 68000's request counts as satisfied.
+- **C-BL19 is unchanged.** Rule 2 (fill's extra idle) is not adopted. The WinUAE comment that cites the 1985 errata stays outside the corpus.
+
+### A3.4 — Alternatives considered (§7.5)
+
+- **Keep C-BL1 (refuse A3).**
+  - It holds P1's and P4's literal readings.
+  - By the hardware observation (O1), it keeps a model that shows a comb the A500 does not show.
+  - R-BL-IDLE would stay open with a fired trigger, recorded as declined.
+- **Rule 1 only when BLTPRI = 0.**
+  - It agrees with P1's literal reading.
+  - It changes nothing in *State of the Art*, whose blits run nasty, so it does not answer the observation. Not tested.
+- **Rule 1 and rule 2 together (R0507's full experiment).**
+  - It ran the demo 4–5.6 s **early** against the board's frame 12,770 (R0507), and the gap would then be negative.
+  - Rule 2 rests on an errata outside the corpus.
+  - Rejected.
+- **No LINE D exception.** Simpler. It is the form WinUAE's comment implies ("same in both block and line modes"). Its effect on the three titles is **not measured**. Not chosen (D3 (a)).
+- **B2 (ii)** (D5-A3.4). Not chosen ("B2 i").
+
+### A3.5 — Evidence classes
+
+- **Primary.** AHRM nodes 002F, 0170, 012B, 0127, 012A, 023B, 023E, 0005, 011B and 0048, quoted in gate0_research §3 and §4. The idle-slot question is undefined there. P1 and P4 lean against A3 on their literal readings; A3.2 gives the readings Francesco accepted.
+- **Secondary, original hardware (Francesco's admission of 2026-11-01, D2 narrowed by B4).**
+  - **The deciding observation is O1** in 6LQZejQ3t54: no comb in the hands scene. It is a visible yes or no, the trigger's own observation.
+  - **O2 (the music ends with the dancer) and O3 (30 s) are supporting only.** O2 has a recorded counter-instance by the same observer (A3.1, R0506). O3 is a timing figure.
+  - The demo is not Commodore system software, so the 2026-09-10 class does not cover it by its letter. Francesco admitted it case by case.
+- **A correction to the D2 question (C4).** The question cited A2's precedent as "confermando di persona sul tuo A500". Two records disagree on that:
+  - A2's ratification reads "confermo che su Amiga 500 i buchi non ci sono e si sente tutto alla perfezione" (2026-09-23);
+  - R0507 records "Non ho un A500 reale" (2026-10-01), and R0547 "non ho un A500 vero" (2026-10-31).
+
+  The framing is corrected here: A2's admission rested on his confirmation, whose machine the record does not settle. It is not rewritten where it stands.
+- **Dissent.** The ACA500+ video (`SMDau8msLrY`), read on 2026-10-01 as "the music ends a few moments before the end page". That is an O2-type reading, so B4's narrowing applies to it too. Its hands scene was never read. It is recorded and not resolved.
+- **Hypothesis grade.** WinUAE `975a167c`, vAmiga `7ae95310`.
+- **Inadmissible as hardware evidence.** The 89wq5EoXy-0 video (provenance unread) and Amiberry's captures.
+
+### A3.6 — Amends (N4), Gate 3 bounds and Gate 4 obligations
+
+**Amends**, each annotated in place "Amendment A3 (R0549)", never rewritten:
+
+| place | what it said | how A3 supersedes it |
+|---|---|---|
+| ADR-0036 D1 table, `blt_step_kind` row (R-2) | slots "hold the slot (C-BL1) but record IDLE"; "an OBSERVABILITY scalar" | no-move slots claim nothing; the scalar decides the claim |
+| ADR-0036 D1 table, `blt_claimed` row | set "when the blitter takes the slot" | set where the claim is decided |
+| ADR-0036 D5 (the C-BL1 decision) | every step, idle included, holds one obtained slot | D5-A3.1 |
+| ADR-0036 D6 | `blt_claimed` set "when the blitter takes the slot (D5's 'obtained')" | obtained is no longer claimed for a no-move step |
+| ADR-0036 D7, "With BLTPRI = 1 it never yields" | never yields | never yields a slot it **uses** |
+| ADR-0036 D10, C-BL1 row | the old convention | struck; C-BL1 rewritten, C-BL24 and C-BL25 added |
+| ADR-0036 D11.5 (a) | "every even slot of the blit's span in `steal_wait`" | every slot in which a word moves |
+| ADR-0036 Alternatives, "Idle slots leave the bus open" | rejected on P1/P4 and on duration | adopted by A3; the duration ground does not apply at BLTPRI = 1 (D5-A3.3) |
+| ADR-0036 Consequences, "Liveness" | BLTPRI = 1 "denies the CPU every CPU-eligible slot for its whole span" | every slot in which a word moves |
+| ADR-0063, line 56 | names C-BL1 as part of the bus process | the principle holds (both trees change identically); C-BL1 now reads as A3 |
+| ADR-0064, D1 (line 34) | "C-BL1's idle claims" | C-BL1 as A3 rewrote it |
+| `CUSTOM_CHIPSET_MILESTONE_STATE.md`, C-BL1 register row | the old convention | annotated: rewritten by A3 (R0549) |
+| `HISTORICAL_BOOT_MILESTONE_STATE.md`, C-BL1 register row | the old convention | annotated: rewritten by A3 (R0549) |
+
+**Register text for the live rows** (as A2's E-C4 gave it): *"C-BL1 (rewritten by ADR-0036 A3, R0549, 2026-11-01): a blit step that moves a word holds one obtained slot; a step that moves no word (a template IDLE entry, or a D entry with nothing pending) executes in an open slot and claims nothing, at either BLTPRI. Trigger: a hardware bus trace showing the 68000 refused such a slot during a blit, or a primary statement that it occupies the bus. See also C-BL24 (LINE fourth slot) and C-BL25 (BLTPRI = 0 release on a no-move entry)."*
+
+**Gate 3 bounds:**
+- `blt_tick` in `src/machine/am_chipset.c`.
+- One new patch, `reference/corrections/R0549_blitter_idle.patch`, applying strictly after R0530 and R0531.
+- **The patch's cut (N8).** The patch carries the named commit's context lines, with the hunk line numbers of the sequential application (base, then R0530, then R0531). README step 1 ("a unified diff against the named commit") is read as **"the base's context; hunk line numbers as for the sequential application"**. That is strict in both senses: `git apply` on the base alone applies it at offset −25, and `patch --fuzz=0` applied sequentially leaves no `.orig`. The reading is recorded here and in the README row; the README text itself is ADR-0023 A1's and is not edited. The next correction to `am_chipset.c` meets the same question and is pointed here.
+- C-BL1's assertions re-derived where they live: `test_blitter`, `test_blitter_nasty_unit`, the R0496 cases; the bus-trace sequences against node0127 and the Denise golden traces run to confirm they do not move.
+- `golden/` regenerated and compared.
+- The machine-tree pins re-cut, each previous value recorded.
+
+**Scope (N2).** `include/aminds/am_chipset.h` (machine tree) gained comment annotations: without them, "no branch in the engine reads it" would be a false comment (§7.2). The scope texts that excluded `include/` are amended to admit those comments.
+
+**Disclosed drift (N2, N11), not corrected in this release's images.** These comments still state the old rule:
+- **The Reference's header** (`reference/include/aminds/am_chipset.h:1254-1266`: "which a blit does NOT give away", "no branch in the engine reads it"). The three `.c` annotations were made in both trees. Annotating the header would add a second file to the patch and re-cut its pins.
+- **The machine tree's `blt_claimed` field comment** (`am_chipset.h`: "set in exactly one place, where the blitter takes the slot"). It should read "where the claim is decided".
+- **The code comment at the claim in both trees** ("D5-A3.3: its duration does not depend on the 68000"). It is now exact at BLTPRI = 1 only (D5-A3.3, C-BL25).
+
+These are comments. They were found after the board kernels were built from `e02efdef`, and changing them now would change files the kernels and the preprocessing pins hold. They are disclosed here. **Gate 5** either corrects them with a byte-identity proof of the sat images (comments with an unchanged line count change no object code), or keeps them disclosed.
+
+**Gate 4:**
+- `verify` green.
+- The Oracle at epsilon = 0 on the three titles against the corrected Reference.
+- A board sitting by Francesco.
+
+### A3.7 — The §2.3.1 reading (C5, confirmed by Francesco 2026-11-01: "C5 sì")
+
+**Why this section exists.** Manifest §2.3.1 lets the Frozen Reference change "only to correct a behaviour shown wrong against the Authorized Technical Ground Truth", and Roadmap v2.1:278 says the same of the Reference's corrections. ADR-0023 A1.D5 stated how R0530 met the condition, and R0531's Gate 2 asked the same of A2. **The reading here:**
+- The Authorized Technical Ground Truth (§4.3.1) includes validated observations.
+- The primary text is ruled undefined on idle-slot ownership (D1 (a) with B3).
+- The admitted observation O1 (D2 with B4) shows the Reference's comb wrong against an original Amiga 500.
+- **This is a weaker basis than R0530's** (primary nodes 029F/02B1) or R0531's (arithmetic and node01AA), and a new reading of his Manifest. Francesco confirmed it ("C5 sì").
+
+**v1.3's cycle-level checks for a Reference change (§28.5, §31.4).**
+- The rule is evaluated once per colour clock, at a fixed point in `blt_tick`.
+- It reads only bus-process state of the same clock.
+- It adds no state. The field set and the barrier hash are unchanged.
+- Both trees change identically, so the Oracle holds at epsilon = 0 on the three titles.
+- Two `refexport` passes gave identical F lines (`gate3_implementation_notes.md`).
+
+### Changes from revision 2 (the blind review's conditions)
+
+- **C1 (B1):** D5-A3.1, the C-BL1 row and the title state the rule as "a word moves"; word 0's D is named.
+- **C2 (B2):**
+  - D5-A3.3 is restated: exact at BLTPRI = 1, dependent on the 68000 at BLTPRI = 0;
+  - D5-A3.4 and C-BL25 are added, with B2 (i);
+  - tests T-REL and T-CONT and mutant M6 are added.
+- **C3 (B3):** P4 is answered in A3.2, citing node011B.
+- **C4 (B4):** O2 is demoted to supporting, with its counter-instance shown; the A2 framing is corrected in A3.5.
+- **C5:** A3.7 is added.
+- **C6 (N4):** the Amends table and the register text are added.
+- **C7:**
+  - N1: where rule 1 acts in the demo;
+  - N5: C-BL24 widened, owners named;
+  - N6: what fired and what did not;
+  - N11: D4 in the status, the field-comment drift disclosed.
+- **C8 (N2):** the scope admits the header annotations; the Reference header's drift is disclosed.
+- **C9 (N3, N7):** the role change of `blt_step_kind` is named; node011B, node012B's "steal" and node0048 are added to the readings and to Gate 0's dispositions.
+- **C10 (N8, N9):** the patch's cut reading is recorded; the Gate-order deviation is recorded in the Release Document.
+- **C11 (N10):** T-CONT is added; T-DUR says it does not reach A2's count.

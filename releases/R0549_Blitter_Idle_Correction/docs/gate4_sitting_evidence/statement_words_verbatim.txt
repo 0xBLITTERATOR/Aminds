@@ -1,0 +1,18 @@
+R0549 board sitting, 2026-11-01. Francesco's words, verbatim, in the order received (Italian, typos kept).
+Each line is one message (or the part of it about the sitting). Nothing below was written by the session.
+
+1. (after boot 1) "State of the Art: i fantasmi delle mani nei primi 15–20 secondi dopo che il bianco si rompe: dovrebbero mancare-> SI / la musica finisce insieme alla ballerina- >SI"
+2. (after boot 2) "Capricorn One fatto"
+3. "descrivimi il test pe rl'avvio 3"
+4. (after boot 3) "avvio 3 completato free memory 887200"
+5. (after boot 4) "run c4 terminato, un po' lento"
+6. "test scrittura no"
+7. "State of the Art: fantasmi: no  e  tearing no;
+   Workbench 1.3: tearing = no"
+8. (after boot 5) "run c5 completato"
+9. "Capricorn One: immagine e suono come al solito sì, tearing. ok. Ma ho notato dei problemi che ci trasciniamo dall'inizio (la linetta e poi la scheramta arancione è tagliata a sinistra si una fila di pixel)"
+10. "Per tutti: scatti o lampi no, immagine in ritardo no, firmware del 6 ottobre sì."
+
+Questions the session asked rather than map his words:
+- After 1, "dovrebbero mancare-> SI" could read "yes, they were missing" or "yes, they should be missing": asked to answer "fantasmi: no" or "fantasmi: sì"; his answer is 7 ("fantasmi: no").
+- After 3, the session told him the run sheet's "test di scrittura, come al solito" could not take place with the boot-3 kernel (Wb13_1.adf writes nothing; no write-test kernel had been built: the session's plan defect) and asked "test scrittura: sì" or "no"; his answer is 6.

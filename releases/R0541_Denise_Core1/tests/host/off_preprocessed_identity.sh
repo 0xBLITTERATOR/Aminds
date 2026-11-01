@@ -18,9 +18,15 @@ X="$(mktemp -d "${TMPDIR:-/tmp}/r0541_offpp.XXXXXX")"
 trap 'rm -rf "${X}"' EXIT
 mkdir -p "${X}/base" "${X}/new"
 git -C "${ROOT}" archive "${BASE}" -- src/machine include | tar -x -C "${X}/base" || { echo "  [FAIL] cannot extract ${BASE}"; exit 1; }
+# [R0549 / ADR-0036 Amendment A3 (decisions of Francesco 2026-11-01): a ratified correction changed src/machine/am_chipset.c (blt_tick's claim,
+# with three comment annotations; the header gained comments only, which -E removes). Amended where it lives: the base is 09558f1d PLUS
+# R0549's declared hunk, applied strictly (git apply, exact context) before the comparison - so the pin still holds every other byte of the
+# OFF preprocessing to 09558f1d's, and a later change to am_chipset.c still fails here until it is declared. Was: 09558f1d alone.]
+R0549_DECL="${ROOT}/releases/R0549_Blitter_Idle_Correction/tests/host/declared/src__machine__am_chipset.c.patch"
+( cd "${X}/base" && git apply "${R0549_DECL}" ) || { echo "  [FAIL] R0549's declared hunk does not apply to ${BASE}"; exit 1; }
 ( cd "${ROOT}" && tar -c src/machine include ) | tar -x -C "${X}/new"
 pp() { "${CC}" -std=c17 -E -P -I "$1/include" "$2" 2>/dev/null | grep -v '^[[:space:]]*$'; }
-echo "=== R0541 7.2 (a): the OFF preprocessed identity against ${BASE} (${CC} $(${CC} -dumpfullversion 2>/dev/null)) ==="
+echo "=== R0541 7.2 (a): the OFF preprocessed identity against ${BASE} plus R0549 declared hunk (${CC} $(${CC} -dumpfullversion 2>/dev/null)) ==="
 for f in "${X}"/new/src/machine/*.c; do
     b="${f##*/}"; N=$((N + 1))
     if [ -f "${X}/base/src/machine/${b}" ]; then

@@ -10,6 +10,12 @@
 #           depend on the count).
 #   cut off (the governor's cut, the measurement image's and G's), five buffers: mix equals the independent count of wrap-spanning steps -
 #           1,074 on State of the Art (ADR-0072 Context 12), 0 on the other two; cdrop=0.
+#   [R0549 / ADR-0036 Amendment A3 (Francesco 2026-11-01): the machine's pictures changed with the corrected Reference, so the chains and
+#   the count of wrap-spanning steps above are R0546's values on the old machine. Re-derived on R0549's machine and amended in the TABLE and
+#   in the mutant check below: State of the Art 2a9480095c4b757f (cut; was 6eae654487e52c53), Capricorn One c73ac2db51a730b5 (was
+#   864df0cdceb7dd1d), Workbench 1.3 3add5292f4a0cca3 (was 94c8e9d2640d11e7); the wrap-spanning steps of State of the Art 1,000 (was 1,074).
+#   The flip counts (12,800, 11,265, 6,000), mismatch=0, mix=0 with the cut and mix = the independent count without it are unchanged; the
+#   Capricorn One and Workbench 1.3 chains equal R0528's Form H harness (pict.c MODE_FORMH) on the same machine (R0549 docs/gate4_host.md).]
 #   --unit  the synthetic cases (cut build): not started, the parity at the marker, the lace gate, the closing buffer never drawn into.
 #   --mutants  SPEC 6.3's mutants, each planted in a scratch copy and each required to be KILLED (a failed case or a wrong line): ks_cut without
 #           its g_fc_active test; the cut ignores lace/lof; the cut without the gate; set_field after the rows (ks_cut without it); the closing
@@ -73,11 +79,11 @@ if [ "${MUT}" -eq 0 ]; then
                 || bad "${lab}: want mix=span=${span} cdrop=0; got ${o}"
         fi
     done <<'TABLE'
-sota-cut|cut|State of the Art (Spaceballs).adf|12800|5|6eae654487e52c53|12800|
-capricorn-cut|cut|Capricorn One (Cydonia).adf|12000|5|864df0cdceb7dd1d|11265|
-wb13-cut|cut|Wb13_1.adf|6000|5|94c8e9d2640d11e7|6000|
-sota-cut-6|cut|State of the Art (Spaceballs).adf|12800|6|6eae654487e52c53|12800|
-sota-nocut|nocut|State of the Art (Spaceballs).adf|12800|5|||1074
+sota-cut|cut|State of the Art (Spaceballs).adf|12800|5|2a9480095c4b757f|12800|
+capricorn-cut|cut|Capricorn One (Cydonia).adf|12000|5|c73ac2db51a730b5|11265|
+wb13-cut|cut|Wb13_1.adf|6000|5|3add5292f4a0cca3|6000|
+sota-cut-6|cut|State of the Art (Spaceballs).adf|12800|6|2a9480095c4b757f|12800|
+sota-nocut|nocut|State of the Art (Spaceballs).adf|12800|5|||1000
 capricorn-nocut|nocut|Capricorn One (Cydonia).adf|12000|5|||0
 wb13-nocut|nocut|Wb13_1.adf|6000|5|||0
 TABLE
@@ -103,7 +109,7 @@ PY
         [ "$(get "$o3" mix)" = "$(get "$o3" span)" ] || killed="${killed} sota-nocut(mix $(get "$o3" mix) span $(get "$o3" span))"
         if [ -z "${killed}" ]; then
             o2=$("$d/cut" "${ROM}" "${ADF}/${CAPR}" 12000 5 2>&1 | tail -1)
-            [ "$(get "$o2" chain)" = 864df0cdceb7dd1d ] && [ "$(get "$o2" mismatch)" = 0 ] || killed="${killed} capricorn-cut(${o2:0:90})"
+            [ "$(get "$o2" chain)" = c73ac2db51a730b5 ] && [ "$(get "$o2" mismatch)" = 0 ] || killed="${killed} capricorn-cut(${o2:0:90})"
         fi
         [ -n "${killed}" ] && pass "mutant '${name}' KILLED by:${killed}" || bad "mutant '${name}' SURVIVED"
     }

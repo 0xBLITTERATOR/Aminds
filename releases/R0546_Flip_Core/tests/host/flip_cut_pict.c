@@ -23,6 +23,8 @@
  *   CHAIN the per-publication hash chain (pict.c's hash, over the 512 x 640 buffer) of the cut build must equal R0528's Form C chain (ADR-0072
  *        Context 12 / Alternatives 13): State of the Art 6eae654487e52c53 (12,800 flips), Capricorn One 864df0cdceb7dd1d (11,265 of 12,000 fields),
  *        Workbench 1.3 94c8e9d2640d11e7 (6,000).
+ *        [R0549 / ADR-0036 A3: on the corrected machine 2a9480095c4b757f, c73ac2db51a730b5 and 3add5292f4a0cca3; the wrap-spanning
+ *        steps of State of the Art 1,000 (was 1,074) - run_flip_cut_tests.sh holds the values.]
  *
  * usage: flip_cut_pict <rom> <adf> <fields> <nbuf>       prints one line `fields= flips= chain= mix= span= cdrop= cuts= mismatch= markers=`
  *        flip_cut_pict --unit                            the synthetic cases (no machine): not started; the parity at the marker

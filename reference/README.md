@@ -28,6 +28,7 @@ same sha256 values, none missing, none extra.
 |---|---|---|---|
 | `corrections/R0530_level_latch.patch` | `f2baed22fe0abe1aaff01cb4c684766cf135f3b0908634099f10ecdbd9a3f655` | R0530 (ADR-0023 Amendment A1: PORTS/EXTER follow the level of the CIA /IRQ lines; two files, `src/machine/am_chipset.c` and `include/aminds/am_chipset.h`) | `frozen-reference-r0530` |
 | `corrections/R0531_last_sector.patch` | `aa855b409326292868143fb2a74fe7fd5fb89d7991c93bc269fa921cde9ab06c` | R0531 (ADR-0061 Amendment A2: a saturated write run covers every position, so the last sector of a 6,815-word write is applied; one file, `src/machine/am_drive.c`, `span_inside_run`'s first clause) | `frozen-reference-r0531` |
+| `corrections/R0549_blitter_idle.patch` | `960cbd5d7949f80d2cf7819f7dbcf563167cd3658123cd4fe707e565624d3586` | R0549 (ADR-0036 Amendment A3, decisions of Francesco 2026-11-01: a blitter slot claims the bus only if a word moves in it - an idle template entry or a D entry with nothing pending leaves it to the 68000, at BLTPRI 0 and 1; a LINE pixel's fourth slot always claims, C-BL24; one file, `src/machine/am_chipset.c`, `blt_tick`'s tail and three comment annotations; cut against the named commit plus R0530 and R0531, so its line numbers are exact for the sequential application and it applies to the named commit alone with an offset) | `frozen-reference-r0549` |
 
 The tag `frozen-reference` stays at `8aa205e5`, the Reference as measured
 by R0508–R0512 before the correction.

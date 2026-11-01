@@ -1007,10 +1007,28 @@ baseblobs = {l.split("\t", 1)[1]: l.split()[2] for l in lt if "\t" in l}
 R0541_EXC = ("include/aminds/am_bus.h", "include/aminds/am_cores.h", "include/aminds/am_denise.h", "include/aminds/am_machine.h",
              "include/aminds/am_status.h", "src/machine/am_bus.c", "src/machine/am_cores.c", "src/machine/am_denise.c", "src/machine/am_machine.c")
 baseblobs = {k: v for k, v in baseblobs.items() if k not in R0541_EXC}
+# R0549 (ADR-0036 Amendment A3, decisions of Francesco 2026-11-01: "R0549: D1 a, D2 sì, D3 a, D4 sì, D5 sì, D6 sì"; amended where it lives
+# because a ratified Reference correction changed src/machine and reference): blt_tick's claim in both trees, by the base-plus-patch procedure
+# in reference/ (a third correction, its manifest and README row) and comments in the header. These six files are taken out of the base
+# comparison and PINNED by the sha256 of their R0549 text instead - a later edit fails B12 until the pin is reviewed and changed here.
+R0549_PINS = {
+    "src/machine/am_chipset.c": "481004e01d7eedda7519b02b9ef7818b549a5e3cab7bd18e0ec90ec12f4e89cd",   # R0549 Gate 5: the A3.6 comment corrected (was 18cbd3d4...)
+    "include/aminds/am_chipset.h": "2ba456fa70d9c02a59720d84a563f7f63dcc94a4406314d314a98bf094182872",   # R0549 Gate 5: the A3.6 comment corrected (was 3b152acc...)
+    "reference/src/machine/am_chipset.c": "1c691ebc35fd930436698eb65ce70dcf7d982dcdf345a5e09a936dfd7bd72261",
+    "reference/MANIFEST.sha256": "bd4ae119ba514a8ea285bea7b0387a55565769a36487a3ebaf3adebac0d5585b",
+    "reference/README.md": "1691887ff856fb6378b99487d1656b1e0f6109698e312ff63fb3e1d5fece900e",
+    "reference/corrections/R0549_blitter_idle.patch": "960cbd5d7949f80d2cf7819f7dbcf563167cd3658123cd4fe707e565624d3586",
+}
+for _p, _h in sorted(R0549_PINS.items()):
+    _f = os.path.join(ROOT, _p)
+    if not os.path.exists(_f) or hashlib.sha256(open(_f, "rb").read()).hexdigest() != _h:
+        bad.append("%s is not R0549's pinned text (sha256 %s...)" % (_p, _h[:16]))
+baseblobs = {k: v for k, v in baseblobs.items() if k not in R0549_PINS}
 nowfiles = []
 for top in ("src/machine", "include/aminds", "reference"):
     for dp, dn, fn in os.walk(os.path.join(ROOT, top)):
-        nowfiles += [os.path.relpath(os.path.join(dp, f), ROOT) for f in fn if os.path.relpath(os.path.join(dp, f), ROOT) not in R0541_EXC]
+        nowfiles += [os.path.relpath(os.path.join(dp, f), ROOT) for f in fn if os.path.relpath(os.path.join(dp, f), ROOT) not in R0541_EXC
+                     and os.path.relpath(os.path.join(dp, f), ROOT) not in R0549_PINS]   # R0549: pinned above
 if not nowfiles:
     bad.append("src/machine, include/aminds and reference are absent from the tree checked")
 else:
@@ -1020,7 +1038,7 @@ else:
         dif = sorted(set(k for k in set(nowblobs) | set(baseblobs) if nowblobs.get(k) != baseblobs.get(k)))
         bad.append("src/machine, include/aminds, reference differ from the base: %s" % dif[:4])
 rule("B12", not bad, "boot.S, mmu.c, mmu.h, link.ld, uart0.*, config.txt, smp_layout.h, substrate_probe.* and R0535's/R0460's/the observation "
-     "checks equal the base; src/machine, include/aminds, reference equal the base (%d files) except R0541's nine (AM_CORES only, pinned by its CS7)" % len(baseblobs) if not bad else "; ".join(bad[:5]))
+     "checks equal the base; src/machine, include/aminds, reference equal the base (%d files) except R0541's nine (AM_CORES only, pinned by its CS7) and R0549's six (pinned by sha256)" % len(baseblobs) if not bad else "; ".join(bad[:5]))
 
 # ---------------------------------------------------------------- B13
 bad = []

@@ -1,10 +1,10 @@
 # aminds refexport host profile v1 - host microseconds per field (a PAL field is 20,000 us of Amiga time)
 title workbench_13
-machine 4dfb947e
+machine 74c58ae4
 fields 6000
 columns P stage first_field fields mean_us max_us ratio_percent
-P (before-first-anchor) 0 500 2365 5308 11.8
-P boot_blits_begin 500 750 3486 4558 17.4
-P screen_opens 1250 3750 3431 5090 17.2
-P quiescent 5000 1000 3300 4011 16.5
-TOTAL fields 6000 host_s 19.96 amiga_s 120.00 ratio_percent 16.6
+P (before-first-anchor) 0 500 3014 4094 15.1
+P boot_blits_begin 500 750 4019 4764 20.1
+P screen_opens 1250 3750 3986 5682 19.9
+P quiescent 5000 1000 3875 4160 19.4
+TOTAL fields 6000 host_s 23.34 amiga_s 120.00 ratio_percent 19.5

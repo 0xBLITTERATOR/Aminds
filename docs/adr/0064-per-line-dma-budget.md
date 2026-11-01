@@ -31,7 +31,7 @@ The bus process's slot arbitration is `am_bus_cpu_cycle`'s grant loop, `am_bus_e
 copied from `reference/src/machine` at the named commit (`8aa205e5`)
 with **no semantic change**: fixed owners from the grid and the display
 state as the Copper and the CPU write it at their clocks; the Copper's even-slot fetches with R0505's SKIP timing (C-CP-A2); the Blitter's per-word
-template, C-BL1's idle claims, C-BL19, C-BL22's either-parity release;
+template, C-BL1's idle claims *[Amendment A3 (R0549), ADR-0036, RATIFIED 2026-11-01: superseded — C-BL1 as A3 rewrote it: idle entries and D entries with nothing pending claim nothing; C-BL24, C-BL25 added; both trees change identically (R0549).]*, C-BL19, C-BL22's either-parity release;
 the 68000's first open slot of either parity; the monitor at every colour
 clock. The 68000's demand the monitor sees is the real one. Nothing is
 computed from line-start state; no slot is double-booked; no plan exists.

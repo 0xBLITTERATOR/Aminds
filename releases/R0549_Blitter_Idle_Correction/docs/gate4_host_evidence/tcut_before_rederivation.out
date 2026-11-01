@@ -1,0 +1,25 @@
+=== R0546 T-CUT: the cut at the field marker over the real driver and the real ks_cut (ADR-0084 D6; SPEC 6.3) ===
+  [PASS] --unit: 6 synthetic cases (not started; the parity at the marker; the lace gate; the closing buffer never drawn into; the after-marker count)
+        [PASS] not started: ks_cut returns at once (D 1 unmoved, nothing closing, no drop, the sink's field state untouched)
+        [PASS] not started / started: am_fb_rpi4_fc_start installs no hook (only am_fb_rpi4_set_cut_hook does, from fc_start; M8 pins the one site)
+        [PASS] the parity at the marker: after a short laced field's marker the next line lands on row 1 of D (row 0 untouched)
+        [PASS] the lace gate: the long field's marker cut once, the short field's did not (closing 1)
+        [PASS] after the cut the next field's line lands in the new D (0), never in the closing buffer (2)
+        [PASS] the after-marker count of D counts the window line drawn after the marker
+      flip_cut_pict --unit: every case holds
+    sota-cut: fields=12800 flips=12800 chain=2a9480095c4b757f mix=0 span=1000 cdrop=0 cuts=12800 mismatch=0 markers=12800
+  [FAIL] sota-cut: want chain=6eae654487e52c53 flips=12800 mix=0 mismatch=0 cdrop=0; got fields=12800 flips=12800 chain=2a9480095c4b757f mix=0 span=1000 cdrop=0 cuts=12800 mismatch=0 markers=12800
+    capricorn-cut: fields=12000 flips=11265 chain=c73ac2db51a730b5 mix=0 span=0 cdrop=0 cuts=11265 mismatch=0 markers=12000
+  [FAIL] capricorn-cut: want chain=864df0cdceb7dd1d flips=11265 mix=0 mismatch=0 cdrop=0; got fields=12000 flips=11265 chain=c73ac2db51a730b5 mix=0 span=0 cdrop=0 cuts=11265 mismatch=0 markers=12000
+    wb13-cut: fields=6000 flips=6000 chain=3add5292f4a0cca3 mix=0 span=0 cdrop=0 cuts=6000 mismatch=0 markers=6000
+  [FAIL] wb13-cut: want chain=94c8e9d2640d11e7 flips=6000 mix=0 mismatch=0 cdrop=0; got fields=6000 flips=6000 chain=3add5292f4a0cca3 mix=0 span=0 cdrop=0 cuts=6000 mismatch=0 markers=6000
+    sota-cut-6: fields=12800 flips=12800 chain=2a9480095c4b757f mix=0 span=1000 cdrop=0 cuts=12800 mismatch=0 markers=12800
+  [FAIL] sota-cut-6: want chain=6eae654487e52c53 flips=12800 mix=0 mismatch=0 cdrop=0; got fields=12800 flips=12800 chain=2a9480095c4b757f mix=0 span=1000 cdrop=0 cuts=12800 mismatch=0 markers=12800
+    sota-nocut: fields=12800 flips=12800 chain=f6c7d1f1cdffcf47 mix=1000 span=1000 cdrop=0 cuts=12800 mismatch=0 markers=12800
+  [FAIL] sota-nocut: want mix=span=1074 cdrop=0; got fields=12800 flips=12800 chain=f6c7d1f1cdffcf47 mix=1000 span=1000 cdrop=0 cuts=12800 mismatch=0 markers=12800
+    capricorn-nocut: fields=12000 flips=11265 chain=c73ac2db51a730b5 mix=0 span=0 cdrop=0 cuts=11265 mismatch=0 markers=12000
+  [PASS] capricorn-nocut: cut off, 5 buffers: mix 0 = the independent count of wrap-spanning steps (0), cdrop 0
+    wb13-nocut: fields=6000 flips=6000 chain=3add5292f4a0cca3 mix=0 span=0 cdrop=0 cuts=6000 mismatch=0 markers=6000
+  [PASS] wb13-nocut: cut off, 5 buffers: mix 0 = the independent count of wrap-spanning steps (0), cdrop 0
+T-CUT: FAILURES above
+exit=1

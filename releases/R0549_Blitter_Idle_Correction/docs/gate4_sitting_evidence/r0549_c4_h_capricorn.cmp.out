@@ -1,0 +1,4 @@
+cut tail (power-off), not compared: 34 bytes, first characters '[BH] 12164 12164 3795905 312 0 cbf'
+BF: 12164 lines equal, 1 not compared
+PASS over 12164 fields (script 0 events, host 12166 fields)
+EXIT 0

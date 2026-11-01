@@ -1,0 +1,101 @@
+#!/usr/bin/env bash
+# R0549 T-REFGUARD (ADR-0036 Amendment A3, specs/blitter_idle.md section 2; the trigger of R-0023-REFID): tests/check_reference_frozen.sh, now
+# over THREE patches, is shown able to FAIL. This is R0531's harness (releases/R0531_Lost_Sector/tests/host/check_reference_correction_r0531.sh)
+# extended to the third patch, in this release's own file. It runs the guard on the tree as it is (must pass: three patches) and on tampered
+# COPIES in a scratch directory (each must fail):
+#   one byte changed in reference/src/machine/am_chipset.c; the third patch deleted; the third patch edited; an extra file under reference/src;
+#   the README's row for the third patch: its hash changed; the row removed; a stale row added; a fourth patch added without a README row (the
+#   manifest regenerated); the third patch, the manifest and reference/ changed TOGETHER and consistently, the README untouched;
+# and strict application: the third patch against a base (the named commit plus R0530 and R0531) with one context line altered must be
+# REFUSED, and ACCEPTED against the unaltered base plus the first two (applied in file-name order).
+# Nothing in the repository is modified: every tamper is made in a mktemp -d copy and removed on exit.
+set -u
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../../.." && pwd)"
+cd "$ROOT" || exit 2
+fail=0
+ok()  { echo "  [PASS] $1"; }
+bad() { echo "  [FAIL] $1"; fail=1; }
+
+NAMED=$(sed -n 's/^\*\*Named commit: `\([0-9a-f]*\)`.*/\1/p' reference/README.md | head -1)
+P1=reference/corrections/R0530_level_latch.patch
+P2=reference/corrections/R0531_last_sector.patch
+P3=reference/corrections/R0549_blitter_idle.patch
+[ -f "$P1" ] && [ -f "$P2" ] && [ -f "$P3" ] || { echo "check_reference_correction_r0549: missing $P1, $P2 or $P3"; exit 2; }
+S=$(mktemp -d)
+trap 'rm -rf "$S"' EXIT
+
+if bash tests/check_reference_frozen.sh >"$S/pristine.log" 2>&1; then ok "the guard passes on the tree as it is, three patches ($(tail -1 "$S/pristine.log" | cut -c1-150))"; else bad "the guard FAILS on the tree as it is: $(tail -3 "$S/pristine.log")"; fi
+grep -q "plus 3 correction" "$S/pristine.log" && ok "the guard counted three corrections" || bad "the guard did not report three corrections"
+
+fresh() {                                           # a fresh scratch copy: $S/w/tests/check_reference_frozen.sh and $S/w/reference
+    rm -rf "$S/w"; mkdir -p "$S/w/tests"
+    cp tests/check_reference_frozen.sh "$S/w/tests/"
+    cp -r reference "$S/w/reference"
+}
+guard() { ( cd "$S/w" && GIT_DIR="$ROOT/.git" bash tests/check_reference_frozen.sh ) >"$S/w.log" 2>&1; }
+must_fail() {                                       # $1 = description, the tamper has been made in $S/w already
+    if guard; then bad "$1: the guard PASSED a tampered copy"; else ok "$1: the guard fails ($(head -1 "$S/w.log" | cut -c1-100))"; fi
+}
+regen_manifest() { ( cd "$S/w/reference" && find corrections src include -type f | LC_ALL=C sort | while read -r f; do sha256sum "$f"; done > MANIFEST.sha256 ); }
+
+fresh; guard && ok "the guard passes on an untampered scratch copy (the harness is sound)" || bad "the guard fails on an untampered scratch copy: $(head -2 "$S/w.log")"
+
+fresh; printf '/* tamper */\n' >> "$S/w/reference/src/machine/am_chipset.c";                                must_fail "one byte-level change in reference/src/machine/am_chipset.c"
+fresh; rm "$S/w/$P3";                                                                                         must_fail "the third patch deleted"
+fresh; printf '\n' >> "$S/w/$P3";                                                                             must_fail "the third patch edited (a trailing line)"
+fresh; sed -i 's/obtained, executed, not claimed/obtained, executed, not claimd/' "$S/w/$P3";                 must_fail "the third patch edited (one word of its comment)"
+fresh; printf 'int stray;\n' > "$S/w/reference/src/machine/stray.c";                                          must_fail "an extra file under reference/src"
+
+fresh; sed -i 's/^\(| `corrections\/R0549_blitter_idle.patch` | `\)[0-9a-f]\{4\}/\10000/' "$S/w/reference/README.md"; must_fail "the README's row for the third patch: its hash changed"
+fresh; sed -i '/^| `corrections\/R0549_blitter_idle.patch`/d' "$S/w/reference/README.md";                        must_fail "the README's row for the third patch removed"
+fresh; sed -i '/^| `corrections\/R0549_blitter_idle.patch`/a | `corrections/R9999_stale.patch` | `'"$(printf '%064d' 0)"'` | R9999 | none |' "$S/w/reference/README.md"; must_fail "a stale README row added"
+
+fresh; printf -- '--- a/src/machine/am_cia.c\n+++ b/src/machine/am_cia.c\n' > "$S/w/reference/corrections/R9998_extra.patch"; regen_manifest;   must_fail "a fourth patch added without a README row (manifest regenerated)"
+
+# the third patch, the manifest and reference/ changed together and consistently, the README untouched
+fresh
+rm -rf "$S/base"; mkdir -p "$S/base"; git archive "$NAMED" src/machine include/aminds | tar -x -C "$S/base"
+( cd "$S/base" && env -u GIT_DIR git apply "$ROOT/$P1" && env -u GIT_DIR git apply "$ROOT/$P2" )   # base + the first two patches
+printf '/* tamper, consistent */\n' >> "$S/w/reference/src/machine/am_chipset.c"
+( cd "$S" && rm -rf a b && mkdir -p a b && cp -r base/src a/src && cp -r base/include a/include && cp -r w/reference/src b/src && cp -r w/reference/include b/include \
+  && { diff -u --label "a/src/machine/am_chipset.c" --label "b/src/machine/am_chipset.c" "a/src/machine/am_chipset.c" "b/src/machine/am_chipset.c"; } > w/reference/corrections/R0549_blitter_idle.patch )
+regen_manifest
+must_fail "the third patch, the manifest and reference/ changed together and consistently (README untouched)"
+
+# strict application: the third patch against a base (named commit + R0530 + R0531) with one context line altered must be refused
+rm -rf "$S/strict"; mkdir -p "$S/strict"; git archive "$NAMED" src/machine include/aminds | tar -x -C "$S/strict"
+( cd "$S/strict" && env -u GIT_DIR git apply "$ROOT/$P1" && env -u GIT_DIR git apply "$ROOT/$P2" ) || bad "the first two patches do not apply to the named commit"
+python3 -I - "$ROOT/$P3" "$S/strict" <<'PY'
+import sys
+patch, base = sys.argv[1], sys.argv[2]
+cur, done = None, False
+for l in open(patch, encoding='utf-8').read().split('\n'):
+    if l.startswith('+++ b/'):
+        cur = l[6:]
+    elif l.startswith(' ') and len(l.strip()) > 8 and cur and not done:
+        f = base + '/' + cur
+        t = open(f, encoding='utf-8').read()
+        if t.count(l[1:] + '\n') == 1:
+            open(f, 'w', encoding='utf-8').write(t.replace(l[1:] + '\n', l[1:] + ' /* altered */\n'))
+            print('altered one context line in ' + cur)
+            done = True
+sys.exit(0 if done else 1)
+PY
+[ $? = 0 ] && ok "one context line of the third patch's hunk was altered in the base copy" || bad "could not alter a context line (the strict-application case is vacuous)"
+if ( cd "$S/strict" && env -u GIT_DIR git apply --check "$ROOT/$P3" ) >/dev/null 2>&1; then
+    bad "strict application: the third patch applied to a base with an altered context line"
+else
+    ok "strict application: the third patch is REFUSED against a base copy with one context line altered"
+fi
+rm -rf "$S/strict2"; mkdir -p "$S/strict2"; git archive "$NAMED" src/machine include/aminds | tar -x -C "$S/strict2"
+( cd "$S/strict2" && env -u GIT_DIR git apply "$ROOT/$P1" && env -u GIT_DIR git apply "$ROOT/$P2" && env -u GIT_DIR git apply --check "$ROOT/$P3" ) >/dev/null 2>&1 \
+    && ok "...and is accepted against the unaltered base plus R0530 and R0531 (the control)" || bad "the third patch is refused by the unaltered base plus the first two"
+# R0530 and R0549 both touch am_chipset.c, in hunks that do not overlap (R0530 at the CIA level latch, R0549 at blt_tick and three comments);
+# the third patch is cut against the named commit and applies after the first two with exact context - recorded here as a fact
+( cd "$S/strict2" && env -u GIT_DIR git apply "$ROOT/$P3" && diff -q src/machine/am_chipset.c "$ROOT/reference/src/machine/am_chipset.c" ) >/dev/null 2>&1 \
+    && ok "base + the three patches gives reference/src/machine/am_chipset.c exactly" || bad "base + the three patches differs from reference/src/machine/am_chipset.c"
+( rm -rf "$S/alone" && mkdir -p "$S/alone" && git archive "$NAMED" src/machine include/aminds | tar -x -C "$S/alone" && cd "$S/alone" && env -u GIT_DIR git apply --check "$ROOT/$P3" ) >/dev/null 2>&1 \
+    && ok "the third patch also applies strictly to a clean extract of the named commit (README step 2)" || bad "the third patch does not apply to the named commit alone"
+
+if [ $fail = 0 ]; then echo "check_reference_correction_r0549: PASS"; else echo "check_reference_correction_r0549: FAIL"; fi
+exit $fail

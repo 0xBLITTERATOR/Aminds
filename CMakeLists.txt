@@ -2514,6 +2514,18 @@ target_include_directories(test_lost_run_ref PRIVATE ${CMAKE_SOURCE_DIR}/release
 target_compile_definitions(test_lost_run_ref PRIVATE R0531_TREE_REFERENCE)
 target_link_libraries(test_lost_run_ref PRIVATE aminds_reference)
 
+# R0549 (ADR-0036 Amendment A3, decisions of Francesco 2026-11-01; specs/blitter_idle.md section 2) - an idle blitter slot leaves the bus
+# open: a slot claims only if a word moves in it, and a LINE pixel's fourth slot always claims (C-BL24). test_idle_claim is ONE SOURCE BUILT
+# TWICE like R0530's and R0531's run tests: against aminds_machine and, as *_ref, against aminds_reference - the rule holds in both trees.
+# The mutants (mutate_idle_claim.sh, scratch copies of the trees) and the golden regeneration are Gate 3/4 runs outside ctest, in this
+# release's own tests/host/.
+set(R0549_TESTS ${CMAKE_SOURCE_DIR}/releases/R0549_Blitter_Idle_Correction/tests/host)
+add_executable(test_idle_claim ${R0549_TESTS}/test_idle_claim.c)
+target_link_libraries(test_idle_claim PRIVATE aminds_machine)
+add_executable(test_idle_claim_ref ${R0549_TESTS}/test_idle_claim.c)
+target_compile_definitions(test_idle_claim_ref PRIVATE R0549_TREE_REFERENCE)
+target_link_libraries(test_idle_claim_ref PRIVATE aminds_reference)
+
 # R0528 (ADR-0072) - presentation leaves the bus's clock: the sinks run from a caller-owned log at the step boundary. test_present_unit is
 # T-FULL (a 585-line step on the 512-row log, a driver that never drains, the branch D4 calls unreachable, the slot discipline), T-SINKRESET
 # (every machine entry refuses from inside each callback and changes nothing) and T-NOLOG (a machine without a log delivers in the clock as
@@ -3609,6 +3621,8 @@ add_test(NAME disk_drive COMMAND test_disk_drive)
 add_test(NAME wordsync_track_read COMMAND test_wordsync_track_read)
 add_test(NAME blitter COMMAND test_blitter)
 add_test(NAME blitter_nasty_unit COMMAND test_blitter_nasty_unit)
+add_test(NAME idle_claim COMMAND test_idle_claim)
+add_test(NAME idle_claim_ref COMMAND test_idle_claim_ref)
 add_test(NAME blitter_line_usec COMMAND test_blitter_line_usec)
 add_test(NAME copper_skip_instant COMMAND test_copper_skip_instant)
 add_test(NAME refexport COMMAND test_refexport)
@@ -4336,6 +4350,10 @@ add_custom_target(verify
     COMMAND $<TARGET_FILE:test_blitter>
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0496 blitter nasty unit - three colour clocks, the released slot at either parity - ADR-0036 A2..."
     COMMAND $<TARGET_FILE:test_blitter_nasty_unit>
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0549 idle claim - an idle blitter slot leaves the bus open, ADR-0036 A3, in the machine tree..."
+    COMMAND $<TARGET_FILE:test_idle_claim>
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0549 idle claim - the same rule in the Frozen Reference tree..."
+    COMMAND $<TARGET_FILE:test_idle_claim_ref>
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0504 blitter LINE D write - USEC enables the write, USED does not..."
     COMMAND $<TARGET_FILE:test_blitter_line_usec>
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0505 Copper SKIP instant - the comparison three cycles after IR2..."
@@ -4399,6 +4417,8 @@ add_custom_target(verify
     COMMAND $<TARGET_FILE:test_lost_run_ref>
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0531 T-REFGUARD - check_reference_frozen.sh passes on the tree with two patches and fails on each tampered copy, ADR-0061 Amendment A2.D3..."
     COMMAND bash ${R0531_TESTS}/check_reference_correction_r0531.sh
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0549 T-REFGUARD - check_reference_frozen.sh passes on the tree with three patches and fails on each tampered copy of the third, ADR-0036 Amendment A3..."
+    COMMAND bash ${R0549_TESTS}/check_reference_correction_r0549.sh
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0528 T-FULL, T-SINKRESET, T-NOLOG - the presentation log: a 585-line step on the 512-row log drains inline and loses nothing, the branch D4 calls unreachable raises the capacity flag, the slot discipline, every machine entry refuses from inside each callback and changes nothing, a machine without a log delivers in the clock, ADR-0072..."
     COMMAND $<TARGET_FILE:test_present_unit>
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0532 T-WIN - the presentation log copy range: the setter and its refusals, the windowed copy of the producer on a hand-built bus, the rows of a real machine against the unwindowed machine, the defaults, ADR-0072 Amendment A1..."
@@ -4752,7 +4772,7 @@ add_custom_target(verify
             test_audio_output
             test_disk_dma test_disk_fifo test_disk_fifo_full test_disk_sense
             test_disk_drive
-            test_blitter test_blitter_nasty_unit test_blitter_line_usec test_copper_skip_instant test_refexport test_oracle_frames test_oracle_audio test_oracle_progress test_audio_output_filter test_blitter_line_kickstart
+            test_blitter test_blitter_nasty_unit test_idle_claim test_idle_claim_ref test_blitter_line_usec test_copper_skip_instant test_refexport test_oracle_frames test_oracle_audio test_oracle_progress test_audio_output_filter test_blitter_line_kickstart
             test_denise_playfield test_denise_sprites
             test_denise_collisions test_denise_quiescence
             test_interlace_timing

@@ -2,6 +2,9 @@
 # blit-start measurement (docs/research/blit_start_rate/wb13.txt): the
 # screen opens around fields 1250-1500. Progress for Workbench is stage
 # reachability plus identity of quiescent frames (Manifest Sec 17.8).
+# R0549 (ADR-0036 Amendment A3, Francesco 2026-11-01): unchanged - boot_blits_begin and screen_opens show the same
+# picture at the same field; quiescent stays at 5000, the settled desktop, whose title bar now reads 887200
+# free memory instead of 887144 (the frame hash changes; R0549 docs/gate3_implementation_notes.md).
 boot_blits_begin 500
 screen_opens 1250
 quiescent 5000

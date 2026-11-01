@@ -1,0 +1,10 @@
+=== R0546 T-CUT: the cut at the field marker over the real driver and the real ks_cut (ADR-0084 D6; SPEC 6.3) ===
+  [PASS] mutant 'ks_cut without its g_fc_active test' KILLED by: unit(not started: ks_cut returns at once (D 2 unmoved, nothing clo)
+  [PASS] mutant 'the cut ignores lace/lof (the log's parity read as progressive, long)' KILLED by: unit(the parity at the marker: after a short laced field's marker )
+  [PASS] mutant 'the cut without the gate (a cut at every marker)' KILLED by: unit(the lace gate: the long field's marker cut once, the short fi)
+  [PASS] mutant 'set_field after the rows (ks_cut without it: the rows after the marker keep the old parity)' KILLED by: unit(the parity at the marker: after a short laced field's marker )
+  [PASS] mutant 'the closing buffer drawn into' KILLED by: unit(the parity at the marker: after a short laced field's marker ) sota-cut(fields=1500 flips=1500 chain=b868b465e3fa8b33 mix=0 span=78 cdrop=0 cuts=1500 mismatch=55 )
+  [PASS] mutant 'the marker does not zero the after-marker count' KILLED by: sota-cut(fields=1500 flips=1500 chain=88cbbf26f6cb7b3b mix=1500 span=78 cdrop=0 cuts=1500 mismatch=) sota-nocut(mix 1500 span 78)
+  [NOTE] 'the hook installed before fc_start' (SPEC 6.3): not representable in this harness (the install site is main.c's fc_start); killed statically by tests/check_flip_mbox.sh --selftest, M8
+T-CUT: every expectation holds
+exit=0
