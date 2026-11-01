@@ -1,14 +1,27 @@
-# Cosa serve da Francesco — 2026-10-31 (dopo il congelamento di R0546)
+# Cosa serve da Francesco — 2026-11-01: la seduta di R0549
 
-**Nessuna seduta in attesa.** La seduta (b) rifatta di R0546 è stata letta: **riga 10, PASS** (il tearing "sparito" sui tre titoli, immagine e suono come al solito, nessuno scatto, nessun ritardo; l'Oracolo sulla scheda PASS; la lettura della velocità UNAMBIGUOUS). R0546 è **congelata** e unita a `main`: **il core del cambio d'immagine e il taglio al marcatore sono ora accesi nell'immagine di serie.**
+**Una seduta in attesa: R0549, il blitter che lascia libero il bus** (la correzione del Frozen Reference che hai deciso: «R0549: D1 a, D2 sì, D3 a, D4 sì, D5 sì, D6 sì», e dopo la revisione indipendente «R0549: B2 i; B3 sì; B4 ristretta; C5 sì»). Circa 30 minuti, quando vuoi. Il foglio completo, con che cosa guardare e le risposte da darmi, è `releases/R0549_Blitter_Idle_Correction/docs/run_sheet.md` sul ramo `r0549-gate0`.
 
-> **L'immagine di serie nuova sta nella cartella unica dei kernel, `/home/francesco/aminds-target-images/`**: `kernel8-r0546-shipped.img` (933.028 byte, sha256 `0e0e85232ab16cd878eaf4dcdcbf336f0931697119c8ec192be3003f4ccd0818`, controllabile con il file `SHA256SUMS` della cartella). È il kernel F di *Workbench 1.3* che hai provato nella seduta, byte per byte, salvo il nome nel banner (`r0546-shipped`); il dischetto di partenza è `Wb13_1.adf`. Il firmware resta quello della cartella `fw-2026-10-06/` (il `start4.elf` del 6 ottobre), `config.txt` da `main`, nessun `armstub*.bin`. I nove kernel della seduta sono stati tolti dalla cartella. Usarla non è una seduta: non c'è niente da catturare né da giudicare.
+**I kernel stanno in `/home/francesco/aminds-target-images/`** (controllo: `cd /home/francesco/aminds-target-images && sha256sum -c SHA256SUMS`). Firmware `fw-2026-10-06/` come sempre, `config.txt` da `main`, nessun `armstub*.bin`, dischi in `/aminds/disks/` sempre **copie**.
 
-**Prossimo passo (mio, poi tuo):** la proposta di chiusura del milestone *Components on Cores* (l'audit), che ti porterò perché decida tu; dopo, R0548 (il "livello 2" della correzione), riservata e non ancora aperta.
+| avvio | kernel (da copiare come `kernel8.img`) | titolo | cattura in `logs/` | fermati a |
+|---|---|---|---|---|
+| 1 | `/home/francesco/aminds-target-images/kernel8-r0549-c1-f-sota.img` | State of the Art | `r0549_c1_f_sota.log` | `t=260` |
+| 2 | `/home/francesco/aminds-target-images/kernel8-r0549-c2-f-capricorn.img` | Capricorn One | `r0549_c2_f_capricorn.log` | `t=250` |
+| 3 | `/home/francesco/aminds-target-images/kernel8-r0549-c3-f-wb13.img` | Workbench 1.3 | `r0549_c3_f_wb13.log` | `t=200` (dopo il test di scrittura) |
+| | **qui le tue risposte** | | | |
+| 4 | `/home/francesco/aminds-target-images/kernel8-r0549-c4-h-capricorn.img` | Capricorn One | `r0549_c4_h_capricorn.log` | 3.100 righe `[BH]` o `t=205` |
+| 5 | `/home/francesco/aminds-target-images/kernel8-r0549-c5-h-wb13.img` | Workbench 1.3 | `r0549_c5_h_wb13.log` | 3.100 righe `[BH]` o `t=205` |
+
+**Che cosa guardare:** *State of the Art*: i fantasmi delle mani nei primi 15-20 s (dovrebbero mancare) e la musica che finisce con la ballerina. *Capricorn One*: come al solito (la lineetta resta, è un altro difetto). *Workbench 1.3*: il numero della memoria libera nella barra del titolo (atteso 887200) e il test di scrittura. Per tutti: scatti o lampi, immagine in ritardo, firmware del 6 ottobre. Gli avvii 4 e 5 non chiedono di guardare niente.
 
 ---
 
 *Le sezioni qui sotto sono la storia delle sedute passate: i percorsi che nominano non esistono più.*
+
+## R0546, dopo il congelamento — 2026-10-31 (nessuna seduta)
+
+L'immagine di serie `kernel8-r0546-shipped.img` (sha256 `0e0e8523…`) è stata tolta dalla cartella il 2026-11-01 per far posto ai kernel di R0549; si ricostruisce dal commit di congelamento di R0546.
 
 ## R0546, seduta (b) rifatta — FATTA il 2026-10-31 (riga 10, PASS)
 
