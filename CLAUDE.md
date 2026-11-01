@@ -80,11 +80,12 @@ Before any release work on this repository:
    the music ends with the dancer; the write test not done, "test scrittura no"), tag
    `frozen-reference-r0549`, merged to `main`, the shipped image
    `kernel8-r0549-shipped.img` in the delivery directory; R-SOTA-MUSIC-END closed,
-   R-BL-IDLE's rule-1 half closed (rule 2 held). **Next, in his order (R0549 D4): R0548**
-   (level 2 of the B1-HANG fix, reserved, not opened), **then R0550** (the presented
-   area widened, R-CAPRI-LEFTCOL: the board's fixed crop discards a shifted window's left
-   32 pixels; his words "LEFTCOL: a dopo R0548"; before or after the closure audit is asked
-   at R0548's freeze), **and the Components on Cores closure audit proposal.** Research:
+   R-BL-IDLE's rule-1 half closed (rule 2 held). **R0548** (level 2 of the B1-HANG fix) was **not opened
+   as a release** by his decision of 2026-11-01 ("R0548 Q0: a; boot tastiera alla prossima
+   seduta sì"): carried as R-HOOK-L2, the keyboard boot as R-KBD-SOTA (next sitting).
+   **Next: R0550** (the presented area widened, R-CAPRI-LEFTCOL: the board's fixed crop
+   discards a shifted window's left 32 pixels; his words "LEFTCOL: a dopo R0548"), **and
+   the Components on Cores closure audit proposal** (their order asked of him 2026-11-01). Research:
    R-CAPRI-LINE awaits his decision; R0545 (bus
    process and CIA optimisation) awaits his questions; the state file's ledger names
    the rest.

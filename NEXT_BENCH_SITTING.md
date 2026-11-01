@@ -4,6 +4,8 @@
 
 **L'immagine di serie** è `/home/francesco/aminds-target-images/kernel8-r0549-shipped.img` (933.028 byte, sha256 `2390fd8dd6268cc6…`, controllo con `SHA256SUMS`). È il kernel F di *Workbench 1.3* che hai provato, con il nome cambiato. I cinque kernel della seduta sono stati tolti.
 
+**Alla prossima seduta, in più (tua decisione del 2026-11-01: «boot tastiera alla prossima seduta sì»):** una boot dell'immagine di serie su *State of the Art* con l'RP2040 collegato e il mouse mosso durante la musica, per misurare se si perdono byte di tastiera o mouse (riga R-KBD-SOTA). Il foglio con i passi lo preparo insieme a quello della prossima seduta.
+
 *Le sezioni qui sotto sono la storia delle sedute passate: i percorsi che nominano non esistono più.*
 
 ## R0549 — FATTA il 2026-11-01
