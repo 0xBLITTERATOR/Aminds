@@ -1,6 +1,8 @@
 # R0548 - Clean Without Hook: no audio wait hook inside any framebuffer cache clean (level 2 of the B1-HANG fix)
 
-**Status: Gate 0 written 2026-11-01; questions to Francesco pending (`docs/q_domande.md`, in Italian). Nothing is decided here. Gates 1-5 not started.**
+**Status: NOT OPENED AS A RELEASE, by Francesco's decision of 2026-11-01, verbatim: "R0548 Q0: a; boot tastiera alla prossima seduta sì".** Q0 (a), as put to him (`docs/q_domande.md`, and his request for a fuller explanation answered in the session the same day): R0548 is not opened as a release, and level 2 becomes a register row carried to the *Components on Cores* closure audit (R-HOOK-L2), which fires if a wait hook stops in any image. Q1-Q7 lapse. The identifier R0548 stays recorded and is not reused (§10.1). This Gate 0 record is kept as the evidence the row rests on. The keyboard boot (R-KBD-SOTA) goes to the next sitting.
+
+*(Before his decision: "Gate 0 written 2026-11-01; questions to Francesco pending. Gates 1-5 not started.")*
 
 **The orchestrating session's review (Opus 5.5, 2026-11-01):** it checked the central finding in the code. In the shipped image (F), once `fc_start` has run, `gov_present_gated` publishes through `am_fb_rpi4_fc_publish_closing` (no hook, under `AM_CORES_FLIP_CUT`) and returns (`src/hal/rpi4/main.c:1393-1400`); `vs_flip_now` and its `am_fb_rpi4_flip` are not compiled in a flip image (`main.c:1179`). The premise of his decision of 2026-10-31 has therefore changed: that day the shipped image was R0543's, flip-off, cleaning with the hook every field. The session added **Q0** to `docs/q_domande.md`: open R0548 as a release, or carry level 2 to the closure audit as a register row. It recommends the latter. It also proposed a keyboard boot of the current shipped image on *State of the Art*, independent of level 2.
 
