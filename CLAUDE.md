@@ -81,9 +81,11 @@ Before any release work on this repository:
    `frozen-reference-r0549`, merged to `main`, the shipped image
    `kernel8-r0549-shipped.img` in the delivery directory; R-SOTA-MUSIC-END closed,
    R-BL-IDLE's rule-1 half closed (rule 2 held). **Next, in his order (R0549 D4): R0548**
-   (level 2 of the B1-HANG fix, reserved, not opened), **then the Components on Cores
-   closure audit proposal.** Research: R-CAPRI-LINE awaits his decision; R-CAPRI-LEFTCOL
-   (new, the orange screen cut on the left) awaits its host measurement; R0545 (bus
+   (level 2 of the B1-HANG fix, reserved, not opened), **then R0550** (the presented
+   area widened, R-CAPRI-LEFTCOL: the board's fixed crop discards a shifted window's left
+   32 pixels; his words "LEFTCOL: a dopo R0548"; before or after the closure audit is asked
+   at R0548's freeze), **and the Components on Cores closure audit proposal.** Research:
+   R-CAPRI-LINE awaits his decision; R0545 (bus
    process and CIA optimisation) awaits his questions; the state file's ledger names
    the rest.
    *(R0549's freeze, 2026-11-01: this sentence said the closure audit proposal was next
