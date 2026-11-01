@@ -1,0 +1,79 @@
+# R0550 — Presented Area: the area the board presents widened for shifted or wide windows (R-CAPRI-LEFTCOL, ADR-0058 D6.2)
+
+**Status: GATE 0 DONE 2026-11-01 (draft, awaiting his answers `docs/q_domande.md`; not opened as a release until he answers).** Nothing in `src/`, `tests/`, `tools/`, `docs/adr/` or `reference/` has changed; no commit; no board action.
+
+**The orchestrating session's review (Opus 5.5, 2026-11-01).** Checked in the code and records: the board hash folds every delivered row before the crop (`src/hal/rpi4/am_fb_rpi4.c:715-721`); the firmware granted `virt_h=2560` of 3,072 rows requested (`releases/R0546_Flip_Core/docs/gate4_sitting_a.md:35`); *State of the Art*'s DIWSTRT `$1C71` is this Gate 0's measurement. **The session added Q0 to `docs/q_domande.md`.** AHRM node006F, quoted in the research (3.1) but not carried into the options, says the standard window "centers a normal size display, leaving a border of eight low resolution pixels around the display window". That gives a sourced presented area: the standard window plus 8 lores pixels each side (lores 121..457), centred. The session had told Francesco, before his "LEFTCOL: a", only that part of the display "may not be visible": an incomplete account, now corrected to him. Q0 offers (a) the sourced area (the session's recommendation: it shows the "p" whole and leaves the logo cut as on a monitor so adjusted), (b) everything the machine draws (the agent's Q1 b), or (c) no change.
+
+**Model in force for this step: Sonnet 5.5** (`claude-sonnet-5-5`), the Gate 0 default (Concurrent Release Protocol rule 11). **Decision for the release (`docs/gate0_research.md` 9): Sonnet for every Gate.**
+
+**Kind:** a **Platform Output** release (ADR-0058's owner): a presentation change in the HAL. **It amends ratified ADR-0058** (D1, D3, D4, D6.2, D6.5, D6.6, D6.7, D6.8, D7, and A2's row origin) and annotates ADR-0084 (buffer size), so it needs **Francesco's ratification** before Gate 3 (§6.3). It does **not** touch the machine, the Frozen Reference or the Oracle.
+
+**Branch:** `r0550-gate0` (worktree `/home/francesco/projects/r0550-wt`), from `main` `da528858`.
+
+## Why now
+
+R-CAPRI-LEFTCOL (state file, 2026-11-01): in *Capricorn One* at about t = 230 s the orange screen is cut on the left. The research record (`docs/research/r_capri_leftcol/findings.md`) located it: the demo opens a window starting at lores 97 (DIWSTRT `$1B61`), the machine and the Reference draw it whole, and the board presents only lores 129..448.5 (ADR-0058 D1), so the first 32 lores pixels are discarded. **ADR-0058 D6.2's trigger fired** ("a program in scope that opens a window wider, taller or shifted relative to the standard one; or Francesco seeing content cut off").
+
+His words, verbatim, 2026-11-01: **"LEFTCOL: a dopo R0548"**, option (a) as put to him: *a separate presentation release that widens the area the board presents, at least so that windows like Capricorn One's are shown whole, with an ADR-0058 amendment.* The order (R0550, then R0551, then the closure audit) is his, from the state file's ledger ("ordine: a con aggiunta della rimozione della linea su caprocorn on").
+
+**What Gate 0 added** (`docs/gate0_research.md` 2): the cut is wider than the finding: ***State of the Art* opens an overscan window for its whole run** (HSTART 113, VSTART 28, HSTOP truncated by the line end at lores 454, VSTOP 318/308) **and draws content in all four cut bands**; *Capricorn One* also opens a scene one line-band above the crop (VSTART 34, fields 8,849-9,892); *Workbench 1.3* loses only border colour. **The machine's line ends at period 907** (every row of lines 29-311 has 908 units, measured), so a rectangle covering lores 97 is **not centred on the standard window** without padding the platform would invent.
+
+## Scope (draft; the options are his, `docs/q_domande.md`)
+
+- **ADR-0058 Amendment A3** (draft by Gate 1 after his answers): the new rectangle, the geometry and cost figures, D6.2 closed for the measured windows, D6.5's sentence "nothing depends on blanking" amended (the left edge is a measured decision, not a sourced fact), D6.6 re-stated for 1280 x 720 @ 50 Hz, the rule for N < 5, the single spelling of the new constants. Annotations in ADR-0044 D5, ADR-0052 (D2, A1.1, A1.2, A1.6), ADR-0084 (D4.1, A-1, A-2), ADR-0072 A1.D3 (the copy range is the rectangle; no machine change).
+- **The constants and their consumers** in `src/hal/rpi4/` (`am_fb_rpi4.h`, `am_fb_rpi4.c`, `main.c`: the shipped sink, the two R-PO replicas, the guest's copy range, the static asserts). **Recommended placement (Gate 0, 7.2): the new presented-rectangle constants in the HAL header, the model's `AM_CHIPSET_PAL_STD_WINDOW_*` untouched**, so `include/` and `reference/` stay byte-identical (Gate 1 settles; his ratification covers it).
+- **The tests and guards amended where they live** (`docs/gate0_research.md` 7.3): `check_display_window_spelling.sh`, `check_component_observation.sh` R17 (e), R0546's `test_fb_flip_core.c` (literal 6 x 512 x 2,560), `flip_cut_pict.c`, R0532's window tests; new tests in this release's own `tests/host/`.
+- **The grant rule** (his Q4): what the image does if the firmware grants fewer than five buffers at the new size.
+- **The board sitting** (Francesco alone): `docs/gate0_research.md` 8, including the keyboard boot he already approved (R-KBD-SOTA).
+
+## Out of scope
+
+- **Anything in `src/machine`, `include/` (under the recommended placement), `reference/`, `golden/`, `tools/refexport` and `tools/oracle`.** The machine, the Reference and the host Oracle do not change; the Oracle's board half is **not affected** by construction (the frame hash is taken on whole rows before the crop, `am_fb_rpi4.c:719`, `board_hash.h:85`; `docs/gate0_research.md` 1.2).
+- **R-CAPRI-LINE** (the dash right of the ribbon): R0551, a Reference correction.
+- **Level 2 of B1-HANG / R-HOOK-L2** (R0548, not opened): the cleans keep their hooks where they have them; R0550 only re-derives their durations (`docs/gate0_research.md` 5.2).
+- **A border or a centred picture invented by the platform** (padding beyond the line end), unless he chooses it (Q3).
+- **Sprites, interlace or NTSC** beyond what the row formula already carries (ADR-0058 A2).
+- **Scanline treatment, pixel aspect, scaling filters** (ADR-0058 D2, D5; the firmware's scale is read in the sitting, not changed).
+
+## The options, with geometry and cost (`docs/gate0_research.md` 4.1)
+
+| option | periods (lores) | lines | W x H | bytes/buffer | stores vs now | clean (floor) |
+|---|---|---|---|---|---|---|
+| now | 258..897 (129..448.5) | 44..299 | 640 x 512 | 1,310,720 | 1.000 | 1.2-1.6 ms |
+| A | 194..897 (97..448.5) | 44..299 | 704 x 512 | 1,441,792 | 1.100 | 1.3-1.8 ms |
+| **B** (recommended) | 194..907 (97..453.5) | 44..299 | 714 x 512 | 1,462,272 | 1.116 | 1.3-1.8 ms |
+| C | 172..907 (86..453.5) | 44..299 | 736 x 512 | 1,507,328 | 1.150 | 1.4-1.9 ms |
+| D | 258..897 | 29..311 | 640 x 566 | 1,448,960 | 1.105 | 1.3-1.8 ms |
+| E | 194..907 | 29..311 | 714 x 566 | 1,616,496 | 1.233 | 1.5-2.0 ms |
+| F (= Alternative D's 368 x 283) | 172..907 | 29..311 | 736 x 566 | 1,666,304 | 1.271 | 1.5-2.1 ms |
+
+Cost figures are computed, not measured (the clean's cost on a drawing stage has never been measured; the capacity effect is ADR-0058 D4's projection scaled: about +1 point for B, +2 for E or F). The board hash is not affected by any of them.
+
+## Dependencies and order
+
+- **Before:** R0548 is not opened (his Q0 (a)); R0549 is frozen. Base: `main` `da528858` or later.
+- **Beside:** **R0551** (Denise scroll, a Reference correction) is prepared in parallel in `/home/francesco/projects/r0551-wt`. The two share no file under the recommended placement (R0550: `src/hal/rpi4/`, tests, ADR; R0551: `src/machine`, `reference/corrections`, `golden/`, ADR-0037). Integration is serialised (Concurrent Release Protocol). **A combined board sitting is possible and is his to propose or refuse** (Q7); the sitting is designed so that it can be one boot list on one final image or two (`docs/gate0_research.md` 8).
+- **After:** the Components on Cores closure audit proposal (his order). R0550 changes the shipped image again (R-ACC-REPEAT, ADR-0083 D1.9): the audit states which image its acceptance reading was taken on.
+- **The firmware's grant is the one dependency that cannot be resolved on the host** (`docs/gate0_research.md` 4.4): the first minute of the first boot reads it.
+
+## Gates
+
+| Gate | state |
+|---|---|
+| 0 | **DONE 2026-11-01** (Sonnet 5.5): `docs/gate0_research.md` (the inventory; the titles' windows measured; the sources and Alternative D's reasons; the options; costs; the ADR route; identity and tests; the sitting; the escalation decision; what could not be established), `docs/q_domande.md` (seven questions, in Italian) |
+| 1 | NOT STARTED. After his answers: ADR-0058 A3 draft, the specification (constants and placement, the spelling guard's new form, the grant rule, the tests, the identity rows, the declared reading rule written **before** any capture), the board image recipe |
+| 2 | NOT STARTED. Blind Sonnet review of A3 against `docs/gate0_research.md` 1, 3, 4; ratification by Francesco |
+| 3 | NOT STARTED. The constants and consumers in `src/hal/rpi4/`; the guards and tests amended where they live; new tests in this release's `tests/host/` |
+| 4 | NOT STARTED. Host part: `verify`, the Oracle at epsilon = 0 (must be unchanged), the identity rows (only the intended hunks differ). Board part: **Francesco alone** (`docs/gate0_research.md` 8) |
+| 5 | NOT STARTED. Freeze; registers (R-CAPRI-LEFTCOL, R-KBD-SOTA), `CLAUDE.md` item 1, the delivery directory |
+
+## What he decides (`docs/q_domande.md`)
+
+Q1 how wide (A, **B**, C or none); Q2 taller too (no, or lines 29-311); Q3 centred or not (**asymmetric**, padded, none); Q4 what the image does if the firmware grants fewer than five buffers; Q5 the ADR route (A3 or a new ADR); Q6 the boots in the sitting (including the keyboard boot's control); Q7 one sitting with R0551 or two.
+
+## Residuals this release registers or leaves
+
+- **The horizontal position of blanking** stays unsourced (ADR-0058 D6.5); the left edge becomes a measured decision with its own trigger (a title that opens a window to the left of it).
+- **The firmware's cap on the virtual framebuffer** (rows or bytes): unsourced, measured by the first boot.
+- **Vertical bands** not covered if Q2 is (a): D6.2 stays open for height.
+- **Whether lores 97-128 were visible on a real tube** is not in any admitted source; the release shows them, it does not claim the tube did.
