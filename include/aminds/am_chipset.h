@@ -2477,7 +2477,7 @@ typedef struct am_chipset {
      * blt_claimed - THIS colour clock's request scalar, bpl_claimed's
      *             and cop_claimed's SINGLE-SPELLING pattern (D6):
      *             cleared at the head of blt_tick and set in exactly one
-     *             place, where the blitter takes the slot.
+     *             place, where the claim is decided (A3: a word moves).
      *             am_chipset_blitter_claims READS the fact and
      *             recomputes nothing.
      * blt_step_kind - the step performed this colour clock, one of the

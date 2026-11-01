@@ -7460,8 +7460,8 @@ static void blt_tick(am_chipset_t *chipset, const struct am_timing *timing,
      * R0549 (ADR-0036 Amendment A3, decisions of Francesco 2026-11-01):
      * A SLOT CLAIMS ONLY IF A WORD MOVES IN IT (D5-A3.1). The step still
      * needs the open slot tested above and still executes in it, so the
-     * blit advances one entry whatever happens next (D5-A3.3: its
-     * duration does not depend on the 68000); but a step that moved no
+     * blit advances one entry whatever happens next (D5-A3.3, C-BL25: at
+     * BLTPRI = 1 its duration does not depend on the 68000); but a step that moved no
      * word - a template IDLE entry, or a D entry that found nothing
      * pending - leaves `blt_claimed` 0, and the 68000 may take the same
      * slot (R0506: the first open slot at either parity). At BLTPRI = 1
