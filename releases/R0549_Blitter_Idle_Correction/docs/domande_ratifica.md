@@ -17,7 +17,7 @@ Rispondere (a) significa decidere che il manuale non dice di chi sono i cicli vu
 
 ## D2. Ammetti il video 6LQZejQ3t54 come prova su hardware originale?
 
-L'ammissione del 10 settembre riguarda il software di sistema Commodore. *State of the Art* non lo è. Per la regola del blitter "nasty" (A2, 23 settembre) avevi ammesso la stessa demo confermando di persona sul tuo A500.
+L'ammissione del 10 settembre riguarda il software di sistema Commodore. *State of the Art* non lo è. Per la regola del blitter "nasty" (A2, 23 settembre) avevi ammesso la stessa demo confermando di persona sul tuo A500. *(Correzione dopo la revisione cieca del Gate 2, 2026-11-01, punto B4: questa frase non è sostenuta dal registro. La ratifica di A2 dice "confermo che su Amiga 500 i buchi non ci sono e si sente tutto alla perfezione"; ma il 1° ottobre (R0507) hai scritto "Non ho un A500 reale" e il 31 ottobre "non ho un A500 vero". Il registro non dice su quale macchina fu fatta quella conferma. La frase resta qui com'era, corretta e non riscritta.)*
 
 Ti chiedo di ammettere questo video nello stesso modo, solo per quello che si vede: niente fantasmi delle mani, e la musica che finisce con la ballerina. I 30 secondi tra le due scritte restano un indizio, non una prova, perché sono una misura di tempo.
 
@@ -72,3 +72,17 @@ Per rispondere bastano poche parole, per esempio: "R0549: D1 a, D2 sì, D3 a, D4
 - **D6 sì:** revisione cieca del Gate 2 su Opus, deviazione motivata.
 
 Come la sessione le applica: le risposte prendono le decisioni di A3 (revisione 2 scritta con le scelte D1 (a) e D3 (a)). Nel precedente (R0531) Francesco ha ratificato il testo dopo la revisione cieca; qui le decisioni sono già sue, e la revisione cieca del Gate 2 verifica il testo. Se il Gate 2 trova qualcosa che cambierebbe una decisione D1-D5, si torna da lui prima di congelare.
+
+## Risposte al Gate 2 (revisione cieca 1, PASS WITH CONDITIONS C1-C11)
+
+Le domande, come gli sono state poste il 2026-11-01 dalla sessione: B2 (la cessione con la priorità del blitter disattivata che cade su un ciclo vuoto: (i) tenerla come misurata, (ii) cambiarla); B3 (la seconda frase del manuale, node012B, coperta dalla D1 (a)); B4 (il peso di "la musica finisce con la ballerina", con il controesempio di R0506 e la correzione della frase "sul tuo A500"; proposta: D2 ristretta, prova decisiva l'assenza dei fantasmi delle mani); C5 (la lettura del §2.3.1: il Reference corretto su un'osservazione validata, con il manuale che non decide).
+
+2026-11-01, parole sue, così come ricevute: **"R0549: B2 i; B3 sì; B4 ristretta; C5 sì"**.
+
+- **B2 (i):** la cessione resta quella misurata: convenzione C-BL25 (A3, D5-A3.4), fissata dal test T-REL; la forma (ii) è il mutante M6.
+- **B3 sì:** la D1 (a) vale anche per node012B (P4), letto con node011B (A3.2).
+- **B4 ristretta:** la D2 resta, ristretta: O1 (niente fantasmi delle mani) è la prova decisiva; O2 (la musica finisce con la ballerina) e O3 (30 s) solo di supporto (A3.1, A3.5).
+- **C5 sì:** la lettura del §2.3.1 di A3.7 è confermata.
+
+Con queste risposte le condizioni bloccanti C1-C4 sono chiuse e A3 è RATIFICATO (revisione 3), applicato a `docs/adr/0036-blitter.md` il 2026-11-01.
+

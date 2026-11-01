@@ -3,7 +3,8 @@
 # repository): the same edit is made to src/machine/am_chipset.c and to reference/src/machine/am_chipset.c, by pattern (exit 3 if the
 # pattern is absent: a vacuous mutant is an error), and test_idle_claim.c - always the repository's - is built against each tree's machine
 # library with the libraries' own flags (-O3 -DNDEBUG -std=c17 -Wall -Wextra -Werror; the Reference adds -Wframe-larger-than=4500000).
-# M0 (no edit) must pass in both trees; every other mutant must fail in both, on the cases named.
+# M0 (no edit) must pass in both trees; every other mutant must fail in both, on the cases named. M6 (Gate 2 C2, 2026-11-01) is form (ii)
+# of blind review 1's B2, the form Francesco did not choose ("B2 i"): T-REL's pinned duration kills it.
 #   mutate_idle_claim.sh
 set -u
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -74,6 +75,16 @@ m3() { edit "$1" "$LINED" '        int line_d;
                                           || line_d) ? 1u : 0u);'; }
 m4() { edit "$1" "$CLAIM" '        blt_step(chipset, storage, changed);
         chipset->blt_claimed = (uint8_t)((chipset->blt_step_kind != (uint8_t)AM_CHIPSET_BLT_STEP_IDLE) ? 1u : 0u); (void)line_d;'; }
+REL='        chipset->blt_deny_count = 0u;
+        chipset->blt_released = 1u;
+        release = 1;            /* the released cycle - node012B */
+    }'
+m6() { edit "$1" "$REL" '        chipset->blt_deny_count = 0u;
+        if (chipset->blt_seq[chipset->blt_seq_pos] != (uint8_t)AM_CHIPSET_BLT_STEP_IDLE) {
+            chipset->blt_released = 1u;
+            release = 1;
+        }
+    }'; }
 m5() { edit "$1" "$CLAIM" '        chipset->blt_claimed = (uint8_t)((chipset->blt_seq[chipset->blt_seq_pos] != (uint8_t)AM_CHIPSET_BLT_STEP_IDLE
                                           || line_d) ? 1u : 0u);
         blt_step(chipset, storage, changed);'; }
@@ -85,5 +96,6 @@ variant M2 "only a D transfer claims" m2 "T-ABCD"
 variant M3 "the LINE position read after blt_step" m3 "T-LINE / T-ORDER"
 variant M4 "C-BL24 dropped: no LINE D exception" m4 "T-LINE / T-ORDER"
 variant M5 "the claim made from the template entry before the step" m5 "T-IDLE1" "T-IDLE0"
+variant M6 "form (ii) of Gate 2 B2: no release on an IDLE entry, the idle step runs (C-BL25 refused)" m6 "T-REL: with the 68000"
 if [ $fail = 0 ]; then echo "R0549 MUTANTS: ALL KILLED, CONTROL PASSES"; else echo "R0549 MUTANTS: FAIL"; fi
 exit $fail

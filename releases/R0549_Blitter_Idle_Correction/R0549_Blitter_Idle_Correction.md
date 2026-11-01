@@ -1,6 +1,6 @@
 # R0549 — Blitter Idle Correction: an idle template entry leaves the bus open (R-BL-IDLE, R0507's rule 1)
 
-**Status: Gates 1 and 3 DONE, Gate 4 host part in progress (2026-11-01); Gate 2 (the blind review, D6) OWED to the orchestrating session; the board sitting is Francesco's.** His decisions of 2026-11-01, verbatim: "R0549: D1 a, D2 sì, D3 a, D4 sì, D5 sì, D6 sì" (`docs/domande_ratifica.md`, Risposte).
+**Status: Gates 0-3 DONE, Gate 4 host part DONE, ADR-0036 A3 RATIFIED (revision 3) and applied, 2026-11-01; the board sitting is Francesco's (kernels placed 2026-11-01).** His decisions of 2026-11-01, verbatim: "R0549: D1 a, D2 sì, D3 a, D4 sì, D5 sì, D6 sì" (`docs/domande_ratifica.md`, Risposte) and, after the blind Gate 2, "R0549: B2 i; B3 sì; B4 ristretta; C5 sì" (Risposte al Gate 2).
 
 **Model in force for this step: Opus 5.5** (`claude-opus-5-5`), a delegated fork of the orchestrating session. **Recorded deviation (rule 14):** rule 11 sets Gate 0 on Sonnet. The model decision for the release is in `docs/gate0_research.md` §8.
 
@@ -21,10 +21,12 @@ The Reference, under C-BL1, shows the comb and a 3.15 s gap. R0507's rule 1 remo
 
 ## Scope
 
-- **ADR-0036 Amendment A3** (`docs/adr_0036_a3.md`, PROPOSED):
-  - C-BL1 re-decided: an IDLE entry needs an open slot, executes in it and claims nothing;
-  - new convention C-BL24 for the LINE D slot;
-  - the rejected alternative's second ground annotated.
+- **ADR-0036 Amendment A3** (`docs/adr_0036_a3.md`, RATIFIED 2026-11-01, revision 3; applied to `docs/adr/0036-blitter.md`):
+  - C-BL1 re-decided: a step that moves no word (a template IDLE entry, or a D entry with nothing pending) needs an open slot, executes in it and claims nothing;
+  - new convention C-BL24 for the LINE fourth slot;
+  - new convention C-BL25 for the BLTPRI = 0 release on a no-move entry (B2 (i));
+  - the rejected alternative's second ground annotated;
+  - the cross-ADR and register annotations (ADR-0063, ADR-0064, the C-BL1 rows of `CUSTOM_CHIPSET_MILESTONE_STATE.md` and `HISTORICAL_BOOT_MILESTONE_STATE.md`).
 - **The hunk in `blt_tick`**, in `src/machine/am_chipset.c` and by `reference/corrections/R0549_blitter_idle.patch`, and the new tag `frozen-reference-r0549`.
 - **C-BL1's assertions re-derived where they live**, plus new cases in this release's `tests/host/`.
 - **`golden/`** regenerated and compared on the three titles.
@@ -39,7 +41,7 @@ The step-by-step plan is in `docs/correction_plan.md`.
 - **Rule 2** (fill mode with D and without C costs one more idle). C-BL19 stays; the errata WinUAE cites is outside the corpus.
 - **R-CAPRI-LINE** (the dash in *Capricorn One*). It is a different defect: BPLCON1 through Denise's history tap, ADR-0037 D3 (`docs/research/r_capri_line/findings.md`). Its decision is separate.
 - **A2's release rule** (C-BL2, C-BL22), which is unchanged.
-- **Every HAL file**, `include/`, `tools/` and `third_party/`.
+- **Every HAL file**, `include/` code, `tools/` and `third_party/`. *(Amended after the blind Gate 2, N2: `include/aminds/am_chipset.h` in the machine tree carries comment annotations, kept so that its description of `blt_step_kind` stays true; the Reference's header keeps the old wording, disclosed in A3.6.)*
 
 ## Dependencies and order
 
@@ -53,11 +55,13 @@ The step-by-step plan is in `docs/correction_plan.md`.
 |---|---|
 | 0 | **DONE 2026-11-01** (Opus 5.5, a recorded deviation). Record: `docs/gate0_research.md`, covering the Family A sweep and dispositions, the primary statements quoted, the reconciliation reading (§4), the secondary observation and its reliability, the dissent, the measured consequences and the dependency/model decision |
 | 1 | **DONE 2026-11-01** (Opus 5.5, a recorded deviation): `docs/adr_0036_a3.md` revision 2 (his choices D1 (a), D3 (a)); `specs/blitter_idle.md` (the rule as code reads it, the tests, the mutants, the re-derivations, golden and pins) |
-| 2 | **OWED** (D6: a blind review on Opus by `gate-architecture-review`). The fork that ran Gates 1, 3 and 4 cannot start subagents; the review goes to the orchestrating session before the board sitting. A finding that changes a decision D1-D5 returns to Francesco. ADR-0036 itself is amended (A3 appended, superseded sentences annotated) after the review |
+| 2 | **DONE 2026-11-01**: blind review 1 (`docs/gate2_blind_review_1.md`, `gate-architecture-review` on Opus 5.5 at effort high, D6) - **PASS WITH CONDITIONS C1-C11**, four blocking (C1-C4). **Discharged:** C1, C6-C11 by the session's text (A3 revision 3, the spec, Gate 0 §4-§5, the scope texts), C2 by T-REL and mutant M6 with Francesco's "B2 i", C3 by his "B3 sì", C4 by his "B4 ristretta", C5 by his "C5 sì". A3 RATIFIED and applied to `docs/adr/0036-blitter.md`. **Recorded deviation (N9): Gate 3 ran before Gate 2** (Manifest §31.5, §4.1): the fork that ran Gates 1, 3 and 4 could not start the reviewer, and the review covered the implementation as it stood. Francesco was told on 2026-11-01 ("Una deviazione da registrare: la revisione indipendente su Opus (D6) doveva arrivare prima della correzione, invece arriva dopo"); his next answers ("R0549: B2 i; B3 sì; B4 ristretta; C5 sì") did not raise it, and no explicit acknowledgement word of his is recorded. No code changed after the review: `git diff e02efdef` touches no image input (see the conditions commit) |
 | 3 | **DONE 2026-11-01** (Opus 5.5, a recorded deviation): `docs/gate3_implementation_notes.md` - the hunk in `src/machine`; `reference/corrections/R0549_blitter_idle.patch` (sha256 `960cbd5d...`); `test_idle_claim` in both trees (written first) and six mutants; the two blitter suites re-derived where they live; `golden/` regenerated and compared, stages re-anchored; pins re-cut (B12, CS7, RB5, R0531's guard); the Workbench 1.3 free-memory difference traced (one 56-byte IntuiMessage) |
 | 4 | **host part DONE 2026-11-01** (`docs/gate4_host.md`): `verify` on a clean clone of `d926f6a9` exit 0, 32,556 PASS; the Oracle at epsilon = 0 on the three titles (the rcm finding as before); T-CUT re-derived and passing with its mutants; the timing tests alone. **Recorded deviation: Gate 3 ran before Gate 2** (a fork cannot start the reviewer; the orchestrating session runs the blind review in parallel). The board sitting (Francesco alone): `docs/run_sheet.md`, kernels held under `/home/francesco/aminds-build/r0549-board/` until the Gate 2 verdict |
 | 5 | not started |
 
 ## His decisions
+
+- 2026-11-01, verbatim, after the blind Gate 2: "R0549: B2 i; B3 sì; B4 ristretta; C5 sì" (`docs/domande_ratifica.md`, Risposte al Gate 2): the release-on-idle interaction at BLTPRI = 0 kept as measured, convention C-BL25 (B2 i); D1 (a) covers node012B too (B3); D2 narrowed, O1 deciding and O2/O3 supporting (B4); the §2.3.1 reading of A3.7 confirmed (C5).
 
 - 2026-11-01, verbatim: "R0549: D1 a, D2 sì, D3 a, D4 sì, D5 sì, D6 sì" (`docs/domande_ratifica.md`, Risposte): the rule at BLTPRI = 1 too on the reading of node002F (D1 a); the 6LQZejQ3t54 observation admitted for what is seen (D2); C-BL24 kept (D3 a); the order R0549, R0548, closure audit (D4); the side effects on *Capricorn One* and *Workbench 1.3* accepted (D5); the blind Gate 2 on Opus (D6).

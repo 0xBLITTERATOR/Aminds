@@ -17,7 +17,12 @@
  *   T-LINE   LINE + SING: every pixel's fourth slot claims, suppressed or
  *            not (C-BL24); the two middle slots never claim;
  *   T-ORDER  inside T-LINE: a SING-suppressed fourth slot IS claimed - a
- *            form reading blt_seq_pos after blt_step would release it.
+ *            form reading blt_seq_pos after blt_step would release it;
+ *   T-REL    (Gate 2 C2, "B2 i") BLTPRI = 0: A2's release lands on IDLE
+ *            entries and the blit lasts longer with the 68000 - the
+ *            measured form pinned (C-BL25);
+ *   T-CONT   (Gate 2 C11) BLTPRI = 1, the 68000 back to back through a
+ *            D-only blit: served in the idle slots, no clock lost.
  *
  * The harness is R0496's (test_blitter_nasty_unit.c), restated here: a
  * release's tests live in its own directory (2026-09-22).
@@ -287,7 +292,8 @@ static void t_dur(void)
           "*** T-DUR: the blit's BBUSY falls in the same colour clock ($46, its flush's "
           "own clock, 7 after the BLTSIZE write at $3F) whether or not the 68000 takes $41, at "
           "BLTPRI 0 and 1 - the idle step still executes in its slot; only the claim "
-          "is withdrawn (D5-A3.3, R5)");
+          "is withdrawn (D5-A3.3, R5). Its single access never brings A2's count to 3, so at "
+          "BLTPRI = 0 it does not reach C-BL25: T-REL does (Gate 2 N10)");
 }
 
 static void t_donly(void)
@@ -416,6 +422,119 @@ static void t_line(void)
           "would be released");
 }
 
+/* A blit run to BBUSY's fall, either alone or with the 68000 reading chip
+ * RAM for its whole span: one access, then `gap` colour clocks without one
+ * (a loop's non-bus time), again and again. Returns the blit's colour clocks
+ * and the 68000's accesses. A colour clock the blit loses with the 68000
+ * present is a RELEASE (A2): with A3, an open no-move slot the 68000 takes
+ * costs the blit nothing (T-DUR), and a moving slot is never the 68000's
+ * at BLTPRI = 0 except through a release. */
+struct contended {
+    uint64_t cck;
+    unsigned reads, releases;
+};
+
+static void run_contended(am_machine_t *m, int with_cpu, uint32_t gap, struct contended *r)
+{
+    uint64_t start = m->timing.cck;
+    unsigned guard = 0u;
+    uint16_t probe = 0u;
+
+    memset(r, 0, sizeof(*r));
+    while (m->chipset.blt_busy != 0u && guard < 100000u) {
+        guard++;
+        if (!with_cpu) {
+            (void)elapse(m, 1u);
+            continue;
+        }
+        (void)am_memory_read16(&m->memory, BUF_C + 0x200u, &probe);
+        r->reads++;
+        if (gap != 0u) {
+            (void)elapse(m, gap);
+        }
+    }
+    r->cck = m->timing.cck - start;
+}
+
+/* B+C+D, 4 words x 8 rows: [B][C][D][IDLE] per word (USE 7, N = 4). */
+static void start_bcd(am_machine_t *m, uint16_t extra_dmacon)
+{
+    posture(m, extra_dmacon);
+    set_ptr(m, AM_CHIPSET_CUSTOM_BLTBPTH, AM_CHIPSET_CUSTOM_BLTBPTL, BUF_B);
+    set_ptr(m, AM_CHIPSET_CUSTOM_BLTCPTH, AM_CHIPSET_CUSTOM_BLTCPTL, BUF_C);
+    set_ptr(m, AM_CHIPSET_CUSTOM_BLTDPTH, AM_CHIPSET_CUSTOM_BLTDPTL, BUF_D);
+    chip_write(m, AM_CHIPSET_CUSTOM_BLTAFWM, 0xFFFFu);
+    chip_write(m, AM_CHIPSET_CUSTOM_BLTALWM, 0xFFFFu);
+    chip_write(m, AM_CHIPSET_CUSTOM_BLTADAT, 0xFFFFu);
+    chip_write(m, AM_CHIPSET_CUSTOM_BLTCON0, (uint16_t)(USEB | USEC | USED | 0x00CAu));
+    chip_write(m, AM_CHIPSET_CUSTOM_BLTCON1, 0x0000u);
+    chip_write(m, AM_CHIPSET_CUSTOM_BLTSIZE, (uint16_t)((8u << 6) | 4u));
+}
+
+/* C2 (Gate 2 B2, Francesco 2026-11-01 "B2 i"): THE MEASURED FORM IS PINNED
+ * (convention C-BL25). At BLTPRI = 0, A2's release is decided before the
+ * step, so it can land on an IDLE entry - with [B][C][D][IDLE], the three
+ * refusals bring the count to 3 at the idle slot - and the blit loses that
+ * colour clock: its duration depends on the 68000. The pinned numbers are
+ * this tree's, measured 2026-11-01: alone 132 CCK; with the 68000 (one
+ * access, then 4 CCK without) 152 CCK. Form (ii) - the idle step runs when a
+ * release would land on it, counted as the 68000 satisfied - gives 137 CCK
+ * on the same blit (mutant M6). */
+static void t_rel(void)
+{
+    struct contended alone, cpu;
+
+    start_bcd(&g_m, 0u);
+    run_contended(&g_m, 0, 0u, &alone);
+    start_bcd(&g_m, 0u);
+    run_contended(&g_m, 1, 4u, &cpu);
+    printf("  [INFO] B+C+D at BLTPRI = 0: alone %llu CCK; with the 68000 %llu CCK (%u accesses)\n",
+           (unsigned long long)alone.cck, (unsigned long long)cpu.cck, cpu.reads);
+    CHECK(alone.cck == 132u,
+          "a B+C+D blit of 4 words x 8 rows takes 132 colour clocks alone (32 words x 4 slots, "
+          "plus the flush and the start)");
+    CHECK(cpu.cck == 152u,
+          "*** T-REL: with the 68000 contending at BLTPRI = 0 it takes 152 - twenty colour clocks "
+          "lost to A2's releases, decided before the step; form (ii), which runs the idle step "
+          "instead of releasing on an IDLE entry, loses five (137), so fifteen of the twenty "
+          "land on IDLE entries: form (i), the measured form, C-BL25 (Francesco \"B2 i\")");
+    CHECK(cpu.cck > alone.cck,
+          "*** T-REL: ...so at BLTPRI = 0 a blit's duration depends on the 68000, through A2's "
+          "release (D5-A3.3 and R5 as restated: exact at BLTPRI = 1 only)");
+}
+
+/* C11 (Gate 2 N10): the continuous-CPU case at BLTPRI = 1. A D-only blit
+ * ([D][IDLE]) with the 68000 reading back to back: it is served in the idle
+ * slots and the blit is not delayed by a single colour clock. */
+static void start_donly_pri(am_machine_t *m)
+{
+    posture(m, DMACON_BLTPRI);
+    set_ptr(m, AM_CHIPSET_CUSTOM_BLTDPTH, AM_CHIPSET_CUSTOM_BLTDPTL, BUF_D);
+    chip_write(m, AM_CHIPSET_CUSTOM_BLTAFWM, 0xFFFFu);
+    chip_write(m, AM_CHIPSET_CUSTOM_BLTALWM, 0xFFFFu);
+    chip_write(m, AM_CHIPSET_CUSTOM_BLTCON0, (uint16_t)(USED | 0x00FFu));
+    chip_write(m, AM_CHIPSET_CUSTOM_BLTCON1, 0x0000u);
+    chip_write(m, AM_CHIPSET_CUSTOM_BLTSIZE, (uint16_t)((8u << 6) | 4u));
+}
+
+static void t_cont(void)
+{
+    struct contended alone, cpu;
+
+    start_donly_pri(&g_m);
+    run_contended(&g_m, 0, 0u, &alone);
+    start_donly_pri(&g_m);
+    run_contended(&g_m, 1, 0u, &cpu);
+    printf("  [INFO] D-only at BLTPRI = 1: alone %llu CCK; with the 68000 %llu CCK (%u accesses)\n",
+           (unsigned long long)alone.cck, (unsigned long long)cpu.cck, cpu.reads);
+    CHECK(cpu.cck == alone.cck,
+          "*** T-CONT: at BLTPRI = 1 a D-only blit with the 68000 reading back to back ends in "
+          "the same colour clock as alone (D5-A3.3: exact at BLTPRI = 1)");
+    CHECK(cpu.reads >= 30u,
+          "*** T-CONT: ...and the 68000 was served inside the blit, in its idle slots (32 IDLE "
+          "entries in 4 words x 8 rows); under C-BL1 it would have had none until the end");
+}
+
 int main(void)
 {
 #ifdef R0549_TREE_REFERENCE
@@ -429,6 +548,8 @@ int main(void)
     t_donly();
     t_abcd();
     t_line();
+    t_rel();
+    t_cont();
     if (g_failures != 0) {
         printf("%d IDLE CLAIM CHECK(S) FAILED\n", g_failures);
         return 1;

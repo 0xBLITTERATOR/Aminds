@@ -23,7 +23,7 @@ The scratch comment ("R0547 RESEARCH (not ratified)") is replaced at Gate 3 by a
 
 ## Steps (Gate 3 unless stated)
 
-1. **The machine.** The hunk goes in `src/machine/am_chipset.c` `blt_tick`. Nothing else in `src/machine`, `include/` or `src/hal` changes.
+1. **The machine.** The hunk goes in `src/machine/am_chipset.c` `blt_tick`. Nothing else in `src/machine`, `include/` or `src/hal` changes. *(Amended after the blind Gate 2, N2: `include/aminds/am_chipset.h` in the machine tree gained comment annotations, kept so that its description of `blt_step_kind` stays true; comments only. The Reference's header keeps the old wording, disclosed in A3.6.)*
 2. **The Reference patch.** Add `reference/corrections/R0549_blitter_idle.patch`, one unified diff against the named commit `8aa205e5` (paths `a/src/machine/am_chipset.c`). Check it strictly: a clean extract of `8aa205e5`, `git apply --check` and `git apply` of R0530, then R0531, then R0549, with no fuzz. The patch is built **against the base**, so its context lines are the base's at `blt_tick`. Gate 3 confirms that R0530 and R0531 do not touch those lines. R0530 changes `am_chipset.c` too, but at the CIA level latch, so this is expected to hold and must still be checked.
 3. **`reference/`.** Make `reference/src/machine/am_chipset.c` equal the result. Regenerate `MANIFEST.sha256`, with every file plus one line per patch. Add the README row: patch, sha256, release R0549 (ADR-0036 A3), tag `frozen-reference-r0549`. **The tag `frozen-reference-r0549`** is made at the freeze. `frozen-reference`, `-r0530` and `-r0531` stay.
 4. **The tests, re-derived where they live** (Manifest §6.5; each amended assertion annotated "R0549 / ADR-0036 A3"):
@@ -66,7 +66,7 @@ The scratch comment ("R0547 RESEARCH (not ratified)") is replaced at Gate 3 by a
 
 ## What does not change
 
-- `include/`, `tools/` and `third_party/`.
+- `include/` (code; its comments, see step 1's note), `tools/` and `third_party/`.
 - Every HAL file.
 - C-BL19 (rule 2) and C-BL2/C-BL22 (A2's release rule, whose count is over refusals).
 - The display, Copper, sprite and disk models.

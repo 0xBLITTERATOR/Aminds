@@ -18,7 +18,7 @@ Adesso tocca alla scheda vera.
 
 ## I kernel
 
-Li ho costruiti io dal commit `e02efdef23facaa0cfd8df75c1a41d91e868c289` del ramo `r0549-gate0`, da un clone pulito, con lo script `releases/R0549_Blitter_Idle_Correction/tests/target/build_r0549_images.sh`, che ha superato tutti i suoi controlli. **Li metto in `/home/francesco/aminds-target-images/` solo dopo la revisione indipendente (Gate 2)**. Prima di copiare un kernel come `kernel8.img`, controllalo con `sha256sum -c SHA256SUMS` in quella cartella.
+Li ho costruiti io dal commit `e02efdef23facaa0cfd8df75c1a41d91e868c289` del ramo `r0549-gate0`, da un clone pulito, con lo script `releases/R0549_Blitter_Idle_Correction/tests/target/build_r0549_images.sh`, che ha superato tutti i suoi controlli. **Li metto in `/home/francesco/aminds-target-images/` solo dopo la revisione indipendente (Gate 2)**. *(Aggiornamento 2026-11-01: sono stati messi lì il 2026-11-01, con gli stessi byte e `SHA256SUMS` verificato, dopo la revisione cieca del Gate 2 e le tue risposte "R0549: B2 i; B3 sì; B4 ristretta; C5 sì"; il kernel di R0546 è stato tolto.)* Prima di copiare un kernel come `kernel8.img`, controllalo con `sha256sum -c SHA256SUMS` in quella cartella.
 
 **Come si riconoscono dal banner,** cioè dalla prima riga della cattura:
 - **F**: `r0549-bench-f`. È l'immagine che si spedisce, con il flip sul core libero e il taglio accesi.

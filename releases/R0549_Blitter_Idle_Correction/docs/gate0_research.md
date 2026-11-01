@@ -47,9 +47,9 @@ A note on the `BLS pin` pattern: it returns nothing because "BLS pin" is broken 
 | **012A** | ch. 6, Blitter Speed | **USED**. Quoted in §3 (P7) |
 | **023B**, **023E** | Appendix J, Agnus and Fat Agnus pin lists | **USED**. "BLS* Blitter slowdown I" (P8) |
 | **0005** | ch. 1, Amiga Memory System | **USED** as adjacent text (A-v). The custom chips use the 68000's free cycles, and "the Copper and the blitter in the custom chips steal time from the 680x0" (P9) |
-| 011B | ch. 6, DMA Channels | consulted. The blitter moves data "whenever the data bus is available" says nothing about idle entries: an abstention (B-iii) |
+| 011B | ch. 6, DMA Channels | consulted. The blitter moves data "whenever the data bus is available" says nothing about idle entries: an abstention (B-iii). *(Completed after the blind Gate 2, N7, 2026-11-01: the same node, line 48, says of a disabled channel "When disabled, no memory cycles will be executed for that channel". That is adjacent text **in A3's favour**, now **USED** in A3.2 to read P4: a disabled channel's place in the sequence executes no memory cycle.)* |
 | 0123 | ch. 6, Blitter Done Flag | consulted and irrelevant: BBUSY and the processor running concurrently, with no slot ownership |
-| 0048 | ch. 2, About the Copper | consulted and irrelevant: the Copper steals cycles once its WAIT is satisfied |
+| 0048 | ch. 2, About the Copper | consulted and irrelevant: the Copper steals cycles once its WAIT is satisfied. *(Corrected after the blind Gate 2, N7: not irrelevant. "the Copper steals memory cycles from either the blitter or the 680x0" uses "steal" in §4's sense, taking a cycle from a would-be user; it supports §4 and is cited in A3.2.)* |
 | 0060, 023F, 024B, 024E, 025E, 025F, 0264 | Appendix B index, the list of tables, index pages | consulted and irrelevant: pointers only, whose targets are listed above |
 | 0118 | the chapter 6 table of contents | consulted and irrelevant |
 | 00F2, 01A3, 02AB | the audio state machine "idle", the serial "idle", the Zorro PIC "idle" | consulted and irrelevant: not the blitter |
@@ -118,6 +118,9 @@ node012C (Figure 6-13, the blitter's block diagram, linked from 012B) is a singl
 - **Read that way.** P1 says BLTPRI stops the micro from forcing the blitter to give up a cycle it is using. It says nothing about a cycle the blitter does not use. An idle template entry moves no word. Under this reading it is a free cycle, which no one steals by using.
 - **What the reading needs.** It needs "stealing" to mean taking a cycle from its user, not using any cycle at all while a blit runs. The corpus uses the word in the first sense in P9. It never defines it.
 
+- **More uses of the verb (added after the blind Gate 2, N7).** node012B's P3 ("If given the chance, the blitter would steal every available Chip memory cycle") and node0048 ("the Copper steals memory cycles from either the blitter or the 680x0") use "steal" in the same sense as P9: taking a cycle from the one that would use it.
+- **P4 (added after the blind Gate 2, B3).** node012B's "the blitter will keep the bus for every available Chip memory cycle" is read as every cycle in which the blitter has a memory cycle to execute; node011B says a disabled channel executes none. Francesco confirmed D1 (a) with P4 shown: "B3 sì" (A3.2).
+
 **Why this is not a B1 tally.** The resolution, if Francesco accepts it, would rest on what P1 names as its mechanism (/BLS, an input, P8) read with the verb's sense in P9. It would not rest on the emulators agreeing (§6), which are hypothesis grade and are not counted as votes.
 
 **The alternative reading stays possible.** P1's "any bus cycles while blitter DMA is running" is not limited to the blitter's used cycles. ADR-0036 took it literally, and that is a defensible reading too. Accepting the reconciliation is therefore **a ruling that the primary sources leave idle-slot ownership undefined**. On the 2026-09-10 terms, that is the only case in which a secondary observation may decide.
@@ -144,6 +147,11 @@ node012C (Figure 6-13, the blitter's block diagram, linked from 012B) is a singl
 - **A different version of the demo.** The 89wq5EoXy-0 video and our ADF run the same Skid Row re-release (the same end page, R0547). The version in 6LQZejQ3t54 was not read. Francesco said nothing about its end page.
 - **A camera.** The camera films a monitor. The visible yes/no observations (O1, O2) survive a camera; O3's seconds come from the video's own timeline.
 - **A different defect producing the same symptom.** `findings_where_late.md` §1 excludes the drive. A faster drive moves the music and the picture together, so it cannot close the gap. No other mechanism measured so far removes both the comb and the gap together. That is weaker than "none exists".
+
+**After the blind Gate 2 (2026-11-01): O2 demoted, and a framing corrected. Not rewritten above.**
+- **O2's counter-instance (B4).** At the R0506 board sitting (2026-10-01) Francesco wrote "Ok schermata gialla e fine musica con video". R0506 and R0507 recorded it as the end page arriving with the music's end, on the Reference, where R0547 later measured a 3.15 s gap. The same observer therefore judged "together" on the gap O2 is said to rule out. The reliability evaluation above omitted this instance.
+- **His decision: "B4 ristretta".** O1 (no comb) is the deciding observation; O2 and O3 are supporting only (A3.1, A3.5).
+- **The A2 framing (B4).** The "class" paragraph above says A2 was admitted "by Francesco's own confirmation on his A500". A2's ratification words are "confermo che su Amiga 500 i buchi non ci sono e si sente tutto alla perfezione" (2026-09-23). The record later holds "Non ho un A500 reale" (R0507, 2026-10-01) and "non ho un A500 vero" (2026-10-31). The record does not settle on which machine A2's confirmation was made, so "on his A500" is withdrawn; the D2 question, which repeated it, is corrected in `domande_ratifica.md`.
 
 **Other observations of the same demo, recorded with their weight.**
 - **Video `89wq5EoXy-0`** ("Spaceballs - State of the Art - Amiga Demo (HD 50fps)", RetroDemoScene, 2014). Its provenance was not read; the description says "i have recaptured this classic Amiga demo in native Pal 50fps" and names no machine. Francesco's readings, verbatim: "Comunque su quel video l'audio termina a 4.07"; "la ballerina scompare su fondo bianco esattamente a 4minuti e 07 secondi"; "nel video funny nice code: 00:53; very crazy music 1:23"; and, on the hands scene, "1: no". It agrees with 6LQZejQ3t54 on O1, O2 and O3 (30 s). **Not admitted as hardware evidence**: an emulator recording would look the same.

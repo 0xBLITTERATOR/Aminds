@@ -1,6 +1,6 @@
 # R0549 — specification: an idle blitter slot leaves the bus open (ADR-0036 A3, Gate 1)
 
-**Model in force: Opus 5.5** (`claude-opus-5-5`), a delegated fork of the orchestrating session. Rule 11 puts Gate 1 on Sonnet, so this is a recorded deviation under rule 14. **Normative above this file:** Manifest v2.1, ADR-0036 with Amendment A3 (revision 2, decisions taken by Francesco on 2026-11-01: "R0549: D1 a, D2 sì, D3 a, D4 sì, D5 sì, D6 sì"), and ADR-0023 A1 (base plus patch).
+**Model in force: Opus 5.5** (`claude-opus-5-5`), a delegated fork of the orchestrating session. Rule 11 puts Gate 1 on Sonnet, so this is a recorded deviation under rule 14. **Normative above this file:** Manifest v2.1, ADR-0036 with Amendment A3 (revision 2, decisions taken by Francesco on 2026-11-01: "R0549: D1 a, D2 sì, D3 a, D4 sì, D5 sì, D6 sì"), and ADR-0023 A1 (base plus patch). **Amended after the blind Gate 2 (2026-11-01)** by Francesco's "R0549: B2 i; B3 sì; B4 ristretta; C5 sì": R2 cites C-BL23, R5 is restated, R6 admits the header comments, R7 (C-BL25) and the tests T-REL and T-CONT and mutant M6 are added (conditions C2, C7, C8, C11 of `docs/gate2_blind_review_1.md`). A3 is now RATIFIED, revision 3.
 
 ## 1. The rule, as code reads it
 
@@ -20,15 +20,19 @@ The parts of the rule:
   - the D entry of a sourced blit's word 0, where nothing is pending (Table 6-2 draws it "-");
   - in AREA mode, a D entry that finds nothing pending.
   
+  In LINE mode a step that moves no word is IDLE too (a C entry with USEC = 0, a D entry with USED = 0 or suppressed by SING: C-BL23), but the fourth slot claims anyway (R3).
+  
   In all three, the 68000 may take the slot under D6's order. Since R0506 it is granted the first open slot at either parity (`cpu_slot_is_eligible`), so the slot is the 68000's whatever its parity.
 - **R3. C-BL24: in LINE mode a pixel's fourth slot always claims.** This holds whether the D write happens, SING (ONEDOT) suppresses it, or USED = 0 makes the entry IDLE. The condition reads the template position, not the transfer. It is R0507's experiment and R0547's measured form, chosen by D3 (a).
 - **R4. Both BLTPRI settings.**
   - With BLTPRI = 1 (D1 (a)), the blitter never yields a slot it uses (R1), and leaves every R2 slot open.
   - With BLTPRI = 0, A2's monitor and release are unchanged. An R2 slot the 68000 takes satisfies its request, so it is not a refusal and the count resets as for any satisfied access.
-- **R5. A blit's duration does not depend on the 68000** (D5-A3.3). The idle entry waits for an open slot and executes there whether or not the 68000 then uses the same slot. The 68000 does not delay the blit, because the blitter executes first in the tick and the bus reads the claim afterwards.
+- **R5. At BLTPRI = 1 a blit's duration does not depend on the 68000** (D5-A3.3 as restated). A no-move step waits for an open slot and executes there whether or not the 68000 then uses the same slot. The 68000 does not delay the blit, because the blitter executes first in the tick and the bus reads the claim afterwards. **At BLTPRI = 0 it does, through A2's release (R7).** *(Revision of 2026-11-01, Gate 2 B2: R5 said "does not depend on the 68000" without the BLTPRI qualifier, which was false at BLTPRI = 0, as it already was under A2.)*
 - **R6. Nothing else changes.**
-  - Unchanged: the template (`blt_build_sequence`), every datapath, BBUSY/BZERO/BLIT, C-BL19 (no extra fill idle: rule 2 is not adopted), C-BL2/C-BL22, the bus, `include/`, the HAL and the tools.
+  - Unchanged: the template (`blt_build_sequence`), every datapath, BBUSY/BZERO/BLIT, C-BL19 (no extra fill idle: rule 2 is not adopted), C-BL2/C-BL22, the bus, the HAL and the tools. `include/aminds/am_chipset.h` (machine tree) changes in **comments only**: the annotations that keep its description of `blt_step_kind` true (§7.2; Gate 2 N2). The Reference's header keeps the old wording, disclosed in A3.6.
   - `blt_released` stays as it is: an R2 slot is not a release.
+
+- **R7. C-BL25: at BLTPRI = 0 the release can fall on a no-move entry** (D5-A3.4, Francesco "B2 i"). A2's release decision comes before the step, unchanged; when the count reaches 3 at a no-move entry, that slot is released and the entry does not execute there, so the blit loses the colour clock. The alternative B2 (ii) is mutant M6.
 
 **Order claim, confirmed by test T-ORDER:** `blt_seq_pos` names the entry being executed before `blt_step` runs. In LINE mode, `blt_step` either increments it (positions 0–2) or rebuilds the sequence at position 3 (`blt_build_sequence` resets it to 0). Read after the call, it would never be 3.
 
@@ -47,6 +51,8 @@ The parts of the rule:
 | **T-ABCD** | A USEA\|USEB\|USEC\|USED blit (N = 4, flush included). Every executed step with a moving word claims, which kills a mutant that releases moving entries. Word 0's D is IDLE and claims 0. The flush claims. |
 | **T-LINE** | A LINE blit with USEC\|USED and SING over a shallow line, so several pixels share a row and SING suppresses all but the first. Executed steps are counted k = 0, 1, 2, …: every k mod 4 = 3 slot claims (R3), k mod 4 ∈ {1, 2} claims 0, and k mod 4 = 0 claims (C). At least one k mod 4 = 3 slot has `blt_step_kind` IDLE (SING-suppressed), so the C-BL24 case is exercised and not vacuous. |
 | **T-ORDER** | Inside T-LINE: the suppressed pixel's slot is claimed. A form that read `blt_seq_pos` after the call would release it, and mutant M3 shows this. |
+| **T-REL** *(Gate 2 C2)* | A B+C+D blit, 4 words × 8 rows, BLTPRI = 0: 132 colour clocks alone, **152** with the 68000 contending (one access, then 4 CCK without). R7's measured form is pinned by the exact figure; form (ii) gives 137 (M6). T-DUR's single access never brings A2's count to 3, so T-DUR does not reach R7. |
+| **T-CONT** *(Gate 2 C11)* | A D-only blit, 4 words × 8 rows, BLTPRI = 1, the 68000 reading back to back: the blit ends in the same colour clock as alone (67), and the 68000 is served at least 30 times inside it (32 IDLE entries). |
 
 **`mutate_idle_claim.sh`** builds each variant from a scratch copy of `src/`, `include/` and `reference/` (R0531's `build_variant.sh` pattern). Every mutant must die in both trees, and M0 must pass.
 
@@ -58,6 +64,7 @@ The parts of the rule:
 | M3 | `line_d` read after `blt_step` | T-LINE / T-ORDER |
 | M4 | `line_d` dropped (C-BL24 off: the D3 (b) form) | T-LINE |
 | M5 | the claim made before `blt_step` from the template entry (`blt_seq[pos] != IDLE`) | T-IDLE1, T-IDLE0 (word 0's D, a template D with nothing pending, claims and refuses the 68000) |
+| M6 *(Gate 2 C2)* | form (ii): when A2's count reaches 3 at a template IDLE entry, the count resets and the idle step runs instead of a release | T-REL (137 instead of 152) |
 
 ### Re-derived where they live (§6.5; each change annotated "R0549 / ADR-0036 A3")
 
