@@ -3,12 +3,17 @@
 # docs/research/reference_vs_vamiga/README.md and R0506/R0507). A stage is
 # named at the first field of its code region; the exporter records the
 # frame hash there. Anchors are declared, not detected.
-loader_text_screens 1580
-spaceballs_dragon 1856
-dragon_faded_black 2222
-first_dancer_scene 2388
-pastel_scenes 3500
-part_04C000 7760
-part_04F000 9670
-final_part_040000 11060
-end_page 12770
+# R0549 (ADR-0036 Amendment A3, Francesco 2026-11-01): re-anchored on the corrected Reference by the recipe of
+# specs/blitter_idle.md section 3 - the old S frame hash found again in the new F lines (same position in its
+# run of equal fields), else the same offset into the same main-loop code region (R0547's segment table,
+# docs/research/r0547_sota_music_tempo/evidence/where_late_loads.txt). Old fields and the rule per stage:
+# docs/gate3_implementation_notes.md of R0549. Was: 1580 1856 2222 2388 3500 7760 9670 11060 12770.
+loader_text_screens 1530
+spaceballs_dragon 1806
+dragon_faded_black 2172
+first_dancer_scene 2338
+pastel_scenes 3449
+part_04C000 7598
+part_04F000 9464
+final_part_040000 10854
+end_page 12564
