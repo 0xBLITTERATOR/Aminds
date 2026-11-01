@@ -83,9 +83,11 @@ Before any release work on this repository:
    R-BL-IDLE's rule-1 half closed (rule 2 held). **R0548** (level 2 of the B1-HANG fix) was **not opened
    as a release** by his decision of 2026-11-01 ("R0548 Q0: a; boot tastiera alla prossima
    seduta sì"): carried as R-HOOK-L2, the keyboard boot as R-KBD-SOTA (next sitting).
-   **Next: R0550** (the presented area widened, R-CAPRI-LEFTCOL: the board's fixed crop
-   discards a shifted window's left 32 pixels; his words "LEFTCOL: a dopo R0548"), **and
-   the Components on Cores closure audit proposal** (their order asked of him 2026-11-01). Research:
+   **Next, in his order ("ordine: a con aggiunta della rimozione della linea su caprocorn
+   on", 2026-11-01): R0550** (the presented area widened, R-CAPRI-LEFTCOL: the board's
+   fixed crop discards a shifted window's left 32 pixels; "LEFTCOL: a dopo R0548"), **R0551**
+   (R-CAPRI-LINE's dash removed: a Reference correction and an ADR-0037 D3 amendment),
+   **then the Components on Cores closure audit proposal.** Research:
    R-CAPRI-LINE awaits his decision; R0545 (bus
    process and CIA optimisation) awaits his questions; the state file's ledger names
    the rest.
