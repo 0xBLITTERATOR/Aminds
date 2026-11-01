@@ -1,8 +1,8 @@
 diff --git a/src/machine/am_chipset.c b/src/machine/am_chipset.c
-index c288386..c9252db 100644
+index a15cc13..5028845 100644
 --- a/src/machine/am_chipset.c
 +++ b/src/machine/am_chipset.c
-@@ -6731,6 +6731,11 @@ static uint16_t blt_minterm(uint8_t lf, uint16_t a, uint16_t b, uint16_t c)
+@@ -6756,6 +6756,11 @@ static uint16_t blt_minterm(uint8_t lf, uint16_t a, uint16_t b, uint16_t c)
   * own "-" entries, part of the blit's cycle; a blit that gave them away
   * would let the micro steal cycles while blitter DMA is running, which
   * is the thing node002F says BLTPRI prevents.
@@ -14,7 +14,7 @@ index c288386..c9252db 100644
   */
  static void blt_build_sequence(am_chipset_t *chipset)
  {
-@@ -7250,6 +7255,8 @@ static void blt_step(am_chipset_t *chipset, struct am_memory *storage, int *chan
+@@ -7275,6 +7280,8 @@ static void blt_step(am_chipset_t *chipset, struct am_memory *storage, int *chan
       * ENTRY, and the distinction shows up in exactly one place: a D-slot
       * that finds nothing pending (word 0 of any sourced blit) and a LINE
       * D-slot whose write ONEDOT suppressed. Both HOLD the slot - C-BL1 -
@@ -23,7 +23,7 @@ index c288386..c9252db 100644
       * but neither moves a word, and Table 6-2 draws both as "-". Row F's
       * fourth entry is printed "-" for exactly this reason, so recording
       * IDLE there is what makes the acceptance suite's sequences
-@@ -7309,7 +7316,8 @@ static void blt_step(am_chipset_t *chipset, struct am_memory *storage, int *chan
+@@ -7334,7 +7341,8 @@ static void blt_step(am_chipset_t *chipset, struct am_memory *storage, int *chan
          }
          break;
      default:
@@ -33,7 +33,7 @@ index c288386..c9252db 100644
      }
  
      if (!last_slot) {
-@@ -7521,8 +7529,29 @@ static void blt_tick(am_chipset_t *chipset, const struct am_timing *timing,
+@@ -7546,8 +7554,29 @@ static void blt_tick(am_chipset_t *chipset, const struct am_timing *timing,
          return;                 /* the bench posture: nothing moves */
      }
  

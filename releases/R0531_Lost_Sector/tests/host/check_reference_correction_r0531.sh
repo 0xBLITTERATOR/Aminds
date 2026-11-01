@@ -23,8 +23,11 @@ P2=reference/corrections/R0531_last_sector.patch
 S=$(mktemp -d)
 trap 'rm -rf "$S"' EXIT
 
-if bash tests/check_reference_frozen.sh >"$S/pristine.log" 2>&1; then ok "the guard passes on the tree as it is, two patches ($(tail -1 "$S/pristine.log" | cut -c1-150))"; else bad "the guard FAILS on the tree as it is: $(tail -3 "$S/pristine.log")"; fi
-grep -q "plus 2 correction" "$S/pristine.log" && ok "the guard counted two corrections" || bad "the guard did not report two corrections"
+if bash tests/check_reference_frozen.sh >"$S/pristine.log" 2>&1; then ok "the guard passes on the tree as it is, the patches ($(tail -1 "$S/pristine.log" | cut -c1-150))"; else bad "the guard FAILS on the tree as it is: $(tail -3 "$S/pristine.log")"; fi
+# [R0549 / ADR-0036 Amendment A3 (Francesco 2026-11-01): the guard now counts THREE corrections (R0549_blitter_idle.patch); amended where it
+# lives because a ratified correction added a patch. Was: "plus 2 correction". R0549's own guard (check_reference_correction_r0549.sh) tampers
+# the third patch; this file keeps tampering the second.]
+grep -q "plus 3 correction" "$S/pristine.log" && ok "the guard counted three corrections (R0549: was two)" || bad "the guard did not report three corrections"
 
 fresh() {                                           # a fresh scratch copy: $S/w/tests/check_reference_frozen.sh and $S/w/reference
     rm -rf "$S/w"; mkdir -p "$S/w/tests"

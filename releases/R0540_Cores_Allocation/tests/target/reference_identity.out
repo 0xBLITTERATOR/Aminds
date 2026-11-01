@@ -3,16 +3,18 @@
 [PASS] stage 0: the HAL commit 40be259d (reference_hal_commit.txt) is a commit of the repository
 [PASS] stage 0: the machine tree (src/machine, include/aminds) of 40be259d equals the named commit 8aa205e5's (git diff empty)
 [PASS] stage 0: TMPDIR lies outside every repository
-[PASS] stage 1: tests/check_reference_frozen.sh: check_reference_frozen: reference/ equals commit 8aa205e5 plus 2 correction(s) (corrections/R0530_level_latch.patch corrections/R0531_last_sector.patch) (30 listed files)
+[PASS] stage 1: tests/check_reference_frozen.sh: check_reference_frozen: reference/ equals commit 8aa205e5 plus 3 correction(s) (corrections/R0530_level_latch.patch corrections/R0531_last_sector.patch corrections/R0549_blitter_idle.patch) (31 listed files)
 [PASS] stage 2: R0530_level_latch.patch: sha256 f2baed22fe0abe1aaff01cb4c684766cf135f3b0908634099f10ecdbd9a3f655 equals its line in reference/MANIFEST.sha256
 [PASS] stage 2: R0531_last_sector.patch: sha256 aa855b409326292868143fb2a74fe7fd5fb89d7991c93bc269fa921cde9ab06c equals its line in reference/MANIFEST.sha256
-[PASS] stage 2: 2 patch(es) in name order (R0530_level_latch.patch R0531_last_sector.patch), as many as the README's correction list
+[PASS] stage 2: R0549_blitter_idle.patch: sha256 960cbd5d7949f80d2cf7819f7dbcf563167cd3658123cd4fe707e565624d3586 equals its line in reference/MANIFEST.sha256
+[PASS] stage 2: 3 patch(es) in name order (R0530_level_latch.patch R0531_last_sector.patch R0549_blitter_idle.patch), as many as the README's correction list
 [PASS] stage 3: the extract directory lies outside every repository
 [PASS] stage 3: 40be259d extracted by git archive (src include third_party tools firmware tests/execution/frozen)
 [PASS] stage 3: R0530_level_latch.patch applied with patch -p1 --fuzz=0 (dry run first)
 [PASS] stage 3: R0531_last_sector.patch applied with patch -p1 --fuzz=0 (dry run first)
+[PASS] stage 3: R0549_blitter_idle.patch applied with patch -p1 --fuzz=0 (dry run first)
 [PASS] stage 4: diff -r src/machine against reference/src/machine is empty
 [PASS] stage 4: diff -r include/aminds against reference/include/aminds is empty
 [PASS] stage 4: file counts agree: src/machine 11 = 11, include/aminds 17 = 17
 [PASS] stage 4: every one of the 28 extracted files hashes to its line in reference/MANIFEST.sha256
-IDENTITY: PASS named=8aa205e5 hal=40be259d patches=f2baed22,aa855b40 machine_files=11 include_files=17 manifest=ok
+IDENTITY: PASS named=8aa205e5 hal=40be259d patches=f2baed22,aa855b40,960cbd5d machine_files=11 include_files=17 manifest=ok
