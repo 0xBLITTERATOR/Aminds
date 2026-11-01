@@ -1254,7 +1254,8 @@ enum {
  * blt_step_kind.
  *
  * It is an OBSERVABILITY scalar and nothing else (Manifest Sec 16.2):
- * no branch in the engine reads it, and Table 6-2's per-word sequences
+ * no branch in the engine reads it [R0549 / A3: except blt_tick's claim,
+ * see below], and Table 6-2's per-word sequences
  * are asserted from it colour clock by colour clock (ADR-0036 D11.2).
  *
  * NONE and IDLE ARE DIFFERENT FACTS, and the distinction is the whole
@@ -1265,6 +1266,10 @@ enum {
  * Table 6-2's own "-" entries, which are part of the blit's cycle and
  * which a blit does NOT give away ("preventing micro from stealing any
  * bus cycles while blitter DMA is running", node002F).
+ * [R0549 / ADR-0036 Amendment A3 (Francesco 2026-11-01): superseded in
+ * part - an IDLE step is still an obtained, executed slot, but it no
+ * longer CLAIMS it: the 68000 may use it. The scalar gains one reader,
+ * blt_tick's claim (D5-A3.1); no datapath branch reads it.]
  */
 enum {
     AM_CHIPSET_BLT_STEP_NONE = 0,   /* PINNED 0 - the reset and quiet value */

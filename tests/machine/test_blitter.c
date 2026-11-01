@@ -1414,6 +1414,15 @@ static void test_group6_contention(void)
      * $46 (four thefts) and waits the odd clocks between (four
      * mis-phases), and is granted at $48, the first even slot after the
      * blit ends.
+     *
+     * [R0549 / ADR-0036 Amendment A3 (decisions of Francesco 2026-11-01):
+     * re-derived. $41 is word 0's D slot with nothing pending - it moves
+     * no word and no longer CLAIMS (D5-A3.1), so a CPU standing on $40 is
+     * granted $41 (releases/R0549_Blitter_Idle_Correction/tests/host,
+     * T-IDLE1). The CPU now stands on $42, word 1's A: from there every
+     * slot moves a word (A1 $42, D0 $43, A2 $44, D1 $45, flush $46), so
+     * "the blit's whole remaining span" still means what it meant -
+     * refused $42..$46, granted $47, five colour clocks.]
      */
     CHECK(compose(&g_m) == AM_OK, "a machine composes");
     park_the_copper(&g_m);
@@ -1429,20 +1438,22 @@ static void test_group6_contention(void)
     if (drive_to_hpos(&g_m, 0x003Fu)) {
         chip_write(&g_m, AM_CHIPSET_CUSTOM_BLTSIZE, (uint16_t)((1u << 6) | 3u));
         CHECK(am_bus_trace_attach(&g_m.bus, &tr, rec, 16u) == AM_OK, "a trace attaches");
-        (void)elapse(&g_m, 1u);         /* stand on $40, the blit's first step */
+        (void)elapse(&g_m, 3u);         /* stand on $42, word 1's A (R0549 / A3: was $40) */
         before = g_m.timing.cck;
         CHECK(am_memory_read16(&g_m.memory, BUF_C, &probe) == AM_OK,
               "an ARBITRATED CPU access is issued into a running blit");
         spent = g_m.timing.cck - before;
-        CHECK(spent == 7u && g_m.chipset.blt_busy == 0u,
+        CHECK(spent == 5u && g_m.chipset.blt_busy == 0u,
               "*** BLTPRI = 1: the 68000 is denied for the blit's WHOLE remaining span "
-              "and granted the moment it ends - 7 colour clocks, the blit's own seven "
-              "slots (R0506: the odd clock after them is open and taken at once). "
+              "of moving words and granted the moment it ends - 5 colour clocks, $42-$46 "
+              "(R0506: the odd clock after them is open and taken at once). "
               "node002F, verbatim: BLTPRI is \"preventing micro from stealing any bus "
-              "cycles while blitter DMA is running\"");
-        CHECK(tr.count == 1u && rec[0].steal_wait == 7u && rec[0].waits == 0u,
-              "...and the trace records seven thefts and no mis-phase - R0506: every "
-              "one of the blit's seven slots, idle included (C-BL1), is a held slot. `steal_wait` was widened BY "
+              "cycles while blitter DMA is running\" [R0549 / ADR-0036 A3: re-derived "
+              "from $42; the cycles meant are the ones the blitter uses, D1 (a)]");
+        CHECK(tr.count == 1u && rec[0].steal_wait == 5u && rec[0].waits == 0u,
+              "...and the trace records five thefts and no mis-phase - every slot from $42 "
+              "moves a word and is held [R0549 / A3: was seven, idle included, under the "
+              "old C-BL1]. `steal_wait` was widened BY "
               "DEFINITION at ADR-0027 to \"any Agnus DMA claimant\", which was written "
               "for this - the record is still 24 bytes and per-thief attribution stays "
               "deferred (ADR-0036 D9)");
@@ -1464,6 +1475,11 @@ static void test_group6_contention(void)
      * fourth slot slips to $44. (Before A2 the count ran over CPU-eligible
      * clocks only and the grant came at $46, six clocks in - twice the
      * source's count; R0495 traced the demo's audio gaps to it.)
+     *
+     * [R0549 / ADR-0036 A3: re-derived two clocks later for (a)'s reason -
+     * $41 now leaves the bus open (T-IDLE0). Standing on $42: refused $42,
+     * waited $43 (D0, a moving word), refused $44, released $45 - the
+     * same three colour clocks, at word 1.]
      */
     CHECK(compose(&g_m) == AM_OK, "a machine composes");
     park_the_copper(&g_m);
@@ -1479,20 +1495,20 @@ static void test_group6_contention(void)
     if (drive_to_hpos(&g_m, 0x003Fu)) {
         chip_write(&g_m, AM_CHIPSET_CUSTOM_BLTSIZE, (uint16_t)((1u << 6) | 3u));
         CHECK(am_bus_trace_attach(&g_m.bus, &tr, rec, 16u) == AM_OK, "a trace attaches");
-        (void)elapse(&g_m, 1u);
+        (void)elapse(&g_m, 3u);         /* stand on $42 (R0549 / A3: was $40) */
         before = g_m.timing.cck;
         CHECK(am_memory_read16(&g_m.memory, BUF_C, &probe) == AM_OK,
               "the same access into the same blit, with BLTPRI = 0");
         spent = g_m.timing.cck - before;
         CHECK(spent == 3u,
               "*** BLTPRI = 0: the 68000 is unsatisfied for THREE COLOUR CLOCKS - "
-              "refused at $40, waiting at $41, refused at $42 - and granted the "
-              "released $43, three colour clocks. node012B: \"A memory cycle is "
+              "refused at $42, waiting at $43, refused at $44 - and granted the "
+              "released $45, three colour clocks [R0549 / A3: re-derived from $42]. node012B: \"A memory cycle is "
               "approximately 280 ns\"; \"If the 68000 is unsatisfied for three "
               "consecutive memory cycles, the blitter will release the bus for one "
               "cycle\" (ADR-0036 A2)");
         CHECK(tr.count == 1u && rec[0].steal_wait == 3u && rec[0].waits == 0u,
-              "...three thefts (R0506: $41 is the blit's idle slot, held) and the blit is NOT over - the "
+              "...three thefts (R0549 / A3: $43 is D0, a moving word, held) and the blit is NOT over - the "
               "released cycle costs it exactly one colour clock (C-BL2 as rewritten "
               "by A2)");
         CHECK(g_m.chipset.blt_busy != 0u,

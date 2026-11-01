@@ -59,3 +59,16 @@ Per regola il Gate 2 resterebbe su Sonnet, perché non c'è architettura nuova. 
 ---
 
 Per rispondere bastano poche parole, per esempio: "R0549: D1 a, D2 sì, D3 a, D4 sì, D5 sì, D6 sì".
+
+## Risposte
+
+2026-11-01, parole sue, così come ricevute: **"R0549: D1 a, D2 sì, D3 a, D4 sì, D5 sì, D6 sì"**.
+
+- **D1 (a):** la regola vale anche con BLTPRI = 1; "rubare" (node002F) letto come prendere un ciclo che il blitter userebbe. La lettura resta una lettura, registrata come tale (A3.2).
+- **D2 sì:** il video 6LQZejQ3t54 è ammesso come prova su hardware originale per quello che si vede (O1 niente pettine, O2 la musica finisce con la ballerina); O3 (30 s) resta di supporto.
+- **D3 (a):** l'eccezione del passo D delle linee resta (C-BL24).
+- **D4 sì:** ordine R0549, poi R0548, poi la chiusura della milestone.
+- **D5 sì:** effetti accettati su *Capricorn One* (1,5 s prima) e *Workbench 1.3* (887200); la causa dei 56 byte va cercata al Gate 3.
+- **D6 sì:** revisione cieca del Gate 2 su Opus, deviazione motivata.
+
+Come la sessione le applica: le risposte prendono le decisioni di A3 (revisione 2 scritta con le scelte D1 (a) e D3 (a)). Nel precedente (R0531) Francesco ha ratificato il testo dopo la revisione cieca; qui le decisioni sono già sue, e la revisione cieca del Gate 2 verifica il testo. Se il Gate 2 trova qualcosa che cambierebbe una decisione D1-D5, si torna da lui prima di congelare.

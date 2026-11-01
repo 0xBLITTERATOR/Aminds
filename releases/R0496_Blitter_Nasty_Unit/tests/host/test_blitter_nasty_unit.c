@@ -21,6 +21,15 @@
  *
  * The harness is test_blitter.c's, restated here rather than included:
  * a release's tests live in its own directory (2026-09-22).
+ *
+ * [R0549 / ADR-0036 Amendment A3 (decisions of Francesco 2026-11-01):
+ * cases 1, 2, 4 and 5 are re-derived TWO COLOUR CLOCKS LATER. $41 is the
+ * long blit's word-0 D slot, which finds nothing pending, moves no word
+ * and no longer claims (D5-A3.1): a 68000 standing on $40 is granted it
+ * at once (R0549's T-IDLE0/T-IDLE1). From $42 on every slot moves a word
+ * (A1, D0, A2, D1, ...), so A2's count over refusals is exercised exactly
+ * as before - the slots refused move, the rule does not. Cases 3, 6 and 7
+ * are unchanged.]
  */
 #include "aminds/am_machine.h"
 #include "aminds/am_bus.h"
@@ -163,15 +172,17 @@ int main(void)
 
     /* ---- 1. even request: three colour clocks, the released slot is ODD */
     if (start_blit(&g_m, 0u, 0x003Fu)) {
-        CHECK(g_m.timing.hpos == 0x0040u && g_m.chipset.blt_busy != 0u, "standing on $40 inside the blit");
+        (void)elapse(&g_m, 2u);      /* R0549 / A3: stand on $42, word 1's A (was $40) */
+        CHECK(g_m.timing.hpos == 0x0042u && g_m.chipset.blt_busy != 0u, "standing on $42 inside the blit");
         spent = timed_read(&g_m, rec, &tr);
-        CHECK(spent == 3u && g_m.timing.hpos == 0x0043u,
-              "*** 1. refused $40, waited $41, refused $42, GRANTED the released ODD $43: "
+        CHECK(spent == 3u && g_m.timing.hpos == 0x0045u,
+              "*** 1. refused $42, waited $43, refused $44, GRANTED the released ODD $45: "
               "three colour clocks - node012B's \"three consecutive memory cycles\" at "
-              "its own unit, \"approximately 280 ns\" (D7-A2.1, A2.3)");
+              "its own unit, \"approximately 280 ns\" (D7-A2.1, A2.3) [R0549 / A3: two "
+              "clocks later than before]");
         CHECK(tr.count == 1u && rec[0].steal_wait == 3u && rec[0].waits == 0u,
-              "...three thefts in the trace record - R0506: the blit holds $41 too "
-              "(C-BL1, every step a slot), so the odd clock is a theft, not H-3's "
+              "...three thefts in the trace record - R0506: the blit holds $43 too "
+              "(D0, a moving word), so the odd clock is a theft, not H-3's "
               "mis-phase; `waits` is retired to 0");
         CHECK(g_m.chipset.blt_released != 0u && g_m.chipset.blt_claimed == 0u
                   && g_m.chipset.blt_deny_count == 0u,
@@ -179,19 +190,20 @@ int main(void)
               "nothing in it, the count is back to 0");
         (void)elapse(&g_m, 1u);
         CHECK(g_m.chipset.blt_released == 0u && g_m.chipset.blt_claimed != 0u,
-              "...and one clock later the release is over: the blitter claims $44");
+              "...and one clock later the release is over: the blitter claims $46");
     }
 
     /* ---- 2. odd request: the count runs over colour clocks, the release lands EVEN */
     if (start_blit(&g_m, 0u, 0x003Fu)) {
-        (void)elapse(&g_m, 1u);
-        CHECK(g_m.timing.hpos == 0x0041u, "standing on the ODD $41 inside the blit");
+        (void)elapse(&g_m, 3u);      /* R0549 / A3: stand on $43 (was $41) */
+        CHECK(g_m.timing.hpos == 0x0043u, "standing on the ODD $43 inside the blit");
         spent = timed_read(&g_m, rec, &tr);
-        CHECK(spent == 3u && g_m.timing.hpos == 0x0044u,
-              "*** 2. waited $41, refused $42, waited $43, GRANTED the released $44 - "
-              "three colour clocks again; the waited odd slots count (D7-A2.1)");
+        CHECK(spent == 3u && g_m.timing.hpos == 0x0046u,
+              "*** 2. waited $43, refused $44, waited $45, GRANTED the released $46 - "
+              "three colour clocks again; the waited odd slots count (D7-A2.1) [R0549 / "
+              "A3: two clocks later]");
         CHECK(tr.count == 1u && rec[0].steal_wait == 3u && rec[0].waits == 0u,
-              "...three thefts (R0506: $41 and $43 are the blit's, not mis-phases)");
+              "...three thefts (R0506: $43 and $45 are the blit's moving words, not mis-phases)");
     }
 
     /* ---- 3. the released slot must be OPEN: a sprite owns $15 */
@@ -237,18 +249,20 @@ int main(void)
 
     /* ---- 4. the count resets on a satisfied access */
     if (start_blit(&g_m, 0u, 0x003Fu)) {
+        (void)elapse(&g_m, 2u);      /* R0549 / A3: from $42 (was $40) */
         spent = timed_read(&g_m, rec, &tr);
-        CHECK(spent == 3u && g_m.timing.hpos == 0x0043u, "the first access takes its three, granted at $43");
+        CHECK(spent == 3u && g_m.timing.hpos == 0x0045u, "the first access takes its three, granted at $45");
         /*
          * The first cycle's two colour clocks are debt, settled at the head
          * of the next cycle (ADR-0015 D6): the second request is made at
-         * $45, odd - waited $45, refused $46, waited $47, granted $48. Five
-         * clocks in all: two of debt and its OWN three.
+         * $47, odd - waited $47, refused $48, waited $49, granted $4A. Five
+         * clocks in all: two of debt and its OWN three. [R0549 / A3: every
+         * clock two later than before.]
          */
         spent = timed_read(&g_m, rec, &tr);
-        CHECK(spent == 5u && g_m.timing.hpos == 0x0048u,
+        CHECK(spent == 5u && g_m.timing.hpos == 0x004Au,
               "*** 4. the second access pays its two clocks of debt and then waits its "
-              "OWN three ($45, $46, $47), granted $48 - the count reset at the first "
+              "OWN three ($47, $48, $49), granted $4A - the count reset at the first "
               "grant; a stale count would have released the very next open slot");
         CHECK(tr.count == 1u && rec[0].steal_wait == 3u && rec[0].waits == 0u,
               "...three thefts in the second record (R0506)");
@@ -256,14 +270,18 @@ int main(void)
 
     /* ---- 5. BLTPRI = 1 untouched */
     if (start_blit(&g_m, DMACON_BLTPRI, 0x003Fu)) {
-        uint64_t before = g_m.timing.cck;
+        uint64_t before;
         uint16_t probe = 0u;
+
+        (void)elapse(&g_m, 2u);      /* R0549 / A3: from $42, past word 0's open D slot */
+        before = g_m.timing.cck;
 
         CHECK(am_memory_read16(&g_m.memory, BUF_C, &probe) == AM_OK, "the access completes");
         spent = g_m.timing.cck - before;
         CHECK(spent > 3u && g_m.chipset.blt_busy == 0u && g_m.chipset.blt_released == 0u,
               "*** 5. BLTPRI = 1: no release at all - the 68000 waits for the blit's "
-              "whole span and `blt_released` is never set (node002F, unchanged by A2)");
+              "whole span of moving words and `blt_released` is never set (node002F, "
+              "unchanged by A2; R0549 / A3: the span from $42, every slot a moving word)");
     }
 
     /* ---- 6. no blit: an odd request still waits for the grid */
