@@ -1,6 +1,16 @@
 # R0551 - Scroll Delayed Load: BPLCON1's scroll as a delayed load, the dash right of the ribbon removed (R-CAPRI-LINE, ADR-0037 D3)
 
-**Status: DRAFT, Gate 0 written (2026-11-01); NOT OPENED as a release until Francesco answers `docs/q_domande.md`.**
+**Status: Gate 0 answered 2026-11-02. Francesco verbatim: "R0551: Q1 a; Q2 a; Q3 a; Q4 a; Q5 a; Q6 a; Q7 a; Q8 a".** As put to him (`docs/q_domande.md`):
+- Q1 (a): proceed; the final model is fixed at Gate 1 on the photographs.
+- Q2 (a): vAmigaTS's real-A500 photographs (`Denise/Registers/BPLCON1/timing1..5`) are admitted as hypothesis-grade evidence and the test instrument. They are never a source and never copied.
+- Q3 (a): Gate 1 decides the mid-line *decrease* case from the five photographs, and reproduces it if they show the gap.
+- Q4 (a): C-DN1's BPLCON1 test and `test_denise_hoists` are rewritten where they live, and C-DN1 is annotated in ADR-0037.
+- Q5 (a): Gates 0, 1, 4 and 5 run on Sonnet; Gate 2 (a blind review, before Gate 3) and Gate 3 run on Opus.
+- Q6 (a): the sitting has three F images and two H images, as R0549's.
+- Q7 (a): one visit with two image sets, the Denise correction alone first and then the image integrated with R0550.
+- Q8 (a): no write test at this sitting; R-WRITETEST-R0549 stays open.
+
+*(Before: Status: DRAFT, Gate 0 written (2026-11-01); NOT OPENED as a release until Francesco answers `docs/q_domande.md`.)*
 
 **The orchestrating session's check (Opus 5.5, 2026-11-01).** The prototype's numbers were recounted from the scratch outputs (`/home/francesco/aminds-build/r0551-gate0/out/`, `dash_base.txt`, `dash_proto.txt`), not taken from the report:
 - *Capricorn One*: 804 of 12,000 `F` lines differ, all in fields 3,673..4,689, and only in the frame-hash column. Audio hash, samples, lines and the last column are equal on all 12,000.
