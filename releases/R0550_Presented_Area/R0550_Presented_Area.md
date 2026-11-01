@@ -1,6 +1,14 @@
 # R0550 — Presented Area: the area the board presents widened for shifted or wide windows (R-CAPRI-LEFTCOL, ADR-0058 D6.2)
 
-**Status: GATE 0 DONE 2026-11-01 (draft, awaiting his answers `docs/q_domande.md`; not opened as a release until he answers).** Nothing in `src/`, `tests/`, `tools/`, `docs/adr/` or `reference/` has changed; no commit; no board action.
+**Status: Gate 0 answered 2026-11-02. Francesco verbatim: "R0550: Q0 a; Q2 a; Q4 a; Q5 a; Q6 a; Q7 c".** As put to him (`docs/q_domande.md`):
+- Q0 (a): the presented area is AHRM node006F's: the standard window centred, with a border of eight lores pixels each side (lores 121..457 horizontally). This settles Q1 and Q3 as the session told him ("Q1 e Q3 si risolvono da soli").
+- Q2 (a): no vertical extension; the rows stay at lines 44..299.
+- Q4 (a): if the firmware grants fewer than five buffers, the image returns by itself to today's 640 x 512 area and says so at boot.
+- Q5 (a): an Amendment A3 of ADR-0058, with annotations in ADR-0084 and in the ADRs that 0058 already amends.
+- Q6 (a): five boots: the new image on the three titles, plus the keyboard boot (*State of the Art*, the RP2040 connected, the mouse moved during the music) on the new image and on today's shipped image as the control.
+- Q7 (c): decide when R0551 is ready. His R0551 Q7 (a), given the same day, describes one visit with two image sets, the Denise correction alone first and then the image integrated with R0550. The session confirms that reading with him when the run sheet is drawn.
+
+*(Before: Status: GATE 0 DONE 2026-11-01 (draft, awaiting his answers `docs/q_domande.md`; not opened as a release until he answers). Nothing in `src/`, `tests/`, `tools/`, `docs/adr/` or `reference/` has changed; no commit; no board action.)*
 
 **The orchestrating session's review (Opus 5.5, 2026-11-01).** Checked in the code and records: the board hash folds every delivered row before the crop (`src/hal/rpi4/am_fb_rpi4.c:715-721`); the firmware granted `virt_h=2560` of 3,072 rows requested (`releases/R0546_Flip_Core/docs/gate4_sitting_a.md:35`); *State of the Art*'s DIWSTRT `$1C71` is this Gate 0's measurement. **The session added Q0 to `docs/q_domande.md`.** AHRM node006F, quoted in the research (3.1) but not carried into the options, says the standard window "centers a normal size display, leaving a border of eight low resolution pixels around the display window". That gives a sourced presented area: the standard window plus 8 lores pixels each side (lores 121..457), centred. The session had told Francesco, before his "LEFTCOL: a", only that part of the display "may not be visible": an incomplete account, now corrected to him. Q0 offers (a) the sourced area (the session's recommendation: it shows the "p" whole and leaves the logo cut as on a monitor so adjusted), (b) everything the machine draws (the agent's Q1 b), or (c) no change.
 
