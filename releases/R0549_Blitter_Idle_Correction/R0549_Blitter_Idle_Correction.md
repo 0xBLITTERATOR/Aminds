@@ -1,6 +1,6 @@
 # R0549 — Blitter Idle Correction: an idle template entry leaves the bus open (R-BL-IDLE, R0507's rule 1)
 
-**Status: Gate 0 DONE 2026-11-01. Awaiting Francesco's answers (`docs/domande_ratifica.md`, D1–D6).** No Gate 1 artifact beyond the drafts is final, and nothing is implemented.
+**Status: Gates 1 and 3 DONE, Gate 4 host part in progress (2026-11-01); Gate 2 (the blind review, D6) OWED to the orchestrating session; the board sitting is Francesco's.** His decisions of 2026-11-01, verbatim: "R0549: D1 a, D2 sì, D3 a, D4 sì, D5 sì, D6 sì" (`docs/domande_ratifica.md`, Risposte).
 
 **Model in force for this step: Opus 5.5** (`claude-opus-5-5`), a delegated fork of the orchestrating session. **Recorded deviation (rule 14):** rule 11 sets Gate 0 on Sonnet. The model decision for the release is in `docs/gate0_research.md` §8.
 
@@ -52,12 +52,12 @@ The step-by-step plan is in `docs/correction_plan.md`.
 | Gate | state |
 |---|---|
 | 0 | **DONE 2026-11-01** (Opus 5.5, a recorded deviation). Record: `docs/gate0_research.md`, covering the Family A sweep and dispositions, the primary statements quoted, the reconciliation reading (§4), the secondary observation and its reliability, the dissent, the measured consequences and the dependency/model decision |
-| 1 | **Drafts written, awaiting his answers:** `docs/adr_0036_a3.md` (PROPOSED, revision 1) and `docs/correction_plan.md`. His answers to D1–D6 make revision 2 |
-| 2 | Recommended: a blind review on Opus (`gate-architecture-review`), as R0530 and R0531 had (question D6), before ratification |
-| 3 | not started: bounded by A3.6 and the plan |
-| 4 | not started: `verify`, the Oracle, the board sitting (Francesco alone) |
+| 1 | **DONE 2026-11-01** (Opus 5.5, a recorded deviation): `docs/adr_0036_a3.md` revision 2 (his choices D1 (a), D3 (a)); `specs/blitter_idle.md` (the rule as code reads it, the tests, the mutants, the re-derivations, golden and pins) |
+| 2 | **OWED** (D6: a blind review on Opus by `gate-architecture-review`). The fork that ran Gates 1, 3 and 4 cannot start subagents; the review goes to the orchestrating session before the board sitting. A finding that changes a decision D1-D5 returns to Francesco. ADR-0036 itself is amended (A3 appended, superseded sentences annotated) after the review |
+| 3 | **DONE 2026-11-01** (Opus 5.5, a recorded deviation): `docs/gate3_implementation_notes.md` - the hunk in `src/machine`; `reference/corrections/R0549_blitter_idle.patch` (sha256 `960cbd5d...`); `test_idle_claim` in both trees (written first) and six mutants; the two blitter suites re-derived where they live; `golden/` regenerated and compared, stages re-anchored; pins re-cut (B12, CS7, RB5, R0531's guard); the Workbench 1.3 free-memory difference traced (one 56-byte IntuiMessage) |
+| 4 | host part: `docs/gate4_host.md`; the board sitting (Francesco alone): `docs/run_sheet.md` |
 | 5 | not started |
 
 ## His decisions
 
-None yet. The questions are in `docs/domande_ratifica.md`.
+- 2026-11-01, verbatim: "R0549: D1 a, D2 sì, D3 a, D4 sì, D5 sì, D6 sì" (`docs/domande_ratifica.md`, Risposte): the rule at BLTPRI = 1 too on the reading of node002F (D1 a); the 6LQZejQ3t54 observation admitted for what is seen (D2); C-BL24 kept (D3 a); the order R0549, R0548, closure audit (D4); the side effects on *Capricorn One* and *Workbench 1.3* accepted (D5); the blind Gate 2 on Opus (D6).
