@@ -1,6 +1,6 @@
 # La visita unica sulla scheda: Parte R (R0551) e Parte P (R0550 integrata), circa 80 minuti
 
-**BOZZA (DRAFT). Non è ancora stata messa a disposizione.** Scritta il 2026-11-02 (Sonnet 5.5) fondendo `run_sheet_parte_r.md` (R0551) e `run_sheet_parte_p.md` (R0550), come hai deciso: **una visita, due insiemi di immagini** (R0551 Q7 a). I kernel sono in `/home/francesco/aminds-build/` e **non** in `/home/francesco/aminds-target-images/`: li mette lì la sessione, con `SHA256SUMS`, quando il foglio ti viene consegnato (la cartella tiene solo la seduta in corso). **Io non faccio e non simulo nessuna parte della seduta: è tua e solo tua.**
+**CONSEGNATO il 3 novembre 2026.** I nove kernel (otto nuovi più `kernel8-r0549-shipped.img`) sono in `/home/francesco/aminds-target-images/` con `SHA256SUMS`, controllati dalla sessione contro le tabelle qui sotto. Scritto il 2026-11-02 (Sonnet 5.5) fondendo `run_sheet_parte_r.md` (R0551) e `run_sheet_parte_p.md` (R0550), come hai deciso: **una visita, due insiemi di immagini** (R0551 Q7 a). **Io non faccio e non simulo nessuna parte della seduta: è tua e solo tua.** *(Prima: BOZZA, kernel non ancora messi a disposizione.)*
 
 ## In breve
 
