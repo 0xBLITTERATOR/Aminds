@@ -1199,7 +1199,7 @@ static void den_shift_cck(am_denise_t *den, int hires, uint8_t bpu,
     uint32_t lanes = 0u;
 
     if (den->den_pf_quiet == 0u) {
-            unsigned shown = (bpu == 7u) ? 0u : (unsigned)bpu;   /* BPU masking (C-DN3), unchanged */
+        unsigned shown = (bpu == 7u) ? 0u : (unsigned)bpu;   /* BPU masking (C-DN3), unchanged */
         unsigned W = hires ? 16u : 32u;                       /* periods per word (16 pixels) */
         unsigned load[2] = { AM_DEN_DL_DEPTH, AM_DEN_DL_DEPTH };   /* the entry loading for P, or none */
         unsigned q0[2] = { 0u, 0u };

@@ -1,5 +1,5 @@
 diff --git a/src/machine/am_denise.c b/src/machine/am_denise.c
-index 9cbc353..598373a 100644
+index 9cbc353..9a638e3 100644
 --- a/src/machine/am_denise.c
 +++ b/src/machine/am_denise.c
 @@ -41,13 +41,46 @@ static void den_load_words(am_denise_t *den, const uint16_t *words)
@@ -132,7 +132,7 @@ index 9cbc353..598373a 100644
 -        /* BPU MASKING, AT THE TAP (see STEP 2/3 below): planes 1..BPU are
 -         * shown, BPU = 7 shows none (C-DN3). */
 -        unsigned shown = (bpu == 7u) ? 0u : (unsigned)bpu;
-+            unsigned shown = (bpu == 7u) ? 0u : (unsigned)bpu;   /* BPU masking (C-DN3), unchanged */
++        unsigned shown = (bpu == 7u) ? 0u : (unsigned)bpu;   /* BPU masking (C-DN3), unchanged */
 +        unsigned W = hires ? 16u : 32u;                       /* periods per word (16 pixels) */
 +        unsigned load[2] = { AM_DEN_DL_DEPTH, AM_DEN_DL_DEPTH };   /* the entry loading for P, or none */
 +        unsigned q0[2] = { 0u, 0u };

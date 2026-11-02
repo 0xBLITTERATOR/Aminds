@@ -1018,12 +1018,12 @@ baseblobs = {k: v for k, v in baseblobs.items() if k not in R0541_EXC}
 R0549_PINS = {
     "src/machine/am_chipset.c": "481004e01d7eedda7519b02b9ef7818b549a5e3cab7bd18e0ec90ec12f4e89cd",   # R0549 Gate 5: the A3.6 comment corrected (was 18cbd3d4...)
     "include/aminds/am_chipset.h": "2ba456fa70d9c02a59720d84a563f7f63dcc94a4406314d314a98bf094182872",   # R0549 Gate 5: the A3.6 comment corrected (was 3b152acc...)
-    "reference/src/machine/am_chipset.c": "ff7c03e45b4869c3e1f35ff07f66045e95c6c8b53128752031f8a91948ae8c8d",   # R0551 Gate 3 (ADR-0037 A1): the fourth correction (was R0549's 1c691ebc...)
-    "reference/MANIFEST.sha256": "1eac749cecc5fbaf6a6af511a562a1e7c82cc93229368c64fb4e792c2c1dd2ec",   # R0551 Gate 3 (ADR-0037 A1): the fourth correction (was R0549's bd4ae119...)
-    "reference/README.md": "d94e0b096bec7948f155b23c52da1093078f9a42dc06f6887ef478d4a02efdc3",   # R0551 Gate 3 (ADR-0037 A1): the fourth correction (was R0549's 1691887f...)
+    "reference/src/machine/am_chipset.c": "fcbe9d9c4461495b6398b720c0313e31bf07706a00b67f0e6fff9c088a1fc19b",   # R0551 Gate 3 (ADR-0037 A1): the fourth correction (was R0549's 1c691ebc...)
+    "reference/MANIFEST.sha256": "cd1b809b84b016807f9f3e1914b5791753a12a3cc3f8cd55a0f61af247bb0cc4",   # R0551 Gate 3 (ADR-0037 A1): the fourth correction (was R0549's bd4ae119...)
+    "reference/README.md": "654594d7da55df5403d9bd17de1896124d2a09d5cb7f03957ff74c88b9b09e14",   # R0551 Gate 3 (ADR-0037 A1): the fourth correction (was R0549's 1691887f...)
     "reference/corrections/R0549_blitter_idle.patch": "960cbd5d7949f80d2cf7819f7dbcf563167cd3658123cd4fe707e565624d3586",
     "reference/include/aminds/am_chipset.h": "29a22d320b37e54dd90989c4b538216784effe0ccb22ac28784f4455c6640145",   # R0551 Gate 3 (ADR-0037 A1): new in R0551
-    "reference/corrections/R0551_scroll_delayed_load.patch": "0a2d13f0c580cb420ecdb6ba04604b780b6ffd231a3169e44a21ba22b8e66558",   # R0551 Gate 3 (ADR-0037 A1): new in R0551
+    "reference/corrections/R0551_scroll_delayed_load.patch": "f827ead56927485bcefeefd70441ca4132d8ad75035d78c4420c1c4e5d08debb",   # R0551 Gate 3 (ADR-0037 A1): new in R0551
 }
 for _p, _h in sorted(R0549_PINS.items()):
     _f = os.path.join(ROOT, _p)
