@@ -71,15 +71,45 @@ MA9, MA10 by `test_replicas` (REP); MA22 by P8 (and INIT). MA6 is the RATIFIED A
 
 ## 5. verify
 
-VERIFY_PLACEHOLDER
+Run in two parts on the same clean clone (`git clone --no-hardlinks` of this worktree under `/home/francesco/aminds-build/r0550-gate3/verify/src`, `cmake -S . -B build-verify -DCMAKE_BUILD_TYPE=Release`, `-j3`):
+the first `cmake --build build-verify -j3 --target verify` stopped at the first failing command (`check_smp_barrier.sh` B11, B12: the finding of section 8); after the fix the remaining 170 commands were run one by
+one, continuing past a failure (`runrest.sh`): **one** more failure, `R0543 mutate_default_flip.sh` (its scratch copy lacked R0550's declared directory), fixed in `53d0b2de` and re-run: **76 mutants, 76 killed**. Everything else passed, including
+every R0550 command (T-GEOM..T-BOOT, T-INIT, T-REPLICA, T-HASH, T-COPY, T-GRAM, P1-P11 and the selftest, MA1-MA23), `check_display_window_spelling.sh`, `check_component_observation.sh`, R0488's, R0461's and R0546's tests, `check_flip_mbox.sh`,
+`check_board_hash.sh`, `check_interlace_gating.sh`, R0542's `mutate_bf.sh`, R0546's interlace-gating mutants.
+**T-WAKE-LAT** (`test_cores_wake_lat`, p90 threshold 550 ns) returned 0 in the run with another agent on the host; its reading: WAKE_PLACEHOLDER.
+FINAL_VERIFY_PLACEHOLDER
 
 ## 6. The Oracle
 
-ORACLE_PLACEHOLDER
+`releases/R0541_Denise_Core1/tests/host/oracle_cores.sh <build-verify> <work>` (the shipped machine, serial and cores schedules, against the Frozen Reference, three titles at full length, ROM and diskettes read in place):
+**31 `[PASS]`, 0 `[FAIL]`, exit 5**; the oracle frames and audio of the cores run against the Reference are `VERDICT PASS` at epsilon = 0 on *State of the Art* (12,800 fields exact, 14,164,800 samples),
+*Capricorn One* (12,000; 13,282,107) and *Workbench 1.3* (6,000; 6,639,750); barriers identical (3,993,600 on the first); the F lines equal `golden/` line by line. Exit 5 is "everything holds but an rcm finding" as at R0546 and R0549: the worker's largest per-replay
+host CPU time was 3.04 ms (first run of the first title) and 0.66 ms (the second) against the 100 us reading rule, **on a host shared with another agent**; it is a host measure and the schedules are identical (as R0549's Gate 4 read it).
+The machine did not change (`git diff da528858 53d0b2de -- src/machine include reference third_party tools golden` is empty and the 13 machine objects of the board build are code-and-data-identical), so this proves the build, not a behaviour. The 3,200-field export `cmp` of specification 4.3 was not run separately (same reason); say so if Gate 4 wants it.
 
 ## 7. Images and identity
 
-IMAGES_PLACEHOLDER
+Built by `tests/target/build_r0550_images.sh 53d0b2de /home/francesco/aminds-build/r0550-gate3/images` (a clean clone outside every work tree, fresh named build directories, ROM read in place; all checks PASS:
+configure witness `R0546 flip: ON, cut: ON, cal: OFF` and `R0542 cores: ON`, the banner name and `disk=`, the boot-line literals present in the image (`grep -a`), `tools/check_rpi4_boot_image.sh` 41 PASS on each,
+the machine diff against `da528858` EMPTY, and the control `kernel8-r0549-shipped.img` sha256 `2390fd8dd626...` as recorded). Source of the images: commit `53d0b2de`; every later commit of this release changes documents only
+(`git diff 53d0b2de HEAD -- src include reference tools` is empty - checked at the last commit). **They are NOT in the delivery directory**; the session places them when the sitting is drawn.
+
+| arm | image name | diskette | kernel8.img bytes | kernel8.img sha256 |
+|---|---|---|---|---|
+| P | `r0550-bench-p` | State of the Art (Spaceballs).adf | 935644 | `812b220c8c4d3c3b0ff1e46fbc46fe337f58a426b14377e693f404466d056860` |
+| P | `r0550-bench-p` | Capricorn One (Cydonia).adf | 935628 | `1500ce55bf0f87f23abcf875ca84f7281768bf1348dee88d182f03e3f80087e3` |
+| P | `r0550-bench-p` | Wb13_1.adf | 935596 | `d37fe07b89ee9b58e0fcc300a7af19e178cd5ff1f9a7b4387db4aa376a5d3345` |
+
+Files: `/home/francesco/aminds-build/r0550-gate3/images/build-r0550-p-{sota,capricorn,wb13}/kernel8.img` and `aminds_rpi4_boot.elf`; the table with the elf hashes is `images/r0550_images.txt`.
+(The images first built at `68febce1` were superseded by the struct-placement and `g_req_wide` changes and are not the ones listed.)
+
+**Identity (specification 6)**, `tests/target/identity_objects.sh da528858 53d0b2de <dir> [--h]`, run for the default Kickstart image (`r0550-bench-p`, State of the Art) and for R0544's H options (`r0544-bench-h`, Capricorn One):
+all 13 objects of `src/machine` code-and-data-identical, and every other object but two (`am_fb_rpi4`, `main`) identical; the functions that differ are the declared ones
+(`fb_on_line`, `am_fb_rpi4_init`, `am_fb_rpi4_request_next`, `_margin_for_width`, `_req_width`, `_geom_print` with its inlined `gp_*`, `put_dec32`, and `kernel_main` where it calls the new print) plus, class "layout shift" (they differ only in immediates because `am_fb_rpi4_t`
+grew by 24 bytes and `.bss` moved): `am_fb_rpi4_fc_publish_closing`, `am_fb_rpi4_flip` (P image only), `fc_field`, `fc_status`, `ks_field`, `ks_on_start`, `ks_on_status`, `ks_sd_error`, `ks_storage_load` (+ `ks_boundary`, `ks_drain`, `vs_poll.part.0` in H).
+`board_hash.o` and every `smp_den_*` object are identical in the H image (the board Oracle's half cannot move; T-HASH proves it by test). `efficient_on_line` / `lut_on_line` are not compiled in a Kickstart image.
+The method and its limit are deviation 8. One function outside the declared list did stop Gate 3 once (`put_dec32`, a helper this release added; declared) and, in the H image, `am_fb_rpi4_flip` (scheduling noise caused by a new initialised static; `g_req_wide` was made zero-initialised and the function became identical).
+
 
 ## 8. Older assertions amended where they live (specification 3), with dispositions
 
