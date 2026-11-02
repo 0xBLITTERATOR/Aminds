@@ -15,3 +15,4 @@ am_fb_rpi4.o	gp_range
 main.o	efficient_on_line
 main.o	lut_on_line
 main.o	kernel_main
+main.o	put_dec32

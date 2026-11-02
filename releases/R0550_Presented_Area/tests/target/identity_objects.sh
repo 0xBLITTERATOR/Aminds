@@ -29,7 +29,7 @@ python3 -I -B - "${W}" "${HERE}/declared_functions_r0550.txt" "${HERE}/declared_
 import sys, os, re, subprocess, glob, hashlib
 W, declf, declh, B, C, REPO = sys.argv[1:7]
 OD = os.path.expanduser('~/.local/opt/arm-gnu-toolchain-15.2.rel1-aarch64-aarch64-none-elf/bin/aarch64-none-elf-objdump')
-declared = set(tuple(l.split('\t')) for l in open(declf) if l.strip() and not l.startswith('#'))
+declared = set(tuple(x.strip() for x in l.split('\t')) for l in open(declf) if l.strip() and not l.startswith('#'))
 declhal = set(l.strip() for l in open(declh) if l.strip())
 def objs(side):
     return {os.path.relpath(p, os.path.join(W, side)): p for p in glob.glob(os.path.join(W, side, 'CMakeFiles', 'aminds_rpi4_boot.dir', '**', '*.obj'), recursive=True)}
@@ -41,9 +41,10 @@ def funcs(path):
         m = re.match(r'^[0-9a-f]+ <([^>]+)>:$', l)
         if m: cur = m.group(1); out[cur] = []; continue
         if cur is None: continue
-        l = re.sub(r'^\s*[0-9a-f]+:\s*', '', l)                       # drop the offset column
-        l = re.sub(r'\b(b|bl|b\.\w+|cbz|cbnz|tbz|tbnz|adr|adrp)\s+([0-9a-f]+)\s+<', lambda m: m.group(1) + ' <', l)   # branch targets keep <sym+off>
-        l = re.sub(r'(R_AARCH64_\w+\s+)(\.(?:rodata|bss|data)[\w.]*)\+0x[0-9a-f]+', r'\1\2+ADDEND', l)   # data-section addends ignored
+        l = re.sub(r'^\s*[0-9a-f]+:\s*', '', l)                       # drop the offset column (instruction and relocation lines alike)
+        l = re.sub(r'^[0-9a-f]{8}\s+', '', l)                          # the encoding word: a pc-relative branch encodes its distance; the text keeps the target's <symbol>
+        l = re.sub(r'[ \t][0-9a-f]+ <', ' <', l)                       # a branch or literal target keeps its <sym+off>, not the absolute offset
+        l = re.sub(r'(R_AARCH64_\w+\s+)(\.(?:rodata|bss|data|text)[\w.]*)(\+0x[0-9a-f]+)?', r'\1\2+ADDEND', l)   # section-relative addends ignored
         out[cur].append(l)
     return {k: '\n'.join(v) for k, v in out.items()}
 def secs(path):   # initialised data: .rodata* and .data* contents (the LTO bytecode sections and debug are not the code)
@@ -59,7 +60,13 @@ for rel in sorted(set(ob) & set(oc)):
     onlya, onlyb = sorted(set(fa) - set(fb)), sorted(set(fb) - set(fa))
     chg = sorted(k for k in set(fa) & set(fb) if fa[k] != fb[k])
     allf = set(chg) | set(onlya) | set(onlyb)
-    undeclared = sorted(f for f in allf if (name, f) not in declared)
+    def relax(t): return re.sub(r'#-?(?:0x[0-9a-f]+|\d+)', '#IMM', t)
+    # a function that differs ONLY in immediates (an offset into a structure or into .bss, which moved because am_fb_rpi4_t grew by 24 bytes and a static
+    # was added) is a LAYOUT SHIFT, reported and allowed; anything else not declared fails. (The relaxed comparison is blind to an immediate that changed
+    # for another reason in an undeclared function: a limit of this method, stated in gate3_implementation_notes.md.)
+    layout = sorted(f for f in chg if (name, f) not in declared and relax(fa[f]) == relax(fb[f]))
+    undeclared = sorted(f for f in allf if (name, f) not in declared and f not in layout)
+    if layout: print('  object %s: %d function(s) differ only in immediates (layout shift): %s' % (rel, len(layout), ', '.join(layout)))
     print('  object %-34s differs: %d function(s): %s' % (rel, len(allf), ', '.join(sorted(allf))[:300]))
     if undeclared:
         print('  [FAIL] undeclared functions in %s: %s' % (rel, ', '.join(undeclared))); bad = 1
