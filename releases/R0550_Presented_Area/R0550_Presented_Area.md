@@ -1,5 +1,7 @@
 # R0550 — Presented Area: the area the board presents widened for shifted or wide windows (R-CAPRI-LEFTCOL, ADR-0058 D6.2)
 
+**Status: RATIFIED 2026-11-02. Francesco verbatim: "R0550 A3: sì; D1 a; D2 a; D3 a; D4 a»"** (the closing guillemet is his, as received). ADR-0058 Amendment A3 is RATIFIED as written in `docs/adr_0058_a3.md` (with the specification, the sitting's reading rule and the run sheet blocks, §8-§9, which `docs/domande_ratifica.md` put to him with it); D1 (a): columns 908..913 black by C-PC1; D2 (a): the "`-DAMINDS_FLIP_CORE=OFF` reproduces R0543's image byte for byte" promise ends; D3 (a), as proposed; D4 (a): the wide request keeps R0546's 3,072 rows (`AM_FB_RPI4_WIDE_ROWS` = 3072). **Gate 2 is passed. Gate 3 next (Sonnet):** A3 applied to `docs/adr/` and the annotated ADRs, then the code in `src/hal/rpi4/` and the tests.
+
 **Status: Gate 0 answered 2026-11-02. Francesco verbatim: "R0550: Q0 a; Q2 a; Q4 a; Q5 a; Q6 a; Q7 c".** As put to him (`docs/q_domande.md`):
 - Q0 (a): the presented area is the standard window centred, with a border of eight lores pixels each side (lores 121..457 horizontally), **the number and the centring being AHRM node006F's and their application to the PAL face being his decision** (Gate 2 C1: the node does not say what a given PAL monitor showed). This settles Q1 and Q3 as the session told him ("Q1 e Q3 si risolvono da soli").
 - Q2 (a): no vertical extension; the rows stay at lines 44..299.
@@ -73,7 +75,7 @@ Cost figures are computed, not measured (the clean's cost on a drawing stage has
 | 0 | **DONE 2026-11-01** (Sonnet 5.5): `docs/gate0_research.md` (the inventory; the titles' windows measured; the sources and Alternative D's reasons; the options; costs; the ADR route; identity and tests; the sitting; the escalation decision; what could not be established), `docs/q_domande.md` (seven questions, in Italian) |
 | 1 | **WRITTEN 2026-11-02** (Sonnet 5.5, `claude-sonnet-5-5`; no `src/`, `tests/`, `tools/`, `docs/adr/`, `reference/` change; no commit by the writer): `docs/adr_0058_a3.md` (the amendment text, PROPOSED), `specs/presented_area.md` (code sites, tests and mutants, frozen checks re-derived, identity, image recipe, the reading rule declared before any capture, the run sheet draft in Italian in mergeable blocks), `docs/domande_ratifica.md` (D1 the six columns beyond the line end, D2 the end of the pre-flip reproduction promise, D3 a refused second request, **D4 added by Gate 2 C8: the wide request's rows**; ratification line "R0550 A3: sì"). **Geometry: periods 242..913 (672 columns), lines 44..299 (512 rows); columns 908..913 have no machine data.** |
 | 2 | **Blind review 1 DONE 2026-11-02: PASS WITH CONDITIONS C1-C9** (`docs/gate2_blind_review_1.md`; Sonnet, Gate 0's decision for every Gate; the reviewer read the sources and the code and used the authors' documents as claims; final approval is Francesco's). Gate 1 revised the same day (table below). **Gate 2 counts as passed when the four BLOCKING conditions are discharged in the documents, as they now are, and he says "R0550 A3: sì" with D1-D4; a second blind review of the revised ladder (spec 10, item 3b) is the session's to decide with him.** **Gate 3 does not start before his word.** |
-| 3 | NOT STARTED. The constants and consumers in `src/hal/rpi4/`; the guards and tests amended where they live; new tests in this release's `tests/host/` |
+| 3 | **NEXT** (Sonnet, after the ratification of 2026-11-02). The constants and consumers in `src/hal/rpi4/`; the guards and tests amended where they live; new tests in this release's `tests/host/` |
 | 4 | NOT STARTED. Host part: `verify`, the Oracle at epsilon = 0 (must be unchanged), the identity rows (only the intended hunks differ). Board part: **Francesco alone** (`docs/gate0_research.md` 8) |
 | 5 | NOT STARTED. Freeze; registers (R-CAPRI-LEFTCOL, R-KBD-SOTA), `CLAUDE.md` item 1, the delivery directory |
 
@@ -97,7 +99,7 @@ Every condition was checked against the code and the sources by the revising ses
 
 ## What he decides
 
-**Answered 2026-11-02 (`docs/q_domande.md`):** Q0 a, Q2 a, Q4 a, Q5 a, Q6 a, Q7 c (Q1 and Q3 were resolved by Q0). **Still his, for the ratification (`docs/domande_ratifica.md`):** D1 the six columns beyond the line end (black, repeat or stop at the line), D2 the end of the pre-flip reproduction promise, D3 a refused second request, **D4 the wide request's rows (keep R0546's 3,072 or ask 2,560 = five buffers only)**, and the line "R0550 A3: sì".
+**Answered 2026-11-02 (`docs/q_domande.md`):** Q0 a, Q2 a, Q4 a, Q5 a, Q6 a, Q7 c (Q1 and Q3 were resolved by Q0). **Ratified 2026-11-02, verbatim: "R0550 A3: sì; D1 a; D2 a; D3 a; D4 a»".** *(Before: still his, for the ratification (`docs/domande_ratifica.md`):)* D1 the six columns beyond the line end (black, repeat or stop at the line), D2 the end of the pre-flip reproduction promise, D3 a refused second request, **D4 the wide request's rows (keep R0546's 3,072 or ask 2,560 = five buffers only)**, and the line "R0550 A3: sì".
 
 ## Residuals this release registers or leaves
 

@@ -66,3 +66,7 @@ Se approvi il testo di A3 così com'è (il rettangolo 672 x 512 dalle colonne 24
 Risposta tutta in una riga, se sei d'accordo con le proposte: ***"R0550 A3: sì; D1 a; D2 a; D3 a; D4 a."***
 
 **Cosa non ti chiedo.** La seduta (cinque boot, la regola di lettura dichiarata prima, la bozza del foglio) è nella specifica (`specs/presented_area.md`, §8-§9) e la ratifichi insieme ad A3. Se fare la seduta insieme a R0551 o separata resta deciso dopo (la tua Q7 c); i blocchi del foglio sono scritti perché si possano unire (tua R0551 Q7 a: una visita, due serie di immagini).
+
+---
+
+**Risposta di Francesco, 2 novembre 2026, testuale: "R0550 A3: sì; D1 a; D2 a; D3 a; D4 a»"** (il segno di chiusura è suo, come ricevuto). A3 ratificato; D1 a, D2 a, D3 a, D4 a.
