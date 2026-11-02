@@ -1,0 +1,16 @@
+# R0551 Gate 1 - what fails on the scratch tree (main da528858 + the scratch instrument in src/machine/am_denise.c and reference/src/machine/am_chipset.c, Release build, env DL_PHI=6).
+# ctest -j3 was run to test 198 of 293 (186 passed) and then stopped by hand: the remaining tests are the long cores/tsan/mutant families, which read the same pins.
+# The Denise suites were also run directly. smp_barrier_unit is a timing test that failed under -j3 in R0547's scratch run as well (it passes alone): not attributed.
+ctest failures (names as in ctest):
+  denise_hoists, denise_serializer_step, smp_barrier_check (B12), smp_barrier_unit (timing: not attributed), flip_check, reference_recipe_check (RB4/RB5),
+  cores_off_preprocessed_identity (CS7), cores_structure_check
+direct runs:
+  test_denise_playfield: 4 checks fail (group 6 C-DN1 mid-line BPLCON1 pixel clause; three den_sr/den_sr_left state assertions: load sets 16 bits left, a colour clock spends two in lores, a second BPL1DAT write mid-word replaces at once)
+  test_denise_quiescence: 21 fail (denise_state_{bpuraise,clxsweep,dmawake,pfdual,pfham,pfprobe,pfscroll,rundry,sprmerge,sprpri}: the byte-for-byte state golden and the LIVENESS predicate check of each)
+  test_denise_trace: 2 fail (busy, busyreal: record 64); 'rulez' (42,009 records) passes
+  test_denise_hoists: 411,638 failures (the preserved reference is the old tap)
+  test_denise_serializer_step: 3 failures (B sr0/hist live, C drain, and one more)
+  test_bitplane_dma: passes
+structure scripts:
+  check_denise_structure.sh: 1 fail (shift-register field writers: den_sr and den_sr_left now written in den_shift_cck only)
+  check_denise_process_structure.sh: 1 fail (16: den_sr/den_sr_left/den_out/den_hist writers)

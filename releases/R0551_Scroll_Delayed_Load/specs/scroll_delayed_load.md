@@ -1,0 +1,270 @@
+# R0551 - specification: BPLCON1's scroll is a delayed load (ADR-0037 Amendment A1, Gate 1)
+
+**Model in force: Sonnet 5.5** (`claude-sonnet-5-5`), the Gate Model Policy default for Gate 1 (his Q5 (a)); no deviation. **Normative above this file:** Manifest v2.1, ADR-0037 with Amendment A1 (`docs/adr_0037_a1.md`, revision 1, **not ratified**: it waits for `docs/domande_ratifica.md` and for the blind Gate 2 on Opus), and ADR-0023 A1 (base plus patch). **His words, verbatim, 2026-11-02:** "R0551: Q1 a; Q2 a; Q3 a; Q4 a; Q5 a; Q6 a; Q7 a; Q8 a". **Evidence grade of the model: HYPOTHESIS-GRADE** (`docs/gate1_photographs.md`). Manifest 31.3: specifications exist (this file), requirements are clear (section 1), validation criteria are defined (sections 2, 6, 7, 9).
+
+**Nothing in `src/`, `tests/`, `tools/`, `docs/adr/` or `reference/` has been changed; no commit; the board was never touched.** The scratch instrument that produced the numbers below is `docs/gate1_scratch/` (an `.inc` that replaces `den_shift_cck` in both trees, plus the executable form of the model); every number in sections 1, 2 and 6 can be regenerated from it.
+
+## 1. The rule, as code will read it
+
+The Denise step (`den_shift_cck`, both trees) works on hires periods u (four per colour clock). Per plane parity P (P = 0: planes 1, 3, 5, delay PF1H = BPLCON1 bits 3-0; P = 1: planes 2, 4, 6, delay PF2H = bits 7-4, F-DN3) the state is:
+
+- **the pending words:** up to **three** entries, oldest first, each `{ words[6], age, pending[2] }`;
+- **a serializer** per plane (`den_sr[i]`, 16 bits) and a **bits-left count per parity** (`left[P]`, 0..16);
+- the held output latch `den_out` (unchanged) and nothing else (the history is retired, D7-A1).
+
+**R1. A landing** (BPL1DAT: `bpl_tick`'s plane-1 landing, a CPU write or a Copper MOVE; the two call sites of `den_load_words`, unchanged) appends `{ the six words, age 0, pending = both }` before the clock's first period. If three entries are queued, the **oldest is discarded** first (its words never display). `den_pf_quiet` := 0, exactly where it is cleared today (inside `den_load_words`, ADR-0042 D2).
+
+**R2. A period** (u, q = u mod 4, `hires` and the two delays as they stand in this clock: BPLCON1 is read per colour clock, C-DN1):
+
+```
+for P in 0, 1:
+    d  = delay(P)                       ; if hires and C-DN12 (D2 (a)):  d := d & 7
+    T  = 6 + 2*d                        ; the load's age (C-DN11)
+    W  = 16 if hires else 32            ; periods per word (16 pixels)
+    for each entry e, oldest first, with e.pending[P]:
+        if e.age >= T and (e.age - T) mod W == 0:
+            den_sr[i] := e.words[i]  for the planes i of parity P
+            left[P]   := 16 ;  e.pending[P] := 0
+if hires or q even:                     ; a pixel boundary (D3 step 1, Case A)
+    for each plane i (parity P): out_i := (left[P] > 0) ? bit 15 of den_sr[i] : 0   ; a dry serializer emits 0 (C-DN5)
+    for each parity with left[P] > 0: shift its planes left by 1 ; left[P] -= 1
+else: den_out holds                     ; Case B: a lores pixel is two periods
+b_i := out_i    for i < BPU (BPU = 7: none)  and  0 otherwise              ; the pixel appears in this period (no delay line)
+for each entry: age += 1 ; remove entries with pending = (0, 0) and entries with age >= 128
+```
+
+Steps 4-8 of D3 (window, colour selection, emit, sprites, collisions) are **unchanged** and read b_i as they read today's tap.
+
+**R3. What follows, and what the tests pin** (every interval is the set of periods at which plane 1's bit is 1; "W" = a BPL1DAT landing, "C" = a BPLCON1 write, both at colour clock h, landing after that clock's tick and acting from clock h + 1, as in the existing latch-driven tests: `LOAD_HPOS` 40 gives a first pixel at period 170; BPU 1, window wide open):
+
+| case | setup | plane 1 is set over (periods) | meaning |
+|---|---|---|---|
+| T-CONST d0 | lores, d = 0; W ffff @40 | [170,202) | = today (C-DN9, C-DN10) |
+| T-CONST d5 | d = 5; same | [180,212) | = today |
+| T-CONST d12 | d = 12; W ffff @40, W f0f0 @48 | [194,234), [242,250) | = today; a lores delay of 12 uses all four bits |
+| T-CONST d15 | d = 15; W ffff @40, f0f0 @48, 0f0f @56, ffff @64 | [200,240), [248,256), [272,280), [288,328) | = today; the load (36) falls after the next landing (32): two words in flight |
+| T-DASH | d = 0; W ffff @40; C = 15 @44 (a write after the word is loaded) | **[170,202)** | **no pixel shown twice.** Today's tap gives [170,180), [200,232): the word's last 15 pixels again, the dash |
+| T-INC-BEFORE | d = 0; W @40; C = 5 @44; W @48; W @56 (ffff) | [170,202), [212,276) | an increase before the next landing: a gap of 10 periods (5 pixels) |
+| T-INC-WINDOW | d = 0; W @40, W @48; C = 5 @49; W @56, W @64 | [170,202), [212,308) | the write lands between a word's landing (196) and its load (202): that word takes the new delay |
+| T-INC-AFTER | same with C = 5 @51 | [170,234), [244,308) | the write lands after the load: the next word is delayed, the gap follows it |
+| T-DEC-EARLY | d = 5; W ffff @40, f0f0 @48; C = 0 @49; W 0f0f @56, ffff @64 | [180,210), [218,226), [242,250), [258,298) | the decrease lands before the word's old load point and its new one (202) is still ahead: it loads there, overwriting the last pixels of the word before |
+| T-DEC-MISS (low edge) | same words; C = 0 @50 | [180,212), [242,250), [258,298) | the new load point (202) has passed (the write acts from period 204): the word is **missed**; the next word's load (234) coincides with its own and wins: **the word is lost, and the picture is black from 212 to 234** (16 - 5 = 11 pixels) |
+| T-DEC-MISS (high edge) | C = 0 @52 | identical to the line above | the missed region's upper edge |
+| T-DEC-LATE | C = 0 @53 | [180,220), [228,234), [242,250), [258,298) | the word was loaded (212) before the write (216): nothing is black; the next word's load (234) cuts it after 11 pixels (its last 5 are dropped) |
+| T-DEC-LAST | d = 5; W ffff @40, f0f0 @48; C = 0 @51; no more words | [180,212), [234,242), [250,258) | a missed word with **no next word** loads a whole word later (32 periods) |
+| T-QUEUE-FOUR | d = 5; W ffff @40, f0f0 @48; C = 0 @51; W 0f0f @56, ffff @64, f0f0 @72, 0f0f @80 | [180,212), [242,250), [258,306), [314,322), [338,346), [354,362) | a miss followed by landings at the DMA cadence |
+| T-OVERFLOW | d = 15; W ffff @40, f0f0 @41, 0f0f @42, aaaa @43 | [204,208), [212,214), [216,218), [220,222), [224,226), [228,230), [232,234), [236,238), [240,242) | four landings in four clocks, three fit: **the oldest (ffff) is discarded** and never displays |
+| T-ODDEVEN | BPU 2, d = 0; W ffff:ffff @40; **C = $30 @44** (PF2H = 3, PF1H = 0); W ffff:ffff @48, @56 | plane 1 [170,266); **plane 2 [170,202), [208,272)** | only the even playfield is delayed: a gap of 6 periods in plane 2, none in plane 1 |
+| T-HIRES-INC | hires, d = 0; W @40; C = 5 @42; W @44, @48, @52 | [170,186), [196,244) | the same in hires: the gap is 10 hires periods |
+| T-HIRES-CONST d3 | hires, d = 3; W @40 | [176,192) | = today |
+| T-HIRES-MASK d8 | hires, d = 8; W @40 | **[170,186) if C-DN12 (D2 (a)); [186,202) if today's four bits (D2 (b))** | bit 3 of a hires delay |
+| T-MIDWORD | d = 0; W ffff @40; W aaaa @43 | [170,184), [186,188), [190,192), [194,196), [198,200), [202,204), [206,208), [210,212) | **C-DN7 as amended:** the first word runs until the second *loads* (period 182), not until it lands (176). **The picture is today's** (the old truncation at the landing and the new one at the load fall on the same output period); what differs is the serializer's state, which D7-A1 re-derives |
+| T-NOLOAD | d = 0; W @40; C = 7 @44; no more words | [170,202) | a delay change with nothing pending changes nothing |
+
+These numbers come from `docs/gate1_scratch/dlmodel.py` (the model of R1-R2 in Python) and were **reproduced by the C instrument on every case and on 400 random cases** (hires and lores, delays 0-255 in BPLCON1, 2-8 landings and writes per line, planes 1 and 2): 400 of 400 equal. They are what Gate 3's tests pin (section 2).
+
+**R4. What is not changed:** the fetch (`bpl_tick`) and its landings; the Copper and every MOVE; the window; sprites; colour selection and BPU masking (b_i := 0 for i >= BPU, and for BPU = 7 none); C-DN9 (the unit); C-DN5 (a dry serializer emits 0); the record (ADR-0066: the inputs are the same landings and the same BPLCON1 writes in the same order); audio and timing (Denise only: measured, section 6).
+
+## 2. The tests (new, in `releases/R0551_Scroll_Delayed_Load/tests/host/`; written first and run red against the unchanged tree, then green)
+
+**One source, built twice** (`test_scroll_delayed_load.c`: against `aminds_machine` and against `aminds_reference`, as R0530, R0531 and R0549 did; registered in ctest and `verify`); the Reference's finished line is read through its own accessor behind one shim. **The harness is the existing latch-driven one** (`stage`, `drive_to_hpos`, `chip_write`, `finish_line`, `line_of`: `tests/machine/test_denise_playfield.c`), reused by `#include` of its helpers, never edited.
+
+| case | what it asserts |
+|---|---|
+| **every row of the section 1 table (R3)** | plane 1 (and plane 2 for T-ODDEVEN) of the finished line equals the interval list **exactly**, on the machine and on the Reference |
+| **T-SWEEP** | 400 seeded random cases (the section 1 sweep's generator, seed 551) compared with **the model embedded in the test as a C function** (R1-R2 in about 40 lines: the preserved-reference form of `test_denise_hoists`, ADR-0051's C-M2 rule: the computation is written from this specification and shared with no tree); machine = model = Reference, period by period |
+| **T-EQUIV** | for every constant delay 0-15 (lores) and 0-7 or 0-15 (hires, per D2) and every landing phase, the pixel placement equals `pixel_period(k, d, hires)` of `test_denise_playfield.c`: a constant delay still shows today's picture |
+| **T-QUIET** | after the last word has shifted out and every entry is loaded or dropped, `den_pf_quiet` becomes 1 and stays; a pending entry keeps it 0; `den_hist` is not written (its bytes stay as reset) |
+| **T-PIN-STATE** | the pending count never exceeds 3; `left[P]` never exceeds 16 |
+
+**`mutate_scroll_delayed_load.sh`** builds each variant from a scratch copy of `src/`, `include/` and `reference/` (R0549's `mutate_idle_claim.sh` pattern: the same edit in both trees by pattern, exit 3 if the pattern is absent, each mutant must die in both trees, M0 must pass in both). **The kills below were measured on the scratch instrument** (`docs/gate1_scratch/mutrun.py`, 20 cases); Gate 3 re-measures them on the real code:
+
+| mutant | edit | killed by (measured) |
+|---|---|---|
+| M0 | none (the control) | nothing may fail |
+| M1 | load offset 4 instead of 6, the output delayed by 2 so that constant delays keep today's pixel positions | **T-DEC-MISS (high edge, C = 0 @52) only** |
+| M1b | load offset 0 (the load at the landing), the output delayed by 6 | T-INC-WINDOW, T-DEC-EARLY, T-DEC-MISS (high edge), T-DEC-LAST, T-QUEUE-FOUR |
+| M2 | a pending word loads as soon as its age has reached the target (a level compare: no waiting a whole word) | T-DEC-MISS (both edges), T-DEC-LAST, T-QUEUE-FOUR |
+| M3 | one pending word instead of three | T-CONST d15, T-HIRES-INC, T-OVERFLOW |
+| M4 | the even planes read PF1H | T-ODDEVEN |
+| M5 | hires bit 3 not masked (**only meaningful with D2 (a)**; with D2 (b) the mutant masks it) | T-HIRES-MASK d8 |
+| M6 | a missed word is dropped at once instead of waiting | T-DEC-LAST |
+| M8 | the fourth landing is dropped instead of the oldest | T-OVERFLOW |
+| M9 | a lores delay masked to three bits | T-CONST d12, T-CONST d15 |
+| M10 | the old tap restored (the unchanged tree itself) | **measured on the current code** (`docs/gate1_evidence/old_code_vs_model.txt`): 13 of the 20 cases differ - T-DASH, T-INC-BEFORE, T-INC-WINDOW, T-INC-AFTER, T-DEC-MISS (both edges), T-DEC-LATE, T-DEC-LAST, T-ODDEVEN, T-HIRES-INC, T-HIRES-MASK, T-OVERFLOW, T-QUEUE-FOUR; the constant-delay cases, T-DEC-EARLY and T-MIDWORD are equal |
+
+M10 is the old tap itself, and the old code was run on the cases: T-DASH [170,180), [200,232) (no longer [170,202)); T-INC-BEFORE [170,276) (no gap); T-DEC-MISS (C = 0 @50) [180,210), [218,226), [242,250), [258,298) (no gap); T-DEC-LATE (C = 0 @53) [180,216), [218,226), [242,250), [258,298); T-HIRES-MASK d8 [186,202); T-ODDEVEN plane 2 [170,272) (no gap). A mutant that no case kills is a gap in the cases, not in the mutant.
+
+### Re-derived where they live (Manifest 6.5; each annotated "R0551 / ADR-0037 A1")
+
+These are the assertions that fail on the scratch instrument (ctest on a full build of the scratch tree with the final model; the list is in `docs/gate1_evidence/ctest_scratch.txt`; ctest was run to test 198 of 293 and the Denise suites directly). The rule: **what a test asserts about the picture is re-derived from this specification; what it asserts about internal state is re-derived from D7-A1's state, never loosened.**
+
+- **`tests/machine/test_denise_playfield.c`** (4 checks): **group 6's mid-line BPLCON1 assertion** (about line 1554, the C-DN1 pixel clause: "inverts at 4w") is rewritten from R3: the picture is stable at 4w and changes at the next load (T-INC-WINDOW / T-INC-AFTER give the numbers); the three **state** assertions (lines 2341, 2347, 2352: a BPL1DAT write "sets sixteen bits remaining", a colour clock spends two, a second write mid-word "replaces the serializers at once") are re-derived from D7-A1's state (C-DN7 annotated). The latch-driven constant-delay probes (`pixel_period`) pass unchanged.
+- **`releases/R0445_Denise_Pipeline_Hoists/tests/host/test_denise_hoists.c`** (Q4 (a)): its preserved reference `den_shift_reference` (the old tap, in both trees under `AM_DENISE_HOISTS_SELFTEST`) is replaced by the specification's own C model (R1-R2), so the hoisted `den_shift_cck` is compared with a computation written from A1, not from itself.
+- **`releases/R0484_Denise_Serializer_Step/tests/host/test_denise_serializer_step.c`** (3 failures): the same comparison, re-derived.
+- **`tests/machine/test_denise_quiescence.c`** (21 failures): the ten `tests/machine/frozen/denise_state_*.golden` files (bpuraise, clxsweep, dmawake, pfdual, pfham, pfprobe, pfscroll, rundry, sprmerge, sprpri) and their LIVENESS checks. **Their published lines must not move** (the proof Gate 3 owes: the lines of every record equal the old goldens'; only state fields differ); the state fields and the predicate are re-derived from D7-A1.
+- **`tests/machine/test_denise_trace.c`** (2: `busy`, `busyreal`, record 64): re-derived the same way; the 42,009-record `rulez` golden passes unchanged.
+- **The structure scripts** `tests/check_denise_structure.sh` (writers of `den_sr`, `den_sr_left`) and `tests/check_denise_process_structure.sh` (16; and R0541's (5)(9) field-count check, which counts the base's 53 `am_denise_t` fields by name and will count the new ones): the writer sets and the count are re-derived, each annotated.
+- **The pin scripts** of section 6 (B12, RB4/RB5, CS7 and their mutant baselines).
+- `test_bitplane_dma` passes unchanged.
+
+## 3. Code sites (main `da528858`; both trees change identically in meaning, differently in form)
+
+**Machine** (`src/machine/am_denise.c`; `include/aminds/am_denise.h`, whose two `am_denise_t` variants, `AM_CORES` and not, carry the Denise-own fields at lines 100-200):
+- `den_load_words` (line 24-51): R1. The body that fills `den_sr` and sets `den_sr_left` is replaced by the append; `den_pf_quiet = 0` stays.
+- `den_shift_cck` (1096-1240): R2. **Its R0445 form (four periods at once, `k_spread` / `k_lores_push` / `k_hires_mask`) is Gate 3's to keep or replace;** the requirement is the cost bound of A1.6 (a path for a constant delay with nothing pending that costs what today's does).
+- the tail of `den_tick` (the quiescence predicate, line 1680-1686): gains "no word pending" (D7-A1).
+- `am_denise_reset` (2025-2026): clears the queue and the counts.
+- `den_shift_reference` (1251-1380, `AM_DENISE_HOISTS_SELFTEST`): **re-derived**, below.
+- `den_hist` (the field at `am_denise.h:110` and `:166`): no longer written.
+
+**Reference** (`reference/src/machine/am_chipset.c` and `reference/include/aminds/am_chipset.h`, by one patch): `den_load_words` (7678), `den_shift_cck` (8804), the preserved reference (8947-9096), the call (9251), the predicate (9388), the reset (941-944); the struct fields at `am_chipset.h` 2584-2720 (`den_sr_left`, `den_out`, `den_pf_quiet`) and 2755 (`den_hist`). **The new fields are declared AFTER `den_hist`** (the header's own rule: tests assert `offsetof(am_chipset_t, den_hist)` as the end of a pinned prefix; a field declared before it breaks them for a reason no reader would connect to them).
+
+**The patch.** `reference/corrections/R0551_scroll_delayed_load.patch`, **one new file**, a unified diff against the named commit `8aa205e5` (paths `a/src/machine/am_chipset.c`, `a/include/aminds/am_chipset.h`), cut with the base's context and the hunk line numbers of the sequential application (as R0549's: README step 1 read as "the base's context; hunk line numbers as for the sequential application"). It applies **strictly after R0530, R0531 and R0549** (file-name order: `R0530_level_latch`, `R0531_last_sector`, `R0549_blitter_idle`, `R0551_scroll_delayed_load`): `git apply --check` then `git apply`, no fuzz, to a clean extract of `8aa205e5` plus the three before it. **Expected to apply:** R0530 touches `am_chipset.c` at the CIA level latch and the header's matching fields, R0549 `blt_tick`; the Denise lines are elsewhere (Gate 3 confirms by running it). Then `reference/src/machine/am_chipset.c` and `reference/include/aminds/am_chipset.h` are made equal to the result, `reference/MANIFEST.sha256` regenerated (every file and one line per patch), the README's correction table gets the row (patch, sha256, release R0551 / ADR-0037 A1, tag `frozen-reference-r0551`), and `tests/check_reference_frozen.sh` / `reference_recipe_check` (RB4, RB5) is shown able to fail over **four** patches by `releases/R0551_Scroll_Delayed_Load/tests/host/check_reference_correction_r0551.sh` (R0549's harness extended to the fourth patch: a tampered byte, a deleted/edited/extra patch, a README row changed/removed/stale, a fifth patch without a row, strict application refused on one altered context line).
+
+**The tag** `frozen-reference-r0551` is created at the freeze; `frozen-reference`, `-r0530`, `-r0531` and `-r0549` stay.
+
+## 4. The re-derivations (what the Reference's correction changes in `golden/`)
+
+Measured on the final model, every field of each title, machine and Reference both (`docs/gate1_evidence/titles_final.txt`):
+
+| title | fields | F lines that change | END (before / after) |
+|---|---|---|---|
+| State of the Art | 12,800 | **0** | `a24f1cbf52f4a301` / unchanged |
+| Capricorn One | 12,000 | **804**, all in fields 3,673-4,689 (16 stretches, one dash line per field), **only the frame-hash column** (audio hash, samples, lines, last column equal on all 12,000) | `15b04598f6018151` / **`26f31b66fe4dd40a`** |
+| Workbench 1.3 | 6,000 | **0** | `e1ce9bfd845c532c` / unchanged |
+
+- **`golden/capricorn_one/manifest.txt`:** the 804 F lines and the END line change; every other line stays. **`stages.txt` is unchanged** (the eight anchors, fields 200-11,825, all lie outside 3,673-4,689; their frame hashes were checked to equal the committed S lines, as were all 20 stage fields of the three titles). **`golden/state_of_the_art/` and `golden/workbench_13/` do not change at all.**
+- The final model's frame hashes equal the Gate 0 prototype's on all 12,000 fields of *Capricorn One*: the 804 changes are exactly the dash lines (16,416 pixels, one line per field, columns 776-799, all black after).
+- **Reference == machine:** 12,800, 12,000 and 6,000 of the same. The Oracle at epsilon = 0 is read by Gate 4 on the real code.
+- `golden/capricorn_one/profile_host.txt` is regenerated with the manifests and not compared.
+- Hires bit 3 masked or not: the F lines of all three titles are identical either way.
+
+## 5. The R0549/R0531 guards and what must not move
+
+`check_reference_correction_r0531.sh` and `..._r0549.sh` keep passing (they count two and three corrections: **their counts are re-derived to include the fourth patch, where they live, each annotated "R0551"**: the guard prints "plus N correction(s)"). The blast-radius sweep (Family A corollary b): grep the repository for `09558f1d`, the B12 hash, the three old END totals (`a24f1cbf52f4a301` stays; `15b04598f6018151` moves), `frozen-reference-r0549`, and the previous values of every pin below, and give each hit a disposition, as R0549's `gate4_host.md` did.
+
+## 6. The pins that hold the machine tree, re-cut (each previous value recorded where it moves)
+
+On the scratch tree (which edits `src/machine/am_denise.c` and `reference/src/machine/am_chipset.c` only, and is therefore a bound, not a prediction) the following already fail, **exactly the pin families R0549's plan named plus the Denise-state ones** (`docs/gate1_evidence/ctest_scratch.txt` has the full list):
+
+- `tests/check_smp_barrier.sh` **B12** (the untouched-set hash; `tests/check_smp_barrier.sh:1007` lists `src/machine/am_denise.c` among R0541's exceptions: its pin is re-cut) and `smp_barrier_unit`;
+- `tests/check_reference_frozen.sh` / `reference_recipe_check` (**RB4/RB5**);
+- **CS7**: `cores_structure_check` and `cores_off_preprocessed_identity` (the OFF-preprocessing identity of `am_denise.c`/`am_chipset.c`; previous value `09558f1d`);
+- the baselines of `r0543_default_flip_mutants` and `cores_mutants` that read them;
+- the Denise structural scripts `check_denise_structure.sh` and `check_denise_process_structure.sh` (the writer counts of `den_sr`, `den_sr_left`, `den_out`, `den_hist`; the new fields' writers: `den_load_words` for the queue, the Denise step for the rest);
+- R0445's `test_denise_hoists`, R0484's `test_denise_serializer_step`, R0433's state goldens (`tests/machine/frozen/denise_state_*.golden`) and `test_denise_trace`'s two records: **internal state, re-derived from D7-A1's state**; the pixel-level goldens do not move.
+
+## 7. Measurements (commands; scratch only, `/home/francesco/aminds-build/r0551-gate1/`)
+
+- Titles: `titles.sh <tag> <builddir> <exe>` runs the three titles; `cmp2.py <tag>` compares with `golden/` (F lines): 12,800 / 12,000 / 6,000 fields. The scratch instrument is `dl.inc` included by both trees' Denise file (`docs/gate1_scratch/`).
+- Photographs: `run2.sh` (a test disk to field 1,250, frames at 1,250), `jpgy.py` (decoder), `runs.py` (runs), `score.py`; model against machine: `mutrun.py`, the 400-case sweep.
+- **Not measured at Gate 1 (Gate 4's):** `verify` on a clean clone; the Oracle at epsilon = 0 on the real code; **the tripwire (`T <= 96,450`, `throttled` = 0) and R0544's speedup** (the scratch instrument is deliberately unoptimised: a per-period loop); the structural checks on the real code.
+
+## 8. The board: images, the reading rule (declared before any capture), the run sheet
+
+**The sitting is Francesco's alone; the session writes the run sheet and stops** (CLAUDE.md, the one named exception). Nothing here simulates it.
+
+**The image recipe** (`tests/target/build_r0551_images.sh <commit> <out-dir>`, R0549's `build_r0549_images.sh` with the names changed; Gate 3 writes it): a clean clone at the commit outside every work tree, fresh named build directories, the ROM read in place; names of 13 characters **`r0551-bench-f`** (the shipped image: flip core and cut ON by the computed default, cores ON; one per title) and **`r0551-bench-h`** (R0544's hash-image options, `-DAMINDS_BOARD_HASH=ON -DAMINDS_SMP_CORES=ON`, VSYNC OFF: *Capricorn One* and *Workbench 1.3*) and a host `cmp` build (`refexport_new` and `oracle` of the same commit) for `tools/board_compare_exit.sh`. Checks: the configure witness, the banner, `tools/check_rpi4_boot_image.sh` on every image, and **the machine diff against R0549's freeze: only R0551's declared files** (`src/machine/am_denise.c`, `include/aminds/am_denise.h`, the two Reference paths, `reference/MANIFEST.sha256`, `reference/README.md`, the patch). Sizes and sha256 go to `r0551_images.txt`; the kernels go to `/home/francesco/aminds-target-images/` with `SHA256SUMS` (the delivery directory keeps the current sitting only).
+
+**Baselines that move with the new machine:** the H images' board Oracle compares with the corrected Reference (R0544's tool); the `bench_images` tables; R0544's speedup baselines; R0546's flip baselines read on the shipped image. Gate 4 re-reads them on the host; the board reading is the sitting's.
+
+### 8.1 The five boots (his Q6 (a)) - "Parte R"
+
+| # | image | title | stop | note |
+|---|---|---|---|---|
+| **R1** | F | *State of the Art* | `t=260` | as usual (no pixel of it changes on the host) |
+| **R2** | F | *Capricorn One* | `t=250` | **the dash right of the ribbon, about 73-94 s: gone** (fields 3,673-4,689) |
+| **R3** | F | *Workbench 1.3* | `t=200` | as usual; no write test (his Q8 (a)) |
+| **R4** | H | *Capricorn One* | 3,100 `[BH]` lines or `t=205` | the board Oracle |
+| **R5** | H | *Workbench 1.3* | 3,100 `[BH]` lines or `t=205` | the board Oracle |
+
+### 8.2 The reading rule, declared BEFORE any capture
+
+Valid captures: complete to the stop (or longer), banner `r0551-bench-f` with `flip-core=on flip-cut=on` (F) or `r0551-bench-h` with `board-hash=on id=<commit>` (H), no `cores:` research block, `disk=` as listed; an invalid boot (an `ejected` disk, a wrong disk, a power cut) is repeated **once**; a second invalid capture is a STOP. **The first row that applies decides:**
+
+1. **Hard stop (STOP, send the capture, do not repeat):** any `FATAL`/`WARNING` line; `throttled` other than `0x00000000` on any status line of R1-R3; ` flip: refused` or ` flip: torn`; on R1-R3 the last status line's `fmis`, `fskip`, `late`, `early`, `mix`, `fancbad`, `fstall` not all 0; `ratio` below 100 on any status line after `t=30` of R1-R3.
+2. **No statement** (`statement.txt` absent or a key missing): not a pass. Silence is not consent.
+3. **The board Oracle** (R4, R5: `tools/board_compare_exit.sh` with the images' own `refexport_new` and `oracle`, and `tests/check_cores_log_grammar.sh`): any field not equal, or an `EXIT` other than 0 -> **FAIL** (the board does not run the machine the Oracle holds equal to the corrected Reference; returned to Francesco). One field not compared (the line cut by the power-off) is read as at R0549.
+4. **The dash** (`capricorn_dash`): `there` -> **FAIL** (the host shows it gone; the board shows it: the difference is the finding; returned). `changed` (he sees something else different near the ribbon) -> **PARTIAL** (reported, never accepted by the session).
+5. **Tearing** not `gone` on any of R1-R3 -> STOP (R0546's closed result is the bar: "sparito").
+6. **Picture or sound not as usual** on any of the three, stutter or flashing, lag, `firmware_same: no` -> STOP / not read.
+7. **PASS:** rows 1-6 do not apply and the keys read `capricorn_dash: gone`, `capricorn_otherwise_as_usual: yes`, `sota_as_usual: yes`, `wb13_as_usual: yes`, tearing `gone` on all three, `picture_sound_usual: yes`, `stutter_or_flashing_seen: no`, `lag_noticed: no`, `firmware_same: yes`, and both H boots PASS row 3. **PASS closes R-CAPRI-LINE on the board.** A `lag_noticed: yes` beside it is read as PASS, reopened (R0550's wording) and waits for his word.
+
+PARTIAL and FAIL are reported to Francesco and never accepted by the session. The reading script is `tests/target/scroll_sitting_reading.py` (Gate 3; with a second reader and `--selftest`, as R0544/R0546/R0550 did: mutants a threshold moved, row order swapped, a key ignored). **It reads words, not prose:** if his words fit no key the session asks which key he means and never maps them.
+
+### 8.3 `statement.txt` (fixed keys; the session copies his words in `note` verbatim, in Italian)
+
+`capricorn_dash: gone|there|changed`, `capricorn_otherwise_as_usual: yes|no`, `sota_as_usual: yes|no`, `wb13_as_usual: yes|no`, `sota_tearing`, `capricorn_tearing`, `wb13_tearing` (each `gone|less|as-before|worse`; the worst decides, in that order), `picture_sound_usual: yes|no`, `stutter_or_flashing_seen: yes|no`, `lag_noticed: yes|no`, `firmware_same: yes|no`, `note: <free text>`.
+
+### 8.4 How this merges with R0550's sheet (his R0551 Q7 (a): one visit, two image sets)
+
+R0550's draft (`releases/R0550_Presented_Area/specs/presented_area.md` 9.1) is a self-contained "Parte P" (boots P1-P5, image `r0550-bench-p`) and states the merge rules. **This block is the matching "Parte R"** (boots R1-R5, images `r0551-bench-f` and `-h`). **The joint sheet is the concatenation:** the preamble (kernels, firmware, `config.txt`, capture) once; then **set 1, "Parte R"** (the Denise correction alone, on today's presented area); then **set 2, "Parte P" on the integrated image** (R0551 and R0550 built from one commit on a common branch, after both have passed Gate 3). Rules that keep the merge mechanical: (i) **no boot number is shared** (R1-R5, P1-P5); (ii) each part names its own images, sha256 and capture names; (iii) P's reading reads status-line counters and his answers about the picture, which do not depend on the machine's behaviour, so **P1-P3 run on the integrated image** and the joint sheet says once "l'immagine P è quella integrata"; (iv) P5 always uses R0549's shipped image as the control; (v) **P2 (*Capricorn One*, stop `t=250`) also covers the dash (73-94 s): the joint statement carries `capricorn_dash_p2: gone|there` for the integrated image**, so the Denise correction is read twice and the integration is checked for neutrality. **What the joint visit gives up:** on P4's keyboard comparison the integrated image differs from the control by both changes (R0550's row 6 says what is then reported); R0551's own part has no keyboard boot.
+
+### 8.5 Bozza della Parte R (the final sheet is `tests/target/run_sheet.md`, written at Gate 3 after ratification)
+
+```
+# Parte R: la lineetta di Capricorn One (R0551), circa 30 minuti
+
+Che cos'è. È la prova sulla scheda della correzione che hai deciso il 1 novembre
+("ordine: a con aggiunta della rimozione della linea su caprocorn on") e
+approvato il 2 novembre ("R0551: Q1 a; Q2 a; Q3 a; Q4 a; Q5 a; Q6 a; Q7 a;
+Q8 a"). Denise ora carica ogni parola dei dati un po' dopo il suo arrivo, in
+base al valore di BPLCON1 in quel momento, invece di rileggere punti già
+mostrati: è quello che fanno le foto dell'A500 vero. Sul PC la lineetta non
+c'è più, e nei tre titoli non cambia nient'altro (su Capricorn One cambia una
+sola riga per quadro, tra i quadri 3.673 e 4.689; su State of the Art e su
+Workbench 1.3 non cambia un punto).
+
+La seduta è tua e solo tua. Io non la faccio e non la simulo. Se qualcosa si
+ferma come descritto sotto, non ripetere l'avvio: mandami la cattura così com'è.
+
+Firmware e scheda: come al 1 novembre (start4.elf del 6 ottobre, lo stesso
+config.txt, nessun armstub*.bin). I dischi in /aminds/disks/ sono copie.
+
+I kernel (da copiare come kernel8.img; controllali con sha256sum -c SHA256SUMS
+in /home/francesco/aminds-target-images/). Il banner (prima riga della cattura)
+dice quale è: r0551-bench-f (quella che si spedisce) o r0551-bench-h (Oracolo).
+ R1 kernel8-r0551-r1-f-sota.img       State of the Art     fermati a t=260
+ R2 kernel8-r0551-r2-f-capricorn.img  Capricorn One        fermati a t=250
+ R3 kernel8-r0551-r3-f-wb13.img       Workbench 1.3        fermati a t=200
+    (qui scrivi le tue risposte, sotto, prima di andare avanti)
+ R4 kernel8-r0551-r4-h-capricorn.img  Capricorn One (H)    3.100 righe [BH] o t=205
+ R5 kernel8-r0551-r5-h-wb13.img       Workbench 1.3 (H)    3.100 righe [BH] o t=205
+
+Che cosa guardare
+ R2 Capricorn One: tra circa 73 e 94 secondi, a destra del nastro che ruota, la
+    lineetta (che sale di una riga a ogni quadro) NON c'è più. Il resto della
+    scena come sempre. Più avanti, la schermata arancione tagliata a sinistra
+    è un altro difetto (R-CAPRI-LEFTCOL, della Parte P): qui non cambia.
+ R1 e R3: devono sembrarti quelli di sempre (sulla macchina non cambiano di un
+    punto). Il test di scrittura non c'è, come hai deciso (Q8 a).
+ Tutti: tearing (era sparito), scatti o lampi, immagine in ritardo.
+ R4 e R5 (H): non devi guardare niente. Servono a confrontare la scheda con il PC,
+    riga per riga. Lasciali andare fino a 3.100 righe [BH] oppure a t=205.
+
+Che cosa ferma la seduta (non ripetere, mandami la cattura): un blocco o una riga
+FATAL o WARNING; "throttled" diverso da 0x00000000; "flip: refused"; un'immagine
+o un suono molto diversi dal solito, in modo nuovo.
+
+Le tue risposte (dopo R3), con parole tue; io leggo questi punti:
+ - Capricorn One: la lineetta a destra del nastro (circa 73-94 s): non c'è più /
+   c'è ancora / è cambiato qualcos'altro.
+ - Capricorn One, per il resto: come al solito: sì / no.
+ - State of the Art e Workbench 1.3: come al solito: sì / no.
+ - Il tearing, su ciascuno dei tre: sparito / meno / come prima / peggio.
+ - Immagine e suono come al solito: sì / no. Scatti o lampi: sì / no.
+   Immagine in ritardo: sì / no. Firmware ancora quello del 6 ottobre: sì / no.
+```
+
+## 9. Gate 4 and what is unsettled
+
+**Gate 4 (host):** `verify` green on a clean clone (the timing tests alone, with nothing else running); the Oracle at epsilon = 0 on the three titles (R0541's `oracle_cores.sh`: frames and audio); `check_reference_frozen.sh` with four patches; the R0546 checks; **the tripwire and R0544's speedup read on the host with the final code**; the blast-radius sweep; the mutants. The board sitting is his.
+
+**Unsettled (for the blind Gate 2 and for Francesco):**
+- **D1 of the ratification sheet:** the load offset (6, the photographs' best fit and a cost of re-deriving the Denise state goldens, or 0, the smaller change and a four-pixel-late threshold).
+- **D2:** hires bit 3 (C-DN12).
+- **D3:** the Denise datasheet's standing.
+- **The performance bound** (A1.6) is a requirement, not a measurement.
+- **The residuals of `gate1_photographs.md` section 5** (the half-colour-clock line alternation; the hires left-gap start; odd/even untested) stay open and are registered with C-DN11's trigger.
+- **`den_hist` is retired but stays in the structs** (D7-A1): the blind review should say whether that is acceptable debt or whether the layout pins can be re-cut to remove it now.
