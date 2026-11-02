@@ -1,0 +1,15 @@
+=== R0550 build_r0550_images.sh from 6e353808f416 (a clean clone outside every work tree); build directories in /home/francesco/aminds-build/r0550-gate4/images ===
+  [PASS] the machine diff against the base da528858: empty (src/machine, include, reference, third_party, tools, golden)
+  [INFO] src/hal files changed against the base: src/hal/rpi4/am_fb_rpi4.c src/hal/rpi4/am_fb_rpi4.h src/hal/rpi4/flip_cal.c src/hal/rpi4/main.c 
+  [PASS] P build-r0550-p-sota: configure 'R0546 flip: ON, cut: ON, cal: OFF R0542 cores: ON'; name r0550-bench-p; disk=State of the Art (Spaceballs).adf; the boot-line literals are in the image
+  [PASS] P build-r0550-p-sota: tools/check_rpi4_boot_image.sh (41 PASS)
+  [PASS] P build-r0550-p-capricorn: configure 'R0546 flip: ON, cut: ON, cal: OFF R0542 cores: ON'; name r0550-bench-p; disk=Capricorn One (Cydonia).adf; the boot-line literals are in the image
+  [PASS] P build-r0550-p-capricorn: tools/check_rpi4_boot_image.sh (41 PASS)
+  [PASS] P build-r0550-p-wb13: configure 'R0546 flip: ON, cut: ON, cal: OFF R0542 cores: ON'; name r0550-bench-p; disk=Wb13_1.adf; the boot-line literals are in the image
+  [PASS] P build-r0550-p-wb13: tools/check_rpi4_boot_image.sh (41 PASS)
+  [PASS] C: the control kernel8-r0549-shipped.img has the recorded sha256 (2390fd8dd6268cc6...)
+# R0550 board images from 6e353808f416841775cb0779778a84aa62c88d4a (build_r0550_images.sh): arm dir name "disk" kernel8-bytes kernel8-sha256 elf-bytes elf-sha256
+P build-r0550-p-sota r0550-bench-p "State of the Art (Spaceballs).adf" 935644 812b220c8c4d3c3b0ff1e46fbc46fe337f58a426b14377e693f404466d056860 1078960 65ffd6722aea3f54053ed3c30c0c7a2248b4cb9165f066175597e9eb765c1d11
+P build-r0550-p-capricorn r0550-bench-p "Capricorn One (Cydonia).adf" 935628 1500ce55bf0f87f23abcf875ca84f7281768bf1348dee88d182f03e3f80087e3 1078944 d2864f2a6a3d48b2d69415167ef992465f0fcd16436dc48724e7d4e528e0368a
+P build-r0550-p-wb13 r0550-bench-p "Wb13_1.adf" 935596 d37fe07b89ee9b58e0fcc300a7af19e178cd5ff1f9a7b4387db4aa376a5d3345 1078912 f087fcd3b43ede6504e8e6a66b6deb1dfb126615d670a4f9923e6a83f9450803
+R0550 IMAGES: ALL CHECKS PASS
