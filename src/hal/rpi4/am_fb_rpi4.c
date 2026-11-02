@@ -143,7 +143,7 @@ static uint32_t g_fc_virt_req = AM_FB_RPI4_WIDE_ROWS;   /* R0550 (ADR-0058 A3.D5
 #endif
 /* R0550 (ADR-0058 Amendment A3, RATIFIED by Francesco 2026-11-02, "R0550 A3: sì; D1 a; D2 a; D3 a; D4 a»"): the width of the request about to be made. 1 = the wide (672) request, 0 = the standard window's (640), the
  * fallback of A3.D5. A non-flip image requests the wide width once and never changes it. Set to 1 at the top of every am_fb_rpi4_init. */
-static unsigned g_req_wide = 1u;
+static unsigned g_req_wide;   /* zero-initialised on purpose (.bss, no new .data): am_fb_rpi4_init sets it to 1 first, before any request is made */
 
 void am_fb_rpi4_set_wait_hook(void (*hook)(void *), void *ctx)
 {
