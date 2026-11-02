@@ -1,0 +1,93 @@
+  [PASS] all clean, every key as designed -> PASS row 7
+  [PASS] lag_noticed: yes beside it -> PASS, REOPENED row 7
+  [PASS] the statement's note is free text -> PASS row 7
+  [PASS] a capture ending in a cut tail still reads -> PASS row 7
+  [PASS] the joint key capricorn_dash_p2: gone is reported, outcome unchanged -> PASS row 7
+  [PASS] the joint key capricorn_dash_p2: there does not change this part's outcome -> PASS row 7
+  [PASS] row 1: a FATAL line on R2 -> STOP row 1
+  [PASS] row 1: a WARNING line on R1 -> STOP row 1
+  [PASS] row 1: a WARNING line on an H capture (R4) -> STOP row 1
+  [PASS] row 1: a FATAL line on an H capture (R5) -> STOP row 1
+  [PASS] row 1: throttled on R1 -> STOP row 1
+  [PASS] row 1: flip: refused on R3 -> STOP row 1
+  [PASS] row 1: flip: torn on R2 -> STOP row 1
+  [PASS] row 1: fmis on the last line of R1 -> STOP row 1
+  [PASS] row 1: fskip on the last line of R1 -> STOP row 1
+  [PASS] row 1: late on the last line of R1 -> STOP row 1
+  [PASS] row 1: early on the last line of R1 -> STOP row 1
+  [PASS] row 1: mix on the last line of R1 -> STOP row 1
+  [PASS] row 1: fancbad on the last line of R1 -> STOP row 1
+  [PASS] row 1: fstall on the last line of R1 -> STOP row 1
+  [PASS] row 1: ratio 99 after t=30 on R1 -> STOP row 1
+  [PASS] row 1: ratio 99 at t=30 itself is not after t=30 -> PASS row 7
+  [PASS] row 1: ratio 99 at t=35 is after t=30 -> STOP row 1
+  [PASS] row 1: a repeated boot invalid again -> STOP row 1
+  [PASS] row 1: a repeated H boot invalid again -> STOP row 1
+  [PASS] row 2: no statement -> NOT A PASS row 2
+  [PASS] row 2: a key missing -> NOT A PASS row 2
+  [PASS] row 2: the dash key missing -> NOT A PASS row 2
+  [PASS] row 2 comes after row 1 -> STOP row 1
+  [PASS] row 3: the comparison EXIT 1 on R4 -> FAIL row 3
+  [PASS] row 3: the comparison EXIT 1 on R5 -> FAIL row 3
+  [PASS] row 3: the comparison EXIT 2 (refused) is not 0: FAIL -> FAIL row 3
+  [PASS] row 3: the comparison EXIT 3 (damaged) is not 0: FAIL (the rule's words) -> FAIL row 3
+  [PASS] row 3: no EXIT line is a FAIL -> FAIL row 3
+  [PASS] row 3: R4's range stops at field 4,689 (n = 4,689): NOT READ -> NOT READ row 3
+  [PASS] row 3: R4's range holds field 4,689 exactly (n = 4,690): read -> PASS row 7
+  [PASS] row 3: R4's old 3,100-field stop compares nothing that changed: NOT READ -> NOT READ row 3
+  [PASS] row 3: R5 needs only 3,000 fields (n = 3,000 reads) -> PASS row 7
+  [PASS] row 3: R5 with 2,999 fields is a FAIL -> FAIL row 3
+  [PASS] row 3: BF with no line equal -> FAIL row 3
+  [PASS] row 3: BF with three not compared -> FAIL row 3
+  [PASS] row 3: BF with two not compared reads -> PASS row 7
+  [PASS] row 3: a FAIL outranks a NOT READ -> FAIL row 3
+  [PASS] row 3: a cut [BF] tail named by the comparison is set aside -> PASS row 7
+  [PASS] row 3: a cut [BF] tail not named by the comparison is a FAIL -> FAIL row 3
+  [PASS] row 3 comes before row 4 (dash there) -> FAIL row 3
+  [PASS] row 2 comes before row 3 -> NOT A PASS row 2
+  [PASS] row 4: capricorn_dash: there is a FAIL -> FAIL row 4
+  [PASS] row 4: capricorn_dash: changed is PARTIAL -> PARTIAL row 4
+  [PASS] row 4 comes before row 5 -> FAIL row 4
+  [PASS] row 5: tearing less on one of three -> STOP row 5
+  [PASS] row 5: tearing as-before on sota -> STOP row 5
+  [PASS] row 5: worse -> STOP row 5
+  [PASS] row 5 comes before row 6 -> STOP row 5
+  [PASS] row 6: picture_sound_usual: no -> STOP row 6
+  [PASS] row 6: stutter_or_flashing_seen: yes -> STOP row 6
+  [PASS] row 6: firmware_same: no -> STOP row 6
+  [PASS] row 6: capricorn_otherwise_as_usual: no (interpretation (c)) -> STOP row 6
+  [PASS] row 6: sota_as_usual: no -> STOP row 6
+  [PASS] row 6: wb13_as_usual: no -> STOP row 6
+  [PASS] row 6: lag_noticed: yes alone is not row 6 (row 7 reopens) -> PASS, REOPENED row 7
+  [PASS] invalid: R3 missing -> INVALID
+  [PASS] invalid: R2 ends early -> INVALID
+  [PASS] invalid: R1 wrong diskette -> INVALID
+  [PASS] invalid: R1 wrong image name -> INVALID
+  [PASS] invalid: a research token -> INVALID
+  [PASS] invalid: flip-core/flip-cut missing in the banner of R1 -> INVALID
+  [PASS] invalid: a status line missing throttled on R2 -> INVALID
+  [PASS] invalid: a status line missing ratio on R2 -> INVALID
+  [PASS] invalid: R4 stopped before t=205 -> INVALID
+  [PASS] invalid: R4 with t=205 reached is complete even below 4,700 [BH] (then row 3 reads the range) -> NOT READ row 3
+  [PASS] invalid: R5 with 3,100 [BH] lines and t=100 is complete -> PASS row 7
+  [PASS] invalid: R5 below 3,100 [BH] lines and before t=205 -> INVALID
+  [PASS] invalid: R5 with 3,099 [BH] lines and t=100 is not complete -> INVALID
+  [PASS] invalid: R4 stopped at t=200 is before the stop t=205 -> INVALID
+  [PASS] valid: R5 stopped by t=205 below 3,100 [BH] lines is complete -> PASS row 7
+  [PASS] invalid: R4 wrong diskette -> INVALID
+  [PASS] invalid: R4 wrong image name (the F image) -> INVALID
+  [PASS] invalid: R4 banner id is not the exporter's -> INVALID
+  [PASS] invalid: R4 banner id is a -dirty build -> INVALID
+  [PASS] invalid: R5 without smp-cores=on -> INVALID
+  [PASS] invalid: R5 with a research token -> INVALID
+  [PASS] invalid: R4 with two banners (a reboot) -> INVALID
+  [PASS] invalid: R4 without its comparison output -> INVALID
+  [PASS] invalid is read before the statement -> INVALID
+  [PASS] usage: tearing in prose is refused, never mapped -> USAGE
+  [PASS] usage: capricorn_dash given other words -> USAGE
+  [PASS] usage: a yes/no key given other words -> USAGE
+  [PASS] usage: capricorn_dash_p2 given other words -> USAGE
+  [PASS] usage: a line that is not key: value -> USAGE
+  [PASS] structure: the rows are in the order 1..7 ([1, 2, 3, 4, 5, 6, 7])
+  [PASS] fixture: check_flip_log_grammar.sh accepts the synthetic R1 capture
+scroll_sitting_reading --selftest: 92 PASS, 0 FAIL
