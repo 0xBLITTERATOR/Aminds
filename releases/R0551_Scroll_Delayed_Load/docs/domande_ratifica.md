@@ -71,3 +71,7 @@ Ratifichi anche: la regola C-DN1 per BPLCON1 riscritta, C-DN7 e C-DN10 annotate,
 ---
 
 Per rispondere bastano poche parole, per esempio: **"R0551 A1: D1 a, D2 a, D3 a; sì"**. Se vuoi solo ratificare con le mie proposte: **"R0551 A1: sì"**.
+
+---
+
+**Risposta di Francesco, 2 novembre 2026, testuale: "R0551: «R0551 A1: D1 a, D2 a, D3 a; sì"** (come ricevuta). A1 ratificato; D1 a, D2 a, D3 a.

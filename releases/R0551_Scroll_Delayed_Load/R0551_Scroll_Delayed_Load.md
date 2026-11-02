@@ -1,5 +1,7 @@
 # R0551 - Scroll Delayed Load: BPLCON1's scroll as a delayed load, the dash right of the ribbon removed (R-CAPRI-LINE, ADR-0037 D3)
 
+**Status: RATIFIED 2026-11-02. Francesco verbatim: "R0551: «R0551 A1: D1 a, D2 a, D3 a; sì"** (as received; the opening guillemet is his, no closing one). ADR-0037 Amendment A1 (revision 3, `docs/adr_0037_a1.md`) is RATIFIED with D1 (a) the load offset of 6 periods, D2 (a) the hires bit-3 mask (convention C-DN12), D3 (a) the Denise datasheet not admitted, and everything the sheet's ratification paragraph lists (the A1.7 reading of §2.3.1; C-DN1's BPLCON1 clause rewritten; C-DN7 and C-DN10 annotated; C-DN11 with the single rule, the stale cut, the four declared inventions and its OCS trigger; layout (a), `den_hist` replaced in place in the machine; `den_sr_left`'s fate chosen by Gate 3 among the three written options, any measured size that moves going to him first; the Denise tests rewritten where they live; the sitting as written in `specs/scroll_delayed_load.md` §8). **Gate 2 is passed. Gate 3 next (Opus, `gate-new-mechanism-implementation`).**
+
 **Status: Gate 0 answered 2026-11-02. Francesco verbatim: "R0551: Q1 a; Q2 a; Q3 a; Q4 a; Q5 a; Q6 a; Q7 a; Q8 a".** As put to him (`docs/q_domande.md`):
 - Q1 (a): proceed; the final model is fixed at Gate 1 on the photographs.
 - Q2 (a): vAmigaTS's real-A500 photographs (`Denise/Registers/BPLCON1/timing1..5`) are admitted as hypothesis-grade evidence and the test instrument. They are never a source and never copied.
@@ -66,7 +68,7 @@ No primary source decides the mechanism (the AHRM is silent on a BPLCON1 change 
 | 0 | Sonnet | **DONE 2026-11-01** (`docs/gate0_research.md`, `docs/q_domande.md`) |
 | 1 | Sonnet | **DONE 2026-11-02; revised twice 2026-11-02** (`docs/adr_0037_a1.md` rev. 3, `specs/scroll_delayed_load.md`, `docs/gate1_photographs.md`, `docs/gate1_photographs_extended.md`, `docs/domande_ratifica.md` third draft); awaits his answers |
 | 2 | **Opus** (`gate-architecture-review`, blind, **before** Gate 3) | **blind review 1 DONE 2026-11-02: FAIL with bounded remediation, C1-C11** (`docs/gate2_blind_review_1.md`); C1's evidence extension answered "a" (Q2 estesa); **Gate 1 revision DONE 2026-11-02: the model did not move**; **attempt 2 DONE 2026-11-02: PASS WITH CONDITIONS, C12-C20** (`docs/gate2_blind_review_2.md`); **conditions discharged in the documents 2026-11-02 (Gate 1 revision 2, table "Gate 2 blind review 2" below); no third attempt; next: Francesco's ratification sheet**. Originally: new Denise state, two code bases, hypothesis-grade evidence; the brief should ask about `den_hist`'s retirement, the load offset and the hires residual |
-| 3 | **Opus** (`gate-new-mechanism-implementation`) | the patch, the suites, `golden/`, the pins |
+| 3 | **Opus** (`gate-new-mechanism-implementation`) | **NEXT** (after the ratification of 2026-11-02): the patch, the suites, `golden/`, the pins |
 | 4 | Sonnet | host: `verify` on a clean clone, Oracle epsilon = 0, tripwire and speedup read on the host; board sitting is Francesco's alone |
 | 5 | Sonnet | freeze, tag `frozen-reference-r0551`, merge to `main`, registers, `CLAUDE.md`, delivery directory |
 
@@ -114,4 +116,5 @@ Every condition was checked against the files and the evidence before acting. Ed
 - 2026-11-01, verbatim: "R0551 deve: provare la modifica su una copia di prova, per vedere se la lineetta sparisce davvero e se cambia qualcos'altro nei tre titoli."
 - 2026-11-02, verbatim: "R0551: Q1 a; Q2 a; Q3 a; Q4 a; Q5 a; Q6 a; Q7 a; Q8 a" (Gate 0's questions).
 - 2026-11-02, verbatim: "a", answering the session's question after Gate 2's B1 (`docs/q_domande.md`, "Q2 estesa"): **Q2's admission is extended, on the same terms, to every photographed vAmigaTS test the blind review named** (BPLCON1 overscan1-6 and overscan1b-6b, simple0-14, bpl0dat1-4; Agnus/Copper copbpl1-3, copbpl1h, copbpl2h; BPLCON0 hilo): hypothesis-grade evidence, never a source, never copied into the tree; the OCS photographs weigh above the ECS ones.
-- Awaiting: `docs/domande_ratifica.md` as re-presented a third time (D1 corrected per the second review's C12, in Italian) and the ratification line "R0551 A1: sì" (the Gate 1 revisions have read the thirty photographs and discharged C1-C11 and C12-C20; tables above).
+- 2026-11-02, verbatim: "R0551: «R0551 A1: D1 a, D2 a, D3 a; sì" (the ratification, on the third draft of `docs/domande_ratifica.md`).
+- *(Before: awaiting `docs/domande_ratifica.md` as re-presented a third time (D1 corrected per the second review's C12, in Italian) and the ratification line "R0551 A1: sì" (the Gate 1 revisions have read the thirty photographs and discharged C1-C11 and C12-C20; tables above).)*
