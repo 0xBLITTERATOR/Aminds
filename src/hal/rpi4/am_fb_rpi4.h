@@ -110,26 +110,6 @@ typedef struct am_fb_rpi4 {
     int      ready;            /* non-zero once the mailbox sequence succeeded */
 
     /*
-     * R0550 (ADR-0058 Amendment A3, RATIFIED by Francesco 2026-11-02, "R0550 A3: sì; D1 a; D2 a; D3 a; D4 a»")): the presented rectangle's
-     * margin in PERIODS each side: 16 (AM_FB_RPI4_PRES_MARGIN_PERIODS) when the
-     * firmware granted a width of at least AM_FB_RPI4_PRES_PERIODS, else 0 -
-     * the standard window. ZERO IS TODAY'S RECTANGLE, so every hand-built
-     * struct of an earlier release's test (R0461, R0488, R0542, R0546) keeps
-     * meaning what it meant. Read only through am_fb_rpi4_margin(); set only
-     * by am_fb_rpi4_init, from the GRANTED width. geom_fallback: 0 none, 1 the
-     * wide request was refused, 2 the wide grant had fewer than five buffers;
-     * set once, by the FIRST cause, never overwritten. geom_wide_*: the wide
-     * grant's own readback (width, virtual height, buffers), saved when a
-     * second request is decided and before the jump, so the boot line never
-     * prints the second pass's digits as "the wide grant"; zero otherwise.
-     */
-    uint32_t margin_periods;
-    uint32_t geom_fallback;
-    uint32_t geom_wide_w;
-    uint32_t geom_wide_virt_h;
-    uint32_t geom_wide_nbuf;
-
-    /*
      * R0436 D4 VERIFY diagnostics - the firmware's OWN response words,
      * captured whether the sequence succeeds or fails, so one bare-metal
      * session is conclusive rather than reporting a bare "failed" (main.c
@@ -223,6 +203,26 @@ typedef struct am_fb_rpi4 {
     void   (*fc_cut_hook)(void *);
     void    *fc_cut_ctx;
 #endif
+    /*
+     * R0550 (ADR-0058 Amendment A3, RATIFIED by Francesco 2026-11-02, "R0550 A3: sì; D1 a; D2 a; D3 a; D4 a»"): THE PRESENTED RECTANGLE'S
+     * STATE. These fields are placed LAST in the struct, outside the flip block, so that no existing field's offset moves (the object-level
+     * identity row of specs/presented_area.md 6). margin_periods: the margin in PERIODS each side: 16 (AM_FB_RPI4_PRES_MARGIN_PERIODS) when the
+     * firmware granted a width of at least AM_FB_RPI4_PRES_PERIODS, else 0 -
+     * the standard window. ZERO IS TODAY'S RECTANGLE, so every hand-built
+     * struct of an earlier release's test (R0461, R0488, R0542, R0546) keeps
+     * meaning what it meant. Read only through am_fb_rpi4_margin(); set only
+     * by am_fb_rpi4_init, from the GRANTED width. geom_fallback: 0 none, 1 the
+     * wide request was refused, 2 the wide grant had fewer than five buffers;
+     * set once, by the FIRST cause, never overwritten. geom_wide_*: the wide
+     * grant's own readback (width, virtual height, buffers), saved when a
+     * second request is decided and before the jump, so the boot line never
+     * prints the second pass's digits as "the wide grant"; zero otherwise.
+     */
+    uint32_t margin_periods;
+    uint32_t geom_fallback;
+    uint32_t geom_wide_w;
+    uint32_t geom_wide_virt_h;
+    uint32_t geom_wide_nbuf;
 } am_fb_rpi4_t;
 
 /*

@@ -1,0 +1,17 @@
+# R0550 (specs/presented_area.md 6): the functions whose object code (objdump -dr, addresses normalised) may differ between the base and the commit.
+# Model in force: Sonnet 5.5. object<TAB>function ('*' = any function: only for the object whose every function moves with a data-section shift - NOT used).
+am_fb_rpi4.o	fb_on_line
+am_fb_rpi4.o	am_fb_rpi4_init
+am_fb_rpi4.o	put_config_tags
+am_fb_rpi4.o	am_fb_rpi4_request_next
+am_fb_rpi4.o	am_fb_rpi4_margin_for_width
+am_fb_rpi4.o	am_fb_rpi4_req_width
+am_fb_rpi4.o	am_fb_rpi4_geom_print
+am_fb_rpi4.o	gp_head
+am_fb_rpi4.o	gp_again
+am_fb_rpi4.o	gp_std_head
+am_fb_rpi4.o	gp_area
+am_fb_rpi4.o	gp_range
+main.o	efficient_on_line
+main.o	lut_on_line
+main.o	kernel_main
