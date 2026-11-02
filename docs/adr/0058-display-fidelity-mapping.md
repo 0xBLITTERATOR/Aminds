@@ -4,7 +4,12 @@
   target-validated on the Raspberry Pi 4 the same day. Amendment A2
   (interlace presentation, R0488) RATIFIED 2026-09-23 ("ratifico R0488"),
   option (b) of A2.D3 as recommended, and target-validated on the
-  Raspberry Pi 4 the same day (the pictures stand still; D4's bars met).** How it was
+  Raspberry Pi 4 the same day (the pictures stand still; D4's bars met).
+  Amendment A3 (R0550, the presented area) RATIFIED 2026-11-02 ("R0550 A3:
+  sì; D1 a; D2 a; D3 a; D4 a»", the closing guillemet his, as received) —
+  D1 and D3 re-decided horizontally: the presented rectangle is the standard
+  window plus node006F's eight lores pixels each side, 672 × 512, the six
+  columns beyond the machine's line black; see the end of this document.** How it was
   reviewed, what three blind Gate 2 passes changed, and what the board
   said, are in
   `releases/R0461_Display_Fidelity_Mapping/docs/adr_history.md`.
@@ -38,6 +43,12 @@
     ADR-0048 `:118`, `:122`, `:196`, which size the **unshipped** DMA
     staging path — precedent only.
   Nothing in `src/machine` changes.
+  - **A3 (R0550), RATIFIED 2026-11-02:** D1, D3, D4, D6.1 (by reference,
+    A3.D12), D6.2, D6.5, D6.6, D6.8, D7, Alternative (D), Consequences and
+    Future implications; and, by A3.7, annotations in ADR-0044 D5, ADR-0052
+    D2/A1.1/A1.2/A1.6, ADR-0072 A1.D3, ADR-0081 D8.3 (noted, unchanged),
+    ADR-0082 D3 and ADR-0084 (A-3, D3.8's table, D8.5, the Consequences
+    sentence at `0084-flip-core.md:344`, D16).
 
 ## Context
 
@@ -92,6 +103,10 @@ window**."* Told that, he chose **square pixels, 640 × 512**.
 
 The presented rectangle is the standard PAL display window: **periods
 258..897 and lines 44..299** — 640 × 256 — of what the model emits.
+*[Amendment A3 (R0550), RATIFIED 2026-11-02: replaced horizontally (A3.D1): the rectangle is the standard window
+widened by eight lores pixels = 16 periods on each side, **periods 242..913
+and lines 44..299**; columns 908..913 have no machine data and are black
+(A3.D3, C-PC1). The text below is kept as history.]*
 
 - **Blanking is not presented.** A real Amiga showed the border, never the
   blanking.
@@ -99,14 +114,14 @@ The presented rectangle is the standard PAL display window: **periods
   current `DIWSTRT`/`DIWSTOP`: the model recomputes that window every
   colour clock, and a presentation that resized itself would be its own
   defect.
-- **No border is added.** The tube did show one, and the only size a
+- **No border is added.** *[Amendment A3 (R0550), RATIFIED 2026-11-02: replaced (A3.D1): a border is presented horizontally, the eight lores pixels of node006F; vertically none (A3.D6, his Q2 (a)).]* The tube did show one, and the only size a
   primary source gives is the AHRM's schematic *"eight low resolution
   pixels"* — written of an NTSC figure, inconsistent with the AHRM's own
   tables (which imply 24 a side horizontally), and its right edge would
   cross the beam's line wrap. **Presenting a border is registered as an
   alternative with a trigger (D6.2), not adopted on a schematic sentence.**
 - Inside the window the border colour is presented as the machine emits
-  it: `COLOR00` is machine state, not a platform choice.
+  it: `COLOR00` is machine state, not a platform choice. *[Amendment A3 (R0550), RATIFIED 2026-11-02: now "inside the rectangle" (A3.D1).]*
 
 ### D2 — The pixel aspect is 1 : 1, Commodore's declared value
 
@@ -142,6 +157,8 @@ The presented rectangle is the standard PAL display window: **periods
 
 ### D3 — The geometry: 640 × 512, and nothing is resampled
 
+*[Amendment A3 (R0550), RATIFIED 2026-11-02: heading and rule amended (A3.D3): the framebuffer is **672 × 512**, column = period − 242, and the six columns beyond the machine's line are black; the text below is kept as history, with the figures annotated in place.]*
+
 **The framebuffer becomes 640 × 512.**
 
 - **Horizontally: 1 : 1.** Each emitted period is one column. **There is no
@@ -158,7 +175,7 @@ The presented rectangle is the standard PAL display window: **periods
     pixel stores, or one store pass and a row copy. D4's store figure
     assumes the former; if Gate 3 chooses otherwise it re-derives that row
     in its brief;
-  - **if a line publishes fewer than 898 periods** the missing columns are
+  - **if a line publishes fewer than 898 periods** *[Amendment A3 (R0550), RATIFIED 2026-11-02: fewer than 914 periods, true of every PAL line (908), by 6 columns, by design (A3.D3).]* the missing columns are
     filled with the clear colour — **black, by C-PC1** (ADR-0052) — not
     left as they are: after the first
     two fields the back buffer holds the field-before-last's pixels, so
@@ -172,16 +189,18 @@ The presented rectangle is the standard PAL display window: **periods
   discards nothing.** Every output pixel carries a colour the machine
   produced, and every colour the machine produced in the window appears.
   **Outside it, D1 discards by decision**: 268 of the 908 periods on every
-  line and 56 of the 312 lines in every field. This is the property the other
+  line *[Amendment A3 (R0550), RATIFIED 2026-11-02: 242 (A3.D3)]* and 56 of the 312 lines in every field. This is the property the other
   candidate geometries could not have: 640 × 480 needed an irregular
   15/8 vertical, 1024 × 768 an irregular 8/5 horizontal, and 341 × 256
   discarded 47 % of the periods.
 - **The virtual height doubles for the flip**, as ADR-0052 D2 requires:
-  640 × 1024 × 4 bytes = 2,621,440 (today 2,283,648).
+  640 × 1024 × 4 bytes = 2,621,440 (today 2,283,648). *[Amendment A3 (R0550), RATIFIED 2026-11-02: 672 × 1024 × 4 = 2,752,512 bytes (A3.D3); the flip core's five buffers are A3.D4.]*
 
 ### D4 — The cost, computed and read where it is read today
 
 Per field, against today's path (which draws all 313 lines × 908 periods):
+
+*[Amendment A3 (R0550), RATIFIED 2026-11-02: table recomputed at 672 × 512 in A3.D4 (stores 344,064, 1.050×; clean 1,376,256 B; allocation 2,752,512 B; five flip-core buffers 6,881,280 B; the presentation log's copy row added); the replicas rule restated there, proved by a byte-equality test of the three sinks.]*
 
 | | today | D3 | ratio |
 |---|---|---|---|
@@ -207,7 +226,7 @@ throughout and reported 1.15×.)*
   against the direct draw's 117/118), so at 1.16× the expected loss is
   **about one point** — a projection from the project's own readings, not
   a measurement.
-- **The R-PO stage must implement D1 and D3.** Its two sinks are replicas
+- **The R-PO stage must implement D1 and D3.** *[Amendment A3 (R0550), RATIFIED 2026-11-02: as amended: the same rectangle by the same helpers (A3.D4).]* Its two sinks are replicas
   of the shipped one (Amends, above). Any **drawing**
   configuration — `+fbeff`, `+lut`, `+lut+audio` — that does not implement
   the crop yields a **VOID** reading, whatever it says. The `none` control
@@ -270,9 +289,9 @@ deferred** — if it is ever wanted it is a new decision with its own cost.
 These are Platform Output conventions in Francesco's sense — presentation
 choices of the platform layer, none of them machine behaviour.
 
-1. **The presented rectangle** (D1), **the square-pixel convention** (D2)
+1. **The presented rectangle** (D1) *[Amendment A3 (R0550), RATIFIED 2026-11-02: read D1 as amended (A3.D12).]*, **the square-pixel convention** (D2)
    and **the no-filter rule** (D3/D5).
-2. **Residual — no border, and overscan is clipped.** Owner: Platform
+2. **Residual — no border, and overscan is clipped.** *[Amendment A3 (R0550), RATIFIED 2026-11-02: horizontal: closed at R0550's freeze for every window the acceptance set opens that lies within lores 121..457, provided the sitting reads it; still clipped: windows to the left of lores 121 or to the right of the machine's line end; vertical: unchanged and open (his Q2 (a)); A3.D6 has the text and the triggers.]* Owner: Platform
    Output. Trigger: a program in scope that opens a window wider, taller
    **or shifted** relative to the standard one; or Francesco seeing
    content cut off or the picture sitting off-centre.
@@ -291,11 +310,11 @@ choices of the platform layer, none of them machine behaviour.
    own documents; the emulator sources that do position it disagree with
    each other. **Nothing in D1–D3 depends on any of it** — the window's
    own coordinates are sourced — and it is registered so that a future
-   border or overscan decision knows what it lacks.
+   border or overscan decision knows what it lacks. *[Amendment A3 (R0550), RATIFIED 2026-11-02: the sentence "Nothing in D1–D3 depends on any of it ... what it lacks." is replaced by A3.D7's: the area's width and centring are node006F's statement for a normal display; that this strip is what a PAL A500 face or any monitor showed is not sourced and is Francesco's decision (Q0 (a)); the sentences on 368 and 362 stay.]*
 6. **The firmware's own scale is the pipeline's last stage** (§21.3), and
    it is not modelled. Under a continuous aspect-preserving fit, 640 × 512
    becomes 1350 × 1080 on a 1920 × 1080 display; under integer scaling it
-   becomes ×2 = 1280 × 1024. **Both are acceptable**, which is why this
+   becomes ×2 = 1280 × 1024. *[Amendment A3 (R0550), RATIFIED 2026-11-02: restated for the board's mode, 1280 × 720 at 50 Hz (`config.txt`: `hdmi_group=1`, `hdmi_mode=19`): height-limited, 720 / 512 = 1.40625, so 672 × 512 becomes 945 × 720 (was 640 × 512 becoming 900 × 720); the 1080p statement is history (A3.D8).]* **Both are acceptable**, which is why this
    geometry does not need the platform question answered before it ships.
    Trigger: a display on which neither happens, **or a picture visibly
    softened**. A third reading — ×1, no scaling — is refuted by the
@@ -310,7 +329,7 @@ choices of the platform layer, none of them machine behaviour.
    as many rows of the next field into the half about to be presented.
    The tear's extent in **machine lines** is unchanged, which is what the
    residual is about; the row count in its text is not.
-8. **The window's coordinates now exist in two layers.** The model derives
+8. *[Amendment A3 (R0550), RATIFIED 2026-11-02: amended (A3.D10): the standard window's four constants keep their single definition (the model's); the rectangle's constants (`AM_FB_RPI4_PRES_*`) have one definition each in `src/hal/rpi4/am_fb_rpi4.h`, with the node006F citation attached, and every consumer uses the same helpers.]* **The window's coordinates now exist in two layers.** The model derives
    them from `DIWSTRT`/`DIWSTOP`; the platform holds them as constants.
    Gate 3 gives them **one spelling** — named constants in a shared header
    with the AHRM citation attached — and a repository check that they
@@ -319,11 +338,11 @@ choices of the platform layer, none of them machine behaviour.
 ### D7 — What Gate 3 must verify on the board, and what fails silently without it
 
 - **The granted geometry**, read back from the mailbox: 640 × 512 with
-  virtual 640 × 1024. If the firmware refuses the doubled height,
+  virtual 640 × 1024. *[Amendment A3 (R0550), RATIFIED 2026-11-02: 672 × 512 and the virtual height in the flip-core images (N = 5 expected), 672 × 1024 in the double-buffered images; the boot line `[R0550] presented area:` says which rectangle is presented (A3.D11, A3.D5).]* If the firmware refuses the doubled height,
   `double_buffered` stays 0, the flip becomes a no-op and **tearing
   returns with no message**. The stage prints the grant; the acceptance
   reads it.
-- **The window's placement**: that the presented rectangle is the window
+- **The window's placement** *[Amendment A3 (R0550), RATIFIED 2026-11-02: the rectangle's placement: columns 0..665 are periods 242..907, columns 666..671 black, nothing at period 241 or 914 (A3.D11).]*: that the presented rectangle is the window
   and not an off-by-one neighbourhood of it — checked on the host against
   the model's own gate, and on the board by the photograph.
 - **The bands stage looks different now, and that is expected, not a
@@ -348,7 +367,7 @@ choices of the platform layer, none of them machine behaviour.
   it is the area the beam sweeps, which the AHRM says is *larger than the
   face of the screen can display*; its horizontal position is unsourced;
   and its right edge crosses the line wrap. It would replace one
-  unsourced premise with three.
+  unsourced premise with three. *[Amendment A3 (R0550), RATIFIED 2026-11-02: of these three reasons the second and third still hold and the first is replaced by node006F's own number (A3.5).]*
 - **(E) 640 × 480, 1024 × 768, 1280 × 960.** All exactly 4:3, all rejected
   with 1.0667.
 - **(F) 1280 × 1024** — the same square geometry at ×2. Rejected on cost:
@@ -377,7 +396,7 @@ choices of the platform layer, none of them machine behaviour.
 - ADR-0044 D5's identity mapping ends: for the first time what appears is
   not one-to-one with what the machine emits — it is one-to-two
   vertically, and **a crop on both axes**.
-- Programs outside the standard window are clipped until D6.2 fires.
+- Programs outside the standard window are clipped until D6.2 fires. *[Amendment A3 (R0550), RATIFIED 2026-11-02: the horizontal clip is narrowed to windows outside lores 121..457 (A3.D6).]*
 
 ## Future implications
 
@@ -387,7 +406,7 @@ choices of the platform layer, none of them machine behaviour.
 - The interlace residual has a clean landing here: 512 rows take a 512-line
   interlaced picture at ×1, with no change of shape.
 - If the border residual ever fires, the rectangle grows and the aspect
-  does not: the border is presented at the same 1 : 1.
+  does not: the border is presented at the same 1 : 1. *[Amendment A3 (R0550), RATIFIED 2026-11-02: it did: horizontally, at R0550.]*
 
 ## Decisions for Francesco
 
@@ -1104,3 +1123,145 @@ cannot test (A2.2).
 - **R-IP1** (owner: Platform Output): the wide-step parity exposure, A2.D2.
 - R-VID1 carries C-IP1, C-IP2, F-IP1, R-IP1, R-IP2 (under (a) only) and
   this amendment's sources.
+
+
+## Amendment A3 (R0550) — The presented area horizontally is the standard window and eight lores pixels each side: the number and the centring are AHRM node006F's, their application to the PAL A500's visible face is Francesco's decision
+
+**Model in force: Sonnet 5.5** (`claude-sonnet-5-5`), Gate 1 default and Gate 0's decision for every Gate of R0550 (`gate0_research.md` 9). `.claude/settings.json` carries no model pin. No fallback observed. **Date** 2026-11-02. **Status: RATIFIED by Francesco 2026-11-02, verbatim: "R0550 A3: sì; D1 a; D2 a; D3 a; D4 a»"** (D1 a, D2 a, D3 a, D4 a; the closing guillemet is his, as received). **Applied to this document at R0550 Gate 3 (2026-11-02).** **Revised 2026-11-02 after Gate 2 blind review 1** (`gate2_blind_review_1.md`, PASS WITH CONDITIONS C1-C9): C1 (A3 title, A3.0, A3.1, A3.3, A3.D7, A3.8), C6 (A3.5, A3.7, A3.9), C8 (A3.D4, A3.D5, new question D4) and the ladder's specification (C2-C4, in A3.D5 and the specification) are discharged in this text; the table is the Release Document's Gate 2 row.
+
+**Decisions of Francesco this amendment applies, verbatim (2026-11-02): "R0550: Q0 a; Q2 a; Q4 a; Q5 a; Q6 a; Q7 c".** Q0 (a): the presented area is the standard window plus node006F's eight lores pixels each side, applied to the PAL face by his decision. Q2 (a): no vertical extension. Q4 (a): the image re-requests today's geometry by itself if the firmware grants fewer than five buffers. Q5 (a): this amendment, with annotations in ADR-0084 and in the ADRs 0058 already amends.
+
+## A3.0 What this changes, in one paragraph
+
+D1 presented the standard window and nothing around it, because the only border size a primary source gives was judged a schematic sentence. **That judgement is replaced, horizontally, by his decision (Q0 (a)).** What is sourced, and what is decided, in one place (detail in A3.3): **sourced (node006F, read in place):** a starting position of ($81,$2C) "centers a normal size display, leaving a border of eight low resolution pixels around the display window", and "the horizontal and vertical starting positions are the same both for NTSC and for PAL"; so the centring on the normal window and the eight-lores border of a normal display are the AHRM's statement, and by the same node its horizontal starting position is the same in PAL. **Not sourced, decided by him:** that the strip so described is what the PAL A500 face, or any given PAL monitor, actually showed (the node itself says "part of the display may not be visible"; Figure 3-9 is drawn for an NTSC 320 x 200 display; no admitted source measures a tube; residual R-PA-TUBE). The presented rectangle becomes **periods 242..913, lines 44..299: 672 × 512 framebuffer columns by rows** (the standard window, plus 8 lores pixels = 16 periods on each side, centred). **The machine emits periods 0..907 only, so the last 6 columns (periods 908..913) have no data** and are filled black by the rule D3 already has for columns a line does not publish (C-PC1). Vertically nothing changes (lines 44..299). Nothing in `src/machine`, `include/` or `reference/` changes; the model's `AM_CHIPSET_PAL_STD_WINDOW_*` stay the model's sourced standard window.
+
+## A3.1 The sources, quoted (Manifest §6.4)
+
+Read in place from `/home/francesco/ahrm_adcd21/txt` for this Gate; quoted, not paraphrased.
+
+- **node006F** (*3 / Forming Basic Playfield / Defining the Size of the Display Window*): *"Although the coordinates begin at (0,0) in the upper left-hand corner of the screen, the first horizontal position normally used is $81 and the first vertical position is $2C. The horizontal and vertical starting positions are the same both for NTSC and for PAL."* and *"To overcome the distortion that can occur at the extreme edges of the screen, the scanning beam sweeps over a larger area than the front face of the screen can display. A starting position of ($81,$2C) centers a normal size display, leaving a border of eight low resolution pixels around the display window. Figure 3-9 shows the relationship between the normal display window, the visible screen area, and the area actually covered by the scanning beam."* And also: *"The hardware allows you to specify a starting position before ($81,$2C), but part of the display may not be visible."* Figure 3-9 is drawn with *320* and *200*. **How the figure was read (Gate 2, C1):** the ASCII figure shows three nested rectangles: the outer one with the "(0,0)" arrow at its corner (the area the beam sweeps), an inner one around the window, the "#" band between them, and the window drawn dashed inside the inner one with a gap to it; the label "visible screen boundaries" has two arrows ending near the right-hand edges and the figure does not say, unambiguously, which rectangle the label names. **The sentence decides:** the eight lores pixels are the border between the display window and the edge of what the face displays; on either reading of the figure the eight runs from the window outward, and the "#" band is the beam-only area beyond it. The figure is schematic and not to scale (a border of eight beside a window of 320 would be drawn 2.5 % per side; the drawn gap is much larger). Nothing is measured from the figure.
+- **node0085** (*3 / Bitplanes and Windows of All Sizes / Maximum Display Window Size*): *"No data can be displayed in the vertical blanking area."*; Table 3-13, PAL: *"Vertical Blank Stop $1D (29)"*, *"Displayable lines of screen video ... PAL Normal 283"*; and *"However, horizontal blanking actually limits the displayable video to 368 low resolution pixels (23 words). These numbers are the same both for NTSC and for PAL."*
+- **node0067** (outside the window): *"COLOR00 is always reserved for the background color. The background color shows in any area on the display where there is no other object present and is also displayed outside the defined display window, in the border area."*
+- **The model**, for the unit conversion and the line end (read, `include/aminds/am_chipset.h`, `include/aminds/am_timing.h`): a period is a hires pixel, four to a colour clock; a lores pixel is two periods (`am_chipset.h:1400-1401`: "A lores pixel is two periods, so the window is 640 periods: 258..897"); a PAL line is 227 colour clocks (`AM_TIMING_LINE_CCK_SHORT 227u`) and "a PAL line publishes 908" (`am_chipset.h:1370-1377`), the bound being `AM_CHIPSET_DEN_LINE_PERIODS 912u` (`am_chipset.h:1379`). Gate 0 measured 908 `units` on every row of lines 29-311 in all three titles (`gate0_research.md` 2.3).
+
+## A3.2 The arithmetic (checked here against the code's constants, not taken from the brief)
+
+| quantity | value | from |
+|---|---|---|
+| standard window, periods | first 258, count 640, last 897 | `AM_CHIPSET_PAL_STD_WINDOW_FIRST_PERIOD/_PERIODS` (`am_chipset.h:1398-1399`) |
+| standard window, lores | 129..448 (half-open 129..449) | 258 / 2, 898 / 2 |
+| border | 8 lores = **16 periods** each side | node006F; lores = 2 periods |
+| presented, periods | first 258 - 16 = **242**, count 640 + 32 = **672**, last **913** (half-open end 914) | arithmetic |
+| presented, lores | 121..456.5 (half-open 121..457) | 242 / 2, 914 / 2 |
+| centre | 242 + 336 = 578 = 258 + 320 | the rectangle is centred on the standard window by construction |
+| machine data | periods 0..907 (`units` = 908) | 227 x 4 |
+| presented periods with machine data | 242..907 = **666** columns | 908 - 242 |
+| presented columns with none | 908..913 = **6** columns (3 lores pixels, lores 454..456) = 0.9 % of 672 | 914 - 908 |
+| discarded per line | periods 0..241 = **242** of 908 (was 268) | 242 |
+| lines | 44..299 (256), discarded 56 of 312 (unchanged) | Q2 (a) |
+| framebuffer | **672 x 512** XRGB8888, 2,688 bytes per row (if the firmware's pitch is the row), **1,376,256 bytes per buffer** = 21,504 x 64 (a multiple of the cache line), = 21 x 64 KiB exactly | 672 x 512 x 4 |
+| the copy range of the presentation log | first 242, count **670** (242 + 670 = 912 = `AM_CHIPSET_DEN_LINE_PERIODS`); the log refuses first + count > 912 (`am_bus.c:1613`) | the rectangle's end 914 exceeds the slot by 2 |
+| lores positions of the *Capricorn One* orange scene (Gate 0 2.2, the finding) | panel 97, logo 105, text ("p") 123 | after: the "p" is whole (123 >= 121, **a clearance of 2 lores = 4 columns**), the logo is cut by 16 lores, the panel by 24 |
+| *State of the Art* (HSTART 113, line end 454) | left: periods 242..257 shown (226..241 still cut, 16 of the 32 cut periods are recovered); right: periods 898..907 shown (10 of 10), 908..913 black | Gate 0 2.2, 2.3 |
+
+## A3.3 What is sourced and what is decided
+
+**Sourced (node006F, read in place; the model for the units):** eight lores pixels; centred; around "a normal size display" at ($81,$2C); "the same both for NTSC and for PAL" for the starting positions, so for the horizontal position the normal display and its eight-pixel border are the same in PAL and NTSC; lores = 2 periods; the line has 908 periods. **Decided, not sourced** (Manifest §7.2, said here so it is not magic):
+
+1. **That the sentence describes what the PAL A500's face, or any PAL monitor, showed.** The node gives the border for a normal display at the (same, in PAL) starting position and also says "part of the display may not be visible" for earlier positions and that the beam sweeps "a larger area than the front face of the screen can display"; Figure 3-9 is drawn for a 320 x 200 window, an NTSC figure (ADR-0058 D1 recorded this as a reason). Taking the eight lores pixels as the strip a PAL monitor showed is **his decision** (Q0 (a)), not a statement of the AHRM about what a given PAL monitor displayed.
+2. **That node006F and node0085 do not contradict.** D1 recorded "inconsistent with the AHRM's own tables (24 a side)": 368 - 320 = 48, 24 a side. The two are read here as describing different things: node0085's 368 is the most the chips can display between horizontal blanking (a limit on programmable windows), node006F's 8 is the margin on the face of a monitor for the normal window. 336 (320 + 16) is below 368, so the two do not conflict numerically. **[inferred]**: no source says the second is the tube and the first is not.
+3. **The six columns beyond the machine's line (periods 908..913) are black, C-PC1** (A3.4 D3). D1's third reason ("its right edge would cross the beam's line wrap") is **true and stands**: the rectangle's right edge is 914, the line is 908. The amendment does not remove the wrap; it names it and fills it.
+4. **The vertical border is not presented** (Q2 (a)). node006F's sentence says "around the display window" and covers both axes; he declined the vertical.
+5. **Whether lores 121..457 was what a real monitor showed.** No admitted source measures a tube; the release shows what the AHRM says of a normal display, it does not claim the tube did (residual R-PA-TUBE).
+6. **Counter-evidence and comparisons, with their weight (Gate 0 Family B).** Hypothesis-grade, none a source (`docs/research/r_capri_leftcol/findings.md:40-45`): a YouTube capture of the *Capricorn One* orange scene, `X9lltOGiVLw`, shows about lores **107.6..448.3** (Francesco: "non credo sia un amiga vero"; whether its source was a real Amiga is not established); **Amiberry** shows **97.0..448.3**, the whole window. Neither supports a symmetric eight: both have the standard window's right edge (448.3) and a left edge to the left of 121; the capture's left edge is also to the left of 121 (107.6 < 121), so it would show more of the left than A3 does, not less. They are recorded as evidence neither for nor against A3's centred strip; the decision to centre rests on node006F's sentence and on his word.
+
+## A3.4 The decisions (new wording; each replaces the quoted text in place, the old text kept as history under "A3:")
+
+**A3.D1 — D1 is amended: the presented rectangle is periods 242..913 and lines 44..299.** Replace the first paragraph of D1 with: *"The presented rectangle is the AHRM's centred display (node006F): the standard PAL display window, periods 258..897 and lines 44..299, widened by eight lores pixels = 16 periods on the left and on the right: **periods 242..913 and lines 44..299, 672 x 256 line-columns** of what the model emits. The machine publishes periods 0..907; **columns 908..913 have no data and are black (A3.D3)**."* The bullets stand with these changes: *"Blanking is not presented"* stays; *"The rectangle is FIXED in beam coordinates"* stays; *"No border is added"* is replaced by **"A border is presented horizontally: the eight lores pixels node006F gives, which the machine emits as COLOR00 (or whatever the program paints there); the platform invents none of its colour. Vertically no border is presented (A3.D6, his Q2 (a))."** The sentence *"Inside the window the border colour is presented as the machine emits it"* now reads *"Inside the rectangle"*.
+
+**A3.D2 — The standard window stays the model's; the rectangle is the platform's.** `AM_CHIPSET_PAL_STD_WINDOW_*` are unchanged, in `include/aminds/am_chipset.h`, and `reference/` is untouched. The rectangle's constants live in `src/hal/rpi4/am_fb_rpi4.h` (spec 1.1) as a **derived, declared superset** of the standard window: `AM_FB_RPI4_PRES_BORDER_LORES 8u` with the node006F citation attached, the margin in periods (16), and the first period and the count derived from the standard window's. D6.8's sentence *"the model authors it and the HAL consumes it; never the reverse"* is about the standard window and still holds; the rectangle is a platform presentation choice (D6 opening sentence: "presentation choices of the platform layer, none of them machine behaviour"), authored once in the HAL header, never in the model.
+
+**A3.D3 — D3 is amended: the framebuffer is 672 x 512, column = period - 242, and the missing columns are black.** Replace the heading's *"640 × 512"* with *"672 × 512"*. The rule *"in full"* becomes: a line with `vpos < 44` or `vpos > 299` is dropped (unchanged); otherwise source period `u`, for `242 <= u <= 913` **that the line published**, goes to column `u - 242` and the line to rows `2·(vpos - 44)` and `+1` (LACE clear; A2.D1 unchanged under LACE); **periods the line did not publish are written black (C-PC1), not left**. *"If a line publishes fewer than 898 periods"* becomes ***"If a line publishes fewer than 914 periods"***: **this is now true of every PAL line (908), by 6 columns, by design**: the short-line rule is a standing 6-column fill. Within the rectangle *"the platform layer adds nothing and discards nothing"* becomes ***"adds nothing except those six black columns (0.9 % of the columns, three lores pixels) and discards nothing it presents"***; *"outside it, D1 discards by decision: 268 of the 908 periods ... and 56 of the 312 lines"* becomes ***242 of the 908 periods and 56 of the 312 lines***. The virtual height doubling stays (*"640 × 1024 × 4 = 2,621,440"* becomes ***672 × 1024 × 4 = 2,752,512 bytes*** for the double buffer; the flip core's five buffers are A3.D4). A lores pixel is still two columns by two rows (square); D2 is unchanged.
+
+**A3.D4 — D4 is amended: the cost, recomputed and still read where it is read.** The table becomes (per field, LACE clear; "today" = D3 as ratified):
+
+| | D3 as ratified | A3 | ratio |
+|---|---|---|---|
+| framebuffer stores | 256 × 640 × 2 = 327,680 | 256 × 672 × 2 = **344,064** | **1.050×** (1.21× the 912 × 313 path D4 first compared with: 283,296) |
+| colour-LUT loads | 163,840 | 256 × 666 = **170,496** (the 6 black columns load nothing) | 1.041× |
+| per-field cache clean (ADR-0052 A1.1) | 1,310,720 B | **1,376,256 B** | 1.050× |
+| allocation, flip included (A1.2), double buffer | 2,621,440 B | **2,752,512 B** | 1.050× |
+| allocation, five flip-core buffers (ADR-0084) | 6,553,600 B | **6,881,280 B** | 1.050× |
+| **the presentation log's copy, bus-process side** (A3.2: the range grows from 640 to 670 periods a row; `colour[]` is `uint16_t`, 2 B a period; 256 rows a field) | 640 × 2 × 256 = 327,680 B | 670 × 2 × 256 = **343,040 B** (+15,360 B a field, +60 B a row) | **1.047×** |
+
+The copy row is **computed, not measured**: it runs on the bus process's side, once a row, and is +15 KB a field against a field of 20 ms; it is listed so that the table is the whole cost (Gate 2 C8), and the sitting reads it through `ratio` and `fstall` with the rest. The *"about one point"* projection is scaled with D4's own rule (7.5 points for the draw × (ratio - 1)): **about +0.4 capacity point**, an order of magnitude inside R0460's 6.3 % image variance, so the bars (capacity >= 115, busy+output >= 1.15×) are **re-read, not re-bound**, and the sentence *"a bar check, not an attribution"* stands. **The replicas rule is restated and tightened:** `efficient_on_line` and `lut_on_line` (and `nullfill_on_line`'s documentation) present **the same rectangle by the same helpers as `fb_on_line`**, proved by a byte-equality test of the three sinks' framebuffers (spec 4, T-REPLICA); a replica presenting any other rectangle yields a VOID reading, as D4 says. The per-buffer clean is 21 × 64 KiB; with R0456's floor of 60-82 µs per 64 KiB (R0548 gate0 3.2) that is **1.26-1.72 ms** against 1.20-1.64 ms (computed, not measured; the clean on a drawing stage has never been measured). The audio margin (R0548 3.2: 23 ms against 14.0 ms plus the clean) is 15.7 ms < 23 ms.
+
+**A3.D5 — The grant rule (his Q4 (a)): five buffers or today's geometry. This amends ADR-0084 D3.8's refusal table by inserting rows ahead of it** (an amendment of a ratified table, not an annotation; his "R0550 A3: sì" ratifies it, A3.9). The framebuffer is requested at **672 x 512 with 3,072 virtual rows** (six buffers asked, ADR-0084 D4.1: 8,257,536 bytes asked, was 7,864,320); **whether the request is 3,072 rows or 2,560 (five buffers only) was his ratification question D4, answered (a) 2026-11-02: 3,072** (A3.6 gives the consequences; the session recommends keeping 3,072, the request the firmware was measured against at 640 wide, so the first boot changes one thing, not two). Then, in the flip-core images (the shipped image) only:
+
+| event | next request | note |
+|---|---|---|
+| the wide request is refused in both mailbox shapes | **640 x 512, 3,072 rows** (today's geometry) | before ADR-0084 D3.8's 1,024-row re-request, so the flip core is kept |
+| the wide request is granted and the readback gives fewer than five buffers (`virt_h / 512 < 5`, **including a readback of 0**) | **640 x 512, 3,072 rows** | a silent clamp is the case measured at R0546 (`virt_h` = 2,560 of 3,072); the new geometry may be clamped lower |
+| the 640 x 512 request is refused in both shapes | 640 x 512, 1,024 rows | ADR-0084 D3.8 row 1, unchanged |
+| the 640 x 512, 3,072-row request is granted below five | none: the flip core is not started, R0543's double buffer | ADR-0084 D3.8 row 2, unchanged |
+| the firmware grants a width below 672 for the wide request | the margin is taken from the **granted** width (`>= 672` gives 16, else 0) | the picture is always the rectangle the buffer can hold; **the boot line says so (the fourth form below)** |
+| the firmware leaves the granted width at 0 | the width **of the request just made** is assumed (672 after a wide request, 640 after a fallback request), never the other (Gate 2 C3) | the same principle as ADR-0084 D3.8's N: a readback of 0 never takes the request of another shape |
+
+At most three requests per boot. **The image says which rectangle it presents, at boot, one line, in four forms** (the line is built from the fields the ladder recorded, spec 1.4; **the digits are the firmware's grant for the request they name**, so the wide grant's `virt_h` and buffer count are saved before any second request and printed from the saved fields, and the grant in force after the fallback is appended): `[R0550] presented area: 672 x 512 ...` (wide, the margin is 16); after a short grant, `[R0550] presented area: 640 x 512 (periods 258..897, the standard window only): the firmware granted virt_h=<v> for 672 x 512, <k> buffers; 640 x 512 requested again ...`; after a refusal, `... the 672 x 512 request was refused; 640 x 512 requested again ...`; and, when the wide grant is narrower than 672 and the margin is therefore 0, `... the firmware granted width=<w> for the 672 x 512 request`. After any of the two fallback forms a tail names the request that was also refused, if one was (`; the 640 x 512, 3,072-row request was also refused, 1,024 rows requested`), and the grant now in force (`; in force: virt_h=<v>, <k> buffers`). **The cause is the first cause and is never overwritten:** a wide grant that was short and then a 640 request that was refused is "short", with the second refusal in the tail, not "the 672 request was refused". Nothing in the flip core, the cut or the worker changes: they take N, height and pitch from the grant. **What the rule cannot do:** if the **second** request is refused (the firmware refuses to reallocate after a granted allocation, which has no precedent for a changed size in any image; the bring-up images re-initialise the framebuffer more than once per boot, `main.c:3368, 3730, 3822` ff., with an unchanged geometry), `am_fb_rpi4_init` fails as it does today when no framebuffer can be had, and the boot line says so (ratification question D3).
+
+**A3.D6 — D6.2 is amended: the horizontal residual is closed for the measured windows; the vertical stays open.** *"Residual — no border, and overscan is clipped"* becomes: **horizontal: closed at R0550's freeze for every window the acceptance set opens that lies within lores 121..457** (*Capricorn One*'s orange scene's text; *State of the Art*'s right band; *Workbench 1.3*), **provided the sitting reads it**; **still clipped: windows to the left of lores 121 or to the right of the machine's line end** (the orange panel from lores 97 and the logo from 105 are cut by 24 and 16 lores; *State of the Art*'s left band periods 226..241), the same trigger: *"a program in scope that opens a window wider or shifted relative to the rectangle, or Francesco seeing content cut off"*. **Vertical: unchanged and open** (his Q2 (a)): *State of the Art* opens VSTART 28, VSTOP 318/308 and draws in lines 28-43 and 300-311; *Capricorn One* opens VSTART 34 in fields 8,849-9,892 with content on lines 34-43 (Gate 0 2.2, 2.3); node006F's border would give lines 36..307 and the AHRM's displayable band (node0085) is 29..311. Trigger: his word, or a title judged cut at the top or bottom.
+
+**A3.D7 — D6.5 is rewritten: the area's number and centring are sourced; that it is what a PAL tube showed is not; blanking's position stays unsourced.** Replace the sentence *"Nothing in D1-D3 depends on any of it — the window's own coordinates are sourced — and it is registered so that a future border or overscan decision knows what it lacks."* with: ***"The presented area depends on none of it: its width and its centring are node006F's statement for a normal display (eight low resolution pixels around the display window at ($81,$2C), the same for PAL and NTSC), and its left edge is the standard window's left edge minus those eight lores pixels, not a measurement of the programs in scope. That this strip is what a PAL A500 face or any given monitor showed is not sourced: it is Francesco's decision (R0550, Q0 (a)). What also stays unsourced is where horizontal blanking falls in beam coordinates, and so which part of the 336 lores presented was visible on a real tube (R-PA-TUBE)."*** The sentences on 368 and 362 stay.
+
+**A3.D8 — D6.6 is re-stated for the board's mode.** Replace the 1080p arithmetic by the mode `src/hal/rpi4/config.txt:48-49` sets (`hdmi_group=1`, `hdmi_mode=19`: 1280 x 720 at 50 Hz, R0510-A): **under a continuous aspect-preserving fit the framebuffer is height-limited, 720 / 512 = 1.40625, so 672 x 512 becomes 945 x 720 (was 640 x 512 becoming 900 x 720)**; a non-integer scale in either reading. That the firmware preserves the aspect at this mode is **[UNSOURCED]**; the sitting's photograph reads it (a known lores square). The trigger stays: *"a display on which neither happens, or a picture visibly softened."* The 1080p statement is history.
+
+**A3.D9 — D6.7 and A2 are NOT changed (confirmed).** The rows are unchanged (lines 44..299, 512 rows): D6.7's tear-row doubling and A2.D1's row rule `2·(vpos - 44) + parity`, its origin and its short-grant guards stand as written. **Annotation only:** A2.D1's *"width 640"* reads 672; A2's replica statements ("keep the progressive mapping") are unchanged.
+
+**A3.D10 — D6.8 is amended: the rectangle has one spelling, in the HAL header.** The four `AM_CHIPSET_PAL_STD_WINDOW_*` keep their single definition (the model's). The rectangle's constants (`AM_FB_RPI4_PRES_*`) have **one definition each, in `src/hal/rpi4/am_fb_rpi4.h`, with the node006F citation attached**, and every consumer (the shipped sink, the two replicas, the log's copy range) uses the same helpers. `tests/check_display_window_spelling.sh` gains the checks of spec 5.1 (one definition of each new constant; the citation; no bare literal of the new numbers; every sink names the helpers). **The old check (4) still holds** (each sink names the four standard constants).
+
+**A3.D11 — D7 is amended: what Gate 3 and the board verify.** *"The granted geometry ... 640 × 512 with virtual 640 × 1024"* becomes: **the granted geometry is read back from the mailbox and printed: 672 x 512 and the virtual height in the flip-core images (N = 5 expected, A3.D5), 672 x 1024 in the double-buffered images; the boot line of A3.D5 says which rectangle is presented.** *"The window's placement"* becomes the rectangle's placement: checked on the host against the model's own gate (columns 0..665 are periods 242..907, columns 666..671 black, nothing at period 241 or 914), and on the board by the photograph. The bands stage paragraph stands (band 0 disappears, doubled rows); only its fill is 672 wide when the firmware grants it.
+
+**A3.D12 — D6.1 is amended by reference.** D6.1's first item names *"the presented rectangle (D1)"*; it now means D1 as amended (A3.D1). No new wording is needed in D6.1 beyond a dated note "R0550 (A3): read D1 as amended" (C7: an earlier draft listed D6.1 among the amended decisions without giving text).
+
+## A3.5 Alternatives considered (Gate 0's lettering, `gate0_research.md` 4.1)
+
+- **O0, now (640 x 512).** Rejected by his Q0 (a): it cuts the "p" of *Capricorn One*'s orange screen, which he saw.
+- **A (704, from lores 97) and B (714, 97..453.5), C (736, from 86).** Rejected: they cover lores 97 and so need a left edge **measured on our titles** (HSTART 97, 113), "No Magic" only if the edge moves by amendment; they put the standard window about 14 lores right of centre because the machine cannot supply the right-hand margin; and the 97 is not a source's statement. Q0 (a) replaced them with the sourced border.
+- **D, E, F (lines 29..311, 566 rows).** Rejected by his Q2 (a): the picture would shrink by 9.5 % for every title (1.406 to 1.272 at 720p) and, if the firmware's cap is on rows, five buffers become four (`floor(2,560 / 566)` = 4) and tearing returns. Their trigger stays (A3.D6).
+- **G, the whole raster (912 x 312), ADR-0058 Alternative (D)'s 368 x 283.** Rejected as before: the beam's area is larger than the face of the screen (node006F); the horizontal position of blanking is unsourced; its right edge crosses the line wrap. Of D's three reasons, the second and third still hold and **the first is replaced** by node006F's own number.
+- **The six columns, the options considered:** (a) black, the existing C-PC1 rule, no code beyond the one that exists; (b) repeat the row's last published colour (or its COLOR00): a new platform rule that invents pixels, which D3 forbids; (c) stop the rectangle at the line end, 666 columns: nothing invented, the standard window 1.5 lores off centre. **Ratified 2026-11-02: (a)** (his D1 a).
+- **A build option for the old geometry** (`-DAMINDS_PRESENTED_AREA=...`). Rejected **by the reasoning of ADR-0058 (H)** (*"a switch is not a decision"*): (H) rejected a **user-selectable display mode**, not a build option, so the citation holds **by analogy only**. The fallback of A3.D5 reaches the old geometry at run time, which is a rule, not a switch.
+- **Keep the wide area with four buffers when the grant is short** (his Q4 (b)). Declined by his Q4 (a); ADR-0084's maths was done for five.
+
+## A3.6 Consequences
+
+- **Memory and bandwidth:** +5 % in every figure of A3.D4. The five buffers are 6,881,280 bytes, 327,680 more than today's grant (6,553,600). **If the firmware's cap is on bytes (not rows), five buffers do not fit: `floor(6,553,600 / 2,688)` = 2,438 rows = 4 buffers, and the fallback of A3.D5 fires; if the cap is on rows (2,560) the grant stays five.** Which it is, is unsourced (`gate0_research.md` 4.4) and decided by the first minute of the first boot. **The request size (ratification question D4):** under a **row cap of 2,560** both requests (3,072 rows, 8,257,536 B, or 2,560 rows, 6,881,280 B) are granted five buffers, the same picture; under a **byte cap of 6,553,600** both exceed it, both are clamped to 2,438 rows (four buffers) or refused, and the fallback of A3.D5 fires in either case; no modelled cap makes the two differ in the outcome. They differ in what the boot isolates: with 3,072 rows asked, the only change from R0546's measured request (3,072 rows at 640 wide, granted 2,560 rows) is the width; with 2,560 asked, a short grant could be the width or the rows. The sixth buffer is unusable either way (ADR-0084 A-1, A-2: offsets above 2,048 rows are not honoured, N_max = 5), so 3,072 rows buy nothing beyond isolating the variable. Recommendation: **keep 3,072**.
+- **The tripwire:** R-GNG-TRIPWIRE (`T <= 96,450` cycles on *Capricorn One*'s heaviest phase, `throttled` = 0) was met and closed at R0542 and does not guard this release. The draw runs on core 0, the bus process's core, and adds 5 % of the draw to its line: the **sitting reads `ratio` = 100, `fstall` = 0 and `throttled` = 0 as hard stops**, as R0546's and R0549's did; a loss returns to Francesco, it is not repaired by the session.
+- **Identity.** `src/machine`, `include/`, `reference/`, `golden/`, `tools/refexport`, `tools/oracle` byte-identical; the host Oracle at epsilon = 0 unchanged; **the board Oracle's compared quantity is not affected by construction** (the frame hash folds every delivered row before the crop, `am_fb_rpi4.c:715-721`; the H and W images declare no window). **Every image that links `am_fb_rpi4.c` changes in its HAL objects.** The pre-flip byte-reproduction promises (R0543's `ks-off`, R0546 D8.5's *"`-DAMINDS_FLIP_CORE=OFF` reproduces R0543's image byte for byte"*) **end at this amendment**, because the geometry is no longer an option; the image the promise described stays in the delivery directory (`kernel8-r0549-shipped.img`, tag `frozen-reference-r0549` for the Reference). The DISABLED identity scripts (`flip_identity`, `cores_offbuild_identity`, `cores_default_identity`, `r0546_off_identity`) compare against historical baselines and are not re-run; their records stay history (ratification question D2).
+- **The six black columns** are a convention (C-PA1), visible on a title whose border is not black (measured on the Gate 0 frames, fields >= 300, every 50th field, rows 44..299: *Workbench 1.3* 100 % of rows end in a non-black pixel at period 907, *State of the Art* 79 % (40 % differ from COLOR00), *Capricorn One* 12 %). On the panel they are 6 x 1.40625 = **8.4 pixels of 1280**.
+- **The "p" clearance is 2 lores.** The lettering's first pixel is at lores 123 and the rectangle starts at 121; the sitting's first check is sensitive to a two-lores error and will show it.
+- **Amends rows for the repository sweep** (Gate 3 re-runs the terms `640`, `2,560`, `1,310,720`, `REQ_WIDTH`, `STD_WINDOW`, `258`, `897`, `ADR-0058 D1` in `src/hal`, `tests`, `releases/*/tests`, `docs/adr`; any hit not on this list is dispositioned in `gate3_implementation_notes.md`): ADR-0058 **D1, D3 (heading, rule, the two figures, the virtual-height figure), D4 (table, replicas), D6.1, D6.2, D6.5, D6.6, D6.8, D7, Alternative (D), Consequences ("clipped until D6.2 fires"), Future implications ("the rectangle grows and the aspect does not": it did)**; `src/hal/rpi4/am_fb_rpi4.h` (geometry comments `:35-62`), `am_fb_rpi4.c` (`fb_on_line`, `am_fb_rpi4_init`, `:557-602` comments), `main.c` (the two replicas `:405-575` and their header comment, `:3441`-`:3452` bands comments, `:3972-3979` the static asserts and the copy call), `flip_cal.c`'s comments (patterns 640 wide in a 672-wide buffer), `check_display_window_spelling.sh`, `check_component_observation.sh` R17 (e) (2)-(3), `mutate_window_check.sh` P39 (text of the index expression).
+
+## A3.7 Annotations to apply (each is a dated in-place note, not a re-decision)
+
+- **ADR-0044 D5** (the sink's geometry): *"R0550 (ADR-0058 A3): the sink's rectangle is periods 242..913 x lines 44..299; the column is `period - 242`; 672 x 512."*
+- **ADR-0052 D2, A1.1, A1.2, A1.6** (the request, the clean's extent, the init clear's extent, the tear rows): *"R0550 (ADR-0058 A3): the width is 672; per-field clean 1,376,256 B; the init clear covers all granted buffers at 672 x 512; the tear residual's extent in rows is unchanged (A3.D9)."*
+- **ADR-0072 A1.D3** (the copy range): *"R0550 (ADR-0058 A3): the declared range is the presented rectangle clipped to the log slot: first 242, 670 periods (242 + 670 = 912); the sink reads columns up to period 907, which the range contains. No machine change."*
+- **ADR-0081 D8.3**: unchanged (H and W declare no window); noted so the sweep records the disposition.
+- **ADR-0084** (the flip core): D4.1's *"granted rows / 512"* and the request *"6 x 512 = 3,072 rows (7,864,320 bytes)"* read **8,257,536 bytes asked at 672 wide**; A-1 and A-2's grant *"`virt_h` = 2,560 ... five buffers"* is the measurement at 640 wide; **annotation A-3: N = min(5, granted rows / 512) is unchanged, and whether the wide grant is five is read by R0550's first boot; if it is not, ADR-0058 A3.D5's fallback applies and ADR-0084's D3.8 table gains the first two rows of A3.D5 ahead of its own. ADR-0084 is not re-decided: its maths stays for five buffers. D3.8's table is amended by the two inserted rows (A3.D5): an amendment of a ratified table, ratified by his "R0550 A3: sì", not a note.**
+- **The promises that end (C6): ADR-0084 D8.5 and the Consequences sentence at `0084-flip-core.md:344`** (*"for `-DAMINDS_FLIP_CORE=OFF` after it, the shipped image is R0543's, byte for byte"*), **D16** (its identity proofs, retired as history with the DISABLED scripts), and **ADR-0082 D3** (*"`-DAMINDS_SMP_CORES=OFF` is today's shipped image, byte for byte"*, `0082-cores-default-flip.md:69`): each gets a dated note "R0550 (ADR-0058 A3): the reproduction promise ends here; the image it described is `kernel8-r0549-shipped.img`, and the identity scripts of R0543/R0546 are history". The `CLAUDE.md` item 1 sentences that say `-DAMINDS_FLIP_CORE=OFF` reproduces R0543's image and `-DAMINDS_SMP_CORES=OFF` the pre-flip image are corrected at the freeze, as the file's own practice is (fixed, not worked around).
+- **ADR-0058's own header** (*"Amends"*): add *"A3 (R0550): D1, D3, D4, D6.1 (by reference, A3.D12), D6.2, D6.5, D6.6, D6.8, D7"*.
+- **The live register** (`COMPONENTS_ON_CORES_MILESTONE_STATE.md`): R-CAPRI-LEFTCOL closes at the freeze if the sitting reads the "p" whole; new rows in A3.8; R-KBD-SOTA is read at the same sitting.
+
+## A3.8 Register (owner Platform Output unless stated)
+
+- **C-PA1**, the six columns beyond the line are black. Trigger: Francesco judging the seam wrong, or a PAL line that publishes more than 908 periods.
+- **R-PA-VERT**, vertical bands still cut (A3.D6). Trigger: his word, or a title cut at top or bottom.
+- **R-PA-TUBE**, whether lores 121..457 is what a tube showed; node006F gives the number and the centring for a normal display (the same in PAL) and says "part of the display may not be visible"; its figure is NTSC and schematic; the video and emulator comparisons of A3.3 item 6 are hypothesis-grade. Trigger: a hardware capture or a source that gives the visible area of a PAL A500 with the 1084S.
+- **R-PA-FW**, the firmware's cap on the virtual framebuffer (rows or bytes) at 672 x 512 (unsourced, read by the first boot).
+- **R-PA-720P**, the firmware's scale at 1280 x 720 @ 50 Hz (A3.D8), read by the photograph.
+- **R-PA-REGRANT**, the firmware's behaviour on a second allocation of a changed size after a granted one (A3.D5); read only if the fallback fires.
+
+## A3.9 What he ratifies (Manifest §6.3)
+
+The rectangle (A3.D1-D3), the placement of its constants in the HAL header (A3.D2, D10), the six black columns (ratification question D1, answered (a)), the grant rule and its failure (A3.D5, question D3), the end of the pre-flip reproduction promise (question D2; the notes of A3.7 on ADR-0082 D3, ADR-0084 D8.5 and `0084:344` are its application), the close of D6.2 horizontally and the amended D6.5 sentence (A3.D6-D7), the sitting (spec 9), **the insertion of two rows into ADR-0084 D3.8's table (an amendment of a ratified table, A3.D5)**, **the request size (question D4, answered (a): 3,072 rows)**. Silence is not consent; the line is **"R0550 A3: sì"**.
