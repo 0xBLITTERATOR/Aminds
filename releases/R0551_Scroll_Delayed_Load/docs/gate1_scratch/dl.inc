@@ -59,7 +59,7 @@ static void dl_shift(uint16_t sr[6], uint64_t hist[6], uint8_t *sr_left, uint8_t
                 if (en->alive[P] && en->c >= tgt && (dl_mut == 2 || ((en->c - tgt) % W) == 0)) {
                     for (i = P; i < 6; i += 2) sr[i] = en->w[i];
                     dl.srl[P] = 16; en->alive[P] = 0;
-                    if (dl_mut != 13) { int jj; for (jj = 0; jj < j; jj++) dl.e[jj].alive[P] = 0; }
+                    if (dl_mut == 20) { int jj; for (jj = 0; jj < j; jj++) { dl.e[jj].alive[0] = 0; dl.e[jj].alive[1] = 0; } } else if (dl_mut == 21) { if (j > 0) dl.e[j-1].alive[P] = 0; } else if (dl_mut != 13) { int jj; for (jj = 0; jj < j; jj++) dl.e[jj].alive[P] = 0; }
                 }
             }
         }

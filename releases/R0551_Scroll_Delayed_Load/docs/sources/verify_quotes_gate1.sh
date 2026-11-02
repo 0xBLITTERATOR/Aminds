@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# R0551 Gate 1 (revision 2: extended for the thirty further photographed tests, the pins and the new evidence) - every passage docs/adr_0037_a1.md, specs/scroll_delayed_load.md, docs/gate1_photographs.md and docs/domande_ratifica.md quote from the
+# R0551 Gate 1 (revision 3: extended for the thirty further photographed tests, the pins, the new evidence, and the second review's C12-C20: the hilo knob file, the two added cases and three mutants, the prefix-pin citations) - every passage docs/adr_0037_a1.md, specs/scroll_delayed_load.md, docs/gate1_photographs.md and docs/domande_ratifica.md quote from the
 # AHRM corpus, ADR-0037, the research findings, the Manifest, R0549's amendment, the vAmigaTS test sources, the two emulators' sources, the Denise
 # datasheet's PDF or this release's own evidence must be CONTAINED in the file it names (R0460's rule, restated in R0535's, R0543's, R0544's and R0546's
 # verify_quotes.sh: "A quotation that does not grep is not a citation."). Matching is on FLATTENED text (newlines, tabs and runs of blanks -> one space;
@@ -114,7 +114,11 @@ checkp releases/R0549_Blitter_Idle_Correction/docs/adr_0036_a3.md "The Authorize
 checkp releases/R0549_Blitter_Idle_Correction/docs/domande_ratifica.md "R0549: B2 i; B3 sì; B4 ristretta; C5 sì"
 checkp releases/R0549_Blitter_Idle_Correction/docs/adr_0036_a3.md "the base's context; hunk line numbers as for the sequential application"
 checkp reference/include/aminds/am_chipset.h "THEY ARE DECLARED HERE, AFTER den_hist"
-checkp reference/include/aminds/am_chipset.h "test_timing_master_clock.c"
+checkp tests/machine/test_denise_collisions.c "offsetof(am_chipset_t, den_hist)"
+checkp tests/machine/test_denise_collisions.c "the prefix memcmp up to offsetof(am_chipset_t, "
+checkp tests/machine/test_timing_master_clock.c "offsetof(am_chipset_t, clxdat)"
+checkp include/aminds/am_denise.h "uint8_t  den_sr_left;"
+checkp src/machine/am_denise.c "&& den->den_sr_left == 0u"
 checkp tests/check_smp_barrier.sh '"src/machine/am_denise.c"'
 checkw $REL/R0551_Scroll_Delayed_Load.md "R0551: Q1 a; Q2 a; Q3 a; Q4 a; Q5 a; Q6 a; Q7 a; Q8 a"
 checkw $REL/R0551_Scroll_Delayed_Load.md "ordine: a con aggiunta della rimozione della linea su caprocorn on"
@@ -246,6 +250,18 @@ checkw $E/overscan_photo_bands.txt "(341, 343, 964.5, 'D')"
 checkw $E/hilo_features.txt "base [('top', 'end 14.5', 'gap 8.2'), ('bot', 'end 19.5', 'gap 10.8')]"
 checkw $E/hilo_features.txt "model [('top', 'end 3.5', 'gap 0.8'), ('bot', 'end 8.5', 'gap 10.8')]"
 checkw $E/hilo_features.txt "PHOTOGRAPH top [((343.0, 352.4), 368.9), ((346.6, 352.4), 368.9)"
+checkw $E/hilo_features.txt "m4 [('top', 'end 6.5', 'gap 1.2'), ('bot', 'end 11.5', 'gap 10.8')]"
+checkw $E/hilo_features.txt "m5 [('top', 'end 8.5', 'gap 1.2'), ('bot', 'end 13.5', 'gap 10.8')]"
+checkw $E/hilo_features.txt "m3 [('top', 'end 12.5', 'gap 7.2'), ('bot', 'end 15.5', 'gap 10.8')]"
+checkw $E/hilo_extra.txt "6+2      15.5 /  11.9                        1.1 /   4.5                    (11, 7)   2.8"
+checkw $E/hilo_extra.txt "6        3.5 /   8.5                        3.5 /   8.5                    (10, 6)   0.8"
+checkw $E/hilo_extra.txt "6+4      27.5 /  31.9                        5.1 /   1.1                    (12, 8)   4.8"
+checkw $E/cases_rev2.txt "T-STALE-EDGE         model==py True | base==model False | [(232, 264)]"
+checkw $E/cases_rev2.txt "T-DROP-TWO           model==py True | base==model False | [(186, 194), (202, 210)]"
+checkw $E/mutants_rev2.txt "M12b stale cut at 67 (an entry may not load at age 68) -> ['T-STALE-EDGE']"
+checkw $E/mutants_rev2.txt "M14 a load drops older entries of BOTH parities -> ['T-OVERFLOW']"
+checkw $E/mutants_rev2.txt "M14b a load drops only the NEXT-older entry -> ['T-DROP-TWO']"
+checkw $E/overscan_counts_rev.txt "count of trigger lines with an anomaly starting at lores x <= 447 (of 15)"
 checkw $E/simple_hires_edges.txt "groups within 1.5 hires pixels of the photograph: model 16 of 16, base 8 of 16"
 checkw $E/layout_figures.txt "OFF: sizeof(am_denise_t) 15744 | den_dl at 152 | den_sr at 520 | the last own field ends at 15740 | sizeof(am_machine_t) 1486032"
 checkw $E/layout_figures.txt "ON (AM_CORES): sizeof(am_denise_t) 1892992 | den_dl at 152 | den_sr at 520 | the last own field ends at 8076 | sizeof(am_machine_t) 5060736"

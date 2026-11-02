@@ -34,6 +34,8 @@ cases=[
  ('T-HSW-UP d5',0,1,5,['40:W:aaaa','44:B:1'],0),
  ('T-HSW-DOWN d0',1,1,0,['40:W:aaaa','44:B:0'],0),
  ('T-STALE',0,1,15,['40:W:ffff','47:C:1','50:C:f','56:C:1'],0),
+ ('T-STALE-EDGE',0,1,15,['40:W:ffff','43:C:1','50:C:f'],0),
+ ('T-DROP-TWO',0,1,5,['40:W:ffff','41:W:f0f0','42:W:0f0f','43:C:0'],0),
  ('T-ACROSS-HPOS0',0,1,15,['222:W:ffff'],1),
  ('T-ACROSS-HPOS0 inc',0,1,0,['222:W:ffff','223:C:f'],1),
 ]
@@ -63,7 +65,10 @@ muts={'M0 control':{}, 'M1 offset 4 (not 6)':dict(DL_PHI='4',DL_PHIH='4'), 'M1b 
  'M9 lores delay masked to 3 bits':dict(DL_MUT='9'),
  'M13 an older pending entry survives a younger load (draft 1 reading)':dict(DL_MUT='13'),
  'M11 the shift rate follows BPLCON0 6 periods late':dict(DL_MUT='11'),
- 'M12 stale at 128, not 68':dict(DL_STALE='127')}
+ 'M12 stale at 128, not 68':dict(DL_STALE='127'),
+ 'M12b stale cut at 67 (an entry may not load at age 68)':dict(DL_STALE='67'),
+ 'M14 a load drops older entries of BOTH parities':dict(DL_MUT='20'),
+ 'M14b a load drops only the NEXT-older entry':dict(DL_MUT='21')}
 def show(c):
     return ' '.join(str(ivals(x)) for x in c.split('|'))
 if __name__=='__main__':
