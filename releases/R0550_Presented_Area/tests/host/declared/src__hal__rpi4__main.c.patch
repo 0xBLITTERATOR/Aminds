@@ -1,0 +1,157 @@
+diff --git a/src/hal/rpi4/main.c b/src/hal/rpi4/main.c
+index 312fd70d..aa4416cc 100644
+--- a/src/hal/rpi4/main.c
++++ b/src/hal/rpi4/main.c
+@@ -337,6 +337,14 @@ static void put_dec(uint64_t v)
+     }
+ }
+ 
++#ifdef AMINDS_KICKSTART
++/* R0550 (ADR-0058 A3.D5): the decimal printer am_fb_rpi4_geom_print takes (it is a driver function and knows no UART); the Kickstart stage only */
++static void put_dec32(uint32_t v)
++{
++    put_dec((uint64_t)v);
++}
++#endif
++
+ /* R-PO: the drain callback guest_measure_busy calls periodically so the PWM
+  * device consumes its ring during the timed run (opportunistic; the cost of
+  * the tap+drain is what is being measured).
+@@ -403,7 +411,9 @@ static void audio_run_end_cb(void *ctx)
+ /* R-PO: a display sink that reads NOTHING (the bus still calls
+  * am_chipset_display_line and this on_line, but no pixels are copied), to
+  * split the framebuffer cost into the per-line hook+accessor vs the actual
+- * per-window copy (R0461: 640 periods x 2 rows, not 912 x 1; the R-PO
++ * per-window copy (R0461: 640 periods x 2 rows, not 912 x 1 - R0550: the
++ * presented rectangle is 672 periods wide since ADR-0058 A3, 640 on the
++ * fallback; both replicas below present it by the shipped sink's helpers; the R-PO
+  * stage runs its guests with LACE clear, so the shipped sink's woven path
+  * of R0488 is never taken here and the progressive figure stands). */
+ static void nullfill_on_line(void *ctx, const am_display_line_t *line)
+@@ -440,6 +450,8 @@ static void efficient_on_line(void *ctx, const am_display_line_t *line)
+     uint32_t n;
+     uint32_t win_row;
+     uint32_t top;
++    uint32_t first;
++    uint32_t cols;
+ 
+     if (fb == NULL || !fb->ready || line == NULL) {
+         return;
+@@ -462,12 +474,14 @@ static void efficient_on_line(void *ctx, const am_display_line_t *line)
+     if (top + 1u >= fb->height) {
+         return;
+     }
++    first = am_fb_rpi4_pres_first(fb);   /* R0550 (ADR-0058 Amendment A3, RATIFIED by Francesco 2026-11-02, "R0550 A3: sì; D1 a; D2 a; D3 a; D4 a»"): the same rectangle as fb_on_line, by the same helpers */
++    cols = am_fb_rpi4_pres_cols(fb);
+     n = 0u;
+-    if (line->units > AM_CHIPSET_PAL_STD_WINDOW_FIRST_PERIOD) {
+-        n = line->units - AM_CHIPSET_PAL_STD_WINDOW_FIRST_PERIOD;
++    if (line->units > first) {
++        n = line->units - first;
+     }
+-    if (n > AM_CHIPSET_PAL_STD_WINDOW_PERIODS) {
+-        n = AM_CHIPSET_PAL_STD_WINDOW_PERIODS;
++    if (n > cols) {
++        n = cols;
+     }
+     if (n > fb->width) {
+         n = fb->width;
+@@ -476,8 +490,7 @@ static void efficient_on_line(void *ctx, const am_display_line_t *line)
+                                + (uintptr_t)top * fb->pitch);
+     row2 = (uint32_t *)(void *)((uint8_t *)row + (uintptr_t)fb->pitch);
+     for (x = 0u; x < n; x++) {
+-        uint32_t c = (uint32_t)line->colour[x
+-                        + AM_CHIPSET_PAL_STD_WINDOW_FIRST_PERIOD];
++        uint32_t c = (uint32_t)line->colour[x + first];
+         uint32_t r = (c >> 8) & 0xFu;
+         uint32_t g = (c >> 4) & 0xFu;
+         uint32_t b = c & 0xFu;
+@@ -487,7 +500,7 @@ static void efficient_on_line(void *ctx, const am_display_line_t *line)
+         row[x] = v;
+         row2[x] = v;
+     }
+-    for (; x < AM_CHIPSET_PAL_STD_WINDOW_PERIODS && x < fb->width; x++) {
++    for (; x < cols && x < fb->width; x++) {
+         row[x] = 0u;
+         row2[x] = 0u;
+     }
+@@ -524,6 +537,8 @@ static void lut_on_line(void *ctx, const am_display_line_t *line)
+     uint32_t n;
+     uint32_t win_row;
+     uint32_t top;
++    uint32_t first;
++    uint32_t cols;
+ 
+     if (fb == NULL || !fb->ready || line == NULL) {
+         return;
+@@ -546,12 +561,14 @@ static void lut_on_line(void *ctx, const am_display_line_t *line)
+     if (top + 1u >= fb->height) {
+         return;
+     }
++    first = am_fb_rpi4_pres_first(fb);   /* R0550 (ADR-0058 Amendment A3, RATIFIED by Francesco 2026-11-02, "R0550 A3: sì; D1 a; D2 a; D3 a; D4 a»"): the same rectangle as fb_on_line, by the same helpers */
++    cols = am_fb_rpi4_pres_cols(fb);
+     n = 0u;
+-    if (line->units > AM_CHIPSET_PAL_STD_WINDOW_FIRST_PERIOD) {
+-        n = line->units - AM_CHIPSET_PAL_STD_WINDOW_FIRST_PERIOD;
++    if (line->units > first) {
++        n = line->units - first;
+     }
+-    if (n > AM_CHIPSET_PAL_STD_WINDOW_PERIODS) {
+-        n = AM_CHIPSET_PAL_STD_WINDOW_PERIODS;
++    if (n > cols) {
++        n = cols;
+     }
+     if (n > fb->width) {
+         n = fb->width;
+@@ -560,13 +577,12 @@ static void lut_on_line(void *ctx, const am_display_line_t *line)
+                                + (uintptr_t)top * fb->pitch);
+     row2 = (uint32_t *)(void *)((uint8_t *)row + (uintptr_t)fb->pitch);
+     for (x = 0u; x < n; x++) {
+-        uint32_t v = g_rpo_lut[line->colour[x
+-                        + AM_CHIPSET_PAL_STD_WINDOW_FIRST_PERIOD] & 0x0FFFu];
++        uint32_t v = g_rpo_lut[line->colour[x + first] & 0x0FFFu];
+ 
+         row[x] = v;
+         row2[x] = v;
+     }
+-    for (; x < AM_CHIPSET_PAL_STD_WINDOW_PERIODS && x < fb->width; x++) {
++    for (; x < cols && x < fb->width; x++) {
+         row[x] = 0u;
+         row2[x] = 0u;
+     }
+@@ -3449,7 +3465,7 @@ void kernel_main(uint64_t entry_exception_level)
+              *
+              * Reading top to bottom, the bands prove three things at
+              * once: pixels reach the display, the presented rectangle is
+-             * filled edge to edge (640x512 unless the firmware granted
++             * filled edge to edge (672x512 since R0550, 640x512 on the fallback or unless the firmware granted
+              * less - the rectangle's size IS the D4 datum), and vpos maps
+              * to framebuffer rows IN ORDER. It does NOT prove per-column
+              * playfield mapping - that needs real bitplane content and is
+@@ -3970,13 +3986,23 @@ void kernel_main(uint64_t entry_exception_level)
+         g_audio_sink = am_audio_rpi4_sink(&g_audio);
+         guest_set_present_log(&g_pres_log);   /* R0528 (ADR-0072 D1): the machine gets it after the sinks attach */
+         /* R0532 (ADR-0072 A1.D3): the copy range fb_on_line reads, from the constants it reads */
+-        _Static_assert(AM_CHIPSET_PAL_STD_WINDOW_FIRST_PERIOD + AM_CHIPSET_PAL_STD_WINDOW_PERIODS <= 912u,
+-                       "the window must fit the log slot's colour[912]");
++        /* R0550 (ADR-0058 Amendment A3, RATIFIED by Francesco 2026-11-02, "R0550 A3: sì; D1 a; D2 a; D3 a; D4 a»"): the rectangle is the standard window plus 8 lores pixels each side (A3.D1); its end exceeds the log slot's colour[912] by two periods, so the declared copy range is CLIPPED to the slot (ADR-0072 A1.D3 as annotated by A3.7; spec 1.4) */
++        _Static_assert(AM_FB_RPI4_PRES_FIRST_PERIOD < AM_CHIPSET_DEN_LINE_PERIODS,
++                       "the rectangle must start inside the log slot's colour[912]");
++        _Static_assert(AM_FB_RPI4_PRES_FIRST_PERIOD + AM_FB_RPI4_PRES_PERIODS - AM_CHIPSET_DEN_LINE_PERIODS == 2u,
++                       "the rectangle's end exceeds the log slot by 2 periods: the copy range is clipped");
+         _Static_assert(AM_CHIPSET_PAL_STD_WINDOW_FIRST_LINE + AM_CHIPSET_PAL_STD_WINDOW_LINES <= 313u,
+                        "the window must fit the field");
++        _Static_assert(AM_FB_RPI4_PRES_FIRST_PERIOD + AM_FB_RPI4_PRES_MARGIN_PERIODS == AM_CHIPSET_PAL_STD_WINDOW_FIRST_PERIOD
++                       && AM_FB_RPI4_PRES_PERIODS == AM_CHIPSET_PAL_STD_WINDOW_PERIODS + 2u * AM_FB_RPI4_PRES_MARGIN_PERIODS,
++                       "the rectangle is the standard window widened by the margin each side (A3.D1)");
++        _Static_assert(AM_FB_RPI4_PRES_FIRST_PERIOD + AM_FB_RPI4_PRES_PERIODS - 4u * AM_TIMING_LINE_CCK_SHORT == 6u,
++                       "6 columns have no machine data on a PAL line: they are black (A3.D3, C-PC1)");
++        /* R0550 (spec 1.4): which rectangle this image presents, one line, from the fields init recorded - after am_fb_rpi4_init, so a fallback is already decided */
++        am_fb_rpi4_geom_print(&g_fb, uart0_puts, put_dec32);
+ #ifndef AM_CORES_FRAME_HASH   /* R0542 (ADR-0081 D8.3, R-BF-WINDOW): the hash-cores images (H, W) declare no window - the exporter hashes whole rows */
+         guest_set_present_window(AM_CHIPSET_PAL_STD_WINDOW_FIRST_LINE, AM_CHIPSET_PAL_STD_WINDOW_LINES,
+-                                 AM_CHIPSET_PAL_STD_WINDOW_FIRST_PERIOD, AM_CHIPSET_PAL_STD_WINDOW_PERIODS);
++                                 am_fb_rpi4_copy_first(&g_fb), am_fb_rpi4_copy_periods(&g_fb));
+ #endif
+         ks = guest_run_kickstart(&g_machine, &g_fb_sink, &g_audio_sink,
+                                  ks_drain, &g_audio,
