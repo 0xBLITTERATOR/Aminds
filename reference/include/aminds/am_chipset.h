@@ -1436,6 +1436,31 @@ struct am_timing;
  */
 struct am_memory;
 
+/*
+ * R0551 (ADR-0037 Amendment A1, RATIFIED by Francesco 2026-11-02, "R0551:
+ * «R0551 A1: D1 a, D2 a, D3 a; sì"; a Reference correction by base plus
+ * patch, ADR-0023 Amendment A1) - BPLCON1's SCROLL IS A DELAYED LOAD. A
+ * BPL1DAT landing queues a pending word; it is loaded into the serializers
+ * of plane parity P when its age, in hires periods from the landing, equals
+ * 6 + 2*d_P modulo a whole word (C-DN10 as rewritten, C-DN11). The state is
+ * the machine's (include/aminds/am_denise.h in the machine tree), declared
+ * here by the same names; in this struct it is the LAST member (den_dl), and
+ * den_hist is kept, unwritten, as a member of the pinned prefix
+ * (R-DNHIST-REF).
+ */
+#define AM_DEN_DL_DEPTH  3u   /* C-DN11: at most three words wait; a fourth landing discards the oldest (an invention, declared; D2-A1) */
+#define AM_DEN_DL_OFFSET 6u   /* C-DN10 as rewritten: F-DN7's 1.5-colour-clock latency, the load's offset from the landing (D1-A1, D5-A1) */
+#define AM_DEN_DL_STALE  68u  /* C-DN11: an entry is dropped at the end of the period in which its age is 68 = T_max (6 + 2*15) + W (32),
+                               * the latest lores load of a word that missed its load point once (an invention, declared; D2-A1) */
+typedef struct am_den_dl {
+    uint16_t w[AM_DEN_DL_DEPTH][6];   /* the pending words, OLDEST FIRST: the six planes' words of one landing, plane 1 at index 0 */
+    uint8_t  age[AM_DEN_DL_DEPTH];    /* hires periods since the landing (0 in the landing's first period); at most 68 when stored */
+    uint8_t  pend[AM_DEN_DL_DEPTH];   /* bit P set = still pending for parity P (P 0: planes 1, 3, 5, PF1H; P 1: planes 2, 4, 6, PF2H) */
+    uint8_t  n;                       /* entries queued, 0..AM_DEN_DL_DEPTH */
+    uint8_t  left[2];                 /* bits left in parity P's serializers, 16 at that parity's load, 0 = dry (C-DN5) */
+    uint8_t  pad[3];                  /* to 48 bytes, the machine's layout; always 0 */
+} am_den_dl_t;
+
 typedef struct am_chipset {
     int initialized;
 
@@ -2630,6 +2655,11 @@ typedef struct am_chipset {
      *             clock latency (C-DN10) and the 2*d is BPLCON1's scroll
      *             in lores-pixel units (C-DN9) - ONE mechanism for both,
      *             at most bit 36, which is why 64 bits is the width.
+     *             R0551 (ADR-0037 A1, D7-A1): RETIRED. Kept, unwritten
+     *             (zero from init and reset, written by no step), as a
+     *             member of the prefix up to offsetof(am_chipset_t,
+     *             den_hist) that tests pin; the scroll is the delayed
+     *             load of den_dl, the last member (R-DNHIST-REF).
      * den_hold  - the last colour EMITTED, whatever it was: HAM's "the
      *             pixel immediately to the left" (F-DN11). Border and
      *             line boundaries included, never cleared (C-DN2).
@@ -2670,6 +2700,12 @@ typedef struct am_chipset {
      *               den_pf_quiet  = 1 iff den_sr_left == 0 AND
      *                               den_out == 0 AND den_hist[0..5]
      *                               are all 0;
+     *               (R0551, ADR-0037 A1, D7-A1: the third term is now
+     *               "no word pending", den_dl.n == 0; den_sr_left, the
+     *               larger of the two parities' counts, == 0 reads "both
+     *               dry". The den_out term is no longer redundant: with
+     *               no history, den_out can hold a word's last bit for
+     *               the clock after its last shift.)
      *               den_spr_quiet = 1 iff spr_armed[0..7],
      *                               spr_sr_left[0..7] and
      *                               spr_out[0..7] are all 0.
@@ -2907,6 +2943,15 @@ typedef struct am_chipset {
      */
     int32_t  aud_flt_bq[2][2][4];
     int32_t  aud_flt_op[2][2];
+
+    /*
+     * R0551 (ADR-0037 Amendment A1, D7-A1) - THE PENDING-LOAD STATE, DECLARED
+     * LAST for the reason the audio filter above is: every earlier offset is
+     * asserted somewhere (den_hist's prefix by test_denise_collisions.c, the
+     * disk fields by src/hal/rpi4/main.c), so a member added beside the
+     * Denise scalars would move them. den_hist stays where it is, unwritten.
+     */
+    am_den_dl_t den_dl;
 } am_chipset_t;
 
 /*

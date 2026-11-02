@@ -24,9 +24,19 @@ git -C "${ROOT}" archive "${BASE}" -- src/machine include | tar -x -C "${X}/base
 # OFF preprocessing to 09558f1d's, and a later change to am_chipset.c still fails here until it is declared. Was: 09558f1d alone.]
 R0549_DECL="${ROOT}/releases/R0549_Blitter_Idle_Correction/tests/host/declared/src__machine__am_chipset.c.patch"
 ( cd "${X}/base" && git apply "${R0549_DECL}" ) || { echo "  [FAIL] R0549's declared hunk does not apply to ${BASE}"; exit 1; }
+# [R0551 / ADR-0037 Amendment A1 (RATIFIED by Francesco 2026-11-02, "R0551: «R0551 A1: D1 a, D2 a, D3 a; sì"): a ratified correction changed
+# src/machine/am_denise.c (den_load_words, den_shift_cck, the self-test oracle, the quiescence predicate, the reset) and
+# include/aminds/am_denise.h (am_den_dl_t; den_hist[6] replaced in place by den_dl). Amended where it lives: R0551's declared hunks, cut
+# against 09558f1d's text of the two files (their OFF-visible parts: the cores layout did not exist there), are applied strictly after
+# R0549's - so every other byte of the OFF preprocessing is still held to 09558f1d's, and a later change to either file still fails here
+# until it is declared. Was: 09558f1d plus R0549's declared hunk.]
+for R0551_DECL in "${ROOT}"/releases/R0551_Scroll_Delayed_Load/tests/host/declared/src__machine__am_denise.c.patch \
+                  "${ROOT}"/releases/R0551_Scroll_Delayed_Load/tests/host/declared/include__aminds__am_denise.h.patch; do
+    ( cd "${X}/base" && git apply "${R0551_DECL}" ) || { echo "  [FAIL] R0551's declared hunk ${R0551_DECL##*/} does not apply to ${BASE}"; exit 1; }
+done
 ( cd "${ROOT}" && tar -c src/machine include ) | tar -x -C "${X}/new"
 pp() { "${CC}" -std=c17 -E -P -I "$1/include" "$2" 2>/dev/null | grep -v '^[[:space:]]*$'; }
-echo "=== R0541 7.2 (a): the OFF preprocessed identity against ${BASE} plus R0549 declared hunk (${CC} $(${CC} -dumpfullversion 2>/dev/null)) ==="
+echo "=== R0541 7.2 (a): the OFF preprocessed identity against ${BASE} plus R0549's and R0551's declared hunks (${CC} $(${CC} -dumpfullversion 2>/dev/null)) ==="
 for f in "${X}"/new/src/machine/*.c; do
     b="${f##*/}"; N=$((N + 1))
     if [ -f "${X}/base/src/machine/${b}" ]; then

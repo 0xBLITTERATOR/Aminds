@@ -95,12 +95,15 @@ int main(void)
     HX_CHECK(am_machine_present_window(&M, 40u, 21u, 0u, 912u) == AM_ERROR_INVALID_ARGUMENT, "(b) am_machine_present_window is still refused after the stop");
     /* (c) the sentinel, the join, the copy, shutdown and init, a new schedule */
     {
-        uint64_t sentinel = 0x5E17E1D5E17E1D00ull, h0, h1;
-        M.denise.den_hist[0] = sentinel; M.denise.den_hist[5] = ~sentinel;
+        uint64_t sentinel = 0x5E17E1D5E17E1D00ull, nsentinel = ~0x5E17E1D5E17E1D00ull, s0 = 0u, s5 = 0u, h0, h1;
+        /* R0551 / ADR-0037 A1 (D7-A1): den_hist[6] is replaced in place by den_dl (the same 48 bytes at the same offset), so the two
+         * sentinels go into den_dl's first and last eight bytes - where den_hist[0] and den_hist[5] stood - by memcpy */
+        memcpy((unsigned char *)&M.denise.den_dl, &sentinel, 8u); memcpy((unsigned char *)&M.denise.den_dl + 40u, &nsentinel, 8u);
         h0 = hx_fnvb(HX_FNV, &M.denise, offsetof(am_denise_t, replayed_serial));
         rx_cores_stop(stdout);   /* the worker joined after the stop */
         h1 = hx_fnvb(HX_FNV, &M.denise, offsetof(am_denise_t, replayed_serial));
-        HX_CHECK(h0 == h1 && M.denise.den_hist[0] == sentinel && M.denise.den_hist[5] == ~sentinel,
+        memcpy(&s0, (unsigned char *)&M.denise.den_dl, 8u); memcpy(&s5, (unsigned char *)&M.denise.den_dl + 40u, 8u);
+        HX_CHECK(h0 == h1 && s0 == sentinel && s5 == nsentinel,
                  "(c) the worker, joined after the stop, never touched Denise's private image after the stop returned (the sentinel and the image's hash unchanged)");
         memcpy(&COPY, &M, sizeof M);
         HX_CHECK(memcmp(&COPY.denise, &M.denise, offsetof(am_denise_t, replayed_serial)) == 0, "(c) the whole am_machine_t copied after the stop (%zu bytes)", sizeof M);

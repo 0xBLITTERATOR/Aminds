@@ -422,9 +422,10 @@ fi
 
 # --- (5) every D1 field has its own reset line ------------------------
 missing=""
+# R0551 (ADR-0037 A1, D7-A1): den_dl, the pending-load state, joins the scalars - one assignment by name in the reset
 for field in bplcon1 bplcon2 den_sr_left den_out den_hold den_line_vpos \
              den_cur den_units den_done_vpos den_done_units \
-             den_defer_n den_defer_hpos0 den_defer_vpos den_defer_nload; do
+             den_defer_n den_defer_hpos0 den_defer_vpos den_defer_nload den_dl; do
     if ! printf '%s\n' "$reset_body" | grep -qE "chipset->$field[[:space:]]*="; then
         missing="$missing $field"
     fi
@@ -811,16 +812,23 @@ model16=$(printf '%s\n' "$engine" \
            skip && /^#endif/                 { skip = 0; next }
            !skip')
 bad16=""
-for field in den_sr den_sr_left den_out den_hist; do
+# R0551 (ADR-0037 Amendment A1, RATIFIED 2026-11-02; D7-A1; amended where it lives): the trigger QUEUES and the serializers load in
+# the step, so den_sr and den_sr_left are written only by den_shift_cck; den_hist is kept UNWRITTEN (R-DNHIST-REF: no writer outside
+# reset); den_dl, the pending-load state, is written through a local alias by den_load_words (the append) and den_shift_cck - the
+# functions that take its address. Was: den_sr/den_sr_left by den_load_words and den_shift_cck; den_out and den_hist by den_shift_cck.
+for field in den_sr den_sr_left den_out den_hist den_dl; do
     case "$field" in
         den_sr|den_hist) pat="chipset->$field\\[[^]]*\\][[:space:]]*=[^=]"
+                         ;;
+        den_dl)          pat="&chipset->den_dl([^.[a-zA-Z_]|\$)|chipset->den_dl(\\.[a-z_]+)?(\\[[^]]*\\])*[[:space:]]*(=|\\+=|-=|&=|\\|=)[^=]"
                          ;;
         *)               pat="chipset->$field[[:space:]]*=[^=]"
                          ;;
     esac
     case "$field" in
-        den_sr|den_sr_left) want="den_load_words den_shift_cck " ;;   # R0446 (ADR-0054 D3)
-        *)                  want="den_shift_cck " ;;
+        den_dl)  want="den_load_words den_shift_cck " ;;   # R0551 (ADR-0037 A1)
+        den_hist) want="" ;;                              # R0551: unwritten (R-DNHIST-REF)
+        *)       want="den_shift_cck " ;;                 # R0551: den_sr, den_sr_left, den_out
     esac
     fns=$(printf '%s\n' "$model16" \
           | awk -v f="$pat" '/^[a-zA-Z_].*\(/ { fn=$0 } $0 ~ f { print fn }' \
@@ -831,9 +839,9 @@ for field in den_sr den_sr_left den_out den_hist; do
     fi
 done
 if [ -z "$bad16" ]; then
-    echo "  [PASS] outside reset, den_sr and den_sr_left are written only by"
-    echo "         den_load_words (den_load's body since ADR-0054 D3) and"
-    echo "         den_shift_cck, and den_out and den_hist only by den_shift_cck"
+    echo "  [PASS] outside reset, den_sr, den_sr_left and den_out are written only by"
+    echo "         den_shift_cck, den_hist by nothing (R0551: unwritten, R-DNHIST-REF), and"
+    echo "         the pending-load state den_dl only by den_load_words and den_shift_cck"
     echo "         (ADR-0053 D1/D5). den_shift_cck runs ADR-0037 D3's steps 1-3 for"
     echo "         the four periods ABOVE the per-period loop, which is exact only"
     echo "         while the tail writes none of those fields - the load-bearing"

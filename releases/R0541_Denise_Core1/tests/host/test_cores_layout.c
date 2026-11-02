@@ -83,6 +83,10 @@ int main(void)
     memset(OWN, 0, sizeof OWN);
     mark(MOFF(drive), sizeof(am_drive_t), O_CORE0, "drive");
     mark(MOFF(denise), DOFF(cont_n) + DSZ(cont_n) - MOFF(denise), O_CORE1, "Denise's private image");
+    /* R0551 / ADR-0037 A1 (D7-A1; specs/scroll_delayed_load.md, mutant M-HIST): the pending-load state that replaced den_hist in place is
+     * written by core 1 on every replayed clock, so it is marked core 1's BY NAME - the range above covers it only while it stays inside
+     * the private image, and a den_dl declared in cell R, cell A or the ring would otherwise go unmarked (padding) and pass (2) */
+    mark(DOFF(den_dl), DSZ(den_dl), O_CORE1, "den_dl, the pending-load state (R0551)");
     mark(DOFF(replayed_serial), DSZ(replayed_serial), O_CORE1, "cell D replayed_serial");
     mark(DOFF(ring_w), DSZ(ring_w), O_CORE1, "cell D ring_w");
     mark(DOFF(ring_overflow), DSZ(ring_overflow), O_CORE1, "cell D ring_overflow");

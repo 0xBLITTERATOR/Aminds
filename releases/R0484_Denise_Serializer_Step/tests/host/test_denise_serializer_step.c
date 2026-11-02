@@ -22,6 +22,19 @@
  * reverted, results in the release document): skipping a plane whose
  * serializer is zero but whose history is not; dropping the dry-period mask;
  * reading den_out from bit 3 of the push instead of bit 0.
+ *
+ * R0551 / ADR-0037 Amendment A1 (RATIFIED 2026-11-02; his Q4 (a)): RE-DERIVED
+ * WHERE IT LIVES. The history is retired and the oracle is the
+ * specification's per-period model of the delayed load (den_shift_reference,
+ * see test_denise_hoists' header). The four families keep their purpose with
+ * the history replaced by the pending words: (A) every subset of zero planes
+ * with a random reachable queue; (B) a zero serializer with a word pending
+ * for its parity, and a live serializer with nothing pending; (C) the drain
+ * of two loaded planes over 40 clocks with a pending word that loads in the
+ * middle of it and every lores scroll the pairs name (the load at up to 36
+ * periods, and a missed word's extra word); (D) den_pf_quiet = 1 over live
+ * state. The state compared adds den_dl (count, ages, flags, words of the live
+ * entries, both bits-left counts) where den_hist was.
  */
 #define AM_DENISE_HOISTS_SELFTEST
 #include <stdio.h>
@@ -65,13 +78,27 @@ static am_chipset_t g_b;   /* den_shift_reference */
 
 static int state_equal(void)
 {
-    unsigned i;
+    unsigned i, j;
     if (g_a.den_sr_left != g_b.den_sr_left || g_a.den_out != g_b.den_out) {
         return 0;
     }
     for (i = 0u; i < 6u; i++) {
-        if (g_a.den_sr[i] != g_b.den_sr[i] || g_a.den_hist[i] != g_b.den_hist[i]) {
+        if (g_a.den_sr[i] != g_b.den_sr[i]) {
             return 0;
+        }
+    }
+    /* R0551 / ADR-0037 A1: den_hist retired; the pending-load state compared instead (live entries only) */
+    if (g_a.den_dl.n != g_b.den_dl.n || g_a.den_dl.left[0] != g_b.den_dl.left[0] || g_a.den_dl.left[1] != g_b.den_dl.left[1]) {
+        return 0;
+    }
+    for (j = 0u; j < g_a.den_dl.n; j++) {
+        if (g_a.den_dl.age[j] != g_b.den_dl.age[j] || g_a.den_dl.pend[j] != g_b.den_dl.pend[j]) {
+            return 0;
+        }
+        for (i = 0u; i < 6u; i++) {
+            if (g_a.den_dl.w[j][i] != g_b.den_dl.w[j][i]) {
+                return 0;
+            }
         }
     }
     return 1;
@@ -107,24 +134,33 @@ static int run_clocks(const char *family, unsigned clocks, unsigned hires,
     return 1;
 }
 
-/* Seed both machines identically: plane i gets (sr, hist) from `mode`:
- * 0 = both zero, 1 = random both, 2 = sr zero / hist random, 3 = sr random /
- * hist zero. */
-static void seed_planes(const unsigned mode[6], unsigned sl, unsigned pfq)
+/* Seed both machines identically. R0551 / ADR-0037 A1: plane i's serializer from `mode` - 0 = zero, 1 = random (2 and 3 named the
+ * history and are re-read: 2 = zero, 3 = random, the queue saying the rest); both parities' bits-left counts = sl; den_sr_left their
+ * larger; the queue: `nq` entries (0..3), ages non-increasing multiples of 4 from `age0` down, pending for `pend` (1..3), random words. */
+static void seed_planes(const unsigned mode[6], unsigned sl, unsigned pfq, unsigned nq, unsigned age0, unsigned pend)
 {
-    unsigned i;
+    unsigned i, j, age = age0;
+    am_den_dl_t dl;
+
     for (i = 0u; i < 6u; i++) {
         uint16_t sr = 0u;
-        uint64_t hist = 0u;
         if (mode[i] == 1u || mode[i] == 3u) { sr = (uint16_t)rnd64(); if (sr == 0u) sr = 0x8001u; }
-        if (mode[i] == 1u || mode[i] == 2u) { hist = rnd64(); if (hist == 0u) hist = 1u; }
         g_a.den_sr[i] = sr;     g_b.den_sr[i] = sr;
-        g_a.den_hist[i] = hist; g_b.den_hist[i] = hist;
     }
     {
         uint8_t out = (uint8_t)(rnd64() & 0x3Fu);
         g_a.den_out = out; g_b.den_out = out;
     }
+    memset(&dl, 0, sizeof dl);
+    dl.n = (uint8_t)nq;
+    for (j = 0u; j < nq; j++) {
+        for (i = 0u; i < 6u; i++) dl.w[j][i] = (uint16_t)rnd64();
+        dl.age[j] = (uint8_t)age;
+        dl.pend[j] = (uint8_t)pend;
+        age = (age >= 8u) ? age - 8u : 0u;
+    }
+    dl.left[0] = (uint8_t)sl; dl.left[1] = (uint8_t)sl;
+    g_a.den_dl = dl; g_b.den_dl = dl;
     g_a.den_sr_left = (uint8_t)sl; g_b.den_sr_left = (uint8_t)sl;
     g_a.den_pf_quiet = (uint8_t)pfq; g_b.den_pf_quiet = (uint8_t)pfq;
 }
@@ -143,7 +179,7 @@ static void family_a(void)
     for (sc = 0u; sc < 4u; sc++) {
         unsigned mode[6], i;
         for (i = 0u; i < 6u; i++) mode[i] = ((subset >> i) & 1u) ? 0u : 1u;
-        seed_planes(mode, sl, 0u);
+        seed_planes(mode, sl, 0u, (unsigned)(rnd64() % 4u), 4u * (unsigned)(rnd64() % 18u), 1u + (unsigned)(rnd64() % 3u));   /* R0551 */
         if (!run_clocks("A zero-subset", 3u, hires, bpu, scroll[sc][0], scroll[sc][1], subset)) return;
     }
 }
@@ -161,8 +197,10 @@ static void family_b(void)
     for (sl = 0u; sl <= 16u; sl++) {
         unsigned mode[6], i;
         for (i = 0u; i < 6u; i++) mode[i] = (which == 6u || which == i) ? half : 1u;
-        seed_planes(mode, sl, 0u);
-        if (!run_clocks(half == 2u ? "B sr0/hist live" : "B sr live/hist0", 4u, hires, 6u, 5u, 10u, which)) return;
+        /* R0551: half 2 = serializer zero with a word pending for both parities (age 4, loads within the 4 clocks at pf1h 5 / pf2h 10
+         * in hires, 16 and 26 periods), half 3 = serializer live with nothing pending */
+        if (half == 2u) seed_planes(mode, sl, 0u, 1u, 4u, 3u); else seed_planes(mode, sl, 0u, 0u, 0u, 0u);
+        if (!run_clocks(half == 2u ? "B sr0/word pending" : "B sr live/nothing pending", 4u, hires, 6u, 5u, 10u, which)) return;
     }
 }
 
@@ -181,7 +219,7 @@ static void family_c(void)
     for (sc = 0u; sc < 4u; sc++)
     for (seed = 0u; seed < 8u; seed++) {
         unsigned mode[6] = { 3u, 3u, 0u, 0u, 0u, 0u };
-        seed_planes(mode, 16u, 0u);
+        seed_planes(mode, 16u, 0u, 1u, 0u, 3u);   /* R0551: and one word pending from age 0, which loads during the drain */
         if (!run_clocks("C drain", 40u, hires, bpu, scroll[sc][0], scroll[sc][1], seed)) return;
     }
 }
@@ -195,7 +233,7 @@ static void family_d(void)
     for (hires = 0u; hires < 2u; hires++)
     for (seed = 0u; seed < 16u; seed++) {
         unsigned mode[6] = { 1u, 1u, 1u, 1u, 1u, 1u };
-        seed_planes(mode, 16u, 1u);
+        seed_planes(mode, 16u, 1u, 2u, 8u, 3u);   /* R0551: with words pending behind the guard too */
         if (!run_clocks("D quiet guard", 2u, hires, 6u, 4u, 4u, seed)) return;
     }
 }
@@ -214,8 +252,8 @@ int main(void)
 
     if (g_fail == 0) {
         printf("  [PASS] A: 64 zero-plane subsets x hires x sr_left 0..16 x BPU x 4 scroll pairs, 3 clocks each\n");
-        printf("  [PASS] B: serializer-zero/history-live and the converse, per plane and all six, every sr_left\n");
-        printf("  [PASS] C: two loaded planes drained over 40 clocks with the other four at zero, every BPU\n");
+        printf("  [PASS] B: serializer-zero with a word pending and serializer-live with nothing pending (R0551), per plane and all six, every sr_left\n");
+        printf("  [PASS] C: two loaded planes drained over 40 clocks with the other four at zero and a word loading mid-drain (R0551), every BPU\n");
         printf("  [PASS] D: den_pf_quiet = 1 over live state - no movement, bq zero\n");
         printf("  [PASS] %lu colour clocks compared, state and bq identical throughout\n", g_clocks);
         printf("RESULT: ALL CHECKS PASSED\n");

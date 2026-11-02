@@ -1,0 +1,78 @@
+test_scroll_delayed_load (R0551, ADR-0037 A1) - the FROZEN REFERENCE tree
+R3 - the specification's table (31 rows), exactly, and the embedded model on the same rows
+  [PASS] T-CONST d0: the embedded model draws the table's intervals
+  [PASS] T-CONST d0: the FROZEN REFERENCE tree draws the table's intervals (got [170,202))
+  [PASS] T-CONST d5: the embedded model draws the table's intervals
+  [PASS] T-CONST d5: the FROZEN REFERENCE tree draws the table's intervals (got [180,212))
+  [PASS] T-CONST d12: the embedded model draws the table's intervals
+  [PASS] T-CONST d12: the FROZEN REFERENCE tree draws the table's intervals (got [194,234) [242,250))
+  [PASS] T-CONST d15: the embedded model draws the table's intervals
+  [PASS] T-CONST d15: the FROZEN REFERENCE tree draws the table's intervals (got [200,240) [248,256) [272,280) [288,328))
+  [PASS] T-DASH: the embedded model draws the table's intervals
+  [FAIL] T-DASH: the FROZEN REFERENCE tree draws the table's intervals (got [170,180) [200,232))
+  [PASS] T-INC-BEFORE: the embedded model draws the table's intervals
+  [FAIL] T-INC-BEFORE: the FROZEN REFERENCE tree draws the table's intervals (got [170,276))
+  [PASS] T-INC-WINDOW: the embedded model draws the table's intervals
+  [FAIL] T-INC-WINDOW: the FROZEN REFERENCE tree draws the table's intervals (got [170,308))
+  [PASS] T-INC-AFTER: the embedded model draws the table's intervals
+  [FAIL] T-INC-AFTER: the FROZEN REFERENCE tree draws the table's intervals (got [170,308))
+  [PASS] T-DEC-EARLY: the embedded model draws the table's intervals
+  [PASS] T-DEC-EARLY: the FROZEN REFERENCE tree draws the table's intervals (got [180,210) [218,226) [242,250) [258,298))
+  [PASS] T-DEC-MISS (low edge): the embedded model draws the table's intervals
+  [FAIL] T-DEC-MISS (low edge): the FROZEN REFERENCE tree draws the table's intervals (got [180,210) [218,226) [242,250) [258,298))
+  [PASS] T-DEC-MISS (high edge): the embedded model draws the table's intervals
+  [FAIL] T-DEC-MISS (high edge): the FROZEN REFERENCE tree draws the table's intervals (got [180,212) [218,226) [242,250) [258,298))
+  [PASS] T-DEC-LATE: the embedded model draws the table's intervals
+  [FAIL] T-DEC-LATE: the FROZEN REFERENCE tree draws the table's intervals (got [180,216) [218,226) [242,250) [258,298))
+  [PASS] T-DEC-LAST: the embedded model draws the table's intervals
+  [FAIL] T-DEC-LAST: the FROZEN REFERENCE tree draws the table's intervals (got [180,210) [218,226))
+  [PASS] T-QUEUE-FOUR: the embedded model draws the table's intervals
+  [FAIL] T-QUEUE-FOUR: the FROZEN REFERENCE tree draws the table's intervals (got [180,210) [218,226) [242,250) [258,306) [314,322) [338,346) [354,362))
+  [PASS] T-OVERFLOW: the embedded model draws the table's intervals
+  [FAIL] T-OVERFLOW: the FROZEN REFERENCE tree draws the table's intervals (got [200,208) [212,214) [216,218) [220,222) [224,226) [228,230) [232,234) [236,238) [240,242))
+  [PASS] T-ODDEVEN: the embedded model draws the table's intervals
+  [FAIL] T-ODDEVEN: the FROZEN REFERENCE tree draws the table's intervals (got [170,266) | plane 2: [170,272))
+  [PASS] T-HIRES-INC: the embedded model draws the table's intervals
+  [FAIL] T-HIRES-INC: the FROZEN REFERENCE tree draws the table's intervals (got [170,172) [180,244))
+  [PASS] T-HIRES-CONST d3: the embedded model draws the table's intervals
+  [PASS] T-HIRES-CONST d3: the FROZEN REFERENCE tree draws the table's intervals (got [176,192))
+  [PASS] T-HIRES-MASK d8: the embedded model draws the table's intervals
+  [FAIL] T-HIRES-MASK d8: the FROZEN REFERENCE tree draws the table's intervals (got [186,202))
+  [PASS] T-MIDWORD: the embedded model draws the table's intervals
+  [PASS] T-MIDWORD: the FROZEN REFERENCE tree draws the table's intervals (got [170,184) [186,188) [190,192) [194,196) [198,200) [202,204) [206,208) [210,212))
+  [PASS] T-NOLOAD: the embedded model draws the table's intervals
+  [FAIL] T-NOLOAD: the FROZEN REFERENCE tree draws the table's intervals (got [170,180) [184,216))
+  [PASS] T-LOST: the embedded model draws the table's intervals
+  [FAIL] T-LOST: the FROZEN REFERENCE tree draws the table's intervals (got [176,194) [202,210))
+  [PASS] T-REMOVE: the embedded model draws the table's intervals
+  [FAIL] T-REMOVE: the FROZEN REFERENCE tree draws the table's intervals (got [176,186))
+  [PASS] T-STALE: the embedded model draws the table's intervals
+  [FAIL] T-STALE: the FROZEN REFERENCE tree draws the table's intervals (got [192,228))
+  [PASS] T-STALE-EDGE: the embedded model draws the table's intervals
+  [FAIL] T-STALE-EDGE: the FROZEN REFERENCE tree draws the table's intervals (got [176,232))
+  [PASS] T-DROP-TWO: the embedded model draws the table's intervals
+  [FAIL] T-DROP-TWO: the FROZEN REFERENCE tree draws the table's intervals (got [176,178) [186,194) [202,210))
+  [PASS] T-HSW-UP d0: the embedded model draws the table's intervals
+  [FAIL] T-HSW-UP d0: the FROZEN REFERENCE tree draws the table's intervals (got [170,172) [174,176) [178,180) [182,184) [186,187) [188,189) [190,191) [192,193))
+  [PASS] T-HSW-UP d5: the embedded model draws the table's intervals
+  [FAIL] T-HSW-UP d5: the FROZEN REFERENCE tree draws the table's intervals (got [180,182) [184,186) [188,190) [192,194) [196,197) [198,199) [200,201) [202,203))
+  [PASS] T-HSW-DOWN d0: the embedded model draws the table's intervals
+  [FAIL] T-HSW-DOWN d0: the FROZEN REFERENCE tree draws the table's intervals (got [170,171) [172,173) [174,175) [176,177) [178,179) [180,181) [182,183) [184,185))
+  [PASS] T-ACROSS-HPOS0: the embedded model draws the table's intervals
+  [PASS] T-ACROSS-HPOS0: the FROZEN REFERENCE tree draws the table's intervals (got (nothing) | line 2: [20,52))
+  [PASS] T-ACROSS-HPOS0 (inc): the embedded model draws the table's intervals
+  [PASS] T-ACROSS-HPOS0 (inc): the FROZEN REFERENCE tree draws the table's intervals (got (nothing) | line 2: [20,52))
+T-SWEEP - the line against the embedded model, period by period
+    general case 2 differs from the model (first period 194)
+    general case 3 differs from the model (first period 214)
+    general case 7 differs from the model (first period 204)
+  [FAIL] T-SWEEP general: 400 seeded cases (seed 551), the FROZEN REFERENCE tree equals the embedded model on every period (274 differ)
+    two writers case 1 differs from the model (first period 204)
+    two writers case 2 differs from the model (first period 188)
+    two writers case 3 differs from the model (first period 191)
+  [FAIL] T-SWEEP two writers: 400 seeded cases (seed 551), the FROZEN REFERENCE tree equals the embedded model on every period (330 differ)
+T-EQUIV - a constant delay shows today's picture
+  [PASS] T-EQUIV: 192 constant-delay runs (lores 0-15, hires 0-7, eight phases) place every pixel at pixel_period(k, d, hires) (0 differ)
+State tests (T-QUIET, T-ACROSS-HPOS0 state, T-RESET-MID, T-PIN-STATE)
+  [FAIL] the pending-load state (den_dl, AM_DEN_DL_DEPTH) is present in this tree - state not present
+66 check(s), 25 failure(s) - the FROZEN REFERENCE tree

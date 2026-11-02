@@ -369,17 +369,13 @@ static void code_word(uint16_t w[6], unsigned code)
  * ------------------------------------------------------------------ */
 static int oracle_pf_quiet(const am_chipset_t *c)
 {
-    unsigned i;
-
+    /* R0551 / ADR-0037 A1 (D7-A1): the history is retired (den_hist stays, unwritten, R-DNHIST-REF); the predicate's third term is now
+     * "no word pending" - den_dl.n == 0 - and the den_out term is no longer redundant (with no history, den_out can hold a word's last
+     * bit for the clock after its last shift). den_sr_left is the larger of the two parities' counts. */
     if (c->den_sr_left != 0u || c->den_out != 0u) {
         return 0;
     }
-    for (i = 0u; i < 6u; i++) {
-        if (c->den_hist[i] != 0u) {
-            return 0;
-        }
-    }
-    return 1;
+    return c->den_dl.n == 0u;
 }
 
 static int oracle_spr_quiet(const am_chipset_t *c)
@@ -2113,7 +2109,9 @@ static void test_group6_resume(void)
             break;
         }
     }
-    CHECK(lit && synced(&g_m)->den_sr_left > 0u,
+    /* R0551 / ADR-0037 A1 (D1-A1, D7-A1): the landing QUEUES the word and the serializer loads it 6 + 2*d periods later, so at the
+     * clock the flag goes down the witness of the landing is the pending entry, not den_sr_left (still 0 there); re-derived. */
+    CHECK(lit && synced(&g_m)->den_dl.n > 0u,
           "*** and the fetch engine's plane-1 landing WAKES IT: den_load's own first "
           "line clears den_pf_quiet, so both of its two callers clear it and a "
           "DMA-fed display is never gated. With the clear at the BPL1DAT register case "
@@ -2154,21 +2152,26 @@ static void test_group6_resume(void)
         CHECK(!pf_quiet(synced(&g_m)),
               "a CPU BPL1DAT write clears the flag at den_load, whatever BPU says - "
               "BPU is a DISPLAY decision and the serializers load either way");
-        /* sixteen lores pixels = eight colour clocks, then the history
-         * keeps the data alive for 64 more hires periods */
-        CHECK(drive_to(&g_m, 101u, 54u), "fourteen colour clocks pass");
-        short_ok = !pf_quiet(synced(&g_m));
+        /* R0551 / ADR-0037 A1 (D7-A1), re-derived where it lives: the history is retired, and the state that keeps the data alive
+         * while both serializers are dry is now the PENDING WORD - the CPU write at clock 40 is queued, ages through clock 41 and
+         * loads at age 6 (period 170, clock 42). One clock after the write the serializers are dry, den_out is 0, and the word is
+         * pending: dropping the "no word pending" term would gate here and the word would never load (R0551's T-QUIET pins the same
+         * hazard with a delay of 15, M-QUIET). The old instant (clock 54) now reads 1: the word has loaded and shifted out, and with
+         * no delay line nothing remains to show. */
+        CHECK(drive_to(&g_m, 101u, 41u), "one colour clock passes");
+        short_ok = !pf_quiet(synced(&g_m)) && synced(&g_m)->den_sr_left == 0u
+                   && synced(&g_m)->den_out == 0u && synced(&g_m)->den_dl.n == 1u;
         CHECK(short_ok,
-              "*** twenty hires periods after the serializers ran dry the flag is "
-              "STILL 0: den_sr_left is 0 and den_out is 0, but the six histories are "
-              "not, and the delay tap reads bit 6 + 2*d of them. Dropping the den_hist "
-              "term would gate here and freeze the very bits a BPU raise is about to "
-              "display");
-        CHECK(drive_to(&g_m, 101u, 105u), "and fifty more colour clocks pass");
+              "*** one colour clock after the write the flag is STILL 0: den_sr_left "
+              "is 0 and den_out is 0, but a word is pending and loads at age 6. "
+              "Dropping the pending term would gate here and lose the word a BPU raise "
+              "is about to display");
+        CHECK(drive_to(&g_m, 101u, 105u), "and sixty-four more colour clocks pass");
         long_ok = pf_quiet(synced(&g_m));
         CHECK(long_ok,
               "*** two hundred hires periods after the drain the flag is 1 again: the "
-              "histories are 64 bits wide, every one has shifted out, and the "
+              "word has loaded and shifted out and nothing is pending (R0551: was 'the "
+              "histories are 64 bits wide, every one has shifted out'), and the "
               "end-of-tick re-derivation put the flag back up on the very clock the "
               "predicate became true");
     }

@@ -1,0 +1,18 @@
+sota: fields machine 12800 Reference 12800 golden 12800; Reference==machine on 12800 of 12800 (END equal: True)
+   today (Gate 0 base Reference) == golden on 12800 of 12800 fields
+   new Reference vs golden (today): frame hash differs on 0 fields, audio 0, other columns 0; first [] last []; 0 stretches
+   END golden: END fields 12800 total a24f1cbf52f4a301
+   END new:    END fields 12800 total a24f1cbf52f4a301
+capri: fields machine 12000 Reference 12000 golden 12000; Reference==machine on 12000 of 12000 (END equal: True)
+   today (Gate 0 base Reference) == golden on 12000 of 12000 fields
+   new Reference vs golden (today): frame hash differs on 804 fields, audio 0, other columns 0; first [3673] last [4689]; 16 stretches
+   END golden: END fields 12000 total 15b04598f6018151
+   END new:    END fields 12000 total 26f31b66fe4dd40a
+wb: fields machine 6000 Reference 6000 golden 6000; Reference==machine on 6000 of 6000 (END equal: True)
+   today (Gate 0 base Reference) == golden on 6000 of 6000 fields
+   new Reference vs golden (today): frame hash differs on 0 fields, audio 0, other columns 0; first [] last []; 0 stretches
+   END golden: END fields 6000 total e1ce9bfd845c532c
+   END new:    END fields 6000 total e1ce9bfd845c532c
+sota: Gate 1 scratch instrument == Gate 3 machine on 12801 of 12801 F/END lines
+capri: Gate 1 scratch instrument == Gate 3 machine on 12001 of 12001 F/END lines
+wb: Gate 1 scratch instrument == Gate 3 machine on 6001 of 6001 F/END lines

@@ -2526,6 +2526,17 @@ add_executable(test_idle_claim_ref ${R0549_TESTS}/test_idle_claim.c)
 target_compile_definitions(test_idle_claim_ref PRIVATE R0549_TREE_REFERENCE)
 target_link_libraries(test_idle_claim_ref PRIVATE aminds_reference)
 
+# R0551 (ADR-0037 Amendment A1, RATIFIED 2026-11-02; specs/scroll_delayed_load.md section 2) - BPLCON1's scroll is a delayed load: a word
+# loads 6 + 2*d periods after its landing, a delay change moves pending loads and never a pixel shown. test_scroll_delayed_load is ONE
+# SOURCE BUILT TWICE like R0549's: against aminds_machine and, as *_ref, against aminds_reference. The mutants
+# (mutate_scroll_delayed_load.sh) and the title regeneration are Gate 3/4 runs outside ctest, in this release's own tests/host/.
+set(R0551_TESTS ${CMAKE_SOURCE_DIR}/releases/R0551_Scroll_Delayed_Load/tests/host)
+add_executable(test_scroll_delayed_load ${R0551_TESTS}/test_scroll_delayed_load.c)
+target_link_libraries(test_scroll_delayed_load PRIVATE aminds_machine)
+add_executable(test_scroll_delayed_load_ref ${R0551_TESTS}/test_scroll_delayed_load.c)
+target_compile_definitions(test_scroll_delayed_load_ref PRIVATE R0551_TREE_REFERENCE)
+target_link_libraries(test_scroll_delayed_load_ref PRIVATE aminds_reference)
+
 # R0528 (ADR-0072) - presentation leaves the bus's clock: the sinks run from a caller-owned log at the step boundary. test_present_unit is
 # T-FULL (a 585-line step on the 512-row log, a driver that never drains, the branch D4 calls unreachable, the slot discipline), T-SINKRESET
 # (every machine entry refuses from inside each callback and changes nothing) and T-NOLOG (a machine without a log delivers in the clock as
@@ -3623,6 +3634,8 @@ add_test(NAME blitter COMMAND test_blitter)
 add_test(NAME blitter_nasty_unit COMMAND test_blitter_nasty_unit)
 add_test(NAME idle_claim COMMAND test_idle_claim)
 add_test(NAME idle_claim_ref COMMAND test_idle_claim_ref)
+add_test(NAME scroll_delayed_load COMMAND test_scroll_delayed_load)
+add_test(NAME scroll_delayed_load_ref COMMAND test_scroll_delayed_load_ref)
 add_test(NAME blitter_line_usec COMMAND test_blitter_line_usec)
 add_test(NAME copper_skip_instant COMMAND test_copper_skip_instant)
 add_test(NAME refexport COMMAND test_refexport)
@@ -4354,6 +4367,10 @@ add_custom_target(verify
     COMMAND $<TARGET_FILE:test_idle_claim>
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0549 idle claim - the same rule in the Frozen Reference tree..."
     COMMAND $<TARGET_FILE:test_idle_claim_ref>
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0551 scroll delayed load - BPLCON1's scroll as a delayed load, ADR-0037 A1, in the machine tree..."
+    COMMAND $<TARGET_FILE:test_scroll_delayed_load>
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0551 scroll delayed load - the same rule in the Frozen Reference tree..."
+    COMMAND $<TARGET_FILE:test_scroll_delayed_load_ref>
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0504 blitter LINE D write - USEC enables the write, USED does not..."
     COMMAND $<TARGET_FILE:test_blitter_line_usec>
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0505 Copper SKIP instant - the comparison three cycles after IR2..."
@@ -4419,6 +4436,8 @@ add_custom_target(verify
     COMMAND bash ${R0531_TESTS}/check_reference_correction_r0531.sh
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0549 T-REFGUARD - check_reference_frozen.sh passes on the tree with three patches and fails on each tampered copy of the third, ADR-0036 Amendment A3..."
     COMMAND bash ${R0549_TESTS}/check_reference_correction_r0549.sh
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0551 T-REFGUARD - check_reference_frozen.sh passes on the tree with four patches and fails on each tampered copy of the fourth, ADR-0037 Amendment A1..."
+    COMMAND bash ${R0551_TESTS}/check_reference_correction_r0551.sh
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0528 T-FULL, T-SINKRESET, T-NOLOG - the presentation log: a 585-line step on the 512-row log drains inline and loses nothing, the branch D4 calls unreachable raises the capacity flag, the slot discipline, every machine entry refuses from inside each callback and changes nothing, a machine without a log delivers in the clock, ADR-0072..."
     COMMAND $<TARGET_FILE:test_present_unit>
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0532 T-WIN - the presentation log copy range: the setter and its refusals, the windowed copy of the producer on a hand-built bus, the rows of a real machine against the unwindowed machine, the defaults, ADR-0072 Amendment A1..."
@@ -4772,7 +4791,7 @@ add_custom_target(verify
             test_audio_output
             test_disk_dma test_disk_fifo test_disk_fifo_full test_disk_sense
             test_disk_drive
-            test_blitter test_blitter_nasty_unit test_idle_claim test_idle_claim_ref test_blitter_line_usec test_copper_skip_instant test_refexport test_oracle_frames test_oracle_audio test_oracle_progress test_audio_output_filter test_blitter_line_kickstart
+            test_blitter test_blitter_nasty_unit test_idle_claim test_idle_claim_ref test_scroll_delayed_load test_scroll_delayed_load_ref test_blitter_line_usec test_copper_skip_instant test_refexport test_oracle_frames test_oracle_audio test_oracle_progress test_audio_output_filter test_blitter_line_kickstart
             test_denise_playfield test_denise_sprites
             test_denise_collisions test_denise_quiescence
             test_interlace_timing

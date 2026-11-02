@@ -34,6 +34,24 @@ _Static_assert((AM_DEN_RING & (AM_DEN_RING - 1u)) == 0u, "the free-running ring 
 _Static_assert(AM_DEN_RING >= AM_DEN_POOL + 1u, "R0541 (ADR-0080 D4.6): the ring holds N + 1 rows, N the record pool (the ring bound's general proof)");
 #endif
 
+/* R0551 (ADR-0037 Amendment A1, RATIFIED by Francesco 2026-11-02, "R0551: «R0551 A1: D1 a, D2 a, D3 a; sì"): BPLCON1's scroll is a DELAYED
+ * LOAD. A BPL1DAT landing queues a pending word; it is loaded into the serializers of plane parity P when its age, in hires periods from
+ * the landing, equals 6 + 2*d_P modulo a whole word (C-DN10 as rewritten, C-DN11). The state replaces den_hist[6] IN PLACE (layout (a),
+ * D7-A1): 48 bytes for 48 bytes, so no size and no later offset moves (sizeof(am_denise_t) 15,744 OFF / 1,892,992 ON, measured). */
+#define AM_DEN_DL_DEPTH  3u   /* C-DN11: at most three words wait; a fourth landing discards the oldest (an invention, declared; D2-A1) */
+#define AM_DEN_DL_OFFSET 6u   /* C-DN10 as rewritten: F-DN7's 1.5-colour-clock latency, the load's offset from the landing (D1-A1, D5-A1) */
+#define AM_DEN_DL_STALE  68u  /* C-DN11: an entry is dropped at the end of the period in which its age is 68 = T_max (6 + 2*15) + W (32),
+                               * the latest lores load of a word that missed its load point once (an invention, declared; D2-A1) */
+typedef struct am_den_dl {
+    uint16_t w[AM_DEN_DL_DEPTH][6];   /* the pending words, OLDEST FIRST: the six planes' words of one landing, plane 1 at index 0 */
+    uint8_t  age[AM_DEN_DL_DEPTH];    /* hires periods since the landing (0 in the landing's first period); at most 68 when stored */
+    uint8_t  pend[AM_DEN_DL_DEPTH];   /* bit P set = still pending for parity P (P 0: planes 1, 3, 5, PF1H; P 1: planes 2, 4, 6, PF2H) */
+    uint8_t  n;                       /* entries queued, 0..AM_DEN_DL_DEPTH */
+    uint8_t  left[2];                 /* bits left in parity P's serializers, 16 at that parity's load, 0 = dry (C-DN5) */
+    uint8_t  pad[3];                  /* to den_hist's 48 bytes, so nothing after it moves; always 0 */
+} am_den_dl_t;
+_Static_assert(sizeof(am_den_dl_t) == 48u, "R0551 (ADR-0037 D7-A1, layout (a)): the pending-load state takes den_hist[6]'s 48 bytes exactly");
+
 enum { AM_DEN_PHASE_ENGINE = 0u, AM_DEN_PHASE_TICK = 1u, AM_DEN_PHASE_CPU = 2u };
 enum { AM_DEN_KIND_REG = 0u, AM_DEN_KIND_LANDING = 1u, AM_DEN_KIND_RESET_INSTR = 2u, AM_DEN_KIND_RESET_MACHINE = 3u };
 
@@ -107,7 +125,7 @@ typedef struct am_denise {
     uint16_t spr_pos[8], spr_ctl[8], spr_data[8], spr_datb[8];
     uint8_t  spr_armed[8];
     /* --- own state, the Reference's fields by name --- */
-    uint64_t den_hist[6];
+    am_den_dl_t den_dl;          /* R0551 (ADR-0037 A1, D7-A1): replaces den_hist[6] in place; the Reference keeps den_hist unwritten (R-DNHIST-REF) */
     uint8_t  clx_cpf_lut[64];
     uint8_t  clx_sp_lut[256];
     uint16_t den_sr[6];
@@ -163,7 +181,7 @@ typedef struct am_denise {
     uint16_t spr_pos[8], spr_ctl[8], spr_data[8], spr_datb[8];
     uint8_t  spr_armed[8];
     /* --- own state, the Reference's fields by name --- */
-    uint64_t den_hist[6];
+    am_den_dl_t den_dl;          /* R0551 (ADR-0037 A1, D7-A1): replaces den_hist[6] in place; the Reference keeps den_hist unwritten (R-DNHIST-REF) */
     uint8_t  clx_cpf_lut[64];
     uint8_t  clx_sp_lut[256];
     uint16_t den_sr[6];
