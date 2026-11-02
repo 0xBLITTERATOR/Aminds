@@ -40,6 +40,8 @@
   conclusion is that the headroom is structural (S2, deferred per-line
   Denise), and this ADR neither pre-empts nor depends on that.
 
+> **Annotation, 2026-11-02 (ADR-0037 Amendment A1, R0551, RATIFIED 2026-11-02; in place, this ADR is not rewritten).** D1's batched serialiser/history shift is re-derived: the history is retired (ADR-0037 D7-A1) and `den_shift_cck` computes the delayed load for the colour clock's four periods at once, the load split at its own period; D3's preserved reference (`den_shift_reference`) is replaced in both trees by the specification's per-period model of R0551 (`specs/scroll_delayed_load.md` R1-R2), and `test_denise_hoists` / `test_denise_serializer_step` compare with it where they live (his Q4 (a)). D2 (the colour-path decode) is untouched.
+
 ## Context
 
 RTF-3's operational criterion is busy + output ≥ **1.15×** — Francesco's

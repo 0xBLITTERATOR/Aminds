@@ -65,6 +65,8 @@
   `releases/R0439_Denise_Out_Of_Window_Fast_Path/docs/adr_history.md`;
   the ratified text below is D1–D5 exactly as R0433 froze them.
 
+> **Annotation, 2026-11-02 (ADR-0037 Amendment A1, R0551, RATIFIED 2026-11-02; in place).** D1's predicate loses its history term with the history (ADR-0037 D7-A1): `den_pf_quiet` is 1 exactly when no word is pending, `den_sr_left` is 0 (both parities dry; it is written as the larger of the two counts) and `den_out` is 0. D2's single clearing site (`den_load_words`) and D3's skip are unchanged; a pending entry keeps the flag 0, so the quiet run of ADR-0054 D2 is never taken across one.
+
 ## Context
 
 `den_tick` runs four hires periods every colour clock regardless of
