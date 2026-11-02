@@ -1,0 +1,6 @@
+# R0551 board images from a55163eb84af19ad00dd3c3369f57f5f4df8f52d (build_r0551_images.sh): arm dir name "disk" kernel8-bytes kernel8-sha256 elf-bytes elf-sha256
+F build-r0551-f-sota r0551-bench-f "State of the Art (Spaceballs).adf" 937220 b13080cadb77ac9cb9a9facc0a8d707f1e8d0eb5cc33d6cb010a62f085c39d25 1080552 558c57fff0703d09705a6354c5854af3fdeb29dfa56b2b2dda63bd8e4044572e
+F build-r0551-f-capricorn r0551-bench-f "Capricorn One (Cydonia).adf" 937204 5eb7e9d4acac558887b85c1289cf9adb36afb988346d21aab4c6a84bcc44c06d 1080536 84e68201ebe215f08dc1e09fcb8894d22a95448123fdc6ee56e19db40f95709d
+F build-r0551-f-wb13 r0551-bench-f "Wb13_1.adf" 937172 ae8497bc6bdebbad35b1569d9e1a04e06d432581b217ce6b279ca048eb08541d 1080504 66db54f7786712dd1d92cb1fe5826f6279548de1fedae8439ac482ca212857b6
+H build-r0551-h-capricorn r0551-bench-h "Capricorn One (Cydonia).adf" 946040 652585a9fd2d82fdddd9e01514c376de225c18022a9e3c9b0cae3f5a24b757e9 1089760 2a182ed7004e87bd31fe4d32d1a5578e51eed88812584d2cf032cbdbf985a6eb
+H build-r0551-h-wb13 r0551-bench-h "Wb13_1.adf" 946008 60bbff322ea25437384ccbe682d3dd7b14a57f1fda4e077d631e87d68282694e 1089728 b8f50a619549bdf1ef9c3e2ac4fab43c7f2e0153b79c714c89185fcadc1c9d46
