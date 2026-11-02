@@ -4696,11 +4696,11 @@ add_custom_target(verify
     COMMAND bash ${R0550_TESTS}/run_init_tests.sh
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0550 the replicas - the shipped sink and the two measurement replicas present the same rectangle, byte for byte, ADR-0058 A3.D4..."
     COMMAND bash ${R0550_TESTS}/run_replica_test.sh
-    COMMAND ${CMAKE_COMMAND} -E echo "Running R0550 the frame hash is taken before the crop - the board Oracle's compared quantity does not depend on the rectangle..."
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0550 the frame hash is taken before the crop - the compared quantity of the board Oracle does not depend on the rectangle..."
     COMMAND bash ${R0550_TESTS}/run_hash_test.sh
-    COMMAND ${CMAKE_COMMAND} -E echo "Running R0550 the copy range - the log refuses 242 + 672, accepts 242 + 670, and the chains over the sink's window are equal on the three titles..."
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0550 the copy range - the log refuses 242 + 672, accepts 242 + 670, and the chains over the window of the sink are equal on the three titles..."
     COMMAND bash ${R0550_TESTS}/run_copy_range.sh $<TARGET_FILE:aminds_machine>
-    COMMAND ${CMAKE_COMMAND} -E echo "Running R0550 the boot line on the old grammar checkers, the real function's lines in a real capture..."
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0550 the boot line on the old grammar checkers, the lines of the real function in a real capture..."
     COMMAND bash ${R0550_TESTS}/run_grammar_check.sh
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0550 structure checks P1-P11 and their selftest..."
     COMMAND bash ${R0550_TESTS}/check_presented_area.sh
