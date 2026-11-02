@@ -100,16 +100,16 @@ both() {      # <tree root> <edit-args...>: the same edit in the machine's Denis
 }
 
 # --- the patterns (the shipped text, exactly) ---
-DEPTH_IF='    if (dl->n == AM_DEN_DL_DEPTH) {
+DEPTH_IF='    if (@den_dl.n == AM_DEN_DL_DEPTH) {
         for (j = 1u;'
 HMASK='                if (hires) {
                     d &= 7u;                                  /* C-DN12 (D2 a): in hires only bits 2-0 act */
                 }'
 LOADCOND='                            && a >= T && ((a - T) & (W - 1u)) == 0u) {'
-AGEQ0='                    unsigned a = (unsigned)dl->age[j] + q0[P];
+AGEQ0='                    unsigned a = (unsigned)@den_dl.age[j] + q0[P];
 '
 DROPLOOP='                    for (j = 0u; j <= load[P]; j++) {         /* the loader and every older entry: no longer pending for P */
-                        dl->pend[j] = (uint8_t)(dl->pend[j] & (uint8_t)~(1u << P));'
+                        @den_dl.pend[j] = (uint8_t)(@den_dl.pend[j] & (uint8_t)~(1u << P));'
 BQOUT='    bq[0] = (uint8_t)(lanes & 0xFFu);
     bq[1] = (uint8_t)((lanes >> 8) & 0xFFu);'
 
@@ -137,13 +137,13 @@ m1b() { both "$1" h '#define AM_DEN_DL_OFFSET 6u' '#define AM_DEN_DL_OFFSET 0u' 
         both "$1" c "$BQOUT" "    { uint32_t m1_cur = lanes; lanes = (m1_p2 >> 16) | (m1_p1 << 16); m1_p2 = m1_p1; m1_p1 = m1_cur; }
 $BQOUT"; }
 m2c() { both "$1" c "$LOADCOND" '                            && a >= T) { (void)W;'; }
-m3()  { both "$1" c "$DEPTH_IF" '    if (dl->n == 1u) {
+m3()  { both "$1" c "$DEPTH_IF" '    if (@den_dl.n == 1u) {
         for (j = 1u;'; }
 m4()  { both "$1" c 'unsigned d = (P == 0u) ? (unsigned)pf1h : (unsigned)pf2h;' 'unsigned d = (unsigned)pf1h + 0u * (unsigned)pf2h;'; }
 m5()  { both "$1" c "$HMASK" ''; }
-m6()  { both "$1" c "$AGEQ0" "$AGEQ0                    if (((dl->pend[j] >> P) & 1u) != 0u && a > T && ((a - T) & (W - 1u)) != 0u) { dl->pend[j] = (uint8_t)(dl->pend[j] & (uint8_t)~(1u << P)); }
+m6()  { both "$1" c "$AGEQ0" "$AGEQ0                    if (((@den_dl.pend[j] >> P) & 1u) != 0u && a > T && ((a - T) & (W - 1u)) != 0u) { @den_dl.pend[j] = (uint8_t)(@den_dl.pend[j] & (uint8_t)~(1u << P)); }
 "; }
-m8()  { both "$1" c "$DEPTH_IF" '    if (dl->n == AM_DEN_DL_DEPTH) {
+m8()  { both "$1" c "$DEPTH_IF" '    if (@den_dl.n == AM_DEN_DL_DEPTH) {
         return;
         for (j = 1u;'; }
 m9()  { both "$1" c "$HMASK" '                d &= 7u;'; }
@@ -219,9 +219,9 @@ m12()  { both "$1" h '#define AM_DEN_DL_STALE  68u' '#define AM_DEN_DL_STALE  12
 m12b() { both "$1" h '#define AM_DEN_DL_STALE  68u' '#define AM_DEN_DL_STALE  67u'; }
 m13()  { both "$1" c '                        load[P] = j;
 ' '                        load[P] = j;
-                        dl->pend[j] = (uint8_t)(dl->pend[j] & (uint8_t)~(1u << P));
+                        @den_dl.pend[j] = (uint8_t)(@den_dl.pend[j] & (uint8_t)~(1u << P));
 ' && both "$1" c 'for (j = 0u; j <= load[P]; j++) {         /* the loader and every older entry' 'for (j = load[P]; j <= load[P]; j++) {         /* the loader and every older entry'; }
-m14()  { both "$1" c 'for (j = 0u; j <= load[P]; j++) {         /* the loader and every older entry' 'for (j = 0u; j < load[P] && j < AM_DEN_DL_DEPTH; j++) { dl->pend[j] = 0u; }   /* MUTANT M14: an older entry loses BOTH parities */
+m14()  { both "$1" c 'for (j = 0u; j <= load[P]; j++) {         /* the loader and every older entry' 'for (j = 0u; j < load[P] && j < AM_DEN_DL_DEPTH; j++) { @den_dl.pend[j] = 0u; }   /* MUTANT M14: an older entry loses BOTH parities */
                     for (j = 0u; j <= load[P]; j++) {         /* the loader and every older entry'; }
 m14b() { both "$1" c 'for (j = 0u; j <= load[P]; j++) {         /* the loader and every older entry' 'for (j = (load[P] > 0u) ? load[P] - 1u : 0u; j <= load[P]; j++) {         /* the loader and every older entry'; }
 mquiet() { both "$1" c '

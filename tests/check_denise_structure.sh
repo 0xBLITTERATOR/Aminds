@@ -814,8 +814,8 @@ model16=$(printf '%s\n' "$engine" \
 bad16=""
 # R0551 (ADR-0037 Amendment A1, RATIFIED 2026-11-02; D7-A1; amended where it lives): the trigger QUEUES and the serializers load in
 # the step, so den_sr and den_sr_left are written only by den_shift_cck; den_hist is kept UNWRITTEN (R-DNHIST-REF: no writer outside
-# reset); den_dl, the pending-load state, is written through a local alias by den_load_words (the append) and den_shift_cck - the
-# functions that take its address. Was: den_sr/den_sr_left by den_load_words and den_shift_cck; den_out and den_hist by den_shift_cck.
+# reset); den_dl, the pending-load state, is written member by member (a function taking its address would count too) by
+# den_load_words (the append) and den_shift_cck. Was: den_sr/den_sr_left by den_load_words and den_shift_cck; den_out and den_hist by den_shift_cck.
 for field in den_sr den_sr_left den_out den_hist den_dl; do
     case "$field" in
         den_sr|den_hist) pat="chipset->$field\\[[^]]*\\][[:space:]]*=[^=]"

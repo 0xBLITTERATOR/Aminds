@@ -7706,7 +7706,6 @@ static void den_load_words(am_chipset_t *chipset, const uint16_t *words)
      * the moment this function returns". The clear, its placement and
      * the two callers are unchanged.
      */
-    am_den_dl_t *dl = &chipset->den_dl;
     unsigned j;
 
     chipset->den_pf_quiet = 0u;
@@ -7724,22 +7723,22 @@ static void den_load_words(am_chipset_t *chipset, const uint16_t *words)
      * colour clocks, a Copper MOVE 4, hires DMA 4), so three entries
      * hold any single writer (D2-A1) and only two writers reach this.
      */
-    if (dl->n == AM_DEN_DL_DEPTH) {
+    if (chipset->den_dl.n == AM_DEN_DL_DEPTH) {
         for (j = 1u; j < AM_DEN_DL_DEPTH; j++) {
             for (i = 0u; i < 6u; i++) {
-                dl->w[j - 1u][i] = dl->w[j][i];
+                chipset->den_dl.w[j - 1u][i] = chipset->den_dl.w[j][i];
             }
-            dl->age[j - 1u] = dl->age[j];
-            dl->pend[j - 1u] = dl->pend[j];
+            chipset->den_dl.age[j - 1u] = chipset->den_dl.age[j];
+            chipset->den_dl.pend[j - 1u] = chipset->den_dl.pend[j];
         }
-        dl->n--;
+        chipset->den_dl.n--;
     }
     for (i = 0u; i < 6u; i++) {
-        dl->w[dl->n][i] = words[i];
+        chipset->den_dl.w[chipset->den_dl.n][i] = words[i];
     }
-    dl->age[dl->n] = 0u;
-    dl->pend[dl->n] = 3u;           /* bit 0 parity 0 (planes 1, 3, 5), bit 1 parity 1 (planes 2, 4, 6) */
-    dl->n++;
+    chipset->den_dl.age[chipset->den_dl.n] = 0u;
+    chipset->den_dl.pend[chipset->den_dl.n] = 3u;           /* bit 0 parity 0 (planes 1, 3, 5), bit 1 parity 1 (planes 2, 4, 6) */
+    chipset->den_dl.n++;
 }
 
 static void den_load(am_chipset_t *chipset)
@@ -8912,8 +8911,7 @@ static void den_shift_cck(am_chipset_t *chipset, int hires, uint8_t bpu,
     uint32_t lanes = 0u;
 
     if (chipset->den_pf_quiet == 0u) {
-        am_den_dl_t *dl = &chipset->den_dl;
-        unsigned shown = (bpu == 7u) ? 0u : (unsigned)bpu;   /* BPU masking (C-DN3), unchanged */
+            unsigned shown = (bpu == 7u) ? 0u : (unsigned)bpu;   /* BPU masking (C-DN3), unchanged */
         unsigned W = hires ? 16u : 32u;                       /* periods per word (16 pixels) */
         unsigned load[2] = { AM_DEN_DL_DEPTH, AM_DEN_DL_DEPTH };   /* the entry loading for P, or none */
         unsigned q0[2] = { 0u, 0u };
@@ -8921,7 +8919,7 @@ static void den_shift_cck(am_chipset_t *chipset, int hires, uint8_t bpu,
         unsigned P, i, j, r;
 
         /* THE LOAD DECISIONS, one per parity (see the header for why one suffices) */
-        if (dl->n != 0u) {
+        if (chipset->den_dl.n != 0u) {
             for (P = 0u; P < 2u; P++) {
                 unsigned d = (P == 0u) ? (unsigned)pf1h : (unsigned)pf2h;
                 unsigned T;
@@ -8931,17 +8929,17 @@ static void den_shift_cck(am_chipset_t *chipset, int hires, uint8_t bpu,
                 }
                 T = AM_DEN_DL_OFFSET + 2u * d;
                 q0[P] = T & 3u;
-                for (j = 0u; j < (unsigned)dl->n; j++) {      /* oldest first; the youngest match wins */
-                    unsigned a = (unsigned)dl->age[j] + q0[P];
+                for (j = 0u; j < (unsigned)chipset->den_dl.n; j++) {      /* oldest first; the youngest match wins */
+                    unsigned a = (unsigned)chipset->den_dl.age[j] + q0[P];
 
-                    if (((dl->pend[j] >> P) & 1u) != 0u && a <= AM_DEN_DL_STALE
+                    if (((chipset->den_dl.pend[j] >> P) & 1u) != 0u && a <= AM_DEN_DL_STALE
                             && a >= T && ((a - T) & (W - 1u)) == 0u) {
                         load[P] = j;
                     }
                 }
                 if (load[P] != AM_DEN_DL_DEPTH) {
                     for (j = 0u; j <= load[P]; j++) {         /* the loader and every older entry: no longer pending for P */
-                        dl->pend[j] = (uint8_t)(dl->pend[j] & (uint8_t)~(1u << P));
+                        chipset->den_dl.pend[j] = (uint8_t)(chipset->den_dl.pend[j] & (uint8_t)~(1u << P));
                     }
                 }
             }
@@ -8949,7 +8947,7 @@ static void den_shift_cck(am_chipset_t *chipset, int hires, uint8_t bpu,
 
         /* STEP 1 - THE SERIALIZERS, per parity, for the four periods at once */
         for (P = 0u; P < 2u; P++) {
-            unsigned left = (unsigned)dl->left[P];
+            unsigned left = (unsigned)chipset->den_dl.left[P];
 
             if (load[P] == AM_DEN_DL_DEPTH) {
                 /* no load: R0484's arithmetic - k shifting periods, the earliest first */
@@ -8973,7 +8971,7 @@ static void den_shift_cck(am_chipset_t *chipset, int hires, uint8_t bpu,
                         lanes |= k_spread[push] << i;
                     }
                 }
-                dl->left[P] = (uint8_t)(left - k);
+                chipset->den_dl.left[P] = (uint8_t)(left - k);
             } else {
                 /* a load at period q0: the old serializer for the periods before it, the new word from it on */
                 unsigned s1 = (q0[P] == 0u) ? 0u : (hires ? 2u : 1u);         /* shifting periods before q0 */
@@ -8983,7 +8981,7 @@ static void den_shift_cck(am_chipset_t *chipset, int hires, uint8_t bpu,
 
                 for (i = P; i < 6u; i += 2u) {
                     uint16_t sr = chipset->den_sr[i];
-                    uint16_t w = dl->w[load[P]][i];
+                    uint16_t w = chipset->den_dl.w[load[P]][i];
                     unsigned push_old = hires ? ((unsigned)(sr >> 12) & 0xFu)
                                               : (unsigned)k_lores_push[(sr >> 14) & 3u];
                     unsigned push_new = hires ? ((unsigned)w >> (16u - s2))
@@ -8996,28 +8994,28 @@ static void den_shift_cck(am_chipset_t *chipset, int hires, uint8_t bpu,
                         lanes |= k_spread[push] << i;
                     }
                 }
-                dl->left[P] = (uint8_t)(16u - s2);
+                chipset->den_dl.left[P] = (uint8_t)(16u - s2);
             }
         }
         chipset->den_out = out;                                   /* the last period's latch */
-        chipset->den_sr_left = (dl->left[0] > dl->left[1]) ? dl->left[0] : dl->left[1];
+        chipset->den_sr_left = (chipset->den_dl.left[0] > chipset->den_dl.left[1]) ? chipset->den_dl.left[0] : chipset->den_dl.left[1];
 
         /* THE AGES, and the removals: nothing pending, or dropped at the end of the period of age 68 */
-        for (j = 0u, r = 0u; j < (unsigned)dl->n; j++) {
-            unsigned a = (unsigned)dl->age[j] + 4u;
+        for (j = 0u, r = 0u; j < (unsigned)chipset->den_dl.n; j++) {
+            unsigned a = (unsigned)chipset->den_dl.age[j] + 4u;
 
-            if (dl->pend[j] != 0u && a <= AM_DEN_DL_STALE) {
+            if (chipset->den_dl.pend[j] != 0u && a <= AM_DEN_DL_STALE) {
                 if (r != j) {
                     for (i = 0u; i < 6u; i++) {
-                        dl->w[r][i] = dl->w[j][i];
+                        chipset->den_dl.w[r][i] = chipset->den_dl.w[j][i];
                     }
-                    dl->pend[r] = dl->pend[j];
+                    chipset->den_dl.pend[r] = chipset->den_dl.pend[j];
                 }
-                dl->age[r] = (uint8_t)a;
+                chipset->den_dl.age[r] = (uint8_t)a;
                 r++;
             }
         }
-        dl->n = (uint8_t)r;
+        chipset->den_dl.n = (uint8_t)r;
     }
     bq[0] = (uint8_t)(lanes & 0xFFu);
     bq[1] = (uint8_t)((lanes >> 8) & 0xFFu);
@@ -9045,7 +9043,6 @@ static void den_shift_cck(am_chipset_t *chipset, int hires, uint8_t bpu,
 static void den_shift_reference(am_chipset_t *chipset, int hires, uint8_t bpu,
                                 uint8_t pf1h, uint8_t pf2h, uint8_t ref_bq[4])
 {
-    am_den_dl_t *dl = &chipset->den_dl;
     unsigned q;
 
     for (q = 0u; q < 4u; q++) {
@@ -9063,19 +9060,19 @@ static void den_shift_reference(am_chipset_t *chipset, int hires, uint8_t bpu,
                     d &= 7u;
                 }
                 T = AM_DEN_DL_OFFSET + 2u * d;
-                for (j = 0u; j < (unsigned)dl->n; j++) {
-                    unsigned a = (unsigned)dl->age[j];
+                for (j = 0u; j < (unsigned)chipset->den_dl.n; j++) {
+                    unsigned a = (unsigned)chipset->den_dl.age[j];
 
-                    if (((dl->pend[j] >> P) & 1u) != 0u && a >= T && ((a - T) % W) == 0u) {
+                    if (((chipset->den_dl.pend[j] >> P) & 1u) != 0u && a >= T && ((a - T) % W) == 0u) {
                         unsigned o;
 
                         for (i = P; i < 6u; i += 2u) {
-                            chipset->den_sr[i] = dl->w[j][i];
+                            chipset->den_sr[i] = chipset->den_dl.w[j][i];
                         }
-                        dl->left[P] = 16u;
-                        dl->pend[j] = (uint8_t)(dl->pend[j] & (uint8_t)~(1u << P));
+                        chipset->den_dl.left[P] = 16u;
+                        chipset->den_dl.pend[j] = (uint8_t)(chipset->den_dl.pend[j] & (uint8_t)~(1u << P));
                         for (o = 0u; o < j; o++) {
-                            dl->pend[o] = (uint8_t)(dl->pend[o] & (uint8_t)~(1u << P));
+                            chipset->den_dl.pend[o] = (uint8_t)(chipset->den_dl.pend[o] & (uint8_t)~(1u << P));
                         }
                     }
                 }
@@ -9085,14 +9082,14 @@ static void den_shift_reference(am_chipset_t *chipset, int hires, uint8_t bpu,
 
                 for (i = 0u; i < 6u; i++) {
                     P = i & 1u;
-                    if (dl->left[P] > 0u) {
+                    if (chipset->den_dl.left[P] > 0u) {
                         out = (uint8_t)(out | (uint8_t)(((chipset->den_sr[i] >> 15) & 1u) << i));
                         chipset->den_sr[i] = (uint16_t)(chipset->den_sr[i] << 1);
                     }
                 }
                 for (P = 0u; P < 2u; P++) {
-                    if (dl->left[P] > 0u) {
-                        dl->left[P]--;
+                    if (chipset->den_dl.left[P] > 0u) {
+                        chipset->den_dl.left[P]--;
                     }
                 }
                 chipset->den_out = out;
@@ -9105,22 +9102,22 @@ static void den_shift_reference(am_chipset_t *chipset, int hires, uint8_t bpu,
             {
                 unsigned r = 0u;
 
-                for (j = 0u; j < (unsigned)dl->n; j++) {
-                    dl->age[j]++;
-                    if (dl->pend[j] != 0u && dl->age[j] <= AM_DEN_DL_STALE) {
+                for (j = 0u; j < (unsigned)chipset->den_dl.n; j++) {
+                    chipset->den_dl.age[j]++;
+                    if (chipset->den_dl.pend[j] != 0u && chipset->den_dl.age[j] <= AM_DEN_DL_STALE) {
                         if (r != j) {
                             for (i = 0u; i < 6u; i++) {
-                                dl->w[r][i] = dl->w[j][i];
+                                chipset->den_dl.w[r][i] = chipset->den_dl.w[j][i];
                             }
-                            dl->age[r] = dl->age[j];
-                            dl->pend[r] = dl->pend[j];
+                            chipset->den_dl.age[r] = chipset->den_dl.age[j];
+                            chipset->den_dl.pend[r] = chipset->den_dl.pend[j];
                         }
                         r++;
                     }
                 }
-                dl->n = (uint8_t)r;
+                chipset->den_dl.n = (uint8_t)r;
             }
-            chipset->den_sr_left = (dl->left[0] > dl->left[1]) ? dl->left[0] : dl->left[1];
+            chipset->den_sr_left = (chipset->den_dl.left[0] > chipset->den_dl.left[1]) ? chipset->den_dl.left[0] : chipset->den_dl.left[1];
         }
         ref_bq[q] = b;
     }
