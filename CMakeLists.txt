@@ -4367,7 +4367,7 @@ add_custom_target(verify
     COMMAND $<TARGET_FILE:test_idle_claim>
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0549 idle claim - the same rule in the Frozen Reference tree..."
     COMMAND $<TARGET_FILE:test_idle_claim_ref>
-    COMMAND ${CMAKE_COMMAND} -E echo "Running R0551 scroll delayed load - BPLCON1's scroll as a delayed load, ADR-0037 A1, in the machine tree..."
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0551 scroll delayed load - the scroll of BPLCON1 as a delayed load, ADR-0037 A1, in the machine tree..."
     COMMAND $<TARGET_FILE:test_scroll_delayed_load>
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0551 scroll delayed load - the same rule in the Frozen Reference tree..."
     COMMAND $<TARGET_FILE:test_scroll_delayed_load_ref>
