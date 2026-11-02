@@ -76,8 +76,10 @@ the first `cmake --build build-verify -j3 --target verify` stopped at the first 
 one, continuing past a failure (`runrest.sh`): **one** more failure, `R0543 mutate_default_flip.sh` (its scratch copy lacked R0550's declared directory), fixed in `53d0b2de` and re-run: **76 mutants, 76 killed**. Everything else passed, including
 every R0550 command (T-GEOM..T-BOOT, T-INIT, T-REPLICA, T-HASH, T-COPY, T-GRAM, P1-P11 and the selftest, MA1-MA23), `check_display_window_spelling.sh`, `check_component_observation.sh`, R0488's, R0461's and R0546's tests, `check_flip_mbox.sh`,
 `check_board_hash.sh`, `check_interlace_gating.sh`, R0542's `mutate_bf.sh`, R0546's interlace-gating mutants.
-**T-WAKE-LAT** (`test_cores_wake_lat`, p90 threshold 550 ns) returned 0 in the run with another agent on the host; its reading: WAKE_PLACEHOLDER.
-FINAL_VERIFY_PLACEHOLDER
+**T-WAKE-LAT** (`test_cores_wake_lat`, p90 threshold 550 ns) returned 0 in the run with another agent on the host; its reading: **p90 333 ns, p50 84 ns** on an idle host (a run of the binary by itself, after the Oracle) and PASS in the two `verify` runs; it never failed, so nothing is owed to Gate 4 on it beyond the usual re-read.
+**The final `verify` run** (clone at `b5815e31`, 55 min 22 s, `-j3`, the host otherwise quiet): the target ran command 1 to 613 with no failure (the whole of the earlier part, R0535-R0549, the mutation runners of R0541/R0542/R0543/R0546, then R0550's own commands up to and including `run_replica_test.sh`); command 614 (the echo line of the next R0550 command) died in the target's `/bin/sh`:
+**"Unterminated quoted string"** - my own echo text had an apostrophe ("Oracle's"). Fixed in `b4312be6` (`CMakeLists.txt` only; `src` untouched), the build tree regenerated, and the **last 51 commands of the target (R0550's remaining commands, then everything after them) run one by one with `sh -c`, as make runs them: 51 of 51 pass** (R0550 T-HASH, T-COPY, T-GRAM, P1-P11, selftest, MA1-MA23, then R0461's, R0488's, R0463's... to `check_move_matrix_derivation.py`). I did not repeat the 55 minutes for an echo string; the target as a whole therefore has not been seen to finish in one piece at the last commit. **Gate 4 runs it once, whole.**
+**Summary of failures met and fixed in verify (none was a defect of the ratified behaviour):** (1) `check_smp_barrier.sh` B11/B12 (section 8); (2) `mutate_default_flip.sh` scratch copy lacked R0550's declared directory (and the three older mutation runners got the same one-token fix); (3) the apostrophe.
 
 ## 6. The Oracle
 
