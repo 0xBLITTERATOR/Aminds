@@ -30,6 +30,7 @@ int main(void)
     int fails = 0;
 
     memset(&fb, 0, sizeof fb);
+    /* R0550 (ADR-0058 A3): R0550: margin_periods = 0 (memset above) is the standard window - this is the fallback geometry, unchanged in meaning. */
     fb.height = 512u; fb.pitch = 2560u; fb.width = 640u; fb.fc_nbuf = 5u;
     fb.base = (volatile uint32_t *)(void *)mem; fb.ready = 1;
     am_fb_rpi4_set_wait_hook(count_hook, NULL);

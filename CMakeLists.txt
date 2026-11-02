@@ -3964,6 +3964,20 @@ add_test(NAME r0546_flip_cells_tests COMMAND bash ${R0546_TESTS}/run_flip_cells_
 add_test(NAME r0546_flip_cells_mutants COMMAND bash ${R0546_TESTS}/mutate_flip_cells.sh)
 add_test(NAME r0546_off_identity COMMAND bash ${R0546_TESTS}/off_identity.sh HEAD)
 set_tests_properties(r0546_flip_cut_tests r0546_flip_cells_tests r0546_flip_cells_mutants r0546_off_identity PROPERTIES DISABLED TRUE)
+# R0550 (ADR-0058 Amendment A3, RATIFIED by Francesco 2026-11-02, "R0550 A3: sì; D1 a; D2 a; D3 a; D4 a»"; registered at Gate 3): the presented area -
+# the rectangle's tests on the host against the real driver (T-GEOM .. T-BOOT, T-INIT through a fake firmware, T-REPLICA, T-HASH, T-COPY, T-GRAM), the
+# structural checks P1-P11 with their selftest, and the mutants MA1-MA23. T-COPY reads the Kickstart ROM and the diskettes in place (3,000 fields of each
+# title) and takes the machine library as its argument.
+set(R0550_TESTS ${CMAKE_SOURCE_DIR}/releases/R0550_Presented_Area/tests/host)
+add_test(NAME r0550_presented_area COMMAND bash ${R0550_TESTS}/run_presented_area_tests.sh)
+add_test(NAME r0550_init_ladder COMMAND bash ${R0550_TESTS}/run_init_tests.sh)
+add_test(NAME r0550_replicas COMMAND bash ${R0550_TESTS}/run_replica_test.sh)
+add_test(NAME r0550_hash_unchanged COMMAND bash ${R0550_TESTS}/run_hash_test.sh)
+add_test(NAME r0550_copy_range COMMAND bash ${R0550_TESTS}/run_copy_range.sh $<TARGET_FILE:aminds_machine>)
+add_test(NAME r0550_grammar COMMAND bash ${R0550_TESTS}/run_grammar_check.sh)
+add_test(NAME r0550_structure COMMAND bash ${R0550_TESTS}/check_presented_area.sh)
+add_test(NAME r0550_structure_selftest COMMAND bash ${R0550_TESTS}/check_presented_area.sh --selftest)
+add_test(NAME r0550_mutants COMMAND bash ${R0550_TESTS}/mutate_presented_area.sh)
 add_test(NAME display_window COMMAND test_display_window)
 add_test(NAME sd_rpi4 COMMAND test_sd_rpi4)
 add_test(NAME sha256 COMMAND test_sha256)
@@ -4676,6 +4690,23 @@ add_custom_target(verify
     COMMAND $<TARGET_FILE:test_interlace_presentation>
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0488 gating single-spelling check - the flip gate is one predicate in main.c and in the test..."
     COMMAND bash ${CMAKE_SOURCE_DIR}/tests/check_interlace_gating.sh
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0550 the presented area - T-GEOM, T-WIDE, T-STD, T-LACE, T-SHORT, T-GRANTW, T-LADDER, T-FLIP5W, T-BOOT against the real driver, three builds, ADR-0058 A3..."
+    COMMAND bash ${R0550_TESTS}/run_presented_area_tests.sh
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0550 the init ladder - the real am_fb_rpi4_init against a fake firmware, I1-I10, three builds, ADR-0058 A3.D5..."
+    COMMAND bash ${R0550_TESTS}/run_init_tests.sh
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0550 the replicas - the shipped sink and the two measurement replicas present the same rectangle, byte for byte, ADR-0058 A3.D4..."
+    COMMAND bash ${R0550_TESTS}/run_replica_test.sh
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0550 the frame hash is taken before the crop - the board Oracle's compared quantity does not depend on the rectangle..."
+    COMMAND bash ${R0550_TESTS}/run_hash_test.sh
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0550 the copy range - the log refuses 242 + 672, accepts 242 + 670, and the chains over the sink's window are equal on the three titles..."
+    COMMAND bash ${R0550_TESTS}/run_copy_range.sh $<TARGET_FILE:aminds_machine>
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0550 the boot line on the old grammar checkers, the real function's lines in a real capture..."
+    COMMAND bash ${R0550_TESTS}/run_grammar_check.sh
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0550 structure checks P1-P11 and their selftest..."
+    COMMAND bash ${R0550_TESTS}/check_presented_area.sh
+    COMMAND bash ${R0550_TESTS}/check_presented_area.sh --selftest
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0550 mutants MA1-MA23 - each must die, M0 must pass..."
+    COMMAND bash ${R0550_TESTS}/mutate_presented_area.sh
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0463 EMMC2 block device - identification, divider, transactions, error path and wait hook against a fake controller..."
     COMMAND $<TARGET_FILE:test_sd_rpi4>
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0463 SHA-256 - FIPS 180-4 against the NIST example values and sha256sum..."

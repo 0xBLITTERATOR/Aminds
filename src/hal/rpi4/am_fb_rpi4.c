@@ -19,6 +19,7 @@
  * the arbiter.
  */
 #include "am_fb_rpi4.h"
+#include "aminds/am_timing.h"   /* R0550 (ADR-0058 A3.D3): AM_TIMING_LINE_CCK_SHORT - the machine data ends at period 4 x 227 - 1 (the boot line) */
 #ifdef AM_CORES_FRAME_HASH
 #include "board_hash.h"   /* R0542 (ADR-0081 D8.4): bh_frame_row, bh_frame_end - the hash-cores images H and W only */
 #endif
@@ -138,8 +139,11 @@ static void *g_wait_hook_ctx;
  * guard's once-only print, and the virtual height the next configure requests (3,072 rows; 1,024 - today's - on the one re-request) */
 volatile int g_fb_mbox_closed;
 static int g_fb_mbox_warned;
-static uint32_t g_fc_virt_req = AM_FB_RPI4_FC_NREQ * AM_FB_RPI4_REQ_HEIGHT;
+static uint32_t g_fc_virt_req = AM_FB_RPI4_WIDE_ROWS;   /* R0550 (ADR-0058 A3.D5): the wide request first; set again at the top of every am_fb_rpi4_init */
 #endif
+/* R0550 (ADR-0058 Amendment A3, RATIFIED by Francesco 2026-11-02, "R0550 A3: sì; D1 a; D2 a; D3 a; D4 a»"): the width of the request about to be made. 1 = the wide (672) request, 0 = the standard window's (640), the
+ * fallback of A3.D5. A non-flip image requests the wide width once and never changes it. Set to 1 at the top of every am_fb_rpi4_init. */
+static unsigned g_req_wide = 1u;
 
 void am_fb_rpi4_set_wait_hook(void (*hook)(void *), void *ctx)
 {
@@ -289,13 +293,13 @@ static uint32_t put_config_tags(uint32_t i)
     g_mbox[i++] = TAG_SET_PHYS_WH;
     g_mbox[i++] = 8u;
     g_mbox[i++] = 0u;
-    g_mbox[i++] = AM_FB_RPI4_REQ_WIDTH;    /* word MBOX_PHYS_W_IDX */
+    g_mbox[i++] = am_fb_rpi4_req_width(g_req_wide);    /* word MBOX_PHYS_W_IDX - R0550 (ADR-0058 A3.D5): 672, or 640 on the fallback */
     g_mbox[i++] = AM_FB_RPI4_REQ_HEIGHT;   /* word MBOX_PHYS_H_IDX */
 
     g_mbox[i++] = TAG_SET_VIRT_WH;
     g_mbox[i++] = 8u;
     g_mbox[i++] = 0u;
-    g_mbox[i++] = AM_FB_RPI4_REQ_WIDTH;         /* word MBOX_VIRT_W_IDX */
+    g_mbox[i++] = am_fb_rpi4_req_width(g_req_wide);         /* word MBOX_VIRT_W_IDX */
     /*
      * R0444 (ADR-0052 D2/§1.1): request TWICE the physical height as the
      * VIRTUAL height, so the allocation holds two stacked field buffers and
@@ -304,7 +308,7 @@ static uint32_t put_config_tags(uint32_t i)
      * to single buffer.
      */
 #ifdef AM_CORES_FLIP
-    g_mbox[i++] = g_fc_virt_req;                 /* word MBOX_VIRT_H_IDX - R0546 (ADR-0084 D4.1): 3,072 rows, or 1,024 on the re-request (D3.8) */
+    g_mbox[i++] = g_fc_virt_req;                 /* word MBOX_VIRT_H_IDX - R0546 (ADR-0084 D4.1): 3,072 rows, or 1,024 on the re-request (D3.8); R0550 (A3.D5, D4 (a)): AM_FB_RPI4_WIDE_ROWS (3,072) for the wide request */
 #else
     g_mbox[i++] = 2u * AM_FB_RPI4_REQ_HEIGHT;   /* word MBOX_VIRT_H_IDX */
 #endif
@@ -422,6 +426,149 @@ uint32_t am_fb_rpi4_set_vsync_once(uint32_t *value_out)
 static uint32_t g_xrgb_lut[4096];
 static uint32_t expand_12_to_xrgb8888(uint16_t c);
 
+/* R0550 (ADR-0058 Amendment A3, RATIFIED by Francesco 2026-11-02, "R0550 A3: sì; D1 a; D2 a; D3 a; D4 a»"), A3.D5, spec 1.1: the decision functions, pure (no mailbox, no state), so the host tests call them. */
+unsigned am_fb_rpi4_margin_for_width(uint32_t granted_w)
+{
+    return (granted_w >= AM_FB_RPI4_PRES_PERIODS) ? AM_FB_RPI4_PRES_MARGIN_PERIODS : 0u;
+}
+
+uint32_t am_fb_rpi4_req_width(unsigned wide)
+{
+    return wide ? AM_FB_RPI4_REQ_WIDTH : AM_FB_RPI4_REQ_WIDTH_STD;
+}
+
+#ifdef AM_CORES_FLIP
+int am_fb_rpi4_request_next(unsigned wide, uint32_t virt_rows, int ev, unsigned *wide_out, uint32_t *rows_out)
+{
+    unsigned w = 0u;
+    uint32_t r = 0u;
+
+    if (ev != AM_FB_EV_REFUSED && ev != AM_FB_EV_UNDERGRANT) {
+        return 0;
+    }
+    if (wide && virt_rows == AM_FB_RPI4_WIDE_ROWS) {
+        /* the wide request refused, or granted below five buffers: today's geometry with its 3,072 rows, before the 1,024-row re-request, so the flip core is kept */
+        w = 0u;
+        r = AM_FB_RPI4_FC_NREQ * AM_FB_RPI4_REQ_HEIGHT;
+    } else if (!wide && virt_rows == AM_FB_RPI4_FC_NREQ * AM_FB_RPI4_REQ_HEIGHT && ev == AM_FB_EV_REFUSED) {
+        /* ADR-0084 D3.8 row 1, unchanged: one re-request with today's 1,024-row geometry */
+        w = 0u;
+        r = 2u * AM_FB_RPI4_REQ_HEIGHT;
+    } else {
+        /* (std, NREQ * H) granted short: ADR-0084 D3.8 row 2, the flip core is not started; (std, 2 * H): exhausted; anything else unreachable */
+        return 0;
+    }
+    if (wide_out != NULL) {
+        *wide_out = w;
+    }
+    if (rows_out != NULL) {
+        *rows_out = r;
+    }
+    return 1;
+}
+#endif
+
+/* The boot line's pieces (A3.D5, spec 1.4). Every number is printed from the constant that defines it, so the line cannot disagree with the
+ * code and no window number is spelled twice (ADR-0058 D6.8, A3.D10). */
+static void gp_range(void (*puts)(const char *), void (*putu)(uint32_t), uint32_t a, uint32_t b)
+{
+    putu(a);
+    puts("..");
+    putu(b);
+}
+static void gp_area(void (*puts)(const char *), void (*putu)(uint32_t), uint32_t w)
+{
+    putu(w);
+    puts(" x ");
+    putu(AM_FB_RPI4_REQ_HEIGHT);
+}
+static void gp_again(void (*puts)(const char *), void (*putu)(uint32_t))
+{
+    gp_area(puts, putu, AM_FB_RPI4_REQ_WIDTH_STD);
+    puts(" requested again");
+}
+static void gp_head(void (*puts)(const char *))
+{
+    puts("[R0550] presented area: ");
+}
+static void gp_std_head(void (*puts)(const char *), void (*putu)(uint32_t))
+{
+    gp_head(puts);
+    gp_area(puts, putu, AM_FB_RPI4_REQ_WIDTH_STD);
+    puts(" (periods ");
+    gp_range(puts, putu, AM_CHIPSET_PAL_STD_WINDOW_FIRST_PERIOD,
+             AM_CHIPSET_PAL_STD_WINDOW_FIRST_PERIOD + AM_CHIPSET_PAL_STD_WINDOW_PERIODS - 1u);
+    puts(", the standard window only): ");
+}
+
+void am_fb_rpi4_geom_print(const am_fb_rpi4_t *fb, void (*puts)(const char *), void (*putu)(uint32_t))
+{
+    if (fb == NULL || puts == NULL || putu == NULL) {
+        return;
+    }
+    if (am_fb_rpi4_margin(fb) == AM_FB_RPI4_PRES_MARGIN_PERIODS) {
+        /* the wide form */
+        gp_head(puts);
+        gp_area(puts, putu, AM_FB_RPI4_PRES_PERIODS);
+        puts(" (periods ");
+        gp_range(puts, putu, AM_FB_RPI4_PRES_FIRST_PERIOD, AM_FB_RPI4_PRES_FIRST_PERIOD + AM_FB_RPI4_PRES_PERIODS - 1u);
+        puts(", lines ");
+        gp_range(puts, putu, AM_CHIPSET_PAL_STD_WINDOW_FIRST_LINE,
+                 AM_CHIPSET_PAL_STD_WINDOW_FIRST_LINE + AM_CHIPSET_PAL_STD_WINDOW_LINES - 1u);
+        puts("; AHRM node006F: the standard window and ");
+        putu(AM_FB_RPI4_PRES_BORDER_LORES);
+        puts(" lores pixels each side; machine data to period ");
+        putu(4u * AM_TIMING_LINE_CCK_SHORT - 1u);
+        puts(", columns ");
+        gp_range(puts, putu, 4u * AM_TIMING_LINE_CCK_SHORT - AM_FB_RPI4_PRES_FIRST_PERIOD, AM_FB_RPI4_PRES_PERIODS - 1u);
+        puts(" black)\n");
+        return;
+    }
+    gp_std_head(puts, putu);
+    if (fb->geom_fallback == 2u) {
+        /* the wide grant had fewer than five buffers: its own digits, saved before the second request */
+        puts("the firmware granted virt_h=");
+        putu(fb->geom_wide_virt_h);
+        puts(" for ");
+        gp_area(puts, putu, AM_FB_RPI4_REQ_WIDTH);
+        puts(", ");
+        putu(fb->geom_wide_nbuf);
+        puts(" buffers; ");
+        gp_again(puts, putu);
+    } else if (fb->geom_fallback == 1u) {
+        puts("the ");
+        gp_area(puts, putu, AM_FB_RPI4_REQ_WIDTH);
+        puts(" request was refused; ");
+        gp_again(puts, putu);
+    } else {
+        /* no second request: the buffer count was enough, but the granted width was below the wide request's */
+        puts("the firmware granted width=");
+        putu(fb->width);
+        puts(" for the ");
+        gp_area(puts, putu, AM_FB_RPI4_REQ_WIDTH);
+        puts(" request");
+        puts("\n");
+        return;
+    }
+#ifdef AM_CORES_FLIP
+    if (fb->fc_rerequest) {
+        puts("; the ");
+        gp_area(puts, putu, AM_FB_RPI4_REQ_WIDTH_STD);
+        puts(", ");
+        putu(AM_FB_RPI4_FC_NREQ * AM_FB_RPI4_REQ_HEIGHT);
+        puts("-row request was also refused, ");
+        putu(2u * AM_FB_RPI4_REQ_HEIGHT);
+        puts(" rows requested");
+    }
+    puts("; in force: virt_h=");
+    putu(fb->fc_virt_h);
+    puts(", ");
+    putu(fb->fc_nbuf);
+    puts(" buffers");
+#endif
+    puts("\n");
+}
+
 int am_fb_rpi4_init(am_fb_rpi4_t *fb)
 {
     uint32_t i;
@@ -432,6 +579,7 @@ int am_fb_rpi4_init(am_fb_rpi4_t *fb)
     uint32_t granted_virt_h = 0u;
 #ifdef AM_CORES_FLIP
     uint32_t fc_i;
+    uint32_t fc_n;   /* R0550: the buffers the grant holds (granted rows / height), kept to function scope for the wide grant's saved readback */
 #endif
 
     if (fb == NULL) {
@@ -459,6 +607,12 @@ int am_fb_rpi4_init(am_fb_rpi4_t *fb)
     fb->last_flip_parity = 0u;
     fb->lace = 0u;            /* R0488 (ADR-0058 A2.D2): progressive until a governor says otherwise */
     fb->field_parity = 0u;
+    fb->margin_periods = 0u;  /* R0550 (ADR-0058 Amendment A3, RATIFIED by Francesco 2026-11-02, "R0550 A3: sì; D1 a; D2 a; D3 a; D4 a»"): the standard window until the GRANTED width says otherwise */
+    fb->geom_fallback = 0u;
+    fb->geom_wide_w = 0u;
+    fb->geom_wide_virt_h = 0u;
+    fb->geom_wide_nbuf = 0u;
+    g_req_wide = 1u;          /* the wide request first, on EVERY init: a second init in one boot (the bring-up images call it more than once) must not start where the last one stopped */
 #ifdef AM_CORES_FLIP
     /* R0546 (ADR-0084, RATIFIED by Francesco 2026-10-15, "R0546 A-Q1 sì a tutti i gruppi; A-Q4 b; A-Q5 b; A-Q6 b"), D3.8, D4.1: not started until fc_start; the 3,072-row request first */
     fb->fc_virt_h = 0u;
@@ -477,7 +631,7 @@ int am_fb_rpi4_init(am_fb_rpi4_t *fb)
     fb->fc_mix = 0u;
     fb->fc_cut_hook = NULL;                     /* R0546 part B (D6.1): no hook until fc_start installs it */
     fb->fc_cut_ctx = NULL;
-    g_fc_virt_req = AM_FB_RPI4_FC_NREQ * AM_FB_RPI4_REQ_HEIGHT;
+    g_fc_virt_req = AM_FB_RPI4_WIDE_ROWS;
 fc_request:
 #endif
 
@@ -534,9 +688,13 @@ fc_request:
 #ifdef AM_CORES_FLIP
         /* R0546 (ADR-0084, RATIFIED by Francesco 2026-10-15, "R0546 A-Q1 sì a tutti i gruppi; A-Q4 b; A-Q5 b; A-Q6 b"), D3.8 row 1: the 3,072-row request refused in both shapes - ONE re-request
          * with today's 1,024-row geometry; if that fails too, today's failure */
-        if (g_fc_virt_req != 2u * AM_FB_RPI4_REQ_HEIGHT) {
-            g_fc_virt_req = 2u * AM_FB_RPI4_REQ_HEIGHT;
-            fb->fc_rerequest = 1u;
+        /* R0550 (ADR-0058 A3.D5, ratification D4 (a)): the ladder is am_fb_rpi4_request_next's - the wide request is refused: 640 x 512 with 3,072 rows
+         * first; that refused: ADR-0084 D3.8 row 1's 1,024 rows; that refused: today's failure. The FIRST cause is kept (geom_fallback is never overwritten). */
+        if (am_fb_rpi4_request_next(g_req_wide, g_fc_virt_req, AM_FB_EV_REFUSED, &g_req_wide, &g_fc_virt_req)) {
+            if (fb->geom_fallback == 0u) {
+                fb->geom_fallback = 1u;
+            }
+            fb->fc_rerequest = (g_fc_virt_req == 2u * AM_FB_RPI4_REQ_HEIGHT) ? 1u : 0u;
             goto fc_request;
         }
 #endif
@@ -557,7 +715,8 @@ fc_request:
     fb->pitch = g_mbox[pitch_idx];
     /* The GRANTED geometry, read back from the firmware, not the request;
      * fall back to the requested values only if the firmware left them 0. */
-    fb->width = (granted_w != 0u) ? granted_w : AM_FB_RPI4_REQ_WIDTH;
+    fb->width = (granted_w != 0u) ? granted_w : am_fb_rpi4_req_width(g_req_wide);   /* R0550 (Gate 2 C3): a zero readback takes the width of the request JUST MADE */
+    fb->margin_periods = am_fb_rpi4_margin_for_width(fb->width);                   /* R0550 (A3.D5): from the GRANTED width - 16 only if the buffer holds the whole rectangle */
     fb->height = (granted_h != 0u) ? granted_h : AM_FB_RPI4_REQ_HEIGHT;
     fb->depth = AM_FB_RPI4_REQ_DEPTH;
 
@@ -598,10 +757,35 @@ fc_request:
     {
         uint32_t n = (granted_virt_h != 0u && fb->height != 0u) ? granted_virt_h / fb->height : 0u;
 
+        fc_n = n;   /* R0550: the grant's own count, before the N_max cap and the minimum */
         if (n > AM_FB_RPI4_FC_NMAX) {
             n = AM_FB_RPI4_FC_NMAX;
         }
         fb->fc_nbuf = (n >= AM_FB_RPI4_FC_NMIN) ? n : 0u;
+    }
+    /*
+     * R0550 (ADR-0058 A3.D5, ratification D4 (a)): the wide grant has fewer than five buffers (a readback of 0 included): save ITS digits, then ask
+     * once more for today's geometry (640 x 512, 3,072 rows) - the first request that was granted is followed by a second, at most once (the next
+     * state is the standard width, whose short grant am_fb_rpi4_request_next answers with 0: the flip core is not started, ADR-0084 D3.8 row 2).
+     * Placed after fc_nbuf and before the boot clear, so the clear covers the grant that stays. The first cause is kept.
+     */
+    if (fb->fc_nbuf < AM_FB_RPI4_FC_NMIN
+        && am_fb_rpi4_request_next(g_req_wide, g_fc_virt_req, AM_FB_EV_UNDERGRANT, &g_req_wide, &g_fc_virt_req)) {
+        fb->geom_wide_w = fb->width;
+        fb->geom_wide_virt_h = fb->fc_virt_h;
+        fb->geom_wide_nbuf = fc_n;
+        fb->attempt = 0;
+        fb->resp_combined = 0u;
+        fb->base_combined = 0u;
+        fb->pitch_combined = 0u;
+        fb->resp_cfg = 0u;
+        fb->resp_alloc = 0u;
+        fb->base_split = 0u;
+        fb->pitch_split = 0u;
+        if (fb->geom_fallback == 0u) {
+            fb->geom_fallback = 2u;
+        }
+        goto fc_request;
     }
 #endif
 
@@ -710,6 +894,8 @@ static void fb_on_line(void *ctx, const am_display_line_t *line)
     uint32_t n;
     uint32_t win_row;
     uint32_t top;
+    uint32_t first;
+    uint32_t cols;
     unsigned woven;
 
 #ifdef AM_CORES_FRAME_HASH
@@ -734,6 +920,10 @@ static void fb_on_line(void *ctx, const am_display_line_t *line)
      */
     woven = fb->lace & 1u;
     /*
+     * R0550 (ADR-0058 A3, RATIFIED 2026-11-02): the rectangle below is WIDER than the standard window the next paragraph describes - the
+     * standard window plus eight lores pixels each side, periods 242..913, column = period - 242 (margin 16); with margin 0 (the fallback, and
+     * every hand-built struct of an earlier release's test) it is exactly the paragraph below. Read the paragraph with `first` for 258.
+     *
      * R0461 (ADR-0058 D1/D3, RATIFIED 2026-09-12) - THE PRESENTED
      * RECTANGLE. Only the standard PAL display window is presented:
      * lines 44..299 and periods 258..897, the numbers spelled once, on
@@ -764,12 +954,17 @@ static void fb_on_line(void *ctx, const am_display_line_t *line)
      * would show the field-before-last's pixels, because this is the
      * back buffer, not a fresh one.
      */
+    /* R0550 (ADR-0058 A3.D3): the rectangle is the standard window plus the margin each side - two locals, once per line, from the helpers (A2's
+     * "ONE test per line" discipline stands: nothing per pixel). EVERY PAL line is now short by six columns, by design: the model publishes
+     * periods 0..907 and the rectangle ends at 913, so those columns are filled black by the rule just below. */
+    first = am_fb_rpi4_pres_first(fb);
+    cols = am_fb_rpi4_pres_cols(fb);
     n = 0u;
-    if (line->units > AM_CHIPSET_PAL_STD_WINDOW_FIRST_PERIOD) {
-        n = line->units - AM_CHIPSET_PAL_STD_WINDOW_FIRST_PERIOD;
+    if (line->units > first) {
+        n = line->units - first;
     }
-    if (n > AM_CHIPSET_PAL_STD_WINDOW_PERIODS) {
-        n = AM_CHIPSET_PAL_STD_WINDOW_PERIODS;
+    if (n > cols) {
+        n = cols;
     }
     if (n > fb->width) {
         n = fb->width;
@@ -809,13 +1004,12 @@ static void fb_on_line(void *ctx, const am_display_line_t *line)
     if (woven) {
         /* R0488 (ADR-0058 A2.D1): the woven body - one row, one store. */
         for (x = 0u; x < n; x++) {
-            uint32_t v = g_xrgb_lut[line->colour[x
-                            + AM_CHIPSET_PAL_STD_WINDOW_FIRST_PERIOD] & 0x0FFFu];
+            uint32_t v = g_xrgb_lut[line->colour[x + first] & 0x0FFFu];
 
             *(volatile uint32_t *)(row + (uintptr_t)x * 4u) = v;
         }
         /* A short line's unfillable columns: black (C-PC1), this row only. */
-        for (; x < AM_CHIPSET_PAL_STD_WINDOW_PERIODS && x < fb->width; x++) {
+        for (; x < cols && x < fb->width; x++) {
             *(volatile uint32_t *)(row + (uintptr_t)x * 4u) = 0u;
         }
         return;
@@ -828,8 +1022,7 @@ static void fb_on_line(void *ctx, const am_display_line_t *line)
          * identical. The & 0x0FFF bounds the index to the 4096-entry table
          * (defensive - a stale source word can never index past it; and
          * identity holds anyway, expand reads only the low 12 bits). */
-        uint32_t v = g_xrgb_lut[line->colour[x
-                        + AM_CHIPSET_PAL_STD_WINDOW_FIRST_PERIOD] & 0x0FFFu];
+        uint32_t v = g_xrgb_lut[line->colour[x + first] & 0x0FFFu];
 
         *px = v;
         *(volatile uint32_t *)(row2 + (uintptr_t)x * 4u) = v;   /* D3: x2 (LACE clear) */
@@ -837,7 +1030,7 @@ static void fb_on_line(void *ctx, const am_display_line_t *line)
     /* A short line's unfillable columns: black, not last-but-one field
      * (under LACE, the other field of the pair or the pair before last -
      * the woven body above blacks its one row; A2's Amends). */
-    for (; x < AM_CHIPSET_PAL_STD_WINDOW_PERIODS && x < fb->width; x++) {
+    for (; x < cols && x < fb->width; x++) {
         *(volatile uint32_t *)(row + (uintptr_t)x * 4u) = 0u;
         *(volatile uint32_t *)(row2 + (uintptr_t)x * 4u) = 0u;
     }
