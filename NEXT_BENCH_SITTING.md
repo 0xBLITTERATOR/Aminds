@@ -1,4 +1,17 @@
-# Cosa serve da Francesco — 2026-11-01: nessuna seduta in attesa
+# Cosa serve da Francesco — 2026-11-03: una seduta in attesa, la visita unica R0551 + R0550
+
+**Una seduta in attesa: la visita unica** (tua R0551 Q7 a: una visita, due insiemi di immagini). **Il foglio completo** è `releases/R0551_Scroll_Delayed_Load/tests/target/run_sheet_visita_unica.md` sul ramo `r0550-r0551-int` (worktree `/home/francesco/projects/r0550-r0551-int-wt`). Circa 80 minuti, dieci avvii:
+
+- **Insieme 1, R0551 da sola (la lineetta di *Capricorn One*):** R1-R3 (i tre titoli, immagine F), poi il **blocco A** delle tue risposte, poi R4-R5 (immagini H dell'Oracolo; **R4 fino a `t=205`, almeno 4.700 righe `[BH]`**).
+- **Insieme 2, immagine integrata R0550 + R0551 (l'area mostrata più larga):** P1-P3 (i tre titoli), poi il **blocco B**, poi P4 (tastiera, immagine integrata) e P5 (tastiera, l'immagine di serie `kernel8-r0549-shipped.img` come riferimento), con l'RP2040 collegato.
+
+**I kernel stanno in `/home/francesco/aminds-target-images/`** (controllo: `cd /home/francesco/aminds-target-images && sha256sum -c SHA256SUMS`): `kernel8-r0551-r{1,2,3}-f-*.img`, `kernel8-r0551-r{4,5}-h-*.img`, `kernel8-int-p{1,2,3}-*.img`, `kernel8-r0549-shipped.img`. Firmware `fw-2026-10-06/` come sempre, dischi in `/aminds/disks/` solo **copie**, nessun test di scrittura.
+
+**Se qualcosa si ferma come dice il foglio, non ripetere: mandami la cattura così com'è.** Se si ferma nell'insieme 1, fermati lì (proposta della bozza).
+
+*Le sezioni qui sotto sono la storia delle sedute passate: i percorsi che nominano possono non esistere più.*
+
+## Prima della visita unica (2026-11-01): nessuna seduta in attesa
 
 **Nessuna seduta in attesa.** La seduta di R0549 è fatta e letta il 2026-11-01: catture pulite, `throttled` sempre 0, l'Oracolo sulla scheda dà PASS (*Capricorn One* 12.164 campi uguali, *Workbench 1.3* 3.407). Le tue parole: «fantasmi: no», «la musica finisce insieme alla ballerina- >SI», «free memory 887200», «scatti o lampi no, immagine in ritardo no, firmware del 6 ottobre sì.». Il test di scrittura non è stato fatto («test scrittura no»; il kernel per farlo non l'avevo preparato: un mio errore nel piano). **R0549 è congelata e unita a `main`.** Resoconto: `releases/R0549_Blitter_Idle_Correction/docs/gate4_board_sitting.md`.
 
@@ -6,7 +19,6 @@
 
 **Alla prossima seduta, in più (tua decisione del 2026-11-01: «boot tastiera alla prossima seduta sì»):** una boot dell'immagine di serie su *State of the Art* con l'RP2040 collegato e il mouse mosso durante la musica, per misurare se si perdono byte di tastiera o mouse (riga R-KBD-SOTA). Il foglio con i passi lo preparo insieme a quello della prossima seduta.
 
-*Le sezioni qui sotto sono la storia delle sedute passate: i percorsi che nominano non esistono più.*
 
 ## R0549 — FATTA il 2026-11-01
 
