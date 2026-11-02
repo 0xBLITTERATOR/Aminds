@@ -1,0 +1,4 @@
+general seed 551 cases 400 diffs 0
+interleaved seed 551 cases 400 diffs 0
+interleaved seed 551 cases 400 diffs 77
+general seed 551 cases 400 diffs 17

@@ -1,0 +1,8 @@
+# R0551 Gate 1 revision, C1: vAmigaTS Denise/Registers/BPLCON1/simple0 (an ECS A500 photograph) at bdbc379862f5a1de6f5e9c8c298597c0079a4942; numbers only
+# hires block: 16 groups of six lines, BPLCON1 = $00, $11, $22 ... $FF (k = 0..15, delay k on both playfields). Left edge of the lit area per group.
+photograph left edge (photograph px) per group k=0..15: [130, 133, 136, 138, 141, 143, 146, 149, 129, 132, 135, 137, 140, 143, 146, 148]  | photograph px per hires pixel: 1.36
+photograph, in hires pixels from group 0: [0.0, 2.2, 4.4, 5.9, 8.1, 9.6, 11.8, 14.0, -0.7, 1.5, 3.7, 5.2, 7.4, 9.6, 11.8, 13.3]
+today (base), frame px from group 0       : [0, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24, 26, 28, 30]
+final model (bit 3 masked), frame px      : [0, 2, 4, 6, 8, 10, 12, 14, 0, 2, 4, 6, 8, 10, 12, 14]
+groups within 1.5 hires pixels of the photograph: model 16 of 16, base 8 of 16
+# simple2, 4, 6, 8, 10, 12, 14 (DDFSTRT $3A .. $46): the same detector fails (the first lit pixel depends on the word phase); a mosaic of the eight photographs, read by eye, shows in every one the left edge going back at the ninth group (a restart: bit 3 inert in hires) and none shows a continuous slant: 8 of 8 restart; today draws the continuous slant in 8 of 8 (the machine frames of base and model were compared on all eight: 48 rows differ in each, all in the hires block).

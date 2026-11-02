@@ -5,14 +5,17 @@
 typedef struct { uint16_t w[6]; int c; int alive[2]; } dl_ent_t;
 typedef struct { dl_ent_t e[DLQ]; int n; int srl[2]; } dl_t;
 static dl_t dl;
-static int dl_phi = -1, dl_phih = -1, dl_hmask = 1, dl_mut = 0;
+static uint32_t dl_hh;
+static int dl_phi = -1, dl_phih = -1, dl_hmask = 1, dl_mut = 0, dl_extra = 0, dl_stale = 68;
 static void dl_opts(void) {
     if (dl_phi < 0) { const char *e = getenv("DL_PHI"); dl_phi = e ? atoi(e) : 0;
                       e = getenv("DL_PHIH"); dl_phih = e ? atoi(e) : dl_phi;
                       e = getenv("DL_MUT"); dl_mut = e ? atoi(e) : 0;
-                      e = getenv("DL_HMASK"); dl_hmask = e ? atoi(e) : 1; }
+                      e = getenv("DL_HMASK"); dl_hmask = e ? atoi(e) : 1;
+                      e = getenv("DL_EXTRA"); dl_extra = e ? atoi(e) : 0;
+                      e = getenv("DL_STALE"); dl_stale = e ? atoi(e) : 68; }
 }
-static void dl_reset(void) { memset(&dl, 0, sizeof dl); }
+static void dl_reset(void) { memset(&dl, 0, sizeof dl); dl_hh = 0u; }
 static int dl_busy(void) { return dl.n > 0 || dl.srl[0] || dl.srl[1]; }
 static void dl_arrive(const uint16_t *w) {
     int i;
@@ -22,7 +25,7 @@ static void dl_arrive(const uint16_t *w) {
         dl.n--;
     }
     for (i = 0; i < 6; i++) dl.e[dl.n].w[i] = w[i];
-    dl.e[dl.n].c = 0; dl.e[dl.n].alive[0] = dl.e[dl.n].alive[1] = 1; dl.n++;
+    dl_opts(); dl.e[dl.n].c = -dl_extra; dl.e[dl.n].alive[0] = dl.e[dl.n].alive[1] = 1; dl.n++;
 }
 static void dl_shift(uint16_t sr[6], uint64_t hist[6], uint8_t *sr_left, uint8_t *outp,
                      int hires, uint8_t bpu, uint8_t pf1h, uint8_t pf2h, uint8_t bq[4]) {
@@ -31,7 +34,8 @@ static void dl_shift(uint16_t sr[6], uint64_t hist[6], uint8_t *sr_left, uint8_t
         0x00000100u, 0x01000100u, 0x00010100u, 0x01010100u,
         0x00000001u, 0x01000001u, 0x00010001u, 0x01010001u,
         0x00000101u, 0x01000101u, 0x00010101u, 0x01010101u };
-    int W = hires ? 16 : 32;
+    int W;
+    int hires_in = hires;
     unsigned shown = (bpu == 7u) ? 0u : (unsigned)bpu;
     uint32_t lanes = 0u;
     uint8_t out = *outp;
@@ -40,6 +44,9 @@ static void dl_shift(uint16_t sr[6], uint64_t hist[6], uint8_t *sr_left, uint8_t
     dl_opts();
     for (q = 0; q < 4; q++) {
         int d[2];
+        dl_hh = (dl_hh << 1) | (hires_in ? 1u : 0u);
+        hires = (dl_mut == 11) ? (int)((dl_hh >> 6) & 1u) : hires_in;   /* M11: the shift rate follows BPLCON0 6 periods late */
+        W = hires ? 16 : 32;
         d[0] = pf1h; d[1] = pf2h;
         if (hires && dl_hmask) { d[0] &= 7; d[1] &= 7; }
         if (dl_mut == 9) { d[0] &= 7; d[1] &= 7; }
@@ -52,6 +59,7 @@ static void dl_shift(uint16_t sr[6], uint64_t hist[6], uint8_t *sr_left, uint8_t
                 if (en->alive[P] && en->c >= tgt && (dl_mut == 2 || ((en->c - tgt) % W) == 0)) {
                     for (i = P; i < 6; i += 2) sr[i] = en->w[i];
                     dl.srl[P] = 16; en->alive[P] = 0;
+                    if (dl_mut != 13) { int jj; for (jj = 0; jj < j; jj++) dl.e[jj].alive[P] = 0; }
                 }
             }
         }
@@ -72,7 +80,7 @@ static void dl_shift(uint16_t sr[6], uint64_t hist[6], uint8_t *sr_left, uint8_t
         }
         for (j = 0; j < dl.n; j++) dl.e[j].c++;
         /* drop dead or stale entries from the head */
-        while (dl.n > 0 && ((!dl.e[0].alive[0] && !dl.e[0].alive[1]) || dl.e[0].c >= 128)) {
+        while (dl.n > 0 && ((!dl.e[0].alive[0] && !dl.e[0].alive[1]) || dl.e[0].c > dl_stale)) {
             for (i = 1; i < dl.n; i++) { dl.e[i-1] = dl.e[i]; }
             dl.n--;
         }

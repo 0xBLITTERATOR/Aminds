@@ -1,0 +1,13 @@
+M0 control -> NOT KILLED
+M1 offset 4 (not 6) -> ['T-DEC-MISS high', 'T-HSW-UP d0', 'T-HSW-UP d5', 'T-HSW-DOWN d0', 'T-STALE']
+M1b offset 0 -> ['T-INC-WINDOW', 'T-DEC-EARLY', 'T-DEC-MISS high', 'T-DEC-LAST', 'T-QUEUE-FOUR', 'T-LOST', 'T-REMOVE', 'T-HSW-UP d0', 'T-HSW-UP d5', 'T-HSW-DOWN d0', 'T-STALE', 'T-ACROSS-HPOS0 inc']
+M2 level compare -> ['T-DEC-MISS low', 'T-DEC-MISS high', 'T-DEC-LAST', 'T-QUEUE-FOUR', 'T-LOST', 'T-REMOVE', 'T-STALE']
+M3 one pending word -> ['T-CONST d15', 'T-HIRES-INC', 'T-OVERFLOW']
+M4 even planes use PF1H -> ['T-ODDEVEN']
+M5 hires bit 3 not masked -> ['T-HIRES-MASK d8']
+M6 a missed word is dropped -> ['T-DEC-LAST']
+M8 fourth landing dropped, not oldest -> ['T-OVERFLOW']
+M9 lores delay masked to 3 bits -> ['T-CONST d12', 'T-CONST d15', 'T-OVERFLOW', 'T-STALE', 'T-ACROSS-HPOS0', 'T-ACROSS-HPOS0 inc']
+M13 an older pending entry survives a younger load (draft 1 reading) -> ['T-LOST']
+M11 the shift rate follows BPLCON0 6 periods late -> ['T-HSW-UP d0', 'T-HSW-UP d5', 'T-HSW-DOWN d0']
+M12 stale at 128, not 68 -> ['T-STALE']
