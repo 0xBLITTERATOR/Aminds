@@ -36,7 +36,7 @@
  *
  * R0461 (ADR-0058 D1/D3, RATIFIED 2026-09-12) REPLACED THE WHOLE LINE
  * AND FIELD with the standard PAL display WINDOW, doubled vertically with
- * LACE clear and woven under LACE (R0488, ADR-0058 A2): 640 x 512. Until this release the request was 912 x 313 - every
+ * LACE clear and woven under LACE (R0488, ADR-0058 A2): 640 x 512 - the STANDARD window; since R0550 the request is the wider rectangle below (the standard window remains the fallback's). Until R0461 the request was 912 x 313 - every
  * period Denise can emit and every line of the field, border and blank
  * included - because ADR-0044 D5 mapped units to columns directly. That
  * presented what the chip GENERATES; a PAL set presents what the window
@@ -57,8 +57,31 @@
  *
  * The firmware MAY return different geometry; the draw path clamps to
  * whatever am_fb_rpi4_init records, which is the VERIFY item (D4).
+ *
+ * R0550 (ADR-0058 Amendment A3, RATIFIED by Francesco 2026-11-02, "R0550 A3: sì; D1 a; D2 a; D3 a; D4 a»"):
+ * THE PRESENTED RECTANGLE IS WIDER THAN THE STANDARD WINDOW, HORIZONTALLY.
+ * It is the standard window plus eight low resolution pixels each side,
+ * periods 242..913 and lines 44..299, 672 x 512. SOURCE (AHRM node006F,
+ * "Defining the Size of the Display Window", read in place): "A starting
+ * position of ($81,$2C) centers a normal size display, leaving a border of
+ * eight low resolution pixels around the display window." A lores pixel is
+ * two periods (am_chipset.h), so the border is 16 periods a side. DECIDED,
+ * NOT SOURCED (A3.3, Manifest 7.2): that this strip is what the PAL A500's
+ * face showed is Francesco's decision (R0550 Q0 (a)); no admitted source
+ * measures a tube (residual R-PA-TUBE). The machine publishes periods
+ * 0..907 only, so the last six columns of the rectangle have no data and
+ * are black by C-PC1 (ratification D1 (a)). Vertically nothing changes
+ * (Q2 (a)). The model's AM_CHIPSET_PAL_STD_WINDOW_* stay the model's
+ * sourced standard window; the rectangle is the platform's, authored here
+ * once (A3.D2, A3.D10), and every consumer reads it through the helpers
+ * below.
  */
-#define AM_FB_RPI4_REQ_WIDTH   AM_CHIPSET_PAL_STD_WINDOW_PERIODS
+#define AM_FB_RPI4_PRES_BORDER_LORES   8u    /* AHRM node006F: "leaving a border of eight low resolution pixels around the display window" */
+#define AM_FB_RPI4_PRES_MARGIN_PERIODS (AM_FB_RPI4_PRES_BORDER_LORES * 2u)   /* a lores pixel is two periods (am_chipset.h) */
+#define AM_FB_RPI4_PRES_FIRST_PERIOD   (AM_CHIPSET_PAL_STD_WINDOW_FIRST_PERIOD - AM_FB_RPI4_PRES_MARGIN_PERIODS)
+#define AM_FB_RPI4_PRES_PERIODS        (AM_CHIPSET_PAL_STD_WINDOW_PERIODS + 2u * AM_FB_RPI4_PRES_MARGIN_PERIODS)
+#define AM_FB_RPI4_REQ_WIDTH      AM_FB_RPI4_PRES_PERIODS             /* was AM_CHIPSET_PAL_STD_WINDOW_PERIODS */
+#define AM_FB_RPI4_REQ_WIDTH_STD  AM_CHIPSET_PAL_STD_WINDOW_PERIODS   /* the fallback's width (A3.D5) */
 #define AM_FB_RPI4_REQ_HEIGHT  (AM_CHIPSET_PAL_STD_WINDOW_LINES * 2u)
 #define AM_FB_RPI4_REQ_DEPTH   32u    /* XRGB8888 - the likely bring-up depth */
 #ifdef AM_CORES_FLIP
@@ -74,6 +97,8 @@
 #define AM_FB_RPI4_FC_NMAX     5u
 #endif
 #define AM_FB_RPI4_FC_NMIN     5u
+/* R0550 (ADR-0058 Amendment A3, RATIFIED by Francesco 2026-11-02, "R0550 A3: sì; D1 a; D2 a; D3 a; D4 a»"): the wide request keeps R0546's six buffers asked, 3,072 virtual rows (ratification D4 (a)); one definition. The sixth buffer is unusable (ADR-0084 A-1, A-2); asking for 3,072 isolates the width as the only change from R0546's measured request. The standard fallback keeps NREQ * H either way. */
+#define AM_FB_RPI4_WIDE_ROWS   (AM_FB_RPI4_FC_NREQ * AM_FB_RPI4_REQ_HEIGHT)
 #endif
 
 typedef struct am_fb_rpi4 {
@@ -178,7 +203,82 @@ typedef struct am_fb_rpi4 {
     void   (*fc_cut_hook)(void *);
     void    *fc_cut_ctx;
 #endif
+    /*
+     * R0550 (ADR-0058 Amendment A3, RATIFIED by Francesco 2026-11-02, "R0550 A3: sì; D1 a; D2 a; D3 a; D4 a»"): THE PRESENTED RECTANGLE'S
+     * STATE. These fields are placed LAST in the struct, outside the flip block, so that no existing field's offset moves (the object-level
+     * identity row of specs/presented_area.md 6). margin_periods: the margin in PERIODS each side: 16 (AM_FB_RPI4_PRES_MARGIN_PERIODS) when the
+     * firmware granted a width of at least AM_FB_RPI4_PRES_PERIODS, else 0 -
+     * the standard window. ZERO IS TODAY'S RECTANGLE, so every hand-built
+     * struct of an earlier release's test (R0461, R0488, R0542, R0546) keeps
+     * meaning what it meant. Read only through am_fb_rpi4_margin(); set only
+     * by am_fb_rpi4_init, from the GRANTED width. geom_fallback: 0 none, 1 the
+     * wide request was refused, 2 the wide grant had fewer than five buffers;
+     * set once, by the FIRST cause, never overwritten. geom_wide_*: the wide
+     * grant's own readback (width, virtual height, buffers), saved when a
+     * second request is decided and before the jump, so the boot line never
+     * prints the second pass's digits as "the wide grant"; zero otherwise.
+     */
+    uint32_t margin_periods;
+    uint32_t geom_fallback;
+    uint32_t geom_wide_w;
+    uint32_t geom_wide_virt_h;
+    uint32_t geom_wide_nbuf;
 } am_fb_rpi4_t;
+
+/*
+ * R0550 (ADR-0058 Amendment A3, RATIFIED by Francesco 2026-11-02, "R0550 A3: sì; D1 a; D2 a; D3 a; D4 a»")), A3.D2, A3.D10, spec 1.1:
+ * the three helpers are the ONLY places the margin is read. fb_on_line and
+ * the two replicas in main.c present the same rectangle through them.
+ */
+static inline uint32_t am_fb_rpi4_margin(const am_fb_rpi4_t *fb)
+{
+    /* a field out of range, from a corrupt struct, can never widen the crop */
+    return (fb->margin_periods > AM_FB_RPI4_PRES_MARGIN_PERIODS)
+         ? AM_FB_RPI4_PRES_MARGIN_PERIODS : fb->margin_periods;
+}
+static inline uint32_t am_fb_rpi4_pres_first(const am_fb_rpi4_t *fb)
+{
+    return AM_CHIPSET_PAL_STD_WINDOW_FIRST_PERIOD - am_fb_rpi4_margin(fb);
+}
+static inline uint32_t am_fb_rpi4_pres_cols(const am_fb_rpi4_t *fb)
+{
+    return AM_CHIPSET_PAL_STD_WINDOW_PERIODS + 2u * am_fb_rpi4_margin(fb);
+}
+/* The presentation log's declared copy range (ADR-0072 A1.D3 as annotated by A3.7): the rectangle clipped to the log slot, first 242, 670 periods at margin 16 (242 + 670 = AM_CHIPSET_DEN_LINE_PERIODS); (258, 640) at margin 0. */
+static inline uint32_t am_fb_rpi4_copy_first(const am_fb_rpi4_t *fb)
+{
+    return am_fb_rpi4_pres_first(fb);
+}
+static inline uint32_t am_fb_rpi4_copy_periods(const am_fb_rpi4_t *fb)
+{
+    uint32_t cols = am_fb_rpi4_pres_cols(fb);
+    uint32_t room = AM_CHIPSET_DEN_LINE_PERIODS - am_fb_rpi4_pres_first(fb);
+
+    return (cols < room) ? cols : room;
+}
+
+/* The margin the GRANTED width allows (A3.D5): 16 when the grant holds the whole rectangle, else 0. Pure. */
+unsigned am_fb_rpi4_margin_for_width(uint32_t granted_w);
+/* The width of the request about to be made (or just made): the wide width, or the standard window's. Used by put_config_tags AND as the default of a zero width readback (Gate 2 C3), so the two cannot disagree. Pure. */
+uint32_t am_fb_rpi4_req_width(unsigned wide);
+#ifdef AM_CORES_FLIP
+/* The events that decide a second request (A3.D5). */
+#define AM_FB_EV_REFUSED    1
+#define AM_FB_EV_UNDERGRANT 2
+/*
+ * A3.D5's table as a function, no mailbox, no state. `wide` and `virt_rows` are the request just made; `ev` is AM_FB_EV_REFUSED (both
+ * mailbox shapes failed) or AM_FB_EV_UNDERGRANT (granted below five buffers, a readback of 0 included). Returns 1 with the next request
+ * in *wide_out / *rows_out, or 0 when the ladder is exhausted. (wide, WIDE_ROWS) + either -> (std, NREQ*H); (std, NREQ*H) + REFUSED ->
+ * (std, 2*H) [ADR-0084 D3.8 row 1]; (std, NREQ*H) + UNDERGRANT -> 0 [row 2]; (std, 2*H) + anything -> 0; anything else -> 0.
+ */
+int am_fb_rpi4_request_next(unsigned wide, uint32_t virt_rows, int ev, unsigned *wide_out, uint32_t *rows_out);
+#endif
+/*
+ * A3.D5 / spec 1.4: prints the boot line `[R0550] presented area: ...` through two callbacks (main.c passes uart0_puts and its decimal
+ * printer; the host test passes capturing functions). The only place its text exists. No mailbox, no state. Four forms (wide; fallback
+ * after a short grant; fallback after a refusal; a narrow wide grant), chosen from the fields init recorded, not from geom_fallback alone.
+ */
+void am_fb_rpi4_geom_print(const am_fb_rpi4_t *fb, void (*puts)(const char *), void (*putu)(uint32_t));
 
 /*
  * Runs the VideoCore mailbox framebuffer allocate/configure sequence and

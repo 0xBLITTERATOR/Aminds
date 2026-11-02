@@ -1,0 +1,37 @@
+  [PASS] identity: the unmutated copy passes its --selftest (presented_area_reading --selftest: 70 PASS, 0 FAIL)
+  [PASS] mutant 'rows 1 and 2 reordered' KILLED: [FAIL] structure: the rows are in the order 1..8 ([2, 1, 3, 4, 5, 6, 7, 8])
+  [PASS] mutant 'rows 2 and 3 reordered' KILLED: [FAIL] row 2 comes before row 3 (no statement) -> NOT A PASS row 3 (got NOT A PASS row 3; want NOT WIDENED row 2) (second reader differs: 'canonical: 
+  [PASS] mutant 'rows 3 and 4 reordered (disjoint predicates: the structural case)' KILLED: [FAIL] structure: the rows are in the order 1..8 ([1, 2, 4, 3, 5, 6, 7, 8])
+  [PASS] mutant 'rows 4 and 5 reordered' KILLED: [FAIL] row 4 before row 5 -> STOP row 5 (got STOP row 5; want STOP row 4) (second reader differs: 'canonical: row=4 outcome=STOP exit=3 kbd=none-seen 
+  [PASS] mutant 'rows 5 and 6 reordered' KILLED: [FAIL] row 5 comes before row 6 -> STOP row 6 (got STOP row 6; want STOP row 5) (second reader differs: 'canonical: row=5 outcome=STOP exit=3 kbd=stop
+  [PASS] mutant 'rows 6 and 7 reordered' KILLED: [FAIL] row 6 comes before row 7 -> PARTIAL row 7 (got PARTIAL row 7; want STOP row 6) (second reader differs: 'canonical: row=6 outcome=STOP exit=3 kb
+  [PASS] mutant 'rows 7 and 8 reordered' KILLED: [FAIL] row 7: capricorn_p_whole: no -> PASS row 8 (got PASS row 8; want PARTIAL row 7) (second reader differs: 'canonical: row=7 outcome=PARTIAL exit=
+  [PASS] mutant 'the validity floor of keyboard windows 8 moved to 7' KILLED: [FAIL] invalid: P4 traffic in 7 windows (the floor is 8) -> PASS row 8 (got PASS row 8; want INVALID row 0) (second reader differs: 'canonical: row=0 
+  [PASS] mutant 'the validity floor of keyboard windows 8 moved to 9' KILLED: [FAIL] valid: P4 traffic in exactly 8 windows -> INVALID (got INVALID row 0; want PASS row 8) (second reader differs: 'canonical: row=8 outcome=PASS e
+  [PASS] mutant 'the ratio bar 100 moved to 99' KILLED: [FAIL] row 1: ratio 99 after t=30 on P1 -> PASS row 8 (got PASS row 8; want STOP row 1) (second reader differs: 'canonical: row=1 outcome=STOP exit=3 
+  [PASS] mutant 'the warm-up t=30 moved to 35' KILLED: [FAIL] row 1: ratio 99 at t=35 is after t=30 -> PASS row 8 (got PASS row 8; want STOP row 1) (second reader differs: 'canonical: row=1 outcome=STOP ex
+  [PASS] mutant 'the warm-up t=30 moved to 25' KILLED: [FAIL] row 1: ratio 99 at t=30 itself is not after t=30 -> STOP row 1 (got STOP row 1; want PASS row 8) (second reader differs: 'canonical: row=8 outc
+  [PASS] mutant 'the ratio bar read at t=30 too (>= WARM)' KILLED: [FAIL] row 1: ratio 99 at t=30 itself is not after t=30 -> STOP row 1 (got STOP row 1; want PASS row 8) (second reader differs: 'canonical: row=8 outc
+  [PASS] mutant 'the worst tearing read as the best' KILLED: [FAIL] row 4: tearing less on one of three -> PASS row 8 (got PASS row 8; want STOP row 4) (second reader differs: 'canonical: row=4 outcome=STOP exit
+  [PASS] mutant 'P4 and P5 swapped in the keyboard comparison' KILLED: [FAIL] row 6: control clean, P4 loses, P4 is the R0550-alone image -> PASS row 8 (got PASS row 8; want STOP row 6) (second reader differs: 'canonical:
+  [PASS] mutant 'the attribution always names R0550' KILLED: [FAIL] row 6: the same on the integrated image (name differs): this image -> STOP row 6 (got STOP row 6; want STOP row 6) (second reader differs: 'can
+  [PASS] mutant 'in_refused dropped from the loss counters' KILLED: [FAIL] row 6: P5 > 0 and P4 above it on some counter: PARTIAL -> PASS row 8 (got PASS row 8; want PARTIAL row 6) (second reader differs: 'canonical: r
+  [PASS] mutant 'PARTIAL on >= instead of > (equal loss)' KILLED: [FAIL] row 6: the loss pre-exists (P5 > 0, P4 <= P5 on all) is not deciding -> PARTIAL row 6 (got PARTIAL row 6; want PASS row 8) (second reader diffe
+  [PASS] mutant 'right_strip: obvious ignored' KILLED: [FAIL] row 7: right_strip: obvious -> PASS row 8 (got PASS row 8; want PARTIAL row 7) (second reader differs: 'canonical: row=7 outcome=PARTIAL exit=4
+  [PASS] mutant 'capricorn_p_whole ignored' KILLED: [FAIL] row 7: capricorn_p_whole: no -> PASS row 8 (got PASS row 8; want PARTIAL row 7) (second reader differs: 'canonical: row=7 outcome=PARTIAL exit=
+  [PASS] mutant 'lag_noticed ignored at row 8' KILLED: [FAIL] lag_noticed: yes beside it -> PASS row 8 (got PASS row 8; want PASS, REOPENED row 8) (second reader differs: 'canonical: row=8 outcome=PASS_REO
+  [PASS] mutant 'firmware_same ignored' KILLED: [FAIL] row 5: firmware_same: no -> PASS row 8 (got PASS row 8; want STOP row 5) (second reader differs: 'canonical: row=5 outcome=STOP exit=3 kbd=none
+  [PASS] mutant 'stutter_or_flashing_seen ignored' KILLED: [FAIL] row 5: stutter_or_flashing_seen: yes -> PASS row 8 (got PASS row 8; want STOP row 5) (second reader differs: 'canonical: row=5 outcome=STOP exi
+  [PASS] mutant 'a repeat invalid again not a STOP' KILLED: [FAIL] row 1: a repeated boot invalid again -> INVALID (got INVALID row 0; want STOP row 1) (second reader differs: 'canonical: row=1 outcome=STOP exi
+  [PASS] mutant 'fstall not hard' KILLED: [FAIL] row 1: fstall on the last line of P1 -> PASS row 8 (got PASS row 8; want STOP row 1) (second reader differs: 'canonical: row=1 outcome=STOP exi
+  [PASS] mutant 'mix not hard' KILLED: [FAIL] row 1: mix on the last line of P3 -> PASS row 8 (got PASS row 8; want STOP row 1) (second reader differs: 'canonical: row=1 outcome=STOP exit=3
+  [PASS] mutant 'throttled read on P1-P4 (not P1-P3 only)' KILLED: [FAIL] row 1: throttled on P4 is not row 1 (P1-P3 only) -> STOP row 1 (got STOP row 1; want PASS row 8) (second reader differs: 'canonical: row=8 outc
+  [PASS] mutant 'n other than 5 not NOT WIDENED' KILLED: [FAIL] row 2: n other than 5 on the first status line -> PASS row 8 (got PASS row 8; want NOT WIDENED row 2) (second reader differs: 'canonical: row=2
+  [PASS] mutant 'the standard-window-only boot line not NOT WIDENED' KILLED: [FAIL] row 2: the words 'standard window only' alone decide, whatever the width -> PASS row 8 (got PASS row 8; want NOT WIDENED row 2) (second reader 
+  [PASS] mutant 'a missing boot line not invalid' KILLED: [FAIL] invalid: no boot line on P2 -> PASS row 8 (got PASS row 8; want INVALID row 0) (second reader differs: 'canonical: row=0 outcome=INVALID exit=1
+  [PASS] mutant 'a missing statement key not row 3' KILLED: [FAIL] row 3: a key missing -> PASS row 8 (got PASS row 8; want NOT A PASS row 3) (second reader differs: 'canonical: row=3 outcome=NOT_A_PASS exit=7 
+  [PASS] mutant 'the keyboard validity ignores kbd_present' KILLED: [FAIL] invalid: keyboard not present on P4 -> PASS row 8 (got PASS row 8; want INVALID row 0) (second reader differs: 'canonical: row=0 outcome=INVALI
+  [PASS] mutant 'the keyboard windows counted from t=5' KILLED: [FAIL] invalid: P4 traffic in 5 windows -> PASS row 8 (got PASS row 8; want INVALID row 0) (second reader differs: 'canonical: row=0 outcome=INVALID e
+  [PASS] mutant 'a wrong diskette not invalid' KILLED: [FAIL] invalid: P1 wrong diskette -> PASS row 8 (got PASS row 8; want INVALID row 0) (second reader differs: 'canonical: row=0 outcome=INVALID exit=1 
+  [PASS] mutant 'an early capture not invalid' KILLED: [FAIL] invalid: P2 ends early -> PASS row 8 (got PASS row 8; want INVALID row 0) (second reader differs: 'canonical: row=0 outcome=INVALID exit=1 kbd=
+mutate_presented_reading: 35 mutants, every one killed

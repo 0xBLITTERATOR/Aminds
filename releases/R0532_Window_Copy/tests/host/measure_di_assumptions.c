@@ -2,6 +2,7 @@
  *
  *   (1) every line produces exactly one Denise row: rows_produced (src/machine/am_denise.c:2173, include/aminds/am_denise.h:115)
  *       against fields x 312 (LACE clear), and - stronger - the number of lines the sink receives between two field markers;
+ *   [R0550 (ADR-0058 A3): production now declares (242, 670), the rectangle clipped to the slot; Gate 0 measured 908 `units` on every row; this assumption (2) is the mechanism's own and is unchanged.]
  *   (2) every windowed row (vpos 44 .. 299, the declared lines) has units >= 898, so that the log's copy takes the full 640
  *       periods (first period 258: 258 + 640 = 898; src/machine/am_bus.c:1418-1439): the minimum `units` over those rows.
  *
