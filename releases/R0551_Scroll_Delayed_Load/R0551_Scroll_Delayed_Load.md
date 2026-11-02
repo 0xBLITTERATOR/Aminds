@@ -12,6 +12,8 @@
 
 **Gate 1 written 2026-11-02** (Sonnet 5.5; `docs/adr_0037_a1.md` revision 1, `specs/scroll_delayed_load.md`, `docs/gate1_photographs.md`, `docs/domande_ratifica.md`, `docs/sources/verify_quotes_gate1.sh`, `docs/gate1_evidence/`, `docs/gate1_scratch/`). **The model:** each word loads into the serializer 6 + 2*d periods after its landing (d as the register stands then), the pixel appearing as it loads; a delay change moves pending loads and never a pixel shown; a word whose load point has passed waits a whole word and is lost if the next loads first; three words wait at most. **The five photographs show the decrease gap** (16 - N pixels when the load was missed, none after it) **and the final model reproduces it**; the increase and the decrease are matched on all five tests except the residuals declared in `docs/gate1_photographs.md` section 5 (timing1 N = 6, the hires left-gap start, odd/even untested). **The three titles, every field, machine and Reference:** *State of the Art* 0 of 12,800, *Workbench 1.3* 0 of 6,000, *Capricorn One* 804 of 12,000 (the same 804 as the prototype), END `15b04598f6018151` becomes `26f31b66fe4dd40a`. **Awaiting:** his answers to `docs/domande_ratifica.md` (D1-D3 and the ratification), then the blind Gate 2 on Opus, before Gate 3.
 
+**Gate 2 blind review 1 (Opus), 2026-11-02: FAIL with bounded remediation** (`docs/gate2_blind_review_1.md`, C1-C11; C1-C4 blocking). **Q2's admission extended, Francesco verbatim 2026-11-02: "a"** (see "His decisions"). **Next: the Gate 1 revision (Sonnet)**: read the 24 further photographed tests, discharge C1-C11, re-present D1.
+
 *(Before: Status: DRAFT, Gate 0 written (2026-11-01); NOT OPENED as a release until Francesco answers `docs/q_domande.md`.)*
 
 **The orchestrating session's check (Opus 5.5, 2026-11-01).** The prototype's numbers were recounted from the scratch outputs (`/home/francesco/aminds-build/r0551-gate0/out/`, `dash_base.txt`, `dash_proto.txt`), not taken from the report:
@@ -61,7 +63,7 @@ No primary source decides the mechanism (the AHRM is silent on a BPLCON1 change 
 |---|---|---|
 | 0 | Sonnet | **DONE 2026-11-01** (`docs/gate0_research.md`, `docs/q_domande.md`) |
 | 1 | Sonnet | **DONE 2026-11-02** (`docs/adr_0037_a1.md`, `specs/scroll_delayed_load.md`, `docs/gate1_photographs.md`, `docs/domande_ratifica.md`); awaits his answers |
-| 2 | **Opus** (`gate-architecture-review`, blind, **before** Gate 3) | **next**, after his answers: new Denise state, two code bases, hypothesis-grade evidence; the brief should ask about `den_hist`'s retirement, the load offset and the hires residual |
+| 2 | **Opus** (`gate-architecture-review`, blind, **before** Gate 3) | **blind review 1 DONE 2026-11-02: FAIL with bounded remediation, C1-C11** (`docs/gate2_blind_review_1.md`); C1's evidence extension answered "a" (Q2 estesa); **Gate 1 revision next (Sonnet)**, then a second blind review if the revision moves the model. Originally: new Denise state, two code bases, hypothesis-grade evidence; the brief should ask about `den_hist`'s retirement, the load offset and the hires residual |
 | 3 | **Opus** (`gate-new-mechanism-implementation`) | the patch, the suites, `golden/`, the pins |
 | 4 | Sonnet | host: `verify` on a clean clone, Oracle epsilon = 0, tripwire and speedup read on the host; board sitting is Francesco's alone |
 | 5 | Sonnet | freeze, tag `frozen-reference-r0551`, merge to `main`, registers, `CLAUDE.md`, delivery directory |
@@ -71,4 +73,5 @@ No primary source decides the mechanism (the AHRM is silent on a BPLCON1 change 
 - 2026-11-01, verbatim: "ordine: a con aggiunta della rimozione della linea su caprocorn on".
 - 2026-11-01, verbatim: "R0551 deve: provare la modifica su una copia di prova, per vedere se la lineetta sparisce davvero e se cambia qualcos'altro nei tre titoli."
 - 2026-11-02, verbatim: "R0551: Q1 a; Q2 a; Q3 a; Q4 a; Q5 a; Q6 a; Q7 a; Q8 a" (Gate 0's questions).
-- Awaiting: `docs/domande_ratifica.md` (D1-D3 and the ratification line "R0551 A1: sì").
+- 2026-11-02, verbatim: "a", answering the session's question after Gate 2's B1 (`docs/q_domande.md`, "Q2 estesa"): **Q2's admission is extended, on the same terms, to every photographed vAmigaTS test the blind review named** (BPLCON1 overscan1-6 and overscan1b-6b, simple0-14, bpl0dat1-4; Agnus/Copper copbpl1-3, copbpl1h, copbpl2h; BPLCON0 hilo): hypothesis-grade evidence, never a source, never copied into the tree; the OCS photographs weigh above the ECS ones.
+- Awaiting: the Gate 1 revision (Sonnet) that reads them and discharges C1-C11, then `docs/domande_ratifica.md` re-presented (D1 re-framed per C2) and the ratification line "R0551 A1: sì".

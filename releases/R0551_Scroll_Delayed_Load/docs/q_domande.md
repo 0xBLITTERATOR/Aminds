@@ -87,3 +87,15 @@ Il documento completo è `R0551_Scroll_Delayed_Load.md`; la ricerca è `docs/gat
 ---
 
 **Risposta tutta insieme, se vai con le mie proposte:** *"R0551: Q1 a; Q2 a; Q3 a; Q4 a; Q5 a; Q6 a; Q7 a; Q8 a."*
+
+---
+
+## Q2 estesa - dopo la revisione indipendente del Gate 2 (2 novembre 2026)
+
+*Posta dalla sessione in chat il 2 novembre 2026, dopo `docs/gate2_blind_review_1.md` (B1).* Con la tua Q2 hai ammesso come prove solo le foto di timing1-5. La revisione ha trovato altri 24 test vAmigaTS con foto di un A500 vero, non letti: BPLCON1 overscan1-6 e 1b-6b (lo scorrimento cambiato a fine riga mentre la riga è ancora mostrata: il caso esatto della lineetta), simple0-14 e bpl0dat1-4; Agnus/Copper copbpl1-3, 1h, 2h e BPLCON0 hilo, con foto di un **A500 OCS** (hilo è il caso in cui D1 cambierebbe l'immagine anche senza scorrimento).
+**Le ammetti tutte, alle stesse condizioni** (prove di secondo livello, mai fonte, mai copiate nel progetto)?
+ (a) **Sì**: le leggo tutte con lo stesso metodo, poi rivedo il modello e la domanda D1; le foto OCS pesano più delle ECS.
+ (b) **No**: si resta sulle cinque foto, con la riserva aperta.
+**Cosa proponevo: (a).** **Il rovescio:** se le foto di overscan non confermano il modello, la release può cambiare forma o fermarsi.
+
+**Risposta di Francesco, 2 novembre 2026, testuale: "a".**
