@@ -5,6 +5,23 @@
 - **Insieme 1, R0551 da sola (la lineetta di *Capricorn One*):** R1-R3 (i tre titoli, immagine F), poi il **blocco A** delle tue risposte, poi R4-R5 (immagini H dell'Oracolo; **R4 fino a `t=205`, almeno 4.700 righe `[BH]`**).
 - **Insieme 2, immagine integrata R0550 + R0551 (l'area mostrata più larga):** P1-P3 (i tre titoli), poi il **blocco B**, poi P4 (tastiera, immagine integrata) e P5 (tastiera, l'immagine di serie `kernel8-r0549-shipped.img` come riferimento), con l'RP2040 collegato.
 
+**Gli avvii, in ordine** (kernel in `/home/francesco/aminds-target-images/`, da copiare come `kernel8.img`; catture in `logs/`):
+
+| avvio | kernel | titolo | file di log | fermati a | verifiche da fare |
+|---|---|---|---|---|---|
+| R1 | `kernel8-r0551-r1-f-sota.img` | State of the Art | `r0551_r1_sota.log` | `t=260` | banner `r0551-bench-f`; nessuna `FATAL`/`WARNING`; `throttled` 0; `ratio=100` dopo `t=30`; ultima riga di stato con `fmis fskip late early mix fancbad fstall` a 0; come al solito; tearing, scatti, ritardo |
+| R2 | `kernel8-r0551-r2-f-capricorn.img` | Capricorn One | `r0551_r2_capricorn.log` | `t=250` | come R1, più: **tra 73 e 94 s nessuna lineetta a destra del nastro**; l'arancione resta tagliato (qui area di oggi) |
+| R3 | `kernel8-r0551-r3-f-wb13.img` | Workbench 1.3 | `r0551_r3_wb13.log` | `t=200` | come R1; Workbench come al solito |
+| — | **scrivi il blocco A** delle risposte | | | | |
+| R4 | `kernel8-r0551-r4-h-capricorn.img` | Capricorn One (H) | `r0551_r4_h_capricorn.log` | `t=205` | banner `r0551-bench-h`; nessuna `FATAL`/`WARNING`; **almeno 4.700 righe `[BH]`**; non guardi lo schermo |
+| R5 | `kernel8-r0551-r5-h-wb13.img` | Workbench 1.3 (H) | `r0551_r5_h_wb13.log` | 3.100 `[BH]` o `t=205` | banner `r0551-bench-h`; nessuna `FATAL`/`WARNING`; non guardi lo schermo |
+| P1 | `kernel8-int-p1-sota.img` | State of the Art | `int_p1_sota.log` | `t=260` | banner `r0551-bench-i`; **primo minuto: `[R0550] presented area: 672 x 512` e `flip: on n=5`**; nessuna `FATAL`/`WARNING`; `throttled` 0; `ratio=100`; `fstall fmis mix` a 0; **8 punti di bordo in più a sinistra e a destra**; striscia nera sottile a destra prevista |
+| P2 | `kernel8-int-p2-capricorn.img` | Capricorn One | `int_p2_capricorn.log` | `t=250` | come P1, più: **verso `t=225-235` la «p» intera**; **tra 73 e 94 s nessuna lineetta** |
+| P3 | `kernel8-int-p3-wb13.img` | Workbench 1.3 | `int_p3_wb13.log` | `t=200` | come P1, più: **schermata centrata, blu intorno** |
+| — | **scrivi il blocco B** delle risposte | | | | |
+| P4 | `kernel8-int-p1-sota.img` (stesso di P1), **RP2040 collegato** | State of the Art | `int_p4_kbd_sota.log` | `t=180` | banner `r0551-bench-i`; nessuna `FATAL`/`WARNING`; da `t=20` mouse 10 s / fermo 10 s fino a `t=170`, ogni tanto un tasto |
+| P5 | `kernel8-r0549-shipped.img`, **RP2040 collegato** | State of the Art | `int_p5_kbd_sota_ref.log` | `t=180` | banner `r0549-bench-f`; nessuna `FATAL`/`WARNING`; **stesso copione di P4** |
+
 **I kernel stanno in `/home/francesco/aminds-target-images/`** (controllo: `cd /home/francesco/aminds-target-images && sha256sum -c SHA256SUMS`): `kernel8-r0551-r{1,2,3}-f-*.img`, `kernel8-r0551-r{4,5}-h-*.img`, `kernel8-int-p{1,2,3}-*.img`, `kernel8-r0549-shipped.img`. Firmware `fw-2026-10-06/` come sempre, dischi in `/aminds/disks/` solo **copie**, nessun test di scrittura.
 
 **Se qualcosa si ferma come dice il foglio, non ripetere: mandami la cattura così com'è.** Se si ferma nell'insieme 1, fermati lì (proposta della bozza).
