@@ -1,4 +1,14 @@
-# Cosa serve da Francesco — 2026-11-07: una prova facoltativa, Spooky Town
+# Cosa serve da Francesco — 2026-11-07: nessuna seduta in attesa
+
+**Components on Cores è chiuso** (le tue parole: «Chiudo Components on Cores. Q1 sì; Q2 a; Q3 a; Q4 a; Q5 a; Q6 a; Q7 a; Q8 sì in blocco.»). Si apre *SIMD Paths* al Gate 0 (R0552).
+
+- **La prossima seduta** sarà la misura con l'immagine K su *Spooky Town*: quale core arriva tardi, e di quanto. La preparo nel Gate 0 di R0552, con il suo foglio di istruzioni.
+- **La prova facoltativa di Spooky Town è conclusa** (S1 e S2 letti: `docs/research/spooky_town/findings.md`). I suoi due kernel sono stati tolti dalla cartella di consegna; si possono ricompilare.
+- **L'immagine di serie non cambia:** `kernel8-r0551-shipped.img` (sha256 `45d86e42496df645…`).
+
+*Le sezioni qui sotto sono la storia delle sedute passate: i percorsi che nominano non esistono più.*
+
+## (storia) 2026-11-07: una prova facoltativa, Spooky Town
 
 **Una prova facoltativa (Research, Roadmap §6: niente Gate, niente release): la demo nuova che mi hai proposto, *Spooky Town*** (`spooky_town_fixed.adf`; le tue parole: «1.Si, 2 una versione fixata suppongo, 3. su A500 OCS»). **Sul computer è già pulita:** la macchina e il Frozen Reference uguali su 15.000 quadri (immagine e suono, ε = 0); la demo va dall'inizio alla fine, che arriva verso **t ≈ 365 s** (il quadro finale «The end of Spooky Town», poi fermo).
 

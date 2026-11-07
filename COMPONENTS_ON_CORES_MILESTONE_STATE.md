@@ -1,5 +1,7 @@
 # COMPONENTS ON CORES MILESTONE — Persistent State
 
+**CLOSED 2026-11-07 by Francesco** (*"Chiudo Components on Cores. Q1 sì; Q2 a; Q3 a; Q4 a; Q5 a; Q6 a; Q7 a; Q8 sì in blocco."* — the message as received), after R0540–R0544, R0546 and R0549–R0551 were frozen with their gates complete (R0548 not opened; R0545 and R0547 research records). The closure audit at the end of this file was applied as decided: 107 rows go to *SIMD Paths*, 7 are re-homed to the Reference's residual register (`PLATFORM_INPUT_MILESTONE_STATE.md`), 8 are closed (beside the 30 the releases closed). The acceptance stands on R0546's reading (Q2 a); the GIC stays undelivered and trigger-only (Q3 a). **This file is now closed history; the active state file is `SIMD_PATHS_MILESTONE_STATE.md`.**
+
 **Read this file first.** It is the resumption point for the active
 milestone. Non-normative: where this file and the Manifest, the Roadmap
 or an ADR disagree, **they win** (§11.1) — fix this file.
@@ -384,7 +386,9 @@ Nine new rows (ADR-0084 Register, A-Q1 (xxix)), each with its owner and trigger;
 | **R-BPU7** *Spooky Town* (an OCS A500 trackmo Francesco proposed, 2026-11-07) writes BPLCON0 = `$7A00` (BPU = 7, HOMOD) in three stretches (t ≈ 100-110, 155-165, 200-210), and the machine and the Reference draw them black by CC-14 and C-DN3 (BPU = 7 = background only); his words: "a t=100 non si vede nulla sino t=115 circa anche a t=200 sino a T=215" (research record `docs/research/spooky_town/findings.md`, F1) | OPEN; **the trigger of CC-14 and C-DN3 has fired** (a program in scope using BPU = 7 where it shows pictures); what the hardware displays is not sourced (the "HAM7" account is hypothesis-grade until read) | owner: **Francesco** (a Reference correction and an amendment of CC-14/C-DN3, as R0551 was); trigger: his decision, after a source investigation |
 | **R-SPEED-SPOOKY** the board does not keep real time on *Spooky Town*: `ratio` 84-99 for long stretches, then 102-140 as the governor catches up; the audio ring near empty and late every field; his words: "la musica rallentava e accelerava, crepitii fastidiosissimi" (F2); the board equals the host (board Oracle PASS over 17,612 fields), so it is speed, not fidelity | OPEN; read from S2's `cores:` block (findings.md, F2 read further): in the slow stretches core 0 waits on Denise (merge) 10-20 % of wall time, and core 0's own work alone is about 91-106 % of real time (below 100 in the forest and on the credits) | owner: **SIMD Paths** (Roadmap §9B) for core 1's share, **R0545** (bus process) for core 0's; trigger: the closure audit's placement, or Francesco asks |
 | **R-SPOOKY-CREDITS** irregular black areas, flickering, on the background of *Spooky Town*'s credits (t ≈ 300-350, 4 planes), on the host and the board alike; his words: "nel backgound presentano aree in nero con flicker" (F3); cause unknown: the demo's own or a fidelity difference shared with the Reference (R-BL-IDLE's held rule 2 one candidate, untested) | OPEN, research | owner: research (unassigned); trigger: Francesco asks, or a real-hardware capture of the scene |
-## Closure audit (prepared 2026-11-07; a PROPOSAL, not applied)
+## Closure audit (prepared 2026-11-07; **APPLIED 2026-11-07**, see "Applied at the closure" at the end)
+
+*(Applied 2026-11-07 as Francesco decided; the text below is the audit as prepared.)*
 
 **Everything in this section is a proposal.** Nothing here closes the milestone, opens *SIMD Paths* or edits the Roadmap. Those happen only after his words ("Chiudo Components on Cores ..."), by the list in *Edits to make at the closure* below.
 
@@ -564,6 +568,45 @@ These rows are about the Frozen Reference itself (its corrections, conventions, 
 7. **The Roadmap is not edited** (his to revise).
 8. **Branches and worktrees.** The merged worktrees `r0546-gate3-wt`, `r0549-wt`, `r0550-wt`, `r0551-wt` and `r0550-r0551-int-wt` are removed (`git worktree remove`; each branch is merged into `main`). Branches are deleted only if he says so.
 9. **One closing commit,** with the attribution line. Nothing under `reference/`, no `src/` change.
+
+## Applied at the closure (2026-11-07)
+
+**His words**, as received: *"Chiudo Components on Cores. Q1 sì; Q2 a; Q3 a; Q4 a; Q5 a; Q6 a; Q7 a; Q8 sì in blocco."*
+
+**The answers to the Italian page's questions** (`docs/milestone_closures/components_on_cores_closure_summary_it.md`):
+
+- **Q1:** close.
+- **Q2 (a):** the acceptance reading of R0546's sitting (b2) stands (floor 1.044); no re-reading against the corrected Reference. R-REF-IMG-SIZE stays his call, in the Reference's residual register.
+- **Q3 (a):** G-GIC is carried trigger-only to *SIMD Paths*. It is not delivered, and the Roadmap is not edited.
+- **Q4 (a):** R-SMP-PREFETCH is not scheduled. The offer of ADR-0083 D4.3 has been made and is consumed; the row is carried as optional.
+- **Q5 (a):** R-VS-DORMANT is kept. Its trigger is the first release that edits the `vs_*` code or the flip-off presentation path.
+- **Q6 (a):** R0545 goes into *SIMD Paths*. Its Gate 0 reads the K image on *Spooky Town* and puts R0545's Q1–Q7 to him; its pilot becomes a release there if he wants it.
+- **Q7 (a):** a source investigation of BPU = 7 (research, no code) is opened inside *SIMD Paths*. R-BPU7 stays his.
+- **Q8:** all other dispositions are accepted as a block, the restated owners included.
+
+**Final counts.**
+
+| disposition | rows |
+|---|---|
+| Carried to *SIMD Paths* (10 of them Francesco's) | **107** |
+| Re-homed to the Reference's residual register | 7 |
+| Closed at the closure | 8 |
+| Already closed by the releases | 30 |
+| **Total** | **152** |
+
+The carried rows' text is in `SIMD_PATHS_MILESTONE_STATE.md`, with the placement appended.
+
+**Edits made** (items 1–8; item 7 is "no Roadmap edit"):
+
+- this file;
+- the creation of `SIMD_PATHS_MILESTONE_STATE.md`;
+- `CLAUDE.md` item 1;
+- `PLATFORM_INPUT_MILESTONE_STATE.md` (the block "Re-homed from Components on Cores at its closure");
+- annotations to ADR-0077, ADR-0083, ADR-0084 and ADR-0058;
+- the banner on R0544's `closure_audit_draft.md`;
+- the worktrees `r0546-gate3-wt`, `r0549-wt`, `r0550-wt`, `r0551-wt` and `r0550-r0551-int-wt` removed. All were merged into `main` and clean. The one untracked file, in `r0549-wt`, was an earlier draft of R0549's `gate5_freeze.md`, superseded by the committed one. **The branches are kept** (deleted only on his word).
+
+Nothing under `reference/`, no `src/` change, no Roadmap edit.
 
 ## Rows closed or re-homed at SMP Substrate's closure, for the record
 

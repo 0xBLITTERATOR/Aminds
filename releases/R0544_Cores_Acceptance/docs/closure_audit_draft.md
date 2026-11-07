@@ -1,5 +1,7 @@
 # Components on Cores - closure audit: OUTLINE and DRAFT (R0544 Gate 5, 2026-10-15)
 
+> **[Annotated 2026-11-07: SUPERSEDED.]** This draft was not brought up to date at R0546's Gate 5, as ADR-0083 D5 asked. The closure audit actually put to Francesco and applied, on 2026-11-07, is `COMPONENTS_ON_CORES_MILESTONE_STATE.md`, section "Closure audit". This file is kept as history.
+
 **Status: a DRAFT and a PROPOSAL, not for Francesco yet.** Written at R0544's Gate 5 (ADR-0083 D5, SPEC 6); to be brought up to date at **R0546's Gate 5**, and only that version is put to him. The closure is his ("Chiudo ..."); nothing here closes anything. **R0544 does not end the milestone.** Every line marked **[R0546 may change]** depends on what R0546 (presentation on a free core; its Gate 0 is written) places or flips. Model: Sonnet 5.5. Grades: **[read]**, **[measured]**, **[computed]**.
 
 ## 1. What the milestone was asked

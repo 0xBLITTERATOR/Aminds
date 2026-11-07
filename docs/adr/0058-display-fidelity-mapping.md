@@ -1255,6 +1255,8 @@ At most three requests per boot. **The image says which rectangle it presents, a
 
 ## A3.8 Register (owner Platform Output unless stated)
 
+**[Annotated at the closure of Components on Cores, 2026-11-07, by Francesco's words "Chiudo Components on Cores. Q1 sì; Q2 a; Q3 a; Q4 a; Q5 a; Q6 a; Q7 a; Q8 sì in blocco."]** The six rows below are carried to *SIMD Paths*' register with their owner restated: Platform Output closed on 2026-09-13, so the owner is **the next release that edits the presented area (this ADR)**. The triggers are unchanged.
+
 - **C-PA1**, the six columns beyond the line are black. Trigger: Francesco judging the seam wrong, or a PAL line that publishes more than 908 periods.
 - **R-PA-VERT**, vertical bands still cut (A3.D6). Trigger: his word, or a title cut at top or bottom.
 - **R-PA-TUBE**, whether lores 121..457 is what a tube showed; node006F gives the number and the centring for a normal display (the same in PAL) and says "part of the display may not be visible"; its figure is NTSC and schematic; the video and emulator comparisons of A3.3 item 6 are hypothesis-grade. Trigger: a hardware capture or a source that gives the visible area of a PAL A500 with the 1084S.

@@ -36,7 +36,23 @@ Roadmap revision opens them.
 Before any release work on this repository:
 
 1. Read the active persistent state file. **Currently:
-   `COMPONENTS_ON_CORES_MILESTONE_STATE.md`** — the Components on Cores
+   `SIMD_PATHS_MILESTONE_STATE.md`** — the SIMD Paths milestone, the seventh of
+   Roadmap v2.1 §9B, opened 2026-11-07 at Gate 0 when Francesco **CLOSED
+   Components on Cores** (R0540–R0551; "Chiudo Components on Cores. Q1 sì; Q2 a;
+   Q3 a; Q4 a; Q5 a; Q6 a; Q7 a; Q8 sì in blocco.", as received). Its objective:
+   integer NEON in Denise's planar-to-pixel and palette and in Paula's mix and
+   five-pole filter, the Oracle at epsilon = 0 by construction. **Next: R0552, its
+   Gate 0** (reserved, not opened): the K image on *Spooky Town* first (which core
+   is late, R-SPEED-SPOOKY), R0545's Q1–Q7 to Francesco (Q6 a: its pilot can be a
+   release here), R-FLIP-SCAN (fires at the first NEON release), the BPU = 7 source
+   investigation (Q7 a, research). Its register: 107 rows carried; 7 re-homed to the
+   Reference's residual register; G-GIC trigger-only (Q3 a).
+   `COMPONENTS_ON_CORES_MILESTONE_STATE.md` is now **closed history**: Denise on
+   core 1 and the flip on core 2 shipped by default, the tripwire met, the
+   acceptance met (Oracle on host and board at epsilon = 0; speedup floor 1.044 on
+   *Capricorn One*'s heavy phase, R0546 (b2), standing by Q2 a), the Reference
+   corrected twice more (R0549, R0551), the GIC still undelivered.
+   *(Components on Cores, before its closure: the Components on Cores
    milestone, the sixth of Roadmap v2.1 §9B, opened 2026-10-10 at Gate 0 when
    Francesco **CLOSED SMP Substrate** (R0533–R0539; "Chiudo SMP Substrate", as
    received). Its file opens with the **tripwire** (R-GNG-TRIPWIRE, ADR-0077 D4):
@@ -93,13 +109,8 @@ Before any release work on this repository:
    `r0550-r0551-int`, the shipped image `kernel8-r0551-shipped.img` in the delivery
    directory; R-CAPRI-LINE closed, R-CAPRI-LEFTCOL's horizontal half closed, R-KBD-SOTA
    read (no loss seen with the mouse moved); **the "`-DAMINDS_FLIP_CORE=OFF` reproduces
-   R0543's image" promise has ended** (R0550 D2 a). **The Components on Cores
-   closure audit proposal is PREPARED (2026-11-07)** (his order of 2026-11-01): the
-   state file's "Closure audit" section and `docs/milestone_closures/components_on_cores_closure_summary_it.md`
-   (Q1-Q8); **next: his words** ("Chiudo Components on Cores ..."), then the audit's
-   "Edits to make at the closure" and *SIMD Paths* at Gate 0. Research: R0545 (bus process and
-   CIA optimisation) awaits his questions; R-REF-IMG-SIZE (a HAL edit) is his call; the
-   state file's ledger names the rest.
+   R0543's image" promise has ended** (R0550 D2 a). Its closure audit was proposed and
+   applied on 2026-11-07.)*
    *(R0550 and R0551's freeze, 2026-11-07: this sentence named R0550, R0551 and then the
    closure audit as next, and said R-CAPRI-LINE awaited his decision, true only until
    2026-11-01 for the latter and until the freeze for the former. Fixed, not worked around.)*
