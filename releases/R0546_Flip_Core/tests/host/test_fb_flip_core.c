@@ -32,6 +32,7 @@ int main(void)
 
     printf("=== R0546 test_fb_flip_core: the flip core's driver accessors on the host ===\n");
     memset(&fb, 0, sizeof fb);
+    /* R0550 (ADR-0058 A3): R0550: margin_periods = 0 (memset above) is the standard window - this is the fallback geometry, unchanged in meaning. */
     fb.height = 512u; fb.pitch = 2560u; fb.width = 640u; fb.fc_nbuf = 6u; fb.flip_resp = 0x80000000u;
     fb.flip_yoff = 2u * 512u;
     CHECK(am_fb_rpi4_fc_shown(&fb) == 2u, "C-B5 (1): a checked echo y = 1024 with nbuf 6 gives buffer 2");

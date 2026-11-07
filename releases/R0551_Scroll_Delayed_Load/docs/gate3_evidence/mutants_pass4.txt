@@ -1,0 +1,17 @@
+== R0551 mutants of the delayed load (both trees)
+  [PASS] M14 (a load drops the older entries of both parities): KILLED in both trees by the named cases
+         measured, machine:   T-OVERFLOW; T-SWEEP general; T-SWEEP two writers
+         measured, Reference: T-OVERFLOW; T-SWEEP general; T-SWEEP two writers
+  [PASS] M14b (a load drops only the next-older entry): KILLED in both trees by the named cases
+         measured, machine:   T-DROP-TWO; T-SWEEP general; T-SWEEP two writers
+         measured, Reference: T-DROP-TWO; T-SWEEP general; T-SWEEP two writers
+  [PASS] M-QUIET (the quiescence predicate without 'no word pending'): KILLED in both trees by the named cases
+         measured, machine:   T-ACROSS-HPOS0; T-ACROSS-HPOS0 (inc); T-ACROSS-HPOS0 (state); T-CONST d0; T-CONST d12; T-CONST d15; T-CONST d5; T-DASH; T-DEC-EARLY; T-DEC-LAST; T-DEC-LATE; T-DEC-MISS (high edge); T-DEC-MISS (low edge); T-EQUIV; T-HIRES-CONST d3; T-HIRES-INC; T-HIRES-MASK d8; T-HSW-DOWN d0; T-HSW-UP d0; T-HSW-UP d5; T-INC-AFTER; T-INC-BEFORE; T-INC-WINDOW; T-LOST; T-MIDWORD; T-NOLOAD; T-ODDEVEN; T-QUEUE-FOUR; T-QUIET; T-REMOVE; T-STALE-EDGE; T-SWEEP general; T-SWEEP two writers
+         measured, Reference: T-ACROSS-HPOS0; T-ACROSS-HPOS0 (inc); T-ACROSS-HPOS0 (state); T-CONST d0; T-CONST d12; T-CONST d15; T-CONST d5; T-DASH; T-DEC-EARLY; T-DEC-LAST; T-DEC-LATE; T-DEC-MISS (high edge); T-DEC-MISS (low edge); T-EQUIV; T-HIRES-CONST d3; T-HIRES-INC; T-HIRES-MASK d8; T-HSW-DOWN d0; T-HSW-UP d0; T-HSW-UP d5; T-INC-AFTER; T-INC-BEFORE; T-INC-WINDOW; T-LOST; T-MIDWORD; T-NOLOAD; T-ODDEVEN; T-QUEUE-FOUR; T-QUIET; T-REMOVE; T-STALE-EDGE; T-SWEEP general; T-SWEEP two writers
+  [PASS] M-RESET (am_denise_reset leaves the queue): KILLED in both trees by the named cases
+         measured, machine:   T-RESET-MID
+         measured, Reference: T-RESET-MID
+  [PASS] M-HIST (the machine's pending-load state moved into cell R): KILLED by T-LAYOUT (2), a 64-byte line holding words of two owners
+             line @1333120 holds words of core 0 and core 1
+           [FAIL] (2) none of the 56504 64-byte lines from drive to den_closed[0] holds words of two owners
+R0551 MUTANTS: ALL KILLED, CONTROL PASSES

@@ -178,7 +178,9 @@ static uint64_t hash_state(const am_chipset_t *c)
     h = fnv(h, c->den_sr, sizeof(c->den_sr));
     h = fnv(h, &c->den_sr_left, sizeof(c->den_sr_left));
     h = fnv(h, &c->den_out, sizeof(c->den_out));
-    h = fnv(h, c->den_hist, sizeof(c->den_hist));
+    /* R0551 / ADR-0037 A1 (D7-A1): den_hist is retired (kept unwritten in the Reference, R-DNHIST-REF); the pending-load state that
+     * replaced it is hashed in its place - the same 48 bytes, all zero in a guest that never displays a bitplane word */
+    h = fnv(h, &c->den_dl, sizeof(c->den_dl));
     h = fnv(h, &c->den_hold, sizeof(c->den_hold));
     h = fnv(h, &c->den_units, sizeof(c->den_units));
     h = fnv(h, &c->den_cur, sizeof(c->den_cur));

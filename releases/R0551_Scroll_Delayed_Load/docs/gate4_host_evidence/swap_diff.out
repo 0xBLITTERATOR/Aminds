@@ -1,0 +1,17 @@
+  make_storage_images.sh: base.img, frag.img, csize8.img and fat16.img built and fsck-clean (mkfs.fat 4.2 (2021-01-31), mcopy (GNU mtools) 4.0.48)
+  make_disk_io_images.sh: dio_base.img and dio_frag.img built (SYNTH1.ADF, DISKB.ADF, DISKC.ADF; DISKB and DISKC fragmented in dio_frag.img)
+=== R0529 T-DIFF-Z: R0525's frozen swap against the new one, the guest quiet in the interval, over the real storage unit and real FAT images ===
+  [PASS] T-DIFF-Z-C: a swap whose own persistence clears a pending retry, with a /KBRST in its interval: the two sides equal
+  T-DIFF-Z: seeds 1..400 in 4 shards, 2284688 boundaries compared
+  coverage: boundaries=2285018 interval_boundaries=2593731 commits=148528 card_fail_writes=516889 dev_ok_writes=686575 retry_wrote=1272 refused_swap=8982 load_failed=8969 insert_refused=7935 eject_refused=5463 swap_unpub_edits=20483 swaps_done=38454 edit_restore=39192 revert=10550 revert_after_fail=5789 gen_nonet_pending=8142 partial=630 frag_split=9680 stop_pending=208 kbrst=12024 interval_kbrst=12116 swap_cleared_retry=953
+  [PASS] T-DIFF-Z: every coverage counter is non-zero
+  [PASS] R0529 T-DIFF-Z: no divergence outside the normalisation, nothing excluded, nothing fed
+  T-DIFF-Z: seeds 1..20 in 4 shards, 114318 boundaries compared
+  [PASS] R0529 T-DIFF-Z slow insert: with an insert of 25,000 us (one field and more) the new side re-anchors the governor exactly once more per insert and nothing else differs (seeds 1..20)
+  T-DIFF-Z: seeds 1..100 in 4 shards, 584658 boundaries compared
+  [PASS] R0529 T-DIFF-Z no swap: with the swap probability zero the two builds' persistence is identical (seeds 1..100)
+
+real	4m36,945s
+user	16m59,342s
+sys	1m6,387s
+exit 0

@@ -176,8 +176,36 @@ def undo_r0546(root, rel, data):
         subprocess.run(["rm", "-rf", d])
 
 
+R0550_DECLARED = {   # R0550 (ADR-0058 Amendment A3): rel path -> sha256 of releases/R0550_Presented_Area/tests/host/declared/<rel with / as __>.patch
+    # [R0550 Gate 3: the patch is cut against da528858 (main at the branch point; main.c unchanged since R0549's freeze) and is the whole of R0550's
+    #  edit of src/hal/rpi4/main.c: the two replicas by the shipped sink's helpers, the static asserts, the copy range, the boot line and put_dec32.
+    #  Unlike R0542-R0546 these edits are NOT under an AM_CORES conditional (the presented area is every image's), so mechanism (1) cannot undo them.
+    #  It must be RE-CUT in any commit that edits main.c, and the pin moves with it.]
+    "src/hal/rpi4/main.c": "b3f35d1c8ae1e8f872ba09656adaf47597feb4fd5e20a21a8d2158f6aad254a4",
+}
+
+
+def undo_r0550(root, rel, data):
+    """R0550's declared patch (the presented area's edits of main.c) reverse-applied with zero fuzz, or None (missing, pin wrong, or no fit)."""
+    pf = os.path.join(root, "releases/R0550_Presented_Area/tests/host/declared", rel.replace("/", "__") + ".patch")
+    if not os.path.exists(pf) or hashlib.sha256(open(pf, "rb").read()).hexdigest() != R0550_DECLARED[rel]:
+        return None
+    d = tempfile.mkdtemp(prefix="r0550_undo.")
+    try:
+        cur = os.path.join(d, "cur"); out = os.path.join(d, "out")
+        open(cur, "wb").write(data)
+        r = subprocess.run(["patch", "-R", "-F", "0", "-s", "-f", "-o", out, cur, pf], capture_output=True)
+        return open(out, "rb").read() if r.returncode == 0 else None
+    finally:
+        subprocess.run(["rm", "-rf", d])
+
+
 def pre_r0542(root, rel, data):
     """the file's bytes as they were before R0542 (bytes in, bytes or None out); [Annotated by ADR-0082 (R0543)] R0543's declared patch, where it has one, comes off first (the third layer). [Annotated by ADR-0084 (R0546)] R0546's, where it has one, comes off before it (the fourth layer)."""
+    if rel in R0550_DECLARED:   # [Annotated by ADR-0058 A3 (R0550)] a FIFTH LAYER, first: R0550's declared patch of main.c comes off before anything else
+        data = undo_r0550(root, rel, data)
+        if data is None:
+            return None
     if rel in R0546_DECLARED:
         data = undo_r0546(root, rel, data)
         if data is None:

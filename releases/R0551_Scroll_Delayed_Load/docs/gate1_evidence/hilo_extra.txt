@@ -1,0 +1,14 @@
+# R0551 Gate 1 revision 3, C12: hilo's scores by offset, and the '6 + 2 / 6 + 4 periods' knob (DL_EXTRA=2, 4) run on the OCS disk (the blind review's run, /home/francesco/aminds-build/r0551-gate2b/out/e2_hilo, e4_hilo, read again by hilo_feat.py in /home/francesco/aminds-build/r0551-gate1rev2/). Numbers only.
+# 6+2 top  [((343, 354), 369), ((347, 354), 369), (None, 369), (None, 371), (None, 375), (None, 379), (None, 383), (None, 384)]  bot [(None, 384), (None, 384), (None, 384), (None, 380), (None, 372), (None, 369), (None, 369), (None, 369)]
+# 6+4 top  [((344, 356), 371), ((348, 356), 371), (None, 371), (None, 372), (None, 376), (None, 380), (None, 384), (None, 386)]  bot [(None, 386), (None, 386), (None, 386), (None, 384), (None, 376), (None, 371), (None, 371), (None, 371)]
+# 'fixed anchor' = hilo_features.txt's score (2.0 read on the model's pure rows, applied to every offset). 'own anchor' = each machine anchored on its own last pure lores row. python3 gate1_scratch/hilo_recal.py prints the table.
+# READING: the gap widths (calibration-free) are best at offsets 4-6 and worse at +2 and +4; the ends move with the anchor (a uniform shift, good to 2-5 hires px, gate1_photographs_extended.md section 2) and do not discriminate between offsets.
+offset  ends(fixed anchor 2.0) top/bot   ends(own pure-row anchor) top/bot   gap widths (r1,r2)  gap error (photograph 9.4, 5.8)
+0        14.5 /  19.5                       14.5 /  19.5                    (7, 0)    8.2
+2        10.5 /  15.5                       10.5 /  15.5                    (8, 0)    7.2
+3        12.5 /  15.5                        8.1 /  19.1                    (8, 0)    7.2
+4         6.5 /  11.5                        6.5 /  11.5                    (9, 5)    1.2
+5         8.5 /  13.5                        5.9 /  15.1                    (9, 5)    1.2
+6         3.5 /   8.5                        3.5 /   8.5                    (10, 6)   0.8
+6+2      15.5 /  11.9                        1.1 /   4.5                    (11, 7)   2.8
+6+4      27.5 /  31.9                        5.1 /   1.1                    (12, 8)   4.8

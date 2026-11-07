@@ -1,0 +1,13 @@
+# R0551 Gate 1 revision: the three titles, every field, the revised model (load offset 6, an older pending entry dropped when a younger one loads, stale at 68), machine (refexport_new) and Reference (refexport) of the same scratch tree; compared with golden/ of main da528858 (F lines)
+sota fields 12800 base==golden 12800 | frame differs 0 audio 0 other cols 0 first [] last []
+   ranges [] n= 0
+capri fields 12000 base==golden 12000 | frame differs 804 audio 0 other cols 0 first [3673] last [4689]
+   ranges [(3673, 3699), (3716, 3773), (3790, 3847), (3864, 3921), (3929, 3955), (3972, 4029), (4046, 4103), (4120, 4177), (4185, 4211), (4228, 4285), (4302, 4359), (4376, 4433)] n= 16
+wb fields 6000 base==golden 6000 | frame differs 0 audio 0 other cols 0 first [] last []
+   ranges [] n= 0
+sota Reference == machine on 12800 of 12800 fields; END fields 12800 total a24f1cbf52f4a301
+capri Reference == machine on 12000 of 12000 fields; END fields 12000 total 26f31b66fe4dd40a
+wb Reference == machine on 6000 of 6000 fields; END fields 6000 total e1ce9bfd845c532c
+sota revised model against Gate 1 model (every column): fields differing 0 of 12800
+capri revised model against Gate 1 model (every column): fields differing 0 of 12000
+wb revised model against Gate 1 model (every column): fields differing 0 of 6000

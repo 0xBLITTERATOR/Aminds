@@ -2526,6 +2526,17 @@ add_executable(test_idle_claim_ref ${R0549_TESTS}/test_idle_claim.c)
 target_compile_definitions(test_idle_claim_ref PRIVATE R0549_TREE_REFERENCE)
 target_link_libraries(test_idle_claim_ref PRIVATE aminds_reference)
 
+# R0551 (ADR-0037 Amendment A1, RATIFIED 2026-11-02; specs/scroll_delayed_load.md section 2) - BPLCON1's scroll is a delayed load: a word
+# loads 6 + 2*d periods after its landing, a delay change moves pending loads and never a pixel shown. test_scroll_delayed_load is ONE
+# SOURCE BUILT TWICE like R0549's: against aminds_machine and, as *_ref, against aminds_reference. The mutants
+# (mutate_scroll_delayed_load.sh) and the title regeneration are Gate 3/4 runs outside ctest, in this release's own tests/host/.
+set(R0551_TESTS ${CMAKE_SOURCE_DIR}/releases/R0551_Scroll_Delayed_Load/tests/host)
+add_executable(test_scroll_delayed_load ${R0551_TESTS}/test_scroll_delayed_load.c)
+target_link_libraries(test_scroll_delayed_load PRIVATE aminds_machine)
+add_executable(test_scroll_delayed_load_ref ${R0551_TESTS}/test_scroll_delayed_load.c)
+target_compile_definitions(test_scroll_delayed_load_ref PRIVATE R0551_TREE_REFERENCE)
+target_link_libraries(test_scroll_delayed_load_ref PRIVATE aminds_reference)
+
 # R0528 (ADR-0072) - presentation leaves the bus's clock: the sinks run from a caller-owned log at the step boundary. test_present_unit is
 # T-FULL (a 585-line step on the 512-row log, a driver that never drains, the branch D4 calls unreachable, the slot discipline), T-SINKRESET
 # (every machine entry refuses from inside each callback and changes nothing) and T-NOLOG (a machine without a log delivers in the clock as
@@ -3623,6 +3634,8 @@ add_test(NAME blitter COMMAND test_blitter)
 add_test(NAME blitter_nasty_unit COMMAND test_blitter_nasty_unit)
 add_test(NAME idle_claim COMMAND test_idle_claim)
 add_test(NAME idle_claim_ref COMMAND test_idle_claim_ref)
+add_test(NAME scroll_delayed_load COMMAND test_scroll_delayed_load)
+add_test(NAME scroll_delayed_load_ref COMMAND test_scroll_delayed_load_ref)
 add_test(NAME blitter_line_usec COMMAND test_blitter_line_usec)
 add_test(NAME copper_skip_instant COMMAND test_copper_skip_instant)
 add_test(NAME refexport COMMAND test_refexport)
@@ -3964,6 +3977,20 @@ add_test(NAME r0546_flip_cells_tests COMMAND bash ${R0546_TESTS}/run_flip_cells_
 add_test(NAME r0546_flip_cells_mutants COMMAND bash ${R0546_TESTS}/mutate_flip_cells.sh)
 add_test(NAME r0546_off_identity COMMAND bash ${R0546_TESTS}/off_identity.sh HEAD)
 set_tests_properties(r0546_flip_cut_tests r0546_flip_cells_tests r0546_flip_cells_mutants r0546_off_identity PROPERTIES DISABLED TRUE)
+# R0550 (ADR-0058 Amendment A3, RATIFIED by Francesco 2026-11-02, "R0550 A3: sì; D1 a; D2 a; D3 a; D4 a»"; registered at Gate 3): the presented area -
+# the rectangle's tests on the host against the real driver (T-GEOM .. T-BOOT, T-INIT through a fake firmware, T-REPLICA, T-HASH, T-COPY, T-GRAM), the
+# structural checks P1-P11 with their selftest, and the mutants MA1-MA23. T-COPY reads the Kickstart ROM and the diskettes in place (3,000 fields of each
+# title) and takes the machine library as its argument.
+set(R0550_TESTS ${CMAKE_SOURCE_DIR}/releases/R0550_Presented_Area/tests/host)
+add_test(NAME r0550_presented_area COMMAND bash ${R0550_TESTS}/run_presented_area_tests.sh)
+add_test(NAME r0550_init_ladder COMMAND bash ${R0550_TESTS}/run_init_tests.sh)
+add_test(NAME r0550_replicas COMMAND bash ${R0550_TESTS}/run_replica_test.sh)
+add_test(NAME r0550_hash_unchanged COMMAND bash ${R0550_TESTS}/run_hash_test.sh)
+add_test(NAME r0550_copy_range COMMAND bash ${R0550_TESTS}/run_copy_range.sh $<TARGET_FILE:aminds_machine>)
+add_test(NAME r0550_grammar COMMAND bash ${R0550_TESTS}/run_grammar_check.sh)
+add_test(NAME r0550_structure COMMAND bash ${R0550_TESTS}/check_presented_area.sh)
+add_test(NAME r0550_structure_selftest COMMAND bash ${R0550_TESTS}/check_presented_area.sh --selftest)
+add_test(NAME r0550_mutants COMMAND bash ${R0550_TESTS}/mutate_presented_area.sh)
 add_test(NAME display_window COMMAND test_display_window)
 add_test(NAME sd_rpi4 COMMAND test_sd_rpi4)
 add_test(NAME sha256 COMMAND test_sha256)
@@ -4354,6 +4381,10 @@ add_custom_target(verify
     COMMAND $<TARGET_FILE:test_idle_claim>
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0549 idle claim - the same rule in the Frozen Reference tree..."
     COMMAND $<TARGET_FILE:test_idle_claim_ref>
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0551 scroll delayed load - the scroll of BPLCON1 as a delayed load, ADR-0037 A1, in the machine tree..."
+    COMMAND $<TARGET_FILE:test_scroll_delayed_load>
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0551 scroll delayed load - the same rule in the Frozen Reference tree..."
+    COMMAND $<TARGET_FILE:test_scroll_delayed_load_ref>
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0504 blitter LINE D write - USEC enables the write, USED does not..."
     COMMAND $<TARGET_FILE:test_blitter_line_usec>
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0505 Copper SKIP instant - the comparison three cycles after IR2..."
@@ -4419,6 +4450,8 @@ add_custom_target(verify
     COMMAND bash ${R0531_TESTS}/check_reference_correction_r0531.sh
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0549 T-REFGUARD - check_reference_frozen.sh passes on the tree with three patches and fails on each tampered copy of the third, ADR-0036 Amendment A3..."
     COMMAND bash ${R0549_TESTS}/check_reference_correction_r0549.sh
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0551 T-REFGUARD - check_reference_frozen.sh passes on the tree with four patches and fails on each tampered copy of the fourth, ADR-0037 Amendment A1..."
+    COMMAND bash ${R0551_TESTS}/check_reference_correction_r0551.sh
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0528 T-FULL, T-SINKRESET, T-NOLOG - the presentation log: a 585-line step on the 512-row log drains inline and loses nothing, the branch D4 calls unreachable raises the capacity flag, the slot discipline, every machine entry refuses from inside each callback and changes nothing, a machine without a log delivers in the clock, ADR-0072..."
     COMMAND $<TARGET_FILE:test_present_unit>
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0532 T-WIN - the presentation log copy range: the setter and its refusals, the windowed copy of the producer on a hand-built bus, the rows of a real machine against the unwindowed machine, the defaults, ADR-0072 Amendment A1..."
@@ -4676,6 +4709,23 @@ add_custom_target(verify
     COMMAND $<TARGET_FILE:test_interlace_presentation>
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0488 gating single-spelling check - the flip gate is one predicate in main.c and in the test..."
     COMMAND bash ${CMAKE_SOURCE_DIR}/tests/check_interlace_gating.sh
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0550 the presented area - T-GEOM, T-WIDE, T-STD, T-LACE, T-SHORT, T-GRANTW, T-LADDER, T-FLIP5W, T-BOOT against the real driver, three builds, ADR-0058 A3..."
+    COMMAND bash ${R0550_TESTS}/run_presented_area_tests.sh
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0550 the init ladder - the real am_fb_rpi4_init against a fake firmware, I1-I10, three builds, ADR-0058 A3.D5..."
+    COMMAND bash ${R0550_TESTS}/run_init_tests.sh
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0550 the replicas - the shipped sink and the two measurement replicas present the same rectangle, byte for byte, ADR-0058 A3.D4..."
+    COMMAND bash ${R0550_TESTS}/run_replica_test.sh
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0550 the frame hash is taken before the crop - the compared quantity of the board Oracle does not depend on the rectangle..."
+    COMMAND bash ${R0550_TESTS}/run_hash_test.sh
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0550 the copy range - the log refuses 242 + 672, accepts 242 + 670, and the chains over the window of the sink are equal on the three titles..."
+    COMMAND bash ${R0550_TESTS}/run_copy_range.sh $<TARGET_FILE:aminds_machine>
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0550 the boot line on the old grammar checkers, the lines of the real function in a real capture..."
+    COMMAND bash ${R0550_TESTS}/run_grammar_check.sh
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0550 structure checks P1-P11 and their selftest..."
+    COMMAND bash ${R0550_TESTS}/check_presented_area.sh
+    COMMAND bash ${R0550_TESTS}/check_presented_area.sh --selftest
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0550 mutants MA1-MA23 - each must die, M0 must pass..."
+    COMMAND bash ${R0550_TESTS}/mutate_presented_area.sh
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0463 EMMC2 block device - identification, divider, transactions, error path and wait hook against a fake controller..."
     COMMAND $<TARGET_FILE:test_sd_rpi4>
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0463 SHA-256 - FIPS 180-4 against the NIST example values and sha256sum..."
@@ -4772,7 +4822,7 @@ add_custom_target(verify
             test_audio_output
             test_disk_dma test_disk_fifo test_disk_fifo_full test_disk_sense
             test_disk_drive
-            test_blitter test_blitter_nasty_unit test_idle_claim test_idle_claim_ref test_blitter_line_usec test_copper_skip_instant test_refexport test_oracle_frames test_oracle_audio test_oracle_progress test_audio_output_filter test_blitter_line_kickstart
+            test_blitter test_blitter_nasty_unit test_idle_claim test_idle_claim_ref test_scroll_delayed_load test_scroll_delayed_load_ref test_blitter_line_usec test_copper_skip_instant test_refexport test_oracle_frames test_oracle_audio test_oracle_progress test_audio_output_filter test_blitter_line_kickstart
             test_denise_playfield test_denise_sprites
             test_denise_collisions test_denise_quiescence
             test_interlace_timing

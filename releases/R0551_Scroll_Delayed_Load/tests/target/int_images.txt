@@ -1,0 +1,4 @@
+# Integrated (R0550 + R0551) board images from 3960a44fe4c674d3af9de0abd3e3aa0004e12d31 (build_r0550_r0551_int_images.sh): arm dir name "disk" kernel8-bytes kernel8-sha256 elf-bytes elf-sha256
+I build-int-sota r0551-bench-i "State of the Art (Spaceballs).adf" 937740 226afa407eb13997bd54445ee454fe574d7ce67538eadaf58aaa8453eed7587c 1081144 e40b25db53c463704a6064a2d86d37d68794b11b650ab9be95e27895a1e63ccd
+I build-int-capricorn r0551-bench-i "Capricorn One (Cydonia).adf" 937724 5002cbbcdc0b8cfb4723d505efe80bbf5c7cc6ea1344c8779e4fb7fdf9c74f15 1081128 8b4bdba7d4e988e74aa53401a82dce265f427be4ec02d9b2d21c91c71e0172f8
+I build-int-wb13 r0551-bench-i "Wb13_1.adf" 937692 ba4c260d4a106cfbb33db3bb281cee2c7a6336b6ba1903127335abcf670024da 1081096 c7fa74a2e43163b4baf79de0b364f4426abd2f146ecec16b50a0b9dbcf0ff71f

@@ -1,0 +1,31 @@
+# R0551 Gate 1 revision, C1/C2: vAmigaTS Denise/Registers/BPLCON0/hilo (an OCS A500 photograph) at bdbc379862f5a1de6f5e9c8c298597c0079a4942; numbers only
+# hilo.s: DDFSTRT $38, DDFSTOP $90 (twelve lores words), BPLCON0 lores $1200 -> hires $9200 inside the last fetch unit at colour clock $91,$93,...$9F (top group, lines $42,$44..$50), hires -> lores in the bottom group ($62..$70)
+# per row (8 rows per group): [gap (start,end) in hires pixels from the picture left edge, or None] and the end of the lit area. Photograph pixels -> hires pixels by (x - left)/s, s = 534/384 (the top group row 8 is a pure lores row of 384 hires pixels)
+PHOTOGRAPH top [((343.0, 352.4), 368.9), ((346.6, 352.4), 368.9), (None, 368.9), (None, 371.1), (None, 375.4), (None, 379.0), (None, 383.3), (None, 384.0)]
+PHOTOGRAPH bot [((341.5, 352.3), 384.0), (None, 384.0), (None, 384.0), (None, 381.8), (None, 373.9), (None, 369.6), (None, 368.9), (None, 368.9)]
+today (the tap) = offset 0 top [((345, 352), 367), (None, 367), (None, 369), (None, 373), (None, 377), (None, 381), (None, 382), (None, 382)]
+today (the tap) = offset 0 bot [(None, 382), (None, 382), (None, 378), (None, 370), (None, 367), (None, 367), (None, 367), (None, 367)]
+load offset 0 top [((345, 352), 367), (None, 367), (None, 369), (None, 373), (None, 377), (None, 381), (None, 382), (None, 382)]
+load offset 0 bot [(None, 382), (None, 382), (None, 378), (None, 370), (None, 367), (None, 367), (None, 367), (None, 367)]
+load offset 2 top [((344, 352), 367), (None, 367), (None, 368), (None, 372), (None, 376), (None, 380), (None, 382), (None, 382)]
+load offset 2 bot [(None, 382), (None, 382), (None, 380), (None, 372), (None, 367), (None, 367), (None, 367), (None, 367)]
+load offset 3 top [((344, 352), 367), (None, 367), (None, 368), (None, 372), (None, 376), (None, 380), (None, 383), (None, 383)]
+load offset 3 bot [(None, 383), (None, 383), (None, 381), (None, 373), (None, 367), (None, 367), (None, 367), (None, 367)]
+load offset 4 top [((343, 352), 367), ((347, 352), 367), (None, 367), (None, 371), (None, 375), (None, 379), (None, 382), (None, 382)]
+load offset 4 bot [(None, 382), (None, 382), (None, 382), (None, 374), (None, 367), (None, 367), (None, 367), (None, 367)]
+load offset 5 top [((343, 352), 367), ((347, 352), 367), (None, 367), (None, 371), (None, 375), (None, 379), (None, 383), (None, 383)]
+load offset 5 bot [(None, 383), (None, 383), (None, 383), (None, 375), (None, 367), (None, 367), (None, 367), (None, 367)]
+load offset 6 (final) top [((342, 352), 367), ((346, 352), 367), (None, 367), (None, 370), (None, 374), (None, 378), (None, 382), (None, 382)]
+load offset 6 (final) bot [(None, 382), (None, 382), (None, 382), (None, 376), (None, 368), (None, 367), (None, 367), (None, 367)]
+load offset 6 (final; C3 revision) top [((342, 352), 367), ((346, 352), 367), (None, 367), (None, 370), (None, 374), (None, 378), (None, 382), (None, 382)]
+load offset 6 (final; C3 revision) bot [(None, 382), (None, 382), (None, 382), (None, 376), (None, 368), (None, 367), (None, 367), (None, 367)]
+
+# score: sum over the 8 rows of |photo end - 2.0 - machine end| (the 2.0 is the calibration offset read on the two pure rows), and sum of |photo gap width - machine gap width|
+base [('top', 'end 14.5', 'gap 8.2'), ('bot', 'end 19.5', 'gap 10.8')]
+m0 [('top', 'end 14.5', 'gap 8.2'), ('bot', 'end 19.5', 'gap 10.8')]
+m2 [('top', 'end 10.5', 'gap 7.2'), ('bot', 'end 15.5', 'gap 10.8')]
+m3 [('top', 'end 12.5', 'gap 7.2'), ('bot', 'end 15.5', 'gap 10.8')]
+m4 [('top', 'end 6.5', 'gap 1.2'), ('bot', 'end 11.5', 'gap 10.8')]
+m5 [('top', 'end 8.5', 'gap 1.2'), ('bot', 'end 13.5', 'gap 10.8')]
+m6 [('top', 'end 3.5', 'gap 0.8'), ('bot', 'end 8.5', 'gap 10.8')]
+model [('top', 'end 3.5', 'gap 0.8'), ('bot', 'end 8.5', 'gap 10.8')]

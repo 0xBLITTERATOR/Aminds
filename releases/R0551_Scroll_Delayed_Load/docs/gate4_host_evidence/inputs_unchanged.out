@@ -1,0 +1,8 @@
+ .../R0551_Scroll_Delayed_Load.md                   |  14 +-
+ .../r0540_reference_images_stage5.txt              |  31 +++
+ .../docs/gate3_implementation_notes.md             | 232 +++++++++++++++++++++
+ .../tests/target/r0551_images.txt                  |   6 +
+ 4 files changed, 281 insertions(+), 2 deletions(-)
+
+inputs (src include reference third_party tools golden tests CMakeLists.txt) changed between a55163eb and f7e7dd21:
+0

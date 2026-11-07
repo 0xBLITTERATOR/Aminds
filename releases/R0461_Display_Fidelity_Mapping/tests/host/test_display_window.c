@@ -90,6 +90,7 @@ int main(void)
             count++;
         }
     }
+    /* R0550 (ADR-0058 A3): this test pins the MODEL's standard window (periods 258..897), which is unchanged; the PRESENTED rectangle is wider since A3 (242..913, the standard window plus 8 lores pixels each side, src/hal/rpi4/am_fb_rpi4.h). */
     eq((long)first, (long)AM_CHIPSET_PAL_STD_WINDOW_FIRST_PERIOD,
        "the constant's first period IS the gate's first open period");
     eq((long)count, (long)AM_CHIPSET_PAL_STD_WINDOW_PERIODS,

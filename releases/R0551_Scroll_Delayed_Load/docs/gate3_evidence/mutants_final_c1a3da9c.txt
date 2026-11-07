@@ -1,0 +1,64 @@
+== R0551 mutants of the delayed load (both trees)
+  [PASS] M0 (the unedited copy, the control): passes in both trees
+  [PASS] M1 (load offset 4, the output delayed 2 periods): KILLED in both trees by the named cases
+         measured, machine:   T-ACROSS-HPOS0 (state); T-DEC-MISS (high edge); T-HSW-DOWN d0; T-HSW-UP d0; T-HSW-UP d5; T-QUIET; T-STALE; T-STALE-EDGE; T-SWEEP general; T-SWEEP two writers
+         measured, Reference: T-ACROSS-HPOS0 (state); T-DEC-MISS (high edge); T-HSW-DOWN d0; T-HSW-UP d0; T-HSW-UP d5; T-QUIET; T-STALE; T-STALE-EDGE; T-SWEEP general; T-SWEEP two writers
+  [PASS] M1b (load offset 0 (at the landing), the output delayed 6): KILLED in both trees by the named cases
+         measured, machine:   T-ACROSS-HPOS0 (inc); T-ACROSS-HPOS0 (state); T-DEC-EARLY; T-DEC-LAST; T-DEC-MISS (high edge); T-DROP-TWO; T-HSW-DOWN d0; T-HSW-UP d0; T-HSW-UP d5; T-INC-WINDOW; T-LOST; T-QUEUE-FOUR; T-QUIET; T-REMOVE; T-STALE; T-STALE-EDGE; T-SWEEP general; T-SWEEP two writers
+         measured, Reference: T-ACROSS-HPOS0 (inc); T-ACROSS-HPOS0 (state); T-DEC-EARLY; T-DEC-LAST; T-DEC-MISS (high edge); T-DROP-TWO; T-HSW-DOWN d0; T-HSW-UP d0; T-HSW-UP d5; T-INC-WINDOW; T-LOST; T-QUEUE-FOUR; T-QUIET; T-REMOVE; T-STALE; T-STALE-EDGE; T-SWEEP general; T-SWEEP two writers
+  [PASS] M2 (a level compare: no waiting a whole word): KILLED in both trees by the named cases
+         measured, machine:   T-DEC-LAST; T-DEC-MISS (high edge); T-DEC-MISS (low edge); T-DROP-TWO; T-LOST; T-QUEUE-FOUR; T-REMOVE; T-STALE; T-STALE-EDGE; T-SWEEP general; T-SWEEP two writers
+         measured, Reference: T-DEC-LAST; T-DEC-MISS (high edge); T-DEC-MISS (low edge); T-DROP-TWO; T-LOST; T-QUEUE-FOUR; T-REMOVE; T-STALE; T-STALE-EDGE; T-SWEEP general; T-SWEEP two writers
+  [PASS] M2c (M2's edit made in the shipped clock form (compared at q0 only: weaker than the per-period M2, recorded)): KILLED in both trees by the named cases
+         measured, machine:   T-DEC-LAST; T-DEC-MISS (high edge); T-DEC-MISS (low edge); T-LOST; T-QUEUE-FOUR; T-REMOVE; T-STALE; T-STALE-EDGE; T-SWEEP general; T-SWEEP two writers
+         measured, Reference: T-DEC-LAST; T-DEC-MISS (high edge); T-DEC-MISS (low edge); T-LOST; T-QUEUE-FOUR; T-REMOVE; T-STALE; T-STALE-EDGE; T-SWEEP general; T-SWEEP two writers
+  [PASS] M3 (one pending word instead of three): KILLED in both trees by the named cases
+         measured, machine:   T-CONST d15; T-EQUIV; T-HIRES-INC; T-OVERFLOW; T-SWEEP general; T-SWEEP two writers
+         measured, Reference: T-CONST d15; T-EQUIV; T-HIRES-INC; T-OVERFLOW; T-SWEEP general; T-SWEEP two writers
+  [PASS] M4 (the even planes read PF1H): KILLED in both trees by the named cases
+         measured, machine:   T-ODDEVEN; T-SWEEP general; T-SWEEP two writers
+         measured, Reference: T-ODDEVEN; T-SWEEP general; T-SWEEP two writers
+  [PASS] M5 (hires bit 3 not masked (C-DN12 dropped)): KILLED in both trees by the named cases
+         measured, machine:   T-HIRES-MASK d8; T-SWEEP general; T-SWEEP two writers
+         measured, Reference: T-HIRES-MASK d8; T-SWEEP general; T-SWEEP two writers
+  [PASS] M6 (a missed word is dropped at once): KILLED in both trees by the named cases
+         measured, machine:   T-DEC-LAST; T-STALE-EDGE; T-SWEEP general; T-SWEEP two writers
+         measured, Reference: T-DEC-LAST; T-STALE-EDGE; T-SWEEP general; T-SWEEP two writers
+  [PASS] M8 (the fourth landing dropped instead of the oldest): KILLED in both trees by the named cases
+         measured, machine:   T-OVERFLOW; T-SWEEP general; T-SWEEP two writers
+         measured, Reference: T-OVERFLOW; T-SWEEP general; T-SWEEP two writers
+  [PASS] M9 (a lores delay masked to three bits): KILLED in both trees by the named cases
+         measured, machine:   T-ACROSS-HPOS0; T-ACROSS-HPOS0 (inc); T-ACROSS-HPOS0 (state); T-CONST d12; T-CONST d15; T-EQUIV; T-OVERFLOW; T-QUIET; T-STALE; T-STALE-EDGE; T-SWEEP general; T-SWEEP two writers
+         measured, Reference: T-ACROSS-HPOS0; T-ACROSS-HPOS0 (inc); T-ACROSS-HPOS0 (state); T-CONST d12; T-CONST d15; T-EQUIV; T-OVERFLOW; T-QUIET; T-STALE; T-STALE-EDGE; T-SWEEP general; T-SWEEP two writers
+  [PASS] M10 (the old tap restored: the four files at a22216d9): KILLED in both trees by the named cases
+         measured, machine:   T-DASH; T-DEC-LAST; T-DEC-LATE; T-DEC-MISS (high edge); T-DEC-MISS (low edge); T-DROP-TWO; T-HIRES-INC; T-HIRES-MASK d8; T-HSW-DOWN d0; T-HSW-UP d0; T-HSW-UP d5; T-INC-AFTER; T-INC-BEFORE; T-INC-WINDOW; T-LOST; T-NOLOAD; T-ODDEVEN; T-OVERFLOW; T-QUEUE-FOUR; T-REMOVE; T-STALE; T-STALE-EDGE; T-SWEEP general; T-SWEEP two writers
+         measured, Reference: T-DASH; T-DEC-LAST; T-DEC-LATE; T-DEC-MISS (high edge); T-DEC-MISS (low edge); T-DROP-TWO; T-HIRES-INC; T-HIRES-MASK d8; T-HSW-DOWN d0; T-HSW-UP d0; T-HSW-UP d5; T-INC-AFTER; T-INC-BEFORE; T-INC-WINDOW; T-LOST; T-NOLOAD; T-ODDEVEN; T-OVERFLOW; T-QUEUE-FOUR; T-REMOVE; T-STALE; T-STALE-EDGE; T-SWEEP general; T-SWEEP two writers
+  [PASS] M11 (the shift rate follows HIRES six periods late): KILLED in both trees by the named cases
+         measured, machine:   T-HSW-DOWN d0; T-HSW-UP d0; T-HSW-UP d5; T-SWEEP general
+         measured, Reference: T-HSW-DOWN d0; T-HSW-UP d0; T-HSW-UP d5; T-SWEEP general
+  [PASS] M12 (the stale cut at 128 instead of 68): KILLED in both trees by the named cases
+         measured, machine:   T-STALE
+         measured, Reference: T-STALE
+  [PASS] M12b (the stale cut at 67: no load at age 68): KILLED in both trees by the named cases
+         measured, machine:   T-STALE-EDGE
+         measured, Reference: T-STALE-EDGE
+  [PASS] M13 (an older pending entry survives a younger load (draft 1)): KILLED in both trees by the named cases
+         measured, machine:   T-DROP-TWO; T-LOST; T-REMOVE; T-SWEEP general; T-SWEEP two writers
+         measured, Reference: T-DROP-TWO; T-LOST; T-REMOVE; T-SWEEP general; T-SWEEP two writers
+  [PASS] M14 (a load drops the older entries of both parities): KILLED in both trees by the named cases
+         measured, machine:   T-OVERFLOW; T-SWEEP general; T-SWEEP two writers
+         measured, Reference: T-OVERFLOW; T-SWEEP general; T-SWEEP two writers
+  [PASS] M14b (a load drops only the next-older entry): KILLED in both trees by the named cases
+         measured, machine:   T-DROP-TWO; T-SWEEP general; T-SWEEP two writers
+         measured, Reference: T-DROP-TWO; T-SWEEP general; T-SWEEP two writers
+  [PASS] M-QUIET (the quiescence predicate without 'no word pending'): KILLED in both trees by the named cases
+         measured, machine:   T-ACROSS-HPOS0; T-ACROSS-HPOS0 (inc); T-ACROSS-HPOS0 (state); T-CONST d0; T-CONST d12; T-CONST d15; T-CONST d5; T-DASH; T-DEC-EARLY; T-DEC-LAST; T-DEC-LATE; T-DEC-MISS (high edge); T-DEC-MISS (low edge); T-EQUIV; T-HIRES-CONST d3; T-HIRES-INC; T-HIRES-MASK d8; T-HSW-DOWN d0; T-HSW-UP d0; T-HSW-UP d5; T-INC-AFTER; T-INC-BEFORE; T-INC-WINDOW; T-LOST; T-MIDWORD; T-NOLOAD; T-ODDEVEN; T-QUEUE-FOUR; T-QUIET; T-REMOVE; T-STALE-EDGE; T-SWEEP general; T-SWEEP two writers
+         measured, Reference: T-ACROSS-HPOS0; T-ACROSS-HPOS0 (inc); T-ACROSS-HPOS0 (state); T-CONST d0; T-CONST d12; T-CONST d15; T-CONST d5; T-DASH; T-DEC-EARLY; T-DEC-LAST; T-DEC-LATE; T-DEC-MISS (high edge); T-DEC-MISS (low edge); T-EQUIV; T-HIRES-CONST d3; T-HIRES-INC; T-HIRES-MASK d8; T-HSW-DOWN d0; T-HSW-UP d0; T-HSW-UP d5; T-INC-AFTER; T-INC-BEFORE; T-INC-WINDOW; T-LOST; T-MIDWORD; T-NOLOAD; T-ODDEVEN; T-QUEUE-FOUR; T-QUIET; T-REMOVE; T-STALE-EDGE; T-SWEEP general; T-SWEEP two writers
+  [PASS] M-RESET (am_denise_reset leaves the queue): KILLED in both trees by the named cases
+         measured, machine:   T-RESET-MID
+         measured, Reference: T-RESET-MID
+  [PASS] M-HIST (the machine's pending-load state moved into cell R): KILLED by T-LAYOUT (2), a 64-byte line holding words of two owners
+             line @1333120 holds words of core 0 and core 1
+           [FAIL] (2) none of the 56504 64-byte lines from drive to den_closed[0] holds words of two owners
+R0551 MUTANTS: ALL KILLED, CONTROL PASSES
+MUT_EXIT=0

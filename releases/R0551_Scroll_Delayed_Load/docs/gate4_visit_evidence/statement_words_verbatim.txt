@@ -1,0 +1,15 @@
+2026-11-05, blocco A, testuale: "il blocco A delle risposte;r1: nessun tearing tutto ok; r2: non lineetta; T1: no tearing tuttok;"
+2026-11-05, risposta alle domande della sessione (1. T1 = R3?; 2. R2 tearing sparito/meno/come prima/peggio? e il resto come al solito sì/no?; 3. immagine e suono come al solito; scatti o lampi; immagine in ritardo; firmware del 6 ottobre), testuale: "1. si; 2: sparito; 3: si; no; no;si"
+2026-11-06, risposta alla domanda della sessione ("Capricorn One (R2), a parte la lineetta, era come al solito: sì o no?"), testuale (inviata tre volte, identica): "Si :Capricorn One (R2), a parte la lineetta, era come al solito"
+2026-11-06, blocco B (P1-P3), risposte alle domande della sessione, testuale:
+"P2, Capricorn One: la "p" si vede intera? sì
+P2: la lineetta? sparita
+P1, State of the Art: si vede più bordo? no
+P3, Workbench: è centrato? sì
+A destra dell'immagine c'è una striscia nera? nessuna 
+Tearing su P1, P2 e P3: come prima per tutti e tre
+Immagine e suono come al solito? Si Scatti o lampi?NO Immagine in ritardo?NO Firmware del 6 ottobre? Si"
+2026-11-06, dopo il blocco B, testuale: "Mi correggo: sul workbench la barra bianca in alto non copre tutta la lunghezza"
+2026-11-06, risposta alle domande della sessione sulla barra del Workbench (1. si ferma prima del bordo da entrambi i lati?; 2. le due fasce più o meno uguali?; 3. colore dello spazio: blu/nero/altro), testuale: "1. SI; 2. SI; 3: blu"
+2026-11-06, risposta alle domande della sessione (1. su P1, P2 e P3 hai visto tearing?; 2. State of the Art, dopo P5: su P1 più bordo a sinistra e a destra? sì / no / non si distingue), testuale: "1. NO; 2. non si distingue"
+2026-11-07, decisione R0550 Q-BORDO (ha riportato il testo dell'opzione a), testuale: "ggiungo alla regola la risposta «non si distingue». Vale solo quando il bordo ha lo stesso colore del contorno: su State of the Art il fondo è nero in 20 delle 50 letture di P1 e quasi nero in altre 14, quindi 8 punti neri accanto al nero non si possono vedere. Come prova del bordo in più conto quello che hai visto tu: le fasce blu uguali ai due lati su Workbench, che col riquadro di prima non c'erano, e la «p» intera su Capricorn One. Con questo l'insieme 2 si legge PASS."

@@ -1,0 +1,35 @@
+# R0551 Gate 1 - the three titles with the final model (phi 6, queue of three, hires bit 3 masked), machine and Reference, against golden/ (main da528858).
+# Commands: titles.sh q6 <builddir> refexport_new ; titles.sh q6 <builddir> refexport ; cmp2.py q6 ; the hires-unmasked variant: DL_HMASK=0 (tag q6h0).
+sota fields 12800 base==golden 12800 | frame differs 0 audio 0 other cols 0 first [] last []
+   ranges [] n= 0
+capri fields 12000 base==golden 12000 | frame differs 804 audio 0 other cols 0 first [3673] last [4689]
+   ranges [(3673, 3699), (3716, 3773), (3790, 3847), (3864, 3921), (3929, 3955), (3972, 4029), (4046, 4103), (4120, 4177), (4185, 4211), (4228, 4285), (4302, 4359), (4376, 4433)] n= 16
+wb fields 6000 base==golden 6000 | frame differs 0 audio 0 other cols 0 first [] last []
+   ranges [] n= 0
+
+## hires bit 3 not masked (DL_HMASK=0):
+sota fields 12800 base==golden 12800 | frame differs 0 audio 0 other cols 0 first [] last []
+   ranges [] n= 0
+capri fields 12000 base==golden 12000 | frame differs 804 audio 0 other cols 0 first [3673] last [4689]
+   ranges [(3673, 3699), (3716, 3773), (3790, 3847), (3864, 3921), (3929, 3955), (3972, 4029), (4046, 4103), (4120, 4177), (4185, 4211), (4228, 4285), (4302, 4359), (4376, 4433)] n= 16
+wb fields 6000 base==golden 6000 | frame differs 0 audio 0 other cols 0 first [] last []
+   ranges [] n= 0
+
+## END lines, final model, machine (refexport_new) and Reference (refexport):
+sota END fields 12800 total a24f1cbf52f4a301
+sota END fields 12800 total a24f1cbf52f4a301
+capri END fields 12000 total 26f31b66fe4dd40a
+capri END fields 12000 total 26f31b66fe4dd40a
+wb END fields 6000 total e1ce9bfd845c532c
+wb END fields 6000 total e1ce9bfd845c532c
+
+## base (main da528858) END lines, Gate 0's run:
+sota END fields 12800 total a24f1cbf52f4a301
+capri END fields 12000 total 15b04598f6018151
+wb END fields 6000 total e1ce9bfd845c532c
+sota Reference == machine on 12800 of 12800 fields (all F columns)
+capri Reference == machine on 12000 of 12000 fields (all F columns)
+wb Reference == machine on 6000 of 6000 fields (all F columns)
+sota stage anchors whose S hash equals the final model F hash at that field: 9 of 9
+capri stage anchors whose S hash equals the final model F hash at that field: 8 of 8
+wb stage anchors whose S hash equals the final model F hash at that field: 3 of 3

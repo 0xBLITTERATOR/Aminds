@@ -96,6 +96,55 @@ if [ "${NCROP}" -lt 4 ]; then
     FAIL=1
 fi
 
+# ---------------------------------------------------------------------------------------------------------------------------------------
+# R0550 (ADR-0058 Amendment A3, RATIFIED by Francesco 2026-11-02, "R0550 A3: sì; D1 a; D2 a; D3 a; D4 a»"; A3.D10; specs/presented_area.md 3, 5.1):
+# THE PRESENTED RECTANGLE HAS ONE SPELLING TOO. The four AM_CHIPSET_PAL_STD_WINDOW_* above stay the model's (checks 1-4 are kept as written);
+# the rectangle (the standard window plus node006F's eight lores pixels each side) is the platform's, authored once in src/hal/rpi4/am_fb_rpi4.h.
+#   (1b) each of AM_FB_RPI4_PRES_BORDER_LORES / _MARGIN_PERIODS / _FIRST_PERIOD / _PERIODS is #defined exactly once, in that header.
+#   (2b) the node006F citation travels with the block.
+#   (3b) no source spells a rectangle number as a bare literal (comment-blind; the new definitions are not literals).
+#   (4b) the shipped sink and main.c name the helpers (am_fb_rpi4_pres_first, am_fb_rpi4_pres_cols): a sink with private arithmetic loses a reference.
+FHDR="src/hal/rpi4/am_fb_rpi4.h"
+for C in AM_FB_RPI4_PRES_BORDER_LORES AM_FB_RPI4_PRES_MARGIN_PERIODS AM_FB_RPI4_PRES_FIRST_PERIOD AM_FB_RPI4_PRES_PERIODS ; do
+    HITS=$(cd "${ROOT}" && grep -rlE "^[[:space:]]*#[[:space:]]*define[[:space:]]+${C}\b" \
+             --include='*.c' --include='*.h' --include='*.S' src include releases 2>/dev/null | sort)
+    N=$(printf '%s' "${HITS}" | grep -c . || true)
+    if [ "${N}" -ne 1 ] || [ "${HITS}" != "${FHDR}" ]; then
+        echo "  [FAIL] (1b) ${C} is defined ${N} time(s) [${HITS}] - it belongs once, in ${FHDR}"
+        FAIL=1
+    fi
+done
+if ! grep -B2 -A2 'define[[:space:]]\+AM_FB_RPI4_PRES_BORDER_LORES' "${ROOT}/${FHDR}" | grep -q 'node006F' \
+   || ! grep -q 'node006F' "${ROOT}/${FHDR}"; then
+    echo "  [FAIL] (2b) the rectangle's block in ${FHDR} carries no node006F citation (Manifest 6.4)"
+    FAIL=1
+fi
+BANNED2='242|672|913|914|666'
+while IFS= read -r f; do
+    rel="${f#${ROOT}/}"
+    OUT=$(gcc -fpreprocessed -dD -E -P -x c "${f}" 2>/dev/null \
+          | grep -vE '^[[:space:]]*#[[:space:]]*define[[:space:]]+AM_FB_RPI4_(PRES_|REQ_WIDTH)' \
+          | grep -nE "(^|[^0-9A-Za-z_.])(${BANNED2})[uUlL]*([^0-9A-Za-z_]|$)" || true)
+    if [ -n "${OUT}" ]; then
+        echo "  [FAIL] (3b) ${rel} spells a rectangle number as a literal:"
+        printf '         %s\n' ${OUT}
+        FAIL=1
+    fi
+done < <(find "${ROOT}/src" "${ROOT}/include" -name '*.c' -o -name '*.h')
+for f in src/hal/rpi4/am_fb_rpi4.c src/hal/rpi4/main.c ; do
+    for C in am_fb_rpi4_pres_first am_fb_rpi4_pres_cols ; do
+        if ! grep -q "${C}" "${ROOT}/${f}"; then
+            echo "  [FAIL] (4b) ${f} does not name ${C}"
+            FAIL=1
+        fi
+    done
+done
+# (5b) no code outside src/hal/rpi4 names AM_FB_RPI4_PRES_* (specs/presented_area.md 5.2)
+if grep -rlE 'AM_FB_RPI4_PRES_' "${ROOT}/src" "${ROOT}/include" 2>/dev/null | grep -v '/src/hal/rpi4/' | grep -q .; then
+    echo "  [FAIL] (5b) code outside src/hal/rpi4 names AM_FB_RPI4_PRES_*"
+    FAIL=1
+fi
+
 if [ "${FAIL}" -eq 0 ]; then
     echo "  [PASS] the window is spelled once, in ${HDR}, and every sink names it"
 fi

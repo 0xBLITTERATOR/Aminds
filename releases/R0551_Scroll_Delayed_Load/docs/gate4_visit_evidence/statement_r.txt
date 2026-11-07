@@ -1,0 +1,23 @@
+# R0551 joint visit, block A (set 1, R1-R3), 2026-11-05/06. Each key from Francesco's own words, recorded verbatim in
+# logs/r0551_visita_statement_words_verbatim.txt and quoted here. The three readings marked (*) are the session's,
+# shown to him for correction (he may change any of them before the reading is accepted).
+# R1 sota: "r1: nessun tearing tutto ok"                     -> sota_tearing gone (*), sota_as_usual yes (*)
+# R2 capricorn: "r2: non lineetta"                            -> capricorn_dash gone
+#               "2: sparito"                                  -> capricorn_tearing gone
+#               "Si :Capricorn One (R2), a parte la lineetta, era come al solito" -> capricorn_otherwise_as_usual yes
+# R3 wb13 ("T1" = R3, "1. si"): "T1: no tearing tuttok"       -> wb13_tearing gone (*), wb13_as_usual yes (*)
+# P2 (block B): "P2: la lineetta? sparita" -> capricorn_dash_p2 gone
+# "3: si; no; no;si" (picture/sound as usual; stutter or flashing; lag; firmware of 6 October)
+capricorn_dash: gone
+capricorn_otherwise_as_usual: yes
+sota_as_usual: yes
+wb13_as_usual: yes
+sota_tearing: gone
+capricorn_tearing: gone
+wb13_tearing: gone
+picture_sound_usual: yes
+stutter_or_flashing_seen: no
+lag_noticed: no
+firmware_same: yes
+capricorn_dash_p2: gone
+note: r1: nessun tearing tutto ok; r2: non lineetta; T1: no tearing tuttok; 1. si; 2: sparito; 3: si; no; no;si; Si :Capricorn One (R2), a parte la lineetta, era come al solito

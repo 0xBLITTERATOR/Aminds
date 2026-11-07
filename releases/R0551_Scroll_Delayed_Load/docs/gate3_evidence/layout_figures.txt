@@ -1,0 +1,15 @@
+# R0551 Gate 3: the compiler's figures (cc -std=c17 14.2.0), Gate 1's lay.c with -DLAYOUT_A against the tree's headers, and the offsets of three later members; old = the headers of a22216d9
+OFF: sizeof(am_denise_t) 15744 | den_dl at 152 | den_sr at 520 | the last own field ends at 15740 | sizeof(am_machine_t) 1486032
+   slack between the last own field and sizeof(am_denise_t): 4
+   sizeof(am_den_dl_t) 48, alignof 2
+ON (AM_CORES): sizeof(am_denise_t) 1892992 | den_dl at 152 | den_sr at 520 | the last own field ends at 8076 | sizeof(am_machine_t) 5060736
+   cell D (replayed_serial) at 8192, cell R (ring_r) at 8320, cell A (lock) at 8448, ring at 8832; slack before cell D: 116
+   sizeof(am_den_dl_t) 48, alignof 2
+new:
+  OFF: clx_cpf_lut at 200, den_sr_left at 7840, spr_sr_a at 7846, cur_key at 7896
+  ON: clx_cpf_lut at 200, den_sr_left at 7840, spr_sr_a at 7846, cur_key at 7896
+old (a22216d9):
+  OFF: clx_cpf_lut at 200, den_sr_left at 7840, spr_sr_a at 7846, cur_key at 7896
+  ON: clx_cpf_lut at 200, den_sr_left at 7840, spr_sr_a at 7846, cur_key at 7896
+Reference (reference/include) old (a22216d9): sizeof(am_chipset_t) 9320, den_hist at 632, sizeof(am_machine_t) 1333128
+Reference new:               sizeof(am_chipset_t) 9368, den_hist at 632, sizeof(am_machine_t) 1333176

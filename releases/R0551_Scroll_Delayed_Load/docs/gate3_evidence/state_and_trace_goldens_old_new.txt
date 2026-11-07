@@ -1,0 +1,12 @@
+denise_state_bpuraise.golden old 40b76539ca03546b new 89bdc44aa692d697
+denise_state_clxsweep.golden old fb1a209a1a0a5612 new 6476fbc7663331c1
+denise_state_dmawake.golden old c22bddfdbede7e53 new 9708dd1ca3c3daa7
+denise_state_pfdual.golden old c03236fc81f426db new 02e811916d3d81a8
+denise_state_pfham.golden old 9aa1fd469ba55043 new 1b83f055eddf43e1
+denise_state_pfprobe.golden old c2b60b9a14ebde61 new 337c684b8d642a41
+denise_state_pfscroll.golden old 4b18875c35d6b042 new 675d374287053e7a
+denise_state_rundry.golden old 09c71a53c2bfe87b new c7551a99c5b25021
+denise_state_sprmerge.golden old 6897349b5274018c new d87fd6adf0fb0cd9
+denise_state_sprpri.golden old f7e4e4b144047f90 new 5af46516885366e2
+denise_trace_busy.golden old d3f7caf69dc331c4 new 109297553956d983
+denise_trace_busyreal.golden old 6474a9c58ad10828 new fc3207d3c3627cb3

@@ -988,7 +988,9 @@ for f in ("boot.S", "mmu.c", "mmu.h", "link.ld", "uart0.c", "uart0.h", "config.t
 # pins fb_on_frame's body; the pin moves with the file (the history above is kept). Was R0546 part A's 0c713c99813b4240d1021b0d0fddcb4343f76a75e102c58ce5adfe4abb44fcc3.]
 # [Amended by R0546 Gate 5, the freeze (ADR-0084 D16.1): row (7d)'s note that the F view is now the shipped image's; the pin moves with the file
 # (the history above is kept). Was R0546 part B's 38ddaed73ec3493849ed0d627fb0ca60edb2cbbe8999fcf5a64b601daf2def6d.]
-R0541_CCO_PIN = "19e248cef60e885ada95024aa3b153e7ea9a4fdbde8e523161aaea76be3e943b"
+# [Amended by ADR-0058 A3 (R0550), RATIFIED by Francesco 2026-11-02 ("R0550 A3: sì; D1 a; D2 a; D3 a; D4 a»"), specs/presented_area.md 3: row (17) R17 (e) (2)-(3) read the presented
+# rectangle's copy range and index through the HAL header's helpers; the pin moves with the file (the history above is kept). Was R0546's 19e248cef60e885ada95024aa3b153e7ea9a4fdbde8e523161aaea76be3e943b.]
+R0541_CCO_PIN = "4431bb6ffbaddbb1f2c14cb9ad69e49018fa0230d2597317322285bc4a2d199d"
 _cco = os.path.join(ROOT, "tests/check_component_observation.sh")
 if not os.path.exists(_cco) or hashlib.sha256(open(_cco, "rb").read()).hexdigest() != R0541_CCO_PIN:
     bad.append("tests/check_component_observation.sh is not R0541's pinned text (sha256 %s...)" % R0541_CCO_PIN[:16])
@@ -1011,13 +1013,19 @@ baseblobs = {k: v for k, v in baseblobs.items() if k not in R0541_EXC}
 # because a ratified Reference correction changed src/machine and reference): blt_tick's claim in both trees, by the base-plus-patch procedure
 # in reference/ (a third correction, its manifest and README row) and comments in the header. These six files are taken out of the base
 # comparison and PINNED by the sha256 of their R0549 text instead - a later edit fails B12 until the pin is reviewed and changed here.
+# [R0551 / ADR-0037 Amendment A1 (RATIFIED by Francesco 2026-11-02, "R0551: «R0551 A1: D1 a, D2 a, D3 a; sì"); amended where it lives because a
+# ratified Reference correction changed reference/ again: the fourth correction's files join this table - the Reference's am_chipset.c (its
+# R0549 pin moved to R0551's text, the previous value recorded on its line), its am_chipset.h, the manifest and the README (moved likewise) and
+# the new patch. src/machine/am_denise.c and include/aminds/am_denise.h are R0541's exceptions above, held by CS7 with R0551's declared hunks.]
 R0549_PINS = {
     "src/machine/am_chipset.c": "481004e01d7eedda7519b02b9ef7818b549a5e3cab7bd18e0ec90ec12f4e89cd",   # R0549 Gate 5: the A3.6 comment corrected (was 18cbd3d4...)
     "include/aminds/am_chipset.h": "2ba456fa70d9c02a59720d84a563f7f63dcc94a4406314d314a98bf094182872",   # R0549 Gate 5: the A3.6 comment corrected (was 3b152acc...)
-    "reference/src/machine/am_chipset.c": "1c691ebc35fd930436698eb65ce70dcf7d982dcdf345a5e09a936dfd7bd72261",
-    "reference/MANIFEST.sha256": "bd4ae119ba514a8ea285bea7b0387a55565769a36487a3ebaf3adebac0d5585b",
-    "reference/README.md": "1691887ff856fb6378b99487d1656b1e0f6109698e312ff63fb3e1d5fece900e",
+    "reference/src/machine/am_chipset.c": "fcbe9d9c4461495b6398b720c0313e31bf07706a00b67f0e6fff9c088a1fc19b",   # R0551 Gate 3 (ADR-0037 A1): the fourth correction (was R0549's 1c691ebc...)
+    "reference/MANIFEST.sha256": "cd1b809b84b016807f9f3e1914b5791753a12a3cc3f8cd55a0f61af247bb0cc4",   # R0551 Gate 3 (ADR-0037 A1): the fourth correction (was R0549's bd4ae119...)
+    "reference/README.md": "654594d7da55df5403d9bd17de1896124d2a09d5cb7f03957ff74c88b9b09e14",   # R0551 Gate 3 (ADR-0037 A1): the fourth correction (was R0549's 1691887f...)
     "reference/corrections/R0549_blitter_idle.patch": "960cbd5d7949f80d2cf7819f7dbcf563167cd3658123cd4fe707e565624d3586",
+    "reference/include/aminds/am_chipset.h": "29a22d320b37e54dd90989c4b538216784effe0ccb22ac28784f4455c6640145",   # R0551 Gate 3 (ADR-0037 A1): new in R0551
+    "reference/corrections/R0551_scroll_delayed_load.patch": "f827ead56927485bcefeefd70441ca4132d8ad75035d78c4420c1c4e5d08debb",   # R0551 Gate 3 (ADR-0037 A1): new in R0551
 }
 for _p, _h in sorted(R0549_PINS.items()):
     _f = os.path.join(ROOT, _p)
@@ -1038,7 +1046,7 @@ else:
         dif = sorted(set(k for k in set(nowblobs) | set(baseblobs) if nowblobs.get(k) != baseblobs.get(k)))
         bad.append("src/machine, include/aminds, reference differ from the base: %s" % dif[:4])
 rule("B12", not bad, "boot.S, mmu.c, mmu.h, link.ld, uart0.*, config.txt, smp_layout.h, substrate_probe.* and R0535's/R0460's/the observation "
-     "checks equal the base; src/machine, include/aminds, reference equal the base (%d files) except R0541's nine (AM_CORES only, pinned by its CS7) and R0549's six (pinned by sha256)" % len(baseblobs) if not bad else "; ".join(bad[:5]))
+     "checks equal the base; src/machine, include/aminds, reference equal the base (%d files) except R0541's nine (AM_CORES only, pinned by its CS7) and R0549's and R0551's (pinned by sha256)" % len(baseblobs) if not bad else "; ".join(bad[:5]))
 
 # ---------------------------------------------------------------- B13
 bad = []

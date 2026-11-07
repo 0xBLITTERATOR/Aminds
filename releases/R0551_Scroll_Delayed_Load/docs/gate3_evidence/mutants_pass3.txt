@@ -1,0 +1,19 @@
+== R0551 mutants of the delayed load (both trees)
+  [PASS] M11 (the shift rate follows HIRES six periods late): KILLED in both trees by the named cases
+         measured, machine:   T-HSW-DOWN d0; T-HSW-UP d0; T-HSW-UP d5; T-SWEEP general
+         measured, Reference: T-HSW-DOWN d0; T-HSW-UP d0; T-HSW-UP d5; T-SWEEP general
+  [PASS] M12 (the stale cut at 128 instead of 68): KILLED in both trees by the named cases
+         measured, machine:   T-STALE
+         measured, Reference: T-STALE
+  [PASS] M12b (the stale cut at 67: no load at age 68): KILLED in both trees by the named cases
+         measured, machine:   T-STALE-EDGE
+         measured, Reference: T-STALE-EDGE
+  [PASS] M13 (an older pending entry survives a younger load (draft 1)): KILLED in both trees by the named cases
+         measured, machine:   T-DROP-TWO; T-LOST; T-REMOVE; T-SWEEP general; T-SWEEP two writers
+         measured, Reference: T-DROP-TWO; T-LOST; T-REMOVE; T-SWEEP general; T-SWEEP two writers
+build of M14 failed:
+/home/francesco/aminds-build/r0551-gate3/tmp/tmp.7wCUwGEIkv/M14/tree/include/aminds/am_denise.h: In function ‘den_replay_range’:
+/home/francesco/aminds-build/r0551-gate3/tmp/tmp.7wCUwGEIkv/M14/tree/include/aminds/am_denise.h:48:14: note: at offset 3 into destination object ‘pend’ of size 3
+   48 |     uint8_t  pend[AM_DEN_DL_DEPTH];   /* bit P set = still pending for parity P (P 0: planes 1, 3, 5, PF1H; P 1: planes 2, 4, 6, PF2H) */
+      |              ^~~~
+cc1: all warnings being treated as errors

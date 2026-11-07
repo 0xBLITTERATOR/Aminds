@@ -1545,16 +1545,43 @@ static void test_group6_scroll(void)
          * side of any period where nothing happened, and it INVERTS
          * across the one where the delay changed.
          */
-        CHECK(line.vpos == 100u
-                  && line.colour[4u * at - 4u] == line.colour[4u * at - 8u]
-                  && line.colour[4u * at] != line.colour[4u * at - 4u]
-                  && line.colour[4u * at + 4u] == line.colour[4u * at],
-              "*** a Copper MOVE to BPLCON1 at colour clock w changes the picture from "
-              "w's FIRST hires period, 4w - and not one period before or after: the "
-              "chequer's phase is stable up to 4w - 1, inverts at 4w, and is stable "
-              "again after. Convention C-DN1, and it holds BY CONSTRUCTION because "
-              "cop_execute dispatches the MOVE inside cop_tick, which ADR-0037 D6 "
-              "places before den_tick in the same colour clock");
+        /*
+         * R0551 / ADR-0037 Amendment A1 (RATIFIED 2026-11-02; his Q4 (a): rewritten where it lives). C-DN1's BPLCON1 clause now
+         * reads: the write moves the LOAD COMPARISON from 4w on, and the picture changes at the next load of the affected parity,
+         * not at the write (D1-A1, D2-A1). The old assertion ("inverts at 4w") is superseded and kept here as the record:
+         *
+         *     line.colour[4u * at - 4u] == line.colour[4u * at - 8u]
+         *     && line.colour[4u * at] != line.colour[4u * at - 4u]
+         *     && line.colour[4u * at + 4u] == line.colour[4u * at]
+         *
+         * The re-derivation, from the specification (R3's T-INC-WINDOW / T-INC-AFTER): with DDFSTRT $38 the lores units start at
+         * 56 + 8k and plane 1 lands at the unit's last cell, colour clock 63 + 8k (ADR-0037 D3, F-BP12), so with d = 0 each word
+         * loads at 4 * w_L + 6. The first such load at or after 4w is L; from L on the delay is 1, so that word loads two periods
+         * later: periods L and L + 1 show COLOR00 (the serializer ran dry: an increase shows zeros, never a pixel twice) and the
+         * chequer resumes at L + 2 one lores pixel later - its phase inverted from L on, stable everywhere else.
+         */
+        {
+            unsigned L = 0u, wl;
+            int stable_at_write, gap, resumes;
+
+            for (wl = 63u; wl < LINE_CCK; wl += 8u) {
+                if (4u * wl + 6u >= 4u * at) {
+                    L = 4u * wl + 6u;
+                    break;
+                }
+            }
+            stable_at_write = line.colour[4u * at - 4u] == line.colour[4u * at - 8u]
+                              && line.colour[4u * at] == line.colour[4u * at - 4u];
+            gap = L != 0u && line.colour[L - 2u] == 0x0000u && line.colour[L] == 0x0000u && line.colour[L + 1u] == 0x0000u;
+            resumes = L != 0u && line.colour[L + 2u] == 0x0FFFu && line.colour[L + 3u] == 0x0FFFu
+                      && line.colour[L + 4u] == 0x0000u && line.colour[L + 6u] == 0x0FFFu;
+            CHECK(line.vpos == 100u && stable_at_write && gap && resumes,
+                  "*** a Copper MOVE to BPLCON1 at colour clock w (delay 0 -> 1) does NOT change the picture at 4w: "
+                  "the chequer's phase is stable across the write, and the change appears at the next plane-1 load L "
+                  "(4 * w_L + 6, the first at or after 4w) - two periods of COLOR00 at L, then the chequer one lores "
+                  "pixel later from L + 2. C-DN1's BPLCON1 clause as rewritten by ADR-0037 A1 (R0551): the write moves "
+                  "the load comparison, never a pixel already shown");
+        }
     }
 }
 
@@ -2050,7 +2077,14 @@ static void test_group11_invariance(void)
         }
     }
     for (i = 0u; i < 6u; i++) {
-        if (den(&g_m)->den_sr[i] != 0u || den(&g_m)->den_hist[i] != 0u) {
+        if (den(&g_m)->den_sr[i] != 0u) {
+            ok = 0;
+        }
+    }
+    {   /* R0551 / ADR-0037 A1 (D7-A1): den_hist is replaced in place by the pending-load state den_dl; every byte of it is 0 after
+         * reset (no word pending, both bits-left counts 0) - the zero it replaces, re-derived */
+        static const am_den_dl_t zero_dl;
+        if (memcmp(&den(&g_m)->den_dl, &zero_dl, sizeof zero_dl) != 0) {
             ok = 0;
         }
     }
@@ -2338,21 +2372,43 @@ static void test_group12_structural_consequences(void)
     CHECK(compose(&g_m) == AM_OK, "a machine composes for the double-load check");
     chip_write(&g_m, AM_CHIPSET_CUSTOM_BPL1DAT, 0x00FFu);
     den_sync(&g_m);   /* R0446 (ADR-0054 D4): a direct read of Denise state */
-    CHECK(den(&g_m)->den_sr[0] == 0x00FFu && den(&g_m)->den_sr_left == 16u,
-          "a BPL1DAT write loads the serializers and sets sixteen bits remaining - "
-          "\"The parallel-to-serial conversion is triggered whenever bitplane #1 is "
-          "written\" (F-DN5, node0023)");
+    /*
+     * R0551 / ADR-0037 Amendment A1 (D1-A1, D7-A1; C-DN7 annotated): RE-DERIVED WHERE THEY LIVE. The three assertions below read
+     * the serializer's state, which A1 changes: a BPL1DAT write now QUEUES a pending word and the serializer loads it 6 + 2*d
+     * periods later (here d = 0: age 6, in period 2 of the second colour clock after the write, which in lores shifts once there).
+     * The superseded assertions, kept as the record: "den_sr[0] == 0x00FF && den_sr_left == 16" right after the write;
+     * "den_sr_left == 14" one colour clock later; "den_sr[0] == 0x0F0F && den_sr_left == 16" right after a second write mid-word.
+     * What they asserted about the hardware is unchanged and asserted again from the new state: one conversion per plane-1 write
+     * (F-DN5, node0023), two lores pixels per colour clock (F-DN6), and a mid-word write replacing the word (C-DN7) - at the load.
+     */
+    CHECK(den(&g_m)->den_dl.n == 1u && den(&g_m)->den_dl.w[0][0] == 0x00FFu && den(&g_m)->den_dl.age[0] == 0u
+              && den(&g_m)->den_dl.pend[0] == 3u && den(&g_m)->den_sr_left == 0u,
+          "a BPL1DAT write triggers the conversion - \"The parallel-to-serial conversion is triggered whenever bitplane #1 is "
+          "written\" (F-DN5, node0023) - by queueing the six words as one pending entry, pending for both parities "
+          "(R0551, ADR-0037 A1: the serializer loads it 6 + 2*d periods later)");
     CHECK(elapse(&g_m, 1u), "one colour clock passes");
     den_sync(&g_m);   /* R0446 (ADR-0054 D4): a direct read of Denise state */
-    CHECK(den(&g_m)->den_sr_left == 14u,
+    CHECK(den(&g_m)->den_dl.n == 1u && den(&g_m)->den_dl.age[0] == 4u && den(&g_m)->den_sr_left == 0u,
+          "...and after one colour clock the word is still pending, four hires periods old (its load is at age 6)");
+    CHECK(elapse(&g_m, 1u), "a second colour clock passes");
+    den_sync(&g_m);   /* R0446 (ADR-0054 D4): a direct read of Denise state */
+    CHECK(den(&g_m)->den_dl.n == 0u && den(&g_m)->den_sr[0] == 0x01FEu && den(&g_m)->den_sr_left == 15u,
+          "...it loads at age 6, in the clock's third period, and that period shifts once: sixteen bits less one remain");
+    CHECK(elapse(&g_m, 1u), "a third colour clock passes");
+    den_sync(&g_m);   /* R0446 (ADR-0054 D4): a direct read of Denise state */
+    CHECK(den(&g_m)->den_sr_left == 13u && den(&g_m)->den_sr[0] == 0x07F8u,
           "...and one colour clock spends TWO of them in lores - two lores pixels per "
           "colour clock (F-DN6)");
     chip_write(&g_m, AM_CHIPSET_CUSTOM_BPL1DAT, 0x0F0Fu);
     den_sync(&g_m);   /* R0446 (ADR-0054 D4): a direct read of Denise state */
-    CHECK(den(&g_m)->den_sr[0] == 0x0F0Fu && den(&g_m)->den_sr_left == 16u,
-          "*** a second BPL1DAT write MID-WORD replaces the serializers at once and "
-          "restarts the sixteen: convention C-DN7, and the reason den_load is a DIRECT "
-          "CALL from two sites rather than a per-colour-clock flag (ADR-0037 D6) - a "
+    CHECK(den(&g_m)->den_dl.n == 1u && den(&g_m)->den_dl.w[0][0] == 0x0F0Fu && den(&g_m)->den_sr[0] == 0x07F8u,
+          "a second BPL1DAT write MID-WORD queues its own conversion and leaves the shifting word alone until it loads "
+          "(C-DN7 as annotated by ADR-0037 A1)");
+    CHECK(elapse(&g_m, 2u), "two colour clocks pass");
+    den_sync(&g_m);   /* R0446 (ADR-0054 D4): a direct read of Denise state */
+    CHECK(den(&g_m)->den_dl.n == 0u && den(&g_m)->den_sr[0] == 0x1E1Eu && den(&g_m)->den_sr_left == 15u,
+          "*** ...and at its load (age 6) it REPLACES the serializers and restarts the sixteen: convention C-DN7, and the "
+          "reason den_load is a DIRECT CALL from two sites rather than a per-colour-clock flag (ADR-0037 D6) - a "
           "flag would merge a DMA landing and a same-colour-clock Copper MOVE into one "
           "load, and node0023 triggers a conversion on EACH write");
     chip_write(&g_m, AM_CHIPSET_CUSTOM_BPL2DAT, 0xAAAAu);

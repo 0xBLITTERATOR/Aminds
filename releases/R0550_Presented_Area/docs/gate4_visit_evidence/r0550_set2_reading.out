@@ -1,0 +1,11 @@
+  P1: r0551-bench-i, sota, last t=270
+  P2: r0551-bench-i, capricorn, last t=275
+  P3: r0551-bench-i, wb13, last t=385
+  P4: r0551-bench-i, sota, last t=195
+  P5: r0549-bench-f, sota, last t=190
+  P4 keyboard: 24 movement windows (t=20..170, floor 8); loss t=20..170 uart_rx_overruns=0 kbd_seq_gaps=0 kbd_bad_sync=0 kbd_bad_frame=0 in_refused=0; at boot (t=20, not deciding) uart_rx_overruns=0 kbd_seq_gaps=0 kbd_bad_sync=0 kbd_bad_frame=0 in_refused=0
+  P5 keyboard: 23 movement windows (t=20..170, floor 8); loss t=20..170 uart_rx_overruns=0 kbd_seq_gaps=0 kbd_bad_sync=0 kbd_bad_frame=0 in_refused=0; at boot (t=20, not deciding) uart_rx_overruns=0 kbd_seq_gaps=0 kbd_bad_sync=0 kbd_bad_frame=0 in_refused=0
+  row 8 (otherwise) applies: PASS
+  keyboard: no loss seen in one boot each with the mouse moved (never 'proved absent')
+OUTCOME = PASS (row 8)
+canonical: row=8 outcome=PASS exit=0 kbd=none-seen invalid=- hard=-

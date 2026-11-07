@@ -1,0 +1,23 @@
+# R0551 Gate 1 - the current code (main da528858, the unchanged tree: scen_base = scen.c over the Gate 0 base library) on the 20 cases of mutrun.py, against the model (dlmodel.py).
+# The new tests are written first and must run RED on the unchanged tree: every case that differs below is one of them.
+same as the model    T-CONST d0
+same as the model    T-CONST d5
+same as the model    T-CONST d12 lores
+same as the model    T-CONST d15 lores
+DIFFERS from the model T-DASH 0->15 after load
+DIFFERS from the model T-INC-BEFORE
+DIFFERS from the model T-INC-WINDOW
+DIFFERS from the model T-INC-AFTER
+same as the model    T-DEC-EARLY C=0@49
+DIFFERS from the model T-DEC-MISS C=0@50
+DIFFERS from the model T-DEC-MISS C=0@52
+DIFFERS from the model T-DEC-LATE C=0@53
+DIFFERS from the model T-DEC-LAST (no next word)
+DIFFERS from the model T-ODDEVEN
+DIFFERS from the model T-HIRES-INC
+DIFFERS from the model T-HIRES-MASK d8
+same as the model    T-HIRES-CONST d3
+same as the model    T-MIDWORD
+DIFFERS from the model T-OVERFLOW 4 landings in 4 clocks, d=15
+DIFFERS from the model T-QUEUE-FOUR (miss then 4 landings)
+cases that differ: 13 of 20

@@ -55,6 +55,8 @@ not a busy-wait on wall estimates.
 
 ### D2 — Double-buffer with a ZERO-COPY flip (F-PG3, under the cost mandate)
 
+*[R0550 (ADR-0058 A3), RATIFIED 2026-11-02 ("R0550 A3: sì; D1 a; D2 a; D3 a; D4 a»"): the width is 672; per-field clean 1,376,256 B; the init clear covers all granted buffers at 672 × 512; the tear residual's extent in rows is unchanged (ADR-0058 A3.D9).]*
+
 *Amended in place 2026-09-12 by ADR-0058 D1/D3 (R0461, ratified): the
 framebuffer requested is no longer 912 × 313 but 640 × 512 — the standard
 PAL display window, horizontally 1:1 and vertically doubled. Everything
@@ -376,6 +378,8 @@ it wrongly.)
 
 ### A1.1 — The flip presents only what is in RAM
 
+*[R0550 (ADR-0058 A3), RATIFIED 2026-11-02 ("R0550 A3: sì; D1 a; D2 a; D3 a; D4 a»"): the width is 672; per-field clean 1,376,256 B (ADR-0058 A3.D4).]*
+
 - **`am_fb_rpi4_flip(fb, parity)` itself cleans, first, before any early
   return.** Keyed on its **`parity` argument**, never on
   `fb->back_parity`, it cleans:
@@ -419,6 +423,8 @@ it wrongly.)
 > **[Amended by ADR-0084 (R0546), RATIFIED by Francesco 2026-10-15 ("R0546 A-Q1 sì a tutti i gruppi; A-Q4 b; A-Q5 b; A-Q6 b").]** **A1.1's start rule and its invariant are replaced in the started mode** (ADR-0084 A-Q1 (xl), Amends row 12; changes a rule he ratified at R0456): "the back buffer starts on the half other than the one last flipped" (`gov_prime`) and the invariant `back_parity == last_flip_parity ^ 1` (`main.c:1901-1906`) give way, when the flip core is started, to "**D is none of busy, reserved, closing**" (ADR-0084 D4.3, SPEC 3.3). The clean before the post, A1.1's other clauses and the not-started path (R0543's immediate flip) are unchanged.
 
 ### A1.2 — Every presenting stage starts from a clean slate, by construction
+
+*[R0550 (ADR-0058 A3), RATIFIED 2026-11-02 ("R0550 A3: sì; D1 a; D2 a; D3 a; D4 a»"): the init clear covers all granted buffers at 672 × 512.]*
 
 - **`am_fb_rpi4_init`**, which every stage calls before it draws, zeroes
   and cleans **the whole allocation**: both halves when double-buffered,
@@ -581,6 +587,8 @@ it wrongly.)
 - R0449 freezes after its Kickstart image is re-read clean.
 
 ### A1.6 — Register entries (Gate 5)
+
+*[R0550 (ADR-0058 A3), RATIFIED 2026-11-02 ("R0550 A3: sì; D1 a; D2 a; D3 a; D4 a»"): the tear residual's extent in rows is unchanged (ADR-0058 A3.D9).]*
 
 - **C-PC1**, the clear colour (black). Trigger: a stage that needs a
   border colour instead. Owner: Platform Output.

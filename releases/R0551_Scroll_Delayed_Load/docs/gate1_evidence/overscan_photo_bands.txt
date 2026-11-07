@@ -1,0 +1,32 @@
+# R0551 Gate 1 revision, C1: anomaly bands read in the photographs of vAmigaTS overscan1..overscan6 (increase) and 1b..6b (decrease) at bdbc379862f5a1de6f5e9c8c298597c0079a4942
+# numbers only. y0,y1 = photograph rows of the band (a trigger line is 2-3 rows), x = photograph column of the anomaly start, pol = D (a dark double: a missing lores pixel) or L (a lit double)
+# method: osc.band_clusters (rows with one anomalous run of 4.8-7.2 photograph px in x 900..995, clustered over adjacent rows, >= 2 rows). The detector UNDERCOUNTS the decrease series (a count by eye of overscan1b gives 15 bands, the detector 9): the decrease counts are not used.
+overscan1 (increase) [(109, 110, 973.9, 'D'), (126, 127, 976.3, 'D'), (142, 143, 934.6, 'D'), (159, 161, 936.8, 'D'), (175, 177, 939.5, 'D'), (192, 194, 941.9, 'D'), (209, 210, 944.5, 'D'), (225, 227, 947.1, 'D'), (242, 243, 949.6, 'D'), (258, 260, 952.1, 'D'), (275, 277, 954.6, 'D'), (292, 293, 956.9, 'D'), (308, 310, 959.5, 'D'), (341, 343, 964.5, 'D')]
+overscan2 (increase) [(202, 204, 960.7, 'D'), (219, 221, 963.3, 'D'), (236, 237, 965.9, 'D'), (253, 254, 968.4, 'D'), (269, 271, 971.0, 'D'), (286, 288, 973.3, 'D'), (303, 305, 975.9, 'D'), (320, 321, 978.5, 'D'), (337, 338, 981.1, 'D')]
+overscan3 (increase) [(111, 112, 986.1, 'D'), (282, 284, 965.3, 'D'), (299, 301, 967.7, 'D'), (317, 318, 970.3, 'D'), (334, 335, 972.7, 'D'), (351, 352, 975.3, 'D'), (365, 366, 961.0, 'L')]
+overscan4 (increase) [(338, 339, 982.0, 'D')]
+overscan5 (increase) [(167, 169, 987.9, 'D'), (332, 333, 976.3, 'D')]
+overscan6 (increase) []
+overscan1b (decrease) [(166, 167, 955.4, 'L'), (183, 184, 952.2, 'L'), (216, 217, 945.7, 'L'), (232, 234, 942.7, 'L'), (249, 251, 939.7, 'L'), (266, 267, 936.6, 'L'), (274, 275, 900.0, 'L'), (282, 284, 933.6, 'L'), (299, 300, 930.5, 'L'), (315, 317, 927.6, 'L')]
+overscan2b (decrease) [(161, 162, 964.8, 'L'), (177, 178, 961.8, 'L'), (193, 195, 958.9, 'L'), (210, 211, 955.9, 'L'), (226, 228, 952.7, 'L'), (243, 244, 949.8, 'L'), (259, 260, 946.8, 'L'), (291, 294, 984.4, 'L'), (309, 310, 981.4, 'L'), (325, 326, 978.5, 'L'), (341, 343, 975.4, 'L')]
+overscan3b (decrease) [(150, 151, 963.0, 'L'), (166, 168, 960.2, 'L'), (183, 184, 957.3, 'L'), (224, 225, 931.6, 'L'), (281, 283, 983.6, 'L'), (298, 299, 980.7, 'L'), (314, 316, 978.0, 'L'), (331, 332, 975.1, 'L')]
+overscan4b (decrease) [(123, 124, 902.6, 'L'), (162, 163, 911.9, 'L'), (283, 284, 971.8, 'L'), (299, 301, 969.1, 'L'), (315, 317, 966.2, 'L'), (332, 333, 963.2, 'L')]
+overscan5b (decrease) []
+overscan6b (decrease) []
+
+# lores x of the photograph anomalies of overscan1, with x_lores = 129.5 + (x_photo - 130.97)/2.68 (the lattice calibration), k = 3..15 on rows 142..343; k = 1, 2 on rows 109, 126:
+ k= 1 x_photo=973.9 x_lores=444.0
+ k= 2 x_photo=976.3 x_lores=444.9
+ k= 3 x_photo=934.6 x_lores=429.4
+ k= 4 x_photo=937.2 x_lores=430.3
+ k= 5 x_photo=939.5 x_lores=431.2
+ k= 6 x_photo=941.9 x_lores=432.1
+ k= 7 x_photo=944.5 x_lores=433.1
+ k= 8 x_photo=947.1 x_lores=434.0
+ k= 9 x_photo=949.6 x_lores=435.0
+ k=10 x_photo=952.1 x_lores=435.9
+ k=11 x_photo=954.6 x_lores=436.8
+ k=12 x_photo=956.9 x_lores=437.7
+ k=13 x_photo=959.5 x_lores=438.7
+ k=14 x_photo=962.0 x_lores=439.6
+ k=15 x_photo=964.5 x_lores=440.5

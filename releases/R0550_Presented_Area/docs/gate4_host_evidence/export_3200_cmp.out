@@ -1,0 +1,10 @@
+base da528858 refexport_new vs HEAD refexport_new, --fields 3200, stages golden/<title>/stages.txt, commit scratch
+state_of_the_art manifest 66940316236788d3 cmp base/head: identical
+state_of_the_art rows 140a33d5e9dc358f cmp base/head: identical
+state_of_the_art audio 584df7727e284af0 cmp base/head: identical
+capricorn_one manifest 67a1e905b6959d4d cmp base/head: identical
+capricorn_one rows 5a357d7853f4a518 cmp base/head: identical
+capricorn_one audio 27a1a055a0ead6b9 cmp base/head: identical
+workbench_13 manifest 0e8e5a1974a26413 cmp base/head: identical
+workbench_13 rows 07af72b1764613b1 cmp base/head: identical
+workbench_13 audio e111fe91e0dbdf46 cmp base/head: identical

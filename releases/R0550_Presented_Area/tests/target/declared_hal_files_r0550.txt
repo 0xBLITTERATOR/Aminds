@@ -1,0 +1,4 @@
+src/hal/rpi4/am_fb_rpi4.h
+src/hal/rpi4/am_fb_rpi4.c
+src/hal/rpi4/main.c
+src/hal/rpi4/flip_cal.c

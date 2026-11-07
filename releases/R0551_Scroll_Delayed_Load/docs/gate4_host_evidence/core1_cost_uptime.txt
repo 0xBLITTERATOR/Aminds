@@ -1,0 +1,2 @@
+ 22:46:38 up 2 days, 13:02,  5 users,  load average: 2,44, 3,41, 2,79
+ 22:53:51 up 2 days, 13:10,  5 users,  load average: 1,75, 2,00, 2,31

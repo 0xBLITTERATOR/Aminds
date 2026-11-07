@@ -67,6 +67,21 @@
  *
  *   (the one edit is the name.)
  *
+ * R0551 / ADR-0037 Amendment A1 (RATIFIED 2026-11-02; his Q4 (a): "rewritten
+ * where it lives"): D1 IS RE-DERIVED. A1 retires den_hist and its tap, so the
+ * preserved pre-R0445 block can no longer be the oracle; den_shift_reference
+ * is now the SPECIFICATION's per-period model (specs/scroll_delayed_load.md
+ * R2, written from its text in am_chipset.c under AM_DENISE_HOISTS_SELFTEST),
+ * and D1 compares den_shift_cck - which still computes the four periods at
+ * once - with it, on random REACHABLE pending-load states: up to three
+ * entries, oldest first, ages non-increasing multiples of 4 in 0..68 (every
+ * entry is created at a colour clock's first period), pending flags 1..3,
+ * both parities' bits-left counts 0..16 (den_sr_left their larger), random
+ * words and serializers. The state compared after every clock: bq, den_sr,
+ * den_sr_left, den_out and den_dl (count, ages, flags and words of the live
+ * entries, both counts). The extraction diffs below are the history of the
+ * oracle R0551 replaced; D2's den_colour_reference is unchanged.
+ *
  * It reaches the STATIC helpers and references by #including the sink TU
  * with AM_DENISE_HOISTS_SELFTEST defined; am_chipset.c references seven
  * symbols from sibling TUs (cia/memory/timing) that nothing here calls,
@@ -114,16 +129,52 @@ static am_chipset_t g_b;
 
 static int d1_state_equal(const am_chipset_t *a, const am_chipset_t *b)
 {
-    unsigned i;
+    unsigned i, j;
     if (a->den_sr_left != b->den_sr_left || a->den_out != b->den_out) {
         return 0;
     }
     for (i = 0u; i < 6u; i++) {
-        if (a->den_sr[i] != b->den_sr[i] || a->den_hist[i] != b->den_hist[i]) {
+        if (a->den_sr[i] != b->den_sr[i]) {
             return 0;
         }
     }
+    /* R0551 / ADR-0037 A1: den_hist retired; the pending-load state compared instead (live entries only) */
+    if (a->den_dl.n != b->den_dl.n || a->den_dl.left[0] != b->den_dl.left[0] || a->den_dl.left[1] != b->den_dl.left[1]) {
+        return 0;
+    }
+    for (j = 0u; j < a->den_dl.n; j++) {
+        if (a->den_dl.age[j] != b->den_dl.age[j] || a->den_dl.pend[j] != b->den_dl.pend[j]) {
+            return 0;
+        }
+        for (i = 0u; i < 6u; i++) {
+            if (a->den_dl.w[j][i] != b->den_dl.w[j][i]) {
+                return 0;
+            }
+        }
+    }
     return 1;
+}
+
+/* R0551 / ADR-0037 A1: a random REACHABLE pending-load state, the same in both machines (see the header) */
+static void d1_seed_queue(unsigned left0)
+{
+    unsigned j, i, n = (unsigned)(rnd64() % 4u), age = 4u * (unsigned)(rnd64() % 18u);   /* 0..68 */
+    am_den_dl_t dl;
+
+    memset(&dl, 0, sizeof dl);
+    dl.n = (uint8_t)n;
+    for (j = 0u; j < n; j++) {
+        unsigned step = 4u * (unsigned)(rnd64() % 5u);   /* the next-younger entry: 0..16 periods younger */
+        for (i = 0u; i < 6u; i++) dl.w[j][i] = (uint16_t)rnd64();
+        dl.age[j] = (uint8_t)age;
+        dl.pend[j] = (uint8_t)(1u + (unsigned)(rnd64() % 3u));
+        age = (age >= step) ? age - step : 0u;
+    }
+    dl.left[0] = (uint8_t)left0;
+    dl.left[1] = (uint8_t)(rnd64() % 17u);
+    g_a.den_dl = dl; g_b.den_dl = dl;
+    g_a.den_sr_left = (uint8_t)(dl.left[0] > dl.left[1] ? dl.left[0] : dl.left[1]);
+    g_b.den_sr_left = g_a.den_sr_left;
 }
 
 static unsigned long test_d1(void)
@@ -142,15 +193,13 @@ static unsigned long test_d1(void)
 
         for (i = 0u; i < 6u; i++) {
             uint16_t sr = (uint16_t)rnd64();
-            uint64_t hist = rnd64();
             g_a.den_sr[i] = sr;   g_b.den_sr[i] = sr;
-            g_a.den_hist[i] = hist; g_b.den_hist[i] = hist;
         }
         {
             uint8_t out = (uint8_t)(rnd64() & 0x3Fu);
             g_a.den_out = out; g_b.den_out = out;
         }
-        g_a.den_sr_left = (uint8_t)sl; g_b.den_sr_left = (uint8_t)sl;
+        d1_seed_queue(sl);   /* R0551: sl is parity 0's bits-left count; parity 1's and the queue are random */
         g_a.den_pf_quiet = (uint8_t)pfq; g_b.den_pf_quiet = (uint8_t)pfq;
 
         for (clk = 0u; clk < NCLOCKS; clk++) {
@@ -162,13 +211,14 @@ static unsigned long test_d1(void)
             cases++;
             if (memcmp(bq, ref_bq, 4u) != 0 || !d1_state_equal(&g_a, &g_b)) {
                 if (g_fail < 8) {
-                    printf("  [FAIL] D1 hires=%u pfq=%u sr_left0=%u bpu=%u pf1h=%u pf2h=%u "
+                    printf("  [FAIL] D1 hires=%u pfq=%u left0=%u bpu=%u pf1h=%u pf2h=%u "
                            "seed=%u clock=%u: bq %02X%02X%02X%02X ref %02X%02X%02X%02X "
-                           "sr_left %u/%u out %02X/%02X\n",
+                           "sr_left %u/%u out %02X/%02X n %u/%u\n",
                            hires, pfq, sl, bpu, pf1h, pf2h, seed, clk,
                            bq[0], bq[1], bq[2], bq[3], ref_bq[0], ref_bq[1], ref_bq[2], ref_bq[3],
                            (unsigned)g_a.den_sr_left, (unsigned)g_b.den_sr_left,
-                           (unsigned)g_a.den_out, (unsigned)g_b.den_out);
+                           (unsigned)g_a.den_out, (unsigned)g_b.den_out,
+                           (unsigned)g_a.den_dl.n, (unsigned)g_b.den_dl.n);
                 }
                 g_fail++;
                 break;
@@ -273,7 +323,7 @@ int main(void)
 {
     unsigned long d1, d2;
 
-    printf("R0445 Denise pipeline hoists - host equivalence vs the preserved pre-change code\n");
+    printf("R0445 Denise pipeline hoists - host equivalence vs the per-period oracles (D1 re-derived by R0551)\n");
     memset(&g_a, 0, sizeof(g_a));
     memset(&g_b, 0, sizeof(g_b));
 
@@ -282,7 +332,8 @@ int main(void)
 
     if (g_fail == 0) {
         printf("  [PASS] D1: %lu colour clocks (%u consecutive per case) - bq, den_sr, "
-               "den_sr_left, den_out, den_hist identical to den_shift_reference\n",
+               "den_sr_left, den_out, den_dl identical to den_shift_reference "
+               "(R0551: the specification's per-period model of the delayed load)\n",
                d1, (unsigned)NCLOCKS);
         printf("  [PASS] D2: den_cpath == pre-change chain on all 65536 bplcon0; "
                "%lu (bplcon0, PF2PRI, den_hold, b) cases identical to den_colour_reference\n",

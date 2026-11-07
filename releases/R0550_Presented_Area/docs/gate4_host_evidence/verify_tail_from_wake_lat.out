@@ -1,0 +1,1497 @@
+rx_cores: stopped; replays 618, rcm 100208 ns (the worker's largest per-replay CPU time; the reading rule: above 100000 ns is a finding), delays 0 (max 0 ns), clock-read failures 0
+  [PASS] (c) the worker, joined after the stop, never touched Denise's private image after the stop returned (the sentinel and the image's hash unchanged)
+  [PASS] (c) the whole am_machine_t copied after the stop (5060736 bytes)
+  [PASS] (c) am_machine_shutdown after the stop returns AM_OK
+rx_cores: library aminds_machine_cores_tsan: AM_CORES -mno-outline-atomics -fsanitize=thread Release GNU 14.2.0; core 0 cpu 0, worker cpu 1 (tid 2095897); delay mode 4 seed 0; deadline custom delta 5000 delta_lock 500; watchdog 0 s
+rx_cores: stopped; replays 396, rcm 95125 ns (the worker's largest per-replay CPU time; the reading rule: above 100000 ns is a finding), delays 0 (max 0 ns), clock-read failures 0
+  [PASS] (c) am_machine_init again (hx_boot) and a new cores schedule ran 20,000 steps and stopped
+T-TEARDOWN: 13 checks, 0 failures
+Running R0541 T-WAKE-LAT - the monitor protocol latency against its ordering variants, ADR-0080 D12.4...
+=== R0541 T-WAKE-LAT: the wake protocol's latency (2,000 rounds, one store a millisecond; threshold 550 ns, N-4) ===
+  host: evtstrm present; producer cpu 0, worker cpu 1
+  real                 p50      84 ns  p90     334 ns
+  ldar-arms-nothing    p50     833 ns  p90    1375 ns
+  other-word           p50     833 ns  p90    1375 ns
+  armed-after-compare  p50      84 ns  p90     334 ns
+  [PASS] real: p90 334 ns below 550 ns
+  [PASS] ldar-arms-nothing FAILS the test: its p50 833 ns is above the threshold (the real p90 and its p50 on opposite sides)
+  [PASS] other-word FAILS the test: its p50 833 ns is above the threshold
+  [INFO] armed-after-compare: p90 334 ns - NOT separated by latency under a paced producer (its lost wakes need a store inside the compare-to-arm window; R0542's assembly check pins the form)
+T-WAKE-LAT: 0 failure(s)
+Running R0541 check_cores_structure.sh - CS1 to CS10: the cells, their writers, the orders, the eight waits, the OFF identity, the -D sets - and its selftest...
+=== R0541 check_cores_structure.sh: CS1-CS10 (/home/francesco/aminds-build/r0550-gate4/clone) ===
+  [PASS] CS1: every _Atomic object is a cell word of D3.1 (pub; replayed_serial, ring_w, ring_overflow; ring_r; lock)
+  [PASS] CS2: each cell word is stored only by its owner's functions (D3.1); the lock word only by am_cores.c's three
+  [PASS] CS3: am_denise.c and am_cores.c include no am_bus.h and name no am_bus_t member; am_cores_worker_run calls only am_cores_worker_step, which calls only am_denise_* (['am_cores_check_fail', 'am_denise_process_reset_only', 'am_denise_replay'])
+  [PASS] CS4: acquire/release only, relaxed at the 11 listed places; no seq_cst, fence, volatile or assembly in src/machine; every cell word reached through its address; exchanges only in am_cores.c
+  [PASS] CS5: no pthread, sched_, system register or WFE text in src/machine
+  [PASS] CS6: the spin primitive's callers are the eight waits (AM_CORES_W_DRAIN_RESET, AM_CORES_W_DRAIN_SINK, AM_CORES_W_DRAIN_SWITCH, AM_CORES_W_FQ, AM_CORES_W_LOCK, AM_CORES_W_MERGE, AM_CORES_W_QUIESCE, AM_CORES_W_WRAP); none from am_chipset_tick, bus_pres_* or the delivery; the full-queue wait p
+  [PASS] CS7: [PASS] CS7: the 14 units of src/machine and the 25 headers of include/aminds preprocess, with AM_CORES undefined, to 09558f1d's text (new files to nothing)
+  [PASS] CS8: the 10 layout _Static_asserts are present
+  [PASS] CS9: the 18 members R0541 added to am_bus_t and am_machine_t are in HASH-EXCLUSIONS by name, each with its reason
+  [PASS] CS10: the six cores libraries' PUBLIC -D sets (the sixth, aminds_machine_cores_d32, linked by test_den_worker_asm_w32 alone: ADR-0081 A1-25); the check libraries linked by T-LIVE (and its outline variant), T-STALL and T-QUEUE (d) only; T-FA, T-SINKS and refexport_cores on aminds_machine_cor
+10 rule(s) checked, 0 failed
+=== R0541 check_cores_structure.sh: CS1-CS10 (/home/francesco/aminds-build/r0550-gate4/clone) ===
+  [PASS] selftest: a planted CS1 defect fails CS1 alone
+  [PASS] selftest: a planted CS2 defect fails CS2 alone
+  [PASS] selftest: a planted CS3 defect fails CS3 alone
+  [PASS] selftest: a planted CS4 defect fails CS4 alone
+  [PASS] selftest: a planted CS5 defect fails CS5 alone
+  [PASS] selftest: a planted CS6 defect fails CS6 alone
+  [PASS] selftest: a planted CS8 defect fails CS8 alone
+  [PASS] selftest: a planted CS9 defect fails CS9 alone
+  [PASS] selftest: a planted CS10 defect fails CS10 alone
+  [PASS] selftest: a planted CS10 defect fails CS10 alone
+selftest: 10 of 10 planted defects caught by their rule alone (CS7 is the OFF identity script, which carries its own controls)
+Running R0541 mutate_cores.sh - the 25 mutants of ADR-0080 D13 on a scratch copy of the tree, each killed by its test...
+=== R0541 mutate_cores.sh: the mutants of D13 (scratch /home/francesco/aminds-build/r0550-gate4/r0541_mutate) ===
+selftest (the identity mutant): every named test passes on the unmutated scratch tree
+  [PASS] identity: T-FA pass (9 s)
+  [PASS] identity: T-LAYOUT pass (0 s)
+  [PASS] identity: T-LIVE pass (5 s)
+  [PASS] identity: T-MERGE pass (0 s)
+  [PASS] identity: T-QUEUE pass (0 s)
+  [PASS] identity: T-RESET pass (7 s)
+  [PASS] identity: T-SINKS pass (6 s)
+  [PASS] identity: T-STALL pass (18 s)
+  [PASS] identity: T-SWITCH pass (2 s)
+  [PASS] identity: T-TEARDOWN pass (0 s)
+  [KILLED] mutant 1   Paula only at the boundary: no Paula through at the cores hand-over (the self-deadlock o fail by T-LIVE (5 s)
+  [KILLED] mutant 2   Paula's end-of-step processing dropped on the cores schedule (gate 2)                    fail by T-SINKS (6 s)
+  [KILLED] mutant 3   the full-queue wait after the chipset tick                                               hang by T-QUEUE (300 s)
+  [KILLED] mutant 4   the hpos-0 delivery removed inside a step (cores)                                        fail by T-QUEUE (0 s)
+  [KILLED] mutant 5   a wait inside the lock's critical section (the lock taken before the merge's wait)       fail by T-LIVE (0 s)
+  [KILLED] mutant 6   core 0 holding the lock across a wait (dropped after the wrap wait)                      fail by T-LIVE (0 s)
+  [KILLED] mutant 7   the worker's monitored address different from the stored one                             fail by T-LIVE (0 s)
+  [KILLED] mutant 8   a per-step (per-wait) deadline: the progress does not restart it                         fail by T-STALL (17 s)
+  [KILLED] mutant 9   the wrap wait removed                                                                    fail by T-FA (9 s)
+  [KILLED] mutant 10  the reset's drain omitted                                                                fail by T-RESET (7 s)
+  [KILLED] mutant 11  the display sink's change without its drain                                              fail by T-RESET (7 s)
+  [KILLED] mutant 12  the worker keeps a private cursor instead of reading replayed_serial                     fail by T-SWITCH (62 s)
+  [KILLED] mutant 13  replayed_serial stored before the row (ring_w) is visible                                fail by T-LIVE (5 s)
+  [KILLED] mutant 14  pub stored before the digests (killed on every run by the check build's hand-over assert fail by T-LIVE (0 s)
+  [KILLED] mutant 15  the ring one slot short of N (255, the asserts that forbid it removed)                   build-fail by T-QUEUE (0 s)
+  [KILLED] mutant 16  the log's marker read from the timing again                                              fail by T-FA (9 s)
+  [KILLED] mutant 17  the merge waits for S+k-1                                                                fail by T-MERGE (0 s)
+  [KILLED] mutant 18  the merge does not wait                                                                  fail by T-MERGE (0 s)
+  [KILLED] mutant 19  the reset's Paula sync omitted on the cores schedule                                     fail by T-RESET (7 s)
+  [KILLED] mutant 20  the lock released before the fold's last store (the check build's assertion: the fold un fail by T-LIVE (0 s)
+  [KILLED] mutant 21  the deadline removed (a stopped worker hangs)                                            hang by T-STALL (180 s)
+  [KILLED] mutant 22a a cell moved onto a neighbour's line: ring_r (core 0's) into cell D (core 1's), the asse fail by T-LAYOUT (0 s)
+  [KILLED] mutant 22b the alignment of cell D lowered to 16 (the asserts kept)                                 build-fail by T-LAYOUT (0 s)
+  [KILLED] mutant 23  the wrap wait's target is the wrap record (wrap_serial), not the step's last close       fail by T-FA (9 s)
+  [KILLED] mutant 24  the window refusal omitted once cores are attached                                       fail by T-RESET (7 s)
+  [KILLED] mutant 25a am_machine_cores_stop without its quiesce                                                fail by T-TEARDOWN (0 s)
+  [KILLED] mutant 25b am_machine_shutdown without its refusal on a started machine                             fail by T-TEARDOWN (0 s)
+  [KILLED] mutant 25c a step after the stop not refused                                                        fail by T-TEARDOWN (0 s)
+  [KILLED] mutant 7 ordering variant ldar                     T-WAKE-LAT   [FAIL] ldar-arms-nothing: p90 1375 ns not below the threshold
+  [KILLED] mutant 7 ordering variant other                    T-WAKE-LAT   [FAIL] other-word: p90 1375 ns not below the threshold
+28/28 killed
+Running R0542 the cores options - the thirteen refusals and the matrix C, H, W, K configured, ADR-0081 D6...
+=== R0542 check_cores_options.sh: the cores options, the thirteen refusals and the matrix C, H, W, K (ADR-0081 D6) ===
+  [PASS] (1) CORES without AMINDS_SMP: refused - "R0542: AMINDS_SMP_CORES=ON needs AMINDS_SMP=ON"
+  [PASS] (2) CORES with AMINDS_SMP_BARRIER: refused - "R0542: AMINDS_SMP_CORES=ON with AMINDS_SMP_BARRIER=ON is refused"
+  [PASS] (3) CORES with AMINDS_SMP_FAULT_TEST: refused - "R0542: AMINDS_SMP_CORES=ON with AMINDS_SMP_FAULT_TEST=ON is refused"
+  [PASS] (4) CORES with AMINDS_SUBSTRATE_PROBE (shadowed by R0535's refusal, which fires first): refused - "R0535: AMINDS_SMP=ON with AMINDS_SUBSTRATE_PROBE=ON is refused"
+  [PASS] (5) CORES with AMINDS_ENGINE_PROFILE: refused - "R0542: AMINDS_SMP_CORES=ON with AMINDS_ENGINE_PROFILE=ON is refused"
+  [PASS] (6) CORES_K without CORES: refused - "R0542: AMINDS_CORES_K=ON needs AMINDS_SMP_CORES=ON"
+  [PASS] (7) CORES_K without the ROM: refused - "R0542: AMINDS_CORES_K=ON needs AMINDS_KICKSTART_ROM"
+  [PASS] (8) CORES without the ROM: refused - "R0542: AMINDS_SMP_CORES=ON needs AMINDS_KICKSTART_ROM"
+  [PASS] (9) CORES_K with AMINDS_BOARD_HASH: refused - "R0542: AMINDS_CORES_K=ON with AMINDS_BOARD_HASH=ON is refused"
+  [PASS] (10) FORCE_WAIT without CORES: refused - "R0542: AMINDS_CORES_FORCE_WAIT=ON needs AMINDS_SMP_CORES=ON and AMINDS_BOARD_HASH=ON"
+  [PASS] (10) FORCE_WAIT without the hash: refused - "R0542: AMINDS_CORES_FORCE_WAIT=ON needs AMINDS_SMP_CORES=ON and AMINDS_BOARD_HASH=ON"
+  [PASS] (10) FORCE_WAIT with CORES_K (no hash: (9) does not apply): refused - "R0542: AMINDS_CORES_FORCE_WAIT=ON needs AMINDS_SMP_CORES=ON and AMINDS_BOARD_HASH=ON"
+  [PASS] (11) AMINDS_SMP with AMINDS_BOARD_HASH without CORES (the lift's site): refused - "R0542: or give -DAMINDS_SMP_CORES=ON"
+  [PASS] (12) CORES with AMINDS_LAYOUT=pin: refused - "R0542: AMINDS_SMP_CORES=ON with AMINDS_LAYOUT=pin is refused"
+  [PASS] (12) CORES with AMINDS_LAYOUT=align64: refused - "R0542: AMINDS_SMP_CORES=ON with AMINDS_LAYOUT=align64 is refused"
+  [PASS] (13) CORES with AMINDS_VSYNC_ALIGN=ON: refused - "R0542: AMINDS_SMP_CORES=ON with AMINDS_VSYNC_ALIGN=ON is refused"
+  [PASS] the default plain image: configures; banner [[layout=default kickstart=no music=on stages=off smp=on disk=Wb13_1.adf]; definitions: none
+  [PASS] C (cores-plain; R0546 Gate 5: typed -DAMINDS_FLIP_CORE=OFF, D16.3): configures; banner [[layout=default kickstart=yes music=on stages=off smp=on smp-cores=on disk=Wb13_1.adf]; definitions: AM_CORES=1 ; -mno-outline-atomics on the compiles and the link, am_cores.c -fno-lto; the one wrapper s
+  [PASS] H (hash-cores): configures; banner [[layout=default kickstart=yes music=on stages=off smp=on smp-cores=on disk=Wb13_1.adf]; definitions: AM_CORES=1 AM_CORES_FRAME_HASH=1 ; -mno-outline-atomics on the compiles and the link, am_cores.c -fno-lto; the one wrapper smp_den_worker_main.c
+  [PASS] W (forced-wait; R0542 A1: depth 32): configures; banner [[layout=default kickstart=yes music=on stages=off smp=on smp-cores=on cores-fw=on cores-depth=32 disk=Wb13_1.adf]; definitions: AM_CORES=1 AM_CORES_FORCE_WAIT=1 AM_CORES_FRAME_HASH=1 AM_DEN_DEPTH=32u ; -mno-outline-atomics on the comp
+  [PASS] K (tripwire; R0542 Part B): configures; banner [[layout=default kickstart=yes music=on stages=off smp=on smp-cores=on cores-k=on disk=Wb13_1.adf]; definitions: AM_CORES=1 AM_CORES_SWITCH=1 ; -mno-outline-atomics on the compiles and the link, am_cores.c -fno-lto; the one wrapper smp_den_work
+  [PASS] (14) FLIP_CORE without AMINDS_SMP: refused - "R0546: AMINDS_FLIP_CORE=ON needs AMINDS_SMP=ON"
+  [PASS] (15) FLIP_CORE without CORES or CAL: refused - "R0546: AMINDS_FLIP_CORE=ON needs AMINDS_SMP_CORES=ON or AMINDS_FLIP_CAL=ON"
+  [PASS] (16) FLIP_CORE with AMINDS_BOARD_HASH: refused - "R0546: AMINDS_FLIP_CORE=ON with AMINDS_BOARD_HASH=ON is refused"
+  [PASS] (16) FLIP_CORE with AMINDS_CORES_K: refused - "R0546: AMINDS_FLIP_CORE=ON with AMINDS_CORES_K=ON is refused"
+  [PASS] (16) FLIP_CORE with AMINDS_CORES_FORCE_WAIT (shadowed by (16) BOARD_HASH: W needs the hash): refused - "R0546: AMINDS_FLIP_CORE=ON with AMINDS_BOARD_HASH=ON is refused"
+  [PASS] (16) FLIP_CORE with AMINDS_SMP_BARRIER (shadowed by (2), which fires first): refused - "R0542: AMINDS_SMP_CORES=ON with AMINDS_SMP_BARRIER=ON is refused"
+  [PASS] (16) FLIP_CORE with AMINDS_SMP_BARRIER in the calibration image: refused - "R0546: AMINDS_FLIP_CORE=ON with AMINDS_SMP_BARRIER=ON is refused"
+  [PASS] (16) FLIP_CORE with AMINDS_SMP_FAULT_TEST in the calibration image: refused - "R0546: AMINDS_FLIP_CORE=ON with AMINDS_SMP_FAULT_TEST=ON is refused"
+  [PASS] (16) FLIP_CORE with AMINDS_SUBSTRATE_PROBE (shadowed by R0535's refusal, which fires first): refused - "R0535: AMINDS_SMP=ON with AMINDS_SUBSTRATE_PROBE=ON is refused"
+  [PASS] (16) FLIP_CORE with AMINDS_ENGINE_PROFILE: refused - "R0546: AMINDS_FLIP_CORE=ON with AMINDS_ENGINE_PROFILE=ON is refused"
+  [PASS] (16) FLIP_CORE with AMINDS_BRINGUP_STAGES: refused - "R0546: AMINDS_FLIP_CORE=ON with AMINDS_BRINGUP_STAGES=ON is refused"
+  [PASS] (16) FLIP_CORE with AMINDS_NO_MUSIC: refused - "R0546: AMINDS_FLIP_CORE=ON with AMINDS_NO_MUSIC=ON is refused"
+  [PASS] (16) FLIP_CORE with AMINDS_VSYNC_ALIGN (calibration image; with CORES (13) fires first): refused - "R0546: AMINDS_FLIP_CORE=ON with AMINDS_VSYNC_ALIGN=ON is refused"
+  [PASS] (17) FLIP_CUT without FLIP_CORE (R0546 Gate 5: the core typed off): refused - "R0546: AMINDS_FLIP_CUT=ON needs AMINDS_FLIP_CORE=ON"
+  [PASS] (18) FLIP_CUT without the ROM: refused - "R0546: AMINDS_FLIP_CUT=ON needs AMINDS_KICKSTART_ROM"
+  [PASS] (19) FLIP_CUT with FLIP_CAL (with the ROM: (18) does not apply, (20)'s ROM refusal comes after): refused - "R0546: AMINDS_FLIP_CUT=ON with AMINDS_FLIP_CAL=ON is refused"
+  [PASS] (20) FLIP_CAL without FLIP_CORE: refused - "R0546: AMINDS_FLIP_CAL=ON needs AMINDS_FLIP_CORE=ON"
+  [PASS] (20) FLIP_CAL with the ROM: refused - "R0546: AMINDS_FLIP_CAL=ON with AMINDS_KICKSTART_ROM is refused"
+  [PASS] (20) FLIP_CAL with CORES (shadowed: without the ROM (8) fires first, with it (20)'s ROM refusal - this message is defence in depth): refused - "R0542: AMINDS_SMP_CORES=ON needs AMINDS_KICKSTART_ROM"
+  [PASS] (20) FLIP_CAL with CORES and the ROM (shadowed by (20)'s ROM refusal, which comes first): refused - "R0546: AMINDS_FLIP_CAL=ON with AMINDS_KICKSTART_ROM is refused"
+  [PASS] (20) FLIP_CAL with AMINDS_BOARD_HASH (shadowed: R0522's 'needs the ROM' fires first; with the ROM, (16) - defence in depth): refused - "R0522: AMINDS_BOARD_HASH=ON needs AMINDS_KICKSTART_ROM"
+  [PASS] M (the flip core in the cores Kickstart image, the measurement image's recipe): configures; banner [[layout=default kickstart=yes music=on stages=off smp=on smp-cores=on flip-core=on disk=Wb13_1.adf]; definitions: AM_CORES=1 AM_CORES_FLIP=1 ; -mno-outline-atomics on the compiles and the lin
+  [PASS] F (the product image's recipe: the flip core with the cut at the marker; Gate 3 part B): configures; banner [[layout=default kickstart=yes music=on stages=off smp=on smp-cores=on flip-core=on flip-cut=on disk=Wb13_1.adf]; definitions: AM_CORES=1 AM_CORES_FLIP=1 AM_CORES_FLIP_CUT=1 ; -mno-ou
+  [PASS] the default Kickstart image (R0546 Gate 5: the ROM alone computes the flip core and the cut ON, D8.5): configures; banner [[layout=default kickstart=yes music=on stages=off smp=on smp-cores=on flip-core=on flip-cut=on disk=Wb13_1.adf]; definitions: AM_CORES=1 AM_CORES_FLIP=1 AM_CORES_FLIP_C
+  [PASS] cal (the calibration image's recipe): configures; banner [[layout=default kickstart=no music=on stages=off smp=on flip-core=on flip-cal=on disk=Wb13_1.adf]; definitions: AM_CORES_FLIP=1 AM_CORES_FLIP_CAL=1 ; the flip worker's three units, smp_flip_worker_main.c -fno-lto
+check_cores_options: 46 configurations, every one as declared
+Running R0542 the real assembly worker on an aarch64 host - T-FA inputs and State of the Art with the neutral, forced-wait and K bodies, rule 8, the S-field mutant, ADR-0081 D2...
+=== R0542 test_den_worker_asm: the real smp_den_worker.S on an aarch64 host (ADR-0081 D2; SPEC 2.3; R-HOST-ASM); counter 24000000 Hz ===
+  [PASS] rule 8's form on the linked object: dw_loop: ldar x2, [x28]; ldaxr x1, [x19]; cmp x1, x2; b.hi c968 <dw_run>  // b.pmore; wfe
+  [PASS] run B: the serial logged schedule (11 F lines)
+  [PASS] run B, the cores schedule with the real assembly worker and the neutral body: every F line, the row chain and the counts equal the serial run's (11 F lines; fqw 0 ww 11 wws 10 mw 2; the C function called 3742 times, 37802 wakes)
+  [PASS] run B, the cores schedule with the real assembly worker and the forced-wait body: every F line, the row chain and the counts equal the serial run's (11 F lines; fqw 330 ww 11 wws 11 mw 2987; the C function called 31 times, 2704 wakes)
+  [PASS] run B, the cores schedule with the real assembly worker and the K (pair stubbed) body: every F line, the row chain and the counts equal the serial run's (11 F lines; fqw 0 ww 11 wws 10 mw 4; the C function called 3739 times, 37477 wakes)
+  [PASS] run B, the K body: the K cell after the last publish - seq even, replays 3744 = the replays since the start 3744 (replayed_serial's advance), histogram total 3744, ee 0 (0: no empty entry with b.hi), probe ok, PMCEID0 handed over; busy ticks 30212
+  [PASS] run S: the serial logged schedule (12 F lines)
+  [PASS] run S, the cores schedule with the real assembly worker and the neutral body: every F line, the row chain and the counts equal the serial run's (12 F lines; fqw 0 ww 12 wws 10 mw 4; the C function called 3740 times, 36255 wakes)
+  [PASS] run S, the cores schedule with the real assembly worker and the forced-wait body: every F line, the row chain and the counts equal the serial run's (12 F lines; fqw 0 ww 12 wws 12 mw 3441; the C function called 30 times, 741 wakes)
+  [PASS] run S, the cores schedule with the real assembly worker and the K (pair stubbed) body: every F line, the row chain and the counts equal the serial run's (12 F lines; fqw 0 ww 12 wws 10 mw 3; the C function called 3741 times, 36468 wakes)
+  [PASS] run S, the K body: the K cell after the last publish - seq even, replays 3744 = the replays since the start 3744 (replayed_serial's advance), histogram total 3744, ee 0 (0: no empty entry with b.hi), probe ok, PMCEID0 handed over; busy ticks 31234
+  [PASS] the parked loop: the serial logged schedule (12 F lines)
+  [PASS] the parked loop, the cores schedule with the real assembly worker and the neutral body: every F line, the row chain and the counts equal the serial run's (12 F lines; fqw 0 ww 12 wws 11 mw 6; the C function called 3738 times, 35664 wakes)
+  [PASS] the parked loop, the cores schedule with the real assembly worker and the forced-wait body: every F line, the row chain and the counts equal the serial run's (12 F lines; fqw 0 ww 12 wws 12 mw 3576; the C function called 27 times, 165 wakes)
+  [PASS] the parked loop, the cores schedule with the real assembly worker and the K (pair stubbed) body: every F line, the row chain and the counts equal the serial run's (12 F lines; fqw 0 ww 12 wws 11 mw 5; the C function called 3739 times, 34919 wakes)
+  [PASS] the parked loop, the K body: the K cell after the last publish - seq even, replays 3744 = the replays since the start 3744 (replayed_serial's advance), histogram total 3744, ee 0 (0: no empty entry with b.hi), probe ok, PMCEID0 handed over; busy ticks 43424
+  [PASS] State of the Art (300 fields): the serial logged schedule (300 F lines)
+  [PASS] State of the Art (300 fields), the cores schedule with the real assembly worker and the neutral body: every F line, the row chain and the counts equal the serial run's (300 F lines; fqw 0 ww 300 wws 246 mw 130; the C function called 93195 times, 896004 wakes)
+  [PASS] State of the Art (300 fields), the cores schedule with the real assembly worker and the forced-wait body: every F line, the row chain and the counts equal the serial run's (300 F lines; fqw 0 ww 300 wws 300 mw 84888; the C function called 699 times, 23803 wakes)
+  [PASS] State of the Art (300 fields), the cores schedule with the real assembly worker and the K (pair stubbed) body: every F line, the row chain and the counts equal the serial run's (300 F lines; fqw 0 ww 300 wws 252 mw 118; the C function called 93266 times, 915840 wakes)
+  [PASS] State of the Art (300 fields), the K body: the K cell after the last publish - seq even, replays 93600 = the replays since the start 93600 (replayed_serial's advance), histogram total 93600, ee 0 (0: no empty entry with b.hi), probe ok, PMCEID0 handed over; busy ticks 5236737
+  [PASS] the S-field state (pub 5 < replayed_serial 10) for 200 ms, the real b.hi loop: the C function called 0 times (want 0), 151939 wakes from wfe (it sleeps)
+  [PASS] the same state, the b.ne copy (ADR-0080 D12.1 as first worded): the C function called 48235681 times, 0 wakes - it never sleeps (ADR-0081 D2.3)
+test_den_worker_asm: 23 checks, 0 failures
+Running R0542 A1 the W image depth 32 and the hold on the host - the real assembly worker, 3,100 fields, fqw and wws above 0, the necessity at depth 256, the deadline hook, ADR-0081 Amendment A1 D21.4...
+=== R0542 A1 test_den_worker_asm_w32: the W image's working depth (AM_DEN_DEPTH = 32) and the hold, the real smp_den_worker.S, State of the Art, 3100 fields; counter 24000000 Hz (the hold's constants are the image's ticks: trigger 4, quiet 10,800, bound 270,000); the wrapper is a configure-time copy
+  [PASS] this executable is built at the W image's depth: AM_DEN_DEPTH = 32 (want 32)
+  S32 (serial, depth 32): ok 1 depth 32 nfl 3100 digest d55f079e7678a348 chain d6ede0b26d887090 fqw 0 ww 0 wws 0 mw 0 stall 0 | holds 0 (full 0, quiet 0, bound 0; unmoved 0, below-trigger 0) longest 0 ticks, total 0 ticks, 0 entries
+  [PASS] (1) the serial run at depth 32: the bus runs den_n = 32 records (want 32), 3100 F lines
+  H32 (cores, the hold, depth 32, no deadline hook): ok 1 depth 32 nfl 3100 digest d55f079e7678a348 chain d6ede0b26d887090 fqw 45884 ww 3100 wws 3099 mw 861362 stall 0 | holds 46666 (full 45881, quiet 785, bound 0; unmoved 0, below-trigger 0) longest 13343 ticks, total 21793835 ticks, 973415 entries
+  [PASS] (3) the real worker with the hold at depth 32: every F line, the row chain and the counts equal the serial run's, fqw 45884 > 0 and wws 3099 > 0
+  [PASS] (4a) the hold ran and filled the queue: 46666 holds, 45881 ended at a full queue
+  [PASS] (4b) every hold began with pub moved since the previous iteration and at a lag of at least 4 (D19.1): 0 began unmoved, 0 below the trigger (want 0, 0); 785 ended by the quiet rule
+  [PASS] (4c) every hold ended by one of the three exits: 45881 + 785 + 0 = 46666
+  K32 (cores, the hold, depth 32, the deadline hook Delta_h = 1 s): ok 1 depth 32 nfl 3100 digest d55f079e7678a348 chain d6ede0b26d887090 fqw 45903 ww 3100 wws 3095 mw 860094 stall 0 | holds 46683 (full 45902, quiet 781, bound 0; unmoved 0, below-trigger 0) longest 11521 ticks, total 22078283 ticks,
+  [PASS] (5a) under the host deadline hook no wait stalled (stall name 0)
+  [PASS] (5b) with the hook: every F line, the row chain and the counts equal the serial run's, fqw 45903 > 0
+  S256 (serial, depth 256: the helper): ok 1 depth 256 nfl 3100 digest d55f079e7678a348 chain d6ede0b26d887090 fqw 0 ww 0 wws 0 mw 0 stall 0 | holds 0 (full 0, quiet 0, bound 0; unmoved 0, below-trigger 0) longest 0 ticks, total 0 ticks, 0 entries
+  [PASS] (1) the helper's bus runs den_n = 256 records (want 256)
+  [PASS] (2) the serial run at depth 32 equals the serial run at depth 256 (digest d55f079e7678a348, chain d6ede0b26d887090)
+  [PASS] (3') the hold at depth 32 equals the serial run at depth 256
+  H256 (cores, the hold, depth 256: the helper): ok 1 depth 256 nfl 3100 digest d55f079e7678a348 chain d6ede0b26d887090 fqw 0 ww 3100 wws 3098 mw 861569 stall 0 | holds 1562 (full 0, quiet 1562, bound 0; unmoved 0, below-trigger 0) longest 46758 ticks, total 29578621 ticks, 973409 entries
+  [PASS] (6) THE NECESSITY: at depth 256 the hold cannot fill the queue on this title - fqw 0 (want 0), every F line equal
+  [PASS] (6') at depth 256 the hold ran (1562 holds) and none ended at a full queue (0)
+test_den_worker_asm_w32: 13 checks, 0 failures
+Running R0542 A1 mutate_fw_hold.sh - the hold removed, its time bound removed, the moved test removed, the depth range, the W define and token, the readers and the grammar...
+=== R0542 A1 mutate_fw_hold.sh: the mutants of the hold's test, the depth's range, the W define and token, the readers and the grammar ===
+  (the hold's runs: State of the Art, 400 fields - the title's first long steps - not the test's 3,100)
+  [PASS] identity: the hold's checks (3)-(4) on the tree as it is
+  [PASS] identity: the deadline-hook checks (5) on the tree as it is
+  [KILLED] H1 the hold removed:   [FAIL] (4a) the hold ran and filled the queue: 0 holds, 0 ended at a full queue
+        stall 0 | holds 0 (full 0, quiet 0, bound 0; unmoved 0, below-trigger 0) longest 0 ticks, total 0 ticks, 0 entries
+  [KILLED] H2 the hold's time bound removed (the quiet rule and the cap):   [FAIL] (5a) under the host deadline hook no wait stalled (stall name 2, wait=merge)
+        stall 2 | holds 0 (full 0, quiet 0, bound 0; unmoved 0, below-trigger 0) longest 0 ticks, total 0 ticks, 0 entries
+  [KILLED] H3 the moved test removed:   [FAIL] (4b) every hold began with pub moved since the previous iteration and at a lag of at least 4 (D19.1): 2187 began unmoved, 0 below the trigger (want 0, 0); 2268 ended by the quiet rule
+        stall 0 | holds 9178 (full 6910, quiet 2268, bound 0; unmoved 2187, below-trigger 0) longest 11962 ticks, total 26123026 ticks, 125682 entries
+  [PASS] control: AM_DEN_DEPTH=2u compiles
+  [PASS] control: AM_DEN_DEPTH=32u compiles
+  [PASS] control: AM_DEN_DEPTH=256u compiles
+  [PASS] control: AM_DEN_DEPTH=<undefined> compiles
+  [KILLED] D1 AM_DEN_DEPTH=1u (outside [2, 256]): /home/francesco/aminds-build/r0550-gate4/r0542_mutate_fw_hold/tree/include/aminds/am_cores.h:31:1: error: static assertion failed: "AM_DEN_DEPTH: the working depth must be in [2, AM_DEN_POOL] (ADR-008
+  [KILLED] D2 AM_DEN_DEPTH=257u (outside [2, 256]): /home/francesco/aminds-build/r0550-gate4/r0542_mutate_fw_hold/tree/include/aminds/am_cores.h:31:1: error: static assertion failed: "AM_DEN_DEPTH: the working depth must be in [2, AM_DEN_POOL] (ADR-008
+  [PASS] control: with the range assert deleted AM_DEN_DEPTH=257u compiles (the assert is what kills D1/D2)
+  [PASS] identity: check_cores_options.sh on the tree as it is
+  [KILLED] W1 depth 256 on the W image (the define removed):   [FAIL] W (forced-wait; R0542 A1: depth 32): rc 0; banner 'R0460 image name: r0542-opts [layout=default kickstart=yes music=on stages=off smp=on smp-cores=on cores-fw=on cores-depth=32 disk=Wb13_1.ad
+  [KILLED] W2 the W banner token removed:   [FAIL] W (forced-wait; R0542 A1: depth 32): rc 0; banner 'R0460 image name: r0542-opts [layout=default kickstart=yes music=on stages=off smp=on smp-cores=on cores-fw=on disk=Wb13_1.adf]'; definition
+  [KILLED] R1 the rule script's old-W-image refusal removed:   [FAIL] selftest: A1: an old W image as boot 3 (its banner lacks cores-depth=32) -> (a) PASS, (b) PASS, (c) PASS [the verdict reads (c)]; the second reader FAIL (exit 1) - want {'a': 'FAIL', 'b': 'FA
+  [KILLED] R2 the second reader's old-W-image refusal removed:   [FAIL] selftest: A1: an old W image as boot 3 (its banner lacks cores-depth=32) -> (a) FAIL, (b) FAIL, (c) FAIL [the verdict reads (c)]; the second reader PASS (exit 0)
+  [KILLED] R3 the grammar's token rule removed:   [FAIL] selftest: A1: cores-depth=32 in an H banner fails - got: a pass
+mutate_fw_hold: 10/10 killed, each by its target; identities and controls all hold
+Running R0542 row 7c mutants - the cores view of row 17 against eight mutants, ADR-0081 D17.6...
+=== R0542 mutate_observation_7c.sh: row (7c)'s extension (ADR-0081 D17.6) against eight mutants of the cores view ===
+  [PASS] identity: (7c) and rows (1)-(17) pass on the tree as it is
+  [PASS] M1 killed by (7c), rows (1)-(17) unchanged: rev 1's bh_frame_sink() as disp (R16 (g) (ii))
+        (7c): an undeclared finding of row (17) in the cores view: R16 (g) (ii): main.c must call guest_run_kickstart exactly once, passing &g_fb_sink (and none of null_sink, eff_sink, lut_sink)
+  [PASS] M2 killed by (7c), rows (1)-(17) unchanged: a machine read in ks_on_status (R18 (c))
+        (7c): an undeclared finding of row (17) in the cores view: R18 (c): ks_on_status names a machine object (g_machine)
+  [PASS] M3 killed by (7c), rows (1)-(17) unchanged: a copy written atomic_load_explicit(&m->...) (R18 (b))
+        (7c): an undeclared finding of row (17) in the cores view: R18 (b): &m-> occurs 5 time(s), 3 as the argument of am_cia_port_a_pin( or am_memory_load_rom( (the only two); a declared difference of row (17) is gone (remove it from the list): R18 (b): &m-> occurs 4 time(s), 3 as the argument of 
+  [PASS] M4 killed by (7c), rows (1)-(17) unchanged: an extra read, a path not on the list (R18 (a))
+        (7c): an undeclared R18 (a) read in the cores view: bus.spins in 'o.mw = m->bus.spins' (1 site(s))
+  [PASS] M5 killed by (7c), rows (1)-(17) unchanged: a fourth read of the stall record (R18 (a): 4 sites, declared 3)
+        (7c): an undeclared R18 (a) read in the cores view: bus.stall in 'sr = m->bus.stall' (1 site(s))
+  [PASS] M6 killed by (7c), rows (1)-(17) unchanged: a missing declared item: the step's stall copy gone (R18 (a): 2 sites, declared 3)
+        (7c): R18 (a) in the cores view: bus.stall in 'am_cores_stall_t sr = m->bus.stall' at 2 site(s), declared 3 (ADR-0080 D10.4 and ADR-0081 D7.4: the stall record by value for the FATAL printer - the step's stall (C H W K), the class switch's P -> S drain stall (K) and the status drain's (C H W
+  [PASS] M7 killed by (7c), rows (1)-(17) unchanged: the window call restored in the H/W branch (R17 (e) (2) gone)
+        (7c): a declared difference of row (17) is gone (remove it from the list): R17 (e) (2):  guest_set_present_window call does not take AM_CHIPSET_PAL_STD_WINDOW_FIRST_LINE, _LINES, am_fb_rpi4_copy_first(&g_fb), am_fb_rpi4_copy_periods(&g_fb) in that order (identifiers, not literals); a declare
+  [PASS] M8 killed by (7c), rows (1)-(17) unchanged: the quiesce removed (R18 (a) bus gone, R18 (b) &m-> back to 3)
+        (7c): a declared difference of row (17) is gone (remove it from the list): R18 (b): &m-> occurs 4 time(s), 3 as the argument of am_cia_port_a_pin( or am_memory_load_rom( (the only two); R18 (a) in the cores view: bus in 'if (am_bus_cores_quiesce(&m->bus) != AM_OK)' at 0 site(s), declared 1 (
+mutate_observation_7c: 8/8 killed
+Running R0542 the BF routine against the exporter on_line, ADR-0081 D8.6...
+=== R0542 test_bf_routine: the board's [BF] routine against the exporter's on_line (ADR-0081 D8.6) ===
+  [PASS] field 0: [BF] 0 6b762617f27ccb58 40 - exporter 6b762617f27ccb58 40, check 124c87fc7da1b5e0 (the text's 124c87fc7da1b5e0)
+  [PASS] field 1: [BF] 1 fafd748344e2ddac 49 - exporter fafd748344e2ddac 49, check e3e01fc2cd070a7b (the text's e3e01fc2cd070a7b)
+  [PASS] field 2: [BF] 2 25d593e81f7c1893 58 - exporter 25d593e81f7c1893 58, check 95430c85af8eeae3 (the text's 95430c85af8eeae3)
+  [PASS] field 3: [BF] 3 f55d16f90852e79d 67 - exporter f55d16f90852e79d 67, check 01bb49827d936f3b (the text's 01bb49827d936f3b)
+  [PASS] field 4: [BF] 4 58e53b7f63d17fa3 76 - exporter 58e53b7f63d17fa3 76, check 79b30e88eaaa131a (the text's 79b30e88eaaa131a)
+  [PASS] field 5: [BF] 5 b8445cee64b8dbc1 85 - exporter b8445cee64b8dbc1 85, check b690cdd363b41f37 (the text's b690cdd363b41f37)
+  [PASS] field 6: [BF] 6 22a8ba35b6179fd0 94 - exporter 22a8ba35b6179fd0 94, check 3abd4f3a221265cb (the text's 3abd4f3a221265cb)
+  [PASS] field 7: [BF] 7 0540339b8890aed2 103 - exporter 0540339b8890aed2 103, check 5e62af545f6d6059 (the text's 5e62af545f6d6059)
+  [PASS] the routine equals the exporter over 8 fields, 572 rows (52 with the RESET stamp, 8 at vpos 0)
+test_bf_routine: 9 checks, 0 failures
+Running R0542 board_compare.sh selftest - step 6, the BF lines, ADR-0081 D8.5...
+=== board_compare.sh --selftest: step 6, the [BF] lines (R0542, ADR-0081 D8.5) ===
+  [PASS] selftest golden: BF: 10 lines equal, 2 not compared
+  [PASS] selftest flip: FAIL at [BF] 4: board 0957d96a5c0ab3d2 41, host d957d96a5c0ab3d2 41
+  [PASS] selftest wrong: FAIL at [BF] 6: board e52d63babf3510d3 41, host 7930f414014312b2 41
+  [PASS] selftest damaged: DAMAGED at [BF] 3: its check 2437ea9a330edeb0 is not the text's 2437ea9a330edebb - [BF] 0..2 valid, 3 compared equal
+  [PASS] selftest lost: DAMAGED at [BF] 5: the line carries ordinal 6 (a lost or repeated line) - [BF] 0..4 valid, 5 compared equal
+  [PASS] selftest nobf: DAMAGED at [BF] 0: no valid [BF] line in a cores capture - [BF] 0..-1 valid, 0 compared equal
+  [PASS] selftest r0522: (no step)
+  [PASS] selftest cut: cut tail (power-off), not compared: 16 bytes, first characters '[BF] 12 0123abcd'; BF: 10 lines equal, 2 not compared
+  [PASS] selftest cutnl: DAMAGED at [BF] 12: the line after [BF] 11 is not a [BF] line of five fields - [BF] 0..11 valid, 10 compared equal
+  [PASS] selftest cutmid: DAMAGED at [BF] 5: the line after [BF] 4 is not a [BF] line of five fields - [BF] 0..4 valid, 5 compared equal
+  [PASS] selftest cut2: cut tail (power-off), not compared: 16 bytes, first characters '[BF] 12 0123abcd'; DAMAGED at [BF] 11: the line after [BF] 10 is not a [BF] line of five fields - [BF] 0..10 valid, 10 compared equal
+  [PASS] selftest r0522cut: (no step)
+  [PASS] selftest pico: picocom header removed (not board output): 26 lines
+picocom trailer removed (not board output): 3 lines
+cut tail (power-off), not compared: 16 bytes, first characters '[BF] 12 0123abcd'; BF: 10 lines equal, 2 not compared
+  [PASS] selftest pico: picocom header removed (not board output): 26 lines
+picocom trailer removed (not board output): 3 lines
+cut tail (power-off), not compared: 16 bytes, first characters '[BF] 12 0123abcd'; BF: 10 lines equal, 2 not compared
+  [PASS] selftest picot: picocom header removed (not board output): 26 lines
+picocom trailer removed (not board output): 3 lines; BF: 10 lines equal, 2 not compared
+  [PASS] selftest picoafter: picocom header removed (not board output): 26 lines
+picocom trailer removed (not board output): 3 lines; DAMAGED at [BF] 12: the line after [BF] 11 is not a [BF] line of five fields - [BF] 0..11 valid, 10 compared equal
+  [PASS] selftest picoinex: picocom header removed (not board output): 26 lines; DAMAGED at [BF] 12: the line after [BF] 11 is not a [BF] line of five fields - [BF] 0..11 valid, 10 compared equal
+  [PASS] selftest picoinex2: picocom header removed (not board output): 26 lines; DAMAGED at [BF] 12: the line after [BF] 11 is not a [BF] line of five fields - [BF] 0..11 valid, 10 compared equal
+  [PASS] selftest picohinex: picocom trailer removed (not board output): 3 lines
+cut tail (power-off), not compared: 16 bytes, first characters '[BF] 12 0123abcd'; BF: 10 lines equal, 2 not compared
+  [PASS] selftest picomid: BF: 10 lines equal, 2 not compared
+selftest: 20 of 20 cases as declared
+Running R0542 the BF end to end test - the H stage loop through board_compare.sh, 3,100 fields, two titles and run R, serial and cores, ADR-0081 D8.8...
+=== R0542 test_bf_e2e: [BF]'s grain and ordinals end to end, through tools/board_compare.sh (ADR-0081 D8.8); build 6e353808f416841775cb0779778a84aa62c88d4a; 3100 fields ===
+    rows with the RESET stamp at a vpos other than 0, seen by the tap: 0
+  [PASS] state_of_the_art, serial schedule: the H stage's loop ran 3100 fields as the board does (harness status 0)
+BF: 3099 lines equal, 1 not compared
+PASS over 3099 fields (script 0 events, host 3101 fields)
+  [PASS] state_of_the_art, serial schedule: tools/board_compare.sh PASS over 3099 fields, every [BF] the host script determines equal to the exporter's F line of its ordinal (BF: 3099 lines equal, 1 not compared), exit 0
+  [PASS] state_of_the_art, serial schedule: the compared [BF] lines include 524 fields whose frame_lines is not 312 or 313 (the wrapping step closed lines of the next field)
+rx_cores: library aminds_machine_cores: AM_CORES -mno-outline-atomics Release GNU 14.2.0; core 0 cpu 0, worker cpu 1 (tid 2129388); delay mode 0 seed 0; deadline none delta 0 delta_lock 0; watchdog 60 s
+    cores run: fqw 0 ww 3100 wws 2897 mw 5715, replays 967200
+rx_cores: stopped; replays 967200, rcm 4002417 ns (the worker's largest per-replay CPU time; the reading rule: above 100000 ns is a finding), delays 0 (max 0 ns), clock-read failures 0
+    rows with the RESET stamp at a vpos other than 0, seen by the tap: 0
+  [PASS] state_of_the_art, cores schedule: the H stage's loop ran 3100 fields as the board does (harness status 0)
+BF: 3099 lines equal, 1 not compared
+PASS over 3099 fields (script 0 events, host 3101 fields)
+  [PASS] state_of_the_art, cores schedule: tools/board_compare.sh PASS over 3099 fields, every [BF] the host script determines equal to the exporter's F line of its ordinal (BF: 3099 lines equal, 1 not compared), exit 0
+  [PASS] state_of_the_art, cores schedule: the compared [BF] lines include 524 fields whose frame_lines is not 312 or 313 (the wrapping step closed lines of the next field)
+    rows with the RESET stamp at a vpos other than 0, seen by the tap: 0
+  [PASS] capricorn_one, serial schedule: the H stage's loop ran 3100 fields as the board does (harness status 0)
+BF: 3099 lines equal, 1 not compared
+PASS over 3099 fields (script 0 events, host 3101 fields)
+  [PASS] capricorn_one, serial schedule: tools/board_compare.sh PASS over 3099 fields, every [BF] the host script determines equal to the exporter's F line of its ordinal (BF: 3099 lines equal, 1 not compared), exit 0
+rx_cores: library aminds_machine_cores: AM_CORES -mno-outline-atomics Release GNU 14.2.0; core 0 cpu 0, worker cpu 1 (tid 2129626); delay mode 0 seed 0; deadline none delta 0 delta_lock 0; watchdog 60 s
+    cores run: fqw 0 ww 3100 wws 2159 mw 2576, replays 967684
+rx_cores: stopped; replays 967684, rcm 200375 ns (the worker's largest per-replay CPU time; the reading rule: above 100000 ns is a finding), delays 0 (max 0 ns), clock-read failures 0
+    rows with the RESET stamp at a vpos other than 0, seen by the tap: 0
+  [PASS] capricorn_one, cores schedule: the H stage's loop ran 3100 fields as the board does (harness status 0)
+BF: 3099 lines equal, 1 not compared
+PASS over 3099 fields (script 0 events, host 3101 fields)
+  [PASS] capricorn_one, cores schedule: tools/board_compare.sh PASS over 3099 fields, every [BF] the host script determines equal to the exporter's F line of its ordinal (BF: 3099 lines equal, 1 not compared), exit 0
+    rows with the RESET stamp at a vpos other than 0, seen by the tap: 1
+  [PASS] run_r_reset, serial schedule: the H stage's loop ran 30 fields as the board does (harness status 0), and the tap saw a row with the RESET stamp at a vpos other than 0
+BF: 29 lines equal, 1 not compared
+PASS over 29 fields (script 0 events, host 31 fields)
+  [PASS] run_r_reset, serial schedule: tools/board_compare.sh PASS over 29 fields, every [BF] the host script determines equal to the exporter's F line of its ordinal (BF: 29 lines equal, 1 not compared), exit 0
+rx_cores: library aminds_machine_cores: AM_CORES -mno-outline-atomics Release GNU 14.2.0; core 0 cpu 0, worker cpu 1 (tid 2129831); delay mode 0 seed 0; deadline none delta 0 delta_lock 0; watchdog 60 s
+    cores run: fqw 0 ww 30 wws 30 mw 9, replays 9360
+rx_cores: stopped; replays 9360, rcm 9542 ns (the worker's largest per-replay CPU time; the reading rule: above 100000 ns is a finding), delays 0 (max 0 ns), clock-read failures 0
+    rows with the RESET stamp at a vpos other than 0, seen by the tap: 1
+  [PASS] run_r_reset, cores schedule: the H stage's loop ran 30 fields as the board does (harness status 0), and the tap saw a row with the RESET stamp at a vpos other than 0
+BF: 29 lines equal, 1 not compared
+PASS over 29 fields (script 0 events, host 31 fields)
+  [PASS] run_r_reset, cores schedule: tools/board_compare.sh PASS over 29 fields, every [BF] the host script determines equal to the exporter's F line of its ordinal (BF: 29 lines equal, 1 not compared), exit 0
+test_bf_e2e: 14 checks, 0 failures
+Running R0542 mutate_bf.sh - the mutants of the BF tests, two declared equivalents counted apart...
+=== R0542 mutate_bf.sh: the mutants of test_bf_routine and test_bf_e2e (ADR-0081 D8.6, D8.8) ===
+  [EQUIVALENT] identity-routine the routine test on the tree as it is: survives, as declared ()
+  [EQUIVALENT] identity-e2e the end-to-end test on the tree as it is (State of the Art, 400 fields, both schedules): survives, as declared (BF: 399 lines equal, 1 not compared)
+  [EQUIVALENT] identity-e2r the end-to-end test on the tree as it is (run R, 30 fields, both schedules): survives, as declared (BF: 29 lines equal, 1 not compared)
+  [KILLED] R1 one wrong colour word in the board's input:   [FAIL] field 3: [BF] 3 be6b2555694c660d 67 - exporter f55d16f90852e79d 67, check dbc369097f2a3cb9 (the text's dbc369097f2a3cb9)
+  [KILLED] R2 the check off by one byte (damaged by step 6's rule):   [FAIL] field 0: [BF] 0 6b762617f27ccb58 40 - exporter 6b762617f27ccb58 40, check 124c87fc7da1b5e1 (the text's 124c87fc7da1b5e0)
+  [KILLED] E3 the tap after fb_on_line's window returns: FAIL at [BF] 0: board b6bce805139a64df 256, host ce9569c2b2c959ff 312
+  [KILLED] E4 the window declared in the H image (R-BF-WINDOW): FAIL at [BF] 16: board 3c8260b1a7b6e80b 312, host 14cc5ab4da48206b 312
+  [KILLED] E5 the flag tested only at the 32-step drain: FAIL at [BF] 120: board 2f27dba20aa2e9a2 313, host 1049f52a4a86eb2b 312
+  [EQUIVALENT] Q1 the flag tested once per line: survives, as declared (BF: 399 lines equal, 1 not compared)
+  [EQUIVALENT] Q2 the sinks attached before the reset: survives, as declared (BF: 399 lines equal, 1 not compared)
+  [KILLED] R3 the vpos rule dropped (test_bf_routine):   [FAIL] field 0: [BF] 0 5ada66338a64f2a4 40 - exporter 6b762617f27ccb58 40, check 29bb8f5d215df494 (the text's 29bb8f5d215df494)
+  [KILLED] E2 the vpos rule dropped (test_bf_e2e, run R: a RESET instruction mid-field): FAIL at [BF] 1: board d70633f71951ee09 312, host 6127ee6f44ca08d2 312
+  [KILLED] E1 the ordinal off by one: DAMAGED at [BF] 0: the line carries ordinal 1 (a lost or repeated line) - [BF] 0..-1 valid, 0 compared equal
+mutate_bf: 8/8 killed; 5 identity runs and declared equivalents survive as declared (of 5)
+Running R0542 the cores capture grammar selftest - the H, W and K parts, the t=60 status line, ADR-0081 D7...
+=== R0542 check_cores_log_grammar.sh --selftest (ADR-0081 D7; SPEC 5.4; the H, W and K parts) ===
+  [PASS] selftest: the token table builds lines the expressions accept (the cores: block of kinds h, w, k; every wait name and site of the FATAL line; the start-failure line)
+  [PASS] selftest: the 63 string literals board_cores.c prints are all in the token table
+  [PASS] selftest: identity H passes
+  [PASS] selftest: identity W passes
+  [PASS] selftest: a capture ending at a FATAL passes
+  [PASS] selftest: a changed digit under a [BF] check fails
+  [PASS] selftest: a gap in [BF] n fails
+  [PASS] selftest: site=switch with the line missing wait=drain-switch's fields fails
+  [PASS] selftest: site=switch with wait=wrap fails
+  [PASS] selftest: a cores: block in image C fails
+  [PASS] selftest: kind disagreeing with the banner fails
+  [PASS] selftest: A1: identity W with cores-depth=32 (the new W image) passes
+  [PASS] selftest: A1: cores-depth=32 in an H banner fails
+  [PASS] selftest: A1: cores-depth=64 in a W banner fails
+  [PASS] selftest: A1: cores-depth=32 in an OFF hash banner fails
+  [PASS] selftest: a cores: field in an OFF boot fails
+  [PASS] selftest: lock= with wait=fq fails
+  [PASS] selftest: fqw decreasing fails
+  [PASS] selftest: wws decreasing fails
+  [PASS] selftest: a cores: field not at the line's tail fails
+  [PASS] selftest: site= missing fails
+  [PASS] selftest: a [BF] line in an image that is not a cores hash image fails
+  [PASS] selftest: the t=60 status line with ks_on_status's D8 block, its cores: block on the line after (rejoined) passes
+  [PASS] selftest: a lone cores: block not after a D8 block fails
+  [PASS] selftest: a lone cores: block after a D8 block whose status line already has one fails
+  [PASS] selftest: the t=60 status line with its D8 block and no cores: block at all fails
+  [PASS] selftest: identity K (t=195, 200 with [CH], 205) passes
+  [PASS] selftest: K: the t=60 status line, its D8 block, its cores: block alone, then its [CK] lines passes
+  [PASS] selftest: K: a snap=torn line printing no number it did not read passes
+  [PASS] selftest: K: a void probe (bc and ev '-') passes
+  [PASS] selftest: K: the capture ends inside t=205's [CK] block (the power-off) passes
+  [PASS] selftest: K: a missing [CK] ... 1 line fails
+  [PASS] selftest: K: a [CH] line at t=195 fails
+  [PASS] selftest: K: a changed digit under a [CK] check fails
+  [PASS] selftest: K: a [CK] line with another t fails
+  [PASS] selftest: K: the S line before the P line fails
+  [PASS] selftest: K: a snap=torn line printing a number fails
+  [PASS] selftest: K: bc '-' with k1=ok fails
+  [PASS] selftest: K: a [CH] whose counts do not sum to n fails
+  [PASS] selftest: K: a damaged [CH] check fails
+  [PASS] selftest: K: a second [CH] (a later t=200 after a rewind) fails
+  [PASS] selftest: K: a [CK] line in an H boot fails
+  [PASS] selftest: K: kind=h in a K boot fails
+  [PASS] selftest: K: a FATAL cores-class refused line ends the capture passes
+  [PASS] selftest: an unterminated cut [BF] tail (the ruling) passes
+  [PASS] selftest: an unterminated cut status-line tail (the ruling) passes
+  [PASS] selftest: the same cut tail with its newline fails
+  [PASS] selftest: a cut line in the middle (terminated) fails
+  [PASS] selftest: a cut line in the middle and an unterminated tail fails
+  [PASS] selftest: a cut line before the unterminated tail (only the final line is set aside) fails
+  [PASS] selftest: an unterminated tail that is a complete valid line (nothing to cut) passes
+  [PASS] selftest: D1: a picocom capture with a cut tail passes; header removed; trailer removed
+  [PASS] selftest: D1: a picocom capture whose last board line is terminated passes; header removed; trailer removed
+  [PASS] selftest: D1: a board-made line after the cut (not picocom's text) stays a failure fails; header removed; trailer removed
+  [PASS] selftest: D1: a closing line that is not exactly picocom's is not removed fails; header removed
+  [PASS] selftest: D1: a closing block whose middle line is not exactly picocom's is not removed fails; header removed
+  [PASS] selftest: D1: a header line that is not exactly picocom's is not removed passes; trailer removed
+  [PASS] selftest: D1: picocom's blocks in the middle are board lines passes
+selftest: every case as declared
+Running R0542 the sitting b and c rules selftest - A-Q3 c, the tripwire windows, the second readers agreeing, ADR-0081 D14...
+=== R0542 cores_sitting_rule.py --selftest: sitting (b)'s rule, A-Q3 (c) (ADR-0081 D14; SPEC 4.5), and sitting (c)'s (SPEC 6.7) ===
+  [PASS] selftest: the identity: an all-pass set -> (a) PASS, (b) PASS, (c) PASS [the verdict reads (c)]; the second reader PASS (exit 0)
+  [PASS] selftest: a [BH] digit changed in boot 2 -> (a) FAIL, (b) FAIL, (c) FAIL [the verdict reads (c)]; the second reader FAIL (exit 1)
+  [PASS] selftest: fqw = 0 in a W boot -> (a) INVALID, (b) PASS, (c) INVALID [the verdict reads (c)]; the second reader INVALID (exit 4)
+  [PASS] selftest: wws = 0 with ww > 0 and fqw > 0 in a W boot -> (a) PASS, (b) PASS, (c) INVALID [the verdict reads (c)]; the second reader INVALID (exit 4)
+  [PASS] selftest: fqw = 0 with wws > 0 in a W boot -> (a) INVALID, (b) PASS, (c) INVALID [the verdict reads (c)]; the second reader INVALID (exit 4)
+  [PASS] selftest: fqw = 0 and wws = 0 in a W boot (a pair that never waited) -> (a) INVALID, (b) INVALID, (c) INVALID [the verdict reads (c)]; the second reader INVALID (exit 4)
+  [PASS] selftest: a FATAL line in a boot -> (a) FAIL, (b) FAIL, (c) FAIL [the verdict reads (c)]; the second reader FAIL (exit 1)
+  [PASS] selftest: n = 2,999 -> (a) FAIL, (b) FAIL, (c) FAIL [the verdict reads (c)]; the second reader FAIL (exit 1)
+  [PASS] selftest: a missing BF: line -> (a) FAIL, (b) FAIL, (c) FAIL [the verdict reads (c)]; the second reader FAIL (exit 1)
+  [PASS] selftest: the roles swapped (boot 1 is a W image) -> (a) FAIL, (b) FAIL, (c) FAIL [the verdict reads (c)]; the second reader FAIL (exit 1)
+  [PASS] selftest: A1: an old W image as boot 3 (its banner lacks cores-depth=32) -> (a) FAIL, (b) FAIL, (c) FAIL [the verdict reads (c)]; the second reader FAIL (exit 1)
+  [PASS] selftest: A1: both W boots old W images, the counters otherwise valid -> (a) FAIL, (b) FAIL, (c) FAIL [the verdict reads (c)]; the second reader FAIL (exit 1)
+  [PASS] selftest: part B: the t=60 status line's cores: block alone after the D8 block is the last one read (wws 0 before it, 5 in it) -> (a) PASS, (b) PASS, (c) PASS [the verdict reads (c)]; the second reader PASS (exit 0)
+  [PASS] selftest: part B: the same with wws still 0 in the t=60 block -> (a) PASS, (b) PASS, (c) INVALID [the verdict reads (c)]; the second reader INVALID (exit 4)
+  [PASS] selftest: a damaged comparison (board_compare.sh DAMAGED, exit 3) -> (a) DAMAGED, (b) DAMAGED, (c) DAMAGED [the verdict reads (c)]; the second reader DAMAGED (exit 3)
+  [PASS] selftest: RULING: an unterminated cut [BF] tail after 3,099 good fields (boot 1) -> (a) PASS, (b) PASS, (c) PASS [the verdict reads (c)]; the second reader PASS (exit 0)
+  [PASS] selftest: RULING: an unterminated cut [BH] tail that would differ (boot 2) -> (a) PASS, (b) PASS, (c) PASS [the verdict reads (c)]; the second reader PASS (exit 0)
+  [PASS] selftest: RULING: the same [BF] tail WITH its newline (a complete damaged line; board_compare.sh DAMAGED) -> (a) DAMAGED, (b) DAMAGED, (c) DAMAGED [the verdict reads (c)]; the second reader DAMAGED (exit 3)
+  [PASS] selftest: RULING: a cut line in the middle (terminated; board_compare.sh DAMAGED) -> (a) DAMAGED, (b) DAMAGED, (c) DAMAGED [the verdict reads (c)]; the second reader DAMAGED (exit 3)
+  [PASS] selftest: RULING: a cut line in the middle and an unterminated tail -> (a) DAMAGED, (b) DAMAGED, (c) DAMAGED [the verdict reads (c)]; the second reader DAMAGED (exit 3)
+  [PASS] selftest: RULING: a cut tail after fewer than 3,000 good fields (n = 2,500) -> (a) FAIL, (b) FAIL, (c) FAIL [the verdict reads (c)]; the second reader FAIL (exit 1)
+  [PASS] selftest: RULING: a cut tail and board_compare.sh's output without the note -> (a) FAIL, (b) FAIL, (c) FAIL [the verdict reads (c)]; the second reader FAIL (exit 1)
+  [PASS] selftest: RULING: a terminated last [BH] line that differs in boot 2 (only an unterminated line is set aside) -> (a) FAIL, (b) FAIL, (c) FAIL [the verdict reads (c)]; the second reader FAIL (exit 1)
+  [PASS] selftest: RULING: a differing [BH] line before an unterminated tail (only the final line is set aside) -> (a) FAIL, (b) FAIL, (c) FAIL [the verdict reads (c)]; the second reader FAIL (exit 1)
+  [PASS] selftest: D1: all four captures picocom-wrapped, boots 1-2 with a cut tail -> (a) PASS, (b) PASS, (c) PASS [the verdict reads (c)]; the second reader PASS (exit 0)
+  [PASS] selftest: D1: a picocom-wrapped capture whose last board line is terminated (no cut tail) -> (a) PASS, (b) PASS, (c) PASS [the verdict reads (c)]; the second reader PASS (exit 0)
+  [PASS] selftest: D1: a board-made line after the cut, picocom-wrapped (not picocom's text: stays damaged) -> (a) DAMAGED, (b) DAMAGED, (c) DAMAGED [the verdict reads (c)]; the second reader DAMAGED (exit 3)
+  [PASS] selftest: D1: a closing line that is not exactly picocom's is not removed (stays damaged) -> (a) DAMAGED, (b) DAMAGED, (c) DAMAGED [the verdict reads (c)]; the second reader DAMAGED (exit 3)
+  [PASS] selftest: D1: a closing block whose middle line is not exactly picocom's is not removed (stays damaged) -> (a) DAMAGED, (b) DAMAGED, (c) DAMAGED [the verdict reads (c)]; the second reader DAMAGED (exit 3)
+  [PASS] selftest: D1: a header line that is not exactly picocom's is not removed -> (a) PASS, (b) PASS, (c) PASS [the verdict reads (c)]; the second reader PASS (exit 0)
+  [PASS] selftest: D1: picocom's text in the middle is board text (not removed) -> (a) PASS, (b) PASS, (c) PASS [the verdict reads (c)]; the second reader PASS (exit 0)
+  [PASS] selftest: D1: a comparison output that does not say it removed picocom's text -> (a) FAIL, (b) FAIL, (c) FAIL [the verdict reads (c)]; the second reader FAIL (exit 1)
+  [PASS] selftest: D2: a W boot damaged after its valid prefix (its [BH] line 3,100) is damage, never a stream difference -> (a) DAMAGED, (b) DAMAGED, (c) DAMAGED [the verdict reads (c)]; the second reader DAMAGED (exit 3)
+  [PASS] selftest: D2: the same difference inside a W boot's valid prefix (its [BH] line 3,000) is a FAIL -> (a) FAIL, (b) FAIL, (c) FAIL [the verdict reads (c)]; the second reader FAIL (exit 1)
+selftest: every case as declared, the second reader agreeing
+  [PASS] selftest (c): the identity: an all-pass set -> PASS; the second reader PASS (exit 0)
+  [PASS] selftest (c): a window with late < fields (boot 1, t=190) -> MILESTONE RETURNS TO FRANCESCO; the second reader MILESTONE RETURNS TO FRANCESCO (exit 1)
+  [PASS] selftest (c): throttled non-zero on a window's status line (boot 2, t=200) -> MILESTONE RETURNS TO FRANCESCO; the second reader MILESTONE RETURNS TO FRANCESCO (exit 1)
+  [PASS] selftest (c): n_P = 79 (boot 1, t=185) -> MILESTONE RETURNS TO FRANCESCO; the second reader MILESTONE RETURNS TO FRANCESCO (exit 1)
+  [PASS] selftest (c): n_P = 80 (boot 1, t=185): valid -> PASS; the second reader PASS (exit 0)
+  [PASS] selftest (c): rho_P 0.2 % off (boot 2, t=195) -> MILESTONE RETURNS TO FRANCESCO; the second reader MILESTONE RETURNS TO FRANCESCO (exit 1)
+  [PASS] selftest (c): T_P = 96,451 (boot 1, t=200) -> MILESTONE RETURNS TO FRANCESCO; the second reader MILESTONE RETURNS TO FRANCESCO (exit 1)
+  [PASS] selftest (c): T_P = 96,450 (boot 2, t=185): passes -> PASS; the second reader PASS (exit 0)
+  [PASS] selftest (c): T_P = 96,450 + 1/312 (boot 2, t=185: one cycle more over the window's lines) -> MILESTONE RETURNS TO FRANCESCO; the second reader MILESTONE RETURNS TO FRANCESCO (exit 1)
+  [PASS] selftest (c): a damaged [CK] check (boot 1, t=190) -> DAMAGED; the second reader DAMAGED (exit 3)
+  [PASS] selftest (c): a FATAL cores-stall (boot 2) -> STOP; the second reader STOP (exit 5)
+  [PASS] selftest (c): a FATAL in the State of the Art boot -> STOP; the second reader STOP (exit 5)
+  [PASS] selftest (c): a missing window (boot 1 ends at t=195: before its stop time) -> DAMAGED; the second reader DAMAGED (exit 3)
+  [PASS] selftest (c): a missing window (boot 2 starts after t=185) -> DAMAGED; the second reader DAMAGED (exit 3)
+  [PASS] selftest (c): a damaged [CH] check (boot 1) -> DAMAGED; the second reader DAMAGED (exit 3)
+  [PASS] selftest (c): a pooled p95 above 96,450 with the mean below (boot 1) -> PASS; the second reader PASS (exit 0)
+  [PASS] selftest (c): a pooled p95 in [96,256, 97,280) (boot 2): indeterminate -> PASS; the second reader PASS (exit 0)
+  [PASS] selftest (c): a pooled p95 in [95,232, 96,256) (boot 1): below -> PASS; the second reader PASS (exit 0)
+  [PASS] selftest (c): a snap=span window (boot 1, t=190) -> PASS; the second reader PASS (exit 0)
+  [PASS] selftest (c): a void core-1 probe (boot 2) -> PASS; the second reader PASS (exit 0)
+  [PASS] selftest (c): ee > 0 in an S window (boot 1, t=195) -> PASS; the second reader PASS (exit 0)
+  [PASS] selftest (c): a worst replay of 54,001 ticks (boot 2): a defect, a Delta revision, not a stop -> PASS; the second reader PASS (exit 0)
+  [PASS] selftest (c): a worst replay of 54,000 ticks (boot 2): not above, no defect -> PASS; the second reader PASS (exit 0)
+  [PASS] selftest (c): T_S beyond 7,934 of R0537's S (recorded) -> PASS; the second reader PASS (exit 0)
+  [PASS] selftest (c): the State of the Art boot ends at t=175 (before 180) -> DAMAGED; the second reader DAMAGED (exit 3)
+  [PASS] selftest (c): a boot that is not a K image -> DAMAGED; the second reader DAMAGED (exit 3)
+  [PASS] selftest (c): the wrong diskette in boot 2 (State of the Art where Capricorn One is due) -> DAMAGED; the second reader DAMAGED (exit 3)
+  [PASS] selftest (c): RULING: an unterminated cut [CK] line at t=205 (boot 1) -> PASS; the second reader PASS (exit 0)
+  [PASS] selftest (c): RULING: the t=205 status line, then an unterminated cut [CK] line (boot 2: only the final line is set aside) -> PASS; the second reader PASS (exit 0)
+  [PASS] selftest (c): RULING: a FATAL as the capture's last line, terminated (only an unterminated line is set aside) -> STOP; the second reader STOP (exit 5)
+  [PASS] selftest (c): a window invalid in boot 1 and boot 2 damaged: the milestone returns -> MILESTONE RETURNS TO FRANCESCO; the second reader MILESTONE RETURNS TO FRANCESCO (exit 1)
+  [PASS] selftest (c): D1: picocom-wrapped, boot 1 with a cut tail -> PASS; the second reader PASS (exit 0)
+  [PASS] selftest (c): D1: picocom-wrapped, boot 2 ending in a cut status line -> PASS; the second reader PASS (exit 0)
+  [PASS] selftest (c): D1: picocom-wrapped, boot 2 whose last board line is terminated -> PASS; the second reader PASS (exit 0)
+  [PASS] selftest (c): D1: a board-made line after the cut, picocom-wrapped (stays damaged) -> DAMAGED; the second reader DAMAGED (exit 3)
+  [PASS] selftest (c): D1: a closing line that is not exactly picocom's is not removed (stays damaged) -> DAMAGED; the second reader DAMAGED (exit 3)
+  [PASS] selftest (c): D1: a closing block whose middle line is not exactly picocom's is not removed (stays damaged) -> DAMAGED; the second reader DAMAGED (exit 3)
+  [PASS] selftest (c): D1: a header line that is not exactly picocom's is not removed -> PASS; the second reader PASS (exit 0)
+  [PASS] selftest (c): D1: picocom's text in the middle is board text (not removed) -> PASS; the second reader PASS (exit 0)
+selftest (c): every case as declared, the second reader agreeing
+Running R0542 Part B the K instrument on synthetic reads - the interval, the taint, the classes, the K cell reader, the pooled histogram, ADR-0081 D10.9...
+=== R0542 test_k_instrument: the K instrument's core-0 half on synthetic reads (ADR-0081 D10.9) ===
+  [PASS] T1: a status print gives exactly three lines, [CK] 5 P, [CK] 5 S, [CK] 5 1 (3)
+  [PASS] T1: the first interval is not counted: 41 reads, n = 40 (want 40)
+  [PASS] T2: lines 12480, cyc 12480000 over the 40 counted P intervals; S n = 0
+  [PASS] T1: after the print, the print's interval and the 31 after are not counted: 40 intervals, n = 8 (want 8)
+  [PASS] T2: lines, cyc and ticks add the 8 counted intervals only (2496 2496000 89136)
+  [PASS] T2: the six events add the counted intervals only ( ev=2496/4992/7488/9984/12480/14976 )
+  [PASS] T2: the waits (count/ticks), wk and ee add the counted intervals only ( fq=8/80 ww=16/160 mw=24/240 lag=0/0 wk=40 ee=56 60d4e183bd9)
+  [PASS] T1: board_cores_k_taint() voids its interval and the 31 after: n = 1 (want 1: the 33rd read)
+  [PASS] T3: 160 counted intervals, P 80 and S 80 (the table is half P)
+  [PASS] T3: the class that ends is charged: T_P = 24960000/24960, T_S = 49920000/24960 (want exactly 1,000 and 2,000 a line)
+  [PASS] T7: tmed/tp95 are bin lower edges (P 1,000 in [0, 1,024), S 2,000 in [1,024, 2,048)) and tmax the exact worst
+  [PASS] T4: pub 5 < replayed_serial 10: lag 0/0 (want 0/0, never 2^64 - 5)
+  [PASS] T4: pub 14 > replayed_serial 10: lag sum/max 40/4 (want 40/4)
+  [PASS] T4: the cores: block's pend with pub < replayed_serial is 0 ( cores: kind=k fqw=422 ww=844 wws=0 mw=1266 fqt=4220 wwt=8440 mwt=12660 pend=0 stkhw=16376)
+  [PASS] T5: a good snapshot: rp, bc, the window bound (bin 41's upper edge 2,100) and the exact worst, k1, pm, snap=ok ([CK] 35 1 rp=100 bt=100000 bc=4800000 ev=300/0/0/0/0/0 worst=2100/2087 k1=ok pm=0x7FFF0F3F snap=ok 43256fe58148153f)
+  [PASS] T5: a torn read prints no number it did not read, k1/pm from the last good snapshot ([CK] 40 1 rp=0 bt=0 bc=- ev=-/-/-/-/-/- worst=0/0 k1=ok pm=0x7FFF0F3F snap=torn 024256be53781b1c)
+  [PASS] T5: the next good read spans two windows (rp 150 = 250 - 100), snap=span; the overflow bin's window bound is the since-boot worst ([CK] 45 1 rp=150 bt=150000 bc=7200000 ev=450/0/0/0/0/0 worst=60000/60000 k1=ok pm=0x7FFF0F3F snap=span 661a896cdfd94b29)
+  [PASS] T5: a void probe prints bc and ev as '-' ([CK] 50 1 rp=10 bt=10000 bc=- ev=-/-/-/-/-/- worst=200/60000 k1=void pm=0x7FFF0F3F snap=ok daa5debc8e8d52be)
+  [PASS] T6: t=200 prints its three [CK] lines and then [CH] (4 lines)
+  [PASS] T6: [CH] printed once, pooling windows 185-200 only (n=40, four bins of 10; not 180's 50,000 nor 205's 99,000): [CH] 200 P n=40 bins=4 79872:10 80896:10 81920:10 82944:10 6be67c668661e6cd
+test_k_instrument: 20 checks, 0 failures
+Running R0542 Part B mutate_k_instrument.sh - the six mutants of the K instrument test...
+=== R0542 mutate_k_instrument.sh: the six mutants of the K instrument (ADR-0081 D10.9) ===
+  [IDENTITY] the test passes on the unmutated copy (test_k_instrument: 20 checks, 0 failures)
+  [KILLED] 1 the print interval counted (the taint read at the interval's start):   [FAIL] T1: after the print, the print's interval and the 31 after are not counted: 40 intervals, n = 9 (want 8)
+  [KILLED] 2 lines summed over all intervals:   [FAIL] T2: lines, cyc and ticks add the 8 counted intervals only (12480 2496000 89136)
+  [KILLED] 3 the first interval counted:   [FAIL] T1: the first interval is not counted: 41 reads, n = 41 (want 40)
+  [KILLED] 4 the class attributed after the switch:   [FAIL] T3: the class that ends is charged: T_P = 37440000/24960, T_S = 37440000/24960 (want exactly 1,000 and 2,000 a line)
+  [KILLED] 5 the taint tested after the decrement:   [FAIL] T1: after the print, the print's interval and the 31 after are not counted: 40 intervals, n = 9 (want 8)
+  [KILLED] 6 lag as an unguarded unsigned subtraction:   [FAIL] T4: pub 5 < replayed_serial 10: lag 18446744073709551566/18446744073709551611 (want 0/0, never 2^64 - 5)
+mutate_k_instrument: 6/6 mutants killed; identity passes
+Running R0542 Part B the cores board structure - the wiring, the loop prints, the image kinds, the token table, the pair noinline, ADR-0081 D10.6-D10.7, D17...
+=== R0542 check_cores_board_structure.sh: the cores images' structure (ADR-0081 D10.6-D10.7, D17; SPEC 6.8) ===
+  [SKIP] S1 no wfe/wfi on core 0's path: only in park_loop, hang, smp_halt, smp_core0_fatal (and smp_idle, dw_loop on cores 1-3); the stage reaches no core-1 code (no ELF given)
+  [PASS] S2a g_den_ctx filled by address-of expressions of g_machine, before smp_rpi4_release_all()
+  [PASS] S2b the presentation window declared before am_machine_cores_start
+  [PASS] S2c no am_machine_shutdown after a successful am_machine_cores_start
+  [PASS] S2d the K wrapper calls only the pair, am_cores_worker_step and smp_den_k.h's helpers
+  [PASS] S2e the stage's machine-facing calls exactly cores_start, cores_set_class, bus_cores_quiesce(&m->bus); board_cores.c names no machine
+  [PASS] S2f every print of the field loop that does not end the run is the status block or followed by board_cores_k_taint() (2 loop print site(s))
+  [PASS] S2g per kind: the cores: block (H W K, guarded), the FATAL sites, the switch's stall test first, bh_flush in H/W, AM_CORES_FORCE_WAIT in board_cores.c alone
+  [PASS] S3 every literal board_cores.c prints is in the grammar's token table
+  [PASS] S4 the PMU pair is noinline (and, in a K image, two functions of the linked image)
+=== R0542 check_cores_board_structure.sh: the cores images' structure (ADR-0081 D10.6-D10.7, D17; SPEC 6.8), selftest ===
+  [PASS] selftest: the identity passes
+  [PASS] selftest: mutant 'the descriptor filled after the release' fails S2a
+  [PASS] selftest: mutant 'the descriptor filled with a machine read' fails S2a
+  [PASS] selftest: mutant 'the start before the window' fails S2b
+  [PASS] selftest: mutant 'a shutdown after a successful start' fails S2c
+  [PASS] selftest: mutant 'a call outside the K wrapper's list' fails S2d
+  [PASS] selftest: mutant 'a fourth machine-facing call in the cores stage' fails S2e
+  [PASS] selftest: mutant 'm-> in board_cores.c' fails S2e
+  [PASS] selftest: mutant 'the LED line's taint removed' fails S2f
+  [PASS] selftest: mutant 'the cores: block under plain AM_CORES (image C prints it)' fails S2g
+  [PASS] selftest: mutant 'a fatal_line without its site constant' fails S2g
+  [PASS] selftest: mutant 'the set_class tests swapped' fails S2g
+  [PASS] selftest: mutant 'the status drain's bh_flush removed' fails S2g
+  [PASS] selftest: mutant 'AM_CORES_FORCE_WAIT read in guest.c' fails S2g
+  [PASS] selftest: mutant 'a printed literal not in the token table' fails S3
+  [PASS] selftest: mutant 'noinline dropped from the pair's begin' fails S4
+selftest: every mutant killed by its rule alone
+Running R0543 the cores default flip - CD1-CD7: the computed default, the 32-configuration matrix, the built default, the boot-image bound, the registration, the closed-world rule, ADR-0082...
+=== R0543 check_cores_default.sh: the computed default of AMINDS_SMP_CORES (ADR-0082 D1, D2, D10, D11) ===
+  [PASS] CD1: the file is the pre-R0543 blob (9aa01d47) plus R0543's and R0546's pinned declared patches and nothing else; the hunk holds the 15 terms in order, the variable OFF before the if, the option on ${_aminds_cores_default}, and Francesco's date and words in the comment
+  [PASS] CD2: 56 configurations (32 + the stale-directory row + R0546's 21 flip-core rows) configured as declared: the same seven refused with the same messages, nine ON (the shipped configuration in four spellings and H, W, K, C-explicit... as SPEC 2.3), the rest OFF, the stale directory stays OFF;
+  [PASS] CD3: a Kickstart configure with no cores option and built: the cache holds AMINDS_SMP_CORES:BOOL=ON, the configure line reads R0542 cores: ON, kernel8.img (935596 bytes) holds ' smp-cores=on' and none of ' cores-k=on', ' cores-fw=on', 'board-hash=on' (R0546 Gate 5: and ' flip-core=on' ' fli
+  [PASS] CD6: tools/check_rpi4_boot_image.sh passes on the shipped image C (.bss is 9083216 bytes (g_machine 5060736; bound [5060736, 11963312) ) - the machine instance and the dispatch index are linked) and on the OFF image (.bss is 5500448 bytes (g_machine 1486032; bound [1486032, 8388608) ) - the
+  [PASS] CD4: main.c holds the _Static_asserts of 5060736u (cores) and 1486032u (OFF) and the boot-image check derives its .bss bound from nm -S (lower max(1,400,000, g_machine), upper 8,388,608 + g_machine - 1,486,032)
+  [PASS] CD5: check_cores_default.sh, the identity script (registered DISABLED, it builds twelve images and reads the ROM, as R0539's), the runner, the 7d mutants and the rule script with its second reader's self-test are registered in the root CMakeLists.txt (add_test, and verify for the runnable o
+  [PASS] CD7: 22 AMINDS_* configuration inputs: the 15 terms of the condition read from it, the 7 exempt (AMINDS_DISK_IMAGE, AMINDS_FLIP_CORE, AMINDS_FLIP_CUT, AMINDS_IMAGE_NAME, AMINDS_SMP_CORES, AMINDS_SUBSTRATE_PROBE_SKIP, AMINDS_VSYNC_LEAD_US) with their reasons; none unclassified, none stale
+check_cores_default: every rule holds
+Running R0543 mutate_default_flip.sh - the mutants of the computed default, the declared chain, the boot-image bound and the closed-world rule on a scratch copy...
+=== R0543 mutation runner: 76 mutants (scratch /home/francesco/aminds-build/r0550-gate4/r0543_mut.rs2eqoq7) ===
+  unmutated copy: check_cores_default.sh CD1-CD7 rc 0, check_smp_flip.sh F1-F10 rc 0 (F1fire, F8, F6run, F9run skipped: the old runners' FAST set), check_smp_barrier.sh B1-B19 rc 0, the rule script's self-test rc 0
+  [KILLED]   CD1-drop-AMINDS_SMP      term dropped: AMINDS_SMP: failed {'cd': ['CD1']}   CD2 also kills (row off-ks)
+  [KILLED]   CD1-drop-AMINDS_KICKSTART_ROM term dropped: AMINDS_KICKSTART_ROM: failed {'cd': ['CD1']}   CD2 also kills (row plain)
+  [KILLED]   CD1-drop-AMINDS_LAYOUT_STREQUAL_default term dropped: AMINDS_LAYOUT STREQUAL "default": failed {'cd': ['CD1']}   CD2 also kills (row layout-pin)
+  [KILLED]   CD1-drop-NOT_AMINDS_SMP_BARRIER term dropped: NOT AMINDS_SMP_BARRIER: failed {'cd': ['CD1']}   CD2 also kills (row k-bar)
+  [KILLED]   CD1-drop-NOT_AMINDS_SMP_FAULT_TEST term dropped: NOT AMINDS_SMP_FAULT_TEST: failed {'cd': ['CD1']}   CD2 also kills (row k-fault)
+  [KILLED]   CD1-drop-NOT_AMINDS_SUBSTRATE_PROBE term dropped: NOT AMINDS_SUBSTRATE_PROBE: failed {'cd': ['CD1']}   CD2: equivalent mutant, the matrix is identical row for row (PASS) - stated, not killed there
+  [KILLED]   CD1-drop-NOT_AMINDS_ENGINE_PROFILE term dropped: NOT AMINDS_ENGINE_PROFILE: failed {'cd': ['CD1']}   CD2: equivalent mutant, the matrix is identical row for row (PASS) - stated, not killed there
+  [KILLED]   CD1-drop-NOT_AMINDS_VSYNC_ALIGN term dropped: NOT AMINDS_VSYNC_ALIGN: failed {'cd': ['CD1']}   CD2 also kills (row vsync-align)
+  [KILLED]   CD1-drop-NOT_AMINDS_BOARD_HASH term dropped: NOT AMINDS_BOARD_HASH: failed {'cd': ['CD1']}   CD2 also kills (row hash-default)
+  [KILLED]   CD1-drop-NOT_AMINDS_CORES_K term dropped: NOT AMINDS_CORES_K: failed {'cd': ['CD1']}   CD2 also kills (row K-nocores-flag)
+  [KILLED]   CD1-drop-NOT_AMINDS_CORES_FORCE_WAIT term dropped: NOT AMINDS_CORES_FORCE_WAIT: failed {'cd': ['CD1']}   CD2: equivalent mutant, the matrix is identical row for row (PASS) - stated, not killed there
+  [KILLED]   CD1-drop-NOT_AMINDS_NO_MUSIC term dropped: NOT AMINDS_NO_MUSIC: failed {'cd': ['CD1']}   CD2 also kills (row nomusic)
+  [KILLED]   CD1-drop-NOT_AMINDS_BRINGUP_STAGES term dropped: NOT AMINDS_BRINGUP_STAGES: failed {'cd': ['CD1']}   CD2 also kills (row bringup)
+  [KILLED]   CD1-drop-NOT_AMINDS_VSYNC_PROBE term dropped: NOT AMINDS_VSYNC_PROBE: failed {'cd': ['CD1']}   CD2 also kills (row vsyncprobe-on)
+  [KILLED]   CD1-negate               a term negated: failed {'cd': ['CD1']}
+  [KILLED]   CD1-init-ON              the initial value ON: failed {'cd': ['CD1']}
+  [KILLED]   CD1-option-ON            a plain option(... ON): failed {'cd': ['CD1']}
+  [KILLED]   CD1-weak-if              the if weakened to AMINDS_SMP alone: failed {'cd': ['CD1']}
+  [KILLED]   CD1-placeholder          the placeholder left: failed {'cd': ['CD1']}
+  [KILLED]   CD2-default-ON-hash      the default ON for hash-SMPOFF (the condition is only the ROM): failed {'cd': ['CD2']}
+  [KILLED]   CD2-refusal-text         a refusal message edited: failed {'cd': ['CD2']}
+  [KILLED]   CD3-token                the banner token removed from the CMake string: failed {'cd': ['CD3']}
+  [KILLED]   CD3-AM_CORES             the option's definition (AM_CORES) not applied: failed {'cd': ['CD3']}
+  [KILLED]   CD4-script               the script's constant 1486032 changed: failed {'cd': ['CD4']}
+  [KILLED]   CD4-main                 main.c's 5060736u changed: failed {'cd': ['CD4']}
+  [KILLED]   CD5-registration         the registration deleted: failed {'cd': ['CD5']}
+  [KILLED]   CD6-old-rule             the old fixed rule restored (C fails): failed {'cd': ['CD6']}
+  [KILLED]   CD6-growth-dropped       the bound's growth term dropped: failed {'cd': ['CD6']}
+  [KILLED]   CD6-lookup-dropped       the symbol lookup dropped (g_machine's size fixed): failed {'cd': ['CD6']}
+  [KILLED]   CD7-new-option           a new option(AMINDS_NEWTHING ...) in the file: failed {'cd': ['CD7']}
+  [PASS-NEG] CD7-exempt-list          the same name added to the exemption list (a NEGATIVE case: the list is the reviewed place): the rule stays PASS
+  [KILLED]   CD7-stale-exemption      an exempt name gone from the file: failed {'cd': ['CD7']}
+  [KILLED]   CD7-term-deleted         a term deleted from the condition while its option stays: failed {'cd': ['CD7']}
+  [KILLED]   CD7-if-not-set           an AMINDS_* name defaulted by if(NOT ...) set(...): failed {'cd': ['CD7']}
+  [KILLED]   DC1-patch-byte           R0543's patch altered by one byte: failed {'cd': ['CD1'], 'flip': ['F3']}
+  [KILLED]   DC2-patch-missing        R0543's patch missing: failed {'cd': ['CD1'], 'flip': ['F3']}
+  [KILLED]   DC3-pin-module           the pin changed in the module only: failed {'cd': ['CD1'], 'flip': ['F3']}
+  [KILLED]   DC4-B11-outside          a CMake line added outside the declared hunk and the barrier blocks: failed {'bar': ['B11']}
+  [KILLED]   DC5-hunk-not-recut       the declared hunk edited in the file but not re-cut: failed {'flip': ['F3'], 'bar': ['B11']}
+  [KILLED]   DC6-B12-byte             the observation check edited by one byte: failed {'bar': ['B12']}
+  [KILLED]   DC7-B12-old-pin          the pin left at R0542's value: failed {'bar': ['B12']}
+  [KILLED]   DC8-F6-string            a string F6 requires deleted from the boot-image check: failed {'flip': ['F6']}
+  [KILLED]   ID1-baseline-ks          the baseline ks hash altered in a scratch copy of the file: failed {'id': ['ks-off']}
+  [KILLED]   ID2-flag-dropped         -DAMINDS_SMP_CORES=OFF dropped from ks-off (it then equals ks-default): failed {'id': ['ks-off']}
+  [KILLED]   ID3-R0541-flag           R0541's script with the flag removed (the script fails on ks: 7 of 8): failed {'id41': ['ks']}
+  [KILLED]   R-two-sided              the one-sided clause made two-sided: failed {'rule': ['selftest']}
+  [KILLED]   R-eff100                 eff threshold 99 -> 100: failed {'rule': ['selftest']}
+  [KILLED]   R-eff98                  eff threshold 99 -> 98: failed {'rule': ['selftest']}
+  [KILLED]   R-block7                 blocks of 7 windows: failed {'rule': ['selftest']}
+  [KILLED]   R-block9                 blocks of 9 windows: failed {'rule': ['selftest']}
+  [KILLED]   R-block-runs             blocks cut at run boundaries only: failed {'rule': ['selftest']}
+  [KILLED]   R-block-off              blocks removed: failed {'rule': ['selftest']}
+  [KILLED]   R-worst-best             the worst block replaced by the best: failed {'rule': ['selftest']}
+  [KILLED]   R-worst-first            the worst block replaced by the first: failed {'rule': ['selftest']}
+  [KILLED]   R-Hc-dropped             Hc dropped (cycle statistics over all windows): failed {'rule': ['selftest']}
+  [KILLED]   R-H-le100                H defined with <= 100: failed {'rule': ['selftest']}
+  [KILLED]   R-mean                   mean for median: failed {'rule': ['selftest']}
+  [KILLED]   R-tau                    the tau term dropped: failed {'rule': ['selftest']}
+  [KILLED]   R-10-20                  the 10 and 20 swapped: failed {'rule': ['selftest']}
+  [KILLED]   R-fav-tier3              favourable treated as tier 3: failed {'rule': ['selftest']}
+  [KILLED]   R-align-index            alignment by index: failed {'rule': ['selftest']}
+  [KILLED]   R-warm0                  the 30 s warm-up skipped: failed {'rule': ['selftest']}
+  [KILLED]   R-V8-reversed            V8 reversed: failed {'rule': ['selftest']}
+  [KILLED]   R-wk0                    wk bound 1,000 -> 0: failed {'rule': ['selftest']}
+  [KILLED]   R-wk100000               wk bound 1,000 -> 100,000: failed {'rule': ['selftest']}
+  [KILLED]   R-role-from-name         roles read from the file name: failed {'rule': ['selftest']}
+  [KILLED]   R-cut-tail-off           the cut-tail rule off: failed {'rule': ['selftest']}
+  [KILLED]   R-picocom-off            the picocom strip off: failed {'rule': ['selftest']}
+  [KILLED]   R-V7-drop-frame          V7 reads seven fields (frame dropped): failed {'rule': ['selftest']}
+  [KILLED]   R-V7-drop-pc             V7 reads seven fields (pc dropped): failed {'rule': ['selftest']}
+  [KILLED]   R-V7-drop-dmacon         V7 reads seven fields (dmacon dropped): failed {'rule': ['selftest']}
+  [KILLED]   R-V7-drop-bplcon0        V7 reads seven fields (bplcon0 dropped): failed {'rule': ['selftest']}
+  [KILLED]   R-V7-drop-color00        V7 reads seven fields (color00 dropped): failed {'rule': ['selftest']}
+  [KILLED]   R-V7-drop-dsk            V7 reads seven fields (dsk dropped): failed {'rule': ['selftest']}
+  [KILLED]   R-V7-drop-chng           V7 reads seven fields (chng dropped): failed {'rule': ['selftest']}
+  [KILLED]   R-V7-drop-gen            V7 reads seven fields (gen dropped): failed {'rule': ['selftest']}
+76 mutant(s): 76 killed, 0 survived
+Running R0543 row 7d mutants - the inventory of image C against its mutants, ADR-0082 D10...
+=== R0543 mutate_observation_7d.sh: row (7d)'s C view (ADR-0082 D10) against its mutants ===
+  [PASS] identity: (7d) and rows (1)-(17) pass on the tree as it is
+  [PASS] m1 killed by (7d), rows (1)-(17) unchanged: the cores: block's guard widened to AM_CORES (its H/W/K reads reach C; (7c) cannot see it)
+        (7d): an undeclared R18 (a) read in the C view: bus.fqw in 'o.fqw = m->bus.fqw' (1 site(s)); an undeclared R18 (a) read in the C view: bus.fqw_t in 'o.fqt = m->bus.fqw_t' (1 site(s)); an undeclared R18 (a) read in the C view: bus.mw in 'o.mw = m->bus.mw' (1 site(s))
+  [PASS] m2 killed by (7d), rows (1)-(17) unchanged: a new read m->bus.den_serial under AM_CORES
+        (7d): an undeclared R18 (a) read in the C view: bus.den_serial in 'unsigned long zz = m->bus.den_serial' (1 site(s)); an undeclared R18 (a) read in the F view: bus.den_serial in 'unsigned long zz = m->bus.den_serial' (1 site(s))
+  [PASS] m3 killed by (7d), rows (1)-(17) unchanged: the quiesce's guard narrowed to AM_CORES_SWITCH (a declared C item gone)
+        (7d): a declared difference of row (17) is gone from the C view (remove it from the list): R18 (b): &m-> occurs 4 time(s), 3 as the argument of am_cia_port_a_pin( or am_memory_load_rom( (the only two); R18 (a) in the C view: bus in 'if (am_bus_cores_quiesce(&m->bus)
+  [PASS] m4 killed by (7d), rows (1)-(17) unchanged: a new bare-m call under AM_CORES
+        (7d): an undeclared finding of row (17) in the C view: R18 (b): m is passed bare to am_machine_cores_peek, am_machine_cores_start, which is not a listed machine-facing call; a declared difference of row (17) is gone from the C view (remove it from the list): R18 (b)
+  [PASS] m5 killed by (7d), rows (1)-(17) unchanged: main.c's window skip widened to #ifndef AM_CORES (R17 (e) (2) appears in C)
+        (7d): an undeclared finding of row (17) in the C view: R17 (e) (2): src/hal/rpi4/main.c calls guest_set_present_window( at [none], want exactly one call; an undeclared finding of row (17) in the C view: R17 (e) (2):  guest_set_present_window call does not take AM_CH
+  [PASS] m6 killed by (7d), rows (1)-(17) unchanged: the view defined with AM_CORES_SWITCH
+        (7d): an undeclared finding of row (17) in the C view: R17: draining is named outside the listed functions: src/machine/am_machine.c:am_machine_cores_set_class, src/machine/am_machine.c:am_machine_cores_start, src/machine/am_machine.c:am_machine_cores_stop; an undec
+  [PASS] m7 killed by (7d), rows (1)-(17) unchanged: the view defined with AM_CORES_FRAME_HASH
+        (7d): an undeclared finding of row (17) in the C view: R17 (e) (2): src/hal/rpi4/main.c calls guest_set_present_window( at [none], want exactly one call; an undeclared finding of row (17) in the C view: R17 (e) (2):  guest_set_present_window call does not take AM_CH
+  [PASS] m8 killed by (7d), rows (1)-(17) unchanged: the view defined empty (every declared item gone)
+        (7d): a declared difference of row (17) is gone from the C view (remove it from the list): R17: draining is named outside the listed functions: src/machine/am_machine.c:am_machine_cores_start, src/machine/am_machine.c:am_machine_cores_stop; a declared difference of 
+  [PASS] m9 killed by (7d), rows (1)-(17) unchanged: a declared R18 (a) key misspelt in the row's list
+        (7d): an undeclared R18 (a) read in the C view: bus in 'if (am_bus_cores_quiesce(&m->bus) != AM_OK)' (1 site(s)); R18 (a) in the C view: bus in 'if (am_bus_cores_quiesce_X(&m->bus) != AM_OK)' at 0 site(s), declared 1 (ADR-0080 D3.5 (2) and D15.6: the drain behind th
+  [PASS] m10 killed by (7d), rows (1)-(17) unchanged: a K-only block (the field-end read) widened to AM_CORES
+        (7d): an undeclared R18 (a) read in the C view: bus.fqw in 'o.fqw = m->bus.fqw' (1 site(s)); an undeclared R18 (a) read in the C view: bus.fqw_t in 'o.fqt = m->bus.fqw_t' (1 site(s)); an undeclared R18 (a) read in the C view: bus.mw in 'o.mw = m->bus.mw' (1 site(s))
+  [PASS] m11 killed by (7d), rows (1)-(17) unchanged: a third m->bus.stall copy under AM_CORES (R18 (a): 3 sites, declared 2)
+        (7d): an undeclared R18 (a) read in the C view: bus.stall in 'am_cores_stall_t sr3 = m->bus.stall' (1 site(s)); an undeclared R18 (a) read in the F view: bus.stall in 'am_cores_stall_t sr3 = m->bus.stall' (1 site(s))
+  [PASS] m12 killed by (7d), rows (1)-(17) unchanged: a read under defined(AM_CORES) && !defined(AM_CORES_FRAME_HASH)
+        (7d): an undeclared R18 (a) read in the C view: bus.spins in 'unsigned long zz = m->bus.spins' (1 site(s)); an undeclared R18 (a) read in the F view: bus.spins in 'unsigned long zz = m->bus.spins' (1 site(s))
+  [PASS] n1 (negative case) leaves (7d) PASS, as it must: a read under defined(AM_CORES_FRAME_HASH) only (not in C)
+  [PASS] e1 fails closed ((7d) NONE, cores_view_c named), rows (1)-(17) unchanged: a conditional the evaluator cannot evaluate (sizeof) inside an AM_CORES* conditional
+        cores_view_c: cannot evaluate '#if  defined(AM_CORES) && sizeof(int) == 4' (only defined(), !, &&, || and parentheses over AM_CORES* macros)
+  [PASS] e2 fails closed ((7d) NONE, cores_view_c named), rows (1)-(17) unchanged: an #elif that names no AM_CORES* macro inside an AM_CORES* conditional
+        cores_view_c: an #elif that names no AM_CORES* macro inside an AM_CORES* conditional
+  [PASS] e3 fails closed ((7d) NONE, cores_view_c named), rows (1)-(17) unchanged: an unbalanced #endif (no open conditional)
+        cores_view_c: unbalanced conditionals (an #endif with no open conditional)
+  [PASS] e3b fails closed ((7d) NONE, cores_view_c named), rows (1)-(17) unchanged: an unclosed AM_CORES conditional at the end of a file
+        cores_view_c: unbalanced conditionals
+  [PASS] e4 killed by (7d), rows (1)-(17) unchanged: #if !defined(AM_CORES_SWITCH) is resolved ON in the C view (the read in it is seen)
+        (7d): an undeclared R18 (a) read in the C view: bus.spins in 'unsigned long zz = m->bus.spins' (1 site(s)); an undeclared R18 (a) read in the F view: bus.spins in 'unsigned long zz = m->bus.spins' (1 site(s))
+  [PASS] n2 (negative case) leaves (7d) PASS, as it must: a read under defined(AM_CORES) && defined(AM_CORES_SWITCH) is resolved OFF in the C view
+  [PASS] e5 killed by (7d), rows (1)-(17) unchanged: an #elif defined(AM_CORES) after an #if defined(AM_CORES_SWITCH) is taken in C (the read in it is seen)
+        (7d): an undeclared R18 (a) read in the C view: bus.spins in 'unsigned long zz = m->bus.spins' (1 site(s)); an undeclared R18 (a) read in the F view: bus.spins in 'unsigned long zz = m->bus.spins' (1 site(s))
+mutate_observation_7d: 20/20 killed
+Running R0543 the sitting rule self-test, which feeds every case through its second reader too, ADR-0082 D6...
+  [PASS] identical arms with F paced (ratio_F = 100, ratio_S 90): tier 1, exit 0
+  [PASS] ... the PICTURE/SOUND line comes immediately before the VERDICT line
+  [PASS] a favourable difference is tier 1 (the one-sided change): F unpaced at 99, cycles -30 %
+  [PASS] dR exactly -1.0 (F unpaced, eff 89..): not adverse; but eff < 99 so tier 2 (the effect is absent)
+  [PASS] eff exactly 99 (S 99, F 99, cycles +1 %): tier 1
+  [PASS] eff 98 (S 98, F 98): tier 2 (the effect short)
+  [PASS] eff 98.5 over an even count (15 windows at 98, 15 at 99): tier 2
+  [PASS] eff 99.5 over an even count (99 / 100): tier 1
+  [PASS] dR exactly -1.0 with +1 % cycles: not adverse (dR < -1 is false), eff 98 -> tier 2 (the effect short)
+  [PASS] dR -2 with cycles +1 % (dcyc 40 > tau 20): adverse and not covered -> tier 3
+  [PASS] dR -2 with cycles equal (dcyc 0 in the band at dm = 0): adverse and covered -> tier 2
+  [PASS] dC exactly +2.0 % (S 99, F 99): tier 1
+  [PASS] dC +2.01 % (S 99, F 99): adverse, not covered: tier 3
+  [PASS] dC +3 % with the cycle rise inside the mispredict band (brmis +8 per field): covered -> tier 2
+  [PASS] ... the same with ipf +1 %: not covered -> tier 3
+  [PASS] tau: dR -2 with cycles +0.4 % at dm = 0 is covered through tau (dcyc 16 <= 20): tier 2
+  [PASS] a unit where F is paced everywhere has no dC and cannot be adverse by it (cycles +50 %, ratio_F = 100): tier 1
+  [PASS] a +8 % cycle cost confined to the heaviest 6 windows of a Capricorn-shaped H (3 + 4 + 6), F unpaced there: tier 3
+  [PASS] a +8 % cost confined to 10 consecutive windows of a 31-window run: tier 3
+  [PASS] ... in 2 windows it is not seen (the stated limit): tier 1
+  [PASS] an effect short in one block only (median ratio_F 98 in 4 windows, 100 elsewhere) is tier 2 while H as a whole reads 100
+  [PASS] windows with ratio_S = 100 are outside H: a +50 % cost there is tier 1
+  [PASS] alignment is by t: identical arms (a ramp in cycles) with one window missing from F stay tier 1
+  [PASS] n(H) = 4 is undetermined (exit 12)
+  [PASS] n(H) = 5 is determined
+  [PASS] the 30 s warm-up is skipped: a heavy F in t = 5..25 only is tier 1
+  [PASS] throttled non-zero fails V4 (invalid boot, exit 21)
+  [PASS] an S capture whose last status line (t=120) is before its stop is capture damage: invalid (21)
+  [PASS] an F capture with two G6 lines fails V2 (STOP, exit 20)
+  [PASS] an F capture without a G6 line fails V2 (STOP)
+  [PASS] an F capture with ' smp=2/3' fails V2 (STOP)
+  [PASS] an F capture with a research token fails V2 (STOP)
+  [PASS] an F capture with a cores: block fails V2 (STOP)
+  [PASS] an F capture with wk constant fails V2 (the worker did not run: STOP)
+  [PASS] an F capture with wk rising by 999 a window fails V2 (STOP)
+  [PASS] an F capture with wk rising by exactly 1,000 a window passes V2
+  [PASS] an F capture with a WARNING line fails V2 (STOP)
+  [PASS] an F capture with a FATAL line fails (STOP)
+  [PASS] an F capture without smp-cores=on in the banner fails V2 (STOP)
+  [PASS] an S capture with smp-cores=on in the banner fails V3 (a wrong image: invalid, 21)
+  [PASS] an S capture with a cores: block fails V3 (invalid, 21)
+  [PASS] an S capture whose wk moves (the cores ran on the S image) is a STOP (20)
+  [PASS] an S capture with two G6 lines is a STOP (20)
+  [PASS] an F capture whose G6 line has a lost byte fails V1
+  [PASS] an S capture with a lost byte in a status line is an invalid boot (21)
+  [PASS] an F capture that ends at marker 3 is R-C0-EL3FP trap 2: STOP (20)
+  [PASS] an F capture that ends at t=120 before its stop is a hang or an interrupted capture: STOP (20)
+  [PASS] a wrong image name is an invalid boot (21)
+  [PASS] a wrong diskette is an invalid boot (21)
+  [PASS] V7: one pc differing at one t is a STOP (20)
+  [PASS] V7: one gen differing at one t is a STOP (20)
+  [PASS] V7 reads the field frame (a difference there is a STOP)
+  [PASS] V7 reads the field pc (a difference there is a STOP)
+  [PASS] V7 reads the field dmacon (a difference there is a STOP)
+  [PASS] V7 reads the field bplcon0 (a difference there is a STOP)
+  [PASS] V7 reads the field color00 (a difference there is a STOP)
+  [PASS] V7 reads the field dsk (a difference there is a STOP)
+  [PASS] V7 reads the field chng (a difference there is a STOP)
+  [PASS] V7 reads the field gen (a difference there is a STOP)
+  [PASS] V8: dsk_overflows higher in one F window caps the result at tier 2 (S1 = a): exit 10
+  [PASS] V8: dsk_underruns higher in one F window caps the result at tier 2 (S1 = a): exit 10
+  [PASS] V8: fifo_empty_drains higher in one F window caps the result at tier 2 (S1 = a): exit 10
+  [PASS] V8: tx_stalls higher in one F window caps the result at tier 2 (S1 = a): exit 10
+  [PASS] V8: uart_rx_overruns higher in one F window caps the result at tier 2 (S1 = a): exit 10
+  [PASS] V8: wt_failures higher in one F window caps the result at tier 2 (S1 = a): exit 10
+  [PASS] V8: equal counters in both arms are not a violation (tier 1)
+  [PASS] V8: a better counter in F is not a violation (tier 1)
+  [PASS] V8: tx_stalls alone prints the line-length remark
+  [PASS] C5: a window at 57,884 prints no trigger line
+  [PASS] C5: a window at 57,885 prints 'R-FQ-BOARD trigger 1 fired'
+  [PASS] C5: min(ratio_F) and the S >= 99 floor are printed
+  [PASS] picocom's header and trailer are removed (not board output): tier 1
+  [PASS] the cut tail (an unterminated last line) is set aside: tier 1
+  [PASS] roles and titles are read from the banners (any order of files): tier 1
+  [PASS] load(): picocom's header and trailer are removed from the body and noted (2 notes)
+  [PASS] load(): the cut tail (an unterminated last line) is set aside, not read
+  [PASS] the write test: gen=26 wt_commits=26 wt_sectors=26, walkers clean, boot 8 quiet: PASS (0)
+  [PASS] the write test: gen=25 is a FAIL (1)
+  [PASS] the write test: wt_failures=1 is a FAIL (1)
+  [PASS] the write test: dirs=32 is a FAIL (1)
+  [PASS] the write test: a walker error after boot 8 is a FAIL (1)
+  [PASS] the write test: a gen other than 0 on a boot-8 line is a FAIL (1)
+  [PASS] the write test: a boot 8 shorter than t=60 is not complete (an F capture: STOP, 1)
+  [PASS] the write test: the card file's sha is recorded, not judged (PASS)
+  [PASS] an optional boot complete to t=60 with an F banner and no WARNING: OK (0)
+  [PASS] an optional boot with a WARNING: not OK (1)
+  [PASS] an optional boot that stops before t=60 (and its run-end block) is incomplete: not OK (1)
+  [PASS] an optional boot with an S banner: not OK (1)
+  [PASS] an optional boot is read for max_step_cck the same way: the trigger line at 57,885
+  [PASS] the script rejects a malformed capture set (exit 20 or 21, no tier printed)
+  [PASS] the script rejects a call with fewer than six captures (exit 2)
+  [PASS] the second reader answered 84 cases (it is required: a selftest without it is no selftest)
+  [PASS] median of an odd count
+  [PASS] median of an even count is the mean of the middle two
+  [PASS] a run of 2 windows is not a block
+  [PASS] a run of 3 and a run of 4 are one block each
+  [PASS] a run of 8 windows gives 4 sliding blocks of 5
+  [PASS] a gap of more than 5 s splits a run
+98 case(s), 0 failed
+Running R0546 the publication clean - no wait hook with the cut, every other caller keeps it, P1-P6 over five views and eight mutants, the level-1 fix of finding B1-HANG, ADR-0084 note of 2026-10-31, ADR-0056 D7...
+=== R0546 check_publish_clean.sh: the publication's clean calls no wait hook; every other caller still does (part C, B1-HANG) ===
+  [PASS] P1 F: the publication's clean is fb_clean_lines_nohook, never fb_clean_lines
+  [PASS] P2 F: fb_clean_lines_nohook names no hook and calls nothing
+  [PASS] P3 every view: fb_clean_lines calls g_wait_hook once (the hook kept for its callers)
+  [PASS] P4 every view: fb_clean_lines' callers are am_fb_rpi4_init and am_fb_rpi4_flip; F: the no-hook clean's one caller is the publication
+  [PASS] P5 M, CAL, C, OFF: no no-hook clean, the publication (M, CAL) calls fb_clean_lines
+  [PASS] P6 every view: g_wait_hook called at fb_clean_lines (1) and mbox_call (2), each guarded
+  [PASS] selftest: mutant 'the publication calls fb_clean_lines again' fails P1 (rows failing: ['P1', 'P4'])
+  [PASS] selftest: mutant 'a hook call planted in the no-hook loop' fails P2 (rows failing: ['P2', 'P6'])
+  [PASS] selftest: mutant 'a call to fb_clean_lines planted in the no-hook loop' fails P2 (rows failing: ['P2', 'P4'])
+  [PASS] selftest: mutant 'fb_clean_lines loses its hook call' fails P3 (rows failing: ['P3', 'P6'])
+  [PASS] selftest: mutant 'am_fb_rpi4_init's clean switched to the no-hook clean' fails P4 (rows failing: ['P4', 'P5'])
+  [PASS] selftest: mutant 'am_fb_rpi4_flip's clean switched to the no-hook clean' fails P4 (rows failing: ['P4', 'P5'])
+  [PASS] selftest: mutant 'the guard widened from AM_CORES_FLIP_CUT to AM_CORES_FLIP' fails P5
+  [PASS] selftest: mutant 'mbox_call's first spin loses its hook' fails P6
+check_publish_clean: every row as declared
+Running R0546 the publication clean on the host - the real driver, 0 hook calls with the cut and 20 without, and its mutant...
+=== R0546 run_publish_nohook_test.sh: the publication's clean and the wait hook, by behaviour (part C) ===
+  [PASS] CUT: the publication of one 512 x 2,560-byte buffer called the wait hook 0 time(s) (expected 0)
+  [PASS] CUT: buffer 1 published (head 1, slot 0 = 1, the closing list empty)
+  [PASS] NOCUT: the publication of one 512 x 2,560-byte buffer called the wait hook 20 time(s) (expected 20)
+  [PASS] NOCUT: buffer 1 published (head 1, slot 0 = 1, the closing list empty)
+  [PASS] mutant 'the publication's clean calls fb_clean_lines in the cut build' KILLED: [FAIL] CUT: the publication of one 512 x 2,560-byte buffer called the wait hook 20 time(s) (expected 0)
+run_publish_nohook_test: ALL PASS
+Running R0546 the driver flip-core accessors on the host - the grant, shown from the checked echo, the start, the publication, ADR-0084 D3-D4...
+=== R0546 test_fb_flip_core: the flip core's driver accessors on the host ===
+  [PASS] C-B5 (1): a checked echo y = 1024 with nbuf 6 gives buffer 2
+  [PASS] C-B5 (2): an echo y = 515, not a whole buffer, gives 0
+  [PASS] C-B5 (3): an echo y = 3072, index 6 at or above nbuf 6, gives 0
+  [PASS] C-B5 (3'): index 5 with nbuf 5 gives 0
+  [PASS] C-B5 (4): an echo whose response code is not success (0x80000001) gives 0
+  [PASS] C-B5 (4'): the same echo with the success code gives buffer 1
+  [PASS] C-B5 (5): NULL gives 0
+  [PASS] C-B5 (5'): a zero height gives 0
+  [PASS] START: shown 0 -> D = 1, started, nothing closing or published, nbuf 6
+  [PASS] START: shown 3 -> D = 0 (the lowest index other than the one shown)
+  [PASS] CUT: D 1 closes; D moves to 2 (0 busy, 1 closing)
+  [PASS] PUB: buffer 1 published (slot 0, head 1, a stamp), the closing list empty
+  [PASS] CUT: every other buffer busy or reserved -> a drop (cdrop 1), D stays 2
+  [PASS] DRAW: not started (fc_on 0), back_parity 1 -> rows 0-1 of half 1 only, as R0543 draws
+  [PASS] DRAW: started, D = 4 -> rows 0-1 of buffer 4 only (back_parity 1 ignored)
+test_fb_flip_core: every case as declared
+Running R0546 the mailbox with one owner - M1-M8 in the effective preprocessor view and their mutants, ADR-0084 D3...
+=== R0546 check_flip_mbox.sh: the mailbox's one owner after the handover (ADR-0084 D3; SPEC 4.4) ===
+  [PASS] M1 am_fb_rpi4.c's public mailbox API is P2's nine
+  [PASS] M2 its callers outside am_fb_rpi4.c are P2's list
+  [PASS] M3 flip views: run-phase callers, the flip and the health query under if (!g_fc_active), no vsync tag, vs_poll/vs_flip_now out, -Werror
+  [PASS] M4 fc_start in ks_on_start's #else, after ks_storage_load and every mailbox call
+  [PASS] M5 mbox_call tests g_fb_mbox_closed first
+  [PASS] M6 the descriptor assigned once, address-of, before the release
+  [PASS] M7 g_fc_active, then g_fb_mbox_closed, then ctl.start
+  [PASS] M8 the cut hook (C-B4, view F): one site in fc_start after g_fc_active, ks_cut guarded; none in M and CAL
+  [PASS] selftest: mutant 'the cut hook installed where g_fb_sink is made' fails M8
+  [PASS] selftest: mutant 'a new caller of the mailbox API' fails M2 (rows failing: ['M2', 'M3'])
+  [PASS] selftest: mutant 'M4's order swapped (fc_start before ks_storage_load)' fails M4
+  [PASS] selftest: mutant 'the guard removed' fails M5
+  [PASS] selftest: mutant 'vs_poll left under the flip (gov_field_at's call site)' fails M3
+  [PASS] selftest: mutant 'the descriptor filled after the release' fails M6
+  [PASS] selftest: mutant 'the flip called without the g_fc_active test' fails M3
+  [PASS] selftest: mutant 'g_fb_mbox_closed set first' fails M7
+  [PASS] selftest: mutant 'the hook's call removed from fc_start (part B: exactly one site is required)' fails M8
+  [PASS] selftest: mutant 'ks_cut without its guard (part B)' fails M8
+check_flip_mbox: every row as declared
+Running R0546 the flip capture grammar self-test - the flip: block, the boot and WARNING lines, ADR-0084 D7...
+  [PASS] selftest: the synthetic flip capture passes
+  [PASS] selftest: the synthetic flip-off capture passes
+  [PASS] selftest: a capture ending inside a status line (FG8) passes
+  [PASS] selftest: a WARNING flip-mbox ending the boot (FG6) passes
+  [PASS] selftest: a refused grant (flip: refused) passes
+  [PASS] selftest: mutant 'a missing field (hfail)' fails FG4
+  [PASS] selftest: mutant 'a reordered field (fdrop before cdrop)' fails FG4
+  [PASS] selftest: mutant 'a decreasing counter (fl)' fails FG3
+  [PASS] selftest: mutant 'a second block' fails FG1
+  [PASS] selftest: mutant 'cut disagreeing with the banner' fails FG4
+  [PASS] selftest: mutant 'a vs: token beside the block' fails FG1
+  [PASS] selftest: mutant 'a repeated WARNING flip-offset' fails FG7
+  [PASS] selftest: mutant 'a status line without the block' fails FG1
+  [PASS] selftest: mutant 'a grant line after started' fails FG5
+  [PASS] selftest: mutant 'phi changing' fails FG4
+  [PASS] selftest: mutant 'n outside {5, 6}' fails FG4
+  [PASS] selftest: mutant 'a flip block in a flip-off image' fails FG2
+check_flip_log_grammar selftest: every case as declared
+Running R0546 the four old grammar checkers on a real capture and its flip twin...
+=== R0546 old_grammars_on_flip.sh: the old grammar checkers on r0543_2_f_sota.log and on its synthetic flip-core twin ===
+  [PASS] R0535's checker: the same verdict on both (rc 1): original '  [FAIL] r0543-bench-f: the core lines are [], not core 1, 2, 3 once each in order (or one G4)' / synthetic '  [FAIL] r0543-bench-f: the core lines are [], not core 1, 2, 3 once each in order (or one G4)'
+  [PASS] R0539's checker: the same verdict on both (rc 0): original '  [PASS] grammar: r0543-bench-f: DEFAULT, 1 G6, 36 status line(s), 0 latched W1' / synthetic '  [PASS] grammar: r0543-bench-f: DEFAULT, 1 G6, 36 status line(s), 0 latched W1'
+  [PASS] R0542's checker: the same verdict on both (rc 0): original '  [PASS] cores grammar: r0543-bench-f: cores image C, 36 status line(s)' / synthetic '  [PASS] cores grammar: r0543-bench-f: cores image C, 36 status line(s)'
+  [PASS] R0543's checker: the same verdict on both (rc 0): original 'R0543 run_grammar (its load, then the R0542 and R0539 checkers on the body): no failure' / synthetic 'R0543 run_grammar (its load, then the R0542 and R0539 checkers on the body): no failure'
+  [PASS] R0546's checker: the same verdict on both (rc 0): original '  [PASS] FG8' / synthetic '  [PASS] FG8'
+Running R0546 the sitting b rule self-test - every row of D12.4, both readers agreeing, ADR-0084 D12...
+  [PASS] row 10: PASS (all clean, tearing gone, picture and sound as usual, no stutter, no lag), exit 0
+  [PASS] row 10 with lag_noticed: yes -> 'PASS, Q5 REOPENED', exit 5 (C-B2: its own exit code)
+  [PASS] row 3: no statement.txt -> NOT A PASS, exit 7 (C-B2)
+  [PASS] row 2: firmware_same: no -> NOT READ, exit 6 (C-B2), before row 4 (tearing worse) and row 9
+  [PASS] C-B1 row 1: R0543's tier 3 with a perfect statement -> STOP, exit 3 (a tier 3 never reaches PASS)
+  [PASS] row 1: fmis above 0 on an F boot -> STOP (hard)
+  [PASS] row 1: a WARNING on an F boot -> STOP
+  [PASS] row 1: throttled above 0 on an F boot -> STOP (hard, R-FLIP-POWER), not a repeat
+  [PASS] row 1: core 1's wk constant on an F boot -> STOP
+  [PASS] row 1: an F capture that ends before its stop (State of the Art at 200 s of 260) -> a hang, STOP
+  [PASS] row 1: the F banner without flip-cut=on (not the F image) -> STOP (a V-rule)
+  [PASS] row 1: a V7 state difference between F and S -> STOP
+  [PASS] C-B6 row 1: the board Oracle's hash difference (EXIT 1) -> STOP
+  [PASS] INVALID: throttled above 0 on an S boot -> exit 1, the boot repeated
+  [PASS] C-B3: the same S boot's REPEAT invalid again (--repeated S:capricorn) -> STOP, row 1
+  [PASS] C-B3: a DIFFERENT boot's first invalid capture is repeated once (--repeated S:capricorn, the damage on S:wb13) -> INVALID, exit 1
+  [PASS] INVALID: a wrong diskette on an F boot -> exit 1
+  [PASS] C-B6 INVALID: an H boot DAMAGED (a lost byte, EXIT 3) -> exit 1
+  [PASS] row 4: tearing as before on one title (the worst decides), stutter also seen -> STOP
+  [PASS] row 4: tearing worse with picture not as usual -> STOP (row 4 before row 5)
+  [PASS] row 5: picture or sound not as usual, with an instrument failure and stutter -> STOP (row 5 before 6, 9)
+  [PASS] row 5: picture not as usual with an instrument failure and tearing less -> STOP, row 5 (row 5 before row 6: both STOP, the row differs)
+  [PASS] row 1 before row 2: a hard failure (fmis) with firmware_same: no -> STOP, row 1
+  [PASS] row 6: an instrument failure (F2: Delta late 1) with tearing less -> STOP (row 6 before row 7)
+  [PASS] row 6: F6 mix above 0 with tearing less -> STOP
+  [PASS] row 6 (C-B6): the board Oracle FAIL on time (2,999 fields) with tearing less -> STOP
+  [PASS] row 7: tearing less, stutter also seen, tier 2 also -> PARTIAL (row 7 before rows 8, 9)
+  [PASS] C-B1 row 8: R0543's tier 2 (S 98, F 98: the effect short) with tearing gone and stutter -> PARTIAL (row 8 before row 9)
+  [PASS] C-B1 row 8: hage_ms above 2 s after t = 30 (the throttle reading undetermined) -> PARTIAL
+  [PASS] row 8: hage_ms exactly 2,000 is inside the bound -> PASS
+  [PASS] row 8: an instrument failure (F3: fsync 0 until t = 65) with tearing gone -> PARTIAL
+  [PASS] C-B6 row 8: the board Oracle FAIL on time with tearing gone -> PARTIAL (an instrument failure, not row 1)
+  [PASS] row 8: n(H) < 5 on a title (undetermined) -> PARTIAL
+  [PASS] row 8: F1 fstall above 0 with tearing gone -> PARTIAL
+  [PASS] row 8: F1 flip: refused (the grant refused) with tearing gone -> PARTIAL
+  [PASS] row 9: stutter or flashing seen (the finale's flash), everything else clean -> PARTIAL
+  [PASS] row 9 with lag_noticed: yes -> still PARTIAL (lag printed beside, changes nothing outside row 10)
+  [PASS] C-B1 F4 recorded, not judged (A-Q4 (b)): fdrop and frep climbing by 100 a window change no outcome -> PASS
+  [PASS] C-B1: the optional G capture (mix 54) and g_sota_tearing: worse change no outcome -> PASS
+  [PASS] without the H boots (no --oracle) there is no outcome: INVALID, the two boots to make (D12.5: the Oracle boots are not negotiable)
+  [PASS] the grammars on (R0543's two checkers and check_flip_log_grammar.sh), picocom's text and a cut tail on every F capture -> PASS
+  [PASS] the grammars on: a byte lost inside one flip block (fskp=) -> the flip grammar rejects it: INVALID, the boot repeated
+  [PASS] C-B3 statement: firmware_same missing is refused (the session asks him; never maps)
+  [PASS] C-B3 statement: a tearing word outside the keys ('a bit') is refused (the session asks him; never maps)
+  [PASS] C-B3 statement: stutter 'maybe' is refused (the session asks him; never maps)
+  [PASS] machine check: an empty machine diff and declared src/hal files hold
+  [PASS] machine check: a changed src/machine file is refused
+  [PASS] machine check: a src/hal file outside the list is refused
+  [PASS] the ten ordered rows of D12.4 are a list, numbered 1..10 in order
+flip_sitting_rule --selftest: 49 case(s), 0 failed
+Running R0546 mutate_flip_rules.sh - the mutants of the rule readers...
+  [PASS] identity: the unmutated copy passes its --selftest (flip_sitting_rule --selftest: 49 case(s), 0 failed)
+  [PASS] mutant 'rows 2 and 3 reordered' KILLED: [FAIL] the ten ordered rows of D12.4 are a list, numbered 1..10 in order
+  [PASS] mutant 'rows 4 and 5 reordered' KILLED: [FAIL] row 4: tearing worse with picture not as usual -> STOP (row 4 before row 5): row 5 exit 3 (want 4 / 3); canonical: row=5 outcome=STOP exit=3 ti
+  [PASS] mutant 'rows 5 and 6 reordered' KILLED: [FAIL] row 5: picture not as usual with an instrument failure and tearing less -> STOP, row 5 (row 5 before row 6: both STOP, the row differs): row 6 
+  [PASS] mutant 'rows 6 and 7 reordered' KILLED: [FAIL] row 6: an instrument failure (F2: Delta late 1) with tearing less -> STOP (row 6 before row 7): row 7 exit 4 (want 6 / 3); canonical: row=7 out
+  [PASS] mutant 'rows 7 and 8 reordered' KILLED: [FAIL] row 7: tearing less, stutter also seen, tier 2 also -> PARTIAL (row 7 before rows 8, 9): row 8 exit 4 (want 7 / 4); canonical: row=8 outcome=PA
+  [PASS] mutant 'rows 8 and 9 reordered' KILLED: [FAIL] C-B1 row 8: R0543's tier 2 (S 98, F 98: the effect short) with tearing gone and stutter -> PARTIAL (row 8 before row 9): row 9 exit 4 (want 8 /
+  [PASS] mutant 'rows 1 and 2 reordered' KILLED: [FAIL] row 1 before row 2: a hard failure (fmis) with firmware_same: no -> STOP, row 1: row 2 exit 6 (want 1 / 3); canonical: row=2 outcome=NOT_READ e
+  [PASS] mutant 'rows 9 and 10 reordered' KILLED: [FAIL] row 9: stutter or flashing seen (the finale's flash), everything else clean -> PARTIAL: row 10 exit 0 (want 9 / 4); canonical: row=10 outcome=P
+  [PASS] mutant 'tier 3 not hard (C-B1)' KILLED: [FAIL] C-B1 row 1: R0543's tier 3 with a perfect statement -> STOP, exit 3 (a tier 3 never reaches PASS): row 10 exit 0 (want 1 / 3); canonical: row=1
+  [PASS] mutant 'tier 2 not row 8 (C-B1)' KILLED: [FAIL] C-B1 row 8: R0543's tier 2 (S 98, F 98: the effect short) with tearing gone and stutter -> PARTIAL (row 8 before row 9): row 9 exit 4 (want 8 /
+  [PASS] mutant 'hage_ms bound strict at 2,000 (C-B1)' KILLED: [FAIL] row 8: hage_ms exactly 2,000 is inside the bound -> PASS: row 8 exit 4 (want 10 / 0); canonical: row=8 outcome=PARTIAL exit=4 tier=1 undetermin
+  [PASS] mutant 'hage_ms not judged (C-B1)' KILLED: [FAIL] C-B1 row 8: hage_ms above 2 s after t = 30 (the throttle reading undetermined) -> PARTIAL: row 10 exit 0 (want 8 / 4); canonical: row=10 outcom
+  [PASS] mutant 'the Oracle's FAIL made hard (C-B6)' KILLED: [FAIL] row 6 (C-B6): the board Oracle FAIL on time (2,999 fields) with tearing less -> STOP: row 1 exit 3 (want 6 / 3); canonical: row=1 outcome=STOP 
+  [PASS] mutant 'the Oracle's STOP made an instrument failure (C-B6)' KILLED: [FAIL] C-B6 row 1: the board Oracle's hash difference (EXIT 1) -> STOP: row 8 exit 4 (want 1 / 3); canonical: row=8 outcome=PARTIAL exit=4 tier=1 unde
+  [PASS] mutant 'the Oracle's DAMAGED ignored (C-B6)' KILLED: [FAIL] C-B6 INVALID: an H boot DAMAGED (a lost byte, EXIT 3) -> exit 1: row 10 exit 0 (want - / 1); canonical: row=10 outcome=PASS exit=0 tier=1 undet
+  [PASS] mutant 'a repeat invalid again not a STOP (C-B3)' KILLED: [FAIL] C-B3: the same S boot's REPEAT invalid again (--repeated S:capricorn) -> STOP, row 1: row - exit 1 (want 1 / 3); canonical: row=- outcome=INVAL
+  [PASS] mutant 'the repeat bound counted over all boots (C-B3: per arm and title)' KILLED: [FAIL] C-B3: a DIFFERENT boot's first invalid capture is repeated once (--repeated S:capricorn, the damage on S:wb13) -> INVALID, exit 1: row 1 exit 3
+  [PASS] mutant 'throttled on an F boot an invalid boot, not hard' KILLED: [FAIL] row 1: throttled above 0 on an F boot -> STOP (hard, R-FLIP-POWER), not a repeat: row - exit 1 (want 1 / 3); canonical: row=- outcome=INVALID e
+  [PASS] mutant 'lag_noticed ignored at row 10 (C-B2)' KILLED: [FAIL] row 10 with lag_noticed: yes -> 'PASS, Q5 REOPENED', exit 5 (C-B2: its own exit code): row 10 exit 0 (want 10 / 5); canonical: row=10 outcome=P
+  [PASS] mutant 'no statement read as a pass (row 3)' KILLED: [FAIL] row 3: no statement.txt -> NOT A PASS, exit 7 (C-B2): row 10 exit 0 (want 3 / 7); canonical: row=10 outcome=PASS exit=0 tier=1 undetermined=0 i
+  [PASS] mutant 'F3's re-anchor deadline t = 60 moved to t = 65' KILLED: [FAIL] row 8: an instrument failure (F3: fsync 0 until t = 65) with tearing gone -> PARTIAL: row 10 exit 0 (want 8 / 4); canonical: row=10 outcome=PAS
+  [PASS] mutant 'F4 judged (fdrop climbing an instrument failure; A-Q4 is (b))' KILLED: [FAIL] C-B1 F4 recorded, not judged (A-Q4 (b)): fdrop and frep climbing by 100 a window change no outcome -> PASS: row 8 exit 4 (want 10 / 0); canonic
+  [PASS] mutant 'G changes the outcome (its mix an instrument failure; C-B1)' KILLED: [FAIL] C-B1: the optional G capture (mix 54) and g_sota_tearing: worse change no outcome -> PASS: row 8 exit 4 (want 10 / 0); canonical: row=8 outcome
+  [PASS] mutant 'the H boots not required' KILLED: [FAIL] without the H boots (no --oracle) there is no outcome: INVALID, the two boots to make (D12.5: the Oracle boots are not negotiable): row 10 exit
+  [PASS] mutant 'the machine check ignores src/hal files outside the list' KILLED: [FAIL] machine check: a src/hal file outside the list is refused
+  [PASS] mutant 'the worst tearing read as the best' KILLED: [FAIL] row 4: tearing as before on one title (the worst decides), stutter also seen -> STOP: row 9 exit 4 (want 4 / 3); canonical: row=9 outcome=PARTI
+  [PASS] mutant 'fmis an instrument failure, not hard' KILLED: [FAIL] row 1: fmis above 0 on an F boot -> STOP (hard): row 8 exit 4 (want 1 / 3); canonical: row=8 outcome=PARTIAL exit=4 tier=1 undetermined=0 instr
+  [PASS] mutant 'a statement without firmware_same accepted (C-B3)' KILLED: [FAIL] C-B3 statement: firmware_same missing is refused (the session asks him; never maps): crashed: KeyError('firmware_same')
+mutate_flip_rules: 28 mutants, every one killed
+Running R0546 the calibration reading self-test and its mutants - O1, O2, unclassified, the stops, ADR-0084 D10-D11...
+  [PASS] selftest o1_clean: rc 0 (want 0), 'OUTCOME O1'; the committed case matches; the second reader agrees to the digit
+  [PASS] selftest o1_narrow_j: rc 0 (want 0), 'OUTCOME O1'; the committed case matches; the second reader agrees to the digit
+  [PASS] selftest o1_steep: rc 0 (want 0), 'OUTCOME O1'; the committed case matches; the second reader agrees to the digit
+  [PASS] selftest o2_latched: rc 0 (want 0), 'OUTCOME O2'; the committed case matches; the second reader agrees to the digit
+  [PASS] selftest o2_wrap: rc 0 (want 0), 'OUTCOME O2'; the committed case matches; the second reader agrees to the digit
+  [PASS] selftest o1_partly_explained: rc 4 (want 4), 'explained/read=36/41'; the committed case matches; the second reader agrees to the digit
+  [PASS] selftest o1_too_few_read: rc 4 (want 4), 'OUTCOME unclassified'; the committed case matches; the second reader agrees to the digit
+  [PASS] selftest unclassified_blurred_o1: rc 4 (want 4), 'OUTCOME unclassified'; the committed case matches; the second reader agrees to the digit
+  [PASS] selftest s4_second_sitting: rc 3 (want 3), 'stops: S4'; the committed case matches; the second reader agrees to the digit
+  [PASS] selftest s1_four_buffers: rc 3 (want 3), 'stops: S1'; the committed case matches; the second reader agrees to the digit
+  [PASS] selftest s1_echo_refused: rc 3 (want 3), 'stops: S1'; the committed case matches; the second reader agrees to the digit
+  [PASS] selftest s2_anchor_refused: rc 3 (want 3), 'S2'; the committed case matches; the second reader agrees to the digit
+  [PASS] selftest s2_hrt_large: rc 3 (want 3), 'S2'; the committed case matches; the second reader agrees to the digit
+  [PASS] selftest s3_o1_no_budget: rc 3 (want 3), 'S3'; the committed case matches; the second reader agrees to the digit
+  [PASS] selftest invalid_throttled: rc 4 (want 4), 'INVALID (VA2)'; the committed case matches; the second reader agrees to the digit
+  [PASS] selftest invalid_no_table: rc 4 (want 4), 'INVALID (VA1)'; the committed case matches; the second reader agrees to the digit
+  [PASS] selftest invalid_unreadable: rc 4 (want 4), 'VA3'; the committed case matches; the second reader agrees to the digit
+  [PASS] selftest firmware_not_same: rc 4 (want 4), 'INVALID (VA1)'; the committed case matches; the second reader agrees to the digit
+  [PASS] selftest seen_five: rc 0 (want 0), 'N_max = 5'; the committed case matches; the second reader agrees to the digit
+  [PASS] selftest measure: rc 0, the finale and the whole run printed; the committed case matches; the second reader agrees
+flip_cal_reading selftest: every case as declared, both readers agreeing
+  [PASS] identity: the unmutated readers pass their self-test
+  [PASS] killed: python: rho 16 -> 15 (o1_steep: rc 4 (want 0), 'OUTCOME O1' ABSENT; the committed case matches; the second reade)
+  [PASS] killed: python: O1's explained share 90 % -> 80 % (o1_partly_explained: rc 0 (want 4), 'explained/read=36/41'; the committed case matches; th)
+  [PASS] killed: python: O1's coverage clause (read >= 0.9 V) dropped (o1_too_few_read: rc 0 (want 4), 'OUTCOME unclassified' ABSENT; the committed case matches;)
+  [PASS] killed: python: L_max's ceiling -> floor (o2_latched: rc 4 (want 0), 'OUTCOME O2' ABSENT; the committed case matches; the second rea)
+  [PASS] killed: python: J without the round trip's maximum (o1_clean: rc 0 (want 0), 'OUTCOME O1'; the committed case matches; the second reader disag)
+  [PASS] killed: python: O2's phi without - J (o2_latched: rc 0 (want 0), 'OUTCOME O2'; the committed case matches; the second reader dis)
+  [PASS] killed: python: e_fit one standard error, not two (o1_clean: rc 0 (want 0), 'OUTCOME O1'; the committed case matches; the second reader disag)
+  [PASS] killed: python: a B-begins edge at the nominal 2,000 us, not the printed median (o1_clean: rc 0 (want 0), 'OUTCOME O1'; the committed case matches; the second reader disag)
+  [PASS] killed: python: a step readable with one photograph (invalid_unreadable: rc 4 (want 4), 'VA3'; the committed case matches; the second reader di)
+  [PASS] killed: python: S2's bound 12 ms -> 13 ms (s2_hrt_large: rc 0 (want 3), 'S2' ABSENT; the committed case matches; the second reader di)
+  [PASS] killed: python: VA3 16 -> 15 (the printed verdict) (invalid_unreadable: rc 4 (want 4), 'VA3'; the committed case matches; the second reader di)
+  [PASS] killed: python: an unclassified second sitting is not S4 (C-B7) (s4_second_sitting: rc 4 (want 3), 'stops: S4' ABSENT; the committed case matches; the seco)
+  [PASS] killed: perl: rho 16 -> 17 (o1_steep: rc 0 (want 0), 'OUTCOME O1'; the committed case matches; the second reader disag)
+  [PASS] killed: perl: J without the round trip's maximum (o1_clean: rc 0 (want 0), 'OUTCOME O1'; the committed case matches; the second reader disag)
+  [PASS] killed: perl: L_max's ceiling -> floor (o2_latched: rc 0 (want 0), 'OUTCOME O2'; the committed case matches; the second reader dis)
+mutate_flip_cal_reading: 15/15 killed
+Running R0546 the interlace gate mutants under the cut, ADR-0084 D6...
+  [PASS] identity: the check passes on the unmutated text
+  [PASS] mutant 'ks_cut's gate changed' KILLED: [FAIL] R0546: ks_cut spells the gate 0 time(s) and set_field 1 time(s) (want 1 and 1, set_field first; under #ifdef AM_CORES_FLIP_CUT: yes)
+  [PASS] mutant 'ks_cut's set_field after the gate' KILLED: [FAIL] R0546: ks_cut spells the gate 1 time(s) and set_field 1 time(s) (want 1 and 1, set_field first; under #ifdef AM_CORES_FLIP_CUT: yes)
+  [PASS] mutant 'ks_cut outside #ifdef AM_CORES_FLIP_CUT' KILLED: [FAIL] R0546: ks_cut spells the gate 1 time(s) and set_field 1 time(s) (want 1 and 1, set_field first; under #ifdef AM_CORES_FLIP_CUT: no)
+  [PASS] mutant 'gov_present_gated's gate changed' KILLED: [FAIL] main.c spells the gate 0 time(s) outside ks_cut, expected 1
+mutate_interlace_gating_r0546: every mutant killed
+Running R0461 display window - the presented rectangle vs the model own gate, ADR-0058 D7...
+=== R0461 / ADR-0058: the presented rectangle against the model's gate ===
+checks=13 failures=0
+PASS
+Running R0461 window single-spelling check - the four numbers live once, in am_chipset.h...
+=== Checking the PAL display window has ONE spelling (R0461, ADR-0058 D6.8) ===
+  [PASS] the window is spelled once, in include/aminds/am_chipset.h, and every sink names it
+Running R0488 interlace presentation - the woven row mapping, the parities, the guards, the transitions, the gating of option b, ADR-0058 A2...
+R0488 interlace presentation (ADR-0058 A2, option b)
+  [PASS] LACE clear: line 44 doubled to rows 0 and 1
+  [PASS] LACE clear: line 299 doubled to rows 510 and 511
+  [PASS] LACE clear: row 2 untouched
+  [PASS] set_field(lace=1, lof=1): parity 0 (the long field is the odd field, A2.D1)
+  [PASS] LACE, long field: line 44 to row 0
+  [PASS] LACE, long field: row 1 NOT written (nothing is doubled)
+  [PASS] LACE, long field: line 299 to row 510, row 511 untouched
+  [PASS] set_field(lace=1, lof=0): parity 1
+  [PASS] LACE, short field: line 44 to row 1; row 0 keeps the long field's pixels (the weave)
+  [PASS] LACE, short field: line 299 to row 511; row 510 keeps the long field's
+  [PASS] lines 43 and 300 dropped under LACE
+  [PASS] short grant (511 rows): the long field's line 299 -> row 510 still drawn
+  [PASS] short grant (511 rows): the short field's line 299 -> row 511 refused, nothing written past the grant
+  [PASS] short grant, LACE clear: line 299 refused whole (D3's top+1 guard), row 510 untouched
+  [PASS] LACE, short line: 10 columns drawn on row 113, the rest black
+  [PASS] LACE, short line: rows 112 and 114 untouched
+  [PASS] back_parity 1: the woven row lands in the high half
+  [PASS] LACE 0->1: the long field overwrites row 0, row 1 still holds the last progressive field's line (A2.D4)
+  [PASS] the short field completes the pair on row 1
+  [PASS] LACE 1->0: the first progressive field doubles its lines and overwrites both parities (A2.D4)
+  [PASS] A2.D3 (b): flip and toggle every field with LACE clear; under LACE only when the new field is the long one (lof = 1); never on the short (lof = 0)
+  [PASS] am_fb_rpi4_sink binds fb_on_line
+  [PASS] a fresh sink is progressive (lace 0, parity 0) until a governor says otherwise (A2.D2)
+R0488 interlace presentation: 23 checks, 0 failures
+Running R0488 gating single-spelling check - the flip gate is one predicate in main.c and in the test...
+  [PASS] main.c spells the gate 'if (!lace || lof)' exactly once outside ks_cut (gov_present_gated)
+  [PASS] R0546: ks_cut (under #ifdef AM_CORES_FLIP_CUT) spells the same gate once and hands the sink the field once, before the gate
+  [PASS] the host test's truth table uses the same predicate
+  [PASS] the governor hands the sink the field BEFORE the gate (set_field once, in gov_present_gated)
+  [PASS] the flip sits inside gov_present_gated
+  [PASS] the elastic controller runs in gov_present_and_track, outside the gate
+  [PASS] fb_on_line tests the field state once per line
+  [PASS] fb->lace is read/written at exactly three sites (init, set_field, the per-line test)
+  [PASS] fb->field_parity likewise (init, set_field, the row rule)
+check_interlace_gating: PASS
+Running R0550 the presented area - T-GEOM, T-WIDE, T-STD, T-LACE, T-SHORT, T-GRANTW, T-LADDER, T-FLIP5W, T-BOOT against the real driver, three builds, ADR-0058 A3...
+--- build std 
+=== R0550 test_presented_area: the presented rectangle on the host (ADR-0058 A3) ===
+  [PASS] setup: am_fb_rpi4_init through the fake firmware returns 0 (the colour table is filled)
+  [PASS] T-GEOM: margin_for_width(672) = 16, (640) = 0, (704) = 16, (0) = 0
+  [PASS] T-GEOM: margin 16 -> first 242, cols 672, copy range (242, 670): 242 + 670 = 912, the log slot
+  [PASS] T-GEOM: the rectangle is centred on 578
+  [PASS] T-GEOM: margin 0 -> (258, 640), the standard window
+  [PASS] T-GEOM: margin_periods = 99 is clamped to 16
+  [PASS] T-GEOM/T-LADDER: req_width(1) = 672, req_width(0) = 640 (Gate 2 C3)
+  [PASS] T-WIDE: line 44, rows 0 and 1: columns 0..665 hold periods 242..907, columns 666..671 are black in both rows
+  [PASS] T-WIDE: columns 666 and 671 are 0 (the six columns with no machine data, C-PC1)
+  [PASS] T-WIDE: nothing is written in column 672 or beyond (the canary bytes of the rows)
+  [PASS] T-WIDE: rows 2 and 511 are untouched by line 44
+  [PASS] T-WIDE: the stale sentinel of colour[908..911] never appears
+  [PASS] T-WIDE: period 241 appears nowhere
+  [PASS] T-WIDE: line 299 -> rows 510 and 511 only
+  [PASS] T-WIDE: lines 43, 300 and 301 change no row of a 600-row buffer (the vertical rectangle is unchanged, Q2 (a))
+  [PASS] T-STD: margin 0, width 640: periods 258..897 at columns 0..639, exactly today's output, nothing beyond column 639
+  [PASS] T-LACE: parity 0: line 44 goes to the ONE row 0, columns 0..665 from the machine, 666..671 black in that row only; row 1 keeps what it had
+  [PASS] T-LACE: parity 1: line 44 goes to the ONE row 1, columns 0..665 from the machine, 666..671 black in that row only; row 0 keeps what it had
+  [PASS] T-LACE: a short grant (height 511) still refuses the parity-1 row of line 299
+  [PASS] T-SHORT (lace 0): units 700: columns 458..671 black
+  [PASS] T-SHORT (lace 0): units 242: the whole row black
+  [PASS] T-SHORT (lace 0): units 100: the whole row black
+  [PASS] T-SHORT (lace 0): units 912 (NTSC long line, defined not in scope): columns 0..669 from the machine, 670 and 671 black
+  [PASS] T-SHORT (lace 1): units 700: columns 458..671 black
+  [PASS] T-SHORT (lace 1): units 242: the whole row black
+  [PASS] T-SHORT (lace 1): units 100: the whole row black
+  [PASS] T-SHORT (lace 1): units 912 (NTSC long line, defined not in scope): columns 0..669 from the machine, 670 and 671 black
+  [PASS] T-GRANTW: width 660 with margin 16: n capped at 660, no byte beyond column 659 written
+  [PASS] T-GRANTW: width 640 with margin 0 as T-STD
+  [PASS] T-BOOT: the wide form, byte for byte
+  [PASS] T-BOOT: the short-grant form with the wide grant's digits (2438, 4) beside the in-force digits (2560, 5), byte for byte
+  [PASS] T-BOOT: the refusal form, byte for byte
+  [PASS] T-BOOT: margin 0, geom_fallback 0, width 660 prints the narrow form and never the wide one (Gate 2 C2.3)
+  [PASS] T-BOOT: the narrow form carries no wide-form text
+test_presented_area: every case as declared
+--- build flip -DAM_CORES_FLIP
+=== R0550 test_presented_area: the presented rectangle on the host (ADR-0058 A3) ===
+  [PASS] setup: am_fb_rpi4_init through the fake firmware returns 0 (the colour table is filled)
+  [PASS] T-GEOM: margin_for_width(672) = 16, (640) = 0, (704) = 16, (0) = 0
+  [PASS] T-GEOM: margin 16 -> first 242, cols 672, copy range (242, 670): 242 + 670 = 912, the log slot
+  [PASS] T-GEOM: the rectangle is centred on 578
+  [PASS] T-GEOM: margin 0 -> (258, 640), the standard window
+  [PASS] T-GEOM: margin_periods = 99 is clamped to 16
+  [PASS] T-GEOM/T-LADDER: req_width(1) = 672, req_width(0) = 640 (Gate 2 C3)
+  [PASS] T-WIDE: line 44, rows 0 and 1: columns 0..665 hold periods 242..907, columns 666..671 are black in both rows
+  [PASS] T-WIDE: columns 666 and 671 are 0 (the six columns with no machine data, C-PC1)
+  [PASS] T-WIDE: nothing is written in column 672 or beyond (the canary bytes of the rows)
+  [PASS] T-WIDE: rows 2 and 511 are untouched by line 44
+  [PASS] T-WIDE: the stale sentinel of colour[908..911] never appears
+  [PASS] T-WIDE: period 241 appears nowhere
+  [PASS] T-WIDE: line 299 -> rows 510 and 511 only
+  [PASS] T-WIDE: lines 43, 300 and 301 change no row of a 600-row buffer (the vertical rectangle is unchanged, Q2 (a))
+  [PASS] T-STD: margin 0, width 640: periods 258..897 at columns 0..639, exactly today's output, nothing beyond column 639
+  [PASS] T-LACE: parity 0: line 44 goes to the ONE row 0, columns 0..665 from the machine, 666..671 black in that row only; row 1 keeps what it had
+  [PASS] T-LACE: parity 1: line 44 goes to the ONE row 1, columns 0..665 from the machine, 666..671 black in that row only; row 0 keeps what it had
+  [PASS] T-LACE: a short grant (height 511) still refuses the parity-1 row of line 299
+  [PASS] T-SHORT (lace 0): units 700: columns 458..671 black
+  [PASS] T-SHORT (lace 0): units 242: the whole row black
+  [PASS] T-SHORT (lace 0): units 100: the whole row black
+  [PASS] T-SHORT (lace 0): units 912 (NTSC long line, defined not in scope): columns 0..669 from the machine, 670 and 671 black
+  [PASS] T-SHORT (lace 1): units 700: columns 458..671 black
+  [PASS] T-SHORT (lace 1): units 242: the whole row black
+  [PASS] T-SHORT (lace 1): units 100: the whole row black
+  [PASS] T-SHORT (lace 1): units 912 (NTSC long line, defined not in scope): columns 0..669 from the machine, 670 and 671 black
+  [PASS] T-GRANTW: width 660 with margin 16: n capped at 660, no byte beyond column 659 written
+  [PASS] T-GRANTW: width 640 with margin 0 as T-STD
+  [PASS] T-LADDER: (wide, WIDE_ROWS) + REFUSED -> (std, NREQ*H)
+  [PASS] T-LADDER: (wide, WIDE_ROWS) + UNDERGRANT -> (std, NREQ*H)
+  [PASS] T-LADDER: (std, NREQ*H) + REFUSED -> (std, 2*H) [ADR-0084 D3.8 row 1]
+  [PASS] T-LADDER: (std, NREQ*H) + UNDERGRANT -> none [row 2]
+  [PASS] T-LADDER: (std, 2*H) + anything -> none
+  [PASS] T-LADDER: (wide, any other rows) -> none (unreachable)
+  [PASS] T-LADDER: termination: from (wide, 3072 rows) any sequence of events gives at most three requests (max seen 3)
+  [PASS] T-FLIP5W: fc_shown accepts y = k * 512 for k < 5
+  [PASS] T-FLIP5W: y = 5 * 512 gives 0
+  [PASS] T-FLIP5W: start with shown 0 -> D = 1, nbuf 5
+  [PASS] T-FLIP5W: the draw lands in D (buffer 1, offset 1 * 512 rows) and in no other buffer
+  [PASS] T-FLIP5W: buffer 1's row 0 holds columns 0..665 from the machine and 666..671 black at pitch 2688
+  [PASS] T-FLIP5W: the rows-after-marker counter counted the row in D
+  [PASS] T-FLIP5W: the cut closes buffer 1; D moves to 2
+  [PASS] T-FLIP5W: buffer 1 published (its clean covers 512 rows at the new pitch)
+  [PASS] T-BOOT: the wide form, byte for byte
+  [PASS] T-BOOT: the short-grant form with the wide grant's digits (2438, 4) beside the in-force digits (2560, 5), byte for byte
+  [PASS] T-BOOT: the refusal form, byte for byte
+  [PASS] T-BOOT: the tail names the request that was also refused
+  [PASS] T-BOOT: geom_fallback = 2 with fc_rerequest = 1 prints the short form with the second refusal in the tail, never the refusal form (Gate 2 C2.2)
+  [PASS] T-BOOT: margin 0, geom_fallback 0, width 660 prints the narrow form and never the wide one (Gate 2 C2.3)
+  [PASS] T-BOOT: the narrow form carries no wide-form text
+test_presented_area: every case as declared
+--- build flip2560 -DAM_CORES_FLIP
+=== R0550 test_presented_area: the presented rectangle on the host (ADR-0058 A3) ===
+  [PASS] setup: am_fb_rpi4_init through the fake firmware returns 0 (the colour table is filled)
+  [PASS] T-GEOM: margin_for_width(672) = 16, (640) = 0, (704) = 16, (0) = 0
+  [PASS] T-GEOM: margin 16 -> first 242, cols 672, copy range (242, 670): 242 + 670 = 912, the log slot
+  [PASS] T-GEOM: the rectangle is centred on 578
+  [PASS] T-GEOM: margin 0 -> (258, 640), the standard window
+  [PASS] T-GEOM: margin_periods = 99 is clamped to 16
+  [PASS] T-GEOM/T-LADDER: req_width(1) = 672, req_width(0) = 640 (Gate 2 C3)
+  [PASS] T-WIDE: line 44, rows 0 and 1: columns 0..665 hold periods 242..907, columns 666..671 are black in both rows
+  [PASS] T-WIDE: columns 666 and 671 are 0 (the six columns with no machine data, C-PC1)
+  [PASS] T-WIDE: nothing is written in column 672 or beyond (the canary bytes of the rows)
+  [PASS] T-WIDE: rows 2 and 511 are untouched by line 44
+  [PASS] T-WIDE: the stale sentinel of colour[908..911] never appears
+  [PASS] T-WIDE: period 241 appears nowhere
+  [PASS] T-WIDE: line 299 -> rows 510 and 511 only
+  [PASS] T-WIDE: lines 43, 300 and 301 change no row of a 600-row buffer (the vertical rectangle is unchanged, Q2 (a))
+  [PASS] T-STD: margin 0, width 640: periods 258..897 at columns 0..639, exactly today's output, nothing beyond column 639
+  [PASS] T-LACE: parity 0: line 44 goes to the ONE row 0, columns 0..665 from the machine, 666..671 black in that row only; row 1 keeps what it had
+  [PASS] T-LACE: parity 1: line 44 goes to the ONE row 1, columns 0..665 from the machine, 666..671 black in that row only; row 0 keeps what it had
+  [PASS] T-LACE: a short grant (height 511) still refuses the parity-1 row of line 299
+  [PASS] T-SHORT (lace 0): units 700: columns 458..671 black
+  [PASS] T-SHORT (lace 0): units 242: the whole row black
+  [PASS] T-SHORT (lace 0): units 100: the whole row black
+  [PASS] T-SHORT (lace 0): units 912 (NTSC long line, defined not in scope): columns 0..669 from the machine, 670 and 671 black
+  [PASS] T-SHORT (lace 1): units 700: columns 458..671 black
+  [PASS] T-SHORT (lace 1): units 242: the whole row black
+  [PASS] T-SHORT (lace 1): units 100: the whole row black
+  [PASS] T-SHORT (lace 1): units 912 (NTSC long line, defined not in scope): columns 0..669 from the machine, 670 and 671 black
+  [PASS] T-GRANTW: width 660 with margin 16: n capped at 660, no byte beyond column 659 written
+  [PASS] T-GRANTW: width 640 with margin 0 as T-STD
+  [PASS] T-LADDER: (wide, WIDE_ROWS) + REFUSED -> (std, NREQ*H)
+  [PASS] T-LADDER: (wide, WIDE_ROWS) + UNDERGRANT -> (std, NREQ*H)
+  [PASS] T-LADDER: (std, NREQ*H) + REFUSED -> (std, 2*H) [ADR-0084 D3.8 row 1]
+  [PASS] T-LADDER: (std, NREQ*H) + UNDERGRANT -> none [row 2]
+  [PASS] T-LADDER: (std, 2*H) + anything -> none
+  [PASS] T-LADDER: (wide, any other rows) -> none (unreachable)
+  [PASS] T-LADDER: termination: from (wide, 2560 rows) any sequence of events gives at most three requests (max seen 3)
+  [PASS] T-FLIP5W: fc_shown accepts y = k * 512 for k < 5
+  [PASS] T-FLIP5W: y = 5 * 512 gives 0
+  [PASS] T-FLIP5W: start with shown 0 -> D = 1, nbuf 5
+  [PASS] T-FLIP5W: the draw lands in D (buffer 1, offset 1 * 512 rows) and in no other buffer
+  [PASS] T-FLIP5W: buffer 1's row 0 holds columns 0..665 from the machine and 666..671 black at pitch 2688
+  [PASS] T-FLIP5W: the rows-after-marker counter counted the row in D
+  [PASS] T-FLIP5W: the cut closes buffer 1; D moves to 2
+  [PASS] T-FLIP5W: buffer 1 published (its clean covers 512 rows at the new pitch)
+  [PASS] T-BOOT: the wide form, byte for byte
+  [PASS] T-BOOT: the short-grant form with the wide grant's digits (2438, 4) beside the in-force digits (2560, 5), byte for byte
+  [PASS] T-BOOT: the refusal form, byte for byte
+  [PASS] T-BOOT: the tail names the request that was also refused
+  [PASS] T-BOOT: geom_fallback = 2 with fc_rerequest = 1 prints the short form with the second refusal in the tail, never the refusal form (Gate 2 C2.2)
+  [PASS] T-BOOT: margin 0, geom_fallback 0, width 660 prints the narrow form and never the wide one (Gate 2 C2.3)
+  [PASS] T-BOOT: the narrow form carries no wide-form text
+test_presented_area: every case as declared
+run_presented_area_tests: PASS
+Running R0550 the init ladder - the real am_fb_rpi4_init against a fake firmware, I1-I10, three builds, ADR-0058 A3.D5...
+--- build std 
+=== R0550 test_init_ladder: the real init against a fake firmware (ADR-0058 A3.D5) ===
+  [PASS] I1: wide granted whole -> one request (672, 672, 1024), margin 16, width 672, geom_fallback 0, the wide line
+  [PASS] I5: wide granted with width 660 -> margin 0, geom_fallback 0, width 660, the narrow line (C2.3), one request
+  [PASS] I6 (i): a zero width readback after a wide request -> width 672, margin 16
+test_init_ladder: every case as declared
+--- build flip -DAM_CORES_FLIP
+=== R0550 test_init_ladder: the real init against a fake firmware (ADR-0058 A3.D5) ===
+  [PASS] I1: wide granted whole -> one request (672, 672, 3072), margin 16, width 672, geom_fallback 0, the wide line
+  [PASS] I1: five buffers (N = 5)
+  [PASS] I5: wide granted with width 660 -> margin 0, geom_fallback 0, width 660, the narrow line (C2.3), one request
+  [PASS] I6 (i): a zero width readback after a wide request -> width 672, margin 16
+  [PASS] I2: wide short (2438 -> 4) then 640 granted (2560 -> 5): requests (672,672,3072), (640,640,3072); margin 0, width 640, geom_fallback 2, wide digits saved
+  [PASS] I2: the printed line carries 2438 and 4 buffers (the wide grant) and 2560 and 5 (in force), never the other way round (C2.1)
+  [PASS] I2: the boot clear covers the final grant's five buffers (zero) and stops there
+  [PASS] I3: wide refused, 640 granted: requests as I2, geom_fallback 1, the refusal line
+  [PASS] I4: wide short, the 3,072-row 640 request refused, 1,024 granted: three requests, geom_fallback still 2 (C2.2), fc_rerequest 1
+  [PASS] I4: the line is the short form and names the refused 3072-row request
+  [PASS] I6 (ii): wide refused, 640 granted with a zero width readback -> width 640, margin 0 (C3)
+  [PASS] I6 (ii): the sink writes no column beyond 639 of the row (the next row is untouched)
+  [PASS] I7: init twice in one process, the first ending in I2's state: the second starts with the wide request and every geom_* reset (MA21)
+  [PASS] I8: wide short, 640 short too (N = 4): two requests, init returns 0 with fc_nbuf 0 (ADR-0084 D3.8 row 2), geom_fallback 2
+  [PASS] I9: every request refused: exactly three requests (the bound), init returns 2
+  [PASS] I10: a wide grant with a virt_h readback of 0 is treated as short: requests as I2, geom_fallback 2, saved digits 0 and 0
+test_init_ladder: every case as declared
+--- build flip2560 -DAM_CORES_FLIP
+=== R0550 test_init_ladder: the real init against a fake firmware (ADR-0058 A3.D5) ===
+  [PASS] I1: wide granted whole -> one request (672, 672, 2560), margin 16, width 672, geom_fallback 0, the wide line
+  [PASS] I1: five buffers (N = 5)
+  [PASS] I5: wide granted with width 660 -> margin 0, geom_fallback 0, width 660, the narrow line (C2.3), one request
+  [PASS] I6 (i): a zero width readback after a wide request -> width 672, margin 16
+  [PASS] I2: wide short (2438 -> 4) then 640 granted (2560 -> 5): requests (672,672,2560), (640,640,3072); margin 0, width 640, geom_fallback 2, wide digits saved
+  [PASS] I2: the printed line carries 2438 and 4 buffers (the wide grant) and 2560 and 5 (in force), never the other way round (C2.1)
+  [PASS] I2: the boot clear covers the final grant's five buffers (zero) and stops there
+  [PASS] I3: wide refused, 640 granted: requests as I2, geom_fallback 1, the refusal line
+  [PASS] I4: wide short, the 3,072-row 640 request refused, 1,024 granted: three requests, geom_fallback still 2 (C2.2), fc_rerequest 1
+  [PASS] I4: the line is the short form and names the refused 3072-row request
+  [PASS] I6 (ii): wide refused, 640 granted with a zero width readback -> width 640, margin 0 (C3)
+  [PASS] I6 (ii): the sink writes no column beyond 639 of the row (the next row is untouched)
+  [PASS] I7: init twice in one process, the first ending in I2's state: the second starts with the wide request and every geom_* reset (MA21)
+  [PASS] I8: wide short, 640 short too (N = 4): two requests, init returns 0 with fc_nbuf 0 (ADR-0084 D3.8 row 2), geom_fallback 2
+  [PASS] I9: every request refused: exactly three requests (the bound), init returns 2
+  [PASS] I10: a wide grant with a virt_h readback of 0 is treated as short: requests as I2, geom_fallback 2, saved digits 0 and 0
+test_init_ladder: every case as declared
+run_init_tests: PASS
+Running R0550 the replicas - the shipped sink and the two measurement replicas present the same rectangle, byte for byte, ADR-0058 A3.D4...
+extraction: ok (g_rpo_lut, fill_rpo_lut, efficient_on_line, lut_on_line; 135 lines)
+=== R0550 test_replicas: the shipped sink and the two replicas present the same rectangle (ADR-0058 A3.D4) ===
+  [PASS] setup: init through the fake firmware fills the driver's colour table
+  [PASS] margin 16: the lines drew something (the comparison is not vacuous)
+  [PASS] margin 16, width 672: efficient_on_line is byte-equal to the shipped sink
+  [PASS] margin 16, width 672: lut_on_line is byte-equal to the shipped sink
+  [PASS] margin 0: the lines drew something (the comparison is not vacuous)
+  [PASS] margin 0, width 640: efficient_on_line is byte-equal to the shipped sink
+  [PASS] margin 0, width 640: lut_on_line is byte-equal to the shipped sink
+test_replicas: every case as declared
+=== R0550 test_replicas: the shipped sink and the two replicas present the same rectangle (ADR-0058 A3.D4) ===
+  [PASS] setup: init through the fake firmware fills the driver's colour table
+  [PASS] margin 16: the lines drew something (the comparison is not vacuous)
+  [PASS] margin 16, width 672: efficient_on_line is byte-equal to the shipped sink
+  [PASS] margin 16, width 672: lut_on_line is byte-equal to the shipped sink
+  [PASS] margin 0: the lines drew something (the comparison is not vacuous)
+  [PASS] margin 0, width 640: efficient_on_line is byte-equal to the shipped sink
+  [PASS] margin 0, width 640: lut_on_line is byte-equal to the shipped sink
+test_replicas: every case as declared
+run_replica_test: PASS
+Running R0550 the frame hash is taken before the crop - the compared quantity of the board Oracle does not depend on the rectangle...
+=== R0550 test_hash_unchanged: the frame hash is taken before the crop (ADR-0058 A3.6) ===
+         margin 16: [81057c63d3020dff 20]
+         margin  0: [81057c63d3020dff 20]
+  [PASS] T-HASH: the same 20 lines give the same bh_frame_row fold (hash and row count) at margin 16 and at margin 0
+test_hash_unchanged: every case as declared
+run_hash_test: PASS
+Running R0550 the copy range - the log refuses 242 + 672, accepts 242 + 670, and the chains over the window of the sink are equal on the three titles...
+=== R0550 test_copy_range_refusal (T-COPY, the clip) ===
+  [PASS] first 242 + periods 672 = 914 > 912 is REFUSED (the rectangle's end exceeds the slot by 2)
+  [PASS] (242, 670), 242 + 670 = 912, is accepted: the board's range at margin 16
+  [PASS] the log stores 242 and 670
+  [PASS] (258, 640), the fallback's range, is accepted
+test_copy_range_refusal: every case as declared
+sota no window: fields=3000 flips=3000 chain=f05bda6267fd6f53
+sota (242,670) : fields=3000 flips=3000 chain=f05bda6267fd6f53
+  [PASS] sota: the chains over the sink's window are equal
+capri no window: fields=3000 flips=2566 chain=f1491a3c77bc7724
+capri (242,670) : fields=3000 flips=2566 chain=f1491a3c77bc7724
+  [PASS] capri: the chains over the sink's window are equal
+wb no window: fields=3000 flips=3000 chain=412129779fbf37ff
+wb (242,670) : fields=3000 flips=3000 chain=412129779fbf37ff
+  [PASS] wb: the chains over the sink's window are equal
+run_copy_range: PASS
+Running R0550 the boot line on the old grammar checkers, the lines of the real function in a real capture...
+[R0550] presented ... 7 lines from the real function
+baseline (no R0550 line): R0535=1 R0539=0 R0542=0 R0543=0 R0546=0 
+  [PASS] line 1: every checker gives its baseline verdict on the original and the flip twin: [R0550] presented area: 672 x 512 (periods 242..913, lines 44..299; AHRM node006F: the sta...
+  [PASS] line 2: every checker gives its baseline verdict on the original and the flip twin: [R0550] presented area: 640 x 512 (periods 258..897, the standard window only): the firmwa...
+  [PASS] line 3: every checker gives its baseline verdict on the original and the flip twin: [R0550] presented area: 640 x 512 (periods 258..897, the standard window only): the firmwa...
+  [PASS] line 4: every checker gives its baseline verdict on the original and the flip twin: [R0550] presented area: 640 x 512 (periods 258..897, the standard window only): the firmwa...
+  [PASS] line 5: every checker gives its baseline verdict on the original and the flip twin: [R0550] presented area: 640 x 512 (periods 258..897, the standard window only): the 672 x ...
+  [PASS] line 6: every checker gives its baseline verdict on the original and the flip twin: [R0550] presented area: 640 x 512 (periods 258..897, the standard window only): the 672 x ...
+  [PASS] line 7: every checker gives its baseline verdict on the original and the flip twin: [R0550] presented area: 640 x 512 (periods 258..897, the standard window only): the firmwa...
+  [PASS] line 8: every checker gives its baseline verdict on the original and the flip twin: [R0550] presented area: 672 x 512 (periods 242..913) extra=1 more fields here...
+run_grammar_check: PASS
+Running R0550 structure checks P1-P11 and their selftest...
+  [PASS] P1: the six rectangle constants are #defined once each in src/hal/rpi4/am_fb_rpi4.h and the block carries node006F (ok)
+  [PASS] P2: no bare literal 242 672 913 914 666 in src and include (none)
+  [PASS] P3: fb_on_line, efficient_on_line, lut_on_line name am_fb_rpi4_pres_first/_cols and index colour[x + first] only (ok)
+  [PASS] P4: the copy call names am_fb_rpi4_copy_first and am_fb_rpi4_copy_periods
+  [PASS] P5: the boot line literals exist once each, in am_fb_rpi4.c; main.c holds none and calls am_fb_rpi4_geom_print once (ok)
+  [PASS] P6: margin_periods is read only in the three helpers and written only in am_fb_rpi4_init (clear + margin_for_width): other files 0, header 3, driver 2
+  [PASS] P7: the margin is assigned from am_fb_rpi4_margin_for_width(fb->width) exactly once and g_req_wide is not its argument (['uint32_t granted_w', 'fb->width'])
+  [PASS] P8: the UNDERGRANT jump follows the statement that sets fc_nbuf, precedes the boot clear, and geom_wide_virt_h is assigned before it (gotos 2)
+  [PASS] P9: g_req_wide = 1 and g_fc_virt_req = WIDE_ROWS are assigned at the top of init, before fc_request:
+  [PASS] P10: every assignment of geom_fallback outside the top clear (2) is guarded by geom_fallback == 0u
+  [PASS] P11: the zero-readback default for fb->width is am_fb_rpi4_req_width(...), not AM_FB_RPI4_REQ_WIDTH
+check_presented_area: PASS
+  [PASS] P1: the six rectangle constants are #defined once each in src/hal/rpi4/am_fb_rpi4.h and the block carries node006F (ok)
+  [PASS] P2: no bare literal 242 672 913 914 666 in src and include (none)
+  [PASS] P3: fb_on_line, efficient_on_line, lut_on_line name am_fb_rpi4_pres_first/_cols and index colour[x + first] only (ok)
+  [PASS] P4: the copy call names am_fb_rpi4_copy_first and am_fb_rpi4_copy_periods
+  [PASS] P5: the boot line literals exist once each, in am_fb_rpi4.c; main.c holds none and calls am_fb_rpi4_geom_print once (ok)
+  [PASS] P6: margin_periods is read only in the three helpers and written only in am_fb_rpi4_init (clear + margin_for_width): other files 0, header 3, driver 2
+  [PASS] P7: the margin is assigned from am_fb_rpi4_margin_for_width(fb->width) exactly once and g_req_wide is not its argument (['uint32_t granted_w', 'fb->width'])
+  [PASS] P8: the UNDERGRANT jump follows the statement that sets fc_nbuf, precedes the boot clear, and geom_wide_virt_h is assigned before it (gotos 2)
+  [PASS] P9: g_req_wide = 1 and g_fc_virt_req = WIDE_ROWS are assigned at the top of init, before fc_request:
+  [PASS] P10: every assignment of geom_fallback outside the top clear (2) is guarded by geom_fallback == 0u
+  [PASS] P11: the zero-readback default for fb->width is am_fb_rpi4_req_width(...), not AM_FB_RPI4_REQ_WIDTH
+  real tree: all of P1-P11 pass
+  [KILLED] mutant of P1 fails its check
+  [KILLED] mutant of P2 fails its check
+  [KILLED] mutant of P3 fails its check
+  [KILLED] mutant of P4 fails its check
+  [KILLED] mutant of P5 fails its check
+  [KILLED] mutant of P6 fails its check
+  [KILLED] mutant of P7 fails its check
+  [KILLED] mutant of P8 fails its check
+  [KILLED] mutant of P9 fails its check
+  [KILLED] mutant of P10 fails its check
+  [KILLED] mutant of P11 fails its check
+check_presented_area --selftest: PASS
+Running R0550 mutants MA1-MA23 - each must die, M0 must pass...
+=== R0550: the presented area's mutants (specs/presented_area.md 2) ===
+  as required  M0: the unmutated copy passes PA INIT REP HASH PCHK
+  killed   MA1 the margin ignored (258, 640) while the request is 672  [by PA]
+  killed   MA2 margin on the left only (first 242, cols 656)  [by PA]
+  killed   MA3 first = 243  [by PA]
+  killed   MA4 the border in lores, not periods (margin 8)  [by PA]
+  killed   MA5 the black fill removed (columns 666..671 keep 0xAA)  [by PA]
+  killed   MA6 the fill replicates the last published colour (ratification D1 (b), the ratified ALTERNATIVE)  [by PA]
+  killed   MA7 n not capped by units (reads colour[908..911])  [by PA]
+  killed   MA8 the woven body ignores the margin  [by PA]
+  killed   MA9 lut_on_line keeps the standard crop (helper still named)  [by REP]
+  killed   MA10 efficient_on_line fills x < STD_PERIODS  [by REP]
+  killed   MA11 the copy range (242, 672)  [by PA]
+  killed   MA12 request_next: (wide, WIDE_ROWS) + REFUSED goes to (wide, 2*H)  [by PA]
+  killed   MA13 request_next: UNDERGRANT at (std, NREQ*H) retries  [by PA]
+  killed   MA14 margin taken from the request, not the granted width  [by INIT]
+  killed   MA15 a boot line literal edited  [by PA]
+  killed   MA16 a vertical change (LINES + 1)  [by PA]
+  killed   MA17 the zero width readback defaults to REQ_WIDTH (672) after a fallback request  [by INIT]
+  killed   MA18 geom_fallback assigned on every refused leg, overwriting the first cause  [by INIT]
+  killed   MA19 the wide grant's digits not used: the line prints the second pass's  [by PA]
+  killed   MA20 the line selected from geom_fallback alone (a narrow grant prints the wide form)  [by INIT]
+  killed   MA21 g_req_wide / g_fc_virt_req not reset at the top of init  [by INIT]
+  killed   MA22 the UNDERGRANT jump placed before fc_nbuf is set  [by PCHK]
+  killed   MA23 the 1,024-row re-request issued from the wide state (ladder bypass)  [by PA]
+  killed   MA23b a fourth request allowed (the 1,024-row request retried)  [by PA]
+mutants: 24 killed, 0 survived (or M0 failed), 0 script errors, of 25 runs (M0 + MA1-MA23, MA23 in two forms)
+R0550 mutants: ALL KILLED, M0 PASSES
+Running R0463 EMMC2 block device - identification, divider, transactions, error path and wait hook against a fake controller...
+=== R0463 EMMC2 block device (am_sd_rpi4) - host acceptance against a fake controller ===
+1a. an SDHC card is accepted, by the specified sequence
+1b. SDSC (CCS = 0) is refused
+1c. no CMD8 answer is refused
+1d. an ACMD41 busy reply for 1.1 s is refused at 1 s
+1e. a bad CMD8 echo is retried once, then refused
+1f. RCA 0 makes CMD3 repeat
+1g. the controller-side refusals
+1h. a hook that stalls 60 ms inside identification breaks the ACMD41 interval, by name
+2a. each mode picks the smallest divisor giving <= target (against a brute-force oracle)
+2b. identification at 200-400 kHz or refusal, for the same table of base clocks (0 included)
+3a. an error on a command without data: CMD-line reset, named error, no retry
+3b. an error on a data command's command phase: CMD- and DAT-line resets
+3c. an error in the data phase of a read: both resets, named, no retry
+3d. a data timeout without Transfer Complete ends a write, both resets
+3e. Transfer Complete with Data Timeout Error is a completion (A2 §2.2.18 bit 01)
+3f. a failure in the second of four blocks stops the read there
+3g. a command that never completes is a named timeout, not a hang
+3h. a card status with an E bit is refused as card-status (§4.1 step 6)
+3i. the line resets follow the error bits (§4.1 step 7, A2 §3.10.1)
+3j. CMD13 after the last block of a call (§4.3)
+4a. every poll iteration calls the hook: identification with slow events
+4b. once per block
+4c. with a hook installed: the reference run
+4d. with NO hook installed: unset is a no-op, never a skipped poll (I-SD14)
+4e. NULL uninstalls: a hook installed and then removed is not called again
+5a. a block device that is not initialised touches nothing
+5b. write then read three blocks
+5c. the as-found dump is read-only and complete
+5d. every code has one distinct name
+6a. a write of exactly ONE block is still CMD24, with no CMD12 (spec §2.2)
+6b. an 8-block write is ONE counted CMD25 run, and the hook still runs per block
+6c. reads are untouched by CONV-SD9: eight CMD17, no CMD18, no CMD25, no CMD12
+6d. a CMD13 answering a CURRENT_STATE other than tran fails as state-not-tran
+6e. an error at block k of a run: named at block k's LBA, and no further block written
+6f. a count past A2 §2.2.3's 16-bit Block Count is refused as argument
+=== 598 checks, 0 failures ===
+  [PASS] R0463 am_sd_rpi4: all 598 checks
+Running R0463 SHA-256 - FIPS 180-4 against the NIST example values and sha256sum...
+=== R0463 SHA-256 (FIPS 180-4) - host acceptance ===
+1. NIST's published examples, whole and in every chunk size 1-64
+2. the padding boundaries of FIPS 180-4 §5.1.1, against sha256sum
+3. a 901,120-byte buffer, against sha256sum (pinned and live)
+=== 157 checks, 0 failures ===
+  [PASS] R0463 SHA-256: all 157 checks
+Running R0463 storage path - the load, the cycle refusals and guards 1-5 against real FAT images from dosfstools and mtools...
+  make_storage_images.sh: base.img, frag.img, csize8.img and fat16.img built and fsck-clean (mkfs.fat 4.2 (2021-01-31), mcopy (GNU mtools) 4.0.48)
+=== R0463 storage path: the load, the refusals and guards 1-5 ===
+=== 141 checks, 0 failures ===
+  [PASS] R0463 am_storage_rpi4: all 141 checks
+Running R0480 write-through span test suite...
+  make_storage_images.sh: base.img, frag.img, csize8.img and fat16.img built and fsck-clean (mkfs.fat 4.2 (2021-01-31), mcopy (GNU mtools) 4.0.48)
+=== R0480 write-through span ===
+=== 9 checks, 0 failures ===
+  [PASS] R0480 am_storage_writeback_span: all 9 checks
+Running R0482 direct sector write test suite...
+  make_storage_images.sh: base.img, frag.img, csize8.img and fat16.img built and fsck-clean (mkfs.fat 4.2 (2021-01-31), mcopy (GNU mtools) 4.0.48)
+=== R0482 direct sector write ===
+=== 21 checks, 0 failures ===
+  [PASS] R0482 am_storage_write_sectors: all 21 checks
+Running R0466 run coalescing - one CMD25 run per contiguous fragment, the directory write after the data, runs= and the LBA of a deferred failure...
+  make_storage_images.sh: base.img, frag.img, csize8.img and fat16.img built and fsck-clean (mkfs.fat 4.2 (2021-01-31), mcopy (GNU mtools) 4.0.48)
+=== R0466 run coalescing: one CMD25 run per contiguous fragment ===
+D1. a contiguous image, 512-byte clusters
+D2. a FRAGMENTED image
+C. an image with EIGHT-sector clusters (csize > 1)
+D5. a fragmented image: the failure surfaces inside f_write, named `write`
+D7. a contiguous image: the run is flushed at f_sync, and is named `sync`
+D6. with failed_lba NULL, the same refusal names the run's FIRST LBA
+=== 60 checks, 0 failures ===
+  [PASS] R0466 storage runs: all 60 checks
+Running R0463 FatFs vendoring - the pin, ffconf.h with reasons, the kernel-flag build, freestanding memcmp/strchr...
+=== FatFs vendoring (R0463, ADR-0060 S3.2) ===
+  [PASS] third_party/fatfs holds exactly the pinned file set (no ffsystem.c, no diskio.c)
+  [PASS] PIN.sha256 pins exactly the six upstream-or-derived files
+  [PASS] every pinned file matches its sha256
+  [PASS] PIN.sha256's ff.c is the evaluation's recorded ff.c (3c30280ffe2d0fb19a5241d9ed9f20a2c3911c2861652ebf6ad57f74fb369250)
+  [PASS] .gitattributes carries 'third_party/** -text'
+  [PASS] ffconf.h defines exactly upstream's options
+  [PASS] every changed #define (3) and every listed option carries an AMINDS: reason
+  [PASS] ffconf.h holds the pinned values (LFN 1 on the BSS, NORTC, 512-byte sectors, no exFAT/LBA64/lock/re-entrancy)
+  [PASS] ff.c and ffunicode.c compile clean with the kernel's flags (and ff.c with -flto)
+  [PASS] their only external references are the five disk_* functions and memcmp, memcpy, memset, strchr
+  [PASS] freestanding.c defines memcmp, memcpy, memset and strchr, and none calls itself (non-LTO object, host objdump)
+Running R0463 storage confinement - no storage header in src/machine, FatFs only in the Pi 4 image and host HAL tests...
+=== Checking the storage path is confined to the HAL (R0463, ADR-0059 D9) ===
+  [PASS] 39 files under src/machine/ and include/: no storage header, no third_party
+=== Checking CMake references to third_party/fatfs (R0463, ADR-0060 S3.4) ===
+  [PASS] 15 CMake reference(s) to third_party/fatfs, all in the Pi 4 image or on host test_* targets
+Running R0463 FatFs call sites - one file, the listed calls, the allowed open modes...
+=== Checking FatFs call sites (R0463, ADR-0060 S3.4/S3.7, ADR-0059 D4) ===
+  [PASS] the twelve call sites are exactly the ones this check's header lists, with their reasons
+  [PASS] 12 f_* call site(s), all in src/hal/rpi4/am_storage_rpi4.c, all in the listed set, open modes as allowed (42 API names read from ff.h)
+Running R0463 output-line spelling - the R0463 prefix, the five printed lines and the 51 code names, each spelled once...
+=== Checking R0463's output lines have ONE spelling (spec §6, I-SD12) ===
+  [PASS] AM_STORAGE_LINE_PREFIX is "[R0463] ", defined once in am_storage_rpi4.h (I-SD12)
+  [PASS] [R0463] appears exactly once in src/ and include/, in that #define
+  [PASS] spec §6's five line shapes are built from exactly the 20 pinned fragments
+  [PASS] am_storage_error_name spells spec §6's 25 codes, in §6's order
+  [PASS] the storage enum holds exactly 25 codes before AM_STORAGE_ERR_COUNT
+  [PASS] a code outside the set still prints "?" (spec §1.2)
+  [PASS] am_sd_rpi4_error_name spells its 26 codes, in the enum's order, and "?" outside the set
+  [PASS] the block device's enum holds exactly 26 codes before AM_SD_ERR_COUNT
+  [PASS] 100 files swept: every hyphenated code (and sdsc) is spelled once, in its own unit
+  [PASS] spec §6's stage lines are built from exactly the 25 pinned fragments (I-SD18)
+  [PASS] the stage prints the block device's names through one am_sd_rpi4_error_name call
+Running R0395 fixed DMA slot grid check...
+=== Aminds R0395/R0414 - fixed DMA slot grid (Figure 6-9 AS READ) ===
+
+test_no_fixed_channel_ever_takes_a_cpu_cycle
+  [PASS] the fixed grid claims exactly 26 slots per line - 3 refresh + 3 disk + 4 audio + 16 sprite. The figure DRAWS four refresh cells, the fourth at CCK -1 under its own 'adjusted chart' footnote (and node0042 states 'four refresh time slots' in text) - the model names three and discloses the fou
+  [PASS] *** NOT ONE of them falls on a cycle the 68000 is eligible for. This is why the AHRM can say the CPU 'appears to have the memory all of the time', and it is the test that decides finding F-13: Chapter 2's opposite labelling would put every fixed channel exactly where the CPU wants to be
+test_the_regions_match_figure_6_9_as_read
+  [PASS] $01/$03/$05 are refresh - three of the figure's four cells; the fourth sits at CCK -1 (CC-24, disclosed unplaced)
+  [PASS] *** $07/$09/$0B are disk - LEGIBLE in the figure (three cells inside the DISK DMA TIME arrow). H-M8's question - which odd position of $08-$0F is unused - was mooted by the reading: disk is not inside $08-$0F at all. The convention retires (ADR-0030)
+  [PASS] $0D/$0F/$11/$13 are audio - the four cells with channel numbers 0 1 2 3 PRINTED beneath them: the in-order assignment is a transcription now, not an interpretation
+  [PASS] sprite 0 owns ($15,$17) - the pair printed beneath
+  [PASS] sprite 1 owns ($19,$1B) - the pair printed beneath
+  [PASS] sprite 2 owns ($1D,$1F) - the pair printed beneath
+  [PASS] sprite 3 owns ($21,$23) - the pair printed beneath
+  [PASS] sprite 4 owns ($25,$27) - the pair printed beneath
+  [PASS] sprite 5 owns ($29,$2B) - the pair printed beneath
+  [PASS] sprite 6 owns ($2D,$2F) - the pair printed beneath
+  [PASS] sprite 7 owns ($31,$33) - the pair printed beneath
+  [PASS] *** $35/$37 are FREE - the first odd positions owned by nobody (an INFERENCE, labeled: no printed glyph, the SPRITE arrow ends at $34, and the figure's own -2 fetch block covers $34-$37 as bitplane DMA - which also positively excludes them from being CC-24's slot)
+  [PASS] $38 and beyond carry NO fixed claim - conditional bitplane territory, Agnus's, unchanged by the corrective
+test_the_sub_sprite_span_is_exactly_full
+  [PASS] *** the ten odd positions of $01-$13 are ALL claimed - refresh, disk and audio fill the sub-sprite span exactly, with no gap (the old grid's free $0F was an artifact of the wrong anchors)
+test_the_clamp_invariant
+  [PASS] *** THE INVARIANT (ADR-0030): the DDF hardware clamp $18 sits INSIDE the sprite region - refresh, disk, audio AND SPRITE 0 ($15/$17) are structurally beyond any DDF program's reach. This is the model form of the figure's own caption: a wide display can 'wipe out MOST of the sprites' - 7 of 
+test_even_positions_are_never_claimed
+  [PASS] every even position in a whole line is FREE of fixed claims
+test_null_arguments_are_refused
+  [PASS] a NULL class pointer is an invalid argument
+  [PASS] so is a NULL eligibility pointer
+test_the_grid_covers_the_longest_line_either_profile_produces
+  [PASS] *** the grid answers for every CCK of the longest line either machine profile produces - which is a question that could only be asked at all once R0394 made an NTSC machine composable
+
+=== RESULT: ALL CHECKS PASSED ===
+Running R0391 MOVE matrix page-image check...
+R0391 MOVE matrix page-image check: 216 printed cells verified
+PASS - every cell matches the page images
+
+=== Oracles exercised by this run ===
+  [x] the in-house acceptance suites
+  [x] MCL68 - the MicroCoreLabs opcode suite, run as a real 68000 program
+  [ ] SingleStepTests/m68000 - NOT RUN BY THIS TARGET
+      ~138 MB of third-party data, deliberately not committed.
+      It is the oracle that found most of the real defects in
+      R0367-R0393, so a green run here is NOT the whole story.
+      Fetch it with tools/fetch_vectors.sh, then sweep it with
+      tools/vecflat.py piped into build/am68k_vectors.
+[100%] Built target verify

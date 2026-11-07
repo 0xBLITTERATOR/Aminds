@@ -1,0 +1,9 @@
+== R0551 mutants of the delayed load (both trees)
+  [PASS] M0 (the unedited copy, the control): passes in both trees
+  [PASS] M1 (load offset 4, the output delayed 2 periods): KILLED in both trees by the named cases
+         measured, machine:   T-ACROSS-HPOS0 (state); T-DEC-MISS (high edge); T-HSW-DOWN d0; T-HSW-UP d0; T-HSW-UP d5; T-QUIET; T-STALE; T-STALE-EDGE; T-SWEEP general; T-SWEEP two writers
+         measured, Reference: T-ACROSS-HPOS0 (state); T-DEC-MISS (high edge); T-HSW-DOWN d0; T-HSW-UP d0; T-HSW-UP d5; T-QUIET; T-STALE; T-STALE-EDGE; T-SWEEP general; T-SWEEP two writers
+  [PASS] M1b (load offset 0 (at the landing), the output delayed 6): KILLED in both trees by the named cases
+         measured, machine:   T-ACROSS-HPOS0; T-ACROSS-HPOS0 (inc); T-ACROSS-HPOS0 (state); T-CONST d0; T-CONST d15; T-CONST d5; T-DASH; T-DEC-EARLY; T-DEC-LAST; T-DEC-LATE; T-DEC-MISS (high edge); T-DEC-MISS (low edge); T-DROP-TWO; T-EQUIV; T-HIRES-CONST d3; T-HIRES-INC; T-HIRES-MASK d8; T-HSW-DOWN d0; T-HSW-UP d0; T-HSW-UP d5; T-INC-AFTER; T-INC-BEFORE; T-INC-WINDOW; T-LOST; T-MIDWORD; T-NOLOAD; T-ODDEVEN; T-OVERFLOW; T-QUEUE-FOUR; T-QUIET; T-REMOVE; T-STALE; T-STALE-EDGE; T-SWEEP general; T-SWEEP two writers
+         measured, Reference: T-ACROSS-HPOS0; T-ACROSS-HPOS0 (inc); T-ACROSS-HPOS0 (state); T-CONST d0; T-CONST d15; T-CONST d5; T-DASH; T-DEC-EARLY; T-DEC-LAST; T-DEC-LATE; T-DEC-MISS (high edge); T-DEC-MISS (low edge); T-DROP-TWO; T-EQUIV; T-HIRES-CONST d3; T-HIRES-INC; T-HIRES-MASK d8; T-HSW-DOWN d0; T-HSW-UP d0; T-HSW-UP d5; T-INC-AFTER; T-INC-BEFORE; T-INC-WINDOW; T-LOST; T-MIDWORD; T-NOLOAD; T-ODDEVEN; T-OVERFLOW; T-QUEUE-FOUR; T-QUIET; T-REMOVE; T-STALE; T-STALE-EDGE; T-SWEEP general; T-SWEEP two writers
+/home/francesco/aminds-build/r0551-gate3/tmp/tmp.mrvISbmk8z/M2/tree/src/machine/am_denise.c: In function ‘den_shift_cck’:

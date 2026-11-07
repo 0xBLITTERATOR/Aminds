@@ -320,13 +320,20 @@ else
 fi
 
 # --- (16) shift-register writers ----------------------------------------
-w1=$(sites "$engine_den" 'den->(den_sr|den_sr_left)(\[[^]]*\])?[[:space:]]*(=|-=|<<=)[^=]')
-w2=$(sites "$(printf '%s\n' "$den_live" | sed '/^void am_denise_reset/,/^}/d')" 'den->(den_out|den_hist)(\[[^]]*\])?[[:space:]]*(=|\|=|<<=)[^=]')
-w1l=$(sites "$(printf '%s\n' "$den_live" | sed '/^void am_denise_reset/,/^}/d')" 'den->(den_sr|den_sr_left)(\[[^]]*\])?[[:space:]]*(=|-=|<<=)[^=]')
-if [ "$w1l" = "den_load_words den_shift_cck " ] && [ "$w2" = "den_shift_cck " ]; then
-    pass "(16) outside reset and the self-test oracle, den_sr and den_sr_left are written only by den_load_words and den_shift_cck, den_out and den_hist only by den_shift_cck (ADR-0053 D5 as amended by ADR-0054 D3)"
+# R0551 (ADR-0037 Amendment A1, RATIFIED 2026-11-02; D7-A1; amended where it lives because a ratified rule changed the writers): the
+# trigger now QUEUES a pending word and the serializers load inside the step, so den_sr and den_sr_left are written only by den_shift_cck
+# (den_sr_left as the larger of the two parities' counts, Gate 3's option 1); den_hist is gone from the machine; the new pending-load state
+# den_dl is written through a local alias (am_den_dl_t *dl = &den->den_dl), so its writers are the functions that take its address or
+# assign it - den_load_words (the append) and den_shift_cck (the loads, the ages, the removals). Was: den_sr/den_sr_left by den_load_words
+# and den_shift_cck, den_out and den_hist by den_shift_cck.
+outside_reset=$(printf '%s\n' "$den_live" | sed '/^void am_denise_reset/,/^}/d')
+w2=$(sites "$outside_reset" 'den->den_out[[:space:]]*(=|\|=|<<=)[^=]')
+w1l=$(sites "$outside_reset" 'den->(den_sr|den_sr_left)(\[[^]]*\])?[[:space:]]*(=|-=|<<=)[^=]')
+w3=$(sites "$outside_reset" '&den->den_dl([^.[a-zA-Z_]|$)|den->den_dl(\.[a-z_]+)?(\[[^]]*\])*[[:space:]]*(=|\+=|-=|&=|\|=)[^=]')
+if [ "$w1l" = "den_shift_cck " ] && [ "$w2" = "den_shift_cck " ] && [ "$w3" = "den_load_words den_shift_cck " ]; then
+    pass "(16) outside reset and the self-test oracle, den_sr, den_sr_left and den_out are written only by den_shift_cck, and the pending-load state den_dl only by den_load_words (the append) and den_shift_cck (ADR-0053 D5 as amended by ADR-0054 D3 and ADR-0037 A1)"
 else
-    fail "(16) den_sr/den_sr_left writers [$w1l] (want den_load_words den_shift_cck); den_out/den_hist writers [$w2] (want den_shift_cck)"
+    fail "(16) den_sr/den_sr_left writers [$w1l] (want den_shift_cck); den_out writers [$w2] (want den_shift_cck); den_dl writers [$w3] (want den_load_words den_shift_cck)"
 fi
 
 # --- (17) no flush, no append; the quiet run's guard; the sync is gone ----

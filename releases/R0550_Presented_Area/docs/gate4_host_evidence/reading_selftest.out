@@ -1,0 +1,71 @@
+  [PASS] all clean, every key as designed -> PASS row 8
+  [PASS] lag_noticed: yes beside it -> PASS, REOPENED row 8
+  [PASS] right_strip: none is as designed -> PASS row 8
+  [PASS] the statement's note is free text -> PASS row 8
+  [PASS] a capture ending in a cut tail still reads -> PASS row 8
+  [PASS] row 1: a FATAL line on P2 -> STOP row 1
+  [PASS] row 1: a WARNING line on the control P5 -> STOP row 1
+  [PASS] row 1: throttled on P1 -> STOP row 1
+  [PASS] row 1: throttled on P4 is not row 1 (P1-P3 only) -> PASS row 8
+  [PASS] row 1: flip: refused on P3 -> STOP row 1
+  [PASS] row 1: flip: torn on P2 -> STOP row 1
+  [PASS] row 1: fstall on the last line of P1 -> STOP row 1
+  [PASS] row 1: fmis on the last line of P2 -> STOP row 1
+  [PASS] row 1: mix on the last line of P3 -> STOP row 1
+  [PASS] row 1: ratio 99 after t=30 on P1 -> STOP row 1
+  [PASS] row 1: ratio 99 at t=30 itself is not after t=30 -> PASS row 8
+  [PASS] row 1: ratio 99 at t=35 is after t=30 -> STOP row 1
+  [PASS] row 1: ratio 99 on the control P5 is not row 1 -> PASS row 8
+  [PASS] row 1: a repeated boot invalid again -> STOP row 1
+  [PASS] row 2: the boot line says the standard window only -> NOT WIDENED row 2
+  [PASS] row 2: the words 'standard window only' alone decide, whatever the width -> NOT WIDENED row 2
+  [PASS] row 2: n other than 5 on the first status line -> NOT WIDENED row 2
+  [PASS] row 2: the fallback on P4 too -> NOT WIDENED row 2
+  [PASS] row 2 comes before row 3 (no statement) -> NOT WIDENED row 2
+  [PASS] row 2 comes after row 1 -> STOP row 1
+  [PASS] row 3: no statement -> NOT A PASS row 3
+  [PASS] row 3: a key missing -> NOT A PASS row 3
+  [PASS] row 4: tearing less on one of three -> STOP row 4
+  [PASS] row 4: tearing as-before on sota -> STOP row 4
+  [PASS] row 4: worse -> STOP row 4
+  [PASS] row 5: picture_sound_usual: no -> STOP row 5
+  [PASS] row 5: stutter_or_flashing_seen: yes -> STOP row 5
+  [PASS] row 5: firmware_same: no -> STOP row 5
+  [PASS] row 4 before row 5 -> STOP row 4
+  [PASS] row 6: control clean, P4 loses, P4 is the R0550-alone image -> STOP row 6
+  [PASS] row 6: the same on the integrated image (name differs): this image -> STOP row 6
+  [PASS] row 6: the loss pre-exists (P5 > 0, P4 <= P5 on all) is not deciding -> PASS row 8
+  [PASS] row 6: P5 > 0 and P4 above it on some counter: PARTIAL -> PARTIAL row 6
+  [PASS] row 6: equal loss on both is pre-existing, not PARTIAL -> PASS row 8
+  [PASS] row 5 comes before row 6 -> STOP row 5
+  [PASS] text before the banner and after the last newline (a terminal program's header and trailer) is not read -> PASS row 8
+  [PASS] row 6: both clean is non-deciding -> PASS row 8
+  [PASS] row 6: in_refused alone counts -> STOP row 6
+  [PASS] row 6 comes before row 7 -> STOP row 6
+  [PASS] row 7: capricorn_p_whole: no -> PARTIAL row 7
+  [PASS] row 7: wb13_centred: no -> PARTIAL row 7
+  [PASS] row 7: sota_more_border: no -> PARTIAL row 7
+  [PASS] row 7: right_strip: obvious -> PARTIAL row 7
+  [PASS] invalid: P3 missing -> INVALID
+  [PASS] invalid: P2 ends early -> INVALID
+  [PASS] invalid: P1 wrong diskette -> INVALID
+  [PASS] invalid: P1 wrong image name -> INVALID
+  [PASS] invalid: P5 is not the control image -> INVALID
+  [PASS] invalid: no boot line on P2 -> INVALID
+  [PASS] invalid: a research token -> INVALID
+  [PASS] invalid: flip-core/flip-cut missing in the banner of P1 -> INVALID
+  [PASS] invalid: a status line missing kbd_packets -> INVALID
+  [PASS] invalid: a status line missing throttled on P2 -> INVALID
+  [PASS] invalid: keyboard not present on P4 -> INVALID
+  [PASS] invalid: no keyboard traffic on P5 (packets never rise) -> INVALID
+  [PASS] invalid: P4 traffic in 5 windows -> INVALID
+  [PASS] invalid: P4 traffic in 7 windows (the floor is 8) -> INVALID
+  [PASS] valid: P4 traffic in exactly 8 windows -> PASS row 8
+  [PASS] valid: P5 traffic in exactly 8 windows -> PASS row 8
+  [PASS] invalid is read before the statement -> INVALID
+  [PASS] usage: tearing in prose is refused, never mapped -> USAGE
+  [PASS] usage: a yes/no key given other words -> USAGE
+  [PASS] usage: a line that is not key: value -> USAGE
+  [PASS] structure: the rows are in the order 1..8 ([1, 2, 3, 4, 5, 6, 7, 8])
+  [PASS] fixture: check_flip_log_grammar.sh accepts the synthetic P1 capture
+presented_area_reading --selftest: 70 PASS, 0 FAIL

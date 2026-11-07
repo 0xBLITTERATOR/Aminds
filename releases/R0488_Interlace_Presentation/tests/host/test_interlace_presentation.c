@@ -1,4 +1,5 @@
 /*
+ * [R0550 (ADR-0058 A3): this test's hand-built struct has margin_periods = 0, the standard window (640 wide); the row rule it pins is unchanged by A3.D9.]
  * test_interlace_presentation.c - R0488, ADR-0058 Amendment A2 (RATIFIED
  * 2026-09-23, option (b)), A2.D5 clause (i): the CTest-registered host check
  * of the sink's row mapping under both LACE states and both parities, the

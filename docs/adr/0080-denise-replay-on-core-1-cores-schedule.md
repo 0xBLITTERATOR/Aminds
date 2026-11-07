@@ -10,6 +10,8 @@ Ratified by Francesco on **2026-10-11** with the words **"A-Q2: (a); A-Q1: sì a
 - **Next: R0541's Gate 3 on Opus** (`gate-new-mechanism-implementation`), on branch `r0541-gate3`, whose first commit is the delete-only E-LPROF step (byte-identical default images, `cmp`); then Gate 4 (host evidence) and Gate 5. Gate 2 is DONE (two blind attempts: FAIL on B1, then PASS WITH CONDITIONS).
 
 
+> **Annotation, 2026-11-02 (ADR-0037 Amendment A1, R0551, RATIFIED 2026-11-02; in place).** D3.1/D3.3's private image: `den_hist[6]` (48 bytes at offset 152) is replaced in place by the 48-byte pending-load state `den_dl` (layout (a), ADR-0037 D7-A1). It stays in core 1's private image before cell D; no cell, size or offset moves (OFF `sizeof(am_denise_t)` 15,744, ON 1,892,992, measured at R0551's Gate 3).
+
 ## Revision log
 
 | rev | date | by | what |

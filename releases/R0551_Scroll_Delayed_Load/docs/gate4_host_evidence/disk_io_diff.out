@@ -1,0 +1,13 @@
+  make_storage_images.sh: base.img, frag.img, csize8.img and fat16.img built and fsck-clean (mkfs.fat 4.2 (2021-01-31), mcopy (GNU mtools) 4.0.48)
+  make_disk_io_images.sh: dio_base.img and dio_frag.img built (SYNTH1.ADF, DISKB.ADF, DISKC.ADF; DISKB and DISKC fragmented in dio_frag.img)
+=== R0525 T-DIFF and T-DIFF-C: HEAD's disk code against am_disk_io, over the real storage unit and real FAT images ===
+  [PASS] T-DIFF-C: the revert corner and the retry-trigger corner, the two sides equal and HEAD's own results as expected
+  T-DIFF: seeds 1..400 in 4 shards, 2284688 boundaries compared
+  coverage: boundaries=2287513 commits=148481 card_fail_writes=517655 dev_ok_writes=686274 retry_wrote=1251 refused_swap=8991 load_failed=8967 insert_refused=7929 eject_refused=5463 swap_unpub_edits=20484 swaps_done=38454 edit_restore=39191 revert=10568 revert_after_fail=5807 gen_nonet_pending=8147 partial=618 frag_split=9649 stop_pending=210 kbrst=12024
+  [PASS] T-DIFF: every coverage counter is non-zero
+  [PASS] R0525 T-DIFF: no divergence, nothing excluded, nothing fed
+
+real	4m21,279s
+user	15m9,414s
+sys	0m59,688s
+exit 0
