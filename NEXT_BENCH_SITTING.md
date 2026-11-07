@@ -1,4 +1,14 @@
-# Cosa serve da Francesco — 2026-11-07: la seduta K di R0552 (Spooky Town, quale core arriva tardi)
+# Cosa serve da Francesco — 2026-11-07: nessuna seduta in attesa
+
+**K1 è fatto e letto** (le tue parole: «fatto k1»). Su *Spooky Town* arriva tardi core 1 (Denise), fino al 114 % di una riga; core 0 no, al massimo all'87,5 %. Il dettaglio è in `releases/R0552_SIMD_Paths_Gate0/docs/gate0_research.md` §6.
+
+- **K2 non serve:** il risultato è netto. Il kernel K resta nella cartella di consegna finché non rispondi.
+- **Mi servono le tue risposte** alle domande di R0545 aggiornate: `releases/R0552_SIMD_Paths_Gate0/docs/q_domande_it.md`.
+- **L'immagine di serie non cambia:** `kernel8-r0551-shipped.img`.
+
+*Le sezioni qui sotto sono la storia delle sedute passate: i percorsi che nominano non esistono più.*
+
+## (storia) Cosa serve da Francesco — 2026-11-07: la seduta K di R0552 (Spooky Town, quale core arriva tardi)
 
 **Una seduta di misura per il Gate 0 di R0552** (*SIMD Paths*). Il foglio completo è `releases/R0552_SIMD_Paths_Gate0/tests/target/run_sheet_k_it.md`.
 

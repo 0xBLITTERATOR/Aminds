@@ -107,20 +107,54 @@ These come from `SIMD_PATHS_MILESTONE_STATE.md`, "Gate 0 — to do".
   - The K image has the flip core off, so presentation is inline on core 0. `O_P` therefore includes presentation's 3.9-4.3 k cycles (ADR-0083), which the shipped image moves to core 2.
   - Per-line variation (the merge's one line of slack) is visible only in `tmed`, `tp95` and `tmax` and in the `[CH]` histogram at t = 200, not per line.
 
-## 6. The reading (to be filled after the sitting)
+## 6. The reading (K1, 2026-11-07)
 
-*Pending.*
+**The capture.** `tests/target/sitting_k/k1-k-spooky.log`, sha256 `75dee57fbd05ffb98d5513817e2fdb2ec728b79d858210850ca1900e6b4dad0d`, Francesco's K1 (his words: "fatto k1"). The rule's output is `tests/target/sitting_k/rule_k1.out`.
+
+- **The image.** The banner reads `spooky-k [... smp-cores=on cores-k=on disk=spooky_town_fixed.adf]`.
+- **The grammar.** PASS; `FATAL` 0, `WARNING` 0; the last status line is at t = 460, past the demo's end (t ≈ 365).
+- **Validity.** 90 windows are valid; t = 5 and t = 10 are not (the machine was not late for the whole window). 71 valid windows lie inside the demo (t ≤ 365).
+- **K2** was not run when this was written.
+
+**The figures, inside the demo (71 valid windows, t = 15 to 365).**
+
+| | count or maximum | where |
+|---|---|---|
+| windows with `T_P > B` (the shipped schedule is late) | 43 of 71 | the slow stretches: t = 30-60, 65-95, 115-125, 140-150, 170-195, 225-240, 300-365 |
+| windows with `O_P > B` (core 0's own work over a line) | **0 of 71** | — |
+| the largest `O_P` | 84,419 cycles, 87.5 % of B | t = 40 |
+| windows with `D_1 > B` (Denise's work over a line) | **30 of 71** | — |
+| the largest `D_1` | 110,004 cycles, 114.1 % of B | t = 80 |
+| the largest `T_P` | 112,970 cycles, 117.1 % of B | t = 90 |
+| windows with `T_P > B` but `D_1 <= B` | 13 | t = 45-60, 115, 140, 190-195, 225-240, 300; there `D_1` is 86-99 % of B |
+
+**What it answers (RQ1).** Recorded, not judged.
+
+- **On *Spooky Town*, core 1 is late, not core 0.**
+  - Core 0's own work never exceeds a line (at most 87.5 % of B).
+  - Denise's busy cycles exceed a line in 30 windows, by up to 14.1 %.
+  - The excess of `T_P` over `O_P` is core 0's waits on core 1: up to 36 % of `T_P` in the demo.
+- **The 13 windows where `D_1 <= B` and `T_P > B`** [inferred]: there `D_1` is at 86-99 % of B on average. Core 0 still waits, because the merge allows about one line of slack (ADR-0080 D8.3) and some lines are heavier than the average. So Denise needs margin under B, not only an average under it.
+- **For the paths (§3)** [inferred]:
+  - SIMD on Denise's planar-to-pixel and palette is the path that acts on what is late.
+  - SIMD on Paula and R0545's candidates lower `O_P`, which is not what is late on this title.
+  - At the peak, `D_1` must drop by at least 12.3 % (110,004 to 96,450) to fit a line on average, and by more for the per-line margin. How much a NEON planar-to-pixel saves is not measured; that is Gate 1's and its pilot's.
+- **For context.** On *Capricorn One*'s heavy phase (R0542 sitting (c), t = 185) `D_1` was 47,176. On *Spooky Town* it reaches 110,004, more than twice that. Why Denise's replay costs more on this title (planes, HAM, Copper writes per line) is not read here.
+- **After the demo's end** (t = 375 onwards, the final frame): `T_P` is about 89,900, under B. `O_P` falls to about 46,000; `D_1` stays at about 87,100.
+
+**Its limits** (§5): the flip core is off in the K image, so `O_P` includes presentation's 3.9-4.3 k cycles. In the shipped image that work is on core 2, which only lowers core 0's share further.
 
 ## 7. R0545's questions, brought up to date (RQ4)
 
 The questions are those of `docs/research/r0545_bus_cia/q_domande.md` (2026-10-14). What has changed since:
 
 - **Q7** (where to keep the record) is **answered by events**: the record was committed (`68e83619`).
-- **Q3** ("worth it now, or parked?") was framed as margin only: "il regolatore tiene comunque tutto a 100". *Spooky Town* now shows that core 0's own work is below real time in two stretches. The value is therefore no longer only margin, and the question is re-put with that fact.
+- **Q3** ("worth it now, or parked?") was framed as margin only: "il regolatore tiene comunque tutto a 100". S2's inference (findings.md, F2 read further) suggested that on *Spooky Town* core 0's own work was at or below real time in two stretches. **K1 does not bear that out** (§6): `O_P` is at most 87.5 % of B, with presentation still inline. So on the title that misses real time, R0545's candidates act on the side that is not late, and Q3 is again a question about margin.
+  - The gap between the two readings is noted, not explained. S2's H image also carries the board hash on core 0, and `ratio / (1 - wait share)` was stated as an upper bound; the hash's cost is not read here [inferred: it is the likely difference].
 - **Q2** (no separate profiling sitting) is partly served by this K sitting, which gives the board baseline for core 0 on the title that needs it.
 - **Q1, Q4, Q5 and Q6** stand as written.
 
-They go to Francesco in R0552's question page (`docs/q_domande.md`), after the K reading, so that Q3 and Q4 can be answered with the board numbers.
+They go to Francesco in R0552's question page (`docs/q_domande_it.md`), written after the K reading so that Q3 and Q4 carry the board numbers.
 
 ## 8. R-BPU7's source investigation (RQ5)
 

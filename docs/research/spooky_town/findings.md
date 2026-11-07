@@ -62,6 +62,8 @@ Capture hashes are in `captures.sha256`. His words are recorded verbatim in `log
   - In the forest (t = 30-45) and on the credits (t = 300-345), core 0's own work, the bus process, is itself at or just below real time. A faster bus process (R0545's subject) is needed there too, or a deeper merge slack, which is an ADR-0080 question, not a tuning.
   - Neither path alone is shown to be enough with margin.
 
+- **Superseded in part by R0552's K1 (2026-11-07).** The K image read the two cores directly on this title (`releases/R0552_SIMD_Paths_Gate0/docs/gate0_research.md` §6). Core 0's own work is at most 87.5 % of a line, so the inference above that it is at or below real time in the forest and on the credits does not hold. Core 1 (Denise) is the late side: up to 114 % of a line.
+
 **F3: black areas that flicker on the credits' background (cause not known, shared with the Reference).**
 
 - **What was seen.** On the host the credits (t ≈ 300-350, `bplcon0=$4200`, 4 planes, not BPU = 7) show irregular vertical black strips on the chequered background, differing from frame to frame. He saw "aree in nero con flicker" there on S2's screen.
