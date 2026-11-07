@@ -45,6 +45,23 @@ Capture hashes are in `captures.sha256`. His words are recorded verbatim in `log
 - **The sound.** In the slow stretches the audio ring falls to `fill_min` ≈ 210-250, against about 2,200 when in time, and `aw: late` counts about 250 per 5 s window: every field. This is what he heard: "la musica rallentava e accelerava, crepitii fastidiosissimi".
 - **Where it stands.** The three acceptance titles never showed it, and the tripwire and the speedup reading were taken on them. This is the work the Roadmap gives to the next milestone, **SIMD Paths** (Denise's planar-to-pixel and palette, Paula's mix and filter). Which components dominate in these scenes has not been profiled.
 
+**F2, read further (added 2026-11-07, after his question "SIMD Paths potrebbe risolvere il problema di prestazioni?"): which core is late.** No new board run was needed. S2's image is an H image, and every H status line ends with the `cores:` block (`board_cores.c`, ADR-0081 D7.1-D7.2). That block holds core 0's cumulative waits on core 1: `fq` (full queue), `merge` (at each step's end, core 0 waits until Denise has replayed through `S + k - 2`, ADR-0080 D8.3: roughly one line of slack) and `wrap`. Each has a count and its time in CNTPCT ticks at 54 MHz. `core_waits.py` takes the per-window differences, and `s2_core_waits.out` is its output on `logs/spooky_h.log`. That file is the final capture, sha256 `d76a1e2b…`; the hash in `captures.sha256` was taken while the capture was still being written.
+
+- **The waits are merge waits, and they are large in the slow stretches.** `fq` = 0 throughout. In the slow windows core 0 waits on core 1 for **10-20 % of wall time**: t = 70-95, 18-20 %; t = 300-345, 11 %; t = 30-55, 5-10 %. About 50,000-67,000 merge waits per 5 s window means a wait at the end of most lines. On the acceptance titles' H captures the same reading is 0 % (*Capricorn One*, `r0551_r4_h_capricorn.log`) and 1.4-2.9 % (*Workbench 1.3*, `r0551_r5_h_wb13.log`).
+- **What is left when the waits are taken out.** `ratio / (1 - wait share)` [computed] estimates what core 0 alone would produce. Its own work is on the line in some stretches and below it in others:
+  - t = 70-95 and 170-200 → 99-106;
+  - t = 225-245 → about 100;
+  - t = 30-45 → 91-97;
+  - t = 300-345 → 98.
+- **The bounds of this reading.**
+  - The H image is not the shipped image: core 0 also takes the board hash and the presentation (no flip core, ADR-0084 D15.3). S1 (shipped, F) read about 3 points higher in the same stretches (90 against 87 at t = 300-345), so core 0's own share is a little smaller in the shipped image [inferred].
+  - Turning wait time into progress one for one is an upper bound.
+  - Denise's own replay time is not read directly here; the K image's PMU pair on core 1 would read it.
+- **What it says about the paths.**
+  - A faster Denise on core 1 (SIMD Paths' planar-to-pixel and palette) would recover most of the 10-20 % in the stretches where core 1 is the late side.
+  - In the forest (t = 30-45) and on the credits (t = 300-345), core 0's own work, the bus process, is itself at or just below real time. A faster bus process (R0545's subject) is needed there too, or a deeper merge slack, which is an ADR-0080 question, not a tuning.
+  - Neither path alone is shown to be enough with margin.
+
 **F3: black areas that flicker on the credits' background (cause not known, shared with the Reference).**
 
 - **What was seen.** On the host the credits (t ≈ 300-350, `bplcon0=$4200`, 4 planes, not BPU = 7) show irregular vertical black strips on the chequered background, differing from frame to frame. He saw "aree in nero con flicker" there on S2's screen.
