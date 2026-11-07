@@ -124,7 +124,13 @@ They go to Francesco in R0552's question page (`docs/q_domande.md`), after the K
 
 ## 8. R-BPU7's source investigation (RQ5)
 
-A research record of its own, `docs/research/spooky_town/bpu7_sources.md`. It is investigated against the Authorized Ground Truth (the HRM, local copy `/home/francesco/ahrm_adcd21`) first; WinUAE and vAmiga are hypothesis-grade, pinned. *In progress.* No change follows from it without his decision (the row is in the Reference's residual register).
+A research record of its own, `docs/research/spooky_town/bpu7_sources.md`. It is investigated against the Authorized Ground Truth (the HRM, local copy `/home/francesco/ahrm_adcd21`) first; WinUAE and vAmiga are hypothesis-grade, pinned. **Written 2026-11-07** (by the `gate-deep-investigation` agent on Fable 5.1; read by this session before commit). In short:
+
+- **The Authorized Ground Truth is silent** on BPU = 7 (node0068 "Value not used", node0092 "not used", node0022 "000-110"). That is exactly what CC-14 and C-DN3 recorded.
+- **The hypothesis-grade sources agree on lores.** These are WinUAE `3ce96be0`, vAmiga `f51a6bf9`, the vAmigaTS hardware photograph `invplanes1_A500_ECS.JPG` at `bdbc3798`, and two community write-ups. Agnus fetches 4 planes; Denise treats the value as 6 planes; planes 5 and 6 show the last BPL5DAT and BPL6DAT values written. In hires nothing is fetched or shown, as today.
+- **With HOMOD = 1, HAM6 is active** ("HAM7"). This rests on the emulators and on inference; no hardware photograph tests it.
+- **The one hardware result** is an ECS-Agnus A500, of unstated Denise, in the EHB case. OCS against ECS is unknown.
+- **Nothing changes without his decision.** Whether this meets CC-14 and C-DN3's "hardware result" trigger is his decision (the record's §6.1). The row is in the Reference's residual register.
 
 ## 9. The register rows (RQ6)
 
