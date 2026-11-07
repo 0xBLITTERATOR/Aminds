@@ -77,9 +77,13 @@ LOSS = ("uart_rx_overruns", "kbd_seq_gaps", "kbd_bad_sync", "kbd_bad_frame", "in
 STATUS_FIELDS = ("throttled", "ratio", "kbd_present", "kbd_packets") + LOSS
 TEAR = ["gone", "less", "as-before", "worse"]
 YN = ("yes", "no")
-ENUM = {"capricorn_p_whole": YN, "sota_more_border": YN, "wb13_centred": YN, "right_strip": ("none", "thin", "obvious"),
+# Amendment B1 (Francesco's decision R0550 Q-BORDO, 2026-11-07; spec 8.B1): sota_more_border takes a third word, 'indistinct' (his "non si distingue"),
+# which does not fire row 7 only beside the optional key wb13_border_bands: yes (the border's bands seen on Workbench 1.3, equal on both sides) and
+# capricorn_p_whole: yes; without them it is row 7, PARTIAL, as 'no' is
+ENUM = {"capricorn_p_whole": YN, "sota_more_border": ("yes", "no", "indistinct"), "wb13_centred": YN, "right_strip": ("none", "thin", "obvious"),
         "sota_tearing": TEAR, "capricorn_tearing": TEAR, "wb13_tearing": TEAR,
         "picture_sound_usual": YN, "stutter_or_flashing_seen": YN, "lag_noticed": YN, "firmware_same": YN}
+OPTIONAL = {"wb13_border_bands": YN}
 BOOT_LINE = re.compile(r"^\[R0550\] presented area: (\d+) x (\d+)(.*)$")
 
 
@@ -98,7 +102,7 @@ def read_statement(path):
         if not m:
             raise Usage("statement.txt: a line that is not 'key: value': %r" % l[:60])
         d[m.group(1)] = m.group(2)
-    for k, words in ENUM.items():
+    for k, words in list(ENUM.items()) + list(OPTIONAL.items()):
         if k in d and d[k] not in words:
             raise Usage("statement.txt: %s is %r, not one of %s - ask him which word he means, never map" % (k, d[k], "/".join(words)))
     return d, [k for k in ENUM if k not in d]
@@ -244,7 +248,8 @@ ROWS = [
      lambda f: f["st"].get("picture_sound_usual") == "no" or f["st"].get("stutter_or_flashing_seen") == "yes" or f["st"].get("firmware_same") == "no"),
     (6, "keyboard", lambda f: "STOP" if f["kbd"].startswith("stop") else "PARTIAL", lambda f: f["kbd"].startswith("stop") or f["kbd"] == "partial"),
     (7, "picture by his statement", lambda f: "PARTIAL",
-     lambda f: f["st"].get("capricorn_p_whole") == "no" or f["st"].get("wb13_centred") == "no" or f["st"].get("sota_more_border") == "no" or f["st"].get("right_strip") == "obvious"),
+     lambda f: f["st"].get("capricorn_p_whole") == "no" or f["st"].get("wb13_centred") == "no" or f["st"].get("sota_more_border") == "no" or f["st"].get("right_strip") == "obvious"
+     or (f["st"].get("sota_more_border") == "indistinct" and f["st"].get("wb13_border_bands") != "yes")),
     (8, "otherwise", lambda f: "PASS, REOPENED" if f["st"].get("lag_noticed") == "yes" else "PASS", lambda f: True),
 ]
 EXIT = {"PASS": 0, "PASS, REOPENED": 5, "STOP": 3, "PARTIAL": 4, "NOT WIDENED": 6, "NOT A PASS": 7, "INVALID": 1}
@@ -525,6 +530,12 @@ def selftest():
     case("row 7: capricorn_p_whole: no", good(), "PARTIAL", 7, st_kw={"capricorn_p_whole": "no"})
     case("row 7: wb13_centred: no", good(), "PARTIAL", 7, st_kw={"wb13_centred": "no"})
     case("row 7: sota_more_border: no", good(), "PARTIAL", 7, st_kw={"sota_more_border": "no"})
+    case("B1: indistinct beside wb13_border_bands: yes is PASS", good(), "PASS", 8, st_kw={"sota_more_border": "indistinct", "wb13_border_bands": "yes"})
+    case("B1: indistinct without wb13_border_bands is row 7", good(), "PARTIAL", 7, st_kw={"sota_more_border": "indistinct"})
+    case("B1: indistinct beside wb13_border_bands: no is row 7", good(), "PARTIAL", 7, st_kw={"sota_more_border": "indistinct", "wb13_border_bands": "no"})
+    case("B1: indistinct and the p not whole is row 7", good(), "PARTIAL", 7, st_kw={"sota_more_border": "indistinct", "wb13_border_bands": "yes", "capricorn_p_whole": "no"})
+    case("B1: wb13_border_bands: no beside sota_more_border: yes does not decide", good(), "PASS", 8, st_kw={"wb13_border_bands": "no"})
+    case("B1 usage: wb13_border_bands in prose is refused", good(), "USAGE", 0, st_kw={"wb13_border_bands": "fasce blu"})
     case("row 7: right_strip: obvious", good(), "PARTIAL", 7, st_kw={"right_strip": "obvious"})
     # validity
     case("invalid: P3 missing", {1: synth(1), 2: synth(2), 4: synth(4), 5: synth(5)}, "INVALID", 0)

@@ -18,7 +18,7 @@ use warnings;
 my %BOOT = (1 => ['state of the art', 260, 'P'], 2 => ['capricorn one', 250, 'P'], 3 => ['wb13', 200, 'P'], 4 => ['state of the art', 180, 'P'], 5 => ['state of the art', 180, 'C']);
 my @LOSS = qw(uart_rx_overruns kbd_seq_gaps kbd_bad_sync kbd_bad_frame in_refused);
 my @TEAR = qw(gone less as-before worse);
-my %ENUM = (capricorn_p_whole => [qw(yes no)], sota_more_border => [qw(yes no)], wb13_centred => [qw(yes no)], right_strip => [qw(none thin obvious)],
+my %ENUM = (capricorn_p_whole => [qw(yes no)], sota_more_border => [qw(yes no indistinct)], wb13_centred => [qw(yes no)], right_strip => [qw(none thin obvious)],
             sota_tearing => [@TEAR], capricorn_tearing => [@TEAR], wb13_tearing => [@TEAR], picture_sound_usual => [qw(yes no)],
             stutter_or_flashing_seen => [qw(yes no)], lag_noticed => [qw(yes no)], firmware_same => [qw(yes no)]);
 my @RESEARCH = qw(smp-fault-test=on smp-bar=on board-hash=on cores-k=on cores-fw=on line-profile=on);
@@ -60,6 +60,8 @@ if (defined $stmt) {
         next unless exists $st{$k};
         usage("statement $k has a value outside its words") unless grep { $_ eq $st{$k} } @{$ENUM{$k}};
     }
+    # Amendment B1 (spec 8.B1), written independently: the one optional key
+    usage("statement wb13_border_bands has a value outside its words") if exists $st{wb13_border_bands} && $st{wb13_border_bands} !~ /^(?:yes|no)$/;
     @missing = grep { !exists $st{$_} } keys %ENUM;
 }
 
@@ -194,7 +196,8 @@ elsif ($worst ne 'gone') { ($row, $outcome) = (4, 'STOP'); }
 elsif ($st{picture_sound_usual} eq 'no' || $st{stutter_or_flashing_seen} eq 'yes' || $st{firmware_same} eq 'no') { ($row, $outcome) = (5, 'STOP'); }
 elsif ($kbd =~ /^stop/) { ($row, $outcome) = (6, 'STOP'); }
 elsif ($kbd eq 'partial') { ($row, $outcome) = (6, 'PARTIAL'); }
-elsif ($st{capricorn_p_whole} eq 'no' || $st{wb13_centred} eq 'no' || $st{sota_more_border} eq 'no' || $st{right_strip} eq 'obvious') { ($row, $outcome) = (7, 'PARTIAL'); }
+elsif ($st{capricorn_p_whole} eq 'no' || $st{wb13_centred} eq 'no' || $st{sota_more_border} eq 'no' || $st{right_strip} eq 'obvious'
+       || ($st{sota_more_border} eq 'indistinct' && (!exists $st{wb13_border_bands} || $st{wb13_border_bands} ne 'yes'))) { ($row, $outcome) = (7, 'PARTIAL'); }
 else { ($row, $outcome) = (8, $st{lag_noticed} eq 'yes' ? 'PASS, REOPENED' : 'PASS'); }
 
 (my $oc = $outcome) =~ s/ /_/g; $oc =~ s/,//g;
