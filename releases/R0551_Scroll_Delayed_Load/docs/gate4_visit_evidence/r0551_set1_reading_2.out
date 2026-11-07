@@ -1,0 +1,2 @@
+OUTCOME = PASS (row 7)
+canonical: row=7 outcome=PASS exit=0 oracle=R4:PASS,R5:PASS invalid=- hard=-

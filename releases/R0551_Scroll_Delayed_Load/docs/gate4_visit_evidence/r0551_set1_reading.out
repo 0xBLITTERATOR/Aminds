@@ -1,0 +1,11 @@
+  R1: r0551-bench-f, sota, last t=260
+  R2: r0551-bench-f, capricorn, last t=330
+  R3: r0551-bench-f, wb13, last t=410
+  R4: r0551-bench-h, capricorn, last t=220
+  R5: r0551-bench-h, wb13, last t=220
+  Oracle R4: PASS (PASS over 11028 fields)
+  Oracle R5: PASS (PASS over 11185 fields)
+  row 7 (otherwise) applies: PASS
+  joint visit: capricorn_dash_p2 = gone on the integrated image (reported; not part of this part's outcome)
+OUTCOME = PASS (row 7)
+canonical: row=7 outcome=PASS exit=0 oracle=R4:PASS,R5:PASS invalid=- hard=-

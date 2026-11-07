@@ -1,6 +1,8 @@
 # R0551 - Scroll Delayed Load: BPLCON1's scroll as a delayed load, the dash right of the ribbon removed (R-CAPRI-LINE, ADR-0037 D3)
 
-**Status: Gate 4 host part DONE 2026-11-02 (Sonnet 5.5; `docs/gate4_host.md`); the board part is Francesco's alone, at the joint visit with R0550's Part P (draft sheet `tests/target/run_sheet_visita_unica.md` on the integration branch `r0550-r0551-int`). Open for him: the reading rule's interpretations (a)-(k) in `docs/gate4_host.md` section 5, and `R-REF-IMG-SIZE` (Erratum E1).**
+**Status: Gate 4 board part DONE 2026-11-07 (Opus 5.5; `docs/gate4_board_visit.md`): the joint visit's set 1 read PASS (row 7), both readers agreeing; board Oracle PASS on R4 (11,028 fields) and R5 (11,185); his statement verbatim. Gate 5 next.**
+
+**Status (before): Gate 4 host part DONE 2026-11-02 (Sonnet 5.5; `docs/gate4_host.md`); the board part is Francesco's alone, at the joint visit with R0550's Part P (draft sheet `tests/target/run_sheet_visita_unica.md` on the integration branch `r0550-r0551-int`). Open for him: the reading rule's interpretations (a)-(k) in `docs/gate4_host.md` section 5, and `R-REF-IMG-SIZE` (Erratum E1).**
 
 **Status (before): Gate 3 DONE 2026-11-02 (Opus 5.5; `docs/gate3_implementation_notes.md`); Gate 4 next (Sonnet), with two items for Francesco first (notes section 9).**
 

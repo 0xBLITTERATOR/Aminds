@@ -1,0 +1,25 @@
+# R0550 joint visit, block B (set 2, P1-P3), 2026-11-06/07. Each key from Francesco's own words, recorded verbatim in
+# logs/r0551_visita_statement_words_verbatim.txt. (*) = the session's reading of his words, shown to him.
+# "P2, Capricorn One: la "p" si vede intera? sì"                 -> capricorn_p_whole yes
+# "P2: la lineetta? sparita"                                     -> capricorn_dash_p2 gone (R0551's key, ignored here)
+# "P3, Workbench: è centrato? sì"; then "Mi correggo: sul workbench la barra bianca in alto non copre tutta la lunghezza",
+#   asked: both sides / equal / colour -> "1. SI; 2. SI; 3: blu" (the border, equal both sides)  -> wb13_centred yes
+# "A destra dell'immagine c'è una striscia nera? nessuna"        -> right_strip none
+# "Tearing su P1, P2 e P3: come prima per tutti e tre"; asked whether tearing was seen -> "1. NO" -> tearing gone on all three (*)
+# "Immagine e suono come al solito? Si Scatti o lampi?NO Immagine in ritardo?NO Firmware del 6 ottobre? Si"
+# sota_more_border: "2. non si distingue" -> indistinct, the word his decision R0550 Q-BORDO (2026-11-07, option a) added (spec 8.B1)
+# wb13_border_bands: "1. SI; 2. SI; 3: blu" (both sides; equal; blue) -> yes
+capricorn_p_whole: yes
+sota_more_border: indistinct
+wb13_border_bands: yes
+wb13_centred: yes
+right_strip: none
+sota_tearing: gone
+capricorn_tearing: gone
+wb13_tearing: gone
+picture_sound_usual: yes
+stutter_or_flashing_seen: no
+lag_noticed: no
+firmware_same: yes
+capricorn_dash_p2: gone
+note: la p intera sì; lineetta sparita; più bordo su SotA: non si distingue; Workbench centrato sì, barra bianca non copre tutta la lunghezza, fasce blu uguali ai due lati; striscia a destra nessuna; tearing: NO; immagine e suono sì; scatti no; ritardo no; firmware sì

@@ -1,0 +1,2 @@
+OUTCOME = PASS (row 8)
+canonical: row=8 outcome=PASS exit=0 kbd=none-seen invalid=- hard=-
