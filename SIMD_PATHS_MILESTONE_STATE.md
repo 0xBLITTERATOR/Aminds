@@ -76,7 +76,7 @@ So every path ships with:
 
 | release | scope | state |
 |---|---|---|
-| **R0552** | *SIMD Paths*' Gate 0: the items above | **reserved, not opened** |
+| **R0552** | *SIMD Paths*' Gate 0: the items above | **Gate 0 OPEN 2026-11-07** (his "procedi"; `releases/R0552_SIMD_Paths_Gate0/`). Part 1 is written: the paths, what stands in the way (`-mgeneral-regs-only` image-wide at `src/hal/rpi4/CMakeLists.txt:53`; the FP/SIMD scan, R-FLIP-SCAN), the K sitting's protocol and reading rule (self-test 6 PASS on R0542's capture), and R0545's questions brought up to date. **Waiting for** Francesco's K sitting on *Spooky Town* (`kernel8-r0552-k-spooky.img`, sha256 `cd1a624f…`) and the BPU = 7 source record |
 
 ## Register — the rows this milestone owns or carries
 

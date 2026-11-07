@@ -41,8 +41,8 @@ Before any release work on this repository:
    Components on Cores** (R0540–R0551; "Chiudo Components on Cores. Q1 sì; Q2 a;
    Q3 a; Q4 a; Q5 a; Q6 a; Q7 a; Q8 sì in blocco.", as received). Its objective:
    integer NEON in Denise's planar-to-pixel and palette and in Paula's mix and
-   five-pole filter, the Oracle at epsilon = 0 by construction. **Next: R0552, its
-   Gate 0** (reserved, not opened): the K image on *Spooky Town* first (which core
+   five-pole filter, the Oracle at epsilon = 0 by construction. **Current: R0552, its
+   Gate 0** (OPEN 2026-11-07, part 1 written; waiting for his K sitting on *Spooky Town*): the K image on *Spooky Town* first (which core
    is late, R-SPEED-SPOOKY), R0545's Q1–Q7 to Francesco (Q6 a: its pilot can be a
    release here), R-FLIP-SCAN (fires at the first NEON release), the BPU = 7 source
    investigation (Q7 a, research). Its register: 107 rows carried; 7 re-homed to the

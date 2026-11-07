@@ -1,4 +1,18 @@
-# Cosa serve da Francesco — 2026-11-07: nessuna seduta in attesa
+# Cosa serve da Francesco — 2026-11-07: la seduta K di R0552 (Spooky Town, quale core arriva tardi)
+
+**Una seduta di misura per il Gate 0 di R0552** (*SIMD Paths*). Il foglio completo è `releases/R0552_SIMD_Paths_Gate0/tests/target/run_sheet_k_it.md`.
+
+| boot | kernel | disco (una **copia** in `/aminds/disks/`) | log | fino a |
+|---|---|---|---|---|
+| **K1** (obbligatorio) | `kernel8-r0552-k-spooky.img` (sha256 `cd1a624f…`) | `spooky_town_fixed.adf` | `logs/r0552_k1_spooky.log` | **t=380** |
+| K2 (facoltativo) | lo stesso | lo stesso | `logs/r0552_k2_spooky.log` | t=380 |
+
+- **Lo schermo non serve guardarlo.** Questa immagine fa metà dei campi senza il secondo core, apposta: la musica sarà peggio che in S1, ed è previsto.
+- **Regole di sempre:** firmware `fw-2026-10-06/`, `config.txt` da `main`, nessun `armstub*.bin`, dischi sempre **copie**.
+- **Le tue parole, dopo:** firmware uguale? qualcosa di strano (una scritta FATAL, un blocco)? hai fatto K2?
+- **L'immagine di serie non cambia:** `kernel8-r0551-shipped.img`.
+
+## (storia) Cosa serve da Francesco — 2026-11-07: nessuna seduta in attesa
 
 **Components on Cores è chiuso** (le tue parole: «Chiudo Components on Cores. Q1 sì; Q2 a; Q3 a; Q4 a; Q5 a; Q6 a; Q7 a; Q8 sì in blocco.»). Si apre *SIMD Paths* al Gate 0 (R0552).
 

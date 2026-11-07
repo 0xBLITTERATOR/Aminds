@@ -1,0 +1,140 @@
+# R0552 — SIMD Paths, Gate 0: research record
+
+*Part 1 (2026-11-07): written before the K sitting. Sections 6 and 8 are filled when the sitting and the source investigation return.*
+
+**This record is research**, under `docs/guides/GATE0_RESEARCH_PROTOCOL.md`. It changes no code, no ADR and nothing under `reference/`.
+
+- **Model.** Opus 5.5 (`claude-opus-5-5`), the session in force. The Gate Model Policy's default is Sonnet; this is a recorded deviation under rule 14. `.claude/settings.json` carries a `permissions` block only, so no effort level is configured by any file and none is claimed.
+- **Grades** used below: **[read]** (from the code or a committed record, with its place), **[measured]**, **[computed]**, **[inferred]**.
+
+## 1. What this Gate 0 is asked
+
+These come from `SIMD_PATHS_MILESTONE_STATE.md`, "Gate 0 — to do".
+
+- **RQ1.** On the board, in *Spooky Town*'s slow stretches, which core is late, and by how many cycles a line: core 0 (the bus process, Paula, the rest) or core 1 (Denise's replay)?
+- **RQ2.** For each of the Roadmap's paths (Denise's planar-to-pixel and palette; Paula's four-channel mix and five-pole filter): where does it run today, what does it cost on the board, and what makes an integer SIMD path exact?
+- **RQ3.** What stands between the image and any SIMD instruction today (flags, scans, rows)?
+- **RQ4.** R0545, by Q6 (a): its seven questions, brought up to date for Francesco.
+- **RQ5.** R-BPU7, by Q7 (a): what the sources say BPU = 7 displays (a research record of its own).
+- **RQ6.** The register rows this milestone's first release touches (R-FLIP-SCAN, R-CORES-INSTR, R-CORES-NOLTO, R-SPEED-SPOOKY, G-GIC).
+
+## 2. What is already known
+
+**Spooky Town on the board.** Source: S2's capture, the H image with the flip core off; `docs/research/spooky_town/findings.md`, "F2, read further" [measured].
+
+- In the slow stretches `ratio` reads 81-93.
+- Core 0 waits on Denise for 10-20 % of wall time. The waits are merge waits, at the step's end, with about one line of slack (ADR-0080 D8.3).
+- Core 0's own work alone is about 91-106 % of real time [computed]: 91-97 in the forest (t ≈ 30-45) and 98 on the credits (t ≈ 300-345).
+- `fq` = 0 throughout.
+- S1, the shipped image with the flip core on, reads about 3 points higher in the same stretches.
+
+**Capricorn One's heavy phase, for scale.** Source: R0542 sitting (c), the K image; `releases/R0542_Denise_Core1_Board/tests/target/sitting_c/rule_c.out` [measured].
+
+- `T_P` 80,526-80,592 cycles a line.
+- Core 1 is busy 46.7-47.2 k cycles per replay, so Denise is about 49 % of a line's budget.
+- `T_S`, Denise inline, is 123.6-127.5 k.
+- Core 0's merge waits there are almost nil (`mw` 0 or 182 a window).
+
+**The budget.** B = 96,450 cycles, the tripwire's bar (ADR-0077 D4): one PAL line of real time on this A72 at 1.5 GHz [read].
+
+**Paula's output stage.** Source: `releases/R0498_Audio_Output_Filter/docs/board_sitting_2026-09-24/rpo_ladder.md` §3-4 [read, measured there].
+
+- The four-channel mix and five-pole filter run "at every 64th colour clock, whether or not a sink is attached".
+- Each invocation costs ≈ 268 ns, ≈ 400 cycles. The record notes that "four hundred cycles for fifteen MACs is not what that arithmetic costs".
+- At 3,546,895 cck/s ÷ 64 ≈ 55,420 invocations a second, that is ≈ 22 M cycles a second, **≈ 1.5 % of core 0** [computed]. R0498 measured ≈ 2 % of the stage's baseline.
+- **Paula stays on core 0** (ADR-0079 D10, R-PA6) [read]. So this path is a core-0 saving.
+
+**R0545's estimates** for the bus process. Source: `docs/research/r0545_bus_cia/q_domande.md`, introduction [read, estimates there].
+
+- Lazy CIA timers: 1.3-1.9 k cycles a line on the board.
+- Lazy audio countdown: 5-8 k cycles a line.
+- Both are exact at epsilon = 0 on the three titles on the host, and neither has been measured on the board.
+- Together they are of the order of core 0's shortfall on *Spooky Town* (2-9 % of B) [computed; the estimates are Capricorn One's].
+
+## 3. The paths (RQ2)
+
+| path | code | runs on | board cost known | exactness of an integer SIMD path |
+|---|---|---|---|---|
+| Denise: planar-to-pixel (the shifters, the merge of planes into a colour index), the emit runs | `src/machine/am_denise.c`: `den_shift_cck` `:1183`, `den_emit_run` `:1833`, `den_quiet_run` `:1899`, `den_tick` `:1531` [read] | **core 1**, the replay (R0541-R0543) | per replay, 47 k cycles on *Capricorn One* (R0542 (c)); **not read on *Spooky Town*** (RQ1, the K sitting) | integer bit operations; a lane-wise transcription computes the same integers. Exactness is by construction, and the Oracle at epsilon = 0 confirms it |
+| Denise: palette (index to RGB, EHB, HAM) | `am_denise.c`, the emit path [read; the exact function to be named at Gate 1] | core 1 | inside the 47 k | table lookups and integer arithmetic; HAM is sequential within a line (each pixel depends on the previous), so only the non-HAM lookup is lane-parallel [inferred] |
+| Paula: four-channel mix and five-pole filter | `src/machine/am_paula.c`: `pa_filter` `:203`, `am_paula_process` `:325` [read] | **core 0** | ≈ 400 cycles × 55,420 a second, ≈ 1.5 % of core 0 (R0498) | Q30 / int64 multiply-accumulate. An integer SIMD path must reproduce the same rounding and widening order. A floating-point path ships only on an exactness argument the Oracle confirms (Roadmap §9B) |
+
+## 4. What stands between the image and SIMD today (RQ3)
+
+1. **`-mgeneral-regs-only` is image-wide.** It is in `add_compile_options` in `src/hal/rpi4/CMakeLists.txt:53` [read]. No translation unit may contain an FP/SIMD instruction, and the compiler may not auto-vectorise.
+   - **Any SIMD path first needs that flag lifted for named translation units.** That is a build-architecture decision: an ADR with a blind Gate 2 and his ratification (§6.3).
+   - Two mechanisms follow, to be compared at Gate 1:
+     - **(A) auto-vectorisation.** Lift the flag for `am_denise.c` and `am_paula.c` with no source change, and measure what `-O3 -mcpu=cortex-a72` does;
+     - **(B) hand-written NEON intrinsics** in named functions.
+   - (A) is the smallest correct change and should be measured first [inferred].
+2. **The FP/SIMD scan.** `tools/check_rpi4_boot_image.sh:101-117` and `tools/rpi4_fpsimd_filter.sh` guarantee that "no FP/SIMD instruction may be in the image" outside the declared FP enables [read]. **R-FLIP-SCAN fires here.** The scan must learn which functions may hold SIMD, so that a stray FP instruction elsewhere is still caught.
+3. **Where FP/SIMD runs.** FP/SIMD is enabled on every core (R0535, R0539) [read]. No exception handler saves FP registers. That is safe while `DAIF` stays all 1 on every core and only a fault can enter a handler, which stops the machine (R-SMP-ASYNC, G-GIC) [read: ADR-0084 D14.5]. The first release that unmasks an interrupt would also have to save the FP/SIMD state. That is already R-SMP-ASYNC's trigger.
+4. **Host and board share `src/machine`.** On this aarch64 host the same flags apply. An x86 host would need an equivalent or a scalar fallback [inferred]. The Oracle runs on the host.
+
+## 5. The K sitting (RQ1): image, reading rule, protocol (declared before any capture)
+
+**Image.** `kernel8-r0552-k-spooky.img`, sha256 `cd1a624fc6fae173fe249155f0b4323dd73fbce327e7e1717ba49784981cc89a`.
+
+- **How it was built.** From `4114b9ca` by `tests/target/build_k_spooky.sh`, which uses a clean clone in `/home/francesco/aminds-build/r0552-g0/`. The configure prints `R0542 cores: ON, K: ON` and `R0546 flip: OFF`; the banner carries `cores-k=on`, `disk=spooky_town_fixed.adf`. `check_rpi4_boot_image.sh` passes.
+- **What it is.** R0542's tripwire instrument, unchanged (ADR-0081 D6, D10): the class switch runs 8 of every 16 fields serial, with Denise inline (S), and 8 parallel (P). The `[CK]` lines carry each class's PMCCNTR cycles and lines, core 0's waits, and core 1's busy cycles per replay.
+
+**The protocol.**
+- **K1** (required): one cold boot, *Spooky Town*, to t = 380.
+- **K2** (optional): a repeat, for repeatability only.
+- The screen need not be watched.
+- The K image runs slower than the shipped image, because half its fields are serial. The music will be worse than at S1, and that is expected, not a finding.
+- Francesco's words afterwards: the firmware unchanged (`fw-2026-10-06/`, no `armstub*.bin`), and anything unusual (a `FATAL` on the screen, a freeze).
+
+**The reading rule** (`tests/host/k_spooky_reading.py`; recorded, not judged):
+
+- **Validity.** R0542's validity rule is used unchanged, through R0542's own functions (`read_k`, `window`), imported. A window is valid iff:
+  - `late == fields`, so the window is unpaced;
+  - `throttled` = 0;
+  - there are at least 80 counted intervals of each class;
+  - the cross-check is ≤ 1e-3.
+- **Figures.** For each valid window, in cycles a line:
+  - `T_P`, core 0's line in the shipped schedule;
+  - `W_P`, core 0's waits on core 1 within it;
+  - `O_P = T_P - W_P`, core 0's own work;
+  - `D_1`, core 1's busy cycles per replay;
+  - `T_S`, Denise inline, for context.
+- **Labels.** "core 0 over" iff `O_P > B`; "core 1 over" iff `D_1 > B`; "waits" iff `W_P / T_P >= 5 %`.
+- **Self-test.** It runs on R0542's committed capture `sitting_c/c1-k-capricorn.log` and reproduces R0542's own figures (`T_P` 80,591.63, `T_S` 127,311.5, `D_1` 47,176 at t = 185): 6 PASS.
+- **What it answers.** For RQ1: in the windows of *Spooky Town*'s slow stretches, `O_P / B` is core 0's share and `D_1 / B` core 1's.
+  - SIMD on Denise lowers `D_1`, and with it `W_P`.
+  - SIMD on Paula, and R0545's candidates, lower `O_P`.
+- **Its limits** [inferred]:
+  - The K image has the flip core off, so presentation is inline on core 0. `O_P` therefore includes presentation's 3.9-4.3 k cycles (ADR-0083), which the shipped image moves to core 2.
+  - Per-line variation (the merge's one line of slack) is visible only in `tmed`, `tp95` and `tmax` and in the `[CH]` histogram at t = 200, not per line.
+
+## 6. The reading (to be filled after the sitting)
+
+*Pending.*
+
+## 7. R0545's questions, brought up to date (RQ4)
+
+The questions are those of `docs/research/r0545_bus_cia/q_domande.md` (2026-10-14). What has changed since:
+
+- **Q7** (where to keep the record) is **answered by events**: the record was committed (`68e83619`).
+- **Q3** ("worth it now, or parked?") was framed as margin only: "il regolatore tiene comunque tutto a 100". *Spooky Town* now shows that core 0's own work is below real time in two stretches. The value is therefore no longer only margin, and the question is re-put with that fact.
+- **Q2** (no separate profiling sitting) is partly served by this K sitting, which gives the board baseline for core 0 on the title that needs it.
+- **Q1, Q4, Q5 and Q6** stand as written.
+
+They go to Francesco in R0552's question page (`docs/q_domande.md`), after the K reading, so that Q3 and Q4 can be answered with the board numbers.
+
+## 8. R-BPU7's source investigation (RQ5)
+
+A research record of its own, `docs/research/spooky_town/bpu7_sources.md`. It is investigated against the Authorized Ground Truth (the HRM, local copy `/home/francesco/ahrm_adcd21`) first; WinUAE and vAmiga are hypothesis-grade, pinned. *In progress.* No change follows from it without his decision (the row is in the Reference's residual register).
+
+## 9. The register rows (RQ6)
+
+- **R-FLIP-SCAN:** fires at the first release with SIMD (section 4, item 2). Its Gate 1 widens the scan.
+- **R-CORES-INSTR, R-CORES-NOLTO:** answered by the K sitting. Their trigger is `T_P` near 90,000.
+- **R-SPEED-SPOOKY:** split by the K sitting into core 0's share and core 1's.
+- **G-GIC, R-SMP-ASYNC:** not fired; no path here unmasks an interrupt (section 4, item 3).
+- **R-PA6** (Paula on core 0): unchanged. A Paula SIMD path is a core-0 saving.
+
+## 10. Protocol check (two families)
+
+- **Completeness.** Every item of the state file's Gate 0 list is covered: 1 → section 5; 2 → section 3; 3 → section 7; 4 → section 4; 5 → section 8; 6 → section 9.
+- **Source weighting.** The paths and flags are read from the code at `4114b9ca`, with line numbers. The costs come from committed board records (R0498, R0542, S2) or are marked as estimates (R0545). No hypothesis-grade source is used in this part.
