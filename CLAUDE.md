@@ -93,8 +93,11 @@ Before any release work on this repository:
    `r0550-r0551-int`, the shipped image `kernel8-r0551-shipped.img` in the delivery
    directory; R-CAPRI-LINE closed, R-CAPRI-LEFTCOL's horizontal half closed, R-KBD-SOTA
    read (no loss seen with the mouse moved); **the "`-DAMINDS_FLIP_CORE=OFF` reproduces
-   R0543's image" promise has ended** (R0550 D2 a). **Next: the Components on Cores
-   closure audit proposal** (his order of 2026-11-01). Research: R0545 (bus process and
+   R0543's image" promise has ended** (R0550 D2 a). **The Components on Cores
+   closure audit proposal is PREPARED (2026-11-07)** (his order of 2026-11-01): the
+   state file's "Closure audit" section and `docs/milestone_closures/components_on_cores_closure_summary_it.md`
+   (Q1-Q8); **next: his words** ("Chiudo Components on Cores ..."), then the audit's
+   "Edits to make at the closure" and *SIMD Paths* at Gate 0. Research: R0545 (bus process and
    CIA optimisation) awaits his questions; R-REF-IMG-SIZE (a HAL edit) is his call; the
    state file's ledger names the rest.
    *(R0550 and R0551's freeze, 2026-11-07: this sentence named R0550, R0551 and then the
