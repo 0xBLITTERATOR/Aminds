@@ -2,10 +2,12 @@
 
 **Una seduta di misura per il Gate 0 di R0552** (*SIMD Paths*). Il foglio completo è `releases/R0552_SIMD_Paths_Gate0/tests/target/run_sheet_k_it.md`.
 
-| boot | kernel | disco (una **copia** in `/aminds/disks/`) | log | fino a |
-|---|---|---|---|---|
-| **K1** (obbligatorio) | `kernel8-r0552-k-spooky.img` (sha256 `cd1a624f…`) | `spooky_town_fixed.adf` | `logs/r0552_k1_spooky.log` | **t=380** |
-| K2 (facoltativo) | lo stesso | lo stesso | `logs/r0552_k2_spooky.log` | t=380 |
+| kernel | nome log | esito da verificare |
+|---|---|---|
+| `kernel8-r0552-k-spooky.img` (sha256 `cd1a624f…`): **K1**, obbligatorio | `logs/r0552_k1_spooky.log` | il banner dice `spooky-k` con `cores-k=on` e `disk=spooky_town_fixed.adf`; la demo arriva almeno a **t=380**; nessuna scritta `FATAL`; nessun blocco. Musica peggiore che in S1: prevista, non è un difetto. Lo schermo non serve guardarlo |
+| lo stesso: **K2**, facoltativo (ripetizione) | `logs/r0552_k2_spooky.log` | come K1 |
+
+Disco: una **copia** di `spooky_town_fixed.adf` in `/aminds/disks/`; un avvio a freddo per ogni boot.
 
 - **Lo schermo non serve guardarlo.** Questa immagine fa metà dei campi senza il secondo core, apposta: la musica sarà peggio che in S1, ed è previsto.
 - **Regole di sempre:** firmware `fw-2026-10-06/`, `config.txt` da `main`, nessun `armstub*.bin`, dischi sempre **copie**.
