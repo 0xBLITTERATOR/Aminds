@@ -18,6 +18,7 @@ The rule (declared in docs/gate0_research.md section 5 before any capture exists
   - nothing here is a verdict on a release; the figures go to the Gate 0 record.
 """
 import os, sys
+sys.dont_write_bytecode = True   # the import below must not leave __pycache__ in R0542's tree
 from fractions import Fraction
 
 HERE = os.path.dirname(os.path.abspath(__file__))
