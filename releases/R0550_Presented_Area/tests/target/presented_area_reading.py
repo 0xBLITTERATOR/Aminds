@@ -67,6 +67,12 @@ BOOTS = {1: ("sota", 260, "P"), 2: ("capricorn", 250, "P"), 3: ("wb13", 200, "P"
 WARM = 30
 RATIO_MIN = 100
 KBD_FROM, KBD_TO, KBD_MIN_WINDOWS = 20, 170, 8
+# Amendment K1 (2026-11-07, written before P4's repeat and P5 were captured; specs/presented_area.md section 8.K1): the REST windows are the three 5 s
+# windows ending at t=10, 15, 20 (before the sheet's movement starts at t=20; the window ending at t=5 counts from the boot and is left out). A window between
+# t=20 and t=170 carries movement when its packets exceed the highest rest window by more than 10 % (KBD_MARGIN_NUM / KBD_MARGIN_DEN, integers): the rest
+# windows of the two P4 captures of 2026-11-06/07 spread 629..640 (1.7 %), the smallest movement window read 739 (17 % over 630).
+KBD_REST_ENDS = (10, 15, 20)
+KBD_MARGIN_NUM, KBD_MARGIN_DEN = 11, 10
 LOSS = ("uart_rx_overruns", "kbd_seq_gaps", "kbd_bad_sync", "kbd_bad_frame", "in_refused")
 STATUS_FIELDS = ("throttled", "ratio", "kbd_present", "kbd_packets") + LOSS
 TEAR = ["gone", "less", "as-before", "worse"]
@@ -181,14 +187,25 @@ def inspect(num, path, p_name, grammar):
         f["n"] = first_int(flip_block(st[0][1]), "n") if flip_block(st[0][1]) is not None else None
     # P4, P5: the keyboard
     if num >= 4:
-        sel = [(t, l) for t, l in st if KBD_FROM <= t <= KBD_TO]
-        ok = bool(sel) and all(r43.fld(l, "kbd_present") == "true" for _, l in sel if r43.fld(l, "kbd_present") is not None)
+        # K1: kbd_present is NOT read (a mouse alone never sets it: firmware/rp2040/src/main.c, tuh_hid_mount_cb, keyboard branch only)
         pk = {t: r43.num(l, "kbd_packets") for t, l in st}
-        wins = sum(1 for t in pk if KBD_FROM <= t - 5 and t <= KBD_TO and pk.get(t - 5) is not None and pk[t] is not None and pk[t] > pk[t - 5])
-        if not ok or wins < KBD_MIN_WINDOWS:
+        rest = [pk[t] - pk[t - 5] for t in KBD_REST_ENDS if pk.get(t) is not None and pk.get(t - 5) is not None]
+        wins = 0
+        if len(rest) == len(KBD_REST_ENDS):
+            top = max(rest)
+            wins = sum(1 for t in pk if KBD_FROM <= t - 5 and t <= KBD_TO and pk.get(t - 5) is not None and pk[t] is not None
+                       and KBD_MARGIN_DEN * (pk[t] - pk[t - 5]) > KBD_MARGIN_NUM * top)
+        # K1: the loss is the rise of each counter from the line at t=KBD_FROM to the last line at or before t=KBD_TO (the music with the mouse moved);
+        # the boot's count (at t=KBD_FROM) is reported, never deciding
+        lines = dict(st)
+        l0 = lines.get(KBD_FROM)
+        endt = max((t for t in lines if t <= KBD_TO), default=None)
+        if len(rest) < len(KBD_REST_ENDS) or wins < KBD_MIN_WINDOWS or l0 is None or endt is None or endt < KBD_TO:
             inv.append(tag + ":kbdvalid")
-        last = st[-1][1] if st else ""
-        f["loss"] = {k: (r43.num(last, k) or 0) for k in LOSS}
+        l1 = lines.get(endt, "") if endt is not None else ""
+        f["loss"] = {k: (r43.num(l1, k) or 0) - (r43.num(l0 or "", k) or 0) for k in LOSS}
+        f["loss_boot"] = {k: (r43.num(l0 or "", k) or 0) for k in LOSS}
+        f["kbd_windows"] = wins
     if grammar and role == "P" and not [c for c in inv if c.startswith(tag + ":") and c != tag + ":noboot"]:
         msgs = r43.run_grammar(cap)
         fd, p = tempfile.mkstemp(prefix="r0550_fg.")
@@ -246,6 +263,11 @@ def evaluate(paths, statement, repeated, p_name, grammar, out=print):
         hard += h
     for n in range(1, 6):
         out("  P%d: %s" % (n, "no capture" if facts[n] is None else "%s, %s, last t=%s" % (facts[n]["name"], facts[n]["title"], facts[n]["cap"]["status"][-1][0] if facts[n]["cap"]["status"] else "-")))
+    for n in (4, 5):
+        if facts[n] is not None and "loss" in facts[n]:
+            out("  P%d keyboard: %d movement windows (t=%d..%d, floor %d); loss t=%d..%d %s; at boot (t=%d, not deciding) %s" % (
+                n, facts[n]["kbd_windows"], KBD_FROM, KBD_TO, KBD_MIN_WINDOWS, KBD_FROM, KBD_TO,
+                " ".join("%s=%d" % (k, facts[n]["loss"][k]) for k in LOSS), KBD_FROM, " ".join("%s=%d" % (k, facts[n]["loss_boot"][k]) for k in LOSS)))
     hard, inv = sorted(set(hard)), sorted(set(inv))
     st, missing, worst = None, [], "gone"
     if statement is not None:
@@ -295,7 +317,7 @@ BLOCK = (" flip: on n=%d cut=1 mode=O2 phi=0 m=1000 fl=%d fp=%d cdrop=0 fdrop=3 
 
 
 def synth(num, stop=None, name=None, boot="wide", n=5, thr_at=None, ratio_at=None, fstall=0, fmis=0, mix=0, extra_line=None, kbd="moving", loss=None,
-          present=True, disk=None, drop_field=None, banner_extra="", flags=True, torn_at=None, refused=False, cut_tail=False):
+          present=True, boot_loss=None, late_loss=None, rest=630, disk=None, drop_field=None, banner_extra="", flags=True, torn_at=None, refused=False, cut_tail=False):
     title, st, role = BOOTS[num]
     stop = st if stop is None else stop
     nm = name or (P_NAME if role == "P" else C_NAME)
@@ -308,9 +330,10 @@ def synth(num, stop=None, name=None, boot="wide", n=5, thr_at=None, ratio_at=Non
                   "std672": "[R0550] presented area: 672 x 512 (periods 258..897, the standard window only): the firmware granted width=672 for the 672 x 512 request",
                   "std": "[R0550] presented area: 640 x 512 (periods 258..897, the standard window only): the 672 x 512 request was refused; 640 x 512 requested again"}[boot])
     L += ["[R0546] flip core: grant ok (virt_h=3072)", "[R0546] flip core: started (nbuf=5 cut=1 phi=0 m=1000)", "[R0546] flip core: anchored period_us=19994 r12=12345"]
-    lossd = dict.fromkeys(("uart_rx_overruns", "kbd_seq_gaps", "kbd_bad_sync", "kbd_bad_frame", "in_refused"), 0)
-    lossd.update(loss or {})
+    K = ("uart_rx_overruns", "kbd_seq_gaps", "kbd_bad_sync", "kbd_bad_frame", "in_refused")
     for t in range(5, stop + 1, 5):
+        # K1: boot_loss is there from t=5; loss rises at t=25 (inside the music); late_loss rises at t=175 (after the window)
+        lossd = {k: (boot_loss or {}).get(k, 0) + ((loss or {}).get(k, 0) if t >= 25 else 0) + ((late_loss or {}).get(k, 0) if t >= 175 else 0) for k in K}
         thx = 0x50005 if t == thr_at else 0
         ratio = 99 if t == ratio_at else 100
         if refused:
@@ -319,9 +342,16 @@ def synth(num, stop=None, name=None, boot="wide", n=5, thr_at=None, ratio_at=Non
             blk = " flip: torn"
         else:
             blk = BLOCK % (n if t == 5 else 5, t * 10, t * 10, fmis if t == stop else 0, fstall if t == stop else 0, mix if t == stop else 0)
-        pk = {"moving": t * 3, "dead": 0}.get(kbd)     # "wK": the packets rise in K windows (t = 25 .. 20 + 5 K) and then stand
-        if pk is None:
-            pk = min(t, 20 + 5 * int(kbd[1:]))
+        # K1: the packets rise by `rest` in every 5 s window (the RP2040's traffic at rest); movement adds `extra` in the windows after t=20 it covers:
+        # "moving" every window, "wK" the first K windows (t = 25 .. 20 + 5 K), "still" none, "dead" no packets at all; "edge" / "edge1" every window,
+        # by exactly 10 % of rest (not counted: the test is strict) / by one packet more (counted)
+        if kbd == "dead":
+            pk = 0
+        else:
+            extra = {"moving": 300, "still": 0, "edge": rest // 10, "edge1": rest // 10 + 1}.get(kbd)
+            covered = 30 if extra is not None else int(kbd[1:])
+            extra = 300 if extra is None else extra
+            pk = rest * (t // 5) + extra * max(0, min((t - 20) // 5, covered))
         line = ("[R0449 KS] t=%ds frame=%d ratio=%d smp=3/3 wk=%d/2/1 fifo_empty_drains=0 max_drain_gap_us=9894%s aw: fields=250 kbd_present=%s kbd_bad_sync=%d kbd_bad_frame=%d "
                 "kbd_seq_gaps=%d uart_rx_overruns=%d in_refused=%d kbd_packets=%d tx_stalls=0 throttled=0x%08x temp_mC=40000") % (
                     t, t * 50, ratio, 12000 * (t // 5), blk, "true" if present else "false", lossd["kbd_bad_sync"], lossd["kbd_bad_frame"], lossd["kbd_seq_gaps"],
@@ -507,7 +537,16 @@ def selftest():
     case("invalid: flip-core/flip-cut missing in the banner of P1", good(P1=synth(1, flags=False)), "INVALID", 0)
     case("invalid: a status line missing kbd_packets", good(P4=synth(4, drop_field="kbd_packets")), "INVALID", 0)
     case("invalid: a status line missing throttled on P2", good(P2=synth(2, drop_field="throttled")), "INVALID", 0)
-    case("invalid: keyboard not present on P4", good(P4=synth(4, present=False)), "INVALID", 0)
+    case("K1 valid: kbd_present false on P4 and P5 (a mouse alone never sets it)", good(P4=synth(4, present=False), P5=synth(5, present=False)), "PASS", 8)
+    case("K1 invalid: P4 at rest only (packets rise, no movement)", good(P4=synth(4, kbd="still")), "INVALID", 0)
+    case("K1 invalid: P5 at rest only", good(P5=synth(5, kbd="still")), "INVALID", 0)
+    case("K1 invalid: every window exactly 10 % over rest (the test is strict)", good(P4=synth(4, kbd="edge")), "INVALID", 0)
+    case("K1 valid: every window one packet over the 10 %", good(P4=synth(4, kbd="edge1")), "PASS", 8)
+    case("K1 valid: a higher rest level scales the bar", good(P4=synth(4, rest=1000)), "PASS", 8)
+    case("K1: a loss at boot alone (before t=20) is not deciding", good(P4=synth(4, boot_loss={"uart_rx_overruns": 1})), "PASS", 8, want_kbd="none-seen")
+    case("K1: a boot loss on P5 does not make P4's music loss pre-existing", good(P5=synth(5, boot_loss={"uart_rx_overruns": 3}), P4=synth(4, loss={"uart_rx_overruns": 1})), "STOP", 6, want_kbd="stop-r0550")
+    case("K1: a loss after t=170 is not counted", good(P4=synth(4, late_loss={"kbd_seq_gaps": 2})), "PASS", 8, want_kbd="none-seen")
+    case("K1 invalid: P4 cut before t=170", good(P4=synth(4, stop=165)), "INVALID", 0)
     case("invalid: no keyboard traffic on P5 (packets never rise)", good(P5=synth(5, kbd="dead")), "INVALID", 0)
     case("invalid: P4 traffic in 5 windows", good(P4=synth(4, kbd="w5")), "INVALID", 0)
     case("invalid: P4 traffic in 7 windows (the floor is 8)", good(P4=synth(4, kbd="w7")), "INVALID", 0)

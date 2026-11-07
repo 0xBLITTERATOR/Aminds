@@ -139,15 +139,19 @@ sub inspect_cap {
     if (@status && defined blk($status[0][1])) { $nn = bint(blk($status[0][1]), 'n'); }
     my %loss;
     if ($n >= 4) {
-        my @sel = grep { $_->[0] >= 20 && $_->[0] <= 170 } @status;
-        my $ok = @sel ? 1 : 0;
-        for my $s (@sel) { my $v = field($s->[1], 'kbd_present'); $ok = 0 if defined $v && $v ne 'true'; }
-        my %pk; for my $s (@status) { $pk{$s->[0]} = numf($s->[1], 'kbd_packets'); }
+        # Amendment K1 (spec 8.K1), written independently: kbd_present not read; rest = the 5 s windows ending at 10, 15, 20; a movement window
+        # (ending 25..170) is one whose rise times 10 exceeds the highest rest rise times 11; the loss is the rise from t=20 to the last line at or before t=170
+        my %pk; my %ln; for my $s (@status) { $pk{$s->[0]} = numf($s->[1], 'kbd_packets'); $ln{$s->[0]} = $s->[1]; }
+        my @rest; for my $e (10, 15, 20) { push @rest, $pk{$e} - $pk{$e - 5} if defined $pk{$e} && defined $pk{$e - 5}; }
         my $w = 0;
-        for my $tt (keys %pk) { $w++ if $tt - 5 >= 20 && $tt <= 170 && defined $pk{$tt - 5} && defined $pk{$tt} && $pk{$tt} > $pk{$tt - 5}; }
-        push @inv, "$tag:kbdvalid" if !$ok || $w < 8;
-        my $last = @status ? $status[-1][1] : '';
-        for my $k (@LOSS) { my $v = numf($last, $k); $loss{$k} = defined $v ? $v : 0; }
+        if (@rest == 3) {
+            my $top = $rest[0]; for my $r (@rest) { $top = $r if $r > $top; }
+            for my $tt (keys %pk) { $w++ if $tt - 5 >= 20 && $tt <= 170 && defined $pk{$tt - 5} && defined $pk{$tt} && 10 * ($pk{$tt} - $pk{$tt - 5}) > 11 * $top; }
+        }
+        my $endt; for my $tt (keys %ln) { $endt = $tt if $tt <= 170 && (!defined $endt || $tt > $endt); }
+        push @inv, "$tag:kbdvalid" if @rest != 3 || $w < 8 || !defined $ln{20} || !defined $endt || $endt < 170;
+        my $l0 = defined $ln{20} ? $ln{20} : ''; my $l1 = defined $endt ? $ln{$endt} : '';
+        for my $k (@LOSS) { my $a = numf($l1, $k); my $b = numf($l0, $k); $loss{$k} = (defined $a ? $a : 0) - (defined $b ? $b : 0); }
     }
     my %u; my @iu = grep { !$u{$_}++ } @inv; my %u2; my @hu = grep { !$u2{$_}++ } @hard;
     return ({ name => $name, boot => $boot, n => $nn, loss => \%loss }, \@iu, \@hu);
