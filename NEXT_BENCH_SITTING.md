@@ -1,10 +1,24 @@
-# Cosa serve da Francesco — 2026-11-07: nessuna seduta in attesa
+# Cosa serve da Francesco — 2026-11-07: una prova facoltativa, Spooky Town
+
+**Una prova facoltativa (Research, Roadmap §6: niente Gate, niente release): la demo nuova che mi hai proposto, *Spooky Town*** (`spooky_town_fixed.adf`; le tue parole: «1.Si, 2 una versione fixata suppongo, 3. su A500 OCS»). **Sul computer è già pulita:** la macchina e il Frozen Reference uguali su 15.000 quadri (immagine e suono, ε = 0); la demo va dall'inizio alla fine, che arriva verso **t ≈ 365 s** (il quadro finale «The end of Spooky Town», poi fermo).
+
+**Sulla scheda di serie non cambia niente:** l'immagine di serie resta `kernel8-r0551-shipped.img` (sha256 `45d86e42496df645…`).
+
+| boot | kernel | disco (una **copia** in `/aminds/disks/`) | log | fino a | cosa guardare |
+|---|---|---|---|---|---|
+| S1 | `kernel8-spooky-f.img` (sha256 `ad147c82…`) | `spooky_town_fixed.adf` | `spooky_f.log` | **t=390** (la fine della demo più un po') | banner `spooky-town-f` con `flip-core=on flip-cut=on`; nessuna `FATAL`/`WARNING`; `throttled=0x00000000`; a occhio e a orecchio: immagine, suono, tearing, scatti o lampi, ritardo; **in particolare i titoli di coda (t ≈ 300-350 s)**, che sul computer hanno strisce nere verticali sullo sfondo a scacchi: dimmi se sulla scheda le vedi e se ti sembrano volute |
+| S2 | `kernel8-spooky-h.img` (sha256 `9fcf51fb…`) | lo stesso | `spooky_h.log` | **t=390** | banner `spooky-town-h` con `board-hash=on`; non serve guardare lo schermo: confronto la scheda col computer quadro per quadro |
+
+Firmware `fw-2026-10-06/`, `config.txt` da `main`, nessun `armstub*.bin`, dischi sempre **copie**. Le tue parole (blocco unico, dopo S1): la demo parte e arriva alla fine? immagine e suono come ti aspetti? tearing? scatti o lampi? immagine in ritardo? i titoli di coda con le strisce? firmware del 6 ottobre?
+
+*Le sezioni qui sotto sono la storia delle sedute passate: i percorsi che nominano non esistono più.*
+
+## R0550 e R0551 congelate il 2026-11-07 (nessuna seduta in attesa allora)
 
 **Nessuna seduta in attesa.** La visita unica di R0551 e R0550 è fatta e letta (2026-11-05 – 2026-11-07): insieme 1 **PASS** (l'Oracolo sulla scheda uguale su *Capricorn One*, 11.028 campi, e *Workbench 1.3*, 11.185; «r2: non lineetta»), insieme 2 **PASS** (672 x 512; la «p» intera; le fasce blu uguali su Workbench; il bordo di State of the Art «non si distingue», contato per la tua decisione R0550 Q-BORDO; nessuna perdita col mouse in movimento). R0550 e R0551 sono congelate.
 
 **L'immagine di serie** è `/home/francesco/aminds-target-images/kernel8-r0551-shipped.img` (937.692 byte, sha256 `45d86e42496df645…`, controllo con `SHA256SUMS`). È il kernel P3 di *Workbench 1.3* che hai provato, con il nome cambiato. I kernel della visita sono stati tolti.
 
-*Le sezioni qui sotto sono la storia delle sedute passate: i percorsi che nominano non esistono più.*
 
 ## Visita unica R0551 + R0550 — FATTA il 2026-11-05 – 2026-11-07
 
