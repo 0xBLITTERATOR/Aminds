@@ -1,6 +1,15 @@
-# Cosa serve da Francesco — 2026-11-03: una seduta in attesa, la visita unica R0551 + R0550
+# Cosa serve da Francesco — 2026-11-07: nessuna seduta in attesa
 
-**Una seduta in attesa: la visita unica** (tua R0551 Q7 a: una visita, due insiemi di immagini). **Il foglio completo** è `releases/R0551_Scroll_Delayed_Load/tests/target/run_sheet_visita_unica.md` sul ramo `r0550-r0551-int` (worktree `/home/francesco/projects/r0550-r0551-int-wt`). Circa 80 minuti, dieci avvii:
+**Nessuna seduta in attesa.** La visita unica di R0551 e R0550 è fatta e letta (2026-11-05 – 2026-11-07): insieme 1 **PASS** (l'Oracolo sulla scheda uguale su *Capricorn One*, 11.028 campi, e *Workbench 1.3*, 11.185; «r2: non lineetta»), insieme 2 **PASS** (672 x 512; la «p» intera; le fasce blu uguali su Workbench; il bordo di State of the Art «non si distingue», contato per la tua decisione R0550 Q-BORDO; nessuna perdita col mouse in movimento). R0550 e R0551 sono congelate.
+
+**L'immagine di serie** è `/home/francesco/aminds-target-images/kernel8-r0551-shipped.img` (937.692 byte, sha256 `45d86e42496df645…`, controllo con `SHA256SUMS`). È il kernel P3 di *Workbench 1.3* che hai provato, con il nome cambiato. I kernel della visita sono stati tolti.
+
+*Le sezioni qui sotto sono la storia delle sedute passate: i percorsi che nominano non esistono più.*
+
+## Visita unica R0551 + R0550 — FATTA il 2026-11-05 – 2026-11-07
+
+
+**(Era) Una seduta in attesa: la visita unica** (tua R0551 Q7 a: una visita, due insiemi di immagini). **Il foglio completo** è `releases/R0551_Scroll_Delayed_Load/tests/target/run_sheet_visita_unica.md` sul ramo `r0550-r0551-int` (worktree `/home/francesco/projects/r0550-r0551-int-wt`). Circa 80 minuti, dieci avvii:
 
 - **Insieme 1, R0551 da sola (la lineetta di *Capricorn One*):** R1-R3 (i tre titoli, immagine F), poi il **blocco A** delle tue risposte, poi R4-R5 (immagini H dell'Oracolo; **R4 fino a `t=205`, almeno 4.700 righe `[BH]`**).
 - **Insieme 2, immagine integrata R0550 + R0551 (l'area mostrata più larga):** P1-P3 (i tre titoli), poi il **blocco B**, poi P4 (tastiera, immagine integrata) e P5 (tastiera, l'immagine di serie `kernel8-r0549-shipped.img` come riferimento), con l'RP2040 collegato.

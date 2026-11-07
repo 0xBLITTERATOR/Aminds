@@ -72,8 +72,8 @@ Before any release work on this repository:
    row 10, PASS, with his statement (tearing "sparito" on the three titles, picture and
    sound as usual, no stutter, no lag), and it is the milestone's acceptance reading
    (board Oracle PASS, speedup UNAMBIGUOUS); **`AMINDS_FLIP_CORE` and `AMINDS_FLIP_CUT`
-   are now ON by default for the shipped image** (`-DAMINDS_FLIP_CORE=OFF` reproduces
-   R0543's image byte for byte), the diagnostic options removed, merged to `main` at
+   are now ON by default for the shipped image** (`-DAMINDS_FLIP_CORE=OFF` reproduced
+   R0543's image byte for byte until R0550 ended that promise, its D2 a), the diagnostic options removed, merged to `main` at
    the freeze (ADR-0084 D8.5); R0510-B and C-PRES-MIX closed. **R0549** (the Reference correction
    for R-BL-IDLE, R0507's rule 1 alone; ADR-0036 Amendment A3 RATIFIED 2026-11-01) is
    FROZEN (2026-11-01): his board sitting read clean (board Oracle PASS; "fantasmi: no";
@@ -83,14 +83,23 @@ Before any release work on this repository:
    R-BL-IDLE's rule-1 half closed (rule 2 held). **R0548** (level 2 of the B1-HANG fix) was **not opened
    as a release** by his decision of 2026-11-01 ("R0548 Q0: a; boot tastiera alla prossima
    seduta sì"): carried as R-HOOK-L2, the keyboard boot as R-KBD-SOTA (next sitting).
-   **Next, in his order ("ordine: a con aggiunta della rimozione della linea su caprocorn
-   on", 2026-11-01): R0550** (the presented area widened, R-CAPRI-LEFTCOL: the board's
-   fixed crop discards a shifted window's left 32 pixels; "LEFTCOL: a dopo R0548"), **R0551**
-   (R-CAPRI-LINE's dash removed: a Reference correction and an ADR-0037 D3 amendment),
-   **then the Components on Cores closure audit proposal.** Research:
-   R-CAPRI-LINE awaits his decision; R0545 (bus
-   process and CIA optimisation) awaits his questions; the state file's ledger names
-   the rest.
+   **R0550** (the presented area widened, R-CAPRI-LEFTCOL; ADR-0058 Amendment A3 RATIFIED
+   2026-11-02) and **R0551** (R-CAPRI-LINE's dash removed: the scroll as a delayed load,
+   ADR-0037 Amendment A1 RATIFIED 2026-11-02, a Reference correction) are FROZEN
+   (2026-11-07), read together at one joint board visit (2026-11-05 to 2026-11-07): set 1
+   PASS (board Oracle PASS; "r2: non lineetta"), set 2 PASS (672 x 512 presented; the "p"
+   whole; State of the Art's border "non si distingue", counted by his decision R0550
+   Q-BORDO, Amendment B1); tag `frozen-reference-r0551`, merged to `main` from
+   `r0550-r0551-int`, the shipped image `kernel8-r0551-shipped.img` in the delivery
+   directory; R-CAPRI-LINE closed, R-CAPRI-LEFTCOL's horizontal half closed, R-KBD-SOTA
+   read (no loss seen with the mouse moved); **the "`-DAMINDS_FLIP_CORE=OFF` reproduces
+   R0543's image" promise has ended** (R0550 D2 a). **Next: the Components on Cores
+   closure audit proposal** (his order of 2026-11-01). Research: R0545 (bus process and
+   CIA optimisation) awaits his questions; R-REF-IMG-SIZE (a HAL edit) is his call; the
+   state file's ledger names the rest.
+   *(R0550 and R0551's freeze, 2026-11-07: this sentence named R0550, R0551 and then the
+   closure audit as next, and said R-CAPRI-LINE awaited his decision, true only until
+   2026-11-01 for the latter and until the freeze for the former. Fixed, not worked around.)*
    *(R0549's freeze, 2026-11-01: this sentence said the closure audit proposal was next
    and R0547 awaited his questions, true only until R0549 opened and froze. Fixed, not
    worked around.)*
@@ -136,11 +145,12 @@ Before any release work on this repository:
    was closed by R0530 on the host and on the board; R0510 stays parked for
    Components on Cores. Fixed, not worked around.)* The Reference is named
    (`8aa205e5`, tag `frozen-reference`, tree `reference/`) and **corrected
-   three times** by the ratified base-plus-patch procedure (ADR-0023 A1,
+   four times** by the ratified base-plus-patch procedure (ADR-0023 A1,
    `reference/corrections/`): **R0530** on 2026-10-06 (tag
    `frozen-reference-r0530`), **R0531** on 2026-10-08 (ADR-0061 A2, tag
-   `frozen-reference-r0531`) and **R0549** on 2026-11-01 (ADR-0036 A3, tag
-   `frozen-reference-r0549`). Its residual register is
+   `frozen-reference-r0531`), **R0549** on 2026-11-01 (ADR-0036 A3, tag
+   `frozen-reference-r0549`) and **R0551** on 2026-11-07 (ADR-0037 A1, tag
+   `frozen-reference-r0551`). Its residual register is
    `PLATFORM_INPUT_MILESTONE_STATE.md`'s. `PLATFORM_INPUT_MILESTONE_STATE.md` (closed 2026-09-29 into
    this milestone; **its register is now the Reference's residual
    register**, re-homed in place by R0502 — owners and triggers stand),
