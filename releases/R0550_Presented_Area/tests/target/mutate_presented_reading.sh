@@ -75,8 +75,15 @@ MUT = [
     ("the standard-window-only boot line not NOT WIDENED", rep('or facts[n]["boot"][2] or facts[n]["n"]', 'or facts[n]["n"]')),
     ("a missing boot line not invalid", rep('            inv.append(tag + ":noboot")', '            pass')),
     ("a missing statement key not row 3", rep('lambda f: f["nost"] or bool(f["missing"])', 'lambda f: f["nost"]')),
-    ("the keyboard validity ignores kbd_present", rep('ok = bool(sel) and all(', 'ok = bool(sel) and True or all(')),
-    ("the keyboard windows counted from t=5", rep("KBD_FROM <= t - 5 and t <= KBD_TO", "t <= KBD_TO")),
+    ("K1: the margin 11/10 moved to 10/10 (any rise counts)", rep("KBD_MARGIN_NUM, KBD_MARGIN_DEN = 11, 10", "KBD_MARGIN_NUM, KBD_MARGIN_DEN = 10, 10")),
+    ("K1: the margin 11/10 moved to 12/10", rep("KBD_MARGIN_NUM, KBD_MARGIN_DEN = 11, 10", "KBD_MARGIN_NUM, KBD_MARGIN_DEN = 12, 10")),
+    ("K1: the strict test made >=", rep("and KBD_MARGIN_DEN * (pk[t] - pk[t - 5]) > KBD_MARGIN_NUM * top)", "and KBD_MARGIN_DEN * (pk[t] - pk[t - 5]) >= KBD_MARGIN_NUM * top)")),
+    ("K1: the loss read on the last line, not as a rise from t=20", rep('f["loss"] = {k: (r43.num(l1, k) or 0) - (r43.num(l0 or "", k) or 0) for k in LOSS}', 'f["loss"] = {k: (r43.num(st[-1][1], k) or 0) for k in LOSS}')),
+    ("K1: the loss window ends at the last line, not at t=170", rep("endt = max((t for t in lines if t <= KBD_TO), default=None)", "endt = max((t for t in lines), default=None)")),
+    ("K1: the validity reads kbd_present again", rep('        f["kbd_windows"] = wins\n', '        f["kbd_windows"] = wins\n        if any(r43.fld(l, "kbd_present") != "true" for _, l in st):\n            inv.append(tag + ":kbdvalid")\n')),
+    # K1 made 'the keyboard windows counted from t=5' an EQUIVALENT mutant: the windows ending at 10..20 are the rest windows, which cannot exceed 11/10 of
+    # their own highest, and the window ending at t=5 has no line before it. It is replaced by the mutant that moves the rest windows into the movement.
+    ("K1: the rest windows moved to end at 15, 20, 25", rep("KBD_REST_ENDS = (10, 15, 20)", "KBD_REST_ENDS = (15, 20, 25)")),
     ("a wrong diskette not invalid", rep('    if r43.title_of(cap["disk"]) != title:\n        inv.append(tag + ":disk")', '    if False:\n        inv.append(tag + ":disk")')),
     ("an early capture not invalid", rep('    if not st or max(t for t, _ in st) < stop:', '    if not st:')),
 ]
