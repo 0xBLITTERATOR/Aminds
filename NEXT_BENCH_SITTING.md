@@ -20,7 +20,7 @@
 | P3 | `kernel8-int-p3-wb13.img` | Workbench 1.3 | `int_p3_wb13.log` | `t=200` | come P1, più: **schermata centrata, blu intorno** |
 | — | **scrivi il blocco B** delle risposte | | | | |
 | P4 | `kernel8-int-p1-sota.img` (stesso di P1), **RP2040 collegato** | State of the Art | `int_p4_kbd_sota.log` | `t=180` | banner `r0551-bench-i`; nessuna `FATAL`/`WARNING`; da `t=20` mouse 10 s / fermo 10 s fino a `t=170`, ogni tanto un tasto |
-| P5 | `kernel8-r0549-shipped.img`, **RP2040 collegato** | State of the Art | `int_p5_kbd_sota_ref.log` | `t=180` | banner `r0549-bench-f`; nessuna `FATAL`/`WARNING`; **stesso copione di P4** |
+| P5 | `kernel8-r0549-p5-f-sota.img` (corretto il 2026-11-07: l'immagine di serie ha Workbench), **solo il mouse** | State of the Art | `int_p5b_kbd_sota_ref.log` | `t=180` | banner `r0549-bench-f`; nessuna `FATAL`/`WARNING`; **stesso copione di P4** |
 
 **I kernel stanno in `/home/francesco/aminds-target-images/`** (controllo: `cd /home/francesco/aminds-target-images && sha256sum -c SHA256SUMS`): `kernel8-r0551-r{1,2,3}-f-*.img`, `kernel8-r0551-r{4,5}-h-*.img`, `kernel8-int-p{1,2,3}-*.img`, `kernel8-r0549-shipped.img`. Firmware `fw-2026-10-06/` come sempre, dischi in `/aminds/disks/` solo **copie**, nessun test di scrittura.
 
