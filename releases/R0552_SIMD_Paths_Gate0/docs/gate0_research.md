@@ -114,7 +114,8 @@ These come from `SIMD_PATHS_MILESTONE_STATE.md`, "Gate 0 — to do".
 - **The image.** The banner reads `spooky-k [... smp-cores=on cores-k=on disk=spooky_town_fixed.adf]`.
 - **The grammar.** PASS; `FATAL` 0, `WARNING` 0; the last status line is at t = 460, past the demo's end (t ≈ 365).
 - **Validity.** 90 windows are valid; t = 5 and t = 10 are not (the machine was not late for the whole window). 71 valid windows lie inside the demo (t ≤ 365).
-- **K2** was not run when this was written.
+- **K2** was not run, and none is needed.
+- **His words on K1** (2026-11-07, as received, with his answers below): *"K1: 1:SI; 2:No. R0552: Q1 confermo; Q2 nessuna seduta a parte; Q3 parcheggiare; Q4 non ora; Q5 non vincola; Q6 sì."* The firmware was the 6 October one (`fw-2026-10-06/`); nothing unusual was seen.
 
 **The figures, inside the demo (71 valid windows, t = 15 to 365).**
 
@@ -156,6 +157,15 @@ The questions are those of `docs/research/r0545_bus_cia/q_domande.md` (2026-10-1
 
 They go to Francesco in R0552's question page (`docs/q_domande_it.md`), written after the K reading so that Q3 and Q4 carry the board numbers.
 
+**His answers (2026-11-07, as received):** *"K1: 1:SI; 2:No. R0552: Q1 confermo; Q2 nessuna seduta a parte; Q3 parcheggiare; Q4 non ora; Q5 non vincola; Q6 sì."*
+
+- **Q1.** The reading stands: a release may change how the bus process computes, provided every observation is exact. No erratum.
+- **Q2.** No separate profiling sitting.
+- **Q3.** R0545's candidates (R-A lazy CIA timers, R-B lazy audio countdown) are **parked**. They are carried as **R-BUS-LAZY** (§9).
+- **Q4.** The lazy-CIA pilot is not opened now.
+- **Q5.** The refusal of 29 September does not bind these releases; they are judged under v2.1.
+- **Q6.** When they are opened, the three comparisons are mandatory: the Oracle at epsilon = 0 on the three titles, the whole-machine hash at every line (`--barrier-groups`) and the bus trace.
+
 ## 8. R-BPU7's source investigation (RQ5)
 
 A research record of its own, `docs/research/spooky_town/bpu7_sources.md`. It is investigated against the Authorized Ground Truth (the HRM, local copy `/home/francesco/ahrm_adcd21`) first; WinUAE and vAmiga are hypothesis-grade, pinned. **Written 2026-11-07** (by the `gate-deep-investigation` agent on Fable 5.1; read by this session before commit). In short:
@@ -169,12 +179,32 @@ A research record of its own, `docs/research/spooky_town/bpu7_sources.md`. It is
 ## 9. The register rows (RQ6)
 
 - **R-FLIP-SCAN:** fires at the first release with SIMD (section 4, item 2). Its Gate 1 widens the scan.
-- **R-CORES-INSTR, R-CORES-NOLTO:** answered by the K sitting. Their trigger is `T_P` near 90,000.
-- **R-SPEED-SPOOKY:** split by the K sitting into core 0's share and core 1's.
+- **R-CORES-INSTR, R-CORES-NOLTO:** their trigger (`T_P` near 90,000) is met on *Spooky Town* by K1 (`T_P` up to 112,970). The bracket's and `-fno-lto`'s cost are read at the first Denise release's Gate 0.
+- **R-SPEED-SPOOKY:** split by K1. Core 1 is the late side; core 0 is not (§6).
+- **R-BUS-LAZY** (new, by Q3): R0545's candidates, parked. Owner: *SIMD Paths*. Trigger: a title on which core 0's own work `O_P` exceeds B, read after Denise's SIMD path ships; or *State of the Art* asks for the capacity above real time; or Francesco asks. Q1, Q5 and Q6 bind it when it opens.
 - **G-GIC, R-SMP-ASYNC:** not fired; no path here unmasks an interrupt (section 4, item 3).
 - **R-PA6** (Paula on core 0): unchanged. A Paula SIMD path is a core-0 saving.
 
 ## 10. Protocol check (two families)
 
-- **Completeness.** Every item of the state file's Gate 0 list is covered: 1 → section 5; 2 → section 3; 3 → section 7; 4 → section 4; 5 → section 8; 6 → section 9.
+- **Completeness.** Every item of the state file's Gate 0 list is covered: 1 → sections 5 and 6; 2 → section 3; 3 → section 7; 4 → section 4; 5 → section 8; 6 → section 9.
 - **Source weighting.** The paths and flags are read from the code at `4114b9ca`, with line numbers. The costs come from committed board records (R0498, R0542, S2) or are marked as estimates (R0545). No hypothesis-grade source is used in this part.
+
+## 11. Result, and the proposed sequence
+
+**The result of Gate 0.**
+- On *Spooky Town* the late side is core 1, Denise's replay: up to 114.1 % of a line. Core 0 is not late: at most 87.5 % (§6).
+- R0545's candidates are parked, by Q3 (R-BUS-LAZY).
+- R-BPU7's sources are recorded (§8). Whether they meet the Reference's correction trigger is Francesco's decision, put to him on 2026-11-07. No real-hardware OCS capture of the HAM case exists yet.
+
+**The proposed sequence** [proposal]:
+- **R0553, Denise's SIMD path.**
+  - It opens with an ADR (the next free number): lift `-mgeneral-regs-only` for Denise's translation unit only, and widen the FP/SIMD scan to know where SIMD may be (R-FLIP-SCAN).
+  - (A) auto-vectorisation is measured first. (B) NEON intrinsics are used only where (A) does not reach.
+  - The evidence: the Oracle at epsilon = 0 on host and board on the acceptance set; the K image on *Spooky Town* and *Capricorn One*, before and after (`D_1`); and the bracket's cost (R-CORES-INSTR).
+  - Gate 2 is blind; ratification is Francesco's.
+- **Paula's path (the mix and the filter).** Its scope is decided after R0553's reading. It is ≈ 1.5 % of core 0, and core 0 is not the late side. The Roadmap names it, so it is not dropped by this record.
+
+## 12. Freeze
+
+R0552 is frozen on 2026-11-07, after his answers above. Gate 0 is its only gate, as a research release under `GATE0_RESEARCH_PROTOCOL.md`: no `src/`, `include/`, `reference/` or ADR change.

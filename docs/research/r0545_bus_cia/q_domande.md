@@ -1,5 +1,7 @@
 # R0545 - Domande per Francesco (in parole semplici)
 
+> **Risposte di Francesco, 2026-11-07** (in R0552, dopo la seduta K1; parole come ricevute): *"R0552: Q1 confermo; Q2 nessuna seduta a parte; Q3 parcheggiare; Q4 non ora; Q5 non vincola; Q6 sì."* Q7 era già risolta (il record è su main, `68e83619`). I candidati sono parcheggiati come **R-BUS-LAZY** (`SIMD_PATHS_MILESTONE_STATE.md`). Il testo qui sotto non è altrimenti modificato.
+
 Questa è la **ricerca** che hai chiesto il 14 ottobre: *"Avvia una release di ricerca per valutare l'ottimizzazione del processo bus, e della CIA. Tenendo conto che non siamo più cicle exact."* Una ricerca (Roadmap §6) non ha Gate, non si congela e si può buttare. Ho solo misurato, letto e provato su una **copia di prova fuori dal repository** (ora cancellata): nessuna modifica a `src/`, a `tests/`, a `tools/`, a `docs/adr/` o a `reference/`; nessun commit, nessun push, nessun tag; non ho toccato la scheda, né il ramo e i file di R0543, né i file di R0544. ROM e ADF li ho solo letti dove stanno, senza copiarli.
 
 I documenti sono in `docs/research/r0545_bus_cia/` (`00_brief.md` la richiesta e il quadro, `01_findings.md` i risultati, `evidence/` le prove) e in `releases/R0545_Bus_CIA_Research/` (il documento di ricerca e gli strumenti). Il controllo delle citazioni (`evidence/verify_quotes.sh`) dà "ALL QUOTATIONS PRESENT".

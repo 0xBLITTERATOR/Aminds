@@ -1,6 +1,6 @@
 # R0552 — SIMD Paths, Gate 0
 
-**Status: Gate 0 OPEN (2026-11-07).** Part 1 written; the BPU = 7 record in (§8); K1 read (§6: core 1 is late on *Spooky Town*, core 0 is not). Waiting for Francesco's answers to R0545's questions (`docs/q_domande_it.md`).
+**Status: FROZEN 2026-11-07.** K1 read (§6: core 1 is late on *Spooky Town*, core 0 is not); the BPU = 7 record in (§8); his answers to R0545's questions received: *"K1: 1:SI; 2:No. R0552: Q1 confermo; Q2 nessuna seduta a parte; Q3 parcheggiare; Q4 non ora; Q5 non vincola; Q6 sì."* (§7). The proposed sequence is in §11: R0553 is Denise's SIMD path.
 
 **Opened by.** The closure of *Components on Cores*. His words, as received: *"Chiudo Components on Cores. Q1 sì; Q2 a; Q3 a; Q4 a; Q5 a; Q6 a; Q7 a; Q8 sì in blocco."* The order "procedi" came on 2026-11-07.
 
@@ -27,4 +27,5 @@
 
 | Gate | state |
 |---|---|
-| 0 | part 1 written; section 6 (K1) and section 8 (BPU = 7) filled; his answers to R0545's questions pending |
+| 0 | DONE 2026-11-07: sections 6 (K1), 7 (his answers), 8 (BPU = 7), 11 (the sequence) |
+| freeze | **FROZEN 2026-11-07** (§12) |
