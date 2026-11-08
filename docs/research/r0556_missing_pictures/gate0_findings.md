@@ -63,3 +63,52 @@ His *"1.si"* accepts `docs/research/spooky_town/bpu7_sources.md`'s evidence (see
 - The evidence class of F1 is accepted as the basis to re-decide C-BL21: the program's intent plus WinUAE and vAmiga agreeing, with no primary statement.
 - The rule to write: pixel 0 at BLTDPT, then D takes C's value after each pixel.
 - The residue (whether pixel 0 is written at all) stays C-BL21's open trigger: a hardware pixel dump.
+
+## F3 — Family A (BPU = 7): the rule prototyped; the three black stretches come back; the acceptance titles unchanged
+
+A scratch prototype, by a `general-purpose` agent (Opus 5.5), in the research worktree, behind `-DR0556_BPU7`. Patch: `/home/francesco/aminds-build/r0556-research/bpu7_rule_only_vs_HEAD.patch`, not in the repository.
+
+**The decision sites** [read; machine at `509dc636`, Reference mirror in brackets]:
+
+| site | machine | Reference |
+|---|---|---|
+| CC-14's comment | `am_chipset.c:4069` | `:4154` |
+| the Agnus gate | `:4131` | `:4216` |
+| the fetch | `:4153` | `:4238` |
+| the modulo | `:4241` | `:4343` |
+| Denise's colour path | `am_denise.c:1058` (HAM at `:1068` already admits 7; EHB at `:1071`) | `:8736` |
+| C-DN3 | `:1236` | `:8914` |
+
+- **Planes 5 and 6 need no new data path.** One latch per plane, `bpl_dat[6]`, is written by DMA, the CPU and the Copper. Every plane-1 landing and every `BPL1DAT` write copies all six words into Denise's line record (`am_chipset.c:1509-1540`, `:4226`; `den_load_words`, `am_denise.c:24`).
+
+**The rule as prototyped** (four guarded edits):
+- **Agnus:** with BPU = 7 in lores, fetch with BPU = 4; one line drives the gate, the fetch and the modulo.
+- **Denise:**
+  - the plane count shown is 6 for BPU = 7 in lores (0 in hires, as today);
+  - EHB also with BPU = 7 in lores;
+  - HAM unchanged (its condition already admits 7).
+- Hires BPU = 7 is unchanged.
+
+**What the demo writes** [measured, a scratch trace]:
+- at fields 4852 and 7538, one CPU write each of `BPLCON0 = $7A00`, `BPL5DAT = $7777` and `BPL6DAT = $CCCC`. That is the HAM control sequence R, G, B, B every 4 lores pixels, "HAM7"; a pixel scan of field 7700 shows the cycle;
+- no Copper writes;
+- the third stretch's write was not logged (the trace's last field is not flushed); it is [inferred] from the frames.
+
+**The frames** (unpatched: black in all three):
+- t ≈ 97–112: the burning-castle silhouette, red then blue (his picture 9);
+- t ≈ 151–166: dark skull faces in red, white and blue (his pictures 5 and 6, plausibly);
+- t ≈ 197–212: a blue/red swirl and tunnel (his picture 4).
+
+**Audio** changes only inside the three stretches. [inferred] The four-plane fetch now takes DMA slots, which shifts the 68000's timing, as on the hardware.
+
+**The acceptance titles** [measured]: full runs (12,800 / 12,000 / 6,000 fields) give F lines byte-identical to `golden/*/manifest.txt`, END equal. None of the three writes BPU = 7.
+
+**Left open (declared hypotheses):**
+- mid-line BPU changes to or from 7, which follow the existing per-clock decode;
+- the pointers and modulo of planes 5 and 6 stay frozen, as both emulators do; no hardware source exists;
+- OCS = ECS (the one photograph is ECS-Agnus);
+- the HAM case is inferred, never observed.
+
+**Tests that pin the old conventions:** `test_bitplane_dma.c` group 8, `test_denise_playfield.c`, and the self-test copies (`am_denise.c:293`, `:331`, `:1420`). They are amended where they live.
+
+**Next:** Gate 1, one Reference-correction ADR for both families (amending ADR-0036 for C-BL21, and CC-14 and C-DN3).
