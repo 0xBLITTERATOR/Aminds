@@ -1,7 +1,8 @@
 # config.txt for the Raspberry Pi 4 bare-metal build.
 #
-# Unchanged since R0123: the boot mechanism is the same, and R0374 adds
-# nothing the firmware needs to know about.
+# The boot mechanism is R0123's. Later releases added the lines below,
+# each under its own comment; the last change is R0554's (the HDMI mode
+# and the scaler, at the end of the file).
 #
 # Copy this file, together with the kernel8.img produced by this
 # directory's own build, onto the FAT32 boot partition of the target
@@ -42,8 +43,21 @@ hdmi_force_hotplug=1
 force_turbo=1
 
 # R0510-A (2026-10-02): scan out at 50 Hz so that each PAL field is shown
-# once - removes the 50-on-60 Hz cadence beat ADR-0052 M1 names. CEA mode
-# 19 is 1280x720 at 50 Hz, the mode every PAL-capable display accepts.
-# A monitor that refuses 50 Hz shows nothing: then delete these two lines.
+# once - removes the 50-on-60 Hz cadence beat ADR-0052 M1 names.
+# R0554 (ADR-0058 Amendment A4, RATIFIED 2026-11-08, D1-A4): CEA mode 31,
+# 1920x1080 at 50 Hz (Raspberry Pi legacy config.txt documentation, CEA
+# table: "31 | 1080p | 50Hz"), so that a 1080p display receives its own
+# resolution and does not scale the picture a second time. Was mode 19,
+# 1280x720 at 50 Hz (R0510-A). A display that refuses 1080p50 shows
+# nothing: then put back hdmi_mode=19 (720p50), or delete these two lines.
 hdmi_group=1
-hdmi_mode=19
+hdmi_mode=31
+
+# R0554 (ADR-0058 Amendment A4, D2-A4): ask the firmware's scaler for
+# nearest-neighbour (no interpolation). UNSOURCED: scaling_kernel is not
+# in Raspberry Pi's documentation; value 8 meaning nearest-neighbour is a
+# community report. Chosen by Francesco's eye on the board (2026-11-08,
+# variant C of three). Register row R-SCALEK-UNSRC. If a firmware ignores
+# or changes it, delete this line: the picture is then the firmware's own
+# filter at 1080p50 (variant B, also tried).
+scaling_kernel=8
