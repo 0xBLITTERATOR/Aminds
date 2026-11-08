@@ -1,5 +1,7 @@
 # R0553 — Cosa ratifichi: l'emendamento A1 all'ADR-0042 (gli sprite vuoti contano come spenti)
 
+**Ratificato il 2026-11-08.** Le tue parole: *«R0553 A1: ratifico»*.
+
 **Il testo completo** è `docs/adr_0042_a1.md` (revisione 2). **La revisione cieca del Gate 2** è `docs/gate2_blind_review_1.md`.
 
 ## Cosa approvi
