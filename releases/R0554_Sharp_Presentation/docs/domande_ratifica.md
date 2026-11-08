@@ -1,5 +1,7 @@
 # R0554 — Cosa ratifichi: l'emendamento A4 all'ADR-0058 (uscita 1080p a 50 Hz, ingrandimento senza interpolazione)
 
+**Ratificato il 2026-11-08.** Le tue parole: *«0554 A4: ratifico; R3 a.»*
+
 **Il testo completo** è `docs/adr_0058_a4.md` (revisione 2). **La revisione cieca del Gate 2** è `docs/gate2_blind_review_1.md`.
 
 ## Cosa approvi

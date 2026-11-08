@@ -1,6 +1,6 @@
 # R0554 — Sharp presentation: 1080p 50 Hz, no interpolation in the firmware's scaler
 
-**Status: Gate 2 done (2026-11-08); waiting for Francesco's ratification.** The amendment's draft is `docs/adr_0058_a4.md` (ADR-0058 Amendment A4). Next comes his ratification, on the Italian page `docs/domande_ratifica.md`.
+**Status: Gate 3 OPEN (2026-11-08). ADR-0058 Amendment A4 RATIFIED 2026-11-08; Francesco's words, verbatim: *"0554 A4: ratifico; R3 a."*** R3 (a): re-probe at the next sitting. The amendment's draft is `docs/adr_0058_a4.md` (ADR-0058 Amendment A4). Next comes his ratification, on the Italian page `docs/domande_ratifica.md`.
 
 **Milestone.** It runs beside R0553 inside *SIMD Paths*, as a Platform Output change. Platform Output closed 2026-09-13; its residuals are held by the active milestone, as R-PA-720P was. The change has nothing to do with SIMD, and it is not a Roadmap edit: ADR-0058 D6.6's trigger fired, and R-PA-720P's owner was "the next release that edits the presented area". This release closes that row.
 
@@ -45,7 +45,7 @@ The kernel was the shipped `kernel8-r0551-shipped.img`, unchanged.
 | 0 | DONE 2026-11-08 (above; the board trial was his) |
 | 1 | DONE 2026-11-08: `docs/adr_0058_a4.md`, revision 1 |
 | 2 | DONE 2026-11-08: blind review 1 (Sonnet), PASS WITH CONDITIONS (`docs/gate2_blind_review_1.md`); discharged by revision 2 |
-| ratification | Francesco's |
+| ratification | **done 2026-11-08**: *"0554 A4: ratifico; R3 a."* |
 | 3 | after ratification: `config.txt`, B12's declared hunk, the annotations, the full verify |
 | 4 | his reading of 2026-11-08, if he confirms it stands (A4.5 item 5) |
 | 5 | freeze; merge to `main` |

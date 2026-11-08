@@ -966,11 +966,26 @@ rule("B11", not bad, "the eight edited files have no removed line; the seven C/h
      "ones and the syntax script" % BASE[:8] if not bad else "; ".join(bad[:5]))
 
 # ---------------------------------------------------------------- B12
+R0554_CONFIG_PATCH_SHA256 = "7f1abe4bab18b61f0c5bcdf7572f704da9f444527b613946d5bff1dee2399529"   # R0554 (ADR-0058 A4): the declared config.txt hunk
 bad = []
 for f in ("boot.S", "mmu.c", "mmu.h", "link.ld", "uart0.c", "uart0.h", "config.txt", "smp_layout.h", "substrate_probe.c", "substrate_probe.h"):
     p = "src/hal/rpi4/" + f
     bb = git_show(p)
     pu = unflip(p)          # R0539 (ADR-0078 D7, RATIFIED by Francesco 2026-10-10, "A-Q1: sì; C1 a; C8 ramo"): boot.S without the flip's declared hunks
+    # [Amended by ADR-0058 Amendment A4 (R0554), RATIFIED by Francesco 2026-11-08 ("0554 A4: ratifico; R3 a."), A4.5 item 2: config.txt's
+    # HDMI mode (CEA 31, 1080p50) and scaling_kernel=8 are R0554's declared hunk, pinned by sha256 below; it is reverse-applied, strictly
+    # (patch -F 0), to unflip's output (config.txt has no R0539 hunk, so that is R0542's pre-view), so every other byte is still held to
+    # the base and a later edit fails here until it is declared. Was: config.txt compared with the base as unflip returns it.]
+    if f == "config.txt" and pu is not None:
+        pf554 = os.path.join(ROOT, "releases/R0554_Sharp_Presentation/tests/host/declared/src__hal__rpi4__config.txt.patch")
+        if not os.path.exists(pf554) or hashlib.sha256(open(pf554, "rb").read()).hexdigest() != R0554_CONFIG_PATCH_SHA256:
+            bad.append("R0554's declared config.txt hunk is missing or differs from its pin")
+            pu = None
+        else:
+            fd, out554 = tempfile.mkstemp(prefix="r0554_config.")
+            os.close(fd)
+            r554 = subprocess.run(["patch", "-R", "-F", "0", "-s", "-f", "-o", out554, pu, pf554], capture_output=True, text=True)
+            pu = out554 if r554.returncode == 0 else None
     now = open(pu, "rb").read() if pu and os.path.exists(pu) else None
     if bb != now:
         bad.append("%s differs from the base" % p)
@@ -1045,7 +1060,7 @@ else:
     if nowblobs != baseblobs:
         dif = sorted(set(k for k in set(nowblobs) | set(baseblobs) if nowblobs.get(k) != baseblobs.get(k)))
         bad.append("src/machine, include/aminds, reference differ from the base: %s" % dif[:4])
-rule("B12", not bad, "boot.S, mmu.c, mmu.h, link.ld, uart0.*, config.txt, smp_layout.h, substrate_probe.* and R0535's/R0460's/the observation "
+rule("B12", not bad, "boot.S, mmu.c, mmu.h, link.ld, uart0.*, config.txt (less R0554's declared hunk, pinned by sha256), smp_layout.h, substrate_probe.* and R0535's/R0460's/the observation "
      "checks equal the base; src/machine, include/aminds, reference equal the base (%d files) except R0541's nine (AM_CORES only, pinned by its CS7) and R0549's and R0551's (pinned by sha256)" % len(baseblobs) if not bad else "; ".join(bad[:5]))
 
 # ---------------------------------------------------------------- B13
