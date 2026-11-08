@@ -1,6 +1,11 @@
 # R0554 — Sharp presentation: 1080p 50 Hz, no interpolation in the firmware's scaler
 
-**Status: Gate 3 OPEN (2026-11-08). ADR-0058 Amendment A4 RATIFIED 2026-11-08; Francesco's words, verbatim: *"0554 A4: ratifico; R3 a."*** R3 (a): re-probe at the next sitting. The amendment's draft is `docs/adr_0058_a4.md` (ADR-0058 Amendment A4). Next comes his ratification, on the Italian page `docs/domande_ratifica.md`.
+**Status: FROZEN 2026-11-08 (Gates 0-5 complete); merged to `main` at the freeze, after R0553.**
+- ADR-0058 Amendment A4 is RATIFIED 2026-11-08. His words, verbatim: *"0554 A4: ratifico; R3 a."*.
+- The board scans out at 1080p 50 Hz with `scaling_kernel=8`.
+- Full verify PASS at `bf12f242`.
+- Gate 4: `docs/gate4_reading.md`. R-PROBE-FWREV is read and does not trigger; R-PA-1080-LOG is closed.
+- The freeze: `docs/gate5_freeze.md`.
 
 **Milestone.** It runs beside R0553 inside *SIMD Paths*, as a Platform Output change. Platform Output closed 2026-09-13; its residuals are held by the active milestone, as R-PA-720P was. The change has nothing to do with SIMD, and it is not a Roadmap edit: ADR-0058 D6.6's trigger fired, and R-PA-720P's owner was "the next release that edits the presented area". This release closes that row.
 
@@ -46,9 +51,9 @@ The kernel was the shipped `kernel8-r0551-shipped.img`, unchanged.
 | 1 | DONE 2026-11-08: `docs/adr_0058_a4.md`, revision 1 |
 | 2 | DONE 2026-11-08: blind review 1 (Sonnet), PASS WITH CONDITIONS (`docs/gate2_blind_review_1.md`); discharged by revision 2 |
 | ratification | **done 2026-11-08**: *"0554 A4: ratifico; R3 a."* |
-| 3 | after ratification: `config.txt`, B12's declared hunk, the annotations, the full verify |
-| 4 | his reading of 2026-11-08, if he confirms it stands (A4.5 item 5) |
-| 5 | freeze; merge to `main` |
+| 3 | DONE 2026-11-08 (`docs/gate3_implementation_notes.md`): `config.txt`, B12's declared hunk (mutation-checked), the source re-read, the annotations, the mutation runners' copy lists; full verify PASS at `bf12f242` |
+| 4 | DONE 2026-11-08 (`docs/gate4_reading.md`): his reading of the variants ("C migliore", "Tutto ok") and, at the one sitting with R0553, the probe identical to R0534's and the 1080p50 boots clean |
+| 5 | DONE 2026-11-08 (`docs/gate5_freeze.md`): merged to `main` after R0553 |
 
 ## Gate 2 blind review 1: the discharge (revision 2)
 

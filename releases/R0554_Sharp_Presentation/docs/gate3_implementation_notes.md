@@ -15,7 +15,7 @@
 | A4.7, ADR-0084 | the U sentence at `:245` (the same 19.2 ms active time, nothing re-bound, R-PA-1080-LOG); `:330` (the 50 Hz mode stays) |
 | A4.7, ADR-0074 | D11 at `:191` and the register at `:259`: R-PROBE-FWREV fired, re-probe by his R3 (a) |
 | A4.6 / A4.7, the register (`SIMD_PATHS_MILESTONE_STATE.md`) | R-PA-720P closed as superseded; R-SCALEK-UNSRC, R-PA-1080-LOG and R-PA-INT2 added; R-PROBE-FWREV annotated; the ledger row for R0554 |
-| 3. the full host verify | (RESULT_VERIFY) |
+| 3. the full host verify | **PASS at `bf12f242`**: clean clone, Release, `-j3`, `TMPDIR` outside the clone. `EXIT 0` after 59 min 21 s, with 32,983 `[PASS]` and no top-level `[FAIL]`. B12 passes with R0554's declared hunk; the R0543 runner reads 76/76 killed. The log's sha256 starts `b7de9f43…` (not committed). The first run, at `bcf42a4c`, is the finding below |
 | 4. the delivery directory | at the freeze: the shipped `config.txt` beside the kernel; the trial variants removed |
 
 ## Findings
