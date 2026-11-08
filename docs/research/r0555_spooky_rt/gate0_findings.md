@@ -6,6 +6,8 @@
 
 ## F1 — No title in scope reads CLXDAT. Denise's only CPU-visible output is never read.
 
+*(Annotation, 2026-11-08, Gate 2 attempt 2 B-1: the heading's "in scope" is wider than the evidence. The counts cover the three acceptance titles and *Spooky Town*, the four titles below; other titles in Roadmap scope may read `CLXDAT`.)*
+
 **The fact the design rests on [read].** `src/machine/am_chipset.c:3044-3050`, `am_chipset_custom_read_effect`: *"CLXDAT IS THE ONE CPU-READABLE OUTPUT OF THE DENISE PIPELINE (F-DD1)"*. Every custom read, byte or word, reaches that path (`am_memory.c:485`). Everything else Denise produces goes to presentation, which the cores schedule already waits for once a field, at the wrap (ADR-0080 D7.4).
 
 **The probe.** It is a research build, a scratch patch that is not committed in `src/`; the patch is `evidence/clxr_probe.patch` and `evidence/r0555_clxr.c`. It prints the record's frame and vpos at every CPU read of CLXDAT. It runs `refexport_new` on the machine tree at `f2b112bf` plus the probe.
