@@ -251,3 +251,23 @@ Marks pushed fall from 58 to 1.94 a line.
 **Exactness after the fix** (`evidence/nowrap_oracle_three.out`, `evidence/nowrap_oracle_spooky.out`, rerun on this code): the same as F8. Frames and audio PASS on the four titles; rows and audio SAME; goldens equal; `/KBRST` clean; barrier prefixes identical. Only the declared run-tail and counter rules read FAIL.
 
 **The next images:** `r0555-knowrap2` (`620ffdc6…`) and `r0555-fnowrap2` (`8ceae8a5…`), to measure the margin.
+
+## F10 — knowrap2/fnowrap2: the light windows' cost is gone. K cannot measure path (a): its P → S switch drains Denise inside the P interval, an uncounted field-end wait.
+
+**The sitting** (`evidence/sitting_2026-11-08c/`). His words: *"OK fatto"*.
+- **F** (`r0555-fnowrap2`): `ratio=100` in every window after t=30 (0 of 76 below), `throttled` 0.
+- **K** (`r0555-knowrap2`, `rule_k_nowrap2.out`):
+  - In the light windows `O_P` is back near R0553's figures: t = 380, 49,940 against 46,852; it was 59,709 with `r0555-knowrap`.
+  - In the heavy windows `T_P` stays about 97 k: t = 305, 97,619, 101.2 %. `T_P ≈ D_1 + 5 k`, with `W_P` = 0. 12 windows read over B.
+
+**Why K reads that.**
+- K alternates classes (`k_class_table`, ADR-0079 D5.3: 5 P in 16).
+- At each FIELD, `guest.c` calls `am_machine_cores_set_class` before `board_cores_k_field_end` stamps the interval's end. A P → S switch runs `am_bus_cores_drain_switch`, a wait for every record replayed: **inside the ending P interval**.
+- That wait is not one of the three K counts (`fq`, `ww` and `mw`; `cores_spin` accumulates time only for those three). So it shows as `O_P`.
+- Every P interval is followed by an S one, so in K every P field takes back the field-end wait that path (a) removes.
+- With R0553's schedule the wrap wait drained Denise first, so the switch found nothing to wait for. That is why the question never arose before.
+
+**The instrument for path (a):** `r0555-kallp`, the K image with every interval P (`R0555_KALLP`: `board_cores_k_class` returns P). Its reading is declared before its sitting: `evidence/k_allp_reading.py`, the same counters and R0542's grammar, with a window valid iff `throttled` = 0 and the P line counts at least 80 intervals. It was checked equal to R0552's reader on `r0555_knowrap2_spooky.log`'s P figures (t = 145, 305 and 380).
+- **Prediction** (F7, simulated): in the heavy windows `T_P` ≈ max(`O_P`, `D_1`), about 92 k (95 %), with `fq` waits possible.
+- If it reads otherwise, it is written as read.
+- Image sha256: `732cf25566244be25ad8aca2be98fca4c865fc20235783ef8ae8125b4a2e7c75`. knowrap2 and fnowrap2 rebuilt byte-identical: the build is reproducible.
