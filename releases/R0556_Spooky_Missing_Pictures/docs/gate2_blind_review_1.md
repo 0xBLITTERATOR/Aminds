@@ -101,3 +101,15 @@
 - **N4:** A4.6 lacks the "new ADR" alternative. Say which D-A2 items go to ADR-0026 (item 1) and which to ADR-0037 (items 2–4).
 - **N5:** the citations checked carry their claims: WinUAE `:727-733`, `:804-847`, `:933`, `:1680`; vAmiga `:1404`, `:1474`, `Blitter.cpp:435-441`; the AHRM quotes for nodes 0020, 0128, 0129, 0023, 0068; the machine sites. Minor: A1's alternative starts at `0036-blitter.md:1233`. Detail: WinUAE moves C vertically only with USEC set (`:818-830`), which changes nothing drawn (C-BL23).
 - **N6:** $7777/$CCCC giving R, G, B, B checks out under ADR-0037 D4 step 2. C-DN3's other open half (HAM with BPU ≤ 4) is correctly untouched.
+
+## B1 disclosed, and his reconfirmation (2026-11-08)
+
+The session told him in Italian, before ratification:
+- revision 1 called C-BL21's evidence "the class of R0450 (A1.5) and R0504", which was wrong: there is no original-hardware observation;
+- WinUAE and vAmiga are one hypothesis, not two (R0530);
+- the disk is a modified copy of unknown provenance;
+- for BPU = 7 the photograph is ECS-Agnus and covers only the EHB case; the HAM case is inferred.
+
+His answer, verbatim: ***"C-BL21:Confermo;  BPU = 7: Confermo"***.
+
+**B1 is discharged:** the base he accepted is now stated exactly, and he reconfirmed it knowing the correct label.
