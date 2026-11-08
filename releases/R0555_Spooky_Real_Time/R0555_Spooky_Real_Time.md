@@ -1,6 +1,10 @@
 # R0555 — Spooky Town in real time, always
 
-**Status: Gate 0 OPEN (2026-11-08), research.** Base: R0553's branch (`r0553-gate3`, `a9fb7bb9`). R0553 is not frozen yet, so this release depends on it and integrates after its freeze (`CONCURRENT_RELEASE_PROTOCOL.md`, dependency gating).
+**Status: Gate 0 DONE (2026-11-08); his scope decision, verbatim: *"R0555: Q1 c; Q2 a."* Gate 1 OPEN** (the Manifest amendment and the ADR for a field-granular Denise).
+
+**His decision.** Q1 (c): first a field-granular Denise (this release: Manifest §17.3 and ADR-0066, ADR-0068 and ADR-0080 amended); then a second release for the margin. Q2 (a): the target is 0.95 B in the worst *Spooky Town* window, so the second release is owed (compiler flags, SIMD or the board split's finding). Gate 0's findings: `docs/research/r0555_spooky_rt/gate0_findings.md` (F1: no title in scope reads CLXDAT; F2: modelled worst window 95.4 % of B; F3: what changes). The question: `docs_q_scope_it.md`.
+
+**Previous status:** Gate 0 OPEN (2026-11-08), research. Base: R0553's branch (`r0553-gate3`, `a9fb7bb9`). R0553 is not frozen yet, so this release depends on it and integrates after its freeze (`CONCURRENT_RELEASE_PROTOCOL.md`, dependency gating).
 
 **Milestone.** *SIMD Paths* (`SIMD_PATHS_MILESTONE_STATE.md`).
 
