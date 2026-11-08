@@ -396,3 +396,9 @@ Marks pushed fall from 58 to 1.94 a line.
 - The mechanism is not established. One capture per build cannot separate path (a)'s effect from run-to-run variation inside an interval.
 - His eye saw no difference on either title.
 - This is a decision for the ADR's questions: accept the residual as a disclosed difference, or require a mechanism and its measurement before Gate 4. It is not a criterion to be loosened.
+
+**F13, his decision (2026-11-08), verbatim:** *"ok la accetto come differnza dichiarata"*.
+- It was given after the explanation in Italian: the residual is about 0.4 more micro-stutters a second, concentrated in t=0-125; option (a) "accettarla come differenza dichiarata", option (b) a mechanism before Gate 4.
+- His words take up option (a)'s own wording.
+- **Consequence:** R-PRES-F13 stays a disclosed difference. At Gate 4 the counters are recorded and his eye decides. If he sees stutter at that sitting, the matter returns to option (b).
+- ADR-0085's Q2 is answered by this. The ADR's text is updated after Gate 2, so that the review reads the revision it was given.

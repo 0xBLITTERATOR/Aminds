@@ -4,7 +4,7 @@
 - `Aminds_Development_Manifest_v2.2.md` (PROPOSED; §13.5, §17.3, §17.6) with `docs/manifest_v2_2_covering_note.md`;
 - `docs/adr/0085-denise-behind-by-the-queue.md` (PROPOSED).
 
-The research sittings are read (F9-F13). Nothing in `src/` changes before his ratification. The Italian question page follows Gate 2.
+The research sittings are read (F9-F13). **F13, his decision, verbatim:** *"ok la accetto come differnza dichiarata"*: *Capricorn One*'s residual `cdrop` is a disclosed difference (ADR-0085 Q2, option (a) in its own words); at Gate 4 his eye decides. Nothing in `src/` changes before his ratification. The Italian question page follows Gate 2.
 
 **Earlier status (superseded):** Gate 0 OPEN (2026-11-08), research; his decision on F7, verbatim: *"R0555: a"*. Path (a): remove the field-end wait as well as the per-line wait. Denise runs up to the pool's depth behind, and core 0 waits only on a full pool. First a host prototype for exactness (F8), then a research sitting on the board, so that the gain is measured, not only simulated. Then the Manifest amendment and the ADRs go to him for ratification, before any `src/` change. A second release for the margin follows if needed (his Q1 c).
 
