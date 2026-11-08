@@ -58,3 +58,33 @@
    - read the Manifest's §17.3 and E1 text exactly;
    - prototype the lazy merge on the host, with the Oracle and the barrier proof restated;
    - then the K reading on the board.
+
+## F4 — The host prototype of the lazy merge (after his "R0555: Q1 c; Q2 a.")
+
+**The prototype** is `evidence/lazy_prototype.patch`: scratch, behind `R0555_LAZY`, not committed in `src/`.
+- At the step's boundary `machine_merge` records the merge's `S+k-2` and does not merge. The serial schedule still replays there; the cores schedule does not wait.
+- At a CLXDAT read, a hook runs the unchanged merge body with that recorded bound: the wait to it, the accumulators, the reset filter and Erratum E1's OR.
+- The hook is a function pointer in `am_chipset_t`. That is a prototype shortcut: it makes `test_denise_sprites`' "two machines byte-identical" check fail, because the pointers differ. The design will not keep it.
+
+**What it reads** (`evidence/lazy_oracle_spooky.out`, `evidence/lazy_oracle_cores.out`):
+- **Exactness holds everywhere.**
+  - *Spooky Town*, 18,500 fields: frames and audio of the serial and the cores runs VERDICT PASS against the Frozen Reference. Serial and cores SAME on manifest, rows, audio and barriers, and identical across two delay seeds.
+  - **Manifest, rows and audio are byte-identical to the R0553 machine's.**
+  - The three acceptance titles: serial and cores SAME, and their F lines equal the committed goldens line by line (no golden changes). The `/KBRST` case SAME.
+  - The barrier files differ from the pre-R0555 machine's, as F3 expects: the merged mask is no longer ORed in at every boundary.
+- **The merge waits are gone:** `mw 0` on every cores run, against thousands before.
+- **The queue now waits instead, under the test's injected delays.** `fqw` is 239-818 a run. The cores Oracle injects worker delays of up to 10 ms (D10.6 (c)); with the per-line wait gone, nothing bounds Denise's lag but the 256-record pool, so during a 10 ms delay the pool fills and core 0 waits at `fq`.
+  - That is the designed backpressure, and it is correct.
+  - It contradicts ADR-0080 D11 (5) ("fqw = 0"), which the oracle scripts assert. So the scripts FAIL on that check alone.
+  - The rule must be restated by the ADR. The board, with no injected delay, is modelled at a lag of about 50 lines (F2).
+
+## F5 — The board images for the research sitting
+
+Built from this worktree with `-DCMAKE_C_FLAGS=-DR0555_LAZY=1`. The ELF carries `r0555_clx_sync`, and `check_rpi4_boot_image.sh` passes on both (41 PASS).
+
+| image | options | sha256 |
+|---|---|---|
+| `kernel8-r0555-klazy-spooky.img` | the K instrument (`AMINDS_SMP_CORES` + `AMINDS_CORES_K`, VSYNC OFF), *Spooky Town* | `fc00ad58…` |
+| `kernel8-r0555-flazy-spooky.img` | the shipped configuration (flip core and cut ON), *Spooky Town* | in `SHA256SUMS` |
+
+Both are research images and never shipped.
