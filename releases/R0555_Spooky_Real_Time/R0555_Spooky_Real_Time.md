@@ -1,6 +1,6 @@
 # R0555 — Spooky Town in real time, always
 
-**Status: Gate 1 revision 2 WRITTEN (2026-11-08), after Gate 2 attempt 1 FAILED** (`docs/gate2_review_attempt1.md`: B1-B6); his decision on B1, verbatim: *"R0555, B1: (b)"*. Gate 2 attempt 2 (blind, Opus) next. His word to start Gate 1, verbatim: *"ok"*. The drafts:
+**Status: Gate 2 PASSED WITH CONDITIONS at attempt 5 (2026-11-08), the conditions applied (ADR-0085 revision 5.1); the Italian ratification page `docs/domande_ratifica.md` (Q1-Q6) awaits his answers.** Attempts 1-4 failed (`docs/gate2_review_attempt1-4.md`); his decision on attempt 1's B1, verbatim: *"R0555, B1: (b)"*. *(Before: Gate 1 revision 2 WRITTEN (2026-11-08), after Gate 2 attempt 1 FAILED** (`docs/gate2_review_attempt1.md`: B1-B6); his decision on B1, verbatim: *"R0555, B1: (b)"*. Gate 2 attempt 2 (blind, Opus) next. His word to start Gate 1, verbatim: *"ok"*. The drafts:)*
 - `Aminds_Development_Manifest_v2.2.md` (PROPOSED; §13.5, §17.3, §17.6) with `docs/manifest_v2_2_covering_note.md`;
 - `docs/adr/0085-denise-behind-by-the-queue.md` (PROPOSED).
 
