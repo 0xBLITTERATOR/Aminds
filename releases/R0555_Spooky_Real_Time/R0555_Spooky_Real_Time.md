@@ -1,0 +1,54 @@
+# R0555 — Spooky Town in real time, always
+
+**Status: Gate 0 OPEN (2026-11-08), research.** Base: R0553's branch (`r0553-gate3`, `a9fb7bb9`). R0553 is not frozen yet, so this release depends on it and integrates after its freeze (`CONCURRENT_RELEASE_PROTOCOL.md`, dependency gating).
+
+**Milestone.** *SIMD Paths* (`SIMD_PATHS_MILESTONE_STATE.md`).
+
+**Model.** Opus 5.5, the session in force (rule 14 deviation; the default is Sonnet).
+
+## What opens it
+
+His words, verbatim, 2026-11-08, after R0553's sitting (`releases/R0553_Denise_Replay/docs/gate4_sitting_reading.md`): *"2. Volgio che Spooky Town hirasse la 100% sempre"*.
+
+- The "2." answers the second decision put to him: what comes next for *Spooky Town*.
+- He had reported, at the same sitting: *"ci sono crepittii e sdisturbi in corrispondeza di ratio diversa da 100."*
+
+## The target, made measurable (proposed here; his to confirm with the scope question)
+
+1. **On the K image** (R0542's instrument, R0552's reader `k_spooky_reading.py`), *Spooky Town* to t = 380: `T_P <= B` (96,450 cycles) in **every** valid window, with `throttled` = 0. This is R-SPEED-SPOOKY's own closing rule (ADR-0042 A1.6).
+2. **On the shipped image**, *Spooky Town* to t = 360: `ratio=100` in every status window, and his ear: no crackles.
+3. **A margin.** The bar is a bar, not a target. The design aims at `T_P` <= 0.95 B in the worst window, so that a day-to-day spread (R0546's S–P check reads a few per cent) does not put a window back over.
+
+## What R0553's sitting already says (the starting point)
+
+- **19 of 70 valid windows** still read `T_P > B`: t = 35-40, 145-150, 190-195, 225-235 and 300-345. The worst is 102,149 (105.9 %).
+- **In all of them Denise is the cause, indirectly.**
+  - `D_1` is 85-92 k, so under B, but core 0 waits for her: `W_P` / `T_P` is 16-23 %, and `T_P ≈ D_1 + 9-10 k`.
+  - Core 0's own work `O_P` is 77-79 k, under B.
+- **None of these windows is a sprite stretch.** R0553's predicate does not act there, and `D_1` fell only 6-8 %, from the collision walk.
+- **Finding G4-1:** the host's collision gain did not appear on the board (*Capricorn One* heavy: host −36.5 %, board −4.5 %). **Host shares of Denise's work cannot be taken as the board's.**
+
+**So the arithmetic of the target is** [inferred from the rows, to be confirmed]:
+- with `T_P ≈ D_1 + 9-10 k`, `T_P <= 0.95 B` needs `D_1` <= about 82 k in those windows, about −10 % from 92 k;
+- or a smaller hand-off;
+- or both.
+
+## Gate 0's questions
+
+1. **Where do the 85-92 k cycles of `D_1` go on the board**, in those windows? The parts are planar-to-pixel (`den_shift_cck`), colour (`den_colour`/palette), collision, the emit and the record's application. This needs a board split, not a host split (G4-1). The candidate instrument is `AMINDS_ENGINE_PROFILE` (R0537's line profile); its use with the cores schedule must be checked.
+2. **What is the 9-10 k between `D_1` and `T_P`?** Core 0 waits at the merge for the replay of the line before. Can that wait shrink within ADR-0080 and Manifest §17.3 (Denise one line behind, her collision bits into barrier N+1)?
+3. **Which paths reach the target**, measured on the host and then on the board:
+   - NEON in planar-to-pixel and palette (the milestone's named path; R0553 Gate 0 measured 15-27 % of the replay on the host);
+   - the collision path as the board sees it;
+   - anything the board split finds.
+4. **What it costs:**
+   - every path keeps the Oracle at epsilon = 0;
+   - SIMD in the image lifts the FP/SIMD scan's rule for that unit (R-FLIP-SCAN);
+   - that is an ADR and his decision (§6.3).
+
+## Plan
+
+1. **Host:** profile R0553's machine on *Spooky Town*'s 19 windows (the counts and the time per phase).
+2. **Board:** a split image (engine profile, if it runs with the cores) and one short sitting on *Spooky Town*. The table kernel / nome log / esito da verificare comes first, as always.
+3. **The candidates, prototyped on the host** with the Oracle at epsilon = 0, then the figures.
+4. **The scope question to him** in Italian, then the ADR, the blind Gate 2 and his ratification, before any code in `src/`.
