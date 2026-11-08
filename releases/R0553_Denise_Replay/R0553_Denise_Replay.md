@@ -1,6 +1,6 @@
 # R0553 — Denise's replay: what is late on *Spooky Town*, and the path to take
 
-**Status: Gate 0 OPEN (2026-11-08).** The research is done (`docs/research/r0553_denise_replay/gate0_findings.md`). **Waiting for** Francesco's decision on the release's scope (`docs/q_scope_it.md`): the measured best path is scalar, not SIMD.
+**Status: Gate 1 (2026-11-08); the blind Gate 2 is running.** Gate 0 is done (`docs/research/r0553_denise_replay/gate0_findings.md`). **His decision on scope, verbatim, 2026-11-08: *"R0553 (Q1 a; Q2 a)"*.** Q1 (a): the two scalar changes, no SIMD. Q2 (a): SIMD is judged after R0553's board reading, with no Roadmap edit. The amendment's draft is `docs/adr_0042_a1.md` (ADR-0042 Amendment A1, the machine's Denise only).
 
 **Milestone.** *SIMD Paths* (`SIMD_PATHS_MILESTONE_STATE.md`), the release R0552 §11 proposed as "Denise's SIMD path".
 
@@ -30,3 +30,15 @@ All timings are on the host. Host time per line tracks the board's `D_1`, with a
 5. **The Roadmap's named paths are smaller here.** Planar-to-pixel is 15-27 % of the replay and the palette 2-5 % [measured]. A NEON planar-to-pixel pays only after a per-word restructure of the replay [inferred].
 
 None of this is a board figure. The board reading is the K image, before and after, and the sitting is Francesco's.
+
+## Gates
+
+| Gate | state |
+|---|---|
+| 0 | DONE 2026-11-08 (the research record; his scope decision) |
+| 1 | DONE 2026-11-08: `docs/adr_0042_a1.md`, revision 1 (D1-A1 to D4-A1; A1.3 the collision walk, not an amendment) |
+| 2 | blind review 1 running (Opus, rule 13), report to `docs/gate2_blind_review_1.md` |
+| ratification | after Gate 2: Francesco's |
+| 3-5 | after the ratification: the code, the host evidence, the board reading (his), the freeze |
+
+**His words that open Gate 1, before his question on HAM7 was answered:** he asked whether implementing HAM7 would make the invisible sprites visible. The answer, recorded: no. The sprite-armed stretches (t = 65-95, 355-365) have 0 BPU = 7 clocks; HAM7 changes the playfield planes 5 and 6, not a sprite's own data words; and a sprite pixel with both data words 0 is code 00, transparent, in any playfield mode. After that answer he decided *"R0553 (Q1 a; Q2 a)"*.
