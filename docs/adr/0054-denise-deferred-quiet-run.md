@@ -208,7 +208,7 @@ end-of-tick re-derivation sets `den_pf_quiet` when the history drains): the
 flush re-tests before every clock, so the remaining clocks go quiet — which
 is exactly what the per-clock engine produces. No serialiser, history,
 latch or converter state is touched — under the predicate `den_tick` would
-not touch it either. This is R0439's idle path at run granularity (F-DD5):
+not touch it either. *[Amendment A1 to ADR-0042 (R0553), RATIFIED 2026-11-08, the machine's Denise only: under ADR-0042 D1-A1 `den_tick` would touch `spr_sr_left` of a zero-shifter channel (a count down or a reload to 16, emitting only zeros); the run leaves it frozen, and nothing reads it (D2-A1).]* This is R0439's idle path at run granularity (F-DD5):
 **one predicate per run, none per period; the in-window periods execute
 exactly what they executed before.**
 

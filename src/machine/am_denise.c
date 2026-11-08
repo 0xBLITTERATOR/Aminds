@@ -378,6 +378,19 @@ static uint16_t den_colour_reference(const am_denise_t *den, uint8_t b, uint8_t 
 }
 #endif /* AM_DENISE_HOISTS_SELFTEST */
 
+#ifdef AM_DENISE_SPRQ_SELFTEST
+/*
+ * R0553 (ADR-0042 Amendment A1, D3-A1) - THE COMPARATOR'S SWITCH, compiled only
+ * by releases/R0553_Denise_Replay/tests/host/test_denise_sprq.c, which
+ * #includes this file. While it is non-zero the sprite skip in den_sprites and
+ * the quiet run's admission in den_replay_range ignore den_spr_quiet, so the
+ * instance being driven runs the ungated path; the flag is still computed
+ * (its inputs are equal in both machines) and compared. The default build
+ * does not contain it, and the structural checks strip this block.
+ */
+static int den_sprq_selftest_ungated;
+#endif /* AM_DENISE_SPRQ_SELFTEST */
+
 /*
  * ====================================================================
  * R0428 - THE SPRITE PHASE OF ONE HIRES PERIOD (ADR-0038 Decisions 3
@@ -400,10 +413,14 @@ static uint16_t den_colour_reference(const am_denise_t *den, uint8_t b, uint8_t 
  * value and *out_present; den_tick does the emitting. SINCE R0433
  * (ADR-0042 D3) IT MAY ALSO WRITE NONE OF THEM: the skip at the head of
  * the function returns the playfield colour with presence 0 when
- * den_spr_quiet says every converter is unarmed, unloaded and holding
- * nothing - which is the state the ungated body would have left them
- * in. The skip is inside this function and not at its call site, so
- * check (10)'s single-call-site count is untouched.
+ * den_spr_quiet says every converter holds no code, has both shifters
+ * empty, and is unarmed or armed with both data words 0 (R0553, ADR-0042
+ * Amendment A1, D1-A1). The ungated body would have left every field as
+ * it is but one: the counter spr_sr_left of a zero-shifter channel,
+ * which it would count down or reload and which nothing can read until
+ * the next match reloads it or a reset zeroes it (D2-A1). The skip is
+ * inside this function and not at its call site, so check (10)'s
+ * single-call-site count is untouched.
  *
  * WHY A HELPER AND NOT A SECOND ENGINE AFTER den_tick (ADR-0038's
  * Alternatives): a separate pass would walk 908 periods a second time
@@ -430,12 +447,16 @@ static uint16_t den_sprites(am_denise_t *den, unsigned q, uint16_t p,
      * R0433 (ADR-0042 D3) - THE SPRITE SKIP, AS THE FIRST STATEMENT OF
      * THE FUNCTION, INSIDE THE ONE CALL SITE'S CALLEE.
      *
-     * By D1's predicate no converter can RELOAD (none is armed), SHIFT
-     * (none is loaded) or HOLD a stale code (every spr_out is 0), so
-     * step 1 would write nothing, step 2's presence byte is 0, step 3
-     * finds no object and steps 4's resolver is never reached. The
-     * ungated function returns `rgb` with *out_present 0 - and that is
-     * exactly what these two lines do.
+     * By D1's predicate no converter could RELOAD (none armed), SHIFT
+     * (none loaded) or HOLD a stale code. R0553 (ADR-0042 Amendment A1,
+     * D1-A1): an armed channel with both data words 0 is admitted too, so
+     * a converter CAN reload and shift here - but only zeros: a match
+     * loads 0 into both shifters, a shift of 0-valued shifters emits 0,
+     * and every spr_out is 0 by the predicate. So step 1 would write only
+     * the counter spr_sr_left of a zero-shifter channel (unobservable,
+     * D2-A1), step 2's presence byte is 0, step 3 finds no object and
+     * step 4's resolver is never reached. The ungated function returns
+     * `rgb` with *out_present 0 - and that is exactly what these lines do.
      *
      * IT RETURNS `rgb` AND NOT `sprite_rgb`, and the distinction is a
      * mutation ADR-0042 D5 obligation 10 names: `sprite_rgb` is the
@@ -448,7 +469,11 @@ static uint16_t den_sprites(am_denise_t *den, unsigned q, uint16_t p,
      * The eight spr_out stay 0, which is what the ungated loop would
      * have left them.
      */
-    if (den->den_spr_quiet != 0u) {
+    if (den->den_spr_quiet != 0u
+#ifdef AM_DENISE_SPRQ_SELFTEST
+            && den_sprq_selftest_ungated == 0
+#endif
+            ) {
         *out_present = 0u;
         return rgb;
     }
@@ -949,14 +974,19 @@ static void den_collide(am_denise_t *den, uint8_t code, uint8_t present,
      * the index into the 64-entry cpf table.
      */
     {
+        /* R0553 (ADR-0042 A1's A1.3, not an amendment): the set bits only. hm & (0u - hm) isolates the lowest set bit and the
+         * 32-entry de Bruijn table (multiplier 0x077CB531) gives its index, in ISO C17 with no compiler builtin; proved on all 32
+         * single bits and all 65,535 non-zero 16-bit masks (docs/research/r0553_denise_replay/evidence/debruijn_check.c). The
+         * same stores of the same value to the same indices as the 16-step loop it replaces; order is immaterial. */
+        static const uint8_t k_db[32] = { 0u, 1u, 28u, 2u, 29u, 14u, 24u, 3u, 30u, 22u, 20u, 15u, 25u, 17u, 4u, 8u,
+                                          31u, 27u, 13u, 23u, 21u, 19u, 16u, 7u, 26u, 12u, 18u, 6u, 11u, 5u, 10u, 9u };
         uint16_t hits = g_clx_hits_lut[((unsigned)den->clx_cpf_lut[code & 0x3Fu] << 4)
                                        | (unsigned)den->clx_sp_lut[present]];
-        unsigned b;
+        uint32_t hm = hits;
         den->clx_work = (uint16_t)(den->clx_work | hits);
-        for (b = 0u; b < 16u; b++) {          /* each bit's LAST production (ADR-0066 D4) */
-            if (hits & (1u << b)) {
-                den->work_key[b] = den->cur_key;
-            }
+        while (hm != 0u) {                    /* each bit's LAST production (ADR-0066 D4) */
+            den->work_key[k_db[(uint32_t)((hm & (0u - hm)) * 0x077CB531u) >> 27]] = den->cur_key;
+            hm &= hm - 1u;
         }
     }
 }
@@ -1003,8 +1033,9 @@ static void den_collide(am_denise_t *den, uint8_t code, uint8_t present,
  * THERE, and states it so the sentence above stays exact rather than
  * becoming folklore: at the END of the hpos == 0 tick, and nowhere
  * else, den_spr_quiet is re-derived. NO PIXEL DEPENDS ON IT. It reads
- * eight arm flags, eight converter counters and eight held codes and
- * writes one byte no register read can see; it cannot change a colour,
+ * (R0553, ADR-0042 Amendment A1, D1-A1) eight held codes, sixteen
+ * shifters, eight arm flags and sixteen data words, and writes one byte
+ * no register read can see; it cannot change a colour,
  * a planar code, a presence bit, the hold or CLXDAT, and it runs after
  * the four periods have already emitted. The boundary is still not an
  * event for the PIPELINE - it is now the one place a derived flag about
@@ -1682,7 +1713,8 @@ static void den_tick(am_denise_t *den, unsigned hpos, unsigned vpos)
      *
      * THE SPRITE FLAG, while 0, is re-derived at the END of the
      * hpos == 0 tick ONLY: twenty-four compares per line rather than
-     * per clock. AT THE END and not at the top, because the tick's own
+     * per clock (R0553, ADR-0042 Amendment A1: about forty, D1-A1's five
+     * terms per channel; the placement is unchanged). AT THE END and not at the top, because the tick's own
      * q = 0 must first have cleared any spr_out that the previous
      * clock's SIXTEENTH SHIFT latched in the same period it zeroed the
      * counter (Gate 2 attempt 1's B-2); a re-derivation at the top
@@ -1714,9 +1746,13 @@ static void den_tick(am_denise_t *den, unsigned hpos, unsigned vpos)
         unsigned n;
         int quiet = 1;
 
+        /* R0553 (ADR-0042 Amendment A1, D1-A1, RATIFIED 2026-11-08): a channel is quiet when it holds no code and both shifters
+         * are empty, and it is either unarmed or armed with both data words 0 - a converter that can only ever load and shift
+         * zeros. The counter is not read: both shifters 0 is implied by D1's counter 0 (C-3), and a zero-shifter channel's
+         * counter is the one field a skipped period may leave different, unobservably (D2-A1). */
         for (n = 0u; n < 8u; n++) {
-            if (den->spr_armed[n] != 0u || den->spr_sr_left[n] != 0u
-                    || den->spr_out[n] != 0u) {
+            if (den->spr_out[n] != 0u || den->spr_sr_a[n] != 0u || den->spr_sr_b[n] != 0u
+                    || (den->spr_armed[n] != 0u && (den->spr_data[n] != 0u || den->spr_datb[n] != 0u))) {
                 quiet = 0;
             }
         }
@@ -1883,7 +1919,11 @@ static void den_emit_run(am_denise_t *den, uint16_t merged, uint8_t code,
  * tick, never inside a run.
  *
  * NO SERIALISER, HISTORY, LATCH OR CONVERTER STATE IS TOUCHED - under
- * the predicate den_tick would not touch it either, and the two
+ * the predicate den_tick would not touch it either, with one named
+ * exception (R0553, ADR-0042 Amendment A1, D2-A1): den_tick would count
+ * down or reload the counter spr_sr_left of a zero-shifter channel, and
+ * the run leaves it frozen; nothing reads it before the channel's next
+ * match reloads it or a reset zeroes it. The two
  * end-of-tick re-derivations would both be no-ops (den_pf_quiet is
  * already 1; the sprite one runs at hpos 0 only, and hpos 0 is never
  * inside a run).
@@ -2161,7 +2201,11 @@ static void den_replay_range(am_denise_t *den, const am_den_record_t *rec, unsig
         /* ENGINE entries at h */
         while (i < rec->n && rec->e[i].hpos == h && rec->e[i].phase == AM_DEN_PHASE_ENGINE) { den_apply_entry(den, rec, &rec->e[i]); i++; }
         /* a quiet run: no entry until the next entry's clock, h > 0, both flags set */
-        if (h != 0u && den->den_pf_quiet != 0u && den->den_spr_quiet != 0u) {
+        if (h != 0u && den->den_pf_quiet != 0u && den->den_spr_quiet != 0u
+#ifdef AM_DENISE_SPRQ_SELFTEST
+                && den_sprq_selftest_ungated == 0
+#endif
+                ) {
             unsigned next = (i < rec->n) ? (unsigned)rec->e[i].hpos : (upto + 1u);
             if (next > upto + 1u) next = upto + 1u;
             if (next > h) {

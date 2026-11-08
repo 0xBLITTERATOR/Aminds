@@ -12,6 +12,11 @@
   `releases/R0433_Denise_Quiescence_Gate/docs/adr_history.md` and in the
   release folder's `gate2_review_attempt{1,2}.md` and
   `gate3_implementation_notes.md`. Nothing decided there is absent here.
+  **Amendment A1 (R0553) RATIFIED by Francesco 2026-11-08 ("R0553 A1: ratifico")** — for the machine's Denise only
+  (`src/machine/am_denise.c`): the sprite predicate admits an armed channel whose data words are both 0 (D1-A1), a gated period
+  may leave one unobservable field different (D2-A1), and the equivalence is state identity except named fields (D3-A1). The
+  Frozen Reference keeps D1-D5 as written (D4-A1). D1, D2, D3 and D4 carry inline notes; the amendment is at the end of this
+  document.
 - **Model:** Gates 0–3 configured on Opus (the user-level settings file
   pins `"model": "opus"`; the project file carries no pin) — a rule-13
   deviation for Gates 0 and 1, recorded under rule 14; Gate 0 escalates
@@ -115,7 +120,7 @@ ADR-0039 D1 recorded):
   write mid-word) and C-DS7 — so without it the gated model would
   carry a stale `spr_out` the ungated model clears one period later.
   `spr_sr_left[n] == 0` ⟹ `spr_sr_a[n] == spr_sr_b[n] == 0` (*C-3*),
-  same argument.
+  same argument. *[Amendment A1 (R0553), RATIFIED 2026-11-08, the machine's Denise only (`src/machine/am_denise.c`); the Frozen Reference keeps this text: channel *n* is quiet iff `spr_out[n] == 0 && spr_sr_a[n] == 0 && spr_sr_b[n] == 0 && (spr_armed[n] == 0 || (spr_data[n] == 0 && spr_datb[n] == 0))` (D1-A1): the counter term is replaced by both shifters 0, which C-3 implies, and an armed channel with both data words 0 is admitted. Its flag trajectory is unchanged in kind.]*
 
 **No cached collision constant** (*C-6*): the bits one in-window period
 contributes when `code = 0` and `present = 0` are `PF1_PF2` iff
@@ -175,7 +180,7 @@ predicate holds).
   gates under Intuition, so exactness here is where it pays. The SPRITE
   flag, while 0, is re-derived at the END of the `hpos == 0` tick only
   (twenty-four compares per line: eight `spr_armed`, eight
-  `spr_sr_left`, eight `spr_out`), placed at the end so the tick's own
+  `spr_sr_left`, eight `spr_out`) *[Amendment A1 (R0553), RATIFIED 2026-11-08, the machine's Denise only (`src/machine/am_denise.c`); the Frozen Reference keeps this text: five terms per channel, about forty compares per line while the flag is 0; the placement at the end of the `hpos == 0` tick and the clearing site are unchanged.]* placed at the end so the tick's own
   q = 0 has already cleared any `spr_out` the previous clock's
   sixteenth shift left (the B-2 order), and so the flag is exact at the
   inter-tick instant the golden samples; the price is at most one line
@@ -256,7 +261,7 @@ Inside `den_sprites`, first statement: `if (chipset->den_spr_quiet) {
 *out_present = 0u; return rgb; }` — by D1's predicate no converter can
 reload (none armed), shift (none loaded) or hold a stale `spr_out`, so
 presence is 0 and the merge returns the playfield colour; the eight
-`spr_out` stay 0, which is what the ungated loop would have written.
+`spr_out` stay 0, which is what the ungated loop would have written. *[Amendment A1 (R0553), RATIFIED 2026-11-08, the machine's Denise only (`src/machine/am_denise.c`); the Frozen Reference keeps this text: an armed zero-data channel can reload and a positive counter can shift, but only zeros: presence 0 and `spr_out` 0 still hold. The ungated loop would also have counted down or reloaded `spr_sr_left` of a zero-shifter channel; the skip leaves it frozen, and nothing reads it (D2-A1).]*
 
 Inside `den_collide`, after the `in_window` test (the named constants, never a second
 spelling of 6 and 0x3F):
@@ -287,7 +292,7 @@ write.
 it every skipped step's output is a constant the kept steps produce,
 the state the skipped steps would have written is state they would
 have left unchanged (histories 0 → 0; converters 0 → 0; `spr_out` 0 →
-0; `den_out` 0 → 0), and every reader lands between ticks. No
+0; `den_out` 0 → 0), and every reader lands between ticks. *[Amendment A1 (R0553), RATIFIED 2026-11-08, the machine's Denise only (`src/machine/am_denise.c`); the Frozen Reference keeps this text: the equivalence is D3-A1's: the same colour, code and presence at every period, and the same state at every inter-tick instant except named fields - the ring and its bookkeeping, `spr_sr_left[n]` of a channel with both shifters 0, and the collision keys produced inside a quiet run (ADR-0066 D2's ratified exception, compared by order class). The instrument is R0553's comparator, `releases/R0553_Denise_Replay/tests/host/test_denise_sprq.c`.]* No
 convention is added; C-CX3's granularity is the existing one.
 
 **The instrument — the Denise-state golden**, an artifact
@@ -546,3 +551,185 @@ early-out`) AND code patterns (*C-9*): `chipset->den_spr[`,
 - The Platform Output work's per-line consumer meets the idle line as a
   uniform line and may exploit it on its own side (C-DN8's remedy,
   "banding/scheduling on the presentation side").
+
+## Amendment A1 (R0553) — the sprite half's predicate admits an armed channel whose data words are both zero (the machine's Denise only)
+
+**Status: RATIFIED 2026-11-08, revision 2.** Francesco's words, verbatim: *"R0553 A1: ratifico"* (on `docs/domande_ratifica.md`, R1-R5). The ratification covers D1-A1 to D4-A1 and A1.7; A1.3 is not an amendment and is not covered by it (A1.3's last line).
+- Revision 2 discharges the blind Gate 2's attempt 1 (FAIL WITH BOUNDED REMEDIATION, `docs/gate2_blind_review_1.md`), B1-B3 and C1-C5. The discharge table is in the Release Document.
+- The review's closing answer: no further Gate 2 pass is needed if B1 and B3 are applied as written, B2 is resolved by keeping D1-A1 unconditionally, and A1.3 uses no compiler builtin. **All three hold in this revision.**
+- **What changed against revision 1:** the predicate, the clearing site, the skip and the quiet-run guard did not change. The text did: citations, the reset path, the comparator, the scenarios, the Amends list, J2 rejected, and A1.3 in ISO C17.
+
+**Model in force.**
+- Opus 5.5 is the session's model. That is a rule 14 deviation for Gate 1, whose policy default is Sonnet.
+- Gate 2 escalated to Opus on Gate 0's own finding (`docs/research/r0553_denise_replay/gate0_findings.md` §4, item 2): *"Either way it is architecture: an ADR, a blind Gate 2 and his ratification (§6.3)"*. That is rule 13's trigger, a dependency analysis finding new architecture.
+
+**Release.** R0553 (`releases/R0553_Denise_Replay/`), *SIMD Paths*.
+
+**Gate 0 record.** `docs/research/r0553_denise_replay/gate0_findings.md` (§1.3, §3.2, §3.3, §3.6).
+
+**His decision that opens it, verbatim, 2026-11-08:** *"R0553 (Q1 a; Q2 a)"*.
+- Q1 (a): the two scalar changes, with no SIMD.
+- Q2 (a): SIMD is judged after R0553's board reading (`docs/q_scope_it.md`).
+- *SIMD Paths* names integer NEON. A scalar release inside it rests on that decision, with no Roadmap edit (review N3).
+
+**Scope.**
+- It applies to `src/machine/am_denise.c`, the machine's Denise (ADR-0066, ADR-0080).
+- **The Frozen Reference is not touched.** Its predicate (`reference/src/machine/am_chipset.c`), R0433's Denise-state goldens and `test_denise_quiescence` and `test_denise_trace` (both linked against `aminds_reference`, `CMakeLists.txt:1912`, `:1942`) stay exactly as ADR-0042 D1-D5 froze them.
+- The in-tree `src/machine/am_chipset.c` has held no Denise engine since ADR-0066 and is not touched.
+
+**Precedent (review N1).** This is the first time a cycle-level Denise ADR is amended **for the machine only**, with the Reference's predicate kept. ADR-0037 A1 (R0551) corrected both. It is also the first Denise gate whose skipped work would have changed state, so its equivalence is **state identity modulo a declared, unobservable field**, not state identity.
+
+### A1.1 — Why
+
+**What D1 decided, and the limit it declared.** D1 sets `den_spr_quiet` to 1 iff `spr_armed[0..7] == 0 && spr_sr_left[0..7] == 0 && spr_out[0..7] == 0`. Its Context names the limit plainly: *"any program that arms a sprite and never disarms it — a mouse pointer, i.e. Kickstart from the moment Intuition runs — keeps the sprite half ungated for good"*.
+
+**What R0552 and R0553's Gate 0 measured.**
+- On the board, *Spooky Town*'s Denise replay reaches 110,004 cycles per line at t = 80, 114 % of a real-time line. Core 1 is the late side and core 0 is not (R0552 §6) [measured].
+- In the slow stretches (t = 65-95 and t = 355-365), **all eight channels are armed at every `hpos == 0`, with `spr_data[n] == spr_datb[n] == 0`, and no sprite register is written** (0 SPRx entries per line) [measured, `gate0_findings.md` §1.3].
+- The flag therefore never sets:
+  - the sprite phase runs its full body on all 908 periods of every line;
+  - the quiet run of ADR-0054 D2, which needs both flags (`am_denise.c:2164`), never runs, so the border's 383 periods are ticked one by one.
+- On the host that is 41-42 % of the replay. On the board a model over `D_1` (R² 0.994) gives about 59,000 of the 110,004 cycles [measured on the host; computed, model, for the board].
+
+**Why the case is exactly computable.** In that state the converter emits 0 forever, until a sprite register write or a reset:
+- A comparator match loads `spr_sr_a = spr_data = 0` and `spr_sr_b = spr_datb = 0` and sets the counter to 16 (`am_denise.c:516-520` [read]).
+- A shift emits `(spr_sr_b >> 15) << 1 | (spr_sr_a >> 15)` while the counter is positive, else 0 (`:552-562` [read]). With both shifters 0 that is 0 in every period, and shifting 0 leaves 0.
+- So `spr_out` stays 0, the presence byte stays 0, and collision, priority and colour see no sprite. Only the counter `spr_sr_left` moves, between 16 and 0.
+- `den_sprites` writes no other field (`:398` [read]).
+
+### A1.2 — The decisions
+
+**D1-A1 — The machine's sprite predicate, per channel.** In `src/machine/am_denise.c`, channel *n* is quiet iff:
+
+```
+spr_out[n] == 0  &&  spr_sr_a[n] == 0  &&  spr_sr_b[n] == 0
+                 &&  ( spr_armed[n] == 0  ||  (spr_data[n] == 0 && spr_datb[n] == 0) )
+```
+
+`den_spr_quiet` is set iff all eight channels are quiet.
+
+- **What changes from D1.**
+  - `spr_sr_left[n] == 0` is replaced by both shifters 0. D1's own implication (C-3: counter 0 ⟹ shifters 0) holds in the machine. The writers of the counter are `:519`, `:558` and the reset `:2052`; those of the shifters are `:517-518`, `:556-557` and the reset; there is no other writer (check 18). So every state D1 admits, D1-A1 admits.
+  - An armed channel is admitted when both data words are 0.
+  - **The predicate reads no field on which the gated and ungated machines differ** (D2-A1). Its value, and so the flag's trajectory, is therefore the same in both, on every schedule.
+- **Where it is evaluated, unchanged (D2).** At the END of the `hpos == 0` tick only, while the flag is 0 (`am_denise.c:1713-1726`). LIVENESS is late by at most one line, as D1 states.
+- **Its cost (review C5).** Five terms per channel: about forty compares per line while the flag is 0, against D2's "twenty-four compares per line". D2's sentence is annotated (A1.7).
+- **Its clearing site, unchanged (D2).** Every SPRx write in `den_apply_entry` (`:2115-2124`) clears the flag; sprite DMA delivers through the same entries.
+  - POS, CTL, DATA and DATB are, **outside the reset**, the only ways a data word becomes non-zero, the channel is re-armed, or its start moves.
+  - The reset (`am_denise_reset`, `:2045-2058`) is reached from `RESET_INSTR` and `RESET_MACHINE` (`:2105-2111`), from a reset-only record (`:2290-2297`) and from init (`:2083`). It also moves the start (`spr_pos = spr_ctl = 0`, `:2051`), but it zeroes every converter, `spr_sr_left` included (`:2052`), and sets the flag to 1. That re-establishes the predicate and erases any counter divergence.
+  - No other entry kind touches a sprite field. LANDING goes to `den_load_words`; COLOR, BPLCON0-2, DIW, CLXCON and BPL1DAT are applied at `:2101-2140`.
+- **Its skip, unchanged (D3).** `den_sprites` returns `rgb` with presence 0 at its first statement (`:451-454`). `den_replay_range` admits the quiet run only when `h != 0` and both flags are 1 (`:2164`).
+
+**D2-A1 — What a gated period leaves behind, and why it cannot be seen.** Compared with the ungated machine, a period skipped under D1-A1 differs in **at most one field**: `spr_sr_left[n]` of a channel whose shifters are both 0. The ungated machine would have counted it down, or reloaded it to 16 at a match; the gated machine leaves it frozen. **Nothing reads that difference:**
+
+1. **While the flag stays 1**, the field is read by nothing: the sprite phase is skipped, and the shift at `:552` is its only reader.
+2. **After any SPRx write** (the flag goes to 0, the ungated path runs), both machines hold `spr_sr_a[n] == spr_sr_b[n] == 0` and `spr_out[n] == 0`. A register write does not touch the shifters (`den_apply_entry` writes `spr_pos`, `spr_ctl`, `spr_data`, `spr_datb` and `spr_armed` only [read, `:2115-2124`]).
+   - Until the channel's next comparator match, both machines emit 0 whatever their counters hold (`:552-562`).
+   - At that match both load the same data words and set the counter to 16 (`:516-520`), and from then on the two are identical.
+   - If no match comes before a reset, the reset zeroes both counters; if neither comes, the counter is never observable.
+3. **The channel's last shifted pair** cannot leak: `spr_out[n] == 0` is a term of the predicate, and the shift of 0-valued shifters writes 0.
+4. **Outside Denise's converters:**
+   - no hash includes `am_denise_t`: neither the barrier hash (`am_machine.c:1257-1360`; ADR-0066, "excludes `am_denise_t` entire"), nor the complete hash (ADR-0069, "`am_denise_t` whole" excluded), nor the board instruments (`guest.c` reads only `replayed_serial` and `colour[0]`);
+   - it is not in any published row (colour, code, sprite presence);
+   - it is not in any register a program can read;
+   - there is no snapshot or serialisation of `am_denise_t`.
+5. **The machine-side test readers** (review C3):
+   - `tests/machine/test_denise_sprites.c:2258-2262` (`no_sprite_anywhere`, linked against `aminds_machine`) reads `spr_sr_left`. Under D1-A1, a channel disarmed mid-word with trailing zeros could hold a frozen non-zero counter where the ungated machine holds 0. The listings it samples (node02CC, node02CD) arm no sprite [inferred], so its result should not change. Gate 3 records the result.
+   - `:2374-2375` reads it after a reset, where it is 0 in both machines.
+
+**D3-A1 — The equivalence, restated for the machine's Denise.** ADR-0042 D4's obligation, *"equivalence at every instant"*, becomes for `am_denise.c`:
+
+- **At every period,** the gated machine and the comparator below produce the same colour, the same code and the same sprite presence.
+- **At every inter-tick instant,** they hold the same `am_denise_t` state, `den_spr_quiet` included, except these fields, named:
+  - the ring and its indices, the cursors and the counters (bookkeeping outside the pixel pipeline);
+  - `spr_sr_left[n]` of a channel with both shifters 0 (D2-A1);
+  - **the collision keys produced inside a quiet run** (review C1).
+- **Why the quiet-run keys are an exception.** A quiet run's single `den_collide` call carries the run's first clock as its key (`:2168-2170`, `:1925-1927`). The per-clock path keys each in-window clock with its own (`:956-960`). This is ratified, not introduced by A1: ADR-0066 D2, *"its single `den_collide` call carries the run's first clock as its key (any clock of the run is equivalent: a reset breaks a run)"*. Because no entry lies inside a run, every comparison `keys[b] > den_last_reset_key` in `machine_merge` (`am_machine.c:346-348`) has the same outcome. So these keys are compared by their **order class** against every entry key of the record, and the merged post-filter mask after `am_denise_take_merge` is compared by value.
+- **The comparator** (review C1):
+  - It is the same translation unit in a test-only variant, named `*_SELFTEST` so that the structural checks strip it (the precedents are `AM_DENISE_HOISTS_SELFTEST` and `AM_COLLISION_LUT_SELFTEST`).
+  - In it, `den_sprites`' skip and the quiet-run admission ignore `den_spr_quiet`. The flag is still computed, and compared, because its inputs are equal in both machines.
+  - The default build is byte-identical to the A1 build.
+- **The observation.** State at every clock is read through `am_denise_continue` (TEST ONLY, `:2272`). The outputs per period are read through the row.
+- **End to end,** the Oracle checks the same thing: frames and audio against the Frozen Reference at epsilon = 0, and the barrier groups against the serial machine.
+
+**D4-A1 — What the Frozen Reference keeps.** The Reference's predicate stays D1's. The machine's Denise and the Reference's then differ in one private flag's trajectory and one private counter, never in an output. That is the case the Manifest's Oracle exists for (§17.8): the machine is measured against the Reference by what it shows and plays, not by its private state.
+
+### A1.3 — The second change of R0553, which is not an amendment
+
+**The collision key loop** (`am_denise.c:956-960`): `for (b = 0; b < 16; b++) if (hits & (1u << b)) work_key[b] = cur_key;`. Its code comment reads *"each bit's LAST production (ADR-0066 D4)"*. ADR-0066 D4 itself says that Denise *"records, per bit, the order key `(serial, hpos, phase)` of its last production"*.
+
+**The new form, in ISO C17** (review C4: the Coding Standard says *"C17 (see ADR-0001). No compiler-specific extensions"*, `releases/R0001_Project_Foundation/specs/coding_standard.md:11-12`; `CMakeLists.txt:10` sets `CMAKE_C_EXTENSIONS OFF`):
+- Isolate the lowest set bit as `hm & (0u - hm)` on a 32-bit unsigned.
+- Find its index with a 32-entry de Bruijn table (multiplier `0x077CB531`).
+- Store `cur_key` there, clear the bit (`hm &= hm - 1u`), and repeat until `hm` is 0.
+- **The table is proved exhaustively.** On all 32 single bits and all 65,535 non-zero 16-bit masks, the walk visits exactly the set bits (`docs/research/r0553_denise_replay/evidence/debruijn_check.c`, output `debruijn_check.out`: 0 bad) [measured].
+- The prototype's `__builtin_ctz` is withdrawn: no compiler builtin exists in `src/` or `include/`.
+
+**Why it is exact.** It makes the same stores of the same value to the same set of indices. The order is immaterial: every store writes `cur_key`, the indices are distinct, and `work_key` has one writer. ADR-0066 D4's "last production" is preserved, because later periods still overwrite. `clx_work |= hits` is untouched, so check 14 and ADR-0039's "no early-out" row are unaffected.
+
+**Why it needs no ADR text.** It changes how D4's last-production key is computed, not what. No ADR text names the loop's form (the review searched ADR-0039, ADR-0051, ADR-0066 and ADR-0080).
+
+**The measurement** (host, replay time, *Spooky Town* t = 65-95 / *Capricorn One* heavy):
+- the builtin prototype: −18.5 % / −38.5 % (`gate0_findings.md` §3.3);
+- **the ISO form: −18.5 % / −37.6 %**, measured in the same session as the builtin form (−18.5 % / −38.3 %), two interleaved rounds each on an idle host. With D1-A1's predicate added, with Denise's unit at `-mgeneral-regs-only` (the board's flags, no SIMD): ISO −61.6 % / −36.5 %, builtin −61.6 % / −36.4 %. So the ISO form costs nothing measurable (`evidence/proto_table3.out`, `run_proto_timing3.sh`; the prototype is `evidence/prototype_rev2.patch`, `R0553_P_COLL=3`) [measured].
+- **The output of the ISO variants is byte-identical to the shipped code's** (rows and manifest, both titles, the timed windows; `cmp`) [measured]. The full Oracle runs are Gate 3's (A1.5 item 5).
+
+It is recorded here so that Gate 2 reviews it with the amendment. **The ratification covers A1 (D1-A1 to D4-A1 and A1.7) only.**
+
+### A1.4 — Alternatives considered
+
+- **(J0) Keep D1, do nothing.** *Spooky Town* stays late by up to 14 % of a line on core 1. Rejected: §4.5.1 makes real time a fidelity measure.
+- **(J1) NEON sprite converters.** They make the same work cheaper instead of skipping it: −23.1 % on the host against −42.5 % [measured]. They also bring SIMD into the image (the flag lift, R-FLIP-SCAN). Rejected for R0553 by his Q1 (a). It remains a candidate under Q2 (a), against the new baseline. A future converter starts from D1-A1's quiet set and reads the counter only inside the ungated body, so D1-A1 does not constrain it (review N6).
+- **(J2) Keep `spr_sr_left[n] == 0` and relax only the armed term. Rejected** (review B2, resolved by option (i)):
+  - **Its reach depends on geometry.** At the end of the `hpos == 0` tick, the counter of an armed zero-data channel is 0 only if its horizontal start is outside {0, 1} ∪ [441, 453] on a PAL line. A match at position h finishes its 16 shifts 15 positions later, so the counter is still positive at the next line's p = 1 iff h > 440 or h ≤ 1.
+  - A channel left armed by clearing its registers in order (POS = 0, CTL = 0, DATA = 0 arms, DATB = 0) has start 0, and J2 never fires on it [inferred; *Spooky Town*'s starts were not measured].
+  - **D1-A1 reaches every state J2 reaches**, by C-3.
+  - **D1-A1's predicate reads no field on which the two machines differ**, so its flag trajectory is identical in the gated and ungated machines. J2's is not, so J2 would make D3-A1's test harder.
+- **(J3) Re-derive at every clock instead of at `hpos == 0`.** Rejected for the sprite half by ADR-0042's Alternative (I): *"the sprites' twenty-four compares buy one line of gating for a half that, under a live pointer, never gates"*. Not reopened.
+
+### A1.5 — What Gate 3 must satisfy (not how)
+
+1. **The structure.** The predicate's terms are exactly D1-A1's. Two checks in `check_denise_process_structure.sh` still hold unchanged: check 15 (the clear and set sites, `:310-320`) and check 17 (the quiet run's guard string, `:343-344`).
+2. **The equivalence test of D3-A1,** in R0553's own `tests/host/`, uses the comparator and the compared set D3-A1 defines. **Every mutant has a scenario that kills it:**
+   - **the data terms dropped:** a non-zero sprite line held across at least one `hpos == 0` with no SPRx entry, its start reached in the following line (CPU-written DATA and DATB once, or SPREN shut mid-sprite: node00BE, *"will continue to display the line of sprite data most recently fetched"*);
+   - **a single-word mutant** (only SPRxDATA tested): the same cross-line scenario with DATA = 0 and DATB ≠ 0;
+   - **the shifter terms dropped:** a mid-word CTL disarm (C-DS10) whose word crosses the line end (C-DS7), with the pair at p = 1 of `hpos == 0` being 00 and a later bit non-zero;
+   - **`spr_out` dropped:** this mutant is invisible in the output, because a stale `spr_out` is overwritten at the next ungated even q before any presence is formed (`:474-582`). Only the state comparison catches it. The scenario: at the end of an `hpos == 0` tick, `spr_out ≠ 0` with both shifters 0 and the channel unarmed or zero-data, for example a disarmed word whose last set bit is emitted at p = 1, with trailing zeros, the counter still positive.
+3. **The other scenarios:**
+   - armed zero-data channels with start in {0, 1} and in [441, 453], then a non-zero DATA write before the start in a later line (a frozen non-zero counter);
+   - resets inside a gated stretch with a frozen counter: `RESET_INSTR`, `RESET_MACHINE`, and a reset-only record (`am_denise_process_reset_only`);
+   - a newly enabled quiet run that covers in-window clocks with CLXCON giving `PF1_PF2`, followed by the merge and a CLXDAT read. The merged mask must be equal (D3-A1);
+   - one NTSC line, where the wrap window differs.
+4. **The flag's invariant in the machine.** No analogue of ADR-0042 D5's obligation 2 exists for `am_denise.c`, because `test_denise_quiescence` links `aminds_reference`. Gate 3 adds it:
+   - SAFETY: flag ⟹ D1-A1's predicate, at every inter-tick instant;
+   - LIVENESS: predicate ⟹ flag, after each `hpos == 0` tick;
+   - two placement mutants: re-derivation at every clock, and re-derivation at the top of the tick.
+5. **The Oracle.** `oracle_cores.sh`'s field counts on the three acceptance titles and *Spooky Town*, at epsilon = 0, on the serial **and** the cores schedule, with the barrier groups equal. This is the cores coverage.
+6. **The rest of the host evidence.**
+   - The full host verify passes, and `test_denise_sprites` is recorded per D2-A1 item 5.
+   - The board image's FP/SIMD scan is unchanged, because no SIMD is added.
+   - A1.3's ISO form is the one shipped.
+7. **The texts A1.7 lists** are annotated in place, and the code comments it lists are rewritten.
+8. **Gate 4, the board reading, is Francesco's:**
+   - the K image on *Spooky Town* and *Capricorn One*, with `D_1` and `T_P` before (R0552 K1, R0542 (c)) and after;
+   - then the shipped image's sitting, with the board Oracle: the per-field hash stream against the host run (§17.8), as R0546 (b2) did (review N4).
+
+### A1.6 — Register
+
+- **R-SPEED-SPOOKY:** R0553 is its owner for core 1's share. Proposed as an annotation to the row (review N5): it closes only if the board's `T_P` on *Spooky Town* is at or below B with `throttled` = 0 in every valid window, read by R0552's rule.
+- **R-CORES-INSTR, R-CORES-NOLTO:** their triggers fired at K1. R0553's Gate 4 reads the bracket's cost in the K image, before and after.
+- **New:** none.
+
+### A1.7 — Amends and annotates in place, at Gate 3 (review B3)
+
+The ratification covers these annotations. Each is added in place, dated, and names A1; the ratified text above it is not otherwise edited.
+
+| where | what it says now | the annotation's sense |
+|---|---|---|
+| ADR-0042 D1 and D2 (the predicate; "twenty-four compares per line") | D1's predicate; the cost | For the machine's Denise, the predicate is D1-A1's and the cost is about forty compares per line. The Reference keeps D1 and D2 |
+| ADR-0042 D3, `0042:255-259` | "by D1's predicate no converter can reload (none armed), shift (none loaded) or hold a stale `spr_out`" | For the machine, an armed zero-data channel can reload and a positive counter can shift, but only zeros. Presence 0 and `spr_out` 0 still hold, by D2-A1 |
+| ADR-0042 D4, `0042:286-290` | "the state the skipped steps would have written is state they would have left unchanged (… converters 0 → 0 …)" | For the machine, the equivalence is D3-A1's: state identity except the named fields |
+| ADR-0038 D3, its R0433 annotation, `0038:292-310` | "no converter can reload (none is armed), shift (none is loaded) … so D3's step 1 writes nothing" | For the machine, step 1 can write `spr_sr_left` of a zero-shifter channel, unobservably (D2-A1) |
+| ADR-0054 D2, `0054:209-211` | "No serialiser, history, latch or converter state is touched — under the predicate `den_tick` would not touch it either" | For the machine, `den_tick` would touch `spr_sr_left` of a zero-shifter channel. The run leaves it frozen, unobservably (D2-A1) |
+| ADR-0066, Scope, `0066:4` | ADR-0042 among the ADRs that "keep their arithmetic **as code**, moved into the process" | ADR-0042's sprite predicate is amended for the machine by A1; the Reference keeps D1 |
+| `am_denise.c:401-405`, `:429-450`, `:1005-1007`, `:1885-1889` (code comments) | "every converter is unarmed, unloaded and holding nothing"; "none is armed … none is loaded"; "It reads eight arm flags, eight converter counters and eight held codes"; the quiet run's "no converter state is touched" | Rewritten at Gate 3 to D1-A1 and D2-A1 |
