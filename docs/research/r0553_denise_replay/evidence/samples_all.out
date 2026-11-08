@@ -1,0 +1,360 @@
+== spooky.w0.pcs  samples 291424  Denise 139412 (47.8% of all)
+   den_sprites                 56662   40.6% of Denise
+   den_shift_cck               24922   17.9% of Denise
+   den_collide                 19758   14.2% of Denise
+   den_tick                    11186    8.0% of Denise
+   den_emit                     7160    5.1% of Denise
+   den_replay_range             6498    4.7% of Denise
+   den_colour                   6194    4.4% of Denise
+   den_fnv                      2947    2.1% of Denise
+   den_window                   1585    1.1% of Denise
+   am_den_record_close           971    0.7% of Denise
+   am_den_record_append          570    0.4% of Denise
+   den_load_words                228    0.2% of Denise
+   den_apply_entry               227    0.2% of Denise
+   am_den_input_select           140    0.1% of Denise
+   am_denise_ring_peek           136    0.1% of Denise
+   den_fold                       75    0.1% of Denise
+   am_denise_replay_body          73    0.1% of Denise
+   den_cpath                      35    0.0% of Denise
+   am_denise_take_merge           29    0.0% of Denise
+   am_denise_ring_release          7    0.0% of Denise
+   am_denise_replay                5    0.0% of Denise
+   am_den_record_open              2    0.0% of Denise
+   am_denise_process_reset_only      2    0.0% of Denise
+   top lines (am_denise.c of the scratch worktree):
+     den_collide            :965    16191  11.6%
+     den_sprites            :586    12578   9.0%
+     den_sprites            :523    11733   8.4%
+     den_sprites            :627    10846   7.8%
+     den_sprites            :640     6776   4.9%
+     den_sprites            :636     6636   4.8%
+     den_shift_cck          :1256    6355   4.6%
+     den_sprites            :559     5487   3.9%
+     den_tick               :1588    5112   3.7%
+     den_emit               :1529    4185   3.0%
+     den_emit               :1525    2964   2.1%
+     den_fnv                :2035    2947   2.1%
+     den_replay_range       :2198    2830   2.0%
+     den_colour             :129     2230   1.6%
+     den_shift_cck          :1247    1983   1.4%
+     den_window             :1464    1581   1.1%
+     den_tick               :1640    1563   1.1%
+     den_collide            :947     1547   1.1%
+     den_shift_cck          :1320    1419   1.0%
+     den_replay_range       :2220    1410   1.0%
+     den_colour             :140     1357   1.0%
+     den_tick               :1545    1266   0.9%
+     den_shift_cck          :1257    1235   0.9%
+     den_colour             :1256    1187   0.9%
+     den_shift_cck          :1250    1166   0.8%
+   not Denise (top 8):
+     <not Denise> on_line                      50703  17.4%
+     <not Denise> am_chipset_tick              41917  14.4%
+     <not Denise> am_machine_line_barriers      7910   2.7%
+     <not Denise> timed_byte_read               5235   1.8%
+     <not Denise> am_bus_cpu_cycle              4666   1.6%
+     <not Denise> enter_one_cck                 4613   1.6%
+     <not Denise> am_machine_line_advance       3670   1.3%
+     <not Denise> am_bus_instruction_boundary   2996   1.0%
+== spooky.w1.pcs  samples 407676  Denise 189788 (46.6% of all)
+   den_sprites                 75739   39.9% of Denise
+   den_collide                 31639   16.7% of Denise
+   den_shift_cck               27381   14.4% of Denise
+   den_tick                    14541    7.7% of Denise
+   den_replay_range            10578    5.6% of Denise
+   den_emit                     9917    5.2% of Denise
+   den_fnv                      5933    3.1% of Denise
+   den_colour                   3476    1.8% of Denise
+   den_window                   2942    1.6% of Denise
+   am_den_record_close          2106    1.1% of Denise
+   den_apply_entry              1941    1.0% of Denise
+   am_den_record_append         1280    0.7% of Denise
+   den_cpath                    1083    0.6% of Denise
+   den_load_words                357    0.2% of Denise
+   am_den_input_select           221    0.1% of Denise
+   am_denise_ring_peek           190    0.1% of Denise
+   den_emit_run                  180    0.1% of Denise
+   am_denise_replay_body         100    0.1% of Denise
+   den_fold                       99    0.1% of Denise
+   am_denise_take_merge           35    0.0% of Denise
+   am_denise_replay               21    0.0% of Denise
+   am_denise_ring_release         12    0.0% of Denise
+   am_den_record_open             10    0.0% of Denise
+   am_denise_process_reset_only      5    0.0% of Denise
+   den_quiet_run                   2    0.0% of Denise
+   top lines (am_denise.c of the scratch worktree):
+     den_collide            :965    26532  14.0%
+     den_sprites            :586    17408   9.2%
+     den_sprites            :523    14580   7.7%
+     den_sprites            :627    12483   6.6%
+     den_sprites            :559     8025   4.2%
+     den_shift_cck          :1256    7510   4.0%
+     den_sprites            :640     6791   3.6%
+     den_emit               :1529    6429   3.4%
+     den_tick               :1588    6339   3.3%
+     den_fnv                :2035    5933   3.1%
+     den_replay_range       :2198    5516   2.9%
+     den_sprites            :636     5378   2.8%
+     den_emit               :1525    3445   1.8%
+     den_window             :1464    2935   1.5%
+     den_sprites            :457     2286   1.2%
+     den_colour             :145     2188   1.2%
+     den_shift_cck          :1250    2122   1.1%
+     den_tick               :1640    2102   1.1%
+     den_shift_cck          :1264    2090   1.1%
+     den_replay_range       :2220    2035   1.1%
+     den_shift_cck          :1257    1939   1.0%
+     den_sprites            :628     1859   1.0%
+     den_shift_cck          :1247    1792   0.9%
+     den_replay_range       :2200    1614   0.9%
+     den_shift_cck          :1320    1543   0.8%
+   not Denise (top 8):
+     <not Denise> on_line                      76790  18.8%
+     <not Denise> am_chipset_tick              63855  15.7%
+     <not Denise> am_machine_line_advance      12070   3.0%
+     <not Denise> am_machine_line_barriers     11595   2.8%
+     <not Denise> enter_one_cck                 6994   1.7%
+     <not Denise> am_bus_elapse                 5436   1.3%
+     <not Denise> am_bus_present                4361   1.1%
+     <not Denise> am_cpu_request_autovector_interrupt   4285   1.1%
+== spooky.w2.pcs  samples 93402  Denise 45682 (48.9% of all)
+   den_sprites                 18345   40.2% of Denise
+   den_shift_cck                8070   17.7% of Denise
+   den_collide                  7750   17.0% of Denise
+   den_tick                     3679    8.1% of Denise
+   den_emit                     2319    5.1% of Denise
+   den_replay_range             2111    4.6% of Denise
+   den_fnv                       886    1.9% of Denise
+   den_window                    796    1.7% of Denise
+   den_colour                    756    1.7% of Denise
+   am_den_record_close           312    0.7% of Denise
+   den_cpath                     277    0.6% of Denise
+   am_den_record_append          149    0.3% of Denise
+   den_load_words                 81    0.2% of Denise
+   am_denise_ring_peek            44    0.1% of Denise
+   den_apply_entry                35    0.1% of Denise
+   am_denise_replay_body          24    0.1% of Denise
+   den_fold                       18    0.0% of Denise
+   am_den_input_select            10    0.0% of Denise
+   am_denise_take_merge            8    0.0% of Denise
+   am_denise_replay                5    0.0% of Denise
+   am_denise_ring_release          4    0.0% of Denise
+   am_denise_process_reset_only      2    0.0% of Denise
+   am_den_record_open              1    0.0% of Denise
+   top lines (am_denise.c of the scratch worktree):
+     den_collide            :965     6309  13.8%
+     den_sprites            :586     4445   9.7%
+     den_sprites            :627     3769   8.3%
+     den_sprites            :523     3546   7.8%
+     den_shift_cck          :1256    2908   6.4%
+     den_sprites            :559     2011   4.4%
+     den_tick               :1588    1588   3.5%
+     den_emit               :1529    1453   3.2%
+     den_sprites            :640     1099   2.4%
+     den_sprites            :636     1072   2.3%
+     den_fnv                :2035     886   1.9%
+     den_replay_range       :2198     886   1.9%
+     den_emit               :1525     860   1.9%
+     den_collide            :947      840   1.8%
+     den_shift_cck          :1264     839   1.8%
+     den_window             :1464     795   1.7%
+     den_sprites            :457      602   1.3%
+     den_shift_cck          :1247     561   1.2%
+     den_tick               :1640     546   1.2%
+     den_collide            :966      538   1.2%
+     den_colour             :145      522   1.1%
+     den_shift_cck          :1302     483   1.1%
+     den_tick               :1545     445   1.0%
+     den_sprites            :628      444   1.0%
+     den_replay_range       :2220     441   1.0%
+   not Denise (top 8):
+     <not Denise> on_line                      17136  18.3%
+     <not Denise> am_chipset_tick              13886  14.9%
+     <not Denise> am_machine_line_barriers      2549   2.7%
+     <not Denise> am_machine_line_advance       2237   2.4%
+     <not Denise> enter_one_cck                 1592   1.7%
+     <not Denise> am_timing_tick                 955   1.0%
+     <not Denise> timed_byte_read                932   1.0%
+     <not Denise> am_bus_elapse                  848   0.9%
+== spooky.w3.pcs  samples 239546  Denise 72281 (30.2% of all)
+   den_collide                 25768   35.6% of Denise
+   den_shift_cck               16183   22.4% of Denise
+   den_tick                     7214   10.0% of Denise
+   den_emit                     6069    8.4% of Denise
+   den_replay_range             5540    7.7% of Denise
+   den_fnv                      2797    3.9% of Denise
+   den_colour                   2286    3.2% of Denise
+   den_sprites                  1571    2.2% of Denise
+   den_window                   1517    2.1% of Denise
+   am_den_record_close           958    1.3% of Denise
+   den_emit_run                  591    0.8% of Denise
+   den_cpath                     497    0.7% of Denise
+   am_den_record_append          480    0.7% of Denise
+   den_load_words                272    0.4% of Denise
+   den_apply_entry               156    0.2% of Denise
+   am_denise_ring_peek           103    0.1% of Denise
+   den_fold                       75    0.1% of Denise
+   am_denise_replay_body          69    0.1% of Denise
+   am_den_input_select            44    0.1% of Denise
+   am_denise_take_merge           44    0.1% of Denise
+   am_denise_replay               19    0.0% of Denise
+   am_denise_ring_release         12    0.0% of Denise
+   den_quiet_run                   9    0.0% of Denise
+   am_den_record_open              6    0.0% of Denise
+   am_denise_process_reset_only      1    0.0% of Denise
+   top lines (am_denise.c of the scratch worktree):
+     den_collide            :965    23397  32.4%
+     den_shift_cck          :1256    4945   6.8%
+     den_emit               :1529    3993   5.5%
+     den_tick               :1588    2926   4.0%
+     den_fnv                :2035    2797   3.9%
+     den_replay_range       :2198    2292   3.2%
+     den_emit               :1525    1998   2.8%
+     den_collide            :963     1753   2.4%
+     den_replay_range       :2220    1620   2.2%
+     den_sprites            :457     1561   2.2%
+     den_tick               :1640    1554   2.1%
+     den_window             :1464    1492   2.1%
+     den_colour             :145     1483   2.1%
+     den_shift_cck          :1250    1228   1.7%
+     den_shift_cck          :1320    1181   1.6%
+     den_shift_cck          :1247    1109   1.5%
+     den_shift_cck          :1280    1087   1.5%
+     den_shift_cck          :1254    1030   1.4%
+     den_replay_range       :2196     934   1.3%
+     den_tick               :1545     892   1.2%
+     den_shift_cck          :1298     781   1.1%
+     den_shift_cck          :1257     690   1.0%
+     den_replay_range       :2200     619   0.9%
+     den_collide            :966      590   0.8%
+     am_den_record_close    :2045     528   0.7%
+   not Denise (top 8):
+     <not Denise> on_line                      59936  25.0%
+     <not Denise> am_chipset_tick              46884  19.6%
+     <not Denise> am_machine_line_advance       8817   3.7%
+     <not Denise> am_machine_line_barriers      8664   3.6%
+     <not Denise> enter_one_cck                 5409   2.3%
+     <not Denise> am_timing_tick                3360   1.4%
+     <not Denise> am_bus_elapse                 3279   1.4%
+     <not Denise> am_cpu_request_autovector_interrupt   2988   1.2%
+== capri.w0.pcs  samples 164100  Denise 54785 (33.4% of all)
+   den_collide                 18313   33.4% of Denise
+   den_shift_cck               13875   25.3% of Denise
+   den_tick                     5768   10.5% of Denise
+   den_emit                     4412    8.1% of Denise
+   den_replay_range             4127    7.5% of Denise
+   den_fnv                      2154    3.9% of Denise
+   den_colour                   1984    3.6% of Denise
+   den_window                   1009    1.8% of Denise
+   den_sprites                   927    1.7% of Denise
+   am_den_record_close           710    1.3% of Denise
+   am_den_record_append          368    0.7% of Denise
+   den_cpath                     345    0.6% of Denise
+   den_emit_run                  234    0.4% of Denise
+   den_load_words                207    0.4% of Denise
+   den_apply_entry                91    0.2% of Denise
+   am_denise_ring_peek            71    0.1% of Denise
+   am_denise_replay_body          56    0.1% of Denise
+   den_fold                       55    0.1% of Denise
+   am_den_input_select            37    0.1% of Denise
+   am_denise_take_merge           17    0.0% of Denise
+   den_quiet_run                  12    0.0% of Denise
+   am_denise_replay                9    0.0% of Denise
+   am_denise_ring_release          4    0.0% of Denise
+   top lines (am_denise.c of the scratch worktree):
+     den_collide            :965    16488  30.1%
+     den_shift_cck          :1256    3505   6.4%
+     den_emit               :1529    2926   5.3%
+     den_tick               :1588    2232   4.1%
+     den_fnv                :2035    2154   3.9%
+     den_replay_range       :2198    1711   3.1%
+     den_emit               :1525    1438   2.6%
+     den_collide            :963     1332   2.4%
+     den_shift_cck          :1247    1224   2.2%
+     den_replay_range       :2220    1128   2.1%
+     den_shift_cck          :1264    1123   2.0%
+     den_tick               :1640    1067   1.9%
+     den_window             :1464     995   1.8%
+     den_colour             :145      959   1.8%
+     den_sprites            :457      919   1.7%
+     den_shift_cck          :1250     851   1.6%
+     den_shift_cck          :1280     833   1.5%
+     den_shift_cck          :1257     816   1.5%
+     den_shift_cck          :1254     763   1.4%
+     den_replay_range       :2196     735   1.3%
+     den_shift_cck          :1298     688   1.3%
+     den_tick               :1545     681   1.2%
+     den_shift_cck          :1320     651   1.2%
+     den_tick               :1616     528   1.0%
+     den_replay_range       :2200     517   0.9%
+   not Denise (top 8):
+     <not Denise> on_line                      34386  21.0%
+     <not Denise> am_chipset_tick              33977  20.7%
+     <not Denise> am_machine_line_barriers      5251   3.2%
+     <not Denise> blt_area_word                 4676   2.8%
+     <not Denise> am_bus_cpu_cycle              4121   2.5%
+     <not Denise> enter_one_cck                 3083   1.9%
+     <not Denise> timed_byte_read               2340   1.4%
+     <not Denise> am_chipset_slot_class         1962   1.2%
+== capri.w1.pcs  samples 294344  Denise 40279 (13.7% of all)
+   den_collide                 13549   33.6% of Denise
+   den_shift_cck                9543   23.7% of Denise
+   den_tick                     3989    9.9% of Denise
+   den_emit                     3273    8.1% of Denise
+   den_replay_range             2918    7.2% of Denise
+   den_emit_run                 1251    3.1% of Denise
+   den_colour                   1233    3.1% of Denise
+   den_fnv                      1164    2.9% of Denise
+   den_sprites                   845    2.1% of Denise
+   den_window                    775    1.9% of Denise
+   am_den_record_close           443    1.1% of Denise
+   am_den_record_append          280    0.7% of Denise
+   den_cpath                     269    0.7% of Denise
+   am_denise_ring_peek           169    0.4% of Denise
+   am_denise_replay_body         133    0.3% of Denise
+   den_load_words                125    0.3% of Denise
+   den_fold                      122    0.3% of Denise
+   den_apply_entry                59    0.1% of Denise
+   am_den_input_select            47    0.1% of Denise
+   am_denise_take_merge           34    0.1% of Denise
+   den_quiet_run                  21    0.1% of Denise
+   am_denise_ring_release         15    0.0% of Denise
+   am_denise_replay               13    0.0% of Denise
+   am_den_record_open              5    0.0% of Denise
+   am_denise_process_reset_only      4    0.0% of Denise
+   top lines (am_denise.c of the scratch worktree):
+     den_collide            :965    12405  30.8%
+     den_shift_cck          :1256    3007   7.5%
+     den_emit               :1529    2163   5.4%
+     den_tick               :1588    1596   4.0%
+     den_fnv                :2035    1164   2.9%
+     den_emit               :1525    1062   2.6%
+     den_replay_range       :2198    1055   2.6%
+     den_emit_run           :1867     975   2.4%
+     den_colour             :145      849   2.1%
+     den_sprites            :457      821   2.0%
+     den_collide            :963      799   2.0%
+     den_tick               :1640     791   2.0%
+     den_replay_range       :2220     772   1.9%
+     den_window             :1464     760   1.9%
+     den_shift_cck          :1247     722   1.8%
+     den_shift_cck          :1250     661   1.6%
+     den_shift_cck          :1257     641   1.6%
+     den_replay_range       :2196     612   1.5%
+     den_shift_cck          :1320     597   1.5%
+     den_tick               :1545     508   1.3%
+     den_shift_cck          :1254     506   1.3%
+     den_shift_cck          :1280     463   1.1%
+     den_replay_range       :2200     399   1.0%
+     den_shift_cck          :1298     389   1.0%
+     den_shift_cck          :1264     387   1.0%
+   not Denise (top 8):
+     <not Denise> on_line                      85509  29.1%
+     <not Denise> am_chipset_tick              72791  24.7%
+     <not Denise> am_machine_line_barriers     12937   4.4%
+     <not Denise> am_bus_cpu_cycle              8982   3.1%
+     <not Denise> timed_byte_read               7435   2.5%
+     <not Denise> enter_one_cck                 7432   2.5%
+     <not Denise> am_chipset_slot_class         5550   1.9%
+     <not Denise> am_timing_tick                4732   1.6%

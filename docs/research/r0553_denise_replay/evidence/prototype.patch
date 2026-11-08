@@ -1,0 +1,489 @@
+diff --git a/CMakeLists.txt b/CMakeLists.txt
+index 9d00cb25..39076ac0 100644
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -2201,6 +2201,13 @@ add_library(refexport_core_new STATIC tools/refexport/refexport.c src/hal/am_inp
+ target_include_directories(refexport_core_new PUBLIC tools/refexport)
+ target_link_libraries(refexport_core_new PUBLIC aminds_machine)
+ target_compile_definitions(refexport_core_new PRIVATE RX_NEW_MACHINE=1)
++if(R0553_DEN_GRO)
++  set_property(SOURCE src/machine/am_denise.c APPEND PROPERTY COMPILE_OPTIONS -mgeneral-regs-only)
++endif()
++if(R0553_PROBE_SRC)
++  target_sources(refexport_core_new PRIVATE tools/research/r0553_probe.c)
++  target_link_libraries(refexport_core_new PUBLIC rt)
++endif()
+ add_executable(refexport_new tools/refexport/refexport_main.c)
+ target_link_libraries(refexport_new PRIVATE refexport_core_new)
+ target_include_directories(refexport_new PRIVATE ${AMINDS_BUILD_IDENTITY_DIR})
+diff --git a/src/hal/rpi4/CMakeLists.txt b/src/hal/rpi4/CMakeLists.txt
+index 826fb112..9ecb3eb0 100644
+--- a/src/hal/rpi4/CMakeLists.txt
++++ b/src/hal/rpi4/CMakeLists.txt
+@@ -46,12 +46,15 @@ endif()
+ set(CMAKE_C_STANDARD 17)
+ set(CMAKE_C_STANDARD_REQUIRED ON)
+ 
++option(R0553_DEN_SIMD "R0553 Gate 0 RESEARCH (scratch branch only): am_denise.c without -mgeneral-regs-only" OFF)
+ add_compile_options(
+     -Wall -Wextra -Werror
+     -ffreestanding
+     -fno-builtin
+-    -mgeneral-regs-only
+ )
++if(NOT R0553_DEN_SIMD)
++    add_compile_options(-mgeneral-regs-only)
++endif()
+ 
+ # R0374: optimisation. This build had NO -O flag at all and does not
+ # default CMAKE_BUILD_TYPE, so it was -O0 - irrelevant for R0123's UART
+@@ -1067,3 +1070,14 @@ if(AMINDS_LAYOUT STREQUAL "pin")
+         COMMENT "R0460 C4: asserting the pinned hot path's order"
+         VERBATIM)
+ endif()
++
++# R0553 Gate 0 RESEARCH (scratch): -mgeneral-regs-only on every C source but am_denise.c
++if(R0553_DEN_SIMD)
++    get_target_property(_r0553_srcs aminds_rpi4_boot SOURCES)
++    foreach(_f IN LISTS _r0553_srcs)
++        if(NOT _f MATCHES "am_denise\\.c$")
++            set_property(SOURCE ${_f} APPEND PROPERTY COMPILE_OPTIONS -mgeneral-regs-only)
++        endif()
++    endforeach()
++    target_link_options(aminds_rpi4_boot PRIVATE -fopt-info-vec-optimized=${CMAKE_BINARY_DIR}/lto_vec_optimized.txt)
++endif()
+diff --git a/src/machine/am_denise.c b/src/machine/am_denise.c
+index de404faf..ca84dc0d 100644
+--- a/src/machine/am_denise.c
++++ b/src/machine/am_denise.c
+@@ -20,6 +20,15 @@
+ #include "aminds/am_engine_profile.h"
+ #include <string.h>
+ #include <stddef.h>
++#if defined(R0553_P_SPR_NEON) || (defined(R0553_P_COLL) && R0553_P_COLL == 2)
++#include <arm_neon.h>
++#endif
++#ifdef R0553_PROBE
++#include "../../tools/research/r0553_probe.h"
++#else
++#define R0553_INC(n) ((void)0)
++#define R0553_ADD(n, k) ((void)0)
++#endif
+ 
+ static void den_load_words(am_denise_t *den, const uint16_t *words)
+ {
+@@ -452,6 +461,7 @@ static uint16_t den_sprites(am_denise_t *den, unsigned q, uint16_t p,
+         *out_present = 0u;
+         return rgb;
+     }
++    R0553_INC(spr_active);
+ 
+     /*
+      * STEP 1 - THE PIXEL BOUNDARY, AND ONLY ON AN EVEN q.
+@@ -471,7 +481,35 @@ static uint16_t den_sprites(am_denise_t *den, unsigned q, uint16_t p,
+      * one never does, and the absence of that term is the whole of
+      * F-DS9 in the code.
+      */
++#ifdef R0553_P_SPR_NEON
++    /* R0553 G0 PROTOTYPE (scratch): the eight converters as eight u16 lanes; the same integers lane by lane */
+     if ((q & 1u) == 0u) {
++        static const uint16_t k_one[8] = { 1, 1, 1, 1, 1, 1, 1, 1 };
++        uint16x8_t one = vld1q_u16(k_one);
++        uint16x8_t hs = vorrq_u16(vshlq_n_u16(vandq_u16(vld1q_u16(den->spr_pos), vdupq_n_u16(0x00FFu)), 1),
++                                  vandq_u16(vld1q_u16(den->spr_ctl), one));
++        uint16x8_t armed = vmovl_u8(vld1_u8(den->spr_armed));
++        uint16x8_t match = vandq_u16(vceqq_u16(hs, vdupq_n_u16(p)), vtstq_u16(armed, armed));
++        uint16x8_t sra = vbslq_u16(match, vld1q_u16(den->spr_data), vld1q_u16(den->spr_sr_a));
++        uint16x8_t srb = vbslq_u16(match, vld1q_u16(den->spr_datb), vld1q_u16(den->spr_sr_b));
++        uint16x8_t left = vbslq_u16(match, vdupq_n_u16(16u), vmovl_u8(vld1_u8(den->spr_sr_left)));
++        uint16x8_t act = vtstq_u16(left, left);
++        uint16x8_t outv = vandq_u16(vorrq_u16(vshlq_n_u16(vshrq_n_u16(srb, 15), 1), vshrq_n_u16(sra, 15)), act);
++        vst1q_u16(den->spr_sr_a, vbslq_u16(act, vshlq_n_u16(sra, 1), sra));
++        vst1q_u16(den->spr_sr_b, vbslq_u16(act, vshlq_n_u16(srb, 1), srb));
++        vst1_u8(den->spr_sr_left, vmovn_u16(vaddq_u16(left, act)));   /* act is 0xFFFF where shifting: + (-1) */
++        vst1_u8(den->spr_out, vmovn_u16(outv));
++    }
++    {
++        static const uint8_t k_bit[8] = { 1, 2, 4, 8, 16, 32, 64, 128 };
++        uint8x8_t o = vld1_u8(den->spr_out);
++        present = (uint8_t)vaddv_u8(vand_u8(vtst_u8(o, o), vld1_u8(k_bit)));
++    }
++    if (present == 0u) {   /* no converter emits: the scalar search below finds nothing, so found = 0 and rgb is returned */
++        *out_present = 0u;
++        return rgb;
++    }
++    if (0) {
+         for (n = 0u; n < 8u; n++) {
+             /*
+              * THE MATCH. HSTART = SH8-1 (SPRxPOS bits 7-0) with SH0
+@@ -574,11 +612,36 @@ static uint16_t den_sprites(am_denise_t *den, unsigned q, uint16_t p,
+      * is recorded before any early return below, so den_spr - and, since
+      * R0429, den_collide's own operand - always receives it.
+      */
++#else
++    if ((q & 1u) == 0u) {
++        for (n = 0u; n < 8u; n++) {
++            /* (the scalar converters, unchanged) */
++            uint16_t hstart = (uint16_t)(((den->spr_pos[n] & 0x00FFu) << 1)
++                                         | (den->spr_ctl[n] & 1u));
++
++            if (den->spr_armed[n] != 0u && p == hstart) {
++                den->spr_sr_a[n] = den->spr_data[n];
++                den->spr_sr_b[n] = den->spr_datb[n];
++                den->spr_sr_left[n] = 16u;
++            }
++            if (den->spr_sr_left[n] > 0u) {
++                den->spr_out[n] =
++                    (uint8_t)((uint8_t)(((den->spr_sr_b[n] >> 15) & 1u) << 1)
++                              | (uint8_t)((den->spr_sr_a[n] >> 15) & 1u));
++                den->spr_sr_a[n] = (uint16_t)(den->spr_sr_a[n] << 1);
++                den->spr_sr_b[n] = (uint16_t)(den->spr_sr_b[n] << 1);
++                den->spr_sr_left[n]--;
++            } else {
++                den->spr_out[n] = 0u;
++            }
++        }
++    }
+     for (n = 0u; n < 8u; n++) {
+         if (den->spr_out[n] != 0u) {
+             present = (uint8_t)(present | (uint8_t)(1u << n));
+         }
+     }
++#endif
+     *out_present = present;
+ 
+     /*
+@@ -952,12 +1015,45 @@ static void den_collide(am_denise_t *den, uint8_t code, uint8_t present,
+         uint16_t hits = g_clx_hits_lut[((unsigned)den->clx_cpf_lut[code & 0x3Fu] << 4)
+                                        | (unsigned)den->clx_sp_lut[present]];
+         unsigned b;
++        R0553_INC(collide_inwin); R0553_ADD(collide_bits, (unsigned)__builtin_popcount(hits));
+         den->clx_work = (uint16_t)(den->clx_work | hits);
++#if defined(R0553_P_COLL) && R0553_P_COLL == 1
++        /* R0553 G0 PROTOTYPE (scratch, scalar): visit only the set bits; the same stores */
++        {
++            unsigned hm = hits;
++            (void)b;
++            while (hm != 0u) { den->work_key[__builtin_ctz(hm)] = den->cur_key; hm &= hm - 1u; }
++        }
++#elif defined(R0553_P_COLL) && R0553_P_COLL == 2
++        /* R0553 G0 PROTOTYPE (scratch, NEON): sixteen lane masks from the bits, eight 2 x 64-bit selects */
++        {
++            static const uint16_t k_lo[8] = { 1, 2, 4, 8, 16, 32, 64, 128 };
++            static const uint16_t k_hi[8] = { 256, 512, 1024, 2048, 4096, 8192, 16384, 32768 };
++            uint16x8_t hv = vdupq_n_u16(hits);
++            int16x8_t m[2];
++            uint64x2_t key = vdupq_n_u64(den->cur_key);
++            unsigned j;
++            (void)b;
++            m[0] = vreinterpretq_s16_u16(vtstq_u16(hv, vld1q_u16(k_lo)));
++            m[1] = vreinterpretq_s16_u16(vtstq_u16(hv, vld1q_u16(k_hi)));
++            for (j = 0u; j < 2u; j++) {
++                int32x4_t m32lo = vmovl_s16(vget_low_s16(m[j])), m32hi = vmovl_s16(vget_high_s16(m[j]));
++                uint64x2_t m0 = vreinterpretq_u64_s64(vmovl_s32(vget_low_s32(m32lo))), m1 = vreinterpretq_u64_s64(vmovl_s32(vget_high_s32(m32lo)));
++                uint64x2_t m2 = vreinterpretq_u64_s64(vmovl_s32(vget_low_s32(m32hi))), m3 = vreinterpretq_u64_s64(vmovl_s32(vget_high_s32(m32hi)));
++                uint64_t *wk = &den->work_key[8u * j];
++                vst1q_u64(wk + 0, vbslq_u64(m0, key, vld1q_u64(wk + 0)));
++                vst1q_u64(wk + 2, vbslq_u64(m1, key, vld1q_u64(wk + 2)));
++                vst1q_u64(wk + 4, vbslq_u64(m2, key, vld1q_u64(wk + 4)));
++                vst1q_u64(wk + 6, vbslq_u64(m3, key, vld1q_u64(wk + 6)));
++            }
++        }
++#else
+         for (b = 0u; b < 16u; b++) {          /* each bit's LAST production (ADR-0066 D4) */
+             if (hits & (1u << b)) {
+                 den->work_key[b] = den->cur_key;
+             }
+         }
++#endif
+     }
+ }
+ 
+@@ -1199,7 +1295,8 @@ static void den_shift_cck(am_denise_t *den, int hires, uint8_t bpu,
+     uint32_t lanes = 0u;
+ 
+     if (den->den_pf_quiet == 0u) {
+-        unsigned shown = (bpu == 7u) ? 0u : (unsigned)bpu;   /* BPU masking (C-DN3), unchanged */
++        unsigned shown = (bpu == 7u) ? 0u : (unsigned)bpu;
++        R0553_INC(shift_active);   /* BPU masking (C-DN3), unchanged */
+         unsigned W = hires ? 16u : 32u;                       /* periods per word (16 pixels) */
+         unsigned load[2] = { AM_DEN_DL_DEPTH, AM_DEN_DL_DEPTH };   /* the entry loading for P, or none */
+         unsigned q0[2] = { 0u, 0u };
+@@ -1233,6 +1330,7 @@ static void den_shift_cck(am_denise_t *den, int hires, uint8_t bpu,
+             }
+         }
+ 
++        if (load[0] != AM_DEN_DL_DEPTH || load[1] != AM_DEN_DL_DEPTH) R0553_INC(shift_load);
+         /* STEP 1 - THE SERIALIZERS, per parity, for the four periods at once */
+         for (P = 0u; P < 2u; P++) {
+             unsigned left = (unsigned)den->den_dl.left[P];
+@@ -1546,6 +1644,27 @@ static void den_tick(am_denise_t *den, unsigned hpos, unsigned vpos)
+     unsigned q;
+     uint8_t bq[4];
+ 
++#ifdef R0553_COUNT
++    R0553_INC(ticks); if (hpos == 0u) R0553_INC(ticks_h0);
++    r0553_c.v[R0553_tick_bpu0 + bpu]++; if (hires) R0553_INC(tick_hires);
++    if (cpath == 1u) R0553_INC(tick_dpf); else if (cpath == 2u) R0553_INC(tick_ham); else if (cpath == 3u) R0553_INC(tick_ehb);
++    if (den->den_pf_quiet) { R0553_INC(tick_pfquiet); }
++    if (den->den_spr_quiet) { R0553_INC(tick_sprquiet); }
++    if (hpos == 0u) {   /* once per line: the sprite channels' state at the line's first clock */
++        unsigned n_;
++        R0553_INC(sl_lines);
++        for (n_ = 0u; n_ < 8u; n_++) {
++            unsigned hs_ = ((den->spr_pos[n_] & 0xFFu) << 1) | (den->spr_ctl[n_] & 1u);
++            if (den->spr_armed[n_]) {
++                R0553_INC(sl_armed);
++                if (den->spr_data[n_] == 0u && den->spr_datb[n_] == 0u) R0553_INC(sl_armed_zero);
++                if (hs_ >= 454u) R0553_INC(sl_armed_unreach);
++            }
++            if (den->spr_sr_left[n_]) R0553_INC(sl_busy);
++            if (den->spr_out[n_]) R0553_INC(sl_out);
++        }
++    }
++#endif
+     if (hpos == 0u) {
+         den->den_done_units = den->den_units;
+         den->den_done_vpos = den->den_line_vpos;
+@@ -1615,10 +1734,16 @@ static void den_tick(am_denise_t *den, unsigned hpos, unsigned vpos)
+              * COLOR00 is read PER PERIOD, exactly as C-DN1 requires, so
+              * a mid-line write still takes effect from the next period.
+              */
++            R0553_INC(per_inwin);
++#ifdef R0553_COUNT
++            if (den->den_pf_quiet != 0u) R0553_INC(per_pfquiet_inwin);
++            else r0553_c.v[R0553_col_normal + (cpath == 1u ? 1 : cpath == 2u ? 2 : cpath == 3u ? 3 : 0)]++;
++#endif
+             rgb = (den->den_pf_quiet != 0u)
+                       ? den->colour[0]
+                       : den_colour(den, b, cpath, pf2_in_front, &code, &pf1, &pf2);
+         } else {
++            R0553_INC(per_border);
+             code = 0u;
+             rgb = den->colour[0];
+         }
+@@ -1635,6 +1760,7 @@ static void den_tick(am_denise_t *den, unsigned hpos, unsigned vpos)
+          * merged colour may differ from the playfield's.
+          */
+         merged = den_sprites(den, q, p, in_window, rgb, code, pf1, pf2, &present);
++        if (present) R0553_INC(spr_present);
+ 
+         /*
+          * STEP 5c - THE COLLISION PHASE (R0429, ADR-0039 D3), at ONE
+@@ -1715,10 +1841,20 @@ static void den_tick(am_denise_t *den, unsigned hpos, unsigned vpos)
+         int quiet = 1;
+ 
+         for (n = 0u; n < 8u; n++) {
++#ifdef R0553_P_SPRQ
++            /* R0553 G0 PROTOTYPE (scratch): an armed channel whose data words and shifters are all zero emits 0 until a sprite register
++             * write, which clears den_spr_quiet; its countdown is unobservable while both shifters hold 0 */
++            if ((den->spr_armed[n] != 0u && (den->spr_data[n] != 0u || den->spr_datb[n] != 0u))
++                    || den->spr_sr_a[n] != 0u || den->spr_sr_b[n] != 0u
++                    || den->spr_out[n] != 0u) {
++                quiet = 0;
++            }
++#else
+             if (den->spr_armed[n] != 0u || den->spr_sr_left[n] != 0u
+                     || den->spr_out[n] != 0u) {
+                 quiet = 0;
+             }
++#endif
+         }
+         if (quiet) {
+             den->den_spr_quiet = 1u;
+@@ -1905,6 +2041,7 @@ static void den_quiet_run(am_denise_t *den, unsigned h, unsigned cnt,
+     uint16_t rgb = den->colour[0];
+     unsigned any_in;
+ 
++    R0553_INC(quiet_runs); R0553_ADD(quiet_clocks, cnt);
+     den_window(den, v, &hstart, &hstop, &vertical_open);
+     any_in = (vertical_open && (2u * h) < hstop
+               && (2u * (h + cnt)) > hstart) ? 1u : 0u;
+@@ -2098,6 +2235,17 @@ am_status_t am_denise_init(am_denise_t *den)
+ 
+ static void den_apply_entry(am_denise_t *den, const am_den_record_t *rec, const am_den_entry_t *e)
+ {
++#ifdef R0553_COUNT
++    if (e->kind == AM_DEN_KIND_LANDING) R0553_INC(e_landing);
++    else if (e->kind == AM_DEN_KIND_REG) {
++        if (e->select >= AM_CHIPSET_CUSTOM_SPR0POS && e->select <= AM_CHIPSET_CUSTOM_SPR7DATB) R0553_INC(e_sprite);
++        else if (e->select >= AM_CHIPSET_CUSTOM_COLOR00 && e->select <= AM_CHIPSET_CUSTOM_COLOR31) R0553_INC(e_colour);
++        else if (e->select == AM_CHIPSET_CUSTOM_BPLCON0 || e->select == AM_CHIPSET_CUSTOM_BPLCON1 || e->select == AM_CHIPSET_CUSTOM_BPLCON2) R0553_INC(e_bplcon);
++        else if (e->select == AM_CHIPSET_CUSTOM_CLXCON) R0553_INC(e_clxcon);
++        else if (e->select == AM_CHIPSET_CUSTOM_BPL1DAT) R0553_INC(e_bpl1dat);
++        else R0553_INC(e_other);
++    }
++#endif
+     switch (e->kind) {
+     case AM_DEN_KIND_LANDING:
+         den_load_words(den, rec->words[e->words]);
+@@ -2208,7 +2356,23 @@ static void den_fold(am_denise_t *den, uint64_t serial)
+  * (A1.D1): the TEST-ONLY continuation's progress is Denise's own cursor, keyed by the
+  * record's serial (Paula's precedent, am_pa_cursor_t); a cursor of another record is
+  * ignored and left as it is. The machine's own schedule never leaves one. */
++#ifdef R0553_PROBE
++static am_status_t am_denise_replay_body(am_denise_t *den, const am_den_record_t *rec);
+ am_status_t am_denise_replay(am_denise_t *den, const am_den_record_t *rec)
++{
++#ifdef R0553_TIME
++    uint64_t t0 = r0553_cntvct(); am_status_t r = am_denise_replay_body(den, rec);
++    r0553_c.v[R0553_replay_ticks] += r0553_cntvct() - t0; r0553_c.v[R0553_replays]++;
++    return r;
++#else
++    R0553_INC(replays);
++    return am_denise_replay_body(den, rec);
++#endif
++}
++static am_status_t am_denise_replay_body(am_denise_t *den, const am_den_record_t *rec)
++#else
++am_status_t am_denise_replay(am_denise_t *den, const am_den_record_t *rec)
++#endif
+ {
+     unsigned from;
+     int ch = -1; unsigned cn = 0u;
+diff --git a/tools/refexport/refexport.c b/tools/refexport/refexport.c
+index 6800da7c..8e96dfa5 100644
+--- a/tools/refexport/refexport.c
++++ b/tools/refexport/refexport.c
+@@ -1,6 +1,9 @@
+ /* refexport.c - see refexport.h. R0508. */
+ #define _POSIX_C_SOURCE 199309L
+ #include "refexport.h"
++#ifdef R0553_PROBE
++#include "../research/r0553_probe.h"
++#endif
+ #include <stdlib.h>
+ #include <string.h>
+ #include <time.h>
+@@ -542,6 +545,9 @@ int rx_run(const rx_options_t *opt, FILE *out, FILE *log)
+             }
+             if (opt->frames_dir && opt->frames_every && (s->field % opt->frames_every) == 0u) write_ppm(s, opt->frames_dir, s->field);
+             s->prev_frame_hash = s->frame_hash; s->frame_hash = RX_FNV_INIT; s->audio_hash = RX_FNV_INIT; s->audio_samples = 0; s->frame_lines = 0; s->field++;
++#ifdef R0553_PROBE
++            r0553_field_hook((unsigned)s->field);
++#endif
+ #ifndef RX_NEW_MACHINE
+             am_kbd_model_tick(&s->kbd, RX_FIELD_US);   /* the HAL's per-field keyboard tick */
+             am_pointing_model_field(&s->ptr);          /* and the pointing model's field hook */
+diff --git a/tools/research/r0553_probe.c b/tools/research/r0553_probe.c
+new file mode 100644
+index 00000000..737e9e82
+--- /dev/null
++++ b/tools/research/r0553_probe.c
+@@ -0,0 +1,78 @@
++/* r0553_probe.c - R0553 Gate 0 RESEARCH instrument (Roadmap 6), scratch branch
++ * r0553-g0-research only. Never part of a shipped or verified build.
++ *
++ * Field-window gating (env R0553_WINDOWS="a-b,c-d", fields [a,b)), output to
++ * env R0553_OUT (a path prefix). Three independent modes, by compile flag:
++ *   R0553_TIME   : CNTVCT ticks around each am_denise_replay (per window sums)
++ *   R0553_COUNT  : event counters inside am_denise.c (per window sums)
++ *   R0553_SAMPLE : a SIGPROF-free PC sampler (timer_create CLOCK_MONOTONIC,
++ *                  SIGRTMIN, 50 us) whose PCs are dumped per window.
++ */
++#define _GNU_SOURCE
++#include <stdio.h>
++#include <stdlib.h>
++#include <string.h>
++#include <stdint.h>
++#include <signal.h>
++#include <time.h>
++#include <ucontext.h>
++#define R0553_PROBE_NAMES
++#include "r0553_probe.h"
++
++r0553_counters_t r0553_c;
++int r0553_on;
++
++static int nwin = -1, curwin = -1;
++static unsigned wa[128], wb[128];
++static struct timespec wt0;
++static const char *outp;
++
++#ifdef R0553_SAMPLE
++#define NS (1u << 23)
++static uintptr_t *pcs; static volatile unsigned npc;
++static timer_t tid;
++static void on_sig(int sig, siginfo_t *si, void *uc_) {
++    (void)sig; (void)si; ucontext_t *uc = uc_;
++    if (r0553_on && npc < NS) pcs[npc++] = (uintptr_t)uc->uc_mcontext.pc;
++}
++static void samp_init(void) {
++    struct sigaction sa; struct sigevent se; struct itimerspec it;
++    pcs = malloc(sizeof(uintptr_t) * NS);
++    memset(&sa, 0, sizeof sa); sa.sa_sigaction = on_sig; sa.sa_flags = SA_SIGINFO | SA_RESTART; sigaction(SIGRTMIN, &sa, 0);
++    memset(&se, 0, sizeof se); se.sigev_notify = SIGEV_SIGNAL; se.sigev_signo = SIGRTMIN; timer_create(CLOCK_MONOTONIC, &se, &tid);
++    it.it_interval.tv_sec = 0; it.it_interval.tv_nsec = 50000; it.it_value = it.it_interval; timer_settime(tid, 0, &it, 0);
++}
++static int cmpu(const void *a, const void *b) { uintptr_t x = *(const uintptr_t *)a, y = *(const uintptr_t *)b; return x < y ? -1 : x > y; }
++static void samp_dump(int w) {
++    char p[512]; FILE *f; unsigned i, j; snprintf(p, sizeof p, "%s.w%d.pcs", outp, w); f = fopen(p, "w"); if (!f) return;
++    qsort(pcs, npc, sizeof *pcs, cmpu);
++    for (i = 0; i < npc; i = j) { for (j = i; j < npc && pcs[j] == pcs[i]; j++) ; fprintf(f, "%lx %u\n", (unsigned long)pcs[i], j - i); }
++    fclose(f); npc = 0;
++}
++#endif
++
++static void parse(void) {
++    const char *s = getenv("R0553_WINDOWS"); nwin = 0; outp = getenv("R0553_OUT"); if (!outp) outp = "r0553";
++    while (s && *s && nwin < 128) { char *e; wa[nwin] = (unsigned)strtoul(s, &e, 10); if (*e != '-') break; wb[nwin] = (unsigned)strtoul(e + 1, &e, 10); nwin++; if (*e != ',') break; s = e + 1; }
++#ifdef R0553_SAMPLE
++    samp_init();
++#endif
++}
++
++static void dump(int w) {
++    struct timespec t1; double wall; char p[512]; FILE *f; unsigned i;
++    clock_gettime(CLOCK_MONOTONIC, &t1); wall = (t1.tv_sec - wt0.tv_sec) + 1e-9 * (t1.tv_nsec - wt0.tv_nsec);
++    snprintf(p, sizeof p, "%s.w%d.txt", outp, w); f = fopen(p, "w"); if (!f) return;
++    fprintf(f, "window %d fields %u-%u wall_s %.6f\n", w, wa[w], wb[w], wall);
++    for (i = 0; i < R0553_NCNT; i++) fprintf(f, "%s %llu\n", r0553_names[i], (unsigned long long)r0553_c.v[i]);
++    fclose(f);
++#ifdef R0553_SAMPLE
++    samp_dump(w);
++#endif
++}
++
++void r0553_field_hook(unsigned field) {
++    if (nwin < 0) parse();
++    if (curwin >= 0 && field >= wb[curwin]) { r0553_on = 0; dump(curwin); curwin = -1; }
++    if (curwin < 0) { int w; for (w = 0; w < nwin; w++) if (field == wa[w]) { memset(&r0553_c, 0, sizeof r0553_c); clock_gettime(CLOCK_MONOTONIC, &wt0); curwin = w; r0553_on = 1; break; } }
++}
+diff --git a/tools/research/r0553_probe.h b/tools/research/r0553_probe.h
+new file mode 100644
+index 00000000..c5b2ccd0
+--- /dev/null
++++ b/tools/research/r0553_probe.h
+@@ -0,0 +1,32 @@
++/* r0553_probe.h - R0553 Gate 0 RESEARCH instrument, scratch branch only. */
++#ifndef R0553_PROBE_H
++#define R0553_PROBE_H
++#include <stdint.h>
++#define R0553_CNT_LIST(X) \
++    X(replay_ticks) X(replays) X(ticks) X(ticks_h0) X(quiet_runs) X(quiet_clocks) \
++    X(shift_active) X(shift_load) X(per_inwin) X(per_border) X(per_pfquiet_inwin) \
++    X(col_normal) X(col_dpf) X(col_ham) X(col_ehb) \
++    X(spr_active) X(spr_present) X(collide_inwin) X(collide_bits) \
++    X(e_landing) X(e_colour) X(e_sprite) X(e_bplcon) X(e_clxcon) X(e_other) X(e_bpl1dat) \
++    X(tick_bpu0) X(tick_bpu1) X(tick_bpu2) X(tick_bpu3) X(tick_bpu4) X(tick_bpu5) X(tick_bpu6) X(tick_bpu7) \
++    X(tick_hires) X(tick_dpf) X(tick_ham) X(tick_ehb) X(tick_pfquiet) X(tick_sprquiet) \
++    X(sl_lines) X(sl_armed) X(sl_armed_zero) X(sl_armed_unreach) X(sl_busy) X(sl_out)
++#define R0553_ENUM(n) R0553_##n,
++enum { R0553_CNT_LIST(R0553_ENUM) R0553_NCNT };
++typedef struct { uint64_t v[R0553_NCNT]; } r0553_counters_t;
++extern r0553_counters_t r0553_c;
++extern int r0553_on;
++#ifdef R0553_PROBE_NAMES
++#define R0553_STR(n) #n,
++static const char *r0553_names[] = { R0553_CNT_LIST(R0553_STR) };
++#endif
++void r0553_field_hook(unsigned field);
++#ifdef R0553_COUNT
++#define R0553_INC(n) (r0553_c.v[R0553_##n]++)
++#define R0553_ADD(n, k) (r0553_c.v[R0553_##n] += (k))
++#else
++#define R0553_INC(n) ((void)0)
++#define R0553_ADD(n, k) ((void)0)
++#endif
++static inline uint64_t r0553_cntvct(void) { uint64_t v; __asm__ volatile("isb; mrs %0, cntvct_el0" : "=r"(v) :: "memory"); return v; }
++#endif

@@ -1,0 +1,15 @@
+windows 114  R^2 0.9939  max |residual| 9967 cycles (10.3% of B)
+  spr_active          65.2 A72 cycles per event
+  shift_active       140.9 A72 cycles per event
+  per_inwin           35.0 A72 cycles per event
+  per_border           6.2 A72 cycles per event
+  quiet_runs          91.8 A72 cycles per event
+  const             8663.9 A72 cycles per event
+decomposition of D_1 by the model (cycles per line):
+  spooky t= 80 board 110004 model 108774 | spr_active 59166, shift_active 20163, per_inwin 18397, per_border 2385, quiet_runs 0, const 8664
+  spooky t= 90 board 109867 model 108785 | spr_active 59166, shift_active 20174, per_inwin 18397, per_border 2385, quiet_runs 0, const 8664
+  spooky t=320 board  97582 model  98842 | spr_active 51390, shift_active 18725, per_inwin 18397, per_border 1645, quiet_runs 20, const 8664
+  spooky t=360 board 106980 model 107337 | spr_active 59166, shift_active 18725, per_inwin 18397, per_border 2385, quiet_runs 0, const 8664
+  spooky t=280 board  48959 model  46024 | spr_active 0, shift_active 18725, per_inwin 18397, per_border 66, quiet_runs 172, const 8664
+  capri  t=185 board  47176 model  51275 | spr_active 0, shift_active 22182, per_inwin 19835, per_border 422, quiet_runs 173, const 8664
+  capri  t=150 board  20336 model  20647 | spr_active 0, shift_active 5924, per_inwin 5894, per_border 25, quiet_runs 140, const 8664

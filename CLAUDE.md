@@ -42,8 +42,9 @@ Before any release work on this repository:
    Q3 a; Q4 a; Q5 a; Q6 a; Q7 a; Q8 sì in blocco.", as received). Its objective:
    integer NEON in Denise's planar-to-pixel and palette and in Paula's mix and
    five-pole filter, the Oracle at epsilon = 0 by construction. **R0552** (its Gate 0, research) is FROZEN (2026-11-07): K1 read on *Spooky Town*, core 1 (Denise) late up to 114 % of a line, core 0 not (at most 87.5 %); R0545's
-   candidates parked by his Q3 (R-BUS-LAZY); the BPU = 7 source record committed, its decision his. **Current: R0553** (Denise's SIMD path, next: Gate 0; it opens
-   with an ADR lifting `-mgeneral-regs-only` for Denise's unit and widening the FP/SIMD scan, R-FLIP-SCAN). Its register: 107 rows carried; 7 re-homed to the
+   candidates parked by his Q3 (R-BUS-LAZY); the BPU = 7 source record committed, its decision his. **Current: R0553** (Denise's replay; Gate 0 OPEN 2026-11-08: on
+   *Spooky Town* the late work is the sprite phase with nothing to show, and the best measured path is scalar, ADR-0042's predicate extended plus a collision set-bit walk, not SIMD;
+   waiting for his scope decision, `releases/R0553_Denise_Replay/docs/q_scope_it.md`). Its register: 107 rows carried; 7 re-homed to the
    Reference's residual register; G-GIC trigger-only (Q3 a).
    `COMPONENTS_ON_CORES_MILESTONE_STATE.md` is now **closed history**: Denise on
    core 1 and the flip on core 2 shipped by default, the tripwire met, the

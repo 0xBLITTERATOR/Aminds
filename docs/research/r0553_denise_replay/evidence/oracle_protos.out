@@ -1,0 +1,82 @@
+--- state_of_the_art (12800 fields)
+  rc ref 0
+  rc ser 0
+  rc pall 0
+  rc pneon 0
+  pall   manifest  SAME (vs the shipped serial machine)
+  pall   rows      SAME (vs the shipped serial machine)
+  pall   audio     SAME (vs the shipped serial machine)
+  pall   bar       SAME (vs the shipped serial machine)
+  pall F lines equal golden/state_of_the_art/manifest.txt (12800)
+  pall oracle frames vs Reference: SUMMARY fields 12800 exact 12800 admitted 0 failed 0 rows differing 0 admitted 0 rejected 0 VERDICT PASS 
+  pall oracle audio  vs Reference: SUMMARY fields 12800 exact 12800 admitted 0 failed_exact 0 failed_spectral 0 samples 14164800 differing 0 admitted 0 rejected 0 worst_band 0.00 dB (field 0, 0 Hz) VERDICT PASS 
+  pall oracle barriers vs serial: BARRIERS PASS identical at 3993600 barriers
+  pneon  manifest  SAME (vs the shipped serial machine)
+  pneon  rows      SAME (vs the shipped serial machine)
+  pneon  audio     SAME (vs the shipped serial machine)
+  pneon  bar       SAME (vs the shipped serial machine)
+  pneon F lines equal golden/state_of_the_art/manifest.txt (12800)
+  pneon oracle frames vs Reference: SUMMARY fields 12800 exact 12800 admitted 0 failed 0 rows differing 0 admitted 0 rejected 0 VERDICT PASS 
+  pneon oracle audio  vs Reference: SUMMARY fields 12800 exact 12800 admitted 0 failed_exact 0 failed_spectral 0 samples 14164800 differing 0 admitted 0 rejected 0 worst_band 0.00 dB (field 0, 0 Hz) VERDICT PASS 
+  pneon oracle barriers vs serial: BARRIERS PASS identical at 3993600 barriers
+--- capricorn_one (12000 fields)
+  rc ref 0
+  rc ser 0
+  rc pall 0
+  rc pneon 0
+  pall   manifest  SAME (vs the shipped serial machine)
+  pall   rows      SAME (vs the shipped serial machine)
+  pall   audio     SAME (vs the shipped serial machine)
+  pall   bar       SAME (vs the shipped serial machine)
+  pall F lines equal golden/capricorn_one/manifest.txt (12000)
+  pall oracle frames vs Reference: SUMMARY fields 12000 exact 12000 admitted 0 failed 0 rows differing 0 admitted 0 rejected 0 VERDICT PASS 
+  pall oracle audio  vs Reference: SUMMARY fields 12000 exact 12000 admitted 0 failed_exact 0 failed_spectral 0 samples 13282107 differing 0 admitted 0 rejected 0 worst_band 0.00 dB (field 0, 0 Hz) VERDICT PASS 
+  pall oracle barriers vs serial: BARRIERS PASS identical at 3744735 barriers
+  pneon  manifest  SAME (vs the shipped serial machine)
+  pneon  rows      SAME (vs the shipped serial machine)
+  pneon  audio     SAME (vs the shipped serial machine)
+  pneon  bar       SAME (vs the shipped serial machine)
+  pneon F lines equal golden/capricorn_one/manifest.txt (12000)
+  pneon oracle frames vs Reference: SUMMARY fields 12000 exact 12000 admitted 0 failed 0 rows differing 0 admitted 0 rejected 0 VERDICT PASS 
+  pneon oracle audio  vs Reference: SUMMARY fields 12000 exact 12000 admitted 0 failed_exact 0 failed_spectral 0 samples 13282107 differing 0 admitted 0 rejected 0 worst_band 0.00 dB (field 0, 0 Hz) VERDICT PASS 
+  pneon oracle barriers vs serial: BARRIERS PASS identical at 3744735 barriers
+--- workbench_13 (6000 fields)
+  rc ref 0
+  rc ser 0
+  rc pall 0
+  rc pneon 0
+  pall   manifest  SAME (vs the shipped serial machine)
+  pall   rows      SAME (vs the shipped serial machine)
+  pall   audio     SAME (vs the shipped serial machine)
+  pall   bar       SAME (vs the shipped serial machine)
+  pall F lines equal golden/workbench_13/manifest.txt (6000)
+  pall oracle frames vs Reference: SUMMARY fields 6000 exact 6000 admitted 0 failed 0 rows differing 0 admitted 0 rejected 0 VERDICT PASS 
+  pall oracle audio  vs Reference: SUMMARY fields 6000 exact 6000 admitted 0 failed_exact 0 failed_spectral 0 samples 6639750 differing 0 admitted 0 rejected 0 worst_band 0.00 dB (field 0, 0 Hz) VERDICT PASS 
+  pall oracle barriers vs serial: BARRIERS PASS identical at 1872000 barriers
+  pneon  manifest  SAME (vs the shipped serial machine)
+  pneon  rows      SAME (vs the shipped serial machine)
+  pneon  audio     SAME (vs the shipped serial machine)
+  pneon  bar       SAME (vs the shipped serial machine)
+  pneon F lines equal golden/workbench_13/manifest.txt (6000)
+  pneon oracle frames vs Reference: SUMMARY fields 6000 exact 6000 admitted 0 failed 0 rows differing 0 admitted 0 rejected 0 VERDICT PASS 
+  pneon oracle audio  vs Reference: SUMMARY fields 6000 exact 6000 admitted 0 failed_exact 0 failed_spectral 0 samples 6639750 differing 0 admitted 0 rejected 0 worst_band 0.00 dB (field 0, 0 Hz) VERDICT PASS 
+  pneon oracle barriers vs serial: BARRIERS PASS identical at 1872000 barriers
+--- spooky (18500 fields)
+  rc ref 0
+  rc ser 0
+  rc pall 0
+  rc pneon 0
+  pall   manifest  SAME (vs the shipped serial machine)
+  pall   rows      SAME (vs the shipped serial machine)
+  pall   audio     SAME (vs the shipped serial machine)
+  pall   bar       SAME (vs the shipped serial machine)
+  pall oracle frames vs Reference: SUMMARY fields 18500 exact 18500 admitted 0 failed 0 rows differing 0 admitted 0 rejected 0 VERDICT PASS 
+  pall oracle audio  vs Reference: SUMMARY fields 18500 exact 18500 admitted 0 failed_exact 0 failed_spectral 0 samples 20472562 differing 0 admitted 0 rejected 0 worst_band 0.00 dB (field 0, 0 Hz) VERDICT PASS 
+  pall oracle barriers vs serial: BARRIERS PASS identical at 5772000 barriers
+  pneon  manifest  SAME (vs the shipped serial machine)
+  pneon  rows      SAME (vs the shipped serial machine)
+  pneon  audio     SAME (vs the shipped serial machine)
+  pneon  bar       SAME (vs the shipped serial machine)
+  pneon oracle frames vs Reference: SUMMARY fields 18500 exact 18500 admitted 0 failed 0 rows differing 0 admitted 0 rejected 0 VERDICT PASS 
+  pneon oracle audio  vs Reference: SUMMARY fields 18500 exact 18500 admitted 0 failed_exact 0 failed_spectral 0 samples 20472562 differing 0 admitted 0 rejected 0 worst_band 0.00 dB (field 0, 0 Hz) VERDICT PASS 
+  pneon oracle barriers vs serial: BARRIERS PASS identical at 5772000 barriers

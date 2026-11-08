@@ -77,7 +77,7 @@ So every path ships with:
 | release | scope | state |
 |---|---|---|
 | **R0552** | *SIMD Paths*' Gate 0: the items above | **FROZEN 2026-11-07** (`releases/R0552_SIMD_Paths_Gate0/`). K1 read: on *Spooky Town* core 1 (Denise) is late, up to 114.1 % of a line; core 0 is not, at most 87.5 % (gate0 §6). The BPU = 7 record is committed (`8c3a72f8`). His words: *"K1: 1:SI; 2:No. R0552: Q1 confermo; Q2 nessuna seduta a parte; Q3 parcheggiare; Q4 non ora; Q5 non vincola; Q6 sì."* R0545's candidates parked as R-BUS-LAZY. Sequence (gate0 §11): **R0553, Denise's SIMD path**, opening with an ADR; Paula's path after R0553's reading |
-| **R0553** | Denise's SIMD path (gate0 §11) | **next: Gate 0** |
+| **R0553** | Denise's replay (R0552 §11 proposed it as "Denise's SIMD path") | **Gate 0 OPEN 2026-11-08** (`releases/R0553_Denise_Replay/`; research in `docs/research/r0553_denise_replay/`). On *Spooky Town* the late work is the sprite phase with nothing to show: eight channels armed with zero data, so ADR-0042's `den_spr_quiet` never sets. That is 41-42 % of the replay on the host, about 59 k board cycles at t = 80 by a model. Collision is second on every title. (A) gains 1-2 %. The two scalar changes (the predicate extended, ADR-0042 amendment, machine only; the collision set-bit walk) read −61 % / −37 % on the host, against −36 % / −24 % for NEON. Oracle epsilon = 0 on four titles. **Waiting for** his decision on scope (`docs/q_scope_it.md`: Q1 scalar, SIMD or both; Q2 SIMD after the board reading) |
 
 ## Register — the rows this milestone owns or carries
 

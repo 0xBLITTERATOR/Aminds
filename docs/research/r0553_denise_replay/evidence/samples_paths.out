@@ -1,0 +1,12 @@
+path (share of the replay)                          spooky.w0    spooky.w1    spooky.w2    spooky.w3    spooky.w4     capri.w0     capri.w1
+sprites                                                 42.1%        42.1%        41.4%         2.3%        10.8%         1.8%         2.2%
+collision                                               14.7%        17.6%        17.5%        38.0%        33.4%        35.6%        35.5%
+serializers (planar->index)                             18.5%        15.2%        18.2%        23.9%        22.4%        27.0%        25.0%
+tick glue (period loop, window compare, flags)           9.5%         9.7%        10.1%        12.9%        12.8%        13.2%        12.5%
+emit                                                     5.3%         5.6%         5.2%         9.8%         8.9%         9.1%        11.9%
+colour (palette/DPF/EHB/HAM)                             4.6%         2.5%         2.3%         4.1%         3.6%         4.5%         3.9%
+replay loop, entries, row                                5.3%         7.3%         5.1%         9.0%         8.0%         8.8%         8.9%
+replay samples / all samples                            46.2%        44.2%        47.4%        28.3%        30.6%        31.3%        13.0%
+record side (core 0: record, digest) / all               1.6%         2.4%         1.5%         1.9%         1.7%         2.0%         0.7%
+outside the binary (libc: memcpy etc.) / all             0.7%         0.7%         0.7%         1.0%         0.9%         0.9%         1.3%
+samples                                                291424       407676        93402       239546       148952       164100       294344
