@@ -16,6 +16,7 @@ adf_of() { case "$1" in state_of_the_art) echo "$F/State of the Art (Spaceballs)
 n_of()   { case "$1" in state_of_the_art) echo 12800;; capricorn_one) echo 12000;; workbench_13) echo 6000;; spooky) echo 18500;; esac; }
 mkdir -p "$S"; S="$(cd "$S" && pwd)"
 rm -rf "$S/tree" "$S/build" "$S/out"; mkdir -p "$S/tree" "$S/out"
+trap 'rm -rf "$S/tree" "$S/build"' EXIT   # the scratch tree and build go whatever the outcome; out/ is kept for reading
 git -C "$REPO" archive "$C" | tar -x -C "$S/tree" || { echo "cannot extract $C"; exit 2; }
 python3 -I "$HERE/instrument.py" "$S/tree/src/machine/am_chipset.c" machine || exit 2
 python3 -I "$HERE/instrument.py" "$S/tree/reference/src/machine/am_chipset.c" reference || exit 2
@@ -36,4 +37,3 @@ for t in state_of_the_art capricorn_one workbench_13 spooky; do
         if cmp -s <(grep '^F ' "$S/out/refexport.$t.manifest") <(grep '^F ' "$REPO/golden/$t/manifest.txt"); then echo "  $t: F lines == golden/$t (the instrument changes nothing)"; else echo "  $t: F lines != golden/$t"; fi
     fi
 done
-rm -rf "$S/tree" "$S/build" "$S/out"

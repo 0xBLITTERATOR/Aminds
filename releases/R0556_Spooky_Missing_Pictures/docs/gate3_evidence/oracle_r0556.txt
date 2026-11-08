@@ -1,0 +1,41 @@
+# oracle_r0556.sh at 12d14c8b (build /home/francesco/aminds-build/r0556-g3-build; refexport = the patched Reference, refexport_new = the machine, serial). Text only.
+=== R0556 README step 6 and the Oracle (build /home/francesco/aminds-build/r0556-g3-build; refexport refexport id=12d14c8b046734ada45e61c02e31b27fc67b4efc; ROM sha256 ee05862d8102a084..., read in place) ===
+  host load 1.10 0.87 0.53
+  state_of_the_art: 12800 F lines; END (Reference) END fields 12800 total a24f1cbf52f4a301
+  [PASS] (G) state_of_the_art: the patched Reference's 12800 F lines equal golden/state_of_the_art/manifest.txt line by line
+  [PASS] (G) state_of_the_art: END equal
+  [PASS] (O) state_of_the_art: oracle frames, machine against the patched Reference: SUMMARY fields 12800 exact 12800 admitted 0 failed 0 rows differing 0 admitted 0 rejected 0 VERDICT PASS 
+  [PASS] (O) state_of_the_art: oracle audio, machine against the patched Reference: SUMMARY fields 12800 exact 12800 admitted 0 failed_exact 0 failed_spectral 0 samples 14164800 differing 0 admitted 0 rejected 0 worst_band 0.00 dB (field 0, 0 Hz) VERDICT PASS 
+  [PASS] (O) state_of_the_art: the machine's F lines equal the patched Reference's
+  capricorn_one: 12000 F lines; END (Reference) END fields 12000 total 26f31b66fe4dd40a
+  [PASS] (G) capricorn_one: the patched Reference's 12000 F lines equal golden/capricorn_one/manifest.txt line by line
+  [PASS] (G) capricorn_one: END equal
+  [PASS] (O) capricorn_one: oracle frames, machine against the patched Reference: SUMMARY fields 12000 exact 12000 admitted 0 failed 0 rows differing 0 admitted 0 rejected 0 VERDICT PASS 
+  [PASS] (O) capricorn_one: oracle audio, machine against the patched Reference: SUMMARY fields 12000 exact 12000 admitted 0 failed_exact 0 failed_spectral 0 samples 13282107 differing 0 admitted 0 rejected 0 worst_band 0.00 dB (field 0, 0 Hz) VERDICT PASS 
+  [PASS] (O) capricorn_one: the machine's F lines equal the patched Reference's
+  workbench_13: 6000 F lines; END (Reference) END fields 6000 total e1ce9bfd845c532c
+  [PASS] (G) workbench_13: the patched Reference's 6000 F lines equal golden/workbench_13/manifest.txt line by line
+  [PASS] (G) workbench_13: END equal
+  [PASS] (O) workbench_13: oracle frames, machine against the patched Reference: SUMMARY fields 6000 exact 6000 admitted 0 failed 0 rows differing 0 admitted 0 rejected 0 VERDICT PASS 
+  [PASS] (O) workbench_13: oracle audio, machine against the patched Reference: SUMMARY fields 6000 exact 6000 admitted 0 failed_exact 0 failed_spectral 0 samples 6639750 differing 0 admitted 0 rejected 0 worst_band 0.00 dB (field 0, 0 Hz) VERDICT PASS 
+  [PASS] (O) workbench_13: the machine's F lines equal the patched Reference's
+  spooky: 18500 F lines; END (Reference) END fields 18500 total 52cddd7c14b56f46
+  [PASS] (O) spooky: oracle frames, machine against the patched Reference: SUMMARY fields 18500 exact 18500 admitted 0 failed 0 rows differing 0 admitted 0 rejected 0 VERDICT PASS 
+  [PASS] (O) spooky: oracle audio, machine against the patched Reference: SUMMARY fields 18500 exact 18500 admitted 0 failed_exact 0 failed_spectral 0 samples 20472562 differing 0 admitted 0 rejected 0 worst_band 0.00 dB (field 0, 0 Hz) VERDICT PASS 
+  [PASS] (O) spooky: the machine's F lines equal the patched Reference's
+R0556 STEP 6 AND ORACLE: PASS
+rc=0
+
+# Spooky Town: the machine's F lines at 12d14c8b against the pre-R0556 machine's (R0553 Gate 3's base.manifest, main at a32eb142, whose output R0553 showed byte-identical to R0553's own): fields whose frame or audio hash differs, as runs [first, end) of fields (50 fields per second). Hashes only; no pixel.
+END before: END fields 18500 total 9d71030eb4a36c18
+END after:  END fields 18500 total 52cddd7c14b56f46
+fields with a different frame hash: 5190 ; with a different audio hash: 2512 (of 18500)
+[4856,5727) t=97,1-114,5 s
+[6005,6386) t=120,1-127,7 s
+[6389,6769) t=127,8-135,4 s
+[6904,7531) t=138,1-150,6 s
+[7541,8323) t=150,8-166,5 s
+[9858,10630) t=197,2-212,6 s
+[10634,10726) t=212,7-214,5 s
+[12147,12913) t=242,9-258,3 s
+[14018,14784) t=280,4-295,7 s

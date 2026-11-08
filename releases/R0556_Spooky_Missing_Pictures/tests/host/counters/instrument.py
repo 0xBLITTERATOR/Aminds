@@ -32,7 +32,7 @@ static void r0556_arm(void)
 once('''    case AM_CHIPSET_CUSTOM_BLTSIZE:
         blt_start(chipset, value);''', '''    case AM_CHIPSET_CUSTOM_BLTSIZE:
         r0556_arm();
-        if ((chipset->blt_con1 & BLT_LINE) != 0u) {
+        if ((chipset->blt_con1 & 0x0001u) != 0u) {   /* BLTCON1 bit 0, LINE (node001A); BLT_LINE is defined later in the file */
             r0556_line_blits++;
             if (chipset->blt_pt[2] != chipset->blt_pt[3]) { r0556_line_cd++; }
         }
