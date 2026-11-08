@@ -105,7 +105,7 @@
 ### D4 - The drain behind Denise: step groups, delivered in order once replayed
 
 1. **The marks live in the log.** `am_present_log_t` (ADR-0072 D1, caller-owned) gains:
-   - a ring of **`AM_PRES_MARKS` = 1,024** marks, each `{uint64_t close; uint32_t smp;}`, with `mk_w` (the producer's) and `mk_r` (the drain's);
+   - a ring of **`AM_PRES_MARKS` = 2,048** marks (D4.2), each `{uint64_t close; uint32_t smp;}`, with `mk_w` (the producer's) and `mk_r` (the drain's);
    - `mk_last`, the last pushed close (the producer's);
    - `mk_so`, whether the last mark is samples-only (the producer's);
    - `del_close`, the last delivered group's close (the drain's);
@@ -113,13 +113,16 @@
    - `hold` (D4.5);
    - `in_adv` (the machine's, D4.5).
 
-   **`am_machine_t`'s size is unchanged** (the board's static assert, `main.c`); the log grows by about 12 KB, in the caller's object (the board's `g_pres_log`). Every word has one writer, as ADR-0072 D1 requires; R17's writer list gains them.
-2. **The capacity, derived and asserted.**
-   - A row-mark is pushed only by a step that closed a record whose rows are not yet delivered, so pending row-marks ≤ closed-undelivered records.
-   - Those are bounded by the pool's unreplayed records (≤ `AM_DEN_POOL` = 256, by the full-queue wait) plus the records replayed but held for one read (D4.5): at most one step's.
-   - Between two row-marks at most one samples-only mark exists, because consecutive samples-only steps coalesce (D4.3).
-   - So pending marks ≤ 2 × (256 + k_max) + 1. With k_max bounded by the step's line count and the pool, 1,024 holds it.
-   - `_Static_assert(AM_PRES_MARKS >= 2u * AM_DEN_POOL + 2u)`. A push into a full ring raises the existing capacity flag (`den_record_overflow`) and appends nothing. **It never calls the drain**, so the drain's caller set is unchanged (ADR-0072 R16 (b): the prototype's call is withdrawn). That branch is unreachable by the bound, and T-MARKS drives the bound's worst case.
+   **`am_machine_t`'s size is unchanged** (the board's static assert, `main.c`); the log grows by about 24 KB, in the caller's object (the board's `g_pres_log`). Every word has one writer, as ADR-0072 D1 requires; R17's writer list gains them.
+2. **The capacity, derived and asserted** (P = `AM_DEN_POOL` = 256).
+   - **Marks per undelivered record.** A row-mark is pushed only by a step (or an intra-step drain, D5) that closed a record not yet delivered, so pending row-marks ≤ U_c, the closed-undelivered records. Between two row-marks at most one samples-only mark exists, because consecutive samples-only steps coalesce (D4.3). So pending marks ≤ 2 U_c + 1.
+   - **Undelivered records.** U_c = unreplayed + replayed-but-undelivered.
+     - Unreplayed ≤ P, by the full-queue wait.
+     - A drain delivers every replayed group unless it stops at a hold (D4.4 (ii)), so replayed-but-undelivered records exist only behind a hold. When the hold was set they were records closed after the field end and already replayed, so they are bounded by the pool's window: ≤ P.
+     - The hold lasts until the driver's next entry: on the board the next step's entry; for the exporter the rest of one advance, which ends when one more line closes, so +1.
+     - So U_c ≤ 2P + 1.
+   - **So pending marks ≤ 4P + 3 = 1,027.** `AM_PRES_MARKS` = **2,048**, with `_Static_assert(AM_PRES_MARKS >= 4u * AM_DEN_POOL + 3u)`. The log grows by about 24 KB.
+   - A push into a full ring raises the existing capacity flag (`den_record_overflow`) and appends nothing. **It never calls the drain**, so the drain's caller set is unchanged (ADR-0072 R16 (b): the prototype's call is withdrawn). That branch is unreachable by the bound. T-MARKS drives the bound's worst case: the pool full, a hold, the exporter's advance.
 3. **The push, at the end of every successful step on a started cores machine with a log**, immediately before `am_bus_present` (ADR-0072 D3 (a)). Let `close = den_serial - 1` and `smp = smp_w`.
    - If the ring is empty and `close == mk_last`: nothing is pushed. The step closed nothing new and nothing waits, so the drain delivers its samples directly (D4.4).
    - Else if the ring is non-empty, `close == mk_last` and `mk_so`: the last mark's `smp` is set to `smp` (coalesce).
