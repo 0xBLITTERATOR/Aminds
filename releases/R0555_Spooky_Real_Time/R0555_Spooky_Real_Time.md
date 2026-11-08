@@ -1,6 +1,12 @@
 # R0555 — Spooky Town in real time, always
 
-**Status: Gate 0 OPEN (2026-11-08), research; his decision on F7, verbatim: *"R0555: a"*.** Path (a): remove the field-end wait as well as the per-line wait. Denise runs up to the pool's depth behind, and core 0 waits only on a full pool. First a host prototype for exactness (F8), then a research sitting on the board, so that the gain is measured, not only simulated. Then the Manifest amendment and the ADRs go to him for ratification, before any `src/` change. A second release for the margin follows if needed (his Q1 c).
+**Status: Gate 1 revision 1 WRITTEN (2026-11-08); Gate 2 attempt 1 (blind, Opus, `gate-architecture-review`) running.** His word to start Gate 1, verbatim: *"ok"*. The drafts:
+- `Aminds_Development_Manifest_v2.2.md` (PROPOSED; §13.5, §17.3, §17.6) with `docs/manifest_v2_2_covering_note.md`;
+- `docs/adr/0085-denise-behind-by-the-queue.md` (PROPOSED).
+
+The research sittings are read (F9-F13). Nothing in `src/` changes before his ratification. The Italian question page follows Gate 2.
+
+**Earlier status (superseded):** Status: Gate 0 OPEN (2026-11-08), research; his decision on F7, verbatim: *"R0555: a"*.** Path (a): remove the field-end wait as well as the per-line wait. Denise runs up to the pool's depth behind, and core 0 waits only on a full pool. First a host prototype for exactness (F8), then a research sitting on the board, so that the gain is measured, not only simulated. Then the Manifest amendment and the ADRs go to him for ratification, before any `src/` change. A second release for the margin follows if needed (his Q1 c).
 
 **Before his decision:** the direction was back to him. F7 (`docs/research/r0555_spooky_rt/gate0_findings.md`): F6's cause was wrong. The about 10 k a line is Denise's idle time, forced by the field-end wait (ADR-0080 D7.4), not an overhead outside the busy bracket. A host line profile scaled to the board's levels reproduces both board readings within 2.6 %. With no field-end wait and no per-line wait, the worst window is simulated at 91.6-95.1 % of B; with today's schedule, Denise must be about 15 % faster. His "sì, Denise più veloce" answered F6, so the choice is put to him again.
 
