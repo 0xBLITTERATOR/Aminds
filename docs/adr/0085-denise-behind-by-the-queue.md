@@ -106,14 +106,14 @@
 1. **Where the state lives.** `am_present_log_t` (ADR-0072 D1, caller-owned) gains the following, so `am_machine_t`'s size is unchanged (D2.5):
    - a ring of `AM_PRES_MARKS` = **2,048** marks `{uint64_t close; uint32_t smp; uint32_t pad;}` (16 bytes; 32 KB) [G2-1 C1], with `mk_w` (the producer's) and `mk_r` (the drain's);
    - `mk_last` and `mk_so` (the producer's);
-   - `del_close` and `seen` (the drain's);
+   - `del_close` (the drain's) and `pulled` (`am_bus_deliver_rows`'s, on cores);
    - `hold` (the drain sets it; the machine's entry points clear it, D4.5);
    - `in_adv` (the machine's).
 
    R17's writer list gains each word by object and function.
 2. **When the cores drain is active [G2-1 C9].** Exactly when `bus->cores != NULL`, `cores->started` and `bus->den_cores` (a P field).
    - In an S field of a K image (`den_cores = 0`), and on a cores machine not started, the push is skipped and the drain is today's.
-   - At `am_bus_cores_start` and at every S → P switch the state is reset: `mk_r = mk_w = 0`, `mk_last = del_close = seen = den_serial − 1`, `mk_so = 0`, `hold = 0`. Every closed record is then replayed and delivered: cores start checks it, and the S field replays inline.
+   - At `am_bus_cores_start` and at every S → P switch the state is reset: `mk_r = mk_w = 0`, `mk_last = del_close = pulled = den_serial − 1`, `mk_so = 0`, `hold = 0`. Every closed record is then replayed and delivered: cores start checks it, and the S field replays inline.
    - At a P → S switch the `drain-switch` delivers every group (D4.6 (e)).
 3. **The push, at the end of every successful step while the drain is active**, immediately before `am_bus_present` (ADR-0072 D3 (a)), with `close = den_serial − 1` and `smp = smp_w`:
    - if the ring is empty and `close == mk_last`, nothing is pushed (D4.4 (iii));
@@ -123,9 +123,12 @@
    A push into a full ring raises the capacity flag and appends nothing. **It never calls the drain**, so the caller set of ADR-0072 R16 (b) is unchanged.
 4. **The step-end drain** (`am_bus_present` from `am_machine_step`; also the reset's, D4.6 (b)) while the drain is active. All sample comparisons use wrap-safe free-running arithmetic, `(int32_t)(smp − smp_r) > 0` [G2-1 C9].
    - **(i)** If `hold`, return.
-   - **(ii)** While marks are pending, take the oldest `{close, smp}`:
-     - if `close > seen`, reload `seen = acquire(replayed_serial)`; if still `seen < close`, stop;
-     - if `close > del_close`, call `am_bus_deliver_rows` (Denise's replayed rows into the log; not from the inline drain, D4.6 (d));
+   - **(i′) Before `draining` is set:** one call of `am_bus_deliver_rows`.
+     - On cores, that function first records `log->pulled = acquire(replayed_serial)`, loaded before its first peek. Denise makes a row visible before she stores `replayed_serial` (ADR-0080 mutant 13's order), so every row with serial ≤ `pulled` is then in the log.
+     - **The delivery bound** is `bound = max(pulled, the newest log row's serial)`. A row of serial s in the log means Denise has replayed every record ≤ s, in order, and every row of those records is in the log (the ring is FIFO).
+     - If the log fills during that call, `bus_pres_make_room` runs the inline drain (D4.7) normally, because `draining` is still 0. No delivery runs with a ring full and `draining` set.
+   - **(ii)** With `draining` set, while marks are pending, take the oldest `{close, smp}`:
+     - if `close > bound`, stop: every group with `close ≤ bound` has all its rows in the log;
      - deliver the samples up to `smp`;
      - deliver the log rows with `serial ≤ close`, each `on_frame` right after its marker's `on_line` (ADR-0072 D3's order);
      - advance `mk_r` and set `del_close = close`;
@@ -146,8 +149,8 @@
 | (e) | P → S switch (K images) | `drain-switch` (unchanged) | every group | ignored |
 
 7. **The inline drain (d): no wait, no `deliver_rows`, and it always frees room** [G2-1 B2, B4].
-   - **What it does:** it delivers, in order, every pending group whose close is replayed (reloading `seen`). Then, for the oldest remaining group (an unreplayed close), or the unmarked current step if none remains, it delivers that group's samples up to its `smp` (`smp_w` for the current step), then every row in the log. It does not call `am_bus_deliver_rows` (the outer call holds a peeked row, `am_bus.c:1566-1576`), and it does not set `hold`.
-   - **Why every log row belongs to that oldest group (the prefix property).** Rows enter the log only through `am_bus_deliver_rows`, in serial order, after Denise has replayed them. Every earlier group has just been delivered. So the log's rows have serials ≤ the replayed serial < the oldest group's close.
+   - **What it does:** with `bound` computed as in D4.4 (i′) from the log as it stands (no reload of `replayed_serial`, no pull), it delivers in order every pending group with `close ≤ bound`. Then, for the oldest remaining group (`close > bound`), or the unmarked current step if none remains, it delivers that group's samples up to its `smp` (`smp_w` for the current step), then every row in the log. It does not call `am_bus_deliver_rows` (the outer call holds a peeked row, `am_bus.c:1566-1576`), and it does not set `hold`.
+   - **Why every log row belongs to that oldest group (the prefix property).** Rows enter the log only through `am_bus_deliver_rows`, in serial order. Every earlier group has just been delivered. Every log row's serial is ≤ `bound` < the oldest remaining group's close.
    - **Why rows always make room.** Every row in a full row ring belongs to that group, and is delivered after the group's samples, which precede them in the serial order. N6: ADR-0080 D4.6's ring bound therefore holds; the log never stays full.
    - **Why samples always make room.** The output stage produces one stereo sample every 64 colour clocks: 227 / 64, so at most 4 a line. Unreplayed closes lie within the last 256 closed lines (the full-queue wait). So the samples behind the oldest undeliverable point number at most 4 × (256 + 1) = 1,028, below the ring's 4,096. A full sample ring always holds deliverable samples.
    - So the capacity flag in `bus_pres_make_room` stays unreachable through the machine API, as ADR-0072 D5 states. **No wait on another core is added** (ADR-0072 Q4 and ADR-0079 D2.5 hold; ADR-0083's annotation "not a wait on another core" stays true).
