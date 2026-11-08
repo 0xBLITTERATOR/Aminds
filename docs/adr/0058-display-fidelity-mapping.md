@@ -13,6 +13,7 @@
   reviewed, what three blind Gate 2 passes changed, and what the board
   said, are in
   `releases/R0461_Display_Fidelity_Mapping/docs/adr_history.md`.
+  **Amendment A4 (R0554) RATIFIED by Francesco 2026-11-08 ("0554 A4: ratifico; R3 a.")** — the board scans out at CEA 31, 1080p 50 Hz (D1-A4), and the firmware's scaler is asked for nearest-neighbour with `scaling_kernel=8`, an option Raspberry Pi does not document (D2-A4, R-SCALEK-UNSRC); D6.6 and A3.D8 carry inline notes; the amendment is at the end of this document.
 - **Release:** R0461, the first release of the Platform Output milestone.
 - **It decides what the Roadmap named and reserved** (v1.4, §Platform
   Output): scaling, aspect ratio and scanline treatment. Frame pacing was
@@ -314,7 +315,7 @@ choices of the platform layer, none of them machine behaviour.
 6. **The firmware's own scale is the pipeline's last stage** (§21.3), and
    it is not modelled. Under a continuous aspect-preserving fit, 640 × 512
    becomes 1350 × 1080 on a 1920 × 1080 display; under integer scaling it
-   becomes ×2 = 1280 × 1024. *[Amendment A3 (R0550), RATIFIED 2026-11-02: restated for the board's mode, 1280 × 720 at 50 Hz (`config.txt`: `hdmi_group=1`, `hdmi_mode=19`): height-limited, 720 / 512 = 1.40625, so 672 × 512 becomes 945 × 720 (was 640 × 512 becoming 900 × 720); the 1080p statement is history (A3.D8).]* **Both are acceptable**, which is why this
+   becomes ×2 = 1280 × 1024. *[Amendment A4 (R0554), RATIFIED 2026-11-08: history twice over: the board now scans out at 1080p 50 Hz (`hdmi_mode=31`, D1-A4) with nearest-neighbour requested (`scaling_kernel=8`, unsourced, D2-A4); height-limited, 2.109375, so 672 × 512 becomes about 1418 × 1080, with rows and columns uneven by one panel pixel (25 of 32 lines 4 rows tall, 7 of them 5; 57 of 64 columns 2 wide, 7 of them 3) (D3-A4). The trigger "a picture visibly softened" fired (his "immagine morbida").]* *[Amendment A3 (R0550), RATIFIED 2026-11-02: restated for the board's mode, 1280 × 720 at 50 Hz (`config.txt`: `hdmi_group=1`, `hdmi_mode=19`): height-limited, 720 / 512 = 1.40625, so 672 × 512 becomes 945 × 720 (was 640 × 512 becoming 900 × 720); the 1080p statement is history (A3.D8).]* **Both are acceptable**, which is why this
    geometry does not need the platform question answered before it ships.
    Trigger: a display on which neither happens, **or a picture visibly
    softened**. A third reading — ×1, no scaling — is refuted by the
@@ -1213,7 +1214,7 @@ At most three requests per boot. **The image says which rectangle it presents, a
 
 **A3.D7 — D6.5 is rewritten: the area's number and centring are sourced; that it is what a PAL tube showed is not; blanking's position stays unsourced.** Replace the sentence *"Nothing in D1-D3 depends on any of it — the window's own coordinates are sourced — and it is registered so that a future border or overscan decision knows what it lacks."* with: ***"The presented area depends on none of it: its width and its centring are node006F's statement for a normal display (eight low resolution pixels around the display window at ($81,$2C), the same for PAL and NTSC), and its left edge is the standard window's left edge minus those eight lores pixels, not a measurement of the programs in scope. That this strip is what a PAL A500 face or any given monitor showed is not sourced: it is Francesco's decision (R0550, Q0 (a)). What also stays unsourced is where horizontal blanking falls in beam coordinates, and so which part of the 336 lores presented was visible on a real tube (R-PA-TUBE)."*** The sentences on 368 and 362 stay.
 
-**A3.D8 — D6.6 is re-stated for the board's mode.** Replace the 1080p arithmetic by the mode `src/hal/rpi4/config.txt:48-49` sets (`hdmi_group=1`, `hdmi_mode=19`: 1280 x 720 at 50 Hz, R0510-A): **under a continuous aspect-preserving fit the framebuffer is height-limited, 720 / 512 = 1.40625, so 672 x 512 becomes 945 x 720 (was 640 x 512 becoming 900 x 720)**; a non-integer scale in either reading. That the firmware preserves the aspect at this mode is **[UNSOURCED]**; the sitting's photograph reads it (a known lores square). The trigger stays: *"a display on which neither happens, or a picture visibly softened."* The 1080p statement is history.
+**A3.D8 — D6.6 is re-stated for the board's mode.** *[Amendment A4 (R0554), RATIFIED 2026-11-08: superseded by D3-A4: the mode is 1080p50 since R0554.]* Replace the 1080p arithmetic by the mode `src/hal/rpi4/config.txt:48-49` sets (`hdmi_group=1`, `hdmi_mode=19`: 1280 x 720 at 50 Hz, R0510-A): **under a continuous aspect-preserving fit the framebuffer is height-limited, 720 / 512 = 1.40625, so 672 x 512 becomes 945 x 720 (was 640 x 512 becoming 900 x 720)**; a non-integer scale in either reading. That the firmware preserves the aspect at this mode is **[UNSOURCED]**; the sitting's photograph reads it (a known lores square). The trigger stays: *"a display on which neither happens, or a picture visibly softened."* The 1080p statement is history.
 
 **A3.D9 — D6.7 and A2 are NOT changed (confirmed).** The rows are unchanged (lines 44..299, 512 rows): D6.7's tear-row doubling and A2.D1's row rule `2·(vpos - 44) + parity`, its origin and its short-grant guards stand as written. **Annotation only:** A2.D1's *"width 640"* reads 672; A2's replica statements ("keep the progressive mapping") are unchanged.
 
@@ -1267,3 +1268,150 @@ At most three requests per boot. **The image says which rectangle it presents, a
 ## A3.9 What he ratifies (Manifest §6.3)
 
 The rectangle (A3.D1-D3), the placement of its constants in the HAL header (A3.D2, D10), the six black columns (ratification question D1, answered (a)), the grant rule and its failure (A3.D5, question D3), the end of the pre-flip reproduction promise (question D2; the notes of A3.7 on ADR-0082 D3, ADR-0084 D8.5 and `0084:344` are its application), the close of D6.2 horizontally and the amended D6.5 sentence (A3.D6-D7), the sitting (spec 9), **the insertion of two rows into ADR-0084 D3.8's table (an amendment of a ratified table, A3.D5)**, **the request size (question D4, answered (a): 3,072 rows)**. Silence is not consent; the line is **"R0550 A3: sì"**.
+
+## Amendment A4 (R0554) — the board scans out at 1080p 50 Hz, and the firmware's scaler is asked for nearest-neighbour
+
+**Status: RATIFIED 2026-11-08, revision 2.** Francesco's words, verbatim: *"0554 A4: ratifico; R3 a."* (on `docs/domande_ratifica.md`, R1-R5; R3 = (a): R-PROBE-FWREV is read by re-probing at the next sitting).
+- Revision 2 applies the blind Gate 2 (Sonnet, PASS WITH CONDITIONS, `docs/gate2_blind_review_1.md`): B-1 and conditions 5, 6, 10, 11, 12, 14 and 15, with notes 3, 7, 13, 16 and 17.
+- The discharge table is in the Release Document.
+
+**Model in force.** The session's model is Opus 5.5. The harness's environment block states it, and the repository's `.claude/settings.json` carries no pin. The policy default is Sonnet, so this is a rule 14 deviation, recorded here. Gate 2 ran on Sonnet.
+
+**Release.** R0554 (`releases/R0554_Sharp_Presentation/`). It runs beside R0553 under the Concurrent Release Protocol. R0553 touches `src/machine/am_denise.c`; this release touches `src/hal/rpi4/config.txt` and the pin on it. They share no file.
+
+**What opens it.** Francesco's words, verbatim and in order, 2026-11-08:
+1. The request: *"Facciamo un ragionamento parallelo, vorrei valutare degli algoritmi di upscaling e dei filtri"*.
+2. His answers: *"1.immagine morbida, 2 TV 1080p , non so se accetta i 50Hz. 3. Fissi, sceglierei il Migliore."*
+3. After the three variants were tried on his TV: *"OK config-c-1080p50-nearest.txt"*. Then *"ok"*. Then, to the two questions put to him, *"Sì, provate, C migliore"* and *"Tutto ok"*.
+   - The first question was: tried, and is C the best?
+   - The second was: with C, is the picture there, the sound normal, and no tearing?
+
+These words fire ADR-0058 D6.6's own trigger: *"a display on which neither happens, **or a picture visibly softened**"*.
+
+### A4.1 — Why
+
+**The chain at 720p50, before this amendment.**
+- The machine presents 672 × 512 (ADR-0058 A3). In a non-interlaced field every Amiga line is 2 framebuffer rows.
+- The board scans out CEA mode 19, 1280 × 720 at 50 Hz (`src/hal/rpi4/config.txt:48-49`, R0510-A).
+- The firmware scales 512 rows to 720, a factor of 1.40625 (A3.D8) [computed].
+- **His display is a 1080p TV** (his answer 2). It scales the 720-line signal to its 1080 lines, a factor of 1.5, with its own filter [inferred, not read: a fixed-pixel 1080p panel shows a 720p signal only by scaling it].
+
+So the picture went through **two interpolations in series**, and he saw it soft (his answer 1).
+
+**What was tried.** On 2026-11-08, on his TV, with the shipped kernel (`kernel8-r0551-shipped.img`, unchanged). Only `config.txt` differed:
+
+| variant | `config.txt` | his reading |
+|---|---|---|
+| A | today's (`hdmi_mode=19`, 720p50) | the reference |
+| B | `hdmi_mode=31` (1080p50) | tried |
+| C | B plus `scaling_kernel=8` | **"C migliore"**; picture, sound and no tearing: **"Tutto ok"** |
+
+- The three files are in the delivery directory, with their sha256 in `SHA256SUMS`.
+- **No serial log and no photograph were committed or received.** The reading is his statement, the form R0546 (b2) and R0543 accepted for the tearing.
+
+### A4.2 — The sources (Manifest §6.4)
+
+**Source class.** These are facts about the Raspberry Pi firmware, not about the Amiga. The Authorized Technical Ground Truth (§4.3.1) does not cover them. ADR-0058 D6.6 already says the firmware stage *"is outside the project's control; it is named, not claimed"*. The firmware documentation is the only primary source there is.
+
+- **Mode 31 = 1080p at 50 Hz [read].**
+  - Raspberry Pi documentation, `legacy_config_txt.html`, "Legacy video options" > "HDMI mode" > `hdmi_mode`: *"These values are valid if `hdmi_group=1` (CEA):"* and the table row *"| 31 | 1080p | 50Hz | 16:9 | |"*.
+  - The same page states that its options *"remain documented here as they can still be of benefit to you if you're doing bare-metal development"*.
+  - [read at Gate 3, verbatim, from the documentation's source: `legacy_config_txt/video.adoc:159`, `:345-348`, at `raspberrypi/documentation` `21d772e7`; `docs/sources/rpi_docs_quotes.md`].
+- **`scaling_kernel` is UNSOURCED.** At Gate 3, `grep -rl scaling_kernel documentation/asciidoc/computers` at `21d772e7` finds 0 files, current and legacy pages alike (`docs/sources/rpi_docs_quotes.md`). Value 8 selecting nearest-neighbour is a community report, not a document.
+
+  **What is known is only what his eye read, once, on his TV, with the card's firmware (`fw-2026-10-06`):** with the line, the picture is sharper than without it, and it was displayed. Its mechanism is not claimed. Nothing is claimed for another firmware or another display.
+- **That the firmware keeps the framebuffer's aspect at 1080p50 is UNSOURCED**, as it was at 720p50 (A3.D8). His reading saw no distortion; nothing was measured.
+
+### A4.3 — The decisions
+
+**D1-A4 — The board's scan-out mode is CEA 31, 1920 × 1080 at 50 Hz.**
+- `hdmi_group=1`, `hdmi_mode=31` replace `hdmi_mode=19`.
+- The field rate stays 50 Hz, so R0510-A's reason (each PAL field shown once) is kept whole. The flip's anchor still reads the firmware's vsync period and gates it to [19.5, 20.5] ms (ADR-0084 D3.8).
+- A display that refuses 50 Hz shows nothing. The recovery is the one R0510-A wrote: restore the previous line. Its comment is kept and restated.
+
+**D2-A4 — The firmware's scaler is asked for nearest-neighbour: `scaling_kernel=8`, declared unsourced.**
+- It is a Platform Output convention, chosen by his eye on the board.
+- It is meant to remove an interpolation, which agrees with D5 ("No ... filter"). That it does so is the community's report, not a document.
+- Register row **R-SCALEK-UNSRC** (A4.6) carries its status.
+- **What happens on another firmware is not known** [unsourced; observed once: on his board with `fw-2026-10-06` the picture was displayed]. The recovery is to delete the line, which gives variant B, also tried and also displayed.
+
+**D3-A4 — The geometry, restated (replaces A3.D8's 720p sentence in D6.6).**
+- Height-limited, 1080 / 512 = 2.109375, so 672 × 512 becomes 1417.5 × 1080, about 1418 × 1080 [computed, rounded]. Each Amiga line is 4.21875 panel rows.
+- **Vertically,** without interpolation every 32 Amiga lines become 135 rows: 25 lines 4 rows tall and 7 lines 5 rows tall [computed: 25·4 + 7·5 = 135].
+- **Horizontally the same factor applies.** Every 64 framebuffer columns become 135 panel pixels: 57 columns 2 wide and 7 columns 3 wide [computed: 57·2 + 7·3 = 135]. So a lores pixel (2 columns) is 4 or 5 panel pixels wide.
+- **The uneven rows and columns are the cost of D2-A4, and they are declared here.** He saw no defect: the question he answered "Tutto ok" to named the scrolls.
+- The alternative with even rows is integer ×2 (1344 × 1024) drawn by the platform. It is recorded with a trigger (R-PA-INT2) and not taken: it costs four times today's draw on a core.
+
+**D4-A4 — What does not change.**
+- The machine, the Frozen Reference, the Oracle, the presented area (672 × 512, A3), the pixel aspect (D2), D5 and the kernel.
+- **No code changes, and the kernel is the same file:** `kernel8-r0551-shipped.img`, sha256 `45d86e42…` (`/home/francesco/aminds-target-images/SHA256SUMS`).
+- The board Oracle's per-field hash exists only in the bench images H and W. It is `fb_on_line`'s first statement, under `#ifdef AM_CORES_FRAME_HASH`, before any return (`src/hal/rpi4/am_fb_rpi4.c:901-907`, ADR-0081 D8.4). It folds the rows the machine delivers, before the framebuffer and the firmware's scaler. So no hash depends on the HDMI mode.
+- **The framebuffer request is unchanged:** 672 × 512 physical, the virtual height of A3.D5's ladder (3,072 rows). Whether the grant still reads five buffers at 1080p50 belongs to the boot log in A4.5 item 5.
+
+**D5-A4 — The shipped `config.txt`.** The two option lines are exactly those of variant C. The comments are rewritten to cite this amendment. The firmware ignores lines beginning with `#` [read: the file's own lines 1-47 are comments the firmware has booted with since R0123]. So the shipped file and the one he tried differ only in comments.
+
+### A4.4 — Alternatives
+
+- **(K0) Keep 720p50.** Rejected: two interpolations, "immagine morbida".
+- **(K1) 1080p50, the firmware's own filter (variant B).** It removes the TV's scale. He judged C better. Recorded as the fallback: deleting the `scaling_kernel` line gives B.
+- **(K2) Integer ×2 drawn by the platform, a 1920 × 1080 framebuffer at 1:1.** Rows even, 1344 × 1024 with bands.
+  - Cost: four times the draw [computed, model: 1,376,256 pixels a field against 344,064]. Today the draw runs where presentation runs.
+  - A new design: a core, a cost reading, an ADR. Parked as R-PA-INT2.
+- **(K3) CRT or scanline filters, pixel-art upscalers.** Not asked for: he asked for the sharpest picture. D5 stands.
+
+### A4.5 — What Gate 3 and Gate 4 must satisfy
+
+1. **`src/hal/rpi4/config.txt`.** The two lines of D1-A4 and D2-A4, the comments per D5-A4, nothing else changed.
+2. **The pin, amended where it lives.**
+   - `tests/check_smp_barrier.sh` B12 pins `config.txt` byte for byte to its base. B12 instead compares the file with **R0554's declared hunk reverse-applied**: `releases/R0554_Sharp_Presentation/tests/host/declared/src__hal__rpi4__config.txt.patch`, its sha256 pinned in B12.
+      - So every other byte is still held, and a later edit still fails B12 until it is declared.
+   - **How, given B12's code.** `unflip()` (`check_smp_barrier.sh:256-278`) first takes R0542's pre-view (`pre_r0542`), then reverse-applies only R0539's declared hunks, from a hard-coded directory. `config.txt` has no R0539 hunk, so today `unflip` returns the pre-view unchanged.
+   - R0554's reverse-apply is therefore a **second step, applied to `unflip`'s output for `config.txt` only**, inside B12 and before the comparison with the base. The patch's sha256 is pinned there.
+   - B12's pass text (`:1048`, "config.txt … equal the base") and the comment at `:970` are amended to say so.
+   - R0539's frozen `untouched_set.sh` is not edited: it is frozen history and not part of `verify`.
+3. **The full host verify passes.**
+4. **The delivery directory:**
+   - `kernel8-r0551-shipped.img` plus the new `config.txt`;
+   - variants A and B kept for the record until the freeze, then removed (current sitting only).
+5. **Gate 4 is his reading of 2026-11-08** (A4.1), if he confirms at ratification that it stands. The option lines he tried are the shipped ones.
+6. **A residual, not a nicety: nothing was measured at 1080p50.** The flip's anchor, its phase and its latency were measured only at 720p50 (ADR-0084).
+   - The active period is the same: 1080 of 1125 lines against 720 of 750, 0.96 × 20 ms = 19.2 ms in both [computed from the CEA totals; R0510's reading measured 720p50's period].
+   - Still, the record must hold **one serial log booted with the new `config.txt`**, at R0553's next sitting. It should show:
+     - a `672 x 512` granted line and no `640 x 512` fallback (R-PA-REGRANT dormant);
+     - the flip anchored, with no `WARNING flip-anchor`;
+     - the flip's `late`, `fdrop` and `frep` at their 720p values.
+   - If they are not, that is a finding against D1-A4: the fallback is variant A, and the decision returns to him.
+   - Register row R-PA-1080-LOG (A4.6).
+7. **R-PROBE-FWREV fires.** Its retained trigger is "a changed `start4.elf` date, `config.txt` or a new NO MATCH on re-probe" (`SIMD_PATHS_MILESTONE_STATE.md:109`; ADR-0074 D11 at `0074:191`, and its register at `:259`). The probe compares the firmware's ARM stub, which an HDMI line is not expected to move [inferred]. The trigger names the file, though, so the decision is his (`docs/domande_ratifica.md` R3):
+   - (a) re-probe at the next sitting: one boot of the probe image (R-PROBE-FRAGMENT, kept OFF for exactly this);
+   - (b) rule that a display-mode line does not touch what the probe measures.
+
+### A4.6 — Register
+
+- **R-PA-720P** (the firmware's scale at 720p50, to be read by a photograph): **closed as superseded.** The board no longer scans out at 720p. Its owner, "the next release that edits the presented area", was a proxy for this release.
+- **New, R-SCALEK-UNSRC:** `scaling_kernel=8` is undocumented by Raspberry Pi; its effect is read by his eye only.
+  - Owner: Platform Output, held by the milestone.
+  - Trigger: a firmware update on the card (`fw-2026-10-06` today), a display where the picture reads differently, or a source that documents the option. The fallback is to delete the line (variant B).
+- **R-PROBE-FWREV:** fired by `config.txt` (A4.5 item 7); its reading follows his R3.
+- **New, R-PA-1080-LOG:** no serial log yet at 1080p50 (A4.5 item 6).
+  - Owner: R0554 until its freeze, then Platform Output.
+  - Trigger: the next sitting's boot with the new `config.txt`. It closes when the log reads as item 6 says.
+- **Recorded precondition of his reading:** his TV in Game/PC mode with overscan set to fit the screen (`LEGGIMI-config.txt`). `config.txt` sets no `disable_overscan`. On another TV the picture may be scaled again by the TV.
+- **New, R-PA-INT2:** the even-row alternative (K2).
+  - Owner: Platform Output.
+  - Trigger: he sees uneven rows (lines 4 and 5 rows tall) in a scroll, or a display where D2-A4 is ignored.
+
+### A4.7 — Annotations to apply at Gate 3
+
+Each annotation is added in place and dated. The ratified text is not otherwise edited.
+
+| where | the annotation |
+|---|---|
+| ADR-0058 Status line, and its Amends header line (A3's, `0058:1253`) | A4 ratified, with his words; A4 amends D6.6 and A3.D8 |
+| ADR-0058 D6.6: its first sentence ("640 × 512 becomes 1350 × 1080", `0058:309-310`) and, after A3's note, the 720p sentence | both are history: the board scans out at 1080p50 (D1-A4), with nearest-neighbour requested (D2-A4, unsourced); 672 × 512 becomes about 1418 × 1080, rows and columns uneven by one (D3-A4) |
+| ADR-0058 A3.D8 | superseded by D3-A4 |
+| ADR-0084 D3.8, the U formula's sentence naming "the 720p50 mode's geometry" (`0084:245`) | the mode is 1080p50 since R0554; the period is still 50 Hz, and the active time is the same 19.2 ms (0.96 × 20 ms in both modes), so 26.7 rows/ms is numerically unchanged and nothing is re-bound |
+| ADR-0084 `:330`, "`config.txt` (the 50 Hz mode stays)" | still true: the mode stays at 50 Hz; its resolution changed by R0554 |
+| ADR-0074 D11 (`:191`) and register (`:259`), R-PROBE-FWREV | fired by R0554's `config.txt`; read per his R3 |
+| `config.txt`: the header, *"Unchanged since R0123"* (`:3-4`), and the R0510-A comment (`:44-49`) | the header says what changed and when; the R0510-A comment is restated per D5-A4 |
+| `SIMD_PATHS_MILESTONE_STATE.md` register | R-PA-720P closed as superseded; R-SCALEK-UNSRC, R-PA-1080-LOG and R-PA-INT2 added; R-PROBE-FWREV annotated |
