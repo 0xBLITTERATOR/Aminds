@@ -271,3 +271,35 @@ Marks pushed fall from 58 to 1.94 a line.
 - **Prediction** (F7, simulated): in the heavy windows `T_P` ≈ max(`O_P`, `D_1`), about 92 k (95 %), with `fq` waits possible.
 - If it reads otherwise, it is written as read.
 - Image sha256: `732cf25566244be25ad8aca2be98fca4c865fc20235783ef8ae8125b4a2e7c75`. knowrap2 and fnowrap2 rebuilt byte-identical: the build is reproducible.
+
+## F11 — Path (a) measured on the board (`r0555-kallp`, every interval P): core 0 never waits for Denise; Denise is the bottleneck at 95.3 % of B; real time holds with no drift.
+
+**The capture** (`evidence/sitting_2026-11-08c/r0555_kallp_spooky.log`, to t=445, FATAL 0, WARNING 0). His words: *"fatto"*.
+
+**The reading** (`rule_k_allp.out`, by `k_allp_reading.py` as declared in F10): 89 valid windows.
+- **`T_P` = 96,000 in every window.** That is the real-time line (64 µs at 1.5 GHz), the pacing.
+  - With every interval P the machine keeps real time, so the pacing wait falls inside K's interval.
+  - With R0552's alternating classes the machine never kept up, so the pacing never showed.
+  - So under path (a), K's `T_P` reads the pace, not the margin. That is stated here, not hidden.
+- **`W_P` = 0 in every window: no `fq`, `ww` or `mw` wait on the whole run.**
+- **The largest lag is 44 lines** (t = 40), against the pool's 256.
+- **`D_1` (Denise's busy cycles per line) is at most 91,941** (t = 145): 95.8 % of the real-time line, **95.3 % of B**. As F2 and F7 predicted (95.4 % and 95.1 %).
+
+**The audio windows** (`aw:`, the status lines; the shipped F images and this one):
+
+| capture | windows `ratio<100` (t=30-360) | windows with `late>0` | worst `lead_min_us` | lowest `fill_min` |
+|---|---|---|---|---|
+| R0553 F | 21 | 33 (`late` up to 251) | −2,699,383 (drifting) | 408 |
+| fnowrap2 | 0 | 10 (`late` 1-2) | −2,728 | 1,963 |
+| kallp | 0 | 14 (`late` 1-4) | −3,259 | 1,949 |
+
+- R0553's lead drifted for whole stretches: the ring nearly emptied, and he heard crackles.
+- Under path (a) the lead never drifts. A few single fields come 1-3 ms late in the heaviest stretches and are recovered at once: the ring stays near 2,000.
+- His ear twice: *"nessun crepitio"*.
+
+**Conclusion of the research:**
+- Path (a) meets his target on the board (*Spooky Town* always at 100 %, no crackles), exactly (F8, F9).
+- **The margin:** on average it is about 4-5 % (Denise at 95.3 % of B in the worst window). The single heaviest fields are at the edge (late by 1-3 ms, absorbed by the ring).
+- Q2 a's 0.95 B is therefore **not** met by path (a) alone. The second release of his Q1 c (a Denise speed gain) is what would give it.
+
+**Next:** Gate 1 for the change itself: the Manifest §17.3 amendment and the ADR amendments (0066, 0068, 0069, 0080, and the Oracle rules F8 names). Then the blind Gate 2 and his ratification, before any `src/` change.
