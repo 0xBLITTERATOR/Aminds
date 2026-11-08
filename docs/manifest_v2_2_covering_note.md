@@ -1,6 +1,6 @@
 # Manifest v2.2 — covering note
 
-**PROPOSED 2026-11-08 by R0555, revision 5, not ratified.** The second and third blind Gate 2 (`releases/R0555_Spooky_Real_Time/docs/gate2_review_attempt2.md`, `…attempt3.md`) found the design sound and failed, respectively, one citation and one capacity bound (the presentation log's rows, now 1,024; ADR-0085 D4.7), both corrected here; the fourth found that bound's derivation incomplete (chained holds: 857 rows, still within 1,024), corrected in revision 5. Until Francesco ratifies it, Manifest v2.1 governs. No Roadmap change is proposed.
+**PROPOSED 2026-11-08 by R0555, revision 5, not ratified.** The second and third blind Gate 2 (`releases/R0555_Spooky_Real_Time/docs/gate2_review_attempt2.md`, `…attempt3.md`) found the design sound and failed, respectively, one citation and one capacity bound (the presentation log's rows, now 1,024; ADR-0085 D4.7), both corrected here; the fourth found that bound false (714 ignored chained holds: the true bound is 857 rows, still within 1,024) and two citations defective, corrected in revision 5; the fifth passed it with three wording conditions, applied (revision 5.1). Until Francesco ratifies it, Manifest v2.1 governs. No Roadmap change is proposed.
 
 ## What he asked, and what he decided
 
