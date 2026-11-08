@@ -328,7 +328,10 @@ static uint16_t den_colour_reference(const am_denise_t *den, uint8_t b, uint8_t 
         }
     }
 
-    if (!homod && bpu == 6u) {
+    /* R0556 / ADR-0037 Amendment A2 (D-A2 item 3): EHB also with BPU = 7
+     * in lores, where Denise decodes six planes - the same rule as
+     * den_cpath's, in this self-test copy. */
+    if (!homod && (bpu == 6u || (bpu == 7u && !hires))) {
         /*
          * EXTRA HALF-BRITE (F-DN12, node0098): "Set HOMOD=0 (bit 11)
          * and DBLPF=0 (bit 10) ... the information in bitplane 6
@@ -1068,7 +1071,14 @@ static uint8_t den_cpath(uint16_t bplcon0)
     if (homod && !hires && bpu >= 5u) {
         return 2u;                              /* HOLD-AND-MODIFY */
     }
-    if (!homod && bpu == 6u) {
+    /* R0556 / ADR-0037 Amendment A2 (D-A2 items 2-3, C-DN3 re-decided):
+     * lores BPU = 7 is decoded as six planes, so EHB's six-plane rule
+     * applies there too (HAM's `bpu >= 5u` above already admits 7). The
+     * AHRM states EHB over BPU = 6 (node0092, node0098) and calls 111
+     * "Value not used" (node0068); D-A2 rests on the hypothesis that in
+     * lores Denise decodes 111 as 110, which the one original-hardware
+     * photograph (EHB with BPU = 7, ECS Agnus) supports (A2.1). */
+    if (!homod && (bpu == 6u || (bpu == 7u && !hires))) {
         return 3u;                              /* EXTRA HALF-BRITE */
     }
     return 0u;                                  /* ordinary selection */
@@ -1233,7 +1243,12 @@ static void den_shift_cck(am_denise_t *den, int hires, uint8_t bpu,
     uint32_t lanes = 0u;
 
     if (den->den_pf_quiet == 0u) {
-        unsigned shown = (bpu == 7u) ? 0u : (unsigned)bpu;   /* BPU masking (C-DN3), unchanged */
+        /* BPU masking (C-DN3). R0556 / ADR-0037 Amendment A2 re-decides its
+         * BPU = 7 clause: in lores six planes are shown, planes 5 and 6
+         * carrying whatever BPL5DAT/BPL6DAT held at the load (any writer:
+         * the CPU, the Copper, or the last DMA fetch before BPU became 7);
+         * in hires none, as before. */
+        unsigned shown = (bpu == 7u) ? (hires ? 0u : 6u) : (unsigned)bpu;
         unsigned W = hires ? 16u : 32u;                       /* periods per word (16 pixels) */
         unsigned load[2] = { AM_DEN_DL_DEPTH, AM_DEN_DL_DEPTH };   /* the entry loading for P, or none */
         unsigned q0[2] = { 0u, 0u };
@@ -1417,7 +1432,8 @@ static void den_shift_reference(am_denise_t *den, int hires, uint8_t bpu,
                 den->den_out = out;
             }
             for (i = 0u; i < 6u; i++) {
-                if (bpu != 7u && (unsigned)(i + 1u) <= (unsigned)bpu) {
+                /* R0556 / ADR-0037 A2: the same mask as den_shift_cck's `shown` */
+                if ((unsigned)(i + 1u) <= ((bpu == 7u) ? (hires ? 0u : 6u) : (unsigned)bpu)) {
                     b = (uint8_t)(b | (uint8_t)(((den->den_out >> i) & 1u) << i));
                 }
             }

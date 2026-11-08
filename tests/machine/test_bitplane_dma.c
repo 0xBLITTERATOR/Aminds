@@ -357,8 +357,15 @@ static uint8_t expected_plane(int hires, uint16_t hpos, uint16_t start, uint8_t 
     uint16_t cell;
     uint8_t plane;
 
+    /* [R0556 / ADR-0026 Amendment A2, RATIFIED 2026-11-08: CC-14 re-decided -
+     * lores BPU=111 claims BPU=4's cells, hires BPU=111 nothing. Was: "if
+     * (bpu == 0u || bpu == 7u) return 0u; - CC-14: BPU=111 claims nothing at
+     * all".] */
+    if (bpu == 7u && !hires) {
+        bpu = 4u;
+    }
     if (bpu == 0u || bpu == 7u) {
-        return 0u;   /* CC-14: BPU=111 claims nothing at all */
+        return 0u;   /* BPU=000, and hires BPU=111 (CC-14 as rewritten) */
     }
     if (hires) {
         cell = (uint16_t)((hpos - start) & 3u);
@@ -1316,25 +1323,57 @@ static void test_group8_conventions_and_bounds(void)
 
     printf("test_group8_conventions_and_bounds\n");
 
-    /* CC-14: BPU=111 is "Value not used" (F-BP4) and fetches nothing. */
+    /* CC-14: BPU=111 is "Value not used" (F-BP4).
+     * [R0556 / ADR-0026 Amendment A2, RATIFIED 2026-11-08: CC-14 RE-DECIDED,
+     * both CHECKs rewritten where they live. Was: "BPU=111 claims not one
+     * colour clock in a whole line" and "...and no BPLxDAT latch is written"
+     * (bpl_dat[0] and bpl_dat[5] stay 0). Now: lores BPU=111 claims exactly
+     * BPU=4's 80 odd slots, BPL1DAT takes plane 1's word while BPL5DAT and
+     * BPL6DAT keep the CPU's values, planes 5 and 6 get no increment and no
+     * modulo; hires BPU=111 still claims nothing. The release's own cases,
+     * mid-line edges included, are in releases/R0556_Spooky_Missing_Pictures/
+     * tests/host/test_spooky_pictures.c.] */
     CHECK(compose(&m) == AM_OK, "a machine composes");
     default_setup(&s);
     s.bpu = 7u;
     s.mod1 = 8;
     s.mod2 = 8;
+    {
+        uint16_t wd;
+
+        for (wd = 0u; wd < 20u; wd++) {   /* plane 1's twenty words of the line */
+            (void)am_memory_storage_write16(&m.memory, s.pt + 2u * wd, (uint16_t)(0x1200u + wd));
+        }
+    }
+    configure(&m, &s);
+    reg_write(&m, AM_CHIPSET_CUSTOM_BPL5DAT, 0x7777u);
+    reg_write(&m, AM_CHIPSET_CUSTOM_BPL6DAT, 0xCCCCu);
+    if (scan_line(&m, claims, &len)) {
+        CHECK(count_claims(claims, len, -1) == 80u && count_claims(claims, len, 0) == 0u,
+              "*** CC-14 as rewritten (ADR-0026 A2): lores BPU=111 claims exactly BPU=4's "
+              "80 colour clocks per line, every one of them odd - Agnus fetches four "
+              "planes; clamp-to-6 stays rejected");
+        CHECK(m.chipset.bpl_dat[0] == 0x1213u
+              && m.chipset.bpl_dat[4] == 0x7777u && m.chipset.bpl_dat[5] == 0xCCCCu
+              && m.chipset.bpl_pt[4] == ((s.pt + 4u * PT_STRIDE) & PT_MASK)
+              && m.chipset.bpl_pt[5] == ((s.pt + 5u * PT_STRIDE) & PT_MASK)
+              && m.chipset.bpl_pt[0] == ((s.pt + 40u + 8u) & PT_MASK),
+              "...BPL1DAT took plane 1's words (the twentieth, $1213; the pointer 20 words "
+              "plus the modulo on), "
+              "while planes 5 and 6 took no slot, no increment and no modulo: BPL5DAT "
+              "and BPL6DAT keep the CPU's $7777 and $CCCC");
+    }
+    CHECK(compose(&m) == AM_OK, "a machine composes");
+    default_setup(&s);
+    s.hires = 1;
+    s.bpu = 7u;
+    s.ddfstrt = 0x003Cu;
+    s.ddfstop = 0x00D4u;
     configure(&m, &s);
     if (scan_line(&m, claims, &len)) {
-        uint32_t zero[6];
-
-        memset(zero, 0, sizeof(zero));
-        (void)zero;
-        CHECK(count_claims(claims, len, -1) == 0u,
-              "*** CC-14: BPU=111 claims not one colour clock in a whole line - "
-              "'111 Value not used' is rendered like BPU=000, and clamp-to-6 was "
-              "weighed and rejected (it invents a seventh-plane rule the sources "
-              "refuse)");
-        CHECK(m.chipset.bpl_dat[0] == 0u && m.chipset.bpl_dat[5] == 0u,
-              "...and no BPLxDAT latch is written");
+        CHECK(count_claims(claims, len, -1) == 0u && m.chipset.bpl_dat[0] == 0u,
+              "*** CC-14 as rewritten: hires BPU=111 still claims not one colour clock "
+              "and writes no latch");
     }
 
     /* CC-16 across a FULL line, with the latches watched too. */

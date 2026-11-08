@@ -2537,6 +2537,18 @@ add_executable(test_scroll_delayed_load_ref ${R0551_TESTS}/test_scroll_delayed_l
 target_compile_definitions(test_scroll_delayed_load_ref PRIVATE R0551_TREE_REFERENCE)
 target_link_libraries(test_scroll_delayed_load_ref PRIVATE aminds_reference)
 
+# R0556 (ADR-0036 Amendment A4; ADR-0026 and ADR-0037 Amendments A2; RATIFIED 2026-11-08; specs/spooky_pictures.md section 2) - in LINE
+# mode pixel 0 at BLTDPT and D := C after every pixel (C-BL21 re-decided); lores BPU = 7 fetched as BPU = 4 and decoded as six planes (CC-14
+# and C-DN3 re-decided). test_spooky_pictures is ONE SOURCE BUILT TWICE like R0549's and R0551's: against aminds_machine and, as *_ref,
+# against aminds_reference. The mutants (mutate_spooky_pictures.sh), the counters (counters/run_counters.sh) and the title regeneration are
+# Gate 3/4 runs outside ctest, in this release's own tests/host/.
+set(R0556_TESTS ${CMAKE_SOURCE_DIR}/releases/R0556_Spooky_Missing_Pictures/tests/host)
+add_executable(test_spooky_pictures ${R0556_TESTS}/test_spooky_pictures.c)
+target_link_libraries(test_spooky_pictures PRIVATE aminds_machine)
+add_executable(test_spooky_pictures_ref ${R0556_TESTS}/test_spooky_pictures.c)
+target_compile_definitions(test_spooky_pictures_ref PRIVATE R0556_TREE_REFERENCE)
+target_link_libraries(test_spooky_pictures_ref PRIVATE aminds_reference)
+
 # R0553 (ADR-0042 Amendment A1, RATIFIED 2026-11-08; docs/adr_0042_a1.md A1.5 items 2-4) - the machine's sprite predicate admits an
 # armed channel with both data words 0. test_denise_sprq is a SINGLE TU like R0443's: it #includes src/machine/am_denise.c with
 # AM_DENISE_SPRQ_SELFTEST (am_denise.c references nothing outside itself but memcpy/memset) and drives a gated instance and the
@@ -3646,6 +3658,8 @@ add_test(NAME idle_claim COMMAND test_idle_claim)
 add_test(NAME idle_claim_ref COMMAND test_idle_claim_ref)
 add_test(NAME scroll_delayed_load COMMAND test_scroll_delayed_load)
 add_test(NAME scroll_delayed_load_ref COMMAND test_scroll_delayed_load_ref)
+add_test(NAME spooky_pictures COMMAND test_spooky_pictures)
+add_test(NAME spooky_pictures_ref COMMAND test_spooky_pictures_ref)
 add_test(NAME denise_sprq COMMAND test_denise_sprq)
 add_test(NAME blitter_line_usec COMMAND test_blitter_line_usec)
 add_test(NAME copper_skip_instant COMMAND test_copper_skip_instant)
@@ -4396,6 +4410,10 @@ add_custom_target(verify
     COMMAND $<TARGET_FILE:test_scroll_delayed_load>
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0551 scroll delayed load - the same rule in the Frozen Reference tree..."
     COMMAND $<TARGET_FILE:test_scroll_delayed_load_ref>
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0556 spooky pictures - LINE mode D follows C, ADR-0036 A4, and lores BPU 7 fetched as four planes and shown as six, ADR-0026 A2 and ADR-0037 A2, in the machine tree..."
+    COMMAND $<TARGET_FILE:test_spooky_pictures>
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0556 spooky pictures - the same rules in the Frozen Reference tree..."
+    COMMAND $<TARGET_FILE:test_spooky_pictures_ref>
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0553 sprite predicate - an armed channel with zero data counts as quiet, ADR-0042 A1, the machine against its comparator..."
     COMMAND $<TARGET_FILE:test_denise_sprq>
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0504 blitter LINE D write - USEC enables the write, USED does not..."
@@ -4465,6 +4483,8 @@ add_custom_target(verify
     COMMAND bash ${R0549_TESTS}/check_reference_correction_r0549.sh
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0551 T-REFGUARD - check_reference_frozen.sh passes on the tree with four patches and fails on each tampered copy of the fourth, ADR-0037 Amendment A1..."
     COMMAND bash ${R0551_TESTS}/check_reference_correction_r0551.sh
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0556 T-REFGUARD - check_reference_frozen.sh passes on the tree with five patches and fails on each tampered copy of the fifth, ADR-0036 A4 and ADR-0026 and ADR-0037 A2..."
+    COMMAND bash ${R0556_TESTS}/check_reference_correction_r0556.sh
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0528 T-FULL, T-SINKRESET, T-NOLOG - the presentation log: a 585-line step on the 512-row log drains inline and loses nothing, the branch D4 calls unreachable raises the capacity flag, the slot discipline, every machine entry refuses from inside each callback and changes nothing, a machine without a log delivers in the clock, ADR-0072..."
     COMMAND $<TARGET_FILE:test_present_unit>
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0532 T-WIN - the presentation log copy range: the setter and its refusals, the windowed copy of the producer on a hand-built bus, the rows of a real machine against the unwindowed machine, the defaults, ADR-0072 Amendment A1..."
@@ -4835,7 +4855,7 @@ add_custom_target(verify
             test_audio_output
             test_disk_dma test_disk_fifo test_disk_fifo_full test_disk_sense
             test_disk_drive
-            test_blitter test_blitter_nasty_unit test_idle_claim test_idle_claim_ref test_scroll_delayed_load test_scroll_delayed_load_ref test_denise_sprq test_blitter_line_usec test_copper_skip_instant test_refexport test_oracle_frames test_oracle_audio test_oracle_progress test_audio_output_filter test_blitter_line_kickstart
+            test_blitter test_blitter_nasty_unit test_idle_claim test_idle_claim_ref test_scroll_delayed_load test_scroll_delayed_load_ref test_spooky_pictures test_spooky_pictures_ref test_denise_sprq test_blitter_line_usec test_copper_skip_instant test_refexport test_oracle_frames test_oracle_audio test_oracle_progress test_audio_output_filter test_blitter_line_kickstart
             test_denise_playfield test_denise_sprites
             test_denise_collisions test_denise_quiescence
             test_interlace_timing

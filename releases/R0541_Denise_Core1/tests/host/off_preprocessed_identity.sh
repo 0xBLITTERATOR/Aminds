@@ -41,9 +41,18 @@ done
 # R0551's declared hunks.]
 R0553_DECL="${ROOT}/releases/R0553_Denise_Replay/tests/host/declared/src__machine__am_denise.c.patch"
 ( cd "${X}/base" && git apply "${R0553_DECL}" ) || { echo "  [FAIL] R0553's declared hunk does not apply to ${BASE}"; exit 1; }
+# [R0556 / ADR-0036 Amendment A4 and ADR-0026/ADR-0037 Amendments A2 (RATIFIED by Francesco 2026-11-08, "R0556: R1 a, R2 a, R3 a, R4 a, R5 a,
+# R6 a»"): ratified corrections changed src/machine/am_chipset.c (blt_line_pixel's end and its comments; bpl_tick's remap and comment;
+# am_ep_bpl_class's gate) and src/machine/am_denise.c (den_cpath's EHB, the shown mask, the two self-test copies). Amended where it lives:
+# R0556's declared hunks, cut against 09558f1d's text plus R0549's, R0551's and R0553's hunks, are applied strictly after them - every other
+# byte is still held, and a later change still fails here until it is declared. Was: 09558f1d plus R0549's, R0551's and R0553's declared hunks.]
+for R0556_DECL in "${ROOT}"/releases/R0556_Spooky_Missing_Pictures/tests/host/declared/src__machine__am_chipset.c.patch \
+                  "${ROOT}"/releases/R0556_Spooky_Missing_Pictures/tests/host/declared/src__machine__am_denise.c.patch; do
+    ( cd "${X}/base" && git apply "${R0556_DECL}" ) || { echo "  [FAIL] R0556's declared hunk ${R0556_DECL##*/} does not apply to ${BASE}"; exit 1; }
+done
 ( cd "${ROOT}" && tar -c src/machine include ) | tar -x -C "${X}/new"
 pp() { "${CC}" -std=c17 -E -P -I "$1/include" "$2" 2>/dev/null | grep -v '^[[:space:]]*$'; }
-echo "=== R0541 7.2 (a): the OFF preprocessed identity against ${BASE} plus R0549's, R0551's and R0553's declared hunks (${CC} $(${CC} -dumpfullversion 2>/dev/null)) ==="
+echo "=== R0541 7.2 (a): the OFF preprocessed identity against ${BASE} plus R0549's, R0551's, R0553's and R0556's declared hunks (${CC} $(${CC} -dumpfullversion 2>/dev/null)) ==="
 for f in "${X}"/new/src/machine/*.c; do
     b="${f##*/}"; N=$((N + 1))
     if [ -f "${X}/base/src/machine/${b}" ]; then
