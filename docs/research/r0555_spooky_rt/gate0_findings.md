@@ -88,3 +88,30 @@ Built from this worktree with `-DCMAKE_C_FLAGS=-DR0555_LAZY=1`. The ELF carries 
 | `kernel8-r0555-flazy-spooky.img` | the shipped configuration (flip core and cut ON), *Spooky Town* | in `SHA256SUMS` |
 
 Both are research images and never shipped.
+
+## F6 — The board refutes F2's model. The lazy merge moves the wait; it does not remove it.
+
+**The sitting** (2026-11-08, `evidence/sitting_2026-11-08/`). His words: *"1. Si; 2.SI."* That is: the firmware is the same, and **the crackles are still there**.
+
+**The F image with the prototype:** 22 of 72 windows with `ratio < 100`, minimum 93, against 22 and 94 with R0553. Unchanged.
+
+**The K image with the prototype** (`rule_k_lazy.out`, R0552's reader): 69 valid windows in t = 15-365; `D_1 > B` in 0; **`T_P > B` in 19**, the same as R0553; the largest `T_P` is 103,379.
+
+**Why** (the `[CK]` P lines, t = 145):
+
+| | `mw` (merge) | `ww` (wrap) |
+|---|---|---|
+| R0553 | 25,380 waits, 26,988,402 ticks | 287,860 ticks |
+| prototype | **0** | **29,979,642 ticks** |
+
+Core 0's wait is the same size. It is now taken at the field's end instead of at every line: `T_P − O_P` = 24.7 k cycles a line in both.
+
+**F2's error, stated.** F2 assumed that Denise's elapsed time per line is `D_1`, her busy cycles per replay, so that a field would take max(Σ O, Σ D). The board says otherwise. In the late windows Denise is never idle, yet her elapsed time per line equals `T_P` ≈ 101-103 k, while `D_1` is 91-92 k. **About 10 k cycles a line on core 1 lie outside the busy bracket**, and they are on her critical path. So the bound is Denise's throughput: busy plus that overhead. It was never the per-line coupling, which only decided where core 0 waits.
+
+**Consequences:**
+1. **The lazy merge alone gives no gain on the board.** It is exact, and it removes a coupling, but the target is not reached. A Manifest and ADR change with no measured gain is not worth proposing (§6.5's spirit: the smallest correct change). The question goes back to him.
+2. **The target needs Denise's per-line elapsed time at or below 0.95 B = 91.6 k, from about 102 k: −10 %.** The parts are:
+   - (a) the about 10 k outside the bracket: unknown, and the first thing to measure (worker loop, record pickup, cache traffic between the cores, the row copy, the K instrument's own cost);
+   - (b) `D_1` itself: playfield, colour, collision and emit, split on the board (R-COLL-BOARD);
+   - (c) compiler flags (R-CORES-NOLTO, R-CORES-INSTR).
+3. **The prototype stays in the evidence** as a measured negative result.
