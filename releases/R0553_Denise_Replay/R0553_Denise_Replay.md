@@ -1,6 +1,6 @@
 # R0553 — Denise's replay: what is late on *Spooky Town*, and the path to take
 
-**Status: Gate 1 (2026-11-08); the blind Gate 2 is running.** Gate 0 is done (`docs/research/r0553_denise_replay/gate0_findings.md`). **His decision on scope, verbatim, 2026-11-08: *"R0553 (Q1 a; Q2 a)"*.** Q1 (a): the two scalar changes, no SIMD. Q2 (a): SIMD is judged after R0553's board reading, with no Roadmap edit. The amendment's draft is `docs/adr_0042_a1.md` (ADR-0042 Amendment A1, the machine's Denise only).
+**Status: Gate 2 done (2026-11-08); waiting for Francesco's ratification of ADR-0042 Amendment A1** (`docs/domande_ratifica.md`). Gate 0 is done (`docs/research/r0553_denise_replay/gate0_findings.md`). **His decision on scope, verbatim, 2026-11-08: *"R0553 (Q1 a; Q2 a)"*.** Q1 (a): the two scalar changes, no SIMD. Q2 (a): SIMD is judged after R0553's board reading, with no Roadmap edit. The amendment's draft is `docs/adr_0042_a1.md` (ADR-0042 Amendment A1, the machine's Denise only).
 
 **Milestone.** *SIMD Paths* (`SIMD_PATHS_MILESTONE_STATE.md`), the release R0552 §11 proposed as "Denise's SIMD path".
 
@@ -37,8 +37,28 @@ None of this is a board figure. The board reading is the K image, before and aft
 |---|---|
 | 0 | DONE 2026-11-08 (the research record; his scope decision) |
 | 1 | DONE 2026-11-08: `docs/adr_0042_a1.md`, revision 1 (D1-A1 to D4-A1; A1.3 the collision walk, not an amendment) |
-| 2 | blind review 1 running (Opus, rule 13), report to `docs/gate2_blind_review_1.md` |
+| 2 | DONE 2026-11-08: blind review 1 (Opus), FAIL WITH BOUNDED REMEDIATION (`docs/gate2_blind_review_1.md`); discharged by revision 2 (table below); the review's closing answer needs no second pass |
 | ratification | after Gate 2: Francesco's |
 | 3-5 | after the ratification: the code, the host evidence, the board reading (his), the freeze |
 
 **His words that open Gate 1, before his question on HAM7 was answered:** he asked whether implementing HAM7 would make the invisible sprites visible. The answer, recorded: no. The sprite-armed stretches (t = 65-95, 355-365) have 0 BPU = 7 clocks; HAM7 changes the playfield planes 5 and 6, not a sprite's own data words; and a sprite pixel with both data words 0 is code 00, transparent, in any playfield mode. After that answer he decided *"R0553 (Q1 a; Q2 a)"*.
+
+## Gate 2 blind review 1: the discharge (revision 2 of `docs/adr_0042_a1.md`)
+
+| finding | what it asked | what revision 2 does |
+|---|---|---|
+| B1 a | the guard string is check 17, not 15 | A1.5 item 1 names check 15 (`:310-320`) and check 17 (`:343-344`) |
+| B1 b | the in-tree `am_chipset.c` holds no Denise engine | Scope says so; only the Reference's copy keeps D1 |
+| B1 c | "each bit's LAST production" is the code comment | A1.3 quotes the comment (`am_denise.c:956`) and ADR-0066 D4 separately |
+| B1 d | rule 13's trigger misstated | the header cites Gate 0's finding (§4 item 2) |
+| B1 e | J3's rejection is Alternative (I), and D2 says "per line" | A1.4 J3 cites Alternative (I) |
+| B2 | D1-A1 against J2 decided after ratification | **option (i): D1-A1 kept unconditionally**, J2 rejected with the start-position and flag-trajectory arguments; the Gate 3 measurement removed |
+| B3 | no Amends list | A1.7: ADR-0042 D1-D4, ADR-0038 D3's annotation, ADR-0054 D2, ADR-0066 Scope, four code comments |
+| C1 | the quiet-run key exception; the comparator | D3-A1: the `*_SELFTEST` comparator, the observation through `am_denise_continue`, the compared set with the quiet-run keys by order class and the merged mask by value |
+| C2 | mutants without killing scenarios | A1.5 items 2-4: a killing scenario per mutant, the single-word mutant, the `spr_out` mutant caught by state only, the start-position, reset, quiet-run collision and NTSC scenarios, the machine-side SAFETY/LIVENESS with two placement mutants |
+| C3 | the reset path; the machine-side test readers | D1-A1 names the reset; D2-A1 item 5 names `test_denise_sprites.c:2258-2262`, `:2374-2375` |
+| C4 | `__builtin_ctz` against the Coding Standard | A1.3 in ISO C17 (de Bruijn), proved on all 65,535 masks; re-measured: −18.5 % / −37.6 % against the builtin's −18.5 % / −38.3 %; with the predicate, −61.6 % / −36.5 %; output byte-identical |
+| C5 | the per-line cost | D1-A1: about forty compares; D2's sentence annotated (A1.7) |
+| N1-N6 | notes | N1 in the header; N3 in the header; N4 in A1.5 item 8; N5 in A1.6; N6 in A1.4 J1; N2 needs nothing |
+
+**Recorded:** the reviewer ran on Opus 5.5 at the effort the user-level settings set ("high"), not Max; it stated so itself.
