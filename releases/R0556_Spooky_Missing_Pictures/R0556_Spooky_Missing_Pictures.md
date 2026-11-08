@@ -1,0 +1,61 @@
+# R0556 — Spooky Town's missing pictures
+
+**Status: Gate 0 OPEN (2026-11-08), research.** His words, verbatim: *"R0556: si, apri"*. Branch `r0556-gate0` from `main` at `5f309614`.
+
+**Milestone.** *SIMD Paths* (`SIMD_PATHS_MILESTONE_STATE.md`). It runs beside R0555 (Gate 1, revision 2 pending): R0555 changes the cores schedule (`am_bus.c`, `am_machine.c`, `am_memory.c`, the board's presentation); this release changes the Frozen Reference and the machine's chipset and Denise. The two meet at integration only (`CONCURRENT_RELEASE_PROTOCOL.md`, dependency gating; the later of the two to freeze rebases).
+
+**Model.** Opus 5.5, the session in force (a rule 14 deviation; the default is Sonnet). A Reference correction changes ratified conventions, so Gate 2 runs blind on Opus (`gate-architecture-review`), as R0549's and R0551's did.
+
+## What opens it
+
+He sent nine pictures of *Spooky Town*, with the words *"Queste sono delle immagini di quello che Aminds non mostra ma i video su youtube e la demo su amiberry mostrano."* They are mapped onto the host run in `docs/research/spooky_town/findings.md`, F5. Not committed: they are ADF-derived.
+
+His answers, verbatim, 2026-11-08: *"1.si, 2.non lo so, 3.niente è stato un errore mio, quello aminds lo mostra bene, 4. R0556: si, apri"*. They answer the four questions asked after F5, in order:
+1. *"si"*: he accepts the indirect evidence on BPU = 7 (the ECS-Agnus photograph, WinUAE, vAmiga, the demos themselves) as a sufficient basis (`docs/research/spooky_town/bpu7_sources.md` §6 item 1, the gate it names as his).
+2. *"non lo so"*: whether the YouTube videos were recorded on real hardware is not known.
+3. Picture 3 (the skeleton) is shown correctly: *"niente è stato un errore mio"*.
+4. *"R0556: si, apri"*.
+
+## Scope: two families
+
+**Family A — BPU = 7 ("HAM7"), his pictures 4, 5, 6 and 9.**
+- *Spooky Town* writes BPLCON0 = `$7A00` at t = 100-110, 155-165 and 200-210. The machine and the Reference draw those stretches black, by conventions CC-14 (Agnus fetches nothing) and C-DN3 (Denise masks every plane).
+- **The decision on the trigger is taken** (answer 1).
+- **What Gate 0 must settle before an ADR:**
+  - the exact rule, lores only:
+    - Agnus fetches with the 4-plane pattern (planes 5 and 6 get no slot, no pointer increment, no modulo);
+    - Denise decodes 6 planes, with planes 5 and 6 from the current BPL5DAT and BPL6DAT;
+    - EHB and HAM then follow their existing six-plane rules;
+    - hires BPU = 7 stays as today;
+  - where planes 5 and 6 get their value in the machine's Denise (the record's BPLxDAT writes, the copy at the BPL1DAT write);
+  - that the acceptance set never writes BPU = 7 (checked, not assumed);
+  - the tests that pin the old convention (`test_bitplane_dma.c` group 8, `test_denise_playfield.c` `:1951-1968`), amended where they live;
+  - the hypotheses recorded as such: OCS = ECS (the one photograph is ECS-Agnus), and the HAM case inferred, not observed (answer 2 leaves no direct capture).
+
+**Family B — blitter-drawn objects missing or broken, his pictures 1, 2, 7 and 8.**
+- **The scenes (F5):**
+  - picture 1, the dancer (t ≈ 283-296): orange blocks with black lines;
+  - picture 8, the crystal over the skull wall (t ≈ 136-150): holed pillars, no crystal;
+  - picture 2, the white runner (t ≈ 252-264): absent;
+  - picture 7, the cathedral: not yet located.
+- **The cause is not known.** Gate 0 must find it:
+  - which blits draw these objects (the demo's BLTCON0/1, fill and line modes, the D-only and no-C cases, the sizes) and what the machine does differently from the AHRM;
+  - R-BL-IDLE's held rule 2 (fill mode with D and without C) is one candidate, untested;
+  - R-SPOOKY-CREDITS (the credits' black strips) and the pillars' holes may share the cause.
+- A host prototype must then reproduce his pictures (compared by eye, by him; ADF-derived pixels are not committed).
+
+## What it is not
+
+- Not performance: that is R0555.
+- Not *Capricorn One*'s presentation counters (R-PRES-F13, accepted as a disclosed difference).
+
+## Gates
+
+| Gate | state |
+|---|---|
+| 0 | OPEN 2026-11-08: family A's rule and sweep; family B's cause |
+| 1 | the ADR(s): the Reference correction (ADR-0023 A1's base-plus-patch), CC-14 and C-DN3 amended for A; B's by its cause |
+| 2 | blind, Opus |
+| 3 | the patch, the machine, the tests |
+| 4 | host: the acceptance set at epsilon = 0 (goldens unchanged unless a title uses BPU = 7 or the B mechanism, which would be a finding); the board: his eye on the scenes |
+| 5 | freeze, the Reference's new tag |
