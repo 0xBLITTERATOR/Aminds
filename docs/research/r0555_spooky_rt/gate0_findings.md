@@ -338,3 +338,43 @@ Marks pushed fall from 58 to 1.94 a line.
 - `mix` 0;
 - `ratio=100` after t=30;
 - his eye on *Capricorn One*'s interlaced stretch (t = 45-75) and on both titles' picture.
+
+## F13 — F12's fix read on the board (2026-11-08, sitting d)
+
+**The sitting:** `r0555-fnowrap3` (*Spooky Town*, to t = 380) and `r0555-fnowrap3c` (*Capricorn One*, to t = 250). Captures, hashes, his words and the counter table: `evidence/sitting_2026-11-08d/` (`f13_counters.out`).
+
+**Clean on both titles:**
+- the banners are right;
+- `throttled` = 0 in every window;
+- no `FATAL` or `WARNING`; `refused` and `torn` = 0;
+- `mix` = 0, `late` = 0;
+- `ratio` = 100 in every window after t = 30.
+
+**His words** (verbatim in `statement_words_verbatim.txt`):
+- *Spooky Town*: "niente crepitii e l'immagine era come al solito";
+- *Capricorn One*'s interlaced stretch: "è tutto com eprima".
+- His *Capricorn One* line on picture and sound repeats the question's own words, question mark included ("immagine e suono come al solito?"). It is not read as an answer: asked again.
+
+**The rule written before the sitting** was `cdrop`, `frep` and `fdrop` within R0553's range on the same titles. The range is taken from the four shipped-equivalent F captures of *Capricorn One* (R0546, R0549, R0551, R0553).
+
+| | R0553 (or the range) | fnowrap3 |
+|---|---|---|
+| *Spooky Town* t=380 `cdrop` / `frep` / `fdrop` | 553 / 633 / 122 | **421 / 424 / 56** |
+| *Capricorn One* t=250 `cdrop` | 227 – 245 | **404** |
+| *Capricorn One* t=250 `frep` | 1,123 – 1,155 | **1,234** |
+| *Capricorn One* t=250 `fdrop` | 179 – 206 | 135 |
+
+**The verdict, by the rule:**
+- *Spooky Town*: the fix works, and the counters are below R0553's.
+- *Capricorn One*: **the fix is not sufficient**. `cdrop` is about 1.7 times the range's top, and `frep` is 7 % above it.
+- The interlaced stretch's `frep` rate (125 per 5 s) is the same in every capture. It is interlace's structural repeat, not a difference.
+
+**What the capture shows; the cause is a hypothesis, not proved:**
+- The frame reaches the screen older: `fage` minimum about 13–14 ms, against 7–10 ms.
+- The presentation queue peaks at 20 steps, against 3 (`pres_peak` 2/20 against 2/3).
+- The hypothesis: under path (a), the publication follows the cut by up to the lag, while core 2's target keeps its fixed phase (`phi = -6112`, ADR-0084). So some publications miss their vsync. Then the previous frame repeats (`frep`), and the next cut finds no free buffer (`cdrop`).
+- *Spooky Town*'s R0553 baseline already carried Denise's lateness, which is why its comparison is favourable and *Capricorn One*'s is not.
+
+**Carried to the design (ADR-0085), not to another research sitting now:**
+- the presentation's phase reference must account for path (a)'s lag;
+- Gate 4's acceptance carries the criterion "`cdrop`, `frep` within the shipped range on *Capricorn One*, *Spooky Town* not above R0553's".
