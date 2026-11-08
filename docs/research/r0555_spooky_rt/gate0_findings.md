@@ -353,7 +353,7 @@ Marks pushed fall from 58 to 1.94 a line.
 **His words** (verbatim in `statement_words_verbatim.txt`):
 - *Spooky Town*: "niente crepitii e l'immagine era come al solito";
 - *Capricorn One*'s interlaced stretch: "è tutto com eprima".
-- His *Capricorn One* line on picture and sound repeats the question's own words, question mark included ("immagine e suono come al solito?"). It is not read as an answer: asked again.
+- His *Capricorn One* line on picture and sound repeats the question's own words, question mark included ("immagine e suono come al solito?"). It is not read as an answer: asked again. His answer, asked again: "Capricorn One: immagine e suono come al solito, come prima".
 
 **The rule written before the sitting** was `cdrop`, `frep` and `fdrop` within R0553's range on the same titles. The range is taken from the four shipped-equivalent F captures of *Capricorn One* (R0546, R0549, R0551, R0553).
 
