@@ -168,3 +168,43 @@ Core 0's wait is the same size. It is now taken at the field's end instead of at
 - Manifest §17.3 ("one line behind") and ADR-0066, ADR-0068 and ADR-0080 are amended. This is his decision (§6.3).
 
 **Consequence.** His "R0555: sì, Denise più veloce." answered F6, and F6's cause was wrong. The question goes back to him with F7.
+
+## F8 — The host prototype of path (a): no per-line wait and no field-end wait. Exact. (After his "R0555: a".)
+
+**The prototype** is `evidence/nowrap_prototype.patch`: scratch, behind `R0555_LAZY` and `R0555_NOWRAP`, not committed in `src/`. It is F4's lazy merge plus:
+- **No field-end wait.** `am_bus_cores_step_end` no longer waits at the wrap (ADR-0080 D7.4).
+- **The drain delivers step groups once Denise has replayed them.** Each step's end records a mark: the samples logged so far, and the rows through the step's last close (`den_serial - 1`). `am_bus_present` delivers a group (its samples, then its rows) only when `replayed_serial` has reached its close, in step order. Consecutive samples-only groups merge. So the sinks see exactly the serial schedule's sequence, later.
+- **One field end per read.** After a group that ends a field, the drain delivers nothing more until the driver has read the field. That is the next `am_machine_line_advance` for a line driver (the exporter), or the next `am_machine_step` for a step driver (the board).
+  - Why: on the serial schedule the end-of-field step is always the last of its line advance, so the exporter's F line closes exactly there.
+  - Without this rule, 4 samples a field moved into the earlier field. That was found on the host, and is fixed by this rule.
+- **The marks live in `am_bus.c`** (4,096 entries, one machine per process), so `am_machine_t` keeps its pinned size (`main.c`'s static assert, `mmu.h`).
+- **Two exporter changes, cores build only** (`tools/refexport/refexport.c`):
+  - the scripted events follow the watch's FIELD, the bus's wrap counter (ADR-0069 D6's driver-independent field, which the keyboard tick and the pointer hook already follow), instead of the presented field count;
+  - a field end delivered by the `/KBRST` reset's drain is read before the next advance.
+
+**What it reads** (`evidence/nowrap_oracle_three.out`, `evidence/nowrap_oracle_spooky.out`, the patch as built for the board):
+- **Exactness holds everywhere.**
+  - *Spooky Town* (18,500 fields) and the three acceptance titles: frames and audio of the cores runs VERDICT PASS against the Frozen Reference.
+  - Rows and raw audio are SAME, serial against cores.
+  - Every F line of the three titles equals the committed golden line by line.
+  - The `/KBRST` case: rows, audio, F lines and E lines SAME.
+- **Core 0 no longer waits at the merge or at the field's end:** `mw 0` and `ww 0` on every cores run.
+- **What differs, and why** (both are consequences of the designed lag, not divergences):
+  - the barrier streams are byte-identical up to the serial run's end, but the cores runs are up to 151 lines longer. At the stop, core 0 has run ahead while Denise delivered the last field. The manifest's `barriers`/`writes` line differs for the same reason. The `/KBRST` manifest also writes its E and F lines in another interleaving, with the same content.
+  - `fqw` is non-zero under the test's injected 10 ms delays: the pool's backpressure (F4).
+- **So these Oracle rules must be restated by the ADR:**
+  - (1) manifest and barrier identity becomes: F and E lines as separate streams, and the barrier prefix through the serial run's count;
+  - (3) and (5): barriers compared on the common prefix;
+  - (6): `fqw = 0` and `ww = F lines`.
+- **A disk-full episode, recorded.** One rerun was invalid: my scratch outputs filled the host disk (100 %). Those directories were deleted and the run repeated. The evidence above is the repeat.
+
+**The board images** (`evidence/build_nowrap_images.sh`, *Spooky Town*; research only, never shipped; 41 boot-image checks PASS each):
+
+| image | options | sha256 |
+|---|---|---|
+| `kernel8-r0555-knowrap-spooky.img` | the K instrument | `ac2e2b83c706bc0d3564306f389b1765fed15fb14d243c736763e3231fcf662d` |
+| `kernel8-r0555-fnowrap-spooky.img` | the shipped configuration | `d7e3fc0c286ebc21757b404567711c66dc00c1fc749e5eda1113d7a3e2ca89dc` |
+
+- The first build passed the diskette as a full path. The board refused the load (`storage: load refused argument`), and Kickstart waited for a disk. That boot is kept as `evidence/sitting_2026-11-08b/r0555_knowrap_spooky_INVALID-disk-path.log`: my error, not counted against the sitting's one repeat.
+- The script now passes the name and checks the banner.
+- The run sheet: `evidence/run_sheet_nowrap_it.md`, with the prediction written before the sitting.

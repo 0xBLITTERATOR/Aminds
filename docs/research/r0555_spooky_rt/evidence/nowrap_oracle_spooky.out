@@ -1,0 +1,32 @@
+=== R0553 the Oracle on Spooky Town (build /home/francesco/aminds-build/r0555-nw-build; ROM sha256 ee05862d8102a084..., diskette sha256 df13516d7e994d8d..., read in place) ===
+  refexport_cores a2382963a533376e...; refexport_new 433bb9658006e73f...; host load 2.09 1.91 1.81
+  [FAIL] (1) manifest DIFFERENT serial/cores
+  [PASS] (1) rows SAME serial/cores (674a35c20191db4f...)
+  [PASS] (1) audio SAME serial/cores (105c265bb1a47dfb...)
+  [FAIL] (1) bar DIFFERENT serial/cores
+  [FAIL] (3) oracle barriers: BARRIERS FAIL streams differ in length after 5772000 barriers
+  [PASS] (4) oracle frames, ser against the Frozen Reference: SUMMARY fields 18500 exact 18500 admitted 0 failed 0 rows differing 0 admitted 0 rejected 0 VERDICT PASS 
+  [PASS] (4) oracle audio, ser against the Frozen Reference: SUMMARY fields 18500 exact 18500 admitted 0 failed_exact 0 failed_spectral 0 samples 20472562 differing 0 admitted 0 rejected 0 worst_band 0.00 dB (field 0, 0 Hz) VERDICT PASS 
+  [PASS] (4) oracle frames, c1 against the Frozen Reference: SUMMARY fields 18500 exact 18500 admitted 0 failed 0 rows differing 0 admitted 0 rejected 0 VERDICT PASS 
+  [PASS] (4) oracle audio, c1 against the Frozen Reference: SUMMARY fields 18500 exact 18500 admitted 0 failed_exact 0 failed_spectral 0 samples 20472562 differing 0 admitted 0 rejected 0 worst_band 0.00 dB (field 0, 0 Hz) VERDICT PASS 
+  [FAIL] (5) the two cores runs: BARRIERS FAIL streams differ in length after 5772001 barriers
+  c1: cores: stop 0; fqw 4564 ww 0 mw 0 (ticks fq 90471834 wrap 0 merge 0, longest wait 1200625); drains: reset 0 sink 1; stall none
+  c1: rx_cores: stopped; replays 5772059, rcm 1381584 ns (the worker's largest per-replay CPU time; the reading rule: above 100000 ns is a finding), delays 5534 (max 9999753 ns), clock-read failures 0
+  [FAIL] (6) c1: fqw = 4564
+  [FAIL] (6) c1: ww = 0 against 18500 F lines
+  [FINDING] (6) c1: rcm = 1381584 ns, above 100 us (a host measure, as at R0546-R0551)
+  c2: cores: stop 0; fqw 4592 ww 0 mw 0 (ticks fq 87032790 wrap 0 merge 0, longest wait 321875); drains: reset 0 sink 1; stall none
+  c2: rx_cores: stopped; replays 5772001, rcm 1297709 ns (the worker's largest per-replay CPU time; the reading rule: above 100000 ns is a finding), delays 5611 (max 9999113 ns), clock-read failures 0
+  [FAIL] (6) c2: fqw = 4592
+  [FAIL] (6) c2: ww = 0 against 18500 F lines
+  [FINDING] (6) c2: rcm = 1297709 ns, above 100 us (a host measure, as at R0546-R0551)
+ORACLE ON SPOOKY TOWN: FAIL
+
+# R0555 F8 reading: manifest diff serial/cores; barrier prefix
+18510c18510
+< barriers 5772000 writes 136527123
+---
+> barriers 5772059 writes 136527123
+c1 bar prefix IDENTICAL (507936032 of 507941224 bytes)
+c2 bar prefix IDENTICAL (507936032 of 507936120 bytes)
+/dev/vda3        59G   51G    5,4G  91% /

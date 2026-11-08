@@ -1,0 +1,360 @@
+diff --git a/include/aminds/am_bus.h b/include/aminds/am_bus.h
+index ba88ffdf..7454835b 100644
+--- a/include/aminds/am_bus.h
++++ b/include/aminds/am_bus.h
+@@ -625,6 +625,9 @@ typedef struct am_bus {
+     uint8_t  den_defer;
+     uint64_t den_serial;              /* the OPEN record's serial */
+     uint64_t den_last_reset_key;
++#ifdef R0555_LAZY
++    uint64_t r0555_clx_upto; uint8_t r0555_clx_set;   /* R0555 G0 PROTOTYPE (scratch): the merge's S+k-2, recorded at the boundary */
++#endif
+     struct am_den_closed *den_closed; /* ring of closed records' digests */
+     unsigned den_closed_cap, den_closed_head, den_closed_tail;
+     uint8_t  den_closed_overflow;
+@@ -731,6 +734,13 @@ am_status_t am_bus_den_start(am_bus_t *bus, struct am_denise *denise, struct am_
+  * schedule. Under the deferred schedule it replays them in serial order
+  * and delivers each row (the bus delivers at every barrier, D3). */
+ void am_bus_den_wait(am_bus_t *bus, uint64_t upto);
++#if defined(R0555_NOWRAP) && defined(AM_CORES)
++/* R0555 G0 PROTOTYPE (scratch): the marks live in am_bus.c (one machine a process), so am_machine_t keeps its pinned size */
++void am_bus_r0555_mark(am_bus_t *bus);
++void am_bus_r0555_reset(void);
++void am_bus_r0555_adv(int in_adv);
++void am_bus_r0555_step_begin(void);
++#endif
+ /* TEST ONLY (spec section 6 T5): switch to the deferred schedule over a
+  * caller-owned pool of n_recs records - replays held back until the wait.
+  * Call between am_machine_init/reset and the first step. A pool slot still
+diff --git a/include/aminds/am_chipset.h b/include/aminds/am_chipset.h
+index 0199fdee..a2231ac8 100644
+--- a/include/aminds/am_chipset.h
++++ b/include/aminds/am_chipset.h
+@@ -2851,6 +2851,9 @@ typedef struct am_chipset {
+      * check_denise_process_structure.sh (13), (14).
+      */
+     uint16_t clx_merged;
++#ifdef R0555_LAZY
++    void (*r0555_sync)(void *ctx); void *r0555_ctx;   /* R0555 G0 PROTOTYPE (scratch): the lazy merge, run at a CLXDAT read */
++#endif
+ 
+     /*
+      * R0519 (ADR-0067 D1; ADR-0045 A1.D4 as amended): the audio output
+diff --git a/src/machine/am_bus.c b/src/machine/am_bus.c
+index b9c0e920..c50169e0 100644
+--- a/src/machine/am_bus.c
++++ b/src/machine/am_bus.c
+@@ -17,6 +17,19 @@ static am_status_t cores_drain(am_bus_t *bus, uint8_t name, uint64_t through);
+ #include "aminds/am_audio_sink.h"     /* R0438 (ADR-0046) - the audio hook   */
+ #include "aminds/am_drive.h"          /* R0462 (ADR-0061) - DF0, a per-CCK participant */
+ #include <stddef.h>
++#if defined(R0555_NOWRAP) && defined(AM_CORES)
++/* R0555 G0 PROTOTYPE (scratch): no field-end wait; the drain delivers step groups (that step's samples, then its rows through its last
++ * close) only once Denise has replayed that close, in step order, and holds after a group that ends a field until the driver reads it */
++#define R0555_MK 4096u
++static struct { uint64_t mk_close[R0555_MK]; uint32_t mk_smp[R0555_MK]; uint32_t mk_r, mk_w; uint64_t mk_full, mk_peak, mk_last;
++                uint8_t mk_samples_only, hold, in_adv; } R5;
++void am_bus_r0555_reset(void) { R5.mk_r = R5.mk_w = 0u; R5.mk_full = R5.mk_peak = R5.mk_last = 0u; R5.mk_samples_only = R5.hold = R5.in_adv = 0u; }
++void am_bus_r0555_adv(int in_adv) { if (in_adv) R5.hold = 0u; R5.in_adv = (uint8_t)(in_adv != 0); }
++void am_bus_r0555_step_begin(void) { if (!R5.in_adv) R5.hold = 0u; }
++#endif
++#ifdef R0555_DBG
++#include <stdio.h>
++#endif
+ #include <string.h>
+ /* Research instrument, OFF by default: the AM_ENGINE_PROF_* pairs around
+  * enter_one_cck's three call sites and, inside it, around am_timing_tick
+@@ -1362,6 +1375,9 @@ am_status_t am_bus_den_start(am_bus_t *bus, struct am_denise *denise, struct am_
+     bus->den_pending = 0u; bus->den_n_pending = 0u; bus->den_defer = 0u;
+     bus->den_closed = closed; bus->den_closed_cap = closed_cap; bus->den_closed_head = 0u; bus->den_closed_tail = 0u; bus->den_closed_overflow = 0u;
+     bus->den_serial = 0u; bus->den_last_reset_key = 0u; bus->den_open = n_recs - 1u; bus->den_rows_delivered = 0u;
++#ifdef R0555_LAZY
++    bus->r0555_clx_set = 0u; bus->r0555_clx_upto = 0u;
++#endif
+     bus_den_open(bus, 1u);    /* serial 1, at the timing's origin: its first executed clock is 1 */
+     return AM_OK;
+ }
+@@ -1626,6 +1642,43 @@ void am_bus_present(am_bus_t *bus)
+     if (bus == NULL) return;
+     log = bus->pres;
+     if (log == NULL || log->draining) return;
++#if defined(R0555_NOWRAP) && defined(AM_CORES)
++    if (R5.hold) return;
++    if (R5.mk_r != R5.mk_w) {
++        log->draining = 1u;
++        while (R5.mk_r != R5.mk_w) {
++            uint32_t mi = R5.mk_r % R0555_MK; uint64_t close = R5.mk_close[mi]; uint32_t smp = R5.mk_smp[mi]; int eof = 0;
++            if (close != 0u && atomic_load_explicit(&bus->denise->replayed_serial, memory_order_acquire) < close) break;
++            am_bus_deliver_rows(bus);   /* the ring's replayed rows into the log (serial order) */
++            while (log->smp_r != smp) {
++                const am_pres_sample_t *s = &log->smp[log->smp_r & (AM_PRES_SAMPLES - 1u)];
++                if (bus->audio != NULL && bus->audio->on_sample != NULL) bus->audio->on_sample(bus->audio->ctx, s->left, s->right);
++                log->smp_r++;
++            }
++            while (log->row_r != log->row_w && log->rows[log->row_r & (AM_PRES_ROWS - 1u)].serial <= close) {
++                const am_pres_row_t *slot = &log->rows[log->row_r & (AM_PRES_ROWS - 1u)];
++                am_display_line_t line;
++                line.colour = slot->colour; line.code = NULL; line.sprites = NULL;
++                line.units = slot->units; line.vpos = slot->vpos; line.frame = slot->frame; line.serial = slot->serial;
++                line.flags = (uint8_t)((slot->flags >> 1) & 1u);
++                if (bus->display != NULL && bus->display->on_line != NULL) bus->display->on_line(bus->display->ctx, &line);
++                if ((slot->flags & AM_PRES_F_END_OF_FIELD) != 0u && bus->display != NULL && bus->display->on_frame != NULL) {
++                    log->field_lace = slot->lace; log->field_lof = slot->lof;
++                    bus->display->on_frame(bus->display->ctx);
++                    eof = 1;
++#ifdef R0555_DBG
++                    fprintf(stderr, "FRAME serial %llu smp_r %u smp_w %u mk %u/%u den_serial %llu\n", (unsigned long long)slot->serial, log->smp_r, log->smp_w, R5.mk_r, R5.mk_w, (unsigned long long)bus->den_serial);
++#endif
++                }
++                log->row_r++;
++            }
++            R5.mk_r++;
++            if (eof) { log->draining = 0u; R5.hold = 1u; return; }   /* one field end per drain, as on the serial schedule (the exporter's F line follows the step) */
++        }
++        log->draining = 0u;
++        if (R5.mk_r != R5.mk_w || bus->den_cores) return;
++    }
++#endif
+     log->draining = 1u;
+     while (log->smp_r != log->smp_w) {
+         const am_pres_sample_t *s = &log->smp[log->smp_r & (AM_PRES_SAMPLES - 1u)];
+@@ -1642,6 +1695,9 @@ void am_bus_present(am_bus_t *bus)
+         if ((slot->flags & AM_PRES_F_END_OF_FIELD) != 0u && bus->display != NULL && bus->display->on_frame != NULL) {
+             log->field_lace = slot->lace; log->field_lof = slot->lof;
+             bus->display->on_frame(bus->display->ctx);
++#ifdef R0555_DBG
++            fprintf(stderr, "FRAME serial %llu smp_r %u smp_w %u den_serial %llu\n", (unsigned long long)slot->serial, log->smp_r, log->smp_w, (unsigned long long)bus->den_serial);
++#endif
+         }
+         log->row_r++;
+     }
+@@ -1786,6 +1842,9 @@ am_status_t am_bus_cores_start(am_bus_t *bus, struct am_cores *cores, const am_c
+     if (clock != NULL) cores->clock = *clock; else memset(&cores->clock, 0, sizeof cores->clock);
+     memset(&bus->stall, 0, sizeof bus->stall);
+     bus->wrap_pending = 0u; bus->wrap_serial = 0u; bus->step_wrapped = 0u;
++#if defined(R0555_NOWRAP) && defined(AM_CORES)
++    am_bus_r0555_reset();
++#endif
+     bus->fqw = 0u; bus->ww = 0u; bus->mw = 0u; bus->fqw_t = 0u; bus->ww_t = 0u; bus->mw_t = 0u; bus->spins = 0u; bus->wait_max = 0u;
+     memset(bus->wait_n, 0, sizeof bus->wait_n); memset(bus->wait_spun, 0, sizeof bus->wait_spun); bus->wait_active = 0u;
+     cores->started = 1u;
+@@ -1800,9 +1859,31 @@ am_status_t am_bus_cores_lock0(am_bus_t *bus)
+     return cores_spin(bus, AM_CORES_W_LOCK, 0u);
+ }
+ 
++#if defined(R0555_NOWRAP) && defined(AM_CORES)
++/* R0555 G0 PROTOTYPE: the step's group mark - the samples logged so far, the rows through the step's last close (den_serial - 1) */
++void am_bus_r0555_mark(am_bus_t *bus)
++{
++    uint64_t close = bus->den_serial - 1u;
++    uint32_t used;
++    if (R5.mk_r != R5.mk_w && close == R5.mk_last && R5.mk_samples_only) {
++        R5.mk_smp[(R5.mk_w - 1u) % R0555_MK] = bus->pres->smp_w;   /* a samples-only group extends the samples-only group before it */
++        return;
++    }
++    while (R5.mk_w - R5.mk_r >= R0555_MK && !R5.hold) { R5.mk_full++; am_bus_present(bus); }
++    if (R5.mk_w - R5.mk_r >= R0555_MK) { R5.mk_full++; bus->chipset->den_record_overflow = 1u; return; }
++    R5.mk_samples_only = (uint8_t)(close == R5.mk_last);
++    R5.mk_close[R5.mk_w % R0555_MK] = close; R5.mk_smp[R5.mk_w % R0555_MK] = bus->pres->smp_w;
++    R5.mk_w++; R5.mk_last = close;
++    used = R5.mk_w - R5.mk_r; if (used > R5.mk_peak) R5.mk_peak = used;
++}
++#endif
++
+ am_status_t am_bus_cores_step_end(am_bus_t *bus)
+ {
+     if (bus->stall.name != 0u) return AM_ERROR_WORKER_STALLED;
++#if defined(R0555_NOWRAP) && defined(AM_CORES)
++    bus->wrap_pending = 0u;   /* R0555 G0 PROTOTYPE: no field-end wait - the drain waits for nothing, it delivers what is replayed */
++#endif
+     if (bus->wrap_pending) {
+         /* D7.4 (A-Q2 (a)): the wait for EVERY record closed in the step - the step's last close, den_serial - 1 (= pub, P1) - so the drain
+          * delivers, in this step, every row the serial schedule delivers by its end; not the wrap record alone (mutant 23) */
+diff --git a/src/machine/am_chipset.c b/src/machine/am_chipset.c
+index 28e4de25..4536d436 100644
+--- a/src/machine/am_chipset.c
++++ b/src/machine/am_chipset.c
+@@ -3064,6 +3064,12 @@ am_status_t am_chipset_custom_read_effect(am_chipset_t *chipset, uint8_t reg,
+          *
+          * THE ORDER IS DSKBYT'S BELOW, for the same reason.
+          */
++#ifdef R0555_LAZY
++        if (chipset->r0555_sync != NULL) chipset->r0555_sync(chipset->r0555_ctx);
++#endif
++#ifdef R0555_CLXR_PROBE
++        { extern void r0555_clxr(unsigned frame, unsigned vpos); if (chipset->den_rec) r0555_clxr((unsigned)chipset->den_rec->frame, (unsigned)chipset->den_rec->vpos); }
++#endif
+         *out_value = chipset->clxdat;
+         chipset->clxdat = 0u;
+         return AM_OK;
+diff --git a/src/machine/am_machine.c b/src/machine/am_machine.c
+index da3d5eba..cacce03e 100644
+--- a/src/machine/am_machine.c
++++ b/src/machine/am_machine.c
+@@ -33,6 +33,9 @@ const am_machine_profile_t am_machine_profile_a500_ntsc = {
+     AM_TIMING_STANDARD_NTSC
+ };
+ 
++#ifdef R0555_LAZY
++static void r0555_clx_sync(void *ctx);
++#endif
+ am_status_t am_machine_init(am_machine_t *machine)
+ {
+     /* THE reference machine, and the only place that names it. */
+@@ -143,6 +146,9 @@ am_status_t am_machine_init_with_profile(am_machine_t *machine,
+         return AM_ERROR_INVALID_ARGUMENT;
+     }
+     status = am_denise_init(&machine->denise);
++#ifdef R0555_LAZY
++    machine->chipset.r0555_sync = r0555_clx_sync; machine->chipset.r0555_ctx = machine;
++#endif
+     if (status != AM_OK) {
+         return status;
+     }
+@@ -321,11 +327,34 @@ static int machine_paula_idle(const am_machine_t *m)
+  * the step's boundary on the host schedule and from am_machine_line_advance
+  * on the deferred schedule - one merge site per schedule.
+  */
++static void machine_merge_upto(am_machine_t *machine, uint64_t upto);
+ static void machine_merge(am_machine_t *machine, uint64_t s_first, uint64_t k)
++{
++    uint64_t upto = (s_first + k) - 2u;   /* S+k-2 */
++#ifdef R0555_LAZY
++    /* R0555 G0 PROTOTYPE (scratch): no merge at the boundary; the serial schedule still replays here (its processing), the cores schedule
++     * does not wait; the merge runs at a CLXDAT read with this upto */
++    machine->bus.r0555_clx_upto = upto; machine->bus.r0555_clx_set = 1u;
++#ifdef AM_CORES
++    if (machine->bus.den_cores) return;
++#endif
++    am_bus_den_wait(&machine->bus, upto);
++    return;
++#else
++    machine_merge_upto(machine, upto);
++#endif
++}
++#ifdef R0555_LAZY
++static void r0555_clx_sync(void *ctx)
++{
++    am_machine_t *machine = (am_machine_t *)ctx;
++    if (machine->bus.r0555_clx_set) machine_merge_upto(machine, machine->bus.r0555_clx_upto);
++}
++#endif
++static void machine_merge_upto(am_machine_t *machine, uint64_t upto)
+ {
+     am_den_key_t keys[16];
+     unsigned b;
+-    uint64_t upto = (s_first + k) - 2u;   /* S+k-2 */
+     uint16_t pre, mask = 0u;
+ 
+     am_bus_den_wait(&machine->bus, upto);
+@@ -366,6 +395,9 @@ am_status_t am_machine_step(am_machine_t *machine)
+     }
+     if (machine != NULL) {
+         machine->bus.step_wrapped = 0u;
++#if defined(R0555_NOWRAP)
++        am_bus_r0555_step_begin();   /* a step driver reads after every step */
++#endif
+     }
+ #endif
+     /* R0520 (ADR-0068 D1): the step's close counters start from zero (a count
+@@ -414,6 +446,9 @@ am_status_t am_machine_step(am_machine_t *machine)
+     /* R0528 (ADR-0072 D3 (a)): THE DRAIN, last statement of a successful step - the sinks run here, outside
+      * enter_one_cck, so the exporter's field partition and the board's controller sample point are HEAD's.
+      * A step that returned an error returned above: its rows and samples wait for the next drain (C-PRES-ERR). */
++#if defined(R0555_NOWRAP) && defined(AM_CORES)
++    if (machine->bus.den_cores && machine->bus.pres != NULL) am_bus_r0555_mark(&machine->bus);
++#endif
+     am_bus_present(&machine->bus);
+     return AM_OK;
+ }
+@@ -1388,13 +1423,22 @@ am_status_t am_machine_line_advance(am_machine_t *machine, am_line_t *line)
+      * the host schedule the last step has already run the boundary's duties
+      * (R0520, ADR-0068 D1). */
+     start_serial = machine->bus.den_serial;
++#if defined(R0555_NOWRAP) && defined(AM_CORES)
++    am_bus_r0555_adv(1);   /* the driver read the field (if any) after the last advance */
++#endif
+     do {
+         am_status_t st = am_machine_step(machine);
+         if (st != AM_OK) {
++#if defined(R0555_NOWRAP) && defined(AM_CORES)
++            am_bus_r0555_adv(0);
++#endif
+             return st;
+         }
+         steps++;
+     } while (machine->bus.den_serial == start_serial);
++#if defined(R0555_NOWRAP) && defined(AM_CORES)
++    am_bus_r0555_adv(0);
++#endif
+     line->steps = steps;
+     if (!machine->bus.den_defer) {
+         return AM_OK;
+diff --git a/tools/refexport/refexport.c b/tools/refexport/refexport.c
+index 6800da7c..cd6e256b 100644
+--- a/tools/refexport/refexport.c
++++ b/tools/refexport/refexport.c
+@@ -107,6 +107,12 @@ typedef struct {
+     uint64_t total_hash;
+     uint32_t field;                /* fields completed                      */
+     int      field_done;           /* set by on_frame                       */
++#if defined(R0555_NOWRAP) && defined(RX_CORES)
++    uint32_t ev_field;             /* R0555 G0 PROTOTYPE: the events' field - the watch's FIELD (the bus's wrap counter, ADR-0069 D6), not on_frame */
++#define RX_EVF(s) ((s)->ev_field)
++#else
++#define RX_EVF(s) ((s)->field)
++#endif
+     FILE    *audio;
+     FILE    *rows_f;               /* R0513: AMROWS1 stream                 */
+ #ifdef RX_NEW_MACHINE
+@@ -464,15 +470,15 @@ int rx_run(const rx_options_t *opt, FILE *out, FILE *log)
+ 
+     while (s->field < opt->fields) {
+         /* events due at or before this point of the field */
+-        while (next_ev < nev && events[next_ev].frame == s->field && events[next_ev].line <= s->m.timing.vpos) {
++        while (next_ev < nev && events[next_ev].frame == RX_EVF(s) && events[next_ev].line <= s->m.timing.vpos) {
+             int r = apply_event(s, &events[next_ev], log);
+ #ifdef RX_NEW_MACHINE
+             rx_pub_fold(s, &events[next_ev], r);   /* R0521 (ADR-0069 D5): every processed event */
+ #endif
+-            fprintf(out, "E %u %u %llu %s%s\n", (unsigned)s->field, (unsigned)s->m.timing.vpos, (unsigned long long)s->m.timing.cck, r == 0 ? "applied " : "REFUSED ", events[next_ev].kind == RX_EV_DISK_INSERT ? events[next_ev].path : "");
++            fprintf(out, "E %u %u %llu %s%s\n", (unsigned)RX_EVF(s), (unsigned)s->m.timing.vpos, (unsigned long long)s->m.timing.cck, r == 0 ? "applied " : "REFUSED ", events[next_ev].kind == RX_EV_DISK_INSERT ? events[next_ev].path : "");
+             next_ev++;
+         }
+-        if (next_ev < nev && events[next_ev].frame < s->field) { fprintf(out, "E %u - - SKIPPED-late\n", (unsigned)events[next_ev].frame); next_ev++; continue; }
++        if (next_ev < nev && events[next_ev].frame < RX_EVF(s)) { fprintf(out, "E %u - - SKIPPED-late\n", (unsigned)events[next_ev].frame); next_ev++; continue; }
+         /* R0521 (ADR-0069 D9; ADR-0068 D3's order) - /KBRST at a field-closing
+          * boundary: after the tick, the hook and every event of the boundary
+          * (the events block and its SKIPPED-late loop above), before the
+@@ -497,6 +503,11 @@ int rx_run(const rx_options_t *opt, FILE *out, FILE *log)
+ #endif
+             }
+         }
++#if defined(R0555_NOWRAP) && defined(RX_CORES)
++        /* R0555 G0 PROTOTYPE: a field end delivered by the reset's drain (Denise behind) is read before the next advance, as the serial
++         * schedule's F line is read before the reset */
++        if (s->field_done) goto rx_read_field;
++#endif
+ #ifdef RX_NEW_MACHINE
+         /* R0517: one line per iteration - am_machine_step until the beam has
+          * passed the line's last clock. The input predicate above is the
+@@ -521,6 +532,9 @@ int rx_run(const rx_options_t *opt, FILE *out, FILE *log)
+         rx_watch = am_line_watch_step(&s->watch, &s->m);   /* R0521 (ADR-0069 D6): FIELD on the bus's wrap counter */
+ #else
+         if (am_machine_step(&s->m) != AM_OK) { fprintf(out, "ERROR machine step failed at field %u\n", (unsigned)s->field); break; }
++#endif
++#if defined(R0555_NOWRAP) && defined(RX_CORES)
++rx_read_field:
+ #endif
+         if (s->field_done) {
+             int same; char line[256];
+@@ -556,6 +570,9 @@ int rx_run(const rx_options_t *opt, FILE *out, FILE *log)
+          * two are the same event except in case (a). */
+         if (rx_watch & AM_LINE_WATCH_FIELD) {
+             rx_watch = 0;
++#if defined(R0555_NOWRAP) && defined(RX_CORES)
++            s->ev_field++;
++#endif
+             am_kbd_model_tick(&s->kbd, RX_FIELD_US);   /* the HAL's per-field keyboard tick */
+             am_pointing_model_field(&s->ptr);          /* and the pointing model's field hook */
+             rx_field_close = 1;
