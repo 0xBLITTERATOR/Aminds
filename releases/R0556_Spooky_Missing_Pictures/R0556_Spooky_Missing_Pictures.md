@@ -38,7 +38,7 @@ His answers, verbatim, 2026-11-08: *"1.si, 2.non lo so, 3.niente è stato un err
   - picture 8, the crystal over the skull wall (t ≈ 136-150): holed pillars, no crystal;
   - picture 2, the white runner (t ≈ 252-264): absent;
   - picture 7, the cathedral: located at Gate 0, t ≈ 121–127 (F1).
-- **The cause is not known.** Gate 0 must find it:
+- **The cause was found at Gate 0** (`docs/research/r0556_missing_pictures/gate0_findings.md` F1: LINE blits with BLTCPT ≠ BLTDPT under C-BL21). What Gate 0 had to find, as the document opened:
   - which blits draw these objects (the demo's BLTCON0/1, fill and line modes, the D-only and no-C cases, the sizes) and what the machine does differently from the AHRM;
   - R-BL-IDLE's held rule 2 (fill mode with D and without C) is one candidate, untested;
   - R-SPOOKY-CREDITS (the credits' black strips) and the pillars' holes may share the cause.
