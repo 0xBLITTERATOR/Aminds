@@ -77,7 +77,7 @@ On *State of the Art*, *Capricorn One* and *Workbench 1.3*:
 
 ***Spooky Town* (row 7), `ratio` per 5 s window up to t = 360:**
 
-| | before (the shipped R0551 image, `spooky_f.log` of 2026-11-07) | after (R0553) |
+| | before (`spooky-town-f`, the shipped configuration on R0551's machine, built for the Spooky research; `spooky_f.log`, 2026-11-07) | after (R0553) |
 |---|---|---|
 | windows with `ratio < 100` | 44 of 72 | **22 of 72** |
 | lowest `ratio` | 84 | **94** |
