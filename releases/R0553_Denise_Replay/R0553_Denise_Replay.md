@@ -1,6 +1,11 @@
 # R0553 — Denise's replay: what is late on *Spooky Town*, and the path to take
 
-**Status: Gate 3 OPEN (2026-11-08). ADR-0042 Amendment A1 RATIFIED 2026-11-08; his words, verbatim: *"R0553 A1: ratifico"*** (`docs/domande_ratifica.md`). Gate 0 is done (`docs/research/r0553_denise_replay/gate0_findings.md`). **His decision on scope, verbatim, 2026-11-08: *"R0553 (Q1 a; Q2 a)"*.** Q1 (a): the two scalar changes, no SIMD. Q2 (a): SIMD is judged after R0553's board reading, with no Roadmap edit. The amendment's draft is `docs/adr_0042_a1.md` (ADR-0042 Amendment A1, the machine's Denise only).
+**Status: FROZEN 2026-11-08 (Gates 0-5 complete); merged to `main` at the freeze.**
+- ADR-0042 Amendment A1 is RATIFIED 2026-11-08. His words, verbatim: *"R0553 A1: ratifico"*.
+- Gate 3: the full verify passed at `22ca2498`, and the Oracle is at epsilon = 0 on the three titles and *Spooky Town*, serial and cores.
+- Gate 4: the sitting of 2026-11-08 read PASS (`docs/gate4_sitting_reading.md`). On *Spooky Town*, Denise is over a line in 0 of 70 valid windows (it was 30 of 71). The board Oracle PASSed on three titles.
+- R-SPEED-SPOOKY stays open with R0555.
+- The freeze: `docs/gate5_freeze.md`.
 
 **Milestone.** *SIMD Paths* (`SIMD_PATHS_MILESTONE_STATE.md`), the release R0552 §11 proposed as "Denise's SIMD path".
 
@@ -39,7 +44,9 @@ None of this is a board figure. The board reading is the K image, before and aft
 | 1 | DONE 2026-11-08: `docs/adr_0042_a1.md`, revision 1 (D1-A1 to D4-A1; A1.3 the collision walk, not an amendment) |
 | 2 | DONE 2026-11-08: blind review 1 (Opus), FAIL WITH BOUNDED REMEDIATION (`docs/gate2_blind_review_1.md`); discharged by revision 2 (table below); the review's closing answer needs no second pass |
 | ratification | **done 2026-11-08**: *"R0553 A1: ratifico"* |
-| 3-5 | after the ratification: the code, the host evidence, the board reading (his), the freeze |
+| 3 | DONE 2026-11-08 (`docs/gate3_implementation_notes.md`): D1-A1 and A1.3 in `am_denise.c`; test_denise_sprq and its ten mutants; full verify PASS at `22ca2498`; Oracle epsilon = 0 (three titles, serial and cores; *Spooky Town*, rows byte-identical to the pre-R0553 machine) |
+| 4 | DONE 2026-11-08 (`docs/gate4_sitting_reading.md`): K before/after, the shipped image with his statement, board Oracle PASS on three titles |
+| 5 | DONE 2026-11-08 (`docs/gate5_freeze.md`): merged to `main`; the shipped image `kernel8-r0553-shipped.img` |
 
 **His words that open Gate 1, before his question on HAM7 was answered:** he asked whether implementing HAM7 would make the invisible sprites visible. The answer, recorded: no. The sprite-armed stretches (t = 65-95, 355-365) have 0 BPU = 7 clocks; HAM7 changes the playfield planes 5 and 6, not a sprite's own data words; and a sprite pixel with both data words 0 is code 00, transparent, in any playfield mode. After that answer he decided *"R0553 (Q1 a; Q2 a)"*.
 
