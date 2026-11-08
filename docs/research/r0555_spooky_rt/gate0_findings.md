@@ -378,3 +378,21 @@ Marks pushed fall from 58 to 1.94 a line.
 **Carried to the design (ADR-0085), not to another research sitting now:**
 - the presentation's phase reference must account for path (a)'s lag;
 - Gate 4's acceptance carries the criterion "`cdrop`, `frep` within the shipped range on *Capricorn One*, *Spooky Town* not above R0553's".
+
+**F13, a post hoc reading.** It was done after the verdict, and it does not change the verdict or the rule. Table: `evidence/sitting_2026-11-08d/f13_lost_rep_intervals.out`.
+- `cdrop` and `fdrop` both count a field that never reaches the screen. `cdrop` is counted at core 0's cut (no free buffer); `fdrop` is counted at core 2's take (a newer publication supersedes it).
+- Their sum ("lost") and `frep` per interval on *Capricorn One*, with the four shipped builds' range then fnowrap3c:
+
+| interval | lost: shipped range | lost: fnowrap3c | `frep`: shipped range | `frep`: fnowrap3c |
+|---|---|---|---|---|
+| t=0-40 | 54-65 | **91** | 28-45 | **66** |
+| t=40-80 | 1-16 | **23** | 747-751 | **768** |
+| t=80-125 | 43-59 | **92** | 46-55 | **77** |
+| t=125-250 | 290-321 | **333** | 283-311 | **323** |
+
+- Part of the higher `cdrop` is a shift from `fdrop` to `cdrop`: the same field is lost earlier, at the cut.
+- What remains is a real excess, concentrated in the first two minutes: about 1.5 times the shipped builds, and +4 % on t=125-250.
+- On *Spooky Town* every interval is at or below R0553.
+- The mechanism is not established. One capture per build cannot separate path (a)'s effect from run-to-run variation inside an interval.
+- His eye saw no difference on either title.
+- This is a decision for the ADR's questions: accept the residual as a disclosed difference, or require a mechanism and its measurement before Gate 4. It is not a criterion to be loosened.
