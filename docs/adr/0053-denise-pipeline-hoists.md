@@ -131,7 +131,7 @@ against the preserved reference:
   change is owed). Period q's tap was read after its own push with 3 − q
   pushes still to come, so it is bit (tap + 3 − q) of the final register — bit
   (3 − q) of the 4-bit field at `tap = 6 + 2·d`. The BPU mask at the tap
-  (F-DN2, C-DN3) is applied exactly as before. The field reaches at most bit
+  (F-DN2, C-DN3) is applied exactly as before. *[ADR-0037 Amendment A2 (R0556), RATIFIED 2026-11-08: C-DN3's BPU = 7 clause re-decided — in lores six planes pass the mask; in hires none.]* The field reaches at most bit
   39 (< 64), so `den_hist`'s width is unchanged.
 
 The per-period loop then consumes `bq[q]` exactly where it consumed `b`:
@@ -185,7 +185,7 @@ regressed on the A72.
 `den_tick` decodes, beside HIRES and BPU (which ADR-0037 D3 already samples
 once per call), `cpath ∈ {0 ordinary, 1 dual playfield, 2 HAM, 3 EHB}` from
 the same four conditions in ADR-0037 D4's order of precedence — DBLPF; else
-HOMOD ∧ ¬HIRES ∧ BPU ≥ 5; else ¬HOMOD ∧ BPU = 6; else ordinary — through a
+HOMOD ∧ ¬HIRES ∧ BPU ≥ 5; else ¬HOMOD ∧ BPU = 6 *[ADR-0037 Amendment A2 (R0556): or BPU = 7 with HIRES = 0]*; else ordinary — through a
 `static` helper **`den_cpath(uint16_t bplcon0)`** with exactly one call site
 in `den_tick` (one spelling of the precedence, the same discipline ADR-0037
 D8 imposes on node0071's window rule — and the spelling D3(ii) tests), and
@@ -387,7 +387,7 @@ as the helper `den_shift_cck` (D1), the helper `den_cpath` and the per-clock
 tests (D2), the two reference functions under the self-test define (D3), and
 the **explanatory comments restored** — the prototype had dropped ADR-0037's
 in-code account of the 6 (F-DN7/C-DN10), the 2·d (C-DN9/F-DN3), the dry
-serialiser (C-DN5) and the BPU mask (F-DN2/C-DN3); a shipped build must carry
+serialiser (C-DN5) and the BPU mask (F-DN2/C-DN3 *[as re-decided for BPU = 7 by ADR-0037 Amendment A2 (R0556)]*); a shipped build must carry
 them (§7.2 No Magic), relocated to the batched steps. No header change,
 `sizeof(am_machine_t)` unchanged (1,319,336 — asserted), no heap (ADR-0016
 C10), no change to the CPU, the bus, the fetch engine, sprites, collision,

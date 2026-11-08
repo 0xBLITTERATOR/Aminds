@@ -1,6 +1,6 @@
 # ADR-0036 — Blitter: the OCS block-image transfer engine
 
-- **Status:** **RATIFIED by Francesco, 2026-09-02**; **Amendment A1 (R0450) RATIFIED by Francesco 2026-09-10 ("ratifico"), together with the evidence-class ruling (A1.5) — D4's LINE start bit and D pointer re-decided on Kickstart 1.3 evidence; see the end of this document** **Amendment A2 (R0495) RATIFIED by Francesco 2026-09-23 ("Ok ratifico ADR-0036, confermo che su Amiga 500 i buchi non ci sono e si sente tutto alla perfezione") — D7's nasty-off release rule re-decided at node012B's own unit (three colour clocks, a released cycle the 68000 can use), the demo's clean playback on his A500 admitted as the secondary evidence class; shipped by the fix release R0496; see the end of this document.** **Amendment A3 (R0549) RATIFIED by Francesco 2026-11-01 ("R0549: D1 a, D2 sì, D3 a, D4 sì, D5 sì, D6 sì"; after the blind Gate 2, "R0549: B2 i; B3 sì; B4 ristretta; C5 sì") — C-BL1 re-decided: a blit step that moves no word executes in an open slot and claims nothing, at either BLTPRI (D5-A3.1); C-BL24 (LINE fourth slot) and C-BL25 (BLTPRI = 0 release on a no-move entry) added; the Frozen Reference corrected by base plus patch (R0549); see the end of this document.** ("ok procedi con
+- **Status:** **RATIFIED by Francesco, 2026-09-02**; **Amendment A1 (R0450) RATIFIED by Francesco 2026-09-10 ("ratifico"), together with the evidence-class ruling (A1.5) — D4's LINE start bit and D pointer re-decided on Kickstart 1.3 evidence; see the end of this document** **Amendment A2 (R0495) RATIFIED by Francesco 2026-09-23 ("Ok ratifico ADR-0036, confermo che su Amiga 500 i buchi non ci sono e si sente tutto alla perfezione") — D7's nasty-off release rule re-decided at node012B's own unit (three colour clocks, a released cycle the 68000 can use), the demo's clean playback on his A500 admitted as the secondary evidence class; shipped by the fix release R0496; see the end of this document.** **Amendment A3 (R0549) RATIFIED by Francesco 2026-11-01 ("R0549: D1 a, D2 sì, D3 a, D4 sì, D5 sì, D6 sì"; after the blind Gate 2, "R0549: B2 i; B3 sì; B4 ristretta; C5 sì") — C-BL1 re-decided: a blit step that moves no word executes in an open slot and claims nothing, at either BLTPRI (D5-A3.1); C-BL24 (LINE fourth slot) and C-BL25 (BLTPRI = 0 release on a no-move entry) added; the Frozen Reference corrected by base plus patch (R0549); see the end of this document.** **Amendment A4 (R0556) RATIFIED by Francesco 2026-11-08 ("R0556: R1 a, R2 a, R3 a, R4 a, R5 a, R6 a»") — C-BL21 re-decided: in LINE mode pixel 0 is written at BLTDPT, and after every pixel step D takes C's value (`blt_pt[3] := blt_pt[2]`), so later pixels land at C's address; BLTDMOD still not consulted; the Frozen Reference corrected by base plus patch (R0556, one patch for the release); see the end of this document.** ("ok procedi con
   il Gate3", after the attempt-2 PASS WITH CONDITIONS below was carried
   to him with its conditions applied). Gate 3 implementation follows on
   Opus within D11's bounds. **Gate 3/4 annotations (2026-09-03, rule
@@ -383,6 +383,7 @@ what the three coefficients are:
        and 2 is subtracted (word wrap). A vertical step adds ±BLTCMOD
        to `blt_pt[2]` and ±BLTDMOD to `blt_pt[3]` (sign-extended, bit
   *[Amendment A1 (R0450), RATIFIED 2026-09-10: step 6 amended: a vertical step adds ±BLTCMOD to BOTH `blt_pt[2]` and `blt_pt[3]`; BLTDMOD is not consulted in LINE mode — C-BL21.]*
+  *[Amendment A4 (R0556), RATIFIED 2026-11-08: step 6 amended again: at the end of every pixel step, after the write (or its suppression) and after C's advance, `blt_pt[3]` := `blt_pt[2]` — pixel 0 at BLTDPT, later pixels where D was left; the moves of `blt_pt[3]` above become dead stores, kept with a comment (R3 a) — C-BL21 re-decided; see A4.2.]*
        0 cleared; the sign from AUL/SUL) and clears
        `blt_line_dot_done`. All pointers masked to
        `AM_CHIPSET_BPL_PT_MASK`.
@@ -1140,6 +1141,7 @@ the display at frame ≈ 394 (R0449's `tests/host/ks13_gated_lineFix_fr700_hand.
 - **D4 step 6 (LINE only) — C-BL21:** a vertical step adds ±BLTCMOD to
   BOTH `blt_pt[2]` and `blt_pt[3]`; **BLTDMOD is not consulted in LINE
   mode**; the horizontal word steps already move both pointers by 2.
+  *[Amendment A4 (R0556): C-BL21 re-decided; see A4.2.]*
 - **C-BL13 narrowed by channel and consequence, not by mode**:
   C-BL13 keeps governing every immediate-data LOAD in both modes — WHEN
   (at the load, by the count then in force), the rotation form, the
@@ -1206,7 +1208,7 @@ the display at frame ≈ 394 (R0449's `tests/host/ks13_gated_lineFix_fr700_hand.
   running LINE blit is C-BL6's; owner: R0450 / the milestone
   release flow. Kickstart writes BLTCPT and BLTDPT from one register, so
   it cannot tell the renderings apart — which is why the trigger names a
-  program that can.
+  program that can. *[Amendment A4 (R0556): C-BL21 re-decided; see A4.2. The trigger is restated in A4.3.]*
 
 ### A1.3 — Alternatives considered (§7.5)
 
@@ -1236,7 +1238,7 @@ Each names the program that would tell it apart from the chosen rule.
   reviewer notes that non-admitted literature (emulator and demoscene
   sources, not authorized under §4.3.1 or milestone rule 2) describes a
   behaviour of this shape — **named, not used as evidence**; the
-  BLTCPT ≠ BLTDPT probe distinguishes it too.
+  BLTCPT ≠ BLTDPT probe distinguishes it too. *[Amendment A4 (R0556): this alternative is the one adopted — C-BL21 re-decided; see A4.2.]*
 - **A new ADR instead of an amendment.** Rejected: the change re-decides
   D4's own two steps and D10's rows; ADR-0036 owns them (the ADR-0053 /
   ADR-0054 precedent of in-place amendment).
@@ -1938,3 +1940,131 @@ These are comments. They were found after the board kernels were built from `e02
 - **C9 (N3, N7):** the role change of `blt_step_kind` is named; node011B, node012B's "steal" and node0048 are added to the readings and to Gate 0's dispositions.
 - **C10 (N8, N9):** the patch's cut reading is recorded; the Gate-order deviation is recorded in the Release Document.
 - **C11 (N10):** T-CONT is added; T-DUR says it does not reach A2's count.
+
+## Amendment A4 (R0556) — LINE mode: pixel 0 at BLTDPT, then the D pointer takes C's value after every pixel (C-BL21 re-decided)
+
+*Text as ratified; the release's copy is `releases/R0556_Spooky_Missing_Pictures/docs/adr_0036_a4.md`. Section numbers A4.n below refer to this amendment. Applied here at R0556's Gate 3 (2026-11-08), headings one level down, with the in-place annotations marked "Amendment A4 (R0556)" at the Status, D4 step 6, A1's D4 step 6, A1's C-BL21 residue and A1.3's alternative (A4.4 item 5). Line citations inside the text (`:NNNN`) are to this file and to the code as they stood when the amendment was ratified. The register row (A4.3) is rewritten at the freeze.*
+
+**Status: RATIFIED by Francesco 2026-11-08, verbatim: *"R0556: R1 a, R2 a, R3 a, R4 a, R5 a, R6 a»"*** (R1 a and R2 a: the rule texts and their §2.3.1 readings as written; R3 a: the dead D stores kept with a comment; R4 a: one patch and one tag; R5 a: Gate 3 on Opus; R6 a: the sitting as proposed). *(Before: DRAFT, Gate 1 revision 2, 2026-11-08.)* It discharges the blind Gate 2's attempt 1 (PASS WITH CONDITIONS; `docs/gate2_blind_review_1.md`, cited **G2 Bn/Cn/Nn**). To be appended to `docs/adr/0036-blitter.md` at R0556's Gate 3, with the in-place annotations listed in A4.4.
+
+- **Release:** R0556 *Spooky Town's missing pictures*, a Reference-correcting release: Manifest 28.5, 31.4; `reference/README.md`, "The procedure"; ADR-0023 Amendment A1.
+- **Model:** Opus 5.5 (a rule 14 deviation); Gate 2 blind on Opus.
+- **Evidence:** `docs/research/r0556_missing_pictures/gate0_findings.md` F1; his pictures are mapped in `docs/research/spooky_town/findings.md` F5.
+- **His words, verbatim:** *"R0556: si, apri"*; on F1, ***"Accetto questa base per cambiare la regola C-BL21"***.
+- **What exactly he accepted [G2 C14].** His words name the base, not a rule text. The rule text below (A4.2) is the session's statement of the rendering F1 tested. It is confirmed at ratification, as a line of its own.
+
+### A4.1 — Why, and what the evidence is (and is not)
+
+**What A1 decided** (R0450, ratified 2026-09-10): "**D4 step 6 (LINE only) — C-BL21:** a vertical step adds ±BLTCMOD to BOTH `blt_pt[2]` and `blt_pt[3]`; **BLTDMOD is not consulted in LINE mode**; the horizontal word steps already move both pointers by 2" (`0036-blitter.md:1140-1142`).
+
+**What A1 named and did not use** (`:1233-1238`): "**D pointer — pixel 0 at BLTDPT, later pixels at C's address.** … Named so the list is complete and C-BL21's trigger is known to be live; … **named, not used as evidence**; the BLTCPT ≠ BLTDPT probe distinguishes it too."
+
+**C-BL21's trigger** (`:1202-1209`): "a hardware pixel dump of a LINE blit with BLTDMOD ≠ BLTCMOD, **or with BLTCPT ≠ BLTDPT at setup** …; a pointer write during a running LINE blit is C-BL6's".
+
+**The program** (F1, measured). *Spooky Town* draws four objects (a dancer, a crystal, a runner, a cathedral) as LINE outlines followed by area fills.
+- The outlines use `ACD`, LF $4A, with SING (ONEDOT) on: the AHRM's fill-outline recipe.
+- For every line the demo writes BLTDPT to one fixed scratch word per scene and BLTCPT to the line's start: 48,750 lines over three scenes, with 1 distinct BLTDPT against up to 8,818 distinct BLTCPT.
+- Under A1 the outlines land around the scratch word and the fills fill nothing, which is what Aminds shows.
+
+**The AHRM is prescriptive and silent on the divergent case:**
+- node0020: "BLTCPT and BLTDPT (both H and L) must be preloaded with the starting address of the line";
+- node0128: "The C and D pointer registers should be initialized to the word containing the first pixel of the line";
+- node0129, the same.
+
+**Hypothesis-grade cross-checks**, pinned:
+- WinUAE `975a167c`: `blitter.cpp:727-733` (the write at `bltdpt`), `:804-847` (only C moves), `:933` and `:1680` (`bltdpt = bltcpt`, unconditional);
+- vAmiga `7ae95310`: `SlowBlitter.cpp:1404`, `:1474` (`bltdpt = bltcpt` at REPEAT); `Blitter.cpp:435-441`.
+
+**What the evidence is, stated exactly [G2 B1].** *Revision 1 called it "the class of R0450 (A1.5) and R0504". That was wrong, and he is told so at ratification.*
+- **There is no original-machine observation.**
+  - A1.5 admits only "the universally observed behaviour of original Commodore system software on the original machine", and "Only original-hardware observation counts; emulator captures are non-admitted and would be circular" (`0036-blitter.md:1301-1311`).
+  - R0504 rested on *State of the Art* having been shown on A500s for three decades (`releases/R0504_Line_D_Write/R0504_Line_D_Write.md:28-31`).
+  - R0556 has neither. Whether his YouTube references are real hardware is unknown (his "2.non lo so"), and the other reference, Amiberry, is an emulator.
+- **The two emulators are one hypothesis, not two:** "their independence is not established; they are one hypothesis, not two" (R0530, `0023-interrupt-backbone.md:458`).
+- **The program as a source (§4.3.1 reliability evaluation).**
+  - *Spooky Town* is a 2020s OCS trackmo: its loading screen reads "one disk trackmo for Amiga 500, OCS 512+512".
+  - The disk used is a modified copy ("una versione fixata", his words; `spooky_town_fixed.adf`) of unknown provenance, with no Pouet or Demozoo listing found (`bpu7_sources.md:207`).
+  - What it contributes is **intent**: a scratch BLTDPT with a moving BLTCPT is meaningful only under a rendering in which later pixels follow C. It does not show what any hardware did.
+  - Its authors may have developed on emulators. That is the circularity A1.5 names, and it is not excluded.
+- **So the base is:** a program's evident intent (unknown provenance, a modified copy) plus one hypothesis in two emulators whose independence is not established, against an AHRM that is silent. This base is weaker than A1.5's and R0504's. **It is the base he accepted, and he reconfirmed it knowing the correct label: *"C-BL21:Confermo;  BPU = 7: Confermo"*** (2026-11-08).
+
+### A4.2 — The decision (the rule text, to be confirmed by him)
+
+**D4-A4.** In LINE mode, at the end of every pixel step, after the step's write (or its suppression) and after C's advance, **the D pointer takes the C pointer's value: `blt_pt[3] := blt_pt[2]`** [G2 C2].
+- **(a) Every pixel** [C2 (a)]. The assignment is unconditional: it is made after pixels whose write ONEDOT suppressed (SING) and after pixels not written because USEC is clear (C-BL23), as in both cross-checks.
+- **(b) Pixel 0** [C2 (c)]: d = LF(a, b, the C word read at BLTCPT), written at BLTDPT as loaded.
+- **(c) Later pixels** are written at the value D took at the end of the previous pixel. That equals C's address at the start of the pixel's step as long as no pointer is written during the blit.
+  - **A pointer write during a running LINE blit stays C-BL6's** (`0036-blitter.md:1206`) [C2 (b)].
+  - A mid-blit BLTCPT write changes where C reads from that pixel on, but D keeps the old value until the end of the pixel.
+  - A mid-blit BLTDPT write sets the address of the next write.
+  - A BLTSIZE restart (C-BL6) starts the new blit from the pointers as they stand: D is C's last value unless BLTDPT is rewritten.
+- **(d) The end value** [C2 (d)]: after the blit, BLTDPT holds C's final value (node0020's pointers "plus increment and modulo"). A following blit that does not reload BLTDPT sees it.
+- **(e) Independent of the octant and of SING** [C2 (e)]: with LINE = 1, BLTCON1 bit 1 is SING, not DESC (`tests/machine/test_blitter.c:488-491`).
+- C steps as A1 states: ±2 on a horizontal word step, ±BLTCMOD on a vertical step. **BLTDMOD is not consulted** (unchanged).
+- **The D increments become dead stores** [G2 C9]. They are `am_chipset.c:7058`, `:7067` and `:7089` (Reference `:7160` and `:7175`). **Decision: they are kept, with a comment naming D4-A4**, in both trees: the smallest correct change (§6.5), and the patch then touches one function's end.
+
+**C-BL21's open residue: whether pixel 0 is written** [G2 C3]. "Dropped" here means the write is suppressed while ONEDOT's state advances as if it had been written. Whether *Spooky Town* tells the two apart is **not shown**: revision 1's "its scratch word absorbs either" is withdrawn. It stays part of the trigger.
+
+### A4.3 — Conventions
+
+- **Where the row lives** [G2 C5]: C-BL21 is defined in A1's text (`0036-blitter.md:1202-1209`) and in the register (`HISTORICAL_BOOT_MILESTONE_STATE.md:247`), not in D10's table (which ends at C-BL25).
+- A1's text is annotated in place: "*[Amendment A4 (R0556): C-BL21 re-decided; see A4.2.]*".
+- The register row is rewritten at the freeze, as follows, closing N2's broken cell on `main`:
+
+| row | text |
+|---|---|
+| C-BL21 *(rewritten, A4, R0556)* | LINE mode: after every pixel D := C (pixel 0 at BLTDPT; later pixels where D was left); C steps as A1; BLTDMOD not consulted; a pointer write during a running LINE blit is C-BL6's. Base: his decision of 2026-11-08 on intent plus one emulator hypothesis, no original-hardware observation (A4.1). Owner: R0556 / A4. **Trigger:** a hardware pixel dump of a LINE blit with BLTCPT ≠ BLTDPT at setup, which also decides whether pixel 0 is written, or with BLTDMOD ≠ BLTCMOD; or an original-hardware capture of *Spooky Town*'s LINE scenes |
+
+### A4.4 — What changes, and the texts amended [G2 C5, C6]
+
+1. **The Reference:** base plus patch (ADR-0023 A1). **One patch file for the whole of R0556**, `reference/corrections/R0556_spooky_pictures.patch`, carrying both amendments (README step 1: "Add one new patch file") [G2 C7 (a)]. The tag is `frozen-reference-r0556`. The sites are `reference/src/machine/am_chipset.c`: the end of `blt_line_pixel`, plus the comments at `:7175-7183`.
+2. **The machine:** `src/machine/am_chipset.c`, the end of `blt_line_pixel`; the comments at `:7073-7083` and the horizontal-step comment are corrected.
+3. **Tests and checks, amended where they live:**
+   - `tests/machine/test_blitter_line_kickstart.c:830-860`, rewritten to assert D4-A4, as R0549 rewrote C-BL1's probe;
+   - **new probes** [G2 C4]:
+     - a steep line with C ≠ D (the existing shape);
+     - a **shallow** line (SUD = 1) with C ≠ D;
+     - a **SING** line with C ≠ D (*Spooky Town*'s mode);
+     - a BLTDPT read-back after the blit (the end value);
+   - `tests/check_blitter_structure.sh` (6): its rationale (`:59-63`, `:262-267`) is updated, and a clause is added: exactly one `blt_pt[3] = blt_pt[2]` in `blt_line_pixel`, after C's advance.
+4. **Mutants:**
+
+| mutant | killed by |
+|---|---|
+| D not reassigned (A1) | the steep, shallow and SING probes |
+| D := C before the pixel's write (pixel 0 at C) | the steep probe |
+| D reassigned only on vertical steps | the shallow probe |
+| D reassigned only when the pixel was written | the SING probe |
+| D := C omitted at the last pixel | the read-back probe |
+
+5. **Ratified texts annotated:**
+   - `0036-blitter.md` A1 (`:1140-1142`, `:1202-1209`, `:1233-1238`): re-decided;
+   - D4 step 6 (`:385`): annotated.
+
+### A4.5 — Acceptance (Gate 4) [G2 C7 (b), C8, C13]
+
+**Host:**
+- **README step 6:** the three titles regenerated with the **patched Reference**, their F lines compared with `golden/`, then the Oracle, machine against the patched Reference. F1 ran only the machine, which does not discharge this.
+- **The workload that exercises the rule:** a host Oracle run on *Spooky Town*, frames and audio, machine against the patched Reference, as `findings.md` S1 did before.
+- **Counters per title** (a Gate 3 instrument): the LINE blits with BLTCPT ≠ BLTDPT at BLTSIZE. Expected 0 on the three titles; F1's count on *Spooky Town*. *Revision 1's "or the F lines would have moved" is withdrawn: a divergent C and D can be invisible* [G2 C8].
+
+**Board:** the sitting shared with ADR-0037 A2 (A2.5).
+
+### A4.6 — Alternatives
+
+- **A1 kept:** the pictures stay missing.
+- **D := C before each pixel (pixel 0 at C):** both cross-checks write pixel 0 at BLTDPT.
+- **Pixel 0 dropped:** not decided by this title; left to the trigger.
+- **A new ADR instead of an amendment** [G2 N4]: not needed. One convention of ADR-0036 is re-decided in place, as A1 and A3 did.
+
+### A4.7 — The §2.3.1 reading, and the cycle-level checks (the ratification line) [G2 B2, C1]
+
+**§2.3.1** lets the Reference change "only to correct a behaviour shown wrong against the Authorized Technical Ground Truth (§4.3.1)". For C-BL21 the Ground Truth is silent: node0020, node0128 and node0129 prescribe C = D and say nothing about a divergence. So the current rendering is not shown wrong by it. The precedents' readings were:
+- R0549 A3.7, "C5 sì";
+- R0551 A1.7, photographs of a real A500.
+
+This is **a third reading, weaker than both: a convention the Ground Truth leaves open is re-decided on a program's intent plus one emulator hypothesis, with no original-machine observation.** It is put to him as the ratification line, with A4.1's corrected label.
+
+**Cycle-level checks (§28.5, §31.4):**
+- **Timing is unchanged by construction.** No slot or claim decision reads `blt_pt[3]`: its only readers are the AREA destination address (`am_chipset.c:6913`) and the LINE write (`:7009`). Which slot each step takes, and when it claims (C-BL1, C-BL24, C-BL25), are untouched. F1 measured 77,058 blit starts, equal with and without.
+- **Determinism:** one assignment at a fixed point of the pixel step. No new state, and the barrier hash's fields are unchanged (`am_machine.c:1318`).
