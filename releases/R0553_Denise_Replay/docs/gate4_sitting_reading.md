@@ -84,18 +84,34 @@ On *State of the Art*, *Capricorn One* and *Workbench 1.3*:
 
 The low windows are t = 30-40, 140-150, 185-195, 225-235 and 300-345: the same windows where K reads `T_P > B`. **His statement matches the capture:** "crepittii e sdisturbi in corrispondeza di ratio diversa da 100". The governor's catch-up after a slow stretch (`ratio` 102-136) is the other half of what he hears.
 
-## What Gate 4 still owes
+## Rows 8-10, the board Oracle (A1.5 item 8)
 
-**The board Oracle on the shipped code (rows 8-10, A1.5 item 8)** has not been run. Its images and tools are ready:
-- `kernel8-r0553-h-*.img` in the delivery directory;
-- `build-r0553-cmp` in `/home/francesco/aminds-build/r0553-gate4/`.
+His words: *"Ok ho completato da 8 a 10."*
 
-R0553 cannot freeze without it. That is the precedent of R0546 (b2) and R0551: the board Oracle was part of their acceptance.
+The captures (2-4 MB each) are not committed; their sha256 is in `captures_h_not_committed.sha256`. They show no `FATAL` and no `WARNING`.
 
-## The decisions this puts to him
+**The reader:** `tools/board_compare_exit.sh`, with `build-r0553-cmp`'s `refexport_new` and `oracle`, built from the images' commit `22ca2498` (its `--version` is the images' identity). The outputs are `r0553_h_<title>.cmp.out`.
 
-1. **Rows 8-10, when he can** (about 15 minutes).
-2. **What comes next for *Spooky Town*.**
+| title | result |
+|---|---|
+| *Capricorn One* | **PASS over 15,355 fields**: 15,355 lines equal, 1 not compared (the cut tail at power-off) |
+| *Workbench 1.3* | **PASS over 15,668 fields** |
+| *Spooky Town* | **PASS over 31,964 fields**, the title R0553 is for |
+
+So the board equals the host, field for field, on the amended Denise. With the host Oracle at epsilon = 0 against the Frozen Reference (Gate 3), the board is exact.
+
+## Gate 4's outcome
+
+**PASS.** A1.5 item 8 is met:
+- the K reading before and after, recorded;
+- the shipped image read, with his statement: the acceptance titles as usual, the tearing gone, no stutter, flashes or lag, as sharp as variant C;
+- the board Oracle PASS on three titles.
+
+**What stays open is not a regression.** *Spooky Town*'s remaining late windows have halved: 22 windows with `ratio < 100`, against 44 before. R-SPEED-SPOOKY stays open with R0555 as its owner, by his words *"Volgio che Spooky Town hirasse la 100% sempre"*. G4-1 goes to R0555's Gate 0.
+
+## The decision this put to him (answered)
+
+**What comes next for *Spooky Town*:** his answer, *"2. Volgio che Spooky Town hirasse la 100% sempre"*, opened R0555.
    - The remaining late windows are Denise's playfield and collision work, not sprites.
    - That is what his Q2 (a) reserved for after this reading: *SIMD Paths*' own objective, NEON in Denise's planar-to-pixel, where the R0553 Gate 0 measured 15-27 % of the replay.
    - It needs a Gate 0 on these windows, with the collision cost measured on the board (G4-1).
