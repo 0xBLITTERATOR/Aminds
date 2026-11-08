@@ -1,6 +1,8 @@
 # R0555 — Spooky Town in real time, always
 
-**Status: Gate 0 DONE (2026-11-08); his scope decision, verbatim: *"R0555: Q1 c; Q2 a."* Gate 1 OPEN** (the Manifest amendment and the ADR for a field-granular Denise).
+**Status: Gate 0 OPEN again (2026-11-08), redirected.** His words, verbatim, after the research sitting refuted the field-granular path (`docs/research/r0555_spooky_rt/gate0_findings.md` F6): *"R0555: sì, Denise più veloce."* The release is now: Denise's elapsed time per line on the board from about 102 k cycles to at most 0.95 B = 91.6 k (Q2 a stands), starting with a board split of where the cycles go: the about 10 k a line outside the K instrument's busy bracket, and `D_1`'s phases. The field-granular Denise is withdrawn: exact, but no measured gain (F6), so no Manifest change is proposed.
+
+**Earlier status:** Gate 0 DONE (2026-11-08); his scope decision, verbatim: *"R0555: Q1 c; Q2 a."* Gate 1 OPEN** (the Manifest amendment and the ADR for a field-granular Denise).
 
 **His decision.** Q1 (c): first a field-granular Denise (this release: Manifest §17.3 and ADR-0066, ADR-0068 and ADR-0080 amended); then a second release for the margin. Q2 (a): the target is 0.95 B in the worst *Spooky Town* window, so the second release is owed (compiler flags, SIMD or the board split's finding). Gate 0's findings: `docs/research/r0555_spooky_rt/gate0_findings.md` (F1: no title in scope reads CLXDAT; F2: modelled worst window 95.4 % of B; F3: what changes). The question: `docs_q_scope_it.md`.
 
