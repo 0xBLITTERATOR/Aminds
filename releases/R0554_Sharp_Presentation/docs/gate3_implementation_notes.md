@@ -17,3 +17,10 @@
 | A4.6 / A4.7, the register (`SIMD_PATHS_MILESTONE_STATE.md`) | R-PA-720P closed as superseded; R-SCALEK-UNSRC, R-PA-1080-LOG and R-PA-INT2 added; R-PROBE-FWREV annotated; the ledger row for R0554 |
 | 3. the full host verify | (RESULT_VERIFY) |
 | 4. the delivery directory | at the freeze: the shipped `config.txt` beside the kernel; the trial variants removed |
+
+## Findings
+
+1. **The first full verify (at `bcf42a4c`) failed at a second copy of B12.** It ended `EXIT 2` after 42 min 26 s, with 32,369 `[PASS]` and one `[FAIL]`. B12 itself passed in the tree. The failure came from R0543's `mutate_default_flip.sh`, which copies a subset of the tree into a scratch directory and runs `check_smp_barrier.sh` on it. R0554's declared directory was not in that subset, so the unmutated copy failed B12: *"R0554's declared config.txt hunk is missing or differs from its pin"*.
+   - R0546 and R0550 had amended the same lists for their own declared directories. This was amended where it lives in the same way: R0554's declared directory is added to the copy lists of `mutate_default_flip.sh` (R0543, in `verify`) and of `mutate_smp_bar.sh` (R0536, which also runs B12 on its copy, outside `verify`).
+   - R0535's `mutate_smp.sh` and R0539's `mutate_flip.sh` copy the declared directories but do not run `check_smp_barrier.sh`, so they are not edited.
+   - The R0543 runner then gave *"76 mutant(s): 76 killed, 0 survived"*.
