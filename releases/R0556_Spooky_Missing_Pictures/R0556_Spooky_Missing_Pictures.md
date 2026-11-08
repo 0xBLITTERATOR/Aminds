@@ -1,6 +1,6 @@
 # R0556 — Spooky Town's missing pictures
 
-**Status: Gate 0 OPEN (2026-11-08), research.** Family B's cause found (`docs/research/r0556_missing_pictures/gate0_findings.md` F1: LINE blits with BLTCPT ≠ BLTDPT under C-BL21). His decision, verbatim: *"Accetto questa base per cambiare la regola C-BL21"*. Both families now have his decision on the evidence. **Gate 0 DONE; Gate 1 revision 1 WRITTEN (2026-11-08):** `docs/adr_0036_a4.md` (C-BL21) and `docs/adr_0037_a2_0026_a2.md` (CC-14, C-DN3); family A prototyped (`gate0_findings.md` F3). Gate 2 (blind, Opus) next. His words, verbatim: *"R0556: si, apri"*. Branch `r0556-gate0` from `main` at `5f309614`.
+**Status: Gate 1 revision 2 WRITTEN (2026-11-08), after Gate 2 attempt 1 PASS WITH CONDITIONS** (`docs/gate2_blind_review_1.md`: B1 the evidence-class label, B2 the §2.3.1 reading; C1-C14). Gate 0 DONE: family B's cause found (`docs/research/r0556_missing_pictures/gate0_findings.md` F1), family A prototyped (F3). His decisions, verbatim: *"Accetto questa base per cambiare la regola C-BL21"* and *"1.si"*. **B1 is disclosed to him before ratification:** revision 1 mislabelled C-BL21's evidence as R0450/R0504's class; it has no original-hardware observation. The drafts: `docs/adr_0036_a4.md`, `docs/adr_0037_a2_0026_a2.md`. Next: the Italian question page and his ratification.
 
 **Milestone.** *SIMD Paths* (`SIMD_PATHS_MILESTONE_STATE.md`). It runs beside R0555 (Gate 1, revision 2 pending): R0555 changes the cores schedule (`am_bus.c`, `am_machine.c`, `am_memory.c`, the board's presentation); this release changes the Frozen Reference and the machine's chipset and Denise. The two meet at integration only (`CONCURRENT_RELEASE_PROTOCOL.md`, dependency gating; the later of the two to freeze rebases).
 
@@ -37,7 +37,7 @@ His answers, verbatim, 2026-11-08: *"1.si, 2.non lo so, 3.niente è stato un err
   - picture 1, the dancer (t ≈ 283-296): orange blocks with black lines;
   - picture 8, the crystal over the skull wall (t ≈ 136-150): holed pillars, no crystal;
   - picture 2, the white runner (t ≈ 252-264): absent;
-  - picture 7, the cathedral: not yet located.
+  - picture 7, the cathedral: located at Gate 0, t ≈ 121–127 (F1).
 - **The cause is not known.** Gate 0 must find it:
   - which blits draw these objects (the demo's BLTCON0/1, fill and line modes, the D-only and no-C cases, the sizes) and what the machine does differently from the AHRM;
   - R-BL-IDLE's held rule 2 (fill mode with D and without C) is one candidate, untested;
@@ -53,9 +53,14 @@ His answers, verbatim, 2026-11-08: *"1.si, 2.non lo so, 3.niente è stato un err
 
 | Gate | state |
 |---|---|
-| 0 | OPEN 2026-11-08: family A's rule and sweep; family B's cause |
-| 1 | the ADR(s): the Reference correction (ADR-0023 A1's base-plus-patch), CC-14 and C-DN3 amended for A; B's by its cause |
+| 0 | DONE 2026-11-08: F1 (family B's cause), F3 (family A's prototype) |
+| 1 | revision 2 written (after Gate 2 attempt 1): the ADR(s): the Reference correction (ADR-0023 A1's base-plus-patch), CC-14 and C-DN3 amended for A; B's by its cause |
 | 2 | blind, Opus |
 | 3 | the patch, the machine, the tests |
 | 4 | host: the acceptance set at epsilon = 0 (goldens unchanged unless a title uses BPU = 7 or the B mechanism, which would be a finding); the board: his eye on the scenes |
 | 5 | freeze, the Reference's new tag |
+
+
+## Coupling with R0555
+
+R0556 changes *Spooky Town*'s Denise work: six-plane HAM in the three stretches, and drawn and filled objects in the four LINE scenes. R0555's *Spooky Town* readings (K and F) are therefore re-taken on the integrated tree (G2 C12).
