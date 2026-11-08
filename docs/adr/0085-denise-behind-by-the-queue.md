@@ -1,6 +1,6 @@
 # ADR-0085 - Denise behind by the queue: collision bits at the read, no field-end wait, the drain behind Denise
 
-- **Status:** **PROPOSED, Gate 1 revision 2 (2026-11-08). Not ratified.** It is ratified only with Manifest v2.2 revision 2 (`Aminds_Development_Manifest_v2.2.md`, `docs/manifest_v2_2_covering_note.md`). Nothing in `src/` changes before both are ratified.
+- **Status:** **PROPOSED, Gate 1 revision 3 (2026-11-08). Not ratified.** It is ratified only with Manifest v2.2 revision 3 (`Aminds_Development_Manifest_v2.2.md`, `docs/manifest_v2_2_covering_note.md`). Nothing in `src/` changes before both are ratified.
 - **Date:** 2026-11-08.
 - **Release:** R0555 *Spooky Town in real time, always* (*SIMD Paths*, `SIMD_PATHS_MILESTONE_STATE.md`). Branch `r0555-gate0`.
 - **Model in force:** Opus 5.5 (`claude-opus-5-5`), a rule 14 deviation from the Sonnet default. Gate 0 found new architecture, so Gate 2 runs blind on Opus (`gate-architecture-review`) and Gate 3 on Opus (`gate-new-mechanism-implementation`).
@@ -11,6 +11,8 @@
   - *"ok la accetto come differnza dichiarata"* (F13, *Capricorn One*'s residual);
   - *"R0555, B1: (b)"* (the read's bound, after Gate 2 attempt 1).
 - **Evidence** (paths relative to `docs/research/r0555_spooky_rt/` unless stated): `gate0_findings.md` (**F1-F13**); the scratch prototype `evidence/nowrap_prototype.patch`; the host Oracle outputs `evidence/nowrap_oracle_{three,spooky}.out`; the board captures `evidence/sitting_2026-11-08{,b,c,d}/`; **Gate 2 attempt 1**, `releases/R0555_Spooky_Real_Time/docs/gate2_review_attempt1.md` (cited **G2-1 Bn/Cn/Nn**).
+- **Gate 2 attempt 2**, `releases/R0555_Spooky_Real_Time/docs/gate2_review_attempt2.md` (cited **G2-2 B-n/C-n/N-n**): FAIL on one citation; the design held.
+- **The prototype is not this design [G2-2 N-1].** F8-F13 measured revision 1's mechanism: the v2.1 bound recorded at the boundary, a hold not cleared at reset or attach, and no inline rule. Revisions 2-3's D2 bound and D4.4 (i′), D4.5-D4.7 are unprototyped. Gates 3-4 re-run, on the real implementation, the Oracle (four titles, `/KBRST`), T-PFULL and the board's F and K images. The board's gain (F11) rests on the waits' removal, which every revision keeps.
 - **Amends and annotates:** the table at the end.
 
 ## What revision 2 changes (from G2-1)
@@ -24,6 +26,22 @@
 | B5: the full-queue wait called "a barrier" | removed from the Manifest; his 2026-10-11 decision followed |
 | B6: four citations | corrected (D4.5, D6.1, D7.1; the Manifest's "or reset") |
 | C1-C13, N1-N6 | addressed where marked `[G2-1 Cn]` |
+
+## What revision 3 changes (from G2-2)
+
+| G2-2 | revision 3 |
+|---|---|
+| B-1: "no title in scope reads `CLXDAT`" | "no title of the acceptance set, nor *Spooky Town*" (R0516; F1); the cost for titles that read it stated (D2.4); R-CLX-WAIT's trigger |
+| C-1: Manifest contradictions | Manifest v2.2 revision 3: §15.6, the observe rule's (e), positions, at the barrier, §17.5, Appendix A, the record queue defined |
+| C-2: ADR-0072 D1's single writer and no rewind | kept: free-running mark counters, no reset at switches; the hold as an epoch pair; `pulled` written only by `am_bus_deliver_rows`; `del_close` dropped (D4.1-D4.5) |
+| C-3: P → S delivery named but not made | the cores drain is active on a started cores machine in P and S fields alike; no delivery at the switch (D4.2) |
+| C-4: P1 false after S → P | `pub = den_serial − 1` release-stored at S → P (D4.2; Amends row 13) |
+| C-5: ADR-0067 D3 (ii) | Amends row 22 |
+| C-6: R-EXP-INLINE understated | restated, with its exception in D1.2 and the measured peaks (D4.7) |
+| C-7: D10.2's E lines, A-T, END, the excess | restated (D10.1-D10.2) |
+| C-8: `fqw` on the host | informational on the host; the board's reading is the rule (D10.3) |
+| C-9: the latency bound | stated (D1.3 (c), D4.9) |
+| N-1-N-12 | addressed in place, marked `[G2-2 N-n]` |
 
 ## Context
 
@@ -49,14 +67,15 @@
 
 ### D1 - The contract, and what stays exact
 
-1. This ADR implements Manifest v2.2 revision 2. If v2.2 is not ratified, it is void.
+1. This ADR implements Manifest v2.2 revision 3. If v2.2 is not ratified, it is void.
 2. **Exact:**
    - every frame and every audio sample against the Frozen Reference on the acceptance set (ε = 0);
-   - every sink-observable output and every `CLXDAT` read between the serial, deferred and cores schedules.
+   - every `CLXDAT` read between the serial, deferred and cores schedules;
+   - every sink-observable output between the serial and cores schedules, **except** in R-EXP-INLINE's construct (D4.7), which no title reaches. The deferred schedule is test-only and cannot be logged (ADR-0072 D3); its in-read delivery is D2.8's [G2-2 C-6, N-4].
 3. **Changed, deterministically:**
    - **(a) the `CLXDAT` value in one case:** a read inside a step that has crossed a line's end returns that line's predecessor's collisions earlier than under v2.1 (D2.4);
    - **(b) the barrier hash**, which publishes the merge where it runs (D2.5);
-   - **(c) the step at which a sink receives a callback:** later, in the same order (D4);
+   - **(c) the step at which a sink receives a callback:** later, in the same order. An item reaches its sink at the first driver read after Denise has replayed the line that closed its step, so at most P = 256 records plus one held field end behind the bus process (D4.9) [G2-2 C-9];
    - **(d) the length of a cores run's barrier and output streams** past the serial run's end (D10).
 4. **A loss of coverage, declared [G2-1 C8].** Under v2.1 every boundary's first barrier hashed the post-filter collision mask, so the schedules' collision computations were compared on every line. Under D2 they are compared only where a program reads `CLXDAT`, and no title of the acceptance set does. T-CLXSEQ (D11) replaces the comparison with a guest that reads `CLXDAT` on every line.
 
@@ -82,18 +101,24 @@
 4. **What changes for a program (declared; his decision "(b)").** Under v2.1 a read in open line L returned the lines ≤ U, U being the last boundary's S+k−2. Under D2 it returns the lines ≤ L−2.
    - When the last boundary closed line L−1 (the read is in the step after the one that crossed into line L, the common case), U = L−2, and the two are equal.
    - When the current step has itself crossed one or more line ends before the read, U < L−2, and D2 returns lines U+1..L−2 earlier.
-   - **Manifest v2.2 §17.6:** late by up to one line, against v2.1's "one line and a step". No title in scope reads `CLXDAT` (R0516's counts; F1), so the Oracle cannot see it. T-CLX asserts the predicted set of differing reads against a v2.1 build.
+   - **Manifest v2.2 §17.6:** the window ends at line N+1's last clock, not at the first step boundary after it. **No title of the acceptance set, nor *Spooky Town*, reads `CLXDAT`** (R0516's counts; F1) [G2-2 B-1], so the Oracle cannot see it. T-CLX asserts the predicted set of differing reads against a v2.1 build, cascade included (a read that returns bits early clears them, so the next read differs too) [G2-2 N-6].
+   - **The cost for a title that reads `CLXDAT`** [G2-2 B-1]: each read waits until Denise has replayed line L−2. That is up to her lag behind the bus process, at most P records and 44 lines measured on *Spooky Town* (F11), so roughly one v2.1 drain a read. Its board cost is unmeasured (R-CLX-WAIT).
    - E1's partial clear is exact because bits enter `clxdat` only inside the read, before the value is returned.
 5. **The published state.** `clxdat` and `clx_merged` are hashed at the line barrier as today (`am_machine.c:1275-1279`); `clx_merged` accumulates the syncs since the last first barrier, which hashes and clears it.
    - The per-line hash of a v2.2 machine differs from a v2.1 machine's, and is equal across the v2.2 schedules and runs (D2.3).
    - **`am_bus_t` gains no member** [G2-1 C1, N1]: the bound is computed at the read. The machine's sizes (OFF 1,486,032; ON 5,060,736) are unchanged, and Gate 3 measures them against the pins (`main.c:242`, `mmu.h`, `test_disk_drive.c`).
-6. **A stall at the read [G2-1 C2].** If the wait expires (Delta, ADR-0080 D10), the stall record is set (`wait=merge site=read`). The sync raises the machine's capacity flag (`chipset->den_record_overflow = 1`, the R-DN1 pattern) and does not merge. The step then returns `AM_ERROR_WORKER_STALLED` (ADR-0080 D10.4, before the capacity status) and the driver halts with the named `FATAL`. The value the 68000 read in the failing step is never observed by a continuing run.
+6. **A stall at the read [G2-1 C2; G2-2 N-2].** If the wait expires (Delta) or the lock's does (Delta_lock, ADR-0080 D10), the stall record is set: `wait=merge` or `wait=lock`. Under D2 `merge` arises only at a read, so the name identifies the site. `site=` keeps its caller-derived meaning (the step). `am_cores_stall_t` gains no field, and the grammar is unchanged but for `wrap`'s retirement. The sync raises the machine's capacity flag (`chipset->den_record_overflow = 1`, the R-DN1 pattern) and does not merge. The step then returns `AM_ERROR_WORKER_STALLED` (ADR-0080 D10.4, before the capacity status) and the driver halts with the named `FATAL`. The value the 68000 read in the failing step is never observed by a continuing run.
 7. **Unchanged:**
    - Denise's accumulators, their keys, their lock and its three writers (ADR-0066 D4, ADR-0080 D5);
    - the reset-only record's processing;
    - the read-clear.
 
    The bus's call is the merge's one call site.
+8. **Entry paths [G2-2 N-4, N-5].**
+   - The sync runs on every path that reaches the `CLXDAT` read effect, the prefetch path (`am_memory_prefetch_read16`, `am_memory.c:1297-1316`) included.
+   - It is a no-op when `memory->bus == NULL` (`am_memory.c:862`): no Denise process is attached.
+   - On the deferred (test) schedule, `am_bus_den_wait` replays records inside the read and its delivery calls the sinks there (`am_bus.c:1405-1410`), with `on_frame`'s guard taken from the timing at the read. That is an in-clock delivery of R-PA5's class, on a schedule that cannot be logged. It is declared, not changed.
+9. **Members kept [G2-2 N-3].** `wrap_pending`, `wrap_serial` and `step_close_*` (`am_bus.h:659-661`, `:698-699`) stay as members, unused by the cores schedule, so no size changes. Their removal is a later release's.
 
 ### D3 - No field-end wait
 
@@ -106,15 +131,16 @@
 1. **Where the state lives.** `am_present_log_t` (ADR-0072 D1, caller-owned) gains the following, so `am_machine_t`'s size is unchanged (D2.5):
    - a ring of `AM_PRES_MARKS` = **2,048** marks `{uint64_t close; uint32_t smp; uint32_t pad;}` (16 bytes; 32 KB) [G2-1 C1], with `mk_w` (the producer's) and `mk_r` (the drain's);
    - `mk_last` and `mk_so` (the producer's);
-   - `del_close` (the drain's) and `pulled` (`am_bus_deliver_rows`'s, on cores);
-   - `hold` (the drain sets it; the machine's entry points clear it, D4.5);
-   - `in_adv` (the machine's).
+   - `pulled` (`am_bus_deliver_rows`'s alone; monotone, because `replayed_serial` is);
+   - `hold_at` (the drain's alone) and `entry_epoch` (one bus function's alone, `bus_pres_entry`, called by the five entry points, D4.5);
+   - `in_adv` (`am_machine_line_advance`'s alone).
 
-   R17's writer list gains each word by object and function.
-2. **When the cores drain is active [G2-1 C9].** Exactly when `bus->cores != NULL`, `cores->started` and `bus->den_cores` (a P field).
-   - In an S field of a K image (`den_cores = 0`), and on a cores machine not started, the push is skipped and the drain is today's.
-   - At `am_bus_cores_start` and at every S → P switch the state is reset: `mk_r = mk_w = 0`, `mk_last = del_close = pulled = den_serial − 1`, `mk_so = 0`, `hold = 0`. Every closed record is then replayed and delivered: cores start checks it, and the S field replays inline.
-   - At a P → S switch the `drain-switch` delivers every group (D4.6 (e)).
+   **ADR-0072 D1's rule is kept [G2-2 C-2]:** every word has one writer, and no counter rewinds (`mk_r`, `mk_w` and `entry_epoch` are free-running). R17's writer list gains each word by object and function. The board's `g_pres_log` grows by about 32 KB of BSS; Gate 3 checks the memory map [G2-2 N-11].
+2. **When the cores drain is active [G2-1 C9; G2-2 C-2, C-3, C-4].** Exactly when `bus->cores != NULL` and `cores->started`, **in P and S fields alike**.
+   - In an S field of a K image, core 0 replays inline, so every group is deliverable at once and the same rule delivers it. No state is reset at a switch, and the P → S switch delivers nothing: its `drain-switch` waits for the worker to be idle and pulls rows, as ratified.
+   - **At the S → P switch** core 0 release-stores `pub = den_serial − 1`, equal to `replayed_serial`, so the worker stays idle (`b.hi`, ADR-0081 D2.3) and P1 holds for a read before the first close of the P interval (amending ADR-0080 D8.4 site 2, Amends row 13). T-CLX has a case in a SWITCH+CHECK build.
+   - **At `am_bus_cores_start`** the ring is empty (`mk_r == mk_w`, as the log's attach left it) and every closed record is replayed and delivered, which cores start checks.
+   - **On a cores machine that is not started**, or after `am_machine_cores_stop`, the drain is today's. **`am_machine_cores_stop` with marks pending** [G2-2 N-7] is a teardown (ADR-0080 D8.4 site 9: "rows still in the ring are not delivered"): pending marks are disregarded, and a detach after the stop delivers the log's contents in log order. No driver reads a partition after a stop.
 3. **The push, at the end of every successful step while the drain is active**, immediately before `am_bus_present` (ADR-0072 D3 (a)), with `close = den_serial − 1` and `smp = smp_w`:
    - if the ring is empty and `close == mk_last`, nothing is pushed (D4.4 (iii));
    - else if the ring is non-empty, `close == mk_last` and `mk_so`, the last mark's `smp` is set (coalesced);
@@ -122,7 +148,7 @@
 
    A push into a full ring raises the capacity flag and appends nothing. **It never calls the drain**, so the caller set of ADR-0072 R16 (b) is unchanged.
 4. **The step-end drain** (`am_bus_present` from `am_machine_step`; also the reset's, D4.6 (b)) while the drain is active. All sample comparisons use wrap-safe free-running arithmetic, `(int32_t)(smp − smp_r) > 0` [G2-1 C9].
-   - **(i)** If `hold`, return.
+   - **(i)** If held (`hold_at == entry_epoch`, D4.5), return.
    - **(i′) Before `draining` is set:** one call of `am_bus_deliver_rows`.
      - On cores, that function first records `log->pulled = acquire(replayed_serial)`, loaded before its first peek. Denise makes a row visible before she stores `replayed_serial` (ADR-0080 mutant 13's order), so every row with serial ≤ `pulled` is then in the log.
      - **The delivery bound** is `bound = max(pulled, the newest log row's serial)`. A row of serial s in the log means Denise has replayed every record ≤ s, in order, and every row of those records is in the log (the ring is FIFO).
@@ -131,22 +157,23 @@
      - if `close > bound`, stop: every group with `close ≤ bound` has all its rows in the log;
      - deliver the samples up to `smp`;
      - deliver the log rows with `serial ≤ close`, each `on_frame` right after its marker's `on_line` (ADR-0072 D3's order);
-     - advance `mk_r` and set `del_close = close`;
-     - if the group delivered a field end, set `hold` and return.
+     - advance `mk_r`;
+     - if the group delivered a field end, set `hold_at = entry_epoch` and return.
    - **(iii)** No mark pending: deliver every logged sample, and no row.
 5. **The hold: one step-group with a field end per driver read.**
    - **Why.** On the serial schedule a field end is delivered by the step that wraps, the last step of its line advance. The exporter's F line closes after it over the rows and samples delivered by then: "Every sample delivered during the step that contains the field wrap belongs to the closing field" (ADR-0067, quoted at ADR-0072 D3). Without the hold, a catching-up drain moved 4 samples a field across fields on the host (F8).
-   - **Cleared** at the entry of `am_machine_step` when `in_adv` is 0 (the board reads after every step), at the entry of `am_machine_line_advance` (the exporter reads after every advance), and at the entry of `am_machine_reset` and of every sink attach and detach.
+   - **Released** when `entry_epoch` advances. `bus_pres_entry` increments it at the entry of `am_machine_step` when `in_adv` is 0 (the board reads after every step), at the entry of `am_machine_line_advance` (the exporter reads after every advance), and at the entry of `am_machine_reset` and of every sink attach and detach. `entry_epoch` starts at 1 and `hold_at` at 0, so nothing is held at first [G2-2 C-2].
    - **The unit is the step-group.** A step that wraps twice delivers both markers in its group, as one serial drain delivers every row of its step in log order (ADR-0072 D3) [G2-1 B6].
 6. **The callers, one by one** [G2-1 B3]:
 
 | | caller | waits first | delivers | hold |
 |---|---|---|---|---|
 | (a) | the step's end (ADR-0072 D3 (a)) | nothing | D4.4 | applies |
-| (b) | the machine reset's end (D3 (b)), after `drain-reset` (ADR-0080 D8.4 site 3: every closed record replayed) | `drain-reset` (unchanged) | D4.4 | applies; cleared at reset entry. A field end delivered here is read by the driver after the call (D6.2) |
+| (b) | the machine reset's end (D3 (b)), after `drain-reset` (ADR-0080 D8.4 site 3: every closed record replayed) | `drain-reset` (unchanged) | D4.4 | applies; released at reset entry. A field end delivered here is read by the driver after the call (D6.2) |
 | (c) | display attach and detach, **audio attach and detach** (D3 (c); `bus_audio_change`, `am_bus.c:936-948`) | `drain-sink`: every closed record replayed (ADR-0080 D8.4 site 5, **extended to the audio sink's change**) | **every group**, ignoring `hold` (every close is replayed, so (ii) cannot stop), to the outgoing sink | ignored, so ADR-0067 D3 (iii)'s "the current sink first" holds for audio too |
 | (d) | the producer when a ring is full (`bus_pres_make_room`, E-PRES-FULL, D3 (d)) | **nothing** | D4.7 | ignored, never set |
-| (e) | P → S switch (K images) | `drain-switch` (unchanged) | every group | ignored |
+
+   *(Revision 2's row (e), a delivery at the P → S switch, is withdrawn [G2-2 C-3]: the switch makes no `am_bus_present` call, and none is added. D4.2 keeps the rule active in S fields.)*
 
 7. **The inline drain (d): no wait, no `deliver_rows`, and it always frees room** [G2-1 B2, B4].
    - **What it does:** with `bound` computed as in D4.4 (i′) from the log as it stands (no reload of `replayed_serial`, no pull), it delivers in order every pending group with `close ≤ bound`. Then, for the oldest remaining group (`close > bound`), or the unmarked current step if none remains, it delivers that group's samples up to its `smp` (`smp_w` for the current step), then every row in the log. It does not call `am_bus_deliver_rows` (the outer call holds a peeked row, `am_bus.c:1566-1576`), and it does not set `hold`.
@@ -154,14 +181,18 @@
    - **Why rows always make room.** Every row in a full row ring belongs to that group, and is delivered after the group's samples, which precede them in the serial order. N6: ADR-0080 D4.6's ring bound therefore holds; the log never stays full.
    - **Why samples always make room.** The output stage produces one stereo sample every 64 colour clocks: 227 / 64, so at most 4 a line. Unreplayed closes lie within the last 256 closed lines (the full-queue wait). So the samples behind the oldest undeliverable point number at most 4 × (256 + 1) = 1,028, below the ring's 4,096. A full sample ring always holds deliverable samples.
    - So the capacity flag in `bus_pres_make_room` stays unreachable through the machine API, as ADR-0072 D5 states. **No wait on another core is added** (ADR-0072 Q4 and ADR-0079 D2.5 hold; ADR-0083's annotation "not a wait on another core" stays true).
-   - **Its partition (declared, R-EXP-INLINE).** Inside a step the inline drain delivers through field ends, as the serial inline drain does (ADR-0072 D5's "output-identical"). The board reads after every step, so nothing changes there. The exporter reads after an advance: its F lines can differ from the serial run only if, within one advance, a field-end group had been delivered and a later step then filled a ring. A legal program can do this only with a step of hundreds of lines; no title does. If it happens, the Oracle's F-line comparison fails visibly; it is never silent.
+   - **Its partition (declared, R-EXP-INLINE) [G2-2 C-6].** Inside a step the inline drain delivers through field ends and past a held group. Each sink still receives its own stream in the serial order, but the exporter's field partition, and cross-sink order, can then differ from the serial run's.
+     - **When:** the rows pulled within one driver read reach `AM_PRES_ROWS` = 512. Under cores, Denise's lag takes up to P of them, so a step (or an advance) of about 512 − P = 256 lines suffices, against 512 on serial (ADR-0080 A-T's "256 under cores", `0080:289`).
+     - **The result is timing-dependent:** whether it fires, and which rows the F line then holds, depends on Denise's progress. The cores exporter's F lines can then vary from run to run, so the construct is **an exception to D1.2**, not "visible in one run".
+     - **No title reaches it.** *Spooky Town*'s peak on the board under path (a) is 91 log rows (the largest `pres_peak` of the run, 91/372, `evidence/sitting_2026-11-08d/r0555_fnowrap3_spooky.log`); the acceptance set's serial peak is 229 rows (ADR-0072 D5). The longest step of that run is 2,778 colour clocks (the largest `max_step_cck`), about 12 lines, far below 256.
+     - **T-PFULL** compares the per-sink streams, not the partitions.
 8. **The mark ring's capacity, re-derived over groups** [G2-1 C9]. P = 256.
    - A row-mark is pending only (i) while its close is unreplayed, or (ii) while it is replayed but stands behind a held field-end group.
    - (i): distinct closes within the last P closed lines, so at most P.
    - (ii): the hold lasts until the driver's next entry. The groups behind it were pushed while the held group's close was unreplayed or within one step after, so their closes are distinct, within at most P + 1 lines: at most P + 1.
    - At most one samples-only mark stands between two row-marks (coalescing), plus one at the end.
    - So pending marks ≤ 2 × (2P + 1) + 1 = 4P + 3 = 1,027 ≤ 2,048: `_Static_assert(AM_PRES_MARKS >= 4u * AM_DEN_POOL + 3u)`. The inline drain pushes no mark. T-MARKS drives the worst case.
-9. **What a sink observes.** The serial schedule's sequence of `on_sample`, `on_line` and `on_frame`, in the same total order, with the same field partition at every driver read (R-EXP-INLINE aside). Only the step at which each arrives changes.
+9. **What a sink observes.** Each sink receives the serial schedule's stream, in its order. Cross-sink order and the field partition at every driver read are the serial schedule's except in R-EXP-INLINE's construct. Only the step at which each item arrives changes: at the first driver read after Denise has replayed the line that closed the item's step. Denise is at most P records behind (the full-queue wait), and one held field end can defer a group by one driver read. So the delay is at most P lines of Denise's work plus one driver read [G2-2 C-9].
 
 ### D5 - (withdrawn in revision 2)
 
@@ -215,21 +246,22 @@ Revision 1's `pres-full` wait is withdrawn; D4.7 replaces it.
 
 ### D10 - The epsilon = 0 obligations and the Oracle rules (ADR-0080 D11 (5), D14, restated) [G2-1 B3, C12]
 
-1. **Barriers.**
-   - The cores run's barrier stream is **at least as long** as the serial run's, and longer by at most **P + 313 + 1** lines (core 0 runs ahead by the queue, plus the last field that Denise delivers, plus one step's line; F8 measured 151).
+1. **Barriers** [G2-2 C-7 (d)].
+   - The cores run's barrier stream is **at least as long** as the serial run's.
+   - **The excess is bounded as follows.** The serial exporter stops after reading its last F line. The cores exporter stops after reading the same F line, which arrives when Denise has replayed the wrap record. By then core 0 is at most P records ahead of her (the full-queue wait), plus the advance in progress, which ends at the next line close, plus that advance's last step's lines. So the excess is at most **P + 1 lines plus the longest step's lines** (F8 measured 151).
    - Every barrier hash is equal on the serial run's length.
-   - Two cores runs are equal on the common length.
-2. **Frames and audio.**
-   - Every `F` line is equal to the golden, line by line.
-   - The `E` lines are equal as a stream.
-   - The `S` lines are equal. The `END` line is equal except its barrier and write counts (item 1).
+   - Two cores runs are equal on their common length.
+2. **Frames and audio** [G2-2 C-7].
+   - Every `F` line is equal to the golden, line by line (R-EXP-INLINE aside, D1.2).
+   - **The `E` lines:** the serial run's stream is a **prefix** of the cores run's. The cores exporter keeps advancing past the serial run's stop with `ev_field` ahead of the presented count by the lag (`refexport.c:465-467`, `:557-561`), so it applies and prints the events of the excess lines [C-7 (a)].
+   - The `S` lines and the `END` line are equal. The separate `barriers … writes …` line (`refexport.c:592`) follows item 1 [C-7 (c)].
    - **The rows file and the raw audio:** the serial run's are a prefix of the cores run's. The excess is at most the rows and samples of item 1's excess lines, delivered by the final detach's `drain-sink` (D4.6 (c)).
-   - A-T is restated: every sink callback is compared in total order on the serial run's prefix; the step index is not compared.
+   - **A-T is restated with ADR-0080 A-T's own limit** [C-7 (b)]. Each sink's callbacks are compared in order on the serial run's prefix. Cross-sink order is exact only where no inline drain fires, and the step index is not compared.
 3. **The counters:**
-   - `fqw` = 0 in the Oracle runs with the delay generator off. `oracle_cores.sh` prints each run's delay mode, and Gate 3 names the runs;
+   - **`fqw` on the host is informational** [G2-2 C-8]. Under D4 Denise's lag on the host is bounded only by the host's scheduling: a descheduled worker thread lets the queue fill with exact output (§17.5). `oracle_cores.sh` prints `fqw` and each run's delay mode and asserts nothing on `fqw`. **The rule is the board's:** `fqw` = 0 on the acceptance set's and *Spooky Town*'s K and F captures at Gate 4 (F11 read 0 over the whole run);
    - with injected delays (ADR-0080 D10.6 (c)), `fqw > 0` is the designed backpressure;
    - `ww` = 0 always;
-   - `mw` = 0 on the acceptance set, and > 0 in T-CLX and T-CLXSEQ.
+   - `mw` = 0 on the acceptance set. T-CLX and T-CLXSEQ count the merge wait's **entries** (`wait_n[MERGE]`), which every read makes even when it returns at once, rather than `mw`'s spun waits [G2-2 N-6].
 4. **The board's forced-wait pair** (ADR-0080 D14; ADR-0081 A-Q3 (c): valid only if `fqw > 0` and `wws > 0`). `wws` is 0 by construction, so the rule can never be met. **Q2 for Francesco** [G2-1 C7]. **No board sitting exercises `merge` at the read or `drain-sink` on audio**; the host's pthread proof does (item 5).
 5. **Liveness.** The pthread proof (ADR-0080 D11 Part 1 (6)) is re-run with its recipes (585 and 1,170 lines), plus T-CLX, T-CLXSEQ, T-PFULL and T-HOLD under the delay generator, with P1 and P2 at every wait entry.
 
@@ -248,12 +280,21 @@ Revision 1's `pres-full` wait is withdrawn; D4.7 replaces it.
 - **T-PUB** (board, structural): `ks_boundary`'s call under `g_fc_active`; `fb_clean_lines_nohook` is the publication's clean.
 - **The Oracle scripts**, restated by D10, on the three titles and *Spooky Town*.
 
+**Frozen tests and checks amended in place** (they belong where they live) [G2-2 N-8]:
+- R0541: `test_cores_merge.c`, `test_cores_fa.c`, `oracle_cores.sh` rule (6), `test_cores_stall.c`, `test_cores_live.c`, `mutate_cores.sh`;
+- R0542: `test_k_instrument.c`;
+- `check_cores_structure.sh` CS6 (the wait callers: the read's `merge`, audio `drain-sink`);
+- `check_cores_log_grammar.sh` (`wrap` retired);
+- `check_denise_process_structure.sh` (14) (the merge's site in `am_bus.c`);
+- `check_component_observation.sh` R16 and R17;
+- `tools/research/run_guest_hash.c` (it folds `clxdat`, so its values change; a research tool, noted).
+
 **Mutants** (a survivor is a Gate 3 defect):
 
 | # | mutant | killed by |
 |---|---|---|
 | M1 | the hold removed | T-HOLD (4 samples), F lines |
-| M2 | the hold not cleared at reset entry | T-HOLD (`/KBRST`) |
+| M2 | `entry_epoch` not advanced at reset entry | T-HOLD (`/KBRST`) |
 | M3 | the hold per field end instead of per step-group | T-HOLD (two-wrap step) |
 | M4 | samples-only marks not coalesced | T-MARKS |
 | M5 | the push after `am_bus_present` | T-HOLD, the audio partition |
@@ -270,6 +311,8 @@ Revision 1's `pres-full` wait is withdrawn; D4.7 replaces it.
 | M16 | `rx_read_field` removed | T-HOLD (`/KBRST`) |
 | M17 | the `ks_boundary` publication removed | T-PUB; Gate 4's `cdrop` |
 | M18 | the sample comparison not wrap-safe | a unit test across 2^32 |
+| M19 | no `pub` store at S → P | T-CLX's SWITCH+CHECK case (P1 aborts) |
+| M20 | the cores drain inactive in S fields (today's drain with marks pending) | T-HOLD in a K-like SWITCH run (order across groups) |
 
 ADR-0080's mutants 9 and 23 (the wrap wait) are retired, and 17-18 are re-targeted (M7, M8).
 
@@ -284,11 +327,12 @@ The bus process; Denise's arithmetic and rows; the record and its mark; the pool
 3. **Path (b), a field-granular Denise** (F2): refuted by F6.
 4. **A `pres-full` wait at a full log** (revision 1): contradicted four ratified texts (G2-1 B4), and is unnecessary (D4.7).
 5. **A function pointer for the read's sync** (the prototype): breaks byte-comparability (F4).
+6. **The merge wait kept, the field-end wait removed** [G2-2 N-12]: F7's line profile, scaled to the board, puts the per-line merge wait's cost in the waiting itself. With it kept, Denise could never be more than about two lines behind, and the stretches F7 read would stay above the bound. Not prototyped; F7's simulation is the reason.
 
 ## Consequences
 
 - *Spooky Town* runs at 100 % on the board, with core 0 never waiting for Denise (F11). The margin is about 4-5 % on average.
-- One cross-core wait inside a line, at a `CLXDAT` read, with its lock. No title in scope reaches it.
+- One cross-core wait inside a line, at a `CLXDAT` read, with its lock. No title of the acceptance set, nor *Spooky Town*, reaches it. A title that reads `CLXDAT` pays up to Denise's lag at each read, with its board cost unmeasured.
 - `CLXDAT` is late by up to one line instead of one line and a step.
 - The barrier hash of v2.2 images differs from v2.1's. Board-against-host comparisons use v2.2 host runs.
 - The picture reaches the screen a few milliseconds older (F13).
@@ -309,7 +353,7 @@ The bus process; Denise's arithmetic and rows; the record and its mark; the pool
 | 10 | ADR-0072 R16 (a), (b) and the publication's call sites; R17 | amended: the sink invocations in the cores drain branch; the publication's new caller; the new words' writers [G2-1 C4] |
 | 11 | ADR-0067 D3 (iii) | annotated: kept for audio on cores by `drain-sink` (D4.6 (c)) |
 | 12 | ADR-0080 D7.4, D7.5 | amended: the wrap wait removed (D3) |
-| 13 | ADR-0080 D8.2 gate 3, D8.3; D8.4 sites 5-6 and the closing paragraph | amended: no merge at the step's end; the merge at the read; `drain-sink` on audio; the in-clock sites `merge` and `lock` at the read (D9.2) |
+| 13 | ADR-0080 D8.2 gate 3, D8.3; D8.4 sites 2, 5-6 and the closing paragraph | amended: no merge at the step's end; the merge at the read; at S → P, `pub = den_serial − 1` is stored (D4.2) [G2-2 C-4]; `drain-sink` on audio; the in-clock sites `merge` and `lock` at the read (D9.2) |
 | 14 | ADR-0080 D9; D10.4's grammar | amended: the wait list (D9.1); `site=read`; `wrap` retired |
 | 15 | ADR-0080 D11 (5) and checklist row (5) | amended (D10.3) |
 | 16 | ADR-0042 A1.6, R-SPEED-SPOOKY | its closing rule restated (D8.3) |
@@ -318,6 +362,8 @@ The bus process; Denise's arithmetic and rows; the record and its mark; the pool
 | 19 | ADR-0081 A1-18; ADR-0079 D2 | annotated: the W image's quiet exit covers `merge` at the read; the contract's waits as in D9 |
 | 20 | ADR-0084 D6.1 | amended: the closing buffers also published at `ks_boundary` (D7.1) |
 | 21 | ADR-0080 D14 (sitting (b)) and ADR-0081 A-Q3 (c) | by Q2's answer (D10.4) |
+| 22 | ADR-0067 D3 (ii): "Every tap's sample is therefore delivered by the end of the step that executed the tap … the board's guest loop" (`0067:199-202`) | amended for a started cores machine: by the first driver read after Denise has replayed its step-group (D4.9) [G2-2 C-5] |
+| 23 | ADR-0072 D1: "no word has two writers; no counter ever rewinds" | annotated: kept by D4.1's words [G2-2 C-2] |
 
 ## Register
 
@@ -325,8 +371,8 @@ The bus process; Denise's arithmetic and rows; the record and its mark; the pool
 |---|---|---|---|
 | **R-PRES-F13** (new) | *Capricorn One*'s `cdrop` about 1.7 times the shipped range, `frep` +7 % (F13); **accepted as a disclosed difference** ("ok la accetto come differnza dichiarata") | R0555 Gate 4 | his eye sees stutter |
 | **R-PRES-LAG-FALLBACK** (new) | the no-flip-core fallback presents with a lagged marker's parity (D7.3) | presentation | Q3; a sitting of the fallback |
-| **R-CLX-WAIT** (new) | the in-line `CLXDAT` wait and lock; never reached by a title in scope; board cost unmeasured | R0555 | a title that reads `CLXDAT` |
-| **R-EXP-INLINE** (new) | the exporter's F-line partition can differ under D4.7 in one construct (a field-end group, then a ring-filling step, in one advance); visible, never silent | R0555 | an Oracle F-line failure on such a program |
+| **R-CLX-WAIT** (new) | the in-line `CLXDAT` wait and lock: reached by no title of the acceptance set, nor *Spooky Town*; up to Denise's lag at each read for a title that reads `CLXDAT`; board cost unmeasured | R0555 | the first sitting of a title in Roadmap scope that reads `CLXDAT` [G2-2 B-1] |
+| **R-EXP-INLINE** (new) | under D4.7 an inline drain can deliver through a field end or past a held group when the rows pulled within one driver read reach 512 (a step or advance of about 256 lines under cores); the exporter's F lines and cross-sink order can then differ from serial, timing-dependently; each sink's own stream stays exact; no title reaches it (*Spooky Town*'s peaks: 91 rows, 12-line steps) | R0555 | a step or advance of more than 200 lines in any Oracle or sitting run, or an F-line difference |
 | **R-SPEED-SPOOKY** | closing rule restated (D8.3) | R0555 | Gate 4 |
 | **R-SPOOKY-MARGIN** (new) | Q2 a's 0.95 B not met: `D_1` 95.3 % of B | the second release of his Q1 c | its Gate 0 |
 
@@ -348,3 +394,4 @@ The bus process; Denise's arithmetic and rows; the record and its mark; the pool
 |---|---|---|---|
 | 1 | 2026-11-08 | R0555 Gate 1 (Opus 5.5) | the draft: D1-D12, 14 mutants, Amends 1-19, Q1-Q3 |
 | 2 | 2026-11-08 | R0555 Gate 1 revision (Opus 5.5) | after G2-1 (FAIL, B1-B6): D2 rewritten on his "(b)"; D4 (the caller table, the inline drain without a wait, the bound over groups); D5 withdrawn; D6 in both new-machine builds; D7 citations; D8.3 keeps `T_P`; D9-D10 restated; D11 18 mutants; Amends 1-21; Q2 the forced-wait pair; F13 recorded as decided |
+| 3 | 2026-11-08 | R0555 Gate 1 revision (Opus 5.5) | after G2-2 (FAIL on B-1 only; the design held): B-1's wording and cost; D1.2's exception; D1.3 (c) and D4.9's latency bound; D2.6 stalls, D2.8 entry paths, D2.9 members kept; D4.1-D4.5 single writers and no rewind (the hold as an epoch pair); D4.2 active in P and S, `pub` at S → P, no delivery at P → S; D4.7 R-EXP-INLINE restated with the measured peaks; D10.1-D10.3 restated; D11's in-place list, M19-M20; Amends 13, 22, 23; Alternatives 6 |
