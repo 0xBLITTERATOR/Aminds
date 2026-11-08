@@ -208,3 +208,46 @@ Core 0's wait is the same size. It is now taken at the field's end instead of at
 - The first build passed the diskette as a full path. The board refused the load (`storage: load refused argument`), and Kickstart waited for a disk. That boot is kept as `evidence/sitting_2026-11-08b/r0555_knowrap_spooky_INVALID-disk-path.log`: my error, not counted against the sitting's one repeat.
 - The script now passes the name and checks the banner.
 - The run sheet: `evidence/run_sheet_nowrap_it.md`, with the prediction written before the sitting.
+
+## F9 — The board reads path (a): real time reached on the F image; on K the waits are gone, but the prototype cost core 0 up to 31 % more instructions. Fixed.
+
+**The sitting** (2026-11-08, `evidence/sitting_2026-11-08b/`; images `r0555-knowrap` `ac2e2b83…` and `r0555-fnowrap` `d7e3fc0c…`). His words, verbatim:
+- *"Ho eseguito entrambi i kernel. Nella f: nessun crepitio, L'immagine è più gluida; restano i buchi e gli sfondi con artefatti"*
+- to the two questions: *"1. Si, 2. Si sono i soliti difetti video individuati dalle prime esecuzioni."*
+
+That is: the firmware is unchanged, and the video defects pre-exist (his account). They are noted beside R-SPOOKY-CREDITS, not mapped onto it.
+
+**The F image:**
+- `ratio=100` in **every** status window after t=30: 0 of 75 below, against 21 (minimum 94) with R0553;
+- `throttled` 0;
+- no crackles (his ear).
+
+**His target, *Spooky Town* always at 100 %, is met on the board** by the shipped configuration plus the prototype.
+
+**The K image** (`rule_k_nowrap.out`): 76 valid windows; `W_P` ≈ 0 everywhere (`ww` = `mw` = `fq` = 0).
+- The worst `T_P` falls from 102,149 to 97,840.
+- But **`T_P > B` in 11 windows** (t = 300-345, labelled "core 0 over"), and above 0.95 B in 18.
+
+**Why:** `O_P` rose in **every** window, including those with no wait before.
+- +18 k a line in the heavy windows;
+- +10-13 k at t = 265-280 and 375-385, where Denise is almost idle;
+- core 0's instruction count at t = 380: 2.68 G → 3.51 G (+31 %).
+
+**So it was code on core 0, not memory and not Denise.**
+
+**The cause, counted on the host** (debug counters, *Spooky Town* 18,500 fields):
+- The machine takes 122.8 steps a line.
+- The prototype pushed a mark on 58 of them: when Denise was caught up, the drain emptied the ring at every step, so samples-only groups could not merge.
+- Each push then cost a drain iteration with atomic reads of Denise's counters.
+- The host's wall time did not show it (89-91 s against 89-90 s for the unmodified machine).
+
+**The fix** (in `evidence/nowrap_prototype.patch`):
+- with nothing waiting and no new close, no mark is pushed, and the drain delivers the step's samples directly;
+- `replayed_serial` is reread only when a group's close exceeds the last value read;
+- the rows are collected only for a group that has new ones.
+
+Marks pushed fall from 58 to 1.94 a line.
+
+**Exactness after the fix** (`evidence/nowrap_oracle_three.out`, `evidence/nowrap_oracle_spooky.out`, rerun on this code): the same as F8. Frames and audio PASS on the four titles; rows and audio SAME; goldens equal; `/KBRST` clean; barrier prefixes identical. Only the declared run-tail and counter rules read FAIL.
+
+**The next images:** `r0555-knowrap2` (`620ffdc6…`) and `r0555-fnowrap2` (`8ceae8a5…`), to measure the margin.

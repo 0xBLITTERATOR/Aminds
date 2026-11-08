@@ -21,8 +21,8 @@ build() {   # <dir> <name> [cmake args...]
     if RPI4_READELF="$TCBIN/aarch64-none-elf-readelf" RPI4_NM="$TCBIN/aarch64-none-elf-nm" RPI4_OBJDUMP="$TCBIN/aarch64-none-elf-objdump" bash "$T/tools/check_rpi4_boot_image.sh" "$dd/aminds_rpi4_boot.elf" "$dd/kernel8.img" > "$dd.check.log" 2>&1 && ! grep -q '\[FAIL\]' "$dd.check.log"; then :; else echo "  [FAIL] $n: check_rpi4_boot_image.sh"; FAIL=1; return 1; fi
     echo "  [PASS] $n: the prototype state R5 in the ELF; $(grep -c '\[PASS\]' "$dd.check.log") boot-image checks PASS; kernel8.img $(stat -c %s "$dd/kernel8.img") bytes sha256 $(sha256sum "$dd/kernel8.img" | cut -c1-64)"
 }
-build k r0555-knowrap -DAMINDS_VSYNC_PROBE=OFF -DAMINDS_VSYNC_ALIGN=OFF -DAMINDS_SMP_CORES=ON -DAMINDS_CORES_K=ON
-build f r0555-fnowrap
+build k r0555-knowrap2 -DAMINDS_VSYNC_PROBE=OFF -DAMINDS_VSYNC_ALIGN=OFF -DAMINDS_SMP_CORES=ON -DAMINDS_CORES_K=ON
+build f r0555-fnowrap2
 grep -qa " cores-k=on" "$OUT/k/kernel8.img" || { echo "  [FAIL] K: no cores-k=on"; FAIL=1; }
 for a in k f; do strings "$OUT/$a/kernel8.img" | grep -qE "disk=${DISK}$" || { echo "  [FAIL] $a: the banner does not carry disk=$DISK"; FAIL=1; }; done
 exit $FAIL
