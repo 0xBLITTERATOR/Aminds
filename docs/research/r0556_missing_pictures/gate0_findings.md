@@ -55,3 +55,11 @@ His *"1.si"* accepts `docs/research/spooky_town/bpu7_sources.md`'s evidence (see
 
 - R-SPOOKY-CREDITS and the skull-column gaps: not explained.
 - The scratch worktree `/home/francesco/aminds-build/r0556-research/wt` is registered in the project's `.git/worktrees`; it is removed with `git worktree remove` when R0556 no longer needs it.
+
+## His decision on F1 (2026-11-08), verbatim
+
+*"Accetto questa base per cambiare la regola C-BL21"*
+
+- The evidence class of F1 is accepted as the basis to re-decide C-BL21: the program's intent plus WinUAE and vAmiga agreeing, with no primary statement.
+- The rule to write: pixel 0 at BLTDPT, then D takes C's value after each pixel.
+- The residue (whether pixel 0 is written at all) stays C-BL21's open trigger: a hardware pixel dump.

@@ -1,6 +1,6 @@
 # R0556 — Spooky Town's missing pictures
 
-**Status: Gate 0 OPEN (2026-11-08), research.** His words, verbatim: *"R0556: si, apri"*. Branch `r0556-gate0` from `main` at `5f309614`.
+**Status: Gate 0 OPEN (2026-11-08), research.** Family B's cause found (`docs/research/r0556_missing_pictures/gate0_findings.md` F1: LINE blits with BLTCPT ≠ BLTDPT under C-BL21). His decision, verbatim: *"Accetto questa base per cambiare la regola C-BL21"*. Both families now have his decision on the evidence; Gate 1 (the Reference correction ADR) is next. His words, verbatim: *"R0556: si, apri"*. Branch `r0556-gate0` from `main` at `5f309614`.
 
 **Milestone.** *SIMD Paths* (`SIMD_PATHS_MILESTONE_STATE.md`). It runs beside R0555 (Gate 1, revision 2 pending): R0555 changes the cores schedule (`am_bus.c`, `am_machine.c`, `am_memory.c`, the board's presentation); this release changes the Frozen Reference and the machine's chipset and Denise. The two meet at integration only (`CONCURRENT_RELEASE_PROTOCOL.md`, dependency gating; the later of the two to freeze rebases).
 
