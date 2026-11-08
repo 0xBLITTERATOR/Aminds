@@ -55,7 +55,10 @@
  * The mutants (A1.5 items 2 and 4) are built by mutate_denise_sprq.sh in this
  * directory; each must fail here, on the case named for it.
  */
+/* the comparator's switch: this file's own state, named to am_denise.c through a macro (it declares no object of its own) */
+static int g_ungated;
 #define AM_DENISE_SPRQ_SELFTEST
+#define AM_DENISE_SPRQ_UNGATED (g_ungated != 0)
 #include "am_denise.c"
 
 #include <stdio.h>
@@ -312,9 +315,9 @@ static void run_mode(const char *name, int mode, stats_t *st)
         if (r.reset_only) {
             uint8_t before = G.den_spr_quiet;
             am_den_record_close(&r);
-            den_sprq_selftest_ungated = 0; (void)am_denise_replay(&G, &r);
-            den_sprq_selftest_ungated = 1; (void)am_denise_replay(&U, &r);
-            den_sprq_selftest_ungated = 0;
+            g_ungated = 0; (void)am_denise_replay(&G, &r);
+            g_ungated = 1; (void)am_denise_replay(&U, &r);
+            g_ungated = 0;
             (void)before;
             snprintf(where, sizeof where, "%s/%s line %u (reset-only)", name, k_mode[mode], l);
             compare(where);
@@ -326,9 +329,9 @@ static void run_mode(const char *name, int mode, stats_t *st)
                 uint8_t f0 = G.den_spr_quiet;
                 upto = (mode == M_STEP) ? h : h + (rnd() % 40u);
                 if (upto > 226u) upto = 226u;
-                den_sprq_selftest_ungated = 0; (void)am_denise_continue(&G, &r, upto);
-                den_sprq_selftest_ungated = 1; (void)am_denise_continue(&U, &r, upto);
-                den_sprq_selftest_ungated = 0;
+                g_ungated = 0; (void)am_denise_continue(&G, &r, upto);
+                g_ungated = 1; (void)am_denise_continue(&U, &r, upto);
+                g_ungated = 0;
                 snprintf(where, sizeof where, "%s/%s line %u clock %u", name, k_mode[mode], l, upto);
                 compare(where);
                 if (mode == M_STEP) {
@@ -346,9 +349,9 @@ static void run_mode(const char *name, int mode, stats_t *st)
             }
         }
         am_den_record_close(&r);
-        den_sprq_selftest_ungated = 0; (void)am_denise_replay(&G, &r);
-        den_sprq_selftest_ungated = 1; (void)am_denise_replay(&U, &r);
-        den_sprq_selftest_ungated = 0;
+        g_ungated = 0; (void)am_denise_replay(&G, &r);
+        g_ungated = 1; (void)am_denise_replay(&U, &r);
+        g_ungated = 0;
         snprintf(where, sizeof where, "%s/%s line %u end", name, k_mode[mode], l);
         compare_line_end(where, r.serial);
     }

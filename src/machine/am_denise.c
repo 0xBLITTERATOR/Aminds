@@ -378,18 +378,21 @@ static uint16_t den_colour_reference(const am_denise_t *den, uint8_t b, uint8_t 
 }
 #endif /* AM_DENISE_HOISTS_SELFTEST */
 
-#ifdef AM_DENISE_SPRQ_SELFTEST
 /*
  * R0553 (ADR-0042 Amendment A1, D3-A1) - THE COMPARATOR'S SWITCH, compiled only
  * by releases/R0553_Denise_Replay/tests/host/test_denise_sprq.c, which
- * #includes this file. While it is non-zero the sprite skip in den_sprites and
- * the quiet run's admission in den_replay_range ignore den_spr_quiet, so the
- * instance being driven runs the ungated path; the flag is still computed
- * (its inputs are equal in both machines) and compared. The default build
- * does not contain it, and the structural checks strip this block.
+ * #includes this file. That file defines AM_DENISE_SPRQ_UNGATED, an expression
+ * over its OWN state, before the #include: this unit declares no object for it
+ * (Denise has no mutable file-scope state, check_component_observation.sh (7)
+ * R3, which reads both branches of every #if). While the expression is
+ * non-zero the sprite skip in den_sprites and the quiet run's admission in
+ * den_replay_range ignore den_spr_quiet, so the instance being driven runs the
+ * ungated path; the flag is still computed (its inputs are equal in both
+ * machines) and compared. The default build does not contain it.
  */
-static int den_sprq_selftest_ungated;
-#endif /* AM_DENISE_SPRQ_SELFTEST */
+#if defined(AM_DENISE_SPRQ_SELFTEST) && !defined(AM_DENISE_SPRQ_UNGATED)
+#error "AM_DENISE_SPRQ_SELFTEST needs AM_DENISE_SPRQ_UNGATED, the comparator's switch expression"
+#endif
 
 /*
  * ====================================================================
@@ -471,7 +474,7 @@ static uint16_t den_sprites(am_denise_t *den, unsigned q, uint16_t p,
      */
     if (den->den_spr_quiet != 0u
 #ifdef AM_DENISE_SPRQ_SELFTEST
-            && den_sprq_selftest_ungated == 0
+            && !(AM_DENISE_SPRQ_UNGATED)
 #endif
             ) {
         *out_present = 0u;
@@ -2203,7 +2206,7 @@ static void den_replay_range(am_denise_t *den, const am_den_record_t *rec, unsig
         /* a quiet run: no entry until the next entry's clock, h > 0, both flags set */
         if (h != 0u && den->den_pf_quiet != 0u && den->den_spr_quiet != 0u
 #ifdef AM_DENISE_SPRQ_SELFTEST
-                && den_sprq_selftest_ungated == 0
+                && !(AM_DENISE_SPRQ_UNGATED)
 #endif
                 ) {
             unsigned next = (i < rec->n) ? (unsigned)rec->e[i].hpos : (upto + 1u);
