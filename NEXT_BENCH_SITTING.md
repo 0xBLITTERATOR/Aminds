@@ -1,4 +1,10 @@
-# Cosa serve da Francesco — 2026-11-08: la seduta di ricerca di R0555 (Denise "per campo", prototipo)
+# Cosa serve da Francesco — 2026-11-08: nessuna seduta in attesa
+
+La seduta di ricerca di R0555 è fatta e letta (le tue parole: «1. Si; 2.SI.»). Il prototipo "per campo" sposta l'attesa di core 0 a fine campo ma non la toglie: il limite è quanto lavora Denise per riga. Il dettaglio è in `docs/research/r0555_spooky_rt/gate0_findings.md` F6, sul ramo `r0555-gate0`. Le immagini di ricerca sono state tolte dalla cartella di consegna.
+
+*Le sezioni qui sotto sono la storia delle sedute passate: i percorsi che nominano non esistono più.*
+
+## (storia) Cosa serve da Francesco — 2026-11-08: la seduta di ricerca di R0555 (Denise "per campo", prototipo)
 
 **Due immagini di ricerca** (non sono di serie), costruite dal prototipo di R0555. Sul computer il prototipo è esatto, e core 0 non aspetta più Denise a ogni riga. Sulla SD: `config.txt` = quello della cartella di consegna (1080p50, lo stesso di oggi). Dischi sempre copie, un avvio a freddo per riga.
 
