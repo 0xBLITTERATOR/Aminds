@@ -1,0 +1,42 @@
+# R0553 Gate 3 full verify at 22ca2498 (clean clone, Release, -j3; TMPDIR outside the clone)
+EXIT line: EXIT 0
+[PASS] lines: 32998; top-level [FAIL] lines (column 2): 0
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 57:42.96
+
+## test_denise_sprq
+R0553 test_denise_sprq - ADR-0042 Amendment A1 in the machine's Denise (src/machine/am_denise.c)
+  [PASS] ARMEDZERO: 12 lines x 3 schedules; gated instants 1722, counter exceptions 8751, key-class exceptions 152, liveness checks 11 (predicate true 8)
+  [PASS] ARMEDZERO: the A1 flag sets with eight channels armed at zero data (gated instants 1722)
+  [PASS] ARMEDZERO: the D2-A1 counter exception is exercised (8751 instants)
+  [PASS] ARMEDZERO: LIVENESS is exercised with the predicate true (8)
+  [PASS] STATICDATA: 5 lines x 3 schedules; gated instants 4, counter exceptions 0, key-class exceptions 0, liveness checks 4 (predicate true 0)
+  [PASS] STATICDATB: 5 lines x 3 schedules; gated instants 4, counter exceptions 0, key-class exceptions 0, liveness checks 4 (predicate true 0)
+  [PASS] DISARMWRAP: 4 lines x 3 schedules; gated instants 495, counter exceptions 0, key-class exceptions 46, liveness checks 3 (predicate true 2)
+  [PASS] OUTWITNESS: 4 lines x 3 schedules; gated instants 495, counter exceptions 0, key-class exceptions 46, liveness checks 3 (predicate true 2)
+  [PASS] TOPWITNESS: 4 lines x 3 schedules; gated instants 738, counter exceptions 0, key-class exceptions 71, liveness checks 3 (predicate true 3)
+  [PASS] MIDLINE: 3 lines x 3 schedules; gated instants 491, counter exceptions 0, key-class exceptions 48, liveness checks 2 (predicate true 2)
+  [PASS] RESETS: 16 lines x 3 schedules; gated instants 2663, counter exceptions 4496, key-class exceptions 234, liveness checks 14 (predicate true 14)
+  [PASS] RESETS: gated stretches with frozen counters precede the resets (gated 2663, counter exceptions 4496)
+  [PASS] QUIETCOLL: 10 lines x 3 schedules; gated instants 1941, counter exceptions 489, key-class exceptions 173, liveness checks 9 (predicate true 9)
+  [PASS] QUIETCOLL: A1's quiet runs produce in-window collision keys compared by order class (gated 1941, key-class exceptions 173)
+  [PASS] COLLWALK: den_collide's set-bit walk stores cur_key at exactly the set bits of hits and ORs clx_work, as the 16-step loop did, on 180224 cases (bad 0)
+
+748434 checks, 0 failures
+
+## R0541 OFF identity
+=== R0541 7.2 (a): the OFF preprocessed identity against 09558f1d plus R0549's, R0551's and R0553's declared hunks (gcc 14.2.0) ===
+  [PASS] CS7: the 14 units of src/machine and the 25 headers of include/aminds preprocess, with AM_CORES undefined, to 09558f1d's text (new files to nothing)
+
+## structural checks touching Denise
+  [PASS] (15) den_pf_quiet is cleared only in den_load_words, den_spr_quiet only in den_apply_entry's SPRx case; both are set only in am_denise_reset and den_ti
+  [PASS] (7) am_denise.c (prior art, R0526): names no identifier of another process but its own am_denise_* (R1); receiv
+  [PASS] B12: boot.S, mmu.c, mmu.h, link.ld, uart0.*, config.txt, smp_layout.h, substrate_probe.* and R0535's/R0460's/the observation checks
+
+## Denise part 2 (test_denise_sprites, D2-A1 item 5)
+  [PASS] and the SEVEN NULL SPRITES show nothing anywhere on the line: the listing points channels 1-7 at the all-zero dummy structure at $30000, whose VSTART = VSTOP = 0 means "this sprite will not b
+  [PASS] with NO sprite armed the two playfields behave exactly as R0427 froze them: PF2PRI = 1 puts playfield 2 in front where they overlap, each shows alone where the other is transparent, and the b
+  [PASS] *** and on a line OUTSIDE the window's vertical extent the sprite is invisible while its converters keep running: nothing is merged anywhere on line 300, yet den_spr still carries bit 0 at 12
+  [PASS] ...and from the NEXT line only the new position matches, because there is no state left anywhere that remembers the old one
+  [PASS] a HAM word is serialized with NO sprite armed
+  [PASS] *** ...and the REMAINING TWELVE at positions 0-11 of line N + 1, with position 12 clear: the converter is not reset at the line boundary and no clamp exists anywhere in the model (convention 
+  [PASS] every ADR-0038 D1 field is ZERO after am_machine_reset - the four sprite arrays and both 912-entry presence buffers. am_chipset_reset may not memset the struct, so each is assigned by name; t

@@ -1,0 +1,28 @@
+=== R0553 the Oracle on Spooky Town (build /home/francesco/aminds-build/r0553-gate3-verify/build-verify; ROM sha256 ee05862d8102a084..., diskette sha256 df13516d7e994d8d..., read in place) ===
+  refexport_cores 03f737896293ec20...; refexport_new d3581f5b14015e23...; host load 1.02 1.51 1.57
+  [PASS] (1) manifest SAME serial/cores (0ccc6423a1370ae8...)
+  [PASS] (1) rows SAME serial/cores (674a35c20191db4f...)
+  [PASS] (1) audio SAME serial/cores (105c265bb1a47dfb...)
+  [PASS] (1) bar SAME serial/cores (7293b79f0e1fb8a7...)
+  [PASS] (3) oracle barriers serial against cores: BARRIERS PASS identical at 5772000 barriers
+  [PASS] (4) oracle frames, ser against the Frozen Reference: SUMMARY fields 18500 exact 18500 admitted 0 failed 0 rows differing 0 admitted 0 rejected 0 VERDICT PASS 
+  [PASS] (4) oracle audio, ser against the Frozen Reference: SUMMARY fields 18500 exact 18500 admitted 0 failed_exact 0 failed_spectral 0 samples 20472562 differing 0 admitted 0 rejected 0 worst_band 0.00 dB (field 0, 0 Hz) VERDICT PASS 
+  [PASS] (4) oracle frames, c1 against the Frozen Reference: SUMMARY fields 18500 exact 18500 admitted 0 failed 0 rows differing 0 admitted 0 rejected 0 VERDICT PASS 
+  [PASS] (4) oracle audio, c1 against the Frozen Reference: SUMMARY fields 18500 exact 18500 admitted 0 failed_exact 0 failed_spectral 0 samples 20472562 differing 0 admitted 0 rejected 0 worst_band 0.00 dB (field 0, 0 Hz) VERDICT PASS 
+  [PASS] (5) two cores runs (--cores-delay-seed 1 and 2) identical at every barrier: BARRIERS PASS identical at 5772000 barriers
+  c1: cores: stop 0; fqw 0 ww 18500 mw 41090 (ticks fq 0 wrap 36353409 merge 651814057, longest wait 4156666); drains: reset 0 sink 1; stall none
+  c1: rx_cores: stopped; replays 5772000, rcm 2043292 ns (the worker's largest per-replay CPU time; the reading rule: above 100000 ns is a finding), delays 5534 (max 9999753 ns), clock-read failures 0
+  [PASS] (6) c1: fqw = 0
+  [PASS] (6) c1: ww = 18500 = the number of F lines
+  [FINDING] (6) c1: rcm = 2043292 ns, above 100 us (a host measure, as at R0546-R0551)
+  c2: cores: stop 0; fqw 0 ww 18500 mw 41605 (ticks fq 0 wrap 38265504 merge 628969620, longest wait 3019625); drains: reset 0 sink 1; stall none
+  c2: rx_cores: stopped; replays 5772000, rcm 3018750 ns (the worker's largest per-replay CPU time; the reading rule: above 100000 ns is a finding), delays 5611 (max 9999113 ns), clock-read failures 0
+  [PASS] (6) c2: fqw = 0
+  [PASS] (6) c2: ww = 18500 = the number of F lines
+  [FINDING] (6) c2: rcm = 3018750 ns, above 100 us (a host measure, as at R0546-R0551)
+  [PASS] (B) manifest SAME as the pre-R0553 machine's (/home/francesco/aminds-build/r0553-gate3-base)
+  [PASS] (B) rows SAME as the pre-R0553 machine's (/home/francesco/aminds-build/r0553-gate3-base)
+  [PASS] (B) audio SAME as the pre-R0553 machine's (/home/francesco/aminds-build/r0553-gate3-base)
+ORACLE ON SPOOKY TOWN: PASS (epsilon = 0, serial and cores)
+elapsed 580.88 s
+EXIT 0

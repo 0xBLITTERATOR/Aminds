@@ -309,6 +309,11 @@ exactly one site).
 > the sixteenth shift lands INSIDE the `hpos == 0` tick, and a scenario
 > was added to produce exactly that line.
 >
+> *[Amendment A1 to ADR-0042 (R0553), RATIFIED 2026-11-08, the machine's Denise only; the Frozen Reference keeps this annotation:
+> the predicate also admits an armed channel whose data words are both 0, with both shifters and `spr_out` 0 (ADR-0042 D1-A1). D3's
+> step 1 can then write `spr_sr_left` of a zero-shifter channel - a reload to 16 or a count down, emitting only zeros - and the skip
+> leaves it frozen, unobservably (D2-A1).]*
+>
 > The skip is INSIDE the helper, not at its call site, so D8's
 > single-call-site count (check 10) is untouched, and `den_tick` does
 > not become a second producer of presence.

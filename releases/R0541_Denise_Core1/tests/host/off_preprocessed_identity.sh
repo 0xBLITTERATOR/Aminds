@@ -34,9 +34,16 @@ for R0551_DECL in "${ROOT}"/releases/R0551_Scroll_Delayed_Load/tests/host/declar
                   "${ROOT}"/releases/R0551_Scroll_Delayed_Load/tests/host/declared/include__aminds__am_denise.h.patch; do
     ( cd "${X}/base" && git apply "${R0551_DECL}" ) || { echo "  [FAIL] R0551's declared hunk ${R0551_DECL##*/} does not apply to ${BASE}"; exit 1; }
 done
+# [R0553 / ADR-0042 Amendment A1 (RATIFIED by Francesco 2026-11-08, "R0553 A1: ratifico"): a ratified amendment changed
+# src/machine/am_denise.c (the sprite predicate D1-A1, the collision walk A1.3, the comparator's switch under AM_DENISE_SPRQ_SELFTEST,
+# comments). Amended where it lives: R0553's declared hunk, cut against 09558f1d's text plus R0549's and R0551's hunks, is applied strictly
+# after them - every other byte is still held, and a later change still fails here until it is declared. Was: 09558f1d plus R0549's and
+# R0551's declared hunks.]
+R0553_DECL="${ROOT}/releases/R0553_Denise_Replay/tests/host/declared/src__machine__am_denise.c.patch"
+( cd "${X}/base" && git apply "${R0553_DECL}" ) || { echo "  [FAIL] R0553's declared hunk does not apply to ${BASE}"; exit 1; }
 ( cd "${ROOT}" && tar -c src/machine include ) | tar -x -C "${X}/new"
 pp() { "${CC}" -std=c17 -E -P -I "$1/include" "$2" 2>/dev/null | grep -v '^[[:space:]]*$'; }
-echo "=== R0541 7.2 (a): the OFF preprocessed identity against ${BASE} plus R0549's and R0551's declared hunks (${CC} $(${CC} -dumpfullversion 2>/dev/null)) ==="
+echo "=== R0541 7.2 (a): the OFF preprocessed identity against ${BASE} plus R0549's, R0551's and R0553's declared hunks (${CC} $(${CC} -dumpfullversion 2>/dev/null)) ==="
 for f in "${X}"/new/src/machine/*.c; do
     b="${f##*/}"; N=$((N + 1))
     if [ -f "${X}/base/src/machine/${b}" ]; then
