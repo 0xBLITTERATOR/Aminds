@@ -144,3 +144,8 @@ A new ADR and a Manifest revision are both required (§6.3, §7.5).
 ## Re-attempt
 
 B1–B6 are to be resolved in a new Gate 1 revision of ADR-0085, Manifest v2.2 and the covering note. B1 option (b) and B5 need Francesco's decision.
+
+## His decisions on the review (2026-11-08)
+
+- **B1, verbatim:** *"R0555, B1: (b)"*. The read's bound is `den_serial − 2`, evaluated at the read. A collision becomes readable earlier than under v2.1 only in reads made inside a step that closed lines before the read; this is disclosed in Manifest v2.2 §17.6 and ADR-0085 revision 2.
+- **B5:** not asked anew. Revision 2 removes the sentence and writes nothing about the full-queue wait into the Manifest, following his decision of 2026-10-11 on ADR-0079 ("Manifest: (a)").
