@@ -22,11 +22,16 @@ build() {   # <dir> <name> [cmake args...]
     echo "  [PASS] $n: the prototype state R5 in the ELF; $(grep -c '\[PASS\]' "$dd.check.log") boot-image checks PASS; kernel8.img $(stat -c %s "$dd/kernel8.img") bytes sha256 $(sha256sum "$dd/kernel8.img" | cut -c1-64)"
 }
 build k r0555-knowrap2 -DAMINDS_VSYNC_PROBE=OFF -DAMINDS_VSYNC_ALIGN=OFF -DAMINDS_SMP_CORES=ON -DAMINDS_CORES_K=ON
-build f r0555-fnowrap2
+build f r0555-fnowrap3
+# C: the shipped configuration on Capricorn One (interlaced at t = 45-72): the presentation's parity and publication under path (a) (F12)
+DISK_SPOOKY="$DISK"; DISK="Capricorn One (Cydonia).adf"
+build c r0555-fnowrap3c
+strings "$OUT/c/kernel8.img" | grep -qF "disk=${DISK}" || { echo "  [FAIL] c: the banner does not carry disk=$DISK"; FAIL=1; }
+DISK="$DISK_SPOOKY"
 # A: the K instrument with every interval P (R0555_KALLP): K's P -> S switch drains Denise inside the P interval and re-imposes the
 # field-end wait path (a) removes (F10); this variant measures core 0's real pace under path (a). Built into its own directory.
 KALLP=1
 build a r0555-kallp -DAMINDS_VSYNC_PROBE=OFF -DAMINDS_VSYNC_ALIGN=OFF -DAMINDS_SMP_CORES=ON -DAMINDS_CORES_K=ON
 for a in k a; do grep -qa " cores-k=on" "$OUT/$a/kernel8.img" || { echo "  [FAIL] $a: no cores-k=on"; FAIL=1; }; done
-for a in k f a; do strings "$OUT/$a/kernel8.img" | grep -qE "disk=${DISK}$" || { echo "  [FAIL] $a: the banner does not carry disk=$DISK"; FAIL=1; }; done
+for a in k f a; do strings "$OUT/$a/kernel8.img" | grep -qF "disk=${DISK}" || { echo "  [FAIL] $a: the banner does not carry disk=$DISK"; FAIL=1; }; done
 exit $FAIL

@@ -303,3 +303,38 @@ Marks pushed fall from 58 to 1.94 a line.
 - Q2 a's 0.95 B is therefore **not** met by path (a) alone. The second release of his Q1 c (a Denise speed gain) is what would give it.
 
 **Next:** Gate 1 for the change itself: the Manifest §17.3 amendment and the ADR amendments (0066, 0068, 0069, 0080, and the Oracle rules F8 names). Then the blind Gate 2 and his ratification, before any `src/` change.
+
+## F12 — A presentation regression on the F images: the cut's buffers published a field late; ten times R0553's dropped and repeated fields. Fixed in the prototype; to be read on the board.
+
+**What the counters say** (the F captures' status lines, which F9 did not read: my omission):
+
+| capture | `cdrop` at t=315 | `frep` at t=315 | `fdrop` | `mix` |
+|---|---|---|---|---|
+| R0553 F | 345 | 503 | 147 | 0 |
+| fnowrap2 | 3,347 | 3,587 | 327 | 0 |
+
+- With the prototype, about 57 cuts a 5 s window find no free buffer (`cdrop`, ADR-0084 D4.3: "none is free and the field is dropped"), against about 5 with R0553. In light windows too.
+- Repeated frames (`frep`) run at about 22 % of the flips.
+- His ear did not report it (*"nessun crepitio, tutto come prima"*; earlier *"L'immagine è più gluida"*). It is a regression all the same, and it is recorded.
+
+**Why.**
+- In the shipped configuration (ADR-0084 D6, the cut at the marker), `ks_cut` runs at the marker, from the drain (`on_frame`). It closes D, and the governor's `am_fb_rpi4_fc_publish_closing` runs at core 0's FIELD hook (`gov_present_gated`'s `AM_CORES_FLIP_CUT` branch, `main.c`).
+- ADR-0072 D8 rests on "every FIELD step has drained a marker".
+- Under path (a) Denise is at least one line behind when core 0 wraps, so the marker, and the cut, come **after** core 0's FIELD hook.
+- The closed buffers then wait a whole field for the next hook, are held meanwhile, and the next cut finds none free.
+- The not-started paths (no flip core) would read a stale parity at the hook for an interlaced title. Those paths are the instrument images', not the shipped one; recorded for the ADR.
+
+**The prototype's fix** (`main.c` `ks_boundary`, behind `R0555_NOWRAP` and `AM_CORES_FLIP_CUT`; in `evidence/nowrap_prototype.patch`):
+- at every line boundary that does not close a field, `am_fb_rpi4_fc_publish_closing` runs (a no-op when nothing is closing);
+- so the cut's buffers are published at the first line boundary after the cut;
+- the FIELD hook's publication stays (a no-op when already published).
+
+**The images:**
+- `r0555-fnowrap3` (*Spooky Town*, `af5be59e…`);
+- `r0555-fnowrap3c` (*Capricorn One*, interlaced at t = 45-72, `3553d1f9…`; the parity under path (a)).
+
+**Read before the sitting** (the rule):
+- `cdrop`, `frep` and `fdrop` per 5 s window, against R0553's F captures of the same titles: within R0553's range, or the fix has not worked;
+- `mix` 0;
+- `ratio=100` after t=30;
+- his eye on *Capricorn One*'s interlaced stretch (t = 45-75) and on both titles' picture.

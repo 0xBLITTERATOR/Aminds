@@ -40,6 +40,41 @@ index 0199fdee..a2231ac8 100644
  
      /*
       * R0519 (ADR-0067 D1; ADR-0045 A1.D4 as amended): the audio output
+diff --git a/src/hal/rpi4/board_cores.c b/src/hal/rpi4/board_cores.c
+index 1b8c9ece..4b058eb9 100644
+--- a/src/hal/rpi4/board_cores.c
++++ b/src/hal/rpi4/board_cores.c
+@@ -277,7 +277,13 @@ static void bk_end(void)
+ 
+ int board_cores_k_class(uint64_t watch_fields)
+ {
++#ifdef R0555_KALLP
++    /* R0555 G0 PROTOTYPE (scratch): every interval P - no P -> S switch, whose drain would re-impose the field-end wait inside the P interval */
++    (void)k_class_table; (void)watch_fields;
++    return 1;
++#else
+     return k_class_table[watch_fields % 16u] == 'P';
++#endif
+ }
+ 
+ void board_cores_k_class_fatal(uint64_t watch_fields)
+diff --git a/src/hal/rpi4/main.c b/src/hal/rpi4/main.c
+index aa4416cc..db1d6972 100644
+--- a/src/hal/rpi4/main.c
++++ b/src/hal/rpi4/main.c
+@@ -2896,6 +2896,12 @@ static void ks_swap_boundary(am_machine_t *m)
+ static void ks_boundary(void *ctx)
+ {
+     (void)ctx;
++#if defined(R0555_NOWRAP) && defined(AM_CORES_FLIP_CUT)
++    /* R0555 G0 PROTOTYPE (scratch): with no field-end wait the field's marker - and ks_cut - is drained after core 0's FIELD hook, so the
++     * buffers the cut closed are published at the first line boundary after the cut, not a whole field later at the next FIELD hook
++     * (F12: cdrop and frep ten times R0553's otherwise). A no-op when nothing is closing. */
++    if (g_fc_active) am_fb_rpi4_fc_publish_closing(&g_fb, &g_flip_shared.pub);
++#endif
+     (void)am_input_port_boundary(kbd_input_port(), &g_machine, 0, 0u);
+ #ifdef AMINDS_BOARD_HASH
+     /* R0522 (ADR-0070 D2): the models' state, immediately after the port's
 diff --git a/src/machine/am_bus.c b/src/machine/am_bus.c
 index b9c0e920..f2671357 100644
 --- a/src/machine/am_bus.c
