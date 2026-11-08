@@ -76,15 +76,67 @@ Each annotation is added in place, dated, and names A1. The ratified text above 
 
 **NTSC (item 3's last scenario) is not exercised, because the machine cannot run it.** `am_machine_init_with_profile` refuses every profile but PAL (`am_machine.c:142`, *"R0518 (ADR-0066): Denise's process and the records; PAL only"*). ADR-0066 D1 says the same: *"The new machine is **PAL only** — every line 227 clocks, ADR-0040 — and refuses the NTSC profile at init; the replay runs to the record's last clock, 226."* So no NTSC line reaches `am_denise.c`. The Reference's NTSC coverage stays where it is (`test_denise_quiescence`'s `ntsclong`).
 
-### The result (RESULT_SPRQ)
+### The result
 
-### The mutants (`tests/host/mutate_denise_sprq.sh`) (RESULT_MUTANTS)
+**748,434 checks, 0 failures**, on all nine scenarios and all three schedules. Each scenario's own non-vacuity checks pass:
 
-## 4. The full host verify (RESULT_VERIFY)
+| scenario | gated instants | counter exceptions | key-class exceptions | other |
+|---|---|---|---|---|
+| ARMEDZERO | 1,722 | 8,751 | 152 | LIVENESS checked with the predicate true 8 times |
+| RESETS | 2,663 | 4,496 | — | — |
+| QUIETCOLL | 1,941 | — | 173 | — |
+| COLLWALK | — | — | — | 180,224 cases, 0 bad |
 
-## 5. The Oracle (A1.5 item 5) (RESULT_ORACLE)
+So the two D3-A1 exceptions do occur, and they are allowed only where D3-A1 allows them.
 
-## 6. The FP/SIMD scan of the board image (A1.5 item 6) (RESULT_FPSIMD)
+### The mutants (`tests/host/mutate_denise_sprq.sh`)
+
+**ALL PASS.** M0 passes, and every mutant is killed by the case named for it.
+
+| mutant | killed by |
+|---|---|
+| DATA | STATICDATA, STATICDATB |
+| DATB | STATICDATB |
+| SHIFT | DISARMWRAP |
+| OUT | OUTWITNESS: by SAFETY and the `spr_out` state comparison only, with no row differing, as A1.5 item 2 says |
+| EVERY | MIDLINE (PLACEMENT), and five others |
+| TOP | TOPWITNESS (LIVENESS) |
+| D1, the pre-R0553 predicate | ARMEDZERO, QUIETCOLL, RESETS (LIVENESS) |
+| COLLTAB | COLLWALK |
+| COLLBIT | COLLWALK |
+
+**SELFTEST-NEUTRAL:** `am_denise.c`'s `.text` and `.rodata` are byte-identical with the self-test blocks stripped (D3-A1).
+
+## 4. The full host verify
+
+**PASS at `22ca2498`.**
+- Run on a clean clone with `cmake -DCMAKE_BUILD_TYPE=Release` and `cmake --build -j3 --target verify`, with `TMPDIR` outside the clone.
+- It ended `EXIT 0` after 57 min 43 s, with 32,998 `[PASS]` and no top-level `[FAIL]`. The 54 `[FAIL]` strings in the log all sit inside mutant-kill and planted-defect reports.
+- `test_denise_sprq` passes there.
+- `check_denise_process_structure.sh` (15) and (17) pass, as do `check_component_observation.sh` (7), B12 and CS7 with R0553's declared hunk.
+- **`test_denise_sprites` (the R0428 suite) passes:** *"RESULT: ALL CHECKS PASSED"*. Its `no_sprite_anywhere` reader of `spr_sr_left` is unchanged in outcome, as D2-A1 item 5 inferred.
+- Summary: `gate3_evidence/verify_22ca2498_summary.txt`. The full log's sha256 starts `575271bf…`; the log is not committed.
+
+## 5. The Oracle (A1.5 item 5)
+
+**epsilon = 0 everywhere.**
+- **`oracle_cores.sh`, the three acceptance titles** (`gate3_evidence/oracle_cores_22ca2498.out`, 9 min 44 s): 31 `[PASS]`.
+  - Frames and audio of the cores run against the Frozen Reference: VERDICT PASS, with 12,800 / 12,000 / 6,000 fields exact.
+  - Serial and cores runs SAME (manifest, rows, audio, barriers).
+  - The F lines equal the goldens.
+  - The barriers are identical across two delay seeds.
+  - The `/KBRST` case SAME.
+  - Exit 5 is the known `rcm` finding: the worker's largest per-replay host CPU time, 0.9-4.3 ms. It is a host measure, as at R0546, R0549, R0550 and R0551.
+- **`oracle_spooky_r0553.sh`, *Spooky Town*, 18,500 fields** (`gate3_evidence/oracle_spooky_22ca2498.out`, 9 min 41 s): **PASS**.
+  - Serial and cores SAME on all four outputs.
+  - Frames and audio of BOTH runs against the Reference: VERDICT PASS (18,500 fields, 20,472,562 samples).
+  - Barriers identical at 5,772,000 barriers, across two seeds.
+  - fqw 0, and ww = 18,500.
+  - **(B): manifest, rows and audio are byte-identical to the pre-R0553 machine's** (main at `a32eb142`, built out of tree). The amendment changes no output on the title it is for.
+
+## 6. The FP/SIMD scan of the board image (A1.5 item 6)
+
+It is run by `tools/check_rpi4_boot_image.sh` on every board image that `tests/target/build_r0553_images.sh` builds. The result is in Gate 4's build record.
 
 ## 7. Findings
 
