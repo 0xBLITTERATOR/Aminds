@@ -115,3 +115,56 @@ Core 0's wait is the same size. It is now taken at the field's end instead of at
    - (b) `D_1` itself: playfield, colour, collision and emit, split on the board (R-COLL-BOARD);
    - (c) compiler flags (R-CORES-NOLTO, R-CORES-INSTR).
 3. **The prototype stays in the evidence** as a measured negative result.
+
+## F7 — F6's cause was wrong. The 10 k is Denise's idle time, forced by the field-end wait. Removing that wait is the lever.
+
+**What was done** (research, no `src/` change). A host line profile: `evidence/lineprof.patch` (scratch, behind `R0555_LINEPROF`) stamps each line's close and times each Denise replay in `refexport_new`. *Spooky Town* ran to field 16,200 (`lp.txt`, not committed: 194 MB, sha256 in `evidence/lp_sim_r0553.out`). `evidence/lp_sim.py` replays the two-core chain from those per-line costs.
+- **The shape comes from the host, the level from the board.** Per 5 s window, core 0's and Denise's host costs are scaled so their means equal the board's `O_P` and `D_1` (R0553's `rule_k_spooky.out`). That is an assumption [stated, not measured]: the host's per-line *shape* stands for the board's.
+- No overhead term is added (wake latency 0). A 3,000-cycle wake changes the shipped schedule's figure by 0.2 %.
+
+**The model reproduces both board readings** (`evidence/lp_sim_r0553.out`):
+
+| t | R0553 board `T_P` | simulated (shipped schedule) | lazy prototype, board `T_P` | simulated (lazy) |
+|---|---|---|---|---|
+| 105 | 83,012 | 84,033 | 82,233 | 81,516 |
+| 145 | 100,323 | 101,677 | 101,798 | 99,318 |
+| 190 | 100,936 | 103,574 | 101,161 | 98,898 |
+| 230 | 100,177 | 101,875 | 99,805 | 97,905 |
+| 320 | 101,721 | 102,355 | 103,301 | 101,980 |
+
+- The waits are reproduced too: merge 23.6 k a line simulated against 22.5 k on the board (t = 145, shipped); field-end 21.5 k against 24.7 k (lazy).
+- So are Denise's sleeps: 69 a field simulated against the board's `wk` = 6,925 / 108 = 64 (shipped), and 43 against 6,133 / 108 = 57 (lazy).
+- **The agreement is within −2.5 % to +2.6 %, with busy costs only.**
+
+**F6's error, stated.**
+- F6 said Denise "is never idle" in the late windows and that "about 10 k cycles a line on core 1 lie outside the busy bracket". The board's own `wk` counter contradicted the first claim: 57-64 sleeps a field.
+- The simulation needs no outside-the-bracket cost to reach the board's `T_P`. **The 10 k is Denise's idle time.**
+- **The mechanism** [simulated]:
+  - At each field's end core 0 waits for Denise (D7.4).
+  - Then both start the next field together. Denise must wait for core 0 to produce lines, and the field's first lines are light for her, so she sleeps.
+  - In the display lines she is heavier than core 0, falls behind, and core 0 waits for her again at the field's end.
+- The field-end wait is what F2 left in place ("at the field's end (the wrap wait)") and what the prototype kept. F2's own caveat named the gap: it ignored "the intra-field distribution beyond its sum".
+
+**What each path gives** (simulated; worst of t = 145, 190 and 320; B = 96,450):
+
+| path | `T_P` / B |
+|---|---|
+| today (per-line wait + field-end wait) | 105.4-107.4 % |
+| the lazy merge (field-end wait only) | 102.5-105.7 % |
+| **no field-end wait either: Denise up to N lines behind, core 0 waits only on a full pool** | **91.6-95.1 %** (N = 64 to 256) |
+| that, with N = 32 | up to 98.1 % |
+| Denise 15 % faster, today's schedule | 92.5-94.3 % |
+| Denise 10 % faster, today's schedule | 97.0-98.6 % |
+| Denise 5 % faster, no field-end wait | 87.0-90.4 % |
+
+- **Without the field-end wait, `T_P` ≈ max(`O_P`, `D_1`):** Denise is never idle, and core 0 waits only when she is 64+ lines behind. The worst window is then bounded by `D_1`: 92.0 k on the board (t = 145), **95.4 % of B**. That meets the bar but not the 0.95 B margin (Q2 a).
+- The model reads 1-2.5 % low on the lazy schedule, which has the same field-end-free middle. So the board could read up to about 97-98 % [inferred].
+- **"Denise faster" alone needs about −15 % of `D_1` on the board**, to reach 0.95 B with today's schedule. G4-1 warns that host gains do not carry to the board.
+- **Lag and latency.** A pool of 64 records suffices. Denise is then at most 64 lines (about 4 ms) behind core 0, and only in the stretches where she is the slower stage. The presented field completes at most that much later. Not a whole field.
+
+**What it would change** (F3's rules plus one):
+- the merge's per-line wait goes, and CLXDAT reads wait instead (F4, exact on the host);
+- **the field-end wait (ADR-0080 D7.4) goes as well**. The field's last rows reach the presentation log when Denise replays them, not in the step that wraps. Core 0 is bounded by the pool (`fq`), which ADR-0080 D11 (5)'s "fqw = 0" must then allow (F4).
+- Manifest §17.3 ("one line behind") and ADR-0066, ADR-0068 and ADR-0080 are amended. This is his decision (§6.3).
+
+**Consequence.** His "R0555: sì, Denise più veloce." answered F6, and F6's cause was wrong. The question goes back to him with F7.
