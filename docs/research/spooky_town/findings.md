@@ -101,3 +101,9 @@ It changes no code and no convention. F1 and F3 need sources and, for F1, a deci
 - Family B is new as a family. Each of these scenes looks like a blitter-drawn object, a filled polygon or a 3D object, that is missing or broken. R-SPOOKY-CREDITS (the credits' black strips, t ≈ 300-350) and the pillars' holes may share the cause. R-BL-IDLE's held rule 2 (fill mode with D and without C) is one candidate, **not tested**. The cause is not established.
 - Picture 3 is shown on the host. What he sees wrong there is to be asked.
 - **The board equals the host and the host equals the Frozen Reference** (F1, S2), so both families are in the Reference: any fix is a Reference correction (ADR-0023 A1) and his decision.
+
+**His answers to F5's questions (2026-11-08), verbatim:** *"1.si, 2.non lo so, 3.niente è stato un errore mio, quello aminds lo mostra bene, 4. R0556: si, apri"*.
+- 1: the BPU = 7 evidence is accepted.
+- 2: whether the videos were recorded on real hardware is not known.
+- 3: picture 3 is shown correctly; his error.
+- 4: R0556 opened.
