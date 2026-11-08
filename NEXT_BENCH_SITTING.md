@@ -1,4 +1,23 @@
-# Cosa serve da Francesco — 2026-11-07: nessuna seduta in attesa
+# Cosa serve da Francesco — 2026-11-08: la seduta unica di R0553 + R0554
+
+**Il foglio completo** è `releases/R0553_Denise_Replay/tests/target/run_sheet_r0553_r0554_it.md`, sul ramo `r0553-gate3` (worktree `/home/francesco/aminds-build/r0553-gate3-wt`). Le immagini e `config-r0554.txt` sono in `/home/francesco/aminds-target-images/` (`SHA256SUMS`). **Sulla SD:** `config.txt` = `config-r0554.txt`.
+
+| # | kernel | nome log | esito da verificare |
+|---|---|---|---|
+| 1 | `kernel8-r0554-p.img` (sonda) | `r0554_p_probe.log` | arriva a `[SUBSTRATE] done`, nessun blocco |
+| 2 | `kernel8-r0553-k-spooky.img` | `r0553_k_spooky.log` | `cores-k=on`, fino a t=380, nessun FATAL; musica peggiore prevista |
+| 3 | `kernel8-r0553-k-capricorn.img` | `r0553_k_capricorn.log` | come la 2, fino a t=260 |
+| 4 | `kernel8-r0553-f-sota.img` | `r0553_f_sota.log` | fino a t=260: come al solito, tearing assente |
+| 5 | `kernel8-r0553-f-capricorn.img` | `r0553_f_capricorn.log` | fino a t=250: come la 4 |
+| 6 | `kernel8-r0553-f-wb13.img` | `r0553_f_wb13.log` | fino a t=200: come la 4 |
+| 7 | `kernel8-r0553-f-spooky.img` | `r0553_f_spooky.log` | fino a t=380: musica regolare? crepitii? |
+| 8 | `kernel8-r0553-h-capricorn.img` | `r0553_h_capricorn.log` | fino a t=205, almeno 4.700 righe `[BH]` |
+| 9 | `kernel8-r0553-h-wb13.img` | `r0553_h_wb13.log` | 3.100 righe `[BH]` oppure t=205 |
+| 10 | `kernel8-r0553-h-spooky.img` | `r0553_h_spooky.log` | fino a t=380 |
+
+*Le sezioni qui sotto sono la storia delle sedute passate: i percorsi che nominano non esistono più.*
+
+## (storia) Cosa serve da Francesco — 2026-11-07: nessuna seduta in attesa
 
 **K1 è fatto e letto** (le tue parole: «fatto k1»). Su *Spooky Town* arriva tardi core 1 (Denise), fino al 114 % di una riga; core 0 no, al massimo all'87,5 %. Il dettaglio è in `releases/R0552_SIMD_Paths_Gate0/docs/gate0_research.md` §6.
 
