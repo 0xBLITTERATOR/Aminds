@@ -29,7 +29,9 @@ if bash tests/check_reference_frozen.sh >"$S/pristine.log" 2>&1; then ok "the gu
 # the third patch; this file keeps tampering the second.]
 # [R0551 / ADR-0037 Amendment A1 (Francesco 2026-11-02): the guard now counts FOUR corrections (R0551_scroll_delayed_load.patch); amended where
 # it lives because a ratified correction added a patch. Was: "plus 3 correction" (R0549), "plus 2 correction" before it.]
-grep -q "plus 4 correction" "$S/pristine.log" && ok "the guard counted four corrections (R0551: was three; R0549: was two)" || bad "the guard did not report four corrections"
+# [R0556 / ADR-0036 Amendment A4, ADR-0026/ADR-0037 Amendments A2 (Francesco 2026-11-08): the guard now counts FIVE corrections
+# (R0556_spooky_pictures.patch); amended where it lives because a ratified correction added a patch. Was: "plus 4 correction" (R0551).]
+grep -q "plus 5 correction" "$S/pristine.log" && ok "the guard counted five corrections (R0556: was four; R0551: was three; R0549: was two)" || bad "the guard did not report five corrections"
 
 fresh() {                                           # a fresh scratch copy: $S/w/tests/check_reference_frozen.sh and $S/w/reference
     rm -rf "$S/w"; mkdir -p "$S/w/tests"

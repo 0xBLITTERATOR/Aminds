@@ -1,4 +1,23 @@
-# Cosa serve da Francesco — 2026-11-08: la seduta unica di R0553 + R0554
+# Cosa serve da Francesco — 2026-11-08: nessuna seduta in attesa
+
+La seduta di ricerca di R0555 è fatta e letta (le tue parole: «1. Si; 2.SI.»). Il prototipo "per campo" sposta l'attesa di core 0 a fine campo ma non la toglie: il limite è quanto lavora Denise per riga. Il dettaglio è in `docs/research/r0555_spooky_rt/gate0_findings.md` F6, sul ramo `r0555-gate0`. Le immagini di ricerca sono state tolte dalla cartella di consegna.
+
+*Le sezioni qui sotto sono la storia delle sedute passate: i percorsi che nominano non esistono più.*
+
+## (storia) Cosa serve da Francesco — 2026-11-08: la seduta di ricerca di R0555 (Denise "per campo", prototipo)
+
+**Due immagini di ricerca** (non sono di serie), costruite dal prototipo di R0555. Sul computer il prototipo è esatto, e core 0 non aspetta più Denise a ogni riga. Sulla SD: `config.txt` = quello della cartella di consegna (1080p50, lo stesso di oggi). Dischi sempre copie, un avvio a freddo per riga.
+
+| # | kernel | disco | nome log | esito da verificare |
+|---|---|---|---|---|
+| 1 | `kernel8-r0555-flazy-spooky.img` | `spooky_town_fixed.adf` | `r0555_f_spooky.log` | fino a **t=380**: **ascolta la musica**. Crepitii e disturbi ci sono ancora? Immagine come al solito? Nessun FATAL/WARNING |
+| 2 | `kernel8-r0555-klazy-spooky.img` | `spooky_town_fixed.adf` | `r0555_k_spooky.log` | banner `r0555-klazy-s` con `cores-k=on`; fino a **t=380**; nessun FATAL. Musica peggiore del solito: **prevista** (metà dei campi senza il secondo core). Lo schermo non serve |
+
+**Dopo, le tue parole:** firmware ancora quello del 6 ottobre? Con la riga 1, i crepitii ci sono ancora?
+
+*Le sezioni qui sotto sono la storia delle sedute passate: i percorsi che nominano non esistono più.*
+
+## (storia) Cosa serve da Francesco — 2026-11-08: la seduta unica di R0553 + R0554
 
 **Il foglio completo** è `releases/R0553_Denise_Replay/tests/target/run_sheet_r0553_r0554_it.md`, sul ramo `r0553-gate3` (worktree `/home/francesco/aminds-build/r0553-gate3-wt`). Le immagini e `config-r0554.txt` sono in `/home/francesco/aminds-target-images/` (`SHA256SUMS`). **Sulla SD:** `config.txt` = `config-r0554.txt`.
 

@@ -1,0 +1,50 @@
+# test_spooky_pictures built against the UNCHANGED tree (worktree at 5ba5a33e + the test; libraries of the unchanged sources), before any implementation
+test_spooky_pictures (R0556, ADR-0036 A4, ADR-0026 A2, ADR-0037 A2) - the machine tree
+test_family_b (ADR-0036 A4, D4-A4)
+  [PASS] a machine composes
+  [FAIL] *** T-STEEP: a steep 22-pixel line with BLTCPT != BLTDPT writes pixel 0 at BLTDPT and pixels 1-21 at C's address, each through LF with the C word of its own step - the whole 512 KB equals the D4-A4 oracle (132 bit(s) differ; D raster 22 word(s), C raster 0 word(s) changed)
+  [FAIL] *** T-STEEP: exactly one word of the D raster changed, the word at BLTDPT (pixel 0)
+  [PASS] a machine composes
+  [FAIL] *** T-SHALLOW: a shallow 21-pixel line (SUD = 1, pixel 0 has no vertical step) with BLTCPT != BLTDPT equals the D4-A4 oracle - D takes C after a horizontal-only step too (33 bit(s) differ; D raster 5 word(s) changed)
+  [PASS] a machine composes
+  [FAIL] *** T-SING: ACD, LF $4A, SING (the AHRM's fill-outline recipe, Spooky Town's LINE blits) with a scratch BLTDPT: pixel 0 at BLTDPT, the first pixel of every later row at C's address, the rest suppressed - equals the oracle (24 bit(s) differ; D raster 6 word(s), C raster 0 word(s) changed)
+  [PASS] a machine composes
+  [FAIL] *** T-READBACK: after the line BLTDPT = BLTCPT = C's final value $100CA (read: D $120CA, C $100CA), and a D-only blit that does not reload BLTDPT writes there (at $120CA) - node0020's pointers 'plus increment and modulo'
+  [PASS] a machine composes
+  [FAIL] *** T-ONEPX: a one-pixel line writes its pixel at BLTDPT only (0 bit(s) differ, D raster 1 word(s), C raster 0), and D then takes C: BLTDPT ends at C's $10022 (read $12022; the following D-only blit wrote at $12022), not at BLTDPT moved by the step
+  [PASS] a machine composes
+  [FAIL] *** T-NOUSEC: a LINE blit with USEC = 0 writes nothing (C-BL23; 0 bit(s) differ) and still leaves BLTDPT at C's final value $100CA (read $120CA; the following D-only blit wrote at $120CA) - the assignment is made after pixels not written (A4.2 (a))
+  [PASS] T-TIMING: the steep line lasts 91 colour clocks with BLTCPT != BLTDPT and 91 with BLTCPT = BLTDPT - no slot or claim reads the D pointer (A4.7)
+test_family_a_agnus (ADR-0026 A2, CC-14 rewritten)
+  [PASS] two lines scanned (BPU 4 and lores BPU 7)
+  [FAIL] *** T-A7-SLOTS: lores BPU = 7 claims exactly BPU = 4's slots, clock for clock (0 claims, 0 of them even; BPU 4: 80), and moves the same pointers
+  [FAIL] *** T-A7-SLOTS: planes 1-4 end 20 words plus the modulo (8) on, as BPU = 4's
+  [PASS] *** T-A7-SLOTS: planes 5 and 6 take no slot, no increment and no modulo - their pointers end where they began ($09000, $0B000)
+  [FAIL] *** T-A7-SLOTS: BPL1DAT took plane 1's words (last $0000, as BPU 4's $1113) while BPL5DAT and BPL6DAT keep the CPU's $7777 and $CCCC (read $7777, $CCCC)
+  [PASS] *** T-A7-KEEP: after a BPU = 6 line, a lores BPU = 7 line leaves BPL5DAT and BPL6DAT at the last words DMA fetched ($5113, $6113; after: $5113, $6113) - 'as last written by any writer'
+  [PASS] *** T-A7-HIRES: hires BPU = 7 still claims nothing (0 claims), moves no pointer and writes no latch (CC-14 kept in hires)
+  [PASS] the pure BPU 4 and BPU 6 lines (120 moves at BPU 6)
+  [FAIL] *** T-EDGE-67: lores 6 -> 7 mid-line: up to the write the line moves as BPU 6, from the next slot as BPU 4 - planes 5 and 6 stop, 1-4 continue
+  [FAIL] *** T-EDGE-76: lores 7 -> 6 mid-line: up to the write as BPU 4, from the next slot as BPU 6 - planes 5 and 6 start
+  [FAIL] *** T-EDGE-7H: lores 7 -> hires 7 mid-line: up to the write as BPU 4, then not one pointer moves - every plane stops at the next slot
+test_family_a_denise (ADR-0037 A2, C-DN3 rewritten)
+  [PASS] a machine composes with lores BPU 7 and HOMOD
+  [PASS] one settling line passes
+  [PASS] the six latches loaded, BPL5DAT $7777 and BPL6DAT $CCCC by the CPU
+  [FAIL] *** T-HAM7: lores BPU = 7 with HOMOD is hold-and-modify over six planes: with BPL5DAT $7777 and BPL6DAT $CCCC the control codes run R, G, B, B and every pixel equals Table 3-19's colour from the held one (first bad pixel 0)
+  [PASS] a machine composes with lores BPU 7
+  [PASS] one settling line passes
+  [PASS] the six latches loaded
+  [FAIL] *** T-EHB7: lores BPU = 7 with HOMOD = 0 is extra half-brite (node0098): COLOR[code & 31], halved where plane 6 is set (first bad pixel 0)
+  [PASS] a machine composes with lores BPU 7 and DBLPF
+  [PASS] one settling line passes
+  [PASS] the six latches loaded
+  [FAIL] *** T-DPF7: lores BPU = 7 with DBLPF is dual playfield over six planes (Tables 3-10/3-11): plane 5 alone gives PF1 code 4 (COLOR04), plane 6 alone PF2 code 4 (COLOR12), PF1 in front (first bad pixel 0)
+  [PASS] a machine composes with hires BPU 7
+  [PASS] one settling line passes
+  [PASS] the six latches loaded with $FFFF
+  [PASS] T-HIRES7: hires BPU = 7 still masks every plane: COLOR00 and code 0 across the line
+  [FAIL] *** T-COLL7: with CLXCON enabling and matching planes 5 and 6 only, lores BPU = 7 sets CLXDAT bit 0 (even planes against odd) where both latches have a bit, as BPU = 6 does (CLXDAT $0000; BPU 6: $0001), and not with plane 6 clear ($0000) - C-CX6 annotated: planes 5 and 6 are within the shown count
+
+42 checks, 17 failure(s)
+RESULT: 17 CHECK(S) FAILED

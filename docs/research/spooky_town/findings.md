@@ -78,3 +78,32 @@ Capture hashes are in `captures.sha256`. His words are recorded verbatim in `log
 ## What the record does not do
 
 It changes no code and no convention. F1 and F3 need sources and, for F1, a decision. F2 needs a profile. The register rows are in `COMPONENTS_ON_CORES_MILESTONE_STATE.md`, so the closure audit places them.
+
+## F5 (2026-11-08): his nine reference pictures, mapped onto the host run
+
+**What he sent.** Nine pictures of scenes that, in his words, Aminds does not show but YouTube videos and Amiberry do: *"Queste sono delle immagini di quello che Aminds non mostra ma i video su youtube e la demo su amiberry mostrano."* The pictures are not committed: they are ADF-derived.
+
+**The host run.** `refexport_new` (the machine at `r0550-r0551-g5verify`, frame dump every 50 fields), one frame a second, t = 0-371. The frames are scratch, in `/home/francesco/aminds-build/research-spooky/f1s/`, and are not committed. BPLCON0 per 5 s window comes from the board capture `logs/r0555_fnowrap3_spooky.log`.
+
+**Two families, by what the host shows at the matching scene.**
+
+| family | his pictures (by order sent) | where (t, s) | what the machine shows | BPLCON0 |
+|---|---|---|---|---|
+| A: BPU = 7 ("HAM7") | 4, 5, 6, 9: the HAM-fringed pictures (the clouds, the face, the dark scene, the burning castle) | 100-110, 155-165, 200-210 (F1) | black | `$7A00` |
+| B: missing or broken objects, BPU ≤ 5 | 1 (the dancer silhouette) | about 283-296 | orange blocks with black lines; no silhouette | `$4200` |
+| B | 8 (the crystal over the skull wall) | about 136-150 | the skull pillars with holes; no crystal | `$5200`/`$4200` |
+| B | 2 (the white runner on blue stripes) | about 252-264 | the stripes and the captions; no runner | `$4200`/`$2200` |
+| B | 7 (the cathedral, filled vectors) | not located yet (a black stretch at 97-99, 121-127 or 166-169 is the candidate) | black | — |
+| ? | 3 (the skeleton on the skull field) | about 219-243 | **shown** (with the greetings) | `$4200` |
+
+**Reading.**
+- Family A is F1's cause, and the BPU = 7 record (`bpu7_sources.md`) waits for his decision on the trigger.
+- Family B is new as a family. Each of these scenes looks like a blitter-drawn object, a filled polygon or a 3D object, that is missing or broken. R-SPOOKY-CREDITS (the credits' black strips, t ≈ 300-350) and the pillars' holes may share the cause. R-BL-IDLE's held rule 2 (fill mode with D and without C) is one candidate, **not tested**. The cause is not established.
+- Picture 3 is shown on the host. What he sees wrong there is to be asked.
+- **The board equals the host and the host equals the Frozen Reference** (F1, S2), so both families are in the Reference: any fix is a Reference correction (ADR-0023 A1) and his decision.
+
+**His answers to F5's questions (2026-11-08), verbatim:** *"1.si, 2.non lo so, 3.niente è stato un errore mio, quello aminds lo mostra bene, 4. R0556: si, apri"*.
+- 1: the BPU = 7 evidence is accepted.
+- 2: whether the videos were recorded on real hardware is not known.
+- 3: picture 3 is shown correctly; his error.
+- 4: R0556 opened.

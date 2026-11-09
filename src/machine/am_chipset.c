@@ -4071,6 +4071,19 @@ static int bpl_vertical_open(const am_chipset_t *chipset, uint16_t vpos)
  *      renders the second like the first, and clamp-to-6 was weighed
  *      and rejected because it invents a seventh-plane rule the sources
  *      refuse.
+ *      [R0556 / ADR-0026 Amendment A2, RATIFIED 2026-11-08: CC-14
+ *      RE-DECIDED. In LORES, BPU=111 fetches as BPU=4 - the remap at the
+ *      head of bpl_tick below, so the gate, the plane test and the
+ *      modulo boundary all read 4: planes 5 and 6 take no slot, their
+ *      pointers do not advance and no modulo is added to them. In HIRES
+ *      it still fetches nothing (this gate). Read per slot from the live
+ *      BPLCON0, so mid-line 6 -> 7 stops planes 5 and 6 at the next
+ *      slot, 7 -> 6 starts them, 7 lores -> hires stops every plane.
+ *      Clamp-to-6 stays rejected. Base: Francesco's "1.si" on one
+ *      original-hardware photograph (ECS Agnus, the EHB case), the
+ *      WinUAE/vAmiga hypothesis and Spooky Town's intent (A2.1); OCS =
+ *      ECS, the frozen pointers and modulo of planes 5 and 6 and the
+ *      mid-line edges are recorded hypotheses.]
  *   3. The vertical window is open.
  *   4. hpos is inside the clamped-masked horizontal window, computed
  *      from the registers AS THEY ARE THIS COLOUR CLOCK.
@@ -4124,6 +4137,13 @@ static void bpl_tick(am_chipset_t *chipset, const struct am_timing *timing,
     int in_window;
     int gate_open;
 
+    /* R0556 / ADR-0026 Amendment A2 (CC-14 re-decided, see step 2 above):
+     * lores BPU = 7 fetches as BPU = 4 - every later use of `bpu` in this
+     * function (the gate, the plane test, the modulo boundary) reads 4.
+     * Hires BPU = 7 is untouched: the gate below still shuts it. */
+    if (bpu == 7u && !hires) {
+        bpu = 4u;
+    }
     chipset->bpl_claimed = 0u;
 
     gate_open = ((chipset->dmacon & (AM_CHIPSET_DMACON_DMAEN | AM_CHIPSET_DMACON_BPLEN))
@@ -7048,6 +7068,10 @@ static void blt_line_pixel(am_chipset_t *chipset, struct am_memory *storage)
              * bit is automatically moved across the word by the
              * hardware" - and when the bit leaves the word the C and D
              * pointers follow it to the next word.
+             * [R0556 / ADR-0036 Amendment A4 (D4-A4): C follows it; the
+             * D moves below are DEAD STORES since A4 - the pixel step's
+             * last statement sets D := C - kept, by Francesco's R3 a,
+             * as the smallest correct change.]
              */
             if (!horiz_left) {
                 chipset->blt_a_hold = (uint16_t)(chipset->blt_a_hold >> 1);
@@ -7055,7 +7079,7 @@ static void blt_line_pixel(am_chipset_t *chipset, struct am_memory *storage)
                     chipset->blt_a_hold = 0x8000u;
                     chipset->blt_pt[2] = (uint32_t)((chipset->blt_pt[2] + 2u)
                                                     & AM_CHIPSET_BPL_PT_MASK);
-                    chipset->blt_pt[3] = (uint32_t)((chipset->blt_pt[3] + 2u)
+                    chipset->blt_pt[3] = (uint32_t)((chipset->blt_pt[3] + 2u)    /* dead store: D4-A4 */
                                                     & AM_CHIPSET_BPL_PT_MASK);
                 }
             } else {
@@ -7064,7 +7088,7 @@ static void blt_line_pixel(am_chipset_t *chipset, struct am_memory *storage)
                     chipset->blt_a_hold = 0x0001u;
                     chipset->blt_pt[2] = (uint32_t)((chipset->blt_pt[2] - 2u)
                                                     & AM_CHIPSET_BPL_PT_MASK);
-                    chipset->blt_pt[3] = (uint32_t)((chipset->blt_pt[3] - 2u)
+                    chipset->blt_pt[3] = (uint32_t)((chipset->blt_pt[3] - 2u)    /* dead store: D4-A4 */
                                                     & AM_CHIPSET_BPL_PT_MASK);
                 }
             }
@@ -7080,13 +7104,23 @@ static void blt_line_pixel(am_chipset_t *chipset, struct am_memory *storage)
              * start row, so a line with vertical steps collapses into it.
              * Trigger: C-BL21's register row (BLTDMOD != BLTCMOD, or
              * BLTCPT != BLTDPT at setup).
+             * [R0556 / ADR-0036 Amendment A4, RATIFIED 2026-11-08: C-BL21
+             * RE-DECIDED. C still steps by BLTCMOD and BLTDMOD is still
+             * not consulted, but D no longer steps from BLTDPT: after
+             * every pixel D takes C's value (the last statement of this
+             * function), so the D move below is a DEAD STORE, kept by
+             * Francesco's R3 a. The trigger is restated in A4.3: a
+             * hardware pixel dump of a LINE blit with BLTCPT != BLTDPT
+             * at setup (which also decides whether pixel 0 is written)
+             * or with BLTDMOD != BLTCMOD; or an original-hardware capture
+             * of Spooky Town's LINE scenes.]
              */
             int32_t cm = blt_modulo(chipset->blt_mod[2]);
 
             if (vert_up) { cm = -cm; }
             chipset->blt_pt[2] = (uint32_t)((uint32_t)((int32_t)chipset->blt_pt[2] + cm)
                                             & AM_CHIPSET_BPL_PT_MASK);
-            chipset->blt_pt[3] = (uint32_t)((uint32_t)((int32_t)chipset->blt_pt[3] + cm)
+            chipset->blt_pt[3] = (uint32_t)((uint32_t)((int32_t)chipset->blt_pt[3] + cm)    /* dead store: D4-A4 */
                                             & AM_CHIPSET_BPL_PT_MASK);
             chipset->blt_line_dot_done = 0u;    /* a new scan line - ONEDOT */
         }
@@ -7107,6 +7141,28 @@ static void blt_line_pixel(am_chipset_t *chipset, struct am_memory *storage)
      * included (C-BL5). */
     chipset->blt_b_hold = (uint16_t)((uint32_t)((uint32_t)chipset->blt_b_hold << 1)
                                      | (uint32_t)(chipset->blt_b_hold >> 15)) ;
+
+    /*
+     * R0556 / ADR-0036 Amendment A4 (D4-A4, C-BL21 re-decided; RATIFIED by
+     * Francesco 2026-11-08, "R0556: R1 a, ..."): AT THE END OF EVERY PIXEL
+     * STEP, after the write (or its suppression by ONEDOT, or its absence
+     * with USEC clear) and after C's advance, THE D POINTER TAKES C's
+     * VALUE. Pixel 0 is therefore written at BLTDPT as loaded (with the C
+     * word read at BLTCPT), every later pixel where D was left - C's
+     * address at the start of its step while no pointer is written during
+     * the blit (a pointer write during a running LINE blit stays C-BL6's)
+     * - and after the blit BLTDPT holds C's final value (node0020's
+     * pointers "plus increment and modulo"). Unconditional, octant- and
+     * SING-independent. The AHRM prescribes C = D (node0020, node0128,
+     * node0129) and is silent on a divergence; the base is Francesco's
+     * decision on Spooky Town's intent (a scratch BLTDPT with a moving
+     * BLTCPT) plus one emulator hypothesis (WinUAE 975a167c blitter.cpp
+     * :933, vAmiga 7ae95310 SlowBlitter.cpp:1474), no original-hardware
+     * observation (A4.1, A4.7). Timing is unchanged by construction: no
+     * slot or claim decision reads blt_pt[3]. Whether pixel 0 is written
+     * at all stays C-BL21's open residue (A4.2).
+     */
+    chipset->blt_pt[3] = chipset->blt_pt[2];
 }
 
 /*
@@ -7600,7 +7656,7 @@ static unsigned am_ep_bpl_class(const am_chipset_t *chipset,
     uint8_t bpu = (uint8_t)((chipset->bplcon0 >> AM_CHIPSET_BPLCON0_BPU_SHIFT) & 7u);
     int gate_open = ((chipset->dmacon & (AM_CHIPSET_DMACON_DMAEN | AM_CHIPSET_DMACON_BPLEN))
                          == (AM_CHIPSET_DMACON_DMAEN | AM_CHIPSET_DMACON_BPLEN))
-                    && bpu != 0u && bpu != 7u
+                    && bpu != 0u && (bpu != 7u || !hires)   /* R0556 / ADR-0026 A2: lores 7 fetches as 4 */
                     && bpl_vertical_open(chipset, timing->vpos);
     bpl_window_t w;
 

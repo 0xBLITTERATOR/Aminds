@@ -1,0 +1,8 @@
+Francesco, 2026-11-09, after row 1 of run_sheet_r0556_it.md (as received):
+ho seguito il primo kernel e qualcosa non è andata bene.. siamo sotto al ratio=100 e in alcune scene lo sfondo non ha sempre degli artefatti
+
+Francesco, 2026-11-09, with seven photographs (not committed: ADF-derived pixels):
+OK adesso ti metto i frame con gli artefatti.  Inoltre nelle prime scene con gli alberi ci sono linee verticali ad gni terzo
+
+Francesco, 2026-11-09, on the proposed two-boot test of the vertical lines (withdrawn):
+Non farmi fare prove inultili le linee verticali nelle scene iniziali con gli alberi ci sono sempre state

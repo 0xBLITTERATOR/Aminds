@@ -62,6 +62,19 @@
 #       mode. A reintroduced `dm = blt_modulo(chipset->blt_mod[3])` is
 #       the ratified rendering coming back, and Kickstart 1.3's hand with
 #       it would lose every vertical line.
+#       [R0556 / ADR-0036 Amendment A4, RATIFIED 2026-11-08: C-BL21 is
+#       RE-DECIDED - D no longer steps from BLTDPT; after every pixel D
+#       takes C's value (D4-A4), and the D moves are dead stores kept by
+#       R3 a. BLTDMOD is still not consulted, so the zero count stands.
+#       A CLAUSE IS ADDED: exactly ONE `chipset->blt_pt[3] =
+#       chipset->blt_pt[2]` in blt_line_pixel's comment-stripped body, on
+#       a line after every `chipset->blt_pt[2] =` assignment there (the
+#       assignment follows C's advance). Zero is A1's rendering back; two
+#       is a second spelling (the vertical-step-only and the
+#       before-the-write forms are mutants MB3 and MB2 of R0556's
+#       runner); one before an advance of C is the pixel-0-at-C form.
+#       The white-box companion is releases/R0556_Spooky_Missing_Pictures/
+#       tests/host/test_spooky_pictures.c (T-READBACK, T-ONEPX).]
 #
 #   (7) blt_a_hold IS ASSIGNED IN blt_start EXACTLY ONCE - the LINE start
 #       bit, rot16(blt_adat, START) at BLTSIZE (C-BL20). Zero is the
@@ -260,11 +273,25 @@ lp_ok=$(printf '%s\n' "$lp" | grep -c 'blt_mod\[2\]')
 n=$(printf '%s\n' "$lp" | grep -c 'blt_mod\[3\]')
 if [ "$lp_ok" -ge 1 ] && [ "$n" -eq 0 ]; then
     echo "  [PASS] blt_mod[3] is read 0 times in blt_line_pixel - a LINE vertical step"
-    echo "         moves C AND D by BLTCMOD and BLTDMOD is not consulted in LINE mode"
-    echo "         (ADR-0036 Amendment A1, C-BL21)"
+    echo "         moves C by BLTCMOD and BLTDMOD is not consulted in LINE mode"
+    echo "         (ADR-0036 Amendment A1, C-BL21; re-decided by A4, the zero count kept)"
 else
     echo "  [FAIL] blt_line_pixel: blt_mod[3] appears $n time(s) (function found: $lp_ok"
     echo "         BLTCMOD read(s)) - ADR-0036 A1's C-BL21 licenses none"
+    FAIL=1
+fi
+# (6) R0556 / ADR-0036 Amendment A4 (D4-A4): exactly one D := C, after every advance of C
+dc_n=$(printf '%s\n' "$lp" | grep -cE 'chipset->blt_pt\[3\][[:space:]]*=[[:space:]]*chipset->blt_pt\[2\][[:space:]]*;')
+dc_line=$(printf '%s\n' "$lp" | grep -nE 'chipset->blt_pt\[3\][[:space:]]*=[[:space:]]*chipset->blt_pt\[2\][[:space:]]*;' | tail -1 | cut -d: -f1)
+c_last=$(printf '%s\n' "$lp" | grep -nE 'chipset->blt_pt\[2\][[:space:]]*=([^=]|$)' | tail -1 | cut -d: -f1)
+if [ "$lp_ok" -ge 1 ] && [ "$dc_n" -eq 1 ] && [ -n "$c_last" ] && [ "${dc_line:-0}" -gt "$c_last" ]; then
+    echo "  [PASS] blt_line_pixel assigns blt_pt[3] = blt_pt[2] exactly ONCE, after every"
+    echo "         advance of C (line $dc_line of the body, the last C store at $c_last) -"
+    echo "         D takes C after every pixel (ADR-0036 Amendment A4, D4-A4)"
+else
+    echo "  [FAIL] blt_line_pixel: blt_pt[3] = blt_pt[2] appears $dc_n time(s) (at body line"
+    echo "         ${dc_line:-none}; the last C store at ${c_last:-none}) - ADR-0036 A4's D4-A4"
+    echo "         is exactly one assignment, after C's advance"
     FAIL=1
 fi
 
