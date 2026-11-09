@@ -42,7 +42,8 @@ Before any release work on this repository:
    Q3 a; Q4 a; Q5 a; Q6 a; Q7 a; Q8 sì in blocco.", as received). Its objective:
    integer NEON in Denise's planar-to-pixel and palette and in Paula's mix and
    five-pole filter, the Oracle at epsilon = 0 by construction. **R0552** (its Gate 0, research) is FROZEN (2026-11-07): K1 read on *Spooky Town*, core 1 (Denise) late up to 114 % of a line, core 0 not (at most 87.5 %); R0545's
-   candidates parked by his Q3 (R-BUS-LAZY); the BPU = 7 source record committed, its decision his. **R0553** (Denise's replay; ADR-0042 Amendment A1, the scalar pair: the sprite predicate extended plus the collision set-bit walk; RATIFIED 2026-11-08, "R0553 A1: ratifico") is **FROZEN 2026-11-08**, merged to `main`, the shipped image `kernel8-r0553-shipped.img`: on *Spooky Town* Denise is no longer over a line (0 of 70 windows, was 30 of 71), the board Oracle PASS on three titles; 19 windows still late (core 0 waiting on Denise), R-SPEED-SPOOKY open. **R0554** (sharp presentation, beside it: 1080p50 and `scaling_kernel=8`; ADR-0058 Amendment A4 RATIFIED 2026-11-08, "0554 A4: ratifico; R3 a.") is **FROZEN 2026-11-08**, merged to `main` after R0553: `src/hal/rpi4/config.txt` scans out at 1080p50 and asks the scaler for nearest-neighbour (undocumented option, R-SCALEK-UNSRC). **Current: R0555** (Spooky Town in real time, always; Gate 0 OPEN 2026-11-08, branch `r0555-gate0`; his words "Volgio che Spooky Town hirasse la 100% sempre"; his question on reasoning per frame instead of per line is the first path studied). **Beside it: R0556** (Spooky Town's missing pictures; Gate 0 OPEN 2026-11-08, branch `r0556-gate0`; his words "1.si, 2.non lo so, 3.niente è stato un errore mio, quello aminds lo mostra bene, 4. R0556: si, apri": family A, BPU = 7 "HAM7", a Reference correction whose trigger he accepted; family B, blitter-drawn objects missing, cause to find). Its register: 107 rows carried; 7 re-homed to the
+   candidates parked by his Q3 (R-BUS-LAZY); the BPU = 7 source record committed, its decision his. **R0553** (Denise's replay; ADR-0042 Amendment A1, the scalar pair: the sprite predicate extended plus the collision set-bit walk; RATIFIED 2026-11-08, "R0553 A1: ratifico") is **FROZEN 2026-11-08**, merged to `main`, the shipped image `kernel8-r0553-shipped.img`: on *Spooky Town* Denise is no longer over a line (0 of 70 windows, was 30 of 71), the board Oracle PASS on three titles; 19 windows still late (core 0 waiting on Denise), R-SPEED-SPOOKY open. **R0554** (sharp presentation, beside it: 1080p50 and `scaling_kernel=8`; ADR-0058 Amendment A4 RATIFIED 2026-11-08, "0554 A4: ratifico; R3 a.") is **FROZEN 2026-11-08**, merged to `main` after R0553: `src/hal/rpi4/config.txt` scans out at 1080p50 and asks the scaler for nearest-neighbour (undocumented option, R-SCALEK-UNSRC). **Current: R0555** (Spooky Town in real time, always; branch `r0555-gate0`; his words "Volgio che Spooky Town hirasse la 100% sempre"; path (a), Denise behind by the queue): **Manifest v2.2 and ADR-0085 RATIFIED 2026-11-09** ("R0555: Q1 a, Q2 a, Q3 a, Q4 a, Q5 a, Q6 a"); Gate 3 on Opus next, **after R0556 freezes**, on the integrated tree (his Q6 a). **Beside it: R0556** (Spooky Town's missing pictures; branch `r0556-gate0`; ADR-0036 A4 (C-BL21) and ADR-0026/0037 A2 (BPU = 7 lores) RATIFIED 2026-11-08, "R0556: R1 a, R2 a, R3 a, R4 a, R5 a, R6 a»"): Gate 3 and Gate 4's host evidence done, six images built 2026-11-09; **the board sitting is next, Francesco's alone**.
+   *(2026-11-09: this sentence said both releases were at Gate 0, true only until their ratifications. Fixed, not worked around.)* Its register: 107 rows carried; 7 re-homed to the
    Reference's residual register; G-GIC trigger-only (Q3 a).
    `COMPONENTS_ON_CORES_MILESTONE_STATE.md` is now **closed history**: Denise on
    core 1 and the flip on core 2 shipped by default, the tripwire met, the
@@ -245,7 +246,14 @@ backstop for when the full Manifest isn't in front of you mid-session.
 
 ## Where things live
 
-- `Aminds_Development_Manifest_v2.1.md` — normative. **RATIFIED 2026-10-02**
+- `Aminds_Development_Manifest_v2.2.md` — normative. **RATIFIED 2026-11-09**
+  ("R0555: Q1 a, Q2 a, Q3 a, Q4 a, Q5 a, Q6 a"; `docs/manifest_v2_2_covering_note.md` is its decision record):
+  v2.1's machine with Denise allowed up to the record queue's depth behind
+  the bus process (no step-boundary or field-end wait), collision bits
+  entering `CLXDAT` at a read (the one cross-core wait inside a line), the
+  sinks fed later in the same order. The shipped machine keeps v2.1's two
+  waits until R0555's ADR-0085 code ships.
+- `Aminds_Development_Manifest_v2.1.md` — history from 2026-11-09. **RATIFIED 2026-10-02**
   (`docs/manifest_v2_1_covering_note.md` is its decision record): one **bus
   process** — the 68000, the Copper, the Blitter, Agnus's arbitration, the
   audio and disk DMA, the drive, the serial port, the CIAs — runs the
