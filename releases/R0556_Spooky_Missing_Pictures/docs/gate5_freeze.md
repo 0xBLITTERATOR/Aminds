@@ -54,11 +54,32 @@ The session ran this freeze (Opus 5.5, `claude-opus-5-5`). By default Gate 5 run
 
 ## 4. Tag, merge and delivery
 
-(filled after the merge)
+- **The tag.** `frozen-reference-r0556` is an annotated tag on `12d14c8b`, the Gate 3 commit where the Reference's correction reached its final form, following R0549's and R0551's precedent. `git diff 12d14c8b f8461de6 -- reference` is empty. The patch is `reference/corrections/R0556_spooky_pictures.patch`, sha256 `7f06f2bcbb67183424bf877afab53fd5aa4b6b2fc264541ff6344e9ba1cbdfa9`.
+- **The merge.** `r0556-gate0` at `f8461de6` was merged into `main` as `dabf1c90` (`--no-ff`), with no conflict. Against the branch, the merged tree adds only `main`'s documents: Manifest v2.2 and its covering note, `CLAUDE.md`, the ledger and the C-BL21 row fix. None of them is a build input, so section 3's verification stands for `main`.
+- **The shipped image.**
+  - **Build.** From a clean clone of `dabf1c90` in `/home/francesco/aminds-build/r0556-freeze/`, configured with the ROM and `-DAMINDS_IMAGE_NAME=r0556-shipped` only, so it takes the default diskette `Wb13_1.adf`.
+  - **Configure output:** `R0546 flip: ON, cut: ON, cal: OFF` and `R0542 cores: ON, K: OFF, FORCE_WAIT: OFF`.
+  - **Boot-image check:** `check_rpi4_boot_image.sh` gives 41 PASS and 0 FAIL.
+  - **It is the sitting's F *Workbench 1.3* image** (`kernel8-r0556-f-wb13.img`, `r0556-bench-f`) except for its 13-character name: 7 bytes differ, and with the name substituted back the files are byte-identical.
+  - **Placed as** `/home/francesco/aminds-target-images/kernel8-r0556-shipped.img`: **937,692 bytes, sha256 `5cab25cb5fd315fc06da5686076cec0629e74f8b87863528187365aa00d22bb0`**, with a fresh `SHA256SUMS`.
+  - **Removed from that directory:** the sitting's six kernels and R0553's shipped image, all rebuildable. `config.txt` and `fw-2026-10-06/` were kept.
 
 ## 5. The register at the freeze
 
-(filled at the merge, on `main`)
+- **Re-decided (`HISTORICAL_BOOT_MILESTONE_STATE.md`), each annotated:**
+  - **C-BL21**, by ADR-0036 A4;
+  - **CC-14**, by ADR-0026 A2;
+  - **C-DN3**'s BPU = 7 clause, by ADR-0037 A2;
+  - **C-CX6**, annotated.
+- **Closed:** **R-BPU7** (the Reference's residual register, `PLATFORM_INPUT_MILESTONE_STATE.md`), on his *"1. SI"*.
+- **Updated (`SIMD_PATHS_MILESTONE_STATE.md`):**
+  - **R-SPEED-SPOOKY**: the HAM scenes' slow-down is added, with his goal, verbatim: *"ok l'obiettivo è spooky a ratio=100 su ogni frame"*;
+  - **R-SPOOKY-CREDITS**: the photographs read, unchanged by R0556, and R0557 proposed.
+- **New (`SIMD_PATHS_MILESTONE_STATE.md`):**
+  - **R-SPOOKY-COLUMNS** (R0557 if opened);
+  - **R-SPOOKY-VLINES** (presentation; no test, by his words);
+  - **R0556-BOARD** (R0555's sitting);
+  - **R-SPOOKY-CATH-AUDIO** (research).
 
 ## 6. Deviations
 
