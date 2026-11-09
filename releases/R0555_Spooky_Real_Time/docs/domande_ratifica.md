@@ -69,3 +69,7 @@ R0556 è al Gate 3 e cambia anche il lavoro di Denise su *Spooky Town* (le immag
 **Se non rispondi** non succede niente: v2.1 resta in vigore.
 
 **Puoi rispondere in breve**, per esempio: «R0555: Q1 a, Q2 a, Q3 a, Q4 a, Q5 a, Q6 a».
+
+## La tua risposta (2026-11-09), testuale
+
+*"R0555: Q1 a, Q2 a, Q3 a, Q4 a, Q5 a, Q6 a"*

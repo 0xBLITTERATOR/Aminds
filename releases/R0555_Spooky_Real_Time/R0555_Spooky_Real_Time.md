@@ -1,8 +1,8 @@
 # R0555 — Spooky Town in real time, always
 
-**Status: Gate 2 PASSED WITH CONDITIONS at attempt 5 (2026-11-08), the conditions applied (ADR-0085 revision 5.1); the Italian ratification page `docs/domande_ratifica.md` (Q1-Q6) awaits his answers.** Attempts 1-4 failed (`docs/gate2_review_attempt1-4.md`); his decision on attempt 1's B1, verbatim: *"R0555, B1: (b)"*. *(Before: Gate 1 revision 2 WRITTEN (2026-11-08), after Gate 2 attempt 1 FAILED** (`docs/gate2_review_attempt1.md`: B1-B6); his decision on B1, verbatim: *"R0555, B1: (b)"*. Gate 2 attempt 2 (blind, Opus) next. His word to start Gate 1, verbatim: *"ok"*. The drafts:)*
-- `Aminds_Development_Manifest_v2.2.md` (PROPOSED; §13.5, §17.3, §17.6) with `docs/manifest_v2_2_covering_note.md`;
-- `docs/adr/0085-denise-behind-by-the-queue.md` (PROPOSED).
+**Status: RATIFIED by Francesco 2026-11-09: *"R0555: Q1 a, Q2 a, Q3 a, Q4 a, Q5 a, Q6 a"*** (`docs/domande_ratifica.md`: Manifest v2.2 and ADR-0085 ratified; the forced-wait pair valid if `fqw > 0`; the no-flip-core fallback recorded; Gate 3 on Opus; R0556 first, then Gate 3 on the integrated tree). **Gate 3 next, after R0556 freezes.** *(Before: Gate 2 PASSED WITH CONDITIONS at attempt 5 (2026-11-08), the conditions applied (ADR-0085 revision 5.1).)* Attempts 1-4 failed (`docs/gate2_review_attempt1-4.md`); his decision on attempt 1's B1, verbatim: *"R0555, B1: (b)"*. *(Before: Gate 1 revision 2 WRITTEN (2026-11-08), after Gate 2 attempt 1 FAILED** (`docs/gate2_review_attempt1.md`: B1-B6); his decision on B1, verbatim: *"R0555, B1: (b)"*. Gate 2 attempt 2 (blind, Opus) next. His word to start Gate 1, verbatim: *"ok"*. The drafts:)*
+- `Aminds_Development_Manifest_v2.2.md` (RATIFIED 2026-11-09; §13.5, §17.3, §17.6) with `docs/manifest_v2_2_covering_note.md`;
+- `docs/adr/0085-denise-behind-by-the-queue.md` (RATIFIED 2026-11-09).
 
 The research sittings are read (F9-F13). **F13, his decision, verbatim:** *"ok la accetto come differnza dichiarata"*: *Capricorn One*'s residual `cdrop` is a disclosed difference (ADR-0085 Q2, option (a) in its own words); at Gate 4 his eye decides. Nothing in `src/` changes before his ratification. The Italian question page follows Gate 2.
 

@@ -1,6 +1,6 @@
 # ADR-0085 - Denise behind by the queue: collision bits at the read, no field-end wait, the drain behind Denise
 
-- **Status:** **PROPOSED, Gate 1 revision 5.1 (2026-11-08), after Gate 2 attempt 5 PASS WITH CONDITIONS (applied). Not ratified.** It is ratified only with Manifest v2.2 revision 5 (`Aminds_Development_Manifest_v2.2.md`, `docs/manifest_v2_2_covering_note.md`). Nothing in `src/` changes before both are ratified.
+- **Status:** **RATIFIED by Francesco 2026-11-09, together with Manifest v2.2 revision 5:** *"R0555: Q1 a, Q2 a, Q3 a, Q4 a, Q5 a, Q6 a"* (on `releases/R0555_Spooky_Real_Time/docs/domande_ratifica.md`, whose labels are these: Q1 Manifest v2.2; Q2 this ADR as written, D1-D12 and Amends rows 1-24, `AM_PRES_ROWS` 1,024 included; Q3 the forced-wait pair; Q4 the no-flip-core fallback; Q5 the models; Q6 the order with R0556). Gate 3 next, on Opus, after R0556 freezes, on the integrated tree. *(Before: PROPOSED, Gate 1 revision 5.1 (2026-11-08), after Gate 2 attempt 5 PASS WITH CONDITIONS (applied); nothing in `src/` changed before ratification.)*
 - **Date:** 2026-11-08.
 - **Release:** R0555 *Spooky Town in real time, always* (*SIMD Paths*, `SIMD_PATHS_MILESTONE_STATE.md`). Branch `r0555-gate0`.
 - **Model in force:** Opus 5.5 (`claude-opus-5-5`), a rule 14 deviation from the Sonnet default. Gate 0 found new architecture, so Gate 2 runs blind on Opus (`gate-architecture-review`) and Gate 3 on Opus (`gate-new-mechanism-implementation`).
@@ -9,7 +9,8 @@
   - *"R0555: a"* (path (a));
   - *"ok"* (Gate 1);
   - *"ok la accetto come differnza dichiarata"* (F13, *Capricorn One*'s residual);
-  - *"R0555, B1: (b)"* (the read's bound, after Gate 2 attempt 1).
+  - *"R0555, B1: (b)"* (the read's bound, after Gate 2 attempt 1);
+  - *"R0555: Q1 a, Q2 a, Q3 a, Q4 a, Q5 a, Q6 a"* (the ratification, 2026-11-09).
 - **Evidence** (paths relative to `docs/research/r0555_spooky_rt/` unless stated): `gate0_findings.md` (**F1-F13**); the scratch prototype `evidence/nowrap_prototype.patch`; the host Oracle outputs `evidence/nowrap_oracle_{three,spooky}.out`; the board captures `evidence/sitting_2026-11-08{,b,c,d}/`; **Gate 2 attempt 1**, `releases/R0555_Spooky_Real_Time/docs/gate2_review_attempt1.md` (cited **G2-1 Bn/Cn/Nn**).
 - **Gate 2 attempt 2**, `releases/R0555_Spooky_Real_Time/docs/gate2_review_attempt2.md` (cited **G2-2 B-n/C-n/N-n**): FAIL on one citation; the design held.
 - **Gate 2 attempt 3**, `releases/R0555_Spooky_Real_Time/docs/gate2_review_attempt3.md` (cited **G2-3**): FAIL on the log's row capacity under D4; the design held.
@@ -297,7 +298,7 @@ Revision 1's `pres-full` wait is withdrawn; D4.7 replaces it.
    - with injected delays (ADR-0080 D10.6 (c)), `fqw > 0` is the designed backpressure;
    - `ww` = 0 always;
    - `mw` = 0 on the acceptance set. T-CLX and T-CLXSEQ count the merge wait's **entries** (`wait_n[MERGE]`), which every read makes even when it returns at once, rather than `mw`'s spun waits [G2-2 N-6].
-4. **The board's forced-wait pair** (ADR-0080 D14; ADR-0081 A-Q3 (c): valid only if `fqw > 0` and `wws > 0`). `wws` is 0 by construction, so the rule can never be met. **Q2 for Francesco** [G2-1 C7]. **No board sitting exercises `merge` at the read or `drain-sink` on audio**; the host's pthread proof does (item 5).
+4. **The board's forced-wait pair** (ADR-0080 D14; ADR-0081 A-Q3 (c): valid only if `fqw > 0` and `wws > 0`). `wws` is 0 by construction, so the rule can never be met. **Q2 for Francesco** [G2-1 C7]. **Answered 2026-11-09 (the page's Q3 a): the pair is valid if `fqw > 0`.** **No board sitting exercises `merge` at the read or `drain-sink` on audio**; the host's pthread proof does (item 5).
 5. **Liveness.** The pthread proof (ADR-0080 D11 Part 1 (6)) is re-run with its recipes (585 and 1,170 lines), plus T-CLX, T-CLXSEQ, T-PFULL and T-HOLD under the delay generator, with P1 and P2 at every wait entry.
 
 ### D11 - Tests and mutants (Gate 3)
@@ -398,7 +399,7 @@ The bus process; Denise's arithmetic and rows; the record and its mark; the pool
 | 18 | ADR-0081 D10 | amended: `drain-switch` in `W`; the all-P option (D8) |
 | 19 | ADR-0081 A1-18; ADR-0079 D2 | annotated: the W image's quiet exit covers `merge` at the read; the contract's waits as in D9 |
 | 20 | ADR-0084 D6.1 | amended: the closing buffers also published at `ks_boundary` (D7.1) |
-| 21 | ADR-0080 D14 (sitting (b)) and ADR-0081 A-Q3 (c) | by Q2's answer (D10.4) |
+| 21 | ADR-0080 D14 (sitting (b)) and ADR-0081 A-Q3 (c) | by his answer (the page's Q3 a, 2026-11-09): the forced-wait pair is valid if `fqw > 0`; `wws > 0` is no longer required (D10.4) |
 | 22 | ADR-0067 D3 (ii): "Every tap's sample is therefore delivered by the end of the step that executed the tap … the board's guest loop" (`0067:199-203`) | amended for a started cores machine: by the first driver read after Denise has replayed its step-group (D4.9) [G2-2 C-5] |
 | 23 | ADR-0072 D1: "no word has two writers; no counter ever rewinds" | annotated: kept by D4.1's words [G2-2 C-2] |
 | 24 | ADR-0080 D3.4 (`0080:87`), `am_bus_cores_start`'s refusals | amended: also refused unless the log holds no row (D4.2) [G2-4 C-4] |
@@ -408,13 +409,15 @@ The bus process; Denise's arithmetic and rows; the record and its mark; the pool
 | row | what | owner | trigger |
 |---|---|---|---|
 | **R-PRES-F13** (new) | *Capricorn One*'s `cdrop` about 1.7 times the shipped range, `frep` +7 % (F13); **accepted as a disclosed difference** ("ok la accetto come differnza dichiarata") | R0555 Gate 4 | his eye sees stutter |
-| **R-PRES-LAG-FALLBACK** (new) | the no-flip-core fallback presents with a lagged marker's parity (D7.3) | presentation | Q3; a sitting of the fallback |
+| **R-PRES-LAG-FALLBACK** (new) | the no-flip-core fallback presents with a lagged marker's parity (D7.3) | presentation | recorded, not handled (his answer, the page's Q4 a, 2026-11-09); a sitting in that mode, or a refusal seen |
 | **R-CLX-WAIT** (new) | the in-line `CLXDAT` wait and lock: reached by no title of the acceptance set, nor *Spooky Town*; up to Denise's lag at each read for a title that reads `CLXDAT`; board cost unmeasured | R0555 | the first sitting of a title in Roadmap scope that reads `CLXDAT` [G2-2 B-1] |
 | **R-EXP-INLINE** (new) | under D4 an inline drain collapses two field ends into one exporter F line, timing-dependently. It is unreachable on the acceptance set and *Spooky Town* by `AM_PRES_ROWS` = 1,024 (bound 857 rows and 3,428 samples, D4.7); reachable by steps of more than about 270 lines, consecutive across reads | R0555 | `inline_drains > 0` on a started cores machine (`pres_inline` on the board); a measured longest step > 270 lines on any title [G2-4 B-1, C-2] |
 | **R-SPEED-SPOOKY** | closing rule restated (D8.3) | R0555 | Gate 4 |
 | **R-SPOOKY-MARGIN** (new) | Q2 a's 0.95 B not met: `D_1` 95.3 % of B | the second release of his Q1 c | its Gate 0 |
 
 ## Questions for Francesco (the Italian page follows Gate 2)
+
+**All answered 2026-11-09:** *"R0555: Q1 a, Q2 a, Q3 a, Q4 a, Q5 a, Q6 a"*, on the Italian page, which asked them as its Q1-Q2 (this list's 1), Q3 (this list's 2) and Q4 (this list's 3), with Q5 (the models) and Q6 (the order with R0556) added there.
 
 1. **Ratify Manifest v2.2 and this ADR**, group by group (D1-D12, the Amends rows), or strike a group.
 2. **The forced-wait pair of the board sittings (D10.4).** Its ratified rule ("`fqw > 0` and `wws > 0`") can no longer be met, because the field-end wait is gone.
@@ -436,3 +439,4 @@ The bus process; Denise's arithmetic and rows; the record and its mark; the pool
 | 4 | 2026-11-08 | R0555 Gate 1 revision (Opus 5.5) | after G2-3 (FAIL on B-1; the design held): `AM_PRES_ROWS` 1,024 with D4.7's bound; R-EXP-INLINE restated, trigger `inline_drains > 0`; D10.2's F-line rule; C-1-C-6 and N-1-N-11 (entry_epoch's writers and type, `in_adv` on every return, (iii) after (ii), the inline branch, the start's row check, D10.1's excess) |
 | 5 | 2026-11-08 | R0555 Gate 1 revision (Opus 5.5) | after G2-4 (FAIL on the derivation and two citations; the design and 1,024 held): D4.7 by case (857 rows, 3,428 samples, chained holds, reach M > ~270); D4.8 (ii), D4.9, D1.3 (c), D10.1; D11's R0528 tests; sizes; Amends rows 8 and 24; N-1-N-6 |
 | 5.1 | 2026-11-08 | R0555 Gate 1 (Opus 5.5) | G2-5's conditions applied (text only): D4.7's derivation (wraps, D_n, the two-hold argument, the no-stacking condition); the call graph with `inline_req`; Amends rows 8 and 10; N-1-N-6 |
+| R | 2026-11-09 | Francesco | RATIFIED: *"R0555: Q1 a, Q2 a, Q3 a, Q4 a, Q5 a, Q6 a"*. Text unchanged but for the status, his words, D10.4's answer, Amends row 21 and the register row R-PRES-LAG-FALLBACK. |
