@@ -1,0 +1,19 @@
+# counters/run_counters.sh 12d14c8b (instrument.py of 87b8e184 on a scratch archive of 12d14c8b; the first attempt stopped at the Reference's compile, an instrument bug, see the notes). Text only.
+=== R0556 counters at 12d14c8b (instrumented scratch copy; ROM and diskettes read in place) ===
+  state_of_the_art refexport rc=0 F=12800 R0556-COUNTERS tree=reference line_blits=244020 line_bltcpt_ne_bltdpt=0 bplcon0_writes=17867 bpu7_lores=0 bpu7_hires=0
+  state_of_the_art refexport_new rc=0 F=12800 R0556-COUNTERS tree=machine line_blits=244020 line_bltcpt_ne_bltdpt=0 bplcon0_writes=17867 bpu7_lores=0 bpu7_hires=0
+  state_of_the_art: F lines Reference == machine
+  state_of_the_art: F lines == golden/state_of_the_art (the instrument changes nothing)
+  capricorn_one refexport rc=0 F=12000 R0556-COUNTERS tree=reference line_blits=0 line_bltcpt_ne_bltdpt=0 bplcon0_writes=1917 bpu7_lores=0 bpu7_hires=0
+  capricorn_one refexport_new rc=0 F=12000 R0556-COUNTERS tree=machine line_blits=0 line_bltcpt_ne_bltdpt=0 bplcon0_writes=1917 bpu7_lores=0 bpu7_hires=0
+  capricorn_one: F lines Reference == machine
+  capricorn_one: F lines == golden/capricorn_one (the instrument changes nothing)
+  workbench_13 refexport rc=0 F=6000 R0556-COUNTERS tree=reference line_blits=8 line_bltcpt_ne_bltdpt=0 bplcon0_writes=16436 bpu7_lores=0 bpu7_hires=0
+  workbench_13 refexport_new rc=0 F=6000 R0556-COUNTERS tree=machine line_blits=8 line_bltcpt_ne_bltdpt=0 bplcon0_writes=16436 bpu7_lores=0 bpu7_hires=0
+  workbench_13: F lines Reference == machine
+  workbench_13: F lines == golden/workbench_13 (the instrument changes nothing)
+  spooky refexport rc=0 F=18500 R0556-COUNTERS tree=reference line_blits=135627 line_bltcpt_ne_bltdpt=108597 bplcon0_writes=26 bpu7_lores=3 bpu7_hires=0
+  spooky refexport_new rc=0 F=18500 R0556-COUNTERS tree=machine line_blits=135627 line_bltcpt_ne_bltdpt=108597 bplcon0_writes=26 bpu7_lores=3 bpu7_hires=0
+  spooky: F lines Reference == machine
+rc=0
+  spooky: the instrumented machine's F lines equal the uninstrumented machine's (oracle_r0556.txt's run) - the instrument changes nothing

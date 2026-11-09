@@ -1,0 +1,23 @@
+=== R0556 build_r0556_images.sh from 317135570cf6 (a clean clone outside every work tree); build directories in /home/francesco/aminds-build/r0556-images ===
+  [PASS] the machine diff against 90871c78: exactly R0556's declared files (reference/MANIFEST.sha256 reference/README.md reference/corrections/R0556_spooky_pictures.patch reference/src/machine/am_chipset.c src/machine/am_chipset.c src/machine/am_denise.c )
+  [PASS] F build-r0556-f-spooky: configure 'R0546 flip: ON, cut: ON, cal: OFF R0542 cores: ON'; name r0556-bench-f; disk=spooky_town_fixed.adf
+  [PASS] F build-r0556-f-spooky: tools/check_rpi4_boot_image.sh (41 PASS)
+  [PASS] F build-r0556-f-sota: configure 'R0546 flip: ON, cut: ON, cal: OFF R0542 cores: ON'; name r0556-bench-f; disk=State of the Art (Spaceballs).adf
+  [PASS] F build-r0556-f-sota: tools/check_rpi4_boot_image.sh (41 PASS)
+  [PASS] F build-r0556-f-capricorn: configure 'R0546 flip: ON, cut: ON, cal: OFF R0542 cores: ON'; name r0556-bench-f; disk=Capricorn One (Cydonia).adf
+  [PASS] F build-r0556-f-capricorn: tools/check_rpi4_boot_image.sh (41 PASS)
+  [PASS] F build-r0556-f-wb13: configure 'R0546 flip: ON, cut: ON, cal: OFF R0542 cores: ON'; name r0556-bench-f; disk=Wb13_1.adf
+  [PASS] F build-r0556-f-wb13: tools/check_rpi4_boot_image.sh (41 PASS)
+  [PASS] H build-r0556-h-capricorn: configure 'R0546 flip: OFF'; name r0556-bench-h; disk=Capricorn One (Cydonia).adf; board-hash=on id=317135570cf6
+  [PASS] H build-r0556-h-capricorn: tools/check_rpi4_boot_image.sh (41 PASS)
+  [PASS] H build-r0556-h-wb13: configure 'R0546 flip: OFF'; name r0556-bench-h; disk=Wb13_1.adf; board-hash=on id=317135570cf6
+  [PASS] H build-r0556-h-wb13: tools/check_rpi4_boot_image.sh (41 PASS)
+  [PASS] build-r0556-cmp: refexport_new --version is 317135570cf6..., the images' identity
+# R0556 board images from 317135570cf6234b9166292fa5b91043a62d6b57 (build_r0556_images.sh): arm dir name "disk" kernel8-bytes kernel8-sha256 elf-bytes elf-sha256
+F build-r0556-f-spooky r0556-bench-f "spooky_town_fixed.adf" 937716 cbbc97bdbed7262700cdb944f2ad66aa9591740b65578f5790ea39b3c510390a 1081120 941a3858f33da175883b9c9f996ccd040f1d821877acec4241911b2cdb015b08
+F build-r0556-f-sota r0556-bench-f "State of the Art (Spaceballs).adf" 937740 ac02af9c989eb7f6cac550b4962221b6429e42672edd1d0732cacbea19e9c36f 1081144 37469fc3aaeb16a9d7a2f95736399754c01200276c39af388d235e7aae579a69
+F build-r0556-f-capricorn r0556-bench-f "Capricorn One (Cydonia).adf" 937724 9935216bce347ea41bca34fe0e5e64e3ab044378d3a89f5c7515499e23ef221e 1081128 564d3094b0727796a9520ca2cb412d8d648fef3812e82d2e12e68614f8981f5d
+F build-r0556-f-wb13 r0556-bench-f "Wb13_1.adf" 937692 140e1107093a90ceddfff8bcfd027ac730363bbbf99d4193d99ca7fb10350166 1081096 43e74a5583a9867d3544035a0520b4b1309eaeca0890c0d4348213c27f403ccb
+H build-r0556-h-capricorn r0556-bench-h "Capricorn One (Cydonia).adf" 946464 1b6aa14def7515186d40407b0ae59da742eb99bdf57e1305c471a1f1df02245e 1090248 c1dcc9e6bb090fdbe83b8b9069fac437cb5d6eaa93d5d73f87f107606298eada
+H build-r0556-h-wb13 r0556-bench-h "Wb13_1.adf" 946432 3b988f2610c12124a39e397a008a056eb51598a07b50c2ec807e2e33299f3be8 1090216 60c8e123c98557309009a979d899040435ba7ac10b9610fd4d48f9d08faf4ec1
+R0556 IMAGES: ALL CHECKS PASS

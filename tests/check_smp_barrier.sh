@@ -1032,15 +1032,20 @@ baseblobs = {k: v for k, v in baseblobs.items() if k not in R0541_EXC}
 # ratified Reference correction changed reference/ again: the fourth correction's files join this table - the Reference's am_chipset.c (its
 # R0549 pin moved to R0551's text, the previous value recorded on its line), its am_chipset.h, the manifest and the README (moved likewise) and
 # the new patch. src/machine/am_denise.c and include/aminds/am_denise.h are R0541's exceptions above, held by CS7 with R0551's declared hunks.]
+# [R0556 / ADR-0036 Amendment A4 and ADR-0026/ADR-0037 Amendments A2 (RATIFIED by Francesco 2026-11-08, "R0556: R1 a, R2 a, R3 a, R4 a, R5 a,
+# R6 a»"); amended where it lives because a ratified Reference correction changed src/machine and reference again: the machine's am_chipset.c,
+# the Reference's am_chipset.c, the manifest and the README move to R0556's text (each previous value recorded on its line) and the fifth
+# patch joins the table. src/machine/am_denise.c is R0541's exception above, held by CS7 with R0556's declared hunks.]
 R0549_PINS = {
-    "src/machine/am_chipset.c": "481004e01d7eedda7519b02b9ef7818b549a5e3cab7bd18e0ec90ec12f4e89cd",   # R0549 Gate 5: the A3.6 comment corrected (was 18cbd3d4...)
+    "src/machine/am_chipset.c": "296634be8aeb0c3ac7edf4c96e09eb787e0c67514e8c6271694de8f767dadb79",   # R0556 Gate 3 (ADR-0036 A4, ADR-0026 A2) (was R0549 Gate 5's 481004e0..., before it 18cbd3d4...)
     "include/aminds/am_chipset.h": "2ba456fa70d9c02a59720d84a563f7f63dcc94a4406314d314a98bf094182872",   # R0549 Gate 5: the A3.6 comment corrected (was 3b152acc...)
-    "reference/src/machine/am_chipset.c": "fcbe9d9c4461495b6398b720c0313e31bf07706a00b67f0e6fff9c088a1fc19b",   # R0551 Gate 3 (ADR-0037 A1): the fourth correction (was R0549's 1c691ebc...)
-    "reference/MANIFEST.sha256": "cd1b809b84b016807f9f3e1914b5791753a12a3cc3f8cd55a0f61af247bb0cc4",   # R0551 Gate 3 (ADR-0037 A1): the fourth correction (was R0549's bd4ae119...)
-    "reference/README.md": "654594d7da55df5403d9bd17de1896124d2a09d5cb7f03957ff74c88b9b09e14",   # R0551 Gate 3 (ADR-0037 A1): the fourth correction (was R0549's 1691887f...)
+    "reference/src/machine/am_chipset.c": "33a401ecba9808739f8f104bae0d70b4b3610e5a74f129acbd4782cb22b0d457",   # R0556 Gate 3: the fifth correction (was R0551's fcbe9d9c..., R0549's 1c691ebc...)
+    "reference/MANIFEST.sha256": "df5cc79a1525d26e580ce0ee1b74187c93c9bc81b59668e72aef9bf68bb9927a",   # R0556 Gate 3: the fifth correction (was R0551's cd1b809b..., R0549's bd4ae119...)
+    "reference/README.md": "f035648a83d547c3a2d200443ae8f641444252cdc8408f027248db4f223f1d6d",   # R0556 Gate 3: the fifth correction (was R0551's 654594d7..., R0549's 1691887f...)
     "reference/corrections/R0549_blitter_idle.patch": "960cbd5d7949f80d2cf7819f7dbcf563167cd3658123cd4fe707e565624d3586",
     "reference/include/aminds/am_chipset.h": "29a22d320b37e54dd90989c4b538216784effe0ccb22ac28784f4455c6640145",   # R0551 Gate 3 (ADR-0037 A1): new in R0551
     "reference/corrections/R0551_scroll_delayed_load.patch": "f827ead56927485bcefeefd70441ca4132d8ad75035d78c4420c1c4e5d08debb",   # R0551 Gate 3 (ADR-0037 A1): new in R0551
+    "reference/corrections/R0556_spooky_pictures.patch": "7f06f2bcbb67183424bf877afab53fd5aa4b6b2fc264541ff6344e9ba1cbdfa9",   # R0556 Gate 3 (ADR-0036 A4, ADR-0026/0037 A2): new in R0556
 }
 for _p, _h in sorted(R0549_PINS.items()):
     _f = os.path.join(ROOT, _p)
@@ -1061,7 +1066,7 @@ else:
         dif = sorted(set(k for k in set(nowblobs) | set(baseblobs) if nowblobs.get(k) != baseblobs.get(k)))
         bad.append("src/machine, include/aminds, reference differ from the base: %s" % dif[:4])
 rule("B12", not bad, "boot.S, mmu.c, mmu.h, link.ld, uart0.*, config.txt (less R0554's declared hunk, pinned by sha256), smp_layout.h, substrate_probe.* and R0535's/R0460's/the observation "
-     "checks equal the base; src/machine, include/aminds, reference equal the base (%d files) except R0541's nine (AM_CORES only, pinned by its CS7) and R0549's and R0551's (pinned by sha256)" % len(baseblobs) if not bad else "; ".join(bad[:5]))
+     "checks equal the base; src/machine, include/aminds, reference equal the base (%d files) except R0541's nine (AM_CORES only, pinned by its CS7) and R0549's, R0551's and R0556's (pinned by sha256)" % len(baseblobs) if not bad else "; ".join(bad[:5]))
 
 # ---------------------------------------------------------------- B13
 bad = []

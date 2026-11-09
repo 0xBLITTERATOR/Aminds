@@ -1948,12 +1948,33 @@ static void test_group10_no_data(void)
           "only a background color; no playfield is visible\". The six latches are "
           "loaded and the serializers are shifting; BPU masks at the tap");
 
-    /* BPU = 7: "Value not used" - convention C-DN3, CC-14's mirror. */
-    CHECK(stage(&g_m, BPU(7)), "a machine composes with BPU = 7");
+    /* BPU = 7: "Value not used" - convention C-DN3, CC-14's mirror.
+     * [R0556 / ADR-0037 Amendment A2, RATIFIED 2026-11-08: C-DN3's BPU = 7
+     * clause RE-DECIDED, rewritten where it lives. Was: "BPU = 7 masks EVERY
+     * plane and shows only the background" over the whole line. Now: in
+     * LORES six planes are decoded - with all six latches set, the word's
+     * first pixel shows code $3F and, HOMOD = 0, the EHB colour of COLOR31
+     * halved (D-A2 item 3); in HIRES every plane is still masked. The
+     * release's own cases (HAM, EHB, DPF, collision) are in
+     * releases/R0556_Spooky_Missing_Pictures/tests/host/.] */
+    CHECK(stage(&g_m, BPU(7)), "a machine composes with BPU = 7 (lores)");
     chip_write(&g_m, AM_CHIPSET_CUSTOM_COLOR00, 0x0123u);
+    chip_write(&g_m, (uint8_t)(AM_CHIPSET_CUSTOM_COLOR00 + 31u), 0x0ECAu);
     CHECK(finish_line(&g_m), "one settling line passes");
     code_word(words, 0x3Fu);
     CHECK(probe_word(&g_m, words, &line), "all six latches loaded with BPU = 7");
+    CHECK(line.code[pixel_period(0u, 0u, 0)] == 0x3Fu
+          && line.colour[pixel_period(0u, 0u, 0)] == (uint16_t)((0x0ECAu >> 1) & 0x0777u)
+          && line.colour[pixel_period(0u, 0u, 0) + 1u] == (uint16_t)((0x0ECAu >> 1) & 0x0777u)
+          && line.colour[pixel_period(1u, 0u, 0)] == 0x0123u,
+          "*** C-DN3 as rewritten (ADR-0037 A2): lores BPU = 7 decodes SIX planes - the "
+          "word's first pixel carries code $3F and, HOMOD = 0, extra half-brite's "
+          "COLOR31 halved ($0765); the next pixel is the background again");
+    CHECK(stage(&g_m, (uint16_t)(BPU(7) | BPLCON0_HIRES)), "a machine composes with BPU = 7 (hires)");
+    chip_write(&g_m, AM_CHIPSET_CUSTOM_COLOR00, 0x0123u);
+    CHECK(finish_line(&g_m), "one settling line passes");
+    code_word(words, 0x3Fu);
+    CHECK(probe_word(&g_m, words, &line), "all six latches loaded with hires BPU = 7");
     ok = 1;
     for (i = 0u; i < line.units; i++) {
         if (line.colour[i] != 0x0123u || line.code[i] != 0u) {
@@ -1961,11 +1982,9 @@ static void test_group10_no_data(void)
         }
     }
     CHECK(ok,
-          "*** BPU = 7 masks EVERY plane and shows only the background - CONVENTION "
-          "C-DN3 over node0068's \"Value not used\", chosen to mirror CC-14, which has "
-          "made the fetch engine claim nothing for BPU = 7 since R0410. Clamping to "
-          "six would invent a seventh-plane rule the sources refuse. Trigger: a "
-          "hardware result for BPU = 7");
+          "*** hires BPU = 7 still masks EVERY plane and shows only the background - "
+          "C-DN3's hires clause, unchanged by ADR-0037 A2 (and CC-14 still fetches "
+          "nothing there). Trigger: C-DN3's row as rewritten");
 
     /* Planes above BPU are ignored though the latches hold data. */
     CHECK(stage(&g_m, BPU(2)), "a machine composes with BPU = 2");

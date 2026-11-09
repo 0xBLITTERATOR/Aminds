@@ -257,7 +257,7 @@ the architecture forecloses).
 | C-CX2 | a bit is set in the period the overlap occurs and readable from the next CPU access (D3) | hardware trace |
 | C-CX3 | collision/read ordering is quantised to the colour clock: a CPU read sees and clears the bits as of the end of the last completed colour clock, never mid-clock — a disclosed divergence of granularity from per-pixel hardware (D3; *attempt 3 C2*) | a hardware trace showing a CLXDAT read landing between two pixel positions of one colour clock |
 | C-CX4 | reset: CLXCON = CLXDAT = 0 (D1) | a source stating otherwise |
-| C-CX6 | a plane above BPU has no "bits present" for collision (R0427's masked code; C-DN3's family) (D3) | hardware capture of a collision against a plane outside BPU whose latch holds data |
+| C-CX6 | a plane above BPU has no "bits present" for collision (R0427's masked code; C-DN3's family) (D3) *[ADR-0037 Amendment A2 (R0556), RATIFIED 2026-11-08: with D-A2, planes 5 and 6 are within the shown count in lores BPU = 7, so they are present for collision (a hypothesis, pinned by a test)]* | hardware capture of a collision against a plane outside BPU whose latch holds data |
 | C-CX7 | attachment does not alter collision: each channel by its own bits under ENSP (D3) | hardware capture of an attached pair against a playfield with ENSP clear |
 | C-CX8 | a playfield with NO enabled planes is vacuously present on its own (the per-playfield reading of the all-disabled rule — a derivation from node0026's "enabled" plus the AND) (D3) | a hardware capture with one playfield's planes enabled and the other's all disabled |
 

@@ -28,7 +28,10 @@ if bash tests/check_reference_frozen.sh >"$S/pristine.log" 2>&1; then ok "the gu
 # [R0551 / ADR-0037 Amendment A1 (Francesco 2026-11-02): a fourth correction (R0551_scroll_delayed_load.patch) changes am_chipset.c and
 # am_chipset.h after this one; amended where it lives. The count reads four, and the "base + patches" fact below applies the fourth too.
 # Was: "plus 3 correction", and base + the three patches == reference/src/machine/am_chipset.c.]
-grep -q "plus 4 correction" "$S/pristine.log" && ok "the guard counted four corrections (R0551: was three)" || bad "the guard did not report four corrections"
+# [R0556 / ADR-0036 Amendment A4, ADR-0026/ADR-0037 Amendments A2 (Francesco 2026-11-08): a fifth correction (R0556_spooky_pictures.patch)
+# changes am_chipset.c after R0551's; amended where it lives. The count reads five, and the "base + patches" fact below applies the fifth too.
+# Was: "plus 4 correction", and base + the three patches, then R0551's == reference/src/machine/am_chipset.c.]
+grep -q "plus 5 correction" "$S/pristine.log" && ok "the guard counted five corrections (R0556: was four; R0551: was three)" || bad "the guard did not report five corrections"
 
 fresh() {                                           # a fresh scratch copy: $S/w/tests/check_reference_frozen.sh and $S/w/reference
     rm -rf "$S/w"; mkdir -p "$S/w/tests"
@@ -96,8 +99,9 @@ rm -rf "$S/strict2"; mkdir -p "$S/strict2"; git archive "$NAMED" src/machine inc
 # R0530 and R0549 both touch am_chipset.c, in hunks that do not overlap (R0530 at the CIA level latch, R0549 at blt_tick and three comments);
 # the third patch is cut against the named commit and applies after the first two with exact context - recorded here as a fact
 ( cd "$S/strict2" && env -u GIT_DIR git apply "$ROOT/$P3" && env -u GIT_DIR git apply "$ROOT/reference/corrections/R0551_scroll_delayed_load.patch" \
+  && env -u GIT_DIR git apply "$ROOT/reference/corrections/R0556_spooky_pictures.patch" \
   && diff -q src/machine/am_chipset.c "$ROOT/reference/src/machine/am_chipset.c" ) >/dev/null 2>&1 \
-    && ok "base + the three patches, then R0551's, gives reference/src/machine/am_chipset.c exactly" || bad "base + the three patches and R0551's differs from reference/src/machine/am_chipset.c"
+    && ok "base + the three patches, then R0551's and R0556's, gives reference/src/machine/am_chipset.c exactly" || bad "base + the three patches, R0551's and R0556's differs from reference/src/machine/am_chipset.c"
 ( rm -rf "$S/alone" && mkdir -p "$S/alone" && git archive "$NAMED" src/machine include/aminds | tar -x -C "$S/alone" && cd "$S/alone" && env -u GIT_DIR git apply --check "$ROOT/$P3" ) >/dev/null 2>&1 \
     && ok "the third patch also applies strictly to a clean extract of the named commit (README step 2)" || bad "the third patch does not apply to the named commit alone"
 

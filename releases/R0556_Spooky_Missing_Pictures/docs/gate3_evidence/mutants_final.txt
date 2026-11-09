@@ -1,0 +1,16 @@
+# mutate_spooky_pictures.sh, pass 2 (final; at 12d14c8b's trees, with the edges' independent oracle and MA6 as a within-line latch)
+== R0556 mutants (both trees; TMPDIR=/home/francesco/aminds-build/r0556-g3-tmp)
+  [PASS] M0 (the unedited copy, the control): passes in both trees
+  [PASS] MB1 (D not reassigned (A1)): KILLED in both trees by T-STEEP T-SHALLOW T-SING T-READBACK T-ONEPX T-NOUSEC (measured, machine: T-NOUSEC T-ONEPX T-READBACK T-SHALLOW T-SING T-STEEP; reference: T-NOUSEC T-ONEPX T-READBACK T-SHALLOW T-SING T-STEEP); check_blitter_structure.sh on the machine tree: FAILS (1 clause(s))
+  [PASS] MB2 (D := C before the pixel's write (pixel 0 at C)): KILLED in both trees by T-STEEP (measured, machine: T-ONEPX T-SHALLOW T-SING T-STEEP; reference: T-ONEPX T-SHALLOW T-SING T-STEEP); check_blitter_structure.sh on the machine tree: FAILS (1 clause(s))
+  [PASS] MB3 (D := C only on vertical steps): KILLED in both trees by T-SHALLOW (measured, machine: T-SHALLOW; reference: T-SHALLOW); check_blitter_structure.sh on the machine tree: passes
+  [PASS] MB4 (D := C only when the pixel was written): KILLED in both trees by T-NOUSEC (measured, machine: T-NOUSEC; reference: T-NOUSEC); check_blitter_structure.sh on the machine tree: passes
+  [PASS] MB5 (D := C omitted at the last pixel): KILLED in both trees by T-ONEPX (measured, machine: T-ONEPX; reference: T-ONEPX); check_blitter_structure.sh on the machine tree: passes
+  [PASS] MA1 (planes 5 and 6 fetched in lores BPU 7 (clamp-to-6)): KILLED in both trees by T-A7-SLOTS T-EDGE-67 (measured, machine: T-A7-KEEP T-A7-SLOTS T-EDGE-67 T-EDGE-76 T-EDGE-7H; reference: T-A7-KEEP T-A7-SLOTS T-EDGE-67 T-EDGE-76 T-EDGE-7H)
+  [PASS] MA2 (lores BPU 7 shows four planes (5 and 6 masked)): KILLED in both trees by T-HAM7 T-EHB7 T-DPF7 T-COLL7 (measured, machine: T-COLL7 T-DPF7 T-EHB7 T-HAM7; reference: T-COLL7 T-DPF7 T-EHB7 T-HAM7)
+  [PASS] MA3 (hires BPU 7 fetching (the remap in hires too)): KILLED in both trees by T-A7-HIRES T-EDGE-7H (measured, machine: T-A7-HIRES T-EDGE-7H; reference: T-A7-HIRES T-EDGE-7H)
+  [PASS] MA4 (EHB not enabled at BPU 7): KILLED in both trees by T-EHB7 (measured, machine: T-EHB7; reference: T-EHB7)
+  [PASS] MA5 (HAM disabled at BPU 7 (BPU 5 or 6 only)): KILLED in both trees by T-HAM7 (measured, machine: T-HAM7; reference: T-HAM7)
+  [PASS] MA6 (mid-line 7 -> 6 not restarting (the remap latched per line)): KILLED in both trees by T-EDGE-76 (measured, machine: T-A7-KEEP T-EDGE-67 T-EDGE-76; reference: T-A7-KEEP T-EDGE-67 T-EDGE-76)
+R0556 MUTANTS: ALL KILLED, CONTROL PASSES
+rc=0

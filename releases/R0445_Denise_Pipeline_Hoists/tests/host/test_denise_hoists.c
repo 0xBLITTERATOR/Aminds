@@ -234,6 +234,11 @@ static unsigned long test_d1(void)
  * and 6887 test them in this order; the fourth case is the fall-through).
  * Kept as the D2(a) oracle for den_cpath alone; D2(b) is the end-to-end
  * check against den_colour_reference, which carries the same chain inside.
+ * [R0556 / ADR-0037 Amendment A2 (RATIFIED by Francesco 2026-11-08), re-derived
+ * where it lives: the EHB head also admits BPU = 7 with HIRES = 0 (D-A2 item
+ * 3, C-DN3 re-decided), as den_cpath and den_colour_reference now do. Was:
+ * "if (!homod && bpu == 6u) { return 3u; }" - on the 1,024 bplcon0 values
+ * with BPU = 7, HIRES = 0, HOMOD = 0 and DBLPF = 0 the old head returned 0.]
  */
 static uint8_t ref_chain(uint16_t bplcon0)
 {
@@ -244,7 +249,7 @@ static uint8_t ref_chain(uint16_t bplcon0)
 
     if (dblpf) { return 1u; }
     if (homod && !hires && bpu >= 5u) { return 2u; }
-    if (!homod && bpu == 6u) { return 3u; }
+    if (!homod && (bpu == 6u || (bpu == 7u && !hires))) { return 3u; }   /* R0556 / ADR-0037 A2 */
     return 0u;
 }
 

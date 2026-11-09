@@ -1,6 +1,6 @@
 # ADR-0037 — Denise, part 1: the playfield serializer, the colour table, and the Display Representation
 
-- **Status:** **RATIFIED by Francesco, 2026-09-03** (**D5 and C3 amended by ADR-0066 (R0518, ratified 2026-10-03)** for the scanline machine — inline note at D5) **Amendment A1 (R0551) RATIFIED by Francesco 2026-11-02 ("R0551: «R0551 A1: D1 a, D2 a, D3 a; sì") — D3 step 3 re-decided: BPLCON1's scroll is a delayed load of the serializer, 6 + 2·d periods after the landing, and a delay change moves loads, never pixels already shown; C-DN1's BPLCON1 clause rewritten, C-DN7 and C-DN10 annotated, C-DN11 and C-DN12 added; the Frozen Reference corrected by base plus patch (R0551); see the end of this document.** — his reply
+- **Status:** **RATIFIED by Francesco, 2026-09-03** (**D5 and C3 amended by ADR-0066 (R0518, ratified 2026-10-03)** for the scanline machine — inline note at D5) **Amendment A1 (R0551) RATIFIED by Francesco 2026-11-02 ("R0551: «R0551 A1: D1 a, D2 a, D3 a; sì") — D3 step 3 re-decided: BPLCON1's scroll is a delayed load of the serializer, 6 + 2·d periods after the landing, and a delay change moves loads, never pixels already shown; C-DN1's BPLCON1 clause rewritten, C-DN7 and C-DN10 annotated, C-DN11 and C-DN12 added; the Frozen Reference corrected by base plus patch (R0551); see the end of this document.** **Amendment A2 (R0556) RATIFIED by Francesco 2026-11-08 ("R0556: R1 a, R2 a, R3 a, R4 a, R5 a, R6 a»") — C-DN3's BPU = 7 clause re-decided: in lores Denise decodes six planes, planes 5 and 6 from their BPL5DAT/BPL6DAT latches as last written by any writer; HAM, EHB and dual playfield by their six-plane rules; in hires every plane masked, as before; collision (ADR-0039 C-CX6) treats planes 5 and 6 as present; the Frozen Reference corrected by base plus patch (R0556); see the end of this document.** — his reply
   "Continua", given to the ratification summary that presented this ADR
   as the only pending decision after attempt 4's PASS WITH CONDITIONS
   (read as the ratification his two previous ones took the same form:
@@ -276,7 +276,7 @@ of colour clock `hpos`, period index u = 4·hpos + q in the line):
    delay in lores-pixel units (hires "scrolling is in increments of 2
    pixels", C-DN9). Then BPU masking: b_i := 0 for i > BPU, and for BPU = 7 every
    b_i := 0 (node0068's "Value not used"; CC-14's fetch engine already
-   claims nothing for it — C-DN3, *attempt 3 C5*) (F-DN2's Table 3-5 — a
+   claims nothing for it — C-DN3, *attempt 3 C5*) *[Amendment A2 (R0556), RATIFIED 2026-11-08: the BPU = 7 clause is re-decided — with HIRES = 0 the planes shown are six (b_i for i ≤ 6; planes 5 and 6 from their latches, any writer); with HIRES = 1 every b_i := 0 as before; see A2.2 items 2-4.]* (F-DN2's Table 3-5 — a
    BPU code names PLANES 1 through n and no other; F-DN11's "the data from the sixth plane is
    automatically supplied with the value as 0"); with BPU = 0 every b_i
    is 0.
@@ -449,7 +449,7 @@ Let b1..b6 be the tapped, BPU-masked plane bits; code := Σ b_i ≪ (i−1)
    included, across lines (C-DN2: the smallest rule; for the standard
    window the first modified pixel of a line therefore modifies
    COLOR00, since the preceding pixels are border).
-3. **Extra half-brite** (HOMOD = 0 ∧ DBLPF = 0 ∧ BPU = 6): rgb :=
+3. **Extra half-brite** (HOMOD = 0 ∧ DBLPF = 0 ∧ BPU = 6) *[Amendment A2 (R0556): or BPU = 7 with HIRES = 0 — D-A2 item 3]*: rgb :=
    `color[code & 31]`; if b6: rgb := (rgb ≫ 1) & $777 (C-DN4: "shifted
    to half-intensity by the sixth bitplane" — each 4-bit component
    halved by one shift).
@@ -911,7 +911,7 @@ D5's accessor.
 |---|---|---|
 | C-DN1 | a Denise register write takes effect from the first hires period emitted after it lands: the write's own colour clock for a Copper MOVE or a DMA landing, the next for a CPU access (D3, D6) *[Amendment A1 (R0551), RATIFIED 2026-11-02: the BPLCON1 clause is rewritten (for BPLCON1 the row read, through D3's tap and D8 obligation 6, "takes effect from its colour clock"; that reading is superseded and kept above as written): for BPLCON1 that moves the load comparison from that period on; the picture changes at the next load of the affected parity, not at the write (D1-A1, D2-A1). Open in this clause: at which period a BPLCON1 write acts against the load compare (the ECS overscan series read about two periods, half a colour clock, earlier than the machine's; a reading, not a mechanism; registered here and in C-DN11, not under C-DN10). The rule for the other registers is unchanged.]* | hardware trace of a mid-line COLOR change against the beam; for BPLCON1, C-DN11's trigger |
 | C-DN2 | HAM's held colour is the previous colour EMITTED **BY THE PLAYFIELD PATH**, border and line boundaries included; never reset (D4). *Annotated 2026-09-03 at R0428's Gate 3 (ADR-0038 C-DS9, in place — this ADR is frozen and is not rewritten): "emitted" is refined to "emitted by the playfield path", i.e. `den_hold` takes `rgb` before the sprite merge and not the merged colour. R0427's own behaviour is UNCHANGED — with no sprite armed the playfield path's colour IS the emitted one — which is why the refinement is an annotation and not an erratum.* | hardware pixel dump of a HAM line whose first window pixel modifies; and, for the refinement, a hardware capture of a HAM line with a sprite over it (ADR-0038 C-DS9's own trigger) |
-| C-DN3 | HOMOD with HIRES = 1, DBLPF = 1 or BPU < 5: HAM inactive, normal/dual selection applies; in the single-playfield fall-through plane 6's bit is DROPPED (`code & 31` — Table 3-17 is five bits, the corpus is silent; *attempt 3 C5* named it); BPU = 7 ("Value not used", node0068): every plane masked to 0, mirroring CC-14's fetch-side "claims nothing" (D3 step 3, D4) | hardware result for HOMOD with HIRES or BPU 4; a hardware result for BPU = 7 |
+| C-DN3 | HOMOD with HIRES = 1, DBLPF = 1 or BPU < 5: HAM inactive, normal/dual selection applies; in the single-playfield fall-through plane 6's bit is DROPPED (`code & 31` — Table 3-17 is five bits, the corpus is silent; *attempt 3 C5* named it); BPU = 7 ("Value not used", node0068): every plane masked to 0, mirroring CC-14's fetch-side "claims nothing" (D3 step 3, D4) *[Amendment A2 (R0556), RATIFIED 2026-11-08: the BPU = 7 clause is rewritten as A2.3's row at the freeze — in lores six planes decoded, planes 5 and 6 from their latches (any writer); HAM, EHB and DPF by their six-plane rules; in hires every plane masked. The rest of the row is unchanged.]* | hardware result for HOMOD with HIRES or BPU 4; a hardware result for BPU = 7 |
 | C-DN4 | EHB half-intensity = each 4-bit component ≫ 1 (D4) | hardware measurement of an EHB colour |
 | C-DN5 | a serializer with no reload runs dry after 16 pixels and emits 0 (code 0 → background/transparent) (D3) | hardware capture of a BPLEN-off display with BPU ≠ 0 |
 | C-DN6 | reset: COLORxx, BPLCON1/2, serializers, history, hold and buffers all 0; COLOR stored masked to 12 bits (D1) | a source stating a non-zero reset value or a readable upper nibble |
@@ -1195,3 +1195,159 @@ D5-A1 (the scores stated, "more offset is better" withdrawn, "+2 periods" reject
 ### Erratum E1 to Amendment A1.2 (D7-A1, the Reference's layout): "pinned by no assertion" is false for R0540's Reference board-image recipe (Gate 4 host, 2026-11-02; words only, not a re-ratification)
 
 A1.2 (D7-A1) says the Reference's `sizeof(am_chipset_t)` "is 9,320 today and grows by about 48 bytes at the end, pinned by no assertion". **That last clause is false for one consumer.** R0540's Reference board-image recipe (`releases/R0540_Cores_Allocation/tests/target/build_reference_images.sh`, stage 5) compiles the HAL at `40be259d` (`reference_hal_commit.txt`) around the corrected Reference, and that HAL's `src/hal/rpi4/main.c:195` asserts `sizeof(am_machine_t) == 1333128u` (its `mmu.h:22` states the same figure). After R0551 the Reference's `am_machine_t` is 1,333,176, so the recipe stops at stage 5 with `static assertion failed: "am_machine_t changed size: update the figure in this comment and in mmu.h, both of which state it (R0398/F-3)"` (measured at Gate 3: `docs/gate3_evidence/r0540_reference_images_stage5.txt`; the grep of Gate 1 covered `tests/`, `reference/` and `releases/*/tests` and did not look inside the recipe's extracted HAL). **What the erratum changes: nothing decided.** D7-A1's layout (a), the Reference's growth by 48 bytes at the end, and every ratified behaviour stand. **What it records:** (1) the pin exists; (2) R0551's own sitting is not affected (F and H images are the machine; the board Oracle compares with host builds of the Reference, which carry no such assertion); `verify` is not affected (RB4/RB5 run stages 0-4); (3) the remedy edits a HAL file of the recipe's extract (a declared patch to that assertion, or a new HAL commit), which is Francesco's decision (Manifest 6.3), and is **not made here**; (4) the alternative of giving the Reference the machine's in-place layout (no growth) contradicts D7-A1's "den_hist kept, unwritten" and the pinned prefix, so it is not available without his word either. **Register row `R-REF-IMG-SIZE`** (proposed at Gate 3; Release Document, Register rows): owner, **the next release that needs a Reference board image** (for example a re-reading of R0544's speedup against the corrected Reference); the fix is a HAL edit, Francesco's call; trigger, that release's Gate 0.
+
+## Amendment A2 (R0556) — BPU = 7 in lores: Agnus fetches four planes, Denise decodes six (CC-14 and C-DN3 re-decided)
+
+*Text as ratified, appended WHOLE to both ADR-0026 and ADR-0037: it was ratified as one text, so it is not split. **This ADR's part is D-A2 items 2-5 (Denise decodes six planes; HAM, EHB and DPF; collision) and C-DN3** (A2's own allocation, G2 N4). The release's copy is `releases/R0556_Spooky_Missing_Pictures/docs/adr_0037_a2_0026_a2.md`. Section numbers A2.n below refer to this amendment. Applied here at R0556's Gate 3 (2026-11-08), headings one level down, with the in-place annotations marked "Amendment A2 (R0556)" that A2.4 item 3 lists. Line citations inside the text (`:NNNN`) are to the files and the code as they stood when the amendment was ratified. The register rows (A2.3) are rewritten at the freeze.*
+
+**Status: RATIFIED by Francesco 2026-11-08, verbatim: *"R0556: R1 a, R2 a, R3 a, R4 a, R5 a, R6 a»"*** (R1 a and R2 a: the rule texts and their §2.3.1 readings as written; R3 a: the dead D stores kept with a comment; R4 a: one patch and one tag; R5 a: Gate 3 on Opus; R6 a: the sitting as proposed). *(Before: DRAFT, Gate 1 revision 2, 2026-11-08.)* It discharges the blind Gate 2's attempt 1 (`docs/gate2_blind_review_1.md`, cited **G2 Bn/Cn/Nn**). **D-A2 item 1 goes to ADR-0026 (A2); items 2-5 go to ADR-0037 (A2)** [G2 N4]. The annotations go into ADR-0039 and ADR-0053.
+
+- **Release:** R0556, a Reference-correcting release, as ADR-0036 A4 (`adr_0036_a4.md`).
+- **Evidence:**
+  - `docs/research/spooky_town/bpu7_sources.md` (the source record of 2026-11-07);
+  - `docs/research/spooky_town/findings.md` F1, F5;
+  - `docs/research/r0556_missing_pictures/gate0_findings.md` F3 (the prototype, machine side only [G2 C6]).
+- **His words, verbatim:** *"1.si"*, *"2.non lo so"*.
+  - **The question "1.si" answered is the session's paraphrase** [G2 C14]. As asked on 2026-11-08: "BPU = 7: accetti le prove indirette (foto ECS, i due emulatori, le demo stesse) come base sufficiente, o preferisci aspettare una prova su un OCS vero?".
+  - The rule text below is the session's statement of what F3 tested, confirmed at ratification.
+
+### A2.1 — Why, and what the evidence is
+
+**The conventions:**
+- **CC-14** (ADR-0026, R0410): "BPU=111 fetches nothing (clamp-to-6 weighed and rejected: inventing a seventh-plane rule the sources refuse) | trigger: hardware evidence", with the ratified mid-line edge "stops fetching at the next slot" (Status, `0026-bitplane-dma.md:7-9`).
+- **C-DN3** (ADR-0037, R0427), BPU = 7 clause: "every plane masked to 0, mirroring CC-14's fetch-side "claims nothing" (D3 step 3, D4) | … a hardware result for BPU = 7".
+
+**The program** (F1, F3, measured). In three stretches where it shows pictures, *Spooky Town* writes:
+- `BPLCON0 = $7A00` (lores, BPU = 7, HOMOD, COLOR);
+- `BPL5DAT = $7777` and `BPL6DAT = $CCCC`, by the CPU, once per stretch. The third stretch's write is [inferred] from the frames: the trace's last field was not flushed [G2 N3].
+
+That is the HAM control sequence R, G, B, B every four lores pixels (ADR-0037 D4 step 2, ctrl = b6·2 + b5; G2 N6). Aminds draws the stretches black.
+
+**The AHRM, quoted exactly** [G2 C11]:
+- node0068 (Table 3-5): "111 Value not used";
+- node0022: "BPU =Bitplane use code 000-110 (NONE through 6 inclusive)" and "0 = Extra Half Brite (EHB) if HAM=0 and BPU=6 and DBLPF=0";
+- node0092: "extra-half brite ( EHB ) enabled if DBLPF =0 and BPUx =6";
+- node008F: "The following bits in BPLCON0 must be set for hold-and-modify mode to be active: … Bits BPU2, BPU1, and BPU0 - bits 14, 13, and 12, are 101 or 110 (five or six bitplanes active)".
+
+These are **conditions stated over the defined range 000-110**. node008F's is necessary, not sufficient. **D-A2 rests on the hypothesis that, in lores, Denise decodes 111 as 110**, under which the stated HAM and EHB conditions hold as for six planes. The one hardware photograph supports it: EHB, whose stated condition is BPU = 6, fires there with BPU = 7.
+
+**The hypothesis-grade evidence** (`bpu7_sources.md` §3-§4; pinned):
+- WinUAE `3ce96be0` and vAmiga `f51a6bf9`: one hypothesis, not two, by R0530's ratified framing, "their independence is not established" (`0023-interrupt-backbone.md:458`). In lores BPU = 7, four planes are fetched and six decoded, planes 5 and 6 from BPL5DAT and BPL6DAT, with HAM6 active under HOMOD.
+- **A community photograph of a real A500** (vAmigaTS `invplanes1`; an ECS Agnus, Denise unstated): planes 5 and 6 shown from their static registers, EHB active, in lores; nothing in hires. The HAM case is not tested.
+- Community write-ups of the shipped "HAM7" trick.
+
+**What the evidence is, stated exactly** [G2 B1, by the same standard as ADR-0036 A4.1]:
+- one original-hardware photograph, on an ECS Agnus, of the EHB case;
+- one emulator hypothesis;
+- the intent of a program of unknown provenance (a modified copy), whose YouTube references may or may not be hardware ("2.non lo so").
+
+This is close to R0551's base (photographs of a real A500) for the EHB case, and weaker for the HAM case. **It is the base he accepted with "1.si", and reconfirmed knowing this statement: *"C-BL21:Confermo;  BPU = 7: Confermo"*** (2026-11-08).
+
+### A2.2 — The decision (the rule text, to be confirmed by him)
+
+**D-A2 — With BPLCON0's BPU = 111 and HIRES = 0 (lores):**
+1. **(ADR-0026 A2) Agnus fetches as for BPU = 4.** Planes 1-4 are fetched in their slots. Planes 5 and 6 take no slot, their pointers do not advance, and no modulo is added to them.
+2. **(ADR-0037 A2) Denise decodes six planes.** Planes 5 and 6 come from the current BPL5DAT and BPL6DAT latches, **as last written by any writer**: the CPU, the Copper, or the last DMA fetch before BPU became 7 [G2 C10 (b)]. They are loaded into the serializer at each BPL1DAT landing or write, as every plane is (`bpl_dat[6]`, `den_load_words`; node0023). No new data path.
+3. **(ADR-0037 A2) HAM and EHB by their six-plane rules:** HAM when HOMOD = 1 and DBLPF = 0; EHB when HOMOD = 0 and DBLPF = 0.
+4. **(ADR-0037 A2) With DBLPF = 1** [G2 C10 (a)], dual playfield's rules apply to six planes: playfield 1 from planes 1, 3, 5 and playfield 2 from 2, 4, 6, with planes 5 and 6 static. **A hypothesis**; nothing covers it.
+5. **(ADR-0037 A2; ADR-0039 annotated) Collision** [G2 C10 (d)]: under D-A2 planes 5 and 6 are within the shown count, so C-CX6 treats them as present. **A hypothesis, with a test** (A2.4). Whether *Spooky Town* reads `CLXDAT` is not claimed here: revision 1's statement is withdrawn.
+
+**With HIRES = 1, BPU = 111 is unchanged:** nothing is fetched and every plane is masked (the photograph shows nothing).
+
+**Mid-line changes** [G2 C10 (c)] follow the per-slot (Agnus) and per-colour-clock (Denise) decode of the live `bplcon0`. The CC-14 edge is rewritten:
+- 6 → 7 in lores stops planes 5 and 6 at the next slot;
+- 7 → 6 starts them at the next slot;
+- 7 lores → hires stops every plane at the next slot (hires 7 fetches nothing).
+
+All three are pinned by tests and recorded as hypotheses (no source).
+
+**Recorded as hypotheses:**
+- OCS = ECS;
+- the HAM case (inferred, not observed);
+- the DPF case;
+- collision;
+- the frozen pointers and modulo of planes 5 and 6;
+- the mid-line edges.
+
+### A2.3 — Conventions
+
+| row | text |
+|---|---|
+| CC-14 *(rewritten, ADR-0026 A2, R0556)* | BPU = 111: in lores Agnus fetches four planes (planes 5 and 6: no slot, no increment, no modulo); in hires nothing. Mid-line: 6 → 7 stops 5 and 6 at the next slot, 7 → 6 starts them, 7 lores → hires stops all. Base: his "1.si" (A2.1). **Trigger:** a capture on an OCS Agnus (8370/8371); BPU = 7 in hires seen fetching; planes 5 and 6's pointers or modulo seen to move [G2 C10 (e)] |
+| C-DN3 *(BPU = 7 clause rewritten, ADR-0037 A2, R0556)* | BPU = 7: in lores six planes decoded, planes 5 and 6 from their latches (any writer); HAM, EHB and DPF by their six-plane rules; in hires every plane masked. The rest of C-DN3 (HOMOD with HIRES, DBLPF or BPU < 5; plane 6 dropped in the fall-through) is unchanged. **Trigger:** a capture of the HAM case (HOMOD = 1, BPU = 7); any result on an OCS Denise (8362); a DPF capture with BPU = 7 |
+| C-CX6 *(annotated, ADR-0039)* | with D-A2, planes 5 and 6 are within the shown count in lores BPU = 7 (a hypothesis) |
+
+The register rows (`CUSTOM_CHIPSET_MILESTONE_STATE.md:596`, `:656`, `:682`) and R-BPU7 (`PLATFORM_INPUT_MILESTONE_STATE.md:234`) are updated at the freeze, and R-BPU7 closes.
+
+### A2.4 — What changes, and the texts amended [G2 C5, C6]
+
+1. **The Reference:** in the one R0556 patch (ADR-0036 A4.4 item 1), tag `frozen-reference-r0556`. **Every site is in `reference/src/machine/am_chipset.c`** (the Reference has no `am_denise.c` [G2 C6]):
+   - Agnus: `:4154` (comment), `:4216` (gate), `:4238` (fetch), `:4343` (modulo), `:10103` (`am_ep_bpl_class`);
+   - Denise's decode: `:8736` (`den_cpath`), `:8749` (EHB), `:8914` (`shown`);
+   - the self-test copies: `:7994` and `:8032` (colour), `:9098` (shift).
+
+   The Reference side has never been built: Gate 3 builds it first.
+2. **The machine:**
+   - `src/machine/am_chipset.c` `:4069-4070` (comment), `:4131`, `:4153`, `:4241`, `:7603`;
+   - `src/machine/am_denise.c` `:1058`, `:1071`, `:1236`, and the self-test copies `:293`, `:331`, `:1420`.
+3. **Ratified texts annotated or amended in place:**
+   - ADR-0026: Status `:7-9` (CC-14's mid-line clause), `:190-194` ("BPU=111 claims nothing at all"), item 5 `:293`, `:436`;
+   - ADR-0037: D3 step 3 `:277-279` (BPU = 7 masks every b_i), D4 step 3 `:450` (EHB "BPU = 6"), the C-DN3 row `:914`;
+   - ADR-0053: `:134`, `:188`, `:390` (C-DN3's mask and "¬HOMOD ∧ BPU = 6" restated);
+   - ADR-0039: the C-CX6 row `:260`.
+4. **Tests, amended where they live:**
+   - `tests/machine/test_bitplane_dma.c`: the oracle helper `expected_plane` (`:360-361`); group 8 (`:1319-1332`), both CHECKs, the second asserting `bpl_dat[0]` stays 0;
+   - `tests/machine/test_denise_playfield.c` (`:1951-1968`);
+   - **new cases:**
+     - CPU-written BPL5DAT and BPL6DAT under BPU = 7 lores, for HAM, EHB and DPF;
+     - a collision case with planes 5 and 6;
+     - the three mid-line edges;
+     - hires BPU = 7.
+5. **Mutants:**
+
+| mutant | killed by |
+|---|---|
+| planes 5 and 6 fetched (clamp-to-6) | group 8 rewritten (pointers 5 and 6 frozen; DMA slots) |
+| planes 5 and 6 masked | the HAM, EHB and DPF cases |
+| hires BPU = 7 fetching | the hires case |
+| EHB not enabled at BPU = 7 | the EHB case |
+| HAM disabled at BPU = 7 | the HAM case |
+| the mid-line 7 → 6 not restarting | the mid-line case |
+
+### A2.5 — Acceptance (Gate 4) [G2 C7 (b), C8, C12, C13]
+
+**Host:**
+- README step 6: the three titles regenerated with the patched Reference and compared with `golden/`; then the Oracle, machine against the patched Reference.
+- **A host Oracle run on *Spooky Town*** (frames and audio), machine against the patched Reference.
+- **Counters per title:** BPLCON0 writes with BPU = 7 (expected 0 on the three titles).
+
+**Board** (one visit, shared with ADR-0036 A4; R0549, R0551 and R0553's precedent):
+- ***Spooky Town*, the shipped image — his eye and ear:**
+  - the three BPU = 7 stretches (t ≈ 100-110, 155-165, 200-210), against his pictures 4, 5, 6 and 9, and **his ear inside them**;
+  - the four LINE scenes (t ≈ 121-127, 136-150, 252-264, 283-296), against his pictures 1, 2, 7 and 8;
+  - `ratio`, `throttled` and the core waits read inside the stretches [G2 C12].
+- **The three acceptance titles:** F images (his eye), and the H board Oracle on *Capricorn One* and *Workbench 1.3*. The shipped image changes for every title.
+
+**The audio inside the stretches changes** [G2 C13].
+- The mechanism, corrected: a four-plane lores fetch uses only slots the 68000 never had (ADR-0026 `:182-183`, F-AG3). The fetch therefore moves the 68000 only indirectly, through the Copper's and the blitter's competition for those slots.
+- F3 tagged the mechanism [inferred], and his ear judges it.
+
+**Coupling with R0555** [G2 C12]. R0556 changes *Spooky Town*'s Denise work: six-plane HAM in the stretches; drawn and filled objects in the LINE scenes. R0555's *Spooky Town* readings (K and F) are re-taken on the integrated tree. Recorded in both Release Documents.
+
+### A2.6 — Alternatives
+
+- **Conventions kept:** black stretches.
+- **Clamp-to-6 on the fetch:** refused by the photograph.
+- **A new ADR:** not needed; two conventions are re-decided in place, as R0549 and R0551 did.
+
+### A2.7 — The §2.3.1 reading, and the cycle-level checks (the ratification line) [G2 B2, C1]
+
+**§2.3.1:** the Reference changes "only to correct a behaviour shown wrong against the Authorized Technical Ground Truth (§4.3.1)". The AHRM defines BPU only over 000-110 and calls 111 "Value not used", so the current rendering (nothing fetched, nothing shown) is not shown wrong by it.
+- The reading is **R0551's** (A1.7: photographs of a real A500, hypothesis-grade, admitted by his decision) for the EHB case. It is **weaker** for the HAM, DPF and collision cases, which rest on the program's intent and the emulator hypothesis.
+- It is put to him as the ratification line.
+
+**Cycle-level checks (§28.5, §31.4):**
+- The remap is read per slot (Agnus) and per colour clock (Denise) from the same clock's `bplcon0`.
+- A lores four-plane fetch uses the slots of a BPU = 4 fetch, so the DMA pattern equals a BPU = 4 screen's.
+- No new state, and the barrier hash's fields are unchanged (`am_machine.c:1318`).
+- On *Spooky Town*, the stretches stop being quiet (`den_pf_quiet` held while nothing was fetched). That is a cost (Denise's work), not a determinism change [G2 C12].

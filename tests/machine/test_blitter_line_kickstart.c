@@ -13,6 +13,14 @@
  *           (C-BL13) is superseded at the start of a LINE blit
  *   C-BL21  a LINE vertical step moves BOTH the C and the D pointer by
  *           BLTCMOD; BLTDMOD is not consulted in LINE mode
+ *           [R0556 / ADR-0036 Amendment A4, RATIFIED 2026-11-08: C-BL21
+ *           RE-DECIDED - pixel 0 at BLTDPT, then D := C after every pixel
+ *           (D4-A4); BLTDMOD still not consulted. The BLTCPT != BLTDPT
+ *           probe below is rewritten to assert it; apply_line places
+ *           pixel 0 at BLTDPT and later pixels at C's address, which for
+ *           C = D (the 28 programs, every other probe) is the old
+ *           placement. The release's own probes (shallow, SING, the end
+ *           value) are in releases/R0556_Spooky_Missing_Pictures/tests/.]
  *
  * FIVE GROUPS (A1.6's list, in its order):
  *
@@ -312,7 +320,11 @@ static int line_oracle(const line_prog_t *p, int scale, pixel_t *out, int *ties)
  * through the program's own minterm with A = the pixel bit (masked by
  * AFWM/ALWM), B = the texture bit replicated (C-BL5: written-word bit
  * (BSH - k) mod 16), C = the word as it stands - which is what makes the
- * result a function of the program and the prior memory alone. */
+ * result a function of the program and the prior memory alone.
+ * [R0556 / ADR-0036 Amendment A4 (D4-A4): pixel 0 is written at BLTDPT
+ * (C's address plus dst_minus_src) and every later pixel at C's address,
+ * because D takes C's value after each pixel. Was: every pixel at C's
+ * address plus dst_minus_src. With C = D at setup the two are the same.] */
 static void apply_line(const line_prog_t *p, const pixel_t *px, int n, uint16_t *mem,
                        uint32_t dst_minus_src)
 {
@@ -322,7 +334,7 @@ static void apply_line(const line_prog_t *p, const pixel_t *px, int n, uint16_t 
 
     for (k = 0; k < n; k++) {
         uint32_t ca = px[k].addr & 0x0007FFFEu;
-        uint32_t da = (px[k].addr + dst_minus_src) & 0x0007FFFEu;
+        uint32_t da = (k == 0) ? ((px[k].addr + dst_minus_src) & 0x0007FFFEu) : ca;
         uint16_t a = (uint16_t)(px[k].bit & p->afwm & p->alwm);
         unsigned tb = (unsigned)((p->bdat >> ((bsh - (unsigned)k) & 15u)) & 1u);
         uint16_t b = tb ? 0xFFFFu : 0x0000u;
@@ -825,10 +837,18 @@ static void test_group3_probes(void)
         }
     }
 
-    /* ---- C-BL21: BLTCPT != BLTDPT at setup ---- */
+    /* ---- C-BL21: BLTCPT != BLTDPT at setup ----
+     * [R0556 / ADR-0036 Amendment A4, RATIFIED 2026-11-08 (D4-A4): REWRITTEN
+     * to assert the re-decided rule, as R0549 rewrote C-BL1's probe. Before,
+     * it asserted "every pixel's word lands in D's raster at D's own row" and
+     * "C's raster is untouched": the rendering A1 chose, D stepping by
+     * BLTCMOD from BLTDPT. Now pixel 0 lands at BLTDPT and pixels 1-21 in C's
+     * raster at C's address, each through LF with the C word of its own step;
+     * D's raster holds pixel 0's word alone.] */
     {
         uint32_t a;
-        int ok_c_untouched = 1;
+        unsigned d_changed = 0u;
+        unsigned c_changed = 0u;
 
         CHECK(fresh_machine(&g_m), "a machine composes");
         /* C raster: a pattern that differs row by row, so a D word that
@@ -842,18 +862,24 @@ static void test_group3_probes(void)
                     PROBE_DBUF + 3u * PROBE_BPR + 2u, PROBE_BPR, 0x0000u);
         wr(&g_m, O_BLTADAT, 0x8000u);
         CHECK(probe_run_and_compare(&g_m, &p, &bad),
-              "*** C-BL21 with BLTCPT != BLTDPT (separate C and D rasters, BLTDMOD 0): "
-              "EVERY pixel's word lands in D's raster at D's own row, the C word of the "
-              "SAME offset ORed with the pixel - the chosen rendering ASSERTED: D steps "
-              "by BLTCMOD from BLTDPT. \"D := C's address\" and \"pixel 0 at BLTDPT, later "
-              "pixels at C's address\" (A1.3) would both write into C's raster");
+              "*** C-BL21 with BLTCPT != BLTDPT (separate C and D rasters, BLTDMOD 0), "
+              "R0556 / ADR-0036 A4: pixel 0 lands at BLTDPT and every later pixel at C's "
+              "address, each word the C word of its own step through LF - D takes C after "
+              "every pixel (D4-A4). The whole 512 KB equals the oracle");
         if (bad != 0u) { printf("         %u bit(s) differ\n", bad); }
         for (a = 0u; a < PROBE_BPR * PROBE_ROWS; a += 2u) {
+            if (peek(&g_m, PROBE_DBUF + a) != 0x0000u) {
+                d_changed++;
+            }
             if (peek(&g_m, PROBE_BUF + a) != (uint16_t)(0x0101u * (uint16_t)((a / PROBE_BPR) + 1u))) {
-                ok_c_untouched = 0;
+                c_changed++;
             }
         }
-        CHECK(ok_c_untouched, "...and C's raster is untouched, word for word");
+        snprintf(msg, sizeof msg,
+                 "...and D's raster holds exactly ONE written word, pixel 0's at BLTDPT (%u), "
+                 "while C's raster took the other pixels (%u word(s) changed)",
+                 d_changed, c_changed);
+        CHECK(d_changed == 1u && peek(&g_m, p.dpt) != 0x0000u && c_changed >= 1u, msg);
     }
 }
 
