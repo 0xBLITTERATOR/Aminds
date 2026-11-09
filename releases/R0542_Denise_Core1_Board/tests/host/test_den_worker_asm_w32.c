@@ -121,12 +121,13 @@ static void run_child(int cores, int hook, uint64_t fields, int fd)
     }
     r.stall = M.bus.stall.name;
     if (!hx_detach(&M)) goto out;
+    hx_after_step(&REC);   /* [R0555 / ADR-0085 D4.6 (c), D10.2: the driver reads after the detach, whose drain-sink delivers Denise's lag - the last F line] */
     if (cores && am_machine_cores_stop(&M) != AM_OK) goto out;
     r.digest = HX_FNV;
     for (i = 0; i < REC.nfl; i++) {
         const hx_fline_t *f = &REC.fl[i];
         r.digest = hx_fnvb(r.digest, &f->frame_hash, 8); r.digest = hx_fnvb(r.digest, &f->audio_hash, 8); r.digest = hx_fnvb(r.digest, &f->rows_hash, 8);
-        r.digest = hx_fnvb(r.digest, &f->samples, 4); r.digest = hx_fnvb(r.digest, &f->lines, 4); r.digest = hx_fnvb(r.digest, &f->step, 8);
+        r.digest = hx_fnvb(r.digest, &f->samples, 4); r.digest = hx_fnvb(r.digest, &f->lines, 4);   /* [R0555 / ADR-0085 D1.3 (c): not the step; was + &f->step] */
     }
     r.chain = REC.chain; r.n_line = REC.n_line; r.n_sample = REC.n_sample; r.nfl = REC.nfl;
     r.fqw = M.bus.fqw; r.ww = M.bus.ww; r.wws = M.bus.wait_spun[AM_CORES_W_WRAP]; r.mw = M.bus.mw;
@@ -233,8 +234,10 @@ int main(int argc, char **argv)
         if (!only || !strcmp(only, "hold")) {
             h32 = child(1, 0, fields);
             show("H32 (cores, the hold, depth 32, no deadline hook)", &h32);
-            HX_CHECK(same(&h32, &s32) && h32.fqw > 0u && h32.wws > 0u,
-                     "(3) the real worker with the hold at depth 32: every F line, the row chain and the counts equal the serial run's, fqw %llu > 0 and wws %llu > 0",
+            /* [R0555 / ADR-0085 D10.4, Amends row 21 (his answer, the page's Q3 a, 2026-11-09): the forced-wait pair is valid if fqw > 0; wws is 0 by
+             * construction (no wrap wait, D3.3). Amended where it lives. Was: fqw > 0 and wws > 0.] */
+            HX_CHECK(same(&h32, &s32) && h32.fqw > 0u,
+                     "(3) the real worker with the hold at depth 32: every F line, the row chain and the counts equal the serial run's, fqw %llu > 0 (wws %llu, 0 by construction)",
                      (unsigned long long)h32.fqw, (unsigned long long)h32.wws);
             HX_CHECK(h32.ok && h32.holds > 0u && h32.by0 > 0u, "(4a) the hold ran and filled the queue: %llu holds, %llu ended at a full queue",
                      (unsigned long long)h32.holds, (unsigned long long)h32.by0);

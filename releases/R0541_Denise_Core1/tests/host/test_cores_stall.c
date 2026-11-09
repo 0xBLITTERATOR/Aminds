@@ -13,6 +13,11 @@
  *   (c)(d) stopped INSIDE the critical section (the lock word 2, the worker's): the merge returns the stall with name lock, holder 2,
  *          after delta_lock (not delta); the other waits after delta;
  *   (e)    the full-queue stall raises the capacity flag too, and the step returns the stall status before the capacity status.
+ * [R0555 / ADR-0085 D2, D3, D9.1 (RATIFIED by Francesco 2026-11-09, "R0555: Q1 a, ..."), D11's in-place list: the merge's wait is a CLXDAT
+ * read's (bound den_serial - 2) and the wrap wait is removed. So (b) merge and (c)(d) lock run on a guest that reads CLXDAT in a loop
+ * (rom_clx_loop); (b) wrap is retired; (a)'s wait that spans many replays is the final display detach's drain-sink (the wrap wait it was is
+ * gone); the hooks' merge target is den_serial - 2; (g1) asserts the full-queue waits only (run B reads no CLXDAT: no merge wait). Amended
+ * where it lives. Was: the merge at the step's boundary, the wrap wait, mw > 0 in (g1).]
  * (g) THE HOST CLOCK (D10.6): the worker thread's CPU-time clock, scaled delta 50 ms and delta_lock 5 ms of worker CPU:
  *   (g1)   the worker pinned to a CPU it shares with a busy thread, replaying only while core 0 waits (so every wait waits): run B's
  *          585-line step with its forced full-queue waits and the merge waits: no FATAL, F lines equal;
@@ -68,8 +73,7 @@ static void pre_replay(void *ctx)
         for (;;) {
             unsigned w = __atomic_load_n(&M.bus.wait_active, __ATOMIC_RELAXED);
             uint64_t tgt = 0;
-            if (w == AM_CORES_W_MERGE) tgt = __atomic_load_n(&M.bus.step_close_first, __ATOMIC_RELAXED) + __atomic_load_n(&M.bus.step_close_k, __ATOMIC_RELAXED) - 2u;
-            else if (w == AM_CORES_W_WRAP && atomic_load(&MERGE_WRAP_ONLY)) tgt = __atomic_load_n(&M.bus.den_serial, __ATOMIC_RELAXED) - 1u;
+            if (w == AM_CORES_W_MERGE) tgt = __atomic_load_n(&M.bus.den_serial, __ATOMIC_RELAXED) - 2u;   /* [R0555: the read's bound] */
             if ((tgt != 0u && next <= tgt) || atomic_load(&STOPPING)) break;
             { BEAT(); sched_yield(); }
         }
@@ -80,7 +84,7 @@ static void pre_replay(void *ctx)
             unsigned w = __atomic_load_n(&M.bus.wait_active, __ATOMIC_RELAXED);
             uint64_t ds = __atomic_load_n(&M.bus.den_serial, __ATOMIC_RELAXED), tgt = 0;
             if (w == AM_CORES_W_FQ) tgt = ds + 1u - AM_DEN_POOL;
-            else if (w == AM_CORES_W_MERGE) tgt = __atomic_load_n(&M.bus.step_close_first, __ATOMIC_RELAXED) + __atomic_load_n(&M.bus.step_close_k, __ATOMIC_RELAXED) - 2u;
+            else if (w == AM_CORES_W_MERGE) tgt = ds - 2u;   /* [R0555: the read's bound; was S + k - 2] */
             else if (w != AM_CORES_W_NONE) tgt = ds;
             if ((w != AM_CORES_W_NONE && next <= tgt) || atomic_load(&STOPPING)) break;
             { BEAT(); sched_yield(); }
@@ -92,10 +96,13 @@ static void ctl_reset(void) { atomic_store(&LIMIT, UINT64_MAX); atomic_store(&SL
                               atomic_store(&ONLY_IN_WAIT, 0); atomic_store(&BLOCK_HARD, 0); atomic_store(&TICKS, 0);
                               atomic_store(&MERGE_WRAP_ONLY, 0); atomic_store(&MERGE_ONLY, 0); }
 
+/* [R0555] a guest that reads CLXDAT in a loop: L: move.w $0E(a6),d0 ; bra.s L - each read waits for line den_serial - 2 (ADR-0085 D2.2) */
+static int g_clx_rom;
+static void rom_clx_loop(unsigned char *rom) { asm_t a; rom_init(&a, rom); w16(&a, 0x302E); w16(&a, 0x000E); w16(&a, 0x60FA); }
 static int begin(int injected, uint64_t d, uint64_t dl, int pin_cpu)
 {
     rx_cores_cfg_t cfg;
-    rom_run_b(ROM);
+    if (g_clx_rom) rom_clx_loop(ROM); else rom_run_b(ROM);
     hx_rec_init(&COR, 0);
     if (!hx_boot(&M, ROM, sizeof ROM, NULL) || !hx_attach(&M, &COR, &LOG)) return 0;
     rx_cores_cfg_default(&cfg);
@@ -159,18 +166,21 @@ int main(void)
     HX_CHECK(begin(1, DELTA, DELTA_LOCK, -1), "(a) the cores schedule with an injected clock (delta %u ticks, delta_lock %u) and a slow worker (%u ticks a replay)", DELTA, DELTA_LOCK, DELTA / 4u);
     st = AM_OK;
     { uint64_t n = 0; while (M.bus.fields_closed < 12u && st == AM_OK && n < 40000000ull) { COR.step = n; st = am_machine_step(&M); if (st == AM_OK) hx_after_step(&COR); n++; } }
-    HX_CHECK(st == AM_OK && M.bus.stall.name == 0u, "(a)(f) no stall over 12 fields: the deadline is per progress (the longest wait %llu ticks, %llu times delta)",
+    if (st == AM_OK) st = am_machine_detach_display_sink(&M);   /* [R0555: the drain-sink waits for every closed record - many replays] */
+    HX_CHECK(st == AM_OK && M.bus.stall.name == 0u, "(a)(f) no stall over 12 fields and the final display detach: the deadline is per progress (the longest wait %llu ticks, %llu times delta)",
              (unsigned long long)M.bus.wait_max, (unsigned long long)(M.bus.wait_max / DELTA));
     HX_CHECK(M.bus.wait_max > 10u * DELTA, "(a)(f) a wait spanned many replays: %llu ticks, more than ten times delta (a per-step deadline would have fired)", (unsigned long long)M.bus.wait_max);
-    HX_CHECK(st == AM_OK && (d = hx_fl_diff(&SER, &COR, 1)) < 0, "(a) the F lines equal the serial run's");
+    HX_CHECK(st == AM_OK && (d = hx_fl_prefix(&SER, &COR)) < 0 /* [R0555 / ADR-0085 D10.2] */, "(a) the F lines equal the serial run's");
     finish();
 
     /* (b) a stopped worker, each wait */
-    HX_CHECK(begin(1, DELTA, DELTA_LOCK, -1), "(b) a fresh cores machine; the worker will stop at the current serial");
+    g_clx_rom = 1;   /* [R0555: the merge is a CLXDAT read's] */
+    HX_CHECK(begin(1, DELTA, DELTA_LOCK, -1), "(b) a fresh cores machine (a guest reading CLXDAT); the worker will stop at the current serial");
     atomic_store(&LIMIT, M.bus.den_serial - 1u);
     st = step_until(c_never, 4000000u);
-    HX_CHECK(st == AM_ERROR_WORKER_STALLED && stall_ok(AM_CORES_W_MERGE, DELTA), "(b) merge: the first line-closing step returns AM_ERROR_WORKER_STALLED, the record names merge"); show_stall("merge");
+    HX_CHECK(st == AM_ERROR_WORKER_STALLED && stall_ok(AM_CORES_W_MERGE, DELTA), "(b) merge: the first CLXDAT read whose line is unreplayable returns AM_ERROR_WORKER_STALLED, the record names merge"); show_stall("merge");
     finish();
+    g_clx_rom = 0;
     /* fq: the worker replays only inside the merge's and the wrap's waits, so the queue fills only inside a step of more than 256 lines
      * (run B's 585): its first full-queue wait has a worker that will not come */
     atomic_store(&MERGE_WRAP_ONLY, 1);
@@ -180,13 +190,7 @@ int main(void)
              "(b) fq: inside the 585-line step the open of a record whose slot is unreplayed waits and expires (the step returns the stall)"); show_stall("fq");
     HX_CHECK(M.chipset.den_record_overflow == 1u, "(e) the full-queue stall raised the capacity flag as well, and the step returned AM_ERROR_WORKER_STALLED, not AM_ERROR_CAPACITY");
     finish();
-    /* wrap: the worker replays only inside merge waits: the first wrapping step's merge (to S+k-2) is satisfied, its wrap wait (to the
-     * step's last close) is not */
-    atomic_store(&MERGE_ONLY, 1);
-    HX_CHECK(begin(1, DELTA, DELTA_LOCK, -1), "(b) a fresh cores machine; the worker replays only inside merge waits");
-    st = step_until(c_never, 40000000u);
-    HX_CHECK(st == AM_ERROR_WORKER_STALLED && stall_ok(AM_CORES_W_WRAP, DELTA), "(b) wrap: the wrapping step's wait to its last close expires"); show_stall("wrap");
-    finish();
+    /* [R0555 / ADR-0085 D3, D9.1: the wrap case is retired with the wait] */
     /* drain-reset, drain-sink, quiesce: one closed record unreplayed between steps */
     {
         static const char *nm[3] = { "drain-reset", "drain-sink", "quiesce" };
@@ -208,6 +212,7 @@ int main(void)
         }
     }
     /* (c)(d) stopped inside the critical section: the lock word 2 */
+    g_clx_rom = 1;   /* [R0555: the lock is taken at a CLXDAT read] */
     HX_CHECK(begin(1, DELTA, DELTA_LOCK, -1), "(c) a fresh cores machine; the lock word set to 2 (the worker's) as if it stopped inside the fold");
     st = step_until(c_three_fields, 4000000u);
     { uint64_t s0 = M.bus.den_serial; while (st == AM_OK && M.bus.den_serial == s0) st = am_machine_step(&M); }
@@ -222,6 +227,7 @@ int main(void)
     atomic_store(&M.denise.lock, 0u);
     atomic_store(&UNGATED, 0);
     finish();
+    g_clx_rom = 0;
 
     /* (g1) the host clock, a worker sharing its CPU with a busy thread */
     {
@@ -237,8 +243,8 @@ int main(void)
         st = AM_OK;
         { uint64_t n = 0; while (M.bus.fields_closed < 12u && st == AM_OK && n < 40000000ull) { COR.step = n; st = am_machine_step(&M); if (st == AM_OK) hx_after_step(&COR); n++; } }
         HX_CHECK(st == AM_OK && M.bus.stall.name == 0u && rx_cores_clock_failed() == 0, "(g1) no FATAL over run B (fqw %llu, mw %llu)", (unsigned long long)M.bus.fqw, (unsigned long long)M.bus.mw);
-        HX_CHECK(M.bus.fqw >= 330u && M.bus.mw > 0u, "(g1) at least 330 forced full-queue waits (%llu) and merge waits (%llu)", (unsigned long long)M.bus.fqw, (unsigned long long)M.bus.mw);
-        HX_CHECK(st == AM_OK && hx_fl_diff(&SER, &COR, 1) < 0, "(g1) the F lines equal the serial run's");
+        HX_CHECK(M.bus.fqw >= 330u, "(g1) at least 330 forced full-queue waits (%llu; merge waits %llu: run B reads no CLXDAT, R0555)", (unsigned long long)M.bus.fqw, (unsigned long long)M.bus.mw);
+        HX_CHECK(st == AM_OK && hx_fl_prefix(&SER, &COR) < 0 /* [R0555] */, "(g1) the F lines equal the serial run's");
         finish();
         atomic_store(&BUSY_STOP, 1);
         pthread_join(b, NULL);

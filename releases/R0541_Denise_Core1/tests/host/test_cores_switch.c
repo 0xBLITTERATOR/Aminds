@@ -65,7 +65,11 @@ static int run(int t, int mode, hx_rec_t *r, bars_t *b)
     return ok;
 }
 
-/* the drain-switch's stall: after a successful wrapping step the wrap wait (D7.4) has replayed every closed record, so the P -> S drain
+/* [R0555 / ADR-0085 D3 (RATIFIED by Francesco 2026-11-09, "R0555: Q1 a, ..."): the wrap wait is removed, so at a wrapping step Denise may
+ * lag and the P -> S drain-switch really waits; its stall is reached directly: the worker replays only inside full-queue waits (one
+ * record each, so it lags 255 records), and the switch is asked at the first wrapping step - the drain-switch waits for a worker that will
+ * not come. Amended where it lives. Was (below): the wrap wait's stall, cleared, then the switch.]
+ * the drain-switch's stall: after a successful wrapping step the wrap wait (D7.4) has replayed every closed record, so the P -> S drain
  * never has to wait in a conforming sequence; its deadline is reached through a wrapping step whose wrap wait expired (the worker replays
  * only inside merge waits), the stall record then cleared by the test, and the switch asked at that boundary */
 static _Atomic uint64_t TICKS; static _Atomic int REL;
@@ -81,9 +85,9 @@ static uint64_t inj_now(void *ctx)
 static void pre_replay(void *ctx)
 {
     uint64_t next = atomic_load_explicit(&M.denise.replayed_serial, memory_order_acquire) + 1u;
-    (void)ctx;   /* only what a merge's wait needs (its target from core 0's words, stable inside the wait) */
-    while (!atomic_load(&REL) && !(__atomic_load_n(&M.bus.wait_active, __ATOMIC_RELAXED) == AM_CORES_W_MERGE &&
-             next <= __atomic_load_n(&M.bus.step_close_first, __ATOMIC_RELAXED) + __atomic_load_n(&M.bus.step_close_k, __ATOMIC_RELAXED) - 2u)) { atomic_fetch_add(&HB, 1u); sched_yield(); }
+    (void)ctx;   /* [R0555] only what a full-queue wait needs (its target from core 0's words, stable inside the wait) */
+    while (!atomic_load(&REL) && !(__atomic_load_n(&M.bus.wait_active, __ATOMIC_RELAXED) == AM_CORES_W_FQ &&
+             next <= __atomic_load_n(&M.bus.den_serial, __ATOMIC_RELAXED) + 1u - AM_DEN_POOL)) { atomic_fetch_add(&HB, 1u); sched_yield(); }
 }
 
 int main(int argc, char **argv)
@@ -95,10 +99,10 @@ int main(int argc, char **argv)
     for (t = 0; t < (g_fields == 48u ? 1 : 3) && !(argc > 1 && !strcmp(argv[1], "stall")); t++) {
         HX_CHECK(run(t, 0, &A, &BA), "%s: the all-serial run, %llu fields, %u barriers", hx_title_name(t), (unsigned long long)g_fields, BA.n);
         HX_CHECK(run(t, 1, &B, &BB), "%s: the all-cores run", hx_title_name(t));
-        HX_CHECK(BB.n == BA.n && memcmp(BA.h, BB.h, BA.n * sizeof BA.h[0]) == 0 && hx_fl_diff(&A, &B, 1) < 0 && A.chain == B.chain && A.n_sample == B.n_sample,
+        HX_CHECK(BB.n == BA.n && memcmp(BA.h, BB.h, BA.n * sizeof BA.h[0]) == 0 && hx_fl_prefix(&A, &B) < 0 /* [R0555 / ADR-0085 D10.2] */ && A.chain == B.chain && A.n_sample == B.n_sample,
                  "%s: all-cores equals all-serial: every barrier hash, F line, row and sample", hx_title_name(t));
         HX_CHECK(run(t, 2, &B, &BB), "%s: the class-table run (%llu P -> S switches, %llu S -> P)", hx_title_name(t), (unsigned long long)g_switches_ps, (unsigned long long)g_switches_sp);
-        HX_CHECK(BB.n == BA.n && memcmp(BA.h, BB.h, BA.n * sizeof BA.h[0]) == 0 && hx_fl_diff(&A, &B, 1) < 0 && A.chain == B.chain && A.n_sample == B.n_sample,
+        HX_CHECK(BB.n == BA.n && memcmp(BA.h, BB.h, BA.n * sizeof BA.h[0]) == 0 && hx_fl_prefix(&A, &B) < 0 /* [R0555 / ADR-0085 D10.2] */ && A.chain == B.chain && A.n_sample == B.n_sample,
                  "%s: the class-table run equals the all-serial and all-cores runs: every barrier hash (%u), F line (%zu), row (%llu) and sample (%llu)", hx_title_name(t),
                  BB.n, B.nfl, (unsigned long long)B.n_line, (unsigned long long)B.n_sample);
         HX_CHECK(g_switches_ps >= g_fields / 8u && g_switches_sp >= g_fields / 8u && g_s_pub_bad == 0u,
@@ -113,12 +117,12 @@ int main(int argc, char **argv)
         HX_CHECK(hx_boot(&M, ROM, sizeof ROM, NULL) && hx_attach(&M, &A, &LOG), "the drain-switch stall: run B on a fresh machine");
         rx_cores_cfg_default(&cfg); cfg.delay_mode = RX_DELAY_HOOK; cfg.pre_replay = pre_replay; cfg.watchdog_s = 0;
         cfg.deadline = RX_DEADLINE_CUSTOM; cfg.custom.now = inj_now; cfg.custom.delta = 2000u; cfg.custom.delta_lock = 200u;
-        HX_CHECK(hx_cores_begin(&M, &cfg), "an injected clock (delta 2,000 ticks); the worker replays only inside merge waits");
-        while (st == AM_OK && n < 40000000u) { st = am_machine_step(&M); n++; }
+        HX_CHECK(hx_cores_begin(&M, &cfg), "an injected clock (delta 2,000 ticks); the worker replays only inside full-queue waits (R0555; was: merge waits)");
+        while (st == AM_OK && n < 40000000u && !M.bus.step_wrapped) { st = am_machine_step(&M); n++; }
         printf("    after %llu steps: status %d, stall %s, fields %llu, wrapped %d, ww %llu, mw %llu\n", (unsigned long long)n, (int)st, am_cores_wait_name(M.bus.stall.name),
                (unsigned long long)M.bus.fields_closed, M.bus.step_wrapped, (unsigned long long)M.bus.ww, (unsigned long long)M.bus.mw);
-        HX_CHECK(st == AM_ERROR_WORKER_STALLED && M.bus.stall.name == AM_CORES_W_WRAP && M.bus.step_wrapped, "the first wrapping step's wrap wait expired (the boundary)");
-        memset(&M.bus.stall, 0, sizeof M.bus.stall);
+        HX_CHECK(st == AM_OK && M.bus.step_wrapped && M.bus.stall.name == 0u && M.bus.ww == 0u && M.bus.fqw > 0u,
+                 "the first wrapping step returned AM_OK with no wrap wait (ww 0, ADR-0085 D3) and Denise behind (fqw %llu)", (unsigned long long)M.bus.fqw);
         st = am_machine_cores_set_class(&M, 0);
         HX_CHECK(st == AM_ERROR_WORKER_STALLED && M.bus.stall.name == AM_CORES_W_DRAIN_SWITCH && M.bus.stall.elapsed >= 2000u && M.bus.den_cores == 1u,
                  "P -> S with the worker that will not come: am_machine_cores_set_class returns AM_ERROR_WORKER_STALLED, the record names drain-switch (awaited %llu, replayed %llu, elapsed %llu), the class unchanged",

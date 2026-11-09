@@ -1,0 +1,30 @@
+diff --git a/src/machine/am_bus.c b/src/machine/am_bus.c
+index 7470d4b..7513f13 100644
+--- a/src/machine/am_bus.c
++++ b/src/machine/am_bus.c
+@@ -1541,6 +1541,25 @@ void am_bus_present(am_bus_t *bus)
+     log->draining = 0u;
+ }
+ 
++/* R0555 (ADR-0085 D2.2-D2.6): collision bits enter CLXDAT at the read (the OFF build's form of am_bus_clx_read_sync) */
++void am_bus_clx_read_sync(am_bus_t *bus)
++{
++    am_den_key_t keys[16];
++    unsigned b;
++    uint64_t bound;
++    uint16_t pre, mask = 0u;
++
++    if (bus == NULL || bus->denise == NULL || bus->chipset == NULL || bus->den_serial < 3u) return;
++    bound = bus->den_serial - 2u;
++    am_bus_den_wait(bus, bound);
++    pre = am_denise_take_merge(bus->denise, bound, keys);
++    for (b = 0u; b < 16u; b++) {
++        if ((pre & (1u << b)) && keys[b] > bus->den_last_reset_key) mask = (uint16_t)(mask | (1u << b));
++    }
++    bus->chipset->clxdat = (uint16_t)(bus->chipset->clxdat | mask);
++    bus->chipset->clx_merged = (uint16_t)(bus->chipset->clx_merged | mask);
++}
++
+ int am_bus_den_closed_pop(am_bus_t *bus, am_den_closed_t *out)
+ {
+     if (bus == NULL || out == NULL || bus->den_closed_head == bus->den_closed_tail) return 0;

@@ -15,6 +15,11 @@
  *       on run S (a field that wraps ONCE with lines closing after the wrap in the same step: F 1 = 390, F 2 = 234) and on the parked
  *       loop - with a HELD worker (it replays only on a grant from a core-0 wait: the slowest worker, every wait waits) and with seeded
  *       random delays (T-LIVE-1's distribution, seeds 1 and 2, the deadline disabled).
+ * [R0555 / ADR-0085 D3, D4, D10.2 (RATIFIED by Francesco 2026-11-09, "R0555: Q1 a, ..."), D11's in-place list: the wrap wait is gone, so an F
+ * line reaches the sinks once Denise has replayed its step-group, at a later step: (2) compares the cores F lines with the serial
+ * schedule's line by line WITHOUT the step index, over the serial run's lines less the last (the lag at the stop: the final detach delivers
+ * the rest, so every row and sample is still compared, by the chain and the counts), and asserts ww = 0 (D3.3). Mutants 9 and 23 are
+ * retired (D11). Amended where it lives. Was: the step indices included, ww = the F lines.]
  * A second build with mutant 9 (the wrap wait removed), 16 (the log's marker read from the timing again) or 23 (the wrap wait's target the
  * wrap record) must fail it; 23 fails only on the F lines (run B 624/312, run S 312/312 under it, p_fa_rev2.out).
  */
@@ -28,6 +33,16 @@ static am_den_record_t POOL[1024];
 static hx_rec_t SER, LATE, COR;
 
 static void rom_of(int k) { if (k == 0) rom_run_b(ROM); else if (k == 1) rom_run_s(ROM); else rom_parked(ROM); }
+/* [R0555] the F lines of b against a, without the step index, over a's lines less the last; -1 when equal */
+static long fa_prefix(const hx_rec_t *a, const hx_rec_t *b)
+{
+    size_t i, n = a->nfl > 0u ? a->nfl - 1u : 0u;
+    if (b->nfl < n) return (long)b->nfl;
+    for (i = 0; i < n; i++)
+        if (a->fl[i].frame_hash != b->fl[i].frame_hash || a->fl[i].audio_hash != b->fl[i].audio_hash || a->fl[i].rows_hash != b->fl[i].rows_hash ||
+            a->fl[i].samples != b->fl[i].samples || a->fl[i].lines != b->fl[i].lines) return (long)i;
+    return -1L;
+}
 static int run_serial(hx_rec_t *r, int k)
 {
     rom_of(k); hx_rec_init(r, 0);
@@ -89,19 +104,19 @@ int main(void)
             HX_CHECK(same, "%s: (1) its F lines' frame hash, lines and per-row hashes equal the serial schedule's line by line, steps included", names[k]);
         }
         ok = run_cores(&COR, k, RX_DELAY_LOCKSTEP, 0u);
-        d = ok ? hx_fl_diff(&SER, &COR, 1) : 0;
+        d = ok ? fa_prefix(&SER, &COR) : 0;
         if (ok && d >= 0) { hx_fl_print("serial", &SER, 12); hx_fl_print("cores ", &COR, 12); }
-        HX_CHECK(ok && d < 0 && COR.n_frame == SER.n_frame, "%s: (2) the cores schedule with a HELD worker - %zu F lines equal the serial schedule's line by line (frame hash, lines, per-row hashes, samples, step)",
+        HX_CHECK(ok && d < 0 && COR.n_frame == SER.n_frame, "%s: (2) the cores schedule with a HELD worker - %zu F lines equal the serial schedule's line by line (frame hash, lines, per-row hashes, samples; R0555: not the step)",
                  names[k], COR.nfl);
         HX_CHECK(ok && COR.chain == SER.chain && COR.n_line == SER.n_line && COR.n_sample == SER.n_sample, "%s: (2) and every row and sample (chain %016llx, %llu rows, %llu samples)",
                  names[k], (unsigned long long)COR.chain, (unsigned long long)COR.n_line, (unsigned long long)COR.n_sample);
-        if (k < 2) HX_CHECK(ok && M.bus.ww == (uint64_t)SER.nfl && (k == 1 || M.bus.fqw > 0u), "%s: (2) a wrap wait in each of the %zu wrapping steps (ww %llu); on run B full-queue waits forced (fqw %llu)",
+        if (k < 2) HX_CHECK(ok && M.bus.ww == 0u && (k == 1 || M.bus.fqw > 0u), "%s: (2) no wrap wait in the %zu wrapping steps (ww %llu: ADR-0085 D3.3); on run B full-queue waits forced (fqw %llu)",
                            names[k], SER.nfl, (unsigned long long)M.bus.ww, (unsigned long long)M.bus.fqw);
         {
             uint64_t seed;
             for (seed = 1u; seed <= 2u; seed++) {
                 ok = run_cores(&COR, k, RX_DELAY_LIVE, seed);
-                d = ok ? hx_fl_diff(&SER, &COR, 1) : 0;
+                d = ok ? fa_prefix(&SER, &COR) : 0;
                 HX_CHECK(ok && d < 0 && COR.chain == SER.chain && COR.n_sample == SER.n_sample,
                          "%s: (2) the cores schedule with seeded delays (seed %llu, %llu delays) - F lines, rows and samples equal the serial schedule's", names[k],
                          (unsigned long long)seed, (unsigned long long)rx_cores_delays());

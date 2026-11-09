@@ -1005,7 +1005,10 @@ for f in ("boot.S", "mmu.c", "mmu.h", "link.ld", "uart0.c", "uart0.h", "config.t
 # (the history above is kept). Was R0546 part B's 38ddaed73ec3493849ed0d627fb0ca60edb2cbbe8999fcf5a64b601daf2def6d.]
 # [Amended by ADR-0058 A3 (R0550), RATIFIED by Francesco 2026-11-02 ("R0550 A3: sì; D1 a; D2 a; D3 a; D4 a»"), specs/presented_area.md 3: row (17) R17 (e) (2)-(3) read the presented
 # rectangle's copy range and index through the HAL header's helpers; the pin moves with the file (the history above is kept). Was R0546's 19e248cef60e885ada95024aa3b153e7ea9a4fdbde8e523161aaea76be3e943b.]
-R0541_CCO_PIN = "4431bb6ffbaddbb1f2c14cb9ad69e49018fa0230d2597317322285bc4a2d199d"
+# [Amended by ADR-0085 (R0555), RATIFIED by Francesco 2026-11-09 ("R0555: Q1 a, Q2 a, Q3 a, Q4 a, Q5 a, Q6 a"), Amends row 10: rows (17) R14 (a), R16 (a) and R17 read the
+# drain behind Denise (the cores views' am_bus_present twice each, the log's new words and their writers, the exporter's counters line); the pin
+# moves with the file (the history above is kept). Was R0550's 4431bb6ffbaddbb1f2c14cb9ad69e49018fa0230d2597317322285bc4a2d199d.]
+R0541_CCO_PIN = "e4b36b37f50c8a0e7b0f70b71f8a44f5e8d7505c65326045e3c0932b39b58fe4"
 _cco = os.path.join(ROOT, "tests/check_component_observation.sh")
 if not os.path.exists(_cco) or hashlib.sha256(open(_cco, "rb").read()).hexdigest() != R0541_CCO_PIN:
     bad.append("tests/check_component_observation.sh is not R0541's pinned text (sha256 %s...)" % R0541_CCO_PIN[:16])
@@ -1022,7 +1025,10 @@ baseblobs = {l.split("\t", 1)[1]: l.split()[2] for l in lt if "\t" in l}
 # line they gained is under AM_CORES, which no board image defines; their OFF preprocessing is pinned to the post-deletion text by
 # releases/R0541_Denise_Core1/tests/host/off_preprocessed_identity.sh (CS7, in verify) and the images by its offbuild_identity.sh.
 R0541_EXC = ("include/aminds/am_bus.h", "include/aminds/am_cores.h", "include/aminds/am_denise.h", "include/aminds/am_machine.h",
-             "include/aminds/am_status.h", "src/machine/am_bus.c", "src/machine/am_cores.c", "src/machine/am_denise.c", "src/machine/am_machine.c")
+             "include/aminds/am_status.h", "src/machine/am_bus.c", "src/machine/am_cores.c", "src/machine/am_denise.c", "src/machine/am_machine.c",
+             # [R0555 / ADR-0085 D2.2, D4.1 (RATIFIED by Francesco 2026-11-09, "R0555: Q1 a, ..."): am_present.h (the log's 1,024 rows and new words) and
+             # am_memory.c (the CLXDAT read's sync) change; both are held by CS7 with R0555's declared hunks, like R0541's set. Amended where it lives.]
+             "include/aminds/am_present.h", "src/machine/am_memory.c")
 baseblobs = {k: v for k, v in baseblobs.items() if k not in R0541_EXC}
 # R0549 (ADR-0036 Amendment A3, decisions of Francesco 2026-11-01: "R0549: D1 a, D2 sì, D3 a, D4 sì, D5 sì, D6 sì"; amended where it lives
 # because a ratified Reference correction changed src/machine and reference): blt_tick's claim in both trees, by the base-plus-patch procedure

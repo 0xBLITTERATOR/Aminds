@@ -152,6 +152,21 @@ HX_FN long hx_fl_diff(const hx_rec_t *a, const hx_rec_t *b, int with_steps)
     }
     return a->nfl == b->nfl ? -1L : (long)n;
 }
+/* [R0555 / ADR-0085 D1.3 (c), D4.9, D10.2 (RATIFIED by Francesco 2026-11-09, "R0555: Q1 a, ..."): on the cores schedule an item reaches its
+ * sink at a later step, in the same order, and the F partition is the serial one; so a cores run's F lines are compared with a serial
+ * run's WITHOUT the step index, over the serial run's lines less the last (the lag at the stop: the final detach delivers the rest, which
+ * the rows' chain and the counts still compare). Added where the harness lives; hx_fl_diff is unchanged for the comparisons that stay
+ * valid (two runs of one schedule). Returns the index of the first difference, or -1.] */
+HX_FN long hx_fl_prefix(const hx_rec_t *a, const hx_rec_t *b)
+{
+    size_t i, n = a->nfl > 0u ? a->nfl - 1u : 0u;
+    if (b->nfl < n) return (long)b->nfl;
+    for (i = 0; i < n; i++) {
+        const hx_fline_t *x = &a->fl[i], *y = &b->fl[i];
+        if (x->frame_hash != y->frame_hash || x->audio_hash != y->audio_hash || x->rows_hash != y->rows_hash || x->samples != y->samples || x->lines != y->lines) return (long)i;
+    }
+    return -1L;
+}
 HX_FN void hx_fl_print(const char *tag, const hx_rec_t *r, size_t max)
 {
     size_t i;

@@ -151,12 +151,13 @@ static void run_child(int in, int cores, int body, int fd)
         steps++;
     }
     if (!hx_detach(&M)) goto out;
+    hx_after_step(&REC);   /* [R0555 / ADR-0085 D4.6 (c), D10.2: the driver reads after the detach, whose drain-sink delivers Denise's lag - the last F line] */
     if (cores && am_machine_cores_stop(&M) != AM_OK) goto out;
     r.digest = HX_FNV;
     for (i = 0; i < REC.nfl; i++) {
         const hx_fline_t *f = &REC.fl[i];
         r.digest = hx_fnvb(r.digest, &f->frame_hash, 8); r.digest = hx_fnvb(r.digest, &f->audio_hash, 8); r.digest = hx_fnvb(r.digest, &f->rows_hash, 8);
-        r.digest = hx_fnvb(r.digest, &f->samples, 4); r.digest = hx_fnvb(r.digest, &f->lines, 4); r.digest = hx_fnvb(r.digest, &f->step, 8);
+        r.digest = hx_fnvb(r.digest, &f->samples, 4); r.digest = hx_fnvb(r.digest, &f->lines, 4);   /* [R0555 / ADR-0085 D1.3 (c): not the step; was + &f->step] */
     }
     r.chain = REC.chain; r.n_line = REC.n_line; r.n_sample = REC.n_sample; r.nfl = REC.nfl;
     r.fqw = M.bus.fqw; r.ww = M.bus.ww; r.wws = M.bus.wait_spun[AM_CORES_W_WRAP]; r.mw = M.bus.mw;

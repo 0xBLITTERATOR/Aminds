@@ -1208,7 +1208,11 @@ sub r14 {   # loaded am_bus.c, am_machine.c, am_denise.c -> messages
         my @seq;
         for my $t (['on_line', qr/->\s*on_line\s*\(/], ['on_frame', qr/->\s*on_frame\s*\(/]) { while ($pr->{body} =~ /$t->[1]/g) { push @seq, [$-[0], $t->[0]]; } }
         my $got = join(" ", map { $_->[1] } sort { $a->[0] <=> $b->[0] } @seq);
-        push @x, "R14 (a): am_bus_present calls the sinks in the order [$got], want [on_line on_frame] (->on_line( x1 then ->on_frame( x1)" unless $got eq 'on_line on_frame';
+        # [R0555 / ADR-0085 D4.4, D4.7, Amends row 10 (RATIFIED by Francesco 2026-11-09, "R0555: Q1 a, ..."): in the cores views am_bus_present
+        #  holds the drain behind Denise (its cores branch) before today's drain - the sink invocations stay in am_bus_present, twice each.
+        #  Amended where it lives; the OFF view (view 0) is unchanged.]
+        my $want14 = $CORES_ON eq '0' ? 'on_line on_frame' : 'on_line on_frame on_line on_frame';
+        push @x, "R14 (a): am_bus_present calls the sinks in the order [$got], want [$want14]" unless $got eq $want14;
     }
     my @other;
     for my $f ($bus, $mach, $den) {
@@ -2488,6 +2492,12 @@ my %R17_OWN_LOG = (
     inline_drains => 'bus_pres_make_room', row_r => 'am_bus_present', smp_r => 'am_bus_present', draining => 'am_bus_present',
     field_lace => 'am_bus_present', field_lof => 'am_bus_present',
     win_line0 => 'am_bus_present_window', win_lines => 'am_bus_present_window', win_per0 => 'am_bus_present_window', win_pers => 'am_bus_present_window',   # R0532 (ADR-0072 A1.D1)
+    # [R0555 / ADR-0085 D4.1, Amends row 10 (RATIFIED by Francesco 2026-11-09): the drain behind Denise's words, one writer each - the producer's push
+    #  (marks, mk_w, mk_last, mk_so), the producer's room check (inline_req), the drain (mk_r, hold_at), the delivery (pulled), the entry
+    #  (entry_epoch), the line advance (in_adv)]
+    marks => 'am_bus_present_mark', mk_w => 'am_bus_present_mark', mk_last => 'am_bus_present_mark', mk_so => 'am_bus_present_mark',
+    inline_req => 'bus_pres_make_room', mk_r => 'am_bus_present', hold_at => 'am_bus_present', pulled => 'am_bus_deliver_rows',
+    entry_epoch => 'am_bus_pres_entry', in_adv => 'am_machine_line_advance',
 );
 sub r17_writes {   # -> (messages, per-function resolved-write counts)
     my @x; my %seen;
@@ -2551,6 +2561,7 @@ sub r16 {   # -> messages
     }
     my %want_a = ("$bus:am_bus_deliver_rows:on_line" => 1, "$bus:am_bus_deliver_rows:on_frame" => 1, "$bus:am_bus_deliver_samples:on_sample" => 1,
                   "$bus:am_bus_present:on_line" => 1, "$bus:am_bus_present:on_frame" => 1, "$bus:am_bus_present:on_sample" => 1);
+    if ($CORES_ON ne '0') { $want_a{"$bus:am_bus_present:$_"} = 2 for qw(on_line on_frame on_sample); }   # [R0555 / ADR-0085 Amends row 10: the cores branch]
     push @x, "R16 (a): the sink invocations (->on_line(, ->on_frame(, ->on_sample() are at [" . flat(%got) . "], want exactly [" . flat(%want_a) . "]" unless eq_hash(\%got, \%want_a);
     # (b) the drain's call sites
     my %b = body_counts(qr/\bam_bus_present\s*\(/, @R_C);
@@ -2727,7 +2738,10 @@ sub r17 {   # -> messages
             }
         }
     }
-    my %want_acc = ("src/hal/rpi4/main.c:ks_on_status" => "inline_drains,row_peak,smp_peak", "src/hal/rpi4/main.c:ks_field" => "field_lace,field_lof");
+    my %want_acc = ("src/hal/rpi4/main.c:ks_on_status" => "inline_drains,row_peak,smp_peak", "src/hal/rpi4/main.c:ks_field" => "field_lace,field_lof",
+                    # [R0555 / ADR-0085 D4.7 (the trigger "inline_drains > 0 ... the exporter's log"), D10.3: the cores exporter's log line reads the three
+                    #  instrument words, as the board's status line does; nothing else of the log]
+                    "tools/refexport/refexport.c:rx_run" => "inline_drains,row_peak,smp_peak");
     # [Amended by ADR-0084 (R0546), RATIFIED by Francesco 2026-10-15 ("R0546 A-Q1 sì a tutti i gruppi; A-Q4 b; A-Q5 b; A-Q6 b"), D6.1, D16.1 (Gate 3 part B): in the F view (the flip
     #  image with the cut at the marker) ks_cut is ONE NEW READER SITE of the two words ADR-0072 D6 lets the HAL read - field_lace and field_lof, read
     #  at the marker by the hook fb_on_frame calls - and nothing else of the log; in views 0, 1 and C ks_cut does not exist and the list is as before.]

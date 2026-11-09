@@ -80,6 +80,9 @@ static void interval(uint64_t lines, uint64_t T, uint64_t k)
     atomic_store(&g_k_ee.ee, atomic_load(&g_k_ee.ee) + 7u);
     g_serial += lines;
     g_fields = k;
+    /* [R0555 / ADR-0085 D8.1 (RATIFIED by Francesco 2026-11-09, "R0555: Q1 a, ..."): the stage brackets am_machine_cores_set_class with the
+     * switch pair before the field-end read; 3 ticks a switch here. Amended where it lives: T2 counts them into sw= and into ticks.] */
+    board_cores_k_switch_begin(); g_cnt += 3u; board_cores_k_switch_end();
     board_cores_k_field_end(&g_o, k, g_serial);
 }
 
@@ -162,15 +165,15 @@ int main(void)
     n = take();
     CHECK(n == 3 && fld(L[0], "n") == 8, "T1: after the print, the print's interval and the 31 after are not counted: 40 intervals, n = %llu (want 8)",
           (unsigned long long)fld(L[0], "n"));
-    CHECK(fld(L[0], "lines") == 8u * 312u && fld(L[0], "cyc") == 8u * 312u * 1000u && fld(L[0], "ticks") == 8u * (312u * 1000u / 28u),
+    CHECK(fld(L[0], "lines") == 8u * 312u && fld(L[0], "cyc") == 8u * 312u * 1000u && fld(L[0], "ticks") == 8u * (312u * 1000u / 28u + 3u),   /* [R0555: + the switch's 3] */
           "T2: lines, cyc and ticks add the 8 counted intervals only (%llu %llu %llu)", (unsigned long long)fld(L[0], "lines"),
           (unsigned long long)fld(L[0], "cyc"), (unsigned long long)fld(L[0], "ticks"));
     {
         char want[128];
         snprintf(want, sizeof want, " ev=%u/%u/%u/%u/%u/%u ", 8u * 312u, 16u * 312u, 24u * 312u, 32u * 312u, 40u * 312u, 48u * 312u);
         CHECK(strstr(L[0], want) != NULL, "T2: the six events add the counted intervals only (%s)", want);
-        CHECK(strstr(L[0], " fq=8/80 ww=16/160 mw=24/240 ") != NULL && fld(L[0], "wk") == 40u && fld(L[0], "ee") == 56u,
-              "T2: the waits (count/ticks), wk and ee add the counted intervals only (%.60s)", strstr(L[0], " fq="));
+        CHECK(strstr(L[0], " fq=8/80 ww=16/160 mw=24/240 sw=8/24 ") != NULL && fld(L[0], "wk") == 40u && fld(L[0], "ee") == 56u,
+              "T2: the waits (count/ticks), the switches (R0555, ADR-0085 D8.1: sw=8/24), wk and ee add the counted intervals only (%.70s)", strstr(L[0], " fq="));
     }
     /* a print of the loop (board_cores_k_taint) voids likewise */
     for (i = 0; i < 31; i++) interval(312, 1000, 12u + (uint64_t)(i % 4));   /* the status print's 32 voided reads end here at 31 + ... */

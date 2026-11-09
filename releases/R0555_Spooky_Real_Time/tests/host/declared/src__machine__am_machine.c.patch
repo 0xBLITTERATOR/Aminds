@@ -1,0 +1,46 @@
+diff --git a/src/machine/am_machine.c b/src/machine/am_machine.c
+index 273a5a5..2342da7 100644
+--- a/src/machine/am_machine.c
++++ b/src/machine/am_machine.c
+@@ -309,21 +309,7 @@ static int machine_paula_idle(const am_machine_t *m)
+  * the step's boundary on the host schedule and from am_machine_line_advance
+  * on the deferred schedule - one merge site per schedule.
+  */
+-static void machine_merge(am_machine_t *machine, uint64_t s_first, uint64_t k)
+-{
+-    am_den_key_t keys[16];
+-    unsigned b;
+-    uint64_t upto = (s_first + k) - 2u;   /* S+k-2 */
+-    uint16_t pre, mask = 0u;
+-
+-    am_bus_den_wait(&machine->bus, upto);
+-    pre = am_denise_take_merge(&machine->denise, upto, keys);
+-    for (b = 0u; b < 16u; b++) {
+-        if ((pre & (1u << b)) && keys[b] > machine->bus.den_last_reset_key) mask = (uint16_t)(mask | (1u << b));
+-    }
+-    machine->chipset.clxdat = (uint16_t)(machine->chipset.clxdat | mask);
+-    machine->chipset.clx_merged = (uint16_t)(machine->chipset.clx_merged | mask);
+-}
++/* R0555 (ADR-0085 D2.1): machine_merge removed; the merge is the CLXDAT read's (am_bus_clx_read_sync) */
+ 
+ am_status_t am_machine_step(am_machine_t *machine)
+ {
+@@ -355,9 +341,6 @@ am_status_t am_machine_step(am_machine_t *machine)
+      * schedule, at the end of the step that closed the line(s) - for every
+      * driver. The deferred schedule keeps them in am_machine_line_advance. */
+     if (!machine->bus.den_defer) {
+-        if (machine->bus.step_close_k > 0u) {
+-            machine_merge(machine, machine->bus.step_close_first, machine->bus.step_close_k);
+-        }
+         if (machine->bus.step_close_any) {
+             am_bus_deliver_rows(&machine->bus);   /* the bus delivers at every boundary (ADR-0066 D3 as amended) */
+         }
+@@ -1349,7 +1332,7 @@ am_status_t am_machine_line_advance(am_machine_t *machine, am_line_t *line)
+         if (!e->reset_only) { if (k == 0u) s_first = e->serial; k++; }
+     }
+     if (k > 0u) {
+-        machine_merge(machine, s_first, k);
++        am_bus_den_wait(&machine->bus, (s_first + k) - 2u);   /* R0555 (ADR-0085 D2.1): the boundary's replay; no merge */
+     }
+     am_bus_deliver_rows(&machine->bus);   /* the bus delivers at every boundary (D3) */
+     return AM_OK;

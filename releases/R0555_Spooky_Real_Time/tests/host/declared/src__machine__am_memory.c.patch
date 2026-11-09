@@ -1,0 +1,14 @@
+diff --git a/src/machine/am_memory.c b/src/machine/am_memory.c
+index 90a8bf8..ce340f7 100644
+--- a/src/machine/am_memory.c
++++ b/src/machine/am_memory.c
+@@ -482,6 +482,9 @@ static uint16_t custom_read_word(const am_memory_t *memory, uint8_t reg, uint8_t
+          * $0000 - the window's own placeholder - so no invented datum
+          * can reach the program.
+          */
++        if (reg == (uint8_t)AM_CHIPSET_CUSTOM_CLXDAT && memory->bus != NULL) {   /* R0555 (ADR-0085 D2.2) */
++            am_bus_clx_read_sync(memory->bus);
++        }
+         (void)am_chipset_custom_read_effect(memory->chipset, reg, &word);
+     } else {
+         (void)am_chipset_custom_read(memory->chipset, reg, &word);

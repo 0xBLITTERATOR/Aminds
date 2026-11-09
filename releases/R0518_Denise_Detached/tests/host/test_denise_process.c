@@ -98,7 +98,10 @@ static void on_barrier(void *ctx, uint32_t f, uint16_t v, uint64_t li, uint64_t 
 
 static void w16(am_machine_t *m, uint32_t a, uint16_t v) { (void)am_memory_storage_write16(&m->memory, a, v); }
 static void reg(am_machine_t *m, uint16_t off, uint16_t v) { (void)am_chipset_custom_write_offset(&m->chipset, off, v); }
-static uint16_t clx(am_machine_t *m) { uint16_t v = 0xEEEEu; (void)am_chipset_custom_read_effect(&m->chipset, AM_CHIPSET_CUSTOM_CLXDAT, &v); return v; }
+/* [R0555 / ADR-0085 D2 (RATIFIED by Francesco 2026-11-09, "R0555: Q1 a, ..."): collision bits enter CLXDAT at the read, so the test's read
+ * is the memory dispatch's two calls - the bus's sync (lines <= den_serial - 2), then the read effect. Amended where it lives. Was: the
+ * read effect alone, the merge having run at the boundary.] */
+static uint16_t clx(am_machine_t *m) { uint16_t v = 0xEEEEu; am_bus_clx_read_sync(&m->bus); (void)am_chipset_custom_read_effect(&m->chipset, AM_CHIPSET_CUSTOM_CLXDAT, &v); return v; }
 static int setup(am_machine_t *m)
 {
     memset(m, 0, sizeof *m);
@@ -285,7 +288,7 @@ int main(void)
         (void)am_chipset_custom_write(&g_a.chipset, AM_CHIPSET_CUSTOM_BLTSIZE, (uint16_t)((64u << 6) | 32u));
         while (calls < 64u && g_a.chipset.blt_busy) { if (am_machine_line(&g_a, &l) != AM_OK) break; calls++; if (l.lines_ended > maxk) maxk = l.lines_ended; }
         CHECK(maxk >= 2u, "a step spanned several lines while the blit held the bus");
-        CHECK(rf && g_a.chipset.clxdat == (uint16_t)vr && (vr & 0x0200u) != 0u, "*** the folded collisions merged at the boundary equal the Reference's CLXDAT");
+        CHECK(rf && clx(&g_a) == (uint16_t)vr && (vr & 0x0200u) != 0u, "*** the folded collisions, merged at the read (ADR-0085 D2; was: at the boundary, read from chipset.clxdat), equal the Reference's CLXDAT");
         (void)am_line_detach(&g_a, &l);
         free(rf);
     }

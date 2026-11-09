@@ -258,7 +258,10 @@ int main(void)
         CHECK(run(cmd) == 0, "the exporter ran the T7(b) script (ROM and ADFs read in place)");
         snprintf(cmd, sizeof cmd, "sha256sum '%s' '%s' | cut -c1-64", path, path2);
         capture(cmd, out, sizeof out);
-        CHECK(!strncmp(out, "3797d441e27a5c7fbcc78cc15d8c090180f5a8926017a91a488cafa43d8e3e85", 64), "*** AMBAR2 sha256 3797d441... - the frozen R0521 exporter's, recorded before the move (docs/t7b_reference.txt)");
+        /* [R0555 / ADR-0085 D2.5 (RATIFIED by Francesco 2026-11-09, "R0555: Q1 a, ..."): the barrier hash publishes the mask the CLXDAT reads
+         * merged, and the title reads none in these 60 fields, so a v2.2 machine's AMBAR2 differs from R0521's (3797d441..., still the v2.1
+         * build's at f8cd771b, measured at R0555 Gate 3); the manifest below is unchanged. Amended where it lives. Was: 3797d441....] */
+        CHECK(!strncmp(out, "f3708bedde0bb9d3d8126ab0bb61640d59f4f26d5924cc47cf431936aca7972c", 64), "*** AMBAR2 sha256 f3708bed... - the v2.2 machine's (ADR-0085 D2.5; R0521's 3797d441... is the v2.1 machine's, docs/t7b_reference.txt)");
         CHECK(strlen(out) > 65 && !strncmp(out + 65, "ef63c0d64f8599bb10dee375ed24fdceaca54c0b0071d3cdad2f1cc167aa99ab", 64), "and the manifest's, ef63c0d6...");
         {   /* the Reference build's parser changed too (Decision (e)): same manifest */
             snprintf(cmd, sizeof cmd, "'%s' --rom '%s' --adf '%s/State of the Art (Spaceballs).adf' --fields 60 --script '%s/releases/R0522_Board_Hash/tests/host/t7b_script.txt' --out '%s' 2>/dev/null && sha256sum '%s' | cut -c1-64",

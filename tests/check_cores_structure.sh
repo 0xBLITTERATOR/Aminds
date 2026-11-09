@@ -20,12 +20,18 @@
 #        am_bus_cores_drain_switch, quiesce am_bus_cores_quiesce, lock am_bus_cores_lock0); none from am_chipset_tick, bus_pres_* or
 #        am_bus_deliver_rows; in enter_one_cck bus_den_open precedes am_chipset_tick; in am_machine_step the step-end (the wrap wait) precedes
 #        am_bus_deliver_rows
+#        [Amended by ADR-0085 (R0555), RATIFIED by Francesco 2026-11-09 ("R0555: Q1 a, Q2 a, Q3 a, Q4 a, Q5 a, Q6 a"), D3, D4.6 (c), D9.1:
+#        the wrap wait removed, so SEVEN waits; merge reached from the CLXDAT read (am_bus_den_wait's one am_bus.c caller is
+#        am_bus_clx_read_sync); drain-sink also from bus_audio_change.]
 #   CS7  the OFF preprocessed identity (releases/R0541_Denise_Core1/tests/host/off_preprocessed_identity.sh)
 #   CS8  the _Static_asserts of the layout exist (am_denise.h, am_machine.h)
 #   CS9  every member R0541 added to am_bus_t and am_machine_t is listed in HASH-EXCLUSIONS
 #   CS10 the -D sets of the cores libraries (PUBLIC; AM_CORES alone, + AM_CORES_SWITCH, + AM_CORES_CHECK); the check libraries linked by
 #        T-LIVE, T-STALL and T-QUEUE (d) only; T-FA, T-SINKS and refexport_cores linked to aminds_machine_cores; the replay wraps only on
 #        the cores tests and refexport_cores; no __wrap_ or __real_ in src/machine or include/aminds
+#        [Amended by ADR-0085 (R0555), D10.5, D11: a SEVENTH library, aminds_machine_cores_switch_check (AM_CORES AM_CORES_SWITCH
+#        AM_CORES_CHECK), linked by T-CLX alone; T-CLXSEQ and T-PFULL on the check library, T-HOLD on the switch library; r0555_rx_test.
+#        CS2: pub is also stored by am_machine_cores_set_class at S -> P (D4.2, Amends row 13).]
 #        [Amended by ADR-0081 Amendment A1 (R0542), RATIFIED by Francesco 2026-10-12 ("R0542 A1: A1-Q1 sì a tutti i gruppi; A1-Q2 a;
 #        A1-Q4 a."), Amends A1-25 (D21.4 (i)): a SIXTH library, aminds_machine_cores_d32, PUBLIC AM_CORES AM_DEN_DEPTH=32u (the W image's
 #        working depth), linked by test_den_worker_asm_w32 and by nothing else.]
@@ -92,7 +98,9 @@ names = set(re.findall(r"_Atomic\s+\w+\s+(\w+)\s*;", HDR.get("am_denise.h", "") 
 if names != set(CELL): bad.append("the cell words declared are %s, not the table's %s" % (sorted(names), sorted(CELL)))
 rule("CS1", not bad, "every _Atomic object is a cell word of D3.1 (pub; replayed_serial, ring_w, ring_overflow; ring_r; lock)" if not bad else "; ".join(bad[:6]))
 # ---- CS2
-OWN = {"pub": {"am_bus.c": {"bus_den_hand_over", "am_bus_cores_start"}},
+# [R0555 / ADR-0085 D4.2, Amends row 13 (RATIFIED by Francesco 2026-11-09): at S -> P core 0 release-stores pub = den_serial - 1 in
+# am_machine_cores_set_class - a third store of pub, core 0's. Amended where it lives. Was: am_bus.c's two.]
+OWN = {"pub": {"am_bus.c": {"bus_den_hand_over", "am_bus_cores_start"}, "am_machine.c": {"am_machine_cores_set_class"}},
        "replayed_serial": {"am_denise.c": {"am_denise_replay", "am_denise_process_reset_only", "am_denise_init"}},
        "ring_w": {"am_denise.c": {"am_denise_replay", "am_denise_init"}},
        "ring_overflow": {"am_denise.c": {"am_denise_replay", "am_denise_init"}},
@@ -177,17 +185,23 @@ for f in MACH:
 rule("CS5", not bad, "no pthread, sched_, system register or WFE text in src/machine" if not bad else "; ".join(bad))
 # ---- CS6
 bus = funcs(SRC["am_bus.c"]); mach = funcs(SRC["am_machine.c"])
-want_spin = {("bus_den_open", "AM_CORES_W_FQ"), ("am_bus_den_wait", "AM_CORES_W_MERGE"), ("am_bus_cores_step_end", "AM_CORES_W_WRAP"),
+# [R0555 / ADR-0085 D3, D9.1 (RATIFIED by Francesco 2026-11-09): the wrap wait is removed (wrap retired), so the waits are SEVEN; merge
+# is reached only from the CLXDAT read (am_bus_den_wait's caller am_bus_clx_read_sync, and the deferred boundary); drain-sink also on the
+# audio sink's change (bus_audio_change). Amended where it lives. Was: eight waits, the wrap wait in am_bus_cores_step_end, drain-sink
+# from the display attach and detach only, and "the wrap wait precedes the step's delivery".]
+want_spin = {("bus_den_open", "AM_CORES_W_FQ"), ("am_bus_den_wait", "AM_CORES_W_MERGE"),
              ("am_bus_cores_lock0", "AM_CORES_W_LOCK"), ("am_bus_cores_quiesce", "AM_CORES_W_QUIESCE"), ("cores_drain", "name")}
 want_drain = {("am_bus_den_machine_reset_begin", "AM_CORES_W_DRAIN_RESET"), ("am_bus_display_attach", "AM_CORES_W_DRAIN_SINK"),
-              ("am_bus_display_detach", "AM_CORES_W_DRAIN_SINK"), ("am_bus_cores_drain_switch", "AM_CORES_W_DRAIN_SWITCH")}
+              ("am_bus_display_detach", "AM_CORES_W_DRAIN_SINK"), ("bus_audio_change", "AM_CORES_W_DRAIN_SINK"), ("am_bus_cores_drain_switch", "AM_CORES_W_DRAIN_SWITCH")}
 got_spin = {(fn, m.group(1)) for fn, b in bus.items() if fn != "cores_spin" for m in re.finditer(r"\bcores_spin\s*\(\s*bus\s*,\s*(\w+)", b)}
 got_drain = {(fn, m.group(1)) for fn, b in bus.items() for m in re.finditer(r"\bcores_drain\s*\(\s*bus\s*,\s*(\w+)", b)}
 bad = []
 if got_spin != want_spin: bad.append("cores_spin's callers %s, want %s" % (sorted(got_spin), sorted(want_spin)))
 if got_drain != want_drain: bad.append("cores_drain's callers %s, want %s" % (sorted(got_drain), sorted(want_drain)))
 names8 = {n for _, n in got_spin | got_drain if n != "name"}
-if len(names8) != 8: bad.append("%d wait names, not eight: %s" % (len(names8), sorted(names8)))
+if len(names8) != 7: bad.append("%d wait names, not seven: %s" % (len(names8), sorted(names8)))
+w_callers = sorted(fn for fn, b in bus.items() if fn not in ("am_bus_den_wait",) and re.search(r"\bam_bus_den_wait\s*\(", b))
+if w_callers != ["am_bus_clx_read_sync"]: bad.append("am_bus_den_wait is called in am_bus.c from %s, want am_bus_clx_read_sync alone (the read's merge, ADR-0085 D2.2)" % w_callers)
 for f2, t2 in SRC.items():
     if f2 != "am_bus.c" and re.search(r"\bcores_(spin|drain)\s*\(", t2): bad.append("%s calls the spin primitive" % f2)
 for fn in [k for k in bus if k.startswith("bus_pres_")] + ["am_bus_deliver_rows", "am_bus_present"]:
@@ -197,10 +211,10 @@ if re.search(r"\bam_bus_\w+\s*\(|\bcores_\w+\s*\(", cs): bad.append("am_chipset_
 e = bus.get("enter_one_cck", "")
 if not (0 <= e.find("bus_den_open(") < e.find("am_chipset_tick(")): bad.append("in enter_one_cck bus_den_open does not precede am_chipset_tick")
 s = mach.get("am_machine_step", "")
-if not (0 <= s.find("am_bus_cores_step_end(") < s.find("am_bus_deliver_rows(")): bad.append("in am_machine_step the wrap wait does not precede am_bus_deliver_rows")
+if not (0 <= s.find("am_bus_cores_step_end(") < s.find("am_bus_deliver_rows(")): bad.append("in am_machine_step the step's end (Denise's latch) does not precede am_bus_deliver_rows")
 o = bus.get("bus_den_open", "")
 if not (0 <= o.find("cores_spin(") < o.find("bus->den_open = next")): bad.append("in bus_den_open the full-queue wait is not first")
-rule("CS6", not bad, "the spin primitive's callers are the eight waits (%s); none from am_chipset_tick, bus_pres_* or the delivery; the full-queue wait precedes the clock's chipset tick, the wrap wait the step's delivery" % ", ".join(sorted(names8)) if not bad else "; ".join(bad))
+rule("CS6", not bad, "the spin primitive's callers are the seven waits (%s; wrap retired, ADR-0085 D9.1); none from am_chipset_tick, bus_pres_* or the delivery; the full-queue wait precedes the clock's chipset tick" % ", ".join(sorted(names8)) if not bad else "; ".join(bad))
 # ---- CS7
 if SKIP7: print("  [SKIP] CS7: the selftest's scratch tree (CS7 is the OFF identity script, run on the real tree)")
 else:
@@ -226,22 +240,27 @@ cm = read("CMakeLists.txt"); cmc = re.sub(r"#[^\n]*", "", cm)
 bad = []
 for lib, want in (("aminds_machine_cores", "AM_CORES"), ("aminds_machine_cores_switch", "AM_CORES AM_CORES_SWITCH"), ("aminds_machine_cores_check", "AM_CORES AM_CORES_CHECK"),
                   ("aminds_machine_cores_check_outline", "AM_CORES AM_CORES_CHECK"), ("aminds_machine_cores_tsan", "AM_CORES"),
-                  ("aminds_machine_cores_d32", "AM_CORES AM_DEN_DEPTH=32u")):   # the sixth: ADR-0081 Amendment A1 (R0542), Amends A1-25
+                  ("aminds_machine_cores_d32", "AM_CORES AM_DEN_DEPTH=32u"),   # the sixth: ADR-0081 Amendment A1 (R0542), Amends A1-25
+                  ("aminds_machine_cores_switch_check", "AM_CORES AM_CORES_SWITCH AM_CORES_CHECK")):   # [the seventh: R0555, ADR-0085 D10.5, D11 (T-CLX)]
     m = re.search(r"target_compile_definitions\(\s*%s\s+PUBLIC\s+([^)]*)\)" % re.escape(lib), cmc)
     if not m or m.group(1).split() != want.split(): bad.append("%s's -D set is %s, want PUBLIC %s" % (lib, m.group(1).split() if m else None, want))
 links = {}
-for m in re.finditer(r"r0541_rx_test\(\s*(\w+)\s+\S+\s+(\w+)", cmc): links[m.group(1)] = m.group(2)
+for m in re.finditer(r"r05(?:41|55)_rx_test\(\s*(\w+)\s+\S+\s+(\w+)", cmc): links[m.group(1)] = m.group(2)   # [R0555: its tests are r0555_rx_test's]
 for m in re.finditer(r"target_link_libraries\(\s*(\w+)\s+PRIVATE\s+(aminds_machine\w*)", cmc): links.setdefault(m.group(1), m.group(2))
 for m in re.finditer(r"target_link_libraries\(\s*(\w+)\s+PUBLIC\s+(aminds_machine_cores\w*)", cmc): links.setdefault(m.group(1), m.group(2))
 chk = sorted(t for t, l in links.items() if l.startswith("aminds_machine_cores_check"))
-if chk != ["test_cores_live", "test_cores_live_outline", "test_cores_queue_check", "test_cores_stall"]: bad.append("the check libraries are linked by %s" % chk)
+# [R0555 / ADR-0085 D10.5, D11: T-CLXSEQ and T-PFULL on the check library, T-CLX on the seventh (switch + check), T-HOLD on the switch
+# library. Amended where it lives. Was: T-LIVE (and its outline variant), T-STALL and T-QUEUE (d) only; the switch library by T-SWITCH alone.]
+if chk != ["test_cores_clxseq", "test_cores_live", "test_cores_live_outline", "test_cores_pfull", "test_cores_queue_check", "test_cores_stall"]: bad.append("the check libraries are linked by %s" % chk)
+sc = sorted(t for t, l in links.items() if l == "aminds_machine_cores_switch_check")
+if sc != ["test_cores_clx_read"]: bad.append("the switch+check library is linked by %s" % sc)
 for t in ("test_cores_fa", "test_cores_sinks", "refexport_core_cores"):
     if links.get(t) != "aminds_machine_cores": bad.append("%s links %s, not aminds_machine_cores" % (t, links.get(t)))
 sw = sorted(t for t, l in links.items() if l == "aminds_machine_cores_switch")
-if sw != ["test_cores_switch"]: bad.append("the switch library is linked by %s" % sw)
+if sw != ["test_cores_hold", "test_cores_switch"]: bad.append("the switch library is linked by %s" % sw)
 d32 = sorted(t for t, l in links.items() if l == "aminds_machine_cores_d32")   # ADR-0081 Amendment A1 (R0542), Amends A1-25: the new depth-32 test only
 if d32 != ["test_den_worker_asm_w32"]: bad.append("the depth-32 library is linked by %s" % d32)
-wrapped = set(m.group(1) for m in re.finditer(r"r0541_rx_test\(\s*(\w+)", cmc)) | set(m.group(1) for m in re.finditer(r"target_link_options\(\s*(\w+)\s+PRIVATE\s+\$\{R0541_WRAP\}", cmc))
+wrapped = set(m.group(1) for m in re.finditer(r"r05(?:41|55)_rx_test\(\s*(\w+)", cmc)) | set(m.group(1) for m in re.finditer(r"target_link_options\(\s*(\w+)\s+PRIVATE\s+\$\{R0541_WRAP\}", cmc))
 wrapped.discard("${name}")
 okw = all(t.startswith("test_cores_") or t == "refexport_cores" for t in wrapped)
 if not okw or "refexport_cores" not in wrapped: bad.append("the replay wraps are on %s" % sorted(wrapped))
@@ -249,7 +268,7 @@ if len(re.findall(r"--wrap=am_denise_replay", cmc)) != 1: bad.append("the replay
 for d in ("src/machine", "include/aminds"):
     for f in os.listdir(os.path.join(ROOT, d)):
         if re.search(r"__wrap_|__real_", read(os.path.join(d, f))): bad.append("%s/%s names __wrap_/__real_" % (d, f))
-rule("CS10", not bad, "the six cores libraries' PUBLIC -D sets (the sixth, aminds_machine_cores_d32, linked by test_den_worker_asm_w32 alone: ADR-0081 A1-25); the check libraries linked by T-LIVE (and its outline variant), T-STALL and T-QUEUE (d) only; T-FA, T-SINKS and refexport_cores on aminds_machine_cores; the switch library by T-SWITCH alone; the replay wraps on %d cores tests and refexport_cores only; no __wrap_/__real_ in src/machine or include/aminds" % (len(wrapped) - 1) if not bad else "; ".join(bad))
+rule("CS10", not bad, "the seven cores libraries' PUBLIC -D sets (the seventh, aminds_machine_cores_switch_check, linked by R0555's T-CLX alone) (the sixth, aminds_machine_cores_d32, linked by test_den_worker_asm_w32 alone: ADR-0081 A1-25); the check libraries linked by T-LIVE (and its outline variant), T-STALL and T-QUEUE (d) only; T-FA, T-SINKS and refexport_cores on aminds_machine_cores; the switch library by T-SWITCH alone; the replay wraps on %d cores tests and refexport_cores only; no __wrap_/__real_ in src/machine or include/aminds" % (len(wrapped) - 1) if not bad else "; ".join(bad))
 nf = sum(1 for _, ok in res if not ok)
 print("%d rule(s) checked, %d failed" % (len(res), nf))
 sys.exit(1 if nf else 0)
@@ -270,10 +289,11 @@ plant() {   # plant <rule> <file> <python-replacement: old> <new>
     else echo "  [FAIL] selftest: the planted ${r} defect: $(printf '%s\n' "${out}" | grep '\[FAIL\]' | head -2 | tr '\n' ' ')"; FAILS=$((FAILS+1)); fi
 }
 plant CS1 include/aminds/am_bus.h "    uint8_t  den_cores;" "    _Atomic uint8_t  den_cores;"
-plant CS2 src/machine/am_bus.c "        bus->wrap_pending = 0u;
-    }" "        bus->wrap_pending = 0u;
-        atomic_store_explicit(&bus->cores->P.pub, bus->den_serial, memory_order_release);
-    }"
+# [R0555: the CS2 and CS6 plants' anchor was the wrap wait (removed, ADR-0085 D3); the planted defects are the same, at the step's end]
+plant CS2 src/machine/am_bus.c "    if (bus->stall.name != 0u) return AM_ERROR_WORKER_STALLED;
+    /* R0555 (ADR-0085 D3.1" "    if (bus->stall.name != 0u) return AM_ERROR_WORKER_STALLED;
+    atomic_store_explicit(&bus->cores->P.pub, bus->den_serial, memory_order_release);
+    /* R0555 (ADR-0085 D3.1"
 plant CS3 src/machine/am_cores.c '#include "aminds/am_denise.h"' '#include "aminds/am_denise.h"
 #include "aminds/am_bus.h"'
 plant CS4 src/machine/am_denise.c "    atomic_store_explicit(&den->replayed_serial, rec->serial, memory_order_release);
@@ -282,9 +302,9 @@ plant CS4 src/machine/am_denise.c "    atomic_store_explicit(&den->replayed_seri
 plant CS5 src/machine/am_timing.c '#include "aminds/am_timing.h"' '#include "aminds/am_timing.h"
 #define R0541_CS5_PLANT sched_yield'
 plant CS6 src/machine/am_bus.c "    if (bus->stall.name != 0u) return AM_ERROR_WORKER_STALLED;
-    if (bus->wrap_pending) {" "    if (bus->stall.name != 0u) return AM_ERROR_WORKER_STALLED;
+    /* R0555 (ADR-0085 D3.1" "    if (bus->stall.name != 0u) return AM_ERROR_WORKER_STALLED;
     (void)cores_spin(bus, AM_CORES_W_FQ, 0u);
-    if (bus->wrap_pending) {"
+    /* R0555 (ADR-0085 D3.1"
 plant CS8 include/aminds/am_denise.h "_Static_assert(sizeof(am_den_row_t) == 3680u," "_Static_assert(sizeof(am_den_row_t) >= 3680u,"
 plant CS9 src/machine/am_machine.c " *   am_bus_t.wait_active - instrument" " *   am_bus_t.wait_activ - instrument"
 plant CS10 CMakeLists.txt "target_compile_definitions(aminds_machine_cores PUBLIC AM_CORES)" "target_compile_definitions(aminds_machine_cores PRIVATE AM_CORES)"

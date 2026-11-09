@@ -1,0 +1,40 @@
+--- a/src/hal/rpi4/CMakeLists.txt
++++ b/src/hal/rpi4/CMakeLists.txt
+@@ -287,6 +287,7 @@
+ endif()
+ option(AMINDS_SMP_CORES "R0542 (ADR-0081 D6), default ON for the shipped configuration since R0543 (ADR-0082 D1): Denise's replay on core 1 - the machine built with AM_CORES, core 1 running the worker (needs AMINDS_SMP and AMINDS_KICKSTART_ROM; -DAMINDS_SMP_CORES=OFF = the pre-R0543 image, byte for byte)" ${_aminds_cores_default})
+ option(AMINDS_CORES_K "R0542 (ADR-0081 D6, D10): the tripwire image's instrument - the class switch, the PMU pair on core 1, the [CK] lines (needs AMINDS_SMP_CORES and AMINDS_KICKSTART_ROM; refused with AMINDS_BOARD_HASH)" OFF)
++option(AMINDS_CORES_K_ALLP "R0555 (ADR-0085 D8.2): the K image with every interval P - no P -> S switch (research and acceptance only: needs AMINDS_CORES_K, so it is refused with the shipped options, which refuse K)" OFF)
+ option(AMINDS_CORES_FORCE_WAIT "R0542 (ADR-0081 D13): the forced-wait image - a fixed-LFSR delay of lfsr % 4,697 ticks before each step call on core 1, and (R0542 A1, ADR-0081 Amendment A1 D18-D19) the hold before it and a working depth of 32 (needs AMINDS_SMP_CORES and AMINDS_BOARD_HASH; refused with AMINDS_CORES_K)" OFF)
+ 
+ # R0546 (ADR-0084, RATIFIED by Francesco 2026-10-15, "R0546 A-Q1 sì a tutti i gruppi; A-Q4 b; A-Q5 b; A-Q6 b"), D8.1-D8.4; specs/flip_core.md 2.2) - THE FLIP CORE. Three options, all
+@@ -390,6 +391,9 @@
+         if(AMINDS_CORES_K)
+             string(APPEND _img_cfg " cores-k=on")
+         endif()
++        if(AMINDS_CORES_K_ALLP)
++            string(APPEND _img_cfg " cores-k-allp=on")   # R0555 (ADR-0085 D8.2): the image says which K it is
++        endif()
+         if(AMINDS_CORES_FORCE_WAIT)
+             string(APPEND _img_cfg " cores-fw=on")
+             # R0542 A1 (ADR-0081 Amendment A1 D21.2, RATIFIED by Francesco 2026-10-12): the W image says its working depth; after cores-fw=on,
+@@ -664,6 +668,9 @@
+ if(AMINDS_SMP_CORES AND NOT AMINDS_KICKSTART_ROM)                              # (8)
+     message(FATAL_ERROR "R0542: AMINDS_SMP_CORES=ON needs AMINDS_KICKSTART_ROM - the machine is driven on the cores schedule only in the Kickstart stage (a stale option must not silently do nothing). Type -DAMINDS_KICKSTART_ROM=<the ROM's absolute path>.")
+ endif()
++if(AMINDS_CORES_K_ALLP AND NOT AMINDS_CORES_K)                                 # R0555 (ADR-0085 D8.2)
++    message(FATAL_ERROR "R0555: AMINDS_CORES_K_ALLP=ON needs AMINDS_CORES_K=ON - every interval P is a reading of the K instrument, research and acceptance only (ADR-0085 D8.2; the shipped options refuse K). Type -DAMINDS_CORES_K=ON -DAMINDS_FLIP_CORE=OFF.")
++endif()
+ if(AMINDS_CORES_K AND AMINDS_BOARD_HASH)                                       # (9)
+     message(FATAL_ERROR "R0542: AMINDS_CORES_K=ON with AMINDS_BOARD_HASH=ON is refused - the hash image has no class control (ADR-0079 D5.1); the tripwire image is built without the hash. Type -DAMINDS_BOARD_HASH=OFF.")
+ endif()
+@@ -771,6 +778,9 @@
+         # R0542 Part B (ADR-0081 D6.1, D10; SPEC 4.1): AM_CORES_SWITCH marks the K image - the machine's class switch
+         # (am_machine_cores_set_class), the stage's switch and field-end read, the PMU pair and the K instrument of board_cores.c.
+         add_compile_definitions(AM_CORES_SWITCH=1)
++        if(AMINDS_CORES_K_ALLP)
++            add_compile_definitions(AM_CORES_K_ALLP=1)   # R0555 (ADR-0085 D8.2): board_cores_k_class returns P for every interval
++        endif()
+     endif()
+ endif()
+ message(STATUS "R0542 cores: ${AMINDS_SMP_CORES}, K: ${AMINDS_CORES_K}, FORCE_WAIT: ${AMINDS_CORES_FORCE_WAIT}")

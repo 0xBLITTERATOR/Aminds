@@ -9,11 +9,18 @@ HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PINNED_SHA256="b8d007393d5fa7c41765dbbf13f0c2801c1812064bc46dfc9153fc1c6735e882"
 got="$(sha256sum "$HERE/ref/reentry_head.txt" | cut -d' ' -f1)"
 [ "$got" = "$PINNED_SHA256" ] || { echo "FAIL: ref/reentry_head.txt ($got) is not the pinned file ($PINNED_SHA256)"; exit 1; }
+# [R0555 / ADR-0085 D2.5 (RATIFIED by Francesco 2026-11-09, "R0555: Q1 a, ..."): the barrier hash publishes the mask the CLXDAT reads merged
+# (none in these scenarios), so a v2.2 machine's barrier hashes differ from HEAD's. Amended where it lives: everything but the bars= tokens
+# is still compared with HEAD's frozen pin, and the bars= tokens with R0555's pin (ref/reentry_r0555.txt, generated once at R0555 Gate 3
+# from the v2.2 tree; its sha256 is checked too). Was: the whole output against HEAD's pin.]
+R0555_SHA256="8ff803855bb04904664b88088b9df08d07a7e74244ea06380846b9e7246251f8"
+got="$(sha256sum "$HERE/ref/reentry_r0555.txt" | cut -d' ' -f1)"
+[ "$got" = "$R0555_SHA256" ] || { echo "FAIL: ref/reentry_r0555.txt ($got) is not the pinned file ($R0555_SHA256)"; exit 1; }
 out="$(mktemp)"; trap 'rm -f "$out"' EXIT
 "$BIN" > "$out"
-if cmp -s "$out" "$HERE/ref/reentry_head.txt"; then
-    echo "  [PASS] T-REENTRY: the five scenarios (a reset from on_frame, from on_line, the continuation every 7 and 64 clocks, a control) print exactly HEAD's pinned output (rows, barrier hashes, field counts, reset statuses)"
+if cmp -s <(sed 's/ bars=[0-9a-f]*//' "$out") <(sed 's/ bars=[0-9a-f]*//' "$HERE/ref/reentry_head.txt") && cmp -s "$out" "$HERE/ref/reentry_r0555.txt"; then
+    echo "  [PASS] T-REENTRY: the five scenarios (a reset from on_frame, from on_line, the continuation every 7 and 64 clocks, a control) print exactly HEAD's pinned output (rows, field counts, reset statuses) and R0555's pinned barrier hashes"
     exit 0
 fi
-echo "  [FAIL] T-REENTRY: the output differs from HEAD's pinned output:"; diff "$out" "$HERE/ref/reentry_head.txt" || true
+echo "  [FAIL] T-REENTRY: the output differs from the pinned outputs:"; diff "$out" "$HERE/ref/reentry_r0555.txt" || true; diff <(sed 's/ bars=[0-9a-f]*//' "$out") <(sed 's/ bars=[0-9a-f]*//' "$HERE/ref/reentry_head.txt") || true
 exit 1

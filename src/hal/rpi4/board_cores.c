@@ -197,6 +197,7 @@ typedef struct bck_acc {                     /* one class's counted intervals in
     uint64_t n, lines, cyc, ticks;
     uint64_t ev[BCK_EV];
     uint64_t fq_n, fq_t, ww_n, ww_t, mw_n, mw_t;
+    uint64_t sw_n, sw_t;                     /* R0555 (ADR-0085 D8.1): the class switch's calls and ticks */
     uint64_t lag_sum, lag_max, wk, ee, tmax;
     uint32_t hist[BCK_BINS + 1u];
 } bck_acc_t;
@@ -211,6 +212,7 @@ static struct {
     uint64_t cy, tk, serial, wk, ee;         /* the previous read */
     uint64_t ev[BCK_EV];
     uint64_t fqw, fqt, ww, wwt, mw, mwt;
+    uint64_t sw_t0, sw_n, sw_t;              /* R0555 (ADR-0085 D8.1): the switch in progress, and the calls and ticks since the last read */
     bck_acc_t acc[2];
     uint32_t pool[BCK_BINS + 1u];            /* the pooled P histogram of the windows labelled 185, 190, 195, 200 (ADR-0081 D7.3) */
     uint64_t pool_n;
@@ -277,7 +279,15 @@ static void bk_end(void)
 
 int board_cores_k_class(uint64_t watch_fields)
 {
+#ifdef AM_CORES_K_ALLP
+    /* R0555 (ADR-0085 D8.2, RATIFIED 2026-11-09): every interval P - no P -> S switch, whose drain-switch would put the field-end wait back
+     * inside the ending P interval (F10); the reading of R-SPEED-SPOOKY's closing rule (D8.3 (a)) */
+    (void)watch_fields;
+    (void)k_class_table;
+    return 1;
+#else
     return k_class_table[watch_fields % 16u] == 'P';
+#endif
 }
 
 void board_cores_k_class_fatal(uint64_t watch_fields)
@@ -287,6 +297,17 @@ void board_cores_k_class_fatal(uint64_t watch_fields)
     uart0_puts(" field=");
     bc_dec(watch_fields);
     uart0_puts("\n");
+}
+
+void board_cores_k_switch_begin(void)
+{
+    g_bck.sw_t0 = bc_cntpct(NULL);
+}
+
+void board_cores_k_switch_end(void)
+{
+    g_bck.sw_n++;
+    g_bck.sw_t += bc_cntpct(NULL) - g_bck.sw_t0;
 }
 
 void board_cores_k_taint(void)
@@ -332,6 +353,8 @@ void board_cores_k_field_end(const board_cores_obs_t *o, uint64_t watch_fields, 
         a->ww_t += o->wwt - g_bck.wwt;
         a->mw_n += o->mw - g_bck.mw;
         a->mw_t += o->mwt - g_bck.mwt;
+        a->sw_n += g_bck.sw_n;                                /* R0555 (ADR-0085 D8.1): the switch ran before this read, inside the interval */
+        a->sw_t += g_bck.sw_t;
         a->lag_sum += lag;
         if (lag > a->lag_max) {
             a->lag_max = lag;
@@ -356,6 +379,7 @@ void board_cores_k_field_end(const board_cores_obs_t *o, uint64_t watch_fields, 
     g_bck.fqw = o->fqw; g_bck.fqt = o->fqt;
     g_bck.ww = o->ww;   g_bck.wwt = o->wwt;
     g_bck.mw = o->mw;   g_bck.mwt = o->mwt;
+    g_bck.sw_n = 0u;    g_bck.sw_t = 0u;
     g_bck.cur_s = board_cores_k_class(watch_fields) ? BCK_P : BCK_S;   /* the class the switch chose for the interval that begins */
 }
 
@@ -416,6 +440,10 @@ static void bck_class_line(uint64_t t, const char *tag, const bck_acc_t *a)
     bk_dec(a->mw_n);
     bk_puts("/");
     bk_dec(a->mw_t);
+    bk_puts(" sw=");                                          /* R0555 (ADR-0085 D8.1) */
+    bk_dec(a->sw_n);
+    bk_puts("/");
+    bk_dec(a->sw_t);
     bk_puts(" lag=");
     bk_dec(a->lag_sum);
     bk_puts("/");
@@ -608,6 +636,7 @@ void board_cores_k_status(const board_cores_obs_t *o, uint64_t t)
             a->ev[i] = 0u;
         }
         a->fq_n = a->fq_t = a->ww_n = a->ww_t = a->mw_n = a->mw_t = 0u;
+        a->sw_n = a->sw_t = 0u;
         a->lag_sum = a->lag_max = a->wk = a->ee = a->tmax = 0u;
         for (i = 0u; i <= BCK_BINS; i++) {
             a->hist[i] = 0u;

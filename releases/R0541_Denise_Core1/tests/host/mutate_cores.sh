@@ -39,9 +39,14 @@ TESTS = {
     "T-SINKS": ("test_cores_sinks", ["quick"], 600), "T-RESET": ("test_cores_reset", [], 600), "T-LIVE": ("test_cores_live", ["quick"], 600),
     "T-LIVE-TSAN": ("test_cores_live_tsan", ["quick"], 900), "T-STALL": ("test_cores_stall", [], 180), "T-SWITCH": ("test_cores_switch", ["quick"], 900),
     "T-TEARDOWN": ("test_cores_teardown", [], 300), "T-WAKE-LAT": ("test_cores_wake_lat", [], 120),
+    # [R0555 / ADR-0085 D2, D11 (RATIFIED by Francesco 2026-11-09, "R0555: Q1 a, ..."): the merge and its lock moved to the CLXDAT read, which
+    # only a guest that reads CLXDAT reaches; R0555's T-CLX (the switch + check library: P1 and P2 at every wait) is the killer of 5 and 6]
+    "T-CLX": ("test_cores_clx_read", [], 900),
 }
 M = "src/machine/"
 # mutant id, description, killer, [(file, anchor, replacement), ...], expect ("fail" | "hang")
+# [R0555 / ADR-0085 D11 (RATIFIED by Francesco 2026-11-09): 9 and 23 retired, 17-18 re-targeted to the read's wait, 5 and 6 re-targeted to
+# the read's merge (T-CLX), 11's anchor moved; 23 mutants remain. R0555's own mutants M1-M20 are mutate_r0555.sh's.]
 MUT = [
  ("1", "Paula only at the boundary: no Paula through at the cores hand-over (the self-deadlock of ADR-0079 D2.6 (c))", "T-LIVE",
   [(M+"am_bus.c", "        bus_pa_through(bus, rec->serial, 0);\n#ifdef AM_CORES_CHECK\n        /* R0541 (ADR-0080 D4.3, D13 mutant 14", "#ifdef AM_CORES_CHECK\n        /* R0541 (ADR-0080 D4.3, D13 mutant 14")], "fail"),
@@ -53,25 +58,26 @@ MUT = [
     "    status = am_chipset_tick(bus->chipset, bus->timing, storage);\n    AM_ENGINE_PROF_END(CHIP)\n    if (bus->den_cores && bus->timing->hpos == 0u && bus->den_serial > (uint64_t)bus->den_n) (void)cores_spin(bus, AM_CORES_W_FQ, bus->den_serial - (uint64_t)bus->den_n);")], "fail"),
  ("4", "the hpos-0 delivery removed inside a step (cores)", "T-QUEUE",
   [(M+"am_bus.c", "and on_frame at the beam's wrap. */\n        am_bus_deliver_rows(bus);", "and on_frame at the beam's wrap. */\n        if (!bus->den_cores) am_bus_deliver_rows(bus);")], "fail"),
- ("5", "a wait inside the lock's critical section (the lock taken before the merge's wait)", "T-LIVE",
-  [(M+"am_machine.c", "    am_bus_den_wait(&machine->bus, upto);\n#ifdef AM_CORES\n    if (machine->bus.den_cores) {",
-    "    if (machine->bus.den_cores) (void)am_bus_cores_lock0(&machine->bus);\n    am_bus_den_wait(&machine->bus, upto);\n#ifdef AM_CORES\n    if (machine->bus.den_cores) {"),
-   (M+"am_machine.c", "        if (machine->bus.stall.name != 0u || am_bus_cores_lock0(&machine->bus) != AM_OK) {", "        if (machine->bus.stall.name != 0u) {")], "fail"),
- ("6", "core 0 holding the lock across a wait (dropped after the wrap wait)", "T-LIVE",
-  [(M+"am_machine.c", "        pre = am_denise_take_merge_locked(&machine->denise, upto, keys);\n        am_lock_drop(&machine->denise.lock);",
-    "        pre = am_denise_take_merge_locked(&machine->denise, upto, keys);"),
-   (M+"am_machine.c", "            status = am_bus_cores_step_end(&machine->bus);", "            status = am_bus_cores_step_end(&machine->bus);\n            if (machine->bus.step_close_k > 0u) am_lock_drop(&machine->denise.lock);")], "fail"),
+ # [R0555 / ADR-0085 D2.2: mutants 5 and 6 re-targeted to the read's merge, am_bus_clx_read_sync (the anchors were machine_merge's and
+ # the wrap wait's, both removed); the killer is T-CLX. Was: the anchors in am_machine.c, killed by T-LIVE.]
+ ("5", "a wait inside the lock's critical section (the lock taken before the read's merge wait)", "T-CLX",
+  [(M+"am_bus.c", "    am_bus_den_wait(bus, bound);\n#ifdef AM_CORES\n    if (bus->den_cores) {",
+    "    if (bus->den_cores) (void)am_bus_cores_lock0(bus);\n    am_bus_den_wait(bus, bound);\n#ifdef AM_CORES\n    if (bus->den_cores) {"),
+   (M+"am_bus.c", "        if (bus->stall.name != 0u || am_bus_cores_lock0(bus) != AM_OK) {", "        if (bus->stall.name != 0u) {")], "fail"),
+ ("6", "core 0 holding the lock across a wait (dropped at the step's end)", "T-CLX",
+  [(M+"am_bus.c", "        pre = am_denise_take_merge_locked(bus->denise, bound, keys);\n        am_lock_drop(&bus->denise->lock);",
+    "        pre = am_denise_take_merge_locked(bus->denise, bound, keys);"),
+   (M+"am_machine.c", "            status = am_bus_cores_step_end(&machine->bus);", "            status = am_bus_cores_step_end(&machine->bus);\n            if (atomic_load_explicit(&machine->denise.lock, memory_order_relaxed) == 1u) am_lock_drop(&machine->denise.lock);")], "fail"),
  ("7", "the worker's monitored address different from the stored one", "T-LIVE",
   [("tools/refexport/rx_cores.c", "{ rx_wait_pub(&c->P.pub, r); continue; }", "{ rx_wait_pub((const _Atomic uint64_t *)&c->pool_n, r); continue; }")], "fail"),
  ("8", "a per-step (per-wait) deadline: the progress does not restart it", "T-STALL",
   [(M+"am_bus.c", "                if (cur != last) { last = cur; tl = t; }", "                if (cur != last) { last = cur; }")], "fail"),
- ("9", "the wrap wait removed", "T-FA",
-  [(M+"am_bus.c", "        if (cores_spin(bus, AM_CORES_W_WRAP, bus->den_serial - 1u) != AM_OK) return AM_ERROR_WORKER_STALLED;\n", "")], "fail"),
+ # [R0555 / ADR-0085 D11: mutant 9 (the wrap wait removed) is RETIRED - the wait is removed by the ratified design (D3)]
  ("10", "the reset's drain omitted", "T-RESET",
   [(M+"am_bus.c", "        (void)cores_drain(bus, AM_CORES_W_DRAIN_RESET, rec->serial);", "        (void)rec;")], "fail"),
  ("11", "the display sink's change without its drain", "T-RESET",
-  [(M+"am_bus.c", "        am_status_t st = cores_drain(bus, AM_CORES_W_DRAIN_SINK, bus->den_serial - 1u);\n        if (st != AM_OK) {\n            return st;\n        }\n    }\n#endif\n    am_bus_present(bus);\n    bus->display = sink;",
-    "        am_status_t st = AM_OK;\n        if (st != AM_OK) {\n            return st;\n        }\n    }\n#endif\n    am_bus_present(bus);\n    bus->display = sink;")], "fail"),
+  [(M+"am_bus.c", "        am_status_t st = cores_drain(bus, AM_CORES_W_DRAIN_SINK, bus->den_serial - 1u);\n        if (st != AM_OK) {\n            return st;\n        }\n    }\n    /* R0555 (ADR-0085 D4.6 (c)): every group, ignoring the hold, to the outgoing sink",
+    "        am_status_t st = AM_OK;\n        if (st != AM_OK) {\n            return st;\n        }\n    }\n    /* R0555 (ADR-0085 D4.6 (c)): every group, ignoring the hold, to the outgoing sink")], "fail"),   # [R0555: the anchor's tail moved with D4.6 (c)]
  # R0542 (ADR-0081 D1.2 and D16, RATIFIED by Francesco 2026-10-12, "R0542: A-Q1 sì a tutti i gruppi; A-Q2 a; A-Q3 c."): mutant 12's anchors
  # amended where they live for the new loop shape - the worker's one record is am_cores_worker_step and am_cores_worker_run is its loop, so
  # the private cursor is a static read in am_cores_worker_step and incremented before its `return 1u` (the mutant itself is unchanged: a
@@ -93,9 +99,10 @@ MUT = [
  ("16", "the log's marker read from the timing again", "T-FA",
   [(M+"am_bus.c", "        int mk = am_denise_ring_mark(bus->denise);",
     "        int mk = (bus->timing->vpos == 0u && bus->timing->hpos == 0u) ? (1 | (bus->timing->lace ? 2 : 0) | (bus->timing->lof ? 4 : 0)) : 0;")], "fail"),
- ("17", "the merge waits for S+k-1", "T-MERGE",
+ # [R0555 / ADR-0085 D11: 17 and 18 re-targeted - the merge's wait is the CLXDAT read's, to den_serial - 2 (R0555's M8 and M7 at the wait)]
+ ("17", "the read's merge waits for den_serial - 1 (was: the boundary merge for S+k-1)", "T-MERGE",
   [(M+"am_bus.c", "        (void)cores_spin(bus, AM_CORES_W_MERGE, upto);", "        (void)cores_spin(bus, AM_CORES_W_MERGE, upto + 1u);")], "fail"),
- ("18", "the merge does not wait", "T-MERGE",
+ ("18", "the read's merge does not wait (was: the boundary merge)", "T-MERGE",
   [(M+"am_bus.c", "        (void)cores_spin(bus, AM_CORES_W_MERGE, upto);", "        (void)upto;")], "fail"),
  ("19", "the reset's Paula sync omitted on the cores schedule", "T-RESET",
   [(M+"am_machine.c", "     * schedules; then the two capacity flags (the reset appends, the ring).\n     */\n    am_bus_paula_sync(&machine->bus);",
@@ -112,9 +119,7 @@ MUT = [
    ("include/aminds/am_denise.h", "_Static_assert(offsetof(am_denise_t, lock) - offsetof(am_denise_t, ring_r) == 128u,", "_Static_assert(1,")], "fail"),
  ("22b", "the alignment of cell D lowered to 16 (the asserts kept)", "T-LAYOUT",
   [("include/aminds/am_denise.h", "        _Alignas(128) _Atomic uint64_t replayed_serial;", "        _Alignas(16) _Atomic uint64_t replayed_serial;")], "fail"),
- ("23", "the wrap wait's target is the wrap record (wrap_serial), not the step's last close", "T-FA",
-  [(M+"am_bus.c", "        if (cores_spin(bus, AM_CORES_W_WRAP, bus->den_serial - 1u) != AM_OK) return AM_ERROR_WORKER_STALLED;",
-    "        if (cores_spin(bus, AM_CORES_W_WRAP, bus->wrap_serial) != AM_OK) return AM_ERROR_WORKER_STALLED;")], "fail"),
+ # [R0555 / ADR-0085 D11: mutant 23 (the wrap wait's target) is RETIRED with the wait (D3)]
  ("24", "the window refusal omitted once cores are attached", "T-RESET",
   [(M+"am_bus.c", "    if (log->draining || log->row_w != log->row_r || bus->cores != NULL) return AM_ERROR_INVALID_ARGUMENT;",
     "    if (log->draining || log->row_w != log->row_r) return AM_ERROR_INVALID_ARGUMENT;")], "fail"),
