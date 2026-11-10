@@ -1,6 +1,6 @@
 # R0557 — Spooky Town's two artefacts (the credits' background and the skull columns)
 
-**Status: Gate 1 revision 2 (2026-11-10): the blind Gate 2, attempt 1, gave PASS WITH CHANGES (`docs/gate2_blind_review_1.md`); every finding is answered in `docs/gate2_response_1.md`; a second blind pass is next, run by the coordinator.** *(Before: Gate 0.)* Research record: `docs/research/r0557_spooky_artefacts/gate0_findings.md`. No `src/` or `reference/` change has been made.
+**Status: Gate 1 revision 3 (2026-11-10).** Gate 2 attempt 1 (`docs/gate2_blind_review_1.md`, answered in `docs/gate2_response_1.md`) and attempt 2 (`docs/gate2_blind_review_2.md`, PASS WITH CHANGES, one blocking finding: AHRM node0169 missed by Gate 0's sweep; answered in `docs/gate2_response_2.md`). **Q1 a and Q3 a are re-asked** (`docs/domande_ratifica.md`, S1 and S3) because the manual now supports line 25 and gives 20 for NTSC; a third blind pass is the coordinator's call. *(Before: Gate 1 revision 2, Gate 0.)*
 
 **Milestone.** *SIMD Paths* (`SIMD_PATHS_MILESTONE_STATE.md`). It runs beside R0555 (the cores schedule). Rows: R-SPOOKY-CREDITS and R-SPOOKY-COLUMNS.
 
@@ -14,7 +14,7 @@ His words, 2026-11-10, verbatim: *"R0555: L sì; D1 a; D2 a, apri R0557"*. The t
 
 ## Gate 0 result (summary; the record has the evidence)
 
-Both are one fidelity difference, shared by the Frozen Reference: both backgrounds are **sprite** graphics; the demo's Copper loads the sprite pointers at line 24; the machine's sprite DMA fetches each channel's first control pair at **line 1** (convention CC-21, ADR-0028), from the previous field's stale pointers. With the first control fetch at line 25 (PAL) the credits and the columns are complete and stable (scratch switch on the host). The line-25 reading is the demo's lower bound and what WinUAE (`975a167c`) and vAmiga (`7ae95310`) implement (hypothesis-grade); the AHRM is silent on the line. It would move the goldens of *Workbench 1.3* and *State of the Art* (not *Capricorn One*).
+Both are one fidelity difference, shared by the Frozen Reference: both backgrounds are **sprite** graphics; the demo's Copper loads the sprite pointers at line 24; the machine's sprite DMA fetches each channel's first control pair at **line 1** (convention CC-21, ADR-0028), from the previous field's stale pointers. With the first control fetch at line 25 (PAL) the credits and the columns are complete and stable (scratch switch on the host). **AHRM node0169 (found by Gate 2 attempt 2) puts the pointer-update interval at lines 0-25 on PAL and 0-20 on NTSC**: a line-1 fetch contradicts the manual's procedure for rewrites at lines 2-24, and 25 is the interval's end. That the fetch is *at* 25 and not at 26 stays a convention (the demo is consistent with 25-43, an intent bound whose premise is [inferred]; WinUAE `975a167c` and vAmiga `7ae95310` count as one hypothesis). It would move the goldens of *Workbench 1.3* and *State of the Art* (not *Capricorn One*).
 
 ## Scope (proposed)
 
@@ -29,11 +29,11 @@ Both are one fidelity difference, shared by the Frozen Reference: both backgroun
 
 - **Q1:** (a) accept line 25 as the first control-fetch line, on the demo's evidence plus the two emulators, the same evidence class as R0556; (b) a real-Amiga test first. **His answer: a.**
 - **Q2:** (a) re-record the *Workbench 1.3* and *State of the Art* goldens, **but only after Gate 3 has explained every difference and checked that the new frames are the right ones**; (b) stop. **His answer: a.**
-- **Q3:** (a) PAL only; (b) name NTSC's line too. **His answer: a.**
+- **Q3:** (a) PAL only; (b) name NTSC's line too. **His answer: a.** *(Re-asked as S3 after node0169 and node018A gave NTSC's interval end, 20.)* Q1 a likewise re-asked as S1a-c.
 
 ## What Gate 3 owes for Q2 a (named, binding)
 
-0. **Candidate causes (widened by Gate 2 C6):** the 68000's grants in line 1's sprite slots; the blitter's odd-slot rule; a header read at line 25 from a pointer rewritten after line 1; a sprite with VSTART in 2-24; the armed flag on lines 1-24. *Capricorn One* identical does not discriminate between them.
+0. **Candidate causes (widened by Gate 2 C6):** the 68000's grants in line 1's sprite slots; the blitter's odd-slot rule; a header read at line 25 from words or a pointer that changed after line 1 (the mouse-pointer sprite's header first: the OS moves it from the vertical-blank interrupt); a sprite with VSTART in 2-24; the armed flag on lines 1-24. *Capricorn One* identical does not discriminate between them.
 1. **Run down why *Workbench 1.3* moves from field 530** (17 F lines in the scratch run) **and *State of the Art* from field 238** (a 32 × 139-pixel strip in one field, then a one-sample audio shift from field 244, 11,032 F lines in all): which sprite, slot and instruction sequence each starts at.
 2. **Check that the moved frames and the moved sound are the right ones** (what the manual and the program intend), not merely different.
 3. **If they are not, return to Francesco** before any golden is touched.

@@ -1,0 +1,46 @@
+# Demo's sprite headers and Copper writes, scratch trace c5 (first control fetch at line 25), field 15500; register numbers and control words only, no display words
+D f=15500 v=25 h=37 ch=4 kind=0 w=2C40 pt=39FC0
+D f=15500 v=25 h=39 ch=4 kind=1 w=2C03 pt=39FC2
+D f=15500 v=25 h=41 ch=5 kind=0 w=2C48 pt=3A4C8
+D f=15500 v=25 h=43 ch=5 kind=1 w=2C03 pt=3A4CA
+D f=15500 v=25 h=45 ch=6 kind=0 w=2C50 pt=3A9D0
+D f=15500 v=25 h=47 ch=6 kind=1 w=2C03 pt=3A9D2
+D f=15500 v=25 h=49 ch=7 kind=0 w=2C58 pt=3AED8
+D f=15500 v=25 h=51 ch=7 kind=1 w=2C03 pt=3AEDA
+R f=15500 v=24 h=4 C off=122 val=FFF0
+R f=15500 v=24 h=8 C off=120 val=0007
+R f=15500 v=24 h=12 C off=126 val=FFF0
+R f=15500 v=24 h=16 C off=124 val=0007
+R f=15500 v=24 h=20 C off=12A val=FFF0
+R f=15500 v=24 h=24 C off=128 val=0007
+R f=15500 v=24 h=28 C off=12E val=FFF0
+R f=15500 v=24 h=32 C off=12C val=0007
+R f=15500 v=24 h=36 C off=132 val=9FC0
+R f=15500 v=24 h=40 C off=130 val=0003
+R f=15500 v=24 h=44 C off=136 val=A4C8
+R f=15500 v=24 h=48 C off=134 val=0003
+R f=15500 v=24 h=52 C off=13A val=A9D0
+R f=15500 v=24 h=56 C off=138 val=0003
+R f=15500 v=24 h=60 C off=13E val=AED8
+R f=15500 v=24 h=64 C off=13C val=0003
+R f=15500 v=24 h=68 C off=096 val=8020
+R f=15500 v=43 h=4 C off=0E2 val=00F0
+R f=15500 v=43 h=8 C off=0E0 val=0003
+R f=15500 v=43 h=12 C off=0E6 val=2DF0
+R f=15500 v=43 h=16 C off=0E4 val=0003
+R f=15500 v=43 h=20 C off=0EA val=5AF0
+R f=15500 v=43 h=24 C off=0E8 val=0003
+R f=15500 v=43 h=28 C off=0EE val=87F0
+R f=15500 v=43 h=32 C off=0EC val=0003
+R f=15500 v=43 h=36 C off=108 val=0000
+R f=15500 v=43 h=40 C off=10A val=0000
+R f=15500 v=43 h=44 C off=096 val=8100
+R f=15500 v=43 h=226 C off=108 val=0000
+R f=15500 v=44 h=2 C off=10A val=0000
+R f=15500 v=44 h=22 C off=160 val=2C40
+R f=15500 v=44 h=26 C off=168 val=2C48
+R f=15500 v=44 h=30 C off=170 val=2C50
+R f=15500 v=44 h=34 C off=178 val=2C58
+R f=15500 v=44 h=96 C off=160 val=2C60
+R f=15500 v=44 h=100 C off=168 val=2C68
+R f=15500 v=44 h=104 C off=170 val=2C70
