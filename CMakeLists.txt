@@ -4453,19 +4453,19 @@ add_custom_target(verify
     COMMAND $<TARGET_FILE:test_denise_sprq>
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0555 T-CLX - CLXDAT at the read: every value equal on the serial, deferred and cores schedules, the delay generator and a SWITCH run, ADR-0085 D2..."
     COMMAND $<TARGET_FILE:test_cores_clx_read>
-    COMMAND ${CMAKE_COMMAND} -E echo "Running R0555 T-CLX against v2.1 - the reads equal but D2.4's predicted set, the base tree rebuilt from git, ADR-0085 D2.4..."
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0555 T-CLX against v2.1 - the reads equal but the predicted set of D2.4, the base tree rebuilt from git, ADR-0085 D2.4..."
     COMMAND bash ${R0555_TESTS}/clx_v21.sh ${CMAKE_BINARY_DIR} ${CMAKE_BINARY_DIR}/r0555_clx_v21
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0555 T-CLXSEQ - CLXDAT read about once a line for 2,000 fields, the barrier streams of serial and cores equal, ADR-0085 D1.4..."
     COMMAND $<TARGET_FILE:test_cores_clxseq>
-    COMMAND ${CMAKE_COMMAND} -E echo "Running R0555 T-MARKS - the mark ring's worst case with the pool full, the bound 4P+7, ADR-0085 D4.8..."
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0555 T-MARKS - the worst case of the mark ring with the pool full, the bound 4P+7, ADR-0085 D4.8..."
     COMMAND $<TARGET_FILE:test_cores_marks>
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0555 T-HOLD and T-WRAP32 - one field-end group a driver read, the chained hold, the reset, the sink changes, the K-like switch, the 2^32 wrap, ADR-0085 D4.4-D4.6..."
     COMMAND $<TARGET_FILE:test_cores_hold>
-    COMMAND ${CMAKE_COMMAND} -E echo "Running R0555 T-PFULL - steps beyond the log's rings, the inline drain with no wait and no pull, cores against serial, ADR-0085 D4.7..."
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0555 T-PFULL - steps beyond the rings of the log, the inline drain with no wait and no pull, cores against serial, ADR-0085 D4.7..."
     COMMAND $<TARGET_FILE:test_cores_pfull>
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0555 T-PUB and the structural pins, with their planted mutants, ADR-0085 D2.2, D4.3, D4.5, D7.1, D8.2..."
     COMMAND bash ${R0555_TESTS}/check_r0555_structure.sh
-    COMMAND ${CMAKE_COMMAND} -E echo "Running R0555 the K all-P reading rule's selftest, ADR-0085 D8.1-D8.3..."
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0555 the selftest of the K all-P reading rule, ADR-0085 D8.1-D8.3..."
     COMMAND python3 -I ${CMAKE_SOURCE_DIR}/releases/R0555_Spooky_Real_Time/tests/target/k_allp_rule.py --selftest
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0504 blitter LINE D write - USEC enables the write, USED does not..."
     COMMAND $<TARGET_FILE:test_blitter_line_usec>

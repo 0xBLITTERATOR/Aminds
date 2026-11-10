@@ -1,0 +1,30 @@
+=== R0528: the code mutants of specification section 6, by the tests that must kill them ===
+--- control: the unmutated scratch tree passes the unit test and T-DIFF (c)
+  as required  the unmutated unit test passes: test_present_unit: 60 checks, 0 failures
+  as required  the unmutated exporter is byte-identical on T-DIFF (c)
+--- mutants
+               FAIL releases/R0528_Presentation/tests/host/test_present_unit.c:246: *** row_r (smp_r) equals the delivered row's (sample's) index inside every callback, lin
+  killed   JC1  row_r advanced before on_line (T-FULL (d))
+               FAIL releases/R0528_Presentation/tests/host/test_present_unit.c:231: *** am_bus_paula_sync reached the producer while the drain ran: make_room tried a drain 
+               FAIL releases/R0528_Presentation/tests/host/test_present_unit.c:232: *** nothing was appended to the full ring
+  killed   JC2  smp_r advanced before on_sample (T-FULL (d))
+               FAIL releases/R0528_Presentation/tests/host/test_present_unit.c:190: the logged machine ran ten fields with every step AM_OK (no AM_ERROR_CAPACITY)
+               FAIL releases/R0528_Presentation/tests/host/test_present_unit.c:194: *** the 1,170-line step filled the log: it drained INLINE (counted) and the peak is the 
+  killed   JC3  draining never cleared (T-FULL)
+               FAIL releases/R0528_Presentation/tests/host/test_present_unit.c:195: *** the sinks' two streams (rows with their frame markers, samples) equal the same ROM's
+               FAIL releases/R0528_Presentation/tests/host/test_present_unit.c:211: *** then nothing was lost: the streams equal the machine without a log
+  killed   JC4  the in-clock branch taken with a log - a second delivery (T-FULL (a), T-NOLOG)
+             nops=1 T-STAMP: *** F lines differ from the Reference (or not 1200)
+             nops=1 END total: *** reference b04800c6d3c5923e, changed 1449e78b8a67f7d8, expected b04800c6d3c5923e
+  killed   JC5  END_OF_FIELD evaluated at the drain instead of the append (T-CASEA / T-STAMP: the F lines move)
+               FAIL releases/R0528_Presentation/tests/host/test_present_unit.c:300: *** exactly one row has line->flags bit 0 (the line the RESET executed in), the same row
+  killed   JC6  the Denise latch not cleared at the replay's end (T-STAMP unit: the stamp spreads to the next row)
+  declared JC7: the RESET flag set by RESET_MACHINE - an equivalent mutant (a RESET_MACHINE entry sits only in a reset-only record, which produces no row and never reaches den_apply_entry)
+               FAIL releases/R0528_Presentation/tests/host/test_present_unit.c:314: *** the log is empty after am_machine_reset: the reset's rows and samples reached the si
+               FAIL releases/R0528_Presentation/tests/host/test_present_unit.c:315: (the reset did deliver something: Paula's pending sample and Denise's rows)
+  killed   JC8  the reset's drain removed (T-NOLOG (reset), unit)
+--- declared, not killable by any output: the drain order rows-then-samples; the flops read at every row's append (equivalent); the marker's parity read at the drain; the display attach/detach drain removed; a sink that retains the pointer
+
+code mutants: 7 of 7 killed
+ALL KILLED (JC1-JC6 and JC8 = 7; JC7 declared equivalent), the control as required
+exit 0
