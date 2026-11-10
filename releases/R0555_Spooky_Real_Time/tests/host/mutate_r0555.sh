@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 #
 # mutate_r0555.sh - R0555 (specs/denise_behind_by_the_queue.md section 3; ADR-0085 D11, RATIFIED by Francesco 2026-11-09, "R0555: Q1 a,
-# Q2 a, Q3 a, Q4 a, Q5 a, Q6 a") - THE MUTANTS M1-M20 OF D11, each killed by the test it names. R0541's mutate_cores.sh's form (read, not
+# Q2 a, Q3 a, Q4 a, Q5 a, Q6 a") - THE MUTANTS M1-M21 OF D11 (M21: ADR-0085 Amendment A1.4), each killed by the test it names. R0541's mutate_cores.sh's form (read, not
 # copied): each mutant is a recorded edit applied to a SCRATCH COPY of the tree (the working tree is never edited), configured once, the named
 # test target rebuilt incrementally and run under a time limit, the files restored. A mutant is KILLED when its test does not pass: it fails,
 # its build fails (M11 (a): the _Static_assert), or it aborts (M12, M19: the check build's assertions). The runner first runs every named
@@ -9,9 +9,9 @@
 # Tests: T-CLX test_cores_clx_read; T-CLX-V21 clx_v21.sh (the v2.1 comparison); T-MARKS, T-HOLD, T-PFULL; T-STRUCT check_r0555_structure.sh
 # (on the mutated scratch tree); T-KBRST the exporter-level /KBRST case (Workbench 1.3, 120 fields, R0522's t7b_script.txt: refexport_new
 # against refexport_cores - the F, S and END lines equal and the serial run's E lines a prefix of the cores run's; oracle_r0555.sh (c));
-# T-BARPIN R0526's pinned barrier hashes (run_reentry.sh) - M9's kill, which the first run (17/21) showed T-CLX does not reach. M13 is
-# D11's T-PFULL's; with 1,024 rows its branch is not reached, and the 64-row build that reaches it fails unmutated: finding G3-F2
-# (pfull64.sh, the implementation notes).
+# T-BARPIN R0526's pinned barrier hashes (run_reentry.sh) - M9's kill, which the first run (17/21) showed T-CLX does not reach;
+# T-PFULL64 T-PFULL in the 64-row build (pfull64.sh's) - M13's and M21's kill (ADR-0085 Amendment A1.4, RATIFIED 2026-11-10; before A1
+# the 64-row build failed unmutated, finding G3-F2).
 # Usage: bash mutate_r0555.sh [scratch-dir] [mutant-id ...]      prints "n/n killed"; exit 0 iff every mutant is killed
 set -u
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -23,6 +23,8 @@ trap 'rm -rf "$S/tree" "$S/build" "$S/build64" "$S/work"' EXIT
 rm -rf "$S/tree" "$S/build" "$S/build64" "$S/work"; mkdir -p "$S/tree" "$S/work"
 ( cd "$ROOT" && git ls-files -z --cached --others --exclude-standard | grep -zv -e '^golden/' -e '^logs/' | tar --null -T - -c ) | tar -x -C "$S/tree"
 cmake -S "$S/tree" -B "$S/build" -DCMAKE_BUILD_TYPE=Release > "$S/configure.log" 2>&1 || { echo "[FAIL] configure the scratch tree"; tail -5 "$S/configure.log"; exit 2; }
+# [ADR-0085 A1.4, RATIFIED 2026-11-10] the 64-row build of the scratch tree (R0528's test-only -DAM_PRES_ROWS=64u): T-PFULL64, M13's and M21's killer
+cmake -S "$S/tree" -B "$S/build64" -DCMAKE_BUILD_TYPE=Release -DCMAKE_C_FLAGS=-DAM_PRES_ROWS=64u > "$S/configure64.log" 2>&1 || { echo "[FAIL] configure the 64-row scratch build"; exit 2; }
 export R0555_GIT="$ROOT"   # clx_v21.sh's git archive: the scratch tree is not a repository
 python3 -I -B - "$S" "$ONLY" <<'PY'
 import os, subprocess, sys, time
@@ -61,6 +63,7 @@ TESTS = {
     # changes clx_merged at the barriers (M9)
     "T-BARPIN": (["r0526_reentry"], lambda: sh(["bash", os.path.join(T, "releases/R0526_Denise_Record/tests/host/run_reentry.sh"), os.path.join(B, "r0526_reentry")], 300)),
     "T-KBRST": (["refexport_new", "refexport_cores"], kbrst),
+    "T-PFULL64": (["@64:test_cores_pfull"], lambda: sh([os.path.join(B64, "test_cores_pfull")], 900)),
 }
 M = "src/machine/"
 MUT = [
@@ -96,9 +99,12 @@ MUT = [
  ("M12", "the inline drain calling am_bus_deliver_rows", "T-PFULL",
   [(M+"am_bus.c", "            am_bus_deliver_rows(bus);                                              /* (i') */\n        }",
     "        }\n        am_bus_deliver_rows(bus);")]),
- ("M13", "the inline drain stopping at an unreplayed close without delivering that group's log rows", "T-PFULL",
+ ("M13", "the inline drain stopping at an unreplayed close without delivering that group's log rows", "T-PFULL64",
   [(M+"am_bus.c", "                else if (inl) row_to = UINT64_MAX;                                 /* D4.7: the oldest remaining group, then every log row */",
     "                else if (inl) break;")]),
+ ("M21", "pulled stored at the start of am_bus_deliver_rows again (ADR-0085 A1.2's defect, G3-F2)", "T-PFULL64",
+  [(M+"am_bus.c", "    uint64_t pulling = atomic_load_explicit(&bus->denise->replayed_serial, memory_order_acquire);",
+    "    uint64_t pulling = atomic_load_explicit(&bus->denise->replayed_serial, memory_order_acquire);\n    if (bus->pres != NULL) bus->pres->pulled = pulling;")]),
  ("M14", "audio attach/detach without drain-sink", "T-HOLD",
   [(M+"am_bus.c", "    if (bus->den_cores) {   /* R0555 (ADR-0085 D4.6 (c), D9.1): drain-sink on the audio sink's change too - every closed record replayed first */\n        am_status_t st = cores_drain(bus, AM_CORES_W_DRAIN_SINK, bus->den_serial - 1u);",
     "    if (bus->den_cores) {\n        am_status_t st = AM_OK;")]),

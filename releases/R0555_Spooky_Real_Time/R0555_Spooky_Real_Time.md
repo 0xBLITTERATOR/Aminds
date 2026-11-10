@@ -1,6 +1,11 @@
 # R0555 — Spooky Town in real time, always
 
-**Status: Gate 3 DONE on the host (2026-11-10, Opus, branch `r0555-gate3`; `docs/gate3_implementation_notes.md`, `docs/gate3_evidence/`):**
+**Status: ADR-0085 Amendment A1 RATIFIED by Francesco 2026-11-10: *"R0555 A1: ratifico"*** (`docs/adr_0085_a1.md`: D4.9's sink-change
+exception; `pulled` stored when the pull completes - G3-F1 and G3-F2 decided, his "D1 a; D2 a"); A1 implemented on `r0555-gate3`; its
+runs (the mutants, the Oracle, the counters, the clean-clone verify) and the Gate 4 board images to follow in
+`docs/gate3_implementation_notes.md` section 13.
+
+**Earlier status: Gate 3 DONE on the host (2026-11-10, Opus, branch `r0555-gate3`; `docs/gate3_implementation_notes.md`, `docs/gate3_evidence/`):**
 the specification `specs/denise_behind_by_the_queue.md`, the tests (tests first), ADR-0085 D1-D12 implemented, the frozen tests a ratified
 rule changed amended where they live, the mutants (R0555's 20 of 21 - M13 not killed, finding G3-F2; R0541's 26 of 26; R0528's 7 of 7), the
 Oracle at epsilon = 0 on the three titles and *Spooky Town* with the goldens equal, the counters within D4.7's and D4.8's bounds (the longest

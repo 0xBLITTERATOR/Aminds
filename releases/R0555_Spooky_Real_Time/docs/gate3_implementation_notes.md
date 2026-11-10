@@ -116,7 +116,7 @@ Beyond D11's list, because a ratified rule changed what they assert:
 
 ## 6. Findings for Francesco (reported, not decided)
 
-**G3-F1 - D4.9's partition claim does not hold at a sink change with a field end pending.** D4.9 says the field partition at every driver read
+**[DECIDED 2026-11-10: D1 a, Amendment A1.1, RATIFIED.]** **G3-F1 - D4.9's partition claim does not hold at a sink change with a field end pending.** D4.9 says the field partition at every driver read
 is the serial schedule's except in R-EXP-INLINE's construct. D4.6 (c) says a sink change delivers every group, ignoring the hold. With Denise
 behind and a field end pending, a mid-run attach or detach delivers that field end and the lines after it in one call, so a driver that reads
 after the call sees one F line where the serial run has two reads (seen in R0541's T-RESET (e2), amended to compare the rows' chain). Not
@@ -124,7 +124,7 @@ reachable by the shipped drivers (the board attaches its sinks before the cores 
 counts the excess). D4.6 (c) is implemented as written. Options: (a) annotate D4.9 ("except at a mid-run sink change"); (b) make a sink
 change honour the hold for the incoming read (a design change).
 
-**G3-F2 - the inline drain's bound admits groups whose rows are still being pulled (D4.7, D4.4 (i')).** D4.7 computes the inline drain's
+**[DECIDED 2026-11-10: D2 a, Amendment A1.2, RATIFIED; fixed, section 13.]** **G3-F2 - the inline drain's bound admits groups whose rows are still being pulled (D4.7, D4.4 (i')).** D4.7 computes the inline drain's
 bound "as in D4.4 (i')": max(`pulled`, the newest log row). `pulled` guarantees that every row of a serial <= `pulled` is in the log only
 once that `am_bus_deliver_rows` call has finished; an inline drain triggered by a row push runs INSIDE that call. Groups with close <=
 `pulled` whose later rows are still in Denise's ring are then delivered and their marks consumed; the rows pulled after them belong to no
@@ -249,3 +249,8 @@ The session put three questions to him (Italian):
 His reply, verbatim: *"R0555: L sì; D1 a; D2 a, apri R0557"*.
 
 So L is the reading rule of R0555's Gate 4 sitting. D1 and D2 go into ADR-0085 Amendment A1, which is drafted, proved in scratch and brought to him for ratification before any `src/` change and before the board images.
+
+**Amendment A1, 2026-11-10.** D1 a and D2 a were drafted as ADR-0085 Amendment A1 (`docs/adr_0085_a1.md`), proved in a scratch copy
+(`docs/gate3_evidence/a1_*`) and **RATIFIED by Francesco: *"R0555 A1: ratifico"*** (as received). **G3-F1 is decided** (D4.9 annotated,
+no code). **G3-F2 is decided and fixed**: `pulled` is stored when `am_bus_deliver_rows` completes (A1.2); T-PFULL64 joins verify; M13 is
+killed by it and M21 is added (A1.4). The A1 implementation's runs are section 13.

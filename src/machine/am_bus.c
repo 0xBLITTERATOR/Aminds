@@ -1596,9 +1596,10 @@ void am_bus_deliver_rows(am_bus_t *bus)
     am_display_line_t line;
     if (bus == NULL || bus->denise == NULL) return;
 #ifdef AM_CORES
-    /* R0555 (ADR-0085 D4.4 (i')): replayed_serial, acquired BEFORE the first peek - Denise makes a row visible before she stores it (ADR-0080
-     * mutant 13's order), so every row of a serial <= pulled is in the log once this call has run */
-    if (bus->pres != NULL) bus->pres->pulled = atomic_load_explicit(&bus->denise->replayed_serial, memory_order_acquire);
+    /* R0555 (ADR-0085 D4.4 (i') as amended by A1.2): replayed_serial, acquired BEFORE the first peek - Denise makes a row visible before
+     * she stores it (ADR-0080 mutant 13's order) - and stored into pulled AFTER the last row, when the call returns: pulled is always the
+     * last COMPLETED pull's, every row of a serial <= pulled is in the log or delivered, also for an inline drain run inside this call */
+    uint64_t pulling = atomic_load_explicit(&bus->denise->replayed_serial, memory_order_acquire);
 #ifdef AM_CORES_CHECK
     if (bus->pres != NULL) {   /* R0555 (ADR-0085 D11, T-PFULL; mutant M12): a logged machine's delivery is never re-entered */
         if (bus_chk_rows_depth != 0u) am_cores_check_fail("D4.7: am_bus_deliver_rows re-entered (the inline drain may not pull)");
@@ -1618,8 +1619,11 @@ void am_bus_deliver_rows(am_bus_t *bus)
             bus->display->on_frame(bus->display->ctx);
         }
     }
-#if defined(AM_CORES) && defined(AM_CORES_CHECK)
+#ifdef AM_CORES
+    if (bus->pres != NULL) bus->pres->pulled = pulling;   /* ADR-0085 A1.2: the completed pull */
+#ifdef AM_CORES_CHECK
     if (bus->pres != NULL) bus_chk_rows_depth = 0u;
+#endif
 #endif
 }
 

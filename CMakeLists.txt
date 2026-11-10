@@ -3893,6 +3893,8 @@ r0555_rx_test(test_cores_hold ${R0555_TESTS}/test_hold.c aminds_machine_cores_sw
 add_test(NAME r0555_hold COMMAND test_cores_hold)
 r0555_rx_test(test_cores_pfull ${R0555_TESTS}/test_pfull.c aminds_machine_cores_check "${R0541_FLAGS_cores_check}")
 add_test(NAME r0555_pfull COMMAND test_cores_pfull)
+# R0555 (ADR-0085 Amendment A1.4, RATIFIED 2026-11-10): T-PFULL64, T-PFULL in a 64-row build of the tree (its own configure, in the build directory)
+add_test(NAME r0555_pfull64 COMMAND bash ${R0555_TESTS}/pfull64.sh ${CMAKE_BINARY_DIR}/r0555_pfull64)
 r0555_rx_test(test_cores_counters ${R0555_TESTS}/test_counters.c aminds_machine_cores "${R0541_FLAGS_cores}")
 add_executable(test_clx_dump ${R0555_TESTS}/test_clx_read.c)
 target_include_directories(test_clx_dump PRIVATE ${R0528_TESTS} ${R0541_TESTS} ${R0555_TESTS})
@@ -4463,6 +4465,8 @@ add_custom_target(verify
     COMMAND $<TARGET_FILE:test_cores_hold>
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0555 T-PFULL - steps beyond the rings of the log, the inline drain with no wait and no pull, cores against serial, ADR-0085 D4.7..."
     COMMAND $<TARGET_FILE:test_cores_pfull>
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0555 T-PFULL64 - T-PFULL with the 64-row log, the inline drain inside a pull with Denise behind, ADR-0085 Amendment A1..."
+    COMMAND bash ${R0555_TESTS}/pfull64.sh ${CMAKE_BINARY_DIR}/r0555_pfull64
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0555 T-PUB and the structural pins, with their planted mutants, ADR-0085 D2.2, D4.3, D4.5, D7.1, D8.2..."
     COMMAND bash ${R0555_TESTS}/check_r0555_structure.sh
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0555 the selftest of the K all-P reading rule, ADR-0085 D8.1-D8.3..."

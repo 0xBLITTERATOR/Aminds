@@ -174,6 +174,7 @@
    - **(i)** If held (`hold_at == entry_epoch`, D4.5), return.
    - **(i′) Before `draining` is set:** one call of `am_bus_deliver_rows`.
      - On cores, that function first records `log->pulled = acquire(replayed_serial)`, loaded before its first peek. Denise makes a row visible before she stores `replayed_serial` (ADR-0080 mutant 13's order), so every row with serial ≤ `pulled` is then in the log.
+     - **[Amended by A1.2, RATIFIED 2026-11-10: the value is loaded before the first peek and STORED into `pulled` after the last row, when the call returns - `pulled` is always the last completed pull's, also for an inline drain run inside the call.]**
      - **The delivery bound** is `bound = max(pulled, the newest log row's serial)`. A row of serial s in the log means Denise has replayed every record ≤ s, in order, and every row of those records is in the log (the ring is FIFO).
      - If the log fills during that call, `bus_pres_make_room` runs the inline drain (D4.7) normally, because `draining` is still 0. No delivery runs with a ring full and `draining` set.
    - **(ii)** With `draining` set, while marks are pending, take the oldest `{close, smp}`:
@@ -202,6 +203,7 @@
      - `bus_pres_make_room` calls `am_bus_present`, as today (R16 (b) unchanged). Around the call it sets and clears a producer's word of the log, `inline_req`.
      - `am_bus_present`'s cores branch runs D4.7 when `inline_req` is set, and D4.4 otherwise. On the serial schedule `am_bus_present` is today's.
      - So `am_bus_present` stays the only caller of the sinks (R16 (a)) and the one writer of `row_r`, `smp_r`, `mk_r` and `hold_at` (R17's pins `row_r`/`smp_r` ⇒ `am_bus_present` unchanged; the new words added). No pin's caller set changes.
+   - **[Annotated by A1.2, RATIFIED 2026-11-10: "as in D4.4 (i′)" reads the completed-pull `pulled`; the proof of every-row-present and no-stranding for the row-ring, sample-ring and both-full triggers is A1.3.]**
    - **What it does:** with `bound` computed as in D4.4 (i′) from the log as it stands (no reload of `replayed_serial`, no pull), it delivers in order every pending group with `close ≤ bound`. Then, for the oldest remaining group (`close > bound`), or the unmarked current step if none remains, it delivers that group's samples up to its `smp` (`smp_w` for the current step), then every row in the log. It does not call `am_bus_deliver_rows` (the outer call holds a peeked row, `am_bus.c:1566-1576`), and it does not set `hold`.
    - **Why every log row belongs to that oldest group (the prefix property).** Rows enter the log only through `am_bus_deliver_rows`, in serial order. Every earlier group has just been delivered. Every log row's serial is ≤ `bound` < the oldest remaining group's close.
    - **Why rows always make room.** Every row in a full row ring belongs to that group, and is delivered after the group's samples, which precede them in the serial order. N6: ADR-0080 D4.6's ring bound therefore holds; the log never stays full.
@@ -228,7 +230,7 @@
    - (ii): behind held field-end groups (chained holds, D4.7) the replayed span can exceed P + 1 lines. But the extra lines come from long steps, which are few groups (one mark each), so the replayed pending groups number at most P + 1 plus one per held read. That is at most P + 3 on the acceptance set, and at most P + 1 + n for n chained holds [G2-4 B-1].
    - At most one samples-only mark stands between two row-marks (coalescing), plus one at the end.
    - So pending marks ≤ 2 × (2P + 3) + 1 = 4P + 7 = 1,031 ≤ 2,048 on the acceptance set: `_Static_assert(AM_PRES_MARKS >= 4u * AM_DEN_POOL + 7u)`. Where steps exceed the reach, the margin of 2,048 − 1,031 = 1,017 covers about 500 more chained holds. The inline drain pushes no mark. T-MARKS drives the worst case, a chained hold included.
-9. **What a sink observes.** Each sink receives the serial schedule's stream, in its order. Cross-sink order and the field partition at every driver read are the serial schedule's except in R-EXP-INLINE's construct. Only the step at which each item arrives changes: at the first driver read after Denise has replayed the line that closed the item's step **and the field-end groups held ahead of it have been read**. That is at most P records of Denise's work plus that many reads (at most two on the acceptance set, D4.7) [G2-2 C-9; G2-4 B-1].
+9. **What a sink observes.** Each sink receives the serial schedule's stream, in its order. Cross-sink order and the field partition at every driver read are the serial schedule's except in R-EXP-INLINE's construct **[and, by A1.1 (RATIFIED 2026-11-10), at a sink attach or detach made while Denise is behind with a field end pending]**. Only the step at which each item arrives changes: at the first driver read after Denise has replayed the line that closed the item's step **and the field-end groups held ahead of it have been read**. That is at most P records of Denise's work plus that many reads (at most two on the acceptance set, D4.7) [G2-2 C-9; G2-4 B-1].
 
 ### D5 - (withdrawn in revision 2)
 
@@ -440,8 +442,10 @@ The bus process; Denise's arithmetic and rows; the record and its mark; the pool
 | 5 | 2026-11-08 | R0555 Gate 1 revision (Opus 5.5) | after G2-4 (FAIL on the derivation and two citations; the design and 1,024 held): D4.7 by case (857 rows, 3,428 samples, chained holds, reach M > ~270); D4.8 (ii), D4.9, D1.3 (c), D10.1; D11's R0528 tests; sizes; Amends rows 8 and 24; N-1-N-6 |
 | 5.1 | 2026-11-08 | R0555 Gate 1 (Opus 5.5) | G2-5's conditions applied (text only): D4.7's derivation (wraps, D_n, the two-hold argument, the no-stacking condition); the call graph with `inline_req`; Amends rows 8 and 10; N-1-N-6 |
 | R | 2026-11-09 | Francesco | RATIFIED: *"R0555: Q1 a, Q2 a, Q3 a, Q4 a, Q5 a, Q6 a"*. Text unchanged but for the status, his words, D10.4's answer, Amends row 21 and the register row R-PRES-LAG-FALLBACK. |
+| A1 | 2026-11-10 | R0555 Gate 3 (Opus 5.5) | Amendment A1 PROPOSED (his *"R0555: L sì; D1 a; D2 a, apri R0557"*): D4.9's sink-change exception (A1.1); `pulled` stored when the pull completes (A1.2, D4.4 (i'), D4.7); T-PFULL64, M13's killer, M21 (A1.4) |
+| A1-R | 2026-11-10 | Francesco | Amendment A1 RATIFIED: *"R0555 A1: ratifico"*. Text unchanged but for its status. |
 
-## Amendment A1 (PROPOSED 2026-11-10; not ratified)
+## Amendment A1 (RATIFIED by Francesco 2026-11-10: *"R0555 A1: ratifico"*; proposed 2026-11-10)
 
 Carries out his decisions *"R0555: L sì; D1 a; D2 a, apri R0557"* (2026-11-10) on the Gate 3 findings G3-F1 and G3-F2. Full text, proof
 and evidence: `releases/R0555_Spooky_Real_Time/docs/adr_0085_a1.md` and `docs/gate3_evidence/a1_*`.

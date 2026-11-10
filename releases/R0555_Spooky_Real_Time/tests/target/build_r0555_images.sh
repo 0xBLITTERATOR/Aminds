@@ -3,7 +3,8 @@
 # build_r0555_images.sh - R0555 Gate 3/4 (ADR-0085 D7, D8, D10.3; RATIFIED by Francesco 2026-11-09, "R0555: Q1 a, Q2 a, Q3 a, Q4 a, Q5 a,
 # Q6 a"). R0556's build_r0556_images.sh (read, not copied: its clone, build, check and row functions) for R0555's board images, from a
 # COMMIT, in a clean clone outside every work tree: F x4 - the shipped configuration (the cores, the flip core and the cut by default) on
-# Spooky Town, State of the Art, Capricorn One and Workbench 1.3 - and K-ALLP - the K instrument with every interval P (-DAMINDS_SMP_CORES=ON
+# Spooky Town, State of the Art, Capricorn One and Workbench 1.3 - H x2 - the board-hash image with the cores (the board Oracle, R0556's
+# recipe) on Capricorn One and Workbench 1.3 - and K-ALLP - the K instrument with every interval P (-DAMINDS_SMP_CORES=ON
 # -DAMINDS_CORES_K=ON -DAMINDS_CORES_K_ALLP=ON, VSYNC OFF; the flip core off, refused with K) - on Spooky Town (D8.3 (a)). Each image's
 # configure lines and banner tokens are checked and tools/check_rpi4_boot_image.sh run on it (the cores image's .bss bound, D4.1); then
 # refexport_new and oracle are built from the same clone. The build directories go to <out-dir>; nothing is placed in the delivery
@@ -56,6 +57,13 @@ for tk in spooky sota capricorn wb13; do
     if build "build-r0555-f-${tk}" r0555-bench-f "-DAMINDS_KICKSTART_ROM=${ROM}" "-DAMINDS_DISK_IMAGE=${disk}"; then
         check F "build-r0555-f-${tk}" r0555-bench-f "${disk}" "R0546 flip: ON, cut: ON, cal: OFF" "R0542 cores: ON"
         row F "build-r0555-f-${tk}" r0555-bench-f "${disk}"
+    fi
+done
+for tk in capricorn wb13; do   # the H images of the board Oracle (R0556's recipe): the hash image with the cores, the flip core off
+    disk="$(disk_of "${tk}")"
+    if build "build-r0555-h-${tk}" r0555-bench-h "-DAMINDS_KICKSTART_ROM=${ROM}" "-DAMINDS_DISK_IMAGE=${disk}" -DAMINDS_VSYNC_PROBE=OFF -DAMINDS_VSYNC_ALIGN=OFF -DAMINDS_BOARD_HASH=ON -DAMINDS_SMP_CORES=ON; then
+        check H "build-r0555-h-${tk}" r0555-bench-h "${disk}" "R0546 flip: OFF"
+        row H "build-r0555-h-${tk}" r0555-bench-h "${disk}"
     fi
 done
 disk="$(disk_of spooky)"
