@@ -20,6 +20,10 @@
 #                                                    the reset's rows and samples at the same logical point, before any F line - so T-DIFF case (c)
 #                                                    does not kill it either, contrary to the specification's section 6: notes section 4)
 #
+# [R0555 / ADR-0085 D4.4 (RATIFIED by Francesco 2026-11-09), D11 ("R0528's mutate_presentation_code.sh re-run"): the drain behind Denise
+# (am_bus_present's AM_CORES branch) repeats the marker test's line, so JC5's second edit matches twice - both are edited (the runner builds
+# the OFF machine, where the cores branch is not compiled). Amended where it lives. Was: one match. The base exporter of the re-run is
+# the v2.2 tree's own refexport_new (the barrier hash of a v2.2 machine differs from every earlier one, D2.5).]
 # Usage: bash mutate_presentation_code.sh <repo-root> <base-exporter> <reference-exporter> <pict_formh>     (log: logs/r0528_mutate_presentation_code.log)
 set -u
 ROOT="$(cd "${1:-.}" && pwd)"; BX="$(cd "$(dirname "$2")" && pwd)/$(basename "$2")"; RX="$(cd "$(dirname "$3")" && pwd)/$(basename "$3")"; PF="$(cd "$(dirname "$4")" && pwd)/$(basename "$4")"
@@ -67,7 +71,7 @@ fresh; edit src/machine/am_bus.c '    log->draining = 0u;
 fresh; edit src/machine/am_bus.c 'am_denise_ring_release(bus->denise); continue; }' 'am_denise_ring_release(bus->denise); }'; unit_kill "JC4  the in-clock branch taken with a log - a second delivery (T-FULL (a), T-NOLOG)"
 fresh; edit src/machine/am_bus.c '    if (bus->timing->vpos == 0u && bus->timing->hpos == 0u && bus->display->on_frame != NULL) {
         slot->flags = (uint8_t)(slot->flags | AM_PRES_F_END_OF_FIELD);' '    if (bus->display->on_frame != NULL) {
-        slot->flags = (uint8_t)(slot->flags | AM_PRES_F_END_OF_FIELD);'; edit src/machine/am_bus.c '        if ((slot->flags & AM_PRES_F_END_OF_FIELD) != 0u && bus->display != NULL && bus->display->on_frame != NULL) {' '        if ((slot->flags & AM_PRES_F_END_OF_FIELD) != 0u && bus->timing->vpos == 0u && bus->timing->hpos == 0u && bus->display != NULL && bus->display->on_frame != NULL) {'; stamp_kill "JC5  END_OF_FIELD evaluated at the drain instead of the append (T-CASEA / T-STAMP: the F lines move)"
+        slot->flags = (uint8_t)(slot->flags | AM_PRES_F_END_OF_FIELD);'; edit src/machine/am_bus.c '        if ((slot->flags & AM_PRES_F_END_OF_FIELD) != 0u && bus->display != NULL && bus->display->on_frame != NULL) {' '        if ((slot->flags & AM_PRES_F_END_OF_FIELD) != 0u && bus->timing->vpos == 0u && bus->timing->hpos == 0u && bus->display != NULL && bus->display->on_frame != NULL) {' 2; stamp_kill "JC5  END_OF_FIELD evaluated at the drain instead of the append (T-CASEA / T-STAMP: the F lines move)"
 fresh; edit src/machine/am_denise.c '    den->reset_instr_seen = 0u;   /* R0528: cleared at the replay'"'"'s end' '    /* mutant: not cleared */ (void)0;   /* R0528: cleared at the replay'"'"'s end'; unit_kill "JC6  the Denise latch not cleared at the replay's end (T-STAMP unit: the stamp spreads to the next row)"
 echo "  declared JC7: the RESET flag set by RESET_MACHINE - an equivalent mutant (a RESET_MACHINE entry sits only in a reset-only record, which produces no row and never reaches den_apply_entry)"
 fresh; edit src/machine/am_machine.c '    if (status == AM_OK) {

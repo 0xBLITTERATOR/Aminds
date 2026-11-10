@@ -1,0 +1,22 @@
+=== R0555 tests-first against /home/francesco/aminds-build/r0555-g3-base (tree f8cd771b) ===
+test_clx_read: built; exit 1; 1 [FAIL] lines; T-CLX: 10 checks, 1 failures
+test_clxseq: built; exit 1; 1 [FAIL] lines; T-CLXSEQ: 4 checks, 1 failures
+test_marks: DOES NOT COMPILE against the unchanged tree: ‘am_present_log_t’ {aka ‘struct am_present_log’} has no member named ‘mk_r’
+test_hold: built; exit 1; 1 [FAIL] lines; T-HOLD: 16 checks, 1 failures
+test_pfull: built; exit 0; 0 [FAIL] lines; T-PFULL: 12 checks, 0 failures
+test_counters: DOES NOT COMPILE against the unchanged tree: ‘am_present_log_t’ {aka ‘struct am_present_log’} has no member named ‘mk_r’
+--- test_clx_read
+  [FAIL] deferred (line driver, pool 8): 3 reads, every value equal to the serial step driver's (0 differ, first -1)
+T-CLX: 10 checks, 1 failures
+--- test_clxseq
+  [FAIL] cores: the read's merge wait entered 241767 times (one a CLXDAT read; at least 300,000 over 2,000 fields)
+T-CLXSEQ: 4 checks, 1 failures
+--- test_hold
+  [FAIL] (b) two field-end groups were deliverable at one read and reached the sinks at two consecutive reads
+T-HOLD: 16 checks, 1 failures
+--- test_pfull
+T-PFULL: 12 checks, 0 failures
+--- test_marks (compile)
+releases/R0555_Spooky_Real_Time/tests/host/test_marks.c:30:26: error: ‘am_present_log_t’ {aka ‘struct am_present_log’} has no member named ‘mk_r’
+--- test_counters (compile)
+releases/R0555_Spooky_Real_Time/tests/host/test_counters.c:39:58: error: ‘am_present_log_t’ {aka ‘struct am_present_log’} has no member named ‘mk_r’

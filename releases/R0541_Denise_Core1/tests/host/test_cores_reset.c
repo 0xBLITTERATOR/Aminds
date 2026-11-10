@@ -90,6 +90,7 @@ static int run_storm(hx_rec_t *r, bars_t *b, int cores, int mode, uint64_t seed,
 /* (a3): the reset's own Paula synchronisation (ADR-0067 D3 (iv)) has work only when clocks ran since the last step's end: a harness that
  * advances the bus without a step (am_bus_elapse) and then resets. Five times in run B, 130 colour clocks then a machine reset, mid-field;
  * every sample tagged with its delivery point (3 x step for a step's drain, 3 x step + 2 for the reset's), compared with the serial run */
+static unsigned g_pa_busy_after_reset;   /* [R0555] resets after which Paula had not processed every entry (ADR-0067 D3 (iv)) */
 static int run_elapse_reset(hx_rec_t *r, int cores, unsigned *nodd)
 {
     rx_cores_cfg_t cfg; uint64_t steps = 0; int ok = 1, k = 0; size_t i;
@@ -102,6 +103,11 @@ static int run_elapse_reset(hx_rec_t *r, int cores, unsigned *nodd)
             if (am_bus_elapse(&M.bus, 130u, &M.memory) != AM_OK) { ok = 0; break; }
             r->step = 3u * steps + 2u;
             if (am_machine_reset(&M) != AM_OK) { ok = 0; break; }
+            /* [R0555 / ADR-0085 D1.3 (c), D4.9: the delivery point is no longer comparable with the serial run's, so mutant 19 (the reset's Paula
+             * sync omitted on cores) is seen where ADR-0067 D3 (iv) acts: at the reset's end Paula has processed every record and the open
+             * prefix, and the bus has taken every sample she produced] */
+            if (!(M.paula.cursor.serial == M.bus.den_serial && M.paula.cursor.entry == M.bus.den_recs[M.bus.den_open].pa_n &&
+                  M.paula.samples_produced == M.bus.paula_ring_r)) g_pa_busy_after_reset++;
             hx_after_step(r);   /* [R0555 / ADR-0085 D4.6 (b), D6.2: the driver reads after the reset] */
             k++;
         }
@@ -185,6 +191,8 @@ int main(void)
         HX_CHECK(run_elapse_reset(&COR, 1, &nc3) && ev_eq(&SER, &COR, HX_EV_SAMPLE),
                  "(a3) the cores schedule (held worker): every sample in the serial run's order (R0555: the delivery point is later on cores; %u in the resets' drains, %u on serial)", nc3, ns3);
         HX_CHECK(COR.chain == SER.chain && COR.n_line == SER.n_line && hx_fl_prefix(&SER, &COR) < 0, "(a3) and the rows and F lines equal");
+        HX_CHECK(g_pa_busy_after_reset == 0u, "(a3) after each of the 10 resets (serial and cores) Paula had processed every entry and the bus taken every sample (ADR-0067 D3 (iv); mutant 19): %u not",
+                 g_pa_busy_after_reset);
     }
     /* (b) and (c) */
     HX_CHECK(run_swap(&SER, &SER2, 0, 0) && run_swap(&COR, &COR2, 1, 0), "(b) the display sink swapped at step %u on both schedules (the cores one with a held worker: rows in flight)", SW);

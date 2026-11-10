@@ -1,0 +1,20 @@
+=== R0555 build_r0555_images.sh from f4fa4e338b9e (a clean clone outside every work tree); build directories in <out> ===
+  [PASS] F build-r0555-f-spooky: configure 'R0546 flip: ON, cut: ON, cal: OFF R0542 cores: ON'; name r0555-bench-f; disk=spooky_town_fixed.adf
+  [PASS] F build-r0555-f-spooky: tools/check_rpi4_boot_image.sh (41 PASS)
+  [PASS] F build-r0555-f-sota: configure 'R0546 flip: ON, cut: ON, cal: OFF R0542 cores: ON'; name r0555-bench-f; disk=State of the Art (Spaceballs).adf
+  [PASS] F build-r0555-f-sota: tools/check_rpi4_boot_image.sh (41 PASS)
+  [PASS] F build-r0555-f-capricorn: configure 'R0546 flip: ON, cut: ON, cal: OFF R0542 cores: ON'; name r0555-bench-f; disk=Capricorn One (Cydonia).adf
+  [PASS] F build-r0555-f-capricorn: tools/check_rpi4_boot_image.sh (41 PASS)
+  [PASS] F build-r0555-f-wb13: configure 'R0546 flip: ON, cut: ON, cal: OFF R0542 cores: ON'; name r0555-bench-f; disk=Wb13_1.adf
+  [PASS] F build-r0555-f-wb13: tools/check_rpi4_boot_image.sh (41 PASS)
+  [PASS] K build-r0555-kallp-spooky: configure 'R0542 cores: ON, K: ON R0546 flip: OFF'; name r0555-bench-kallp; disk=spooky_town_fixed.adf
+  [PASS] K build-r0555-kallp-spooky: tools/check_rpi4_boot_image.sh (41 PASS)
+  [PASS] build-r0555-cmp: refexport_new --version is f4fa4e338b9e..., the images' identity
+# R0555 board images from f4fa4e338b9ecc730bb1ea55f408b13969f89035 (build_r0555_images.sh): arm dir name "disk" kernel8-bytes kernel8-sha256 elf-bytes elf-sha256
+F build-r0555-f-spooky r0555-bench-f "spooky_town_fixed.adf" 939764 18a9285b3fc71d5e962e21057b2cc19577432433c854515090ef4f464a129909 1083208 1881f42d3dea946c3db589795a1b7106e162e7fcd18233b02d98375cfb24d5e7
+F build-r0555-f-sota r0555-bench-f "State of the Art (Spaceballs).adf" 939788 7b434aba85a32f84e2a6cfd640e9ccbc861fd4629d2f45323828ac90be11e241 1083232 5241526cd201731a3fab92a92fcd48d701efae87cf74bb3ef5ecb3bd196e4fcf
+F build-r0555-f-capricorn r0555-bench-f "Capricorn One (Cydonia).adf" 939772 943ef0fd80bab79751997fd375d827f521eea8f169cabadb4957d69993f0d2cf 1083216 78bc4667f63a9cf90825a898553449bbe3c482d904f7f7aac83b2d6c296d5a9f
+F build-r0555-f-wb13 r0555-bench-f "Wb13_1.adf" 939740 d0bf70296c24ddf05d835eb9d82430bffada56bc8699db74076347fa078e29f6 1083184 4136c7dc1843989eb3639819d6069de38a4e21ea6665a87f931cdabe9972a560
+K build-r0555-kallp-spooky r0555-bench-kallp "spooky_town_fixed.adf" 945204 ebbdd16902971d9d7c5337e22b0d36a8071031089d728e71021839926042841d 1088160 d78b0638eaf80a59194d3c59abd800054cb0625154d28c345c73201b6d701762
+R0555 IMAGES: ALL CHECKS PASS
+exit 0

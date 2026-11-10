@@ -1,0 +1,7 @@
+=== R0555 T-CLXSEQ: CLXDAT read about once a line, the barrier streams of serial and cores (library: aminds_machine_cores_check: AM_CORES AM_CORES_CHECK -mno-outline-atomics Release GNU 14.2.0) ===
+  [PASS] serial: 2000 fields, 624011 barriers
+  [PASS] cores (Oracle delays, seed 1): 624011 barriers, at least the serial run's (D10.1)
+  [PASS] cores: the read's merge wait entered 541022 times (one a CLXDAT read; at least 300,000 over 2,000 fields)
+  [PASS] every barrier hash of the serial run's 624011 equal in the cores run (0 differ, first -1): the collision computation compared on every line
+T-CLXSEQ: 4 checks, 0 failures
+exit 0

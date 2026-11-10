@@ -1,0 +1,150 @@
+=== R0555 the Oracle under ADR-0085 (build r0555-g3-build; ROM sha256 ee05862d8102a084..., read in place) ===
+  refexport_cores sha256 9f5272718d40cd3c...; refexport_new 66588933dab2dd32...; refexport a72a33f753e6d5bd...; host load 1.97 1.60 1.27
+--- state_of_the_art (12800 fields)
+  manifest  serial d36afe6f44a51375  cores 599afea153d04f1e 666803/666803 bytes
+  rows      serial e20767bc5a948c8a  cores e20767bc5a948c8a 31354128/31354128 bytes
+  audio     serial 95b450903cfd60f9  cores 8473912f73da7409 56659200/56659212 bytes
+  bar       serial 952e014a88430f1a  cores 18b1d988bf764c97 351436832/351436920 bytes
+  [PASS] (1) barriers: the cores run's 3993601 records hold the serial run's 3993600 as a byte-equal prefix (D10.1)
+  [PASS] (1) two cores runs (seeds 1 and 2) byte-equal on their common 3993601 records
+  [PASS] (2) the serial and both cores runs' 12800 F lines equal golden/state_of_the_art/manifest.txt's line by line (4545 of them with frame_lines not 312 or 313)
+  [PASS] (2) the S lines and the END line equal the golden's (END fields 12800 total a24f1cbf52f4a301)
+  [PASS] (2) the serial run's 0 E lines a prefix of the cores run's 0
+  [PASS] (2) rows: the serial run's a prefix of the cores run's (31354128 of 31354128 bytes)
+  [PASS] (2) audio: the serial run's a prefix of the cores run's (56659200 of 56659212 bytes)
+  [PASS] (4) oracle frames, the cores run against the Frozen Reference: SUMMARY fields 12800 exact 12800 admitted 0 failed 0 rows differing 0 admitted 0 rejected 0 VERDICT PASS 
+  [PASS] (4) oracle audio, the cores run against the Frozen Reference: SUMMARY fields 12800 exact 12800 admitted 0 failed_exact 0 failed_spectral 0 samples 14164800 differing 0 admitted 0 rejected 0 worst_band 0.00 dB (field 0, 0 Hz) VERDICT PASS 
+  c1: cores: stop 0; fqw 3476 ww 0 mw 0 (ticks fq 60089379 wrap 0 merge 0, longest wait 1418084); drains: reset 0 sink 2; stall none
+  c1: r0555: inline_drains 0 row_peak 376 smp_peak 1576 merge_entries 0 wws 0
+  c1: rx_cores: stopped; replays 3993601, rcm 1866083 ns (the worker's largest per-replay CPU time; the reading rule: above 100000 ns is a finding), delays 3814 (max 9999457 ns), clock-read failures 0
+  c1: fqw = 3476 (informational on the host, D10.3)
+  [PASS] (6) c1: ww = 0 (D3.3)
+  [PASS] (6) c1: mw = 0 (no CLXDAT read on this title)
+  [PASS] (6) c1: inline_drains = 0 (R-EXP-INLINE unreachable, D4.7)
+  [PASS] (6) c1: row_peak 376 <= 857, smp_peak 1576 <= 3,428 (D4.7)
+  [FINDING] (6) c1: rcm = 1866083 ns, above 100 us (a host measure)
+  c2: cores: stop 0; fqw 3823 ww 0 mw 0 (ticks fq 58058864 wrap 0 merge 0, longest wait 155750); drains: reset 0 sink 2; stall none
+  c2: r0555: inline_drains 0 row_peak 351 smp_peak 1575 merge_entries 0 wws 0
+  c2: rx_cores: stopped; replays 3993601, rcm 2086750 ns (the worker's largest per-replay CPU time; the reading rule: above 100000 ns is a finding), delays 3919 (max 9999113 ns), clock-read failures 0
+  c2: fqw = 3823 (informational on the host, D10.3)
+  [PASS] (6) c2: ww = 0 (D3.3)
+  [PASS] (6) c2: mw = 0 (no CLXDAT read on this title)
+  [PASS] (6) c2: inline_drains = 0 (R-EXP-INLINE unreachable, D4.7)
+  [PASS] (6) c2: row_peak 351 <= 857, smp_peak 1575 <= 3,428 (D4.7)
+  [FINDING] (6) c2: rcm = 2086750 ns, above 100 us (a host measure)
+--- capricorn_one (12000 fields)
+  manifest  serial b629100eeaf33fa8  cores 52d512fe5a037686 625689/625689 bytes
+  rows      serial e7dfb1d0c4d5f152  cores e7dfb1d0c4d5f152 30029888/30029888 bytes
+  audio     serial c9878e86073bb323  cores fa9fafd9b9251855 53128428/53130468 bytes
+  bar       serial 0cd586cfa53e4bf4  cores e8b2343b316d78d0 329536712/329549384 bytes
+  [PASS] (1) barriers: the cores run's 3744879 records hold the serial run's 3744735 as a byte-equal prefix (D10.1)
+  [PASS] (1) two cores runs (seeds 1 and 2) byte-equal on their common 3744735 records
+  [PASS] (2) the serial and both cores runs' 12000 F lines equal golden/capricorn_one/manifest.txt's line by line (0 of them with frame_lines not 312 or 313)
+  [PASS] (2) the S lines and the END line equal the golden's (END fields 12000 total 26f31b66fe4dd40a)
+  [PASS] (2) the serial run's 0 E lines a prefix of the cores run's 0
+  [PASS] (2) rows: the serial run's a prefix of the cores run's (30029888 of 30029888 bytes)
+  [PASS] (2) audio: the serial run's a prefix of the cores run's (53128428 of 53130468 bytes)
+  [PASS] (4) oracle frames, the cores run against the Frozen Reference: SUMMARY fields 12000 exact 12000 admitted 0 failed 0 rows differing 0 admitted 0 rejected 0 VERDICT PASS 
+  [PASS] (4) oracle audio, the cores run against the Frozen Reference: SUMMARY fields 12000 exact 12000 admitted 0 failed_exact 0 failed_spectral 0 samples 13282107 differing 0 admitted 0 rejected 0 worst_band 0.00 dB (field 0, 0 Hz) VERDICT PASS 
+  c1: cores: stop 0; fqw 2847 ww 0 mw 0 (ticks fq 44466632 wrap 0 merge 0, longest wait 358041); drains: reset 0 sink 2; stall none
+  c1: r0555: inline_drains 0 row_peak 231 smp_peak 908 merge_entries 0 wws 0
+  c1: rx_cores: stopped; replays 3744879, rcm 713250 ns (the worker's largest per-replay CPU time; the reading rule: above 100000 ns is a finding), delays 3566 (max 9999457 ns), clock-read failures 0
+  c1: fqw = 2847 (informational on the host, D10.3)
+  [PASS] (6) c1: ww = 0 (D3.3)
+  [PASS] (6) c1: mw = 0 (no CLXDAT read on this title)
+  [PASS] (6) c1: inline_drains = 0 (R-EXP-INLINE unreachable, D4.7)
+  [PASS] (6) c1: row_peak 231 <= 857, smp_peak 908 <= 3,428 (D4.7)
+  [FINDING] (6) c1: rcm = 713250 ns, above 100 us (a host measure)
+  c2: cores: stop 0; fqw 3004 ww 0 mw 0 (ticks fq 47641522 wrap 0 merge 0, longest wait 534459); drains: reset 0 sink 2; stall none
+  c2: r0555: inline_drains 0 row_peak 236 smp_peak 908 merge_entries 0 wws 0
+  c2: rx_cores: stopped; replays 3744735, rcm 1537000 ns (the worker's largest per-replay CPU time; the reading rule: above 100000 ns is a finding), delays 3680 (max 9999113 ns), clock-read failures 0
+  c2: fqw = 3004 (informational on the host, D10.3)
+  [PASS] (6) c2: ww = 0 (D3.3)
+  [PASS] (6) c2: mw = 0 (no CLXDAT read on this title)
+  [PASS] (6) c2: inline_drains = 0 (R-EXP-INLINE unreachable, D4.7)
+  [PASS] (6) c2: row_peak 236 <= 857, smp_peak 908 <= 3,428 (D4.7)
+  [FINDING] (6) c2: rcm = 1537000 ns, above 100 us (a host measure)
+--- workbench_13 (6000 fields)
+  manifest  serial e5af0af953d90ec0  cores a84a69f4fc444e24 311514/311514 bytes
+  rows      serial 80595f830e3eab1e  cores 80595f830e3eab1e 15012008/15012008 bytes
+  audio     serial a544a8516bdf168e  cores f7dac5b98cdfe9d3 26559000/26559028 bytes
+  bar       serial c1686389acaca58d  cores a779bc80b5a23b36 164736032/164736208 bytes
+  [PASS] (1) barriers: the cores run's 1872002 records hold the serial run's 1872000 as a byte-equal prefix (D10.1)
+  [PASS] (1) two cores runs (seeds 1 and 2) byte-equal on their common 1872001 records
+  [PASS] (2) the serial and both cores runs' 6000 F lines equal golden/workbench_13/manifest.txt's line by line (0 of them with frame_lines not 312 or 313)
+  [PASS] (2) the S lines and the END line equal the golden's (END fields 6000 total e1ce9bfd845c532c)
+  [PASS] (2) the serial run's 0 E lines a prefix of the cores run's 0
+  [PASS] (2) rows: the serial run's a prefix of the cores run's (15012008 of 15012008 bytes)
+  [PASS] (2) audio: the serial run's a prefix of the cores run's (26559000 of 26559028 bytes)
+  [PASS] (4) oracle frames, the cores run against the Frozen Reference: SUMMARY fields 6000 exact 6000 admitted 0 failed 0 rows differing 0 admitted 0 rejected 0 VERDICT PASS 
+  [PASS] (4) oracle audio, the cores run against the Frozen Reference: SUMMARY fields 6000 exact 6000 admitted 0 failed_exact 0 failed_spectral 0 samples 6639750 differing 0 admitted 0 rejected 0 worst_band 0.00 dB (field 0, 0 Hz) VERDICT PASS 
+  c1: cores: stop 0; fqw 1460 ww 0 mw 0 (ticks fq 45286925 wrap 0 merge 0, longest wait 9180791); drains: reset 0 sink 2; stall none
+  c1: r0555: inline_drains 0 row_peak 256 smp_peak 906 merge_entries 0 wws 0
+  c1: rx_cores: stopped; replays 1872002, rcm 678833 ns (the worker's largest per-replay CPU time; the reading rule: above 100000 ns is a finding), delays 1750 (max 9999457 ns), clock-read failures 0
+  c1: fqw = 1460 (informational on the host, D10.3)
+  [PASS] (6) c1: ww = 0 (D3.3)
+  [PASS] (6) c1: mw = 0 (no CLXDAT read on this title)
+  [PASS] (6) c1: inline_drains = 0 (R-EXP-INLINE unreachable, D4.7)
+  [PASS] (6) c1: row_peak 256 <= 857, smp_peak 906 <= 3,428 (D4.7)
+  [FINDING] (6) c1: rcm = 678833 ns, above 100 us (a host measure)
+  c2: cores: stop 0; fqw 1491 ww 0 mw 0 (ticks fq 42690363 wrap 0 merge 0, longest wait 4067000); drains: reset 0 sink 2; stall none
+  c2: r0555: inline_drains 0 row_peak 256 smp_peak 906 merge_entries 0 wws 0
+  c2: rx_cores: stopped; replays 1872001, rcm 432208 ns (the worker's largest per-replay CPU time; the reading rule: above 100000 ns is a finding), delays 1836 (max 9999113 ns), clock-read failures 0
+  c2: fqw = 1491 (informational on the host, D10.3)
+  [PASS] (6) c2: ww = 0 (D3.3)
+  [PASS] (6) c2: mw = 0 (no CLXDAT read on this title)
+  [PASS] (6) c2: inline_drains = 0 (R-EXP-INLINE unreachable, D4.7)
+  [PASS] (6) c2: row_peak 256 <= 857, smp_peak 906 <= 3,428 (D4.7)
+  [FINDING] (6) c2: rcm = 432208 ns, above 100 us (a host measure)
+--- spooky (18500 fields)
+  manifest  serial 74492a3bcea8a442  cores 9c18be2bc5baaa9f 969900/969900 bytes
+  rows      serial 0bcc17adf35a82aa  cores 0bcc17adf35a82aa 46287008/46287008 bytes
+  audio     serial f48f7c058b081752  cores 109695223c059977 81890248/81891100 bytes
+  bar       serial c83b9f3f55430765  cores c6801b43613916b4 507936032/507941312 bytes
+  [PASS] (1) barriers: the cores run's 5772060 records hold the serial run's 5772000 as a byte-equal prefix (D10.1)
+  [PASS] (1) two cores runs (seeds 1 and 2) byte-equal on their common 5772001 records
+  [PASS] (2) both cores runs' 18500 F lines equal the serial run's line by line
+  [PASS] (2) the END line equal (END fields 18500 total 52cddd7c14b56f46)
+  [PASS] (2) the serial run's 0 E lines a prefix of the cores run's 0
+  [PASS] (2) rows: the serial run's a prefix of the cores run's (46287008 of 46287008 bytes)
+  [PASS] (2) audio: the serial run's a prefix of the cores run's (81890248 of 81891100 bytes)
+  [PASS] (4) oracle frames, the cores run against the Frozen Reference: SUMMARY fields 18500 exact 18500 admitted 0 failed 0 rows differing 0 admitted 0 rejected 0 VERDICT PASS 
+  [PASS] (4) oracle audio, the cores run against the Frozen Reference: SUMMARY fields 18500 exact 18500 admitted 0 failed_exact 0 failed_spectral 0 samples 20472562 differing 0 admitted 0 rejected 0 worst_band 0.00 dB (field 0, 0 Hz) VERDICT PASS 
+  c1: cores: stop 0; fqw 4574 ww 0 mw 0 (ticks fq 193283850 wrap 0 merge 0, longest wait 7947667); drains: reset 0 sink 2; stall none
+  c1: r0555: inline_drains 0 row_peak 256 smp_peak 930 merge_entries 0 wws 0
+  c1: rx_cores: stopped; replays 5772060, rcm 594917 ns (the worker's largest per-replay CPU time; the reading rule: above 100000 ns is a finding), delays 5534 (max 9999753 ns), clock-read failures 0
+  c1: fqw = 4574 (informational on the host, D10.3)
+  [PASS] (6) c1: ww = 0 (D3.3)
+  [PASS] (6) c1: mw = 0 (no CLXDAT read on this title)
+  [PASS] (6) c1: inline_drains = 0 (R-EXP-INLINE unreachable, D4.7)
+  [PASS] (6) c1: row_peak 256 <= 857, smp_peak 930 <= 3,428 (D4.7)
+  [FINDING] (6) c1: rcm = 594917 ns, above 100 us (a host measure)
+  c2: cores: stop 0; fqw 4670 ww 0 mw 0 (ticks fq 96525735 wrap 0 merge 0, longest wait 5460042); drains: reset 0 sink 2; stall none
+  c2: r0555: inline_drains 0 row_peak 256 smp_peak 940 merge_entries 0 wws 0
+  c2: rx_cores: stopped; replays 5772001, rcm 3861166 ns (the worker's largest per-replay CPU time; the reading rule: above 100000 ns is a finding), delays 5611 (max 9999113 ns), clock-read failures 0
+  c2: fqw = 4670 (informational on the host, D10.3)
+  [PASS] (6) c2: ww = 0 (D3.3)
+  [PASS] (6) c2: mw = 0 (no CLXDAT read on this title)
+  [PASS] (6) c2: inline_drains = 0 (R-EXP-INLINE unreachable, D4.7)
+  [PASS] (6) c2: row_peak 256 <= 857, smp_peak 940 <= 3,428 (D4.7)
+  [FINDING] (6) c2: rcm = 3861166 ns, above 100 us (a host measure)
+--- (c) Workbench 1.3, 120 fields, releases/R0522_Board_Hash/tests/host/t7b_script.txt
+  [PASS] (c) the F, S and END lines equal (120 F lines)
+  [PASS] (c) the serial run's 28 E lines a prefix of the cores run's 28
+  [PASS] (c) rows: the serial run's a prefix of the cores run's
+  [PASS] (c) audio: the serial run's a prefix of the cores run's
+  [PASS] (c) bar: the serial run's a prefix of the cores run's
+  (c) cores: cores: stop 0; fqw 32 ww 0 mw 0 (ticks fq 293332 wrap 0 merge 0, longest wait 17125); drains: reset 1 sink 2; stall none
+  (c) r0555: inline_drains 0 row_peak 231 smp_peak 905 merge_entries 0 wws 0
+--- (E) T-EXP-EV: the three titles, 400 fields, releases/R0522_Board_Hash/tests/host/t7b_script.txt
+  [PASS] (E) state_of_the_art: refexport_new's 28 E lines carry the Frozen Reference exporter's field and line at every event (ev_field = s->field)
+  [PASS] (E) state_of_the_art: the cores run's E lines have the serial run's as a prefix
+  [PASS] (E) state_of_the_art: and its F lines equal the serial run's
+  [PASS] (E) capricorn_one: refexport_new's 28 E lines carry the Frozen Reference exporter's field and line at every event (ev_field = s->field)
+  [PASS] (E) capricorn_one: the cores run's E lines have the serial run's as a prefix
+  [PASS] (E) capricorn_one: and its F lines equal the serial run's
+  [PASS] (E) workbench_13: refexport_new's 28 E lines carry the Frozen Reference exporter's field and line at every event (ev_field = s->field)
+  [PASS] (E) workbench_13: the cores run's E lines have the serial run's as a prefix
+  [PASS] (E) workbench_13: and its F lines equal the serial run's
+ORACLE R0555: epsilon = 0 (state_of_the_art capricorn_one workbench_13 spooky), every check holds, and an rcm FINDING - reported
+exit 5

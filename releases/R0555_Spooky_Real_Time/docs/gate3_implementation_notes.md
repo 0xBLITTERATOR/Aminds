@@ -49,5 +49,86 @@ the drain behind Denise is `AM_CORES` code, so the OFF drain's text is unchanged
 6. **A seventh cores library**, `aminds_machine_cores_switch_check` (`AM_CORES AM_CORES_SWITCH AM_CORES_CHECK`), for T-CLX's SWITCH+CHECK
    case (D11, M19); CS10 amended where it lives.
 
-__REST__
+## 3. Tests first
+
+The new tests were compiled against the UNCHANGED tree (`f8cd771b`'s libraries) and run before any `src/` change
+(`tests/host/tests_first_r0555.sh`; record `docs/gate3_evidence/tests_first.txt`):
+
+| test | against the unchanged tree |
+|---|---|
+| T-CLX | 1 FAIL - the deferred run (a test-authoring bug, below); the other schedules agree on v2.1 too (its merge at the boundary is schedule-independent), so T-CLX's power against v2.1 is the v2.1 comparison, not this run |
+| T-CLXSEQ | 1 FAIL - 241,767 merge-wait entries (v2.1: one a boundary) against the 300,000 asserted (v2.2: one a read) |
+| T-MARKS | DOES NOT COMPILE - the log has no `mk_r` |
+| T-HOLD | 1 FAIL - (b): no chained hold (v2.1's wrap and merge waits keep Denise within two lines) |
+| T-PFULL | PASS (12 checks) - a robustness test: v2.1's drain is also stream-exact |
+| test_counters | DOES NOT COMPILE - the log has no `mk_r` |
+
+## 4. Test-authoring bugs found and fixed (recorded, not silently corrected)
+
+1. **T-CLX's deferred run used a pool of 8 records** - the blit's long steps closed more than 8 lines, the pool filled and the run stopped
+   after 3 reads. Pool 1,024 (as R0541's T-FA).
+2. **The CLX ROM's read count took `a0` before the guest had loaded it** (a garbage pointer: "2147614720 reads"). The guest now stores its
+   pointer at `$000F0` after every read, and the harness reads that.
+3. **T-PFULL asserted the row peak at 1,024 on run F** - under load (ctest -j2) Denise lagged inside the step, the SAMPLE ring filled first
+   and the rows peaked at 987. The construct is a full ring, either one.
+4. **The v2.1 comparison's cascade rule** was "the read after a differing read": a crossed read whose OR happened to be equal (read 208)
+   still takes lines U+1..L-2 early, so the next read differs. The rule is now next(crossed or differing).
+5. **T-HOLD's identity runs took 2 s** while the runner's limit was 900 s, so a mutant that loops in the sink change's drain (M14, M18)
+   cost 15 minutes each; the limit is 120 s.
+
+## 5. Frozen tests and checks amended in place (each marked `[R0555 / ADR-0085 ...]` where it lives, with "Was: ...")
+
+D11's list: R0541 `test_cores_merge.c` (the guest reads CLXDAT; the policies at `den_serial - 2`), `test_cores_fa.c` (F lines by content,
+`ww = 0`), `test_cores_stall.c` (merge and lock on a CLXDAT-reading guest; wrap retired; (a)'s long wait is the final drain-sink),
+`test_cores_live.c` (run F's partition is R-EXP-INLINE's; run S's `mw > 0` dropped), `mutate_cores.sh` (9 and 23 retired, 17-18 re-targeted
+to the read; 5 and 6 re-targeted to the read's merge and killed by T-CLX; 11's anchor moved); R0542 `test_k_instrument.c` (` sw=`);
+`check_cores_structure.sh` CS6 (seven waits; `am_bus_den_wait`'s one caller the read; audio `drain-sink`), CS2 (`pub` stored at S -> P), CS10
+(the seventh library; R0555's tests); `check_cores_log_grammar.sh` (`wait=wrap` retired, ` sw=`); `check_denise_process_structure.sh` (14)
+(the merge in `am_bus.c`, its caller the read); `check_component_observation.sh` R14 (a), R16 (a), R17 (the cores views' second sink
+call sites, the new words' writers, the exporter's counters line); R0528 `test_present_unit.c` T-FULL (a) to run F (1,170 lines) and (b)
+to 1,200 lines, with `CMakeLists.txt`'s two descriptions; R0541's `oracle_cores.sh` is superseded for R0555's runs by
+`tests/host/oracle_r0555.sh` (D10's rules), its own text kept.
+
+Beyond D11's list, because a ratified rule changed what they assert:
+- **R0518 `test_denise_process.c`, R0520 `test_hal_boundary.c`**: their CLXDAT read is now the memory dispatch's pair (the bus's sync, then the
+  read effect); R0520's twin-run and reset cases read CLXDAT so that the accumulated mask exists (D2.5).
+- **R0522 `test_board_hash.c`**: the AMBAR2 pin of the T7(b) script moves to the v2.2 machine's (`f3708bed...`; the manifest unchanged);
+  R0526 `run_reentry.sh`: the bars= tokens against a new pin `ref/reentry_r0555.txt`, everything else still against HEAD's.
+- **R0541 `test_cores_reset.c`, `test_cores_sinks.c`, `test_cores_switch.c`, `cores_harness.h`** (a new helper `hx_fl_prefix`): the
+  delivery-point comparisons (ADR-0079 D2.6 (c)) become order comparisons (D1.3 (c), Amends row 22); the drivers read after a reset and
+  after a sink attach (D4.6 (b), (c), D6.2); T-SWITCH's stall is reached through a worker that replays only in full-queue waits.
+- **R0542 `test_den_worker_asm.c`, `test_den_worker_asm_w32.c`**: the F-line digest without the step, the last F line read after the final
+  detach; W32's forced-wait pair valid on `fqw > 0` (D10.4, Amends row 21, his Q3 a).
+- **`check_smp_barrier.sh`** B12 (`am_present.h`, `am_memory.c` held by CS7 with R0555's declared hunks; the observation check's pin moved);
+  **`r0542_frozen_view.py`** (a sixth layer: R0555's declared patch of the board CMakeLists); **`check_cores_default.sh`** CD1 (that layer)
+  and CD7 (`AMINDS_CORES_K_ALLP` exempt: it needs K, a deny term); **R0541 `off_preprocessed_identity.sh`** (R0555's five declared hunks).
+
+## 6. Findings for Francesco (reported, not decided)
+
+**G3-F1 - D4.9's partition claim does not hold at a sink change with a field end pending.** D4.9 says the field partition at every driver read
+is the serial schedule's except in R-EXP-INLINE's construct. D4.6 (c) says a sink change delivers every group, ignoring the hold. With Denise
+behind and a field end pending, a mid-run attach or detach delivers that field end and the lines after it in one call, so a driver that reads
+after the call sees one F line where the serial run has two reads (seen in R0541's T-RESET (e2), amended to compare the rows' chain). Not
+reachable by the shipped drivers (the board attaches its sinks before the cores start; the exporter detaches at its end, where D10.2 already
+counts the excess). D4.6 (c) is implemented as written. Options: (a) annotate D4.9 ("except at a mid-run sink change"); (b) make a sink
+change honour the hold for the incoming read (a design change).
+
+**G3-F2 - the inline drain's bound admits groups whose rows are still being pulled (D4.7, D4.4 (i')).** D4.7 computes the inline drain's
+bound "as in D4.4 (i')": max(`pulled`, the newest log row). `pulled` guarantees that every row of a serial <= `pulled` is in the log only
+once that `am_bus_deliver_rows` call has finished; an inline drain triggered by a row push runs INSIDE that call. Groups with close <=
+`pulled` whose later rows are still in Denise's ring are then delivered and their marks consumed; the rows pulled after them belong to no
+pending group, wait for the next group's delivery (late, outside their group) or, at a sink change or the run's end, are never delivered to
+the outgoing sink. Evidence: `tests/host/pfull64.sh` - T-PFULL built with the 64-row log (R0528's test-only override): with the held worker,
+run B's cores run delivers 3,057 rows and 9 field ends against the serial run's 3,120 and 10 (63 rows and a marker left in the log after the
+final detach); run F likewise (2,433 against 2,496). **Reach:** only where the row ring fills during a pull, i.e. R-EXP-INLINE's construct;
+`inline_drains = 0` on the four titles (section 8), so the acceptance set and *Spooky Town* are unaffected. A naive fix (the inline bound from
+the log's rows alone) was tried in scratch and breaks the audio-only case (no row bounds a group) - not committed. Options: (a) for an inline
+drain triggered by the row ring, bound = the newest log row (every row below the one being pushed is in the log), and max(`pulled`, newest)
+for the sample ring's (a D4.7 amendment); (b) leave it and widen R-EXP-INLINE's register row (per-sink streams not exact in the construct);
+(c) another mechanism. **Consequence for D11:** M13 (the inline drain stopping at an unreplayed close) is not killed: with 1,024 rows its
+branch is unreachable (Denise at most 255 records behind, so a full ring always holds a replayed close), and the 64-row build that reaches
+it fails unmutated by G3-F2.
+
+__TAIL__
+
 

@@ -1,0 +1,3 @@
+=== R0555 T-CLX against v2.1 (f8cd771b): END 10999 reads 196803 steps / END 10999 reads 196803 steps ===
+  reads 10999; crossed (the step crossed a line end before the read) 499; differing 576: 250 crossed, 326 the cascade's; unexplained 0
+  [PASS] every read equal but D2.4's predicted set (listed in differing_reads.txt)
