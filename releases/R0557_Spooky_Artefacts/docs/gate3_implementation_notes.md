@@ -110,3 +110,18 @@ The band is in the old machine too (the same x range, 538-617 on line 80, inside
 - New: `tests/host/test_sprite_ctrl_line.c`, `mutate_sprite_ctrl_line.sh`, `check_reference_correction_r0557.sh`, `oracle_r0557.sh`, `declared/src__machine__am_chipset.c.patch`, `q2a/` (the run scripts, `ppmtool.py`, `instrument/*.diff`); `reference/corrections/R0557_sprite_control_line.patch`; `docs/gate3_evidence/*` (text only: no ROM, ADF or firmware byte, no ADF-derived pixel; the picture crops are outside the repository).
 - Amended where they live: `tests/machine/test_sprite_dma.c`, `tests/machine/test_blitter.c`, `releases/R0496_Blitter_Nasty_Unit/tests/host/test_blitter_nasty_unit.c`, four guards, CS7's script, `tests/check_smp_barrier.sh`, R0540's identity output.
 - **Not done here, by the authority boundary:** no tag, no merge, no board image, nothing in `/home/francesco/aminds-target-images/`, no run sheet, no register edit. Bare-Metal Target Validation is Francesco's.
+
+## Verify on a clean clone of the head after the stages re-anchoring (coordinator, 2026-11-10)
+
+The clone is of `284d2b0f`, made with `git clone --no-hardlinks` and detached. Its status was clean. TMPDIR was outside the clone.
+
+| | |
+|---|---|
+| Result | **VERIFY_EXIT=0** |
+| `[PASS]` lines | 33,354 |
+| Lines beginning `[FAIL]` | 0 |
+| Log sha256 (not committed) | begins `a10a6d08ff1cbfbd` |
+
+This covers `bcfeadc7` and `9367127b`, the goldens and the stages, together.
+
+The golden question for *State of the Art* (the lag traced in `q2a_lag_trace.txt`) is put to Francesco as "R0557 SOTA: a/b". Until he answers, `bcfeadc7` and `9367127b` stand as proposed.
