@@ -1,0 +1,37 @@
+=== R0555 build_r0555_images.sh from 3ceb4efd245a (a clean clone outside every work tree); build directories in <out> ===
+  [PASS] F build-r0555-f-spooky: configure 'R0546 flip: ON, cut: ON, cal: OFF R0542 cores: ON'; name r0555-bench-f; disk=spooky_town_fixed.adf
+  [PASS] F build-r0555-f-spooky: tools/check_rpi4_boot_image.sh (41 PASS)
+  [PASS] F build-r0555-f-sota: configure 'R0546 flip: ON, cut: ON, cal: OFF R0542 cores: ON'; name r0555-bench-f; disk=State of the Art (Spaceballs).adf
+  [PASS] F build-r0555-f-sota: tools/check_rpi4_boot_image.sh (41 PASS)
+  [PASS] F build-r0555-f-capricorn: configure 'R0546 flip: ON, cut: ON, cal: OFF R0542 cores: ON'; name r0555-bench-f; disk=Capricorn One (Cydonia).adf
+  [PASS] F build-r0555-f-capricorn: tools/check_rpi4_boot_image.sh (41 PASS)
+  [PASS] F build-r0555-f-wb13: configure 'R0546 flip: ON, cut: ON, cal: OFF R0542 cores: ON'; name r0555-bench-f; disk=Wb13_1.adf
+  [PASS] F build-r0555-f-wb13: tools/check_rpi4_boot_image.sh (41 PASS)
+  [PASS] H build-r0555-h-capricorn: configure 'R0546 flip: OFF'; name r0555-bench-h; disk=Capricorn One (Cydonia).adf; board-hash=on id=3ceb4efd245a
+  [PASS] H build-r0555-h-capricorn: tools/check_rpi4_boot_image.sh (41 PASS)
+  [PASS] H build-r0555-h-wb13: configure 'R0546 flip: OFF'; name r0555-bench-h; disk=Wb13_1.adf; board-hash=on id=3ceb4efd245a
+  [PASS] H build-r0555-h-wb13: tools/check_rpi4_boot_image.sh (41 PASS)
+  [PASS] K build-r0555-kallp-spooky: configure 'R0542 cores: ON, K: ON R0546 flip: OFF'; name r0555-bench-kallp; disk=spooky_town_fixed.adf
+  [PASS] K build-r0555-kallp-spooky: tools/check_rpi4_boot_image.sh (41 PASS)
+  [PASS] build-r0555-cmp: refexport_new --version is 3ceb4efd245a..., the images' identity
+# R0555 board images from 3ceb4efd245a95197e8c3b42955c20dae11691f6 (build_r0555_images.sh): arm dir name "disk" kernel8-bytes kernel8-sha256 elf-bytes elf-sha256
+F build-r0555-f-spooky r0555-bench-f "spooky_town_fixed.adf" 939764 168ea5960881706e2361d090e066ec4b9c5219be5b35649d03996edd54752fba 1083160 c8fe27b57c3727ccd42acd3b7cf5fabb61f5d2565e8c5abbee90bfc73998c12e
+F build-r0555-f-sota r0555-bench-f "State of the Art (Spaceballs).adf" 939788 326142922f763c09ad3a847ed1f7d410d0542c79a78a6897c6cb8df2e5abaa87 1083184 55e55bce332dffeb0c3121bc6159961dcaa640a90d5535a581422d5503504174
+F build-r0555-f-capricorn r0555-bench-f "Capricorn One (Cydonia).adf" 939772 600acec709eb19e3665364e82b5e77f75cde234ea10701b52aedc1597a0cd94c 1083168 2f1048dfd9f25155d95e64026ceabea55f3b4362df54677543f206d91864c89c
+F build-r0555-f-wb13 r0555-bench-f "Wb13_1.adf" 939740 a5d49356c5779a5621a39f46795c8c2a3c04816c836bb0c6dbd800d58fb84bd7 1083136 8b9c1fb35415012d46ee44c463f1fe60d3bcab3686a8292798a8c5ba91849afb
+H build-r0555-h-capricorn r0555-bench-h "Capricorn One (Cydonia).adf" 950560 6e74e7453f48b7b7145407ebd7850a931d53009b6d9976defb89078ae89e551e 1094344 58e8869aba3b12b419849eb2825fe43e05aac81b2412ffefdbd080d2fbb24c42
+H build-r0555-h-wb13 r0555-bench-h "Wb13_1.adf" 950528 c3abe8c649514586baa438a286a535628384b71816c231d9487cd9e68d34d193 1094312 4cb6e4f3b1cf9855ad708f3349b2ac084d28715720cc7ad1904336d80d1a6dd0
+K build-r0555-kallp-spooky r0555-bench-kallp "spooky_town_fixed.adf" 945204 bf2e0d1531b65bfeeb3a4109e7ed400dcb004310254c936f6904c0aabf4c7341 1088112 b9899b74225c8f6419e6daf93c0642e1f8a2ec5b76ea1c63488cc96dc51ed07d
+R0555 IMAGES: ALL CHECKS PASS
+
+# r0555_images.txt (the out directory's)
+# R0555 board images from 3ceb4efd245a95197e8c3b42955c20dae11691f6 (build_r0555_images.sh): arm dir name "disk" kernel8-bytes kernel8-sha256 elf-bytes elf-sha256
+F build-r0555-f-spooky r0555-bench-f "spooky_town_fixed.adf" 939764 168ea5960881706e2361d090e066ec4b9c5219be5b35649d03996edd54752fba 1083160 c8fe27b57c3727ccd42acd3b7cf5fabb61f5d2565e8c5abbee90bfc73998c12e
+F build-r0555-f-sota r0555-bench-f "State of the Art (Spaceballs).adf" 939788 326142922f763c09ad3a847ed1f7d410d0542c79a78a6897c6cb8df2e5abaa87 1083184 55e55bce332dffeb0c3121bc6159961dcaa640a90d5535a581422d5503504174
+F build-r0555-f-capricorn r0555-bench-f "Capricorn One (Cydonia).adf" 939772 600acec709eb19e3665364e82b5e77f75cde234ea10701b52aedc1597a0cd94c 1083168 2f1048dfd9f25155d95e64026ceabea55f3b4362df54677543f206d91864c89c
+F build-r0555-f-wb13 r0555-bench-f "Wb13_1.adf" 939740 a5d49356c5779a5621a39f46795c8c2a3c04816c836bb0c6dbd800d58fb84bd7 1083136 8b9c1fb35415012d46ee44c463f1fe60d3bcab3686a8292798a8c5ba91849afb
+H build-r0555-h-capricorn r0555-bench-h "Capricorn One (Cydonia).adf" 950560 6e74e7453f48b7b7145407ebd7850a931d53009b6d9976defb89078ae89e551e 1094344 58e8869aba3b12b419849eb2825fe43e05aac81b2412ffefdbd080d2fbb24c42
+H build-r0555-h-wb13 r0555-bench-h "Wb13_1.adf" 950528 c3abe8c649514586baa438a286a535628384b71816c231d9487cd9e68d34d193 1094312 4cb6e4f3b1cf9855ad708f3349b2ac084d28715720cc7ad1904336d80d1a6dd0
+K build-r0555-kallp-spooky r0555-bench-kallp "spooky_town_fixed.adf" 945204 bf2e0d1531b65bfeeb3a4109e7ed400dcb004310254c936f6904c0aabf4c7341 1088112 b9899b74225c8f6419e6daf93c0642e1f8a2ec5b76ea1c63488cc96dc51ed07d
+
+# .bss (check_rpi4_boot_image.sh, F Spooky Town): 10066184 bytes, bound [5060736, 11963312)

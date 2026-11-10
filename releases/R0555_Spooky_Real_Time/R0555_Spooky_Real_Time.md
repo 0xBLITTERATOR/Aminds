@@ -1,9 +1,10 @@
 # R0555 — Spooky Town in real time, always
 
 **Status: ADR-0085 Amendment A1 RATIFIED by Francesco 2026-11-10: *"R0555 A1: ratifico"*** (`docs/adr_0085_a1.md`: D4.9's sink-change
-exception; `pulled` stored when the pull completes - G3-F1 and G3-F2 decided, his "D1 a; D2 a"); A1 implemented on `r0555-gate3`; its
-runs (the mutants, the Oracle, the counters, the clean-clone verify) and the Gate 4 board images to follow in
-`docs/gate3_implementation_notes.md` section 13.
+exception; `pulled` stored when the pull completes - G3-F1 and G3-F2 decided, his "D1 a; D2 a"); A1 implemented on `r0555-gate3`
+(`c0af293d`) and re-verified (`docs/gate3_implementation_notes.md` section 13: the mutants 22 of 22, the Oracle at epsilon = 0 on the four
+titles, the counters within bounds, verify on a clean clone of `3ceb4efd` EXIT 0); the Gate 4 board images built from `3ceb4efd`
+(`docs/gate3_evidence/a1_board_images_3ceb4efd.txt`). **Gate 4 next: the board sitting is Francesco's alone.**
 
 **Earlier status: Gate 3 DONE on the host (2026-11-10, Opus, branch `r0555-gate3`; `docs/gate3_implementation_notes.md`, `docs/gate3_evidence/`):**
 the specification `specs/denise_behind_by_the_queue.md`, the tests (tests first), ADR-0085 D1-D12 implemented, the frozen tests a ratified

@@ -286,3 +286,17 @@ them; every equality line is the same.
 cores peaks (rows <= 194, samples <= 774, marks <= 140) are within D4.7's and D4.8's bounds (857, 3,428, 1,031). They differ from the
 pre-A1 run's (`counters.txt`, rows <= 236) because the host's interleaving differs run to run; the serial lines are identical.
 
+**Verify on a clean clone** (`gate3_evidence/a1_verify_clean_clone.txt`): `git clone --no-hardlinks` of `r0555-gate3`, detached at
+`3ceb4efd` (the commit above, with the A1 code at `c0af293d`), TMPDIR outside the clone: **VERIFY EXIT 0**, 334 steps (333 before A1,
+plus T-PFULL64), 33,212 `[PASS]` lines, no line beginning `[FAIL]`, 10:06 to 11:06. T-PFULL64 in it: 27 checks, 0 failures. R0541's
+`mutate_cores.sh` 26/26 killed and R0528's runners, inside verify, as before.
+
+**The Gate 4 board images** (`gate3_evidence/a1_board_images_3ceb4efd.txt`): `build_r0555_images.sh 3ceb4efd <out>` into
+`/home/francesco/aminds-build/r0555-g4-images/` (a scratch directory; nothing placed in the delivery directory, nothing sat): F x4 (the
+shipped configuration on *Spooky Town*, *State of the Art*, *Capricorn One*, *Workbench 1.3*), H x2 (the board-hash image with the cores,
+the board Oracle, on *Capricorn One* and *Workbench 1.3*, R0556's recipe, its id `3ceb4efd245a`), K-ALLP (*Spooky Town*); every image's
+configure line and banner tokens checked and `tools/check_rpi4_boot_image.sh` 41 PASS on each (.bss 10,066,184 bytes on F, bound
+11,963,312); `build-r0555-cmp` (`refexport_new`, `oracle`) from the same clone, `refexport_new --version` naming `3ceb4efd245a`. The set
+carries R0556-BOARD's rows 2-6 (F on the three acceptance titles; H on *Capricorn One* and *Workbench 1.3*). **R0555 IMAGES: ALL CHECKS
+PASS.** The sitting is Francesco's alone.
+
