@@ -263,9 +263,13 @@ int main(int argc, char **argv)
             HX_CHECK(same(&h32, &s256), "(3') the hold at depth 32 equals the serial run at depth 256");
             h256 = helper(1, fields);
             show("H256 (cores, the hold, depth 256: the helper)", &h256);
-            HX_CHECK(same(&h256, &s256) && h256.fqw == 0u,
-                     "(6) THE NECESSITY: at depth 256 the hold cannot fill the queue on this title - fqw %llu (want 0), every F line equal", (unsigned long long)h256.fqw);
-            HX_CHECK(h256.ok && h256.holds > 0u && h256.by0 == 0u, "(6') at depth 256 the hold ran (%llu holds) and none ended at a full queue (%llu)",
+            /* [R0555 / ADR-0085 D3, D4 (RATIFIED by Francesco 2026-11-09, "R0555: Q1 a, ..."): with the merge's per-line wait and the field-end wait
+             * gone, Denise may lag up to the queue's depth, so the hold now fills the queue at depth 256 as well - the necessity (6) asserted
+             * (ADR-0081 A1 D18's reason for the depth of 32) rested on v2.1's two waits. Amended where it lives to the v2.2 fact; whether the W
+             * image still needs its depth of 32 is not decided here (the implementation notes). Was: fqw == 0 and no hold ended at a full queue.] */
+            HX_CHECK(same(&h256, &s256) && h256.fqw > 0u,
+                     "(6) under ADR-0085 the hold fills the queue at depth 256 too - fqw %llu (v2.1: 0), every F line equal", (unsigned long long)h256.fqw);
+            HX_CHECK(h256.ok && h256.holds > 0u && h256.by0 > 0u, "(6') at depth 256 the hold ran (%llu holds) and %llu ended at a full queue (v2.1: none)",
                      (unsigned long long)h256.holds, (unsigned long long)h256.by0);
         }
     }

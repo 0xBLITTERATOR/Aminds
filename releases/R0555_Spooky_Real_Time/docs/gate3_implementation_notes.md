@@ -98,10 +98,21 @@ Beyond D11's list, because a ratified rule changed what they assert:
   delivery-point comparisons (ADR-0079 D2.6 (c)) become order comparisons (D1.3 (c), Amends row 22); the drivers read after a reset and
   after a sink attach (D4.6 (b), (c), D6.2); T-SWITCH's stall is reached through a worker that replays only in full-queue waits.
 - **R0542 `test_den_worker_asm.c`, `test_den_worker_asm_w32.c`**: the F-line digest without the step, the last F line read after the final
-  detach; W32's forced-wait pair valid on `fqw > 0` (D10.4, Amends row 21, his Q3 a).
+  detach; W32's forced-wait pair valid on `fqw > 0` (D10.4, Amends row 21, his Q3 a). W32's (6) "THE NECESSITY: at depth 256 the hold
+  cannot fill the queue" is no longer true: with v2.1's two waits gone the hold fills the queue at depth 256 as well (fqw 344,161 in the
+  first run); amended to the v2.2 fact. **An observation for Gate 4, not decided here:** ADR-0081 A1 D18's reason for the W image's depth
+  of 32 rested on v2.1's waits; under ADR-0085 a forced-wait image at depth 256 would also exercise `fq`.
 - **`check_smp_barrier.sh`** B12 (`am_present.h`, `am_memory.c` held by CS7 with R0555's declared hunks; the observation check's pin moved);
   **`r0542_frozen_view.py`** (a sixth layer: R0555's declared patch of the board CMakeLists); **`check_cores_default.sh`** CD1 (that layer)
   and CD7 (`AMINDS_CORES_K_ALLP` exempt: it needs K, a deny term); **R0541 `off_preprocessed_identity.sh`** (R0555's five declared hunks).
+- **The other mutant runners in verify**, re-run: R0542 `mutate_bf.sh` - Q1 ("the flag tested once per line") was a DECLARED EQUIVALENT
+  because the wrapping step waited for its records (ADR-0080 D7.4); with that wait gone it is a real mutant and `test_bf_e2e` kills it, so
+  it moves to the kills (the runner had failed on "a declared equivalent was killed"; `test_bf_e2e.c`'s comment annotated). R0542
+  `mutate_fw_hold.sh` - H2 ("the hold's time bound removed") was killed by core 0's per-line merge wait expiring under Delta_h; under
+  ADR-0085 the merge waits only at a CLXDAT read, which the runner's State of the Art input never executes, so H2 is not observable there:
+  DECLARED and counted apart (the quiet exit still matters for a W image on a title that reads CLXDAT, D9.3 - untested by any input in
+  scope; recorded). R0543 `mutate_default_flip.sh` - its scratch copy now takes R0555's declared directory (CD1's new layer). The others
+  (R0542 7c, K instrument; R0543 7d; R0546's three; R0550's) pass unedited.
 
 ## 6. Findings for Francesco (reported, not decided)
 

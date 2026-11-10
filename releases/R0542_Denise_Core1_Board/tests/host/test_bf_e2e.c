@@ -23,6 +23,8 @@
  *
  * MUTANTS (a run that must FAIL; R0542's tests/host/mutate_bf.sh runs them, and the two that edit board_hash.c - the ordinal off by one,
  * the vpos rule dropped - on a scratch copy of the routine):
+ *   [R0555 / ADR-0085 D3 (RATIFIED 2026-11-09): flag-per-line is no longer equivalent - without the wrap wait on_frame can arrive in a step
+ *    that closes no line; mutate_bf.sh counts it among the kills. The text below is kept.]
  *   --mutant=flag-per-line   the flag tested only at a line boundary instead of after every step - EQUIVALENT, declared: with the
  *                            presentation log a field's on_frame is delivered right after its last row, in the step that closes that row's
  *                            line (on the cores schedule the wrapping step waits for its records first, ADR-0080 D7.4), so the per-line
