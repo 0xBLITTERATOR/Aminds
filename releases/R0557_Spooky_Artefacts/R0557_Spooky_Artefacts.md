@@ -1,6 +1,6 @@
 # R0557 — Spooky Town's two artefacts (the credits' background and the skull columns)
 
-**Status: Gate 1 drafted 2026-11-10 (ADR-0028 Amendment A1 and the test's specification; Gate 2 blind next, run by the coordinator).** *(Before: Gate 0.)* Research record: `docs/research/r0557_spooky_artefacts/gate0_findings.md`. No `src/` or `reference/` change has been made.
+**Status: Gate 1 revision 2 (2026-11-10): the blind Gate 2, attempt 1, gave PASS WITH CHANGES (`docs/gate2_blind_review_1.md`); every finding is answered in `docs/gate2_response_1.md`; a second blind pass is next, run by the coordinator.** *(Before: Gate 0.)* Research record: `docs/research/r0557_spooky_artefacts/gate0_findings.md`. No `src/` or `reference/` change has been made.
 
 **Milestone.** *SIMD Paths* (`SIMD_PATHS_MILESTONE_STATE.md`). It runs beside R0555 (the cores schedule). Rows: R-SPOOKY-CREDITS and R-SPOOKY-COLUMNS.
 
@@ -33,6 +33,7 @@ Both are one fidelity difference, shared by the Frozen Reference: both backgroun
 
 ## What Gate 3 owes for Q2 a (named, binding)
 
+0. **Candidate causes (widened by Gate 2 C6):** the 68000's grants in line 1's sprite slots; the blitter's odd-slot rule; a header read at line 25 from a pointer rewritten after line 1; a sprite with VSTART in 2-24; the armed flag on lines 1-24. *Capricorn One* identical does not discriminate between them.
 1. **Run down why *Workbench 1.3* moves from field 530** (17 F lines in the scratch run) **and *State of the Art* from field 238** (a 32 × 139-pixel strip in one field, then a one-sample audio shift from field 244, 11,032 F lines in all): which sprite, slot and instruction sequence each starts at.
 2. **Check that the moved frames and the moved sound are the right ones** (what the manual and the program intend), not merely different.
 3. **If they are not, return to Francesco** before any golden is touched.
@@ -42,7 +43,7 @@ Both are one fidelity difference, shared by the Frozen Reference: both backgroun
 
 - `docs/adr_0028_a1.md`: ADR-0028 Amendment A1 (the first amendment of that file), CC-21 re-decided to line 25 on PAL; hypothesis-grade evidence and the carried-over trigger; the design points decided (DMACON corner, a channel active across the wrap, interlace, NTSC out of scope with a note and no refusal); the base-plus-patch shape and the tests amended where they live.
 - `specs/test_sprite_control_line.md`: the new test (stale pointers at line 1, the Copper's SPRxPT write at line 24, the header read at line 25), failing on the unchanged tree.
-- `docs/domande_ratifica.md`: the ratification questions in Italian (S1 the rule's text, S2 the DMACON corner, S3 NTSC's behaviour).
+- `docs/domande_ratifica.md`: the ratification questions in Italian (S1 the rule's text with the §2.3.1 reading and the corrected evidence label, S2 the DMACON corner, S3 NTSC's behaviour; revision 2 tells him what the review found).
 
 **Ordering.** R0555 (branch `r0555-gate3`) freezes and merges to `main` before R0557. R0557's Gate 3 rebases onto `main` after that freeze. Gate 1 touches no code.
 
@@ -54,4 +55,4 @@ Both are one fidelity difference, shared by the Frozen Reference: both backgroun
 | 1 | DRAFTED 2026-11-10 (ADR-0028 A1, the test spec, the ratification questions); his S1-S3 pending |
 | 2 | blind review, on the A1 draft (the coordinator) |
 | 3 | after R0555 freezes: rebase on `main`; the test first; machine, Reference patch, mutants; the Q2 a duties; goldens |
-| 4 | host acceptance set; the board sitting is Francesco's alone |
+| 4 | host acceptance set and a host Oracle on *Spooky Town*; the board, his alone: the H-image Oracle on all three titles, his eye on *Workbench 1.3* and *State of the Art* at the moved fields and on *Spooky Town*'s two scenes, his ear on *State of the Art*'s sound from field 244 |
