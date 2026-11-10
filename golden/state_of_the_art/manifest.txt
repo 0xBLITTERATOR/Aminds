@@ -12808,11 +12808,11 @@ F 12798 a0af6c9ababe6143 00ca81e70177f493 1107 312 1
 F 12799 a0af6c9ababe6143 00ca81e70177f493 1107 312 1
 S loader_text_screens 1530 50f7a253a03cbc83
 S spaceballs_dragon 1806 8a6a2e7f1f8f4c7f
-S dragon_faded_black 2172 8da697b7b2969deb
-S first_dancer_scene 2338 cf1119f544cacf0f
-S pastel_scenes 3449 4ff38d67e3ad98e2
-S part_04C000 7598 8da697b7b2969deb
-S part_04F000 9464 1049f52a4a86eb2b
-S final_part_040000 10854 c9c50c119f682f2d
-S end_page 12564 f44e2ad23f9ae556
+S dragon_faded_black 2173 8da697b7b2969deb
+S first_dancer_scene 2339 a5c78df291fecc3f
+S pastel_scenes 3450 7db682736d0fc35f
+S part_04C000 7601 48e0f349c10433e3
+S part_04F000 9467 56413f5b96cf3e5b
+S final_part_040000 10857 08c16234e92d694f
+S end_page 12567 1049f52a4a86eb2b
 END fields 12800 total a0440995fdf06bda

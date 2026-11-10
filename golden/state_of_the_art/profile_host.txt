@@ -1,16 +1,16 @@
 # aminds refexport host profile v1 - host microseconds per field (a PAL field is 20,000 us of Amiga time)
-title state_of_the_art
+title State of the Art (Spaceballs), Skid Row ADF
 machine be2fe931
 fields 12800
 columns P stage first_field fields mean_us max_us ratio_percent
-P (before-first-anchor) 0 1530 4497 7464 22.5
-P loader_text_screens 1530 276 4210 4632 21.0
-P spaceballs_dragon 1806 366 4032 4682 20.2
-P dragon_faded_black 2172 166 4142 4963 20.7
-P first_dancer_scene 2338 1111 4878 7335 24.4
-P pastel_scenes 3449 4149 5049 7075 25.2
-P part_04C000 7598 1866 5014 7894 25.1
-P part_04F000 9464 1390 4919 5667 24.6
-P final_part_040000 10854 1710 4575 6330 22.9
-P end_page 12564 236 4050 6191 20.3
-TOTAL fields 12800 host_s 61.55 amiga_s 256.00 ratio_percent 24.0
+P (before-first-anchor) 0 1530 4493 7370 22.5
+P loader_text_screens 1530 276 4208 4713 21.0
+P spaceballs_dragon 1806 367 4033 4361 20.2
+P dragon_faded_black 2173 166 4177 5224 20.9
+P first_dancer_scene 2339 1111 4866 7409 24.3
+P pastel_scenes 3450 4151 5043 6921 25.2
+P part_04C000 7601 1866 5015 7893 25.1
+P part_04F000 9467 1390 4908 6087 24.5
+P final_part_040000 10857 1710 4567 6358 22.8
+P end_page 12567 233 4047 4538 20.2
+TOTAL fields 12800 host_s 61.48 amiga_s 256.00 ratio_percent 24.0
