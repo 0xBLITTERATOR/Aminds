@@ -1,0 +1,13 @@
+  [PASS] M0 (no edit): passes in both trees
+  [PASS] M1 (the constant 24): KILLED in both trees by T1 T5c (measured, machine: T1 T12 T13 T2 T3 T5a T5b T5c T6a T6b T6c T8 T9; reference: T1 T12 T13 T2 T3 T5a T5b T5c T6a T6b T6c T8 T9)
+  [PASS] M2 (the constant 26 (the same mutant as vpos <= 25)): KILLED in both trees by T2 T6c (measured, machine: T2 T6a T6b T6c T8 T9; reference: T2 T6a T6b T6c T8 T9)
+  [PASS] M3 (vpos == 24u: the return fires on line 24 only): KILLED in both trees by T1 T5c (measured, machine: T1 T11 T12 T13 T2 T3 T4 T5a T5b T5c T6a T6b T6c T8 T9; reference: T1 T11 T12 T13 T2 T3 T4 T5a T5b T5c T6a T6b T6c T8 T9)
+  [PASS] M4 (the standard test inverted): KILLED in both trees by T1 T11 (measured, machine: T1 T11 T12 T13 T2 T3 T4 T6a T6b T6c T8 T9; reference: T1 T11 T12 T13 T2 T3 T4 T6a T6b T6c T8 T9)
+  [PASS] M5 (the standard test removed: NTSC takes PAL's line): KILLED in both trees by T11 (measured, machine: T11; reference: T11)
+  [PASS] M6 (the return before the vpos 0 -> 1 reset block): KILLED in both trees by T1 T8 (measured, machine: T1 T10 T11 T2 T3 T4 T8 T9; reference: T1 T10 T11 T2 T3 T4 T8 T9)
+  [PASS] M7 (the return after dma_slot_taken = 1u): KILLED in both trees by T5c (measured, machine: T5a T5b T5c; reference: T5a T5b T5c)
+  [PASS] M8 (the 0 -> 1 reset moved behind the DMACON gate): KILLED in both trees by T10 (measured, machine: T10; reference: T10)
+  [PASS] E1 (the return before the slot-owner test): EQUIVALENT - passes in both trees, as predicted
+  [PASS] E2 (the return before the DMACON gate (after the reset)): EQUIVALENT - passes in both trees, as predicted
+  [PASS] E3 (can_fetch's line-0 term removed (dead since the early return; S3 b)): EQUIVALENT - passes in both trees, as predicted
+R0557 MUTANTS: PASS
