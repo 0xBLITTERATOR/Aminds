@@ -200,7 +200,17 @@ since):
 
 ## 10. Verify on a clean clone
 
-__VERIFY__
+`git clone --no-hardlinks` of `r0555-gate3`, detached at **`2a8944d6`**, TMPDIR outside the clone; `cmake -B build-verify -S .
+-DCMAKE_BUILD_TYPE=Release && cmake --build build-verify -j3 --target verify`: **exit 0** (03:03-04:02, 333 steps, 33,185 `[PASS]`
+lines, no line beginning `[FAIL]`; `docs/gate3_evidence/verify_clean_clone.txt`, the log's sha256 recorded). R0555's steps (T-CLX, the v2.1
+comparison, T-CLXSEQ, T-MARKS, T-HOLD, T-PFULL, T-PUB and the pins, the K rule's selftest) and the amended frozen runners (R0541's
+26/26, R0542's fw_hold 9/9 and bf 9/9, R0543's, R0546's, R0550's) are in it.
+
+Three earlier clean-clone attempts failed and are recorded: (1) at `f9d7e8a2` a shell quoting error in a new verify echo (a lone apostrophe
+in "D2.4's"); (2) at `d4113901` likewise for parentheses in two amended echo texts (the recipe is unquoted; every recipe line is now checked
+with `sh -n`), and `test_clx_dump` missing from verify's DEPENDS (fixed in `d4113901`); (3) at `983c0025` at R0542 A1's W32 (its depth-256
+"necessity", section 5) - the local run of the remaining steps then found mutate_bf's Q1, mutate_fw_hold's H2 and mutate_default_flip's
+copy list (section 5), all fixed in `2a8944d6`.
 
 ## 11. Open for Gate 4
 
