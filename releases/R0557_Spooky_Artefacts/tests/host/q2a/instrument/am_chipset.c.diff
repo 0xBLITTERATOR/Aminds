@@ -1,0 +1,102 @@
+--- reference/src/machine/am_chipset.c	2026-11-10 15:19:24.212811327 +0100
++++ reference/src/machine/am_chipset.c	2026-11-10 15:46:09.394635679 +0100
+@@ -1,3 +1,7 @@
++#include <stdlib.h>
++#include <stdio.h>
++static long r57_lo = -2, r57_hi = -2;
++int r57_var = 0, r57_emul = 0, r57_real = 0, r57_t2 = 0;
+ #include "aminds/am_chipset.h"
+ /* R0406: the tick now READS the clock, so this TU needs the type the
+  * header only forward-declares. The HEADER still does not include
+@@ -5050,6 +5054,15 @@
+         }
+     }
+ 
++    static int t5 = -1; if (t5 < 0) { t5 = getenv("R0557_T5") != NULL; }
++    if (t5) {
++        static long cur = -1; static int g25 = -1, logged = 0, any = 0;
++        int g = ((chipset->dmacon & (AM_CHIPSET_DMACON_DMAEN | AM_CHIPSET_DMACON_SPREN)) == (AM_CHIPSET_DMACON_DMAEN | AM_CHIPSET_DMACON_SPREN));
++        if ((long)timing->frame != cur) { cur = (long)timing->frame; g25 = -1; logged = 0; }
++        if (timing->vpos == 25u && timing->hpos == 0x15u) { g25 = g; if (!g) fprintf(stderr, "G25OFF f%lu\n", (unsigned long)cur); }
++        else if (g && timing->vpos > 25u && g25 == 0 && !logged) { logged = 1; fprintf(stderr, "LATEON f%lu v%u h%02x\n", (unsigned long)cur, timing->vpos, timing->hpos); }
++        (void)any;
++    }
+     /* The gate, evaluated at each slot: shut = the channel is FROZEN,
+      * not merely fetchless (C-17, node00BE). */
+     if ((chipset->dmacon & (AM_CHIPSET_DMACON_DMAEN | AM_CHIPSET_DMACON_SPREN))
+@@ -5063,9 +5076,21 @@
+ 
+     /* CC-21 rev 2 clause (2) (R0557, ADR-0028 A1 D-A1.2 (2), S3 b): nothing happens on the lines before the field's control line
+      * - no fetch, no pointer advance, no state change, no slot taken. The reset above stays at the vpos 0 -> 1 boundary. */
+-    if (timing->vpos < ((timing->standard == AM_TIMING_STANDARD_PAL) ? AM_CHIPSET_SPR_CTRL_LINE_PAL
+-                                                                       : AM_CHIPSET_SPR_CTRL_LINE_NTSC)) {
+-        return;
++    int noclaim = 0;
++    {
++        static int var = -1;
++        if (var < 0) { const char *e = getenv("R0557_VAR"); var = e ? atoi(e) : 0; r57_var = var; }
++        if (r57_lo == -2) { r57_t2 = getenv("R0557_T2") != NULL; }
++        if (r57_lo == -2) { const char *e = getenv("R0557_TRACE"); r57_lo = e ? atol(e) : -1; const char *e2 = getenv("R0557_TRACE_HI"); r57_hi = e2 ? atol(e2) : r57_lo; }
++        if (var != 5 && timing->vpos < ((timing->standard == AM_TIMING_STANDARD_PAL) ? AM_CHIPSET_SPR_CTRL_LINE_PAL
++                                                                           : AM_CHIPSET_SPR_CTRL_LINE_NTSC)) {
++            if ((var == 1 || var == 3 || var == 4) && timing->vpos == 1u && chipset->bpl_claimed == 0u && storage != NULL) { chipset->dma_slot_taken = 1u; r57_emul = 1; }
++            return;
++        }
++        if ((var == 1 || var == 2 || var == 3 || var == 4) && timing->vpos == AM_CHIPSET_SPR_CTRL_LINE_PAL && chipset->spr_state[channel] == (uint8_t)AM_CHIPSET_SPR_FETCH_CONTROL) {
++            /* fetch the pair but do not claim: handled below */
++            noclaim = 1;
++        }
+     }
+ 
+     /*
+@@ -5115,7 +5140,8 @@
+      * spent - the bitplane engine's own `bpl_claimed` is what closes it,
+      * through the blitter's third open-slot test.
+      */
+-    if (can_fetch) {
++    if (can_fetch && noclaim) { r57_real = 1; }
++    if (can_fetch && !noclaim) {
+         chipset->dma_slot_taken = 1u;
+     }
+ 
+@@ -5146,6 +5172,7 @@
+         uint16_t word = 0u;
+ 
+         (void)am_memory_storage_read16(storage, chipset->spr_pt[channel], &word);
++        if (r57_lo >= 0 && (long)timing->frame >= r57_lo && (long)timing->frame <= r57_hi) { fprintf(stderr, "CTRL f%lu v%u h%02x ch%u %c pt=%05x word=%04x state=%u\n", (unsigned long)timing->frame, timing->vpos, timing->hpos, channel, slot_b ? 'B' : 'A', (unsigned)chipset->spr_pt[channel], word, state); }
+         spr_deliver(chipset, channel, slot_b ? 1u : 0u, word);
+         chipset->spr_pt[channel] =
+             (uint32_t)(chipset->spr_pt[channel] + 2u) & AM_CHIPSET_BPL_PT_MASK;
+@@ -7622,8 +7649,13 @@
+             || cls == AM_SLOT_CLASS_REFRESH) {
+         return;
+     }
+-    if (chipset->dma_slot_taken != 0u) {
+-        return;
++    {
++        int t = chipset->dma_slot_taken != 0u;
++        if (r57_var == 3) { t = (t && !r57_emul) || r57_real; }
++        if (t) {
++            if (r57_t2 && timing->vpos == 25u && timing->hpos >= 0x15u && timing->hpos <= 0x33u && (timing->hpos & 1u)) { fprintf(stderr, "BLT25 f%lu h%02x\n", (unsigned long)timing->frame, timing->hpos); }
++            return;
++        }
+     }
+     if (chipset->bpl_claimed != 0u || chipset->cop_claimed != 0u) {
+         return;
+@@ -7672,6 +7704,7 @@
+         int line_d = ((chipset->blt_con1 & BLT_LINE) != 0u) && (chipset->blt_seq_pos == 3u);
+ 
+         blt_step(chipset, storage, changed);
++        if (r57_t2 && chipset->blt_step_kind != (uint8_t)AM_CHIPSET_BLT_STEP_NONE && chipset->blt_step_kind != (uint8_t)AM_CHIPSET_BLT_STEP_IDLE && timing->vpos == 1u && timing->hpos >= 0x15u && timing->hpos <= 0x33u && (timing->hpos & 1u)) { fprintf(stderr, "BLT1 f%lu h%02x\n", (unsigned long)timing->frame, timing->hpos); }
+         chipset->blt_claimed = (uint8_t)((chipset->blt_step_kind != (uint8_t)AM_CHIPSET_BLT_STEP_IDLE
+                                           || line_d) ? 1u : 0u);
+     }
+@@ -10305,7 +10338,7 @@
+      * IT ADDS NO OBSERVABLE TO THE THREE ENGINES (C-15): without a blit
+      * running, nothing reads it.
+      */
+-    chipset->dma_slot_taken = 0u;
++    chipset->dma_slot_taken = 0u; r57_emul = 0; r57_real = 0;
+     /*
+      * R0406 (ADR-0022 D4) - the parameter R0352 parked, consumed. Every
+      * CIA clock derives from Master Machine Time; no new clock exists

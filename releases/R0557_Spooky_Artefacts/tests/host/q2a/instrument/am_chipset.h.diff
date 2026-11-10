@@ -1,0 +1,16 @@
+--- reference/include/aminds/am_chipset.h	2026-11-10 15:11:27.124848013 +0100
++++ reference/include/aminds/am_chipset.h	2026-11-10 15:35:26.237100562 +0100
+@@ -3159,9 +3159,12 @@
+ /* R0506: a fixed channel's transfer in this colour clock (refresh is a
+  * class, tested by the bus through am_chipset_slot_class). The bus reads
+  * the fact the tick recorded, as it reads the three claims below. */
++extern int r57_var, r57_emul, r57_real;
+ static inline int am_chipset_fixed_slot_taken(const am_chipset_t *chipset)
+ {
+-    return chipset->dma_slot_taken != 0u;
++    int t = chipset->dma_slot_taken != 0u;
++    if (r57_var == 4) { return (t && !r57_emul) || r57_real; }
++    return t;
+ }
+ 
+ static inline int am_chipset_blitter_claims(const am_chipset_t *chipset)

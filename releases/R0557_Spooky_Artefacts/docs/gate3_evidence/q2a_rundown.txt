@@ -1,0 +1,64 @@
+R0557 Gate 3 - the Q2 a run-down (text numbers only; no ROM, ADF or firmware byte, no ADF-derived pixel)
+=====================================================================================================
+Instrument: a scratch copy of the tree (outside the repository, /home/francesco/aminds-build/r0557-research/var) whose Reference
+am_chipset.c / am_bus.c / am_chipset.h carry environment-selected variants and traces (patches in tests/host/q2a/instrument/). The
+variants keep the ratified header read at line 25 and differ only in WHO SEES THE SPRITE SLOTS CLAIMED (dma_slot_taken):
+  V0  the ratified rule (line 25 claims, line 1 open)       V5  the old rule (the early return off: line 1 claims, 25 open)
+  V1  line 1 CLAIMED (as the old tree), line 25 NOT claimed, header read still at line 25   (CPU and blitter both see the old pattern)
+  V2  neither line 1 nor line 25 claimed
+  V3  the CPU sees V1's pattern, the blitter sees V0's        V4  the CPU sees V0's, the blitter sees V1's
+Every run: refexport (the Reference), ROM and ADFs read in place, --stages golden/<title>/stages.txt.
+
+1. What moved (new patched Reference against the committed goldens, F lines)
+   Capricorn One   12,000 fields  0 differing lines (identical)
+   Workbench 1.3    6,000 fields 17 differing lines: 16 are audio sample-count swaps between neighbouring fields (1106 <-> 1107)
+                    at fields 530/531, 604/605, 634/635, 938/939, 1514/1515, 2117/2118, 2554/2555, 2882/2883; 1 is a frame hash,
+                    field 3188 (18 pixels of ONE raster line, y = 50, x 344-403: a glyph row of the title bar)
+   State of the Art 12,800 fields 11,032 differing lines; frame hashes differ in 9,771 fields (first 238), audio hashes in 10,987
+                    (first 244), sample counts in 6,156
+
+2. Workbench 1.3 - cause
+   Differing F lines against the golden: V1 = 0 (the golden is reproduced exactly), V2 = 14, V3 = 15, V4 = 11, V0 = 17.
+   So the header read (line 25 against line 1) changes nothing in Workbench 1.3; the whole move is the CLAIM PATTERN of the sixteen sprite
+   slots: neither the 68000's grants alone (V3 still differs) nor the blitter's odd-slot rule alone (V4 still differs) reproduces it.
+   First differing 68000 grant (R0557_T4 trace, V0 against V5, fields 500-531): FIELD 521, LINE 1. The 68000's instruction-stream read
+   at $C01E52 (Slow-RAM window) is granted at hpos $17 (sprite 0's slot B, open in V0) where V5 granted it at $18; every later access of
+   the line (the two COP2LC writes $DFF084/$DFF086, the VHPOSR read, ...) is one to three colour clocks earlier. It is the vertical-blank
+   interrupt routine's code. Nine fields later the shifted phase reaches an observable (the sample-count attribution of 530/531, below).
+   Events seen in the V0 run (R0557_T2): 68000 grants at sprite slots on line 1 first at field 303; blitter steps at sprite slots on line 1
+   first at field 435; 68000 denials at line 25 first at field 106; blitter denials at line 25 first at field 521.
+   The audio sample-count swaps are an ATTRIBUTION of the tap at the field boundary (the F line counts samples DELIVERED while the field
+   is closed at a step boundary): the sum over the pair is unchanged (1106 + 1107). Field 3188: one raster line of a glyph row, drawn
+   (new) or not yet (old) when the beam passes: a race between the 68000/blitter text drawing and the beam, moved by the same phase shift.
+
+3. State of the Art - cause, in four parts
+   (a) FIELD 238, the 32 x 139 strip (x 680-711, y 173-311 of the 912-wide frame; 1,892 pixels). Cause: a HEADER READ FROM A POINTER THAT
+       CHANGED AFTER LINE 1 (candidate cause 3, the pointer rewritten by the program inside the pointer-update interval).
+       Sprite DMA is first enabled at line 92-93 of field 237 (the trace). In field 238 the old rule reads the seven channels 1-7 at line 1
+       through the pointer left at $00484 (a stale pointer: the words there make a sprite of height 251 that draws data from memory), the
+       new rule reads at line 25 through the pointer the program has written meanwhile: all eight channels at $3FEAC, a null header
+       ($0000 $0000): no sprite. The old frame carries a noisy black column; the new frame is clean. Variant V1 (same claims as the old
+       rule, header at line 25) still has the strip: it is the header, not the grants.
+   (b) FIELD 244 onward, the one-sample audio shift and the frame/audio hash swaps in pairs (252/253, 308/309, ...): the same
+       field-boundary attribution as Workbench 1.3 (frames of 252: 0 differing pixels; 253: one line of 912 pixels), a consequence of
+       the grants. First differing 68000 grant (V0 against V5, fields 237-250): field 238, line 1: the 68000 reads its instruction stream
+       from chip RAM ($3F3A6, $3F3A8 ...) while the Copper's MOVE run holds every even slot and the old rule holds every odd one: the old
+       tree starves the 68000 from hpos $17 to $39 (the read at $3F3AA at $39), the new rule serves it at $19.
+   (c) FIELDS 2156 onward, most of the frame differences: THE DEMO'S OWN FRAMES, ONE TO THREE FIELDS LATE. New field f equals
+       old field f-1 for fields 2156-2171 (checked by hash), and from about 3700 new f equals old f-3, to the end of the run (checked over
+       the whole run; the final page, 12,600 on, is equal). V1 reproduces the golden to field 3532, so this is the claim pattern: the
+       line-25 claims cost the blitter and the 68000 sixteen odd slots where line 1 cost them in vertical blank [inferred, not isolated], and
+       a vertical-blank-synchronised demo at the edge of its frame budget would then miss a vertical blank three times in 12,800 fields:
+       one at about field 2156, two at about 3700 [inferred from the lag; the missed vertical blanks are not traced]. The pictures are the same pictures, three fields later; no damaged frame was seen. Method and limit: the
+       frames of every 11th field to 4,600 (419 per tree) were compared pixel by pixel (163 differ); five were looked at (238's strip,
+       2156, 2354, 2838, 3533's crop); every other claim is by hash. Nothing in the sources says which phase is the original machine's.
+   (d) FIELDS 3533 onward in V1 (58 frame lines): a header read at line 25 one field earlier than line 1 would read it: the sprite pointers
+       walk through memory (+4 per field) and the old rule's line-1 read picks up a header one field later than the new rule; at field
+       3533 the old frame carries a small block of sprite pixels (178 pixels, x 676-705, y 55-63) that the new frame does not.
+
+4. The S2 presumption (a trace of DMACON's sprite gate at line 25 and after, all four titles, the V0 tree)
+   Gate (DMAEN and SPREN) off at line 25 and on later in the same field: Capricorn One 1 field (105, boot), Workbench 1.3 2 (105 boot,
+   519 first enable of the sprites, line 31), State of the Art 2 (105 boot, 237 first enable, line 92), Spooky Town 1 (105, boot).
+   After the first enable the gate is on at line 25 for the rest of Workbench 1.3 and State of the Art; Capricorn One and Spooky Town
+   never enable it again in these runs (gate off at line 25 in 11,994 and 7,544 fields, never on later in the field). No title toggles
+   the gate field after field: S2's presumption holds for the steady state; the boot-time and first-enable events are what C-17 (S2 a) covers.
