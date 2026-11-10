@@ -4536,7 +4536,7 @@ add_custom_target(verify
     COMMAND bash ${R0551_TESTS}/check_reference_correction_r0551.sh
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0556 T-REFGUARD - check_reference_frozen.sh passes on the tree with five patches and fails on each tampered copy of the fifth, ADR-0036 A4 and ADR-0026 and ADR-0037 A2..."
     COMMAND bash ${R0556_TESTS}/check_reference_correction_r0556.sh
-    COMMAND ${CMAKE_COMMAND} -E echo "Running R0528 T-FULL, T-SINKRESET, T-NOLOG - the presentation log: a 1,170-line step on the 1,024-row log drains inline (R0555, ADR-0085 D11) and loses nothing, the branch D4 calls unreachable raises the capacity flag, the slot discipline, every machine entry refuses from inside each callback and changes nothing, a machine without a log delivers in the clock, ADR-0072..."
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0528 T-FULL, T-SINKRESET, T-NOLOG - the presentation log: a 1,170-line step on the 1,024-row log drains inline, R0555 ADR-0085 D11, and loses nothing, the branch D4 calls unreachable raises the capacity flag, the slot discipline, every machine entry refuses from inside each callback and changes nothing, a machine without a log delivers in the clock, ADR-0072..."
     COMMAND $<TARGET_FILE:test_present_unit>
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0532 T-WIN - the presentation log copy range: the setter and its refusals, the windowed copy of the producer on a hand-built bus, the rows of a real machine against the unwindowed machine, the defaults, ADR-0072 Amendment A1..."
     COMMAND $<TARGET_FILE:test_window_copy>
@@ -4699,7 +4699,7 @@ add_custom_target(verify
     COMMAND $<TARGET_FILE:test_cores_queue>
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0541 T-QUEUE d and e - P1 at every wait and the reset open, a held pthread worker, the check library, ADR-0080 D6.4 and D9..."
     COMMAND $<TARGET_FILE:test_cores_queue_check>
-    COMMAND ${CMAKE_COMMAND} -E echo "Running R0541 T-MERGE - the merge at the CLXDAT read on the cores schedule (R0555, ADR-0085 D2: was the boundary merge), a scripted worker at the bound, one past it and only inside waits, ADR-0080 D8.3..."
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0541 T-MERGE - the merge at the CLXDAT read on the cores schedule, R0555 ADR-0085 D2, was the boundary merge, a scripted worker at the bound, one past it and only inside waits, ADR-0080 D8.3..."
     COMMAND $<TARGET_FILE:test_cores_merge>
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0541 T-RESET - the reset drain, the sink drains and the window refusal, a pthread worker, ADR-0080 D8.4..."
     COMMAND $<TARGET_FILE:test_cores_reset>
