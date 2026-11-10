@@ -1,6 +1,6 @@
 # R0557 — Spooky Town's two artefacts (the credits' background and the skull columns)
 
-**Status: Gate 0.** Research record: `docs/research/r0557_spooky_artefacts/gate0_findings.md`. No `src/` or `reference/` change has been made.
+**Status: Gate 1 drafted 2026-11-10 (ADR-0028 Amendment A1 and the test's specification; Gate 2 blind next, run by the coordinator).** *(Before: Gate 0.)* Research record: `docs/research/r0557_spooky_artefacts/gate0_findings.md`. No `src/` or `reference/` change has been made.
 
 **Milestone.** *SIMD Paths* (`SIMD_PATHS_MILESTONE_STATE.md`). It runs beside R0555 (the cores schedule). Rows: R-SPOOKY-CREDITS and R-SPOOKY-COLUMNS.
 
@@ -23,19 +23,35 @@ Both are one fidelity difference, shared by the Frozen Reference: both backgroun
 - The two goldens re-recorded, after Gate 3 explains why each moves.
 - Out of scope: performance (R0555), the HAM scenes' speed, anything not sprite DMA.
 
-## Open questions for him
+## His answers to the Gate 0 questions, verbatim, 2026-11-10
 
-1. **Evidence class.** Accept "the first control fetch is at line 25 (PAL)" on the demo's own program plus the two agreeing cross-checks, as R0556 accepted C-BL21 (the primary manual is silent)? Or first a real-hardware sitting (a small program that loads SPRxPT at line N and reports the header used)?
-2. **The goldens.** Accept that *Workbench 1.3* and *State of the Art* goldens are re-recorded (Oracle stays at ε = 0 with both trees corrected), after Gate 3 shows why each moves?
-3. **Scope.** PAL only (the 312-line machine), or NTSC's line named too?
-4. **The DMACON corner** (sprite DMA switched off and on during lines 1-24): decided at Gate 1 by the ADR, with his sight.
+*"R0555 A1: ratifico. R0557: Q1 a, Q2 a, Q3 a"*. Only the second sentence concerns R0557. The questions as asked (Italian; summarised):
+
+- **Q1:** (a) accept line 25 as the first control-fetch line, on the demo's evidence plus the two emulators, the same evidence class as R0556; (b) a real-Amiga test first. **His answer: a.**
+- **Q2:** (a) re-record the *Workbench 1.3* and *State of the Art* goldens, **but only after Gate 3 has explained every difference and checked that the new frames are the right ones**; (b) stop. **His answer: a.**
+- **Q3:** (a) PAL only; (b) name NTSC's line too. **His answer: a.**
+
+## What Gate 3 owes for Q2 a (named, binding)
+
+1. **Run down why *Workbench 1.3* moves from field 530** (17 F lines in the scratch run) **and *State of the Art* from field 238** (a 32 × 139-pixel strip in one field, then a one-sample audio shift from field 244, 11,032 F lines in all): which sprite, slot and instruction sequence each starts at.
+2. **Check that the moved frames and the moved sound are the right ones** (what the manual and the program intend), not merely different.
+3. **If they are not, return to Francesco** before any golden is touched.
+4. Only then re-record the two goldens, by the procedure R0549 and R0551 used. ***Capricorn One* must stay identical** (it did in the scratch run).
+
+## Gate 1 (drafted)
+
+- `docs/adr_0028_a1.md`: ADR-0028 Amendment A1 (the first amendment of that file), CC-21 re-decided to line 25 on PAL; hypothesis-grade evidence and the carried-over trigger; the design points decided (DMACON corner, a channel active across the wrap, interlace, NTSC out of scope with a note and no refusal); the base-plus-patch shape and the tests amended where they live.
+- `specs/test_sprite_control_line.md`: the new test (stale pointers at line 1, the Copper's SPRxPT write at line 24, the header read at line 25), failing on the unchanged tree.
+- `docs/domande_ratifica.md`: the ratification questions in Italian (S1 the rule's text, S2 the DMACON corner, S3 NTSC's behaviour).
+
+**Ordering.** R0555 (branch `r0555-gate3`) freezes and merges to `main` before R0557. R0557's Gate 3 rebases onto `main` after that freeze. Gate 1 touches no code.
 
 ## Gates
 
 | Gate | state |
 |---|---|
-| 0 | DONE (this record), awaiting his decisions |
-| 1 | the ADR-0028 amendment (CC-21) and the Reference correction's text |
-| 2 | blind review |
-| 3 | host: test, machine, Reference patch, goldens |
+| 0 | DONE 2026-11-10; his Q1 a, Q2 a, Q3 a |
+| 1 | DRAFTED 2026-11-10 (ADR-0028 A1, the test spec, the ratification questions); his S1-S3 pending |
+| 2 | blind review, on the A1 draft (the coordinator) |
+| 3 | after R0555 freezes: rebase on `main`; the test first; machine, Reference patch, mutants; the Q2 a duties; goldens |
 | 4 | host acceptance set; the board sitting is Francesco's alone |
