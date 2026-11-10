@@ -1,6 +1,13 @@
 # R0555 — Spooky Town in real time, always
 
-**Status: RATIFIED by Francesco 2026-11-09: *"R0555: Q1 a, Q2 a, Q3 a, Q4 a, Q5 a, Q6 a"*** (`docs/domande_ratifica.md`: Manifest v2.2 and ADR-0085 ratified; the forced-wait pair valid if `fqw > 0`; the no-flip-core fallback recorded; Gate 3 on Opus; R0556 first, then Gate 3 on the integrated tree). **Gate 3 next, after R0556 freezes.** *(Before: Gate 2 PASSED WITH CONDITIONS at attempt 5 (2026-11-08), the conditions applied (ADR-0085 revision 5.1).)* Attempts 1-4 failed (`docs/gate2_review_attempt1-4.md`); his decision on attempt 1's B1, verbatim: *"R0555, B1: (b)"*. *(Before: Gate 1 revision 2 WRITTEN (2026-11-08), after Gate 2 attempt 1 FAILED** (`docs/gate2_review_attempt1.md`: B1-B6); his decision on B1, verbatim: *"R0555, B1: (b)"*. Gate 2 attempt 2 (blind, Opus) next. His word to start Gate 1, verbatim: *"ok"*. The drafts:)*
+**Status: Gate 3 DONE on the host (2026-11-10, Opus, branch `r0555-gate3`; `docs/gate3_implementation_notes.md`, `docs/gate3_evidence/`):**
+the specification `specs/denise_behind_by_the_queue.md`, the tests (tests first), ADR-0085 D1-D12 implemented, the frozen tests a ratified
+rule changed amended where they live, the mutants (R0555's 20 of 21 - M13 not killed, finding G3-F2; R0541's 26 of 26; R0528's 7 of 7), the
+Oracle at epsilon = 0 on the three titles and *Spooky Town* with the goldens equal, the counters within D4.7's and D4.8's bounds (the longest
+step 194 lines), the board images built in scratch (nothing sat). Two findings for Francesco (G3-F1, G3-F2). **Gate 4 next: the board
+sitting is Francesco's alone.** His goal for it, verbatim: *"ok l'obiettivo è spooky a ratio=100 su ogni frame"*.
+
+**Earlier status: RATIFIED by Francesco 2026-11-09: *"R0555: Q1 a, Q2 a, Q3 a, Q4 a, Q5 a, Q6 a"*** (`docs/domande_ratifica.md`: Manifest v2.2 and ADR-0085 ratified; the forced-wait pair valid if `fqw > 0`; the no-flip-core fallback recorded; Gate 3 on Opus; R0556 first, then Gate 3 on the integrated tree). **Gate 3 next, after R0556 freezes.** *(Before: Gate 2 PASSED WITH CONDITIONS at attempt 5 (2026-11-08), the conditions applied (ADR-0085 revision 5.1).)* Attempts 1-4 failed (`docs/gate2_review_attempt1-4.md`); his decision on attempt 1's B1, verbatim: *"R0555, B1: (b)"*. *(Before: Gate 1 revision 2 WRITTEN (2026-11-08), after Gate 2 attempt 1 FAILED** (`docs/gate2_review_attempt1.md`: B1-B6); his decision on B1, verbatim: *"R0555, B1: (b)"*. Gate 2 attempt 2 (blind, Opus) next. His word to start Gate 1, verbatim: *"ok"*. The drafts:)*
 - `Aminds_Development_Manifest_v2.2.md` (RATIFIED 2026-11-09; §13.5, §17.3, §17.6) with `docs/manifest_v2_2_covering_note.md`;
 - `docs/adr/0085-denise-behind-by-the-queue.md` (RATIFIED 2026-11-09).
 

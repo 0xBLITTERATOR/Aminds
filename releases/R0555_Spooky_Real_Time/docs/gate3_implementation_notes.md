@@ -129,6 +129,87 @@ for the sample ring's (a D4.7 amendment); (b) leave it and widen R-EXP-INLINE's 
 branch is unreachable (Denise at most 255 records behind, so a full ring always holds a replayed close), and the 64-row build that reaches
 it fails unmutated by G3-F2.
 
-__TAIL__
+## 7. Mutants
+
+**R0555's M1-M20** (`tests/host/mutate_r0555.sh`; `docs/gate3_evidence/mutate_r0555.txt`): **20 of 21 killed**, M13 survives (6.2, G3-F2).
+The first run (`mutate_r0555_first_run.txt`) killed 17: M5, M9, M10 and M13 survived it, and the killers were then strengthened:
+
+| mutant | first run | now killed by |
+|---|---|---|
+| M5 the push after the drain | survived T-HOLD: every group is delivered one read later with the same content and partition | T-HOLD (h): in S fields every F line is closed at the serial run's step (D4.9's latency bound, deterministic there) |
+| M9 the boundary merge kept as well | survived T-CLX: an extra merge of lines <= den_serial - 2 changes no value a read returns | T-BARPIN: R0526's re-pinned barrier hashes (a programme that reads no CLXDAT; the boundary merge changes `clx_merged` at the barriers) |
+| M10 the filter's key read stale | survived T-CLX v2.1: Denise clears her accumulators when she replays a reset, and the CLX ROM read nothing between | T-CLX v2.1: the CLX ROM now turns collisions on for two lines before its RESET and reads twice right after each reset, with CLXCON $0FFF and no window - only pre-reset bits can reach those reads |
+| M13 | survived T-PFULL | not killed - see G3-F2 |
+
+Every other mutant was killed at the first run by the test D11 names (M14, M18 and M20 by T-HOLD hanging in the sink change's drain loop:
+a hang to the limit is a kill, as in R0541's runner).
+
+**ADR-0080's mutants** (R0541's `mutate_cores.sh`, amended; `mutate_cores_r0541.txt`): **26 of 26 killed** (9 and 23 retired; 17-18
+re-targeted to the read; 5 and 6 to the read's merge, by T-CLX). Mutant 19 (the reset's Paula sync omitted on cores) survived the first
+run - its kill had been the delivery point, which D1.3 (c) moves - and T-RESET (a3) now checks ADR-0067 D3 (iv) where it acts (Paula idle
+and every sample taken when the reset returns); the re-run kills it.
+
+**R0528's code mutants** (`mutate_presentation_code.sh`, re-run as D11 asks, with JC5's second anchor matching both drains and the v2.2
+exporter as its base; `r0528_mutate_presentation_code.txt`): 7 of 7 killed, JC7 declared equivalent as before.
+
+## 8. The Oracle, the goldens and the counters
+
+`tests/host/oracle_r0555.sh` (D10's rules; `docs/gate3_evidence/oracle_r0555.txt`), build `r0555-g3-build` (src at `f4fa4e33`, unchanged
+since):
+
+| title | fields | F lines vs golden | S, END | frames / audio vs the Frozen Reference | barriers | rows, audio | cores counters (c1 / c2) |
+|---|---|---|---|---|---|---|---|
+| State of the Art | 12,800 | equal, serial and both cores runs | equal | VERDICT PASS / PASS | serial a prefix of cores (3,993,600 of 3,993,601); c1 = c2 on the common length | serial a prefix | ww 0, mw 0, inline 0, rows 376 / 351, samples 1,576 / 1,575, fqw 3,476 / 3,823 (informational) |
+| Capricorn One | 12,000 | equal | equal | PASS / PASS | prefix; c1 = c2 | prefix | inline 0, rows 231 / 236, samples 908 / 908 |
+| Workbench 1.3 | 6,000 | equal | equal | PASS / PASS | prefix; c1 = c2 | prefix | inline 0, rows 256 / 256, samples 906 / 906 |
+| Spooky Town | 18,500 | cores = serial (no golden) | END equal | PASS / PASS | prefix; c1 = c2 | prefix | inline 0, rows 256 / 256, samples 930 / 940 |
+
+- The `/KBRST` case (c): F, S and END equal; E, rows, audio and barriers the serial run's as a prefix. T-EXP-EV (E): on the three titles
+  with R0522's script, `refexport_new`'s E lines carry the Reference exporter's field and line at every event; the cores E lines continue
+  the serial ones; the F lines equal.
+- The script's exit is 5: every check holds and `rcm` (the worker's largest per-replay CPU time, a host measure) is above 100 us on the
+  loaded host - a FINDING as at R0546-R0551, reported, not an epsilon failure.
+- **The counters on the step driver** (`tests/host/counters_r0555.sh`, `counters.txt`; no injected delay): the longest step M = 194 lines on
+  State of the Art, 1 on Capricorn One and Workbench 1.3, 13 on *Spooky Town* - **M <= 270 holds** (D4.7's premise); cores peaks: rows
+  236 / 48 / 106 / 51, samples 994 / 273 / 613 / 274, pending marks 438 / 154 / 346 / 156, inline drains 0, overflow 0 - **within 857,
+  3,428 and 1,031**. No bound of D4.7 or D4.8 is exceeded on the acceptance set or *Spooky Town*.
+
+## 9. Liveness, the board, sizes
+
+- **D10.5's pthread proof** re-run (`test_cores_live full`, the check library; `liveness_t_live_full.txt`): T-LIVE-2 (run B, 585 lines,
+  the worker held: 3,489 forced waits, P1-P3 held, output equal), T-LIVE-3 (run F, 1,170 lines: 1,617 forced waits), T-LIVE-4, the litmus,
+  and T-LIVE-1's 16 seeded titles: 26 checks, 0 failures (14 rcm findings, a host measure). T-CLX, T-CLXSEQ (2,000 fields, 624,011 barriers
+  equal, 541,022 read waits), T-PFULL and T-HOLD ran under the delay generator with P1/P2 at every wait (the check libraries), all PASS.
+- **The board** (`tests/target/build_r0555_images.sh f4fa4e33`, scratch only; `board_images_f4fa4e33.txt`): the shipped configuration on the
+  four diskettes (F) and the K instrument with every interval P on *Spooky Town* (`cores-k=on cores-k-allp=on`) build under `-Wall
+  -Wextra -Werror` with the absolute toolchain file; `tools/check_rpi4_boot_image.sh` 41 PASS each; the shipped image's `.bss` is
+  10,066,160 bytes, below the cores bound 11,963,312 (D4.1; the ADR estimated about 10.19 MB). Nothing was placed in
+  `/home/francesco/aminds-target-images/`; nothing was sat.
+- `sizeof(am_machine_t)` is unchanged (OFF 1,486,032; ON 5,060,736 - `check_rpi4_boot_image.sh` and R0541's layout test read them).
+
+## 10. Verify on a clean clone
+
+__VERIFY__
+
+## 11. Open for Gate 4
+
+- **His goal, verbatim (2026-11-09, through the session):** *"ok l'obiettivo è spooky a ratio=100 su ogni frame"*. How "ogni frame" is
+  read on the board is a Gate 4 reading rule, to be proposed to him before the sitting; it is not defined here.
+- **What the ratified instruments can read per field.** The status line gives `ratio` and the audio controller's late count per 5 s
+  window (not per field); the all-P K image gives per window `T_P`, `W_P`, `D_1` and `tmax` - the largest per-interval (per-field) T of the
+  window's counted fields - and the [CH] histogram of per-field T pooled over the windows labelled 185-200 only. So the instruments bound
+  the worst field of each window (`tmax`), and count late fields per window, but **they do not list lateness field by field**; no
+  instrument was added (the ADR names none).
+- D8.3's closing rule on *Spooky Town* (now with R0556's three HAM scenes doing real work): (a) the all-P K image, every valid window `T_P
+  <= B`, `W_P = 0`, `D_1 <= B`, throttled 0 (`tests/target/k_allp_rule.py`, its selftest in verify); (b) the shipped image, `ratio=100` in
+  every window after t = 30; (c) his ear.
+- `fqw = 0` on the board's K and F captures (D10.3: the board's reading is the rule); the forced-wait pair valid if `fqw > 0` (his Q3 a).
+- R-PRES-F13 (*Capricorn One*'s `cdrop`/`frep`, a disclosed difference: his eye decides); R-PRES-LAG-FALLBACK recorded; R-CLX-WAIT,
+  R-EXP-INLINE, R-SPOOKY-MARGIN as registered.
+- **Findings G3-F1 and G3-F2** (section 6) are his to decide; neither is reachable by the shipped drivers on the acceptance set or *Spooky
+  Town* (no mid-run sink change; `inline_drains = 0`).
+- The board images are to be rebuilt from the frozen commit at Gate 4 (`build_r0555_images.sh <commit> <out>`), the run sheet in Italian
+  with the table kernel / nome log / esito da verificare first.
+
 
 

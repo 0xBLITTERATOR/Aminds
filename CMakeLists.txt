@@ -4925,4 +4925,5 @@ add_custom_target(verify
             test_lost_pred test_lost_pred_ref test_lost_run test_lost_run_ref
             test_bf_routine test_cores_bf_e2e test_den_worker_asm refexport_new oracle test_k_instrument
             test_den_worker_asm_w32 test_den_worker_asm_w32_at256
+            test_cores_clx_read test_clx_dump test_cores_clxseq test_cores_marks test_cores_hold test_cores_pfull
 )
