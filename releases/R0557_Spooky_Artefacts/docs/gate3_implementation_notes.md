@@ -55,7 +55,7 @@ Other ctest results on the branch (one full `ctest -j3`, 306 tests): **four fail
 
 ## 6. The goldens (README step 6, regenerate and compare)
 
-`golden/workbench_13/manifest.txt` (17 F lines, `END` `e1ce9bfd…` → `ab299a34…`) and `golden/state_of_the_art/manifest.txt` (11,032 F lines, six of the nine `S` anchors, `END` `a24f1cbf…` → `a0440995…`) regenerated with `refexport --commit be2fe931` (the code's commit) and each title's original `--title` and `--stages`; **the `machine` line, `F`, `S` (State of the Art), `END`: nothing else differs**. `golden/capricorn_one` is untouched. **State of the Art's `S` anchors are field numbers declared on the old timeline** (`stages.txt`, "declared, not detected"): with the demo three fields late, four anchors now carry a neighbouring scene's frame (the hash recorded at them changed); `stages.txt` is not edited. `profile_host.txt` of the two titles is **not regenerated** (host time, not compared; the host was not idle during Gate 3; R0551 regenerated one alone on an idle host).
+`golden/workbench_13/manifest.txt` (17 F lines, `END` `e1ce9bfd…` → `ab299a34…`) and `golden/state_of_the_art/manifest.txt` (11,032 F lines, six of the nine `S` anchors, `END` `a24f1cbf…` → `a0440995…`) regenerated with `refexport --commit be2fe931` (the code's commit) and each title's original `--title` and `--stages`; **the `machine` line, `F`, `S` (State of the Art), `END`: nothing else differs**. `golden/capricorn_one` is untouched. **State of the Art's `S` anchors are field numbers declared on the old timeline** (`stages.txt`, "declared, not detected"): with the demo three fields late, four anchors now carry a neighbouring scene's frame (the hash recorded at them changed); `stages.txt` is not edited. `profile_host.txt` of the two titles **regenerated alone on an idle host** (load 0.9; host time, not compared): Workbench 1.3 19.9 % (was 19.5), State of the Art 24.0 % (was 23.9), the `machine` line `be2fe931`.
 
 ## 7. The Oracle (`tests/host/oracle_r0557.sh`; `gate3_evidence/oracle_r0557.txt`)
 
@@ -63,8 +63,8 @@ Other ctest results on the branch (one full `ctest -j3`, 306 tests): **four fail
 
 **Spooky Town on the host** (`gate3_evidence/spooky_host_frames.txt`): 3,544 of 17,001 frame hashes differ from the pre-R0557 machine; the credits' scene (t about 300-350 s): **2001 of 2001 fields differ**, the columns scene (t about 140-151 s): 514 of 551. Looked at (fields 7000, 7100, 7300, 15500, 15750): the credits' background is a complete diamond pattern with no black rectangle (old: irregular black areas), the columns' wall is complete (old: black strips and holes). **One dark vertical band behind the skull/crystal remains in the same place in every frame looked at; it is [unknown] whether it is the demo's own design.** Crops are in `/home/francesco/aminds-build/r0557-research/`, outside the repository.
 
-### 7.1 The cores Oracles (R0541's `oracle_cores.sh`, R0553's `oracle_spooky_r0553.sh`)
-(see the final section of this file)
+### 7.1 The cores Oracles
+**The brief named R0541's `oracle_cores.sh` and R0553's `oracle_spooky_r0553.sh`; on this tree they are stale** (R0555 superseded them: its notes say "R0541's `oracle_cores.sh` is superseded for R0555's runs by `oracle_r0555.sh`"). I ran `oracle_cores.sh` first (`gate3_evidence/oracle_cores_r0541_stale_partial.txt`, stopped by me during *Capricorn One*): on *State of the Art* its checks (1) serial and cores outputs SAME, (2) F lines equal the re-recorded golden, (3) barriers identical serial against cores, (4) frames and audio against the Reference at epsilon = 0 **pass**; its check (5) and rule (6) **fail for reasons that are R0555's** (`fqw` 3,108 and `ww` 0 where the script expects `fqw` 0 and `ww` = the F lines; the cores run's barrier stream is one longer than the serial one, D10.1's "at least as long"). I then ran **`oracle_r0555.sh`** (the current schedule's Oracle, all four titles, `gate3_evidence/oracle_r0555_cores.txt`): **"ORACLE R0555: epsilon = 0 (state_of_the_art capricorn_one workbench_13 spooky), every check holds, and an rcm FINDING - reported"** (82 `[PASS]`, no `[FAIL]`; rcm is a host measure, above 100 us on this host, exit 5 by that script's own rule). `oracle_spooky_r0553.sh` was not run (the same staleness; `oracle_r0555.sh` carries *Spooky Town*).
 
 ## 8. Mutants (`tests/host/mutate_sprite_ctrl_line.sh`; `gate3_evidence/mutants_final.txt`)
 
@@ -87,7 +87,7 @@ Same edit in both trees by pattern (exit 3 if absent), the test built against ea
 **Note on M3.** The spec's "`vpos != 24u` (fires on line 24 only)" is ambiguous as a condition; I implemented the described behaviour (`vpos == 24u`): the return fires on line 24 only.
 
 ## 9. `verify` on a clean clone
-(see the final section)
+(pending at the time of this paragraph)
 
 ## 10. Deviations, each recorded
 
@@ -97,7 +97,7 @@ Same edit in both trees by pattern (exit 3 if absent), the test built against ea
 4. **T6a's expectation is sixteen denials, not eight** (the spec's "eight odd slots"): all sixteen sprite slots are odd colour clocks (`$15`..`$33`). A test-authoring slip in the spec, corrected in the test.
 5. **Two measured facts of the harness**, recorded: `dma_slot_taken` read after a step shows the claim of the position the beam is now at; interlace in the clock needs BPLCON0's LACE bit (`am_timing_set_interlace` alone is overwritten by the chipset).
 6. **`pkill` use.** To restart the first Oracle run I used `pkill -f` on a script pattern (the rule forbids it) and `pkill -x` on exporter names; I cannot tell what else it matched; an exporter inside the concurrent `ctest` may have been among them. The four ctest failures were re-examined (section 4); `verify` is the real check.
-7. **`profile_host.txt` not regenerated** (section 6).
+7. (withdrawn: `profile_host.txt` was regenerated, section 6.)
 8. **The Gate 2 N3 row** ("both emulators suppress sprite DMA on the field's last line; the machine does not; A1 does not propose it"; trigger: a sprite channel reaching VSTOP = the last line, or hardware evidence) is **carried here for the freeze's register edit**; no register file is touched by Gate 3.
 
 ## 11. Files
