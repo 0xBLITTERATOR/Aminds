@@ -1,0 +1,48 @@
+# AHRM (ADCD 2.1 text) nodes whose flattened text contains "vertical blank" (LC_ALL=C /bin/grep -a -i): 47 nodes, swept for R0557 revision 3 (Gate 2 attempt 2, finding 1). A second pattern pass (line 25, line 20, 20/25 horizontal, position 20) over the 47 finds an interval-extent statement only in node0169 and node018A, both read in full. Titles only.
+node0022.txt  A Register Summary / BPLCON0, BPLCON1, BPLCON2, BPLCON3
+node0024.txt  A Register Summary / BPLxPTH, BPLxPTL
+node002A.txt  A Register Summary / COPINS
+node0036.txt  A Register Summary / INTENA, INTENAR
+node0041.txt  A Register Summary / SPRxPTH, SPRxPTL
+node0042.txt  A Register Summary / STREQU, STRHOR, STRLONG, STRVBL
+node0047.txt  Amiga® Hardware Reference Manual: 2 Coprocessor Hardware
+node0048.txt  2 Coprocessor Hardware / About the Copper
+node004B.txt  2 Coprocessor Hardware / The WAIT Instruction
+node004D.txt  2 / The WAIT Instruction / Vertical Beam Position
+node0050.txt  2 / Using the Copper Registers / Location Registers
+node0053.txt  2 Coprocessor Hardware / Putting Together a Copper Instruction List
+node0056.txt  2 / Starting and Stopping the Copper / Starting the Copper After Reset
+node0057.txt  2 / Starting and Stopping the Copper / Stopping the Copper
+node005A.txt  2 / Advanced Topics / Copper Loops and Branches and Comparison Enable
+node005B.txt  2 / Advanced Topics / A Copper Loop Example
+node005C.txt  2 / Advanced Topics / Using the Copper In Interlaced Mode
+node0060.txt  Amiga® Hardware Reference Manual: B Register Summary Address Order
+node0075.txt  3 / Basic Playfield / Displaying and Redisplaying the Playfield
+node0080.txt  3 / / When Picture is Larger than Window / Specifying the Modulo
+node0085.txt  3 / Bitplanes and Windows of All Sizes / Maximum Display Window Size
+node0086.txt  3 Playfield Hardware / Moving (Scrolling) Playfields
+node0088.txt  3 / Moving (Scrolling) Playfields / Horizontal Scrolling
+node008C.txt  3 / Moving (Scrolling) Playfields / Scrolling Playfield Summary
+node00BE.txt  4 Sprite Hardware / Displaying a Sprite
+node00BF.txt  4 / Displaying Sprite / Selecting DMA Channel and Setting Pointers
+node00C0.txt  4 / Displaying a Sprite / Resetting the Address Pointers
+node00C1.txt  4 Sprite Hardware / Moving a Sprite
+node00CA.txt  4 / Summary of Sprite Registers / Pointers
+node010A.txt  E / / Game Controller Interface Specification / Mouse/Trackball
+node010D.txt  E / / Game Controller Interface Spec / Proportional Controllers
+node012B.txt  6 Blitter Hardware / Blitter Operations and System DMA
+node0165.txt  7 / Interrupts / Setting and Clearing Bits
+node0169.txt  7 / / Setting and Clearing Bits / Vertical Blanking Interrupt
+node016F.txt  7 / / Setting and Clearing Bits / Figure 7-4: Interrupt Priorities
+node0181.txt  8 / / Reading Mouse/Trackball Controllers / Counter Limitations
+node0186.txt  8 / / Reading Controllers / Interpreting Controller Position
+node0189.txt  8 / Controller Port Interface / Reading A Light Pen
+node018A.txt  8 / / Reading A Light Pen / Reading the Light Pen Registers
+node025D.txt  Copper Index
+node026B.txt  I,J,K Index
+node026D.txt  Interrupt Index
+node0277.txt  NTSC Index
+node0279.txt  PAL Index
+node0285.txt  T,U,V,W,Z Index
+node02CD.txt  Hard_examples/hires_playfield.asm
+node02D3.txt  Hard_examples/sprite_move.asm
