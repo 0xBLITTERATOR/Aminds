@@ -48,8 +48,8 @@ Every run: refexport (the Reference), ROM and ADFs read in place, --stages golde
        old field f-1 for fields 2156-2171 (checked by hash), and from about 3700 new f equals old f-3, to the end of the run (checked over
        the whole run; the final page, 12,600 on, is equal). V1 reproduces the golden to field 3532, so this is the claim pattern: the
        line-25 claims cost the blitter and the 68000 sixteen odd slots where line 1 cost them in vertical blank [inferred, not isolated], and
-       a vertical-blank-synchronised demo at the edge of its frame budget would then miss a vertical blank three times in 12,800 fields:
-       one at about field 2156, two at about 3700 [inferred from the lag; the missed vertical blanks are not traced]. The pictures are the same pictures, three fields later; no damaged frame was seen. Method and limit: the
+       two lost slots are TRACED in q2a_lag_trace.txt: the first (field 2030) is a disk wait that ends later followed by work that misses a vertical blank by 201 cck;
+       the step to three (field 3663) is a 25 Hz frame task that overruns its two-field budget by 8 lines. [The slot-by-slot attribution of the cycles is open.] The pictures are the same pictures, three fields later; no damaged frame was seen. Method and limit: the
        frames of every 11th field to 4,600 (419 per tree) were compared pixel by pixel (163 differ); five were looked at (238's strip,
        2156, 2354, 2838, 3533's crop); every other claim is by hash. Nothing in the sources says which phase is the original machine's.
    (d) FIELDS 3533 onward in V1 (58 frame lines): a header read at line 25 one field earlier than line 1 would read it: the sprite pointers

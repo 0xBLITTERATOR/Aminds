@@ -1,14 +1,47 @@
 --- reference/src/machine/am_chipset.c	2026-11-10 15:19:24.212811327 +0100
-+++ reference/src/machine/am_chipset.c	2026-11-10 15:46:09.394635679 +0100
-@@ -1,3 +1,7 @@
++++ reference/src/machine/am_chipset.c	2026-11-10 18:23:23.565255347 +0100
+@@ -1,3 +1,8 @@
 +#include <stdlib.h>
 +#include <stdio.h>
 +static long r57_lo = -2, r57_hi = -2;
++unsigned long r57_nf = 0; unsigned r57_nv = 0, r57_nh = 0; extern unsigned r57_pc;
 +int r57_var = 0, r57_emul = 0, r57_real = 0, r57_t2 = 0;
  #include "aminds/am_chipset.h"
  /* R0406: the tick now READS the clock, so this TU needs the type the
   * header only forward-declares. The HEADER still does not include
-@@ -5050,6 +5054,15 @@
+@@ -1405,6 +1410,10 @@
+     if (!chipset->initialized) {
+         return AM_ERROR_NOT_INITIALIZED;
+     }
++    { static long tf = -2; if (tf == -2) { const char *e = getenv("R0557_T9"); tf = e ? atol(e) : -1; }
++      if (tf >= 0 && (long)r57_nf == tf && r57_nv == 150u && reg >= AM_CHIPSET_CUSTOM_SPR0POS && reg < AM_CHIPSET_CUSTOM_SPR0POS + 32u) fprintf(stderr, "SPRWR f%lu v%u h%03x spr%u %s val=%04x pc=%06x\n", r57_nf, r57_nv, r57_nh, (unsigned)((reg - AM_CHIPSET_CUSTOM_SPR0POS) / 4u), ((reg - AM_CHIPSET_CUSTOM_SPR0POS) % 4u) == 0u ? "POS" : ((reg - AM_CHIPSET_CUSTOM_SPR0POS) % 4u) == 1u ? "CTL" : ((reg - AM_CHIPSET_CUSTOM_SPR0POS) % 4u) == 2u ? "DATA" : "DATB", value, r57_pc); }
++    { static long lo = -2, hi = -2; if (lo == -2) { const char *e = getenv("R0557_T7"); lo = e ? atol(e) : -1; const char *e2 = getenv("R0557_T7_HI"); hi = e2 ? atol(e2) : lo; }
++      if (lo >= 0 && (long)r57_nf >= lo && (long)r57_nf <= hi && (reg == AM_CHIPSET_CUSTOM_DSKLEN || reg == AM_CHIPSET_CUSTOM_DSKPTH || reg == AM_CHIPSET_CUSTOM_INTREQ || reg == AM_CHIPSET_CUSTOM_INTENA)) fprintf(stderr, "WR f%lu v%u h%03x %s val=%04x pc=%06x\n", r57_nf, r57_nv, r57_nh, reg == AM_CHIPSET_CUSTOM_DSKLEN ? "DSKLEN" : reg == AM_CHIPSET_CUSTOM_DSKPTH ? "DSKPTH" : reg == AM_CHIPSET_CUSTOM_INTREQ ? "INTREQ" : "INTENA", value, r57_pc); }
+     /*
+      * R0446 (ADR-0054 D1) - FLUSH SITE 1 OF 5: A DENISE INPUT IS ABOUT TO
+      * CHANGE, so the clocks that were meant to see the OLD value run
+@@ -3349,6 +3358,7 @@
+          * the third time.
+          */
+         chipset->dsk_synced = 1u;
++        if (getenv("R0557_T7")) { fprintf(stderr, "SYNCMATCH f%lu v%u h%03x active=%u lencnt=%lu\n", r57_nf, r57_nv, r57_nh, (unsigned)chipset->dsk_active, (unsigned long)chipset->dsk_lencnt); }
+         chipset->intreq = (uint16_t)(chipset->intreq | AM_CHIPSET_INT_DSKSYN);
+         derive_ipl(chipset);
+     }
+@@ -5036,6 +5046,12 @@
+     int slot_b = 0;
+     int can_fetch;
+     uint8_t state;
++    r57_nf = timing->frame; r57_nv = timing->vpos; r57_nh = timing->hpos;
++    { static long tf = -2; static int t8 = -1; if (t8 < 0) { const char *e = getenv("R0557_T8"); t8 = e != NULL; tf = e ? atol(e) : -1; }
++      if (t8 && (long)timing->frame == tf && timing->hpos == 0x38u && timing->vpos >= 20u && timing->vpos <= 300u && (timing->vpos % 20u) == 0u) {
++          unsigned n; fprintf(stderr, "SPR f%lu v%u BPLCON0=%04x DMACON=%04x:", (unsigned long)timing->frame, timing->vpos, (unsigned)chipset->bplcon0, (unsigned)chipset->dmacon);
++          for (n = 0u; n < 8u; n++) fprintf(stderr, " [%u st%u pos%04x ctl%04x pt%05x arm%u]", n, (unsigned)chipset->spr_state[n], (unsigned)chipset->spr_pos[n], (unsigned)chipset->spr_ctl[n], (unsigned)chipset->spr_pt[n], (unsigned)chipset->spr_armed[n]);
++          fprintf(stderr, "\n"); } }
+ 
+     /* CC-21 clause (1): the vpos 0 -> 1 boundary, and it runs AHEAD of
+      * the enable gate for the reason the Copper's own vertical-blank
+@@ -5050,6 +5066,15 @@
          }
      }
  
@@ -24,7 +57,7 @@
      /* The gate, evaluated at each slot: shut = the channel is FROZEN,
       * not merely fetchless (C-17, node00BE). */
      if ((chipset->dmacon & (AM_CHIPSET_DMACON_DMAEN | AM_CHIPSET_DMACON_SPREN))
-@@ -5063,9 +5076,21 @@
+@@ -5063,9 +5088,22 @@
  
      /* CC-21 rev 2 clause (2) (R0557, ADR-0028 A1 D-A1.2 (2), S3 b): nothing happens on the lines before the field's control line
       * - no fetch, no pointer advance, no state change, no slot taken. The reset above stays at the vpos 0 -> 1 boundary. */
@@ -37,6 +70,7 @@
 +        if (var < 0) { const char *e = getenv("R0557_VAR"); var = e ? atoi(e) : 0; r57_var = var; }
 +        if (r57_lo == -2) { r57_t2 = getenv("R0557_T2") != NULL; }
 +        if (r57_lo == -2) { const char *e = getenv("R0557_TRACE"); r57_lo = e ? atol(e) : -1; const char *e2 = getenv("R0557_TRACE_HI"); r57_hi = e2 ? atol(e2) : r57_lo; }
++        if (var == 6) { return; }
 +        if (var != 5 && timing->vpos < ((timing->standard == AM_TIMING_STANDARD_PAL) ? AM_CHIPSET_SPR_CTRL_LINE_PAL
 +                                                                           : AM_CHIPSET_SPR_CTRL_LINE_NTSC)) {
 +            if ((var == 1 || var == 3 || var == 4) && timing->vpos == 1u && chipset->bpl_claimed == 0u && storage != NULL) { chipset->dma_slot_taken = 1u; r57_emul = 1; }
@@ -49,7 +83,7 @@
      }
  
      /*
-@@ -5115,7 +5140,8 @@
+@@ -5115,7 +5153,8 @@
       * spent - the bitplane engine's own `bpl_claimed` is what closes it,
       * through the blitter's third open-slot test.
       */
@@ -59,7 +93,7 @@
          chipset->dma_slot_taken = 1u;
      }
  
-@@ -5146,6 +5172,7 @@
+@@ -5146,6 +5185,7 @@
          uint16_t word = 0u;
  
          (void)am_memory_storage_read16(storage, chipset->spr_pt[channel], &word);
@@ -67,7 +101,15 @@
          spr_deliver(chipset, channel, slot_b ? 1u : 0u, word);
          chipset->spr_pt[channel] =
              (uint32_t)(chipset->spr_pt[channel] + 2u) & AM_CHIPSET_BPL_PT_MASK;
-@@ -7622,8 +7649,13 @@
+@@ -6063,6 +6103,7 @@
+              *    `dsk_synced` clears WITH `dsk_active`, as ratified
+              *    completion does in both directions.
+              */
++            if (getenv("R0557_T7")) { fprintf(stderr, "DSKBLK f%lu v%u h%03x\n", r57_nf, r57_nv, r57_nh); }
+             chipset->intreq = (uint16_t)(chipset->intreq | AM_CHIPSET_INT_DSKBLK);
+             chipset->dsk_active = 0u;
+             chipset->dsk_synced = 0u;
+@@ -7622,8 +7663,13 @@
              || cls == AM_SLOT_CLASS_REFRESH) {
          return;
      }
@@ -83,7 +125,7 @@
      }
      if (chipset->bpl_claimed != 0u || chipset->cop_claimed != 0u) {
          return;
-@@ -7672,6 +7704,7 @@
+@@ -7672,6 +7718,7 @@
          int line_d = ((chipset->blt_con1 & BLT_LINE) != 0u) && (chipset->blt_seq_pos == 3u);
  
          blt_step(chipset, storage, changed);
@@ -91,7 +133,7 @@
          chipset->blt_claimed = (uint8_t)((chipset->blt_step_kind != (uint8_t)AM_CHIPSET_BLT_STEP_IDLE
                                            || line_d) ? 1u : 0u);
      }
-@@ -10305,7 +10338,7 @@
+@@ -10305,7 +10352,7 @@
       * IT ADDS NO OBSERVABLE TO THE THREE ENGINES (C-15): without a blit
       * running, nothing reads it.
       */
