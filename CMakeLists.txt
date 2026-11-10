@@ -2553,6 +2553,17 @@ add_executable(test_spooky_pictures_ref ${R0556_TESTS}/test_spooky_pictures.c)
 target_compile_definitions(test_spooky_pictures_ref PRIVATE R0556_TREE_REFERENCE)
 target_link_libraries(test_spooky_pictures_ref PRIVATE aminds_reference)
 
+# R0557 (ADR-0028 Amendment A1, RATIFIED 2026-11-10; specs/test_sprite_control_line.md) - the field's first sprite control fetch is on
+# line 25 (PAL) and line 20 (NTSC), CC-21 re-decided. test_sprite_ctrl_line is ONE SOURCE BUILT TWICE like R0556's: against aminds_machine
+# and, as *_ref, against aminds_reference. The mutants (mutate_sprite_ctrl_line.sh), the Oracle scripts and the title comparisons are
+# Gate 3/4 runs outside ctest, in this release's own tests/host/.
+set(R0557_TESTS ${CMAKE_SOURCE_DIR}/releases/R0557_Spooky_Artefacts/tests/host)
+add_executable(test_sprite_ctrl_line ${R0557_TESTS}/test_sprite_ctrl_line.c)
+target_link_libraries(test_sprite_ctrl_line PRIVATE aminds_machine)
+add_executable(test_sprite_ctrl_line_ref ${R0557_TESTS}/test_sprite_ctrl_line.c)
+target_compile_definitions(test_sprite_ctrl_line_ref PRIVATE R0557_TREE_REFERENCE)
+target_link_libraries(test_sprite_ctrl_line_ref PRIVATE aminds_reference)
+
 # R0553 (ADR-0042 Amendment A1, RATIFIED 2026-11-08; docs/adr_0042_a1.md A1.5 items 2-4) - the machine's sprite predicate admits an
 # armed channel with both data words 0. test_denise_sprq is a SINGLE TU like R0443's: it #includes src/machine/am_denise.c with
 # AM_DENISE_SPRQ_SELFTEST (am_denise.c references nothing outside itself but memcpy/memset) and drives a gated instance and the
@@ -3664,6 +3675,8 @@ add_test(NAME scroll_delayed_load COMMAND test_scroll_delayed_load)
 add_test(NAME scroll_delayed_load_ref COMMAND test_scroll_delayed_load_ref)
 add_test(NAME spooky_pictures COMMAND test_spooky_pictures)
 add_test(NAME spooky_pictures_ref COMMAND test_spooky_pictures_ref)
+add_test(NAME sprite_ctrl_line COMMAND test_sprite_ctrl_line)
+add_test(NAME sprite_ctrl_line_ref COMMAND test_sprite_ctrl_line_ref)
 add_test(NAME denise_sprq COMMAND test_denise_sprq)
 add_test(NAME blitter_line_usec COMMAND test_blitter_line_usec)
 add_test(NAME copper_skip_instant COMMAND test_copper_skip_instant)
@@ -4451,6 +4464,10 @@ add_custom_target(verify
     COMMAND $<TARGET_FILE:test_spooky_pictures>
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0556 spooky pictures - the same rules in the Frozen Reference tree..."
     COMMAND $<TARGET_FILE:test_spooky_pictures_ref>
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0557 sprite control line - the field's first control fetch on line 25 (PAL) and 20 (NTSC), ADR-0028 A1, in the machine tree..."
+    COMMAND $<TARGET_FILE:test_sprite_ctrl_line>
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0557 sprite control line - the same rule in the Frozen Reference tree..."
+    COMMAND $<TARGET_FILE:test_sprite_ctrl_line_ref>
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0553 sprite predicate - an armed channel with zero data counts as quiet, ADR-0042 A1, the machine against its comparator..."
     COMMAND $<TARGET_FILE:test_denise_sprq>
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0555 T-CLX - CLXDAT at the read: every value equal on the serial, deferred and cores schedules, the delay generator and a SWITCH run, ADR-0085 D2..."
@@ -4910,7 +4927,7 @@ add_custom_target(verify
             test_audio_output
             test_disk_dma test_disk_fifo test_disk_fifo_full test_disk_sense
             test_disk_drive
-            test_blitter test_blitter_nasty_unit test_idle_claim test_idle_claim_ref test_scroll_delayed_load test_scroll_delayed_load_ref test_spooky_pictures test_spooky_pictures_ref test_denise_sprq test_blitter_line_usec test_copper_skip_instant test_refexport test_oracle_frames test_oracle_audio test_oracle_progress test_audio_output_filter test_blitter_line_kickstart
+            test_blitter test_blitter_nasty_unit test_idle_claim test_idle_claim_ref test_scroll_delayed_load test_scroll_delayed_load_ref test_spooky_pictures test_spooky_pictures_ref test_sprite_ctrl_line test_sprite_ctrl_line_ref test_denise_sprq test_blitter_line_usec test_copper_skip_instant test_refexport test_oracle_frames test_oracle_audio test_oracle_progress test_audio_output_filter test_blitter_line_kickstart
             test_denise_playfield test_denise_sprites
             test_denise_collisions test_denise_quiescence
             test_interlace_timing
