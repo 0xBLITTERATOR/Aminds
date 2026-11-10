@@ -58,3 +58,8 @@ Q2 a resta: i goldens di *Workbench 1.3* e *State of the Art* si rifanno **solo 
 3. Gate 4 sull'host; la seduta sulla scheda è solo tua.
 
 **Se non rispondi** non succede niente: la Reference resta com'è.
+
+
+## La sua risposta, testuale (2026-11-10)
+
+*"R0557: S1a a, S1b a, S1c a, S2 a, S3"*. S3 era senza lettera, quindi gliel'ho chiesta. *"S3 b"*.

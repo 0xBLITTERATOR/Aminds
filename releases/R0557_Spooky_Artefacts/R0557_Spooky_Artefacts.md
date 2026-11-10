@@ -1,6 +1,6 @@
 # R0557 — Spooky Town's two artefacts (the credits' background and the skull columns)
 
-**Status: Gate 1 revision 3 (2026-11-10).** Gate 2 attempt 1 (`docs/gate2_blind_review_1.md`, answered in `docs/gate2_response_1.md`) and attempt 2 (`docs/gate2_blind_review_2.md`, PASS WITH CHANGES, one blocking finding: AHRM node0169 missed by Gate 0's sweep; answered in `docs/gate2_response_2.md`). **Q1 a and Q3 a are re-asked** (`docs/domande_ratifica.md`, S1 and S3) because the manual now supports line 25 and gives 20 for NTSC; a third blind pass is the coordinator's call. *(Before: Gate 1 revision 2, Gate 0.)*
+**Status: ADR-0028 Amendment A1 RATIFIED 2026-11-10 ("R0557: S1a a, S1b a, S1c a, S2 a, S3" (S3 without a letter; asked, he answered) "S3 b"); Gate 2 closed on its two attempts, all findings answered, no third pass (the coordinator's call: revision 3 discharges attempt 2 textually and the design is unchanged). Gate 3 next, on branch `r0557-gate3` cut from `r0555-gate3` (R0555 not yet frozen; R0557 rebases onto `main` after R0555's freeze).** *(Before: Gate 1 revision 3.)*
 
 **Milestone.** *SIMD Paths* (`SIMD_PATHS_MILESTONE_STATE.md`). It runs beside R0555 (the cores schedule). Rows: R-SPOOKY-CREDITS and R-SPOOKY-COLUMNS.
 
@@ -60,3 +60,8 @@ Both emulators also suppress sprite DMA on the field's **last** line; the machin
 | 2 | blind review, on the A1 draft (the coordinator) |
 | 3 | after R0555 freezes: rebase on `main`; the test first; machine, Reference patch, mutants; the Q2 a duties; goldens |
 | 4 | host acceptance set and a host Oracle on *Spooky Town*; the board, his alone: the H-image Oracle on all three titles, his eye on *Workbench 1.3* and *State of the Art* at the moved fields and on *Spooky Town*'s two scenes, his ear on *State of the Art*'s sound from field 244 |
+
+
+## His ratification, verbatim, 2026-11-10
+
+The questions as asked are in `docs/domande_ratifica.md` (revision 3). His first reply: *"R0557: S1a a, S1b a, S1c a, S2 a, S3"*. S3 had no letter, so the session asked him, without interpreting, whether he meant (b), NTSC at line 20, or (a), NTSC kept at line 1 with a note. His reply: *"S3 b"*.
