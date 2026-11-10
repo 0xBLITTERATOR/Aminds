@@ -4464,7 +4464,7 @@ add_custom_target(verify
     COMMAND $<TARGET_FILE:test_spooky_pictures>
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0556 spooky pictures - the same rules in the Frozen Reference tree..."
     COMMAND $<TARGET_FILE:test_spooky_pictures_ref>
-    COMMAND ${CMAKE_COMMAND} -E echo "Running R0557 sprite control line - the field's first control fetch on line 25 (PAL) and 20 (NTSC), ADR-0028 A1, in the machine tree..."
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0557 sprite control line - the first control fetch of a field on line 25 (PAL) and 20 (NTSC), ADR-0028 A1, in the machine tree..."
     COMMAND $<TARGET_FILE:test_sprite_ctrl_line>
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0557 sprite control line - the same rule in the Frozen Reference tree..."
     COMMAND $<TARGET_FILE:test_sprite_ctrl_line_ref>
