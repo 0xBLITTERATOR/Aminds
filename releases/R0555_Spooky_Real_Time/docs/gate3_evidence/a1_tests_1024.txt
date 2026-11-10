@@ -1,0 +1,5 @@
+# ADR-0085 A1 - the 1,024-row prototype build: R0555's tests
+test_cores_pfull: T-PFULL: 27 checks, 0 failures
+test_cores_hold: T-HOLD: 15 checks, 0 failures
+test_cores_marks: T-MARKS: 7 checks, 0 failures
+test_cores_clx_read: T-CLX: 10 checks, 0 failures

@@ -1,0 +1,12 @@
+# ADR-0085 A1 - mutants in the 64-row build (T-PFULL64)
+## M13 the inline drain stopping at an unreplayed close without delivering that group's log rows: exit 1 (KILLED)
+  [FAIL] run B (585 lines in one step): cores (LIVE delays, seed 3): every step AM_OK, den_record_overflow 0; inline drains 9, peaks 64 rows / 448 samples
+  [FAIL] run B (585 lines in one step): each sink's stream (rows with their markers; samples) equal to the serial run's (14196 and 10870 events; rows 3120/2339, samples 11066/8524, frames 10/7)
+  [FAIL] run B (585 lines in one step): cores (held-worker delays, seed 0): every step AM_OK, den_record_overflow 0; inline drains 10, peaks 64 rows / 1132 samples
+  [FAIL] run B (585 lines in one step): each sink's stream (rows with their markers; samples) equal to the serial run's (14196 and 10685 events; rows 3120/2149, samples 11066/8530, frames 10/6)
+  [FAIL] run F (1,170 lines in one step): cores (held-worker delays, seed 0): every step AM_OK, den_record_overflow 0; inline drains 19, peaks 64 rows / 1131 samples
+  [FAIL] run F (1,170 lines in one step): each sink's stream (rows with their markers; samples) equal to the serial run's (11357 and 7809 events; rows 2496/1517, samples 8853/6288, frames 8/4)
+  [FAIL] run F (1,170 lines in one step): the construct is reached on cores: 19 inline drains, a ring full (rows 64 of 64, samples 1131 of 4096)
+## M21 pulled stored at the start of am_bus_deliver_rows again (the defect): exit 1 (KILLED)
+  [FAIL] run B (585 lines in one step): each sink's stream (rows with their markers; samples) equal to the serial run's (14196 and 14132 events; rows 3120/3057, samples 11066/11066, frames 10/9)
+  [FAIL] run F (1,170 lines in one step): each sink's stream (rows with their markers; samples) equal to the serial run's (11357 and 11293 events; rows 2496/2433, samples 8853/8853, frames 8/7)

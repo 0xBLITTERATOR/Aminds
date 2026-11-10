@@ -1,0 +1,36 @@
+# ADR-0085 A1 (PROPOSED) - the scratch prototype (a1_prototype.patch on a git archive of r0555-gate3 at 30aed3df), T-PFULL built with -DAM_PRES_ROWS=64u (pfull64.sh's build)
+## unmutated: the full output
+=== R0555 T-PFULL: steps beyond the log's rings, cores against serial (library: aminds_machine_cores_check: AM_CORES AM_CORES_CHECK -mno-outline-atomics Release GNU 14.2.0) ===
+  [PASS] run B (585 lines in one step): serial, longest step 585 lines, inline drains 9, peaks 64 rows / 231 samples
+  [PASS] run B (585 lines in one step): cores (Oracle delays, seed 1): every step AM_OK, den_record_overflow 0; inline drains 15, peaks 64 rows / 904 samples
+  [PASS] run B (585 lines in one step): each sink's stream (rows with their markers; samples) equal to the serial run's (14196 and 14196 events; rows 3120/3120, samples 11066/11066, frames 10/10)
+  [PASS] run B (585 lines in one step): cores (LIVE delays, seed 3): every step AM_OK, den_record_overflow 0; inline drains 9, peaks 64 rows / 465 samples
+  [PASS] run B (585 lines in one step): each sink's stream (rows with their markers; samples) equal to the serial run's (14196 and 14196 events; rows 3120/3120, samples 11066/11066, frames 10/10)
+  [PASS] run B (585 lines in one step): cores (held-worker delays, seed 0): every step AM_OK, den_record_overflow 0; inline drains 13, peaks 64 rows / 1132 samples
+  [PASS] run B (585 lines in one step): each sink's stream (rows with their markers; samples) equal to the serial run's (14196 and 14196 events; rows 3120/3120, samples 11066/11066, frames 10/10)
+  [PASS] run F (1,170 lines in one step): serial, longest step 1170 lines, inline drains 18, peaks 64 rows / 230 samples
+  [PASS] run F (1,170 lines in one step): cores (Oracle delays, seed 1): every step AM_OK, den_record_overflow 0; inline drains 18, peaks 64 rows / 975 samples
+  [PASS] run F (1,170 lines in one step): each sink's stream (rows with their markers; samples) equal to the serial run's (11357 and 11357 events; rows 2496/2496, samples 8853/8853, frames 8/8)
+  [PASS] run F (1,170 lines in one step): the construct is reached on cores: 18 inline drains, a ring full (rows 64 of 64, samples 975 of 4096)
+  [PASS] run F (1,170 lines in one step): cores (LIVE delays, seed 3): every step AM_OK, den_record_overflow 0; inline drains 18, peaks 64 rows / 479 samples
+  [PASS] run F (1,170 lines in one step): each sink's stream (rows with their markers; samples) equal to the serial run's (11357 and 11357 events; rows 2496/2496, samples 8853/8853, frames 8/8)
+  [PASS] run F (1,170 lines in one step): the construct is reached on cores: 18 inline drains, a ring full (rows 64 of 64, samples 479 of 4096)
+  [PASS] run F (1,170 lines in one step): cores (held-worker delays, seed 0): every step AM_OK, den_record_overflow 0; inline drains 22, peaks 64 rows / 1131 samples
+  [PASS] run F (1,170 lines in one step): each sink's stream (rows with their markers; samples) equal to the serial run's (11357 and 11357 events; rows 2496/2496, samples 8853/8853, frames 8/8)
+  [PASS] run F (1,170 lines in one step): the construct is reached on cores: 22 inline drains, a ring full (rows 64 of 64, samples 1131 of 4096)
+  [PASS] run F, the audio sink only: serial, longest step 1170 lines, inline drains 1, peaks 0 rows / 4096 samples
+  [PASS] run F, the audio sink only: cores (Oracle delays, seed 1): every step AM_OK, den_record_overflow 0; inline drains 1, peaks 0 rows / 4096 samples
+  [PASS] run F, the audio sink only: each sink's stream (rows with their markers; samples) equal to the serial run's (8853 and 8853 events; rows 0/0, samples 8853/8853, frames 0/0)
+  [PASS] run F, the audio sink only: the sample ring fills on cores: 1 inline drains, the sample peak at the ring's 4096, no row
+  [PASS] run F, the audio sink only: cores (LIVE delays, seed 3): every step AM_OK, den_record_overflow 0; inline drains 1, peaks 0 rows / 4096 samples
+  [PASS] run F, the audio sink only: each sink's stream (rows with their markers; samples) equal to the serial run's (8853 and 8853 events; rows 0/0, samples 8853/8853, frames 0/0)
+  [PASS] run F, the audio sink only: the sample ring fills on cores: 1 inline drains, the sample peak at the ring's 4096, no row
+  [PASS] run F, the audio sink only: cores (held-worker delays, seed 0): every step AM_OK, den_record_overflow 0; inline drains 1, peaks 0 rows / 4096 samples
+  [PASS] run F, the audio sink only: each sink's stream (rows with their markers; samples) equal to the serial run's (8853 and 8853 events; rows 0/0, samples 8853/8853, frames 0/0)
+  [PASS] run F, the audio sink only: the sample ring fills on cores: 1 inline drains, the sample peak at the ring's 4096, no row
+T-PFULL: 27 checks, 0 failures
+## three more runs, concurrently (load)
+T-PFULL: 27 checks, 0 failures exit 0 
+T-PFULL: 27 checks, 0 failures exit 0 
+T-PFULL: 27 checks, 0 failures exit 0 
+## before A1 (r0555-gate3 as committed), the same build: G3-F2 - run B held worker rows 3120/3057 frames 10/9, run F rows 2496/2433 frames 8/7 (docs/gate3_implementation_notes.md section 6)

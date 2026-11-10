@@ -440,3 +440,20 @@ The bus process; Denise's arithmetic and rows; the record and its mark; the pool
 | 5 | 2026-11-08 | R0555 Gate 1 revision (Opus 5.5) | after G2-4 (FAIL on the derivation and two citations; the design and 1,024 held): D4.7 by case (857 rows, 3,428 samples, chained holds, reach M > ~270); D4.8 (ii), D4.9, D1.3 (c), D10.1; D11's R0528 tests; sizes; Amends rows 8 and 24; N-1-N-6 |
 | 5.1 | 2026-11-08 | R0555 Gate 1 (Opus 5.5) | G2-5's conditions applied (text only): D4.7's derivation (wraps, D_n, the two-hold argument, the no-stacking condition); the call graph with `inline_req`; Amends rows 8 and 10; N-1-N-6 |
 | R | 2026-11-09 | Francesco | RATIFIED: *"R0555: Q1 a, Q2 a, Q3 a, Q4 a, Q5 a, Q6 a"*. Text unchanged but for the status, his words, D10.4's answer, Amends row 21 and the register row R-PRES-LAG-FALLBACK. |
+
+## Amendment A1 (PROPOSED 2026-11-10; not ratified)
+
+Carries out his decisions *"R0555: L sì; D1 a; D2 a, apri R0557"* (2026-11-10) on the Gate 3 findings G3-F1 and G3-F2. Full text, proof
+and evidence: `releases/R0555_Spooky_Real_Time/docs/adr_0085_a1.md` and `docs/gate3_evidence/a1_*`.
+
+- **A1.1 (D1 a), D4.9 annotated:** the field partition at every driver read is the serial schedule's except in R-EXP-INLINE's construct
+  **and at a sink attach or detach made while Denise is behind with a field end pending** (D4.6 (c) delivers every group to the outgoing
+  sink in one call). Each sink's stream and order stay the serial schedule's. No code.
+- **A1.2 (D2 a), D4.4 (i') and D4.7 amended:** `am_bus_deliver_rows` loads `replayed_serial` before its first peek (as ratified) and
+  **stores it into `pulled` after its last row**, so `pulled` is always the last completed pull's. The bound of every drain, the inline one
+  included, stays `max(pulled, the newest undelivered log row's serial)`. Proof obligations, for the row-ring, sample-ring and both-full
+  triggers and the audio-only case: every row of a delivered group is in the log at its delivery; no group or row is stranded; the
+  inline drain still frees room. Behaviour changes only in a row-triggered inline drain (R-EXP-INLINE's construct, unreachable on the
+  acceptance set and *Spooky Town*).
+- **A1.4, D11:** T-PFULL64 (T-PFULL with the 64-row log) joins; M13 is killed by it; a new mutant M21 (`pulled` stored at the start again)
+  is killed by it.
