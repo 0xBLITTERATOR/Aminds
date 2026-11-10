@@ -227,8 +227,9 @@ copy list (section 5), all fixed in `2a8944d6`.
 - `fqw = 0` on the board's K and F captures (D10.3: the board's reading is the rule); the forced-wait pair valid if `fqw > 0` (his Q3 a).
 - R-PRES-F13 (*Capricorn One*'s `cdrop`/`frep`, a disclosed difference: his eye decides); R-PRES-LAG-FALLBACK recorded; R-CLX-WAIT,
   R-EXP-INLINE, R-SPOOKY-MARGIN as registered.
-- **Findings G3-F1 and G3-F2** (section 6) are his to decide; neither is reachable by the shipped drivers on the acceptance set or *Spooky
-  Town* (no mid-run sink change; `inline_drains = 0`).
+- **Findings G3-F1 and G3-F2** (section 6) are decided by ADR-0085 Amendment A1, RATIFIED 2026-11-10 (section 12, section 13); neither
+  was reachable by the shipped drivers on the acceptance set or *Spooky Town* (no mid-run sink change; `inline_drains = 0`). *(2026-11-10:
+  this bullet said "are his to decide", true only until his "D1 a; D2 a" and "R0555 A1: ratifico". Fixed, not worked around.)*
 - The board images are to be rebuilt from the frozen commit at Gate 4 (`build_r0555_images.sh <commit> <out>`), the run sheet in Italian
   with the table kernel / nome log / esito da verificare first.
 
@@ -254,3 +255,34 @@ So L is the reading rule of R0555's Gate 4 sitting. D1 and D2 go into ADR-0085 A
 (`docs/gate3_evidence/a1_*`) and **RATIFIED by Francesco: *"R0555 A1: ratifico"*** (as received). **G3-F1 is decided** (D4.9 annotated,
 no code). **G3-F2 is decided and fixed**: `pulled` is stored when `am_bus_deliver_rows` completes (A1.2); T-PFULL64 joins verify; M13 is
 killed by it and M21 is added (A1.4). The A1 implementation's runs are section 13.
+
+
+## 13. Amendment A1 implemented and re-run (2026-11-10, Opus)
+
+**The code** is `gate3_evidence/a1_prototype.patch`, applied as proved (commit `c0af293d`): `am_bus_deliver_rows` loads
+`replayed_serial` into a local before its first peek and stores it into `log->pulled` after its last row (A1.2), inside `#ifdef AM_CORES`.
+The serial build is untouched: `off_preprocessed_identity.sh` PASS with no declared hunk moved (A1 is `AM_CORES`-only, so CS7's declared
+set needs no change - the "make the declared hunk exact" step had nothing to make).
+
+**Wired:** T-PFULL64 (`tests/host/pfull64.sh`: its own configure with `-DCMAKE_C_FLAGS=-DAM_PRES_ROWS=64u`, `test_cores_pfull` built and
+run there) is a verify step and the ctest `r0555_pfull64`; `mutate_r0555.sh` configures the 64-row scratch build once, M13 now names
+T-PFULL64 and M21 (A1.4: `pulled` stored at the start again) is added; the spec amended in place (C8; M13, M21, T-PFULL64 rows). Every
+verify recipe line passes `sh -n` (700 of 700).
+
+**R0541's and R0528's mutants:** A1 changes no line any of their anchors names (R0541's `mutate_cores.sh`: 16 `am_bus.c` anchors, none
+on A1's lines; R0528's `mutate_presentation_code.sh`: its `am_bus.c` anchors are in the append/drain loop, unchanged). Both still run
+inside verify (the clean-clone verify below), not re-run separately.
+
+**Mutants** (`gate3_evidence/a1_mutate_r0555.txt`): the identity run passes every named test (T-PFULL64 included); **22 of 22 killed**
+(M1-M21, M11 in its two halves a and b): M13 and M21 both by T-PFULL64. Before A1: 20 of 21, M13 a survivor (G3-F2).
+
+**The Oracle** (`gate3_evidence/a1_oracle_r0555.txt`, the four titles, the build at `c0af293d`): epsilon = 0 on *State of the Art*,
+*Capricorn One*, *Workbench 1.3* and *Spooky Town*; the goldens equal; 82 PASS, 0 FAIL; exit 5 as before (the rcm FINDING, a host
+measure, D10.3). Against the pre-A1 run (`oracle_r0555.txt`) the only lines that differ are the host-timing ones: the cores runs'
+lengths past the serial prefix, `fqw`, wait ticks, `rcm`, the row peaks (largest 372 <= 857), and the cores manifest hashes that carry
+them; every equality line is the same.
+
+**The counters** (`gate3_evidence/a1_counters.txt`): every bound holds; `inline_drains` 0 and `overflow` 0 on the four titles; the
+cores peaks (rows <= 194, samples <= 774, marks <= 140) are within D4.7's and D4.8's bounds (857, 3,428, 1,031). They differ from the
+pre-A1 run's (`counters.txt`, rows <= 236) because the host's interleaving differs run to run; the serial lines are identical.
+
