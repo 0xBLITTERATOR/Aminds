@@ -4,7 +4,7 @@
 
 **Bounds:** ADR-0028 Amendment A1 (RATIFIED 2026-11-10, "R0557: S1a a, S1b a, S1c a, S2 a, S3" then "S3 b"), `specs/test_sprite_control_line.md`, the Release Document's "What Gate 3 owes for Q2 a". **Branch** `r0557-gate3` (cut from `r0555-gate3`, R0555 not yet frozen), worktree `/home/francesco/aminds-build/r0557-g3-wt`; build trees and scratch under `/home/francesco/aminds-build/r0557-g3-*` and `/home/francesco/aminds-build/r0557-research/`; TMPDIR `/home/francesco/aminds-build/r0557-g3-tmp`.
 
-**Commits:** `eaa4c4a6` (1) the test first; `be2fe931` (2) the code, the Reference patch, the amended frozen tests, the guards and pins; `f2cf124b` (3) the mutant runner and the Oracle script; `bcfeadc7` (4) the two goldens, **revertible alone**; then the evidence/notes commit(s). Nothing is tagged, merged or built for the board.
+**Commits:** `eaa4c4a6` (1) the test first; `be2fe931` (2) the code, the Reference patch, the amended frozen tests, the guards and pins; `f2cf124b` (3) the mutant runner and the Oracle script; `bcfeadc7` (4) the two goldens, **revertible alone** (the two `profile_host.txt` files came with the notes commit); `0cf39ee5`, `d61da6d1` evidence and notes; `a6eba8bf`, `3ee4ffae` the verify-echo fixes (section 9); then these notes' final commit. Nothing is tagged, merged or built for the board.
 
 ## 1. Order of work, tests first
 
@@ -87,7 +87,8 @@ Same edit in both trees by pattern (exit 3 if absent), the test built against ea
 **Note on M3.** The spec's "`vpos != 24u` (fires on line 24 only)" is ambiguous as a condition; I implemented the described behaviour (`vpos == 24u`): the return fires on line 24 only.
 
 ## 9. `verify` on a clean clone
-(pending at the time of this paragraph)
+
+`git clone --no-hardlinks` of **`3ee4ffae`** (the last code/CMake commit; later commits change documents only), `cmake -B build-verify -S . -DCMAKE_BUILD_TYPE=Release && cmake --build build-verify -j3 --target verify`, TMPDIR outside the clone, nothing else running: **`VERIFY_EXIT=0`**, 16:47-17:47 (60 min), **33,354 `[PASS]`, 48,565 lines, no top-level `[FAIL]`** (`gate3_evidence/verify_summary.txt`). R0557's lines: `test_sprite_ctrl_line` 61 checks, 0 failures in each tree; `check_reference_frozen` "plus 6 correction(s)"; T-REFGUARD of R0557 and the four earlier guards PASS counting six; CS7, B12 and RB4/RB5 with R0557's pins. **Two earlier runs stopped within minutes, at a defect of mine in `CMakeLists.txt`**: the echo line I added for the new test had an apostrophe ("field's"), then parentheses ("(PAL)"), in a string the generated Makefile passes unquoted to `sh` (commits (7) and (8)); both runs reached the line before any R0557 command ran. I then screened every command of the `verify` target with `sh -n`.
 
 ## 10. Deviations, each recorded
 

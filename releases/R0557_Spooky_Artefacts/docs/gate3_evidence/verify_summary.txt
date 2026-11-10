@@ -1,0 +1,11 @@
+R0557 Gate 3 - verify on a clean clone (text only)
+commit 3ee4ffae (the last code/CMake commit; later commits change documents only)
+git clone --no-hardlinks, cmake -B build-verify -S . -DCMAKE_BUILD_TYPE=Release, cmake --build build-verify -j3 --target verify,
+TMPDIR=/home/francesco/aminds-build/r0557-g3-tmp (outside the clone). 16:47:28 - 17:47:09 (about 60 min).
+VERIFY_EXIT=0. 33,354 [PASS] lines, 48,565 lines, no top-level [FAIL] (the quoted [FAIL] strings are mutant runners' and guards' expected failures).
+R0557 lines: test_sprite_ctrl_line 61 checks 0 failures in the machine tree; the same in the Frozen Reference tree;
+check_reference_frozen "plus 6 correction(s) ... (34 listed files)"; check_reference_correction_r0557: PASS; T-REFGUARD of R0531, R0549, R0551,
+R0556 PASS counting six; CS7 with R0557's declared hunk; B12 with R0557's pins; RB4/RB5 with patches=...,e58ffb3a.
+Two earlier runs stopped at a defect of my own in CMakeLists.txt, in the echo of the new verify line (an apostrophe, then parentheses, in an
+unquoted shell string): first run on d61da6d1, second on a6eba8bf, both exit 2 within minutes at that line, before any R0557 command.
+Log sha256 5d9b6398e51f5663... (not committed).
