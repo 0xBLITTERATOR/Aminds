@@ -42,6 +42,14 @@ static inline void r5_ovl_off(asm_t *a)
     w16(a, 0x13FC); w16(a, 0x0003); w32(a, 0x00BFE201u);   /* move.b #3,$BFE201 */
     w16(a, 0x13FC); w16(a, 0x0002); w32(a, 0x00BFE001u);   /* move.b #2,$BFE001: OVL off */
 }
+/* after a reset (the machine's, or the RESET instruction's chipset reset: CLXCON 0, DIW 0): CLXCON $0FFF first, no window yet, then two
+ * reads at once, in the reset's line or the next - lines L-2 and before still hold unmerged bits produced BEFORE the reset (Denise clears
+ * her accumulators only when she replays the reset's line), so the reset filter must drop them (ADR-0066 D4, Erratum E1; R0555's M10) */
+static inline void r5_after_reset(asm_t *a)
+{
+    r5_setw(a, 0x0098, 0x0FFF);
+    r5_read_clx(a); r5_read_clx(a);
+}
 #define R5_BUF0 0x00040000u
 #define R5_BUF1 0x0007FF00u
 #define R5_PTR  0x000000F0u
@@ -50,12 +58,13 @@ static inline void rom_clx(unsigned char *rom)
 {
     asm_t a; unsigned loop, noblit, noreset, nowrap, have;
     rom_init(&a, rom);
-    r5_setw(&a, 0x008E, 0x2C81); r5_setw(&a, 0x0090, 0x2CC1);                 /* DIWSTRT, DIWSTOP: the PAL window */
     w16(&a, 0x2079); w32(&a, R5_PTR);                                         /* movea.l ($F0).l,a0 */
     w16(&a, 0xB1FC); w32(&a, 0u);                                             /* cmpa.l #0,a0 */
     have = a.at; w16(&a, 0x6600);                                             /* bne.s have (patched) */
     w16(&a, 0x41F9); w32(&a, R5_BUF0);                                        /* lea $40000,a0 */
     rom[have + 1u] = (unsigned char)(a.at - (have + 2u));
+    r5_after_reset(&a);                                                       /* the machine reset's filter (rom_init runs after every reset) */
+    r5_setw(&a, 0x008E, 0x2C81); r5_setw(&a, 0x0090, 0x2CC1);                 /* DIWSTRT, DIWSTOP: the PAL window */
     w16(&a, 0x7600);                                                          /* moveq #0,d3 */
     w16(&a, 0x783D);                                                          /* moveq #61,d4 */
     loop = a.at;
@@ -78,8 +87,15 @@ static inline void rom_clx(unsigned char *rom)
     w16(&a, 0x5344);                                                          /* subq.w #1,d4 */
     noreset = a.at; w16(&a, 0x6600);                                          /* bne.s noreset (patched) */
     w16(&a, 0x783D);                                                          /* moveq #61,d4 */
+    {   /* collisions ON for about two lines with no read, so that lines closed before the RESET hold unmerged bits (the filter's case) */
+        unsigned l;
+        r5_setw(&a, 0x0098, 0x0000);
+        w16(&a, 0x203C); w32(&a, 150u);                                       /* move.l #150,d0 */
+        l = a.at; w16(&a, 0x5380); r5_label_bne(&a, l);                       /* L: subq.l #1,d0 ; bne.s L */
+    }
     w16(&a, 0x4E70);                                                          /* RESET */
     r5_ovl_off(&a);
+    r5_after_reset(&a);                                                       /* the RESET instruction's filter */
     r5_setw(&a, 0x008E, 0x2C81); r5_setw(&a, 0x0090, 0x2CC1);                 /* the chipset's reset cleared the window */
     rom[noreset + 1u] = (unsigned char)(a.at - (noreset + 2u));
     w16(&a, 0xB1FC); w32(&a, R5_BUF1);                                        /* cmpa.l #$7FF00,a0 */

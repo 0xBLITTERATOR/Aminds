@@ -8,7 +8,10 @@
 # test on the unmutated scratch tree and requires it to PASS (the identity mutant). A survivor is a Gate 3 defect, not a note.
 # Tests: T-CLX test_cores_clx_read; T-CLX-V21 clx_v21.sh (the v2.1 comparison); T-MARKS, T-HOLD, T-PFULL; T-STRUCT check_r0555_structure.sh
 # (on the mutated scratch tree); T-KBRST the exporter-level /KBRST case (Workbench 1.3, 120 fields, R0522's t7b_script.txt: refexport_new
-# against refexport_cores - the F, S and END lines equal and the serial run's E lines a prefix of the cores run's; oracle_r0555.sh (c)).
+# against refexport_cores - the F, S and END lines equal and the serial run's E lines a prefix of the cores run's; oracle_r0555.sh (c));
+# T-BARPIN R0526's pinned barrier hashes (run_reentry.sh) - M9's kill, which the first run (17/21) showed T-CLX does not reach. M13 is
+# D11's T-PFULL's; with 1,024 rows its branch is not reached, and the 64-row build that reaches it fails unmutated: finding G3-F2
+# (pfull64.sh, the implementation notes).
 # Usage: bash mutate_r0555.sh [scratch-dir] [mutant-id ...]      prints "n/n killed"; exit 0 iff every mutant is killed
 set -u
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -16,15 +19,15 @@ ROOT="$(cd "$HERE/../../../.." && pwd)"
 S="${1:-${TMPDIR:-/tmp}/r0555_mutate}"; shift || true
 ONLY="$*"
 mkdir -p "$S"; S="$(cd "$S" && pwd)"
-trap 'rm -rf "$S/tree" "$S/build" "$S/work"' EXIT
-rm -rf "$S/tree" "$S/build" "$S/work"; mkdir -p "$S/tree" "$S/work"
+trap 'rm -rf "$S/tree" "$S/build" "$S/build64" "$S/work"' EXIT
+rm -rf "$S/tree" "$S/build" "$S/build64" "$S/work"; mkdir -p "$S/tree" "$S/work"
 ( cd "$ROOT" && git ls-files -z --cached --others --exclude-standard | grep -zv -e '^golden/' -e '^logs/' | tar --null -T - -c ) | tar -x -C "$S/tree"
 cmake -S "$S/tree" -B "$S/build" -DCMAKE_BUILD_TYPE=Release > "$S/configure.log" 2>&1 || { echo "[FAIL] configure the scratch tree"; tail -5 "$S/configure.log"; exit 2; }
 export R0555_GIT="$ROOT"   # clx_v21.sh's git archive: the scratch tree is not a repository
 python3 -I -B - "$S" "$ONLY" <<'PY'
 import os, subprocess, sys, time
 S, ONLY = sys.argv[1], sys.argv[2].split()
-T, B, W = os.path.join(S, "tree"), os.path.join(S, "build"), os.path.join(S, "work")
+T, B, W, B64 = os.path.join(S, "tree"), os.path.join(S, "build"), os.path.join(S, "work"), os.path.join(S, "build64")
 H = os.path.join(T, "releases/R0555_Spooky_Real_Time/tests/host")
 ROM = "/home/francesco/Amiga_ROM/Kickstart_v1.3_Rev_34.005_A500.rom"
 WB = "/home/francesco/Amiga_Floppy/Wb13_1.adf"
@@ -51,9 +54,12 @@ TESTS = {
     "T-CLX": (["test_cores_clx_read"], lambda: sh([os.path.join(B, "test_cores_clx_read")], 900)),
     "T-CLX-V21": (["test_clx_dump"], lambda: sh(["bash", os.path.join(H, "clx_v21.sh"), B, os.path.join(W, "v21")], 900)),
     "T-MARKS": (["test_cores_marks"], lambda: sh([os.path.join(B, "test_cores_marks")], 600)),
-    "T-HOLD": (["test_cores_hold"], lambda: sh([os.path.join(B, "test_cores_hold")], 900)),
+    "T-HOLD": (["test_cores_hold"], lambda: sh([os.path.join(B, "test_cores_hold")], 120)),   # the identity takes 2-3 s; a hang is a kill
     "T-PFULL": (["test_cores_pfull"], lambda: sh([os.path.join(B, "test_cores_pfull")], 900)),
     "T-STRUCT": ([], lambda: sh(["bash", os.path.join(H, "check_r0555_structure.sh"), T], 300)),
+    # the pinned barrier hashes of a programme that reads no CLXDAT (R0526's T-REENTRY, re-pinned at R0555 Gate 3): a merge outside a read
+    # changes clx_merged at the barriers (M9)
+    "T-BARPIN": (["r0526_reentry"], lambda: sh(["bash", os.path.join(T, "releases/R0526_Denise_Record/tests/host/run_reentry.sh"), os.path.join(B, "r0526_reentry")], 300)),
     "T-KBRST": (["refexport_new", "refexport_cores"], kbrst),
 }
 M = "src/machine/"
@@ -77,7 +83,7 @@ MUT = [
  ("M8", "the read's bound den_serial - 1 (the take; the wait unchanged)", "T-CLX",
   [(M+"am_bus.c", "        pre = am_denise_take_merge_locked(bus->denise, bound, keys);", "        pre = am_denise_take_merge_locked(bus->denise, bound + 1u, keys);"),
    (M+"am_bus.c", "    } else {\n        pre = am_denise_take_merge(bus->denise, bound, keys);\n    }", "    } else {\n        pre = am_denise_take_merge(bus->denise, bound + 1u, keys);\n    }")]),
- ("M9", "the boundary merge kept as well", "T-CLX",
+ ("M9", "the boundary merge kept as well", "T-BARPIN",
   [(M+"am_machine.c", "        if (machine->bus.step_close_any) {\n            am_bus_deliver_rows(&machine->bus);",
     "        if (machine->bus.step_close_k > 0u) am_bus_clx_read_sync(&machine->bus);\n        if (machine->bus.step_close_any) {\n            am_bus_deliver_rows(&machine->bus);")]),
  ("M10", "the filter's key read stale (0: every bit admitted, the resets' too)", "T-CLX-V21",
@@ -113,7 +119,8 @@ MUT = [
 ]
 def build(targets):
     for t in targets:
-        r = subprocess.run(["cmake", "--build", B, "-j3", "--target", t], capture_output=True, text=True)
+        bd = B64 if t.startswith("@64:") else B
+        r = subprocess.run(["cmake", "--build", bd, "-j3", "--target", t.replace("@64:", "")], capture_output=True, text=True)
         if r.returncode != 0: return False, (r.stdout + r.stderr)[-800:]
     return True, ""
 def apply(edits):

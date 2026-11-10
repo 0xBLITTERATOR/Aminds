@@ -49,8 +49,9 @@ int main(void)
             int ok = run(&COR, rcp, modes[mi], seeds[mi], &inl, &rp, &sp, &ml);
             HX_CHECK(ok, "%s: cores (%s delays, seed %llu): every step AM_OK, den_record_overflow 0; inline drains %llu, peaks %u rows / %u samples",
                      rn[rcp], mn[mi], (unsigned long long)seeds[mi], (unsigned long long)inl, rp, sp);
-            HX_CHECK(ok && r5_sink_streams_equal(&SER, &COR, SER.nev, COR.nev), "%s: each sink's stream (rows with their markers; samples) equal to the serial run's (%zu and %zu events)",
-                     rn[rcp], SER.nev, COR.nev);
+            HX_CHECK(ok && r5_sink_streams_equal(&SER, &COR, SER.nev, COR.nev), "%s: each sink's stream (rows with their markers; samples) equal to the serial run's (%zu and %zu events; rows %llu/%llu, samples %llu/%llu, frames %llu/%llu)",
+                     rn[rcp], SER.nev, COR.nev, (unsigned long long)SER.n_line, (unsigned long long)COR.n_line, (unsigned long long)SER.n_sample,
+                     (unsigned long long)COR.n_sample, (unsigned long long)SER.n_frame, (unsigned long long)COR.n_frame);
             /* [test-authoring fix, Gate 3: under load Denise lags inside the step, the samples' ring may fill first and the rows' peak stay below
              * 1,024 - the construct is a FULL RING, either one; was "the row peak at the ring's 1,024", which failed under ctest -j2] */
             if (rcp == 1) HX_CHECK(ok && inl > 0u && (rp == AM_PRES_ROWS || sp == AM_PRES_SAMPLES), "%s: the construct is reached on cores: %llu inline drains, a ring full (rows %u of %u, samples %u of %u)", rn[rcp],

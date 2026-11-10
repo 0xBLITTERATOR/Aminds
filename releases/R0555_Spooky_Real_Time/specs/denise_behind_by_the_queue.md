@@ -75,7 +75,8 @@ a ratified rule changed is listed in the implementation notes with its reason.
 
 ## 3. Mutants (D11) and the test that kills each
 
-Run by `mutate_r0555.sh` (one source edit each, the test named rebuilt and run; a survivor is a Gate 3 defect).
+Run by `mutate_r0555.sh` (one source edit each, the test named rebuilt and run; a survivor is a Gate 3 defect). *[Amended at Gate 3 after the
+first run (17/21; M5, M9, M10, M13 survived): the killers of those four as below; the record is in the implementation notes.]*
 
 | # | mutant (the edit) | killed by |
 |---|---|---|
@@ -83,15 +84,15 @@ Run by `mutate_r0555.sh` (one source edit each, the test named rebuilt and run; 
 | M2 | `am_bus_pres_entry` removed from `machine_reset` | T-HOLD (c) |
 | M3 | the hold per field end (return after the first marker inside a group) | T-HOLD (a) |
 | M4 | samples-only marks not coalesced (the coalescing branch deleted) | T-MARKS (the ring overflows) |
-| M5 | the push after `am_bus_present` | T-HOLD (d), T-PFULL |
+| M5 | the push after `am_bus_present` | T-HOLD (h) (added at Gate 3: in S fields each F line is closed at the serial run's step - D4.9's latency bound; (d) and T-PFULL do not see it, the first mutant run) |
 | M6 | the read's sync omitted (`am_memory.c`'s call deleted) | T-CLX (zero reads non-zero) |
 | M7 | the read's wait omitted on cores | T-CLX (cores with delays against serial) |
 | M8 | the take's bound `den_serial − 1` | T-CLX (cores with delays; deferred) |
-| M9 | the boundary merge kept as well | T-CLX (serial step against deferred line; v2.1 set) |
-| M10 | the filter's key read stale (`0` instead of `den_last_reset_key`) | T-CLX (the RESET instruction and machine reset) |
+| M9 | the boundary merge kept as well | T-BARPIN, R0526's re-pinned barrier hashes (the read values are unchanged by an extra merge of lines <= den_serial - 2, so T-CLX cannot see it: the first mutant run) |
+| M10 | the filter's key read stale (`0` instead of `den_last_reset_key`) | T-CLX v2.1, with the CLX ROM's post-reset reads (CLXCON $0FFF and no window after each reset, then two reads: only pre-reset bits could reach them; added at Gate 3 after the first mutant run) |
 | M11 | (a) `AM_PRES_MARKS 1024u`; (b) the push calling `am_bus_present` | (a) the `_Static_assert` (the build fails); (b) R16 (b) |
 | M12 | the inline drain calling `am_bus_deliver_rows` | T-PFULL (the check build's re-entry assertion) |
-| M13 | the inline drain stopping at an unreplayed close without delivering its log rows | T-PFULL (the row ring stays full: overflow) |
+| M13 | the inline drain stopping at an unreplayed close without delivering its log rows | T-PFULL64: T-PFULL built with the 64-row log (R0528's test-only `-DAM_PRES_ROWS=64u`); with 1,024 rows the case is unreachable (Denise is at most 255 records behind, so a full ring always holds a replayed close - D4.7's own bound), as the first mutant run showed |
 | M14 | audio attach/detach without `drain-sink` | T-HOLD (e) |
 | M15 | `ev_field` reverted to `s->field` | T-EXP-EV (the cores E lines) |
 | M16 | `rx_read_field`'s `goto` removed | oracle (c), the `/KBRST` case (F lines) |

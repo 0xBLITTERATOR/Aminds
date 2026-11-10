@@ -17,7 +17,10 @@
  *       exactly the serial run's stream up to the change, each incoming one the rest (D4.6 (c), drain-sink on audio: M14);
  *   (f) a K-like SWITCH run (P, S alternating at each wrapping step) with a lagging worker: the F lines equal the serial run's (the cores
  *       drain is active in S fields too, D4.2: M20);
- *   (g) T-WRAP32: (d) with the log's four counters set to 2^32 - 3,000 after the start: the F lines equal (d)'s serial (M18).
+ *   (g) T-WRAP32: (d) with the log's four counters set to 2^32 - 3,000 after the start: the F lines equal (d)'s serial (M18);
+ *   (h) D4.9's latency bound where it is deterministic: after the first wrap the machine is switched to S (core 0 replays inline, so every
+ *       close is replayed at the step's own drain): from there each F line is closed at the SAME step as on the serial schedule - an item
+ *       reaches its sink at the first driver read after its line is replayed (M5, the push after the drain, delays every group by a read).
  */
 #define HX_WITH_RX 1
 #include "r0555_harness.h"
@@ -100,6 +103,27 @@ static int case_d(hx_rec_t *r, int cores, int sw, int wrap32)
     if (wrap32 && ok) printf("    (g) the sample counter ended at %u (crossed 2^32: %s)\n", LOG.smp_r, LOG.smp_r < 0xFFFFF448u ? "yes" : "no");
     return ok;
 }
+/* ---- (h): the step driver; cores switched to S at the first wrap, kept S */
+static int case_h(hx_rec_t *r, int cores, uint64_t *switch_step)
+{
+    r5_drive_t d; uint64_t steps = 0; int ok = 1, sw = 0;
+    rom_parked(ROM); hx_rec_init(r, 0); memset(&d, 0, sizeof d); *switch_step = 0;
+    if (!hx_boot(&M, ROM, sizeof ROM, NULL) || !hx_attach(&M, r, &LOG)) return 0;
+    if (cores && !r5_script_start(&M, 3u, 40u, 0u, 11u)) return 0;
+    while (M.bus.fields_closed < 20u && steps < HX_STEP_CAP) {
+        uint64_t s0 = M.bus.den_serial;
+        r->step = steps;
+        if (am_machine_step(&M) != AM_OK) { ok = 0; break; }
+        if (cores && !sw) r5_script_between(&M, M.bus.den_serial - s0);
+        if (cores && !sw && M.bus.step_wrapped) { if (am_machine_cores_set_class(&M, 0) != AM_OK) { ok = 0; break; } sw = 1; *switch_step = steps; }
+        hx_after_step(r);
+        steps++;
+    }
+    if (!hx_detach(&M)) ok = 0;
+    if (cores && am_machine_cores_stop(&M) != AM_OK) ok = 0;
+    return ok && (!cores || sw);
+}
+
 /* ---- (e): two recorders a run; the audio sink replaced at field 7, the display sink at field 9, at the same step on both schedules */
 static am_display_sink_t DS2; static am_audio_sink_t AS2;
 static int case_e(hx_rec_t *r1, hx_rec_t *r2, int cores)
@@ -162,6 +186,15 @@ int main(void)
     HX_CHECK(case_d(&COR, 1, 1, 0), "(f) a K-like SWITCH run (P, S alternating at each wrap), lag 3-40 in the P fields: %zu F lines", COR.nfl);
     dif = r5_fl_prefix(&SER, &COR, 1u, 0);
     HX_CHECK(dif < 0, "(f) the F lines equal the serial run's (first difference %ld)", dif);
+    /* (h) */
+    {
+        uint64_t sws = 0, swc = 0; size_t i, from = 0, same = 0, cmp = 0;
+        int ok = case_h(&SER, 0, &sws) && case_h(&COR, 1, &swc);
+        for (i = 0; i < COR.nfl && COR.fl[i].step <= swc + 1u; i++) from = i + 1u;   /* the F lines closed after the switch's read */
+        for (i = from + 1u; i < SER.nfl && i < COR.nfl; i++) { cmp++; if (SER.fl[i].step == COR.fl[i].step && SER.fl[i].frame_hash == COR.fl[i].frame_hash) same++; }
+        HX_CHECK(ok && cmp >= 15u && same == cmp, "(h) after the switch to S at step %llu, every F line of the serial run's (%zu compared) is closed at the same step and with the same frame hash (%zu equal): D4.9's latency bound",
+                 (unsigned long long)swc, cmp, same);
+    }
     /* (e) */
     HX_CHECK(case_e(&SER, &SER2, 0) && case_e(&COR, &COR2, 1), "(e) the sinks replaced at fields 7 (audio) and 9 (display), serial and cores (lag 3-40)");
     HX_CHECK(r5_sink_streams_equal(&SER, &COR, SER.nev, COR.nev), "(e) the outgoing recorder's streams equal the serial run's (%zu, %zu events)", SER.nev, COR.nev);
