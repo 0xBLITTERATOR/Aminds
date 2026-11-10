@@ -39,6 +39,10 @@ Both are one fidelity difference, shared by the Frozen Reference: both backgroun
 3. **If they are not, return to Francesco** before any golden is touched.
 4. Only then re-record the two goldens, by the procedure R0549 and R0551 used. ***Capricorn One* must stay identical** (it did in the scratch run).
 
+## Carried to the register at Gate 3's close (Gate 2 N3)
+
+Both emulators also suppress sprite DMA on the field's **last** line; the machine does not, and A1 does not propose it. A row: trigger, a sprite channel reaching VSTOP = the last line, or hardware evidence.
+
 ## Gate 1 (drafted)
 
 - `docs/adr_0028_a1.md`: ADR-0028 Amendment A1 (the first amendment of that file), CC-21 re-decided to line 25 on PAL; hypothesis-grade evidence and the carried-over trigger; the design points decided (DMACON corner, a channel active across the wrap, interlace, NTSC out of scope with a note and no refusal); the base-plus-patch shape and the tests amended where they live.

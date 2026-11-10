@@ -21,4 +21,4 @@ Revision 2 of the Gate 1 drafts. No finding was rejected; one was refined (N2/D-
 | **N8** RD status | Updated | RD |
 | N1, N4-N7 | accepted, no change | — |
 
-**One point I did not take literally:** the review asks that the findings' pre-C-1 sentence about the blitter be corrected; it was, and the blitter stays in the list as one candidate, not the sole one. **Not run again:** the host runs were not repeated; only the header trace (B1) is new.
+**Not run again:** the host runs were not repeated; only the header trace (B1) is new.
