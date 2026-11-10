@@ -4557,6 +4557,8 @@ add_custom_target(verify
     COMMAND bash ${R0551_TESTS}/check_reference_correction_r0551.sh
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0556 T-REFGUARD - check_reference_frozen.sh passes on the tree with five patches and fails on each tampered copy of the fifth, ADR-0036 A4 and ADR-0026 and ADR-0037 A2..."
     COMMAND bash ${R0556_TESTS}/check_reference_correction_r0556.sh
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0557 T-REFGUARD - check_reference_frozen.sh passes on the tree with six patches and fails on each tampered copy of the sixth, ADR-0028 A1..."
+    COMMAND bash ${R0557_TESTS}/check_reference_correction_r0557.sh
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0528 T-FULL, T-SINKRESET, T-NOLOG - the presentation log: a 1,170-line step on the 1,024-row log drains inline, R0555 ADR-0085 D11, and loses nothing, the branch D4 calls unreachable raises the capacity flag, the slot discipline, every machine entry refuses from inside each callback and changes nothing, a machine without a log delivers in the clock, ADR-0072..."
     COMMAND $<TARGET_FILE:test_present_unit>
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0532 T-WIN - the presentation log copy range: the setter and its refusals, the windowed copy of the producer on a hand-built bus, the rows of a real machine against the unwindowed machine, the defaults, ADR-0072 Amendment A1..."

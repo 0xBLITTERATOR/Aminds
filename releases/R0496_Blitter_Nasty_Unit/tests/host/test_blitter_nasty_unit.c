@@ -137,7 +137,7 @@ static int start_blit(am_machine_t *m, uint16_t extra_dmacon, uint16_t start_hpo
     chip_write(m, AM_CHIPSET_CUSTOM_BLTALWM, 0xFFFFu);
     chip_write(m, AM_CHIPSET_CUSTOM_BLTCON0, (uint16_t)(USEA | USED | 0x00F0u));
     chip_write(m, AM_CHIPSET_CUSTOM_BLTCON1, 0x0000u);
-    /* line 1 or later, so a sprite fetch (case 3) is possible */
+    /* line 1 or later (case 3 waits for line 25 itself, R0557) */
     while (m->timing.vpos == 0u) {
         (void)elapse(m, 1u);
     }
@@ -223,7 +223,9 @@ int main(void)
         chip_write(&g_m, AM_CHIPSET_CUSTOM_BLTALWM, 0xFFFFu);
         chip_write(&g_m, AM_CHIPSET_CUSTOM_BLTCON0, (uint16_t)(USEA | USED | 0x00F0u));
         chip_write(&g_m, AM_CHIPSET_CUSTOM_BLTCON1, 0x0000u);
-        while (g_m.timing.vpos == 0u) {
+        /* [R0557 / ADR-0028 Amendment A1 (RATIFIED by Francesco 2026-11-10): a sprite channel's first control fetch is on
+         * line 25 (PAL), not line 1, so the sprite that owns $15 is there from line 25. Was: "while (vpos == 0u)" - line 1.] */
+        while (g_m.timing.vpos < 25u) {
             (void)elapse(&g_m, 1u);
         }
         if (drive_to_hpos(&g_m, 0x000Fu)) {

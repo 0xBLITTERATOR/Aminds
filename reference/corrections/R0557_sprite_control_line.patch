@@ -1,0 +1,153 @@
+diff --git a/src/machine/am_chipset.c b/src/machine/am_chipset.c
+index aaa4ac3..6e5a7cd 100644
+--- a/src/machine/am_chipset.c
++++ b/src/machine/am_chipset.c
+@@ -4810,6 +4810,18 @@ static void cop_tick(am_chipset_t *chipset, const struct am_timing *timing,
+ #define AM_CHIPSET_SPR_SLOT_FIRST 0x0015u   /* sprite 0's slot A (Figure 6-9 as read, ADR-0030) */
+ #define AM_CHIPSET_SPR_SLOT_LAST  0x0033u   /* sprite 7's slot B - $35/$37 are FREE */
+ 
++/*
++ * R0557 (ADR-0028 Amendment A1, RATIFIED by Francesco 2026-11-10 - "R0557: S1a a, S1b a, S1c a, S2 a, S3" then "S3 b"): CC-21 REV 2,
++ * THE LINE OF A FIELD'S FIRST SPRITE CONTROL FETCH. The pointer-update interval of the vertical blank "starts at line 0 and ends at
++ * line 20 for NTSC or line 25 for PAL" (node0169), and node00BE tells a program to rewrite the sprite pointers in it; the first
++ * control fetch is on the line at which that interval ends: 25 on PAL, 20 on NTSC (S3 b: one rule, two constants). The two numbers
++ * are the manual's; that the fetch is AT the interval's end and not at the line after it is a convention (hypothesis-grade: the
++ * demo's intent bound 25..43 and WinUAE/vAmiga, counted as one hypothesis; A1.2). Its discharge trigger stands: a primary statement
++ * of the fetch-start line, or hardware evidence.
++ */
++#define AM_CHIPSET_SPR_CTRL_LINE_PAL  25u
++#define AM_CHIPSET_SPR_CTRL_LINE_NTSC 20u
++
+ static int spr_slot_owner(uint16_t hpos, unsigned *out_channel, int *out_slot_b)
+ {
+     uint16_t delta;
+@@ -4895,9 +4907,12 @@ static void spr_deliver(am_chipset_t *chipset, unsigned channel, unsigned kind,
+  * against the BEAM, and they are evaluated AT THE CHANNEL'S OWN SLOTS -
+  * at most eight per LINE, never per colour clock. State transitions are
+  * therefore bound to slot POSITIONS PASSING, never to fetch success: a
+- * slot denied by the bitplane engine (`bpl_claimed`, F-BP12), a colour
+- * clock on line 0, or a NULL storage view fetches nothing and advances
+- * no pointer, but the line's positional sequencing proceeds. That is
++ * slot denied by the bitplane engine (`bpl_claimed`, F-BP12), or a NULL
++ * storage view fetches nothing and advances no pointer, but the line's
++ * positional sequencing proceeds. [R0557 / ADR-0028 A1: the lines before
++ * the field's control line are not that: the engine does nothing at all
++ * there, see CC-21 rev 2 below. Was: "a colour clock on line 0" in this
++ * list.] That is
+  * what makes every channel reach its VSTOP transition even under theft.
+  * The rejected rival is on ADR-0028's record: fetch-driven sequencing
+  * leaves a persistently denied channel - sprite 7 under DDFSTRT $30 is
+@@ -4913,7 +4928,7 @@ static void spr_deliver(am_chipset_t *chipset, unsigned channel, unsigned kind,
+  * are not cleared and the channel resumes where it stood. A DENIED slot
+  * sequences; a GATED-OFF one does not.
+  *
+- * CONVENTION CC-21, THE FIELD RESTART, IN TWO CLAUSES - not an
++ * CONVENTION CC-21 REV 2, THE FIELD RESTART, IN TWO CLAUSES - not an
+  * equivalence, because a channel still ACTIVE at the wrap (any VSTOP
+  * beyond the current field's last line, or VSTOP < VSTART) is reachable
+  * and the two clauses say different things about it. (This read "any
+@@ -4921,28 +4936,41 @@ static void spr_deliver(am_chipset_t *chipset, unsigned channel, unsigned kind,
+  * a long field VSTOP = 312 is a DISPLAYED line - the field's last
+  * one - so the bound is the field's, not the standard's.):
+  *   (1) every channel returns to FETCH_CONTROL at the vpos 0 -> 1
+- *       boundary;
+- *   (2) the engine performs NO FETCH ON LINE 0, whatever its state.
+- * node00BE/00C0 source only the POINTER-rewrite duty ("must be
+- * initialized by the processor or Copper every vertical blank time",
+- * F-SP7); the restart LINE is the manual's silence, and that silence is
+- * the convention's discharge trigger. The boundary is DEMONSTRATED
+- * against the manual's own sprite_display.asm (node02D2): its Copper
+- * list has no WAIT before the pointer MOVEs, so all sixteen pointer
+- * halves are rewritten on line 0 - the eighteenth MOVE's IR2 landing at
+- * hpos $46 - and every channel's first control fetch lands at its
+- * line-1 slots, from FRESH pointers. The rejected rival, restart at
+- * (0,0), makes five of the eight channels in that same listing fetch
+- * stale or half-updated pointers.
+- *
+- * CLAUSE (2) IS SPELLED AS A FETCH SUPPRESSION AND NOT AS AN EARLY
+- * RETURN, which is the spec's own wording; the two readings are
+- * OBSERVABLY IDENTICAL and it is worth saying why rather than leaving a
+- * reader to wonder (Manifest Sec 7.2). Nothing but `spr_state` can move
+- * on line 0 - a suppressed fetch writes no register and advances no
+- * pointer - and clause (1) overwrites `spr_state` for all eight
+- * channels at the very next line boundary, before line 1's own slots.
+- * So line 0's sequencing is erased before anything can read it.
++ *       boundary, ungated by DMACON (unchanged by R0557);
++ *   (2) [R0557 / ADR-0028 A1. Was: "the engine performs NO FETCH ON
++ *       LINE 0, whatever its state".] the engine does NOTHING on the
++ *       lines before the field's control line - lines 0 to 24 on PAL,
++ *       0 to 19 on NTSC: no fetch, no pointer advance, no state
++ *       transition and no claim of the slot - and the field's first
++ *       control pair is fetched on the control line (25 PAL, 20 NTSC,
++ *       AM_CHIPSET_SPR_CTRL_LINE_*).
++ * node00BE/00C0 source the POINTER-rewrite duty ("must be initialized
++ * by the processor or Copper every vertical blank time", F-SP7), and
++ * node0169 gives the interval in which it is done: it "starts at line 0
++ * and ends at line 20 for NTSC or line 25 for PAL". A fetch at line 1,
++ * which CC-21 (rev 1) had, read pointers the manual's procedure had not
++ * yet updated for a rewrite at lines 2-24; Spooky Town's Copper loads
++ * SPR4PT..SPR7PT at line 24 and its credits' and columns' sprites came
++ * out broken (R0557, the Gate 0 findings). That the fetch is AT the
++ * interval's end (25) and not after it is the convention, hypothesis-
++ * grade, stated in AM_CHIPSET_SPR_CTRL_LINE_PAL's comment. The manual's
++ * own sprite_display.asm (node02D2) loads all sixteen pointer halves on
++ * line 0 and is consistent with it: every channel's control pair is
++ * read at line 25 from FRESH pointers. [Was: "its first control fetch
++ * lands at its line-1 slots, from FRESH pointers".]
++ *
++ * CLAUSE (2) IS AN EARLY RETURN, placed after the DMACON gate and the
++ * slot-owner test and before the channel's state is read (R0557, D-A1.2
++ * (2)). It is below clause (1)'s reset, which is ungated and must still
++ * happen at the 0 -> 1 boundary for a channel ACTIVE at the wrap, and
++ * the DMACON gate returns with no side effect, so the order of the two
++ * returns is not observable below the control line (a mutant that swaps
++ * them is equivalent, and the notes say so). [Was: "a fetch suppression
++ * and not an early return, observably identical", true while the clause
++ * covered line 0 alone, where nothing but `spr_state` could move and
++ * clause (1) erased it: lines 1-24 would carry a pair fetch, a pointer
++ * advance and a claimed slot, which a suppression of the fetch alone
++ * would not stop.]
+  *
+  * PER STATE, as (slot, action) - node00C8's own three phases:
+  *
+@@ -4985,7 +5013,7 @@ static void spr_deliver(am_chipset_t *chipset, unsigned channel, unsigned kind,
+  * else.
+  *
+  * WORKED CHECK, the manual's own spaceship (F-SP10): control pair at
+- * line 1, the WAIT matches at line 109 slot A, data pairs on lines
++ * line 25 [R0557; was line 1: its VSTART 109 is far below either], the WAIT matches at line 109 slot A, data pairs on lines
+  * 109-113 (the structure's five), the VSTOP 114 pair loads the
+  * all-zero terminator into POS/CTL, and VSTART 0 is below every later
+  * evaluation point - 2 + 10 + 2 = 14 fetches, exactly the fourteen
+@@ -5033,10 +5061,18 @@ static void spr_tick(am_chipset_t *chipset, const struct am_timing *timing,
+         return;
+     }
+ 
++    /* CC-21 rev 2 clause (2) (R0557, ADR-0028 A1 D-A1.2 (2), S3 b): nothing happens on the lines before the field's control line
++     * - no fetch, no pointer advance, no state change, no slot taken. The reset above stays at the vpos 0 -> 1 boundary. */
++    if (timing->vpos < ((timing->standard == AM_TIMING_STANDARD_PAL) ? AM_CHIPSET_SPR_CTRL_LINE_PAL
++                                                                       : AM_CHIPSET_SPR_CTRL_LINE_NTSC)) {
++        return;
++    }
++
+     /*
+      * The three things that suppress a FETCH while the sequencing below
+-     * proceeds regardless (CC-20 rev 2): CC-21 clause (2)'s line 0, the
+-     * bitplane engine's precedence for this colour clock (F-BP12 -
++     * proceeds regardless (CC-20 rev 2): CC-21 clause (2)'s line 0 [R0557: dead since the
++     * early return above - no line below the control line reaches here, line 0 included;
++     * kept, not removed: smallest change], the bitplane engine's precedence for this colour clock (F-BP12 -
+      * `bpl_claimed`, recorded by bpl_tick, which is why spr_tick must
+      * run after it), and the bench posture's absent storage view.
+      */
+@@ -5072,7 +5108,9 @@ static void spr_tick(am_chipset_t *chipset, const struct am_timing *timing,
+      * OPEN for the blitter, which is node012B's own rule.
+      *
+      * A DENIED slot (bpl_claimed) and a line-0 slot are inside
+-     * `can_fetch` already, so a sprite that fetches nothing because the
++     * `can_fetch` already [R0557: a slot on a line before the control line
++     * never gets here, the early return above has left; it takes no claim
++     * either], so a sprite that fetches nothing because the
+      * bitplane engine took the colour clock does not also mark the slot
+      * spent - the bitplane engine's own `bpl_claimed` is what closes it,
+      * through the blitter's third open-slot test.
