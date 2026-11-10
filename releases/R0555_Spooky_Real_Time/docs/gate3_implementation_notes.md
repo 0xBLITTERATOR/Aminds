@@ -234,3 +234,18 @@ copy list (section 5), all fixed in `2a8944d6`.
 
 
 
+
+## 12. His decisions on the Gate 3 findings and the per-frame reading (2026-11-10)
+
+The session put three questions to him (Italian):
+
+- **L**: "ratio=100 on every frame" is read on the shipped image of *Spooky Town*, from power-on to the demo's end (about t = 370). In every 5 s window: the audio window's `aw: late=0` (no paced field ended after its deadline, R0489's per-field form of "below 100"), `ratio=100` and `throttled=0`; and his ear hears no slow-down and no crackles. The all-P K image explains a failure; it does not judge.
+  Baseline, read from R0556's capture `r0556_f_spooky.log`:
+  - 45 of 76 windows break this rule, with 9,892 late fields;
+  - the worst stretch is t = 300-350, up to about 3 s behind.
+- **D1** (G3-F1): (a) annotate D4.9 to exclude a mid-run sink change, or (b) change the design. Recommended: a.
+- **D2** (G3-F2): (a) fix the inline drain's bound now, by an ADR-0085 amendment ratified before the images are built, or (b) leave it and widen R-EXP-INLINE. Recommended: a.
+
+His reply, verbatim: *"R0555: L sì; D1 a; D2 a, apri R0557"*.
+
+So L is the reading rule of R0555's Gate 4 sitting. D1 and D2 go into ADR-0085 Amendment A1, which is drafted, proved in scratch and brought to him for ratification before any `src/` change and before the board images.
