@@ -1,0 +1,72 @@
+# Copper writes (C) at field 15500, line 100, and sprite DMA deliveries (D) at lines 100-101, line 1 control fetches, and the per-slot state (T) at lines 99-101 — values as traced; scratch build of main dc3e5c74
+R f=15500 v=100 h=2 C off=10A val=0000
+R f=15500 v=100 h=22 C off=160 val=6440
+R f=15500 v=100 h=26 C off=168 val=6448
+R f=15500 v=100 h=30 C off=170 val=6450
+R f=15500 v=100 h=34 C off=178 val=6458
+R f=15500 v=100 h=96 C off=160 val=6460
+R f=15500 v=100 h=100 C off=168 val=6468
+R f=15500 v=100 h=104 C off=170 val=6470
+R f=15500 v=100 h=108 C off=178 val=6478
+R f=15500 v=100 h=128 C off=160 val=6480
+R f=15500 v=100 h=132 C off=168 val=6488
+R f=15500 v=100 h=136 C off=170 val=6490
+R f=15500 v=100 h=140 C off=178 val=6498
+R f=15500 v=100 h=160 C off=160 val=64A0
+R f=15500 v=100 h=164 C off=168 val=64A8
+R f=15500 v=100 h=168 C off=170 val=64B0
+R f=15500 v=100 h=172 C off=178 val=64B8
+R f=15500 v=100 h=192 C off=160 val=64C0
+R f=15500 v=100 h=196 C off=168 val=64C8
+R f=15500 v=100 h=200 C off=170 val=64D0
+R f=15500 v=100 h=204 C off=178 val=64D8
+R f=15500 v=100 h=226 C off=108 val=0000
+D f=15500 v=1 h=21 ch=0 kind=0 w=0000 pt=7FFF0
+D f=15500 v=1 h=23 ch=0 kind=1 w=0000 pt=7FFF2
+D f=15500 v=1 h=25 ch=1 kind=0 w=0000 pt=7FFF0
+D f=15500 v=1 h=27 ch=1 kind=1 w=0000 pt=7FFF2
+D f=15500 v=1 h=29 ch=2 kind=0 w=0000 pt=7FFF0
+D f=15500 v=1 h=31 ch=2 kind=1 w=0000 pt=7FFF2
+D f=15500 v=1 h=33 ch=3 kind=0 w=0000 pt=7FFF0
+D f=15500 v=1 h=35 ch=3 kind=1 w=0000 pt=7FFF2
+D f=15500 v=1 h=37 ch=4 kind=0 w=1FFF pt=3A09C
+D f=15500 v=1 h=39 ch=4 kind=1 w=E000 pt=3A09E
+D f=15500 v=1 h=41 ch=5 kind=0 w=FFFF pt=3A8F4
+D f=15500 v=1 h=43 ch=5 kind=1 w=0000 pt=3A8F6
+D f=15500 v=1 h=45 ch=6 kind=0 w=FFFF pt=3ADFC
+D f=15500 v=1 h=47 ch=6 kind=1 w=0000 pt=3ADFE
+D f=15500 v=1 h=49 ch=7 kind=0 w=FFE0 pt=3AED8
+D f=15500 v=1 h=51 ch=7 kind=1 w=001F pt=3AEDA
+T f=15500 v=1 h=37 ch=4 st=0 vstart=299 vstop=511 pos=2BC0 ctl=FFFF can=1
+T f=15500 v=1 h=41 ch=5 st=0 vstart=43 vstop=0 pos=2BC8 ctl=0000 can=1
+T f=15500 v=1 h=45 ch=6 st=0 vstart=43 vstop=0 pos=2BD0 ctl=0000 can=1
+T f=15500 v=1 h=49 ch=7 st=0 vstart=43 vstop=300 pos=2BD8 ctl=2C03 can=1
+T f=15500 v=2 h=37 ch=4 st=1 vstart=31 vstop=224 pos=1FFF ctl=E000 can=1
+T f=15500 v=2 h=41 ch=5 st=1 vstart=255 vstop=0 pos=FFFF ctl=0000 can=1
+T f=15500 v=2 h=45 ch=6 st=1 vstart=255 vstop=0 pos=FFFF ctl=0000 can=1
+T f=15500 v=2 h=49 ch=7 st=1 vstart=511 vstop=256 pos=FFE0 ctl=001F can=1
+T f=15500 v=44 h=37 ch=4 st=2 vstart=44 vstop=224 pos=2C40 ctl=E000 can=1
+T f=15500 v=44 h=41 ch=5 st=1 vstart=44 vstop=0 pos=2C48 ctl=0000 can=1
+T f=15500 v=44 h=45 ch=6 st=1 vstart=44 vstop=0 pos=2C50 ctl=0000 can=1
+T f=15500 v=44 h=49 ch=7 st=1 vstart=300 vstop=256 pos=2C58 ctl=001F can=1
+T f=15500 v=100 h=37 ch=4 st=2 vstart=100 vstop=224 pos=6440 ctl=E000 can=1
+T f=15500 v=100 h=41 ch=5 st=2 vstart=100 vstop=0 pos=6448 ctl=0000 can=1
+T f=15500 v=100 h=45 ch=6 st=2 vstart=100 vstop=0 pos=6450 ctl=0000 can=1
+T f=15500 v=100 h=49 ch=7 st=1 vstart=356 vstop=256 pos=6458 ctl=001F can=1
+R f=15500 v=24 h=4 C off=122 val=FFF0
+R f=15500 v=24 h=8 C off=120 val=0007
+R f=15500 v=24 h=12 C off=126 val=FFF0
+R f=15500 v=24 h=16 C off=124 val=0007
+R f=15500 v=24 h=20 C off=12A val=FFF0
+R f=15500 v=24 h=24 C off=128 val=0007
+R f=15500 v=24 h=28 C off=12E val=FFF0
+R f=15500 v=24 h=32 C off=12C val=0007
+R f=15500 v=24 h=36 C off=132 val=9FC0
+R f=15500 v=24 h=40 C off=130 val=0003
+R f=15500 v=24 h=44 C off=136 val=A4C8
+R f=15500 v=24 h=48 C off=134 val=0003
+R f=15500 v=24 h=52 C off=13A val=A9D0
+R f=15500 v=24 h=56 C off=138 val=0003
+R f=15500 v=24 h=60 C off=13E val=AED8
+R f=15500 v=24 h=64 C off=13C val=0003
+R f=15500 v=24 h=68 C off=096 val=8020
