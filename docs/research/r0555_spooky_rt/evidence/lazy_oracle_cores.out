@@ -1,0 +1,70 @@
+=== R0541 the Oracle on the cores schedule (build /home/francesco/aminds-build/r0555-lazy; ROM sha256 ee05862d8102a084..., read in place) ===
+  refexport_cores sha256 cbd97cdbe3fa0f83...; refexport_new 57bb5409e1e12fe4...; host load 1.01 1.33 1.18
+--- state_of_the_art (12800 fields)
+  manifest  SAME  serial d36afe6f44a51375  cores d36afe6f44a51375
+  rows      SAME  serial e20767bc5a948c8a  cores e20767bc5a948c8a
+  audio     SAME  serial 95b450903cfd60f9  cores 95b450903cfd60f9
+  bar       SAME  serial 952e014a88430f1a  cores 952e014a88430f1a
+  [PASS] (2) the serial and the cores runs' 12800 F lines equal golden/state_of_the_art/manifest.txt's line by line (4545 of them with frame_lines not 312 or 313)
+  [PASS] (3) oracle barriers serial against cores: BARRIERS PASS identical at 3993600 barriers
+  [PASS] (4) oracle frames, the cores run against the Frozen Reference: SUMMARY fields 12800 exact 12800 admitted 0 failed 0 rows differing 0 admitted 0 rejected 0 VERDICT PASS 
+  [PASS] (4) oracle audio, the cores run against the Frozen Reference: SUMMARY fields 12800 exact 12800 admitted 0 failed_exact 0 failed_spectral 0 samples 14164800 differing 0 admitted 0 rejected 0 worst_band 0.00 dB (field 0, 0 Hz) VERDICT PASS 
+  [PASS] (5) two cores runs (--cores-delay-seed 1 and 2) identical at every barrier: BARRIERS PASS identical at 3993600 barriers
+  c1: cores: stop 0; fqw 560 ww 12800 mw 0 (ticks fq 9607427 wrap 2543028673 merge 0, longest wait 11790375); drains: reset 0 sink 1; stall none
+  c1: rx_cores: stopped; replays 3993600, rcm 2222166 ns (the worker's largest per-replay CPU time; the reading rule: above 100000 ns is a finding), delays 3814 (max 9999457 ns), clock-read failures 0
+  [FAIL] (6) c1: fqw = 560
+  [PASS] (6) c1: ww = 12800 = the number of F lines (N-9's premise holds: every end-of-field close yields an F line)
+  [FINDING] (6) c1: rcm = 2222166 ns, above 100 us (D10.6's reading rule); delays 3814 (max 9999457 ns)
+  c2: cores: stop 0; fqw 602 ww 12800 mw 0 (ticks fq 9872120 wrap 2542089315 merge 0, longest wait 5090125); drains: reset 0 sink 1; stall none
+  c2: rx_cores: stopped; replays 3993600, rcm 1881417 ns (the worker's largest per-replay CPU time; the reading rule: above 100000 ns is a finding), delays 3919 (max 9999113 ns), clock-read failures 0
+  [FAIL] (6) c2: fqw = 602
+  [PASS] (6) c2: ww = 12800 = the number of F lines (N-9's premise holds: every end-of-field close yields an F line)
+  [FINDING] (6) c2: rcm = 1881417 ns, above 100 us (D10.6's reading rule); delays 3919 (max 9999113 ns)
+--- capricorn_one (12000 fields)
+  manifest  SAME  serial b629100eeaf33fa8  cores b629100eeaf33fa8
+  rows      SAME  serial e7dfb1d0c4d5f152  cores e7dfb1d0c4d5f152
+  audio     SAME  serial c9878e86073bb323  cores c9878e86073bb323
+  bar       SAME  serial 0cd586cfa53e4bf4  cores 0cd586cfa53e4bf4
+  [PASS] (2) the serial and the cores runs' 12000 F lines equal golden/capricorn_one/manifest.txt's line by line (0 of them with frame_lines not 312 or 313)
+  [PASS] (3) oracle barriers serial against cores: BARRIERS PASS identical at 3744735 barriers
+  [PASS] (4) oracle frames, the cores run against the Frozen Reference: SUMMARY fields 12000 exact 12000 admitted 0 failed 0 rows differing 0 admitted 0 rejected 0 VERDICT PASS 
+  [PASS] (4) oracle audio, the cores run against the Frozen Reference: SUMMARY fields 12000 exact 12000 admitted 0 failed_exact 0 failed_spectral 0 samples 13282107 differing 0 admitted 0 rejected 0 worst_band 0.00 dB (field 0, 0 Hz) VERDICT PASS 
+  [PASS] (5) two cores runs (--cores-delay-seed 1 and 2) identical at every barrier: BARRIERS PASS identical at 3744735 barriers
+  c1: cores: stop 0; fqw 537 ww 12000 mw 0 (ticks fq 8281753 wrap 1331660197 merge 0, longest wait 12303083); drains: reset 0 sink 1; stall none
+  c1: rx_cores: stopped; replays 3744735, rcm 3739708 ns (the worker's largest per-replay CPU time; the reading rule: above 100000 ns is a finding), delays 3566 (max 9999457 ns), clock-read failures 0
+  [FAIL] (6) c1: fqw = 537
+  [PASS] (6) c1: ww = 12000 = the number of F lines (N-9's premise holds: every end-of-field close yields an F line)
+  [FINDING] (6) c1: rcm = 3739708 ns, above 100 us (D10.6's reading rule); delays 3566 (max 9999457 ns)
+  c2: cores: stop 0; fqw 518 ww 12000 mw 0 (ticks fq 7685967 wrap 1360506207 merge 0, longest wait 12196835); drains: reset 0 sink 1; stall none
+  c2: rx_cores: stopped; replays 3744735, rcm 1623250 ns (the worker's largest per-replay CPU time; the reading rule: above 100000 ns is a finding), delays 3680 (max 9999113 ns), clock-read failures 0
+  [FAIL] (6) c2: fqw = 518
+  [PASS] (6) c2: ww = 12000 = the number of F lines (N-9's premise holds: every end-of-field close yields an F line)
+  [FINDING] (6) c2: rcm = 1623250 ns, above 100 us (D10.6's reading rule); delays 3680 (max 9999113 ns)
+--- workbench_13 (6000 fields)
+  manifest  SAME  serial e5af0af953d90ec0  cores e5af0af953d90ec0
+  rows      SAME  serial 80595f830e3eab1e  cores 80595f830e3eab1e
+  audio     SAME  serial a544a8516bdf168e  cores a544a8516bdf168e
+  bar       SAME  serial c1686389acaca58d  cores c1686389acaca58d
+  [PASS] (2) the serial and the cores runs' 6000 F lines equal golden/workbench_13/manifest.txt's line by line (0 of them with frame_lines not 312 or 313)
+  [PASS] (3) oracle barriers serial against cores: BARRIERS PASS identical at 1872000 barriers
+  [PASS] (4) oracle frames, the cores run against the Frozen Reference: SUMMARY fields 6000 exact 6000 admitted 0 failed 0 rows differing 0 admitted 0 rejected 0 VERDICT PASS 
+  [PASS] (4) oracle audio, the cores run against the Frozen Reference: SUMMARY fields 6000 exact 6000 admitted 0 failed_exact 0 failed_spectral 0 samples 6639750 differing 0 admitted 0 rejected 0 worst_band 0.00 dB (field 0, 0 Hz) VERDICT PASS 
+  [PASS] (5) two cores runs (--cores-delay-seed 1 and 2) identical at every barrier: BARRIERS PASS identical at 1872000 barriers
+  c1: cores: stop 0; fqw 239 ww 6000 mw 0 (ticks fq 3623215 wrap 886450933 merge 0, longest wait 11484083); drains: reset 0 sink 1; stall none
+  c1: rx_cores: stopped; replays 1872000, rcm 5829708 ns (the worker's largest per-replay CPU time; the reading rule: above 100000 ns is a finding), delays 1750 (max 9999457 ns), clock-read failures 0
+  [FAIL] (6) c1: fqw = 239
+  [PASS] (6) c1: ww = 6000 = the number of F lines (N-9's premise holds: every end-of-field close yields an F line)
+  [FINDING] (6) c1: rcm = 5829708 ns, above 100 us (D10.6's reading rule); delays 1750 (max 9999457 ns)
+  c2: cores: stop 0; fqw 268 ww 6000 mw 0 (ticks fq 3916377 wrap 884479524 merge 0, longest wait 4468542); drains: reset 0 sink 1; stall none
+  c2: rx_cores: stopped; replays 1872000, rcm 444667 ns (the worker's largest per-replay CPU time; the reading rule: above 100000 ns is a finding), delays 1836 (max 9999113 ns), clock-read failures 0
+  [FAIL] (6) c2: fqw = 268
+  [PASS] (6) c2: ww = 6000 = the number of F lines (N-9's premise holds: every end-of-field close yields an F line)
+  [FINDING] (6) c2: rcm = 444667 ns, above 100 us (D10.6's reading rule); delays 1836 (max 9999113 ns)
+--- (c) Workbench 1.3, 120 fields, /home/francesco/aminds-build/r0555-wt/releases/R0522_Board_Hash/tests/host/t7b_script.txt
+  [PASS] (c) manifest SAME (3d43a373946df176...)
+  [PASS] (c) rows SAME (5245f74c3cec0ac6...)
+  [PASS] (c) audio SAME (33a2f028e695b356...)
+  [PASS] (c) bar SAME (4cc1ce7db1196a01...)
+  (c) cores: cores: stop 0; fqw 4 ww 120 mw 0 (ticks fq 38458 wrap 3290422 merge 0, longest wait 299459); drains: reset 1 sink 1; stall none
+ORACLE ON THE CORES SCHEDULE: FAIL
+EXIT 1

@@ -1,0 +1,9 @@
+# ADR-0085 A1 - a partial behaviour check on the 1,024-row tree (a quick check; the full Oracle and verify follow ratification)
+# refexport_cores of the A1 prototype against refexport_cores of r0555-gate3 as committed (src at f4fa4e33), each 3,000 fields,
+# --cores-delay-seed 1, on separate CPU pairs; the ROM and diskettes read in place. Compared: the F, S and END lines (sha256 of the lines),
+# the rows file, the raw audio on the common length; the A1 run's r0555: counter line.
+sota: F/S/END a1 a7671a9cab95acc0 head a7671a9cab95acc0 SAME; rows a4edd04b483b30d7/a4edd04b483b30d7 SAME; audio common 13279568 bytes equal; inline_drains 0 row_peak 241 smp_peak 1351
+capri: F/S/END a1 8f1769bfb59e6dfd head 8f1769bfb59e6dfd SAME; rows ea026c436e1634fc/ea026c436e1634fc SAME; audio common 13287612 bytes equal; inline_drains 0 row_peak 256 smp_peak 908
+wb: F/S/END a1 f24e6e65833ee111 head f24e6e65833ee111 SAME; rows 0e54ff84952846c1/0e54ff84952846c1 SAME; audio common 13279512 bytes equal; inline_drains 0 row_peak 256 smp_peak 906
+spooky: F/S/END a1 f23241fb48ce8c5c head f23241fb48ce8c5c SAME; rows bd542906e09da889/bd542906e09da889 SAME; audio common 13279500 bytes equal; inline_drains 0 row_peak 256 smp_peak 909
+sota, capri, wb: the A1 run's 3,000 F lines equal the golden manifest's first 3,000.

@@ -11,6 +11,11 @@
  *           wrap wait may replay): a merge that waited for S + k - 1 (mutant 17) never ends - the hook's deadline names it;
  *   AT1     at the merge's wait the worker replays everything published, S + k - 1 included: the merge runs with Denise one record ahead;
  *   ONLY    the worker replays one record per poll, inside any wait only: without the merge's wait (mutant 18) Denise lags at the merge.
+ * [R0555 / ADR-0085 D2 (RATIFIED by Francesco 2026-11-09, "R0555: Q1 a, ..."), D11's in-place list: the merge is no longer at the step's
+ * boundary but at a CLXDAT read, bound den_serial - 2, so the 68000 at $0F00 now READS CLXDAT in a loop (move.w $DFF00E,d0 ; bra.s) and
+ * the policies act at the read's wait, its bound den_serial - 2 in place of S + k - 2; the residual accumulators are compared at each
+ * wrapping step after the test (the worker's thread here) has replayed every closed record - the wrap wait that guaranteed it is gone
+ * (D3). Amended where it lives. Was: a parked 68000 (BRA.S *), the boundary merge, the comparison at the wrap wait.]
  * After EVERY step the live CLXDAT and the accumulated clx_merged equal the serial run's; at the end of every wrapping step (both
  * schedules have replayed every closed record there) Denise's residual accumulators (clx_due, due_key, clx_last, last_key,
  * last_serial) equal the serial run's. A differential test, not a restatement.
@@ -42,7 +47,7 @@ static int setup(am_machine_t *m)
     memset(m, 0, sizeof *m);
     if (am_machine_init(m) != AM_OK || am_machine_reset(m) != AM_OK) return 0;
     (void)am_memory_set_overlay(&m->memory, 0);
-    mw16(m, 0x0F00u, 0x60FEu);
+    mw16(m, 0x0F00u, 0x3039u); mw16(m, 0x0F02u, 0x00DFu); mw16(m, 0x0F04u, 0xF00Eu); mw16(m, 0x0F06u, 0x60F8u);   /* [R0555] L: move.w $DFF00E,d0 ; bra.s L */
     mw16(m, 0x0F10u, 0x4E70u); mw16(m, 0x0F12u, 0x60FEu);
     mw16(m, 0x2F00u, 0xFFFFu); mw16(m, 0x2F02u, 0xFFFEu);
     reg(m, 0x080, 0u); reg(m, 0x082, 0x2F00u); reg(m, 0x088, 0u);
@@ -76,7 +81,7 @@ static uint64_t scripted_now(void *ctx)
     (void)ctx;
     SC.ticks++;
     if (M.bus.wait_active == AM_CORES_W_MERGE) {
-        uint64_t upto = M.bus.step_close_first + M.bus.step_close_k - 2u;
+        uint64_t upto = M.bus.den_serial - 2u;   /* [R0555 / ADR-0085 D2.2: the read's bound; was S + k - 2] */
         uint64_t r = atomic_load_explicit(&M.denise.replayed_serial, memory_order_acquire);
         if (SC.policy == POL_STOP2) { while (r < upto) { replay_one(); r = atomic_load_explicit(&M.denise.replayed_serial, memory_order_acquire); } SC.merges_at_sk2++; }
         else if (SC.policy == POL_AT1) { (void)am_cores_worker_run(&M.cores); SC.merges_ahead++; }
@@ -121,7 +126,9 @@ static int run(int cores, int policy, unsigned *bad_st, unsigned *bad_acc, unsig
             (*bad_st)++;
         }
         if (M.bus.fields_closed != fc0 && na < 64u) {   /* a wrapping step: every closed record replayed on both schedules */
-            acc_t a; acc_take(&a, &M.denise, steps);
+            acc_t a;
+            if (cores) (void)am_cores_worker_run(&M.cores);   /* [R0555 / ADR-0085 D3: no wrap wait - the worker (this thread) catches up first] */
+            acc_take(&a, &M.denise, steps);
             if (!cores) SER_ACC[na] = a; else if (na >= SER_NACC || !acc_eq(&a, &SER_ACC[na])) (*bad_acc)++;
             na++;
         }

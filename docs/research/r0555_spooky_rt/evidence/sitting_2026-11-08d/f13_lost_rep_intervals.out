@@ -1,0 +1,7 @@
+r0546_c2_f_capricorn.log       [0-40] lost=58 rep=43 [40-80] lost=16 rep=751 [80-125] lost=52 rep=46 [125-250] lost=290 rep=283
+r0549_c2_f_capricorn.log       [0-40] lost=54 rep=28 [40-80] lost=11 rep=747 [80-125] lost=43 rep=49 [125-250] lost=319 rep=309
+r0551_r2_capricorn.log         [0-40] lost=65 rep=45 [40-80] lost=7 rep=747 [80-125] lost=59 rep=55 [125-250] lost=318 rep=308
+r0553_f_capricorn.log          [0-40] lost=59 rep=33 [40-80] lost=1 rep=747 [80-125] lost=54 rep=50 [125-250] lost=321 rep=311
+r0555_fnowrap3c_capricorn.log  [0-40] lost=91 rep=66 [40-80] lost=23 rep=768 [80-125] lost=92 rep=77 [125-250] lost=333 rep=323
+r0553_f_spooky.log             [0-40] lost=43 rep=63 [40-80] lost=87 rep=49 [80-125] lost=58 rep=43 [125-250] lost=211 rep=199
+r0555_fnowrap3_spooky.log      [0-40] lost=52 rep=38 [40-80] lost=53 rep=37 [80-125] lost=44 rep=53 [125-250] lost=136 rep=126

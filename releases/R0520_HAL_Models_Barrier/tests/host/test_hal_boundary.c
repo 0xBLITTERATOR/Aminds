@@ -46,7 +46,10 @@ static am_machine_t g_a, g_b;
 
 static void w16(am_machine_t *m, uint32_t a, uint16_t v) { (void)am_memory_storage_write16(&m->memory, a, v); }
 static void reg(am_machine_t *m, uint16_t off, uint16_t v) { (void)am_chipset_custom_write_offset(&m->chipset, off, v); }
-static uint16_t clx_read(am_machine_t *m) { uint16_t v = 0xEEEEu; (void)am_chipset_custom_read_effect(&m->chipset, AM_CHIPSET_CUSTOM_CLXDAT, &v); return v; }
+/* [R0555 / ADR-0085 D2 (RATIFIED by Francesco 2026-11-09, "R0555: Q1 a, ..."): collision bits enter CLXDAT at the read, so the test's read
+ * is the memory dispatch's two calls - the bus's sync (lines <= den_serial - 2), then the read effect. Amended where it lives. Was: the
+ * read effect alone, the merge having run at the step's boundary.] */
+static uint16_t clx_read(am_machine_t *m) { uint16_t v = 0xEEEEu; am_bus_clx_read_sync(&m->bus); (void)am_chipset_custom_read_effect(&m->chipset, AM_CHIPSET_CUSTOM_CLXDAT, &v); return v; }
 static void sprite(am_machine_t *m, unsigned n, uint16_t pos, int arm)
 {
     uint16_t b = (uint16_t)(0x140 + 8u * n);
@@ -323,7 +326,7 @@ int main(void)
             orv = (uint16_t)(orv | r[k]);
             if (g_a.chipset.clx_merged == orv) accum_ok++;
         }
-        CHECK(k == 4u && steps_merged == 4u, "*** four direct steps closed four lines and each merged into CLXDAT at the step, before any line call");
+        CHECK(k == 4u && steps_merged == 4u, "*** four direct steps closed four lines and a read after each returned that boundary's lines (<= den_serial - 2, ADR-0085 D2), before any line call");
         CHECK(accum_ok == 4u && r[0] != r[3] && (orv & 0x0200u), "*** the mask OR-accumulates across them (chipset.clx_merged = the OR of the four merges, two different collision pairs) and a CLXDAT read does not clear it");
         st = am_machine_line_advance(&g_a, &l);
         CHECK(st == AM_OK && (g_a.chipset.clx_merged & orv) == orv, "the next advance merges once more; the accumulated mask still waits for a barrier");
@@ -341,6 +344,7 @@ int main(void)
                 (void)am_line_attach(&g_a, &l);
                 for (call = 0; call < 80u; call++) {
                     (void)am_machine_line_advance(&g_a, &l);
+                    (void)clx_read(&g_a);   /* [R0555 / ADR-0085 D2.5: the mask accumulates the reads' merges - a read after each advance] */
                     if (call == 60u) { idx_first[run] = b->n; if (run == 1u) g_a.chipset.clx_merged = 0u; }
                     (void)am_machine_line_barriers(&g_a, &l);
                 }
@@ -361,6 +365,7 @@ int main(void)
             for (i = 0; i < 4u; i++) (void)am_machine_line(&g_a, &l);
             am_line_watch_init(&w, &g_a);
             (void)step_to_boundary(&g_a, &w, &st);
+            (void)clx_read(&g_a);   /* [R0555 / ADR-0085 D2.5: a read merges into the accumulated mask; was: the boundary's merge] */
             before = g_a.chipset.clx_merged;
             while (g_a.timing.hpos < 100u) (void)am_machine_step(&g_a);
             g_a.cpu.pc = 0x0F10u;                    /* RESET ; BRA.S * */
@@ -370,6 +375,7 @@ int main(void)
             g_a.cpu.pc = 0x0F00u;
             (void)step_to_boundary(&g_a, &w, &st);
             (void)step_to_boundary(&g_a, &w, &st);
+            (void)clx_read(&g_a);   /* [R0555 / ADR-0085 D2.5, as above] */
             before = g_a.chipset.clx_merged;
             CHECK(before != 0u && am_machine_reset(&g_a) == AM_OK && g_a.chipset.clx_merged == 0u, "*** and so does a machine reset");
             (void)am_line_detach(&g_a, &l);

@@ -90,7 +90,7 @@ if(CMAKE_SYSTEM_PROCESSOR MATCHES "aarch64|arm64")
         set(R0541_ATOMICS_FLAG -mno-outline-atomics)
     endif()
 endif()
-foreach(_v cores cores_switch cores_check cores_check_outline)
+foreach(_v cores cores_switch cores_check cores_check_outline cores_switch_check)
     add_library(aminds_machine_${_v} STATIC ${R0541_MACHINE_SOURCES} src/machine/am_cores.c)
     target_include_directories(aminds_machine_${_v} PUBLIC include)
 endforeach()
@@ -98,12 +98,16 @@ target_compile_definitions(aminds_machine_cores PUBLIC AM_CORES)
 target_compile_definitions(aminds_machine_cores_switch PUBLIC AM_CORES AM_CORES_SWITCH)
 target_compile_definitions(aminds_machine_cores_check PUBLIC AM_CORES AM_CORES_CHECK)
 target_compile_definitions(aminds_machine_cores_check_outline PUBLIC AM_CORES AM_CORES_CHECK)
+# R0555 (ADR-0085 D10.5, D11: T-CLX's SWITCH+CHECK case, P1 at the read after S -> P) - the seventh cores library, linked by R0555's T-CLX alone
+target_compile_definitions(aminds_machine_cores_switch_check PUBLIC AM_CORES AM_CORES_SWITCH AM_CORES_CHECK)
+target_compile_options(aminds_machine_cores_switch_check PRIVATE ${R0541_ATOMICS_FLAG})
 target_compile_options(aminds_machine_cores PRIVATE ${R0541_ATOMICS_FLAG})
 target_compile_options(aminds_machine_cores_switch PRIVATE ${R0541_ATOMICS_FLAG})
 target_compile_options(aminds_machine_cores_check PRIVATE ${R0541_ATOMICS_FLAG})
 set(R0541_FLAGS_cores "aminds_machine_cores: AM_CORES ${R0541_ATOMICS_FLAG} ${CMAKE_BUILD_TYPE} ${CMAKE_C_COMPILER_ID} ${CMAKE_C_COMPILER_VERSION}")
 set(R0541_FLAGS_cores_switch "aminds_machine_cores_switch: AM_CORES AM_CORES_SWITCH ${R0541_ATOMICS_FLAG} ${CMAKE_BUILD_TYPE} ${CMAKE_C_COMPILER_ID} ${CMAKE_C_COMPILER_VERSION}")
 set(R0541_FLAGS_cores_check "aminds_machine_cores_check: AM_CORES AM_CORES_CHECK ${R0541_ATOMICS_FLAG} ${CMAKE_BUILD_TYPE} ${CMAKE_C_COMPILER_ID} ${CMAKE_C_COMPILER_VERSION}")
+set(R0541_FLAGS_cores_switch_check "aminds_machine_cores_switch_check: AM_CORES AM_CORES_SWITCH AM_CORES_CHECK ${R0541_ATOMICS_FLAG} ${CMAKE_BUILD_TYPE} ${CMAKE_C_COMPILER_ID} ${CMAKE_C_COMPILER_VERSION}")
 set(R0541_FLAGS_cores_check_outline "aminds_machine_cores_check_outline: AM_CORES AM_CORES_CHECK (outline atomics, the compiler's default) ${CMAKE_BUILD_TYPE} ${CMAKE_C_COMPILER_ID} ${CMAKE_C_COMPILER_VERSION}")
 if(AMINDS_MACHINE_CORES)
     target_sources(aminds_machine PRIVATE src/machine/am_cores.c)
@@ -2560,7 +2564,7 @@ add_executable(test_denise_sprq ${R0553_TESTS}/test_denise_sprq.c)
 target_include_directories(test_denise_sprq PRIVATE src/machine include)
 
 # R0528 (ADR-0072) - presentation leaves the bus's clock: the sinks run from a caller-owned log at the step boundary. test_present_unit is
-# T-FULL (a 585-line step on the 512-row log, a driver that never drains, the branch D4 calls unreachable, the slot discipline), T-SINKRESET
+# T-FULL (a 1,170-line step on the 1,024-row log - R0555, ADR-0085 D11: was a 585-line step on the 512-row log - a driver that never drains, the branch D4 calls unreachable, the slot discipline), T-SINKRESET
 # (every machine entry refuses from inside each callback and changes nothing) and T-NOLOG (a machine without a log delivers in the clock as
 # before); it is built beside the others and run by ctest and `verify`. The differentials that need two trees - T-DIFF (diff_titles.sh,
 # inline64.sh), T-PICT (pict_run.sh), T-STAMP / T-CASEA (stamp_case_a.sh) - and the check's mutants (mutate_presentation_check.sh) are Gate 3/4
@@ -3864,6 +3868,39 @@ target_compile_definitions(test_cores_bf_e2e PRIVATE AM_CORES_FRAME_HASH=1
     R0542_ORACLE="$<TARGET_FILE:oracle>")
 add_dependencies(test_cores_bf_e2e refexport_new oracle aminds_build_identity)
 add_test(NAME r0542_bf_e2e COMMAND test_cores_bf_e2e)
+
+# R0555 (ADR-0085, RATIFIED by Francesco 2026-11-09, "R0555: Q1 a, Q2 a, Q3 a, Q4 a, Q5 a, Q6 a"; specs/denise_behind_by_the_queue.md
+# section 2) - Denise behind by the queue: CLXDAT at the read, no field-end wait, the drain behind Denise. The tests live in the release's
+# own directory and reuse R0541's cores_harness.h and R0528's synth_rom.h by include path (r0555_harness.h). T-CLX on the seventh library
+# (switch + check), T-CLXSEQ and T-PFULL on the check library (P1 and P2 at every wait, the pthread worker and the delay generator: the
+# liveness of D10.5), T-MARKS on the shipped library and T-HOLD on the switch library (a scripted single-thread worker: the check
+# library's P2 forbids a replay inside a wait on core 0's thread). test_clx_dump is T-CLX's --dump on the OFF library, compared against the
+# base tree's by clx_v21.sh; test_counters is a Gate 3 instrument (counters_r0555.sh). The Oracle (oracle_r0555.sh), the v2.1 comparison
+# and the mutants (mutate_r0555.sh) are Gate 3/4 runs outside ctest, in this release's own tests/host/.
+set(R0555_TESTS ${CMAKE_SOURCE_DIR}/releases/R0555_Spooky_Real_Time/tests/host)
+function(r0555_rx_test name src lib flags)
+    r0541_rx_test(${name} ${src} ${lib} "${flags}")
+    target_include_directories(${name} PRIVATE ${R0555_TESTS})
+    target_compile_definitions(${name} PRIVATE "R0555_LIB_FLAGS=\"${flags}\"")
+endfunction()
+r0555_rx_test(test_cores_clx_read ${R0555_TESTS}/test_clx_read.c aminds_machine_cores_switch_check "${R0541_FLAGS_cores_switch_check}")
+add_test(NAME r0555_clx_read COMMAND test_cores_clx_read)
+r0555_rx_test(test_cores_clxseq ${R0555_TESTS}/test_clxseq.c aminds_machine_cores_check "${R0541_FLAGS_cores_check}")
+add_test(NAME r0555_clxseq COMMAND test_cores_clxseq)
+r0555_rx_test(test_cores_marks ${R0555_TESTS}/test_marks.c aminds_machine_cores "${R0541_FLAGS_cores}")
+add_test(NAME r0555_marks COMMAND test_cores_marks)
+r0555_rx_test(test_cores_hold ${R0555_TESTS}/test_hold.c aminds_machine_cores_switch "${R0541_FLAGS_cores_switch}")
+add_test(NAME r0555_hold COMMAND test_cores_hold)
+r0555_rx_test(test_cores_pfull ${R0555_TESTS}/test_pfull.c aminds_machine_cores_check "${R0541_FLAGS_cores_check}")
+add_test(NAME r0555_pfull COMMAND test_cores_pfull)
+# R0555 (ADR-0085 Amendment A1.4, RATIFIED 2026-11-10): T-PFULL64, T-PFULL in a 64-row build of the tree (its own configure, in the build directory)
+add_test(NAME r0555_pfull64 COMMAND bash ${R0555_TESTS}/pfull64.sh ${CMAKE_BINARY_DIR}/r0555_pfull64)
+r0555_rx_test(test_cores_counters ${R0555_TESTS}/test_counters.c aminds_machine_cores "${R0541_FLAGS_cores}")
+add_executable(test_clx_dump ${R0555_TESTS}/test_clx_read.c)
+target_include_directories(test_clx_dump PRIVATE ${R0528_TESTS} ${R0541_TESTS} ${R0555_TESTS})
+target_compile_definitions(test_clx_dump PRIVATE R5_DUMP_ONLY)
+target_link_libraries(test_clx_dump PRIVATE aminds_machine)
+add_test(NAME r0555_structure COMMAND bash ${R0555_TESTS}/check_r0555_structure.sh)
 add_test(NAME r0542_board_compare_selftest COMMAND ${CMAKE_COMMAND} -E env ORACLE=$<TARGET_FILE:oracle> bash ${CMAKE_SOURCE_DIR}/tools/board_compare.sh --selftest)
 add_test(NAME r0542_observation_7c_mutants COMMAND bash ${R0542_TESTS}/mutate_observation_7c.sh)
 # the real assembly worker on the host (SPEC 2.3; R-HOST-ASM): only an aarch64 host assembles smp_den_worker.S; elsewhere the test prints
@@ -4416,6 +4453,24 @@ add_custom_target(verify
     COMMAND $<TARGET_FILE:test_spooky_pictures_ref>
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0553 sprite predicate - an armed channel with zero data counts as quiet, ADR-0042 A1, the machine against its comparator..."
     COMMAND $<TARGET_FILE:test_denise_sprq>
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0555 T-CLX - CLXDAT at the read: every value equal on the serial, deferred and cores schedules, the delay generator and a SWITCH run, ADR-0085 D2..."
+    COMMAND $<TARGET_FILE:test_cores_clx_read>
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0555 T-CLX against v2.1 - the reads equal but the predicted set of D2.4, the base tree rebuilt from git, ADR-0085 D2.4..."
+    COMMAND bash ${R0555_TESTS}/clx_v21.sh ${CMAKE_BINARY_DIR} ${CMAKE_BINARY_DIR}/r0555_clx_v21
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0555 T-CLXSEQ - CLXDAT read about once a line for 2,000 fields, the barrier streams of serial and cores equal, ADR-0085 D1.4..."
+    COMMAND $<TARGET_FILE:test_cores_clxseq>
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0555 T-MARKS - the worst case of the mark ring with the pool full, the bound 4P+7, ADR-0085 D4.8..."
+    COMMAND $<TARGET_FILE:test_cores_marks>
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0555 T-HOLD and T-WRAP32 - one field-end group a driver read, the chained hold, the reset, the sink changes, the K-like switch, the 2^32 wrap, ADR-0085 D4.4-D4.6..."
+    COMMAND $<TARGET_FILE:test_cores_hold>
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0555 T-PFULL - steps beyond the rings of the log, the inline drain with no wait and no pull, cores against serial, ADR-0085 D4.7..."
+    COMMAND $<TARGET_FILE:test_cores_pfull>
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0555 T-PFULL64 - T-PFULL with the 64-row log, the inline drain inside a pull with Denise behind, ADR-0085 Amendment A1..."
+    COMMAND bash ${R0555_TESTS}/pfull64.sh ${CMAKE_BINARY_DIR}/r0555_pfull64
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0555 T-PUB and the structural pins, with their planted mutants, ADR-0085 D2.2, D4.3, D4.5, D7.1, D8.2..."
+    COMMAND bash ${R0555_TESTS}/check_r0555_structure.sh
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0555 the selftest of the K all-P reading rule, ADR-0085 D8.1-D8.3..."
+    COMMAND python3 -I ${CMAKE_SOURCE_DIR}/releases/R0555_Spooky_Real_Time/tests/target/k_allp_rule.py --selftest
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0504 blitter LINE D write - USEC enables the write, USED does not..."
     COMMAND $<TARGET_FILE:test_blitter_line_usec>
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0505 Copper SKIP instant - the comparison three cycles after IR2..."
@@ -4485,7 +4540,7 @@ add_custom_target(verify
     COMMAND bash ${R0551_TESTS}/check_reference_correction_r0551.sh
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0556 T-REFGUARD - check_reference_frozen.sh passes on the tree with five patches and fails on each tampered copy of the fifth, ADR-0036 A4 and ADR-0026 and ADR-0037 A2..."
     COMMAND bash ${R0556_TESTS}/check_reference_correction_r0556.sh
-    COMMAND ${CMAKE_COMMAND} -E echo "Running R0528 T-FULL, T-SINKRESET, T-NOLOG - the presentation log: a 585-line step on the 512-row log drains inline and loses nothing, the branch D4 calls unreachable raises the capacity flag, the slot discipline, every machine entry refuses from inside each callback and changes nothing, a machine without a log delivers in the clock, ADR-0072..."
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0528 T-FULL, T-SINKRESET, T-NOLOG - the presentation log: a 1,170-line step on the 1,024-row log drains inline, R0555 ADR-0085 D11, and loses nothing, the branch D4 calls unreachable raises the capacity flag, the slot discipline, every machine entry refuses from inside each callback and changes nothing, a machine without a log delivers in the clock, ADR-0072..."
     COMMAND $<TARGET_FILE:test_present_unit>
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0532 T-WIN - the presentation log copy range: the setter and its refusals, the windowed copy of the producer on a hand-built bus, the rows of a real machine against the unwindowed machine, the defaults, ADR-0072 Amendment A1..."
     COMMAND $<TARGET_FILE:test_window_copy>
@@ -4648,7 +4703,7 @@ add_custom_target(verify
     COMMAND $<TARGET_FILE:test_cores_queue>
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0541 T-QUEUE d and e - P1 at every wait and the reset open, a held pthread worker, the check library, ADR-0080 D6.4 and D9..."
     COMMAND $<TARGET_FILE:test_cores_queue_check>
-    COMMAND ${CMAKE_COMMAND} -E echo "Running R0541 T-MERGE - the boundary merge on the cores schedule, a scripted worker at S+k-2, at S+k-1 and only inside waits, ADR-0080 D8.3..."
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0541 T-MERGE - the merge at the CLXDAT read on the cores schedule, R0555 ADR-0085 D2, was the boundary merge, a scripted worker at the bound, one past it and only inside waits, ADR-0080 D8.3..."
     COMMAND $<TARGET_FILE:test_cores_merge>
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0541 T-RESET - the reset drain, the sink drains and the window refusal, a pthread worker, ADR-0080 D8.4..."
     COMMAND $<TARGET_FILE:test_cores_reset>
@@ -4874,4 +4929,5 @@ add_custom_target(verify
             test_lost_pred test_lost_pred_ref test_lost_run test_lost_run_ref
             test_bf_routine test_cores_bf_e2e test_den_worker_asm refexport_new oracle test_k_instrument
             test_den_worker_asm_w32 test_den_worker_asm_w32_at256
+            test_cores_clx_read test_clx_dump test_cores_clxseq test_cores_marks test_cores_hold test_cores_pfull
 )

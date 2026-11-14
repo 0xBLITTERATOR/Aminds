@@ -14,7 +14,10 @@
 #     E3 the tap placed after fb_on_line's window returns      (runtime)
 #     E4 the window declared in the H image (R-BF-WINDOW)       (runtime)
 #     E5 the flag tested only at the 32-step drain (a coarser grain) (runtime)
-#     Q1 the flag tested once per line                         (runtime) - DECLARED EQUIVALENT
+#     Q1 the flag tested once per line                         (runtime) - [R0555 / ADR-0085 D3 (RATIFIED 2026-11-09): no longer equivalent -
+#                                                                the wrapping step no longer waits, so on the cores schedule on_frame can arrive
+#                                                                in a step that closes no line and a per-line test reads it late: KILLED by
+#                                                                test_bf_e2e. Amended where it lives. Was: DECLARED EQUIVALENT]
 #     Q2 the sinks attached before the reset                    (runtime) - DECLARED EQUIVALENT
 # The code mutants edit board_hash.c in a scratch copy of the tree (tracked and untracked-not-ignored files), configured once (Release);
 # the working tree is never edited. Usage: bash mutate_bf.sh [scratch-dir]     exit 0 iff every mutant is killed and both equivalents
@@ -61,7 +64,7 @@ runt R2 "the check off by one byte (damaged by step 6's rule)" kill "${B}/test_b
 runt E3 "the tap after fb_on_line's window returns" kill ${E2E} --mutant=tap-after-window
 runt E4 "the window declared in the H image (R-BF-WINDOW)" kill ${E2E} --mutant=window-declared
 runt E5 "the flag tested only at the 32-step drain" kill ${E2E} --mutant=flag-at-drain
-runt Q1 "the flag tested once per line" equivalent ${E2E} --mutant=flag-per-line
+runt Q1 "the flag tested once per line (R0555: no longer equivalent)" kill ${E2E} --mutant=flag-per-line
 runt Q2 "the sinks attached before the reset" equivalent ${E2E} --mutant=sinks-before-reset
 if codemut '    if ((flags & 1u) != 0u) {
         vpos = 0u;' '    if ((flags & 1u) != 0u) {
@@ -72,5 +75,5 @@ else echo "  [FAIL] R3/E2: the scratch build of the mutant failed"; TOTAL=$((TOT
 if codemut 'static uint64_t g_bf_n;' 'static uint64_t g_bf_n = 1u;'; then
     runt E1 "the ordinal off by one" kill ${E2E}
 else echo "  [FAIL] E1: the scratch build of the mutant failed"; TOTAL=$((TOTAL + 1)); fi
-echo "mutate_bf: ${KILLED}/${TOTAL} killed; ${EQ_OK} identity runs and declared equivalents survive as declared (of 5)"
-[ "${KILLED}" -eq "${TOTAL}" ] && [ "${EQ_OK}" -eq 5 ] && [ "${BAD}" -eq 0 ]
+echo "mutate_bf: ${KILLED}/${TOTAL} killed; ${EQ_OK} identity runs and declared equivalents survive as declared (of 4; R0555: Q1 moved to the kills)"
+[ "${KILLED}" -eq "${TOTAL}" ] && [ "${EQ_OK}" -eq 4 ] && [ "${BAD}" -eq 0 ]

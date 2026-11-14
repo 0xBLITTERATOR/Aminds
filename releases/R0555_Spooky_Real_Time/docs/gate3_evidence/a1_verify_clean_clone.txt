@@ -1,0 +1,210 @@
+# R0555 Gate 3 - verify on a clean clone after ADR-0085 Amendment A1 (git clone --no-hardlinks of r0555-gate3, detached at 3ceb4efd; TMPDIR outside the clone)
+# cmake -B build-verify -S . -DCMAKE_BUILD_TYPE=Release && cmake --build build-verify -j3 --target verify
+start: mar 10 nov 2026, 10:06:35, CET
+end: mar 10 nov 2026, 11:06:08, CET
+VERIFY EXIT 0
+steps (Running lines): 334
+[PASS] lines: 33212
+lines beginning [FAIL]: 0
+log sha256: 4b0d2133ed83f8c9dce271f3f45fa964bc0a9216ad140f88e0f0fe11cd2431da (48378 lines; not committed)
+
+## R0555's own steps
+Running R0555 T-CLX - CLXDAT at the read: every value equal on the serial, deferred and cores schedules, the delay generator and a SWITCH run, ADR-0085 D2...
+=== R0555 T-CLX: CLXDAT at the read, every schedule (library: aminds_machine_cores_switch_check: AM_CORES AM_CORES_SWITCH AM_CORES_CHECK -mno-outline-atomics Release GNU 14.2.0) ===
+  [PASS] serial (step driver): 10997 reads over 40 fields, a machine reset at serial 6340
+  [PASS] the programme reads and collides: 10997 reads, 2854 of them non-zero
+rx_cores: delays (D10.6 (c)): probability 1/1024 a replay, uniform in (0, 10 ms], each at most 10 ms (asserted)
+rx_cores: library aminds_machine_cores_switch_check: AM_CORES AM_CORES_SWITCH AM_CORES_CHECK -mno-outline-atomics Release GNU 14.2.0; core 0 cpu 0, worker cpu 1 (tid 1214729); delay mode 1 seed 1; deadline none delta 0 delta_lock 0; watchdog 60 s
+rx_cores: stopped; replays 12596, rcm 70625 ns (the worker's largest per-replay CPU time; the reading rule: above 100000 ns is a finding), delays 8 (max 9420233 ns), clock-read failures 0
+rx_cores: delays (T-LIVE-1): short uniform 1-100 us with probability 1/32, long uniform 1-200 ms with 1/16384, none otherwise
+rx_cores: library aminds_machine_cores_switch_check: AM_CORES AM_CORES_SWITCH AM_CORES_CHECK -mno-outline-atomics Release GNU 14.2.0; core 0 cpu 0, worker cpu 1 (tid 1214733); delay mode 2 seed 7; deadline none delta 0 delta_lock 0; watchdog 60 s
+rx_cores: stopped; replays 12596, rcm 26709 ns (the worker's largest per-replay CPU time; the reading rule: above 100000 ns is a finding), delays 394 (max 70852690 ns), clock-read failures 0
+rx_cores: library aminds_machine_cores_switch_check: AM_CORES AM_CORES_SWITCH AM_CORES_CHECK -mno-outline-atomics Release GNU 14.2.0; core 0 cpu 0, worker cpu 1 (tid 1214735); delay mode 0 seed 0; deadline none delta 0 delta_lock 0; watchdog 60 s
+rx_cores: stopped; replays 6322, rcm 121000 ns (the worker's largest per-replay CPU time; the reading rule: above 100000 ns is a finding), delays 0 (max 0 ns), clock-read failures 0
+  [PASS] serial (line driver): 10997 reads, every value equal to the serial step driver's (0 differ, first -1)
+  [PASS] deferred (line driver, pool 1,024): 10997 reads, every value equal to the serial step driver's (0 differ, first -1)
+  [PASS] cores, Oracle delays seed 1: 10997 reads, every value equal to the serial step driver's (0 differ, first -1)
+  [PASS] cores, Oracle delays seed 1: the read's merge wait entered 10996 times (wait_n[MERGE], D10.3); mw 21
+  [PASS] cores, LIVE delays seed 7: 10997 reads, every value equal to the serial step driver's (0 differ, first -1)
+  [PASS] cores, LIVE delays seed 7: the read's merge wait entered 10996 times (wait_n[MERGE], D10.3); mw 319
+  [PASS] cores, SWITCH run (P,S,P,... at each wrap): 10997 reads, every value equal to the serial step driver's (0 differ, first -1)
+  [PASS] cores, SWITCH run (P,S,P,... at each wrap): the read's merge wait entered 5505 times (wait_n[MERGE], D10.3); mw 9
+T-CLX: 10 checks, 0 failures
+Running R0555 T-CLX against v2.1 - the reads equal but the predicted set of D2.4, the base tree rebuilt from git, ADR-0085 D2.4...
+=== R0555 T-CLX against v2.1 (f8cd771b): END 10999 reads 196803 steps / END 10999 reads 196803 steps ===
+  reads 10999; crossed (the step crossed a line end before the read) 499; differing 576: 250 crossed, 326 the cascade's; unexplained 0
+  [PASS] every read equal but D2.4's predicted set (listed in differing_reads.txt)
+Running R0555 T-CLXSEQ - CLXDAT read about once a line for 2,000 fields, the barrier streams of serial and cores equal, ADR-0085 D1.4...
+=== R0555 T-CLXSEQ: CLXDAT read about once a line, the barrier streams of serial and cores (library: aminds_machine_cores_check: AM_CORES AM_CORES_CHECK -mno-outline-atomics Release GNU 14.2.0) ===
+  [PASS] serial: 2000 fields, 624017 barriers
+rx_cores: delays (D10.6 (c)): probability 1/1024 a replay, uniform in (0, 10 ms], each at most 10 ms (asserted)
+rx_cores: library aminds_machine_cores_check: AM_CORES AM_CORES_CHECK -mno-outline-atomics Release GNU 14.2.0; core 0 cpu 0, worker cpu 1 (tid 1214807); delay mode 1 seed 1; deadline none delta 0 delta_lock 0; watchdog 60 s
+rx_cores: stopped; replays 624017, rcm 179959 ns (the worker's largest per-replay CPU time; the reading rule: above 100000 ns is a finding), delays 599 (max 9994545 ns), clock-read failures 0
+  [PASS] cores (Oracle delays, seed 1): 624017 barriers, at least the serial run's (D10.1)
+  [PASS] cores: the read's merge wait entered 545794 times (one a CLXDAT read; at least 300,000 over 2,000 fields)
+  [PASS] every barrier hash of the serial run's 624017 equal in the cores run (0 differ, first -1): the collision computation compared on every line
+T-CLXSEQ: 4 checks, 0 failures
+Running R0555 T-MARKS - the worst case of the mark ring with the pool full, the bound 4P+7, ADR-0085 D4.8...
+=== R0555 T-MARKS: the mark ring's worst case, the pool full (library: aminds_machine_cores: AM_CORES -mno-outline-atomics Release GNU 14.2.0) ===
+  [PASS] serial: 40 fields, 56785 events
+  [PASS] serial: no mark is ever pushed (the drain is today's; peak 0)
+  [PASS] cores, a worker that replays only inside core 0's waits: 40 fields, den_record_overflow 0
+  [PASS] the largest pending mark count right after a push is 512: at most 4P + 7 = 1031 (D4.8) and at least 400 (the pool full)
+  [PASS] the full-queue wait waited 12225 times (Denise 255 records behind)
+  [PASS] the per-sink streams (rows with their markers; samples) equal the serial run's
+  [PASS] the F lines (the exporter's emulation) equal the serial run's line by line, its last two excepted (the lag at the stop; 40 and 39)
+T-MARKS: 7 checks, 0 failures
+Running R0555 T-HOLD and T-WRAP32 - one field-end group a driver read, the chained hold, the reset, the sink changes, the K-like switch, the 2^32 wrap, ADR-0085 D4.4-D4.6...
+=== R0555 T-HOLD: the hold, one field-end group a read (library: aminds_machine_cores_switch: AM_CORES AM_CORES_SWITCH -mno-outline-atomics Release GNU 14.2.0) ===
+rx_cores: delays (D10.6 (c)): probability 1/1024 a replay, uniform in (0, 10 ms], each at most 10 ms (asserted)
+rx_cores: library aminds_machine_cores_switch: AM_CORES AM_CORES_SWITCH -mno-outline-atomics Release GNU 14.2.0; core 0 cpu 0, worker cpu 1 (tid 1214833); delay mode 1 seed 1; deadline none delta 0 delta_lock 0; watchdog 60 s
+rx_cores: stopped; replays 3744, rcm 56375 ns (the worker's largest per-replay CPU time; the reading rule: above 100000 ns is a finding), delays 1 (max 6728609 ns), clock-read failures 0
+  [PASS] (a) run B: serial 11 F lines, cores (Oracle delays) 10
+  [PASS] (a) the two-wrap step's F lines: equal line by line (first difference -1)
+  [PASS] (b) delay 14000: the long step is step 28022; the F lines equal the serial run's (6, 5; first difference -1); a chained hold: yes
+  [PASS] (c) delay 14000, am_machine_reset at the read after the long step: the reset's drain delivered the held field end (field_done 1 when it returned; serial 0); the F lines equal the serial run with the same reset (first difference -1)
+  [PASS] (b) two field-end groups were deliverable at one read and reached the sinks at two consecutive reads
+  [PASS] (d) the parked loop, the line driver: serial 60 F lines, cores (lag 3-40) 59
+  [PASS] (d) every F line (rows, samples, counts) equal to the serial run's (first difference -1)
+    (g) the sample counter ended at 63397 (crossed 2^32: yes)
+  [PASS] (g) T-WRAP32: the same run with the log's counters at 2^32 - 3,000
+  [PASS] (g) the F lines equal the serial run's across the 2^32 wrap (first difference -1)
+  [PASS] (f) a K-like SWITCH run (P, S alternating at each wrap), lag 3-40 in the P fields: 60 F lines
+  [PASS] (f) the F lines equal the serial run's (first difference -1)
+  [PASS] (h) after the switch to S at step 14154, every F line of the serial run's (18 compared) is closed at the same step and with the same frame hash (18 equal): D4.9's latency bound
+  [PASS] (e) the sinks replaced at fields 7 (audio) and 9 (display), serial and cores (lag 3-40)
+  [PASS] (e) the outgoing recorder's streams equal the serial run's (11068, 11068 events)
+  [PASS] (e) the incoming recorder's streams equal the serial run's (5967, 5967 events)
+T-HOLD: 15 checks, 0 failures
+Running R0555 T-PFULL - steps beyond the rings of the log, the inline drain with no wait and no pull, cores against serial, ADR-0085 D4.7...
+=== R0555 T-PFULL: steps beyond the log's rings, cores against serial (library: aminds_machine_cores_check: AM_CORES AM_CORES_CHECK -mno-outline-atomics Release GNU 14.2.0) ===
+  [PASS] run B (585 lines in one step): serial, longest step 585 lines, inline drains 0, peaks 585 rows / 2076 samples
+rx_cores: delays (D10.6 (c)): probability 1/1024 a replay, uniform in (0, 10 ms], each at most 10 ms (asserted)
+rx_cores: library aminds_machine_cores_check: AM_CORES AM_CORES_CHECK -mno-outline-atomics Release GNU 14.2.0; core 0 cpu 0, worker cpu 1 (tid 1214839); delay mode 1 seed 1; deadline none delta 0 delta_lock 0; watchdog 60 s
+rx_cores: stopped; replays 3120, rcm 3833 ns (the worker's largest per-replay CPU time; the reading rule: above 100000 ns is a finding), delays 1 (max 6728609 ns), clock-read failures 0
+  [PASS] run B (585 lines in one step): cores (Oracle delays, seed 1): every step AM_OK, den_record_overflow 0; inline drains 0, peaks 586 rows / 2076 samples
+  [PASS] run B (585 lines in one step): each sink's stream (rows with their markers; samples) equal to the serial run's (14196 and 14196 events; rows 3120/3120, samples 11066/11066, frames 10/10)
+rx_cores: delays (T-LIVE-1): short uniform 1-100 us with probability 1/32, long uniform 1-200 ms with 1/16384, none otherwise
+rx_cores: library aminds_machine_cores_check: AM_CORES AM_CORES_CHECK -mno-outline-atomics Release GNU 14.2.0; core 0 cpu 0, worker cpu 1 (tid 1214841); delay mode 2 seed 3; deadline none delta 0 delta_lock 0; watchdog 60 s
+rx_cores: stopped; replays 3120, rcm 192708 ns (the worker's largest per-replay CPU time; the reading rule: above 100000 ns is a finding), delays 95 (max 99962 ns), clock-read failures 0
+  [PASS] run B (585 lines in one step): cores (LIVE delays, seed 3): every step AM_OK, den_record_overflow 0; inline drains 0, peaks 585 rows / 2221 samples
+  [PASS] run B (585 lines in one step): each sink's stream (rows with their markers; samples) equal to the serial run's (14196 and 14196 events; rows 3120/3120, samples 11066/11066, frames 10/10)
+rx_cores: library aminds_machine_cores_check: AM_CORES AM_CORES_CHECK -mno-outline-atomics Release GNU 14.2.0; core 0 cpu 0, worker cpu 1 (tid 1214843); delay mode 3 seed 0; deadline grant-clock(never) delta 0 delta_lock 0; watchdog 60 s
+rx_cores: stopped; replays 3120, rcm 108708 ns (the worker's largest per-replay CPU time; the reading rule: above 100000 ns is a finding), delays 0 (max 0 ns), clock-read failures 0
+  [PASS] run B (585 lines in one step): cores (held-worker delays, seed 0): every step AM_OK, den_record_overflow 0; inline drains 0, peaks 585 rows / 2980 samples
+  [PASS] run B (585 lines in one step): each sink's stream (rows with their markers; samples) equal to the serial run's (14196 and 14196 events; rows 3120/3120, samples 11066/11066, frames 10/10)
+  [PASS] run F (1,170 lines in one step): serial, longest step 1170 lines, inline drains 1, peaks 1024 rows / 3635 samples
+rx_cores: delays (D10.6 (c)): probability 1/1024 a replay, uniform in (0, 10 ms], each at most 10 ms (asserted)
+rx_cores: library aminds_machine_cores_check: AM_CORES AM_CORES_CHECK -mno-outline-atomics Release GNU 14.2.0; core 0 cpu 0, worker cpu 1 (tid 1214847); delay mode 1 seed 1; deadline none delta 0 delta_lock 0; watchdog 60 s
+rx_cores: stopped; replays 2496, rcm 11542 ns (the worker's largest per-replay CPU time; the reading rule: above 100000 ns is a finding), delays 1 (max 6728609 ns), clock-read failures 0
+  [PASS] run F (1,170 lines in one step): cores (Oracle delays, seed 1): every step AM_OK, den_record_overflow 0; inline drains 1, peaks 1024 rows / 3639 samples
+  [PASS] run F (1,170 lines in one step): each sink's stream (rows with their markers; samples) equal to the serial run's (11357 and 11357 events; rows 2496/2496, samples 8853/8853, frames 8/8)
+  [PASS] run F (1,170 lines in one step): the construct is reached on cores: 1 inline drains, a ring full (rows 1024 of 1024, samples 3639 of 4096)
+rx_cores: delays (T-LIVE-1): short uniform 1-100 us with probability 1/32, long uniform 1-200 ms with 1/16384, none otherwise
+rx_cores: library aminds_machine_cores_check: AM_CORES AM_CORES_CHECK -mno-outline-atomics Release GNU 14.2.0; core 0 cpu 0, worker cpu 1 (tid 1214850); delay mode 2 seed 3; deadline none delta 0 delta_lock 0; watchdog 60 s
+rx_cores: stopped; replays 2496, rcm 5250 ns (the worker's largest per-replay CPU time; the reading rule: above 100000 ns is a finding), delays 82 (max 99962 ns), clock-read failures 0
+  [PASS] run F (1,170 lines in one step): cores (LIVE delays, seed 3): every step AM_OK, den_record_overflow 0; inline drains 1, peaks 1024 rows / 3639 samples
+  [PASS] run F (1,170 lines in one step): each sink's stream (rows with their markers; samples) equal to the serial run's (11357 and 11357 events; rows 2496/2496, samples 8853/8853, frames 8/8)
+  [PASS] run F (1,170 lines in one step): the construct is reached on cores: 1 inline drains, a ring full (rows 1024 of 1024, samples 3639 of 4096)
+rx_cores: library aminds_machine_cores_check: AM_CORES AM_CORES_CHECK -mno-outline-atomics Release GNU 14.2.0; core 0 cpu 0, worker cpu 1 (tid 1214852); delay mode 3 seed 0; deadline grant-clock(never) delta 0 delta_lock 0; watchdog 60 s
+rx_cores: stopped; replays 2496, rcm 9542 ns (the worker's largest per-replay CPU time; the reading rule: above 100000 ns is a finding), delays 0 (max 0 ns), clock-read failures 0
+  [PASS] run F (1,170 lines in one step): cores (held-worker delays, seed 0): every step AM_OK, den_record_overflow 0; inline drains 1, peaks 901 rows / 4096 samples
+  [PASS] run F (1,170 lines in one step): each sink's stream (rows with their markers; samples) equal to the serial run's (11357 and 11357 events; rows 2496/2496, samples 8853/8853, frames 8/8)
+  [PASS] run F (1,170 lines in one step): the construct is reached on cores: 1 inline drains, a ring full (rows 901 of 1024, samples 4096 of 4096)
+  [PASS] run F, the audio sink only: serial, longest step 1170 lines, inline drains 1, peaks 0 rows / 4096 samples
+rx_cores: delays (D10.6 (c)): probability 1/1024 a replay, uniform in (0, 10 ms], each at most 10 ms (asserted)
+rx_cores: library aminds_machine_cores_check: AM_CORES AM_CORES_CHECK -mno-outline-atomics Release GNU 14.2.0; core 0 cpu 0, worker cpu 1 (tid 1214854); delay mode 1 seed 1; deadline none delta 0 delta_lock 0; watchdog 60 s
+rx_cores: stopped; replays 2496, rcm 33625 ns (the worker's largest per-replay CPU time; the reading rule: above 100000 ns is a finding), delays 1 (max 6728609 ns), clock-read failures 0
+  [PASS] run F, the audio sink only: cores (Oracle delays, seed 1): every step AM_OK, den_record_overflow 0; inline drains 1, peaks 0 rows / 4096 samples
+  [PASS] run F, the audio sink only: each sink's stream (rows with their markers; samples) equal to the serial run's (8853 and 8853 events; rows 0/0, samples 8853/8853, frames 0/0)
+  [PASS] run F, the audio sink only: the sample ring fills on cores: 1 inline drains, the sample peak at the ring's 4096, no row
+rx_cores: delays (T-LIVE-1): short uniform 1-100 us with probability 1/32, long uniform 1-200 ms with 1/16384, none otherwise
+rx_cores: library aminds_machine_cores_check: AM_CORES AM_CORES_CHECK -mno-outline-atomics Release GNU 14.2.0; core 0 cpu 0, worker cpu 1 (tid 1214860); delay mode 2 seed 3; deadline none delta 0 delta_lock 0; watchdog 60 s
+rx_cores: stopped; replays 2496, rcm 34334 ns (the worker's largest per-replay CPU time; the reading rule: above 100000 ns is a finding), delays 82 (max 99962 ns), clock-read failures 0
+  [PASS] run F, the audio sink only: cores (LIVE delays, seed 3): every step AM_OK, den_record_overflow 0; inline drains 1, peaks 0 rows / 4096 samples
+  [PASS] run F, the audio sink only: each sink's stream (rows with their markers; samples) equal to the serial run's (8853 and 8853 events; rows 0/0, samples 8853/8853, frames 0/0)
+  [PASS] run F, the audio sink only: the sample ring fills on cores: 1 inline drains, the sample peak at the ring's 4096, no row
+rx_cores: library aminds_machine_cores_check: AM_CORES AM_CORES_CHECK -mno-outline-atomics Release GNU 14.2.0; core 0 cpu 0, worker cpu 1 (tid 1214862); delay mode 3 seed 0; deadline grant-clock(never) delta 0 delta_lock 0; watchdog 60 s
+rx_cores: stopped; replays 2496, rcm 77917 ns (the worker's largest per-replay CPU time; the reading rule: above 100000 ns is a finding), delays 0 (max 0 ns), clock-read failures 0
+  [PASS] run F, the audio sink only: cores (held-worker delays, seed 0): every step AM_OK, den_record_overflow 0; inline drains 1, peaks 0 rows / 4096 samples
+  [PASS] run F, the audio sink only: each sink's stream (rows with their markers; samples) equal to the serial run's (8853 and 8853 events; rows 0/0, samples 8853/8853, frames 0/0)
+  [PASS] run F, the audio sink only: the sample ring fills on cores: 1 inline drains, the sample peak at the ring's 4096, no row
+T-PFULL: 27 checks, 0 failures
+Running R0555 T-PFULL64 - T-PFULL with the 64-row log, the inline drain inside a pull with Denise behind, ADR-0085 Amendment A1...
+=== R0555 T-PFULL: steps beyond the log's rings, cores against serial (library: aminds_machine_cores_check: AM_CORES AM_CORES_CHECK -mno-outline-atomics Release GNU 14.2.0) ===
+  [PASS] run B (585 lines in one step): serial, longest step 585 lines, inline drains 9, peaks 64 rows / 231 samples
+rx_cores: delays (D10.6 (c)): probability 1/1024 a replay, uniform in (0, 10 ms], each at most 10 ms (asserted)
+rx_cores: library aminds_machine_cores_check: AM_CORES AM_CORES_CHECK -mno-outline-atomics Release GNU 14.2.0; core 0 cpu 0, worker cpu 1 (tid 1215055); delay mode 1 seed 1; deadline none delta 0 delta_lock 0; watchdog 60 s
+rx_cores: stopped; replays 3120, rcm 1500 ns (the worker's largest per-replay CPU time; the reading rule: above 100000 ns is a finding), delays 1 (max 6728609 ns), clock-read failures 0
+  [PASS] run B (585 lines in one step): cores (Oracle delays, seed 1): every step AM_OK, den_record_overflow 0; inline drains 12, peaks 64 rows / 904 samples
+  [PASS] run B (585 lines in one step): each sink's stream (rows with their markers; samples) equal to the serial run's (14196 and 14196 events; rows 3120/3120, samples 11066/11066, frames 10/10)
+rx_cores: delays (T-LIVE-1): short uniform 1-100 us with probability 1/32, long uniform 1-200 ms with 1/16384, none otherwise
+rx_cores: library aminds_machine_cores_check: AM_CORES AM_CORES_CHECK -mno-outline-atomics Release GNU 14.2.0; core 0 cpu 0, worker cpu 1 (tid 1215057); delay mode 2 seed 3; deadline none delta 0 delta_lock 0; watchdog 60 s
+rx_cores: stopped; replays 3120, rcm 1092458 ns (the worker's largest per-replay CPU time; the reading rule: above 100000 ns is a finding), delays 95 (max 99962 ns), clock-read failures 0
+  [PASS] run B (585 lines in one step): cores (LIVE delays, seed 3): every step AM_OK, den_record_overflow 0; inline drains 10, peaks 64 rows / 444 samples
+  [PASS] run B (585 lines in one step): each sink's stream (rows with their markers; samples) equal to the serial run's (14196 and 14196 events; rows 3120/3120, samples 11066/11066, frames 10/10)
+rx_cores: library aminds_machine_cores_check: AM_CORES AM_CORES_CHECK -mno-outline-atomics Release GNU 14.2.0; core 0 cpu 0, worker cpu 1 (tid 1215059); delay mode 3 seed 0; deadline grant-clock(never) delta 0 delta_lock 0; watchdog 60 s
+rx_cores: stopped; replays 3120, rcm 120916 ns (the worker's largest per-replay CPU time; the reading rule: above 100000 ns is a finding), delays 0 (max 0 ns), clock-read failures 0
+  [PASS] run B (585 lines in one step): cores (held-worker delays, seed 0): every step AM_OK, den_record_overflow 0; inline drains 13, peaks 64 rows / 1132 samples
+  [PASS] run B (585 lines in one step): each sink's stream (rows with their markers; samples) equal to the serial run's (14196 and 14196 events; rows 3120/3120, samples 11066/11066, frames 10/10)
+  [PASS] run F (1,170 lines in one step): serial, longest step 1170 lines, inline drains 18, peaks 64 rows / 230 samples
+rx_cores: delays (D10.6 (c)): probability 1/1024 a replay, uniform in (0, 10 ms], each at most 10 ms (asserted)
+rx_cores: library aminds_machine_cores_check: AM_CORES AM_CORES_CHECK -mno-outline-atomics Release GNU 14.2.0; core 0 cpu 0, worker cpu 1 (tid 1215061); delay mode 1 seed 1; deadline none delta 0 delta_lock 0; watchdog 60 s
+rx_cores: stopped; replays 2496, rcm 57667 ns (the worker's largest per-replay CPU time; the reading rule: above 100000 ns is a finding), delays 1 (max 6728609 ns), clock-read failures 0
+  [PASS] run F (1,170 lines in one step): cores (Oracle delays, seed 1): every step AM_OK, den_record_overflow 0; inline drains 18, peaks 64 rows / 975 samples
+  [PASS] run F (1,170 lines in one step): each sink's stream (rows with their markers; samples) equal to the serial run's (11357 and 11357 events; rows 2496/2496, samples 8853/8853, frames 8/8)
+  [PASS] run F (1,170 lines in one step): the construct is reached on cores: 18 inline drains, a ring full (rows 64 of 64, samples 975 of 4096)
+rx_cores: delays (T-LIVE-1): short uniform 1-100 us with probability 1/32, long uniform 1-200 ms with 1/16384, none otherwise
+rx_cores: library aminds_machine_cores_check: AM_CORES AM_CORES_CHECK -mno-outline-atomics Release GNU 14.2.0; core 0 cpu 0, worker cpu 1 (tid 1215068); delay mode 2 seed 3; deadline none delta 0 delta_lock 0; watchdog 60 s
+rx_cores: stopped; replays 2496, rcm 48750 ns (the worker's largest per-replay CPU time; the reading rule: above 100000 ns is a finding), delays 82 (max 99962 ns), clock-read failures 0
+  [PASS] run F (1,170 lines in one step): cores (LIVE delays, seed 3): every step AM_OK, den_record_overflow 0; inline drains 19, peaks 64 rows / 298 samples
+  [PASS] run F (1,170 lines in one step): each sink's stream (rows with their markers; samples) equal to the serial run's (11357 and 11357 events; rows 2496/2496, samples 8853/8853, frames 8/8)
+  [PASS] run F (1,170 lines in one step): the construct is reached on cores: 19 inline drains, a ring full (rows 64 of 64, samples 298 of 4096)
+rx_cores: library aminds_machine_cores_check: AM_CORES AM_CORES_CHECK -mno-outline-atomics Release GNU 14.2.0; core 0 cpu 0, worker cpu 1 (tid 1215075); delay mode 3 seed 0; deadline grant-clock(never) delta 0 delta_lock 0; watchdog 60 s
+rx_cores: stopped; replays 2496, rcm 36167 ns (the worker's largest per-replay CPU time; the reading rule: above 100000 ns is a finding), delays 0 (max 0 ns), clock-read failures 0
+  [PASS] run F (1,170 lines in one step): cores (held-worker delays, seed 0): every step AM_OK, den_record_overflow 0; inline drains 22, peaks 64 rows / 1131 samples
+  [PASS] run F (1,170 lines in one step): each sink's stream (rows with their markers; samples) equal to the serial run's (11357 and 11357 events; rows 2496/2496, samples 8853/8853, frames 8/8)
+  [PASS] run F (1,170 lines in one step): the construct is reached on cores: 22 inline drains, a ring full (rows 64 of 64, samples 1131 of 4096)
+  [PASS] run F, the audio sink only: serial, longest step 1170 lines, inline drains 1, peaks 0 rows / 4096 samples
+rx_cores: delays (D10.6 (c)): probability 1/1024 a replay, uniform in (0, 10 ms], each at most 10 ms (asserted)
+rx_cores: library aminds_machine_cores_check: AM_CORES AM_CORES_CHECK -mno-outline-atomics Release GNU 14.2.0; core 0 cpu 0, worker cpu 1 (tid 1215077); delay mode 1 seed 1; deadline none delta 0 delta_lock 0; watchdog 60 s
+rx_cores: stopped; replays 2496, rcm 1542 ns (the worker's largest per-replay CPU time; the reading rule: above 100000 ns is a finding), delays 1 (max 6728609 ns), clock-read failures 0
+  [PASS] run F, the audio sink only: cores (Oracle delays, seed 1): every step AM_OK, den_record_overflow 0; inline drains 1, peaks 0 rows / 4096 samples
+  [PASS] run F, the audio sink only: each sink's stream (rows with their markers; samples) equal to the serial run's (8853 and 8853 events; rows 0/0, samples 8853/8853, frames 0/0)
+  [PASS] run F, the audio sink only: the sample ring fills on cores: 1 inline drains, the sample peak at the ring's 4096, no row
+rx_cores: delays (T-LIVE-1): short uniform 1-100 us with probability 1/32, long uniform 1-200 ms with 1/16384, none otherwise
+rx_cores: library aminds_machine_cores_check: AM_CORES AM_CORES_CHECK -mno-outline-atomics Release GNU 14.2.0; core 0 cpu 0, worker cpu 1 (tid 1215079); delay mode 2 seed 3; deadline none delta 0 delta_lock 0; watchdog 60 s
+rx_cores: stopped; replays 2496, rcm 65334 ns (the worker's largest per-replay CPU time; the reading rule: above 100000 ns is a finding), delays 82 (max 99962 ns), clock-read failures 0
+  [PASS] run F, the audio sink only: cores (LIVE delays, seed 3): every step AM_OK, den_record_overflow 0; inline drains 1, peaks 0 rows / 4096 samples
+  [PASS] run F, the audio sink only: each sink's stream (rows with their markers; samples) equal to the serial run's (8853 and 8853 events; rows 0/0, samples 8853/8853, frames 0/0)
+  [PASS] run F, the audio sink only: the sample ring fills on cores: 1 inline drains, the sample peak at the ring's 4096, no row
+rx_cores: library aminds_machine_cores_check: AM_CORES AM_CORES_CHECK -mno-outline-atomics Release GNU 14.2.0; core 0 cpu 0, worker cpu 1 (tid 1215082); delay mode 3 seed 0; deadline grant-clock(never) delta 0 delta_lock 0; watchdog 60 s
+rx_cores: stopped; replays 2496, rcm 53750 ns (the worker's largest per-replay CPU time; the reading rule: above 100000 ns is a finding), delays 0 (max 0 ns), clock-read failures 0
+  [PASS] run F, the audio sink only: cores (held-worker delays, seed 0): every step AM_OK, den_record_overflow 0; inline drains 1, peaks 0 rows / 4096 samples
+  [PASS] run F, the audio sink only: each sink's stream (rows with their markers; samples) equal to the serial run's (8853 and 8853 events; rows 0/0, samples 8853/8853, frames 0/0)
+  [PASS] run F, the audio sink only: the sample ring fills on cores: 1 inline drains, the sample peak at the ring's 4096, no row
+T-PFULL: 27 checks, 0 failures
+T-PFULL64 (the 64-row log): exit 0
+Running R0555 T-PUB and the structural pins, with their planted mutants, ADR-0085 D2.2, D4.3, D4.5, D7.1, D8.2...
+=== R0555 check_r0555_structure.sh (<verify>/vclone) ===
+  [PASS] S1 ks_boundary publishes the closing buffers under g_fc_active (AM_CORES_FLIP_CUT); under the cut the publication cleans with fb_clean_lines_nohook
+  [PASS] S2 the read's sync: one call, custom_read_word, under the CLXDAT select, immediately before the read effect; no machine_merge
+  [PASS] S3 the push immediately before the step's drain; the push calls no drain
+  [PASS] S4 am_bus_pres_entry's callers are the seven entry points (am_bus_display_attach, am_bus_display_detach, am_machine_line_advance, am_machine_step, bus_audio_change, machine_reset)
+  [PASS] S5 no wrap wait remains (D3)
+  [PASS] S6 AMINDS_CORES_K_ALLP: refused without AMINDS_CORES_K; AM_CORES_K_ALLP defined in the K block only; every interval P
+  [PASS] mutant S1-M17 fails the check (1 rule(s))
+  [PASS] mutant S2-M6 fails the check (1 rule(s))
+  [PASS] mutant S3-M5 fails the check (1 rule(s))
+  [PASS] mutant S3-M11b fails the check (1 rule(s))
+  [PASS] mutant S4-M2 fails the check (1 rule(s))
+  [PASS] mutant S6 fails the check (1 rule(s))
+Running R0555 the selftest of the K all-P reading rule, ADR-0085 D8.1-D8.3...
+selftest: a clean window holds; a switch's 5 ticks make W_P != 0 (D8.1); a pre-R0555 line without sw= parses; a throttled window is not valid: PASS
+
+## the amended frozen runners
+26/26 killed
+mutate_fw_hold: 9/9 killed, each by its target; identities and controls all hold
+mutate_bf: 9/9 killed; 4 identity runs and declared equivalents survive as declared (of 4; R0555: Q1 moved to the kills)
+76 mutant(s): 76 killed, 0 survived
+R0550 mutants: ALL KILLED, M0 PASSES

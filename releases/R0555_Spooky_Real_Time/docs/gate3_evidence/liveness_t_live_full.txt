@@ -1,0 +1,31 @@
+=== R0541 T-LIVE: the pthread liveness proof, full (library: aminds_machine_cores_check: AM_CORES AM_CORES_CHECK -mno-outline-atomics Release GNU 14.2.0) ===
+  [PASS] the serial reference of run B
+  [PASS] the serial reference of run F
+  [PASS] the serial reference of run S
+  [PASS] T-LIVE-2: run B's 585-line step (585 lines) with the worker held without bound: 3489 forced full-queue waits (at least 165 [Gate 4: the mechanism's floor]), P1-P3 held, output equal
+  [PASS] T-LIVE-3: run F's step of 1170 lines (at least 1,155, asserted before the count) with the worker held: 1617 forced waits (at least 457 [Gate 4: the mechanism's floor]), output equal
+  [PASS] T-LIVE-4: run B with every delay 0: output equal
+  [PASS] T-LIVE-4: run S with a delay of a whole step (the worker released when core 0 has closed the step or waits): output equal
+  [PASS] seeded delays (seed 1) on run B: output equal
+  [PASS] LITMUS: 200000 empty records replayed by a pthread while core 0 read replayed_serial then ring_w 12668727 times: the rows never trailed the records
+  [PASS] the serial references of State of the Art and Capricorn One, 1,500 fields each
+  [PASS] T-LIVE-1 seed 1: State of the Art, 1,500 fields with seeded delays: output equal (14680 delays)
+  [PASS] T-LIVE-1 seed 2: Capricorn One, 1,500 fields with seeded delays: output equal (14716 delays)
+  [PASS] T-LIVE-1 seed 3: State of the Art, 1,500 fields with seeded delays: output equal (14799 delays)
+  [PASS] T-LIVE-1 seed 4: Capricorn One, 1,500 fields with seeded delays: output equal (14732 delays)
+  [PASS] T-LIVE-1 seed 5: State of the Art, 1,500 fields with seeded delays: output equal (14843 delays)
+  [PASS] T-LIVE-1 seed 6: Capricorn One, 1,500 fields with seeded delays: output equal (14824 delays)
+  [PASS] T-LIVE-1 seed 7: State of the Art, 1,500 fields with seeded delays: output equal (14661 delays)
+  [PASS] T-LIVE-1 seed 8: Capricorn One, 1,500 fields with seeded delays: output equal (14833 delays)
+  [PASS] T-LIVE-1 seed 9: State of the Art, 1,500 fields with seeded delays: output equal (14691 delays)
+  [PASS] T-LIVE-1 seed 10: Capricorn One, 1,500 fields with seeded delays: output equal (14713 delays)
+  [PASS] T-LIVE-1 seed 11: State of the Art, 1,500 fields with seeded delays: output equal (14643 delays)
+  [PASS] T-LIVE-1 seed 12: Capricorn One, 1,500 fields with seeded delays: output equal (14517 delays)
+  [PASS] T-LIVE-1 seed 13: State of the Art, 1,500 fields with seeded delays: output equal (14782 delays)
+  [PASS] T-LIVE-1 seed 14: Capricorn One, 1,500 fields with seeded delays: output equal (14525 delays)
+  [PASS] T-LIVE-1 seed 15: State of the Art, 1,500 fields with seeded delays: output equal (14676 delays)
+  [PASS] T-LIVE-1 seed 16: Capricorn One, 1,500 fields with seeded delays: output equal (14440 delays)
+T-LIVE: rcm findings (a largest replay above 100 us): 14
+T-LIVE: 26 checks, 0 failures
+exit 0
+(per-run lines with rcm FINDINGs: 14)

@@ -50,9 +50,23 @@ for R0556_DECL in "${ROOT}"/releases/R0556_Spooky_Missing_Pictures/tests/host/de
                   "${ROOT}"/releases/R0556_Spooky_Missing_Pictures/tests/host/declared/src__machine__am_denise.c.patch; do
     ( cd "${X}/base" && git apply "${R0556_DECL}" ) || { echo "  [FAIL] R0556's declared hunk ${R0556_DECL##*/} does not apply to ${BASE}"; exit 1; }
 done
+# [R0555 / ADR-0085 (RATIFIED by Francesco 2026-11-09, "R0555: Q1 a, Q2 a, Q3 a, Q4 a, Q5 a, Q6 a"), D2.1-D2.2, D4.1, D4.7: ratified changes
+# made OFF-visible edits - the boundary merge removed from src/machine/am_machine.c and the deferred boundary's replay kept, the read's
+# merge am_bus_clx_read_sync in src/machine/am_bus.c (declared in include/aminds/am_bus.h) and its call in src/machine/am_memory.c, and the
+# log's 1,024 rows and new words in include/aminds/am_present.h. Amended where it lives: R0555's declared hunks, cut against 09558f1d's text
+# plus R0549's, R0551's, R0553's and R0556's hunks (their OFF-visible parts: the cores drain is AM_CORES code), are applied strictly after
+# them - every other byte is still held, and a later change still fails here until it is declared. Was: 09558f1d plus R0549's, R0551's,
+# R0553's and R0556's declared hunks.]
+for R0555_DECL in "${ROOT}"/releases/R0555_Spooky_Real_Time/tests/host/declared/include__aminds__am_present.h.patch \
+                  "${ROOT}"/releases/R0555_Spooky_Real_Time/tests/host/declared/include__aminds__am_bus.h.patch \
+                  "${ROOT}"/releases/R0555_Spooky_Real_Time/tests/host/declared/src__machine__am_bus.c.patch \
+                  "${ROOT}"/releases/R0555_Spooky_Real_Time/tests/host/declared/src__machine__am_machine.c.patch \
+                  "${ROOT}"/releases/R0555_Spooky_Real_Time/tests/host/declared/src__machine__am_memory.c.patch; do
+    ( cd "${X}/base" && git apply "${R0555_DECL}" ) || { echo "  [FAIL] R0555's declared hunk ${R0555_DECL##*/} does not apply to ${BASE}"; exit 1; }
+done
 ( cd "${ROOT}" && tar -c src/machine include ) | tar -x -C "${X}/new"
 pp() { "${CC}" -std=c17 -E -P -I "$1/include" "$2" 2>/dev/null | grep -v '^[[:space:]]*$'; }
-echo "=== R0541 7.2 (a): the OFF preprocessed identity against ${BASE} plus R0549's, R0551's, R0553's and R0556's declared hunks (${CC} $(${CC} -dumpfullversion 2>/dev/null)) ==="
+echo "=== R0541 7.2 (a): the OFF preprocessed identity against ${BASE} plus R0549's, R0551's, R0553's, R0556's and R0555's declared hunks (${CC} $(${CC} -dumpfullversion 2>/dev/null)) ==="
 for f in "${X}"/new/src/machine/*.c; do
     b="${f##*/}"; N=$((N + 1))
     if [ -f "${X}/base/src/machine/${b}" ]; then

@@ -35,7 +35,7 @@
  * at the end of the step (equal unless a LACE write falls between the wrap and
  * the step's end: ADR-0072 D6). Every other row's two bytes are zero.
  *
- * The log is STATIC STORAGE in the driver: it is 0.96 MB, and the machine
+ * The log is STATIC STORAGE in the driver: it is about 1.94 MB since R0555 (1,024 rows; was 0.96 MB), and the machine
  * object cannot hold it (the tests' frame limit, ADR-0072 Context 7).
  */
 #ifndef AMINDS_AM_PRESENT_H
@@ -43,12 +43,15 @@
 
 #include <stdint.h>
 #include <stddef.h>
-#ifndef AM_PRES_ROWS                      /* test-only override (T-FULL builds 64); the shipped value is 512 */
-#define AM_PRES_ROWS            512u      /* a power of two: twice the acceptance set's peak of 229, rounded up (ADR-0072 D5) */
+#ifndef AM_PRES_ROWS                      /* test-only override (T-FULL builds 64); the shipped value is 1,024 (R0555, ADR-0085 D4.7) */
+#define AM_PRES_ROWS           1024u      /* a power of two above D4.7's bound of 857 rows under Denise behind by the queue (ADR-0072 D5 as
+                                           * amended by ADR-0085 Amends row 8; was 512, twice the acceptance set's peak of 229) */
 #endif
+#define AM_PRES_MARKS          2048u      /* R0555 (ADR-0085 D4.1, D4.8): the mark ring, a power of two >= 4 P + 7 = 1,031 (asserted in am_bus.c) */
 #define AM_PRES_SAMPLES        4096u      /* a power of two: the device ring's depth (am_audio_rpi4.h:54-55) */
 _Static_assert((AM_PRES_ROWS & (AM_PRES_ROWS - 1u)) == 0u, "the counters are free-running: a power of two keeps the slot continuous across the 2^32 wrap");
 _Static_assert((AM_PRES_SAMPLES & (AM_PRES_SAMPLES - 1u)) == 0u, "likewise");
+_Static_assert((AM_PRES_MARKS & (AM_PRES_MARKS - 1u)) == 0u, "likewise (R0555, ADR-0085 D4.1)");
 #define AM_PRES_F_END_OF_FIELD    1u      /* the marker: HEAD's on_frame guard held at the append */
 #define AM_PRES_F_RESET_LINE      2u      /* a RESET instruction executed in this line (D7) */
 typedef struct am_pres_row {
@@ -61,6 +64,8 @@ typedef struct am_pres_row {
     _Alignas(16) uint16_t colour[912];
 } am_pres_row_t;
 typedef struct am_pres_sample { int16_t left, right; } am_pres_sample_t;
+/* R0555 (ADR-0085 D4.1): a step-group's mark - the step's last close (den_serial - 1) and the samples logged by its end */
+typedef struct am_pres_mark { uint64_t close; uint32_t smp; uint32_t pad; } am_pres_mark_t;
 typedef struct am_present_log {
     am_pres_row_t    rows[AM_PRES_ROWS];
     am_pres_sample_t smp[AM_PRES_SAMPLES];
@@ -72,6 +77,19 @@ typedef struct am_present_log {
     uint8_t  field_lace, field_lof;       /* the drain's: the marker's parity, set immediately before on_frame */
     uint16_t win_line0, win_lines, win_per0, win_pers;   /* the declared copy range (ADR-0072 A1.D1): written only by am_bus_present_window;
                                                             win_pers == 0: none declared, the whole row of every line */
+    /* R0555 (ADR-0085 D4.1, RATIFIED 2026-11-09): THE DRAIN BEHIND DENISE's words, used only while a cores machine is started (D4.2).
+     * Writers (ADR-0072 D1's rule kept: one writer each, no counter rewinds): marks' slots, mk_w, mk_last, mk_so - the producer's push,
+     * am_bus_present_mark; mk_r, hold_at - am_bus_present; pulled - am_bus_deliver_rows (acquire of replayed_serial before its first peek);
+     * entry_epoch - am_bus_pres_entry alone (the seven entry points, after their refusals); inline_req - bus_pres_make_room, set and
+     * cleared around its call of am_bus_present; in_adv - am_machine_line_advance, set after its refusals, cleared on every return. */
+    am_pres_mark_t   marks[AM_PRES_MARKS];
+    uint32_t mk_w, mk_r;                  /* free-running: the producer's, the drain's */
+    uint64_t mk_last;                     /* the last pushed mark's close */
+    uint8_t  mk_so;                       /* the last pushed mark is samples-only (its close equals the one before) */
+    uint8_t  inline_req;                  /* 1 while bus_pres_make_room's call of am_bus_present runs: the inline drain (D4.7) */
+    uint8_t  in_adv;                      /* 1 inside am_machine_line_advance: its steps do not advance entry_epoch (D4.5) */
+    uint64_t pulled;                      /* replayed_serial as am_bus_deliver_rows last read it, before its first peek (D4.4 (i')) */
+    uint64_t hold_at, entry_epoch;        /* held iff hold_at == entry_epoch (D4.5) */
 } am_present_log_t;
 
 /* R0532 A2.D1 (R-ROW-ALIGN): see am_denise.h. The log's slots are 16-aligned only if the log is, and the log's alignment comes

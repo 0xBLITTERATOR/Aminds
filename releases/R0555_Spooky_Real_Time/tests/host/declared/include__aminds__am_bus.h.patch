@@ -1,0 +1,12 @@
+diff --git a/include/aminds/am_bus.h b/include/aminds/am_bus.h
+index 19d8ed9..88ba996 100644
+--- a/include/aminds/am_bus.h
++++ b/include/aminds/am_bus.h
+@@ -763,6 +763,7 @@ void am_bus_deliver_samples(am_bus_t *bus);
+  * harness that advances the bus without a step (am_bus_elapse) calls it itself.
+  */
+ am_status_t am_bus_present_start(am_bus_t *bus, struct am_present_log *log);
++void am_bus_clx_read_sync(am_bus_t *bus);   /* R0555 (ADR-0085 D2.2): collision bits enter CLXDAT at the read */
+ 
+ /*
+  * R0532 (ADR-0072 A1.D1): declare the log's copy range (lines first_line ..

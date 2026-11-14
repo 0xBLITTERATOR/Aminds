@@ -1,0 +1,8 @@
+Francesco, 2026-11-08, after the research sitting (images r0555-knowrap and r0555-fnowrap, sha256 ac2e2b83... and d7e3fc0c...), verbatim:
+"Ho eseguito entrambi i kernel. Nella f: nessun crepitio, L'immagine è più gluida; restano i buchi e gli sfondi con artefatti"
+Earlier the same day, the first K boot (my full-path disk error), verbatim:
+"ho avviato kernel8-r0555-knowrap-spooky.img ma "spooky" non è partitio"
+Not answered at this sitting: question 1 (firmware still that of 6 October?). "restano i buchi e gli sfondi con artefatti" is NOT mapped to a cause here: asked whether they also appear with the shipped image.
+His answers to the two questions (firmware; were the holes and artefacts there before, with the shipped kernel), verbatim:
+"1. Si, 2. Si sono i soliti difetti video individuati dalle prime esecuzioni."
+So: firmware unchanged; the video defects pre-exist the prototype (his account). Noted beside the register's R-SPOOKY-CREDITS ("aree in nero con flicker" in the credits' background), NOT mapped onto it: he was told so and asked to say if they are something else.

@@ -27,7 +27,7 @@
 #  (12) den_collide at two named sites, den_tick's after den_sprites
 #  (13) clxcon's reset line in the process, clxdat's in the bus's reset
 #       (R0520, ADR-0068 D1: and clx_merged's, beside clxdat's)
-#  (14) clxdat's writers: the merge (am_machine_line) and E1's read-clear;
+#  (14) clxdat's writers: the merge (am_machine_line) and E1's read-clear; [R0555 / ADR-0085 D2: the merge is am_bus_clx_read_sync, at the read]
 #       the accumulators' writers: den_collide (the working delta), the
 #       fold, the merge's clear and the reset
 #       R0520 (ADR-0068 D1, D8, ratified 2026-10-03; amended where the
@@ -277,20 +277,29 @@ if [ "$a" -ge 1 ] && [ "$b" -ge 1 ] && [ "$cm" -ge 1 ]; then pass "(13) clxcon h
 w_cs=$(sites "$(printf '%s\n' "$cs" | sed '/^am_status_t am_chipset_reset/,/^}/d')" 'chipset->clxdat[[:space:]]*(=|\|=|&=)[^=]')
 w_mc=$(sites "$mc" 'chipset\.clxdat[[:space:]]*(=|\|=|&=)[^=]')
 w_den=$(count "$den" 'clxdat[[:space:]]*(=|\|=|&=)[^=]')
+# [R0555 / ADR-0085 D2 (RATIFIED by Francesco 2026-11-09, "R0555: Q1 a, ..."), Amends row 4: the merge's body moved into am_bus.c
+# (am_bus_clx_read_sync), its one caller the CLXDAT read (am_memory.c custom_read_word); machine_merge is gone. Amended where it lives:
+# am_bus.c's writers are read here, the merge's definition and caller are the bus's. Was: machine_merge in am_machine.c, called from the
+# step's boundary and am_machine_line_advance.]
+BU="src/machine/am_bus.c"; ME="src/machine/am_memory.c"
+bu=$(strip "$BU"); me=$(strip "$ME")
+w_bu=$(sites "$bu" 'chipset->clxdat[[:space:]]*(=|\|=|&=)[^=]')
+cm_bu=$(sites "$bu" 'chipset->clx_merged[[:space:]]*(=|\|=|&=)[^=]')
 w_other=0
 for f in $(git ls-files 'src/*.c' 'src/*.h' 'include/*.h' 2>/dev/null); do
-    case "$f" in "$CS"|"$MC") continue;; esac
+    case "$f" in "$CS"|"$MC"|"$BU") continue;; esac
     c=$(strip "$f" | grep -cE '(chipset(\.|->))clxdat[[:space:]]*(=|\|=|&=)[^=]')
     w_other=$((w_other + c))
 done
 # R0520 (ADR-0068 D1): the merge's callers, and clx_merged's writers
-mcall=$(sites "$mc" '(^|[^a-zA-Z_])machine_merge\(machine,')
-mdef=$(printf '%s\n' "$mc" | grep -cE '^static void machine_merge\(')
+mcall=$(sites "$me" '(^|[^a-zA-Z_])am_bus_clx_read_sync\(')
+mdef=$(printf '%s\n' "$bu" | grep -cE '^void am_bus_clx_read_sync\(')
+mold=$(grep -lE 'machine_merge\(' $(git ls-files 'src/*.c' 'src/*.h' 'include/*.h' 2>/dev/null) 2>/dev/null | wc -l)
 cm_cs=$(sites "$(printf '%s\n' "$cs" | sed '/^am_status_t am_chipset_reset/,/^}/d')" 'chipset->clx_merged[[:space:]]*(=|\|=|&=)[^=]')
 cm_mc=$(sites "$mc" 'chipset\.clx_merged[[:space:]]*(=|\|=|&=)[^=]')
 cm_other=0
 for f in $(git ls-files 'src/*.c' 'src/*.h' 'include/*.h' 2>/dev/null) src/hal/am_input_port.c; do
-    case "$f" in "$CS"|"$MC") continue;; esac
+    case "$f" in "$CS"|"$MC"|"$BU") continue;; esac
     [ -f "$f" ] || continue
     c=$(strip "$f" | grep -cE '(chipset(\.|->))clx_merged[[:space:]]*(=|\|=|&=)[^=]')
     cm_other=$((cm_other + c))
@@ -298,13 +307,13 @@ done
 work=$(sites "$engine_den" 'den->clx_work[[:space:]]*(=|\|=)[^=]')
 due=$(sites "$engine_den" 'den->clx_due[[:space:]]*(=|\|=)[^=]')
 last=$(sites "$engine_den" 'den->clx_last[[:space:]]*(=|\|=)[^=]')
-if [ "$w_cs" = "am_chipset_custom_read_effect " ] && [ "$w_mc" = "machine_merge " ] && [ "$w_den" -eq 0 ] && [ "$w_other" -eq 0 ] \
-   && [ "$mdef" -eq 1 ] && [ "$mcall" = "am_machine_line_advance am_machine_step " ] \
-   && [ -z "$cm_cs" ] && [ "$cm_mc" = "am_line_attach am_machine_line_barriers machine_merge " ] && [ "$cm_other" -eq 0 ] \
+if [ "$w_cs" = "am_chipset_custom_read_effect " ] && [ -z "$w_mc" ] && [ "$w_bu" = "am_bus_clx_read_sync " ] && [ "$w_den" -eq 0 ] && [ "$w_other" -eq 0 ] \
+   && [ "$mdef" -eq 1 ] && [ "$mcall" = "custom_read_word " ] && [ "$mold" -eq 0 ] \
+   && [ -z "$cm_cs" ] && [ "$cm_mc" = "am_line_attach am_machine_line_barriers " ] && [ "$cm_bu" = "am_bus_clx_read_sync " ] && [ "$cm_other" -eq 0 ] \
    && [ "$work" = "den_collide den_fold " ] && [ "$due" = "am_denise_take_merge den_fold " ] && [ "$last" = "am_denise_take_merge den_fold " ]; then
-    pass "(14) the live CLXDAT is written outside reset only by the merge (machine_merge, called from the step's boundary on the host schedule and from am_machine_line_advance on the deferred schedule - R0520, ADR-0068 D1) and E1's read-clear (am_chipset_custom_read_effect) - Denise never writes it; clx_merged by the merge, the first barrier's clear (am_machine_line_barriers), am_line_attach's discard and the reset; the accumulators: clx_work by den_collide and the fold, clx_due and clx_last by the fold and the merge's clear (ADR-0066 D4)"
+    pass "(14) the live CLXDAT is written outside reset only by the merge (am_bus_clx_read_sync, called from the CLXDAT read alone, custom_read_word - R0555, ADR-0085 D2; was machine_merge at the boundary, R0520) and E1's read-clear (am_chipset_custom_read_effect) - Denise never writes it; clx_merged by the merge, the first barrier's clear (am_machine_line_barriers), am_line_attach's discard and the reset; the accumulators: clx_work by den_collide and the fold, clx_due and clx_last by the fold and the merge's clear (ADR-0066 D4)"
 else
-    fail "(14) clxdat writers: am_chipset.c [$w_cs] am_machine.c [$w_mc] am_denise.c $w_den elsewhere $w_other; machine_merge definitions $mdef, callers [$mcall] (want am_machine_line_advance am_machine_step); clx_merged writers: am_chipset.c outside reset [$cm_cs] am_machine.c [$cm_mc] elsewhere $cm_other; clx_work [$work] clx_due [$due] clx_last [$last]"
+    fail "(14) clxdat writers: am_chipset.c [$w_cs] am_machine.c [$w_mc] am_bus.c [$w_bu] am_denise.c $w_den elsewhere $w_other; am_bus_clx_read_sync definitions $mdef, callers [$mcall] (want custom_read_word); files naming machine_merge $mold; clx_merged writers: am_chipset.c outside reset [$cm_cs] am_machine.c [$cm_mc] am_bus.c [$cm_bu] elsewhere $cm_other; clx_work [$work] clx_due [$due] clx_last [$last]"
 fi
 
 # --- (15) the quiescence flags ------------------------------------------

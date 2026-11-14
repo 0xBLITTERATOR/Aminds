@@ -107,6 +107,12 @@ typedef struct {
     uint64_t total_hash;
     uint32_t field;                /* fields completed                      */
     int      field_done;           /* set by on_frame                       */
+#ifdef RX_NEW_MACHINE
+    uint32_t ev_field;             /* R0555 (ADR-0085 D6.1): the events' field - the watch's FIELD (ADR-0069 D6), not on_frame */
+#define RX_EVF(s) ((s)->ev_field)
+#else
+#define RX_EVF(s) ((s)->field)
+#endif
     FILE    *audio;
     FILE    *rows_f;               /* R0513: AMROWS1 stream                 */
 #ifdef RX_NEW_MACHINE
@@ -464,15 +470,15 @@ int rx_run(const rx_options_t *opt, FILE *out, FILE *log)
 
     while (s->field < opt->fields) {
         /* events due at or before this point of the field */
-        while (next_ev < nev && events[next_ev].frame == s->field && events[next_ev].line <= s->m.timing.vpos) {
+        while (next_ev < nev && events[next_ev].frame == RX_EVF(s) && events[next_ev].line <= s->m.timing.vpos) {   /* R0555 (ADR-0085 D6.1) */
             int r = apply_event(s, &events[next_ev], log);
 #ifdef RX_NEW_MACHINE
             rx_pub_fold(s, &events[next_ev], r);   /* R0521 (ADR-0069 D5): every processed event */
 #endif
-            fprintf(out, "E %u %u %llu %s%s\n", (unsigned)s->field, (unsigned)s->m.timing.vpos, (unsigned long long)s->m.timing.cck, r == 0 ? "applied " : "REFUSED ", events[next_ev].kind == RX_EV_DISK_INSERT ? events[next_ev].path : "");
+            fprintf(out, "E %u %u %llu %s%s\n", (unsigned)RX_EVF(s), (unsigned)s->m.timing.vpos, (unsigned long long)s->m.timing.cck, r == 0 ? "applied " : "REFUSED ", events[next_ev].kind == RX_EV_DISK_INSERT ? events[next_ev].path : "");
             next_ev++;
         }
-        if (next_ev < nev && events[next_ev].frame < s->field) { fprintf(out, "E %u - - SKIPPED-late\n", (unsigned)events[next_ev].frame); next_ev++; continue; }
+        if (next_ev < nev && events[next_ev].frame < RX_EVF(s)) { fprintf(out, "E %u - - SKIPPED-late\n", (unsigned)events[next_ev].frame); next_ev++; continue; }
         /* R0521 (ADR-0069 D9; ADR-0068 D3's order) - /KBRST at a field-closing
          * boundary: after the tick, the hook and every event of the boundary
          * (the events block and its SKIPPED-late loop above), before the
@@ -498,6 +504,11 @@ int rx_run(const rx_options_t *opt, FILE *out, FILE *log)
             }
         }
 #ifdef RX_NEW_MACHINE
+        /* R0555 (ADR-0085 D6.2): a field end delivered by the /KBRST reset's drain (Denise behind) is read before the next advance, as
+         * the serial schedule's F line is read before the reset (ADR-0069 D9's order); on the serial schedule it never fires */
+        if (s->field_done) goto rx_read_field;
+#endif
+#ifdef RX_NEW_MACHINE
         /* R0517: one line per iteration - am_machine_step until the beam has
          * passed the line's last clock. The input predicate above is the
          * same: an event is applied at the first step boundary at or after
@@ -521,6 +532,9 @@ int rx_run(const rx_options_t *opt, FILE *out, FILE *log)
         rx_watch = am_line_watch_step(&s->watch, &s->m);   /* R0521 (ADR-0069 D6): FIELD on the bus's wrap counter */
 #else
         if (am_machine_step(&s->m) != AM_OK) { fprintf(out, "ERROR machine step failed at field %u\n", (unsigned)s->field); break; }
+#endif
+#ifdef RX_NEW_MACHINE
+rx_read_field:
 #endif
         if (s->field_done) {
             int same; char line[256];
@@ -556,6 +570,7 @@ int rx_run(const rx_options_t *opt, FILE *out, FILE *log)
          * two are the same event except in case (a). */
         if (rx_watch & AM_LINE_WATCH_FIELD) {
             rx_watch = 0;
+            s->ev_field++;                             /* R0555 (ADR-0085 D6.1): the events' field */
             am_kbd_model_tick(&s->kbd, RX_FIELD_US);   /* the HAL's per-field keyboard tick */
             am_pointing_model_field(&s->ptr);          /* and the pointing model's field hook */
             rx_field_close = 1;
@@ -605,6 +620,11 @@ int rx_run(const rx_options_t *opt, FILE *out, FILE *log)
                 (unsigned long long)s->m.bus.ww_t, (unsigned long long)s->m.bus.mw_t, (unsigned long long)s->m.bus.wait_max,
                 (unsigned long long)s->m.bus.wait_n[AM_CORES_W_DRAIN_RESET], (unsigned long long)s->m.bus.wait_n[AM_CORES_W_DRAIN_SINK],
                 am_cores_wait_name(s->m.bus.stall.name));
+        /* R0555 (ADR-0085 D4.7's trigger, D10.3): the log's counters - inline_drains must be 0 on the acceptance set and Spooky Town (bound 857
+         * rows, 3,428 samples); merge entries (one a CLXDAT read) */
+        fprintf(lg, "r0555: inline_drains %llu row_peak %u smp_peak %u merge_entries %llu wws %llu\n", (unsigned long long)g_plog.inline_drains,
+                (unsigned)g_plog.row_peak, (unsigned)g_plog.smp_peak, (unsigned long long)s->m.bus.wait_n[AM_CORES_W_MERGE],
+                (unsigned long long)s->m.bus.wait_spun[AM_CORES_W_WRAP]);
         rx_cores_stop(lg);
         if (cs != AM_OK || rx_cores_clock_failed()) { if (s->audio) fclose(s->audio); free(events); free(stage_hash); return 3; }
     }

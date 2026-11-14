@@ -67,12 +67,16 @@ ARG, R0539, ROOT = sys.argv[1], sys.argv[2], sys.argv[3]
 N = r"[0-9]+"
 CORES = r" cores: kind=(h|w|k) fqw=(%s) ww=(%s) wws=(%s) mw=(%s) fqt=(%s) wwt=(%s) mwt=(%s) pend=(%s) stkhw=(%s)$" % ((N,) * 9)
 WAITS = "fq|merge|wrap|drain-reset|drain-sink|drain-switch|quiesce|lock"
-FATAL_STALL = r"^FATAL cores-stall wait=(%s) awaited=%s replayed=%s pub=%s bus=%s paula=%s pending=%s elapsed=(%s) site=(step|status|switch)( lock=[012] holder=[12])?$" % ((WAITS,) + (N,) * 7)
+# [R0555 / ADR-0085 D3, D9.1, D2.6 (RATIFIED by Francesco 2026-11-09, "R0555: Q1 a, ..."): the wrap wait is removed - its name stays in
+# am_cores_wait_name and in the token table (retired), and a FATAL line naming it no longer parses; [CK] lines carry ` sw=N/T` after mw
+# (D8.1: drain-switch's calls and ticks, optional so that the pre-R0555 captures still parse). Amended where it lives. Was: wait=wrap accepted.]
+LIVE_WAITS = "fq|merge|drain-reset|drain-sink|drain-switch|quiesce|lock"
+FATAL_STALL = r"^FATAL cores-stall wait=(%s) awaited=%s replayed=%s pub=%s bus=%s paula=%s pending=%s elapsed=(%s) site=(step|status|switch)( lock=[012] holder=[12])?$" % ((LIVE_WAITS,) + (N,) * 7)
 FATAL_CLASS = r"^FATAL cores-class refused class=[PS] field=%s$" % N
 START_FAIL = r"^\[R0542 KS\] \[FAIL\] am_machine_cores_start$"
 BF = r"^\[BF\] (%s) ([0-9a-f]{16}) (%s) ([0-9a-f]{16})$" % (N, N)
 CKC = (r"^\[CK\] (%s) (P|S) n=(%s) lines=(%s) cyc=(%s) ticks=(%s) tmed=(%s) tp95=(%s) tmax=(%s) ev=%s/%s/%s/%s/%s/%s fq=%s/%s ww=%s/%s mw=%s/%s "
-       r"lag=%s/%s wk=%s ee=(%s) ([0-9a-f]{16})$") % ((N,) * 24)
+       r"(?:sw=%s/%s )?lag=%s/%s wk=%s ee=(%s) ([0-9a-f]{16})$") % ((N,) * 26)
 CK1 = (r"^\[CK\] (%s) 1 rp=(%s) bt=(%s) bc=(%s|-) ev=((?:%s/%s/%s/%s/%s/%s)|-/-/-/-/-/-) worst=(%s)/(%s) k1=(ok|void|pending) pm=0x([0-9A-F]{8}) "
        r"snap=(ok|torn|span) ([0-9a-f]{16})$") % ((N,) * 12)
 CH = r"^\[CH\] 200 P n=(%s) bins=(%s)((?: %s:%s)*) ([0-9a-f]{16})$" % ((N,) * 4)
@@ -84,6 +88,7 @@ TOKENS = [" cores: kind=h", " cores: kind=w", " cores: kind=k", " fqw=", " ww=",
           "step", "status", "switch", " lock=", " holder=", "\n", "[R0542 KS] [FAIL] am_machine_cores_start\n",
           # R0542 Part B (SPEC 5.2, 5.3): the K image's [CK], [CH] and FATAL cores-class literals (board_cores.c, bk_puts and uart0_puts)
           "[CK] ", " P n=", " S n=", " lines=", " cyc=", " ticks=", " tmed=", " tp95=", " tmax=", " ev=", "/", " fq=", " lag=", " wk=", " ee=", " ",
+          " sw=",   # [R0555 / ADR-0085 D8.1]
           " 1 rp=", " bt=", " bc=", "-", " ev=-/-/-/-/-/-", " worst=", " k1=", "ok", "void", "pending", " pm=0x", " snap=ok", " snap=span",
           " snap=torn", " 1 rp=0 bt=0 bc=- ev=-/-/-/-/-/- worst=0/0 k1=", "[CH] 200 P n=", " bins=", ":",
           "FATAL cores-class refused class=", "P", "S", " field="]
@@ -326,7 +331,7 @@ def selftest():
     # the token table against the expressions
     blk = "".join(TOKENS[0:1]) + "".join(t + "7" for t in TOKENS[3:12])
     ok = re.search(CORES, "[R0449 KS] t=5s" + blk) and re.search(CORES, "x" + TOKENS[1] + "".join(t + "7" for t in TOKENS[3:12])) and re.search(CORES, "x" + TOKENS[2] + "".join(t + "7" for t in TOKENS[3:12]))
-    for w in WAIT_NAMES:
+    for w in LIVE_WAITS.split("|"):   # [R0555: the live waits; wrap retired - its token stays in the table (am_cores_wait_name still names it)]
         for site in ("step", "status", "switch"):
             if site == "switch" and w != "drain-switch":
                 continue
@@ -364,11 +369,12 @@ def selftest():
     cases = [
         ("identity H", boot("r0542-bench-h", H, hb("h")), True),
         ("identity W", boot("r0542-bench-w", W, hb("w", (40, 20, 19, 5, 900, 30, 7))), True),
-        ("a capture ending at a FATAL", boot("r0542-bench-h", H, hb("h")[:3] + ["FATAL cores-stall wait=wrap awaited=9 replayed=8 pub=9 bus=10 paula=9 pending=1 elapsed=5400001 site=step"]), True),
+        ("a capture ending at a FATAL", boot("r0542-bench-h", H, hb("h")[:3] + ["FATAL cores-stall wait=fq awaited=9 replayed=8 pub=9 bus=10 paula=9 pending=1 elapsed=5400001 site=step"]), True),
         ("a changed digit under a [BF] check", boot("r0542-bench-h", H, hb("h")[:2] + [bf(1, 0x5678, 313)[:-1] + "0" if not bf(1, 0x5678, 313).endswith("0") else bf(1, 0x5678, 313)[:-1] + "1"]), False),
         ("a gap in [BF] n", boot("r0542-bench-h", H, [bf(0, 1, 312), bf(2, 3, 312)]), False),
         ("site=switch with the line missing wait=drain-switch's fields", boot("r0542-bench-h", H, hb("h")[:2] + ["FATAL cores-stall wait=drain-switch awaited=9 site=switch"]), False),
-        ("site=switch with wait=wrap", boot("r0542-bench-h", H, hb("h")[:2] + ["FATAL cores-stall wait=wrap awaited=9 replayed=8 pub=9 bus=10 paula=9 pending=1 elapsed=5 site=switch"]), False),
+        ("wait=wrap, retired (R0555, ADR-0085 D9.1)", boot("r0542-bench-h", H, hb("h")[:2] + ["FATAL cores-stall wait=wrap awaited=9 replayed=8 pub=9 bus=10 paula=9 pending=1 elapsed=5 site=step"]), False),
+        ("site=switch with wait=fq", boot("r0542-bench-h", H, hb("h")[:2] + ["FATAL cores-stall wait=fq awaited=9 replayed=8 pub=9 bus=10 paula=9 pending=1 elapsed=5 site=switch"]), False),
         ("a cores: block in image C", boot("r0542-bench-c", " smp-cores=on", [st(5, "h", (0, 1, 1, 0, 0, 0, 0))]), False),
         ("kind disagreeing with the banner", boot("r0542-bench-w", W, hb("h")), False),
         # 8 (R0542 A1, ADR-0081 Amendment A1 D21.2): the working-depth token
@@ -382,7 +388,7 @@ def selftest():
         ("fqw decreasing", boot("r0542-bench-w", W, hb("w", (0, 20, 19, 5, 9, 30, 7)) [:1] + [st(5, "w", (5, 10, 9, 2, 0, 15, 3)), st(10, "w", (4, 20, 19, 5, 9, 30, 7))]), False),
         ("wws decreasing", boot("r0542-bench-w", W, [st(5, "w", (5, 10, 9, 2, 0, 15, 3)), st(10, "w", (6, 20, 8, 5, 9, 30, 7))]), False),
         ("a cores: field not at the line's tail", boot("r0542-bench-h", H, hb("h", mid=st(10, "h", (1, 20, 18, 5, 9, 30, 7)) + " bh_drops=0")), False),
-        ("site= missing", boot("r0542-bench-h", H, hb("h")[:2] + ["FATAL cores-stall wait=wrap awaited=9 replayed=8 pub=9 bus=10 paula=9 pending=1 elapsed=5"]), False),
+        ("site= missing", boot("r0542-bench-h", H, hb("h")[:2] + ["FATAL cores-stall wait=fq awaited=9 replayed=8 pub=9 bus=10 paula=9 pending=1 elapsed=5"]), False),
         ("a [BF] line in an image that is not a cores hash image", boot("r0542-bench-c", " smp-cores=on", [bf(0, 1, 312)]), False),
     ]
     # 1b (part B, the t=60 status line): ks_on_status's D8 block ends with its own newline, so the block lands on a line of its own
@@ -402,8 +408,8 @@ def selftest():
     def chk(x):
         return x + " %016x" % fnv(x.encode())
     def ckc(tt, c, n=109):
-        return chk("[CK] %d %s n=%d lines=%d cyc=%d ticks=%d tmed=79872 tp95=82944 tmax=84001 ev=1/2/3/4/5/6 fq=0/0 ww=%d/9 mw=1/2 lag=40/3 wk=%d ee=0"
-                   % (tt, c, n, n * 312, n * 312 * 80000, n * 312 * 80000 // 28, n, n if c == "P" else 0))
+        return chk("[CK] %d %s n=%d lines=%d cyc=%d ticks=%d tmed=79872 tp95=82944 tmax=84001 ev=1/2/3/4/5/6 fq=0/0 ww=%d/9 mw=1/2 %slag=40/3 wk=%d ee=0"
+                   % (tt, c, n, n * 312, n * 312 * 80000, n * 312 * 80000 // 28, n, "sw=7/1234 " if c == "P" else "", n if c == "P" else 0))   # [R0555: sw= (D8.1) on the P lines; the S lines without it, as a pre-R0555 capture]
     def ck1(tt, snap="ok", k1="ok", torn_nums=False):
         if snap == "torn":
             return chk("[CK] %d 1 rp=%s bt=0 bc=- ev=-/-/-/-/-/- worst=0/0 k1=%s pm=0x7FFF0F3F snap=torn" % (tt, "5" if torn_nums else "0", k1))

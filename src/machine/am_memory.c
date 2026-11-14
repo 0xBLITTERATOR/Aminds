@@ -482,6 +482,12 @@ static uint16_t custom_read_word(const am_memory_t *memory, uint8_t reg, uint8_t
          * $0000 - the window's own placeholder - so no invented datum
          * can reach the program.
          */
+        /* R0555 (ADR-0085 D2.2, D2.8, RATIFIED 2026-11-09): collision bits enter CLXDAT at the read - the bus merges Denise's
+         * accumulators up to den_serial - 2 immediately before the read effect, through the read path's bus (the precedent of
+         * am_bus_drive_sense_bits below); a no-op with no bus attached. No function pointer enters the chipset or the bus (F4). */
+        if (reg == (uint8_t)AM_CHIPSET_CUSTOM_CLXDAT && memory->bus != NULL) {
+            am_bus_clx_read_sync(memory->bus);
+        }
         (void)am_chipset_custom_read_effect(memory->chipset, reg, &word);
     } else {
         (void)am_chipset_custom_read(memory->chipset, reg, &word);

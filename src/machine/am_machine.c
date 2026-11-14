@@ -197,6 +197,9 @@ static am_status_t machine_reset(am_machine_t *machine)
     if (machine->bus.paula_delivering || (machine->bus.pres != NULL && machine->bus.pres->draining)) {
         return AM_ERROR_INVALID_ARGUMENT;
     }
+#ifdef AM_CORES
+    am_bus_pres_entry(&machine->bus);   /* R0555 (ADR-0085 D4.5, D4.6 (b)): the reset is a driver read: the hold is released at its entry */
+#endif
 
     /*
      * The order is ADR-0015 Decision 9's, and every position in it is
@@ -314,43 +317,10 @@ static int machine_paula_idle(const am_machine_t *m)
 }
 
 /*
- * R0520 (ADR-0068 D1) - THE MERGE, one implementation for both schedules: the
- * wait to S+k-2, then the accumulators up to S+k-2, each bit admitted only if
- * produced after the last reset (ADR-0066 D4, Erratum E1), ORed into the live
- * CLXDAT and into the accumulated mask the next barrier hashes. Called from
- * the step's boundary on the host schedule and from am_machine_line_advance
- * on the deferred schedule - one merge site per schedule.
+ * [R0520 (ADR-0068 D1) - THE MERGE at the step's boundary (machine_merge) - was here. R0555 (ADR-0085 D2.1, RATIFIED by Francesco
+ * 2026-11-09): removed with its call at the step's end; collision bits enter CLXDAT at a read, am_bus_clx_read_sync (am_bus.c), the
+ * merge's one call site. The deferred schedule's boundary keeps its replay (am_machine_line_advance) and merges nothing.]
  */
-static void machine_merge(am_machine_t *machine, uint64_t s_first, uint64_t k)
-{
-    am_den_key_t keys[16];
-    unsigned b;
-    uint64_t upto = (s_first + k) - 2u;   /* S+k-2 */
-    uint16_t pre, mask = 0u;
-
-    am_bus_den_wait(&machine->bus, upto);
-#ifdef AM_CORES
-    if (machine->bus.den_cores) {
-        /* R0541 (ADR-0080 D8.3, D5.2): the merge wait ran above (to S+k-2, P1); the accumulators are taken under the collision lock,
-         * acquired by core 0 under delta_lock and dropped at once - no wait inside the section (P2). A stall returns with the record set. */
-        if (machine->bus.stall.name != 0u || am_bus_cores_lock0(&machine->bus) != AM_OK) {
-            return;
-        }
-        pre = am_denise_take_merge_locked(&machine->denise, upto, keys);
-        am_lock_drop(&machine->denise.lock);
-    } else {
-        pre = am_denise_take_merge(&machine->denise, upto, keys);
-    }
-#else
-    pre = am_denise_take_merge(&machine->denise, upto, keys);
-#endif
-    for (b = 0u; b < 16u; b++) {
-        if ((pre & (1u << b)) && keys[b] > machine->bus.den_last_reset_key) mask = (uint16_t)(mask | (1u << b));
-    }
-    machine->chipset.clxdat = (uint16_t)(machine->chipset.clxdat | mask);
-    machine->chipset.clx_merged = (uint16_t)(machine->chipset.clx_merged | mask);
-}
-
 am_status_t am_machine_step(am_machine_t *machine)
 {
     am_status_t status;
@@ -366,6 +336,11 @@ am_status_t am_machine_step(am_machine_t *machine)
     }
     if (machine != NULL) {
         machine->bus.step_wrapped = 0u;
+        /* R0555 (ADR-0085 D4.5): a step driver reads after every step - the hold is released at the step's entry, unless the step is one
+         * of a line advance's (the exporter reads after the advance) */
+        if (machine->bus.pres != NULL && !machine->bus.pres->in_adv) {
+            am_bus_pres_entry(&machine->bus);
+        }
     }
 #endif
     /* R0520 (ADR-0068 D1): the step's close counters start from zero (a count
@@ -395,12 +370,9 @@ am_status_t am_machine_step(am_machine_t *machine)
      * schedule, at the end of the step that closed the line(s) - for every
      * driver. The deferred schedule keeps them in am_machine_line_advance. */
     if (!machine->bus.den_defer) {
-        if (machine->bus.step_close_k > 0u) {
-            machine_merge(machine, machine->bus.step_close_first, machine->bus.step_close_k);
-        }
 #ifdef AM_CORES
         if (machine->bus.den_cores) {
-            /* R0541 (ADR-0080 D8.2 gate 3): after the merge, the wrap wait (to the step's last close, D7.4) and Denise's latch (D4.7) */
+            /* R0541 (ADR-0080 D8.2 gate 3): Denise's latch (D4.7). R0555 (ADR-0085 D2.1, D3): no merge and no wrap wait at the step's end */
             status = am_bus_cores_step_end(&machine->bus);
             if (status != AM_OK) {
                 return status;
@@ -414,6 +386,9 @@ am_status_t am_machine_step(am_machine_t *machine)
     /* R0528 (ADR-0072 D3 (a)): THE DRAIN, last statement of a successful step - the sinks run here, outside
      * enter_one_cck, so the exporter's field partition and the board's controller sample point are HEAD's.
      * A step that returned an error returned above: its rows and samples wait for the next drain (C-PRES-ERR). */
+#ifdef AM_CORES
+    am_bus_present_mark(&machine->bus);   /* R0555 (ADR-0085 D4.3): the step's group mark, immediately before the drain */
+#endif
     am_bus_present(&machine->bus);
     return AM_OK;
 }
@@ -1388,13 +1363,25 @@ am_status_t am_machine_line_advance(am_machine_t *machine, am_line_t *line)
      * the host schedule the last step has already run the boundary's duties
      * (R0520, ADR-0068 D1). */
     start_serial = machine->bus.den_serial;
+#ifdef AM_CORES
+    /* R0555 (ADR-0085 D4.1, D4.5): the exporter reads after the advance - the hold is released at its entry, and its steps do not release
+     * it (in_adv, set after the refusals and cleared on every return; a no-op with no log) */
+    am_bus_pres_entry(&machine->bus);
+    if (machine->bus.pres != NULL) machine->bus.pres->in_adv = 1u;
+#endif
     do {
         am_status_t st = am_machine_step(machine);
         if (st != AM_OK) {
+#ifdef AM_CORES
+            if (machine->bus.pres != NULL) machine->bus.pres->in_adv = 0u;
+#endif
             return st;
         }
         steps++;
     } while (machine->bus.den_serial == start_serial);
+#ifdef AM_CORES
+    if (machine->bus.pres != NULL) machine->bus.pres->in_adv = 0u;
+#endif
     line->steps = steps;
     if (!machine->bus.den_defer) {
         return AM_OK;
@@ -1422,7 +1409,8 @@ am_status_t am_machine_line_advance(am_machine_t *machine, am_line_t *line)
         if (!e->reset_only) { if (k == 0u) s_first = e->serial; k++; }
     }
     if (k > 0u) {
-        machine_merge(machine, s_first, k);
+        /* R0555 (ADR-0085 D2.1): the boundary's replay to S+k-2, for row delivery; the merge is the read's (am_bus_clx_read_sync) */
+        am_bus_den_wait(&machine->bus, (s_first + k) - 2u);
     }
     am_bus_deliver_rows(&machine->bus);   /* the bus delivers at every boundary (D3) */
     return AM_OK;
@@ -1571,7 +1559,11 @@ am_status_t am_machine_cores_set_class(am_machine_t *machine, int p)
     if (machine->bus.cores == NULL || !machine->bus.cores->started || !machine->bus.step_wrapped) return AM_ERROR_INVALID_ARGUMENT;
     if (machine->bus.pres != NULL && machine->bus.pres->draining) return AM_ERROR_INVALID_ARGUMENT;
     if (p && !machine->bus.den_cores) {
-        machine->bus.den_cores = 1u;   /* S -> P (D8.4 site 2): nothing to drain; the next close publishes its serial, replayed_serial + 1 */
+        /* S -> P (D8.4 site 2): nothing to drain; the next close publishes its serial, replayed_serial + 1. R0555 (ADR-0085 D4.2, Amends row
+         * 13): pub = den_serial - 1, equal to replayed_serial, release-stored first - the worker stays idle, and P1 holds for a CLXDAT read
+         * before the interval's first close (its bound den_serial - 2 < pub) */
+        atomic_store_explicit(&machine->cores.P.pub, machine->bus.den_serial - 1u, memory_order_release);
+        machine->bus.den_cores = 1u;
     } else if (!p && machine->bus.den_cores) {
         st = am_bus_cores_drain_switch(&machine->bus);   /* P -> S (site 1): the worker idle, its writes ordered before core 0's replay */
         if (st != AM_OK) return st;

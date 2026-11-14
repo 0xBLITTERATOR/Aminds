@@ -63,6 +63,11 @@ void board_cores_k_class_fatal(uint64_t watch_fields);
 void board_cores_k_field_end(const board_cores_obs_t *o, uint64_t watch_fields, uint64_t watch_serial);
 void board_cores_k_status(const board_cores_obs_t *o, uint64_t t);
 void board_cores_k_taint(void);
+/* R0555 (ADR-0085 D8.1, RATIFIED 2026-11-09): drain-switch's cycles join W in the K reading - the stage brackets its call of
+ * am_machine_cores_set_class with this pair (CNTPCT); the ticks accumulate into the class that ends at the field-end read that follows,
+ * printed as ` sw=N/T` (calls and ticks) after ` mw=`, and the reader adds T to W */
+void board_cores_k_switch_begin(void);
+void board_cores_k_switch_end(void);
 #endif
 
 #endif /* AMINDS_HAL_RPI4_BOARD_CORES_H */

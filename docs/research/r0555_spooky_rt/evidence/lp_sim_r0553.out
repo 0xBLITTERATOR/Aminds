@@ -1,0 +1,117 @@
+# R0555 F7: lp_sim.py on the host line profile (refexport_new + lineprof.patch, base d6c7833e, Spooky Town to field 16200, Release build, this host)
+# lp.txt NOT committed (194 MB, derived from the diskette's run): sha256 823ac323f1ad749bf85edc3e2420181036833ea71bd6aab296ae13780be8e476
+# board levels: R0553 rule_k_spooky.out (O_P, D_1 per window); field ranges from r0553_k_spooky.log's status lines
+
+$ lp_sim.py (calibration, d x1.00, wake 0, pool 256)
+# 12353 whole fields; first = field 3848; wake = 0 cycles; pool = 256
+t=80: 158 fields, 312.0 lines/field; host c mean 13778 ns, d mean 4596 ns; scaled to O_P 74514, D_1 47788
+   d x1.00 A: T_P    74882 ( 77.6 % of B)  worst field    83874 ( 87.0 %)  wait/line: merge    380 field-end      8   Denise idle/line  27114  sleeps/field 311.1
+   d x1.00 L: T_P    74502 ( 77.2 % of B)  worst field    81993 ( 85.0 %)  wait/line: merge      0 field-end      8   Denise idle/line  26734  sleeps/field 305.5
+   d x1.00 F: T_P    74495 ( 77.2 % of B)  worst field    81987 ( 85.0 %)  wait/line: merge      0 field-end      0   Denise idle/line  26726  sleeps/field 305.5
+t=105: 250 fields, 312.0 lines/field; host c mean 13169 ns, d mean 5668 ns; scaled to O_P 70698, D_1 66414
+   d x1.00 A: T_P    84033 ( 87.1 % of B)  worst field    97764 (101.4 %)  wait/line: merge  13324 field-end      6   Denise idle/line  17616  sleeps/field  82.8
+   d x1.00 L: T_P    81516 ( 84.5 % of B)  worst field    91977 ( 95.4 %)  wait/line: merge      0 field-end  10814   Denise idle/line  15099  sleeps/field  70.4
+   d x1.00 F: T_P    70702 ( 73.3 % of B)  worst field    82939 ( 86.0 %)  wait/line: merge      0 field-end      0   Denise idle/line   4286  sleeps/field  21.1
+t=145: 250 fields, 312.0 lines/field; host c mean 14433 ns, d mean 9083 ns; scaled to O_P 77837, D_1 91979
+   d x1.00 A: T_P   101677 (105.4 % of B)  worst field   117921 (122.3 %)  wait/line: merge  23595 field-end    249   Denise idle/line   9696  sleeps/field  69.2
+   d x1.00 L: T_P    99318 (103.0 % of B)  worst field   114077 (118.3 %)  wait/line: merge      0 field-end  21485   Denise idle/line   7338  sleeps/field  43.0
+   d x1.00 F: T_P    91747 ( 95.1 % of B)  worst field   105377 (109.3 %)  wait/line: merge  13914 field-end      0   Denise idle/line      0  sleeps/field   0.0
+t=190: 251 fields, 312.0 lines/field; host c mean 14487 ns, d mean 8444 ns; scaled to O_P 78050, D_1 88529
+   d x1.00 A: T_P   103574 (107.4 % of B)  worst field   119497 (123.9 %)  wait/line: merge  25499 field-end      8   Denise idle/line  15037  sleeps/field  64.6
+   d x1.00 L: T_P    98898 (102.5 % of B)  worst field   115097 (119.3 %)  wait/line: merge      0 field-end  20831   Denise idle/line  10361  sleeps/field  45.0
+   d x1.00 F: T_P    88341 ( 91.6 % of B)  worst field   100042 (103.7 %)  wait/line: merge  10274 field-end      0   Denise idle/line      0  sleeps/field   0.0
+t=230: 250 fields, 312.0 lines/field; host c mean 13675 ns, d mean 8049 ns; scaled to O_P 76847, D_1 86862
+   d x1.00 A: T_P   101875 (105.6 % of B)  worst field   162078 (168.0 %)  wait/line: merge  25007 field-end     12   Denise idle/line  15014  sleeps/field  71.6
+   d x1.00 L: T_P    97905 (101.5 % of B)  worst field   144991 (150.3 %)  wait/line: merge      0 field-end  21048   Denise idle/line  11043  sleeps/field  50.4
+   d x1.00 F: T_P    86652 ( 89.8 % of B)  worst field   120128 (124.5 %)  wait/line: merge   9796 field-end      0   Denise idle/line      0  sleeps/field   0.0
+t=320: 250 fields, 312.0 lines/field; host c mean 13287 ns, d mean 8687 ns; scaled to O_P 79014, D_1 91781
+   d x1.00 A: T_P   102355 (106.1 % of B)  worst field   123283 (127.8 %)  wait/line: merge  23155 field-end    234   Denise idle/line  10623  sleeps/field  47.4
+   d x1.00 L: T_P   101980 (105.7 % of B)  worst field   121351 (125.8 %)  wait/line: merge      0 field-end  23014   Denise idle/line  10248  sleeps/field  44.8
+   d x1.00 F: T_P    91556 ( 94.9 % of B)  worst field   110291 (114.4 %)  wait/line: merge  12590 field-end      0   Denise idle/line      0  sleeps/field   0.0
+
+$ lp_sim.py (Denise scaled)
+# 12353 whole fields; first = field 3848; wake = 0 cycles; pool = 256
+t=145: 250 fields, 312.0 lines/field; host c mean 14433 ns, d mean 9083 ns; scaled to O_P 77837, D_1 91979
+   d x0.80 A: T_P    86166 ( 89.3 % of B)  worst field   100670 (104.4 %)  wait/line: merge   8139 field-end    194   Denise idle/line  12582  sleeps/field 112.9
+   d x0.80 L: T_P    81761 ( 84.8 % of B)  worst field    93552 ( 97.0 %)  wait/line: merge      0 field-end   3928   Denise idle/line   8176  sleeps/field  46.4
+   d x0.80 F: T_P    77833 ( 80.7 % of B)  worst field    85744 ( 88.9 %)  wait/line: merge      0 field-end      0   Denise idle/line   4255  sleeps/field  25.5
+   d x0.85 A: T_P    89809 ( 93.1 % of B)  worst field   104603 (108.5 %)  wait/line: merge  11770 field-end    206   Denise idle/line  11625  sleeps/field  84.2
+   d x0.85 L: T_P    86095 ( 89.3 % of B)  worst field    98601 (102.2 %)  wait/line: merge      0 field-end   8262   Denise idle/line   7912  sleeps/field  44.6
+   d x0.85 F: T_P    77993 ( 80.9 % of B)  worst field    88562 ( 91.8 %)  wait/line: merge    160 field-end      0   Denise idle/line     37  sleeps/field   0.2
+   d x0.90 A: T_P    93705 ( 97.2 % of B)  worst field   108963 (113.0 %)  wait/line: merge  15653 field-end    219   Denise idle/line  10923  sleeps/field  76.5
+   d x0.90 L: T_P    90494 ( 93.8 % of B)  worst field   103760 (107.6 %)  wait/line: merge      0 field-end  12661   Denise idle/line   7711  sleeps/field  44.4
+   d x0.90 F: T_P    82551 ( 85.6 % of B)  worst field    94986 ( 98.5 %)  wait/line: merge   4718 field-end      0   Denise idle/line      0  sleeps/field   0.0
+   d x0.95 A: T_P    97670 (101.3 % of B)  worst field   113415 (117.6 %)  wait/line: merge  19604 field-end    233   Denise idle/line  10288  sleeps/field  74.0
+   d x0.95 L: T_P    94901 ( 98.4 % of B)  worst field   108918 (112.9 %)  wait/line: merge      0 field-end  17068   Denise idle/line   7519  sleeps/field  44.2
+   d x0.95 F: T_P    87149 ( 90.4 % of B)  worst field   100196 (103.9 %)  wait/line: merge   9316 field-end      0   Denise idle/line      0  sleeps/field   0.0
+   d x1.00 A: T_P   101677 (105.4 % of B)  worst field   117921 (122.3 %)  wait/line: merge  23595 field-end    249   Denise idle/line   9696  sleeps/field  69.2
+   d x1.00 L: T_P    99318 (103.0 % of B)  worst field   114077 (118.3 %)  wait/line: merge      0 field-end  21485   Denise idle/line   7338  sleeps/field  43.0
+   d x1.00 F: T_P    91747 ( 95.1 % of B)  worst field   105377 (109.3 %)  wait/line: merge  13914 field-end      0   Denise idle/line      0  sleeps/field   0.0
+t=190: 251 fields, 312.0 lines/field; host c mean 14487 ns, d mean 8444 ns; scaled to O_P 78050, D_1 88529
+   d x0.80 A: T_P    86825 ( 90.0 % of B)  worst field   100367 (104.1 %)  wait/line: merge   8752 field-end      6   Denise idle/line  15995  sleeps/field  81.6
+   d x0.80 L: T_P    81430 ( 84.4 % of B)  worst field    94996 ( 98.5 %)  wait/line: merge      0 field-end   3362   Denise idle/line  10600  sleeps/field  47.4
+   d x0.80 F: T_P    78067 ( 80.9 % of B)  worst field    91315 ( 94.7 %)  wait/line: merge      0 field-end      0   Denise idle/line   7228  sleeps/field  33.0
+   d x0.85 A: T_P    90924 ( 94.3 % of B)  worst field   104807 (108.7 %)  wait/line: merge  12850 field-end      6   Denise idle/line  15667  sleeps/field  68.8
+   d x0.85 L: T_P    85729 ( 88.9 % of B)  worst field   100021 (103.7 %)  wait/line: merge      0 field-end   7662   Denise idle/line  10472  sleeps/field  45.6
+   d x0.85 F: T_P    78067 ( 80.9 % of B)  worst field    91315 ( 94.7 %)  wait/line: merge      0 field-end      0   Denise idle/line   2801  sleeps/field  12.7
+   d x0.90 A: T_P    95117 ( 98.6 % of B)  worst field   109606 (113.6 %)  wait/line: merge  17043 field-end      7   Denise idle/line  15433  sleeps/field  66.0
+   d x0.90 L: T_P    90108 ( 93.4 % of B)  worst field   105047 (108.9 %)  wait/line: merge      0 field-end  12041   Denise idle/line  10425  sleeps/field  45.3
+   d x0.90 F: T_P    79488 ( 82.4 % of B)  worst field    91315 ( 94.7 %)  wait/line: merge   1421 field-end      0   Denise idle/line      0  sleeps/field   0.0
+   d x0.95 A: T_P    99340 (103.0 % of B)  worst field   114520 (118.7 %)  wait/line: merge  21266 field-end      7   Denise idle/line  15230  sleeps/field  65.0
+   d x0.95 L: T_P    94501 ( 98.0 % of B)  worst field   110072 (114.1 %)  wait/line: merge      0 field-end  16434   Denise idle/line  10390  sleeps/field  45.1
+   d x0.95 F: T_P    83915 ( 87.0 % of B)  worst field    95100 ( 98.6 %)  wait/line: merge   5847 field-end      0   Denise idle/line      0  sleeps/field   0.0
+   d x1.00 A: T_P   103574 (107.4 % of B)  worst field   119497 (123.9 %)  wait/line: merge  25499 field-end      8   Denise idle/line  15037  sleeps/field  64.6
+   d x1.00 L: T_P    98898 (102.5 % of B)  worst field   115097 (119.3 %)  wait/line: merge      0 field-end  20831   Denise idle/line  10361  sleeps/field  45.0
+   d x1.00 F: T_P    88341 ( 91.6 % of B)  worst field   100042 (103.7 %)  wait/line: merge  10274 field-end      0   Denise idle/line      0  sleeps/field   0.0
+t=320: 250 fields, 312.0 lines/field; host c mean 13287 ns, d mean 8687 ns; scaled to O_P 79014, D_1 91781
+   d x0.80 A: T_P    84993 ( 88.1 % of B)  worst field   102361 (106.1 %)  wait/line: merge   5844 field-end    182   Denise idle/line  11607  sleeps/field  77.9
+   d x0.80 L: T_P    84022 ( 87.1 % of B)  worst field    99457 (103.1 %)  wait/line: merge      0 field-end   5055   Denise idle/line  10636  sleeps/field  55.1
+   d x0.80 F: T_P    78966 ( 81.9 % of B)  worst field    85636 ( 88.8 %)  wait/line: merge      0 field-end      0   Denise idle/line   5549  sleeps/field  33.1
+   d x0.85 A: T_P    89229 ( 92.5 % of B)  worst field   107437 (111.4 %)  wait/line: merge  10069 field-end    194   Denise idle/line  11256  sleeps/field  61.0
+   d x0.85 L: T_P    88431 ( 91.7 % of B)  worst field   104931 (108.8 %)  wait/line: merge      0 field-end   9464   Denise idle/line  10458  sleeps/field  45.7
+   d x0.85 F: T_P    78966 ( 81.9 % of B)  worst field    85636 ( 88.8 %)  wait/line: merge      0 field-end      0   Denise idle/line    956  sleeps/field   4.4
+   d x0.90 A: T_P    93564 ( 97.0 % of B)  worst field   112672 (116.8 %)  wait/line: merge  14392 field-end    205   Denise idle/line  11005  sleeps/field  58.8
+   d x0.90 L: T_P    92939 ( 96.4 % of B)  worst field   110404 (114.5 %)  wait/line: merge      0 field-end  13973   Denise idle/line  10380  sleeps/field  45.1
+   d x0.90 F: T_P    82382 ( 85.4 % of B)  worst field    99085 (102.7 %)  wait/line: merge   3415 field-end      0   Denise idle/line      0  sleeps/field   0.0
+   d x0.95 A: T_P    97925 (101.5 % of B)  worst field   117951 (122.3 %)  wait/line: merge  18742 field-end    217   Denise idle/line  10780  sleeps/field  56.4
+   d x0.95 L: T_P    97458 (101.0 % of B)  worst field   115878 (120.1 %)  wait/line: merge      0 field-end  18492   Denise idle/line  10312  sleeps/field  45.0
+   d x0.95 F: T_P    86969 ( 90.2 % of B)  worst field   104675 (108.5 %)  wait/line: merge   8003 field-end      0   Denise idle/line      0  sleeps/field   0.0
+   d x1.00 A: T_P   102355 (106.1 % of B)  worst field   123283 (127.8 %)  wait/line: merge  23155 field-end    234   Denise idle/line  10623  sleeps/field  47.4
+   d x1.00 L: T_P   101980 (105.7 % of B)  worst field   121351 (125.8 %)  wait/line: merge      0 field-end  23014   Denise idle/line  10248  sleeps/field  44.8
+   d x1.00 F: T_P    91556 ( 94.9 % of B)  worst field   110291 (114.4 %)  wait/line: merge  12590 field-end      0   Denise idle/line      0  sleeps/field   0.0
+
+$ lp_sim.py --pool 32
+t=145: 250 fields, 312.0 lines/field; host c mean 14433 ns, d mean 9083 ns; scaled to O_P 77837, D_1 91979
+   d x1.00 F: T_P    92176 ( 95.6 % of B)  worst field   105576 (109.5 %)  wait/line: merge  14343 field-end      0   Denise idle/line    197  sleeps/field   1.1
+t=230: 250 fields, 312.0 lines/field; host c mean 13675 ns, d mean 8049 ns; scaled to O_P 76847, D_1 86862
+   d x1.00 F: T_P    92836 ( 96.3 % of B)  worst field   139711 (144.9 %)  wait/line: merge  15980 field-end      0   Denise idle/line   5977  sleeps/field  28.9
+t=320: 250 fields, 312.0 lines/field; host c mean 13287 ns, d mean 8687 ns; scaled to O_P 79014, D_1 91781
+   d x1.00 F: T_P    94628 ( 98.1 % of B)  worst field   113092 (117.3 %)  wait/line: merge  15661 field-end      0   Denise idle/line   2891  sleeps/field  12.6
+$ lp_sim.py --pool 64
+t=145: 250 fields, 312.0 lines/field; host c mean 14433 ns, d mean 9083 ns; scaled to O_P 77837, D_1 91979
+   d x1.00 F: T_P    91977 ( 95.4 % of B)  worst field   113968 (118.2 %)  wait/line: merge  14144 field-end      0   Denise idle/line      0  sleeps/field   0.0
+t=230: 250 fields, 312.0 lines/field; host c mean 13675 ns, d mean 8049 ns; scaled to O_P 76847, D_1 86862
+   d x1.00 F: T_P    87110 ( 90.3 % of B)  worst field   123500 (128.0 %)  wait/line: merge  10254 field-end      0   Denise idle/line    256  sleeps/field   2.8
+t=320: 250 fields, 312.0 lines/field; host c mean 13287 ns, d mean 8687 ns; scaled to O_P 79014, D_1 91781
+   d x1.00 F: T_P    91741 ( 95.1 % of B)  worst field   109736 (113.8 %)  wait/line: merge  12774 field-end      0   Denise idle/line      0  sleeps/field   0.0
+$ lp_sim.py --pool 128
+t=145: 250 fields, 312.0 lines/field; host c mean 14433 ns, d mean 9083 ns; scaled to O_P 77837, D_1 91979
+   d x1.00 F: T_P    91891 ( 95.3 % of B)  worst field   112709 (116.9 %)  wait/line: merge  14058 field-end      0   Denise idle/line      0  sleeps/field   0.0
+t=230: 250 fields, 312.0 lines/field; host c mean 13675 ns, d mean 8049 ns; scaled to O_P 76847, D_1 86862
+   d x1.00 F: T_P    86787 ( 90.0 % of B)  worst field   116004 (120.3 %)  wait/line: merge   9930 field-end      0   Denise idle/line      0  sleeps/field   0.0
+t=320: 250 fields, 312.0 lines/field; host c mean 13287 ns, d mean 8687 ns; scaled to O_P 79014, D_1 91781
+   d x1.00 F: T_P    91688 ( 95.1 % of B)  worst field   111880 (116.0 %)  wait/line: merge  12722 field-end      0   Denise idle/line      0  sleeps/field   0.0
+$ lp_sim.py --pool 640
+t=145: 250 fields, 312.0 lines/field; host c mean 14433 ns, d mean 9083 ns; scaled to O_P 77837, D_1 91979
+   d x1.00 F: T_P    91304 ( 94.7 % of B)  worst field   105180 (109.1 %)  wait/line: merge  13471 field-end      0   Denise idle/line      0  sleeps/field   0.0
+t=230: 250 fields, 312.0 lines/field; host c mean 13675 ns, d mean 8049 ns; scaled to O_P 76847, D_1 86862
+   d x1.00 F: T_P    86206 ( 89.4 % of B)  worst field   134300 (139.2 %)  wait/line: merge   9350 field-end      0   Denise idle/line      0  sleeps/field   0.0
+t=320: 250 fields, 312.0 lines/field; host c mean 13287 ns, d mean 8687 ns; scaled to O_P 79014, D_1 91781
+   d x1.00 F: T_P    91112 ( 94.5 % of B)  worst field   109779 (113.8 %)  wait/line: merge  12146 field-end      0   Denise idle/line      0  sleeps/field   0.0
+
+$ lp_sim.py --wake 3000
+# 12353 whole fields; first = field 3848; wake = 3000 cycles; pool = 256
+t=145: 250 fields, 312.0 lines/field; host c mean 14433 ns, d mean 9083 ns; scaled to O_P 77837, D_1 91979
+   d x1.00 A: T_P   101913 (105.7 % of B)  worst field   118280 (122.6 %)  wait/line: merge  23826 field-end    254   Denise idle/line   9302  sleeps/field  65.6
+   d x1.00 L: T_P    99328 (103.0 % of B)  worst field   114086 (118.3 %)  wait/line: merge      0 field-end  21495   Denise idle/line   6962  sleeps/field  40.1
+   d x1.00 F: T_P    91747 ( 95.1 % of B)  worst field   105377 (109.3 %)  wait/line: merge  13914 field-end      0   Denise idle/line      0  sleeps/field   0.0

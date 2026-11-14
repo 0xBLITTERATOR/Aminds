@@ -10,6 +10,11 @@ static void bus_pa_through(am_bus_t *bus, uint64_t last, int deliver);
 /* R0541 (ADR-0080 D6, D8.4, D9): the spin primitive of the eight core-0 waits, and the drain built on it */
 static am_status_t cores_spin(am_bus_t *bus, uint8_t name, uint64_t awaited);
 static am_status_t cores_drain(am_bus_t *bus, uint8_t name, uint64_t through);
+/* R0555 (ADR-0085 D4.6 (c)): 1 iff the drain behind Denise is active and a mark or a sample still waits (the sink changes' loop) */
+static int bus_pres_held_work(const am_bus_t *bus);
+#ifdef AM_CORES_CHECK
+static unsigned bus_chk_rows_depth;   /* R0555 (ADR-0085 D11, T-PFULL): am_bus_deliver_rows in progress on a logged machine (test build) */
+#endif
 #endif
 #include "aminds/am_timing.h"
 #include "aminds/am_chipset.h"
@@ -889,8 +894,11 @@ am_status_t am_bus_display_attach(am_bus_t *bus,
             return st;
         }
     }
-#endif
+    /* R0555 (ADR-0085 D4.6 (c)): every group, ignoring the hold, to the outgoing sink - each call releases the hold first */
+    do { am_bus_pres_entry(bus); am_bus_present(bus); } while (bus_pres_held_work(bus));
+#else
     am_bus_present(bus);
+#endif
     bus->display = sink;
     return AM_OK;
 }
@@ -913,8 +921,10 @@ am_status_t am_bus_display_detach(am_bus_t *bus)
             return st;
         }
     }
-#endif
+    do { am_bus_pres_entry(bus); am_bus_present(bus); } while (bus_pres_held_work(bus));   /* R0555 (ADR-0085 D4.6 (c)), as the attach above */
+#else
     am_bus_present(bus);
+#endif
     bus->display = NULL;
     return AM_OK;
 }
@@ -939,7 +949,19 @@ static am_status_t bus_audio_change(am_bus_t *bus, const struct am_audio_sink *s
         return AM_ERROR_INVALID_ARGUMENT;
     }
     am_bus_paula_sync(bus);
+#ifdef AM_CORES
+    if (bus->den_cores) {   /* R0555 (ADR-0085 D4.6 (c), D9.1): drain-sink on the audio sink's change too - every closed record replayed first */
+        am_status_t st = cores_drain(bus, AM_CORES_W_DRAIN_SINK, bus->den_serial - 1u);
+        if (st != AM_OK) {
+            return st;
+        }
+    }
+    /* R0528 (ADR-0072 D3 (c)): what waits in the log goes to the CURRENT sink first - before the flag test, which returns without changing
+     * the sink. R0555 (ADR-0085 D4.6 (c)): every group, ignoring the hold, so ADR-0067 D3 (iii)'s "the current sink first" holds on cores */
+    do { am_bus_pres_entry(bus); am_bus_present(bus); } while (bus_pres_held_work(bus));
+#else
     am_bus_present(bus);   /* R0528 (ADR-0072 D3 (c)): what waits in the log goes to the CURRENT sink first - before the flag test, which returns without changing the sink */
+#endif
     if (bus->paula != NULL && bus->paula->ring_overflow) {
         return AM_ERROR_CAPACITY;
     }
@@ -1341,12 +1363,12 @@ static void bus_den_close(am_bus_t *bus)
 #ifdef AM_CORES
     /* R0541 (ADR-0080 D7.1): the end-of-field mark is the record's, stored at the line's close after the digests and before the hand-over,
      * on every schedule - bit 0 the expression the log evaluated at the append (the beam at (0,0)), bits 1-2 the new field's flops as
-     * they stand after the wrap tick. Output, not state: outside the digest. On the cores schedule the step then owes the wrap wait. */
+     * they stand after the wrap tick. Output, not state: outside the digest. R0555 (ADR-0085 D3): no wrap wait follows - the field end
+     * reaches the sinks with its step-group (D4); wrap_pending and wrap_serial stay as members, unused (D2.9). */
     rec->eof = (bus->timing->vpos == 0u && bus->timing->hpos == 0u)
              ? (uint8_t)(1u | (bus->timing->lace ? 2u : 0u) | (bus->timing->lof ? 4u : 0u)) : 0u;
     if (rec->eof & 1u) {
         bus->step_wrapped = 1u;
-        if (bus->den_cores) { bus->wrap_pending = 1u; bus->wrap_serial = rec->serial; }
     }
 #endif
     bus_den_hand_over(bus, rec);   /* the host's schedule: replayed at the line's close */
@@ -1486,7 +1508,13 @@ static int bus_pres_make_room(am_bus_t *bus, int rows)
     uint32_t cap = rows ? AM_PRES_ROWS : AM_PRES_SAMPLES;
     if (used < cap) return 1;
     log->inline_drains++;
+#ifdef AM_CORES
+    log->inline_req = 1u;   /* R0555 (ADR-0085 D4.7): the drain's cores branch runs the inline drain - no wait, no deliver_rows */
     am_bus_present(bus);
+    log->inline_req = 0u;
+#else
+    am_bus_present(bus);
+#endif
     used = rows ? log->row_w - log->row_r : log->smp_w - log->smp_r;
     if (used < cap) return 1;
     bus->chipset->den_record_overflow = 1u;   /* the R-DN1 pattern: never a dropped entry */
@@ -1567,6 +1595,18 @@ void am_bus_deliver_rows(am_bus_t *bus)
 {
     am_display_line_t line;
     if (bus == NULL || bus->denise == NULL) return;
+#ifdef AM_CORES
+    /* R0555 (ADR-0085 D4.4 (i') as amended by A1.2): replayed_serial, acquired BEFORE the first peek - Denise makes a row visible before
+     * she stores it (ADR-0080 mutant 13's order) - and stored into pulled AFTER the last row, when the call returns: pulled is always the
+     * last COMPLETED pull's, every row of a serial <= pulled is in the log or delivered, also for an inline drain run inside this call */
+    uint64_t pulling = atomic_load_explicit(&bus->denise->replayed_serial, memory_order_acquire);
+#ifdef AM_CORES_CHECK
+    if (bus->pres != NULL) {   /* R0555 (ADR-0085 D11, T-PFULL; mutant M12): a logged machine's delivery is never re-entered */
+        if (bus_chk_rows_depth != 0u) am_cores_check_fail("D4.7: am_bus_deliver_rows re-entered (the inline drain may not pull)");
+        bus_chk_rows_depth = 1u;
+    }
+#endif
+#endif
     while (am_denise_ring_peek(bus->denise, &line)) {
         int deliver = (line.units != 0u && bus->display != NULL);   /* the Reference hook's guard: no row, no on_frame */
         bus->den_rows_delivered++;
@@ -1579,6 +1619,12 @@ void am_bus_deliver_rows(am_bus_t *bus)
             bus->display->on_frame(bus->display->ctx);
         }
     }
+#ifdef AM_CORES
+    if (bus->pres != NULL) bus->pres->pulled = pulling;   /* ADR-0085 A1.2: the completed pull */
+#ifdef AM_CORES_CHECK
+    if (bus->pres != NULL) bus_chk_rows_depth = 0u;
+#endif
+#endif
 }
 
 /* R0528 (ADR-0072 D1): attach a caller-owned log. The synchronisation first - the one an audio-sink attach runs
@@ -1626,6 +1672,69 @@ void am_bus_present(am_bus_t *bus)
     if (bus == NULL) return;
     log = bus->pres;
     if (log == NULL || log->draining) return;
+#ifdef AM_CORES
+    if (bus->cores != NULL && bus->cores->started) {
+        /*
+         * R0555 (ADR-0085 D4.2-D4.7, RATIFIED by Francesco 2026-11-09): THE DRAIN BEHIND DENISE, on a started cores machine in P and S
+         * fields alike. A step-group (the push of am_bus_present_mark) is delivered once Denise has replayed its close: its samples up to
+         * its mark, then its log rows of serial <= close, each on_frame right after its on_line - so each sink receives the serial
+         * schedule's stream in its order, later. Step-end, reset and sink-change drains (D4.4): (i) held -> return; (i') one pull before
+         * `draining`; (ii) the groups whose close <= bound, and after a group that delivered a field end the hold, one such group a driver
+         * read (D4.5); (iii) no mark pending -> every remaining sample, no row. The inline drain (inline_req, D4.7): no hold, no pull - the
+         * groups whose close <= bound, then the oldest remaining group's samples (smp_w for the unmarked current step) and every log row
+         * (the prefix property: every log row belongs to that group). Every sample comparison is wrap-safe (D4.4).
+         */
+        uint64_t bound;
+        int inl = log->inline_req;
+        if (!inl) {
+            if (log->hold_at == log->entry_epoch) return;                          /* (i) */
+            am_bus_deliver_rows(bus);                                              /* (i') */
+        }
+        bound = log->pulled;
+        if (log->row_w != log->row_r) {
+            uint64_t s = log->rows[(log->row_w - 1u) & (AM_PRES_ROWS - 1u)].serial;
+            if (s > bound) bound = s;
+        }
+        log->draining = 1u;
+        for (;;) {
+            uint32_t smp_to; uint64_t row_to; int grp = 0, eof = 0;
+            if (log->mk_r != log->mk_w) {
+                const am_pres_mark_t *mk = &log->marks[log->mk_r & (AM_PRES_MARKS - 1u)];
+                smp_to = mk->smp;
+                if (mk->close <= bound) { grp = 1; row_to = mk->close; }            /* (ii): a group with every row in the log */
+                else if (inl) row_to = UINT64_MAX;                                 /* D4.7: the oldest remaining group, then every log row */
+                else break;                                                        /* (ii): stop */
+            } else {
+                smp_to = log->smp_w;                                               /* (iii); D4.7: the unmarked current step */
+                row_to = inl ? UINT64_MAX : 0u;                                    /* (iii): no row */
+            }
+            while ((int32_t)(smp_to - log->smp_r) > 0) {
+                const am_pres_sample_t *s = &log->smp[log->smp_r & (AM_PRES_SAMPLES - 1u)];
+                if (bus->audio != NULL && bus->audio->on_sample != NULL) bus->audio->on_sample(bus->audio->ctx, s->left, s->right);
+                log->smp_r++;
+            }
+            while (log->row_r != log->row_w && log->rows[log->row_r & (AM_PRES_ROWS - 1u)].serial <= row_to) {
+                const am_pres_row_t *slot = &log->rows[log->row_r & (AM_PRES_ROWS - 1u)];
+                am_display_line_t line;
+                line.colour = slot->colour; line.code = NULL; line.sprites = NULL;
+                line.units = slot->units; line.vpos = slot->vpos; line.frame = slot->frame; line.serial = slot->serial;
+                line.flags = (uint8_t)((slot->flags >> 1) & 1u);
+                if (bus->display != NULL && bus->display->on_line != NULL) bus->display->on_line(bus->display->ctx, &line);
+                if ((slot->flags & AM_PRES_F_END_OF_FIELD) != 0u && bus->display != NULL && bus->display->on_frame != NULL) {
+                    log->field_lace = slot->lace; log->field_lof = slot->lof;
+                    bus->display->on_frame(bus->display->ctx);
+                    eof = 1;
+                }
+                log->row_r++;
+            }
+            if (!grp) break;
+            log->mk_r++;
+            if (eof && !inl) { log->hold_at = log->entry_epoch; break; }           /* D4.5: one field-end group a driver read */
+        }
+        log->draining = 0u;
+        return;
+    }
+#endif
     log->draining = 1u;
     while (log->smp_r != log->smp_w) {
         const am_pres_sample_t *s = &log->smp[log->smp_r & (AM_PRES_SAMPLES - 1u)];
@@ -1646,6 +1755,89 @@ void am_bus_present(am_bus_t *bus)
         log->row_r++;
     }
     log->draining = 0u;
+}
+
+#ifdef AM_CORES
+/* R0555 (ADR-0085 D4.8): the mark ring holds every pending mark on the acceptance set */
+_Static_assert(AM_PRES_MARKS >= 4u * AM_DEN_POOL + 7u, "ADR-0085 D4.8: AM_PRES_MARKS must be at least 4 P + 7 = 1,031");
+
+/* R0555 (ADR-0085 D4.3): THE PUSH, the producer's - the step's last close (den_serial - 1) and the samples logged so far. Nothing when no
+ * mark waits and no line closed since the last mark (the drain's (iii) delivers those samples); a samples-only group extends the
+ * samples-only mark before it (coalescing); a full ring raises the capacity flag and appends nothing. It never calls the drain. */
+void am_bus_present_mark(am_bus_t *bus)
+{
+    am_present_log_t *log;
+    uint64_t close;
+    if (bus == NULL || bus->pres == NULL || bus->cores == NULL || !bus->cores->started) return;
+    log = bus->pres;
+    close = bus->den_serial - 1u;
+    if (log->mk_r == log->mk_w && close == log->mk_last) return;                      /* D4.4 (iii) delivers them */
+    if (log->mk_r != log->mk_w && close == log->mk_last && log->mk_so) {
+        log->marks[(log->mk_w - 1u) & (AM_PRES_MARKS - 1u)].smp = log->smp_w;          /* coalesced */
+        return;
+    }
+    if (log->mk_w - log->mk_r >= AM_PRES_MARKS) {
+        bus->chipset->den_record_overflow = 1u;                                         /* the R-DN1 pattern: never a dropped mark */
+        return;
+    }
+    log->marks[log->mk_w & (AM_PRES_MARKS - 1u)].close = close;
+    log->marks[log->mk_w & (AM_PRES_MARKS - 1u)].smp = log->smp_w;
+    log->marks[log->mk_w & (AM_PRES_MARKS - 1u)].pad = 0u;
+    log->mk_so = (uint8_t)(close == log->mk_last);
+    log->mk_last = close;
+    log->mk_w++;
+}
+
+/* R0555 (ADR-0085 D4.5): entry_epoch's one writer - a driver read has begun; the hold (hold_at == entry_epoch) is released */
+void am_bus_pres_entry(am_bus_t *bus)
+{
+    if (bus != NULL && bus->pres != NULL) bus->pres->entry_epoch++;
+}
+
+static int bus_pres_held_work(const am_bus_t *bus)
+{
+    const am_present_log_t *log = bus->pres;
+    if (log == NULL || bus->cores == NULL || !bus->cores->started) return 0;
+    return log->mk_r != log->mk_w || log->smp_r != log->smp_w;
+}
+#endif
+
+/* R0555 (ADR-0085 D2.2-D2.6, RATIFIED by Francesco 2026-11-09; his "(b)"): COLLISION BITS ENTER CLXDAT AT THE READ - the merge's one call
+ * site, the body of R0520's machine_merge moved into the bus with the bound computed here. bound = den_serial - 2: at the read the last
+ * published record is den_serial - 1, so Denise has replayed bound or bound + 1, and the take (`due` always, `last` only if its serial
+ * <= bound) returns the same set on every schedule (ADR-0066 D4's argument, D2.3). On cores the wait is `merge` (P1: bound < pub) and the
+ * take is under core 0's lock (P2: no wait inside the section); on the deferred schedule am_bus_den_wait replays up to bound (its delivery
+ * runs inside the read, D2.8); on the serial schedule Denise is at den_serial - 1 already. A stall raises den_record_overflow and merges
+ * nothing; the step returns AM_ERROR_WORKER_STALLED before the capacity status (D2.6). */
+void am_bus_clx_read_sync(am_bus_t *bus)
+{
+    am_den_key_t keys[16];
+    unsigned b;
+    uint64_t bound;
+    uint16_t pre, mask = 0u;
+
+    if (bus == NULL || bus->denise == NULL || bus->chipset == NULL || bus->den_serial < 3u) return;   /* no line <= 0 exists */
+    bound = bus->den_serial - 2u;
+    am_bus_den_wait(bus, bound);
+#ifdef AM_CORES
+    if (bus->den_cores) {
+        if (bus->stall.name != 0u || am_bus_cores_lock0(bus) != AM_OK) {
+            bus->chipset->den_record_overflow = 1u;
+            return;
+        }
+        pre = am_denise_take_merge_locked(bus->denise, bound, keys);
+        am_lock_drop(&bus->denise->lock);
+    } else {
+        pre = am_denise_take_merge(bus->denise, bound, keys);
+    }
+#else
+    pre = am_denise_take_merge(bus->denise, bound, keys);
+#endif
+    for (b = 0u; b < 16u; b++) {
+        if ((pre & (1u << b)) && keys[b] > bus->den_last_reset_key) mask = (uint16_t)(mask | (1u << b));
+    }
+    bus->chipset->clxdat = (uint16_t)(bus->chipset->clxdat | mask);
+    bus->chipset->clx_merged = (uint16_t)(bus->chipset->clx_merged | mask);
 }
 
 int am_bus_den_closed_pop(am_bus_t *bus, am_den_closed_t *out)
@@ -1782,6 +1974,7 @@ am_status_t am_bus_cores_start(am_bus_t *bus, struct am_cores *cores, const am_c
     }
     rs = atomic_load_explicit(&bus->denise->replayed_serial, memory_order_relaxed);
     if (rs + 1u != bus->den_serial) return AM_ERROR_INVALID_ARGUMENT;   /* every closed record replayed (the serial schedule's invariant) */
+    if (bus->pres->row_r != bus->pres->row_w) return AM_ERROR_INVALID_ARGUMENT;   /* R0555 (ADR-0085 D4.2, Amends row 24): no mark covers rows left in the log */
     cores->den = bus->denise; cores->pool = bus->den_recs; cores->pool_n = bus->den_n;
     if (clock != NULL) cores->clock = *clock; else memset(&cores->clock, 0, sizeof cores->clock);
     memset(&bus->stall, 0, sizeof bus->stall);
@@ -1803,12 +1996,8 @@ am_status_t am_bus_cores_lock0(am_bus_t *bus)
 am_status_t am_bus_cores_step_end(am_bus_t *bus)
 {
     if (bus->stall.name != 0u) return AM_ERROR_WORKER_STALLED;
-    if (bus->wrap_pending) {
-        /* D7.4 (A-Q2 (a)): the wait for EVERY record closed in the step - the step's last close, den_serial - 1 (= pub, P1) - so the drain
-         * delivers, in this step, every row the serial schedule delivers by its end; not the wrap record alone (mutant 23) */
-        if (cores_spin(bus, AM_CORES_W_WRAP, bus->den_serial - 1u) != AM_OK) return AM_ERROR_WORKER_STALLED;
-        bus->wrap_pending = 0u;
-    }
+    /* R0555 (ADR-0085 D3.1, amending ADR-0080 D7.4): no wait at a wrap - the field end reaches the sinks with its step-group, once
+     * Denise has replayed it (D4); ww and wws read 0 by construction (D3.3) */
     /* D4.7: Denise's latch, read once a step after the waits (acquire); a set latch fails the step through the capacity channel */
     if (atomic_load_explicit(&bus->denise->ring_overflow, memory_order_acquire)) {
         bus->chipset->den_record_overflow = 1u;

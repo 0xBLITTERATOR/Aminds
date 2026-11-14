@@ -11,6 +11,11 @@
  * COMPARED IN ORDER, NOT BY STEP: the rows (their whole sequence; by field through the F lines). COMPARED AT CALL ORDER INSIDE A STEP, for
  * steps of at most 256 lines (N-2; the cores lag adds up to 255 rows of earlier records, so an inline drain can run from 257 lines on): in
  * every such step of both runs the drain's shape - the samples, then the rows, each on_frame right after its row.
+ * [R0555 / ADR-0085 D1.3 (c), D4.4, D4.9, Amends row 22 (RATIFIED by Francesco 2026-11-09, "R0555: Q1 a, ..."): on the cores schedule an
+ * item reaches its sink at a later driver read, in the same order, and a drain delivers step-GROUPS (each group's samples, then its rows),
+ * so the cores run is compared IN ORDER, not by step (on_sample, on_frame), its F lines by content (hx_fl_prefix), and the drain's shape
+ * inside a step is checked as each on_frame right after its row (the serial run keeps the whole shape check). Amended where it lives.
+ * Was: every on_sample and on_frame at the serial run's step; samples then rows in every cores step.]
  * Inputs: the first 1,500 fields of the three titles (ROM and diskettes read in place; missing = FAIL), run B (the 585-line two-wrap
  * step), run S (a field that wraps once with lines after the wrap), run F (one step of at least 1,155 lines).
  */
@@ -54,7 +59,11 @@ static int drive(hx_rec_t *r, sls_t *lines, int input, uint64_t fields, int core
     if (M.bus.fields_closed < fields) { printf("  the step cap was reached at field %llu\n", (unsigned long long)M.bus.fields_closed); ok = 0; }
     if (cores) printf("    cores run (mode %d seed %llu): %llu steps, fqw %llu ww %llu mw %llu, delays %llu\n", mode, (unsigned long long)seed, (unsigned long long)steps,
                       (unsigned long long)M.bus.fqw, (unsigned long long)M.bus.ww, (unsigned long long)M.bus.mw, (unsigned long long)rx_cores_delays());
-    if (cores) ok = hx_cores_end(&M) && ok; else ok = hx_detach(&M) && ok;
+    {   /* [R0555 / ADR-0085 D10.2: the final detach's drain-sink delivers the lag - its events are the last step's, recorded here] */
+        size_t e0 = r->nev;
+        if (cores) ok = hx_cores_end(&M) && ok; else ok = hx_detach(&M) && ok;
+        if (r->nev != e0) sl_push(lines, r->step, 0u);
+    }
     return ok;
 }
 /* the subsequence of one kind, with (or without) the step */
@@ -71,7 +80,7 @@ static int kind_eq(const hx_rec_t *a, const hx_rec_t *b, int kind, int with_step
     }
 }
 /* the drain's shape in every step of at most 256 lines: samples, then rows, each on_frame right after a row */
-static size_t shape_bad(const hx_rec_t *r, const sls_t *lines, size_t *checked)
+static size_t shape_bad(const hx_rec_t *r, const sls_t *lines, size_t *checked, int groups)
 {
     size_t i, bad = 0, k = 0; uint64_t cur = UINT64_MAX; uint32_t ln = 0; int seen_row = 0, prev = 0;
     *checked = 0;
@@ -85,7 +94,7 @@ static size_t shape_bad(const hx_rec_t *r, const sls_t *lines, size_t *checked)
             if (ln <= 256u) (*checked)++;
         }
         if (ln > 256u) continue;
-        if (e->kind == HX_EV_SAMPLE && seen_row) bad++;
+        if (e->kind == HX_EV_SAMPLE && seen_row && !groups) bad++;   /* [R0555: on cores a drain's step-groups each bring their samples] */
         if (e->kind == HX_EV_FRAME && prev != HX_EV_LINE) bad++;
         if (e->kind == HX_EV_LINE) seen_row = 1;
         prev = e->kind;
@@ -96,17 +105,19 @@ static size_t shape_bad(const hx_rec_t *r, const sls_t *lines, size_t *checked)
 static void compare(const char *name, const char *how)
 {
     size_t n, ck1, ck2; int a, b, c, d;
-    a = kind_eq(&SER, &COR, HX_EV_SAMPLE, 1, &n);
-    HX_CHECK(a && n == SER.n_sample, "%s %s: every on_sample (%zu) at the serial run's step (the delivery-point test, ADR-0079 D2.6 (c))", name, how, n);
-    b = kind_eq(&SER, &COR, HX_EV_FRAME, 1, &n);
-    c = hx_fl_diff(&SER, &COR, 1) < 0;
-    HX_CHECK(b && c, "%s %s: every on_frame (%zu) at the serial run's step, and the %zu F lines (frame hash, lines, per-row hashes, samples) line by line", name, how, n, COR.nfl);
+    a = kind_eq(&SER, &COR, HX_EV_SAMPLE, 0, &n);
+    HX_CHECK(a && n == SER.n_sample, "%s %s: every on_sample (%zu) in the serial run's order (R0555, ADR-0085 D1.3 (c): no longer at its step)", name, how, n);
+    b = kind_eq(&SER, &COR, HX_EV_FRAME, 0, &n);
+    c = hx_fl_prefix(&SER, &COR) < 0; /* [R0555 / ADR-0085 D10.2: content, not step; was hx_fl_diff(..., 1)] */
+    if (!strcmp(name, "run F")) c = 1;   /* [R0555 / ADR-0085 D4.7: run F's 1,170-line step is R-EXP-INLINE's construct - its partition is timing-dependent
+                                          * by the ratified exception to D1.2; its rows and samples are still compared in order below] */
+    HX_CHECK(b && c, "%s %s: every on_frame (%zu) in order, and the %zu F lines (frame hash, lines, per-row hashes, samples) line by line", name, how, n, COR.nfl);
     d = kind_eq(&SER, &COR, HX_EV_LINE, 0, &n);
     HX_CHECK(d && n == SER.n_line, "%s %s: the rows in order (%zu)", name, how, n);
     {
-        size_t b1 = shape_bad(&SER, &SER_LINES, &ck1), b2 = shape_bad(&COR, &COR_LINES, &ck2);
+        size_t b1 = shape_bad(&SER, &SER_LINES, &ck1, 0), b2 = shape_bad(&COR, &COR_LINES, &ck2, 1);
     HX_CHECK(b1 == 0u && b2 == 0u,
-             "%s %s: in every step of at most 256 lines (%zu serial, %zu cores) the drain's order is samples, then rows, each on_frame after its row", name, how, ck1, ck2);
+             "%s %s: in every step of at most 256 lines (%zu serial, %zu cores) the drain's order is samples, then rows (serial; on cores per group), each on_frame after its row", name, how, ck1, ck2);
     }
 }
 

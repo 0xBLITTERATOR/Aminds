@@ -70,8 +70,12 @@ if [ "$(uname -m)" = aarch64 ] || [ "$(uname -m)" = arm64 ]; then
     }
     holdmut H1 "the hold removed" hold '\[FAIL\] \(4a\)' '        fw_hold(c);
 ' ''
-    holdmut H2 "the hold's time bound removed (the quiet rule and the cap)" hook '\[FAIL\] \(5a\)' \
-        'now - tq >= FW_HOLD_QUIET' '(now - tq >= FW_HOLD_QUIET && 0)' 'now - t0 >= FW_HOLD_MAX' '(now - t0 >= FW_HOLD_MAX && 0)'
+    # [R0555 / ADR-0085 D2, D3, D9.3 (RATIFIED by Francesco 2026-11-09, "R0555: Q1 a, ..."): H2's kill was core 0's per-line merge wait expiring
+    #  under Delta_h while an unbounded hold kept Denise; under ADR-0085 the merge waits only at a CLXDAT read, which State of the Art never
+    #  executes, and the field-end wait is gone, so with the time bound removed the hold still ends at a full queue (exit (a)) and nothing
+    #  stalls - H2 is not observable on this input. DECLARED here, counted apart, not a kill; the quiet exit's case under v2.2 (the merge at a
+    #  read) is noted in R0555's implementation notes. Amended where it lives. Was: holdmut H2 ... target (5a).]
+    echo "  [DECLARED] H2 the hold's time bound removed: not observable on State of the Art under ADR-0085 (no CLXDAT read, no field-end wait) - counted apart"
     holdmut H3 "the moved test removed" hold '\[FAIL\] \(4b\)' 'if (!moved || p <= r' 'if ((!moved && 0) || p <= r'
     build > /dev/null 2>&1 || true
     unset R0542_W32_FIELDS

@@ -793,6 +793,27 @@ void am_bus_deliver_samples(am_bus_t *bus);
 am_status_t am_bus_present_start(am_bus_t *bus, struct am_present_log *log);
 
 /*
+ * R0555 (ADR-0085, RATIFIED by Francesco 2026-11-09, "R0555: Q1 a, Q2 a, Q3 a, Q4 a, Q5 a, Q6 a") - Denise behind by the queue.
+ *
+ * am_bus_clx_read_sync (D2.2): collision bits enter CLXDAT at the read. Called by the memory's custom-read dispatch immediately before
+ * am_chipset_custom_read_effect for the CLXDAT select, and by nothing else: it is the merge's one call site. With den_serial >= 3 it waits
+ * until Denise has replayed line bound = den_serial - 2 (cores: the `merge` wait; deferred: the replay; serial: nothing to wait for), takes
+ * her accumulators up to bound (under core 0's collision lock on cores), drops each bit produced before the last reset and ORs the rest
+ * into CLXDAT and clx_merged (Erratum E1). A stall raises den_record_overflow and merges nothing (D2.6).
+ *
+ * am_bus_present_mark (D4.3): the producer's push of the step's group mark, at the end of every successful step while a cores machine
+ * is started, immediately before am_bus_present; a no-op otherwise. It never calls the drain.
+ *
+ * am_bus_pres_entry (D4.5; the ADR's bus_pres_entry): entry_epoch's one writer, called by the seven entry points after their refusals
+ * (the step when not inside a line advance, the line advance, the reset, the display and audio attach and detach); releases the hold.
+ */
+void am_bus_clx_read_sync(am_bus_t *bus);
+#ifdef AM_CORES
+void am_bus_present_mark(am_bus_t *bus);   /* the drain behind Denise exists on a cores machine only (D4.2) */
+void am_bus_pres_entry(am_bus_t *bus);
+#endif
+
+/*
  * R0532 (ADR-0072 A1.D1): declare the log's copy range (lines first_line ..
  * first_line + lines - 1, periods first_period .. first_period + periods - 1).
  * The only writer of the log's win_* words. Refused (AM_ERROR_INVALID_ARGUMENT,

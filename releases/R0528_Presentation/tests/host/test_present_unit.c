@@ -3,9 +3,10 @@
  * The machines and the logs are STATIC storage (a machine is 1.49 MB and a log 0.96 MB; three machines on a stack were already
  * the frame limit's edge, Gate 0 X8). The synthetic ROMs are R0522's recipe (synth_rom.h cites its origin).
  *
- *   T-FULL     (a) a step that closes more than 512 rows on the shipped 512-row log (R0522's run B: a step across two field wraps,
- *                  585 lines): inline drains happen, the two sinks' streams equal the same ROM's on a machine without a log,
- *                  no AM_ERROR_CAPACITY;
+ *   T-FULL     (a) a step that closes more than AM_PRES_ROWS rows on the shipped log (R0522's run B: a step across two field wraps,
+ *                  585 lines; [R0555 / ADR-0085 D4.7, D11 (RATIFIED 2026-11-09): the shipped log is 1,024 rows, so the step is R0541's
+ *                  run F, 1,170 lines in one step - the four-channel blit, reproduced below; was run B on the 512-row log]): inline
+ *                  drains happen, the two sinks' streams equal the same ROM's on a machine without a log, no AM_ERROR_CAPACITY;
  *              (b) a log filled by a driver that never drains (am_bus_elapse): inline drains, then nothing lost;
  *              (c) the branch D4 calls unreachable through the machine API - still full after the drain - driven through the one
  *                  route that reaches the producer while the drain runs, am_bus_paula_sync called from inside on_sample: it raises
@@ -29,6 +30,21 @@
 #include "aminds/am_display_sink.h"
 #include "aminds/am_audio_sink.h"
 #include "synth_rom.h"
+/* [R0555 / ADR-0085 D11: R0541's run F (releases/R0541_Denise_Core1/tests/host/cores_harness.h, rom_nasty_blit4 and rom_run_f), reproduced
+ * so that this test depends on no other release's test file: a delay, then the 1024 x 64-word four-channel blit, one step of 1,170 lines] */
+static void r0555_setw(asm_t *a, uint16_t reg, uint16_t v) { w16(a, 0x3D7C); w16(a, v); w16(a, reg); }
+static void r0555_setl(asm_t *a, uint16_t reg, uint32_t v) { w16(a, 0x2D7C); w32(a, v); w16(a, reg); }
+static void rom_run_f_1170(unsigned char *rom)
+{
+    asm_t a;
+    rom_init(&a, rom); rom_delay(&a, 14000u);
+    r0555_setw(&a, 0x0096, 0x8640); r0555_setw(&a, 0x0040, 0x0FCA); r0555_setw(&a, 0x0042, 0x0000); r0555_setw(&a, 0x0044, 0xFFFF); r0555_setw(&a, 0x0046, 0xFFFF);
+    r0555_setw(&a, 0x0060, 0); r0555_setw(&a, 0x0062, 0); r0555_setw(&a, 0x0064, 0); r0555_setw(&a, 0x0066, 0);
+    r0555_setl(&a, 0x0048, 0x00050000u); r0555_setl(&a, 0x004C, 0x00030000u); r0555_setl(&a, 0x0050, 0x00010000u); r0555_setl(&a, 0x0054, 0x00020000u);
+    r0555_setw(&a, 0x0058, 0x0000);
+    w16(&a, 0x33C0); w32(&a, 0x00030000u);
+    rom_park(&a);
+}
 
 static int g_n, g_fail;
 #define CHECK(c, msg) do { g_n++; if (!(c)) { g_fail++; printf("  FAIL %s:%d: %s\n", __FILE__, __LINE__, (msg)); } } while (0)
@@ -166,8 +182,8 @@ int main(void)
     printf("test_present_unit: R0528 / ADR-0072\n");
 
     /* ================= T-FULL (a): a 585-line step on a 512-row log ================= */
-    printf("T-FULL (a): R0522's run B - a step across two field wraps - on the shipped %u-row log\n", (unsigned)AM_PRES_ROWS);
-    rom_run_b(ROM);
+    printf("T-FULL (a): R0541's run F - a step of 1,170 lines - on the shipped %u-row log (R0555: was R0522's run B on 512 rows)\n", (unsigned)AM_PRES_ROWS);
+    rom_run_f_1170(ROM);
     CHECK(setup(&MA, &RA, 0, 1, 1, &LA), "the logged machine is set up");
     CHECK(setup(&MB, &RB, 1, 1, 1, NULL), "the machine without a log is set up");
     CHECK(MA.bus.pres == &LA && MB.bus.pres == NULL, "bus.pres is the log, or NULL without one");
@@ -175,7 +191,7 @@ int main(void)
     CHECK(run_fields(&MB, &RB, 10u, &bad) && bad == 0u, "the machine without a log ran the same");
     printf("       %llu lines, %llu frames, %llu samples; inline drains %llu, row peak %u, sample peak %u\n", (unsigned long long)RA.n_line, (unsigned long long)RA.n_frame,
            (unsigned long long)RA.n_sample, (unsigned long long)LA.inline_drains, LA.row_peak, LA.smp_peak);
-    CHECK(LA.inline_drains > 0u && LA.row_peak == AM_PRES_ROWS, "*** the 585-line step filled the log: it drained INLINE (counted) and the peak is the capacity");
+    CHECK(LA.inline_drains > 0u && LA.row_peak == AM_PRES_ROWS, "*** the 1,170-line step filled the log: it drained INLINE (counted) and the peak is the capacity");
     CHECK(same_streams(&RA, &RB) && RA.n_line > 2000u, "*** the sinks' two streams (rows with their frame markers, samples) equal the same ROM's on a machine without a log");
     CHECK(RA.steps_nonuniform == 0u || LA.inline_drains > 0u, "(the logged machine's callbacks lie at the step's end, except the inline drains)");
 
@@ -185,11 +201,11 @@ int main(void)
     CHECK(setup(&MA, &RA, 0, 1, 1, &LA) && setup(&MB, &RB, 1, 1, 1, NULL), "both machines set up");
     {
         unsigned i; int ok = 1;
-        for (i = 0; i < 700u && ok; i++) {
+        for (i = 0; i < 1200u && ok; i++) {   /* [R0555 / ADR-0085 D11: 1,200 lines to outrun the 1,024-row log; was 700 for 512] */
             ok = (am_bus_elapse(&MA.bus, 227u, &MA.memory) == AM_OK) && (am_bus_elapse(&MB.bus, 227u, &MB.memory) == AM_OK);
         }
-        CHECK(ok, "700 lines elapsed on both with AM_OK (a full log is drained inline, never failed)");
-        CHECK(LA.inline_drains > 0u && LA.row_peak == AM_PRES_ROWS, "*** no drain was called, the rows outran the 512-row log: inline drains happened");
+        CHECK(ok, "1,200 lines elapsed on both with AM_OK (a full log is drained inline, never failed)");
+        CHECK(LA.inline_drains > 0u && LA.row_peak == AM_PRES_ROWS, "*** no drain was called, the rows outran the 1,024-row log: inline drains happened");
         am_bus_present(&MA.bus);
         CHECK(LA.row_r == LA.row_w && LA.smp_r == LA.smp_w, "the final drain emptied the log");
         CHECK(same_streams(&RA, &RB) && RA.n_line > 600u, "*** then nothing was lost: the streams equal the machine without a log");

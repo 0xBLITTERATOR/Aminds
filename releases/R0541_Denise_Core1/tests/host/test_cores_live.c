@@ -89,7 +89,11 @@ static int run(hx_rec_t *r, int in, int cores, int mode, uint64_t seed, uint64_t
     } else ok = hx_detach(&M) && ok;
     return ok;
 }
-static int same(const hx_rec_t *a, const hx_rec_t *b) { return hx_fl_diff(a, b, 1) < 0 && a->chain == b->chain && a->n_line == b->n_line && a->n_sample == b->n_sample; }
+static int same(const hx_rec_t *a, const hx_rec_t *b) { return hx_fl_prefix(a, b) < 0 &&   /* [R0555 / ADR-0085 D10.2: content, not step; was hx_fl_diff(a, b, 1)] */
+                                                      a->chain == b->chain && a->n_line == b->n_line && a->n_sample == b->n_sample; }
+/* [R0555 / ADR-0085 D4.7: run F's 1,170-line step is R-EXP-INLINE's construct - its F partition is timing-dependent by the ratified exception
+ * to D1.2; every row and sample is still compared, by the chain and the counts] */
+static int same_rows(const hx_rec_t *a, const hx_rec_t *b) { return a->chain == b->chain && a->n_line == b->n_line && a->n_sample == b->n_sample; }
 static int ref_of(int in) { return in; }
 
 /* LITMUS (mutant 13): records without entries, replayed by a pthread; core 0 reads replayed_serial, then ring_w */
@@ -138,13 +142,14 @@ int main(int argc, char **argv)
     HX_CHECK(run(&COR, 0, 1, RX_DELAY_LOCKSTEP, 0, &ml) && ml == 585u && M.bus.fqw >= FQ_FLOOR(ml) && same(&REF[0], &COR),
              "T-LIVE-2: run B's 585-line step (%llu lines) with the worker held without bound: %llu forced full-queue waits (at least %llu [Gate 4: the mechanism's floor]), P1-P3 held, output equal",
              (unsigned long long)ml, (unsigned long long)M.bus.fqw, (unsigned long long)FQ_FLOOR(ml));
-    HX_CHECK(run(&COR, 1, 1, RX_DELAY_LOCKSTEP, 0, &ml) && ml >= 1155u && M.bus.fqw >= FQ_FLOOR(ml) && same(&REF[1], &COR),
+    HX_CHECK(run(&COR, 1, 1, RX_DELAY_LOCKSTEP, 0, &ml) && ml >= 1155u && M.bus.fqw >= FQ_FLOOR(ml) && same_rows(&REF[1], &COR),   /* [R0555: same_rows, D4.7] */
              "T-LIVE-3: run F's step of %llu lines (at least 1,155, asserted before the count) with the worker held: %llu forced waits (at least %llu [Gate 4: the mechanism's floor]), output equal",
              (unsigned long long)ml, (unsigned long long)M.bus.fqw, (unsigned long long)FQ_FLOOR(ml));
     /* T-LIVE-4 */
     HX_CHECK(run(&COR, 0, 1, RX_DELAY_NONE, 0, NULL) && same(&REF[0], &COR), "T-LIVE-4: run B with every delay 0: output equal");
     atomic_store(&HOLD_STEP, 1);
-    HX_CHECK(run(&COR, 2, 1, RX_DELAY_HOOK, 0, NULL) && same(&REF[2], &COR) && M.bus.mw > 0u, "T-LIVE-4: run S with a delay of a whole step (the worker released when core 0 has closed the step or waits): output equal");
+    /* [R0555 / ADR-0085 D2: run S reads no CLXDAT, so no merge wait exists to release the worker (was: && M.bus.mw > 0u)] */
+    HX_CHECK(run(&COR, 2, 1, RX_DELAY_HOOK, 0, NULL) && same(&REF[2], &COR), "T-LIVE-4: run S with a delay of a whole step (the worker released when core 0 has closed the step or waits): output equal");
     atomic_store(&HOLD_STEP, 0);
     HX_CHECK(run(&COR, 0, 1, RX_DELAY_LIVE, 1u, NULL) && same(&REF[0], &COR), "seeded delays (seed 1) on run B: output equal");
     HX_CHECK(litmus(&nlit), "LITMUS: %u empty records replayed by a pthread while core 0 read replayed_serial then ring_w %llu times: the rows never trailed the records", LN,

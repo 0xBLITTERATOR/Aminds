@@ -1,0 +1,4 @@
+cut tail (power-off), not compared: 15 bytes, first characters '[BF] 3525 50d0b'
+BF: 3525 lines equal, 0 not compared
+PASS over 3525 fields (script 10012 events, host 3527 fields)
+EXIT 0

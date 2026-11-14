@@ -1,0 +1,42 @@
+diff --git a/include/aminds/am_present.h b/include/aminds/am_present.h
+index b34d724..814a34a 100644
+--- a/include/aminds/am_present.h
++++ b/include/aminds/am_present.h
+@@ -44,11 +44,13 @@
+ #include <stdint.h>
+ #include <stddef.h>
+ #ifndef AM_PRES_ROWS                      /* test-only override (T-FULL builds 64); the shipped value is 512 */
+-#define AM_PRES_ROWS            512u      /* a power of two: twice the acceptance set's peak of 229, rounded up (ADR-0072 D5) */
++#define AM_PRES_ROWS           1024u      /* R0555 (ADR-0085 D4.7): 1,024 */
+ #endif
++#define AM_PRES_MARKS          2048u      /* R0555 (ADR-0085 D4.1, D4.8) */
+ #define AM_PRES_SAMPLES        4096u      /* a power of two: the device ring's depth (am_audio_rpi4.h:54-55) */
+ _Static_assert((AM_PRES_ROWS & (AM_PRES_ROWS - 1u)) == 0u, "the counters are free-running: a power of two keeps the slot continuous across the 2^32 wrap");
+ _Static_assert((AM_PRES_SAMPLES & (AM_PRES_SAMPLES - 1u)) == 0u, "likewise");
++_Static_assert((AM_PRES_MARKS & (AM_PRES_MARKS - 1u)) == 0u, "likewise (R0555, ADR-0085 D4.1)");
+ #define AM_PRES_F_END_OF_FIELD    1u      /* the marker: HEAD's on_frame guard held at the append */
+ #define AM_PRES_F_RESET_LINE      2u      /* a RESET instruction executed in this line (D7) */
+ typedef struct am_pres_row {
+@@ -61,6 +63,7 @@ typedef struct am_pres_row {
+     _Alignas(16) uint16_t colour[912];
+ } am_pres_row_t;
+ typedef struct am_pres_sample { int16_t left, right; } am_pres_sample_t;
++typedef struct am_pres_mark { uint64_t close; uint32_t smp; uint32_t pad; } am_pres_mark_t;   /* R0555 (ADR-0085 D4.1) */
+ typedef struct am_present_log {
+     am_pres_row_t    rows[AM_PRES_ROWS];
+     am_pres_sample_t smp[AM_PRES_SAMPLES];
+@@ -72,6 +75,14 @@ typedef struct am_present_log {
+     uint8_t  field_lace, field_lof;       /* the drain's: the marker's parity, set immediately before on_frame */
+     uint16_t win_line0, win_lines, win_per0, win_pers;   /* the declared copy range (ADR-0072 A1.D1): written only by am_bus_present_window;
+                                                             win_pers == 0: none declared, the whole row of every line */
++    am_pres_mark_t   marks[AM_PRES_MARKS];   /* R0555 (ADR-0085 D4.1): the drain behind Denise's words */
++    uint32_t mk_w, mk_r;
++    uint64_t mk_last;
++    uint8_t  mk_so;
++    uint8_t  inline_req;
++    uint8_t  in_adv;
++    uint64_t pulled;
++    uint64_t hold_at, entry_epoch;
+ } am_present_log_t;
+ 
+ /* R0532 A2.D1 (R-ROW-ALIGN): see am_denise.h. The log's slots are 16-aligned only if the log is, and the log's alignment comes

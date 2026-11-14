@@ -8,6 +8,10 @@
  *       exporter drives) equal the serial run's, with a held worker and with seeded delays; at every reset, after the drain, Denise's image
  *       and accumulators read their reset values (the worker replayed the reset-only record, D8.4 site 3); the open at the reset's end
  *       did not refuse (every reset returned AM_OK). The exporter-level /KBRST script (R0522's t7b_script.txt) is run by oracle_cores.sh.
+ *   [R0555 / ADR-0085 D1.3 (c), D4.6, D4.9 (RATIFIED by Francesco 2026-11-09, "R0555: Q1 a, ..."): on the cores schedule an item reaches
+ *   its sink at a later driver read, in the same order, so (a) and (a3) compare each sink's stream in order (not the delivery point) and
+ *   the F lines by content (hx_fl_prefix); the reset's own drain still delivers by D4.6 (b). Amended where it lives. Was: every sample at
+ *   the serial run's delivery point (ev_eq_step) and the F lines with their step indices.]
  *   (b) the display sink swapped between two steps with rows in flight: the rows waiting belong to the CURRENT sink - the old recorder's
  *       and the new recorder's streams equal the serial run's split at the same step (the drain-sink, F-C);
  *   (c) the audio sink swapped likewise (Paula's synchronisation, unchanged);
@@ -69,7 +73,8 @@ static int run_storm(hx_rec_t *r, bars_t *b, int cores, int mode, uint64_t seed,
         if (adv > 0u && am_machine_line_barriers(&M, &line) != AM_OK) { ok = 0; break; }
         /* the delivery points tagged: 2 x advance for an advance's drain, 2 x advance + 1 for a reset's (ADR-0079 D2.6 (c): Paula's points) */
         r->step = 2u * adv + 1u;
-        if (is_reset_point(adv)) { if (am_machine_reset(&M) != AM_OK) { puts("  a reset failed"); ok = 0; break; } (*nres)++; }
+        if (is_reset_point(adv)) { if (am_machine_reset(&M) != AM_OK) { puts("  a reset failed"); ok = 0; break; } (*nres)++;
+                                   hx_after_step(r); }   /* [R0555 / ADR-0085 D4.6 (b), D6.2: a field end the reset's drain delivered is read after the call] */
         r->step = 2u * adv;
         st = am_machine_line_advance(&M, &line);
         if (st != AM_OK) { printf("  advance %u returned %d\n", adv, (int)st); ok = 0; break; }
@@ -85,6 +90,7 @@ static int run_storm(hx_rec_t *r, bars_t *b, int cores, int mode, uint64_t seed,
 /* (a3): the reset's own Paula synchronisation (ADR-0067 D3 (iv)) has work only when clocks ran since the last step's end: a harness that
  * advances the bus without a step (am_bus_elapse) and then resets. Five times in run B, 130 colour clocks then a machine reset, mid-field;
  * every sample tagged with its delivery point (3 x step for a step's drain, 3 x step + 2 for the reset's), compared with the serial run */
+static unsigned g_pa_busy_after_reset;   /* [R0555] resets after which Paula had not processed every entry (ADR-0067 D3 (iv)) */
 static int run_elapse_reset(hx_rec_t *r, int cores, unsigned *nodd)
 {
     rx_cores_cfg_t cfg; uint64_t steps = 0; int ok = 1, k = 0; size_t i;
@@ -97,6 +103,12 @@ static int run_elapse_reset(hx_rec_t *r, int cores, unsigned *nodd)
             if (am_bus_elapse(&M.bus, 130u, &M.memory) != AM_OK) { ok = 0; break; }
             r->step = 3u * steps + 2u;
             if (am_machine_reset(&M) != AM_OK) { ok = 0; break; }
+            /* [R0555 / ADR-0085 D1.3 (c), D4.9: the delivery point is no longer comparable with the serial run's, so mutant 19 (the reset's Paula
+             * sync omitted on cores) is seen where ADR-0067 D3 (iv) acts: at the reset's end Paula has processed every record and the open
+             * prefix, and the bus has taken every sample she produced] */
+            if (!(M.paula.cursor.serial == M.bus.den_serial && M.paula.cursor.entry == M.bus.den_recs[M.bus.den_open].pa_n &&
+                  M.paula.samples_produced == M.bus.paula_ring_r)) g_pa_busy_after_reset++;
+            hx_after_step(r);   /* [R0555 / ADR-0085 D4.6 (b), D6.2: the driver reads after the reset] */
             k++;
         }
         r->step = 3u * steps;
@@ -144,17 +156,7 @@ static int ev_eq(const hx_rec_t *x, const hx_rec_t *y, int kind)
     }
 }
 
-static int ev_eq_step(const hx_rec_t *x, const hx_rec_t *y, int kind)
-{
-    size_t i = 0, j = 0;
-    for (;;) {
-        while (i < x->nev && x->ev[i].kind != kind) i++;
-        while (j < y->nev && y->ev[j].kind != kind) j++;
-        if (i >= x->nev || j >= y->nev) return i >= x->nev && j >= y->nev;
-        if (x->ev[i].h != y->ev[j].h || x->ev[i].step != y->ev[j].step) return 0;
-        i++; j++;
-    }
-}
+/* [R0555: ev_eq_step (a sample stream with its delivery points) was here; under ADR-0085 D1.3 (c) it has no valid use.] */
 
 /* (e) */
 static int g_cb_window_rc = -1;
@@ -174,8 +176,9 @@ int main(void)
                  k == 0 ? "held worker" : k == 1 ? "seeded delays, seed 1" : "seeded delays, seed 2");
         g_probe_on = 0;
         HX_CHECK(BC.n == BS.n && memcmp(BC.h, BS.h, BS.n * sizeof BS.h[0]) == 0, "(a) every one of the %u barrier hashes equals the serial run's", BC.n);
-        HX_CHECK(ev_eq_step(&SER, &COR, HX_EV_SAMPLE), "(a) every sample at the serial run's delivery point - the advance or the reset in which it reaches the sink (mutant 19)");
-        HX_CHECK(COR.chain == SER.chain && COR.n_line == SER.n_line && COR.n_sample == SER.n_sample && hx_fl_diff(&SER, &COR, 1) < 0,
+        HX_CHECK(ev_eq(&SER, &COR, HX_EV_SAMPLE), "(a) every sample in the serial run's order (R0555, ADR-0085 D1.3 (c): no longer at its delivery point)");
+        if (hx_fl_prefix(&SER, &COR) >= 0) { hx_fl_print("serial", &SER, 12); hx_fl_print("cores ", &COR, 12); }
+        HX_CHECK(COR.chain == SER.chain && COR.n_line == SER.n_line && COR.n_sample == SER.n_sample && hx_fl_prefix(&SER, &COR) < 0,
                  "(a) the rows (%llu, chain %016llx), the samples (%llu) and the %zu F lines equal the serial run's", (unsigned long long)COR.n_line,
                  (unsigned long long)COR.chain, (unsigned long long)COR.n_sample, COR.nfl);
         HX_CHECK(g_probe_n == 13u && g_probe_bad == 0u, "(a) at each of the %u resets, inside machine_reset after the drain, the reset-only record is replayed and Denise's image and accumulators are clear (%u not)",
@@ -185,9 +188,11 @@ int main(void)
     {
         unsigned ns3 = 0, nc3 = 0;
         HX_CHECK(run_elapse_reset(&SER, 0, &ns3) && ns3 > 0u, "(a3) the serial reference: five resets after 130 colour clocks of am_bus_elapse each; %u samples reach the sink in the resets' own drains", ns3);
-        HX_CHECK(run_elapse_reset(&COR, 1, &nc3) && ev_eq_step(&SER, &COR, HX_EV_SAMPLE) && nc3 == ns3,
-                 "(a3) the cores schedule (held worker): every sample at the serial run's delivery point, the %u of the resets' drains included (mutant 19: the reset's Paula sync)", nc3);
-        HX_CHECK(COR.chain == SER.chain && COR.n_line == SER.n_line && hx_fl_diff(&SER, &COR, 1) < 0, "(a3) and the rows and F lines equal");
+        HX_CHECK(run_elapse_reset(&COR, 1, &nc3) && ev_eq(&SER, &COR, HX_EV_SAMPLE),
+                 "(a3) the cores schedule (held worker): every sample in the serial run's order (R0555: the delivery point is later on cores; %u in the resets' drains, %u on serial)", nc3, ns3);
+        HX_CHECK(COR.chain == SER.chain && COR.n_line == SER.n_line && hx_fl_prefix(&SER, &COR) < 0, "(a3) and the rows and F lines equal");
+        HX_CHECK(g_pa_busy_after_reset == 0u, "(a3) after each of the 10 resets (serial and cores) Paula had processed every entry and the bus taken every sample (ADR-0067 D3 (iv); mutant 19): %u not",
+                 g_pa_busy_after_reset);
     }
     /* (b) and (c) */
     HX_CHECK(run_swap(&SER, &SER2, 0, 0) && run_swap(&COR, &COR2, 1, 0), "(b) the display sink swapped at step %u on both schedules (the cores one with a held worker: rows in flight)", SW);
@@ -221,11 +226,17 @@ int main(void)
                  (unsigned long long)(atomic_load(&M.cores.P.pub) - atomic_load(&M.denise.replayed_serial)));
         cbs.on_line = cb_line; cbs.on_frame = hx_on_frame; cbs.ctx = &COR;
         (void)am_machine_attach_display_sink(&M, &cbs);
+        hx_after_step(&COR);   /* [R0555 / ADR-0085 D4.6 (c): a field end the attach's drain delivered is read after the call] */
         while (M.bus.fields_closed < 6u && steps < 40000000ull) { COR.step = steps; if (am_machine_step(&M) != AM_OK) break; hx_after_step(&COR); steps++; }
         HX_CHECK(g_cb_window_rc == (int)AM_ERROR_INVALID_ARGUMENT, "(e5) a call from inside a sink callback is refused (draining)");
-        HX_CHECK(hx_fl_diff(&SER, &COR, 1) < 0,
-                 "(e2) every later row's colour words equal the serial run's that declared its window once (the F lines through field 6 equal)");
         HX_CHECK(hx_cores_end(&M), "the cores schedule stopped (the quiesce) and the worker joined");
+        /* [R0555 / ADR-0085 D4.6 (c): the attach above delivers every pending group to the outgoing sink in one call, a field end among them
+         * with the lines after it, so the F partition at that read is not the serial one; the window's property is the rows' colour words,
+         * compared by the rows' chain over every row (both runs stop at the same machine point; the detaches deliver the rest). Amended where
+         * it lives. Was: the F lines through field 6.] */
+        HX_CHECK(COR.chain == SER.chain && COR.n_line == SER.n_line && COR.n_frame == SER.n_frame,
+                 "(e2) every later row's colour words equal the serial run's that declared its window once (%llu rows, chain %016llx, %llu field ends)",
+                 (unsigned long long)COR.n_line, (unsigned long long)COR.chain, (unsigned long long)COR.n_frame);
         HX_CHECK(am_machine_present_window(&M, 100u, 10u, 0u, 912u) == AM_ERROR_INVALID_ARGUMENT, "(e3) after am_machine_cores_stop the window call is still refused");
     }
     return hx_finish("T-RESET");

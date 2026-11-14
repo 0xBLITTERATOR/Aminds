@@ -1035,7 +1035,11 @@ int guest_run_kickstart(am_machine_t *m,
 #ifdef AM_CORES_SWITCH
                     {   /* R0542 (ADR-0081 D10.2 (a), D7.4; SPEC 5.5.2 item 5): the class of the interval that begins here. A worker stall in the
                          * P -> S drain is the ratified stall (R-Q3-RETURN), not an instrument stop; any other refusal is FATAL cores-class. */
-                        const am_status_t cs = am_machine_cores_set_class(m, board_cores_k_class(watch.fields));
+                        am_status_t cs;
+
+                        board_cores_k_switch_begin();   /* R0555 (ADR-0085 D8.1): drain-switch's ticks join W */
+                        cs = am_machine_cores_set_class(m, board_cores_k_class(watch.fields));
+                        board_cores_k_switch_end();
 
                         if (cs == AM_ERROR_WORKER_STALLED) {
                             am_cores_stall_t sr = m->bus.stall;

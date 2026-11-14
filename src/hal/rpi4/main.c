@@ -2896,6 +2896,15 @@ static void ks_swap_boundary(am_machine_t *m)
 static void ks_boundary(void *ctx)
 {
     (void)ctx;
+#ifdef AM_CORES_FLIP_CUT
+    /* R0555 (ADR-0085 D7.1, RATIFIED by Francesco 2026-11-09; ADR-0084 D6.1 as amended by Amends row 20): under D4 the field's marker - and
+     * with it ks_cut - is drained after core 0's FIELD hook, so the buffers the cut closed are published at the first line boundary after
+     * the cut, between steps, not a field later (F12). A no-op when nothing is closing; not the cut (ks_cut is unchanged); the clean is
+     * the publication's fb_clean_lines_nohook (B1-HANG level 1). The FIELD hook's publication stays. */
+    if (g_fc_active) {
+        am_fb_rpi4_fc_publish_closing(&g_fb, &g_flip_shared.pub);
+    }
+#endif
     (void)am_input_port_boundary(kbd_input_port(), &g_machine, 0, 0u);
 #ifdef AMINDS_BOARD_HASH
     /* R0522 (ADR-0070 D2): the models' state, immediately after the port's

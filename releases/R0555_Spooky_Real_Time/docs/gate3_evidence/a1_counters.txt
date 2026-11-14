@@ -1,0 +1,13 @@
+COUNTERS state_of_the_art serial fields=12800 steps=90544939 M=194 rows=194 smp=689 marks=0 inline=0 fqw=0 overflow=0
+COUNTERS state_of_the_art cores fields=12800 steps=90544939 M=194 rows=194 smp=774 marks=140 inline=0 fqw=0 overflow=0
+  [PASS] state_of_the_art cores: rows 194 <= 857, samples 774 <= 3,428, marks 140 <= 1,031, inline_drains 0, overflow 0
+COUNTERS capricorn_one serial fields=12000 steps=96114646 M=1 rows=1 smp=3 marks=0 inline=0 fqw=0 overflow=0
+COUNTERS capricorn_one cores fields=12000 steps=96114646 M=1 rows=39 smp=210 marks=119 inline=0 fqw=0 overflow=0
+  [PASS] capricorn_one cores: rows 39 <= 857, samples 210 <= 3,428, marks 119 <= 1,031, inline_drains 0, overflow 0
+COUNTERS workbench_13 serial fields=6000 steps=359165409 M=1 rows=1 smp=3 marks=0 inline=0 fqw=0 overflow=0
+COUNTERS workbench_13 cores fields=6000 steps=359165409 M=1 rows=10 smp=94 marks=54 inline=0 fqw=0 overflow=0
+  [PASS] workbench_13 cores: rows 10 <= 857, samples 94 <= 3,428, marks 54 <= 1,031, inline_drains 0, overflow 0
+COUNTERS spooky serial fields=18500 steps=699865911 M=13 rows=13 smp=43 marks=0 inline=0 fqw=0 overflow=0
+COUNTERS spooky cores fields=18500 steps=699865911 M=13 rows=27 smp=171 marks=97 inline=0 fqw=0 overflow=0
+  [PASS] spooky cores: rows 27 <= 857, samples 171 <= 3,428, marks 97 <= 1,031, inline_drains 0, overflow 0
+COUNTERS R0555: every bound holds
