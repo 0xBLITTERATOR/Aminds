@@ -1,0 +1,4 @@
+R0557 Gate 4 sitting, 2026-11-14. Francesco's words, verbatim, in the order received.
+
+Row 1 (kernel8-r0557-f-spooky.img):
+"OK kernel8-r0557-f-spooky.img. presenta solo i crepitii già rilevati in 555."
