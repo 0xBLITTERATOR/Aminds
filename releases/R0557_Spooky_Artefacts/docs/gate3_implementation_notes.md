@@ -125,3 +125,15 @@ The clone is of `284d2b0f`, made with `git clone --no-hardlinks` and detached. I
 This covers `bcfeadc7` and `9367127b`, the goldens and the stages, together.
 
 The golden question for *State of the Art* (the lag traced in `q2a_lag_trace.txt`) is put to Francesco as "R0557 SOTA: a/b". Until he answers, `bcfeadc7` and `9367127b` stand as proposed.
+
+## His decision on the State of the Art golden (2026-11-14)
+
+The question was put to him as "R0557 SOTA: a/b".
+- (a) Accept the new golden: the lag is traced in `q2a_lag_trace.txt`. At R0557's sitting he listens to whether music and picture stay together, and if they do not, the question returns to him. The drive's motor-off position freeze is registered as an open row.
+- (b) Do not accept it, and study the drive convention first.
+
+His reply, verbatim: *"R0555: Q1 a, Q2 a; R0557 SOTA a"*.
+
+So `bcfeadc7` (the goldens) and `9367127b` (the stages) stand.
+
+R0555 FROZE the same day, and `main` was merged into `r0557-gate3` (`35432bd5`). The merge changes no build input against the verified `284d2b0f`: `git diff --name-only` lists documents and captures only.
