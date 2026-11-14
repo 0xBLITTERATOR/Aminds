@@ -9,3 +9,6 @@ Vedi la banda scura stretta dietro il teschio?Si"
 
 Rows 3-6 (proposed skipped):
 "le salto"
+
+Row 2 (kernel8-r0557-f-sota.img):
+"ok riga 2"
