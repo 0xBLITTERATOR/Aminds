@@ -1,0 +1,73 @@
+run totals (ms, mean of 2 / 2 runs): A all 80939, Denise 34326, core 0 side 46612 | B all 86547, Denise 37432, core 0 side 49115 | core 0 side delta +5.4 %
+
+--- by innermost function (inlined callee counted as itself): ms per run, A, B, delta (B - A), sorted by |delta|
+am_den_vertical_open                              9.6    770.0   +760.4
+am_chipset_tick                                5292.2   5542.5   +250.2
+aud_tick                                       6511.4   6710.0   +198.6
+cop_tick                                       1700.6   1860.9   +160.2
+enter_one_cck                                  3429.6   3582.0   +152.4
+am_timing_tick                                 1258.4   1397.5   +139.1
+resolve_cycle                                  1664.1   1800.6   +136.5
+bpl_ddf_window                                  905.0   1022.1   +117.1
+am_memory_storage_read16                        468.6    568.0    +99.4
+am_chipset_slot_class                           787.6    712.9    -74.8
+blt_step                                        387.9    459.6    +71.8
+frame_line_count                                242.8    191.8    -51.0
+spr_tick                                        657.4    705.2    +47.9
+bpl_tick                                       2418.0   2379.8    -38.2
+blt_tick                                        944.9    978.9    +34.0
+den_record_landing                              349.6    382.6    +33.0
+am_bus_elapse                                   699.1    732.1    +33.0
+am_cia_e_tick                                   727.8    759.2    +31.5
+
+--- by outermost (non-inlined) function: ms per run, A, B, delta (B - A), sorted by |delta|
+am_chipset_tick                               21725.2  23411.4  +1686.1
+am_memory_storage_read16                        990.5   1206.2   +215.8
+enter_one_cck                                  2475.0   2568.4    +93.4
+am_timing_tick                                 1501.9   1590.1    +88.2
+am_bus_cpu_cycle                               1461.5   1546.4    +84.9
+am_chipset_slot_class                           784.6    708.0    -76.6
+timed_byte_read                                1926.9   1994.2    +67.4
+am_machine_step                                3447.1   3492.2    +45.1
+am_bus_elapse                                   829.5    857.9    +28.4
+am_cia_e_tick                                   757.0    779.4    +22.4
+timed_byte_write                                160.9    182.9    +22.0
+am_pa_record_close                              227.6    249.0    +21.4
+handle_move_generic                             676.0    697.1    +21.1
+blt_area_word                                   319.8    301.2    -18.5
+path_word_read                                  343.4    361.5    +18.1
+am_chipset_custom_write                         319.4    335.2    +15.9
+??                                             1245.1   1257.1    +12.0
+am_paula_sample_at                               44.0     55.4    +11.4
+
+--- hottest source lines of am_chipset.c in A (R0553, no R0556) (ms per run; line numbers are the build's own)
+am_chipset.c:7762                2006.2
+am_chipset.c:5730 (discriminat   1540.8
+am_chipset.c:5734                1525.6
+am_chipset.c:5771                1465.0
+am_chipset.c:5731                1365.9
+am_chipset.c:4149 (discriminat    740.0
+am_chipset.c:7732                 707.2
+am_chipset.c:8169                 472.5
+am_chipset.c:3991                 459.2
+am_chipset.c:5977                 459.0
+am_chipset.c:7703                 425.2
+am_chipset.c:6485                 400.9
+am_chipset.c:8083                 396.8
+am_chipset.c:8077                 390.9
+
+--- hottest source lines of am_chipset.c in B (R0556) (ms per run; line numbers are the build's own)
+am_chipset.c:7765                2076.0
+am_chipset.c:5737                1578.0
+am_chipset.c:5733 (discriminat   1555.5
+am_chipset.c:5774                1534.2
+am_chipset.c:5734                1435.6
+am_chipset.c:7735                 688.6
+am_chipset.c:3991                 549.0
+am_chipset.c:8172                 497.2
+am_chipset.c:8086                 475.0
+am_chipset.c:5980                 474.6
+am_chipset.c:4563                 446.6
+am_chipset.c:7706                 429.4
+am_chipset.c:8080                 413.9
+am_chipset.c:6488                 408.0
