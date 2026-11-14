@@ -1,0 +1,24 @@
+R0557 Gate 3 - Spooky Town on the host, before and after (text only; the crops are outside the repository, in
+/home/francesco/aminds-build/r0557-research/, and no ADF-derived pixel is committed)
+=========================================================================================================
+Old = a build of eaa4c4a6 (the tree before the code: R0556 and R0555's branch), new = the patched Reference at bcfeadc7, refexport, the
+ROM and diskette read in place, 17,001 fields, frames of every 50th field dumped (912 x 312 PPM).
+
+Field comparison (F lines): 3,544 of 17,001 frame hashes differ (first: field 507); 3,240 audio hashes (first: 421); 562 runs of fields.
+  columns scene  (t about 140-151 s, fields 7000-7550):  514 of 551 fields differ
+  credits scene  (t about 300-350 s, fields 15000-17000): 2001 of 2001 fields differ
+The differing pixels of the sampled frames (11 columns-scene and 41 credits-scene fields) lie inside the sprite-drawn background: columns 322-833 x rows 44-299
+(columns scene), 258-897 x 44-299 (credits).
+
+Counted over the sampled frames (pure-black pixels in the scene's area): columns scene, old 2,982-10,492 per frame, new 0 in all 11;
+credits scene, old 22,510-141,688 per frame, new 0-12,784 (the new frames' black is the inset pictures' own: the worst frame, 15750,
+was looked at; 12,784 pixels, all inside the pictures).
+
+What the pictures show (looked at on the host: fields 7000, 7100, 7300, 15500 and 15750; the other sampled fields by the counts above;
+the sound is not judged here):
+  columns scene, old: black vertical strips and holes cut through the green-blue wall behind the skull and crystal; new: the wall is
+  complete, texture to the edges of the scene (7000, 7100, 7300 looked at; the 11 sampled fields have no pure-black pixel).
+  One dark vertical band remains, in the same place, behind the middle of the skull/crystal, at the same place in the three new frames looked at (the old frame has dark areas there too): it is [unknown] whether it is the demo's own design (a pillar) or a remaining hole; his eye.
+  credits scene, old: irregular black rectangles on the dark-blue diamond background, changing from frame to frame (the flicker);
+  new: the diamond background is complete (fields 15500 and 15750 looked at, the other 39 by the black count); the skull-and-bones
+  bars, the title plates and the names are unchanged.

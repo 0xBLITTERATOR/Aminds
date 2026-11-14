@@ -8,12 +8,16 @@
 # run of equal fields), else the same offset into the same main-loop code region (R0547's segment table,
 # docs/research/r0547_sota_music_tempo/evidence/where_late_loads.txt). Old fields and the rule per stage:
 # docs/gate3_implementation_notes.md of R0549. Was: 1580 1856 2222 2388 3500 7760 9670 11060 12770.
+# [R0557 (ADR-0028 Amendment A1, Francesco 2026-11-10; Q2 a): re-anchored on the Reference with the first sprite control fetch on line 25, by R0549's
+# recipe (the old S frame hash found again in the new F lines, at the same position in its run of equal fields). The demo's frames are one field
+# later from about field 2156 and three fields later from about field 3700 (docs/gate3_evidence/q2a_lag_trace.txt), so five stages move.
+# Was: 1530 1806 2172 2338 3449 7598 9464 10854 12564.]
 loader_text_screens 1530
 spaceballs_dragon 1806
-dragon_faded_black 2172
-first_dancer_scene 2338
-pastel_scenes 3449
-part_04C000 7598
-part_04F000 9464
-final_part_040000 10854
-end_page 12564
+dragon_faded_black 2173
+first_dancer_scene 2339
+pastel_scenes 3450
+part_04C000 7601
+part_04F000 9467
+final_part_040000 10857
+end_page 12567

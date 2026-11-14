@@ -1,0 +1,22 @@
+=== R0557 build_r0557_images.sh from 7459e64b0a88 (a clean clone outside every work tree); build directories in /home/francesco/aminds-build/r0557-g4-images ===
+  [PASS] F build-r0557-f-spooky: configure 'R0546 flip: ON, cut: ON, cal: OFF R0542 cores: ON'; name r0557-bench-f; disk=spooky_town_fixed.adf
+  [PASS] F build-r0557-f-spooky: tools/check_rpi4_boot_image.sh (41 PASS)
+  [PASS] F build-r0557-f-sota: configure 'R0546 flip: ON, cut: ON, cal: OFF R0542 cores: ON'; name r0557-bench-f; disk=State of the Art (Spaceballs).adf
+  [PASS] F build-r0557-f-sota: tools/check_rpi4_boot_image.sh (41 PASS)
+  [PASS] F build-r0557-f-capricorn: configure 'R0546 flip: ON, cut: ON, cal: OFF R0542 cores: ON'; name r0557-bench-f; disk=Capricorn One (Cydonia).adf
+  [PASS] F build-r0557-f-capricorn: tools/check_rpi4_boot_image.sh (41 PASS)
+  [PASS] F build-r0557-f-wb13: configure 'R0546 flip: ON, cut: ON, cal: OFF R0542 cores: ON'; name r0557-bench-f; disk=Wb13_1.adf
+  [PASS] F build-r0557-f-wb13: tools/check_rpi4_boot_image.sh (41 PASS)
+  [PASS] H build-r0557-h-capricorn: configure 'R0546 flip: OFF'; name r0557-bench-h; disk=Capricorn One (Cydonia).adf; board-hash=on id=7459e64b0a88
+  [PASS] H build-r0557-h-capricorn: tools/check_rpi4_boot_image.sh (41 PASS)
+  [PASS] H build-r0557-h-wb13: configure 'R0546 flip: OFF'; name r0557-bench-h; disk=Wb13_1.adf; board-hash=on id=7459e64b0a88
+  [PASS] H build-r0557-h-wb13: tools/check_rpi4_boot_image.sh (41 PASS)
+  [PASS] build-r0557-cmp: refexport_new --version is 7459e64b0a88..., the images' identity
+# R0557 board images from 7459e64b0a88d708e43c80e09e518e64d75f91df (build_r0557_images.sh): arm dir name "disk" kernel8-bytes kernel8-sha256 elf-bytes elf-sha256
+F build-r0557-f-spooky r0557-bench-f "spooky_town_fixed.adf" 939764 bff44bc3a1eae92fde1d9d13156c1636b9834472978bbb6e5e83b9b216deafe7 1083160 dda6d29199f006ca6d92de1ca5c986ef9a6f90636bf855459cca7c70b2aa5c48
+F build-r0557-f-sota r0557-bench-f "State of the Art (Spaceballs).adf" 939788 0282f81020ca41133ec64fc59e113e2437cda9670bc41e42c5edd2041a515b2f 1083184 abcfc323e88c9781243a21e55c64400df98b4174545a5bb81380e8e11274d7fa
+F build-r0557-f-capricorn r0557-bench-f "Capricorn One (Cydonia).adf" 939772 560a4a586568152f96ed230e8909fd87244e46f33e952e14f7191a7ac3abebd6 1083168 00eaa25bfb24ac98d6feacdacc8c1e616bb0d7474e2ad4419a29871d578be56d
+F build-r0557-f-wb13 r0557-bench-f "Wb13_1.adf" 939740 af703bb4a73c13cf9dd03a3a7df76638545a8eb3534bab4fb2dc13cbb44cc330 1083136 47737b89d39db95a53b0a58b0a256837757d339c44e29b46d58f4ae7a0e919fb
+H build-r0557-h-capricorn r0557-bench-h "Capricorn One (Cydonia).adf" 950560 405d50d8359aebbf1eba3f4945396fc027ab9c3f72550c27fccc14266dc0f6f5 1094344 eab07d66ce9adba19e11117b7946b4cd9638641204e73e1082f549e62b80b447
+H build-r0557-h-wb13 r0557-bench-h "Wb13_1.adf" 950528 7a9df7a01a7d20b258289720c4f987edfcab3cb26ed556b08dd051ee5d664762 1094312 f26025e8c2d3ffc195c76016566a1ba2603f972a9ce19ff68e0a51409a9a804b
+R0557 IMAGES: ALL CHECKS PASS

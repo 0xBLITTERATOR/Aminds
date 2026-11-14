@@ -1,0 +1,19 @@
+--- reference/src/machine/am_drive.c	2026-11-10 15:11:27.132848015 +0100
++++ reference/src/machine/am_drive.c	2026-11-10 18:02:54.831450314 +0100
+@@ -1,3 +1,5 @@
++#include <stdio.h>
++#include <stdlib.h>
+ /*
+  * am_drive.c - DF0: the mechanism, the MFM encoder and the cyclic
+  * decoder (R0462, ADR-0061 RATIFIED revision 8; Gate 1 specification
+@@ -870,8 +872,10 @@
+      * the disarm below happens before that enter_one_cck runs.
+      */
+     if (!motor_was_on && drive->motor != 0u) {
++        if (getenv("R0557_T7")) fprintf(stderr, "MOTORON now=%llu f=%llu v=%llu h=%llu rot_hold=%u\n", (unsigned long long)now, (unsigned long long)(now / 70824u), (unsigned long long)((now % 70824u) / 227u), (unsigned long long)(now % 227u), (unsigned)drive->rot_hold);
+         drive->next_boundary_cck = (now + 1u) + (uint64_t)drive->rot_hold;
+     } else if (motor_was_on && drive->motor == 0u) {
++        if (getenv("R0557_T7")) fprintf(stderr, "MOTOROFF now=%llu f=%llu v=%llu h=%llu\n", (unsigned long long)now, (unsigned long long)(now / 70824u), (unsigned long long)((now % 70824u) / 227u), (unsigned long long)(now % 227u));
+         drive->rot_hold = (uint8_t)(drive->next_boundary_cck - (now + 1u));
+         drive->next_boundary_cck = UINT64_MAX;
+     }

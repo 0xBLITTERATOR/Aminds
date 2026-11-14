@@ -1,0 +1,28 @@
+--- reference/src/machine/am_cpu.c	2026-11-10 15:11:27.132848015 +0100
++++ reference/src/machine/am_cpu.c	2026-11-10 17:53:35.093062497 +0100
+@@ -1,3 +1,7 @@
++#include "aminds/am_timing.h"
++#include <stdio.h>
++#include <stdlib.h>
++unsigned r57_pc = 0, r57_exc_vec = 0;
+ #include "aminds/am_cpu.h"
+ #include <inttypes.h>
+ #include <stddef.h>
+@@ -1887,6 +1891,9 @@
+         return AM_ERROR_NOT_INITIALIZED;
+     }
+ 
++    r57_exc_vec = vector_number;
++    { static long lo = -2, hi = -2; if (lo == -2) { const char *e = getenv("R0557_T6"); lo = e ? atol(e) : -1; const char *e2 = getenv("R0557_T6_HI"); hi = e2 ? atol(e2) : lo; }
++      if (lo >= 0 && memory->timing != NULL && (long)memory->timing->frame >= lo && (long)memory->timing->frame <= hi) fprintf(stderr, "EXC f%lu v%u h%03x vec=%u interrupted_pc=%06x\n", (unsigned long)memory->timing->frame, memory->timing->vpos, memory->timing->hpos, vector_number, (unsigned)cpu->pc); }
+     vector_address = (uint32_t)vector_number * 4u;
+     status = am_memory_read32(memory, vector_address, &handler_address);
+     if (status != AM_OK) {
+@@ -55893,6 +55900,7 @@
+         return AM_ERROR_NOT_INITIALIZED;
+     }
+ 
++    r57_pc = cpu->pc;
+     /*
+      * R0406 (ADR-0022 Decision 6) - the RESET pulse is cleared at the
+      * TOP of every execution, before dispatch. That single line is what

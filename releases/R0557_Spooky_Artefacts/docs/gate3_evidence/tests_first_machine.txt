@@ -1,0 +1,77 @@
+=== R0557 T-CTRLLINE: the field's first sprite control fetch is on line 25 (PAL), 20 (NTSC); the machine tree ===
+== the demo's scenario, PAL, the machine tree ==
+  [PASS] a machine composes
+  [PASS] *** T7 line 0 of the priming field: no sprite word fetched on line 0 (CC-21 clause 2, kept)
+  [PASS] the priming field leaves channel 3 ACTIVE at the wrap (its header VSTART 300, VSTOP 400: the C-16 case)
+  [PASS] the machine reaches the observed field's line 0
+  [PASS] *** T7 line 0 of the observed field: no sprite word fetched, ACTIVE channel 3 included (CC-21 clause 2, kept)
+  [PASS] precondition: on line 24 SPR7PT is not yet loaded at slot A of channel 7 (the demo's shape: h 4-64, after slot $31)
+  [PASS] the machine reaches line 24, h $90
+  [FAIL] *** T1 on line 24 every channel is FETCH_CONTROL: the 0 -> 1 reset happened (channels 3, 5 and 7 left the priming field in other states) and no pair was fetched on lines 1-24, which would have sent a channel to WAIT_VSTART
+  [FAIL] *** T1 the pointers on line 24 are what the Copper and the CPU wrote, never advanced by sprite DMA (ADR-0028 A1 D-A1.2 (2): nothing happens on lines 0-24)
+  [FAIL] *** T8 the C-16 case: the channel ACTIVE at the wrap was reset at 0 -> 1 and fetched no data word on lines 0-24 (its pointer is where the CPU left it)
+  [PASS] the machine reaches line 25 after slot B of channel 7
+  [FAIL] *** T2 on line 25 the channels read the headers the Copper's pointers name: POS $2C48 / $2C58, CTL $2C03, pointers H + 4, WAIT_VSTART (the manual's pointer-update interval ends at line 25; node0169)
+  [PASS] *** T8 the channel that was ACTIVE at the wrap reads its control pair on line 25 and waits for its VSTART
+  [PASS] the machine reaches line 44 after slot A of channel 5
+  [FAIL] *** T4 on line 44 the first word channel 5 fetches is H5 + 4, the display pair - not the header (the demo's columns and credits are complete)
+  [PASS] the machine reaches line 44 after slot B of channel 7
+  [FAIL] *** T3 on line 44, with the Copper's POS write (VSTART 44), channel 7 is ACTIVE and fetches the display pair at H7 + 4: sprite 7 displays (on the old tree it holds the stale CTL $001F, whose SV8 puts VSTART at 256 + 44, and never matches)
+== which lines take the sprite slots, PAL, the machine tree ==
+  [PASS] the four dma_slot_taken scans run
+  taken sprite slots: line 1: 16, line 24: 0, line 25: 0, line 100: 0
+  [FAIL] *** T5c lines 1 and 24 take no sprite slot (dma_slot_taken stays 0 at all sixteen)
+  [FAIL] *** T6c line 25 takes all sixteen sprite slots: every channel fetches its pair
+  [PASS] a later line (100) of the same machine takes none: every channel waits for its VSTART (the baseline the probes compare against)
+  [PASS] the four blitter probes run
+  blitter odd slots denied at $15..$33: line 1: 16, line 24: 0, line 25: 0, line 100: 0
+  [FAIL] *** T5a a blit running through line 1 (and 24) finds every sprite slot open: the odd-slot rule (ADR-0036 A2, C-BL22) is not delayed by a sprite that fetches nothing
+  [FAIL] *** T6a on line 25 the blitter finds every sprite slot taken (all sixteen are odd colour clocks, $15..$33: the control pairs): sixteen denials
+  [PASS] line 100 (the baseline): none
+  [PASS] the four 68000 probes run
+  a 68000 chip read issued at $15 takes: line 1: 1 cck, line 24: 0, line 25: 0, line 100: 0
+  [FAIL] *** T5b a 68000 read at the first sprite slot of line 1 (and 24) is granted as on any open line (am_bus.c: a taken fixed slot denies it, an open one does not)
+  [FAIL] *** T6b the same read on line 25 is denied the taken sprite slot and waits longer
+== interlace, the machine tree ==
+  [PASS] a machine composes
+  field 0: lof 0, T2 reading WRONG
+  field 1: lof 1, T2 reading WRONG
+  field 2: lof 0, T2 reading WRONG
+  [FAIL] *** T9 in interlace (a short and a long field) the headers are read on line 25 alike, from the field after the priming one (D-A1.5: line 25 is the same beam line in both)
+== the DMACON corner (S2 a, C-17), the machine tree ==
+  [PASS] a machine composes
+  [PASS] channel 3 is ACTIVE at the wrap (the scenario starts a non-FETCH_CONTROL state)
+  [PASS] the machine is at the end of the field
+  [PASS] the machine reaches line 0
+  [PASS] the machine reaches line 28 with SPREN still off
+  [PASS] T10 nothing is fetched while the gate is shut (trivial, kept for both S2 letters)
+  [PASS] *** T10 the 0 -> 1 reset is NOT behind the DMACON gate: the channel is FETCH_CONTROL on line 28 although SPREN was off at the boundary (D-A1.2 (1), the Copper-reload precedent)
+  [PASS] the machine reaches line 30
+  [PASS] *** T10 (S2 a, C-17: characterisation) SPREN on after line 25: the pair is fetched at the first sprite slot of a line >= 25 at which the gate is open
+== NTSC (S3 b: the same rule, line 20), the machine tree ==
+  [PASS] an NTSC machine composes
+  [PASS] it is NTSC
+  [PASS] an NTSC channel is ACTIVE at the wrap (its header: VSTART 200, VSTOP 300; the field has 262 lines)
+  [PASS] the NTSC machine reaches the observed field
+  [PASS] the NTSC machine reaches line 19
+  [FAIL] *** T11 NTSC: nothing is fetched on lines 0-19 and the channel is FETCH_CONTROL (the pointer-update interval ends at line 20; node0169, S3 b)
+  [PASS] the NTSC machine reaches line 20
+  [PASS] *** T11 NTSC: the control pair is read on line 20
+== VSTART in 2-24 and the corner, the machine tree ==
+  [PASS] a machine composes
+  [PASS] the machine reaches line 1
+  [PASS] the machine reaches line 12
+  [FAIL] *** T12 a header with VSTART 10 is read on line 25, so on line 12 the channel has fetched nothing and is not ACTIVE: on the old tree it matched at line 10 and took data slots (the disclosed edge: VSTART <= 25 cannot match in the field)
+  [PASS] the machine reaches line 27
+  [FAIL] *** T12 on line 27 the VSTART 10 and the VSTART 25 channels both hold their header and wait: VSTART 25 is on the line the pair is read, and a match is evaluated at slot A of a later line only
+== the armed flag at the wrap, the machine tree ==
+  [PASS] a machine composes
+  [PASS] the machine reaches line 4
+  [PASS] the machine reaches line 24
+  [PASS] the machine reaches line 27
+  [PASS] the machine reaches line 40
+  armed on line 24: 0, armed on line 27: 0, CLXDAT read at line 27: $0001, at line 40: $0001
+  [FAIL] *** T13 a sprite armed at the field's end stays armed on lines 2-24 and is disarmed by its CTL write on line 25 (the pair's second word; on the old tree line 1 disarms it)
+  [FAIL] *** T13 Denise sets a sprite-to-sprite collision bit while the sprites stay armed (CLXDAT bit 9 read at line 27, covering lines 4-25: A1 D-A1.4's disclosed change)
+  [PASS] after the disarm no further collision is set (lines 27-40)
+=== 61 checks, 18 failures ===

@@ -1541,8 +1541,10 @@ static void test_group6_contention(void)
     chip_write(&g_m, AM_CHIPSET_CUSTOM_BLTALWM, 0xFFFFu);
     chip_write(&g_m, AM_CHIPSET_CUSTOM_BLTCON0, (uint16_t)(USED | 0x00F0u));
     chip_write(&g_m, AM_CHIPSET_CUSTOM_BLTCON1, 0x0000u);
-    /* Line 1 or later: line 0 fetches nothing (CC-21 clause 2). */
-    while (g_m.timing.vpos == 0u) {
+    /* [R0557 / ADR-0028 A1: the sprite channels fetch nothing before the control line (25 PAL), and its sixteen
+     * slots are taken only from there. Was: "Line 1 or later: line 0 fetches nothing (CC-21 clause 2)", waiting
+     * while vpos == 0.] */
+    while (g_m.timing.vpos < 25u) {
         (void)elapse(&g_m, 1u);
     }
     if (drive_to_hpos(&g_m, 0x0010u)) {

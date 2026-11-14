@@ -1,0 +1,39 @@
+--- reference/src/machine/am_bus.c	2026-11-10 15:11:27.128848014 +0100
++++ reference/src/machine/am_bus.c	2026-11-10 15:44:36.314434295 +0100
+@@ -1,3 +1,6 @@
++#include <stdio.h>
++#include <stdlib.h>
++extern int r57_t2;
+ #include "aminds/am_bus.h"
+ #include "aminds/am_timing.h"
+ #include "aminds/am_chipset.h"
+@@ -331,6 +334,7 @@
+             return 0;
+         }
+         if (am_chipset_fixed_slot_taken(bus->chipset)) {
++            if (r57_t2 && bus->timing->vpos == 25u && bus->timing->hpos >= 0x15u && bus->timing->hpos <= 0x33u && (bus->timing->hpos & 1u)) { fprintf(stderr, "CPU25 f%lu h%02x\n", (unsigned long)bus->timing->frame, bus->timing->hpos); }
+             return 0;
+         }
+     }
+@@ -396,7 +400,11 @@
+      * Agnus DMA claimant", which was written for this. The record stays
+      * 24 bytes and per-thief attribution stays deferred (ADR-0036 D9).
+      */
+-    return !am_chipset_blitter_claims(bus->chipset);
++    { int r = !am_chipset_blitter_claims(bus->chipset);
++      if (r57_t2 && r && bus->timing->vpos == 1u && bus->timing->hpos >= 0x15u && bus->timing->hpos <= 0x33u && (bus->timing->hpos & 1u)) { fprintf(stderr, "CPU1 f%lu h%02x\n", (unsigned long)bus->timing->frame, bus->timing->hpos); }
++      { static long lo=-2, hi=-2; if (lo==-2){const char*e=getenv("R0557_T3"); lo=e?atol(e):-1; const char*e2=getenv("R0557_T3_HI"); hi=e2?atol(e2):lo;}
++        if (lo>=0 && r && (long)bus->timing->frame>=lo && (long)bus->timing->frame<=hi) fprintf(stderr,"G f%lu v%u h%03x\n",(unsigned long)bus->timing->frame,bus->timing->vpos,bus->timing->hpos); }
++      return r; }
+ }
+ 
+ /*
+@@ -555,6 +563,8 @@
+      * eligibility loop but derives its own duration and settles it in
+      * full before the transfer - the branch below.
+      */
++    { static long lo=-2, hi=-2; if (lo==-2){const char*e=getenv("R0557_T4"); lo=e?atol(e):-1; const char*e2=getenv("R0557_T4_HI"); hi=e2?atol(e2):lo;}
++      if (lo>=0 && cls == AM_BUS_ACCESS_ARBITRATED && (long)bus->timing->frame>=lo && (long)bus->timing->frame<=hi && bus->timing->vpos<=2) fprintf(stderr,"ACC f%lu v%u h%03x addr=%06x %s w%d\n",(unsigned long)bus->timing->frame,bus->timing->vpos,bus->timing->hpos,(unsigned)address,is_write?"W":"R",(int)width); }
+     if (cls == AM_BUS_ACCESS_ARBITRATED) {
+         while (!cpu_slot_is_eligible(bus)) {
+             /*
