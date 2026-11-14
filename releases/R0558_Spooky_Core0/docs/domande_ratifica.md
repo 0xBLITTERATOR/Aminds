@@ -1,3 +1,5 @@
+**Stato (2026-11-14): SUPERATO dalle tue risposte "R0558: L1 c0, L2 5, A3 a". La regola L è ristretta a una regola di lettura (`lead_min_us >= -5000`), nessun lead e nessun firmware (L1 c0, L2 5); A3 è ristretto a S1 (S2 e S3 ritirati). Il testo sotto resta come storia.**
+
 # R0558 - Domande di ratifica: l'Emendamento A3 (strumenti S1 e S3) e il lead del regolatore
 
 Testi: `docs/adr_0085_a3.md` (A3, PROPOSTO) e `docs/adr_lead_draft.md` (ADR-0052 Emendamento A3, bozza; il Gate 2 lo fa Opus alla cieca, non io). Nessuna riga di codice viene scritta finché non rispondi. Le tue parole finora: *"R0558: Q1 b, Q2 audio, Q3 a, Q4 a, Q5 sì, Q6 sì, Q7 sì"*. A2 (R0555-KSW) è già ratificato dalla tua Q5 e implementato (lo strumento conta `sw` solo se la classe cambia; l'immagine spedita è identica byte per byte).

@@ -217,11 +217,11 @@ All three are K-style research images (built at R0558's Gate 3, ADR-0081's instr
 |---|---|---|---|
 | **S1** | K all-P with **(a)** the pace-wait ticks counted (`pw`: the throttle's busy-wait, bracketed by `CNTPCT`) so that `O_P = T_P - W_P - pw` in every window; **(b)** the field number of the worst interval in the P line (`tmaxf`), so that the worst fields can be replayed on the host and named; **(c)** L2D events (`L2D_CACHE`, `L2D_CACHE_REFILL`, ARMv8 events 0x16 and 0x17) in place of the two denominator counters | `O_P` of core 0 in every window; the fields behind `tmax` (t = 120, 330); L2 refills a line | the 62 unread windows; whether a spike is a few fields; the contention inference's own counter |
 | ~~**S2**~~ | **WITHDRAWN 2026-11-14 (Gate 2 review 2 of A3, B1; coordinator's decision).** It was "S1 with the flip core on ... core 0 as shipped, presentation on core 2": **false**. ADR-0084 Q1 a keeps the drain, draw and clean on core 0 (`0084:86`), D4.3: "core 2 never writes a pixel", ADR-0083 D3: "a flip-only placement is not off core 0"; the draw is core 0's in every image. What the flip core changes on core 0 is not sized anywhere. | - | - |
-| **S3** | S1 with Denise's replay replaced by a drain (the worker advances `replayed_serial` without replaying; not exact, research only, an image that cannot be Oracle-compared and says so in its banner) | core 0's `O_P` with no Denise load on the board | **the contention**: if `O_P` falls by 10-14 k in the heavy windows, 5.3 is the lever; if not, 5.1 and 5.2 stand alone |
+| ~~**S3**~~ | **WITHDRAWN 2026-11-14 (his *"R0558: L1 c0, L2 5, A3 a"*: A3 narrowed to S1; its reading rule was BLOCKED three times; section 13's corrigendum points to instructions and IPC, not contention).** Was: S1 with Denise's replay drained (S3a, S3b). | - | - |
 
 - **What each host-side question needs the board for.** The host cannot see contention (a QEMU VM; section 3), cannot see the audio FIFO, and cannot give a board level for core 0 (section 3.2). It can name the fields (with `tmaxf`) and measure each candidate's own work.
 - **Not proposed:** a sitting for the lazy candidates (their own release carries their sitting, R0545 Q2).
-- **Cost to him:** one sitting with S1, S2, S3 in one table (kernel, log name, the reading to verify), about 25 minutes of boots. His rule: no sitting for useless runs; S3 is the one that changes the plan, S1 the one that makes every later reading usable.
+- **[SUPERSEDED by section 15 and section 16: the sitting is S1 only, five boots with R0557-BOARD's four rows.]** **Cost to him:** one sitting with S1, S2, S3 in one table (kernel, log name, the reading to verify), about 25 minutes of boots. His rule: no sitting for useless runs; S3 is the one that changes the plan, S1 the one that makes every later reading usable.
 
 ## 10. Escalation verdict (Gate Model Policy)
 
@@ -242,7 +242,7 @@ All three are K-style research images (built at R0558's Gate 3, ADR-0081's instr
 - **Q4. The audio ring.** (a) Leave as is (4,096 pairs, target 2,304). (b) Raise it for the ear only, knowing `late` does not change. **Recommend (a).** A deeper ring does not meet rule L and cannot hold 109 ms.
 - **Q5. R0555-KSW.** Ratify the Amendment A2 text of section 7 (the instrument brackets a class change only; the reader's floor of 32 ticks a call for old captures). **Recommend yes.**
 - **Q6. The R0556 +4.5 %** (section 5.5): include a profile of where it went in the first release, or leave it. **Recommend include,** it is small and exact by construction.
-- **Q7. The sitting S1+S2+S3** (section 9): authorise it as R0558's first board sitting (images built at Gate 3). **Recommend yes, before any lazy-evaluation code.**
+- **[SUPERSEDED by sections 15-16: S2 and S3 withdrawn.]** **Q7. The sitting S1+S2+S3** (section 9): authorise it as R0558's first board sitting (images built at Gate 3). **Recommend yes, before any lazy-evaluation code.**
 
 ## 12. Evidence index (`evidence/`)
 
@@ -284,4 +284,9 @@ Section 5.2, section 6 and section 11 Q3 are **corrected**:
 ## 15. Corrigendum (2026-11-14, after the blind Gate 2 review 2 of ADR-0085 A3)
 
 **S2 (section 9, section 11 Q7, section 0 item 4.1) is withdrawn.** Its premise, "the flip core takes presentation off core 0", is false (ADR-0084 Q1 a and D4.3, ADR-0083 D3: the draw stays on core 0 in every image); my Gate 0 section 9 repeated it, as did A3 revisions 1-2 and the Italian questions. The sitting that remains is **S1 and S1+S3a (two boots), with S3b and a second S1 conditional** (`releases/R0558_Spooky_Core0/docs/adr_0085_a3.md` rev 3); R0557-BOARD's four rows join the visit (six boots minimum, eight maximum). Section 9's "S1+S2+S3, about 25 minutes of boots" and Q7's recommendation are superseded by that count.
+
+## 16. Superseded by his answers (2026-11-14, *"R0558: L1 c0, L2 5, A3 a"*)
+
+- **A3 is narrowed to S1 and ratified for S1.** S2 (section 15) and **S3** (the Denise-drained image; section 9's S3 rows, section 5.3's use of it) are **withdrawn**: his answer; S3's reading rule was blocked three times by blind review; and section 13 shows core 0's rise is instructions and IPC, so "less cross-core traffic" (section 5.3) is no longer decided by S3. Section 5.3 and the 5.7 table's row 4 stay as inferences, unmeasured.
+- **Rule L is restated as a reading rule** (L1 c0, L2 5): in every 5 s window `lead_min_us >= -5000`, `ratio=100`, `throttled=0`, and his ear; the strict `late` stays printed. **No governor lead and no firmware** (section 14's equivalence is why). Section 5.2 and section 11 Q3 are superseded. Reading of the two Spooky captures: `releases/R0558_Spooky_Core0/docs/readings/rule_l_*.txt` (R0555: 6 of 76 windows fail, all on `lead_min_us`; R0557: 17 of 74, all on `lead_min_us`).
 

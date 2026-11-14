@@ -79,3 +79,10 @@ So:
 - **Rule L (R-SPEED-SPOOKY) is restated.** On the shipped image of *Spooky Town*, from power-on to the demo's end, every 5 s window must read `lead_min_us >= -5000` (no field ends more than 5 ms after its deadline), `ratio=100` and `throttled=0`, and his ear must hear no slow-down and no crackles. The strict `late` is still printed and recorded.
 - **No governor change and no firmware for the reading.** ADR-0052 A3 (the lead) and option (c') are not pursued.
 - **A3 is narrowed to S1.** S2 was withdrawn earlier and S3 is now withdrawn. S1's text, as reviewed in revisions 1-3, is what he approved.
+
+## Forward note after his "R0558: L1 c0, L2 5, A3 a" (2026-11-14)
+
+- **S2 was withdrawn** (its premise, that the flip core takes presentation off core 0, is false) **and S3 is withdrawn** (his A3 (a)); his earlier Q7 above is history. **A3 is RATIFIED for S1 only** (ADR-0085 A3, `docs/adr_0085_a3.md` revision 4).
+- **Rule L is restated as a reading rule** (L1 c0, L2 5): `lead_min_us >= -5000`, `ratio=100`, `throttled=0` in every 5 s window, and his ear; the strict `late` still printed. **No governor lead, no firmware:** `docs/adr_lead_draft.md` is NOT PURSUED. Reader: `tests/target/rule_l_reader.py`; its reading of the R0555 and R0557 Spooky captures is in `docs/readings/`.
+- **Gate 3 of S1** (tests first): `tests/host/test_probe.c`, `mutate_probe.sh`, `check_r0558_structure.sh`, `test_fields_ordinal.c`, `tests/target/s1_map.py`; the board images are built by `tests/target/build_r0558_images.sh`; the sitting is five boots (S1 and R0557-BOARD's four rows).
+

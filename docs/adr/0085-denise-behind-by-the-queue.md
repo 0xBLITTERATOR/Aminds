@@ -446,6 +446,8 @@ The bus process; Denise's arithmetic and rows; the record and its mark; the pool
 | A1-R | 2026-11-10 | Francesco | Amendment A1 RATIFIED: *"R0555 A1: ratifico"*. Text unchanged but for its status. |
 | A2 | 2026-11-14 | R0558 Gate 0 (Sonnet 5.5) | Amendment A2 PROPOSED (R0555-KSW; `docs/research/r0558_core0/gate0_findings.md` section 7): D8.1 counts `drain-switch` only when the class changes; D8.3 (a)'s `W_P` floors the `sw` ticks at 32 a call for captures that bracket every call |
 | A2-R | 2026-11-14 | Francesco | Amendment A2 RATIFIED: *"R0558: Q1 b, Q2 audio, Q3 a, Q4 a, Q5 sì, Q6 sì, Q7 sì"* (Q5 sì: A2 as written in section 7 of the Gate 0 findings). Text unchanged but for its status. |
+| A3 | 2026-11-14 | R0558 (Sonnet 5.5) | Amendment A3 PROPOSED (the S1-S3 research instruments; revisions 1-3 BLOCKED by blind Gate 2 reviews 1-3; S2 withdrawn by the coordinator's decision) |
+| A3-R | 2026-11-14 | Francesco | Amendment A3 RATIFIED **for S1 only**: *"R0558: L1 c0, L2 5, A3 a"* (his A3 (a): only the first instrument). **S3 is withdrawn** (his answer; its reading rule BLOCKED three times; Gate 0's corrigendum points to instructions and IPC). Text unchanged but for its status. |
 
 ## Amendment A1 (RATIFIED by Francesco 2026-11-10: *"R0555 A1: ratifico"*; proposed 2026-11-10)
 
@@ -497,4 +499,14 @@ replay: about 3,200 ticks.
   both functions exist only under the K image's definitions (`AM_CORES_SWITCH`, `AMINDS_CORES_K`), refused with the shipped options. The K
   image's bytes change (the two functions' bodies and the stage's bracket), and K images are research images.
 - **Amends:** ADR-0085 D8.1, D8.3 (a); annotates ADR-0081 D10 (the K reading's `W`); register row R0555-KSW closes at R0558's freeze.
+
+## Amendment A3 (RATIFIED by Francesco 2026-11-14, FOR S1 ONLY: *"R0558: L1 c0, L2 5, A3 a"*; proposed 2026-11-14)
+
+Carries out his Q7 sì of *"R0558: Q1 b, Q2 audio, Q3 a, Q4 a, Q5 sì, Q6 sì, Q7 sì"* as narrowed by his later answer. Full text, review history and tests: `releases/R0558_Spooky_Core0/docs/adr_0085_a3.md` (revision 4) and `docs/gate2_a3_{review,response}_*.md`.
+
+- **A3.1 (S1), D8 extended, ADR-0057 D2.3 annotated, D2.4 stated unchanged:** the research option `AMINDS_CORES_K_PROBE` (needs `AMINDS_CORES_K_ALLP`; macro `AM_CORES_K_PROBE`; banner ` cores-k-probe=on`) adds to the K all-P image (a) **`pw=N/T/I`**, the governor's throttle loop bracketed by `CNTPCT` (the pace-wait; `O_P = T_P - W_P - PW_P`, a lower bound), (b) **`tmaxf=F`**, the 1-based ordinal of the field closed at the read that ended the window's largest-`T` interval, and **`nb=N@E`**, the intervals over `E` = `BCK_NB_EDGE` = 96,450 (D8.3's B; a standing rule keeps it equal to the reader's), (c) **core 0's counter 1 = `L2D_CACHE_REFILL` (0x17)** instead of `L1I_CACHE_REFILL`, the `[PMU]` labels `l2d_refill=` / `l2d_refill_per_1k_x100` under S1 only; **counter 2 and the probe are unchanged**; a reading near zero a line is a declared null result.
+- **A3.2, S2 (the K image with the flip core on): withdrawn** (its premise, that the flip core takes presentation off core 0, is false: ADR-0084 Q1 a, D4.3; ADR-0083 D3). Refusal (16) is not amended.
+- **A3.3, S3 (Denise's replay drained): withdrawn** by his A3 (a).
+- **Every HAL edit sits under an `AM_CORES*` conditional;** the CMake edit is a declared layer (`R0558_DECLARED`, the very first layer of the frozen view and of CD1). Default images are byte-identical (`tests/target/a3_identity.txt`).
+- **Amends:** ADR-0085 D8; ADR-0081 D10.6-D10.7 (the `[CK]` P and S lines' optional tokens); ADR-0057 D2.3 (counter 1 under the option); ADR-0082 D1 / CD7 (the option classified).
 
