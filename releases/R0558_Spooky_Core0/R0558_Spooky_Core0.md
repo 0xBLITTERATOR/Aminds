@@ -44,3 +44,17 @@ His answers, then Gate 1 for the first item he opens (the Amendment A2 text in `
 
 - `docs/research/r0558_core0/gate0_findings.md` - findings, candidates, questions.
 - `docs/research/r0558_core0/evidence/` - the tools, tables and readings.
+
+
+## His answers, verbatim, 2026-11-14
+
+*"R0558: Q1 b, Q2 audio, Q3 a, Q4 a, Q5 sì, Q6 sì, Q7 sì"*
+
+Read against the questions as asked (above):
+- **Q1 b:** the S1-S3 sitting first, then R-BUS-LAZY re-opened.
+- **Q2:** audio first.
+- **Q3 a:** a governor lead of about 5 ms, rule L unchanged.
+- **Q4 a:** the audio ring left as it is.
+- **Q5 sì:** Amendment A2 (R0555-KSW) RATIFIED, as written in `gate0_findings.md` section 7.
+- **Q6 sì:** the profile of R0556's +4.5 % goes into the first release.
+- **Q7 sì:** the S1+S2+S3 sitting before any lazy-evaluation code.
