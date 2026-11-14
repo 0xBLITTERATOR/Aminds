@@ -58,3 +58,9 @@ Read against the questions as asked (above):
 - **Q5 sì:** Amendment A2 (R0555-KSW) RATIFIED, as written in `gate0_findings.md` section 7.
 - **Q6 sì:** the profile of R0556's +4.5 % goes into the first release.
 - **Q7 sì:** the S1+S2+S3 sitting before any lazy-evaluation code.
+
+## Follow-up after his answers (2026-11-14, Sonnet 5.5)
+
+- **A2 (R0555-KSW) RATIFIED by Q5 and implemented:** ADR-0085 Amendment A2 section and log rows; the K bracket counts a class change only (`guest.c`, `board_cores.c/.h`); `tests/host/test_ksw.c` (6 checks), `mutate_ksw.sh` (5 of 5 killed), the reader `tests/target/k_allp_rule_ksw.py` (selftest PASS; R0555's reader unedited); the shipped image (F) byte-identical, K differs as declared (`tests/target/ksw_identity.txt`).
+- **A3 (S1-S3) PROPOSED, not coded:** `docs/adr_0085_a3.md`. **The governor lead (his Q3 a), Gate 1 draft for the coordinator's Gate 2:** `docs/adr_lead_draft.md` (it states that R0557's credits are not covered by a 5 ms lead). **Questions for him in Italian:** `docs/domande_ratifica.md`.
+- **His Q6 sì:** `docs/research/r0558_core0/evidence/r0556_where_the_4_5_percent_went.md`: the +3.5-4 % is the lores BPU = 7 remap in `bpl_tick`, a whole-function codegen effect, not the Blitter or Denise.
