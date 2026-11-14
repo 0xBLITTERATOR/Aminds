@@ -1,6 +1,8 @@
 # R0557 — Spooky Town's two artefacts (the credits' background and the skull columns)
 
-**Status: ADR-0028 Amendment A1 RATIFIED 2026-11-10 ("R0557: S1a a, S1b a, S1c a, S2 a, S3" (S3 without a letter; asked, he answered) "S3 b"); Gate 2 closed on its two attempts, all findings answered, no third pass (the coordinator's call: revision 3 discharges attempt 2 textually and the design is unchanged). Gate 3 next, on branch `r0557-gate3` cut from `r0555-gate3` (R0555 not yet frozen; R0557 rebases onto `main` after R0555's freeze).** *(Before: Gate 1 revision 3.)*
+**Status: FROZEN 2026-11-14** (`docs/gate5_freeze.md`): the columns and the credits whole on the board (*"SI"*), *State of the Art*'s music and picture together (*"si"*), rows 3-6 skipped (*"le salto"*); tag `frozen-reference-r0557`; merged to `main`; shipped image `kernel8-r0557-shipped.img`.
+
+**Earlier status:**  ADR-0028 Amendment A1 RATIFIED 2026-11-10 ("R0557: S1a a, S1b a, S1c a, S2 a, S3" (S3 without a letter; asked, he answered) "S3 b"); Gate 2 closed on its two attempts, all findings answered, no third pass (the coordinator's call: revision 3 discharges attempt 2 textually and the design is unchanged). Gate 3 next, on branch `r0557-gate3` cut from `r0555-gate3` (R0555 not yet frozen; R0557 rebases onto `main` after R0555's freeze).** *(Before: Gate 1 revision 3.)*
 
 **Milestone.** *SIMD Paths* (`SIMD_PATHS_MILESTONE_STATE.md`). It runs beside R0555 (the cores schedule). Rows: R-SPOOKY-CREDITS and R-SPOOKY-COLUMNS.
 
