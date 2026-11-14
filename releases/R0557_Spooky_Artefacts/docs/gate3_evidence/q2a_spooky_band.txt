@@ -1,0 +1,19 @@
+R0557 Gate 3 - the dark vertical band of Spooky Town's columns scene (field 7100; text only)
+1. Is it in the old machine too? Yes. On line y = 80 of field 7100 the old frame has dark runs at x 382-403, 432-491, 508-615, 644-747;
+   the new frame has one at x 538-617 (the band; 80 hires px wide); fields 7000, 7300 and 7450 of the new machine show it at x 540-617 /
+   538-615 / 538-613 on the same line. In the old frame the band's x range lies inside the larger black strips.
+2. Playfield or sprite? It is the PLAYFIELD showing through. With sprite DMA switched off (variant V6) field 7100 is the playfield alone:
+   the skull and its dark navy background (BPLCON0 $4200, four planes); the wall (70,580 pixels differ between the two frames, x 324-833, rows 44-299)
+   is drawn by SPRITES. The band is the part of the wall's x range that no sprite covers.
+3. Are the sprite slots there all claimed? Yes, in the new machine. On lines 60, 160 and 240 of field 7100 all eight channels are ACTIVE
+   with CTL $2C03 (VSTART 44, VSTOP 300) and every one fetches data on every line: on line 150 the trace shows DATA and DATB written for
+   sprites 0-7 at hpos $15-$33 (all sixteen slots). In the old machine two to four of the eight channels are in the wait state on the
+   same lines (2 on line 60, 3 on line 160, 4 on line 240) (headers read at line 1 from stale pointers), which is the old artefact.
+4. Why the gap: on line 150 the Copper writes each sprite's POS twice (SPR6, 7, 4, 5, 2, 3, 0, 1 at hpos $87-$A3: HSTART $99 $A1 $A6 $AE
+   $B3 $BB $C0 $C8; then again at hpos $C5-$E1: HSTART $77 $7F $6A $72 $5D $65 $50 $58), so each of the eight 16-pixel sprites is shown twice
+   per line (the same DATA/DATB at two positions) and the sixteen copies fall in two contiguous blocks, lores x 160-270 and 306-416
+   (HSTART x 2, each 16 wide): the 36 lores px (72 hires px) between 270 and 306 are covered by none. That is the band: x 538-617 in the
+   frame. The band is exactly the gap between the Copper's two position groups, at every line and in every field sampled.
+5. Not decided here: whether the gap is the demo's design (the skull's place in the scene) or a lack of sprite channels (a ninth and
+   tenth copy would be needed to fill it: the eight channels are fully used by the Copper's two groups, so the demo has no channel to
+   spare); the sources do not say. His eye.

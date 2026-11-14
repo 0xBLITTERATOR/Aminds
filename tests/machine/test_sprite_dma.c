@@ -166,6 +166,12 @@ static int g_failures = 0;
 #define SLOT_A(n)     ((uint16_t)(0x0015u + 4u * (unsigned)(n)))   /* ADR-0030: Figure 6-9 as read */
 #define SLOT_B(n)     ((uint16_t)(0x0017u + 4u * (unsigned)(n)))
 
+/* [R0557 / ADR-0028 Amendment A1 (RATIFIED by Francesco 2026-11-10, "R0557: S1a a, S1b a, S1c a, S2 a, S3" then "S3 b"): CC-21 re-decided - a
+ * field's first control fetch is on line 25 on PAL (the end of node0169's pointer-update interval), no longer on line 1; the engine does nothing
+ * on lines 0-24. Every check below that observed the first control pair at "line 1" observes it at CTRL_LINE; where a check drives to line 1
+ * for another reason (the 0 -> 1 reset, which stays) it still says 1u. Was: the pair at line 1.] */
+#define CTRL_LINE     25u
+
 /* Chip-RAM layout: sprite structures, the Copper list, and a probe
  * word far from all of them. */
 #define SPR_BASE(n)   (0x00003000u + (uint32_t)(n) * 0x40u)
@@ -603,7 +609,7 @@ static void test_group1_registers(void)
     set_pointer(&g_m, 0u, STRUCT1);
     chip_write(&g_m, AM_CHIPSET_CUSTOM_SPR0DATA, 0x1111u);   /* armed by the CPU */
     enable_sprites(&g_m);
-    if (drive_to(&g_m, 1u, (uint16_t)(SLOT_A(0) + 1u))) {
+    if (drive_to(&g_m, CTRL_LINE, (uint16_t)(SLOT_A(0) + 1u))) {   /* [R0557 / ADR-0028 A1: was line 1] */
         CHECK(g_m.chipset.spr_pos[0] == 0x6D60u && den(&g_m)->spr_armed[0] == 1u,
               "*** WRITER THREE, the channel itself: its slot-A word lands in SPR0POS "
               "through the same write path - node00C8, \"the pointers write these words "
@@ -711,7 +717,7 @@ static void test_group2_slots_and_control_fetch(void)
         set_pointer(&g_m, n, SPR_BASE(n));
     }
     enable_sprites(&g_m);
-    if (drive_to(&g_m, 1u, 0x0010u)) {
+    if (drive_to(&g_m, CTRL_LINE, 0x0010u)) {   /* [R0557 / ADR-0028 A1: was line 1] */
         uint16_t at_pos[8];
         uint16_t at_ctl[8];
         int ok_a = 1;
@@ -793,7 +799,7 @@ static void test_group2_slots_and_control_fetch(void)
         set_pointer(&g_m, n, SPR_BASE(n));
     }
     enable_sprites(&g_m);
-    if (drive_to(&g_m, 1u, 0x0000u)) {
+    if (drive_to(&g_m, CTRL_LINE, 0x0000u)) {   /* [R0557 / ADR-0028 A1: was line 1] */
         (void)am_bus_elapse(&g_m.bus, 227u, NULL);
         CHECK(g_m.chipset.spr_pt[0] == SPR_BASE(0) && g_m.chipset.spr_pos[0] == 0u,
               "*** a NULL storage view fetches NOTHING and advances no pointer - the "
@@ -854,7 +860,7 @@ static void test_group3_the_spaceship(void)
           "VSTART)");
 
     /* ---- the control pair, at line 1 (CC-21) ---- */
-    if (drive_to(&g_m, 1u, (uint16_t)(SLOT_B(0) + 1u))) {
+    if (drive_to(&g_m, CTRL_LINE, (uint16_t)(SLOT_B(0) + 1u))) {   /* [R0557 / ADR-0028 A1: was line 1] */
         CHECK(g_m.chipset.spr_pos[0] == 0x6D60u && g_m.chipset.spr_ctl[0] == 0x7200u,
               "*** the control pair loads at LINE 1 - convention CC-21's own clause (2) "
               "is what puts it there: line 0 is unconditionally the software's, whatever "
@@ -1157,7 +1163,7 @@ static void test_group5_the_gate(void)
     put(&g_m, STRUCT1 + 6u, 0xBBBBu);
     set_pointer(&g_m, 0u, STRUCT1);
     enable_sprites(&g_m);
-    if (drive_to(&g_m, 1u, (uint16_t)(SLOT_A(0) + 1u))) {
+    if (drive_to(&g_m, CTRL_LINE, (uint16_t)(SLOT_A(0) + 1u))) {   /* [R0557 / ADR-0028 A1: was line 1] */
         CHECK(g_m.chipset.spr_pos[0] == 0x6D60u && g_m.chipset.spr_pt[0] == STRUCT1 + 2u,
               "slot A has fetched the first control word");
         /* CLR SPREN, between the pair's two slots. */
@@ -1175,9 +1181,10 @@ static void test_group5_the_gate(void)
               "sprite data that was most recently fetched\" - nothing is cleared and "
               "nothing advances");
         /* SET SPREN again, after this line's sprite slots have passed. */
-        if (drive_to(&g_m, 1u, 0x0040u)) {
+        /* [R0557 / ADR-0028 A1: the pair is on CTRL_LINE and the resume on the line after it. Was: lines 1 and 2.] */
+        if (drive_to(&g_m, CTRL_LINE, 0x0040u)) {
             enable_sprites(&g_m);
-            if (drive_to(&g_m, 2u, (uint16_t)(SLOT_A(0) + 1u))) {
+            if (drive_to(&g_m, CTRL_LINE + 1u, (uint16_t)(SLOT_A(0) + 1u))) {
                 CHECK(g_m.chipset.spr_pos[0] == 0x7200u
                           && g_m.chipset.spr_pt[0] == STRUCT1 + 4u,
                       "*** and it RESUMES WHERE IT STOOD: still FETCH_CONTROL, so the "
@@ -1185,7 +1192,7 @@ static void test_group5_the_gate(void)
                       "the frozen slot B never read. Deterministic, and the direct "
                       "consequence of freezing rather than sequencing");
             } else {
-                CHECK(0, "the machine reached line 2");
+                CHECK(0, "the machine reached the line after the control line");
             }
         } else {
             CHECK(0, "the machine reached hpos $40");
@@ -1295,17 +1302,28 @@ static void test_group6_the_field_restart(void)
                   "- an ACTIVE channel does not fetch data there. Line 0 is "
                   "unconditionally the software's, and the demonstration below relies "
                   "on exactly this");
-            if (drive_to(&g_m, 1u, (uint16_t)(SLOT_B(0) + 1u))) {
+            /* [R0557 / ADR-0028 A1, D-A1.4: the channel ACTIVE at the wrap is reset at 0 -> 1 as before, fetches no data and
+             * no pair on lines 1-24, and reads its pair on CTRL_LINE. Was: the pair on line 1.] */
+            if (drive_to(&g_m, CTRL_LINE - 1u, (uint16_t)(SLOT_B(0) + 1u))) {
+                CHECK(g_m.chipset.spr_pt[0] == STRUCT1 + 52u
+                          && g_m.chipset.spr_state[0] == (uint8_t)AM_CHIPSET_SPR_FETCH_CONTROL,
+                      "*** [R0557 / ADR-0028 A1] ...and on the last line before the control line it has "
+                      "fetched NOTHING - no data word, no pair - and stands in FETCH_CONTROL: clause (1)'s "
+                      "reset happened at 0 -> 1, clause (2) now keeps the engine idle through line 24");
+            } else {
+                CHECK(0, "the machine reached the last line before the control line");
+            }
+            if (drive_to(&g_m, CTRL_LINE, (uint16_t)(SLOT_B(0) + 1u))) {
                 CHECK(g_m.chipset.spr_pos[0] == 0xDEADu
                           && g_m.chipset.spr_ctl[0] == 0xBEEFu
                           && g_m.chipset.spr_pt[0] == STRUCT1 + 56u,
                       "*** CC-21 CLAUSE (1): every channel returns to FETCH_CONTROL at "
-                      "the vpos 0 -> 1 boundary, so line 1's pair is a CONTROL pair "
-                      "even for a channel that was mid-sprite at the wrap");
+                      "the vpos 0 -> 1 boundary, so the control line's pair is a CONTROL pair "
+                      "even for a channel that was mid-sprite at the wrap [R0557: was line 1's]");
                 CHECK(g_m.chipset.spr_state[0] == (uint8_t)AM_CHIPSET_SPR_WAIT_VSTART,
                       "...and it is waiting again");
             } else {
-                CHECK(0, "the machine reached line 1 of the next field");
+                CHECK(0, "the machine reached the control line of the next field");
             }
         } else {
             CHECK(0, "the machine reached line 0 of the next field");
@@ -1392,7 +1410,7 @@ static void test_group6_the_field_restart(void)
     } else {
         CHECK(0, "the machine reached hpos $44 on line 0");
     }
-    if (drive_to(&g_m, 1u, 0x0040u)) {
+    if (drive_to(&g_m, CTRL_LINE, 0x0040u)) {   /* [R0557 / ADR-0028 A1: was line 1] */
         int all_loaded = 1;
 
         for (n = 0u; n < 8u; n++) {
@@ -1403,7 +1421,7 @@ static void test_group6_the_field_restart(void)
             }
         }
         CHECK(all_loaded,
-              "*** ALL EIGHT CHANNELS CONTROL-FETCH AT THEIR LINE-1 SLOTS, FROM THE "
+              "*** ALL EIGHT CHANNELS CONTROL-FETCH AT THEIR CONTROL-LINE SLOTS [R0557: was LINE-1], FROM THE "
               "FRESH POINTERS - CC-21's demonstration, end to end and across two "
               "engines. Not one channel read a stale structure");
     } else {
@@ -1612,7 +1630,7 @@ static void test_group7_the_steal_table(void)
         set_pointer(&g_m, 7u, STRUCT1);
         configure_display(&g_m, 0, 2u, 0x0030u, 0x00D0u);
 
-        if (drive_to(&g_m, 1u, (uint16_t)(SLOT_B(7) + 1u))) {
+        if (drive_to(&g_m, CTRL_LINE, (uint16_t)(SLOT_B(7) + 1u))) {   /* [R0557 / ADR-0028 A1: was line 1] */
             CHECK(g_m.chipset.spr_pos[7] == 0x6D60u && g_m.chipset.spr_ctl[7] == 0x7200u,
                   "*** the control pair loads INTACT at line 1, because CC-21 puts it "
                   "structurally ABOVE the display window (lines 44-299 here) - which is "
@@ -1665,7 +1683,7 @@ static void test_group7_the_steal_table(void)
         put(&g_m, STRUCT1 + 2u, 0x7200u);
         set_pointer(&g_m, 1u, STRUCT1);
         configure_display(&g_m, 0, 4u, 0x0018u, 0x00D0u);
-        if (drive_to(&g_m, 1u, (uint16_t)(SLOT_B(1) + 1u))) {
+        if (drive_to(&g_m, CTRL_LINE, (uint16_t)(SLOT_B(1) + 1u))) {   /* [R0557 / ADR-0028 A1: was line 1] */
             CHECK(g_m.chipset.spr_pos[1] == 0x6D60u
                       && g_m.chipset.spr_state[1]
                          == (uint8_t)AM_CHIPSET_SPR_WAIT_VSTART,
@@ -1694,7 +1712,7 @@ static void test_group7_the_steal_table(void)
      * on line 1, structurally above the manual's own window. But
      * DIWSTRT's vertical start is eight bits and 0 and 1 are legal
      * values: a program that opens the window from line 0 can deny the
-     * LINE-1 CONTROL FETCH ITSELF. Disclosed, rowed, and asserted here
+     * CONTROL FETCH ITSELF [R0557 / ADR-0028 A1: the control line, was line 1]. Disclosed, rowed, and asserted here
      * as its own case rather than discovered later.
      *
      * DIWSTRT $0081 / DIWSTOP $3C41 - vertical start 0, and F-BP7's
@@ -1713,11 +1731,11 @@ static void test_group7_the_steal_table(void)
         chip_write(&g_m, AM_CHIPSET_CUSTOM_BPLCON0, BPU(2));   /* re-based: BPU 1 steals nothing now (S-4b) */
         chip_write(&g_m, AM_CHIPSET_CUSTOM_DMACON,
                    (uint16_t)(DMACON_SET | DMACON_DMAEN | DMACON_BPLEN | DMACON_SPREN));
-        if (drive_to(&g_m, 1u, (uint16_t)(SLOT_B(7) + 1u))) {
+        if (drive_to(&g_m, CTRL_LINE, (uint16_t)(SLOT_B(7) + 1u))) {   /* [R0557 / ADR-0028 A1: was line 1] */
             CHECK(g_m.chipset.spr_pos[7] == 0x6D60u && g_m.chipset.spr_ctl[7] == 0x0000u
                       && g_m.chipset.spr_pt[7] == STRUCT1 + 2u,
                   "*** THE DISCLOSED CORNER: a window opened from line 0 DENIES THE "
-                  "LINE-1 CONTROL FETCH itself - POS loads, CTL stays at its reset 0, "
+                  "CONTROL FETCH itself [R0557: was LINE-1] - POS loads, CTL stays at its reset 0, "
                   "and only one word is read");
             CHECK(g_m.chipset.spr_state[7] == (uint8_t)AM_CHIPSET_SPR_WAIT_VSTART,
                   "...the channel still sequences out of FETCH_CONTROL, because slot "
@@ -1769,7 +1787,7 @@ static void test_group8_restart_and_null_sprite(void)
         set_pointer(&g_m, n, NULL_SPRITE);
     }
     enable_sprites(&g_m);
-    if (drive_to(&g_m, 1u, 0x0040u)) {
+    if (drive_to(&g_m, CTRL_LINE, 0x0040u)) {   /* [R0557 / ADR-0028 A1: was line 1] */
         int all_loaded = 1;
 
         for (n = 0u; n < 8u; n++) {
@@ -2060,13 +2078,15 @@ static void test_group9_priority_and_determinism(void)
                     moved++;
                 }
             }
-            CHECK(quiet && moved > 0,
+            /* [R0557 / ADR-0028 A1, CC-21 rev 2 clause (2): the engine does NOTHING on line 0, the state included, so no channel
+             * moves out of FETCH_CONTROL there. Was: `moved > 0` - the predicted casualty was a state transition on line 0.] */
+            CHECK(quiet && moved == 0,
                   "*** DMACON := $FFFF ON LINE 0 - the shape of the two live DMACON "
                   "sites in test_agnus_skeleton - arms all eight channels on pointer 0 "
-                  "and moves ONLY `spr_state`: not one sprite pointer, not one sprite "
-                  "register, not one byte of memory into a sprite latch. CC-21 clause "
-                  "(2) is what makes the predicted casualty a state transition instead "
-                  "of eight channels walking chip RAM from address 0");
+                  "and moves NOTHING [R0557: was \"ONLY `spr_state`\"]: not one sprite pointer, not one sprite "
+                  "register, not one state, not one byte of memory into a sprite latch. CC-21 rev 2 clause "
+                  "(2) is what keeps eight channels from walking chip RAM from address 0 "
+                  "[R0557: and from changing state on line 0]");
         } else {
             CHECK(0, "the machine reached hpos $40 on line 0");
         }

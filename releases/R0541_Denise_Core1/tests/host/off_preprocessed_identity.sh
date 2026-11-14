@@ -64,9 +64,16 @@ for R0555_DECL in "${ROOT}"/releases/R0555_Spooky_Real_Time/tests/host/declared/
                   "${ROOT}"/releases/R0555_Spooky_Real_Time/tests/host/declared/src__machine__am_memory.c.patch; do
     ( cd "${X}/base" && git apply "${R0555_DECL}" ) || { echo "  [FAIL] R0555's declared hunk ${R0555_DECL##*/} does not apply to ${BASE}"; exit 1; }
 done
+# [R0557 / ADR-0028 Amendment A1 (RATIFIED by Francesco 2026-11-10, "R0557: S1a a, S1b a, S1c a, S2 a, S3" then "S3 b"): a ratified correction
+# changed src/machine/am_chipset.c (the control-line constants and the early return in spr_tick, with the comment sweep). Amended where it
+# lives: R0557's declared hunk, cut against 09558f1d's text plus every earlier declared hunk, is applied strictly after them - every other
+# byte is still held, and a later change still fails here until it is declared. Was: 09558f1d plus R0549's, R0551's, R0553's, R0556's and
+# R0555's declared hunks.]
+R0557_DECL="${ROOT}/releases/R0557_Spooky_Artefacts/tests/host/declared/src__machine__am_chipset.c.patch"
+( cd "${X}/base" && git apply "${R0557_DECL}" ) || { echo "  [FAIL] R0557's declared hunk does not apply to ${BASE}"; exit 1; }
 ( cd "${ROOT}" && tar -c src/machine include ) | tar -x -C "${X}/new"
 pp() { "${CC}" -std=c17 -E -P -I "$1/include" "$2" 2>/dev/null | grep -v '^[[:space:]]*$'; }
-echo "=== R0541 7.2 (a): the OFF preprocessed identity against ${BASE} plus R0549's, R0551's, R0553's, R0556's and R0555's declared hunks (${CC} $(${CC} -dumpfullversion 2>/dev/null)) ==="
+echo "=== R0541 7.2 (a): the OFF preprocessed identity against ${BASE} plus R0549's, R0551's, R0553's, R0556's, R0555's and R0557's declared hunks (${CC} $(${CC} -dumpfullversion 2>/dev/null)) ==="
 for f in "${X}"/new/src/machine/*.c; do
     b="${f##*/}"; N=$((N + 1))
     if [ -f "${X}/base/src/machine/${b}" ]; then

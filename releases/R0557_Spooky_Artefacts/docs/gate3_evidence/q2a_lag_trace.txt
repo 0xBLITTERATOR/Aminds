@@ -1,0 +1,73 @@
+R0557 Gate 3 - the lag of State of the Art traced (text only: addresses, mnemonics, field/line/hpos and counts; no byte of the ROM or
+the diskette, no pixel). Instrument: the scratch tree of q2a_rundown.txt, further traces (R0557_T6 reads of INTREQR/VPOSR/VHPOSR/
+DMACONR with the 68000's PC and the interrupts taken; T7 writes of DSKLEN/DSKPT/INTREQ/INTENA and the drive's motor, sync and DSKBLK
+events; patches in tests/host/q2a/instrument/). Old = the old rule (variant V5, the early return off), new = the ratified rule (V0).
+A field is 312 lines of 227 colour clocks (70,824 cck); (f, v, h) = field, line, hpos.
+
+1. THE FIRST LOST FIELD (new lags the old by one field from about field 2030; the first visibly different frame is 2156)
+   The demo's wait loops, in order, all poll INTREQR by the 68000 (the machine takes no interrupt in them):
+     $03E228 : BTST #1,$1F(A5) ; BEQ.s $03E228   (A5 = $DFF000; bit 1 of INTREQR's low byte = DSKBLK). Armed by $03E204-$03E218 (DSKLEN
+               = $4000, DSKPT = $079274, DSKLEN = $9F40 twice: a disk read of 8000 words). Runs f1894 to f2026 in both runs.
+     $03E37C : a loop that counts vertical blanks by INTREQR (VERTB set at v0 h6 of every field, seen as $1022 then cleared by the loop);
+               124 vertical blanks, then the loop at $03E3A0 (17 fields). Old: starts f2029 v307 h$12, ends f2153 v0 h6. New: starts
+               f2030 v0 h$CF, ends f2154 v0 h6.
+   So the lag appears when the work BETWEEN the two loops crosses a vertical blank:
+     (a) the disk-read wait ends later in the new run: the last DSKBLK poll is at f2026 v89 h$13 (old) and f2026 v98 h$0C (new): +2,036 cck;
+     (b) the work in between (no polling; about 1150 lines) is SHORTER in the new run: 261,957 cck (old) against 261,245 (new): -712 cck;
+     (c) the deadline is the vertical blank at the start of field 2030 (VERTB at v0 h6): the old run reaches $03E37C 1,123 cck BEFORE it
+         (f2029 v307 h$12); the new run reaches it 201 cck AFTER it (f2030 v0 h$CF): the loop then counts the next vertical blank first
+         and ends one field later. (+2,036 - 712 = +1,324 = 1,123 + 201.) Under the old rule the same work makes the deadline.
+   Why (a): THE DISK. The read at f1894 starts with the first DSKSYNC match after arming: old f1894 v91 h$C6, new f1894 v100 h$E1: +9 lines
+   27 cck = 2,070 cck (every later sync and DSKBLK of the run moves by the same amount: reads at f1911, f1928 ... likewise). The syncs are
+   identical up to f1764 (the first differing sync is f1814). The cause is the drive's motor: the demo turns the motor off at f1765, the
+   drive model freezes the rotation phase and the track position at motor-off (am_drive.c, "the grid resumes where it left"), and on the next
+   motor-on (f1814 v42 h25 in both runs, rot_hold 101 new against 47 old) the track resumes from the frozen position. The motor-off write
+   itself happens 2,070 cck EARLIER in the new run: f1765 v137 h226 (cck 125,035,685) against f1765 v147 h26 (125,037,755). So: the code
+   before the motor-off ran 2,070 cck faster; the stopped disk is therefore 2,070 cck "behind" in rotation when it restarts; every later disk
+   event lands 2,070 cck later; the demo's wait for the disk ends 9 lines later, and its fixed work then misses a vertical blank by 201 cck.
+   Why (b) and why the code before the motor-off is faster: the 68000/blitter work in those fields meets sprite slots on line 1 open to it
+   under the new rule (the first differing 68000 grants of the title are at line 1, q2a_rundown.txt 3 (b)). WHICH grants account for the 2,070 and the 712 cck was NOT traced slot by slot [open]: the sums are measured, the
+   per-grant attribution is not.
+   Is it the program's own response to the bus timing, which hardware would show too? The chain is: faster 68000 work (a bus-timing effect of
+   the ratified rule) -> an earlier motor-off -> a frozen disk position -> later disk events -> a missed vertical blank in a vertical-blank-
+   counting loop. Each step is the program's or the drive model's; none is a machine defect that the rule introduced. TWO CAVEATS:
+   [model convention] the freeze of the rotation phase at motor-off is a modelling choice of am_drive.c (ADR-0061); a real drive keeps
+   turning while the motor spins down and restarts at an unrelated phase, so the hardware would show a lag of some size too, not this one.
+   [open] the per-grant attribution above.
+
+2. THE STEP FROM ONE FIELD TO THREE (picture lag 1 until field 3664, 3 from 3666; found by hash: new f equals old f-1, then old f-3)
+   In this phase the demo is interrupt-driven: vertical-blank interrupt (vector 27) every field; a frame task that the vertical-blank
+   handler starts every SECOND field by setting SOFTINT (INTREQ write $8004 at pc $0500BA, with the VERTB clear at $0500C2), and whose
+   end the task clears itself (INTREQ write $0004 at pc $0500FC). The task has a budget of two fields (624 lines): when it overruns, the
+   next vertical blank finds it unfinished, its SOFTINT is swallowed by the ending handler, and the frame is DROPPED (a slot of two
+   fields is lost, and the picture falls two more fields behind).
+   Measured over fields 3300-3800 (INTREQ writes with the PC): tasks of 559-636 lines, mean of the long ones 578.7 lines (old) and
+   577.4 (new): the same cost, to the line. Overruns (>624 lines): OLD 2 (field 3578: 633 lines; 3658: 631); NEW 3 (3579: 636; 3659: 634;
+   3663: 632). The heavy frames overrun the budget by 7 to 12 lines in both runs (1-2 %); the new run has one more such frame in the
+   window (the sequence of heavy frames is shifted by the lag, so the same heavy frame is hit by one field-parity at a different moment).
+   The new run's extra drop is at field 3663-3665 (SOFTINT swallowed at f3665 v8 where the old run's task of 3662 finished in 603 lines):
+   that is the step from 1 to 3 (two fields per dropped slot).
+   What this shows: the frame task runs within 1-2 % of its two-field budget on its heaviest frames and the ratified rule's changed
+   slot pattern moves the heavy frames' cost by 3 lines (633 -> 636, 631 -> 634); a program at the edge of its budget answers a few
+   lines with a dropped frame. A real machine at the same edge would drop frames too; WHICH frames, no source says. [open] the 3 lines
+   are measured, not attributed to a slot.
+
+3. THE MUSIC AGAINST THE PICTURE (level-6 interrupts = the CIA-B timer tick of the music player, vector 30; 3,828 in both runs to
+   field 4400; the n-th tick compared by its absolute colour-clock time)
+   Ticks 0-1629 (to field 2331): equal to within 40 cck (0.01 ms). From field 2331 on, every tick of the new run is LATE by a constant
+   16.8 ms (the median of every 100-field window from 2300 to 4400 is +16.8 ms): the player's timer is re-started by the program at the
+   scene that begins there, so it takes the program's one-field lag with it, less 3.1 ms.
+   Picture lag (by hash) against the music's lag:
+     fields    picture   music ticks   music ahead of the picture, new run, in ms (old run's relation = 0)
+     2156-2330  1 field   0 ms          +20  (the music is on its old schedule, the picture is 20 ms late)
+     2331-3664  1 field   +16.8 ms      +3.1
+     3666-4400  3 fields  +16.8 ms      +43.1 (the picture is 60 ms late, the music 16.8 ms)
+   The raw sample streams of the two runs are identical for the first 492,494 samples (to about field 445) and differ after it by small
+   timing differences of the register writes (no shift in -60..+60 samples makes them equal in the music passages): the stream is not a
+   shifted copy, so the comparison is by the player's tick, not by the waveform. The audio-to-scene offset in the new run therefore
+   departs from the old run's by up to 43 ms (about two fields) after field 3666: the music stays within 17 ms of its old schedule while the
+   picture is 60 ms behind. [not judged] whether 43 ms is audible; nothing in the sources gives the hardware's offset.
+
+4. WHAT IS NOT TRACED: (i) the slot-by-slot account of the 2,070 cck (motor-off) and the 712 cck (work), and of the 3 lines per heavy
+   frame; (ii) why the new run has the extra overrun at 3663 rather than another frame (the heavy frames' sequence); (iii) the other
+   2,000+ differing fields after 3,700 (the lag is steady at 3 fields to the end of the run).

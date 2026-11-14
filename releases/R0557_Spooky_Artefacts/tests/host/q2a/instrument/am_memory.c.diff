@@ -1,0 +1,36 @@
+--- reference/src/machine/am_memory.c	2026-11-10 15:11:27.132848015 +0100
++++ reference/src/machine/am_memory.c	2026-11-10 17:58:47.246369891 +0100
+@@ -1,3 +1,5 @@
++#include <stdio.h>
++#include <stdlib.h>
+ /*
+  * am_memory.c
+  *
+@@ -426,8 +428,27 @@
+  * Were it ever to fail, `word` stays $0000 - the window's own
+  * placeholder - so no invented datum can reach the program.
+  */
++extern unsigned r57_pc;
++static uint16_t custom_read_word_inner(const am_memory_t *memory, uint8_t reg, uint8_t cls);
+ static uint16_t custom_read_word(const am_memory_t *memory, uint8_t reg, uint8_t cls)
+ {
++    static long lo = -2, hi = -2;
++    uint16_t w = custom_read_word_inner(memory, reg, cls);
++    if (lo == -2) { const char *e = getenv("R0557_T6"); lo = e ? atol(e) : -1; const char *e2 = getenv("R0557_T6_HI"); hi = e2 ? atol(e2) : lo; }
++    if (lo >= 0 && (long)memory->timing->frame >= lo && (long)memory->timing->frame <= hi && (reg == 1u || reg == 4u || reg == 6u || reg == 7u))
++        fprintf(stderr, "RD f%lu v%u h%03x %s pc=%06x val=%04x\n", (unsigned long)memory->timing->frame, memory->timing->vpos, memory->timing->hpos, reg==1u?"INTREQR":reg==4u?"DMACONR":reg==6u?"VPOSR":"VHPOSR", r57_pc, w);
++    if (lo >= 0 && getenv("R0557_DUMP") && (reg == 1u || reg == 4u || reg == 6u || reg == 7u)) {
++        static unsigned seen[64]; static int ns = 0; int k, found = 0;
++        for (k = 0; k < ns; k++) if (seen[k] == (r57_pc & ~0x1Fu)) found = 1;
++        if (!found && ns < 64) { unsigned a; seen[ns++] = r57_pc & ~0x1Fu;
++            fprintf(stderr, "DUMP around pc=%06x:", r57_pc);
++            for (a = (r57_pc & ~0x1Fu) - 0x20u; a < (r57_pc & ~0x1Fu) + 0x40u; a += 2) { uint16_t ww = 0; (void)am_memory_storage_read16(memory, a, &ww); fprintf(stderr, " %06x:%04x", a, ww); }
++            fprintf(stderr, "\n"); }
++    }
++    return w;
++}
++static uint16_t custom_read_word_inner(const am_memory_t *memory, uint8_t reg, uint8_t cls)
++{
+     uint16_t word = 0x0000u;
+ 
+     if (cls == (uint8_t)AM_CHIPSET_CUSTOM_CLASS_BEAM) {
