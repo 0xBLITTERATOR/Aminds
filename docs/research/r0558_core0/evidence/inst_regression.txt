@@ -1,0 +1,40 @@
+R0553 K, 72 windows: inst/line = 1.706 * O_P + 0.466 * W   (rms residual 3032 inst/line)
+  t   R0553: O_P     W   inst/line  work-inst(est)  | R0555 all-P: T_P  inst/line  IPC | ratio R0555/R0553 (inst, cycles)
+  30     79410   9033    136582     135496        |     97522    147396  1.51 |  1.088  1.228
+  35     84257  17759    145661     143768        |     98589    151446  1.54 |  1.053  1.170
+  40     85781  16368    148485     146368        |     99780    155495  1.56 |  1.062  1.163
+  45     81611  10871    139534     139253        |     90865    144450  1.59 |  1.037  1.113
+ 300     78854  22227    145750     134549        |     96768    153327  1.58 |  1.140  1.227
+ 305     79021  22767    146477     134833        |     96586    153148  1.59 |  1.136  1.222
+ 320     79014  22708    146330     134821        |     96493    152934  1.58 |  1.134  1.221
+ 330     79080  22262    146130     134933        |     96627    153077  1.58 |  1.134  1.222
+ 345     78770  22156    145691     134405        |     96337    152805  1.59 |  1.137  1.223
+
+direct IPC where R0553 had (almost) no wait (W < 300 cycles a line) against R0555 all-P at the same t (paced windows include the spin, so R0555 IPC there is a blend):
+  t= 65 R0553 O_P  70522 inst/line  125566 IPC 1.78 | R0555 T_P  95999 inst/line  150096 IPC 1.56
+  t= 70 R0553 O_P  73441 inst/line  124625 IPC 1.70 | R0555 T_P  95999 inst/line  141105 IPC 1.47
+  t= 75 R0553 O_P  75136 inst/line  124351 IPC 1.66 | R0555 T_P  95999 inst/line  134986 IPC 1.41
+  t= 80 R0553 O_P  74514 inst/line  123745 IPC 1.66 | R0555 T_P  95999 inst/line  134602 IPC 1.40
+  t= 85 R0553 O_P  76434 inst/line  128319 IPC 1.68 | R0555 T_P  95999 inst/line  143247 IPC 1.49
+  t= 90 R0553 O_P  77625 inst/line  129022 IPC 1.66 | R0555 T_P  95999 inst/line  141812 IPC 1.48
+  t= 95 R0553 O_P  77579 inst/line  129007 IPC 1.66 | R0555 T_P  96000 inst/line  141848 IPC 1.48
+  t=120 R0553 O_P  76548 inst/line  131050 IPC 1.71 | R0555 T_P  95999 inst/line  152051 IPC 1.58
+  t=125 R0553 O_P  78325 inst/line  129264 IPC 1.65 | R0555 T_P  95999 inst/line  140790 IPC 1.47
+  t=175 R0553 O_P  73216 inst/line  125696 IPC 1.72 | R0555 T_P  95999 inst/line  142347 IPC 1.48
+  t=180 R0553 O_P  70458 inst/line  125055 IPC 1.77 | R0555 T_P  95999 inst/line  149040 IPC 1.55
+  t=205 R0553 O_P  70050 inst/line  118261 IPC 1.69 | R0555 T_P  95999 inst/line  139726 IPC 1.46
+  t=210 R0553 O_P  69212 inst/line  116019 IPC 1.68 | R0555 T_P  95999 inst/line  136740 IPC 1.42
+  t=215 R0553 O_P  75159 inst/line  125384 IPC 1.67 | R0555 T_P  95999 inst/line  139894 IPC 1.46
+  t=265 R0553 O_P  69257 inst/line  123693 IPC 1.79 | R0555 T_P  95999 inst/line  150870 IPC 1.57
+  t=270 R0553 O_P  68279 inst/line  122882 IPC 1.80 | R0555 T_P  95999 inst/line  150905 IPC 1.57
+  t=275 R0553 O_P  68338 inst/line  122764 IPC 1.80 | R0555 T_P  95999 inst/line  150632 IPC 1.57
+  t=280 R0553 O_P  68473 inst/line  123006 IPC 1.80 | R0555 T_P  95999 inst/line  150846 IPC 1.57
+  t=285 R0553 O_P  75624 inst/line  127439 IPC 1.69 | R0555 T_P  95999 inst/line  143141 IPC 1.49
+  t=290 R0553 O_P  75118 inst/line  127365 IPC 1.70 | R0555 T_P  96000 inst/line  144813 IPC 1.51
+  t=295 R0553 O_P  75132 inst/line  127356 IPC 1.70 | R0555 T_P  95999 inst/line  144963 IPC 1.51
+  t=355 R0553 O_P  70681 inst/line  124606 IPC 1.76 | R0555 T_P  95999 inst/line  146131 IPC 1.52
+  t=360 R0553 O_P  70794 inst/line  124694 IPC 1.76 | R0555 T_P  95999 inst/line  146044 IPC 1.52
+  t=365 R0553 O_P  70803 inst/line  124816 IPC 1.76 | R0555 T_P  96000 inst/line  146174 IPC 1.52
+  t=370 R0553 O_P  58463 inst/line   99253 IPC 1.70 | R0555 T_P  95999 inst/line  124628 IPC 1.30
+  t=375 R0553 O_P  46836 inst/line   78089 IPC 1.67 | R0555 T_P  95999 inst/line  113843 IPC 1.19
+  t=380 R0553 O_P  46852 inst/line   78094 IPC 1.67 | R0555 T_P  95999 inst/line  113890 IPC 1.19
