@@ -213,6 +213,7 @@ static struct {
     uint64_t ev[BCK_EV];
     uint64_t fqw, fqt, ww, wwt, mw, mwt;
     uint64_t sw_t0, sw_n, sw_t;              /* R0555 (ADR-0085 D8.1): the switch in progress, and the calls and ticks since the last read */
+    int      sw_armed;                       /* R0558 (ADR-0085 A2.1): the bracket in progress is a class change */
     bck_acc_t acc[2];
     uint32_t pool[BCK_BINS + 1u];            /* the pooled P histogram of the windows labelled 185, 190, 195, 200 (ADR-0081 D7.3) */
     uint64_t pool_n;
@@ -299,13 +300,21 @@ void board_cores_k_class_fatal(uint64_t watch_fields)
     uart0_puts("\n");
 }
 
-void board_cores_k_switch_begin(void)
+void board_cores_k_switch_begin(int cur_p, int want_p)
 {
-    g_bck.sw_t0 = bc_cntpct(NULL);
+    /* R0558 (ADR-0085 A2.1): a call that changes nothing is not a wait - nothing is armed */
+    g_bck.sw_armed = ((cur_p != 0) != (want_p != 0));
+    if (g_bck.sw_armed) {
+        g_bck.sw_t0 = bc_cntpct(NULL);
+    }
 }
 
 void board_cores_k_switch_end(void)
 {
+    if (!g_bck.sw_armed) {
+        return;
+    }
+    g_bck.sw_armed = 0;
     g_bck.sw_n++;
     g_bck.sw_t += bc_cntpct(NULL) - g_bck.sw_t0;
 }

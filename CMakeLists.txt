@@ -4016,6 +4016,15 @@ target_include_directories(test_k_instrument PRIVATE include src/hal/rpi4)
 target_compile_definitions(test_k_instrument PRIVATE AM_CORES=1 AM_CORES_SWITCH=1 BOARD_CORES_HOST_SEAM=1)
 add_test(NAME r0542_k_instrument COMMAND test_k_instrument)
 add_test(NAME r0542_k_instrument_mutants COMMAND bash ${R0542_TESTS}/mutate_k_instrument.sh)
+# R0558 (ADR-0085 Amendment A2, RATIFIED 2026-11-14; R0555-KSW): the switch bracket counts a class change only - test_ksw.c (R0542's harness
+# included), its four mutants plus the stage-call structure check, and the A2 reader's selftest.
+set(R0558_TESTS ${CMAKE_SOURCE_DIR}/releases/R0558_Spooky_Core0/tests/host)
+add_executable(test_ksw ${R0558_TESTS}/test_ksw.c src/hal/rpi4/board_cores.c)
+target_include_directories(test_ksw PRIVATE include src/hal/rpi4)
+target_compile_definitions(test_ksw PRIVATE AM_CORES=1 AM_CORES_SWITCH=1 BOARD_CORES_HOST_SEAM=1)
+add_test(NAME r0558_ksw COMMAND test_ksw)
+add_test(NAME r0558_ksw_mutants COMMAND bash ${R0558_TESTS}/mutate_ksw.sh)
+add_test(NAME r0558_ksw_reader COMMAND python3 -I ${CMAKE_SOURCE_DIR}/releases/R0558_Spooky_Core0/tests/target/k_allp_rule_ksw.py --selftest)
 add_test(NAME r0542_cores_board_structure COMMAND bash ${CMAKE_SOURCE_DIR}/tests/check_cores_board_structure.sh)
 add_test(NAME r0542_cores_board_structure_selftest COMMAND bash ${CMAKE_SOURCE_DIR}/tests/check_cores_board_structure.sh --selftest)
 # R0543 (ADR-0082 D11; RATIFIED by Francesco 2026-10-13, "R0543: S1 a; S2 b; S3 sì; S4 MonkIsla_orig; S5 sì in blocco."): the cores default flip - the computed
@@ -4776,6 +4785,10 @@ add_custom_target(verify
     COMMAND $<TARGET_FILE:test_k_instrument>
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0542 Part B mutate_k_instrument.sh - the six mutants of the K instrument test..."
     COMMAND bash ${R0542_TESTS}/mutate_k_instrument.sh
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0558 the K instrument's switch bracket counts a class change only (ADR-0085 A2) - test_ksw, its mutants, the reader..."
+    COMMAND $<TARGET_FILE:test_ksw>
+    COMMAND bash ${R0558_TESTS}/mutate_ksw.sh
+    COMMAND python3 -I ${CMAKE_SOURCE_DIR}/releases/R0558_Spooky_Core0/tests/target/k_allp_rule_ksw.py --selftest
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0542 Part B the cores board structure - the wiring, the loop prints, the image kinds, the token table, the pair noinline, ADR-0081 D10.6-D10.7, D17..."
     COMMAND bash ${CMAKE_SOURCE_DIR}/tests/check_cores_board_structure.sh
     COMMAND bash ${CMAKE_SOURCE_DIR}/tests/check_cores_board_structure.sh --selftest
@@ -4946,7 +4959,7 @@ add_custom_target(verify
             test_irq_level test_irq_level_ref test_irq_chain test_irq_chain_ref
             test_irq_copper test_irq_copper_ref test_cores_fa test_cores_layout test_cores_queue test_cores_queue_check test_cores_merge test_cores_reset test_cores_stall test_cores_teardown test_cores_mark test_cores_sinks test_cores_switch test_cores_live test_cores_live_outline test_cores_live_plain test_cores_live_tsan test_cores_teardown_tsan test_cores_wake_lat
             test_lost_pred test_lost_pred_ref test_lost_run test_lost_run_ref
-            test_bf_routine test_cores_bf_e2e test_den_worker_asm refexport_new oracle test_k_instrument
+            test_bf_routine test_cores_bf_e2e test_den_worker_asm refexport_new oracle test_k_instrument test_ksw
             test_den_worker_asm_w32 test_den_worker_asm_w32_at256
             test_cores_clx_read test_clx_dump test_cores_clxseq test_cores_marks test_cores_hold test_cores_pfull
 )

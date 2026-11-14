@@ -66,8 +66,12 @@ void board_cores_k_taint(void);
 /* R0555 (ADR-0085 D8.1, RATIFIED 2026-11-09): drain-switch's cycles join W in the K reading - the stage brackets its call of
  * am_machine_cores_set_class with this pair (CNTPCT); the ticks accumulate into the class that ends at the field-end read that follows,
  * printed as ` sw=N/T` (calls and ticks) after ` mw=`, and the reader adds T to W */
-void board_cores_k_switch_begin(void);
+void board_cores_k_switch_begin(int cur_p, int want_p);
 void board_cores_k_switch_end(void);
+/* [R0558, ADR-0085 Amendment A2 (RATIFIED 2026-11-14, "R0558: ... Q5 sì"; R0555-KSW): the bracket arms only when the call CHANGES the class -
+ * cur_p the class of the interval that is ending (the machine's den_cores), want_p the class requested; both truth values. A call that changes
+ * nothing (P -> P on the all-P image, S -> S) is no wait: begin arms nothing and end adds nothing to `sw`. An end that no begin armed adds
+ * nothing. The time of an unbracketed call stays inside the interval's T and ticks. */
 #endif
 
 #endif /* AMINDS_HAL_RPI4_BOARD_CORES_H */
