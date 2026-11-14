@@ -6,3 +6,6 @@ Row 1 (kernel8-r0557-f-spooky.img):
 Asked "ha senso rifare tuti questi riavii?"; the session proposed row 2 only (rows 3-6 skipped, the board check of the three titles passed to R0558's sitting). His questions on row 1, answered:
 "Le colonne di teschi e lo sfondo dei titoli di coda adesso sono a posto, senza buchi né rettangoli neri? SI
 Vedi la banda scura stretta dietro il teschio?Si"
+
+Rows 3-6 (proposed skipped):
+"le salto"
