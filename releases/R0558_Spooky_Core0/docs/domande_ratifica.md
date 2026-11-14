@@ -41,31 +41,28 @@ Testi: `docs/adr_0085_a3.md` (A3, PROPOSTO) e `docs/adr_lead_draft.md` (ADR-0052
 
 ---
 
-## Parte 2 - Il lead del regolatore (ADR-0052 Emendamento A3, bozza)
+## Parte 2 - Il lead del regolatore: la tua Q3 a era su una premessa sbagliata
 
-**Cosa è.** Oggi il regolatore aspetta la scadenza di ogni campo: se la macchina è in anticipo, lo spreca. Con il lead aspetta `L` in meno: la macchina può correre fino a `L` avanti, e un ritardo più piccolo di `L` si assorbe senza nessun campo "late". Il conteggio `late` e le parole della regola L **non cambiano** (si legge contro la scadenza vera). Non cambia lo stato pubblicato (il regolatore è HAL; nessuna funzione della macchina). Si applica solo all'immagine spedita. Costo: l'immagine può arrivare fino a `L` prima del suono (5 ms); l'input non peggiora.
-**Limite onesto.** Se il lavoro medio supera la riga (i titoli di coda, 0,2 %), il cuscinetto si esaurisce in circa 3 secondi: serve la velocità.
+**Prima di tutto, una correzione mia.** Ti avevo detto che il lead da 5 ms era "l'unica cosa che può portare `late` a zero" e che "costa 5 ms di latenza". **Non è vero.** La revisione alla cieca (Opus) l'ha dimostrato con l'algebra, con 2.000 simulazioni (0 differenze) e sulla cattura di R0557: con il lead, ogni campo finisce esattamente 5 ms prima, quindi `late` diventa semplicemente "il numero di campi **più di 5 ms in ritardo**" di oggi. Non cambia niente di quello che vedi o senti (solo un breve transitorio di circa 2 secondi di intonazione, +0,27 %, dopo ogni riavvio del regolatore), e la latenza dell'input è la stessa. Cambia **solo il conteggio**, e non è "regola L invariata": è una regola L **meno severa**, con una soglia di 5 ms che **non ha una fonte** (l'unico dato è che a `ratio=100` senza deriva si vede uno scarto fisso fino a 3,5 ms: è una fase, non un ritardo).
+Il conteggio si può avere senza toccare il regolatore: basta che la riga `aw:` stampi **anche** quanti campi sono in ritardo di più di 1, 5 e 20 ms, accanto al `late` severo di sempre.
 
-### L-Q1. Quanto vale `L`
-- **(a) 5 ms** (le tue parole). Copre i picchi misurati (+3,3 ms al massimo) e il ritardo costante di R0555.
-- (b) 10 ms. Più cuscinetto, più sfasamento immagine/suono; nessun dato che lo chieda.
-- (c) 20 ms (un campo intero). Aggiungerebbe una sola finestra (t = 300).
-**Consiglio: (a).**
+### L-Q1. Quale delle tre
+- **(c') Solo strumento.** `aw:` stampa `late` (severo, confrontabile con ogni cattura da R0489) **e** `late1`, `late5`, `late20`; la regola L si legge su una di queste. Nessun codice nel regolatore, nessun transitorio, nessun valore di build da proteggere. Costa: tutte le immagini stampano qualche carattere in più; e **tu riscrivi la regola L** a parole tue.
+- (a) Il lead nel regolatore (come prima): stesso conteggio di (c'), ma con codice nel percorso del passo, un transitorio dopo ogni riavvio, e un ADR-0052 A3 con le sue protezioni; la regola L va riscritta lo stesso (il conteggio si sposta).
+- (b) Niente: la regola L resta severa; serve **ogni campo sotto B** (il peggiore è al 116 % di B). Raggiungibile solo con la velocità del core 0 (le tue Q2/Q1: audio "a eventi"); dopo la seduta S1 si sa quanto manca, e (c') si può sempre aggiungere dopo.
+**Consiglio: (c').** Dà la stessa lettura di (a) senza codice nel regolatore e lascia visibile il conteggio severo.
 
-### L-Q2. Dove si applica
-- **(a) Solo l'immagine spedita** (il predicato di ADR-0082), 0 per H, W, K e le varianti: le immagini degli strumenti e dell'Oracolo restano quelle dei loro studi, byte per byte. **Consiglio.**
-- (b) Anche nelle immagini K: la lettura di K somiglierebbe di più a quella spedita, ma si rompe il confronto con le catture di R0555 e R0557.
+### L-Q2. Il valore di T (se scegli (c') o (a))
+5 ms non ha una fonte: era una mia proposta che hai accettato. Il dato è solo un **minimo**: 3,5 ms di scarto fisso visti senza deriva. Un massimo può venire solo dal tuo orecchio (3,5 ms di scarto = circa 0,19 % di intonazione, 5 ms = 0,27 %, per i secondi che dura).
+- **(a) T = 5 ms**, con la scala 1 / 5 / 20 ms stampata, così puoi cambiare T **quando leggiamo la cattura**, senza ricompilare. **Consiglio.**
+- (b) T = 10 ms. (c) T = 20 ms (un campo intero: a questa soglia anche t = 300 dei titoli di coda legge 0, la deriva no). (d) T = 1 ms (quasi severo).
 
-### L-Q3. Il Gate 2 e quando si implementa
-**Cosa è.** Il Gate 2 (revisione alla cieca) lo fa Opus, lanciato dal coordinatore. Il lead da solo ripulisce 16 finestre su 34; per le altre serve l'audio "a eventi".
-- **(a) Gate 2 subito; l'implementazione dopo che la seduta S1 ha mostrato quanto slack c'è.** **Consiglio:** così il lead si dimensiona sui dati veri.
-- (b) Gate 2 e implementazione subito, prima di S1.
-- (c) Aspettare l'audio e rivalutare il lead dopo.
+### L-Q3. Le parole della regola L (se (c') o (a))
+- **(a)** "in ogni finestra `late5=0` (campi in ritardo di più di 5 ms), `ratio=100`, `throttled=0` e il mio orecchio non sente rallentamenti né crepitii", con `late` severo stampato sempre come confronto. **Consiglio.**
+- (b) Resta com'è (`late=0`): allora scegli (b) in L-Q1.
 
-### L-Q4. Le parole della regola L
-- **(a) Restano come sono** (`late = 0`, `ratio = 100`, `throttled = 0`, il tuo orecchio), con `late` contato contro la scadenza vera. **Consiglio.**
-- (b) Ridefinire `late` ("più di 5 ms in ritardo"): sposta una definizione ratificata dal 2026-11-10 e il significato di ogni cattura da R0489; non lo propongo.
+*(Q4 di prima, l'anello audio, resta com'è: lasciato a 4.096 coppie; il lead non ne ha bisogno.)*
 
 ---
 
-**Riassunto delle risposte che consiglio:** *"A3-Q1 a; A3-Q2 a; A3-Q3 a; A3-Q4 a; L-Q1 a; L-Q2 a; L-Q3 a; L-Q4 a"*.
+**Riassunto delle risposte che consiglio:** *"A3-Q1 a; A3-Q2 a; A3-Q3 a; A3-Q4 a; L-Q1 (c'); L-Q2 a; L-Q3 a"*.

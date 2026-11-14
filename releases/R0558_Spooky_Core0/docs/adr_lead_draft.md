@@ -1,100 +1,97 @@
-# ADR-0052 Amendment A3 - the governor's lead (DRAFT for Gate 2, 2026-11-14)
+# The governor's lead - revision 2: the equivalence, and three options (DRAFT for Gate 2 attempt 2, 2026-11-14)
 
-- **Status:** **DRAFT, Gate 1 text** (Sonnet 5.5; R0558). Not ratified. **Gate 2 runs blind on Opus (`gate-architecture-review`), run by the coordinator, not by the author.** No code until Gate 2 passes and he ratifies.
-- **Amends:** ADR-0052 D1 (the real-time governor: the throttle's target; A1 ratified 2026-09-11 stands; **A2, "the governor bounds its lag", was REFUSED by him 2026-09-29 (*"non ratifico, respingo tutte le ADR e le ultime due release"*) and is not reintroduced here**: no lag bound, no re-anchor on lateness). **Annotates:** ADR-0056 A3.5 (the lead the audio controller reads), ADR-0084 D4/D5/D13 (the flip's schedule and the picture's latency), ADR-0059 A3 d4 and ADR-0068 D3 (the re-anchors: unchanged).
-- **His words, verbatim.** *"R0558: Q1 b, Q2 audio, Q3 a, Q4 a, Q5 sì, Q6 sì, Q7 sì"* (2026-11-14). **Q3 a:** a governor lead of about 5 ms, rule L **unchanged in words**. **Q4 a:** the audio ring stays as is. His standing goal, verbatim: *"ok l'obiettivo è spooky a ratio=100 su ogni frame"*; rule L (2026-11-10): in every 5 s window `aw: late=0`, `ratio=100`, `throttled=0` and his ear hears no slow-down and no crackles.
-- **Evidence:** `docs/research/r0558_core0/gate0_findings.md` (sections 1, 5.2, 6); R0555's sitting (`releases/R0555_Spooky_Real_Time/tests/target/sitting_2026-11-14/r0555_f_spooky.log`); **R0557's sitting, new** (`releases/R0557_Spooky_Artefacts/tests/target/sitting_2026-11-14/r0557_f_spooky.log`).
+- **Status:** **DRAFT, revision 2** (Sonnet 5.5; R0558). Revision 1 was **BLOCKED** by the blind Gate 2 attempt 1 on Opus (`docs/gate2_lead_review_1.md`). Its core finding, B1, is accepted: **the lead of revision 1 is, in steady state, the same as counting only the fields more than 5 ms late.** His Q3 a was therefore answered on a false premise (Gate 0 said the lead was "the only item here that can make `late` zero" and "costs 5 ms of latency"); this page corrects it, and the question goes back to him (`docs/domande_ratifica.md`, Parte 2). **Nothing here is ratified, nothing is coded.** A blind re-read is the coordinator's.
+- **What each option amends:** (a) ADR-0052 D1 (the pacing target) by a new Amendment A3; (c') ADR-0056 A3.5 / R0489's audio status window (a second count) and **his rule L** (its reading); (b) nothing. In every option: **ADR-0052 A2, "the governor bounds its lag", REFUSED by him 2026-09-29 (*"non ratifico, respingo tutte le ADR e le ultime due release"*), is not reintroduced** (no lag bound, no re-anchor on lateness, no abandoned time).
+- **His words, verbatim.** *"R0558: Q1 b, Q2 audio, Q3 a, Q4 a, Q5 sì, Q6 sì, Q7 sì"* (2026-11-14); **Q3 a** was "a governor lead of about 5 ms, rule L unchanged in words", asked on the premise corrected here. **Q4 a:** the audio ring stays as is. His standing goal: *"ok l'obiettivo è spooky a ratio=100 su ogni frame"*; rule L (2026-11-10, *"R0555: L sì"*): in every 5 s window `aw: late=0`, `ratio=100`, `throttled=0` and his ear hears no slow-down and no crackles.
+- **Evidence:** `docs/research/r0558_core0/gate0_findings.md` (sections 1, 5.2, 6, 13, **14**); R0555's and R0557's sittings (`.../sitting_2026-11-14/r0555_f_spooky.log`, `r0557_f_spooky.log`); `docs/research/r0558_core0/evidence/lead_equivalence_sim.py` and `.out` (the review's simulation, reproduced: **mismatches 0**).
 
-## Context
+## Correction (recorded, as section 13 recorded the contention claim)
 
-**What the governor does today** (ADR-0052 D1; `src/hal/rpi4/main.c`):
-- `gov_deadline(cck)` is the field's **absolute** deadline: `t0 + (cck - cck0) * freq / CCK_HZ_PAL`, `t0` taken at the first field (and at every `gov_prime`).
-- `gov_field_at` (the shared body, called at each field's end by `ks_field`): the controller's sample inside `gov_present_and_track`, then **the lead of the field is read**, `deadline - now`, signed microseconds, and handed to the audio controller (`am_audio_rpi4_field_lead`, ADR-0056 A3.5); then **the throttle** `for (;;) { am_audio_rpi4_drain(); vs_poll(); if (now - deadline >= 0) break; }`.
-- So a field that ends early **waits for its deadline** (the lead is thrown away) and a field that ends late **does not wait** (the deficit is repaid by later fields that end early). `late` in the audio status window is *"paced fields with `lead_us < 0`"* (R0489, `audio_status_window.md`); `lead_us` is the lead read **before** the wait.
-- **A consequence that matters here:** in steady state the machine ends each field at its deadline and the lead before the wait is about 0 plus the field's slack. **Any field whose emulation ends after its deadline is `late`, however slightly, and the deficit it leaves is recovered only by fields that end early.** A core 0 whose mean work is within a few percent of the line has no slack to give the time back, so one slow field makes the following ones late too.
+Gate 0 (section 5.2, section 11 Q3, section 6, the Italian L-Q3/L-Q4) said of the lead: that it is *"the only item here that can make `late` zero without a core 0 under B in every field"*, that it *"costs 5 ms of latency"*, that *"the picture and the sound are on time"* and that rule L stays *"unchanged in words"* while redefining `late` (Q3 (c)) *"moves a ratified definition"*. **All four are withdrawn.** The lead changes nothing he sees or hears in steady state; it changes only the count of `late`, exactly as "count only the fields more than 5 ms late" would; and an instrument that prints that count does it with no change to the pacing path.
 
-**The evidence** (the F image on *Spooky Town*; late windows, `lead_min_us`):
+## Context: what the governor does today (ADR-0052 D1; `src/hal/rpi4/main.c`)
 
-| sitting | late windows | late fields | `lead_min` of the late windows |
-|---|---:|---:|---|
-| R0555 (2026-11-14) | 33 | 3,213 | t = 30-50: -54 ... -398 ms; t = 120: -109 ms; **t = 300-350: -1.4 ... -3.5 ms (160-200 late fields a window)**; t = 145-215: -0.1 ... -1.9 ms |
-| **R0557 (2026-11-14, new)** | **34** | **3,972** | t = 30-50: -63 ... -463 ms; t = 120: -113 ms; **t = 300-350: -13.6, -28.5, -34.5, -46.5, -53.1, -61.8, -69.2, -77.7, -87.4, -94.0, -100.6 ms (the lead falls about 1.7 ms every second, `ratio=100`, `fill_min` about 1,900-2,000)**; t = 145-215: -0.1 ... -1.9 ms |
+- `gov_deadline(cck)` is the field's **absolute** deadline `D_k = t0 + (machine time) * freq / CCK_HZ_PAL`; `t0` is `now` at the first field after each `gov_prime` (`main.c:1264-1273`). **`t0` has no physical phase**: it is the instant the first field happened to end.
+- `gov_field_at` reads the field's **lead** `D_k - c_k` (`c_k` the completion of the field's emulation) right after the controller's sample (`:1517-1520`), hands it to the audio instrument, and then the throttle waits until `D_k` (`:1522-1538`): `e_k = max(c_k, D_k)`, `c_k = e_{k-1} + w_k`.
+- **`late`** (R0489, `audio_status_window.md`) = paced fields with `lead_us < 0`, the lead read before the wait.
 
-R0557 draws the credits whole: core 0 now has about 0.2 % more work there than the line allows (the drift above is 8.2 ms a 5 s window, 0.16 %), where R0555 sat at the line (-1.4 ... -3.5 ms, no drift). **A lead is a buffer, not speed: when the mean work exceeds the line, any finite lead is used up** (5 ms at 33 us a field is about 150 fields, 3 s). The credits are therefore **not** covered by a lead of 5 ms; they need core 0 faster (R0558's lazy audio, his Q2). What a lead does cover is the lateness that has no deficit behind it.
+## B1 - the equivalence, with the algebra
 
-## Decision
+Option (a) moves the throttle's exit to `D_k - L`: `e'_k = max(c'_k, D_k - L)`. Call `d_k = e_k - e'_k`. By cases:
+- both wait: `d_k = L`;
+- neither waits: `d_k = d_{k-1}`;
+- only today's waits: `d_k` lies in `(d_{k-1}, L]`;
+- only the lead waits: impossible (it needs `d_{k-1} > L`).
 
-### L1 - The rule
+So **`d_k` never decreases, is bounded by `L`, is reset to 0 by `gov_prime`, and reaches `L` at the first field after a prime in which both wait (a few light fields of the boot).** From then on, for the same per-field work, **every field completes exactly `L` earlier**: `lead'_k = lead_k + L`. Hence
 
-The throttle's exit test is moved earlier by `L`, **and nothing else changes**:
+> **`late'` (lead' < 0) = the number of today's fields with `lead < -L`.**
 
-```
-before:  if ((int64_t)(now - deadline) >= 0) break;
-after:   if ((int64_t)(now - (deadline - lead_ticks)) >= 0) break;
-```
+That is "count only the fields more than `L` late", with one addition: the whole trajectory is shifted `L` earlier against `t0`. **The shift is not observable:** `t0` has no phase; the scan-out (50.0 Hz against the machine's 50.08) drifts through every phase, so the flip core's repeats and drops have the same distribution; the audio controller brings the queue back to the same fill; input is human and is stamped by when it arrives.
 
-- `lead_ticks` = `AMINDS_GOV_LEAD_US * freq / 1,000,000`, computed once at `gov_prime` (where `freq` is read).
-- **`deadline` itself is unchanged**, so are `gov_deadline`'s formula, `lead_us` (read before the wait, against the real deadline, as today), the `late` count and rule L's three words (`late = 0`, `ratio = 100`, `throttled = 0`). **No definition moves.** A field is late exactly when its emulation ends after the real-time deadline; the buffer is spent before that happens.
-- **The size.** `L` = **5,000 us** (his "about 5 ms"), one named constant `AMINDS_GOV_LEAD_US` with this paragraph as its documented reason (No Magic, section 7.2): the largest per-field overshoot measured on the K all-P capture is `tmax` 112.3 k cycles a line (116 % of B), i.e. +3.3 ms over a 20 ms field, and the F image's persistent lateness at t = 300-345 of R0555 was 1.4-3.5 ms. **5 ms covers both with margin; a larger `L` is a latency cost with no evidence behind it** (L3). If he wants another value it is one constant and this paragraph.
-- **Where it applies.** `AMINDS_GOV_LEAD_US` defaults to 5,000 **only for the shipped configuration** (the predicate of ADR-0082 D1, computed once at the option's first configure, as `AMINDS_SMP_CORES` and `AMINDS_FLIP_CORE`) and to **0 for every other image** (H, W, K, the bench variants): the board-hash and instrument images keep the timing their sittings were designed around; with 0 the throttle's text is the old one (`#if AMINDS_GOV_LEAD_US` guards the changed compare, so those images stay byte-identical). **The shipped image changes, as intended.**
+**Simulation** (`evidence/lead_equivalence_sim.py`): 2,000 seeded runs, mean work 90-105 % of the line, 3 % Gaussian jitter, 1 % spikes of +16 %, a light boot. In every run, once the shift is established, `c' = c - L` field by field and `late' = #(lead < -L)`. **Mismatches: 0.**
 
-### L2 - What it does, stated as a property of the governor and not of any title
+**On R0557's capture** (`r0557_f_spooky.log`): 33 late windows (not 34; t = 30-50 is **five** windows: 30, 35, 40, 45, 50; 16 + 5 + 1 + 11 = 33; 3,972 late fields). **The 16 windows with `lead_min_us >= -5,000`** (t = 10, 100, 110, 115, 145, 150, 160, 165, 185-215, 240) **are exactly the windows the lead would clear, and the windows a "more than 5 ms late" count would read 0**: no simulation is needed, it is a threshold on today's instrument. The 17 that stay (t = 30-50, 120, 300-350) are those with a deficit that is real.
 
-In a stretch where the machine's mean work is **below** the line the lead builds (the throttle waits `L` less per field until `now` is `L` before the deadline, then holds): the machine runs up to `L` ahead of real time. A deficit smaller than `L` is then absorbed with **no late field**. When the mean work is **above** the line the lead drains and the governor behaves as today. **The lead is bounded above by `L`; it has no bound below** (the sprint after a long overload is ADR-0052 A2's refused subject and is not changed).
+**Why this matters for his rule.** Today's `late` counts a static phase offset as lateness of every field. At R0555's t = 300-345 the machine sat at `ratio=100` with no drift **1.4-3.5 ms behind an arbitrary anchor**, and 160-200 fields a window read `late`, with nothing to perceive. Relaxing `late` by `T` may be right; it is a **relaxation of what `late = 0` certifies** ("no deficit beyond `T` against the throttle's own pacing") and it is his to make, in those words.
 
-### L3 - The cost, and its latency
+## The options (none changes the picture or the sound in steady state; only R0558's speed work, his Q2, does)
 
-- **Pictures** (ADR-0084 D4, D5, D13): fields are published up to `L` earlier in wall time; the flip core shows **the newest publication at each target** (D4.4), so each field is shown on average `L` earlier than today (never later). The flip's schedule, holds and counters are unchanged; `fage`, `fph`, `fdrop`, `frep` shift with the publication phase and are read at the sitting. **A/V:** the audio is produced `L` earlier too, but the controller's queue reference is the deadline (below), so sound reaches the DAC at today's wall time; **the picture leads the sound by up to `L` = 5 ms**. D13 (ADR-0084: "the picture's extra latency ... recorded, not judged") gets a line: this amendment makes the picture's latency up to `L` **smaller**, and the picture-to-sound offset up to `L`; it is a quantity he judges by eye.
-- **Input.** An input is applied at the next field boundary, which now falls up to `L` earlier in wall time: **input-to-effect latency does not rise** (it falls by up to `L` on average). The guest's clock is `L` ahead of the wall clock; nothing outside the machine reads it.
-- **Power/thermal:** the machine waits less: a utilisation rise of at most `L` per field (25 % of a field at the start of a build-up only, then zero): `throttled` is read at the sitting as always.
-
-### L4 - Why the published state is unchanged (epsilon = 0 by construction)
-
-- The governor is HAL code (`main.c`); **it names no machine object and calls no machine function** in the changed line. The machine's steps, the order of its members, every barrier's published state are functions of the machine and of **the input record's field-stamped events** (R0472, `am_input_record`; the Oracle replays the record), not of the wall clock. Manifest section 4.4 / 17.3's determinism is about published state at barriers; **the lead changes only when, in wall time, each field completes**.
-- The one coupling is the input stamp: an event read from the UART at a field boundary is stamped with that boundary's field index. Moving boundaries `L` earlier in wall time moves an event that arrives within `L` of a boundary to the next field. **That is a different input record, not a different machine for the same record**: the Oracle's comparison (epsilon = 0) is of the same record's run, board against host, and is unchanged (the H images, with `L` = 0, are the board Oracle's instrument as before).
-- The audio controller reads the lead **before** the wait (against the real deadline), so its queue reference is unchanged: `q_dl` "refers the sampled queue to the deadline" (ADR-0056 A3.5 / main.c `gov_field_at`); the queue's target (2,304 pairs, `AM_AUDIO_RPI4_TARGET_FILL`) is the DAC-side level, not the producer's. **Gate 3 reads this on the board** (the `aw:` line: `fill_min`, `rs_step`) because it is the one place a lead could interact; **the ring size is his Q4 a (unchanged)**.
-- The Frozen Reference and `src/machine` are **not touched**.
-
-### L5 - What stays
-
-ADR-0052 A2 stays refused (no lag bound); `gov_prime` and every re-anchor (ADR-0059 A3 d4's storage stop, R0475's reset, R0479's swap, ADR-0068 D3's /KBRST) are unchanged: after a re-prime the first fields run without their wait until the lead is rebuilt (about `L` of machine time, a quarter of a field). `ratio` is model time over wall time per window: a window in which the lead grows by 5 ms reads 100.1 % and prints 100.
-
-## Tests (Gate 3, before the code)
-
-- The throttle's predicate as a **pure inline function** in a header (`gov_throttle_done(now, deadline, lead_ticks)`), with a host unit test: `now` below, at and above `deadline - lead` (signed compare across the counter's wrap); `lead_ticks` = 0 reproduces the old test **for every input** (an exhaustive sweep over a small modulus); mutants (the lead added instead of subtracted; `>` for `>=`; the lead applied to `lead_us`, i.e. a moved definition of `late`).
-- A host **governor simulation** (not a title): a machine whose per-field work is drawn from a recorded distribution (R0558's per-field host profile scaled to the board's `T`), the two compares side by side: the count of fields whose emulation ends after the deadline, `L` = 0 and 5 ms, for mean work 90, 95, 99, 100.2 and 105 % of the line: the table of L2 as a measured property, including that **above 100 % the lead drains and buys about `L / excess` fields**.
-- Structure (`tests/`): the shipped image's throttle has the lead compare; no other image does; `lead_us` is read before the wait; no machine include in the changed lines.
-- **Identity:** every image with `AMINDS_GOV_LEAD_US` = 0 is byte-identical to the image before; the shipped image differs from it **only** in the throttle's compare and the constant.
-- **Board** (his sitting; not run by anyone else): the shipped image on *Spooky Town*: `aw:` windows (`late`, `lead_min_us`, `fill_min`, `rs_step`), `fage`/`fph`/`fdrop`/`frep`, `throttled`; and the other three titles unchanged (`ratio` 100, no flip anomaly).
-
-## What the evidence says it will and will not do (R0557's windows, the F image)
-
-| late windows (R0557, 34) | `lead_min` | with L = 5 ms | needs |
+| | (a) the governor lead | (c') instrument only: a second count | (b) neither |
 |---|---|---|---|
-| t = 10, 100, 110, 115, 145-165 (4), 185-215 (7), 240 | -0.1 ... -1.9 ms | **covered if the mean has slack** (16 windows) | nothing more |
-| t = 30-50 (6 windows) | -63 ... -463 ms | not covered (the mean exceeds the line for 20 s) | core 0 faster, about 4 % and spikes absorbed |
-| t = 120 | -113 ms | not covered (a cluster of 11+ fields at +12 % with no slack) | core 0 faster, about 10 % |
-| t = 300-350 (11 windows) | -13.6 ... -100.6 ms | **not covered: the mean is 0.2 % over the line; 5 ms lasts about 3 s** | core 0 faster by a few percent |
+| What it is | the throttle exits `L` earlier | `aw:` prints `late` (strict) **and** counts of paced fields with `lead_us < -T` (a ladder: see below); **rule L is read on the `T` count** | rule L stays strict |
+| The count it gives | `late' = #(lead < -L)`, identical to (c') | the same number, `late_T = #(lead < -T)` | `late`, strict |
+| Code | in the **pacing path** (`gov_field_at`), shipped image only | in the **report path** (R0489's window unit and the status line); no pacing code, no build predicate | none |
+| `late` comparable with every capture since R0489 | **no** (it is the shifted count) | **yes**: strict `late` stays beside `late_T` | yes |
+| Picture and sound, steady state | unchanged (C2, C3) | unchanged | unchanged |
+| Transient | a sprint of `L` and a pitch transient after **every** restart (C2) | none | none |
+| Needs | ADR-0052 A3, Gate 2 on Opus, CD7, cached-value refusal, witnesses, byte-identity proof of the pacing function (C4, C5), and his rule L still restated in words (the count moves) | R0489's tests and the grammar's token table; the shipped image's `aw:` line gains tokens (every Kickstart image's bytes change, none of its behaviour); **his restatement of rule L** | nothing |
+| Meets his goal | only if `late` is read as "more than `L` late", which he must say (so (a) needs the same sentence as (c')) | the same, said once and openly | only if **every field is under B** (the worst K-image field is 116 % of B, so about -14 % of core 0's worst field, uniformly) |
 
-**So the lead alone clears 16 of 34 windows. It is necessary for a clean rule L (without a buffer a core 0 at 97-100 % of the line is late whenever a spike arrives) and not sufficient: the speed (R0558 Q2, audio first) is what the other 18 need.** (L = 20 ms, a whole field, would add one window, t = 300 at -13.6 ms; it does not change the picture.)
+**Recommendation: (c').** It gives the same reading as (a) with nothing in the pacing path, no restart transient, no build default to guard, and it keeps the strict `late` visible, so what the relaxation hides stays measurable. (a) has no advantage of substance over it: the algebra shows the two read the same number. **I agree with the reviewer's lean; the evidence does not argue otherwise.** (b) is honest and unreachable on this title without the speed work, and with the speed work it may become reachable: **the relaxation can be revisited after R0558's speed release and S1's `O_P` map**, so (c') can be adopted now and dropped later by a one-line restatement of rule L.
 
-## Alternatives considered
+### The threshold `T`: its honest basis
 
-1. **No lead; rule L as written.** Reachable only if every field of the title is under the line: the worst field is 116 % of B; not reachable without a core 0 at about 86 % in the worst field. Rejected by his Q3 a.
-2. **Restate `late` (e.g. "more than 5 ms late").** Moves a ratified definition and the instrument's meaning (`aw: late` in every capture since R0489). Not proposed; his Q3 (c) in the Gate 0 questions, not chosen.
-3. **A larger lead (up to one field).** More latency of the picture-to-sound offset and a bigger buffer to rebuild after every re-prime; the evidence needs 3.3 ms. Parameter in L1.
-4. **ADR-0052 A2's bound on the lag.** Refused (2026-09-29); it abandons lost time, a different decision.
-5. **A deeper audio ring** (Q4): changes the ear's margin, not `late`; his Q4 a leaves it.
-6. **An adaptive lead** (build `min(L, slack)`): the same as L2's behaviour (the lead builds only from slack) with no extra mechanism.
+- **5 ms has no source.** Revision 1 said "his 'about 5 ms'"; it was my Gate 0 recommendation that he accepted (*"Q3 a"*), not a figure of his. I withdraw "his".
+- What the evidence gives is a **floor**, not a value: the largest steady offset seen **with no drift at `ratio=100`** is **3.5 ms** (R0555, t = 340, `lead_min` -3.5 ms; R0557's t = 100-215 are -0.1 to -1.9 ms). **That offset is a phase against an arbitrary anchor, not an overrun**, so `T` must exceed it for `late_T` to read "overrun" and not "phase". Nothing in the capture bounds `T` above.
+- A ceiling can come only from perception, and **no source in the repository measures it**. One computed bound: the elastic controller turns a deficit of `d` ms into a queue shift of `55.44 d` pairs and a pitch step of `0.64 x 55.44 d / 65,536`, i.e. **about 0.19 % of pitch for 3.5 ms, 0.27 % for 5 ms** (`am_audio_rpi4.c:777-788`; the controller's reach is +-2 %, ADR-0052 D3); the queue holds 41.6 ms (2,304 pairs). Whether 0.2-0.3 % of pitch, for the seconds a deficit lasts, is audible is **his ear's question, not a number I can source**.
+- **So (c') prints a ladder, not one number:** `late` (strict, 0 ms) and the counts below **1 ms, 5 ms and 20 ms** (a whole field), so that `T` is chosen **when the capture is read**, with no firmware change, and can be re-sized after S1. **I propose `T` = 5 ms as the value rule L is read on, only because he has already accepted it and it clears the 3.5 ms floor with margin; the choice stays his**, and 4 ms or 10 ms are as defensible as 5.
+- The 1 ms rung is the "no overrun worth a name" reading, the 20 ms rung "less than a field late"; at 20 ms R0557's t = 300 (-13.6 ms) would also read 0, and the credits' drift would not.
 
-## Consequences
+## Option (a), if he chooses it: the corrections C2-C6 applied
 
-The shipped image's governor waits `L` = 5 ms less; **16 of the 34 late windows of R0557's capture have no deficit behind them and are expected to clear**; the credits and the t = 30-50 and t = 120 stretches are R0558's speed work. Rule L's words do not change. The picture leads the sound by up to 5 ms; D13 records it. One constant, one compare.
+**L1 - the rule.** The exit test becomes `if ((int64_t)(now - (deadline - g_gov.headroom)) >= 0) break;`; `deadline`, `lead_us` (read before the wait), `late` and the audio instrument are untouched. **Names:** the constant is `g_gov.headroom` and the option `AMINDS_GOV_HEADROOM_US` (not `lead_ticks`, which `gov_field_at` already uses for the measured lead at `main.c:1515`; not `..._LEAD_US`, which would sit beside the existing `AMINDS_VSYNC_LEAD_US`, `main.c:1150`).
 
-## Questions for Gate 2 (the blind review is asked to read, not to take the author's word)
+**C2 - what he hears and sees.** *Steady state: the same as today.* The elastic controller servos the **raw queue fill**, not the lead (`am_audio_rpi4_elastic_field`: `fill - AM_AUDIO_RPI4_TARGET_FILL`, `dev_step = err * 41 / 64`, `am_audio_rpi4.c:777-788`); the lead enters only the report-only `q_dl` (`am_audio_rs_window_lead`, ADR-0056 A3.5: "recorded", never fed back). So when the lead builds, the producer is `L` ahead, the queue gains `L x 55,441.5 /s` = **277 pairs**, the controller answers with **+177/65,536 = +0.27 % on the step** (about 4.7 cents) which **decays with tau = 65,536 / (41/64 x 55,441.5) = 1.85 s** back to today's fill, and the sound is then `L` earlier too: **the A/V offset is today's**. The picture's "leads the sound by up to 5 ms" of revision 1 is a **transient of a few seconds after each prime**: a storage stop of a field or more, a reset, a swap, /KBRST (ADR-0059 A3 d4, ADR-0068 D3). 177 is far below the controller's reach (1,311) and 2,304 + 277 far below the ring (4,096): **no saturation**. `q_dl_min5/max5` move by up to 277 pairs across a build-up; A3.5's zones read `q_dl_dmax5`, a field-to-field jump, which a smooth drift does not reach. After an overload the catch-up sprint (A2's refused subject) runs `L` further than today's, a quarter of a field.
 
-1. Is the lead read **before** the wait in every call path of `gov_field_at` (the Kickstart stage and the bring-up stages), so that `late` and the audio controller's `q_dl` are unmoved?
-2. Does any consumer other than the throttle use `deadline` as "when the field ends" (the flip's schedule, the vsync anchor `g_vs`, `gov_present_and_track`)? If so the lead moves it; L3 claims it does not.
-3. Is L4's argument about the input stamp complete (the kbd/mouse/joystick paths, `am_input_record`, `kbd_input.c`), and the claim that the H images' board Oracle is unaffected with `L` = 0?
-4. Does the lead interact with the elastic controller's saturation (ADR-0052 D3: reach +-2 %) when the lead builds at the start or after a re-prime?
-5. The ADR-0082 D1 predicate for the default: does any image the sittings use sit on the wrong side of it?
+**C3 - input.** Bytes are drained every 32 steps (`ks_drain`, `main.c:2652-2672`) and applied at the machine's next **line** boundary (ADR-0068 D3; `kbd_input.c:5-9`); the throttle loop does not poll input. With the machine `L` ahead, **every** event lands on average `L` later in machine time and is shown `L` earlier in wall time: **input-to-picture latency in wall time is unchanged on average**; revision 1's "falls by up to `L`" and Gate 0's "+ `L`" are both withdrawn. **Determinism (Manifest 4.4)** holds: its premise is the same input sequence; the lead changes which sequence wall-clock arrivals produce, as any timing change of the board does, not the function from sequence to published state. **The input record** (ADR-0070 `record_sink`) exists only under `AMINDS_BOARD_HASH` (`kbd_input.c:122-163`): the H images, the board Oracle's instrument, get `L = 0` and are **unaffected**. (H already has no flip core; the F-from-H transfer is the accepted argument.)
+
+**C4 - the build side.** `AMINDS_GOV_HEADROOM_US` is a new `AMINDS_*` input: **rule CD7** (ADR-0082 D1.6; `tests/check_cores_default.sh:344-381`) fails unless it is a term or in `EXEMPT` with a reason: it goes in `EXEMPT` ("a numeric parameter whose default is the predicate"). **The cache trap:** a directory first configured as the shipped image keeps 5,000 when reconfigured with `-DAMINDS_BOARD_HASH=ON` or `-DAMINDS_CORES_K=ON`, an H or K image with a lead no identity check names. **A refusal closes it:** a non-zero headroom with any non-shipped term is FATAL (*"R0558: AMINDS_GOV_HEADROOM_US is non-zero only for the shipped configuration"*), which also makes "the lead in K images" refused unless he asks. **Witnesses** (ADR-0082 D2): a configure line and a banner token ` gov-headroom=5000`; the build scripts check them for every F image and their absence for every H, K and W image. Nothing on today's recipes sits on the wrong side (F is the shipped recipe: ROM and disk only; H types `AMINDS_BOARD_HASH`; K and S1-S3 type `AMINDS_CORES_K`; W types `AMINDS_CORES_FORCE_WAIT`); the only path is the trap above.
+
+**C5 - tests.** (1) **The governor simulation's assertion is B1's property**, not a table: after the shift is established `c'_k = c_k - L` exactly and `late' = #(lead < -L)`; `d_k` never decreases and `gov_prime` resets it (`evidence/lead_equivalence_sim.py` is the model). (2) **A controller-law host check:** a step of +277 pairs of fill gives `dev_step` 177 and decays with tau 1.85 s, on the existing pure units. (3) **The C4 tests:** a CD2-style matrix row for the default, a stale-directory row (the refusal), the witness check. (4) **Which code the `L = 0` images run:** `gov_throttle_done` as a header function (host-testable, with mutants: the headroom added instead of subtracted; `>` for `>=`; the headroom applied to `lead_us`) **and** `#if AMINDS_GOV_HEADROOM_US` around the changed compare, so the `L = 0` images compile the old line textually; **the objdump identity of `gov_field_at` in every `L = 0` image binds the two** (the exhaustive sweep at lead 0 proves the function, not the images).
+
+**C6 - the reason for 5,000.** See "The threshold `T`": it is a threshold below which a deficit is not counted, sourced to a floor (3.5 ms of steady offset) and to nothing above it. **The value may be re-sized from S1** (`O_P` and `tmaxf`): the reading that would do it is a stretch whose steady offset or whose cluster sits above 5 ms with a mean below the line.
+
+## Option (c'), if he chooses it
+
+- **What it prints.** In the `aw:` line (R0489's `am_audio_rs_window`, `am_audio_rs_window.{c,h}`; the lead is already read there): ` late1=N late5=N late20=N` after ` late=`, the numbers of paced fields in the window with `lead_us < -1,000`, `-5,000`, `-20,000` µs. Same definition as `late`, the same lead (before the wait). **Shipped-image effect:** every Kickstart image prints the tokens (bytes change, behaviour does not); `tests/check_cores_log_grammar.sh`'s token table and R0489's host test gain the tokens (the unit's tests: a lead of -4,999, -5,000, -5,001 against the rungs; a window with no paced field).
+- **Rule L, restated by him** (the words are his): *"in every 5 s window `aw: late5=0` (fields more than 5 ms late), `ratio=100`, `throttled=0` and my ear ..."*, with `late` kept in every capture as the strict comparator. The state file's R-SPEED-SPOOKY reading rule and R0555's reader (frozen) are not edited; R0558's reader prints both.
+- **Gate:** the change is in the report path and the grammar; the session model. No ADR-0052 amendment (the pacing target is untouched); **ADR-0056 A3.5** gets a note, and his **rule L** the restatement.
+
+## Option (b)
+
+Rule L stays strict (`late = 0`). It needs every field under B; the worst K field is 116 % of B. Reachable only with core 0 about 14 % cheaper in the worst field and the credits' drift gone: the lazy audio and CIA (his Q2) may get there, **S1's `O_P` map says how far**; the instrument of (c') can be added later at no cost.
+
+## Alternatives rejected
+
+1. **A larger lead (up to one field):** the same equivalence at a larger `L`; no evidence asks for it.
+2. **ADR-0052 A2's lag bound:** refused 2026-09-29; it abandons lost time, a different decision.
+3. **A deeper audio ring (his Q4 a stands):** changes the ear's margin, not `late`; and a deficit of 109 ms (R0555 t = 120) exceeds the ring's 85 ms capacity.
+4. **An adaptive lead (build `min(L, slack)`):** the same behaviour as (a); no extra mechanism.
+
+## Questions for the re-read (the reviewer is asked to read, not to take the author's word)
+
+1. Is B1's algebra complete (including the first fields after a `gov_prime`, and `gov_field_measure`'s paths)?
+2. Is the ladder (1, 5, 20 ms) the smallest instrument that leaves `T` his decision, or is one extra count enough?
+3. Does adding tokens to `aw:` change any image's behaviour (the status loop's timing, the UART's tx fill) beyond bytes?
+4. Is the restatement of rule L in (c') correctly confined to his words, with R0555's frozen reader untouched?
