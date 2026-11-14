@@ -1,0 +1,6 @@
+R0555 Gate 4 sitting, 2026-11-14. Francesco's words, verbatim, in the order received.
+
+Row 1 (kernel8-r0555-f-spooky.img):
+"Primo run completato, tutto come R0556. CI sono crepitii a t=45; 115 e 130."
+
+Note: the capture file logs/r0555_f_spooky.log also held an earlier run, of the image r0555-flazy-s from 2026-11-08, appended before this one. Only the part from the banner "=== Aminds IMAGE: r0555-bench-f" onward is this sitting's capture, and only that part is kept here.
