@@ -4799,7 +4799,7 @@ add_custom_target(verify
     COMMAND $<TARGET_FILE:test_k_instrument>
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0542 Part B mutate_k_instrument.sh - the six mutants of the K instrument test..."
     COMMAND bash ${R0542_TESTS}/mutate_k_instrument.sh
-    COMMAND ${CMAKE_COMMAND} -E echo "Running R0558 the K instrument's switch bracket counts a class change only (ADR-0085 A2) - test_ksw, its mutants, the reader..."
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0558 the K instrument switch bracket counts a class change only (ADR-0085 A2) - test_ksw, its mutants, the reader..."
     COMMAND $<TARGET_FILE:test_ksw>
     COMMAND bash ${R0558_TESTS}/mutate_ksw.sh
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0558 the S1 additions to the K instrument (ADR-0085 A3) - test_probe, its mutants, the structure rules and their selftest, the tmaxf ordinal..."
