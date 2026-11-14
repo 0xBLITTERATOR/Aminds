@@ -1,6 +1,8 @@
 # R0555 — Spooky Town in real time, always
 
-**Status: ADR-0085 Amendment A1 RATIFIED by Francesco 2026-11-10: *"R0555 A1: ratifico"*** (`docs/adr_0085_a1.md`: D4.9's sink-change
+**Status: FROZEN 2026-11-14** (`docs/gate5_freeze.md`; his words *"R0555: Q1 a, Q2 a; R0557 SOTA a"*): the board Oracle PASS; the three titles as usual; *Spooky Town* much improved but rule L not met (R-SPEED-SPOOKY to R0558); merged to `main`; shipped image `kernel8-r0555-shipped.img`.
+
+**Earlier status:** Status: ADR-0085 Amendment A1 RATIFIED by Francesco 2026-11-10: *"R0555 A1: ratifico"*** (`docs/adr_0085_a1.md`: D4.9's sink-change
 exception; `pulled` stored when the pull completes - G3-F1 and G3-F2 decided, his "D1 a; D2 a"); A1 implemented on `r0555-gate3`
 (`c0af293d`) and re-verified (`docs/gate3_implementation_notes.md` section 13: the mutants 22 of 22, the Oracle at epsilon = 0 on the four
 titles, the counters within bounds, verify on a clean clone of `3ceb4efd` EXIT 0); the Gate 4 board images built from `3ceb4efd`
