@@ -67,6 +67,18 @@ void board_cores_k_taint(void);
  * am_machine_cores_set_class with this pair (CNTPCT); the ticks accumulate into the class that ends at the field-end read that follows,
  * printed as ` sw=N/T` (calls and ticks) after ` mw=`, and the reader adds T to W */
 void board_cores_k_switch_begin(int cur_p, int want_p);
+#ifdef AM_CORES_K_PROBE
+/* [R0558, ADR-0085 Amendment A3 (S1), RATIFIED by Francesco 2026-11-14, "R0558: L1 c0, L2 5, A3 a"]: the S1 research image's additions to the K
+ * reading, all under AM_CORES_K_PROBE (research; refused with the shipped options):
+ *   (a) the pace-wait: the governor's throttle loop is bracketed by board_cores_k_pace_begin() / board_cores_k_pace_end(iterations); the calls, the
+ *       CNTPCT ticks and the iterations since the last field-end read join the interval that read ends, printed ` pw=N/T/I` after ` sw=`;
+ *   (b) ` tmaxf=F nb=N@E` after ` tmax=`: F the watch's fields-closed count (bus.fields_closed after its increment: the 1-based ordinal of the field
+ *       that closed) at the read that ends the window's largest-T interval (first of a tie); N the counted intervals whose T exceeds E.
+ * BCK_NB_EDGE is the ONE copy of ADR-0085 D8.3's B in the firmware: tests/check_r0558_structure.sh fails if it differs from the reader's B. */
+#define BCK_NB_EDGE 96450u
+void board_cores_k_pace_begin(void);
+void board_cores_k_pace_end(uint32_t iterations);
+#endif
 void board_cores_k_switch_end(void);
 /* [R0558, ADR-0085 Amendment A2 (RATIFIED 2026-11-14, "R0558: ... Q5 sì"; R0555-KSW): the bracket arms only when the call CHANGES the class -
  * cur_p the class of the interval that is ending (the machine's den_cores), want_p the class requested; both truth values. A call that changes

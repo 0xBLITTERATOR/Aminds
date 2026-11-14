@@ -74,6 +74,20 @@ TERMS = ["AMINDS_SMP", "AMINDS_KICKSTART_ROM", 'AMINDS_LAYOUT STREQUAL "default"
 #  zero fuzz; what CD1 reads below is the file before R0546, which R0543's patch must take to exactly the pre-R0543 blob]
 # [Amended by ADR-0085 (R0555), RATIFIED by Francesco 2026-11-09 ("R0555: Q1 a, ..."), D8.2: a sixth layer - R0555's pinned declared patch
 #  (the AMINDS_CORES_K_ALLP option) comes off first, zero fuzz, its pin read from tests/r0542_frozen_view.py's R0555_DECLARED]
+# [Amended by ADR-0085 A3 (R0558), RATIFIED by Francesco 2026-11-14 ("R0558: L1 c0, L2 5, A3 a"): a seventh layer - R0558's pinned declared patch (the AMINDS_CORES_K_PROBE option) comes off
+#  first of all, before R0555's, zero fuzz, its pin read from tests/r0542_frozen_view.py's R0558_DECLARED]
+pf58 = os.path.join(root, "releases/R0558_Spooky_Core0/tests/host/declared/src__hal__rpi4__CMakeLists.txt.patch")
+mod58 = open(os.path.join(root, "tests/r0542_frozen_view.py"), encoding="utf-8").read()
+m58 = re.search(r'R0558_DECLARED\s*=\s*\{[^}]*"src/hal/rpi4/CMakeLists.txt":\s*"([0-9a-f]{64})"', mod58)
+if not os.path.exists(pf58) or not m58 or m58.group(1) != hashlib.sha256(open(pf58, "rb").read()).hexdigest():
+    bad.append("R0558's declared patch is missing or differs from R0558_DECLARED's pin")
+else:
+    t58 = tempfile.mkdtemp(prefix="cd1r0558.")
+    p58 = os.path.join(t58, "pre_r0558")
+    if subprocess.run(["patch", "-R", "-F", "0", "-s", "-f", "-o", p58, p, pf58], capture_output=True).returncode != 0:
+        bad.append("R0558's declared patch does not reverse-apply (patch -R -F 0) to src/hal/rpi4/CMakeLists.txt")
+    else:
+        p = p58
 p0 = p
 pf55 = os.path.join(root, "releases/R0555_Spooky_Real_Time/tests/host/declared/src__hal__rpi4__CMakeLists.txt.patch")
 mod55 = open(os.path.join(root, "tests/r0542_frozen_view.py"), encoding="utf-8").read()
@@ -207,6 +221,8 @@ lineprofile-ignored|ON+FCUT|-DAMINDS_KICKSTART_ROM=@R@ -DAMINDS_LINE_PROFILE=ON
 H|ON|-DAMINDS_KICKSTART_ROM=@R@ -DAMINDS_BOARD_HASH=ON -DAMINDS_SMP_CORES=ON
 C-explicit|ON+FCUT|-DAMINDS_KICKSTART_ROM=@R@ -DAMINDS_SMP_CORES=ON
 K|ON|-DAMINDS_KICKSTART_ROM=@R@ -DAMINDS_SMP_CORES=ON -DAMINDS_CORES_K=ON
+Kprobe|ON|-DAMINDS_KICKSTART_ROM=@R@ -DAMINDS_SMP_CORES=ON -DAMINDS_CORES_K=ON -DAMINDS_CORES_K_ALLP=ON -DAMINDS_CORES_K_PROBE=ON
+Kprobe-noallp|REFUSED:R0558: AMINDS_CORES_K_PROBE=ON needs AMINDS_CORES_K_ALLP=ON|-DAMINDS_KICKSTART_ROM=@R@ -DAMINDS_SMP_CORES=ON -DAMINDS_CORES_K=ON -DAMINDS_CORES_K_PROBE=ON
 K-nocores-flag|REFUSED:R0542: AMINDS_CORES_K=ON needs AMINDS_SMP_CORES=ON|-DAMINDS_KICKSTART_ROM=@R@ -DAMINDS_CORES_K=ON
 K-cores-off|REFUSED:R0542: AMINDS_CORES_K=ON needs AMINDS_SMP_CORES=ON|-DAMINDS_KICKSTART_ROM=@R@ -DAMINDS_SMP_CORES=OFF -DAMINDS_CORES_K=ON
 W|ON|-DAMINDS_KICKSTART_ROM=@R@ -DAMINDS_BOARD_HASH=ON -DAMINDS_SMP_CORES=ON -DAMINDS_CORES_FORCE_WAIT=ON
@@ -363,6 +379,7 @@ EXEMPT = {
     "AMINDS_FLIP_CORE": "dependent option: it cannot turn the cores default on (R0546, ADR-0084 D8.5; it needs AMINDS_SMP_CORES or AMINDS_FLIP_CAL)",
     "AMINDS_FLIP_CUT": "dependent option: it cannot turn the cores default on (R0546, ADR-0084 D8.5; it needs AMINDS_FLIP_CORE)",
     # [Amended by ADR-0085 (R0555), D8.2]
+    "AMINDS_CORES_K_PROBE": "dependent option: it needs AMINDS_CORES_K_ALLP and so AMINDS_CORES_K, a deny term, so it cannot be on in the shipped configuration (R0558, ADR-0085 A3 S1)",   # [Amended by ADR-0085 A3 (R0558)]
     "AMINDS_CORES_K_ALLP": "dependent option: it needs AMINDS_CORES_K, a deny term, so it cannot be on in the shipped configuration (R0555, ADR-0085 D8.2)",
 }
 inputs = set()

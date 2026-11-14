@@ -38,7 +38,11 @@
 
 static const uint32_t k_pmu_events[AM_PMU_RPI4_COUNTERS] = {
     AM_PMU_EV_INST_RETIRED,
+#ifdef AM_CORES_K_PROBE
+    AM_PMU_EV_L2D_CACHE_REFILL,     /* R0558 (ADR-0085 A3 S1): counter 1 only; counter 2 and the probe stay */
+#else
     AM_PMU_EV_L1I_CACHE_REFILL,
+#endif
     AM_PMU_EV_L1I_CACHE,
     AM_PMU_EV_BR_MIS_PRED,
     AM_PMU_EV_BR_PRED,

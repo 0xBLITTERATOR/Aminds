@@ -126,6 +126,9 @@ accepted "C (cores-plain; R0546 Gate 5: typed -DAMINDS_FLIP_CORE=OFF, D16.3)" "s
 accepted "H (hash-cores)" "smp=on smp-cores=on -cores-fw=on -cores-k=on -cores-depth=32" "AM_CORES=1 AM_CORES_FRAME_HASH=1 " -- -DAMINDS_SMP_CORES=ON -DAMINDS_BOARD_HASH=ON "${R}"
 accepted "W (forced-wait; R0542 A1: depth 32)" "smp=on smp-cores=on cores-fw=on cores-depth=32 -cores-k=on" "AM_CORES=1 AM_CORES_FORCE_WAIT=1 AM_CORES_FRAME_HASH=1 " -- -DAMINDS_SMP_CORES=ON -DAMINDS_BOARD_HASH=ON -DAMINDS_CORES_FORCE_WAIT=ON "${R}"
 accepted "K (tripwire; R0542 Part B)" "smp=on smp-cores=on -cores-fw=on cores-k=on -board-hash=on -cores-depth=32" "AM_CORES=1 AM_CORES_SWITCH=1 " -- -DAMINDS_SMP_CORES=ON -DAMINDS_CORES_K=ON "${R}"
+# [Amended by ADR-0085 A3 (R0558), RATIFIED by Francesco 2026-11-14 ("R0558: L1 c0, L2 5, A3 a"): the S1 option - its refusal and its accepted recipe]
+refused "(R0558) CORES_K_PROBE without CORES_K_ALLP" "R0558: AMINDS_CORES_K_PROBE=ON needs AMINDS_CORES_K_ALLP=ON" -DAMINDS_SMP_CORES=ON -DAMINDS_CORES_K=ON -DAMINDS_CORES_K_PROBE=ON "${R}"
+accepted "S1 (K all-P with the pace-wait; R0558 ADR-0085 A3)" "smp=on smp-cores=on -cores-fw=on cores-k=on cores-k-allp=on cores-k-probe=on -board-hash=on -cores-depth=32" "AM_CORES=1 AM_CORES_K_ALLP=1 AM_CORES_K_PROBE=1 AM_CORES_SWITCH=1 " -- -DAMINDS_SMP_CORES=ON -DAMINDS_CORES_K=ON -DAMINDS_CORES_K_ALLP=ON -DAMINDS_CORES_K_PROBE=ON "${R}"
 # [R0546 (ADR-0084 D8.2; SPEC 2.3): the flip-core refusals (14)-(20), part A's placeholder, and the two accepted recipes] [Gate 3 part B (B2): the
 #  placeholder row is replaced by a third accepted recipe, F (the cut on)]
 F="-DAMINDS_FLIP_CORE=ON"
