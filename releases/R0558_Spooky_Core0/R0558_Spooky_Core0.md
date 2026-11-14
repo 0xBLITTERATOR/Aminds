@@ -1,0 +1,46 @@
+# R0558 - Spooky Town in real time: core 0 (the bus process)
+
+**Status: Gate 0 (research), 2026-11-14. Nothing ratified. No `src/` or `reference/` change.**
+
+**Milestone.** *SIMD Paths* (`SIMD_PATHS_MILESTONE_STATE.md`), ledger row R0558. It runs beside R0557 (the credits and the skull columns; branch `r0557-gate3`), which it does not touch.
+
+**Model.** Gate 0 ran on Sonnet 5.5, the Gate Model Policy default. The escalation verdict is in `docs/research/r0558_core0/gate0_findings.md`, section 10.
+
+## What opens it
+
+His words on R0555's freeze, 2026-11-14, verbatim: *"R0555: Q1 a, Q2 a; R0557 SOTA a"*.
+- **Q1 a:** freeze R0555 as an improvement, keep R-SPEED-SPOOKY open, open R0558 for core 0.
+- **Q2 a:** correct the K instrument's rule (a) in R0558 (R0555-KSW).
+
+His standing goal, verbatim, 2026-11-09: *"ok l'obiettivo è spooky a ratio=100 su ogni frame"*. Rule L (agreed 2026-11-10, "R0555: L sì"): on the shipped image of *Spooky Town*, in every 5 s window `aw: late=0`, `ratio=100`, `throttled=0`, and his ear hears no slow-down and no crackles.
+
+## Scope
+
+1. **Core 0's cost** on *Spooky Town* (R-SPEED-SPOOKY after R0555): core 0 (the bus process) is the limit at t = 30-45 and t = 300-345 on the K all-P image (`T_P` up to 103.5 % of B), and its late fields cluster at t = 120. Gate 0's answer: `docs/research/r0558_core0/gate0_findings.md`.
+2. **Candidates** to make it cheaper, ranked there: the instrument first (S1-S3), then R0545's lazy audio countdown and lazy CIA (R-BUS-LAZY, whose trigger has fired), a pacing lead in the governor, less cross-core traffic if the board confirms the contention, dispatch hoisting and the R0556 +4.5 %.
+3. **R0555-KSW:** the corrected text of ADR-0085 D8.1 and D8.3 (a) and the reader (`docs/research/r0558_core0/evidence/k_allp_rule_proposed.py`), as an Amendment A2 for his ratification.
+
+Out of scope: the Frozen Reference (no fidelity defect found), the presentation, Denise's path, R0557's sprite fetch.
+
+## What Gate 0 found (one paragraph)
+
+On the board core 0's own work is at 95-104 % of B in the stretches where it is readable, and unreadable in 62 of 76 windows (the pacing hides it). It rose 14-17 k cycles a line between R0553 and R0555 in the heavy windows; the host explains about 4 k of that (R0556's corrections, +4.5 %) and the rest follows Denise's load, not the code: a shared-resource effect, inferred, not measured. The host's profile of core 0 is flat. R0545's lazy audio and CIA cut core 0's host cost by 11 % and 8 % (19 % both) on this title with identical state and output digests; the board gain is estimated at 8-14 %. t = 120 is a cluster, not a burst, and a deeper audio ring does not change `late`. `sw`'s ticks are the cost of a no-op bracket, not a wait.
+
+## Questions for Francesco (in Italian, short; recommendation in bold)
+
+- **Q1. Riapriamo R-BUS-LAZY (CIA e audio "a eventi")?** (a) Sì, subito, audio per primo. (b) Prima la seduta S1/S3, poi (a). (c) Resta parcheggiato. **Consiglio (b) poi (a):** il trigger è scattato (`O_P` supera B), ma la seduta dice se il collo di bottiglia è la contesa di memoria con Denise.
+- **Q2. Se (a): audio o CIA per primo?** Audio: -11,2 % sull'host contro -8,4 %; la CIA è il pilota più semplice (R0545). **Consiglio audio per primo** se vuoi il guadagno prima; CIA per primo se vuoi il pilota più sicuro.
+- **Q3. Un anticipo (lead) nel regolatore, circa 5 ms.** (a) Sì: la macchina può correre fino a 5 ms avanti, la regola L resta com'è. (b) No: la regola L resta irraggiungibile se non ogni campo è sotto B. (c) Cambiare "late" in "più di 5 ms in ritardo". **Consiglio (a):** costa 5 ms di latenza e non cambia lo stato pubblicato.
+- **Q4. L'anello audio** (4.096 coppie, 85 ms): (a) lascio com'è; (b) lo allargo solo per l'orecchio. **Consiglio (a):** non cambia `late` e non assorbe i 109 ms di t = 120.
+- **Q5. R0555-KSW.** Ratifichi l'Emendamento A2 (lo strumento conta `sw` solo se la classe cambia; il lettore usa una soglia di 32 tick a chiamata per le vecchie catture)? **Consiglio sì.**
+- **Q6. I +4,5 % di R0556:** includo il profilo di dove sono finiti nella prima release? **Consiglio sì.**
+- **Q7. La seduta S1+S2+S3** (un'immagine K con l'attesa di passo contata, il numero del campo peggiore e gli eventi L2; la stessa con il core flip acceso; la stessa con Denise senza replay): la autorizzi come prima seduta di R0558, prima di ogni codice? **Consiglio sì.**
+
+## Next
+
+His answers, then Gate 1 for the first item he opens (the Amendment A2 text in `gate0_findings.md` section 7 is ready for ratification now). A board sitting is his alone (Bare-Metal Target Validation); none was run or simulated here.
+
+## Documents
+
+- `docs/research/r0558_core0/gate0_findings.md` - findings, candidates, questions.
+- `docs/research/r0558_core0/evidence/` - the tools, tables and readings.

@@ -1,0 +1,9 @@
+# R0558 Gate 0: the R0545 prototypes (evidence/prototype.diff of R0545, applied with offsets to main 548d4dbb) on Spooky Town, host core-0 cost per line (ns), serial, this host. NOT board units.
+# end-state digest and rows+audio digest (-d) of base and both: equal (state b47e47fc6b53fac7, stream 4433a79a55eb2b2f, 18,500 fields, 20,472,562 audio samples)
+stretch                        base          lazyCIA          lazyAUD             both
+all 5-370               8586( +0.0%)      7861( -8.4%)      7626(-11.2%)      6932(-19.3%)
+calm 60-95              8737( +0.0%)      7874( -9.9%)      7610(-12.9%)      6984(-20.1%)
+forest 30-40            9239( +0.0%)      8848( -4.2%)      8294(-10.2%)      7654(-17.2%)
+cathedral 115-125       8734( +0.0%)      7914( -9.4%)      7675(-12.1%)      7028(-19.5%)
+credits 300-345         8326( +0.0%)      7609( -8.6%)      7729( -7.2%)      6733(-19.1%)
+145-165                 9080( +0.0%)      8199( -9.7%)      8088(-10.9%)      7313(-19.5%)
