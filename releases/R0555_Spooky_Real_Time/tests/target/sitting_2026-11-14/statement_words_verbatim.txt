@@ -15,3 +15,6 @@ Rows 3-5 (F sota, capricorn, wb13), answers to "1. immagine e suono come al soli
 "1.si;2.no"
 
 Note: r0555_f_sota.log begins after the image banner (its first line is "running at EL1"), so the capture does not itself name the image; the disk entry is State of the Art and the status lines carry the F image's flip block.
+
+Rows 6-7 (H capricorn, H wb13):
+"ok tutto eseguito"
