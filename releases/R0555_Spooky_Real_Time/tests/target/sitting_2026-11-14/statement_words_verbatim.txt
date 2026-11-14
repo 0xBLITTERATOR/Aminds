@@ -7,3 +7,6 @@ Note: the capture file logs/r0555_f_spooky.log also held an earlier run, of the 
 
 Row 2 (kernel8-r0555-kallp-spooky.img):
 "run 2 completato"
+
+Asked whether the other rows make sense ("ha senso fare tutti le altre sedute?"); offered "congela, continuo" or "aspetta, correggiamo prima il core 0". His reply:
+"ok facciamole"
