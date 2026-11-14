@@ -1,0 +1,11 @@
+# R0558 board images from 3ee7fce8e6cad7542da7c36ada6717f53e4062ae (build_r0558_images.sh): arm dir name "disk" kernel8-bytes kernel8-sha256 elf-bytes elf-sha256
+S build-r0558-s1-spooky r0558-bench-s1 "spooky_town_fixed.adf" 945212 12ee99e47fe5cd58ec3b02cc8ed40fbb26a6d8ed1ee9031bde4424a702678887 1088160 b4a28b0c985574d4bd3b42f448ee0eb2d2a820f7b94357eb81561ea99d216157
+F build-r0558-f-capricorn r0558-bench-f "Capricorn One (Cydonia).adf" 939772 aaa28879d1fb68bdd6173a3f13864879047cefac4aeae581d1e8eec0275f3300 1083168 36e5d4ec27b99bf4dfc01a542690657c6e2268c22c5beb5f81e07ba98442a7e6
+F build-r0558-f-wb13 r0558-bench-f "Wb13_1.adf" 939740 58d8f1e2a427a9375fe89e9a384b26e4d7fe33f811d724a95507494782dc3327 1083136 47159a2b3f39c308e9b1ab89b444f471a8f3fe07e8356fef1d23f127a6a501d5
+H build-r0558-h-capricorn r0558-bench-h "Capricorn One (Cydonia).adf" 950560 b29e4236764a88a0d8bfc7bb2e235c4eda9add67a38c9e2eb8aa1c5f565a6ef4 1094344 e6a33a0f97633cf80df77657238fa36e51be0a2b6b739a6f7a4716502542f8d2
+H build-r0558-h-wb13 r0558-bench-h "Wb13_1.adf" 950528 6d0ab6cbc46c6d24492a8da33c0e543a4ac78449f44f4d5eac861cf568f6fe19 1094312 06ff3928547fc7f73db9d8c9c9532885653f2defa1f4bc7cc6902bc8a73ed4ce
+# identity probe (R0558 tree, R0557 image names, against r0557_images.txt):
+#   [IDENTICAL] F capricorn: R0558's tree under R0557's image name is byte-identical to R0557's build-r0557-f-capricorn (560a4a586568152f...)
+#   [IDENTICAL] H capricorn: R0558's tree under R0557's image name is byte-identical to R0557's build-r0557-h-capricorn (405d50d8359aebbf...)
+#   [IDENTICAL] F wb13: R0558's tree under R0557's image name is byte-identical to R0557's build-r0557-f-wb13 (af703bb4a73c13cf...)
+#   [IDENTICAL] H wb13: R0558's tree under R0557's image name is byte-identical to R0557's build-r0557-h-wb13 (7a9df7a01a7d20b2...)

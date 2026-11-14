@@ -8,3 +8,5 @@ F      10405f51eaf8a48f005f7eeef7a6eff338754dc4af2c577443ea8e9b1a01d7e7  10405f5
 K      9fff1e87cd876ca13fc64f0fc0ee9b3abdc5247812d06586bfb6584d415e9ead  9fff1e87cd876ca13fc64f0fc0ee9b3abdc5247812d06586bfb6584d415e9ead  BYTE-IDENTICAL (the K all-P image with the option off)
 S1     -                                                                  e0276140c9b13a4df8a7075758ec0725945ade4351811206e40c3c3e85fe4d17  new image (the research option on)
 # H and W are identical by construction (the option is refused with them: CD2's row, check_cores_options.sh) and are rebuilt with the board images (build_r0558_images.sh, a3-final table).
+# The board images (build_r0558_images.sh from 3ee7fce8, a clean clone): the S1 image's sha256 is in r0558_images.txt (12ee99e4...); F and H Capricorn One / Workbench 1.3 are byte-identical
+# to R0557's F and H images apart from the image name (and, for H, the embedded commit id): the identity probe rows of r0558_images.txt.

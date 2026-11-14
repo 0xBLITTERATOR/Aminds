@@ -1,0 +1,5 @@
+# R0558 Gate 3: `verify` (cmake --build --target verify) on a clean clone of 3ee7fce8 (TMPDIR outside the clone): exit 0, 33,378 [PASS] lines (2026-11-14/15).
+# Findings of the earlier full runs, all fixed and recorded: (1) the disk filled (scratch of this release; freed); (2) A2's read of bus.den_cores was not declared in row (7c) of
+# check_component_observation.sh and its B12 pin had to move (018cf093); (3) two echoes of the verify chain held an apostrophe and parentheses (sh syntax errors; 2b58c165, 3ee7fce8);
+# (4) one run failed test_bf_e2e's run_r_reset on the cores schedule ("BF: 28 lines equal, 1 not compared"); it passed alone three times and on the next full run: a timing flake of the
+# threaded cores run under load, not reproduced, not related to this release's files.
