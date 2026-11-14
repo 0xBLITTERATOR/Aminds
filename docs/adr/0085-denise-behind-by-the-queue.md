@@ -444,6 +444,10 @@ The bus process; Denise's arithmetic and rows; the record and its mark; the pool
 | R | 2026-11-09 | Francesco | RATIFIED: *"R0555: Q1 a, Q2 a, Q3 a, Q4 a, Q5 a, Q6 a"*. Text unchanged but for the status, his words, D10.4's answer, Amends row 21 and the register row R-PRES-LAG-FALLBACK. |
 | A1 | 2026-11-10 | R0555 Gate 3 (Opus 5.5) | Amendment A1 PROPOSED (his *"R0555: L sì; D1 a; D2 a, apri R0557"*): D4.9's sink-change exception (A1.1); `pulled` stored when the pull completes (A1.2, D4.4 (i'), D4.7); T-PFULL64, M13's killer, M21 (A1.4) |
 | A1-R | 2026-11-10 | Francesco | Amendment A1 RATIFIED: *"R0555 A1: ratifico"*. Text unchanged but for its status. |
+| A2 | 2026-11-14 | R0558 Gate 0 (Sonnet 5.5) | Amendment A2 PROPOSED (R0555-KSW; `docs/research/r0558_core0/gate0_findings.md` section 7): D8.1 counts `drain-switch` only when the class changes; D8.3 (a)'s `W_P` floors the `sw` ticks at 32 a call for captures that bracket every call |
+| A2-R | 2026-11-14 | Francesco | Amendment A2 RATIFIED: *"R0558: Q1 b, Q2 audio, Q3 a, Q4 a, Q5 sì, Q6 sì, Q7 sì"* (Q5 sì: A2 as written in section 7 of the Gate 0 findings). Text unchanged but for its status. |
+| A3 | 2026-11-14 | R0558 (Sonnet 5.5) | Amendment A3 PROPOSED (the S1-S3 research instruments; revisions 1-3 BLOCKED by blind Gate 2 reviews 1-3; S2 withdrawn by the coordinator's decision) |
+| A3-R | 2026-11-14 | Francesco | Amendment A3 RATIFIED **for S1 only**: *"R0558: L1 c0, L2 5, A3 a"* (his A3 (a): only the first instrument). **S3 is withdrawn** (his answer; its reading rule BLOCKED three times; Gate 0's corrigendum points to instructions and IPC). Text unchanged but for its status. |
 
 ## Amendment A1 (RATIFIED by Francesco 2026-11-10: *"R0555 A1: ratifico"*; proposed 2026-11-10)
 
@@ -461,3 +465,48 @@ and evidence: `releases/R0555_Spooky_Real_Time/docs/adr_0085_a1.md` and `docs/ga
   acceptance set and *Spooky Town*).
 - **A1.4, D11:** T-PFULL64 (T-PFULL with the 64-row log) joins; M13 is killed by it; a new mutant M21 (`pulled` stored at the start again)
   is killed by it.
+
+## Amendment A2 (RATIFIED by Francesco 2026-11-14: *"R0558: Q1 b, Q2 audio, Q3 a, Q4 a, Q5 sì, Q6 sì, Q7 sì"*, Q5 sì; proposed 2026-11-14)
+
+Carries out his Q2 a of R0555's freeze, *"R0555: Q1 a, Q2 a; R0557 SOTA a"* (2026-11-14): R0555-KSW, the K instrument's rule (a) is
+unsatisfiable by construction. R0558 Gate 0 found the cause and the text (`docs/research/r0558_core0/gate0_findings.md` section 7;
+evidence `docs/research/r0558_core0/evidence/ck_table.py`, `ck_table_kallp.txt`).
+
+**The finding.** D8.1 added `drain-switch`'s ticks to `W`. The stage brackets every call of `am_machine_cores_set_class` with two `CNTPCT`
+reads (`guest.c`, `board_cores.c` `board_cores_k_switch_begin/end`). On the all-P image (D8.2) the class never changes: after the first
+call `am_machine_cores_set_class(m, 1)` takes neither branch (`am_machine.c`), so the bracket measures the two timer reads and a call
+that does nothing: 8.8-16.7 ticks a call (244-464 cycles), 76 windows of the R0555 capture, at most 1.49 cycles a line, so `W_P` reads 1
+in every window and D8.3 (a)'s `W_P = 0` cannot hold. It is not a wait. A real `P -> S` drain waits for Denise's lag, at least one line's
+replay: about 3,200 ticks.
+
+- **A2.1, D8.1 amended.** `drain-switch`'s cycles join `W` **when the call changes the class**. A call that changes nothing (`P -> P`,
+  `S -> S`) is not a wait and adds nothing to `W` or to `sw`. The stage brackets a call only if the requested class differs from the class
+  of the interval that is ending (`m->bus.den_cores` against `board_cores_k_class(f)`, both read by the stage as machine words, as it reads
+  the other words it prints). The time of an unbracketed call stays inside the interval's `T` and `ticks`, as any other work of the stage.
+- **A2.2, D8.3 (a) amended.** On the all-P K image, every valid window reads `T_P <= B`, `W_P = 0` and `D_1 <= B`, with `throttled` = 0,
+  where `W_P` counts the waits `fq`, `ww`, `mw` and the `sw` ticks **in excess of `SW_FLOOR` = 32 ticks a call** (`max(0, sw_t - 32 sw_n)`).
+  The floor is for captures made by an image that brackets every call (R0555's); on an image built under A2.1 `sw` is the true drain and the
+  floor changes nothing in a window with no drain (`sw_n` = 0). `SW_FLOOR` is twice the largest per-call cost of a call that changes
+  nothing read on the R0555 all-P capture (16.7 ticks), an instrument floor and not a tolerance on waits: one line of drain is about 3,200
+  ticks. `T_P <= B` under all-P reads the pacing (G2-1 C6) and states that core 0 keeps the pace (unchanged).
+- **A2.3, the reader.** R0555's `k_allp_rule.py` is the instrument of record of a frozen release and **stays unedited**; its reading of
+  the R0555 capture (`k_allp_rule_reading.txt`) stands as recorded. The reader under A2 is
+  `releases/R0558_Spooky_Core0/tests/target/k_allp_rule_ksw.py` (R0555's with `sw_wait`), selftest in the verify chain.
+- **A2.4, D11.** Tests: `releases/R0558_Spooky_Core0/tests/host/test_ksw.c` (K1-K5 on synthetic reads) with four mutants
+  (`mutate_ksw.sh`), and the reader's selftest. `test_k_instrument.c` (R0542) is amended where it lives: its `interval()` calls the
+  bracket with the class pair (a class change, as before), so T2's `sw=8/24` is unchanged.
+- **Unchanged.** Every image without `AM_CORES_SWITCH` (the shipped image and every non-K image) is byte-identical: the bracket and
+  both functions exist only under the K image's definitions (`AM_CORES_SWITCH`, `AMINDS_CORES_K`), refused with the shipped options. The K
+  image's bytes change (the two functions' bodies and the stage's bracket), and K images are research images.
+- **Amends:** ADR-0085 D8.1, D8.3 (a); annotates ADR-0081 D10 (the K reading's `W`); register row R0555-KSW closes at R0558's freeze.
+
+## Amendment A3 (RATIFIED by Francesco 2026-11-14, FOR S1 ONLY: *"R0558: L1 c0, L2 5, A3 a"*; proposed 2026-11-14)
+
+Carries out his Q7 sì of *"R0558: Q1 b, Q2 audio, Q3 a, Q4 a, Q5 sì, Q6 sì, Q7 sì"* as narrowed by his later answer. Full text, review history and tests: `releases/R0558_Spooky_Core0/docs/adr_0085_a3.md` (revision 4) and `docs/gate2_a3_{review,response}_*.md`.
+
+- **A3.1 (S1), D8 extended, ADR-0057 D2.3 annotated, D2.4 stated unchanged:** the research option `AMINDS_CORES_K_PROBE` (needs `AMINDS_CORES_K_ALLP`; macro `AM_CORES_K_PROBE`; banner ` cores-k-probe=on`) adds to the K all-P image (a) **`pw=N/T/I`**, the governor's throttle loop bracketed by `CNTPCT` (the pace-wait; `O_P = T_P - W_P - PW_P`, a lower bound), (b) **`tmaxf=F`**, the 1-based ordinal of the field closed at the read that ended the window's largest-`T` interval, and **`nb=N@E`**, the intervals over `E` = `BCK_NB_EDGE` = 96,450 (D8.3's B; a standing rule keeps it equal to the reader's), (c) **core 0's counter 1 = `L2D_CACHE_REFILL` (0x17)** instead of `L1I_CACHE_REFILL`, the `[PMU]` labels `l2d_refill=` / `l2d_refill_per_1k_x100` under S1 only; **counter 2 and the probe are unchanged**; a reading near zero a line is a declared null result.
+- **A3.2, S2 (the K image with the flip core on): withdrawn** (its premise, that the flip core takes presentation off core 0, is false: ADR-0084 Q1 a, D4.3; ADR-0083 D3). Refusal (16) is not amended.
+- **A3.3, S3 (Denise's replay drained): withdrawn** by his A3 (a).
+- **Every HAL edit sits under an `AM_CORES*` conditional;** the CMake edit is a declared layer (`R0558_DECLARED`, the very first layer of the frozen view and of CD1). Default images are byte-identical (`tests/target/a3_identity.txt`).
+- **Amends:** ADR-0085 D8; ADR-0081 D10.6-D10.7 (the `[CK]` P and S lines' optional tokens); ADR-0057 D2.3 (counter 1 under the option); ADR-0082 D1 / CD7 (the option classified).
+

@@ -199,6 +199,10 @@ typedef struct bck_acc {                     /* one class's counted intervals in
     uint64_t fq_n, fq_t, ww_n, ww_t, mw_n, mw_t;
     uint64_t sw_n, sw_t;                     /* R0555 (ADR-0085 D8.1): the class switch's calls and ticks */
     uint64_t lag_sum, lag_max, wk, ee, tmax;
+#ifdef AM_CORES_K_PROBE
+    uint64_t pw_n, pw_t, pw_i;               /* R0558 (ADR-0085 A3 S1 (a)): the pace-wait's calls, ticks and iterations */
+    uint64_t tmaxf, nb;                      /* R0558 (A3 S1 (b)): the field of the largest-T interval; the intervals over BCK_NB_EDGE */
+#endif
     uint32_t hist[BCK_BINS + 1u];
 } bck_acc_t;
 
@@ -213,6 +217,11 @@ static struct {
     uint64_t ev[BCK_EV];
     uint64_t fqw, fqt, ww, wwt, mw, mwt;
     uint64_t sw_t0, sw_n, sw_t;              /* R0555 (ADR-0085 D8.1): the switch in progress, and the calls and ticks since the last read */
+    int      sw_armed;                       /* R0558 (ADR-0085 A2.1): the bracket in progress is a class change */
+#ifdef AM_CORES_K_PROBE
+    uint64_t pw_t0, pw_n, pw_t, pw_i;        /* R0558 (A3 S1 (a)): the pace bracket in progress, and its calls, ticks and iterations since the last read */
+    int      pw_armed;
+#endif
     bck_acc_t acc[2];
     uint32_t pool[BCK_BINS + 1u];            /* the pooled P histogram of the windows labelled 185, 190, 195, 200 (ADR-0081 D7.3) */
     uint64_t pool_n;
@@ -299,16 +308,43 @@ void board_cores_k_class_fatal(uint64_t watch_fields)
     uart0_puts("\n");
 }
 
-void board_cores_k_switch_begin(void)
+void board_cores_k_switch_begin(int cur_p, int want_p)
 {
-    g_bck.sw_t0 = bc_cntpct(NULL);
+    /* R0558 (ADR-0085 A2.1): a call that changes nothing is not a wait - nothing is armed */
+    g_bck.sw_armed = ((cur_p != 0) != (want_p != 0));
+    if (g_bck.sw_armed) {
+        g_bck.sw_t0 = bc_cntpct(NULL);
+    }
 }
 
 void board_cores_k_switch_end(void)
 {
+    if (!g_bck.sw_armed) {
+        return;
+    }
+    g_bck.sw_armed = 0;
     g_bck.sw_n++;
     g_bck.sw_t += bc_cntpct(NULL) - g_bck.sw_t0;
 }
+
+#ifdef AM_CORES_K_PROBE
+void board_cores_k_pace_begin(void)
+{
+    g_bck.pw_t0 = bc_cntpct(NULL);
+    g_bck.pw_armed = 1;
+}
+
+void board_cores_k_pace_end(uint32_t iterations)
+{
+    if (!g_bck.pw_armed) {
+        return;                                               /* an end that no begin armed adds nothing */
+    }
+    g_bck.pw_armed = 0;
+    g_bck.pw_n++;
+    g_bck.pw_t += bc_cntpct(NULL) - g_bck.pw_t0;
+    g_bck.pw_i += iterations;
+}
+#endif
 
 void board_cores_k_taint(void)
 {
@@ -364,7 +400,18 @@ void board_cores_k_field_end(const board_cores_obs_t *o, uint64_t watch_fields, 
         a->hist[bin < BCK_BINS ? bin : BCK_BINS]++;
         if (T > a->tmax) {
             a->tmax = T;
+#ifdef AM_CORES_K_PROBE
+            a->tmaxf = watch_fields;                          /* R0558 (A3 S1 (b)): the first of a tie keeps its field (strict >) */
+#endif
         }
+#ifdef AM_CORES_K_PROBE
+        if (T > BCK_NB_EDGE) {
+            a->nb++;
+        }
+        a->pw_n += g_bck.pw_n;                                /* the pace bracket ran before this read, inside the interval */
+        a->pw_t += g_bck.pw_t;
+        a->pw_i += g_bck.pw_i;
+#endif
     }
     g_bck.have = 1;
     g_bck.cy = cy;
@@ -380,6 +427,9 @@ void board_cores_k_field_end(const board_cores_obs_t *o, uint64_t watch_fields, 
     g_bck.ww = o->ww;   g_bck.wwt = o->wwt;
     g_bck.mw = o->mw;   g_bck.mwt = o->mwt;
     g_bck.sw_n = 0u;    g_bck.sw_t = 0u;
+#ifdef AM_CORES_K_PROBE
+    g_bck.pw_n = 0u;    g_bck.pw_t = 0u;    g_bck.pw_i = 0u;
+#endif
     g_bck.cur_s = board_cores_k_class(watch_fields) ? BCK_P : BCK_S;   /* the class the switch chose for the interval that begins */
 }
 
@@ -421,6 +471,14 @@ static void bck_class_line(uint64_t t, const char *tag, const bck_acc_t *a)
     bk_dec(bck_rank_edge(a->hist, a->n, (95u * a->n + 99u) / 100u));   /* rank ceil(0.95 n) */
     bk_puts(" tmax=");
     bk_dec(a->tmax);
+#ifdef AM_CORES_K_PROBE
+    bk_puts(" tmaxf=");                                       /* R0558 (A3 S1 (b)) */
+    bk_dec(a->tmaxf);
+    bk_puts(" nb=");
+    bk_dec(a->nb);
+    bk_puts("@");
+    bk_dec(BCK_NB_EDGE);
+#endif
     bk_puts(" ev=");
     for (i = 0u; i < BCK_EV; i++) {
         if (i != 0u) {
@@ -444,6 +502,14 @@ static void bck_class_line(uint64_t t, const char *tag, const bck_acc_t *a)
     bk_dec(a->sw_n);
     bk_puts("/");
     bk_dec(a->sw_t);
+#ifdef AM_CORES_K_PROBE
+    bk_puts(" pw=");                                          /* R0558 (A3 S1 (a)) */
+    bk_dec(a->pw_n);
+    bk_puts("/");
+    bk_dec(a->pw_t);
+    bk_puts("/");
+    bk_dec(a->pw_i);
+#endif
     bk_puts(" lag=");
     bk_dec(a->lag_sum);
     bk_puts("/");
@@ -638,6 +704,9 @@ void board_cores_k_status(const board_cores_obs_t *o, uint64_t t)
         a->fq_n = a->fq_t = a->ww_n = a->ww_t = a->mw_n = a->mw_t = 0u;
         a->sw_n = a->sw_t = 0u;
         a->lag_sum = a->lag_max = a->wk = a->ee = a->tmax = 0u;
+#ifdef AM_CORES_K_PROBE
+        a->pw_n = a->pw_t = a->pw_i = a->tmaxf = a->nb = 0u;
+#endif
         for (i = 0u; i <= BCK_BINS; i++) {
             a->hist[i] = 0u;
         }

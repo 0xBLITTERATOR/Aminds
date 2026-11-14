@@ -40,6 +40,12 @@
 #define AM_PMU_EV_BR_MIS_PRED       0x10u   /* counter 3 */
 #define AM_PMU_EV_BR_PRED           0x12u   /* counter 4: its denominator */
 #define AM_PMU_EV_L1D_CACHE_REFILL  0x03u   /* counter 5 */
+#ifdef AM_CORES_K_PROBE
+/* [R0558, ADR-0085 Amendment A3 (S1), RATIFIED by Francesco 2026-11-14, "R0558: L1 c0, L2 5, A3 a"]: in the S1 research image ONLY, counter 1 counts
+ * L2D_CACHE_REFILL (0x17: Arm Cortex-A72 TRM r0p3 Table 11-24; Arm ARM DDI 0487 M.d D14.1) instead of L1I_CACHE_REFILL. Counter 2 stays L1I_CACHE and
+ * the probe of am_pmu_rpi4_begin is unchanged (ADR-0057 D2.4: cycles, counters 0, 2 and 4 must advance; counter 1 is not a condition). */
+#define AM_PMU_EV_L2D_CACHE_REFILL  0x17u   /* counter 1 under AM_CORES_K_PROBE */
+#endif
 
 typedef struct am_pmu_rpi4_reading {
     int      valid;          /* 0 = the probe failed: the reading is VOID */

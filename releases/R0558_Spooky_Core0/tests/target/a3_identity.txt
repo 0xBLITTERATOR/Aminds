@@ -1,0 +1,12 @@
+# R0558, ADR-0085 Amendment A3 (S1): the image identity, 2026-11-14. Same configure lines, image name r0558-id, ROM and diskette (spooky_town_fixed.adf) read in place, from tree copies
+# (scratch, not committed). AMINDS_CORES_K_PROBE OFF must leave every default image byte-identical to the A2 build (ksw_identity.txt).
+# F  = the shipped configuration (-DAMINDS_KICKSTART_ROM, -DAMINDS_DISK_IMAGE only).
+# K  = F + -DAMINDS_SMP_CORES=ON -DAMINDS_CORES_K=ON -DAMINDS_CORES_K_ALLP=ON (the A2 K all-P image).
+# S1 = K + -DAMINDS_CORES_K_PROBE=ON.
+image  A2 build (ksw_identity.txt)                                                  A3, PROBE off/on                                                        verdict
+F      10405f51eaf8a48f005f7eeef7a6eff338754dc4af2c577443ea8e9b1a01d7e7  10405f51eaf8a48f005f7eeef7a6eff338754dc4af2c577443ea8e9b1a01d7e7  BYTE-IDENTICAL
+K      9fff1e87cd876ca13fc64f0fc0ee9b3abdc5247812d06586bfb6584d415e9ead  9fff1e87cd876ca13fc64f0fc0ee9b3abdc5247812d06586bfb6584d415e9ead  BYTE-IDENTICAL (the K all-P image with the option off)
+S1     -                                                                  e0276140c9b13a4df8a7075758ec0725945ade4351811206e40c3c3e85fe4d17  new image (the research option on)
+# H and W are identical by construction (the option is refused with them: CD2's row, check_cores_options.sh) and are rebuilt with the board images (build_r0558_images.sh, a3-final table).
+# The board images (build_r0558_images.sh from 3ee7fce8, a clean clone): the S1 image's sha256 is in r0558_images.txt (12ee99e4...); F and H Capricorn One / Workbench 1.3 are byte-identical
+# to R0557's F and H images apart from the image name (and, for H, the embedded commit id): the identity probe rows of r0558_images.txt.

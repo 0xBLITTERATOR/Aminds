@@ -82,7 +82,7 @@ static void interval(uint64_t lines, uint64_t T, uint64_t k)
     g_fields = k;
     /* [R0555 / ADR-0085 D8.1 (RATIFIED by Francesco 2026-11-09, "R0555: Q1 a, ..."): the stage brackets am_machine_cores_set_class with the
      * switch pair before the field-end read; 3 ticks a switch here. Amended where it lives: T2 counts them into sw= and into ticks.] */
-    board_cores_k_switch_begin(); g_cnt += 3u; board_cores_k_switch_end();
+    board_cores_k_switch_begin(1, 0); g_cnt += 3u; board_cores_k_switch_end();   /* [R0558, ADR-0085 A2.1: the bracket arms on a class change; a P -> S call here, as before] */
     board_cores_k_field_end(&g_o, k, g_serial);
 }
 

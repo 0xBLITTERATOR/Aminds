@@ -1008,7 +1008,9 @@ for f in ("boot.S", "mmu.c", "mmu.h", "link.ld", "uart0.c", "uart0.h", "config.t
 # [Amended by ADR-0085 (R0555), RATIFIED by Francesco 2026-11-09 ("R0555: Q1 a, Q2 a, Q3 a, Q4 a, Q5 a, Q6 a"), Amends row 10: rows (17) R14 (a), R16 (a) and R17 read the
 # drain behind Denise (the cores views' am_bus_present twice each, the log's new words and their writers, the exporter's counters line); the pin
 # moves with the file (the history above is kept). Was R0550's 4431bb6ffbaddbb1f2c14cb9ad69e49018fa0230d2597317322285bc4a2d199d.]
-R0541_CCO_PIN = "e4b36b37f50c8a0e7b0f70b71f8a44f5e8d7505c65326045e3c0932b39b58fe4"
+# [Amended by ADR-0085 A2 (R0558), RATIFIED by Francesco 2026-11-14 ("R0558: Q1 b, Q2 audio, Q3 a, Q4 a, Q5 sì, Q6 sì, Q7 sì"), A2.1: row (7c)'s declared list gains the K stage's one new read,
+# bus.den_cores in the class-change bracket (K only); the pin moves with the file (the history above is kept). Was R0555's e4b36b37f50c8a0e7b0f70b71f8a44f5e8d7505c65326045e3c0932b39b58fe4.]
+R0541_CCO_PIN = "a04a07e542062d9ab78f8637f64ad50d9fdb05e9662757789717648103262be2"
 _cco = os.path.join(ROOT, "tests/check_component_observation.sh")
 if not os.path.exists(_cco) or hashlib.sha256(open(_cco, "rb").read()).hexdigest() != R0541_CCO_PIN:
     bad.append("tests/check_component_observation.sh is not R0541's pinned text (sha256 %s...)" % R0541_CCO_PIN[:16])

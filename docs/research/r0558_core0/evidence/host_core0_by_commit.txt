@@ -1,0 +1,10 @@
+# R0558 Gate 0: host core-0 cost per line (ns; a field's wall time minus Denise's replay, R0555 lineprof.patch, serial, this host, Release -O3, no LTO). NOT board units.
+# state digest b47e47fc6b53fac7 for z, x, head (the three end states are equal)
+stretch              z 7cf18bdb (R0553 merge)   x dabf1c90 (R0556 merge)        head 548d4dbb run A        head 548d4dbb run B
+all 5-370                                8227                       8614                       8586                       8573
+calm 60-95                               8374                       8620                       8737                       8740
+forest 30-40                             9001                       9203                       9239                       9372
+cathedral 115-125                        8293                       8620                       8734                       8664
+credits 300-345                          8228                       8776                       8326                       8379
+145-165                                  8230                       8917                       9080                       9182
+265-280                                  7448                       7770                       7604                       7431

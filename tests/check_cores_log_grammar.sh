@@ -75,8 +75,8 @@ FATAL_STALL = r"^FATAL cores-stall wait=(%s) awaited=%s replayed=%s pub=%s bus=%
 FATAL_CLASS = r"^FATAL cores-class refused class=[PS] field=%s$" % N
 START_FAIL = r"^\[R0542 KS\] \[FAIL\] am_machine_cores_start$"
 BF = r"^\[BF\] (%s) ([0-9a-f]{16}) (%s) ([0-9a-f]{16})$" % (N, N)
-CKC = (r"^\[CK\] (%s) (P|S) n=(%s) lines=(%s) cyc=(%s) ticks=(%s) tmed=(%s) tp95=(%s) tmax=(%s) ev=%s/%s/%s/%s/%s/%s fq=%s/%s ww=%s/%s mw=%s/%s "
-       r"(?:sw=%s/%s )?lag=%s/%s wk=%s ee=(%s) ([0-9a-f]{16})$") % ((N,) * 26)
+CKC = (r"^\[CK\] (%s) (P|S) n=(%s) lines=(%s) cyc=(%s) ticks=(%s) tmed=(%s) tp95=(%s) tmax=(%s)(?: tmaxf=[0-9]+ nb=[0-9]+@[0-9]+)? ev=%s/%s/%s/%s/%s/%s fq=%s/%s ww=%s/%s mw=%s/%s "
+       r"(?:sw=%s/%s )?(?:pw=[0-9]+/[0-9]+/[0-9]+ )?lag=%s/%s wk=%s ee=(%s) ([0-9a-f]{16})$") % ((N,) * 26)
 CK1 = (r"^\[CK\] (%s) 1 rp=(%s) bt=(%s) bc=(%s|-) ev=((?:%s/%s/%s/%s/%s/%s)|-/-/-/-/-/-) worst=(%s)/(%s) k1=(ok|void|pending) pm=0x([0-9A-F]{8}) "
        r"snap=(ok|torn|span) ([0-9a-f]{16})$") % ((N,) * 12)
 CH = r"^\[CH\] 200 P n=(%s) bins=(%s)((?: %s:%s)*) ([0-9a-f]{16})$" % ((N,) * 4)
@@ -89,6 +89,7 @@ TOKENS = [" cores: kind=h", " cores: kind=w", " cores: kind=k", " fqw=", " ww=",
           # R0542 Part B (SPEC 5.2, 5.3): the K image's [CK], [CH] and FATAL cores-class literals (board_cores.c, bk_puts and uart0_puts)
           "[CK] ", " P n=", " S n=", " lines=", " cyc=", " ticks=", " tmed=", " tp95=", " tmax=", " ev=", "/", " fq=", " lag=", " wk=", " ee=", " ",
           " sw=",   # [R0555 / ADR-0085 D8.1]
+          " tmaxf=", " nb=", "@", " pw=",   # [R0558 / ADR-0085 A3 S1, RATIFIED 2026-11-14: the S1 image's optional tokens (the K reader checks the banner's cores-k-probe=on)]
           " 1 rp=", " bt=", " bc=", "-", " ev=-/-/-/-/-/-", " worst=", " k1=", "ok", "void", "pending", " pm=0x", " snap=ok", " snap=span",
           " snap=torn", " 1 rp=0 bt=0 bc=- ev=-/-/-/-/-/- worst=0/0 k1=", "[CH] 200 P n=", " bins=", ":",
           "FATAL cores-class refused class=", "P", "S", " field="]
@@ -352,6 +353,13 @@ def selftest():
     missing = sorted(x for x in lits if x not in TOKENS)
     print("  [%s] selftest: the %d string literals board_cores.c prints are all in the token table%s" % ("PASS" if not missing else "FAIL", len(lits), (": missing %s" % missing) if missing else ""))
     bad += 1 if missing else 0
+    # [R0558 / ADR-0085 A3 S1: the S1 image's optional tokens parse, in their places; the same line without them still parses; a token out of place does not]
+    def _ckp(body):
+        x = "[CK] 5 P n=109 lines=34008 cyc=2720640000 ticks=97165714 tmed=95232 tp95=96256 tmax=99000%s ev=1/2/3/4/5/6 fq=0/0 ww=0/0 mw=0/0 sw=1/12%s lag=0/0 wk=1 ee=0" % body
+        return re.match(CKC, x + " %016x" % fnv(x.encode())) is not None
+    ok_p = _ckp((" tmaxf=1234 nb=4@96450", " pw=109/2900/109")) and _ckp(("", "")) and not _ckp((" nb=4@96450 tmaxf=1234", "")) and not _ckp(("", " pw=1/2"))
+    print("  [%s] selftest: the S1 tokens ` tmaxf=F nb=N@E` after tmax and ` pw=N/T/I` after sw parse; absent they parse as before; out of order or short they do not" % ("PASS" if ok_p else "FAIL"))
+    bad += 0 if ok_p else 1
     # synthetic captures
     def bf(n, h, ln):
         t = "[BF] %d %016x %d" % (n, h, ln)

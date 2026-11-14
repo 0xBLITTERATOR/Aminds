@@ -1,0 +1,3 @@
+# R0558: the display line width (units) Spooky Town publishes, host serial run, 6,000 fields; UNITS <value> <lines>. Harness: r0558_prof_units.c (r0558_prof.c with a histogram in on_line). Every line: 908.
+UNITS 908 1871999
+TOTAL fields 6000 host_ms 26114.6 ms_per_field 4.3524 steps 189674309 samples 6639750 state df2b4ddd3017a252 stream 1465

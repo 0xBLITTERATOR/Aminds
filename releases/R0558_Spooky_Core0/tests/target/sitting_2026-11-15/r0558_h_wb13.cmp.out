@@ -1,0 +1,4 @@
+cut tail (power-off), not compared: 18 bytes, first characters '[BI] 7349:12 mouse'
+BF: 7349 lines equal, 0 not compared
+PASS over 7349 fields (script 21191 events, host 7351 fields)
+EXIT 0

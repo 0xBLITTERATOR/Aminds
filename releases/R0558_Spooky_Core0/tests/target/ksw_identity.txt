@@ -1,0 +1,9 @@
+# R0558, ADR-0085 Amendment A2 (R0555-KSW): the image identity, 2026-11-14. Built with tools/rpi4-baremetal.toolchain.cmake, the same configure line, the image name
+# r0558-id, ROM and diskette read in place (spooky_town_fixed.adf), from git-archive copies of the tree before and after the change (scratch, not committed).
+# F  = the shipped configuration (the default options + -DAMINDS_KICKSTART_ROM, -DAMINDS_DISK_IMAGE).
+# K  = -DAMINDS_SMP_CORES=ON -DAMINDS_CORES_K=ON -DAMINDS_CORES_K_ALLP=ON.
+image  before(548d4dbb tree + c0655418 docs)                                          after (A2)                                                            verdict
+F      10405f51eaf8a48f005f7eeef7a6eff338754dc4af2c577443ea8e9b1a01d7e7  10405f51eaf8a48f005f7eeef7a6eff338754dc4af2c577443ea8e9b1a01d7e7  BYTE-IDENTICAL (the shipped image does not change)
+K      7e23363d06e4ff2711c33a7fa2805a258791024c1bf5d5a01baba965c56300d1  9fff1e87cd876ca13fc64f0fc0ee9b3abdc5247812d06586bfb6584d415e9ead  differs, as declared (the bracket exists only under AM_CORES_SWITCH)
+# Host: test_ksw 6 checks, mutate_ksw.sh 5 of 5 killed, test_k_instrument 20 checks unchanged, check_cores_board_structure.sh and its selftest PASS,
+# k_allp_rule_ksw.py --selftest PASS (ctest -R 'r0558|r0542_k_instrument|r0542_cores_board': 7 of 7). The full `verify` was not run in this Gate-1-level step.

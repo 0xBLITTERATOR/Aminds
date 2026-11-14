@@ -3003,6 +3003,8 @@ sub r19 {
         "bus.mw_t in 'o.mwt = m->bus.mw_t'" => [2, "Q3 (a): the merge wait's ticks - the cores: block and the field-end read", "H W K"],
         "cores.P.pub in 'o.pub = m->cores.P.pub'" => [2, "ADR-0081 D7.2, D10.5 (pend, lag) and D17.8: the one HAL read of pub, a plain lvalue copy (Amends row 32, ADR-0080 D4.2) - the cores: block and the field-end read", "H W K"],
         "denise.replayed_serial in 'o.repl = m->denise.replayed_serial'" => [2, "ADR-0081 D7.2, D10.5: pend and lag - the cores: block and the field-end read", "H W K"],
+        # [Amended by ADR-0085 A2 (R0558), RATIFIED by Francesco 2026-11-14 ("R0558: Q1 b, ... Q5 sì"), A2.1: the K stage reads the class that is ending, a plain lvalue, to bracket a class CHANGE only]
+        "bus.den_cores in 'board_cores_k_switch_begin(m->bus.den_cores != 0u, want_p)'" => [1, "ADR-0085 A2.1 (R0555-KSW): the class of the interval that is ending, read by the K stage's switch bracket so that a call that changes nothing is not counted as a wait (the K image's field boundary)", "K"],
         "bus in 'if (am_bus_cores_quiesce(&m->bus) != AM_OK)'" => [1, "ADR-0080 D3.5 (2) and D15.6: the drain behind the status print's colour[0] read, a second call site of D9's quiesce (a section 14.2 point, Amends row 25)", "C H W K"],
     );
     my %row17_declared = (

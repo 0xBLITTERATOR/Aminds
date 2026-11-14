@@ -19,6 +19,9 @@
 #include "am_fb_rpi4.h"    /* R0436 (ADR-0044) - the VideoCore framebuffer sink */
 #include "am_audio_rpi4.h" /* R0438 (ADR-0046) - the PWM audio device + ring    */
 #include "am_pmu_rpi4.h"   /* R0460 (ADR-0057) - the shipped PMU instrument    */
+#ifdef AM_CORES_K_PROBE
+#include "board_cores.h"   /* R0558 (ADR-0085 A3 S1): the pace-wait bracket of the throttle loop */
+#endif
 #ifdef AMINDS_SMP
 #include "smp_rpi4.h"      /* R0535 (ADR-0074) - the secondary release: ON images only */
 #endif
@@ -686,7 +689,11 @@ static AM_R0497_STAGE_HELPER void print_pmu_reading(void)
     put_dec(r.event[0]);
     uart0_puts("(w=");
     put_dec((uint64_t)r.wraps[0]);
+#ifdef AM_CORES_K_PROBE
+    uart0_puts(") l2d_refill=");      /* R0558 (ADR-0085 A3 S1): counter 1 is L2D_CACHE_REFILL in this image */
+#else
     uart0_puts(") l1i_refill=");
+#endif
     put_dec(r.event[1]);
     uart0_puts("(w=");
     put_dec((uint64_t)r.wraps[1]);
@@ -714,7 +721,11 @@ static AM_R0497_STAGE_HELPER void print_pmu_reading(void)
          * hundredths, the mispredict share in hundredths of a percent. */
         uart0_puts("ipc_x100=");
         put_dec(am_pmu_ipc_x100(inst, r.cycles));
+#ifdef AM_CORES_K_PROBE
+        uart0_puts(" l2d_refill_per_1k_x100=");
+#else
         uart0_puts(" l1i_miss_per_1k_x100=");
+#endif
         put_dec(am_pmu_per_1k_x100(r.event[1], inst));
         uart0_puts(" l1d_miss_per_1k_x100=");
         put_dec(am_pmu_per_1k_x100(r.event[5], inst));
@@ -1519,6 +1530,11 @@ static void gov_field_at(unsigned lace, unsigned lof, uint64_t cck)
         am_audio_rpi4_field_lead(&g_audio,
                                  (int32_t)((lead_ticks * 1000000) / (int64_t)g_gov.freq));
     }
+#ifdef AM_CORES_K_PROBE
+    board_cores_k_pace_begin();   /* R0558 (ADR-0085 A3 S1 (a)): the throttle loop below is the pace-wait */
+    {
+    uint32_t pw_iterations = 0u;
+#endif
     for (;;) {
         uint64_t now;
         /* R0447: the throttle wait can last milliseconds (1.2x machine, 20 ms
@@ -1532,10 +1548,17 @@ static void gov_field_at(unsigned lace, unsigned lof, uint64_t cck)
         vs_poll();                              /* R0510-B: the deferred flip, if its vsync is due */
 #endif
         __asm__ volatile("mrs %0, cntpct_el0" : "=r"(now));
+#ifdef AM_CORES_K_PROBE
+        pw_iterations++;
+#endif
         if ((int64_t)(now - deadline) >= 0) {
             break;   /* deadline reached (signed compare tolerates wrap) */
         }
     }
+#ifdef AM_CORES_K_PROBE
+    board_cores_k_pace_end(pw_iterations);
+    }
+#endif
 }
 
 /* the stage images' per-field callback (their three call sites pass it unchanged): the shared body, with the
