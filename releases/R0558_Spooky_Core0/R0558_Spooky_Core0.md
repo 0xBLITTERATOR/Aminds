@@ -64,3 +64,18 @@ Read against the questions as asked (above):
 - **A2 (R0555-KSW) RATIFIED by Q5 and implemented:** ADR-0085 Amendment A2 section and log rows; the K bracket counts a class change only (`guest.c`, `board_cores.c/.h`); `tests/host/test_ksw.c` (6 checks), `mutate_ksw.sh` (5 of 5 killed), the reader `tests/target/k_allp_rule_ksw.py` (selftest PASS; R0555's reader unedited); the shipped image (F) byte-identical, K differs as declared (`tests/target/ksw_identity.txt`).
 - **A3 (S1-S3) PROPOSED, not coded:** `docs/adr_0085_a3.md`. **The governor lead (his Q3 a), Gate 1 draft for the coordinator's Gate 2:** `docs/adr_lead_draft.md` (it states that R0557's credits are not covered by a 5 ms lead). **Questions for him in Italian:** `docs/domande_ratifica.md`.
 - **His Q6 sì:** `docs/research/r0558_core0/evidence/r0556_where_the_4_5_percent_went.md`: the +3.5-4 % is the lores BPU = 7 remap in `bpl_tick`, a whole-function codegen effect, not the Blitter or Denise.
+
+
+## His answers to the re-asked questions, verbatim, 2026-11-14
+
+These replace Q3 and narrow Q7. The questions were put in Italian:
+- **L1:** (c0) a reading rule only: in every window the latest field is within T ms (`lead_min_us >= -T`), with no code and valid on old captures too; (b) strict, T = 0; (a) the governor lead.
+- **L2:** the value of T, fixed now, before the sitting.
+- **A3:** (a) only the first instrument, S1: 5 boots, 1 measurement plus R0557-BOARD's 4 rows; or (b) also S3.
+
+His reply: *"R0558: L1 c0, L2 5, A3 a"*.
+
+So:
+- **Rule L (R-SPEED-SPOOKY) is restated.** On the shipped image of *Spooky Town*, from power-on to the demo's end, every 5 s window must read `lead_min_us >= -5000` (no field ends more than 5 ms after its deadline), `ratio=100` and `throttled=0`, and his ear must hear no slow-down and no crackles. The strict `late` is still printed and recorded.
+- **No governor change and no firmware for the reading.** ADR-0052 A3 (the lead) and option (c') are not pursued.
+- **A3 is narrowed to S1.** S2 was withdrawn earlier and S3 is now withdrawn. S1's text, as reviewed in revisions 1-3, is what he approved.
