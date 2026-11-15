@@ -1,0 +1,52 @@
+# R0562 - Domande: che cosa fa il core 0 oltre al ciclo dei colour clock
+
+Testi: `docs/research/r0562_core0_hal/gate0_findings.md` (la ricerca), `docs/adr_0066_a2_digest_draft.md` e `docs/adr_0084_a_clean_core2_draft.md` (bozze, NON ratificate). Nessuna riga di codice finché non rispondi. Il Gate 0 è solo lettura del codice, conti e numeri già in archivio; **nessun test sulla scheda è stato fatto o simulato.**
+
+**In breve.** Il core 0 spende, fuori dal ciclo dei colour clock, circa **15-23 mila cicli a riga** (15-24 % di B) [stima]; il buco di *Spooky Town* è **3,6 mila** a t = 40. Le cose misurate sulla scheda (R0537) sono già 5,0-5,3 mila: il disegno 4,1-4,6 mila, l'audio e la tastiera 0,5, Paula 0,4. Due voci non sono in nessuna cattura e sono le più grosse:
+- **la pulizia della cache dell'immagine** (`dc cvac` su 1,3 MB a ogni campo, sul core 0): **6,0-8,3 mila** a riga, *calcolati* da un minimo di R0456 su un altro stadio, mai misurati;
+- **i digest dei record**: la scheda li calcola a ogni riga e **nessuno li legge** se non è attaccata una "linea" di hash (solo l'immagine di hash e l'esportatore); **1,4-3,9 mila** a riga, *stimati* (ipotesi: 4-6 cicli per byte).
+
+Il Gate 2 alla cieca su Opus serve per B e C (sotto), non per A.
+
+---
+
+## Q1. Quali proposte porto al Gate 1?
+
+- **A - digest solo con la linea attaccata.** Si cambia `am_bus.c` (tre righe): la macchina calcola e produce **esattamente** le stesse cose; si smette solo di calcolare un valore che nessuno legge. Nessun core si muove. Risparmio 1,4-3,9 mila a riga (stima). Gate 2 su Sonnet.
+- **B - la pulizia sul core 2, accanto al flip.** Solo HAL. **Cambia una tua decisione:** ADR-0084 D4.7 dice "la pulizia resta sul core 0, prima della pubblicazione... il core 2 non pulisce" (e la regola F6 del worker). Risparmio 6,0-8,3 mila a riga (calcolato, minimo). Nuovo contratto di ordinamento tra core: **Gate 2 alla cieca su Opus**, Gate 3 su Opus.
+- **C - disegno, taglio e pulizia sul core 3** (lavoratore di presentazione). Risparmio 10-13 mila. **Riapre il tuo R0546 Q1 (a)** e il testo di E-PRES-FULL (ADR-0084 D14.2): è una nuova architettura. Opus per Gate 2 e Gate 3.
+
+**Opzioni.**
+- **(a) A + B.** Sono indipendenti, piccole, non si sovrappongono a R0559-R0561 nei file sorgente; A non muove core, B usa il core 2 già occupato dal flip.
+- (b) Solo A.
+- (c) A + B + C.
+- (d) Niente: solo la strumentazione (Q2).
+
+**Consiglio: (a).** Insieme valgono 7-12 mila a riga contro un buco di 3,6 mila, senza toccare il bus loop degli altri tre. C la tengo come riga di registro (R-PRES-CORE3): si apre solo se A, B e R0559-R0561 messi insieme non passano la regola L. B dipende da un numero calcolato: se preferisci vederlo misurato prima, Q2.
+
+## Q2. Si misura prima? Una immagine di ricerca, un avvio (tuo)
+
+Un'opzione di ricerca, spenta di default, sull'immagine con il core flip: legge il contatore `CNTPCT` attorno alla pulizia, al disegno, al drain dell'audio/tastiera, ai digest e al passo dello scarico (`am_bus_present`), e li stampa in ogni finestra da 5 s. Un avvio da circa 6,5 minuti su *Spooky Town*; può viaggiare nella visita unica con le immagini impilate di R0559-R0561. Trasforma i numeri "calcolati" e "stimati" in misurati e dimensiona la voce più grande rimasta (il "glue" per passo, 1,7-4,3 mila, stima), che né io né R0559-R0561 abbiamo toccato.
+
+**Opzioni.**
+- **(a) Sì**, nella visita unica.
+- (b) No: si procede con Q1 e si legge l'effetto con la regola L.
+
+**Consiglio: (a).** Costa un avvio che già farai, non cambia l'immagine di serie, e dice se B vale il suo Opus *prima* di scriverlo; se risulta sotto 2 mila a riga, lo ritiro.
+
+## Q3. A cambia che cosa la macchina di serie calcola (non che cosa fa)
+
+I digest sono il "documento d'identità" del record per l'hash di riga (ADR-0066 D6, ADR-0067 D4). A li calcola solo con la linea attaccata (cioè sempre nell'Oracolo e nell'immagine di hash, mai nell'immagine di serie). Le condizioni che propongo, tutte obbligatorie, nello spirito della tua Q6 del 2026-11-07: l'Oracolo a epsilon = 0; l'hash dell'intera macchina a ogni riga con la linea attaccata; **un confronto con la linea staccata contro quella attaccata sui quattro titoli** (stato finale, righe, audio uguali). Per la scheda: *"quando sul PC le immagini sono identiche saltiamo il test sulla board"* (tua regola, 2026-11-15); l'immagine di serie cambia nel codice del core 0, quindi te lo chiedo invece di applicarla io.
+
+**Opzioni.**
+- **(a) Sì, con quelle condizioni; nessuna riga della scheda oltre alla visita unica.**
+- (b) Sì, ma una riga di scheda con l'Oracolo su *Workbench 1.3* come in R0558.
+- (c) No.
+
+**Consiglio: (a).** L'hash che vede la scheda (immagine H) calcola ancora i digest, e il confronto sul PC è esaustivo sul percorso nuovo (nessuna linea): la differenza è solo un valore che nessuno legge.
+
+---
+
+**Cose che NON ti chiedo, perché non sono decisioni:** Paula sul core 3 (0,4 mila, non vale un core; ADR-0080 D8); la cadenza del drain audio/tastiera (R-SPOOKY-CATH-AUDIO è aperto: non si tocca l'audio alla cieca); il "glue" per passo (si dimensiona con Q2, e dopo che R0559 e R0561 hanno fuso, perché tutti toccano `am_machine.c`).
+
+**Quello che non so.** Il costo vero della pulizia sulla scheda; i cicli per byte del digest; i byte per riga e i passi per riga di *Spooky Town*; se R0559-R0561 da soli bastano già a coprire i 3,6 mila (allora A e B sono margine e robustezza, non l'unica strada).
