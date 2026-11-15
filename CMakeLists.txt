@@ -4059,6 +4059,12 @@ add_test(NAME r0559_audio_diff COMMAND bash ${R0559_TESTS}/run_audio_diff.sh $<T
 add_test(NAME r0559_audio_copper COMMAND test_audio_lazy_copper ${R0559_TESTS}/r0559_copper_barriers.golden)
 add_test(NAME r0559_audio_equal COMMAND test_audio_lazy_equal)
 add_test(NAME r0559_audio_lazy_structure COMMAND bash ${CMAKE_SOURCE_DIR}/tests/check_audio_lazy_structure.sh WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})
+# R0559's rework F1 (2026-11-15, his "Q1 a": the fix inside R0559): aud_attach's guard re-spelled so that the board compiler's -fsplit-loops no
+# longer splits aud_tick's channel loop (research-t10b d610df52). The fix rests on a compiler heuristic, so this check reads GCC's own loop-split
+# record from the LTO link of R0559's F and S1 images (byte-identical to the plain build) and fails on any split inside an audio function; its
+# selftest kills the mutant with the old guard back. It needs the board compiler and reads the Kickstart ROM in place, as cores_default_check does.
+add_test(NAME r0559_audio_loop_split COMMAND bash ${R0559_TESTS}/../target/check_audio_loop_split.sh)
+add_test(NAME r0559_audio_loop_split_selftest COMMAND bash ${R0559_TESTS}/../target/check_audio_loop_split.sh --selftest)
 # R0562 proposal A (ADR-0066 Amendment A2 [the draft's letter], RATIFIED by Francesco 2026-11-15, "R0562 A: ratifico"; releases/R0562_Core0_HAL/docs/adr_0066_a2_digest_draft.md revision 3): the record
 # digests are computed only while a line is attached. test_digest_skip: T-SKIP (what the pool records hold, no line / line / attach / detach / reset), T-CHAIN (the line-attached run's barrier-hash
 # chain against the golden recorded by the UNCHANGED machine) and T-DIFF (a title with no line against the same title with a line attached; the Kickstart ROM and the diskettes read in place);
@@ -4860,6 +4866,9 @@ add_custom_target(verify
     COMMAND $<TARGET_FILE:test_audio_lazy_equal>
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0559 the audio lazy-countdown structural check - the closed set of observation points at four levels, ADR-0041 A1 D6..."
     COMMAND bash ${CMAKE_SOURCE_DIR}/tests/check_audio_lazy_structure.sh
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0559 the loop-split record of the board compiler - no split inside the audio engine, LS0-LS4, the rework F1 of 2026-11-15, and its selftest with the old guard back..."
+    COMMAND bash ${R0559_TESTS}/../target/check_audio_loop_split.sh
+    COMMAND bash ${R0559_TESTS}/../target/check_audio_loop_split.sh --selftest
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0562 A the record digests computed only while a line is attached - ADR-0066 A2 - T-SKIP, T-CHAIN, T-DIFF on the three titles, the cores no-line run, the structure rules..."
     COMMAND $<TARGET_FILE:test_digest_skip> skip
     COMMAND $<TARGET_FILE:test_digest_skip> chain --golden ${R0562_TESTS}/r0562_barrier_chain.golden

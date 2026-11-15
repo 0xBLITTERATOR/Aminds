@@ -259,3 +259,136 @@ They are byte-identical to the images built from P1's code commit `a7079bb0`, th
 
 `b7959983` (1) the tests first; `a7079bb0` (2) P1 and its pins; `2ad515b8` (3) the evidence and sections 14.1-14.5 (the verified commit, and the images' commit); then (4) this section, the verify record and the image table. Pushed to `origin r0559-gate0`. **Not done:** P2; the further reduction of section 14.3; any edit of ratified text; any tag, merge or freeze; anything in `/home/francesco/aminds-target-images/`; any board run. **Not established:** the cycle effect on the board (the static count is not a cycle count); whether layout changes elsewhere in `enter_one_cck` touch the per-clock path of the other engines; whether t = 120's lateness has the same cause (the research did not look at it either).
 
+
+## 15. Rework after the F1 research boot (F1)
+
+**Model in force: Claude Opus 5.5** (`claude-opus-5-5`), run as the `gate-new-mechanism-implementation` subagent on the coordinator's brief; no fallback observed. **Why:** P1 (section 14) removed R0559's added instructions from *Spooky Town*'s period-1 fields, but the board's t = 10 window stayed late. The second research round, on branch `research-t10b` (`d610df52`; `docs/research/t10_spooky_b/findings.md`, `codegen.txt`), found the cause in the code layout, not in the instructions. With R0559's code, GCC's loop splitting (`-fsplit-loops`, on at `-O3`) splits `aud_tick`'s channel loop at `channel == 3`. The split point is `aud_attach`'s `if (channel >= 3u)`, inlined through `aud_arc -> aud_pbufld1/2`. The result is two copies of the arc path (`aud_arc` 145 -> 288 instructions in `enter_one_cck.part.0`), and at period 1 both copies run every colour clock. **The research boot** of the stack with F1 (`kernel8-t10b-f1-spooky.img`, `872e33ac`; `docs/research/t10_spooky_b/sitting_2026-11-15/reading.md`, as committed at `d610df52`) read:
+
+| image | t = 10 `lead_min_us` | late | `fill_min` |
+|---|---:|---:|---:|
+| R0557 F | -1,350 | 22 | 1,836 |
+| R0559 + P1 + R0562 A F | -33,025 | 76 | 572 |
+| **+ F1** (research image) | **-1,810** | 46 | 1,787 |
+
+On that boot rule L held over all 75 windows (0 fail). The worst windows were t = 315 (-2,546 us), t = 165 (-2,534), t = 340 (-2,533), t = 120 (-2,204, 56 late) and t = 10 (-1,810). By the reading declared before the sitting, the hypothesis was confirmed: the split was the cost. **His decision** *"Q1 a"* (*"la correzione va dentro R0559"*) puts the fix inside R0559, as it put P1 there. That research image was the **stack** (`c89a304c`, R0559 + P1 + R0562 A) with F1. R0559's own F1 image (section 15.6) **has not been sat**.
+
+### 15.1 Against the ratified text: nothing changes
+
+- `aud_attach`'s guard is **not R0559's code**: it is not in R0559's diff against `66f718b9` (`git diff 66f718b9 -- src/machine/am_chipset.c` does not touch it); `git blame` puts it at `7ff57e8b` (R0413, the audio DMA, 2026-08-28; ADR-0029).
+- No ratified text names its spelling. ADR-0041's own bullet (*"channel x's `aud_attach` delivers to channel x + 1 (never to itself; channel 3 delivers to nothing)"*) and ADR-0029's *"Channel 3 attaches to nothing"* state the **behaviour**. A1's draft (`adr_0041_a1_draft.md`) names `aud_attach` only as a writer reaching the AUDx case (O2). F1 keeps every one of these sentences true.
+- **No text of ADR-0041, ADR-0029, A1's draft, the Release Document or `reference/` is edited.**
+
+### 15.2 Tests first (commit `3eb725d7`, on `59f0aaa3`'s code)
+
+**The build check's design, and why it was chosen** (`tests/target/check_audio_loop_split.sh`). The brief offered two instruments: GCC's loop-split record (`-fdump-tree-lsplit-details`), or a DWARF count of `aud_arc`'s instructions in the board image. **I chose the compiler's own record, read at the LTO link of the images themselves**, for three reasons:
+
+1. **It reads the cause, not a symptom.** The record states *"loop split"* at the split point's source line. An instruction count needs a threshold (145 against 288: where is the line?), and a threshold is an unexplained constant (No Magic). The DWARF route also needs a `-g` build assumed equal to the image, and a heuristic regex mapping source lines to functions.
+2. **It reads the shipped compilation, not a proxy.** With `-flto` the loop passes run at the link, in the ltrans units. A compile of `am_chipset.c` alone (the brief's first wording) is a different compilation: it happened to agree with the image in every variant the research tried, but it could miss a split that only cross-unit inlining creates. GCC writes the record of the ltrans units when the flag is on the **link** (`CMAKE_EXE_LINKER_FLAGS`). The coordinator relayed an independent read-only study that came to the same conclusion and the same allowance: `research-r0561-codegen`, `96b832d4`, `docs/research/r0561_codegen/findings.md`. Its result: on `main` `c0f6f000` the only am_chipset.c split is blt_line_pixel's, R0559 adds the audio one at 5299, and F1 removes it. I did not read that branch myself; I cite it as reported.
+3. **It is cheap enough for `verify`.** On this host the four board builds take about 30 s, and it needs only what `check_cores_default.sh` already needs there (the board compiler, the ROM read in place).
+
+The DWARF count is kept as a **one-time confirmation** of the image (section 15.5), not as the gate.
+
+The check's clauses:
+
+| clause | what it holds |
+|---|---|
+| **LS0** the guard's domain (F1's equivalence, structurally) | **The callers, shown on every run:** `aud_attach` is called twice, from `aud_pbufld1` (`chipset, channel, 0`) and `aud_pbufld2` (`chipset, channel, 1`). `aud_pbufld1` is called from `aud_dat_write_event` once and from `aud_arc` twice; `aud_pbufld2` from `aud_arc` once, each with `channel`. `aud_arc` is called once, from `aud_tick`, whose only assignments to `channel` are its two loop headers `for (channel = 0u; channel < 4u; channel++)`. `aud_dat_write_event` is called once, from `am_chipset_custom_write`'s AUDx case: 24 labels, `AUD0LCH`..`AUD3DAT` = 88..111 in `am_chipset.h`, contiguous, with `channel = (reg - 88) / 6u`, hence 0..3. None of the five functions on the way assigns its `channel` parameter. **And the two predicates agree on 0..31**, the shift's whole defined domain, not only on 0..3 |
+| **LS1** the record is the shipped compile's | for F and for S1 (the options `build_r0559_images.sh` types), the image linked with the dump flag is **byte-identical** to the plain image |
+| **LS2** the record was read | at least one ltrans record, and the witness split, blt_line_pixel's, is found and placed inside `blt_line_pixel` (a reader that sees nothing would otherwise pass) |
+| **LS3** the guard | no performed split in `src/machine/am_chipset.c` lies inside an audio function (`aud_*`, `am_chipset_aud_percnt`). That covers `aud_tick`'s channel loop and its horizon pass, and every function inlined into them, `aud_attach` first |
+| **LS4** the closed world | every performed split in `am_chipset.c` is in an allowed function, each with its reason. The list has one entry: **`blt_line_pixel`** (the line mode's `for (i = 0; i < 2; i++)` split at `i == 0`; present on the unchanged machine, R0557's :7084, research `codegen.txt`). A new chipset split fails here until it is classified |
+
+**The selftest** (`--selftest`):
+- S0-S7 feed the reader synthetic records: the witness alone; no record; a split at `aud_attach`'s guard, inside `aud_tick`, inside `aud_lazy_pay` (all LS3); in another chipset function (LS4); in another file, and a split found but not performed (both allowed).
+- L0a-L0c are LS0's mutants: a caller passing `channel + 1u`; `aud_tick`'s first loop bound widened to `< 5u`; a second `aud_attach` caller.
+- **M-F1, the old guard back** (`if (channel >= 3u) {`), runs in a scratch copy of the tree on configuration F; the check must fail at LS3 naming `aud_attach`. Each mutant's pattern must occur exactly once (exit 3 otherwise).
+
+Registered in ctest (`r0559_audio_loop_split`, `r0559_audio_loop_split_selftest`) and in `verify`, after the structural check.
+
+**The tests-first readings** (`f1_tests_first_check.txt`, `f1_tests_first_selftest.txt`):
+- On `59f0aaa3`'s code, **LS3 fails in F and S1 at `aud_attach` (am_chipset.c:5299)**, the split the research found. LS0, LS1 (the images `bce861ef...` and `6ec3d714...`, P1's F and S1 byte for byte), LS2 and LS4 pass, and blt_line_pixel's split sits at :7282.
+- The selftest's S and L cases pass, and M-F1 exits 3: its pattern is F1's spelling, not yet in the code.
+
+**Test-authoring bugs found and fixed, recorded:**
+1. LS0's first draft expected **three** `aud_pbufld1` calls from `aud_arc`. I had taken *"All three aud_pbufld1 call sites"* from the source comment, but those three sites include `aud_dat_write_event`'s. The code has two in `aud_arc` and one there, and LS0 failed on the unchanged code. The expectation now names the real sites, and the header says so.
+2. The selftest's S4 locator matched `aud_lazy_pay`'s **prototype** (line 1330) instead of its definition, so the synthetic record fell outside every function. The reader classified that correctly (LS4, unclassified) but not as S4 intended. The locator now requires the definition.
+3. Before the first run I also removed a broken leftover `sed` edit in M-F1 (the Python edit is the one that runs) and corrected M-F1's grep, which did not allow for the configuration-tagged rule names (`LS3 F:`). These were found on rereading, not by a failure.
+
+### 15.3 The change (commit `32e6b36c`)
+
+`src/machine/am_chipset.c`, `aud_attach`: `if (channel >= 3u)` becomes **`if (((0x7u >> channel) & 1u) == 0u)`**, the research patch's expression (`f1_attach_guard.patch`). A comment gives the reason: the board finding, his Q1 a, the research, and the check that holds it. The pins that move with the file's bytes, each previous value on its line:
+- **B12** (`tests/check_smp_barrier.sh`, `src/machine/am_chipset.c` `35bf48e6...` -> `f6d3fc1b...`).
+- **CS7**'s declared hunk (`tests/host/declared/src__machine__am_chipset.c.patch`). I re-cut it the way P1 did: 09558f1d plus R0549's, R0556's and R0557's hunks (blob `2754529`), then R0559's hunk, then F1's diff, then `git diff --no-index --no-prefix`. **I first re-ran the procedure without F1: it reproduced the committed hunk byte for byte.** The new hunk differs from the old one by F1's lines and the later hunks' offsets alone.
+
+Results on the change: B11/B12 (19 rules, 0 failed), CS7, the structural check (34 of 34) and `check_hash_coverage.sh` pass. The loop-split check passes: in F and S1 the only am_chipset.c split is blt_line_pixel's (now at :7297). Its selftest kills M-F1 (`aud_attach`, line 5314). Evidence: `f1_check_after.txt`, `f1_selftest_after.txt`.
+
+### 15.4 The proofs, re-run on `32e6b36c` (host; under `nice -n 19`)
+
+The unchanged machine is P1's `git archive 66f718b9` tree and build (`/home/francesco/aminds-build/r0559-p1-base-{src,build}`). The candidate is the worktree's build at `32e6b36c` (`/home/francesco/aminds-build/r0559-f1-build`). The ROM and the diskettes are read in place.
+
+| proof | result | evidence |
+|---|---|---|
+| **T2 at full size** (R 400 x 400,000, L 16 x 600,000, P 64 x 600,000) | **PASS**. Every trace is byte-identical to the Reference's, with grands R `a8ff504ec29ef578`, L `933ee73150874936`, P `e363040b60b68e09`, **the same as P1's and, for R and L, Gate 3's**. Invariants (1)-(3), the all-quiet clock and both D3 checks: 0 violations in every family. Families R and L each drive all 256 ADKCON low bytes with a channel in output (P drives 1 of 256: it clears attach by design), so F1's guard is exercised on the traces | `f1_t2_full.txt` |
+| **T5, the Oracle at epsilon = 0** (`oracle_r0559.sh`, four titles, cores seeds 1 2) | **`R0559 T5: PASS`**, **74 PASS, 0 FAIL**, as in P1's run. Manifest, rows, raw audio and the barrier stream with groups are byte-identical to the unchanged machine's: barriers `e835dc73...` / `01ac9497...` / `fda7aa30...` / `026483e6...` (*State of the Art* / *Capricorn One* / *Workbench 1.3* / *Spooky Town*), Gate 3's and P1's figures. `oracle barriers` is identical at 3,993,600 / 3,744,735 / 1,872,000 / 5,772,000. `oracle frames` and `oracle audio` against the Reference read VERDICT PASS, 0 differing. The cores schedule at seeds 1 and 2 gives byte-equal prefixes, ww = mw = 0 | `f1_t5_oracle.txt` |
+| **T5, the bus trace and the end state** (`run_bus_trace_r0559.sh`) | **PASS**. Every digest equals the unchanged machine's, Gate 3's and P1's: trace `d62530d75b8f80c9` / `fe0986615f6a7055` / `5943f7bfeb7e4e4a` / `fad911cf859186ce` (0 dropped); end state `b47e47fc6b53fac7` / `a5ec5cd47a0c28b4` / `b7d76eed478f92db` / `199a7e95f577bf31`; streams `7878d3b1da7fc023` / `d3bd7c09fd8f97f5` / `1d0909944215a38a` / `66fa254982b5cfbb` (Spooky / Capricorn / SotA / WB 1.3) | `f1_t5_bus_trace.txt` |
+| **T3, the mutants** (`mutate_r0559.sh`, all 20, on `HEAD` = `32e6b36c`) | **M0 passes and every mutant is caught. The 20 rows are identical to P1's** (`p1_t3_mutants.txt`, sorted: every instrument's reading and every first differing barrier the same; only the order differs, because P1 ran the horizon mutants first). M9 and M18 are again seen only by representation and by S, as predicted. F1 adds no T3 mutant: the old guard is behaviourally equivalent by construction (15.2, LS0), so no behavioural instrument could kill it, and its one killer is the loop-split check's M-F1 | `f1_t3_mutants.txt` |
+| **T4, the structural check's mutants** (`mutate_structure_r0559.sh`) | **M0 passes; all 18 killed**, (o) at clause (e), as in P1's run | `f1_t4_structure_mutants.txt` |
+| **ctest**, the entries that touch the change, in the candidate's build tree | **15 of 15 pass**: `r0559_audio_diff`, `_copper`, `_equal`, `_lazy_structure`, **`r0559_audio_loop_split` (61 s), `r0559_audio_loop_split_selftest` (33 s)**, `audio_dma`, `audio_quiescence`, `audio_output`, `audio_output_filter`, `disk_drive`, `smp_barrier_check` (B11, B12), `cores_off_preprocessed_identity` (CS7), `cores_default_check`, `r0543_default_flip_mutants` (815 s). `tests/machine/frozen` is unchanged | (ctest output) |
+
+**So the barrier stream, the bus trace, the end state and the Oracle are identical to P1's and Gate 3's digests, and the PC output is unchanged.** F1 changes nothing a guest, the Oracle or the per-line hash can observe. What it changes is the board compiler's code layout, which only section 15.5 and the board can see.
+
+### 15.5 The board image: a single arc copy (`tests/target/count_arc_copies.sh`; `docs/gate3_evidence/f1_arc_count.txt`)
+
+`count_arc_copies.sh` builds the F image of a commit again with `-g` (DWARF only), **fails unless that build's `kernel8.img` is byte-identical to the image judged**, and then attributes every instruction to its innermost inlined source line. It is adapted from research-t10b's `build_g.sh`, `linemap.py` and `attrib.py`. It is evidence, run once, not a gate.
+
+| F image | kernel8.img | `-g` build identical | `aud_arc` in `enter_one_cck.part.0` | `enter_one_cck.part.0` bytes | `aud_pbufld1` / `aud_requiet` / `aud_service` |
+|---|---|---|---:|---:|---|
+| R0557 (research-t10b `codegen.txt`) | `bff44bc3...` | yes (research) | 145 | 10,532 | 7 / 11 / 35 |
+| P1, `2ad515b8` (section 14.6) | `bce861ef...` | **yes** | **286** | 12,160 | 14 / 21 / 82 |
+| **F1, `32e6b36c`** | **`367872a5...`** | **yes** | **150** | 11,040 | 7 / 8 / 35 |
+
+**The F1 image has one copy of the arc path.** `aud_arc` is attributed 150 instructions, R0557's size (145) plus R0559's few additions, where P1's image has 286, two copies. The inlined helpers the split had doubled fall back too. The research measured 285 for P1 over the stack (`c89a304c`). The 286 here is R0559's own P1 image, a different link, so the two figures need not be equal. `aud_arc` is attributed to one containing symbol only (`enter_one_cck.part.0`) in both images. The figure of 150 is the one research-t10b's F1 image over the stack had. **Not established:** any cycle figure. That is the board's to read (rule L at t = 10, S1's `tmax`), and R0559's own F1 image has not been sat.
+
+### 15.6 `verify` and the board images
+
+**`verify`** ran on a clean clone of **`6fddfe6a`**. That commit carries sections 15.1-15.5, every proof's evidence and the echo fix below. The next commit changes only `verify_record.txt`, the image table and this section, all text outside every build and `verify` input. It ran under the timing lock at normal priority, as Gate 3's and P1's did. **`VERIFY_EXIT=0`**: 33,461 `[PASS]` lines (P1's 33,440 plus the loop-split check's 9 clauses and its selftest's 12 cases), 48,797 lines, no line beginning `[FAIL]`, 22:53-23:54 UTC, load 0.95-1.50. No host-load flake occurred. **Deviation, as P1's:** the brief asks for everything under `nice -n 19`; `verify` ran at normal priority under the lock, because `nice -n 19` makes R0536's T10/T11 thread-timing tests fail (Gate 3's attempt 2). Everything else in this section ran under `nice -n 19`.
+
+**One failed attempt, mine, recorded** (`verify_record.txt`). The first run, on `f286e69b`, ended `VERIFY_EXIT=2`. Every step before the loop-split check had passed (32,787 `[PASS]` lines, none beginning `[FAIL]`); then `/bin/sh` stopped with *"Syntax error: Unterminated quoted string"*. My new `verify` echo line held one apostrophe (*"the board compiler's loop-split record"*). That is exactly the case R0557's lesson names, and Gate 3 had applied the lesson to its own lines (section 3, the CMake row); I did not apply it to mine. ctest does not run the echo, so it had passed there. **Test-authoring bug 4 of this rework**, fixed in `6fddfe6a`: re-worded, and every R0559 echo line screened (none holds an apostrophe or a parenthesis). Three older lines elsewhere in the file hold two apostrophes each, which the shell reads as a balanced quoted span, so they work by accident. I did not touch them (Smallest Correct Change); this note is the record.
+
+**The board images** (`build_r0559_images.sh 6fddfe6a`, into `/home/francesco/aminds-build/r0559-f1-images/`; nothing in `/home/francesco/aminds-target-images/`). Every check passes, and `refexport_new --version` reads `6fddfe6a...`:
+
+| arm | kernel8.img bytes | kernel8.img sha256 | ELF sha256 |
+|---|---:|---|---|
+| **F** `r0559-bench-f`, *Spooky Town* | 941,812 | `367872a5a71234e33af0d1fda5d408a982efb952fd3fd3496403201b0e675514` | `2d14469bda4309ae0d7ac9021d5d030419ef5bcdc3f3bd0c9348015a2ebbd81d` |
+| **S1** `r0559-bench-s1`, *Spooky Town* | 947,260 | `a4b7df4162c30737b8a1166cc94b780c671a7185868f257f64fc7f53b4aa7eeb` | `763e99b41f14e595b9cc5308d9d8fb011fe796537e7779ee716e520b6dd98202` |
+
+- **They are byte-identical to the images built from F1's code commit `32e6b36c`**, the ones the loop-split check reads (LS1 names the same two hashes) and whose F image section 15.5 counts: **one arc copy, `aud_arc` = 150**.
+- They **replace** section 14.6's P1 images (F `bce861ef...`, S1 `6ec3d714...`) in `tests/target/r0559_images.txt`. Section 14.6's table is history.
+- S1's `.bss` reads 10,140,288 bytes, against P1's 10,138,240 (+2,048), with `g_machine` unchanged at 5,060,736. That is a layout change of the K instrument's image, read by `check_rpi4_boot_image.sh`'s bound (PASS). I have not attributed it further.
+- **Bare-Metal Target Validation is Francesco's.** The sitting is Gate 4's sheet: F by rule L, t = 10 above all, where the research image read -1,810 us; then S1's `tmax` there. Nothing was run on the board.
+
+### 15.7 Commits, and what this rework did not do
+
+The commits on `r0559-gate0`:
+1. `3eb725d7`: the tests first.
+2. `32e6b36c`: F1 and its pins.
+3. `f286e69b`: the evidence and sections 15.1-15.5.
+4. `6fddfe6a`: the echo fix; the verified commit, and the images' commit.
+5. This section, the verify record and the image table.
+
+Pushed to `origin r0559-gate0`.
+
+**Test-authoring bugs of this rework, four, all recorded:** LS0's caller count (15.2, 1); S4's locator (15.2, 2); M-F1's leftover edit and grep, found on rereading (15.2, 3); the `verify` echo apostrophe (15.6).
+
+**Not done:**
+- **F1'** (`-fno-split-loops` on the whole board build): it changes the shipped build flags, so it is his to decide; research cross-check only.
+- **F2**, a cheaper period-1 path: it needs its own decision.
+- **I1**, printing L1I refills.
+- P2, and section 14.3's further reduction.
+- Any edit of ratified text; any tag, merge or freeze; anything in `/home/francesco/aminds-target-images/`; any board run.
+
+**Not established:**
+- the cycle effect of R0559's own F1 image on the board: it has not been sat, and the research boot was the stack's image;
+- the hardware mechanism by which the split cost time (the research did not see it in the board's counters);
+- whether a future compiler or flag change brings a split back somewhere the check does not look. The check watches `src/machine/am_chipset.c` only, with a closed list there; a split in another unit's per-clock code (in the LTO record of `59f0aaa3`'s F image, read during this rework: `am_bus.c` three "semi-invariant" split records, at lines 1713, 1741 and 1750; `am_denise.c` five, at lines 1261, 1307 and 1330; F1 does not touch either file) is outside its scope, as the brief set it;
+- t = 120's lateness (-2,204 us on the research boot, 56 late fields, within rule L).

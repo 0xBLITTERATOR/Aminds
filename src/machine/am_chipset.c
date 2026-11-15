@@ -5296,7 +5296,22 @@ static void aud_deliver(am_chipset_t *chipset, unsigned channel, unsigned kind,
  */
 static void aud_attach(am_chipset_t *chipset, unsigned channel, int period)
 {
-    if (channel >= 3u) {
+    /*
+     * R0559's rework F1 (2026-11-15; the fix inside R0559 by Francesco's
+     * "Q1 a"). The test is `channel >= 3u` spelled as a bit of the mask of
+     * the channels that HAVE a target (0-2: bits 0-2 of 0x7): the same truth
+     * value on every channel any caller passes (0-3; on 0-31 in fact), so
+     * nothing observable changes. The spelling is for the board compiler:
+     * with `channel >= 3u`, inlined through aud_arc -> aud_pbufld1/2 into
+     * aud_tick's channel loop, GCC's -fsplit-loops (on at -O3) split that
+     * loop at channel == 3, two copies of the arc path ran every colour
+     * clock at period 1, and Spooky Town's t = 10 window ran late on the
+     * board (research-t10b d610df52; the F1 boot read -1,810 us where the
+     * unsplit R0559 read -33 ms). A compiler heuristic is not a guarantee:
+     * releases/R0559_Lazy_Audio/tests/target/check_audio_loop_split.sh
+     * reads the LTO link's loop-split record and fails if a split comes back.
+     */
+    if (((0x7u >> channel) & 1u) == 0u) {
         return;         /* USE3VN / USE3PN - "modulate nothing" */
     }
     if (period) {
