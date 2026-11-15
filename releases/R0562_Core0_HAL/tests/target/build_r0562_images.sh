@@ -69,8 +69,12 @@ if [ -f "${OUT}/build-r0562-probe/kernel8.img" ]; then
     NW="$(grep -c "__wrap_am_bus_present" "${OUT}/probe.wrapsites.txt")"
     echo "  probe ELF, callers of the present drain (count, caller, callee):"; sed 's/^/    /' "${OUT}/probe.wrapsites.txt"
     [ "${NW}" -ge 1 ] && echo "  [PASS] probe: the stage loop calls __wrap_am_bus_present (the per-step drain is bracketed)" || { echo "  [FAIL] probe: no call reaches __wrap_am_bus_present: the wrap did not survive -flto"; FAIL=1; }
-    nm "${OUT}/build-r0562-probe/aminds_rpi4_boot.elf" >/dev/null 2>&1 || true
-    "${TCBIN}/aarch64-none-elf-nm" "${ELF}" | grep -q " am_c0p_digest_end$" && echo "  [PASS] probe: the digests' two hooks are in the ELF" || { echo "  [FAIL] probe: no am_c0p_digest_end"; FAIL=1; }
+    # the brackets' cycle-counter reads, per function (LTO inlines the hooks, so the symbols are gone; the reads are the evidence): the two digest functions hold two each
+    awk '/^[0-9a-f]+ <.*>:$/{fn=$2} /mrs.*pmccntr_el0/{c[fn]++} END{for(k in c)print c[k], k}' "${OUT}/probe.dis" | sort -rn > "${OUT}/probe.pmccntr_reads.txt"
+    echo "  probe ELF, PMCCNTR_EL0 reads per function (count, function):"; sed 's/^/    /' "${OUT}/probe.pmccntr_reads.txt"
+    DD="$(awk '$2 ~ /^<am_den_record_close/ {print $1}' "${OUT}/probe.pmccntr_reads.txt" | head -1)"; DP="$(awk '$2 ~ /^<am_pa_record_close/ {print $1}' "${OUT}/probe.pmccntr_reads.txt" | head -1)"
+    [ "${DD:-0}" -ge 2 ] && [ "${DP:-0}" -ge 2 ] && echo "  [PASS] probe: am_den_record_close and am_pa_record_close each hold their bracket's two reads" || { echo "  [FAIL] probe: the digest brackets are not in the ELF (den ${DD:-0}, pa ${DP:-0})"; FAIL=1; }
+    [ "$(awk '$2 ~ /^<(fb_on_line_c0p|audio_on_sample_c0p|am_fb_rpi4_fc_publish_closing)/ {n++} END{print n+0}' "${OUT}/probe.pmccntr_reads.txt")" -ge 3 ] && echo "  [PASS] probe: the draw, the sink and the clean each hold their bracket" || { echo "  [FAIL] probe: a draw, sink or clean bracket is missing"; FAIL=1; }
 fi
 IDENT="DIFFERS"
 if [ -f "${OUT}/build-r0562-d0-main/kernel8.img" ] && [ -f "${OUT}/build-r0562-d1-head/kernel8.img" ] \
