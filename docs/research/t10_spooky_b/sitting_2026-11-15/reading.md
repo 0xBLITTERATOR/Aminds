@@ -1,6 +1,6 @@
 # The F1 research boot of 2026-11-15 - reading
 
-One boot from `run_sheet_f1_it.md`: `kernel8-t10b-f1-spooky.img` (`872e33ac`) on *Spooky Town*. Capture `t10b_f1_spooky.log`, as received. His word on completion: "fatto". His ear and eye were not yet reported when this was written.
+One boot from `run_sheet_f1_it.md`: `kernel8-t10b-f1-spooky.img` (`872e33ac`) on *Spooky Town*. Capture `t10b_f1_spooky.log`, as received. His word on completion: "fatto". His ear and eye, as received after the first version of this reading: "Non ho notato nessun rallentamento e nessun crepitio".
 
 ## Validity
 
