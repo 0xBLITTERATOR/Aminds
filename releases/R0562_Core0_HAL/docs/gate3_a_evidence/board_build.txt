@@ -1,0 +1,16 @@
+=== R0562 A build_r0562a_images.sh: base ee466a89c0cf, head f61e691bb2a8 (clean clones outside every work tree); build directories in /home/francesco/aminds-build/r0562a-images ===
+  [PASS] built build-r0562a-d0-shipped (kernel8.img 939764 bytes)
+  [PASS] built build-r0562a-d1-shipped (kernel8.img 939764 bytes)
+  [PASS] built build-r0562a-k-default (kernel8.img 635492 bytes)
+  [PASS] build-r0562a-d0-shipped: the shipped configuration ('R0546 flip: ON, cut: ON, cal: OFF'), no core0-probe token in the image
+  [PASS] build-r0562a-d1-shipped: the shipped configuration ('R0546 flip: ON, cut: ON, cal: OFF'), no core0-probe token in the image
+  [PASS] build-r0562a-d1-shipped: tools/check_rpi4_boot_image.sh (41 PASS)
+  [PASS] build-r0562a-d0-shipped: tools/check_rpi4_boot_image.sh (41 PASS)
+  [PASS] build-r0562a-k-default: tools/check_rpi4_boot_image.sh (41 PASS)
+  [PASS] D1 DIFFERS from D0 (expected: A edits the close the image runs); sizes 939764 and 939764
+# R0562 A board build check (build_r0562a_images.sh): base ee466a89c0cf0763539c35d3d0658e1f3af4d126, head f61e691bb2a811748d0019799a84e652fe99bc69; arm dir name "disk" kernel8-bytes kernel8-sha256 elf-bytes elf-sha256
+D0 build-r0562a-d0-shipped r0562a-shipped "spooky_town_fixed.adf" 939764 efca276300183916d3a1f7da999acef7e951550a7918bcc8895f2f8133b2b198 1083160 8665a643551239371b8a37e2e3bf3e91dae2b648f280691fcfdc608a9eb3ddae
+D1 build-r0562a-d1-shipped r0562a-shipped "spooky_town_fixed.adf" 939764 bed9e23e91296c10db75ab67865fb428d2c2dc97a864e820cc59202c5856864e 1083160 38b9ce8d922745718791cba6555d0ece7f2b0c707a790f06eb74cea6c97f049f
+K build-r0562a-k-default r0562a-default "-" 635492 7aaf4d0dbf6532ffc8a58b3c9f6a9c18dc699d0d39b21c52a8f2f42621a562e7 774112 9444a4a8d9a94c9916e25dba39f3ff2bec2eda6f0823492daef52f3aca9cc1c4
+R0562 A IMAGES: ALL CHECKS PASS
+exit 0
