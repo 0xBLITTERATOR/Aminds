@@ -1,0 +1,4 @@
+# 2026-11-15: the visit's row (2) F image rebuilt from 5917eb78 with its own name (r0562a-bench-f), so its banner tells it from R0559's F (r0559-bench-f).
+F build-r0562a-f-spooky r0562a-bench-f "spooky_town_fixed.adf" 941812 e1809971f2955b871cd55745d6f7b3794153f54f8532f279ce47f8fffd2c1471 1085208 713777a4c87c1d706009ee2eb8c4d838b61de79cc8564fa037ae799a42d4332c
+
+# against the image verified in stack2_verify.txt (7e3c2886..., name r0559-bench-f, built from bfb39e1b, src equal): cmp -l counts 12 differing bytes, the name string at 937860.. and one byte at 61250 (the name's length, 13 -> 14)
