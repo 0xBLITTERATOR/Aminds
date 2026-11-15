@@ -245,8 +245,34 @@ def undo_r0558(root, rel, data):
         subprocess.run(["rm", "-rf", d])
 
 
+R0562_DECLARED = {   # R0562 (his Q2 a, "R0562: Q1 a; Q2 a; Q3 a", 2026-11-16): rel path -> sha256 of releases/R0562_Core0_HAL/tests/host/declared/<rel with / as __>.patch
+    # [R0562 Gate 3: the patch is the whole of the core-0 probe's edit of src/hal/rpi4/CMakeLists.txt (the AMINDS_CORE0_PROBE option, its banner token, its five refusals, its define, its source and its linker wrap).
+    #  It comes off FIRST, before R0558's: the stacking order is the probe's off, then A3's, then R0555's, R0550's, R0546's, R0543's, R0542's, zero fuzz at every step.]
+    "src/hal/rpi4/CMakeLists.txt": "6ec03834427ee6ca2b028fea34e36bcb5f97af9dd7e1842b77accfff3a170c18",
+}
+
+
+def undo_r0562(root, rel, data):
+    """R0562's declared patch (the core-0 probe's edits of src/hal/rpi4/CMakeLists.txt) reverse-applied with zero fuzz, or None."""
+    pf = os.path.join(root, "releases/R0562_Core0_HAL/tests/host/declared", rel.replace("/", "__") + ".patch")
+    if not os.path.exists(pf) or hashlib.sha256(open(pf, "rb").read()).hexdigest() != R0562_DECLARED[rel]:
+        return None
+    d = tempfile.mkdtemp(prefix="r0562_undo.")
+    try:
+        cur = os.path.join(d, "cur"); out = os.path.join(d, "out")
+        open(cur, "wb").write(data)
+        r = subprocess.run(["patch", "-R", "-F", "0", "-s", "-f", "-o", out, cur, pf], capture_output=True)
+        return open(out, "rb").read() if r.returncode == 0 else None
+    finally:
+        subprocess.run(["rm", "-rf", d])
+
+
 def pre_r0542(root, rel, data):
     """the file's bytes as they were before R0542 (bytes in, bytes or None out); [Annotated by ADR-0082 (R0543)] R0543's declared patch, where it has one, comes off first (the third layer). [Annotated by ADR-0084 (R0546)] R0546's, where it has one, comes off before it (the fourth layer)."""
+    if rel in R0562_DECLARED:   # [Annotated by R0562] an EIGHTH LAYER, the very first: the core-0 probe's declared patch of the board CMakeLists comes off before A3's
+        data = undo_r0562(root, rel, data)
+        if data is None:
+            return None
     if rel in R0558_DECLARED:   # [Annotated by ADR-0085 A3 (R0558)] a SEVENTH LAYER, very first: A3's declared patch of the board CMakeLists comes off before R0555's
         data = undo_r0558(root, rel, data)
         if data is None:

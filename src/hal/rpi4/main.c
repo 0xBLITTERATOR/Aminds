@@ -19,6 +19,9 @@
 #include "am_fb_rpi4.h"    /* R0436 (ADR-0044) - the VideoCore framebuffer sink */
 #include "am_audio_rpi4.h" /* R0438 (ADR-0046) - the PWM audio device + ring    */
 #include "am_pmu_rpi4.h"   /* R0460 (ADR-0057) - the shipped PMU instrument    */
+#ifdef AM_CORES_C0P
+#include "core0_probe.h"   /* R0562 (his Q2 a): the core-0 probe, AMINDS_CORE0_PROBE only */
+#endif
 #ifdef AM_CORES_K_PROBE
 #include "board_cores.h"   /* R0558 (ADR-0085 A3 S1): the pace-wait bracket of the throttle loop */
 #endif
@@ -1530,6 +1533,9 @@ static void gov_field_at(unsigned lace, unsigned lof, uint64_t cck)
         am_audio_rpi4_field_lead(&g_audio,
                                  (int32_t)((lead_ticks * 1000000) / (int64_t)g_gov.freq));
     }
+#ifdef AM_CORES_C0P
+    uint64_t c0p_tp = c0p_begin();   /* R0562 (specs/core0_probe.md section 4): the pace-wait bracket */
+#endif
 #ifdef AM_CORES_K_PROBE
     board_cores_k_pace_begin();   /* R0558 (ADR-0085 A3 S1 (a)): the throttle loop below is the pace-wait */
     {
@@ -1558,6 +1564,9 @@ static void gov_field_at(unsigned lace, unsigned lof, uint64_t cck)
 #ifdef AM_CORES_K_PROBE
     board_cores_k_pace_end(pw_iterations);
     }
+#endif
+#ifdef AM_CORES_C0P
+    c0p_end(C0P_PACE, c0p_tp);
 #endif
 }
 

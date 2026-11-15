@@ -2070,9 +2070,17 @@ static uint64_t den_fnv(uint64_t h, const void *p, size_t n)
     return h;
 }
 
+#ifdef AM_CORES_C0P
+/* R0562 (research option AMINDS_CORE0_PROBE; releases/R0562_Core0_HAL/specs/core0_probe.md section 4): the digest's cycle bracket, the HAL's two functions (src/hal/rpi4/core0_probe.c). Undefined on every build but the board's probe image. */
+uint64_t am_c0p_digest_stamp(void);
+void am_c0p_digest_end(unsigned which, uint64_t t0);
+#endif
 void am_den_record_close(am_den_record_t *rec)
 {
     uint64_t h = 0xcbf29ce484222325ull; unsigned i;
+#ifdef AM_CORES_C0P
+    uint64_t c0p_t0 = am_c0p_digest_stamp();
+#endif
     h = den_fnv(h, &rec->serial, sizeof rec->serial);
     h = den_fnv(h, &rec->first_hpos, 1);
     h = den_fnv(h, &rec->reset_only, 1);
@@ -2083,6 +2091,9 @@ void am_den_record_close(am_den_record_t *rec)
         if (e->words != 0xFFFFu) h = den_fnv(h, rec->words[e->words], 12);
     }
     rec->digest = h; rec->closed = 1u;
+#ifdef AM_CORES_C0P
+    am_c0p_digest_end(0u, c0p_t0);
+#endif
 }
 
 /* ------------------------------------------------------------------------

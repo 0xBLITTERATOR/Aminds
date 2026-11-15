@@ -30,6 +30,9 @@
  * (tools/check_rpi4_boot_image.sh enforces both).
  */
 #include "am_audio_rpi4.h"
+#ifdef AM_CORES_C0P
+#include "core0_probe.h"   /* R0562 (his Q2 a): the core-0 probe, AMINDS_CORE0_PROBE only */
+#endif
 #include <stddef.h>
 
 #define MMIO32(addr) (*(volatile uint32_t *)(uintptr_t)(addr))
@@ -439,10 +442,24 @@ static void audio_on_sample(void *ctx, int16_t left, int16_t right)
     dev->produced++;
 }
 
+#ifdef AM_CORES_C0P
+/* R0562 (specs/core0_probe.md section 4): audio_on_sample behind Paula's sink bracket; its call counts toward the present bracket's exclusion */
+static void audio_on_sample_c0p(void *ctx, int16_t left, int16_t right)
+{
+    uint64_t t0 = c0p_begin();
+
+    audio_on_sample(ctx, left, right);
+    c0p_end_inner(C0P_SINK, t0);
+}
+#endif
 am_audio_sink_t am_audio_rpi4_sink(am_audio_rpi4_t *dev)
 {
     am_audio_sink_t s;
+#ifdef AM_CORES_C0P
+    s.on_sample = audio_on_sample_c0p;
+#else
     s.on_sample = audio_on_sample;
+#endif
     s.ctx = dev;
     return s;
 }

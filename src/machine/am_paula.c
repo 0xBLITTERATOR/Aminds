@@ -468,14 +468,25 @@ static uint64_t pa_fnv(uint64_t h, const void *v, size_t n)
 /* FNV-1a 64 in the host's native byte order, as am_den_record_close computes
  * Denise's: pa_n, then per entry kind, hpos, outsample[0..3], vol[0..3]
  * (ADR-0067 D4). The cursor is not part of the record. */
+#ifdef AM_CORES_C0P
+/* R0562 (research option AMINDS_CORE0_PROBE; releases/R0562_Core0_HAL/specs/core0_probe.md section 4): the digest's cycle bracket, the HAL's two functions (src/hal/rpi4/core0_probe.c). Undefined on every build but the board's probe image. */
+uint64_t am_c0p_digest_stamp(void);
+void am_c0p_digest_end(unsigned which, uint64_t t0);
+#endif
 void am_pa_record_close(am_den_record_t *rec)
 {
     uint64_t h = 0xcbf29ce484222325ull;
     unsigned i;
+#ifdef AM_CORES_C0P
+    uint64_t c0p_t0;
+#endif
 
     if (rec == NULL) {
         return;
     }
+#ifdef AM_CORES_C0P
+    c0p_t0 = am_c0p_digest_stamp();
+#endif
     h = pa_fnv(h, &rec->pa_n, sizeof rec->pa_n);
     for (i = 0u; i < rec->pa_n; i++) {
         const am_pa_entry_t *e = &rec->pa[i];
@@ -488,6 +499,9 @@ void am_pa_record_close(am_den_record_t *rec)
         h = pa_fnv(h, &e->vol[3], 2);
     }
     rec->pa_digest = h;
+#ifdef AM_CORES_C0P
+    am_c0p_digest_end(1u, c0p_t0);
+#endif
 }
 
 /* ------------------------------------------------------------------------

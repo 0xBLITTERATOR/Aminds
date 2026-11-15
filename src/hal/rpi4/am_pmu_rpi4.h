@@ -191,6 +191,10 @@ __attribute__((noinline)) void am_pmu_rpi4_worker_begin(void);
 __attribute__((noinline)) int  am_pmu_rpi4_worker_read(am_pmu_worker_delta_t *d);
 
 #endif
+#ifdef AM_CORES_C0P
+/* R0562 (specs/core0_probe.md section 4): the core-0 probe's one read, `isb; mrs pmccntr_el0`. Compiled only under AM_CORES_C0P; its one caller is core0_probe.h. */
+uint64_t am_pmu_rpi4_c0p_now(void);
+#endif
 #ifdef AM_ENGINE_PROFILE
 /* The per-engine profile's own cycle source. Research build only; it does
  * not ship with the measurement API above. */
