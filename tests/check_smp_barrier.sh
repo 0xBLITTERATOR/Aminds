@@ -1052,9 +1052,16 @@ baseblobs = {k: v for k, v in baseblobs.items() if k not in R0541_EXC}
 # lives because a ratified amendment changed src/machine again (not a Reference correction: reference/ is untouched): the machine's am_chipset.c
 # and am_chipset.h move to R0559's text (each previous value recorded on its line); their OFF-visible parts, and am_machine.c's (R0541's
 # exception above), are held by CS7 with R0559's declared hunks.]
+# [R0561 / ADR-0022 Amendment A1 (RATIFIED by Francesco 2026-11-15, "R0561: ratifico; Q1 a; Q2 a; Q3 b; Q4 a"); amended where it lives because a
+# ratified amendment changed src/machine and include/aminds again (not a Reference correction: reference/ is untouched): the machine's
+# am_chipset.c and am_chipset.h move to R0561's text (each previous value recorded on its line), and am_cia.c and am_cia.h, which R0561 also
+# edits, join the table; their OFF-visible parts, and am_machine.c's and am_memory.c's (R0541's and R0555's exceptions above), are held by
+# CS7 with R0561's declared hunks.]
 R0549_PINS = {
-    "src/machine/am_chipset.c": "a5f84b2f6080c74c1653f43e08e4a8fa4a576f8c61973e8cf547ac922f80db93",   # R0559 Gate 3 (ADR-0041 A1) (was R0557 Gate 3's 7743b495..., R0556 Gate 3's 296634be..., R0549 Gate 5's 481004e0..., before it 18cbd3d4...)
-    "include/aminds/am_chipset.h": "e4cb5b306adc0c71d0909b891366e99cc2447b655199808d606e55b2824d2897",   # R0559 Gate 3 (ADR-0041 A1: the rename, the two fields, the accessor) (was R0549 Gate 5's 2ba456fa..., before it 3b152acc...)
+    "src/machine/am_chipset.c": "0d22e87f14d5ecca9edb3a2339aedbad6ce6b7a4dda690c60e32224daf15b69d",   # R0561 Gate 3 (ADR-0022 A1) (was R0559 Gate 3's a5f84b2f..., R0557 Gate 3's 7743b495..., R0556 Gate 3's 296634be..., R0549 Gate 5's 481004e0..., before it 18cbd3d4...)
+    "include/aminds/am_chipset.h": "52d7adc2b42dc3708878a1a5ff06fac95cbb51a5a793f17f4ef9692c576f2c38",   # R0561 Gate 3 (ADR-0022 A1: the two fields, the cap, the three entries) (was R0559 Gate 3's e4cb5b30..., R0549 Gate 5's 2ba456fa..., before it 3b152acc...)
+    "src/machine/am_cia.c": "aef1e97fc21f6de583d4df44d9486248b7c1e8740f551e724f9aa444b699dfd7",   # R0561 Gate 3 (ADR-0022 A1: am_cia_advance, am_cia_horizon): new in this table (was the base's blob)
+    "include/aminds/am_cia.h": "0fe0a68a242bc493c3496fc8cb6bd3404ac24938f6ba4a0ea5a68b92ff3fb8de",   # R0561 Gate 3 (ADR-0022 A1: the two helpers' declarations): new in this table (was the base's blob)
     "reference/src/machine/am_chipset.c": "c20e1b160b46a960c80ed7b008042bfa3b2654c745b4b04229e40578ab4226ec",   # R0557 Gate 3: the sixth correction (was R0556's 33a401ec..., R0551's fcbe9d9c..., R0549's 1c691ebc...)
     "reference/MANIFEST.sha256": "01d8831e966a81763ba139fb716021ab8ec2d197a909fb53b02321a667c2e297",   # R0557 Gate 3: the sixth correction (was R0556's df5cc79a..., R0551's cd1b809b..., R0549's bd4ae119...)
     "reference/README.md": "06ff0285d4a1d791cd495dd704aaf88bfc338c0d109bcb667bce92c3dba3474b",   # R0557 Gate 3: the sixth correction (was R0556's f035648a..., R0551's 654594d7..., R0549's 1691887f...)

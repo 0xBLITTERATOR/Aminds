@@ -84,9 +84,26 @@ for R0559_DECL in "${ROOT}"/releases/R0559_Lazy_Audio/tests/host/declared/includ
                   "${ROOT}"/releases/R0559_Lazy_Audio/tests/host/declared/src__machine__am_machine.c.patch; do
     ( cd "${X}/base" && git apply "${R0559_DECL}" ) || { echo "  [FAIL] R0559's declared hunk ${R0559_DECL##*/} does not apply to ${BASE}"; exit 1; }
 done
+# [R0561 / ADR-0022 Amendment A1 (RATIFIED by Francesco 2026-11-15, "R0561: ratifico; Q1 a; Q2 a; Q3 b; Q4 a"): a ratified amendment changed
+# include/aminds/am_chipset.h (the two fields after R0559's, the cap, the three entries), include/aminds/am_cia.h (am_cia_advance,
+# am_cia_horizon), src/machine/am_chipset.c (the payment, the horizon, the entries, the tick's skip, the reset lines, the drive's pins through
+# the exact view, the tail assertion restated), src/machine/am_cia.c (the two pure helpers), src/machine/am_machine.c (the barrier's exact
+# CIAs, am_chipset_state_equal's split ranges and exact views, the exclusion table) and src/machine/am_memory.c (cia_for_cycle's index, the
+# two entries). Amended where it lives: R0561's declared hunks, cut against 09558f1d's text plus every earlier declared hunk (R0559's
+# included) by applying the release's own diff to that sequence and taking git diff --no-index, are applied strictly after them - every
+# other byte is still held, and a later change still fails here until it is declared. Was: 09558f1d plus R0549's, R0551's, R0553's,
+# R0556's, R0555's, R0557's and R0559's declared hunks.]
+for R0561_DECL in "${ROOT}"/releases/R0561_Lazy_CIA/tests/host/declared/include__aminds__am_chipset.h.patch \
+                  "${ROOT}"/releases/R0561_Lazy_CIA/tests/host/declared/include__aminds__am_cia.h.patch \
+                  "${ROOT}"/releases/R0561_Lazy_CIA/tests/host/declared/src__machine__am_chipset.c.patch \
+                  "${ROOT}"/releases/R0561_Lazy_CIA/tests/host/declared/src__machine__am_cia.c.patch \
+                  "${ROOT}"/releases/R0561_Lazy_CIA/tests/host/declared/src__machine__am_machine.c.patch \
+                  "${ROOT}"/releases/R0561_Lazy_CIA/tests/host/declared/src__machine__am_memory.c.patch; do
+    ( cd "${X}/base" && git apply "${R0561_DECL}" ) || { echo "  [FAIL] R0561's declared hunk ${R0561_DECL##*/} does not apply to ${BASE}"; exit 1; }
+done
 ( cd "${ROOT}" && tar -c src/machine include ) | tar -x -C "${X}/new"
 pp() { "${CC}" -std=c17 -E -P -I "$1/include" "$2" 2>/dev/null | grep -v '^[[:space:]]*$'; }
-echo "=== R0541 7.2 (a): the OFF preprocessed identity against ${BASE} plus R0549's, R0551's, R0553's, R0556's, R0555's, R0557's and R0559's declared hunks (${CC} $(${CC} -dumpfullversion 2>/dev/null)) ==="
+echo "=== R0541 7.2 (a): the OFF preprocessed identity against ${BASE} plus R0549's, R0551's, R0553's, R0556's, R0555's, R0557's, R0559's and R0561's declared hunks (${CC} $(${CC} -dumpfullversion 2>/dev/null)) ==="
 for f in "${X}"/new/src/machine/*.c; do
     b="${f##*/}"; N=$((N + 1))
     if [ -f "${X}/base/src/machine/${b}" ]; then

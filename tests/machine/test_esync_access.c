@@ -74,6 +74,21 @@
 #include <stdio.h>
 #include <string.h>
 
+/*
+ * R0561 (ADR-0022 Amendment A1 D8 T1, 2026-11-15; RATIFIED with his "R0561: ratifico; Q1 a; Q2 a; Q3 b; Q4 a"):
+ * a chipset's CIAs AS STORED are exact only when the deferred E ticks are paid, so this suite's reads of
+ * a chipset CIA's deferred quantities (the Timer A counter) are made through the exact view, am_chipset_cia_exact,
+ * and its accesses through the chipset's entries; the assertions are unchanged. Amended where they live.
+ */
+static am_cia_t r0561_exact(const am_chipset_t *chipset, unsigned which)
+{
+    am_cia_t e;
+
+    memset(&e, 0, sizeof e);
+    (void)am_chipset_cia_exact(chipset, which, &e);
+    return e;
+}
+
 static int g_failures = 0;
 
 #define CHECK(cond, message) \
@@ -391,7 +406,7 @@ static void test_the_transfer_happens_at_the_anchor(void)
     CHECK(am_memory_write8(&m.memory, CIAA_REG(AM_CIA_REG_TALO), 0x00u) == AM_OK
               && am_memory_write8(&m.memory, CIAA_REG(AM_CIA_REG_TAHI), 0x10u) == AM_OK,
           "timer A's latch is loaded with $1000 while the timer is stopped");
-    CHECK(m.chipset.cia_a.ta.counter == 0x1000u,
+    CHECK(r0561_exact(&m.chipset, 0u).ta.counter == 0x1000u,
           "the high-byte write loaded the counter from the latch (node0139)");
     CHECK(am_memory_write8(&m.memory, CIAA_REG(AM_CIA_REG_CRA),
                            AM_CIA_CR_START) == AM_OK,
@@ -400,7 +415,7 @@ static void test_the_transfer_happens_at_the_anchor(void)
           "every one of those three writes was itself an ESYNC cycle, so the machine "
           "sits on an E anchor - which is exactly why the phase has to be driven "
           "deliberately below rather than assumed");
-    CHECK(m.chipset.cia_a.ta.counter == 0x1000u,
+    CHECK(r0561_exact(&m.chipset, 0u).ta.counter == 0x1000u,
           "the counter has not moved yet: the E tick at the anchor fired BEFORE the "
           "write's transfer (CC-12), so START was still clear when it did");
 
@@ -409,13 +424,13 @@ static void test_the_transfer_happens_at_the_anchor(void)
      * reference to CC-12's anchor ordering at all. */
     CHECK(am_bus_elapse(&m.bus, 1u, &m.memory) == AM_OK,
           "one idle CCK drives the machine to E phase 1");
-    counter_before = m.chipset.cia_a.ta.counter;
+    counter_before = r0561_exact(&m.chipset, 0u).ta.counter;
     CHECK(counter_before == 0x1000u, "and no E boundary was crossed doing it");
 
     before = m.timing.cck;
     value = bus_read8(&m, CIAA_REG(AM_CIA_REG_TALO));
     CHECK(m.timing.cck - before == 9u, "the read costs the phase-1 figure, 9 CCK");
-    CHECK(m.chipset.cia_a.ta.counter == (uint16_t)(counter_before - 2u),
+    CHECK(r0561_exact(&m.chipset, 0u).ta.counter == (uint16_t)(counter_before - 2u),
           "the E-wait spanned TWO decrements: one at +4 CCK, strictly interior to "
           "the wait, and one at the anchor itself (CC-12's post-tick ordering)");
     CHECK(value == (uint8_t)((counter_before - 2u) & 0xFFu),
@@ -688,7 +703,11 @@ static void test_determinism(void)
           "and the wiring both machines were compared WITHOUT is still sound - the "
           "checked fact that licenses excluding it");
 
-    /* The negative control: the comparison really can see a difference. */
+    /* The negative control: the comparison really can see a difference.
+     * [R0561, 2026-11-15 - ADR-0022 Amendment A1 D6 (a): the ONE admitted WRITE of a chipset CIA's stored counter in the tests
+     * (tests/check_cia_lazy_structure.sh pins it by file and function). It stays a write of the stored field: both machines have
+     * identical call histories, hence identical debts, and CIA-A's Timer A is stopped here, so the stored counter is the exact
+     * one and the flipped bit is a flipped bit of the exact counter, which am_chipset_state_equal compares (A1 D5 O6).] */
     a.chipset.cia_a.ta.counter = (uint16_t)(a.chipset.cia_a.ta.counter ^ 0x0001u);
     CHECK(!machine_state_equal(&a, &b),
           "negative control: a single flipped counter bit IS seen - the equality "
