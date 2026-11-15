@@ -1,0 +1,21 @@
+R0562 A stacked on R0559 with its P1 rework - verification and the named F image (2026-11-15). No ROM or ADF byte in this file.
+Verified commit: c89a304c (merge of r0559-gate0 59f0aaa3 into stack-r0559-r0562a; clean, no conflicts). Later commits add only the script and this file.
+
+1. Pins (every pin hashing a file both layers touch), checked by running the owning check on the merged tree: R0541_CCO_PIN and B12 (check_smp_barrier.sh, 19 rules 0 failed),
+   CS7 (off_preprocessed_identity.sh PASS), check_audio_lazy_structure.sh row 16 and the whole check incl. clause (e) PASS, R0559_DECLARED and R0562_DECLARED layers of
+   tests/r0542_frozen_view.py (exercised by smp_barrier, cores_structure, cores_default: all PASS), root CMakeLists (configures and builds). No pin was stale; none moved.
+2. verify on a clean clone of c89a304c (git clone --no-hardlinks, detached, status clean; cmake -B build-verify -S . -DCMAKE_BUILD_TYPE=Release; cmake --build build-verify -j3 --target verify),
+   normal priority under flock -x /home/francesco/aminds-build/.timing.lock (the recorded deviation: R0536 T10/T11 fail under nice), TMPDIR under /home/francesco/aminds-build/stack3-verify/tmp:
+   VERIFY_EXIT=0 at the first attempt, 33,527 [PASS] lines, 48,893 lines, no [FAIL] line; log sha256 4c7983803f9dabd0... (not committed). No flake occurred.
+3. Oracle: oracle_r0559.sh, candidate = the clone's Release build, unchanged machine = main's (src/include/reference of main baa95661 equal to c0f6f000's; build from c0f6f000's tree),
+   full field counts 12,800 / 12,000 / 6,000 / 18,500, cores delay seeds 1 and 2, rc 0: "R0559 T5: PASS (epsilon = 0, byte-identical to the unchanged machine: state_of_the_art
+   capricorn_one workbench_13 spooky; cores seeds 1 2)"; 74 PASS, 0 FAIL: manifest, rows, audio and barrier stream with groups byte-identical to main's, oracle barriers identical,
+   oracle frames and audio vs the Reference 0 differing, F lines equal the goldens, cores schedule ww = mw = 0. The R0559 structure check incl. clause (e) (the two P1 clauses) PASS.
+4. F image: bash releases/R0562_Core0_HAL/tests/target/build_stack3_f.sh c89a304c /home/francesco/aminds-build/stack3-images (a copy of build_stack2_f.sh with ONLY the image name
+   r0559p1-r0562a-bench-f and the build directory build-stack3-f-spooky changed; comments edited). check_rpi4_boot_image.sh 41 PASS; .bss 10,064,128 (g_machine 5,060,736).
+   kernel8.img 941,820 bytes sha256 18c6e0b1a7602bab920a303adc57140a69cbffffa7e5598f05df50750c0ddf6b
+     path /home/francesco/aminds-build/stack3-images/build-stack3-f-spooky/kernel8.img
+   aminds_rpi4_boot.elf 1,085,216 bytes sha256 99a9a2a6a073cb8cb49e5a8b7a145a1daf37d99f3e3d34aa0e7d35a71c164802
+   R0559 P1's own F (final-2ad515b8/build-r0559-f-spooky/kernel8.img): 941,812 bytes sha256 bce861ef6d4118b260e5ed1849bfc15aa01056f3805a342c0d3fa191b00b5389. The images differ in
+   length (+8), so a positional cmp -l counts 448,921 differing bytes after code shifts; that figure measures the shift, not the size of the change.
+   Nothing was placed in /home/francesco/aminds-target-images/. Board behaviour is Francesco's.
