@@ -1,9 +1,9 @@
-> **Superseded in part (2026-11-16):** these notes describe revision 1 of the probe. Revision 2 dropped the `src/machine` digest hooks and the B12 edit, moved the clean into `bound`, and is specified by `specs/core0_probe.md` and ADR-0085 A4 (`docs/adr_0085_a4_probe_draft.md`); where they differ, those win.
+> **Superseded in part (2026-11-15):** these notes describe revision 1 of the probe. Revision 2 dropped the `src/machine` digest hooks and the B12 edit, moved the clean into `bound`, and is specified by `specs/core0_probe.md` and ADR-0085 A4 (`docs/adr_0085_a4_probe_draft.md`); where they differ, those win.
 
 # R0562 Gate 1 - the core-0 probe: what was specified, built and proven, and what is not established
 
 **Model and effort:** Sonnet 5.5 (`claude-sonnet-5-5`), Gate 1 and the instrument's Gate 3 under the Gate Model Policy (`gate0_findings.md` section 10: the instrument is a proven pattern, Gate 2 on Sonnet). `.claude/settings.json` carries no pin. **No board work was done or simulated**: the images are built, nobody has booted them. Branch `r0562-gate0`.
-**His decision:** *"R0562: Q1 a; Q2 a; Q3 a"* (2026-11-16). Q2 a is this release's instrument: a research option, off by default, on the flip-core image; B is withdrawn if the clean reads under 2,000 cycles a line.
+**His decision:** *"R0562: Q1 a; Q2 a; Q3 a"* (2026-11-15). Q2 a is this release's instrument: a research option, off by default, on the flip-core image; B is withdrawn if the clean reads under 2,000 cycles a line.
 
 ## 1. What was specified (`specs/core0_probe.md`)
 
@@ -61,4 +61,4 @@ Not measured on the board (nothing was booted); **bounded by construction and me
 
 ---
 
-**Revision 2 (2026-11-16, after Gate 2 attempt 1; `gate2i_review_1.md`, `gate2i_response_1.md`).** This file describes revision 1 and is kept as written; where it differs from `specs/core0_probe.md` revision 2 the specification wins: **nine slots** (the digests are no longer bracketed, sections 2 and 3 above), **no `src/machine` edit and no B12 exception** (HAL-only), **the clean nests in `bound`**, the vehicle is **ADR-0085 Amendment A4 (PROPOSED)**, the identity record and the image are rebuilt (`r0562_images.txt`).
+**Revision 2 (2026-11-15, after Gate 2 attempt 1; `gate2i_review_1.md`, `gate2i_response_1.md`).** This file describes revision 1 and is kept as written; where it differs from `specs/core0_probe.md` revision 2 the specification wins: **nine slots** (the digests are no longer bracketed, sections 2 and 3 above), **no `src/machine` edit and no B12 exception** (HAL-only), **the clean nests in `bound`**, the vehicle is **ADR-0085 Amendment A4 (PROPOSED)**, the identity record and the image are rebuilt (`r0562_images.txt`).

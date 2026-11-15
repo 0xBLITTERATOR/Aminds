@@ -1,8 +1,8 @@
 # R0562 - Spooky Town in real time: what core 0 does outside the colour-clock loop (R-SPEED-SPOOKY)
 
-**Status: Gate 0 (research) done, 2026-11-16. Two ADR amendment drafts written (revision 1). NOTHING RATIFIED. Gate 2 has not run. No `src/`, `reference/`, `include/` or test change on this branch.** Gate 0 ran on Sonnet 5.5 (`claude-sonnet-5-5`), the Gate Model Policy default; `.claude/settings.json` carries no model pin.
+**Status: Gate 0 (research) done, 2026-11-15. Two ADR amendment drafts written (revision 1). NOTHING RATIFIED. Gate 2 has not run. No `src/`, `reference/`, `include/` or test change on this branch.** Gate 0 ran on Sonnet 5.5 (`claude-sonnet-5-5`), the Gate Model Policy default; `.claude/settings.json` carries no model pin.
 
-**Milestone.** *SIMD Paths* (`SIMD_PATHS_MILESTONE_STATE.md`), ledger row R0562, opened 2026-11-16 by his *"ok parrallellizza al massimo"* (as recorded in the ledger commit `47b79262`). Branch `r0562-gate0`, cut from `main` `47b79262`. Findings: `docs/research/r0562_core0_hal/gate0_findings.md`; evidence beside it.
+**Milestone.** *SIMD Paths* (`SIMD_PATHS_MILESTONE_STATE.md`), ledger row R0562, opened 2026-11-15 by his *"ok parrallellizza al massimo"* (as recorded in the ledger commit `47b79262`). Branch `r0562-gate0`, cut from `main` `47b79262`. Findings: `docs/research/r0562_core0_hal/gate0_findings.md`; evidence beside it.
 
 ## Machine configuration baseline (Manifest section 10.2)
 

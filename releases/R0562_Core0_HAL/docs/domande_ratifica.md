@@ -53,24 +53,24 @@ I digest sono il "documento d'identità" del record per l'hash di riga (ADR-0066
 
 ---
 
-## Le sue risposte (2026-11-16, come ricevute)
+## Le sue risposte (2026-11-15, come ricevute)
 
 > R0562: Q1 a; Q2 a; Q3 a
 
 Lette contro le opzioni qui sopra: Q1 (a) A + B al Gate 1, C resta riga di registro (R-PRES-CORE3); Q2 (a) l'immagine di ricerca con lo strumento, un avvio di *Spooky Town* nella visita unica; Q3 (a) le condizioni proposte per A, nessuna riga della scheda oltre alla visita unica.
 Il Gate 2 di B (su Opus, alla cieca) è una revisione del testo e gira subito; **il Gate 3 di B (il codice) parte solo dopo la lettura dello strumento**, e B si ritira se la pulizia misura sotto 2 mila cicli a riga (Q2, come scritto sopra).
 
-*(2026-11-16, correzione della sessione: la frase qui sopra sul Gate 2 di B era una lettura della sessione, non sue parole, e anticipava l'ordine scritto nel documento di release (`R0562_Core0_HAL.md:58`: il Gate 2 di B dopo la lettura dello strumento). Il Gate 2 di B, tentativo 1, è girato comunque come revisione del solo testo ed è BLOCCATO (`gate2b_review_1.md`). **B è fermo fino alla lettura dello strumento**, come dice la sua Q2 a; la revisione 2 e il tentativo 2 si fanno solo se la pulizia misura almeno 2 mila cicli a riga. Deviazione registrata, non nascosta.)*
+*(2026-11-15, correzione della sessione: la frase qui sopra sul Gate 2 di B era una lettura della sessione, non sue parole, e anticipava l'ordine scritto nel documento di release (`R0562_Core0_HAL.md:58`: il Gate 2 di B dopo la lettura dello strumento). Il Gate 2 di B, tentativo 1, è girato comunque come revisione del solo testo ed è BLOCCATO (`gate2b_review_1.md`). **B è fermo fino alla lettura dello strumento**, come dice la sua Q2 a; la revisione 2 e il tentativo 2 si fanno solo se la pulizia misura almeno 2 mila cicli a riga. Deviazione registrata, non nascosta.)*
 
 
-## La ratifica di A (2026-11-16, come ricevuta)
+## La ratifica di A (2026-11-15, come ricevuta)
 
 > R0562 A: ratifico
 
 L'emendamento ad ADR-0066 (proposta A, revisione 3, Gate 2 PASS al tentativo 2) è ratificato. Gate 3 su Sonnet, con le prove della sua Q3 a.
 
 
-## Domanda per lo strumento: ADR-0085 Emendamento A4 (2026-11-16, revisione dopo il Gate 2 dello strumento)
+## Domanda per lo strumento: ADR-0085 Emendamento A4 (2026-11-15, revisione dopo il Gate 2 dello strumento)
 
 Il Gate 2 dello strumento è **PASSATO al secondo tentativo** (`gate2i_review_2.md`; il primo, `gate2i_review_1.md`, era bloccato perché la tua Q2 a autorizza la *misura* ("un'opzione di ricerca, spenta di default ... un avvio"), ma lo strumento fa quattro cose che per S1 (R0558) hai ratificato con un emendamento: estende ADR-0085 D8, legge il contatore di cicli sul core 0 (ADR-0057 D2.1), classifica una nuova opzione sotto ADR-0082 D1 / CD7, dichiara un pezzo di CMake come strato dei controlli congelati). Quindi **la corsa sulla scheda aspetta la tua ratifica di A4** (`adr_0085_a4_probe_draft.md`; il testo è `specs/core0_probe.md`, revisione 2).
 
@@ -90,7 +90,7 @@ Il Gate 2 dello strumento è **PASSATO al secondo tentativo** (`gate2i_review_2.
 **Quello che non so.** Il costo vero di un'`isb` sul A72 (non è nel repository: lo misura l'immagine, `in` e `full`); i passi per riga di *Spooky Town* (se sono tanti, N6 annulla le finestre e vale il ripiego); se l'immagine con lo strumento, che ha un layout di codice diverso, si comporta come quella di serie (R0546: il layout ha spostato un esito).
 
 
-## La ratifica di A4 (2026-11-16, come ricevuta)
+## La ratifica di A4 (2026-11-15, come ricevuta)
 
 > R0562 A4: ratifico e R0561: ratifico; Q1 a; Q2 a; Q3 b; Q4 a
 

@@ -1,6 +1,6 @@
 # R0562 probe - response to Gate 2 attempt 2 (PASS, seven non-blocking)
 
-Applied by the orchestrating session (Opus 5.5), 2026-11-16.
+Applied by the orchestrating session (Opus 5.5), 2026-11-15.
 
 - N1: "sixteen" corrected to "fifteen" deny terms (`specs/core0_probe.md:18`).
 - N2: the pointer "A4.3" corrected to "A4.5" (`specs/core0_probe.md:88`).
