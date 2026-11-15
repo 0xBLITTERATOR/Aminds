@@ -1,0 +1,56 @@
+diff --git a/docs/adr/0057-image-layout-policy.md b/docs/adr/0057-image-layout-policy.md
+index eba7f1ba..02b4457c 100644
+--- a/docs/adr/0057-image-layout-policy.md
++++ b/docs/adr/0057-image-layout-policy.md
+@@ -119,6 +119,9 @@ here are the ones a reviewer must be able to check:
+    event counter.
+ 
+    > **[Annotated by ADR-0075 (R0536), RATIFIED by Francesco 2026-10-10 ("R0536: A-Q1 sì, A-Q2 a, A-Q3 sì").]** Under `AMINDS_SMP_BARRIER` only, `am_pmu_rpi4.c` gains `uint64_t am_pmu_rpi4_cycles_sync(void)` — `isb; mrs pmccntr_el0; isb` — the per-sample read of the Kickstart-stage instrument (ADR-0075 D9). It is compiled in no other image; the six-counter API, the wrap poll and every shipped layout are unchanged; the confinement guard is unchanged.
++
++   > **[Annotated by ADR-0085 Amendment A4 (R0562), RATIFIED by Francesco 2026-11-15 (*"R0562 A4: ratifico e R0561: ratifico; Q1 a; Q2 a; Q3 b; Q4 a"*).]** Under `AMINDS_CORE0_PROBE` (`AM_CORES_C0P`) only, `am_pmu_rpi4.c` gains `uint64_t am_pmu_rpi4_c0p_now(void)`: `isb; mrs pmccntr_el0`, the core-0 probe's one read (the second `isb` of `am_pmu_rpi4_cycles_sync` is left out so that the work after a begin does not wait for a flush). Every PMU register access stays in that file; `tests/check_pmu_confinement.sh` is unchanged. D2.3 and D2.4 are not touched.
++
+ 2. **The six event counters are overflow-counted.** ARMv8.0 event counters
+    are 32 bits. At this board's measured IPC, `INST_RETIRED` reaches 2³² in
+    about 1.3 s, so a run of 11 s wraps it eight times. The project has
+diff --git a/docs/adr/0082-cores-default-flip.md b/docs/adr/0082-cores-default-flip.md
+index 688b410a..d7c1bda6 100644
+--- a/docs/adr/0082-cores-default-flip.md
++++ b/docs/adr/0082-cores-default-flip.md
+@@ -73,6 +73,8 @@ Verbatim: **"R0543: Q1 sì, solo l'immagine vera, le tre varianti spente; Q2 a;
+ 
+    > **[Annotated by ADR-0084 (R0546), RATIFIED by Francesco 2026-10-15 ("R0546 A-Q1 sì a tutti i gruppi; A-Q4 b; A-Q5 b; A-Q6 b").]** **Applied to the flip** (ADR-0084 D8, Amends row 9): the closed-world rule CD7 applies to the flip core's options; **nothing of D1's `AMINDS_VSYNC_ALIGN` term or CD7's `AMINDS_VSYNC_LEAD_US` exemption is deleted** (ADR-0084 D8.6, R-VS-DORMANT).
+ 
++   > **[Annotated by ADR-0085 Amendment A4 (R0562), RATIFIED by Francesco 2026-11-15 (*"R0562 A4: ratifico e R0561: ratifico; Q1 a; Q2 a; Q3 b; Q4 a"*).]** `AMINDS_CORE0_PROBE` is classified in CD7's `EXEMPT` list as **an instrument added to the shipped configuration, not a deny term**: the image it measures is the shipped flip-core image plus the probe (OFF by default; refused without `AMINDS_FLIP_CORE`, `AMINDS_FLIP_CUT` or the ROM, and with the hash and K images). The cores default's fifteen deny terms are unchanged, and the option is a leaf that the default's condition never reads; this is the first exemption whose reason is that the option is meant to be ON together with the shipped configuration.
++
+ ### D2 - The form: an `option()` whose initial value is computed once; the cache trap (Q2 a)
+ 
+ The value is computed at the option's first configure of a build directory and cached like any option; **a directory first configured without the ROM stays OFF when the ROM is added later** [measured, SPEC 2.3 last row]. The rule is R0539's (ADR-0078 D1.4): every recipe of this release uses a fresh, named directory, and the witnesses are the configure line **`R0542 cores: ON`** and the banner token **` smp-cores=on`**. The build script checks both for every F image and the absence of both for every S image. The alternative (a tri-state recomputed at every configure) removes the trap but gives a ratified ON/OFF option a third value that three refusal messages, `check_cores_options.sh` and the run sheets do not know (Alternatives).
+diff --git a/docs/adr/0085-denise-behind-by-the-queue.md b/docs/adr/0085-denise-behind-by-the-queue.md
+index cf3e273f..4f766e55 100644
+--- a/docs/adr/0085-denise-behind-by-the-queue.md
++++ b/docs/adr/0085-denise-behind-by-the-queue.md
+@@ -448,6 +448,8 @@ The bus process; Denise's arithmetic and rows; the record and its mark; the pool
+ | A2-R | 2026-11-14 | Francesco | Amendment A2 RATIFIED: *"R0558: Q1 b, Q2 audio, Q3 a, Q4 a, Q5 sì, Q6 sì, Q7 sì"* (Q5 sì: A2 as written in section 7 of the Gate 0 findings). Text unchanged but for its status. |
+ | A3 | 2026-11-14 | R0558 (Sonnet 5.5) | Amendment A3 PROPOSED (the S1-S3 research instruments; revisions 1-3 BLOCKED by blind Gate 2 reviews 1-3; S2 withdrawn by the coordinator's decision) |
+ | A3-R | 2026-11-14 | Francesco | Amendment A3 RATIFIED **for S1 only**: *"R0558: L1 c0, L2 5, A3 a"* (his A3 (a): only the first instrument). **S3 is withdrawn** (his answer; its reading rule BLOCKED three times; Gate 0's corrigendum points to instructions and IPC). Text unchanged but for its status. |
++| A4 | 2026-11-15 | R0562 (Sonnet 5.5) | Amendment A4 PROPOSED (the core-0 probe, `AMINDS_CORE0_PROBE`: HAL-only, research, off by default; revision 2 after Gate 2 attempt 1 BLOCKED; Gate 2 attempt 2 PASS) |
++| A4-R | 2026-11-15 | Francesco | Amendment A4 RATIFIED: *"R0562 A4: ratifico e R0561: ratifico; Q1 a; Q2 a; Q3 b; Q4 a"* (the first clause is this amendment; the second is R0561's), option (a): not a deny term, the A4.5 thresholds in block. Text unchanged but for its status. |
+ 
+ ## Amendment A1 (RATIFIED by Francesco 2026-11-10: *"R0555 A1: ratifico"*; proposed 2026-11-10)
+ 
+@@ -510,3 +512,15 @@ Carries out his Q7 sì of *"R0558: Q1 b, Q2 audio, Q3 a, Q4 a, Q5 sì, Q6 sì, Q
+ - **Every HAL edit sits under an `AM_CORES*` conditional;** the CMake edit is a declared layer (`R0558_DECLARED`, the very first layer of the frozen view and of CD1). Default images are byte-identical (`tests/target/a3_identity.txt`).
+ - **Amends:** ADR-0085 D8; ADR-0081 D10.6-D10.7 (the `[CK]` P and S lines' optional tokens); ADR-0057 D2.3 (counter 1 under the option); ADR-0082 D1 / CD7 (the option classified).
+ 
++## Amendment A4 (RATIFIED by Francesco 2026-11-15: *"R0562 A4: ratifico e R0561: ratifico; Q1 a; Q2 a; Q3 b; Q4 a"* [the first clause; his message as `releases/R0562_Core0_HAL/docs/domande_ratifica.md` records it]; proposed 2026-11-15)
++
++Carries out his *"R0562: Q1 a; Q2 a; Q3 a"* (Q2 a: the measurement, in the stacked visit) and adds what that answer did not ratify: the structural edits, the classification and the thresholds. Full text, review history and tests: `releases/R0562_Core0_HAL/docs/adr_0085_a4_probe_draft.md` (revision 2) and its specification `releases/R0562_Core0_HAL/specs/core0_probe.md` (revision 2), `docs/gate2i_review_{1,2}.md` with their responses.
++
++- **A4.1 (core 0's probe), D8 extended:** the research option `AMINDS_CORE0_PROBE` (macro `AM_CORES_C0P`, default OFF, banner token ` core0-probe=on`, five refusals) adds `PMCCNTR_EL0` brackets around nine pieces of core 0's work on the flip-core image (`step`, `pres`, `draw`, `sink`, `drain`, `bound`, `field`, `clean`, `pace`), printed as `[C0P]` lines after each 5 s status line; the present drain by a linker wrap, so **no `src/machine`, `include/` or `reference/` file changes**. The record digests are not bracketed.
++- **A4.2, ADR-0057 D2.1 annotated:** `am_pmu_rpi4_c0p_now` (`isb; mrs pmccntr_el0`), under `AM_CORES_C0P` only, in `am_pmu_rpi4.c`; D2.3 and D2.4 unchanged.
++- **A4.3, ADR-0082 D1 / CD7:** the option is classified in CD7's `EXEMPT` list as an instrument added to the shipped configuration, **not a deny term** (his option (a)); the cores default's fifteen deny terms are unchanged.
++- **A4.4, the frozen checks edited, a closed list:** `tests/r0542_frozen_view.py` (`R0562_DECLARED`, an eighth layer, first), the declared patch of `src/hal/rpi4/CMakeLists.txt` pinned by sha256, `tests/check_cores_default.sh` (CD1's eighth layer, CD7's entry), `releases/R0543_Cores_Default_Flip/tests/host/mutate_default_flip.sh` (the declared directory copied). Nothing else.
++- **A4.5, the reading rule:** B (the clean on core 2) is withdrawn if the clean measures under 2,000 cycles a line (his Q2 a: *"se risulta sotto 2 mila a riga, lo ritiro"*); the median, windows, 10 % instrument share, CONTESTED band and the other thresholds of the table in the draft's A4.5 are ratified in block.
++- **Not amended:** ADR-0084 D4.7 and F6, ADR-0085 D8.3's closing rule, refusal (16) of the board `CMakeLists.txt`, ADR-0057 D2.3 and D2.4, the Frozen Reference, the shipped image and every image without the option (byte-identical: `releases/R0562_Core0_HAL/tests/target/r0562_images.txt`).
++- **Amends:** ADR-0085 D8; ADR-0057 D2.1 (annotated); ADR-0082 D1.6 / CD7 (annotated).
++- **The reading:** the probe image ran in the stacked visit of 2026-11-15; the clean measures **2,083 cycles a line** (median, clean-only fallback; the instrument cost 25-47 % of a window), so by his decision *"Q2 b"* (2026-11-15) B is parked as R-CLEAN-CORE2 (`@@A4_READING_NOTE@@`).

@@ -1,0 +1,26 @@
+diff --git a/docs/adr/0041-audio-quiescence-gate.md b/docs/adr/0041-audio-quiescence-gate.md
+index de8f8099..f89b2f1f 100644
+--- a/docs/adr/0041-audio-quiescence-gate.md
++++ b/docs/adr/0041-audio-quiescence-gate.md
+@@ -398,3 +398,21 @@ the state file).
+ - If RTF-1 shows the deficit is per visit, the same mask pattern is
+   what next-event scheduling (E1) would consume: a quiescent engine is
+   one with no next event.
++
++## Amendment A1 (R0559) — the audio countdown deferred: a debt of pure-countdown colour clocks, paid at a closed set of observation points (RATIFIED by Francesco 2026-11-15: *"R0559 A1: ratifico; ordine audio; Q1 a; Q2 a; Oracolo no; Q3 b"*; proposed 2026-11-15)
++
++Carries out his *"R0558: Q1 b, Q2 audio"* (R-BUS-LAZY re-opened, the audio countdown first, the CIA second). Full text, review history and the proofs: `releases/R0559_Lazy_Audio/docs/adr_0041_a1_draft.md` (revision 4), `docs/gate2_review_{1,2,3}.md` with their responses, `docs/gate3_implementation_notes.md`. Gate 2 was blind on Opus: attempts 1 and 2 BLOCKED, attempt 3 PASS.
++
++- **A1.1 (D1), what is deferred:** only the period counter's decrement of a non-quiet channel in state 010 or 011 whose counter is neither 1 nor 0. Every arc, transition, request, `aud_service`, interrupt, output change and write is evaluated at the Reference's own colour clock, as before.
++- **A1.2 (D2-D4), the state and the payment:** a debt and a horizon (`aud_lazy_debt`, `aud_lazy_left`); the field `aud_percnt` is renamed `aud_percnt_stored`; its exact value is read through `am_chipset_aud_percnt` (stored minus the debt, for a non-quiet channel). The payment (`aud_lazy_pay`) is one `static` function called from three places (O1-O3), observers never mutate.
++- **A1.3 (D5, D6), the observation points are a closed set,** held by `tests/check_audio_lazy_structure.sh` at four levels, with its blind spots named.
++- **A1.4, ADR-0041 D4 and ADR-0029 D1 annotated in place:** D4's *identical state* reads *identical **exact** state* (the golden instrument gains the accessor and nothing else); ADR-0029 D1's `aud_percnt` is `aud_percnt_stored`. D1-D3 stand. R0481's sentence *"nothing is deferred, batched or made lazy"* is annotated in `src/machine/am_chipset.c` and `releases/R0481_Audio_Event_Scheduling/`: true of R0481, false of R0559.
++- **A1.5, the discipline stated once for reuse:** the order a deferred-evaluation amendment in the bus process follows (what is deferred; the state and its invariants; where the debt is paid; the closed table of observation points; the structural check; tests first; the three mandatory proofs: the Oracle at epsilon = 0, the whole-machine hash at every line, the bus trace). R0561's amendment of ADR-0022 cites it.
++- **Does not amend:** the arc table (ADR-0029 D2), the order (D7), the delivery (D5), ADR-0045, ADR-0046/0067. No arc, no action, no encoding changes. The Frozen Reference is untouched.
++- **Register:** two standing rows, **R-LA-OBS** (the closed set of observation points) and **R-LA-CLOCK** (the debt counts `aud_tick` calls), added to `SIMD_PATHS_MILESTONE_STATE.md` at the freeze.
++- **Rework after the visit of 2026-11-15** (`gate3_implementation_notes.md` sections 14 and 15): P1 (the horizon pass stops when the horizon reaches 0: the same value, D3 unchanged) and F1 (`aud_attach` gives channels 0-3 the same truth, so the compiler no longer splits `aud_tick`'s channel loop). Neither changes this amendment's text: both are code, the value of every observation is the one D3 states. *(Written before F1's Gate 3 rework finished: confirm at the freeze that section 15 still says so, and correct this bullet if it does not.)*
++
++| rev | date | by | what |
++|---|---|---|---|
++| A1 | 2026-11-15 | R0559 (Sonnet 5.5; Gate 2 blind on Opus) | Amendment A1 PROPOSED, revision 4 after three blind Gate 2 attempts (BLOCKED, BLOCKED, PASS) |
++| A1-R | 2026-11-15 | Francesco | Amendment A1 RATIFIED: *"R0559 A1: ratifico; ordine audio; Q1 a; Q2 a; Oracolo no; Q3 b"*. Text unchanged but for its status. |

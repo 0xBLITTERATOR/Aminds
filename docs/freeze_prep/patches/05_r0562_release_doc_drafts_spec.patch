@@ -1,0 +1,59 @@
+diff --git a/releases/R0562_Core0_HAL/R0562_Core0_HAL.md b/releases/R0562_Core0_HAL/R0562_Core0_HAL.md
+index 86e05579..16e0540e 100644
+--- a/releases/R0562_Core0_HAL/R0562_Core0_HAL.md
++++ b/releases/R0562_Core0_HAL/R0562_Core0_HAL.md
+@@ -1,6 +1,6 @@
+ # R0562 - Spooky Town in real time: what core 0 does outside the colour-clock loop (R-SPEED-SPOOKY)
+ 
+-**Status: Gate 0 (research) done, 2026-11-15. Two ADR amendment drafts written (revision 1). NOTHING RATIFIED. Gate 2 has not run. No `src/`, `reference/`, `include/` or test change on this branch.** Gate 0 ran on Sonnet 5.5 (`claude-sonnet-5-5`), the Gate Model Policy default; `.claude/settings.json` carries no model pin.
++**STATUS (@@FREEZE_DATE@@): R0562 A FROZEN (Gates 0-5 complete for the instrument and proposal A); merged to `main` at the freeze (`@@MERGE_HASH@@`); shipped image `@@SHIPPED_IMAGE@@` (sha256 `@@SHIPPED_SHA256@@`).** ADR-0066 Amendment A2 (proposal A: the record digests only while a line is attached) RATIFIED 2026-11-15 (*"R0562 A: ratifico"*), Gate 2 on Sonnet PASS at attempt 2, Gate 3 on Sonnet done. ADR-0085 Amendment A4 (the core-0 probe, HAL-only, research option off by default) RATIFIED 2026-11-15 (*"R0562 A4: ratifico e R0561: ratifico; Q1 a; Q2 a; Q3 b; Q4 a"*), Gate 2 on Sonnet PASS at attempt 2 after attempt 1 BLOCKED. **Proposal B (the clean on core 2) is PARKED** by his *"Q2 b"* (2026-11-15) as R-CLEAN-CORE2: the probe read the clean at 2,083 cycles a line, B's Gate 2 attempt 1 stands BLOCKED (10 findings) and its draft `docs/adr_0084_a_clean_core2_draft.md` stays at revision 1, NOT RATIFIED. **Proposal C is HELD** as R-PRES-CORE3 (not proposed). The freeze record is `docs/gate5_freeze.md`; his words at the freeze: *"@@FREEZE_WORDS@@"*. *(Before: "Gate 0 (research) done, 2026-11-15. Two ADR amendment drafts written (revision 1). NOTHING RATIFIED. Gate 2 has not run. No `src/`, `reference/`, `include/` or test change on this branch.", true only until 2026-11-15's ratifications and Gate 3. Fixed, not worked around.)*
+ 
+ **Milestone.** *SIMD Paths* (`SIMD_PATHS_MILESTONE_STATE.md`), ledger row R0562, opened 2026-11-15 by his *"ok parrallellizza al massimo"* (as recorded in the ledger commit `47b79262`). Branch `r0562-gate0`, cut from `main` `47b79262`. Findings: `docs/research/r0562_core0_hal/gate0_findings.md`; evidence beside it.
+ 
+diff --git a/releases/R0562_Core0_HAL/docs/adr_0066_a2_digest_draft.md b/releases/R0562_Core0_HAL/docs/adr_0066_a2_digest_draft.md
+index 4b493c21..95d5e5b8 100644
+--- a/releases/R0562_Core0_HAL/docs/adr_0066_a2_digest_draft.md
++++ b/releases/R0562_Core0_HAL/docs/adr_0066_a2_digest_draft.md
+@@ -1,4 +1,4 @@
+-# ADR-0066 Amendment (next free letter, fixed at Gate 1 after R0559's merge) - the record digests are computed while a line is attached (DRAFT, revision 2, NOT RATIFIED)
++# ADR-0066 Amendment A2 (R0562) - the record digests are computed only while a line is attached (revision 3, RATIFIED 2026-11-15; the letter A2 fixed at the freeze: A1 is R0526's) *(Before: "(next free letter, fixed at Gate 1 after R0559's merge) ... (DRAFT, revision 2, NOT RATIFIED)", true only until the ratification. Fixed, not worked around.)*
+ 
+ - **Status:** DRAFT by R0562 Gate 0 (Sonnet 5.5), 2026-11-15, revision 3. **Gate 2 PASS** (attempt 2, Sonnet, 2026-11-15; non-blocking N1-N6 applied). **RATIFIED 2026-11-15** by Francesco: *"R0562 A: ratifico"* (as received). **Amends / annotates (by name):** ADR-0066 D6 (the record's digest "at close"), ADR-0067 D4 (Paula's list's digest), ADR-0080 D4 (its Terms: "*Closed*: `bus_rec_close` done (digests final)", `docs/adr/0080-denise-replay-on-core-1-cores-schedule.md:36`; the same words at `:71`, and the order `:105`; its mutant 14, `:272`), ADR-0068 D1 (retention only while a line is attached; its text is *cited*, not changed).
+ - **Release:** R0562 *Core 0's HAL and driver side* (*SIMD Paths*).
+diff --git a/releases/R0562_Core0_HAL/docs/adr_0085_a4_probe_draft.md b/releases/R0562_Core0_HAL/docs/adr_0085_a4_probe_draft.md
+index 40fdab30..2b9e0eb8 100644
+--- a/releases/R0562_Core0_HAL/docs/adr_0085_a4_probe_draft.md
++++ b/releases/R0562_Core0_HAL/docs/adr_0085_a4_probe_draft.md
+@@ -43,7 +43,7 @@ The probe is a **research option**, **OFF by default**, and **with it OFF every
+ 
+ ### A4.4 - The frozen checks this amendment edits, each authorised by his ratification and by nothing else
+ 
+-Until he ratifies, the edits stand on the branch as proposals (each carries a comment saying so) and nothing is merged. **Each of these is something A4's ratification authorises; the list is closed.**
++Until he ratified, the edits stood on the branch as proposals (each carried a comment saying so); **ratified 2026-11-15, the comments now say RATIFIED**. **Each of these is something A4's ratification authorises; the list is closed.**
+ 
+ 1. **`tests/r0542_frozen_view.py`**: `R0562_DECLARED` (the sha256 pin of the declared patch) and `undo_r0562`, and an **eighth layer** in `pre_r0542`, the very first: R0562's declared patch of the board `CMakeLists.txt` comes off before A3's (zero fuzz, `patch -R -F 0`), then R0555's, R0550's, R0546's, R0543's, R0542's.
+ 2. **`releases/R0562_Core0_HAL/tests/host/declared/src__hal__rpi4__CMakeLists.txt.patch`**: the declared patch itself, the whole of the probe's edit of `src/hal/rpi4/CMakeLists.txt` (the option, its token, its five refusals, its define, its source and its linker wrap). Pinned by its sha256.
+diff --git a/releases/R0562_Core0_HAL/specs/core0_probe.md b/releases/R0562_Core0_HAL/specs/core0_probe.md
+index 2c2888bf..053aa0a5 100644
+--- a/releases/R0562_Core0_HAL/specs/core0_probe.md
++++ b/releases/R0562_Core0_HAL/specs/core0_probe.md
+@@ -1,7 +1,7 @@
+ # R0562 - the core-0 probe: specification (Gate 1, revision 2)
+ 
+ **Model and effort:** Sonnet 5.5 (`claude-sonnet-5-5`), the Gate Model Policy default and `gate0_findings.md` section 10's verdict for the instrument ("proven pattern (R0558's A3): Gate 2 on Sonnet"); `.claude/settings.json` carries no model pin.
+-**Status:** specification, revision 2 (after Gate 2 attempt 1, `docs/gate2i_review_1.md`, BLOCKED on two findings; the answers are `docs/gate2i_response_1.md`). **Not ratified: it is the text of ADR-0085 Amendment A4 (PROPOSED, `docs/adr_0085_a4_probe_draft.md`), and the board run waits for his ratification of A4** (section 11). Section 4 carries the file:line citations of the code (head after revision 2; rule P7 counts the sites, so a moved bracket fails the test even when a citation goes stale). **Revision 2 changes:** the probe is **HAL-only** (no `src/machine` edit; nine slots, the digests are not bracketed); the clean nests in `bound`; the thresholds that are this specification's choices are listed as proposals (section 8); the pre-declared clean-only fallback.
++**Status:** specification, revision 2 (after Gate 2 attempt 1, `docs/gate2i_review_1.md`, BLOCKED on two findings; the answers are `docs/gate2i_response_1.md`). **It is the text of ADR-0085 Amendment A4, RATIFIED by Francesco 2026-11-15 ("R0562 A4: ratifico e R0561: ratifico; Q1 a; Q2 a; Q3 b; Q4 a"; `docs/adr_0085_a4_probe_draft.md`); the board run was made in the stacked visit of 2026-11-15** (section 11). *(Before: "Not ratified ... the board run waits for his ratification of A4", true only until the ratification. Fixed, not worked around.)* Section 4 carries the file:line citations of the code (head after revision 2; rule P7 counts the sites, so a moved bracket fails the test even when a citation goes stale). **Revision 2 changes:** the probe is **HAL-only** (no `src/machine` edit; nine slots, the digests are not bracketed); the clean nests in `bound`; the thresholds that are this specification's choices are listed as proposals (section 8); the pre-declared clean-only fallback.
+ **His decision:** *"R0562: Q1 a; Q2 a; Q3 a"* (2026-11-15, as received, `docs/domande_ratifica.md`). Q2 a: *"Sì, nella visita unica"*: a research option, off by default, on the flip-core image, one boot of about 6.5 minutes on *Spooky Town* in the stacked visit; **B is withdrawn if the clean measures under 2,000 cycles a line** (his Q2 text, Gate 0's recommendation and his answer a). It also sizes R-STEP-GLUE.
+ **Sources:** [read] = a file at a cited line; [computed] = arithmetic on read inputs; [unsourced] = no source exists in the repository (No Fabricated Knowledge, section 6.4).
+ 
+diff --git a/releases/R0562_Core0_HAL/tests/target/r0562_map.py b/releases/R0562_Core0_HAL/tests/target/r0562_map.py
+index e1811675..806bda0d 100644
+--- a/releases/R0562_Core0_HAL/tests/target/r0562_map.py
++++ b/releases/R0562_Core0_HAL/tests/target/r0562_map.py
+@@ -1,5 +1,5 @@
+ #!/usr/bin/env python3
+-"""R0562 (Q2 a, "R0562: Q1 a; Q2 a; Q3 a", Francesco 2026-11-15; ADR-0085 Amendment A4, PROPOSED: THE READER OF THE CORE-0 PROBE IMAGE (AMINDS_CORE0_PROBE; specs/core0_probe.md, which this file implements
++"""R0562 (Q2 a, "R0562: Q1 a; Q2 a; Q3 a", Francesco 2026-11-15; ADR-0085 Amendment A4, RATIFIED 2026-11-15: THE READER OF THE CORE-0 PROBE IMAGE (AMINDS_CORE0_PROBE; specs/core0_probe.md, which this file implements
+ section by section: the grammar is its section 5, the nulls section 8, the arithmetic section 7, the decision section 8). Revision 2 (after Gate 2 attempt 1, docs/gate2i_review_1.md): nine slots (the digests are not
+ bracketed), the clean nested in `bound` (the publication in ks_boundary), a garbled [C0P] line voids only its window, the pre-declared clean-only fallback when N6 voids windows, the CONTESTED band restricted to
+ medians near 2,000, a late-attached UART reads the table without a decision, and `pres_inline` printed per window.
