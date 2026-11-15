@@ -28,7 +28,7 @@
 | **with the macro resolved OFF each of the eight edited files equals the base's, byte for byte** | P3c (`git merge-base`) | PASS |
 | PMU registers stay confined; one read function | P4 + `check_pmu_confinement.sh` | PASS |
 | the wrap and slot order are one copy | P5, P6, P7 (each slot's end site counted) | PASS |
-| the reader: grammar, nulls, decision, arithmetic against an independent timeline model | `r0562_map.py --selftest` (P8): 20 cases + 7 arithmetic checks | PASS |
+| the reader: grammar, nulls, decision, arithmetic against an independent timeline model | `r0562_map.py --selftest` (P8): 15 cases + 7 arithmetic checks | PASS |
 | the real emitter prints what the reader parses | `check_r0562_emitter.sh` | PASS |
 | the checks catch what they should | `check_r0562_instrument.sh --selftest`: 9 of 9 mutants killed | PASS |
 | **the DEFAULT image is byte-identical to main's** | `build_r0562_images.sh main HEAD`: two clean clones (main `2f7fa393`, head `b0b36cb6`), the shipped recipe (ROM, `spooky_town_fixed.adf`, one name): `kernel8.img` 939,764 bytes sha256 `31c04a01d1089b9739126acf8f44e6ae1817bb2e940802344b4e3e355dc7db1c` and the ELF sha256 `805f0418e3088feec074a0affd5d2274bbaaac132b7553df30286cf71f788af7` equal in both; `# identity: IDENTICAL` in `tests/target/r0562_images.txt` | PASS (it was a measurement: inserted lines could have shifted `__LINE__`; they did not) |
