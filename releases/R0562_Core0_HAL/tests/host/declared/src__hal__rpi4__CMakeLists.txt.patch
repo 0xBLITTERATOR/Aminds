@@ -4,10 +4,10 @@
      set(_aminds_flip_cut_default ON)
  endif()
  option(AMINDS_FLIP_CUT "R0546 (ADR-0084 D6): the buffer switch at the field marker (AM_CORES_FLIP_CUT; needs AMINDS_FLIP_CORE and AMINDS_KICKSTART_ROM; default ON iff the flip core's computed default is ON and the core is, D8.5)" ${_aminds_flip_cut_default})
-+# R0562 (Francesco's "R0562: Q1 a; Q2 a; Q3 a", 2026-11-16, Q2 a; releases/R0562_Core0_HAL/specs/core0_probe.md section 2): THE CORE-0 PROBE - PMCCNTR_EL0 brackets around eleven pieces of core 0's work, per 5 s window, on the
++# R0562 (Francesco's "R0562: Q1 a; Q2 a; Q3 a", 2026-11-16, Q2 a; releases/R0562_Core0_HAL/specs/core0_probe.md section 2): THE CORE-0 PROBE - PMCCNTR_EL0 brackets around nine pieces of core 0's work, per 5 s window, on the
 +# flip-core image. OFF by default, NOT a term of the cores default's condition above (the image it measures is the shipped configuration plus the probe) and never set ON by any computed default; with it OFF every
 +# image is what it was, byte for byte (releases/R0562_Core0_HAL/tests/target/build_r0562_images.sh proves it). Refusals R0562-1..5 are below the flip core's own.
-+option(AMINDS_CORE0_PROBE "R0562 (his Q2 a): the core-0 probe - PMCCNTR_EL0 brackets around the clean, the draw, Paula's sink, the drain, the digests, the present glue and the main loop, printed per 5 s window as [C0P] lines (research only; needs the flip-core image: AMINDS_FLIP_CORE and AMINDS_FLIP_CUT and the ROM; refused with AMINDS_BOARD_HASH and AMINDS_CORES_K; default OFF)" OFF)
++option(AMINDS_CORE0_PROBE "R0562 (his Q2 a): the core-0 probe - PMCCNTR_EL0 brackets around the clean, the draw, Paula's sink, the drain, the present glue and the main loop, printed per 5 s window as [C0P] lines (research only; needs the flip-core image: AMINDS_FLIP_CORE and AMINDS_FLIP_CUT and the ROM; refused with AMINDS_BOARD_HASH and AMINDS_CORES_K; default OFF)" OFF)
  option(AMINDS_FLIP_CAL "R0546 (ADR-0084 D9): the calibration image of sitting (a) - no machine (AM_CORES_FLIP_CAL; needs AMINDS_FLIP_CORE; refused with AMINDS_KICKSTART_ROM, AMINDS_SMP_CORES, AMINDS_BOARD_HASH)" OFF)
  
  # R0510-B: the vblank-aligned deferred flip. WITHDRAWN AS DEFAULT after the
@@ -60,8 +60,8 @@
      -T ${CMAKE_CURRENT_SOURCE_DIR}/link.ld
  )
 +if(AMINDS_CORE0_PROBE)
-+    # R0562 (specs/core0_probe.md section 4): the present drain's bracket without touching src/machine - the linker redirects the call to core0_probe.c's wrapper (which calls __real_). The digests
-+    # are bracketed from inside their two functions (under AM_CORES_C0P): the -flto link resolves their calls inside the IR, where --wrap cannot reach.
++    # R0562 (specs/core0_probe.md section 4): the present drain's bracket without touching src/machine - the linker redirects the call to core0_probe.c's wrapper (which calls __real_). The probe is HAL-only:
++    # no src/machine file is edited (the record digests are not bracketed: specs/core0_probe.md section 4, ADR-0085 Amendment A4).
 +    target_sources(aminds_rpi4_boot PRIVATE core0_probe.c)
 +    target_link_options(aminds_rpi4_boot PRIVATE -Wl,--wrap=am_bus_present)
 +endif()

@@ -56,3 +56,7 @@ Not measured on the board (nothing was booted); **bounded by construction and me
 6. **The first real capture** may show a defect of a bracket that a synthetic model cannot: the reader's cross-check is that `cck` lands in the tens of thousands (S1's `O_P` at t = 40 is 100,088 cycles a line for the whole of core 0); a value near 10 k or 200 k is read as a bracket defect, not a finding.
 7. **One boot** is one run; the windows give the spread within it.
 8. The CMake `--wrap` and the two machine hooks mean the probe is **not purely HAL-side**; the spec's section 11 and this note say so. The two hooks cost one `src/machine` frozen-check exception (am_paula.c in B12's list).
+
+---
+
+**Revision 2 (2026-11-16, after Gate 2 attempt 1; `gate2i_review_1.md`, `gate2i_response_1.md`).** This file describes revision 1 and is kept as written; where it differs from `specs/core0_probe.md` revision 2 the specification wins: **nine slots** (the digests are no longer bracketed, sections 2 and 3 above), **no `src/machine` edit and no B12 exception** (HAL-only), **the clean nests in `bound`**, the vehicle is **ADR-0085 Amendment A4 (PROPOSED)**, the identity record and the image are rebuilt (`r0562_images.txt`).

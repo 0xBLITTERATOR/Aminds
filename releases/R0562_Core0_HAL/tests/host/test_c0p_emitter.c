@@ -5,8 +5,6 @@
 #include <stdio.h>
 #include "core0_probe.h"
 #include "aminds/am_bus.h"
-uint64_t am_c0p_digest_stamp(void);
-void am_c0p_digest_end(unsigned which, uint64_t t0);
 
 static uint64_t g_now;
 uint64_t am_pmu_rpi4_c0p_now(void) { g_now += 7u; return g_now; }
@@ -27,8 +25,6 @@ int main(void)
             c0p_end(C0P_STEP, t0);
             __wrap_am_bus_present(NULL);
             t0 = c0p_begin(); g_now += 30u; c0p_end_inner(C0P_DRAW, t0);
-            t0 = am_c0p_digest_stamp(); g_now += 20u; am_c0p_digest_end(0u, t0);
-            t0 = am_c0p_digest_stamp(); g_now += 5u; am_c0p_digest_end(1u, t0);
         }
         c0p_window_print(5u * (w + 1u));
     }

@@ -68,3 +68,23 @@ Il Gate 2 di B (su Opus, alla cieca) è una revisione del testo e gira subito; *
 > R0562 A: ratifico
 
 L'emendamento ad ADR-0066 (proposta A, revisione 3, Gate 2 PASS al tentativo 2) è ratificato. Gate 3 su Sonnet, con le prove della sua Q3 a.
+
+
+## Domanda per lo strumento: ADR-0085 Emendamento A4 (2026-11-16, revisione dopo il Gate 2 dello strumento)
+
+Il Gate 2 dello strumento (core 0, `gate2i_review_1.md`) è **BLOCCATO**: la tua Q2 a autorizza la *misura* ("un'opzione di ricerca, spenta di default ... un avvio"), ma lo strumento fa quattro cose che per S1 (R0558) hai ratificato con un emendamento: estende ADR-0085 D8, legge il contatore di cicli sul core 0 (ADR-0057 D2.1), classifica una nuova opzione sotto ADR-0082 D1 / CD7, dichiara un pezzo di CMake come strato dei controlli congelati. Quindi **la corsa sulla scheda aspetta la tua ratifica di A4** (`adr_0085_a4_probe_draft.md`; il testo è `specs/core0_probe.md`, revisione 2).
+
+**Cambiamenti rispetto a quello che avevi approvato in Q2.** (1) Usa il contatore di **cicli** `PMCCNTR` (non `CNTPCT`): esatto, nell'unità della regola (96.450 cicli a riga). (2) **Non misura più i digest** (la revisione 1 aveva due ganci in `src/machine`): non servono né alla decisione su B né alla tua ratifica di A, e toglierli lascia lo strumento **solo HAL** (nessun file di `src/machine`, `include/` o `reference/`), senza conflitto con A. L'effetto di A lo leggono le immagini impilate della visita. (3) La pulizia gira dentro il callback di riga (`bound`), non dentro quello di campo: corretto nel testo e nel lettore; la decisione sulla pulizia non cambia.
+
+**Che cosa autorizza la tua ratifica (e nient'altro).** L'opzione `AMINDS_CORE0_PROBE`, spenta di default, con cinque rifiuti e il testimone ` core0-probe=on`; il pezzo di CMake come ottavo strato dei controlli congelati (`tests/r0542_frozen_view.py`, `tests/check_cores_default.sh` CD1 e CD7, e una riga in `mutate_default_flip.sh`). **Non** tocca B12, `check_component_observation.sh`, `src/machine`, l'immagine di serie (identica byte per byte: provato) né ADR-0084.
+
+**Soglie che sono mie, non tue (A4.5): le ratifichi in blocco.** Tua resta una sola: la pulizia sotto 2.000 cicli a riga ritira B. Mie: la **mediana** delle finestre come statistica; finestre con `t >= 30 s` e **almeno 20**; una finestra con lo strumento oltre il **10 %** dei suoi cicli non conta per le altre colonne (ma la pulizia sì: **ripiego "solo pulizia"**, dichiarato prima della visita, decisione comunque tua); tiling entro il **2 %**; **CONTESTED** solo se la mediana è entro il 10 % di 2.000 *e* i quartili la scavalcano (altrimenti decide la mediana); una riga `[C0P]` rovinata annulla solo la sua finestra, più di **3** annullano la cattura; il totale del lavoro entro il **5 %** dell'`O_P` di S1 allo stesso `t`; UART attaccata in ritardo: tabella ma nessuna decisione.
+
+**Opzioni.**
+- **(a) Ratifico A4 come scritto:** l'opzione **non** è un termine di blocco del default dei core (l'immagine da misurare è quella di serie più lo strumento), classificata in CD7 con la sua ragione; soglie come sopra.
+- **(b) Ratifico, ma l'opzione è il sedicesimo termine di blocco:** la ricetta deve scrivere a mano `-DAMINDS_SMP_CORES=ON -DAMINDS_FLIP_CORE=ON -DAMINDS_FLIP_CUT=ON`; costa un cambio del testo fissato in CD1 (da 15 a 16 termini), righe nuove in CD2 e il ricalcolo del patch dichiarato di R0546.
+- **(c) Non ratifico / cambio qualcosa** (dimmi che cosa: una soglia, il ripiego, l'opzione).
+
+**Consiglio: (a).** È la strada più piccola; il pericolo che CD7 chiude (un'opzione che accende il default per sbaglio) qui non esiste, perché l'opzione è una foglia e serve `-DAMINDS_CORE0_PROBE=ON` esplicito; con (b) una ricetta sbagliata misura un'immagine diversa, che è proprio quello che lo strumento non deve fare.
+
+**Quello che non so.** Il costo vero di un'`isb` sul A72 (non è nel repository: lo misura l'immagine, `in` e `full`); i passi per riga di *Spooky Town* (se sono tanti, N6 annulla le finestre e vale il ripiego); se l'immagine con lo strumento, che ha un layout di codice diverso, si comporta come quella di serie (R0546: il layout ha spostato un esito).

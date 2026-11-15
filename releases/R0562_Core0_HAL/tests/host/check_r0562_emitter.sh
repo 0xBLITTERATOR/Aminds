@@ -15,7 +15,7 @@ spec = importlib.util.spec_from_file_location("r0562_map", sys.argv[1] + "/r0562
 banner, cal, wins, notes = m.read(open(sys.argv[2]).read().split("\n"))
 ok = banner and cal is not None and sorted(wins) == [5, 10] and not notes and all(w["S"] is not None and w["W"]["lines"] == 1000 for w in wins.values())
 S = wins[5]["S"]
-ok = ok and S["step"][0] == 1000 and S["pres"][0] == 1000 and S["draw"][0] == 1000 and S["digd"][0] == 1000 and S["digp"][0] == 1000 and S["sink"][0] == 0 and S["step"][1] > 0
+ok = ok and S["step"][0] == 1000 and S["pres"][0] == 1000 and S["draw"][0] == 1000 and S["sink"][0] == 0 and S["step"][1] > 0
 print("  [%s] the real emitter's calibration, W and S lines parse (banner %s, cal %s, windows %s, notes %s); the second window's counts restart from zero (%s)" % ("PASS" if ok else "FAIL", banner, cal, sorted(wins), notes, wins[10]["S"]["step"][0] == 1000))
 sys.exit(0 if ok and wins[10]["S"]["step"][0] == 1000 else 1)
 PY

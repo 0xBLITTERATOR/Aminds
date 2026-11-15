@@ -1,6 +1,6 @@
 /*
  * core0_probe.h - R0562 (his Q2 a, "R0562: Q1 a; Q2 a; Q3 a", Francesco 2026-11-16; releases/R0562_Core0_HAL/specs/core0_probe.md): THE CORE-0 PROBE.
- * A research option (AMINDS_CORE0_PROBE, OFF by default; AM_CORES_C0P) on the flip-core image: PMCCNTR_EL0 brackets around eleven pieces of core 0's work, per 5 s window,
+ * A research option (AMINDS_CORE0_PROBE, OFF by default; AM_CORES_C0P) on the flip-core image: PMCCNTR_EL0 brackets around nine pieces of core 0's work, per 5 s window,
  * printed as [C0P] lines after the status line. Core 0 only. It reads one system register (through am_pmu_rpi4_c0p_now, the PMU's one home) and writes its own statics:
  * no machine word, no cross-core word. Whole-file guarded: with the option OFF this file is empty and core0_probe.c is not a source.
  * The slot order is the S line's order (one copy: core0_probe.c's k_c0p_names and tests/target/r0562_map.py's SLOTS; rule P6).
@@ -17,8 +17,6 @@ enum c0p_slot {
     C0P_PRES,    /* am_bus_present, exclusive of the draw and the sink called inside it (__wrap_am_bus_present) */
     C0P_DRAW,    /* fb_on_line (am_fb_rpi4.c) */
     C0P_SINK,    /* audio_on_sample (am_audio_rpi4.c) */
-    C0P_DIGD,    /* am_den_record_close (__wrap) */
-    C0P_DIGP,    /* am_pa_record_close (__wrap) */
     C0P_DRAIN,   /* ks_drain (guest.c) */
     C0P_BOUND,   /* on_boundary (guest.c) */
     C0P_FIELD,   /* on_field (guest.c) */

@@ -1030,11 +1030,7 @@ R0541_EXC = ("include/aminds/am_bus.h", "include/aminds/am_cores.h", "include/am
              "include/aminds/am_status.h", "src/machine/am_bus.c", "src/machine/am_cores.c", "src/machine/am_denise.c", "src/machine/am_machine.c",
              # [R0555 / ADR-0085 D2.2, D4.1 (RATIFIED by Francesco 2026-11-09, "R0555: Q1 a, ..."): am_present.h (the log's 1,024 rows and new words) and
              # am_memory.c (the CLXDAT read's sync) change; both are held by CS7 with R0555's declared hunks, like R0541's set. Amended where it lives.]
-             "include/aminds/am_present.h", "src/machine/am_memory.c",
-             # [R0562 (his Q2 a, "R0562: Q1 a; Q2 a; Q3 a", 2026-11-16): src/machine/am_paula.c gains ONE hook pair under #ifdef AM_CORES_C0P (the core-0 probe's digest bracket; src/machine/am_denise.c, already
-             # above, gains its twin); no board image but the probe image defines it. Held by CS7 (the OFF preprocessing equals the base's) and by releases/R0562_Core0_HAL/tests/host/check_r0562_instrument.sh P3c
-             # (the file with that macro resolved OFF is byte-identical to the base's). Amended where it lives.]
-             "src/machine/am_paula.c")
+             "include/aminds/am_present.h", "src/machine/am_memory.c")
 baseblobs = {k: v for k, v in baseblobs.items() if k not in R0541_EXC}
 # R0549 (ADR-0036 Amendment A3, decisions of Francesco 2026-11-01: "R0549: D1 a, D2 sì, D3 a, D4 sì, D5 sì, D6 sì"; amended where it lives
 # because a ratified Reference correction changed src/machine and reference): blt_tick's claim in both trees, by the base-plus-patch procedure

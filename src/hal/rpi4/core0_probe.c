@@ -1,8 +1,9 @@
 /*
- * core0_probe.c - R0562 (his Q2 a; releases/R0562_Core0_HAL/specs/core0_probe.md): the core-0 probe's statics, its three linker wraps, its calibration and its printing.
- * Core 0 only. A source only under AMINDS_CORE0_PROBE; whole-file guarded.
+ * core0_probe.c - R0562 (his Q2 a; releases/R0562_Core0_HAL/specs/core0_probe.md): the core-0 probe's statics, its one linker wrap, its calibration and its printing.
+ * Core 0 only. A source ONLY under AMINDS_CORE0_PROBE (src/hal/rpi4/CMakeLists.txt adds it inside that option's block; rule P3e). It carries no whole-file AM_CORES_C0P guard on purpose:
+ * tests/check_component_observation.sh row (8) R15 refuses a unit that is empty in the OFF view, and a guard would make this one empty there (ADR-0085 A4 chose not to amend that frozen check).
+ * Compiled without the option it fails loudly (core0_probe.h is empty then).
  */
-#ifdef AM_CORES_C0P
 
 #include "core0_probe.h"
 #include "uart0.h"
@@ -14,7 +15,7 @@ uint64_t g_c0p_lines;
 
 /* the S line's order; one copy beside tests/target/r0562_map.py's SLOTS (rule P6) */
 static const char *const k_c0p_names[C0P_NSLOT] = {
-    "step", "pres", "draw", "sink", "digd", "digp", "drain", "bound", "field", "clean", "pace"
+    "step", "pres", "draw", "sink", "drain", "bound", "field", "clean", "pace"
 };
 
 static uint64_t g_prev_cycles;
@@ -29,25 +30,6 @@ void __wrap_am_bus_present(am_bus_t *bus)
 
     __real_am_bus_present(bus);
     c0p_end_excl(C0P_PRES, t0, inner0);
-}
-
-/*
- * THE DIGESTS' TWO FUNCTIONS - called from the bodies of am_den_record_close (src/machine/am_denise.c) and am_pa_record_close (src/machine/am_paula.c) under AM_CORES_C0P, the only two
- * src/machine edits of the release. WHY NOT A LINKER WRAP: the calls to them are inside am_bus.c's enter_one_cck, and the -flto link resolved those calls inside the IR: the first
- * build's ELF showed `bl <am_den_record_close>` unwrapped at both sites (specs/core0_probe.md section 4). WHY NOT bus_rec_close: A (ADR-0066 A2) edits that function.
- */
-uint64_t am_c0p_digest_stamp(void)
-{
-    return c0p_begin();
-}
-
-void am_c0p_digest_end(unsigned which, uint64_t t0)
-{
-    if (which == 0u) {
-        c0p_end(C0P_DIGD, t0);
-    } else {
-        c0p_end(C0P_DIGP, t0);
-    }
 }
 
 static void put_u(uint64_t v)
@@ -153,5 +135,3 @@ void c0p_window_print(uint64_t t_sec)
     g_c0p_inner = 0u;
     g_prev_cycles = am_pmu_rpi4_c0p_now();
 }
-
-#endif /* AM_CORES_C0P */
