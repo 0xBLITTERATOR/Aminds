@@ -88,3 +88,10 @@ Il Gate 2 dello strumento è **PASSATO al secondo tentativo** (`gate2i_review_2.
 **Consiglio: (a).** È la strada più piccola; il pericolo che CD7 chiude (un'opzione che accende il default per sbaglio) qui non esiste, perché l'opzione è una foglia e serve `-DAMINDS_CORE0_PROBE=ON` esplicito; con (b) una ricetta sbagliata misura un'immagine diversa, che è proprio quello che lo strumento non deve fare.
 
 **Quello che non so.** Il costo vero di un'`isb` sul A72 (non è nel repository: lo misura l'immagine, `in` e `full`); i passi per riga di *Spooky Town* (se sono tanti, N6 annulla le finestre e vale il ripiego); se l'immagine con lo strumento, che ha un layout di codice diverso, si comporta come quella di serie (R0546: il layout ha spostato un esito).
+
+
+## La ratifica di A4 (2026-11-16, come ricevuta)
+
+> R0562 A4: ratifico e R0561: ratifico; Q1 a; Q2 a; Q3 b; Q4 a
+
+La prima parte, *"R0562 A4: ratifico"*, ratifica l'ADR-0085 Emendamento A4 come scritto (`adr_0085_a4_probe_draft.md`, revisione 2, Gate 2 dello strumento PASS al tentativo 2) con le soglie di A4.5 in blocco, cioè l'opzione (a) qui sopra: `AMINDS_CORE0_PROBE` non è un termine di blocco del default dei core, classificata in CD7. Le modifiche ai controlli congelati elencate in A4.4 sono autorizzate da questa ratifica e da niente altro. L'immagine con lo strumento (`kernel8-r0562-probe.img`, sha256 `24e1ccc9...`) può entrare nella visita impilata. La seconda parte riguarda R0561 ed è registrata nel suo ramo (`r0561-gate0`).
