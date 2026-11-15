@@ -1,0 +1,15 @@
+spooky_town base 1 5.4410 2082f0ce0a662c36
+spooky_town c1 1 5.4269 2082f0ce0a662c36
+spooky_town p1 1 5.5082 2082f0ce0a662c36
+spooky_town base 2 5.6425 2082f0ce0a662c36
+spooky_town c1 2 5.4686 2082f0ce0a662c36
+spooky_town p1 2 5.6370 2082f0ce0a662c36
+spooky_town base 3 6.0214 2082f0ce0a662c36
+spooky_town c1 3 5.6713 2082f0ce0a662c36
+spooky_town p1 3 5.6026 2082f0ce0a662c36
+spooky_town base 4 5.5679 2082f0ce0a662c36
+spooky_town c1 4 5.8280 2082f0ce0a662c36
+spooky_town p1 4 5.1864 2082f0ce0a662c36
+spooky_town base 5 5.4157 2082f0ce0a662c36
+spooky_town c1 5 5.3260 2082f0ce0a662c36
+spooky_town p1 5 5.2548 2082f0ce0a662c36

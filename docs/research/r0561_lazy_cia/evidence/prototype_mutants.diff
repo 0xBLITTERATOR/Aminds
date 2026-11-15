@@ -1,0 +1,150 @@
+# R0561 Gate 0 mutants (scratch): c1 plus #if R0561_MUT == n blocks (M1-M13, M16, M18, M19; M14 is the harness's -DR0561_MUT14); diff of c1 against the mutant tree. mutants.sh builds one harness per mutant.
+--- a/src/machine/am_cia.c	2026-11-15 09:01:50.866840677 +0100
++++ b/src/machine/am_cia.c	2026-11-15 09:18:02.823434690 +0100
+@@ -211,10 +211,17 @@
+         uint64_t t = ua < ub ? ua : ub;
+ 
+         if (t > n) {
++#if R0561_MUT == 10
++            if (ar) { cia->ta.counter = (uint16_t)(cia->ta.counter - (n > 1u ? n - 1u : n)); }
++            if (be) { cia->tb.counter = (uint16_t)(cia->tb.counter - (n > 1u ? n - 1u : n)); }
++#else
+             if (ar) { cia->ta.counter = (uint16_t)(cia->ta.counter - n); }
+             if (be) { cia->tb.counter = (uint16_t)(cia->tb.counter - n); }
++#endif
++#if R0561_MUT != 11
+             cia->ta.pb_pulse = 0u;
+             cia->tb.pb_pulse = 0u;
++#endif
+             return;
+         }
+         if (t > 1u) {
+@@ -229,15 +236,28 @@
+ uint32_t am_cia_horizon(const am_cia_t *c)
+ {
+     uint32_t best = UINT32_MAX;
++#if R0561_MUT == 2
++    int tb_wants_a = 0;
++#else
+     int tb_wants_a = b_running(c) && b_inmode_ta(c) && (c->icr_mask & AM_CIA_ICR_TB) != 0u;
+-
++#endif
++#if R0561_MUT == 19
++    if (a_running(c) && ((c->icr_mask & AM_CIA_ICR_TB) != 0u || tb_wants_a)) {
++#else
+     if (a_running(c) && ((c->icr_mask & AM_CIA_ICR_TA) != 0u || tb_wants_a)) {
++#endif
++#if R0561_MUT == 4
++        best = (uint32_t)c->ta.counter;
++#else
+         best = (uint32_t)c->ta.counter + 1u;
++#endif
+     }
++#if R0561_MUT != 3
+     if (b_running(c) && b_inmode_e(c) && (c->icr_mask & AM_CIA_ICR_TB) != 0u) {
+         uint32_t x = (uint32_t)c->tb.counter + 1u;
+         if (x < best) { best = x; }
+     }
++#endif
+     return best;
+ }
+ 
+--- a/src/machine/am_chipset.c	2026-11-15 09:17:27.111418196 +0100
++++ b/src/machine/am_chipset.c	2026-11-15 09:18:02.831434694 +0100
+@@ -974,8 +974,10 @@
+      * which IS overlay asserted), and every subsequent change flows one
+      * way, CIA write -> derived level -> memory.
+      */
++#if R0561_MUT != 12
+     chipset->cia_lazy_debt = 0u;
+     chipset->cia_lazy_left = 0u;
++#endif
+     status = am_cia_reset(&chipset->cia_a);
+     if (status != AM_OK) {
+         return status;
+@@ -7740,18 +7742,28 @@
+         R0561_CNT(1);
+         am_cia_advance(&chipset->cia_a, chipset->cia_lazy_debt);
+         am_cia_advance(&chipset->cia_b, chipset->cia_lazy_debt);
++#if R0561_MUT != 9
+         chipset->cia_lazy_debt = 0u;
++#endif
+     }
+ }
+ 
++#if R0561_MUT == 16
++#define R0561_CIA_CAP 65535u
++#else
+ #define R0561_CIA_CAP 255u
++#endif
+ void am_chipset_cia_arm(am_chipset_t *chipset)
+ {
+     uint32_t ha = am_cia_horizon(&chipset->cia_a);
+     uint32_t hb = am_cia_horizon(&chipset->cia_b);
+     uint32_t h = ha < hb ? ha : hb;
+ 
++    #if R0561_MUT == 1
++    chipset->cia_lazy_left = (h == UINT32_MAX || h > R0561_CIA_CAP) ? R0561_CIA_CAP : h;
++#else
+     chipset->cia_lazy_left = (h == UINT32_MAX || h > R0561_CIA_CAP) ? R0561_CIA_CAP : h - 1u;
++#endif
+ }
+ 
+ am_status_t am_chipset_tick(am_chipset_t *chipset, const struct am_timing *timing,
+@@ -7837,9 +7849,15 @@
+             chipset->cia_lazy_debt++;
+         } else {
+             R0561_CNT(3);
++#if R0561_MUT == 18
++            (void)am_cia_e_tick(&chipset->cia_a);
++            (void)am_cia_e_tick(&chipset->cia_b);
++            am_chipset_cia_pay(chipset);
++#else
+             am_chipset_cia_pay(chipset);
+             (void)am_cia_e_tick(&chipset->cia_a);
+             (void)am_cia_e_tick(&chipset->cia_b);
++#endif
+             am_chipset_cia_arm(chipset);
+         }
+     }
+--- a/src/machine/am_memory.c	2026-11-15 09:17:27.111418196 +0100
++++ b/src/machine/am_memory.c	2026-11-15 09:18:02.831434694 +0100
+@@ -627,7 +627,9 @@
+                                         am_bus_drive_sense_bits(memory->bus));
+         }
+         R0561_MCNT(4);
++#if R0561_MUT != 5
+         am_chipset_cia_pay(memory->chipset);
++#endif
+         (void)am_cia_read(cia, reg, &value);
+         return value;
+     }
+@@ -706,9 +708,16 @@
+     cia = cia_for_cycle(memory, address & 0x00FFFFFFu, &reg);
+     if (cia != NULL) {
+         R0561_MCNT(5);
++#if R0561_MUT != 6 && R0561_MUT != 7
+         am_chipset_cia_pay(memory->chipset);
++#endif
+         {   am_status_t w_ = am_cia_write(cia, reg, value);
++#if R0561_MUT == 7
++            am_chipset_cia_pay(memory->chipset);
++#endif
++#if R0561_MUT != 8
+             am_chipset_cia_arm(memory->chipset);
++#endif
+             if (w_ != AM_OK) {
+                 return; /* no write happened: nothing to re-derive */
+             }
+--- a/src/machine/am_machine.c	2026-11-15 09:02:01.254843736 +0100
++++ b/src/machine/am_machine.c	2026-11-15 09:18:02.831434694 +0100
+@@ -1298,7 +1298,9 @@
+     h = AM_LINE_FNV_INIT;
+     {   am_cia_t ea, eb;
+         memcpy(&ea, &cs->cia_a, sizeof ea); memcpy(&eb, &cs->cia_b, sizeof eb);
++#if R0561_MUT != 13
+         am_cia_advance(&ea, cs->cia_lazy_debt); am_cia_advance(&eb, cs->cia_lazy_debt);
++#endif
+         hash_cia(&h, &ea);
+         hash_cia(&h, &eb);
+     }

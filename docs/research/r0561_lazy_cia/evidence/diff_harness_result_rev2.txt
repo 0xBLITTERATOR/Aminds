@@ -1,0 +1,30 @@
+# R0561 Gate 2 revision 2: the CIA differential harness, REVISION 2 (tools/cia_diff.c: invariant 5 restated and counted, I1 across am_machine_reset, I2's H defined independently of am_cia_horizon, coverage of the deferred path).
+# Builds (scratch, deleted): A = main ea11ce18 + prototype_c1.diff (the prototype alone); S = R0559's real Gate 3 code (branch r0559-gate0, src/ and include/ as at 7bb9df81; r0559-gate0's head at the time e106a949 has the same src/ and include/) + prototype_c1.diff with cia_lazy_debt/left declared after aud_lazy_left and the tail _Static_assert restated for four contiguous fields; Reference = aminds_reference sources (reference/), the same harness source without -DR0561_LAZY. gcc -O2 -std=c17.
+# 400 seeds x 400,000 colour clocks (gap families 0-3 mixed per seed), then a dense family (100 seeds x 200,000, dense=1).
+## full A_ref stderr
+coverage: drive_motor_on_obs 34157716 stale_repr_obs 0 debt_nonzero_obs 0 cap_reached_obs 0 irq_rises 65633 pulse_high_obs 2288937 chain_mode_obs 57171627 oneshot_running_obs 90691270
+obs 159275040 ticks 153408532 wr 3709733 rd 1583323 resets m 19638 c 26406 serial 329318 flag 197690 irq_clocks 51475443 viol 0 [I1 0 I2 0 I3 0 I4 0 I5 0] max_debt 0 max_left 0
+checks: I5 0 (after bare chipset resets and inits), machine-reset I1 0, H recomputed 0; coverage of the deferred path: evaluated E ticks 0, skipped ticks that were an underflow of a disabled source 0, chain feeds 0, one-shot stops 0
+## full A_lazy stderr
+coverage: drive_motor_on_obs 34157716 stale_repr_obs 116876159 debt_nonzero_obs 135121507 cap_reached_obs 230960 irq_rises 65633 pulse_high_obs 2288937 chain_mode_obs 57171627 oneshot_running_obs 90691270
+obs 159275040 ticks 153408532 wr 3709733 rd 1583323 resets m 19638 c 26406 serial 329318 flag 197690 irq_clocks 51475443 viol 0 [I1 0 I2 0 I3 0 I4 0 I5 0] max_debt 255 max_left 255
+checks: I5 26806 (after bare chipset resets and inits), machine-reset I1 19638, H recomputed 6031480; coverage of the deferred path: evaluated E ticks 164972, skipped ticks that were an underflow of a disabled source 301849, chain feeds 25816, one-shot stops 32369
+## full S_lazy stderr
+coverage: drive_motor_on_obs 34157716 stale_repr_obs 116876159 debt_nonzero_obs 135121507 cap_reached_obs 230960 irq_rises 65633 pulse_high_obs 2288937 chain_mode_obs 57171627 oneshot_running_obs 90691270
+obs 159275040 ticks 153408532 wr 3709733 rd 1583323 resets m 19638 c 26406 serial 329318 flag 197690 irq_clocks 51475443 viol 0 [I1 0 I2 0 I3 0 I4 0 I5 0] max_debt 255 max_left 255
+checks: I5 26806 (after bare chipset resets and inits), machine-reset I1 19638, H recomputed 6031480; coverage of the deferred path: evaluated E ticks 164972, skipped ticks that were an underflow of a disabled source 301849, chain feeds 25816, one-shot stops 32369
+## cmp full: Reference vs A (alone): IDENTICAL; Reference vs S (stacked on R0559's code): IDENTICAL
+## dense A_ref stderr
+coverage: drive_motor_on_obs 5270938 stale_repr_obs 0 debt_nonzero_obs 0 cap_reached_obs 0 irq_rises 29688 pulse_high_obs 367200 chain_mode_obs 7561446 oneshot_running_obs 13661977
+obs 19663066 ticks 16921812 wr 1734155 rd 738687 resets m 9279 c 12262 serial 154494 flag 92277 irq_clocks 4760268 viol 0 [I1 0 I2 0 I3 0 I4 0 I5 0] max_debt 0 max_left 0
+checks: I5 0 (after bare chipset resets and inits), machine-reset I1 0, H recomputed 0; coverage of the deferred path: evaluated E ticks 0, skipped ticks that were an underflow of a disabled source 0, chain feeds 0, one-shot stops 0
+## dense A_lazy stderr
+coverage: drive_motor_on_obs 5270938 stale_repr_obs 8038376 debt_nonzero_obs 8815331 cap_reached_obs 0 irq_rises 29688 pulse_high_obs 367200 chain_mode_obs 7561446 oneshot_running_obs 13661977
+obs 19663066 ticks 16921812 wr 1734155 rd 738687 resets m 9279 c 12262 serial 154494 flag 92277 irq_clocks 4760268 viol 0 [I1 0 I2 0 I3 0 I4 0 I5 0] max_debt 14 max_left 255
+checks: I5 12362 (after bare chipset resets and inits), machine-reset I1 9279, H recomputed 2760340; coverage of the deferred path: evaluated E ticks 19086, skipped ticks that were an underflow of a disabled source 43828, chain feeds 3465, one-shot stops 12386
+## dense S_lazy stderr
+coverage: drive_motor_on_obs 5270938 stale_repr_obs 8038376 debt_nonzero_obs 8815331 cap_reached_obs 0 irq_rises 29688 pulse_high_obs 367200 chain_mode_obs 7561446 oneshot_running_obs 13661977
+obs 19663066 ticks 16921812 wr 1734155 rd 738687 resets m 9279 c 12262 serial 154494 flag 92277 irq_clocks 4760268 viol 0 [I1 0 I2 0 I3 0 I4 0 I5 0] max_debt 14 max_left 255
+checks: I5 12362 (after bare chipset resets and inits), machine-reset I1 9279, H recomputed 2760340; coverage of the deferred path: evaluated E ticks 19086, skipped ticks that were an underflow of a disabled source 43828, chain feeds 3465, one-shot stops 12386
+## cmp dense: Reference vs A: IDENTICAL; Reference vs S: IDENTICAL
+## sizeof, this host (aarch64, gcc), measured by a 3-line program: R0559's tree am_chipset_t 568 / am_machine_t 1486048; R0559 + c1 (four lazy fields contiguous at the tail) am_chipset_t 576 / am_machine_t 1486048; ea11ce18 am_chipset_t 560 / am_machine_t 1486032.

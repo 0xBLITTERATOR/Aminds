@@ -1,0 +1,6 @@
+# R0561 revision 2: M12, M2, M19 re-read with the revision-2 harness (100 seeds x 300,000 colour clocks vs the Reference's digests; prototype c1 + prototype_mutants.diff on ea11ce18; one build per mutant, -DR0561_MUT=n).
+# reference: 100 seeds
+M12 seeds differing: 0 of 100; viol 12999 [I1 8279 I2 0 I3 0 I4 0 I5 4720] max_debt 255 max_left 255
+M2 seeds differing: 11 of 100; viol 93015 [I1 0 I2 92570 I3 0 I4 445 I5 0] max_debt 255 max_left 255
+M19 seeds differing: 58 of 100; viol 491662 [I1 0 I2 469181 I3 0 I4 22481 I5 0] max_debt 255 max_left 255
+done

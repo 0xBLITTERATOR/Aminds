@@ -1,0 +1,3 @@
+spooky_town base 1 9.7231 df2b4ddd3017a252
+spooky_town e2 1 8.6968 df2b4ddd3017a252
+spooky_town c1 1 6.7146 df2b4ddd3017a252
