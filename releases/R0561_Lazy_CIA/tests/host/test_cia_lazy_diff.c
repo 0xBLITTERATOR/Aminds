@@ -23,8 +23,10 @@
  * THE RECORD (one per observation): the observation's kind; the EXACT state
  * of both CIAs (whole am_cia_t bytes); INTREQ, INTENA, the IPL; the two /IRQ
  * lines' latch copies (irq_prev_a/b); the clock (cck); the drive's motor,
- * pins and word; and, after a read, the byte read, after a CIA-B PRB/DDRB
- * write, the drive's pins (am_chipset_disk_drive_pins, O4).
+ * pins and word; the drive's pin read, am_chipset_disk_drive_pins (O4),
+ * AT EVERY OBSERVATION (O4 is exact whoever calls it, not only right after
+ * the PRB/DDRB write that today's callers follow: M17); and, after a read,
+ * the byte read.
  *
  * THE OBSERVATIONS (D8 T2, D7.3): after EVERY colour clock (one at a time,
  * am_bus_elapse(1)), after every CPU-cycle READ and WRITE of every register of
@@ -258,6 +260,8 @@ static void observe(int kind)
     g_h = fnv(g_h, &g_m.chipset.irq_prev_b, 1);
     g_h = fnv(g_h, &g_m.timing.cck, sizeof g_m.timing.cck);
     if (d != NULL) { g_h = fnv(g_h, &d->motor, 1); g_h = fnv(g_h, &d->prev_pins, 1); g_h = fnv(g_h, &d->word, sizeof d->word); }
+    {   uint8_t pins = am_chipset_disk_drive_pins(&g_m.chipset);     /* O4 at every observation: a non-mutating reader */
+        g_h = fnv(g_h, &pins, 1); }
     c_obs++;
     emit_maybe();
 #if R0561_LAZY
@@ -294,11 +298,7 @@ static void wr(uint32_t addr, uint8_t v)
 {
     (void)am_memory_write8(&g_m.memory, addr, v);
     c_wr++;
-    if (addr == CIAB_REG(AM_CIA_REG_PRB) || addr == CIAB_REG(AM_CIA_REG_DDRB)) {
-        uint8_t pins = am_chipset_disk_drive_pins(&g_m.chipset);     /* O4, read right after the write (ADR-0061 A1 P1/P2) */
-        g_h = fnv(g_h, &pins, 1);
-    }
-    observe(2);
+    observe(2);                                                    /* O4 is read in observe(), right after the write too (ADR-0061 A1 P1/P2) */
 }
 
 static void tick1(void)

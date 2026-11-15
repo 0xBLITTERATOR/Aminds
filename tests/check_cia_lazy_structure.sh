@@ -236,6 +236,11 @@ done < <(grep -rlE '\bcia_[ab]\b' src tools --include='*.c' 2>/dev/null | sort)
 expect "(a) cia_a / cia_b are named in src/ and tools/ (.c) only by D6 (a)'s allow-list, by function (18 rows: the entries, the payment and the horizon, init, reset, the INTREQ write tail, the disk sense, the index, the fire pins, the tick's CIA block, TOD and latch, state_equal, the RESET instruction's overlay read, the memory's overlay read, the LED, the two keyboard binds); line_barrier, the drive's pins and cia_for_cycle name neither" \
     "$(printf '%s' "${got_a_ab}" | sort)" "${want_a_ab}"
 expect "(a) include/aminds/am_chipset.h names cia_a and cia_b once each, in the struct declaration" "$(fcount "${HDR}" '\bcia_[ab]\b')" "<scope> 2"
+# the struct's tail (A1 D2): the four representation fields, adjacent, last - in the declaration and in the file-scope assertion that pins it
+tail4=$(strip "${HDR}" | grep -v '^[[:space:]]*#' | tr '\n' ' ' | perl -ne 'my $n=0; $n++ while /uint32_t aud_lazy_debt;\s*uint32_t aud_lazy_left;\s*uint32_t cia_lazy_debt;\s*uint32_t cia_lazy_left;\s*\} am_chipset_t;/g; print $n')
+expect "(a) the header declares aud_lazy_debt, aud_lazy_left, cia_lazy_debt, cia_lazy_left as am_chipset_t's last four members, adjacent, in that order (A1 D2)" "${tail4}" "1"
+sa=$(strip "${CHIP}" | grep -v '^[[:space:]]*#' | tr '\n' ' ' | perl -ne 'my $n=0; $n++ while /_Static_assert\(offsetof\(am_chipset_t, aud_lazy_left\) == offsetof\(am_chipset_t, aud_lazy_debt\) \+ sizeof\(uint32_t\)\s*&& offsetof\(am_chipset_t, cia_lazy_debt\) == offsetof\(am_chipset_t, aud_lazy_left\) \+ sizeof\(uint32_t\)\s*&& offsetof\(am_chipset_t, cia_lazy_left\) == offsetof\(am_chipset_t, cia_lazy_debt\) \+ sizeof\(uint32_t\)\s*&& offsetof\(am_chipset_t, cia_lazy_left\) \+ sizeof\(uint32_t\) == sizeof\(am_chipset_t\),/g; print $n')
+expect "(a) am_chipset.c's file-scope _Static_assert pins the four fields' adjacency and that cia_lazy_left ends the struct (R0559's, restated by A1 D2)" "${sa}" "1"
 split=$(annot "${CHIP}" | awk -F'\t' '{print $1}' | sort -u | grep -E '^am_chipset_tick.' | tr '\n' ' ')
 expect "(a) am_chipset_tick is one function: no function am_chipset_tick_* exists in am_chipset.c" "${split}" ""
 ct=$(fbody "${CHIP}" am_chipset_tick)
