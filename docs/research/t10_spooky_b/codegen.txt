@@ -1,0 +1,43 @@
+# Code generation of the audio engine in the board F images (aarch64-none-elf-gcc 15.2, -O3 -mcpu=cortex-a72 -flto)
+# Each image rebuilt with -g added (CMAKE_C_FLAGS/CMAKE_EXE_LINKER_FLAGS) from a git archive of its commit; kernel8.img sha256 of the -g build:
+   r0557 (7459e64b): -g build bff44bc3a1eae92fde1d9d13156c1636b9834472978bbb6e5e83b9b216deafe7; sat image bff44bc3a1eae92fde1d9d13156c1636b9834472978bbb6e5e83b9b216deafe7 -> IDENTICAL
+   r0559 (9d66c5b8): -g build d83e24d92f3f83cc867ef0fe63f045ab1fffc2e0790a2e2db60d9c3716923e97; sat image d83e24d92f3f83cc867ef0fe63f045ab1fffc2e0790a2e2db60d9c3716923e97 -> IDENTICAL
+   p1 (c89a304c): -g build 18c6e0b1a7602bab920a303adc57140a69cbffffa7e5598f05df50750c0ddf6b; sat image 18c6e0b1a7602bab920a303adc57140a69cbffffa7e5598f05df50750c0ddf6b -> IDENTICAL
+   f1 (c89a304c + f1_attach_guard.patch, research only, never sat): 872e33ace4ecb88e344c2ffc289c3c1770b82fc97c118a6660572d34e1090b7e
+   nosplit (c89a304c, -fno-split-loops on every unit, research only, never sat): 85bb717e3d081b93ac0e38458fbd8a4fb7df346c7eb18c5b6193d5ed2e22e7ee
+
+# Instructions attributed (DWARF innermost inlined line) to each audio function inside enter_one_cck.part.0 (attrib.py):
+   r0557: aud_ap=4 aud_arc=145 aud_attach=9 aud_deliver=48 aud_ip=4 aud_ir=16 aud_napnav=10 aud_on=14 aud_pbufld1=7 aud_raise_dr=8 aud_requiet=11 aud_service=35 aud_tick=52 
+      enter_one_cck.part.0 size: 0x0000000000002924 bytes
+   r0559: aud_ap=5 aud_arc=288 aud_attach=8 aud_av=3 aud_deliver=46 aud_ip=5 aud_ir=24 aud_lazy_pay=19 aud_napnav=22 aud_on=17 aud_pbufld1=14 aud_raise_dr=16 aud_requiet=21 aud_service=80 aud_tick=138 
+      enter_one_cck.part.0 size: 0x0000000000002f2c bytes
+   p1: aud_ap=4 aud_arc=285 aud_attach=10 aud_av=3 aud_deliver=50 aud_ip=5 aud_ir=24 aud_lazy_pay=19 aud_napnav=21 aud_on=17 aud_pbufld1=14 aud_raise_dr=16 aud_requiet=21 aud_service=73 aud_tick=158 
+      enter_one_cck.part.0 size: 0x0000000000002f94 bytes
+   f1: aud_ap=4 aud_arc=150 aud_attach=22 aud_av=1 aud_deliver=52 aud_ip=4 aud_ir=16 aud_lazy_pay=20 aud_napnav=12 aud_on=14 aud_pbufld1=7 aud_raise_dr=13 aud_requiet=8 aud_service=36 aud_tick=131 
+      enter_one_cck.part.0 size: 0x0000000000002bb0 bytes
+   nosplit: aud_ap=4 aud_arc=146 aud_attach=11 aud_deliver=53 aud_ip=4 aud_ir=16 aud_lazy_pay=20 aud_napnav=9 aud_on=14 aud_pbufld1=7 aud_raise_dr=13 aud_requiet=8 aud_service=38 aud_tick=131 
+      enter_one_cck.part.0 size: 0x0000000000002b54 bytes
+
+# GCC's own record (-fdump-tree-lsplit-details, am_chipset.c compiled alone with the board compiler and flags, no LTO):
+   base:
+      src/machine/am_chipset.c:7084:12: optimized: loop split
+   stack:
+      src/machine/am_chipset.c:7282:12: optimized: loop split
+      src/machine/am_chipset.c:5299:8: optimized: loop split
+      Found potential split point: if (channel_371 == 3)
+   (base src/machine/am_chipset.c:7084 and stack :7282 are the same blitter-line loop, blt_line_pixel; stack :5299 is aud_attach's 'if (channel >= 3u)', inlined into aud_tick's channel loop through aud_arc -> aud_pbufld1/2)
+
+# Standalone object, arc copies by flag (aud_arc/aud_service/aud_requiet/aud_tick instructions in am_chipset_tick):
+   base -def: aud_arc=147 aud_requiet=9 aud_service=37 aud_tick=52 
+   base -fnosplitloops: aud_arc=148 aud_requiet=9 aud_service=37 aud_tick=51 
+   base -fnopeelloops: aud_arc=147 aud_requiet=9 aud_service=37 aud_tick=52 
+   base -fnounswitchloops: aud_arc=148 aud_requiet=9 aud_service=37 aud_tick=52 
+   base -fnotracer: aud_arc=147 aud_requiet=9 aud_service=37 aud_tick=52 
+   stack -def: aud_arc=282 aud_requiet=20 aud_service=70 aud_tick=150 
+   stack -fnosplitloops: aud_arc=149 aud_requiet=6 aud_service=39 aud_tick=124 
+   stack -fnopeelloops: aud_arc=282 aud_requiet=20 aud_service=70 aud_tick=150 
+   stack -fnounswitchloops: aud_arc=288 aud_requiet=20 aud_service=80 aud_tick=150 
+   stack -fnotracer: aud_arc=282 aud_requiet=20 aud_service=70 aud_tick=150 
+   stack varB: aud_arc=286 aud_requiet=20 aud_service=69 aud_tick=149   splits: 2
+   stack varC: aud_arc=148 aud_requiet=6 aud_service=38 aud_tick=124   splits: 1
+   (varB: aud_attach's ADKCON test moved before the channel test - still split; varC = f1_attach_guard.patch - not split)

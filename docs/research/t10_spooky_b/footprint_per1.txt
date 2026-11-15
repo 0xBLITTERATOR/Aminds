@@ -1,0 +1,14 @@
+# Hot code footprint of a per=1 line in the board images (foot.py): board instructions whose innermost DWARF line the host trace executed, in core-0 symbols
+# (core-1/core-2 workers excluded; 68000 handlers only those the host trace ran). An APPROXIMATION: the host build (gcc -O2, no LTO) is not the board build;
+# lines with several inlined copies count every copy. 'threshold' = a host PC must run at least that many times in the 10 traced lines (200 = the per-colour-clock path).
+# Cortex-A72 L1I: 48 KB, 3-way, 64-byte lines = 256 sets; a set with more than 3 hot lines cannot hold them all.
+## threshold 200
+R0557: hot instructions 2346, hot 64-byte lines 246 (15.4 KB) set occupancy (hot lines per set: number of sets): 1:98, 2:62, 3:8 sets with more than 3 hot lines: 0 (lines in them 0) 
+R0559: (no host trace at 9d66c5b8; skipped)
+P1   : hot instructions 2475, hot 64-byte lines 270 (16.9 KB) set occupancy (hot lines per set: number of sets): 1:104, 2:65, 3:12 sets with more than 3 hot lines: 0 (lines in them 0) 
+F1   : hot instructions 2385, hot 64-byte lines 257 (16.1 KB) set occupancy (hot lines per set: number of sets): 1:128, 2:51, 3:9 sets with more than 3 hot lines: 0 (lines in them 0) 
+## threshold 1
+R0557: hot instructions 5452, hot 64-byte lines 561 (35.1 KB) set occupancy (hot lines per set: number of sets): 1:59, 2:92, 3:66, 4:26, 5:2, 6:1 sets with more than 3 hot lines: 29 (lines in them 120) 
+R0559: (no host trace at 9d66c5b8; skipped)
+P1   : hot instructions 5545, hot 64-byte lines 585 (36.6 KB) set occupancy (hot lines per set: number of sets): 1:60, 2:81, 3:68, 4:31, 5:7 sets with more than 3 hot lines: 38 (lines in them 159) 
+F1   : hot instructions 5400, hot 64-byte lines 559 (34.9 KB) set occupancy (hot lines per set: number of sets): 1:55, 2:108, 3:68, 4:17, 5:2, 6:1 sets with more than 3 hot lines: 20 (lines in them 84) 

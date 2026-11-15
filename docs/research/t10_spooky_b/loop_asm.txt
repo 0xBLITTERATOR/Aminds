@@ -1,0 +1,227 @@
+# aud_tick's head and channel loop in the three images (objdump of the sat ELFs; f1 is the research build). Offsets: +272 aud_quiet, +560 aud_lazy_debt, +564 aud_lazy_left, +248..251 aud_state[0..3], +232..238 aud_percnt_stored[0..3].
+## R0557 F (bff44bc3): ONE loop over the four channels ('cmp w3, #0x4'); the arc for counter 1 at a37b8 serves all four
+   a33b4:	ldrb	w0, [x4, #272]
+   a33b8:	cmp	w0, #0xf
+   a33bc:	b.eq	a3544 <enter_one_cck.part.0+0x254>  // b.none
+   a33c0:	mov	w3, #0x0                   	// #0
+   a33c4:	mov	w10, #0x1                   	// #1
+   a33c8:	lsl	w1, w10, w3
+   a33cc:	add	x5, x4, #0xb0
+   a33d0:	add	x6, x4, #0xf8
+   a33d4:	add	x8, x4, #0xa0
+   a33d8:	mov	w9, #0x62                  	// #98
+   a33dc:	and	w11, w1, #0xff
+   a33e0:	tst	w1, w0
+   a33e4:	b.ne	a3428 <enter_one_cck.part.0+0x138>  // b.any
+   a33e8:	ubfiz	w0, w3, #1, #15
+   a33ec:	ldrh	w2, [x20, #16]
+   a33f0:	add	w0, w0, #0xd
+   a33f4:	cmp	w2, w0, uxth
+   a33f8:	b.eq	a346c <enter_one_cck.part.0+0x17c>  // b.none
+   a33fc:	nop
+   a3400:	ldrb	w2, [x6]
+   a3404:	ldrh	w14, [x5, #56]
+   a3408:	sub	w0, w2, #0x2
+   a340c:	and	w0, w0, #0xff
+   a3410:	cmp	w0, #0x1
+   a3414:	b.hi	a3700 <enter_one_cck.part.0+0x410>  // b.pmore
+   a3418:	cmp	w14, #0x1
+   a341c:	b.eq	a37b8 <enter_one_cck.part.0+0x4c8>  // b.none
+   a3420:	sub	w14, w14, #0x1
+   a3424:	strh	w14, [x5, #56]
+   a3428:	add	w3, w3, #0x1
+   a342c:	cmp	w3, #0x4
+   a3430:	b.eq	a3544 <enter_one_cck.part.0+0x254>  // b.none
+   a3434:	ldrb	w0, [x4, #272]
+   a3438:	lsl	w1, w10, w3
+   a343c:	add	x5, x5, #0x2
+   a3440:	add	x6, x6, #0x1
+   a3444:	add	x8, x8, #0x4
+   a3448:	add	w9, w9, #0x6
+   a344c:	and	w11, w1, #0xff
+   a3450:	tst	w1, w0
+   a3454:	b.ne	a3428 <enter_one_cck.part.0+0x138>  // b.any
+   a3458:	ubfiz	w0, w3, #1, #15
+   a345c:	ldrh	w2, [x20, #16]
+   a3460:	add	w0, w0, #0xd
+   a3464:	cmp	w2, w0, uxth
+   a3468:	b.ne	a3400 <enter_one_cck.part.0+0x110>  // b.any
+
+## R0559 + P1 + R0562 A F (18c6e0b1): the pay, the loop over channels 0-2 ('cmp w3, #0x3'), channel 3 PEELED (aud_state[3] at +251, counter at +238, its own arc at a47bc), the horizon unrolled
+   a3484:	b.eq	a3648 <enter_one_cck.part.0+0x298>  // b.none
+   a3488:	ldr	w1, [x4, #564]
+   a348c:	cbnz	w1, a3e8c <enter_one_cck.part.0+0xadc>
+   a3490:	ldr	w1, [x4, #560]
+   a3494:	cbz	w1, a34d0 <enter_one_cck.part.0+0x120>
+   a3498:	tbnz	w0, #0, a34a8 <enter_one_cck.part.0+0xf8>
+   a349c:	ldrh	w2, [x4, #232]
+   a34a0:	sub	w2, w2, w1
+   a34a4:	strh	w2, [x4, #232]
+   a34a8:	tbnz	w0, #1, a34b8 <enter_one_cck.part.0+0x108>
+   a34ac:	ldrh	w2, [x4, #234]
+   a34b0:	sub	w2, w2, w1
+   a34b4:	strh	w2, [x4, #234]
+   a34b8:	tbnz	w0, #2, a34c8 <enter_one_cck.part.0+0x118>
+   a34bc:	ldrh	w2, [x4, #236]
+   a34c0:	sub	w2, w2, w1
+   a34c4:	strh	w2, [x4, #236]
+   a34c8:	tbz	w0, #3, a4038 <enter_one_cck.part.0+0xc88>
+   a34cc:	str	wzr, [x4, #560]
+   a34d0:	add	x9, x4, #0xb0
+   a34d4:	add	x10, x4, #0xf8
+   a34d8:	add	x11, x4, #0xa0
+   a34dc:	mov	w12, #0x62                  	// #98
+   a34e0:	mov	w3, #0x0                   	// #0
+   a34e4:	mov	w13, #0x1                   	// #1
+   a34e8:	lsl	w1, w13, w3
+   a34ec:	and	w6, w1, #0xff
+   a34f0:	tst	w6, w0
+   a34f4:	b.ne	a3538 <enter_one_cck.part.0+0x188>  // b.any
+   a34f8:	ubfiz	w0, w3, #1, #15
+   a34fc:	ldrh	w2, [x20, #16]
+   a3500:	add	w0, w0, #0xd
+   a3504:	cmp	w2, w0, uxth
+   a3508:	b.eq	a484c <enter_one_cck.part.0+0x149c>  // b.none
+   a350c:	ldrb	w16, [x10]
+   a3510:	ldrh	w15, [x9, #56]
+   a3514:	sub	w0, w16, #0x2
+   a3518:	and	w0, w0, #0xff
+   a351c:	cmp	w0, #0x1
+   a3520:	b.hi	a3fbc <enter_one_cck.part.0+0xc0c>  // b.pmore
+   a3524:	cmp	w15, #0x1
+   a3528:	b.eq	a4258 <enter_one_cck.part.0+0xea8>  // b.none
+   a352c:	sub	w15, w15, #0x1
+   a3530:	strh	w15, [x9, #56]
+   a3534:	ldrb	w0, [x4, #272]
+   a3538:	add	w3, w3, #0x1
+   a353c:	add	x9, x9, #0x2
+   a3540:	add	x10, x10, #0x1
+   a3544:	add	x11, x11, #0x4
+   a3548:	add	w12, w12, #0x6
+   a354c:	cmp	w3, #0x3
+   a3550:	b.ne	a34e8 <enter_one_cck.part.0+0x138>  // b.any
+   a3554:	tbnz	w0, #3, a3590 <enter_one_cck.part.0+0x1e0>
+   a3558:	ldrh	w0, [x20, #16]
+   a355c:	cmp	w0, #0x13
+   a3560:	b.eq	a4b24 <enter_one_cck.part.0+0x1774>  // b.none
+   a3564:	ldrb	w1, [x4, #251]
+   a3568:	ldrh	w2, [x4, #238]
+   a356c:	sub	w0, w1, #0x2
+   a3570:	and	w0, w0, #0xff
+   a3574:	cmp	w0, #0x1
+   a3578:	b.hi	a4060 <enter_one_cck.part.0+0xcb0>  // b.pmore
+   a357c:	cmp	w2, #0x1
+   a3580:	b.eq	a47bc <enter_one_cck.part.0+0x140c>  // b.none
+   a3584:	ldrb	w0, [x4, #272]
+   a3588:	sub	w2, w2, #0x1
+   a358c:	strh	w2, [x4, #238]
+   a3590:	tbnz	w0, #0, a40c4 <enter_one_cck.part.0+0xd14>
+   a3594:	ldrb	w1, [x4, #248]
+   a3598:	sub	w1, w1, #0x2
+   a359c:	and	w1, w1, #0xff
+   a35a0:	cmp	w1, #0x1
+   a35a4:	b.hi	a4e6c <enter_one_cck.part.0+0x1abc>  // b.pmore
+   a35a8:	ldrh	w2, [x4, #232]
+   a35ac:	cbz	w2, a4e6c <enter_one_cck.part.0+0x1abc>
+   a35b0:	subs	w2, w2, #0x1
+   a35b4:	b.eq	a4e6c <enter_one_cck.part.0+0x1abc>  // b.none
+   a35b8:	tbnz	w0, #1, a40cc <enter_one_cck.part.0+0xd1c>
+   a35bc:	ldrb	w1, [x4, #249]
+   a35c0:	sub	w1, w1, #0x2
+   a35c4:	and	w1, w1, #0xff
+   a35c8:	cmp	w1, #0x1
+   a35cc:	b.hi	a4e6c <enter_one_cck.part.0+0x1abc>  // b.pmore
+   a35d0:	ldrh	w1, [x4, #234]
+   a35d4:	cbz	w1, a3644 <enter_one_cck.part.0+0x294>
+   a35d8:	sub	w1, w1, #0x1
+   a35dc:	cmp	w2, w1
+   a35e0:	b.hi	a4048 <enter_one_cck.part.0+0xc98>  // b.pmore
+   a35e4:	tbnz	w0, #2, a50e8 <enter_one_cck.part.0+0x1d38>
+   a35e8:	ldrb	w1, [x4, #250]
+   a35ec:	sub	w1, w1, #0x2
+   a35f0:	and	w1, w1, #0xff
+   a35f4:	cmp	w1, #0x1
+   a35f8:	b.hi	a4e6c <enter_one_cck.part.0+0x1abc>  // b.pmore
+   a35fc:	ldrh	w1, [x4, #236]
+   a3600:	cbz	w1, a3644 <enter_one_cck.part.0+0x294>
+   a3604:	sub	w1, w1, #0x1
+   a3608:	cmp	w1, w2
+   a360c:	b.cs	a3618 <enter_one_cck.part.0+0x268>  // b.hs, b.nlast
+   a3610:	cbz	w1, a3644 <enter_one_cck.part.0+0x294>
+   a3614:	mov	w2, w1
+   a3618:	tbnz	w0, #3, a5648 <enter_one_cck.part.0+0x2298>
+   a361c:	ldrb	w0, [x4, #251]
+   a3620:	sub	w0, w0, #0x2
+   a3624:	and	w0, w0, #0xff
+   a3628:	cmp	w0, #0x1
+   a362c:	b.hi	a4e6c <enter_one_cck.part.0+0x1abc>  // b.pmore
+   a3630:	ldrh	w1, [x4, #238]
+   a3634:	cbz	w1, a3644 <enter_one_cck.part.0+0x294>
+   a3638:	sub	w1, w1, #0x1
+   a363c:	cmp	w1, w2
+   a3640:	csel	w1, w1, w2, ls	// ls = plast
+   a3644:	str	w1, [x4, #564]
+   a3648:	ldrh	w2, [x4, #280]
+
+## F1 research build (872e33ac): one loop over four channels again
+   a3474:	ldrb	w0, [x4, #272]
+   a3478:	mov	w7, #0x0                   	// #0
+   a347c:	cmp	w0, #0xf
+   a3480:	b.eq	a3614 <enter_one_cck.part.0+0x264>  // b.none
+   a3484:	ldr	w1, [x4, #564]
+   a3488:	cbnz	w1, a3fac <enter_one_cck.part.0+0xbfc>
+   a348c:	stp	x23, x24, [sp, #48]
+   a3490:	ldr	w1, [x4, #560]
+   a3494:	cbz	w1, a34d0 <enter_one_cck.part.0+0x120>
+   a3498:	tbnz	w0, #0, a34a8 <enter_one_cck.part.0+0xf8>
+   a349c:	ldrh	w2, [x4, #232]
+   a34a0:	sub	w2, w2, w1
+   a34a4:	strh	w2, [x4, #232]
+   a34a8:	tbnz	w0, #1, a34b8 <enter_one_cck.part.0+0x108>
+   a34ac:	ldrh	w2, [x4, #234]
+   a34b0:	sub	w2, w2, w1
+   a34b4:	strh	w2, [x4, #234]
+   a34b8:	tbnz	w0, #2, a34c8 <enter_one_cck.part.0+0x118>
+   a34bc:	ldrh	w2, [x4, #236]
+   a34c0:	sub	w2, w2, w1
+   a34c4:	strh	w2, [x4, #236]
+   a34c8:	tbz	w0, #3, a41ac <enter_one_cck.part.0+0xdfc>
+   a34cc:	str	wzr, [x4, #560]
+   a34d0:	add	x5, x4, #0xb0
+   a34d4:	add	x6, x4, #0xf8
+   a34d8:	add	x9, x4, #0xa0
+   a34dc:	mov	w10, #0x62                  	// #98
+   a34e0:	mov	w3, #0x0                   	// #0
+   a34e4:	mov	w12, #0x1                   	// #1
+   a34e8:	lsl	w1, w12, w3
+   a34ec:	mov	w11, w3
+   a34f0:	and	w13, w1, #0xff
+   a34f4:	add	w3, w3, #0x1
+   a34f8:	tst	w1, w0
+   a34fc:	b.ne	a3540 <enter_one_cck.part.0+0x190>  // b.any
+   a3500:	ubfiz	w0, w3, #1, #15
+   a3504:	ldrh	w1, [x20, #16]
+   a3508:	add	w0, w0, #0xb
+   a350c:	cmp	w1, w0, uxth
+   a3510:	b.eq	a42c0 <enter_one_cck.part.0+0xf10>  // b.none
+   a3514:	ldrb	w17, [x6]
+   a3518:	ldrh	w16, [x5, #56]
+   a351c:	sub	w0, w17, #0x2
+   a3520:	and	w0, w0, #0xff
+   a3524:	cmp	w0, #0x1
+   a3528:	b.hi	a37fc <enter_one_cck.part.0+0x44c>  // b.pmore
+   a352c:	cmp	w16, #0x1
+   a3530:	b.eq	a3924 <enter_one_cck.part.0+0x574>  // b.none
+   a3534:	sub	w0, w16, #0x1
+   a3538:	strh	w0, [x5, #56]
+   a353c:	ldrb	w0, [x4, #272]
+   a3540:	add	x5, x5, #0x2
+   a3544:	add	x6, x6, #0x1
+   a3548:	add	x9, x9, #0x4
+   a354c:	add	w10, w10, #0x6
+   a3550:	cmp	w3, #0x4
+   a3554:	b.ne	a34e8 <enter_one_cck.part.0+0x138>  // b.any
+   a3558:	tbnz	w0, #0, a4438 <enter_one_cck.part.0+0x1088>
+   a355c:	ldrb	w1, [x4, #248]
+   a3560:	sub	w1, w1, #0x2
+   a3564:	and	w1, w1, #0xff
