@@ -386,6 +386,18 @@ void am_pmu_rpi4_end(am_pmu_rpi4_reading_t *out)
     out->health_ok = 0;
 }
 
+#ifdef AM_CORES_C0P
+/* R0562 (his Q2 a, "R0562: Q1 a; Q2 a; Q3 a"; releases/R0562_Core0_HAL/specs/core0_probe.md sections 4 and 6): THE CORE-0 PROBE'S ONE READ - isb, then the cycle counter. The isb makes the read follow the
+ * work before it (a PMU `mrs` is not ordered against its neighbours without one); the closing isb of cycles_sync's pattern is left out so that the work after a begin is not made to wait. Compiled only
+ * under AM_CORES_C0P (AMINDS_CORE0_PROBE); every PMU register access stays here (ADR-0057 D2, tests/check_pmu_confinement.sh). Core 0 only. */
+uint64_t am_pmu_rpi4_c0p_now(void)
+{
+    uint64_t v;
+
+    __asm__ volatile("isb\n\tmrs %0, pmccntr_el0" : "=r"(v) : : "memory");
+    return v;
+}
+#endif
 /* ---------------------------------------------------------------- */
 /* The research-only engine-profile cycle source, unchanged.         */
 /* ---------------------------------------------------------------- */

@@ -23,6 +23,9 @@
 #include "aminds/am_display_sink.h"
 #include "aminds/am_audio_sink.h"
 #include "uart0.h"
+#ifdef AM_CORES_C0P
+#include "core0_probe.h"   /* R0562 (his Q2 a): the core-0 probe, AMINDS_CORE0_PROBE only */
+#endif
 #ifdef AMINDS_SMP_BARRIER
 #include "smp_bar.h"        /* R0536 (ADR-0075): the barrier instrument - Kickstart bench images with AMINDS_SMP_BARRIER only */
 #endif
@@ -953,10 +956,19 @@ int guest_run_kickstart(am_machine_t *m,
     mark_cck = m->timing.cck;
     mark_t = timer_now();
     pmu_ok = pmu_ok && am_pmu_rpi4_snapshot(&pmu_prev[0], &pmu_prev[1]);   /* R0532 A2.D2: the first window's baseline */
+#ifdef AM_CORES_C0P
+    c0p_calibrate();   /* R0562 (specs/core0_probe.md section 6): before the loop, so that no window holds it */
+#endif
     for (;;) {
         uint32_t pc = m->cpu.pc;
         uint64_t cck0 = m->timing.cck;
+#ifdef AM_CORES_C0P
+        uint64_t c0p_ts = c0p_begin();   /* R0562: the step bracket (specs/core0_probe.md section 4) */
+#endif
         am_status_t st = am_machine_step(m);
+#ifdef AM_CORES_C0P
+        c0p_end(C0P_STEP, c0p_ts);
+#endif
 
         if (st != AM_OK) {
 #ifdef AM_CORES
@@ -1014,6 +1026,9 @@ int guest_run_kickstart(am_machine_t *m,
             unsigned b = am_line_watch_step(&watch, m);
 
             if (b & AM_LINE_WATCH_LINE) {
+#ifdef AM_CORES_C0P
+                c0p_line();   /* R0562: the window's line count */
+#endif
                 /* R0532 (ADR-0072 A2.D2, amending ADR-0057 D2.2): the PMU's wrap poll, at EVERY line boundary of this
                  * stage's loop (outside am_machine_step and src/machine, inside the stage's own step loop - the
                  * amendment). The gap between two polls is one line plus the longest step: 12.8 ms of machine time at
@@ -1056,7 +1071,13 @@ int guest_run_kickstart(am_machine_t *m,
                     }
 #endif
                     if (on_field != NULL) {
+#ifdef AM_CORES_C0P
+                        uint64_t c0p_tf = c0p_begin();   /* R0562: the field bracket */
+#endif
                         on_field(ctx);
+#ifdef AM_CORES_C0P
+                        c0p_end(C0P_FIELD, c0p_tf);
+#endif
                     }
 #ifdef AM_CORES_SWITCH
                     {   /* R0542 (ADR-0081 D10.2 (c), D10.5): the field-end read - machine words copied into a HAL sample, nothing else */
@@ -1069,7 +1090,13 @@ int guest_run_kickstart(am_machine_t *m,
                     }
 #endif
                 } else if (on_boundary != NULL) {
+#ifdef AM_CORES_C0P
+                    uint64_t c0p_tb = c0p_begin();   /* R0562: the boundary bracket */
+#endif
                     on_boundary(ctx);
+#ifdef AM_CORES_C0P
+                    c0p_end(C0P_BOUND, c0p_tb);
+#endif
                 }
 #ifdef AMINDS_BOARD_HASH
                 /* R0522 (ADR-0070 D2): the barriers after the callbacks, before the rebase */
@@ -1160,7 +1187,13 @@ int guest_run_kickstart(am_machine_t *m,
 #endif
         }
         if (drain != NULL && (steps % DRAIN_EVERY) == 0u) {
+#ifdef AM_CORES_C0P
+            uint64_t c0p_td = c0p_begin();   /* R0562: the drain bracket */
+#endif
             drain(drain_ctx);
+#ifdef AM_CORES_C0P
+            c0p_end(C0P_DRAIN, c0p_td);
+#endif
         }
         {
             int p = am_cia_port_a_pin(&m->chipset.cia_a, 1u);
@@ -1333,6 +1366,9 @@ int guest_run_kickstart(am_machine_t *m,
             }
 #else
             uart0_puts("\n");
+#endif
+#ifdef AM_CORES_C0P
+            c0p_window_print(next_status / (uint64_t)AM_TIMING_CCK_HZ_PAL);   /* R0562 (specs/core0_probe.md section 5): the W and S lines, labelled with the t the line above printed (R0454) */
 #endif
             next_status += KS_STATUS_CCK;
             max_step_cck = 0;

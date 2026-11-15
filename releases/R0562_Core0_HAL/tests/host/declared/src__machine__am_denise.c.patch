@@ -1,0 +1,17 @@
+diff --git a/src/machine/am_denise.c b/src/machine/am_denise.c
+index e9b6196..411566e 100644
+--- a/src/machine/am_denise.c
++++ b/src/machine/am_denise.c
+@@ -2082,6 +2082,12 @@ void am_den_record_close(am_den_record_t *rec)
+     rec->digest = h; rec->closed = 1u;
+ }
+ 
++/* R0562 (ADR-0066 Amendment A2, proposal A): the close of a record whose digests nobody will read (no line attached); see the tree's am_denise.c */
++void am_den_record_seal(am_den_record_t *rec)
++{
++    rec->closed = 1u;
++}
++
+ /* ------------------------------------------------------------------------
+  * The process (ADR-0066 D2-D4)
+  * ------------------------------------------------------------------------ */

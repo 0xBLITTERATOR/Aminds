@@ -1,0 +1,32 @@
+== F capture, t=40 (releases/R0557_Spooky_Artefacts/tests/target/sitting_2026-11-14/r0557_f_spooky.log), the shipped image on Spooky Town
+lines in the window (250 fields x 312.5): 78125
+instructions a line: 154970 (S1's K image at t=40: 155,545)
+cycles a line: 99416 (S1's T_P at t=40: 100,091; O_P 100,088)
+
+== deficit at the worst S1 windows
+t=35: O_P 98841 = 102.5% of B, over by 2391 cycles
+t=40: O_P 100088 = 103.8% of B, over by 3638 cycles
+credits t=300: O_P 97414 = 101.0% of B, over by 964 cycles
+
+== R0537's board profile (releases/R0537_Line_Profile/docs/gate4_board_sitting.md:125), cycles a line, pooled valid windows
+sota1     P   423.4  R  4125.8  H   494.9   P+R+H  5044.1 = 5.2% of B
+sota2     P   425.2  R  4126.8  H   487.7   P+R+H  5039.7 = 5.2% of B
+capricorn P   478.9  R  3943.2  H   649.9   P+R+H  5072.0 = 5.3% of B
+wb13      P   478.8  R  4347.7  H  4449.2   P+R+H  9275.7 = 9.6% of B
+R at 672 columns (666 pixels drawn; R0537's was 640 columns, 634 drawn if the same six-column rule: ratio 666/634 = 1.050): 4142-4567
+
+== the clean (computed, never measured on a drawing stage; R0548 gate0 1.4, 3.2; R0550 gate0 4.1)
+buffer 1376256 bytes = 21504 lines of 64 B = 21 chunks of 64 KiB
+at 60 us a 64 KiB: 1.26 ms a field = 1.89 M cycles = 6048 cycles a line = 6.3% of B
+at 82 us a 64 KiB: 1.72 ms a field = 2.58 M cycles = 8266 cycles a line = 8.6% of B
+
+== the record digests (am_den_record_close, am_pa_record_close: byte-wise FNV-1a, shipped image computes them, nothing reads them without a line attached)
+TAP entries a line: 227 / 64 = 3.55 (AM_CHIPSET_AUD_OUTPUT_CADENCE_CCK = 64)
+sota                               Denise   403 B + Paula   54 B =   457 B; at 4 / 5 / 6 cycles a byte:  1827 /  2283 /  2740 cycles = 1.9 / 2.4 / 2.8% of B; instructions (3 a byte): 1370
+capricorn                          Denise   286 B + Paula   54 B =   340 B; at 4 / 5 / 6 cycles a byte:  1359 /  1698 /  2038 cycles = 1.4 / 1.8 / 2.1% of B; instructions (3 a byte): 1019
+wb13                               Denise   603 B + Paula   54 B =   656 B; at 4 / 5 / 6 cycles a byte:  2626 /  3282 /  3939 cycles = 2.7 / 3.4 / 4.1% of B; instructions (3 a byte): 1969
+max seen (82 entries, 40 words)    Denise   982 B + Paula   54 B =  1036 B; at 4 / 5 / 6 cycles a byte:  4143 /  5178 /  6214 cycles = 4.3 / 5.4 / 6.4% of B; instructions (3 a byte): 3107
+The 4-6 cycles a byte is an ASSUMPTION (a 64-bit mul of 3-5 cycles latency plus the eor, on a serial chain); the A72's own multiply latency is not in the repository (No Fabricated Knowledge, 6.4): the instrument reads it.
+
+== instruction share of what is drawn (from the disassembly)
+draw: 4722 of 155,545 = 3.0%; clean loop 275 = 0.18%; digests ~1371 = 0.9%

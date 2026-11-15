@@ -1,0 +1,10 @@
+# Source: releases/R0537_Line_Profile/docs/gate4_board_sitting.md lines 117-125 (copied verbatim; the board sitting of 2026-10-10, K-LP images, serial schedule)
+`lprof_sitting_rule.py` prints, per boot and per window: the four classes' lines and `cpl`; for the OFF classes pooled `D̄`, `Ī`, `P̄`, `R̄`, `H̄` (in-bracket costs removed for `P̄ R̄ H̄`), `np/n`, `nr/n`, `nh/n`, `B̄` uncorrected and corrected, the share `ΣD'/(ΣI + ΣD')`; the share and corrected `B̄` per class; per boot the pooled values, the `e` histograms' pooled counts and quantiles, the marginals, the used record sizes, `ro` `pr` `neg` `bad`. **All of it is in `logs/r0537_gate4_sitting_rule.log`; the pooled values (valid windows with `t ≥ 30 s`, OFF classes A + B, cycles per line) are:**
+
+| | sota 1 | sota 2 | capricorn | wb13 |
+|---|---|---|---|---|
+| valid windows (t ≥ 30) / counted OFF lines | 32 / 1,089,652 | 33 / 1,123,858 | 22 / 748,626 | 35 / 1,191,840 |
+| `cpl` A / B / 1 / 3 (lines-weighted) | 115,522.5 / 115,627.1 / 116,127.2 / 116,259.5 | 115,653.8 / 115,668.8 / 116,205.5 / 116,447.7 | 104,551.0 / 104,482.5 / 105,054.7 / 105,395.2 | 107,503.3 / 107,509.6 / 108,081.7 / 108,466.6 |
+| `D̄` (`ΣD'/n − d_in`) | 50,349 | 50,470 | 37,192 | 43,333 |
+| `Ī` | 65,151 | 65,117 | 67,250 | 64,099 |
+| `P̄` / `R̄` / `H̄` | 423.4 / 4,125.8 / 494.9 | 425.2 / 4,126.8 / 487.7 | 478.9 / 3,943.2 / 649.9 | 478.8 / 4,347.7 / 4,449.2 |

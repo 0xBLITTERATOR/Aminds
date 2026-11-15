@@ -4059,6 +4059,27 @@ add_test(NAME r0559_audio_diff COMMAND bash ${R0559_TESTS}/run_audio_diff.sh $<T
 add_test(NAME r0559_audio_copper COMMAND test_audio_lazy_copper ${R0559_TESTS}/r0559_copper_barriers.golden)
 add_test(NAME r0559_audio_equal COMMAND test_audio_lazy_equal)
 add_test(NAME r0559_audio_lazy_structure COMMAND bash ${CMAKE_SOURCE_DIR}/tests/check_audio_lazy_structure.sh WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})
+# R0562 proposal A (ADR-0066 Amendment A2 [the draft's letter], RATIFIED by Francesco 2026-11-15, "R0562 A: ratifico"; releases/R0562_Core0_HAL/docs/adr_0066_a2_digest_draft.md revision 3): the record
+# digests are computed only while a line is attached. test_digest_skip: T-SKIP (what the pool records hold, no line / line / attach / detach / reset), T-CHAIN (the line-attached run's barrier-hash
+# chain against the golden recorded by the UNCHANGED machine) and T-DIFF (a title with no line against the same title with a line attached; the Kickstart ROM and the diskettes read in place);
+# test_cores_digest_skip: the cores schedule with no line on the check library (D4.3 and the worker's assert); the structure rules and their selftest. The mutants (mutate_r0562a.sh) build a scratch
+# tree and take minutes: registered DISABLED, run by name, as R0541's and R0559's are.
+set(R0562_TESTS ${CMAKE_SOURCE_DIR}/releases/R0562_Core0_HAL/tests/host)
+add_executable(test_digest_skip ${R0562_TESTS}/test_digest_skip.c)
+target_include_directories(test_digest_skip PRIVATE ${R0528_TESTS} ${R0541_TESTS})
+target_link_libraries(test_digest_skip PRIVATE aminds_machine)
+r0541_rx_test(test_cores_digest_skip ${R0562_TESTS}/test_cores_digest_skip.c aminds_machine_cores_check "${R0541_FLAGS_cores_check}")
+add_test(NAME r0562a_skip COMMAND test_digest_skip skip)
+add_test(NAME r0562a_chain COMMAND test_digest_skip chain --golden ${R0562_TESTS}/r0562_barrier_chain.golden)
+add_test(NAME r0562a_diff_run_b COMMAND test_digest_skip diff -1 12)
+add_test(NAME r0562a_diff_state_of_the_art COMMAND test_digest_skip diff 0 400 --golden ${R0562_TESTS}/r0562_barrier_chain.golden)
+add_test(NAME r0562a_diff_capricorn_one COMMAND test_digest_skip diff 1 400 --golden ${R0562_TESTS}/r0562_barrier_chain.golden)
+add_test(NAME r0562a_diff_workbench_13 COMMAND test_digest_skip diff 2 400 --golden ${R0562_TESTS}/r0562_barrier_chain.golden)
+add_test(NAME r0562a_cores_noline COMMAND test_cores_digest_skip)
+add_test(NAME r0562a_digest_structure COMMAND bash ${R0562_TESTS}/check_r0562_digest_structure.sh)
+add_test(NAME r0562a_digest_structure_selftest COMMAND bash ${R0562_TESTS}/check_r0562_digest_structure.sh --selftest)
+add_test(NAME r0562a_mutants COMMAND bash ${R0562_TESTS}/mutate_r0562a.sh)
+set_tests_properties(r0562a_mutants PROPERTIES DISABLED TRUE)
 add_test(NAME r0542_cores_board_structure COMMAND bash ${CMAKE_SOURCE_DIR}/tests/check_cores_board_structure.sh)
 add_test(NAME r0542_cores_board_structure_selftest COMMAND bash ${CMAKE_SOURCE_DIR}/tests/check_cores_board_structure.sh --selftest)
 # R0543 (ADR-0082 D11; RATIFIED by Francesco 2026-10-13, "R0543: S1 a; S2 b; S3 sì; S4 MonkIsla_orig; S5 sì in blocco."): the cores default flip - the computed
@@ -4839,6 +4860,16 @@ add_custom_target(verify
     COMMAND $<TARGET_FILE:test_audio_lazy_equal>
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0559 the audio lazy-countdown structural check - the closed set of observation points at four levels, ADR-0041 A1 D6..."
     COMMAND bash ${CMAKE_SOURCE_DIR}/tests/check_audio_lazy_structure.sh
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0562 A the record digests computed only while a line is attached - ADR-0066 A2 - T-SKIP, T-CHAIN, T-DIFF on the three titles, the cores no-line run, the structure rules..."
+    COMMAND $<TARGET_FILE:test_digest_skip> skip
+    COMMAND $<TARGET_FILE:test_digest_skip> chain --golden ${R0562_TESTS}/r0562_barrier_chain.golden
+    COMMAND $<TARGET_FILE:test_digest_skip> diff -1 12
+    COMMAND $<TARGET_FILE:test_digest_skip> diff 0 400 --golden ${R0562_TESTS}/r0562_barrier_chain.golden
+    COMMAND $<TARGET_FILE:test_digest_skip> diff 1 400 --golden ${R0562_TESTS}/r0562_barrier_chain.golden
+    COMMAND $<TARGET_FILE:test_digest_skip> diff 2 400 --golden ${R0562_TESTS}/r0562_barrier_chain.golden
+    COMMAND $<TARGET_FILE:test_cores_digest_skip>
+    COMMAND bash ${R0562_TESTS}/check_r0562_digest_structure.sh
+    COMMAND bash ${R0562_TESTS}/check_r0562_digest_structure.sh --selftest
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0542 Part B the cores board structure - the wiring, the loop prints, the image kinds, the token table, the pair noinline, ADR-0081 D10.6-D10.7, D17..."
     COMMAND bash ${CMAKE_SOURCE_DIR}/tests/check_cores_board_structure.sh
     COMMAND bash ${CMAKE_SOURCE_DIR}/tests/check_cores_board_structure.sh --selftest
@@ -5012,5 +5043,5 @@ add_custom_target(verify
             test_bf_routine test_cores_bf_e2e test_den_worker_asm refexport_new oracle test_k_instrument test_ksw test_probe test_fields_ordinal
             test_audio_lazy_diff test_audio_lazy_diff_ref test_audio_lazy_copper test_audio_lazy_equal
             test_den_worker_asm_w32 test_den_worker_asm_w32_at256
-            test_cores_clx_read test_clx_dump test_cores_clxseq test_cores_marks test_cores_hold test_cores_pfull
+            test_digest_skip test_cores_digest_skip test_cores_clx_read test_clx_dump test_cores_clxseq test_cores_marks test_cores_hold test_cores_pfull
 )

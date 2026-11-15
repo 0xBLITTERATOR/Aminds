@@ -89,9 +89,13 @@ MUT = [
  ("13", "replayed_serial stored before the row (ring_w) is visible", "T-LIVE",
   [(M+"am_denise.c", "    if (atomic_load_explicit(&den->ring_w, memory_order_relaxed) - atomic_load_explicit(&den->ring_r, memory_order_acquire) >= AM_DEN_RING) {",
     "    atomic_store_explicit(&den->replayed_serial, rec->serial, memory_order_release);\n    if (atomic_load_explicit(&den->ring_w, memory_order_relaxed) - atomic_load_explicit(&den->ring_r, memory_order_acquire) >= AM_DEN_RING) {")], "fail"),
+ # [Amended by ADR-0066 Amendment A2 (R0562 proposal A, Decision 5 and the draft's list of tests that break), RATIFIED by Francesco 2026-11-15 ("R0562 A: ratifico"): bus_rec_close now takes the bus
+ # (it computes the digests only while a line is attached, else seals the record), so both patch strings read `bus_rec_close(bus, rec);` where they read `bus_rec_close(rec);`. The mutant itself is
+ # unchanged: pub stored before the close. On the changed code it is killed on a no-line cores run by the D4.3 check (am_bus.c), which fires on every record - shown by R0562's own
+ # releases/R0562_Core0_HAL/tests/host/mutate_r0562a.sh (mutant 3) with test_cores_digest_skip.]
  ("14", "pub stored before the digests (killed on every run by the check build's hand-over assert, am_bus.c)", "T-LIVE",
-  [(M+"am_bus.c", "    am_den_record_t *rec = &bus->den_recs[bus->den_open];\n    bus_rec_close(rec);\n#ifdef AM_CORES\n    /* R0541 (ADR-0080 D7.1)",
-    "    am_den_record_t *rec = &bus->den_recs[bus->den_open];\n    if (bus->den_cores) atomic_store_explicit(&bus->cores->P.pub, rec->serial, memory_order_release);\n    bus_rec_close(rec);\n#ifdef AM_CORES\n    /* R0541 (ADR-0080 D7.1)")], "fail"),
+  [(M+"am_bus.c", "    am_den_record_t *rec = &bus->den_recs[bus->den_open];\n    bus_rec_close(bus, rec);\n#ifdef AM_CORES\n    /* R0541 (ADR-0080 D7.1)",
+    "    am_den_record_t *rec = &bus->den_recs[bus->den_open];\n    if (bus->den_cores) atomic_store_explicit(&bus->cores->P.pub, rec->serial, memory_order_release);\n    bus_rec_close(bus, rec);\n#ifdef AM_CORES\n    /* R0541 (ADR-0080 D7.1)")], "fail"),
  ("15", "the ring one slot short of N (255, the asserts that forbid it removed)", "T-QUEUE",
   [("include/aminds/am_denise.h", "#define AM_DEN_RING      512u", "#define AM_DEN_RING      255u"),
    ("include/aminds/am_denise.h", "_Static_assert((AM_DEN_RING & (AM_DEN_RING - 1u)) == 0u,", "_Static_assert(1,"),

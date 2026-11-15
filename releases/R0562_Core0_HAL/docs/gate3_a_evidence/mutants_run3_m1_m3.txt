@@ -1,0 +1,11 @@
+=== R0562 A mutate_r0562a.sh: the mutants of the skip (scratch /home/francesco/aminds-build/r0562a-mut3) ===
+  [PASS] control (mutant 0): every instrument passes: SKIP pass, CHAIN pass, DIFFB pass, CORES pass, RSTR pass, DSTR pass
+  [KILLED] mutant 1   the skip applied while den_retain = 1 (the digests never computed: the condition made false)         failing: SKIP,CHAIN,DSTR
+      (SKIP not run: test_digest_skip did not build)
+      (CHAIN not run: test_digest_skip did not build)
+      (DIFFB not run: test_digest_skip did not build)
+      CORES: AM_CORES_CHECK FAILED: D4.3: a record published before its hand-over (pub already reached it, or it is not closed)
+      build errors: test_digest_skip:                                                                   ^~~~~~~~~~~~~~~~~~~~ | /home/francesco/aminds-build/r0562a-mut3/tree/src/machine/am_bus.c:1370:80: note: each undeclared identifier is reported only once for each function it appears in | gmake[3]: *** [CMakeFiles/aminds_machine.dir/build.make:219: CMakeFiles/aminds_machine.dir/src/machine/am_bus.c.o] Error 1 | gmake[2]: *** [CMakeFiles/Makefile2:1065: CMakeFiles/aminds_machine.dir/all] Error 2 | gmake[1]: *** [CMakeFiles/Makefile2:11148: CMakeFiles/test_digest_skip.dir/rule] Error 2 | gmake: *** [Makefile:4216: test_digest_skip] Error 2
+  [KILLED] mutant 3   ADR-0080 mutant 14 on the changed code: pub stored before bus_rec_close (the restated patch), on a n failing: CORES
+2/2 killed
+exit 0

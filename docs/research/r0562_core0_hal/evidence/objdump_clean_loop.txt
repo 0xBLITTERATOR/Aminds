@@ -1,0 +1,13 @@
+# am_fb_rpi4_fc_publish_closing (am_fb_rpi4.c:1400), the hook-free clean fb_clean_lines_nohook inlined: the loop is 4 instructions a 64-byte line
+0000000000083b18 <am_fb_rpi4_fc_publish_closing.constprop.0+0x88>:
+   83b18:	d5033f9f 	dsb	sy
+   83b1c:	eb02001f 	cmp	x0, x2
+   83b20:	540000e2 	b.cs	83b3c <am_fb_rpi4_fc_publish_closing.constprop.0+0xac>  // b.hs, 
+   83b24:	d503201f 	nop
+   83b28:	d50b7a20 	dc	cvac, x0
+   83b2c:	b946ec61 	ldr	w1, [x3, #1772]
+   83b30:	8b010000 	add	x0, x0, x1
+   83b34:	eb00005f 	cmp	x2, x0
+   83b38:	54ffff88 	b.hi	83b28 <am_fb_rpi4_fc_publish_closing.constprop.0+0x98>  // b.pmor
+   83b3c:	d5033f9f 	dsb	sy
+# 1,376,256 bytes (672 x 512 x 4, ADR-0058 A3.D4) / 64 = 21,504 lines x 4 = 86,016 instructions a field = 275 a line (of 312.5). The cost is stall, not instructions.

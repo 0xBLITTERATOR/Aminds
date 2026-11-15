@@ -1,0 +1,22 @@
+R0562 A rebased onto instrument revision 2 - verification, 2026-11-15
+Branch r0562-a-on-rev2, head 6a048d74, worktree /home/francesco/aminds-build/r0562a2-wt. Everything under nice -n 19; timing under flock. Logs: /home/francesco/aminds-build/r0562a2-logs (outside the repo).
+Host build: cmake -S . -B /home/francesco/aminds-build/r0562a2-build -DCMAKE_BUILD_TYPE=Debug (rc 0), cmake --build -j3 (rc 0).
+
+1. ctest -R r0562a --output-on-failure: rc 0, 9 of 9 passed (r0562a_mutants disabled by design).
+2. Structure checks (rc):
+   tests/check_component_observation.sh 0 PASS
+   tests/check_cores_structure.sh 0 PASS; --selftest 0 (10 of 10 planted defects caught)
+   releases/R0541_Denise_Core1/tests/host/off_preprocessed_identity.sh 0 PASS (CS7; CS10 is in check_cores_structure.sh)
+   releases/R0562_Core0_HAL/tests/host/check_r0562_digest_structure.sh 0 PASS; --selftest 0 (7/7 killed)
+   tests/check_cores_default.sh 1 FAIL at CD1 (see below)
+   tests/check_smp_barrier.sh 1 FAIL at B11 only (18 of 19 pass; the live T10/T11 barrier tests were not reached, no "worker dead" seen)
+   check_r0562_instrument.sh 1: P1, P2, P3, P3c, P4-P9 PASS; P3d FAIL (expected: src/machine and include differ from the base). P3c PASSED (it was expected to fail).
+   Cause of the CD1 and B11 failures: NOT the rebase. tests/r0542_frozen_view.py R0562_DECLARED pins c18c9a4f... but the declared patch
+   releases/R0562_Core0_HAL/tests/host/declared/src__hal__rpi4__CMakeLists.txt.patch hashes to f6dcb5b3... on revision 2's own head 2975f6b8
+   (its date-correction commit edited the patch and not the pin; the patch was c18c9a4f... at 6bc81fe7 and before). Trial, not committed: with the pin set to f6dcb5b3... check_cores_default.sh rc 0 and check_smp_barrier.sh rc 0 (19 rules, 0 failed); component_observation, cores_structure and CS7 still rc 0. The trial edit was reverted; the fix is one line in tests/r0542_frozen_view.py, left to the owner of revision 2.
+3. Board images: build_r0562a_images.sh 2975f6b8 HEAD /home/francesco/aminds-build/r0562a2-images rc 0, ALL CHECKS PASS (also with base 6bc81fe7: same hashes). tools/check_rpi4_boot_image.sh 41 PASS on each.
+   D0 (shipped, base 2975f6b8)  939764 bytes  efca276300183916d3a1f7da999acef7e951550a7918bcc8895f2f8133b2b198
+   D1 (shipped, A on rev 2)     939764 bytes  bed9e23e91296c10db75ab67865fb428d2c2dc97a864e820cc59202c5856864e
+   K  (default, A on rev 2)     635492 bytes  7aaf4d0dbf6532ffc8a58b3c9f6a9c18dc699d0d39b21c52a8f2f42621a562e7
+   D1 differs from D0; shipped configuration line and no probe token in both.
+4. mutate_r0562a.sh: 11/11 killed, rc 0.

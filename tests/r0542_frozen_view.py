@@ -262,6 +262,19 @@ def undo_r0559(root, rel, data):
     if not os.path.exists(pf) or hashlib.sha256(open(pf, "rb").read()).hexdigest() != R0559_DECLARED[rel]:
         return None
     d = tempfile.mkdtemp(prefix="r0559_undo.")
+R0562_DECLARED = {   # [ADR-0085 Amendment A4 (R0562), PROPOSED: authorised only by his ratification of A4, docs/adr_0085_a4_probe_draft.md; his Q2 a, "R0562: Q1 a; Q2 a; Q3 a", 2026-11-15, authorises the measurement, not this layer] rel path -> sha256 of releases/R0562_Core0_HAL/tests/host/declared/<rel with / as __>.patch
+    # [R0562 Gate 3 (revision 2: HAL-only, no src/machine edit): the patch is the whole of the core-0 probe's edit of src/hal/rpi4/CMakeLists.txt (the AMINDS_CORE0_PROBE option, its banner token, its five refusals, its define, its source and its linker wrap).
+    #  It comes off FIRST, before R0558's: the stacking order is the probe's off, then A3's, then R0555's, R0550's, R0546's, R0543's, R0542's, zero fuzz at every step.]
+    "src/hal/rpi4/CMakeLists.txt": "f6dcb5b3bcd75b890749e8a1823fc25b1056156d2580a95619b3a20e71c6a6c4",
+}
+
+
+def undo_r0562(root, rel, data):
+    """R0562's declared patch (the core-0 probe's edits of src/hal/rpi4/CMakeLists.txt) reverse-applied with zero fuzz, or None."""
+    pf = os.path.join(root, "releases/R0562_Core0_HAL/tests/host/declared", rel.replace("/", "__") + ".patch")
+    if not os.path.exists(pf) or hashlib.sha256(open(pf, "rb").read()).hexdigest() != R0562_DECLARED[rel]:
+        return None
+    d = tempfile.mkdtemp(prefix="r0562_undo.")
     try:
         cur = os.path.join(d, "cur"); out = os.path.join(d, "out")
         open(cur, "wb").write(data)
@@ -275,6 +288,8 @@ def pre_r0542(root, rel, data):
     """the file's bytes as they were before R0542 (bytes in, bytes or None out); [Annotated by ADR-0082 (R0543)] R0543's declared patch, where it has one, comes off first (the third layer). [Annotated by ADR-0084 (R0546)] R0546's, where it has one, comes off before it (the fourth layer)."""
     if rel in R0559_DECLARED:   # [Annotated by ADR-0041 A1 (R0559)] an EIGHTH LAYER, very first: A1's declared patch of main.c and mmu.h comes off before anything else
         data = undo_r0559(root, rel, data)
+    if rel in R0562_DECLARED:   # [Annotated by ADR-0085 A4 (R0562), PROPOSED] an EIGHTH LAYER, the very first: the core-0 probe's declared patch of the board CMakeLists comes off before A3's
+        data = undo_r0562(root, rel, data)
         if data is None:
             return None
     if rel in R0558_DECLARED:   # [Annotated by ADR-0085 A3 (R0558)] a SEVENTH LAYER, very first: A3's declared patch of the board CMakeLists comes off before R0555's

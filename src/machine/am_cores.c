@@ -29,7 +29,7 @@ void am_cores_check_fail(const char *what)
 /* D4.4 (R0542, ADR-0081 D1, RATIFIED by Francesco 2026-10-12, "R0542: A-Q1 sì a tutti i gruppi; A-Q2 a; A-Q3 c."): replay ONE record -
  * the serial replayed_serial + 1 - and return 1; return 0 when none is pending (replayed_serial >= pub). Never waits. The slot of serial s
  * is pool[(s - 1) mod pool_n] (am_bus.c's round robin from serial 1 at slot 0), so serial r + 1 is pool[r mod pool_n]. pub's acquire
- * orders the record's bytes (written by core 0 before its release store, digests included) before this read; the slot is not reused
+ * orders the record's bytes (written by core 0 before its release store; the digests are included only while a line is attached, R0562 ADR-0066 A2 - `closed` carries the order) before this read; the slot is not reused
  * before replayed_serial passes it (D4.5). The cursor is replayed_serial itself, loaded at every call (D3.2 a; mutant 12). */
 unsigned am_cores_worker_step(am_cores_t *c)
 {

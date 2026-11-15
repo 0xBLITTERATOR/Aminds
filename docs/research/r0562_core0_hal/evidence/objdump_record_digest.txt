@@ -1,0 +1,115 @@
+# am_den_record_close (am_denise.c:2065): Denise's record digest, byte-wise FNV-1a: one eor and one 64-bit mul a byte, a serial dependency chain (each mul needs the previous result)
+00000000000a0160 <am_den_record_close>:
+   a0160:	39400002 	ldrb	w2, [x0]
+   a0164:	d28464a4 	mov	x4, #0x2325                	// #8997
+   a0168:	f2b08444 	movk	x4, #0x8422, lsl #16
+   a016c:	f2d39c84 	movk	x4, #0x9ce4, lsl #32
+   a0170:	f2f97e44 	movk	x4, #0xcbf2, lsl #48
+   a0174:	d2803661 	mov	x1, #0x1b3                 	// #435
+   a0178:	39400403 	ldrb	w3, [x0, #1]
+   a017c:	f2c02001 	movk	x1, #0x100, lsl #32
+   a0180:	39400808 	ldrb	w8, [x0, #2]
+   a0184:	ca040042 	eor	x2, x2, x4
+   a0188:	39400c07 	ldrb	w7, [x0, #3]
+   a018c:	9b017c42 	mul	x2, x2, x1
+   a0190:	39401006 	ldrb	w6, [x0, #4]
+   a0194:	ca020063 	eor	x3, x3, x2
+   a0198:	39401405 	ldrb	w5, [x0, #5]
+   a019c:	9b017c63 	mul	x3, x3, x1
+   a01a0:	39401804 	ldrb	w4, [x0, #6]
+   a01a4:	39401c02 	ldrb	w2, [x0, #7]
+   a01a8:	ca030108 	eor	x8, x8, x3
+   a01ac:	39403809 	ldrb	w9, [x0, #14]
+   a01b0:	9b017d08 	mul	x8, x8, x1
+   a01b4:	39404003 	ldrb	w3, [x0, #16]
+   a01b8:	ca0800e7 	eor	x7, x7, x8
+   a01bc:	79402408 	ldrh	w8, [x0, #18]
+   a01c0:	9b017ce7 	mul	x7, x7, x1
+   a01c4:	ca0700c6 	eor	x6, x6, x7
+   a01c8:	9b017cc6 	mul	x6, x6, x1
+   a01cc:	ca0600a5 	eor	x5, x5, x6
+   a01d0:	9b017ca5 	mul	x5, x5, x1
+   a01d4:	ca050084 	eor	x4, x4, x5
+   a01d8:	9b017c84 	mul	x4, x4, x1
+   a01dc:	ca040042 	eor	x2, x2, x4
+   a01e0:	9b017c42 	mul	x2, x2, x1
+   a01e4:	ca090042 	eor	x2, x2, x9
+   a01e8:	9b017c42 	mul	x2, x2, x1
+   a01ec:	ca020063 	eor	x3, x3, x2
+   a01f0:	9b017c63 	mul	x3, x3, x1
+   a01f4:	340008e8 	cbz	w8, a0310 <am_den_record_close+0x1b0>
+   a01f8:	9100c002 	add	x2, x0, #0x30
+   a01fc:	529fffec 	mov	w12, #0xffff                	// #65535
+   a0200:	5280018b 	mov	w11, #0xc                   	// #12
+   a0204:	d281460a 	mov	x10, #0xa30                 	// #2608
+   a0208:	51000508 	sub	w8, w8, #0x1
+   a020c:	9100e004 	add	x4, x0, #0x38
+   a0210:	8b284c89 	add	x9, x4, w8, uxtw #3
+   a0214:	d503201f 	nop
+   a0218:	39400044 	ldrb	w4, [x2]
+   a021c:	91002042 	add	x2, x2, #0x8
+   a0220:	385f9047 	ldurb	w7, [x2, #-7]
+   a0224:	385fa046 	ldurb	w6, [x2, #-6]
+   a0228:	ca030083 	eor	x3, x4, x3
+   a022c:	385fb045 	ldurb	w5, [x2, #-5]
+   a0230:	9b017c63 	mul	x3, x3, x1
+   a0234:	385fc044 	ldurb	w4, [x2, #-4]
+   a0238:	ca0300e7 	eor	x7, x7, x3
+   a023c:	785fe048 	ldurh	w8, [x2, #-2]
+   a0240:	9b017ce7 	mul	x7, x7, x1
+   a0244:	385fd043 	ldurb	w3, [x2, #-3]
+   a0248:	ca0700c6 	eor	x6, x6, x7
+   a024c:	9bab290d 	umaddl	x13, w8, w11, x10
+   a0250:	9b017cc6 	mul	x6, x6, x1
+   a0254:	8b0d0007 	add	x7, x0, x13
+   a0258:	ca0600a5 	eor	x5, x5, x6
+   a025c:	9b017ca5 	mul	x5, x5, x1
+   a0260:	ca050084 	eor	x4, x4, x5
+   a0264:	9b017c84 	mul	x4, x4, x1
+   a0268:	ca040063 	eor	x3, x3, x4
+   a026c:	9b017c63 	mul	x3, x3, x1
+   a0270:	6b0c011f 	cmp	w8, w12
+   a0274:	540004a0 	b.eq	a0308 <am_den_record_close+0x1a8>  // b.none
+   a0278:	386d6806 	ldrb	w6, [x0, x13]
+   a027c:	394004e5 	ldrb	w5, [x7, #1]
+   a0280:	394008e4 	ldrb	w4, [x7, #2]
+   a0284:	ca0300c3 	eor	x3, x6, x3
+   a0288:	39400cf0 	ldrb	w16, [x7, #3]
+   a028c:	9b017c63 	mul	x3, x3, x1
+   a0290:	394010ef 	ldrb	w15, [x7, #4]
+   a0294:	ca0300a3 	eor	x3, x5, x3
+   a0298:	394014ee 	ldrb	w14, [x7, #5]
+   a029c:	9b017c63 	mul	x3, x3, x1
+   a02a0:	394018ed 	ldrb	w13, [x7, #6]
+   a02a4:	39401ce8 	ldrb	w8, [x7, #7]
+   a02a8:	ca030083 	eor	x3, x4, x3
+   a02ac:	394020e6 	ldrb	w6, [x7, #8]
+   a02b0:	9b017c63 	mul	x3, x3, x1
+   a02b4:	394024e5 	ldrb	w5, [x7, #9]
+   a02b8:	ca030210 	eor	x16, x16, x3
+   a02bc:	394028e4 	ldrb	w4, [x7, #10]
+   a02c0:	9b017e10 	mul	x16, x16, x1
+   a02c4:	39402ce3 	ldrb	w3, [x7, #11]
+   a02c8:	ca1001e7 	eor	x7, x15, x16
+   a02cc:	9b017ce7 	mul	x7, x7, x1
+   a02d0:	ca0701c7 	eor	x7, x14, x7
+   a02d4:	9b017ce7 	mul	x7, x7, x1
+   a02d8:	ca0701a7 	eor	x7, x13, x7
+   a02dc:	9b017ce7 	mul	x7, x7, x1
+   a02e0:	ca070107 	eor	x7, x8, x7
+   a02e4:	9b017ce7 	mul	x7, x7, x1
+   a02e8:	ca0700c6 	eor	x6, x6, x7
+   a02ec:	9b017cc6 	mul	x6, x6, x1
+   a02f0:	ca0600a5 	eor	x5, x5, x6
+   a02f4:	9b017ca5 	mul	x5, x5, x1
+   a02f8:	ca050084 	eor	x4, x4, x5
+   a02fc:	9b017c84 	mul	x4, x4, x1
+   a0300:	ca040063 	eor	x3, x3, x4
+   a0304:	9b017c63 	mul	x3, x3, x1
+   a0308:	eb09005f 	cmp	x2, x9
+   a030c:	54fff861 	b.ne	a0218 <am_den_record_close+0xb8>  // b.any
+   a0310:	52800021 	mov	w1, #0x1                   	// #1
+   a0314:	f9001003 	str	x3, [x0, #32]
+   a0318:	39003c01 	strb	w1, [x0, #15]
+   a031c:	d65f03c0 	ret
+# the same shape in am_pa_record_close at 0xa31d0 (Paula's list)
