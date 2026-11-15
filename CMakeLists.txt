@@ -4845,7 +4845,7 @@ add_custom_target(verify
     COMMAND $<TARGET_FILE:test_audio_lazy_equal>
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0559 the audio lazy-countdown structural check - the closed set of observation points at four levels, ADR-0041 A1 D6..."
     COMMAND bash ${CMAKE_SOURCE_DIR}/tests/check_audio_lazy_structure.sh
-    COMMAND ${CMAKE_COMMAND} -E echo "Running R0559 the board compiler's loop-split record - no split inside the audio engine, LS0-LS4, the rework F1 of 2026-11-15, and its selftest with the old guard back..."
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0559 the loop-split record of the board compiler - no split inside the audio engine, LS0-LS4, the rework F1 of 2026-11-15, and its selftest with the old guard back..."
     COMMAND bash ${R0559_TESTS}/../target/check_audio_loop_split.sh
     COMMAND bash ${R0559_TESTS}/../target/check_audio_loop_split.sh --selftest
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0542 Part B the cores board structure - the wiring, the loop prints, the image kinds, the token table, the pair noinline, ADR-0081 D10.6-D10.7, D17..."
