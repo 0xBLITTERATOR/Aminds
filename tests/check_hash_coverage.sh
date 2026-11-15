@@ -51,6 +51,20 @@
 #       channels 0 to 3 into a local uint16_t[4], in the stored array's place,
 #       and names no aud_percnt_stored.
 #
+#   (8) R0561 (ADR-0022 Amendment A1 D6 (d), RATIFIED 2026-11-15: "R0561:
+#       ratifico; Q1 a; Q2 a; Q3 b; Q4 a"): line_barrier calls
+#       am_chipset_cia_exact( for both CIAs - CIA-A then CIA-B, into two
+#       am_cia_t locals - and passes THEIR COPIES to hash_cia, and names no
+#       cs->cia_a / cs->cia_b in a hash_cia( argument; cia_lazy_debt and
+#       cia_lazy_left are excluded by name with a reason ((1) holds them).
+#       THIS AMENDS CLAUSE (1)'S RULE where it lives: (1) counted
+#       am_chipset_t.cia_a and .cia_b as hashed because line_barrier named
+#       cs->cia_a / cs->cia_b as hash_cia's arguments; after A1 they count as
+#       hashed because line_barrier hashes their EXACT copies, the
+#       am_chipset_cia_exact(cs, 0u | 1u, &copy) whose copy hash_cia(&h, &copy)
+#       then hashes (the same bytes in the same order). [Amended 2026-11-15,
+#       not deleted.]
+#
 # COMMENT-BLIND: every code check reads comment-stripped text, and a stripper
 # that produces nothing fails the check (R0387's rule); the exclusion table is
 # read from the raw text (it is a comment by design, spec Sec 1.4).
@@ -157,6 +171,13 @@ for my $file (sort keys %src) {
         }
         my $b = $body;
         $b =~ s/\b\w+->\w+(?:\.\w+)*\s*!=\s*NULL//g;          # presence tests hash no member
+        # R0561 (ADR-0022 A1 D6 (d), clause (8)): a CIA hashed through its EXACT copy - am_chipset_cia_exact(<chipset>, 0u | 1u, &copy)
+        # then hash_cia(&h, &copy) - reaches am_chipset_t.cia_a (0u) or .cia_b (1u)
+        while ($b =~ /\bam_chipset_cia_exact\s*\(\s*(\w+)\s*,\s*([01])u\s*,\s*&(\w+)\s*\)/g) {
+            my ($v, $w, $copy) = ($1, $2, $3); my $t = $vt{$v} // next;
+            next unless $t eq "am_chipset_t";
+            $reached{"am_chipset_t." . ($w eq "0" ? "cia_a" : "cia_b")} = 1 if $b =~ /\bhash_cia\s*\(\s*&h\s*,\s*&\Q$copy\E\s*\)/;
+        }
         # nested members reached anywhere in the body
         while ($b =~ /\b(\w+)->(\w+)/g) {
             my ($v, $f) = ($1, $2); my $t = $vt{$v} // next;
@@ -381,6 +402,23 @@ if [ "${n_decl}" -eq 1 ] && [ "${n_loop}" -eq 1 ] && [ "${n_acc}" -eq 1 ] && [ "
     pass "(7) line_barrier reads the four exact audio counters through am_chipset_aud_percnt (one call, in a loop over channels 0 to 3, into a local uint16_t[4]) and hashes them in the stored array's place (between aud_lencnt and aud_outbuf); it names no aud_percnt_stored (ADR-0041 A1 D5 O4, D6 (d)6)"
 else
     fail "(7) line_barrier and the exact audio counters: local uint16_t[4] declared ${n_decl} (want 1), the accessor loop ${n_loop} (want 1), accessor calls ${n_acc} (want 1), hashed in place ${n_lh} (want 1), aud_percnt_stored named ${n_st} (want 0)"
+fi
+
+# --- (8) R0561 (ADR-0022 Amendment A1 D6 (d), RATIFIED 2026-11-15) - the CIAs through their exact views ------------------------
+# cia_a and cia_b, as stored, are exact only with the deferred E ticks paid (A1 D2): line_barrier hashes the two EXACT CIAs, read
+# through the non-mutating am_chipset_cia_exact into two am_cia_t locals, CIA-A then CIA-B, and passes the copies to hash_cia in the
+# stored CIAs' place (the same bytes, so the barrier stream is byte-identical); it names no cs->cia_a / cs->cia_b in a hash_cia(
+# argument (nor anywhere); the two representation fields are in the HASH-EXCLUSIONS table by name with their reason ((1) above).
+n8_decl=$(printf '%s' "${LB7}" | grep -oE 'am_cia_t cia_a_exact; am_cia_t cia_b_exact;' | wc -l)
+n8_ex=$(printf '%s' "${LB7}" | grep -oE '\(void\)am_chipset_cia_exact\(cs, 0u, &cia_a_exact\); \(void\)am_chipset_cia_exact\(cs, 1u, &cia_b_exact\);' | wc -l)
+n8_all=$(printf '%s' "${LB7}" | grep -oE 'am_chipset_cia_exact\(' | wc -l)
+n8_h=$(printf '%s' "${LB7}" | grep -oE 'hash_cia\(&h, &cia_a_exact\); hash_cia\(&h, &cia_b_exact\);' | wc -l)
+n8_st=$(printf '%s' "${LB7}" | grep -oE 'hash_cia\([^;]*cs->cia_[ab]|cs->cia_[ab]' | wc -l)
+n8_x=$(grep -cE '^ \*   am_chipset_t\.cia_lazy_(debt|left) - ' "${MC}" || true)
+if [ "${n8_decl}" -eq 1 ] && [ "${n8_ex}" -eq 1 ] && [ "${n8_all}" -eq 2 ] && [ "${n8_h}" -eq 1 ] && [ "${n8_st}" -eq 0 ] && [ "${n8_x}" -eq 2 ]; then
+    pass "(8) line_barrier reads the two exact CIAs through am_chipset_cia_exact (CIA-A then CIA-B, into two locals), hashes their copies in the stored CIAs' place and names no cs->cia_a / cs->cia_b; cia_lazy_debt and cia_lazy_left are excluded by name (ADR-0022 A1 D5 O5, D6 (d))"
+else
+    fail "(8) line_barrier and the exact CIAs: two locals declared ${n8_decl} (want 1), the two calls in order ${n8_ex} (want 1), calls in all ${n8_all} (want 2), the copies hashed in order ${n8_h} (want 1), cs->cia_a/b named ${n8_st} (want 0), exclusions ${n8_x} (want 2)"
 fi
 
 if [ "${FAIL}" -eq 0 ]; then
