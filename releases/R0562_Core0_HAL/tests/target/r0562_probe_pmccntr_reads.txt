@@ -3,7 +3,5 @@
 2 <ks_field>:
 2 <fb_on_line_c0p>:
 2 <audio_on_sample_c0p>:
-2 <am_pa_record_close.part.0>:
 2 <am_fb_rpi4_fc_publish_closing.constprop.0>:
-2 <am_den_record_close>:
 1 <am_pmu_rpi4_snapshot>:

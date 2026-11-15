@@ -1,6 +1,6 @@
-# R0562 board images (build_r0562_images.sh): base 2f7fa393d0c21478a1ab2bf185f2fdf62c8713b2, head b0b36cb6fef53197b9a42094e1ddffa9e37b3335; arm dir name "disk" kernel8-bytes kernel8-sha256 elf-bytes elf-sha256
+# R0562 board images (build_r0562_images.sh): base 262c242cf12169ee5adcbed7872e9e2d1d1dad03, head 168effb8dc92659459725a7e79122b313992b054; arm dir name "disk" kernel8-bytes kernel8-sha256 elf-bytes elf-sha256
 D0 build-r0562-d0-main r0562-default "spooky_town_fixed.adf" 939764 31c04a01d1089b9739126acf8f44e6ae1817bb2e940802344b4e3e355dc7db1c 1083160 805f0418e3088feec074a0affd5d2274bbaaac132b7553df30286cf71f788af7
 D1 build-r0562-d1-head r0562-default "spooky_town_fixed.adf" 939764 31c04a01d1089b9739126acf8f44e6ae1817bb2e940802344b4e3e355dc7db1c 1083160 805f0418e3088feec074a0affd5d2274bbaaac132b7553df30286cf71f788af7
-P build-r0562-probe r0562-probe "spooky_town_fixed.adf" 942100 f5a308708204544c9aae3c11e01177da2b7152cf4f900161cdd3a64cf21a6297 1085848 559b6d4d7f850c13f2e98ff53552703d2ad3d88df93288e8b3c1db336706cb7e
-# identity: IDENTICAL (D0 = base 2f7fa393d0c2, D1 = head b0b36cb6fef5, the default recipe, one image name)
+P build-r0562-probe r0562-probe "spooky_town_fixed.adf" 942068 24e1ccc91039e955629309f1819f4a420dcdb0aec82a5c9ee867663e325fa352 1085808 ce414b563168b144bce4defe748cc414c7ffac23310a15d5b91456251ec79572
+# identity: IDENTICAL (D0 = base 262c242cf121, D1 = head 168effb8dc92, the default recipe, one image name)
 # the probe image is kernel8-r0562-probe.img (sha256 of P's row), NOT in /home/francesco/aminds-target-images/
