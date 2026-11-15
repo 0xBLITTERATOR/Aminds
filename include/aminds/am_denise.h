@@ -266,6 +266,10 @@ static inline int am_den_vertical_open(uint16_t diwstrt, uint16_t diwstop, uint1
 void am_den_record_open(am_den_record_t *rec, uint64_t serial, uint32_t frame, uint16_t vpos, uint8_t first_hpos);
 am_status_t am_den_record_append(am_den_record_t *rec, uint8_t hpos, uint8_t phase, uint8_t kind, uint8_t select, uint16_t value, const uint16_t *words6);
 void am_den_record_close(am_den_record_t *rec);
+/* R0562 (ADR-0066 Amendment A2, proposal A, RATIFIED by Francesco 2026-11-16, "R0562 A: ratifico"): the close with no digest. bus_rec_close (am_bus.c) computes the two digests
+ * (am_den_record_close, am_pa_record_close) only while a line is attached; otherwise it seals the record through this function, whose whole body is `rec->closed = 1u;`. `closed`
+ * keeps its one owner file: the digests are ABSENT (0, as am_den_record_open left them), not final, and the ordering ADR-0080 D4 needs is carried by `closed` alone. */
+void am_den_record_seal(am_den_record_t *rec);
 int am_den_input_select(uint8_t reg);   /* the whitelist (ADR-0054 D1 + ADR-0066 D1) */
 
 /* the process */

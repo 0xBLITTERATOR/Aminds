@@ -65,7 +65,7 @@ def check(root):
     ok("D2", len(seal) == 1 and seal[0][2] == "rec->closed = 1u;", "am_den_record_seal defined %d time(s) in am_denise.c%s (want 1, whole body `rec->closed = 1u;`)" % (len(seal), "" if not seal else ", body `%s`" % seal[0][2]))
     if seal and "am_den_record_close" in names:
         di = names.index("am_den_record_seal"); ci = names.index("am_den_record_close")
-        ok("D2b", abs(di - ci) == 1, "am_den_record_seal is %s beside am_den_record_close (functions %d and %d)" % ("" if abs(di - ci) == 1 else "NOT", di, ci))
+        ok("D2b", abs(di - ci) == 1, "am_den_record_seal and am_den_record_close are adjacent functions in am_denise.c (positions %d and %d; want adjacent)" % (di, ci))
     else: ok("D2b", False, "am_den_record_seal or am_den_record_close not found in am_denise.c")
     # D3
     bf = funcs(bcode); brc = [f for f in bf if f[0] == "bus_rec_close"]
@@ -102,9 +102,9 @@ def check(root):
     expw = [("src/machine/am_denise.c", "am_den_record_close", "1u"), ("src/machine/am_denise.c", "am_den_record_open", "0u"), ("src/machine/am_denise.c", "am_den_record_seal", "1u")]
     ok("D6", sorted(wr) == sorted(expw), "writers of `closed`: %s (want open 0u, close 1u, seal 1u, all in am_denise.c)" % (sorted(wr),))
     # D7
-    ok("D7a", "digests final" not in bus, "am_bus.c still says \"digests final\"")
-    ok("D7b", "digests included" not in cores, "am_cores.c still says \"digests included\"")
-    ok("D7c", "nothing is hashed" not in bh, "am_bus.h still says \"nothing is hashed\"")
+    ok("D7a", "digests final" not in bus, "am_bus.c does not say \"digests final\" (the comment at the hand-over is reworded)")
+    ok("D7b", "digests included" not in cores, "am_cores.c does not say \"digests included\" (reworded)")
+    ok("D7c", "nothing is hashed" not in bh, "am_bus.h does not say \"nothing is hashed\" (reworded)")
     return res
 def report(res, quiet=False):
     bad = 0
@@ -123,7 +123,7 @@ MUT = [
  ("D3", "the guard removed (the digests always computed)", "src/machine/am_bus.c", "if (bus->den_retain) {", "if (1) {"),
  ("D3", "the guard inverted", "src/machine/am_bus.c", "if (bus->den_retain) {", "if (!bus->den_retain) {"),
  ("D3", "the seal removed from the skip path", "src/machine/am_bus.c", "am_den_record_seal(rec);\n    }", "}"),
- ("D2", "the seal's body empty", "src/machine/am_denise.c", "rec->closed = 1u;\n}\n\n/*R0562-SEAL-END*/", "\n}\n\n/*R0562-SEAL-END*/"),
+ ("D2", "the seal's body empty", "src/machine/am_denise.c", "void am_den_record_seal(am_den_record_t *rec)\n{\n    rec->closed = 1u;\n", "void am_den_record_seal(am_den_record_t *rec)\n{\n    (void)rec;\n"),
  ("D6", "a second writer of closed in am_bus.c", "src/machine/am_bus.c", "    am_den_record_seal(rec);\n", "    am_den_record_seal(rec); rec->closed = 1u;\n"),
  ("D4", "a third call of bus_rec_close", "src/machine/am_bus.c", "    bus_den_hand_over(bus, rec);   /* the host's schedule", "    bus_rec_close(bus, rec);\n    bus_den_hand_over(bus, rec);   /* the host's schedule"),
  ("D5", "a direct call of am_den_record_close from the hand-over", "src/machine/am_bus.c", "    bus_den_hand_over(bus, rec);   /* the host's schedule", "    am_den_record_close(rec);\n    bus_den_hand_over(bus, rec);   /* the host's schedule"),

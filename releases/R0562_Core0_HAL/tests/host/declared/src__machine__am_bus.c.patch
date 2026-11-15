@@ -1,0 +1,39 @@
+diff --git a/src/machine/am_bus.c b/src/machine/am_bus.c
+index 7513f13..a02ab4f 100644
+--- a/src/machine/am_bus.c
++++ b/src/machine/am_bus.c
+@@ -1272,16 +1272,21 @@ static void bus_den_hand_over(am_bus_t *bus, am_den_record_t *rec)
+ }
+ 
+ /* the record's close: Denise's digest and Paula's (ADR-0066 D6, ADR-0067 D4) */
+-static void bus_rec_close(am_den_record_t *rec)
++/* R0562 (ADR-0066 Amendment A2, proposal A): the digests are computed only while a line is attached, else the record is sealed; see the tree's am_bus.c */
++static void bus_rec_close(am_bus_t *bus, am_den_record_t *rec)
+ {
+-    am_den_record_close(rec);
+-    am_pa_record_close(rec);
++    if (bus->den_retain) {
++        am_den_record_close(rec);
++        am_pa_record_close(rec);
++    } else {
++        am_den_record_seal(rec);
++    }
+ }
+ 
+ static void bus_den_close(am_bus_t *bus)
+ {
+     am_den_record_t *rec = &bus->den_recs[bus->den_open];
+-    bus_rec_close(rec);
++    bus_rec_close(bus, rec);
+     bus_den_hand_over(bus, rec);   /* the host's schedule: replayed at the line's close */
+ }
+ 
+@@ -1371,7 +1376,7 @@ void am_bus_den_machine_reset_begin(am_bus_t *bus)
+     bus_den_append_reset(bus, AM_DEN_KIND_RESET_MACHINE);
+     bus_pa_append_reset(bus);
+     rec->reset_only = 1u;
+-    bus_rec_close(rec);            /* Paula's digest too: the reset-closed close (ADR-0067 D4) */
++    bus_rec_close(bus, rec);       /* Paula's digest too: the reset-closed close (ADR-0067 D4) */
+     bus_den_hand_over(bus, rec);   /* Denise finishes what precedes it, then the reset alone;
+                                     * Paula processes its TAPs, then the RESET */
+ }
