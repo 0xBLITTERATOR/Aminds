@@ -1019,7 +1019,8 @@ sub balanced {   # text, offset of an opening bracket -> the text inside it (bra
 }
 # R12 - the record is const to its consumers; its writers are named. Returns a list of messages (empty: holds).
 my %R12_W = (
-    'src/machine/am_denise.c' => [qw(am_den_record_open am_den_record_append am_den_record_close)],
+    # [Amended by ADR-0066 Amendment A2 (R0562 proposal A, the sealing helper), RATIFIED by Francesco 2026-11-16 ("R0562 A: ratifico"), Decision 5: am_den_record_seal joins the writers (its whole body is `rec->closed = 1u;`); the history above is kept.]
+    'src/machine/am_denise.c' => [qw(am_den_record_open am_den_record_append am_den_record_close am_den_record_seal)],
     'src/machine/am_paula.c'  => [qw(am_pa_record_append am_pa_record_close am_paula_test_append)],
 );
 sub r12 {   # loaded file -> messages
@@ -1297,6 +1298,11 @@ sub r15 {   # loaded am_paula.c, am_bus.c, am_machine.c, am_denise.c -> messages
         # R0541: a unit that is wholly under AM_CORES (src/machine/am_cores.c) is empty in the OFF view by design (CS7 pins it to nothing);
         # it is read in the ON view by row (7c). Any other empty unit still fails.
         if ($f->{empty} && !$CORES_ON && $rel eq "src/machine/am_cores.c" && defined $f->{raw}) { next; }
+        # [Amended at R0562 Gate 3 (proposal A), a repair of the instrument commit 8484f870's omission, flagged in gate3_a_implementation_notes.md: src/hal/rpi4/core0_probe.c is
+        # WHOLE-FILE guarded by AM_CORES_C0P (a research option, off by default; tests check_r0562_instrument.sh P3 pins that every byte of it is under the guard), so it is empty in every
+        # view this script reads, as am_cores.c is in the OFF view. It names no record, no digest and no Paula word (P3's literals); it is skipped here as empty by design, and only when
+        # its raw text is present.]
+        if ($f->{empty} && $rel eq "src/hal/rpi4/core0_probe.c" && defined $f->{raw}) { next; }
         if ($f->{empty}) { push @x, "R15: cannot read or strip $rel - refusing to pass on missing text"; next; }
         push @files, $f;
     }
@@ -1450,19 +1456,29 @@ sub r15 {   # loaded am_paula.c, am_bus.c, am_machine.c, am_denise.c -> messages
     }
 
     # ---- (f) the record's Paula list, named outside the unit
+    # [Amended by ADR-0066 Amendment A2 (R0562 proposal A), RATIFIED by Francesco 2026-11-16 ("R0562 A: ratifico"), Decision 5: the READER SET of the two record digests is pinned
+    # here too - Denise's `digest` and the popped copy's `paula_digest`, matched through the spellings rec->digest, c->digest, c.digest, rec->paula_digest and c.paula_digest - by function
+    # and count: zeroed in am_den_record_open and written in am_den_record_close; copied in bus_den_closed_push (rec->digest read once, c->digest and c->paula_digest written);
+    # read in line_barrier and in the reset-digest drain (am_machine_line_barriers) from the popped copy; NOWHERE ELSE. A digest read added to a path that runs with no line
+    # (bus_rec_close's skip path, the hand-over, the worker) is a count that is not listed. The pa_digest entries are the unchanged ones.]
     {
         my %want = (
             'pa_n@src/machine/am_denise.c:am_den_record_open' => 1, 'pa_digest@src/machine/am_denise.c:am_den_record_open' => 1,
             "pa_digest\@$B:bus_den_closed_push" => 1, "pa_n\@$B:bus_pa_through" => 1, "pa_n\@$M:machine_paula_idle" => 1,
+            'digest@src/machine/am_denise.c:am_den_record_open' => 1, 'digest@src/machine/am_denise.c:am_den_record_close' => 1,
+            "digest\@$B:bus_den_closed_push" => 2, "paula_digest\@$B:bus_den_closed_push" => 1,
+            "digest\@$M:line_barrier" => 1, "paula_digest\@$M:line_barrier" => 1,
+            "digest\@$M:am_machine_line_barriers" => 1, "paula_digest\@$M:am_machine_line_barriers" => 1,
         );
         my %got;
         for my $f (@files) {
             for my $s (@{$f->{st}}) {
                 my $k = $s->{kind} eq 'func' ? $s->{name} : '(file scope)';
                 for my $m ($s->{text} =~ /(?:->|\.)\s*(pa|pa_n|pa_digest)\b/g) { $got{"$m\@$f->{rel}:$k"}++; }
+                for my $m ($s->{text} =~ /\b(?:rec|c)\s*(?:->|\.)\s*(digest|paula_digest)\b/g) { $got{"$m\@$f->{rel}:$k"}++; }
             }
         }
-        push @x, r15_cmp("R15 (f): the record's Paula list (pa, pa_n, pa_digest) named outside the unit", \%got, \%want);
+        push @x, r15_cmp("R15 (f): the record's Paula list (pa, pa_n, pa_digest) and the two record digests (digest, paula_digest) named outside the unit", \%got, \%want);
     }
 
     # ---- (g) the type
@@ -1666,7 +1682,7 @@ sub eprof_expiry {   # loaded am_denise.c's text with preprocessor lines (undef 
             else { push @x, r15($f, $bus, $mach, $den); }
         }
         if (!@x) {
-            emit('PASS', $n, "am_paula.c (prior art, R0526): names no identifier of another process but its own am_paula_* and the one allowance am_chipset_audio_output_t, the published output-stage record (R1); receivers within [p rec e a b s out] (R2); the file-scope objects are const tables only (R3); no bare global (R6), no function-local mutable state (R7); the record is const to Paula's pass and to every other function that takes it, except the three writers named - am_pa_record_append, am_pa_record_close and the TEST-ONLY am_paula_test_append (R12); the bus process and the machine read Paula's words at the fifteen listed sites and nowhere else (R0527, R15 (a)-(b)); each read of the flag fails the step or stops a loop and does nothing else (R15 (c)), after the TAP (R15 (d)); her unit reads six members of a const record (R15 (e)); the record's Paula list is named outside it at four places (R15 (f)); the type is never copied (R15 (g)); the status of am_paula_process is read once, by a bare stop (R15 (h))");
+            emit('PASS', $n, "am_paula.c (prior art, R0526): names no identifier of another process but its own am_paula_* and the one allowance am_chipset_audio_output_t, the published output-stage record (R1); receivers within [p rec e a b s out] (R2); the file-scope objects are const tables only (R3); no bare global (R6), no function-local mutable state (R7); the record is const to Paula's pass and to every other function that takes it, except the three writers named - am_pa_record_append, am_pa_record_close and the TEST-ONLY am_paula_test_append (R12); the bus process and the machine read Paula's words at the fifteen listed sites and nowhere else (R0527, R15 (a)-(b)); each read of the flag fails the step or stops a loop and does nothing else (R15 (c)), after the TAP (R15 (d)); her unit reads six members of a const record (R15 (e)); the record's Paula list is named outside it at four places and the two record digests at the nine listed places, nowhere else (R15 (f); R0562 A); the type is never copied (R15 (g)); the status of am_paula_process is read once, by a bare stop (R15 (h))");
         } else {
             emit('FAIL', $n, join("; ", @x));
         }

@@ -1010,7 +1010,10 @@ for f in ("boot.S", "mmu.c", "mmu.h", "link.ld", "uart0.c", "uart0.h", "config.t
 # moves with the file (the history above is kept). Was R0550's 4431bb6ffbaddbb1f2c14cb9ad69e49018fa0230d2597317322285bc4a2d199d.]
 # [Amended by ADR-0085 A2 (R0558), RATIFIED by Francesco 2026-11-14 ("R0558: Q1 b, Q2 audio, Q3 a, Q4 a, Q5 sì, Q6 sì, Q7 sì"), A2.1: row (7c)'s declared list gains the K stage's one new read,
 # bus.den_cores in the class-change bracket (K only); the pin moves with the file (the history above is kept). Was R0555's e4b36b37f50c8a0e7b0f70b71f8a44f5e8d7505c65326045e3c0932b39b58fe4.]
-R0541_CCO_PIN = "a04a07e542062d9ab78f8637f64ad50d9fdb05e9662757789717648103262be2"
+# [Amended by ADR-0066 Amendment A2 (R0562 proposal A), RATIFIED by Francesco 2026-11-16 ("R0562 A: ratifico"), Decision 5: R12's writer list gains am_den_record_seal and R15 (f) pins the reader set of
+# the two record digests (Denise's and the popped copy's paula_digest) by function and count; and, a repair flagged at R0562 Gate 3, R15 skips src/hal/rpi4/core0_probe.c as empty by design (whole-file
+# guarded by AM_CORES_C0P: the instrument commit 8484f870 left R15 (8) failing on it). The pin moves with the file (the history above is kept). Was R0558's a04a07e542062d9ab78f8637f64ad50d9fdb05e9662757789717648103262be2.]
+R0541_CCO_PIN = "bce16514d6d6c43cabd74a26ffdcdf20f3fe2ab1dd33da2da8c7aee69ce56f7f"
 _cco = os.path.join(ROOT, "tests/check_component_observation.sh")
 if not os.path.exists(_cco) or hashlib.sha256(open(_cco, "rb").read()).hexdigest() != R0541_CCO_PIN:
     bad.append("tests/check_component_observation.sh is not R0541's pinned text (sha256 %s...)" % R0541_CCO_PIN[:16])
