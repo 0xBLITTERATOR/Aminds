@@ -1,0 +1,15 @@
+=== R0562 A mutate_r0562a.sh: the mutants of the skip (scratch /home/francesco/aminds-build/r0562a-mut) ===
+  [PASS] control (mutant 0): every instrument passes: SKIP pass, CHAIN pass, DIFFB pass, CORES pass, RSTR pass, DSTR pass
+  [KILLED] mutant 1   the skip applied while den_retain = 1 (the digests never computed)                                   failing: BUILD
+  [KILLED] mutant 2   closed NOT set on the skip path (the seal does nothing)                                              failing: SKIP,CHAIN,DIFFB,CORES,DSTR
+  [KILLED] mutant 3   ADR-0080 mutant 14 on the changed code: pub stored before bus_rec_close (the restated patch), on a n failing: BUILD
+  [KILLED] mutant 4   a digest read added in the no-line path (the R15 (f) extension)                                      failing: RSTR,DSTR  (structure only: behaviourally equivalent)
+  [KILLED] mutant 5   the condition inverted (digests computed with no line, skipped with one)                             failing: SKIP,CHAIN,CORES,DSTR
+  [KILLED] mutant 6   Paula's digest dropped from the attached path                                                        failing: SKIP,CHAIN,RSTR,DSTR
+  [KILLED] mutant 7   Denise's digest dropped from the attached path                                                       failing: SKIP,CHAIN,DIFFB,DSTR
+  [KILLED] mutant 8   the machine reset's close skips the digests whatever the line                                        failing: SKIP,DSTR
+  [KILLED] mutant 9   a second writer of closed in am_bus.c (the seal's body inlined)                                      failing: DSTR  (structure only: behaviourally equivalent)
+  [KILLED] mutant 10  the digests zeroed explicitly on the skip path (behaviourally equivalent: open already zeroed them)  failing: RSTR,DSTR  (structure only: behaviourally equivalent)
+  [KILLED] mutant 11  the seal sets closed twice and clears nothing else - a record's serial perturbed by the seal         failing: DIFFB,DSTR
+11/11 killed
+exit 0
