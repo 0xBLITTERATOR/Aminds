@@ -4059,6 +4059,12 @@ add_test(NAME r0559_audio_diff COMMAND bash ${R0559_TESTS}/run_audio_diff.sh $<T
 add_test(NAME r0559_audio_copper COMMAND test_audio_lazy_copper ${R0559_TESTS}/r0559_copper_barriers.golden)
 add_test(NAME r0559_audio_equal COMMAND test_audio_lazy_equal)
 add_test(NAME r0559_audio_lazy_structure COMMAND bash ${CMAKE_SOURCE_DIR}/tests/check_audio_lazy_structure.sh WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})
+# R0559's rework F1 (2026-11-15, his "Q1 a": the fix inside R0559): aud_attach's guard re-spelled so that the board compiler's -fsplit-loops no
+# longer splits aud_tick's channel loop (research-t10b d610df52). The fix rests on a compiler heuristic, so this check reads GCC's own loop-split
+# record from the LTO link of R0559's F and S1 images (byte-identical to the plain build) and fails on any split inside an audio function; its
+# selftest kills the mutant with the old guard back. It needs the board compiler and reads the Kickstart ROM in place, as cores_default_check does.
+add_test(NAME r0559_audio_loop_split COMMAND bash ${R0559_TESTS}/../target/check_audio_loop_split.sh)
+add_test(NAME r0559_audio_loop_split_selftest COMMAND bash ${R0559_TESTS}/../target/check_audio_loop_split.sh --selftest)
 add_test(NAME r0542_cores_board_structure COMMAND bash ${CMAKE_SOURCE_DIR}/tests/check_cores_board_structure.sh)
 add_test(NAME r0542_cores_board_structure_selftest COMMAND bash ${CMAKE_SOURCE_DIR}/tests/check_cores_board_structure.sh --selftest)
 # R0543 (ADR-0082 D11; RATIFIED by Francesco 2026-10-13, "R0543: S1 a; S2 b; S3 sì; S4 MonkIsla_orig; S5 sì in blocco."): the cores default flip - the computed
@@ -4839,6 +4845,9 @@ add_custom_target(verify
     COMMAND $<TARGET_FILE:test_audio_lazy_equal>
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0559 the audio lazy-countdown structural check - the closed set of observation points at four levels, ADR-0041 A1 D6..."
     COMMAND bash ${CMAKE_SOURCE_DIR}/tests/check_audio_lazy_structure.sh
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0559 the board compiler's loop-split record - no split inside the audio engine, LS0-LS4, the rework F1 of 2026-11-15, and its selftest with the old guard back..."
+    COMMAND bash ${R0559_TESTS}/../target/check_audio_loop_split.sh
+    COMMAND bash ${R0559_TESTS}/../target/check_audio_loop_split.sh --selftest
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0542 Part B the cores board structure - the wiring, the loop prints, the image kinds, the token table, the pair noinline, ADR-0081 D10.6-D10.7, D17..."
     COMMAND bash ${CMAKE_SOURCE_DIR}/tests/check_cores_board_structure.sh
     COMMAND bash ${CMAKE_SOURCE_DIR}/tests/check_cores_board_structure.sh --selftest
