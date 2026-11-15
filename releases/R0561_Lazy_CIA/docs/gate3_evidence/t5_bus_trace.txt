@@ -1,0 +1,11 @@
+=== R0561 T5 bus trace and end state (unchanged /home/francesco/aminds-build/r0561g3-base, candidate /home/francesco/aminds-build/r0561g3-build) ===
+  [PASS] spooky -t 2500 fields: the bus trace digests are equal: trace d62530d75b8f80c9 records 61449686 dropped 0
+  [PASS] spooky -d 18500 fields: the end-state and stream digests are equal: samples 20472562 state 6b4f86b204deec36 stream 7878d3b1da7fc023
+  [PASS] capricorn_one -t 2500 fields: the bus trace digests are equal: trace fe0986615f6a7055 records 83984316 dropped 0
+  [PASS] capricorn_one -d 12000 fields: the end-state and stream digests are equal: samples 13282107 state c9dfdab1da6a288f stream d3bd7c09fd8f97f5
+  [PASS] state_of_the_art -t 2500 fields: the bus trace digests are equal: trace 5943f7bfeb7e4e4a records 68179228 dropped 0
+  [PASS] state_of_the_art -d 12800 fields: the end-state and stream digests are equal: samples 14164800 state 792b54d5076664f8 stream 1d0909944215a38a
+  [PASS] workbench_13 -t 1500 fields: the bus trace digests are equal: trace fad911cf859186ce records 19738998 dropped 0
+  [PASS] workbench_13 -d 6000 fields: the end-state and stream digests are equal: samples 6639750 state 2aacc11acd414e6c stream 66fa254982b5cfbb
+R0561 T5 BUS TRACE AND END STATE: PASS
+EXIT=0

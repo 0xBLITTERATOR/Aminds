@@ -1,0 +1,26 @@
+# R0561 Gate 3: R0532's memcpy sweep (specification 1.7) on the board images - direct calls to memcpy.isra.0 by enclosing function (aarch64-none-elf-objdump -d)
+== r0561-g3-images/build-r0561-k-shipped
+   bl memcpy from <am_bus_deliver_rows>: x1
+   bl memcpy from <am_bus_drive_pins_event>: x1
+   bl memcpy from <am_denise_replay>: x3
+   bl memcpy from <am_storage_load.part.0>: x2
+   bl memcpy from <am_storage_writeback>: x2
+   bl memcpy from <guest_run_kickstart.constprop.0>: x1
+   bl memcpy from <kernel_main>: x1
+== r0561-g3-images/build-r0561-d-default
+   bl memcpy from <am_bus_deliver_rows.part.0>: x1
+   bl memcpy from <am_bus_drive_pins_event>: x1
+   bl memcpy from <am_denise_replay.isra.0>: x3
+   bl memcpy from <am_storage_load>: x2
+   bl memcpy from <am_storage_writeback>: x2
+   bl memcpy from <guest_measure_busy.constprop.0>: x1
+   bl memcpy from <guest_measure_pacing.constprop.0>: x1
+   bl memcpy from <kernel_main>: x1
+== r0561-g3-images/build-base-k-shipped (R0559 b329a372, the same K configuration, for comparison; evidence only)
+   bl memcpy from <am_bus_deliver_rows>: x1
+   bl memcpy from <am_denise_replay>: x3
+   bl memcpy from <am_storage_load.part.0>: x2
+   bl memcpy from <am_storage_writeback>: x2
+   bl memcpy from <guest_run_kickstart.constprop.0>: x1
+   bl memcpy from <kernel_main>: x1
+# the one new call site in the shipped K image is am_bus_drive_pins_event (am_chipset_disk_drive_pins and am_chipset_cia_exact inlined into it): a copy of the stored CIA-B, a member of g_machine, into a stack local, at the drive's pin events only (a CIA-B PRB/DDRB write, the RESET instruction), after mmu_enable; not the peripheral window. am_chipset_cia_exact has no out-of-line symbol in either image.

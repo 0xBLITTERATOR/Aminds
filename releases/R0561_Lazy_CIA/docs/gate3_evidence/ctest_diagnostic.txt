@@ -1,0 +1,10 @@
+# R0561 Gate 3: the diagnostic full ctest on the candidate's build tree (r0561g3-build, src/include = commit (2) b8ac2e1a), ctest -j3 under nice -n 19, load 8-15 (T4 and T3 running beside it, other agents active); 334 tests, 10 disabled
+196/334 Test #181: smp_barrier_unit .......................***Failed   33.46 sec
+220/334 Test #208: cores_wake_lat .........................***Failed    8.71 sec
+227/334 Test #213: r0542_bf_e2e ...........................***Failed  204.25 sec
+236/334 Test #222: r0542_observation_7c_mutants ...........***Failed   61.23 sec
+286/334 Test #284: writeback_span .........................***Failed    1.38 sec
+98% tests passed, 5 tests failed out of 324
+Total Test time (real) = 2798.74 sec
+
+# re-runs: writeback_span passed 5 of 5 on the candidate and 5 of 5 on the unchanged build (b329a372) right after; r0542_observation_7c_mutants failed on a real finding (row (17) R19 (3): am_chipset.c's new memcpy caller), fixed in commit (4), then 8 of 8 killed; smp_barrier_unit (R0536's T10), cores_wake_lat (a latency measurement) and r0542_bf_e2e are the host-load flakes R0559's verify record names; their verify outcome is section 7 of the notes
