@@ -183,12 +183,12 @@ mk("CD2-default-ON-hash", [("cd", "CD2")], lambda: (_weak(), edit(CMK, "if(AMIND
 mk("CD2-refusal-text", [("cd", "CD2")], lambda: edit(CMK, "R0542: AMINDS_CORES_K=ON needs AMINDS_SMP_CORES=ON", "R0542: AMINDS_CORES_K=ON needs AMINDS_SMP_CORES=YES"), "a refusal message edited", cd="CD2", cd2="K-nocores-flag")
 mk("CD3-token", [("cd", "CD3")], lambda: edit(CMK, 'string(APPEND _img_cfg " smp-cores=on")', 'string(APPEND _img_cfg "")'), "the banner token removed from the CMake string", cd="CD3")
 mk("CD3-AM_CORES", [("cd", "CD3")], lambda: edit(CMK, "    add_compile_definitions(AM_CORES=1)\n", "    # MUTANT add_compile_definitions(AM_CORES=1)\n"), "the option's definition (AM_CORES) not applied", cd="CD3")
-mk("CD4-script", [("cd", "CD4")], lambda: edit(CHK, "BSS_MAX=$(( 8388608 + GM_SIZE - 1486032 ))", "BSS_MAX=$(( 8388608 + GM_SIZE - 1486033 ))"), "the script's constant 1486032 changed", cd="CD4")
+mk("CD4-script", [("cd", "CD4")], lambda: edit(CHK, "BSS_MAX=$(( 8388608 + GM_SIZE - 1486048 ))", "BSS_MAX=$(( 8388608 + GM_SIZE - 1486049 ))"), "the script's constant 1486048 changed (R0559: was 1486032)", cd="CD4")
 mk("CD4-main", [("cd", "CD4")], lambda: edit("src/hal/rpi4/main.c", "sizeof(am_machine_t) == 5060736u", "sizeof(am_machine_t) == 5060737u"), "main.c's 5060736u changed", cd="CD4")
 mk("CD5-registration", [("cd", "CD5")], lambda: edit("CMakeLists.txt", "add_test(NAME cores_default_check COMMAND bash ${CMAKE_SOURCE_DIR}/tests/check_cores_default.sh)\n", ""), "the registration deleted", cd="CD5")
 mk("CD6-old-rule", [("cd", "CD6")], lambda: edit(CHK, 'if [ "${BSS_SIZE}" -ge "${BSS_MIN}" ] && [ "${BSS_SIZE}" -lt "${BSS_MAX}" ]; then', 'if [ "${BSS_SIZE}" -ge 1400000 ] && [ "${BSS_SIZE}" -lt 8388608 ]; then'),
    "the old fixed rule restored (C fails)", cd="CD6", pre=True)
-mk("CD6-growth-dropped", [("cd", "CD6")], lambda: edit(CHK, "BSS_MAX=$(( 8388608 + GM_SIZE - 1486032 ))", "BSS_MAX=$(( 8388608 ))"), "the bound's growth term dropped", cd="CD6", pre=True)
+mk("CD6-growth-dropped", [("cd", "CD6")], lambda: edit(CHK, "BSS_MAX=$(( 8388608 + GM_SIZE - 1486048 ))", "BSS_MAX=$(( 8388608 ))"), "the bound's growth term dropped", cd="CD6", pre=True)
 mk("CD6-lookup-dropped", [("cd", "CD6")], lambda: edit(CHK, "GM_SIZE=$(\"${NM}\" -S \"${ELF}\" 2>/dev/null | awk '$4 ~ /^g_machine(\\.|$)/ { print $2; exit }')", "GM_SIZE=5f0000"),
    "the symbol lookup dropped (g_machine's size fixed)", cd="CD6", pre=True)
 NEWOPT = '\noption(AMINDS_NEWTHING "a new configuration input nobody classified" OFF)\n'

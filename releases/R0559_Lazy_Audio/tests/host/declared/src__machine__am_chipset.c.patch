@@ -1,0 +1,363 @@
+diff --git a/src/machine/am_chipset.c b/src/machine/am_chipset.c
+index 2754529..300fe10 100644
+--- a/src/machine/am_chipset.c
++++ b/src/machine/am_chipset.c
+@@ -634,10 +634,10 @@ am_status_t am_chipset_reset(am_chipset_t *chipset)
+     chipset->aud_lencnt[1] = 0u;
+     chipset->aud_lencnt[2] = 0u;
+     chipset->aud_lencnt[3] = 0u;
+-    chipset->aud_percnt[0] = 0u;
+-    chipset->aud_percnt[1] = 0u;
+-    chipset->aud_percnt[2] = 0u;
+-    chipset->aud_percnt[3] = 0u;
++    chipset->aud_percnt_stored[0] = 0u;
++    chipset->aud_percnt_stored[1] = 0u;
++    chipset->aud_percnt_stored[2] = 0u;
++    chipset->aud_percnt_stored[3] = 0u;
+     chipset->aud_outbuf[0] = 0u;
+     chipset->aud_outbuf[1] = 0u;
+     chipset->aud_outbuf[2] = 0u;
+@@ -698,6 +698,18 @@ am_status_t am_chipset_reset(am_chipset_t *chipset)
+      * there (attempt 2's C-2).
+      */
+     chipset->aud_quiet = 0x0Fu;
++    /*
++     * R0559 (ADR-0041 Amendment A1 D5 O6) - the deferred countdown's debt
++     * and horizon, each on its own line for the reason every audio field
++     * above has one: reset may not memset. Nothing is owed after a reset -
++     * the counters are overwritten with 0 and every channel is quiet - so
++     * leaving them stale would be harmless (the only un-quieting events, an
++     * AUDx or DMACON write, pay to nobody and clear the horizon: A1's M9,
++     * equivalent in effect); they are cleared for the representation's sake,
++     * and init gets the same zeroes from its memset.
++     */
++    chipset->aud_lazy_debt = 0u;
++    chipset->aud_lazy_left = 0u;
+     chipset->adkcon = 0u;
+     /*
+      * R0416 (ADR-0031 Decision 1), under the SAME node0171 sentence a
+@@ -1307,6 +1319,16 @@ am_status_t am_chipset_custom_read(const am_chipset_t *chipset, uint8_t reg,
+  */
+ static int aud_dat_write_event(am_chipset_t *chipset, unsigned channel);
+ 
++/*
++ * R0559 (ADR-0041 Amendment A1 D4, RATIFIED 2026-11-16) - THE PAYMENT of the
++ * deferred countdown's debt, declared here for aud_dat_write_event's reason:
++ * it is defined with the audio engine below, and two of its three callers -
++ * the AUDx case (O2) and the DMACON clause (O3) - are in
++ * am_chipset_custom_write just below. No other code pays (A1 D4); every
++ * observer reads through am_chipset_aud_percnt instead.
++ */
++static void aud_lazy_pay(am_chipset_t *chipset);
++
+ /*
+  * R0426 (ADR-0036 D2/D3) - the two blitter helpers am_chipset_custom_write
+  * reaches BACKWARDS, declared here for the reason aud_dat_write_event is:
+@@ -1840,7 +1862,22 @@ am_status_t am_chipset_custom_write(am_chipset_t *chipset, uint8_t reg, uint16_t
+          *
+          * The delivery's timing is what makes aud_tick's ASCENDING
+          * channel order load-bearing; see aud_tick's own comment.
++         *
++         * R0559 (ADR-0041 Amendment A1 D5 O2) - AND THIS IS AN OBSERVATION
++         * POINT OF THE DEFERRED COUNTDOWN: the write PAYS the debt, then
++         * clears the horizon, and only then changes the non-quiet set. The
++         * order is the design's (A1 D4, D7.5): am_chipset_aud_percnt charges
++         * the debt to the channels that are non-quiet NOW, so the debt must
++         * be paid by the channels that owed it before this clear makes one
++         * more channel non-quiet - an observer can follow this write with no
++         * audio tick in between (a Copper MOVE lands after the clock's audio
++         * evaluation, and the line barrier can follow the step). Clearing
++         * the horizon makes the next colour clock an evaluated one, so a
++         * channel that wakes, or whose inputs changed, is evaluated at once.
++         * check_audio_lazy_structure.sh (b)2 holds the order.
+          */
++        aud_lazy_pay(chipset);
++        chipset->aud_lazy_left = 0u;
+         chipset->aud_quiet &= (uint8_t)~(uint8_t)(1u << channel);
+ 
+         switch (index % 6u) {
+@@ -2467,7 +2504,15 @@ am_status_t am_chipset_custom_write(am_chipset_t *chipset, uint8_t reg, uint16_t
+      * for its own clause: that store's arithmetic is F-II2's, shared by
+      * four registers.
+      */
++    /*
++     * R0559 (ADR-0041 Amendment A1 D5 O3): the DMACON clause is an
++     * observation point of the deferred countdown, for the AUDx case's
++     * reason and in its order - pay, clear the horizon, then change the
++     * non-quiet set (check_audio_lazy_structure.sh (b)2).
++     */
+     if (reg == (uint8_t)AM_CHIPSET_CUSTOM_DMACON) {
++        aud_lazy_pay(chipset);
++        chipset->aud_lazy_left = 0u;
+         chipset->aud_quiet = 0u;
+     }
+     /*
+@@ -5326,7 +5371,7 @@ static int aud_dat_write_event(am_chipset_t *chipset, unsigned channel)
+     if (chipset->aud_state[channel] == (uint8_t)AM_CHIPSET_AUD_IDLE
+             && !aud_on(chipset, channel)
+             && !aud_ip(chipset, channel)) {
+-        chipset->aud_percnt[channel] = chipset->aud_per[channel];   /* percntrld */
++        chipset->aud_percnt_stored[channel] = chipset->aud_per[channel];   /* percntrld */
+         aud_pbufld1(chipset, channel);                              /* pbufld1   */
+         chipset->aud_state[channel] = (uint8_t)AM_CHIPSET_AUD_OUT_HI;
+         chipset->intreq = (uint16_t)(chipset->intreq
+@@ -5433,7 +5478,7 @@ static void aud_arc(am_chipset_t *chipset, unsigned channel, int *changed)
+     int on = aud_on(chipset, channel);
+     int napnav = aud_napnav(chipset, channel);
+     int lenfin = (chipset->aud_lencnt[channel] == 1u);
+-    int perfin = (chipset->aud_percnt[channel] == 1u);
++    int perfin = (chipset->aud_percnt_stored[channel] == 1u);
+     int dat = (chipset->aud_datpend[channel] != 0u);
+ 
+     switch (chipset->aud_state[channel]) {
+@@ -5446,11 +5491,11 @@ static void aud_arc(am_chipset_t *chipset, unsigned channel, int *changed)
+             chipset->aud_lencnt[channel] = chipset->aud_len[channel];
+             chipset->aud_dr[channel] = 1u;
+             chipset->aud_dmasen[channel] = 1u;
+-            chipset->aud_percnt[channel] = chipset->aud_per[channel];
++            chipset->aud_percnt_stored[channel] = chipset->aud_per[channel];
+             chipset->aud_state[channel] = (uint8_t)AM_CHIPSET_AUD_DMA_START;
+         } else {
+             /* 000 self: [percntrld]. */
+-            chipset->aud_percnt[channel] = chipset->aud_per[channel];
++            chipset->aud_percnt_stored[channel] = chipset->aud_per[channel];
+         }
+         return;
+ 
+@@ -5508,7 +5553,7 @@ static void aud_arc(am_chipset_t *chipset, unsigned channel, int *changed)
+              * volcntrld has no effect - no volume counter exists while
+              * the DAC path is deferred.
+              */
+-            chipset->aud_percnt[channel] = chipset->aud_per[channel];
++            chipset->aud_percnt_stored[channel] = chipset->aud_per[channel];
+             aud_pbufld1(chipset, channel);
+             if (!lenfin) {
+                 chipset->aud_lencnt[channel]--;                     /* SRC-6 */
+@@ -5525,7 +5570,7 @@ static void aud_arc(am_chipset_t *chipset, unsigned channel, int *changed)
+         if (!perfin) {
+             /* 010 self: [percount], [penhi]. penhi selects the word's
+              * HIGH byte for the DAC and has no effect here. */
+-            chipset->aud_percnt[channel]--;
++            chipset->aud_percnt_stored[channel]--;
+             return;
+         }
+         /*
+@@ -5569,7 +5614,7 @@ static void aud_arc(am_chipset_t *chipset, unsigned channel, int *changed)
+          */
+         chipset->aud_outsample[channel] =
+             (int8_t)(chipset->aud_outbuf[channel] & 0xFFu);
+-        chipset->aud_percnt[channel] = chipset->aud_per[channel];
++        chipset->aud_percnt_stored[channel] = chipset->aud_per[channel];
+         chipset->aud_state[channel] = (uint8_t)AM_CHIPSET_AUD_OUT_LO;
+         return;
+ 
+@@ -5584,7 +5629,7 @@ static void aud_arc(am_chipset_t *chipset, unsigned channel, int *changed)
+          */
+         if (!perfin) {
+             /* 011 self: [percount], [/penhi] - the LOW byte. */
+-            chipset->aud_percnt[channel]--;
++            chipset->aud_percnt_stored[channel]--;
+             return;
+         }
+         if (!on && aud_ip(chipset, channel)) {
+@@ -5655,7 +5700,7 @@ static void aud_arc(am_chipset_t *chipset, unsigned channel, int *changed)
+             if (on && napnav) {
+                 aud_raise_dr(chipset, channel, lenfin);
+             }
+-            chipset->aud_percnt[channel] = chipset->aud_per[channel];
++            chipset->aud_percnt_stored[channel] = chipset->aud_per[channel];
+             if (consumed && on && napnav) {
+                 aud_ir(chipset, channel, changed);      /* block done */
+             }
+@@ -5694,13 +5739,64 @@ static void aud_requiet(am_chipset_t *chipset, unsigned channel)
+ 
+     if (chipset->aud_state[channel] == (uint8_t)AM_CHIPSET_AUD_IDLE
+             && !aud_on(chipset, channel)
+-            && chipset->aud_percnt[channel] == chipset->aud_per[channel]) {
++            && chipset->aud_percnt_stored[channel] == chipset->aud_per[channel]) {
+         chipset->aud_quiet |= bit;
+     } else {
+         chipset->aud_quiet &= (uint8_t)~bit;
+     }
+ }
+ 
++/*
++ * R0559 (ADR-0041 Amendment A1 D4, RATIFIED 2026-11-16) - THE PAYMENT. For
++ * each channel whose quiet bit is clear, the stored counter is decremented
++ * by the debt (modulo 2^16, as the decrement is), and the debt becomes 0.
++ * aud_lazy_left is NOT touched: a payment changes the representation, not
++ * the horizon. Called from exactly three places, all in this file: the
++ * evaluated colour clock in aud_tick (O1), the AUDx case (O2) and the DMACON
++ * clause (O3) of am_chipset_custom_write; no other code pays
++ * (check_audio_lazy_structure.sh (b)2). The debt is owed by exactly the
++ * channels that are non-quiet now, because both sites that change the
++ * non-quiet set pay first (A1 D4, D7.5).
++ */
++static void aud_lazy_pay(am_chipset_t *chipset)
++{
++    uint32_t debt = chipset->aud_lazy_debt;
++    unsigned channel;
++
++    if (debt == 0u) {
++        return;
++    }
++    for (channel = 0u; channel < 4u; channel++) {
++        if ((chipset->aud_quiet & (uint8_t)(1u << channel)) == 0u) {
++            chipset->aud_percnt_stored[channel] = (uint16_t)(chipset->aud_percnt_stored[channel] - debt);
++        }
++    }
++    chipset->aud_lazy_debt = 0u;
++}
++
++/*
++ * R0559 (ADR-0041 Amendment A1 D4, D5 O7) - THE EXACT COUNTER, without
++ * paying: the declaration in am_chipset.h carries the contract.
++ */
++uint16_t am_chipset_aud_percnt(const am_chipset_t *chipset, unsigned channel)
++{
++    uint16_t stored = chipset->aud_percnt_stored[channel];
++
++    if ((chipset->aud_quiet & (uint8_t)(1u << channel)) != 0u) {
++        return stored;
++    }
++    return (uint16_t)(stored - chipset->aud_lazy_debt);
++}
++
++/*
++ * R0559 (ADR-0041 Amendment A1 D5 O5): am_chipset_state_equal's three ranges
++ * end at aud_lazy_debt, so the two representation fields must stay the
++ * struct's last bytes - nothing may follow aud_lazy_left, not a member and
++ * not padding, or it would fall outside the comparison unseen.
++ */
++_Static_assert(offsetof(am_chipset_t, aud_lazy_left) + sizeof(uint32_t) == sizeof(am_chipset_t),
++               "aud_lazy_debt and aud_lazy_left must be am_chipset_t's last bytes (ADR-0041 A1 D5 O5)");
++
+ /*
+  * ONE COLOUR CLOCK OF AUDIO DMA - four channels, service then arc.
+  *
+@@ -5759,15 +5855,61 @@ static void aud_requiet(am_chipset_t *chipset, unsigned channel)
+  * !aud_on - the second holds by definition) before any side effect,
+  * including the dma_slot_taken write. So the skip is an EQUIVALENCE at
+  * every instant, not an approximation.
++ *
++ * R0559 (ADR-0041 Amendment A1, RATIFIED 2026-11-16: "R0559 A1: ratifico;
++ * ordine audio; Q1 a; Q2 a; Oracolo no; Q3 b") - THE COUNTDOWN DEFERRED. One
++ * quantity only (A1 D1): the period counter's decrement of a NON-QUIET
++ * channel in state 010 or 011 whose counter is neither 1 nor 0 - exactly the
++ * case R0481 proved is aud_arc's whole effect (below). Every arc, transition,
++ * request, aud_service and its slot claim, AUDxIR raise and the IPL of the
++ * same tick, sample change, aud_requiet and every write is still evaluated at
++ * the Reference's own colour clock. The state is two counts of CALLS of this
++ * function, no clock read (A1 D2, D7.1): aud_lazy_debt (skipped colour clocks
++ * not yet subtracted from the non-quiet channels' stored counters) and
++ * aud_lazy_left (how many more may be skipped).
++ *
++ *   - A SKIPPED colour clock (left != 0, hpos outside the slot window) moves
++ *     one from left to debt and returns: nothing else happens on it in the
++ *     model (A1 D3).
++ *   - THE SLOT WINDOW, $0D..$13 (AM_CHIPSET_AUD_SLOT0 + 2 x (4 - 1)), is
++ *     always evaluated: aud_service runs at $0D + 2x and may take the slot
++ *     (dma_slot_taken, which the Blitter reads). The window is fixed (A1 D3).
++ *   - AN EVALUATED colour clock pays the debt FIRST (aud_lazy_pay: every
++ *     counter exact again), runs the loop below UNCHANGED, and then sets the
++ *     horizon: a channel whose counter reads p performs percnt-- on the next
++ *     p - 1 colour clocks and its arc on the p-th, so left = min(p) - 1 over
++ *     the non-quiet channels skips only clocks on which no arc fires, and the
++ *     p-th clock is evaluated with the counter exact - the arc sees perfin at
++ *     the same colour clock as before. left = 0 when no non-quiet channel
++ *     remains, or when one is not in 010/011, or when one's counter is 0 (a
++ *     period register of 0 wraps and runs 65,536 counts, F-17; counter 1
++ *     gives min - 1 = 0 by the formula).
++ *
++ * Correct for EVERY period the model stores, 0 and 1 included (ADR-0029
++ * D2/F-17: AUDxPER is stored raw). The writes that can change the horizon's
++ * premises pay and clear it (the AUDx case, the DMACON clause: O2, O3);
++ * INTREQ, INTENA and ADKCON writes change inputs read only at an arc. The
++ * closed set of observation points is A1 D5's table, held by
++ * tests/check_audio_lazy_structure.sh; aud_tick stays ONE function, and in
++ * it nothing reads aud_percnt_stored before the payment.
+  */
+ static void aud_tick(am_chipset_t *chipset, const struct am_timing *timing,
+                      const struct am_memory *storage, int *changed)
+ {
+     unsigned channel;
++    uint32_t horizon;
+ 
+     if (chipset->aud_quiet == 0x0Fu) {
+         return;         /* all four in 000, DMA off, counters loaded */
+     }
++    if (chipset->aud_lazy_left != 0u
++            && (unsigned)((unsigned)timing->hpos - (unsigned)AM_CHIPSET_AUD_SLOT0)
++               > 2u * (4u - 1u)) {
++        chipset->aud_lazy_left--;   /* a pure-countdown colour clock (A1 D3) */
++        chipset->aud_lazy_debt++;
++        return;
++    }
++    aud_lazy_pay(chipset);          /* O1: the debt, now (A1 D4) */
+     for (channel = 0u; channel < 4u; channel++) {
+         if ((chipset->aud_quiet & (uint8_t)(1u << channel)) != 0u) {
+             continue;
+@@ -5796,10 +5938,21 @@ static void aud_tick(am_chipset_t *chipset, const struct am_timing *timing,
+          * release: the audio suite unchanged, and a per-step hash of the
+          * audio state over 10,000 frames of a four-channel demo, identical
+          * between the two builds.
++         * [R0559 / ADR-0041 Amendment A1, RATIFIED 2026-11-16, annotated in
++         * place and not deleted: "nothing is deferred, batched or made lazy"
++         * is true of R0481 and FALSE OF R0559, which defers exactly this
++         * decrement between observation points (the header of this function);
++         * A1 is the amendment R0481 said such a change would need. This fast
++         * path still runs, on the evaluated colour clocks.]
+          *
+          * WHY IT MATTERS: a channel's state changes once per period - at
+          * least 124 colour clocks - yet this loop ran the full arc every
+-         * colour clock for every active channel. On Capricorn One that was
++         * colour clock for every active channel.
++         * [R0559 / ADR-0041 A1.1: "at least 124 colour clocks" is node0016's
++         * ADVICE (the smallest period that SHOULD be placed in AUDxPER), not a
++         * hardware clamp: the model stores and runs any period, 0 and 1
++         * included (AUDxPER's case in am_chipset_custom_write, ADR-0029
++         * D2/F-17).] On Capricorn One that was
+          * about a quarter of the machine's whole cost, and the measured bound
+          * on removing it took the demo's worst phase from 0.87x to ~1.25x on
+          * the board (docs/research/2026-09-21_performance_evaluation.md).
+@@ -5809,14 +5962,38 @@ static void aud_tick(am_chipset_t *chipset, const struct am_timing *timing,
+ 
+             if ((st == (uint8_t)AM_CHIPSET_AUD_OUT_HI
+                         || st == (uint8_t)AM_CHIPSET_AUD_OUT_LO)
+-                    && chipset->aud_percnt[channel] != 1u) {
+-                chipset->aud_percnt[channel]--;
++                    && chipset->aud_percnt_stored[channel] != 1u) {
++                chipset->aud_percnt_stored[channel]--;
+                 continue;
+             }
+         }
+         aud_arc(chipset, channel, changed);
+         aud_requiet(chipset, channel);
+     }
++    /*
++     * R0559 (ADR-0041 Amendment A1 D3) - THE HORIZON, on the state the loop
++     * leaves (every counter exact: the debt was paid above). min(counter) - 1
++     * over the non-quiet channels; 0 if any non-quiet channel is not in
++     * 010/011 or has a counter of 0, and 0 if none is non-quiet.
++     */
++    horizon = UINT32_MAX;
++    for (channel = 0u; channel < 4u; channel++) {
++        uint8_t st;
++
++        if ((chipset->aud_quiet & (uint8_t)(1u << channel)) != 0u) {
++            continue;
++        }
++        st = chipset->aud_state[channel];
++        if ((st != (uint8_t)AM_CHIPSET_AUD_OUT_HI && st != (uint8_t)AM_CHIPSET_AUD_OUT_LO)
++                || chipset->aud_percnt_stored[channel] == 0u) {
++            horizon = 0u;
++            break;
++        }
++        if ((uint32_t)chipset->aud_percnt_stored[channel] - 1u < horizon) {
++            horizon = (uint32_t)chipset->aud_percnt_stored[channel] - 1u;
++        }
++    }
++    chipset->aud_lazy_left = (horizon == UINT32_MAX) ? 0u : horizon;
+ }
+ 
+ /*

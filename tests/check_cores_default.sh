@@ -9,7 +9,7 @@
 #       rc, `R0542 cores:` token and, for the seven refusals, the message; and the stale-directory row (first configure without the ROM stays OFF)
 #   CD3 the built part: a Kickstart configure with no cores option, built once: the cache holds AMINDS_SMP_CORES:BOOL=ON, kernel8.img holds
 #       " smp-cores=on" and none of " cores-k=on", " cores-fw=on", "board-hash=on"; the same tree with -DAMINDS_SMP_CORES=OFF holds none of them
-#   CD4 main.c's two _Static_asserts (5060736u and 1486032u) and tools/check_rpi4_boot_image.sh's use of them (1486032 in the bound)
+#   CD4 main.c's two _Static_asserts (5060736u and 1486048u, R0559: was 1486032u) and tools/check_rpi4_boot_image.sh's use of them (1486048 in the bound)
 #   CD5 the registration of this check, of default_identity.sh and of the runners in the root CMakeLists.txt (add_test and verify)
 #   CD6 tools/check_rpi4_boot_image.sh on the two CD3 ELFs (both pass) and on three doctored `nm` cases (all FAIL, as they must)
 #   CD7 the closed-world rule: every AMINDS_* configuration input of src/hal/rpi4/CMakeLists.txt is one of the fourteen terms of the condition (read from
@@ -330,11 +330,12 @@ fi
 if run CD4; then
     ok=1; why=""
     grep -q '_Static_assert(sizeof(am_machine_t) == 5060736u' "${ROOT}/src/hal/rpi4/main.c" || { ok=0; why="${why} main.c lacks the 5060736u assert;"; }
-    grep -q '_Static_assert(sizeof(am_machine_t) == 1486032u' "${ROOT}/src/hal/rpi4/main.c" || { ok=0; why="${why} main.c lacks the 1486032u assert;"; }
-    grep -q 'BSS_MAX=\$(( 8388608 + GM_SIZE - 1486032 ))' "${ROOT}/tools/check_rpi4_boot_image.sh" || { ok=0; why="${why} the script's bound is not 8388608 + GM_SIZE - 1486032;"; }
+    # R0559 (ADR-0041 Amendment A1 D8 T6, RATIFIED 2026-11-16): the OFF figure moved 1486032 -> 1486048 (the measured figure); the cores figure did not
+    grep -q '_Static_assert(sizeof(am_machine_t) == 1486048u' "${ROOT}/src/hal/rpi4/main.c" || { ok=0; why="${why} main.c lacks the 1486048u assert;"; }
+    grep -q 'BSS_MAX=\$(( 8388608 + GM_SIZE - 1486048 ))' "${ROOT}/tools/check_rpi4_boot_image.sh" || { ok=0; why="${why} the script's bound is not 8388608 + GM_SIZE - 1486048;"; }
     grep -q 'GM_SIZE=\$("\${NM}" -S "\${ELF}"' "${ROOT}/tools/check_rpi4_boot_image.sh" || { ok=0; why="${why} the script does not read g_machine's size from nm -S;"; }
     grep -q 'BSS_MIN=1400000; \[ "\${GM_SIZE}" -gt "\${BSS_MIN}" \] && BSS_MIN="\${GM_SIZE}"' "${ROOT}/tools/check_rpi4_boot_image.sh" || { ok=0; why="${why} the script's lower bound is not max(1400000, GM_SIZE);"; }
-    if [ "${ok}" = 1 ]; then rule CD4 ok "main.c holds the _Static_asserts of 5060736u (cores) and 1486032u (OFF) and the boot-image check derives its .bss bound from nm -S (lower max(1,400,000, g_machine), upper 8,388,608 + g_machine - 1,486,032)"
+    if [ "${ok}" = 1 ]; then rule CD4 ok "main.c holds the _Static_asserts of 5060736u (cores) and 1486048u (OFF) and the boot-image check derives its .bss bound from nm -S (lower max(1,400,000, g_machine), upper 8,388,608 + g_machine - 1,486,048)"
     else rule CD4 bad "${why}"; fi
 fi
 

@@ -245,8 +245,38 @@ def undo_r0558(root, rel, data):
         subprocess.run(["rm", "-rf", d])
 
 
+R0559_DECLARED = {   # R0559 (ADR-0041 Amendment A1 D8 T6, RATIFIED by Francesco 2026-11-16, "R0559 A1: ratifico; ordine audio; Q1 a; Q2 a; Oracolo no; Q3 b"): rel path -> sha256 of releases/R0559_Lazy_Audio/tests/host/declared/<rel with / as __>.patch
+    # [R0559 Gate 3: each patch is the whole of A1's edit of the file, cut against 66f718b9 (R0559's base: main 8259b2d8's code): main.c's OFF size
+    #  assertion re-stated at the measured figure (1,486,048, was 1,486,032) with its history paragraph, and mmu.h's size statement annotated.
+    #  The OFF assertion is NOT under an AM_CORES conditional, so mechanism (1) cannot undo it: an EIGHTH LAYER, very first - A1's patch comes
+    #  off before R0558's, R0555's and R0550's (main.c's own fifth layer), zero fuzz at every step. It must be RE-CUT in any commit that edits
+    #  either file, and the pin moves with it.]
+    "src/hal/rpi4/main.c": "1caf75de781a4c5452d7d95b5a5a203dc79b5839a746d471e2108d2e2caeae56",
+    "src/hal/rpi4/mmu.h": "565cd490df80c3952a8ddb21efbf0a99b43e447a6ad72cfc3d213c40ffd28013",
+}
+
+
+def undo_r0559(root, rel, data):
+    """R0559's declared patch (A1's size re-statement in main.c and its annotation in mmu.h) reverse-applied with zero fuzz, or None."""
+    pf = os.path.join(root, "releases/R0559_Lazy_Audio/tests/host/declared", rel.replace("/", "__") + ".patch")
+    if not os.path.exists(pf) or hashlib.sha256(open(pf, "rb").read()).hexdigest() != R0559_DECLARED[rel]:
+        return None
+    d = tempfile.mkdtemp(prefix="r0559_undo.")
+    try:
+        cur = os.path.join(d, "cur"); out = os.path.join(d, "out")
+        open(cur, "wb").write(data)
+        r = subprocess.run(["patch", "-R", "-F", "0", "-s", "-f", "-o", out, cur, pf], capture_output=True)
+        return open(out, "rb").read() if r.returncode == 0 else None
+    finally:
+        subprocess.run(["rm", "-rf", d])
+
+
 def pre_r0542(root, rel, data):
     """the file's bytes as they were before R0542 (bytes in, bytes or None out); [Annotated by ADR-0082 (R0543)] R0543's declared patch, where it has one, comes off first (the third layer). [Annotated by ADR-0084 (R0546)] R0546's, where it has one, comes off before it (the fourth layer)."""
+    if rel in R0559_DECLARED:   # [Annotated by ADR-0041 A1 (R0559)] an EIGHTH LAYER, very first: A1's declared patch of main.c and mmu.h comes off before anything else
+        data = undo_r0559(root, rel, data)
+        if data is None:
+            return None
     if rel in R0558_DECLARED:   # [Annotated by ADR-0085 A3 (R0558)] a SEVENTH LAYER, very first: A3's declared patch of the board CMakeLists comes off before R0555's
         data = undo_r0558(root, rel, data)
         if data is None:

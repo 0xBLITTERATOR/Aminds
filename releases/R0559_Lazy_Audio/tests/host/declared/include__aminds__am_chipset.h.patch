@@ -1,0 +1,110 @@
+diff --git a/include/aminds/am_chipset.h b/include/aminds/am_chipset.h
+index 410412b..f56a1a5 100644
+--- a/include/aminds/am_chipset.h
++++ b/include/aminds/am_chipset.h
+@@ -1797,6 +1797,57 @@ typedef struct am_chipset {
+      *              (F-AU14c): lenfin/perfin are true when the counter
+      *              READS 1, the value itself counted as one tick - the
+      *              manual's own 124-ticks arithmetic requires it.
++     *              [R0559 / ADR-0041 Amendment A1 D2, RATIFIED 2026-11-16:
++     *              the period counter's field is RENAMED aud_percnt_stored,
++     *              because its meaning changed: it is exact only when
++     *              aud_lazy_debt is 0, or for a quiet channel. Its exact
++     *              value - the model's counter as ADR-0029 D1 ratified it -
++     *              is am_chipset_aud_percnt(chipset, x): stored minus the
++     *              debt for a non-quiet channel, stored for a quiet one.
++     *              The rename is the structural guard (A1 D6): a reader
++     *              that names the old field fails to compile, and one that
++     *              names the new field is found by
++     *              tests/check_audio_lazy_structure.sh. aud_lencnt is not
++     *              deferred and keeps its name and meaning.]
++     *
++     * R0559 (ADR-0041 Amendment A1, RATIFIED 2026-11-16) - THE DEFERRED
++     * COUNTDOWN'S TWO FIELDS, documented here beside the counter they
++     * defer and DECLARED AT THE END OF THIS STRUCT (after clx_merged), the
++     * project's convention for gate state (ser_quiet's block below; R0433,
++     * R0434): frozen suites compare this struct's prefix up to
++     * offsetof(am_chipset_t, clxdat), and the prefix stays untouched. The
++     * consequence is named (A1 D2): a prefix comparison covers
++     * aud_percnt_stored but NOT the debt, so it is the one kind of
++     * comparison that can report EQUAL for two machines whose exact
++     * counters differ; check_audio_lazy_structure.sh (d) lists every one
++     * with its disposition.
++     *
++     *   aud_lazy_debt - colour clocks whose decrement has been skipped and
++     *              not yet subtracted from the stored counters of the
++     *              non-quiet channels. Reset 0. A REPRESENTATION counter
++     *              internal to this engine, never time owed between
++     *              processes: it has nothing to do with the per-line CPU
++     *              debt Manifest v2.2 withdrew (section 17.3) or with the
++     *              bus's cycle_cck_debt.
++     *   aud_lazy_left - how many more colour clocks may be skipped before
++     *              the next evaluation (0 = evaluate every clock, the
++     *              behaviour before R0559). Reset 0.
++     *
++     * BOUNDS (A1 D2): left is at most 65,534 (a counter of 65,535 minus
++     * 1), so the debt between two payments is at most 65,534, and at most
++     * 226 on a real clock, because the slot window ($0D..$13) forces an
++     * evaluation every line. uint16_t would suffice; uint32_t avoids
++     * narrowing casts in the payment.
++     *
++     * THE INVARIANTS (A1 D2), asserted by R0559's differential harness
++     * after every colour clock, every register write and every reset:
++     * (1) every skipped colour clock moves exactly one from left to debt;
++     * the only other changes to either field are an evaluated colour clock
++     * (it pays: debt = 0, and sets left), an AUDx or DMACON write (it pays
++     * and sets left = 0) and reset/init (both 0); (2) while debt != 0 or
++     * left != 0, every non-quiet channel is in 010 or 011 and its exact
++     * counter is at least left + 1; (3) a quiet channel's stored counter
++     * equals its period register and is never decremented.
+      * aud_outbuf - pbufld's target, STORED AND NOT CONSUMED: the DAC
+      *              path (penhi's byte selection, the volume
+      *              application) is the audio-output release's.
+@@ -1826,7 +1877,7 @@ typedef struct am_chipset {
+     uint16_t aud_dat[4];
+     uint32_t aud_ptr[4];
+     uint16_t aud_lencnt[4];
+-    uint16_t aud_percnt[4];
++    uint16_t aud_percnt_stored[4];   /* R0559 (ADR-0041 A1 D2): was aud_percnt; exact through am_chipset_aud_percnt */
+     uint16_t aud_outbuf[4];
+     uint8_t  aud_state[4];
+     uint8_t  aud_dr[4];
+@@ -2854,6 +2905,16 @@ typedef struct am_chipset {
+      * stage and lives in am_paula_t (include/aminds/am_paula.h); the Frozen
+      * Reference keeps it here. Every field above keeps its offset.
+      */
++    /*
++     * R0559 (ADR-0041 Amendment A1 D2): the deferred countdown's debt and
++     * horizon, DOCUMENTED with the audio engine's fields above (beside
++     * aud_percnt_stored) and declared here, last, for the prefix rule.
++     * They must stay the struct's last bytes: am_chipset_state_equal's
++     * ranges (A1 D5 O5) end at aud_lazy_debt - a _Static_assert in
++     * am_chipset.c holds it.
++     */
++    uint32_t aud_lazy_debt;
++    uint32_t aud_lazy_left;
+ } am_chipset_t;
+ 
+ /*
+@@ -3164,6 +3225,21 @@ static inline void am_chipset_note_cpu_denied(am_chipset_t *chipset)
+ am_status_t am_chipset_init(am_chipset_t *chipset);
+ am_status_t am_chipset_reset(am_chipset_t *chipset);
+ 
++/*
++ * R0559 (ADR-0041 Amendment A1 D4, D5 O7, RATIFIED 2026-11-16) - THE EXACT
++ * PERIOD COUNTER of channel `channel`, read WITHOUT paying the debt: the
++ * stored counter minus aud_lazy_debt (modulo 2^16, as the decrement is) for
++ * a non-quiet channel, the stored counter for a quiet one. It is the one way
++ * a test, a tool, the barrier hash (O4), am_chipset_state_equal (O5) or the
++ * HAL reads the counter; it mutates nothing, so every observer sees the
++ * representation the shipped image runs. Exact because every site that
++ * changes the non-quiet set (the AUDx case, the DMACON clause) pays BEFORE
++ * it changes it (A1 D4, D7.5).
++ * Precondition: chipset initialized, channel < 4 (it indexes the per-channel
++ * arrays and shifts 1u << channel).
++ */
++uint16_t am_chipset_aud_percnt(const am_chipset_t *chipset, unsigned channel);
++
+ /*
+  * Reports the interrupt level this chipset is presenting on IPL2-IPL0
+  * (R0353, ADR-0015 Decision 10). This is the read the machine's own

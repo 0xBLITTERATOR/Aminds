@@ -280,11 +280,18 @@ static int oracle_aud_on(const am_chipset_t *c, unsigned x)
            && (c->dmacon & DMACON_AUD(x)) != 0u;
 }
 
+/*
+ * [R0559 / ADR-0041 Amendment A1 D2, D5 O7, RATIFIED 2026-11-16: the period
+ * counter's field is renamed aud_percnt_stored and is exact only with the
+ * deferred countdown's debt; every reader in this suite reads the EXACT
+ * counter through am_chipset_aud_percnt (was: the field aud_percnt). What is
+ * asserted, and the goldens, are unchanged.]
+ */
 static int oracle_quiescent(const am_chipset_t *c, unsigned x)
 {
     return c->aud_state[x] == (uint8_t)AM_CHIPSET_AUD_IDLE
            && !oracle_aud_on(c, x)
-           && c->aud_percnt[x] == c->aud_per[x];
+           && am_chipset_aud_percnt(c, x) == c->aud_per[x];
 }
 
 /*
@@ -363,7 +370,7 @@ static void format_record(const am_machine_t *m, char *out, size_t n)
                            (unsigned)c->aud_dat[x],
                            (unsigned long)c->aud_ptr[x],
                            (unsigned)c->aud_lencnt[x],
-                           (unsigned)c->aud_percnt[x],
+                           (unsigned)am_chipset_aud_percnt(c, x),
                            (unsigned)c->aud_outbuf[x],
                            (unsigned)c->aud_state[x],
                            (unsigned)c->aud_dr[x],
@@ -1151,7 +1158,7 @@ static void test_group5_the_three_exits(void)
           "011->000 exit reachable at all");
     took = step_until_state(&g_m, 0u, (uint8_t)AM_CHIPSET_AUD_IDLE, 4000u);
     CHECK(took != 0u, "and the channel exits to 000 at the next perfin");
-    CHECK(g_m.chipset.aud_percnt[0] == 1u && g_m.chipset.aud_per[0] == 200u,
+    CHECK(am_chipset_aud_percnt(&g_m.chipset, 0) == 1u && g_m.chipset.aud_per[0] == 200u,
           "*** ON THE EXIT CLOCK aud_percnt READS 1 and aud_per READS 200: the exit arc "
           "carries NO actions (ADR-0029 D2) and 011->000 fires AT perfin, so a channel "
           "ENTERS 000 with a stale period counter - the fact attempt 1's B-1 found the "
@@ -1160,7 +1167,7 @@ static void test_group5_the_three_exits(void)
           "*** so the channel is NOT quiescent on the exit clock: the third term of the "
           "predicate (percnt == per) is false, and the idle self-arc's percntrld on the "
           "NEXT clock is real work the ungated model performs");
-    CHECK(elapse1(&g_m) && g_m.chipset.aud_percnt[0] == g_m.chipset.aud_per[0],
+    CHECK(elapse1(&g_m) && am_chipset_aud_percnt(&g_m.chipset, 0) == g_m.chipset.aud_per[0],
           "one colour clock later the idle self-arc has reloaded it: percnt == per");
     CHECK(mask_bit(&g_m.chipset, 0u),
           "*** and only THEN does the bit go up - the re-derivation after the arc, the "
@@ -1179,7 +1186,7 @@ static void test_group5_the_three_exits(void)
     CHECK(elapse1(&g_m)
               && g_m.chipset.aud_state[0] == (uint8_t)AM_CHIPSET_AUD_IDLE,
           "clearing AUD0EN takes the 001->000 exit");
-    CHECK(g_m.chipset.aud_percnt[0] == g_m.chipset.aud_per[0],
+    CHECK(am_chipset_aud_percnt(&g_m.chipset, 0) == g_m.chipset.aud_per[0],
           "*** and here aud_percnt ALREADY EQUALS aud_per: no arc between the 000->001 "
           "load (percntrld) and this exit touched the counter");
     CHECK(mask_bit(&g_m.chipset, 0u),
@@ -1203,7 +1210,7 @@ static void test_group5_the_three_exits(void)
     CHECK(elapse1(&g_m)
               && g_m.chipset.aud_state[0] == (uint8_t)AM_CHIPSET_AUD_IDLE,
           "clearing AUD0EN takes the 101->000 exit");
-    CHECK(g_m.chipset.aud_percnt[0] == g_m.chipset.aud_per[0],
+    CHECK(am_chipset_aud_percnt(&g_m.chipset, 0) == g_m.chipset.aud_per[0],
           "*** aud_percnt EQUALS aud_per here as well: 001->101 carries no percntrld "
           "and no percount");
     CHECK(mask_bit(&g_m.chipset, 0u),
@@ -1228,12 +1235,12 @@ static void test_group6_per_while_idle(void)
           "*** the AUDxPER write CLEARS the bit at the write site: the value the idle "
           "self-arc reloads has changed, so the next tick's arc must perform that "
           "reload exactly when the ungated model would (F-AQ6)");
-    CHECK(g_m.chipset.aud_percnt[0] == 0u && g_m.chipset.aud_per[0] == 1234u,
+    CHECK(am_chipset_aud_percnt(&g_m.chipset, 0) == 0u && g_m.chipset.aud_per[0] == 1234u,
           "*** and aud_percnt is STALE immediately after the write - in BOTH models: "
           "the ungated engine reloads at the NEXT tick, never inside the write. That is "
           "why ADR-0041 rejected alternative (D), which would have reloaded one tick "
           "early and been observable");
-    CHECK(elapse1(&g_m) && g_m.chipset.aud_percnt[0] == 1234u,
+    CHECK(elapse1(&g_m) && am_chipset_aud_percnt(&g_m.chipset, 0) == 1234u,
           "one colour clock later the idle self-arc has performed percntrld");
     CHECK(mask_bit(&g_m.chipset, 0u),
           "and the re-derivation after the arc puts the bit back up");
@@ -1348,15 +1355,15 @@ static void test_group8_dma_off_mid_output(void)
     CHECK(!mask_bit(&g_m.chipset, 0u),
           "*** a channel in 010 with its DMA just turned off is NOT quiescent: the gate "
           "is keyed on the channel's STATE, never on DMAEN or on SPREN's shape");
-    before = g_m.chipset.aud_percnt[0];
+    before = am_chipset_aud_percnt(&g_m.chipset, 0);
     for (i = 0u; i < 10u; i++) {
         if (!elapse1(&g_m)) {
             break;
         }
-        if (g_m.chipset.aud_percnt[0] != (uint16_t)(before - 1u)) {
+        if (am_chipset_aud_percnt(&g_m.chipset, 0) != (uint16_t)(before - 1u)) {
             break;
         }
-        before = g_m.chipset.aud_percnt[0];
+        before = am_chipset_aud_percnt(&g_m.chipset, 0);
         arcs_ran++;
     }
     CHECK(arcs_ran == 10u,
@@ -1434,7 +1441,7 @@ static void test_group9_attach_into_a_quiescent_channel(void)
              * POINT and it is in THIS colour clock, because aud_tick
              * runs the channels in ASCENDING order and reads the mask
              * per iteration */
-            same_clock = (g_m.chipset.aud_percnt[1] == g_m.chipset.aud_per[1]);
+            same_clock = (am_chipset_aud_percnt(&g_m.chipset, 1) == g_m.chipset.aud_per[1]);
             delivered = g_m.chipset.aud_per[1];
             dat0 = g_m.chipset.aud_dat[0];
             break;
@@ -1457,7 +1464,7 @@ static void test_group9_attach_into_a_quiescent_channel(void)
           "guest-observably (Gate 2 attempt 2's witness), which is why ADR-0029 D7's "
           "\"their order among themselves is FREE\" was AMENDED by the same act that "
           "ratified ADR-0041");
-    CHECK(g_m.chipset.aud_percnt[1] == g_m.chipset.aud_per[1],
+    CHECK(am_chipset_aud_percnt(&g_m.chipset, 1) == g_m.chipset.aud_per[1],
           "and after that clock the two agree again, so the channel is quiescent by the "
           "definition once more");
 }

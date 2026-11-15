@@ -203,6 +203,8 @@ sets the bit). So at every instant — after any write, after any tick —
 the gated and ungated models hold identical state. No convention is
 rowed.
 
+> **[Amended by ADR-0041 Amendment A1 (R0559), RATIFIED by Francesco 2026-11-16** — *"R0559 A1: ratifico; ordine audio; Q1 a; Q2 a; Oracolo no; Q3 b"* — **(1)]**: from R0559 the sentence reads *identical **exact** state*. The period counter's decrement of a non-quiet channel in 010/011 is deferred between observation points (a debt and a horizon, `aud_lazy_debt` and `aud_lazy_left`), the field is renamed `aud_percnt_stored`, and the counter is read through `am_chipset_aud_percnt` (stored minus the debt for a non-quiet channel): the stored field alone is no longer the model's value between observations. The golden instrument below gains that one reader (the accessor) and nothing else; D1-D3 stand. The amendment's text is `releases/R0559_Lazy_Audio/docs/adr_0041_a1_draft.md`.
+
 **The instrument — the audio-state golden, specified as an artifact.** Location: `tests/machine/frozen/audio_state_<scenario>.golden`,
 text, one record per colour clock, fields in this fixed order: `cck`;
 for channel 0..3 the fourteen ADR-0029 D1 fields in D1's order (`lc,

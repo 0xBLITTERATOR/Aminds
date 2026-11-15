@@ -160,7 +160,8 @@ message(STATUS "R0541 cores libraries: ${R0541_ATOMICS_FLAG}; aminds_machine wit
 if(AMINDS_MACHINE_CORES)
     # R0541 (ADR-0080 D2.3, C4, C-C; SPEC 6 (c): "a test whose assertion is specific to the OFF layout is amended, not skipped"; ADR-0080
     # RATIFIED by Francesco 2026-10-11, "A-Q2: (a); A-Q1: sì a tutti i gruppi."): amended where it lives, under the ON option ONLY. The guard
-    # above was set just over three OFF machines in one frame (3 x 1,486,032 = 4,458,096 < 4,500,000); the ON machine is 5,060,736 B, so the
+    # above was set just over three OFF machines in one frame (3 x 1,486,032 = 4,458,096 < 4,500,000; R0559, ADR-0041 A1 D8 T6: 3 x 1,486,048
+    # = 4,458,144 < 4,500,000, still); the ON machine is 5,060,736 B (unchanged at R0559), so the
     # same three-machine frame is 15,182,208 B: the guard is scaled by the same headroom (1.0094) to 15,325,000. The default configure keeps
     # 4,500,000, unchanged.
     add_compile_options(-Wframe-larger-than=15325000)
@@ -4039,6 +4040,25 @@ add_test(NAME r0558_fields_ordinal COMMAND test_fields_ordinal)
 add_test(NAME r0558_ksw_reader COMMAND python3 -I ${CMAKE_SOURCE_DIR}/releases/R0558_Spooky_Core0/tests/target/k_allp_rule_ksw.py --selftest)
 add_test(NAME r0558_s1_map COMMAND python3 -I ${CMAKE_SOURCE_DIR}/releases/R0558_Spooky_Core0/tests/target/s1_map.py --selftest)
 add_test(NAME r0558_rule_l_reader COMMAND python3 -I ${CMAKE_SOURCE_DIR}/releases/R0558_Spooky_Core0/tests/target/rule_l_reader.py --selftest)
+# R0559 (ADR-0041 Amendment A1, RATIFIED 2026-11-16: "R0559 A1: ratifico; ordine audio; Q1 a; Q2 a; Oracolo no; Q3 b") - the audio
+# countdown deferred. T2, the differential harness (Q1 a: mandatory), is ONE SOURCE BUILT TWICE: against aminds_machine and, as *_ref,
+# against aminds_reference; run_audio_diff.sh runs both and compares the traces by cmp (ctest and verify run a reduced size; the full
+# size, 400 x 400,000 and 16 x 600,000, is Gate 3's record). The machine-level Copper case, M15's test and the structural check
+# (tests/check_audio_lazy_structure.sh) follow; the mutants and the Oracle are Gate 3 runs outside ctest, in the release's tests/host/.
+set(R0559_TESTS ${CMAKE_SOURCE_DIR}/releases/R0559_Lazy_Audio/tests/host)
+add_executable(test_audio_lazy_diff ${R0559_TESTS}/test_audio_lazy_diff.c)
+target_link_libraries(test_audio_lazy_diff PRIVATE aminds_machine)
+add_executable(test_audio_lazy_diff_ref ${R0559_TESTS}/test_audio_lazy_diff.c)
+target_compile_definitions(test_audio_lazy_diff_ref PRIVATE R0559_TREE_REFERENCE)
+target_link_libraries(test_audio_lazy_diff_ref PRIVATE aminds_reference)
+add_executable(test_audio_lazy_copper ${R0559_TESTS}/test_audio_lazy_copper.c)
+target_link_libraries(test_audio_lazy_copper PRIVATE aminds_machine)
+add_executable(test_audio_lazy_equal ${R0559_TESTS}/test_audio_lazy_equal.c)
+target_link_libraries(test_audio_lazy_equal PRIVATE aminds_machine)
+add_test(NAME r0559_audio_diff COMMAND bash ${R0559_TESTS}/run_audio_diff.sh $<TARGET_FILE:test_audio_lazy_diff> $<TARGET_FILE:test_audio_lazy_diff_ref> ${CMAKE_BINARY_DIR}/r0559_audio_diff 40 200000 4 600000)
+add_test(NAME r0559_audio_copper COMMAND test_audio_lazy_copper ${R0559_TESTS}/r0559_copper_barriers.golden)
+add_test(NAME r0559_audio_equal COMMAND test_audio_lazy_equal)
+add_test(NAME r0559_audio_lazy_structure COMMAND bash ${CMAKE_SOURCE_DIR}/tests/check_audio_lazy_structure.sh WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})
 add_test(NAME r0542_cores_board_structure COMMAND bash ${CMAKE_SOURCE_DIR}/tests/check_cores_board_structure.sh)
 add_test(NAME r0542_cores_board_structure_selftest COMMAND bash ${CMAKE_SOURCE_DIR}/tests/check_cores_board_structure.sh --selftest)
 # R0543 (ADR-0082 D11; RATIFIED by Francesco 2026-10-13, "R0543: S1 a; S2 b; S3 sì; S4 MonkIsla_orig; S5 sì in blocco."): the cores default flip - the computed
@@ -4811,6 +4831,14 @@ add_custom_target(verify
     COMMAND python3 -I ${CMAKE_SOURCE_DIR}/releases/R0558_Spooky_Core0/tests/target/k_allp_rule_ksw.py --selftest
     COMMAND python3 -I ${CMAKE_SOURCE_DIR}/releases/R0558_Spooky_Core0/tests/target/rule_l_reader.py --selftest
     COMMAND python3 -I ${CMAKE_SOURCE_DIR}/releases/R0558_Spooky_Core0/tests/target/s1_map.py --selftest
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0559 T2 the audio differential harness - the machine against the Frozen Reference, observed after every write, tick and reset, the three invariants of ADR-0041 A1 D2..."
+    COMMAND bash ${R0559_TESTS}/run_audio_diff.sh $<TARGET_FILE:test_audio_lazy_diff> $<TARGET_FILE:test_audio_lazy_diff_ref> ${CMAKE_BINARY_DIR}/r0559_audio_diff 40 200000 4 600000
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0559 the machine-level case - a Copper MOVE on the last colour clock of a line-closing step, the barrier read at once, ADR-0041 A1 D7.5..."
+    COMMAND $<TARGET_FILE:test_audio_lazy_copper> ${R0559_TESTS}/r0559_copper_barriers.golden
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0559 the state comparison of the exact counters - M15, ADR-0041 A1 D5 O5..."
+    COMMAND $<TARGET_FILE:test_audio_lazy_equal>
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0559 the audio lazy-countdown structural check - the closed set of observation points at four levels, ADR-0041 A1 D6..."
+    COMMAND bash ${CMAKE_SOURCE_DIR}/tests/check_audio_lazy_structure.sh
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0542 Part B the cores board structure - the wiring, the loop prints, the image kinds, the token table, the pair noinline, ADR-0081 D10.6-D10.7, D17..."
     COMMAND bash ${CMAKE_SOURCE_DIR}/tests/check_cores_board_structure.sh
     COMMAND bash ${CMAKE_SOURCE_DIR}/tests/check_cores_board_structure.sh --selftest
@@ -4982,6 +5010,7 @@ add_custom_target(verify
             test_irq_copper test_irq_copper_ref test_cores_fa test_cores_layout test_cores_queue test_cores_queue_check test_cores_merge test_cores_reset test_cores_stall test_cores_teardown test_cores_mark test_cores_sinks test_cores_switch test_cores_live test_cores_live_outline test_cores_live_plain test_cores_live_tsan test_cores_teardown_tsan test_cores_wake_lat
             test_lost_pred test_lost_pred_ref test_lost_run test_lost_run_ref
             test_bf_routine test_cores_bf_e2e test_den_worker_asm refexport_new oracle test_k_instrument test_ksw test_probe test_fields_ordinal
+            test_audio_lazy_diff test_audio_lazy_diff_ref test_audio_lazy_copper test_audio_lazy_equal
             test_den_worker_asm_w32 test_den_worker_asm_w32_at256
             test_cores_clx_read test_clx_dump test_cores_clxseq test_cores_marks test_cores_hold test_cores_pfull
 )

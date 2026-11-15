@@ -106,6 +106,14 @@
 #include <stdio.h>
 #include <string.h>
 
+/*
+ * [R0559 / ADR-0041 Amendment A1 D2, D5 O7, RATIFIED 2026-11-16: the period
+ * counter's field is renamed aud_percnt_stored and is exact only with the
+ * deferred countdown's debt; every reader in this suite reads the EXACT
+ * counter through am_chipset_aud_percnt (was: the field aud_percnt). What is
+ * asserted, and the goldens, are unchanged.]
+ */
+
 static int g_failures = 0;
 
 #define CHECK(cond, message) \
@@ -563,7 +571,7 @@ static void test_group1_registers(void)
         if (g_m.chipset.aud_lc[x] != 0u || g_m.chipset.aud_len[x] != 0u
                 || g_m.chipset.aud_per[x] != 0u || g_m.chipset.aud_vol[x] != 0u
                 || g_m.chipset.aud_dat[x] != 0u || g_m.chipset.aud_ptr[x] != 0u
-                || g_m.chipset.aud_lencnt[x] != 0u || g_m.chipset.aud_percnt[x] != 0u
+                || g_m.chipset.aud_lencnt[x] != 0u || am_chipset_aud_percnt(&g_m.chipset, x) != 0u
                 || g_m.chipset.aud_outbuf[x] != 0u || g_m.chipset.aud_dr[x] != 0u
                 || g_m.chipset.aud_dmasen[x] != 0u || g_m.chipset.aud_intreq2[x] != 0u
                 || g_m.chipset.aud_datpend[x] != 0u
@@ -1040,7 +1048,7 @@ static void test_group3_the_cadence(void)
     CHECK(drive_to(&g_m, 100u, 0u), "the beam reaches a known colour clock");
     enable_audio(&g_m, 1u);
     CHECK(elapse(&g_m, 1u) && g_m.chipset.aud_lencnt[1] == 0x0000u
-              && g_m.chipset.aud_percnt[1] == 0x0000u,
+              && am_chipset_aud_percnt(&g_m.chipset, 1) == 0x0000u,
           "LEN 0 and PER 0 load counters of ZERO at 000->001");
     trace_reset(&g_t);
     CHECK(trace_run(&g_m, &g_t, 1u, 3u * LINE_CCK, 1), "three lines are traced");
@@ -1112,18 +1120,18 @@ static void test_group4_the_main_loop(void)
     set_channel(&g_m, 0u, MARK_BASE, 4u, (uint16_t)PER_1KHZ, 0x0040u);
     CHECK(drive_to(&g_m, 100u, 0u), "the beam reaches a known colour clock");
     enable_audio(&g_m, 0u);
-    CHECK(elapse(&g_m, 1u) && g_m.chipset.aud_percnt[0] == (uint16_t)PER_1KHZ,
+    CHECK(elapse(&g_m, 1u) && am_chipset_aud_percnt(&g_m.chipset, 0) == (uint16_t)PER_1KHZ,
           "percntrld loads 447 at 000->001 - node00DF's own 1 KHz value");
     counts_down = 1;
     for (i = 0u; i < 10u; i++) {
-        uint16_t before = g_m.chipset.aud_percnt[0];
+        uint16_t before = am_chipset_aud_percnt(&g_m.chipset, 0);
 
         if (!elapse(&g_m, 1u)) {
             counts_down = 0;
             break;
         }
         if (g_m.chipset.aud_state[0] == (uint8_t)AM_CHIPSET_AUD_OUT_HI
-                && g_m.chipset.aud_percnt[0] != (uint16_t)(before - 1u)) {
+                && am_chipset_aud_percnt(&g_m.chipset, 0) != (uint16_t)(before - 1u)) {
             counts_down = 0;
         }
     }
@@ -1465,7 +1473,7 @@ static void test_group6_enable_and_disable(void)
         chip_write(&g_m, AM_CHIPSET_CUSTOM_INTREQ,
                    (uint16_t)(INT_SETCLR | INT_AUD(0)));
         chip_write(&g_m, AM_CHIPSET_CUSTOM_DMACON, DMACON_AUD(0));
-        percnt_at_disable = g_m.chipset.aud_percnt[0];
+        percnt_at_disable = am_chipset_aud_percnt(&g_m.chipset, 0);
         cck_at_disable = g_m.timing.cck;
         CHECK(g_m.chipset.aud_state[0] == (uint8_t)AM_CHIPSET_AUD_OUT_LO,
               "AUD0EN is cleared while the channel is in 011, with AUDxIP left PENDING");
@@ -1546,7 +1554,7 @@ static void test_group7_direct_mode(void)
           "AT ONCE - the 000->010 arc, direct mode inside the SAME machine, which is "
           "why this model has no separate manual-mode path: the figure has none");
     CHECK(g_m.chipset.aud_outbuf[0] == 0x1234u
-              && g_m.chipset.aud_percnt[0] == (uint16_t)PER_1KHZ,
+              && am_chipset_aud_percnt(&g_m.chipset, 0) == (uint16_t)PER_1KHZ,
           "the arc's [pbufld1, percntrld] happened: the written word is in the output "
           "buffer and the period counter is loaded");
     CHECK((g_m.chipset.intreq & INT_AUD(0)) != 0u,
@@ -1604,7 +1612,7 @@ static void test_group7_direct_mode(void)
           "*** and the LAST VALUE PERSISTS: the exit arc carries no action at all, so "
           "the buffer and the latch keep what they held. There is no DAC to notice, "
           "which is exactly why they are stored and not consumed");
-    CHECK(g_m.chipset.aud_percnt[0] == (uint16_t)PER_1KHZ,
+    CHECK(am_chipset_aud_percnt(&g_m.chipset, 0) == (uint16_t)PER_1KHZ,
           "the idle self-arc's [percntrld] keeps the period counter loaded, ready for "
           "the next entry - the figure's own 000 self-loop");
 
@@ -2004,7 +2012,7 @@ static void test_group9_determinism_and_structure(void)
         if (g_m.chipset.aud_lc[x] != 0u || g_m.chipset.aud_len[x] != 0u
                 || g_m.chipset.aud_per[x] != 0u || g_m.chipset.aud_vol[x] != 0u
                 || g_m.chipset.aud_dat[x] != 0u || g_m.chipset.aud_ptr[x] != 0u
-                || g_m.chipset.aud_lencnt[x] != 0u || g_m.chipset.aud_percnt[x] != 0u
+                || g_m.chipset.aud_lencnt[x] != 0u || am_chipset_aud_percnt(&g_m.chipset, x) != 0u
                 || g_m.chipset.aud_outbuf[x] != 0u || g_m.chipset.aud_dr[x] != 0u
                 || g_m.chipset.aud_dmasen[x] != 0u || g_m.chipset.aud_intreq2[x] != 0u
                 || g_m.chipset.aud_datpend[x] != 0u
