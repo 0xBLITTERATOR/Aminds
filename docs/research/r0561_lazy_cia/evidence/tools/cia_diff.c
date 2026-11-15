@@ -1,4 +1,9 @@
-/* R0561 Gate 0 scratch harness (NOT repository tooling; the release's T2 is specified in the draft ADR's D8): a machine-level differential test of the CIAs.
+/* R0561 Gate 0 scratch harness, REVISION 2 (Gate 2 attempt 1's B2, C2, C10, C11): invariant 5 has its own counter (vi[4]) and is checked right after every bare
+ * am_chipset_reset (the RESET instruction's path) and after am_machine_init; across am_machine_reset invariant 1 is checked against the value the reset sequence's
+ * own E ticks give (observation kind 5, the tracker based at (0, 0)); invariant 2's H is defined INDEPENDENTLY of am_cia_horizon (the first tick, found by stepping a
+ * copy of the exact CIA with the reference am_cia_e_tick, on which an enabled source underflows or an enabled Timer B is fed); the coverage counts the deferred
+ * (skipped) ticks that were underflows of disabled sources, chain feeds and one-shot stops.
+ * R0561 Gate 0 scratch harness (NOT repository tooling; the release's T2 is specified in the draft ADR's D8): a machine-level differential test of the CIAs.
  * One source, built twice: against aminds_machine (the candidate, -DR0561_LAZY: the exact CIA state is read through a non-mutating exact view = a copy
  * advanced by the debt) and against aminds_reference (the Frozen Reference, which steps every E tick). A seeded random program of CPU-cycle reads and writes of
  * every CIA register (am_memory_read8/write8: the timed bus path, memory.c's observation sites included), of idle colour clocks one at a time, of the keyboard seam
@@ -29,7 +34,7 @@ static uint64_t rng;
 static uint32_t rnd(void) { rng = rng * 6364136223846793005ULL + 1442695040888963407ULL; return (uint32_t)(rng >> 33); }
 static uint64_t fnv(uint64_t h, const void *p, size_t n) { const unsigned char *b = p; while (n--) h = (h ^ *b++) * 1099511628211ULL; return h; }
 static uint64_t H;
-static uint64_t viol, vi[8], n_obs, n_ticks, n_wr, n_rd, n_rst_m, n_rst_c, n_ev, n_irq_clocks, n_evl, n_pay_nonzero;
+static uint64_t viol, vi[8], cv_eval_ticks, cv_dis_uf, cv_chain_feed, cv_os_stop, n_i5_checks, n_rm_checks, n_h_recomp, n_obs, n_ticks, n_wr, n_rd, n_rst_m, n_rst_c, n_ev, n_irq_clocks, n_evl, n_pay_nonzero;
 static uint32_t max_debt, max_left;
 static uint64_t cv_motor, cv_stale, cv_irq_rise, cv_pulse, cv_chain, cv_oneshot, cv_cap, cv_pbon_read, cv_tb_bits, cv_pay_obs; static uint8_t prev_irq;
 #ifndef R0561_CAP
@@ -48,36 +53,86 @@ static void exact(const am_chipset_t *c, am_cia_t *a, am_cia_t *b)
 static void exact(const am_chipset_t *c, am_cia_t *a, am_cia_t *b) { memcpy(a, &c->cia_a, sizeof *a); memcpy(b, &c->cia_b, sizeof *b); }
 #endif
 
-/* invariants: kind 0 after a colour clock, 1 after a CPU read, 2 after a CPU write, 3 after a reset, 4 after any other event */
+static am_cia_t pea, peb; static int have_pe;      /* the previous observation's exact CIAs (coverage of what a skipped tick did) */
+static uint32_t hc; static int have_hc;            /* invariant 2's H, defined independently of am_cia_horizon, cached across pure skipped ticks */
+#ifdef R0561_LAZY
+/* H of one CIA by stepping a copy with the REFERENCE tick: the 1-based index of the first tick on which an enabled source underflows (the timer's pb_pulse after the tick says so;
+ * the mask is unchanged by ticks) or an enabled Timer B, running and chained to Timer A (INMODE 10/11), is fed by Timer A's underflow. UINT32_MAX when there is none within 2 x CAP + 2 ticks. */
+static uint32_t h_indep_one(const am_cia_t *e)
+{
+    am_cia_t c = *e; uint32_t n; const uint32_t lim = 2u * R0561_CAP + 2u;
+    for (n = 1u; n <= lim; n++) {
+        int b_run = (c.crb & AM_CIA_CR_START) != 0u;
+        int b_chain = ((c.crb & AM_CIA_CRB_INMODE_MASK) == AM_CIA_CRB_INMODE_TA || (c.crb & AM_CIA_CRB_INMODE_MASK) == AM_CIA_CRB_INMODE_CNT_TA);
+        (void)am_cia_e_tick(&c);
+        if (c.ta.pb_pulse && (c.icr_mask & AM_CIA_ICR_TA)) { return n; }
+        if (c.tb.pb_pulse && (c.icr_mask & AM_CIA_ICR_TB)) { return n; }
+        if (c.ta.pb_pulse && b_run && b_chain && (c.icr_mask & AM_CIA_ICR_TB)) { return n; }
+    }
+    return UINT32_MAX;
+}
+#endif
+/* invariants: kind 0 after a colour clock, 1 after a CPU read, 2 after a CPU write, 3 after a bare am_chipset_reset (the RESET instruction's path),
+ * 4 after any other event, 5 after am_machine_reset (which runs the reset sequence's colour clocks after the chipset reset), 6 right after am_machine_init.
+ * I1 at a read and at a write is checked in the form debt == 0 (the access's own E-synchronised colour clocks run inside the call, so "left unchanged" cannot be observed
+ * from outside it: the draft's T2 says so). */
 static uint32_t l_debt, l_left; static int have_l;
 static void inv(int kind)
 {
 #ifdef R0561_LAZY
-    const am_chipset_t *c = &m.chipset; uint32_t d = c->cia_lazy_debt, l = c->cia_lazy_left; am_cia_t ea, eb; uint32_t ha, hb, h;
-    exact(c, &ea, &eb); ha = am_cia_horizon(&ea); hb = am_cia_horizon(&eb); h = ha < hb ? ha : hb;
+    const am_chipset_t *c = &m.chipset; uint32_t d = c->cia_lazy_debt, l = c->cia_lazy_left; am_cia_t ea, eb; int skipped = 0, same = 0, recompute = 1;
+    exact(c, &ea, &eb);
     if (d > max_debt) max_debt = d; if (l > max_left) max_left = l;
     /* I1 as stated */
-    if (kind == 3) { if (d != 0u || l != 0u) { viol++; vi[0]++; } }
-    else if (kind == 5) { have_l = 0; }
+    if (kind == 3 || kind == 6) {
+        am_cia_t fresh; (void)am_cia_init(&fresh);
+        if (d != 0u || l != 0u) { viol++; vi[0]++; }                                       /* O7: both fields 0 */
+        /* I5 (restated): after am_chipset_reset and am_chipset_init both fields are 0 and both CIAs equal am_cia_init's state */
+        n_i5_checks++;
+        if (d != 0u || l != 0u || memcmp(&c->cia_a, &fresh, sizeof fresh) != 0 || memcmp(&c->cia_b, &fresh, sizeof fresh) != 0) { viol++; vi[4]++; }
+        have_l = 0;
+    }
+    else if (kind == 5) {
+        /* across am_machine_reset: I1 from (0, 0) at the chipset reset. Both CIAs are stopped, so the first E tick of the sequence is evaluated and armed (left = CAP) and each of the
+         * remaining e - 1 E ticks moves one from left to debt; e = the E ticks the reset sequence ran = timing.cck / 5 (the sequence ends at cck 20: e = 4). */
+        uint32_t e = (uint32_t)(m.timing.cck / 5u); uint32_t xd = e > 0u ? e - 1u : 0u; uint32_t xl = e > 0u ? R0561_CAP - xd : 0u;
+        n_rm_checks++;
+        if (d != xd || l != xl) { viol++; vi[0]++; }
+        have_l = 0;
+    }
     else if (kind == 4) { if (have_l && (d != l_debt || l != l_left)) { viol++; vi[0]++; } }
     else if (kind == 1) { if (d != 0u) { viol++; vi[0]++; } }          /* a read pays; the bus cycle's own E ticks ran before it, so left is not compared */
     else if (kind == 2) { if (d != 0u) { viol++; vi[0]++; } }                                       /* a write pays and re-arms */
     else if (kind == 0) {
-        if (d == 0u) { /* an evaluated E tick (arm), or a clock that is not an E clock with nothing owed */ if (have_l && l_debt != 0u && l_left != 0u && 0) { viol++; } }
         if (have_l) {
-            int skipped = (d == l_debt + 1u && l + 1u == l_left);
-            int same = (d == l_debt && l == l_left);          /* not an E clock */
+            skipped = (d == l_debt + 1u && l + 1u == l_left);
+            same = (d == l_debt && l == l_left);          /* not an E clock */
             int evald = (d == 0u);                              /* an evaluated E tick: debt paid, horizon re-armed */
             if (!(skipped || same || evald)) { viol++; vi[0]++; }
+            if (!skipped && !same && evald) cv_eval_ticks++;
         }
     }
-    /* I2: the horizon never overruns: left < the exact horizon (at the current instant) */
-    if (l >= h && h != UINT32_MAX) { viol++; vi[1]++; }
+    /* coverage of the new path: what a SKIPPED tick did (every skipped tick is a tick no enabled source underflows on) */
+    if (kind == 0 && skipped && have_pe) {
+        const am_cia_t *pe[2] = {&pea, &peb}; const am_cia_t *ee[2] = {&ea, &eb}; int i;
+        for (i = 0; i < 2; i++) {
+            const am_cia_t *p = pe[i], *e = ee[i];
+            cv_dis_uf += (uint64_t)(e->ta.pb_pulse != 0u) + (uint64_t)(e->tb.pb_pulse != 0u);
+            if (e->ta.pb_pulse && (p->crb & AM_CIA_CR_START) && ((p->crb & AM_CIA_CRB_INMODE_MASK) == AM_CIA_CRB_INMODE_TA || (p->crb & AM_CIA_CRB_INMODE_MASK) == AM_CIA_CRB_INMODE_CNT_TA)) cv_chain_feed++;
+            if (((p->cra & AM_CIA_CR_START) && !(e->cra & AM_CIA_CR_START)) || ((p->crb & AM_CIA_CR_START) && !(e->crb & AM_CIA_CR_START))) cv_os_stop++;
+        }
+    }
+    /* I2: the horizon never overruns: left < H, H defined independently (h_indep_one: stepping a copy of the exact CIA with the reference tick). H is cached across pure skipped
+     * ticks (it falls by one per skipped tick, and not at a clock that is not an E clock) and recomputed at every other observation. */
+    if (kind == 0 && have_hc && skipped) { if (hc != UINT32_MAX) hc--; recompute = 0; }
+    else if (kind == 0 && have_hc && same) { recompute = 0; }
+    if (recompute) { uint32_t ha = h_indep_one(&ea), hb = h_indep_one(&eb); hc = ha < hb ? ha : hb; have_hc = 1; n_h_recomp++; }
+    if (hc != UINT32_MAX && l >= hc) { viol++; vi[1]++; }
     /* I3 bounds */
     if (d > R0561_CAP || l > R0561_CAP) { viol++; vi[2]++; }
     /* I4: /IRQ is never deferred */
     if (c->cia_a.irq_line != ea.irq_line || c->cia_b.irq_line != eb.irq_line) { viol++; vi[3]++; }
-    l_debt = d; l_left = l; have_l = 1;
+    l_debt = d; l_left = l; have_l = 1; pea = ea; peb = eb; have_pe = 1;
 #else
     (void)kind;
 #endif
@@ -138,7 +193,7 @@ static void tick1(void)
     if (m.chipset.cia_a.irq_line | m.chipset.cia_b.irq_line) { n_irq_clocks++; }
     observe(0);
 }
-static void machine_reset(void) { (void)am_machine_reset(&m); (void)am_machine_disk_insert(&m, &med); n_rst_m++; observe(5); }   /* am_machine_reset runs the reset sequence's 20 colour clocks after the chipset reset: only I2-I4 apply */
+static void machine_reset(void) { (void)am_machine_reset(&m); (void)am_machine_disk_insert(&m, &med); n_rst_m++; observe(5); }   /* am_machine_reset runs the reset sequence's colour clocks after the chipset reset: I1 is checked against the sequence's own E ticks (kind 5), I5 not (draft D2 invariant 5) */
 
 int main(int argc, char **argv)
 {
@@ -150,11 +205,12 @@ int main(int argc, char **argv)
         rng = (seed0 + s) * 0x9E3779B97F4A7C15ULL + 12345u;
         memset(&m, 0, sizeof m);
         if (am_machine_init(&m) != AM_OK) return 3;
+        have_l = 0; have_pe = 0; have_hc = 0; observe(6);
         if (am_memory_load_rom(&m.memory, k_rom, sizeof k_rom) != AM_OK) return 3;
         if (am_machine_reset(&m) != AM_OK) return 3;
         { size_t q; for (q = 0; q < sizeof med.bytes; q++) med.bytes[q] = (unsigned char)(q * 2654435761u >> 13); }
         (void)am_machine_disk_insert(&m, &med);
-        H = 1469598103934665603ULL; have_l = 0; t0 = 0; gap_mode = rnd() % 4u;
+        H = 1469598103934665603ULL; have_l = 0; have_hc = 0; have_pe = 0; t0 = 0; gap_mode = rnd() % 4u;
         /* dismiss the overlay as a program would */
         wr(CIAA_REG(AM_CIA_REG_DDRA), 0x03u);
         while (t0 < ncck) {
@@ -173,8 +229,9 @@ int main(int argc, char **argv)
         printf("seed %llu digest %016llx\n", (unsigned long long)(seed0 + s), (unsigned long long)H);
     }
     fprintf(stderr, "coverage: drive_motor_on_obs %llu stale_repr_obs %llu debt_nonzero_obs %llu cap_reached_obs %llu irq_rises %llu pulse_high_obs %llu chain_mode_obs %llu oneshot_running_obs %llu\n", (unsigned long long)cv_motor, (unsigned long long)cv_stale, (unsigned long long)cv_pay_obs, (unsigned long long)cv_cap, (unsigned long long)cv_irq_rise, (unsigned long long)cv_pulse, (unsigned long long)cv_chain, (unsigned long long)cv_oneshot);
-    fprintf(stderr, "obs %llu ticks %llu wr %llu rd %llu resets m %llu c %llu serial %llu flag %llu irq_clocks %llu viol %llu [I1 %llu I2 %llu I3 %llu I4 %llu] max_debt %u max_left %u\n",
+    fprintf(stderr, "obs %llu ticks %llu wr %llu rd %llu resets m %llu c %llu serial %llu flag %llu irq_clocks %llu viol %llu [I1 %llu I2 %llu I3 %llu I4 %llu I5 %llu] max_debt %u max_left %u\n",
             (unsigned long long)n_obs, (unsigned long long)n_ticks, (unsigned long long)n_wr, (unsigned long long)n_rd, (unsigned long long)n_rst_m, (unsigned long long)n_rst_c,
-            (unsigned long long)n_ev, (unsigned long long)n_evl, (unsigned long long)n_irq_clocks, (unsigned long long)viol, (unsigned long long)vi[0], (unsigned long long)vi[1], (unsigned long long)vi[2], (unsigned long long)vi[3], max_debt, max_left);
+            (unsigned long long)n_ev, (unsigned long long)n_evl, (unsigned long long)n_irq_clocks, (unsigned long long)viol, (unsigned long long)vi[0], (unsigned long long)vi[1], (unsigned long long)vi[2], (unsigned long long)vi[3], (unsigned long long)vi[4], max_debt, max_left);
+    fprintf(stderr, "checks: I5 %llu (after bare chipset resets and inits), machine-reset I1 %llu, H recomputed %llu; coverage of the deferred path: evaluated E ticks %llu, skipped ticks that were an underflow of a disabled source %llu, chain feeds %llu, one-shot stops %llu\n", (unsigned long long)n_i5_checks, (unsigned long long)n_rm_checks, (unsigned long long)n_h_recomp, (unsigned long long)cv_eval_ticks, (unsigned long long)cv_dis_uf, (unsigned long long)cv_chain_feed, (unsigned long long)cv_os_stop);
     return 0;
 }

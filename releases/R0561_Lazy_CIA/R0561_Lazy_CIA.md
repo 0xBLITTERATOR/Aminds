@@ -1,6 +1,6 @@
 # R0561 - Spooky Town in real time: the lazy CIA (R-SPEED-SPOOKY; R-BUS-LAZY, the second half)
 
-**Status: Gate 0 (research) done, 2026-11-16. Draft ADR-0022 Amendment A1 written (revision 1). NOT RATIFIED. Gate 2 has not run: by instruction it runs after R0559's Gate 3 code is in, so that it reviews against real code.** No `src/`, `reference/` or test change. Gate 1 (the specification) follows his ratification.
+**Status: Gate 0 (research) done. Draft ADR-0022 Amendment A1, revision 2. NOT RATIFIED. Gate 2 attempt 1 (blind, Opus, against R0559's real Gate 3 code) returned BLOCKED (`docs/gate2_review_1.md`); revision 2 answers it (`docs/gate2_response_1.md`); Gate 2 attempt 2 is next.** No `src/`, `reference/` or test change. Gate 1 (the specification) follows his ratification.
 
 **Milestone.** *SIMD Paths* (`SIMD_PATHS_MILESTONE_STATE.md`), ledger row R0561 (opened 2026-11-16 by his *"Parallelo Si"*, beside R0559 and R0560; integration serialized after R0559; one board visit with stacked images). Branch `r0561-gate0`, cut from `main` `ea11ce18`.
 
@@ -14,7 +14,7 @@ Amiga 500, OCS chipset, Motorola MC68000, 512 KB Chip RAM + 512 KB slow RAM as t
 
 His words, verbatim, 2026-11-16: *"Parallelo Si"*, after the session proposed R0560, R0561 and an idle-skip research in parallel, integration serialized after R0559, one board visit with stacked images. R0561 is the second half of R-BUS-LAZY (R0545's C1, R-A); his order at R0558 was *"R0558: Q1 b, Q2 audio"* (audio first, the CIA second). His goal, verbatim: *"ok l'obiettivo è spooky a ratio=100 su ogni frame"*, read by rule L as restated 2026-11-14 (*"R0558: L1 c0, L2 5, A3 a"*): every 5 s window `lead_min_us >= -5000`, `ratio=100`, `throttled=0`, and his ear.
 
-R0558's board map (S1): core 0 never waits; its own work is **100,088 cycles a line at t = 40 (103.8 % of B = 96,450)** and about 97,400 in the credits. **His Q3 b at R0559 stands** (*"if rule L still fails, bring me the numbers"*): this release is being prepared in parallel by his *"Parallelo Si"* and **may wait** if R0559 alone (or with R0560) suffices; `docs/domande_ratifica.md` Q1 puts exactly that to him.
+R0558's board map (S1): core 0 never waits; its own work is **100,088 cycles a line at t = 40 (103.8 % of B = 96,450)** and about 97,400 in the credits. **His Q3 b at R0559 stands.** His answer, as received, was *"R0559 A1: ratifico; ordine audio; Q1 a; Q2 a; Oracolo no; Q3 b"*; option b of that question, as written in R0559's `domande_ratifica.md` (the session's text, chosen by his letter), reads *"Ti porto i numeri della seduta e decidi tu cosa viene dopo (CIA, governatore, altro)."* Whether the CIA comes next at all is therefore **his decision, on the numbers of R0559's sitting**. This release is being prepared in parallel by his *"Parallelo Si"* and **may wait** if R0559 alone (or with R0560) suffices; `docs/domande_ratifica.md` Q1 puts exactly that decision to him.
 
 ## Objective
 
@@ -42,7 +42,7 @@ Make the CIAs cost nothing on the E clocks on which no timer can do anything but
 
 ## Expected behaviour
 
-On the PC: every output byte-identical (manifest, rows, audio, barrier stream with groups, bus trace, end state) on the four titles, alone and stacked on R0559; core 0 cheaper by the figures in findings section 5. **The PC output of every title is expected to be identical, and the release says so before it measures.** On the board: an estimate (findings section 8) that is **smaller than R0559's** and that, by instruction count, does not close the gap at t = 40 alone.
+On the PC: every output byte-identical (manifest, rows, audio, barrier stream with groups, bus trace, end state) on the four titles, alone and stacked on R0559. Core 0's host time: **not distinguishable from zero for the design alone, and 0.7-2.9 points cheaper on top of R0559's prototype on a loaded host** (findings 5.4); the board's saving is an estimate (findings section 8). **The PC output of every title is expected to be identical, and the release says so before it measures.** On the board: an estimate (findings section 8) that is **smaller than R0559's** and that, by instruction count, does not close the gap at t = 40 alone.
 
 ## Completion criteria
 
@@ -57,12 +57,13 @@ On the PC: every output byte-identical (manifest, rows, audio, barrier stream wi
 
 - `docs/research/r0561_lazy_cia/gate0_findings.md` - the research record (the CIAs today, the AHRM basis, the observation points, the design, the host measurements alone and on R0559's prototype, the proofs, the mutants, the dependencies, the escalation verdict).
 - `docs/research/r0561_lazy_cia/evidence/` - the prototype diffs, the A/B tables, the harness and its results, the mutants, the board-flag disassembly.
-- `releases/R0561_Lazy_CIA/docs/adr_0022_a1_draft.md` - the amendment, draft revision 1.
+- `releases/R0561_Lazy_CIA/docs/adr_0022_a1_draft.md` - the amendment, draft revision 2.
+- `releases/R0561_Lazy_CIA/docs/gate2_review_1.md` and `gate2_response_1.md` - Gate 2 attempt 1 (BLOCKED) and the answer to each of its findings.
 - `releases/R0561_Lazy_CIA/docs/domande_ratifica.md` - the questions for Francesco, in Italian.
 
 ## What Gate 0 found (one paragraph)
 
-The CIAs' E tick (every fifth colour clock, two non-inlined calls, about 44 instructions on the board's compiler) is a pure function of elapsed E ticks except on the ticks where an *enabled* source underflows, and 99.6 % of the E ticks are of that kind on every title (*Spooky Town*, *Capricorn One*, *State of the Art*, *Workbench 1.3*). Deferring it as a debt and a horizon of E ticks (two `uint32_t` at the end of `am_chipset_t`; `am_cia_t` and every effect of an underflow untouched; `am_cia_e_tick` stays the only code that executes one) is **exact at every observation point** on the prototype: a machine-level differential harness against the Reference (every register read and write through the timed memory path, every colour clock, serial, FLAG and reset events, a diskette in the drive) agrees on **400 seeds x 400,000 colour clocks, with 73 % of the observations made while the stored CIAs differed from the exact ones**; the Oracle at epsilon = 0, the barrier stream with groups (both CIAs, every line), the per-cycle bus trace and the end-state digests are identical to the unchanged machine's on four titles, alone and stacked on R0559's prototype. **Eighteen mutants: all caught except two proved equivalent; two are seen by the harness alone (no title), one by the per-line hash alone.** **The gain is small and the evidence for it is weak:** alone the prototype reads +2 % on the host (every range spanning zero but one; -1.2 % in a second A/B, where R0545's P1 reads -3.1 %) on a loaded host, 0.7-2.9 points on top of R0559's prototype; on the board, by instruction count, **about 1 % of core 0, 0.5-1.6 k cycles a line against a deficit of 3.6 k at t = 40**: R0561 alone does not close it. The form is call-counted (no clock stored or read: ADR-0022 D4's statelessness), not R0545's P1. It shares six places with R0559 (R0559's real code was read at the end of this Gate 0: its `_Static_assert` on the struct's last bytes, its three-range `am_chipset_state_equal` whose second range contains both CIAs, its structural check's pinned counts). **If R0559 alone suffices (his Q3 b), none of it is merged.**
+The CIAs' E tick (every fifth colour clock, two non-inlined calls, about 44 instructions on the board's compiler) is a pure function of elapsed E ticks except on the ticks where an *enabled* source underflows, and 99.6 % of the E ticks are of that kind on every title (*Spooky Town*, *Capricorn One*, *State of the Art*, *Workbench 1.3*). Deferring it as a debt and a horizon of E ticks (two `uint32_t` at the end of `am_chipset_t`; `am_cia_t` and every effect of an underflow untouched; `am_cia_e_tick` stays the only code that executes one) is **exact at every observation point** on the prototype: a machine-level differential harness against the Reference (every register read and write through the timed memory path, every colour clock, serial, FLAG and reset events, a diskette in the drive) agrees on **400 seeds x 400,000 colour clocks, with 73 % of the observations made while the stored CIAs differed from the exact ones, alone and stacked on R0559's real code, with invariants 1-5 (invariant 5 restated, each counted) at 0 violations**; the Oracle at epsilon = 0, the barrier stream with groups (both CIAs, every line), the per-cycle bus trace and the end-state digests are identical to the unchanged machine's on four titles, alone and stacked on R0559's prototype. **Eighteen mutants: all caught except two proved equivalent; two are seen by the harness alone (no title), one by the per-line hash alone.** **The gain is small and the evidence for it is weak:** alone the prototype reads +2 % on the host (every range spanning zero but one; -1.2 % in a second A/B, where R0545's P1 reads -3.1 %) on a loaded host, 0.7-2.9 points on top of R0559's prototype; on the board, by instruction count, **about 1 % of core 0, 0.5-1.6 k cycles a line against a deficit of 3.6 k at t = 40**: R0561 alone does not close it. The form is call-counted (no clock stored or read: ADR-0022 D4's statelessness), not R0545's P1. It shares places with R0559 (its `_Static_assert` on the struct's last bytes, restated for four fields; its three-range `am_chipset_state_equal` whose second range contains both CIAs and whose last range ends at `aud_lazy_debt` and stays there; its structural check's pinned counts; the size and sha256 pins, found by grep). **If R0559 alone suffices (his Q3 b), none of it is merged.**
 
 ## Questions for Francesco (in Italian; the text is `docs/domande_ratifica.md`)
 
@@ -72,7 +73,7 @@ The CIAs' E tick (every fifth colour clock, two non-inlined calls, about 44 inst
 
 ## Next
 
-His answers; then Gate 2 (blind, Opus) **after R0559's Gate 3 code is in**; then Gate 1 and Gate 3 on Opus, tests first. Not before.
+His answers; Gate 2 attempt 2 (blind, Opus) on revision 2; then Gate 1 and Gate 3 on Opus, tests first. Not before.
 
 ## Folders (Manifest section 30.2)
 

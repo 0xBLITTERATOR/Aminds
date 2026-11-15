@@ -1,3 +1,4 @@
+# NOTE (revision 2): this file is the revision-1 harness result (invariants 1-4 counted; see diff_harness_result_rev2.txt for the re-run).
 # R0561 Gate 0: the CIA differential harness (tools/cia_diff.c), 400 seeds x 400,000 colour clocks, gap families 0-3 mixed per seed. Reference build (aminds_reference) and candidate build (prototype c1, -DR0561_LAZY): per-seed running digests compared with cmp: IDENTICAL.
 ## reference stderr
 coverage: drive_motor_on_obs 34157716 stale_repr_obs 0 debt_nonzero_obs 0 cap_reached_obs 0 irq_rises 65633 pulse_high_obs 2288937 chain_mode_obs 57171627 oneshot_running_obs 90691270
