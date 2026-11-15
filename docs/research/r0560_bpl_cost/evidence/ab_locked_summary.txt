@@ -1,0 +1,16 @@
+# columns: title build rep ms_per_field(CPU time) end_state_digest load1_before load1_after ; every run under flock -x /home/francesco/aminds-build/.timing.lock, normal priority, CPU 1
+capricorn_one     b_A     n=6 mean 2.5566 sd 0.60% min 2.5316 med 2.5558 | vs b_A: mean +0.0% min +0.0% med +0.0% | range 2.5316-2.5751 | digest fb61621f9bb25843
+capricorn_one     b_T2    n=6 mean 2.4985 sd 0.32% min 2.4844 med 2.4997 | vs b_A: mean -2.3% min -1.9% med -2.2% | range 2.4844-2.5104 | digest fb61621f9bb25843
+capricorn_one     b_C     n=6 mean 2.5098 sd 0.67% min 2.4812 med 2.5093 | vs b_A: mean -1.8% min -2.0% med -1.8% | range 2.4812-2.5384 | digest fb61621f9bb25843
+capricorn_one     b_R     n=6 mean 2.4956 sd 0.43% min 2.4794 med 2.4971 | vs b_A: mean -2.4% min -2.1% med -2.3% | range 2.4794-2.5106 | digest fb61621f9bb25843
+state_of_the_art  b_A     n=6 mean 3.7498 sd 0.14% min 3.7416 med 3.7502 | vs b_A: mean +0.0% min +0.0% med +0.0% | range 3.7416-3.7574 | digest 5a4d3816260d4694
+state_of_the_art  b_T2    n=6 mean 3.6959 sd 0.23% min 3.6887 med 3.6910 | vs b_A: mean -1.4% min -1.4% med -1.6% | range 3.6887-3.7101 | digest 5a4d3816260d4694
+state_of_the_art  b_C     n=6 mean 3.6795 sd 0.10% min 3.6743 med 3.6797 | vs b_A: mean -1.9% min -1.8% med -1.9% | range 3.6743-3.6862 | digest 5a4d3816260d4694
+state_of_the_art  b_R     n=6 mean 3.6962 sd 0.11% min 3.6893 med 3.6961 | vs b_A: mean -1.4% min -1.4% med -1.4% | range 3.6893-3.7018 | digest 5a4d3816260d4694
+workbench_13      b_A     n=6 mean 3.1027 sd 1.40% min 3.0766 med 3.0838 | vs b_A: mean +0.0% min +0.0% med +0.0% | range 3.0766-3.1989 | digest 2a10ebac3384cb27
+workbench_13      b_T2    n=6 mean 3.1341 sd 2.98% min 3.0582 med 3.0758 | vs b_A: mean +1.0% min -0.6% med -0.3% | range 3.0582-3.2907 | digest 2a10ebac3384cb27
+workbench_13      b_C     n=6 mean 3.1026 sd 1.12% min 3.0762 med 3.0828 | vs b_A: mean -0.0% min -0.0% med -0.0% | range 3.0762-3.1730 | digest 2a10ebac3384cb27
+workbench_13      b_R     n=6 mean 3.1084 sd 2.62% min 3.0546 med 3.0793 | vs b_A: mean +0.2% min -0.7% med -0.1% | range 3.0546-3.2893 | digest 2a10ebac3384cb27
+spooky_town       b_A     n=5 mean 4.5745 sd 0.45% min 4.5374 med 4.5774 | vs b_A: mean +0.0% min +0.0% med +0.0% | range 4.5374-4.5997 | digest df2b4ddd3017a252
+spooky_town       b_T2    n=5 mean 4.5353 sd 0.08% min 4.5284 med 4.5355 | vs b_A: mean -0.9% min -0.2% med -0.9% | range 4.5284-4.5397 | digest df2b4ddd3017a252
+spooky_town       b_C     n=5 mean 4.5354 sd 0.28% min 4.5114 med 4.5378 | vs b_A: mean -0.9% min -0.6% med -0.9% | range 4.5114-4.5497 | digest df2b4ddd3017a252

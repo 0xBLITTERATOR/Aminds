@@ -1,0 +1,13 @@
+# columns: title build rep ms_per_field(CPU time) end_state_digest load1_before load1_after ; every run under flock -x /home/francesco/aminds-build/.timing.lock, normal priority, CPU 1
+capricorn_one     b_A_lto n=6 mean 2.2843 sd 0.38% min 2.2765 med 2.2799 | vs b_A_lto: mean +0.0% min +0.0% med +0.0% | range 2.2765-2.3000 | digest fb61621f9bb25843
+capricorn_one     b_T2_lto n=6 mean 2.2342 sd 0.71% min 2.1999 med 2.2393 | vs b_A_lto: mean -2.2% min -3.4% med -1.8% | range 2.1999-2.2494 | digest fb61621f9bb25843
+spooky_town       b_A_lto n=6 mean 4.1999 sd 0.35% min 4.1713 med 4.2045 | vs b_A_lto: mean +0.0% min +0.0% med +0.0% | range 4.1713-4.2135 | digest 84fea8b79a9c8328
+spooky_town       b_T2_lto n=6 mean 4.1703 sd 0.55% min 4.1353 med 4.1665 | vs b_A_lto: mean -0.7% min -0.9% med -0.9% | range 4.1353-4.2124 | digest 84fea8b79a9c8328
+capricorn_one     b_A_a16 n=6 mean 2.5673 sd 0.43% min 2.5545 med 2.5671 | vs b_A_a16: mean +0.0% min +0.0% med +0.0% | range 2.5545-2.5812 | digest fb61621f9bb25843
+capricorn_one     b_T2_a16 n=6 mean 2.5164 sd 0.54% min 2.5032 med 2.5109 | vs b_A_a16: mean -2.0% min -2.0% med -2.2% | range 2.5032-2.5446 | digest fb61621f9bb25843
+spooky_town       b_A_a16 n=6 mean 4.5324 sd 0.34% min 4.5109 med 4.5326 | vs b_A_a16: mean +0.0% min +0.0% med +0.0% | range 4.5109-4.5556 | digest 84fea8b79a9c8328
+spooky_town       b_T2_a16 n=6 mean 4.5016 sd 0.16% min 4.4920 med 4.5013 | vs b_A_a16: mean -0.7% min -0.4% med -0.7% | range 4.4920-4.5120 | digest 84fea8b79a9c8328
+capricorn_one     b_A_a64 n=6 mean 2.5823 sd 1.86% min 2.5394 med 2.5543 | vs b_A_a64: mean +0.0% min +0.0% med +0.0% | range 2.5394-2.6561 | digest fb61621f9bb25843
+capricorn_one     b_T2_a64 n=6 mean 2.5134 sd 1.03% min 2.4917 med 2.5000 | vs b_A_a64: mean -2.7% min -1.9% med -2.1% | range 2.4917-2.5641 | digest fb61621f9bb25843
+spooky_town       b_A_a64 n=6 mean 4.5159 sd 0.15% min 4.5091 med 4.5147 | vs b_A_a64: mean +0.0% min +0.0% med +0.0% | range 4.5091-4.5258 | digest 84fea8b79a9c8328
+spooky_town       b_T2_a64 n=6 mean 4.4839 sd 0.42% min 4.4612 med 4.4815 | vs b_A_a64: mean -0.7% min -1.1% med -0.7% | range 4.4612-4.5226 | digest 84fea8b79a9c8328

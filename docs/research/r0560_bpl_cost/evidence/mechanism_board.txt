@@ -1,0 +1,22 @@
+# board (aarch64-none-elf-gcc 15.2.1, -O3 -mcpu=cortex-a72 -flto, Spooky Town shipped configuration): the function holding the inlined chipset tick
+A <enter_one_cck.part.0>: instructions 2636
+A <enter_one_cck.lto_priv.0>: instructions 68
+A <enter_one_cck.constprop.0>: instructions 76
+A sp-relative loads+stores in that function: 169
+R <enter_one_cck.part.0>: instructions 2640
+R <enter_one_cck.lto_priv.0>: instructions 68
+R <enter_one_cck.constprop.0>: instructions 76
+R sp-relative loads+stores in that function: 188
+T2 <enter_one_cck.part.0>: instructions 2632
+T2 <enter_one_cck.lto_priv.0>: instructions 68
+T2 <enter_one_cck.constprop.0>: instructions 76
+T2 sp-relative loads+stores in that function: 186
+C <enter_one_cck.part.0>: instructions 2636
+C <enter_one_cck.lto_priv.0>: instructions 68
+C <enter_one_cck.constprop.0>: instructions 76
+C sp-relative loads+stores in that function: 186
+N <enter_one_cck.part.0>: instructions 2340
+N <enter_one_cck.lto_priv.0>: instructions 68
+N <enter_one_cck.constprop.0>: instructions 76
+N sp-relative loads+stores in that function: 139
+N has a bpl_tick symbol

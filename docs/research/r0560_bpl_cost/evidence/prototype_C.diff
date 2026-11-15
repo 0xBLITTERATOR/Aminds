@@ -1,0 +1,47 @@
+--- a/src/machine/am_chipset.c	2026-11-15 08:19:13.000000000 +0100
++++ b/src/machine/am_chipset.c	2026-11-15 08:56:12.802828801 +0100
+@@ -440,6 +440,7 @@
+      * bitplanes", the same posture DMACON's own reset-0 gives.
+      */
+     chipset->bplcon0 = 0u;
++    chipset->bpl_bpu_eff = 0u;
+     chipset->bpl_pt[0] = 0u;
+     chipset->bpl_pt[1] = 0u;
+     chipset->bpl_pt[2] = 0u;
+@@ -1425,6 +1426,7 @@
+          * am_chipset_interlace_enabled and consumed by the master
+          * clock, so a write landing here can lengthen the next field. */
+         chipset->bplcon0 = value;
++        { uint8_t b = (uint8_t)((value >> AM_CHIPSET_BPLCON0_BPU_SHIFT) & 7u); chipset->bpl_bpu_eff = (uint8_t)((b == 7u && (value & AM_CHIPSET_BPLCON0_HIRES) == 0u) ? 4u : b); }
+         return AM_OK;
+     case AM_CHIPSET_CUSTOM_DDFSTRT:
+         /* Stored RAW. F-BP8's hardware mask and F-BP9's hardware clamp
+@@ -4131,7 +4133,7 @@
+                      const struct am_memory *storage)
+ {
+     int hires = (chipset->bplcon0 & AM_CHIPSET_BPLCON0_HIRES) != 0u;
+-    uint8_t bpu = (uint8_t)((chipset->bplcon0 >> AM_CHIPSET_BPLCON0_BPU_SHIFT) & 7u);
++    uint8_t bpu = chipset->bpl_bpu_eff;
+     uint16_t hpos = timing->hpos;
+     bpl_window_t w;
+     int in_window;
+@@ -4141,9 +4143,6 @@
+      * lores BPU = 7 fetches as BPU = 4 - every later use of `bpu` in this
+      * function (the gate, the plane test, the modulo boundary) reads 4.
+      * Hires BPU = 7 is untouched: the gate below still shuts it. */
+-    if (bpu == 7u && !hires) {
+-        bpu = 4u;
+-    }
+     chipset->bpl_claimed = 0u;
+ 
+     gate_open = ((chipset->dmacon & (AM_CHIPSET_DMACON_DMAEN | AM_CHIPSET_DMACON_BPLEN))
+--- a/include/aminds/am_chipset.h	2026-11-15 08:19:13.000000000 +0100
++++ b/include/aminds/am_chipset.h	2026-11-15 08:56:12.802828801 +0100
+@@ -1589,6 +1589,7 @@
+      *             a prediction. Cleared at the head of every tick.
+      */
+     uint16_t bplcon0;
++    uint8_t  bpl_bpu_eff;   /* R0560 prototype C: derived from bplcon0 at its write: lores 7 -> 4 */
+     uint32_t bpl_pt[6];
+     int16_t  bpl1mod;
+     int16_t  bpl2mod;

@@ -1,0 +1,12 @@
+--- a/src/machine/am_chipset.c	2026-11-15 08:19:13.000000000 +0100
++++ b/src/machine/am_chipset.c	2026-11-15 08:56:12.786828810 +0100
+@@ -4141,9 +4141,6 @@
+      * lores BPU = 7 fetches as BPU = 4 - every later use of `bpu` in this
+      * function (the gate, the plane test, the modulo boundary) reads 4.
+      * Hires BPU = 7 is untouched: the gate below still shuts it. */
+-    if (bpu == 7u && !hires) {
+-        bpu = 4u;
+-    }
+     chipset->bpl_claimed = 0u;
+ 
+     gate_open = ((chipset->dmacon & (AM_CHIPSET_DMACON_DMAEN | AM_CHIPSET_DMACON_BPLEN))

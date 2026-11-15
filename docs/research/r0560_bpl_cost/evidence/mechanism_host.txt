@@ -1,0 +1,38 @@
+# host (gcc 14.2 aarch64, Release -O3, no LTO): am_chipset_tick (bpl_tick is inlined into it), bytes and instructions (nm -S; objdump -d)
+# T and R have the same instruction count: the table form recovers the remap-free code size exactly; N moves bpl_tick out (bpl_tick symbol, 0x3e4 bytes, instructions counted apart)
+A am_chipset_tick bytes=6828 instructions=1707 bpl_tick_symbol_bytes=
+R am_chipset_tick bytes=6724 instructions=1681 bpl_tick_symbol_bytes=
+N am_chipset_tick bytes=5916 instructions=1479 bpl_tick_symbol_bytes=996
+T am_chipset_tick bytes=6724 instructions=1681 bpl_tick_symbol_bytes=
+C am_chipset_tick bytes=6760 instructions=1690 bpl_tick_symbol_bytes=
+NT am_chipset_tick bytes=5916 instructions=1479 bpl_tick_symbol_bytes=920
+
+# A against R (remap reverted), instruction counts attributed by source line (A built with -g), grouped by line TEXT; positive = more in A
+total instructions A 1707, R 1681
+bpl_tick source lines (4090-4345 in A): A 187, R 167
++8  (uint32_t)(chipset->bpl_pt[plane - 1u] + (uint32_t)(int32_t)modulo)
++3  return;
++3  if (bpu == 7u && !hires) {
++3  bpu = 4u;
++2  w = bpl_ddf_window(chipset, hires);
++2  int gate_open = (chipset->dmacon & gate) == gate;
++2  if (gate_open && in_window && storage != NULL) {
++2  if (chipset->dsk_wser_run == 0u) {
++2  if (chipset->bpl_fetched != 0u && (!in_window || hpos == 0u)) {
++2  chipset->pot_running =
++2  chipset->dsk_underruns++;
++2  & AM_CHIPSET_BPL_PT_MASK;
++1  if (stop < start) {
++1  if (!gate_open && chipset->bpl_fetched == 0u) {
++1  for (plane = 1u; plane <= 6u; plane++) {
++1  changed = 1;
++1  (void)am_memory_storage_read16(storage, chipset->aud_ptr[channel], &wo
++1  && bpu != 0u && bpu != 7u
++1  && bpl_vertical_open(chipset, timing->vpos);
+-1  w.end = (uint16_t)(last + w.unit);
+-1  chipset->irq_prev_b = chipset->cia_b.irq_line;
+-1  chipset->bpl_claimed = 0u;
+-1  chipset->aud_ptr[channel] = chipset->aud_lc[channel] & AM_CHIPSET_BPL_
+-2  if (!bpl_plane_has_cell(plane, hires) || plane > bpu) {
+-3  uint8_t bpu = (uint8_t)((chipset->bplcon0 >> AM_CHIPSET_BPLCON0_BPU_SH
+-3  if (transferred) {

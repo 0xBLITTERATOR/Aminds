@@ -1,0 +1,40 @@
+--- a/src/machine/am_chipset.c	2026-11-15 08:19:13.000000000 +0100
++++ b/src/machine/am_chipset.c	2026-11-15 10:05:34.055955983 +0100
+@@ -4127,11 +4127,13 @@
+  * `bpl_claimed` is cleared here, at the head, and set only on a claim -
+  * so the arbiter's predicate always describes THIS colour clock.
+  */
++/* R0560 prototype T: the effective plane count by table, index = (BPLCON0 >> 12) & 15 = HIRES<<3 | BPU. Lores 7 -> 4; hires 7 stays 7 (the gate shuts it). */
++static const uint8_t k_bpl_bpu_eff[16] = { 0,1,2,3,4,5,6,4, 0,1,2,3,4,5,6,7 };
+ static void bpl_tick(am_chipset_t *chipset, const struct am_timing *timing,
+                      const struct am_memory *storage)
+ {
+     int hires = (chipset->bplcon0 & AM_CHIPSET_BPLCON0_HIRES) != 0u;
+-    uint8_t bpu = (uint8_t)((chipset->bplcon0 >> AM_CHIPSET_BPLCON0_BPU_SHIFT) & 7u);
++    uint8_t bpu = k_bpl_bpu_eff[(chipset->bplcon0 >> 12) & 15u];
+     uint16_t hpos = timing->hpos;
+     bpl_window_t w;
+     int in_window;
+@@ -4141,9 +4143,6 @@
+      * lores BPU = 7 fetches as BPU = 4 - every later use of `bpu` in this
+      * function (the gate, the plane test, the modulo boundary) reads 4.
+      * Hires BPU = 7 is untouched: the gate below still shuts it. */
+-    if (bpu == 7u && !hires) {
+-        bpu = 4u;
+-    }
+     chipset->bpl_claimed = 0u;
+ 
+     gate_open = ((chipset->dmacon & (AM_CHIPSET_DMACON_DMAEN | AM_CHIPSET_DMACON_BPLEN))
+@@ -7691,10 +7690,10 @@
+                                 const struct am_timing *timing)
+ {
+     int hires = (chipset->bplcon0 & AM_CHIPSET_BPLCON0_HIRES) != 0u;
+-    uint8_t bpu = (uint8_t)((chipset->bplcon0 >> AM_CHIPSET_BPLCON0_BPU_SHIFT) & 7u);
++    uint8_t bpu = k_bpl_bpu_eff[(chipset->bplcon0 >> 12) & 15u];
+     int gate_open = ((chipset->dmacon & (AM_CHIPSET_DMACON_DMAEN | AM_CHIPSET_DMACON_BPLEN))
+                          == (AM_CHIPSET_DMACON_DMAEN | AM_CHIPSET_DMACON_BPLEN))
+-                    && bpu != 0u && (bpu != 7u || !hires)   /* R0556 / ADR-0026 A2: lores 7 fetches as 4 */
++                    && bpu != 0u && bpu != 7u   /* R0556 / ADR-0026 A2: lores 7 fetches as 4 (table) */
+                     && bpl_vertical_open(chipset, timing->vpos);
+     bpl_window_t w;
+ 

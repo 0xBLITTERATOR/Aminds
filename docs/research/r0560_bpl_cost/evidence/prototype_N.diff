@@ -1,0 +1,11 @@
+--- a/src/machine/am_chipset.c	2026-11-15 08:19:13.000000000 +0100
++++ b/src/machine/am_chipset.c	2026-11-15 08:56:12.794828806 +0100
+@@ -4127,7 +4127,7 @@
+  * `bpl_claimed` is cleared here, at the head, and set only on a claim -
+  * so the arbiter's predicate always describes THIS colour clock.
+  */
+-static void bpl_tick(am_chipset_t *chipset, const struct am_timing *timing,
++static __attribute__((noinline)) void bpl_tick(am_chipset_t *chipset, const struct am_timing *timing,
+                      const struct am_memory *storage)
+ {
+     int hires = (chipset->bplcon0 & AM_CHIPSET_BPLCON0_HIRES) != 0u;

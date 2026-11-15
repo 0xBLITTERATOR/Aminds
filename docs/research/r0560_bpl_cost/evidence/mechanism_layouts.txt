@@ -1,0 +1,15 @@
+# host layout probes: function holding the chipset tick, bytes and instructions (A = main, T2 = table form)
+b_A am_chipset_tick bytes=6828 instructions=1707
+b_T2 am_chipset_tick bytes=6724 instructions=1681
+b_A_lto (LTO: no am_chipset_tick symbol in the archive; see the bench binary)
+b_T2_lto (LTO: no am_chipset_tick symbol in the archive; see the bench binary)
+b_A_a16 am_chipset_tick bytes=6844 instructions=1711
+b_T2_a16 am_chipset_tick bytes=6740 instructions=1685
+b_A_a64 am_chipset_tick bytes=6828 instructions=1707
+A_lto <enter_one_cck.part.0.lto_priv.0>: instructions 2368
+A_lto <enter_one_cck.lto_priv.0>: instructions 66
+A_lto <enter_one_cck.constprop.0>: instructions 76
+T2_lto <enter_one_cck.part.0.lto_priv.0>: instructions 2359
+T2_lto <enter_one_cck.lto_priv.0>: instructions 66
+T2_lto <enter_one_cck.constprop.0>: instructions 76
+b_T2_a64 am_chipset_tick bytes=6724 instructions=1681

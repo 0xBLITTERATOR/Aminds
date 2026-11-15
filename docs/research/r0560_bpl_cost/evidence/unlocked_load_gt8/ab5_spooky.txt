@@ -1,0 +1,14 @@
+spooky_town b_A 1 5.8469 df2b4ddd3017a252
+spooky_town b_T 1 5.4672 df2b4ddd3017a252
+spooky_town b_C 1 5.8644 df2b4ddd3017a252
+spooky_town b_A 2 6.0716 df2b4ddd3017a252
+spooky_town b_T 2 5.7572 df2b4ddd3017a252
+spooky_town b_C 2 5.8069 df2b4ddd3017a252
+spooky_town b_A 3 5.8101 df2b4ddd3017a252
+spooky_town b_T 3 5.5516 df2b4ddd3017a252
+spooky_town b_C 3 5.3892 df2b4ddd3017a252
+spooky_town b_A 4 5.3845 df2b4ddd3017a252
+spooky_town b_T 4 4.6202 df2b4ddd3017a252
+spooky_town b_C 4 4.5420 df2b4ddd3017a252
+spooky_town b_A 5 4.5934 df2b4ddd3017a252
+spooky_town b_T 5 4.5718 df2b4ddd3017a252
