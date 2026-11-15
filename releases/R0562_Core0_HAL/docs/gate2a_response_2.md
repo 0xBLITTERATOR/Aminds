@@ -1,6 +1,6 @@
 # R0562 A - response to Gate 2 attempt 2 (PASS, six non-blocking findings)
 
-Applied by the orchestrating session (Opus 5.5), 2026-11-16; draft to revision 3.
+Applied by the orchestrating session (Opus 5.5), 2026-11-15; draft to revision 3.
 
 - **N1** (ADF hedge): removed; the ADF's path is stated (read in place).
 - **N2** (no attached arm for *Spooky Town*): stated that its differential is old build against new build, both with no line; the attached path is proved on the three titles and by the Oracle.

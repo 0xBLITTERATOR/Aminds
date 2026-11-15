@@ -2096,7 +2096,7 @@ void am_den_record_close(am_den_record_t *rec)
 #endif
 }
 
-/* R0562 (ADR-0066 Amendment A2, proposal A, RATIFIED by Francesco 2026-11-16, "R0562 A: ratifico"; am_denise.h): the close of a record whose digests nobody will read - no line is
+/* R0562 (ADR-0066 Amendment A2, proposal A, RATIFIED by Francesco 2026-11-15, "R0562 A: ratifico"; am_denise.h): the close of a record whose digests nobody will read - no line is
  * attached (bus->den_retain = 0), so neither the barrier nor the reset-digest list reads them. Set beside am_den_record_close's own write of `closed` so that the field keeps one owner file
  * (R12's writer list; check_r0562_digest_structure.sh D6). The digests stay 0, as am_den_record_open left them. */
 void am_den_record_seal(am_den_record_t *rec)

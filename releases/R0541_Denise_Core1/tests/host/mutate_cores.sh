@@ -89,7 +89,7 @@ MUT = [
  ("13", "replayed_serial stored before the row (ring_w) is visible", "T-LIVE",
   [(M+"am_denise.c", "    if (atomic_load_explicit(&den->ring_w, memory_order_relaxed) - atomic_load_explicit(&den->ring_r, memory_order_acquire) >= AM_DEN_RING) {",
     "    atomic_store_explicit(&den->replayed_serial, rec->serial, memory_order_release);\n    if (atomic_load_explicit(&den->ring_w, memory_order_relaxed) - atomic_load_explicit(&den->ring_r, memory_order_acquire) >= AM_DEN_RING) {")], "fail"),
- # [Amended by ADR-0066 Amendment A2 (R0562 proposal A, Decision 5 and the draft's list of tests that break), RATIFIED by Francesco 2026-11-16 ("R0562 A: ratifico"): bus_rec_close now takes the bus
+ # [Amended by ADR-0066 Amendment A2 (R0562 proposal A, Decision 5 and the draft's list of tests that break), RATIFIED by Francesco 2026-11-15 ("R0562 A: ratifico"): bus_rec_close now takes the bus
  # (it computes the digests only while a line is attached, else seals the record), so both patch strings read `bus_rec_close(bus, rec);` where they read `bus_rec_close(rec);`. The mutant itself is
  # unchanged: pub stored before the close. On the changed code it is killed on a no-line cores run by the D4.3 check (am_bus.c), which fires on every record - shown by R0562's own
  # releases/R0562_Core0_HAL/tests/host/mutate_r0562a.sh (mutant 3) with test_cores_digest_skip.]

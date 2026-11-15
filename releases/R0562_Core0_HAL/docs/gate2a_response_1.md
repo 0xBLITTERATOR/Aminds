@@ -1,6 +1,6 @@
 # R0562 proposal A - response to Gate 2 attempt 1 (`gate2a_review_1.md`)
 
-2026-11-16, Sonnet 5.5. The review BLOCKED revision 1 on finding 1. Revision 2 of `adr_0066_a2_digest_draft.md` answers every item; `docs/research/r0562_core0_hal/gate0_findings.md` is amended where the review asks. Nothing under `src/`, `tests/` or `reference/` changed. Line numbers below are the revision-2 draft's.
+2026-11-15, Sonnet 5.5. The review BLOCKED revision 1 on finding 1. Revision 2 of `adr_0066_a2_digest_draft.md` answers every item; `docs/research/r0562_core0_hal/gate0_findings.md` is amended where the review asks. Nothing under `src/`, `tests/` or `reference/` changed. Line numbers below are the revision-2 draft's.
 
 | item | disposition |
 |---|---|

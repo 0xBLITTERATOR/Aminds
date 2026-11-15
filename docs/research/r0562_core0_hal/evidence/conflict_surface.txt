@@ -1,5 +1,5 @@
 # Files touched by the other open releases on their branches, against main (git diff --name-only main...<branch>), outside releases/ and docs/
-# taken 2026-11-16 from /home/francesco/aminds-build/r0562-wt (branches r0559-gate0, r0560-gate0, r0561-gate0)
+# taken 2026-11-15 from /home/francesco/aminds-build/r0562-wt (branches r0559-gate0, r0560-gate0, r0561-gate0)
 
 r0559-gate0 (Gate 3 code in):
   CMakeLists.txt  include/aminds/am_chipset.h  src/machine/am_chipset.c  src/machine/am_machine.c

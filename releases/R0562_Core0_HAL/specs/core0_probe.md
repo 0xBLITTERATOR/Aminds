@@ -2,7 +2,7 @@
 
 **Model and effort:** Sonnet 5.5 (`claude-sonnet-5-5`), the Gate Model Policy default and `gate0_findings.md` section 10's verdict for the instrument ("proven pattern (R0558's A3): Gate 2 on Sonnet"); `.claude/settings.json` carries no model pin.
 **Status:** specification, written before the code and its tests (`tests/`, commit order on the branch shows it). Not ratified text: **no ADR is amended** (section 11 says why and what to do if Gate 2 disagrees). Sections 4 and 9 carry file:line citations to the code; they are filled in the commit that adds the code (section 4's table says so itself).
-**His decision:** *"R0562: Q1 a; Q2 a; Q3 a"* (2026-11-16, as received, `docs/domande_ratifica.md`). Q2 a: *"Sì, nella visita unica"*: a research option, off by default, on the flip-core image, one boot of about 6.5 minutes on *Spooky Town* in the stacked visit; **B is withdrawn if the clean measures under 2,000 cycles a line** (his Q2 text, Gate 0's recommendation and his answer a). It also sizes R-STEP-GLUE.
+**His decision:** *"R0562: Q1 a; Q2 a; Q3 a"* (2026-11-15, as received, `docs/domande_ratifica.md`). Q2 a: *"Sì, nella visita unica"*: a research option, off by default, on the flip-core image, one boot of about 6.5 minutes on *Spooky Town* in the stacked visit; **B is withdrawn if the clean measures under 2,000 cycles a line** (his Q2 text, Gate 0's recommendation and his answer a). It also sizes R-STEP-GLUE.
 **Sources:** [read] = a file at a cited line; [computed] = arithmetic on read inputs; [unsourced] = no source exists in the repository (No Fabricated Knowledge, section 6.4).
 
 ## 1. What the instrument is

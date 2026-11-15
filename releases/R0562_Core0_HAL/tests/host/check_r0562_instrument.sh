@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# check_r0562_instrument.sh - R0562 (his Q2 a, "R0562: Q1 a; Q2 a; Q3 a", 2026-11-16; specs/core0_probe.md): THE STANDING STRUCTURE RULES OF THE CORE-0 PROBE IMAGE.
+# check_r0562_instrument.sh - R0562 (his Q2 a, "R0562: Q1 a; Q2 a; Q3 a", 2026-11-15; specs/core0_probe.md): THE STANDING STRUCTURE RULES OF THE CORE-0 PROBE IMAGE.
 # Written before the code (Gate 1): until the code exists every rule below fails, which is the test's first reading.
 #   P1 the option AMINDS_CORE0_PROBE exists as option(... OFF), is not a term of the cores default's condition (it is added to the shipped configuration, never part of it)
 #      and no `set(AMINDS_CORE0_PROBE` turns it on: it is OFF by default by construction

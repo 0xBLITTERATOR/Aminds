@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""R0562 (Q2 a, "R0562: Q1 a; Q2 a; Q3 a", Francesco 2026-11-16): THE READER OF THE CORE-0 PROBE IMAGE (AMINDS_CORE0_PROBE; specs/core0_probe.md, which this file implements
+"""R0562 (Q2 a, "R0562: Q1 a; Q2 a; Q3 a", Francesco 2026-11-15): THE READER OF THE CORE-0 PROBE IMAGE (AMINDS_CORE0_PROBE; specs/core0_probe.md, which this file implements
 section by section: the grammar is its section 5, the nulls section 6, the arithmetic section 7, the decision section 8).
 It reads, per 5 s window, the [C0P] lines (PMCCNTR_EL0 cycles of core 0's brackets, printed after the window's [R0449 KS] line) and the status line's own pmu cyc= and throttled=,
 and prints, per valid window and in cycles a line: the clean, the draw, Paula's sink, the two digests, the drain, the present glue (am_bus_present exclusive of its sinks), the boundary

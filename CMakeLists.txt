@@ -4039,7 +4039,7 @@ add_test(NAME r0558_fields_ordinal COMMAND test_fields_ordinal)
 add_test(NAME r0558_ksw_reader COMMAND python3 -I ${CMAKE_SOURCE_DIR}/releases/R0558_Spooky_Core0/tests/target/k_allp_rule_ksw.py --selftest)
 add_test(NAME r0558_s1_map COMMAND python3 -I ${CMAKE_SOURCE_DIR}/releases/R0558_Spooky_Core0/tests/target/s1_map.py --selftest)
 add_test(NAME r0558_rule_l_reader COMMAND python3 -I ${CMAKE_SOURCE_DIR}/releases/R0558_Spooky_Core0/tests/target/rule_l_reader.py --selftest)
-# R0562 proposal A (ADR-0066 Amendment A2 [the draft's letter], RATIFIED by Francesco 2026-11-16, "R0562 A: ratifico"; releases/R0562_Core0_HAL/docs/adr_0066_a2_digest_draft.md revision 3): the record
+# R0562 proposal A (ADR-0066 Amendment A2 [the draft's letter], RATIFIED by Francesco 2026-11-15, "R0562 A: ratifico"; releases/R0562_Core0_HAL/docs/adr_0066_a2_digest_draft.md revision 3): the record
 # digests are computed only while a line is attached. test_digest_skip: T-SKIP (what the pool records hold, no line / line / attach / detach / reset), T-CHAIN (the line-attached run's barrier-hash
 # chain against the golden recorded by the UNCHANGED machine) and T-DIFF (a title with no line against the same title with a line attached; the Kickstart ROM and the diskettes read in place);
 # test_cores_digest_skip: the cores schedule with no line on the check library (D4.3 and the worker's assert); the structure rules and their selftest. The mutants (mutate_r0562a.sh) build a scratch

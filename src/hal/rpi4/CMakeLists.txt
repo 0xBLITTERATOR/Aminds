@@ -312,7 +312,7 @@ if(_aminds_flip_default AND AMINDS_FLIP_CORE)
     set(_aminds_flip_cut_default ON)
 endif()
 option(AMINDS_FLIP_CUT "R0546 (ADR-0084 D6): the buffer switch at the field marker (AM_CORES_FLIP_CUT; needs AMINDS_FLIP_CORE and AMINDS_KICKSTART_ROM; default ON iff the flip core's computed default is ON and the core is, D8.5)" ${_aminds_flip_cut_default})
-# R0562 (Francesco's "R0562: Q1 a; Q2 a; Q3 a", 2026-11-16, Q2 a; releases/R0562_Core0_HAL/specs/core0_probe.md section 2): THE CORE-0 PROBE - PMCCNTR_EL0 brackets around eleven pieces of core 0's work, per 5 s window, on the
+# R0562 (Francesco's "R0562: Q1 a; Q2 a; Q3 a", 2026-11-15, Q2 a; releases/R0562_Core0_HAL/specs/core0_probe.md section 2): THE CORE-0 PROBE - PMCCNTR_EL0 brackets around eleven pieces of core 0's work, per 5 s window, on the
 # flip-core image. OFF by default, NOT a term of the cores default's condition above (the image it measures is the shipped configuration plus the probe) and never set ON by any computed default; with it OFF every
 # image is what it was, byte for byte (releases/R0562_Core0_HAL/tests/target/build_r0562_images.sh proves it). Refusals R0562-1..5 are below the flip core's own.
 option(AMINDS_CORE0_PROBE "R0562 (his Q2 a): the core-0 probe - PMCCNTR_EL0 brackets around the clean, the draw, Paula's sink, the drain, the digests, the present glue and the main loop, printed per 5 s window as [C0P] lines (research only; needs the flip-core image: AMINDS_FLIP_CORE and AMINDS_FLIP_CUT and the ROM; refused with AMINDS_BOARD_HASH and AMINDS_CORES_K; default OFF)" OFF)

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# mutate_r0562a.sh - R0562 proposal A (ADR-0066 Amendment A2 [the draft's letter], RATIFIED by Francesco 2026-11-16, "R0562 A: ratifico"; adr_0066_a2_digest_draft.md
+# mutate_r0562a.sh - R0562 proposal A (ADR-0066 Amendment A2 [the draft's letter], RATIFIED by Francesco 2026-11-15, "R0562 A: ratifico"; adr_0066_a2_digest_draft.md
 # revision 3, "Proofs owed - Mutants") - THE MUTANTS OF THE SKIP. Each is a recorded edit (file, anchor -> replacement) of a SCRATCH COPY of the tree (the working tree is never
 # edited; tracked and untracked-not-ignored files, golden/ and logs/ left out), configured once (Release), rebuilt incrementally, and read by every instrument:
 #   SKIP   test_digest_skip skip            T-SKIP: what the pool records hold with no line, with a line, across an attach, a detach and a reset

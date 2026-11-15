@@ -1,5 +1,5 @@
 /*
- * core0_probe.h - R0562 (his Q2 a, "R0562: Q1 a; Q2 a; Q3 a", Francesco 2026-11-16; releases/R0562_Core0_HAL/specs/core0_probe.md): THE CORE-0 PROBE.
+ * core0_probe.h - R0562 (his Q2 a, "R0562: Q1 a; Q2 a; Q3 a", Francesco 2026-11-15; releases/R0562_Core0_HAL/specs/core0_probe.md): THE CORE-0 PROBE.
  * A research option (AMINDS_CORE0_PROBE, OFF by default; AM_CORES_C0P) on the flip-core image: PMCCNTR_EL0 brackets around eleven pieces of core 0's work, per 5 s window,
  * printed as [C0P] lines after the status line. Core 0 only. It reads one system register (through am_pmu_rpi4_c0p_now, the PMU's one home) and writes its own statics:
  * no machine word, no cross-core word. Whole-file guarded: with the option OFF this file is empty and core0_probe.c is not a source.

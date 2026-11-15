@@ -245,10 +245,10 @@ def undo_r0558(root, rel, data):
         subprocess.run(["rm", "-rf", d])
 
 
-R0562_DECLARED = {   # R0562 (his Q2 a, "R0562: Q1 a; Q2 a; Q3 a", 2026-11-16): rel path -> sha256 of releases/R0562_Core0_HAL/tests/host/declared/<rel with / as __>.patch
+R0562_DECLARED = {   # R0562 (his Q2 a, "R0562: Q1 a; Q2 a; Q3 a", 2026-11-15): rel path -> sha256 of releases/R0562_Core0_HAL/tests/host/declared/<rel with / as __>.patch
     # [R0562 Gate 3: the patch is the whole of the core-0 probe's edit of src/hal/rpi4/CMakeLists.txt (the AMINDS_CORE0_PROBE option, its banner token, its five refusals, its define, its source and its linker wrap).
     #  It comes off FIRST, before R0558's: the stacking order is the probe's off, then A3's, then R0555's, R0550's, R0546's, R0543's, R0542's, zero fuzz at every step.]
-    "src/hal/rpi4/CMakeLists.txt": "6ec03834427ee6ca2b028fea34e36bcb5f97af9dd7e1842b77accfff3a170c18",
+    "src/hal/rpi4/CMakeLists.txt": "dff5680d3e46a8926a8575a5f8f3ba4df09d48e5ce6a8e2ed5e34614746112a6",
 }
 
 

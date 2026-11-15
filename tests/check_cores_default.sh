@@ -76,7 +76,7 @@ TERMS = ["AMINDS_SMP", "AMINDS_KICKSTART_ROM", 'AMINDS_LAYOUT STREQUAL "default"
 #  (the AMINDS_CORES_K_ALLP option) comes off first, zero fuzz, its pin read from tests/r0542_frozen_view.py's R0555_DECLARED]
 # [Amended by ADR-0085 A3 (R0558), RATIFIED by Francesco 2026-11-14 ("R0558: L1 c0, L2 5, A3 a"): a seventh layer - R0558's pinned declared patch (the AMINDS_CORES_K_PROBE option) comes off
 #  first of all, before R0555's, zero fuzz, its pin read from tests/r0542_frozen_view.py's R0558_DECLARED]
-# [Amended by R0562 (his Q2 a, "R0562: Q1 a; Q2 a; Q3 a", 2026-11-16): an eighth layer - the core-0 probe's pinned declared patch (the AMINDS_CORE0_PROBE option) comes off first of all, before R0558's, zero fuzz,
+# [Amended by R0562 (his Q2 a, "R0562: Q1 a; Q2 a; Q3 a", 2026-11-15): an eighth layer - the core-0 probe's pinned declared patch (the AMINDS_CORE0_PROBE option) comes off first of all, before R0558's, zero fuzz,
 #  its pin read from tests/r0542_frozen_view.py's R0562_DECLARED]
 pf62 = os.path.join(root, "releases/R0562_Core0_HAL/tests/host/declared/src__hal__rpi4__CMakeLists.txt.patch")
 mod62 = open(os.path.join(root, "tests/r0542_frozen_view.py"), encoding="utf-8").read()

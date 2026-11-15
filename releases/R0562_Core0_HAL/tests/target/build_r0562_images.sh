@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# build_r0562_images.sh - R0562 Gate 1 (his Q2 a, "R0562: Q1 a; Q2 a; Q3 a", 2026-11-16; specs/core0_probe.md sections 3 and 4): THE IDENTITY PROOF AND THE INSTRUMENT IMAGE.
+# build_r0562_images.sh - R0562 Gate 1 (his Q2 a, "R0562: Q1 a; Q2 a; Q3 a", 2026-11-15; specs/core0_probe.md sections 3 and 4): THE IDENTITY PROOF AND THE INSTRUMENT IMAGE.
 # From two CLEAN CLONES outside every work tree (no work-tree state can leak into an image) it builds, with the board toolchain and CMAKE_TOOLCHAIN_FILE an absolute path:
 #   D0  the DEFAULT image of <base> (main's tree: the commit the branch was cut from or main itself), the shipped recipe: ROM and spooky_town_fixed.adf, AMINDS_IMAGE_NAME=r0562-default
 #   D1  the DEFAULT image of <commit> (the branch's head), the same configure line and name

@@ -81,7 +81,9 @@ def fresh():
               #  view take R0555's patch off the board CMakeLists.txt first; without it the unmutated copy fails CD1). Nothing else changes.]
               "releases/R0555_Spooky_Real_Time/tests/host/declared",
               # [Amended by ADR-0085 A3 (R0558), RATIFIED by Francesco 2026-11-14: R0558's declared directory is copied too (the seventh layer: CD1 and the pre-R0542 view take A3's patch off first). Nothing else changes.]
-              "releases/R0558_Spooky_Core0/tests/host/declared"):
+              "releases/R0558_Spooky_Core0/tests/host/declared",
+              # [Amended at R0562 Gate 3 (proposal A), a repair of the instrument commit 8484f870's omission (the eighth layer, R0562's declared patch of the board CMakeLists.txt, comes off first in the view): R0562's declared directory is copied too; without it the unmutated copy fails CD1. Nothing else changes.]
+              "releases/R0562_Core0_HAL/tests/host/declared"):
         shutil.copytree(os.path.join(ROOT, d), os.path.join(T, d))
     os.makedirs(os.path.join(T, "releases/R0542_Denise_Core1_Board/tests/host"), exist_ok=True)
     shutil.copy(os.path.join(ROOT, "releases/R0542_Denise_Core1_Board/tests/host/cores_sitting_rule.py"), os.path.join(T, "releases/R0542_Denise_Core1_Board/tests/host/cores_sitting_rule.py"))
