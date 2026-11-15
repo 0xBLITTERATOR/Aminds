@@ -1,6 +1,6 @@
 # R0561 - Spooky Town in real time: the lazy CIA (R-SPEED-SPOOKY; R-BUS-LAZY, the second half)
 
-**Status: Gate 0 (research) done. Draft ADR-0022 Amendment A1, revision 3. NOT RATIFIED. Gate 2 attempt 1 (blind, Opus, against R0559's real Gate 3 code) returned BLOCKED (`docs/gate2_review_1.md`; answered in `docs/gate2_response_1.md`), and so did attempt 2 (`docs/gate2_review_2.md`; answered in `docs/gate2_response_2.md`, which is revision 3); Gate 2 attempt 3 is next.** No `src/`, `reference/` or test change. Gate 1 (the specification) follows his ratification.
+**Status: Gate 0 (research) done. Gate 2 PASS (attempt 3, Opus, 2026-11-16), awaiting ratification. Draft ADR-0022 Amendment A1, revision 4. NOT RATIFIED. Gate 2 attempt 1 (blind, Opus, against R0559's real Gate 3 code) returned BLOCKED (`docs/gate2_review_1.md`; answered in `docs/gate2_response_1.md`), so did attempt 2 (`docs/gate2_review_2.md`; answered in `docs/gate2_response_2.md`, revision 3), and attempt 3 PASSED with eight non-blocking findings (`docs/gate2_review_3.md`; answered in `docs/gate2_response_3.md`, revision 4).** No `src/`, `reference/` or test change. Gate 1 (the specification) follows his ratification.
 
 **Milestone.** *SIMD Paths* (`SIMD_PATHS_MILESTONE_STATE.md`), ledger row R0561 (opened 2026-11-16 by his *"Parallelo Si"*, beside R0559, R0560 (which ended at Gate 0 by his *"R0560: Q1 c; Q3 a; Q4 a"*, 2026-11-16, and is not integrated) and R0562; integration serialized after R0559; one board visit with stacked images). Branch `r0561-gate0`, cut from `main` `ea11ce18`.
 
@@ -49,7 +49,7 @@ On the PC: every output byte-identical (manifest, rows, audio, barrier stream wi
 1. ADR-0022 A1 ratified by Francesco after a blind Gate 2 on Opus (revision history kept out of the ratified text).
 2. The tests of the draft's D8 written first and passing on the unmodified machine; then the code; **all mutants caught**, including the structural check's.
 3. `tests/verify_repository.sh` green; the HAL's size assertions at the measured figure.
-4. The Oracle at epsilon = 0, the per-line hash, the bus trace, the end-state digests: identical to the unchanged machine's on the four titles, serial and the cores schedule (both delay seeds), **on R0559's code plus R0561, against R0559's code as the unchanged machine** (no form without R0559 is built).
+4. The Oracle at epsilon = 0, the per-line hash, the bus trace, the end-state digests: identical to the unchanged machine's on the four titles, serial and the cores schedule (both delay seeds), **on R0559's code plus R0561, against R0559's code as the unchanged machine** (no form without R0559 is built), taken on the tree R0561 actually lands on (R0559, or R0559 + R0562 A if A lands first), with `sizeof(am_machine_t)` re-measured there.
 5. The board visit read and recorded (domande Q1 decides whether R0561 is on it).
 6. The ledger and R-BUS-LAZY, R-SPEED-SPOOKY updated at the freeze.
 
@@ -57,9 +57,10 @@ On the PC: every output byte-identical (manifest, rows, audio, barrier stream wi
 
 - `docs/research/r0561_lazy_cia/gate0_findings.md` - the research record (the CIAs today, the AHRM basis, the observation points, the design, the host measurements alone and on R0559's prototype, the proofs, the mutants, the dependencies, the escalation verdict).
 - `docs/research/r0561_lazy_cia/evidence/` - the prototype diffs, the A/B tables, the harness and its results, the mutants, the board-flag disassembly.
-- `releases/R0561_Lazy_CIA/docs/adr_0022_a1_draft.md` - the amendment, draft revision 3.
+- `releases/R0561_Lazy_CIA/docs/adr_0022_a1_draft.md` - the amendment, draft revision 4.
 - `releases/R0561_Lazy_CIA/docs/gate2_review_1.md` and `gate2_response_1.md` - Gate 2 attempt 1 (BLOCKED) and the answer to each of its findings.
 - `releases/R0561_Lazy_CIA/docs/gate2_review_2.md` and `gate2_response_2.md` - Gate 2 attempt 2 (BLOCKED) and the answer to each of its findings.
+- `releases/R0561_Lazy_CIA/docs/gate2_review_3.md` and `gate2_response_3.md` - Gate 2 attempt 3 (PASS, eight non-blocking findings) and the answer to each.
 - `releases/R0561_Lazy_CIA/docs/domande_ratifica.md` - the questions for Francesco, in Italian.
 
 ## What Gate 0 found (one paragraph)
@@ -68,14 +69,14 @@ The CIAs' E tick (every fifth colour clock, two non-inlined calls, about 44 inst
 
 ## Questions for Francesco (in Italian; the text is `docs/domande_ratifica.md`)
 
-- **Q1.** Quanto avanzo con R0561, dato che R0559 potrebbe bastare? a) fino al Gate 3 in parallelo ma **senza unire a `main` e senza mettere l'immagine sulla board** finché non vedi i numeri di R0559 (e di R0562 A); b) mi fermo dopo la ratifica dell'emendamento (Gate 2 incluso); c) mi fermo adesso. **Consiglio a).**
+- **Q1.** Quanto avanzo con R0561, dato che R0559 potrebbe bastare? a) fino al Gate 3 in parallelo ma **senza unire a `main` e senza mettere l'immagine sulla board** finché non vedi i numeri di R0559 (e di R0562 A); b) mi fermo dopo la ratifica dell'emendamento (Gate 2 incluso); c) mi fermo adesso: l'emendamento resta bozza. **Consiglio a).**
 - **Q2.** Il percorso degli accessi della CPU ai CIA (ADR-0022 D3): a) due funzioni nuove del chipset che pagano e poi chiamano il CIA, la memoria chiama quelle; b) la memoria chiama due funzioni pubbliche `pay`/`arm` attorno alle chiamate attuali. **Consiglio a)** (il pagamento resta `static`, in punti contati).
 - **Q3.** La seduta sulla board (una visita, immagini impilate: R0559; R0559 + R0562 A con la sonda di R0562; R0559 + R0562 A + R0561 solo se decidi tu): per la tua regola e il tuo "Oracolo no" niente righe dei tre titoli né Oracolo sulla board. a) F e S1 su tutte e tre (sei avvii); b) F su tutte, S1 solo sulla prima e sull'ultima (quattro avvii); c) solo F, mi fermo alla prima immagine che passa la regola L. **Consiglio b).**
 - **Q4.** Ratificando R0561 modifichi due frasi del tuo ADR-0041 A1 (D2: *"at the end of the struct, after its last member"*; D5 O5: *"compares every byte of the chipset except those of `aud_percnt_stored`, `aud_lazy_debt` and `aud_lazy_left` (and `den_rec`, as today) by `memcmp` over the ranges between them"*): a) sì; b) no. **Consiglio a)**, se Q1 va avanti.
 
 ## Next
 
-His answers; Gate 2 attempt 3 (blind, Opus) on revision 3; then Gate 1 and Gate 3 on Opus, tests first. Not before.
+His answers and, if Q1 and Q4 go on, his ratification of the amendment; then Gate 1 and Gate 3 on Opus, tests first, bound to the tree R0561 actually lands on (R0559, or R0559 + R0562 A if A lands first; `sizeof(am_machine_t)` re-measured there). Not before.
 
 ## Folders (Manifest section 30.2)
 
