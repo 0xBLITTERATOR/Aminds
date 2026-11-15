@@ -1,0 +1,9 @@
+R0559 M15's test: am_chipset_state_equal compares the exact audio counters (the unchanged machine, pre-A1)
+  [PASS] E1: channel 0 is in an output state (2), counter 2240
+  [PASS] E1: the exact counters are equal (2237, 2237)
+  [PASS] E1 (positive): equal exact state with different payment histories compares EQUAL
+  [PASS] E2: both channels 0 in the same output state (2, 2)
+  [PASS] E2: the exact counters differ by one (437, 438), the periods are equal (500)
+  [PASS] E2 (negative): differing exact counters compare UNEQUAL
+  [PASS] E3: identical histories compare EQUAL at every one of 5,000 colour clocks
+R0559 M15's test: 7 checks, 0 failures

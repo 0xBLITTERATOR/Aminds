@@ -1,0 +1,17 @@
+--- family R: 400 seeds x 400000 colour clocks
+  candidate: tree: the unchanged machine (pre-A1); family R, seeds 1..400, 400000 colour clocks each
+  candidate: grand a8ff504ec29ef578
+  candidate: coverage: ticks 160000000; non-quiet 155913690; a channel in 010/011 155400131; in 001/101 1465906; audio INTREQ set 89654776; audio slots claimed 283645; NULL storage ticks 3878; channel state changes 2177590
+  candidate: coverage: writes 32723819; resets 4110; AUDxPER written 0:35659 1:35711 2:35750 3:36191 4-123:149006 124-65535:4300889; AUDxLEN 0:383559 1:382945 2:383316 3+:2292024; AUDxDAT with the channel's DMA off 117663; DMA cleared mid-output 382098; ADKCON low bytes seen with a channel in output 256 of 256
+  reference: tree: the Frozen Reference; family R, seeds 1..400, 400000 colour clocks each
+  reference: grand a8ff504ec29ef578
+  [PASS] family R: the two traces are byte-identical (17164819 bytes, 625201 lines)
+--- family L: 16 seeds x 600000 colour clocks
+  candidate: tree: the unchanged machine (pre-A1); family L, seeds 1..16, 600000 colour clocks each
+  candidate: grand 933ee73150874936
+  candidate: coverage: ticks 9600000; non-quiet 9438366; a channel in 010/011 9422832; in 001/101 43510; audio INTREQ set 4575457; audio slots claimed 3993; NULL storage ticks 0; channel state changes 9572
+  candidate: coverage: writes 227786; resets 85; AUDxPER written 0:52 1:46 2:48 3:57 4-123:442 124-65535:10224; AUDxLEN 0:857 1:951 2:911 3+:5500; AUDxDAT with the channel's DMA off 342; DMA cleared mid-output 905; ADKCON low bytes seen with a channel in output 256 of 256
+  reference: tree: the Frozen Reference; family L, seeds 1..16, 600000 colour clocks each
+  reference: grand 933ee73150874936
+  [PASS] family L: the two traces are byte-identical (984655 bytes, 37505 lines)
+R0559 T2: PASS

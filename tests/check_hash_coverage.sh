@@ -46,6 +46,11 @@
 #       set before the trailing barriers call; the flag set in two places, each
 #       after a tick (the Reference's F block; the new build's FIELD block).
 #
+#   (7) R0559 (ADR-0041 Amendment A1 D6 (d)6): line_barrier hashes the four
+#       exact audio counters through am_chipset_aud_percnt, in a loop over
+#       channels 0 to 3 into a local uint16_t[4], in the stored array's place,
+#       and names no aud_percnt_stored.
+#
 # COMMENT-BLIND: every code check reads comment-stripped text, and a stripper
 # that produces nothing fails the check (R0387's rule); the exclusion table is
 # read from the raw text (it is a comment by design, spec Sec 1.4).
@@ -359,6 +364,23 @@ if [ "$ok6" -eq 1 ]; then
     pass "(6) refexport.c: the SKIPPED-late line, then /KBRST (the flag, the ask, the machine reset - on failure an ERROR line, the model reset, the end of the run - then the model reset), then model_hash, then the barriers call, then the advance; model_hash before the trailing barriers too; the flag set twice, each after a tick and a hook"
 else
     fail "(6) the exporter's order: skipped='${L_SK}' flag='${L_FC}' ask='${L_ASK}' reset='${L_MR}' error='${L_ERR}' fail-model-reset='${L_MOD1}' break='${L_BRK}' model-reset='${L_MOD2}' model_hash='${L_MH}' barriers='${L_BA}' advance='${L_AD}' loop end='${E_LOOP}' trailing model_hash='${L_MHT}' trailing barriers='${L_BT}'; model resets=${N_MOD} (want 2) model_hash sets=${N_MH} (want 2) flag sets=${N_SET} (want 2) each after tick+hook=${ticks_ok}"
+fi
+
+# --- (7) R0559 (ADR-0041 Amendment A1 D6 (d)6, RATIFIED 2026-11-16) - the audio counters through the accessor ----------------------
+# The period counter's stored field is no longer the model's value between observations (A1 D2): line_barrier hashes the four EXACT
+# counters, read through the non-mutating accessor am_chipset_aud_percnt in a loop over channels 0 to 3 into a local uint16_t[4],
+# in the stored array's place (the same 8 bytes, so the barrier stream is byte-identical), and names no ->aud_percnt_stored; the three
+# representation fields are in the HASH-EXCLUSIONS table by name with their reason ((1) above holds them there).
+LB7=$(printf '%s\n' "${LB}" | tr '\n' ' ' | tr -s ' ')
+n_decl=$(printf '%s' "${LB7}" | grep -oE 'uint16_t aud_percnt_exact\[4\];' | wc -l)
+n_loop=$(printf '%s' "${LB7}" | grep -oE 'for \(([a-z]+) = 0u; \1 < 4u; \1\+\+\) \{ aud_percnt_exact\[\1\] = am_chipset_aud_percnt\(cs, \1\); \}' | wc -l)
+n_acc=$(printf '%s' "${LB7}" | grep -oE 'am_chipset_aud_percnt\(' | wc -l)
+n_lh=$(printf '%s' "${LB7}" | grep -oE 'LH\(cs->aud_lencnt\); LH\(aud_percnt_exact\); LH\(cs->aud_outbuf\);' | wc -l)
+n_st=$(printf '%s' "${LB7}" | grep -oE 'aud_percnt_stored' | wc -l)
+if [ "${n_decl}" -eq 1 ] && [ "${n_loop}" -eq 1 ] && [ "${n_acc}" -eq 1 ] && [ "${n_lh}" -eq 1 ] && [ "${n_st}" -eq 0 ]; then
+    pass "(7) line_barrier reads the four exact audio counters through am_chipset_aud_percnt (one call, in a loop over channels 0 to 3, into a local uint16_t[4]) and hashes them in the stored array's place (between aud_lencnt and aud_outbuf); it names no aud_percnt_stored (ADR-0041 A1 D5 O4, D6 (d)6)"
+else
+    fail "(7) line_barrier and the exact audio counters: local uint16_t[4] declared ${n_decl} (want 1), the accessor loop ${n_loop} (want 1), accessor calls ${n_acc} (want 1), hashed in place ${n_lh} (want 1), aud_percnt_stored named ${n_st} (want 0)"
 fi
 
 if [ "${FAIL}" -eq 0 ]; then

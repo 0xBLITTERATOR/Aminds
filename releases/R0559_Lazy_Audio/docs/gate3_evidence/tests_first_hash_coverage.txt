@@ -1,0 +1,8 @@
+=== Checking the complete barrier hash (R0521, ADR-0069 D2, D10) ===
+  [PASS] (1) coverage: every member of the 13 structs ADR-0069 D2 names is hashed by name (230) or excluded by name with a reason (78), never both
+  [PASS] (2) line_barrier computes groups 0..7 in order, each from the offset basis, chains them (writing line->group_hash) before on_barrier; group 0 is R0520's sequence; the little-endian assertion is in place
+  [PASS] (3) model_hash and the publications are read only in group 7 (written there and in am_line_attach); the publications are hashed and reset only in the first barrier's branch, and am_machine_line_barriers passes first and clears it
+  [PASS] (4) the track-write tap is called once, in am_drive.c right after the guest's store into trk[]; am_line_attach installs it and am_line_detach removes it, nobody else; it counts trk_writes, never writes
+  [PASS] (5) fields_closed is written once: incremented in enter_one_cck's line-close block at the wrap, unless the closing record holds a RESET_INSTR stamped 226 (the scan back over the entries stamped 226), before the record is handed over
+  [PASS] (6) refexport.c: the SKIPPED-late line, then /KBRST (the flag, the ask, the machine reset - on failure an ERROR line, the model reset, the end of the run - then the model reset), then model_hash, then the barriers call, then the advance; model_hash before the trailing barriers too; the flag set twice, each after a tick and a hook
+  [FAIL] (7) line_barrier and the exact audio counters: local uint16_t[4] declared 0 (want 1), the accessor loop 0 (want 1), accessor calls 0 (want 1), hashed in place 0 (want 1), aud_percnt_stored named 0 (want 0)
