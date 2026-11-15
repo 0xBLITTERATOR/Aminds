@@ -125,7 +125,8 @@ mut() {   # mut <id>: apply mutant <id> to the scratch tree
     M15) edit "$M" "    for (ch = 0u; ch < 4u; ch++) {
         if (am_chipset_aud_percnt(a, ch) != am_chipset_aud_percnt(b, ch)) return 0;
     }
-    return 1;" "    return 1;";;
+    return 1;" "    (void)ch;   /* mutant M15: the comparison dropped (the cast keeps -Werror's unused-variable quiet) */
+    return 1;";;
     M16) edit "$C" "               > 2u * (4u - 1u)) {" "               > 2u * (4u - 1u) - 1u) {";;
     M17) edit "$C" "    if ((chipset->aud_quiet & (uint8_t)(1u << channel)) != 0u) {
         return stored;
