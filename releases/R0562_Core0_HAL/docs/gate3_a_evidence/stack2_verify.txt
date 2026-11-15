@@ -1,0 +1,32 @@
+R0562 A stacked on R0559 - verification of stack-r0559-r0562a (2026-11-15). No ROM or ADF byte in this file.
+Base: 5c63a1e8 (R0559 b329a372 + r0562-a-on-rev2 b90ff6a9). Two stack-fix commits follow it (below). Host Debug build, nice -n 19, 4-vCPU shared host.
+
+STACK FIXES (both are test files; no src/ change, so the images do not depend on them)
+ 1. tests/check_audio_lazy_structure.sh (d): R0562's test_digest_skip.c run_arm memcpy of the chipset was a new hit; listed as C, 15 -> 16 rows.
+ 2. tests/r0542_frozen_view.py: the textual merge had cut undo_r0559's body (R0562_DECLARED and undo_r0562 sat between its mkdtemp and its try) and
+    dropped R0559's None check in pre_r0542; check_smp_barrier.sh crashed (TypeError in undo_r0550). Body and check restored as in b329a372.
+
+1. ctest -R "r0559|r0562a": 100% of 13 passed (r0562a_mutants is DISABLED by design); r0559_audio_diff, _copper, _equal, _lazy_structure, r0562a_skip/chain/diff_run_b/
+   diff_state_of_the_art/diff_capricorn_one/diff_workbench_13/cores_noline/digest_structure/digest_structure_selftest all Passed.
+2. Structure: component_observation PASS; smp_barrier 19 rules 0 failed (after fix 2); cores_structure 10 rules 0 failed; cores_default PASS; CS7
+   (off_preprocessed_identity) PASS; audio_lazy_structure PASS (after fix 1; it has no selftest, mutate_structure_r0559.sh not run);
+   hash_coverage PASS; check_r0562_digest_structure PASS and --selftest 7/7 killed;
+   check_r0562_instrument: P1 P2 P3 P4 P5 P6 P7 P8 P9 PASS; P3c FAIL (differing: src/hal/rpi4/main.c, R0559's size assertion) and P3d FAIL (differing:
+   am_bus.h am_chipset.h am_denise.h am_bus.c am_chipset.c am_cores.c am_denise.c am_machine.c, R0559's A1 and R0562 A's digest edit) - both EXPECTED,
+   src/machine differs from the merge base with main.
+3. Oracle: bash releases/R0559_Lazy_Audio/tests/host/oracle_r0559.sh <main build> <main src> <stack build> <work> "1" state_of_the_art capricorn_one workbench_13 spooky
+   (full field counts 12,800 / 12,000 / 6,000 / 18,500; the candidate from this tree, the unchanged machine from main c0f6f000; cores delay seed 1 only, not
+   the 1-2(-4) of R0559's notes). rc 0: "R0559 T5: PASS (epsilon = 0, byte-identical to the unchanged machine ...; cores seeds 1)"; manifest, rows, audio and
+   barriers-with-groups byte-identical to main's on all four; oracle barriers PASS identical (SotA 3,993,600; Spooky 5,772,000; barrier file 507,936,032 bytes
+   sha256 026483e6...); F lines equal the golden on the three; oracle frames and audio vs the Reference VERDICT PASS (Spooky: 18,500 fields exact, 20,472,562
+   samples, 0 differing); cores seed 1: ww = mw = 0. Log: logs/s2oracle.log (untracked).
+4. Board images (build_r0559_images.sh's F recipe, S1 dropped, from bfb39e1b into /home/francesco/aminds-build/stack2-images/; tools/check_rpi4_boot_image.sh PASS, 41):
+   F build-r0559-f-spooky r0559-bench-f disk=spooky_town_fixed.adf  kernel8.img 941812 bytes
+     sha256 7e3c2886bd3dd29fad4f95595c664dd1f50770aa0fa3c820090268616aa30c40
+     elf 1085208 bytes sha256 b27906fb9d5d7c1dff9384b4981aa57a3073196625d82a620322027b0e200c37
+   board compiler held the _Static_asserts: sizeof(am_machine_t) cores 5,060,736 (g_machine; .bss 10,064,136), off 1,486,048 (R0559's figures; A adds no
+   field); the offsetof asserts in main.c (dsk_pt 276, dsk_fifo 296) hold.
+   Default image (name stack2-default, ROM, no other option): stack2-images/default/kernel8.img 941788 bytes sha256
+     01cf46e2efae77ed8fac32cd9891f6472cbe2303a4f296dd6042250a74ee04d5 (check_rpi4_boot_image 41 PASS)
+   R0559's default (b329a372, same name and options): 941788 bytes sha256 fd7c50510b0b19f3fd955b5754f1cadd807d1cd9d577194067dc2e2c640365c7 -> DIFFERS, as it should (A's code).
+   NOT established: board behaviour (Francesco's); mutate_default_flip.sh, mutate_cores, the full verify target and the S1 image were not run/built.
