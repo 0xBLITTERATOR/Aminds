@@ -1,6 +1,6 @@
 # The P1 sitting of 2026-11-15 - reading
 
-One boot from `run_sheet_p1_it.md`: `kernel8-r0559p1-r0562a-f-spooky.img` (`18c6e0b1`, built from `c89a304c`) on *Spooky Town*. Capture `r0559p1_r0562a_f_spooky.log`, as received. His word on completion: "fatto". His ear and eye were not yet reported when this reading was written.
+One boot from `run_sheet_p1_it.md`: `kernel8-r0559p1-r0562a-f-spooky.img` (`18c6e0b1`, built from `c89a304c`) on *Spooky Town*. Capture `r0559p1_r0562a_f_spooky.log`, as received. His word on completion: "fatto". His ear, as received after the first version of this reading: "io no ho sentito crepitii, l'audio per me è perfetto". He has said nothing about the picture.
 
 ## Validity
 
