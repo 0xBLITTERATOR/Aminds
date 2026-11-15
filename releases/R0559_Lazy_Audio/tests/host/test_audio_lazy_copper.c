@@ -1,6 +1,6 @@
 /*
  * R0559 - T2's MACHINE-LEVEL CASE (ADR-0041 Amendment A1 D8 T2 and D7.5,
- * RATIFIED by Francesco 2026-11-16): the 68000 STOPped, a Copper MOVE that
+ * RATIFIED by Francesco 2026-11-15): the 68000 STOPped, a Copper MOVE that
  * un-quiets an audio channel on the LAST colour clock of a line-closing step,
  * and the barrier hash read at once - the write-then-barrier window that Gate
  * 2's first review found (M3: a DMACON write that does not pay; M4: an AUDx

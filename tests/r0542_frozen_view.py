@@ -245,14 +245,14 @@ def undo_r0558(root, rel, data):
         subprocess.run(["rm", "-rf", d])
 
 
-R0559_DECLARED = {   # R0559 (ADR-0041 Amendment A1 D8 T6, RATIFIED by Francesco 2026-11-16, "R0559 A1: ratifico; ordine audio; Q1 a; Q2 a; Oracolo no; Q3 b"): rel path -> sha256 of releases/R0559_Lazy_Audio/tests/host/declared/<rel with / as __>.patch
+R0559_DECLARED = {   # R0559 (ADR-0041 Amendment A1 D8 T6, RATIFIED by Francesco 2026-11-15, "R0559 A1: ratifico; ordine audio; Q1 a; Q2 a; Oracolo no; Q3 b"): rel path -> sha256 of releases/R0559_Lazy_Audio/tests/host/declared/<rel with / as __>.patch
     # [R0559 Gate 3: each patch is the whole of A1's edit of the file, cut against 66f718b9 (R0559's base: main 8259b2d8's code): main.c's OFF size
     #  assertion re-stated at the measured figure (1,486,048, was 1,486,032) with its history paragraph, and mmu.h's size statement annotated.
     #  The OFF assertion is NOT under an AM_CORES conditional, so mechanism (1) cannot undo it: an EIGHTH LAYER, very first - A1's patch comes
     #  off before R0558's, R0555's and R0550's (main.c's own fifth layer), zero fuzz at every step. It must be RE-CUT in any commit that edits
     #  either file, and the pin moves with it.]
     "src/hal/rpi4/main.c": "1caf75de781a4c5452d7d95b5a5a203dc79b5839a746d471e2108d2e2caeae56",
-    "src/hal/rpi4/mmu.h": "565cd490df80c3952a8ddb21efbf0a99b43e447a6ad72cfc3d213c40ffd28013",
+    "src/hal/rpi4/mmu.h": "35733d8effac4f58854c08a7419fce52403b55dd0b32d1cd3e7589b8494f511a",
 }
 
 

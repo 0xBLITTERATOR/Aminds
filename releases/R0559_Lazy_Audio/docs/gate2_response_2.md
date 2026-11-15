@@ -1,6 +1,6 @@
 # R0559 - response to the blind Gate 2, attempt 2 (`gate2_review_2.md`)
 
-2026-11-16, Sonnet 5.5. The review BLOCKED revision 2 on R2-B1 and R2-B2 and asked for C1-C17. Revision 3 of the draft (`adr_0041_a1_draft.md`), the findings, the Release Document and the questions answers all of them. Nothing under `src/`, `reference/` or `tests/` changed. Prototype work was on throwaway trees under `/home/francesco/aminds-build/r0559c/` (deleted at the end).
+2026-11-15, Sonnet 5.5. The review BLOCKED revision 2 on R2-B1 and R2-B2 and asked for C1-C17. Revision 3 of the draft (`adr_0041_a1_draft.md`), the findings, the Release Document and the questions answers all of them. Nothing under `src/`, `reference/` or `tests/` changed. Prototype work was on throwaway trees under `/home/francesco/aminds-build/r0559c/` (deleted at the end).
 
 **A correction to my own first response (`gate2_response_1.md`, left as written).** Its row for B1 says M3 and M13 "are caught by the harness observing after writes, **and by the per-line hash**". That is false: `evidence/mutants_e2.txt` reads *hash PASS* for both on all three titles (the per-line hash catches them only on a barrier that a Copper write on a step's last colour clock reaches, which 1,200 fields of three titles do not make). The harness, and by form the structural check, catch them. Its row for B2 says "the original sum is in fact true" once the barrier does not mutate: **false at reset** (R2-B1 below).
 

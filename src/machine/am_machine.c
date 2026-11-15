@@ -1586,7 +1586,7 @@ am_status_t am_machine_cores_set_class(am_machine_t *machine, int p)
 #endif
 
 /*
- * R0559 (ADR-0041 Amendment A1 D5 O5, RATIFIED 2026-11-16): every byte of the chipset is compared except those of den_rec (a host
+ * R0559 (ADR-0041 Amendment A1 D5 O5, RATIFIED 2026-11-15): every byte of the chipset is compared except those of den_rec (a host
  * pointer, as before) and of the deferred countdown's representation - aud_percnt_stored, aud_lazy_debt and aud_lazy_left - whose
  * value is compared instead as the four EXACT counters, through the non-mutating accessor: two machines in the same exact state with
  * different payment histories compare equal, and two whose exact counters differ compare unequal. The ranges are [0, aud_percnt_stored),

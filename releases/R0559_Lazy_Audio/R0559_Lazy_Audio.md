@@ -1,6 +1,6 @@
 # R0559 - Spooky Town in real time: the lazy audio countdown (R-SPEED-SPOOKY; R-BUS-LAZY, audio first)
 
-**Status: Gate 0 (research) done, 2026-11-15, revised 2026-11-16 through three blind Gate 2 attempts (1: BLOCKED, 2: BLOCKED, 3: PASS). Gate 2 PASS (attempt 3); **RATIFIED 2026-11-16** ("R0559 A1: ratifico; ordine audio; Q1 a; Q2 a; Oracolo no; Q3 b").** Nothing ratified. No `src/`, `reference/` or test change. Gate 1 (the specification) follows his ratification.
+**Status: Gate 0 (research) done, 2026-11-15, revised 2026-11-15 through three blind Gate 2 attempts (1: BLOCKED, 2: BLOCKED, 3: PASS). Gate 2 PASS (attempt 3); **RATIFIED 2026-11-15** ("R0559 A1: ratifico; ordine audio; Q1 a; Q2 a; Oracolo no; Q3 b").** Nothing ratified. No `src/`, `reference/` or test change. Gate 1 (the specification) follows his ratification.
 
 **Milestone.** *SIMD Paths* (`SIMD_PATHS_MILESTONE_STATE.md`), ledger row R0559. It follows R0558 (frozen 2026-11-15, merged `41b9694b`).
 

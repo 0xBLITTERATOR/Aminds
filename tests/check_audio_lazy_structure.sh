@@ -3,7 +3,7 @@
 # check_audio_lazy_structure.sh
 #
 # R0559 - THE CLOSED SET OF OBSERVATION POINTS OF THE DEFERRED AUDIO
-# COUNTDOWN (ADR-0041 Amendment A1 D6, RATIFIED by Francesco 2026-11-16:
+# COUNTDOWN (ADR-0041 Amendment A1 D6, RATIFIED by Francesco 2026-11-15:
 # "R0559 A1: ratifico; ordine audio; Q1 a; Q2 a; Oracolo no; Q3 b").
 #
 # WHAT THIS GUARDS. A1 defers one quantity, the period counter's decrement

@@ -1,6 +1,6 @@
 # R0559 - response to the blind Gate 2, attempt 1 (`gate2_review_1.md`)
 
-2026-11-16, Sonnet 5.5. The review BLOCKED revision 1 on B1-B3. Revision 2 of the draft (`adr_0041_a1_draft.md`), of the findings (`docs/research/r0559_lazy_audio/gate0_findings.md`), of the Release Document and of the questions answers every item. Nothing under `src/`, `reference/` or `tests/` changed. The prototype work was done on throwaway trees under `/home/francesco/aminds-build/r0559b/` (deleted at the end); the new prototype is **E2** (`docs/research/r0559_lazy_audio/evidence/prototype_E2.diff`: E plus the non-mutating barrier and the accessor), and the new evidence files are `mutants_e2.txt`, `audio_diff_result.txt` (rewritten), `ab_lto.txt`, `cia_remeasure.txt`, `oracle_E2.txt`.
+2026-11-15, Sonnet 5.5. The review BLOCKED revision 1 on B1-B3. Revision 2 of the draft (`adr_0041_a1_draft.md`), of the findings (`docs/research/r0559_lazy_audio/gate0_findings.md`), of the Release Document and of the questions answers every item. Nothing under `src/`, `reference/` or `tests/` changed. The prototype work was done on throwaway trees under `/home/francesco/aminds-build/r0559b/` (deleted at the end); the new prototype is **E2** (`docs/research/r0559_lazy_audio/evidence/prototype_E2.diff`: E plus the non-mutating barrier and the accessor), and the new evidence files are `mutants_e2.txt`, `audio_diff_result.txt` (rewritten), `ab_lto.txt`, `cia_remeasure.txt`, `oracle_E2.txt`.
 
 ## Blocking findings
 

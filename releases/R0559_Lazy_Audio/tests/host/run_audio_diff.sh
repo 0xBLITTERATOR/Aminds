@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# run_audio_diff.sh - R0559 T2 (ADR-0041 Amendment A1 D8 T2, RATIFIED 2026-11-16; Q1 a: mandatory for Gate 4).
+# run_audio_diff.sh - R0559 T2 (ADR-0041 Amendment A1 D8 T2, RATIFIED 2026-11-15; Q1 a: mandatory for Gate 4).
 # Runs test_audio_lazy_diff built against the candidate machine and against the Frozen Reference (or, for the tests-first run,
 # against the unchanged machine) on both families, compares the two traces of each family with cmp, and prints the candidate's
 # invariant and coverage lines. Exit 0 iff both families' traces are byte-identical and the candidate reports no violation (and,

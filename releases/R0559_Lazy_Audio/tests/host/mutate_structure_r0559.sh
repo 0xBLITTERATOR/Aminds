@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# mutate_structure_r0559.sh - R0559 T4, THE STRUCTURAL CHECK'S MUTANTS (ADR-0041 Amendment A1 D6, D8 T4, RATIFIED by Francesco 2026-11-16).
+# mutate_structure_r0559.sh - R0559 T4, THE STRUCTURAL CHECK'S MUTANTS (ADR-0041 Amendment A1 D6, D8 T4, RATIFIED by Francesco 2026-11-15).
 # Each mutant is an edit, by pattern (exit 3 if absent), of a SCRATCH copy of src/, include/, tools/, tests/ and releases/*/tests/ (never the
 # repository); tests/check_audio_lazy_structure.sh is then run on the copy (R0559_CHECK_ROOT) and MUST FAIL, and the clauses that fail are
 # printed. M0 (no edit) must PASS. D6's list: (a) a reader of aud_percnt_stored in a new function, and in a tests/ file; (b) a second aud_arc(

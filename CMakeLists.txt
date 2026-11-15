@@ -4040,7 +4040,7 @@ add_test(NAME r0558_fields_ordinal COMMAND test_fields_ordinal)
 add_test(NAME r0558_ksw_reader COMMAND python3 -I ${CMAKE_SOURCE_DIR}/releases/R0558_Spooky_Core0/tests/target/k_allp_rule_ksw.py --selftest)
 add_test(NAME r0558_s1_map COMMAND python3 -I ${CMAKE_SOURCE_DIR}/releases/R0558_Spooky_Core0/tests/target/s1_map.py --selftest)
 add_test(NAME r0558_rule_l_reader COMMAND python3 -I ${CMAKE_SOURCE_DIR}/releases/R0558_Spooky_Core0/tests/target/rule_l_reader.py --selftest)
-# R0559 (ADR-0041 Amendment A1, RATIFIED 2026-11-16: "R0559 A1: ratifico; ordine audio; Q1 a; Q2 a; Oracolo no; Q3 b") - the audio
+# R0559 (ADR-0041 Amendment A1, RATIFIED 2026-11-15: "R0559 A1: ratifico; ordine audio; Q1 a; Q2 a; Oracolo no; Q3 b") - the audio
 # countdown deferred. T2, the differential harness (Q1 a: mandatory), is ONE SOURCE BUILT TWICE: against aminds_machine and, as *_ref,
 # against aminds_reference; run_audio_diff.sh runs both and compares the traces by cmp (ctest and verify run a reduced size; the full
 # size, 400 x 400,000 and 16 x 600,000, is Gate 3's record). The machine-level Copper case, M15's test and the structural check

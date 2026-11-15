@@ -366,7 +366,7 @@ else
     fail "(6) the exporter's order: skipped='${L_SK}' flag='${L_FC}' ask='${L_ASK}' reset='${L_MR}' error='${L_ERR}' fail-model-reset='${L_MOD1}' break='${L_BRK}' model-reset='${L_MOD2}' model_hash='${L_MH}' barriers='${L_BA}' advance='${L_AD}' loop end='${E_LOOP}' trailing model_hash='${L_MHT}' trailing barriers='${L_BT}'; model resets=${N_MOD} (want 2) model_hash sets=${N_MH} (want 2) flag sets=${N_SET} (want 2) each after tick+hook=${ticks_ok}"
 fi
 
-# --- (7) R0559 (ADR-0041 Amendment A1 D6 (d)6, RATIFIED 2026-11-16) - the audio counters through the accessor ----------------------
+# --- (7) R0559 (ADR-0041 Amendment A1 D6 (d)6, RATIFIED 2026-11-15) - the audio counters through the accessor ----------------------
 # The period counter's stored field is no longer the model's value between observations (A1 D2): line_barrier hashes the four EXACT
 # counters, read through the non-mutating accessor am_chipset_aud_percnt in a loop over channels 0 to 3 into a local uint16_t[4],
 # in the stored array's place (the same 8 bytes, so the barrier stream is byte-identical), and names no ->aud_percnt_stored; the three

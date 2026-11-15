@@ -47,7 +47,7 @@ model's observable state between events and needed an amendment with its own
 Gate 2; this does not. It is the smaller of the two designs and it is the one
 §6.5 asks for.
 
-> **[Annotated by ADR-0041 Amendment A1 (R0559), RATIFIED by Francesco 2026-11-16, in place and not deleted:** *"Nothing is deferred, batched or made lazy"* is true of R0481 and **false of R0559**, which defers exactly this decrement between a closed set of observation points; A1 is the amendment *"with its own Gate 2"* that this paragraph said such a design would need. The fast path above still runs, on the evaluated colour clocks. The code comment says the same (`src/machine/am_chipset.c`, `aud_tick`).**]**
+> **[Annotated by ADR-0041 Amendment A1 (R0559), RATIFIED by Francesco 2026-11-15, in place and not deleted:** *"Nothing is deferred, batched or made lazy"* is true of R0481 and **false of R0559**, which defers exactly this decrement between a closed set of observation points; A1 is the amendment *"with its own Gate 2"* that this paragraph said such a design would need. The fast path above still runs, on the evaluated colour clocks. The code comment says the same (`src/machine/am_chipset.c`, `aud_tick`).**]**
 
 Two edges were checked rather than assumed: with `aud_percnt == 0` both versions
 decrement into the same 16-bit wrap, and an out-of-range state still falls into

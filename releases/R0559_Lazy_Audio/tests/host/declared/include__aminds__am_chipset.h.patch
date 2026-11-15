@@ -6,7 +6,7 @@ index 410412b..f56a1a5 100644
       *              (F-AU14c): lenfin/perfin are true when the counter
       *              READS 1, the value itself counted as one tick - the
       *              manual's own 124-ticks arithmetic requires it.
-+     *              [R0559 / ADR-0041 Amendment A1 D2, RATIFIED 2026-11-16:
++     *              [R0559 / ADR-0041 Amendment A1 D2, RATIFIED 2026-11-15:
 +     *              the period counter's field is RENAMED aud_percnt_stored,
 +     *              because its meaning changed: it is exact only when
 +     *              aud_lazy_debt is 0, or for a quiet channel. Its exact
@@ -19,7 +19,7 @@ index 410412b..f56a1a5 100644
 +     *              tests/check_audio_lazy_structure.sh. aud_lencnt is not
 +     *              deferred and keeps its name and meaning.]
 +     *
-+     * R0559 (ADR-0041 Amendment A1, RATIFIED 2026-11-16) - THE DEFERRED
++     * R0559 (ADR-0041 Amendment A1, RATIFIED 2026-11-15) - THE DEFERRED
 +     * COUNTDOWN'S TWO FIELDS, documented here beside the counter they
 +     * defer and DECLARED AT THE END OF THIS STRUCT (after clx_merged), the
 +     * project's convention for gate state (ser_quiet's block below; R0433,
@@ -91,7 +91,7 @@ index 410412b..f56a1a5 100644
  am_status_t am_chipset_reset(am_chipset_t *chipset);
  
 +/*
-+ * R0559 (ADR-0041 Amendment A1 D4, D5 O7, RATIFIED 2026-11-16) - THE EXACT
++ * R0559 (ADR-0041 Amendment A1 D4, D5 O7, RATIFIED 2026-11-15) - THE EXACT
 + * PERIOD COUNTER of channel `channel`, read WITHOUT paying the debt: the
 + * stored counter minus aud_lazy_debt (modulo 2^16, as the decrement is) for
 + * a non-quiet channel, the stored counter for a quiet one. It is the one way

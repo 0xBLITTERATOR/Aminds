@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# build_r0559_images.sh - R0559 Gate 3/4 (ADR-0041 Amendment A1 D10, RATIFIED by Francesco 2026-11-16, "R0559 A1: ratifico; ordine audio; Q1 a;
+# build_r0559_images.sh - R0559 Gate 3/4 (ADR-0041 Amendment A1 D10, RATIFIED by Francesco 2026-11-15, "R0559 A1: ratifico; ordine audio; Q1 a;
 # Q2 a; Oracolo no; Q3 b"): Q2 a is a sitting of two boots on Spooky Town - F (the shipped configuration, read by rule L) and S1 (R0558's K
 # instrument, ADR-0085 A3 S1: core 0's own work per line in cycles); "Oracolo no": no H image and no board Oracle row.
 # R0558's build_r0558_images.sh (copied, adapted): from a COMMIT, in a clean clone outside every work tree, the two images are configured and

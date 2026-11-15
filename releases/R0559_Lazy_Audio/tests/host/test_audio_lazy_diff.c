@@ -1,6 +1,6 @@
 /*
  * R0559 - T2, THE AUDIO DIFFERENTIAL HARNESS (ADR-0041 Amendment A1 D8 T2,
- * RATIFIED by Francesco 2026-11-16: "R0559 A1: ratifico; ordine audio; Q1 a;
+ * RATIFIED by Francesco 2026-11-15: "R0559 A1: ratifico; ordine audio; Q1 a;
  * Q2 a; Oracolo no; Q3 b". Q1 a makes this harness mandatory for Gate 4).
  *
  * ONE SOURCE, THREE BUILDS:

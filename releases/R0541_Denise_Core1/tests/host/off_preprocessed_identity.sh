@@ -71,7 +71,7 @@ done
 # R0555's declared hunks.]
 R0557_DECL="${ROOT}/releases/R0557_Spooky_Artefacts/tests/host/declared/src__machine__am_chipset.c.patch"
 ( cd "${X}/base" && git apply "${R0557_DECL}" ) || { echo "  [FAIL] R0557's declared hunk does not apply to ${BASE}"; exit 1; }
-# [R0559 / ADR-0041 Amendment A1 (RATIFIED by Francesco 2026-11-16, "R0559 A1: ratifico; ordine audio; Q1 a; Q2 a; Oracolo no; Q3 b"): a ratified
+# [R0559 / ADR-0041 Amendment A1 (RATIFIED by Francesco 2026-11-15, "R0559 A1: ratifico; ordine audio; Q1 a; Q2 a; Oracolo no; Q3 b"): a ratified
 # amendment changed src/machine/am_chipset.c (the deferred audio countdown: aud_lazy_pay, the accessor, aud_tick's skip and horizon, the
 # payments at the AUDx case and the DMACON clause, the reset lines, the field's rename, comments), src/machine/am_machine.c (the barrier hash
 # through the accessor, am_chipset_state_equal's ranges, the exclusion table) and include/aminds/am_chipset.h (the rename, the two fields at the

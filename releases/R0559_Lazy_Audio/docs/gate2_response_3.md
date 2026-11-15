@@ -1,6 +1,6 @@
 # R0559 - response to the blind Gate 2, attempt 3 (PASS; `gate2_review_3.md`)
 
-2026-11-16, Sonnet 5.5. Attempt 3 passed the draft and asked for the non-blocking changes R3-C1 to R3-C14. All are applied (revision 4 of the draft). Nothing under `src/`, `reference/` or `tests/` changed. Scratch trees under `/home/francesco/aminds-build/r0559d/` deleted at the end.
+2026-11-15, Sonnet 5.5. Attempt 3 passed the draft and asked for the non-blocking changes R3-C1 to R3-C14. All are applied (revision 4 of the draft). Nothing under `src/`, `reference/` or `tests/` changed. Scratch trees under `/home/francesco/aminds-build/r0559d/` deleted at the end.
 
 | item | what I changed |
 |---|---|

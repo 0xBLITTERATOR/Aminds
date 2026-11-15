@@ -1,6 +1,6 @@
 # R0559 - Domande per Francesco (Gate 0)
 
-**Gate 2 PASS (terzo tentativo), in attesa della tua ratifica e delle tue risposte; 2026-11-16. Nessuna decisione presa.** Le risposte suggerite sono mie; le decisioni sono tue. Il testo tecnico è in `docs/research/r0559_lazy_audio/gate0_findings.md` e nella bozza di emendamento `adr_0041_a1_draft.md` (ADR-0041 Amendment A1).
+**Gate 2 PASS (terzo tentativo), in attesa della tua ratifica e delle tue risposte; 2026-11-15. Nessuna decisione presa.** Le risposte suggerite sono mie; le decisioni sono tue. Il testo tecnico è in `docs/research/r0559_lazy_audio/gate0_findings.md` e nella bozza di emendamento `adr_0041_a1_draft.md` (ADR-0041 Amendment A1).
 
 **In una frase.** Il conto alla rovescia del periodo dei quattro canali audio viene valutato solo quando qualcuno lo guarda (un arco, uno slot DMA, una scrittura, l'hash di riga) e non a ogni colour clock; il risultato visibile resta identico bit per bit. Sul PC il core 0 scende dell'**8,8 % su Spooky Town** (8,3 % nella foresta, 6,4 % nei crediti), del 9,1 % su Capricorn One, del 6,4 % su State of the Art, e di niente su Workbench (non suona); immagini, suono, hash di riga e traccia del bus identici bit per bit su tutti e quattro i titoli. **Sulla board è una stima, non una misura:** circa 6,5-12,5 mila cicli a riga su Spooky (**6,5 mila non è un minimo garantito**: gli effetti di layout, 6,9 % per un solo flag secondo R0460, superano il deficit del 3,8 %, e la build della board usa `-flto`) contro un deficit di 3,6 mila (t = 40, 3,8 %) e circa 1 mila nei crediti. Non copre il picco di t = 120.
 
@@ -47,7 +47,7 @@ L'unica ragione specifica di R0559, e non la ripeto con altre: **è il primo mec
 
 ---
 
-## Le sue risposte (2026-11-16), parola per parola
+## Le sue risposte (2026-11-15), parola per parola
 
 *"R0559 A1: ratifico; ordine audio; Q1 a; Q2 a; Oracolo no; Q3 b"*
 

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# mutate_r0559.sh - R0559 T3, THE MUTANTS (ADR-0041 Amendment A1 D8 T3, RATIFIED by Francesco 2026-11-16). R0557's runner shape: each
+# mutate_r0559.sh - R0559 T3, THE MUTANTS (ADR-0041 Amendment A1 D8 T3, RATIFIED by Francesco 2026-11-15). R0557's runner shape: each
 # mutant is an edit of a SCRATCH copy of the tree (never the repository), made by pattern (exit 3 if the pattern is absent: a vacuous mutant
 # is an error), built, and read by every instrument T3 names:
 #   T1   the audio suites with their frozen goldens (test_audio_quiescence, test_audio_dma, test_audio_output);

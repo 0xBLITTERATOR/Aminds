@@ -177,7 +177,7 @@ else
     # a sanity bound set when the machine was 1.4 MiB) fails on it. The bound is therefore stated against the machine the image
     # contains: g_machine's own size is read from the ELF (nm -S) and the upper bound is 8,388,608 plus the machine's growth over the
     # OFF machine, 1,486,032 (= 8,388,608 exactly for every non-cores image: nothing else moves); the lower bound is the larger of the
-    # [R0559 / ADR-0041 Amendment A1 D8 T6, RATIFIED 2026-11-16: the OFF machine is 1,486,048 since R0559 (the deferred audio countdown's two
+    # [R0559 / ADR-0041 Amendment A1 D8 T6, RATIFIED 2026-11-15: the OFF machine is 1,486,048 since R0559 (the deferred audio countdown's two
     # fields, the measured figure), and the constant below moves with it, so that the bound is still 8,388,608 exactly for a non-cores image;
     # the cores machine did not move.]
     # old 1,400,000 and g_machine's size (g_machine is in .bss, so a .bss smaller than it is a linking surprise).

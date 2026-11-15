@@ -281,7 +281,7 @@ static int oracle_aud_on(const am_chipset_t *c, unsigned x)
 }
 
 /*
- * [R0559 / ADR-0041 Amendment A1 D2, D5 O7, RATIFIED 2026-11-16: the period
+ * [R0559 / ADR-0041 Amendment A1 D2, D5 O7, RATIFIED 2026-11-15: the period
  * counter's field is renamed aud_percnt_stored and is exact only with the
  * deferred countdown's debt; every reader in this suite reads the EXACT
  * counter through am_chipset_aud_percnt (was: the field aud_percnt). What is

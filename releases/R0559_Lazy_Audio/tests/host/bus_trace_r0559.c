@@ -1,5 +1,5 @@
 /*
- * bus_trace_r0559.c - R0559 T5's per-cycle bus trace and end-state digest (ADR-0041 Amendment A1 D8 T5, RATIFIED 2026-11-16; R0545 Q6:
+ * bus_trace_r0559.c - R0559 T5's per-cycle bus trace and end-state digest (ADR-0041 Amendment A1 D8 T5, RATIFIED 2026-11-15; R0545 Q6:
  * the per-cycle bus trace is a mandatory proof). Adapted from R0545's bench harness (releases/R0545_Bus_CIA_Research/tools/bench_bus.c,
  * read, not modified): the machine in the board's shipped posture - am_machine_step loop, display and audio sinks attached with trivial
  * bodies, the presentation log started, the keyboard and pointing models bound and ticked per field, no line or barrier hashing - the

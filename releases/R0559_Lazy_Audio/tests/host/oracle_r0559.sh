@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# oracle_r0559.sh - R0559 T5, THE PROOFS ON THE MACHINE (ADR-0041 Amendment A1 D8 T5, D9; RATIFIED by Francesco 2026-11-16; R0545 Q6: the
+# oracle_r0559.sh - R0559 T5, THE PROOFS ON THE MACHINE (ADR-0041 Amendment A1 D8 T5, D9; RATIFIED by Francesco 2026-11-15; R0545 Q6: the
 # Oracle at epsilon = 0, the whole-machine hash at every line and the per-cycle bus trace are all mandatory). R0555's oracle_r0555.sh
 # (read, not copied) is the standing form; this script adds the comparison A1 needs - the candidate against the UNCHANGED machine, byte
 # for byte - and keeps disk use to one title at a time. For each title (State of the Art 12,800 fields, Capricorn One 12,000, Workbench

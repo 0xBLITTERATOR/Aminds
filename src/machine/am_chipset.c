@@ -1320,7 +1320,7 @@ am_status_t am_chipset_custom_read(const am_chipset_t *chipset, uint8_t reg,
 static int aud_dat_write_event(am_chipset_t *chipset, unsigned channel);
 
 /*
- * R0559 (ADR-0041 Amendment A1 D4, RATIFIED 2026-11-16) - THE PAYMENT of the
+ * R0559 (ADR-0041 Amendment A1 D4, RATIFIED 2026-11-15) - THE PAYMENT of the
  * deferred countdown's debt, declared here for aud_dat_write_event's reason:
  * it is defined with the audio engine below, and two of its three callers -
  * the AUDx case (O2) and the DMACON clause (O3) - are in
@@ -5747,7 +5747,7 @@ static void aud_requiet(am_chipset_t *chipset, unsigned channel)
 }
 
 /*
- * R0559 (ADR-0041 Amendment A1 D4, RATIFIED 2026-11-16) - THE PAYMENT. For
+ * R0559 (ADR-0041 Amendment A1 D4, RATIFIED 2026-11-15) - THE PAYMENT. For
  * each channel whose quiet bit is clear, the stored counter is decremented
  * by the debt (modulo 2^16, as the decrement is), and the debt becomes 0.
  * aud_lazy_left is NOT touched: a payment changes the representation, not
@@ -5856,7 +5856,7 @@ _Static_assert(offsetof(am_chipset_t, aud_lazy_left) + sizeof(uint32_t) == sizeo
  * including the dma_slot_taken write. So the skip is an EQUIVALENCE at
  * every instant, not an approximation.
  *
- * R0559 (ADR-0041 Amendment A1, RATIFIED 2026-11-16: "R0559 A1: ratifico;
+ * R0559 (ADR-0041 Amendment A1, RATIFIED 2026-11-15: "R0559 A1: ratifico;
  * ordine audio; Q1 a; Q2 a; Oracolo no; Q3 b") - THE COUNTDOWN DEFERRED. One
  * quantity only (A1 D1): the period counter's decrement of a NON-QUIET
  * channel in state 010 or 011 whose counter is neither 1 nor 0 - exactly the
@@ -5938,7 +5938,7 @@ static void aud_tick(am_chipset_t *chipset, const struct am_timing *timing,
          * release: the audio suite unchanged, and a per-step hash of the
          * audio state over 10,000 frames of a four-channel demo, identical
          * between the two builds.
-         * [R0559 / ADR-0041 Amendment A1, RATIFIED 2026-11-16, annotated in
+         * [R0559 / ADR-0041 Amendment A1, RATIFIED 2026-11-15, annotated in
          * place and not deleted: "nothing is deferred, batched or made lazy"
          * is true of R0481 and FALSE OF R0559, which defers exactly this
          * decrement between observation points (the header of this function);

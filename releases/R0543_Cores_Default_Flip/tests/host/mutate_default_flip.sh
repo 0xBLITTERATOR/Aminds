@@ -82,7 +82,7 @@ def fresh():
               "releases/R0555_Spooky_Real_Time/tests/host/declared",
               # [Amended by ADR-0085 A3 (R0558), RATIFIED by Francesco 2026-11-14: R0558's declared directory is copied too (the seventh layer: CD1 and the pre-R0542 view take A3's patch off first). Nothing else changes.]
               "releases/R0558_Spooky_Core0/tests/host/declared",
-              # [Amended by ADR-0041 A1 (R0559), RATIFIED by Francesco 2026-11-16: R0559's declared directory is copied too (the eighth layer: the pre-R0542 view takes A1's patch of main.c and mmu.h off first; without it the unmutated copy fails B11 and B12). Nothing else changes.]
+              # [Amended by ADR-0041 A1 (R0559), RATIFIED by Francesco 2026-11-15: R0559's declared directory is copied too (the eighth layer: the pre-R0542 view takes A1's patch of main.c and mmu.h off first; without it the unmutated copy fails B11 and B12). Nothing else changes.]
               "releases/R0559_Lazy_Audio/tests/host/declared"):
         shutil.copytree(os.path.join(ROOT, d), os.path.join(T, d))
     os.makedirs(os.path.join(T, "releases/R0542_Denise_Core1_Board/tests/host"), exist_ok=True)

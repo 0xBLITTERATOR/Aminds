@@ -1,7 +1,7 @@
 /*
  * R0559 - M15's TEST: am_chipset_state_equal compares the EXACT audio
  * counters (ADR-0041 Amendment A1 D5 O5 and D8 T3, RATIFIED by Francesco
- * 2026-11-16). 23 files compare machines through am_chipset_state_equal; under
+ * 2026-11-15). 23 files compare machines through am_chipset_state_equal; under
  * A1 two machines in the same exact state may hold different representations
  * (a different payment history), and two machines whose exact counters differ
  * may hold the same stored bytes. The comparison must see the first pair as

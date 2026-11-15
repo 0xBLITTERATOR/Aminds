@@ -330,7 +330,7 @@ fi
 if run CD4; then
     ok=1; why=""
     grep -q '_Static_assert(sizeof(am_machine_t) == 5060736u' "${ROOT}/src/hal/rpi4/main.c" || { ok=0; why="${why} main.c lacks the 5060736u assert;"; }
-    # R0559 (ADR-0041 Amendment A1 D8 T6, RATIFIED 2026-11-16): the OFF figure moved 1486032 -> 1486048 (the measured figure); the cores figure did not
+    # R0559 (ADR-0041 Amendment A1 D8 T6, RATIFIED 2026-11-15): the OFF figure moved 1486032 -> 1486048 (the measured figure); the cores figure did not
     grep -q '_Static_assert(sizeof(am_machine_t) == 1486048u' "${ROOT}/src/hal/rpi4/main.c" || { ok=0; why="${why} main.c lacks the 1486048u assert;"; }
     grep -q 'BSS_MAX=\$(( 8388608 + GM_SIZE - 1486048 ))' "${ROOT}/tools/check_rpi4_boot_image.sh" || { ok=0; why="${why} the script's bound is not 8388608 + GM_SIZE - 1486048;"; }
     grep -q 'GM_SIZE=\$("\${NM}" -S "\${ELF}"' "${ROOT}/tools/check_rpi4_boot_image.sh" || { ok=0; why="${why} the script does not read g_machine's size from nm -S;"; }
