@@ -1,0 +1,247 @@
+--- a/src/machine/am_bus.c	2026-11-15 08:54:21.038952985 +0100
++++ b/src/machine/am_bus.c	2026-11-15 09:53:30.434380629 +0100
+@@ -23,6 +23,7 @@
+ #include "aminds/am_drive.h"          /* R0462 (ADR-0061) - DF0, a per-CCK participant */
+ #include <stddef.h>
+ #include <string.h>
++#include <stdio.h>
+ /* Research instrument, OFF by default: the AM_ENGINE_PROF_* pairs around
+  * enter_one_cck's three call sites and, inside it, around am_timing_tick
+  * and am_chipset_tick expand to nothing unless AM_ENGINE_PROFILE is
+@@ -310,6 +311,41 @@
+     return AM_OK;
+ }
+ 
++
++/* ===== RESEARCH PROTOTYPE (scratch): the idle skip. Env IDLE_SKIP = 0 off, 1 skip, 2 verify (run the k clocks normally and compare with the predicted state);
++ * IDLE_LMIN = the smallest k worth skipping (default 2); IDLE_BACKOFF = clocks to wait after a failed attempt (default 0). ===== */
++#include <stdlib.h>
++static int g_isk_mode = -1; static uint32_t g_isk_lmin = 2u, g_isk_back = 0u, g_isk_retry = 0u;
++unsigned long long g_isk_tries, g_isk_hits, g_isk_clocks, g_isk_vfail; static uint32_t g_isk_cool;
++static void isk_init(void) { const char *e = getenv("IDLE_SKIP"); g_isk_mode = e ? atoi(e) : 0; e = getenv("IDLE_LMIN"); if (e) g_isk_lmin = (uint32_t)atoi(e); e = getenv("IDLE_BACKOFF"); if (e) g_isk_back = (uint32_t)atoi(e); e = getenv("IDLE_RETRY"); if (e) g_isk_retry = (uint32_t)atoi(e); }
++/* returns the number of clocks consumed (0 = none; the caller runs a normal clock) */
++static am_status_t isk_try(am_bus_t *bus, struct am_memory *storage, uint32_t maxk, uint32_t *took)
++{
++    uint32_t k; *took = 0u;
++    if (g_isk_mode < 0) { isk_init(); }
++    if (g_isk_mode == 0 || bus->denise == NULL) { return AM_OK; }
++    if (g_isk_cool != 0u) { g_isk_cool--; return AM_OK; }
++    if (am_chipset_interlace_enabled(bus->chipset) != bus->timing->lace) { return AM_OK; }
++    g_isk_tries++;
++    { uint32_t retry; k = am_chipset_idle_horizon(bus->chipset, bus->timing, maxk, am_drive_next_boundary_cck(bus->drive), &retry);
++      if (k < g_isk_lmin) { g_isk_cool = g_isk_retry ? (retry > 1u ? retry : 0u) : g_isk_back; if (g_isk_cool > 64u) { g_isk_cool = 64u; } return AM_OK; } }
++    g_isk_hits++; g_isk_clocks += k;
++    if (g_isk_mode == 3) { return AM_OK; }   /* attempt, count, discard: measures the attempts' own cost */
++    if (g_isk_mode == 1) { am_chipset_idle_apply(bus->chipset, bus->timing, k); *took = k; return AM_OK; }
++    {   /* verify: predicted state vs the real clock-by-clock run */
++        am_chipset_t pred = *bus->chipset; am_timing_t tpred = *bus->timing; uint32_t i; uint16_t n0 = bus->den_recs[bus->den_open].n, pa0 = bus->den_recs[bus->den_open].pa_n; unsigned open0 = bus->den_open;
++        am_chipset_idle_apply(&pred, &tpred, k);
++        for (i = 0u; i < k; i++) { am_status_t st = enter_one_cck(bus, storage); if (st != AM_OK) { return st; } }
++        pred.den_rec = bus->chipset->den_rec;
++        if (memcmp(&pred, bus->chipset, sizeof pred) != 0 || memcmp(&tpred, bus->timing, sizeof tpred) != 0 || bus->den_open != open0
++            || bus->den_recs[bus->den_open].n != n0 || bus->den_recs[bus->den_open].pa_n != pa0) {
++            if (g_isk_vfail++ < 5u) { fprintf(stderr, "IDLE VERIFY FAIL k=%u cck=%llu hpos=%u vpos=%u\n", k, (unsigned long long)bus->timing->cck, bus->timing->hpos, bus->timing->vpos);
++                { const unsigned char *a = (const unsigned char *)&pred, *b = (const unsigned char *)bus->chipset; unsigned q; for (q = 0; q < sizeof pred; q++) if (a[q] != b[q]) fprintf(stderr, "  chipset byte %u: pred %02x real %02x\n", q, a[q], b[q]); } }
++        }
++        *took = k; return AM_OK;
++    }
++}
++
+ /*
+  * Pays the outstanding cycle debt one colour clock at a time,
+  * decrementing only after a clock has actually been consumed - so a
+@@ -321,6 +357,8 @@
+     am_status_t status;
+ 
+     while (bus->cycle_cck_debt > 0u) {
++        { uint32_t took; status = isk_try(bus, storage, bus->cycle_cck_debt, &took); if (status != AM_OK) { return status; }
++          if (took != 0u) { bus->cycle_cck_debt = (uint8_t)(bus->cycle_cck_debt - took); continue; } }
+         AM_ENGINE_PROF_BEGIN(CCK, 2u)     /* class 2: settle_debt, the boundary catch-up */
+         status = enter_one_cck(bus, storage);
+         AM_ENGINE_PROF_END(CCK)
+@@ -824,6 +862,8 @@
+     }
+ 
+     for (i = 0u; i < cck; i++) {
++        { uint32_t took; status = isk_try(bus, storage, cck - i, &took); if (status != AM_OK) { return status; }
++          if (took != 0u) { i += took - 1u; continue; } }
+         AM_ENGINE_PROF_BEGIN(CCK, 0u)     /* class 0: am_bus_elapse (stopped CPU, explicit elapse) */
+         status = enter_one_cck(bus, storage);
+         AM_ENGINE_PROF_END(CCK)
+@@ -2104,3 +2144,16 @@
+     }
+     bus->paula_delivering = was;
+ }
++
++
++/* RESEARCH PROTOTYPE (scratch): a stopped 68000's step - one clock, or an idle run when the horizon allows */
++am_status_t am_bus_elapse_stopped(am_bus_t *bus, struct am_memory *storage)
++{
++    uint32_t took; am_status_t st;
++    if (g_isk_mode != 0) {
++        st = isk_try(bus, storage, 227u, &took);
++        if (st != AM_OK) { return st; }
++        if (took != 0u) { return AM_OK; }
++    }
++    return am_bus_elapse(bus, 1u, storage);
++}
+--- a/src/machine/am_chipset.c	2026-11-15 08:54:21.038952985 +0100
++++ b/src/machine/am_chipset.c	2026-11-15 10:04:18.071640828 +0100
+@@ -8208,3 +8208,122 @@
+     }
+     return AM_OK;
+ }
++
++
++/* ===== RESEARCH PROTOTYPE (scratch tree only; never committed to src/): idle-skip horizon and closed-form apply =====
++ * am_chipset_idle_horizon: the largest k <= maxk such that the next k colour clocks (post-tick positions hpos+1 .. hpos+k, none of them
++ * the line-closing clock) are idle in the instrument's strict sense: each engine's tick on them changes nothing but the closed-form
++ * counters (audio output-state period counter, CIA E-clocked timer counter), and no tap, drive boundary or record append falls in them.
++ * Every limit below is derived from the engine's own early-return conditions read in am_chipset_tick's callees. */
++static uint32_t idle_min(uint32_t a, uint32_t b) { return a < b ? a : b; }
++#ifdef ISK_WHY
++unsigned long long g_isk_why[64];
++#define ISK_RET0(i) do { g_isk_why[i]++; return 0u; } while (0);
++#else
++#define ISK_RET0(i) return 0u;
++#endif
++uint32_t am_chipset_idle_horizon(const am_chipset_t *c, const struct am_timing *t, uint32_t maxk, uint64_t drive_next, uint32_t *retry)
++{
++    *retry = 1u;   /* clocks to run normally before another attempt can succeed (0 allowed by the caller's own floor); only ever a delay, never a correctness input */
++    uint32_t k = maxk; uint16_t len = 0u; uint32_t hp = t->hpos; uint64_t cck = t->cck; unsigned ch;
++    (void)am_timing_line_length(t, &len);
++    if (hp + 1u >= (uint32_t)len) { ISK_RET0(1) }
++    k = idle_min(k, (uint32_t)len - 1u - hp);              /* the line-closing clock is never skipped */
++    k = idle_min(k, 63u - (uint32_t)(cck % 64u));          /* the audio tap clock (cck % 64 == 0) is an event */
++    if (drive_next != UINT64_MAX) { if (drive_next <= cck) { ISK_RET0(2) } k = idle_min(k, (uint32_t)idle_min((uint32_t)(drive_next - cck - 1u), 0x7FFFFFFFu)); }
++    if (k == 0u) { ISK_RET0(3) }
++    if (c->blt_busy != 0u || c->ser_quiet != 0x03u || c->dsk_active != 0u || c->dsk_wser_run != 0u) { *retry = 8u; ISK_RET0(4) }
++    if ((c->cia_a.irq_line != 0u && (c->intreq & AM_CHIPSET_INT_PORTS) == 0u) || (c->cia_b.irq_line != 0u && (c->intreq & AM_CHIPSET_INT_EXTER) == 0u)) { ISK_RET0(5) }
++    /* CIA E clocks: a stepping timer allows `counter` steps; a pending pb_pulse must not meet an E clock */
++    {
++        unsigned n; const am_cia_t *ci[2]; ci[0] = &c->cia_a; ci[1] = &c->cia_b;
++        for (n = 0u; n < 2u; n++) {
++            const am_cia_t *x = ci[n];
++            int step_a = ((x->cra & AM_CIA_CR_START) != 0u) && ((x->cra & AM_CIA_CRA_INMODE) == 0u);
++            int step_b = ((x->crb & AM_CIA_CR_START) != 0u) && ((x->crb & AM_CIA_CRB_INMODE_MASK) == AM_CIA_CRB_INMODE_E);
++            uint64_t e0 = cck / 5u;
++            if (x->ta.pb_pulse != 0u || x->tb.pb_pulse != 0u) { k = idle_min(k, (uint32_t)(4u - (cck % 5u))); }   /* before the first E clock */
++            if (step_a) { k = idle_min(k, (uint32_t)(5u * (e0 + x->ta.counter) + 4u - cck)); }
++            if (step_b) { k = idle_min(k, (uint32_t)(5u * (e0 + x->tb.counter) + 4u - cck)); }
++        }
++    }
++    if (k == 0u) { ISK_RET0(6) }
++    /* audio */
++    if (c->aud_quiet != 0x0Fu) {
++        for (ch = 0u; ch < 4u; ch++) {
++            if ((c->aud_quiet & (uint8_t)(1u << ch)) != 0u) { continue; }
++            if (!(c->aud_state[ch] == (uint8_t)AM_CHIPSET_AUD_OUT_HI || c->aud_state[ch] == (uint8_t)AM_CHIPSET_AUD_OUT_LO) || c->aud_percnt[ch] <= 1u) { ISK_RET0(7) }
++            k = idle_min(k, (uint32_t)c->aud_percnt[ch] - 1u);
++        }
++        /* the slot window $0D..$13 is evaluated live */
++        if (hp + 1u >= AM_CHIPSET_AUD_SLOT0 && hp + 1u <= AM_CHIPSET_AUD_SLOT0 + 6u) { *retry = AM_CHIPSET_AUD_SLOT0 + 6u - hp; ISK_RET0(8) }
++        if (hp + 1u < AM_CHIPSET_AUD_SLOT0) { k = idle_min(k, AM_CHIPSET_AUD_SLOT0 - 1u - hp); }
++    }
++    /* bitplane fetch */
++    {
++        int hires = (c->bplcon0 & AM_CHIPSET_BPLCON0_HIRES) != 0u;
++        uint8_t bpu = (uint8_t)((c->bplcon0 >> AM_CHIPSET_BPLCON0_BPU_SHIFT) & 7u);
++        int gate_open;
++        if (bpu == 7u && !hires) { bpu = 4u; }
++        gate_open = ((c->dmacon & (AM_CHIPSET_DMACON_DMAEN | AM_CHIPSET_DMACON_BPLEN)) == (AM_CHIPSET_DMACON_DMAEN | AM_CHIPSET_DMACON_BPLEN))
++                    && bpu != 0u && bpu != 7u && bpl_vertical_open(c, t->vpos);
++        if (gate_open || c->bpl_fetched != 0u) {
++            bpl_window_t w;
++            if (c->bpl_fetched != 0u) { ISK_RET0(9) }
++            w = bpl_ddf_window(c, hires);
++            if (w.valid) {
++                if (hp + 1u >= w.start && hp + 1u < w.end) { *retry = w.end - 1u - hp; ISK_RET0(10) }
++                if (hp + 1u < w.start) { k = idle_min(k, (uint32_t)w.start - 1u - hp); }
++            }
++        }
++    }
++    /* Copper */
++    if ((c->dmacon & (AM_CHIPSET_DMACON_DMAEN | AM_CHIPSET_DMACON_COPEN)) == (AM_CHIPSET_DMACON_DMAEN | AM_CHIPSET_DMACON_COPEN)
++            && c->cop_state != (uint8_t)AM_CHIPSET_COP_HALTED) {
++        uint16_t ir1 = c->cop_ir1, ir2 = c->cop_ir2; uint32_t vv, tv, th;
++        if (c->cop_state != (uint8_t)AM_CHIPSET_COP_WAITING) { *retry = 2u; ISK_RET0(11) }
++        if ((uint16_t)(0x8000u | (ir2 & 0x7F00u) | (ir2 & 0x00FEu)) != 0xFFFEu) { ISK_RET0(12) }   /* partial masks: not in the prototype */
++        vv = t->vpos & 0xFFu; tv = (ir1 >> 8) & 0xFFu; th = ir1 & 0xFEu;
++        if (vv > tv) { ISK_RET0(13) }                                        /* the condition is already met: it wakes */
++        if (vv == tv) {
++            /* the condition is false while (hpos' & 0xFE) < th, th even: i.e. while hpos' < th */
++            if (hp + 1u >= th) { ISK_RET0(14) }
++            k = idle_min(k, th - 1u - hp);
++        }
++    }
++    /* sprites */
++    if ((c->dmacon & (AM_CHIPSET_DMACON_DMAEN | AM_CHIPSET_DMACON_SPREN)) == (AM_CHIPSET_DMACON_DMAEN | AM_CHIPSET_DMACON_SPREN)
++            && t->vpos >= ((t->standard == AM_TIMING_STANDARD_PAL) ? AM_CHIPSET_SPR_CTRL_LINE_PAL : AM_CHIPSET_SPR_CTRL_LINE_NTSC)) {
++        int all_idle = 1; unsigned n;
++        for (n = 0u; n < 8u; n++) {
++            if (c->spr_state[n] != (uint8_t)AM_CHIPSET_SPR_WAIT_VSTART || t->vpos == spr_vstart(c, n)) { all_idle = 0; }
++        }
++        if (!all_idle) {
++            if (hp + 1u >= AM_CHIPSET_SPR_SLOT_FIRST && hp + 1u <= AM_CHIPSET_SPR_SLOT_LAST) { *retry = AM_CHIPSET_SPR_SLOT_LAST - hp; ISK_RET0(15) }
++            if (hp + 1u < AM_CHIPSET_SPR_SLOT_FIRST) { k = idle_min(k, AM_CHIPSET_SPR_SLOT_FIRST - 1u - hp); }
++        }
++    }
++    return k;
++}
++
++/* the closed-form effect of k idle clocks (after am_chipset_idle_horizon returned >= k) */
++void am_chipset_idle_apply(am_chipset_t *c, struct am_timing *t, uint32_t k)
++{
++    uint64_t cck = t->cck; uint32_t ne = (uint32_t)((cck + k) / 5u - cck / 5u); unsigned ch;
++    if (ne != 0u) {
++        unsigned n; am_cia_t *ci[2]; ci[0] = &c->cia_a; ci[1] = &c->cia_b;
++        for (n = 0u; n < 2u; n++) {
++            am_cia_t *x = ci[n];
++            if ((x->cra & AM_CIA_CR_START) != 0u && (x->cra & AM_CIA_CRA_INMODE) == 0u) { x->ta.counter = (uint16_t)(x->ta.counter - ne); }
++            if ((x->crb & AM_CIA_CR_START) != 0u && (x->crb & AM_CIA_CRB_INMODE_MASK) == AM_CIA_CRB_INMODE_E) { x->tb.counter = (uint16_t)(x->tb.counter - ne); }
++        }
++    }
++    if (c->aud_quiet != 0x0Fu) {
++        for (ch = 0u; ch < 4u; ch++) { if ((c->aud_quiet & (uint8_t)(1u << ch)) == 0u) { c->aud_percnt[ch] = (uint16_t)(c->aud_percnt[ch] - k); } }
++    }
++    t->cck += k; t->hpos = (uint16_t)(t->hpos + k);
++    c->dma_slot_taken = 0u; c->bpl_claimed = 0u; c->cop_claimed = 0u;
++    c->blt_claimed = 0u; c->blt_step_kind = (uint8_t)AM_CHIPSET_BLT_STEP_NONE; c->blt_released = 0u; c->blt_cpu_denied = 0u; c->blt_deny_count = 0u;
++    c->den_hpos = (uint8_t)t->hpos; c->den_tick_phase = 0u;
++    c->irq_prev_a = c->cia_a.irq_line; c->irq_prev_b = c->cia_b.irq_line;
++}
+--- a/src/machine/am_machine.c	2026-11-15 08:54:21.046952971 +0100
++++ b/src/machine/am_machine.c	2026-11-15 09:28:44.010918582 +0100
+@@ -580,7 +580,7 @@
+          *     worst kind of fidelity hole there is. The machine is not
+          *     stopped, only the CPU is.
+          */
+-        return am_bus_elapse(&machine->bus, 1u, &machine->memory);
++        return am_bus_elapse_stopped(&machine->bus, &machine->memory);
+     }
+ 
+     /* (5) CLAUSE (iii), exactly as R0352 built it, with R0406's
+--- a/include/aminds/am_bus.h	2026-11-15 08:54:20.354954255 +0100
++++ b/include/aminds/am_bus.h	2026-11-15 09:28:44.010918582 +0100
+@@ -1165,4 +1165,8 @@
+  */
+ am_status_t am_bus_drive_pins_event(am_bus_t *bus);
+ 
++
++/* RESEARCH PROTOTYPE (scratch) */
++am_status_t am_bus_elapse_stopped(am_bus_t *bus, struct am_memory *storage);
++
+ #endif /* AMINDS_AM_BUS_H */
+--- a/include/aminds/am_chipset.h	2026-11-15 08:54:20.354954255 +0100
++++ b/include/aminds/am_chipset.h	2026-11-15 09:53:30.434380629 +0100
+@@ -4267,4 +4267,10 @@
+ am_status_t am_chipset_tick(am_chipset_t *chipset, const struct am_timing *timing,
+                             struct am_memory *storage);
+ 
++
++/* RESEARCH PROTOTYPE (scratch): see am_chipset.c */
++struct am_timing;
++uint32_t am_chipset_idle_horizon(const am_chipset_t *c, const struct am_timing *t, uint32_t maxk, uint64_t drive_next, uint32_t *retry);
++void am_chipset_idle_apply(am_chipset_t *c, struct am_timing *t, uint32_t k);
++
+ #endif /* AMINDS_AM_CHIPSET_H */

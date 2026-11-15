@@ -1,0 +1,107 @@
+--- /home/francesco/aminds-build/research-idle-wt/src/machine/am_bus.c	2026-11-15 08:54:21.038952985 +0100
++++ /home/francesco/aminds-build/idle-src/src/machine/am_bus.c	2026-11-15 09:03:58.634938731 +0100
+@@ -93,7 +93,7 @@
+  * am_timing_tick's identical unreachable failure, and one function with
+  * two treatments of the same unreachable failure is a reader's puzzle.
+  */
+-static am_status_t enter_one_cck(am_bus_t *bus, struct am_memory *storage)
++static am_status_t enter_one_cck_real(am_bus_t *bus, struct am_memory *storage)
+ {
+     am_status_t status;
+ 
+@@ -310,6 +310,55 @@
+     return AM_OK;
+ }
+ 
++
++#ifdef IDLE_INSTR
++#include "idle_instr.h"
++unsigned long long g_seg_id, g_reg_id; int g_origin; int idle_active;
++static am_status_t enter_one_cck(am_bus_t *bus, struct am_memory *storage)
++{
++    am_chipset_t pre, a, b; am_status_t st; uint16_t pre_n; uint64_t pre_b; uint64_t pre_cck;
++    unsigned grp; int ev[4], evdrv, evrec, lend, tap; unsigned ch; unsigned hp;
++    if (!idle_active) { return enter_one_cck_real(bus, storage); }
++    pre = *bus->chipset; pre_n = bus->den_recs[bus->den_open].n; pre_b = am_drive_next_boundary_cck(bus->drive); (void)pre_cck;
++    st = enter_one_cck_real(bus, storage);
++    if (st != AM_OK) { return st; }
++    b = *bus->chipset; a = pre;
++    a.den_hpos = b.den_hpos; a.den_tick_phase = b.den_tick_phase; a.irq_prev_a = b.irq_prev_a; a.irq_prev_b = b.irq_prev_b; a.den_rec = b.den_rec;
++    ev[0] = memcmp(&a, &b, sizeof a) != 0;
++    for (ch = 0; ch < 4; ch++) {
++        if (a.aud_percnt[ch] == (uint16_t)(b.aud_percnt[ch] + 1u) && a.aud_state[ch] == b.aud_state[ch]
++            && (b.aud_state[ch] == (uint8_t)AM_CHIPSET_AUD_OUT_HI || b.aud_state[ch] == (uint8_t)AM_CHIPSET_AUD_OUT_LO)) { a.aud_percnt[ch] = b.aud_percnt[ch]; }
++    }
++    ev[1] = memcmp(&a, &b, sizeof a) != 0;
++    if (a.cia_a.ta.counter == (uint16_t)(b.cia_a.ta.counter + 1u)) a.cia_a.ta.counter = b.cia_a.ta.counter;
++    if (a.cia_a.tb.counter == (uint16_t)(b.cia_a.tb.counter + 1u)) a.cia_a.tb.counter = b.cia_a.tb.counter;
++    if (a.cia_b.ta.counter == (uint16_t)(b.cia_b.ta.counter + 1u)) a.cia_b.ta.counter = b.cia_b.ta.counter;
++    if (a.cia_b.tb.counter == (uint16_t)(b.cia_b.tb.counter + 1u)) a.cia_b.tb.counter = b.cia_b.tb.counter;
++    ev[2] = memcmp(&a, &b, sizeof a) != 0;
++    if (a.ser_tx_cnt == (uint16_t)(b.ser_tx_cnt + 1u)) a.ser_tx_cnt = b.ser_tx_cnt;
++    if (a.ser_rx_cnt == (uint16_t)(b.ser_rx_cnt + 1u)) a.ser_rx_cnt = b.ser_rx_cnt;
++    ev[3] = memcmp(&a, &b, sizeof a) != 0;
++    {   /* attribution of the remaining difference (variant 3's) to field groups, by offset in am_chipset_t */
++        static const unsigned lo[] = { 16, 68, 88, 160, 276, 314, 332, 352, 458, 538, 0 };   /* bpl cop spr aud dsk ser pot cia blt clx ; 'regs' = the rest */
++        static const unsigned hi[] = { 68, 88, 160, 274, 314, 332, 352, 456, 538, 540, 0 };
++        const unsigned char *pa = (const unsigned char *)&a, *pb = (const unsigned char *)&b; unsigned g, k, m = 0; int any = 0;
++        for (g = 0; g < 10; g++) { for (k = lo[g]; k < hi[g]; k++) { if (pa[k] != pb[k]) { m |= 1u << g; break; } } }
++        for (k = 0; k < sizeof a; k++) { int in = 0; for (g = 0; g < 10; g++) { if (k >= lo[g] && k < hi[g]) { in = 1; } } if (!in && k != 552 && k != 553 && k != 544 && k != 545 && k < 548 && pa[k] != pb[k]) { any = 1; break; } }
++        if (any) m |= 1u << 10;
++        grp = m;
++    }
++    hp = bus->timing->hpos;
++    lend = (hp == 0u);
++    evdrv = (bus->timing->cck == pre_b);
++    evrec = !lend && (bus->den_recs[bus->den_open].n != pre_n);
++    tap = ((bus->timing->cck % 64u) == 0u);
++    idle_note(g_origin, hp, ev, evdrv | evrec | (grp << 8), lend, tap, g_seg_id, g_reg_id, bus->timing->vpos);
++    return AM_OK;
++}
++#else
++static am_status_t enter_one_cck(am_bus_t *bus, struct am_memory *storage) { return enter_one_cck_real(bus, storage); }
++#endif
++
+ /*
+  * Pays the outstanding cycle debt one colour clock at a time,
+  * decrementing only after a clock has actually been consumed - so a
+@@ -320,6 +369,9 @@
+ {
+     am_status_t status;
+ 
++#ifdef IDLE_INSTR
++    if (bus->cycle_cck_debt > 0u) { g_seg_id++; g_origin = 2; }
++#endif
+     while (bus->cycle_cck_debt > 0u) {
+         AM_ENGINE_PROF_BEGIN(CCK, 2u)     /* class 2: settle_debt, the boundary catch-up */
+         status = enter_one_cck(bus, storage);
+@@ -607,6 +659,9 @@
+      * full before the transfer - the branch below.
+      */
+     if (cls == AM_BUS_ACCESS_ARBITRATED) {
++#ifdef IDLE_INSTR
++        g_seg_id++; g_origin = 1;
++#endif
+         while (!cpu_slot_is_eligible(bus)) {
+             /*
+              * R0410 (ADR-0026 Decision 3) - WHY THIS COLOUR CLOCK WAS
+@@ -724,6 +779,9 @@
+      * the failure path defined rather than accidental.
+      */
+     bus->cpu_word_cycles++;
++#ifdef IDLE_INSTR
++    { uint32_t a24 = address & 0xFFFFFFu; if (a24 >= 0xBF0000u && a24 < 0xE00000u) g_reg_id++; g_seg_id++; }
++#endif
+ 
+     if (cls == AM_BUS_ACCESS_ESYNC) {
+         /*
+@@ -823,6 +881,9 @@
+         return AM_ERROR_NOT_INITIALIZED;
+     }
+ 
++#ifdef IDLE_INSTR
++    g_seg_id++; g_origin = 0;
++#endif
+     for (i = 0u; i < cck; i++) {
+         AM_ENGINE_PROF_BEGIN(CCK, 0u)     /* class 0: am_bus_elapse (stopped CPU, explicit elapse) */
+         status = enter_one_cck(bus, storage);

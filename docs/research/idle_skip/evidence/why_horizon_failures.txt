@@ -1,0 +1,19 @@
+Why the prototype's horizon was 0 (attempts at every clock, mode 3 = attempt and discard, Lmin 2, so each line is the full attempt population of the run). Host harness, prototype compiled with -DISK_WHY.
+Return sites of am_chipset_idle_horizon (patch in evidence/): 1 line-closing clock next; 2 drive boundary due; 3 k=0 after the line/tap/drive limits; 4 Blitter busy or UART busy or disk DMA active; 5 a CIA /IRQ line about to copy into INTREQ;
+6 k=0 after the CIA counter limits; 7 an audio channel not in an output state or its counter <= 1; 8 audio slot window $0D-$13; 9 bpl_fetched set (inside a fetch window, or the clock after its last fetch); 10 inside the DDF window;
+11 Copper not WAITING (fetching, executing, waking); 12 Copper WAIT with a partial mask; 13 Copper WAIT condition already met; 14 Copper WAIT target on this line within one clock; 15 sprite slot window with an active channel.
+== spooky, first 2300 fields
+SKIP tries 218244636 hits 21526871 clocks_skipped 135569815 verify_fail 0
+WHY 1=976053 2=0 3=5206342 4=120135356 5=3 6=2579 7=3678827 8=2085320 9=38074979 10=974764 11=762670 12=0 13=0 14=39143 15=1165261
+== spooky_t310, first 15500 fields
+SKIP tries 1392041442 hits 149818699 clocks_skipped 1136087609 verify_fail 0
+WHY 1=6337441 2=0 3=33892746 4=308321047 5=3 6=29421 7=22887855 8=29561389 9=558851863 10=9637301 11=66515531 12=10642657 13=0 14=1439126 15=23666048
+== sota, first 3000 fields
+SKIP tries 165265055 hits 21569012 clocks_skipped 96704810 verify_fail 0
+WHY 1=873622 2=0 3=3910136 4=70474243 5=3 6=1236 7=706907 8=1235510 9=42305924 10=1349231 11=225394 12=0 13=1 14=3644 15=42875
+== capri, first 3000 fields
+SKIP tries 189331864 hits 51115078 clocks_skipped 167338312 verify_fail 0
+WHY 1=951498 2=0 3=3373195 4=36957311 5=3 6=2225 7=1249034 8=4119140 9=42765163 10=828570 11=46173 12=0 13=0 14=0 15=933
+== wb, first 2000 fields
+SKIP tries 239600461 hits 29186270 clocks_skipped 457265243 verify_fail 0
+WHY 1=1058161 2=0 3=5652122 4=127867306 5=3 6=3792 7=31 8=0 9=42500534 10=617601 11=223178 12=0 13=0 14=998 15=561368

@@ -1,0 +1,13 @@
+final prototype (v2: with retry), per-cycle bus trace digest (-t) and state digest, host harness, modes 0 (unchanged), 1 (skip), 2 (verify: run the clocks, compare with the predicted state)
+capri fields 2500 mode 0: TOTAL fields 2500 steps 26188553 samples 2767215 state b5590d65658473c0 stream 14650fb0739d0383 trace fe0986615f6a7055 records 83984316 dropped 0
+capri fields 2500 mode 1: TOTAL fields 2500 steps 24491790 samples 2767215 state b5590d65658473c0 stream 14650fb0739d0383 trace fe0986615f6a7055 records 83984316 dropped 0
+capri fields 2500 mode 2: TOTAL fields 2500 steps 24491790 samples 2767215 state b5590d65658473c0 stream 14650fb0739d0383 trace fe0986615f6a7055 records 83984316 dropped 0
+sota fields 2500 mode 0: TOTAL fields 2500 steps 23986218 samples 2766653 state 701911bf9405b392 stream 14650fb0739d0383 trace 5943f7bfeb7e4e4a records 68179228 dropped 0
+sota fields 2500 mode 1: TOTAL fields 2500 steps 22292288 samples 2766653 state 701911bf9405b392 stream 14650fb0739d0383 trace 5943f7bfeb7e4e4a records 68179228 dropped 0
+sota fields 2500 mode 2: TOTAL fields 2500 steps 22292288 samples 2766653 state 701911bf9405b392 stream 14650fb0739d0383 trace 5943f7bfeb7e4e4a records 68179228 dropped 0
+wb fields 1500 mode 0: TOTAL fields 1500 steps 77870077 samples 1659937 state 2a10ebac3384cb27 stream 14650fb0739d0383 trace fad911cf859186ce records 19738998 dropped 0
+wb fields 1500 mode 1: TOTAL fields 1500 steps 60769979 samples 1659937 state 2a10ebac3384cb27 stream 14650fb0739d0383 trace fad911cf859186ce records 19738998 dropped 0
+wb fields 1500 mode 2: TOTAL fields 1500 steps 60769979 samples 1659937 state 2a10ebac3384cb27 stream 14650fb0739d0383 trace fad911cf859186ce records 19738998 dropped 0
+spooky fields 2300 mode 0: TOTAL fields 2300 steps 83729550 samples 2545237 state 3198c86c5fbb437c stream 14650fb0739d0383 trace 1fd461cdc1e77fdd records 54656094 dropped 0
+spooky fields 2300 mode 1: TOTAL fields 2300 steps 78758660 samples 2545237 state 3198c86c5fbb437c stream 14650fb0739d0383 trace 1fd461cdc1e77fdd records 54656094 dropped 0
+spooky fields 2300 mode 2: TOTAL fields 2300 steps 78758660 samples 2545237 state 3198c86c5fbb437c stream 14650fb0739d0383 trace 1fd461cdc1e77fdd records 54656094 dropped 0
