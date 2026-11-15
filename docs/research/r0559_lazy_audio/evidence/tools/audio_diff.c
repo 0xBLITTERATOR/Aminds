@@ -21,7 +21,41 @@ static uint64_t cov_out, cov_dma, cov_ir, cov_slot, cov_ticks, cov_nq;
 static uint32_t rnd(void) { rng = rng * 6364136223846793005ULL + 1442695040888963407ULL; return (uint32_t)(rng >> 33); }
 static uint64_t fnv(uint64_t h, const void *p, size_t n) { const unsigned char *b = p; while (n--) h = (h ^ *b++) * 1099511628211ULL; return h; }
 
-static void wr(uint8_t reg, uint16_t v) { (void)am_chipset_custom_write(&m.chipset, reg, v); }
+#ifdef R0559_LAZY
+#define EXACT(c) am_chipset_aud_percnt(&m.chipset, (c))
+#else
+#define EXACT(c) (m.chipset.aud_percnt[(c)])
+#endif
+static uint64_t H;           /* the running trace hash of the current seed */
+static uint64_t viol, vi[6];        /* invariant violations (lazy build only) */
+static uint64_t prev_sum, prev_debt; static int have_prev;
+/* the exact audio state an observer could read at this instant: every deferred counter through the accessor, plus every non-deferred field */
+static void observe(void)
+{
+    const am_chipset_t *c = &m.chipset; unsigned q;
+    for (q = 0; q < 4; q++) { uint16_t e = EXACT(q); H = fnv(H, &e, sizeof e); }
+    H = fnv(H, c->aud_state, sizeof c->aud_state); H = fnv(H, c->aud_dr, sizeof c->aud_dr); H = fnv(H, &c->intreq, sizeof c->intreq);
+#ifdef R0559_LAZY
+    /* invariants of the draft (revision 2): (1) debt + left is constant across skipped clocks, and 0 after a write; (2) while debt or left is non-zero every
+     * non-quiet channel is in 010/011 and its exact counter is at least left + 1; (3) a quiet channel's stored counter equals its period. */
+    if (c->aud_lazy_debt != 0u || c->aud_lazy_left != 0u) {
+        for (q = 0; q < 4; q++) { if (!(c->aud_quiet & (1u << q))) {
+            if (!(c->aud_state[q] == 2 || c->aud_state[q] == 3) || (uint32_t)EXACT(q) < c->aud_lazy_left + 1u) { viol++; vi[0]++; } } }
+    }
+    for (q = 0; q < 4; q++) { if ((c->aud_quiet & (1u << q)) && c->aud_percnt[q] != c->aud_per[q]) { viol++; vi[1]++; } }
+#endif
+}
+static void wr(uint8_t reg, uint16_t v)
+{
+    (void)am_chipset_custom_write(&m.chipset, reg, v);
+    observe();   /* an observer between the write and the next tick: the window the draft's first revision missed */
+#ifdef R0559_LAZY
+    if (reg == AM_CHIPSET_CUSTOM_DMACON || (reg >= AM_CHIPSET_CUSTOM_AUD0LCH && reg < AM_CHIPSET_CUSTOM_AUD0LCH + 24)) {
+        if (m.chipset.aud_lazy_debt != 0u || m.chipset.aud_lazy_left != 0u) { viol++; vi[2]++; }   /* an AUDx or DMACON write pays and clears the horizon */
+        have_prev = 0;
+    }
+#endif
+}
 
 int main(int argc, char **argv)
 {
@@ -30,7 +64,7 @@ int main(int argc, char **argv)
     seed0 = (uint32_t)atol(argv[1]); nseeds = (uint32_t)atol(argv[2]); ncck = (uint32_t)atol(argv[3]); out = fopen(argv[4], "w");
     if (out == NULL) { return 2; }
     for (s = 0; s < nseeds; s++) {
-        uint32_t k, density, perset, i, mode; uint64_t h = 1469598103934665603ULL;
+        uint32_t k, density, perset, i, mode; H = 1469598103934665603ULL; have_prev = 0;
         rng = 0x9E3779B97F4A7C15ULL ^ (uint64_t)(seed0 + s) * 0xD1B54A32D192ED03ULL; (void)rnd(); (void)rnd();
         memset(&m, 0, sizeof m);
         if (am_machine_init(&m) != AM_OK) { return 3; }
@@ -78,6 +112,12 @@ int main(int argc, char **argv)
             if (rnd() % 40000u == 0u) { (void)am_chipset_reset(&m.chipset); }   /* the RESET instruction's chipset reset, mid-run */
             (void)am_timing_tick(&clk);
             (void)am_chipset_tick(&m.chipset, &clk, rnd() % 4000u == 0u ? NULL : &m.memory);
+            observe();
+#ifdef R0559_LAZY
+            { uint64_t sum = (uint64_t)m.chipset.aud_lazy_debt + m.chipset.aud_lazy_left;
+              if (have_prev && m.chipset.aud_lazy_debt == prev_debt + 1u && sum != prev_sum) { viol++; vi[3]++; }
+              prev_sum = sum; prev_debt = m.chipset.aud_lazy_debt; have_prev = 1; }
+#endif
             /* every colour clock: every NON-deferred audio field, the slot claim, the interrupt state */
             {
                 const am_chipset_t *c = &m.chipset; uint64_t g = 1469598103934665603ULL;
@@ -87,30 +127,25 @@ int main(int argc, char **argv)
                 g = fnv(g, c->aud_per, sizeof c->aud_per); g = fnv(g, c->aud_vol, sizeof c->aud_vol); g = fnv(g, c->aud_dat, sizeof c->aud_dat); g = fnv(g, c->aud_lc, sizeof c->aud_lc);
                 g = fnv(g, &c->intreq, sizeof c->intreq); g = fnv(g, &c->intena, sizeof c->intena); g = fnv(g, &c->dmacon, sizeof c->dmacon); g = fnv(g, &c->adkcon, sizeof c->adkcon);
                 g = fnv(g, &c->dma_slot_taken, sizeof c->dma_slot_taken);
-                h = fnv(h, &g, sizeof g);
+                H = fnv(H, &g, sizeof g);
                 cov_ticks++; { unsigned q; int o = 0, d = 0; for (q = 0; q < 4; q++) { if (c->aud_state[q] == 2 || c->aud_state[q] == 3) o++; if (c->aud_state[q] == 1 || c->aud_state[q] == 5) d++; } if (o) cov_out++; if (d) cov_dma++; } if (c->intreq & 0x0780u) cov_ir++; if (c->dma_slot_taken) cov_slot++; if (c->aud_quiet != 0x0Fu) cov_nq++;
                 /* an observer reads the counter at random colour clocks (in the candidate: after the payment) */
                 if (rnd() % 61u == 0u) {
-#ifdef R0559_LAZY
-                    am_chipset_aud_flush(&m.chipset);
-#endif
-                    h = fnv(h, c->aud_percnt, sizeof c->aud_percnt);
-                    fprintf(out, "%u %u %016llx P %u %u %u %u\n", s, k, (unsigned long long)h, c->aud_percnt[0], c->aud_percnt[1], c->aud_percnt[2], c->aud_percnt[3]);
+                    { uint16_t e4[4]; unsigned q4; for (q4 = 0; q4 < 4; q4++) { e4[q4] = EXACT(q4); } H = fnv(H, e4, sizeof e4); }
+                    fprintf(out, "%u %u %016llx P %u %u %u %u\n", s, k, (unsigned long long)H, (unsigned)EXACT(0), (unsigned)EXACT(1), (unsigned)EXACT(2), (unsigned)EXACT(3));
                 } else if ((k & 0x3FFu) == 0u) {
-                    fprintf(out, "%u %u %016llx\n", s, k, (unsigned long long)h);
+                    fprintf(out, "%u %u %016llx\n", s, k, (unsigned long long)H);
                 }
             }
         }
-#ifdef R0559_LAZY
-        am_chipset_aud_flush(&m.chipset);
-#endif
-        h = fnv(h, m.chipset.aud_percnt, sizeof m.chipset.aud_percnt);
-        fprintf(out, "SEED %u END %016llx\n", s, (unsigned long long)h);
-        grand = fnv(grand, &h, sizeof h);
+        { uint16_t e4[4]; unsigned q4; for (q4 = 0; q4 < 4; q4++) { e4[q4] = EXACT(q4); } H = fnv(H, e4, sizeof e4); }
+        fprintf(out, "SEED %u END %016llx\n", s, (unsigned long long)H);
+        grand = fnv(grand, &H, sizeof H);
     }
     fprintf(out, "GRAND %016llx\n", (unsigned long long)grand);
     fclose(out);
     printf("grand %016llx\n", (unsigned long long)grand);
+    printf("invariant violations (lazy build only): %llu (inv2 %llu, inv3 %llu, write %llu, inv1 %llu)\n", (unsigned long long)viol,(unsigned long long)vi[0],(unsigned long long)vi[1],(unsigned long long)vi[2],(unsigned long long)vi[3]);
     printf("coverage: ticks %llu non-quiet %llu with a channel in 010/011 %llu with a channel in 001/101 %llu audio INTREQ bit set %llu audio slot claimed %llu\n", (unsigned long long)cov_ticks, (unsigned long long)cov_nq, (unsigned long long)cov_out, (unsigned long long)cov_dma, (unsigned long long)cov_ir, (unsigned long long)cov_slot);
     return 0;
 }

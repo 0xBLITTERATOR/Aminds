@@ -1,0 +1,47 @@
+# R0559 Gate 0 revision 2: prototype E2 (scratch, NOT for src/) = prototype E plus the non-mutating barrier: the accessor am_chipset_aud_percnt (stored minus debt for a non-quiet channel) and line_barrier hashing four accessor calls in the stored array's place (same 8 bytes). Diff against prototype E, three files.
+--- a/include/aminds/am_chipset.h	2026-11-15 02:01:07.850854221 +0100
++++ b/include/aminds/am_chipset.h	2026-11-15 02:01:08.358856418 +0100
+@@ -3170,6 +3170,7 @@
+ 
+ am_status_t am_chipset_init(am_chipset_t *chipset);
+ void am_chipset_aud_flush(am_chipset_t *chipset);
++uint16_t am_chipset_aud_percnt(const am_chipset_t *chipset, unsigned channel);
+ am_status_t am_chipset_reset(am_chipset_t *chipset);
+ 
+ /*
+--- a/src/machine/am_chipset.c	2026-11-15 02:01:07.850854221 +0100
++++ b/src/machine/am_chipset.c	2026-11-15 02:01:08.358856418 +0100
+@@ -5776,6 +5776,12 @@
+         chipset->aud_lazy_debt = 0u;
+     }
+ }
++uint16_t am_chipset_aud_percnt(const am_chipset_t *chipset, unsigned channel)
++{
++    uint16_t v = chipset->aud_percnt[channel];
++    if ((chipset->aud_quiet & (uint8_t)(1u << channel)) == 0u) { v = (uint16_t)(v - chipset->aud_lazy_debt); }
++    return v;
++}
+ static void aud_tick_slow(am_chipset_t *chipset, const struct am_timing *timing,
+                      const struct am_memory *storage, int *changed);
+ static void aud_tick(am_chipset_t *chipset, const struct am_timing *timing,
+--- a/src/machine/am_machine.c	2026-11-15 02:01:07.850854221 +0100
++++ b/src/machine/am_machine.c	2026-11-15 02:01:08.358856418 +0100
+@@ -1238,7 +1238,8 @@
+     const am_bus_t *b = &m->bus;
+     unsigned i;
+ 
+-    am_chipset_aud_flush((am_chipset_t *)cs);   /* r0559 prototype E */
++    uint16_t r0559_pc[4];   /* r0559 E2: the exact counters, read without paying */
++    for (i = 0u; i < 4u; i++) { r0559_pc[i] = am_chipset_aud_percnt(cs, i); }
+ #define LH(x)  h = am_line_fnv1a64(h, &(x), sizeof (x))
+ #define LHW(x) do { uint32_t w_ = (uint32_t)(x); h = am_line_fnv1a64(h, &w_, sizeof w_); } while (0)
+     /* group 0 - R0520's sequence, byte for byte */
+@@ -1274,7 +1275,7 @@
+     LH(cs->cop1lc); LH(cs->cop2lc); LH(cs->copcon); LH(cs->cop_ir1); LH(cs->cop_ir2); LH(cs->cop_state); LH(cs->cop_claimed);
+     LH(cs->spr_pt); LH(cs->spr_pos); LH(cs->spr_ctl); LH(cs->spr_state);
+     LH(cs->aud_lc); LH(cs->aud_len); LH(cs->aud_per); LH(cs->aud_vol); LH(cs->aud_dat); LH(cs->aud_ptr);
+-    LH(cs->aud_lencnt); LH(cs->aud_percnt); LH(cs->aud_outbuf); LH(cs->aud_state); LH(cs->aud_dr);
++    LH(cs->aud_lencnt); LH(r0559_pc); LH(cs->aud_outbuf); LH(cs->aud_state); LH(cs->aud_dr);
+     LH(cs->aud_dmasen); LH(cs->aud_intreq2); LH(cs->aud_datpend); LH(cs->aud_outsample); LH(cs->aud_quiet);
+     LH(cs->adkcon);
+     LH(cs->dsk_pt); LH(cs->dsk_len); LH(cs->dsk_sync); LH(cs->dsk_dat); LH(cs->dsk_lencnt);

@@ -1,0 +1,40 @@
+# R0559 - response to the blind Gate 2, attempt 1 (`gate2_review_1.md`)
+
+2026-11-16, Sonnet 5.5. The review BLOCKED revision 1 on B1-B3. Revision 2 of the draft (`adr_0041_a1_draft.md`), of the findings (`docs/research/r0559_lazy_audio/gate0_findings.md`), of the Release Document and of the questions answers every item. Nothing under `src/`, `reference/` or `tests/` changed. The prototype work was done on throwaway trees under `/home/francesco/aminds-build/r0559b/` (deleted at the end); the new prototype is **E2** (`docs/research/r0559_lazy_audio/evidence/prototype_E2.diff`: E plus the non-mutating barrier and the accessor), and the new evidence files are `mutants_e2.txt`, `audio_diff_result.txt` (rewritten), `ab_lto.txt`, `cia_remeasure.txt`, `oracle_E2.txt`.
+
+## Blocking findings
+
+| item | what I changed |
+|---|---|
+| **B1** M3 is not equivalent | **Withdrawn everywhere it appeared**: draft D8 T3 (the old line 120; now the T3 block with the new measured table), findings section 0 item 5 and section 7 (rewritten), the Release Document's one-paragraph finding, the questions' Q1. **Reproduced on prototype E2** (a scratch rebuild, not the reviewer's code): M3 and the new M13 (the AUDx payment after the quiet-bit clear) are caught by the harness observing after writes, and by the per-line hash. **The harness (`audio_diff.c`) now observes the exact state after every register write as well as after every tick** and asserts the invariants; **M13 added** (and M14, M16, M17, below); **the engine-order coupling is named** in a new D7.5 (`aud_tick` before `cop_tick`; the barrier following with no tick between; the accessor charging the debt to the current non-quiet set; hence pay before changing the set); D4 states the rule; D6 clause (b)2 pins it structurally. **The mutants were re-run on E2**; the results are in findings section 7 and `evidence/mutants_e2.txt`. **M9 stays equivalent** with the reviewer's reason (after a reset every channel is quiet; the only un-quieting events pay to nobody and clear `left`), which D5 O6 now states. The deterministic machine-level case (a Copper MOVE on the last colour clock of a line-closing step) is added to T2 as "if Gate 3 can build it". |
+| **B2** false invariants | D2 restated: (1) payments happen only at O1, O2, O3 and `debt + left` is constant between payments (with the barrier non-mutating, C1, the original sum is in fact true; a write pays and sets `left = 0`); (2') while `debt != 0` or `left != 0`, every non-quiet channel is in 010/011 and its exact counter is **at least `left + 1`**; (3) as before. **Checked on the prototype**: the harness asserts all three after every tick and every write over 400 seeds x 200,000 colour clocks: **0 violations** (and the same harness reports 2.6 million violations of my first, wrong formulation of the write rule, which I fixed to cover AUDx and DMACON writes only). |
+| **B3** D6 cannot hold the set closed | D6 rewritten at four levels: (a) who may name `aud_percnt_stored`, by function; (b) who may call the readers: `aud_arc(` once from `aud_tick`, `aud_requiet(` once, `aud_dat_write_event(` once, `aud_tick(` once, `am_chipset_tick(` once, `aud_lazy_pay(` exactly three times with the ordering clause; (c) who may write the horizon's premises: `aud_quiet` (six assignments in five functions), `aud_state`, the stored counter, the two fields, `dmacon`; (d) every whole-representation operation (`memcmp`, `memcpy`, `fwrite`, `memset`, `sizeof` of a chipset or machine) in `src/`, `src/hal`, `tools/` and `tests/` listed with a disposition. **What it cannot see is named** (aliasing through a pointer, hidden calls, `void *` spellings, non-C writers). **T4's mutants** (a)-(k) designed for each clause. |
+
+## Non-blocking changes
+
+| item | what I changed |
+|---|---|
+| **C1** non-mutating barrier | Adopted. D4: the barrier hashes four `am_chipset_aud_percnt` calls (stored minus debt for a non-quiet channel) in the stored array's place, the same 8 bytes; `aud_lazy_pay` is `static` and called three times, all in `am_chipset.c`; no payment from `am_machine.c`. **Built and measured as E2**: the per-line barrier stream with groups equals the unchanged machine's on the three titles (the control mutant M0 and the full-length runs, section 6); the H/W board images now run the F image's representation (D9). M8 becomes "the barrier hashes the stored field". |
+| **C2** hash classification | D6 clause (d)6: `aud_lazy_debt` and `aud_lazy_left` excluded by name with a reason; `aud_percnt_stored` excluded by name with the reason *hashed through the accessor, the same 8 bytes*; a new clause that `line_barrier` calls the accessor four times and names no `->aud_percnt_stored`. "Never both" holds. |
+| **C3** field placement | D2: at the end of the struct, after the last member, documented beside the audio engine's declarations (`am_chipset.h:2190-2197`); the prefix up to `offsetof(am_chipset_t, clxdat)` is untouched. |
+| **C4** consequences named | The Amends bullet now names ADR-0041 D4's sentence (identical state becomes identical *exact* state), annotates ADR-0029 D1 (the field's rename and new meaning), and R0481's sentence; A1.4 repeats it. |
+| **C5** no open options | D3: the window is fixed; narrowing it is a later amendment, not a Gate 3 option. |
+| **C6** two gaps | D3's tick: `left = 0` when no non-quiet channel remains; the window bound spelled `AM_CHIPSET_AUD_SLOT0 + 2 x (4 - 1)`, not a bare 6. |
+| **C7** "at least 124" | A1.1 and the findings: 124 is node0016's advice; the model stores any period raw (ADR-0029, F-17) and the design is correct for every value, 0 and 1 included. |
+| **C8** mutants to add | M13 (the AUDx order), M14 (the accessor ignores the debt), M16 (the window narrowed by one at `$13`), M17 (the accessor charges quiet channels) **run on E2**; M15 (O5 drops the counter comparison, with a positive and a negative case) is specified in T3 but **not run**: the prototype did not change `am_chipset_state_equal` (findings section 11). The titles' mutant runs now include *Spooky Town*. T2's DMA coverage requirement is stated (sustained four-channel play in every seed). |
+| **C9** O5 untested | Findings section 11 says so; T3's M15 is the release's test for it. |
+| **C10** seven size pins | D8 T6 lists all seven files and the MMU headroom check. |
+| **C11** Q2/Q3 | D10 now says domande Q2. |
+| **C12** "floor" | Withdrawn: draft D10, findings sections 0 and 8, the questions. 6.5 k is "at IPC 3", an issue-time figure, not a bound on the saving; R0460's 6.9 % layout effect and the `-flto` build are named; the A72 width is cited to the TRM extract. **`-flto` measured on the host prototype** (E against the unchanged machine, both built with `-flto`): findings section 5.3. |
+| **C13** the questions | Q1 rewritten: option (b) states its cost, option (c) dropped; Q3's neighbour paragraph adds the honest line on the narrowed margin (audio -8.8 % on this `main` against R0558's -11.2 %); **the CIA prototype was re-measured on this `main`** on *Spooky Town* (host, throwaway tree): the number is in the questions and in `evidence/cia_remeasure.txt`. |
+| **C14** clause 7 scope | D6 (b): counts are over `src/`, not `tests/`. |
+| **C15** generic discipline | New section A1.5, which the CIA amendment can cite; D5-D8 are written in that order. |
+| **C16** 23 files | D5 O5 and findings section 10 say 23 (22 under `tests/machine` plus R0530's header). |
+| **C17** sitting sheet | D10: Gate 4's sheet leads with the table kernel / log name / outcome to verify. |
+
+## Not fixed, or only partly
+
+- **The structural check is a design in the draft, not a script**: `tests/check_audio_lazy_structure.sh` does not exist and I did not run its greps (no test change on this branch). Gate 3 writes it with the mutants of T4.
+- **M15 and O5**: not prototyped (above).
+- **The cores schedule and the full Oracle** were run on E (revision 1), not E2; E2's barrier stream was checked full length against the unchanged machine (section 6) but the cores schedule on E2 was not re-run.
+- **The machine-level Copper case** (T2) is not built: it needs Gate 3's harness.

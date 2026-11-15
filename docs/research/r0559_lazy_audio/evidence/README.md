@@ -15,8 +15,13 @@ All of it is a record of the method and the numbers; **nothing here is repositor
 | `oracle_E.txt` | the Oracle at epsilon = 0 and the per-line barrier stream, E against the unchanged machine and the Reference |
 | `cores_E.txt` | the cores schedule with prototype E |
 | `mutants_titles.txt`, `mutants_harness.txt` | the mutants of E read by the titles' digests and per-line hash, and by the audio differential harness |
-| `audio_diff_result.txt` | the audio differential harness, E against the Reference's trace |
+| `audio_diff_result.txt` | the audio differential harness (revision 2: E2, observing after every write), against the Reference's trace |
 | `alignment_ab.txt` | the A/B repeated at two more function alignments |
-| `tools/` | `ab.sh`, `summ.py` (A/B), `bench_bus.c` (the lean harness: R0545's, one line changed), `build_variants.sh`, `build_align.sh`, `lp_run.sh`, `lp_summ.py`, `digests.sh`, `oracle_run.sh`, `cores_check.sh`, `mutants.sh`, `mutants_ad.sh`, `audio_diff.c` (the harness). They name scratch paths: they are a record of the method. |
+| `prototype_E2.diff` | revision 2: E with the non-mutating barrier and the accessor (diff against E) |
+| `mutants_e2.txt` | revision 2: the fifteen mutants of E2, read by the harness (observing after every write) and by three titles |
+| `oracle_E2.txt` | revision 2: the Oracle, the per-line barrier stream and the Reference comparison on E2, four titles |
+| `ab_lto.txt`, `ab_lto_runs.txt` | revision 2: the A/B under `-flto` on the host |
+| `cia_remeasure.txt` | revision 2: R0545's lazy-CIA prototype re-measured on this `main` |
+| `tools/` | `ab.sh`, `summ.py` (A/B), `bench_bus.c` (the lean harness: R0545's, one line changed), `build_variants.sh`, `build_align.sh`, `lp_run.sh`, `lp_summ.py`, `digests.sh`, `oracle_run.sh`, `cores_check.sh`, `mutants.sh`, `mutants_ad.sh` (revision 1), `mutants2.py`, `ab2.sh`, `lp_run2.sh`, `oracle_run2.sh`, `bv.sh`, `after_mut.sh`, `after2.sh` (revision 2), `audio_diff.c` (the harness, revision 2). They name scratch paths: they are a record of the method. |
 
 Evidence classes: MEASURED (observed with a named instrument), DERIVED (arithmetic on measured figures), ESTIMATED (a projection with its basis), INFERRED, HYPOTHESIS.
