@@ -8,7 +8,9 @@
 #else
 #define R0559_FLUSH(c) ((void)(c))
 #endif
-#ifdef R0561_LAZY
+#ifdef R0561_P1
+#define R0561_FLUSH(c) do { am_cia_sync(&(c)->cia_a); am_cia_sync(&(c)->cia_b); } while (0)
+#elif defined(R0561_LAZY)
 #define R0561_FLUSH(c) am_chipset_cia_pay(c)
 #else
 #define R0561_FLUSH(c) ((void)(c))

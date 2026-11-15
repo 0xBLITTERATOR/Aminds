@@ -18,7 +18,7 @@ M16  seeds differing from the Reference: 0 of 100 ; invariant violations: 272255
 M18  seeds differing from the Reference: 0 of 100 ; invariant violations: 0 ; irq_clocks 8766126
 M19  seeds differing from the Reference: 58 of 100 ; invariant violations: 22481 ; irq_clocks 8748264
 done
-# part 2
+# part 2 (M18 and M20, rebuilt; M14 is the harness's own sensitivity check)
 # reference: 100 seeds; coverage: drive_motor_on_obs 6534506 stale_repr_obs 0 debt_nonzero_obs 0 cap_reached_obs 0 irq_rises 11837 pulse_high_obs 329412 chain_mode_obs 10308078 oneshot_running_obs 17108694
 obs 29870583 ticks 28814913 wr 667165 rd 285359 resets m 3580 c 4734 serial 59196 flag 35636 irq_clocks 8766126 viol 0 [I1 0 I2 0 I3 0 I4 0] max_debt 0 max_left 0
 M18  seeds differing from the Reference: 50 of 100 ; invariant violations: 319477 ; irq_clocks 8760948
