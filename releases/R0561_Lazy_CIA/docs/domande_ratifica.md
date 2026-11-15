@@ -52,3 +52,20 @@
 ---
 
 *Non è una domanda:* il test differenziale contro il Reference è obbligatorio come per R0559 (il tuo Q1 a), e la riga di Oracolo sulla board non gira (il tuo "Oracolo no"), salvo che tu dica diversamente.
+
+
+---
+
+## Le sue risposte (2026-11-15, come ricevute)
+
+> R0562 A4: ratifico e R0561: ratifico; Q1 a; Q2 a; Q3 b; Q4 a
+
+La seconda parte è di R0561 (la prima, l'ADR-0085 A4, è registrata sul ramo `r0562-gate0`). Lette contro le opzioni qui sopra, ciascuna con la lettera scelta da lui:
+
+- **"ratifico"**: l'ADR-0022 Emendamento A1 è ratificato come scritto (`adr_0022_a1_draft.md`, revisione 4, Gate 2 PASS al tentativo 3, Opus).
+- **Q1 a**: la Q1 come scritta qui sopra, opzione (a). È la sua decisione sotto la clausola della Q3 b di R0559 (*"decidi tu cosa viene dopo (CIA, governatore, altro)"*), presa prima dei numeri della seduta di R0559, non dopo.
+- **Q2 a**: la Q2 come scritta, opzione (a): il pagamento è del chipset (`am_chipset_cia_read` / `am_chipset_cia_write`, `static`, chiamato in punti contati).
+- **Q3 b**: la Q3 come scritta, opzione (b): F su tutte e tre le immagini; S1 solo su (1) e su (3). La differenza dà il guadagno di R0562 A e R0561 **insieme**, non quello di R0561 da solo (scritto nella domanda). Se (1) passa la regola L, (3) non serve.
+- **Q4 a**: ratificando R0561 modifica le due frasi (6) e (7) dell'ADR-0041 A1, e nient'altro del suo testo. Le annota sul posto al Gate 3, datate, senza cancellarle; lo stesso per i quattro punti del codice e dei test di R0559.
+
+**Che cosa resta suo.** Il merge di R0561 e l'avvio dell'immagine (3) nella visita: questa ratifica non li decide (la Q3 b di R0559 resta: i numeri della seduta gli arrivano, e decide lui). Gate 3 su Opus (`gate-new-mechanism-implementation`), sopra il codice di R0559 come lascia il suo Gate 3.
