@@ -1,0 +1,15 @@
+--- capricorn_one (12000 fields)
+  cores run rc=0 ; cores: stop 0; fqw 2916 ww 0 mw 0 (ticks fq 39884402 wrap 0 merge 0, longest wait 314584); drains: reset 0 sink 2; stall none
+  bar: the serial run's file is a byte-equal prefix of the cores run's (329536712 of 329550968 bytes)
+  rows: the serial run's file is a byte-equal prefix of the cores run's (30029888 of 30029888 bytes)
+  audio: the serial run's file is a byte-equal prefix of the cores run's (53128428 of 53130724 bytes)
+  F lines equal (12000)
+  S lines equal (8)
+--- spooky_town (18500 fields)
+  cores run rc=0 ; cores: stop 0; fqw 4715 ww 0 mw 0 (ticks fq 80075709 wrap 0 merge 0, longest wait 977666); drains: reset 0 sink 2; stall none
+  bar: the serial run's file is a byte-equal prefix of the cores run's (507936032 of 507941312 bytes)
+  rows: the serial run's file is a byte-equal prefix of the cores run's (46287008 of 46287008 bytes)
+  audio: the serial run's file is a byte-equal prefix of the cores run's (81890248 of 81891100 bytes)
+  F lines equal (18500)
+  S lines equal (0)
+done

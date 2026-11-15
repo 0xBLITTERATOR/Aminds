@@ -60,6 +60,16 @@ On the PC (the host): every output byte-identical (manifest, rows, audio, barrie
 - `releases/R0559_Lazy_Audio/docs/adr_0041_a1_draft.md` - the amendment, draft revision 1.
 - `releases/R0559_Lazy_Audio/docs/domande_ratifica.md` - the questions for Francesco, in Italian.
 
+## What Gate 0 found (one paragraph)
+
+The audio countdown is a pure function of elapsed colour clocks, read by nothing between its events: of the 112 instructions the board's compiler spends on `aud_tick` each colour clock with four channels playing, 99 % of the channel visits do `percnt--` and nothing else. *Spooky Town* keeps four channels in output states on 98 % of the colour clocks, so the audio code is about 16 % of core 0's instructions on the board's unpaced windows. Deferring the decrement (a debt of skipped clocks and a horizon, both counted in calls, no clock read) skips 92 % of that title's colour clocks. On the host, with every output byte-identical (digests, the per-cycle bus trace, the Oracle and the per-line hash on four titles, a differential harness against the Reference over 80 million colour clocks), core 0 falls by **8.8 % on *Spooky Town*** (8.3 % in the forest, 6.4 % in the credits), 9.1 % on *Capricorn One*, 6.4 % on *State of the Art* and nothing on *Workbench 1.3*. On the board the figure is an **estimate: 6.5-12.5 k cycles a line against a worst-window deficit of 3.6 k**. The set of places that read the deferred counter is small and closed (seven, tabulated in the draft); eleven mutants of the prototype show that the per-line hash and a differential harness catch different defects, and that two defects are equivalent in effect and must be held by a structural check, not a test. The t = 120 burst is not covered.
+
+## Questions for Francesco (in Italian, short; recommendation in bold; the text is `docs/domande_ratifica.md`)
+
+- **Q1.** La prova oltre ai tre confronti obbligatori: a) test differenziale contro il Reference obbligatorio, b) no, c) anche lo schedule a core. **Consiglio a).**
+- **Q2.** La seduta sulla board: a) due avvii, F con la regola L e S1 per i cicli del core 0, b) solo F, c) nessuna. **Consiglio a).**
+- **Q3.** Se dopo R0559 la regola L non passa: a) apro R0560 (CIA pigro) senza richiesta, b) ti porto i numeri e decidi tu, c) il CIA dentro R0559. **Consiglio b).**
+
 ## Next
 
 His answers to the questions; then Gate 1 (the specification, from the draft), the differential harness and the mutants first, Gate 2 blind on Opus (run by the coordinator), Gate 3 on Opus.

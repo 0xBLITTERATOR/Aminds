@@ -15,7 +15,8 @@ for t in capricorn_one state_of_the_art; do
   taskset -c 3 ./b_base/bench_bus $ROM "${TITLE[$t]}" $NF 100000 -d | awk '/TOTAL/{print $13, $15}' > w/mut_base.$t.dig
   (cd /home/francesco/aminds-build/r0559-wt && taskset -c 3 $S/b_base/refexport_new --rom $ROM --adf "${TITLE[$t]}" --fields 1200 --stages golden/$t/stages.txt --title $t --commit scratch --out $S/w/mb.$t.man --barriers $S/w/mut_base.$t.bar --barrier-groups >/dev/null 2>&1)
 done
-run_mut() { # name file sed-expression
+run_mut() { [ -n "$ONLY" ] && [[ "$1" != "$ONLY"* ]] && return; run_mut_real "$@"; }
+run_mut_real() { # name file sed-expression
   local n=$1 f=$2 e=$3
   cp w/pristine_chipset.c mut-src/src/machine/am_chipset.c; cp w/pristine_machine.c mut-src/src/machine/am_machine.c
   sed -i "$e" mut-src/src/machine/$f
@@ -34,7 +35,7 @@ run_mut() { # name file sed-expression
   echo "$n:$caught" >> $OUT
 }
 run_mut "M0 control (sed that changes a comment-free no-op is not possible; the unchanged prototype E)" am_chipset.c 's/r0559 E \*\//r0559 E (control) *\//'
-run_mut "M1 the slot window removed (a service missed)" am_chipset.c '/aud_lazy_left != 0u/{n;s/> 6u)/> 255u)/}'
+run_mut "M1 the slot window removed (a service missed)" am_chipset.c '/aud_lazy_left != 0u/{n;s/\&\& (unsigned)/\&\& ((unsigned)/;s/> 6u)/> 6u || 1u))/}'
 run_mut "M2 left = min (the arc one colour clock late)" am_chipset.c 's/? m - 1u : 0u;/? m : 0u;/'
 run_mut "M3 DMACON clause: no payment" am_chipset.c '/if (reg == (uint8_t)AM_CHIPSET_CUSTOM_DMACON) {/{n;s/am_chipset_aud_flush(chipset);.*/\/* mutant: no pay *\//}'
 run_mut "M4 AUDx case: no payment" am_chipset.c '/channel order load-bearing; see aud_tick.s own comment./,/aud_quiet &=/{s/^        am_chipset_aud_flush(chipset);.*/        \/* mutant: no pay *\//}'

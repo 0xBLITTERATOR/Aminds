@@ -1,0 +1,11 @@
+# R0559 Gate 0: the audio differential harness (tools/audio_diff.c), 400 seeds x 200,000 colour clocks, one source built twice: against the Frozen Reference's chipset (b_base/libaminds_reference.a) and against the unchanged new machine and against prototype E (-DR0559_LAZY). Traces compared with cmp.
+## Reference
+grand 8bf36fd46e669195
+coverage: ticks 80000000 non-quiet 76200184 with a channel in 010/011 75970687 with a channel in 001/101 1668588 audio INTREQ bit set 46096842 audio slot claimed 92224
+## unchanged new machine (rebuilt from the final harness)
+grand 8bf36fd46e669195
+RESULT: the unchanged new machine's trace == the Reference's trace, byte for byte
+## prototype E
+grand 8bf36fd46e669195
+coverage: ticks 80000000 non-quiet 76200184 with a channel in 010/011 75970687 with a channel in 001/101 1668588 audio INTREQ bit set 46096842 audio slot claimed 92224
+RESULT: E's trace == the Reference's trace, byte for byte (67887066 bytes, 1388389 lines)

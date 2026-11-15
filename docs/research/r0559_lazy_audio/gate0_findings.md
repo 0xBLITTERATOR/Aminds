@@ -5,14 +5,23 @@ Opened by his words, verbatim: *"R0558 congela, R0559 apri"*, after *"R0558: Q1 
 
 Evidence classes (R0545's): **MEASURED** (observed, instrument named), **DERIVED** (arithmetic on measured figures), **INFERRED**, **ESTIMATED** (a projection with its basis), **HYPOTHESIS**. Host figures are this host's (a QEMU VM on Apple Silicon, aarch64, 4 CPUs, no PMU), never board units. The evidence directory is `evidence/` (index in section 12).
 
-@@SHORT@@
+## 0. The short version
+
+1. **What the audio countdown costs today (MEASURED, static and counted).** One call to `aud_tick` per colour clock; with the four channels in output states (*Spooky Town*: 3.92 non-quiet channels on average, 97.8 % of colour clocks) 99 % of the channel visits are R0481's fast path, `percnt--`, inside a loop of about **112 instructions a colour clock** as the board's compiler lays it out (27 per active channel). That is 24 k of the 151-156 k instructions core 0 executes a line on the unpaced board windows: **16 % of core 0's instructions**, which agrees with the host sampler's 15 % of its time (R0558 section 2).
+2. **What is deferred, and what observes it (sections 2, 4).** One field, `aud_percnt`. Every arc, request, interrupt, sample and slot claim stays at its exact colour clock. The places that read or write the counter, or change which channels it applies to, are **seven and closed**: the evaluated tick, the AUDx write case, the DMACON clause, the barrier hash, `am_chipset_state_equal`, reset/init, and the tests and tools that read it. No 68000 or Copper read, no interrupt, no DMA request, no tap and no other core reads it. The draft amendment (`releases/R0559_Lazy_Audio/docs/adr_0041_a1_draft.md`) makes the set a table, renames the field so that a new reader cannot name the old one unseen, and adds a structural check.
+3. **The design (section 5.1).** A debt of skipped colour clocks and a horizon in colour clocks, both counted in calls of `aud_tick`, no clock read: a skipped clock is `left--; debt++`; a payment subtracts the debt from the non-quiet channels; an evaluated clock pays, runs the **unchanged** loop and recomputes the horizon. The audio slot window ($0D-$13) is always evaluated.
+4. **The gain on the host (MEASURED, section 5.2).** Core 0 alone, host ns a line: ***Spooky Town* -8.8 %** (forest, t = 30-40, -8.3 %; credits, t = 300-345, -6.4 %), ***Capricorn One* -9.1 %**, ***State of the Art* -6.4 %**, *Workbench 1.3* nil (its channels are quiet on 100 % of the colour clocks). Whole serial run: -5.5 %, -6.2 %, -3.8 %, -0.3 %. Stable at three function alignments. **92 % of *Spooky Town*'s colour clocks are skipped**; its player writes the audio registers **707 times a field**, each write a payment and a re-evaluation. R0558's -11.2 % for R0545's prototype is not reproduced by the form proposed here (-8.8 %): L1 is within a point of it (section 5.2).
+5. **Exactness on the prototype (MEASURED, section 6).** End-state and rows+audio digests, the per-cycle bus trace, manifest/rows/audio and the **whole-machine hash at every line (5,772,000 barriers on *Spooky Town*)** identical to the unchanged machine's on all four titles; `oracle frames` and `oracle audio` against the Reference VERDICT PASS on all four (18,500 *Spooky Town* fields exact); a differential harness against the Reference **equal over 80 million colour clocks** of random programs. Mutants (section 7): 11 deliberate defects and a control; the per-line hash and the harness catch **different** ones (the titles alone miss M4 and M10; the digests alone miss M7 and M8); **two mutants, M3 and M9, are equivalent in effect and are held by the structural check, not by a test.**
+6. **The board gain is an ESTIMATE (section 8): 6.5-12.5 k cycles a line on *Spooky Town*, against a worst-window deficit of 3.6 k (t = 40) and about 1 k in the credits.** Basis: instruction counts from the board's compiler x measured frequencies x a cycles-per-instruction range of 1/3 to 1/1.55. Not measured; R0545 and R0558's warning against carrying the host figure stands. It does not cover the t = 120 burst.
+7. **Escalation verdict (section 10): genuinely new mechanism. Gate 2 blind on Opus, Gate 3 on Opus.**
+8. **Not established (section 11):** the board gain; Figure 5-8 was not re-opened (no arc changes); the real chip's counter visibility (nothing depends on it); the cores schedule on two titles and one seed only (section 6).
 
 ## 1. Method, sources, and what this record is not
 
 - **Base.** R0558's Gate 0 (`docs/research/r0558_core0/gate0_findings.md`: section 5.1, the corrigenda 13-15, `evidence/lazy_spooky_core0.txt`), R0545's research (`docs/research/r0545_bus_cia/01_findings.md` sections 5.2, 6.2, 7; `releases/R0545_Bus_CIA_Research/`, its `prototype.diff` and tools), ADR-0041 (no amendment exists yet: `docs/adr/0041-audio-quiescence-gate.md` is the clean ratified text), ADR-0029 (the arc table), ADR-0061 Amendment A1 (the drive scheduled: the form of a deferred-evaluation amendment that exists in the repository), R0481's release document, Manifest v2.2 sections 4.4 and 17.3, and R0558's board map (`releases/R0558_Spooky_Core0/tests/target/sitting_2026-11-15/reading_row1.md`, `s1_map_reading.txt`).
 - **A correction to the brief, recorded.** The brief names ADR-0022 as a deferred-evaluation precedent. ADR-0022 (the CIA pair) has **no amendment**: R0545 *proposed* one for the lazy CIA and Francesco parked it. The deferred-evaluation precedent that **exists** is ADR-0061 Amendment A1 (R0467, the drive's event-sampled pins and scheduled boundary, ratified 2026-09-17), whose shape this record's draft follows (status block, Why, decisions, closed event set with a structural check, hash-coverage consequences). ADR-0022's own shape is the model for the CIA's amendment when that release opens.
 - **What was measured here.** A throwaway prototype (two forms, section 5) on scratch trees under `/home/francesco/aminds-build/r0559-scratch/` (`git archive` of `main` `8259b2d8` plus a patch); nothing under `src/` or `reference/` of the worktree was touched. The patches are `evidence/prototype_E.diff` (the form the draft amendment proposes) and `evidence/prototype_L1.diff` (R0545's P2 shape, ported to this `main`).
-- **The two-family source discipline** (`docs/guides/GATE0_RESEARCH_PROTOCOL.md`): Family A (completeness) is section 3's sweep over the whole AHRM node corpus with `LC_ALL=C /bin/grep -a` and a disposition per node; Family B (weighing) is section 3.3 (what each source is cited for, and the one place where two readings of one sentence exist). The hardware-behaviour claims are cited to the AHRM; WinUAE and vAmiga were **not** consulted (hypothesis-grade only, and nothing here needs a hypothesis: the claim is about the model's own arithmetic, not about an undocumented chip behaviour). Emu68 was not consulted.
+- **The two-family source discipline** (`docs/guides/GATE0_RESEARCH_PROTOCOL.md`): Family A (completeness) is section 3's sweep over the whole AHRM node corpus with `LC_ALL=C /bin/grep -a` and a disposition per node; Family B (weighing) is section 3.3 (what each source is cited for, and what it is not). The hardware-behaviour claims are cited to the AHRM; WinUAE and vAmiga were **not** consulted (hypothesis-grade only, and nothing here needs a hypothesis: the claim is about the model's own arithmetic, not about an undocumented chip behaviour). Emu68 was not consulted.
 
 ## 2. The audio countdown today: where it runs, per colour clock
 
@@ -45,7 +54,7 @@ Evidence classes (R0545's): **MEASURED** (observed, instrument named), **DERIVED
 | `AUDxLC` | 0011, 0014, 00AB, 00AD, 00DA, 00DB, 00E2, 0245 |
 | `percount`, `perfin`, `percntrld`, `lenfin`, `AUDxON`, `AUDxIR`, `AUDxDR` | 00F2 only |
 | `Figure 5-8` | 00F2, 01AD |
-| `audio channel` (broad) | 41 nodes, the audio chapter (00D5-00F2), the register summary, the ECS nodes and the index |
+| `audio channel` (a broad net, not a name of a register or signal) | 36 nodes: 0004, 0005, 0012-0017, 002F, 0036, 0060, 00AB-00AD, 00D5, 00D7-00E1, 00E6, 00E7, 00EF, 016B, 016F, 01AC, 01B6, 01BA, 01F0, 023F, 0245 |
 
 ### 3.2 The dispositions (A-ii)
 
@@ -59,8 +68,11 @@ Evidence classes (R0545's): **MEASURED** (observed, instrument named), **DERIVED
 | 0011 (alphabetical register summary), 0245 (index), 01AD (list of figures), 00D5, 00D7-00D9, 00DA | **consulted and irrelevant**: tables of contents, indices, chapter introductions. |
 | 00AB, 00AC, 00AD | **consulted and irrelevant**: ECS (`AUDxPER` and programmable scan rates, 00AC); out of Roadmap scope (section 12 of the Roadmap). |
 | Figure 5-8 (the state diagram's image) | **not re-opened in this Gate, and marked so.** The node text carries the figure's caption only; the arc table is ADR-0029 D2's transcription, verified by three Gate 2 attempts and annotated for SRC-5/SRC-6 (`aud_arc`'s comments). This Gate **changes no arc** and relies on the transcription as ratified. |
+| 002F (DMACON), 0036 (INTENA/INTENAR), 0060 (register summary, address order), 016B and 016F (the audio interrupts and their priorities) | **used**: the inputs and outputs of the arcs (`AUDxEN` in DMACON; the audio *block finished* interrupt bits 7-10 in INTENA/INTREQ; the interrupt priority list). None names or returns the period counter. |
+| 00E7 (modulating sound), 01BA (attach mode), 01B6, 01F0 (glossary) | **consulted**: the attach mode's target is the next channel's period or volume latch (ADR-0029 D5, `aud_attach`), which the model delivers through the write path; no statement about the counter. |
+| 0004, 0005, 01AC (the include file of register names), 023F (list of tables) | **consulted and irrelevant**: system overview, memory overview, an include file, a table list. |
 
-No node returned by the sweep is "not read".
+No node returned by any pattern above is "not read".
 
 ### 3.3 The weighing (Family B)
 
@@ -108,4 +120,207 @@ No node returned by the sweep is "not read".
 
 **The conclusion of the survey: the set of places that read or write the deferred counter, or change which channels it applies to, is small and closed:** the evaluated tick, the AUDx write case, the DMACON clause, the barrier hash, `am_chipset_state_equal`, reset/init, and the tests and tools that read the counter. The draft amendment's table D5 is this set. Not a single other consumer of audio state reads it.
 
-@@REST@@
+## 5. The deferred design, and its gain on the host (MEASURED, four titles)
+
+### 5.1 What was built (a throwaway prototype, on scratch trees, never in `src/`)
+
+Three forms, on `main` `8259b2d8`, each in the same three files (`am_chipset.h`, `am_chipset.c`, `am_machine.c`), about 60 lines each:
+
+- **L1** (`evidence/prototype_L1.diff`): R0545's P2 shape, ported. A base clock `aud_base_cck` and an absolute `aud_skip_until`; a skipped colour clock is a compare of `timing->cck` against `skip_until`; a payment subtracts `cck_now - base`.
+- **E** (`evidence/prototype_E.diff`): **the form the draft amendment proposes.** A debt and a horizon, `aud_lazy_debt` and `aud_lazy_left`, both counted in *calls of `aud_tick`*; a skipped colour clock is `left--; debt++`; a payment subtracts `debt` from every non-quiet channel's counter and clears the debt; an evaluated colour clock pays, runs the **unchanged** loop and recomputes `left = min(counter) - 1` (0 unless every non-quiet channel is in 010/011 with a counter other than 0). It reads **no clock**.
+- **F** (`evidence/prototype_F_vs_E.diff`; a `(debt, span)` variant): the horizon as a span that the payment shrinks. Measured for the single-store skip; equal to E within noise (5.2); not proposed (a payment that forgot to shrink the span would extend the horizon past an arc; E's payment cannot).
+
+The two forms (L1, E) were chosen to answer one question: **does leaving the clock out cost anything?** It does not (5.2). L1 has the defect of every clock-based form: a machine reset rewinds the timing (`am_machine.c:212`) and the base clock must be rewound with it, and any test or tool that ticks a chipset with a hand-built timing must make the clock advance by exactly one. E has neither.
+
+**A defect of my own first form, found by reading before any run.** My first E stored a span (how many clocks past the last evaluation may be skipped) and a debt, and its payment cleared the debt without shrinking the span. Called from the barrier hash, in the middle of a horizon, that payment would have *restored* the skip budget and the next arc would have been skipped. It was never built or run: the form was changed to `(debt, left)`, whose payment does not touch `left`, before the first compile. It is recorded because it is exactly the class of fault R0545's per-line hash exists to catch, and because F (the span form with the shrink, built later) shows the correct span form costs the same: the choice of E is for reviewability, not speed.
+
+### 5.2 The host gain (MEASURED)
+
+**Whole serial run, interleaved A/B** (`evidence/ab_runs.txt`, `ab_summary.txt`; `tools/ab.sh`, `tools/summ.py`): `am_machine_step` loop, trivial sinks, presentation log on, no hashing; the Release build (`-O3`, the CMake default), one CPU pinned (CPU 2), three repetitions each, builds alternated. Host ms per field, mean (sd), change against the unchanged machine, **the end-state digest identical in every run**:
+
+| title (fields) | L1: run 1, run 2 | **E: run 2, run 3** | F: run 3 |
+|---|---:|---:|---:|
+| *Spooky Town* (6,000) | -6.3 %, -6.1 % | **-5.5 %, -5.7 %** | -4.5 % (sd 1.7 %) |
+| *Capricorn One* (3,000) | -7.3 %, -6.2 % | **-6.2 %, -6.5 %** | -7.1 % |
+| *State of the Art* (3,000) | -4.2 %, -4.1 % | **-3.8 %, -3.1 %** | -4.4 % |
+| *Workbench 1.3* (2,000) | -0.9 %, +0.6 % | **-0.3 %, +1.0 %** | +0.7 % |
+
+(Three A/B runs, each with the unchanged machine as its base: run 1 base and L1; run 2 base, L1 and E; run 3 base, E and F. The unchanged machine's means were 4.22-4.26 ms a field on *Spooky Town*, 2.66-2.69 on *Capricorn One*, 3.49-3.50 on *State of the Art*, 3.02-3.13 on *Workbench 1.3*; the absolute figures are in `evidence/ab_summary.txt`. The sd between repetitions, 0.04-1.9 %, is the noise. *Workbench 1.3*'s four channels are quiet - `aud_quiet == 0x0F` on 100 % of the colour clocks, section 5.4 - so no gain is expected and none is found.) **A change below the layout and repetition noise is reported as nil, not as a small gain** (R0460, R0545 section 6.5).
+
+**Core 0 alone** - the bus process, the quantity that is late on the board: R0555's `lineprof.patch` on the same trees (the patch stamps each line's close and times each Denise replay; core 0's cost is a field's wall time minus Denise's replay time; `tools/lp_run.sh`, `tools/lp_summ.py`, `evidence/lp_*_summary.txt`), E against the unchanged machine, one run each, serial, host ns **per line**, the end-state digests equal (`b47e47fc6b53fac7` for *Spooky Town*, as R0558's):
+
+| title and stretch (t = field / 50) | unchanged | E | change |
+|---|---:|---:|---:|
+| ***Spooky Town*, all, t = 5-370** | 8,547 | 7,795 | **-8.8 %** |
+| forest, t = 30-40 (where the board is over B) | 9,456 | 8,668 | **-8.3 %** |
+| calm, t = 60-95 | 8,675 | 7,745 | -10.7 % |
+| cathedral, t = 115-125 | 8,761 | 7,938 | -9.4 % |
+| Denise-heavy, t = 145-165 | 8,848 | 8,036 | -9.2 % |
+| **credits, t = 300-345 (where the board is over B)** | 8,283 | 7,750 | **-6.4 %** |
+| quiet end, t = 265-280 | 7,427 | 6,897 | -7.1 % |
+| *Capricorn One*, t = 5-60 | 6,906 | 6,276 | **-9.1 %** |
+| *State of the Art*, t = 5-60 | 7,837 | 7,337 | **-6.4 %** |
+| *Workbench 1.3*, t = 5-60 | 7,459 | 7,407 | -0.7 % (nil) |
+
+Denise's replay cost is the same in both runs (`d` 5,860 against 5,892 ns a line, the noise): the change is core 0's alone. **R0558's figure for R0545's prototype on the earlier `main`, -11.2 % of core 0 on *Spooky Town*, is not reproduced by the form this record proposes (-8.8 %)**: L1 is about 0.6 points of the whole run better than E in the A/B above (about 1 point of core 0), inside the repetition noise of that A/B but in the same direction in all three demos; and R0558's baseline `main` (`548d4dbb`) differs from this one by R0556's and R0557's code. I report E's figure, the one that would ship.
+
+### 5.3 Layout robustness
+
+The A/B was repeated at two more function alignments (`-falign-functions=16` and `=64`; R0460 measured one build flag at 6.9 % and traced it to the relative placement of hot code), unchanged machine against E, two repetitions each, CPU 2 pinned, the end-state digests equal in every pair (`evidence/alignment_ab.txt`). Other jobs (the Oracle's audio comparison, mutant builds) shared the host during part of this run, so the spread is larger than in 5.2 (sd up to 1.4 %).
+
+| title | alignment 16 | alignment 64 | default (5.2) |
+|---|---:|---:|---:|
+| *Spooky Town* (4,000) | -5.5 % | -5.0 % | -5.5 % |
+| *Capricorn One* (2,500) | -7.9 % | -5.2 % | -6.2 % |
+| *State of the Art* (2,500) | -4.6 % | -4.2 % | -3.8 % |
+
+The gain is stable across the three layouts to about two points on the demos, as R0545 found for its own prototype. (*Workbench 1.3* at 500 fields is a boot and its sd reaches 5 %: not a measurement; at the default layout and 2,000 fields it is nil, 5.2.) Not repeated under `-flto`, the board's build: that is R0545's check (`prototype_timing.txt` there: *Capricorn One* -5.1 %, *State of the Art* -6.4 %) and a Gate 4 item here.
+
+### 5.4 Where the gain comes from (MEASURED, counters in the bus process, `evidence/counters.txt`)
+
+Counters in `aud_tick` (a scratch build, `-DR0559_STATS`), the whole of each title, the same machine states as the unchanged run (the end-state digests equal):
+
+| title | colour clocks | all four quiet (`aud_quiet == 0x0F`) | non-quiet clocks: active channels a clock | channel visits on R0481's fast path | arcs |
+|---|---:|---:|---:|---:|---:|
+| *Spooky Town* (18,500 fields) | 1.31 G | **2.2 %** | **3.92** | 99.04 % | 0.96 % of visits |
+| *Capricorn One* (3,000) | 212.6 M | 32.6 % | 3.86 | 99.72 % | 0.28 % |
+| *State of the Art* (3,000) | 212.5 M | 47.6 % | 3.75 | 99.55 % | 0.45 % |
+| *Workbench 1.3* (2,000) | 141.6 M | **100 %** | - | - | - |
+
+With the lazy countdown (L1's counters, the same states; E skips the same colour clocks):
+
+| title | skipped (pure countdown) | evaluated: slot window | evaluated: at an event or unarmed | payments by writes (a flush per AUDx or DMACON write) |
+|---|---:|---:|---:|---:|
+| *Spooky Town* | **92.4 %** | 38.5 M of 1.31 G (2.9 %) | 31.4 M (2.4 %) | 13.1 M: **707 a field** |
+| *Capricorn One* | 64.6 % | 2.1 % | 0.7 % | 776 k: 259 a field |
+| *State of the Art* | 49.9 % | 1.6 % | 0.9 % | 910 k: 303 a field |
+
+**Readings.** (1) *Spooky Town* keeps four channels in output states on 98 % of colour clocks, and 99 % of its channel visits are R0481's fast path: the unchanged machine spends almost all of its audio time on `percnt--` and the loop around it. (2) The lazy form skips 92 % of the colour clocks outright; the 8 % that run are the slot window (3.1 % of every line is the window by construction), the arcs, and the colour clock after a write. (3) **The player writes audio registers 707 times a field** (about 2.3 a line): each write pays (a four-channel loop) and clears the horizon, so the next colour clock runs the full loop and recomputes the horizon (about 160 instructions); that is under 2 % of the instructions saved (about 360 a line against 19 k) and is inside the measured figures above. (4) *Workbench 1.3* never plays: nothing to defer.
+
+### 5.5 What remains ESTIMATED for the board
+
+The **board figure is not measured and cannot be by me**. Section 8 gives the estimate and its basis.
+
+## 6. Exactness of the prototype (MEASURED; necessary, not sufficient)
+
+Everything below is prototype **E**, on `main` `8259b2d8`, against the unchanged machine built from the same tree, and (where the Reference exists) against the Frozen Reference. ROM and diskettes read in place. **These are the three proofs R0545 Q6 made mandatory, run on the prototype**, plus the stronger digests of R0545 and R0558 and a differential harness R0545 said was missing.
+
+| check | result |
+|---|---|
+| **End-state digest** (CPU registers, `cck`, INTREQ/INTENA/DMACON, both CIAs' timers and ICR, the audio counters after the payment and the audio state) and **rows+audio stream digest** (every display line and every audio sample, `-d`), full length of the Oracle runs | **identical** for the unchanged machine, L1 and E on all four titles: *Spooky Town* 18,500 fields, 20,472,562 samples (state `b47e47fc6b53fac7`, as R0558's; stream `1e73f036186c0f3d`); *Capricorn One* 12,000 fields, 13,282,107 samples (`a5ec5cd47a0c28b4`, `efb14cfcaff6d552`); *State of the Art* 12,800, 14,164,800 (`b7d76eed478f92db`, `8c50a305781d370f`); *Workbench 1.3* 6,000, 6,639,750 (`199a7e95f577bf31`, `b63c420b5ba52f73`) (`evidence/digests.txt`) |
+| **The per-cycle bus trace** (`-t`; the digest of every granted CPU bus cycle: cck, address, waits, kind, class, `e_wait`, `steal_wait`) | **identical**, 0 dropped: *Spooky Town* 2,500 fields, 61,449,686 records (`d62530d75b8f80c9`); *Capricorn One* 2,500, 83,984,316 (`fe0986615f6a7055`); *State of the Art* 2,500, 68,179,228 (`5943f7bfeb7e4e4a`); *Workbench 1.3* 1,500, 19,738,998 (`fad911cf859186ce`) |
+| **The Oracle at epsilon = 0 and the whole-machine hash at every line** (`tools/oracle_run.sh`, the form of R0541/R0545: `refexport_new --rows --audio --barriers --barrier-groups` of the unchanged build and of E, `oracle barriers`, `oracle frames`, `oracle audio` against the Reference's run, the F lines against `golden/<title>/manifest.txt`) | **manifest, rows, raw audio and the barrier stream with groups byte-identical to the unchanged machine's on all four titles; `oracle barriers` PASS identical at 1,872,000 (*Workbench 1.3*), 3,744,735 (*Capricorn One*), 3,993,600 (*State of the Art*) and 5,772,000 (*Spooky Town*) barriers**; the F lines equal `golden/<title>/manifest.txt` (6,000 / 12,000 / 12,800); `oracle frames` VERDICT PASS, 0 differing, on 6,000 / 12,000 / 12,800 / 18,500 fields; `oracle audio` VERDICT PASS, 0 differing, on 6,639,750 / 13,282,107 / 14,164,800 samples (*Workbench 1.3*, *Capricorn One*, *State of the Art*) and, for *Spooky Town* (which has no golden manifest), 20,472,562 samples against a Reference run of the same title made without a stages file, as `oracle_r0555.sh` does for it (`evidence/oracle_E.txt`). The barrier counts equal R0545's (`evidence/oracle_lazy_aud.txt` there): 1,872,000, 3,744,735, 3,993,600 |
+| **The cores schedule** (`tools/cores_check.sh`: `refexport_cores` of the build with E, `--cores-delay-seed 1`, pinned to two CPUs, against the unchanged serial machine; R0541/R0555's prefix rule) | on *Capricorn One* (12,000 fields) and *Spooky Town* (18,500): the serial run's barrier file (with groups), rows file and raw audio are **byte-equal prefixes of the cores run's** (329,536,712 of 329,550,968 bytes, 30,029,888 of 30,029,888 and 53,128,428 of 53,130,724 for *Capricorn One*; 507,936,032 of 507,941,312, 46,287,008 of 46,287,008 and 81,890,248 of 81,891,100 for *Spooky Town*); the F lines (12,000 and 18,500) and the S lines equal; `ww 0`, `mw 0`, `stall none`, `stop 0` (`evidence/cores_E.txt`). One seed and two titles only: the second seed and the other two titles are Gate 4 items |
+| **The audio differential harness** (`tools/audio_diff.c`, scratch; one source built against `aminds_machine` with E and against `aminds_reference`; seeded random programs: audio-register writes (LC, LEN, PER with periods 0-5, 124-523 and the full range, VOL, DAT), DMACON set and clear, ADKCON set and clear (all attach combinations), INTREQ, INTENA, the RESET instruction's chipset reset, a `NULL` storage view now and then; density from one write per clock to one per 2,048; a third of the seeds start from four playing channels; the **non-deferred audio fields, `intreq`, `intena`, `dmacon`, `adkcon` and `dma_slot_taken` hashed at every colour clock**, the deferred counter read, after the payment, at random colour clocks) | **E's trace equals the Reference's, byte for byte, over 400 seeds x 200,000 colour clocks = 80 million colour clocks** (`evidence/audio_diff_result.txt`); coverage of the programs: 76.2 M clocks with a non-quiet channel, 76.0 M with a channel in 010/011, 1.67 M in 001/101, audio INTREQ bits set on 46.1 M, 92,224 audio slots claimed |
+
+**What this is and is not.** Necessary: four titles, every line, three digests, the trace, the Oracle, 80 M clocks of random programs. **Not sufficient, and not claimed to be**: the harness is a Gate 0 scratch tool (its DMA coverage is thin: 92 k slot claims in 80 M clocks, because a random program rarely sustains four playing channels; the release's version must raise it); the titles do not drive direct-mode `AUDxDAT`, periods 0 and 1 or the attach combinations; the cores schedule and the board hash images were not run on the prototype except where stated. The draft amendment (D8) binds the release to do all of it, tests first.
+
+
+## 7. The mutants (MEASURED, prototype E)
+
+Eleven deliberate defects of E, and a control, each a `sed` on the source, built, and read by (1) **the titles**: the end-state and stream digests (`-d`, 2,500 fields of *Capricorn One* and *State of the Art*) and the per-line barrier stream with groups (`oracle barriers`, 1,200 fields), (2) **the audio differential harness** (400 seeds x 200,000 colour clocks, against the Reference's trace). `tools/mutants.sh`, `tools/mutants_ad.sh`; `evidence/mutants_titles.txt`, `evidence/mutants_harness.txt`.
+
+| | mutant | *Capricorn One* | *State of the Art* | audio harness |
+|---|---|---|---|---|
+| M0 | control: the unchanged prototype E, a comment-only change (must be identical) | digests same; hash PASS | digests same; hash PASS | identical (as it must be) |
+| M1 | the slot window removed (a service missed) | digests DIFF; hash FAIL at barrier 305,459 (frame 979, vpos 11) | digests DIFF; hash FAIL at barrier 131,370 (frame 421, vpos 18) | **caught** (trace line 12: seed 0, clock 499) |
+| M2 | left = min (the arc one colour clock late) | digests DIFF; hash FAIL at barrier 305,460 (frame 979, vpos 12) | digests DIFF; hash FAIL at barrier 131,370 (frame 421, vpos 18) | **caught** (trace line 12: seed 0, clock 499) |
+| M3 | DMACON clause: no payment | digests same; hash PASS | digests same; hash PASS | not caught |
+| M4 | AUDx case: no payment | digests same; hash PASS | digests same; hash PASS | **caught** (trace line 571: seed 0, clock 32398) |
+| M5 | writes do not clear the horizon (R0545's first-version bug) | digests DIFF; hash FAIL at barrier 305,464 (frame 979, vpos 16) | digests DIFF; hash FAIL at barrier 131,996 (frame 423, vpos 20) | **caught** (trace line 66: seed 0, clock 3614) |
+| M6 | the payment leaves the debt (a double payment) | digests DIFF; hash FAIL at barrier 305,459 (frame 979, vpos 11) | digests DIFF; hash FAIL at barrier 131,370 (frame 421, vpos 18) | **caught** (trace line 11: seed 0, clock 254) |
+| M7 | the payment also decrements quiet channels | digests same; hash FAIL at barrier 305,458 (frame 979, vpos 10) | digests same; hash FAIL at barrier 131,369 (frame 421, vpos 17) | **caught** (trace line 64: seed 0, clock 3277) |
+| M8 | the barrier hash without the payment | digests same; hash FAIL at barrier 305,458 (frame 979, vpos 10) | digests same; hash FAIL at barrier 131,369 (frame 421, vpos 17) | not applicable (the harness takes no hash) |
+| M9 | reset leaves the debt and the horizon | digests same; hash PASS | digests same; hash PASS | not caught |
+| M10 | counter 0 admitted to the horizon | digests same; hash PASS | digests same; hash PASS | **caught** (trace line 3327: seed 0, clock 193384) |
+| M11 | horizon from the largest counter, not the smallest | digests DIFF; hash FAIL at barrier 328,858 (frame 1054, vpos 10) | digests DIFF; hash FAIL at barrier 131,370 (frame 421, vpos 18) | **caught** (trace line 12: seed 0, clock 499) |
+
+**What the table says.**
+1. **The per-line hash does what R0545 said it does.** M5 is R0545's first-version bug (a write that leaves the horizon valid): the end-state digest and the rows catch it only because the audio output differs later, and **the barrier stream's first difference is at barrier 305,464, frame 979, vpos 16 - the same barrier R0545 reported for its own first version** (`audio_first_version_bug.txt`). M7 and M8 (a payment that touches a quiet channel; a hash taken without the payment) pass both digests and are found on the titles **only** by the per-line hash (the harness also finds M7; nothing but the hash can see M8, which is a defect of the hash itself). That is the case for the stronger instrument in numbers.
+2. **The titles do not drive everything**, which is why the harness exists: M4 (no payment at an `AUDx` write) and M10 (a counter of 0 in the horizon) are found by the harness and by **neither** the titles' digests nor their barrier streams.
+3. **Two mutants survive everything, and they are equivalent, not missed.** **M3** (no payment at the DMACON clause) and **M9** (reset leaves the debt and the horizon) change no observable in E, for a reason worth the reviewer's eyes: in E a payment is owed only by the channels that are non-quiet when the debt accrues, and the next evaluated colour clock (M3: `left` is still cleared at the write, so it is the next one) pays to *every* non-quiet channel; a quiet channel that DMACON has just made non-quiet is in state 000 with its counter equal to its period, and **its 000 arc (`percntrld`, or 000->001's) reloads the counter in the same evaluated clock, before anything reads it**, so a wrong subtraction is overwritten. M9 is harmless for the same reason (after a reset every channel is quiet, the next un-quiet event is a write, which pays to nobody and clears the horizon). **The draft amendment keeps both rules anyway** (D4, D5 O3 and O6), because the equivalence rests on an arc's reload happening to follow, not on the representation's invariant ("a debt is owed by exactly the channels that were non-quiet when it accrued; pay before the set changes"); a future arc change would turn them into live defects. Since no behavioural test can see them, **the structural check holds them** (draft D6 clauses 2-3: the call sites and the assignments are counted and pinned), and the check's own mutants (T4) are where they are caught.
+4. **L1 would have needed one more mutant** (a reset that does not rewind the base clock, which E does not have); not run.
+
+## 8. The board estimate (ESTIMATED)
+
+**What the board needs.** R0558's S1 map (`reading_row1.md`): core 0's own work `O_P` is **100,088 cycles a line at t = 40 (103.8 % of B = 96,450)**, 98,841 at t = 35, 91,151 at t = 45, **96,969-97,446 in the credits (100.5-101.0 %)**; 78-93 k elsewhere with the governor waiting; `W_P` = 0 everywhere. The deficit to close: **3,638 cycles at t = 40 (3.8 %)**, about 500-1,000 in the credits, nothing elsewhere. *Not covered by any steady-state saving:* t = 120's burst (73 intervals over B, `tmax` 109,363: a spike inside a window, R0558 section 6).
+
+**The method (DERIVED from measured quantities, then an ESTIMATE where a number is unknown).** The audio countdown's cost is a number of instructions executed per colour clock; the saving is the difference between the unchanged and the lazy path, weighted by how often each path runs.
+1. **Instructions per path, from the board's compiler** (MEASURED, static; `evidence/asm_aud_tick_base.txt`): `aarch64-none-elf-gcc` 15.2.1, `-O3 -mcpu=cortex-a72 -ffreestanding -mgeneral-regs-only`, `am_chipset.c` alone. Unchanged: **112 instructions per colour clock** with four channels active, 3 with all quiet; 27 more per extra active channel (section 2). Lazy, a skipped colour clock: **15**; an evaluated one: the unchanged path plus about 12 (the payment) plus about 45 (the horizon); a write's payment about 30.
+2. **How often each path runs** (MEASURED, section 5.4; these are properties of the guest, identical on the board).
+3. **Instructions saved a line** (DERIVED; 227 colour clocks a line): *Spooky Town* about **85 instructions a colour clock, 19 k a line** (unchanged 108.6, lazy 23.2); *Capricorn One* about 60 a clock, 13.5 k a line; *State of the Art* about 45, 10 k a line; *Workbench 1.3* none.
+4. **Cycles** (ESTIMATED; the one unknown): the cycles those instructions cost on the Cortex-A72. Bounds: **at most the core's own mean**, 1.53-1.58 IPC in the unpaced windows (R0558 S1 map: 151-156 k instructions a line) = 1 / 1.55 cycle per instruction, **at least the A72's dispatch width**, 3 a cycle. This loop is short, predictable and cache-resident, so the true figure is nearer the better IPC than the mean, but that is a judgement, not a measurement.
+
+| | instructions saved a line | cycles saved a line, IPC 3 (floor) | IPC 1.55 (ceiling) | of B = 96,450 |
+|---|---:|---:|---:|---:|
+| ***Spooky Town*** | ~19.4 k | **~6.5 k** | **~12.5 k** | **6.7-13 %** |
+| *Capricorn One* | ~13.5 k | ~4.5 k | ~8.7 k | 4.7-9 % |
+| *State of the Art* | ~10 k | ~3.4 k | ~6.5 k | 3.5-6.7 % |
+
+**Cross-checks.** (a) The audio code is 24.4 k of *Spooky Town*'s 151-156 k instructions a line (unchanged: 108.6 x 227), 16 %: the host sampler put audio at 15 % of core 0's *time* (R0558 section 2, R0545 section 3.1): the two agree. (b) The host gain, 8.8 % of core 0, is the same order. (c) R0545 estimated 5-8 k cycles a line from *10-12 instructions a channel*; the compiled loop is 27 a channel, which is why this estimate's floor (6.5 k) is at R0545's ceiling. **I therefore estimate a board saving of 6.5-12.5 k cycles a line on *Spooky Town*, against a deficit of 3.6 k at its worst window**; at the floor that is 1.8 times the deficit at t = 40 and 6 times the credits'. **This is an ESTIMATE**: the unknown is the cycle cost of the removed instructions; the board's K/S1 image reads it directly (domande Q2), and R0545's and R0558's warning stands that a host figure must not be carried to the board (the host's -8.8 % is shown only as a cross-check of order).
+
+**What it does not say.** That rule L will pass: that depends on the lead accumulated before t = 30-50 and t = 120 and on the burst there, which no steady-state saving reaches (section 11).
+
+## 9. The proofs a release must run (his Q6 of 2026-11-07, made binding by R-BUS-LAZY's row)
+
+All three are **mandatory** and none replaces another; R0545 showed why (the per-line hash caught the wrong first version of the audio prototype about 800 fields before the audio output showed it, and the rows never showed it in 2,500 fields: `docs/research/r0545_bus_cia/evidence/audio_first_version_bug.txt`).
+
+| proof | form | what it catches that the others do not |
+|---|---|---|
+| **The Oracle at epsilon = 0** | `releases/R0555_Spooky_Real_Time/tests/host/oracle_r0555.sh` (the standing form: the Reference exporter, the serial exporter, the cores exporter, `--rows --audio --barriers --barrier-groups --commit scratch`), on *State of the Art* 12,800 fields, *Capricorn One* 12,000, *Workbench 1.3* 6,000 and *Spooky Town* 18,500; `oracle frames` and `oracle audio` against the Reference VERDICT PASS, 0 differing; the F lines equal `golden/<title>/manifest.txt` | a difference in what the guest sees and hears |
+| **The whole-machine hash at every line** | `refexport_new --barriers FILE --barrier-groups`, the unchanged build against the candidate, `oracle barriers --a --b` identical; the hash pays the debt first (draft D5 O4), so a deferred field that is wrong when read is a difference here | an error in any chipset field, **including a field no title reads** (a counter that has not yet mattered): it found the R0545 prototype's bug |
+| **The per-cycle bus trace** | `-t` of the bench harness (ADR-0064 D5; `am_bus_trace_attach`), the digest of every granted CPU bus cycle (cck, address, waits, kind, class, e_wait, steal_wait), unchanged vs candidate | a change in the CPU's or the Blitter's grants (a slot claimed or released at the wrong clock). Note the trace is **blind to audio DMA** (ADR-0041 D4's re-labelling) - which is why it is a non-interference check here and the per-line hash and the differential harness carry the audio |
+| **proposed, not yet his (domande Q1): a differential harness against the Reference** | one source built twice (`aminds_machine` and `aminds_reference`, the `_ref` mechanism of R0549/R0551/R0556), random programs of audio-register, DMACON, ADKCON, INTREQ, INTENA writes, every field per colour clock compared by `cmp`; 11 mutants | the combinations the four titles never drive (period 0 and 1, attach in all four combinations, DMA off mid-output, `AUDxDAT` in direct mode, writes at every colour clock of the slot window) |
+
+Also, as at every release: the audio-state goldens (R0432, 15 scenarios, byte for byte), `test_audio_dma` and `test_audio_quiescence` green, `tests/verify_repository.sh`, the cores schedule (`refexport_cores`, `--cores-delay-seed 1` and 2) byte-equal on the serial run's length.
+
+## 10. Dependencies, risks, and the escalation verdict
+
+**Dependencies** (each is a sentence the amendment states and a structural check or a test holds):
+1. *The debt counts calls to `aud_tick`*, one per colour clock, in order; `am_chipset_tick` has one caller and `aud_tick` one call site (held by the structural check's clause 7). No clock value is read, so a machine reset that rewinds the timing (`am_machine.c:212`) cannot leave a stale base: this is why the draft's form is not R0545's (section 5: a base clock needs the reset to rewind it).
+2. *Every register write reaches `am_chipset_custom_write`* (ADR-0029 D5, ADR-0041 D2; re-verified, section 4).
+3. *The ascending order and the quiescence mask* (ADR-0041 D1-D3) are untouched.
+4. *The cores schedule*: the chipset is the bus process's, core 0 only; Denise and Paula read the line record and the tap's values; the hash at the barrier runs in the bus process's context. Nothing is added across cores (R0545 section 5.1; re-checked, section 4).
+5. *`am_chipset_state_equal`* compares whole chipsets by `memcmp`: 22 suites use it; the draft makes it compare the exact counters through a non-mutating accessor and exclude the three lazy fields.
+
+**Risks**, with their detection:
+| risk | detection |
+|---|---|
+| a reader of the stored counter that does not pay (a future savestate, a debugger, a new test) | the structural check (draft D6), the rename of the field |
+| a write path that does not clear the horizon and pay (the R0545 first-version bug) | mutants M4 and M5 (M3 is equivalent in effect and held structurally, section 7), the release's M12, and the per-line hash |
+| a payment that leaves the horizon too long (my own first form of the prototype: a `(span, debt)` pair whose hash-time payment did not shrink the span) | the draft's `(left, debt)` form makes the payment independent of the horizon; mutant M6; recorded in section 5.1 |
+| the slot window (`aud_service`, `dma_slot_taken`, read by the Blitter) | mutant M1; the bus trace |
+| a counter of 0 or 1 (periods 0 and 1) | the horizon excludes 0 and gives 0 for 1; mutant M10; the differential harness |
+| the hash images and `check_hash_coverage.sh` | the three lazy fields in the exclusion table, the stored array hashed after the pay |
+| **the board gain is smaller than the host's** (R0545 and R0558 both warned) | not a correctness risk: the release's board sitting reads it (domande Q2); the estimate is section 8's |
+| layout sensitivity: R0460 measured one build flag at 6.9 % | the A/B was repeated at the default alignment and at 16 and 64 (section 5.3) |
+
+**Escalation verdict (Gate Model Policy).** This introduces **genuinely new mechanism**: state evaluated at observation points rather than at every clock, in the bus process, with a closed set of sync points that a structural check holds. R0545 (section 5.1) and R0558 (section 10) reached the same verdict. Per the policy, decided once: **Gate 2 blind on `gate-architecture-review` (Opus)**, to be run by the coordinator; **Gate 3 on `gate-new-mechanism-implementation` (Opus)**. Gate 0 stayed on Sonnet and found nothing that required stopping to ask for a model (CLAUDE.md, "Model changes are never a reason to stop"). The differential harness and the mutants are written **before** the code, in Gate 3's own order.
+
+## 11. What I could not establish
+
+- **The board gain.** Not measured and not measurable by me (Bare-Metal Target Validation is Francesco's alone). Section 8 gives an instruction-count estimate with a stated uncertainty.
+- **Figure 5-8** (the audio state diagram's image) was **not re-opened**: this Gate changes no arc and relies on ADR-0029 D2's transcription (section 3.2).
+- Whether the real chip's counter has any other observable effect (section 3.4): unknown, and not needed.
+- The cores schedule was run on the prototype for two titles and one delay seed (section 6); the second seed, *State of the Art* and *Workbench 1.3* on it, and the board hash images (H, W; the board's) were **not** run: Gate 4 items.
+- Layout robustness was measured at the default alignment and at 16 and 64 on *Spooky Town* and the two demos (the timing only); the Oracle and the trace were run on the default layout only; `-flto`, the board's build, was not measured here.
+
+
+## 12. Evidence index (`evidence/`)
+
+| file | what |
+|---|---|
+| `README.md` | this index with the method notes |
+| `prototype_E.diff`, `prototype_L1.diff`, `prototype_F_vs_E.diff`, `counters_patch.diff` | the throwaway prototypes and the counters (scratch; never applied to `src/`) |
+| `ab_runs.txt`, `ab_summary.txt`, `alignment_ab.txt` | the interleaved A/B timing at the default alignment and at 16 and 64 |
+| `lp_spooky_summary.txt`, `lp_others_summary.txt` | core 0's host cost per line, per stretch |
+| `counters.txt` | the per-tick counters of the unchanged machine and of L1 on the four titles |
+| `asm_aud_tick_base.txt` | the audio tick as the board's compiler lays it out, and the instruction counts |
+| `digests.txt` | end-state, stream and bus-trace digests, full length |
+| `oracle_E.txt`, `cores_E.txt` | the Oracle, the per-line hash and the cores schedule on prototype E |
+| `audio_diff_result.txt` | the differential harness, E and the unchanged machine against the Reference |
+| `mutants_titles.txt`, `mutants_harness.txt` | the eleven mutants read by the titles and by the harness |
+| `tools/` | the scripts and the harness source (scratch, naming scratch paths: a record of the method) |
+
+**Scratch builds and trees** (not committed; deleted at the end of this Gate): `/home/francesco/aminds-build/r0559-scratch/` (`git archive` of `main` `8259b2d8`, plus the patches above), logs in `/home/francesco/aminds-build/r0559-logs/`. Nothing under `src/` or `reference/` of the worktree was changed (`git diff --stat 8259b2d8 -- src reference tests` is empty).
+- **Citations checked in this Gate:** Manifest v2.2 section 4.4 (the determinism paragraph, line 730-740: *"a release that reorders the bus process's internal work must pass the Oracle exactly and should also compare the per-cycle bus trace"*; here the trace is mandatory by his Q6) and section 17.3 (line 1971-1990: the bus process executes the line colour clock by colour clock *"exactly as the Frozen Reference's bus loop does"* and, within the bus process, *"so no estimate exists among them"*; every interrupt source, the audio channels' among them, *"is a member of the bus process and raises at its exact colour clock"*), read as R0545's Q1 (confirmed by him, 2026-11-07) settled them: a release may change how the bus process computes provided every observation is exact; AHRM node00F2, node0013-0017, node0170 (section 3); the source lines of `am_chipset.c`, `am_machine.c`, `am_bus.c` at `8259b2d8` (sections 2 and 4).
