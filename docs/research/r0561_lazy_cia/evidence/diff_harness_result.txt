@@ -1,0 +1,14 @@
+# R0561 Gate 0: the CIA differential harness (tools/cia_diff.c), 400 seeds x 400,000 colour clocks, gap families 0-3 mixed per seed. Reference build (aminds_reference) and candidate build (prototype c1, -DR0561_LAZY): per-seed running digests compared with cmp: IDENTICAL.
+## reference stderr
+coverage: drive_motor_on_obs 34157716 stale_repr_obs 0 debt_nonzero_obs 0 cap_reached_obs 0 irq_rises 65633 pulse_high_obs 2288937 chain_mode_obs 57171627 oneshot_running_obs 90691270
+obs 159274640 ticks 153408532 wr 3709733 rd 1583323 resets m 19638 c 26406 serial 329318 flag 197690 irq_clocks 51475443 viol 0 [I1 0 I2 0 I3 0 I4 0] max_debt 0 max_left 0
+## candidate stderr
+coverage: drive_motor_on_obs 34157716 stale_repr_obs 116876159 debt_nonzero_obs 135121507 cap_reached_obs 230960 irq_rises 65633 pulse_high_obs 2288937 chain_mode_obs 57171627 oneshot_running_obs 90691270
+obs 159274640 ticks 153408532 wr 3709733 rd 1583323 resets m 19638 c 26406 serial 329318 flag 197690 irq_clocks 51475443 viol 0 [I1 0 I2 0 I3 0 I4 0] max_debt 255 max_left 255
+## cmp: IDENTICAL
+## reference digests (first 5 of 400; the full file is diff_digests_ref.txt)
+seed 1 digest c28c3ff318e6553b
+seed 2 digest 6b0a70356862f941
+seed 3 digest 79e16d7beb19e8ed
+seed 4 digest 3014f2a374f1fb94
+seed 5 digest 6cb4a91602c16244

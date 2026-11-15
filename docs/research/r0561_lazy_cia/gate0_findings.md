@@ -5,7 +5,18 @@ Opened by his *"Parallelo Si"* (after the session proposed R0560, R0561 and an i
 
 Evidence classes (R0545's and R0559's): **MEASURED** (observed, instrument named), **DERIVED** (arithmetic on measured figures), **INFERRED**, **ESTIMATED** (a projection with its basis), **HYPOTHESIS**. Host figures are this host's (a QEMU VM on Apple Silicon, aarch64, 4 CPUs, no PMU), never board units. The evidence directory is `evidence/` (index in section 12).
 
-@@SECTION0@@
+## 0. The short version
+
+1. **What it is.** The two CIAs' E tick (every fifth colour clock, two non-inlined calls, ~44 instructions on the board's compiler) is applied only when someone can see it: a CPU read or write of a CIA register, an *enabled* source's underflow (its interrupt, at its own colour clock), the barrier hash, the drive's pin read, a reset. Between those it is a debt of E ticks (`cia_lazy_debt`) and a horizon (`cia_lazy_left`), two `uint32_t` at the end of `am_chipset_t`; **`am_cia_t` and every effect of an underflow are untouched** (`am_cia_e_tick` stays the only code that executes one). The state is exact at the eight observation points; **the deferred quantity is readable by software** (counters, START, PB6/PB7), which R0559's was not, so the design claims the equivalence of the model, never of the silicon. The draft is `releases/R0561_Lazy_CIA/docs/adr_0022_a1_draft.md`, ADR-0022 Amendment A1, written in A1.5's order (cited, not restated).
+2. **Exactness, on the prototype (section 6).** A machine-level differential harness against the Reference (every register read and write through the timed memory path, every colour clock, every serial, FLAG and reset event, a diskette in the drive): **400 seeds x 400,000 colour clocks, all 400 digests identical to the Reference's, 159 M observations, 73 % of them with the stored CIAs different from the exact ones; invariants 1-5 as stated: 0 violations**; a dense family identical. **The Oracle at epsilon = 0 on the four titles (2,000-6,000 fields), c1 alone and stacked on R0559's prototype: manifest, rows, audio and the barrier stream with groups (both CIAs) byte-identical to the unchanged machine's; `oracle frames`/`audio` PASS, 0 differing.** **The per-cycle bus trace digest (61.4 M / 52.7 M / 45.9 M / 19.7 M records from power-on, none dropped) and the end-state and rows+audio stream digests are identical for the unchanged machine, c1 and the stack on the four titles.**
+3. **Mutants (section 7).** Eighteen run: all caught except two **equivalent in effect, proved** (reset leaving the fields; the evaluated tick before the payment). **Two (the chain feed missing from the horizon; no re-arm after a write) are seen by no title's digests: the differential harness alone sees them**; **one (the hash reading the stored CIAs) is seen by the per-line barrier stream alone**.
+4. **The host gain is not established (section 5).** **Alone, the CIA prototype reads +2.3 / +2.1 / -1.4 / +2.1 % on the four titles, every range spanning zero but one; on top of R0559's prototype E2 it adds 0.7 to 2.9 points (mean 1.55).** The host was loaded throughout (load 4-24 on 4 CPUs), the base's own sd was 1.7-7 %: **a ~1 % change is below the instrument's resolution**, and R0545's P1 (-4 to -9 %) is not reproduced by this call-counted form. 99.6 % of the E ticks are skipped on every title.
+5. **The board gain is an ESTIMATE and small (section 8):** about 7 of ~667 instructions per colour clock (the board's compiler: 44 per E clock become ~8), **about 1.0 % of core 0, 0.5-1.6 k cycles a line (1.0 k at the core's mean IPC), against a deficit of 3.6 k at t = 40 and about 1 k in the credits. R0561 alone does not close t = 40 by instruction count.** The host figure must not be carried to the board (the removed work is nil on the host in R0545's attribution).
+6. **The design choice that is Francesco's and Gate 2's to look at:** the form is **call-counted** (the debt counts E ticks the baseline's own test `cck % 5` selects; no clock is stored or read), not R0545's P1 (an E index and a deadline against a clock mirror). Reason: ADR-0022 D4 made the E phase *stateless from the master clock*; D2 forbids a pointer in the chipset; P1 needs a clock mirror, an "adopt" sentinel at reset, and `state_equal` has no clock. The price: the `cck % 5` test stays on every colour clock (R0545 measured removing it alone nil).
+7. **The dependencies on R0559 (section 10):** six shared places (the barrier, the hash classification, `am_chipset_state_equal`, reset, the seven size pins, R0559's structural check's pinned counts and whole-representation list). Integration is serialized after R0559; the second to land restates the first's pinned forms. **If R0559 alone suffices (his Q3 b), none of it is paid.**
+8. **Escalation verdict:** new mechanism: **Gate 2 blind on Opus (after R0559's Gate 3 code is in), Gate 3 on Opus.**
+9. **Not established (section 11):** the board gain; why the host gains what it does; a quiet-host timing; the cores schedule on the final form; the full-length Oracle and the golden F lines; the list of tests that read a CIA directly beyond the 28 sites found.
+
 
 ## 1. Method, sources, and what this record is not
 
@@ -52,13 +63,14 @@ All line numbers are at `ea11ce18`. **Nothing in this table is changed by this r
 | `Timer B` | 012E 012F 0130 0134 0135 0136 0137 0138 0139 0142 0145 0148 0149 |
 | `underflow` | 0133 0136 0139 0140 0142 0146 0148 |
 | `one-shot` | 0133 0137 0146 0148 0244 02E1 |
-| `TOD` | 0001 000A 000C 012E 012F 013C 0142 0148 0149 02B6 |
+| `TOD` | 0001 000A 000C 012E 012F 013C 0142 0148 0149 02B6 (as a word: 013C 0142 0148 0149; the others are the substring inside *Autodocs*, *Autodoc*, *method*, *Today* (0001 000A 000C 02B6) and `todlo` (012E 012F)) |
 | `time of day` | 012E 013C 013D |
 | `SDR` | 012E 012F 013E 013F 0140 0141 |
-| `CNT` | 00F2 0117 0133 0139 013F 0140 0141 0146 0147 0148 0149 014A 0197 0198 0253 |
+| `CNT` | 00F2 0117 0133 0139 013F 0140 0141 0146 0147 0148 0149 014A 0197 0198 0253 (as a word: all but 00F2, where it is inside *percntrld*) |
 | `IRQ` | 0142 014C 0152 |
 | `interrupt control register` | 000D 012E 012F 0142 0143 0144 0160 0164 0165 026B 026E |
-| `ICR` | 40 nodes (a broad net: the register's name appears in every chapter's tables): 0004 000D 001C 001E 0023 002A 002F 0030 003C 003D 003E 0060 00C7 00D5 00DE 00DF 0103 0104 012A 012B 012E 012F 0134 0142 0143 0144 014F 0172 0173 018B 018F 0193 0194 0198 01AA 01AE 0202 028D 02E1 02E3 |
+| `ICR`, **as a word** (`-w`) | 012E 012F 0142 0143 0144 (the plain substring `ICR` returns 40 nodes; **33** of them only because it is inside *m**icr**oprocessor* and *m**icr**osecond*; two more, 000D and 02E1, name the register; their matched lines were read: 0004 001C 001E 0023 002A 002F 0030 003C 003D 003E 0060 00C7 00D5 00DE 00DF 0103 0104 012A 012B 0134 014F 0172 0173 018B 018F 0193 0194 0198 01AA 01AE 0202 028D 02E3, plus 000D and 02E1 which name the register; see 3.2) |
+| `ciaicr`, `AddICRVector` | 0142, 02E1 / 000D |
 | `60 Hz` / `50 Hz` / `power line` / `line frequency` | 012E / (none) / (none) / (none) |
 | `VSYNC` | 0022 0035 0046 0060 00A6 00AD 00F8 012E |
 | `HSYNC` | 0022 0035 0060 00A6 00AD 00F8 |
@@ -81,10 +93,14 @@ All line numbers are at `ea11ce18`. **Nothing in this table is changed by this r
 | **0145**, **0149** (*Control registers; CRB's bitmap*) | **consulted**: the bit maps. |
 | **014F**, **0150**, **0151**, **014A**, **0117**, **0197**, **0198** | **consulted and irrelevant to the deferral**: R/W, RS3-RS0, DB7-DB0, the port assignments (014A, 0117: CIA-B PRB = the drive's lines), the keyboard (0197, 0198). Their facts are the model's already-ratified wiring (ADR-0022 D3/D6, ADR-0034, ADR-0055, ADR-0061). |
 | **02E1** (*the listing `8520_timing.asm`*), **0244**, **02B6** | **consulted and irrelevant**: an example program (it uses the one-shot idiom ADR-0022 D5 cites), an index entry. |
-| 0001, 000A, 000C, 000D, 001C... (the `ICR` and `TOD` nets outside the appendix) | **consulted and irrelevant**: tables of contents, indices, the include-file and register summaries, other chips' interrupt-control registers (`ICR` also names Denise-side and system registers). |
+| **000D** (*Hardware Programming Guidelines*) | **consulted and irrelevant**: *"ask for CIA access using the cia.resource/AddICRVector() ... Do not make assumptions about what the system might be using the CIA chips for"*: advice for system-friendly programs; no statement about the timers' observability. |
+| **02E1** (the listing `8520_timing.asm`) | **consulted and irrelevant**: it computes *"1.3968255 microseconds per count"* (the E period) and uses `ciaicr`; an example, not a rule. |
+| the 33 nodes the plain `ICR` net returns only through *microprocessor* / *microsecond* (0004 001C 001E 0023 002A 002F 0030 003C 003D 003E 0060 00C7 00D5 00DE 00DF 0103 0104 012A 012B 0134 014F 0172 0173 018B 018F 0193 0194 0198 01AA 01AE 0202 028D 02E3) | **consulted and irrelevant**: each matched line was read; none is about the 8520's ICR. |
+| 0001, 000A, 000C, 02B6 (the `TOD` substring hits) | **consulted and irrelevant**: the matched line is *Autodocs*/*Autodoc*/*method*/*Today*; not the register. |
+| **00F2** (the audio state machine; `CNT` inside *percntrld*), **0253** (the index: *"CNT, 251"*) | **consulted and irrelevant**: a substring hit and an index entry. |
 | 0004, 0022, 0035, 0046, 0060, 00A6, 00AD, 00F8 (`VSYNC`/`HSYNC`) | **consulted and irrelevant**: the video chapters; nothing says which pin feeds the CIAs' TOD inputs. |
 
-No node returned by any pattern above is "not read". *(The 40-node `ICR` net's remaining members were each opened for the string and none states anything about the 8520's timers; they are chapter text on interrupts and include files.)*
+No node returned by any pattern above is "not read". **A correction made during this record's own writing:** the first sweep's `ICR` row listed 40 nodes and called them "a broad net"; that was a defect of the pattern (a case-insensitive substring), found by reading the matched lines, and the row now carries the word-match result.
 
 ### 3.3 The weighing (Family B)
 
@@ -107,7 +123,7 @@ Method: `grep` of `cia_a`, `cia_b`, `am_cia_`, and every `am_cia_t` member name 
 | **C5** | `line_barrier` (`am_machine.c:1232`), `hash_cia` (`:1217-1230`) | the barrier hash: every field of both CIAs, once a line |
 | **C6** | `am_chipset_state_equal` (`am_machine.c:1578-1585`) | `memcmp` of the chipset: the CIAs' bytes |
 | **C7** | `am_chipset_init` (`:244`, `:360-364`), `am_chipset_reset` (`:977-981`) | the reset of the CIAs and of any new state |
-| **C8** | tests and tools that read `m.chipset.cia_a.ta.counter`, `.tb.counter`, `.ta.pb_pulse`, `.icr_data` (the TA/TB bits), `.cra`/`.crb` (START) directly | the representation, not the model: `tests/machine/test_machine_cia.c:497-527` (the counter after stepping), `test_disk_sense.c:559` (`ta.pb_pulse`), `test_machine_interrupts.c:680`, `test_disk_drive.c:729, 892` (`icr_data`: FLAG and an enabled line, not deferred), `test_cia_core.c` (a bare `am_cia_t` stepped by `am_cia_e_tick`: **unaffected**, the lazy state lives in the chipset); the exact list is Gate 3's grep |
+| **C8** | tests and tools that read a chipset's CIA timers directly | the representation, not the model. **A grep of `tests/`, `releases/*/tests/`, `tools/` and `src/` (outside `am_cia.c`) for `cia_[ab].(ta\|tb).(counter\|pb_pulse\|pb_toggle)`, `.cra`, `.crb`, `.icr_data` finds 28 sites in 7 files:** `tests/machine/test_machine_cia.c` (8; `:497-527` read the counter after stepping), `tests/machine/test_esync_access.c` (5; **`:692` *writes* the stored counter** to prove `am_chipset_state_equal` sees a one-bit difference: with the debt equal at both ends it still works, but it is a representation write), `tests/machine/test_disk_sense.c` (2; `:559` `ta.pb_pulse`), `tests/machine/test_disk_drive.c` (2; `icr_data` FLAG), `tests/machine/test_machine_interrupts.c` (1; `icr_data` of an enabled line), `releases/R0450_Blitter_Line_Fidelity/tests/host/ks_hand5_write_stream.c` (8: a research instrument that logs the counters, CRA/CRB and `icr_data` at every step) and `releases/R0462_Drive_And_Medium/tests/host/ks_disk_run.c` (2; `icr_data`). `test_cia_core.c` and the other bare-`am_cia_t` suites are **unaffected** (the lazy state lives in the chipset). The `icr_data` sites that read FLAG or an *enabled* source's bit are not stale (those are raised live); they move anyway, by the draft's name-level rule. The list is a survey, **Gate 3's grep completes it** |
 
 **Not observation points of the deferred quantities, with the reason** (each searched; none reads a deferred field):
 
@@ -120,3 +136,186 @@ Method: `grep` of `cia_a`, `cia_b`, `am_cia_`, and every `am_cia_t` member name 
 - **Denise, Paula, the presentation, the governor, the cores' queues:** consume the line record; no CIA field enters the record (section 2, grep).
 - **A savestate, a debugger, a dump of the chipset or machine as bytes:** none in `src/machine` (R0559 findings section 4 searched this; re-read here: the same); the **whole-representation operations** (`memcmp`, `memcpy`, `memset`, `sizeof` of a chipset or machine) are the amendment's structural check level (d), as in A1.5.
 - **`am_cia_e_tick` and `am_cia_tod_tick` called directly by tests** on a bare `am_cia_t`: the unit tests of the chip (`test_cia_core.c` and the like) step an instance by hand; **the deferred state lives in `am_chipset_t`, not in `am_cia_t`**, so they are untouched (a design consequence, section 5.1).
+
+## 5. The deferred design, and its gain on the host
+
+### 5.1 The design in one page (the draft's D1-D4; the prototype is `evidence/prototype_c1.diff`)
+
+- **What is deferred:** the pair's E tick, on E clocks that are *pure* (no enabled source underflows on them); **what is not:** every write and read, every enabled underflow's tick, the INTREQ latch, the TOD, SP, FLAG, reset.
+- **State:** `cia_lazy_debt`, `cia_lazy_left`, two `uint32_t` at the end of `am_chipset_t`; `am_cia_t` unchanged (so the bare-chip unit tests are untouched). Both count **E ticks**, i.e. calls of `am_chipset_tick` with `cck % 5 == 0`, **the baseline's own test, kept** (ADR-0022 D4's statelessness).
+- **The tick:** on an E clock, `if (left) { left--; debt++; } else { pay; e_tick(A); e_tick(B); arm; }`.
+- **`am_cia_advance(cia, n)`** (new): *n* ticks at once: a run with no underflow is one subtraction per running counter plus clearing both pulses; each tick that has an underflow is **`am_cia_e_tick` itself**, the unchanged code. **`am_cia_horizon(cia)`** (new, pure): the 1-based index of the first tick on which an enabled source underflows or an enabled Timer B is fed by Timer A, or `UINT32_MAX`.
+- **Payment** (`cia_lazy_pay`): `advance(A, debt); advance(B, debt); debt = 0`; left unchanged. Made at the evaluated tick, at a CPU read and at a CPU write (and a write re-arms). **Observers do not mutate**: the hash, `state_equal` and the drive's pins read a copy advanced by the debt.
+- **Cap:** `left` and `debt` at most 255 E ticks (bounds a payment and an exact view).
+
+### 5.2 Why the pure run is exact (Lemma L1) and why the horizon is safe (L2)
+
+**L1.** `am_cia_e_tick` (`am_cia.c:125-196`), on an initialised chip, does, in order: clear `ta.pb_pulse` and `tb.pb_pulse`; if CRA.START and CRA.INMODE = 0, `timer_step(A)`; if CRB.START, then for INMODE 00 `timer_step(B)`, for INMODE 10/11 `timer_step(B)` only if A underflowed on this tick. `timer_step` (`:99-123`) decrements a non-zero counter and returns; **only a counter at 0 does anything else** (the underflow). So for a run of *n* ticks in which no running E timer reaches 0 *during the run* (the first underflow is at tick `counter + 1`, so the condition is `counter + 1 > n` for every running E timer; a chained Timer B changes only on A's underflow, which is then also absent), the reference leaves START/INMODE/latches/`icr_*`/`irq_line` untouched, subtracts *n* from each running E counter, and leaves both pulses cleared (the first tick clears them; no underflow re-sets them). `am_cia_advance` does exactly this for `t > n` and calls the reference for the tick where `t <= n`; the remaining ticks are handled by the loop. **No arithmetic is trusted except one subtraction, whose proof is the paragraph above, and R0545's mutant (a run that subtracts one too few) was caught** (R0545 section 6.1; M10 here).
+
+**L2.** The tick at index `counter + 1` of a running enabled source is the first on which it can raise `irq_line` (`icr_raise` runs only in `timer_step`'s underflow branch). `left = H - 1` skips ticks `1..H-1` of the *next evaluated tick's* future, and the H-th is evaluated: *(a)* a timer that is not an enabled candidate cannot affect `irq_line` (L3); *(b)* a candidate's counter decreases by exactly one per pure tick, so `H` is the index of its underflow, and after any payment `H` has fallen by the debt paid and `left` by the same amount (invariant 2 stays true); *(c)* the premises (`cra`, `crb`, `icr_mask`, counters, latches) change only at a write (re-arm), a reset (both fields 0) or an underflow's own tick (evaluated, re-armed): the only code that writes START outside a write is `timer_step`'s one-shot clear, which runs only on an underflow tick.
+
+### 5.3 Why the interrupt line is never deferred (Lemma L3), and the commutation with SP, FLAG, TOD
+
+`irq_line` is set by `icr_raise` iff `icr_data & icr_mask & $1F != 0` after the bit is added, cleared by an ICR read, and set by an ICR mask write that makes it so. **Claim: between two observation points a skipped tick never changes `irq_line` or the machine's reaction to it.** A skipped tick's underflows are of sources whose mask bit is clear *at the last evaluated tick or write* (otherwise a deadline would have evaluated them), and the mask changes only at a write, which pays first, so the underflow's `icr_raise` would have been called with the same mask: `icr_data` gains the TA/TB bit, and `irq_line` changes only if `icr_data & icr_mask & $1F` becomes non-zero: **it cannot**, since the added bit is outside `icr_mask` and every other bit's effect was already in `irq_line`. **Commutation:** an SP, FLAG or alarm `icr_raise` between the (deferred) underflow and the payment sets other bits; the two `icr_data |=` commute and the line depends on `icr_data & icr_mask` only. An ICR *read* is an observation point: it pays first, so the returned `icr_data` contains the deferred bits, and then clears everything, exactly as the baseline. **Therefore** invariant 4 (`irq_line` stored equals exact, at every observation) is a consequence, and the harness asserts it after every colour clock.
+
+**What would break it** (R-LC-TIMER-OUT): a timer underflow that drives an output the machine sees (Timer A as the SDR's baud clock on CNT; the timer on PB6/PB7 read by something that is not a register read). Today the model has neither (ADR-0022 D5), and PB7 is read only through `am_cia_port_b_pin` at the drive's events, by the exact view.
+
+### 5.4 The host gain, measured (MEASURED; **the instrument was weak: read this section with its caveats**)
+
+**Instrument.** `evidence/tools/bench_bus.c` (R0545's lean harness: `am_machine_step` loop, the sinks attached with trivial bodies, no hashing; the same harness R0559 used), four builds from `ea11ce18`: **base** (the unchanged machine), **E2** (R0559's prototype E, then E2, applied from `r0559-gate0`'s evidence, diff against nothing else: *"main + R0559's prototype E2"*), **c1** (this record's prototype alone), **e2c** (E2 + c1: the stack). **Interleaved A/B**, five repetitions, one process pinned to CPU 2, **process CPU time**, host gcc 14 `-O3`, the end-state digests equal in every pair (`evidence/ab_runs.txt`, `ab_summary.txt`). **Caveat, stated first: the host was loaded by other agents' work throughout (load average 4 to 24 on 4 CPUs; the pinned CPU was shared), so the spread is large (the base's own sd is 1.7-7.0 %) and a 1 % effect is below the instrument's resolution.** A first run on wall time was aborted when the base read 9.7 ms a field against 4.2 idle.
+
+| title (fields) | base ms/field (sd) | E2 vs base | **c1 vs base** (per-rep range) | **e2c vs base** | **e2c minus E2** (what the CIA adds on top of the audio prototype) |
+|---|---:|---:|---:|---:|---:|
+| *Spooky Town* (6,000) | 5.112 (4.1 %) | -3.9 % | **+2.3 %** (-2.9 .. +8.7) | -4.6 % (-9.8 .. +2.3) | **-0.7 points** |
+| *Capricorn One* (3,000) | 3.350 (3.3 %) | -5.8 % (n = 4) | **+2.1 %** (+0.7 .. +4.2) | -7.4 % (-9.8 .. -3.7) | **-1.6 points** |
+| *State of the Art* (3,000) | 4.191 (7.0 %) | -3.6 % | **-1.4 %** (-19.1 .. +6.4) | -4.6 % (-24.0 .. +3.5) | **-1.0 point** |
+| *Workbench 1.3* (2,000) | 4.007 (1.7 %) | +1.1 % | **+2.1 %** (-3.9 .. +7.4) | -1.8 % (-5.6 .. +2.8) | **-2.9 points** |
+
+(The host's idle figures, for scale: 4.2-4.3 / 2.7 / 3.5 / 1.8-3.0 ms a field, R0559 findings 5.2. The E2 column reproduces R0559's range, -3.6 to -5.8 % on the three demos, on a far noisier host.)
+
+**Readings.**
+1. **Alone, the CIA prototype is not distinguishable from zero on this host**: +2.3, +2.1, -1.4, +2.1 %, every range spanning zero except *Capricorn One*'s (+0.7 to +4.2: *slower*). **This is not R0545's -4 to -9 % for its P1**, nor R0559's re-measure (-4.2 %, `cia_audio_repeat.txt`, on a quiet host).
+2. **On top of E2 it adds 0.7 to 2.9 points**, in the same direction on all four titles (mean -1.55), **about the instruction-count saving (1.0-1.3 %, section 8)**.
+3. **The two readings disagree, and both are inside the layout effect** (R0460: 6.9 % from one build flag; "the mechanism is the relative placement of hot code"): c1 alone changes which functions sit where; so does the stack. **The host cannot rank a ~1 % change on this machine, and I do not claim it can.**
+4. **The second A/B, c1 against R0545's P1 against the base** (7 repetitions, CPU 2, `ab2_runs.txt`): (pending)
+
+### 5.5 What is skipped (MEASURED, counters in the bus process, `evidence/counters.txt`)
+
+Counters in the tick block of a scratch build (`-DR0561_STATS`, 3,000 fields from power-on, 2,000 for *Workbench 1.3*; the end-state digests as the base's):
+
+| title | E ticks | skipped (pure) | **evaluated** | payments with a non-zero debt | CPU reads / writes of a CIA register |
+|---|---:|---:|---:|---:|---:|
+| *Spooky Town* | 42,494,402 | 42,326,828 (**99.61 %**) | 167,574 (0.39 %) | 184,431 | 14,652 / 2,288 (4.9 / 0.8 a field) |
+| *Capricorn One* | 42,514,106 | 42,347,679 (99.61 %) | 166,427 | 288,267 | 120,532 / 2,234 (40 / 0.7 a field) |
+| *State of the Art* | 42,494,400 | 42,327,549 (99.61 %) | 166,851 | 181,879 | 12,200 / 2,903 |
+| *Workbench 1.3* | 28,329,600 | 28,221,083 (99.62 %) | 108,517 | 152,101 | 22,486 / 21,177 |
+
+**Readings.** (1) **Almost every evaluated tick is the cap's**: 1 in 256 of 42.49 M is 165,994, and the evaluated count is 166-168 k: the real events (an enabled underflow, an access) are a few hundred to a few thousand in 3,000 fields (*State of the Art*'s CIA-B Timer A underflows ~50 times a second with its interrupt enabled: 3,000 fields is 60 s of PAL time). **The structure is as favourable as R0545 found (3.4)**: 99.6 % of the E ticks are skipped on every title, including *State of the Art*, where an idle gate gains nothing. (2) The cap is cheap: 166 k evaluations of ~100 instructions over 3,000 fields is ~5.5 k instructions a field, 0.004 % of a field. A cap of 1,023 would cut them by four and is a Gate 3 option (the bound is 255 here, *with its reason*, D2). (3) CPU accesses are rare (0.8 writes a field on *Spooky Town*) and each pays one run per timer.
+
+### 5.6 Where the host gain comes from: not established
+
+R0545 attributed its P1 gain (section 6.4 there) and found **the removed work is not what the host gained**: variant A (skip the two calls when both timers are stopped, removing the CIA's idle work exactly) measured **nil** (+0.2 / -0.3 / -0.2 %), variant B (the E test without the 64-bit modulo) nil, and the full form -4 to -5 %. This record's c1 removes the same work as variant A and **more** (no calls at all on a skipped tick) and reads **+2 % alone, -1.6 points on top of E2**. Three readings are open and none is a finding: (a) a layout effect of removing code from the hottest function (R0460's mechanism); (b) a register-pressure effect in `am_chipset_tick`; (c) noise. **The consequence stated in the draft and the questions:** the host figure is not an estimate of the board's; the board estimate is the instruction count (section 8).
+
+## 6. Exactness of the prototype (MEASURED; necessary, not sufficient)
+
+**What a prototype can show and what it cannot.** Everything here is the prototype (c1, and E2 + c1 stacked), not the code Gate 3 will write; it is **necessary** evidence. The release's own proofs are section 9. **Not run on the prototype and carried to Gate 3 (named so that nobody assumes they were):** the cores schedule (`refexport_cores`, both delay seeds, four titles), the full-length Oracle runs (the runs below are at 2,000 to 6,000 fields: see the lengths), *Spooky Town*'s `golden/` F lines, `check_hash_coverage.sh` and the structural check as scripts, M15 and M17, the machine-level STOP-and-write case, and every board proof.
+
+| proof | result | evidence |
+|---|---|---|
+| **The differential harness against the Reference** (`tools/cia_diff.c`: machine-level, CPU-cycle reads and writes of every register of both CIAs through the timed memory path, one colour clock at a time, serial, FLAG, `am_machine_reset` and `am_chipset_reset`, a diskette in the drive, gaps from one event per few clocks to one per 40,000; the observer runs after every colour clock, every access, every event, every reset and hashes the exact state of both CIAs (whole bytes), INTREQ, INTENA, the IPL, both `/IRQ` lines, the drive's motor, pins and word, and the clock) | **400 seeds x 400,000 colour clocks: the 400 per-seed digests are IDENTICAL to the Reference's** (159,274,640 observations; 153.4 M colour clocks; 3.71 M writes, 1.58 M reads; 19,638 `am_machine_reset`, 26,406 chipset resets; 329,318 serial and 197,690 FLAG events; 51.5 M colour clocks with an `/IRQ` high; **116.9 M observations (73 %) in which the stored CIAs differ from the exact ones**, i.e. the deferral was live; 135.1 M with a non-zero debt; the cap reached in 230,960; 65,633 `/IRQ` rises; the drive's motor on in 34.2 M). **Plus a dense family** (one event every few clocks: 100 seeds x 200,000; 19.7 M observations; 8.0 M stale): **IDENTICAL**. **Invariants 1-5 of the draft's D2, as stated, asserted at every observation: 0 violations** (max debt 255, max left 255) | `evidence/diff_harness_result.txt`, `diff_digests_ref.txt`, `dense_result.txt` |
+| **The same harness, the Reference build** | its own invariants are vacuous (no deferred state); max debt 0 | same |
+| **End-state and rows+audio stream digests** | **Identical** for the unchanged machine, c1 and the stack on the four titles: end-state digests (`62485dd8bbb0152e` *Spooky Town* 3,000 fields; `eddfdaad4624fad4` *Capricorn One* 2,000; `5353c1392b67e6a7` *State of the Art* 2,000; `2a10ebac3384cb27` *Workbench 1.3* 1,500) and rows+audio stream digests (`-d`: `9d64ecbbb03152f2`, `d6b556a84d0f997d`, `c8e73c80211585f2`, `7f79d9c923dd0953`) | `evidence/digests.txt` |
+| **The per-cycle bus trace** (`am_bus_trace_attach`, 4,096 records, every record folded into an FNV-1a digest) | **Identical** for the unchanged machine, c1 and the stack on the four titles, from power-on: 61,449,686 (*Spooky Town*, 2,500 fields) / 52,727,347 (*Capricorn One*, 1,500) / 45,903,869 (*State of the Art*, 1,500) / 19,738,998 (*Workbench 1.3*, 1,500) records, none dropped (digests `d62530d75b8f80c9`, `2f6b53320804e52f`, `8f5d78f761f1c919`, `fad911cf859186ce`) | same |
+| **The Oracle at epsilon = 0** (`refexport_new` and the Reference exporter `refexport`, the same field counts; manifest, rows, raw audio and the **barrier stream with groups** compared byte for byte with the unchanged machine's; `oracle frames` and `oracle audio` against the Reference): **c1 alone and stacked on E2** | ***Workbench 1.3* (2,000 fields), *Capricorn One* (3,000), *State of the Art* (3,000), *Spooky Town* (6,000): manifest, rows, audio and barrier stream (with groups: both CIAs in group 4; 624,000 / 936,434 / 936,000 / 1,872,000 barriers) SAME as the unchanged machine's for both builds; `oracle barriers` PASS; `oracle frames` PASS (fields exact = fields, 0 differing); `oracle audio` 0 differing samples** | `evidence/oracle_runs.txt` |
+| **The cores schedule** | **not run on the prototype** (R0545 ran P1 + P2 + P3 on one title; R0559 one seed on two titles): carried to Gate 3 on the final form, both delay seeds, four titles | - |
+
+**Why the per-line hash matters here** (R0545's lesson, R0559's M13): the three outputs a title shows (manifest, rows, audio) are the *least* sensitive to a CIA defect, and the barrier stream with groups hashes **both CIAs every line**. **A hash that read the stored CIAs (M13, section 7) leaves manifest, rows and audio byte-identical and fails the barrier stream at group 4**: demonstrated here (`oracle barriers`: *first difference at barrier 33,137 ... first differing group 4*).
+
+## 7. The mutants (MEASURED, prototype c1; each built in one tree behind `#if R0561_MUT == n`; `evidence/prototype_mutants.diff`, `tools/mutants.sh`, `mutants_titles.sh`)
+
+Method: one harness build per mutant (only the changed file recompiled), 100 seeds x 300,000 colour clocks against the Reference's digests (`mutants.txt`, `mutants2.txt`); then the same mutant linked with the bench harness and read by the end-state and stream digests of three titles at 1,000-1,500 fields (`mutants_titles.txt`). **The mutants were not run through the Oracle on all titles** (M13 was, one title). The numbering is the draft's T3.
+
+| mutant | defect | harness: seeds differing (of 100) / invariant violations | titles' end-state + stream digests (*Capricorn One* / *State of the Art* / *Workbench 1.3*) | caught by |
+|---|---|---:|---|---|
+| M1 | the horizon `left = H` (the event tick skipped) | 77 / 2381636 | diff / diff / diff | the harness and the titles' digests |
+| M2 | the horizon ignores the chain feed (Timer B enabled, chained, Timer A running disabled) | 11 / 445 | same / same / same | **the harness alone** (no title's digests) |
+| M3 | the horizon ignores Timer B counting E | 61 / 33494 | diff / diff / diff | the harness and the titles' digests |
+| M4 | the horizon uses `counter`, not `counter + 1` | 68 / 1888162 | diff / diff / same | the harness and the titles' digests |
+| M5 | no payment at a CPU read | 96 / 284124 | diff / diff / same | the harness and the titles' digests |
+| M6 | no payment at a CPU write | 100 / 4117863 | diff / diff / diff | the harness and the titles' digests |
+| M7 | the payment after the write | 100 / 0 | diff / diff / diff | the harness and the titles' digests |
+| M8 | no re-arm after a write | 62 / 630426 | same / same / same | **the harness alone** (no title's digests) |
+| M9 | the payment leaves the debt | 100 / 27610690 | diff / diff / diff | the harness and the titles' digests |
+| M10 | `am_cia_advance`'s pure run subtracts one too few | 100 / 0 | diff / diff / diff | the harness and the titles' digests |
+| M11 | the pure run leaves `pb_pulse` | 100 / 0 | same / same / same | the harness; no title's end-state or stream digest (the per-line hash hashes `pb_pulse`: not run for this mutant) |
+| M12 | reset leaves both fields | 0 / 4720 | same / same / same | **equivalent in effect, proved** (section 7 text); invariant 5 sees it |
+| M13 | the barrier hash reads the stored CIAs | 0 / 0 | same / same / same | the per-line barrier stream only (group 4; shown on *Workbench 1.3*, 1,500 fields) |
+| M14 | the harness's exact view ignores the debt (the harness's own sensitivity) | 100 / 0 | (harness-only mutant) | the harness (its own sensitivity check: 100 of 100 seeds differ) |
+| M16 | the cap raised to 65,535 | 0 / 27225502 | same / same / same | invariant 3 (not an output defect) |
+| M18 | the horizon armed before the payment and the tick | 50 / 319477 | diff / diff / diff | the harness and the titles' digests |
+| M19 | the horizon keyed on the wrong mask bit (TA against TB's) | 58 / 22481 | diff / diff / same | the harness and the titles' digests |
+| M20 | the evaluated tick before the payment | 0 / 0 | same / same / same | **equivalent in effect, proved** |
+
+
+**What the table says.** (1) **Every defect of the observation ordering and of the horizon is caught by the harness, most by the exact-state digests and by the invariants both.** (2) **M2 (the chain feed missing from the horizon) and M8 (no re-arm after a write) are not seen by any of the three titles' digests**: the harness alone sees them (11 of 100 and 62 of 100 seeds). So would any horizon defect in a case the titles do not drive: Timer B counting Timer A's underflows with its interrupt enabled, a write that moves the horizon later. **This is the reason the differential harness is mandatory** (his Q1 a of R0559, carried). (3) **M13 is a defect of the hash alone**: seen by the per-line barrier stream (group 4), by no title's output and not by the harness. (4) **M12 and M20 are equivalent in effect, and the draft proves it**: M12 (reset leaves both fields): after a reset both CIAs are stopped, so a debt applied to them is a no-op, and the only way to start a timer is a write, which pays and re-arms; **the harness's invariant 5 sees it** (4,720 violations while its digests equal the Reference's). M20 (the evaluated tick before the payment): a payment is *the application of ticks* and the tick of the E clock is the next tick; applying them in either order is the same sequence of the same function on the same state, and the interrupt the evaluated tick may raise is raised at the same clock: **an order that cannot be told apart** (0 violations, 0 differing). **The draft's D3 order (pay, then tick) is kept for readability, not because the other order is wrong.** (5) **M16 (cap 65,535) is not an output defect** (0 differing): invariant 3 sees it (27 M violations); it would make a payment's cost unbounded, which is the cap's whole reason. (6) **M14 is the harness's own sensitivity check** (the harness's exact view ignores the debt): 100 of 100 seeds differ, so the harness is not blind to what it observes.
+
+## 8. The board estimate (ESTIMATED; nothing here was measured on the board)
+
+- **Instruction count, the board's compiler** (`aarch64-none-elf-gcc` 15.2.1, `-std=c17 -O3 -mcpu=cortex-a72 -ffreestanding -fno-builtin -mgeneral-regs-only`, `am_chipset.c` and `am_cia.c` alone, **no `-flto`**; the board's image is `-O3 -flto`; `evidence/asm_cia_block_base.txt`, `asm_cia_block_c1.txt`): `am_cia_e_tick` with both timers stopped executes **17 instructions** (`mov, cbz, ldr, mov, cbz, ldr, mov, strb, strb, and, cmp, beq, mov, ldrb, tbz, mov, ret`); the E-clock path in `am_chipset_tick` is 10 instructions around two such calls, **about 44 instructions per E clock, 8.8 per colour clock**; the new skip path is **about 8 per E clock, 1.6 per colour clock**. **Saving: about 7 instructions per colour clock, about 1.6 k instructions a line** (227 clocks) **against *Spooky Town*'s 151-156 k instructions a line on the board (R0558 S1 map, as R0559 findings 8 uses): about 1.0 %** (R0545's figure, against its own 556-per-clock basis, was 1.6-2.3 % for 9-13 instructions). The test `cck % 5` compiles to `ldr, mul, cmp, bls` and is unchanged. An evaluated E tick costs what it costs today plus the pay/arm calls and happens on 0.02-0.18 % of E ticks (R0545 3.4) plus the cap's one in 256.
+- **Cycles**, on R0559's two reference points (neither a bound on the saving): at the core's mean of 1.55 IPC, **about 1.0 k cycles a line**; at the A72's width of 3, about 0.5 k; if instructions mapped to cycles one for one, 1.6 k. **Range used: 0.5-1.6 k cycles a line** (R0545's 1.3-1.9 k was at one cycle per instruction on its basis). *The fetch-width caveat R0559 raised applies here too*: removed instructions are not removed cycles one for one, and layout effects (R0460: 6.9 % from one flag) exceed this figure.
+- **Against the deficit** (R0558, S1): 100,088 cycles at t = 40 against B = 96,450 (deficit **3.6 k**) and about 97,400 in the credits (**about 1 k**). **R0561 alone does not close t = 40 by instruction count (0.5-1.6 k of 3.6 k); at the upper end it would just cover the credits' ~1 k.** R0559 (6.5-12.5 k, an estimate with its own caveat) is expected to close t = 40 alone; R0561 would then be margin, not the bound. This is **why the questions put "how far to carry R0561" first**.
+- **What the host says and why it must not be carried over.** The host gain of the whole serial run (section 5.2) is larger than 1.3 %; R0545 found the idle-call variant (the removed work, exactly) **nil** on the host (-0.9 to +0.2 %) and the full lazy form -4 to -5 %. **The host's number includes an effect that is not the removed work and whose mechanism is not established** (layout; register pressure in the hottest function; the two non-inlined calls leaving it). It is a host figure for *this* host, not an estimate of the board's.
+- **No floor is claimed**, as R0559's C12 required.
+
+## 9. The proofs a release must run (his Q6 of 2026-11-07, binding on R-BUS-LAZY)
+
+| proof | what | where |
+|---|---|---|
+| **The Oracle at epsilon = 0** | `oracle frames` and `oracle audio` against the Frozen Reference: VERDICT PASS, 0 differing; manifest, rows, raw audio byte-identical to the unchanged machine's | host, the four titles, serial and the cores schedule (both delay seeds); alone and stacked on R0559 |
+| **The whole-machine hash at every line** | `--barrier-groups`: `oracle barriers` identical to the unchanged machine's (**group 4 is both CIAs**: it is the proof that the exact views equal the unchanged machine's CIAs at every line) | same |
+| **The per-cycle bus trace** | `am_bus_trace_attach`, 4,096 records, FNV-1a digest of every record (ADR-0064 D5) identical | same, from power-on |
+| **The differential harness against the Reference** | the draft's T2: every register read and write, every colour clock, every event, every reset observed; digests compared as text; invariants 1-5 as stated | host, 400 seeds x 400,000 colour clocks and a dense family |
+| **The mutants** | the draft's T3, each caught | host |
+| **The structural check** | the draft's D6 and T4's mutants | host, `tests/check_cia_lazy_structure.sh` (Gate 3) |
+| **`tests/verify_repository.sh`** green; the HAL's size assertions at the measured figure | | host |
+| **The board** | by his rule, only if the PC output differs; the sitting is his (domande Q3) | board |
+
+## 10. Dependencies on R0559, risks, and the escalation verdict
+
+### 10.1 Dependencies on R0559 (read from its ratified text, `adr_0041_a1_draft.md` revision 4, and its Gate 3 branch's state; not from its code, which is unfinished)
+
+R0559 is at Gate 3 on `r0559-gate0` (worktree `/home/francesco/aminds-build/r0559-wt`; at the time of writing it holds two untracked test files, `test_audio_lazy_copper.c` and `test_audio_lazy_diff.c`, and no `src/` change committed). **Integration is serialized after R0559**, by his *"Parallelo Si"*. The two mechanisms are independent in state (`aud_lazy_*` and `cia_lazy_*`, each paid at its own points, neither reading the other) and share **six places**:
+
+| shared place | R0559 (ratified text) | R0561 (this draft) | what the second to land must do |
+|---|---|---|---|
+| **The barrier** (`line_barrier`, `am_machine.c:1232`) | O4: the audio counters hashed through `am_chipset_aud_percnt` in a loop into a local `uint16_t[4]`, in the stored array's place (`:1275-1277`) | O5: both CIAs hashed through `am_chipset_cia_exact` into two local copies (`:1297-1300`) | two edits in one function, different lines; **both observers are non-mutating**, so neither changes what the other reads and the barrier stream stays byte-identical to the unchanged machine's. No ordering constraint. |
+| **The per-line hash and `check_hash_coverage.sh`** | `aud_lazy_*` excluded by name with a reason; `aud_percnt_stored` excluded by name; a clause that `line_barrier` calls `am_chipset_aud_percnt(` | `cia_lazy_*` excluded by name; **the script's rule that `cs->cia_a`/`cs->cia_b` are the arguments of `hash_cia` is rewritten** (D6 (d)) | one script, two clause edits; the second restates the first's table. |
+| **`am_chipset_state_equal`** (`am_machine.c:1578-1585`) | O5: `memcmp` over the ranges between `aud_percnt_stored`, `aud_lazy_debt`/`left` and `den_rec`; **the script `check_audio_lazy_structure.sh` pins the form by count** (`aud_percnt_stored` twice, `aud_lazy_debt` once, `aud_lazy_left` not at all) | adds `cia_a`, `cia_b` (inside the struct, `am_chipset.h:2345-2346`) and `cia_lazy_*` (the tail) to the excluded members, and compares the two exact CIAs | **R0559's pinned counts are for R0559's form**: the second to land changes the function and must restate those counts in R0559's script (the dependence the Gate 2 of R0561 will check against R0559's real code). If the two new tail fields are declared **adjacent** to R0559's two, the tail is one excluded range. |
+| **Reset** | O6: `aud_lazy_debt`/`left` cleared in `am_chipset_reset` (`:372`) and init | O7: `cia_lazy_debt`/`left` cleared at the CIA resets (`:977-981`) | independent lines of one function; both are 0 after any reset. |
+| **The size pins** | `sizeof(am_machine_t)` re-stated at the measured figure in seven files | the same seven files, measured again | **the second figure is measured on the stacked build**; either release alone may or may not move it (two `uint32_t` may fit existing padding). |
+| **The whole-representation list** (structural checks' level (d)) | every `memcmp(`/`memcpy(`/`fwrite(`/`memset(`/whole-object `sizeof` in `src/`, `src/hal`, `tools/` is listed with a disposition in `check_audio_lazy_structure.sh` | the new `memcpy` in `am_chipset_cia_exact` and the changed `memcmp`s | **a new entry in R0559's list** (or one shared list): else R0559's check fails on R0561's code. |
+| (`aud_tick`/`am_chipset_tick`) | `aud_tick` is one function; `am_chipset_tick(` has one caller | the CIA block of `am_chipset_tick` | disjoint blocks of one function; R0559's pinned counts do not name the CIA block. |
+
+**Order and cost.** R0559's Gate 3 lands first; R0561's Gate 2 reviews the draft against R0559's real code; R0561's Gate 3 is written on top; **the stacked build's host proofs (T5) are R0561's, not R0559's**. If R0559 alone suffices (his Q3 b), nothing of R0561 merges, and these dependencies are never paid.
+
+### 10.2 Risks (named, with what answers each)
+
+1. **The board gain is small and unproven.** Instruction count: ~8 of 556 instructions per colour clock (1.4 %); cycles, at the board's measured IPC of 1.57 (R0545), ~1.2 k a line against a deficit of 3.6 k at t = 40. The host's -4 to -5 % is larger than the removed work and its mechanism is not established (section 5.5). **Answer:** the estimate is labelled; the board reading (S1) decides; `domande_ratifica.md` Q1 and Q3.
+2. **A reader of the CIA that bypasses the chipset functions** (a new `am_cia_read` caller; a direct read of a counter). **Answer:** D6 (a)-(c), the structural check, T4's mutants (g), (a).
+3. **Direct readers in the tests** (section 4, C8): the suites that read `m.chipset.cia_a.ta.counter` after stepping a machine assert the representation. **Answer:** Gate 3's grep, each moved to `am_chipset_cia_exact` in the commit that first runs it on the new machine; the bare-`am_cia_t` suites are untouched by construction.
+4. **A prefix comparison of two chipsets** (`test_timing_master_clock.c:921`, `test_denise_collisions.c:1297`): the CIAs lie inside the prefix. **Answer:** D6 (d), the three dispositions, the script records them.
+5. **Layout sensitivity.** R0460: 6.9 % from one flag. **Answer:** the A/B is repeated at the default layout here and the digests are equal everywhere; the board reading decides, as at R0559.
+6. **The cost of the exact view in the board's H/W hash images** (a copy and up to 255 reference ticks per CIA per line, in those images only). **Answer:** bounded by the cap; the F image does not run it.
+7. **The reference tick on a payment is not free.** A CPU access pays `debt` ticks of one run per timer plus one reference tick per underflow: at most 255 ticks, typically a subtraction. At 24.5 accesses a field this is nothing (section 5.4).
+8. **R0559's three Gate 2 findings, answered in the draft's design from the start:** a payment ordered after the state change that changes its owners (here O3's pay-then-write-then-arm and M7/M8/M18); an invariant that is false at reset (here invariant 5 is checked after *every* reset, and `am_machine_reset`'s own 20 clocks are separated from the instruction's chipset reset in the harness); a structural check that names a field but not its callers, whole-representation operations or the tests (D6 (a)-(d)); a Copper write on a line-closing step (the CIA has no Copper path; the equivalent is a CPU write on the last colour clock of a line-closing step with the 68000 STOPped: the deterministic machine-level case of T2).
+
+### 10.3 The escalation verdict (Gate Model Policy, decided once)
+
+**Genuinely new mechanism in the bus process:** state deferred between observations (the second one in the repository, after ADR-0041 A1), with an observation set of its own that includes quantities **software can read** (counters, START, PB6/PB7) and **the machine's interrupt line**, and a changed call path from the memory (D4). **Gate 2: blind, `gate-architecture-review` (Opus). Gate 3: `gate-new-mechanism-implementation` (Opus).** Gate 0, Gate 1, Gate 4, Gate 5 on the Sonnet default. Gate 2 **does not run now**: by instruction it runs after R0559's Gate 3 code is in.
+
+## 11. What I could not establish
+
+- **The board gain.** No board run was made or may be (Francesco alone). Section 8 is an estimate with its basis.
+- **Why the host gains more than the removed work.** R0545's attribution found the idle-call variant nil and the full lazy form -4 to -5 %; this record's counters (section 5.5) say what is skipped, not why the remaining time falls. Layout, register pressure in `am_chipset_tick` and the removal of two non-inlined calls from the hot function are hypotheses, not findings.
+- **A quiet-host timing.** The host was loaded by other agents' work throughout (load average 4 to 19); the timings carry their spread and are not a precision instrument (section 5.2).
+- **The cores schedule and `refexport_cores` on the final form**, both delay seeds, four titles: carried to Gate 3 (section 6 says which were run on the prototype).
+- **The list of tests that read a CIA's fields directly** beyond the ones found by this survey (section 4, C8): Gate 3's grep completes it.
+- **The 8520's own timing of a read against the E edge, the TOD pin's source** (AHRM, section 3): unknown; the model's convention is preserved exactly, nothing claimed.
+- **Anything about `reference/`'s own CIA that differs from `src/`'s**: the Reference is the unchanged stepping model; the differential harness compares against it (section 6).
+
+## 12. Evidence index (`evidence/`)
+
+All of it is a record of the method and the numbers; **nothing here is repository tooling and nothing is under `src/`**. The scratch trees were `git archive` of `ea11ce18` plus a patch, under `/home/francesco/aminds-build/r0561-scratch/` (deleted at the end of Gate 0); the ROM and the diskettes were read in place; no ROM or ADF bytes are in this directory.
+
+| file | what |
+|---|---|
+| `prototype_c1.diff` | prototype c1: the debt/left form, six files; the stack on R0559's E2 is the same diff with the two fields declared after `aud_lazy_left` |
+| `prototype_mutants.diff` | the `#if R0561_MUT == n` blocks (M1-M13, M16, M18-M20) |
+| `diff_harness_result.txt`, `diff_digests_ref.txt`, `dense_result.txt` | the differential harness: 400 seeds x 400,000 and the dense family, both builds, digests compared |
+| `mutants.txt`, `mutants2.txt`, `mutants_titles.txt`, `mutant_m13_barriers.txt` | the mutants read by the harness, by the titles' digests and (M13) by the per-line hash |
+| `oracle_runs.txt` | the Oracle, the barrier stream with groups, `oracle frames`/`audio`: four titles, c1 alone and stacked |
+| `digests.txt` | end-state, rows+audio stream (`-d`) and bus-trace (`-t`) digests: base, c1, stack |
+| `ab_runs.txt`, `ab_summary.txt`, `ab2_runs.txt`, `ab2_summary.txt`, `ab_runs_aborted_loaded_host.txt` | the interleaved A/B (CPU time, five repetitions, four titles, base / E2 / c1 / stack), the second A/B (c1 against R0545's P1), and the first run, aborted and labelled |
+| `counters.txt` | the E-tick counters of the bus process on four titles |
+| `asm_cia_block_base.txt`, `asm_cia_block_c1.txt` | the CIA block as compiled with the board's flags (instruction counts of section 8) |
+| `tools/` | `cia_diff.c` (the harness), `bench_bus.c`, `ab.sh`, `summ2.py`, `mutants.sh`, `mutants_titles.sh`, `muttable.py`, `oracle_run.sh`, `digests.sh`, `bv.sh`, `bb.sh`: they name scratch paths and are a record of the method |
