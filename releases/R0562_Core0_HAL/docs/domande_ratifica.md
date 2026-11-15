@@ -61,3 +61,10 @@ Lette contro le opzioni qui sopra: Q1 (a) A + B al Gate 1, C resta riga di regis
 Il Gate 2 di B (su Opus, alla cieca) è una revisione del testo e gira subito; **il Gate 3 di B (il codice) parte solo dopo la lettura dello strumento**, e B si ritira se la pulizia misura sotto 2 mila cicli a riga (Q2, come scritto sopra).
 
 *(2026-11-16, correzione della sessione: la frase qui sopra sul Gate 2 di B era una lettura della sessione, non sue parole, e anticipava l'ordine scritto nel documento di release (`R0562_Core0_HAL.md:58`: il Gate 2 di B dopo la lettura dello strumento). Il Gate 2 di B, tentativo 1, è girato comunque come revisione del solo testo ed è BLOCCATO (`gate2b_review_1.md`). **B è fermo fino alla lettura dello strumento**, come dice la sua Q2 a; la revisione 2 e il tentativo 2 si fanno solo se la pulizia misura almeno 2 mila cicli a riga. Deviazione registrata, non nascosta.)*
+
+
+## La ratifica di A (2026-11-16, come ricevuta)
+
+> R0562 A: ratifico
+
+L'emendamento ad ADR-0066 (proposta A, revisione 3, Gate 2 PASS al tentativo 2) è ratificato. Gate 3 su Sonnet, con le prove della sua Q3 a.
