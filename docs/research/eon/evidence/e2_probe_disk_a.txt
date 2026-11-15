@@ -1,0 +1,80 @@
+# E2 - eon_probe on disk A alone, 45,000 fields (900 s of PAL machine time), no swap
+# tool: tools/research/eon_probe.c (this branch), libaminds_machine.a built from main 024c9e81, am_machine_step
+# The ROM and the ADF were read in place. Only guest addresses, register values and counts appear below.
+# PC is the model's PC after the step that made the access (the next instruction's address).
+# PRB = CIA-B port B pin levels after a change (MTR L = motor on, SEL0..3 = drive selected, STEP L = pulse low).
+# PRA = CPU reads of CIA-A PRA ($BFE001); consecutive identical reads coalesced (xN). sense = PA5..PA2 bits.
+
+## 1. Kickstart 1.3 boot (ROM PCs): drive identification on SEL1 and SEL2, then DF0. First and last lines only.
+PRA  f=104 v=134 pc=$FC0514 sel=---- sense=3C [CHNG*=1 WPRO*=1 TK0*=1 RDY*=1] x1
+DSKLEN f=104 v=233 pc=$FC4946 len=$4000 pt=$000000 cyl=0 side=0 mtr=0
+PRB  f=104 v=233 pc=$FC4992 MTRL SEL---- SIDE0 DIRout STEP-
+  [... ROM lines; SEL1-SEL3 appear ONLY at f=104 under PCs $FC49xx (the ROM's identification loop) ...]
+PRB  f=234 v=98 pc=$FE961E MTRL SEL0--- SIDE0 DIRin  STEP-
+PRA  f=234 v=99 pc=$FE9628 sel=0--- sense=1C [CHNG*=1 WPRO*=1 TK0*=1 RDY*=0] x1
+PRB  f=234 v=99 pc=$FC4A8E MTR- SEL---- SIDE0 DIRout STEP-
+
+## 2. The demo's own loader (non-ROM PCs): first lines
+PRB  f=246 v=168 pc=$C032F8 MTRL SEL---- SIDE0 DIRout STEP-
+PRB  f=246 v=168 pc=$C03300 MTRL SEL0--- SIDE0 DIRout STEP-
+PRA  f=246 v=171 pc=$C06596 sel=0--- sense=1C [CHNG*=1 WPRO*=1 TK0*=1 RDY*=0] x1
+PRB  f=246 v=171 pc=$C03324 MTRL SEL0--- SIDE0 DIRout STEPL
+PRB  f=246 v=171 pc=$C03332 MTRL SEL0--- SIDE0 DIRout STEP-
+PRA  f=248 v=1 pc=$C06596 sel=0--- sense=0C [CHNG*=1 WPRO*=1 TK0*=0 RDY*=0] x1
+PRB  f=249 v=2 pc=$C0331C MTRL SEL0--- SIDE0 DIRin  STEP-
+PRB  f=249 v=2 pc=$C03324 MTRL SEL0--- SIDE0 DIRin  STEPL
+PRB  f=249 v=2 pc=$C03332 MTRL SEL0--- SIDE0 DIRin  STEP-
+DSKLEN f=251 v=5 pc=$C0653C len=$4000 pt=$0059E0 cyl=1 side=0 mtr=1
+DSKLEN f=251 v=5 pc=$C06548 len=$9CBF pt=$000120 cyl=1 side=0 mtr=1
+DSKLEN f=251 v=5 pc=$C0654C len=$9CBF pt=$000120 cyl=1 side=0 mtr=1
+
+## 3. Counts over the whole run, non-ROM PCs
+  PRB/PRA lines with SEL1, SEL2 or SEL3 low: 0
+  distinct (cyl,side) read by the loader (DSKLEN writes): 158 of 160; never read by the loader: cyl 0 side 0 and side 1 (the ROM booted from them)
+  first and last loader DSKLEN field: 251 .. 7298
+  PRA read sites (pc, selects, sense) after the boot:
+      1     pc=$C039AE sel=0--- sense=1C
+      1     pc=$C039BA sel=0--- sense=1C
+     75     pc=$C064A6 sel=0--- sense=3C
+      1     pc=$C06596 sel=0--- sense=0C
+      1     pc=$C06596 sel=0--- sense=1C
+
+## 4. The end of disk A and the start of the wait (f = 7183 .. 7520)
+PRB  f=7183 v=3 pc=$C03324 MTRL SEL0--- SIDE1 DIRin  STEPL
+DRV  f=7183 v=3 cyl=78 side=1 chng=0 motor=1 medium=in
+PRB  f=7183 v=3 pc=$C03332 MTRL SEL0--- SIDE1 DIRin  STEP-
+PRB  f=7185 v=2 pc=$C03356 MTRL SEL0--- SIDE0 DIRin  STEP-
+DSKLEN f=7185 v=5 pc=$C0653C len=$4000 pt=$00741E cyl=78 side=0 mtr=1
+DSKLEN f=7185 v=5 pc=$C06548 len=$9CBF pt=$000120 cyl=78 side=0 mtr=1
+DSKLEN f=7185 v=5 pc=$C0654C len=$9CBF pt=$000120 cyl=78 side=0 mtr=1
+PRB  f=7206 v=3 pc=$C0334C MTRL SEL0--- SIDE1 DIRin  STEP-
+DSKLEN f=7206 v=6 pc=$C0653C len=$4000 pt=$003A9E cyl=78 side=1 mtr=1
+DSKLEN f=7206 v=6 pc=$C06548 len=$9CBF pt=$003AA0 cyl=78 side=1 mtr=1
+DSKLEN f=7206 v=6 pc=$C0654C len=$9CBF pt=$003AA0 cyl=78 side=1 mtr=1
+PRB  f=7271 v=3 pc=$C03324 MTRL SEL0--- SIDE1 DIRin  STEPL
+DRV  f=7271 v=3 cyl=79 side=1 chng=0 motor=1 medium=in
+PRB  f=7271 v=3 pc=$C03332 MTRL SEL0--- SIDE1 DIRin  STEP-
+PRB  f=7273 v=2 pc=$C03356 MTRL SEL0--- SIDE0 DIRin  STEP-
+DSKLEN f=7273 v=5 pc=$C0653C len=$4000 pt=$00741E cyl=79 side=0 mtr=1
+DSKLEN f=7273 v=5 pc=$C06548 len=$9CBF pt=$000120 cyl=79 side=0 mtr=1
+DSKLEN f=7273 v=5 pc=$C0654C len=$9CBF pt=$000120 cyl=79 side=0 mtr=1
+PRB  f=7298 v=3 pc=$C0334C MTRL SEL0--- SIDE1 DIRin  STEP-
+DSKLEN f=7298 v=6 pc=$C0653C len=$4000 pt=$003A9E cyl=79 side=1 mtr=1
+DSKLEN f=7298 v=6 pc=$C06548 len=$9CBF pt=$003AA0 cyl=79 side=1 mtr=1
+DSKLEN f=7298 v=6 pc=$C0654C len=$9CBF pt=$003AA0 cyl=79 side=1 mtr=1
+PRB  f=7514 v=2 pc=$C0330A MTR- SEL---- SIDE1 DIRin  STEP-
+PRB  f=7514 v=2 pc=$C03312 MTR- SEL0--- SIDE1 DIRin  STEP-
+PRA  f=7514 v=3 pc=$C064A6 sel=0--- sense=3C [CHNG*=1 WPRO*=1 TK0*=1 RDY*=1] x243
+
+## 5. Window summaries (500 fields each). top = most frequent PCs; cpu-cycles = CPU bus cycles by address range
+WIN  f=0..499 steps=9954236 pra=245 dsklen=64 dmacon=$03F4 intena=$6036 top: $FC099E:357590 $FC099C:357535 $FC0610:262098 $FC060E:262096 | cpu-cycles chip=974677 c08-1F=4 fast=0 slow=6886398 c80-D7=6 rom=4002020 slow-range=$C00000-$C7FFFE
+WIN  f=500..999 steps=4583338 pra=0 dsklen=30 dmacon=$03F4 intena=$6036 top: $C033C8:1729459 $C033C2:1728470 $C04B6A:69894 $C04B6E:69877 | cpu-cycles chip=285632 c08-1F=0 fast=0 slow=12582967 c80-D7=0 rom=2750 slow-range=$C00EC6-$C7FFFE
+WIN  f=1000..1499 steps=3886204 pra=0 dsklen=36 dmacon=$03FC intena=$6036 top: $C033C8:1170420 $C033C2:1169731 $C7F262:220473 $C7F266:220286 | cpu-cycles chip=304398 c08-1F=0 fast=0 slow=9704765 c80-D7=0 rom=2703 slow-range=$C00E9C-$C7FFDC
+WIN  f=7000..7499 steps=5020912 pra=0 dsklen=48 dmacon=$03FF intena=$6036 top: $C033C8:1254806 $C033C2:1253531 $C04A7A:17491 $C04A96:17485 | cpu-cycles chip=509909 c08-1F=0 fast=0 slow=11999574 c80-D7=0 rom=3068 slow-range=$C00E92-$C7FFF3
+WIN  f=7500..7999 steps=5247481 pra=243 dsklen=0 dmacon=$03FF intena=$6036 top: $C033C8:1106427 $C033C2:1105085 $C54694:17570 $C54696:17568 | cpu-cycles chip=764782 c08-1F=0 fast=0 slow=12029491 c80-D7=0 rom=3118 slow-range=$C00EB2-$C7800C
+WIN  f=8000..8499 steps=5030042 pra=250 dsklen=0 dmacon=$03FF intena=$6036 top: $C033C8:1003991 $C033C2:1003037 $C55766:15717 $C55702:15713 | cpu-cycles chip=690132 c08-1F=0 fast=0 slow=11379335 c80-D7=0 rom=2989 slow-range=$C00E42-$C7FFCA
+WIN  f=44000..44499 steps=3717021 pra=250 dsklen=0 dmacon=$03FF intena=$6036 top: $C033C8:1634359 $C033C2:1632777 $C530DC:4001 $C530E0:4001 | cpu-cycles chip=110250 c08-1F=0 fast=0 slow=11127005 c80-D7=0 rom=3359 slow-range=$C00EE2-$C7E3D0
+WIN  f=44500..44999 steps=3719206 pra=250 dsklen=0 dmacon=$03FF intena=$6036 top: $C033C8:1634294 $C033C2:1632652 $C530D8:4003 $C530DC:4001 | cpu-cycles chip=110250 c08-1F=0 fast=0 slow=11131351 c80-D7=0 rom=3359 slow-range=$C00EE6-$C7E3D0
+  [... every window from f=7500 to f=44999 reads pra=250 dsklen=0: one PRA read every two fields ...]
+  windows from f=8000 with pra != 250 or dsklen != 0: 0
+END f=45000 pc=$C033C8 cyl=79 chng=0

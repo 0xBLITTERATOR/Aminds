@@ -1,0 +1,37 @@
+# E6 - a WRONG diskette: disk A ejected at field 8,000 and disk A inserted again at 8,100 (the board's 100-field interval)
+# (a) eon_probe (this branch, with BPLCON0 counters), 10,500 fields; (b) refexport_new with the same script, 14,000 fields, frames every 250
+
+## (a) the loader's answer: removal and insertion seen exactly as in E3 (f = 8,000 .. 8,102), the seek to track 0, then:
+PRA  f=8254 v=1 pc=$C06596 sel=0--- sense=2C [CHNG*=1 WPRO*=1 TK0*=0 RDY*=1] x1
+PRB  f=8254 v=2 pc=$C032F0 MTR- SEL---- SIDE1 DIRout STEP-
+PRB  f=8254 v=2 pc=$C032F8 MTRL SEL---- SIDE1 DIRout STEP-
+PRB  f=8254 v=2 pc=$C03300 MTRL SEL0--- SIDE1 DIRout STEP-
+PRA  f=8254 v=2 pc=$C0655A sel=0--- sense=0C [CHNG*=1 WPRO*=1 TK0*=0 RDY*=0] x1
+PRB  f=8254 v=3 pc=$C03356 MTRL SEL0--- SIDE0 DIRout STEP-
+DSKLEN f=8254 v=6 pc=$C0653C len=$4000 pt=$00741E cyl=0 side=0 mtr=1
+DSKLEN f=8254 v=6 pc=$C06548 len=$9CBF pt=$000120 cyl=0 side=0 mtr=1
+DSKLEN f=8254 v=6 pc=$C0654C len=$9CBF pt=$000120 cyl=0 side=0 mtr=1
+PRB  f=8278 v=3 pc=$C0334C MTRL SEL0--- SIDE1 DIRout STEP-
+DSKLEN f=8278 v=6 pc=$C0653C len=$4000 pt=$003A9E cyl=0 side=1 mtr=1
+DSKLEN f=8278 v=6 pc=$C06548 len=$9CBF pt=$003AA0 cyl=0 side=1 mtr=1
+DSKLEN f=8278 v=6 pc=$C0654C len=$9CBF pt=$003AA0 cyl=0 side=1 mtr=1
+PRB  f=8291 v=2 pc=$C0330A MTR- SEL---- SIDE1 DIRout STEP-
+PRB  f=8291 v=2 pc=$C03312 MTR- SEL0--- SIDE1 DIRout STEP-
+PRA  f=8291 v=2 pc=$C064A6 sel=0--- sense=2C [CHNG*=1 WPRO*=1 TK0*=0 RDY*=1] x105
+  -> it reads cylinder 0, both sides, of the inserted diskette, switches the motor off and goes back to the DSKCHANGE* poll
+     (pc=$C064A6) every two fields; no further DSKLEN to the end of the run:
+PRA  f=8501 v=1 pc=$C064A6 sel=0--- sense=2C [CHNG*=1 WPRO*=1 TK0*=0 RDY*=1] x250
+PRA  f=9001 v=2 pc=$C064A6 sel=0--- sense=2C [CHNG*=1 WPRO*=1 TK0*=0 RDY*=1] x250
+PRA  f=9501 v=2 pc=$C064A6 sel=0--- sense=2C [CHNG*=1 WPRO*=1 TK0*=0 RDY*=1] x250
+PRA  f=10001 v=2 pc=$C064A6 sel=0--- sense=2C [CHNG*=1 WPRO*=1 TK0*=0 RDY*=1] x250
+END f=10500 pc=$C033C8 cyl=0 chng=0
+
+## (b) the screen (refexport_new): the disk-2 icon is present in all 25 sampled frames from 7,750 to 13,750 (>= 90 % pixel match
+##     in the icon box against the frame at 7,750 of run a2); the audio hash is non-silent in 100 % of fields from 8,500.
+E 8000 0 566592007 applied 
+E 8100 0 573674404 applied /home/francesco/aminds-build/research-eon-tmp/eon_a.adf
+END fields 14000 total b526499f0df85d27
+
+## BPLCON0 as sampled at every CPU step boundary, fields 0 .. 10,499 (disk A's part of the demo, then the wait):
+  steps with BPU=7: 0   with HOMOD (HAM): 0   with DBLPF: 11021417   over 21 windows
+  [a step-boundary sample: a Copper write of BPLCON0 that lasts less than one CPU instruction would not be seen; disk B's part was not sampled]

@@ -1,0 +1,12 @@
+# E4 - the test the wait loop makes on the CIA-A PRA byte (guest RAM, slow RAM window, read at field 7,590 of the e2 run)
+#
+# Three instructions only, decoded by hand from the dumped words and cross-checked with llvm-mc-19 (m68k, -mcpu=M68000).
+# a5 holds the address whose read the bus trace records at this PC: $BFE001, CIA-A PRA (e2 section 3, PRA at pc=$C064A6,
+# which is the address of the instruction after the read). Nothing else of the program is reproduced.
+#
+#   $C064A4  move.b (a5),d0        ; read CIA-A PRA
+#   $C064A6  andi.b #$04,d0        ; keep PA2 = DSKCHANGE* (AHRM Table 8-5, node018F)
+#   $C064AA  bne.w  ...            ; PA2 high (no change latched): leave, try again later
+#
+# With PA2 low the code falls through into its next state (it writes two words of its own state in slow RAM);
+# what that state does is read from its behaviour in e3, not from its text.

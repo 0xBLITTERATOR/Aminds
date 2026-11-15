@@ -1,0 +1,42 @@
+# E1 - the host runs with refexport_new (the shipped machine, serial schedule), build of main 024c9e81
+# refexport_new --version: refexport id=024c9e81e11c437b7ca6c5b2bc52649c70ae6383
+# ROM sha256 ee05862d8102a084...; A sha256 274bf4463147c8b3...; B sha256 5eda75cb6e0e6218... (read in place)
+# Frames were written as PPM to /home/francesco/aminds-build/research-eon-runs/ (outside the tree), looked at, and NOT committed.
+
+## run a1
+title eon_a
+fields 6000
+END fields 6000 total e861a1ba41058fc2
+  lines per field (all fields): 312 
+  share of fields whose audio hash is NOT one of the two silence hashes (c0ce5224..., 00ca81e7...), per 2,500 fields:
+   0-2499:81% 2500-4999:100% 5000-7499:100% 
+
+## run a2
+title eon_a
+fields 45000
+END fields 45000 total 6af9ede3a504e090
+  lines per field (all fields): 312 
+  share of fields whose audio hash is NOT one of the two silence hashes (c0ce5224..., 00ca81e7...), per 2,500 fields:
+   0-2499:81% 2500-4999:100% 5000-7499:100% 7500-9999:100% 10000-12499:100% 12500-14999:100% 15000-17499:83% 17500-19999:99% 20000-22499:100% 22500-24999:100% 25000-27499:100% 27500-29999:100% 30000-32499:100% 32500-34999:82% 35000-37499:100% 37500-39999:100% 
+
+## run s1
+title eon_swap
+fields 40000
+E 8000 0 566592007 applied 
+E 8100 0 573674404 applied /home/francesco/aminds-build/research-eon-tmp/eon_b.adf
+END fields 40000 total 6183f49009a691a1
+  lines per field (all fields): 312 
+  share of fields whose audio hash is NOT one of the two silence hashes (c0ce5224..., 00ca81e7...), per 2,500 fields:
+   0-2499:81% 2500-4999:100% 5000-7499:100% 7500-9999:100% 10000-12499:100% 12500-14999:100% 15000-17499:82% 17500-19999:0% 20000-22499:0% 22500-24999:0% 25000-27499:0% 27500-29999:0% 30000-32499:0% 32500-34999:0% 35000-37499:0% 37500-39999:0% 
+
+## a1 host time: 6,000 fields in 31.8 s (real), 120 s of machine time -> about 9.4x real time
+
+## a2 against s1: identical F lines (frame and audio hash) for fields 0..7999; the first difference is field 8000, the field of the eject
+
+## What the frames show (described, not reproduced)
+  a1/a2, disk A only: the demo's opening scenes from about field 300; a floppy-disk icon with a red '2' in the lower left
+    absent at field 7,500, present at 7,750 and in every sampled frame after (149 of 149 frames from 7,750 to 44,750 match its pixels in the icon box at >= 90 %); by field 20,000 the picture is noise with a
+    garbled band at the bottom, the icon still shown; still so at 44,750.
+  s1, the swap (eject 8,000, B in at 8,100): the icon present at 7,750-8,250, gone from 8,500 (the load of disk B starts at 8,254, E3); new scenes follow; from a frame
+    between 16,000 and 16,500 the end title 'EON' with a line of credits stands to field 39,750 (the last sampled); its frame hash
+    varies slightly (709 distinct hashes over fields 15,000-39,999).

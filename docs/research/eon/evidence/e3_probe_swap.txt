@@ -1,0 +1,124 @@
+# E3 - eon_probe with the board's swap shape: eject at field 8,000, disk B inserted 100 fields later (C-SW1, ADR-0071 D2 (c))
+# command: eon_probe <rom> <A.adf> 40000 --window 500 --eject 8000 --insert 8100 <B.adf>   (stopped by the session at about f = 22,000; the last complete window is 21,500..21,999)
+# The model's own am_machine_disk_eject / am_machine_disk_insert, between two steps - the calls ks_disk_swap / ks_swap_boundary make on the board.
+# Same conventions as e2. DRV = the drive model's cylinder and change latch (chng=1: CHNG* asserted, PA2 low).
+
+## 1. The swap and the loader's answer (f = 7990 .. 8110)
+EJECT f=8000 v=0 -> 0
+DRV  f=8000 v=0 cyl=79 side=1 chng=1 motor=0 medium=none
+PRA  f=8000 v=1 pc=$C064A6 sel=0--- sense=38 [CHNG*=0 WPRO*=1 TK0*=1 RDY*=1] x1
+PRA  f=8000 v=2 pc=$C06464 sel=0--- sense=38 [CHNG*=0 WPRO*=1 TK0*=1 RDY*=1] x1
+PRB  f=8000 v=2 pc=$C0333C MTR- SEL0--- SIDE1 DIRout STEP-
+PRB  f=8000 v=2 pc=$C03324 MTR- SEL0--- SIDE1 DIRout STEPL
+DRV  f=8000 v=2 cyl=78 side=1 chng=1 motor=0 medium=none
+PRB  f=8000 v=2 pc=$C03332 MTR- SEL0--- SIDE1 DIRout STEP-
+PRA  f=8000 v=2 pc=$C06472 sel=0--- sense=38 [CHNG*=0 WPRO*=1 TK0*=1 RDY*=1] x1
+PRA  f=8051 v=2 pc=$C06464 sel=0--- sense=38 [CHNG*=0 WPRO*=1 TK0*=1 RDY*=1] x1
+PRB  f=8051 v=2 pc=$C03324 MTR- SEL0--- SIDE1 DIRout STEPL
+DRV  f=8051 v=2 cyl=77 side=1 chng=1 motor=0 medium=none
+PRB  f=8051 v=2 pc=$C03332 MTR- SEL0--- SIDE1 DIRout STEP-
+PRA  f=8051 v=2 pc=$C06472 sel=0--- sense=38 [CHNG*=0 WPRO*=1 TK0*=1 RDY*=1] x1
+INSERT f=8100 v=0 (second adf) -> 0
+PRA  f=8102 v=1 pc=$C06464 sel=0--- sense=38 [CHNG*=0 WPRO*=1 TK0*=1 RDY*=1] x1
+PRB  f=8102 v=1 pc=$C03324 MTR- SEL0--- SIDE1 DIRout STEPL
+DRV  f=8102 v=1 cyl=76 side=1 chng=0 motor=0 medium=in
+PRB  f=8102 v=2 pc=$C03332 MTR- SEL0--- SIDE1 DIRout STEP-
+PRA  f=8102 v=2 pc=$C06472 sel=0--- sense=3C [CHNG*=1 WPRO*=1 TK0*=1 RDY*=1] x1
+PRA  f=8102 v=2 pc=$C06596 sel=0--- sense=3C [CHNG*=1 WPRO*=1 TK0*=1 RDY*=1] x1
+PRB  f=8102 v=2 pc=$C03324 MTR- SEL0--- SIDE1 DIRout STEPL
+DRV  f=8102 v=2 cyl=75 side=1 chng=0 motor=0 medium=in
+PRB  f=8102 v=2 pc=$C03332 MTR- SEL0--- SIDE1 DIRout STEP-
+PRA  f=8104 v=1 pc=$C06596 sel=0--- sense=3C [CHNG*=1 WPRO*=1 TK0*=1 RDY*=1] x1
+PRB  f=8104 v=1 pc=$C03324 MTR- SEL0--- SIDE1 DIRout STEPL
+DRV  f=8104 v=1 cyl=74 side=1 chng=0 motor=0 medium=in
+PRB  f=8104 v=2 pc=$C03332 MTR- SEL0--- SIDE1 DIRout STEP-
+PRA  f=8106 v=1 pc=$C06596 sel=0--- sense=3C [CHNG*=1 WPRO*=1 TK0*=1 RDY*=1] x1
+PRB  f=8106 v=1 pc=$C03324 MTR- SEL0--- SIDE1 DIRout STEPL
+DRV  f=8106 v=1 cyl=73 side=1 chng=0 motor=0 medium=in
+PRB  f=8106 v=2 pc=$C03332 MTR- SEL0--- SIDE1 DIRout STEP-
+PRA  f=8108 v=1 pc=$C06596 sel=0--- sense=3C [CHNG*=1 WPRO*=1 TK0*=1 RDY*=1] x1
+PRB  f=8108 v=1 pc=$C03324 MTR- SEL0--- SIDE1 DIRout STEPL
+DRV  f=8108 v=1 cyl=72 side=1 chng=0 motor=0 medium=in
+PRB  f=8108 v=2 pc=$C03332 MTR- SEL0--- SIDE1 DIRout STEP-
+PRA  f=8110 v=1 pc=$C06596 sel=0--- sense=3C [CHNG*=1 WPRO*=1 TK0*=1 RDY*=1] x1
+PRB  f=8110 v=1 pc=$C03324 MTR- SEL0--- SIDE1 DIRout STEPL
+DRV  f=8110 v=1 cyl=71 side=1 chng=0 motor=0 medium=in
+PRB  f=8110 v=2 pc=$C03332 MTR- SEL0--- SIDE1 DIRout STEP-
+  [... the seek continues: one outward step every two fields with a PRA read at $C06596, cylinder 70 down to 1 ...]
+
+## 2. Track 0 found, motor on, the first reads of disk B (f = 8250 .. 8340)
+PRA  f=8250 v=1 pc=$C06596 sel=0--- sense=3C [CHNG*=1 WPRO*=1 TK0*=1 RDY*=1] x1
+PRB  f=8250 v=2 pc=$C03324 MTR- SEL0--- SIDE1 DIRout STEPL
+PRB  f=8250 v=2 pc=$C03332 MTR- SEL0--- SIDE1 DIRout STEP-
+PRA  f=8252 v=1 pc=$C06596 sel=0--- sense=3C [CHNG*=1 WPRO*=1 TK0*=1 RDY*=1] x1
+PRB  f=8252 v=1 pc=$C03324 MTR- SEL0--- SIDE1 DIRout STEPL
+PRB  f=8252 v=2 pc=$C03332 MTR- SEL0--- SIDE1 DIRout STEP-
+PRA  f=8254 v=1 pc=$C06596 sel=0--- sense=2C [CHNG*=1 WPRO*=1 TK0*=0 RDY*=1] x1
+PRB  f=8254 v=2 pc=$C032F0 MTR- SEL---- SIDE1 DIRout STEP-
+PRB  f=8254 v=2 pc=$C032F8 MTRL SEL---- SIDE1 DIRout STEP-
+PRB  f=8254 v=2 pc=$C03300 MTRL SEL0--- SIDE1 DIRout STEP-
+PRA  f=8254 v=2 pc=$C0655A sel=0--- sense=0C [CHNG*=1 WPRO*=1 TK0*=0 RDY*=0] x1
+PRB  f=8254 v=3 pc=$C03356 MTRL SEL0--- SIDE0 DIRout STEP-
+DSKLEN f=8254 v=6 pc=$C0653C len=$4000 pt=$00741E cyl=0 side=0 mtr=1
+DSKLEN f=8254 v=6 pc=$C06548 len=$9CBF pt=$000120 cyl=0 side=0 mtr=1
+DSKLEN f=8254 v=6 pc=$C0654C len=$9CBF pt=$000120 cyl=0 side=0 mtr=1
+PRB  f=8278 v=3 pc=$C0334C MTRL SEL0--- SIDE1 DIRout STEP-
+DSKLEN f=8278 v=6 pc=$C0653C len=$4000 pt=$003A9E cyl=0 side=1 mtr=1
+DSKLEN f=8278 v=6 pc=$C06548 len=$9CBF pt=$003AA0 cyl=0 side=1 mtr=1
+DSKLEN f=8278 v=6 pc=$C0654C len=$9CBF pt=$003AA0 cyl=0 side=1 mtr=1
+PRB  f=8323 v=2 pc=$C0331C MTRL SEL0--- SIDE1 DIRin  STEP-
+PRB  f=8323 v=2 pc=$C03324 MTRL SEL0--- SIDE1 DIRin  STEPL
+PRB  f=8323 v=2 pc=$C03332 MTRL SEL0--- SIDE1 DIRin  STEP-
+PRB  f=8325 v=2 pc=$C03356 MTRL SEL0--- SIDE0 DIRin  STEP-
+DSKLEN f=8325 v=5 pc=$C0653C len=$4000 pt=$00741E cyl=1 side=0 mtr=1
+DSKLEN f=8325 v=5 pc=$C06548 len=$9CBF pt=$000120 cyl=1 side=0 mtr=1
+DSKLEN f=8325 v=5 pc=$C0654C len=$9CBF pt=$000120 cyl=1 side=0 mtr=1
+PRB  f=8339 v=2 pc=$C0334C MTRL SEL0--- SIDE1 DIRin  STEP-
+DSKLEN f=8339 v=5 pc=$C0653C len=$4000 pt=$003A9E cyl=1 side=1 mtr=1
+DSKLEN f=8339 v=5 pc=$C06548 len=$9CBF pt=$003AA0 cyl=1 side=1 mtr=1
+DSKLEN f=8339 v=5 pc=$C0654C len=$9CBF pt=$003AA0 cyl=1 side=1 mtr=1
+  [... the loader reads disk B cylinder by cylinder, both sides ...]
+
+## 3. The last reads of disk B
+DRV  f=15735 v=3 cyl=78 side=1 chng=0 motor=1 medium=in
+DRV  f=15797 v=3 cyl=79 side=1 chng=0 motor=1 medium=in
+DSKLEN f=16070 v=6 pc=$C0653C len=$4000 pt=$003A9E cyl=79 side=1 mtr=1
+DSKLEN f=16070 v=6 pc=$C06548 len=$9CBF pt=$003AA0 cyl=79 side=1 mtr=1
+DSKLEN f=16070 v=6 pc=$C0654C len=$9CBF pt=$003AA0 cyl=79 side=1 mtr=1
+  distinct (cyl,side) of disk B read after the insert: 160 of 160
+
+## 3b. After the last read: the motor stays on until f = 21,081, then off; no PRA read follows (to f = 21,999)
+PRB  f=16070 v=3 pc=$C0334C MTRL SEL0--- SIDE1 DIRin  STEP-
+PRB  f=21081 v=2 pc=$C0330A MTR- SEL---- SIDE1 DIRin  STEP-
+PRB  f=21081 v=2 pc=$C03312 MTR- SEL0--- SIDE1 DIRin  STEP-
+
+## 4. Window summaries after the swap
+WIN  f=7500..7999 steps=5247481 pra=243 dsklen=0 dmacon=$03FF intena=$6036 top: $C033C8:1106427 $C033C2:1105085 $C54694:17570 $C54696:17568 | cpu-cycles chip=764782 c08-1F=0 fast=0 slow=12029491 c80-D7=0 rom=3118 slow-range=$C00EB2-$C7800C
+WIN  f=8000..8499 steps=5093065 pra=85 dsklen=27 dmacon=$03FF intena=$6036 top: $C033C8:1018045 $C033C2:1017170 $C556FE:11144 $C55700:11143 | cpu-cycles chip=724151 c08-1F=0 fast=0 slow=11608664 c80-D7=0 rom=2820 slow-range=$C00E42-$C7FFCA
+WIN  f=8500..8999 steps=4662182 pra=0 dsklen=6 dmacon=$03FF intena=$6036 top: $C033C8:842812 $C033C2:842277 $C1E9D2:76163 $C1E9CE:76149 | cpu-cycles chip=810565 c08-1F=0 fast=0 slow=10615537 c80-D7=0 rom=2632 slow-range=$C00E46-$C7FFCB
+WIN  f=9000..9499 steps=3422151 pra=0 dsklen=0 dmacon=$03FF intena=$6036 top: $C033C8:320294 $C033C2:319529 $C1E906:25874 $C1E908:25861 | cpu-cycles chip=1110543 c08-1F=0 fast=0 slow=7742016 c80-D7=0 rom=2860 slow-range=$C00E4C-$C7FFF7
+WIN  f=9500..9999 steps=4304091 pra=0 dsklen=39 dmacon=$03DF intena=$6036 top: $C033C8:917447 $C033C2:916538 $C1D112:90219 $C1D10C:90165 | cpu-cycles chip=802073 c08-1F=0 fast=0 slow=10329949 c80-D7=0 rom=2837 slow-range=$C00E24-$C7FFD6
+WIN  f=10000..10499 steps=4472020 pra=0 dsklen=78 dmacon=$03DF intena=$6036 top: $C033C8:1286140 $C033C2:1284834 $C04962:18667 $C04956:18666 | cpu-cycles chip=548646 c08-1F=0 fast=0 slow=11171800 c80-D7=0 rom=3110 slow-range=$C00EA6-$C7FFD6
+WIN  f=10500..10999 steps=5348874 pra=0 dsklen=72 dmacon=$03DF intena=$6036 top: $C033C8:1064767 $C033C2:1063712 $C04962:16630 $C04946:16623 | cpu-cycles chip=919394 c08-1F=0 fast=0 slow=11967288 c80-D7=0 rom=2865 slow-range=$C00ECA-$C7FFF7
+WIN  f=11000..11499 steps=5405729 pra=0 dsklen=12 dmacon=$03DF intena=$6036 top: $C033C8:658128 $C033C2:657366 $C32594:27647 $C325FA:27646 | cpu-cycles chip=1006841 c08-1F=0 fast=0 slow=10883114 c80-D7=0 rom=3015 slow-range=$C00E24-$C7FFD3
+WIN  f=11500..11999 steps=5698596 pra=0 dsklen=0 dmacon=$03DF intena=$6036 top: $C033C8:260991 $C033C2:260573 $C32596:49979 $C325FA:49978 | cpu-cycles chip=1110040 c08-1F=0 fast=0 slow=10222459 c80-D7=0 rom=2793 slow-range=$C00E28-$C7FFD5
+WIN  f=12000..12499 steps=4977636 pra=0 dsklen=33 dmacon=$03FF intena=$6036 top: $C033C8:985641 $C033C2:984797 $C32594:21792 $C325FA:21789 | cpu-cycles chip=562931 c08-1F=0 fast=0 slow=11142081 c80-D7=0 rom=2868 slow-range=$C00E18-$C7FFD6
+WIN  f=12500..12999 steps=4544989 pra=0 dsklen=102 dmacon=$03FF intena=$6036 top: $C033C8:1299109 $C033C2:1297815 $C0494C:23828 $C04960:23828 | cpu-cycles chip=559607 c08-1F=0 fast=0 slow=11397065 c80-D7=0 rom=3239 slow-range=$C00E9A-$C7FFF2
+WIN  f=13000..13499 steps=4932516 pra=0 dsklen=48 dmacon=$03DF intena=$6036 top: $C033C8:762407 $C033C2:761856 $C04962:11700 $C0494A:11695 | cpu-cycles chip=1142970 c08-1F=0 fast=0 slow=10158544 c80-D7=0 rom=2592 slow-range=$C00E1C-$C7FFF2
+WIN  f=13500..13999 steps=5134670 pra=0 dsklen=3 dmacon=$03DF intena=$6036 top: $C033C8:687494 $C033C2:687045 $C36542:30402 $C364DC:30388 | cpu-cycles chip=829290 c08-1F=0 fast=0 slow=10838282 c80-D7=0 rom=2666 slow-range=$C00E24-$C7FFD0
+WIN  f=14000..14499 steps=4670721 pra=0 dsklen=0 dmacon=$03DF intena=$6036 top: $C033C8:907090 $C033C2:906464 $C35972:36572 $C3596C:36531 | cpu-cycles chip=667388 c08-1F=0 fast=0 slow=10539576 c80-D7=0 rom=2851 slow-range=$C00E18-$C7FFD2
+WIN  f=14500..14999 steps=4744640 pra=0 dsklen=0 dmacon=$03DF intena=$6036 top: $C033C8:847118 $C033C2:846516 $C364DE:24812 $C364DC:24803 | cpu-cycles chip=760425 c08-1F=0 fast=0 slow=10477928 c80-D7=0 rom=2829 slow-range=$C00E42-$C7FFD3
+WIN  f=15000..15499 steps=5294521 pra=0 dsklen=42 dmacon=$03DF intena=$6036 top: $C033C8:660662 $C033C2:660219 $C61FCA:65176 $C61FC4:65120 | cpu-cycles chip=773407 c08-1F=0 fast=0 slow=10917653 c80-D7=0 rom=2540 slow-range=$C00E40-$C7FFFF
+WIN  f=15500..15999 steps=3799050 pra=0 dsklen=15 dmacon=$03DF intena=$6036 top: $C033C8:600889 $C033C2:599946 $C62B32:21893 $C62B34:21893 | cpu-cycles chip=754956 c08-1F=0 fast=0 slow=8176350 c80-D7=0 rom=3013 slow-range=$C00E30-$C7FFFE
+WIN  f=16000..16499 steps=3879534 pra=0 dsklen=3 dmacon=$03DF intena=$6036 top: $C033C8:688993 $C033C2:687825 $C7E25E:17006 $C7DF4E:17004 | cpu-cycles chip=573008 c08-1F=0 fast=0 slow=8934954 c80-D7=0 rom=3069 slow-range=$C00E5E-$C7FFDE
+WIN  f=16500..16999 steps=4186836 pra=0 dsklen=0 dmacon=$03DF intena=$6036 top: $C033C8:2006290 $C033C2:2005285 $C1D00E:8002 $C1D00A:8001 | cpu-cycles chip=14750 c08-1F=0 fast=0 slow=12630162 c80-D7=0 rom=2859 slow-range=$C00F56-$C1D354
+WIN  f=17000..17499 steps=4178681 pra=0 dsklen=0 dmacon=$03DF intena=$6036 top: $C033C8:2020060 $C033C2:2019179 $C1D00E:8001 $C1D00A:8000 | cpu-cycles chip=13240 c08-1F=0 fast=0 slow=12638346 c80-D7=0 rom=2557 slow-range=$C00F1E-$C1D354
+WIN  f=17500..17999 steps=4177551 pra=0 dsklen=0 dmacon=$03DF intena=$6036 top: $C033C8:2021985 $C033C2:2021076 $C1D00C:8004 $C1D00E:8002 | cpu-cycles chip=13030 c08-1F=0 fast=0 slow=12639431 c80-D7=0 rom=2515 slow-range=$C00F1E-$C1D354
+WIN  f=18000..18499 steps=4177321 pra=0 dsklen=0 dmacon=$03DF intena=$6036 top: $C033C8:2021872 $C033C2:2020961 $C1D00A:8000 $C1D00C:8000 | cpu-cycles chip=13030 c08-1F=0 fast=0 slow=12638745 c80-D7=0 rom=2515 slow-range=$C00F40-$C1D354
+WIN  f=18500..18999 steps=4177399 pra=0 dsklen=0 dmacon=$03DF intena=$6036 top: $C033C8:2021916 $C033C2:2020971 $C1D00A:8000 $C1D00C:8000 | cpu-cycles chip=13032 c08-1F=0 fast=0 slow=12639027 c80-D7=0 rom=2516 slow-range=$C00F40-$C1D354
+WIN  f=19000..19499 steps=4177421 pra=0 dsklen=0 dmacon=$03DF intena=$6036 top: $C033C8:2021919 $C033C2:2021012 $C1D00A:8000 $C1D00C:8000 | cpu-cycles chip=13030 c08-1F=0 fast=0 slow=12639045 c80-D7=0 rom=2515 slow-range=$C00F36-$C1D354
+WIN  f=19500..19999 steps=4177512 pra=0 dsklen=0 dmacon=$03DF intena=$6036 top: $C033C8:2021978 $C033C2:2021044 $C1D00C:8005 $C1D00E:8002 | cpu-cycles chip=13030 c08-1F=0 fast=0 slow=12639316 c80-D7=0 rom=2515 slow-range=$C00F1E-$C1D354
+WIN  f=20000..20499 steps=4177604 pra=0 dsklen=0 dmacon=$03DF intena=$6036 top: $C033C8:2022031 $C033C2:2021085 $C1D00A:8000 $C1D00C:8000 | cpu-cycles chip=13030 c08-1F=0 fast=0 slow=12639592 c80-D7=0 rom=2515 slow-range=$C00F40-$C1D354
+WIN  f=20500..20999 steps=4177608 pra=0 dsklen=0 dmacon=$03DF intena=$6036 top: $C033C8:2022031 $C033C2:2021082 $C1D00A:8000 $C1D00C:8000 | cpu-cycles chip=13030 c08-1F=0 fast=0 slow=12639604 c80-D7=0 rom=2515 slow-range=$C00F40-$C1D354
+WIN  f=21000..21499 steps=4176877 pra=0 dsklen=0 dmacon=$03DF intena=$6036 top: $C033C8:2022505 $C033C2:2021567 $C1D00A:8000 $C1D00C:8000 | cpu-cycles chip=13030 c08-1F=0 fast=0 slow=12638684 c80-D7=0 rom=2515 slow-range=$C00F40-$C1D354
+WIN  f=21500..21999 steps=4176764 pra=0 dsklen=0 dmacon=$03DF intena=$6036 top: $C033C8:2022543 $C033C2:2021715 $C1D00C:8004 $C1D00A:8002 | cpu-cycles chip=13032 c08-1F=0 fast=0 slow=12638624 c80-D7=0 rom=2516 slow-range=$C00F1E-$C1D354

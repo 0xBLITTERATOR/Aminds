@@ -1,0 +1,21 @@
+# E5 - the Oracle on Eon with the swap: the machine (refexport_new, serial schedule) against the Frozen Reference (refexport), build of main 024c9e81
+# script: '8000 disk eject' / '8100 disk insert <disk B>' (a symlink without spaces to the ADF, read in place); 17,000 fields
+# rows and audio were deleted after reading; the manifests stay outside the tree
+refexport:     title eon_swap
+refexport:     fields 17000
+refexport:     E 8000 0 566592007 applied 
+refexport:     E 8100 0 573674404 applied /home/francesco/aminds-build/research-eon-tmp/eon_b.adf
+refexport:     END fields 17000 total e211d7f60b60f579
+refexport_new: title eon_swap
+refexport_new: fields 17000
+refexport_new: E 8000 0 566592007 applied 
+refexport_new: E 8100 0 573674404 applied /home/francesco/aminds-build/research-eon-tmp/eon_b.adf
+refexport_new: END fields 17000 total e211d7f60b60f579
+
+oracle frames --ref refexport.rows --new refexport_new.rows:
+SUMMARY fields 17000 exact 17000 admitted 0 failed 0 rows differing 0 admitted 0 rejected 0
+VERDICT PASS
+oracle audio --ref refexport.audio --new refexport_new.audio --manifest refexport.manifest:
+SUMMARY fields 17000 exact 17000 admitted 0 failed_exact 0 failed_spectral 0 samples 18812625 differing 0 admitted 0 rejected 0 worst_band 0.00 dB (field 0, 0 Hz)
+VERDICT PASS
+F lines of the two manifests: equal
