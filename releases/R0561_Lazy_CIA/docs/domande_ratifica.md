@@ -1,6 +1,6 @@
 # R0561 - Domande per Francesco (Gate 0)
 
-**Bozza dell'emendamento (ADR-0022 A1, revisione 2). Il Gate 2 (tentativo 1, cieco, su Opus, contro il codice di Gate 3 di R0559) ha dato BLOCCATO su quattro difetti di testo e di prove, corretti in questa revisione; il tentativo 2 non è ancora eseguito. Nessuna decisione presa.** Le risposte suggerite sono mie; le decisioni sono tue. Il testo tecnico è in `docs/research/r0561_lazy_cia/gate0_findings.md` e in `adr_0022_a1_draft.md`.
+**Bozza dell'emendamento (ADR-0022 A1, revisione 3). Il Gate 2 (tentativi 1 e 2, ciechi, su Opus, contro il codice di Gate 3 di R0559) ha dato BLOCCATO due volte: il tentativo 1 su quattro difetti di testo e di prove, il tentativo 2 su due difetti di testo (due frasi del tuo ADR-0041 A1 che R0561 cambia, Q4; il Release Document non allineato alla bozza), tutti corretti in questa revisione; il tentativo 3 non è ancora eseguito. Nessuna decisione presa.** Le risposte suggerite sono mie; le decisioni sono tue. Il testo tecnico è in `docs/research/r0561_lazy_cia/gate0_findings.md` e in `adr_0022_a1_draft.md`.
 
 **In una frase.** Il tick E dei due CIA (ogni quinto colour clock: due chiamate a funzione) viene applicato solo quando qualcuno lo guarda (una lettura o una scrittura della CPU, un underflow con interrupt abilitato, l'hash di riga, un reset) e non a ogni tick; il risultato visibile resta identico bit per bit. Sul PC: nessuna immagine, suono, hash di riga o traccia del bus cambia (400 semi x 400.000 colour clock contro il Reference, Oracolo a epsilon = 0 su quattro titoli, da solo e sopra il prototipo audio di R0559), e il **99,6 % dei tick E viene saltato** su ogni titolo; **il guadagno di tempo sul PC è debole e misurato su un host carico**: da solo il prototipo legge +2,3 / +2,1 / -1,4 / +2,1 % sui quattro titoli (nel rumore), sopra il prototipo audio toglie 0,7-2,9 punti.
 
@@ -8,13 +8,13 @@
 
 ## Q1 - Quanto avanzo con R0561, dato che R0559 potrebbe bastare?
 
-**Di cosa si tratta.** A R0559 hai risposto, come ricevuto: *"R0559 A1: ratifico; ordine audio; Q1 a; Q2 a; Oracolo no; Q3 b"*. L'opzione b di quella domanda, nel testo di R0559 (scritto dalla sessione, scelto con la tua lettera), diceva: *"Ti porto i numeri della seduta e decidi tu cosa viene dopo (CIA, governatore, altro)."* **Se il CIA viene dopo è quindi una tua decisione**; questa domanda è quella decisione, per la parte che si può preparare prima della seduta. Con il tuo *"Parallelo Si"* R0561 è stata preparata in parallelo. Il Gate 2 (tentativo 1) è già stato eseguito sul codice di Gate 3 di R0559 (ramo `r0559-gate0`): quattro difetti di testo e di prove, corretti; il tentativo 2 è il passo successivo se non dici di fermarti. Il costo di andare avanti è Gate 2 e Gate 3 su Opus e una terza immagine nella seduta; il costo di fermarsi è una seduta in più se serve.
+**Di cosa si tratta.** A R0559 hai risposto, come ricevuto: *"R0559 A1: ratifico; ordine audio; Q1 a; Q2 a; Oracolo no; Q3 b"*. L'opzione b di quella domanda, nel testo di R0559 (scritto dalla sessione, scelto con la tua lettera), diceva: *"Ti porto i numeri della seduta e decidi tu cosa viene dopo (CIA, governatore, altro)."* **Se il CIA viene dopo è quindi una tua decisione**; questa domanda è quella decisione, per la parte che si può preparare prima della seduta. Con il tuo *"Parallelo Si"* R0561 è stata preparata in parallelo. Il Gate 2 è già stato eseguito due volte sul codice di Gate 3 di R0559 (ramo `r0559-gate0`): sei difetti di testo e di prove in tutto, corretti; il tentativo 3 è il passo successivo se non dici di fermarti. Il costo di andare avanti è Gate 2 e Gate 3 su Opus e una terza immagine nella seduta; il costo di fermarsi è una seduta in più se serve.
 
-- **a)** Avanzo fino al Gate 3 (codice e prove sul PC, tutto esatto) in parallelo, **ma non unisco a `main` e non avvio l'immagine (3) sulla board** finché non vedi i numeri di (1) e (2) e decidi: la visita è una sequenza, e (3) parte solo se dopo (2) la regola L non passa ancora. Costo: Gate 2 e Gate 3 su Opus; guadagno: se serve, l'immagine è già pronta per la stessa visita.
-- **b)** Mi fermo dopo la ratifica dell'emendamento (Gate 2 incluso): niente codice finché non vedi la seduta di R0559 (+ R0560). Costo: se serve, una seduta in più.
-- **c)** Mi fermo adesso: nessun Gate 2, l'emendamento resta bozza finché non dici tu.
+- **a)** Avanzo fino al Gate 3 (codice e prove sul PC, tutto esatto) in parallelo, **ma non unisco a `main` e non avvio l'immagine (3) sulla board** finché non vedi i numeri di (1) e (2) e decidi tu: la visita è una sequenza, e (3) parte solo se dopo (2) la regola L non passa ancora. Costo: Gate 2 e Gate 3 su Opus; guadagno: se serve, l'immagine è già pronta per la stessa visita.
+- **b)** Mi fermo dopo la ratifica dell'emendamento (Gate 2 incluso): niente codice finché non vedi la seduta di R0559 (+ R0562 A). Costo: se serve, una seduta in più.
+- **c)** Mi fermo adesso: nessun Gate 2 del terzo tentativo, l'emendamento resta bozza finché non dici tu.
 
-**Consiglio: a).** Motivo: è quello che hai chiesto con "Parallelo Si", la seduta è una sola visita con immagini impilate, e la tua clausola di R0559 Q3 b resta rispettata perché non si unisce nulla senza i tuoi numeri. **Se R0559 da sola (o con R0560) passa la regola L, R0561 resta pronta e non unita.**
+**Consiglio: a).** Motivo: è quello che hai chiesto con "Parallelo Si", la seduta è una sola visita con immagini impilate, e la tua clausola di R0559 Q3 b resta rispettata perché non si unisce nulla senza i tuoi numeri. **Se R0559 da sola (o con R0562 A) passa la regola L, R0561 resta pronta e non unita.**
 
 ## Q2 - Il percorso degli accessi della CPU ai CIA
 
@@ -27,13 +27,27 @@
 
 ## Q3 - La seduta sulla board: cosa leggere su ogni immagine
 
-**Di cosa si tratta.** Una visita, immagini impilate: (1) R0559; (2) R0559 + R0560 (il costo di `bpl_tick`); (3) R0559 + R0560 + R0561 (solo se Q1 lo vuole). Per la tua regola *"quando sul PC le immagini sono identiche saltiamo il test sulla board"* (poi *"a"*: immagini e suono, non i kernel) e il tuo *"Oracolo no"* di R0559, **le righe dei tre titoli e l'Oracolo non girano**: valgono se sul PC le immagini non sono identiche, e questa release dice che lo saranno. Restano *Spooky Town* con la regola L sull'immagine F e, a tua scelta, S1 (core 0 in cicli a riga).
+**Di cosa si tratta.** Una visita, immagini impilate: (1) R0559; (2) R0559 + R0562 A, con la sonda di R0562 (core 0 fuori dal processo del bus: un avvio di *Spooky Town*, che si legge a parte e qui non è contato); (3) R0559 + R0562 A + R0561, solo se Q1 lo vuole e decidi tu. Per la tua regola *"quando sul PC le immagini sono identiche saltiamo il test sulla board"* (poi *"a"*: immagini e suono, non i kernel) e il tuo *"Oracolo no"* di R0559, **le righe dei tre titoli e l'Oracolo non girano**: valgono se sul PC le immagini non sono identiche, e questa release dice che lo saranno. Restano *Spooky Town* con la regola L sull'immagine F e, a tua scelta, S1 (core 0 in cicli a riga).
 
 - **a)** F e S1 su tutte e tre le immagini (sei avvii).
-- **b)** F su tutte e tre; S1 solo su (1) e su (3): la differenza tra i due dà il guadagno di R0560 + R0561 in cicli (quattro avvii).
+- **b)** F su tutte e tre; S1 solo su (1) e su (3): la differenza tra i due dà il guadagno di R0562 A + R0561 insieme, in cicli (quattro avvii).
 - **c)** Solo F; se la regola L passa a un'immagine, mi fermo lì.
 
-**Consiglio: b).** Motivo: il CIA vale circa 0,5-1,6 mila cicli a riga su centomila: F non lo vede, S1 sì. **S1 su (1) e (3) dà il guadagno di R0560 e R0561 insieme, non quello di R0561 da solo**; per quello serve S1 anche su (2), cioè l'opzione a) (sei avvii). Se (1) passa la regola L, le altre immagini non servono.
+**Consiglio: b).** Motivo: il CIA vale circa 0,5-1,6 mila cicli a riga su centomila: F non lo vede, S1 sì. **S1 su (1) e (3) dà il guadagno di R0562 A e R0561 insieme, non quello di R0561 da solo**; per quello serve S1 anche su (2), cioè l'opzione a) (sei avvii). Se (1) passa la regola L, (3) non serve (la sonda di R0562 resta nella visita).
+
+## Q4 - Ratificando R0561 cambi due frasi del tuo ADR-0041 A1
+
+**Di cosa si tratta.** R0561 mette `cia_lazy_debt` e `cia_lazy_left` dopo i due campi audio di R0559. Questo cambia due frasi dell'ADR-0041 A1 che hai già ratificato (*"R0559 A1: ratifico; ordine audio; Q1 a; Q2 a; Oracolo no; Q3 b"*). Alla lettera, dalla bozza di R0559 (ramo `r0559-gate0`, `e106a949`, `releases/R0559_Lazy_Audio/docs/adr_0041_a1_draft.md`):
+
+- D2, riga 32: *"at the end of the struct, after its last member"*. Dopo R0561 i campi audio non sono più l'ultimo membro.
+- D5 O5, riga 82: *"compares every byte of the chipset except those of `aud_percnt_stored`, `aud_lazy_debt` and `aud_lazy_left` (and `den_rec`, as today) by `memcmp` over the ranges between them"*. Dopo R0561 `am_chipset_state_equal` non confronta con `memcmp` né `cia_a` e `cia_b` (ne confronta la vista esatta) né i due campi del CIA (li salta).
+
+**Ratificare R0561 vuol dire modificare anche queste due frasi.** Vengono annotate sul posto, con la data, senza cancellarle (come anche il messaggio del `_Static_assert` e un commento nel codice di R0559). Il resto dell'ADR-0041 A1 non cambia.
+
+- **a)** Sì: ratificando R0561 modifichi quelle due frasi.
+- **b)** No: R0561 non si ratifica in questa forma.
+
+**Consiglio: a)**, ma la domanda conta solo se Q1 va avanti.
 
 ---
 
