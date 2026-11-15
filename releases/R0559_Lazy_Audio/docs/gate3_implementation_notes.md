@@ -244,5 +244,18 @@ The rest of the function: a multiset comparison of the two functions' instructio
 
 ### 14.6 `verify` and the board images
 
-Recorded in the next commit (section 14.7): `verify` runs on a clean clone of **this section's commit**, the last one before the record itself. After it, only `verify_record.txt`, the image table and this section's last lines change, all text outside every build and `verify` input. The images are built from the same commit.
+**`verify`** on a clean clone of **`2ad515b8`** (the commit that carried sections 14.1-14.5; the next commit changes only `verify_record.txt`, the image table and this section, all text outside every build and `verify` input). It ran under the timing lock at normal priority, as Gate 3's recorded run did. **`VERIFY_EXIT=0` at the first attempt**: 33,440 `[PASS]` lines (Gate 3's 33,437, plus clause (e)'s two and family P's one), 48,759 lines, no line beginning `[FAIL]`, 17:28-18:28 UTC, load 0.43-1.36. **No flake occurred**, so none of the recorded host-load flakes (R0536 T10/T11, R0541's T-STALL, `test_bf_e2e`'s "1 not compared") had to be handled. Recorded in `tests/host/verify_record.txt`. **Deviation:** the brief asks for everything under `nice -n 19`; `verify` ran at normal priority under the lock, because Gate 3's attempt 2 showed that `nice -n 19` makes R0536's thread-timing tests fail. Everything else in this section ran under `nice -n 19`.
+
+**The board images** (`build_r0559_images.sh 2ad515b8`, into `/home/francesco/aminds-build/r0559-p1-images/final-2ad515b8/`; nothing in `/home/francesco/aminds-target-images/`); every check PASS, and `refexport_new --version` reads `2ad515b8...`:
+
+| arm | kernel8.img bytes | kernel8.img sha256 | ELF sha256 |
+|---|---:|---|---|
+| **F** `r0559-bench-f`, *Spooky Town* | 941,812 | `bce861ef6d4118b260e5ed1849bfc15aa01056f3805a342c0d3fa191b00b5389` | `6047b251c20d0c86bc62b7072255b813c05683107e40d65bbef77e0db76e08d6` |
+| **S1** `r0559-bench-s1`, *Spooky Town* | 949,308 | `6ec3d714c0f0c42f4065e886b49417d79ccb691b4286a1ac31f6cb740c0b0e28` | `04ea7c35ae90b8aee001f2143f2bb361bf1d699116e0f983a12a88ef47a0949a` |
+
+They are byte-identical to the images built from P1's code commit `a7079bb0`, the ones whose disassembly section 14.5 counts. They **replace** section 8's images (F `d83e24d9...`, S1 `7ee9da3e...`, from `9d66c5b8`, which `b329a372` reproduces byte for byte) in `tests/target/r0559_images.txt`. Section 8's table is history. **Bare-Metal Target Validation is Francesco's**: the sitting (F by rule L at t = 10 above all, then S1's `tmax` there) is Gate 4's sheet, and nothing was run on the board.
+
+### 14.7 Commits, and what this rework did not do
+
+`b7959983` (1) the tests first; `a7079bb0` (2) P1 and its pins; `2ad515b8` (3) the evidence and sections 14.1-14.5 (the verified commit, and the images' commit); then (4) this section, the verify record and the image table. Pushed to `origin r0559-gate0`. **Not done:** P2; the further reduction of section 14.3; any edit of ratified text; any tag, merge or freeze; anything in `/home/francesco/aminds-target-images/`; any board run. **Not established:** the cycle effect on the board (the static count is not a cycle count); whether layout changes elsewhere in `enter_one_cck` touch the per-clock path of the other engines; whether t = 120's lateness has the same cause (the research did not look at it either).
 
