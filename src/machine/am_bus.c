@@ -1350,7 +1350,7 @@ static void bus_den_hand_over(am_bus_t *bus, am_den_record_t *rec)
 }
 
 /* the record's close: Denise's digest and Paula's (ADR-0066 D6, ADR-0067 D4) - computed only while a line is attached.
- * R0562 (ADR-0066 Amendment A2, proposal A, RATIFIED by Francesco 2026-11-16, "R0562 A: ratifico"): the two digests are read in three places only (bus_den_closed_push, reached from
+ * R0562 (ADR-0066 Amendment A2, proposal A, RATIFIED by Francesco 2026-11-15, "R0562 A: ratifico"): the two digests are read in three places only (bus_den_closed_push, reached from
  * bus_den_hand_over only if bus->den_retain; line_barrier and the reset-digest drain, both from the popped copy), and den_retain is 1 only while a line is attached; with no line nothing reads
  * them, so the record is SEALED instead (am_den_record_seal: closed = 1, the digests left absent at 0). Nothing the machine computes changes. A record open at an attach closes with
  * den_retain = 1 and is digested; one closed before it is never pushed. */

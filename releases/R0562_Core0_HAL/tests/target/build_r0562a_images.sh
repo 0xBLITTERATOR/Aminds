@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# build_r0562a_images.sh - R0562 proposal A, Gate 3 (ADR-0066 Amendment A2, RATIFIED by Francesco 2026-11-16, "R0562 A: ratifico"): THE BOARD BUILD CHECK. No board sitting image is built here (integration builds the
+# build_r0562a_images.sh - R0562 proposal A, Gate 3 (ADR-0066 Amendment A2, RATIFIED by Francesco 2026-11-15, "R0562 A: ratifico"): THE BOARD BUILD CHECK. No board sitting image is built here (integration builds the
 # stacked images later) and NOTHING is placed in /home/francesco/aminds-target-images/. Form: build_r0562_images.sh (read, then trimmed). From two CLEAN CLONES outside every work tree, with the board toolchain and
 # CMAKE_TOOLCHAIN_FILE an absolute path, it builds
 #   D0  the SHIPPED Kickstart image of <base> (ROM and spooky_town_fixed.adf, AMINDS_IMAGE_NAME=r0562a-shipped): the unchanged machine

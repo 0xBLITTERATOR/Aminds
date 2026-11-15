@@ -71,7 +71,7 @@ done
 # R0555's declared hunks.]
 R0557_DECL="${ROOT}/releases/R0557_Spooky_Artefacts/tests/host/declared/src__machine__am_chipset.c.patch"
 ( cd "${X}/base" && git apply "${R0557_DECL}" ) || { echo "  [FAIL] R0557's declared hunk does not apply to ${BASE}"; exit 1; }
-# [R0562 proposal A / ADR-0066 Amendment A2 (RATIFIED by Francesco 2026-11-16, "R0562 A: ratifico"): bus_rec_close takes the bus and computes the record's two digests only while a line is attached,
+# [R0562 proposal A / ADR-0066 Amendment A2 (RATIFIED by Francesco 2026-11-15, "R0562 A: ratifico"): bus_rec_close takes the bus and computes the record's two digests only while a line is attached,
 # else seals the record through am_den_record_seal (declared in include/aminds/am_denise.h, defined in src/machine/am_denise.c); the two callers pass the bus. Amended where it lives: R0562's
 # declared hunks (releases/R0562_Core0_HAL/tests/host/declared/), cut against 09558f1d's text plus every earlier declared hunk (the OFF-visible parts: the AM_CORES comment rewordings are
 # not in the base), are applied strictly last - every other byte is still held, and a later change still fails here until it is declared. Was: 09558f1d plus R0549's, R0551's, R0553's,

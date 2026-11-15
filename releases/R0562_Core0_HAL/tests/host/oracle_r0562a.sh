@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# oracle_r0562a.sh - R0562 proposal A, THE PROOFS ON THE MACHINE (ADR-0066 Amendment A2 [the draft's letter], RATIFIED by Francesco 2026-11-16, "R0562 A: ratifico"; his R0545 Q6 of
+# oracle_r0562a.sh - R0562 proposal A, THE PROOFS ON THE MACHINE (ADR-0066 Amendment A2 [the draft's letter], RATIFIED by Francesco 2026-11-15, "R0562 A: ratifico"; his R0545 Q6 of
 # 2026-11-07: the Oracle at epsilon = 0 and the whole-machine hash at every line are mandatory; his R0562 Q3 a). The form is R0559's oracle_r0559.sh (read, then adapted: the same four
 # titles, the same stages, the comparison of the candidate against the UNCHANGED machine byte for byte, the cores schedule's prefix rule, one title at a time on disk).
 # refexport_new, refexport and refexport_cores ATTACH A LINE (refexport.c: am_line_attach), so every arm below runs the attached path; THE NO-LINE PATH is proved by the reader set

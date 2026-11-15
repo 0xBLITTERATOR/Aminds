@@ -1,5 +1,5 @@
 /*
- * test_digest_skip.c - R0562 proposal A, Gate 3 (ADR-0066 Amendment A2 [the draft's letter], RATIFIED by Francesco 2026-11-16,
+ * test_digest_skip.c - R0562 proposal A, Gate 3 (ADR-0066 Amendment A2 [the draft's letter], RATIFIED by Francesco 2026-11-15,
  * "R0562 A: ratifico"; releases/R0562_Core0_HAL/docs/adr_0066_a2_digest_draft.md revision 3, "Proofs owed"). Written BEFORE the code.
  *
  * The amendment: bus_rec_close computes the Denise and Paula record digests only while a line is attached (bus->den_retain); otherwise it

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# check_r0562_digest_structure.sh - R0562 proposal A (ADR-0066 Amendment A2 [the draft's letter], RATIFIED by Francesco 2026-11-16, "R0562 A: ratifico";
+# check_r0562_digest_structure.sh - R0562 proposal A (ADR-0066 Amendment A2 [the draft's letter], RATIFIED by Francesco 2026-11-15, "R0562 A: ratifico";
 # releases/R0562_Core0_HAL/docs/adr_0066_a2_digest_draft.md revision 3, Decisions 1, 4, 5). THE STANDING STRUCTURE RULES OF THE SKIP. Written before the code
 # (Gate 3, tests first): on the unchanged machine every rule below fails, which is the test's first reading. The reader set of the two digests is pinned by R15 (f) in
 # tests/check_component_observation.sh (extended by this release); this script pins what that one does not - the shape of the skip itself:

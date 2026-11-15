@@ -1019,7 +1019,7 @@ sub balanced {   # text, offset of an opening bracket -> the text inside it (bra
 }
 # R12 - the record is const to its consumers; its writers are named. Returns a list of messages (empty: holds).
 my %R12_W = (
-    # [Amended by ADR-0066 Amendment A2 (R0562 proposal A, the sealing helper), RATIFIED by Francesco 2026-11-16 ("R0562 A: ratifico"), Decision 5: am_den_record_seal joins the writers (its whole body is `rec->closed = 1u;`); the history above is kept.]
+    # [Amended by ADR-0066 Amendment A2 (R0562 proposal A, the sealing helper), RATIFIED by Francesco 2026-11-15 ("R0562 A: ratifico"), Decision 5: am_den_record_seal joins the writers (its whole body is `rec->closed = 1u;`); the history above is kept.]
     'src/machine/am_denise.c' => [qw(am_den_record_open am_den_record_append am_den_record_close am_den_record_seal)],
     'src/machine/am_paula.c'  => [qw(am_pa_record_append am_pa_record_close am_paula_test_append)],
 );
@@ -1456,7 +1456,7 @@ sub r15 {   # loaded am_paula.c, am_bus.c, am_machine.c, am_denise.c -> messages
     }
 
     # ---- (f) the record's Paula list, named outside the unit
-    # [Amended by ADR-0066 Amendment A2 (R0562 proposal A), RATIFIED by Francesco 2026-11-16 ("R0562 A: ratifico"), Decision 5: the READER SET of the two record digests is pinned
+    # [Amended by ADR-0066 Amendment A2 (R0562 proposal A), RATIFIED by Francesco 2026-11-15 ("R0562 A: ratifico"), Decision 5: the READER SET of the two record digests is pinned
     # here too - Denise's `digest` and the popped copy's `paula_digest`, matched through the spellings rec->digest, c->digest, c.digest, rec->paula_digest and c.paula_digest - by function
     # and count: zeroed in am_den_record_open and written in am_den_record_close; copied in bus_den_closed_push (rec->digest read once, c->digest and c->paula_digest written);
     # read in line_barrier and in the reset-digest drain (am_machine_line_barriers) from the popped copy; NOWHERE ELSE. A digest read added to a path that runs with no line

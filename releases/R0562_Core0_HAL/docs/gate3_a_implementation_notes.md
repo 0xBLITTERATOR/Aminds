@@ -1,6 +1,6 @@
 # R0562 proposal A - Gate 3 implementation notes (the record digests computed only while a line is attached; ADR-0066 Amendment A2 [the draft's letter])
 
-**Model in force: Claude Sonnet 5.5** (`claude-sonnet-5-5`), Gate 3 on Sonnet as the draft's escalation line says (proven pattern). No fallback observed. **Bounds:** `docs/adr_0066_a2_digest_draft.md` revision 3, **RATIFIED** by Francesco 2026-11-16: *"R0562 A: ratifico"* (as received); `docs/domande_ratifica.md` Q3 a sets the proofs. **Branch** `r0562-a-gate3`, worktree `/home/francesco/aminds-build/r0562a-wt`; build trees and scratch under `/home/francesco/aminds-build/r0562a-*`, TMPDIR `/home/francesco/aminds-build/r0562a-tmp`. **The unchanged machine** for every comparison is `ee466a89` (the branch's head at Gate 3's start; `git archive` in `r0562a-base-src`, built in `r0562a-base`, Release). Nothing is tagged, merged or frozen; nothing was run on the board; nothing was written to `/home/francesco/aminds-target-images/`; `reference/` is untouched.
+**Model in force: Claude Sonnet 5.5** (`claude-sonnet-5-5`), Gate 3 on Sonnet as the draft's escalation line says (proven pattern). No fallback observed. **Bounds:** `docs/adr_0066_a2_digest_draft.md` revision 3, **RATIFIED** by Francesco 2026-11-15: *"R0562 A: ratifico"* (as received); `docs/domande_ratifica.md` Q3 a sets the proofs. **Branch** `r0562-a-gate3`, worktree `/home/francesco/aminds-build/r0562a-wt`; build trees and scratch under `/home/francesco/aminds-build/r0562a-*`, TMPDIR `/home/francesco/aminds-build/r0562a-tmp`. **The unchanged machine** for every comparison is `ee466a89` (the branch's head at Gate 3's start; `git archive` in `r0562a-base-src`, built in `r0562a-base`, Release). Nothing is tagged, merged or frozen; nothing was run on the board; nothing was written to `/home/francesco/aminds-target-images/`; `reference/` is untouched.
 
 **Commits on `r0562-a-gate3`** (pushed): `d426d7d4` (1) the tests first; `070cd56c` (2) the golden barrier chains recorded by the UNCHANGED machine and the tests-first readings; `2e644026` (3) the code, the amendments where they live, the declared hunks, the proofs' scripts; then the board-build script, the mutants' runner repairs, the evidence and these notes (the list is `git log ee466a89..HEAD`). The verified tree is the clean clone of `2e644026`; every later commit changes tests' scripts, evidence and notes only (`git diff 2e644026..HEAD -- src include tools reference golden` is empty, checked at the last commit).
 
@@ -61,8 +61,49 @@ Checked and **not** moved, as the draft's list says: R15 (a) (`am_pa_record_clos
 
 ## 5. Proofs
 
-@@PROOFS@@
+All on builds of `git clone` heads outside the work tree: the candidate is `2e644026`'s tree (Release `r0562a-orabuild`, Debug `r0562a-cleanbuild` for verify); the unchanged machine is `ee466a89` (`r0562a-base`, Release).
+
+**P1. The Oracle at epsilon = 0 (`oracle_r0562a.sh`, `docs/gate3_a_evidence/oracle_run.txt`): PASS on all four titles.** refexport/refexport_new/refexport_cores attach a line, so these runs exercise the attached path (the limit the draft states). Per title: manifest, rows, raw audio and the **barrier stream with its eight group hashes (the whole-machine hash at every line)** byte-identical (`cmp`) to the unchanged machine's, `oracle barriers` PASS identical; F, S and END lines equal `golden/<title>/manifest.txt`'s (the three titles); `oracle frames` and `oracle audio` against the Frozen Reference VERDICT PASS (all fields exact, 0 admitted); the cores schedule (`refexport_cores`, **delay seed 1 only**) F/S/END equal, barrier, rows and audio byte-equal prefixes of the serial run's, `ww` = `mw` = 0.
+
+| title | fields | barriers identical | frames exact | audio samples differing |
+|---|---|---|---|---|
+| *State of the Art* | 12,800 | 3,993,600 | 12,800 | 0 of 14,164,800 |
+| *Capricorn One* | 12,000 | 3,744,735 | 12,000 | 0 of 13,282,107 |
+| *Workbench 1.3* | 6,000 | 1,872,000 | 6,000 | 0 of 6,639,750 |
+| *Spooky Town* | 18,500 | 5,772,000 | 18,500 | 0 of 20,472,562 |
+
+**P2. The skip path.** (a) T-DIFF, no line against a line attached, on the R0541 harness: *State of the Art*, *Capricorn One*, *Workbench 1.3*, each at 400 and at **1,500 fields**, and run B: **every comparison equal** (steps, F lines, F-line digest, row chain, line and sample counts, `memcmp` of 68000, timing and chipset, memory and drive digests); the line arms' barrier counts (124,800 and 468,000) and chains equal the goldens recorded by the unchanged machine (`candidate_tests.txt`). (b) T-SKIP 23/0, T-CHAIN 4/0, T-CORES-NOLINE 7/0 (delays 0 and seeds 1-4). (c) ***Spooky Town*, old build against new build, both with no line, 18,500 fields** (`spooky_old_new.sh`, `r0558_prof.c -d`): `steps 698964222 samples 20472562 state b47e47fc6b53fac7 stream 1e73f036186c0f3d` identical in both builds.
+
+**P3. Golden files unchanged:** `git diff ee466a89..HEAD -- golden reference` is empty; `golden/<title>/manifest.txt` equal in P1; no golden hash moved.
+
+**P4. The host test suite (`verify`, clean clone).** Run in two parts. Part 1 (everything up to R0536's unit script) **passed**, then `verify` stopped at R0536's `T10`/`T11` (live barrier tests over pinned pthreads: "worker dead"), **which fail identically on the unchanged tree** (`ee466a89`'s `run_unit_tests.sh` under `flock`, same host: T10 FAIL, T11 PASS; the clean clone: T10 FAIL, T11 FAIL) - a host-load flake of `src/hal/rpi4/smp_bar.c` tests, nothing in `src/machine`; `docs/gate3_a_evidence/verify_r0536_flake.txt`. Because `verify` stops at the first failing command, part 2 ran the **remaining 189 commands of the generated `verify` recipe** (`CMakeFiles/verify.dir/build.make` lines 864-1052, each run in order, failures recorded): **188 passed, 1 failed** - the R0543 mutation runner, whose unmutated copy failed CD1 because it does not copy R0562's declared directory (a pre-existing omission of the instrument commit, same on `ee466a89`); repaired (section 6, 3) and shown to pass its unmutated-copy check and the first mutants (the full 76-mutant run was not repeated). Part 2 includes R0541's `mutate_cores.sh` **26/26 killed with mutant 14 restated**, CS7, CS10, B11/B12, the R0562 commands (T-SKIP, T-CHAIN, T-DIFF x4, T-CORES-NOLINE, structure and its selftest), and every check this note names. `ctest` was not run separately.
+
+**P5. The board build (`build_r0562a_images.sh`, `board_build.txt`, `r0562a_images.txt`), clean clones, absolute toolchain file, nothing placed in the target-images directory:** the **shipped Kickstart image builds** at the base (D0) and at the head (D1), and the **default image** (no ROM, no diskette) builds (K); `main.c`'s and `mmu.h`'s `sizeof`/`offsetof` `_Static_assert`s and `am_denise.h:245`'s are part of those compiles and hold unchanged; `tools/check_rpi4_boot_image.sh` **41 PASS on each of the three**; the shipped configuration line (`R0546 flip: ON, cut: ON, cal: OFF`) and no probe token in D0 and D1; **D1 differs from D0** (expected). Both kernel8.img are 939,764 bytes.
+
+| image | kernel8.img sha256 |
+|---|---|
+| D0, shipped Kickstart, unchanged machine (`ee466a89`) | `efca276300183916d3a1f7da999acef7e951550a7918bcc8895f2f8133b2b198` |
+| **D1, shipped Kickstart with A (the head)** | **`bed9e23e91296c10db75ab67865fb428d2c2dc97a864e820cc59202c5856864e`** |
+| K, default image with A | `7aaf4d0dbf6532ffc8a58b3c9f6a9c18dc699d0d39b21c52a8f2f42621a562e7` |
+
+D1 was built from the work repository's head at that time, `f61e691b` (its `src/` equals `2e644026`'s; the later date correction touches comments, so the final head's shipped image hash will differ: **rebuild at integration; the figure above is the code's, not the final commit's**).
 
 ## 6. Deviations, and what is not established
 
-@@DEVIATIONS@@
+**Deviations (recorded, not hidden):**
+1. **A repair that is not mine, flagged:** the instrument commit `8484f870` leaves `tests/check_component_observation.sh` R15 (8) failing on `src/hal/rpi4/core0_probe.c` (whole-file guarded, so empty in every view it reads) on `ee466a89` itself. I made R15 skip it as empty by design (bracketed, dated line); the pin moved once for both edits. Whoever integrates the instrument should confirm this is the repair they want.
+2. **CS7 and CS10** were not in the draft's list of tests that break (section 3); both found by running them and amended where they live. The cores test is named `test_cores_digest_skip` because CS10 requires `test_cores_` for a wrapped executable.
+3. **A second pre-existing omission repaired:** `releases/R0543_Cores_Default_Flip/tests/host/mutate_default_flip.sh` did not copy R0562's declared directory into its scratch tree (CD1 failed on the unmutated copy). One line added, bracketed.
+4. **The differential's chipset comparison excludes `den_rec` and `clx_merged`.** `den_rec` is `am_chipset_state_equal`'s own exclusion; `clx_merged` is the line driver's mask, which a barrier clears while a no-line run lets accumulate and nothing reads - it differs by design between the arms. Both arms run on the same static machine so every other pointer is the same address. The memory and the drive are compared by a byte digest, not `memcmp`.
+5. **The oracle's cores arm used one delay seed per title** (R0559 used two), the host being saturated. The cores no-line test used seeds 1-4 on run B.
+6. **Test-authoring bugs found and fixed:** T-SKIP S2 first counted the boot's records (closed before the attach) as wrong; the mutants' runner first judged a mutant that does not compile (mutant 1's `if (0)`, `-Werror=unused-parameter`; mutant 3 on the serial build, `den_cores`) as killed by the build - now each test builds separately and a build failure is not a kill; the structure selftest's first D2 mutant named an anchor that did not exist.
+7. **Declared-patch and pin edits for the date correction** (coordinator's instruction: "2026-11-16" to "2026-11-15"): `sed` over the files that held the string, including `src/hal/rpi4/CMakeLists.txt` and R0562's declared patch of it; the patch's sha pin (`tests/r0542_frozen_view.py` `R0562_DECLARED`) and `R0541_CCO_PIN` were recomputed to follow (`b7d40006...`); B11, B12, CD1, CS7, CS10, R15 and the structure check were re-run and pass. `check_r0562_instrument.sh` P3c fails (see below).
+
+**Not established:**
+- **The saving.** Nothing here measures a cycle on the board. The 1.4-3.9 k cycles a line is the draft's estimate (4-6 cycles a byte assumed), unmeasured; the instrument reads it. The shipped image's behaviour on the board with A is not run (his Q3 a: no board row).
+- **The no-line path on the board** is not exercised by any image the Oracle uses; it is shown by the reader set (R15 (f), D1-D7), T-SKIP, T-DIFF, the cores no-line run and *Spooky Town*'s old-against-new run, all on the host.
+- **The *Spooky Town* differential is old against new, no line, at 18,500 fields** (r0558_prof's end-state hash covers the 68000, the beam clock, a few chipset words and the CIA timers, not the whole chipset); the attached path on *Spooky Town* is the Oracle's (P1). T-DIFF's three titles run 1,500 fields, not the titles' full lengths.
+- **The reset-closed call site's skip is witnessed by T-SKIP S4 only** (mutant 8); none of the four titles' runs holds a machine reset.
+- **`verify` did not run as one uninterrupted command** (P4): the R0536 live tests fail on the unchanged tree under this host's load, and the tail was run from the generated recipe; the R0543 runner's 76 mutants were not re-run after its one-line repair.
+- **`check_r0562_instrument.sh` P3c fails by design** on this branch: it compares the probe-OFF text of `am_denise.c` with the merge-base's, and A adds `am_den_record_seal` there. When A and the instrument are stacked its base must be A's commit. Not edited here (the instrument is another worktree's).
+- The head commit's own shipped-image hash (see P5).
