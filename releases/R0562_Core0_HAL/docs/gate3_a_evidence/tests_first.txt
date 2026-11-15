@@ -1,0 +1,71 @@
+# tests-first readings: commit d426d7d4's tree (src/ include/ equal to ee466a89's), Release build r0562a-tf, run 2026-11-15T11:13:45+01:00
+## T-SKIP (test_digest_skip skip)
+=== R0562 A T-SKIP: the record's digests with no line, with a line, across an attach, a detach and a reset (synthetic ROM, run B) ===
+  [PASS] S1: boot run B, sinks and the presentation log attached, NO line
+  [FAIL] S1: with NO line, 88031 closed pool records seen over 88031 steps: every one has digest = 0 and pa_digest = 0 (other 88031), no open record holds a digest (0)
+  [PASS] S1: the recompute of each of those 88031 closed records is non-zero in both digests (88031): the zero is the skip's
+  [PASS] S1: den_retain = 0 and the closed FIFO empty (no record retained)
+  [PASS] S1: sinks detached
+  [PASS] S2: boot run B, sinks, presentation log and a LINE attached
+  [PASS] S2: with a line attached, 88031 closed pool records seen: every one holds both digests, equal to their recompute, non-zero (other 0, absent 0)
+  [PASS] S2: 2349 barriers ran
+  [PASS] S2: line and sinks detached
+  [PASS] S3: boot run B, sinks and presentation log, no line
+  [PASS] S3: the run attached at serial 626 and detached at serial 1562
+  [FAIL] S3: the attach/detach window: 47216 records seen digested inside it, 0 absent outside it, 47482 wrong
+  [PASS] S3: sinks detached
+  [PASS] S4: boot run B with a line
+  [PASS] S4: the FIFO is empty before the reset (the barriers drained it)
+  [PASS] S4: am_machine_reset with the line attached
+  [PASS] S4: the reset's closed records reached the FIFO
+  [PASS] S4: 1 reset-only record(s) in the FIFO, 1 with both digests non-zero (the reset's digest enters the next barrier's hash)
+  [PASS] S4: line and sinks detached
+  [PASS] S4b: boot run B, NO line
+  [PASS] S4b: am_machine_reset with no line: nothing retained
+  [FAIL] S4b: 1 closed reset-only record(s) in the pool, 0 with both digests absent
+  [PASS] S4b: sinks detached
+T-SKIP: 23 checks, 3 failures
+## T-CORES-NOLINE (test_digest_skip_cores)
+=== R0562 A T-CORES-NOLINE: the cores schedule with no line, the check library (aminds_machine_cores_check: AM_CORES AM_CORES_CHECK -mno-outline-atomics Release GNU 14.2.0) ===
+  [PASS] C1: the serial reference of run B, 12 fields, no line
+  [PASS] C2: the cores schedule, every delay 0, no line (den_retain = 0): output equal to the serial reference's
+  [FAIL] C2: the pool holds 255 closed record(s), 255 of them with a digest: with no line none is digested
+  [PASS] C3: seeded delays (seed 1), no line: output equal
+  [PASS] C3: seeded delays (seed 2), no line: output equal
+  [PASS] C3: seeded delays (seed 3), no line: output equal
+  [PASS] C3: seeded delays (seed 4), no line: output equal
+T-CORES-NOLINE: 7 checks, 1 failures
+## T-CHAIN against the golden
+=== R0562 A T-CHAIN: run B, 12 fields, a line attached: the whole-machine hash at every line against the unchanged machine's golden ===
+  [PASS] boot run B, sinks, presentation log and a line
+  [PASS] 12 fields run, line and sinks detached
+  [PASS] 3744 barriers, chain 19fe40fdc5b24feb, F-line digest 630a3222769c73d6
+  [PASS] the barrier count, the chain and the F-line digest equal the golden recorded by the UNCHANGED machine (/home/francesco/aminds-build/r0562a-wt/releases/R0562_Core0_HAL/tests/host/r0562_barrier_chain.golden)
+T-CHAIN: 4 checks, 0 failures
+## T-DIFF run B
+  [PASS] the memory and the drive equal by their byte FNV (ce6cac340b75dc0e, 42603cb9e1a8c8e1)
+  [PASS] the line arm hashed the whole machine at 3744 barriers (chain 19fe40fdc5b24feb)
+T-DIFF: 10 checks, 0 failures
+## T-DIFF Workbench 1.3, 400 fields, against the golden
+  [PASS] the memory and the drive equal by their byte FNV (91d7b79cc1325ae5, ae3fb9ba38f6c02b)
+  [PASS] the line arm hashed the whole machine at 124800 barriers (chain 074653c4bf89f931)
+  [PASS] the line arm's barrier count, barrier-hash chain and F-line digest equal the golden recorded by the UNCHANGED machine (/home/francesco/aminds-build/r0562a-wt/releases/R0562_Core0_HAL/tests/host/r0562_barrier_chain.golden: workbench_13 400 fields)
+T-DIFF: 11 checks, 0 failures
+## check_r0562_digest_structure.sh (commit d426d7d4's text)
+=== R0562 A check_r0562_digest_structure.sh (ROOT /home/francesco/aminds-build/r0562a-tf-src) ===
+  [FAIL] D1 am_den_record_seal declared 0 time(s) in am_denise.h as `void am_den_record_seal(am_den_record_t *rec);` (want 1)
+  [FAIL] D2 am_den_record_seal defined 0 time(s) in am_denise.c (want 1, whole body `rec->closed = 1u;`)
+  [FAIL] D2b am_den_record_seal or am_den_record_close not found in am_denise.c
+  [FAIL] D3 bus_rec_close: 1 definition(s) (static void am_den_record_t *rec: `am_den_record_close(rec); am_pa_record_close(rec);`); want `static void bus_rec_close(am_bus_t *bus, am_den_record_t *rec
+  [FAIL] D4 bus_rec_close called at [('src/machine/am_bus.c', 'am_bus_den_machine_reset_begin', 'rec'), ('src/machine/am_bus.c', 'bus_den_close', 'rec')] (want exactly `bus, rec` in bus_den_close and 
+  [FAIL] D5 calls from function bodies in src/ and tools/: {'am_den_record_close': [('src/machine/am_bus.c', 'bus_rec_close')], 'am_pa_record_close': [('src/machine/am_bus.c', 'bus_rec_close')], 'am_d
+  [FAIL] D6 writers of `closed`: [('src/machine/am_denise.c', 'am_den_record_close', '1u'), ('src/machine/am_denise.c', 'am_den_record_open', '0u')] (want open 0u, close 1u, seal 1u, all in am_denise.
+  [FAIL] D7a am_bus.c still says "digests final"
+  [FAIL] D7b am_cores.c still says "digests included"
+  [FAIL] D7c am_bus.h still says "nothing is hashed"
+check_r0562_digest_structure: 10 rule(s) failed
+## tests/check_component_observation.sh (R12 list, R15 (f) extended)
+  [FAIL] (7) R12 (b): the writer list is STALE - no function am_den_record_seal in src/machine/am_denise.c; remove the entry
+  [FAIL] (7c) an undeclared finding: R12 am_denise.c: R12 (b): the writer list is STALE - no function am_den_record_seal in src/machine/am_denise.c; remove the entry
+  [FAIL] (7) R12 (b): the writer list is STALE - no function am_den_record_seal in src/machine/am_denise.c; remove the entry
+  [FAIL] (7c) an undeclared finding: R12 am_denise.c: R12 (b): the writer list is STALE - no function am_den_record_seal in src/machine/am_denise.c; remove the entry
