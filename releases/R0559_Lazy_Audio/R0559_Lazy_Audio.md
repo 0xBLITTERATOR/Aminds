@@ -1,6 +1,6 @@
 # R0559 - Spooky Town in real time: the lazy audio countdown (R-SPEED-SPOOKY; R-BUS-LAZY, audio first)
 
-**Status: Gate 0 (research) done, 2026-11-15; revised 2026-11-16 after Gate 2 attempt 1 (BLOCKED; `docs/gate2_review_1.md`, `docs/gate2_response_1.md`). Nothing ratified. No `src/`, `reference/` or test change.** Gate 1 (the specification) and Gate 2 (blind review) are next and are not started by this document.
+**Status: Gate 0 (research) done, 2026-11-15, revised 2026-11-16 through three blind Gate 2 attempts (1: BLOCKED, 2: BLOCKED, 3: PASS). Gate 2 PASS (attempt 3), awaiting his ratification.** Nothing ratified. No `src/`, `reference/` or test change. Gate 1 (the specification) follows his ratification.
 
 **Milestone.** *SIMD Paths* (`SIMD_PATHS_MILESTONE_STATE.md`), ledger row R0559. It follows R0558 (frozen 2026-11-15, merged `41b9694b`).
 
@@ -57,23 +57,23 @@ On the PC (the host): every output byte-identical (manifest, rows, audio, barrie
 
 - `docs/research/r0559_lazy_audio/gate0_findings.md` - the Gate 0 research record (the audio countdown today, the observation points, the AHRM basis, the host measurements on four titles, the proofs, the risks, the escalation verdict).
 - `docs/research/r0559_lazy_audio/evidence/` - the prototypes' diffs, the A/B tables, the counters, the Oracle and hash results, the board-flag disassembly.
-- `releases/R0559_Lazy_Audio/docs/adr_0041_a1_draft.md` - the amendment, draft revision 3.
+- `releases/R0559_Lazy_Audio/docs/adr_0041_a1_draft.md` - the amendment, draft revision 4 (Gate 2 PASS, attempt 3).
 - `releases/R0559_Lazy_Audio/docs/domande_ratifica.md` - the questions for Francesco, in Italian.
-- `releases/R0559_Lazy_Audio/docs/gate2_review_1.md`, `gate2_response_1.md` - the blind Gate 2 review (attempt 1, BLOCKED) and the response mapping B1-B3 and C1-C17 to the changes.
+- `releases/R0559_Lazy_Audio/docs/gate2_review_1.md`, `gate2_review_2.md`, `gate2_review_3.md` and `gate2_response_1.md`, `gate2_response_2.md`, `gate2_response_3.md` - the three blind Gate 2 reviews (BLOCKED, BLOCKED, PASS) and the responses mapping each finding to its change.
 
-## What Gate 0 found (one paragraph) - revision 2
+## What Gate 0 found (one paragraph)
 
 The audio countdown is a pure function of elapsed colour clocks, read by nothing between its events: of the 112 instructions the board's compiler spends on `aud_tick` each colour clock with four channels playing, 99 % of the channel visits do `percnt--` and nothing else. *Spooky Town* keeps four channels in output states on 98 % of the colour clocks, so the audio code is about 16 % of core 0's instructions on the board's unpaced windows. Deferring the decrement (a debt of skipped clocks and a horizon, both counted in calls, no clock read) skips 92 % of that title's colour clocks. On the host, with every output byte-identical (digests, the per-cycle bus trace, the Oracle and the per-line hash on four titles, a differential harness against the Reference over 80 million colour clocks that now observes after every write), core 0 falls by **8.8 % on *Spooky Town*** (8.3 % in the forest, 6.4 % in the credits), 9.1 % on *Capricorn One*, 6.4 % on *State of the Art* and nothing on *Workbench 1.3*. On the board the figure is an **estimate: about 6.5-12.5 k cycles a line against a worst-window deficit of 3.6 k; 6.5 k is not a floor** (layout effects exceed the deficit; the build is `-flto`). The set of places that read the deferred counter is small and closed (seven, tabulated in the draft, held by a four-level structural check); **the barrier reads the exact counters through a non-mutating accessor** (Gate 2 C1). **Gate 2's blind review (attempt 1) found that revision 1's claim that the mutant M3 was equivalent in effect was false**: a Copper DMACON write on the last colour clock of a line-closing step reaches the barrier with no audio tick in between, and the per-line hash then differs; revision 2 withdraws the claim, names the engine-order coupling, observes after every write, and only M9 remains equivalent. The t = 120 burst is not covered.
 
 ## Questions for Francesco (in Italian, short; recommendation in bold; the text is `docs/domande_ratifica.md`)
 
-- **Q1.** Il test differenziale contro il Reference: a) obbligatorio, b) no (costo detto: solo il test vede M10 e ogni difetto dell'aritmetica dell'orizzonte). **Consiglio a).**
-- **Q2.** La seduta sulla board: a) due avvii (F con la regola L e S1 per i cicli del core 0), b) solo F, c) nessuna; **più, indipendente, una riga di Oracolo sulla board (H *Spooky Town* o H *Capricorn One*, circa 4 minuti, niente da guardare), sì o no**: il codice del bus di questo kernel cambia e la board usa un altro compilatore con `-flto`; la tua regola la salterebbe, ed è tua la scelta. **Consiglio a), e sì alla riga di Oracolo** (costa poco; se rispondi no, la regola vale).
+- **Q1.** Il test differenziale contro il Reference: a) obbligatorio, b) no (costo detto: tra i mutanti provati solo M10 poggia sul solo test, e così ogni difetto dell'orizzonte in un caso che i titoli non guidano). **Consiglio a).**
+- **Q2.** La seduta sulla board: a) due avvii (F con la regola L e S1 per i cicli del core 0), b) solo F, c) nessuna; **più, indipendente, una riga di Oracolo sulla board (H *Spooky Town* o H *Capricorn One*, circa 4 minuti, niente da guardare), sì o no**: offerta **senza consiglio**, la tua regola resta in piedi (testo nelle domande). **Consiglio sulle opzioni a/b/c: a).**
 - **Q3.** Se dopo R0559 la regola L non passa: a) apro R0560 (CIA pigro) senza richiesta, b) ti porto i numeri e decidi tu, c) il CIA dentro R0559. **Consiglio b).**
 
 ## Next
 
-His answers to the questions; then Gate 1 (the specification, from the draft), the differential harness and the mutants first, Gate 2 blind on Opus (run by the coordinator), Gate 3 on Opus.
+His ratification of the amendment and his answers to the questions; then Gate 1 (the specification, from the draft), the differential harness and the mutants first, then Gate 3 on Opus. Gate 2 is done.
 
 ## Folders (Manifest section 30.2)
 

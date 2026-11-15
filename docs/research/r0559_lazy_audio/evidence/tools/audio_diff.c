@@ -1,5 +1,5 @@
 /* R0559 Gate 0 scratch harness (NOT repository tooling; the release's T2 is specified in the draft ADR's D8): a differential test of the audio engine.
- * One source, built twice: against aminds_machine (the candidate, -DR0559_LAZY calls am_chipset_aud_flush) and against aminds_reference (the stepping
+ * One source, built twice: against aminds_machine (the candidate, -DR0559_LAZY: the exact counters are read through am_chipset_aud_percnt) and against aminds_reference (the stepping
  * engine, the Frozen Reference's chipset). A seeded random program of audio-register, DMACON, ADKCON, INTREQ and INTENA writes at random colour clocks
  * drives a bare chipset + clock + a machine's memory (the audio DMA fetches from chip RAM); at EVERY colour clock a digest of every non-deferred audio
  * field plus the interrupt and slot state is written to the trace; the exact counters (the accessor in the candidate) are observed after every register write, after every reset and after every colour clock, and the draft's
@@ -30,6 +30,7 @@ static uint64_t H;           /* the running trace hash of the current seed */
 static uint64_t viol, vi[6];        /* invariant violations (lazy build only) */
 static uint64_t prev_sum, prev_debt; static int have_prev;
 static uint32_t l_debt, l_left; static uint64_t ev_sum;
+static uint64_t n_reset, n_reset_mid, n_quiet_ticks;
 /* invariant 1 AS STATED in the draft (revision 3): every skipped colour clock moves exactly one from left to debt; the only other changes to either field are
  * O1 (an evaluated clock: debt = 0, left recomputed), O2 and O3 (an AUDx or DMACON write: both 0) and O6 (a reset: both 0); hence between two consecutive
  * events among O1, O2, O3, O6 the sum debt + left is constant. kind: 0 after a tick, 1 after an AUDx/DMACON write, 2 after any other write, 3 after a reset. */
@@ -53,7 +54,7 @@ static void observe(void)
     for (q = 0; q < 4; q++) { uint16_t e = EXACT(q); H = fnv(H, &e, sizeof e); }
     H = fnv(H, c->aud_state, sizeof c->aud_state); H = fnv(H, c->aud_dr, sizeof c->aud_dr); H = fnv(H, &c->intreq, sizeof c->intreq);
 #ifdef R0559_LAZY
-    /* invariants of the draft (revision 2): (1) debt + left is constant across skipped clocks, and 0 after a write; (2) while debt or left is non-zero every
+    /* invariants of the draft (revision 4): (1) is checked as stated in inv1() above; (2) while debt or left is non-zero every
      * non-quiet channel is in 010/011 and its exact counter is at least left + 1; (3) a quiet channel's stored counter equals its period. */
     if (c->aud_lazy_debt != 0u || c->aud_lazy_left != 0u) {
         for (q = 0; q < 4; q++) { if (!(c->aud_quiet & (1u << q))) {
@@ -127,10 +128,20 @@ int main(int argc, char **argv)
                 else if (r < 94) { wr(AM_CHIPSET_CUSTOM_INTREQ, (uint16_t)(((rnd() % 5u == 0u) ? 0x8000u : 0u) | (AM_CHIPSET_INT_AUD0 << x) | (rnd() & 0x0780u))); }
                 else { wr(AM_CHIPSET_CUSTOM_INTENA, (uint16_t)(0x8000u | 0x4000u | (rnd() & 0x0780u))); }
             }
-            if (rnd() % 40000u == 0u) { (void)am_chipset_reset(&m.chipset); observe(); inv1(3); }   /* the RESET instruction's chipset reset, mid-run */
+            if (rnd() % 40000u == 0u) {
+#ifdef R0559_LAZY
+                n_reset++; if (m.chipset.aud_lazy_debt + m.chipset.aud_lazy_left != 0u) { n_reset_mid++; }
+#endif
+                (void)am_chipset_reset(&m.chipset); observe(); inv1(3); }   /* the RESET instruction's chipset reset, mid-run */
+#ifdef R0559_LAZY
+            int allq = (m.chipset.aud_quiet == 0x0Fu);
+#endif
             (void)am_timing_tick(&clk);
             (void)am_chipset_tick(&m.chipset, &clk, rnd() % 4000u == 0u ? NULL : &m.memory);
             observe();
+#ifdef R0559_LAZY
+            if (allq) { n_quiet_ticks++; if (m.chipset.aud_lazy_debt != 0u || m.chipset.aud_lazy_left != 0u) { viol++; vi[3]++; } }   /* an all-quiet clock leaves both fields at 0 */
+#endif
             inv1(0);
             /* every colour clock: every NON-deferred audio field, the slot claim, the interrupt state */
             {
@@ -143,7 +154,7 @@ int main(int argc, char **argv)
                 g = fnv(g, &c->dma_slot_taken, sizeof c->dma_slot_taken);
                 H = fnv(H, &g, sizeof g);
                 cov_ticks++; { unsigned q; int o = 0, d = 0; for (q = 0; q < 4; q++) { if (c->aud_state[q] == 2 || c->aud_state[q] == 3) o++; if (c->aud_state[q] == 1 || c->aud_state[q] == 5) d++; } if (o) cov_out++; if (d) cov_dma++; } if (c->intreq & 0x0780u) cov_ir++; if (c->dma_slot_taken) cov_slot++; if (c->aud_quiet != 0x0Fu) cov_nq++;
-                /* an observer reads the counter at random colour clocks (in the candidate: after the payment) */
+                /* an observer reads the exact counters at random colour clocks (in the candidate: through the accessor, which does not pay) */
                 if (rnd() % 61u == 0u) {
                     { uint16_t e4[4]; unsigned q4; for (q4 = 0; q4 < 4; q4++) { e4[q4] = EXACT(q4); } H = fnv(H, e4, sizeof e4); }
                     fprintf(out, "%u %u %016llx P %u %u %u %u\n", s, k, (unsigned long long)H, (unsigned)EXACT(0), (unsigned)EXACT(1), (unsigned)EXACT(2), (unsigned)EXACT(3));
@@ -158,6 +169,7 @@ int main(int argc, char **argv)
     }
     fprintf(out, "GRAND %016llx\n", (unsigned long long)grand);
     fclose(out);
+    printf("resets %llu, resets with debt + left > 0: %llu, all-quiet ticks %llu\n", (unsigned long long)n_reset, (unsigned long long)n_reset_mid, (unsigned long long)n_quiet_ticks);
     printf("grand %016llx\n", (unsigned long long)grand);
     printf("invariant violations (lazy build only): %llu (inv2 %llu, inv3 %llu, write %llu, inv1 %llu)\n", (unsigned long long)viol,(unsigned long long)vi[0],(unsigned long long)vi[1],(unsigned long long)vi[2],(unsigned long long)vi[3]);
     printf("coverage: ticks %llu non-quiet %llu with a channel in 010/011 %llu with a channel in 001/101 %llu audio INTREQ bit set %llu audio slot claimed %llu\n", (unsigned long long)cov_ticks, (unsigned long long)cov_nq, (unsigned long long)cov_out, (unsigned long long)cov_dma, (unsigned long long)cov_ir, (unsigned long long)cov_slot);
