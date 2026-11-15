@@ -14,6 +14,10 @@
 # M0 (a comment-only edit) must pass everything; every other mutant must be caught by at least one instrument; M9 is predicted EQUIVALENT
 # in effect (A1 D8 T3: after a reset every channel is quiet, the next un-quieting event is a write that pays to nobody and clears left,
 # and the accessor ignores the debt of a quiet channel) and its row says what, if anything, sees it.
+# [2026-11-15, R0559's rework after the board visit of 2026-11-15, Francesco's "Q1 a"; P1, the horizon pass's early exit] T2 now runs
+# family P too (period 1 on every channel; this runner's size 16 x 600,000), and two mutants of P1 are added: M18, the exit removed
+# (P1 undone), predicted EQUIVALENT in effect like M9 (the exit changes no value: a horizon of 0 cannot be lowered), seen only by S's
+# clause (e); and M19, the exit taken at a horizon of 1 instead of 0 (a wrong floor), which T2 must see.
 # Usage: TMPDIR=<outside every work tree> bash mutate_r0559.sh <unchanged-build-dir> <unchanged-src-dir> <work-dir> [mutant ids...]
 #   <unchanged-build-dir> holds refexport_new and oracle built from <unchanged-src-dir> (the tree before A1).
 set -u
@@ -128,6 +132,12 @@ mut() {   # mut <id>: apply mutant <id> to the scratch tree
     return 1;" "    (void)ch;   /* mutant M15: the comparison dropped (the cast keeps -Werror's unused-variable quiet) */
     return 1;";;
     M16) edit "$C" "               > 2u * (4u - 1u)) {" "               > 2u * (4u - 1u) - 1u) {";;
+    M18) edit "$C" "            horizon = (uint32_t)chipset->aud_percnt_stored[channel] - 1u;
+            if (horizon == 0u) {" "            horizon = (uint32_t)chipset->aud_percnt_stored[channel] - 1u;
+            if (0) {";;
+    M19) edit "$C" "            horizon = (uint32_t)chipset->aud_percnt_stored[channel] - 1u;
+            if (horizon == 0u) {" "            horizon = (uint32_t)chipset->aud_percnt_stored[channel] - 1u;
+            if (horizon == 1u) {";;
     M17) edit "$C" "    if ((chipset->aud_quiet & (uint8_t)(1u << channel)) != 0u) {
         return stored;
     }
@@ -145,11 +155,12 @@ desc() {
     M11) echo "the horizon from the largest counter";; M13) echo "the AUDx payment after the quiet-bit clear";;
     M14) echo "the accessor ignores the debt";; M15) echo "am_chipset_state_equal drops the counter comparison";;
     M16) echo "the window narrowed by one at \$13";; M17) echo "the accessor charges quiet channels";;
+    M18) echo "P1's early exit removed (P1 undone)";; M19) echo "P1's early exit at a horizon of 1 (a wrong floor)";;
     esac
 }
-IDS="M0 M1 M2 M3 M4 M5 M6 M7 M8 M9 M10 M10b M11 M13 M14 M15 M16 M17"
+IDS="M0 M1 M2 M3 M4 M5 M6 M7 M8 M9 M10 M10b M11 M13 M14 M15 M16 M17 M18 M19"
 [ -n "${ONLY}" ] && IDS="${ONLY}"
-echo "# R0559 mutants ($(date -u +%Y-%m-%dT%H:%MZ)): T1 audio suites, T2 harness (R 200 x 400,000, L 16 x 600,000), T2m Copper case, M15t, S structural check, H per-line hash (1,200 fields x 3 titles)" | tee -a "${OUT}"
+echo "# R0559 mutants ($(date -u +%Y-%m-%dT%H:%MZ)): T1 audio suites, T2 harness (R 200 x 400,000, L 16 x 600,000, P 16 x 600,000), T2m Copper case, M15t, S structural check, H per-line hash (1,200 fields x 3 titles)" | tee -a "${OUT}"
 for id in ${IDS}; do
     cp "${W}/pristine_am_chipset.c" "$C"; cp "${W}/pristine_am_machine.c" "$M"
     mut "${id}"
@@ -159,8 +170,8 @@ for id in ${IDS}; do
     k=""
     t1=""; for x in test_audio_quiescence test_audio_dma test_audio_output; do ( cd "${T}" && "${BD}/${x}" > "${W}/${id}.${x}.out" 2>&1 ) || t1="${t1} ${x}"; done
     [ -n "${t1}" ] && k="${k} T1(${t1# })"
-    bash "${T}/releases/R0559_Lazy_Audio/tests/host/run_audio_diff.sh" "${BD}/test_audio_lazy_diff" "${BD}/test_audio_lazy_diff_ref" "${W}/${id}.t2" 200 400000 16 600000 > "${W}/${id}.t2.out" 2>&1 \
-        || k="${k} T2($(grep -oE 'family [RL]: the traces differ|invariant violations: [^;]*' "${W}/${id}.t2.out" | sort -u | tr '\n' ';' | sed 's/;$//'))"
+    bash "${T}/releases/R0559_Lazy_Audio/tests/host/run_audio_diff.sh" "${BD}/test_audio_lazy_diff" "${BD}/test_audio_lazy_diff_ref" "${W}/${id}.t2" 200 400000 16 600000 16 600000 > "${W}/${id}.t2.out" 2>&1 \
+        || k="${k} T2($(grep -oE 'family [RLP]: the traces differ|invariant violations: [^;]*|P FAMILY COVERAGE: FAIL' "${W}/${id}.t2.out" | sort -u | tr '\n' ';' | sed 's/;$//'))"
     "${BD}/test_audio_lazy_copper" "${T}/releases/R0559_Lazy_Audio/tests/host/r0559_copper_barriers.golden" > "${W}/${id}.t2m.out" 2>&1 \
         || k="${k} T2m($(grep -oE '\[FAIL\] \([DA] [0-9]\)' "${W}/${id}.t2m.out" | sed 's/\[FAIL\] //' | tr -d '()' | sort -u | tr '\n' ',' | sed 's/,$//'))"
     "${BD}/test_audio_lazy_equal" > "${W}/${id}.m15.out" 2>&1 || k="${k} M15t($(grep -oE '\[FAIL\] E[0-9]' "${W}/${id}.m15.out" | sed 's/\[FAIL\] //' | sort -u | tr '\n' ',' | sed 's/,$//'))"
@@ -178,7 +189,7 @@ for id in ${IDS}; do
     rm -rf "${W}/${id}.t2"
     if [ "${id}" = M0 ]; then
         [ -z "${k}" ] && v="PASSES every instrument (control)" || v="FAILS:${k} - the instruments are not sound"
-    elif [ "${id}" = M9 ]; then
+    elif [ "${id}" = M9 ] || [ "${id}" = M18 ]; then
         [ -z "${k}" ] && v="EQUIVALENT in effect, as predicted (no instrument sees it)" || v="seen by:${k}"
     else
         [ -n "${k}" ] && v="KILLED by:${k}" || v="SURVIVES every instrument - equivalent, or a defect of the instruments"

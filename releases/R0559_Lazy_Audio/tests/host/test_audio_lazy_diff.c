@@ -64,12 +64,33 @@
  * chipset ticked with a hand-built timing, which the model is defined for),
  * so that a debt of 65,534 accrues and is paid in ONE payment; the other
  * half run the real beam, whose slot window pays every line.
+ * Family P (period 1; added 2026-11-15 by R0559's rework after the board
+ * visit of 2026-11-15, Francesco's "Q1 a"; the research on branch
+ * research-t10, c15c7539, docs/research/t10_spooky/findings.md): Spooky
+ * Town's t = 10 state, in which about 79 fields run all four channels by DMA
+ * at AUDxPER = 1, so every counter is always 1 and the horizon always 0 (no
+ * clock is skipped; every clock runs the loop and the horizon pass). Three
+ * seeds in four play all four channels at period 1 throughout; the fourth
+ * plays a random non-empty mask of channels at period 1 and the others at a
+ * period of 0-5 or 124-523, so that the counter-1 channel that ends the
+ * horizon pass (P1: the pass stops when the horizon reaches 0) sits before,
+ * between and after channels in other states. The beam is real, the storage
+ * view present, and the writes are sparse and keep every masked channel at
+ * period 1 (AUDxVOL, AUDxLEN, AUDxPER rewritten to the channel's own period,
+ * AUDxDAT, DMACON re-enabling play, INTREQ, INTENA, ADKCON clearing the
+ * attach bits); no reset, no attach. The record and the comparison are T2's;
+ * P1 changes no value, so this family must read the same trace before and
+ * after it (the Reference's).
  *
- * usage: test_audio_lazy_diff <R|L> <seed0> <nseeds> <cck_per_seed> <trace>
+ * usage: test_audio_lazy_diff <R|L|P> <seed0> <nseeds> <cck_per_seed> <trace>
  * Exit 0 iff the run completed, no invariant was violated (candidate), and
  * the L family's coverage target holds (candidate): every seed completed a
  * full 65,534-clock horizon, and in the parked-beam seeds a debt of 65,534
- * was paid at once.
+ * was paid at once; and (every build) the P family's coverage target holds:
+ * in every all-four seed, the colour clocks after which all four channels
+ * are non-quiet in 010/011 with counter 1 (P1's path) are at least
+ * nine in ten of the seed's colour clocks, and in every mixed seed P1's
+ * early exit passes over a later non-quiet channel at least once.
  *
  * BARE-METAL TARGET VALIDATION is not performed here; it is Francesco's.
  */
@@ -111,6 +132,10 @@ static uint64_t fnv(uint64_t h, const void *p, size_t n)
 /* ---- coverage (every build computes the same; printed) ---- */
 static uint64_t c_ticks, c_nq, c_out, c_dmast, c_ir, c_slot, c_null, c_writes, c_resets;
 static uint64_t c_per[6], c_len[4], c_dat_direct, c_dma_off_out, c_arcs;
+/* P1's path (the state an evaluated clock leaves, read through EXACT): every non-quiet channel in 010/011 with counter 1 (c_p1),
+ * with all four non-quiet (c_p1_4), and the clocks on which the horizon pass, walked in channel order, reaches a counter-1 channel
+ * before any channel that ends it otherwise AND a later non-quiet channel exists (c_p1_skip: P1's exit passes over work) */
+static uint64_t c_p1, c_p1_4, c_p1_skip, seed_p1_4, seed_p1_skip;
 static uint8_t  c_adk_seen[256];
 
 /* ---- the candidate's invariant state ---- */
@@ -290,6 +315,26 @@ static void tick(int parked, int null_storage, uint64_t k)
     }
     if ((c->intreq & 0x0780u) != 0u) { c_ir++; }
     if (c->dma_slot_taken) { c_slot++; }
+    {
+        unsigned nq = 0u, all1 = 1u, walk_done = 0u, hit = 0u;
+        for (q = 0u; q < 4u; q++) {
+            if ((c->aud_quiet & (1u << q)) != 0u) { continue; }
+            nq++;
+            {
+                int out = (c->aud_state[q] == (uint8_t)AM_CHIPSET_AUD_OUT_HI || c->aud_state[q] == (uint8_t)AM_CHIPSET_AUD_OUT_LO);
+                uint16_t e = EXACT(q);
+                if (!(out && e == 1u)) { all1 = 0u; }
+                if (!walk_done) {
+                    if (!out || e == 0u) { walk_done = 1u; }          /* the pass ends by its other branch */
+                    else if (e == 1u) { walk_done = 1u; hit = 1u; }   /* P1's exit */
+                } else if (hit == 1u) {
+                    hit = 2u;                                        /* a later non-quiet channel the exit passes over */
+                }
+            }
+        }
+        if (nq != 0u && all1) { c_p1++; if (nq == 4u) { c_p1_4++; seed_p1_4++; } }
+        if (hit == 2u) { c_p1_skip++; seed_p1_skip++; }
+    }
 }
 
 static void emit(uint32_t s, uint64_t k)
@@ -388,16 +433,58 @@ static void play_four(int long_gap)
     }
 }
 
+/* family P: one sparse write that keeps every masked channel at period 1 (p[x] is channel x's own period) */
+static void p_write(const uint16_t *p)
+{
+    unsigned x = rnd() % 4u;
+    uint32_t r = rnd() % 100u;
+    if (r < 20u) {
+        wr((uint8_t)(AM_CHIPSET_CUSTOM_AUD0LCH + 4u + 6u * x), (uint16_t)(rnd() & 0x7Fu));
+    } else if (r < 32u) {
+        static const uint16_t lens[] = { 1u, 2u, 3u, 4u, 7u, 16u, 100u };
+        wr((uint8_t)(AM_CHIPSET_CUSTOM_AUD0LCH + 2u + 6u * x), lens[rnd() % 7u]);
+    } else if (r < 50u) {
+        count_period(p[x]);
+        wr((uint8_t)(AM_CHIPSET_CUSTOM_AUD0LCH + 3u + 6u * x), p[x]);
+    } else if (r < 56u) {
+        wr((uint8_t)(AM_CHIPSET_CUSTOM_AUD0LCH + 5u + 6u * x), (uint16_t)rnd());
+    } else if (r < 66u) {
+        wr((uint8_t)AM_CHIPSET_CUSTOM_DMACON, (uint16_t)(0x8000u | AM_CHIPSET_DMACON_DMAEN | 0x000Fu));
+    } else if (r < 80u) {
+        wr((uint8_t)AM_CHIPSET_CUSTOM_INTREQ,
+           (uint16_t)(((rnd() % 5u == 0u) ? 0x8000u : 0u) | (AM_CHIPSET_INT_AUD0 << x) | (rnd() & 0x0780u)));
+    } else if (r < 92u) {
+        wr((uint8_t)AM_CHIPSET_CUSTOM_INTENA, (uint16_t)(0x8000u | 0x4000u | (rnd() & 0x0780u)));
+    } else {
+        wr((uint8_t)AM_CHIPSET_CUSTOM_ADKCON, 0x00FFu);                  /* CLR every attach bit: no attach in this family */
+    }
+}
+/* family P: four channels played by DMA, channel x at period p[x] */
+static void play_p(const uint16_t *p)
+{
+    unsigned c;
+    wr((uint8_t)AM_CHIPSET_CUSTOM_ADKCON, 0x00FFu);
+    for (c = 0u; c < 4u; c++) {
+        wr((uint8_t)(AM_CHIPSET_CUSTOM_AUD0LCH + 6u * c), 0u);
+        wr((uint8_t)(AM_CHIPSET_CUSTOM_AUD0LCH + 1u + 6u * c), (uint16_t)(0x1000u + 0x400u * c));
+        wr((uint8_t)(AM_CHIPSET_CUSTOM_AUD0LCH + 2u + 6u * c), (uint16_t)(2u + rnd() % 30u));
+        count_period(p[c]);
+        wr((uint8_t)(AM_CHIPSET_CUSTOM_AUD0LCH + 3u + 6u * c), p[c]);
+        wr((uint8_t)(AM_CHIPSET_CUSTOM_AUD0LCH + 4u + 6u * c), 64u);
+    }
+    wr((uint8_t)AM_CHIPSET_CUSTOM_DMACON, (uint16_t)(0x8000u | AM_CHIPSET_DMACON_DMAEN | 0x000Fu));
+}
+
 int main(int argc, char **argv)
 {
     uint32_t seed0, nseeds, ncck, s;
     char fam;
-    uint64_t grand = 1469598103934665603ULL, fail_seeds = 0u;
+    uint64_t grand = 1469598103934665603ULL, fail_seeds = 0u, p_fail_seeds = 0u;
     unsigned i, adk_n = 0u;
     int bad = 0;
 
-    if (argc < 6 || (argv[1][0] != 'R' && argv[1][0] != 'L')) {
-        fprintf(stderr, "usage: %s <R|L> <seed0> <nseeds> <cck_per_seed> <trace>\n", argv[0]);
+    if (argc < 6 || (argv[1][0] != 'R' && argv[1][0] != 'L' && argv[1][0] != 'P')) {
+        fprintf(stderr, "usage: %s <R|L|P> <seed0> <nseeds> <cck_per_seed> <trace>\n", argv[0]);
         return 2;
     }
     fam = argv[1][0];
@@ -410,9 +497,11 @@ int main(int argc, char **argv)
         uint32_t density, perset, k, seed = seed0 + s;
         int parks = 0, parked = 0, null_seed = (fam == 'R') && (seed % 10u) == 9u;
         uint64_t gap_until = 0u, next_gap = 0u;
+        uint16_t pp[4] = { 1u, 1u, 1u, 1u };
+        int p_all4 = 0;
 
         g_h = 1469598103934665603ULL;
-        g_rng = 0x9E3779B97F4A7C15ULL ^ ((uint64_t)seed * 0xD1B54A32D192ED03ULL) ^ (fam == 'L' ? 0x5555ULL : 0ULL);
+        g_rng = 0x9E3779B97F4A7C15ULL ^ ((uint64_t)seed * 0xD1B54A32D192ED03ULL) ^ (fam == 'L' ? 0x5555ULL : fam == 'P' ? 0xAAAAULL : 0ULL);
         (void)rnd(); (void)rnd();
         memset(&g_m, 0, sizeof g_m);
         if (am_machine_init(&g_m) != AM_OK) { return 3; }
@@ -420,6 +509,7 @@ int main(int argc, char **argv)
 #if R0559_LAZY
         i_debt = 0u; i_left = 0u; i_sum = 0u; h_start = -1; seed_full_h = 0u; seed_paid_65534 = 0u;
 #endif
+        seed_p1_4 = 0u; seed_p1_skip = 0u;
         for (i = 0u; i < 0x2000u; i += 2u) { (void)am_memory_storage_write16(&g_m.memory, 0x1000u + i, (uint16_t)rnd()); }
         perset = rnd() % 5u;
         if (fam == 'L') {
@@ -428,6 +518,16 @@ int main(int argc, char **argv)
             if (parks) { wr((uint8_t)AM_CHIPSET_CUSTOM_ADKCON, 0x0011u); }    /* CLR USE0V1|USE0P1: no attach delivery from channel 0 */
             gap_until = (parks ? 140000u : 70000u) + rnd() % 70000u;
             density = 1u << (4u + rnd() % 8u);
+        } else if (fam == 'P') {
+            p_all4 = (seed % 4u) != 0u;
+            if (!p_all4) {
+                unsigned c, mask = 1u + rnd() % 15u;
+                for (c = 0u; c < 4u; c++) {
+                    pp[c] = ((mask >> c) & 1u) ? 1u : pick_period((rnd() & 1u) ? 1u : 0u);
+                }
+            }
+            play_p(pp);
+            density = 1u << (6u + rnd() % 8u);
         } else {
             play_four(0);
             density = 1u << (rnd() % 12u);
@@ -452,6 +552,12 @@ int main(int argc, char **argv)
                 parked = 1;
             }
             if (parked && !in_gap) { parked = 0; }
+            if (fam == 'P') {
+                if (rnd() % density == 0u) { p_write(pp); }
+                tick(0, 0, (uint64_t)k);
+                if ((k & 0xFFu) == 0xFFu) { emit(seed, k); }
+                continue;
+            }
             if (rnd() % density == 0u) { random_write(perset, in_gap ? (parks ? 2 : 1) : 0); }
             if (!in_gap && rnd() % 40000u == 0u) { chip_reset(); }
             tick(parked, null_seed && (rnd() % 4000u == 0u), (uint64_t)k);
@@ -459,6 +565,11 @@ int main(int argc, char **argv)
         }
         fprintf(g_out, "SEED %u END %016llx\n", seed, (unsigned long long)g_h);
         grand = fnv(grand, &g_h, sizeof g_h);
+        if (fam == 'P' && ((p_all4 && seed_p1_4 * 10u < (uint64_t)ncck * 9u) || (!p_all4 && seed_p1_skip == 0u))) {
+            p_fail_seeds++;
+            printf("  [FAIL] P seed %u (%s): clocks on P1's path with all four channels %llu of %u; clocks on which P1's exit passes over a later channel %llu\n",
+                   seed, p_all4 ? "all four at period 1" : "mixed", (unsigned long long)seed_p1_4, ncck, (unsigned long long)seed_p1_skip);
+        }
 #if R0559_LAZY
         if (fam == 'L' && (seed_full_h == 0u || (parked && seed_paid_65534 == 0u))) {
             fail_seeds++;
@@ -491,6 +602,10 @@ int main(int argc, char **argv)
            (unsigned long long)c_per[4], (unsigned long long)c_per[5],
            (unsigned long long)c_len[0], (unsigned long long)c_len[1], (unsigned long long)c_len[2], (unsigned long long)c_len[3],
            (unsigned long long)c_dat_direct, (unsigned long long)c_dma_off_out, adk_n);
+    printf("coverage: P1's path: clocks after which every non-quiet channel is in 010/011 with counter 1 %llu (all four non-quiet %llu); "
+           "clocks on which P1's exit passes over a later non-quiet channel %llu\n",
+           (unsigned long long)c_p1, (unsigned long long)c_p1_4, (unsigned long long)c_p1_skip);
+    if (p_fail_seeds != 0u) { bad = 1; printf("R0559 T2 P FAMILY COVERAGE: FAIL (%llu seeds)\n", (unsigned long long)p_fail_seeds); }
 #if R0559_LAZY
     printf("lazy: max left observed %llu; max debt observed %llu; largest debt paid at one O1 %llu; debts of 65,534 paid at once %llu; "
            "full 65,534-clock horizons %llu; resets with debt + left > 0: %llu\n",

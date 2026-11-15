@@ -61,6 +61,26 @@
 #       so debt = left = 0 at both ends and the stored counter is the exact
 #       one. A new hit fails. (The hash classification, D6 (d)6, is
 #       tests/check_hash_coverage.sh's.)
+#   (e) THE HORIZON PASS STOPS AT 0 (P1). [Added 2026-11-15 by R0559's
+#       rework after the board visit of 2026-11-15, on Francesco's "Q1 a"
+#       ("Prima capisco t=10 sul PC, senza scheda, poi ti chiedo il
+#       congelamento. Se la causa e' nel codice di R0559, la correzione va
+#       dentro R0559 prima di renderla l'immagine di serie, non dopo."), as
+#       received by the session; the cause is the research on branch
+#       research-t10, c15c7539, docs/research/t10_spooky/findings.md.] On
+#       Spooky Town's t = 10 every channel runs at AUDxPER = 1, the horizon is
+#       0 on every colour clock, and the horizon pass walked all four channels
+#       after reaching that floor. In aud_tick the minimum's update must be
+#       followed at once by `if (horizon == 0u) { break; }` (inside the
+#       update's block, or right after it: either placement exits at the
+#       first channel that brings the horizon to 0), and aud_tick holds
+#       exactly two break statements (the pass's other branch and this one).
+#       This is NOT one of D6's four closure levels and amends none of them:
+#       D3 states the horizon's VALUE (min(counter) - 1, or 0), which the exit
+#       leaves unchanged (no later channel can lower a horizon of 0); the exit
+#       is held here only because no behavioural test can see it (T2's family
+#       P reads the same trace with and without it), so its removal would
+#       otherwise go unnoticed. Its mutant is mutate_structure_r0559.sh (o).
 #
 # EVERY COUNT IS STATED HERE AS A NUMBER, so that a change is a visible diff
 # of this file. COMMENTS ARE STRIPPED BEFORE EVERY GREP (cc -fpreprocessed
@@ -173,6 +193,13 @@ expect "(a) aud_tick is one function: no function aud_tick_* exists in am_chipse
 at=$(fbody "${CHIP}" aud_tick)
 pre=$(printf '%s' "${at}" | perl -ne 'my $i=index($_,"aud_lazy_pay("); my $j=index($_,"aud_percnt_stored"); print(($i>=0 && ($j<0 || $j>$i)) ? "after" : "before")')
 expect "(a) in aud_tick no mention of aud_percnt_stored precedes the aud_lazy_pay( call" "${pre}" "after"
+
+# ---------------------------------------------------------------- (e)  P1 (2026-11-15, the rework after the board visit; see the header)
+# the line markers the comment stripper leaves where a multi-line comment stood (# NNN "file") are dropped first, here only
+p1=$(printf '%s' "${at}" | perl -pe 's/#\s*\d+\s+"[^"]*"(?:\s+\d+)*//g' | perl -ne 'my $n=0; $n++ while /horizon\s*=\s*\(uint32_t\)chipset->aud_percnt_stored\[channel\]\s*-\s*1u\s*;\s*(?:\}\s*)?if\s*\(\s*horizon\s*==\s*0u\s*\)\s*\{\s*break\s*;\s*\}/g; print $n')
+expect "(e) P1: in aud_tick's horizon pass the minimum's update is followed at once (inside its block or right after it) by if (horizon == 0u) { break; } - the pass stops at the floor (once)" "${p1}" "1"
+nbrk=$(printf '%s' "${at}" | grep -oE '\bbreak\s*;' | wc -l)
+expect "(e) P1: aud_tick holds exactly two break statements (the pass's other branch, and P1's exit)" "${nbrk}" "2"
 
 # ---------------------------------------------------------------- (b)
 callrx() { printf '(?<![\\w])%s\\s*\\(' "$1"; }   # a call or a definition/prototype of NAME

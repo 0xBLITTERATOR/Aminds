@@ -4055,7 +4055,7 @@ add_executable(test_audio_lazy_copper ${R0559_TESTS}/test_audio_lazy_copper.c)
 target_link_libraries(test_audio_lazy_copper PRIVATE aminds_machine)
 add_executable(test_audio_lazy_equal ${R0559_TESTS}/test_audio_lazy_equal.c)
 target_link_libraries(test_audio_lazy_equal PRIVATE aminds_machine)
-add_test(NAME r0559_audio_diff COMMAND bash ${R0559_TESTS}/run_audio_diff.sh $<TARGET_FILE:test_audio_lazy_diff> $<TARGET_FILE:test_audio_lazy_diff_ref> ${CMAKE_BINARY_DIR}/r0559_audio_diff 40 200000 4 600000)
+add_test(NAME r0559_audio_diff COMMAND bash ${R0559_TESTS}/run_audio_diff.sh $<TARGET_FILE:test_audio_lazy_diff> $<TARGET_FILE:test_audio_lazy_diff_ref> ${CMAKE_BINARY_DIR}/r0559_audio_diff 40 200000 4 600000 16 600000)
 add_test(NAME r0559_audio_copper COMMAND test_audio_lazy_copper ${R0559_TESTS}/r0559_copper_barriers.golden)
 add_test(NAME r0559_audio_equal COMMAND test_audio_lazy_equal)
 add_test(NAME r0559_audio_lazy_structure COMMAND bash ${CMAKE_SOURCE_DIR}/tests/check_audio_lazy_structure.sh WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})
@@ -4831,8 +4831,8 @@ add_custom_target(verify
     COMMAND python3 -I ${CMAKE_SOURCE_DIR}/releases/R0558_Spooky_Core0/tests/target/k_allp_rule_ksw.py --selftest
     COMMAND python3 -I ${CMAKE_SOURCE_DIR}/releases/R0558_Spooky_Core0/tests/target/rule_l_reader.py --selftest
     COMMAND python3 -I ${CMAKE_SOURCE_DIR}/releases/R0558_Spooky_Core0/tests/target/s1_map.py --selftest
-    COMMAND ${CMAKE_COMMAND} -E echo "Running R0559 T2 the audio differential harness - the machine against the Frozen Reference, observed after every write, tick and reset, the three invariants of ADR-0041 A1 D2..."
-    COMMAND bash ${R0559_TESTS}/run_audio_diff.sh $<TARGET_FILE:test_audio_lazy_diff> $<TARGET_FILE:test_audio_lazy_diff_ref> ${CMAKE_BINARY_DIR}/r0559_audio_diff 40 200000 4 600000
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0559 T2 the audio differential harness - the machine against the Frozen Reference, observed after every write, tick and reset, the three invariants of ADR-0041 A1 D2, families R, L and P - P is period 1 on every channel, the rework of 2026-11-15..."
+    COMMAND bash ${R0559_TESTS}/run_audio_diff.sh $<TARGET_FILE:test_audio_lazy_diff> $<TARGET_FILE:test_audio_lazy_diff_ref> ${CMAKE_BINARY_DIR}/r0559_audio_diff 40 200000 4 600000 16 600000
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0559 the machine-level case - a Copper MOVE on the last colour clock of a line-closing step, the barrier read at once, ADR-0041 A1 D7.5..."
     COMMAND $<TARGET_FILE:test_audio_lazy_copper> ${R0559_TESTS}/r0559_copper_barriers.golden
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0559 the state comparison of the exact counters - M15, ADR-0041 A1 D5 O5..."
