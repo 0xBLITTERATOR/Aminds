@@ -54,7 +54,7 @@ Until he ratifies, the edits stand on the branch as proposals (each carries a co
 
 ### A4.5 - The reading rule: the thresholds are proposals, and he ratifies them
 
-His rule is one number: **B is withdrawn if the clean measures under 2,000 cycles a line.** To make that a reading, the specification states choices that are **not his**, listed here so that his ratification covers them and so that none is an after-the-fact reinterpretation (specification section 8):
+One number is fixed by his answer: **B is withdrawn if the clean measures under 2,000 cycles a line** (the session's Q2 text, *"se risulta sotto 2 mila a riga, lo ritiro"*, `domande_ratifica.md:35`, which he chose with "a"; the same text named `CNTPCT` and the digests, from which this amendment departs: `PMCCNTR_EL0` for resolution, the digests dropped). To make that a reading, the specification states choices that are **not his**, listed here so that his ratification covers them and so that none is an after-the-fact reinterpretation (specification section 8):
 
 | proposal | value | why |
 |---|---|---|
@@ -67,9 +67,12 @@ His rule is one number: **B is withdrawn if the clean measures under 2,000 cycle
 | garbled lines | one garbled `[C0P]` line voids its window; more than **3** make the capture null | one flipped UART byte must not waste a visit |
 | work band | the work total within **5 %** of S1's `O_P` at the same `t`, else the figures other than the clean are read as suspect (the clean decision does not change) | S1's image has no flip core; 0.7 % was Gate 0's reading at t = 40 |
 | a late UART | banner missing, calibration and windows present: the table is printed, **not decisive**, no decision | his call whether to read it |
+| the reader's internal constants | a window needs `n >= 1,024` lines (N2); line counts in 39,000-80,000 a window (N4); `clean.n` at least 80 % of `field.n` (N7); `[PLACEMENT]` when `bound_x` or `field_x` is below -0.5 x the median clean; p25 and p75 as the elements at floor(n/4) and floor(3n/4) of the sorted figures | sanity bounds on a 5 s window at about 15,600 lines a second; none of them moves the 2,000 |
 | the placement of the clean | inside `bound` on the shipped path; `--clean-in field` and the `[PLACEMENT]` note if the capture says otherwise | read from the code (`main.c:2928-2938`, `guest.c:1093-1098`) and checked against the capture's own sign |
 
 The reader (`tests/target/r0562_map.py`, `--selftest`) **judges nothing beyond B's decision**; the R-STEP-GLUE size, the draw, the drain and the colour-clock loop are printed with no threshold (none was ruled).
+
+**Where the notes land on ratification.** The amendment text goes into `docs/adr/0085-*.md` as Amendment A4; ADR-0057 D2.1 gains a dated annotation beside ADR-0075's (`docs/adr/0057-image-layout-policy.md:117`); ADR-0082 D1.6 / CD7 gains a dated annotation naming `AMINDS_CORE0_PROBE` as a classified research option, not a deny term.
 
 ## Tests (all in R0562's own `tests/`)
 

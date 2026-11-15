@@ -1,3 +1,5 @@
+> **Superseded in part (2026-11-16):** these notes describe revision 1 of the probe. Revision 2 dropped the `src/machine` digest hooks and the B12 edit, moved the clean into `bound`, and is specified by `specs/core0_probe.md` and ADR-0085 A4 (`docs/adr_0085_a4_probe_draft.md`); where they differ, those win.
+
 # R0562 Gate 1 - the core-0 probe: what was specified, built and proven, and what is not established
 
 **Model and effort:** Sonnet 5.5 (`claude-sonnet-5-5`), Gate 1 and the instrument's Gate 3 under the Gate Model Policy (`gate0_findings.md` section 10: the instrument is a proven pattern, Gate 2 on Sonnet). `.claude/settings.json` carries no pin. **No board work was done or simulated**: the images are built, nobody has booted them. Branch `r0562-gate0`.
