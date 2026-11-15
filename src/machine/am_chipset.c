@@ -1328,6 +1328,7 @@ static int aud_dat_write_event(am_chipset_t *chipset, unsigned channel);
  * observer reads through am_chipset_aud_percnt instead.
  */
 static void aud_lazy_pay(am_chipset_t *chipset);
+extern unsigned long long t10_c[16];
 
 /*
  * R0426 (ADR-0036 D2/D3) - the two blitter helpers am_chipset_custom_write
@@ -1876,6 +1877,7 @@ am_status_t am_chipset_custom_write(am_chipset_t *chipset, uint8_t reg, uint16_t
          * channel that wakes, or whose inputs changed, is evaluated at once.
          * check_audio_lazy_structure.sh (b)2 holds the order.
          */
+        t10_c[8]++;
         aud_lazy_pay(chipset);
         chipset->aud_lazy_left = 0u;
         chipset->aud_quiet &= (uint8_t)~(uint8_t)(1u << channel);
@@ -2511,6 +2513,7 @@ am_status_t am_chipset_custom_write(am_chipset_t *chipset, uint8_t reg, uint16_t
      * non-quiet set (check_audio_lazy_structure.sh (b)2).
      */
     if (reg == (uint8_t)AM_CHIPSET_CUSTOM_DMACON) {
+        t10_c[9]++;
         aud_lazy_pay(chipset);
         chipset->aud_lazy_left = 0u;
         chipset->aud_quiet = 0u;
@@ -5893,22 +5896,30 @@ _Static_assert(offsetof(am_chipset_t, aud_lazy_left) + sizeof(uint32_t) == sizeo
  * tests/check_audio_lazy_structure.sh; aud_tick stays ONE function, and in
  * it nothing reads aud_percnt_stored before the payment.
  */
+unsigned long long t10_c[16];  /* RESEARCH-T10 host-only counters */
+/* 0 aud_tick calls, 1 all-quiet returns, 2 skipped, 3 evaluated, 4 evaluated with debt>0, 5 horizon0 after eval, 6 horizon>0, 7 evaluated in slot window,
+   8 AUDx writes, 9 DMACON writes w/ audio bits, 10 horizon0 because state not OUT, 11 horizon0 because counter 0, 12 horizon0 none non-quiet(all quiet after), 13 evaluated outside window with left==0 */
 static void aud_tick(am_chipset_t *chipset, const struct am_timing *timing,
                      const struct am_memory *storage, int *changed)
 {
     unsigned channel;
     uint32_t horizon;
+    t10_c[0]++;
 
     if (chipset->aud_quiet == 0x0Fu) {
+        t10_c[1]++;
         return;         /* all four in 000, DMA off, counters loaded */
     }
     if (chipset->aud_lazy_left != 0u
             && (unsigned)((unsigned)timing->hpos - (unsigned)AM_CHIPSET_AUD_SLOT0)
                > 2u * (4u - 1u)) {
+        t10_c[2]++;
         chipset->aud_lazy_left--;   /* a pure-countdown colour clock (A1 D3) */
         chipset->aud_lazy_debt++;
         return;
     }
+    t10_c[3]++; if (chipset->aud_lazy_debt) t10_c[4]++;
+    if ((unsigned)((unsigned)timing->hpos - (unsigned)AM_CHIPSET_AUD_SLOT0) <= 6u) t10_c[7]++; else if (chipset->aud_lazy_left == 0u) t10_c[13]++;
     aud_lazy_pay(chipset);          /* O1: the debt, now (A1 D4) */
     for (channel = 0u; channel < 4u; channel++) {
         if ((chipset->aud_quiet & (uint8_t)(1u << channel)) != 0u) {
@@ -5986,6 +5997,7 @@ static void aud_tick(am_chipset_t *chipset, const struct am_timing *timing,
         st = chipset->aud_state[channel];
         if ((st != (uint8_t)AM_CHIPSET_AUD_OUT_HI && st != (uint8_t)AM_CHIPSET_AUD_OUT_LO)
                 || chipset->aud_percnt_stored[channel] == 0u) {
+            if (st != (uint8_t)AM_CHIPSET_AUD_OUT_HI && st != (uint8_t)AM_CHIPSET_AUD_OUT_LO) t10_c[10]++; else t10_c[11]++;
             horizon = 0u;
             break;
         }
@@ -5994,6 +6006,8 @@ static void aud_tick(am_chipset_t *chipset, const struct am_timing *timing,
         }
     }
     chipset->aud_lazy_left = (horizon == UINT32_MAX) ? 0u : horizon;
+    if (chipset->aud_lazy_left == 0u) t10_c[5]++; else t10_c[6]++;
+    if (horizon == UINT32_MAX) t10_c[12]++;
 }
 
 /*
