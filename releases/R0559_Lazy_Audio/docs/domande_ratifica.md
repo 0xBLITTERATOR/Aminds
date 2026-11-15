@@ -44,3 +44,16 @@ L'unica ragione specifica di R0559, e non la ripeto con altre: **è il primo mec
 - **c)** Includo il CIA pigro in R0559 (una release, due emendamenti).
 
 **Consiglio: b).** Motivo: dopo la seduta so quanto manca davvero, e i candidati non sono solo il CIA (il picco di t = 120, la finestra dei crediti); e una release per emendamento tiene il Gate 2 leggibile.
+
+---
+
+## Le sue risposte (2026-11-16), parola per parola
+
+*"R0559 A1: ratifico; ordine audio; Q1 a; Q2 a; Oracolo no; Q3 b"*
+
+- **ADR-0041 Amendment A1: RATIFIED** ("R0559 A1: ratifico").
+- **Ordine:** audio prima, CIA dopo, confermato dopo il confronto rimisurato ("ordine audio").
+- **Q1 a:** il test differenziale contro il Reference è obbligatorio per chiudere Gate 4.
+- **Q2 a:** seduta di due avvii: F *Spooky Town* (regola L) e S1 *Spooky Town* (core 0 in cicli).
+- **Oracolo no:** nessuna riga di Oracolo sulla board; vale la sua regola ("quando sul PC le immagini sono identiche saltiamo il test sulla board", poi "a").
+- **Q3 b:** se la regola L non passa, gli porto i numeri e decide lui.
