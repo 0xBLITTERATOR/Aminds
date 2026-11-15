@@ -1,0 +1,23 @@
+      1 Found potential split point: if (axis_480 == 0)
+      1 Found potential split point: if (i_1063 < shown_429)
+      1 Found potential split point: if (i_1064 < _3277)
+      1 Found potential split point: if (i_1077 < shown_429)
+      1 Found potential split point: if (i_1100 == 0)
+      1 Found potential split point: if (i_1387 != 0)
+      1 Found potential split point: if (i_2111 < shown_429)
+      1 Found potential split point: if (i_2151 < shown_429)
+      1 Found potential split point: if (P_356 == 0)
+      1 Found potential split point: if (pa_403 <= 4261412863)
+      1 src/hal/am_input_port.c:196:8: optimized: loop split on semi-invariant condition at false branch
+     19 src/hal/rpi4/am_storage_rpi4.c:137:8: optimized: loop split on semi-invariant condition at false branch
+      1 src/hal/rpi4/guest.c:1303:24: optimized: loop split
+      2 src/hal/rpi4/uart0.c:196:16: optimized: loop split on semi-invariant condition at false branch
+      1 src/machine/am_bus.c:1713:20: optimized: loop split on semi-invariant condition at false branch
+      1 src/machine/am_bus.c:1741:12: optimized: loop split on semi-invariant condition at false branch
+      1 src/machine/am_bus.c:1750:12: optimized: loop split on semi-invariant condition at false branch
+      1 src/machine/am_chipset.c:7393:12: optimized: loop split
+      1 src/machine/am_denise.c:1261:57: optimized: loop split
+      2 src/machine/am_denise.c:1307:24: optimized: loop split
+      2 src/machine/am_denise.c:1330:24: optimized: loop split
+      1 src/machine/am_drive.c:204:8: optimized: loop split
+      1 src/machine/am_pointing_model.c:46:12: optimized: loop split
