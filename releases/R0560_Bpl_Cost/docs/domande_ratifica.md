@@ -45,3 +45,15 @@ La regola (BPU = 7 in lores si legge come 4) non cambia, e A2.7 resta vera parol
 - Le misure sul PC con il carico alto (13-23, prima della regola del blocco) sono scartate; i numeri sopra sono quelli ripetuti con il blocco (carico 5-15, registrato riga per riga).
 
 Una seduta sulla board resta tua (Bare-Metal Target Validation). Non ne ho fatta né simulata nessuna.
+
+---
+
+## Le sue risposte (2026-11-16, come ricevute)
+
+> R0560: Q1 c; Q3 a; Q4 a
+
+Lette contro le opzioni qui sopra:
+- **Q1 (c):** la tabella non si fa; R0560 si ferma al Gate 0. Il costo resta come riga di registro (**R-BPL-CODEGEN**), da riaprire solo se una misura sulla scheda lo mostra (la sessione aveva consigliato (c) contro il consiglio (a) di questo documento, perché il codice della scheda non mostra il costo).
+- **Q2:** non chiesta, perché Q1 (c) la rende vuota.
+- **Q3 (a):** nessuna annotazione in ADR-0026.
+- **Q4 (a):** `noinline` escluso dal nucleo `src/machine/`.
