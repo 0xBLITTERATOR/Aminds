@@ -1298,11 +1298,6 @@ sub r15 {   # loaded am_paula.c, am_bus.c, am_machine.c, am_denise.c -> messages
         # R0541: a unit that is wholly under AM_CORES (src/machine/am_cores.c) is empty in the OFF view by design (CS7 pins it to nothing);
         # it is read in the ON view by row (7c). Any other empty unit still fails.
         if ($f->{empty} && !$CORES_ON && $rel eq "src/machine/am_cores.c" && defined $f->{raw}) { next; }
-        # [Amended at R0562 Gate 3 (proposal A), a repair of the instrument commit 8484f870's omission, flagged in gate3_a_implementation_notes.md: src/hal/rpi4/core0_probe.c is
-        # WHOLE-FILE guarded by AM_CORES_C0P (a research option, off by default; tests check_r0562_instrument.sh P3 pins that every byte of it is under the guard), so it is empty in every
-        # view this script reads, as am_cores.c is in the OFF view. It names no record, no digest and no Paula word (P3's literals); it is skipped here as empty by design, and only when
-        # its raw text is present.]
-        if ($f->{empty} && $rel eq "src/hal/rpi4/core0_probe.c" && defined $f->{raw}) { next; }
         if ($f->{empty}) { push @x, "R15: cannot read or strip $rel - refusing to pass on missing text"; next; }
         push @files, $f;
     }
