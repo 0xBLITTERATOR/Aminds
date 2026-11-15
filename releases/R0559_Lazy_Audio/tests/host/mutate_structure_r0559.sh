@@ -9,6 +9,8 @@
 # a new function; (i) a memcpy( of a chipset in src/ under an unlisted spelling, and an fwrite( in tools/; (j) ->aud_percnt_stored named in
 # line_barrier; (k) a count's stated number dropped from the script; (l) aud_percnt_stored mentioned before the pay in aud_tick; (m) aud_tick
 # split in two; (n) aud_per written in a new function.
+# (o) [added 2026-11-15, R0559's rework after the board visit of 2026-11-15, Francesco's "Q1 a"] P1's early exit removed from aud_tick's
+# horizon pass (the check's clause (e)): behaviourally equivalent (T2 family P reads the same trace), so only the check can see it.
 # Usage: TMPDIR=<outside every work tree> bash mutate_structure_r0559.sh
 set -u
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -32,7 +34,7 @@ mk() {        # mk <id> <description> <edit commands...> (run in the copy's root
     ( cd "$REPO" && tar -c src include tools tests releases/*/tests 2>/dev/null ) | tar -x -C "$d"
     ( cd "$d" && eval "$*" ) || exit 3
     R0559_CHECK_ROOT="$d" bash "$d/tests/check_audio_lazy_structure.sh" > "$d.out" 2>&1; local r=$?
-    local cl; cl=$(sed -n 's/^  \[FAIL\] \(([a-d][0-9]*)\).*/\1/p' "$d.out" | sort | uniq -c | awk '{printf "%s%s", (NR>1?", ":""), $2 ($1>1?" x"$1:"")}')
+    local cl; cl=$(sed -n 's/^  \[FAIL\] \(([a-e][0-9]*)\).*/\1/p' "$d.out" | sort | uniq -c | awk '{printf "%s%s", (NR>1?", ":""), $2 ($1>1?" x"$1:"")}')
     if [ "$id" = M0 ]; then
         [ "$r" = 0 ] && echo "  [PASS] M0 ($desc): the check passes on the unmutated copy" || { echo "  [FAIL] M0: the check fails on the unmutated copy"; fail=1; }
     elif [ "$r" != 0 ]; then echo "  [PASS] $id ($desc): KILLED - the check fails at $cl"
@@ -80,5 +82,8 @@ mk l "aud_percnt_stored mentioned before the pay in aud_tick" "edit $C '    aud_
     aud_lazy_pay(chipset);          /* O1: the debt, now (A1 D4) */'"
 mk m "aud_tick split in two" "append $C 'static void aud_tick_slow(am_chipset_t *chipset) { (void)chipset; }'"
 mk n "aud_per written in a new function" "append $C 'void r0559_mut_n(am_chipset_t *c) { c->aud_per[0] = 1u; }'"
+mk o "P1's early exit removed from aud_tick's horizon pass" "edit $C '            horizon = (uint32_t)chipset->aud_percnt_stored[channel] - 1u;
+            if (horizon == 0u) {' '            horizon = (uint32_t)chipset->aud_percnt_stored[channel] - 1u;
+            if (0) {'"
 [ "$fail" = 0 ] && echo "R0559 T4: every mutant is killed by the check, and M0 passes" || echo "R0559 T4: FAIL"
 exit $fail

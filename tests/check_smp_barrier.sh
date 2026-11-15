@@ -1054,8 +1054,10 @@ baseblobs = {k: v for k, v in baseblobs.items() if k not in R0541_EXC}
 # lives because a ratified amendment changed src/machine again (not a Reference correction: reference/ is untouched): the machine's am_chipset.c
 # and am_chipset.h move to R0559's text (each previous value recorded on its line); their OFF-visible parts, and am_machine.c's (R0541's
 # exception above), are held by CS7 with R0559's declared hunks.]
+# [R0559's rework P1, 2026-11-15 (after the board visit of 2026-11-15, Francesco's "Q1 a"): the horizon pass's early exit in aud_tick moves
+# am_chipset.c's pin once more (previous value on its line); its OFF-visible part is held by CS7 with R0559's declared hunk, re-cut with P1.]
 R0549_PINS = {
-    "src/machine/am_chipset.c": "a5f84b2f6080c74c1653f43e08e4a8fa4a576f8c61973e8cf547ac922f80db93",   # R0559 Gate 3 (ADR-0041 A1) (was R0557 Gate 3's 7743b495..., R0556 Gate 3's 296634be..., R0549 Gate 5's 481004e0..., before it 18cbd3d4...)
+    "src/machine/am_chipset.c": "35bf48e694ce660f589190ea53f1c6f2880c3c81e1e734e29da49bf5d88209a7",   # R0559 rework P1 (was R0559 Gate 3's a5f84b2f..., R0557 Gate 3's 7743b495..., R0556 Gate 3's 296634be..., R0549 Gate 5's 481004e0..., before it 18cbd3d4...)
     "include/aminds/am_chipset.h": "e4cb5b306adc0c71d0909b891366e99cc2447b655199808d606e55b2824d2897",   # R0559 Gate 3 (ADR-0041 A1: the rename, the two fields, the accessor) (was R0549 Gate 5's 2ba456fa..., before it 3b152acc...)
     "reference/src/machine/am_chipset.c": "c20e1b160b46a960c80ed7b008042bfa3b2654c745b4b04229e40578ab4226ec",   # R0557 Gate 3: the sixth correction (was R0556's 33a401ec..., R0551's fcbe9d9c..., R0549's 1c691ebc...)
     "reference/MANIFEST.sha256": "01d8831e966a81763ba139fb716021ab8ec2d197a909fb53b02321a667c2e297",   # R0557 Gate 3: the sixth correction (was R0556's df5cc79a..., R0551's cd1b809b..., R0549's bd4ae119...)

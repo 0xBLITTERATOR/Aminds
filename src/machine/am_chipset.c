@@ -5991,6 +5991,27 @@ static void aud_tick(am_chipset_t *chipset, const struct am_timing *timing,
         }
         if ((uint32_t)chipset->aud_percnt_stored[channel] - 1u < horizon) {
             horizon = (uint32_t)chipset->aud_percnt_stored[channel] - 1u;
+            if (horizon == 0u) {
+                /*
+                 * P1 - THE PASS STOPS AT THE FLOOR (R0559's rework,
+                 * 2026-11-15, after the board visit of 2026-11-15 and
+                 * Francesco's "Q1 a"). 0 is the least value the horizon can
+                 * take: a later channel either lowers it (it cannot go below
+                 * 0) or sets it to 0 by the branch above, so the value D3
+                 * states is unchanged and the remaining channels need not be
+                 * read. Why it matters: on Spooky Town's t = 10 (about 79
+                 * fields) all four channels run at AUDxPER = 1, every counter
+                 * is 1 and the horizon 0 on every colour clock, nothing is
+                 * skipped, and this pass walked all four channels after
+                 * reaching 0 on the first - work the unchanged machine did
+                 * not do, on 227 colour clocks a line (the research on branch
+                 * research-t10, c15c7539, docs/research/t10_spooky/
+                 * findings.md; on the board R0559 F read lead_min_us -37 ms
+                 * there, against -1.3 ms before R0559). Held by
+                 * tests/check_audio_lazy_structure.sh (e).
+                 */
+                break;
+            }
         }
     }
     chipset->aud_lazy_left = (horizon == UINT32_MAX) ? 0u : horizon;

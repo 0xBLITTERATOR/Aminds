@@ -1,11 +1,10 @@
-=== R0559 build_r0559_images.sh from 9d66c5b873cd (a clean clone outside every work tree); build directories in /home/francesco/aminds-build/r0559-g4-images; aarch64-none-elf-gcc (Arm GNU Toolchain 15.2.Rel1 (Build arm-15.86)) 15.2.1 20251203 ===
+=== R0559 build_r0559_images.sh from 2ad515b8b023 (a clean clone outside every work tree); build directories in /home/francesco/aminds-build/r0559-p1-images/final-2ad515b8; aarch64-none-elf-gcc (Arm GNU Toolchain 15.2.Rel1 (Build arm-15.86)) 15.2.1 20251203 ===
   [PASS] F build-r0559-f-spooky: configure 'R0546 flip: ON, cut: ON, cal: OFF R0542 cores: ON'; name r0559-bench-f; disk=spooky_town_fixed.adf
   [PASS] F build-r0559-f-spooky: tools/check_rpi4_boot_image.sh (41 PASS; .bss is 10064136 bytes (g_machine 5060736)
   [PASS] S build-r0559-s1-spooky: configure 'R0542 cores: ON, K: ON R0546 flip: OFF'; name r0559-bench-s1; disk=spooky_town_fixed.adf
   [PASS] S build-r0559-s1-spooky: tools/check_rpi4_boot_image.sh (41 PASS; .bss is 10138240 bytes (g_machine 5060736)
-  [PASS] build-r0559-cmp: refexport_new --version is 9d66c5b873cd..., the images' identity
-# R0559 board images from 9d66c5b873cdf718730b67c0f7ea1fa91c75d1e6 (build_r0559_images.sh): arm dir name "disk" kernel8-bytes kernel8-sha256 elf-bytes elf-sha256
-F build-r0559-f-spooky r0559-bench-f "spooky_town_fixed.adf" 941812 d83e24d92f3f83cc867ef0fe63f045ab1fffc2e0790a2e2db60d9c3716923e97 1085208 5342b459621e79edf70d1f0b23f279d24e4475fea85b67dfe1b4a227b3594a5e
-S build-r0559-s1-spooky r0559-bench-s1 "spooky_town_fixed.adf" 949308 7ee9da3e16ac8dedc3ddf0d0d799cdeceef23ba55afd009756213c844c594cc0 1092256 182078a78ce6983a47aa3dc89b30647f7033d7bc89cddf7f0f612431ab714e44
+  [PASS] build-r0559-cmp: refexport_new --version is 2ad515b8b023..., the images' identity
+# R0559 board images from 2ad515b8b023be7b83aef854f921880c51d5b114 (build_r0559_images.sh): arm dir name "disk" kernel8-bytes kernel8-sha256 elf-bytes elf-sha256
+F build-r0559-f-spooky r0559-bench-f "spooky_town_fixed.adf" 941812 bce861ef6d4118b260e5ed1849bfc15aa01056f3805a342c0d3fa191b00b5389 1085208 6047b251c20d0c86bc62b7072255b813c05683107e40d65bbef77e0db76e08d6
+S build-r0559-s1-spooky r0559-bench-s1 "spooky_town_fixed.adf" 949308 6ec3d714c0f0c42f4065e886b49417d79ccb691b4286a1ac31f6cb740c0b0e28 1092256 04ea7c35ae90b8aee001f2143f2bb361bf1d699116e0f983a12a88ef47a0949a
 R0559 IMAGES: ALL CHECKS PASS
-IMG_EXIT=0
