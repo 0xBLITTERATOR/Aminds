@@ -348,3 +348,47 @@ The unchanged machine is P1's `git archive 66f718b9` tree and build (`/home/fran
 | **F1, `32e6b36c`** | **`367872a5...`** | **yes** | **150** | 11,040 | 7 / 8 / 35 |
 
 **The F1 image has one copy of the arc path.** `aud_arc` is attributed 150 instructions, R0557's size (145) plus R0559's few additions, where P1's image has 286, two copies. The inlined helpers the split had doubled fall back too. The research measured 285 for P1 over the stack (`c89a304c`). The 286 here is R0559's own P1 image, a different link, so the two figures need not be equal. `aud_arc` is attributed to one containing symbol only (`enter_one_cck.part.0`) in both images. The figure of 150 is the one research-t10b's F1 image over the stack had. **Not established:** any cycle figure. That is the board's to read (rule L at t = 10, S1's `tmax`), and R0559's own F1 image has not been sat.
+
+### 15.6 `verify` and the board images
+
+**`verify`** ran on a clean clone of **`6fddfe6a`**. That commit carries sections 15.1-15.5, every proof's evidence and the echo fix below. The next commit changes only `verify_record.txt`, the image table and this section, all text outside every build and `verify` input. It ran under the timing lock at normal priority, as Gate 3's and P1's did. **`VERIFY_EXIT=0`**: 33,461 `[PASS]` lines (P1's 33,440 plus the loop-split check's 9 clauses and its selftest's 12 cases), 48,797 lines, no line beginning `[FAIL]`, 22:53-23:54 UTC, load 0.95-1.50. No host-load flake occurred. **Deviation, as P1's:** the brief asks for everything under `nice -n 19`; `verify` ran at normal priority under the lock, because `nice -n 19` makes R0536's T10/T11 thread-timing tests fail (Gate 3's attempt 2). Everything else in this section ran under `nice -n 19`.
+
+**One failed attempt, mine, recorded** (`verify_record.txt`). The first run, on `f286e69b`, ended `VERIFY_EXIT=2`. Every step before the loop-split check had passed (32,787 `[PASS]` lines, none beginning `[FAIL]`); then `/bin/sh` stopped with *"Syntax error: Unterminated quoted string"*. My new `verify` echo line held one apostrophe (*"the board compiler's loop-split record"*). That is exactly the case R0557's lesson names, and Gate 3 had applied the lesson to its own lines (section 3, the CMake row); I did not apply it to mine. ctest does not run the echo, so it had passed there. **Test-authoring bug 4 of this rework**, fixed in `6fddfe6a`: re-worded, and every R0559 echo line screened (none holds an apostrophe or a parenthesis). Three older lines elsewhere in the file hold two apostrophes each, which the shell reads as a balanced quoted span, so they work by accident. I did not touch them (Smallest Correct Change); this note is the record.
+
+**The board images** (`build_r0559_images.sh 6fddfe6a`, into `/home/francesco/aminds-build/r0559-f1-images/`; nothing in `/home/francesco/aminds-target-images/`). Every check passes, and `refexport_new --version` reads `6fddfe6a...`:
+
+| arm | kernel8.img bytes | kernel8.img sha256 | ELF sha256 |
+|---|---:|---|---|
+| **F** `r0559-bench-f`, *Spooky Town* | 941,812 | `367872a5a71234e33af0d1fda5d408a982efb952fd3fd3496403201b0e675514` | `2d14469bda4309ae0d7ac9021d5d030419ef5bcdc3f3bd0c9348015a2ebbd81d` |
+| **S1** `r0559-bench-s1`, *Spooky Town* | 947,260 | `a4b7df4162c30737b8a1166cc94b780c671a7185868f257f64fc7f53b4aa7eeb` | `763e99b41f14e595b9cc5308d9d8fb011fe796537e7779ee716e520b6dd98202` |
+
+- **They are byte-identical to the images built from F1's code commit `32e6b36c`**, the ones the loop-split check reads (LS1 names the same two hashes) and whose F image section 15.5 counts: **one arc copy, `aud_arc` = 150**.
+- They **replace** section 14.6's P1 images (F `bce861ef...`, S1 `6ec3d714...`) in `tests/target/r0559_images.txt`. Section 14.6's table is history.
+- S1's `.bss` reads 10,140,288 bytes, against P1's 10,138,240 (+2,048), with `g_machine` unchanged at 5,060,736. That is a layout change of the K instrument's image, read by `check_rpi4_boot_image.sh`'s bound (PASS). I have not attributed it further.
+- **Bare-Metal Target Validation is Francesco's.** The sitting is Gate 4's sheet: F by rule L, t = 10 above all, where the research image read -1,810 us; then S1's `tmax` there. Nothing was run on the board.
+
+### 15.7 Commits, and what this rework did not do
+
+The commits on `r0559-gate0`:
+1. `3eb725d7`: the tests first.
+2. `32e6b36c`: F1 and its pins.
+3. `f286e69b`: the evidence and sections 15.1-15.5.
+4. `6fddfe6a`: the echo fix; the verified commit, and the images' commit.
+5. This section, the verify record and the image table.
+
+Pushed to `origin r0559-gate0`.
+
+**Test-authoring bugs of this rework, four, all recorded:** LS0's caller count (15.2, 1); S4's locator (15.2, 2); M-F1's leftover edit and grep, found on rereading (15.2, 3); the `verify` echo apostrophe (15.6).
+
+**Not done:**
+- **F1'** (`-fno-split-loops` on the whole board build): it changes the shipped build flags, so it is his to decide; research cross-check only.
+- **F2**, a cheaper period-1 path: it needs its own decision.
+- **I1**, printing L1I refills.
+- P2, and section 14.3's further reduction.
+- Any edit of ratified text; any tag, merge or freeze; anything in `/home/francesco/aminds-target-images/`; any board run.
+
+**Not established:**
+- the cycle effect of R0559's own F1 image on the board: it has not been sat, and the research boot was the stack's image;
+- the hardware mechanism by which the split cost time (the research did not see it in the board's counters);
+- whether a future compiler or flag change brings a split back somewhere the check does not look. The check watches `src/machine/am_chipset.c` only, with a closed list there; a split in another unit's per-clock code (in the LTO record of `59f0aaa3`'s F image, read during this rework: `am_bus.c` three "semi-invariant" split records, at lines 1713, 1741 and 1750; `am_denise.c` five, at lines 1261, 1307 and 1330; F1 does not touch either file) is outside its scope, as the brief set it;
+- t = 120's lateness (-2,204 us on the research boot, 56 late fields, within rule L).
