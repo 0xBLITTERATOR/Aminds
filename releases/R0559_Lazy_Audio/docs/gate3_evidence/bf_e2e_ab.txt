@@ -1,0 +1,7 @@
+base run 1: exit 1 load 4.73: 1 FAIL; BF: 3098 lines equal, 1 not compared;
+cand run 1: exit 0 load 2.81: 0 FAIL; 
+base run 2: exit 0 load 2.35: 0 FAIL; 
+cand run 2: exit 0 load 2.22: 0 FAIL; 
+base run 3: exit 0 load 2.22: 0 FAIL; 
+cand run 3: exit 0 load 2.99: 0 FAIL; 
+AB_DONE
