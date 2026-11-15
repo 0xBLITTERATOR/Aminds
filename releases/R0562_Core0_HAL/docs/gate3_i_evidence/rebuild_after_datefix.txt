@@ -1,0 +1,8 @@
+# 2026-11-15: rebuild of the probe and default images from the instrument head 9f6e69f8 (after the date correction 2975f6b8 and the R0562_DECLARED re-pin), base origin/main c0f6f000
+# check_cores_default.sh: every rule holds (CD1-CD7); check_smp_barrier.sh: 19 rules, 0 failed (after the re-pin)
+# R0562 board images (build_r0562_images.sh): base c0f6f0001623b36cef73d5564c675f512547b651, head 9f6e69f8501db9fd31b30ba10f313266ff1f327d; arm dir name "disk" kernel8-bytes kernel8-sha256 elf-bytes elf-sha256
+D0 build-r0562-d0-main r0562-default "spooky_town_fixed.adf" 939764 31c04a01d1089b9739126acf8f44e6ae1817bb2e940802344b4e3e355dc7db1c 1083160 805f0418e3088feec074a0affd5d2274bbaaac132b7553df30286cf71f788af7
+D1 build-r0562-d1-head r0562-default "spooky_town_fixed.adf" 939764 31c04a01d1089b9739126acf8f44e6ae1817bb2e940802344b4e3e355dc7db1c 1083160 805f0418e3088feec074a0affd5d2274bbaaac132b7553df30286cf71f788af7
+P build-r0562-probe r0562-probe "spooky_town_fixed.adf" 942068 24e1ccc91039e955629309f1819f4a420dcdb0aec82a5c9ee867663e325fa352 1085808 ce414b563168b144bce4defe748cc414c7ffac23310a15d5b91456251ec79572
+# identity: IDENTICAL (D0 = base c0f6f0001623, D1 = head 9f6e69f8501d, the default recipe, one image name)
+# the probe image is kernel8-r0562-probe.img (sha256 of P's row), NOT in /home/francesco/aminds-target-images/
