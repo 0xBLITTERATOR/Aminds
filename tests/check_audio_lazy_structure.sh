@@ -347,6 +347,7 @@ releases/R0529_Disk_Swap_Amiga_Time/tests/host/rom_crossing.c snapshot_restore m
 releases/R0529_Disk_Swap_Amiga_Time/tests/host/rom_crossing.c snapshot_take memcpy C
 releases/R0530_Workbench_Hang/tests/host/r0530_common.h machine_equal memcmp REF
 releases/R0541_Denise_Core1/tests/host/test_cores_teardown.c main memcpy C
+releases/R0562_Core0_HAL/tests/host/test_digest_skip.c run_arm memcpy C
 tests/machine/test_denise_collisions.c test_group9_invariance memcmp REF
 tests/machine/test_denise_collisions.c test_group9_invariance memcmp REF
 tests/machine/test_denise_collisions.c test_group9_invariance memcpy REF
@@ -359,6 +360,8 @@ tests/machine/test_timing_master_clock.c test_machine_step_is_one_instruction me
 #  branch, its machine branch compares through am_chipset_state_equal, O5. W(i): test_present_unit's battery and test_disk_fifo's
 #  "a query mutates nothing" compare one machine before and after calls that run no colour clock. (iii): test_timing_master_clock's
 #  prefix up to offsetof(am_chipset_t, clxdat) compares one machine before and after 100 NOP steps that write no audio register.)
+# (Stack of R0559 and R0562 A: C, the second R0562 row: test_digest_skip.c's run_arm copies the chipset into the arm's snapshot; its comparison goes
+#  through am_chipset_state_equal on copies (O5), so no whole-chipset memcmp stands in it. The row is R0562's test, added by the stacking.)
 OPSPL='my %buf; my @order;
 while (<STDIN>) { chomp; my ($fn,$t)=split /\t/,$_,2; next if $t =~ /^\s*#/; push @order,$fn unless exists $buf{$fn}; $buf{$fn}.=" ".$t; }
 for my $fn (@order) { my $b=$buf{$fn};
@@ -370,7 +373,7 @@ while IFS= read -r f; do
     [ -n "$r" ] && got_t="${got_t}${r}
 "
 done < <(grep -rlE 'memcmp|memcpy|fwrite' tests releases/*/tests --include='*.c' --include='*.h' 2>/dev/null | grep -v '/frozen/' | sort)
-expect "(d) every comparison or copy of a whole or prefix chipset or machine in tests/ and releases/*/tests/ is listed with its disposition (15 rows: REF, W(i), C, (iii); a new hit fails)" \
+expect "(d) every comparison or copy of a whole or prefix chipset or machine in tests/ and releases/*/tests/ is listed with its disposition (16 rows: REF, W(i), C, (iii); a new hit fails)" \
     "$(printf '%s' "${got_t}" | sort)" "$(printf '%s\n' "${want_t}" | awk '{print $1, $2, $3}' | sort)"
 
 if [ "${FAIL}" -eq 0 ]; then echo "R0559 AUDIO LAZY STRUCTURE: PASS"; else echo "R0559 AUDIO LAZY STRUCTURE: FAIL"; fi
