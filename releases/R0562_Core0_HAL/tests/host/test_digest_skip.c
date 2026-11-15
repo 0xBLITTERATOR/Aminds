@@ -124,15 +124,15 @@ static int t_skip(void)
     hx_rec_init(&REC, 0);
     g_bar_chain = HX_FNV; g_bar_n = 0;
     HX_CHECK(boot_run_b() && hx_attach(&M, &REC, &LOG) && line_on(), "S2: boot run B, sinks, presentation log and a LINE attached");
-    steps = 0; memset(&pl, 0, sizeof pl);
+    steps = 0; memset(&pl, 0, sizeof pl); a_serial = M.bus.den_serial;
     while (M.bus.fields_closed < 6u && steps < 5000000u) {
         if (!step_once(1)) { HX_CHECK(0, "S2: step %llu failed", (unsigned long long)steps); break; }
-        pool_scan(&pl, 0u, UINT64_MAX, 1);
+        pool_scan(&pl, a_serial, UINT64_MAX, 1);   /* a record closed before the attach (the boot's) stays in the pool until reused: it is outside the window, absent */
         steps++;
     }
-    HX_CHECK(pl.closed > 100u && pl.other == 0u && pl.absent == 0u && pl.digested == pl.closed,
-             "S2: with a line attached, %u closed pool records seen: every one holds both digests, equal to their recompute, non-zero (other %u, absent %u)",
-             pl.closed, pl.other, pl.absent);
+    HX_CHECK(pl.closed > 100u && pl.other == 0u && pl.digested > 100u && pl.absent <= 200u,
+             "S2: with a line attached from serial %llu, %u closed pool records seen: every one from the attach on holds both digests, equal to their recompute, non-zero (digested %u, wrong %u); %u sightings of the boot's older records, absent as they must be",
+             (unsigned long long)a_serial, pl.closed, pl.digested, pl.other, pl.absent);
     HX_CHECK(g_bar_n > 1000u, "S2: %llu barriers ran", (unsigned long long)g_bar_n);
     line_off();
     HX_CHECK(hx_detach(&M), "S2: line and sinks detached");

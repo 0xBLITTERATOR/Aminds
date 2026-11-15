@@ -92,7 +92,7 @@ MUT = [
  # [Amended by ADR-0066 Amendment A2 (R0562 proposal A, Decision 5 and the draft's list of tests that break), RATIFIED by Francesco 2026-11-16 ("R0562 A: ratifico"): bus_rec_close now takes the bus
  # (it computes the digests only while a line is attached, else seals the record), so both patch strings read `bus_rec_close(bus, rec);` where they read `bus_rec_close(rec);`. The mutant itself is
  # unchanged: pub stored before the close. On the changed code it is killed on a no-line cores run by the D4.3 check (am_bus.c), which fires on every record - shown by R0562's own
- # releases/R0562_Core0_HAL/tests/host/mutate_r0562a.sh (mutant 3) with test_digest_skip_cores.]
+ # releases/R0562_Core0_HAL/tests/host/mutate_r0562a.sh (mutant 3) with test_cores_digest_skip.]
  ("14", "pub stored before the digests (killed on every run by the check build's hand-over assert, am_bus.c)", "T-LIVE",
   [(M+"am_bus.c", "    am_den_record_t *rec = &bus->den_recs[bus->den_open];\n    bus_rec_close(bus, rec);\n#ifdef AM_CORES\n    /* R0541 (ADR-0080 D7.1)",
     "    am_den_record_t *rec = &bus->den_recs[bus->den_open];\n    if (bus->den_cores) atomic_store_explicit(&bus->cores->P.pub, rec->serial, memory_order_release);\n    bus_rec_close(bus, rec);\n#ifdef AM_CORES\n    /* R0541 (ADR-0080 D7.1)")], "fail"),

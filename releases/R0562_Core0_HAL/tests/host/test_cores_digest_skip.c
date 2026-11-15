@@ -1,5 +1,5 @@
 /*
- * test_digest_skip_cores.c - R0562 proposal A, Gate 3 (ADR-0066 Amendment A2 [the draft's letter], RATIFIED by Francesco 2026-11-16, "R0562 A: ratifico";
+ * test_cores_digest_skip.c - R0562 proposal A, Gate 3 (ADR-0066 Amendment A2 [the draft's letter], RATIFIED by Francesco 2026-11-16, "R0562 A: ratifico";
  * adr_0066_a2_digest_draft.md revision 3, Decision 4 and the "Mutants" list, number 3). Written BEFORE the code.
  *
  * The cores schedule with NO line attached - the shipped image's shape: the digests are absent, and the order ADR-0080 D4 needs (the record is closed

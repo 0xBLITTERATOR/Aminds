@@ -6,7 +6,7 @@
 #   SKIP   test_digest_skip skip            T-SKIP: what the pool records hold with no line, with a line, across an attach, a detach and a reset
 #   CHAIN  test_digest_skip chain --golden  T-CHAIN: the line-attached run B's barrier-hash chain against the golden recorded by the unchanged machine
 #   DIFFB  test_digest_skip diff -1 12      T-DIFF on the synthetic run B: no line against a line attached (F lines, rows, samples, end state)
-#   CORES  test_digest_skip_cores           the cores schedule, no line, on the check library (D4.3, the worker's slot assert)
+#   CORES  test_cores_digest_skip           the cores schedule, no line, on the check library (D4.3, the worker's slot assert)
 #   RSTR   tests/check_component_observation.sh     R12's writer list and R15 (f)'s reader set of the two digests
 #   DSTR   check_r0562_digest_structure.sh          the skip's shape and the one-owner rule for `closed`
 # A mutant is KILLED when at least one instrument does not pass; the instruments that do not pass are printed. The control (a comment) must pass every instrument first.
@@ -41,13 +41,13 @@ def sh(cmd, limit, cwd=None):
     except subprocess.TimeoutExpired as e:
         return "hang", time.time() - t, ""
 def build():
-    r = subprocess.run(["cmake", "--build", B, "-j2", "--target", "test_digest_skip", "test_digest_skip_cores"], capture_output=True, text=True)
+    r = subprocess.run(["cmake", "--build", B, "-j2", "--target", "test_digest_skip", "test_cores_digest_skip"], capture_output=True, text=True)
     return r.returncode == 0, r.stdout[-1500:] + r.stderr[-1500:]
 INSTR = [
  ("SKIP",  lambda: sh([os.path.join(B, "test_digest_skip"), "skip"], 600)),
  ("CHAIN", lambda: sh([os.path.join(B, "test_digest_skip"), "chain", "--golden", GOLD], 600)),
  ("DIFFB", lambda: sh([os.path.join(B, "test_digest_skip"), "diff", "-1", "12"], 600)),
- ("CORES", lambda: sh([os.path.join(B, "test_digest_skip_cores")], 600)),
+ ("CORES", lambda: sh([os.path.join(B, "test_cores_digest_skip")], 600)),
  ("RSTR",  lambda: sh(["bash", os.path.join(T, "tests/check_component_observation.sh")], 600)),
  ("DSTR",  lambda: sh(["bash", os.path.join(H, "check_r0562_digest_structure.sh"), T], 120)),
 ]

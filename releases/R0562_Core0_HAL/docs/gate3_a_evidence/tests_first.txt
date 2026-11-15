@@ -25,7 +25,7 @@
   [FAIL] S4b: 1 closed reset-only record(s) in the pool, 0 with both digests absent
   [PASS] S4b: sinks detached
 T-SKIP: 23 checks, 3 failures
-## T-CORES-NOLINE (test_digest_skip_cores)
+## T-CORES-NOLINE (test_cores_digest_skip)
 === R0562 A T-CORES-NOLINE: the cores schedule with no line, the check library (aminds_machine_cores_check: AM_CORES AM_CORES_CHECK -mno-outline-atomics Release GNU 14.2.0) ===
   [PASS] C1: the serial reference of run B, 12 fields, no line
   [PASS] C2: the cores schedule, every delay 0, no line (den_retain = 0): output equal to the serial reference's
