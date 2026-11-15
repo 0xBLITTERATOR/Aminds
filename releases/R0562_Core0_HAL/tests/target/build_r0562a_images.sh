@@ -32,12 +32,12 @@ clone() { git clone --quiet --no-hardlinks --no-checkout "${REPO}" "$2" && git -
 clone "${CB}" "${X}/base"; clone "${CC}" "${X}/head"
 echo "=== R0562 A build_r0562a_images.sh: base ${CB:0:12}, head ${CC:0:12} (clean clones outside every work tree); build directories in ${OUT} ==="
 build() {   # build <tree> <dir> <name> [options...]
-    local t="$1" dd="${OUT}/$2" n="$3"; shift 3
+    local t="$1" dn="$2" dd="${OUT}/$2" n="$3"; shift 3
     rm -rf "${dd}"
     nice -n 19 cmake -B "${dd}" -S "${t}/src/hal/rpi4" -DCMAKE_TOOLCHAIN_FILE="${t}/tools/rpi4-baremetal.toolchain.cmake" "-DAMINDS_IMAGE_NAME=${n}" "$@" > "${dd}.cfg.log" 2>&1 \
-        || { echo "  [FAIL] configure $2"; FAIL=1; return 1; }
-    nice -n 19 cmake --build "${dd}" -j"${R0562_J:-2}" > "${dd}.build.log" 2>&1 || { echo "  [FAIL] build $2: $(grep -m1 -E 'error' "${dd}.build.log")"; FAIL=1; return 1; }
-    echo "  [PASS] built $2 (kernel8.img $(stat -c %s "${dd}/kernel8.img") bytes)"
+        || { echo "  [FAIL] configure ${dn}"; FAIL=1; return 1; }
+    nice -n 19 cmake --build "${dd}" -j"${R0562_J:-2}" > "${dd}.build.log" 2>&1 || { echo "  [FAIL] build ${dn}: $(grep -m1 -E 'error' "${dd}.build.log")"; FAIL=1; return 1; }
+    echo "  [PASS] built ${dn} (kernel8.img $(stat -c %s "${dd}/kernel8.img") bytes)"
 }
 ROWS=""
 row() { ROWS="${ROWS}$1 $2 $3 \"$4\" $(stat -c %s "${OUT}/$2/kernel8.img") $(sha256sum "${OUT}/$2/kernel8.img" | cut -d' ' -f1) $(stat -c %s "${OUT}/$2/aminds_rpi4_boot.elf") $(sha256sum "${OUT}/$2/aminds_rpi4_boot.elf" | cut -d' ' -f1)

@@ -1,0 +1,4 @@
+old: TOTAL fields 18500   steps 698964222 samples 20472562 state b47e47fc6b53fac7 stream 1e73f036186c0f3d trace 14650fb0739d0383 records 0 dropped 0
+new: TOTAL fields 18500   steps 698964222 samples 20472562 state b47e47fc6b53fac7 stream 1e73f036186c0f3d trace 14650fb0739d0383 records 0 dropped 0
+  [PASS] Spooky Town, 18500 fields, both with NO line: the old and the new build agree on steps, samples, the end state, the rows-and-audio stream digest
+exit 0
