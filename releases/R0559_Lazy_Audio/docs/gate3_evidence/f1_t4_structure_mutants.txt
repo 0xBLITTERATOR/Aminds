@@ -1,0 +1,22 @@
+# R0559 rework F1: T4, the structural check's mutants on 32e6b36c (mutate_structure_r0559.sh), under nice -n 19
+=== R0559 T4: the structural check's mutants (tests/check_audio_lazy_structure.sh on scratch copies) ===
+  [PASS] M0 (no edit): the check passes on the unmutated copy
+  [PASS] a1 (a reader of aud_percnt_stored in a new function in src/): KILLED - the check fails at (a)
+  [PASS] a2 (a reader of aud_percnt_stored in a tests/ file): KILLED - the check fails at (a)
+  [PASS] b (a second aud_arc( call): KILLED - the check fails at (b)
+  [PASS] c (a second aud_requiet( caller): KILLED - the check fails at (b)
+  [PASS] d (a second aud_lazy_pay( call site (am_chipset_tick)): KILLED - the check fails at (b)
+  [PASS] e (the pay removed from the AUDx case): KILLED - the check fails at (b) x2
+  [PASS] f1 (the pay after the aud_quiet assignment in the DMACON clause): KILLED - the check fails at (b)
+  [PASS] f2 (the pay after the aud_quiet assignment in the AUDx case): KILLED - the check fails at (b)
+  [PASS] g (a writer of aud_state in a new function): KILLED - the check fails at (c)
+  [PASS] h (a writer of aud_quiet in a new function): KILLED - the check fails at (c)
+  [PASS] i1 (a memcpy( of a chipset in src/ under an unlisted spelling (s->m style)): KILLED - the check fails at (d)
+  [PASS] i2 (an fwrite( in tools/): KILLED - the check fails at (d)
+  [PASS] j (->aud_percnt_stored named in line_barrier): KILLED - the check fails at (a)
+  [PASS] k (a count's stated number dropped from the script): KILLED - the check fails at (b)
+  [PASS] l (aud_percnt_stored mentioned before the pay in aud_tick): KILLED - the check fails at (a) x2
+  [PASS] m (aud_tick split in two): KILLED - the check fails at (a)
+  [PASS] n (aud_per written in a new function): KILLED - the check fails at (c)
+  [PASS] o (P1's early exit removed from aud_tick's horizon pass): KILLED - the check fails at (e)
+R0559 T4: every mutant is killed by the check, and M0 passes
