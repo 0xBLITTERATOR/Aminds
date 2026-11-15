@@ -50,3 +50,12 @@ I digest sono il "documento d'identità" del record per l'hash di riga (ADR-0066
 **Cose che NON ti chiedo, perché non sono decisioni:** Paula sul core 3 (0,4 mila, non vale un core; ADR-0080 D8); la cadenza del drain audio/tastiera (R-SPOOKY-CATH-AUDIO è aperto: non si tocca l'audio alla cieca); il "glue" per passo (si dimensiona con Q2, e dopo che R0559 e R0561 hanno fuso, perché tutti toccano `am_machine.c`).
 
 **Quello che non so.** Il costo vero della pulizia sulla scheda; i cicli per byte del digest; i byte per riga e i passi per riga di *Spooky Town*; se R0559-R0561 da soli bastano già a coprire i 3,6 mila (allora A e B sono margine e robustezza, non l'unica strada).
+
+---
+
+## Le sue risposte (2026-11-16, come ricevute)
+
+> R0562: Q1 a; Q2 a; Q3 a
+
+Lette contro le opzioni qui sopra: Q1 (a) A + B al Gate 1, C resta riga di registro (R-PRES-CORE3); Q2 (a) l'immagine di ricerca con lo strumento, un avvio di *Spooky Town* nella visita unica; Q3 (a) le condizioni proposte per A, nessuna riga della scheda oltre alla visita unica.
+Il Gate 2 di B (su Opus, alla cieca) è una revisione del testo e gira subito; **il Gate 3 di B (il codice) parte solo dopo la lettura dello strumento**, e B si ritira se la pulizia misura sotto 2 mila cicli a riga (Q2, come scritto sopra).
