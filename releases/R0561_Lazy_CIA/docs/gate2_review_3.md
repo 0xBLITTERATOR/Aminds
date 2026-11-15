@@ -103,7 +103,7 @@ None.
   - Update all of these with this attempt's outcome, and recast Q1 (c) as "mi fermo dopo questo Gate 2, l'emendamento resta bozza".
 
 **Observations outside R0561 (not findings against it):**
-- R0559's ratified text carries both "**RATIFIED 2026-11-16**" and "NOT RATIFIED: nothing here binds until Francesco ratifies it" in its header (`adr_0041_a1_draft.md:3`). R0561 rightly relies on the ratification recorded at `r0559-wt/docs/adr/0041-audio-quiescence-gate.md:206` and in the ledger. R0559 should fix its header at its freeze.
+- R0559's ratified text carries both "**RATIFIED 2026-11-15**" and "NOT RATIFIED: nothing here binds until Francesco ratifies it" in its header (`adr_0041_a1_draft.md:3`). R0561 rightly relies on the ratification recorded at `r0559-wt/docs/adr/0041-audio-quiescence-gate.md:206` and in the ledger. R0559 should fix its header at its freeze.
 - `main`'s ledger row R0561 (`SIMD_PATHS_MILESTONE_STATE.md:88`) still says "his questions held to go with R0560's", and R0560 has ended.
 
 ## 5. New text re-checked (§6.4)
