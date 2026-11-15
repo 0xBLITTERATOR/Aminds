@@ -1,0 +1,9 @@
+# R0559 revision 3 (Gate 2 attempt 2, R2-B1): invariant 1 checked EXACTLY as the draft now states it, with an observation immediately after every reset. 400 seeds x 200,000 colour clocks, harness audio_diff.c revision 3 (inv1(): the sum tracked from the last of O1, O2, O3, O6; the exact form of every change: a skip is (debt+1, left-1), an evaluated clock leaves debt 0, an AUDx/DMACON write and a reset leave (0,0), any other write changes neither). Resets: one per 40,000 clocks on average.
+## correct prototype E2
+grand d74fec2613ac9ef9
+invariant violations (lazy build only): 0 (inv2 0, inv3 0, write 0, inv1 0)
+E2 trace == the Reference's
+## M9 (reset leaves the debt and the horizon), same harness
+grand d74fec2613ac9ef9
+invariant violations (lazy build only): 1385111 (inv2 0, inv3 0, write 0, inv1 1385111)
+M9 trace == the Reference's (identical behaviour), yet inv1 reports violations: the invariant sees the representation, the behaviour cannot

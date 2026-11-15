@@ -2,8 +2,8 @@
  * One source, built twice: against aminds_machine (the candidate, -DR0559_LAZY calls am_chipset_aud_flush) and against aminds_reference (the stepping
  * engine, the Frozen Reference's chipset). A seeded random program of audio-register, DMACON, ADKCON, INTREQ and INTENA writes at random colour clocks
  * drives a bare chipset + clock + a machine's memory (the audio DMA fetches from chip RAM); at EVERY colour clock a digest of every non-deferred audio
- * field plus the interrupt and slot state is written to the trace; the deferred counter aud_percnt is read only at random colour clocks (after a flush
- * in the candidate), which is what an observer would do. The two traces are compared with cmp.
+ * field plus the interrupt and slot state is written to the trace; the exact counters (the accessor in the candidate) are observed after every register write, after every reset and after every colour clock, and the draft's
+ * three invariants are asserted at each observation. The two traces are compared with cmp.
  * usage: audio_diff <seed0> <nseeds> <cck_per_seed> <out-trace>
  */
 #include <stdio.h>
@@ -29,6 +29,23 @@ static uint64_t fnv(uint64_t h, const void *p, size_t n) { const unsigned char *
 static uint64_t H;           /* the running trace hash of the current seed */
 static uint64_t viol, vi[6];        /* invariant violations (lazy build only) */
 static uint64_t prev_sum, prev_debt; static int have_prev;
+static uint32_t l_debt, l_left; static uint64_t ev_sum;
+/* invariant 1 AS STATED in the draft (revision 3): every skipped colour clock moves exactly one from left to debt; the only other changes to either field are
+ * O1 (an evaluated clock: debt = 0, left recomputed), O2 and O3 (an AUDx or DMACON write: both 0) and O6 (a reset: both 0); hence between two consecutive
+ * events among O1, O2, O3, O6 the sum debt + left is constant. kind: 0 after a tick, 1 after an AUDx/DMACON write, 2 after any other write, 3 after a reset. */
+static void inv1(int kind)
+{
+#ifdef R0559_LAZY
+    uint32_t d = m.chipset.aud_lazy_debt, l = m.chipset.aud_lazy_left; uint64_t sum = (uint64_t)d + l;
+    if (kind == 1 || kind == 3) { if (d != 0u || l != 0u) { viol++; vi[3]++; } ev_sum = 0; }
+    else if (kind == 2) { if (d != l_debt || l != l_left) { viol++; vi[3]++; } }
+    else if (d == 0u) { ev_sum = sum; }                                   /* O1 (or an all-quiet clock: both 0) */
+    else { if (!(d == l_debt + 1u && l + 1u == l_left)) { viol++; vi[3]++; } if (sum != ev_sum) { viol++; vi[3]++; } }
+    l_debt = d; l_left = l;
+#else
+    (void)kind;
+#endif
+}
 /* the exact audio state an observer could read at this instant: every deferred counter through the accessor, plus every non-deferred field */
 static void observe(void)
 {
@@ -53,7 +70,8 @@ static void wr(uint8_t reg, uint16_t v)
     if (reg == AM_CHIPSET_CUSTOM_DMACON || (reg >= AM_CHIPSET_CUSTOM_AUD0LCH && reg < AM_CHIPSET_CUSTOM_AUD0LCH + 24)) {
         if (m.chipset.aud_lazy_debt != 0u || m.chipset.aud_lazy_left != 0u) { viol++; vi[2]++; }   /* an AUDx or DMACON write pays and clears the horizon */
         have_prev = 0;
-    }
+        inv1(1);
+    } else { inv1(2); }
 #endif
 }
 
@@ -64,7 +82,7 @@ int main(int argc, char **argv)
     seed0 = (uint32_t)atol(argv[1]); nseeds = (uint32_t)atol(argv[2]); ncck = (uint32_t)atol(argv[3]); out = fopen(argv[4], "w");
     if (out == NULL) { return 2; }
     for (s = 0; s < nseeds; s++) {
-        uint32_t k, density, perset, i, mode; H = 1469598103934665603ULL; have_prev = 0;
+        uint32_t k, density, perset, i, mode; H = 1469598103934665603ULL; have_prev = 0; l_debt = 0; l_left = 0; ev_sum = 0;
         rng = 0x9E3779B97F4A7C15ULL ^ (uint64_t)(seed0 + s) * 0xD1B54A32D192ED03ULL; (void)rnd(); (void)rnd();
         memset(&m, 0, sizeof m);
         if (am_machine_init(&m) != AM_OK) { return 3; }
@@ -109,15 +127,11 @@ int main(int argc, char **argv)
                 else if (r < 94) { wr(AM_CHIPSET_CUSTOM_INTREQ, (uint16_t)(((rnd() % 5u == 0u) ? 0x8000u : 0u) | (AM_CHIPSET_INT_AUD0 << x) | (rnd() & 0x0780u))); }
                 else { wr(AM_CHIPSET_CUSTOM_INTENA, (uint16_t)(0x8000u | 0x4000u | (rnd() & 0x0780u))); }
             }
-            if (rnd() % 40000u == 0u) { (void)am_chipset_reset(&m.chipset); }   /* the RESET instruction's chipset reset, mid-run */
+            if (rnd() % 40000u == 0u) { (void)am_chipset_reset(&m.chipset); observe(); inv1(3); }   /* the RESET instruction's chipset reset, mid-run */
             (void)am_timing_tick(&clk);
             (void)am_chipset_tick(&m.chipset, &clk, rnd() % 4000u == 0u ? NULL : &m.memory);
             observe();
-#ifdef R0559_LAZY
-            { uint64_t sum = (uint64_t)m.chipset.aud_lazy_debt + m.chipset.aud_lazy_left;
-              if (have_prev && m.chipset.aud_lazy_debt == prev_debt + 1u && sum != prev_sum) { viol++; vi[3]++; }
-              prev_sum = sum; prev_debt = m.chipset.aud_lazy_debt; have_prev = 1; }
-#endif
+            inv1(0);
             /* every colour clock: every NON-deferred audio field, the slot claim, the interrupt state */
             {
                 const am_chipset_t *c = &m.chipset; uint64_t g = 1469598103934665603ULL;

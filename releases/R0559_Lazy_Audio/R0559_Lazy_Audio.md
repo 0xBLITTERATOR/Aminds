@@ -22,7 +22,7 @@ Make the audio countdown cost nothing on the colour clocks on which no audio cha
 
 ## Scope
 
-1. **An amendment to ADR-0041** (A1, draft: `docs/adr_0041_a1_draft.md`): the deferred quantity (one field, `aud_percnt`), the state (a debt and a horizon), the tick, the payment, **the closed set of observation points** with a structural check that a new reader cannot bypass it, what is byte-identical and what changes.
+1. **An amendment to ADR-0041** (A1, draft: `docs/adr_0041_a1_draft.md`): the deferred quantity (one field, `aud_percnt`), the state (a debt and a horizon), the tick, the payment, **the closed set of observation points** with a four-level structural check that holds the set closed and names what it cannot see, what is byte-identical and what changes.
 2. **The code** (Gates 3): `include/aminds/am_chipset.h`, `src/machine/am_chipset.c`, `src/machine/am_machine.c` (the hash and `am_chipset_state_equal`), the HAL's `sizeof(am_machine_t)` figures, the suites that read the counter, `tests/check_audio_lazy_structure.sh`, `tests/check_hash_coverage.sh`'s table, the research tool `run_guest_hash.c`. Tests first (the differential harness and the mutants), then the code.
 3. **The proofs, all mandatory (his Q6 of 2026-11-07):** the Oracle at epsilon = 0 on the titles, the whole-machine hash at every line (`--barrier-groups`), the per-cycle bus trace; **plus** (proposed, domande Q1) a differential harness against the Reference.
 4. **One board sitting**, *Spooky Town* on the shipped F image read by rule L, and optionally one S1 boot (domande Q2).
@@ -31,7 +31,7 @@ Make the audio countdown cost nothing on the colour clocks on which no audio cha
 
 - **The lazy CIA** (R0545 C1, an ADR-0022 amendment of its own; his Q2 puts it second): not in this release.
 - The Frozen Reference (no fidelity defect), Denise, the governor, the presentation, the R0556 +4.5 %, the t = 120 burst (R-SPEED-SPOOKY after this release).
-- Any arc, request, interrupt, sample or slot claim of the audio engine: **none changes**. ADR-0029 is not amended.
+- Any arc, request, interrupt, sample or slot claim of the audio engine: **none changes**. No arc of ADR-0029 is amended; its D1 (the field `aud_percnt`) and ADR-0041 D4's *identical state* are annotated in place, as the draft's Amends bullet says.
 
 ## Constraints
 
@@ -57,7 +57,7 @@ On the PC (the host): every output byte-identical (manifest, rows, audio, barrie
 
 - `docs/research/r0559_lazy_audio/gate0_findings.md` - the Gate 0 research record (the audio countdown today, the observation points, the AHRM basis, the host measurements on four titles, the proofs, the risks, the escalation verdict).
 - `docs/research/r0559_lazy_audio/evidence/` - the prototypes' diffs, the A/B tables, the counters, the Oracle and hash results, the board-flag disassembly.
-- `releases/R0559_Lazy_Audio/docs/adr_0041_a1_draft.md` - the amendment, draft revision 1.
+- `releases/R0559_Lazy_Audio/docs/adr_0041_a1_draft.md` - the amendment, draft revision 3.
 - `releases/R0559_Lazy_Audio/docs/domande_ratifica.md` - the questions for Francesco, in Italian.
 - `releases/R0559_Lazy_Audio/docs/gate2_review_1.md`, `gate2_response_1.md` - the blind Gate 2 review (attempt 1, BLOCKED) and the response mapping B1-B3 and C1-C17 to the changes.
 
@@ -67,8 +67,8 @@ The audio countdown is a pure function of elapsed colour clocks, read by nothing
 
 ## Questions for Francesco (in Italian, short; recommendation in bold; the text is `docs/domande_ratifica.md`)
 
-- **Q1.** La prova oltre ai tre confronti obbligatori: a) test differenziale contro il Reference obbligatorio, b) no, c) anche lo schedule a core. **Consiglio a).**
-- **Q2.** La seduta sulla board: a) due avvii, F con la regola L e S1 per i cicli del core 0, b) solo F, c) nessuna. **Consiglio a).**
+- **Q1.** Il test differenziale contro il Reference: a) obbligatorio, b) no (costo detto: solo il test vede M10 e ogni difetto dell'aritmetica dell'orizzonte). **Consiglio a).**
+- **Q2.** La seduta sulla board: a) due avvii (F con la regola L e S1 per i cicli del core 0), b) solo F, c) nessuna; **più, indipendente, una riga di Oracolo sulla board (H *Spooky Town* o H *Capricorn One*, circa 4 minuti, niente da guardare), sì o no**: il codice del bus di questo kernel cambia e la board usa un altro compilatore con `-flto`; la tua regola la salterebbe, ed è tua la scelta. **Consiglio a), e sì alla riga di Oracolo** (costa poco; se rispondi no, la regola vale).
 - **Q3.** Se dopo R0559 la regola L non passa: a) apro R0560 (CIA pigro) senza richiesta, b) ti porto i numeri e decidi tu, c) il CIA dentro R0559. **Consiglio b).**
 
 ## Next
