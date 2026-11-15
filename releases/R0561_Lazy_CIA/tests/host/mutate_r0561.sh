@@ -14,6 +14,8 @@
 #        Spooky Town, against the UNCHANGED machine's barrier files (oracle barriers), the ROM and the diskettes read in place.
 # M0 (a comment-only edit) must pass everything; every other mutant must be caught by at least one instrument; M12 and M20 are predicted
 # EQUIVALENT in effect (A1 D8 T3, proved there) and M16 is not an output defect (invariant 3); their rows say what, if anything, sees them.
+# [Gate 3, 2026-11-15: the T2 column's grep is fixed after the first full run - its invariant pattern '[^;]*$' could not match the line, which
+#  contains ';', so a row read T2() where only the invariants failed; the first run's invariant lines are in docs/gate3_evidence/t3_mutants.txt.]
 # Usage: TMPDIR=<outside every work tree> bash mutate_r0561.sh <unchanged-build-dir> <unchanged-src-dir> <work-dir> [mutant ids...]
 #   <unchanged-build-dir> holds refexport_new and oracle built from <unchanged-src-dir> (the tree before A1: R0559's code).
 set -u
@@ -143,7 +145,7 @@ for id in ${IDS}; do
     t1=""; for x in ${T1}; do ( cd "${T}" && "${BD}/${x}" > "${W}/${id}.${x}.out" 2>&1 ) || t1="${t1} ${x}"; done
     [ -n "${t1}" ] && k="${k} T1(${t1# })"
     bash "${T}/releases/R0561_Lazy_CIA/tests/host/run_cia_diff.sh" "${BD}/test_cia_lazy_diff" "${BD}/test_cia_lazy_diff_ref" "${W}/${id}.t2" 100 300000 20 200000 8 600000 > "${W}/${id}.t2.out" 2>&1 \
-        || k="${k} T2($(grep -oE 'family [RDL]: the traces differ|seeds differing: [0-9]+|invariant violations: [^;]*$|L seed [0-9]+: the cap' "${W}/${id}.t2.out" | sort -u | tr '\n' ';' | sed 's/;$//'))"
+        || k="${k} T2($({ grep -oE 'family [RDL]: the traces differ|L seed [0-9]+: the cap' "${W}/${id}.t2.out" | sort -u; grep -oE 'invariant violations: .*' "${W}/${id}.t2.out" | grep -v 'I1 0, I2 0, I3 0, I4 0, I5 0; D3 arm formula 0' | sed 's/^invariant violations: /inv. /'; } | tr '\n' ';' | sed 's/;$//'))"
     "${BD}/test_cia_lazy_barrier" "${T}/releases/R0561_Lazy_CIA/tests/host/r0561_cia_barriers.golden" > "${W}/${id}.t2m.out" 2>&1 \
         || k="${k} T2m($(grep -oE '\[FAIL\] \([CI] [0-9]\)( barrier [0-9])?' "${W}/${id}.t2m.out" | sed 's/\[FAIL\] //' | tr -d '()' | sort -u | tr '\n' ',' | sed 's/,$//'))"
     "${BD}/test_cia_lazy_equal" > "${W}/${id}.m15.out" 2>&1 || k="${k} M15t($(grep -oE '\[FAIL\] E[0-9]' "${W}/${id}.m15.out" | sed 's/\[FAIL\] //' | sort -u | tr '\n' ',' | sed 's/,$//'))"
