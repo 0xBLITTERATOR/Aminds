@@ -1,0 +1,36 @@
+# summaries (tools/summ.py)
+## run 1
+spooky_town        b_base   n=3 mean 4.2573 sd 0.306% (+0.0% vs b_base) digest df2b4ddd3017a252 
+spooky_town        b_lazy   n=3 mean 3.9895 sd 0.045% (-6.3% vs b_base) digest df2b4ddd3017a252 
+capricorn_one      b_base   n=3 mean 2.6889 sd 0.362% (+0.0% vs b_base) digest f3c841fccc42d21d 
+capricorn_one      b_lazy   n=3 mean 2.4935 sd 0.174% (-7.3% vs b_base) digest f3c841fccc42d21d 
+state_of_the_art   b_base   n=3 mean 3.5001 sd 0.300% (+0.0% vs b_base) digest dbaea76b418e5681 
+state_of_the_art   b_lazy   n=3 mean 3.3545 sd 0.258% (-4.2% vs b_base) digest dbaea76b418e5681 
+workbench_13       b_base   n=3 mean 3.1263 sd 2.586% (+0.0% vs b_base) digest e981ee52c1a88bc6 
+workbench_13       b_lazy   n=3 mean 3.0977 sd 0.960% (-0.9% vs b_base) digest e981ee52c1a88bc6 
+## run 2
+spooky_town        b_base   n=3 mean 4.2231 sd 0.248% (+0.0% vs b_base) digest df2b4ddd3017a252 
+spooky_town        b_lazy   n=3 mean 3.9635 sd 0.078% (-6.1% vs b_base) digest df2b4ddd3017a252 
+spooky_town        b_lazyE  n=3 mean 3.9927 sd 0.250% (-5.5% vs b_base) digest df2b4ddd3017a252 
+capricorn_one      b_base   n=3 mean 2.6634 sd 0.065% (+0.0% vs b_base) digest f3c841fccc42d21d 
+capricorn_one      b_lazy   n=3 mean 2.4971 sd 1.066% (-6.2% vs b_base) digest f3c841fccc42d21d 
+capricorn_one      b_lazyE  n=3 mean 2.4987 sd 0.476% (-6.2% vs b_base) digest f3c841fccc42d21d 
+state_of_the_art   b_base   n=3 mean 3.4856 sd 0.363% (+0.0% vs b_base) digest dbaea76b418e5681 
+state_of_the_art   b_lazy   n=3 mean 3.3417 sd 0.310% (-4.1% vs b_base) digest dbaea76b418e5681 
+state_of_the_art   b_lazyE  n=3 mean 3.3535 sd 0.106% (-3.8% vs b_base) digest dbaea76b418e5681 
+workbench_13       b_base   n=3 mean 3.0630 sd 0.990% (+0.0% vs b_base) digest e981ee52c1a88bc6 
+workbench_13       b_lazy   n=3 mean 3.0809 sd 0.377% (+0.6% vs b_base) digest e981ee52c1a88bc6 
+workbench_13       b_lazyE  n=3 mean 3.0540 sd 0.431% (-0.3% vs b_base) digest e981ee52c1a88bc6 
+## run 3
+spooky_town        b_base   n=3 mean 4.2571 sd 0.462% (+0.0% vs b_base) digest df2b4ddd3017a252 
+spooky_town        b_lazyE  n=3 mean 4.0125 sd 0.145% (-5.7% vs b_base) digest df2b4ddd3017a252 
+spooky_town        b_lazyF  n=3 mean 4.0660 sd 1.696% (-4.5% vs b_base) digest df2b4ddd3017a252 
+capricorn_one      b_base   n=3 mean 2.6872 sd 1.016% (+0.0% vs b_base) digest f3c841fccc42d21d 
+capricorn_one      b_lazyE  n=3 mean 2.5116 sd 0.845% (-6.5% vs b_base) digest f3c841fccc42d21d 
+capricorn_one      b_lazyF  n=3 mean 2.4953 sd 0.650% (-7.1% vs b_base) digest f3c841fccc42d21d 
+state_of_the_art   b_base   n=3 mean 3.4964 sd 0.281% (+0.0% vs b_base) digest dbaea76b418e5681 
+state_of_the_art   b_lazyE  n=3 mean 3.3890 sd 1.417% (-3.1% vs b_base) digest dbaea76b418e5681 
+state_of_the_art   b_lazyF  n=3 mean 3.3411 sd 0.043% (-4.4% vs b_base) digest dbaea76b418e5681 
+workbench_13       b_base   n=3 mean 3.0193 sd 0.118% (+0.0% vs b_base) digest e981ee52c1a88bc6 
+workbench_13       b_lazyE  n=3 mean 3.0501 sd 1.888% (+1.0% vs b_base) digest e981ee52c1a88bc6 
+workbench_13       b_lazyF  n=3 mean 3.0415 sd 1.716% (+0.7% vs b_base) digest e981ee52c1a88bc6 

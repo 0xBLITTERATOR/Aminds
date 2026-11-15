@@ -1,0 +1,9 @@
+fields base 18499 cand 18499
+stretch                    base c     cand c   change |  d ns/line (Denise, both)
+all                          8547       7795    -8.8% |       5860 / 5892  (18249 fields)
+forest 30-40                 9456       8668    -8.3% |       8643 / 8531  (500 fields)
+calm 60-95                   8675       7745   -10.7% |       4443 / 4375  (1750 fields)
+cathedral 115-125            8761       7938    -9.4% |       3301 / 3278  (500 fields)
+d145 145-165                 8848       8036    -9.2% |       8822 / 8795  (1000 fields)
+credits 300-345              8283       7750    -6.4% |       8601 / 8877  (2250 fields)
+quiet 265-280                7427       6897    -7.1% |       3604 / 3723  (750 fields)

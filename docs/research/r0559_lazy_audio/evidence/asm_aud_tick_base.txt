@@ -1,0 +1,90 @@
+# R0559 Gate 0: the audio tick as compiled with the board's flags (aarch64-none-elf-gcc 15.2.1 -std=c17 -O3 -mcpu=cortex-a72 -ffreestanding -fno-builtin -mgeneral-regs-only), am_chipset.c alone, no LTO. The listing is of this repository's own source (no firmware or ROM bytes). The loop is unrolled inside am_chipset_tick; labels are the compiler's. Offsets: aud_quiet 272, aud_state 248, aud_percnt 232 (+2 per channel), hpos at [x8,16]; prototype E: aud_lazy_debt 556, aud_lazy_left 560.
+
+## BASE (main 8259b2d8): the gate, the loop setup and channel 0, then the per-channel loop control and fast path (lines 2811-2872 of base.s)
+.L740:
+	ldrb	w0, [x7, 272]
+	cmp	w0, 15
+	beq	.L769
+	mov	w3, 0
+	mov	w13, 1
+	lsl	w6, w13, w3
+	add	x4, x7, 176
+	add	x5, x7, 248
+	add	x11, x7, 160
+	mov	w12, 98
+	and	w14, w6, 255
+	tst	w6, w0
+	bne	.L771
+	ubfiz	w1, w3, 1, 15
+	ldrh	w0, [x8, 16]
+	add	w1, w1, 13
+	cmp	w0, w1, uxth
+	beq	.L1286
+	.p2align 3,,7
+.L772:
+	ldrb	w2, [x5]
+	ldrh	w15, [x4, 56]
+	sub	w0, w2, #2
+	and	w0, w0, 255
+	cmp	w0, 1
+	bhi	.L776
+	cmp	w15, 1
+	beq	.L777
+	sub	w15, w15, #1
+	strh	w15, [x4, 56]
+	.p2align 3,,7
+.L771:
+	add	w3, w3, 1
+	cmp	w3, 4
+	beq	.L769
+	ldrb	w0, [x7, 272]
+	lsl	w6, w13, w3
+	add	x4, x4, 2
+	add	x5, x5, 1
+	add	x11, x11, 4
+	add	w12, w12, 6
+	and	w14, w6, 255
+	tst	w6, w0
+	bne	.L771
+	ubfiz	w1, w3, 1, 15
+	ldrh	w0, [x8, 16]
+	add	w1, w1, 13
+	cmp	w0, w1, uxth
+	bne	.L772
+.L1286:
+	ldrb	w0, [x5, 4]
+	strh	wzr, [sp, 190]
+	ldrb	w15, [x5]
+	cbz	w0, .L772
+	orr	w6, w6, 512
+	cmp	x20, 0
+	ldrh	w0, [x7, 10]
+	and	w6, w6, 65535
+	and	w0, w6, w0
+	ccmp	w0, w6, 0, ne
+	bne	.L772
+
+## COUNT, base, four channels active, hpos outside the slot window: gate 3 + setup 10 + channel 0 (slot compare 5 + state/counter 6 + decrement 4 = 15) + 3 x (loop control 12 + 15 = 27) + exit 3 = 112 instructions per colour clock. All four quiet: 3. A quiet channel in the loop costs the loop control alone, 12.
+
+## PROTOTYPE E, the skipped colour clock (lines 2903-2914 and 3421-3426 of lazyE.s)
+	cmp	w0, 15
+	beq	.L1434
+	ldr	w3, [x7, 560]
+	ldr	w2, [x7, 556]
+	cbz	w3, .L796
+	ldrh	w1, [x8, 16]
+	sub	w4, w1, #13
+	cmp	w4, 6
+	bhi	.L1435
+.L796:
+	cbnz	w2, .L1436
+.L797:
+....
+.L1435:
+	sub	w3, w3, #1
+	add	w2, w2, 1
+	str	w2, [x7, 556]
+	str	w3, [x7, 560]
+	b	.L795
+
+## COUNT, prototype E, a skipped colour clock: gate 3 + (left, debt, test) 3 + (hpos, window) 4 + (left--, debt++, two stores, branch) 5 = 15 instructions, whatever the number of active channels.
