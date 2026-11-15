@@ -48,7 +48,7 @@ Una seduta sulla board resta tua (Bare-Metal Target Validation). Non ne ho fatta
 
 ---
 
-## Le sue risposte (2026-11-16, come ricevute)
+## Le sue risposte (2026-11-15, come ricevute)
 
 > R0560: Q1 c; Q3 a; Q4 a
 
