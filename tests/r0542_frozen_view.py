@@ -248,7 +248,7 @@ def undo_r0558(root, rel, data):
 R0562_DECLARED = {   # [ADR-0085 Amendment A4 (R0562), PROPOSED: authorised only by his ratification of A4, docs/adr_0085_a4_probe_draft.md; his Q2 a, "R0562: Q1 a; Q2 a; Q3 a", 2026-11-15, authorises the measurement, not this layer] rel path -> sha256 of releases/R0562_Core0_HAL/tests/host/declared/<rel with / as __>.patch
     # [R0562 Gate 3 (revision 2: HAL-only, no src/machine edit): the patch is the whole of the core-0 probe's edit of src/hal/rpi4/CMakeLists.txt (the AMINDS_CORE0_PROBE option, its banner token, its five refusals, its define, its source and its linker wrap).
     #  It comes off FIRST, before R0558's: the stacking order is the probe's off, then A3's, then R0555's, R0550's, R0546's, R0543's, R0542's, zero fuzz at every step.]
-    "src/hal/rpi4/CMakeLists.txt": "c18c9a4f4a2c853b0512c29d306ee5325143d07f130112f01d0a415a7c8e9456",
+    "src/hal/rpi4/CMakeLists.txt": "f6dcb5b3bcd75b890749e8a1823fc25b1056156d2580a95619b3a20e71c6a6c4",
 }
 
 
