@@ -288,3 +288,246 @@ New questions for Francesco created by revision 2: 14 (the menu stays open on
 a refusal), 15 (the gesture's position restored after a refusal), 16 (boot 1's
 Shell without the mouse), 17 (boots 1 and 3 merged). Changed: 1 (the ADR's
 own points), 3 (the order: close, then pass), 10 (what OFF promises).
+
+======================================================================
+Revision 2 -> 3
+======================================================================
+
+Gate 2 attempt 2 (blind, Opus 5.5, "effort not observable", tree r0564-gate0
+at a2b1e900, read only, adr_history not read): PASS WITH CONDITIONS, R2-1..
+R2-10; before ratification R2-1, R2-2, R2-3, R2-4, R2-7(b); "No redesign".
+The review, verbatim: releases/R0564_Disk_Menu/docs/gate2_blind_review_2.txt.
+
+Revision 3 (2026-11-17): PROPOSED; releases/R0564_Disk_Menu/docs/
+adr_0086_draft_rev3.txt (452 lines; drafted on Opus 5.5, configured effort
+high, ~/.claude/settings.json modelSettings). Status line: "PROPOSED,
+revision 3 ... Gate 2 attempt 2 ... PASS WITH CONDITIONS ... all ten
+conditions are applied in revision 3 ... Awaiting Francesco's
+ratification" (rev3:3). No change under src/, firmware/, reference/ (git
+diff of src firmware include reference tests tools third_party between
+bbda0c57 and a2b1e900 is empty, and revision 3 touches none of them).
+
+All ten conditions are applied in the ADR; NONE is left to Gate 1. Each was
+checked against the code before its disposition; code file:line is as
+opened at a2b1e900; "rev3:N" is the line of adr_0086_draft_rev3.txt.
+
+R2-1  The drive holding a diskette not in the catalogue.  APPLIED
+      (required before ratification).
+      Verified: main.c:2033 discards am_disk_select_set_current's result;
+      same() is byte-exact (am_disk_select.c:19-32); FatFs cmp_lfn compares
+      ff_wtoupper of both sides (third_party/fatfs/ff.c:1921); current is 0
+      after init (am_disk_select.c:46, init called at main.c:2017); the
+      add refuses past the bound (:56) and at 64+ characters (:65-68);
+      ks_catalog_entry also skips non-.adf names and ._ forks
+      (main.c:1857-1873), a fourth case the review did not list; the default
+      power-on name is Wb13_1.adf (src/hal/rpi4/CMakeLists.txt:450-451,
+      AM_KS_DISK_IMAGE at main.c:1679); a failed boot load returns before
+      :2033 (main.c:2020-2027); a refused boot insert returns at
+      main.c:2057-2062.
+      Fix: the drive word becomes g_df0_drive with three values,
+      CATALOGUED / FOREIGN / EMPTY; the boot keeps the lookup's result
+      (FOREIGN when it fails); its writers listed (rev3:200-208); the
+      invariant reworded (rev3:210); FOREIGN's drive row shows the power-on
+      name (rev3:125), the cursor goes to the first entry (rev3:124), and
+      Return on any entry swaps, SAME never applies (rev3:194, rev3:176);
+      D6.4's sort placed between the walk (main.c:2018-2019) and the boot
+      load (:2020), so before :2033 (rev3:171); Context 13 states the four
+      cases (rev3:68); Context 14 corrected (rev3:70). The hash image:
+      main.c:3024-3031 leaves the take's advance; REFUSED_HASH's restore is
+      noted in D7.2 (rev3:196), Amends row 11 (rev3:252) and a new row 14b
+      for ADR-0071:80's "The hash image refuses the gesture exactly as
+      before" (rev3:259), Question 15 (rev3:429). No tool parses the print
+      (grep of "disk change NOT taken" over *.c *.py *.sh *.pl: only
+      main.c:2790, :3029, R0529's tests of the [R0529] form and R0564's
+      citations.sh:41). T-CAT (rev3:340) and T-SWAP (rev3:349) extended.
+      Case-insensitive lookup recorded as considered and not taken
+      (rev3:210, Alternatives rev3:309).
+
+R2-2  The menu's decode reads no drive fact of its own.  APPLIED (required
+      before ratification).
+      Verified: ADR-0071 D11 (0071:72) "no host-half function reads or
+      writes them"; hal_wait_cb calls kbd_input_poll (main.c:399-403);
+      kbd_input_poll's call sites main.c:2962 (ks_field), :2702 (ks_drain),
+      :402; ks_field calls ks_disk_swap (main.c:3033), whose load is at
+      :2837 - so the decode can run inside ks_field, between two of its
+      statements that make a call, never concurrently (one core).
+      Fix: (a) D3.4 (rev3:126-132): the menu unit calls no am_disk_swap_*,
+      reads neither g_df0_drive nor any member of am_disk_select_t or
+      am_disk_swap_t; it knows the drive only through the view ks_field
+      writes. (b) D3.2 (rev3:124): every key but F12, Esc and RESET,
+      Return included, is ignored until a view written after the open has
+      been read. (c) D7.1 (rev3:176-180): SAME (and REFUSED_PENDING / the
+      hash refusal) is decided by ks_field on live facts at first sight
+      and again at the take, so a gesture latched before the open and taken
+      in the same field (the gesture is taken first, main.c:3021-3036)
+      cannot be decided on a stale snapshot; the menu never decides a swap.
+      D7.2's table gains SAME (rev3:186) and the REFUSED_PENDING row's
+      "the menu does not post while busy" is replaced (rev3:187). Context 9
+      records the call sites (rev3:58). T-MENU names the case (rev3:339).
+
+R2-3  The close on ARMED and its pushes.  APPLIED (required before
+      ratification).
+      Verified: A1.D3's kbd_input.c bullet (0068:876); A1.D1's R8 listing
+      of every kbd_input_port() use (the review cites 0068:855; the text is
+      on 0068:856); %GROUP_DRV (tests/check_component_observation.sh:661-
+      666) and R3's object list (:923-924); check (2)
+      (tests/check_input_boundary.sh:117-129); kbd_input_poll's body
+      (kbd_input.c:169-176).
+      Fix: ks_field writes only the outcome word; the close and its Caps /
+      BTN / SW pushes run in the menu's host-group step called by
+      kbd_input_poll after its drain (D2.1 rev3:110, D2.6 rev3:115, D3.4,
+      D3.5). kbd_input.c's host functions: the four sinks (sink_host new)
+      and kbd_input_poll; g_disk_menu a fourth file-scope object; a wiring
+      accessor beside kbd_input_disk_select (kbd_input.c:193-204). R8's set
+      UNCHANGED (main.c gains no kbd_input_port() use); the kbd_input.c row
+      and check (2) amended where they live; Amends row 8 rewritten
+      (rev3:248); Consequences (rev3:321-323); Alternatives (rev3:307).
+
+R2-4  The render bound.  APPLIED (required before ratification).
+      Verified: one text row 11-12 us (x1) / 21-23 us (x2), whole panel
+      170-187 / 340-375 us (gate0/panel_cost_out.txt); one ks_field per
+      field and one latch per presentation unit (1 field, 2 under LACE).
+      Fix: D4.6 (rev3:148): with k renders of c changed rows between two
+      latches, the next render draws up to k*c + c rows, never more than
+      16; k <= 2 by construction; a cursor move inside a page: 4 rows,
+      44-92 us (k = 1) or 6 rows, 66-138 us (k = 2); a page change and any
+      render bounded by the whole panel, 170-375 us. Revision 2's figure
+      was also silent on page changes, which touch the 10 list rows; now
+      stated. Consequences (rev3:317); T-PANEL covers k = 1, 2 and up to 8
+      and page changes (rev3:341).
+
+R2-5  T-OLD's subject pinned.  APPLIED (not deferred).
+      Verified and hashed at a2b1e900 in this session:
+        src/hal/am_input_bridge.c        sha256 0a8c3ba263f6fbccaa380fd826a115c00136fe555661cf4dd64a1240506df139  blob dff4de9ab2ee55387fd5dbfe3e43f0b5e01b5a25
+        include/aminds/am_input_bridge.h sha256 57b265f722932088e6543a8eddb2a1346e17a4c1a0da52982c7bd57eeddffc0c  blob b7f16d7f31b81ac833447b0795202226e283895c
+        include/aminds/am_packet.h       sha256 56823cb3351370ef313f90ab7ee42796233db605ca5f3e0aa6e019b3fffc2367  blob e91f95d8b36c5f0a91302d7a75b121092a44db20
+      (the probe builds from these, old_bridge_host_probe.c:14-17).
+      Precedent: R0524's verbatim reference copy and its start-up hash
+      check (releases/R0524_Input_Host_Halves/specs/input_halves.md:5,
+      :314); ADR-0068 A1's T1 paragraph is 0068:889 (the review cites
+      :888).
+      Fix: T-OLD (rev3:335) runs against verbatim copies in R0564's
+      tests/host/ref/, hashes recorded in the ADR; a differing copy fails
+      the test's start-up. The copies themselves are made at Gate 3 from
+      the blobs (they are test files; the ADR fixes their identity now).
+
+R2-6  T-ID's operational definition.  APPLIED (not deferred).
+      Verified: git diff --stat c25edc81 a2b1e900 over src include
+      third_party CMakeLists.txt is empty (c25edc81 is R0559's freeze
+      merge); the shipped recipe (F image, r0559-bench-f, Wb13_1.adf;
+      releases/R0559_Lazy_Audio/docs/gate5_freeze.md:34); the toolchain
+      ~/.local/opt/arm-gnu-toolchain-15.2.rel1-aarch64-aarch64-none-elf/bin
+      holds aarch64-none-elf-gcc and aarch64-none-elf-objdump.
+      Fix: T-ID (rev3:343-348): the base build at a2b1e900 by the shipped
+      recipe counts only if byte-identical to the shipped file (sha256
+      a0c8f9dc...); objdump -d --no-show-raw-insn of fb_on_line; the two
+      loops from head label to back-branch, mnemonics and operands;
+      addresses removed, internal branch targets relative to the loop head,
+      external targets and literals by symbol; registers NOT renamed; pass
+      = equal loops and only the compare, branch, call and argument set-up
+      added. The reviewer's suggestion adopted: the panel variants live in
+      one separate noinline function behind the per-line branch (D4.1,
+      rev3:140).
+
+R2-7  (a) APPLIED: sha256 a0c8f9dcfecd45efef2f8897e772a7d813248c640c07b82bf42b71e52cb23907
+      re-hashed in this session from
+      /home/francesco/aminds-target-images/kernel8-r0559-shipped.img
+      (941,788 B), equal to SHA256SUMS:1 and to gate5_freeze.md:34; the file
+      is kept through the sitting (D8.2 rev3:217; Rollback rev3:362).
+      (b) APPLIED (required before ratification), as a decision for
+      Francesco: new Question 18 (rev3:440), recommended (a) save the
+      flash before boot 0, (b) the unmodified rebuild, equivalence
+      unproven. The tool is cited: picotool save, README.md:389-475 of the
+      picotool source the SDK fetched for this build
+      (/home/francesco/aminds-build/r0564-gate0-rp2040/_deps/picotool-src/,
+      commit 6f6458d7), "-a, --all Save all of flash memory", "-v, --verify
+      Verify the data was saved correctly". Found in this session: the
+      picotool binary built there (v2.3.0) has no save command ("ERROR:
+      Unknown command: save"), so Gate 3 provides one with USB and cites
+      the exact command and the way back onto the device. D8.5 (rev3:220-
+      223); boot 0's row (rev3:356) and its failure rule; the Rollback
+      paragraph (rev3:362) now agrees with boot 0 (revision 2's "the image
+      flashed now, not a rebuild" contradicted boot 0, which overwrites it);
+      R-DM-FWHASH (rev3:369).
+      (c) APPLIED: D8.2 (rev3:217) states the OFF gesture's two
+      differences (sorted cycle; position restored after a refused eject,
+      a kept swap or the hash refusal); Question 10 (a) (rev3:413).
+
+R2-8  The inserting state and the bounded wait.  APPLIED (not deferred).
+      Verified: fc0_cut returns 0 and counts cdrop when no buffer is free
+      (src/hal/rpi4/smp_flip_cells.h:56-87, :85); fstall after
+      AM_FC_STALL_FIELDS = 50 (smp_flip_ctx.h:52; main.c:1340-1352);
+      ADR-0084's longest legitimate gap "at most 4 fields" (0084:263);
+      core 0's publication count is fc0_t's head (smp_flip_cells.h:49),
+      printed as fp (main.c:2216), "publications core 0 stored" (0084:187);
+      AM_KS_FIELD_US 19967 (main.c:1709); the swap is taken after /KBRST
+      in the same field (main.c:3014-3020).
+      Fix: D3.5 (rev3:133-137): every key but RESET ignored while
+      inserting, before and after the take (a posted request is never
+      withdrawn; its eject may have run); RESET closes the menu (D2.7) and
+      the request stays posted, its outcome consumed while closed; the
+      state bounded, about 0.96 s. D7.3 (rev3:197): "published" defined on
+      core 0's words only (head advanced by 2 since the latch with the
+      row, or the next latch point without the flip core), may be a field
+      late, never early; the take is made at the latest at the 6th field
+      boundary (4 + one unit of at most 2 fields), counted dm_take_late.
+      D4.3's latch and Amends row 23a note the one extra load and store.
+      Context 10 (rev3:60), R-DM-STOPFRAME (rev3:373), Question 7
+      (rev3:404), Alternatives (rev3:308).
+
+R2-9  Owners for the menu unit.  APPLIED (not deferred), by the owner-tag
+      form, without a named exemption.
+      Verified: am_disk_select's pending set at am_disk_select.c:146 and
+      cleared at :157, and am_disk_select has no row in
+      check_component_observation.sh (grep: no disk_select row; only the
+      accessor in %GROUP_DRV:665 and R10's take pattern :2035-2045);
+      am_disk_swap's row is the model (:2397-2434).
+      Fix: D3.4 (rev3:126-132): the request is (seq, index + 1), written
+      by the host group only; ks_field keeps taken ([driver]); the outcome
+      (seq, outcome) is [driver], the menu keeps seen ([host]); the view
+      is [driver]. No word has two writing groups. Cross-group reads only
+      of the hand-off words. A new check row (R1, R2, R3, R4 with tags,
+      R6, R7); kbd_input.c's row and row (13) amended; Amends row 10a
+      (rev3:251); Alternatives (rev3:306).
+
+R2-10 (a) APPLIED: D2.4 (rev3:113): out_codes lists every code for which
+      a BREAK was attempted, refused included (filter_proto.c:99-100 marks
+      owned whatever the push returned).
+      (b) APPLIED: D2.3 (rev3:112): ATTACHED clears owned in every state
+      (filter_proto.c:124-128: STATUS handled before the open test).
+      (c) APPLIED, as a decision for Francesco: Context 19 now quotes the
+      Roadmap verbatim (Aminds_Strategic_Roadmap_v2.2.md:337, "it is hidden
+      unless F12 is pressed and shows nothing of the emulator but the
+      catalogue") and names revision 2's paraphrase (rev3:80); D3.3 states
+      the title (naming the drive, no product name, version or counter),
+      status and help rows and refers to Question 1 (rev3:125); Question 1
+      gains the reading, (a) confirm (recommended), (b) no status and no
+      help row (rev3:385-388).
+      (d) APPLIED: E-DM-CITE CLOSED. Verified in this session: git
+      merge-base --is-ancestor a531b172 a2b1e900 succeeds; 53c6b6c8's
+      parents are 7ace14e9 and a531b172. Context 8 (rev3:56), the register
+      row (rev3:377), the Amends "-" row (rev3:276).
+      (e) APPLIED: the Status line (rev3:3) no longer says "This file is
+      the draft; the main session copies it over"; it names the draft file
+      and says docs/adr/0086-disk-menu.md holds it once copied.
+      (f) APPLIED: Context 2 (rev3:42) and D1.3 (rev3:92): a press is also
+      emitted for every usage of the first report after am_hid_report_init
+      (!r->have_previous, am_hid_report.c:165 - the review cites :164,
+      the for loop's line; have_previous cleared at :28), which runs at
+      power-on, mount and unmount (firmware/rp2040/src/main.c:497, :310,
+      :353): F12 held at a plug-in sends one MENU.
+
+----------------------------------------------------------------------
+Found while applying (not a numbered condition)
+----------------------------------------------------------------------
+- Boot 1's row said "If Question 17 is answered (a), this row is two
+  boots", against Question 17's own options ((a) one boot, (b) two);
+  corrected to (b) with a note (rev3:357).
+- Two review citations are one line off and are cited at their actual
+  lines: 0068:855 -> :856 (R8's paragraph), 0068:888 -> :889 (T1's), and
+  am_hid_report.c:164 -> :165. None changes a finding.
+
+Questions for Francesco after revision 3: 1 (changed: the rev-3 points and
+the Roadmap reading of R2-10 (c)), 7 (changed: the bounded wait and the keys
+while inserting), 10 (changed: the OFF gesture), 15 (changed: the hash
+image), 18 (new: the firmware rollback, R2-7 (b)). The others stand.
