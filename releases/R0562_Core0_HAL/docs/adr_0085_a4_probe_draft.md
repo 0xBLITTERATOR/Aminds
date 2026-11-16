@@ -43,7 +43,7 @@ The probe is a **research option**, **OFF by default**, and **with it OFF every 
 
 ### A4.4 - The frozen checks this amendment edits, each authorised by his ratification and by nothing else
 
-Until he ratifies, the edits stand on the branch as proposals (each carries a comment saying so) and nothing is merged. **Each of these is something A4's ratification authorises; the list is closed.**
+Until he ratified, the edits stood on the branch as proposals (each carried a comment saying so); **ratified 2026-11-15, the comments now say RATIFIED**. **Each of these is something A4's ratification authorises; the list is closed.**
 
 1. **`tests/r0542_frozen_view.py`**: `R0562_DECLARED` (the sha256 pin of the declared patch) and `undo_r0562`, and an **eighth layer** in `pre_r0542`, the very first: R0562's declared patch of the board `CMakeLists.txt` comes off before A3's (zero fuzz, `patch -R -F 0`), then R0555's, R0550's, R0546's, R0543's, R0542's.
 2. **`releases/R0562_Core0_HAL/tests/host/declared/src__hal__rpi4__CMakeLists.txt.patch`**: the declared patch itself, the whole of the probe's edit of `src/hal/rpi4/CMakeLists.txt` (the option, its token, its five refusals, its define, its source and its linker wrap). Pinned by its sha256.

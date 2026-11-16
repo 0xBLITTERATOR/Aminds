@@ -1,0 +1,19 @@
+# S1 (R0558's per-window core-0 instrument) at t = 5, 10, 15, 120: R0558's S1 image (2026-11-15) against R0559's S1 image (2026-11-15), read by R0558's s1_map.py unchanged
+capture r0558_s1_spooky.log: banner cores-k-probe=on cores-k-allp=on NO (not an S1 capture); 77 P lines
+   t valid unp   T_P      W_P     PW_P     O_P   (O_P/B)  inst/line  IPC  L2Drefill/line  tmax    tmaxf   nb    D_1
+   5 yes   no     95986        0    34789    61197   63.4%     109902  1.14         117.2   96016       58    0     11946
+  10 yes   no     95999        0    13231    82768   85.8%     144423  1.50         118.7  100817      337   45     20487
+  15 yes   no     95999        0    12850    83149   86.2%     144700  1.51         123.5   96071      649    0     42722
+ 120 yes   no     95999        0     2667    93333   96.8%     151944  1.58         124.8  109363     5851   73     42293
+capture r0559_s1_spooky.log: banner cores-k-probe=on cores-k-allp=on yes; 76 P lines
+   t valid unp   T_P      W_P     PW_P     O_P   (O_P/B)  inst/line  IPC  L2Drefill/line  tmax    tmaxf   nb    D_1
+   5 yes   no     95986        0    35959    60027   62.2%     110325  1.15         117.2   96015      234    0     11923
+  10 yes   no     96819        0    15669    81149   84.1%     140161  1.45         117.8  106510      338   46     20501
+  15 yes   no     95999        0    20372    75627   78.4%     126675  1.32         123.2   96075      649    0     42677
+ 120 yes   no     95999        0    10894    85105   88.2%     134435  1.40         124.4  101945     5864   53     42256
+
+# the [CK] P lines' raw fields at t = 10 and 15 (n fields, lines, cyc, pace-wait ticks; ticks per cycle from cyc/ticks)
+[CK] 10 P n=186 lines=58032 cyc=5571037230 ticks=200557341 tmed=95232 tp95=99328 tmax=100817 tmaxf=337 nb=45@96450 ev=8381131753/6886912/3176793073/16128349/1910929163/7801783 fq=0/0 ww=0/0 mw=0/0 sw=0/0 pw=186/27641518/1491362 lag=0/0 wk=115912 ee=0 837a52f4f
+[CK] 15 P n=219 lines=68328 cyc=6559451125 ticks=236140242 tmed=95232 tp95=95232 tmax=96071 tmaxf=649 nb=0@96450 ev=9887035695/8435875/3716325271/22973723/2226275239/10381666 fq=0/0 ww=0/0 mw=0/0 sw=0/0 pw=219/31608941/1710731 lag=0/0 wk=130604 ee=0 5b4cffbc44
+[CK] 10 P n=186 lines=58032 cyc=5618573240 ticks=202268638 tmed=95232 tp95=105472 tmax=106510 tmaxf=338 nb=46@96450 ev=8133820403/6836473/3057312600/16291516/1912207566/7799558 fq=0/0 ww=0/0 mw=0/0 sw=0/0 pw=186/32735393/1802614 lag=0/0 wk=115910 ee=0 8b3e9d0d
+[CK] 15 P n=219 lines=68328 cyc=6559450996 ticks=236140237 tmed=95232 tp95=95232 tmax=96075 tmaxf=649 nb=0@96450 ev=8655435370/8417005/3403028643/23726004/2048828551/10390257 fq=0/0 ww=0/0 mw=0/0 sw=0/0 pw=219/50111807/2768652 lag=0/0 wk=129867 ee=0 049ee8f05d

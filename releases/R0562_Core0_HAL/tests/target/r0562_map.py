@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""R0562 (Q2 a, "R0562: Q1 a; Q2 a; Q3 a", Francesco 2026-11-15; ADR-0085 Amendment A4, PROPOSED: THE READER OF THE CORE-0 PROBE IMAGE (AMINDS_CORE0_PROBE; specs/core0_probe.md, which this file implements
+"""R0562 (Q2 a, "R0562: Q1 a; Q2 a; Q3 a", Francesco 2026-11-15; ADR-0085 Amendment A4, RATIFIED 2026-11-15: THE READER OF THE CORE-0 PROBE IMAGE (AMINDS_CORE0_PROBE; specs/core0_probe.md, which this file implements
 section by section: the grammar is its section 5, the nulls section 8, the arithmetic section 7, the decision section 8). Revision 2 (after Gate 2 attempt 1, docs/gate2i_review_1.md): nine slots (the digests are not
 bracketed), the clean nested in `bound` (the publication in ks_boundary), a garbled [C0P] line voids only its window, the pre-declared clean-only fallback when N6 voids windows, the CONTESTED band restricted to
 medians near 2,000, a late-attached UART reads the table without a decision, and `pres_inline` printed per window.

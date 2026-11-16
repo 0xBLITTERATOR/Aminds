@@ -1,0 +1,6 @@
+--- a/src/machine/am_chipset.c (b329a372, aud_tick, the horizon loop)
++++ b/src/machine/am_chipset.c
+@@ after the `if ((uint32_t)chipset->aud_percnt_stored[channel] - 1u < horizon) { ... }` block
++        if (horizon == 0u) {
++            break;      /* 0 is the floor: the remaining channels cannot lower it */
++        }

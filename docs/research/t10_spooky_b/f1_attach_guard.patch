@@ -1,0 +1,13 @@
+--- a/src/machine/am_chipset.c
++++ b/src/machine/am_chipset.c
+@@ -5296,8 +5296,8 @@
+  */
+ static void aud_attach(am_chipset_t *chipset, unsigned channel, int period)
+ {
+-    if (channel >= 3u) {
+-        return;         /* USE3VN / USE3PN - "modulate nothing" */
++    if (((0x7u >> channel) & 1u) == 0u) {
++        return;         /* USE3VN / USE3PN - "modulate nothing" (channels 0-2 have a target: bits 0-2 of 0x7) */
+     }
+     if (period) {
+         if (!aud_ap(chipset, channel)) {

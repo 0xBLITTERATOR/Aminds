@@ -1,0 +1,35 @@
+# The t = 5, 10, 15, 115, 120, 125 status lines of the four F boots (read-only parse of the captures as received; tools/research/t10b/status_cmp.py)
+== r0557_f_spooky.log
+t=5s inst=8505112680 cyc=7481413173 ipc_x100=113 brmis=10044613 l1d=9810667 aw.fields=200 aw.fill_min=2216 aw.rs_step=65480..65689 aw.lead_min_us=5612 aw.late=0 max_drain_gap_us=502
+t=10s inst=10862335551 cyc=7502019306 ipc_x100=144 brmis=20861529 l1d=11063849 aw.fields=250 aw.fill_min=1836 aw.rs_step=65237..65675 aw.lead_min_us=-1350 aw.late=22 max_drain_gap_us=521
+t=15s inst=11339552185 cyc=7501242105 ipc_x100=151 brmis=25211250 l1d=12406459 aw.fields=251 aw.fill_min=2199 aw.rs_step=65469..65559 aw.lead_min_us=1690 aw.late=0 max_drain_gap_us=521
+t=115s inst=11418158027 cyc=7496058254 ipc_x100=152 brmis=23592647 l1d=11726963 aw.fields=251 aw.fill_min=2202 aw.rs_step=65471..65811 aw.lead_min_us=-1719 aw.late=1 max_drain_gap_us=5332
+t=120s inst=11692670827 cyc=7498622517 ipc_x100=155 brmis=26801893 l1d=12070564 aw.fields=250 aw.fill_min=276 aw.rs_step=64237..66847 aw.lead_min_us=-112634 aw.late=160 max_drain_gap_us=5332
+t=125s inst=10970913366 cyc=7503006396 ipc_x100=146 brmis=31352741 l1d=15267715 aw.fields=251 aw.fill_min=2446 aw.rs_step=65626..66847 aw.lead_min_us=1703 aw.late=0 max_drain_gap_us=5332
+== r0559_f_spooky.log
+t=5s inst=8504319682 cyc=7481153436 ipc_x100=113 brmis=9640188 l1d=9841200 aw.fields=200 aw.fill_min=2212 aw.rs_step=65478..65694 aw.lead_min_us=5696 aw.late=0 max_drain_gap_us=499
+t=10s inst=10474390326 cyc=7500341475 ipc_x100=139 brmis=19863484 l1d=11084069 aw.fields=250 aw.fill_min=493 aw.rs_step=64376..66084 aw.lead_min_us=-37067 aw.late=77 max_drain_gap_us=523
+t=15s inst=9915425422 cyc=7502489466 ipc_x100=132 brmis=25170805 l1d=12289238 aw.fields=251 aw.fill_min=2266 aw.rs_step=65512..65681 aw.lead_min_us=3151 aw.late=0 max_drain_gap_us=523
+t=115s inst=10038929686 cyc=7495842522 ipc_x100=133 brmis=22118638 l1d=11823465 aw.fields=251 aw.fill_min=2182 aw.rs_step=65458..65874 aw.lead_min_us=-1192 aw.late=1 max_drain_gap_us=6731
+t=120s inst=10314212665 cyc=7497612093 ipc_x100=137 brmis=24407617 l1d=12334820 aw.fields=250 aw.fill_min=1762 aw.rs_step=65189..65672 aw.lead_min_us=-7478 aw.late=75 max_drain_gap_us=6731
+t=125s inst=9596732741 cyc=7504564965 ipc_x100=127 brmis=27708045 l1d=15072528 aw.fields=251 aw.fill_min=2221 aw.rs_step=65483..65596 aw.lead_min_us=3193 aw.late=0 max_drain_gap_us=6731
+== r0562a_f_spooky.log
+t=5s inst=8460901123 cyc=7481714886 ipc_x100=113 brmis=14696666 l1d=9867724 aw.fields=200 aw.fill_min=2211 aw.rs_step=65477..65694 aw.lead_min_us=5673 aw.late=0 max_drain_gap_us=498
+t=10s inst=10457831944 cyc=7499611836 ipc_x100=139 brmis=19699527 l1d=10959947 aw.fields=250 aw.fill_min=725 aw.rs_step=64525..65937 aw.lead_min_us=-28345 aw.late=75 max_drain_gap_us=522
+t=15s inst=9881034545 cyc=7503136641 ipc_x100=131 brmis=25117395 l1d=12094439 aw.fields=251 aw.fill_min=2096 aw.rs_step=65403..65628 aw.lead_min_us=3731 aw.late=0 max_drain_gap_us=522
+t=115s inst=10004743178 cyc=7495736346 ipc_x100=133 brmis=21737309 l1d=11651439 aw.fields=251 aw.fill_min=2176 aw.rs_step=65454..65864 aw.lead_min_us=-1154 aw.late=1 max_drain_gap_us=7305
+t=120s inst=10278696805 cyc=7497244365 ipc_x100=137 brmis=24097019 l1d=12171500 aw.fields=250 aw.fill_min=1981 aw.rs_step=65330..65632 aw.lead_min_us=-947 aw.late=46 max_drain_gap_us=7305
+t=125s inst=9571454639 cyc=7505036790 ipc_x100=127 brmis=28335705 l1d=14813236 aw.fields=251 aw.fill_min=2213 aw.rs_step=65478..65575 aw.lead_min_us=3656 aw.late=0 max_drain_gap_us=7305
+== r0559p1_r0562a_f_spooky.log
+t=5s inst=8518524805 cyc=7480795041 ipc_x100=113 brmis=9439536 l1d=9823604 aw.fields=200 aw.fill_min=2208 aw.rs_step=65475..65700 aw.lead_min_us=5861 aw.late=0 max_drain_gap_us=496
+t=10s inst=10300565943 cyc=7499649357 ipc_x100=137 brmis=19868818 l1d=11056385 aw.fields=250 aw.fill_min=572 aw.rs_step=64427..65963 aw.lead_min_us=-33025 aw.late=76 max_drain_gap_us=496
+t=15s inst=9891686593 cyc=7503102021 ipc_x100=131 brmis=25310899 l1d=12234853 aw.fields=251 aw.fill_min=2278 aw.rs_step=65520..65645 aw.lead_min_us=3740 aw.late=0 max_drain_gap_us=497
+t=115s inst=10013778362 cyc=7495690466 ipc_x100=133 brmis=21826335 l1d=11761663 aw.fields=251 aw.fill_min=2173 aw.rs_step=65453..65860 aw.lead_min_us=-1161 aw.late=1 max_drain_gap_us=7309
+t=120s inst=10274773145 cyc=7497225922 ipc_x100=137 brmis=26123187 l1d=12274010 aw.fields=250 aw.fill_min=1922 aw.rs_step=65292..65639 aw.lead_min_us=-2152 aw.late=56 max_drain_gap_us=7309
+t=125s inst=9586122206 cyc=7505085245 ipc_x100=127 brmis=28104814 l1d=14931370 aw.fields=251 aw.fill_min=2210 aw.rs_step=65476..65593 aw.lead_min_us=3567 aw.late=0 max_drain_gap_us=7309
+
+# q_dl at t = 10 (fill_min + |lead_min| x 55.4415 pairs/ms; the two minima need not be the same field, so this is an order-of-magnitude check):
+  R0557              fill_min  1836 lead_min   -1350 us ->   1911 pairs
+  R0559              fill_min   493 lead_min  -37067 us ->   2548 pairs
+  R0559+R0562A       fill_min   725 lead_min  -28345 us ->   2296 pairs
+  R0559+P1+R0562A    fill_min   572 lead_min  -33025 us ->   2403 pairs

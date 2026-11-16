@@ -1,0 +1,60 @@
+# Host instruction counts (deterministic): ptrace single-step of t10b_run (tools/research/t10b), host gcc -O2 -g, NON-cores library (Denise's replay inline on the traced thread).
+# base = c0f6f000's src (R0557's machine; the R0557 F image's src/machine and include are equal to it); stack = c89a304c (R0559 + P1 + R0562 A).
+# A 'line' is from the first am_machine_step that moves vpos to V to the one that moves it to V+n (step granularity).
+
+== per=1, field 330 line 100 (1 line)
+   total: base 134649, stack 140927, delta +6278 (+4.7%); in aud_* functions: base 64765 (48.1%), stack 71295 (50.6%)
+     aud_tick                   base    21840 stack    27510     +5670
+     aud_arc                    base    20192 stack    21032      +840
+     aud_lazy_pay               base        0 stack      642      +642
+     aud_napnav                 base     3780 stack     3360      -420
+     aud_service                base      326 stack      120      -206
+     pa_fnv                     base      178 stack        0      -178
+     den_fnv                    base       57 stack        0       -57
+     am_pa_record_close         base       21 stack        0       -21
+== per=1, field 330 lines 150-159 (10 lines)
+   total: base 1462528, stack 1530170, delta +67642 (+4.6%); in aud_* functions: base 698746 (47.8%), stack 769254 (50.3%)
+     aud_tick                   base   235872 stack   297108    +61236
+     aud_arc                    base   218048 stack   227120     +9072
+     aud_lazy_pay               base        0 stack     6924     +6924
+     aud_napnav                 base    40824 stack    36288     -4536
+     aud_service                base     3428 stack     1200     -2228
+     pa_fnv                     base     2110 stack        0     -2110
+     den_fnv                    base      570 stack        0      -570
+     am_pa_record_close         base      228 stack        0      -228
+== music, field 450 line 100 (1 line)
+   total: base 275206, stack 252962, delta -22244 (-8.1%); in aud_* functions: base 26072 (9.5%), stack 6143 (2.4%)
+     aud_tick                   base    25304 stack     5351    -19953
+     den_fnv                    base     1941 stack        0     -1941
+     aud_lazy_pay               base        0 stack      242      +242
+     aud_service                base      308 stack       85      -223
+     am_den_record_close        base      193 stack        0      -193
+     pa_fnv                     base      178 stack        0      -178
+     am_pa_record_close         base       21 stack        0       -21
+     am_chipset_custom_write    base      159 stack      171       +12
+== quiet (all four channels quiet), field 280 line 100 (1 line)
+   total: base 104653, stack 104845, delta +192 (+0.2%); in aud_* functions: base 891 (0.9%), stack 1351 (1.3%)
+     aud_tick                   base      690 stack     1150      +460
+     pa_fnv                     base      178 stack        0      -178
+     den_fnv                    base       57 stack        0       -57
+     am_pa_record_close         base       21 stack        0       -21
+     am_den_record_close        base       10 stack        0       -10
+     bpl_ddf_window             base        6 stack        0        -6
+     am_den_record_seal         base        0 stack        3        +3
+     dsk_tick                   base     2348 stack     2345        -3
+
+# per-field am_machine_step calls (t10b_run on the stack; a per=1 field takes one step per colour clock: the 68000 is not stepping instructions)
+F 300 steps=15597 dmacon=0000 q=0f per=1,1,1,1
+F 313 steps=12526 dmacon=0000 q=0f per=1,1,1,1
+F 314 steps=13116 dmacon=028f q=00 per=1,1,1,1
+F 315 steps=61214 dmacon=028f q=00 per=1,1,1,1
+F 318 steps=70824 dmacon=029f q=00 per=1,1,1,1
+F 330 steps=5105 dmacon=028f q=00 per=1,1,1,1
+F 360 steps=69536 dmacon=029f q=00 per=1,1,1,1
+F 392 steps=16247 dmacon=028f q=00 per=1,1,1,1
+F 393 steps=15283 dmacon=0280 q=0f per=1,1,1,1
+F 398 steps=16368 dmacon=03b0 q=0f per=320,320,320,320
+F 399 steps=17903 dmacon=03b9 q=06 per=208,320,320,214
+F 400 steps=64101 dmacon=03b9 q=06 per=208,320,320,214
+F 450 steps=15190 dmacon=03bf q=00 per=214,325,307,258
+F 500 steps=67574 dmacon=03bf q=00 per=208,365,345,258

@@ -271,7 +271,7 @@ def undo_r0559(root, rel, data):
         subprocess.run(["rm", "-rf", d])
 
 
-R0562_DECLARED = {   # [ADR-0085 Amendment A4 (R0562), PROPOSED: authorised only by his ratification of A4, docs/adr_0085_a4_probe_draft.md; his Q2 a, "R0562: Q1 a; Q2 a; Q3 a", 2026-11-15, authorises the measurement, not this layer] rel path -> sha256 of releases/R0562_Core0_HAL/tests/host/declared/<rel with / as __>.patch
+R0562_DECLARED = {   # [ADR-0085 Amendment A4 (R0562), RATIFIED by Francesco 2026-11-15 ("R0562 A4: ratifico e R0561: ratifico; Q1 a; Q2 a; Q3 b; Q4 a"), docs/adr_0085_a4_probe_draft.md] rel path -> sha256 of releases/R0562_Core0_HAL/tests/host/declared/<rel with / as __>.patch
     # [R0562 Gate 3 (revision 2: HAL-only, no src/machine edit): the patch is the whole of the core-0 probe's edit of src/hal/rpi4/CMakeLists.txt (the AMINDS_CORE0_PROBE option, its banner token, its five refusals, its define, its source and its linker wrap).
     #  It comes off FIRST, before R0558's: the stacking order is the probe's off, then A3's, then R0555's, R0550's, R0546's, R0543's, R0542's, zero fuzz at every step.]
     "src/hal/rpi4/CMakeLists.txt": "f6dcb5b3bcd75b890749e8a1823fc25b1056156d2580a95619b3a20e71c6a6c4",
@@ -299,7 +299,7 @@ def pre_r0542(root, rel, data):
         data = undo_r0559(root, rel, data)
         if data is None:
             return None
-    if rel in R0562_DECLARED:   # [Annotated by ADR-0085 A4 (R0562), PROPOSED] an EIGHTH LAYER, the very first: the core-0 probe's declared patch of the board CMakeLists comes off before A3's
+    if rel in R0562_DECLARED:   # [Annotated by ADR-0085 A4 (R0562), RATIFIED by Francesco 2026-11-15] an EIGHTH LAYER, the very first: the core-0 probe's declared patch of the board CMakeLists comes off before A3's
         data = undo_r0562(root, rel, data)
         if data is None:
             return None

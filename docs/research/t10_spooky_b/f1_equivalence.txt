@@ -1,0 +1,6 @@
+# F1 (f1_attach_guard.patch) against the clean stack and the unchanged machine, host, Spooky Town, 2,500 fields: R0559's bus_trace_r0559.c harness (releases/R0559_Lazy_Audio/tests/host), unchanged; -d = rows and samples digest, -t = per-cycle bus trace digest. The end-state digest covers the CPU, cck, INTREQ/INTENA/DMACON, the CIAs, the four EXACT period counters and the channel states.
+bt_clean -d: TOTAL fields 2500 steps 87386259 samples 2766562 state 84fea8b79a9c8328 stream 6751b87ee2ee0197 trace 14650fb0739d0383 records 0 dropped 0
+bt_clean -t: TOTAL fields 2500 steps 87386259 samples 2766562 state 84fea8b79a9c8328 stream 14650fb0739d0383 trace d62530d75b8f80c9 records 61449686 dropped 0
+bt_f1 -d: TOTAL fields 2500 steps 87386259 samples 2766562 state 84fea8b79a9c8328 stream 6751b87ee2ee0197 trace 14650fb0739d0383 records 0 dropped 0
+bt_f1 -t: TOTAL fields 2500 steps 87386259 samples 2766562 state 84fea8b79a9c8328 stream 14650fb0739d0383 trace d62530d75b8f80c9 records 61449686 dropped 0
+bt_base -d: TOTAL fields 2500 steps 87386259 samples 2766562 state 84fea8b79a9c8328 stream 6751b87ee2ee0197 trace 14650fb0739d0383 records 0 dropped 0

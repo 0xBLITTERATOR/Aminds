@@ -5,6 +5,8 @@
 
 > **Amendment A1 (R0526) RATIFIED by Francesco 2026-10-05** ("ratifico A1 ad ADR-0066, Q3 sì, Q4 sì, a b c d sì", revision 3) — see the end of this document.
 
+> **Amendment A2 (R0562) RATIFIED by Francesco 2026-11-15** (*"R0562 A: ratifico"*) — see the end of this document.
+
 ## Context
 
 The Reference already runs Denise **deferred** (ADR-0054 D1): `den_tick`'s
@@ -461,3 +463,14 @@ Francesco ratified A1 ("ratifico A1 ad ADR-0066") and decided its six questions 
 6. **(d) — G4, the stale comment in `am_display_sink.h`, is corrected inside R0526** ("d sì"): explicit approval of a minor correction under Manifest §28.3 (`Aminds_Development_Manifest_v2.1.md:2741`), the comment only (A1.D7).
 
 Ratifying the amendment also ratified its Consequence that no observation and no timing changes: the rows, the barrier hash and the delivery points are those of HEAD. Gate 3's T-DIFF is the acceptance obligation: a difference in rows or barrier hashes on *State of the Art*, *Capricorn One* or *Workbench 1.3* returns the release to Gate 1 and Gate 2.
+
+## Amendment A2 (R0562) — the record digests are computed only while a line is attached (RATIFIED by Francesco 2026-11-15: *"R0562 A: ratifico"*; proposed 2026-11-15)
+
+Full text, review history and proofs: `releases/R0562_Core0_HAL/docs/adr_0066_a2_digest_draft.md` (revision 3; Gate 2 on Sonnet PASS at attempt 2), `docs/gate2a_review_{1,2}.md` with their responses, `docs/gate3_a_implementation_notes.md`. The draft left its letter to be fixed after R0559's merge; it is A2 because A1 (R0526) is ADR-0066's only earlier amendment.
+
+- **A2.1, D6 amended (the record's digest "at close"):** `bus_rec_close(bus, rec)` computes the two digests (`am_den_record_close`, `am_pa_record_close`) **only if `bus->den_retain`** (a line is attached); otherwise it calls `am_den_record_seal(rec)`, whose whole body is `rec->closed = 1u;`, defined beside `am_den_record_close` in `am_denise.c`. The shipped image attaches no line and no reader reads the digests there.
+- **A2.2:** a line attached at the close gets its digests byte for byte as before; nothing the machine computes changes (not a register, a row, a sample, an interrupt or a barrier hash): epsilon = 0 and scanline determinism (Manifest 4.4) hold because a value no process read was not written.
+- **A2.3, annotates ADR-0080 D4, ADR-0067 D4, ADR-0068 D1:** *Closed* ("`bus_rec_close` done (digests final)") holds with the digests only while a line is attached; with none, the digests are **absent**, and the ordering D4 needs is carried by `closed` alone. ADR-0068 D1's retention is *cited*, not changed.
+- **A2.4, the structure rule:** R15 (f) of `tests/check_component_observation.sh` pins the reader set of Denise's `digest` and the copy's `paula_digest` by function and count; R12's writer list gains the sealing helper; `R0541_CCO_PIN` moves once, with a dated amendment line.
+- **Does not change:** the Frozen Reference, the record's layout (`sizeof(am_den_record_t)` = 6,680), Denise's replay, the hash images' behaviour.
+- **Unmeasured:** the board saving (1.4-3.9 k cycles a line) rests on an assumed 4-6 cycles a byte; the instrument of A4 does not bracket the digests, so it is read by the stacked images (`the stacked visit of 2026-11-15 ran A with and without R0562 A in its images, but S1 was not run on the image with A and the acceptance reading is the F1 boot: the saving is **not separately measured**; ledger row R-STEP-GLUE`).

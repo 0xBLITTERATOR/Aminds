@@ -119,6 +119,9 @@ here are the ones a reviewer must be able to check:
    event counter.
 
    > **[Annotated by ADR-0075 (R0536), RATIFIED by Francesco 2026-10-10 ("R0536: A-Q1 sì, A-Q2 a, A-Q3 sì").]** Under `AMINDS_SMP_BARRIER` only, `am_pmu_rpi4.c` gains `uint64_t am_pmu_rpi4_cycles_sync(void)` — `isb; mrs pmccntr_el0; isb` — the per-sample read of the Kickstart-stage instrument (ADR-0075 D9). It is compiled in no other image; the six-counter API, the wrap poll and every shipped layout are unchanged; the confinement guard is unchanged.
+
+   > **[Annotated by ADR-0085 Amendment A4 (R0562), RATIFIED by Francesco 2026-11-15 (*"R0562 A4: ratifico e R0561: ratifico; Q1 a; Q2 a; Q3 b; Q4 a"*).]** Under `AMINDS_CORE0_PROBE` (`AM_CORES_C0P`) only, `am_pmu_rpi4.c` gains `uint64_t am_pmu_rpi4_c0p_now(void)`: `isb; mrs pmccntr_el0`, the core-0 probe's one read (the second `isb` of `am_pmu_rpi4_cycles_sync` is left out so that the work after a begin does not wait for a flush). Every PMU register access stays in that file; `tests/check_pmu_confinement.sh` is unchanged. D2.3 and D2.4 are not touched.
+
 2. **The six event counters are overflow-counted.** ARMv8.0 event counters
    are 32 bits. At this board's measured IPC, `INST_RETIRED` reaches 2³² in
    about 1.3 s, so a run of 11 s wraps it eight times. The project has
