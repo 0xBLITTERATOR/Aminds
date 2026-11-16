@@ -1,0 +1,47 @@
+OSD-HAL research, 2026-11-16. A read of the Raspberry Pi firmware wiki page
+"Mailbox property interface" (the source am_fb_rpi4.c:5-13 names as the
+property tags' documentation), made to answer one question: does the
+documented mailbox offer any second scan-out surface (layer, plane, overlay,
+cursor) an OSD could use without writing the picture's pixels?
+
+URL     https://github.com/raspberrypi/firmware/wiki/Mailbox-property-interface
+Read    2026-11-16 through a fetch tool; the page says it was last edited
+        Dec 7, 2023. NOT PINNED (a wiki has no commit hash here): to pin
+        before any release relies on it. Only the first ~39,900 of ~50,600
+        characters were returned verbatim (up to "Set Screen Gamma (Pi3
+        only)"); anything after that point is UNREAD.
+
+FINDINGS (quoted from the verbatim part):
+1. Hardware cursor: DOCUMENTED.
+   "Set Cursor Info", Tag 0x00008010: request u32 width, u32 height,
+   u32 (unused), u32 pointer to pixels, u32 hotspotX, u32 hotspotY;
+   response u32 "0=valid, 1=invalid". "Format is 32bpp (ARGB). Width and
+   height should be >= 16 and (width * height) <= 64."  [sic - the
+   product bound reads as an error on the page; the next tag's text says
+   the default cursor is 64x64]
+   "Set Cursor State", Tag 0x00008011: u32 enable (1=visible,
+   0=invisible), u32 x, u32 y, u32 flags; "bit0: clean=display coords,
+   set=framebuffer coords"; "if Set Cursor Info hasn't been called a
+   default cursor will be used (64x64 with hotspot at 0,0)."
+   The page does NOT say the cursor is a separate hardware plane; that it
+   is composited by the display hardware is an inference, UNVERIFIED, and
+   whether this firmware (start4.elf, Pi 4, 1080p50) honours it is
+   UNMEASURED. At about 64 x 64 pixels it is a pointer, not a menu.
+2. Alpha mode (Get 0x00040007 / Test 0x00044007 / Set 0x00048007):
+   documented, states 0 enabled, 1 reversed, 2 ignored; it applies to the
+   one framebuffer, it is not a second surface.
+3. "Set layer" 0x0004800c and "Set plane" 0x00048015: NOT in the part
+   read. Both are named only in the vendor kernel header
+   (releases/R0463_SD_Storage_Path/docs/sources/vendor_firmware_tags_and_emmc2_driver.txt:126,130,
+   hypothesis-grade, "NOT Authorized Technical Ground Truth", :4-7).
+4. "Set virtual offset" 0x00048009 and "Allocate buffer" 0x00040001 read
+   as am_fb_rpi4.c and smp_flip_worker_main.c already cite them.
+
+CONSEQUENCE FOR THE OSD: the only sourced surface is the one framebuffer
+the machine's picture is drawn into (plus a small cursor of unmeasured
+behaviour). A separate overlay plane would need either the undocumented
+"set plane"/"set layer" tags or the HVS registers, which R0546's Gate 0
+found unsourced and BLOCKING (releases/R0546_Flip_Core/docs/gate0_research.md:105,117)
+and which Francesco's R0546 Q3 (a) excluded (docs/adr/0084-flip-core.md:86:
+"the system counter and the firmware's vsync tag only, no display-hardware
+register").

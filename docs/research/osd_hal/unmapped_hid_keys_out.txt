@@ -1,0 +1,14 @@
+pairs in k_common: 88, in k_iso_only: 2
+HID usages 0x04..0x65 with NO entry in k_common (ANSI build drops them):
+  0x32 Non-US # (ISO only) (mapped in the ISO build)
+  0x44 F11
+  0x45 F12
+  0x46 PrintScreen
+  0x47 ScrollLock
+  0x48 Pause
+  0x4B PageUp
+  0x4E PageDown
+  0x53 NumLock
+  0x64 Non-US \ (ISO only) (mapped in the ISO build)
+Modifier bits: all 8 mapped (k_modifiers); Right Ctrl folds onto Ctrl 0x63.
+The shipped firmware builds the ISO table (firmware/rp2040/src/main.c:73 KBD_FORM_FACTOR AM_KEYMAP_ISO, :496), so 0x32 and 0x64 ARE forwarded; the keys dropped on the wire are F11 F12 PrintScreen ScrollLock Pause PageUp PageDown NumLock (am_hid_report.c:62-64: 'a key with no Amiga position: silently not ours').

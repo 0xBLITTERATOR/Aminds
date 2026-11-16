@@ -1,0 +1,213 @@
+
+## 1 PICTURE: the draw is core 0's, core 2 never writes a pixel, core 3 idle
+docs/adr/0084-flip-core.md:101:1. **Placement.** Core 2 leaves R0535's idle loop for a **flip worker** in images built with `AMINDS_FLIP_CORE`: one branch in `smp_idle`, `cmp x21, #2 ; b.eq smp_flip_worker`, under `#ifdef AM_CORES_FLIP`, after the core-1 branch. Core 1 (Denise) is untouched; **core 3 stays idle**. Core 0 keeps the drain, the draw, the clean and the governor.
+docs/adr/0084-flip-core.md:154:3. **Core 0 never writes S, I or P; core 2 never writes a pixel.** Core 0 draws into **D**, the buffer that is none of *busy* (the screen S, the one in flight I, the held ones), *reserved* (published and not yet taken: slots in [tail, head)) or *closing* (cut and awaiting its clean). **At the cut** (D6) core 0 reads `back` (acquire) and takes the lowest free index as
+docs/adr/0084-flip-core.md:158:7. **The clean stays on core 0, before the publication** (ADR-0052's A1 contract: nothing the display reads is dirty in a cache): today's `fb_clean_lines`, 20,480 lines (1,310,720 bytes [computed]) with the audio hook every 1,024 lines; **core 2 does not clean**. **The release store of the publication follows `fb_clean_lines`' terminal `dsb sy`** (`am_fb_rpi4.c` [rea
+docs/adr/0084-flip-core.md:363:| 1 | ADR-0079 D1.3 "Cores 2 and 3 stay in R0535's idle loop: no worker, no record, no cell." | annotation | core 2 runs the flip worker; core 3 stays idle |
+
+## 1 PICTURE: flip worker rules (no memset, reads only pub/ctl)
+src/hal/rpi4/smp_flip_worker_main.c:21: * WHAT IT NEVER DOES (D1.3; rules F1-F10, tests/check_flip_worker.sh): print, touch the UART, clear .bss, enable the MMU, sev, unmask an
+
+## 1 PICTURE: the [BF] frame hash is the first statement of fb_on_line, before the crop
+src/hal/rpi4/am_fb_rpi4.c:27:#include "board_hash.h"   /* R0542 (ADR-0081 D8.4): bh_frame_row, bh_frame_end - the hash-cores images H and W only */
+src/hal/rpi4/am_fb_rpi4.c:908:        bh_frame_row(line->vpos, line->units, line->flags, line->colour);
+
+## 1 PICTURE: ADR-0081 D8.3/D8.4 the compared quantity does not depend on the presented rectangle
+docs/adr/0081-denise-replay-on-core-1-board-instruments.md:143:3. **The hash image declares no presentation window** (G0 F-D). `bus_pres_push_row` copies colour words only inside the declared window and a line outside it is "header-only, no colour" (`am_bus.c`); the shipped Kickstart stage declares the PAL window (`guest.c`: `am_machine_present_window(m, g_ks_win_line0, ...)`); the exporter hashes
+docs/adr/0081-denise-replay-on-core-1-board-instruments.md:144:4. **The hash image's frame hash is taken inside the framebuffer sink, not in a sink of its own** *[rev 2, B1; rev 1 proposed a standalone hashing sink passed as `disp`, 'no R16 change'. Gate 2 attempt 1 showed that R16 (g) (ii) requires `main.c` to call `guest_run_kickstart` exactly once passing `&g_fb_sink`, and PROTO P4's control re
+
+## 1 PICTURE: the clean covers each closing buffer whole, before publication
+src/hal/rpi4/am_fb_rpi4.c:1435:        fb_clean_lines_nohook((uintptr_t)fb->base   /* R0546 part C (B1-HANG, "correzione D9"): the publication's clean calls no wait hook */
+src/hal/rpi4/am_fb_rpi4.c:1448:    fc0_publish(&fb->fc, P, stamp);
+
+## 1 PICTURE: no per-pixel predicate inside a store loop
+src/hal/rpi4/am_fb_rpi4.c:917:     * a per-pixel predicate inside a store loop (A2's Amends: 256 tests a
+
+## 1 PICTURE: 1080p50 and nearest-neighbour scaler
+src/hal/rpi4/config.txt:54:hdmi_mode=31
+src/hal/rpi4/config.txt:63:scaling_kernel=8
+
+## 1 PICTURE: 672 x 512 becomes about 1418 x 1080 (aspect-preserving, unsourced)
+docs/adr/0058-display-fidelity-mapping.md:1323:- **That the firmware keeps the framebuffer's aspect at 1080p50 is UNSOURCED**, as it was at 720p50 (A3.D8). His reading saw no distortion; nothing was measured.
+docs/adr/0058-display-fidelity-mapping.md:1339:- Height-limited, 1080 / 512 = 2.109375, so 672 × 512 becomes 1417.5 × 1080, about 1418 × 1080 [computed, rounded]. Each Amiga line is 4.21875 panel rows.
+
+## 1 PICTURE: HVS / Pixel Valve registers unsourced, BLOCKING
+releases/R0546_Flip_Core/docs/gate0_research.md:13:3. **The vblank moment, without the GIC, rests on exactly two sourced things and one measured one.** The system counter every core reads [read, DDI 0487 D12] is sourced; the firmware's vsync tag `0x0004800E` is **hypothesis-grade** (named in the Raspberry Pi kernel tree, absent from the firmware wiki) and **measured on the board** to block until t
+releases/R0546_Flip_Core/docs/gate0_research.md:105:[read, `docs/sources/display_sweep.out`, `bcm2711_display_names_only.txt`]: the datasheet's text layer contains **HVS once** (a name in the VideoCore interrupt table, 6.2.4), **Pixel Valve four times** (Pixel Valve 0, 1 & 4, 2, 3: the same table), HDMI 7 (the interrupt table; the BSC masters "dedicated for use by the HDMI interfaces and should no
+releases/R0546_Flip_Core/docs/gate0_research.md:117:| read a Pixel Valve / HVS line or status register (M3) | none (G0 3.2) | **BLOCKING** |
+releases/R0546_Flip_Core/docs/gate0_research.md:118:| a Pixel Valve vertical-sync interrupt through the GIC (M4) | the interrupt *name* only (datasheet 6.2.4); enabling it needs registers (M3) and the GIC (G-GIC) | **BLOCKING** |
+releases/R0546_Flip_Core/docs/gate0_research.md:273:1. **Every display-hardware register** (HVS, Pixel Valve, HDMI): unsourced, BLOCKING, unused (G0 3.2).
+
+## 1 PICTURE: R0546 Q3 (a) no display-hardware register
+docs/adr/0084-flip-core.md:86:*"R0546: Q1 a; Q2 a; Q3 a; Q4 una release; Q5 sì; Q6 sì, foto; Q7 a; Q8 a; Q9 sì; Q10 sì, ADR-0084, Opus."* **Q1 (a)** the flip worker on core 2, the drain, draw and clean staying on core 0 (D1, D4); **Q2 (a)** the buffer switch at the field marker behind its own switch, reopening his ADR-0072 Q7 convention (D6); **Q3 (a)** the system counter and the firmware's vs
+docs/adr/0084-flip-core.md:168:1. **Sources.** Time is `CNTPCT_EL0` (54 MHz, 1 tick = 18.5 ns; "the system counter ... provides a uniform view of system time", DDI 0487 D12 [read]) read after an `isb`; the anchor is the firmware's vsync tag. **No interrupt, no GIC, no display-hardware register** (G-GIC stays trigger-only, D14).
+
+## 2 FONT: the project's own 8x8 glyphs already exist (calibration image)
+src/hal/rpi4/flip_cal.c:15: * The 8x8 glyphs below are this file's own drawing (plain block letters; no font was copied). Every buffer is cleaned to RAM after it is drawn (dc
+src/hal/rpi4/flip_cal.c:39:static const uint8_t k_glyph_digit[10][8] = {
+src/hal/rpi4/flip_cal.c:45:static const uint8_t k_glyph_A[8] = {0x18, 0x3C, 0x66, 0x66, 0x7E, 0x66, 0x66, 0x00};
+src/hal/rpi4/flip_cal.c:46:static const uint8_t k_glyph_B[8] = {0x7C, 0x66, 0x66, 0x7C, 0x66, 0x66, 0x7C, 0x00};
+src/hal/rpi4/flip_cal.c:47:static const uint8_t k_glyph_S[8] = {0x3C, 0x66, 0x60, 0x3C, 0x06, 0x66, 0x3C, 0x00};
+src/hal/rpi4/flip_cal.c:48:static const uint8_t k_glyph_T[8] = {0x7E, 0x18, 0x18, 0x18, 0x18, 0x18, 0x18, 0x00};
+src/hal/rpi4/flip_cal.c:49:static const uint8_t k_glyph_E[8] = {0x7E, 0x60, 0x60, 0x7C, 0x60, 0x60, 0x7E, 0x00};
+src/hal/rpi4/flip_cal.c:50:static const uint8_t k_glyph_P[8] = {0x7C, 0x66, 0x66, 0x7C, 0x60, 0x60, 0x60, 0x00};
+src/hal/rpi4/flip_cal.c:103:        cal_glyph(b, k_glyph_S, 60u, 12u, 3u); cal_glyph(b, k_glyph_T, 84u, 12u, 3u); cal_glyph(b, k_glyph_E, 108u, 12u, 3u); cal_glyph(b, k_glyph_P, 132u, 12u, 3u);
+src/hal/rpi4/flip_cal.c:104:        cal_glyph(b, k_glyph_digit[(step / 10u) % 10u], 180u, 12u, 3u); cal_glyph(b, k_glyph_digit[step % 10u], 204u, 12u, 3u);
+src/hal/rpi4/flip_cal.c:120:            cal_glyph(b, k_glyph_digit[(r / 100u) % 10u], 0u, r + 3u, 2u);
+src/hal/rpi4/flip_cal.c:121:            cal_glyph(b, k_glyph_digit[(r / 10u) % 10u], 16u, r + 3u, 2u);
+src/hal/rpi4/flip_cal.c:122:            cal_glyph(b, k_glyph_digit[r % 10u], 32u, r + 3u, 2u);
+src/hal/rpi4/flip_cal.c:125:        cal_glyph(b, b == 0u ? k_glyph_A : k_glyph_B, 288u, 224u, 8u);
+src/hal/rpi4/flip_cal.c:130:        cal_glyph(b, k_glyph_digit[b], 96u, 32u, 56u);
+
+## 2 FONT: FatFs names are code page 437, no Unicode
+third_party/fatfs/ffconf.h:104:#define FF_CODE_PAGE	437
+third_party/fatfs/ffconf.h:141:#define FF_MAX_LFN		255
+third_party/fatfs/ffconf.h:160:#define FF_LFN_UNICODE	0
+
+## 2 FONT: third-party code in the kernel image: FatFs alone, not a precedent
+docs/adr/0060-platform-input-sources-and-third-party-code.md:294:6. **Not a precedent.**
+docs/adr/0060-platform-input-sources-and-third-party-code.md:295:   - Any further third-party code in the kernel image needs its own
+
+## 2 FONT: licence undecided
+Aminds_Development_Manifest_v2.2.md:341:### 1.9.1 Project Licensing
+Aminds_Development_Manifest_v2.2.md:343:The license under which Aminds' own source code and documentation are distributed is a governance decision reserved for the project maintainer(s), and will be recorded here once defined. This is independent from the legal boundary described above: regardless of the license eventually chosen for Aminds, the project will not distribute copyrighted Amiga system
+
+## 3 INPUT: keys with no Amiga position are dropped by the RP2040
+firmware/rp2040/src/am_hid_report.c:63:        return;   /* a key with no Amiga position: silently not ours */
+
+## 3 INPUT: F11/F12 unmapped; ISO build
+firmware/rp2040/src/am_keymap.c:50:    // Function keys: the Amiga has F1-F10 only (0x50-0x59). F11/F12 unmapped.
+
+## 3 INPUT: ISO build
+firmware/rp2040/src/main.c:73:#define KBD_FORM_FACTOR AM_KEYMAP_ISO
+firmware/rp2040/src/main.c:496:    am_keymap_build(g_keymap, KBD_FORM_FACTOR);  /* HID->Amiga table, once */
+
+## 3 INPUT: the firmware-side combo precedent (RESET packet)
+firmware/rp2040/src/am_kbd_state.c:57:     * The combo is detected KEYBOARD-SIDE and emits a distinct RESET
+firmware/rp2040/src/am_kbd_state.c:65:            emit(s, AM_PKT_RESET, 0x00u);
+
+## 3 INPUT: packet types and the validity range
+include/aminds/am_packet.h:30:enum { AM_PKT_MAKE = 0x01, AM_PKT_BREAK = 0x02,
+include/aminds/am_packet.h:68:        && f[2] >= AM_PKT_MAKE && f[2] <= AM_PKT_DEV_STATUS;
+
+## 3 INPUT: unknown type -> bad_frame + resync; SEQ gap -> release_all
+src/hal/am_input_bridge.c:92:        release_all(b);
+src/hal/am_input_bridge.c:123:            release_all(b);
+src/hal/am_input_bridge.c:247:    b->bad_frame++;
+
+## 3 INPUT: ADR-0034 D4 arg is the Amiga raw key code, never a HID usage
+docs/adr/0034-keyboard-serial-input-and-external-input-offload.md:282:on the RP2040, D5) — never a HID usage — and, for STATUS,
+
+## 3 INPUT: the guest first and always (R0479)
+src/hal/rpi4/kbd_input.c:57: * R0479 - THE GUEST GETS THE EVENT FIRST AND ALWAYS. The gesture only
+src/hal/rpi4/kbd_input.c:58: * WATCHES; it swallows nothing, because a real A500 has no host hotkeys
+
+## 3 INPUT: the keys are not swallowed (R0479)
+src/hal/rpi4/am_disk_select.h:30: * THE KEYS ARE NOT SWALLOWED. The guest sees them exactly as typed. A real
+
+## 3 INPUT: ADR-0068 D2 step 2, observer after the model
+docs/adr/0068-hal-models-at-the-barrier.md:209:   `am_disk_select_event`) is called after the model, so the guest still gets
+
+## 3 INPUT: the port calls the observer after the model
+src/hal/am_input_port.c:285:/* A key event through the model, then the observer (the guest first, R0479). */
+
+## 4 TIME: audio underrun = hold the last sample
+src/hal/rpi4/am_audio_rpi4.h:10: * empty when the device wants a sample) the device REPEATS THE LAST
+
+## 4 TIME: the governor re-anchors after a stop
+src/hal/rpi4/main.c:1271:static void gov_prime(void)
+src/hal/rpi4/main.c:2286:    gov_prime();
+src/hal/rpi4/main.c:2298:    gov_prime();
+src/hal/rpi4/main.c:2744:        gov_prime();
+src/hal/rpi4/main.c:2873:    gov_prime();
+src/hal/rpi4/main.c:2918:        gov_prime();
+src/hal/rpi4/main.c:3893:            gov_prime();
+src/hal/rpi4/main.c:3971:            gov_prime();
+src/hal/rpi4/main.c:4271:        gov_prime();
+src/hal/rpi4/main.c:4291:        gov_prime();
+
+## 4 TIME: the D8 reading declares a stop inside its window
+src/hal/rpi4/main.c:962: * measurement. So the swap is allowed and THE READING DECLARES ITSELF.
+src/hal/rpi4/main.c:982:        uart0_puts(" D8 CONTAMINATED: ");
+
+## 4 TIME: port queue saturation in 1.78 s
+docs/adr/0068-hal-models-at-the-barrier.md:307:  carries two. About 1.78 s of saturated packets fills the queue (4,096 ÷
+docs/adr/0068-hal-models-at-the-barrier.md:682:  stop (about 1.78 s of saturated packets, the packet-only figure).
+docs/adr/0068-hal-models-at-the-barrier.md:762:     inside one SD stop: about 1.78 s of saturated packets (the packet-only
+
+## 4 TIME: ADR-0071 N counted in boundaries, never host time; refusal during the interval
+docs/adr/0071-disk-swap-in-amiga-time.md:32:**D2 — The interval.** (a) **N is counted in the boundaries the driver counts** — in a new portable unit, `am_disk_swap` (D11) — **never in `timing.frame`**, which /KBRST rewinds (`guest.c:983-986`; A2.D4's reason), and never in host time (Alternatives). One boundary is one `on_field` call: a field that the loop does not report, or a step that cros
+docs/adr/0071-disk-swap-in-amiga-time.md:48:**D6 — A gesture during the interval is refused, with a print, and not queued** (Decisions, 3). The gesture's mailbox is taken (`am_disk_select_take` clears its latch and advances the catalogue index, `am_disk_select.c:152-170`), so the refusal restores the index to the incoming diskette (`am_disk_select_set_current`, `:80-94`) — otherwise the next s
+
+## 4 TIME: core 0 never waits for core 2
+docs/adr/0084-flip-core.md:315:1. **Core 0 never waits for core 2** (Manifest 17.3: presentation "run[s] beside them from published state"; "No cross-core wait inside a line."). Publication is a store; a drop is a counter. If core 2 stops consuming, core 0 counts `fstall` (publications unconsumed over 50 fields, D11) and prints `WARNING flip-stall` (never a `FATAL`): the picture freezes, the machi
+
+## 5 DISKS: the catalogue's bounds
+src/hal/rpi4/am_disk_select.h:49:#define AM_DISK_SELECT_MAX     16u
+src/hal/rpi4/am_disk_select.h:50:#define AM_DISK_SELECT_NAME    64u
+src/hal/rpi4/am_disk_select.h:62:    char     name[AM_DISK_SELECT_MAX][AM_DISK_SELECT_NAME];
+
+## 5 DISKS: the filter (.adf, not ._, not a directory) and the one boot walk
+src/hal/rpi4/main.c:1842: * R0479 - THE CATALOGUE FILTER. A name is a diskette when it is not a
+src/hal/rpi4/main.c:2018:    (void)am_storage_list_each(&g_ks_bd, &g_ks_env, ks_catalog_entry,
+
+## 5 DISKS: one directory, no separators, f_* only at a stop
+src/hal/rpi4/am_storage_rpi4.c:5: * THE ONE FILE THAT CALLS FatFs (ADR-0060 S3.4: the module is not re-entrant
+src/hal/rpi4/am_storage_rpi4.c:44:#define AM_STORAGE_DIR "/aminds/disks"
+src/hal/rpi4/am_storage_rpi4.c:779:    if (nlen == 0u || nlen > (size_t)FF_MAX_LFN || st_has_separator(name)) {
+
+## 5 DISKS: one load record serves the write-by-LBA
+src/hal/rpi4/am_storage_rpi4.c:253:    for (i = 0u; i < g.n_sectors; i++) {
+src/hal/rpi4/am_storage_rpi4.c:260:    if (g.n_sectors >= AM_STORAGE_MAX_SECTORS) {   /* spec §1.2's bound      */
+src/hal/rpi4/am_storage_rpi4.c:265:    g.sectors[g.n_sectors++] = lba;
+src/hal/rpi4/am_storage_rpi4.c:296:    for (i = 0u; i < g.n_sectors; i++) {
+src/hal/rpi4/am_storage_rpi4.c:798:    g.n_sectors = 0u;
+src/hal/rpi4/am_storage_rpi4.c:876:    ln_u64((uint64_t)g.n_sectors);
+src/hal/rpi4/am_storage_rpi4.c:936:    if (count == 0u || first_sector >= g.n_sectors
+src/hal/rpi4/am_storage_rpi4.c:937:            || count > (g.n_sectors - first_sector)) {
+src/hal/rpi4/am_storage_rpi4.c:952:        if (bd->write(bd->dev, g.sectors[run_first],
+src/hal/rpi4/am_storage_rpi4.c:1131:    for (i = 0u; i < g.n_sectors; i++) {
+
+## 5 DISKS: the load stop
+docs/adr/0071-disk-swap-in-amiga-time.md:20:7. **A2 constrains the answer.** The buffer is **lent** to the host half between an eject and an insert (A2.D1), and the machine half neither publishes nor reads it meanwhile (`am_disk_io.c:58-67`, invariant I2); the load seeds the card's image and aligns `card_seq` with `pub_seq` (`:297-304`), so with the buffer lent `persist` finds nothing to scan (`:1
+docs/adr/0071-disk-swap-in-amiga-time.md:34:**D3 — At the gesture's boundary: today's order to the load, then no insert.** In `ks_disk_swap`: (1) if a swap is pending, the gesture is refused (D6) and nothing else happens; (2) the eject (`am_disk_io_eject`: decodes the open run's whole sectors, publishes them, lends the buffer); (3) `ks_persist` (the write-back of what the eject decoded); (4) if 
+docs/adr/0071-disk-swap-in-amiga-time.md:79:- **What the card receives when nothing is in flight**: the same sectors at the same LBAs with the same bytes at the same boundaries; persist-before-load; the refusal when sectors are outstanding and its WARNING; the failed-load outcome; the load and its 0.71 s stop (R-IC-DISKSTOP); the storage unit's code and API; the unit `am_disk_io` and its tags.
+docs/adr/0071-disk-swap-in-amiga-time.md:125:- **A host wall-clock interval.** Rejected: not deterministic (§4.4) — the 0.71 s load sits inside it — and it would measure the host, not the machine.
+docs/adr/0071-disk-swap-in-amiga-time.md:135:- **The guest and the user see a swap as a swap.** After the gesture: a 0.71 s freeze (unchanged), then N fields (about 2 s at the machine's own pace; the status line's `ratio` says how far the board is from real time) with the drive empty, then the incoming diskette. A guest that polls sees the removal; AmigaDOS may ask for a volume (Workbench-level be
+docs/adr/0071-disk-swap-in-amiga-time.md:138:- **One more stop than today, of about 5 ms, at B0+N**: the insert's hash over 880 KB (`am_drive.c:1042-1050`) and the mirror's seeding copy (`am_disk_io.c:110-112`); today both are inside the swap's 0.71 s. It is below one field and is absorbed (A3.2 (4)); the sitting measures it (`insert_us`).
+
+## 5 DISKS: the load stop (A2)
+docs/adr/0068-hal-models-at-the-barrier.md:1041:- **What the card receives**: the same sectors at the same LBAs with the same bytes at the same boundaries, the same swap order, refusal and failure outcomes the same prints, the same status-line fields in the same order and spelling, the storage unit's code and API (`am_storage_*` is not edited), the swap's stop (≈ 0.82 s: load 811 ms [`releases/R
+docs/adr/0068-hal-models-at-the-barrier.md:1107:- **A second buffer (the loaded image into a spare while the old one stays inserted), deferred.** On one core it buys nothing that matters: the machine cannot run during the load either way, the storage unit's single record forces eject → write → load → insert (Context 5), and so the stop is the same (≈ 0.82 s). What it would change is the **
+docs/adr/0068-hal-models-at-the-barrier.md:1127:- **The swap's stop is unchanged but for one 880 KB copy, and disclosed** (≈ 0.82 s; the load seeding `card_img` adds a copy of the size of the arm's, [inferred] 1–4 ms, `gate0_research.md:142`; R-IC-DISKSTOP).
+docs/adr/0068-hal-models-at-the-barrier.md:1135:- **R-IC-DISKSTOP** (new) — the swap's ≈ 0.82 s stop stays: the second buffer, a two-file storage unit and a load sliced across boundaries are what would shorten or overlap it, each a change of a failure outcome or of timing. Owner: *Components on Cores*. Trigger: its Gate 0, or a sitting at which Francesco judges the stop unacceptable (ADR-0059 
+docs/adr/0068-hal-models-at-the-barrier.md:1155:1. **The second buffer is deferred to *Components on Cores*** ("1. posticipato a Components on Cores"). On one core it buys nothing that matters — the machine cannot run during the load either way, the storage unit's single record forces the order eject → write → load → insert, and the stop stays ≈ 0.82 s. It would change a failure outcome 
+docs/adr/0068-hal-models-at-the-barrier.md:1156:2. **The ≈ 0.82 s swap stop is accepted for now** ("2. accetto per ora"). It exists today, A2 changes it by one 880 KB copy ([inferred] 1–4 ms against the 811 ms load), and it is disclosed. R-IC-DISKSTOP carries the remedy for *Components on Cores*; ADR-0059 A2-W3's own trigger — Francesco judging the stop unacceptable — stays his, and "for n
+
+## 5 DISKS: WPRO* always high
+include/aminds/am_drive.h:451: *   WPRO* always high (I-DM2, ADR-0059 D5: the medium is writable).
+
+## 5 DISKS: eject before the write-back
+src/hal/rpi4/main.c:2766: * SO EJECT COMES BEFORE THE WRITE-BACK, not after. The eject is what decodes a
+
+## 5 DISKS: hash image refuses the swap
+docs/adr/0070-board-hash-against-host-run.md:51:The hash image refuses the disk-swap gesture and prints that it did, from `ks_field` after `am_disk_select_take`, outside the port's boundary. The power-on disk is the only medium. The image records mouse events like any other, but the first sitting does not compare them (D7, R-0070-MOUSE). Disk swaps — their media's provenance, the
+
+## 5 DISKS: one medium and one mirror per disk_io
+include/aminds/am_disk_io.h:88:    uint8_t           mirror[AM_DISK_MEDIUM_BYTES];      /* [published] the medium as of the last publication */
+
+## 7 SCOPE: Platform Input excluded external drives
+Aminds_Strategic_Roadmap_v2.1.md:653:external drives and their device I.D. sequence, which ADR-0055 D1 puts
+
+## 7 SCOPE: GPU Presentation research; third-party policy admits FatFs alone
+Aminds_Strategic_Roadmap_v2.1.md:318:**The VideoCore VI for the pixel pipeline.** May fail, may be discarded. **Cannot open without two rulings from Francesco**: the admitted ground truth for the V3D block, which the BCM2711 datasheet does not document; and whether Mesa-derived code may be read or used, since the third-party code policy admits FatFs alone and states it is not a precedent.
+
+## 7 SCOPE: the experience text
+Aminds_Development_Manifest_v2.2.md:323:Aminds does not attempt to improve the Amiga. Aminds exists to preserve it.
+Aminds_Development_Manifest_v2.2.md:367:A user should be able to forget that Aminds is an emulator and experience it as an Amiga computer.
+Aminds_Development_Manifest_v2.2.md:504:The user experience should be closer to turning on a computer than launching an emulator application.
+
+## 7 SCOPE: ADR-0055 D1 no external drives
+docs/adr/0055-disk-sense-lines-no-drive.md:3:- **Status:** **RATIFIED by Francesco 2026-09-10 ("ratifico") — including D1's machine configuration: DF0 present and empty, no external drives. SHIPPED by R0452 (merged 2026-09-10).** The Gate 2 history (three blind Opus attempts) is in `releases/R0452_Disk_Sense_Lines/docs/adr_history.md`.
+docs/adr/0055-disk-sense-lines-no-drive.md:81:### D1 — The machine: DF0 present and empty; no external drives (a configuration statement — Francesco's)
+docs/adr/0055-disk-sense-lines-no-drive.md:385:| **D1's configuration** DF0 present and empty, no external drives | configuration, RATIFIED 2026-09-10 | Francesco adding a drive or a medium; owner: Francesco |
