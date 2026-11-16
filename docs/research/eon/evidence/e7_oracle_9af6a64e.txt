@@ -1,0 +1,29 @@
+# E7 - E5 repeated on the R0559 + R0562 A freeze commit 9af6a64e (branch freeze-r0559-r0562a): the machine (refexport_new, serial
+# schedule) against the Frozen Reference (refexport), Eon disk A with the board-shaped swap ('8000 disk eject' / '8100 disk insert <disk B>').
+# Built from a detached worktree at 9af6a64e (src/, include/, reference/, tools/ identical to 7e126b13: git diff --stat empty), Release, gcc 14.2.0,
+# under nice -n 19 with TMPDIR under /home/francesco/aminds-build/; the timing lock not taken; ADFs and ROM read in place; no board run.
+# refexport --version: refexport id=9af6a64ebd5e524897ab11deaf9d5f4463677a77
+# refexport_new --version: refexport id=9af6a64ebd5e524897ab11deaf9d5f4463677a77
+# rows and audio deleted after reading; manifests kept outside the tree.
+
+refexport:     fields 17000
+refexport:     E 8000 0 566592007 applied 
+refexport:     E 8100 0 573674404 applied /home/francesco/aminds-build/research-eon-tmp/eon_b.adf
+refexport:     END fields 17000 total e211d7f60b60f579
+refexport_new: fields 17000
+refexport_new: E 8000 0 566592007 applied 
+refexport_new: E 8100 0 573674404 applied /home/francesco/aminds-build/research-eon-tmp/eon_b.adf
+refexport_new: END fields 17000 total e211d7f60b60f579
+
+oracle frames --ref refexport.rows --new refexport_new.rows:
+SUMMARY fields 17000 exact 17000 admitted 0 failed 0 rows differing 0 admitted 0 rejected 0
+VERDICT PASS
+oracle audio --ref refexport.audio --new refexport_new.audio --manifest refexport.manifest:
+SUMMARY fields 17000 exact 17000 admitted 0 failed_exact 0 failed_spectral 0 samples 18812625 differing 0 admitted 0 rejected 0 worst_band 0.00 dB (field 0, 0 Hz)
+VERDICT PASS
+
+F lines (field, frame hash, audio hash, samples, lines), field by field:
+  9af6a64e machine vs 9af6a64e Reference: equal
+  9af6a64e machine vs 024c9e81 machine (E5): equal
+  9af6a64e Reference vs 024c9e81 Reference (E5): equal
+  F lines per manifest: 17000
