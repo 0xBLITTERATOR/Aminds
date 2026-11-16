@@ -1,0 +1,131 @@
+OSD drives research (Roadmap §6 Research; no Gates; may be discarded) - 2026-11-16
+EXPERIMENT: Kickstart 1.3 on the host model with external drives DF1-DF3 attached.
+Worktree research-osd-drives at main 47e73207. Nothing under src/ or reference/ was changed.
+
+EVIDENCE CLASS (stated so it cannot be read as more): Kickstart 1.3's own code running on
+the project's model with a SCRATCH extension. It shows what the ROM does when the model's
+lines say what the AHRM says they say. It is NOT original-hardware evidence
+(GATE0_RESEARCH_PROTOCOL; ADR-0055's "milestone rule 2").
+
+----------------------------------------------------------------------
+1. METHOD
+----------------------------------------------------------------------
+- Two copies of src/machine + include/ + tools/refexport were made OUTSIDE the repository
+  (/home/francesco/aminds-build/osd-drives-scratch/{base,patched}); `patched` has
+  scratch/osd_drives_scratch.patch applied (142 added lines, 7 files). The patch, in brief:
+    * am_drive_t gains sel_pin (PB3..PB6), present, id_std; every SEL0* test in am_drive.c
+      becomes the unit's own select bit (motor latch, step, the boundary's work gate);
+    * an id_std unit with its motor OFF pulls RDY* low - the Amiga standard drive's ID
+      ($FFFF FFFF after node0111's inversion, i.e. RDY* low on all 32 bits, so no shift
+      register is needed for this one ID);
+    * am_chipset_disk_drive_pins also returns PB4-PB6; am_chipset_disk_sense takes the
+      bus's value as is; am_bus_drive_sense_bits returns the AND of every SELECTED unit's
+      answer ($3C with none selected);
+    * am_bus_t gains ext[3] wiring pointers; enter_one_cck checks each unit's scheduled
+      word boundary; am_bus_drive_pins_event tells every unit; am_machine_t gains ext[3];
+      init/reset/RESET-clause (DRESB) cover them;
+    * env AM_OSD_EXT=n attaches n externals at am_machine_init; AM_OSD_NOID=1 makes them not
+      answer the ID; AM_OSD_DF1_ADF=path inserts a diskette in DF1 (read in place).
+  NOT in the patch (out of a scratch's scope): hashing the new units (ADR-0069), a unit
+  argument on the medium/track taps, the PBON path to SEL3*, the board image.
+- Sanity: the base copy's exporter reproduces golden/workbench_13 F lines exactly; the
+  PATCHED copy with AM_OSD_EXT=0 reproduces all three goldens' F lines exactly (6,000 /
+  12,800 / 12,000 fields) - the extension is inert when no external is attached.
+- scratch/x_df_probe.c steps the patched machine (am_machine_step) for 6,000 fields of
+  Workbench 1.3 (Wb13_1.adf in DF0) and counts, per unit, select falling edges, motor
+  latch changes and steps; it reads exec's free memory from the emulated RAM through
+  ExecBase->MemList (offset 322; MemHeader mh_Attributes @14, mh_Free @28; MEMF_CHIP = 2).
+- tools/refexport (RX_NEW_MACHINE) linked against the patched library exported the three
+  acceptance titles; F lines compared with golden/; rows through tools/oracle (built in
+  scratch from the worktree's sources) against the patched build's own AM_OSD_EXT=0 rows.
+- Logs: scratch/logs/probe_*.txt, scratch/logs/oracle_and_golden.txt. Reproduction:
+  scratch/run_osd_drives.sh.
+
+----------------------------------------------------------------------
+2. WHAT KICKSTART 1.3 DOES (scratch/logs/probe_*.txt)
+----------------------------------------------------------------------
+2.1 The identification. In EVERY configuration (none, DF1, DF1-DF3, DF1 without ID) the ROM
+    selects each of SEL1*, SEL2*, SEL3* 34 times in one field, field 104 by timing.frame
+    (node01AB's sequence: 2 selects of the motor on/off initialisation + 32 reads). ADR-0055
+    D2 recorded the same burst as "frame 108" with its own frame count; DF0 is never
+    identified (its first select is at field 165).
+2.2 The ROM's conclusion depends on the RDY* answer alone.
+    - DF1 attached but NOT answering the ID (AM_OSD_NOID): DF1 is selected 34 times at field
+      104 and NEVER again in 6,000 fields; free memory identical to no drive; all three
+      goldens' F lines identical. -> "no drive present" (node0111's $0000 0000).
+    - DF1 answering the standard ID: the ROM keeps the unit. After the ID it polls it for
+      the whole run: 12 selects every 500 fields idle with the drive EMPTY, and 50 head
+      steps in 6,000 fields (the empty unit is stepped to test its change latch - the
+      latch cannot reset without a medium, node01AA); 20 selects every 500 fields idle
+      WITH a diskette (the 25-field cadence X2 measured for DF0, ADR-0071 D2(b)(i)).
+    - DF1-DF3 all answering: each is polled the same way (12 / 12 / 12 per 500 fields).
+2.3 Trackdisk mounts DF1. With a diskette in DF1 (Eon B, read in place) DF1's motor turns
+    on 3 times, its change latch is cleared (chng 0), a track is synthesised (trk_valid 1),
+    and Workbench 1.3 shows a volume icon for DF1 on its screen (seen in a private frame
+    dump, not committed). With DF1 empty no icon appears; the only visible difference on
+    the quiescent Workbench screen is the free-memory figure in the title bar.
+2.4 Memory cost per external unit (exec MemList, steady state from field 4,000):
+      configuration        free chip   free other   total     cost vs none
+      none                 448,624     438,576      887,200   -
+      DF1 (empty)          429,512     434,544      864,056   19,112 chip + 4,032 other = 23,144
+      DF1 (diskette)       429,296     434,264      863,560   23,640
+      DF1-DF3 (empty)      391,288     426,544      817,832   57,336 chip + 12,032 other = 69,368
+    i.e. about 19.1 KB of chip RAM and about 4 KB of other RAM per mounted unit, the chip
+    part already present at field 1,000 (before Workbench). That fits RKRM Devices
+    node00DF's "Each disk drive on the system has its own buffer which holds the track data
+    going to and from the drive" [the attribution of the 19,112 bytes to that buffer is
+    inferred: a raw track is 6,334 PAL words = 12,668 bytes on the model]. The Workbench
+    title bar shows the total: 887200 with no external, 864056 with DF1 (observed).
+
+----------------------------------------------------------------------
+3. WHAT THE ORACLE SAYS (scratch/logs/oracle_and_golden.txt)
+----------------------------------------------------------------------
+  title             externals  F lines vs golden                    Oracle frames (vs ext0)     Oracle progress
+  workbench_13      0          identical (6,000)                    PASS                        PASS
+  workbench_13      1 (DF1)    3,056 frame + 172 audio fields differ FAIL (55,007 rows)          FAIL: quiescent NOT REACHED
+  workbench_13      3          3,608 frame + 186 audio fields differ FAIL (127,239 rows)         FAIL: screen_opens and quiescent NOT REACHED
+  workbench_13      1, no ID   identical                            PASS                        PASS
+  state_of_the_art  0          identical (12,800)                   -                           -
+  state_of_the_art  1          1 field differs (105), audio same     FAIL (1 row)                PASS (stages 9/9)
+  capricorn_one     0          identical (12,000)                   -                           -
+  capricorn_one     1          1 field differs (105), audio same     FAIL (1 row)                PASS (stages 8/8)
+  The field-105 row (all three titles): one row (y 273, x 216-419, 204 pixels) is white
+  ($FFF) where the Reference has grey ($888) - the row on which the ROM's boot colour
+  changes; with a drive answering the ID the ROM reaches that colour write at a different
+  beam position. Nothing else differs on the two demos: they take over the machine and
+  never see DF1 again. On Workbench the boot is longer (DF1 is mounted, polled, and costs
+  memory), stages drift, and the final screen differs in the free-memory digits.
+  CONSEQUENCE: at epsilon = 0 a machine with even one external standard drive attached
+  FAILS the Oracle against today's Reference on all three titles; with none attached the
+  extended machine passes byte for byte.
+
+----------------------------------------------------------------------
+4. COST ON THE BUS PROCESS (host, scratch)
+----------------------------------------------------------------------
+  sizeof(am_drive_t) 12,848 (base) -> 12,856 (patched, +3 bytes + padding);
+  sizeof(am_machine_t) 1,486,048 -> 1,524,656 (+38,608 = three units); sizeof(am_bus_t)
+  200 -> 224 (three wiring pointers).
+  Per colour clock, today: one load and one equality compare of DF0's next_boundary_cck
+  (am_bus.c:176; ADR-0061 A1, "the always-paid cost here is ONE LOAD AND ONE COMPARE").
+  The scratch adds, per colour clock and ALWAYS (even with nothing attached): a 3-iteration
+  loop of pointer load, NULL-test (inside the inline accessor), 64-bit load and compare.
+  Idle or deselected units with the motor off hold next_boundary_cck = UINT64_MAX and never
+  fire; a unit whose motor is on fires one boundary per 112 colour clocks whether selected
+  or not (the disk keeps turning, Table 8-5) and does work only when selected with a medium.
+  Host wall time, refexport (single thread, the whole machine incl. Denise and Paula),
+  State of the Art, 3,000 fields, 3 runs each, ms (scratch/logs/timing_v1_v2_sota3000.txt;
+  a first series, timing_v1_sota3000.txt, agrees: base 16,822, v1 none 17,338, v1 DF1-3 17,238):
+      build                                       runs                    mean     vs base
+      base (today's machine)                      16,933 16,900 16,886    16,906   -
+      v1: a per-unit compare loop, none attached  17,524 17,310 17,299    17,378   +2.8 %
+      v2: one merged compare, none attached       16,997 16,928 16,944    16,956   +0.3 %
+      v2: one merged compare, DF1-DF3 attached    16,863 16,934 16,861    16,886   -0.1 %
+  v2 (scratch/osd_drives_scratch_v2_on_v1.patch) keeps ONE `uint64_t drv_next` in the bus:
+  the earliest next_boundary_cck over every unit, recomputed only where a schedule can move
+  (after a boundary, after every pins event - the only arming site); per colour clock it is
+  today's one load and one equality compare; at a match each unit is checked for equality.
+  Its F lines equal the goldens on all three titles with no external attached, and equal
+  v1's with DF1 attached (scratch/logs/v2_correctness.txt). READING: the naive loop costs
+  about 3 % of host time even with nothing attached; the merged schedule costs nothing
+  measurable, attached or not, while the units are idle (motor off). Host figures, not
+  board figures; the board's core 0 was not measured (no board access in research).

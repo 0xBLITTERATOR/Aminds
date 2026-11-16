@@ -1,0 +1,5 @@
+variant 2 (one merged compare per colour clock) correctness:
+  workbench_13 AM_OSD_EXT=0: F lines identical to golden (6000)
+  state_of_the_art AM_OSD_EXT=0: F lines identical to golden (12800)
+  capricorn_one AM_OSD_EXT=0: F lines identical to golden (12000)
+  workbench_13 AM_OSD_EXT=1: F lines identical to variant 1's (the per-unit loop)

@@ -1,0 +1,9 @@
+base rep1 ms=16848
+p0 rep1 ms=17279
+p3 rep1 ms=17223
+base rep2 ms=16810
+p0 rep2 ms=17416
+p3 rep2 ms=17256
+base rep3 ms=16807
+p0 rep3 ms=17319
+p3 rep3 ms=17234

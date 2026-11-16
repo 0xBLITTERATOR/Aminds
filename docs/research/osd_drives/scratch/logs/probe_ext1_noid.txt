@@ -1,0 +1,25 @@
+x_df_probe: AM_OSD_EXT=1 AM_OSD_NOID=1 DF1 diskette=no; n_ext=1
+  [win] fields 0..499 selects DF0 223 DF1 34 DF2 0 DF3 0
+  [win] fields 500..999 selects DF0 553 DF1 0 DF2 0 DF3 0
+  [mem t] field 1000: free chip 453016, free other 478224, total 931240 (2 headers)
+  [win] fields 1000..1499 selects DF0 443 DF1 0 DF2 0 DF3 0
+  [win] fields 1500..1999 selects DF0 492 DF1 0 DF2 0 DF3 0
+  [mem t] field 2000: free chip 452056, free other 443072, total 895128 (2 headers)
+  [win] fields 2000..2499 selects DF0 578 DF1 0 DF2 0 DF3 0
+  [win] fields 2500..2999 selects DF0 521 DF1 0 DF2 0 DF3 0
+  [mem t] field 3000: free chip 448888, free other 419864, total 868752 (2 headers)
+  [win] fields 3000..3499 selects DF0 148 DF1 0 DF2 0 DF3 0
+  [win] fields 3500..3999 selects DF0 20 DF1 0 DF2 0 DF3 0
+  [mem t] field 4000: free chip 448624, free other 438576, total 887200 (2 headers)
+  [win] fields 4000..4499 selects DF0 20 DF1 0 DF2 0 DF3 0
+  [win] fields 4500..4999 selects DF0 20 DF1 0 DF2 0 DF3 0
+  [mem t] field 5000: free chip 448624, free other 438576, total 887200 (2 headers)
+  [win] fields 5000..5499 selects DF0 20 DF1 0 DF2 0 DF3 0
+  [win] fields 5500..5999 selects DF0 20 DF1 0 DF2 0 DF3 0
+  [mem t] field 6000: free chip 448624, free other 438576, total 887200 (2 headers)
+DF0: selects 3058 (first field 165, last 5983), motor on 5 off 5, steps while selected 1964, ID-like bursts (>=30 selects in a field) at fields:
+DF1: selects 34 (first field 104, last 104), motor on 1 off 1, steps while selected 0, ID-like bursts (>=30 selects in a field) at fields: 104
+DF2: selects 0 (first field 0, last 0), motor on 0 off 0, steps while selected 0, ID-like bursts (>=30 selects in a field) at fields:
+DF3: selects 0 (first field 0, last 0), motor on 0 off 0, steps while selected 0, ID-like bursts (>=30 selects in a field) at fields:
+DF1 detail: highest cylinder 0, track synthesised (trk_valid) 0, chng 1
+  [mem end] field 6000: free chip 448624, free other 438576, total 887200 (2 headers)

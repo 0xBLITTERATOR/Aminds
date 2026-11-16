@@ -1,0 +1,203 @@
+OSD drives research (Roadmap §6 Research; no Gates; may be discarded) - 2026-11-16
+SOURCE EXTRACTS: external drives DF1-DF3 on the Amiga 500, the machine side.
+Every quotation below is verbatim from the file named, opened in this session.
+
+======================================================================
+A. AHRM (ADCD 2.1 rendering, admitted 2026-09-21), /home/francesco/ahrm_adcd21/
+   sha256 of the txt rendering read here (and of the html beside it):
+   node0003 txt 6e3c5aac480d30bc94645a82a07512e4c7ce744660f96723b8e921c6f9070e68
+   node0006 txt 83a27b5c8d5ed060846a30dce1ee4459bdade63fad2a53977887f913dd210bd6
+   node00FB txt 5154606823f7712441e121b625c8e3fae92d5802740ee9d00acab135333268d3
+   node0110 txt 5a6005d72bfa5a9af3c5f6413e707da70e0005b391a0fc84625949b89dcec492
+   node0111 txt a2356d59bbfccae505531ba27b8b6f7148d051fe2a81c5f884846c254852067e
+   node0112 txt fb282a37a6e4bd35e71efdb32c13e473be37c22eed6a165c5a418501f9569776
+   node0114 txt 4d6b6de73d29c0d3e93190199048622e2e914c264f3f4d68290da22015518437
+   node0117 txt 44487bfcf70527108f1025c461c24490c6affb99091c1b053864d3d01af07e26
+   node014A txt c0fc4ed5240de9f6d11a2afedc5bbd058d42d12462ff900edf3d08d88d4f5301
+   node018C txt 6b38e00c75bd8c4c48fae94dac009625acf9ea83466e6b0116f152688cd034ee
+   node018F txt b40b20df5e7cfe0acc31469f1c04d386e69b1a546783eae1af70717b16b6b223
+   node01A9 txt 548880ad722e9992c94ad75f05547861d42e98db4b18a91326e6e984e0709106
+   node01AA txt e12c3696952cd9a235f0368bfd822026b3548439049c04abe772cf4a740404bb
+   node01AB txt 631634cdfc5709905917ba60fd51f524cc802ffdd94bbc337ae7eaf04fc9e73f
+   node0135 txt c2808d31738942350a0a295692d4b55e56b9972cf1e36b9fdb64204e6a4183e6
+======================================================================
+
+A1. How many drives, and that the A500 has the external port
+  node0003: "Built-in 3.5 inch double sided disk drive with expansion floppy disk
+             ports for connecting up to three additional disk drives (either 3.5
+             inch or 5.25 inch, double sided)."
+  node0006: "Up to three extra 3.5 inch or 5.25 inch disk drives can be added to the
+             Amiga."
+  node018C: "The built-in disk controller in the system can handle up to four MFM-type
+             devices. [...] One 3.5" drive is installed in the basic unit."
+  node00FB (External Disk, DB23 female): "For A1000, A500, A2000 and A3000 with A2000
+             and A3000 differences noted." ... "9   SEL2B* (A2000/A3000 SEL3B* (1))",
+             "20  SEL3B* (A2000/A3000 not used (1))", "21  SEL1B* (A2000/A3000 SEL2B* (1))",
+             "(1)  SEL1B*  is not drive 1, but rather the first external drive.  Not
+             all select lines may be implemented."
+  node0112 (Limitations): "2.  A maximum of 3 external devices may reside on this interface,
+             but specific implementations may support fewer external devices."
+             "4.  The system provides power for only the first external device in
+             the daisy chains."
+             "1.  The total cable length, including daisy chaining, must not exceed
+             1 meter."
+  node0110 (J7 note): "* Note: the drive select lines are shifted as they pass through
+             a string of daisy chained devices. Thus the signal that appears
+             as drive 2 select at the first drive shows up as drive 1 select
+             at the second drive and so on..."
+  READING: on the A500 all three external selects (SEL1B*, SEL2B*, SEL3B*) reach the
+  DB23 (no A500 exception is noted, only A2000/A3000 ones); three externals is the
+  interface maximum; only the first is powered by the machine (a power note, no
+  model consequence).
+
+A2. The select lines: CIA-B PRB
+  node0117 / node014A (CIA-B, data bits 15-8):
+             "PB7.. MTR*      motor"
+             "PB6.. SEL3*     select external 3rd drive"
+             "PB5.. SEL2*     select external 2nd drive"
+             "PB4.. SEL1*     select external 1st drive"
+             "PB3.. SEL0*     select internal drive"
+  node018F (Table 8-5): "PB6   DSKSEL3*     Select drive 3 (active low)."
+             "PB5   DSKSEL2*     Select drive 2 (active low)."
+             "PB4   DSKSEL1*     Select drive 1 (active low)."
+             "PB3   DSKSEL0*     Select drive 0 (internal drive) (active low)."
+
+A3. Shared sense lines (one CIA-A PA2-PA5 for all four drives, driven by the selected one)
+  node0117: "PA5.. RDY*      disk ready*" "PA4.. TK0*      disk track 00*"
+            "PA3.. WPRO*     write protect*" "PA2.. CHNG*     disk change*"
+  node01AA: "TK0-  A selected drive pulls this signal low whenever its read-write head
+            is on track 00."  "WPRO- (Pin #14) A selected drive pulls this signal low
+            whenever it has a write-protected diskette installed."  "CHNG- (Pin #11)
+            A selected drive will drive this signal low whenever its internal
+            "disk change" latch is set."  "DKRD- (Pin #2) A selected drive will put
+            out read data on this line."  "DKWDB- ... Data is written only to
+            selected drives."  "SIDEB- (Pin #13) The system drives this signal to
+            all disk drives -- low for side 1, high for side 0."
+  node01A9 (class key): "I/O     input in driver, but bidirectional input (1k pullup)"
+            for RDY- (1), CHNG- (11), WPRO- (14), TK0- (15), INDEX- (22).
+  node0110: "14  WPRO*   I/O   Asserted by selected, write-protected disk."
+            "8   MTRXD*   OC   Motor on data, clocked into drive's motor-on
+                     flip-flop by the active transition of SELxB*."
+  READING: the sense lines, DKRD and INDEX are open-collector (1k pull-up) lines shared
+  by every unit; only a SELECTED unit drives them. With two units selected at once the
+  wire is the AND of both (open collector) - an [inferred] consequence of "1k pullup"
+  plus "A selected drive pulls", not a sentence of the corpus.
+
+A4. Per-drive motor latch, clocked by the drive's own select
+  node018F PB7: "Each drive will latch the motor signal at the time its select signal
+            turns on.  The disk drive motor will stay in this state until the next time
+            select turns on." ... "All software that selects drives must set up the
+            motor signal before selecting any drives.  The drive will "remember" the
+            state of its motor when it is not selected.  All drive motors turn off
+            after system reset."
+  node01AA MTRXD-: "This is the motor control line for all four disk drives. [...] All
+            external drives must have logic equivalent to a D flip-flop, whose D input
+            is the MTRXD- signal, and whose clock input is activated by the off-to-on
+            (high-to-low) transition of its SELxB- signal. [...] Thus, the system can
+            control all four motors using only one signal on the cable (MTRXD-)."
+  node01AA DRESB-: "External disk drives should respond to DRESB- by shutting off their
+            motor flip-flops and write protecting themselves."
+  node0114 (internal J10): "4   MTR0D*(led)", "16  MTR0D*", "10  SEL0B*", "34  RDY*"
+            - the internal connector carries a drive-0 motor line, not MTRXD*.
+
+A5. The identification sequence (32-bit ID on RDY*, motor off)
+  node0111: "An identification mode is provided for reading a 32-bit serial
+            identification data stream from an external device.  To initialize this
+            mode, the motor must be turned on, then off. [...] The transition from motor
+            on to motor off reinitializes the serial shift register. After
+            initialization, the  SELxB*  signal should be left in the inactive state.
+            Now enter a loop where  SELxB*  is driven active, read serial input data
+            on  RDY*  (pin 1), and drive  SELxB*  inactive.  Repeat this loop a total
+            of 32 times to read in 32 bits of data.  The most significant bit is
+            received first."
+            "DEFINED IDENTIFICATIONS"
+            "$0000 0000 - no drive present."
+            "$FFFF FFFF - Amiga standard 3.25 diskette."   [sic: "3.25"]
+            "$5555 5555 - 48 TPI double-density, double-sided."
+            "The serial input data is active low and must therefore be inverted
+            to be consistent with the above table."
+  node01AB: steps 1-9 (motor on, select, deselect, motor off, select, deselect, then
+            "7. Drive  SELxB-  low ... 8. Read and save state of  RDY . 9. Drive  SELxB-
+            high" "Repeat steps 7 through 9, 31 more times for a total of 32
+            iterations"); its table: "0000 ... 0000  Reserved ($0000 0000)",
+            "1111 ... 1111  Amiga standard 3.25($FFFF FFFF)", "0101 ... 0101  48 TPI
+            double-density, double-sided ($5555 5555)"; it states no inversion.
+  node01AA RDY-: "When a disk drive's motor is on, this line indicates the selected
+            disk is installed and rotating at speed. The driver ignores this signal.
+            When the motor is off this is used as a  ID  data line."
+  node0110 pin 1: "RDY*    I/O   If motor on, indicates disk installed and up to
+            speed.  If motor not on,  identification mode . See below."
+  READING (node0111 governs the inversion, as ADR-0055 D2 already weighed it, SRC-DK1):
+  - an ABSENT external unit leaves RDY* at its 1k pull-up on all 32 iterations: raw
+    1...1, inverted $0000 0000, "no drive present";
+  - an Amiga standard 3.5" external unit ($FFFF FFFF after inversion) pulls RDY* LOW on
+    all 32 iterations. Because the ID is all ones, the answer is the same at every shift
+    position: modelling the standard drive needs no shift-register state - only "motor
+    off => RDY* low". A $5555 5555 (5.25", 48 TPI) unit WOULD need the shift register and
+    its reinitialisation on the motor-off transition.
+  - whether the INTERNAL drive answers an ID is not in the corpus (both ID nodes speak of
+    "an external device" / the External Disk Connector) - ADR-0055 C-DK2 stands.
+
+A6. PBON reaches PB6 = SEL3*
+  node0135: "A control bit (CRx1) allows the timer output to appear on a  port B
+            output line (PB6 for timer A and PB7 for timer B).  This function
+            overrides the  DDRB  control bit and forces the appropriate PB line to
+            become an output."
+  READING: CIA-B timer A's PBON can move SEL3* (PB6) with no PRB or DDRB write - the
+  same exception ADR-0061 A1's closure (E-DT1) makes for PB7, now for a select line.
+
+======================================================================
+B. RKRM (ADCD 2.1 mirror http://amigadev.elowar.com/read/ADCD_2.1/, the mirror R0462
+   and R0529 used), fetched 2026-11-16 to /home/francesco/aminds-build/tmp/osd_fetch/
+   (outside the repository). EDITION: Release 2 (V37) includes and autodocs; the
+   machine runs Kickstart 1.3 - cited as the V36+ API, not as a statement of 1.3.
+======================================================================
+  Includes_and_Autodocs_2._guide/node0119.html (Includes/resources/disk.h, "$Release:
+  2.04 Includes, V37.4 $", "$Revision: 27.11 $") sha256
+  5e6c231d6b3f986ce44dff5988eaf2c1f69405f2f5fa8e8c878efb1516eb0517:
+      "ULONG			dr_UnitID[4];"
+      "#define DRB_ALLOC0	0	/* unit zero is allocated */" ... "#define DRB_ALLOC3	3	/* unit three is allocated */"
+      "#define	DRT_AMIGA	(0x00000000)"
+      "#define	DRT_37422D2S	(0x55555555)"
+      "#define DRT_EMPTY	(0xFFFFFFFF)"
+      "#define	DRT_150RPM	(0xAAAAAAAA)"
+  READING: the software's drive-type words are the RAW RDY* bits (no inversion): an
+  Amiga drive (RDY* low on every bit) reads 0, DRT_AMIGA; an empty port (pull-ups) reads
+  all ones, DRT_EMPTY. This is node0111's table after its inversion, so node0111 and the
+  RKRM disk resource AGREE, and both disagree with node01AB read literally. It is an
+  authorized source bearing on SRC-DK1 (ADR-0055's register row names "the RKRM Devices
+  manual, when available" as its trigger) - at V37 edition grade.
+
+  node0549 (disk.resource/GetUnitID) sha256 584481ed299b41bb58ba1a1d7f07b1213ddab3010f971c3ba9d67be69219b90a:
+      "GetUnitID - find out what type of disk is out there"
+      "unitNum -- a legal unit number (zero through three)"
+      "idtype -- the type of the disk drive.  Standard types are
+            defined in the resource include file."
+  node054B (disk.resource/ReadUnitID, "(V37)") sha256 65cf506d986dcd5da01f0df2b18d31040395fcdbc396721f9d48d458efe6cd68:
+      "Rereads the drive id for a specific unit (for handling drives
+       that change ID according to what sort of disk is in them."
+  node0528 (trackdisk.device/TD_GETDRIVETYPE) sha256 7e4dd7154548b8f9ac5570288a6483da81395a0bd9eee7f6d74cf9265c2ca3ad:
+      "The only way you can actually use this command is if the trackdisk
+       device understands the drive type of the hardware that is plugged in.
+       This is because the OpenDevice() call will fail if the trackdisk device
+       does not understand the drive type. To find raw drive identifiers see
+       the disk.resource's DR_GETUNITID entry point."
+
+  Already in the repository (R0462, releases/R0462_Drive_And_Medium/docs/sources/
+  rkrm_devices_disk_format_and_trackdisk.txt):
+      Devices node00DF: "Each disk drive on the system has its own buffer which holds the
+                         track data going to and from the drive."
+      devices/trackdisk.h (Includes node005B): "#define NUMUNITS 4"
+      "TDERR_BadUnitNum     32   Bad unit number (unit # not attached)"
+      "TDERR_BadDriveType   33   Bad drive type (not an Amiga 3 1/2 inch disk)"
+
+======================================================================
+C. What the corpus does NOT say (gaps, searched for and not found)
+======================================================================
+  - how often Kickstart/trackdisk looks at an external unit for a disk change (as for
+    DF0, ADR-0071 Context 5; measured on the model only, experiment_results.txt);
+  - what an external drive's ID stream does after the 32nd bit (irrelevant for the
+    all-ones standard drive);
+  - what the wire reads with two units selected at once (inferred AND, A3);
+  - whether DRESB clears an external unit's change latch (node01AA lists motor and
+    write-protect only).

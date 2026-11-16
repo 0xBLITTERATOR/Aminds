@@ -1,0 +1,65 @@
+OSD drives research (Roadmap §6 Research) - 2026-11-16
+GOVERNANCE EXTRACTS: the texts that decide what external drives do to the Frozen Reference
+and the Oracle. Verbatim, with file:line in the worktree at main 47e73207. No decision here.
+
+Manifest v2.2 (Aminds_Development_Manifest_v2.2.md)
+  :433 (§2.3) "Future machines must be introduced as explicit machine profiles and not as
+        modifications of the original reference implementation."
+  :437 (§2.3.1) "It is a **measurement instrument**: for a given ROM, disk image and input
+        sequence it produces the frames and the audio against which the new machine is
+        judged (§17.8). It is touched only through an ordinary release, and only to correct
+        a behaviour shown wrong against the Authorized Technical Ground Truth (§4.3.1) —
+        never to follow the new machine."
+  :441 (§2.3.2) "The Frozen Reference is preserved as a **separate, complete copy of the
+        machine tree and its headers at the named commit**, built by its own target, never
+        edited except through a Reference-correcting release under v1.3's own cycle-level
+        rules (§28.5, §31.4)."
+  :447-458 (§2.4 Machine Profiles) "Every supported Amiga configuration must be represented
+        through explicit machine profiles." ... "- connected devices." ... "Machine profiles
+        must represent real historical configurations. They must not become arbitrary
+        collections of features."
+  :1715 (Virtual Machine) the Virtual Machine "defines the behavior of: ... - connected
+        devices; - machine configuration."
+  :2062 (§17.8) "The **Perceptual Oracle** compares the machine's output with the Frozen
+        Reference's (§2.3.1) for the same ROM, disk image and input sequence"
+  :2071 (§17.8) "The Oracle is the regression suite of the scanline machine. No release ships
+        against the acceptance set without it. **Under v2.1 the machine's stated error bound
+        is zero** (no estimated position exists, §17.3): rows exact, audio exact, progress
+        exact."
+
+Roadmap v2.1 (Aminds_Strategic_Roadmap_v2.1.md)
+  :278 "The Reference changes thereafter only through a release correcting a behaviour proved
+        wrong against ground truth."
+  :652-656 (Platform Input, "What it does not include") "Persistence of anything other than
+        the medium; a second physical drive; external drives and their device I.D. sequence,
+        which ADR-0055 D1 puts out of scope; and any parallel or serial port device. Those
+        are recorded where they arise, with owners and triggers, and are not scheduled here."
+  :700 (§12 Scope) "This roadmap is intentionally limited to the original Amiga 500 OCS
+        architecture, on the reference platform defined in the Manifest (Raspberry Pi 4)."
+  §8/§9B: no v2.x milestone (Frozen Reference ... State of the Art) names external drives
+        or an on-screen display.
+
+ADR-0055 (docs/adr/0055-disk-sense-lines-no-drive.md)
+  :3 Status: "RATIFIED by Francesco 2026-09-10 ("ratifico") - including D1's machine
+        configuration: DF0 present and empty, no external drives."
+  D1 option (iii): "**(iii) DF0 plus one or more external drives.** Out of scope: an external
+        drive answers node01AB's identification sequence with its device I.D., which needs
+        the drive layer's shift register."
+  :373-375 "**External drives** (configuration (iii)) need node01AB's I.D. shift register on
+        RDY*, clocked by the select cycles; SRC-DK1's label conflict does not affect that
+        model."
+  :385 Register: "| **D1's configuration** DF0 present and empty, no external drives |
+        configuration, RATIFIED 2026-09-10 | Francesco adding a drive or a medium; owner:
+        Francesco |"
+
+ADR-0061 (docs/adr/0061-drive-and-medium.md)
+  Future implications: "**External drives DF1–DF3** need more `am_drive_t` instances and the
+        identification shift register (node0111), which reopens C-DK2." and "**Event-driven
+        sampling** (D4.6's fallback) if Gate 4's criterion fails, or once more drives
+        multiply the per-CCK cost."
+  :1158 (A1, the event-closure table) "| P7 | CRA with PBON, timer-A underflow | **PB6 only**
+        (SEL3\*, never read) | irrelevant |"
+
+reference/README.md (the procedure, ADR-0023 A1): "The Reference is **never edited** except
+  through a Reference-correcting release under v1.3's own cycle-level rules (Manifest §28.5,
+  §31.4), and such a release works **by base plus patch**"; step 6 "regenerate-and-compare".
