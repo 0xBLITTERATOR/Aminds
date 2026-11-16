@@ -1,0 +1,67 @@
+# DISK MENU MILESTONE — Persistent State
+
+**Read this file first** when working on the Disk Menu. It is the resumption point for this milestone. It is not normative: where this file and the Manifest, the Roadmap or an ADR disagree, **they win** (§11.1), and this file is the one to fix.
+
+**OPENED 2026-11-16 at Gate 0.** It is the milestone that Roadmap v2.2 adds (§7, §8, §9B *Disk Menu*). Francesco approved v2.2 the same day: *"Roadmap v2.2: «approvo» ; Q5, il font: a, disegnato da noi"*. He then chose to open it **beside SIMD Paths**, with its own state file: *"1:a;2:a;"* (question 1, "accanto, con un suo file di stato").
+- **SIMD Paths stays open:** `SIMD_PATHS_MILESTONE_STATE.md` is still active, with R0561 held, R-SPEED-SPOOKY his, and R0563.
+- **Release numbers** continue in one sequence across both milestones.
+- **Integration** into `main` is serialized under `docs/guides/CONCURRENT_RELEASE_PROTOCOL.md`.
+
+## What to read, and in what order
+
+1. `Aminds_Strategic_Roadmap_v2.2.md` §9B *Disk Menu*, and `docs/roadmap_v2_2_covering_note.md`: his five answers and why.
+2. The research:
+   - `docs/research/osd_hal/findings.md`, the board side: drawing on core 0, font, input, Amiga time, catalogue, the clauses touched;
+   - `docs/research/osd_drives/findings.md`: why DF1–DF3 are not in this milestone.
+3. `Aminds_Development_Manifest_v2.2.md`:
+   - §6.3: HAL boundaries are Francesco's;
+   - §1.8 and §2.7: "does not attempt to improve the Amiga"; "closer to turning on a computer than launching an emulator application";
+   - §4.4.
+4. **The ADRs this milestone touches:**
+   - ADR-0034 (the RP2040 packet contract, D4; A1 the precedent for a new packet type);
+   - ADR-0068 (the input port; D2 step 2, A1);
+   - ADR-0070 (D1: hash images refuse a swap);
+   - ADR-0071 (the swap in Amiga time);
+   - ADR-0059 and ADR-0060 (storage; FatFs call sites S3.4);
+   - ADR-0058 (A2: no per-pixel test; A3; A4);
+   - ADR-0081 (D8.3/D8.4: the frame hash ahead of the framebuffer);
+   - ADR-0084 (core 2 never writes a pixel, D4.3).
+5. R0479 (`releases/R0479_Runtime_Disk_Change/`, the gesture and the catalogue) and R0529 (the swap in Amiga time).
+6. `docs/guides/GATE0_RESEARCH_PROTOCOL.md` and `docs/guides/CONCURRENT_RELEASE_PROTOCOL.md`.
+
+## The objective, from the Roadmap
+
+*"**Choosing the diskette from a menu, not by cycling.** ... **F12** opens it, the arrow keys choose an image from the catalogue, Return inserts it through ADR-0071's own eject, interval, insert, Escape or F12 closes it."* (`Aminds_Strategic_Roadmap_v2.2.md` §9B.)
+
+His decisions, each a premise:
+- **DF0 only** (Q2 a);
+- **F12, never seen by the guest,** through a new RP2040 packet type (Q3 a);
+- **the machine keeps running** (Q4 a);
+- **a font drawn by the project** (Q5 a).
+
+## The acceptance, as the Roadmap states it
+
+*"on the board, *Eon (The Black Lotus)* runs from disk A to its title on disk B with the swap made from the menu; with the menu never opened, the shipped image's Oracle verdict and *Spooky Town*'s rule L reading are unchanged; with the menu open, core 0's cost is measured on the board and the guest receives no key it did not see pressed."*
+
+## Standing constraints
+
+- **No machine code.** The menu, the catalogue and the input filter are HAL-side. The swap is the machine's existing insert and eject. The Reference is not touched.
+- **Architecture before implementation.** Every clause the research lists as amended goes into an ADR or amendment, with a blind Gate 2 and his ratification, before any code (§6.3).
+- **The RP2040 firmware and the Pi image ship together.** Flashing the RP2040 is a step on his hardware: it is his, like every board step.
+- **Bare-Metal Target Validation** is Francesco's alone.
+- **No ROM bytes, no Topaz.** The font's drawing is recorded as its provenance (`src/hal/rpi4/flip_cal.c:39-50` holds the first glyphs).
+- **The 16-image limit** (`AM_DISK_SELECT_MAX`) has no recorded reason (No Magic, §7.2). The first release states the bound and its reason.
+
+## Release ledger
+
+| release | scope | state |
+|---|---|---|
+| **R0564** | The Disk Menu, first release: the F12 packet, the input filter, the menu on core 0, the font, the catalogue bound | **OPENED 2026-11-16** at Gate 0 (`releases/R0564_Disk_Menu/`). |
+
+## Register
+
+| row | what | owner | trigger |
+|---|---|---|---|
+| R-DM-DRIVES | External drives DF1–DF3 (his original "sino a 4"). On the host model they fail the Oracle against the Reference. Options B (a machine profile) and C (a Reference extension, which needs a Manifest ruling) are in `docs/research/osd_drives/findings.md` §4. | Francesco | after the menu ships, or at his word |
+| R-DM-WPROT | Write protect per diskette: absent today (`am_drive.h:451`). Adding it is a machine change (ADR-0061, ADR-0059). | Francesco | a title that needs it, or his word |
+| R-DM-GAMES | Video games after *Eon* (his order of 2026-11-15). Not in v2.2; whether they need a milestone is his decision. | Francesco | *Eon* closed |

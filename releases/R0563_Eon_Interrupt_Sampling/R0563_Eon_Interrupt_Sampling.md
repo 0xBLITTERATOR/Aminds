@@ -1,0 +1,40 @@
+# R0563 — Eon's missing wolf head and lower bird flock: when the 68000 sees an interrupt it raised itself
+
+**Status: OPENED 2026-11-16 at Gate 0.** Gate 0 (a source sweep, the golden differences inspected) is running.
+
+**Milestone.** *SIMD Paths* (`SIMD_PATHS_MILESTONE_STATE.md`), where the Reference corrections R0556 and R0557 also sit. It runs beside R0564 (Disk Menu), which touches no machine code. The two meet only at integration.
+
+**Model.** Opus 5.5, the session in force. This is a deviation under rule 14: the default is Sonnet. A Reference correction changes a ratified convention (H-7), so Gate 2 runs blind on Opus, as at R0549, R0551, R0556 and R0557.
+
+## What opens it
+
+- **His observation on the board.** *"IO ho fatto girare la demo con un kernel ed avevo notato sia l'assenza del lupo poligonale che il numero di uccelli (sembra che manchi lo storno in basso)"*. He sent two frames of a YouTube recording, at 1:40 and 1:44. Their origin hardware is not known, and they are not committed.
+- **His decision.** *"1:a;2:a;"*, where answer 2 means: open a Reference-correcting release. Gate 0 looks for a primary source for the 68000's interrupt sampling point and inspects the differences on the three titles. If no primary source exists, the evidence class goes back to him.
+
+## What the research established (host, 2026-11-16)
+
+- **`docs/research/eon_birds/`** (`research-eon-birds` `dd74572c`):
+  - the birds are blitter bobs, all drawn every field;
+  - the wolf part starts at field 5053 instead of 4913, 139 fields late, behind the demo's own background loader;
+  - the demo's script cuts the part at field 5656, before the lower flock and the wolf head.
+- **`docs/research/eon_wolf/`** (`research-eon-wolf` `4f2046a4`):
+  - the loader is starved because the demo's main loop runs every other field. The loop raises its own SOFT interrupt with `move.w #$8004,$DFF09C` at `$C033B0`, and under convention H-7 the 68000 takes it at the very next instruction boundary, before the overrun test `cmp.l $C09580,d2` at `$C033B8`;
+  - H-7 is a reading the sources leave open (`CORRECTNESS_CAMPAIGN_STATE.md:350`: "Figure 5-11 does not fix the point relative to the instruction's last bus cycle"). It is not a rule shown wrong;
+  - vAmiga (hypothesis grade, `7ae95310`) runs the loop every field and keeps the script on time.
+- **Candidate C3** (scratch only): an IPL change made by an INTREQ/INTENA write reaches the CPU's sample 3 CCK later.
+  - On *Eon* it puts the part on time and shows both the lower flock and the wolf head.
+  - It changes the goldens: *Workbench 1.3* differs on 68 of 6,000 F lines (audio hashes only), *Capricorn One* on 1 of 12,000 (field 219) and *State of the Art* on 1 of 12,800 (field 4008).
+  - The latency 3 is vAmiga's pipe depth and is not sourced.
+
+## Gate 0 — to do
+
+1. **Primary sources.** Sweep the authorized ground truth (Manifest §4.3.1) for the point at which the 68000 samples IPL relative to an instruction's last bus cycle, and for Paula's latency from an INTREQ/INTENA write to its IPL outputs:
+   - the MC68000 Family Programmer's Reference Manual;
+   - the AHRM (Figure 5-11 re-read, as H-7's own trigger asks);
+   - any Motorola text the corpus holds.
+
+   Both the completeness and the source-weighting families of `docs/guides/GATE0_RESEARCH_PROTOCOL.md` apply.
+2. **The golden differences.** Inspect each of the 70 differing F lines under C3: what changes and why. Say whether each is a correction or a regression.
+3. **The rule's shape.** Should the change apply to register writes only (C3), or to every level change (C2, rejected on the goldens)? And the latency value, from a source or stated as a convention.
+4. **What it amends.** H-7 (`CORRECTNESS_CAMPAIGN_STATE.md`, `MACHINE_TIMING_MILESTONE_STATE.md:1606`), ADR-0013 D2, ADR-0023 F-10, ADR-0024 D7, and the new machine's own copy of the rule.
+5. **The evidence class**, if no primary source carries the rule: put it to Francesco. Precedent: R0556 answer 1, indirect evidence accepted for BPU = 7.

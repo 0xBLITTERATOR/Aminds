@@ -35,8 +35,16 @@ Roadmap revision opens them.
 
 Before any release work on this repository:
 
-1. Read the active persistent state file. **Currently:
-   `SIMD_PATHS_MILESTONE_STATE.md`** — the SIMD Paths milestone, the seventh of
+1. Read the active persistent state file. **Currently TWO, side by side
+   (his "1:a", 2026-11-16): `DISK_MENU_MILESTONE_STATE.md`** — the Disk Menu
+   milestone of Roadmap v2.2, opened 2026-11-16 at Gate 0 (R0564, the F12
+   menu choosing DF0's diskette; DF0 only, the machine running, a
+   project-drawn font) — **and `SIMD_PATHS_MILESTONE_STATE.md`**, which stays
+   open (R0561 held, R-SPEED-SPOOKY his, and **R0563**, opened 2026-11-16 by
+   "2:a": *Eon*'s missing wolf head and lower bird flock, a Reference
+   correction of convention H-7, the 68000 taking a self-raised interrupt
+   before the next instruction; Gate 0). Release numbers are one sequence
+   across both. — The SIMD Paths milestone, the seventh of
    Roadmap v2.1 §9B, opened 2026-11-07 at Gate 0 when Francesco **CLOSED
    Components on Cores** (R0540–R0551; "Chiudo Components on Cores. Q1 sì; Q2 a;
    Q3 a; Q4 a; Q5 a; Q6 a; Q7 a; Q8 sì in blocco.", as received). Its objective:
