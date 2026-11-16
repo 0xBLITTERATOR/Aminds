@@ -266,8 +266,14 @@ backstop for when the full Manifest isn't in front of you mid-session.
   **ratified 2026-09-29** (`docs/manifest_v2_0_covering_note.md` is its
   decision record). v1.3 governed until that day and is the Manifest the
   Frozen Reference was built under.
-- `Aminds_Strategic_Roadmap_v2.1.md` — non-normative. **Current since
-  2026-10-02** (approved with Manifest v2.1).
+- `Aminds_Strategic_Roadmap_v2.2.md` — non-normative. **Current since
+  2026-11-16** (approved by Francesco, "Roadmap v2.2: «approvo» ; Q5, il
+  font: a, disegnato da noi"; `docs/roadmap_v2_2_covering_note.md`): v2.1
+  plus one milestone, **Disk Menu** (an F12 menu choosing DF0's diskette
+  from the card; DF0 only, the machine running, a project-drawn font). Its
+  opening (state file) awaits his answer on running beside SIMD Paths.
+- `Aminds_Strategic_Roadmap_v2.1.md` — history from 2026-11-16. **Current
+  from 2026-10-02** (approved with Manifest v2.1).
 - `Aminds_Strategic_Roadmap_v2.0.md` — history. **Current from
   2026-09-29 to 2026-10-02**: nine milestones to *State of the Art* (§9B), the v1.x
   milestones kept as history (§9A). *(v1.5 was current from 2026-09-13,
