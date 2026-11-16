@@ -1,7 +1,7 @@
 # Aminds Strategic Roadmap — v2.2
 ## Companion Document to the Aminds Development Manifest
 
-> **v2.2 — PROPOSED 2026-11-16, on Francesco's instruction ("Q1:a; Q2:a, Q3:a, Q4:a", as received), NOT YET APPROVED.** It adds one milestone, **Disk Menu**: an on-screen menu on the board to choose the diskette in DF0 from the card's catalogue. Nothing else changes. Why, the decisions it carries and the questions still open are in `docs/roadmap_v2_2_covering_note.md`.
+> **v2.2 — proposed 2026-11-16 on Francesco's instruction ("Q1:a; Q2:a, Q3:a, Q4:a", as received) and APPROVED by him the same day ("Roadmap v2.2: «approvo» ; Q5, il font: a, disegnato da noi", as received); in force.** It adds one milestone, **Disk Menu**: an on-screen menu on the board to choose the diskette in DF0 from the card's catalogue. Nothing else changes. Why, the decisions it carries and the questions still open are in `docs/roadmap_v2_2_covering_note.md`.
 >
 > **v2.1 — proposed 2026-10-02 with Manifest v2.1 and APPROVED by Francesco the same evening; in force.** What changes against v2.0: the Scanline Skeleton keeps the Reference's bus loop whole as one **bus process** and the independent components are Denise, Paula's output, the HAL-side models' host-facing halves and presentation (Manifest v2.1 revision entry; `docs/manifest_v2_1_covering_note.md`).
 >
@@ -22,7 +22,7 @@
 > Section 8's table did. A document that names its milestones in two
 > places will eventually disagree with itself, and this one did.
 
-**Document Version:** 2.2 (proposed 2026-11-16; v2.1 approved 2026-10-02; v2.0 approved 2026-09-29)
+**Document Version:** 2.2 (approved by Francesco 2026-11-16; v2.1 approved 2026-10-02; v2.0 approved 2026-09-29)
 **Status:** Living Document (non-normative)
 **Companion To:** Aminds Development Manifest v2.2 (ratified 2026-11-09)
 
@@ -57,7 +57,7 @@
   its three blind reviews are history; the facts those reviews established
   about the platform carry over unchanged and are cited where they bind.
 - **v2.1** — Proposed and approved 2026-10-02 with Manifest v2.1, on Francesco's choice A2. The Scanline Skeleton's content and the Independent Components' list change: one bus process (68000, Copper, Blitter, Agnus arbitration, audio and disk DMA, the drive, the serial port, CIAs) kept from the Reference; Denise, Paula's output, the HAL-side models' host-facing halves and presentation as the independent processes; no cross-core wait; the SMP Substrate's go/no-go restated over the new dependency graph and the expected headroom stated in advance as an Amdahl estimate (about 1.4–1.5× on the acceptance set's profiles, from Denise's measured host share). Milestone names and order unchanged.
-- **v2.2** — Proposed 2026-11-16 on Francesco's instruction (his answers to the OSD research's questions: "Q1:a; Q2:a, Q3:a, Q4:a"). Adds the **Disk Menu** milestone, a branch beside SIMD Paths: an on-screen menu, opened by F12, that chooses the diskette in **DF0** from the card's catalogue while the machine keeps running. External drives DF1–DF3 are **not** in it (his Q2 a): they would change what the Frozen Reference is compared on, which needs its own decision (Manifest §2.3, §2.3.1). The research it rests on: `docs/research/osd_hal/` and `docs/research/osd_drives/` (branches `research-osd-hal`, `research-osd-drives`).
+- **v2.2** — Proposed and approved 2026-11-16 on Francesco's instruction (his answers to the OSD research's questions: "Q1:a; Q2:a, Q3:a, Q4:a"). Adds the **Disk Menu** milestone, a branch beside SIMD Paths: an on-screen menu, opened by F12, that chooses the diskette in **DF0** from the card's catalogue while the machine keeps running. External drives DF1–DF3 are **not** in it (his Q2 a): they would change what the Frozen Reference is compared on, which needs its own decision (Manifest §2.3, §2.3.1). The research it rests on: `docs/research/osd_hal/` and `docs/research/osd_drives/` (branches `research-osd-hal`, `research-osd-drives`).
 
 ---
 
@@ -331,7 +331,7 @@ Its decisions, Francesco's (2026-11-16), each a premise of the milestone's Gate 
 What the research established, stated so it binds (`docs/research/osd_hal/findings.md`):
 - The menu is drawn on **core 0**, into the picture's own framebuffer, as an **opaque** panel, with Denise's draw skipped under it by one span test per line (ADR-0058 A2 forbids a test per pixel). Core 2 never writes a pixel (ADR-0084 D4.3). A translucent panel does not fit core 0's margin.
 - The board Oracle and the board hash are unaffected: the frame hash is taken before the framebuffer (`am_fb_rpi4.c:904-910`). Board-hash images refuse a swap (ADR-0070 D1); whether they carry the menu at all is the milestone's to decide.
-- The font is drawn by the project (pending his Q5; `src/hal/rpi4/flip_cal.c:39-50` already holds part of one). No ROM bytes, no Topaz.
+- The font is drawn by the project (his Q5 a, "a, disegnato da noi"; `src/hal/rpi4/flip_cal.c:39-50` already holds part of one), with its drawing recorded as provenance. No ROM bytes, no Topaz.
 - Keeping the menu's keys from the guest reverses R0479's "the guest gets the event first and always" and ADR-0068 D2 step 2: an ADR amendment, Francesco's under Manifest §6.3, with a stated rule for keys already held when the menu opens.
 
 It touches **no machine code**: the menu, the catalogue and the input filter are HAL-side, and the swap is the machine's existing insert and eject. The Manifest's experience texts bind its design: "Aminds does not attempt to improve the Amiga" and "closer to turning on a computer than launching an emulator application" (Manifest v2.2 §1.8, `:323`; §2.7, `:504`). The menu stands in for the hand that takes a diskette off the shelf; it is hidden unless F12 is pressed and shows nothing of the emulator but the catalogue.
