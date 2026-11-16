@@ -1,0 +1,55 @@
+#!/usr/bin/env bash
+#
+# build_shipped_r0559.sh - the SHIPPED image of the R0559 + R0562 A freeze (2026-11-16): the F image (the shipped configuration: cores on, the flip on core 2, the cut) on
+# Workbench 1.3 (Wb13_1.adf), as R0555's and R0557's freezes shipped it (the F image of a sitting, renamed only as a file). Derived from build_stack4_f.sh (the stack's F on Spooky Town):
+# the disk, the image name (r0559-shipped) and the directory names differ. A clean clone outside every work tree; nothing is placed in /home/francesco/aminds-target-images/.
+# Usage: bash build_shipped_r0559.sh <commit> <out-dir>
+set -u
+HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+REPO="$(git -C "${HERE}" rev-parse --show-toplevel)"
+C="${1:?usage: build_shipped_r0559.sh <commit> <out-dir>}"
+mkdir -p "${2:?usage: build_shipped_r0559.sh <commit> <out-dir>}"; OUT="$(cd "$2" && pwd)"
+case "${OUT}" in /home/francesco/aminds-target-images*) echo "[FAIL] the out-dir may not be the delivery directory"; exit 2;; esac
+ROM="${AMINDS_KICKSTART_ROM:-/home/francesco/Amiga_ROM/Kickstart_v1.3_Rev_34.005_A500.rom}"
+TCBIN="${RPI4_TOOLCHAIN_BIN:-${HOME}/.local/opt/arm-gnu-toolchain-15.2.rel1-aarch64-aarch64-none-elf/bin}"
+export PATH="${TCBIN}:${PATH}"
+WB13="Wb13_1.adf"
+FAIL=0
+[ -f "${ROM}" ] || { echo "[FAIL] the Kickstart ROM is required and not present: ${ROM}"; exit 2; }
+command -v aarch64-none-elf-gcc >/dev/null || { echo "[FAIL] aarch64-none-elf-gcc not found (RPI4_TOOLCHAIN_BIN=${TCBIN})"; exit 2; }
+CC="$(git -C "${REPO}" rev-parse --verify "${C}^{commit}" 2>/dev/null)" || { echo "[FAIL] ${C} is not a commit of ${REPO}"; exit 2; }
+X="$(mktemp -d "${TMPDIR:-/tmp}/shipped_img.XXXXXX")"; trap 'rm -rf "${X}"' EXIT
+d="${X}"; while [ "${d}" != / ]; do [ -e "${d}/.git" ] && { echo "[FAIL] the scratch directory ${X} is inside a work tree (${d})"; exit 2; }; d="$(dirname "${d}")"; done
+git clone --quiet --no-hardlinks --no-checkout "${REPO}" "${X}/t" && git -C "${X}/t" checkout --quiet --detach "${CC}" || { echo "[FAIL] cannot clone ${REPO} at ${CC}"; exit 2; }
+[ -z "$(git -C "${X}/t" status --porcelain --untracked-files=normal)" ] || { echo "[FAIL] the clone is not clean"; exit 2; }
+T="${X}/t"
+echo "=== build_shipped_r0559.sh (R0559 + R0562 A) from ${CC:0:12} (a clean clone outside every work tree); build directories in ${OUT}; $(aarch64-none-elf-gcc --version | head -1) ==="
+build() {   # build <dir> <name> [options...]
+    local dd="${OUT}/$1" n="$2"; shift 2
+    rm -rf "${dd}"
+    cmake -B "${dd}" -S "${T}/src/hal/rpi4" -DCMAKE_TOOLCHAIN_FILE="${T}/tools/rpi4-baremetal.toolchain.cmake" "-DAMINDS_IMAGE_NAME=${n}" "$@" > "${dd}.cfg.log" 2>&1 \
+        || { echo "  [FAIL] configure $1"; FAIL=1; return 1; }
+    cmake --build "${dd}" -j"${R0559_J:-3}" > "${dd}.build.log" 2>&1 || { echo "  [FAIL] build $1 (under -Wall -Wextra -Werror): $(grep -m1 -E 'error' "${dd}.build.log")"; FAIL=1; return 1; }
+}
+ROWS=""
+row() { ROWS="${ROWS}$1 $2 $3 \"$4\" $(stat -c %s "${OUT}/$2/kernel8.img") $(sha256sum "${OUT}/$2/kernel8.img" | cut -d' ' -f1) $(stat -c %s "${OUT}/$2/aminds_rpi4_boot.elf") $(sha256sum "${OUT}/$2/aminds_rpi4_boot.elf" | cut -d' ' -f1)
+"; }
+check() {   # check <arm> <dir> <name> <disk> <witness...>
+    local k="$1" dd="$2" n="$3" disk="$4" img="${OUT}/$2/kernel8.img" elf="${OUT}/$2/aminds_rpi4_boot.elf" ok=1 why="" w; shift 4
+    for w in "$@"; do grep -qF -- "${w}" "${OUT}/${dd}.cfg.log" || { ok=0; why="${why} [configure lacks '${w}']"; }; done
+    grep -qaF -- "${n}" "${img}" || { ok=0; why="${why} [no name]"; }
+    grep -qaF "disk=${disk}" "${img}" || { ok=0; why="${why} [no disk=${disk}]"; }
+    if [ "${k}" = S ]; then grep -qa " cores-k=on cores-k-allp=on cores-k-probe=on" "${img}" || { ok=0; why="${why} [no cores-k=on cores-k-allp=on cores-k-probe=on]"; }; fi
+    if [ "${k}" = F ]; then grep -qa "board-hash=on" "${img}" && { ok=0; why="${why} [board-hash=on in an F image]"; }; fi
+    [ "${ok}" -eq 1 ] && echo "  [PASS] ${k} ${dd}: configure '$*'; name ${n}; disk=${disk}" || { echo "  [FAIL] ${k} ${dd}:${why}"; FAIL=1; }
+    if RPI4_NM="${TCBIN}/aarch64-none-elf-nm" RPI4_OBJDUMP="${TCBIN}/aarch64-none-elf-objdump" bash "${T}/tools/check_rpi4_boot_image.sh" "${elf}" "${img}" > "${OUT}/${dd}.bi.log" 2>&1 && ! grep -q '\[FAIL\]' "${OUT}/${dd}.bi.log"; then
+        echo "  [PASS] ${k} ${dd}: tools/check_rpi4_boot_image.sh ($(grep -c '\[PASS\]' "${OUT}/${dd}.bi.log") PASS; $(grep -m1 -o '\.bss is [0-9]* bytes (g_machine [0-9]*' "${OUT}/${dd}.bi.log"))"
+    else echo "  [FAIL] ${k} ${dd}: tools/check_rpi4_boot_image.sh: $(grep '\[FAIL\]' "${OUT}/${dd}.bi.log" | head -2 | tr '\n' ' ')"; FAIL=1; fi
+}
+# F: the shipped configuration (cores on, the flip on core 2, the cut) on Workbench 1.3
+if build "build-shipped-wb13" r0559-shipped "-DAMINDS_KICKSTART_ROM=${ROM}" "-DAMINDS_DISK_IMAGE=${WB13}"; then
+    check F "build-shipped-wb13" r0559-shipped "${WB13}" "R0546 flip: ON, cut: ON, cal: OFF" "R0542 cores: ON"
+    row F "build-shipped-wb13" r0559-shipped "${WB13}"
+fi
+echo "${ROWS}" > "${OUT}/shipped_r0559_image.txt"; cat "${OUT}/shipped_r0559_image.txt"
+exit ${FAIL}

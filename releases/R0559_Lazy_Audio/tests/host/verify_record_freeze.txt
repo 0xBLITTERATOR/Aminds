@@ -1,0 +1,6 @@
+R0559 + R0562 A freeze verify (2026-11-16): a clean clone (git clone --no-hardlinks, detached, status clean) of freeze-r0559-r0562a at 9af6a64ebd5e524897ab11deaf9d5f4463677a77;
+cmake -B build-verify -S . -DCMAKE_BUILD_TYPE=Release; cmake --build build-verify -j3 --target verify, at normal priority under flock -x /home/francesco/aminds-build/.timing.lock,
+TMPDIR under /home/francesco/aminds-build/freeze-verify-tmp. Result: VERIFY_EXIT=0, 33,548 [PASS] lines, 48,931 lines in all; the [FAIL] strings in the log are mutant-kill echoes
+([KILLED] lines), not failures. Log sha256 prefix 161e58a7bc001f17 (log not committed). Merged-main shape: check_r0562_instrument.sh P3c and P3d pass here.
+Shipped image from the same commit (releases/R0562_Core0_HAL/tests/target/build_shipped_r0559.sh): kernel8-r0559-shipped.img, 941,788 bytes, sha256 a0c8f9dcfecd45efef2f8897e772a7d813248c640c07b82bf42b71e52cb23907;
+ELF 1,085,184 bytes sha256 88d0a1b2986da4cd8fd83a41a7f3d3e015463c902a33afb63e143eccd9b065e5; name r0559-shipped, disk Wb13_1.adf; check_rpi4_boot_image.sh 41 PASS; .bss 10,064,160 (g_machine 5,060,736).
