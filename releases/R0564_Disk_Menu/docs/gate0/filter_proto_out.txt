@@ -1,0 +1,39 @@
+R0564 Gate 0 filter prototype over the real am_input_port.c
+
+P1 identity: the menu never opened -> the guest's event sequence equals the unfiltered path's (gaps included)
+  200 of 200 seeds identical
+
+P2 no orphan BREAK, no stuck key, Caps agrees, buttons released (menu used, no SEQ gaps), 1000 seeds x 20000 steps
+  violations: 0
+  seed 7      filter=1 menu=1 gaps=0: events 6654, opens 430, withheld 5814, released-at-open 1378, dropped 1359, orphan BREAKs 0, MAKE of a held key 0, stuck 0, caps agrees
+
+P3 with SEQ gaps as well: no stuck key, buttons released (orphans are today's gap behaviour, not counted), 1000 seeds
+  violations: 0
+  seed 7      filter=1 menu=1 gaps=1: events 7290, opens 430, withheld 6447, released-at-open 1243, dropped 1249, orphan BREAKs 632, MAKE of a held key 0, stuck 0, caps agrees
+  the same seed with no filter (today's path, no menu), for the orphan count gaps already cause:
+  seed 7      filter=0 menu=0 gaps=1: events 13084, opens 0, withheld 0, released-at-open 0, dropped 0, orphan BREAKs 1138, MAKE of a held key 0, stuck 0, caps agrees
+
+P4 nothing pressed while the menu is open reaches the port as a MAKE, 1000 seeds
+  sessions with a MAKE pushed while open: 0
+
+result: PASS (0 failures)
+
+MUTANTS (each must FAIL; built with -D<name>):
+== mutant MUT_NO_DROP
+  200 of 200 seeds identical
+  violations: 1000
+  violations: 0
+  sessions with a MAKE pushed while open: 0
+result: FAIL (1000 failures)
+== mutant MUT_RELEASE_CAPS
+  200 of 200 seeds identical
+  violations: 1000
+  violations: 1000
+  sessions with a MAKE pushed while open: 0
+result: FAIL (2000 failures)
+== mutant MUT_NO_RELEASE
+  200 of 200 seeds identical
+  violations: 1000
+  violations: 1000
+  sessions with a MAKE pushed while open: 0
+result: FAIL (2000 failures)
