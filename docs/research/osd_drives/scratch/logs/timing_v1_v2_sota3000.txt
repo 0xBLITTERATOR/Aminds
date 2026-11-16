@@ -1,0 +1,12 @@
+base rep1 ms=16933
+v1_0 rep1 ms=17524
+v2_0 rep1 ms=16997
+v2_3 rep1 ms=16863
+base rep2 ms=16900
+v1_0 rep2 ms=17310
+v2_0 rep2 ms=16928
+v2_3 rep2 ms=16934
+base rep3 ms=16886
+v1_0 rep3 ms=17299
+v2_0 rep3 ms=16944
+v2_3 rep3 ms=16861

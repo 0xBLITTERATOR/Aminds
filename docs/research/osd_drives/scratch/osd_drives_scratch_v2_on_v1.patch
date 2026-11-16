@@ -1,0 +1,95 @@
+diff -ru patched/src/machine/am_bus.c patched2/src/machine/am_bus.c
+--- patched/src/machine/am_bus.c	2026-11-16 12:20:24.962649077 +0100
++++ patched2/src/machine/am_bus.c	2026-11-16 12:39:28.312517831 +0100
+@@ -2,6 +2,9 @@
+ #include "aminds/am_present.h"   /* R0528 (ADR-0072): the presentation log */
+ #include "aminds/am_denise.h"
+ #include "aminds/am_paula.h"          /* R0519 (ADR-0067) - Paula's output process */
++am_status_t am_bus_drive_boundaries(am_bus_t *bus);
++static void drv_next_recompute(am_bus_t *bus);
++
+ static void bus_den_close(am_bus_t *bus);
+ static int bus_rec_reset_at_last_clock(const struct am_den_record *rec);
+ static void bus_den_open(am_bus_t *bus, uint8_t first_hpos);
+@@ -173,26 +176,15 @@
+      * must keep propagating out of enter_one_cck exactly as it did when
+      * the per-CCK tick refused.
+      */
+-    if (bus->timing->cck == am_drive_next_boundary_cck(bus->drive)) {
+-        status = am_drive_word_boundary(bus->drive, bus->chipset,
+-                                        bus->timing->cck);
++    /* OSD-SCRATCH variant 2: ONE load and ONE compare per colour clock, as today -
++     * against the earliest boundary over every unit, recomputed only when a schedule
++     * moves (a boundary, a pins event). Equality per unit decides who runs. */
++    if (bus->timing->cck == bus->drv_next) {
++        status = am_bus_drive_boundaries(bus);
+         if (status != AM_OK) {
+             return status;
+         }
+     }
+-    /* OSD-SCRATCH: DF1..DF3, each its own scheduled boundary (three more
+-     * load+compare pairs per colour clock while all are idle). */
+-    {
+-        unsigned u_;
+-        for (u_ = 0u; u_ < 3u; u_++) {
+-            if (bus->timing->cck == am_drive_next_boundary_cck(bus->ext[u_])) {
+-                status = am_drive_word_boundary(bus->ext[u_], bus->chipset, bus->timing->cck);
+-                if (status != AM_OK) {
+-                    return status;
+-                }
+-            }
+-        }
+-    }
+ 
+     /*
+      * R0436 (ADR-0044 D2) - THE DISPLAY SINK HOOK, the R0396 trace hook's
+@@ -1100,6 +1092,7 @@
+                 st_ = am_drive_pins_event(bus->ext[u_], bus->chipset, bus->timing->cck);
+             }
+         }
++        drv_next_recompute(bus);
+         return st_;
+     }
+ }
+@@ -2165,3 +2158,30 @@
+     }
+     bus->paula_delivering = was;
+ }
++
++/* OSD-SCRATCH variant 2 */
++static void drv_next_recompute(am_bus_t *bus)
++{
++    uint64_t n = am_drive_next_boundary_cck(bus->drive);
++    unsigned u_;
++    for (u_ = 0u; u_ < 3u; u_++) {
++        uint64_t x = am_drive_next_boundary_cck(bus->ext[u_]);
++        if (x < n) { n = x; }
++    }
++    bus->drv_next = n;
++}
++am_status_t am_bus_drive_boundaries(am_bus_t *bus)
++{
++    am_status_t status = AM_OK;
++    unsigned u_;
++    if (bus->timing->cck == am_drive_next_boundary_cck(bus->drive)) {
++        status = am_drive_word_boundary(bus->drive, bus->chipset, bus->timing->cck);
++    }
++    for (u_ = 0u; u_ < 3u && status == AM_OK; u_++) {
++        if (bus->timing->cck == am_drive_next_boundary_cck(bus->ext[u_])) {
++            status = am_drive_word_boundary(bus->ext[u_], bus->chipset, bus->timing->cck);
++        }
++    }
++    drv_next_recompute(bus);
++    return status;
++}
+diff -ru patched/include/aminds/am_bus.h patched2/include/aminds/am_bus.h
+--- patched/include/aminds/am_bus.h	2026-11-16 12:19:59.974731196 +0100
++++ patched2/include/aminds/am_bus.h	2026-11-16 12:39:28.312517831 +0100
+@@ -606,6 +606,7 @@
+      */
+     struct am_drive *drive;
+     struct am_drive *ext[3];   /* OSD-SCRATCH: DF1..DF3 wiring, NULL = not attached */
++    uint64_t drv_next;         /* OSD-SCRATCH variant 2: the earliest scheduled boundary over all units */
+     /*
+      * R0518 (ADR-0066 D1, D3, D4): the bus-side Denise state - pointers to
+      * the process and to the records (the machine's two, used in turn), the

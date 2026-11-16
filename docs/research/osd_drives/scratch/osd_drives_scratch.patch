@@ -1,0 +1,310 @@
+diff -ru base/src/machine/am_bus.c patched/src/machine/am_bus.c
+--- base/src/machine/am_bus.c	2026-11-16 12:18:07.907150117 +0100
++++ patched/src/machine/am_bus.c	2026-11-16 12:20:24.962649077 +0100
+@@ -180,6 +180,19 @@
+             return status;
+         }
+     }
++    /* OSD-SCRATCH: DF1..DF3, each its own scheduled boundary (three more
++     * load+compare pairs per colour clock while all are idle). */
++    {
++        unsigned u_;
++        for (u_ = 0u; u_ < 3u; u_++) {
++            if (bus->timing->cck == am_drive_next_boundary_cck(bus->ext[u_])) {
++                status = am_drive_word_boundary(bus->ext[u_], bus->chipset, bus->timing->cck);
++                if (status != AM_OK) {
++                    return status;
++                }
++            }
++        }
++    }
+ 
+     /*
+      * R0436 (ADR-0044 D2) - THE DISPLAY SINK HOOK, the R0396 trace hook's
+@@ -1036,10 +1049,26 @@
+  */
+ uint8_t am_bus_drive_sense_bits(const am_bus_t *bus)
+ {
++    uint8_t pins, v = 0x3Cu;
++    unsigned u_;
+     if (bus == NULL || !bus->initialized || bus->drive == NULL) {
+         return 0x38u;
+     }
+-    return am_drive_sense_bits(bus->drive);
++    /* OSD-SCRATCH: every SELECTED unit drives the open-collector sense
++     * lines (node01A9: 1k pull-ups; node01AA: "A selected drive ..."), so
++     * the value is the AND of the selected units' answers; none selected
++     * reads the pull-ups, $3C (ADR-0055 D2's second row). */
++    pins = am_chipset_disk_drive_pins(bus->chipset);
++    if ((pins & bus->drive->sel_pin) == 0u) {
++        v = (uint8_t)(v & am_drive_sense_bits(bus->drive));
++    }
++    for (u_ = 0u; u_ < 3u; u_++) {
++        const am_drive_t *d_ = bus->ext[u_];
++        if (d_ != NULL && d_->present && (pins & d_->sel_pin) == 0u) {
++            v = (uint8_t)(v & am_drive_sense_bits(d_));
++        }
++    }
++    return v;
+ }
+ 
+ /*
+@@ -1063,7 +1092,31 @@
+     if (bus == NULL || !bus->initialized || bus->drive == NULL) {
+         return AM_OK;               /* the bench posture, not an error */
+     }
+-    return am_drive_pins_event(bus->drive, bus->chipset, bus->timing->cck);
++    {   /* OSD-SCRATCH: every attached unit sees the same five-plus-select pins */
++        am_status_t st_ = am_drive_pins_event(bus->drive, bus->chipset, bus->timing->cck);
++        unsigned u_;
++        for (u_ = 0u; u_ < 3u && st_ == AM_OK; u_++) {
++            if (bus->ext[u_] != NULL) {
++                st_ = am_drive_pins_event(bus->ext[u_], bus->chipset, bus->timing->cck);
++            }
++        }
++        return st_;
++    }
++}
++
++/* OSD-SCRATCH: wire DF1..DF3 (unit 1..3) */
++am_status_t am_bus_drive_attach_ext(am_bus_t *bus, unsigned unit, struct am_drive *drive)
++{
++    am_status_t status;
++    if (bus == NULL || drive == NULL || unit < 1u || unit > 3u) {
++        return AM_ERROR_INVALID_ARGUMENT;
++    }
++    status = am_drive_set_video_standard(drive, bus->timing->standard);
++    if (status != AM_OK) {
++        return status;
++    }
++    bus->ext[unit - 1u] = drive;
++    return AM_OK;
+ }
+ 
+ am_status_t am_bus_trace_compare(const am_bus_trace_t *a,
+diff -ru base/src/machine/am_chipset.c patched/src/machine/am_chipset.c
+--- base/src/machine/am_chipset.c	2026-11-16 12:18:07.907150117 +0100
++++ patched/src/machine/am_chipset.c	2026-11-16 12:19:43.542786900 +0100
+@@ -3460,7 +3460,8 @@
+      * arguments from its own line and FAILS CLOSED on any nested
+      * parenthesis. The literal mask it pins stays literal.
+      */
+-    value = sel0 ? (uint8_t)0x3Cu : sense_bits;
++    (void)sel0;
++    value = sense_bits;   /* OSD-SCRATCH: the bus combines every selected unit (wired-AND of open-collector lines) */
+     return am_cia_port_a_input_bits(&chipset->cia_a, 0x3Cu, value);
+ }
+ 
+@@ -3487,7 +3488,7 @@
+     uint8_t pins = 0u;
+ 
+     if (chipset == NULL || !chipset->initialized) {
+-        return 0x8Fu;   /* every line at its pull-up - a floating read */
++        return 0xFFu;   /* every line at its pull-up - a floating read (OSD-SCRATCH: PB4-6 too) */
+     }
+     if (am_cia_port_b_pin(&chipset->cia_b, 0u)) {
+         pins = (uint8_t)(pins | 0x01u);     /* PB0 DSKSTEP*  */
+@@ -3501,6 +3502,10 @@
+     if (am_cia_port_b_pin(&chipset->cia_b, 3u)) {
+         pins = (uint8_t)(pins | 0x08u);     /* PB3 DSKSEL0*  */
+     }
++    /* OSD-SCRATCH: PB4-PB6, SEL1*-SEL3* (node0117: "select external 1st/2nd/3rd drive") */
++    if (am_cia_port_b_pin(&chipset->cia_b, 4u)) { pins = (uint8_t)(pins | 0x10u); }
++    if (am_cia_port_b_pin(&chipset->cia_b, 5u)) { pins = (uint8_t)(pins | 0x20u); }
++    if (am_cia_port_b_pin(&chipset->cia_b, 6u)) { pins = (uint8_t)(pins | 0x40u); }
+     if (am_cia_port_b_pin(&chipset->cia_b, 7u)) {
+         pins = (uint8_t)(pins | 0x80u);     /* PB7 DSKMOTOR* */
+     }
+diff -ru base/src/machine/am_drive.c patched/src/machine/am_drive.c
+--- base/src/machine/am_drive.c	2026-11-16 12:18:07.907150117 +0100
++++ patched/src/machine/am_drive.c	2026-11-16 12:19:35.458814867 +0100
+@@ -623,8 +623,11 @@
+      * (am_machine_init's own profile). am_bus_drive_attach replaces it
+      * with the composed machine's.
+      */
++    drive->sel_pin = (uint8_t)AM_DRIVE_PIN_SEL0;   /* OSD-SCRATCH: DF0 by default */
++    drive->present = 1u;
++    drive->id_std = 0u;
+     drive->chng = 1u;
+-    drive->prev_pins = (uint8_t)AM_DRIVE_PINS_AT_RESET;
++    drive->prev_pins = (uint8_t)(AM_DRIVE_PINS_AT_RESET | drive->sel_pin);
+     drive->trk_len = (uint16_t)AM_DRIVE_TRACK_WORDS_PAL;
+     /*
+      * DISARMED, and it must be written EXPLICITLY (R0467, I-1): the
+@@ -662,7 +665,7 @@
+     drive->motor = 0u;
+     drive->cyl = 0u;
+     drive->side = 0u;
+-    drive->prev_pins = (uint8_t)AM_DRIVE_PINS_AT_RESET;
++    drive->prev_pins = (uint8_t)(AM_DRIVE_PINS_AT_RESET | drive->sel_pin);
+     drive->rot_hold = 0u;
+     drive->word = 0u;
+     drive->trk_valid = 0u;
+@@ -791,8 +794,8 @@
+      */
+     pins = am_chipset_disk_drive_pins(chipset);
+     prev = drive->prev_pins;
+-    sel0_now = ((pins & AM_DRIVE_PIN_SEL0) == 0u);
+-    sel0_prev = ((prev & AM_DRIVE_PIN_SEL0) == 0u);
++    sel0_now = ((pins & drive->sel_pin) == 0u);
++    sel0_prev = ((prev & drive->sel_pin) == 0u);
+     motor_was_on = (drive->motor != 0u);
+ 
+     /*
+@@ -863,7 +866,7 @@
+      * 1, high for side 0" (node01AA). This assumes PB2 reaches SIDEB*
+      * without inversion, which is a Register row. */
+     drive->side = (uint8_t)(((pins & AM_DRIVE_PIN_SIDE) == 0u) ? 1u : 0u);
+-    drive->prev_pins = (uint8_t)(pins & AM_DRIVE_PIN_MASK);
++    drive->prev_pins = (uint8_t)(pins & (AM_DRIVE_PIN_MASK | drive->sel_pin));
+ 
+     /* D5.2's two pin-driven run ends. Both are real events on the wire:
+      * a deselected drive stops recording what the bus presents, and a
+@@ -949,7 +952,7 @@
+      * without raising an event, so between two events `prev_pins` IS the
+      * live level of those four pins. No PB7 is read here.
+      */
+-    if ((drive->prev_pins & AM_DRIVE_PIN_SEL0) == 0u && drive->medium != NULL) {
++    if ((drive->prev_pins & drive->sel_pin) == 0u && drive->medium != NULL) {
+         am_status_t status = word_boundary(drive, chipset, now);
+ 
+         if (status != AM_OK) {
+@@ -998,6 +1001,14 @@
+     if (drive->motor != 0u && drive->medium != NULL) {
+         value = (uint8_t)(value & (uint8_t)~(uint8_t)AM_DRIVE_SENSE_RDY);
+     }
++    /* OSD-SCRATCH: an external Amiga standard 3.5" drive's identification
++     * answer with the motor OFF. node0111: "$FFFF FFFF - Amiga standard"
++     * and "The serial input data is active low and must therefore be
++     * inverted" - so every one of the 32 bits reads RDY* LOW, whatever the
++     * shift position (all ones); no shift register is needed for this ID. */
++    if (drive->id_std != 0u && drive->motor == 0u) {
++        value = (uint8_t)(value & (uint8_t)~(uint8_t)AM_DRIVE_SENSE_RDY);
++    }
+     /* WPRO* (PA3) stays high: the medium is writable (ADR-0059 D5), and
+      * the "write-protect flip-flops" the reset nodes describe are an
+      * internal inhibit rather than this line (I-DM2). */
+diff -ru base/src/machine/am_machine.c patched/src/machine/am_machine.c
+--- base/src/machine/am_machine.c	2026-11-16 12:18:07.907150117 +0100
++++ patched/src/machine/am_machine.c	2026-11-16 12:23:52.363686055 +0100
+@@ -2,6 +2,8 @@
+ #include "aminds/am_present.h"   /* R0528 (ADR-0072): the log's `draining` word, read by the step and the reset */
+ #include <stddef.h>
+ #include <string.h>
++#include <stdlib.h>   /* OSD-SCRATCH: getenv */
++#include <stdio.h>    /* OSD-SCRATCH: fopen */
+ /* Research instrument, OFF by default: the AM_ENGINE_PROF_* pair around the
+  * instruction execution below expands to nothing unless AM_ENGINE_PROFILE
+  * is defined (the build-rpi4-pmu research build only), leaving this
+@@ -135,6 +137,38 @@
+     if (status != AM_OK) {
+         return status;
+     }
++    /* OSD-SCRATCH: AM_OSD_EXT=n attaches n external drives, DF1..DFn,
++     * each an Amiga standard 3.5" unit (id_std) on SEL1*..SEL3* (PB4..PB6). */
++    {
++        const char *e_ = getenv("AM_OSD_EXT");
++        unsigned u_, n_ = (e_ != NULL) ? (unsigned)atoi(e_) : 0u;
++        if (n_ > 3u) { n_ = 3u; }
++        machine->n_ext = n_;
++        for (u_ = 0u; u_ < n_; u_++) {
++            status = am_drive_init(&machine->ext[u_]);
++            if (status != AM_OK) { return status; }
++            machine->ext[u_].sel_pin = (uint8_t)(0x10u << u_);
++            machine->ext[u_].prev_pins = (uint8_t)(machine->ext[u_].prev_pins | machine->ext[u_].sel_pin);
++            machine->ext[u_].id_std = (getenv("AM_OSD_NOID") != NULL) ? 0u : 1u;
++            status = am_bus_drive_attach_ext(&machine->bus, u_ + 1u, &machine->ext[u_]);
++            if (status != AM_OK) { return status; }
++        }
++    }
++    /* OSD-SCRATCH: AM_OSD_DF1_ADF=path inserts a diskette into DF1 at composition
++     * (read in place into a static medium; the file is never written). */
++    {
++        static am_disk_medium_t osd_df1_medium;
++        const char *p_ = getenv("AM_OSD_DF1_ADF");
++        if (p_ != NULL && machine->n_ext >= 1u) {
++            FILE *f_ = fopen(p_, "rb");
++            size_t got_ = 0u;
++            if (f_ != NULL) { got_ = fread(osd_df1_medium.bytes, 1u, sizeof osd_df1_medium.bytes, f_); fclose(f_); }
++            if (got_ != sizeof osd_df1_medium.bytes) { return AM_ERROR_INVALID_ARGUMENT; }
++            osd_df1_medium.generation = 0u;
++            status = am_drive_insert(&machine->ext[0], &osd_df1_medium);
++            if (status != AM_OK) { return status; }
++        }
++    }
+ 
+     /* Recorded LAST, alongside `initialized`: a machine that failed to
+      * compose must not look like one that knows what it is. */
+@@ -249,6 +283,12 @@
+     if (status != AM_OK) {
+         return status;
+     }
++    {   unsigned u_;   /* OSD-SCRATCH */
++        for (u_ = 0u; u_ < machine->n_ext; u_++) {
++            status = am_drive_reset(&machine->ext[u_]);
++            if (status != AM_OK) { return status; }
++        }
++    }
+ 
+     /*
+      * The CPU's two reset vector fetches are four word bus cycles,
+@@ -709,6 +749,11 @@
+              * rejects only a NULL drive.
+              */
+             status = am_drive_dresb(&machine->drive, machine->timing.cck);
++            {   unsigned u_;   /* OSD-SCRATCH */
++                for (u_ = 0u; u_ < machine->n_ext && status == AM_OK; u_++) {
++                    status = am_drive_dresb(&machine->ext[u_], machine->timing.cck);
++                }
++            }
+         }
+         if (status == AM_OK) {
+             /*
+diff -ru base/include/aminds/am_bus.h patched/include/aminds/am_bus.h
+--- base/include/aminds/am_bus.h	2026-11-16 12:18:07.911150100 +0100
++++ patched/include/aminds/am_bus.h	2026-11-16 12:19:59.974731196 +0100
+@@ -605,6 +605,7 @@
+      * the bus holds the wire.
+      */
+     struct am_drive *drive;
++    struct am_drive *ext[3];   /* OSD-SCRATCH: DF1..DF3 wiring, NULL = not attached */
+     /*
+      * R0518 (ADR-0066 D1, D3, D4): the bus-side Denise state - pointers to
+      * the process and to the records (the machine's two, used in turn), the
+@@ -1130,6 +1131,7 @@
+  * AM_ERROR_NOT_INITIALIZED for an uninitialized bus.
+  */
+ am_status_t am_bus_drive_attach(am_bus_t *bus, struct am_drive *drive);
++am_status_t am_bus_drive_attach_ext(am_bus_t *bus, unsigned unit, struct am_drive *drive); /* OSD-SCRATCH */
+ 
+ /*
+  * R0462 (ADR-0061 D3.6) - the four disk sense lines as a VALUE, for
+diff -ru base/include/aminds/am_drive.h patched/include/aminds/am_drive.h
+--- base/include/aminds/am_drive.h	2026-11-16 12:18:07.915150083 +0100
++++ patched/include/aminds/am_drive.h	2026-11-16 12:19:26.346846877 +0100
+@@ -281,6 +281,12 @@
+      * A driver reads it through am_machine_medium_id (am_machine.h).
+      */
+     uint64_t medium_id;
++    /* OSD-SCRATCH (research only, docs/research/osd_drives): which CIA-B PRB
++     * select bit is this unit's (PB3 SEL0* .. PB6 SEL3*), whether the unit is
++     * attached at all, and whether it answers the standard external ID. */
++    uint8_t  sel_pin;
++    uint8_t  present;
++    uint8_t  id_std;
+ } am_drive_t;
+ 
+ /* R0517 (ADR-0063 D2 (e)): the medium's write tap - called once per sector the
+diff -ru base/include/aminds/am_machine.h patched/include/aminds/am_machine.h
+--- base/include/aminds/am_machine.h	2026-11-16 12:18:07.915150083 +0100
++++ patched/include/aminds/am_machine.h	2026-11-16 12:20:42.730592314 +0100
+@@ -167,6 +167,9 @@
+     uint8_t line_attached;
+     const am_machine_profile_t *profile;
+     int initialized;
++    /* OSD-SCRATCH (research only): DF1..DF3, `n_ext` of them attached */
++    am_drive_t ext[3];
++    unsigned   n_ext;
+ } am_machine_t;
+ 
+ /* R0532 A2.D1 (R-ROW-ALIGN): Denise's line buffers sit at 16-aligned offsets of the machine (am_denise.h), so they are 16-aligned

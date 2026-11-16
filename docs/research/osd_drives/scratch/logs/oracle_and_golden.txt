@@ -1,0 +1,49 @@
+===== workbench_13 p_ext0 vs golden (F lines) and Oracle vs the patched build with no externals (p_ext0 rows)
+F lines: IDENTICAL to golden/workbench_13/manifest.txt (6000)
+SUMMARY fields 6000 exact 6000 admitted 0 failed 0 rows differing 0 admitted 0 rejected 0
+VERDICT PASS
+Q last 50 fields quiescent and identical: OK
+SUMMARY stages 3 failed 0; frames fields 5500 exact 5500 admitted 0 failed 0 lost 0; quiescence OK
+VERDICT PASS
+===== workbench_13 p_ext1 vs golden (F lines) and Oracle vs the patched build with no externals (p_ext0 rows)
+F lines: DIFFER; frame-hash differing fields 3056, audio-hash differing fields 172; first: > F 105 28d670438a2d1e03 00ca81e70177f493 1107 312 0
+SUMMARY fields 6000 exact 2944 admitted 0 failed 3056 rows differing 55007 admitted 0 rejected 55007
+VERDICT FAIL
+S quiescent NOT REACHED: expected field 5000+0, bound 0, no field in 5000..5000 equals it
+Q last 50 fields quiescent and identical: FAIL
+SUMMARY stages 3 failed 1; frames fields 4500 exact 2445 admitted 0 failed 2055 lost 0; quiescence FAIL
+VERDICT FAIL
+===== workbench_13 p_ext3 vs golden (F lines) and Oracle vs the patched build with no externals (p_ext0 rows)
+F lines: DIFFER; frame-hash differing fields 3608, audio-hash differing fields 186; first: > F 105 28e8a6820719d2db 00ca81e70177f493 1107 312 0
+SUMMARY fields 6000 exact 2392 admitted 0 failed 3608 rows differing 127239 admitted 0 rejected 127239
+VERDICT FAIL
+S screen_opens NOT REACHED: expected field 1250+0, bound 0, no field in 1250..1250 equals it
+S quiescent NOT REACHED: expected field 5000+0, bound 0, no field in 5000..5000 equals it
+Q last 50 fields quiescent and identical: FAIL
+SUMMARY stages 3 failed 2; frames fields 750 exact 305 admitted 0 failed 445 lost 0; quiescence FAIL
+VERDICT FAIL
+===== workbench_13 p_ext1_noid vs golden (F lines) and Oracle vs the patched build with no externals (p_ext0 rows)
+F lines: IDENTICAL to golden/workbench_13/manifest.txt (6000)
+SUMMARY fields 6000 exact 6000 admitted 0 failed 0 rows differing 0 admitted 0 rejected 0
+VERDICT PASS
+Q last 50 fields quiescent and identical: OK
+SUMMARY stages 3 failed 0; frames fields 5500 exact 5500 admitted 0 failed 0 lost 0; quiescence OK
+VERDICT PASS
+===== state_of_the_art AM_OSD_EXT=0 vs golden (F lines)
+F lines: IDENTICAL to golden/state_of_the_art/manifest.txt (12800)
+===== state_of_the_art AM_OSD_EXT=1 vs golden (F lines)
+F lines: DIFFER; frame-hash differing fields 1, audio-hash differing fields 0; differing lines: > F 105 28d670438a2d1e03 00ca81e70177f493 1107 312 0 
+Oracle frames, state_of_the_art, ext1 rows vs ext0 rows:
+SUMMARY fields 12800 exact 12799 admitted 0 failed 1 rows differing 1 admitted 0 rejected 1
+VERDICT FAIL
+SUMMARY stages 9 failed 0; frames fields 11270 exact 11270 admitted 0 failed 0 lost 0; quiescence -
+VERDICT PASS
+===== capricorn_one AM_OSD_EXT=0 vs golden (F lines)
+F lines: IDENTICAL to golden/capricorn_one/manifest.txt (12000)
+===== capricorn_one AM_OSD_EXT=1 vs golden (F lines)
+F lines: DIFFER; frame-hash differing fields 1, audio-hash differing fields 0; differing lines: > F 105 28d670438a2d1e03 00ca81e70177f493 1107 312 0 
+Oracle frames, capricorn_one, ext1 rows vs ext0 rows:
+SUMMARY fields 12000 exact 11999 admitted 0 failed 1 rows differing 1 admitted 0 rejected 1
+VERDICT FAIL
+SUMMARY stages 8 failed 0; frames fields 11800 exact 11800 admitted 0 failed 0 lost 0; quiescence -
+VERDICT PASS
