@@ -1,0 +1,135 @@
+# E1 - how the birds are drawn (host, BASE machine, field 5560 unless stated; probe birds_probe.c, hook on every custom-register write)
+# Register offsets and values only; no ADF bytes, no pixels.
+
+## Custom-register writes in field 5560, by writer (C = 68000, P = Copper, S = sprite DMA, A = audio DMA)
+  C $09A 2
+  C $09C 15
+  C $096 2
+  P $08E 1
+  P $090 1
+  P $092 1
+  P $094 1
+  P $100 1
+  P $108 1
+  P $10A 1
+  P $0E0 1
+  P $0E2 1
+  P $0E4 1
+  P $0E6 1
+  P $0E8 1
+  P $0EA 1
+  P $0EC 1
+  P $0EE 1
+  C $080 1
+  P $080 1
+  C $082 1
+  P $082 1
+  P $120 1
+  P $122 1
+  P $124 1
+  P $126 1
+  P $128 1
+  P $12A 1
+  P $12C 1
+  P $12E 1
+  P $130 1
+  P $132 1
+  P $134 1
+  P $136 1
+  P $138 1
+  P $13A 1
+  P $13C 1
+  P $13E 1
+  C $0A8 1
+  A $0AA 175
+  C $0B8 1
+  A $0BA 140
+  C $0C8 1
+  A $0CA 209
+  C $0D8 1
+  A $0DA 139
+  P $040 121
+  P $042 3
+  P $044 3
+  P $046 3
+  P $04C 120
+  P $04E 120
+  P $050 120
+  P $052 120
+  P $054 121
+  P $056 121
+  P $058 121
+  P $062 2
+  P $064 2
+  P $066 3
+  P $074 1
+  P $102 1
+  P $104 1
+  P $180 1
+  P $182 1
+  P $184 1
+  P $186 1
+  P $188 1
+  P $18A 1
+  P $18C 1
+  P $18E 1
+  P $190 1
+  P $192 1
+  P $194 1
+  P $196 1
+  P $198 1
+  P $19A 1
+  P $19C 1
+  P $19E 1
+  P $1A0 1
+  P $1A2 1
+  P $1A4 1
+  P $1A6 1
+  P $1A8 1
+  P $1AA 1
+  P $1AC 1
+  P $1AE 1
+  P $1B0 1
+  P $1B2 1
+  P $1B4 1
+  P $1B6 1
+  P $1B8 1
+  P $1BA 1
+  P $1BC 1
+  P $1BE 1
+  -> no sprite DMA delivery at all (no 'S' line); SPRxPT are loaded by the Copper but no sprite is fetched.
+  -> 121 BLTSIZE ($058) writes, all by the Copper: one clear blit and 120 bird blits.
+
+## The blits of field 5560 (from the Copper writes)
+  clear: line 17, BLTCON0 $01F0 (D only), D $10B00, BLTSIZE $6415 = 400 rows x 21 words (42-byte rows), DMOD 0
+  birds: 120 blits, lines 99..231, one per line (two Copper WAITs for blitter-finished between blits)
+    BLTCON0 values: ['$0DFC', '$1DFC', '$2DFC', '$3DFC', '$4DFC', '$5DFC'] (A shift in bits 15-12; USEA|USEB|USED; minterm $FC = A OR B) ...
+    BLTSIZE $0402 = 16 rows x 2 words; AMOD $007C BMOD $0026 DMOD $0026; AFWM $FFFF ALWM $0000; BLTCON1 $0000
+    B pointer == D pointer in all 120 blits (an OR into the destination plane)
+    group 1: 60 blits, A source $79B46..$79B5E, D rows in the 42-byte buffer: 3..223 (3 blits with a negative y give D high words $2B..)
+    group 2: 60 blits, A source $7A336..$7A3AE, D rows in the 42-byte buffer: 15..235 (0 blits with a negative y give D high words $2B..)
+
+## Display of the bird plane
+  BPLCON0 $4201: 4 lores planes; plane 4 is the bird plane; colours 8-15 are $000 (black): a set plane-4 bit is a black bird.
+  Plane 4 is double-buffered: the clear and the birds go to $C420 and $10B00 on alternate fields, the other buffer is displayed.
+  Plane-4 display pointer, field 5561 (shows the buffer drawn in 5560): $1280A = buffer row 177; the window shows 180 rows (DIW $5281-$06C1).
+  So the birds drawn at rows 177..235 are on screen (window lines 0..58); rows < 177 are drawn but above the window.
+
+## The bird data (guest RAM, read with the CPU trace; addresses and structure only)
+  Per field the 68000 rebuilds a Copper list ($7420 / $9C20 alternate) with 120 blit entries: routine at $C37026,
+  called twice (group 1: table $C75850 in slow RAM; group 2: table $151E0 in chip RAM), 60 birds each.
+  Bird record (14 bytes): steps-left.w, path pointer.l, x offset.w, y offset.w, path-segment pointer.l.
+  Per call: x,y,frame = next path point; x += xo; y += yo; D = buffer + y*42 (MULU.W) + x>>3; shift = x & 15; A = image + 2*frame.
+  Paths: group 1, 8 paths of 119 points (slow RAM $C73566..$C74908), y 0..235; group 2, 4 paths of 149 points
+  (chip RAM $74310..$74D96), each starting near x 150-180, y 236-242 (the ground) and rising to the right edge.
+  Initialisation at fields 4770-4780 (routine $C3682A): per bird a random path, a random start point 0..118, xo = rand & 7,
+  yo = (rand >> 11) - 10 (-26..+5). The generator at $C37100 is Park-Miller (multiplier 16807, modulus 2^31-1):
+  425 of 425 consecutive outputs traced at fields 4770-4780 satisfy x' = 16807 x mod (2^31 - 1).
+  So no bird is ever drawn below buffer row ~247. Which birds are on screen depends on where the plane-4 window is and on how
+  far each bird has flown; both advance once per main-loop iteration (one path point per call of $C37026).
+
+## Where the window is: it moves with the main loop, not with time
+  The plane-4 (and planes 1-3) display pointer moves up 42 bytes (one row) every two main-loop iterations:
+  BASE, fields 5480-5656 (loop at 50 Hz from 5489): row 216 -> 130 (0.5 row/field).
+  CF-poke run (d2 advanced, loop still at 25 Hz until bg idle): 0.25 row/field while the loop runs at 25 Hz, 0.5 at 50 Hz.
+  At the BASE cutoff (field 5656) the window shows buffer rows 130..310: birds only in its top ~114 lines.

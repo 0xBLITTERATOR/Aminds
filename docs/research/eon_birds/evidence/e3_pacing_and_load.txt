@@ -1,0 +1,72 @@
+# E3 - why the part is late: the pacing of the main loop and of the loader (host, BASE machine)
+# Guest addresses, line numbers and counts only. Code was read from the trace; it is described, not reproduced.
+
+## 1. The script runs on absolute VBL time and in the loader's coroutine
+  Script table at $C03040: 4-byte entries (command byte, 24-bit time on the script clock $C08764).
+  The script clock is incremented by the level-3 (VERTB) handler at $C035BA, which also increments the frame counter $C09580
+  and runs the floppy state machine at $C063E0 (the DSKLEN writes are at lines 5-9, inside it).
+  The interpreter ($C05ECA..) is NOT in the main loop: it is the background coroutine, together with the loader and the
+  decruncher ($C048xx, $C04946.., $C04A5C..). Each command is executed when the coroutine next reaches the interpreter.
+  Executions of the dispatch ($C05ED4) traced over fields 0-7000 (field, line, command 0/1/3, due time):
+    f=1197 v=9 cmd 3 due $02E7
+    f=1197 v=10 cmd 0 due $02E7
+    f=1570 v=58 cmd 1 due $045A
+    f=1652 v=117 cmd 1 due $045A
+    f=1686 v=24 cmd 3 due $04B0
+    f=1686 v=25 cmd 0 due $04B0
+    f=2312 v=193 cmd 3 due $0741
+    f=2312 v=196 cmd 0 due $0741
+    f=2802 v=276 cmd 1 due $0741
+    f=3055 v=159 cmd 3 due $0A28
+    f=3055 v=160 cmd 0 due $0A28
+    f=3798 v=23 cmd 3 due $0D0F
+    f=3798 v=24 cmd 0 due $0D0F
+    f=4170 v=48 cmd 3 due $0E83
+    f=4170 v=49 cmd 0 due $0E83
+    f=4786 v=175 cmd 1 due $0FF6
+    f=4928 v=152 cmd 1 due $0FF6
+    f=4993 v=286 cmd 1 due $10B0
+    f=5052 v=189 cmd 3 due $116A
+    f=5052 v=190 cmd 0 due $116A
+    f=5656 v=234 cmd 3 due $1451
+    f=5656 v=234 cmd 0 due $1451
+    f=5841 v=233 cmd 1 due $150A
+    f=5919 v=86 cmd 1 due $150A
+    f=6047 v=148 cmd 3 due $15C4
+    f=6047 v=149 cmd 0 due $15C4
+    f=6770 v=288 cmd 3 due $18AB
+    f=6770 v=289 cmd 0 due $18AB
+  Due field = due time + 455. Command 1 due at $0FF6 (field 4541) ran at 4786 (+245); command 0 (start the wolf part) due
+  at $116A (field 4913) ran at 5052 (+139): the coroutine was busy loading/decrunching until then.
+
+## 2. The main loop ($C03374..$C033CC) and the coroutine switch (SOFTINT handler $C03652, VERTB tail $C03704)
+  main: d2 = frame counter + 1; call the part's frame routine; request SOFTINT with 'run background' -> the handler
+  saves main's context and resumes the coroutine. At the next VERTB the handler's tail requests SOFTINT with 'run main'.
+  main resumes and compares: if the frame counter already equals d2 (the background ran until the VBL), d2 += 1, i.e. it
+  waits one more whole field, spinning (the coroutine does not run in that field). If the coroutine yields early (nothing to
+  do), main resumes before the VBL and the loop runs at 50 Hz.
+  So while loading is pending: 25 Hz, and the loader gets only the lines between the end of the frame routine and the VBL,
+  once every two fields. When loading is done: 50 Hz.
+
+## 3. Measured per-field layout (regions.c; PC regions of 4 KB, line ranges)
+  forest part (field 4800): frame routine lines 6-152, coroutine (decrunch) 159-311; field 4801: main spins lines 5-311.
+  wolf part (field 5100): frame routine lines 7-263, coroutine 266-311; field 5101: main spins the whole field.
+  wolf part (field 5440): frame routine 9-261, coroutine 265-311 (two level-6 interrupts inside); 5441: main spins.
+  birds (fields 5489-5656): frame routine about 100 lines, no coroutine work left, loop at 50 Hz.
+  Run classification over 4600-5700 (pchist.c): 25 Hz with background work from 4601 to 5488, 50 Hz from 5489 to 5656.
+
+## 4. The load is CPU-bound
+  Top PCs of the coroutine region $C04000-$C07000 over 4171-5053 (pcprof.c): byte-copy loop of the decruncher ($C048EE..),
+  long-word MFM decode ($C04946..), and two more decrunch loops; no polling loop among the 40 most expensive PCs.
+  The disk reads cylinders 42-51 in this window with gaps of 14-215 fields between tracks: [inferred] the reads wait for the decruncher.
+
+## 5. Where the 68000's time goes in the load window (deny.c, scratch counters in cpu_slot_is_eligible)
+  fields 4171..5053: colour clocks at which the 68000 was refused the bus: bitplanes 10,666,168, Copper 602,775,
+  blitter 9,233,690 (total 20,502,633 = 23,246 per field of 70,824); granted checks 16,393,025.
+  Share of refusals: bitplanes 52.0 %, Copper 2.9 %, blitter 45.0 %.
+  The forest part (4171-5053) shows 5 lores planes (BPLCON0 $5601, DDFSTRT $30) and Copper-driven blits.
+  A Copper-list store in its frame routine (move.w #imm,(An)+, 12 clocks = 6 colour clocks unhindered) costs 13.6 colour clocks
+  on average there (pcprof.c, $C1D8A6): about 2.3 times its nominal time, by blitter and bitplane contention.
+  The wolf part's frame routine (12,809 instructions, lines 9-261) runs at 9.3 clocks per instruction; its unrolled body, timed from the MC68000 PRM tables (move.b forms 8 and 12 clocks),
+  needs 9.33 clocks per instruction with zero wait states, so it runs uncontended:
+  no real 68000 could do it faster.

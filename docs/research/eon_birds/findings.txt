@@ -1,0 +1,111 @@
+Eon (The Black Lotus) - the missing lower flock of birds - research record
+==========================================================================
+
+Roadmap section 6 research, 2026-11-16. Session model: Opus 5.5 (as configured; no Gate, no escalation).
+No change under src/ or reference/; no board run. ROM and disk A read in place (sha256 ee05862d..., 274bf446...).
+Evidence: evidence/e1..e4 (text). Scratch probes: tools/research/eon_birds/*.c (not wired into CMake).
+Scratch machine changes (hooks, bounds): scratch_patch.diff.txt. No ROM/ADF byte and no picture is committed;
+frames are described in words.
+
+Verdict in one paragraph
+------------------------
+The birds are blitter bobs, drawn correctly: every field the Copper runs 120 bird blits (2 groups of 60) into a
+fourth bitplane whose colours are black, and all 120 complete. Nothing in sprites, Copper waits or blits is lost.
+The lower flock is missing because the demo takes another path in time. The scene belongs to a "wolf" part whose
+start is gated by the demo's own loader, and our machine finishes that load 139 fields after the demo's script
+asks for the part (field 5053 instead of 4913). The script then ends the part at a fixed time (field 5656), so the
+part runs out of time: (a) its main loop spends most of the part at 25 Hz instead of 50 Hz, and the camera tilt and
+the birds' flight both advance per loop iteration, so at the cut the window has not yet reached the place where the
+second group (the "dense flock" rising from the ground) sits in its lower half; (b) the part never reaches its state 7,
+which is the flat-shaded polygon wolf head - the other agent's symptom has the same cause. With more 68000 throughput
+on the chip bus during the load (two physically impossible bounds, CF1 and CF3) the part starts on time, the birds fill
+the upper half with a dense group below the middle, and the wolf head follows: the picture the reference video shows.
+Which model rule costs the 68000 that throughput is NOT found. The Perceptual Oracle passes on this title, so the
+Frozen Reference behaves the same; a fix would be a Reference correction, but no candidate is justified by a source.
+
+1. How the birds are drawn  [established; e1]
+---------------------------------------------
+- Writers in field 5560: no sprite DMA delivery at all; the Copper writes 121 BLTSIZE: one D-only clear of a
+  400-row x 21-word buffer and 120 bird blits (16 rows x 2 words, A+B->D, minterm $FC = A OR B, B pointer = D pointer),
+  one per line from line 99 to 231, each followed by two Copper waits for blitter-finished.
+- The blits go to plane 4 of a 4-plane lores display (BPLCON0 $4201); colours 8-15 are black. Plane 4 is
+  double-buffered ($C420 / $10B00); the window shows 180 of its 400 rows.
+- The 68000 rebuilds the Copper list every frame from two bird tables (60 + 60 records: steps left, path pointer,
+  x/y jitter, segment). Paths are fixed tables: group 1 in slow RAM, y 0..235; group 2 in chip RAM, four paths that
+  start on the ground (y 236-242, x 150-180) and rise to the right. The initial phases come from a Park-Miller
+  generator, verified exact over 425 consecutive outputs. No bird is ever drawn below buffer row ~247.
+- What is visible therefore depends on two things, both of which advance once per main-loop iteration: where the
+  plane-4 window is (it moves up one row every two iterations - a camera tilt) and how far each bird has flown.
+
+2. Why the visible set differs: the part runs out of time  [established; e2, e3]
+---------------------------------------------------------------------------------
+- The demo's script ($C03040) runs on an absolute VBL clock; field = clock + 455 in every run.
+- The script is interpreted inside a background coroutine that also loads and decrunches the next parts. The
+  coroutine only runs between the end of the part's frame routine and the next VBL; when it is still busy at the VBL,
+  the main loop waits one more whole field (25 Hz). When it has nothing to do, the loop runs at 50 Hz.
+- BASE timeline: command 1 due at 4541 ran at 4786, command 0 (start the wolf part) due at 4913 ran at 5052.
+  The wolf part's own VBL counter d2 starts at 5054. Its state machine: walk until d2 > 417 (field 5471), birds (state 4)
+  until d2 > 649, then 6 -> 5 -> 7 (the wolf head). The script ends the part at field 5656 with d2 = 603: state 4 is cut
+  46 fields early and states 6, 5, 7 never run.
+- The loop is at 25 Hz from 4601 to 5488 (the loader is busy) and at 50 Hz only from 5489. The tilt and the birds thus
+  get ~180 iterations in the bird state; at the cut the window shows buffer rows 130..310 and the birds occupy only its
+  top ~114 lines.
+- The load is CPU-bound: the most expensive coroutine code is decrunch and MFM decode; no polling loop
+  [established, e3 section 4]; the disk reads wait for the decruncher [inferred from the track gaps].
+- In the load window 4171-5053 (a 5-plane part with Copper-driven blits) the 68000 is refused 23,246 colour clocks per
+  field: 52 % by bitplanes, 45 % by the blitter, 3 % by the Copper [measured, scratch counters].
+
+3. The counterfactuals  [established for the runs; e4]
+------------------------------------------------------
+- CF-POKE (the part's counter advanced as if it had started on time): the wolf head appears (fields 5590-5652), but
+  the birds stay in the upper part, because the loop is still at 25 Hz while the loader works.
+- CF1 (the 68000 never refused for a blitter claim) and CF3 (never refused for a bitplane claim), both impossible on a
+  real bus: the wolf part starts on time (4914), the bird state runs at 50 Hz, frames 5520-5560 show birds over the
+  upper half AND a dense group below the middle of the white gap, then the wolf head (5578-5652), then the planet.
+- N2 (blitter release after 2 refused cycles instead of node012B's 3): 46 fields earlier, state 6 exactly at the cut,
+  no wolf head. N1 (after 1): the wolf head from 5627.
+- So the pictures are a threshold function of the 68000's share of the chip bus during the load: roughly 7 % more
+  loader throughput brings the wolf head (start by field 4994), about 16 % an on-time start. The bounds do not single out one competitor.
+
+4. Established, inferred, unknown
+---------------------------------
+Established (host, this machine):
+  - the birds are Copper-driven blitter bobs in plane 4; all 120 blits complete each field;
+  - the wolf part starts 139 fields late because the demo's loader coroutine is still busy; the script cuts the part
+    at a fixed time before its bird state ends and before state 7 (the wolf head);
+  - camera tilt and bird flight advance per main-loop iteration, and the loop is at 25 Hz while loading;
+  - with enough extra 68000 bus share (CF1, CF3) both the lower flock and the wolf head appear, on the script's time.
+Inferred:
+  - that a real A500 (512 K chip + 512 K slow) finishes the load early enough: the reference video shows both
+    pictures, and the demo's own script (part start due at 4913, cut at 5656, state 7 after d2 = 649) only shows
+    state 7 if the part starts at most ~80 fields late (by field 4994). Whether the video's machine was a stock A500 is not known;
+    a faster machine would show the same pictures for a different reason.
+  - that the disk reads wait for the decruncher (track gaps), not the reverse.
+Unknown:
+  - WHICH model rule takes the 68000's time. Candidates, none tested against a source: the nasty-off release
+    (node012B, ADR-0036 D7/A2, src/machine/am_chipset.c blt_tick, src/machine/am_bus.c cpu_slot_is_eligible);
+    the 5-plane lores fetch pattern's even-slot steal (ADR-0026 D3, F-BP3); the blitter's own cycle count per word
+    with competing DMA (node0127 Table 6-2 is "typical", no competing activity); 68000 instruction timings under
+    contention; slow-RAM access timing. CC-24 (three refresh slots where node0042 has four) goes the other way
+    (it gives the 68000 one extra slot per line). R-BL-IDLE rule 2 (fill mode) does not apply: no fill blits here.
+  - the real machine's lateness for this part (a hardware capture of the field at which the wolf part starts, or a
+    timing of the forest scene to the first wolf frame on a stock A500, would bound it).
+
+5. Fix
+------
+No candidate fix: no rule was found that contradicts a primary text. CF1, CF3, N1 and N2 are sensitivity probes, not
+candidates (CF1 and CF3 are impossible; N1 and N2 contradict node012B's "three consecutive memory cycles").
+The goldens were therefore not run against any of them.
+
+6. Next step, if wanted
+-----------------------
+A per-instruction comparison of the forest part's frame routine and the decruncher against a cycle-exact cross-check
+(WinUAE 975a167c or vAmiga 7ae95310, hypothesis-grade) over fields 4171-5053, or a stock-A500 capture of the time from
+the forest scene to the first wolf frame (BASE: 882 fields from 4171 to 5053; on time it would be 743).
+
+How to rebuild the probes
+-------------------------
+Copy aa752c2c, apply scratch_patch.diff.txt (birds_probe and deny need its hooks), then from the copy's root:
+  gcc -O2 -I include -o X tools/research/eon_birds/X.c src/machine/{am_cpu,am_memory,am_timing,am_chipset,am_denise,
+      am_paula,am_cia,am_kbd_model,am_pointing_model,am_drive,am_bus,am_machine}.c
+Usage lines are in each source's head comment or argv check.

@@ -1,0 +1,40 @@
+# E4 - counterfactual runs (scratch only; none is a fix, and three of them are physically impossible bounds)
+# Host, refexport_new built from a scratch copy of aa752c2c (/home/francesco/aminds-build/eon-birds-scratch, build in
+# /home/francesco/aminds-build/eon-birds-sbuild); the scratch diff is scratch_patch.diff.txt. Frames were looked at and are
+# described here in words only; they stay outside git (/home/francesco/aminds-build/eon-birds-runs/, deleted after this record).
+# Timelines of the same runs (memwatch probe, same scratch sources compiled directly): e2_timeline_runs.txt.
+
+## BASE (the machine as it is; frames of research-eon-runs/wolf5 and this build agree)
+  Wolf part starts at field 5053 (due 4913). Walk until 5470, birds (state 4) from 5475, cut by the script at 5656/5657,
+  then the planet part. In the bird frames the black birds are only in the upper part of the white gap (the top ~60-110
+  lines of the 180-line window); nothing below. No wolf head anywhere.
+
+## CF-POKE (RX_POKE=5054:C75758:139 - the part's own VBL counter d2 advanced by 139 at its start, as if it had started on time)
+  Birds 5333-5563, then dark fields, then the flat-shaded polygon wolf head (fields 5590-5652), then the planet at 5657.
+  But the birds stay in the upper part of the window: the main loop still runs at 25 Hz until the loader finishes (5488),
+  and the window and the birds advance per loop iteration, not per field (e1, last section). So an on-time start alone
+  gives the wolf head, not the lower flock.
+
+## CF1 (EON_CF=1: the 68000 is never refused a slot because of a blitter claim; the blitter still runs - impossible on a real bus)
+  The loader finishes earlier: wolf part starts at 4914 (on time), planet part at 6028 (due 6027; BASE 6048).
+  Birds (state 4) 5337-5563 at 50 Hz; frames 5520-5560: birds spread over the upper half AND a dense group lower in the
+  white gap, below the middle - the picture the reference video shows. States 6, 5, 7 follow: the wolf head is on screen
+  from about 5580 to 5652, then the planet.
+
+## CF3 (EON_CF=3: the 68000 ignores bitplane claims instead; also impossible)
+  Same timeline as CF1 (wolf part 4914, state 7 from 5578). So the outcome does not single out the blitter: any sufficient
+  gain in the 68000's share of the chip bus during the load restores both pictures.
+
+## N2 (blitter nasty-off release after 2 refused colour clocks instead of node012B's 3; a variant with no source)
+  Wolf part at 5007 (46 fields earlier than BASE); state 4 ends at d2 = 650 = field 5657, exactly at the cutoff:
+  state 6 reached, the wolf head not shown.
+
+## N1 (release after 1 refused colour clock; no source)
+  Wolf part at 4963; state 7 (wolf head) from 5627 to the cutoff.
+
+## Reading
+  The pictures are a threshold function of the loader's throughput between about 4171 and 5053. State 7 (the wolf head)
+  starts at d2 = 662 in CF1, so it is on screen before the cut at 5656 only if the wolf part starts by field 4994, i.e.
+  at least 59 fields earlier than BASE (at most ~80 fields after the script's 4913). The main loop must also leave 25 Hz
+  early enough for the window and the birds to advance far enough for the low flock. As a rough scale (lateness saved
+  over the 882-field load window): about 7 % more loader throughput for the wolf head, about 16 % for an on-time start.

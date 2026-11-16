@@ -1,0 +1,104 @@
+# E2 - the script, the parts and the wolf part's states, per run (host, serial machine am_machine_step, scratch copy of aa752c2c)
+# Read by a memwatch probe at line 0 of each field: $C0957C (part-switch flag), $C08764 (script clock),
+# $C7575C (the wolf part's state), $C75758 (the wolf part's own VBL counter, 'd2'). Addresses are guest RAM; values only.
+# 'part switch' = the field where $C0957C becomes non-zero. In every run field = script clock + 455.
+# Script commands (cmd 0 = start the next part) are scheduled at script times $02E7 $04B0 $0741 $0A28 $0D0F $0E83 $116A $1451 $15C4 $18AB.
+
+## cf0 - BASE: the unchanged machine
+  part switch at field  1198  script clock $02E7
+  part switch at field  1687  script clock $04CF
+  part switch at field  2313  script clock $0741
+  part switch at field  3056  script clock $0A28
+  part switch at field  3799  script clock $0D0F
+  part switch at field  4171  script clock $0E83
+  part switch at field  5053  script clock $11F5
+  part switch at field  5657  script clock $1451
+  part switch at field  6048  script clock $15D8
+  wolf part state 0 from field 4801 (d2 = 0)
+  wolf part state 1 from field 5054 (d2 = 1)
+  wolf part state 2 from field 5471 (d2 = 418)
+  wolf part state 3 from field 5473 (d2 = 420)
+  wolf part state 4 from field 5475 (d2 = 422)
+  wolf part gone from field 5737
+
+## cf1 - CF1 (EON_CF=1): the 68000 ignores blitter claims - unphysical, a sensitivity bound only
+  part switch at field  1198  script clock $02E7
+  part switch at field  1688  script clock $04D0
+  part switch at field  2313  script clock $0741
+  part switch at field  3056  script clock $0A28
+  part switch at field  3799  script clock $0D0F
+  part switch at field  4171  script clock $0E83
+  part switch at field  4914  script clock $116A
+  part switch at field  5657  script clock $1451
+  part switch at field  6028  script clock $15C4
+  wolf part state 0 from field 4801 (d2 = 0)
+  wolf part state 1 from field 4915 (d2 = 1)
+  wolf part state 2 from field 5333 (d2 = 419)
+  wolf part state 3 from field 5335 (d2 = 421)
+  wolf part state 4 from field 5337 (d2 = 423)
+  wolf part state 6 from field 5564 (d2 = 650)
+  wolf part state 5 from field 5566 (d2 = 652)
+  wolf part state 7 from field 5576 (d2 = 662)
+  wolf part gone from field 5735
+
+## cf3 - CF3 (EON_CF=3): the 68000 ignores bitplane claims - unphysical, a sensitivity bound only
+  part switch at field  1198  script clock $02E7
+  part switch at field  1675  script clock $04C3
+  part switch at field  2313  script clock $0741
+  part switch at field  3056  script clock $0A28
+  part switch at field  3799  script clock $0D0F
+  part switch at field  4171  script clock $0E83
+  part switch at field  4914  script clock $116A
+  part switch at field  5657  script clock $1451
+  part switch at field  6028  script clock $15C4
+  wolf part state 0 from field 4801 (d2 = 0)
+  wolf part state 1 from field 4915 (d2 = 1)
+  wolf part state 2 from field 5332 (d2 = 418)
+  wolf part state 3 from field 5334 (d2 = 420)
+  wolf part state 4 from field 5336 (d2 = 422)
+  wolf part state 6 from field 5564 (d2 = 650)
+  wolf part state 5 from field 5566 (d2 = 652)
+  wolf part state 7 from field 5578 (d2 = 664)
+  wolf part gone from field 5735
+
+## n2 - N2 (EON_NASTY_N=2): nasty-off release after 2 refused colour clocks instead of node012B's 3 - a variant, no source
+  part switch at field  1198  script clock $02E7
+  part switch at field  1689  script clock $04D1
+  part switch at field  2313  script clock $0741
+  part switch at field  3056  script clock $0A28
+  part switch at field  3799  script clock $0D0F
+  part switch at field  4171  script clock $0E83
+  part switch at field  5007  script clock $11C7
+  part switch at field  5657  script clock $1451
+  part switch at field  6044  script clock $15D4
+  wolf part state 0 from field 4801 (d2 = 0)
+  wolf part state 1 from field 5008 (d2 = 1)
+  wolf part state 2 from field 5426 (d2 = 419)
+  wolf part state 3 from field 5428 (d2 = 421)
+  wolf part state 4 from field 5430 (d2 = 423)
+  wolf part state 6 from field 5657 (d2 = 650)
+  wolf part gone from field 5737
+
+## n1 - N1 (EON_NASTY_N=1): release after 1 refused colour clock - a variant, no source
+  part switch at field  1199  script clock $02E7
+  part switch at field  1691  script clock $04D2
+  part switch at field  2314  script clock $0741
+  part switch at field  3057  script clock $0A28
+  part switch at field  3800  script clock $0D0F
+  part switch at field  4172  script clock $0E83
+  part switch at field  4963  script clock $119A
+  part switch at field  5659  script clock $1452
+  part switch at field  6051  script clock $15DA
+  wolf part state 0 from field 4801 (d2 = 0)
+  wolf part state 1 from field 4964 (d2 = 1)
+  wolf part state 2 from field 5381 (d2 = 418)
+  wolf part state 3 from field 5383 (d2 = 420)
+  wolf part state 4 from field 5385 (d2 = 422)
+  wolf part state 6 from field 5613 (d2 = 650)
+  wolf part state 5 from field 5615 (d2 = 652)
+  wolf part state 7 from field 5627 (d2 = 664)
+  wolf part gone from field 5739
+
+# Wolf part transitions (code read in the guest, section 3 of findings): state 1 (the walk) -> 2 when d2 > $1A1 (417);
+# 2 -> 3 -> 4 in two fields; state 4 = the birds, until d2 > $289 (649); then 6 -> 5 -> 7. State 7 is the flat-shaded wolf head
+# (seen in the CF1, CF3 and N1 frames). The script ends the part at clock $1451 (field 5656/5657) whatever its state.

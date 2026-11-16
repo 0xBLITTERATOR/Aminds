@@ -1,0 +1,137 @@
+# Scratch diff (research only; applied to a copy of aa752c2c outside the repository, never to src/ or reference/).
+# am_chipset.c: a write hook (writer tag CPU/Copper/sprite/audio) and the EON_NASTY_N threshold variant;
+# am_bus.c: the EON_CF bounds (1, 2, 3) and refusal counters; refexport.c: extra frames (RX_FWIN) and a guest poke (RX_POKE).
+# Paths: a/ = research-eon-birds-wt (aa752c2c), b/ = eon-birds-scratch.
+--- a/src/machine/am_chipset.c	2026-11-16 14:07:43.141322678 +0100
++++ b/src/machine/am_chipset.c	2026-11-16 14:50:31.070144134 +0100
+@@ -1,3 +1,4 @@
++#include <stdlib.h>
+ #include "aminds/am_chipset.h"
+ /* R0406: the tick now READS the clock, so this TU needs the type the
+  * header only forward-declares. The HEADER still does not include
+@@ -1357,8 +1358,10 @@
+  * just below.
+  */
+ 
++void (*am_rs_hook)(am_chipset_t *, uint8_t, uint16_t) = 0; int am_rs_src = 0;
+ am_status_t am_chipset_custom_write(am_chipset_t *chipset, uint8_t reg, uint16_t value)
+ {
++    if (am_rs_hook) am_rs_hook(chipset, reg, value);
+     uint16_t *target;
+     uint16_t mask;
+ 
+@@ -4485,7 +4488,7 @@
+             return;
+         }
+         chipset->cop_state = (uint8_t)AM_CHIPSET_COP_FETCH1;
+-        (void)am_chipset_custom_write_offset(chipset, offset, chipset->cop_ir2);
++        am_rs_src = 1; (void)am_chipset_custom_write_offset(chipset, offset, chipset->cop_ir2); am_rs_src = 0;
+         return;
+     }
+     if ((chipset->cop_ir2 & 0x0001u) == 0u) {
+@@ -4839,7 +4842,7 @@
+     uint8_t select = (uint8_t)((unsigned)AM_CHIPSET_CUSTOM_SPR0POS
+                                + channel * 4u + kind);
+ 
+-    (void)am_chipset_custom_write(chipset, select, word);
++    am_rs_src = 2; (void)am_chipset_custom_write(chipset, select, word); am_rs_src = 0;
+ }
+ 
+ /*
+@@ -5259,7 +5262,7 @@
+     uint8_t select = (uint8_t)((unsigned)AM_CHIPSET_CUSTOM_AUD0LCH
+                                + channel * 6u + kind);
+ 
+-    (void)am_chipset_custom_write(chipset, select, word);
++    am_rs_src = 3; (void)am_chipset_custom_write(chipset, select, word); am_rs_src = 0;
+ }
+ 
+ /*
+@@ -7750,8 +7753,10 @@
+      * no longer consulted: the parity of the released cycle is the
+      * amendment's whole point.
+      */
++    static int nasty_n = -1;   /* EON BIRDS RESEARCH (scratch only): EON_NASTY_N overrides the threshold 3 */
++    if (nasty_n < 0) { const char *e = getenv("EON_NASTY_N"); nasty_n = e ? atoi(e) : 3; }
+     if ((chipset->dmacon & AM_CHIPSET_DMACON_BLTPRI) == 0u
+-            && chipset->blt_deny_count >= 3u) {
++            && chipset->blt_deny_count >= (unsigned)nasty_n) {
+         chipset->blt_deny_count = 0u;
+         chipset->blt_released = 1u;
+         release = 1;            /* the released cycle - node012B */
+--- a/src/machine/am_bus.c	2026-11-16 14:07:43.137322675 +0100
++++ b/src/machine/am_bus.c	2026-11-16 14:50:31.070144134 +0100
+@@ -1,3 +1,4 @@
++#include <stdlib.h>
+ #include "aminds/am_bus.h"
+ #include "aminds/am_present.h"   /* R0528 (ADR-0072): the presentation log */
+ #include "aminds/am_denise.h"
+@@ -339,8 +340,23 @@
+  * A2 / C-BL22 - the block below). A plain, non-fallible internal function, in the same shape
+  * and for the same reason as am_timing.c's own line-length helper.
+  */
++unsigned long long am_rs_deny[8];
+ static int cpu_slot_is_eligible(const am_bus_t *bus)
+ {
++    {   /* EON BIRDS RESEARCH (scratch only): EON_CF=1 the 68000 ignores blitter claims; =2 ignores bitplane, copper and blitter claims */
++        static int cf = -1;
++        if (cf < 0) { const char *e = getenv("EON_CF"); cf = e ? atoi(e) : 0; }
++        if (cf == 1 && am_chipset_blitter_claims(bus->chipset) && !am_chipset_bitplane_claims(bus->chipset) && !am_chipset_copper_claims(bus->chipset)) {
++            am_slot_class_t c2 = AM_SLOT_CLASS_FREE;
++            if (am_chipset_slot_class(bus->timing->hpos, &c2) == AM_OK && c2 != AM_SLOT_CLASS_REFRESH && !am_chipset_fixed_slot_taken(bus->chipset)) return 1;
++        }
++        if (cf == 3 && am_chipset_bitplane_claims(bus->chipset) && !am_chipset_blitter_claims(bus->chipset) && !am_chipset_copper_claims(bus->chipset)) {
++            am_slot_class_t c3 = AM_SLOT_CLASS_FREE;
++            if (am_chipset_slot_class(bus->timing->hpos, &c3) == AM_OK && c3 != AM_SLOT_CLASS_REFRESH && !am_chipset_fixed_slot_taken(bus->chipset)) return 1;
++        }
++        if (cf == 2) { am_slot_class_t c2 = AM_SLOT_CLASS_FREE;
++            if (am_chipset_slot_class(bus->timing->hpos, &c2) == AM_OK && c2 != AM_SLOT_CLASS_REFRESH && !am_chipset_fixed_slot_taken(bus->chipset)) return 1; }
++    }
+     /*
+      * R0396: the parity rule has ONE spelling now. R0395 added
+      * am_chipset_slot_is_cpu_eligible so the chipset and the bus would
+@@ -405,6 +421,7 @@
+      * the priority order, stated once.
+      */
+     if (am_chipset_bitplane_claims(bus->chipset)) {
++        am_rs_deny[1]++;
+         return 0;
+     }
+     /*
+@@ -421,6 +438,7 @@
+      * then the Copper, then the 68000.
+      */
+     if (am_chipset_copper_claims(bus->chipset)) {
++        am_rs_deny[2]++;
+         return 0;
+     }
+     /*
+@@ -447,7 +465,9 @@
+      * Agnus DMA claimant", which was written for this. The record stays
+      * 24 bytes and per-thief attribution stays deferred (ADR-0036 D9).
+      */
+-    return !am_chipset_blitter_claims(bus->chipset);
++    if (am_chipset_blitter_claims(bus->chipset)) { am_rs_deny[3]++; return 0; }
++    am_rs_deny[4]++;
++    return 1;
+ }
+ 
+ /*
+--- a/tools/refexport/refexport.c	2026-11-16 14:07:43.277322757 +0100
++++ b/tools/refexport/refexport.c	2026-11-16 14:41:46.825910404 +0100
+@@ -555,6 +555,15 @@
+                 if (si >= 0) { st_sum[si] += us; st_n[si]++; if (us > st_max[si]) st_max[si] = us; } else { pre_sum += us; pre_n++; if (us > pre_max) pre_max = us; }
+             }
+             if (opt->frames_dir && opt->frames_every && (s->field % opt->frames_every) == 0u) write_ppm(s, opt->frames_dir, s->field);
++            {   /* EON BIRDS RESEARCH (scratch only): RX_FWIN=lo:hi:step extra frames; RX_POKE=field:addr:delta adds delta to a guest long */
++                static int init = 0; static unsigned wlo = 1, whi = 0, wst = 1, pf = 0xFFFFFFFFu, pa = 0; static long pd = 0;
++                if (!init) { const char *e = getenv("RX_FWIN"); const char *q = getenv("RX_POKE"); init = 1;
++                    if (e) { sscanf(e, "%u:%u:%u", &wlo, &whi, &wst); }
++                    if (q) { sscanf(q, "%u:%x:%ld", &pf, &pa, &pd); } }
++                if (opt->frames_dir && s->field >= wlo && s->field <= whi && wst && ((s->field - wlo) % wst) == 0u && !(opt->frames_every && (s->field % opt->frames_every) == 0u)) write_ppm(s, opt->frames_dir, s->field);
++                if (s->field == pf) { uint32_t v = 0; (void)am_memory_storage_read32(&s->m.memory, pa, &v); (void)am_memory_storage_write32(&s->m.memory, pa, (uint32_t)((long)v + pd));
++                    fprintf(stderr, "POKE field %u addr %06X %08X -> %08X\n", s->field, pa, v, (uint32_t)((long)v + pd)); }
++            }
+             s->prev_frame_hash = s->frame_hash; s->frame_hash = RX_FNV_INIT; s->audio_hash = RX_FNV_INIT; s->audio_samples = 0; s->frame_lines = 0; s->field++;
+ #ifndef RX_NEW_MACHINE
+             am_kbd_model_tick(&s->kbd, RX_FIELD_US);   /* the HAL's per-field keyboard tick */
