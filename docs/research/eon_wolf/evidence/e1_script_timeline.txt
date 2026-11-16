@@ -1,0 +1,39 @@
+# e1 - the demo's script: op3 (part switch request, PC $C05FD4) - field, due time (d2), music counter $C08764, lateness
+# tools/research/eon_wolf_regs.c --bp C05FD4 --peek C08764, built against each scratch copy; counts only
+## base
+447 due 0 now -6 late -6
+1197 due 743 now 743 late 0
+1686 due 1200 now 1231 late 31
+2312 due 1857 now 1857 late 0
+3055 due 2600 now 2600 late 0
+3798 due 3343 now 3343 late 0
+4170 due 3715 now 3715 late 0
+5052 due 4458 now 4597 late 139
+## ipl_older_than_4cck
+447 due 0 now -6 late -6
+1197 due 743 now 743 late 0
+1686 due 1200 now 1231 late 31
+2312 due 1857 now 1857 late 0
+3055 due 2600 now 2600 late 0
+3798 due 3343 now 3343 late 0
+4170 due 3715 now 3715 late 0
+5052 due 4458 now 4597 late 139
+## ipl_older_than_8cck
+447 due 0 now -6 late -6
+1197 due 743 now 743 late 0
+1664 due 1200 now 1209 late 9
+2312 due 1857 now 1857 late 0
+3055 due 2600 now 2600 late 0
+3798 due 3343 now 3343 late 0
+4170 due 3715 now 3715 late 0
+4913 due 4458 now 4458 late 0
+## C2_L3
+447 due 0 now -6 late -6
+1197 due 743 now 743 late 0
+1664 due 1200 now 1209 late 9
+2312 due 1857 now 1857 late 0
+3055 due 2600 now 2600 late 0
+3798 due 3343 now 3343 late 0
+4170 due 3715 now 3715 late 0
+4913 due 4458 now 4458 late 0
+## C3_L3

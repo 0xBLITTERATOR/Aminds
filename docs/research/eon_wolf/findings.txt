@@ -1,0 +1,174 @@
+EON (THE BLACK LOTUS) - WHY THE 3D WOLF HEAD IS MISSING
+Research record, Roadmap §6 (no Gate, no change under src/ or reference/). 2026-11-16, Opus 5.5.
+Machine: main aa752c2c (src/ include/ reference/ identical to 9af6a64e). ROM and disk A read in
+place (sha256 ee05862d..., 274bf446...). No ROM/ADF bytes and no ADF-derived pixels here: frames
+are described in words; addresses, register values and counts only.
+Labels: [established] = measured on the host in this session; [inferred]; [hypothesis-grade] =
+vAmiga 7ae95310 cross-check (ADR-0060 policy); [unknown].
+
+------------------------------------------------------------------------------------------------
+1. SUMMARY
+------------------------------------------------------------------------------------------------
+- The wolf head is not a separate scene. It is the LAST stage of the "wolf part" (the trees /
+  2D wolf / birds part, descriptor $C09558), which the demo's script ends at a fixed music time.
+  On our machine that part starts 139 fields late, so its last ~85 fields (the wolf head) are
+  cut. [established]
+- The part starts late because the background loader (a coroutine thread) gets half the CPU
+  time it should: the demo's main loop runs every SECOND field instead of every field, and the
+  field in between is spent in a busy-wait. [established]
+- That halving is caused by the model's interrupt-sampling convention H-7 ("IPL is sampled at the
+  start of the step, the same CCK as the previous boundary"; CORRECTNESS_CAMPAIGN_STATE.md:350,
+  MACHINE_TIMING_MILESTONE_STATE.md:1606, ADR-0013 D2, ADR-0023 F-10, ADR-0024 D7). The main
+  loop raises its own software interrupt with `move.w #$8004,$DFF09C` at $C033B0; under H-7 the
+  68000 takes it at the very next boundary, before `cmp.l $C09580,d2` at $C033B8 runs. When the
+  thread resumes after the next vertical blank, that compare sees the field counter already equal
+  to its target and the code's overrun branch (`addq.w #1,d2`) adds a field. [established]
+- With the IPL change from a register write reaching the CPU's sample one instruction later
+  (candidate C3, section 6), the main loop runs every field, the script is on time (0 late,
+  vAmiga 0), and the wolf head appears at fields ~5580-5640 before the planet. [established on
+  the host; the rule itself is hypothesis-grade, no primary source in the corpus fixes it]
+- Not a blitter fill/line fault, not wrong bitplane pointers or palette: the drawing code is
+  never reached. [established]
+
+------------------------------------------------------------------------------------------------
+2. THE DEMO'S STRUCTURE (read from guest code; tools/research/eon_wolf_*.c)
+------------------------------------------------------------------------------------------------
+- Script interpreter (loader thread) at $C05E8E-$C060BE. Command list at $C03044, 32-bit
+  entries: top byte = opcode, low 24 bits = due time on the music counter $C08764 (incremented by
+  the level-3 VBL handler at $C035E0 while $C06A0E != 0). Opcodes: 0 load+decrunch the next part
+  (100-byte entry at a5; $C060B0 -> jsr $C05C38), 1 load a data item (60-byte entry at a4),
+  3 request the part switch (store d4 in the pending slot $C0957C, $C05FD4), 2 a variant.
+  Two part slots alternate: $C09538 and $C09558 (+0 main-loop period in fields = 1 for both,
+  +8 main routine, +12 VBL routine, +16 init, +20 exit).
+- The VBL handler ($C035BE) performs a pending switch ($C03580) and, at its end, `bsr $C03704`:
+  $C06A14 := 1 and INTREQ := $8004 (SOFT). The level-1 handler ($C03652) switches stacks:
+  $C06A14 = 1 -> context 1 (main loop), = 2 -> context 2 (loader). So every VBL resumes the main
+  loop.
+- Main loop ($C03374): d1 = d2 = field counter $C09580; call the part's main routine; d2 += period;
+  $C033A2 st $C06A10; $C033A8 $C06A14 := 2; $C033B0 `move.w #$8004,$DFF09C` (switch to loader);
+  $C033B8 `cmp.l $C09580,d2 / bne $C033C2 / addq.w #1,d2`; $C033C2 `cmp.l $C09580,d2 / bgt
+  $C033C2` (busy-wait); then loop. The loader runs only between the main routine's end and the
+  next VBL; in a field where the main thread busy-waits, the loader gets nothing.
+- Script times and where they ran (counter value when op3 executed; `late` = counter - due):
+      field  due   late   (base, our machine)
+       1197   743    0
+       1686  1200   31
+       2312  1857    0
+       3055  2600    0
+       3798  3343    0
+       4170  3715    0
+       5052  4458  139   <- the wolf part ($C09558) starts here instead of at field 4913
+       5656  5201    0   <- switch to the planet part, on time: the wolf part is cut
+  evidence/e1_script_timeline.txt.
+
+------------------------------------------------------------------------------------------------
+3. THE WOLF HEAD IS THE END OF THE WOLF PART  [established]
+------------------------------------------------------------------------------------------------
+- Guest-side diagnostic poke (not a fix): command $C030B4 changed from $03001451 to $03001519
+  (switch 200 ticks later). The part then continues past field 5656: birds until ~5700, then the
+  flat-shaded pale grey-blue wolf head on a dark navy rectangle from ~5710 to ~5850, then the
+  planet. The head begins at part age ~657 fields; the base cuts the part at age 603.
+  On time (start 4913) the head would show from ~5570 to 5656 (~85 fields, 1.7 s).
+- Confirms the bird agent's finding (research-eon-birds dd74572c): same 139-field late start,
+  same cut at 5656, same order of events.
+
+------------------------------------------------------------------------------------------------
+4. WHERE THE LOADER'S TIME GOES (fields 3700-5060)  [established]
+------------------------------------------------------------------------------------------------
+Machine time per 40-field window (eon_wolf_ctx.c), during the forest part ($C09538, 4170-5052,
+5 lowres planes dual playfield, DDF $30-$D0, DIW lines 82-262, copper-driven leaf blits):
+   interrupts ~4 %, main thread busy ~30 %, main thread BUSY-WAIT at $C033C2 ~46 %, loader ~17 %.
+- The main thread's work ends at line ~150-190 of a field; it runs every other field only
+  (breakpoint at $C033A2: fields 4400, 4402, 4404 ...). The other field is busy-wait.
+- Why (breakpoints $C033B0/$C033B8/$C035D2, evidence/e2_main_loop_cadence.txt): at field 4408
+  line 159 the boundary after the INTREQ write is $C033B8 and the SOFT interrupt is taken there;
+  the loader runs until the VBL; at field 4409 line 5 the main thread executes $C033B8 with
+  counter = d2 = $1043, takes `addq.w #1,d2`, and waits until field 4410.
+- Distance between the INTREQ write's grant and that boundary: 4 to 8 CCK (the write, then the
+  final prefetch, which waits for a slot under the 5-plane display and the blits).
+- vAmiga 7ae95310 headless (scratch driver, same ROM/ADF, A500 OCS 8371, 512K+512K):
+  [hypothesis-grade] the main loop reaches $C033A2 EVERY field (4401 line 235, 4402 line 177,
+  4403 229, 4404 179 ...), and the script is on time: op3 at 4458 late 0, at 1200 late 11.
+  evidence/e3_vamiga_timeline.txt.
+
+------------------------------------------------------------------------------------------------
+5. COUNTERFACTUALS ON THE MACHINE (scratch copies of src/machine, never committed)
+------------------------------------------------------------------------------------------------
+   knob                                                        late at 4458 (base 139)
+   slow RAM $C00000 UNCONDITIONED (fast-RAM-like)                  0
+   bitplane cells never deny the CPU                               0
+   Copper never denies the CPU                                   127
+   BLS release after 2 denied CCK (A2 says 3)                     93
+   BLS release after 1 denied CCK                                 48
+   IPL change seen only if older than 4 CCK at the boundary      139
+   IPL change seen only if older than 8 CCK at the boundary        0
+   C2: sample at the last bus cycle's request, Paula latency 0   139
+   C2, latency 1 or 2                                            128
+   C2, latency 3                                                   0  (1686: late 9)
+   C3 = C2 latency 3, applied only to changes made by a
+        register write (INTREQ/INTENA), not to chipset events      0  (1686: late 9)
+- The contention knobs (bitplanes, blitter, slow RAM) are sensitivities, not rules found wrong:
+  each makes the main thread finish earlier or the loader faster, but none removes the lost
+  every-other field. The slow-RAM rule matches AHRM node0005 ("slow memory is arbitrated by the
+  same gate that controls Chip memory"); vAmiga also contends slow RAM
+  (Memory.cpp peek16<CPU,SLOW> -> executeUntilBusIsFree) [hypothesis-grade]. The BLS count
+  matches node012B ("unsatisfied for three consecutive memory cycles"). The 5-plane steal
+  measured (0.23 CCK per CPU access with no blit) matches Figure 6-11's one even slot in four.
+  No contention rule was found that contradicts its source.
+- The interrupt knobs show the decisive mechanism: the cadence of the main loop flips from 2
+  fields to 1 field (C2/C3: $C033A2 at every field, lines 165-227, the same alternating pattern
+  as vAmiga) and the script is on time.
+
+------------------------------------------------------------------------------------------------
+6. THE RULE AND THE SOURCES
+------------------------------------------------------------------------------------------------
+- Model: am_machine.c, am_machine_step's boundary poll (reference/src/machine/am_machine.c near
+  line 312, src/machine/am_machine.c near line 460) reads chipset->ipl, which derive_ipl
+  (am_chipset.c) updates eagerly inside the INTREQ/INTENA write. An interrupt raised by an
+  instruction's own write is therefore taken before the next instruction.
+- Sources: no primary statement in the corpus fixes the IPL sample point or Paula's IPL output
+  latency. The project records exactly this gap as hypothesis H-7 ("Figure 5-11 does not fix the
+  point relative to the instruction's last bus cycle"; trigger: bus-trace evidence / Figure 5-11
+  re-read). The AHRM corpus (grep of 'interrupt' with 'next instruction', 'latency', 'delay')
+  says nothing on it. So the model does not contradict a source; it chose a reading the sources
+  leave open, and Eon is the first title found whose behaviour depends on it.
+- Evidence for the other reading: (a) [hypothesis-grade] vAmiga 7ae95310: Paula::checkInterrupt
+  feeds a 3-stage IPL pipe shifted once per DMA cycle (Paula.cpp:149, PaulaEvents.cpp:42-58),
+  and Moira polls IPL inside the instruction (POLL_IPL); its main loop runs every field and its
+  script is on time. (b) [inferred, program intent] the demo's own code: the overrun test at
+  $C033B8 only makes sense if it runs before the switch; under H-7 it fires on every iteration
+  and the main loop always runs at half rate while the CPU busy-waits a whole field - a design
+  no author would ship, and one that cuts the wolf head. (c) WinUAE was not consulted.
+
+------------------------------------------------------------------------------------------------
+7. CANDIDATE (scratch, NOT a fix; candidate_c3_reference.patch.txt)
+------------------------------------------------------------------------------------------------
+C3: a change of the presented level caused by a register write (am_chipset_custom_write's two
+derive_ipl sites) reaches the CPU's sample C2_L = 3 CCK later, and the 68000 samples at the
+request of its instruction's last bus cycle (the current CCK when stopped); chipset-event changes
+(VBL, disk, CIA, audio ...) are unchanged. Globals and an un-reset timestamp: research shape only.
+- Eon on the patched Reference (refexport, frames every 20): birds fill the whole gap including
+  the lower part, then the wolf head from ~5580 to ~5640, black, the white flash and the planet
+  from ~5660. On the patched machine: script on time (0), 1686 late 9.
+- Goldens (Reference exporter built from the patched copy, F lines vs golden/):
+     workbench_13:     68 of 6000 F lines differ; every frame hash equal, only audio hashes
+                       (the 1106/1107 sample split moves; fields 453-3142 in pairs)
+     capricorn_one:    1 of 12000 differs (field 219, frame hash), audio all equal
+     state_of_the_art: 1 of 12800 differs (field 4008, frame hash), audio all equal
+  So the goldens do NOT pass byte for byte; the differences are small and were not inspected.
+- C2 (same rule applied to every level change, VBL included): goldens differ massively
+  (2,862 / 5,139 / 6,047 F lines); rejected as a candidate shape.
+- The latency value 3 is vAmiga's pipe depth; 1 and 2 do not change Eon, 3 does. Not sourced.
+
+------------------------------------------------------------------------------------------------
+8. ESTABLISHED / INFERRED / UNKNOWN
+------------------------------------------------------------------------------------------------
+Established: sections 2-5 and the candidate's measured effects (host, this session).
+Inferred: that real hardware takes the self-raised SOFT interrupt after $C033B8 (from vAmiga and
+  the program's intent); that the reference video's wolf head comes from the same part on time.
+Unknown: the 68000's IPL sample point and Paula's IPL output latency on hardware (H-7's open
+  question); whether hardware matches C3's CCK-level shape; the meaning of the single-field
+  golden differences; the board was not used.
+Bird scene (the other agent): with C2/C3 the bird stage shows birds across the lower part of the
+gap and the part's background scroll runs ahead of the base at the same part age (the part's
+main routine runs every field) - the missing lower flock very likely shares this cause.
