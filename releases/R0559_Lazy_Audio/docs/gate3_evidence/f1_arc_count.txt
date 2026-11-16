@@ -1,0 +1,11 @@
+# R0559 rework F1: aud_arc's copies in the F image, by DWARF (count_arc_copies.sh; the -g build must be byte-identical to the image judged). F1 = 32e6b36c's F image (build_r0559_images.sh); P1 = 2ad515b8's F image (notes section 14.6), for comparison. research-t10b codegen.txt (d610df52): R0557 aud_arc=145, R0559 288, P1-over-the-stack 285, F1-over-the-stack 150, -fno-split-loops 146.
+--- F1 (32e6b36c)
+[PASS] the -g build's kernel8.img is byte-identical to /home/francesco/aminds-build/r0559-f1-images/build-r0559-f-spooky/kernel8.img (367872a5a71234e3...)
+  am_chipset_custom_write.isra.0 (3008 bytes): aud_attach=5 aud_av=2 aud_dat_write_event=21 aud_deliver=10 aud_ip=4 aud_lazy_pay=43 aud_on=3 aud_pbufld1=3
+  enter_one_cck.part.0 (11040 bytes): aud_ap=4 aud_arc=150 aud_attach=23 aud_deliver=52 aud_ip=4 aud_ir=16 aud_lazy_pay=19 aud_napnav=9 aud_on=15 aud_pbufld1=7 aud_raise_dr=13 aud_requiet=8 aud_service=35 aud_tick=135
+  aud_arc by containing symbol: enter_one_cck.part.0 150
+--- P1 (2ad515b8)
+[PASS] the -g build's kernel8.img is byte-identical to /home/francesco/aminds-build/r0559-p1-images/final-2ad515b8/build-r0559-f-spooky/kernel8.img (bce861ef6d4118b2...)
+  am_chipset_custom_write.isra.0 (3008 bytes): aud_attach=4 aud_av=2 aud_dat_write_event=21 aud_deliver=10 aud_ip=4 aud_lazy_pay=43 aud_on=3 aud_pbufld1=3
+  enter_one_cck.part.0 (12160 bytes): aud_ap=5 aud_arc=286 aud_attach=8 aud_av=3 aud_deliver=46 aud_ip=5 aud_ir=24 aud_lazy_pay=19 aud_napnav=22 aud_on=17 aud_pbufld1=14 aud_raise_dr=16 aud_requiet=21 aud_service=82 aud_tick=158
+  aud_arc by containing symbol: enter_one_cck.part.0 286

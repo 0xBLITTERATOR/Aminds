@@ -1,0 +1,22 @@
+# R0559 Gate 0: prototype F, the (debt, span) variant (scratch): diff of E against F, am_chipset.c
+--- a/src/machine/am_chipset.c	2026-11-15 00:48:51.348875314 +0100
++++ b/src/machine/am_chipset.c	2026-11-15 01:03:01.572225363 +0100
+@@ -5773,6 +5773,7 @@
+         for (c = 0u; c < 4u; c++) {
+             if ((chipset->aud_quiet & (uint8_t)(1u << c)) == 0u) { chipset->aud_percnt[c] = (uint16_t)(chipset->aud_percnt[c] - d); }
+         }
++        chipset->aud_lazy_left -= (d < chipset->aud_lazy_left) ? d : chipset->aud_lazy_left;
+         chipset->aud_lazy_debt = 0u;
+     }
+ }
+@@ -5786,9 +5787,8 @@
+     if (chipset->aud_quiet == 0x0Fu) {
+         return;
+     }
+-    if (chipset->aud_lazy_left != 0u
++    if (chipset->aud_lazy_debt < chipset->aud_lazy_left
+             && (unsigned)((unsigned)timing->hpos - (unsigned)AM_CHIPSET_AUD_SLOT0) > 6u) {
+-        chipset->aud_lazy_left--;
+         chipset->aud_lazy_debt++;
+         return;
+     }

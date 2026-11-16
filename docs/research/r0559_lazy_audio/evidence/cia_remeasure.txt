@@ -1,0 +1,25 @@
+# R0559 Gate 0 revision 2 (Gate 2 C13): R0545's lazy-CIA prototype (evidence/prototype.diff of R0545, applied with offsets to main 8259b2d8, -DR0545_LAZY_CIA) re-measured on THIS main, Spooky Town, host, throwaway trees. Not a proposal; the CIA's exactness is R0545's and was not re-proved here (the end-state digest b47e47fc6b53fac7 equals the unchanged machine's).
+## whole serial run, interleaved A/B, 3 repetitions, CPU 2 (ms per field; the unchanged machine, the CIA prototype, audio prototype E)
+spooky_town        b_base   n=3 mean 4.2446 sd 0.296% (+0.0% vs b_base) digest df2b4ddd3017a252 
+spooky_town        b_cia    n=3 mean 4.0514 sd 0.126% (-4.6% vs b_base) digest df2b4ddd3017a252 
+spooky_town        b_e2     n=3 mean 4.0094 sd 0.043% (-5.5% vs b_base) digest df2b4ddd3017a252 
+capricorn_one      b_base   n=3 mean 2.7007 sd 1.015% (+0.0% vs b_base) digest f3c841fccc42d21d 
+capricorn_one      b_cia    n=3 mean 2.5464 sd 0.674% (-5.7% vs b_base) digest f3c841fccc42d21d 
+capricorn_one      b_e2     n=3 mean 2.5227 sd 0.583% (-6.6% vs b_base) digest f3c841fccc42d21d 
+state_of_the_art   b_base   n=3 mean 3.4908 sd 0.045% (+0.0% vs b_base) digest dbaea76b418e5681 
+state_of_the_art   b_cia    n=3 mean 3.3204 sd 0.256% (-4.9% vs b_base) digest dbaea76b418e5681 
+state_of_the_art   b_e2     n=3 mean 3.3531 sd 0.027% (-3.9% vs b_base) digest dbaea76b418e5681 
+workbench_13       b_base   n=3 mean 1.7848 sd 1.254% (+0.0% vs b_base) digest 3a947e05606c9b43 
+workbench_13       b_cia    n=3 mean 1.6196 sd 0.494% (-9.3% vs b_base) digest 3a947e05606c9b43 
+workbench_13       b_e2     n=3 mean 1.7658 sd 1.420% (-1.1% vs b_base) digest 3a947e05606c9b43 
+## core 0 alone, host ns per line (R0555 lineprof), unchanged machine against the CIA prototype, one run each, 18,500 fields
+fields base 18499 cand 18499
+stretch                    base c     cand c   change |  d ns/line (Denise, both)
+all                          8464       7812    -7.7% |       5810 / 5812  (18249 fields)
+forest 30-40                 9240       8737    -5.4% |       8480 / 8677  (500 fields)
+calm 60-95                   8455       7916    -6.4% |       4340 / 4394  (1750 fields)
+cathedral 115-125            8670       8038    -7.3% |       3280 / 3285  (500 fields)
+d145 145-165                 8704       8060    -7.4% |       8686 / 8713  (1000 fields)
+credits 300-345              8304       7621    -8.2% |       8616 / 8563  (2250 fields)
+quiet 265-280                7402       6813    -8.0% |       3604 / 3602  (750 fields)
+## for comparison, audio prototype E on the same measure (lp_spooky_summary.txt): all -8.8 %, forest -8.3 %, calm -10.7 %, cathedral -9.4 %, 145-165 -9.2 %, credits -6.4 %, quiet -7.1 %

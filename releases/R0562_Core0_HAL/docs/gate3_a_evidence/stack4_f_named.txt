@@ -1,0 +1,26 @@
+R0562 A stacked on R0559 with its P1 and F1 reworks - verification and the named F image (2026-11-16). No ROM or ADF byte in this file.
+Verified commit: 7e126b13 (merge of r0559-gate0 a7460b05 into the stack; one CMakeLists conflict resolved as the union, R0559's lines first). Later commits add only build_stack4_f.sh and this file.
+
+1. Pins: R0541_CCO_PIN and B11/B12 (check_smp_barrier.sh 19 rules, 0 failed), CS7 (off_preprocessed_identity.sh), check_audio_lazy_structure.sh incl. row 16 and clause (e), the R0559_DECLARED
+   and R0562_DECLARED layers of tests/r0542_frozen_view.py (exercised by smp_barrier, cores_structure, cores_default), root CMakeLists: all hold on the merged tree. No pin moved.
+   check_r0562_instrument.sh: P3c and P3d fail as expected (src/machine differs from the merge base), the rest PASS; digest_structure and its selftest PASS.
+2. Loop-split check on the stack (R0562 A's code present): check_audio_loop_split.sh PASS (F S1): LS0, LS1 (dump flag changes no byte), LS2 (witness blt_line_pixel), LS3, LS4 on both
+   configurations; --selftest PASS (M-F1, the old guard back, killed at LS3 naming aud_attach). Arc copies on this stack's F image (count_arc_copies.sh's method; the script hardcodes the
+   image name r0559-bench-f, so a copy with the name r0559f1-r0562a-bench-f was used to keep its byte-identity gate: the -g build equals the image): aud_arc in enter_one_cck.part.0 = 150
+   instructions, the only containing symbol: ONE arc copy (R0557 145, R0559 288, P1 285, -fno-split-loops 146).
+3. verify on a clean clone of 7e126b13 (git clone --no-hardlinks, detached, status clean; cmake -B build-verify -S . -DCMAKE_BUILD_TYPE=Release; cmake --build build-verify -j3 --target verify),
+   normal priority under flock -x /home/francesco/aminds-build/.timing.lock, TMPDIR under /home/francesco/aminds-build/stack4-verify/tmp: VERIFY_EXIT=0 at the first attempt, 33,548 [PASS]
+   lines, 48,931 lines, no [FAIL] line; log sha256 78dff8bd4b7aedc1... (not committed).
+4. Oracle: oracle_r0559.sh, candidate = the clone's Release build, unchanged machine = main's (src/include/reference equal to c0f6f000's), full field counts, cores delay seeds 1 and 2, rc 0:
+   "R0559 T5: PASS (epsilon = 0, byte-identical to the unchanged machine: state_of_the_art capricorn_one workbench_13 spooky; cores seeds 1 2)"; 74 PASS, 0 FAIL; manifest, rows, audio and barrier
+   stream with groups byte-identical to main's, oracle barriers identical, frames and audio vs the Reference 0 differing, ww = mw = 0.
+5. F image: build_stack4_f.sh (a copy of build_stack3_f.sh with ONLY the image name r0559f1-r0562a-bench-f and the build directory build-stack4-f-spooky changed; comment text edited), from 7e126b13
+   into /home/francesco/aminds-build/stack4-images/: check_rpi4_boot_image.sh 41 PASS; .bss 10,064,128 (g_machine 5,060,736).
+   kernel8.img 941,820 bytes sha256 46028eb6db6cbda4418ab81b03b36e2684c86d8b63a2473c428a5f003bb393cd
+     path /home/francesco/aminds-build/stack4-images/build-stack4-f-spooky/kernel8.img
+   aminds_rpi4_boot.elf 1,085,216 bytes sha256 5ed57cd5f4b2bb56d390bb805389187ae0b8120e18ace6d423fa5111be10b8ed
+   Against F1's research image research-t10b-g-f1/kernel8.img (941,812 bytes, sha256 872e33ac..., name t10b-f1-bench-f, sat on the board): the names differ in length (17 vs 22), so a direct
+   cmp is not meaningful (3,965 differing bytes, all after the name's first occurrence at offset 201). The control: 7e126b13 built with -DAMINDS_IMAGE_NAME=t10b-f1-bench-f is
+   BYTE-IDENTICAL to the research kernel8.img (sha256 872e33ace4ecb88e344c2ffc289c3c1770b82fc97c118a6660572d34e1090b7e; 941,812 bytes, cmp 0 differences). The code, data and every other byte
+   of the research image equal this stack's; only the name string and the length it carries differ. (The two ELFs differ at byte 41, not examined.)
+   Nothing was placed in /home/francesco/aminds-target-images/. Board behaviour is Francesco's.

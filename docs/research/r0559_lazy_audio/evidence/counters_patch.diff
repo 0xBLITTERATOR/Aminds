@@ -1,0 +1,78 @@
+# R0559 Gate 0: counter patches (scratch, -DR0559_STATS builds): the unchanged machine's per-tick counters, and prototype L1's.
+--- a/src/machine/am_chipset.c	2026-11-15 00:40:11.000000000 +0100
++++ cnt-a/src/machine/am_chipset.c	2026-11-15 00:45:40.488040154 +0100
+@@ -5760,18 +5760,23 @@
+  * including the dma_slot_taken write. So the skip is an EQUIVALENCE at
+  * every instant, not an approximation.
+  */
++uint64_t r0559_c[16];
+ static void aud_tick(am_chipset_t *chipset, const struct am_timing *timing,
+                      const struct am_memory *storage, int *changed)
+ {
+     unsigned channel;
+ 
++    r0559_c[0]++;
+     if (chipset->aud_quiet == 0x0Fu) {
++        r0559_c[1]++;
+         return;         /* all four in 000, DMA off, counters loaded */
+     }
+     for (channel = 0u; channel < 4u; channel++) {
+         if ((chipset->aud_quiet & (uint8_t)(1u << channel)) != 0u) {
++            r0559_c[2]++;
+             continue;
+         }
++        r0559_c[3]++;
+         if (timing->hpos
+                 == (uint16_t)(AM_CHIPSET_AUD_SLOT0 + (uint16_t)(2u * channel))) {
+             aud_service(chipset, channel, storage);
+@@ -5811,9 +5816,11 @@
+                         || st == (uint8_t)AM_CHIPSET_AUD_OUT_LO)
+                     && chipset->aud_percnt[channel] != 1u) {
+                 chipset->aud_percnt[channel]--;
++                r0559_c[4]++;
+                 continue;
+             }
+         }
++        r0559_c[5]++;
+         aud_arc(chipset, channel, changed);
+         aud_requiet(chipset, channel);
+     }
+--- a/src/machine/am_chipset.c	2026-11-15 00:43:55.043578793 +0100
++++ cnt-a/src/machine/am_chipset.c	2026-11-15 00:45:40.492040172 +0100
+@@ -5765,8 +5765,10 @@
+  * including the dma_slot_taken write. So the skip is an EQUIVALENCE at
+  * every instant, not an approximation.
+  */
++uint64_t r0559_c[16];
+ void am_chipset_aud_flush(am_chipset_t *chipset)
+ {
++    r0559_c[8]++;
+     if (chipset->aud_in_tick) { return; }
+     if (chipset->aud_quiet != 0x0Fu && chipset->cck_now > chipset->aud_base_cck) {
+         uint64_t d = chipset->cck_now - chipset->aud_base_cck;
+@@ -5782,13 +5784,17 @@
+ static void aud_tick(am_chipset_t *chipset, const struct am_timing *timing,
+                      const struct am_memory *storage, int *changed)
+ {
++    r0559_c[0]++;
+     if (chipset->aud_quiet == 0x0Fu) {
++        r0559_c[1]++;
+         return;
+     }
+     if (timing->cck < chipset->aud_skip_until
+             && (unsigned)((unsigned)timing->hpos - (unsigned)AM_CHIPSET_AUD_SLOT0) > 6u) {
++        r0559_c[6]++;
+         return;
+     }
++    r0559_c[7]++; if (timing->cck < chipset->aud_skip_until) r0559_c[9]++; else if (chipset->aud_skip_until == 0u) r0559_c[10]++; else r0559_c[11]++;
+     {   unsigned c; uint64_t m = UINT64_MAX; int ok = 1;
+         uint64_t d = timing->cck - chipset->aud_base_cck - 1u;
+         if (d != 0u) {
+@@ -5799,6 +5805,7 @@
+         chipset->aud_in_tick = 1u;
+         aud_tick_slow(chipset, timing, storage, changed);
+         chipset->aud_in_tick = 0u;
++        { unsigned n=0; for (c=0;c<4;c++) if (!(chipset->aud_quiet>>c&1)) n++; r0559_c[12+ (n>3?3:n)]++; }
+         chipset->aud_base_cck = timing->cck;
+         for (c = 0u; c < 4u; c++) {
+             uint8_t st;

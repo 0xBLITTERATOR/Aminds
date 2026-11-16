@@ -1,0 +1,11 @@
+# Source: objdump of the F image's ELF (the shipped configuration: AMINDS_SMP_CORES=ON, AMINDS_FLIP_CORE=ON, AMINDS_FLIP_CUT=ON, AMINDS_SMP_BARRIER=OFF, no hash, no K; -O3 -flto, aarch64-none-elf-gcc 15.2.rel1)
+# ELF: /home/francesco/aminds-build/r0558-img-a3-f/aminds_rpi4_boot.elf (R0558's build of main 3ee7fce8 with every A3 option OFF = byte-identical to the shipped kernel8-r0557-shipped.img, tests/target/a3_identity.txt of R0558)
+# fb_on_line (am_fb_rpi4.c:887), the LACE-clear body: the store loop, 7 instructions a pixel:
+0000000000080ac0 <fb_on_line+0xf0>:
+   80ac0:	784024c4 	ldrh	w4, [x6], #2
+   80ac4:	92402c84 	and	x4, x4, #0xfff
+   80ac8:	b8647904 	ldr	w4, [x8, x4, lsl #2]
+   80acc:	b80044a4 	str	w4, [x5], #4
+   80ad0:	b80044e4 	str	w4, [x7], #4
+   80ad4:	eb05013f 	cmp	x9, x5
+# 666 pixels a line (672 columns minus the 6 black ones: ADR-0058 A3.D4) x 7 = 4662 instructions, plus about 60 of prologue and the black-column loop: about 4722 a line

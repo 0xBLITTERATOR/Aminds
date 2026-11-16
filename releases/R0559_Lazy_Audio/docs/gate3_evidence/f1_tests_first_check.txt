@@ -1,0 +1,27 @@
+# R0559 rework F1, tests first: check_audio_loop_split.sh on 59f0aaa3's code (the old guard 'if (channel >= 3u)'), before F1. Expected: LS3 FAILS at aud_attach in F and S1; LS0, LS1, LS2, LS4 pass.
+=== R0559 check_audio_loop_split.sh: the board compiler's loop-split record for the audio engine (rework F1), tree /home/francesco/aminds-build/r0559-wt ===
+    compiler: aarch64-none-elf-gcc (Arm GNU Toolchain 15.2.Rel1 (Build arm-15.86)) 15.2.1 20251203
+    callers of aud_attach: line 5341 in aud_pbufld1 (chipset,channel,0); line 5346 in aud_pbufld2 (chipset,channel,1)
+    callers of aud_pbufld1: line 5375 in aud_dat_write_event (chipset,channel); line 5557 in aud_arc (chipset,channel); line 5699 in aud_arc (chipset,channel)
+    callers of aud_pbufld2: line 5599 in aud_arc (chipset,channel)
+    callers of aud_arc: line 5970 in aud_tick (chipset,channel,changed)
+    callers of aud_dat_write_event: line 1953 in am_chipset_custom_write (chipset,channel)
+    the AUDx case: 24 labels, values 88..111, channel = (reg - 88) / 6u in 0..3
+    the predicates `channel >= 3u` and `((0x7u >> channel) & 1u) == 0u` on channel 0..31: equal on all 32
+  [PASS] LS0: aud_attach's channel is 0..3 at every call (callers shown above), and the two predicates agree on 0..31
+  [PASS] LS1 F: the image with the dump flag is byte-identical to the plain image (kernel8.img bce861ef6d4118b2...)
+    F: 13 ltrans record files
+    split am_chipset.c:5299:8 in aud_attach [loop split] (aminds_rpi4_boot.elf.ltrans2.ltrans.164t.lsplit): AUDIO - forbidden (LS3)
+    split am_chipset.c:7282:12 in blt_line_pixel [loop split] (aminds_rpi4_boot.elf.ltrans2.ltrans.164t.lsplit): allowed: the blitter line mode's two-step loop `for (i = 0; i < 2; i++)` split at `i == 0`; present on the unchanged machine (R0557: am_chipset.c:7084) and on every R0559 image (:7282), research-t10b codegen.txt; not per colour clock
+  [PASS] LS2 F: the record was read (2 am_chipset.c split record(s); the witness blt_line_pixel present)
+  [FAIL] LS3 F: a performed loop split inside an audio function: aud_attach (line 5299)
+  [PASS] LS4 F: every performed loop split in am_chipset.c is in an allowed function (blt_line_pixel)
+  [PASS] LS1 S1: the image with the dump flag is byte-identical to the plain image (kernel8.img 6ec3d714c0f0c42f...)
+    S1: 13 ltrans record files
+    split am_chipset.c:5299:8 in aud_attach [loop split] (aminds_rpi4_boot.elf.ltrans2.ltrans.164t.lsplit): AUDIO - forbidden (LS3)
+    split am_chipset.c:7282:12 in blt_line_pixel [loop split] (aminds_rpi4_boot.elf.ltrans2.ltrans.164t.lsplit): allowed: the blitter line mode's two-step loop `for (i = 0; i < 2; i++)` split at `i == 0`; present on the unchanged machine (R0557: am_chipset.c:7084) and on every R0559 image (:7282), research-t10b codegen.txt; not per colour clock
+  [PASS] LS2 S1: the record was read (2 am_chipset.c split record(s); the witness blt_line_pixel present)
+  [FAIL] LS3 S1: a performed loop split inside an audio function: aud_attach (line 5299)
+  [PASS] LS4 S1: every performed loop split in am_chipset.c is in an allowed function (blt_line_pixel)
+R0559 LOOP-SPLIT CHECK: FAIL
+exit 1

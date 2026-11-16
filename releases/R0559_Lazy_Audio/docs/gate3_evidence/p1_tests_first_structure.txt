@@ -1,0 +1,41 @@
+# R0559 rework P1 (2026-11-15): tests first - tests/check_audio_lazy_structure.sh in its final form (clause (e)) run on a scratch copy of the tree with src/machine/am_chipset.c at b329a372 (before P1; R0559_CHECK_ROOT): the two (e) clauses FAIL, the other 32 pass. (The first reading, with the check's first draft of (e), gave the same 2 FAIL / 32 PASS; the draft then failed on P1's own code - a test-authoring bug, see the notes.) The research patch's placement (the exit after the update's block) was also checked on a scratch copy: (e) PASS.
+R0559 audio lazy-countdown structural check (ADR-0041 Amendment A1 D6)
+  [PASS] (a) aud_percnt_stored is named in am_chipset.c only in aud_lazy_pay (2), am_chipset_aud_percnt (1), aud_arc (8), aud_requiet (1), aud_dat_write_event (1), aud_tick (5) and am_chipset_reset (4) - 22 mentions; am_chipset_init zeroes it by memset
+  [PASS] (a) include/aminds/am_chipset.h names aud_percnt_stored once, in the struct declaration
+  [PASS] (a) am_machine.c names aud_percnt_stored only in am_chipset_state_equal, twice (offsetof and sizeof: O5's ranges)
+  [PASS] (a) am_machine.c names aud_lazy_debt only in am_chipset_state_equal, once (the last range's end), and aud_lazy_left not at all
+  [PASS] (a) aud_percnt_stored is named nowhere else in src/, include/, tools/, tests/ or releases/*/tests/ (the one admitted test: test_audio_lazy_diff.c, invariant 3)
+  [PASS] (a) the T2 test names aud_percnt_stored 4 times (invariant 3 once; D3's horizon formula on the evaluated clock's state three times)
+  [PASS] (a) aud_tick is one function: no function aud_tick_* exists in am_chipset.c
+  [PASS] (a) in aud_tick no mention of aud_percnt_stored precedes the aud_lazy_pay( call
+  [FAIL] (e) P1: in aud_tick's horizon pass the minimum's update is followed at once (inside its block or right after it) by if (horizon == 0u) { break; } - the pass stops at the floor (once)
+         found:    0
+         expected: 1
+  [FAIL] (e) P1: aud_tick holds exactly two break statements (the pass's other branch, and P1's exit)
+         found:    1
+         expected: 2
+  [PASS] (b)1 aud_arc( is called once, from aud_tick (ADR-0041 D2's "called from nowhere else")
+  [PASS] (b)1 aud_requiet( is called once, from aud_tick
+  [PASS] (b)1 in aud_tick the aud_requiet( call immediately follows the aud_arc( call
+  [PASS] (b)1 aud_dat_write_event( is called once, from am_chipset_custom_write
+  [PASS] (b)1 aud_dat_write_event is declared by one prototype and defined once
+  [PASS] (b)1 aud_tick( is called once, from am_chipset_tick
+  [PASS] (b)1 am_chipset_tick( is called once in src/, from am_bus.c's enter_one_cck (D7.1: the debt counts calls)
+  [PASS] (b)2 aud_lazy_pay( is called at exactly three sites in two functions: aud_tick (1) and am_chipset_custom_write (2)
+  [PASS] (b)2 aud_lazy_pay is declared by one prototype and defined once
+  [PASS] (b)2 the AUDx case: aud_lazy_pay(chipset); then aud_lazy_left = 0u; then the quiet-bit clear - the payment precedes the block's first aud_quiet assignment (O2)
+  [PASS] (b)2 the DMACON clause: aud_lazy_pay(chipset); then aud_lazy_left = 0u; then aud_quiet = 0u - the payment precedes the clause's aud_quiet assignment (O3)
+  [PASS] (c)3 aud_quiet is assigned six times in four functions: am_chipset_init (1), am_chipset_reset (1), am_chipset_custom_write (2: the AUDx clear, the DMACON zero), aud_requiet (2: set, clear)
+  [PASS] (c)3 aud_quiet is assigned nowhere in src/ or tools/ outside am_chipset.c
+  [PASS] (c)4 aud_state[...] is assigned only in am_chipset_reset (4), aud_dat_write_event (1) and aud_arc (8)
+  [PASS] (c)4 aud_percnt_stored[...] is assigned only in am_chipset_reset (4), aud_dat_write_event (1), aud_arc (7), aud_tick (1: the fast path) and aud_lazy_pay (1)
+  [PASS] (c)4 aud_lazy_debt is assigned only in aud_lazy_pay (1), aud_tick (1) and am_chipset_reset (1)
+  [PASS] (c)4 aud_lazy_left is assigned only in aud_tick (2: the skip and the horizon), am_chipset_custom_write (2: the two write sites) and am_chipset_reset (1)
+  [PASS] (c)4 aud_lazy_debt, aud_lazy_left and aud_percnt_stored are assigned nowhere outside am_chipset.c (src/, tools/, tests/, releases/*/tests/)
+  [PASS] (c)5 dmacon is assigned directly only in am_chipset_reset (1); its one other writer is the SET/CLR tail's *target, whose address is taken once, in am_chipset_custom_write
+  [PASS] (c)5 aud_per[...] is assigned only in am_chipset_custom_write (1: the AUDxPER case) and am_chipset_reset (4)
+  [PASS] (c)5 dmacon, aud_state[...] and aud_per[...] are assigned nowhere in src/ or tools/ outside am_chipset.c
+  [PASS] (d) every memcmp/memcpy/fwrite/memset in src/ and tools/ is listed by file and function with its disposition (53 rows; a new hit fails)
+  [PASS] (d) every sizeof of am_chipset_t or am_machine_t (or of *chipset, *machine, g_machine, s->m) in src/ and tools/ is listed: main.c's three size assertions (file scope), am_chipset.c's assertion that the two representation fields are the struct's last bytes (file scope, O5's premise) and am_chipset_init's memset length
+  [PASS] (d) every comparison or copy of a whole or prefix chipset or machine in tests/ and releases/*/tests/ is listed with its disposition (15 rows: REF, W(i), C, (iii); a new hit fails)
+R0559 AUDIO LAZY STRUCTURE: FAIL

@@ -1,0 +1,5 @@
+      1 <am_bus_deliver_rows>: <am_bus_present>
+      1 <am_bus_deliver_samples.part.0>: <am_bus_present>
+      1 <am_machine_reset.constprop.0>: <__wrap_am_bus_present>
+      3 <guest_run_kickstart.constprop.0>: <__wrap_am_bus_present>
+      1 <__wrap_am_bus_present>: <am_bus_present>

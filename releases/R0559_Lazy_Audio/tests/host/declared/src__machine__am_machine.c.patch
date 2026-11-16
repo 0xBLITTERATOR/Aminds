@@ -1,0 +1,76 @@
+diff --git a/src/machine/am_machine.c b/src/machine/am_machine.c
+index 2342da7..698e383 100644
+--- a/src/machine/am_machine.c
++++ b/src/machine/am_machine.c
+@@ -1111,6 +1111,9 @@ static int line_is_attached(const am_machine_t *machine, const am_line_t *line)
+  *   am_chipset_t.den_record_overflow - zero at every successful barrier
+  *   am_chipset_t.den_hpos - a copy of timing.hpos written at every chipset tick; timing.hpos is hashed in group 0
+  *   am_chipset_t.den_tick_phase - zero outside am_chipset_tick
++ *   am_chipset_t.aud_percnt_stored - hashed through am_chipset_aud_percnt, the same 8 bytes (R0559, ADR-0041 A1 D5 O4: the exact counters, group 3)
++ *   am_chipset_t.aud_lazy_debt - representation, not machine state (R0559, ADR-0041 A1 D6 (d)6): the value it stands for is hashed through am_chipset_aud_percnt
++ *   am_chipset_t.aud_lazy_left - representation, not machine state (R0559, ADR-0041 A1 D6 (d)6): the horizon of the deferred countdown, a function of the exact state
+  *   am_cia_t.initialized - lifecycle flag, not machine state
+  *   am_drive_t.trk - by its writes: the track-write stream of group 5 (D3)
+  *   am_drive_t.medium - host pointer; replaced by the presence bit and medium_id (D4)
+@@ -1172,7 +1175,14 @@ static void line_barrier(am_machine_t *m, am_line_t *line, const am_den_closed_t
+     const am_drive_t *d = &m->drive;
+     const am_bus_t *b = &m->bus;
+     unsigned i;
+-
++    /* R0559 (ADR-0041 Amendment A1 D5 O4): the four EXACT period counters, read through the non-mutating accessor - no payment
++     * here, so the hash images run the shipped image's representation - and hashed in the stored array's place, the same 8 bytes:
++     * the barrier stream is byte-identical. Exact even right after a Copper write that lands after the clock's audio evaluation
++     * (A1 D7.5), because the write paid before it changed the non-quiet set. */
++    uint16_t aud_percnt_exact[4];
++    unsigned ch;
++
++    for (ch = 0u; ch < 4u; ch++) { aud_percnt_exact[ch] = am_chipset_aud_percnt(cs, ch); }
+ #define LH(x)  h = am_line_fnv1a64(h, &(x), sizeof (x))
+ #define LHW(x) do { uint32_t w_ = (uint32_t)(x); h = am_line_fnv1a64(h, &w_, sizeof w_); } while (0)
+     /* group 0 - R0520's sequence, byte for byte */
+@@ -1208,7 +1218,7 @@ static void line_barrier(am_machine_t *m, am_line_t *line, const am_den_closed_t
+     LH(cs->cop1lc); LH(cs->cop2lc); LH(cs->copcon); LH(cs->cop_ir1); LH(cs->cop_ir2); LH(cs->cop_state); LH(cs->cop_claimed);
+     LH(cs->spr_pt); LH(cs->spr_pos); LH(cs->spr_ctl); LH(cs->spr_state);
+     LH(cs->aud_lc); LH(cs->aud_len); LH(cs->aud_per); LH(cs->aud_vol); LH(cs->aud_dat); LH(cs->aud_ptr);
+-    LH(cs->aud_lencnt); LH(cs->aud_percnt); LH(cs->aud_outbuf); LH(cs->aud_state); LH(cs->aud_dr);
++    LH(cs->aud_lencnt); LH(aud_percnt_exact); LH(cs->aud_outbuf); LH(cs->aud_state); LH(cs->aud_dr);
+     LH(cs->aud_dmasen); LH(cs->aud_intreq2); LH(cs->aud_datpend); LH(cs->aud_outsample); LH(cs->aud_quiet);
+     LH(cs->adkcon);
+     LH(cs->dsk_pt); LH(cs->dsk_len); LH(cs->dsk_sync); LH(cs->dsk_dat); LH(cs->dsk_lencnt);
+@@ -1442,11 +1452,32 @@ am_status_t am_machine_last_row(const am_machine_t *machine, am_display_line_t *
+     return am_denise_last_row(&machine->denise, out) ? AM_OK : AM_ERROR_INVALID_ARGUMENT;
+ }
+ 
++/*
++ * R0559 (ADR-0041 Amendment A1 D5 O5, RATIFIED 2026-11-15): every byte of the chipset is compared except those of den_rec (a host
++ * pointer, as before) and of the deferred countdown's representation - aud_percnt_stored, aud_lazy_debt and aud_lazy_left - whose
++ * value is compared instead as the four EXACT counters, through the non-mutating accessor: two machines in the same exact state with
++ * different payment histories compare equal, and two whose exact counters differ compare unequal. The ranges are [0, aud_percnt_stored),
++ * [after it, den_rec) and [after den_rec, aud_lazy_debt); the two representation fields are the struct's last bytes (a _Static_assert
++ * in am_chipset.c holds it), so the last range ends at the struct's useful end. This is the one function in src/ that may name the three
++ * fields with offsetof/sizeof (check_audio_lazy_structure.sh (a)).
++ */
+ int am_chipset_state_equal(const am_chipset_t *a, const am_chipset_t *b)
+ {
+-    size_t off = offsetof(am_chipset_t, den_rec);
+-    size_t after = off + sizeof(a->den_rec);
++    size_t p0 = offsetof(am_chipset_t, aud_percnt_stored);
++    size_t p1 = p0 + sizeof(a->aud_percnt_stored);
++    size_t r0 = offsetof(am_chipset_t, den_rec);
++    size_t r1 = r0 + sizeof(a->den_rec);
++    size_t t0 = offsetof(am_chipset_t, aud_lazy_debt);
++    unsigned ch;
++
+     if (a == NULL || b == NULL) return 0;
+-    return memcmp(a, b, off) == 0
+-        && memcmp((const unsigned char *)a + after, (const unsigned char *)b + after, sizeof(*a) - after) == 0;
++    if (memcmp(a, b, p0) != 0
++            || memcmp((const unsigned char *)a + p1, (const unsigned char *)b + p1, r0 - p1) != 0
++            || memcmp((const unsigned char *)a + r1, (const unsigned char *)b + r1, t0 - r1) != 0) {
++        return 0;
++    }
++    for (ch = 0u; ch < 4u; ch++) {
++        if (am_chipset_aud_percnt(a, ch) != am_chipset_aud_percnt(b, ch)) return 0;
++    }
++    return 1;
+ }

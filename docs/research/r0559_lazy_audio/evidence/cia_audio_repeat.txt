@@ -1,0 +1,21 @@
+# R0559 revision 3 (Gate 2 attempt 2, C10): base, audio prototype E2 and R0545's lazy-CIA prototype, interleaved, FIVE times each, Spooky Town 6000 fields, CPU 2 pinned, whole serial run (ms per field). One job (the invariant-1 harness run) shared the host on CPU 3 for part of it.
+spooky_town b_base 1 4.2392 df2b4ddd3017a252
+spooky_town b_e2 1 4.0250 df2b4ddd3017a252
+spooky_town b_cia 1 4.0635 df2b4ddd3017a252
+spooky_town b_base 2 4.2564 df2b4ddd3017a252
+spooky_town b_e2 2 4.0245 df2b4ddd3017a252
+spooky_town b_cia 2 4.1814 df2b4ddd3017a252
+spooky_town b_base 3 4.3056 df2b4ddd3017a252
+spooky_town b_e2 3 4.0111 df2b4ddd3017a252
+spooky_town b_cia 3 4.0457 df2b4ddd3017a252
+spooky_town b_base 4 4.2354 df2b4ddd3017a252
+spooky_town b_e2 4 4.0754 df2b4ddd3017a252
+spooky_town b_cia 4 4.0463 df2b4ddd3017a252
+spooky_town b_base 5 4.2432 df2b4ddd3017a252
+spooky_town b_e2 5 4.0087 df2b4ddd3017a252
+spooky_town b_cia 5 4.0513 df2b4ddd3017a252
+## summary
+spooky_town        b_base   n=5 mean 4.2560 sd 0.606% (+0.0% vs b_base) digest df2b4ddd3017a252 
+spooky_town        b_e2     n=5 mean 4.0289 sd 0.600% (-5.3% vs b_base) digest df2b4ddd3017a252 
+spooky_town        b_cia    n=5 mean 4.0776 sd 1.282% (-4.2% vs b_base) digest df2b4ddd3017a252 
+## paired change against the unchanged machine per repetition (percent): audio -5.1 -5.4 -6.8 -3.8 -5.5 (mean -5.3); CIA -4.1 -1.8 -6.0 -4.5 -4.5 (mean -4.2). CIA against audio per repetition: +1.0 +3.9 +0.9 -0.7 +1.1. Max-min spread of the base's own runs: 1.65 % of the mean.

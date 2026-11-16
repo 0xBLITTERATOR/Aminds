@@ -1,0 +1,16 @@
+spooky_town b_base_lto 1 3.9404 df2b4ddd3017a252
+spooky_town b_e2_lto 1 3.7498 df2b4ddd3017a252
+spooky_town b_base_lto 2 4.0538 df2b4ddd3017a252
+spooky_town b_e2_lto 2 3.7131 df2b4ddd3017a252
+capricorn_one b_base_lto 1 2.4517 f3c841fccc42d21d
+capricorn_one b_e2_lto 1 2.2656 f3c841fccc42d21d
+capricorn_one b_base_lto 2 2.4428 f3c841fccc42d21d
+capricorn_one b_e2_lto 2 2.2612 f3c841fccc42d21d
+state_of_the_art b_base_lto 1 3.2639 dbaea76b418e5681
+state_of_the_art b_e2_lto 1 3.1286 dbaea76b418e5681
+state_of_the_art b_base_lto 2 3.2547 dbaea76b418e5681
+state_of_the_art b_e2_lto 2 3.1303 dbaea76b418e5681
+workbench_13 b_base_lto 1 1.6787 3a947e05606c9b43
+workbench_13 b_e2_lto 1 1.5944 3a947e05606c9b43
+workbench_13 b_base_lto 2 1.6066 3a947e05606c9b43
+workbench_13 b_e2_lto 2 1.6450 3a947e05606c9b43

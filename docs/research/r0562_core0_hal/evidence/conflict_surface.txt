@@ -1,0 +1,21 @@
+# Files touched by the other open releases on their branches, against main (git diff --name-only main...<branch>), outside releases/ and docs/
+# taken 2026-11-15 from /home/francesco/aminds-build/r0562-wt (branches r0559-gate0, r0560-gate0, r0561-gate0)
+
+r0559-gate0 (Gate 3 code in):
+  CMakeLists.txt  include/aminds/am_chipset.h  src/machine/am_chipset.c  src/machine/am_machine.c
+  src/hal/rpi4/main.c  (4 lines: the comment and the _Static_assert on sizeof(am_machine_t) at about 231-247: 1,486,032 -> 1,486,048)
+  src/hal/rpi4/mmu.h  (a comment)  tools/check_rpi4_boot_image.sh  tools/research/run_guest_hash.c
+  tests/r0542_frozen_view.py  tests/check_cores_default.sh  tests/check_smp_barrier.sh  tests/check_hash_coverage.sh  tests/check_audio_lazy_structure.sh
+  releases/R0541.../off_preprocessed_identity.sh  releases/R0543.../mutate_default_flip.sh  releases/R0532.../mutate_tier_check.sh
+  its own declared patches (releases/R0559_Lazy_Audio/tests/host/declared/*.patch: am_chipset.h, main.c, mmu.h, am_chipset.c, am_machine.c)
+r0560-gate0: docs only so far (releases/R0560_Bpl_Cost/R0560_Bpl_Cost.md: will touch src/machine/am_chipset.c, bpl_tick and am_ep_bpl_class)
+r0561-gate0: docs and a prototype only so far; will touch include/aminds/am_chipset.h, am_cia.h, src/machine/am_chipset.c, am_cia.c, am_memory.c, am_machine.c (the hash and am_chipset_state_equal), and the HAL's sizeof(am_machine_t) asserts
+
+# This release's candidates and what they would touch
+A (digests with a line):  src/machine/am_bus.c (bus_rec_close and its two callers); tests in releases/R0562_Core0_HAL/tests/host; the frozen-view layer list (tests/r0542_frozen_view.py, check_cores_default.sh) -- SHARED with R0559
+B (clean on core 2):      src/hal/rpi4/am_fb_rpi4.c (fc_publish_closing), smp_flip_worker_main.c, smp_flip_cells.h, smp_flip_ctx.c/.h, main.c (the governor's flip hunks, fc_field, the status tokens), tools/check_smp_flip.sh (F6, F9), releases/R0546.../tests/host/check_publish_clean.sh and run_publish_nohook_test.sh, tests/check_cores_default.sh -- SHARED with R0559: main.c (different hunks), r0542_frozen_view.py, check_cores_default.sh
+C (presentation on core 3): B's files plus src/hal/rpi4/smp_entry.S (core 3's branch), smp_layout.h, a new worker, CMake; no machine file
+instrument:               src/hal/rpi4/main.c (status line), am_fb_rpi4.c, guest.c, src/machine/am_bus.c (one macro under a research option), CMake
+
+# Textual overlap with the other branches: none expected for A (am_bus.c is in nobody's diff); for B and C only main.c, in different hunks (R0559: the assert block at 231-247).
+# Shared test infrastructure (r0542_frozen_view.py, check_cores_default.sh): serialise after R0559's merge (the protocol already says integration is serialised after R0559).

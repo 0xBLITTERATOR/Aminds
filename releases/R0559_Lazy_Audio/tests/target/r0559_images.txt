@@ -1,0 +1,3 @@
+# R0559 board images from 6fddfe6ad78e9b1909993d33865be16a92b645b1 (build_r0559_images.sh): arm dir name "disk" kernel8-bytes kernel8-sha256 elf-bytes elf-sha256
+F build-r0559-f-spooky r0559-bench-f "spooky_town_fixed.adf" 941812 367872a5a71234e33af0d1fda5d408a982efb952fd3fd3496403201b0e675514 1085208 2d14469bda4309ae0d7ac9021d5d030419ef5bcdc3f3bd0c9348015a2ebbd81d
+S build-r0559-s1-spooky r0559-bench-s1 "spooky_town_fixed.adf" 947260 a4b7df4162c30737b8a1166cc94b780c671a7185868f257f64fc7f53b4aa7eeb 1090208 763e99b41f14e595b9cc5308d9d8fb011fe796537e7779ee716e520b6dd98202

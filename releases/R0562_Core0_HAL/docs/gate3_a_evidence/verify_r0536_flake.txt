@@ -1,0 +1,60 @@
+    T10 Part A: 18 variant lines, 8 void, 2 with chk != 0 or to != 0
+    T10 window at field 64: to=0/0 dead=0x5 ms/rd 1=0/4984 3=0/4986 rl=103489/9970 BAD
+    T10 FAIL: Part A 18 lines chk=0 to=0; 1 window(s) checked; dead=0x5 at the end
+  [FAIL] T10 (rc 1)
+    [BAR] A rt-dmb k=1 w=1 void reason=dead
+    [BAR] A rt-sev k=1 w=1 void reason=dead
+    [BAR] A ping-mon k=1 w=1 void reason=dead
+    [BAR] A ping-spin k=1 w=1 void reason=dead
+    T11 (i) non-pipelined (wait for ack p)             x_d==0:     24  x_d>0: 199959
+    T11 (i) pipelined (wait for ack p-1, as bar_shadow) x_d==0:      0  x_d>0: 199913
+    T11 learned (non-pipelined warm-up): lines read for s mod 4 = 0: 107, 2: 9
+    T11 lag 0, non-pipelined (reported)                sampled: 200000  miss-bit bad:     0  lines bad:     0  inconsistent:     0  x_d==0:     25
+    T11 (ii) period-4, lag 1 (as bar_shadow)           sampled: 196773  miss-bit bad:     0  lines bad:     0  inconsistent:     0  x_d==0:     14
+    T11 (iii) period-4, real bar_shadow: worker dead at 168552
+    T11 (iv) U19 control: wait lagged to p-2           sampled: 149958  miss-bit bad:     0  lines bad:     4  inconsistent:     4  x_d==0:      2
+    T11 (i)   pipelined x_d == 0 in 0 of 199913 sampled rounds (under 1 %)
+    T11 (ii)  0 inconsistent (want 0)
+    T11 (iii) 1000000 inconsistent (want 0)
+    T11 (iv)  the control flagged 4 inconsistent in run 1 of at most 5 (want > 0)
+    T11 FAIL
+== r0562a-base-src
+    T10 Part A: 18 variant lines, 0 void, 0 with chk != 0 or to != 0
+    T10 window at field 64: to=0/2 dead=0x6 ms/rd 1=0/4853 3=0/7297 rl=126020/12150 BAD
+    T10 FAIL: Part A 18 lines chk=0 to=0; 1 window(s) checked; dead=0x6 at the end
+  [FAIL] T10 (rc 1)
+    T11 (i) non-pipelined (wait for ack p)             x_d==0:     24  x_d>0: 199959
+    T11 (i) pipelined (wait for ack p-1, as bar_shadow) x_d==0:      0  x_d>0: 199782
+    T11 learned (non-pipelined warm-up): lines read for s mod 4 = 0: 107, 2: 9
+    T11 lag 0, non-pipelined (reported)                sampled: 200000  miss-bit bad:     0  lines bad:     0  inconsistent:     0  x_d==0:     16
+    T11 (ii) period-4, lag 1 (as bar_shadow)           sampled: 199888  miss-bit bad:     0  lines bad:     0  inconsistent:     0  x_d==0:      4
+    T11 (iii) period-4, real bar_shadow                sampled: 199298  miss-bit bad:     0  lines bad:     0  inconsistent:     0  to=0
+    T11 (iv) U19 control: wait lagged to p-2           sampled: 138828  miss-bit bad:     0  lines bad:    87  inconsistent:    87  x_d==0:      9
+    T11 (i)   pipelined x_d == 0 in 0 of 199782 sampled rounds (under 1 %)
+    T11 (ii)  0 inconsistent (want 0)
+    T11 (iii) 0 inconsistent (want 0)
+    T11 (iv)  the control flagged 87 inconsistent in run 1 of at most 5 (want > 0)
+    T11 PASS
+  [PASS] T11: pipelined rounds - x_d, the period-4 oracle at lag 1 and through bar_shadow, the U19 control flagged
+UNIT TESTS FAILED
+== r0562a-clean
+    T10 Part A: 18 variant lines, 6 void, 0 with chk != 0 or to != 0
+    T10 window at field 64: to=1/1 dead=0x7 ms/rd 1=0/2783 3=1/2915 rl=59139/5698 BAD
+    T10 FAIL: Part A 18 lines chk=0 to=0; 1 window(s) checked; dead=0x7 at the end
+  [FAIL] T10 (rc 1)
+    T11 (i) non-pipelined (wait for ack p)             x_d==0:     22  x_d>0: 199961
+    T11 (i) pipelined (wait for ack p-1, as bar_shadow) x_d==0:      0  x_d>0: 199769
+    T11 learned (non-pipelined warm-up): lines read for s mod 4 = 0: 107, 2: 9
+    T11 lag 0, non-pipelined (reported)                sampled: 200000  miss-bit bad:     0  lines bad:     0  inconsistent:     0  x_d==0:     29
+    T11 (ii) period-4, lag 1 (as bar_shadow)           sampled: 195764  miss-bit bad:     0  lines bad:     0  inconsistent:     0  x_d==0:     13
+    T11 (iii) period-4, real bar_shadow: worker dead at 67240
+    T11 (iv) U19 control: wait lagged to p-2           sampled: 147034  miss-bit bad:     0  lines bad:    53  inconsistent:    53  x_d==0:      9
+    T11 (i)   pipelined x_d == 0 in 0 of 199769 sampled rounds (under 1 %)
+    T11 (ii)  0 inconsistent (want 0)
+    T11 (iii) 1000000 inconsistent (want 0)
+    T11 (iv)  the control flagged 53 inconsistent in run 1 of at most 5 (want > 0)
+    T11 FAIL
+  [FAIL] T11 (rc 1)
+UNIT TESTS FAILED
+
+[exited with code 0]

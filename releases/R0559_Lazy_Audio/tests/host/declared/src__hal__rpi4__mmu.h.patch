@@ -1,0 +1,15 @@
+diff --git a/src/hal/rpi4/mmu.h b/src/hal/rpi4/mmu.h
+index 7fe954a1..311d8ea9 100644
+--- a/src/hal/rpi4/mmu.h
++++ b/src/hal/rpi4/mmu.h
+@@ -22,6 +22,10 @@
+  * [Annotated by ADR-0081 (R0542), RATIFIED by Francesco 2026-10-12, D6.5: in a cores image (AMINDS_SMP_CORES, AM_CORES) am_machine_t
+  * is 5,060,736 bytes - R0541's cells, pool and ring - and .bss grows by 3,574,784 bytes; main.c asserts both figures, each under its
+  * configuration. The figures below are the default images'.]
++ * [Annotated by ADR-0041 Amendment A1 (R0559), RATIFIED by Francesco 2026-11-15, D8 T6: am_chipset_t gains the deferred audio countdown's
++ * two uint32_t fields at its end; the OFF machine is 1,486,048 bytes (+16), the cores machine is unchanged at 5,060,736 (the 8 bytes fall in
++ * its padding), the compiler's figures. The layout's headroom: .bss grows by 16 bytes in a non-cores image and not at all in a cores
++ * image; no mapped region's boundary depends on either (the figures are asserted in main.c and bounded by tools/check_rpi4_boot_image.sh).]
+  * am_machine_t is 1,486,032 bytes since R0532 (ADR-0072 A2.D1: Denise's line buffers and the row ring's arrays 16-byte aligned,
+  * +24) - it was 1,486,008 bytes since R0528 (ADR-0072: the presentation log
+  * pointer in am_bus_t and Denise's RESET latch and row flag, +24) - it was

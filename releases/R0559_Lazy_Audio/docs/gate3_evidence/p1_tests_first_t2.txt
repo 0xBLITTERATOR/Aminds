@@ -1,0 +1,41 @@
+# R0559 rework P1 (2026-11-15): tests first - T2 at full size (R 400 x 400,000, L 16 x 600,000, P 64 x 600,000) on b329a372's code (the worktree with only the tests changed: test_audio_lazy_diff.c family P, run_audio_diff.sh), before P1; build /home/francesco/aminds-build/r0559-p1-build, run under nice -n 19
+--- family R: 400 seeds x 400000 colour clocks
+  candidate: tree: the machine (A1); family R, seeds 1..400, 400000 colour clocks each
+  candidate: grand a8ff504ec29ef578
+  candidate: coverage: ticks 160000000; non-quiet 155913690; a channel in 010/011 155400131; in 001/101 1465906; audio INTREQ set 89654776; audio slots claimed 283645; NULL storage ticks 3878; channel state changes 2177590
+  candidate: coverage: writes 32723819; resets 4110; AUDxPER written 0:35659 1:35711 2:35750 3:36191 4-123:149006 124-65535:4300889; AUDxLEN 0:383559 1:382945 2:383316 3+:2292024; AUDxDAT with the channel's DMA off 117663; DMA cleared mid-output 382098; ADKCON low bytes seen with a channel in output 256 of 256
+  candidate: coverage: P1's path: clocks after which every non-quiet channel is in 010/011 with counter 1 165 (all four non-quiet 0); clocks on which P1's exit passes over a later non-quiet channel 1597117
+  candidate: lazy: max left observed 65534; max debt observed 220; largest debt paid at one O1 220; debts of 65,534 paid at once 0; full 65,534-clock horizons 0; resets with debt + left > 0: 3362
+  candidate: invariant violations: (1) 0, (2) 0, (3) 0, all-quiet clock 0, D3 skip rule 0, D3 horizon formula 0
+  candidate: R0559 T2 CANDIDATE: invariants hold
+  reference: tree: the Frozen Reference; family R, seeds 1..400, 400000 colour clocks each
+  reference: grand a8ff504ec29ef578
+  reference: coverage: P1's path: clocks after which every non-quiet channel is in 010/011 with counter 1 165 (all four non-quiet 0); clocks on which P1's exit passes over a later non-quiet channel 1597117
+  [PASS] family R: the two traces are byte-identical (17164819 bytes, 625201 lines)
+--- family L: 16 seeds x 600000 colour clocks
+  candidate: tree: the machine (A1); family L, seeds 1..16, 600000 colour clocks each
+  candidate: grand 933ee73150874936
+  candidate: coverage: ticks 9600000; non-quiet 9438366; a channel in 010/011 9422832; in 001/101 43510; audio INTREQ set 4575457; audio slots claimed 3993; NULL storage ticks 0; channel state changes 9572
+  candidate: coverage: writes 227786; resets 85; AUDxPER written 0:52 1:46 2:48 3:57 4-123:442 124-65535:10224; AUDxLEN 0:857 1:951 2:911 3+:5500; AUDxDAT with the channel's DMA off 342; DMA cleared mid-output 905; ADKCON low bytes seen with a channel in output 256 of 256
+  candidate: coverage: P1's path: clocks after which every non-quiet channel is in 010/011 with counter 1 40 (all four non-quiet 0); clocks on which P1's exit passes over a later non-quiet channel 6047
+  candidate: lazy: max left observed 65534; max debt observed 65534; largest debt paid at one O1 65534; debts of 65,534 paid at once 9; full 65,534-clock horizons 19; resets with debt + left > 0: 75
+  candidate: invariant violations: (1) 0, (2) 0, (3) 0, all-quiet clock 0, D3 skip rule 0, D3 horizon formula 0
+  candidate: R0559 T2 CANDIDATE: invariants hold
+  reference: tree: the Frozen Reference; family L, seeds 1..16, 600000 colour clocks each
+  reference: grand 933ee73150874936
+  reference: coverage: P1's path: clocks after which every non-quiet channel is in 010/011 with counter 1 40 (all four non-quiet 0); clocks on which P1's exit passes over a later non-quiet channel 6047
+  [PASS] family L: the two traces are byte-identical (984655 bytes, 37505 lines)
+--- family P: 64 seeds x 600000 colour clocks
+  candidate: tree: the machine (A1); family P, seeds 1..64, 600000 colour clocks each
+  candidate: grand e363040b60b68e09
+  candidate: coverage: ticks 38400000; non-quiet 38400000; a channel in 010/011 38384930; in 001/101 15678; audio INTREQ set 36769243; audio slots claimed 645037; NULL storage ticks 0; channel state changes 139266010
+  candidate: coverage: writes 123923; resets 0; AUDxPER written 0:397 1:19943 2:0 3:127 4-123:442 124-65535:1441; AUDxLEN 0:0 1:0 2:0 3+:0; AUDxDAT with the channel's DMA off 0; DMA cleared mid-output 0; ADKCON low bytes seen with a channel in output 1 of 256
+  candidate: coverage: P1's path: clocks after which every non-quiet channel is in 010/011 with counter 1 30085887 (all four non-quiet 30085887); clocks on which P1's exit passes over a later non-quiet channel 38384690
+  candidate: lazy: max left observed 0; max debt observed 0; largest debt paid at one O1 0; debts of 65,534 paid at once 0; full 65,534-clock horizons 0; resets with debt + left > 0: 0
+  candidate: invariant violations: (1) 0, (2) 0, (3) 0, all-quiet clock 0, D3 skip rule 0, D3 horizon formula 0
+  candidate: R0559 T2 CANDIDATE: invariants hold
+  reference: tree: the Frozen Reference; family P, seeds 1..64, 600000 colour clocks each
+  reference: grand e363040b60b68e09
+  reference: coverage: P1's path: clocks after which every non-quiet channel is in 010/011 with counter 1 30085887 (all four non-quiet 30085887); clocks on which P1's exit passes over a later non-quiet channel 38384690
+  [PASS] family P: the two traces are byte-identical (4001839 bytes, 150017 lines)
+R0559 T2: PASS

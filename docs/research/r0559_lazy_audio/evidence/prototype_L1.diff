@@ -1,0 +1,128 @@
+# R0559 Gate 0 prototype L1 (scratch, NOT for src/): R0545's P2 shape (a base clock and an absolute skip_until) on main 8259b2d8.
+--- a/include/aminds/am_chipset.h	2026-11-15 00:40:11.000000000 +0100
++++ b/include/aminds/am_chipset.h	2026-11-15 00:43:55.043578793 +0100
+@@ -2757,6 +2757,10 @@
+     struct am_den_record *den_rec;
+     uint8_t  den_hpos;
+     uint8_t  den_tick_phase;
++    uint64_t cck_now;           /* r0559 prototype: the master clock at the last tick */
++    uint64_t aud_base_cck;      /* r0559 prototype: stored aud_percnt are exact at the END of this clock */
++    uint64_t aud_skip_until;    /* r0559 prototype: ticks before this clock (outside the slot window) are pure countdown */
++    uint8_t  aud_in_tick;
+     uint8_t  den_record_overflow;   /* set when an append failed (R-DN1): the step reports it */
+     /*
+      * R0443 (ADR-0051): the collision LUT's per-machine tables, a PURE
+@@ -3167,6 +3171,7 @@
+ }
+ 
+ am_status_t am_chipset_init(am_chipset_t *chipset);
++void am_chipset_aud_flush(am_chipset_t *chipset);
+ am_status_t am_chipset_reset(am_chipset_t *chipset);
+ 
+ /*
+--- a/src/machine/am_chipset.c	2026-11-15 00:40:11.000000000 +0100
++++ b/src/machine/am_chipset.c	2026-11-15 00:43:55.043578793 +0100
+@@ -698,6 +698,7 @@
+      * there (attempt 2's C-2).
+      */
+     chipset->aud_quiet = 0x0Fu;
++    chipset->aud_base_cck = chipset->cck_now; chipset->aud_skip_until = 0u; chipset->aud_in_tick = 0u;   /* r0559 */
+     chipset->adkcon = 0u;
+     /*
+      * R0416 (ADR-0031 Decision 1), under the SAME node0171 sentence a
+@@ -1841,6 +1842,8 @@
+          * The delivery's timing is what makes aud_tick's ASCENDING
+          * channel order load-bearing; see aud_tick's own comment.
+          */
++        am_chipset_aud_flush(chipset);   /* r0559 */
++        if (!chipset->aud_in_tick) { chipset->aud_skip_until = 0u; }
+         chipset->aud_quiet &= (uint8_t)~(uint8_t)(1u << channel);
+ 
+         switch (index % 6u) {
+@@ -2468,6 +2471,8 @@
+      * four registers.
+      */
+     if (reg == (uint8_t)AM_CHIPSET_CUSTOM_DMACON) {
++        am_chipset_aud_flush(chipset);   /* r0559 */
++        chipset->aud_skip_until = 0u;
+         chipset->aud_quiet = 0u;
+     }
+     /*
+@@ -5760,14 +5765,56 @@
+  * including the dma_slot_taken write. So the skip is an EQUIVALENCE at
+  * every instant, not an approximation.
+  */
++void am_chipset_aud_flush(am_chipset_t *chipset)
++{
++    if (chipset->aud_in_tick) { return; }
++    if (chipset->aud_quiet != 0x0Fu && chipset->cck_now > chipset->aud_base_cck) {
++        uint64_t d = chipset->cck_now - chipset->aud_base_cck;
++        unsigned c;
++        for (c = 0u; c < 4u; c++) {
++            if ((chipset->aud_quiet & (uint8_t)(1u << c)) == 0u) { chipset->aud_percnt[c] = (uint16_t)(chipset->aud_percnt[c] - d); }
++        }
++    }
++    chipset->aud_base_cck = chipset->cck_now;
++}
++static void aud_tick_slow(am_chipset_t *chipset, const struct am_timing *timing,
++                     const struct am_memory *storage, int *changed);
+ static void aud_tick(am_chipset_t *chipset, const struct am_timing *timing,
+                      const struct am_memory *storage, int *changed)
+ {
+-    unsigned channel;
+-
+     if (chipset->aud_quiet == 0x0Fu) {
+-        return;         /* all four in 000, DMA off, counters loaded */
++        return;
++    }
++    if (timing->cck < chipset->aud_skip_until
++            && (unsigned)((unsigned)timing->hpos - (unsigned)AM_CHIPSET_AUD_SLOT0) > 6u) {
++        return;
+     }
++    {   unsigned c; uint64_t m = UINT64_MAX; int ok = 1;
++        uint64_t d = timing->cck - chipset->aud_base_cck - 1u;
++        if (d != 0u) {
++            for (c = 0u; c < 4u; c++) {
++                if ((chipset->aud_quiet & (uint8_t)(1u << c)) == 0u) { chipset->aud_percnt[c] = (uint16_t)(chipset->aud_percnt[c] - d); }
++            }
++        }
++        chipset->aud_in_tick = 1u;
++        aud_tick_slow(chipset, timing, storage, changed);
++        chipset->aud_in_tick = 0u;
++        chipset->aud_base_cck = timing->cck;
++        for (c = 0u; c < 4u; c++) {
++            uint8_t st;
++            if ((chipset->aud_quiet & (uint8_t)(1u << c)) != 0u) { continue; }
++            st = chipset->aud_state[c];
++            if ((st != (uint8_t)AM_CHIPSET_AUD_OUT_HI && st != (uint8_t)AM_CHIPSET_AUD_OUT_LO) || chipset->aud_percnt[c] == 0u) { ok = 0; break; }
++            if (chipset->aud_percnt[c] < m) { m = chipset->aud_percnt[c]; }
++        }
++        chipset->aud_skip_until = ok ? timing->cck + m : 0u;
++    }
++}
++static void aud_tick_slow(am_chipset_t *chipset, const struct am_timing *timing,
++                     const struct am_memory *storage, int *changed)
++{
++    unsigned channel;
++
+     for (channel = 0u; channel < 4u; channel++) {
+         if ((chipset->aud_quiet & (uint8_t)(1u << channel)) != 0u) {
+             continue;
+@@ -7747,6 +7794,7 @@
+     if (!chipset->initialized) {
+         return AM_ERROR_NOT_INITIALIZED;
+     }
++    chipset->cck_now = timing->cck;   /* r0559 */
+     /* R0518 (ADR-0066 D1): the clock and phase every append of this tick is stamped with */
+     chipset->den_hpos = (uint8_t)timing->hpos;
+     chipset->den_tick_phase = 1u;
+--- a/src/machine/am_machine.c	2026-11-15 00:40:11.000000000 +0100
++++ b/src/machine/am_machine.c	2026-11-15 00:43:55.043578793 +0100
+@@ -1238,6 +1238,7 @@
+     const am_bus_t *b = &m->bus;
+     unsigned i;
+ 
++    am_chipset_aud_flush((am_chipset_t *)cs);   /* r0559 prototype */
+ #define LH(x)  h = am_line_fnv1a64(h, &(x), sizeof (x))
+ #define LHW(x) do { uint32_t w_ = (uint32_t)(x); h = am_line_fnv1a64(h, &w_, sizeof w_); } while (0)
+     /* group 0 - R0520's sequence, byte for byte */

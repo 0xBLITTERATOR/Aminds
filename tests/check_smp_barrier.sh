@@ -1010,7 +1010,9 @@ for f in ("boot.S", "mmu.c", "mmu.h", "link.ld", "uart0.c", "uart0.h", "config.t
 # moves with the file (the history above is kept). Was R0550's 4431bb6ffbaddbb1f2c14cb9ad69e49018fa0230d2597317322285bc4a2d199d.]
 # [Amended by ADR-0085 A2 (R0558), RATIFIED by Francesco 2026-11-14 ("R0558: Q1 b, Q2 audio, Q3 a, Q4 a, Q5 sì, Q6 sì, Q7 sì"), A2.1: row (7c)'s declared list gains the K stage's one new read,
 # bus.den_cores in the class-change bracket (K only); the pin moves with the file (the history above is kept). Was R0555's e4b36b37f50c8a0e7b0f70b71f8a44f5e8d7505c65326045e3c0932b39b58fe4.]
-R0541_CCO_PIN = "a04a07e542062d9ab78f8637f64ad50d9fdb05e9662757789717648103262be2"
+# [Amended by ADR-0066 Amendment A2 (R0562 proposal A), RATIFIED by Francesco 2026-11-15 ("R0562 A: ratifico"), Decision 5: R12's writer list gains am_den_record_seal and R15 (f) pins the reader set of
+# the two record digests (Denise's and the popped copy's paula_digest) by function and count. The pin moves with the file (the history above is kept). Was R0558's a04a07e542062d9ab78f8637f64ad50d9fdb05e9662757789717648103262be2.]
+R0541_CCO_PIN = "664100ea04e10e62f7fc214b84fcb55f671ea8884dec5b395a1cecdc92a0534d"
 _cco = os.path.join(ROOT, "tests/check_component_observation.sh")
 if not os.path.exists(_cco) or hashlib.sha256(open(_cco, "rb").read()).hexdigest() != R0541_CCO_PIN:
     bad.append("tests/check_component_observation.sh is not R0541's pinned text (sha256 %s...)" % R0541_CCO_PIN[:16])
@@ -1048,9 +1050,18 @@ baseblobs = {k: v for k, v in baseblobs.items() if k not in R0541_EXC}
 # a ratified Reference correction changed src/machine and reference again: the machine's am_chipset.c, the Reference's am_chipset.c, the manifest
 # and the README move to R0557's text (each previous value recorded on its line) and the sixth patch joins the table. src/machine/am_chipset.c's
 # OFF-visible part is held by CS7 with R0557's declared hunk.]
+# [R0559 / ADR-0041 Amendment A1 (RATIFIED by Francesco 2026-11-15, "R0559 A1: ratifico; ordine audio; Q1 a; Q2 a; Oracolo no; Q3 b"); amended where it
+# lives because a ratified amendment changed src/machine again (not a Reference correction: reference/ is untouched): the machine's am_chipset.c
+# and am_chipset.h move to R0559's text (each previous value recorded on its line); their OFF-visible parts, and am_machine.c's (R0541's
+# exception above), are held by CS7 with R0559's declared hunks.]
+# [R0559's rework P1, 2026-11-15 (after the board visit of 2026-11-15, Francesco's "Q1 a"): the horizon pass's early exit in aud_tick moves
+# am_chipset.c's pin once more (previous value on its line); its OFF-visible part is held by CS7 with R0559's declared hunk, re-cut with P1.]
+# [R0559's rework F1, 2026-11-15 (after the research boot of research-t10b d610df52, Francesco's "Q1 a"): aud_attach's guard re-spelled so the board
+# compiler no longer splits aud_tick's channel loop moves am_chipset.c's pin once more (previous value on its line); its OFF-visible part is held
+# by CS7 with R0559's declared hunk, re-cut with F1.]
 R0549_PINS = {
-    "src/machine/am_chipset.c": "7743b4950c3477ea49aedf55a11fb2c654f7774e6917936c5789bac0964f50ac",   # R0557 Gate 3 (ADR-0028 A1) (was R0556 Gate 3's 296634be..., R0549 Gate 5's 481004e0..., before it 18cbd3d4...)
-    "include/aminds/am_chipset.h": "2ba456fa70d9c02a59720d84a563f7f63dcc94a4406314d314a98bf094182872",   # R0549 Gate 5: the A3.6 comment corrected (was 3b152acc...)
+    "src/machine/am_chipset.c": "f6d3fc1b659745bccd12482ddb055e590682f7d438baf3bc0c7ff80c23f6215f",   # R0559 rework F1 (was R0559 rework P1's 35bf48e6..., R0559 Gate 3's a5f84b2f..., R0557 Gate 3's 7743b495..., R0556 Gate 3's 296634be..., R0549 Gate 5's 481004e0..., before it 18cbd3d4...)
+    "include/aminds/am_chipset.h": "e4cb5b306adc0c71d0909b891366e99cc2447b655199808d606e55b2824d2897",   # R0559 Gate 3 (ADR-0041 A1: the rename, the two fields, the accessor) (was R0549 Gate 5's 2ba456fa..., before it 3b152acc...)
     "reference/src/machine/am_chipset.c": "c20e1b160b46a960c80ed7b008042bfa3b2654c745b4b04229e40578ab4226ec",   # R0557 Gate 3: the sixth correction (was R0556's 33a401ec..., R0551's fcbe9d9c..., R0549's 1c691ebc...)
     "reference/MANIFEST.sha256": "01d8831e966a81763ba139fb716021ab8ec2d197a909fb53b02321a667c2e297",   # R0557 Gate 3: the sixth correction (was R0556's df5cc79a..., R0551's cd1b809b..., R0549's bd4ae119...)
     "reference/README.md": "06ff0285d4a1d791cd495dd704aaf88bfc338c0d109bcb667bce92c3dba3474b",   # R0557 Gate 3: the sixth correction (was R0556's f035648a..., R0551's 654594d7..., R0549's 1691887f...)
@@ -1079,7 +1090,7 @@ else:
         dif = sorted(set(k for k in set(nowblobs) | set(baseblobs) if nowblobs.get(k) != baseblobs.get(k)))
         bad.append("src/machine, include/aminds, reference differ from the base: %s" % dif[:4])
 rule("B12", not bad, "boot.S, mmu.c, mmu.h, link.ld, uart0.*, config.txt (less R0554's declared hunk, pinned by sha256), smp_layout.h, substrate_probe.* and R0535's/R0460's/the observation "
-     "checks equal the base; src/machine, include/aminds, reference equal the base (%d files) except R0541's nine (AM_CORES only, pinned by its CS7) and R0549's, R0551's, R0556's and R0557's (pinned by sha256)" % len(baseblobs) if not bad else "; ".join(bad[:5]))
+     "checks equal the base; src/machine, include/aminds, reference equal the base (%d files) except R0541's nine (AM_CORES only, pinned by its CS7) and R0549's, R0551's, R0556's, R0557's and R0559's (pinned by sha256)" % len(baseblobs) if not bad else "; ".join(bad[:5]))
 
 # ---------------------------------------------------------------- B13
 bad = []

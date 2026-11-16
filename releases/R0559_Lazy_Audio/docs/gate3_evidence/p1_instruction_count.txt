@@ -1,0 +1,166 @@
+# R0559 rework P1 (2026-11-15): the board's instruction count on the period-1 path, before and after - a STATIC count of the path, not a measurement
+#
+# Images: build_r0559_images.sh at b329a372 (before; its F/S1 kernel8.img are byte-identical to Gate 3's 9d66c5b8 images, the ones sat on 2026-11-15:
+#   F d83e24d92f3f83cc..., S1 7ee9da3e16ac8dedc...) and at a7079bb0 (after: P1's code commit), aarch64-none-elf-gcc 15.2.1 20251203, -flto, under
+#   /home/francesco/aminds-build/r0559-p1-images/{before-b329a372,after-a7079bb0}. Disassembly: aarch64-none-elf-objdump -d --no-show-raw-insn of the F
+#   image's aminds_rpi4_boot.elf, function enter_one_cck.part.0 (before: a33b0, size 0x2f2c; after: a33b0, size 0x2f74), into which LTO inlines
+#   am_chipset_tick -> aud_tick, aud_lazy_pay, aud_arc and aud_requiet.
+# How the audio code was located: am_chipset_t's offsets from the host compiler on the same headers (AArch64 LP64, the same layout; the board image's
+#   _Static_asserts on am_machine_t hold the size): aud_quiet 272, aud_percnt_stored 232-238, aud_state 248-251, aud_lazy_debt 560, aud_lazy_left 564;
+#   x4 holds the chipset's address. aud_tick opens at a3470 (ldrb w0,[x4,#272]; cmp w0,#0xf: the all-quiet return), the left/debt tests follow, the
+#   channel loop is a34e0-a3548 (channels 0-2, rolled) plus channel 3 peeled at a354c-a3584, and the horizon pass (fully unrolled by the compiler)
+#   ends at the store `str w1,[x4,#564]` (aud_lazy_left).
+# THE PATH: every non-quiet channel in 010/011 with counter 1 (Spooky Town's t = 10: all four non-quiet, AUDxPER = 1). On it left = 0 and debt = 0
+#   on every clock, each channel's counter is 1, so each channel's arc runs every clock (the R0481 fast path's `cmp w2,#1; b.eq` is taken) and
+#   rejoins through the inlined aud_requiet; channel 3's arc (before a476c, after a478c) ends `b a4074` / `b a409c`, the requiet clear, which
+#   enters the horizon pass by `tbz w0,#0,a358c` (channel 0 non-quiet). Static count = the instructions on that one straight path, each
+#   conditional branch resolved by the path's state (quiet bits clear, state 2 or 3, counter 1).
+#
+# R0559's preamble on this path (identical before and after; the slot-window test is NOT executed: left = 0 short-circuits it, and aud_lazy_pay
+# with debt 0 is inlined as a load and a branch):
+#   a3480 ldr w1,[x4,#564]   a3484 cbnz w1 (not taken)   a3488 ldr w1,[x4,#560]   a348c cbz w1 -> a34c8 (taken)            = 4 instructions
+#
+# THE HORIZON PASS, BEFORE (b329a372):  a4084 tbz w0,#0,a358c (taken) + a358c..a3630 straight, no branch taken    = 1 + 42 = 43 instructions
+# THE HORIZON PASS, AFTER (a7079bb0):   a40ac tbz w0,#0,a358c (taken) + a358c..a35ac (b.eq taken at channel 0's
+#                                       counter 1: subs w2,w2,#1 gives 0) + a4e4c mov w1,#0; str w1,[x4,#564];
+#                                       b a3640                                                                  = 1 + 9 + 3 = 13 instructions
+#
+# RESULT: on the period-1 path the horizon pass drops from 43 to 13 instructions per colour clock (-30), so the instructions R0559 adds to the
+# unchanged machine's loop on this path drop from 47 (4 + 43) to 17 (4 + 13) per colour clock; at 227 colour clocks a line, -6,810 instructions a
+# line (from 10,669 to 3,859). (The research estimated, from the S1 columns and an assumed field split, about +42 instructions per evaluated clock
+# for R0559 in these fields: findings section 3. The static 47 is of that size; it is not a confirmation of the board's split.)
+#
+# THE REST OF THE FUNCTION, checked by a multiset comparison of the two functions' instructions (addresses and branch targets normalised):
+#   besides the horizon pass, the differences are register and stack-slot renames (str/ldr [sp,#88..#144], equal counts), operand swaps
+#   (cmp w18,w15 -> cmp w15,w18; a cmp/ccmp pair reordered), one mov moved by one slot in channel 3's arc block, branch inversions with block
+#   reordering (cbz w4 -> cbnz w4, b.ne -> b.cs), and four more alignment nops (19 against 15). The arc blocks the period-1 path runs (channels
+#   0-2: a4220/a4244, 59 instructions compared; channel 3: a476c/a478c, 27 compared) have the same instruction count before and after.
+#   NOT ESTABLISHED: whether one of the new nops or an inverted branch lies on the per-clock path of the OTHER engines inlined in
+#   enter_one_cck (the Copper, the bitplanes, the Blitter...); the nop at a370c follows the audio code. Their effect would be of the order of one
+#   instruction a clock, not traced.
+#   NOT CLAIMED: any cycle count. The cycles are the board's to read (S1's tmax at t = 10).
+#
+# The two listings of the horizon pass follow.
+## BEFORE (b329a372), enter_one_cck.part.0
+   a4074:	ldrb	w1, [x4, #272]
+   a4078:	and	w1, w1, #0xfffffff7
+   a407c:	mov	w0, w1
+   a4080:	strb	w1, [x4, #272]
+   a4084:	tbz	w0, #0, a358c <enter_one_cck.part.0+0x1dc>
+   a4088:	mov	w1, #0xffffffff            	// #-1
+   a408c:	tbz	w0, #1, a35b0 <enter_one_cck.part.0+0x200>
+   a4090:	tbz	w0, #2, a35dc <enter_one_cck.part.0+0x22c>
+   a4094:	tbz	w0, #3, a3608 <enter_one_cck.part.0+0x258>
+   a4098:	cmn	w1, #0x1
+   a409c:	b.ne	a3630 <enter_one_cck.part.0+0x280>  // b.any
+   a40a0:	mov	w1, #0x0                   	// #0
+   a40a4:	str	w1, [x4, #564]
+   a40a8:	b	a3634 <enter_one_cck.part.0+0x284>
+   a3588:	tbnz	w0, #0, a4088 <enter_one_cck.part.0+0xcd8>
+   a358c:	ldrb	w1, [x4, #248]
+   a3590:	sub	w1, w1, #0x2
+   a3594:	and	w1, w1, #0xff
+   a3598:	cmp	w1, #0x1
+   a359c:	b.hi	a40a0 <enter_one_cck.part.0+0xcf0>  // b.pmore
+   a35a0:	ldrh	w1, [x4, #232]
+   a35a4:	cbz	w1, a3630 <enter_one_cck.part.0+0x280>
+   a35a8:	sub	w1, w1, #0x1
+   a35ac:	tbnz	w0, #1, a4090 <enter_one_cck.part.0+0xce0>
+   a35b0:	ldrb	w2, [x4, #249]
+   a35b4:	sub	w2, w2, #0x2
+   a35b8:	and	w2, w2, #0xff
+   a35bc:	cmp	w2, #0x1
+   a35c0:	b.hi	a40a0 <enter_one_cck.part.0+0xcf0>  // b.pmore
+   a35c4:	ldrh	w2, [x4, #234]
+   a35c8:	cbz	w2, a40a0 <enter_one_cck.part.0+0xcf0>
+   a35cc:	sub	w2, w2, #0x1
+   a35d0:	cmp	w1, w2
+   a35d4:	csel	w1, w1, w2, ls	// ls = plast
+   a35d8:	tbnz	w0, #2, a3604 <enter_one_cck.part.0+0x254>
+   a35dc:	ldrb	w2, [x4, #250]
+   a35e0:	sub	w2, w2, #0x2
+   a35e4:	and	w2, w2, #0xff
+   a35e8:	cmp	w2, #0x1
+   a35ec:	b.hi	a40a0 <enter_one_cck.part.0+0xcf0>  // b.pmore
+   a35f0:	ldrh	w2, [x4, #236]
+   a35f4:	cbz	w2, a40a0 <enter_one_cck.part.0+0xcf0>
+   a35f8:	sub	w2, w2, #0x1
+   a35fc:	cmp	w1, w2
+   a3600:	csel	w1, w1, w2, ls	// ls = plast
+   a3604:	tbnz	w0, #3, a3630 <enter_one_cck.part.0+0x280>
+   a3608:	ldrb	w0, [x4, #251]
+   a360c:	sub	w0, w0, #0x2
+   a3610:	and	w0, w0, #0xff
+   a3614:	cmp	w0, #0x1
+   a3618:	b.hi	a40a0 <enter_one_cck.part.0+0xcf0>  // b.pmore
+   a361c:	ldrh	w0, [x4, #238]
+   a3620:	cbz	w0, a40a0 <enter_one_cck.part.0+0xcf0>
+   a3624:	sub	w0, w0, #0x1
+   a3628:	cmp	w1, w0
+   a362c:	csel	w1, w1, w0, ls	// ls = plast
+   a3630:	str	w1, [x4, #564]
+   a3634:	ldrh	w2, [x4, #280]
+## AFTER (a7079bb0), enter_one_cck.part.0
+   a409c:	ldrb	w1, [x4, #272]
+   a40a0:	and	w1, w1, #0xfffffff7
+   a40a4:	mov	w0, w1
+   a40a8:	strb	w1, [x4, #272]
+   a40ac:	tbz	w0, #0, a358c <enter_one_cck.part.0+0x1dc>
+   a40b0:	mov	w2, #0xffffffff            	// #-1
+   a40b4:	tbz	w0, #1, a35b4 <enter_one_cck.part.0+0x204>
+   a40b8:	tbz	w0, #2, a35e0 <enter_one_cck.part.0+0x230>
+   a40bc:	tbz	w0, #3, a3614 <enter_one_cck.part.0+0x264>
+   a40c0:	cmn	w2, #0x1
+   a40c4:	csel	w1, wzr, w2, eq	// eq = none
+   a40c8:	str	w1, [x4, #564]
+   a40cc:	b	a3640 <enter_one_cck.part.0+0x290>
+   a3588:	tbnz	w0, #0, a40b0 <enter_one_cck.part.0+0xd00>
+   a358c:	ldrb	w1, [x4, #248]
+   a3590:	sub	w1, w1, #0x2
+   a3594:	and	w1, w1, #0xff
+   a3598:	cmp	w1, #0x1
+   a359c:	b.hi	a4e4c <enter_one_cck.part.0+0x1a9c>  // b.pmore
+   a35a0:	ldrh	w2, [x4, #232]
+   a35a4:	cbz	w2, a4e4c <enter_one_cck.part.0+0x1a9c>
+   a35a8:	subs	w2, w2, #0x1
+   a35ac:	b.eq	a4e4c <enter_one_cck.part.0+0x1a9c>  // b.none
+   a35b0:	tbnz	w0, #1, a40b8 <enter_one_cck.part.0+0xd08>
+   a35b4:	ldrb	w1, [x4, #249]
+   a35b8:	sub	w1, w1, #0x2
+   a35bc:	and	w1, w1, #0xff
+   a35c0:	cmp	w1, #0x1
+   a35c4:	b.hi	a4e4c <enter_one_cck.part.0+0x1a9c>  // b.pmore
+   a35c8:	ldrh	w1, [x4, #234]
+   a35cc:	cbz	w1, a363c <enter_one_cck.part.0+0x28c>
+   a35d0:	sub	w1, w1, #0x1
+   a35d4:	cmp	w1, w2
+   a35d8:	b.cc	a4034 <enter_one_cck.part.0+0xc84>  // b.lo, b.ul, b.last
+   a35dc:	tbnz	w0, #2, a50c8 <enter_one_cck.part.0+0x1d18>
+   a35e0:	ldrb	w1, [x4, #250]
+   a35e4:	sub	w1, w1, #0x2
+   a35e8:	and	w1, w1, #0xff
+   a35ec:	cmp	w1, #0x1
+   a35f0:	b.hi	a4e4c <enter_one_cck.part.0+0x1a9c>  // b.pmore
+   a35f4:	ldrh	w1, [x4, #236]
+   a35f8:	cbz	w1, a363c <enter_one_cck.part.0+0x28c>
+   a35fc:	sub	w1, w1, #0x1
+   a3600:	cmp	w2, w1
+   a3604:	b.ls	a3610 <enter_one_cck.part.0+0x260>  // b.plast
+   a3608:	cbz	w1, a363c <enter_one_cck.part.0+0x28c>
+   a360c:	mov	w2, w1
+   a3610:	tbnz	w0, #3, a5628 <enter_one_cck.part.0+0x2278>
+   a3614:	ldrb	w0, [x4, #251]
+   a3618:	sub	w0, w0, #0x2
+   a361c:	and	w0, w0, #0xff
+   a3620:	cmp	w0, #0x1
+   a3624:	b.hi	a4e4c <enter_one_cck.part.0+0x1a9c>  // b.pmore
+   a3628:	ldrh	w1, [x4, #238]
+   a362c:	cbz	w1, a363c <enter_one_cck.part.0+0x28c>
+   a3630:	sub	w1, w1, #0x1
+   a3634:	cmp	w1, w2
+   a3638:	csel	w1, w1, w2, ls	// ls = plast
+   a363c:	str	w1, [x4, #564]
+   a3640:	ldrh	w2, [x4, #280]
+   a4e4c:	mov	w1, #0x0                   	// #0
+   a4e50:	str	w1, [x4, #564]
+   a4e54:	b	a3640 <enter_one_cck.part.0+0x290>

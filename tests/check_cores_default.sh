@@ -9,7 +9,7 @@
 #       rc, `R0542 cores:` token and, for the seven refusals, the message; and the stale-directory row (first configure without the ROM stays OFF)
 #   CD3 the built part: a Kickstart configure with no cores option, built once: the cache holds AMINDS_SMP_CORES:BOOL=ON, kernel8.img holds
 #       " smp-cores=on" and none of " cores-k=on", " cores-fw=on", "board-hash=on"; the same tree with -DAMINDS_SMP_CORES=OFF holds none of them
-#   CD4 main.c's two _Static_asserts (5060736u and 1486032u) and tools/check_rpi4_boot_image.sh's use of them (1486032 in the bound)
+#   CD4 main.c's two _Static_asserts (5060736u and 1486048u, R0559: was 1486032u) and tools/check_rpi4_boot_image.sh's use of them (1486048 in the bound)
 #   CD5 the registration of this check, of default_identity.sh and of the runners in the root CMakeLists.txt (add_test and verify)
 #   CD6 tools/check_rpi4_boot_image.sh on the two CD3 ELFs (both pass) and on three doctored `nm` cases (all FAIL, as they must)
 #   CD7 the closed-world rule: every AMINDS_* configuration input of src/hal/rpi4/CMakeLists.txt is one of the fourteen terms of the condition (read from
@@ -76,6 +76,20 @@ TERMS = ["AMINDS_SMP", "AMINDS_KICKSTART_ROM", 'AMINDS_LAYOUT STREQUAL "default"
 #  (the AMINDS_CORES_K_ALLP option) comes off first, zero fuzz, its pin read from tests/r0542_frozen_view.py's R0555_DECLARED]
 # [Amended by ADR-0085 A3 (R0558), RATIFIED by Francesco 2026-11-14 ("R0558: L1 c0, L2 5, A3 a"): a seventh layer - R0558's pinned declared patch (the AMINDS_CORES_K_PROBE option) comes off
 #  first of all, before R0555's, zero fuzz, its pin read from tests/r0542_frozen_view.py's R0558_DECLARED]
+# [Amended by ADR-0085 A4 (R0562), PROPOSED - authorised only by his ratification of A4 (his Q2 a, "R0562: Q1 a; Q2 a; Q3 a", 2026-11-15, authorises the measurement, not this layer): an eighth layer - the core-0 probe's pinned declared patch (the AMINDS_CORE0_PROBE option) comes off first of all, before R0558's, zero fuzz,
+#  its pin read from tests/r0542_frozen_view.py's R0562_DECLARED]
+pf62 = os.path.join(root, "releases/R0562_Core0_HAL/tests/host/declared/src__hal__rpi4__CMakeLists.txt.patch")
+mod62 = open(os.path.join(root, "tests/r0542_frozen_view.py"), encoding="utf-8").read()
+m62 = re.search(r'R0562_DECLARED\s*=\s*\{[^}]*"src/hal/rpi4/CMakeLists.txt":\s*"([0-9a-f]{64})"', mod62)
+if not os.path.exists(pf62) or not m62 or m62.group(1) != hashlib.sha256(open(pf62, "rb").read()).hexdigest():
+    bad.append("R0562's declared patch is missing or differs from R0562_DECLARED's pin")
+else:
+    t62 = tempfile.mkdtemp(prefix="cd1r0562.")
+    p62 = os.path.join(t62, "pre_r0562")
+    if subprocess.run(["patch", "-R", "-F", "0", "-s", "-f", "-o", p62, p, pf62], capture_output=True).returncode != 0:
+        bad.append("R0562's declared patch does not reverse-apply (patch -R -F 0) to src/hal/rpi4/CMakeLists.txt")
+    else:
+        p = p62
 pf58 = os.path.join(root, "releases/R0558_Spooky_Core0/tests/host/declared/src__hal__rpi4__CMakeLists.txt.patch")
 mod58 = open(os.path.join(root, "tests/r0542_frozen_view.py"), encoding="utf-8").read()
 m58 = re.search(r'R0558_DECLARED\s*=\s*\{[^}]*"src/hal/rpi4/CMakeLists.txt":\s*"([0-9a-f]{64})"', mod58)
@@ -330,11 +344,12 @@ fi
 if run CD4; then
     ok=1; why=""
     grep -q '_Static_assert(sizeof(am_machine_t) == 5060736u' "${ROOT}/src/hal/rpi4/main.c" || { ok=0; why="${why} main.c lacks the 5060736u assert;"; }
-    grep -q '_Static_assert(sizeof(am_machine_t) == 1486032u' "${ROOT}/src/hal/rpi4/main.c" || { ok=0; why="${why} main.c lacks the 1486032u assert;"; }
-    grep -q 'BSS_MAX=\$(( 8388608 + GM_SIZE - 1486032 ))' "${ROOT}/tools/check_rpi4_boot_image.sh" || { ok=0; why="${why} the script's bound is not 8388608 + GM_SIZE - 1486032;"; }
+    # R0559 (ADR-0041 Amendment A1 D8 T6, RATIFIED 2026-11-15): the OFF figure moved 1486032 -> 1486048 (the measured figure); the cores figure did not
+    grep -q '_Static_assert(sizeof(am_machine_t) == 1486048u' "${ROOT}/src/hal/rpi4/main.c" || { ok=0; why="${why} main.c lacks the 1486048u assert;"; }
+    grep -q 'BSS_MAX=\$(( 8388608 + GM_SIZE - 1486048 ))' "${ROOT}/tools/check_rpi4_boot_image.sh" || { ok=0; why="${why} the script's bound is not 8388608 + GM_SIZE - 1486048;"; }
     grep -q 'GM_SIZE=\$("\${NM}" -S "\${ELF}"' "${ROOT}/tools/check_rpi4_boot_image.sh" || { ok=0; why="${why} the script does not read g_machine's size from nm -S;"; }
     grep -q 'BSS_MIN=1400000; \[ "\${GM_SIZE}" -gt "\${BSS_MIN}" \] && BSS_MIN="\${GM_SIZE}"' "${ROOT}/tools/check_rpi4_boot_image.sh" || { ok=0; why="${why} the script's lower bound is not max(1400000, GM_SIZE);"; }
-    if [ "${ok}" = 1 ]; then rule CD4 ok "main.c holds the _Static_asserts of 5060736u (cores) and 1486032u (OFF) and the boot-image check derives its .bss bound from nm -S (lower max(1,400,000, g_machine), upper 8,388,608 + g_machine - 1,486,032)"
+    if [ "${ok}" = 1 ]; then rule CD4 ok "main.c holds the _Static_asserts of 5060736u (cores) and 1486048u (OFF) and the boot-image check derives its .bss bound from nm -S (lower max(1,400,000, g_machine), upper 8,388,608 + g_machine - 1,486,048)"
     else rule CD4 bad "${why}"; fi
 fi
 
@@ -380,6 +395,7 @@ EXEMPT = {
     "AMINDS_FLIP_CUT": "dependent option: it cannot turn the cores default on (R0546, ADR-0084 D8.5; it needs AMINDS_FLIP_CORE)",
     # [Amended by ADR-0085 (R0555), D8.2]
     "AMINDS_CORES_K_PROBE": "dependent option: it needs AMINDS_CORES_K_ALLP and so AMINDS_CORES_K, a deny term, so it cannot be on in the shipped configuration (R0558, ADR-0085 A3 S1)",   # [Amended by ADR-0085 A3 (R0558)]
+    "AMINDS_CORE0_PROBE": "an instrument ADDED to the shipped configuration, not a deny term: the image it measures is the shipped flip-core image plus the probe (OFF by default; refused without AMINDS_FLIP_CORE, AMINDS_FLIP_CUT or the ROM, and with the hash and K images); it cannot turn the cores default on or off (R0562, ADR-0085 A4 PROPOSED, CD7 classification pending his ratification)",   # [Amended by ADR-0085 A4 (R0562), PROPOSED]
     "AMINDS_CORES_K_ALLP": "dependent option: it needs AMINDS_CORES_K, a deny term, so it cannot be on in the shipped configuration (R0555, ADR-0085 D8.2)",
 }
 inputs = set()

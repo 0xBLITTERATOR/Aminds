@@ -19,6 +19,9 @@
  * the arbiter.
  */
 #include "am_fb_rpi4.h"
+#ifdef AM_CORES_C0P
+#include "core0_probe.h"   /* R0562 (his Q2 a): the core-0 probe, AMINDS_CORE0_PROBE only */
+#endif
 #include "aminds/am_timing.h"   /* R0550 (ADR-0058 A3.D3): AM_TIMING_LINE_CCK_SHORT - the machine data ends at period 4 x 227 - 1 (the boot line) */
 #ifdef AM_CORES_FRAME_HASH
 #include "board_hash.h"   /* R0542 (ADR-0081 D8.4): bh_frame_row, bh_frame_end - the hash-cores images H and W only */
@@ -1036,6 +1039,16 @@ static void fb_on_line(void *ctx, const am_display_line_t *line)
     }
 }
 
+#ifdef AM_CORES_C0P
+/* R0562 (specs/core0_probe.md section 4): fb_on_line behind the draw's bracket; its call counts toward the present bracket's exclusion (c0p_end_inner) */
+static void fb_on_line_c0p(void *ctx, const am_display_line_t *line)
+{
+    uint64_t t0 = c0p_begin();
+
+    fb_on_line(ctx, line);
+    c0p_end_inner(C0P_DRAW, t0);
+}
+#endif
 /* R0488 (ADR-0058 A2.D2): see am_fb_rpi4.h. Pure bookkeeping. */
 void am_fb_rpi4_set_field(am_fb_rpi4_t *fb, unsigned lace, unsigned lof)
 {
@@ -1083,7 +1096,11 @@ static void fb_on_frame(void *ctx)
 am_display_sink_t am_fb_rpi4_sink(am_fb_rpi4_t *fb)
 {
     am_display_sink_t s;
+#ifdef AM_CORES_C0P
+    s.on_line = fb_on_line_c0p;   /* R0562: the draw's bracket (specs/core0_probe.md section 4) */
+#else
     s.on_line = fb_on_line;
+#endif
     s.on_frame = fb_on_frame;
     s.ctx = fb;
     return s;
@@ -1410,6 +1427,9 @@ void am_fb_rpi4_fc_publish_closing(am_fb_rpi4_t *fb, fc_pub_t *P)
             fb->fc_mix++;                 /* R0546 part B (D6.4): a published frame holding rows of the field after its marker (T2) */
         }
     }
+#ifdef AM_CORES_C0P
+    uint64_t c0p_tc = c0p_begin();   /* R0562 (specs/core0_probe.md section 4): the clean's bracket - the loop below, one call a field */
+#endif
     for (i = 0u; i < fb->fc.nclosing; i++) {
 #ifdef AM_CORES_FLIP_CUT
         fb_clean_lines_nohook((uintptr_t)fb->base   /* R0546 part C (B1-HANG, "correzione D9"): the publication's clean calls no wait hook */
@@ -1421,6 +1441,9 @@ void am_fb_rpi4_fc_publish_closing(am_fb_rpi4_t *fb, fc_pub_t *P)
                        (uintptr_t)fb->height * (uintptr_t)fb->pitch);
 #endif
     }
+#ifdef AM_CORES_C0P
+    c0p_end(C0P_CLEAN, c0p_tc);
+#endif
     __asm__ volatile("isb\n\tmrs %0, cntpct_el0" : "=r"(stamp) :: "memory");   /* after fb_clean_lines' terminal dsb sy (D4.7) */
     fc0_publish(&fb->fc, P, stamp);
 }

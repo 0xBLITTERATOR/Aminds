@@ -19,6 +19,9 @@
 #include "am_fb_rpi4.h"    /* R0436 (ADR-0044) - the VideoCore framebuffer sink */
 #include "am_audio_rpi4.h" /* R0438 (ADR-0046) - the PWM audio device + ring    */
 #include "am_pmu_rpi4.h"   /* R0460 (ADR-0057) - the shipped PMU instrument    */
+#ifdef AM_CORES_C0P
+#include "core0_probe.h"   /* R0562 (his Q2 a): the core-0 probe, AMINDS_CORE0_PROBE only */
+#endif
 #ifdef AM_CORES_K_PROBE
 #include "board_cores.h"   /* R0558 (ADR-0085 A3 S1): the pace-wait bracket of the throttle loop */
 #endif
@@ -231,6 +234,8 @@ void kernel_main(uint64_t entry_exception_level);
  *
  * R0532 (ADR-0072 Amendment A2.D1, Gate 3) moved it to 1,486,032 (+24): am_denise_t's three line buffers (den_line, den_code, den_spr) and the row ring's three arrays (am_den_row_t colour, code, spr) are declared _Alignas(16) so that the board's memcpy takes its 16-byte ldp/stp path (den_line 542 -> 544, den_code 4,190 -> 4,192, den_spr 6,014 -> 6,016, the ring 8,328 -> 8,336, am_den_row_t 3,672 -> 3,680, am_denise_t 15,720 -> 15,744, +24); am_present_log_t grows 962,608 -> 966,704 (+4,096) but is not in the machine, and am_machine_t itself becomes 16-aligned: the compiler's figure (aarch64-none-elf-gcc, equal to the host compiler's).
  *
+ * R0559 (ADR-0041 Amendment A1 D2, D8 T6, Gate 3) moved it to 1,486,048 (+16): am_chipset_t gains the deferred audio countdown's two uint32_t fields aud_lazy_debt and aud_lazy_left after clx_merged, at its end (560 -> 568, +8; the disk-block offsets asserted below do not move), and the machine grows by 16 with the alignment of the member that follows the chipset; the cores machine (AM_CORES, 5,060,736) does NOT move - the 8 bytes fall in its existing padding: the compiler's figures (host gcc; the board compiler's are the image build's own assertions).
+ *
  * The bound that actually matters is the second one: whatever the
  * struct's size, it must not fit the reserved stack, or ADR-0016 C10's
  * rule would be advice rather than arithmetic.
@@ -242,7 +247,7 @@ void kernel_main(uint64_t entry_exception_level);
 _Static_assert(sizeof(am_machine_t) == 5060736u,
                "am_machine_t (AM_CORES) changed size: update the figure here, in mmu.h and in R0541's ON pins");
 #else
-_Static_assert(sizeof(am_machine_t) == 1486032u,   /* R0532 A2.D1: was 1,486,008 */
+_Static_assert(sizeof(am_machine_t) == 1486048u,   /* R0559 ADR-0041 A1 D2: was 1,486,032 (R0532 A2.D1: was 1,486,008) */
                "am_machine_t changed size: update the figure in this comment "
                "and in mmu.h, both of which state it (R0398/F-3)");
 #endif
@@ -1530,6 +1535,9 @@ static void gov_field_at(unsigned lace, unsigned lof, uint64_t cck)
         am_audio_rpi4_field_lead(&g_audio,
                                  (int32_t)((lead_ticks * 1000000) / (int64_t)g_gov.freq));
     }
+#ifdef AM_CORES_C0P
+    uint64_t c0p_tp = c0p_begin();   /* R0562 (specs/core0_probe.md section 4): the pace-wait bracket */
+#endif
 #ifdef AM_CORES_K_PROBE
     board_cores_k_pace_begin();   /* R0558 (ADR-0085 A3 S1 (a)): the throttle loop below is the pace-wait */
     {
@@ -1558,6 +1566,9 @@ static void gov_field_at(unsigned lace, unsigned lof, uint64_t cck)
 #ifdef AM_CORES_K_PROBE
     board_cores_k_pace_end(pw_iterations);
     }
+#endif
+#ifdef AM_CORES_C0P
+    c0p_end(C0P_PACE, c0p_tp);
 #endif
 }
 

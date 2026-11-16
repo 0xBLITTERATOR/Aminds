@@ -61,7 +61,7 @@ storage reads, counters, interrupts, and the attach dataflow.
    `aud_per` u16, `aud_vol` u16 (raw store; the 65-level encoding
    is DAC-side, stored), `aud_dat` u16 (holding latch,
    CPU-writable); working state `aud_ptr` u32 (the back-up
-   location), `aud_lencnt` u16, `aud_percnt` u16, `aud_outbuf` u16
+   location), `aud_lencnt` u16, `aud_percnt` u16 **[annotated by ADR-0041 Amendment A1 (R0559), RATIFIED by Francesco 2026-11-15: renamed `aud_percnt_stored`; its exact value - the working counter this decision ratified - is `am_chipset_aud_percnt`, the stored counter minus the deferred countdown's debt for a non-quiet channel]**, `aud_outbuf` u16
    (pbufld's target, stored-not-consumed), `aud_state` u8,
    `aud_dr` u8, `aud_dmasen` u8 (the restart-request flag — the
    figure's own `dmasen` signal; **its RULE, stated (m-11): set at

@@ -1,0 +1,9 @@
+== capricorn_one
+stretch                    base c     cand c   change |  d ns/line (Denise, both)
+all                          6906       6276    -9.1% |       2412 / 2428  (2749 fields)
+== state_of_the_art
+stretch                    base c     cand c   change |  d ns/line (Denise, both)
+all                          7837       7337    -6.4% |       4416 / 4431  (2749 fields)
+== workbench_13
+stretch                    base c     cand c   change |  d ns/line (Denise, both)
+all                          7459       7407    -0.7% |       3643 / 3633  (2749 fields)

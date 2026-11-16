@@ -1,0 +1,10 @@
+=== R0559 build_r0559_images.sh from 6fddfe6ad78e (a clean clone outside every work tree); build directories in /home/francesco/aminds-build/r0559-f1-images; aarch64-none-elf-gcc (Arm GNU Toolchain 15.2.Rel1 (Build arm-15.86)) 15.2.1 20251203 ===
+  [PASS] F build-r0559-f-spooky: configure 'R0546 flip: ON, cut: ON, cal: OFF R0542 cores: ON'; name r0559-bench-f; disk=spooky_town_fixed.adf
+  [PASS] F build-r0559-f-spooky: tools/check_rpi4_boot_image.sh (41 PASS; .bss is 10064136 bytes (g_machine 5060736)
+  [PASS] S build-r0559-s1-spooky: configure 'R0542 cores: ON, K: ON R0546 flip: OFF'; name r0559-bench-s1; disk=spooky_town_fixed.adf
+  [PASS] S build-r0559-s1-spooky: tools/check_rpi4_boot_image.sh (41 PASS; .bss is 10140288 bytes (g_machine 5060736)
+  [PASS] build-r0559-cmp: refexport_new --version is 6fddfe6ad78e..., the images' identity
+# R0559 board images from 6fddfe6ad78e9b1909993d33865be16a92b645b1 (build_r0559_images.sh): arm dir name "disk" kernel8-bytes kernel8-sha256 elf-bytes elf-sha256
+F build-r0559-f-spooky r0559-bench-f "spooky_town_fixed.adf" 941812 367872a5a71234e33af0d1fda5d408a982efb952fd3fd3496403201b0e675514 1085208 2d14469bda4309ae0d7ac9021d5d030419ef5bcdc3f3bd0c9348015a2ebbd81d
+S build-r0559-s1-spooky r0559-bench-s1 "spooky_town_fixed.adf" 947260 a4b7df4162c30737b8a1166cc94b780c671a7185868f257f64fc7f53b4aa7eeb 1090208 763e99b41f14e595b9cc5308d9d8fb011fe796537e7779ee716e520b6dd98202
+R0559 IMAGES: ALL CHECKS PASS

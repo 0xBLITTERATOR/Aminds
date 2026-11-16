@@ -58,7 +58,11 @@ int main(int argc, char **argv)
     while (m.timing.frame < frames) {
         if (am_machine_step(&m) != AM_OK) return 4;
         steps++;
-        fold(m.chipset.aud_percnt, sizeof m.chipset.aud_percnt);
+        {   /* R0559 (ADR-0041 Amendment A1 D5 O7): the exact counters, through the accessor (the stored field is not the model's value) */
+            uint16_t pc[4]; unsigned q;
+            for (q = 0u; q < 4u; q++) { pc[q] = am_chipset_aud_percnt(&m.chipset, q); }
+            fold(pc, sizeof pc);
+        }
         fold(m.chipset.aud_lencnt, sizeof m.chipset.aud_lencnt);
         fold(m.chipset.aud_state, sizeof m.chipset.aud_state);
         fold(m.chipset.aud_outsample, sizeof m.chipset.aud_outsample);

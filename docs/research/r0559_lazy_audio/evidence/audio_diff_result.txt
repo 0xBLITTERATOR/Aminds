@@ -1,0 +1,10 @@
+# R0559 Gate 0 revision 2: the audio differential harness (tools/audio_diff.c, revision 2: observes after every write and after every tick; invariants asserted), 400 seeds x 200,000 colour clocks.
+## Reference
+grand b5ea91d7c3e86327
+invariant violations (lazy build only): 0 (inv2 0, inv3 0, write 0, inv1 0)
+coverage: ticks 80000000 non-quiet 76200184 with a channel in 010/011 75970687 with a channel in 001/101 1668588 audio INTREQ bit set 46096842 audio slot claimed 92224
+## prototype E2
+grand b5ea91d7c3e86327
+invariant violations (lazy build only): 0 (inv2 0, inv3 0, write 0, inv1 0)
+coverage: ticks 80000000 non-quiet 76200184 with a channel in 010/011 75970687 with a channel in 001/101 1668588 audio INTREQ bit set 46096842 audio slot claimed 92224
+RESULT: E2's trace == the Reference's trace, byte for byte (67887066 bytes), 0 invariant violations

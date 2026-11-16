@@ -1330,7 +1330,7 @@ static void bus_den_hand_over(am_bus_t *bus, am_den_record_t *rec)
 #ifdef AM_CORES
     if (bus->den_cores) {
         /* R0541 (ADR-0080 D8.2 gate 1, D4.3): Paula through on core 0 (the serial schedule's point, D8.1), THEN the release store of
-         * pub - the record, its digests final (bus_rec_close ran), is the worker's to replay. No inline replay. */
+         * pub - the record, closed (bus_rec_close ran: the digests exist only while a line is attached - R0562, ADR-0066 A2 - and `closed` carries the order), is the worker's to replay. No inline replay. */
         bus_pa_through(bus, rec->serial, 0);
 #ifdef AM_CORES_CHECK
         /* R0541 (ADR-0080 D4.3, D13 mutant 14; the check build's shape refined at Gate 3): the record is published here, once, after its
@@ -1349,17 +1349,25 @@ static void bus_den_hand_over(am_bus_t *bus, am_den_record_t *rec)
     bus->den_n_pending++;
 }
 
-/* the record's close: Denise's digest and Paula's (ADR-0066 D6, ADR-0067 D4) */
-static void bus_rec_close(am_den_record_t *rec)
+/* the record's close: Denise's digest and Paula's (ADR-0066 D6, ADR-0067 D4) - computed only while a line is attached.
+ * R0562 (ADR-0066 Amendment A2, proposal A, RATIFIED by Francesco 2026-11-15, "R0562 A: ratifico"): the two digests are read in three places only (bus_den_closed_push, reached from
+ * bus_den_hand_over only if bus->den_retain; line_barrier and the reset-digest drain, both from the popped copy), and den_retain is 1 only while a line is attached; with no line nothing reads
+ * them, so the record is SEALED instead (am_den_record_seal: closed = 1, the digests left absent at 0). Nothing the machine computes changes. A record open at an attach closes with
+ * den_retain = 1 and is digested; one closed before it is never pushed. */
+static void bus_rec_close(am_bus_t *bus, am_den_record_t *rec)
 {
-    am_den_record_close(rec);
-    am_pa_record_close(rec);
+    if (bus->den_retain) {
+        am_den_record_close(rec);
+        am_pa_record_close(rec);
+    } else {
+        am_den_record_seal(rec);
+    }
 }
 
 static void bus_den_close(am_bus_t *bus)
 {
     am_den_record_t *rec = &bus->den_recs[bus->den_open];
-    bus_rec_close(rec);
+    bus_rec_close(bus, rec);
 #ifdef AM_CORES
     /* R0541 (ADR-0080 D7.1): the end-of-field mark is the record's, stored at the line's close after the digests and before the hand-over,
      * on every schedule - bit 0 the expression the log evaluated at the append (the beam at (0,0)), bits 1-2 the new field's flops as
@@ -1469,7 +1477,7 @@ void am_bus_den_machine_reset_begin(am_bus_t *bus)
     bus_den_append_reset(bus, AM_DEN_KIND_RESET_MACHINE);
     bus_pa_append_reset(bus);
     rec->reset_only = 1u;
-    bus_rec_close(rec);            /* Paula's digest too: the reset-closed close (ADR-0067 D4) */
+    bus_rec_close(bus, rec);       /* Paula's digest too: the reset-closed close (ADR-0067 D4) */
     bus_den_hand_over(bus, rec);   /* Denise finishes what precedes it, then the reset alone;
                                     * Paula processes its TAPs, then the RESET */
 #ifdef AM_CORES

@@ -1,0 +1,9 @@
+# R0559 Gate 0 revision 2: the A/B under -flto (host gcc 14, Release -O3 -flto both sides; CMAKE_C_FLAGS=-flto, bench linked with -flto), unchanged machine against prototype E2 (E with a non-mutating barrier; the timing path is E's), two repetitions, CPU 2 pinned. Not the board's compiler (aarch64-none-elf-gcc 15.2.1) and not the board's flags beyond -flto.
+spooky_town        b_base_lto n=2 mean 3.9971 sd 1.419% (+0.0% vs b_base_lto) digest df2b4ddd3017a252 
+spooky_town        b_e2_lto n=2 mean 3.7314 sd 0.492% (-6.6% vs b_base_lto) digest df2b4ddd3017a252 
+capricorn_one      b_base_lto n=2 mean 2.4473 sd 0.182% (+0.0% vs b_base_lto) digest f3c841fccc42d21d 
+capricorn_one      b_e2_lto n=2 mean 2.2634 sd 0.097% (-7.5% vs b_base_lto) digest f3c841fccc42d21d 
+state_of_the_art   b_base_lto n=2 mean 3.2593 sd 0.141% (+0.0% vs b_base_lto) digest dbaea76b418e5681 
+state_of_the_art   b_e2_lto n=2 mean 3.1295 sd 0.027% (-4.0% vs b_base_lto) digest dbaea76b418e5681 
+workbench_13       b_base_lto n=2 mean 1.6427 sd 2.195% (+0.0% vs b_base_lto) digest 3a947e05606c9b43 
+workbench_13       b_e2_lto n=2 mean 1.6197 sd 1.562% (-1.4% vs b_base_lto) digest 3a947e05606c9b43 

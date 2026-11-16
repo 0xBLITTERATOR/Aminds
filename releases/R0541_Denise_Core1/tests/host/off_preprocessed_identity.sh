@@ -71,9 +71,32 @@ done
 # R0555's declared hunks.]
 R0557_DECL="${ROOT}/releases/R0557_Spooky_Artefacts/tests/host/declared/src__machine__am_chipset.c.patch"
 ( cd "${X}/base" && git apply "${R0557_DECL}" ) || { echo "  [FAIL] R0557's declared hunk does not apply to ${BASE}"; exit 1; }
+# [R0559 / ADR-0041 Amendment A1 (RATIFIED by Francesco 2026-11-15, "R0559 A1: ratifico; ordine audio; Q1 a; Q2 a; Oracolo no; Q3 b"): a ratified
+# amendment changed src/machine/am_chipset.c (the deferred audio countdown: aud_lazy_pay, the accessor, aud_tick's skip and horizon, the
+# payments at the AUDx case and the DMACON clause, the reset lines, the field's rename, comments), src/machine/am_machine.c (the barrier hash
+# through the accessor, am_chipset_state_equal's ranges, the exclusion table) and include/aminds/am_chipset.h (the rename, the two fields at the
+# struct's end, the accessor's declaration). Amended where it lives: R0559's declared hunks, cut against 09558f1d's text plus every earlier
+# declared hunk (by applying the release's own diff to that sequence and taking git diff --no-index), are applied strictly after them - every
+# other byte is still held, and a later change still fails here until it is declared. Was: 09558f1d plus R0549's, R0551's, R0553's, R0556's,
+# R0555's and R0557's declared hunks.]
+for R0559_DECL in "${ROOT}"/releases/R0559_Lazy_Audio/tests/host/declared/include__aminds__am_chipset.h.patch \
+                  "${ROOT}"/releases/R0559_Lazy_Audio/tests/host/declared/src__machine__am_chipset.c.patch \
+                  "${ROOT}"/releases/R0559_Lazy_Audio/tests/host/declared/src__machine__am_machine.c.patch; do
+    ( cd "${X}/base" && git apply "${R0559_DECL}" ) || { echo "  [FAIL] R0559's declared hunk ${R0559_DECL##*/} does not apply to ${BASE}"; exit 1; }
+done
+# [R0562 proposal A / ADR-0066 Amendment A2 (RATIFIED by Francesco 2026-11-15, "R0562 A: ratifico"): bus_rec_close takes the bus and computes the record's two digests only while a line is attached,
+# else seals the record through am_den_record_seal (declared in include/aminds/am_denise.h, defined in src/machine/am_denise.c); the two callers pass the bus. Amended where it lives: R0562's
+# declared hunks (releases/R0562_Core0_HAL/tests/host/declared/), cut against 09558f1d's text plus every earlier declared hunk (the OFF-visible parts: the AM_CORES comment rewordings are
+# not in the base), are applied strictly last - every other byte is still held, and a later change still fails here until it is declared. Was: 09558f1d plus R0549's, R0551's, R0553's,
+# R0556's, R0555's, R0557's and R0559's declared hunks.]
+for R0562_DECL in "${ROOT}"/releases/R0562_Core0_HAL/tests/host/declared/include__aminds__am_denise.h.patch \
+                  "${ROOT}"/releases/R0562_Core0_HAL/tests/host/declared/src__machine__am_denise.c.patch \
+                  "${ROOT}"/releases/R0562_Core0_HAL/tests/host/declared/src__machine__am_bus.c.patch; do
+    ( cd "${X}/base" && git apply "${R0562_DECL}" ) || { echo "  [FAIL] R0562's declared hunk ${R0562_DECL##*/} does not apply to ${BASE}"; exit 1; }
+done
 ( cd "${ROOT}" && tar -c src/machine include ) | tar -x -C "${X}/new"
 pp() { "${CC}" -std=c17 -E -P -I "$1/include" "$2" 2>/dev/null | grep -v '^[[:space:]]*$'; }
-echo "=== R0541 7.2 (a): the OFF preprocessed identity against ${BASE} plus R0549's, R0551's, R0553's, R0556's, R0555's and R0557's declared hunks (${CC} $(${CC} -dumpfullversion 2>/dev/null)) ==="
+echo "=== R0541 7.2 (a): the OFF preprocessed identity against ${BASE} plus R0549's, R0551's, R0553's, R0556's, R0555's, R0557's, R0559's and R0562's declared hunks (${CC} $(${CC} -dumpfullversion 2>/dev/null)) ==="
 for f in "${X}"/new/src/machine/*.c; do
     b="${f##*/}"; N=$((N + 1))
     if [ -f "${X}/base/src/machine/${b}" ]; then

@@ -65,7 +65,10 @@ def fresh():
     # [Amended by ADR-0058 Amendment A4 (R0554), RATIFIED by Francesco 2026-11-08 ("0554 A4: ratifico; R3 a."), A4.5 item 2: R0554's declared directory is copied too
     # (check_smp_barrier.sh B12 reverse-applies R0554's pinned config.txt hunk; without it the unmutated copy fails B12). Nothing else changes.]
     for _d in ("releases/R0542_Denise_Core1_Board/tests/host/declared", "releases/R0543_Cores_Default_Flip/tests/host/declared", "releases/R0546_Flip_Core/tests/host/declared", "releases/R0550_Presented_Area/tests/host/declared",
-               "releases/R0554_Sharp_Presentation/tests/host/declared"):
+               "releases/R0554_Sharp_Presentation/tests/host/declared",
+               # [Amended by ADR-0041 A1 (R0559), RATIFIED by Francesco 2026-11-15: R0559's declared directory is copied too (the eighth layer of the pre-R0542
+               #  view takes A1's patch of main.c and mmu.h off first; without it the unmutated copy fails B11 and B12). Nothing else changes.]
+               "releases/R0559_Lazy_Audio/tests/host/declared"):
         shutil.copytree(os.path.join(ROOT, _d), os.path.join(T, _d))
 
 

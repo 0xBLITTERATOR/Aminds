@@ -1,0 +1,15 @@
+# R0559 rework F1, tests first: check_audio_loop_split.sh --selftest on 59f0aaa3's code. Expected: S0-S7 and L0a-L0c pass; M-F1 exits 3 (F1's spelling not yet in the code: the runner's guard against a vacuous mutant).
+=== R0559 check_audio_loop_split.sh --selftest: the reader on synthetic records, then the mutant M-F1 (the old guard back) ===
+  [PASS] selftest S0 witness alone: exit 0
+  [PASS] selftest S1 no record at all: exit 1, LS2 fails
+  [PASS] selftest S2 split at aud_attach's guard: exit 1, LS3 fails
+  [PASS] selftest S3 split inside aud_tick: exit 1, LS3 fails
+  [PASS] selftest S4 split inside aud_lazy_pay: exit 1, LS3 fails
+  [PASS] selftest S5 split in another chipset function: exit 1, LS4 fails
+  [PASS] selftest S6 split in another file: exit 0
+  [PASS] selftest S7 found but not performed: exit 0
+  [PASS] selftest L0a a caller passes channel + 1u: KILLED ([FAIL] LS0: aud_attach: callers [('aud_pbufld1', 'chipset,channel,0'), ('aud_pbufld2', 'chipset,channel+1u,1')], expected [('aud_pbufld1', ')
+  [PASS] selftest L0b aud_tick's first loop to < 5u: KILLED ([FAIL] LS0: aud_tick: channel must be assigned only by two loop headers `for (channel = 0u; channel < 4u; channel++)` (heads 2, assignments )
+  [PASS] selftest L0c a second aud_attach caller: KILLED ([FAIL] LS0: aud_attach: callers [('aud_pbufld1', 'chipset,channel,0'), ('aud_pbufld2', 'chipset,channel,1'), ('aud_pbufld2', 'chipset,channe)
+  [FAIL] selftest M-F1: MUTANT PATTERN ABSENT or not unique (0 occurrences of F1's guard): a vacuous mutant
+exit 3

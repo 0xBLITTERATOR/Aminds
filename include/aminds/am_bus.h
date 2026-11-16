@@ -646,7 +646,10 @@ typedef struct am_bus {
      * machine (am_line_attach/am_line_detach mirror am_machine_t's
      * line_attached here, because the decision to push a closed record is
      * the bus's own, bus_den_hand_over); with no line attached no closed
-     * record is retained and nothing is hashed. The step's close counters:
+     * record is retained, no barrier hashes anything, and (R0562, ADR-0066
+     * Amendment A2) bus_rec_close does not compute the record's two digests
+     * but seals it (am_den_record_seal: closed = 1, digests absent). The
+     * step's close counters:
      * step_close_first (S) and step_close_k (k) count the non-reset-only
      * records the current step closed, step_close_any records that it
      * closed any (the serial changed) - all the boundary's merge needs.

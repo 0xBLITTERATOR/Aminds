@@ -1,0 +1,14 @@
+R0559 T2 machine-level case: a Copper MOVE on the last colour clock of a line-closing step, the barrier read at once (the unchanged machine, pre-A1)
+  [PASS] (D 1) DMACON := SET DMAEN|AUD1EN: a WAIT position puts the MOVE in the one-clock step that closes the line, at hpos 0, the 68000 stopped (WAIT $40,$E0)
+  [PASS] (D 2) at the barrier channel 1 (quiet before the step) reads exact counter 400 = its period 400
+  [PASS] (D 2) at the barrier channel 2 (quiet before the step) reads exact counter 500 = its period 500
+  [PASS] (D 2) at the barrier channel 3 (quiet before the step) reads exact counter 600 = its period 600
+  [PASS] (D 3) at the barrier channel 0 reads exact counter 712 = its value one colour clock earlier minus one (712)
+  [PASS] (D 4) the barrier's hash and its eight group hashes equal the unchanged machine's (golden): 561249642883eabb ...
+  [PASS] (A 1) AUD1VOL := 64: a WAIT position puts the MOVE in the one-clock step that closes the line, at hpos 0, the 68000 stopped (WAIT $40,$E0)
+  [PASS] (A 2) at the barrier channel 1 (quiet before the step) reads exact counter 400 = its period 400
+  [PASS] (A 2) at the barrier channel 2 (quiet before the step) reads exact counter 500 = its period 500
+  [PASS] (A 2) at the barrier channel 3 (quiet before the step) reads exact counter 600 = its period 600
+  [PASS] (A 3) at the barrier channel 0 reads exact counter 712 = its value one colour clock earlier minus one (712)
+  [PASS] (A 4) the barrier's hash and its eight group hashes equal the unchanged machine's (golden): 7e68e41aeb4240e7 ...
+R0559 T2 machine-level case: 12 checks, 0 failures

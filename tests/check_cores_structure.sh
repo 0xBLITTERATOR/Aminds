@@ -251,7 +251,10 @@ for m in re.finditer(r"target_link_libraries\(\s*(\w+)\s+PUBLIC\s+(aminds_machin
 chk = sorted(t for t, l in links.items() if l.startswith("aminds_machine_cores_check"))
 # [R0555 / ADR-0085 D10.5, D11: T-CLXSEQ and T-PFULL on the check library, T-CLX on the seventh (switch + check), T-HOLD on the switch
 # library. Amended where it lives. Was: T-LIVE (and its outline variant), T-STALL and T-QUEUE (d) only; the switch library by T-SWITCH alone.]
-if chk != ["test_cores_clxseq", "test_cores_live", "test_cores_live_outline", "test_cores_pfull", "test_cores_queue_check", "test_cores_stall"]: bad.append("the check libraries are linked by %s" % chk)
+# [R0562 proposal A / ADR-0066 Amendment A2 (RATIFIED by Francesco 2026-11-15, "R0562 A: ratifico"), the draft's "Mutants" 3: the cores schedule with no line, on the check library, is the instrument that
+# shows ADR-0080's mutant 14 killed on the changed code - releases/R0562_Core0_HAL/tests/host/test_cores_digest_skip.c, registered through r0541_rx_test (so it carries the replay wraps, as CS10 requires).
+# Amended where it lives. Was: the six tests above without it.]
+if chk != ["test_cores_clxseq", "test_cores_digest_skip", "test_cores_live", "test_cores_live_outline", "test_cores_pfull", "test_cores_queue_check", "test_cores_stall"]: bad.append("the check libraries are linked by %s" % chk)
 sc = sorted(t for t, l in links.items() if l == "aminds_machine_cores_switch_check")
 if sc != ["test_cores_clx_read"]: bad.append("the switch+check library is linked by %s" % sc)
 for t in ("test_cores_fa", "test_cores_sinks", "refexport_core_cores"):

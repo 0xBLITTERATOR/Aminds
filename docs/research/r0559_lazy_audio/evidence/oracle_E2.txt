@@ -1,0 +1,34 @@
+--- workbench_13 (6000 fields)
+  manifest: SAME as the unchanged machine (d2ab7bd0e205292b, 311514 bytes)
+  rows: SAME as the unchanged machine (84ff431610347c17, 15012008 bytes)
+  audio: SAME as the unchanged machine (a544a8516bdf168e, 26559000 bytes)
+  bar: SAME as the unchanged machine (fda7aa30e06258d0, 164736032 bytes)
+  F lines (6000) equal golden/workbench_13/manifest.txt
+  oracle barriers (base vs E2): BARRIERS PASS identical at 1872000 barriers
+  oracle frames  (Reference vs E2): SUMMARY fields 6000 exact 6000 admitted 0 failed 0 rows differing 0 admitted 0 rejected 0 VERDICT PASS 
+  oracle audio   (Reference vs E2): SUMMARY fields 6000 exact 6000 admitted 0 failed_exact 0 failed_spectral 0 samples 6639750 differing 0 admitted 0 rejected 0 worst_band 0.00 dB (field 0, 0 Hz) VERDICT PASS 
+--- capricorn_one (12000 fields)
+  manifest: SAME as the unchanged machine (b629100eeaf33fa8, 625689 bytes)
+  rows: SAME as the unchanged machine (e7dfb1d0c4d5f152, 30029888 bytes)
+  audio: SAME as the unchanged machine (c9878e86073bb323, 53128428 bytes)
+  bar: SAME as the unchanged machine (01ac94971983604c, 329536712 bytes)
+  F lines (12000) equal golden/capricorn_one/manifest.txt
+  oracle barriers (base vs E2): BARRIERS PASS identical at 3744735 barriers
+  oracle frames  (Reference vs E2): SUMMARY fields 12000 exact 12000 admitted 0 failed 0 rows differing 0 admitted 0 rejected 0 VERDICT PASS 
+  oracle audio   (Reference vs E2): SUMMARY fields 12000 exact 12000 admitted 0 failed_exact 0 failed_spectral 0 samples 13282107 differing 0 admitted 0 rejected 0 worst_band 0.00 dB (field 0, 0 Hz) VERDICT PASS 
+--- state_of_the_art (12800 fields)
+  manifest: SAME as the unchanged machine (eefe89fe98fe5220, 666807 bytes)
+  rows: SAME as the unchanged machine (d77c3d45e0a548c2, 31360568 bytes)
+  audio: SAME as the unchanged machine (9f0daec1ea44f6f2, 56659200 bytes)
+  bar: SAME as the unchanged machine (e835dc73e3f12977, 351436832 bytes)
+  F lines (12800) equal golden/state_of_the_art/manifest.txt
+  oracle barriers (base vs E2): BARRIERS PASS identical at 3993600 barriers
+  oracle frames  (Reference vs E2): SUMMARY fields 12800 exact 12800 admitted 0 failed 0 rows differing 0 admitted 0 rejected 0 VERDICT PASS 
+  oracle audio   (Reference vs E2): SUMMARY fields 12800 exact 12800 admitted 0 failed_exact 0 failed_spectral 0 samples 14164800 differing 0 admitted 0 rejected 0 worst_band 0.00 dB (field 0, 0 Hz) VERDICT PASS 
+--- spooky_town (18500 fields)
+  manifest: SAME as the unchanged machine (c90502e1ba3398ec, 969905 bytes)
+  rows: SAME as the unchanged machine (726217aece56bf77, 46287008 bytes)
+  audio: SAME as the unchanged machine (e364717b0672634f, 81890248 bytes)
+  bar: SAME as the unchanged machine (026483e688770f29, 507936032 bytes)
+  oracle barriers (base vs E2): BARRIERS PASS identical at 5772000 barriers
+exit 0

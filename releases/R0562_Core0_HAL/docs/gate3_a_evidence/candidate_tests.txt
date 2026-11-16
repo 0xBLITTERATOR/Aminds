@@ -1,0 +1,141 @@
+# the new tests on the candidate (clean clone 2e644026's src/include; Release build r0562a-orabuild), golden recorded by the UNCHANGED machine
+## skip
+=== R0562 A T-SKIP: the record's digests with no line, with a line, across an attach, a detach and a reset (synthetic ROM, run B) ===
+  [PASS] S1: boot run B, sinks and the presentation log attached, NO line
+  [PASS] S1: with NO line, 88031 closed pool records seen over 88031 steps: every one has digest = 0 and pa_digest = 0 (other 0), no open record holds a digest (0)
+  [PASS] S1: the recompute of each of those 88031 closed records is non-zero in both digests (88031): the zero is the skip's
+  [PASS] S1: den_retain = 0 and the closed FIFO empty (no record retained)
+  [PASS] S1: sinks detached
+  [PASS] S2: boot run B, sinks, presentation log and a LINE attached
+  [PASS] S2: with a line attached from serial 2, 88031 closed pool records seen: every one from the attach on holds both digests, equal to their recompute, non-zero (digested 87994, wrong 0); 37 sightings of the boot's older records, absent as they must be
+  [PASS] S2: 2349 barriers ran
+  [PASS] S2: line and sinks detached
+  [PASS] S3: boot run B, sinks and presentation log, no line
+  [PASS] S3: the run attached at serial 626 and detached at serial 1562
+  [PASS] S3: the attach/detach window: 47216 records seen digested inside it, 47482 absent outside it, 0 wrong
+  [PASS] S3: sinks detached
+  [PASS] S4: boot run B with a line
+  [PASS] S4: the FIFO is empty before the reset (the barriers drained it)
+  [PASS] S4: am_machine_reset with the line attached
+  [PASS] S4: the reset's closed records reached the FIFO
+  [PASS] S4: 1 reset-only record(s) in the FIFO, 1 with both digests non-zero (the reset's digest enters the next barrier's hash)
+  [PASS] S4: line and sinks detached
+  [PASS] S4b: boot run B, NO line
+  [PASS] S4b: am_machine_reset with no line: nothing retained
+  [PASS] S4b: 1 closed reset-only record(s) in the pool, 1 with both digests absent
+  [PASS] S4b: sinks detached
+T-SKIP: 23 checks, 0 failures
+## chain
+=== R0562 A T-CHAIN: run B, 12 fields, a line attached: the whole-machine hash at every line against the unchanged machine's golden ===
+  [PASS] boot run B, sinks, presentation log and a line
+  [PASS] 12 fields run, line and sinks detached
+  [PASS] 3744 barriers, chain 19fe40fdc5b24feb, F-line digest 630a3222769c73d6
+  [PASS] the barrier count, the chain and the F-line digest equal the golden recorded by the UNCHANGED machine (/home/francesco/aminds-build/r0562a-clean/releases/R0562_Core0_HAL/tests/host/r0562_barrier_chain.golden)
+T-CHAIN: 4 checks, 0 failures
+## diffb
+=== R0562 A T-DIFF: run_b_diff, 12 fields, NO line against a line attached ===
+  [PASS] arm 0 (no line): 151357 steps, 11 F lines, digest 630a3222769c73d6
+  [PASS] arm 1 (line attached): 151357 steps, 11 F lines, digest 630a3222769c73d6, 3744 barriers, chain 19fe40fdc5b24feb
+  [PASS] the same number of steps (151357) and of F lines (11)
+  [PASS] R0542's F-line digest equal (630a3222769c73d6)
+  [PASS] the row chain (e010e31a398619ac), the line count (3744) and the sample count (13279) equal
+  [PASS] memcmp of the 68000 state (96 bytes) equal
+  [PASS] memcmp of the timing state (32 bytes) equal
+  [PASS] memcmp of the chipset (560 bytes, but den_rec and clx_merged) equal
+  [PASS] the memory and the drive equal by their byte FNV (9ccdb78acfde6e87, 42603cb9e1a8c8e1)
+  [PASS] the line arm hashed the whole machine at 3744 barriers (chain 19fe40fdc5b24feb)
+T-DIFF: 10 checks, 0 failures
+## diff-0-400
+=== R0562 A T-DIFF: state_of_the_art, 400 fields, NO line against a line attached ===
+  [PASS] arm 0 (no line): 6630289 steps, 400 F lines, digest 5369c772e5c30552
+  [PASS] arm 1 (line attached): 6630289 steps, 400 F lines, digest 5369c772e5c30552, 124800 barriers, chain 4d496cb9f129cb9f
+  [PASS] the same number of steps (6630289) and of F lines (400)
+  [PASS] R0542's F-line digest equal (5369c772e5c30552)
+  [PASS] the row chain (efba01d716653690), the line count (124800) and the sample count (442650) equal
+  [PASS] memcmp of the 68000 state (96 bytes) equal
+  [PASS] memcmp of the timing state (32 bytes) equal
+  [PASS] memcmp of the chipset (560 bytes, but den_rec and clx_merged) equal
+  [PASS] the memory and the drive equal by their byte FNV (7a303c7d79c2aa47, b00c46a70f2aa7d8)
+  [PASS] the line arm hashed the whole machine at 124800 barriers (chain 4d496cb9f129cb9f)
+  [PASS] the line arm's barrier count, barrier-hash chain and F-line digest equal the golden recorded by the UNCHANGED machine (/home/francesco/aminds-build/r0562a-clean/releases/R0562_Core0_HAL/tests/host/r0562_barrier_chain.golden: state_of_the_art 400 fields)
+T-DIFF: 11 checks, 0 failures
+## diff-0-1500
+=== R0562 A T-DIFF: state_of_the_art, 1500 fields, NO line against a line attached ===
+  [PASS] arm 0 (no line): 16830569 steps, 1500 F lines, digest da3342afa6f71ca4
+  [PASS] arm 1 (line attached): 16830569 steps, 1500 F lines, digest da3342afa6f71ca4, 468000 barriers, chain a3f5d8a41bddc6c0
+  [PASS] the same number of steps (16830569) and of F lines (1500)
+  [PASS] R0542's F-line digest equal (da3342afa6f71ca4)
+  [PASS] the row chain (5e00102537224b9c), the line count (468000) and the sample count (1659937) equal
+  [PASS] memcmp of the 68000 state (96 bytes) equal
+  [PASS] memcmp of the timing state (32 bytes) equal
+  [PASS] memcmp of the chipset (560 bytes, but den_rec and clx_merged) equal
+  [PASS] the memory and the drive equal by their byte FNV (a6dba2dbc678fada, 48b871828c535d9f)
+  [PASS] the line arm hashed the whole machine at 468000 barriers (chain a3f5d8a41bddc6c0)
+  [PASS] the line arm's barrier count, barrier-hash chain and F-line digest equal the golden recorded by the UNCHANGED machine (/home/francesco/aminds-build/r0562a-clean/releases/R0562_Core0_HAL/tests/host/r0562_barrier_chain.golden: state_of_the_art 1500 fields)
+T-DIFF: 11 checks, 0 failures
+## diff-1-400
+=== R0562 A T-DIFF: capricorn_one, 400 fields, NO line against a line attached ===
+  [PASS] arm 0 (no line): 7827847 steps, 400 F lines, digest b23275f0465a3a8a
+  [PASS] arm 1 (line attached): 7827847 steps, 400 F lines, digest b23275f0465a3a8a, 124800 barriers, chain 0658785b290882da
+  [PASS] the same number of steps (7827847) and of F lines (400)
+  [PASS] R0542's F-line digest equal (b23275f0465a3a8a)
+  [PASS] the row chain (a89c0cbb3f7e3318), the line count (124800) and the sample count (442650) equal
+  [PASS] memcmp of the 68000 state (96 bytes) equal
+  [PASS] memcmp of the timing state (32 bytes) equal
+  [PASS] memcmp of the chipset (560 bytes, but den_rec and clx_merged) equal
+  [PASS] the memory and the drive equal by their byte FNV (672ac5e89511129f, 2ed4cde6f8711863)
+  [PASS] the line arm hashed the whole machine at 124800 barriers (chain 0658785b290882da)
+  [PASS] the line arm's barrier count, barrier-hash chain and F-line digest equal the golden recorded by the UNCHANGED machine (/home/francesco/aminds-build/r0562a-clean/releases/R0562_Core0_HAL/tests/host/r0562_barrier_chain.golden: capricorn_one 400 fields)
+T-DIFF: 11 checks, 0 failures
+## diff-1-1500
+=== R0562 A T-DIFF: capricorn_one, 1500 fields, NO line against a line attached ===
+  [PASS] arm 0 (no line): 18501006 steps, 1500 F lines, digest ace0a4f962f9f8e6
+  [PASS] arm 1 (line attached): 18501006 steps, 1500 F lines, digest ace0a4f962f9f8e6, 468000 barriers, chain 7c6b99da2375331e
+  [PASS] the same number of steps (18501006) and of F lines (1500)
+  [PASS] R0542's F-line digest equal (ace0a4f962f9f8e6)
+  [PASS] the row chain (c1f5ccaaf7f16730), the line count (468000) and the sample count (1659937) equal
+  [PASS] memcmp of the 68000 state (96 bytes) equal
+  [PASS] memcmp of the timing state (32 bytes) equal
+  [PASS] memcmp of the chipset (560 bytes, but den_rec and clx_merged) equal
+  [PASS] the memory and the drive equal by their byte FNV (09407dae42eed65a, e196e8ca56b67c73)
+  [PASS] the line arm hashed the whole machine at 468000 barriers (chain 7c6b99da2375331e)
+  [PASS] the line arm's barrier count, barrier-hash chain and F-line digest equal the golden recorded by the UNCHANGED machine (/home/francesco/aminds-build/r0562a-clean/releases/R0562_Core0_HAL/tests/host/r0562_barrier_chain.golden: capricorn_one 1500 fields)
+T-DIFF: 11 checks, 0 failures
+## diff-2-400
+=== R0562 A T-DIFF: workbench_13, 400 fields, NO line against a line attached ===
+  [PASS] arm 0 (no line): 17179749 steps, 400 F lines, digest 75847ecb37d8544a
+  [PASS] arm 1 (line attached): 17179749 steps, 400 F lines, digest 75847ecb37d8544a, 124800 barriers, chain 074653c4bf89f931
+  [PASS] the same number of steps (17179749) and of F lines (400)
+  [PASS] R0542's F-line digest equal (75847ecb37d8544a)
+  [PASS] the row chain (acad55fceba7c7d4), the line count (124800) and the sample count (442650) equal
+  [PASS] memcmp of the 68000 state (96 bytes) equal
+  [PASS] memcmp of the timing state (32 bytes) equal
+  [PASS] memcmp of the chipset (560 bytes, but den_rec and clx_merged) equal
+  [PASS] the memory and the drive equal by their byte FNV (9a9fde08ac57a4c6, db86d956d339e212)
+  [PASS] the line arm hashed the whole machine at 124800 barriers (chain 074653c4bf89f931)
+  [PASS] the line arm's barrier count, barrier-hash chain and F-line digest equal the golden recorded by the UNCHANGED machine (/home/francesco/aminds-build/r0562a-clean/releases/R0562_Core0_HAL/tests/host/r0562_barrier_chain.golden: workbench_13 400 fields)
+T-DIFF: 11 checks, 0 failures
+## diff-2-1500
+=== R0562 A T-DIFF: workbench_13, 1500 fields, NO line against a line attached ===
+  [PASS] arm 0 (no line): 77879632 steps, 1500 F lines, digest f47bee2e1508ed28
+  [PASS] arm 1 (line attached): 77879632 steps, 1500 F lines, digest f47bee2e1508ed28, 468000 barriers, chain d9f14c0522c665dc
+  [PASS] the same number of steps (77879632) and of F lines (1500)
+  [PASS] R0542's F-line digest equal (f47bee2e1508ed28)
+  [PASS] the row chain (0a9193f1d31b76b2), the line count (468000) and the sample count (1659937) equal
+  [PASS] memcmp of the 68000 state (96 bytes) equal
+  [PASS] memcmp of the timing state (32 bytes) equal
+  [PASS] memcmp of the chipset (560 bytes, but den_rec and clx_merged) equal
+  [PASS] the memory and the drive equal by their byte FNV (7f40535a8f23aff0, fe84ba1db8f51a6c)
+  [PASS] the line arm hashed the whole machine at 468000 barriers (chain d9f14c0522c665dc)
+  [PASS] the line arm's barrier count, barrier-hash chain and F-line digest equal the golden recorded by the UNCHANGED machine (/home/francesco/aminds-build/r0562a-clean/releases/R0562_Core0_HAL/tests/host/r0562_barrier_chain.golden: workbench_13 1500 fields)
+T-DIFF: 11 checks, 0 failures
+## cores
+=== R0562 A T-CORES-NOLINE: the cores schedule with no line, the check library (aminds_machine_cores_check: AM_CORES AM_CORES_CHECK -mno-outline-atomics Release GNU 14.2.0) ===
+  [PASS] C1: the serial reference of run B, 12 fields, no line
+  [PASS] C2: the cores schedule, every delay 0, no line (den_retain = 0): output equal to the serial reference's
+  [PASS] C2: the pool holds 255 closed record(s), 0 of them with a digest: with no line none is digested
+  [PASS] C3: seeded delays (seed 1), no line: output equal
+  [PASS] C3: seeded delays (seed 2), no line: output equal
+  [PASS] C3: seeded delays (seed 3), no line: output equal
+  [PASS] C3: seeded delays (seed 4), no line: output equal
+T-CORES-NOLINE: 7 checks, 0 failures

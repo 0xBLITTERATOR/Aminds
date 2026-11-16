@@ -1,0 +1,12 @@
+# R0559 revision 3/4 (Gate 2 attempts 2-3, R2-B1, R3-C8, R3-C10): invariant 1 checked EXACTLY as the draft states it, an observation immediately after every reset, an all-quiet clock required to leave both fields at 0. 400 seeds x 200,000 colour clocks, harness audio_diff.c. Reset counts are measured (DERIVED figure of one per 40,000 clocks was the expectation).
+## Reference
+resets 0, resets with debt + left > 0: 0, all-quiet ticks 0
+grand d74fec2613ac9ef9
+invariant violations (lazy build only): 0 (inv2 0, inv3 0, write 0, inv1 0)
+## correct prototype E2
+resets 2078, resets with debt + left > 0: 1683, all-quiet ticks 3790455
+grand d74fec2613ac9ef9
+invariant violations (lazy build only): 0 (inv2 0, inv3 0, write 0, inv1 0)
+coverage: ticks 80000000 non-quiet 76200184 with a channel in 010/011 75970687 with a channel in 001/101 1668588 audio INTREQ bit set 46096842 audio slot claimed 92224
+RESULT: E2's trace == the Reference's trace (cmp, byte for byte, 67887066 bytes)
+## M9 (reset leaves the debt and the horizon): revision 3's first run of this check reported 1,385,111 violations with M9's trace byte-identical to the Reference's; not re-run for this file (the M9 tree was deleted).
