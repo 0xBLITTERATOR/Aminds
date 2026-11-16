@@ -3,7 +3,7 @@
 **Read this file first** when working on the Disk Menu. It is the resumption point for this milestone. It is not normative: where this file and the Manifest, the Roadmap or an ADR disagree, **they win** (§11.1), and this file is the one to fix.
 
 **OPENED 2026-11-16 at Gate 0.** It is the milestone that Roadmap v2.2 adds (§7, §8, §9B *Disk Menu*). Francesco approved v2.2 the same day: *"Roadmap v2.2: «approvo» ; Q5, il font: a, disegnato da noi"*. He then chose to open it **beside SIMD Paths**, with its own state file: *"1:a;2:a;"* (question 1, "accanto, con un suo file di stato").
-- **SIMD Paths stays open:** `SIMD_PATHS_MILESTONE_STATE.md` is still active, with R0561 held, R-SPEED-SPOOKY his, and R0563.
+- **SIMD Paths stays open:** `SIMD_PATHS_MILESTONE_STATE.md` is still active, with R0561 held and R0563 (R-SPEED-SPOOKY closed 2026-11-16, "ok chiusa spooky a ratio=100").
 - **Release numbers** continue in one sequence across both milestones.
 - **Integration** into `main` is serialized under `docs/guides/CONCURRENT_RELEASE_PROTOCOL.md`.
 
