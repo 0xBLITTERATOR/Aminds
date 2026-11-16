@@ -1,0 +1,112 @@
+OSD (on-screen disk menu), HAL / Raspberry Pi 4 side - exploratory research
+(Roadmap v2.1 §6: no Gates, no Freeze, may be discarded). 2026-11-16.
+Branch research-osd-hal at main 47e73207. No change under src/, firmware/,
+reference/. Model: Opus 5.5 (the session's model; no policy pin applies to
+Research). Nothing here is decided; every choice listed is Francesco's.
+
+Evidence in this directory:
+  citations.sh / citations_out.txt      every file:line the findings rest on, re-greppable
+  unmapped_hid_keys.py / _out.txt       the HID keys the RP2040 does not forward (computed from am_keymap.c)
+  cost_estimate.py / _out.txt           COMPUTED (not measured) core-0 cost of an OSD panel
+  firmware_wiki_cursor_layer_check.txt  the firmware wiki read for a second scan-out surface
+
+1. WHERE THE OSD CAN BE DRAWN
+- The only sourced scan-out surface is the one mailbox framebuffer the
+  picture is drawn into. A separate plane needs the undocumented "set
+  plane"/"set layer" tags or HVS registers: unsourced, BLOCKING (R0546
+  gate0_research.md:105,117) and excluded by R0546 Q3 (a) (ADR-0084:86).
+  The documented firmware cursor (0x8010/0x8011, ~64x64 ARGB) is a pointer,
+  not a menu, and unmeasured on this firmware.
+- Core 2 (flip) may not draw: "core 2 never writes a pixel" (ADR-0084:154),
+  rules F1-F10 (smp_flip_worker_main.c:20-23).
+- Core 0 draws (fb_on_line) and cleans each closing buffer whole before
+  publishing (am_fb_rpi4.c:1417-1449). An OSD composited into a closing
+  buffer before that clean needs no new cache maintenance and no new
+  cross-core protocol. Its cost lands on the core that is the limit
+  (cost_estimate_out.txt: opaque 640x256 copy 1.6-1.8 k cycles a line,
+  ~0 net if Denise's draw is clipped under it; blended 4.1-4.5 k; a full
+  dim 8.6-9.4 k; headroom at the worst R0559 stacked-visit window ~3.2 k).
+- Core 3 is idle (ADR-0084:101). It could pre-render the panel off the
+  critical path; compositing there would need core 0 to wait (ADR-0084
+  D15.1, :315) or the R-PRES-CORE3 move (SIMD_PATHS state :280).
+- Pillarbox: 672x512 fills ~1418x1080 of the 1920x1080 mode (ADR-0058:1339);
+  a side panel needs a wider framebuffer (ADR-0058 A3 amended).
+- Board Oracle: [BF] folds Denise's rows as the first statement of
+  fb_on_line, before the crop (am_fb_rpi4.c:904-910; ADR-0081:143-144), and
+  [BH] hashes machine state. An OSD pixel in the framebuffer changes
+  neither. What would: swallowed keys (they never reach the port, so they
+  are not recorded - consistent), a pause (no field runs - consistent with
+  the field-keyed replay, but every timing reading in the window is
+  contaminated), a disk swap (refused in the hash image, ADR-0070:49-51).
+
+2. FONT
+- A partial original 8x8 glyph set already exists: flip_cal.c:39-50
+  (digits, A B S T E P), "this file's own drawing ... no font was copied"
+  (:15). An OSD needs ~95 ASCII glyphs (760 bytes at 8x8).
+- FatFs returns names in code page 437, no Unicode (ffconf.h:104,160): a
+  name byte >= 0x80 needs a glyph or a substitute.
+- A third-party font (X11 misc-fixed's public-domain notice, or OFL/BSD
+  bitmap fonts) is further third-party content in the kernel image: its
+  own decision under ADR-0060 S3.6 (:294-301); the project licence is
+  undecided (Manifest v2.2 §1.9.1, :341-343). Provenance facts about those
+  fonts are recollection, UNVERIFIED, unpinned.
+
+3. INPUT
+- The RP2040 drops F11 F12 PrintScreen ScrollLock Pause PageUp PageDown
+  NumLock (am_hid_report.c:62-64; unmapped_hid_keys_out.txt; ISO build,
+  firmware main.c:73). With today's firmware none of them can open an OSD.
+- A host key on the wire is a new packet type: ADR-0034 D4 fixes the arg
+  as an Amiga raw code, "never a HID usage" (:282); A1 added types inside
+  the v1 frame (:597). An old Pi image meeting a new type counts bad_frame
+  and resyncs, and the next packet's SEQ gap releases every key
+  (am_input_bridge.c:89-92, :247-248): firmware and Pi change together.
+- Without a firmware change: a chord of Amiga keys, watched after the guest
+  like Ctrl+LAmiga+LAlt (the guest sees the chord).
+- Keeping navigation keys from the guest means filtering before the port's
+  queue (kbd_input.c sink_event, the host-facing half), which reverses
+  R0479's "THE GUEST GETS THE EVENT FIRST AND ALWAYS" (kbd_input.c:57-60;
+  am_disk_select.h:29-33) and ADR-0068 D2 step 2 (:205-210). On open, the
+  keys the guest holds need BREAKs; on close, BREAKs for keys it never saw
+  pressed need a rule.
+- Mouse: possible through the same filter (pointing sink), but a pointer
+  must then be drawn; keyboard (or joystick SW_STATE) navigation avoids it.
+
+4. AMIGA TIME WHILE OPEN (consequences only)
+- Running: the guest runs with no keyboard (a game goes on); audio, the
+  deadlines and rule L unchanged except the composite cost on core 0; a
+  swap is today's ks_disk_swap with a chosen name, including its 0.71 s
+  freeze (ADR-0071:135) and the 100-field empty interval.
+- Paused: no steps -> no presentation publications (the flip core keeps
+  the last frame; an OSD frame needs a publication path outside the cut,
+  ADR-0084 D4.3); the audio ring empties and the device holds the last
+  sample (am_audio_rpi4.h:9-13, ADR-0046 D4); the governor must re-anchor
+  on resume (gov_prime, main.c:1271-1276, as after every stop); rule L's
+  and D8's windows hold a stop and must declare it (precedent: main.c:946-986);
+  the port queue overflows after ~1.78 s of saturated input unless the OSD
+  consumes events (ADR-0068:757-763); ADR-0071's N is counted in
+  boundaries, never host time (:32), so an interval does not elapse while
+  paused, and a card load during a pause is not seen as a freeze.
+
+5. CATALOGUE AND MEDIA
+- Up to 16 entries, names up to 63 characters, refused not truncated
+  (am_disk_select.h:45-52; am_disk_select.c add); one directory,
+  /aminds/disks, no subdirectories, no path separators
+  (am_storage_rpi4.c:44,779; main.c:1851-1875); built once at boot from
+  the listing walk (main.c:2017-2019), in directory order; FatFs only at a
+  stop (ADR-0060 S3.4; am_storage_rpi4.c:5-7). A rescan is a new f_* call
+  site (ADR-0060 Register, CVE-2026-6688 row).
+- Load: a stop of 0.71-0.82 s (ADR-0071:135; ADR-0068:1107).
+- Persistence: the eject decodes the dirty track, then the write-back,
+  then the load; outstanding sectors refuse the swap (main.c:2819-2840).
+  No writes-quiet query is needed or wired (main.c:1789-1799).
+- Write protect: none. WPRO* is always high (am_drive.h:451; ADR-0061:323).
+- Four drives (HAL side): one am_disk_io_t holds one medium and one mirror
+  (am_disk_io.h:88) and the storage unit keeps ONE load record that the
+  write-by-LBA uses (am_storage_rpi4.c:929-952): four drives need four
+  records and ~5.4 MB more .bss; ADR-0055 D1 and Roadmap :650-656 exclude
+  external drives today.
+
+6. ADR CLAUSES AN OSD WOULD AMEND - see the final report's list.
+7. SCOPE: no milestone of Roadmap v2.1 §8/§9B names a UI; Platform Input
+  (closed) excluded external drives (:650-656); the Manifest's experience
+  texts (:323, :361-367, :504) bear on it. Placement is Francesco's.
