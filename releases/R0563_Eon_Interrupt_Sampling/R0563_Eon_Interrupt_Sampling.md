@@ -1,6 +1,6 @@
 # R0563 — Eon's missing wolf head and lower bird flock: when the 68000 sees an interrupt it raised itself
 
-**Status: OPENED 2026-11-16 at Gate 0.** Gate 0 (a source sweep, the golden differences inspected) is running.
+**Status: Gate 0 DONE 2026-11-16** (`docs/gate0_research.md`). The evidence-class question is Francesco's. *(Before: OPENED 2026-11-16 at Gate 0.)*
 
 **Milestone.** *SIMD Paths* (`SIMD_PATHS_MILESTONE_STATE.md`), where the Reference corrections R0556 and R0557 also sit. It runs beside R0564 (Disk Menu), which touches no machine code. The two meet only at integration.
 
@@ -30,7 +30,7 @@
 
 1. **Primary sources.** Sweep the authorized ground truth (Manifest §4.3.1) for the point at which the 68000 samples IPL relative to an instruction's last bus cycle, and for Paula's latency from an INTREQ/INTENA write to its IPL outputs:
    - the MC68000 Family Programmer's Reference Manual;
-   - the AHRM (Figure 5-11 re-read, as H-7's own trigger asks);
+   - Figure 5-11 re-read, as H-7's own trigger asks *(Gate 0: the figure is in the MC68000 User's Manual, not the AHRM, whose chapter 5 ends at Figure 5-8. Fixed, not worked around.)*;
    - any Motorola text the corpus holds.
 
    Both the completeness and the source-weighting families of `docs/guides/GATE0_RESEARCH_PROTOCOL.md` apply.
