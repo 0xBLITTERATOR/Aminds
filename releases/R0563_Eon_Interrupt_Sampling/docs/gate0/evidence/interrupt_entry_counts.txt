@@ -1,0 +1,4 @@
+# Interrupt entries (T) and C3 holds (H) per title, full length; probe = tools/addprobe.py on scratch copies
+wb: entries base 9898 c3 9896; C3 holds of a rise 18839 of a fall 27808; stopped-state holds 0; Copper INTREQ writes 0
+capfull: entries base 36806 c3 36806; C3 holds of a rise 289 of a fall 37073; stopped-state holds 0; Copper INTREQ writes 0
+sotafull: entries base 29691 c3 29691; C3 holds of a rise 255 of a fall 29923; stopped-state holds 0; Copper INTREQ writes 0

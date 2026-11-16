@@ -1,0 +1,111 @@
+R0563 GATE 0 - TASK 2: THE GOLDEN DIFFERENCES UNDER CANDIDATE C3
+2026-11-16. Host only, no board. No ROM/ADF bytes and no ADF-derived pixels here: frames are described
+in words; positions, register numbers, CCK counts and colours named in words only.
+
+=====================================================================================================
+1. REBUILD (scratch, outside the repository, never committed)
+=====================================================================================================
+- /home/francesco/aminds-build/r0563-g0/ref_base = reference/{src,include} + tools/refexport of
+  r0563-gate0 (16ccbfec); ref_c3 = the same plus research-eon-wolf's candidate_c3_reference.patch.txt
+  (applied with patch -p2 --fuzz=0, three files clean; the result is byte-identical to the wolf agent's
+  own ref_c3/src). Built with tools/refbuild.sh (-O2 -DNDEBUG; C3 with -DC2_L=3).
+- tools/run3.sh: the three acceptance titles, F lines compared with golden/:
+     base workbench_13      F lines EQUAL (6000)      c3 workbench_13      DIFFER 68 of 6000
+     base capricorn_one     F lines EQUAL (12000)     c3 capricorn_one     DIFFER 1 of 12000
+     base state_of_the_art  F lines EQUAL (12800)     c3 state_of_the_art  DIFFER 1 of 12800
+  The base build reproduces golden/ exactly (the scratch build is faithful); C3 reproduces the wolf
+  agent's counts exactly. Differing lines verbatim: evidence/f_line_diffs.txt.
+- Probes (tools/addprobe.py + tools/addprobe_extra.py on further copies; logging only, F lines
+  unchanged by the probe): T = interrupt entry taken (CCK, frame, vpos, hpos, PC at the boundary,
+  level); W = CPU/Copper write to INTREQ/INTENA with the presented level before -> after; C = every
+  custom-register write in one selected frame; H (C3 only) = a poll at which C3 presents the older
+  level. --rows (per-row hashes) and --frames (PPM, scratch only, deleted after reading) locate the
+  pixels; tools/rowdiff.py, tools/ppmdiff.py.
+
+=====================================================================================================
+2. CAPRICORN ONE, FIELD 219 (1 F line; frame hash only, audio equal)
+=====================================================================================================
+WHAT CHANGED [established]: one row, line 147, periods 620-739 (hpos 155-184, 30 CCK = 60 lores
+pixels): white under C3 where the base is black. Every other row and every other field is equal.
+The presented area is periods 242-913, lines 44-299 (ADR-0058 A3), so the stretch is ON SCREEN.
+Content in words: this is the field in which the demo takes over from the Kickstart boot; the
+background is white above, and the demo's first CPU write of COLOR00 (black) lands mid-line on line 147;
+the white/black split point on that line moves 30 CCK to the right under C3.
+
+WHY [established, by the probe]:
+- Kickstart's boot (trackdisk loading) runs a blitter-interrupt cycle on every few lines; Exec re-enables
+  interrupts with an INTENA write $C000 at $FC0F36 while BLIT (level 3) is pending: base takes the
+  level-3 interrupt at the very next boundary (PC $FC0F3E), C3 one instruction later (PC $FC0F42),
+  about 15 CCK later (e.g. frame 219 line 32: T at CCK 15517843 base, 15517888 C3). The same pattern
+  repeats through the boot (C3 holds of a rise: 289 in Capricorn, all before field 230).
+- The accumulated drift at the demo's takeover (INTENA $7FFF / INTREQ $7FFF at $0015A8, line 97) is 25
+  CCK (W at CCK 15532557 base, 15532582 C3). The demo's code then runs unsynchronised to the beam until
+  $000434 writes INTENA $C020 and then the colour registers: COLOR00 := black at line 147 hpos 154 (base)
+  vs 184 (C3). That write IS the split point.
+- From the next field the demo is beam-synchronised and every field is equal again.
+JUDGEMENT: NEUTRAL. The difference is where an unsynchronised boot-to-demo handoff lands, which is set
+by the whole boot's timing (disk, DMA, every instruction's slot waits - event-accurate in the model,
+ADR-0013 D3, H-2/H-3); no source, and no hardware observation, says on which CCK of line 147 the real
+machine makes this split, and on hardware it would vary with the drive anyway. Neither a correction nor
+a regression can be shown; the C3 picture is as plausible as the base one. One field, 1/50 s.
+
+=====================================================================================================
+3. STATE OF THE ART, FIELD 4008 (1 F line; frame hash only, audio equal)
+=====================================================================================================
+WHAT CHANGED [established]: one row, line 196, periods 96-103 (hpos 24-25, 2 CCK): pale green under the
+base, black under C3. Periods 96-103 lie LEFT of the presented area (it starts at period 242): the
+difference is NOT on screen on the board (it is in the frame hash, which covers periods 0-907).
+
+WHY [established]:
+- The demo's own code at $040AD8 writes INTENA $C024 (master + VERTB + SOFT) at line 194 hpos 64 with
+  VERTB pending: base takes level 3 at the next boundary (PC $040AE0, CCK 283906713), C3 one
+  instruction later (the instruction at $040AE0 runs and transfers control; the entry is at PC $04006A,
+  CCK 283906723): 10 CCK later.
+- The level-3 handler then writes COP1LC := $00040AF0 at line 195 (pc $040A96) 2 CCK later under C3
+  (hpos 85 vs 83; the CPU's progress is quantised by the slot grid, so the 10 CCK shrink to 2), and the
+  Copper restarted from it runs 2 CCK later until its first WAIT: on line 196 its COLOR00 := pale green
+  ($0ADB) move lands at hpos 26 instead of 24. After the next WAIT the Copper is back on the beam.
+- This is one of 12 rise-holds C3 makes in the demo after its boot (evidence/interrupt_entry_counts.txt
+  counts; buckets 2000-10500); it is the only one that changes a frame hash.
+JUDGEMENT: NEUTRAL and invisible on the board. A 2-CCK shift of a Copper colour change in the
+horizontal blanking region, caused by the same one-instruction deferral; no source says which is right.
+
+=====================================================================================================
+4. WORKBENCH 1.3, 68 F LINES (audio hash and sample count only; every frame hash equal)
+=====================================================================================================
+WHAT CHANGED [established]: 34 pairs of consecutive fields between 453 and 3142 swap their sample
+counts (1106/1107 -> 1107/1106; once 1108/1105 -> 1107/1106 and back). The pair sum is always conserved.
+The audio is SILENT over the whole run (6,639,750 samples, all zero), so each audio hash is just the
+hash of N zero samples (c0ce5224... for 1106, 00ca81e7... for 1107, 720b3b82... for 1108, 677e168b...
+for 1105). The concatenated sample streams of base and C3 are BYTE-IDENTICAL (--audio, cmp).
+WHY [established]: the Reference exporter closes a field after the am_machine_step in which the field
+end fires (refexport.c:509-558); the samples emitted during the rest of that step are counted in the old
+field. Which instruction straddles the field end, and by how much, depends on the CPU's instruction
+boundaries near it; C3 moves boundaries by deferring Exec's INTENA/INTREQ-enabled interrupts one
+instruction (Workbench: 18,839 rise holds; 9,896 interrupt entries against 9,898 - two requests are
+serviced in one entry instead of two). So the field-end straddle moves by one sample period in 34
+fields. Nothing audible, nothing visible: an attribution of one silent sample to the neighbouring field.
+JUDGEMENT: NEUTRAL, an exporter attribution artefact. (Under epsilon = 0 the new machine must reproduce
+it, which it will if it carries the same rule.)
+One further C3 behaviour seen only here: at field 826 line 0, Exec's Disable (INTENA $4000 at $FC1F14)
+lowers the level from 3 to 0 while VERTB is pending, and C3, holding the old level for 3 CCK, takes the
+level-3 interrupt at the next boundary (PC $FC1F1C) - an interrupt taken right after the disabling
+instruction. Under the Figure 5-11 reading this is the physically expected race (the sample preceded the
+drop at the pins); Exec's Disable is written to survive it, and the run's frames are equal. It is the
+only such entry in the three titles (Capricorn and State of the Art: 0).
+
+=====================================================================================================
+5. SUMMARY
+=====================================================================================================
+                   lines   what                                     on screen   cause                    verdict
+ Capricorn One     1       line 147: 30-CCK shift of the split      yes, 1 fld  boot drift (Exec Enable  neutral
+                           white->black at the demo's takeover                  defers BLIT one instr.)
+ State of the Art  1       line 196: 2-CCK shift of a Copper        no (left    demo's INTENA enable     neutral
+                           colour change, periods 96-103            of 242)     defers VERTB
+ Workbench 1.3     68      sample count split moves, silence,       no / silent Exec Enable/Disable      neutral
+                           stream byte-identical                                deferrals move the
+                                                                                field-end straddle
+No difference is a regression that could be shown; none is a demonstrable correction either. They are
+the visible residue of one rule: an interrupt made visible by a register write is taken one instruction
+later. Copper INTREQ writes: none in the three titles; stopped-state holds: none (the STOP branch of C3
+is unexercised by the acceptance set).
