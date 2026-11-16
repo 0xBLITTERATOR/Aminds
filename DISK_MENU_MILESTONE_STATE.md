@@ -19,7 +19,7 @@
    - §4.4.
 4. **The ADRs this milestone touches:**
    - ADR-0034 (the RP2040 packet contract, D4; A1 the precedent for a new packet type);
-   - ADR-0068 (the input port; D2 step 2, A1);
+   - ADR-0068 (the input port; D3 step 2, A1); *(2026-11-16, R0564 Gate 0: this said "D2 step 2"; the observer rule is D3 step 2, `docs/adr/0068-hal-models-at-the-barrier.md:205-210`. Fixed, not worked around.)*
    - ADR-0070 (D1: hash images refuse a swap);
    - ADR-0071 (the swap in Amiga time);
    - ADR-0059 and ADR-0060 (storage; FatFs call sites S3.4);

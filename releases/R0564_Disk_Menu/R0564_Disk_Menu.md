@@ -30,7 +30,7 @@
 ## Gate 0 — to do
 
 1. **Firmware and contract.** How the RP2040 detects F12 (`firmware/rp2040/src/am_hid_report.c`, `am_kbd_state.c`'s chord precedent), and the new packet type under ADR-0034 D4 / A1, including the version handshake: an old Pi image resyncs on an unknown type (`am_input_bridge.c:247-248`).
-2. **The filter's place and rules** (`kbd_input.c`, ADR-0068 D2 step 2), with the held-key and release cases.
+2. **The filter's place and rules** (`kbd_input.c`, ADR-0068 D3 step 2), with the held-key and release cases. *(2026-11-16, R0564 Gate 0: this said "D2 step 2"; the observer rule is D3 step 2, `docs/adr/0068-hal-models-at-the-barrier.md:205-210`. Fixed, not worked around.)*
 3. **The panel on core 0.** Where in `am_fb_rpi4.c` it is composited, the span skip, and the cost bound against core 0's margin. The worst window recorded on the shipped F1 image is the reference.
 4. **The font's glyph set and its provenance procedure.**
 5. **The catalogue bound and its reason;** whether a rescan is needed, a new FatFs call site under ADR-0060 S3.4.

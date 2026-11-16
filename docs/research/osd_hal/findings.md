@@ -37,7 +37,7 @@ The options:
 - **The RP2040 forwards no non-Amiga key today.** F11, F12, Pause and the others are dropped ("silently not ours", `firmware/rp2040/src/am_hid_report.c:62-64`).
 - **A dedicated key** needs a new packet type (ADR-0034 D4, `:282`; Amendment A1 is the precedent) and a firmware change shipped together with the Pi image.
 - **Without a firmware change,** an Amiga chord like today's, which the guest sees.
-- **Keeping navigation keys from the guest** inverts R0479's "THE GUEST GETS THE EVENT FIRST AND ALWAYS" (`kbd_input.c:57-60`) and ADR-0068 D2 step 2 (`:205-210`). It needs rules for keys that are held when the OSD opens.
+- **Keeping navigation keys from the guest** inverts R0479's "THE GUEST GETS THE EVENT FIRST AND ALWAYS" (`kbd_input.c:57-60`) and ADR-0068 D3 step 2 (`:205-210`). It needs rules for keys that are held when the OSD opens.
 
 ## Amiga time while the OSD is open
 
@@ -62,7 +62,7 @@ The options:
 
 ## Clauses an OSD would amend (§6.3, Francesco's)
 
-- **Input:** ADR-0034 D4; ADR-0068 D2 step 2 and A1.
+- **Input:** ADR-0034 D4; ADR-0068 D3 step 2 and A1. *(2026-11-16, R0564 Gate 0: this said "D2 step 2"; the observer rule is D3 step 2, `docs/adr/0068-hal-models-at-the-barrier.md:205-210`. Fixed, not worked around.)*
 - **Swap:** ADR-0070 D1; ADR-0071 D1/D2, D6, D11 and R0479's selection unit.
 - **Presentation:** ADR-0084 D1.1, D4.3, D4.7, D14.2, D15.1 (depending on the core chosen); ADR-0058 A2/A3/A4; ADR-0081 D8.3/D8.4.
 - **Storage:** ADR-0059 D3/D6; ADR-0060 S3.4/S3.6/S3.7.
