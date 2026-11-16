@@ -267,6 +267,12 @@ Proposal
                   shipped image (the F1 lesson: a loop split by GCC took lead_min_us to -33,025 us at
                   t = 10, docs/research/t10_spooky_b/findings.md); checked by an
                   objdump diff of fb_on_line at Gate 3.
+                  [Annotation, ADR-0086 revision 2, 2026-11-17 (Gate 2 attempt 1, B2):
+                  findings.md describes the split (docs/research/t10_spooky_b/findings.md:15),
+                  not the number; -33,025 us is in docs/research/t10_spooky_b/sitting_2026-11-15/reading.md:16,
+                  docs/research/t10_spooky_b/status_t10.txt:25 and
+                  releases/R0559_Lazy_Audio/tests/target/sitting_2026-11-15_p1/reading.md:11.
+                  Annotated, not rewritten.]
     menu open   : on the 128 covered lines, the copy replaces Denise's 640-column
                   span: net about 0 cycles a line (bounded by "no more than the
                   span it replaces"); the other 128 window lines are unchanged.

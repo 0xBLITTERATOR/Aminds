@@ -1,10 +1,16 @@
-/* R0564, ADR-0086 draft revision 1: what an OLD Pi image (today's unmodified
- * src/hal/am_input_bridge.c) does with a HOST packet (type 0x0A) from the new
- * firmware. For every HOST ARG value 0x00..0xFF, every SEQ 0x00..0xFF and every
- * following packet (type 0x01..0x09 x ARG 0x00..0xFF), then a fixed MAKE/BREAK
- * of 0x21: count PHANTOMS (an emitted event that the same stream without the
- * HOST packet does not contain, other than the gap recovery's BREAKs and
- * BTN 0 / SW 0) and LOSSES (an event of that stream that is not emitted).
+/* R0564, ADR-0086 revision 2 (criterion corrected after Gate 2 attempt 1, B1):
+ * what an OLD Pi image (today's unmodified src/hal/am_input_bridge.c) does with
+ * a HOST packet (type 0x0A) from the new firmware. For every HOST ARG value
+ * 0x00..0xFF, every SEQ 0x00..0xFF and every following packet (type 0x01..0x09
+ * x ARG 0x00..0xFF), then a fixed MAKE/BREAK of 0x21: count PHANTOMS (an
+ * emitted event that the same stream without the HOST packet does not contain,
+ * other than THE GAP'S ACTUAL RECOVERY EVENTS: the BREAK of raw 0x20, the one
+ * key held across the HOST packet, and clear_pointing's BTN 0 / SW 0) and
+ * LOSSES (an event of that stream that is not emitted).
+ * Revision 1 (commit 7ace14e9) excluded EVERY keyboard BREAK, which is wider
+ * than the criterion ADR-0086 stated; revision 2 excludes only the gap's own.
+ * Each phantom run is also classified by the first phantom's family/kind:
+ * K-MAKE, K-BREAK (a BREAK of a code other than 0x20), RESET, K-STATUS, PTR.
  * Build: cc -O2 -I include -o probe <this> src/hal/am_input_bridge.c */
 #include <stdio.h>
 #include <string.h>
@@ -39,7 +45,7 @@ int main(void)
 {
     unsigned harg, seq, t2, a2, i;
     for (harg = 0; harg < 256; harg++) {
-        unsigned long ph = 0, lo = 0, runs = 0, ph_seq_mask_hit = 0; unsigned first_seq = 999, first_ev = 0;
+        unsigned long ph = 0, lo = 0, runs = 0, ph_seq_mask_hit = 0, cls[5] = {0, 0, 0, 0, 0}; unsigned first_seq = 999, first_ev = 0;
         for (seq = 0; seq < 256; seq++) {
             for (t2 = 1; t2 <= 9; t2++) for (a2 = 0; a2 < 256; a2++) {
                 rec_t ref, out; int p = 0, l = 0;
@@ -49,8 +55,16 @@ int main(void)
                 for (i = 0; i < out.n; i++) {
                     unsigned e = out.ev[i];
                     if (has(&ref, e)) continue;
-                    if ((e >> 16) == 1u && ((e >> 8) & 0xFFu) == AM_KBD_EV_BREAK) continue;   /* the gap's release-all */
+                    if (e == ((1u << 16) | ((unsigned)AM_KBD_EV_BREAK << 8) | 0x20u)) continue;   /* the gap's release-all: raw 0x20 only */
                     if (e == ((3u << 16) | (AM_PTR_EV_BTN << 8)) || e == ((3u << 16) | (AM_PTR_EV_SW << 8))) continue; /* clear_pointing */
+                    if (!p) {   /* classify the run by its first phantom */
+                        unsigned fam = e >> 16, kind = (e >> 8) & 0xFFu;
+                        if (fam == 1u && kind == AM_KBD_EV_MAKE) cls[0]++;
+                        else if (fam == 1u && kind == AM_KBD_EV_BREAK) cls[1]++;
+                        else if (fam == 2u) cls[2]++;
+                        else if (fam == 1u) cls[3]++;
+                        else cls[4]++;
+                    }
                     p = 1; if (first_seq == 999) { first_seq = seq; first_ev = e; }
                 }
                 for (i = 0; i < ref.n; i++) if (!has(&out, ref.ev[i])) l = 1;
@@ -58,6 +72,7 @@ int main(void)
             }
         }
         printf("HOST ARG 0x%02X: runs %lu, with a phantom %lu, with a loss %lu", harg, runs, ph, lo);
+        if (ph != 0) printf("  [K-MAKE %lu K-BREAK %lu RESET %lu K-STATUS %lu PTR %lu]", cls[0], cls[1], cls[2], cls[3], cls[4]);
         if (first_seq != 999) printf("  (first phantom at SEQ 0x%02X: family %u kind %u arg 0x%02X)", first_seq, first_ev >> 16, (first_ev >> 8) & 0xFFu, first_ev & 0xFFu);
         printf("\n");
     }
