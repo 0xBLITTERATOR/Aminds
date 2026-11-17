@@ -531,3 +531,7 @@ Questions for Francesco after revision 3: 1 (changed: the rev-3 points and
 the Roadmap reading of R2-10 (c)), 7 (changed: the bounded wait and the keys
 while inserting), 10 (changed: the OFF gesture), 15 (changed: the hash
 image), 18 (new: the firmware rollback, R2-7 (b)). The others stand.
+
+## Ratification (2026-11-17)
+
+Francesco, as received: *"R0564: ratifico; tutte a»."* Every one of Questions 1-18 is answered (a) (the list is in ADR-0086, *Questions for Francesco*). Revision 3 is the ratified text. The Amends notes were applied in the ratification commit: ADR-0034, `packet_contract_rp2040_pi.md`, ADR-0058, ADR-0059, ADR-0068, ADR-0070, ADR-0071, ADR-0081, ADR-0084. The rows marked "unchanged" or "not applicable" (5, 12, 15, 21, 23, 24, 26, 27, 28) carry no note. Row 16 (R0479's selection unit, not an ADR) is superseded in the file's own comments at Gate 3. Row 29 (R-0070-SWAP) is re-homed by Question 12 (a).

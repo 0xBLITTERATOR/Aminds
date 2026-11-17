@@ -286,6 +286,8 @@ exact byte layout, link choice and bitrate are frozen in the companion
 boundary is an **event packet**, never a bit stream, that it carries a
 version field, and that its payload is post-keymap Amiga codes.
 
+> **[Amended by ADR-0086 (R0564), RATIFIED by Francesco 2026-11-17 ("R0564: ratifico; tutte a»." as received; every question answered (a)).]** **A tenth type, HOST** (ADR-0086 D1.2, D1.5; Amends row 1): `type` gains HOST = `0x0A`, inside the v1 frame. For HOST, `arg` is a project-defined **host function code** (MENU = `0x10`; `0x00..0x0F` are never assigned, ADR-0086 Context 6), never a HID usage. The third invariant reads: *ARG is a post-keymap value - an Amiga raw code for MAKE/BREAK, a host function code for HOST - never a HID usage.* A HOST packet goes to the board's disk menu, never to a guest event. The version field is not spent (A1.6 (5) unchanged, Amends row 5).
+
 **D5 — Reuse the supplied proposal as SPECIFICATION, not as code.**
 Nothing from `am_usb_key_adapter.c` enters the Pi tree as-is. Reused:
 the **keymap** (`am_keymap.{c,h}` + its host test) wholesale on the
@@ -297,6 +299,8 @@ used under B. The RP2040 side also owns, besides the keymap, the **Caps
 Lock locking** and the **Ctrl-Amiga-Amiga combo detection** (rev 1,
 D3.5/D3.6): the proposal's `tuh_hid_report_received_cb` logic for both
 is reusable as the RP2040 firmware's behavioural spec (R-d).
+
+> **[Annotated by ADR-0086 (R0564), RATIFIED by Francesco 2026-11-17 ("R0564: ratifico; tutte a»." as received; every question answered (a)).]** **The RP2040 also owns the usage-to-host-function table** (ADR-0086 D1.1, Amends row 2): a 256-entry table beside the keymap maps HID usage `0x45` (F12) to MENU and every other usage to none. The keymap itself is unchanged; F12 stays unmapped as a key.
 
 **D6 — Verification without hardware.** Because bare-metal validation
 on real RPi4 is Francesco's alone, the Gate 4 correctness signal for
@@ -482,6 +486,8 @@ host-input bridge" D8 anticipated. It opens NARROWLY: light pen, paddles and
 proportional joysticks remain out, and remain named in A1.5 as future `pot_pin`
 claimants. ADR-0022/0033 keep the chipset-side model; what A1 adds is the
 delivery path to it.)*
+
+> **[Amended by ADR-0086 (R0564), RATIFIED by Francesco 2026-11-17 ("R0564: ratifico; tutte a»." as received; every question answered (a)).]** **The scope gains one host key, F12, never delivered to the guest** (ADR-0086 D1, Amends row 3). It opens the board's disk menu; nothing else on the RP2040 side changes.
 
 ## Accuracy classification (§17.6) — provisional, to finalize at Gate 2
 
@@ -686,6 +692,8 @@ constants beside the two that already exist** at `:30-32` — `AM_PKT_DEV_ATTACH
 0x01u`, `AM_PKT_DEV_SWITCH 0x02u` — because leaving two codebases to spell bit
 meanings as literals is exactly the magic §7.2 forbids, and
 `AM_PKT_STATUS_DETACHED`/`_ATTACHED` set the precedent in the same header.
+
+> **[Annotated by ADR-0086 (R0564), RATIFIED by Francesco 2026-11-17 ("R0564: ratifico; tutte a»." as received; every question answered (a)).]** **A second extension of the same kind** (ADR-0086 D1.7, Amends row 4): the enum gains `AM_PKT_HOST = 0x0A`, the bound becomes `f[2] >= AM_PKT_MAKE && f[2] <= AM_PKT_HOST`, and `AM_PKT_HOST_MENU 0x10u` joins the ARG constants. The edits are Gate 3's; the frame code (`am_packetizer.c`) does not change.
 
 **4. THE CONTRACT DOCUMENT IS AMENDED IN THREE PLACES, NOT ONE (B-3).** Its §2
 table still gives the complete type set as *"`0x01`=MAKE … `0x04`=STATUS"*

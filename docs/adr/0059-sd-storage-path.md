@@ -1379,6 +1379,8 @@ never had.
    Writing the card before ejecting would write the image **without the guest's
    last track**.
 
+   > **[Annotated by ADR-0086 (R0564), RATIFIED by Francesco 2026-11-17 ("R0564: ratifico; tutte a»." as received; every question answered (a)).]** **The disk menu is a second trigger of the same stop** (ADR-0086 D7, Amends row 25): the same eject, write-back, load and insert, in the same order, with the diskette named by the menu. No new stop point, no rescan (ADR-0086 D6.3).
+
 > **[Amended by ADR-0071 (R0529), RATIFIED by Francesco 2026-10-04.]** **The order stands; the insert is made N boundaries after the load.** (The refusal is ADR-0059 A3.2 (6)'s, below.)
 
 7. **D3's stop-free window is NO LONGER GUARANTEED, and the measurement says
