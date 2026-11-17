@@ -1,0 +1,7 @@
+# CONTROL for keys_button_drag.script: the same keys without Left Alt (no select button); the pointer moves, the screen must not.
+4000 key make 66
+4040 key make 60
+4041 key make 4D
+4043 key break 4D
+4044 key break 60
+4151 key break 66

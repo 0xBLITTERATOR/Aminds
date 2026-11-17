@@ -1,0 +1,11 @@
+# R0564 host observation, keyboard select button: idle Workbench, pointer at its start position on the screen title bar.
+# Left Alt + Left Amiga = left button (the manual). Held for the whole drag; with Left Shift + Down (a +37/38 line step at once)
+# the pointer drags the screen's title bar down. Release all at 4150.
+4000 key make 66
+4001 key make 64
+4040 key make 60
+4041 key make 4D
+4043 key break 4D
+4044 key break 60
+4150 key break 64
+4151 key break 66

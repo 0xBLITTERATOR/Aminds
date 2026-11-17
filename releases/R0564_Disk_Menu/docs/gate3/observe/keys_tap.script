@@ -1,0 +1,37 @@
+# R0564 host observation, keyboard pointer, step sizes: taps and holds from the idle Workbench (screen static from field 3274).
+# Left Amiga 0x66, cursor Right 0x4E, Down 0x4D, Up 0x4C, Left 0x4F, Left Shift 0x60
+# a 5-field tap of Right with Left Amiga held
+4000 key make 66
+4005 key make 4E
+4010 key break 4E
+4015 key break 66
+# a 5-field tap of Down
+4100 key make 66
+4105 key make 4D
+4110 key break 4D
+4115 key break 66
+# Right with NO Amiga key held: 40 fields (control)
+4200 key make 4E
+4240 key break 4E
+# Left, Amiga held, 15 fields
+4300 key make 66
+4305 key make 4F
+4320 key break 4F
+4325 key break 66
+# Up, Amiga held, 15 fields
+4400 key make 66
+4405 key make 4C
+4420 key break 4C
+4425 key break 66
+# Left Shift + Left Amiga + Down, 20 fields
+4500 key make 66
+4501 key make 60
+4505 key make 4D
+4525 key break 4D
+4526 key break 60
+4527 key break 66
+# Right Amiga (0x67) + Right, 20 fields
+4600 key make 67
+4605 key make 4E
+4625 key break 4E
+4626 key break 67
