@@ -1,0 +1,17 @@
+Loop heads of fb_on_line's two store loops (address, address mod 16, instructions), by build:
+base   fb_on_line             doubled head 0x80ac0 mod16=0 7 instr; woven head 0x80b78 mod16=8 6 instr
+on     fb_on_line.lto_priv.0  doubled head 0x81318 mod16=8 7 instr; woven head 0x813d0 mod16=0 6 instr
+expB   fb_on_line.lto_priv.0  doubled head 0x81448 mod16=8 7 instr; woven head 0x814d0 mod16=0 6 instr
+expS3  fb_on_line.lto_priv.0  doubled head 0x80ac0 mod16=0 7 instr; woven head 0x80b78 mod16=8 6 instr
+(base = a2b1e900 shipped recipe; on = c04efd0b spec form; expB = the scratch test-earlier variant; expS3 = option S3)
+
+am_bus_present (option S3 build), the row loop of the started-cores branch (am_bus.c:1730 in source): bus->display (x19+40) and on_line (offset 0) are reloaded for every row, after the previous row's on_frame (the a19ec path):
+   a1a94:	ldr	x0, [x19, #40]
+   a1a98:	ubfx	x3, x2, #1, #1
+   a1a9c:	strb	w3, [sp, #168]
+   a1aa0:	cbz	x0, a1a28 <am_bus_present+0x3b8>
+   a1aa4:	ldr	x3, [x0]
+   a1aa8:	cbz	x3, a1b20 <am_bus_present+0x4b0>
+   a1aac:	ldr	x0, [x0, #16]
+   a1ab0:	add	x1, sp, #0x80
+   a1ab4:	blr	x3

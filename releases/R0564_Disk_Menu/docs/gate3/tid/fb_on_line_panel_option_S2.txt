@@ -1,0 +1,97 @@
+0000000000080bd0 <fb_on_line_panel>:
+   80bd0:	stp	x29, x30, [sp, #-16]!
+   80bd4:	mov	x29, sp
+   80bd8:	mov	x13, x1
+   80bdc:	bl	809d0 <fb_on_line.lto_priv.0>
+   80be0:	cbz	x0, 80cdc <fb_on_line_panel+0x10c>
+   80be4:	ldr	w1, [x0, #24]
+   80be8:	cmp	w1, #0x0
+   80bec:	ccmp	x13, #0x0, #0x4, ne	// ne = any
+   80bf0:	b.eq	80cdc <fb_on_line_panel+0x10c>  // b.none
+   80bf4:	ldr	x4, [x0, #248]
+   80bf8:	cbz	x4, 80cdc <fb_on_line_panel+0x10c>
+   80bfc:	ldrh	w1, [x13, #26]
+   80c00:	cmp	w1, #0x2b
+   80c04:	b.ls	80cdc <fb_on_line_panel+0x10c>  // b.plast
+   80c08:	sub	w1, w1, #0x2c
+   80c0c:	cmp	w1, #0xff
+   80c10:	b.hi	80cdc <fb_on_line_panel+0x10c>  // b.pmore
+   80c14:	ldr	w3, [x0, #84]
+   80c18:	lsl	w2, w1, #1
+   80c1c:	and	w7, w3, #0x1
+   80c20:	tbz	w3, #0, 80c30 <fb_on_line_panel+0x60>
+   80c24:	ldr	w1, [x0, #88]
+   80c28:	and	w1, w1, #0x1
+   80c2c:	add	w2, w2, w1
+   80c30:	ldr	w1, [x0, #256]
+   80c34:	eor	w1, w1, #0x80000000
+   80c38:	sub	w1, w2, w1
+   80c3c:	cmp	w1, #0xff
+   80c40:	b.hi	80cdc <fb_on_line_panel+0x10c>  // b.pmore
+   80c44:	ldr	w1, [x0, #104]
+   80c48:	ldr	w5, [x0, #8]
+   80c4c:	cbz	w1, 80ce4 <fb_on_line_panel+0x114>
+   80c50:	ldr	w3, [x0, #120]
+   80c54:	ldr	w1, [x0, #16]
+   80c58:	umull	x3, w3, w5
+   80c5c:	mul	x3, x3, x1
+   80c60:	ldr	w6, [x0, #260]
+   80c64:	mov	w10, #0x4000                	// #16384
+   80c68:	movk	w10, #0x1, lsl #16
+   80c6c:	sub	w1, w2, #0x80
+   80c70:	umaddl	x3, w2, w5, x3
+   80c74:	mov	w8, #0x280                 	// #640
+   80c78:	ldr	x2, [x0]
+   80c7c:	lsr	w1, w1, #1
+   80c80:	mov	w9, #0x10                  	// #16
+   80c84:	ldr	w0, [x0, #224]
+   80c88:	and	w6, w6, #0x1
+   80c8c:	umull	x6, w6, w10
+   80c90:	add	x3, x2, x3
+   80c94:	cmp	w0, w9
+   80c98:	csel	w0, w0, w9, ls	// ls = plast
+   80c9c:	lsl	w0, w0, #1
+   80ca0:	umaddl	x1, w1, w8, x6
+   80ca4:	add	x1, x4, x1
+   80ca8:	cbz	w7, 80d08 <fb_on_line_panel+0x138>
+   80cac:	lsl	x2, x0, #1
+   80cb0:	add	x0, x2, #0xa00
+   80cb4:	add	x2, x2, x3
+   80cb8:	add	x3, x0, x3
+   80cbc:	nop
+   80cc0:	ldrb	w0, [x1], #1
+   80cc4:	and	x0, x0, #0xf
+   80cc8:	add	x0, x0, #0xa, lsl #12
+   80ccc:	ldr	w0, [x4, x0, lsl #2]
+   80cd0:	str	w0, [x2], #4
+   80cd4:	cmp	x2, x3
+   80cd8:	b.ne	80cc0 <fb_on_line_panel+0xf0>  // b.any
+   80cdc:	ldp	x29, x30, [sp], #16
+   80ce0:	ret
+   80ce4:	ldr	w1, [x0, #64]
+   80ce8:	mov	x3, #0x0                   	// #0
+   80cec:	cbz	w1, 80c60 <fb_on_line_panel+0x90>
+   80cf0:	ldr	w1, [x0, #16]
+   80cf4:	ldr	w3, [x0, #68]
+   80cf8:	umull	x1, w1, w5
+   80cfc:	sbfx	x3, x3, #0, #1
+   80d00:	and	x3, x3, x1
+   80d04:	b	80c60 <fb_on_line_panel+0x90>
+   80d08:	lsl	x0, x0, #1
+   80d0c:	add	x5, x0, x5
+   80d10:	add	x6, x0, #0xa00
+   80d14:	add	x5, x5, x3
+   80d18:	add	x6, x6, x3
+   80d1c:	add	x2, x3, x0
+   80d20:	ldrb	w0, [x1], #1
+   80d24:	and	x0, x0, #0xf
+   80d28:	add	x0, x0, #0xa, lsl #12
+   80d2c:	ldr	w0, [x4, x0, lsl #2]
+   80d30:	str	w0, [x2], #4
+   80d34:	str	w0, [x5], #4
+   80d38:	cmp	x6, x2
+   80d3c:	b.ne	80d20 <fb_on_line_panel+0x150>  // b.any
+   80d40:	b	80cdc <fb_on_line_panel+0x10c>
+   80d44:	nop
+   80d48:	nop
+   80d4c:	nop

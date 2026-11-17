@@ -1,0 +1,103 @@
+fb_on_line's raw instruction words (objdump -d, the function only), base a2b1e900 vs each option; every differing word:
+== option S (128 instructions; base 128)
+  base: adrp x8, 5e7000 <g_store+0x3b80>  |  option: adrp x8, 615000 <g_store+0x4740>
+  base: add x8, x8, #0xd40  |  option: add x8, x8, #0x180
+  base: adrp x8, 5e7000 <g_store+0x3b80>  |  option: adrp x8, 615000 <g_store+0x4740>
+  base: add x8, x8, #0xd40  |  option: add x8, x8, #0x180
+  differing words: 4
+== option S2 (128 instructions; base 128)
+  base: lsl w5, w2, #1  |  option: lsl w6, w2, #1
+  base: and w9, w3, #0x1  |  option: and w11, w3, #0x1
+  base: add w5, w5, w2  |  option: add w6, w6, w2
+  base: eor w2, w9, #0x1  |  option: eor w2, w11, #0x1
+  base: add w2, w2, w5  |  option: add w2, w2, w6
+  base: ldr w2, [x0, #224]  |  option: ldr w3, [x0, #224]
+  base: mov w4, #0x10                    |  option: mov w5, #0x10                  
+  base: mov w6, #0x102                   |  option: mov w9, #0x102                 
+  base: mov w7, #0x0                     |  option: mov w2, #0x0                   
+  base: ldrh w3, [x1, #24]  |  option: ldrh w4, [x1, #24]
+  base: ldr x11, [x1]  |  option: cmp w3, w5
+  base: cmp w2, w4  |  option: csel w3, w3, w5, ls
+  base: csel w2, w2, w4, ls  |  option: add w10, w3, #0x140
+  base: add w10, w2, #0x140  |  option: sub w9, w9, w3
+  base: sub w6, w6, w2  |  option: lsl w10, w10, #1
+  base: lsl w10, w10, #1  |  option: cmp w4, w9
+  base: cmp w6, w3  |  option: b.ls 80a6c <fb_on_line.lto_priv.0+0x9c>  // b.plast
+  base: b.cs 80a70 <fb_on_line+0xa0>  // b.hs, b.nlast  |  option: sub w4, w4, #0x102
+  base: sub w3, w3, #0x102  |  option: add w4, w4, w3
+  base: add w3, w3, w2  |  option: cmp w4, w10
+  base: cmp w3, w10  |  option: csel w2, w4, w10, ls
+  base: csel w7, w3, w10, ls  |  option: ldp w4, w5, [x0, #8]
+  base: ldp w3, w4, [x0, #8]  |  option: ldr w3, [x0, #104]
+  base: ldr w2, [x0, #104]  |  option: cmp w5, w2
+  base: cmp w4, w7  |  option: csel w2, w5, w2, ls
+  base: csel w1, w4, w7, ls  |  option: cbnz w3, 80b24 <fb_on_line.lto_priv.0+0x154>
+  base: cbnz w2, 80b24 <fb_on_line+0x154>  |  option: ldr w3, [x0, #64]
+  base: ldr w2, [x0, #64]  |  option: mov x7, #0x0                   
+  base: mov x7, #0x0                     |  option: cbnz w3, 80b48 <fb_on_line.lto_priv.0+0x178>
+  base: cbnz w2, 80b48 <fb_on_line+0x178>  |  option: ldr x3, [x0]
+  base: ldr x2, [x0]  |  option: umaddl x6, w6, w4, x7
+  base: umaddl x5, w5, w3, x7  |  option: add x3, x3, x6
+  base: add x2, x2, x5  |  option: cbnz w11, 80b5c <fb_on_line.lto_priv.0+0x18c>
+  base: cbnz w9, 80b5c <fb_on_line+0x18c>  |  option: add x4, x3, x4
+  base: add x3, x2, x3  |  option: cbz w2, 80ae8 <fb_on_line.lto_priv.0+0x118>
+  base: cbz w1, 80ae8 <fb_on_line+0x118>  |  option: adrp x8, 615000 <g_store+0x4740>
+  base: adrp x8, 5e7000 <g_store+0x3b80>  |  option: add x8, x8, #0x180
+  base: add x8, x8, #0xd40  |  option: ldr x1, [x1]
+  base: add x6, x11, w6, uxtw #1  |  option: mov x5, x3
+  base: mov x5, x2  |  option: mov x7, x4
+  base: mov x7, x3  |  option: add x6, x1, w9, uxtw #1
+  base: add x9, x2, w1, uxtw #2  |  option: add x9, x3, w2, uxtw #2
+  base: ldrh w4, [x6], #2  |  option: ldrh w1, [x6], #2
+  base: and x4, x4, #0xfff  |  option: and x1, x1, #0xfff
+  base: ldr w4, [x8, x4, lsl #2]  |  option: ldr w1, [x8, x1, lsl #2]
+  base: str w4, [x5], #4  |  option: str w1, [x5], #4
+  base: str w4, [x7], #4  |  option: str w1, [x7], #4
+  base: cmp w10, w1  |  option: cmp w2, w10
+  base: b.ls 80b20 <fb_on_line+0x150>  // b.plast  |  option: b.cs 80b20 <fb_on_line.lto_priv.0+0x150>  // b.hs, b.nlast
+  base: ldr w4, [x0, #12]  |  option: ldr w5, [x0, #12]
+  base: ubfiz x5, x1, #2, #32  |  option: ubfiz x6, x2, #2, #32
+  base: add x2, x2, x5  |  option: add x1, x3, x6
+  base: add x3, x3, x5  |  option: add x3, x4, x6
+  base: str wzr, [x2]  |  option: str wzr, [x1]
+  base: add w1, w1, #0x1  |  option: add w2, w2, #0x1
+  base: add x2, x2, #0x4  |  option: add x1, x1, #0x4
+  base: cmp w10, w1  |  option: cmp w2, w10
+  base: b.ls 80b20 <fb_on_line+0x150>  // b.plast  |  option: b.cs 80b20 <fb_on_line.lto_priv.0+0x150>  // b.hs, b.nlast
+  base: ldr w4, [x0, #12]  |  option: ldr w5, [x0, #12]
+  base: cmp w1, w4  |  option: cmp w2, w5
+  base: umull x7, w7, w3  |  option: umull x7, w7, w4
+  base: ldr w2, [x12, #176]  |  option: ldr w3, [x12, #176]
+  base: add w2, w2, #0x1  |  option: add w3, w3, #0x1
+  base: str w2, [x12, #176]  |  option: str w3, [x12, #176]
+  base: b 80a90 <fb_on_line+0xc0>  |  option: b 80a8c <fb_on_line.lto_priv.0+0xbc>
+  base: umull x8, w8, w3  |  option: umull x8, w8, w4
+  base: b 80a90 <fb_on_line+0xc0>  |  option: b 80a8c <fb_on_line.lto_priv.0+0xbc>
+  base: mov x3, x2  |  option: cbz w2, 80b9c <fb_on_line.lto_priv.0+0x1cc>
+  base: cbz w1, 80b9c <fb_on_line+0x1cc>  |  option: adrp x8, 615000 <g_store+0x4740>
+  base: adrp x8, 5e7000 <g_store+0x3b80>  |  option: add x8, x8, #0x180
+  base: add x8, x8, #0xd40  |  option: ldr x5, [x1]
+  base: add x6, x11, w6, uxtw #1  |  option: mov x1, x3
+  base: add x3, x2, w1, uxtw #2  |  option: add x5, x5, w9, uxtw #1
+  base: nop   |  option: add x3, x3, w2, uxtw #2
+  base: ldrh w4, [x6], #2  |  option: ldrh w4, [x5], #2
+  base: str w4, [x2], #4  |  option: str w4, [x1], #4
+  base: cmp x2, x3  |  option: cmp x1, x3
+  base: cmp w10, w1  |  option: cmp w2, w10
+  base: b.ls 80b20 <fb_on_line+0x150>  // b.plast  |  option: b.cs 80b20 <fb_on_line.lto_priv.0+0x150>  // b.hs, b.nlast
+  base: ldr w4, [x0, #12]  |  option: ldr w5, [x0, #12]
+  base: mov x2, x3  |  option: mov x1, x3
+  base: add w1, w1, #0x1  |  option: add w2, w2, #0x1
+  base: str wzr, [x2]  |  option: str wzr, [x1]
+  base: add x2, x2, #0x4  |  option: add x1, x1, #0x4
+  base: cmp w10, w1  |  option: cmp w2, w10
+  base: b.ls 80b20 <fb_on_line+0x150>  // b.plast  |  option: b.cs 80b20 <fb_on_line.lto_priv.0+0x150>  // b.hs, b.nlast
+  base: ldr w4, [x0, #12]  |  option: ldr w5, [x0, #12]
+  base: cmp w1, w4  |  option: cmp w2, w5
+  differing words: 88
+== option S3 (128 instructions; base 128)
+  base: adrp x8, 5e7000 <g_store+0x3b80>  |  option: adrp x8, 615000 <g_store+0x4740>
+  base: add x8, x8, #0xd40  |  option: add x8, x8, #0x180
+  base: adrp x8, 5e7000 <g_store+0x3b80>  |  option: adrp x8, 615000 <g_store+0x4740>
+  base: add x8, x8, #0xd40  |  option: add x8, x8, #0x180
+  differing words: 4

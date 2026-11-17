@@ -1,0 +1,5 @@
+  [INFO] woven store loop: 6 instructions, equal
+  [INFO] doubled store loop: 7 instructions, equal
+  [INFO] ON additions inside the permitted list: none
+  [FAIL] no tail call `b fb_panel_line` in the ON function
+T-ID: FAIL
