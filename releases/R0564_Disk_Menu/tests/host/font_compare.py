@@ -20,6 +20,14 @@ stems in 8x8; the judgement is Francesco's.
 
 Usage (from the repository root):
   python3 -I releases/R0564_Disk_Menu/tests/host/font_compare.py [table.c] [fontdir]
+  python3 -I releases/R0564_Disk_Menu/tests/host/font_compare.py --require-min-distance N [table.c] [fontdir]
+
+--require-min-distance N (R0564, Francesco's "A" of 2026-11-17): the pass/fail
+mode. After the report, it exits 1 if any compared glyph has a least distance
+below N to any compared font over the nine shifts, and lists those glyphs
+(character, least distance, the number of fonts reaching it; no bits). The
+space (0x20) is EXEMPT: a blank cell cannot differ from another blank cell, so
+it is reported but never fails. Exit 0 when every other glyph reaches N.
 """
 import gzip, os, re, sys
 
@@ -90,9 +98,18 @@ def ham(a, b):
 def label(c):
     return {0x20: 'space'}.get(c, chr(c))
 
+EXEMPT = {0x20: 'a blank cell cannot differ'}
+
 def main():
-    src = sys.argv[1] if len(sys.argv) > 1 else 'src/hal/rpi4/am_menu_font.c'
-    root = sys.argv[2] if len(sys.argv) > 2 else '/usr/share/consolefonts'
+    args = sys.argv[1:]
+    need = None
+    if args[:1] == ['--require-min-distance']:
+        if len(args) < 2 or not args[1].isdigit():
+            sys.stderr.write('usage: font_compare.py [--require-min-distance N] [table.c] [fontdir]\n')
+            return 2
+        need = int(args[1]); args = args[2:]
+    src = args[0] if len(args) > 0 else 'src/hal/rpi4/am_menu_font.c'
+    root = args[1] if len(args) > 1 else '/usr/share/consolefonts'
     mine = project_glyphs(src)
     fonts = []
     for f in sorted(os.listdir(root)):
@@ -157,6 +174,24 @@ def main():
             if sh != (0, 0): extra += ' shift (%d,%d)' % sh
             if d0 != dm: extra += ' d0=%d' % d0
             P('  %-30s %2d%s' % (name, dm, extra))
+    if need is not None:
+        P('')
+        P('PASS/FAIL (--require-min-distance %d): a glyph fails if its least distance to any font, any shift, is below %d.' % (need, need))
+        P('  exempt: ' + ', '.join('0x%02X %s (%s)' % (c, label(c), why) for c, why in sorted(EXEMPT.items())))
+        fails = []
+        for c in codes:
+            if c in EXEMPT: continue
+            vals = [res[n][c][1] for n, _ in fonts if res[n][c]]
+            if not vals: continue
+            least = min(vals)
+            if least < need:
+                fails.append('%s(%d,%d)' % (label(c), least, sum(1 for v in vals if v == least)))
+        P('  failing %d: %s' % (len(fails), ' '.join(fails) or '-'))
+        P('  "x(d,k)": glyph x, least distance d, reached by k font(s)')
+        P('  RESULT: %s' % ('PASS' if not fails else 'FAIL'))
+        print('\n'.join(L))
+        return 1 if fails else 0
     print('\n'.join(L))
+    return 0
 
-main()
+sys.exit(main())
