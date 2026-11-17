@@ -1,6 +1,13 @@
 # R0563 — Eon's missing wolf head and lower bird flock: when the 68000 sees an interrupt it raised itself
 
-**Status: Gate 0 DONE 2026-11-16** (`docs/gate0_research.md`). The evidence-class question is Francesco's. *(Before: OPENED 2026-11-16 at Gate 0.)*
+**Status (2026-11-17): Francesco has answered the evidence-class questions.** His words, as received: *"R0563: Q1 a; Q2 a; Q3 a"*. That gives:
+- **Q1 (a):** candidate C3. A rise or fall of the interrupt level caused by a custom-register write (INTREQ, INTENA, the direct-mode AUDxDAT path; the writer the CPU or the Copper) reaches the CPU's sample 3 CCK later. Chipset events keep today's timing.
+- **Q2 (a):** the same rule for a CPU stopped in STOP.
+- **Q3 (a):** 3 CCK is stated as a convention, not as a sourced fact: *"a change made by a register write is never recognised at the end of the instruction that writes it; it is recognised at the next boundary"*.
+
+The evidence is indirect: the program's intent, WinUAE and vAmiga (hypothesis grade), and his recording. The precedent is R0556's answer 1. **Next: Gate 1**, the amendments of H-7, ADR-0013 D2, ADR-0015 D10, ADR-0023 F-10 and ADR-0024 D7, and the correction's specification. Then a blind Gate 2 on Opus and his ratification. Then Gate 3: the correction patch to the Reference, the new machine, the goldens.
+
+*(2026-11-17: this said "Gate 0 DONE 2026-11-16 ... The evidence-class question is Francesco's", true only until he answered. Fixed, not worked around.)* Before it: Gate 0 DONE 2026-11-16 (`docs/gate0_research.md`). Before that: OPENED 2026-11-16 at Gate 0.
 
 **Milestone.** *SIMD Paths* (`SIMD_PATHS_MILESTONE_STATE.md`), where the Reference corrections R0556 and R0557 also sit. It runs beside R0564 (Disk Menu), which touches no machine code. The two meet only at integration.
 
