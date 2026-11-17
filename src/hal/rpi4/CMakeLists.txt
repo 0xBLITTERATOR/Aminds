@@ -316,6 +316,14 @@ option(AMINDS_FLIP_CUT "R0546 (ADR-0084 D6): the buffer switch at the field mark
 # flip-core image. OFF by default, NOT a term of the cores default's condition above (the image it measures is the shipped configuration plus the probe) and never set ON by any computed default; with it OFF every
 # image is what it was, byte for byte (releases/R0562_Core0_HAL/tests/target/build_r0562_images.sh proves it). Refusals R0562-1..5 are below the flip core's own.
 option(AMINDS_CORE0_PROBE "R0562 (his Q2 a): the core-0 probe - PMCCNTR_EL0 brackets around the clean, the draw, Paula's sink, the drain, the present glue and the main loop, printed per 5 s window as [C0P] lines (research only; needs the flip-core image: AMINDS_FLIP_CORE and AMINDS_FLIP_CUT and the ROM; refused with AMINDS_BOARD_HASH and AMINDS_CORES_K; default OFF)" OFF)
+# R0564 (ADR-0086 D8.1-D8.4, RATIFIED by Francesco 2026-11-17, Question 10 (a); spec 9): the disk menu. ON by default for every Kickstart-ROM
+# image except the calibration image (the hash image carries it, D8.3; the calibration image has none, D8.4). The default is computed at the
+# first configure, as R0543's and R0546's are: a build directory keeps the value it first computed, so use a fresh, named directory.
+set(_aminds_menu_default OFF)
+if(AMINDS_KICKSTART_ROM AND NOT AMINDS_FLIP_CAL)
+    set(_aminds_menu_default ON)
+endif()
+option(AMINDS_DISK_MENU "R0564 (ADR-0086): the F12 disk menu - the menu unit and its calls from kbd_input.c, the font, the panel, the per-line test and the latch, the driver's request take; ON by default for every Kickstart-ROM image except the calibration image; OFF is NOT byte-identical to the base image (ADR-0086 D8.2)" ${_aminds_menu_default})
 option(AMINDS_FLIP_CAL "R0546 (ADR-0084 D9): the calibration image of sitting (a) - no machine (AM_CORES_FLIP_CAL; needs AMINDS_FLIP_CORE; refused with AMINDS_KICKSTART_ROM, AMINDS_SMP_CORES, AMINDS_BOARD_HASH)" OFF)
 
 # R0510-B: the vblank-aligned deferred flip. WITHDRAWN AS DEFAULT after the
@@ -421,6 +429,9 @@ if(AMINDS_SMP)
     endif()
     if(AMINDS_CORE0_PROBE)
         string(APPEND _img_cfg " core0-probe=on")   # R0562: the image says which one it is (R0460's rule); after flip-cut=on, before disk=
+    endif()
+    if(AMINDS_DISK_MENU)
+        string(APPEND _img_cfg " disk-menu=on")     # R0564 (spec 9, G1-9): after core0-probe=on, before disk=
     endif()
 endif()
 if(NOT AMINDS_IMAGE_NAME)
@@ -788,6 +799,17 @@ if(AMINDS_FLIP_CORE)
 endif()
 message(STATUS "R0546 flip: ${AMINDS_FLIP_CORE}, cut: ${AMINDS_FLIP_CUT}, cal: ${AMINDS_FLIP_CAL}")
 message(STATUS "R0562 core0 probe: ${AMINDS_CORE0_PROBE}")
+# R0564 (ADR-0086 D8; spec 9): the menu's refusals, then its one definition.
+if(AMINDS_DISK_MENU AND NOT AMINDS_KICKSTART_ROM)                                    # R0564-1
+    message(FATAL_ERROR "R0564: AMINDS_DISK_MENU=ON needs AMINDS_KICKSTART_ROM - the panel and the driver's step live in the Kickstart loop (ADR-0086 D8.1). Type -DAMINDS_KICKSTART_ROM=<the ROM's absolute path> or -DAMINDS_DISK_MENU=OFF.")
+endif()
+if(AMINDS_DISK_MENU AND AMINDS_FLIP_CAL)                                             # R0564-2
+    message(FATAL_ERROR "R0564: AMINDS_DISK_MENU=ON with AMINDS_FLIP_CAL=ON is refused - the calibration image has no menu (ADR-0086 D8.4). Type -DAMINDS_DISK_MENU=OFF.")
+endif()
+if(AMINDS_DISK_MENU)
+    add_compile_definitions(AMINDS_DISK_MENU=1)
+endif()
+message(STATUS "R0564 disk menu: ${AMINDS_DISK_MENU}")
 if(AMINDS_CORE0_PROBE)
     add_compile_definitions(AM_CORES_C0P=1)   # R0562 (specs/core0_probe.md section 2): every edit of an existing file is under #ifdef AM_CORES_C0P
 endif()
@@ -923,6 +945,11 @@ add_executable(aminds_rpi4_boot
     ${AMINDS_ROOT}/src/machine/am_memory.c
     ${AMINDS_ROOT}/src/machine/am_timing.c
 )
+# R0564 (ADR-0086; spec 9): the menu unit and the generated font, beside am_disk_select.c's role - and, by R0479's lesson above, ALSO in the
+# host targets that test them (root CMakeLists.txt, R0564's block). Under the option: an image without the menu does not carry them.
+if(AMINDS_DISK_MENU)
+    target_sources(aminds_rpi4_boot PRIVATE am_disk_menu.c am_menu_font.c)
+endif()
 
 if(AMINDS_SUBSTRATE_PROBE)
     # R0534 (spec 2.4): the probe unit, compiled WITHOUT LTO. Under the project's

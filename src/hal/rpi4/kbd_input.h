@@ -89,6 +89,15 @@ am_disk_select_t *kbd_input_disk_select(void);
  */
 am_input_port_t *kbd_input_port(void);
 
+#ifdef AMINDS_DISK_MENU
+/* R0564 (ADR-0086 D2.1): the disk menu, a wiring accessor. main.c's
+ * ks_menu_step calls only the menu's driver group on it (the request, the
+ * outcome and the view) and the status line its one diagnostic read; no
+ * main.c code pushes into the port. */
+#include "am_disk_menu.h"
+am_disk_menu_t *kbd_input_disk_menu(void);
+#endif
+
 #ifdef AMINDS_BOARD_HASH
 /* R0522 (ADR-0070 D3): the hash image installs the port's record sink (the
  * fold into the line's publications and the [BI] line); call after

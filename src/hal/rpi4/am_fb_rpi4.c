@@ -28,6 +28,9 @@
 #endif
 #include <stddef.h>
 #ifdef AM_CORES_FLIP
+#ifdef AMINDS_DISK_MENU
+#include "am_menu_font.h"  /* R0564 (ADR-0086 D5): the menu's glyphs, generated from am_menu_font.txt */
+#endif
 #include "uart0.h"        /* R0546 (ADR-0084, RATIFIED by Francesco 2026-10-15, "R0546 A-Q1 sì a tutti i gruppi; A-Q4 b; A-Q5 b; A-Q6 b"), D3.3: the one WARNING flip-mbox line of the transport's guard */
 #endif
 
@@ -877,6 +880,76 @@ static uint32_t expand_12_to_xrgb8888(uint16_t c)
     return r8 | (g8 << 8) | (b8 << 16);
 }
 
+#ifdef AMINDS_DISK_MENU
+/*
+ * R0564 (ADR-0086 D4.1, spec 6.2): THE PANEL'S TWO VARIANTS of fb_on_line's two bodies, in one separate noinline function called on the
+ * panel's rows only, behind fb_on_line's one per-line branch, so that fb_on_line gains one compare, one branch and one call and its two
+ * existing store loops are left as they are (T-ID). Woven (LACE set): one row; doubled (LACE clear): two rows. For its row or rows:
+ * Denise's columns [0, min(n, px0)); black over [min(n, px0), px0); the panel over [px0, px1) whatever n is; Denise's columns [px1, n)
+ * when n > px1; black over [max(n, px1), min(cols, width)). The panel's index row is (top - TOP) >> 1 in both (stored once, drawn on two
+ * rows). Never a per-pixel predicate.
+ */
+static __attribute__((noinline)) void fb_panel_line(am_fb_rpi4_t *fb, volatile uint8_t *row, uint32_t top, uint32_t n,
+                                                    uint32_t cols, uint32_t first, const uint16_t *colour)
+{
+    const am_fb_panel_t *p = fb->panel;
+    uint32_t px0 = (cols - AM_FB_PANEL_W) / 2u;
+    uint32_t px1 = px0 + AM_FB_PANEL_W;
+    uint32_t end = (cols < fb->width) ? cols : fb->width;
+    uint32_t a = (n < px0) ? n : px0;          /* Denise's columns left of the panel */
+    uint32_t t = (n > px1) ? n : px1;          /* the black tail's start */
+    const uint8_t *src = p->buf[fb->panel_buf & 1u] + (uintptr_t)((top - AM_FB_PANEL_TOP) >> 1) * AM_FB_PANEL_W;
+    uint32_t x;
+
+    if (fb->lace & 1u) {
+        /* the woven variant: one row */
+        for (x = 0u; x < a; x++) {
+            *(volatile uint32_t *)(row + (uintptr_t)x * 4u) = g_xrgb_lut[colour[x + first] & 0x0FFFu];
+        }
+        for (; x < px0; x++) {
+            *(volatile uint32_t *)(row + (uintptr_t)x * 4u) = 0u;
+        }
+        for (; x < px1; x++) {
+            *(volatile uint32_t *)(row + (uintptr_t)x * 4u) = p->pal[src[x - px0] & 15u];
+        }
+        for (; x < n; x++) {
+            *(volatile uint32_t *)(row + (uintptr_t)x * 4u) = g_xrgb_lut[colour[x + first] & 0x0FFFu];
+        }
+        for (x = t; x < end; x++) {
+            *(volatile uint32_t *)(row + (uintptr_t)x * 4u) = 0u;
+        }
+        return;
+    }
+    {
+        /* the doubled variant: two rows */
+        volatile uint8_t *row2 = row + fb->pitch;
+        for (x = 0u; x < a; x++) {
+            uint32_t v = g_xrgb_lut[colour[x + first] & 0x0FFFu];
+            *(volatile uint32_t *)(row + (uintptr_t)x * 4u) = v;
+            *(volatile uint32_t *)(row2 + (uintptr_t)x * 4u) = v;
+        }
+        for (; x < px0; x++) {
+            *(volatile uint32_t *)(row + (uintptr_t)x * 4u) = 0u;
+            *(volatile uint32_t *)(row2 + (uintptr_t)x * 4u) = 0u;
+        }
+        for (; x < px1; x++) {
+            uint32_t v = p->pal[src[x - px0] & 15u];
+            *(volatile uint32_t *)(row + (uintptr_t)x * 4u) = v;
+            *(volatile uint32_t *)(row2 + (uintptr_t)x * 4u) = v;
+        }
+        for (; x < n; x++) {
+            uint32_t v = g_xrgb_lut[colour[x + first] & 0x0FFFu];
+            *(volatile uint32_t *)(row + (uintptr_t)x * 4u) = v;
+            *(volatile uint32_t *)(row2 + (uintptr_t)x * 4u) = v;
+        }
+        for (x = t; x < end; x++) {
+            *(volatile uint32_t *)(row + (uintptr_t)x * 4u) = 0u;
+            *(volatile uint32_t *)(row2 + (uintptr_t)x * 4u) = 0u;
+        }
+    }
+}
+#endif
+
 /*
  * on_line: draw one completed Display-Representation line. Single-
  * buffered, straight into the one framebuffer as it arrives (ADR-0044
@@ -1004,6 +1077,14 @@ static void fb_on_line(void *ctx, const am_display_line_t *line)
 #endif
     row = (volatile uint8_t *)fb->base + back_off
         + (uintptr_t)top * fb->pitch;
+#ifdef AMINDS_DISK_MENU
+    /* R0564 (ADR-0086 D4.1, spec 6.2): the panel's ONE per-line test - one compare, one branch (hidden: panel_top_x 0, the subtrahend
+     * 0x80000000, never below 256 for top <= 511; shown: top - 128). The call then return is a tail call at -O3 -flto (T-ID). */
+    if ((top - (fb->panel_top_x ^ AM_FB_PANEL_SHOWN_X)) < AM_FB_PANEL_H) {
+        fb_panel_line(fb, row, top, n, cols, first, line->colour);
+        return;
+    }
+#endif
     if (woven) {
         /* R0488 (ADR-0058 A2.D1): the woven body - one row, one store. */
         for (x = 0u; x < n; x++) {
@@ -1049,6 +1130,187 @@ static void fb_on_line_c0p(void *ctx, const am_display_line_t *line)
     c0p_end_inner(C0P_DRAW, t0);
 }
 #endif
+#ifdef AMINDS_DISK_MENU
+/* R0564 (ADR-0086 D4.3; spec 6.4): flip started (core 0's own word). */
+static int fb_flip_started(const am_fb_rpi4_t *fb)
+{
+#ifdef AM_CORES_FLIP
+    return fb->fc_on != 0;
+#else
+    (void)fb;
+    return 0;
+#endif
+}
+
+/* R0564 (spec 6.4): see am_fb_rpi4.h. Wiring. */
+void am_fb_rpi4_panel_attach(am_fb_rpi4_t *fb, am_fb_panel_t *p)
+{
+    static const uint16_t rgb12[4] = AM_FB_PANEL_RGB12;
+    uint32_t cols, px0;
+    unsigned i;
+
+    if (fb == NULL || p == NULL) {
+        return;
+    }
+    for (i = 0u; i < 16u; i++) {
+        p->pal[i] = expand_12_to_xrgb8888(rgb12[(i < 4u) ? i : 0u]);
+    }
+    cols = am_fb_rpi4_pres_cols(fb);
+    px0 = (cols >= AM_FB_PANEL_W) ? (cols - AM_FB_PANEL_W) / 2u : 0u;
+    p->fits = (uint8_t)(cols >= AM_FB_PANEL_W && fb->width >= px0 + AM_FB_PANEL_W
+                        && fb->height >= AM_FB_PANEL_TOP + AM_FB_PANEL_H);
+    fb->panel = p;
+}
+
+/* R0564 (ADR-0086 D4.3; spec 6.4): see am_fb_rpi4.h. */
+void am_fb_rpi4_panel_latch(am_fb_rpi4_t *fb)
+{
+    am_fb_panel_t *p;
+
+    if (fb == NULL || fb->panel == NULL) {
+        return;
+    }
+    p = fb->panel;
+    if (p->rseq != p->lseq) {                       /* a render completed since the last latch: swap */
+        p->back ^= 1u;
+        p->lseq = p->rseq;
+    }
+    fb->panel_top_x = (p->want && p->fits) ? (AM_FB_PANEL_TOP ^ AM_FB_PANEL_SHOWN_X) : 0u;   /* the two words of ADR-0086 D4.3 */
+    fb->panel_buf = (uint32_t)(p->back ^ 1u);
+    if (p->mark_seq != p->latched_mark && fb->panel_top_x != 0u) {   /* the first latch that carries a new Inserting row */
+        p->latched_mark = p->mark_seq;
+        p->carried = 1u;
+        p->published_nf = 0u;
+#ifdef AM_CORES_FLIP
+        p->row_latch_head = fb_flip_started(fb) ? fb->fc.head : 0u;  /* one load of core 0's own word, one store */
+#else
+        p->row_latch_head = 0u;
+#endif
+    } else if (p->carried) {
+        p->published_nf = 1u;                        /* a later latch point */
+    }
+}
+
+/* R0564 (ADR-0086 D7.3; spec 6.4): see am_fb_rpi4.h. */
+int am_fb_rpi4_panel_row_published(const am_fb_rpi4_t *fb)
+{
+    const am_fb_panel_t *p;
+
+    if (fb == NULL || fb->panel == NULL) {
+        return 0;
+    }
+    p = fb->panel;
+    if (!p->carried || p->latched_mark != p->mark_seq) {
+        return 0;
+    }
+#ifdef AM_CORES_FLIP
+    if (fb_flip_started(fb)) {
+        return (fb->fc.head - p->row_latch_head) >= 2u;
+    }
+#endif
+    return p->published_nf != 0u;
+}
+
+/* R0564 (spec 6.5): see am_fb_rpi4.h. */
+void am_fb_panel_set_row(am_fb_panel_t *p, unsigned text_row, const char cells[80], unsigned attr)
+{
+    unsigned i, diff;
+
+    if (p == NULL || text_row >= AM_FB_PANEL_ROWS) {
+        return;
+    }
+    diff = (p->attr[text_row] != (uint8_t)attr);
+    for (i = 0u; i < AM_FB_PANEL_COLS; i++) {
+        if (p->cell[text_row][i] != cells[i]) {
+            p->cell[text_row][i] = cells[i];
+            diff = 1u;
+        }
+    }
+    p->attr[text_row] = (uint8_t)attr;
+    if (diff) {
+        /* changed: both buffers lack it (the back one is drawn now; the other at the first render after the next swap) */
+        p->stale[0] = (uint16_t)(p->stale[0] | (1u << text_row));
+        p->stale[1] = (uint16_t)(p->stale[1] | (1u << text_row));
+    }
+}
+
+/* One text row into buffer b: 8 index rows x 640 bytes (spec 6.5). */
+static void fb_panel_draw_row(am_fb_panel_t *p, unsigned b, unsigned r)
+{
+    uint8_t *dst = p->buf[b & 1u] + (uintptr_t)r * AM_FB_PANEL_ROWPX * AM_FB_PANEL_W;
+    unsigned attr = p->attr[r], ir, c, k;
+
+    for (ir = 0u; ir < AM_FB_PANEL_ROWPX; ir++) {
+        uint8_t *d = dst + (uintptr_t)ir * AM_FB_PANEL_W;
+        if (attr == AM_FB_PANEL_ATTR_RULE) {
+            uint8_t v = (ir == AM_FB_PANEL_RULE_IR0 || ir == AM_FB_PANEL_RULE_IR1) ? AM_FB_PANEL_RULE : AM_FB_PANEL_BG;
+            for (c = 0u; c < AM_FB_PANEL_W; c++) {
+                d[c] = v;
+            }
+            continue;
+        }
+        for (c = 0u; c < AM_FB_PANEL_COLS; c++) {
+            uint8_t bits = am_menu_font_glyph((uint8_t)p->cell[r][c])[ir];
+            uint8_t fg = (attr == AM_FB_PANEL_ATTR_BAR) ? AM_FB_PANEL_BG : AM_FB_PANEL_FG;    /* the bar: index 0 on 3 */
+            uint8_t bg = (attr == AM_FB_PANEL_ATTR_BAR) ? AM_FB_PANEL_BAR : AM_FB_PANEL_BG;
+            for (k = 0u; k < AM_FB_PANEL_CELL_W; k++) {
+                d[c * AM_FB_PANEL_CELL_W + k] = ((bits >> (7u - k)) & 1u) ? fg : bg;   /* bit 7 is the leftmost column */
+            }
+        }
+    }
+}
+
+/* R0564 (spec 6.5): see am_fb_rpi4.h. */
+unsigned am_fb_panel_render(am_fb_panel_t *p)
+{
+    unsigned b, r, drawn = 0u;
+    uint16_t m;
+
+    if (p == NULL) {
+        return 0u;
+    }
+    b = p->back & 1u;
+    m = p->stale[b];
+    for (r = 0u; r < AM_FB_PANEL_ROWS; r++) {
+        if ((m >> r) & 1u) {
+            fb_panel_draw_row(p, b, r);
+            drawn++;
+        }
+    }
+    p->stale[b] = 0u;
+    if (drawn != 0u) {
+        p->rseq++;
+    }
+    return drawn;
+}
+
+/* R0564 (spec 6.5): see am_fb_rpi4.h. */
+void am_fb_panel_show(am_fb_panel_t *p)
+{
+    unsigned r, c;
+
+    if (p == NULL) {
+        return;
+    }
+    for (r = 0u; r < AM_FB_PANEL_ROWS; r++) {
+        for (c = 0u; c < AM_FB_PANEL_COLS; c++) {
+            p->cell[r][c] = ' ';
+        }
+        p->attr[r] = 0u;
+    }
+    p->stale[0] = 0xFFFFu;
+    p->stale[1] = 0xFFFFu;
+    p->want = 1u;
+}
+
+void am_fb_panel_hide(am_fb_panel_t *p)
+{
+    if (p != NULL) {
+        p->want = 0u;
+    }
+}
+#endif
+
 /* R0488 (ADR-0058 A2.D2): see am_fb_rpi4.h. Pure bookkeeping. */
 void am_fb_rpi4_set_field(am_fb_rpi4_t *fb, unsigned lace, unsigned lof)
 {
