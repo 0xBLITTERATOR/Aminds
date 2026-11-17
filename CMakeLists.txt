@@ -2982,6 +2982,7 @@ add_executable(test_rp2040_firmware
     firmware/rp2040/src/am_packetizer.c
     firmware/rp2040/src/am_hid_report.c
     firmware/rp2040/src/am_keymap.c
+    firmware/rp2040/src/am_hostmap.c   # R0564 (ADR-0086 D1.1): usage -> host function
     # R0473: the pointing converter, and am_hid_mount.c - the latter was
     # NOT compiled into this target before, which is why the release's
     # central hazard had no host instrument. C8 needs it: a mouse

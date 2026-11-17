@@ -44,7 +44,7 @@ static void feed(am_hid_report_t *st, rec_t *r,
     report[0] = mods;
     report[2] = k0; report[3] = k1; report[4] = k2;
     r->n = 0;
-    am_hid_report_feed(st, report, (uint16_t)sizeof report, g_map, on_key, r);
+    am_hid_report_feed(st, report, (uint16_t)sizeof report, g_map, on_key, r, NULL);
 }
 
 /* HID usages used below (usage page 0x07). */
@@ -226,7 +226,7 @@ int main(void)
         uint8_t shortr[3];
         shortr[0] = 0u; shortr[1] = 0u; shortr[2] = 0u;
         r.n = 0;
-        am_hid_report_feed(&st, shortr, (uint16_t)sizeof shortr, g_map, on_key, &r);
+        am_hid_report_feed(&st, shortr, (uint16_t)sizeof shortr, g_map, on_key, &r, NULL);
         CHECK(r.n == 1 && r.e[0].code == a_code && r.e[0].down == 0,
               "a truncated report releases A rather than leaving it held forever");
     }
@@ -234,9 +234,9 @@ int main(void)
     printf("\ntest_null_arguments_are_refused_without_crashing\n");
     am_hid_report_init(&st);
     r.n = 0;
-    am_hid_report_feed(&st, NULL, 8u, g_map, on_key, &r);
-    am_hid_report_feed(NULL, (const uint8_t *)"\0\0\0\0\0\0\0", 8u, g_map, on_key, &r);
-    am_hid_report_feed(&st, (const uint8_t *)"\0\0\0\0\0\0\0", 0u, g_map, on_key, &r);
+    am_hid_report_feed(&st, NULL, 8u, g_map, on_key, &r, NULL);
+    am_hid_report_feed(NULL, (const uint8_t *)"\0\0\0\0\0\0\0", 8u, g_map, on_key, &r, NULL);
+    am_hid_report_feed(&st, (const uint8_t *)"\0\0\0\0\0\0\0", 0u, g_map, on_key, &r, NULL);
     CHECK(r.n == 0, "NULL report, NULL state and zero length are all no-ops");
 
     printf("\n=== RESULT: %s ===\n",

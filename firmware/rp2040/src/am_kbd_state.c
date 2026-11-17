@@ -90,3 +90,14 @@ void am_kbd_mcu_key(am_kbd_mcu_t *s, uint8_t amiga_code, bool down)
     /* Every other key: an ordinary make/break of its Amiga raw code. */
     emit(s, down ? AM_PKT_MAKE : AM_PKT_BREAK, code);
 }
+
+/* R0564 (ADR-0086 D1.1, D1.3): a host function (F12 -> MENU) leaves as a
+ * distinct packet type, never as key data - the chord precedent above.
+ * Press only: the Pi toggles, so a release carries nothing. */
+void am_kbd_mcu_host(am_kbd_mcu_t *s, uint8_t host_fn, bool down)
+{
+    if (!down) {
+        return;
+    }
+    emit(s, AM_PKT_HOST, host_fn);
+}

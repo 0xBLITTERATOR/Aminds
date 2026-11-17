@@ -37,7 +37,7 @@ static void test_roundtrip_basic(void) {
     am_input_bridge_t b; recorder_t r; uint8_t seq = 0;
     printf("round-trip: encode -> decode gives the events back:\n");
     memset(&r, 0, sizeof(r));
-    am_input_bridge_init(&b, on_event, on_reset, (am_input_on_pointing_fn)0, &r);
+    am_input_bridge_init(&b, on_event, on_reset, (am_input_on_pointing_fn)0, (am_input_on_host_fn)0, &r);
     feed_frame(&b, seq++, AM_PKT_STATUS, AM_PKT_STATUS_ATTACHED);
     feed_frame(&b, seq++, AM_PKT_MAKE,  0x35u);
     feed_frame(&b, seq++, AM_PKT_BREAK, 0x35u);
@@ -54,7 +54,7 @@ static void test_exhaustive_codes(void) {
     int ok = 1;
     for (unsigned c = 0; c < 128u; c++) {
         am_input_bridge_t b; recorder_t r; memset(&r, 0, sizeof(r));
-        am_input_bridge_init(&b, on_event, on_reset, (am_input_on_pointing_fn)0, &r);
+        am_input_bridge_init(&b, on_event, on_reset, (am_input_on_pointing_fn)0, (am_input_on_host_fn)0, &r);
         feed_frame(&b, 0, AM_PKT_MAKE,  (uint8_t)c);
         feed_frame(&b, 1, AM_PKT_BREAK, (uint8_t)c);
         if (!(r.n == 2 && r.ev[0].code == c && r.ev[1].code == c
@@ -65,7 +65,7 @@ static void test_exhaustive_codes(void) {
 static void test_byte_resync(void) {
     am_input_bridge_t b; recorder_t r; memset(&r, 0, sizeof(r));
     printf("byte-wise resync: garbage before a frame is discarded:\n");
-    am_input_bridge_init(&b, on_event, on_reset, (am_input_on_pointing_fn)0, &r);
+    am_input_bridge_init(&b, on_event, on_reset, (am_input_on_pointing_fn)0, (am_input_on_host_fn)0, &r);
     am_input_bridge_byte(&b, 0x00u);
     am_input_bridge_byte(&b, 0xFFu);
     am_input_bridge_byte(&b, 0x7Eu);
@@ -78,7 +78,7 @@ static void test_corrupt_frame_recovers(void) {
     am_input_bridge_t b; recorder_t r; memset(&r, 0, sizeof(r));
     uint8_t f[AM_PKT_LEN]; unsigned i;
     printf("a corrupt frame is dropped and the stream resyncs:\n");
-    am_input_bridge_init(&b, on_event, on_reset, (am_input_on_pointing_fn)0, &r);
+    am_input_bridge_init(&b, on_event, on_reset, (am_input_on_pointing_fn)0, (am_input_on_host_fn)0, &r);
     am_pkt_encode(f, 0, AM_PKT_MAKE, 0x30u);
     f[4] ^= 0xFFu;
     for (i = 0; i < AM_PKT_LEN; i++) am_input_bridge_byte(&b, f[i]);
@@ -89,7 +89,7 @@ static void test_corrupt_frame_recovers(void) {
 static void test_seq_gap_releases_all(void) {
     am_input_bridge_t b; recorder_t r; memset(&r, 0, sizeof(r));
     printf("a SEQ gap releases all held keys (a lost BREAK cannot strand one):\n");
-    am_input_bridge_init(&b, on_event, on_reset, (am_input_on_pointing_fn)0, &r);
+    am_input_bridge_init(&b, on_event, on_reset, (am_input_on_pointing_fn)0, (am_input_on_host_fn)0, &r);
     feed_frame(&b, 10u, AM_PKT_MAKE, 0x40u);
     feed_frame(&b, 11u, AM_PKT_MAKE, 0x41u);
     r.n = 0;
@@ -105,7 +105,7 @@ static void test_seq_gap_releases_all(void) {
 static void test_detach_releases_and_marks_absent(void) {
     am_input_bridge_t b; recorder_t r; memset(&r, 0, sizeof(r));
     printf("STATUS detached releases held keys and marks the keyboard absent:\n");
-    am_input_bridge_init(&b, on_event, on_reset, (am_input_on_pointing_fn)0, &r);
+    am_input_bridge_init(&b, on_event, on_reset, (am_input_on_pointing_fn)0, (am_input_on_host_fn)0, &r);
     feed_frame(&b, 0, AM_PKT_STATUS, AM_PKT_STATUS_ATTACHED);
     feed_frame(&b, 1, AM_PKT_MAKE, 0x50u);
     r.n = 0;
@@ -124,7 +124,7 @@ static void test_arg_high_bit_masked(void) {
      * well-formed frame. The raw-code space is 0x00..0x7F, so the
      * decoder masks: 0x85 -> 0x05, on both the emitted event and the
      * held-set (so release-all breaks exactly 0x05, not out of bounds). */
-    am_input_bridge_init(&b, on_event, on_reset, (am_input_on_pointing_fn)0, &r);
+    am_input_bridge_init(&b, on_event, on_reset, (am_input_on_pointing_fn)0, (am_input_on_host_fn)0, &r);
     feed_frame(&b, 0, AM_PKT_MAKE, 0x85u);
     CHECK(r.n == 1 && r.ev[0].kind == AM_KBD_EV_MAKE && r.ev[0].code == 0x05u,
           "MAKE 0x85 emits code 0x05 - the high bit is masked, not passed through");
@@ -137,7 +137,7 @@ static void test_arg_high_bit_masked(void) {
 static void test_seq_wrap(void) {
     am_input_bridge_t b; recorder_t r; memset(&r, 0, sizeof(r));
     printf("SEQ wraps 0xFF->0x00 without a false gap:\n");
-    am_input_bridge_init(&b, on_event, on_reset, (am_input_on_pointing_fn)0, &r);
+    am_input_bridge_init(&b, on_event, on_reset, (am_input_on_pointing_fn)0, (am_input_on_host_fn)0, &r);
     feed_frame(&b, 0xFFu, AM_PKT_MAKE, 0x60u);
     r.n = 0;
     feed_frame(&b, 0x00u, AM_PKT_MAKE, 0x61u);
@@ -151,7 +151,7 @@ static void test_packets_counted(void) {
     am_input_bridge_t b; recorder_t r; uint8_t seq = 0; unsigned i;
     printf("R0474: validated frames are counted, so silence is distinguishable:\n");
     memset(&r, 0, sizeof(r));
-    am_input_bridge_init(&b, on_event, on_reset, (am_input_on_pointing_fn)0, &r);
+    am_input_bridge_init(&b, on_event, on_reset, (am_input_on_pointing_fn)0, (am_input_on_host_fn)0, &r);
     CHECK(b.packets == 0u, "a fresh bridge has accepted nothing");
 
     for (i = 0; i < 50u; i++) {

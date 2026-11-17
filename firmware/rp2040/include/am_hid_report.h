@@ -47,6 +47,28 @@ typedef struct am_hid_report {
 /* One key edge, already translated to an Amiga raw code. */
 typedef void (*am_hid_key_fn)(void *ctx, uint8_t amiga_code, bool down);
 
+/*
+ * R0564 (ADR-0086 D1.1): the second, OPTIONAL sink, for HOST-FUNCTION edges.
+ * A usage the keymap leaves unmapped (AM_KEY_NONE) is today "silently not
+ * ours"; with a host sink it is first looked up in the host table, and a
+ * usage that names a host function (F12 -> MENU, am_hostmap.c) is reported
+ * through on_host instead. It never becomes a key edge: the keymap is
+ * unchanged, so F12 stays unmapped as a key. The hook lives inside
+ * emit_usage, so it inherits release-before-press, the rollover rule and
+ * the first-report-after-init rule by construction.
+ *
+ * AM_HOST_NONE lives HERE rather than in am_hostmap.h so that
+ * am_hid_report.c needs no include beyond firmware/rp2040/include (the
+ * include path of test_am_hid_report; spec C-7).
+ */
+#define AM_HOST_NONE   0x00u   /* "no host function": never sent (ADR-0086 D1.2 keeps 0x00 unassigned) */
+typedef void (*am_hid_host_fn)(void *ctx, uint8_t host_fn, bool down);
+typedef struct am_hid_host_sink {
+    const uint8_t *map;      /* 256 entries: usage -> host function, AM_HOST_NONE = none */
+    am_hid_host_fn on_host;
+    void          *ctx;
+} am_hid_host_sink_t;
+
 void am_hid_report_init(am_hid_report_t *r);
 
 /*
@@ -71,10 +93,16 @@ void am_hid_report_init(am_hid_report_t *r);
  * therefore diffed as ONE derived state - held if either bit is set -
  * or releasing one while holding the other would send a BREAK for a key
  * the user is still pressing.
+ *
+ * `host` (R0564) may be NULL: no host function is reported, exactly the
+ * behaviour before R0564. It is passed at every feed call rather than kept
+ * in the struct, because am_hid_report_init runs at power-on, mount and
+ * unmount, and a binding it had to preserve could be lost silently (G1-2).
  */
 void am_hid_report_feed(am_hid_report_t *r,
                         const uint8_t *report, uint16_t len,
                         const uint8_t keymap[256],
-                        am_hid_key_fn on_key, void *ctx);
+                        am_hid_key_fn on_key, void *ctx,
+                        const am_hid_host_sink_t *host);
 
 #endif /* AM_HID_REPORT_H */

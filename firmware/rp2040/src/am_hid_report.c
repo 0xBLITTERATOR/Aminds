@@ -51,7 +51,8 @@ static bool set_contains(const uint8_t *set, unsigned n, uint8_t usage)
 
 /* Emit one edge if the usage maps to an Amiga key at all. */
 static void emit_usage(const uint8_t keymap[256], uint8_t usage, bool down,
-                       am_hid_key_fn on_key, void *ctx)
+                       am_hid_key_fn on_key, void *ctx,
+                       const am_hid_host_sink_t *host)
 {
     uint8_t amiga;
 
@@ -60,7 +61,17 @@ static void emit_usage(const uint8_t keymap[256], uint8_t usage, bool down,
     }
     amiga = keymap[usage];
     if (amiga == AM_KEY_NONE) {
-        return;   /* a key with no Amiga position: silently not ours */
+        /* A key with no Amiga position: not the guest's. R0564 (ADR-0086
+         * D1.1): it may still be a HOST function (F12), reported through
+         * the optional host sink; otherwise silently not ours, as before. */
+        if (host != (void *)0 && host->map != (void *)0
+                && host->on_host != (void *)0) {
+            uint8_t fn = host->map[usage];
+            if (fn != AM_HOST_NONE) {
+                host->on_host(host->ctx, fn, down);
+            }
+        }
+        return;
     }
     on_key(ctx, amiga, down);
 }
@@ -108,7 +119,8 @@ static void diff_modifiers(uint8_t was, uint8_t now, bool want_down,
 void am_hid_report_feed(am_hid_report_t *r,
                         const uint8_t *report, uint16_t len,
                         const uint8_t keymap[256],
-                        am_hid_key_fn on_key, void *ctx)
+                        am_hid_key_fn on_key, void *ctx,
+                        const am_hid_host_sink_t *host)
 {
     uint8_t now_keys[AM_HID_KEYS_IN_REPORT];
     uint8_t now_mods;
@@ -149,7 +161,7 @@ void am_hid_report_feed(am_hid_report_t *r,
     if (r->have_previous) {
         for (i = 0u; i < AM_HID_KEYS_IN_REPORT; i++) {
             if (!set_contains(now_keys, AM_HID_KEYS_IN_REPORT, r->keys[i])) {
-                emit_usage(keymap, r->keys[i], false, on_key, ctx);
+                emit_usage(keymap, r->keys[i], false, on_key, ctx, host);
             }
         }
     }
@@ -164,7 +176,7 @@ void am_hid_report_feed(am_hid_report_t *r,
     for (i = 0u; i < AM_HID_KEYS_IN_REPORT; i++) {
         if (!r->have_previous
                 || !set_contains(r->keys, AM_HID_KEYS_IN_REPORT, now_keys[i])) {
-            emit_usage(keymap, now_keys[i], true, on_key, ctx);
+            emit_usage(keymap, now_keys[i], true, on_key, ctx, host);
         }
     }
 

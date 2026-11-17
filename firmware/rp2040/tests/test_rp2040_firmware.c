@@ -77,7 +77,7 @@ static am_kbd_mcu_t g_mcu;
 static void loop_init(loop_t *L) {
     memset(L, 0, sizeof(*L));
     am_packetizer_init(&L->pk, tx_to_decoder, L);
-    am_input_bridge_init(&L->br, dec_event, dec_reset, dec_pointing, L);
+    am_input_bridge_init(&L->br, dec_event, dec_reset, dec_pointing, (am_input_on_host_fn)0, L);
     am_kbd_mcu_init(&g_mcu, st_emit, L);
     am_mouse_report_init(&L->mouse);
 }
@@ -190,7 +190,7 @@ static void feed_report(am_hid_report_t *st, const uint8_t *map,
     memset(report, 0, sizeof report);
     report[0] = mods;
     report[2] = k0; report[3] = k1;
-    am_hid_report_feed(st, report, (uint16_t)sizeof report, map, on_key, ctx);
+    am_hid_report_feed(st, report, (uint16_t)sizeof report, map, on_key, ctx, NULL);
 }
 
 static void hid_edge(void *ctx, uint8_t amiga_code, bool down) {

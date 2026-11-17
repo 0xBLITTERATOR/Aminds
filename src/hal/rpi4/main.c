@@ -4624,6 +4624,7 @@ void kernel_main(uint64_t entry_exception_level)
                           * wiring (R0470's R-KB2). It keeps behaving exactly
                           * as it does today. */
                          (am_input_on_pointing_fn)0,
+                         (am_input_on_host_fn)0,   /* R0564: no menu in the smoke stage */
                          (void *)0);
     kbd_ingest_loop();
 
