@@ -1,0 +1,47 @@
+#define main orig_main
+#include "/home/francesco/aminds-build/r0563-gate0-wt/tests/machine/test_machine_interrupts.c"
+#undef main
+#include <stdio.h>
+static am_machine_t M;
+static void put_move_imm_abs(am_machine_t *m, uint32_t at, uint16_t imm, uint32_t addr) {
+    seed_word(m, at, 0x33FCu); seed_word(m, at+2u, imm); seed_word(m, at+4u, (uint16_t)(addr>>16)); seed_word(m, at+6u, (uint16_t)addr);
+}
+static void nops(am_machine_t *m, uint32_t at, unsigned n) { unsigned i; for (i=0;i<n;i++) seed_word(m, at+2u*i, AM_CPU_OPCODE_NOP); }
+int main(void) {
+    unsigned k; uint32_t pc0;
+    /* S1: CPU rise */
+    memset(&M,0,sizeof M); compose_with_mask_zero(&M);
+    pc0 = M.cpu.pc;
+    bus_write16(&M, REG_INTENA, 0xC004u);
+    nops(&M, pc0, 3); put_move_imm_abs(&M, pc0+6u, 0x8004u, REG_INTREQ); nops(&M, pc0+14u, 8);
+    for (k=0;k<3;k++) am_machine_step(&M);          /* three NOPs: the INTENA window is long over */
+    printf("S1 pc before move=%06X (want %06X)\n", M.cpu.pc, pc0+6u);
+    am_machine_step(&M);                            /* the move */
+    printf("S1 after move: pc=%06X handler=%06X level=%u\n", M.cpu.pc, HANDLER_FOR(1), paula_level(&M));
+    am_machine_step(&M);                            /* poll #2: held? */
+    printf("S1 step2: pc=%06X (taken now? %s)\n", M.cpu.pc, M.cpu.pc==HANDLER_FOR(1)?"YES":"no");
+    am_machine_step(&M);
+    printf("S1 step3: pc=%06X (taken? %s)\n", M.cpu.pc, M.cpu.pc==HANDLER_FOR(1)?"YES":"no");
+    /* S2: fall; pending SOFT with mask 7 then Disable, then the test lowers the mask */
+    memset(&M,0,sizeof M); compose_with_mask_zero(&M);
+    pc0 = M.cpu.pc;
+    M.cpu.sr = (uint16_t)(M.cpu.sr | 0x0700u);
+    bus_write16(&M, REG_INTENA, 0xC004u); bus_write16(&M, REG_INTREQ, 0x8004u);
+    nops(&M, pc0, 3); put_move_imm_abs(&M, pc0+6u, 0x4000u, REG_INTENA); nops(&M, pc0+14u, 8);
+    for (k=0;k<3;k++) am_machine_step(&M);
+    am_machine_step(&M);                            /* the Disable */
+    M.cpu.sr = (uint16_t)(M.cpu.sr & ~0x0700u);     /* mask 0 between steps */
+    am_machine_step(&M);
+    printf("S2 fall: after Disable + mask 0, next step: pc=%06X taken? %s (level now %u)\n", M.cpu.pc, M.cpu.pc==HANDLER_FOR(1)?"YES":"no", paula_level(&M));
+    /* S3: STOP wake */
+    memset(&M,0,sizeof M); compose_with_mask_zero(&M);
+    pc0 = M.cpu.pc;
+    bus_write16(&M, REG_INTENA, 0xC004u);
+    seed_word(&M, pc0, 0x4E72u); seed_word(&M, pc0+2u, 0x2000u); nops(&M, pc0+4u, 8);
+    am_machine_step(&M);
+    printf("S3 stopped=%u mask=%u\n", (unsigned)M.cpu.stopped, mask_of(&M));
+    { uint64_t tw; unsigned steps=0; bus_write16(&M, REG_INTREQ, 0x8004u); tw = M.chipset.ipl_clock; printf("S3 t_w=%llu until=%llu cck=%llu\n",(unsigned long long)tw,(unsigned long long)M.chipset.ipl_hold_until,(unsigned long long)M.timing.cck);
+      while (M.cpu.pc != HANDLER_FOR(1) && steps < 20) { printf("  step %u starts at cck=%llu\n", steps+1, (unsigned long long)M.timing.cck); am_machine_step(&M); steps++; }
+      printf("S3 write at cck=%llu; entry after %u steps; cck now=%llu (entry cck - t_w = %llu)\n", (unsigned long long)tw, steps, (unsigned long long)M.timing.cck, (unsigned long long)(M.timing.cck-tw)); }
+    return 0;
+}

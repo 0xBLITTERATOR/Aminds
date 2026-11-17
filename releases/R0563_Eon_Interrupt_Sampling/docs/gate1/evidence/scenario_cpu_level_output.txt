@@ -1,0 +1,22 @@
+# scenario_cpu_level_scratch.c.txt, run on the prototype (new machine port, with the end-of-step stamp) and on the unmodified machine
+## prototype
+S1 pc before move=00010A (want 00010A)
+S1 after move: pc=000112 handler=000210 level=1
+S1 step2: pc=000114 (taken now? no)
+S1 step3: pc=000210 (taken? YES)
+S2 fall: after Disable + mask 0, next step: pc=000210 taken? YES (level now 0)
+S3 stopped=1 mask=0
+S3 t_w=32 until=35 cck=32
+  step 1 starts at cck=32
+  step 2 starts at cck=33
+  step 3 starts at cck=34
+  step 4 starts at cck=35
+S3 write at cck=32; entry after 4 steps; cck now=65 (entry cck - t_w = 33)
+## unmodified machine
+S1 pc before move=00010A (want 00010A)
+S1 after move: pc=000112 handler=000210 level=1
+S1 step2: pc=000210 (taken now? YES)
+S1 step3: pc=000212 (taken? no)
+S2 fall: after Disable + mask 0, next step: pc=000114 taken? no (level now 0)
+S3 stopped=1 mask=0
+S3 write at cck=32; entry after 1 steps; cck now=60 (entry cck - t_w = 28)

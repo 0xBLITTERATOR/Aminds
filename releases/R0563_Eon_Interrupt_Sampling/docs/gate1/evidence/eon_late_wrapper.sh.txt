@@ -1,0 +1,12 @@
+#!/bin/sh
+# late.sh BIN F1 : print each scene switch (script op3) with its due time (d2) and the counter at execution
+nice -n 19 $1 /home/francesco/Amiga_ROM/Kickstart_v1.3_Rev_34.005_A500.rom "/home/francesco/Amiga_Floppy/Eon (The Black Lotus) A.adf" 0 $2 --noregs --bp C05FD4 --peek C08764 | python3 -c "
+import sys
+for ln in sys.stdin:
+    t=ln.split()
+    if t[0]!='BP': continue
+    kv={x.split('=')[0]:x.split('=',1)[1] for x in t[1:] if '=' in x}
+    d2=int(kv['d2'],16); c=int(kv['[C08764]'],16)
+    if c>=0x80000000: c-=1<<32
+    print(kv['f'], 'due', d2, 'now', c, 'late', c-d2)
+"

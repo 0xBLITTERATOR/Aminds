@@ -1,0 +1,86 @@
+# Gate 1 prototype ported to the NEW machine (scratch copy of src/machine + include at 49f5175b, the same design incl. the end-of-step stamp, tests/ untouched).
+# Existing host tests compiled with gcc -O1 against the machine objects and run; BUILD_FAIL = needs libraries/defines this ad-hoc build does not have (not run; Gate 3 runs them under ctest).
+# test | unmodified machine | prototype
+releases/R0496_Blitter_Nasty_Unit/tests/host/test_blitter_nasty_unit.c                     | PASS         | PASS
+releases/R0504_Line_D_Write/tests/host/test_blitter_line_usec.c                            | PASS         | PASS
+releases/R0505_Copper_Skip_Instant/tests/host/test_copper_skip_instant.c                   | BUILD_FAIL   | BUILD_FAIL
+releases/R0517_Line_Loop/tests/host/test_line_loop.c                                       | BUILD_FAIL   | BUILD_FAIL
+releases/R0518_Denise_Detached/tests/host/test_denise_process.c                            | BUILD_FAIL   | BUILD_FAIL
+releases/R0518_Denise_Detached/tests/host/test_line_loop_serial.c                          | BUILD_FAIL   | BUILD_FAIL
+releases/R0519_Paula_Output/tests/host/test_paula_output.c                                 | BUILD_FAIL   | BUILD_FAIL
+releases/R0520_HAL_Models_Barrier/tests/host/test_hal_boundary.c                           | BUILD_FAIL   | BUILD_FAIL
+releases/R0520_HAL_Models_Barrier/tests/host/test_input_port.c                             | BUILD_FAIL   | BUILD_FAIL
+releases/R0521_Exporter_Record/tests/host/test_complete_hash.c                             | BUILD_FAIL   | BUILD_FAIL
+releases/R0522_Board_Hash/tests/host/test_board_method.c                                   | BUILD_FAIL   | BUILD_FAIL
+releases/R0526_Denise_Record/tests/host/test_denise_record_machine.c                       | PASS         | PASS
+releases/R0527_Paula_Output/tests/host/test_paula_flag.c                                   | PASS         | PASS
+releases/R0527_Paula_Output/tests/host/test_paula_reset_storm.c                            | PASS         | PASS
+releases/R0528_Presentation/tests/host/test_present_unit.c                                 | PASS         | PASS
+releases/R0530_Workbench_Hang/tests/host/test_irq_chain.c                                  | BUILD_FAIL   | BUILD_FAIL
+releases/R0530_Workbench_Hang/tests/host/test_irq_copper.c                                 | BUILD_FAIL   | BUILD_FAIL
+releases/R0530_Workbench_Hang/tests/host/test_irq_level.c                                  | BUILD_FAIL   | BUILD_FAIL
+releases/R0532_Window_Copy/tests/host/test_window_copy.c                                   | BUILD_FAIL   | BUILD_FAIL
+releases/R0541_Denise_Core1/tests/host/test_cores_live.c                                   | BUILD_FAIL   | BUILD_FAIL
+releases/R0541_Denise_Core1/tests/host/test_cores_merge.c                                  | BUILD_FAIL   | BUILD_FAIL
+releases/R0541_Denise_Core1/tests/host/test_cores_queue.c                                  | BUILD_FAIL   | BUILD_FAIL
+releases/R0541_Denise_Core1/tests/host/test_cores_queue_check.c                            | BUILD_FAIL   | BUILD_FAIL
+releases/R0541_Denise_Core1/tests/host/test_cores_reset.c                                  | BUILD_FAIL   | BUILD_FAIL
+releases/R0541_Denise_Core1/tests/host/test_cores_sinks.c                                  | BUILD_FAIL   | BUILD_FAIL
+releases/R0541_Denise_Core1/tests/host/test_cores_stall.c                                  | BUILD_FAIL   | BUILD_FAIL
+releases/R0541_Denise_Core1/tests/host/test_cores_switch.c                                 | BUILD_FAIL   | BUILD_FAIL
+releases/R0541_Denise_Core1/tests/host/test_cores_teardown.c                               | BUILD_FAIL   | BUILD_FAIL
+releases/R0542_Denise_Core1_Board/tests/host/test_bf_e2e.c                                 | BUILD_FAIL   | BUILD_FAIL
+releases/R0542_Denise_Core1_Board/tests/host/test_den_worker_asm.c                         | BUILD_FAIL   | BUILD_FAIL
+releases/R0542_Denise_Core1_Board/tests/host/test_den_worker_asm_w32.c                     | BUILD_FAIL   | BUILD_FAIL
+releases/R0549_Blitter_Idle_Correction/tests/host/test_idle_claim.c                        | PASS         | PASS
+releases/R0551_Scroll_Delayed_Load/tests/host/test_scroll_delayed_load.c                   | PASS         | PASS
+releases/R0555_Spooky_Real_Time/tests/host/test_clx_read.c                                 | BUILD_FAIL   | BUILD_FAIL
+releases/R0555_Spooky_Real_Time/tests/host/test_counters.c                                 | BUILD_FAIL   | BUILD_FAIL
+releases/R0555_Spooky_Real_Time/tests/host/test_hold.c                                     | BUILD_FAIL   | BUILD_FAIL
+releases/R0555_Spooky_Real_Time/tests/host/test_marks.c                                    | BUILD_FAIL   | BUILD_FAIL
+releases/R0556_Spooky_Missing_Pictures/tests/host/test_spooky_pictures.c                   | PASS         | PASS
+releases/R0557_Spooky_Artefacts/tests/host/test_sprite_ctrl_line.c                         | PASS         | PASS
+releases/R0558_Spooky_Core0/tests/host/test_fields_ordinal.c                               | PASS         | PASS
+releases/R0559_Lazy_Audio/tests/host/test_audio_lazy_copper.c                              | FAIL rc=2    | FAIL rc=2
+releases/R0559_Lazy_Audio/tests/host/test_audio_lazy_diff.c                                | FAIL rc=2    | FAIL rc=2
+releases/R0559_Lazy_Audio/tests/host/test_audio_lazy_equal.c                               | PASS         | PASS
+releases/R0562_Core0_HAL/tests/host/test_cores_digest_skip.c                               | BUILD_FAIL   | BUILD_FAIL
+releases/R0562_Core0_HAL/tests/host/test_digest_skip.c                                     | BUILD_FAIL   | BUILD_FAIL
+tests/machine/test_agnus_skeleton.c                                                        | PASS         | PASS
+tests/machine/test_audio_dma.c                                                             | PASS         | PASS
+tests/machine/test_audio_output.c                                                          | BUILD_FAIL   | BUILD_FAIL
+tests/machine/test_audio_quiescence.c                                                      | BUILD_FAIL   | BUILD_FAIL
+tests/machine/test_audio_sink.c                                                            | PASS         | PASS
+tests/machine/test_bitplane_dma.c                                                          | PASS         | PASS
+tests/machine/test_blitter.c                                                               | PASS         | PASS
+tests/machine/test_blitter_line_kickstart.c                                                | BUILD_FAIL   | BUILD_FAIL
+tests/machine/test_cia_core.c                                                              | PASS         | PASS
+tests/machine/test_copper.c                                                                | PASS         | PASS
+tests/machine/test_denise_collisions.c                                                     | BUILD_FAIL   | BUILD_FAIL
+tests/machine/test_denise_playfield.c                                                      | PASS         | PASS
+tests/machine/test_denise_quiescence.c                                                     | BUILD_FAIL   | BUILD_FAIL
+tests/machine/test_denise_sprites.c                                                        | PASS         | PASS
+tests/machine/test_denise_trace.c                                                          | BUILD_FAIL   | BUILD_FAIL
+tests/machine/test_disk_dma.c                                                              | PASS         | PASS
+tests/machine/test_disk_drive.c                                                            | BUILD_FAIL   | BUILD_FAIL
+tests/machine/test_disk_fifo.c                                                             | PASS         | PASS
+tests/machine/test_disk_sense.c                                                            | PASS         | PASS
+tests/machine/test_esync_access.c                                                          | PASS         | PASS
+tests/machine/test_iack_esync.c                                                            | PASS         | PASS
+tests/machine/test_interlace_timing.c                                                      | PASS         | PASS
+tests/machine/test_machine_boundary_poll.c                                                 | PASS         | PASS
+tests/machine/test_machine_cia.c                                                           | PASS         | PASS
+tests/machine/test_machine_interrupts.c                                                    | PASS         | FAIL rc=1
+tests/machine/test_machine_skeleton.c                                                      | PASS         | PASS
+tests/machine/test_machine_timed_bus.c                                                     | BUILD_FAIL   | BUILD_FAIL
+tests/machine/test_memory_map.c                                                            | BUILD_FAIL   | BUILD_FAIL
+tests/machine/test_ports.c                                                                 | PASS         | PASS
+tests/machine/test_serial_quiescence.c                                                     | BUILD_FAIL   | BUILD_FAIL
+tests/machine/test_serial_uart.c                                                           | BUILD_FAIL   | BUILD_FAIL
+tests/machine/test_sprite_dma.c                                                            | PASS         | PASS
+tests/machine/test_timing_master_clock.c                                                   | PASS         | PASS
+
+# Changed result: tests/machine/test_machine_interrupts.c
+# R0530 test_irq_level, test_irq_chain, test_irq_copper (built separately with -I releases/R0462_Drive_And_Medium/docs/analysis for mfm_sector_vectors.h; run on the first prototype WITHOUT the end-of-step stamp): unmodified rc=0 x3, prototype rc=0 x3, no FAIL line. Not re-run after the stamp was added.
+# test_audio_lazy_diff / test_audio_lazy_copper (R0559): need run_audio_diff.sh arguments and the *_ref build; NOT run at Gate 1 (Gate 3 obligation).
+# Without the end-of-step stamp (first prototype) three tests failed: test_machine_interrupts (9 checks), test_copper (2), test_agnus_skeleton (3); the stamp removed the last two (they advance time outside a step with a stale request CCK).

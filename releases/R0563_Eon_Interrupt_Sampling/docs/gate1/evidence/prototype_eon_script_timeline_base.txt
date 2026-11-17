@@ -1,0 +1,9 @@
+447 due 0 now -6 late -6
+1197 due 743 now 743 late 0
+1686 due 1200 now 1231 late 31
+2312 due 1857 now 1857 late 0
+3055 due 2600 now 2600 late 0
+3798 due 3343 now 3343 late 0
+4170 due 3715 now 3715 late 0
+5052 due 4458 now 4597 late 139
+5656 due 5201 now 5201 late 0

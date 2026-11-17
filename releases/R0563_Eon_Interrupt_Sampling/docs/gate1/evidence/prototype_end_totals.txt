@@ -1,0 +1,6 @@
+workbench_13 prototype: END fields 6000 total afad6b6db3edfa06   golden: END fields 6000 total ab299a347df68471
+capricorn_one prototype: END fields 12000 total c2ef45e269d68d29   golden: END fields 12000 total 26f31b66fe4dd40a
+state_of_the_art prototype: END fields 12800 total 6bbc51705a9f06ba   golden: END fields 12800 total a0440995fdf06bda
+workbench_13 S lines: equal_to_golden
+capricorn_one S lines: equal_to_golden
+state_of_the_art S lines: equal_to_golden
