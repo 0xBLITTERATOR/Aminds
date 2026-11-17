@@ -168,5 +168,44 @@ h() { local want="$1" f="$2" got; got=$(git show a2b1e900:"$f" 2>/dev/null | sha
 h 0a8c3ba263f6fbccaa380fd826a115c00136fe555661cf4dd64a1240506df139 src/hal/am_input_bridge.c
 h 57b265f722932088e6543a8eddb2a1346e17a4c1a0da52982c7bd57eeddffc0c include/aminds/am_input_bridge.h
 h 56823cb3351370ef313f90ab7ee42796233db605ca5f3e0aa6e019b3fffc2367 include/aminds/am_packet.h
+# ---- revision 2 (C-1..C-15, N-1..N-14): new citations ----
+c src/hal/rpi4/am_disk_select.h 74 97 "int am_disk_select_take"
+c src/hal/rpi4/am_disk_select.h 60 63 "uint32_t current;"
+c include/aminds/am_disk_swap.h 80 80 "used for prints only"
+c $M 1803 1811 "static am_disk_swap_t g_swap;"
+c $M 2779 2780 "static void ks_disk_swap"
+c $M 1556 1556 "vs_poll()"
+c $M 2700 2700 "vs_poll()"
+c $M 399 403 "kbd_input_poll()"
+c $M 1913 1913 "static void ks_storage_load"
+c $M 2057 2062 "insert refused"
+c $M 2483 2492 "kbd_input_bridge()"
+c src/machine/am_pointing_model.c 304 326 "m->btn     = 0u;"
+c src/hal/am_input_bridge.c 109 111 "AM_PKT_BREAK"
+c src/hal/rpi4/kbd_input.c 195 197 "28,000"
+c releases/R0564_Disk_Menu/docs/gate0/filter_proto.c 130 130 "CAPS"
+c docs/adr/packet_contract_rp2040_pi.md 133 133 "AM_PKT_HOST_MENU"
+c docs/adr/0084-flip-core.md 311 311 "ks_cut"
+c CMakeLists.txt 3030 3035 "test_am_hid_report"
+c CMakeLists.txt 2419 2432 "extract_swap_driver.sh"
+c CMakeLists.txt 2423 2424 "target_include_directories(test_swap_seq"
+c releases/R0529_Disk_Swap_Amiga_Time/tests/host/rom_crossing.c 128 128 "SWAP_DRIVER_INC"
+c releases/R0529_Disk_Swap_Amiga_Time/tests/host/test_swap_seq.c 172 172 "SWAP_DRIVER_INC"
+c releases/R0529_Disk_Swap_Amiga_Time/tests/host/test_swap_seq.c 191 191 "ks_disk_swap(&g_machine, want)"
+c releases/R0529_Disk_Swap_Amiga_Time/tests/host/test_swap_diff.c 299 299 "SWAP_DRIVER_INC"
+c releases/R0529_Disk_Swap_Amiga_Time/tests/host/mutate_swap_observation.sh 150 150 "S20"
+c releases/R0529_Disk_Swap_Amiga_Time/tests/host/extract_swap_driver.sh 21 22 "g_ks_card"
+c tests/check_board_hash.sh 252 254 "ks_disk_swap("
+c tests/check_input_boundary.sh 82 82 "fbody()"
+c tests/check_input_boundary.sh 121 121 "fbody"
+c tests/check_audio_lazy_structure.sh 356 356 "53 rows"
+c src/hal/rpi4/CMakeLists.txt 76 77 "-flto"
+c releases/R0564_Disk_Menu/docs/gate2_spec_review.txt 1 400 "PASS WITH CONDITIONS"
+h2() { local want="$1" f="$2" got; got=$(git show a2b1e900:"$f" 2>/dev/null | sha256sum | cut -d' ' -f1); b=$(git rev-parse a2b1e900:"$f" 2>/dev/null); if [ "$got" = "$want" ]; then echo "[PASS] sha256 a2b1e900:$f blob $b"; pass=$((pass+1)); else echo "[FAIL] sha256 a2b1e900:$f got $got"; fail=$((fail+1)); fi; }
+h2 63fff8849b6f7b1c6c6756a5981eb5423f326fa2509724a02b238fb82d56dde8 src/hal/rpi4/am_fb_rpi4.c
+h2 c68ebafde9559f877765c8a3de33d3d0f013e3d8aedf99e4539589e620d68fc8 src/hal/rpi4/am_fb_rpi4.h
+bl() { local want="$1" f="$2" got; got=$(git rev-parse a2b1e900:"$f"); if [ "$got" = "$want" ]; then echo "[PASS] blob a2b1e900:$f"; pass=$((pass+1)); else echo "[FAIL] blob a2b1e900:$f got $got"; fail=$((fail+1)); fi; }
+bl 31c034b4ef3536f8a7d2a22833fc215b97b1b210 src/hal/rpi4/am_fb_rpi4.c
+bl e6c9e99b812063957f860a961d0a6b6b4d6866f8 src/hal/rpi4/am_fb_rpi4.h
 echo "verify_citations_gate1: ${pass} pass, ${fail} fail"
 [ "${fail}" = 0 ]
