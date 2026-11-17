@@ -39,7 +39,7 @@ Before any release work on this repository:
    (his "1:a", 2026-11-16): `DISK_MENU_MILESTONE_STATE.md`** — the Disk Menu
    milestone of Roadmap v2.2, opened 2026-11-16 at Gate 0 (R0564, the F12
    menu choosing DF0's diskette; DF0 only, the machine running, a
-   project-drawn font) — **and `SIMD_PATHS_MILESTONE_STATE.md`**, which stays
+   project-drawn font; **ADR-0086 RATIFIED 2026-11-17**, "R0564: ratifico; tutte a».", as received, every question (a); Gate 1 next, then Gate 3 on Opus) — **and `SIMD_PATHS_MILESTONE_STATE.md`**, which stays
    open (R0561 held; R-SPEED-SPOOKY CLOSED 2026-11-16, "ok chiusa spooky a ratio=100"; and **R0563**, opened 2026-11-16 by
    "2:a": *Eon*'s missing wolf head and lower bird flock, a Reference
    correction of convention H-7, the 68000 taking a self-raised interrupt
@@ -278,8 +278,8 @@ backstop for when the full Manifest isn't in front of you mid-session.
   2026-11-16** (approved by Francesco, "Roadmap v2.2: «approvo» ; Q5, il
   font: a, disegnato da noi"; `docs/roadmap_v2_2_covering_note.md`): v2.1
   plus one milestone, **Disk Menu** (an F12 menu choosing DF0's diskette
-  from the card; DF0 only, the machine running, a project-drawn font). Its
-  opening (state file) awaits his answer on running beside SIMD Paths.
+  from the card; DF0 only, the machine running, a project-drawn font). It
+  opened 2026-11-16 beside SIMD Paths with its own state file (his "1:a"). *(2026-11-17: this said its opening awaited his answer on running beside SIMD Paths, true only until 2026-11-16. Fixed, not worked around.)*
 - `Aminds_Strategic_Roadmap_v2.1.md` — history from 2026-11-16. **Current
   from 2026-10-02** (approved with Manifest v2.1).
 - `Aminds_Strategic_Roadmap_v2.0.md` — history. **Current from
