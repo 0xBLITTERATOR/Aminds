@@ -1,0 +1,32 @@
+R0564 Gate 0, item 1: the RP2040 firmware builds here, UNMODIFIED (no flashing; the board and the RP2040 are Francesco's).
+date: 2026-11-16; worktree r0564-gate0 at main 16ccbfec; firmware/rp2040 unchanged since f7781bd0 (git diff --stat f7781bd0 HEAD -- firmware/rp2040 include/aminds/am_packet.h: empty)
+
+commands (under nice -n 19, TMPDIR=/home/francesco/aminds-build/tmp):
+  cmake -B /home/francesco/aminds-build/r0564-gate0-rp2040 -S firmware/rp2040 -DPICO_SDK_PATH=/home/francesco/pico/pico-sdk
+  cmake --build /home/francesco/aminds-build/r0564-gate0-rp2040 -j2
+
+toolchain: arm-none-eabi-gcc (15:14.2.rel1-1) 14.2.1 20241119
+Pico SDK: /home/francesco/pico/pico-sdk, pico_sdk_version.cmake 2.3.0 (git describe refused: 'dubious ownership'; not overridden)
+
+configure log head:
+  PICO_SDK_PATH is /home/francesco/pico/pico-sdk
+  Defaulting platform (PICO_PLATFORM) to 'rp2040' since not specified.
+  Defaulting target board (PICO_BOARD) to 'pico' since not specified.
+  Using board configuration from /home/francesco/pico/pico-sdk/src/boards/include/boards/pico.h
+build log tail:
+  [100%] Linking CXX executable aminds_kbd.elf
+  [100%] Built target aminds_kbd
+  exit=0
+warnings in the build log: 0
+
+output:
+  770276 bytes  /home/francesco/aminds-build/r0564-gate0-rp2040/aminds_kbd.elf
+  65536 bytes  /home/francesco/aminds-build/r0564-gate0-rp2040/aminds_kbd.uf2
+  sha256 f65bab8c6a67f85920ff6c4bbd157ad83bbcab1613bf2964c0f2d6e1965ddec5  aminds_kbd.uf2
+     text	   data	    bss	    dec	    hex	filename
+    36840	      0	   4136	  40976	   a010	/home/francesco/aminds-build/r0564-gate0-rp2040/aminds_kbd.elf
+
+NOTE: this uf2's sha256 (f65bab8c...) is NOT the one recorded for the firmware last flashed at R0472's sitting 3
+(releases/R0472_Joystick_Delivery_Path/docs/gate4_sitting3.md:5, b7de1f53...), although the sources are the same.
+The cause was not investigated (SDK or toolchain version since 2026-10-03 are candidates; no path string appears in the uf2).
+Consequence for the sitting: the rollback firmware is the one Francesco has flashed today, not a rebuild; Gate 3 records both hashes.

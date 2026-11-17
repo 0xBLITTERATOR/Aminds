@@ -1,6 +1,6 @@
 # R0564 — The Disk Menu: choosing DF0's diskette from an F12 menu
 
-**Status: OPENED 2026-11-16 at Gate 0.** Gate 0 is running.
+**Status (2026-11-17): ADR-0086 RATIFIED by Francesco** (*"R0564: ratifico; tutte a»."*, as received: every question answered (a)); Gate 0 and Gate 2 DONE; **Gate 1, the specification (`specs/disk_menu.md`), is next, then Gate 3 on Opus** (`gate-new-mechanism-implementation`). Nothing under `src/`, `firmware/` or `reference/` has changed. *(2026-11-17: this line said "OPENED 2026-11-16 at Gate 0. Gate 0 is running", true only until Gate 0 ended and the ADR was ratified. Fixed, not worked around.)*
 
 **Milestone.** *Disk Menu* (`DISK_MENU_MILESTONE_STATE.md`), the first release of the milestone that Roadmap v2.2 adds. It runs beside SIMD Paths (his *"1:a"*).
 
@@ -36,3 +36,16 @@
 5. **The catalogue bound and its reason;** whether a rescan is needed, a new FatFs call site under ADR-0060 S3.4.
 6. **The list of ADR clauses amended,** from `docs/research/osd_hal/findings.md` §6, and whether this is one ADR or several amendments.
 7. **The board sitting's shape**, from the acceptance in the milestone file.
+
+## Gates
+
+| Gate | state | model | record |
+|---|---|---|---|
+| 0 - research | DONE 2026-11-16 | Opus 5.5 (rule 14, decided once) | `docs/gate0/gate0_findings.txt` and its evidence |
+| 2 - review (blind) and ratification | attempt 1 BLOCKED (B1-B3); attempt 2 PASS WITH CONDITIONS (R2-1..R2-10), all applied in revision 3; **RATIFIED 2026-11-17** ("R0564: ratifico; tutte a».") | Opus 5.5 (`gate-architecture-review`) | `docs/gate2_blind_review_1.md`, `docs/gate2_blind_review_2.md`, `docs/adr_history.md`, `docs/adr/0086-disk-menu.md` |
+| 1 - specification | running 2026-11-17 | Sonnet (Gate Model Policy default) | `specs/disk_menu.md` |
+| 3 - tests and implementation | next | Opus (`gate-new-mechanism-implementation`) | - |
+| 4 - acceptance (the board sitting is Francesco's) | - | - | - |
+| 5 - freeze | - | - | - |
+
+*Order.* The ADR was written and reviewed ahead of the specification, so Gate 2 came before Gate 1 here. The specification refines the ratified ADR and must not contradict it. Where the ADR leaves a name or a value "to Gate 1", the specification fixes it.

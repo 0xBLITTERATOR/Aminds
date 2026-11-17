@@ -1,0 +1,148 @@
+[PASS] docs/adr/0086-disk-menu.md:30-30  its name is Gate 1's
+[PASS] docs/adr/0086-disk-menu.md:90-90  as Gate 1's spec chooses
+[PASS] docs/adr/0086-disk-menu.md:93-93  Gate 1 may instead keep the signature
+[PASS] docs/adr/0086-disk-menu.md:343-343  returns the release to Gate 1
+[PASS] docs/adr/0086-disk-menu.md:110-110  names are Gate 1's
+[PASS] docs/adr/0086-disk-menu.md:113-113  Names are Gate 1's
+[PASS] docs/adr/0086-disk-menu.md:156-156  cited from the RKM at Gate 1
+[PASS] docs/adr/0086-disk-menu.md:420-420  values cited from the RKM at Gate 1
+[PASS] docs/adr/0086-disk-menu.md:171-171  catalogue n: <name>
+[PASS] docs/adr/0086-disk-menu.md:187-187  DF0: empty - <name> is being inserted
+[PASS] docs/adr/0086-disk-menu.md:172-172  Long names
+[PASS] releases/R0564_Disk_Menu/R0564_Disk_Menu.md:7-7  Opus 5.5
+[PASS] firmware/rp2040/src/am_hid_report.c:17-29  r->have_previous = false
+[PASS] firmware/rp2040/src/am_hid_report.c:53-66  static void emit_usage
+[PASS] firmware/rp2040/src/am_hid_report.c:58-60  usage_is_key(usage)
+[PASS] firmware/rp2040/src/am_hid_report.c:62-64  AM_KEY_NONE
+[PASS] firmware/rp2040/src/am_hid_report.c:140-146  AM_HID_USAGE_ERR_ROLLOVER
+[PASS] firmware/rp2040/src/am_hid_report.c:148-155  emit_usage(keymap, r->keys[i], false
+[PASS] firmware/rp2040/src/am_hid_report.c:163-169  !r->have_previous
+[PASS] firmware/rp2040/include/am_hid_report.h:75-78  void am_hid_report_feed
+[PASS] firmware/rp2040/src/am_kbd_state.c:6-14  static void emit(am_kbd_mcu_t *s
+[PASS] firmware/rp2040/src/main.c:2-5  NOT compiled host-side
+[PASS] firmware/rp2040/src/main.c:280-284  static void hid_key_edge
+[PASS] firmware/rp2040/src/main.c:310-310  am_hid_report_init(&g_hid)
+[PASS] firmware/rp2040/src/main.c:353-353  am_hid_report_init(&g_hid)
+[PASS] firmware/rp2040/src/main.c:387-387  am_hid_report_feed(&g_hid, report, len, g_keymap, hid_key_edge, NULL)
+[PASS] firmware/rp2040/src/main.c:496-496  am_keymap_build
+[PASS] firmware/rp2040/src/main.c:497-497  am_hid_report_init(&g_hid)
+[PASS] firmware/rp2040/tests/test_am_keymap.c:175-175  map[0x45] == AM_KEY_NONE
+[PASS] firmware/rp2040/tests/test_am_hid_report.c:47-47  am_hid_report_feed
+[PASS] firmware/rp2040/tests/test_am_hid_report.c:229-229  am_hid_report_feed
+[PASS] firmware/rp2040/tests/test_am_hid_report.c:237-239  am_hid_report_feed
+[PASS] firmware/rp2040/tests/test_rp2040_firmware.c:193-193  am_hid_report_feed
+[PASS] firmware/rp2040/tests/test_rp2040_firmware.c:80-80  am_input_bridge_init
+[PASS] firmware/rp2040/include/am_keymap.h:1-60  AM_KEY_CAPSLOCK      0x62u
+[PASS] firmware/rp2040/src/am_keymap.c:30-34  {0x28, 0x44},   // Return
+[PASS] firmware/rp2040/src/am_keymap.c:30-34  {0x29, 0x45},   // Esc
+[PASS] firmware/rp2040/src/am_keymap.c:85-100  {0x4F, 0x4E},   // Right
+[PASS] firmware/rp2040/src/am_keymap.c:85-100  {0x50, 0x4F},   // Left
+[PASS] firmware/rp2040/src/am_keymap.c:85-100  {0x51, 0x4D},   // Down
+[PASS] firmware/rp2040/src/am_keymap.c:85-100  {0x52, 0x4C},   // Up
+[PASS] /home/francesco/pico/pico-sdk/lib/tinyusb/src/class/hid/hid.h:435-435  HID_KEY_F12
+[PASS] CMakeLists.txt:2979-2979  add_executable(test_rp2040_firmware
+[PASS] CMakeLists.txt:2963-2966  add_executable(test_input_bridge
+[PASS] include/aminds/am_packet.h:31-34  AM_PKT_DEV_STATUS = 0x09
+[PASS] include/aminds/am_packet.h:48-49  AM_PKT_DEV_SWITCH
+[PASS] include/aminds/am_packet.h:68-68  f[2] <= AM_PKT_DEV_STATUS
+[PASS] docs/adr/packet_contract_rp2040_pi.md:36-37  DEV_STATUS
+[PASS] docs/adr/packet_contract_rp2040_pi.md:59-62  DEV_STATUS(a)
+[PASS] docs/adr/packet_contract_rp2040_pi.md:82-86  SEQ
+[PASS] docs/adr/packet_contract_rp2040_pi.md:91-98  What this contract deliberately does NOT carry
+[PASS] docs/adr/packet_contract_rp2040_pi.md:109-127  AM_PKT_DEV_STATUS
+[PASS] docs/adr/packet_contract_rp2040_pi.md:134-141  byte-identical
+[PASS] src/hal/am_input_bridge.c:37-45  emit_pointing
+[PASS] src/hal/am_input_bridge.c:90-100  seq_gaps++
+[PASS] src/hal/am_input_bridge.c:145-145  case AM_PKT_DEV_STATUS
+[PASS] include/aminds/am_input_bridge.h:78-78  uint32_t packets;
+[PASS] include/aminds/am_input_bridge.h:86-90  void am_input_bridge_init
+[PASS] tests/machine/test_input_bridge.c:40-40  am_input_bridge_init
+[PASS] tests/machine/test_input_bridge.c:57-57  am_input_bridge_init
+[PASS] tests/machine/test_input_bridge.c:68-68  am_input_bridge_init
+[PASS] tests/machine/test_input_bridge.c:81-81  am_input_bridge_init
+[PASS] tests/machine/test_input_bridge.c:92-92  am_input_bridge_init
+[PASS] tests/machine/test_input_bridge.c:108-108  am_input_bridge_init
+[PASS] tests/machine/test_input_bridge.c:127-127  am_input_bridge_init
+[PASS] tests/machine/test_input_bridge.c:140-140  am_input_bridge_init
+[PASS] tests/machine/test_input_bridge.c:154-154  am_input_bridge_init
+[PASS] src/hal/rpi4/main.c:4621-4621  am_input_bridge_init(&g_kbd_bridge
+[PASS] src/hal/rpi4/main.c:2482-2492  kbd_seq_gaps=
+[PASS] tests/check_input_integration.sh:168-168  kbd_seq_gaps
+[PASS] include/aminds/am_input_port.h:107-114  down[16]
+[PASS] src/hal/am_input_port.c:1-400  bool am_input_port_push_key
+[PASS] tests/check_component_observation.sh:654-660  %GROUP_PORT
+[PASS] tests/check_component_observation.sh:661-666  %GROUP_DRV
+[PASS] tests/check_component_observation.sh:923-923  g_bridge g_port g_disk_select
+[PASS] tests/check_component_observation.sh:2397-2434  R1 unit extras
+[PASS] tests/check_input_boundary.sh:117-129  sink_pointing:am_input_port_push_pointing
+[PASS] tests/check_pointing_integration.sh:122-125  sink_pointing,
+[PASS] tests/check_audio_lazy_structure.sh:290-304  want_d=
+[PASS] src/hal/rpi4/kbd_input.c:54-54  g_disk_select
+[PASS] src/hal/rpi4/kbd_input.c:98-104  am_input_bridge_init(&g_bridge
+[PASS] src/hal/rpi4/kbd_input.c:169-176  am_input_bridge_byte
+[PASS] src/hal/rpi4/kbd_input.c:201-204  kbd_input_disk_select
+[PASS] src/hal/rpi4/am_disk_select.h:49-49  AM_DISK_SELECT_MAX     16u
+[PASS] src/hal/rpi4/am_disk_select.c:56-56  s->count >= AM_DISK_SELECT_MAX
+[PASS] src/hal/rpi4/am_disk_select.c:152-170  int am_disk_select_take
+[PASS] releases/R0479_Runtime_Disk_Change/tests/test_disk_select.c:172-178  AM_DISK_SELECT_MAX
+[PASS] src/hal/rpi4/main.c:1851-1875  static void ks_catalog_entry
+[PASS] src/hal/rpi4/main.c:1679-1679  AM_KS_DISK_IMAGE
+[PASS] src/hal/rpi4/main.c:2017-2020  am_storage_list_each
+[PASS] src/hal/rpi4/main.c:2020-2020  am_disk_io_load(&g_disk_io, AM_KS_DISK_IMAGE
+[PASS] src/hal/rpi4/main.c:2033-2033  am_disk_select_set_current
+[PASS] src/hal/rpi4/main.c:2046-2055  am_disk_io_insert
+[PASS] src/hal/rpi4/main.c:2086-2086  one acquire load of
+[PASS] src/hal/rpi4/main.c:2089-2089  static void ks_cut
+[PASS] src/hal/rpi4/main.c:2098-2098  fc0_cut
+[PASS] src/hal/rpi4/main.c:1419-1419  static void gov_present_gated
+[PASS] src/hal/rpi4/main.c:1453-1453  fc_cut_publish()
+[PASS] src/hal/rpi4/main.c:2780-2780  static void ks_disk_swap
+[PASS] src/hal/rpi4/main.c:2797-2798  am_disk_select_set_current
+[PASS] src/hal/rpi4/main.c:2809-2813  eject refused
+[PASS] src/hal/rpi4/main.c:2828-2835  reinsert
+[PASS] src/hal/rpi4/main.c:2837-2852  load failed
+[PASS] src/hal/rpi4/main.c:2861-2864  swap interval refused
+[PASS] src/hal/rpi4/main.c:2898-2902  insert refused
+[PASS] src/hal/rpi4/main.c:2903-2903  am_disk_select_set_current
+[PASS] src/hal/rpi4/main.c:3022-3037  am_disk_select_take
+[PASS] src/hal/rpi4/main.c:3033-3033  ks_disk_swap(&g_machine, want)
+[PASS] src/hal/rpi4/main.c:3049-3049  am_disk_io_publish
+[PASS] src/hal/rpi4/main.c:3025-3031  disk change NOT taken
+[PASS] src/hal/rpi4/am_fb_rpi4.c:430-430  expand_12_to_xrgb8888
+[PASS] src/hal/rpi4/am_fb_rpi4.c:846-846  expand_12_to_xrgb8888
+[PASS] src/hal/rpi4/am_fb_rpi4.c:890-890  static void fb_on_line
+[PASS] src/hal/rpi4/am_fb_rpi4.c:908-908  bh_frame_row
+[PASS] src/hal/rpi4/am_fb_rpi4.c:1005-1005  row = (volatile uint8_t *)fb->base + back_off
+[PASS] src/hal/rpi4/am_fb_rpi4.h:191-192  fc_on
+[PASS] src/hal/rpi4/am_fb_rpi4.h:191-192  fc0_t    fc;
+[PASS] src/hal/rpi4/am_fb_rpi4.h:225-225  geom_wide_nbuf
+[PASS] src/hal/rpi4/am_fb_rpi4.h:243-243  am_fb_rpi4_pres_cols
+[PASS] tests/check_board_hash.sh:253-253  ks_disk_swap\(am_machine_t
+[PASS] tests/check_board_hash.sh:333-362  frame
+[PASS] tools/check_rpi4_boot_image.sh:448-448  static void ks_disk_swap
+[PASS] releases/R0529_Disk_Swap_Amiga_Time/tests/host/extract_swap_driver.sh:16-16  static void ks_disk_swap
+[PASS] releases/R0529_Disk_Swap_Amiga_Time/tests/host/mutate_swap_driver.sh:80-80  ks_swap_boundary
+[PASS] releases/R0529_Disk_Swap_Amiga_Time/tests/host/mutate_swap_observation.sh:141-161  ks_disk_swap
+[PASS] releases/R0529_Disk_Swap_Amiga_Time/tests/host/mutate_swap_observation.sh:161-161  S29
+[PASS] docs/adr/0084-flip-core.md:263-263  at most 4 fields
+[PASS] src/hal/rpi4/CMakeLists.txt:318-318  option(AMINDS_CORE0_PROBE
+[PASS] src/hal/rpi4/CMakeLists.txt:423-423  core0-probe=on
+[PASS] src/hal/rpi4/CMakeLists.txt:760-773  AMINDS_CORE0_PROBE
+[PASS] src/hal/rpi4/CMakeLists.txt:866-870  am_disk_select.c
+[PASS] CMakeLists.txt:4087-4088  r0562a_mutants
+[PASS] CMakeLists.txt:4861-4871  R0559
+[PASS] CMakeLists.txt:4990-4990  DEPENDS test_bus_trace
+[PASS] releases/R0550_Presented_Area/tests/host/run_presented_area_tests.sh:9-16  build_driver
+[PASS] releases/R0529_Disk_Swap_Amiga_Time/tests/host/extract_swap_driver.sh:1-20  ks_swap_boundary
+[PASS] releases/R0524_Input_Host_Halves/specs/input_halves.md:314-314  a copy whose hash differs fails
+[PASS] releases/R0559_Lazy_Audio/docs/gate5_freeze.md:34-34  r0559-bench-f
+[PASS] releases/R0559_Lazy_Audio/docs/gate5_freeze.md:34-34  a0c8f9dc
+[PASS] /home/francesco/aminds-target-images/SHA256SUMS:1-1  a0c8f9dcfecd45efef2f8897e772a7d813248c640c07b82bf42b71e52cb23907
+[PASS] Aminds_Development_Manifest_v2.2.md:700-710  Authorized Technical Ground Truth
+[PASS] releases/R0564_Disk_Menu/docs/sources/intuition_keyboard_pointer.txt:1-80  Keyboard Control of the Pointer
+[PASS] releases/R0462_Drive_And_Medium/docs/gate4/kickstart_host_run.md:100-101  color0=05A
+[PASS] releases/R0540_Cores_Allocation/docs/gate4_board_sitting.md:79-79  color00=$005A
+[PASS] sha256 a2b1e900:src/hal/am_input_bridge.c
+[PASS] sha256 a2b1e900:include/aminds/am_input_bridge.h
+[PASS] sha256 a2b1e900:include/aminds/am_packet.h
+verify_citations_gate1: 147 pass, 0 fail

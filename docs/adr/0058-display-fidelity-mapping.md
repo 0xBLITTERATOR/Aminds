@@ -194,6 +194,9 @@ and lines 44..299**; columns 908..913 have no machine data and are black
   candidate geometries could not have: 640 × 480 needed an irregular
   15/8 vertical, 1024 × 768 an irregular 8/5 horizontal, and 341 × 256
   discarded 47 % of the periods.
+
+  > **[Amended by ADR-0086 (R0564), RATIFIED by Francesco 2026-11-17 ("R0564: ratifico; tutte a»." as received; every question answered (a)).]** **And, while the disk menu is shown, the panel's rectangle**, whose pixels are the panel's (ADR-0086 D4, Amends row 17): an opaque 640 x 256 rectangle, rows 128..383, centred in the granted width.
+
 - **The virtual height doubles for the flip**, as ADR-0052 D2 requires:
   640 × 1024 × 4 bytes = 2,621,440 (today 2,283,648). *[Amendment A3 (R0550), RATIFIED 2026-11-02: 672 × 1024 × 4 = 2,752,512 bytes (A3.D3); the flip core's five buffers are A3.D4.]*
 
@@ -706,6 +709,8 @@ choices of the platform layer, none of them machine behaviour.
 > "the R-PO stage cannot see it (it measures the replicas)" — false, attempt
 > 14 B-1; the replicas are the stage's OTHER sinks.)*
 
+> **[Amended by ADR-0086 (R0564), RATIFIED by Francesco 2026-11-17 ("R0564: ratifico; tutte a»." as received; every question answered (a)).]** **A second per-line test: the panel row** (ADR-0086 D4.1, Amends row 18). It selects a panel variant of each of the two store bodies, in a separate `noinline` function; still never a per-pixel predicate. With the menu closed it is one compare and branch a drawn line, and the two existing store loops' generated code must be unchanged (ADR-0086 T-ID).
+
 ### A2.1 — Why: the trigger, and what was measured
 
 **D6.3 said** *"the presentation is progressive and takes one field …
@@ -1197,6 +1202,8 @@ Read in place from `/home/francesco/ahrm_adcd21/txt` for this Gate; quoted, not 
 
 The copy row is **computed, not measured**: it runs on the bus process's side, once a row, and is +15 KB a field against a field of 20 ms; it is listed so that the table is the whole cost (Gate 2 C8), and the sitting reads it through `ratio` and `fstall` with the rest. The *"about one point"* projection is scaled with D4's own rule (7.5 points for the draw × (ratio - 1)): **about +0.4 capacity point**, an order of magnitude inside R0460's 6.3 % image variance, so the bars (capacity >= 115, busy+output >= 1.15×) are **re-read, not re-bound**, and the sentence *"a bar check, not an attribution"* stands. **The replicas rule is restated and tightened:** `efficient_on_line` and `lut_on_line` (and `nullfill_on_line`'s documentation) present **the same rectangle by the same helpers as `fb_on_line`**, proved by a byte-equality test of the three sinks' framebuffers (spec 4, T-REPLICA); a replica presenting any other rectangle yields a VOID reading, as D4 says. The per-buffer clean is 21 × 64 KiB; with R0456's floor of 60-82 µs per 64 KiB (R0548 gate0 3.2) that is **1.26-1.72 ms** against 1.20-1.64 ms (computed, not measured; the clean on a drawing stage has never been measured). The audio margin (R0548 3.2: 23 ms against 14.0 ms plus the clean) is 15.7 ms < 23 ms.
 
+> **[Annotated by ADR-0086 (R0564), RATIFIED by Francesco 2026-11-17 ("R0564: ratifico; tutte a»." as received; every question answered (a)).]** **The panel's row** (ADR-0086 D4.6, Amends row 19): menu closed, one test a drawn line (256 a field); menu open, net no more than the span it replaces, under ADR-0086 D4.5's assumption (computed, not measured; R-DM-COST, the board reads it).
+
 **A3.D5 — The grant rule (his Q4 (a)): five buffers or today's geometry. This amends ADR-0084 D3.8's refusal table by inserting rows ahead of it** (an amendment of a ratified table, not an annotation; his "R0550 A3: sì" ratifies it, A3.9). The framebuffer is requested at **672 x 512 with 3,072 virtual rows** (six buffers asked, ADR-0084 D4.1: 8,257,536 bytes asked, was 7,864,320); **whether the request is 3,072 rows or 2,560 (five buffers only) was his ratification question D4, answered (a) 2026-11-02: 3,072** (A3.6 gives the consequences; the session recommends keeping 3,072, the request the firmware was measured against at 640 wide, so the first boot changes one thing, not two). Then, in the flip-core images (the shipped image) only:
 
 | event | next request | note |
@@ -1219,6 +1226,8 @@ At most three requests per boot. **The image says which rectangle it presents, a
 **A3.D9 — D6.7 and A2 are NOT changed (confirmed).** The rows are unchanged (lines 44..299, 512 rows): D6.7's tear-row doubling and A2.D1's row rule `2·(vpos - 44) + parity`, its origin and its short-grant guards stand as written. **Annotation only:** A2.D1's *"width 640"* reads 672; A2's replica statements ("keep the progressive mapping") are unchanged.
 
 **A3.D10 — D6.8 is amended: the rectangle has one spelling, in the HAL header.** The four `AM_CHIPSET_PAL_STD_WINDOW_*` keep their single definition (the model's). The rectangle's constants (`AM_FB_RPI4_PRES_*`) have **one definition each, in `src/hal/rpi4/am_fb_rpi4.h`, with the node006F citation attached**, and every consumer (the shipped sink, the two replicas, the log's copy range) uses the same helpers. `tests/check_display_window_spelling.sh` gains the checks of spec 5.1 (one definition of each new constant; the citation; no bare literal of the new numbers; every sink names the helpers). **The old check (4) still holds** (each sink names the four standard constants).
+
+> **[Annotated by ADR-0086 (R0564), RATIFIED by Francesco 2026-11-17 ("R0564: ratifico; tutte a»." as received; every question answered (a)).]** **The panel's constants are spelled once, in `am_fb_rpi4.h`** (ADR-0086 D4.8, Amends row 20). The two R-PO replica sinks do not get the panel.
 
 **A3.D11 — D7 is amended: what Gate 3 and the board verify.** *"The granted geometry ... 640 × 512 with virtual 640 × 1024"* becomes: **the granted geometry is read back from the mailbox and printed: 672 x 512 and the virtual height in the flip-core images (N = 5 expected, A3.D5), 672 x 1024 in the double-buffered images; the boot line of A3.D5 says which rectangle is presented.** *"The window's placement"* becomes the rectangle's placement: checked on the host against the model's own gate (columns 0..665 are periods 242..907, columns 666..671 black, nothing at period 241 or 914), and on the board by the photograph. The bands stage paragraph stands (band 0 disappears, doubled rows); only its fill is 672 wide when the firmware grants it.
 

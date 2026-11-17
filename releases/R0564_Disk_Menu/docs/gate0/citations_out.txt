@@ -1,0 +1,165 @@
+## 1 RP2040 drops a key with no Amiga position
+   63:        return;   /* a key with no Amiga position: silently not ours */
+
+## 1 releases before presses, the emit loops
+   152:                emit_usage(keymap, r->keys[i], false, on_key, ctx);
+   167:            emit_usage(keymap, now_keys[i], true, on_key, ctx);
+
+## 1 F11/F12 unmapped in the keymap
+   50:    // Function keys: the Amiga has F1-F10 only (0x50-0x59). F11/F12 unmapped.
+
+## 1 the chord precedent: RESET detected MCU-side, a distinct type
+   57:     * The combo is detected KEYBOARD-SIDE and emits a distinct RESET
+   65:            emit(s, AM_PKT_RESET, 0x00u);
+
+## 1 the packet types and the validity bound
+   34:       AM_PKT_DEV_STATUS = 0x09 };
+   68:        && f[2] >= AM_PKT_MAKE && f[2] <= AM_PKT_DEV_STATUS;
+
+## 1 ADR-0034 D4, never a HID usage
+   282:on the RP2040, D5) — never a HID usage — and, for STATUS,
+
+## 1 ADR-0034 A1.6(5) the version not spent
+   975:5. **NOT SPENT.** Whether to spend the v2 bump — A1 declined it and the
+
+## 1 ADR-0034 D8 scope
+   473:**D8 — Scope.** Keyboard only. The digital buttons, quadrature
+
+## 1 contract doc: the type row, the gap rule, what is not carried
+   36:| 2 | `TYPE`      | `0x01`=MAKE, `0x02`=BREAK, `0x03`=RESET, `0x04`=STATUS; **R0471 adds** `0x05`=PTR_DX, `0x06`=PTR_DY, `0x07`=PTR_BTN, `0x08`=SW_STATE, `0x09`=DEV_STATUS. (`0x00` is never a valid type, so an all-zero frame is rejected.) |
+   78:- **`SEQ` gap** → a packet was lost. Because a lost BREAK would strand a key
+   85:## 5. What this contract deliberately does NOT carry
+
+## 1 Pi bridge: SEQ gap releases all, an invalid frame resyncs
+   90:    if (b->have_seq && seq != (uint8_t)(b->last_seq + 1u)) {
+   92:        release_all(b);
+   123:            release_all(b);
+   247:    b->bad_frame++;
+
+## 1 status line prints the two counters
+   2489:        uart0_puts(" kbd_bad_frame=");
+   2491:        uart0_puts(" kbd_seq_gaps=");
+
+## 2 the sinks push to the port; the observer after the model
+   57: * R0479 - THE GUEST GETS THE EVENT FIRST AND ALWAYS. The gesture only
+   74:    (void)am_input_port_push_key(&g_port, ev);
+   101:    g_port.observer = observe_key;
+
+## 2 ADR-0068 D3 step 2 (not D2): the observer after the model
+   165:### D2 — The line call in two phases, so the barrier hashes the image after the HAL-side steps
+   195:### D3 — The board's machine-facing steps in one function: `am_input_port`
+   209:   `am_disk_select_event`) is called after the model, so the guest still gets
+
+## 2 the port's down / refused_make rules
+   76:            bit_set(port->refused_make, code);   /* its BREAK will be dropped */
+   80:        bit_set(port->down, code);
+   91:            port_refuse(port);                   /* the key stays in `down`: the recovery releases it */
+
+## 2 the decode runs inside the wait hooks
+   402:    kbd_input_poll();       /* R0474: and drain the UART, for the same reason */
+
+## 2 Caps Lock: one edge a press, the lock is the RP2040's
+   87:        return;   /* the release is swallowed */
+
+## 2 the record sink, called by the port inside its boundary
+   141:static void record_sink(void *ctx, const am_input_record_t *r)
+
+## 3 the frame hash is the first statement of fb_on_line
+   905:    /* R0542 (ADR-0081 D8.4, RATIFIED by Francesco 2026-10-12): the frame hash of the H and W images, the FIRST statement - before the ready
+
+## 3 one test per line, never per pixel (A2)
+   915:     * R0488 (ADR-0058 Amendment A2, RATIFIED 2026-09-23): ONE test per
+   961:     * "ONE test per line" discipline stands: nothing per pixel). EVERY PAL line is now short by six columns, by design: the model publishes
+
+## 3 the presented rectangle helpers and the two store loops
+   963:    first = am_fb_rpi4_pres_first(fb);
+   1008:        /* R0488 (ADR-0058 A2.D1): the woven body - one row, one store. */
+   1031:        *(volatile uint32_t *)(row2 + (uintptr_t)x * 4u) = v;   /* D3: x2 (LACE clear) */
+
+## 3 the closing buffers' clean, then the publication
+   1417:void am_fb_rpi4_fc_publish_closing(am_fb_rpi4_t *fb, fc_pub_t *P)
+   1448:    fc0_publish(&fb->fc, P, stamp);
+
+## 3 ADR-0058 A2's placement sentence; D3 the rule in full
+   159:### D3 — The geometry: 640 × 512, and nothing is resampled
+   693:> here, not left to Gate 3:** ONE test per line, at the top of `fb_on_line`
+
+## 3 ADR-0084 D1.1 and D4.3: core 0 keeps the draw; core 2 never writes a pixel
+   101:1. **Placement.** Core 2 leaves R0535's idle loop for a **flip worker** in images built with `AMINDS_FLIP_CORE`: one branch in `smp_idle`, `cmp x21, #2 ; b.eq smp_flip_worker`, under `#ifdef AM_CORES_FLIP`, after the core-1 branch. Core 1 (Denise) is untouched; **core 3 stays idle**. Core 0 keeps the drain, the draw, the clean and the governor.
+   154:3. **Core 0 never writes S, I or P; core 2 never writes a pixel.** Core 0 draws into **D**, the buffer that is none of *busy* (the screen S, the one in flight I, the held ones), *reserved* (published and not yet taken: slots in [tail, head)) or *closing* (cut and awaiting its clean). **At the cut** (D6) core 0 reads `back` (acquire) and takes the lowest free index as the new D; **if none is free it does not publish, does not wait, and keeps D** (`cdrop`). After the drain and the clean it **publishes each closing buffer in order** (slot, then `head` with release).
+
+## 3 ADR-0081 D8.4: the frame hash as the first statement
+   144:4. **The hash image's frame hash is taken inside the framebuffer sink, not in a sink of its own** *[rev 2, B1; rev 1 proposed a standalone hashing sink passed as `disp`, 'no R16 change'. Gate 2 attempt 1 showed that R16 (g) (ii) requires `main.c` to call `guest_run_kickstart` exactly once passing `&g_fb_sink`, and PROTO P4's control reproduces the finding]*. `am_fb_rpi4.c` gains, under **`AM_CORES_FRAME_HASH`** (defined by CMake for `AMINDS_SMP_CORES` with `AMINDS_BOARD_HASH` only: the H and W images), a call `bh_frame_row(vpos, units, flags, colour)` as the **first statement of `fb_on_line`** (before its `ready` and window returns, so the hash sees every delivered row, as the exporter's `on_line` does) and a call `bh_frame_end()` in `fb_on_frame` (which sets the flag D8.2 tests); `board_hash.c` defines both under the same macro, so the eight default images - the default hash image included - are byte-identical (the `cmp` judges, N8). `am_fb_rpi4_sink` is untouched (R16 (g) (i): its one `on_frame` assignment), `main.c` assigns and passes `g_fb_sink` exactly as today (R16 (g) (ii)), no attach site and no `->on_line(` site is added (R16 (a), (e)). **The H and W images therefore draw**, as the existing R0522 hash image does (it too passes `&g_fb_sink`); the picture is not judged, and N6's 'the screen stays blank' does not arise. With no window declared (D8.3) `fb_on_line` still draws correctly: it reads `colour[x + AM_CHIPSET_PAL_STD_WINDOW_FIRST_PERIOD]`, which a full row holds at those offsets. **PROTO P4** (`docs/prototype/p_g2_pins.out`, `p_g2_wiring.patch`): `tests/check_component_observation.sh` as committed reports no finding with this wiring in the tree, and R16 reports none in the cores (ON) view either. The alternatives - a forwarding sink and an amended R16 (a); rev 1's standalone sink - are Alternatives 6 and 13. **How the board reads the machine's new counters is D17.**
+
+## 3 the cut at the marker; the boundary publication
+   1338:    am_fb_rpi4_fc_publish_closing(&g_fb, &g_flip_shared.pub);
+   1430:        am_fb_rpi4_fc_publish_closing(&g_fb, &g_flip_shared.pub);
+   2089:static void ks_cut(void *ctx)
+   2939:        am_fb_rpi4_fc_publish_closing(&g_fb, &g_flip_shared.pub);
+
+## 3 F1 reading: rule L worst window
+   21:**0 of 75 windows fail. RULE L HOLDS.** The worst windows are t = 315 (-2,546 us), t = 165 (-2,534), t = 340 (-2,533), t = 120 (-2,204, 56 late) and t = 10 (-1,810). Strict late > 0 in 14 windows, 116 fields in all.
+
+## 3 S1 peak on R0559
+   44:- **Peak:** 100,088 (103.8 %) at t = 40 on R0558; **93,234 (96.7 %)** at t = 40 on R0559.
+
+## 4 the existing glyphs and their provenance sentence
+   15: * The 8x8 glyphs below are this file's own drawing (plain block letters; no font was copied). Every buffer is cleaned to RAM after it is drawn (dc
+   39:static const uint8_t k_glyph_digit[10][8] = {
+
+## 4 FatFs code page and LFN
+   104:#define FF_CODE_PAGE	437
+   140:#define FF_USE_LFN		1
+   160:#define FF_LFN_UNICODE	0
+
+## 5 the catalogue bound, no reason recorded
+   49:#define AM_DISK_SELECT_MAX     16u
+   50:#define AM_DISK_SELECT_NAME    64u
+
+## 5 refused, never truncated
+   60:     * A NAME THAT DOES NOT FIT IS REFUSED, NEVER TRUNCATED. A truncated name
+
+## 5 the catalogue add's result is discarded (a silent drop)
+   1874:    (void)am_disk_select_add(sel, name);
+
+## 5 the listing prints every entry, whatever the bound
+   718:        ln_str("storage: entry ");
+   731:            entry(ctx, g.fno.fname, ((g.fno.fattrib & AM_DIR) != 0u) ? 1 : 0);
+
+## 5 one directory; FatFs f_* only in the storage file; only read and write-existing opens
+   44:#define AM_STORAGE_DIR "/aminds/disks"
+   590:    return f_open(&g.fil, g.path, FA_READ);
+   595:    return f_open(&g.fil, g.path, FA_OPEN_EXISTING | FA_WRITE);
+
+## 5 ADR-0060 S3.4 and S3.7
+   280:4. **Confined to the HAL, and to one context.**
+   302:7. **Caller obligations.**
+
+## 6 the swap: refusal in the interval, eject, persist, refusal, load, arm
+   2785:    if (am_disk_swap_busy(&g_swap)) {
+   2809:    st = am_disk_io_eject(&g_disk_io, m);   /* decodes the dirty track, publishes it, lends the buffer */
+   2829:    if (am_disk_io_retry_pending(&g_disk_io)) {
+   2837:    rc = am_disk_io_load(&g_disk_io, name, ks_now_us(NULL));
+   2861:    if (am_disk_swap_begin(&g_swap, name) != AM_DISK_SWAP_OK) {
+
+## 6 the take at the field boundary; the hash image refuses
+   3024:        if (am_disk_select_take(kbd_input_disk_select(), &want) != 0) {
+   3029:            uart0_puts("[R0522] disk change NOT taken - the hash image keeps the power-on diskette (ADR-0070 D1): ");
+
+## 6 ADR-0071 D3, D6, D11
+   34:**D3 — At the gesture's boundary: today's order to the load, then no insert.** In `ks_disk_swap`: (1) if a swap is pending, the gesture is refused (D6) and nothing else happens; (2) the eject (`am_disk_io_eject`: decodes the open run's whole sectors, publishes them, lends the buffer); (3) `ks_persist` (the write-back of what the eject decoded); (4) if any sector is outstanding, **the swap is refused and the same diskette goes back in** (`am_disk_io_reinsert`) — ADR-0059 A3.2 (6), unchanged; (5) the load of the incoming image into the lent buffer, the 0.71 s stop, unchanged; (6) on success, the unit is **armed** with the incoming name and the governor is re-anchored (the load's stop is far above one field); **there is no insert**. Persist-before-load, the refusal and the load are the order A2.D5 (1)–(3) fixed; only (4)'s successor moves.
+   48:**D6 — A gesture during the interval is refused, with a print, and not queued** (Decisions, 3). The gesture's mailbox is taken (`am_disk_select_take` clears its latch and advances the catalogue index, `am_disk_select.c:152-170`), so the refusal restores the index to the incoming diskette (`am_disk_select_set_current`, `:80-94`) — otherwise the next swap after the insert would skip one entry — prints the field, the field at which the insert is due and the name requested, and changes nothing else: no eject, no counter of D8's window, no effect on the countdown.
+   72:**D11 — Where it lives.** A portable HAL unit `am_disk_swap` holds **the countdown only**: the count, the pending name and the interval (the floor is a macro); it has **eight** functions — the seven of the countdown and `am_disk_swap_interval`, the read through which the board prints N — and it **calls nothing** — not the machine, not `am_disk_io`, not the card, not the UART — so A2.D3's rule that *the driver is the only caller of every function of the disk unit and neither half calls the other* stands untouched. Its five members have one owner, **the driver's boundary-time code on the bus thread** (tag `[driver]`); no host-half function reads or writes them. `main.c` gains `ks_swap_boundary` (the countdown and the insert), `ks_disk_swap` ends after the load (D3) and refuses in the interval (D6); both are compiled only without `AMINDS_BOARD_HASH`, as `ks_disk_swap` is. **The hash image keeps refusing the gesture** (ADR-0070 D1, unchanged); R-0070-SWAP stays a residual. The check gains one row and amends three assertions it already holds (spec §4).
+
+## 6 ADR-0070 D1
+   49:### D1 — The first comparison: keyboard, joystick and /KBRST; no disk swap, no mouse
+
+## 6 ADR-0059 A2.3 (6): the user-chosen stop point names the gesture
+   1374:6. **A THIRD STOP POINT EXISTS, at a moment the user chooses** (R0479's disk
+
+## 6 the load's stop on the F1 sitting
+   44:[R0463] storage: loaded spooky_town_fixed.adf bytes=901120 clusters=1760 sectors=1760 stop=758151us sha256=df13516d7e994d8d8c5cfb3a3c8c054be40874cfbb4eaff8634ba48d34f65e6a
+
+## 7 the ADR numbers in use from 0084 (the next free is the one after the last)
+   0084-flip-core.md
+   0085-denise-behind-by-the-queue.md

@@ -37,6 +37,8 @@ ADR-0034 D2).
 | 3 | `ARG`       | MAKE/BREAK → **Amiga raw key code** `0x00..0x7F` (keymap already applied on the RP2040, ADR-0034 D5) — never a HID usage. RESET → `0x00`. STATUS → `0x01` attached, `0x00` detached. **PTR_DX/PTR_DY → int8 two's complement displacement in AMIGA COUNTS** (200/inch; the CPI conversion runs on the RP2040, beside the keymap, and the payload saturates at ±127 rather than wrapping). **PTR_BTN →** bit0 left, bit1 right, bit2 middle, 1 = pressed, bits 3-7 reserved. **SW_STATE →** bit0 forward, bit1 back, bit2 left, bit3 right, bit4 button 1, bit5 button 2, 1 = closed, bits 6-7 reserved. **DEV_STATUS →** bit0 1 = attached, bit1 0 = pointing / 1 = switch, bits 2-7 reserved. Reserved bits are IGNORED on receipt. |
 | 4 | `CHK`       | `FRAME_VER ^ SEQ ^ TYPE ^ ARG`. |
 
+> **[Amended by ADR-0086 (R0564), RATIFIED by Francesco 2026-11-17 ("R0564: ratifico; tutte a»." as received; every question answered (a)).]** **The HOST row** (ADR-0086 D1.2, D1.7; Amends row 6): `TYPE` gains `0x0A`=HOST; for HOST, `ARG` is a host function code, MENU = `0x10`; codes `0x00..0x0F` are never assigned. The table text is edited at R0564's Gate 3.
+
 ---
 
 ## 3. Semantics (how the Pi maps each packet to an Ordered Input Event)
@@ -59,6 +61,8 @@ ADR-0034 D2).
   attached flag gates nothing (a lost attach costs no input); a detach clears
   that device class's held buttons so an unplugged mouse cannot strand one.
 
+> **[Amended by ADR-0086 (R0564), RATIFIED by Francesco 2026-11-17 ("R0564: ratifico; tutte a»." as received; every question answered (a)).]** **HOST(fn)** (ADR-0086 D1.4, D2; Amends row 6) → the board's disk menu (MENU toggles it), **never an Ordered Input Event of the guest**. A NULL host sink drops the packet. The text is edited at R0564's Gate 3.
+
 **No packet type carries motion timing or a phase.** The link says what a device
 did, never when, and never in the machine's own units — the same rule that keeps
 the Amiga keyboard's special codes off the wire.
@@ -80,6 +84,8 @@ lock; ADR-0034 D3.5).
   conservative recovery (a missed MAKE simply never registers; a missed BREAK
   can no longer strand a key).
 
+> **[Amended by ADR-0086 (R0564), RATIFIED by Francesco 2026-11-17 ("R0564: ratifico; tutte a»." as received; every question answered (a)).]** **A row for an unknown type** (ADR-0086 D1.2, D1.7; Amends row 6a): a type above the receiving image's bound fails validation - a bad frame, the resync of the first row, then a SEQ gap at the next packet, so a release-all. **A new type's or a new HOST code's ARG must not make that resync complete a valid frame:** in an aligned stream an old bridge with valid types `0x01..V` can phantom only if ARG is in `0x01..V`, or ((TYPE ^ ARG) + 1) mod 256 is in `0x01..V`, or TYPE = `0xA1` (ADR-0086 Context 6). The text is edited at R0564's Gate 3.
+
 ---
 
 ## 5. What this contract deliberately does NOT carry
@@ -89,6 +95,8 @@ lock; ADR-0034 D3.5).
 - **Caps Lock lock state / LED** as a concept — it rides as plain MAKE/BREAK.
 - **Timing** — no timestamps; the Deterministic Event Boundary and the CIA-A
   model own all timing. The packet says *what*, never *when*.
+
+> **[Amended by ADR-0086 (R0564), RATIFIED by Francesco 2026-11-17 ("R0564: ratifico; tutte a»." as received; every question answered (a)).]** **A host key never reaches the guest** (ADR-0086 D1, Amends row 6): HOST carries a host function, not a key. The text is edited at R0564's Gate 3.
 
 ---
 
@@ -121,6 +129,8 @@ static inline bool am_pkt_valid(const uint8_t f[AM_PKT_LEN]) {
 R-c and R-d must share exactly this header and a round-trip host test
 (`encode` then byte-wise resync+`valid`+decode), the same pass/fail discipline
 as the other oracles.
+
+> **[Amended by ADR-0086 (R0564), RATIFIED by Francesco 2026-11-17 ("R0564: ratifico; tutte a»." as received; every question answered (a)).]** **The codec copy gains HOST** (ADR-0086 D1.7, Amends row 6): `AM_PKT_HOST=0x0A` in the enum, the bound `f[2]<=AM_PKT_HOST`, and `AM_PKT_HOST_MENU 0x10u`. "Share exactly this header" stands. The text is edited at R0564's Gate 3; the frozen releases' `specs/` copies are not edited (A1.1's rule).
 
 **Where the normative spelling lives (R0471).** `include/aminds/am_packet.h` is
 the one copy that binds; this document tracks it. The codec is also spelled in

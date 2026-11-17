@@ -1,0 +1,23 @@
+draw rate 3.11-3.43 cycles a stored pixel (measured input)
+machine lines under a 640x256 panel: 128 of 256 window lines; stores Denise no longer makes: 163840 a field
+
+menu CLOSED: one compare and branch per drawn line (the latch is false): ~256 branches a field, < 1 cycle a line averaged
+  obligation, not a number: the two store loops' generated code must be unchanged (the F1 lesson, R0559)
+
+menu OPEN, per covered line, the panel copy in place of Denise's span:
+  32-bit pre-rendered row (1 load / column)                  copy  2985- 3292 vs Denise's span  3980- 4389 cycles -> net  -995..-1097 a covered line
+  8-bit index + 16-entry LUT (Denise's own shape, 2 loads)   copy  3980- 4389 vs Denise's span  3980- 4389 cycles -> net    +0..   +0 a covered line
+  (the scaling by loads is an ASSUMPTION; the bound used is 'no more than the span it replaces')
+
+the render (only when the content changes), into the back panel, at ks_field on core 0:
+  whole panel 640 x 128 words (hires cells, 80 x 16 text)        x1:  254739- 280877 cycles =   170-  187 us
+  whole panel 640 x 128 words (hires cells, 80 x 16 text)        x2:  509478- 561755 cycles =   340-  375 us
+  one text row 640 x 8 words (a cursor move redraws two rows)    x1:   15921-  17555 cycles =    11-   12 us
+  one text row 640 x 8 words (a cursor move redraws two rows)    x2:   31842-  35110 cycles =    21-   23 us
+  factor x1 = the draw's rate a store, x2 = ASSUMED for the bit test and select a pixel
+
+reference, the shipped F1 image (docs/research/t10_spooky_b/sitting_2026-11-15/reading.md):
+  rule L worst window -2,546 us (t = 315) -> 2,454 us to the -5,000 us floor
+  S1 peak 96.7 % of B (93,234 cycles a line, t = 40, R0559 sitting) -> 3216 cycles a line of headroom
+
+memory: panel words 640 x 128 x 4 B = 327680 B, double-buffered 655360 B; catalogue 256 x 64 B = 16384 B; font 96 x 8 B = 768 B

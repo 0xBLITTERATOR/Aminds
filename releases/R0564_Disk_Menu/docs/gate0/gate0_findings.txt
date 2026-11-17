@@ -1,0 +1,547 @@
+R0564 "Disk Menu" - Gate 0 findings (research and design inputs). 2026-11-16.
+Branch r0564-gate0 at main 16ccbfec. No change under src/, firmware/, reference/.
+Model: Opus 5.5 (the session's; the release document records the rule-14 deviation).
+Written by the Gate 0 agent as plain text (the harness refuses .md here); the
+main session writes the release's .md record and the ADR draft from it.
+
+Premises (Francesco's, not reopened): DF0 only; F12 through a new RP2040 packet
+type, never seen by the guest; the machine keeps running while the menu is open;
+an opaque panel drawn on core 0; a font drawn by the project (8x8, its drawing
+recorded as provenance; no third-party font, no ROM bytes, no Topaz).
+
+Evidence in this directory:
+  citations.sh / citations_out.txt   every file:line below, re-greppable (82 lines)
+  rp2040_build.txt                   the unmodified firmware build (item 1)
+  filter_proto.c / _out.txt          the filter rules run against the real am_input_port.c,
+                                     4 properties, 3 mutants that must fail (item 2)
+  panel_cost.py / _out.txt           COMPUTED (not measured) core-0 cost (item 3)
+  font_compare.py / _out.txt         the provenance comparison, prototype, on flip_cal's 16 glyphs (item 4)
+
+A CITATION CORRECTION found on the way (Family A, a clause misnamed): the
+observer-after-the-model rule is ADR-0068 **D3 step 2**
+(docs/adr/0068-hal-models-at-the-barrier.md:205-210; D3 begins at :195, D2 at
+:165 is "The line call in two phases"). Six documents call it "D2 step 2":
+docs/research/osd_hal/findings.md:65, docs/research/osd_hal/findings.txt:68,
+docs/research/osd_hal/citations_out.txt:108, DISK_MENU_MILESTONE_STATE.md:22,
+releases/R0564_Disk_Menu/R0564_Disk_Menu.md:33, Aminds_Strategic_Roadmap_v2.2.md:335.
+The ADR draft must cite D3 step 2; the six are annotated, not rewritten
+(the Roadmap and the milestone file are the main session's to fix).
+
+======================================================================
+1. FIRMWARE AND CONTRACT
+======================================================================
+Findings
+- Where F12 is lost today. am_hid_report_feed diffs boot reports into edges and
+  emits each through emit_usage, which drops any usage whose keymap entry is
+  AM_KEY_NONE: firmware/rp2040/src/am_hid_report.c:52-66 ("silently not ours",
+  :63). F11/F12 have no entry (am_keymap.c:50). The release loop (:148-155) and
+  the press loop (:163-169) both call emit_usage, so a hook placed there inherits
+  the ordering rules and the rollover rule (:140-146: nothing is diffed from a
+  rollover report) for free.
+- The chord precedent. The Ctrl+Amiga+Amiga reset is recognised in the MCU state
+  machine and leaves as a DISTINCT packet type, never as key data:
+  am_kbd_state.c:52-66 ("detected KEYBOARD-SIDE and emits a distinct RESET event",
+  :57; emit(s, AM_PKT_RESET, ...) :65). The qualifiers still go to the guest
+  (:67-69). A host key is the same shape minus that last property: it leaves as
+  its own type and is NOT also sent as a key (it has no Amiga code to send).
+- The frame. 5 bytes {FRAME_VER 0xA1, SEQ, TYPE, ARG, CHK = xor}, types
+  0x01..0x09, validity bound `f[2] <= AM_PKT_DEV_STATUS` (include/aminds/am_packet.h:30-34,
+  :63-69). ADR-0034 D4 fixes three invariants: an event packet, a version field,
+  and an ARG that is a post-keymap Amiga value "never a HID usage"
+  (docs/adr/0034-keyboard-serial-input-and-external-input-offload.md:275-285, :282).
+  A1 added five types inside the v1 frame and edited the header in three places
+  (enum, bound, ARG constants) and the contract document in three sections
+  (ADR-0034 A1.2 (2)-(4), :653-700; packet_contract_rp2040_pi.md:36-37 the type
+  and ARG rows, :42-70 the semantics, :95-118 the codec). The version nibble was
+  NOT spent; "mixed-version pairs remain undetectable by construction, with
+  kbd_seq_gaps beside kbd_bad_frame as the only indication. A Sec 6.3 call,
+  taken" (A1.6 (5), :975-978).
+- The Pi side. am_input_bridge_byte validates with am_pkt_valid; an unknown type
+  fails it, counts bad_frame and resyncs by dropping one byte and hunting for the
+  next 0xA1 (src/hal/am_input_bridge.c:226-248). Because the bad frame consumed a
+  SEQ value, the next valid packet shows a gap: seq_gaps++, release_all (a BREAK
+  for every key the bridge holds, ascending) and clear_pointing (BTN 0, SW 0)
+  (:84-100). The status line prints both counters (src/hal/rpi4/main.c:2489-2492).
+- The build. The firmware builds here unmodified: arm-none-eabi-gcc 14.2.1,
+  Pico SDK 2.3.0, 0 warnings, aminds_kbd.uf2 65,536 B, sha256 f65bab8c... (text
+  36,840 B, bss 4,136 B). Sources unchanged since f7781bd0, yet the hash differs
+  from the one recorded at R0472's sitting 3 (b7de1f53..., gate4_sitting3.md:5);
+  cause not investigated. rp2040_build.txt.
+
+Proposal
+- Detection (firmware, host-testable modules only; main.c keeps its one call):
+  am_hid_report gains a second, optional sink for HOST edges, consulted only
+  where emit_usage today returns on AM_KEY_NONE: a 256-entry host table maps HID
+  usage 0x45 (F12) to host function AM_HOST_MENU and every other usage to none.
+  The table sits beside the keymap (ADR-0034 D5's placement: the RP2040 owns the
+  usage -> meaning mapping). am_kbd_state gains am_kbd_mcu_host(s, fn, down),
+  which emits the new type on a PRESS only. No change to am_packetizer.c (A1's
+  property kept: the frame code is untouched).
+- Encoding: AM_PKT_HOST = 0x0A inside the v1 frame; the bound becomes
+  `f[2] <= AM_PKT_HOST`. ARG = host function code: 0x01 = MENU (the F12 key);
+  0x00 and 0x02..0xFF reserved; a reserved ARG is ignored on receipt and counted.
+  ARG is a project-defined function code, not a HID usage and not an Amiga code:
+  D4's third invariant is amended for this type only ("ARG is a post-keymap
+  value: an Amiga code for MAKE/BREAK, a host function code for HOST, never a
+  HID usage").
+  Press only, no release: the Pi needs a toggle, HID boot reports do not repeat,
+  and a lost HOST packet then strands nothing (the user presses again). Bit 7 of
+  ARG is reserved now, so a later release can add edges without a new type.
+- Pi parser: am_input_bridge gains a FOURTH sink, on_host(ctx, fn), may be NULL
+  (a NULL sink drops the event, as on_pointing's NULL does, am_input_bridge.c:37-45),
+  and a counter `host` of accepted HOST packets. The HOST case touches neither
+  held[], present nor release_all. The gap rule stays family-independent
+  (:93-98): a gap before a HOST packet still releases the keys.
+  kbd_input.c binds on_host to the menu. The status line prints the new counter
+  beside kbd_bad_frame / kbd_seq_gaps.
+- Compatibility rule (the version is NOT spent, as A1.6 (5); re-asking is his):
+    new firmware + new Pi image : F12 opens/closes the menu; `host` counts.
+    old firmware + new Pi image : F12 never arrives; the menu cannot open; everything
+                                  else (keys, mouse, joystick, the gesture if kept) is unchanged.
+    new firmware + old Pi image : each F12 press is one bad_frame (+ possibly one more
+                                  if a byte of the frame happens to be 0xA1) and one
+                                  seq_gap, i.e. a release-all: every key the guest holds
+                                  gets a BREAK, mouse buttons and joystick read open.
+                                  Nothing else changes. So the rollback of the Pi image
+                                  does NOT need a reflash, as long as F12 is not pressed
+                                  (and pressing it only releases what is held).
+  The pair is shipped together and the sitting checks it by the counters: `host`
+  rising on each F12 on the new image; kbd_bad_frame and kbd_seq_gaps flat.
+  Alternative (his, Sec 6.3, already decided once at A1.6 (5)): spend the version
+  nibble. Not proposed: the frame shape does not change.
+- Documents amended (A1's three places, plus one): include/aminds/am_packet.h (enum,
+  bound, the ARG constant AM_PKT_HOST_MENU); packet_contract_rp2040_pi.md Sec 2
+  (type and ARG rows), Sec 3 (HOST -> the menu, never an Ordered Input Event of
+  the guest), Sec 5 (what is not carried: add "a host key never reaches the
+  guest"), Sec 6 (the codec copy). reference/include/aminds/am_packet.h is NOT
+  touched (the Frozen Reference keeps its copy; the host Oracle does not decode
+  packets). The frozen releases' specs/ copies stay byte-identical (A1.1's rule).
+
+======================================================================
+2. THE INPUT FILTER
+======================================================================
+Findings
+- The decode is the host-facing half and may run anywhere on core 0, including
+  inside the wait hooks: hal_wait_cb calls kbd_input_poll (main.c:399-403), and
+  the hooks run inside the card stop of a swap. The three sinks only PUSH into
+  the port's queue (kbd_input.c:71-94); the port's boundary is the only place the
+  models are entered (ADR-0068 D3, :195-210; check_input_boundary.sh).
+- R0479's principle "THE GUEST GETS THE EVENT FIRST AND ALWAYS" (kbd_input.c:56-64;
+  am_disk_select.h:30-33 "THE KEYS ARE NOT SWALLOWED") and ADR-0068 D3 step 2's
+  "so the guest still gets the event first (R0479)" (:207-210) describe the
+  observer's place AFTER the model. A filter placed BEFORE the queue leaves the
+  boundary's order intact; what it reverses is "always".
+- The port already holds the exact set the guest holds: `down` = raw codes whose
+  MAKE was accepted and whose BREAK was not (am_input_port.c:73-96;
+  include/aminds/am_input_port.h:111, tag [host]); a refused MAKE's BREAK is
+  dropped (`refused_make`, :76, :84-89); a refused BREAK leaves the key in `down`
+  for the recovery to release (:91). Reading `down` is a host-half read (A1's
+  ownership table, ADR-0068 :854).
+- Caps Lock: the RP2040 owns the lock; each physical press sends ONE edge, MAKE =
+  lock on, BREAK = lock off, the release is swallowed (am_kbd_state.c:73-88). So
+  Caps Lock "held" in `down` means LOCKED, not pressed.
+- The board hash: the port calls the record sink right after each model call,
+  inside its boundary (kbd_input.c:141-155; am_input_port.c:269-325). Anything the
+  filter withholds never reaches the queue, so it is never recorded; anything the
+  filter pushes (the releases at open) is an ordinary event and is recorded.
+
+Proposal (the rules; filter_proto.c implements them over the real port)
+- Place: in kbd_input.c, inside sink_event and sink_pointing, before
+  am_input_port_push_*. The menu state machine is a portable HAL unit (no MMIO,
+  host-testable, am_disk_select's precedent, am_disk_select.h:8-14).
+- State: open; owned[128] (codes whose later BREAK the guest must not get);
+  caps_pending (none / MAKE / BREAK); the last BTN and SW words seen on the wire.
+- Closed: every event passes unchanged, except a BREAK whose code is in owned,
+  which is dropped (and the bit cleared). With the menu never opened owned is
+  empty, so the filter is the identity: P1, 200 of 200 seeds give the same guest
+  event sequence as the unfiltered path, SEQ gaps included.
+- Open (F12 while closed): for every code in the port's `down` EXCEPT Caps Lock,
+  ascending (the recovery's own order, am_input_port.c:216-228), push a BREAK and
+  set owned; if the last BTN / SW word is non-zero, push BTN 0 / SW 0 (the
+  bridge's clear_pointing pair). Proposed as one host-half function in
+  am_input_port.c (it reads `down`, the port's own word), so the filter keeps no
+  mirror that a refusal recovery could leave stale.
+- While open: no key event reaches the queue. A MAKE sets owned and is given to the
+  menu; a BREAK clears owned; a Caps Lock edge only records caps_pending (the
+  RP2040's lock moved). DX/DY are dropped; BTN/SW update the last-seen words and are
+  dropped; DEV_STATUS (an attach, not the hand) passes; keyboard STATUS passes
+  (ATTACHED also clears owned: a fresh keyboard holds nothing, as the port clears
+  refused_make, am_input_port.c:97-102).
+- Close (F12, Esc, or Return's insert): if caps_pending differs from the guest's
+  lock (`down` bit 0x62), push it, so the guest's lock agrees with the RP2040's;
+  push the last BTN / SW words if non-zero (states, not edges: the hand's current
+  state). Keys still physically held at the close stay owned and their BREAKs
+  are dropped later: "releases of keys the guest never saw pressed" are dropped.
+- RESET (Ctrl+Amiga+Amiga, detected on the RP2040) passes while open: it is the
+  keyboard's reset line, not a key, and the user meant it. Proposal: it also
+  closes the menu. (Alternative: withhold it while open. A behaviour choice;
+  proposal stated, his to ratify.)
+- Properties shown by filter_proto (1,000 seeds x 20,000 random steps each,
+  boundaries interleaved, the real port): P2 no orphan BREAK, no stuck key, the
+  guest's Caps Lock equal to the RP2040's, buttons released at quiescence; P3 the
+  same with SEQ gaps (orphans then counted as today's gap behaviour: 632 with the
+  filter against 1,138 on today's path for seed 7); P4 no MAKE reaches the queue
+  while the menu is open. Mutants (each must fail, each does): forward the owned
+  BREAK; release Caps Lock at open; open without releasing.
+- The gesture Ctrl+LAmiga+LAlt: KEEP (proposal). It is the observer after the
+  model; with the menu open no key reaches the model, so the two cannot interfere.
+  It is the only way to swap with an old firmware, and removing it is a change
+  this release does not need (Sec 6.5). His alternative: retire it (the Roadmap
+  says the menu is "instead"; am_disk_select.h:20 "Owner: Francesco").
+- Record/replay and the Oracle (ADR-0070): consistent by construction. Withheld
+  events are never recorded; the releases at open and the restores at close are
+  pushed through the port and recorded as ordinary KEY_BREAK/KEY_MAKE/MOUSE_BTN/
+  JOY records at their boundary, so the host run replays exactly what the guest
+  received. The host Oracle is untouched (no menu on the host). The panel changes
+  no hashed quantity (item 3).
+- Instrument for the acceptance clause "the guest receives no key it did not see
+  pressed": the filter counts opens, withheld, released-at-open, dropped, and
+  `orphan` (a BREAK it forwards for a code not in `down`; expected 0 with the
+  menu used and no SEQ gap), printed on the status line.
+
+======================================================================
+3. THE PANEL ON CORE 0
+======================================================================
+Findings
+- fb_on_line runs on core 0 (it is bracketed C0P_DRAW by the core-0 probe,
+  am_fb_rpi4.c:1042-1051; ADR-0084 D1.1, :101, "Core 0 keeps the drain, the draw,
+  the clean and the governor"). Its first statement is the frame hash of the H
+  and W images, before the ready and window returns (:904-910; ADR-0081 D8.4,
+  :144). A2's per-line test selects the row rule and the loop bodies (:913-923,
+  :1006-1037), the presented rectangle is 672 wide with margin 16, or 640 with
+  margin 0 on a refused wide grant (:957-972; ADR-0058 A3.D3, A3.D5).
+- Every row of the window is redrawn every field (LACE clear: two rows a line,
+  lines 44..299 -> 512 rows; LACE set: one row of the pair a field, both rows in
+  the pair's buffer). So a panel row is overwritten by the picture the first
+  presentation unit after the panel goes away: no "erase" pass is needed.
+- The closing buffers are cleaned whole by am_fb_rpi4_fc_publish_closing before
+  the stamp and the release store (:1417-1449; ADR-0084 D4.7, :158). It is called
+  at the first line boundary after the cut (main.c:2939) and at the field hook
+  (:1338, :1430). The cut runs in ks_cut at the field marker (main.c:2089-2100),
+  one cut per field, one per field pair under LACE.
+- Core 0's margin on the shipped F1 image: rule L holds over 75 windows, worst
+  -2,546 us at t = 315 (2,454 us above the -5,000 us floor)
+  (docs/research/t10_spooky_b/sitting_2026-11-15/reading.md:21); the S1 peak on
+  R0559 is 93,234 cycles a line, 96.7 % of B = 96,450, at t = 40, i.e. 3,216
+  cycles a line of headroom (releases/R0559_Lazy_Audio/tests/target/sitting_2026-11-15/reading.md:44).
+
+Proposal
+- Composition point: INSIDE fb_on_line, after the frame hash (which stays the
+  first statement) and after `top`, `first`, `cols` and `n` are computed
+  (:957-972), before the store loops. One added per-line test - "is this row
+  under the panel?", false whenever the menu is closed - selects a third body:
+  Denise's columns [0, px0), the panel's row over [px0, px1), Denise's columns
+  [px1, n) and the black tail as today. Never a per-pixel predicate. The panel's
+  pixels are therefore written into D like Denise's and are cleaned by the same
+  whole-buffer clean before the publication: no new cache rule, no new
+  cross-core protocol, core 2 writes no pixel (D4.3 unchanged).
+  Why not at the publication, over the closing buffer (the research's first
+  reading of "before the clean"): that is a 340-375 us burst per closing buffer
+  per field on the field boundary's critical path (osd_hal cost_estimate_out.txt:
+  "burst 340-375 us"), it exists only in flip images (AM_CORES_FLIP), and it
+  still needs the span skip in fb_on_line to be net zero. Inside the draw, the
+  copy replaces the stores it skips, line by line, in every image.
+- Visibility latched once per presentation unit: the "panel shown" word and the
+  panel buffer index are taken at the unit's start (ks_cut's cut, or the
+  governor's flip in images without the cut; one per field pair under LACE), so
+  a published frame never holds half a panel. Gate 1 states the exact point for
+  each image kind.
+- Geometry: the panel is 640 x 256 framebuffer pixels (the mock-up), centred:
+  rows 128..383 (machine lines 108..235), columns (cols - 640)/2 = 16..655 at 672
+  wide and 0..639 at the 640 fallback, so it fits both grants. Text: 8x8 glyph
+  cells drawn at 1 column x 2 rows a pixel (hires, non-interlaced - Workbench 1.3's
+  own text proportions), i.e. 80 x 16 cells; every name the catalogue accepts (63
+  characters) then fits on one row with a two-cell cursor margin. Alternative:
+  2 x 2 (lores) cells, 40 x 16, names truncated at about 36. The look is his.
+- Panel storage: 8-bit colour indices, 640 x 128 (one byte a column; rows doubled
+  as Denise's are) = 81,920 B, double-buffered (render into the back one, swap at
+  the latch) = 163,840 B; a 16-entry palette turns an index into XRGB. That is
+  Denise's own loop shape (one load, one table load, two stores), so the copy's
+  per-column cost is Denise's by construction, with half Denise's source bytes
+  (1 B against colour[]'s 2 B a column). The 32-bit pre-rendered variant (1 load
+  a column) would be cheaper per column but is 327,680 B a buffer against a 1 MB
+  L2 shared by four cores: rejected.
+- Cost bound (panel_cost_out.txt; computed, not measured):
+    menu closed : one compare and branch per drawn line (256 a field). Obligation:
+                  the two store loops' generated code is unchanged against the
+                  shipped image (the F1 lesson: a loop split by GCC took lead_min_us to -33,025 us at
+                  t = 10, docs/research/t10_spooky_b/findings.md); checked by an
+                  objdump diff of fb_on_line at Gate 3.
+                  [Annotation, ADR-0086 revision 2, 2026-11-17 (Gate 2 attempt 1, B2):
+                  findings.md describes the split (docs/research/t10_spooky_b/findings.md:15),
+                  not the number; -33,025 us is in docs/research/t10_spooky_b/sitting_2026-11-15/reading.md:16,
+                  docs/research/t10_spooky_b/status_t10.txt:25 and
+                  releases/R0559_Lazy_Audio/tests/target/sitting_2026-11-15_p1/reading.md:11.
+                  Annotated, not rewritten.]
+    menu open   : on the 128 covered lines, the copy replaces Denise's 640-column
+                  span: net about 0 cycles a line (bounded by "no more than the
+                  span it replaces"); the other 128 window lines are unchanged.
+    the render  : only when the content changes (open, a cursor move, a state
+                  change of the swap), at ks_field on core 0, into the back panel:
+                  whole panel 170-187 us at the draw's rate a store, 340-375 us
+                  with an assumed x2 for the bit test (7-15 % of the worst
+                  window's 2,454 us of rule-L margin, once); one text row 11-23 us,
+                  so a cursor move (two rows) is 22-46 us. Proposal: whole render
+                  at open, rows only at a move.
+  Rule L's floor is 5 ms; nothing here is a per-line cost when the menu is
+  closed, and the open-menu per-line cost is <= today's. The board measures it
+  (item 7, boot 4): the core-0 probe's draw bracket and rule L with the menu open.
+- Rejected alternatives: drawing on core 2 (ADR-0084 D4.3, :154, "core 2 never
+  writes a pixel"); rendering on core 3 (a new cross-core protocol; D1.1 keeps
+  core 3 idle); a blended or dimmed panel (4.1-9.4 k cycles a line, research).
+- Memory: panel 163,840 B, catalogue 16,384 B at 256 entries, font 768 B.
+
+======================================================================
+4. THE FONT
+======================================================================
+Findings
+- FatFs is built with code page 437, long names on, no Unicode API
+  (third_party/fatfs/ffconf.h:104, :140, :160): a name byte >= 0x80 is a CP437
+  code. The catalogue stores the bytes as FatFs returned them
+  (am_storage_rpi4.c:731 -> main.c:1852-1875 -> am_disk_select.c:52-78).
+- flip_cal.c holds 16 glyphs (digits, A B E P S T), "this file's own drawing ...
+  no font was copied" (src/hal/rpi4/flip_cal.c:15, :39-50). The prototype
+  comparison (font_compare_out.txt) against the 13 installed 8x8 PSF console fonts
+  (/usr/share/consolefonts, package console-setup-linux; read only, no bits
+  printed) finds 6 of the 16 IDENTICAL to the same characters of one font,
+  Hebrew-VGA8 (1 3 5 8 9 A), and '1' identical in 8 fonts; the others differ by
+  2-11 pixels of 64. With 2-pixel strokes in 8x8 the design space is small, so
+  identity of single glyphs is expected convergence and is not evidence of
+  copying; six of sixteen against one font is the kind of result the record must
+  show and he must see. Recollection, UNVERIFIED (no source read): several of
+  these bitmaps also resemble the Commodore 64 character ROM's.
+
+Proposal
+- Glyph set: ASCII 0x20-0x7E (95 glyphs) plus ONE substitute glyph (a hollow box)
+  shown for every byte outside 0x20-0x7E, CP437 bytes >= 0x80 included: 96 glyphs,
+  768 B. Display only: the catalogue keeps the bytes, so the file opened is the
+  file named. Two names that differ only in non-ASCII bytes look alike on the
+  panel; they remain different entries. Frame and cursor are drawn as filled
+  rectangles and inverse colours, so no box-drawing glyph is needed. Colours:
+  a palette of four or five, his choice (Workbench 1.3's palette is an obvious
+  candidate; its values must be cited from the RKM at Gate 1, not from memory).
+- Provenance procedure (recorded in the ADR and in the font's source file):
+  (1) WHO: the release's Gate 3 drafts the glyphs (Claude) and Francesco approves
+      them on his screen at the sitting; his approval is the last step.
+  (2) RULES FIRST: the drawing rules are written before any glyph: cell 8x8, glyph
+      in columns 0-6 and rows 0-6, column 7 and row 7 the gutters, descenders in
+      row 7 only for g j p q y, stroke 2 pixels vertical / 1 horizontal, cap height
+      7, x-height 5.
+  (3) THE DRAWING IS THE SOURCE: each glyph as eight rows of '#' and '.' in one
+      text file in the repository; the byte table is generated from it by a script
+      (no hand-typed hex), so the record is readable and diffable. One commit, its
+      author and date, with the statement that no font file or font image was
+      opened while drawing.
+  (4) COMPARISON AFTER DRAWING: font_compare.py extended to the 96 glyphs, run
+      against every 8x8 font installed on the build machine; the output (distances
+      and font names only) is committed; per font, the identical glyphs are
+      listed. Its limit is stated: it compares only with fonts present here (not
+      Topaz, not the C64 ROM, not any font not installed).
+  (5) HIS JUDGEMENT on the comparison: which glyphs, if any, are redrawn.
+  A comparison with Topaz would need the Kickstart ROM read by a host tool
+  printing only distances; it touches the ROM rule, so it is his to allow and is
+  not proposed.
+- flip_cal.c's glyphs stay as they are (a frozen instrument); the menu's font is
+  drawn fresh under (1)-(5), not seeded from them.
+
+======================================================================
+5. THE CATALOGUE
+======================================================================
+Findings
+- 16 entries of up to 63 characters (am_disk_select.h:46-50), no recorded reason
+  ("64 is that bound's own order" explains the name length only). A name too long
+  or a 17th diskette is refused (am_disk_select.c:52-78) and the refusal is
+  silent: ks_catalog_entry discards the result (main.c:1874).
+- Built once at boot from the listing walk, in directory order
+  (main.c:2017-2019); the walk prints EVERY entry, diskette or not, whatever the
+  bound (am_storage_rpi4.c:707-733), so the bound costs nothing at boot; the
+  boot's cost is the directory's size. One directory, /aminds/disks
+  (am_storage_rpi4.c:44); no file is ever created, renamed or deleted (the only
+  opens are FA_READ and FA_OPEN_EXISTING | FA_WRITE, :590, :595; ADR-0060 S3.7).
+- Francesco's card today: 10 entries, 5 diskettes, 5 macOS "._" forks; directory
+  order is not alphabetical ("Pang", "Wb13_1", "Capricorn One", "spooky_town_fixed",
+  "State of the Art") (t10b_f1_spooky.log, the [R0463] storage lines).
+
+Proposal
+- Bound: 256 entries, names up to 63 characters (unchanged). The reason, stated:
+  (a) memory is not the limit (256 x 64 B = 16 KB, against 6.9 MB of framebuffers);
+  (b) the boot cost does not depend on it (the walk lists every entry anyway);
+  (c) the panel scrolls, so the screen does not bound it: 11 list rows a page
+  (16 text rows minus title, drive line, two separators and the help row),
+  Left/Right page, Up/Down move, a position "n/N" shown; 256 entries are 24 pages;
+  (d) the card has no subdirectories, so the one directory holds the whole
+  collection: the bound is set an order of magnitude above the largest multi-disk
+  titles (about 15 diskettes), so that a collection, not one title, fits.
+  The number itself is a convention (C-DM1, his to change: 64, 256, 1024 cost the
+  same in kind). Every refusal prints one line ("[R0564] not in the catalogue:
+  <name> (full | name too long)") instead of today's silent drop.
+- No rescan (no new FatFs call site, ADR-0060 S3.4 and S3.7 untouched): the
+  directory cannot change while the image runs (nothing creates or deletes a file;
+  the card is not removed while the board runs from it).
+- Order: sorted, case-insensitive ASCII, once at boot (an insertion sort of 256
+  names is about 33,000 comparisons, well under a millisecond), with the sorted
+  catalogue printed once ("[R0564] catalogue n: <name>") so that the capture and
+  the menu agree - R0479's reason for directory order (am_disk_select.h:68-69),
+  kept by printing. If the gesture is kept it cycles in the same sorted order.
+  Alternative: keep directory order (no sort, no print). His (a user-visible
+  order).
+- Long names: with 80-column cells every accepted name fits. With 40-column cells,
+  a name wider than its row is cut at display with a final substitute mark; the
+  catalogue keeps the whole name (the refusal-not-truncation rule,
+  am_disk_select.c:59-64, is about the file name and stands).
+
+======================================================================
+6. THE SWAP FROM THE MENU
+======================================================================
+Findings
+- ks_disk_swap (main.c:2779-2874): (1) refused, not queued, while the countdown
+  runs (:2785-2798, ADR-0071 D6); (2) the eject (:2809); (3) ks_persist; (4) refused
+  and re-inserted if sectors are outstanding (:2828-2835); (5) the load, the
+  0.71-0.82 s stop (:2837-2852; 758,151 us on the F1 sitting's boot load); (6) the
+  countdown armed, gov_prime (:2861-2874). The insert is ks_swap_boundary's (main.c:2886-2920), 100
+  fields later. The request is taken at the field boundary, after
+  the port boundary, /KBRST and the countdown (main.c:3010-3036); the hash image
+  prints its refusal there (:3025-3031, ADR-0070 D1, :49-51).
+- am_disk_select_take advances `current` at the take, and D6's refusal restores it
+  (am_disk_select.c:152-170; main.c:2797).
+- The decode (and so the menu's keys) can run inside the load's stop, in the wait
+  hooks (main.c:399-403): the menu's request must be one word that the field
+  boundary reads and clears with no call in between.
+- Eon on the host (branch research-eon, docs/research/eon/findings.md:16-29, :48):
+  disk B is asked for through DSKCHANGE* on DF0, polled every two fields; with
+  the swap the demo plays to the "EON" end title; the Oracle with the swap passes
+  over 17,000 fields; "Do not swap before the icon". R0563's defects (the wolf
+  head and the lower flock) do not stop disk B being asked for, so the menu's
+  acceptance does not wait on R0563.
+
+Proposal
+- Path: the menu writes a request word (catalogue index + 1) at Return; ks_field
+  takes it where it takes the gesture today (main.c:3020-3036), sets `current` to
+  the index, and calls the unchanged ks_disk_swap with that name; in the hash
+  image the existing refusal prints. One request mailbox per requester, read at
+  the same point, the gesture first (its order is unchanged).
+- Refusals, each shown in the panel's status row and printed:
+    countdown running   - the menu does not post (it shows the drive as empty with
+                          the incoming name, published to it by the driver at its
+                          last render); a race of one field still meets D6's refusal,
+                          which stands;
+    sectors outstanding - D3 (4): the diskette goes back in, the WARNING line prints,
+                          the menu shows "kept: not saved to the card";
+    load failed         - the drive is left empty, as today;
+    hash image          - ADR-0070 D1's refusal, unchanged; the menu shows
+                          "this image keeps its diskette";
+    the diskette already in the drive - Return closes the menu without a swap
+                          (am_disk_select_take's own rule, "cycling one diskette to
+                          itself would eject and reload for no reason",
+                          :158-163). Alternative: allow it (a hand can re-insert
+                          the same disk). His.
+    empty catalogue     - the panel says so; Return does nothing.
+- What the screen shows:
+    the load's 0.71-0.82 s stop - no field runs, so nothing can be drawn or
+      published (a publication outside the cut would be a new path, ADR-0084 D4.3);
+      the screen holds the last published frame. Proposal: on Return the status row
+      is rendered "Inserting <name>" and the request is posted only once a frame
+      carrying that row has been published (one word core 0's own publication sets;
+      core 0 does not wait for core 2, ADR-0084 D15.1). The flip core keeps
+      showing the newest publication through the stop, so the stop shows that
+      frame. After the load the menu closes itself.
+      Alternative (smaller): close at Return and post at once; what the stop then
+      shows (the panel or the picture) is whatever was published last. His.
+    the 100-field interval - menu closed; opened again, its drive row reads
+      "DF0: empty - <name> is being inserted", static text (no countdown, so no
+      render every field); the driver re-renders that row at the insert.
+- Clauses: ADR-0071 D3 (1), D6 and D11 say "the gesture"; they become "a request
+  (the gesture or the menu)" - an amendment of wording, the order and the
+  outcomes unchanged; ADR-0059 A2.3 (6) (:1374) names R0479's gesture as the
+  user-chosen stop point - annotated: the menu is a second trigger of the same stop.
+- Register: R-0070-SWAP's trigger is "a title that needs a second disk"
+  (ADR-0070:253, restated by ADR-0071 Amends 12): Eon is that title. The menu does
+  not need the board comparison with a swap (its acceptance runs Eon on the F
+  image), but the row's trigger fires and its owner must disposition it.
+
+======================================================================
+7. CLAUSES AMENDED, ONE ADR, AND THE SITTING
+======================================================================
+Each research-list clause verified against its text:
+
+| clause | text read | verdict |
+| ADR-0034 D4 | :275-285 | AMENDED: a tenth type; ARG a host function code for it |
+| ADR-0034 D8 (not in the research list) | :473-485 | AMENDED: scope gains one host key, never delivered to the guest |
+| ADR-0034 D5 | :289-298 | ANNOTATED: the RP2040 also owns the usage -> host function table |
+| ADR-0034 A1.6 (5) | :975-978 | unchanged: the version stays unspent (his, already decided) |
+| packet contract Sec 2, 3, 5, 6 (not in the list) | packet_contract_rp2040_pi.md:30-118 | AMENDED (A1's three places + Sec 5) |
+| ADR-0068 "D2 step 2" | is D3 step 2, :205-210 | AMENDED: events the menu withholds never reach the queue; "the guest gets the event first" holds for every event that does |
+| ADR-0068 A1 (A1.D1 table) | :847-856 | AMENDED if the release-at-open is a port function (a new host-half function); A1's "what does not change" (:883) stays true |
+| ADR-0070 D1 | :49-51 | ANNOTATED: the menu's request is refused the same way; unchanged in substance |
+| ADR-0070 D3 (record sink) | kbd_input.c:124-155 | unchanged: the filter is ahead of the port |
+| ADR-0071 D1, D2 | :30-32 | unchanged |
+| ADR-0071 D3 (1), D6, D11 | :34, :48, :72 | AMENDED in wording: "the gesture" -> "a request" |
+| R0479's selection unit | am_disk_select.h:46-50 | not an ADR: its bound gets a reason (D5 of the new ADR); the "not swallowed" principle superseded by declaration |
+| ADR-0084 D1.1, D4.3, D4.7 | :101, :154, :158 | unchanged (core 0 draws; core 2 writes no pixel; the clean precedes the publication) |
+| ADR-0084 D14.2, D15.1 | :308, :315 | unchanged (no consumer moves; core 0 never waits for core 2) |
+| ADR-0058 D3 (as A3.D3) | :159-199, :1185 | AMENDED: inside the panel's rectangle, while shown, the pixels are the panel's |
+| ADR-0058 A2's placement sentence | :693-697 | AMENDED: a second per-line test (the panel row), still never per pixel |
+| ADR-0058 D4 cost table (A3.D4) | :1187-1199 | ANNOTATED: the panel's row (closed: one test a line; open: net <= 0) |
+| ADR-0058 A3.D10 | :1221 | ANNOTATED: the panel's constants spelled once in am_fb_rpi4.h |
+| ADR-0058 A4 | :1272-1415 | unchanged (the scaler scales the panel with the picture) |
+| ADR-0081 D8.3, D8.4 | :143, :144 | unchanged; D8.4 annotated: the panel's stores follow the frame-hash tap |
+| ADR-0059 D3, D6 | :172, :413 | unchanged (no new stop point, no rescan, the directory as is) |
+| ADR-0059 A2.3 (6) (not in the list) | :1374-1377 | ANNOTATED: the menu triggers the same user-chosen stop |
+| ADR-0060 S3.4, S3.6, S3.7 | :280-312 | unchanged: no new f_* call, no third-party font |
+| ADR-0046 D4, ADR-0056 D8 | - | not applicable: no pause (his Q4 a) |
+| ADR-0044 D3, D5 | :132-167, :189- | consulted: unchanged (the mailbox framebuffer and the colour mapping) |
+
+Proposal: ONE new ADR, ADR-0086 (next free: 0084 and 0085 are the last two in
+docs/adr/; no 0086 on any branch), "The Disk Menu", with decisions D1 the HOST
+packet and the compatibility rule, D2 the filter and its rules, D3 the panel
+(composition point, latch, geometry, cost bound), D4 the font and its provenance
+procedure, D5 the catalogue (bound C-DM1 with its reason, order, display of
+long names, refusal prints), D6 the swap from the menu and what the screen shows,
+D7 acceptance and the sitting, D8 the build option and the default; and an
+"Amends" table with the rows above, applied as inline annotations at
+ratification in the project's form. Why one ADR: the clauses are one feature
+crossing five ADRs; ADR-0071 is the precedent (one ADR, Amends rows into
+ADR-0068 A2, ADR-0059, ADR-0061 and ADR-0070). Several separate amendments
+(ADR-0034 A2, ADR-0068 A3, ADR-0058 A5, ADR-0071 A1) would split one design
+into four records that can be ratified apart. The Gate 2 is blind (Sec 6.3: HAL
+boundaries).
+
+Build option (D8, his): AMINDS_DISK_MENU, ON by default in the shipped Kickstart
+image at the freeze; OFF must reproduce the R0559 shipped image byte for byte
+(checked at Gate 3), which is the rollback. The precedent offers a separate
+default-flip release (R0542 -> R0543); proposed not needed here because the menu
+is invisible until F12 is pressed. His.
+
+The board sitting (Francesco's steps; the run sheet in Italian at Gate 3; every
+kernel built from one commit; the table his memory asks for):
+
+| # | kernel | log | outcome to check |
+| 0 | - (RP2040 reflash: BOOTSEL, copy aminds_kbd.uf2 of R0564) | - | the keyboard, mouse and joystick work on the R0559 shipped image as before; F12 there gives kbd_seq_gaps +1 per press and nothing else |
+| 1 | kernel8-r0564-h.img (hash image, menu present) on Workbench 1.3 | r0564_h_wb13.log | menu never opened: board_compare PASS ([BH] and [BF]) |
+| 2 | kernel8-r0564-f.img on Spooky Town | r0564_f_spooky.log | menu never opened: rule L in every window (lead_min_us >= -5000), throttled 0; compared with F1's -2,546 us worst |
+| 3 | kernel8-r0564-h.img on Workbench 1.3 | r0564_h_wb13_menu.log | Shell open; type, F12 with a letter held, type while open, Esc; board_compare PASS (the withheld keys and the releases replay); the filter's orphan = 0; his eye: no letter typed with the menu open appears, no key stuck, Caps Lock agrees |
+| 4 | kernel8-r0564-p.img (core-0 probe) on Spooky Town | r0564_p_spooky_menu.log | menu opened at a stated time through the t = 30-45 windows, moved, closed: the draw bracket and rule L with the menu open; his eye: the panel readable, no tear of the panel |
+| 5 | kernel8-r0564-f.img on Eon (disk A, disk B in the catalogue) | r0564_f_eon.log | at the disk-2 icon: F12, choose disk B, Return; [R0479]/[R0529] lines eject, empty 100 fields, insert; Eon reaches its "EON" title on disk B |
+Rollback: kernel8-r0559-shipped.img with either firmware (item 1's rule).
+Boots 1 and 3 could be one if the order "never opened, then opened" is accepted
+for a hash image (the never-opened half is then the run up to the first F12); kept
+apart because the acceptance says "never opened".
+
+======================================================================
+DECISIONS THAT ARE FRANCESCO'S (Sec 6.3 or his own earlier ownership)
+======================================================================
+Q1 ratify ADR-0086 and its Amends rows (one ADR, blind Gate 2 first).
+Q2 the gesture Ctrl+LAmiga+LAlt: keep (proposed) or retire.
+Q3 RESET while the menu is open: passes and closes the menu (proposed) or withheld.
+Q4 the cells: 80 x 16 hires-proportioned (proposed, names whole) or 40 x 16 lores.
+Q5 the catalogue order: sorted (proposed, printed once) or directory order.
+Q6 the bound C-DM1: 256 (proposed) or another value.
+Q7 during the load's stop: "Inserting <name>" shown before the stop (proposed) or
+   close at once.
+Q8 Return on the diskette already in the drive: no swap (proposed) or re-insert.
+Q9 the hash image carries the menu, swap refused (proposed: it lets boot 3 prove
+   the filter under the board Oracle) or no menu there.
+Q10 the build option ON by default at the freeze (proposed) or a separate release.
+Q11 the font's colours, and his approval of the drawn glyphs at the sitting.
+Q12 R-0070-SWAP: its trigger fires with Eon; disposition by its owner.
+Not reopened: the version nibble (A1.6 (5)); a Topaz comparison (the ROM rule).

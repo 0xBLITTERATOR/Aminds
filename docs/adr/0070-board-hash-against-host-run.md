@@ -53,6 +53,8 @@ place of the board's disk change against /KBRST, which ADR-0069 D5 handed to
 R0522 to decide, and R-0069-M2 — are carried as R-0070-SWAP. Neither §17.8 nor
 ADR-0063 D5 requires every input kind in one comparison.
 
+> **[Annotated by ADR-0086 (R0564), RATIFIED by Francesco 2026-11-17 ("R0564: ratifico; tutte a»." as received; every question answered (a)).]** **The menu's request is refused the same way** (ADR-0086 D7.2 `REFUSED_HASH`, D8.3; Amends row 11): at the same point, with the same print, and the panel shows the refusal. **After either refusal the catalogue's `current` goes back to the entry before the take**, so successive refused gestures name the same next entry in their print instead of walking the catalogue (ADR-0086 D7.6).
+
 ### D2 — A diagnostic image that hashes every barrier
 
 With `AMINDS_BOARD_HASH=ON` (image name `r0522-hash`; the banner carries `board-hash=on` and a build identity — the commit and a dirty flag, generated **at build time**, not at configure time — and the tool refuses a dirty build):
