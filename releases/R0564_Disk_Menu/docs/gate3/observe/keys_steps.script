@@ -1,0 +1,41 @@
+# R0564 host observation, keyboard pointer, the first step and the shifted step, one repeat each (hold 22 fields).
+# Left Amiga 0x66, cursor Right 0x4E, Down 0x4D, Up 0x4C, Left 0x4F, Left Shift 0x60, Left Alt 0x64
+# A: Amiga + Right, hold 22
+4000 key make 66
+4001 key make 4E
+4023 key break 4E
+4024 key break 66
+# B: Amiga + Shift + Right, hold 22
+4100 key make 66
+4101 key make 60
+4102 key make 4E
+4124 key break 4E
+4125 key break 60
+4126 key break 66
+# C: Amiga + Down, hold 22
+4200 key make 66
+4201 key make 4D
+4223 key break 4D
+4224 key break 66
+# D: Amiga + Shift + Down, hold 22
+4300 key make 66
+4301 key make 60
+4302 key make 4D
+4324 key break 4D
+4325 key break 60
+4326 key break 66
+# E: Amiga + Left, hold 22
+4400 key make 66
+4401 key make 4F
+4423 key break 4F
+4424 key break 66
+# F: Amiga + Up, hold 22
+4500 key make 66
+4501 key make 4C
+4523 key break 4C
+4524 key break 66
+# G: Shift alone + Right (no Amiga), hold 22: control
+4600 key make 60
+4601 key make 4E
+4623 key break 4E
+4624 key break 60
