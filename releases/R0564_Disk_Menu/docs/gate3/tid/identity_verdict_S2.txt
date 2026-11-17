@@ -1,0 +1,7 @@
+[PASS] the base kernel8.img is byte-identical to kernel8-r0559-shipped.img (sha256 a0c8f9dcfecd45efef2f8897e772a7d813248c640c07b82bf42b71e52cb23907)
+[FAIL] fb_on_line's source text differs from a2b1e900's
+  [INFO] (S) one symbol each: base fb_on_line at 0x809d0, on fb_on_line.lto_priv.0 at 0x809d0
+  [INFO] (A) entry modulo 64 equal (16)
+  [FAIL] (W) 88 instruction(s) differ beyond the data-address rule: +0x30: base lsl w5, w2, #1 | on lsl w6, w2, #1; +0x34: base and w9, w3, #0x1 | on and w11, w3, #0x1; +0x44: base add w5, w5, w2 | on add w6, w6, w2; +0x4c: base eor w2, w9, #0x1 | on eor w2, w11, #0x1; +0x50: base add w2, w2, w5 | on add w2, w2, w6; +0x5c: base ldr w2, [x0, #224] | on ldr w3, [x0, #224]; +0x60: base mov w4, #0x10 | on mov w5, #0x10; +0x64: base mov w6, #0x102 | on mov w9, #0x102; +0x68: base mov w7, #0x0 | on mov w2, #0x0; +0x6c: base ldrh w3, [x1, #24] | on ldrh w4, [x1, #24]; +0x70: base ldr x11, [x1] | on cmp w3, w5; +0x74: base cmp w2, w4 | on csel w3, w3, w5, ls
+  [FAIL] (R) 1 branch(es) from other functions to fb_on_line's entry: fb_on_line_panel at 0x80bdc: bl 809d0 <fb_on_line.lto_priv.0>
+T-ID (identity): FAIL
