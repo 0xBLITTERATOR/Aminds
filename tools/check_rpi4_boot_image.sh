@@ -445,7 +445,7 @@ else
     NLOADCALL=$(printf '%s\n' "${MCODE}" | grep -c 'am_storage_load(' || true)
     KSCARDLOAD=$(printf '%s\n' "${MCODE}" | awk '/^static int ks_card_load\(/,/^}/')
     NLOAD_CARD=$(printf '%s\n' "${KSCARDLOAD}" | grep -c 'am_storage_load(' || true)
-    KSSWAP=$(printf '%s\n' "${MCODE}" | awk '/^static void ks_disk_swap/,/^}/')
+    KSSWAP=$(printf '%s\n' "${MCODE}" | awk '/^static am_dm_outcome_t ks_disk_swap/,/^}/')
     NDIO_LOAD=$(printf '%s\n' "${MCODE}" | grep -c 'am_disk_io_load(' || true)
     NDIO_SWAP=$(printf '%s\n' "${KSSWAP}" | grep -c 'am_disk_io_load(' || true)
     if [ "${NLOADCALL}" -eq 1 ] && [ "${NLOAD_CARD}" -eq 1 ] && [ "${NDIO_LOAD}" -eq 2 ] && [ "${NDIO_SWAP}" -eq 1 ]; then

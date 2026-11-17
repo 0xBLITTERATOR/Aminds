@@ -1,0 +1,91 @@
+# R0564 Gate 3 record - STOPPED AT T-ID: the release returns to Gate 1
+
+- **Model:** Opus 5.5 (`claude-opus-5-5`), the `gate-new-mechanism-implementation` subagent (rule 13, decided once at Gate 0). Configured effort: high (`~/.claude/settings.json`, `modelSettings."claude-opus-5-5".effortLevel`; the project's `.claude/settings.json` carries no model key). The effort actually served is not observable from this session.
+- **Branch / worktree:** `r0564-gate3` in `/home/francesco/aminds-build/r0564-gate3-wt`, from `main` at `debbe2be`. Merged in: `r0564-font` at `ea34ec81`/`357310e6` (the font and its comparison) and `r0564-observe` at `bca12b14` (the host observation).
+- **Date:** 2026-11-17.
+- **Verdict:** **T-ID FAILS on the specification's form. Per ADR-0086 Acceptance 10 ("a difference returns the release to Gate 1") and the coordinator's order, Gate 3 stops here.** What was built is committed; what was not is listed below. No board image for the sitting was built; no run sheet was written (there is no sitting until Gate 1 has re-decided the per-line test).
+
+## 1. T-ID
+
+### 1.1 The base counts
+
+The shipped recipe (`releases/R0562_Core0_HAL/tests/target/build_shipped_r0559.sh`, the F image, name `r0559-shipped`, disk `Wb13_1.adf`, a clean clone) at `a2b1e900`, toolchain `aarch64-none-elf-gcc` 15.2.1 20251203 (Arm GNU Toolchain 15.2.Rel1, `~/.local/opt/`), gives `kernel8.img` sha256 `a0c8f9dcfecd45efef2f8897e772a7d813248c640c07b82bf42b71e52cb23907`, **byte-identical to `kernel8-r0559-shipped.img`** (`/home/francesco/aminds-target-images/SHA256SUMS:1`); ELF `88d0a1b2…`; `check_rpi4_boot_image.sh` 41 PASS. *(Spec 10.2 names the recipe's image name as `r0559-bench-f`, citing `R0559_Lazy_Audio/docs/gate5_freeze.md:34`; the script that produced the shipped bytes names it `r0559-shipped`, as `releases/R0559_Lazy_Audio/tests/host/verify_record_freeze.txt` records. The byte identity is the criterion and it holds.)*
+
+### 1.2 The ON build
+
+The same recipe at `c04efd0b` (this branch, option ON by default): `kernel8.img` 957,684 B, sha256 `5c642d02982e759c6b89581b0776201b31738c091a109bc635a0c2eb824a1596`; ELF sha256 `a94abad50eaa234c34c4a04c5da98e80f2c32ff344d9e8f67653399fb6d2273e`. The recipe's boot-image check failed once on F-1 (the `static void ks_disk_swap` awk pattern, spec 10.3), amended as the spec words it; with the amendment the ON image reads 41 PASS, 0 FAIL. Exactly one symbol matches `fb_on_line*` in each ELF (`fb_on_line` in the base, `fb_on_line.lto_priv.0` in the ON), as the spec requires.
+
+### 1.3 The comparison
+
+Instrument: `releases/R0564_Disk_Menu/tests/host/check_fb_on_line_identity.sh` (checks the base's sha256, disassembles, runs) and `tid_compare.py` (the spec's normalisation: addresses removed, in-function targets as offsets from the loop head, outside targets and adrp/lo12 literals by symbol, **registers not renamed**; a store loop = a straight-line backward-branch range holding the colour-table load, 1 store woven, 2 doubled; the permitted-difference list of C-9; a frame record fails). **`--selftest` PASS**: the base passes against itself; a copy with one register of the doubled loop changed fails.
+
+Result (`docs/gate3/tid/tid_verdict_c04efd0b.txt`; the two functions' listings beside it):
+
+| loop | base (`a2b1e900`) | ON (`c04efd0b`) |
+|---|---|---|
+| woven | `ldrh w4,[x6],#2; and x4,x4,#0xfff; ldr w4,[x8,x4,lsl #2]; str w4,[x2],#4; cmp x2,x3; b.ne` | `ldrh w6,[x5],#2; and x6,x6,#0xfff; ldr w6,[x9,x6,lsl #2]; str w6,[x1],#4; cmp x1,x2; b.ne` |
+| doubled | `ldrh w4,[x6],#2; and x4,…; ldr w4,[x8,x4,lsl #2]; str w4,[x5],#4; str w4,[x7],#4; cmp x9,x5; b.ne` | `ldrh w5,[x7],#2; and x5,…; ldr w5,[x9,x5,lsl #2]; str w5,[x6],#4; str w5,[x8],#4; cmp x10,x6; b.ne` |
+
+- **Same instructions, different registers in both loops**, and a different allocation through the whole rest of the function (89 instructions only in ON outside the permitted list, 90 only in the base). Each loop is also preceded by an alignment `nop` in the ON build.
+- The parts the spec expected are there: the load of `panel_top_x` (`ldr w10,[x0,#256]`), `eor #0x80000000`, `sub`, `cmp #0xff`, `b.ls`, and **a tail call** `b fb_panel_line` (no frame record; the arguments land in x0-x6 with no move).
+- **Cause, as read from the listings:** the per-line test sits after `row` is computed, so `top`, `n`, `cols`, `first` and `line->colour` must all be live in x2-x6 at the branch for the tail call. GCC then allocates the whole function around those argument registers (`colour` was in x11 in the base, now x6; `top` was w5, now w2; …), and the two store loops inherit the new allocation. The spec's "the shape that makes a pass likely" (D4.1, R2-6) does not hold at `-O3 -flto` for this function.
+
+### 1.4 One scratch experiment, for Gate 1's information (not the release's code)
+
+`/home/francesco/aminds-build/r0564-tid-expB-src` (a copy, not a work tree): the test moved up to right after the short-grant guard, calling a `noinline` `fb_panel_line_b(fb, line)` that recomputes its own locals (so only x0/x1, already holding `fb`/`line`, are needed). **Also FAIL** (`docs/gate3/tid/tid_verdict_experiment_b.txt`): closer (the doubled loop differs only in its value register, `w4` -> `w1`; the woven loop in two pointer registers), but not equal, and GCC no longer makes it a tail call. So the failure is not specific to one placement.
+
+### 1.5 What Gate 1 may weigh (stated, not decided)
+
+- **Leave `fb_on_line` untouched**: a second sink function (`fb_on_line_panel`, the same shape plus the panel's rows) selected at the latch by swapping the display sink's `on_line` pointer (the latch already runs once per presentation unit). T-ID then passes trivially (the base function is byte-identical), but D4.1's "one added per-line test in `fb_on_line`" becomes "a second line function selected per presentation unit", the menu-closed path costs nothing at all, and the sink pointer becomes a latched word: an ADR change (D4.1, D4.3, Amends rows 18, 19), his to ratify.
+- **Relax T-ID** to "registers renamed consistently" (the loops are the same instruction sequence up to a register bijection): the boot-2 rule-L reading would then be the real guard of the F1 lesson. Also an ADR change (Acceptance 10, R2-6).
+- **Any other source shape** must be tried by the same instrument; two shapes were tried here and both fail.
+
+## 2. What was built (committed)
+
+| commit | content |
+|---|---|
+| `d0c9c6fb` | Firmware: `am_hid_report`'s optional host sink at the feed call (G1-2), `AM_HOST_NONE` in `am_hid_report.h` (C-7), `am_hostmap.{c,h}` (F12 `0x45` -> MENU), `am_kbd_mcu_host` (press only), `main.c` wiring, the firmware `CMakeLists.txt` source; `am_packet.h`: `AM_PKT_HOST = 0x0A`, the bound, `AM_PKT_HOST_MENU 0x10`; the bridge's fourth sink `on_host` (constructor parameter, G1-3) and the counters `host`, `host_reserved`; every `am_input_bridge_init` / `am_hid_report_feed` caller amended (API change); `am_input_port_release_held`, `am_input_port_key_down`; root `CMakeLists.txt`: `am_hostmap.c` in `test_rp2040_firmware` |
+| `5be4aefb`, `7b977d75` | the merges of `r0564-font` and `r0564-observe` |
+| `c04efd0b` | `am_disk_outcome.h`; the menu unit `am_disk_menu.{c,h}` (sections 4.1-4.4, 5); `kbd_input.c` (the filter in the three sinks under `#ifdef`, `sink_host`, the poll step, `kbd_input_disk_menu`); `am_disk_select` (bound 256 with its reason, `am_disk_select_sort`, `am_disk_select_refusal`, Amends row 16's superseding comment); `am_fb_rpi4` (the panel constants, `AM_FB_PANEL_RGB12` from the observation, `am_fb_panel_t`, the three latched members, `fb_panel_line` with its two variants, the per-line test, attach, latch, row_published, set_row, render, show, hide); `main.c` (`g_df0_drive`, `ks_catalogue_boot`, `ks_catalogue_boot_drive`, the refusal print, `ks_disk_swap`'s outcome, `ks_swap_boundary`'s drive-word writes, `ks_dm_apply`, `ks_menu_step`, the gesture block, the two latch calls, `ks_cut`'s dated correction (C-12), the status tokens, the panel attach, the `_Static_assert`s); the board option `AMINDS_DISK_MENU` (default, refusals, banner token, sources); T-ID's instrument |
+| (this commit) | `tools/check_rpi4_boot_image.sh:448` amended (F-1); this record and the T-ID evidence |
+
+## 3. Tests run, and their results
+
+| test | result |
+|---|---|
+| `test_input_bridge` (nine calls amended) | 26 PASS, 0 FAIL |
+| `test_rp2040_firmware` (two calls amended) | 91 PASS, 0 FAIL |
+| `test_am_hid_report` (five calls amended) | 29 PASS, 0 FAIL |
+| `test_am_keymap` (unchanged: F11/F12 unmapped as keys) | "All keymap tests passed." |
+| `test_disk_select` (R0479, unchanged, bound now 256) | 16 PASS, 0 FAIL |
+| `am_disk_menu.c` host compile (`gcc -std=c11 -Wall -Wextra -Werror`) | clean |
+| board build, F configuration, `-Wall -Wextra -Werror` | clean (the six `-Wstringop-overflow` warnings of `freestanding.c`/`am_sha256.c` are in the base build's log too) |
+| `tools/check_rpi4_boot_image.sh` on the ON image | 41 PASS after the F-1 amendment |
+| T-ID `--selftest` | PASS |
+| **T-ID** | **FAIL** (section 1) |
+
+**Not run:** the full `verify`, the host Oracle on the three titles, and every new test of spec 10.2 but T-ID (T-PKT, T-OLD, T-FW, T-BRIDGE, T-FILTER, T-MENU, T-CAT, T-PANEL, T-HASH, T-SWAP, T-FONT) - **not written**: the stop came first. The structure checks of spec 10.3 are **not amended** except `check_rpi4_boot_image.sh:448`, so `verify` is expected to fail on this branch (at least `check_input_boundary.sh` (2), `check_component_observation.sh` (`%GROUP_PORT`, `%GROUP_DRV`, R3, row (13), the menu row), `check_board_hash.sh` (7), `check_audio_lazy_structure.sh` (d), R0529's extractors, mutants and three harnesses). The Oracle is not affected by construction (nothing under `src/machine/`, `reference/` or `tools/refexport/` changed) but was not run.
+
+**Test-authoring bugs found and fixed (recorded, not silently corrected):** `tid_compare.py`'s first draft (1) counted backward jumps to join points as loops (the doubled loop was found twice), fixed by requiring a straight-line body; (2) required the tail call in `--selftest`'s base-against-base run, fixed by a flag. Both before any verdict was recorded.
+
+## 4. Deviations from the specification, and gaps it leaves (for Gate 1)
+
+1. **The menu unit includes `aminds/am_packet.h`**, outside spec 5's include list: spec 5.1's own `am_disk_menu_host` needs `AM_PKT_HOST_MENU`, and the filter needs `AM_PKT_STATUS_ATTACHED` and `AM_PKT_DEV_ATTACHED/_SWITCH` (the shared contract's names). The new check row (5.6) must allow it.
+2. **The "changed" mark of `am_fb_panel_set_row`** has no member in spec 6.4's struct. Implemented without a new member: a changed row is set in **both** stale masks; the render draws `stale[back]` and clears it. This is equivalent to spec 6.5's rule ("draws `changed | stale[back]`, clears `stale[back]`, sets the changed rows in `stale[back ^ 1]`").
+3. **`mark_seq++` is written in `ks_menu_step`**, as spec 6.6 says, although 6.4 tags `mark_seq` `[render]` "written only by `am_fb_panel_*`". The two sentences of the spec disagree; a one-line `am_fb_panel_mark()` would reconcile them.
+4. **OPEN with a new outcome** (the menu reopened after a RESET closed it with a request unanswered, then the outcome arrives): spec 5.3 has no row. Implemented as "consume only" (`seen`), like CLOSED; the status row is still right because `answered` overrides it.
+5. **`answered` overrides the status row whenever it is not NONE** (spec 5.5, ADR D3.4, literally). Consequence: after a refusal, Esc, then F12, the reopened panel shows the old refusal again (the open sets `status = NONE`, the override draws the outcome of the last request). The literal text was followed; Gate 1 may restrict the override to `status == INSERTING`.
+6. **Row texts start at cell 0** as spelled (the title's leading space is its own); the help row as spelled is 59 cells, not the 60 the spec says; the title's position reads `0/0` with an empty catalogue (the spec does not say).
+7. **The open/close prints use `g_dm_fields`** (`ks_menu_step`'s own field count) as `<f>`; spec 4.5 step 5 does not say which count.
+8. **The panel's attribute values** (`AM_FB_PANEL_ATTR_*`) are defined in `am_fb_rpi4.h` and tied to `AM_DM_ATTR_*` by a `_Static_assert` in `main.c` (the C-11 pattern), so that the fb driver does not include the menu header.
+9. **`am_disk_menu.c` and `am_menu_font.c` join the board build by `target_sources` under the option**, not unconditionally in the source list beside `am_disk_select.c` (spec 9 puts them "under the option").
+
+None of 1-9 is a design change; each is small, and each would be re-read by the blind review after Gate 1.
+
+## 5. Open items carried
+
+- T-ID's failure and its two candidate resolutions (section 1.5): **Gate 1, then his ratification if the ADR changes.**
+- Everything in section 3's "not run".
+- The run sheet (Italian), the sitting's images and their `SHA256SUMS`: after Gate 1. Inputs already in hand for it: the font (`r0564-font`, `python3 -I tools/gen_menu_font.py --check` passes per the coordinator); the palette (`host_observation.md` section 1); Q16 settled as (a) by the same record (either Amiga key + cursor keys move the pointer, first step at the key repeat about 21 fields; Shift for large steps; Left Alt + Amiga = left button, Right Alt + Amiga = right button; **a keyboard double-click was not tried on the host**, so opening the Shell's icon with the keyboard is unobserved); the picotool with `save` (`docs/gate3_prep_picotool.md`); the RP2040 firmware is not yet built from this branch.
+- R-DM-FWHASH, R-DM-STOPFRAME (with N-7's clause), R-DM-COST, R-DM-SINGLEBUF, R-DM-CP437, R-DM-FONTCMP, R-DM-CALFONT, C-DM1: unchanged.
+- Build trees left on disk (no kernel in the delivery directory): `/home/francesco/aminds-build/r0564-g3-host`, `r0564-g3-rpi4`, `r0564-tid-base`, `r0564-tid-on`, `r0564-tid-expB`, `r0564-tid-expB-src`.
