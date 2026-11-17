@@ -1,0 +1,1588 @@
+R0564 font provenance comparison (ADR-0086 D5.3 (4); spec section 7)
+table read: src/hal/rpi4/am_menu_font.c ; glyphs compared: 95 coded (0x20..0x7E); the substitute has no code and is not compared
+LIMIT (R-DM-FONTCMP): only the 8x8 fonts installed on this machine (/usr/share/consolefonts); no Topaz, no ROM, no other source.
+Rule: pixel-identical by character code; and the least Hamming distance (pixels of 64) over shifts of -1,0,+1 column and row.
+Distances, counts and names only; no third-party glyph bitmaps. Judgement is Francesco's.
+
+8x8 font files compared (13):
+  Arabic-VGA8.psf.gz
+  CyrKoi-VGA8.psf.gz
+  CyrSlav-VGA8.psf.gz
+  FullCyrSlav-VGA8.psf.gz
+  FullGreek-VGA8.psf.gz
+  Greek-VGA8.psf.gz
+  Hebrew-VGA8.psf.gz
+  Lat15-VGA8.psf.gz
+  Lat2-VGA8.psf.gz
+  Lat38-VGA8.psf.gz
+  Lat7-VGA8.psf.gz
+  Uni1-VGA8.psf.gz
+  Uni2-VGA8.psf.gz
+
+SUMMARY per font: identical (distance 0, unshifted) / distance 0 after a shift only / distance 1 (shifted or not)
+  Arabic-VGA8.psf.gz             identical 27: space # ( ) + 3 5 6 8 9 ? A H I N U W [ ] i n o s y { | }
+                                   0 after shift only  1: ^(1, 0)
+                                   distance 1  3: 1(0, 0) _(0, 1) e(0, 0)
+  CyrKoi-VGA8.psf.gz             identical  6: space ! # M N }
+                                   0 after shift only  8: "(1, 0) +(1, 0) .(1, 0) :(0, -1) =(1, 0) I(1, 0) i(1, 0) {(1, 0)
+                                   distance 1  3: ,(1, 1) 4(1, 0) _(0, 1)
+  CyrSlav-VGA8.psf.gz            identical  3: space # N
+                                   0 after shift only 11: $(1, 0) ((1, 0) )(1, 0) +(1, 0) I(1, 0) [(1, 0) ](1, 0) i(1, 0) {(1, 0) |(1, 0) }(1, 0)
+                                   distance 1  3: 1(1, 0) _(0, 1) w(0, 0)
+  FullCyrSlav-VGA8.psf.gz        identical  3: space # N
+                                   0 after shift only 11: $(1, 0) ((1, 0) )(1, 0) +(1, 0) I(1, 0) [(1, 0) ](1, 0) i(1, 0) {(1, 0) |(1, 0) }(1, 0)
+                                   distance 1  3: 1(1, 0) _(0, 1) w(0, 0)
+  FullGreek-VGA8.psf.gz          identical  3: space # N
+                                   0 after shift only 11: $(1, 0) ((1, 0) )(1, 0) +(1, 0) I(1, 0) [(1, 0) ](1, 0) i(1, 0) {(1, 0) |(1, 0) }(1, 0)
+                                   distance 1  3: 1(1, 0) _(0, 1) w(0, 0)
+  Greek-VGA8.psf.gz              identical  3: space # N
+                                   0 after shift only 11: $(1, 0) ((1, 0) )(1, 0) +(1, 0) I(1, 0) [(1, 0) ](1, 0) i(1, 0) {(1, 0) |(1, 0) }(1, 0)
+                                   distance 1  3: 1(1, 0) _(0, 1) w(0, 0)
+  Hebrew-VGA8.psf.gz             identical  4: space # N W
+                                   0 after shift only 21: $(1, 0) ((1, 0) )(1, 0) +(1, 0) 3(1, 0) 5(1, 0) 6(1, 0) 8(1, 0) 9(1, 0) ?(1, 0) A(1, 0) H(1, 0) I(1, 0) [(1, 0) ](1, 0) i(1, 0) o(1, 0) s(1, 0) y(1, 0) {(1, 0) }(1, 0)
+                                   distance 1  3: 1(1, 0) _(0, 1) e(1, 0)
+  Lat15-VGA8.psf.gz              identical  3: space # N
+                                   0 after shift only 11: $(1, 0) ((1, 0) )(1, 0) +(1, 0) I(1, 0) [(1, 0) ](1, 0) i(1, 0) {(1, 0) |(1, 0) }(1, 0)
+                                   distance 1  3: 1(1, 0) _(0, 1) w(0, 0)
+  Lat2-VGA8.psf.gz               identical 27: space # ( ) + 3 5 6 8 9 ? A H I N U W [ ] i n o s y { | }
+                                   0 after shift only  1: ^(1, 0)
+                                   distance 1  3: 1(0, 0) _(0, 1) e(0, 0)
+  Lat38-VGA8.psf.gz              identical 26: space # $ ( ) + 3 5 6 8 9 ? A H I N W [ ] i n o s y { }
+                                   0 after shift only  1: |(1, 0)
+                                   distance 1  3: 1(0, 0) _(0, 1) e(0, 0)
+  Lat7-VGA8.psf.gz               identical  1: space
+                                   0 after shift only 13: ((1, 1) )(1, 1) +(1, 1) 0(0, 1) 1(1, 1) <(0, 1) >(1, 1) I(1, 1) N(0, 1) V(0, 1) v(0, 1) {(1, 1) }(1, 1)
+                                   distance 1  2: _(0, 1) w(0, 1)
+  Uni1-VGA8.psf.gz               identical  3: space # N
+                                   0 after shift only 11: $(1, 0) ((1, 0) )(1, 0) +(1, 0) I(1, 0) [(1, 0) ](1, 0) i(1, 0) {(1, 0) |(1, 0) }(1, 0)
+                                   distance 1  3: 1(1, 0) _(0, 1) w(0, 0)
+  Uni2-VGA8.psf.gz               identical  3: space # N
+                                   0 after shift only 11: $(1, 0) ((1, 0) )(1, 0) +(1, 0) I(1, 0) [(1, 0) ](1, 0) i(1, 0) {(1, 0) |(1, 0) }(1, 0)
+                                   distance 1  3: 1(1, 0) _(0, 1) w(0, 0)
+
+Glyphs identical to the same code in at least one font: 30 of 95
+  space(13) !(1) #(12) $(1) ((3) )(3) +(3) 3(3) 5(3) 6(3) 8(3) 9(3) ?(3) A(3) H(3) I(3) M(1) N(12) U(2) W(4) [(3) ](3) i(3) n(3) o(3) s(3) y(3) {(3) |(2) }(4)
+Maximum identical glyphs in any single font: 27
+
+PER GLYPH: least distance over shifts, per font; "(dx,dy)" is the shift of the project glyph that reaches it, shown when not (0,0);
+"d0" the unshifted distance, shown when it differs from the least. "-" = the font has no glyph for the code.
+
+glyph 0x20 space
+  least over all fonts and shifts: 0 (reached by 13 font(s))
+  Arabic-VGA8.psf.gz              0
+  CyrKoi-VGA8.psf.gz              0
+  CyrSlav-VGA8.psf.gz             0
+  FullCyrSlav-VGA8.psf.gz         0
+  FullGreek-VGA8.psf.gz           0
+  Greek-VGA8.psf.gz               0
+  Hebrew-VGA8.psf.gz              0
+  Lat15-VGA8.psf.gz               0
+  Lat2-VGA8.psf.gz                0
+  Lat38-VGA8.psf.gz               0
+  Lat7-VGA8.psf.gz                0
+  Uni1-VGA8.psf.gz                0
+  Uni2-VGA8.psf.gz                0
+
+glyph 0x21 !
+  least over all fonts and shifts: 0 (reached by 1 font(s))
+  Arabic-VGA8.psf.gz              4
+  CyrKoi-VGA8.psf.gz              0
+  CyrSlav-VGA8.psf.gz             4 shift (1,0) d0=12
+  FullCyrSlav-VGA8.psf.gz         4 shift (1,0) d0=12
+  FullGreek-VGA8.psf.gz           4 shift (1,0) d0=12
+  Greek-VGA8.psf.gz               4 shift (1,0) d0=12
+  Hebrew-VGA8.psf.gz              4 shift (1,0) d0=12
+  Lat15-VGA8.psf.gz               4 shift (1,0) d0=12
+  Lat2-VGA8.psf.gz                4
+  Lat38-VGA8.psf.gz               4
+  Lat7-VGA8.psf.gz                4 shift (1,1) d0=16
+  Uni1-VGA8.psf.gz                4 shift (1,0) d0=12
+  Uni2-VGA8.psf.gz                4 shift (1,0) d0=12
+
+glyph 0x22 "
+  least over all fonts and shifts: 0 (reached by 1 font(s))
+  Arabic-VGA8.psf.gz              4
+  CyrKoi-VGA8.psf.gz              0 shift (1,0) d0=8
+  CyrSlav-VGA8.psf.gz             2 shift (1,0) d0=10
+  FullCyrSlav-VGA8.psf.gz         2 shift (1,0) d0=10
+  FullGreek-VGA8.psf.gz           2 shift (1,0) d0=10
+  Greek-VGA8.psf.gz               2 shift (1,0) d0=10
+  Hebrew-VGA8.psf.gz              8
+  Lat15-VGA8.psf.gz               2 shift (1,0) d0=10
+  Lat2-VGA8.psf.gz                4
+  Lat38-VGA8.psf.gz               8
+  Lat7-VGA8.psf.gz                6 shift (1,1) d0=14
+  Uni1-VGA8.psf.gz                2 shift (1,0) d0=10
+  Uni2-VGA8.psf.gz                2 shift (1,0) d0=10
+
+glyph 0x23 #
+  least over all fonts and shifts: 0 (reached by 12 font(s))
+  Arabic-VGA8.psf.gz              0
+  CyrKoi-VGA8.psf.gz              0
+  CyrSlav-VGA8.psf.gz             0
+  FullCyrSlav-VGA8.psf.gz         0
+  FullGreek-VGA8.psf.gz           0
+  Greek-VGA8.psf.gz               0
+  Hebrew-VGA8.psf.gz              0
+  Lat15-VGA8.psf.gz               0
+  Lat2-VGA8.psf.gz                0
+  Lat38-VGA8.psf.gz               0
+  Lat7-VGA8.psf.gz               12 shift (0,1) d0=14
+  Uni1-VGA8.psf.gz                0
+  Uni2-VGA8.psf.gz                0
+
+glyph 0x24 $
+  least over all fonts and shifts: 0 (reached by 9 font(s))
+  Arabic-VGA8.psf.gz             11
+  CyrKoi-VGA8.psf.gz             10
+  CyrSlav-VGA8.psf.gz             0 shift (1,0) d0=14
+  FullCyrSlav-VGA8.psf.gz         0 shift (1,0) d0=14
+  FullGreek-VGA8.psf.gz           0 shift (1,0) d0=14
+  Greek-VGA8.psf.gz               0 shift (1,0) d0=14
+  Hebrew-VGA8.psf.gz              0 shift (1,0) d0=14
+  Lat15-VGA8.psf.gz               0 shift (1,0) d0=14
+  Lat2-VGA8.psf.gz               11
+  Lat38-VGA8.psf.gz               0
+  Lat7-VGA8.psf.gz               26 shift (0,1) d0=30
+  Uni1-VGA8.psf.gz                0 shift (1,0) d0=14
+  Uni2-VGA8.psf.gz                0 shift (1,0) d0=14
+
+glyph 0x25 %
+  least over all fonts and shifts: 4 (reached by 11 font(s))
+  Arabic-VGA8.psf.gz              4 shift (0,1) d0=18
+  CyrKoi-VGA8.psf.gz             17 shift (0,1) d0=27
+  CyrSlav-VGA8.psf.gz             4 shift (0,1) d0=18
+  FullCyrSlav-VGA8.psf.gz         4 shift (0,1) d0=18
+  FullGreek-VGA8.psf.gz           4 shift (0,1) d0=18
+  Greek-VGA8.psf.gz               4 shift (0,1) d0=18
+  Hebrew-VGA8.psf.gz              4 shift (0,1) d0=18
+  Lat15-VGA8.psf.gz               4 shift (0,1) d0=18
+  Lat2-VGA8.psf.gz                4 shift (0,1) d0=18
+  Lat38-VGA8.psf.gz               4 shift (0,1) d0=18
+  Lat7-VGA8.psf.gz               14 shift (1,1) d0=36
+  Uni1-VGA8.psf.gz                4 shift (0,1) d0=18
+  Uni2-VGA8.psf.gz                4 shift (0,1) d0=18
+
+glyph 0x26 &
+  least over all fonts and shifts: 10 (reached by 11 font(s))
+  Arabic-VGA8.psf.gz             10
+  CyrKoi-VGA8.psf.gz             14
+  CyrSlav-VGA8.psf.gz            10
+  FullCyrSlav-VGA8.psf.gz        10
+  FullGreek-VGA8.psf.gz          10
+  Greek-VGA8.psf.gz              10
+  Hebrew-VGA8.psf.gz             10
+  Lat15-VGA8.psf.gz              10
+  Lat2-VGA8.psf.gz               10
+  Lat38-VGA8.psf.gz              10
+  Lat7-VGA8.psf.gz               13 shift (0,1) d0=27
+  Uni1-VGA8.psf.gz               10
+  Uni2-VGA8.psf.gz               10
+
+glyph 0x27 '
+  least over all fonts and shifts: 2 (reached by 11 font(s))
+  Arabic-VGA8.psf.gz              2
+  CyrKoi-VGA8.psf.gz              4 shift (1,1) d0=10
+  CyrSlav-VGA8.psf.gz             2 shift (1,0) d0=6
+  FullCyrSlav-VGA8.psf.gz         2 shift (1,0) d0=6
+  FullGreek-VGA8.psf.gz           2 shift (1,0) d0=6
+  Greek-VGA8.psf.gz               2 shift (1,0) d0=6
+  Hebrew-VGA8.psf.gz              2
+  Lat15-VGA8.psf.gz               2 shift (1,0) d0=6
+  Lat2-VGA8.psf.gz                2
+  Lat38-VGA8.psf.gz               2 shift (-1,0) d0=6
+  Lat7-VGA8.psf.gz                4 shift (1,1) d0=8
+  Uni1-VGA8.psf.gz                2 shift (1,0) d0=6
+  Uni2-VGA8.psf.gz                2 shift (1,0) d0=6
+
+glyph 0x28 (
+  least over all fonts and shifts: 0 (reached by 12 font(s))
+  Arabic-VGA8.psf.gz              0
+  CyrKoi-VGA8.psf.gz              2 shift (-1,0) d0=12
+  CyrSlav-VGA8.psf.gz             0 shift (1,0) d0=14
+  FullCyrSlav-VGA8.psf.gz         0 shift (1,0) d0=14
+  FullGreek-VGA8.psf.gz           0 shift (1,0) d0=14
+  Greek-VGA8.psf.gz               0 shift (1,0) d0=14
+  Hebrew-VGA8.psf.gz              0 shift (1,0) d0=14
+  Lat15-VGA8.psf.gz               0 shift (1,0) d0=14
+  Lat2-VGA8.psf.gz                0
+  Lat38-VGA8.psf.gz               0
+  Lat7-VGA8.psf.gz                0 shift (1,1) d0=16
+  Uni1-VGA8.psf.gz                0 shift (1,0) d0=14
+  Uni2-VGA8.psf.gz                0 shift (1,0) d0=14
+
+glyph 0x29 )
+  least over all fonts and shifts: 0 (reached by 12 font(s))
+  Arabic-VGA8.psf.gz              0
+  CyrKoi-VGA8.psf.gz             12 shift (1,0) d0=26
+  CyrSlav-VGA8.psf.gz             0 shift (1,0) d0=14
+  FullCyrSlav-VGA8.psf.gz         0 shift (1,0) d0=14
+  FullGreek-VGA8.psf.gz           0 shift (1,0) d0=14
+  Greek-VGA8.psf.gz               0 shift (1,0) d0=14
+  Hebrew-VGA8.psf.gz              0 shift (1,0) d0=14
+  Lat15-VGA8.psf.gz               0 shift (1,0) d0=14
+  Lat2-VGA8.psf.gz                0
+  Lat38-VGA8.psf.gz               0
+  Lat7-VGA8.psf.gz                0 shift (1,1) d0=16
+  Uni1-VGA8.psf.gz                0 shift (1,0) d0=14
+  Uni2-VGA8.psf.gz                0 shift (1,0) d0=14
+
+glyph 0x2A *
+  least over all fonts and shifts: 2 (reached by 11 font(s))
+  Arabic-VGA8.psf.gz              2 shift (1,0) d0=14
+  CyrKoi-VGA8.psf.gz              9
+  CyrSlav-VGA8.psf.gz             2 shift (1,0) d0=14
+  FullCyrSlav-VGA8.psf.gz         2 shift (1,0) d0=14
+  FullGreek-VGA8.psf.gz           2 shift (1,0) d0=14
+  Greek-VGA8.psf.gz               2 shift (1,0) d0=14
+  Hebrew-VGA8.psf.gz              2 shift (1,0) d0=14
+  Lat15-VGA8.psf.gz               2 shift (1,0) d0=14
+  Lat2-VGA8.psf.gz                2 shift (1,0) d0=14
+  Lat38-VGA8.psf.gz               2 shift (1,0) d0=14
+  Lat7-VGA8.psf.gz                7 shift (0,1) d0=21
+  Uni1-VGA8.psf.gz                2 shift (1,0) d0=14
+  Uni2-VGA8.psf.gz                2 shift (1,0) d0=14
+
+glyph 0x2B +
+  least over all fonts and shifts: 0 (reached by 13 font(s))
+  Arabic-VGA8.psf.gz              0
+  CyrKoi-VGA8.psf.gz              0 shift (1,0) d0=10
+  CyrSlav-VGA8.psf.gz             0 shift (1,0) d0=10
+  FullCyrSlav-VGA8.psf.gz         0 shift (1,0) d0=10
+  FullGreek-VGA8.psf.gz           0 shift (1,0) d0=10
+  Greek-VGA8.psf.gz               0 shift (1,0) d0=10
+  Hebrew-VGA8.psf.gz              0 shift (1,0) d0=10
+  Lat15-VGA8.psf.gz               0 shift (1,0) d0=10
+  Lat2-VGA8.psf.gz                0
+  Lat38-VGA8.psf.gz               0
+  Lat7-VGA8.psf.gz                0 shift (1,1) d0=16
+  Uni1-VGA8.psf.gz                0 shift (1,0) d0=10
+  Uni2-VGA8.psf.gz                0 shift (1,0) d0=10
+
+glyph 0x2C ,
+  least over all fonts and shifts: 1 (reached by 1 font(s))
+  Arabic-VGA8.psf.gz              2 shift (0,1) d0=4
+  CyrKoi-VGA8.psf.gz              1 shift (1,1) d0=9
+  CyrSlav-VGA8.psf.gz             2 shift (1,1) d0=8
+  FullCyrSlav-VGA8.psf.gz         2 shift (1,1) d0=8
+  FullGreek-VGA8.psf.gz           2 shift (1,1) d0=8
+  Greek-VGA8.psf.gz               2 shift (1,1) d0=8
+  Hebrew-VGA8.psf.gz              2 shift (1,1) d0=8
+  Lat15-VGA8.psf.gz               2 shift (1,1) d0=8
+  Lat2-VGA8.psf.gz                2 shift (0,1) d0=4
+  Lat38-VGA8.psf.gz               2 shift (0,1) d0=4
+  Lat7-VGA8.psf.gz                4 shift (1,1) d0=8
+  Uni1-VGA8.psf.gz                2 shift (1,1) d0=8
+  Uni2-VGA8.psf.gz                2 shift (1,1) d0=8
+
+glyph 0x2D -
+  least over all fonts and shifts: 2 (reached by 12 font(s))
+  Arabic-VGA8.psf.gz              2
+  CyrKoi-VGA8.psf.gz              2
+  CyrSlav-VGA8.psf.gz             2
+  FullCyrSlav-VGA8.psf.gz         2
+  FullGreek-VGA8.psf.gz           2
+  Greek-VGA8.psf.gz               2
+  Hebrew-VGA8.psf.gz              2
+  Lat15-VGA8.psf.gz               2
+  Lat2-VGA8.psf.gz                2
+  Lat38-VGA8.psf.gz               2
+  Lat7-VGA8.psf.gz                3 shift (0,1) d0=11
+  Uni1-VGA8.psf.gz                2
+  Uni2-VGA8.psf.gz                2
+
+glyph 0x2E .
+  least over all fonts and shifts: 0 (reached by 1 font(s))
+  Arabic-VGA8.psf.gz              2
+  CyrKoi-VGA8.psf.gz              0 shift (1,0) d0=2
+  CyrSlav-VGA8.psf.gz             2 shift (1,0) d0=4
+  FullCyrSlav-VGA8.psf.gz         2 shift (1,0) d0=4
+  FullGreek-VGA8.psf.gz           2 shift (1,0) d0=4
+  Greek-VGA8.psf.gz               2 shift (1,0) d0=4
+  Hebrew-VGA8.psf.gz              2 shift (1,0) d0=4
+  Lat15-VGA8.psf.gz               2 shift (1,0) d0=4
+  Lat2-VGA8.psf.gz                2
+  Lat38-VGA8.psf.gz               2
+  Lat7-VGA8.psf.gz                2 shift (1,0) d0=4
+  Uni1-VGA8.psf.gz                2 shift (1,0) d0=4
+  Uni2-VGA8.psf.gz                2 shift (1,0) d0=4
+
+glyph 0x2F /
+  least over all fonts and shifts: 3 (reached by 10 font(s))
+  Arabic-VGA8.psf.gz              4 shift (0,1) d0=12
+  CyrKoi-VGA8.psf.gz              3 shift (1,0) d0=13
+  CyrSlav-VGA8.psf.gz             3
+  FullCyrSlav-VGA8.psf.gz         3
+  FullGreek-VGA8.psf.gz           3
+  Greek-VGA8.psf.gz               3
+  Hebrew-VGA8.psf.gz              3
+  Lat15-VGA8.psf.gz               3
+  Lat2-VGA8.psf.gz                4 shift (0,1) d0=12
+  Lat38-VGA8.psf.gz               3
+  Lat7-VGA8.psf.gz                6 shift (1,1) d0=20
+  Uni1-VGA8.psf.gz                3
+  Uni2-VGA8.psf.gz                3
+
+glyph 0x30 0
+  least over all fonts and shifts: 0 (reached by 1 font(s))
+  Arabic-VGA8.psf.gz              2
+  CyrKoi-VGA8.psf.gz              4
+  CyrSlav-VGA8.psf.gz            14
+  FullCyrSlav-VGA8.psf.gz        14
+  FullGreek-VGA8.psf.gz          14
+  Greek-VGA8.psf.gz              14
+  Hebrew-VGA8.psf.gz             14
+  Lat15-VGA8.psf.gz              14
+  Lat2-VGA8.psf.gz                2
+  Lat38-VGA8.psf.gz               2
+  Lat7-VGA8.psf.gz                0 shift (0,1) d0=26
+  Uni1-VGA8.psf.gz               14
+  Uni2-VGA8.psf.gz               14
+
+glyph 0x31 1
+  least over all fonts and shifts: 0 (reached by 1 font(s))
+  Arabic-VGA8.psf.gz              1
+  CyrKoi-VGA8.psf.gz              5 shift (1,0) d0=15
+  CyrSlav-VGA8.psf.gz             1 shift (1,0) d0=15
+  FullCyrSlav-VGA8.psf.gz         1 shift (1,0) d0=15
+  FullGreek-VGA8.psf.gz           1 shift (1,0) d0=15
+  Greek-VGA8.psf.gz               1 shift (1,0) d0=15
+  Hebrew-VGA8.psf.gz              1 shift (1,0) d0=15
+  Lat15-VGA8.psf.gz               1 shift (1,0) d0=15
+  Lat2-VGA8.psf.gz                1
+  Lat38-VGA8.psf.gz               1
+  Lat7-VGA8.psf.gz                0 shift (1,1) d0=24
+  Uni1-VGA8.psf.gz                1 shift (1,0) d0=15
+  Uni2-VGA8.psf.gz                1 shift (1,0) d0=15
+
+glyph 0x32 2
+  least over all fonts and shifts: 2 (reached by 4 font(s))
+  Arabic-VGA8.psf.gz              2
+  CyrKoi-VGA8.psf.gz              5 shift (1,0) d0=13
+  CyrSlav-VGA8.psf.gz             6 shift (1,0) d0=14
+  FullCyrSlav-VGA8.psf.gz         6 shift (1,0) d0=14
+  FullGreek-VGA8.psf.gz           6 shift (1,0) d0=14
+  Greek-VGA8.psf.gz               6 shift (1,0) d0=14
+  Hebrew-VGA8.psf.gz              2 shift (1,0) d0=18
+  Lat15-VGA8.psf.gz               6 shift (1,0) d0=14
+  Lat2-VGA8.psf.gz                2
+  Lat38-VGA8.psf.gz               2
+  Lat7-VGA8.psf.gz                6 shift (0,1) d0=32
+  Uni1-VGA8.psf.gz                6 shift (1,0) d0=14
+  Uni2-VGA8.psf.gz                6 shift (1,0) d0=14
+
+glyph 0x33 3
+  least over all fonts and shifts: 0 (reached by 4 font(s))
+  Arabic-VGA8.psf.gz              0
+  CyrKoi-VGA8.psf.gz              7 shift (1,0) d0=11
+  CyrSlav-VGA8.psf.gz             7 shift (1,0) d0=11
+  FullCyrSlav-VGA8.psf.gz         7 shift (1,0) d0=11
+  FullGreek-VGA8.psf.gz           7 shift (1,0) d0=11
+  Greek-VGA8.psf.gz               7 shift (1,0) d0=11
+  Hebrew-VGA8.psf.gz              0 shift (1,0) d0=18
+  Lat15-VGA8.psf.gz               7 shift (1,0) d0=11
+  Lat2-VGA8.psf.gz                0
+  Lat38-VGA8.psf.gz               0
+  Lat7-VGA8.psf.gz                7 shift (1,1) d0=33
+  Uni1-VGA8.psf.gz                7 shift (1,0) d0=11
+  Uni2-VGA8.psf.gz                7 shift (1,0) d0=11
+
+glyph 0x34 4
+  least over all fonts and shifts: 1 (reached by 1 font(s))
+  Arabic-VGA8.psf.gz              3
+  CyrKoi-VGA8.psf.gz              1 shift (1,0) d0=17
+  CyrSlav-VGA8.psf.gz             3
+  FullCyrSlav-VGA8.psf.gz         3
+  FullGreek-VGA8.psf.gz           3
+  Greek-VGA8.psf.gz               3
+  Hebrew-VGA8.psf.gz              3
+  Lat15-VGA8.psf.gz               3
+  Lat2-VGA8.psf.gz                3
+  Lat38-VGA8.psf.gz               3
+  Lat7-VGA8.psf.gz                3 shift (0,1) d0=19
+  Uni1-VGA8.psf.gz                3
+  Uni2-VGA8.psf.gz                3
+
+glyph 0x35 5
+  least over all fonts and shifts: 0 (reached by 4 font(s))
+  Arabic-VGA8.psf.gz              0
+  CyrKoi-VGA8.psf.gz             16
+  CyrSlav-VGA8.psf.gz            13
+  FullCyrSlav-VGA8.psf.gz        13
+  FullGreek-VGA8.psf.gz          13
+  Greek-VGA8.psf.gz              13
+  Hebrew-VGA8.psf.gz              0 shift (1,0) d0=16
+  Lat15-VGA8.psf.gz              13
+  Lat2-VGA8.psf.gz                0
+  Lat38-VGA8.psf.gz               0
+  Lat7-VGA8.psf.gz                7 shift (1,1) d0=35
+  Uni1-VGA8.psf.gz               13
+  Uni2-VGA8.psf.gz               13
+
+glyph 0x36 6
+  least over all fonts and shifts: 0 (reached by 4 font(s))
+  Arabic-VGA8.psf.gz              0
+  CyrKoi-VGA8.psf.gz             12
+  CyrSlav-VGA8.psf.gz             6
+  FullCyrSlav-VGA8.psf.gz         6
+  FullGreek-VGA8.psf.gz           6
+  Greek-VGA8.psf.gz               6
+  Hebrew-VGA8.psf.gz              0 shift (1,0) d0=18
+  Lat15-VGA8.psf.gz               6
+  Lat2-VGA8.psf.gz                0
+  Lat38-VGA8.psf.gz               0
+  Lat7-VGA8.psf.gz               12 shift (0,1) d0=26
+  Uni1-VGA8.psf.gz                6
+  Uni2-VGA8.psf.gz                6
+
+glyph 0x37 7
+  least over all fonts and shifts: 6 (reached by 4 font(s))
+  Arabic-VGA8.psf.gz              6
+  CyrKoi-VGA8.psf.gz             11
+  CyrSlav-VGA8.psf.gz             9
+  FullCyrSlav-VGA8.psf.gz         9
+  FullGreek-VGA8.psf.gz           9
+  Greek-VGA8.psf.gz               9
+  Hebrew-VGA8.psf.gz              6 shift (1,0) d0=20
+  Lat15-VGA8.psf.gz               9
+  Lat2-VGA8.psf.gz                6
+  Lat38-VGA8.psf.gz               6
+  Lat7-VGA8.psf.gz               11 shift (1,1) d0=29
+  Uni1-VGA8.psf.gz                9
+  Uni2-VGA8.psf.gz                9
+
+glyph 0x38 8
+  least over all fonts and shifts: 0 (reached by 4 font(s))
+  Arabic-VGA8.psf.gz              0
+  CyrKoi-VGA8.psf.gz             11
+  CyrSlav-VGA8.psf.gz            11
+  FullCyrSlav-VGA8.psf.gz        11
+  FullGreek-VGA8.psf.gz          11
+  Greek-VGA8.psf.gz              11
+  Hebrew-VGA8.psf.gz              0 shift (1,0) d0=22
+  Lat15-VGA8.psf.gz              11
+  Lat2-VGA8.psf.gz                0
+  Lat38-VGA8.psf.gz               0
+  Lat7-VGA8.psf.gz               11 shift (0,1) d0=31
+  Uni1-VGA8.psf.gz               11
+  Uni2-VGA8.psf.gz               11
+
+glyph 0x39 9
+  least over all fonts and shifts: 0 (reached by 4 font(s))
+  Arabic-VGA8.psf.gz              0
+  CyrKoi-VGA8.psf.gz             12 shift (1,0) d0=16
+  CyrSlav-VGA8.psf.gz             7 shift (1,0) d0=11
+  FullCyrSlav-VGA8.psf.gz         7 shift (1,0) d0=11
+  FullGreek-VGA8.psf.gz           7 shift (1,0) d0=11
+  Greek-VGA8.psf.gz               7 shift (1,0) d0=11
+  Hebrew-VGA8.psf.gz              0 shift (1,0) d0=18
+  Lat15-VGA8.psf.gz               7 shift (1,0) d0=11
+  Lat2-VGA8.psf.gz                0
+  Lat38-VGA8.psf.gz               0
+  Lat7-VGA8.psf.gz               12 shift (1,1) d0=32
+  Uni1-VGA8.psf.gz                7 shift (1,0) d0=11
+  Uni2-VGA8.psf.gz                7 shift (1,0) d0=11
+
+glyph 0x3A :
+  least over all fonts and shifts: 0 (reached by 1 font(s))
+  Arabic-VGA8.psf.gz              4
+  CyrKoi-VGA8.psf.gz              0 shift (0,-1) d0=8
+  CyrSlav-VGA8.psf.gz             4 shift (1,0) d0=8
+  FullCyrSlav-VGA8.psf.gz         4 shift (1,0) d0=8
+  FullGreek-VGA8.psf.gz           4 shift (1,0) d0=8
+  Greek-VGA8.psf.gz               4 shift (1,0) d0=8
+  Hebrew-VGA8.psf.gz              4 shift (1,0) d0=8
+  Lat15-VGA8.psf.gz               4 shift (1,0) d0=8
+  Lat2-VGA8.psf.gz                4
+  Lat38-VGA8.psf.gz               4
+  Lat7-VGA8.psf.gz                4 shift (1,0) d0=8
+  Uni1-VGA8.psf.gz                4 shift (1,0) d0=8
+  Uni2-VGA8.psf.gz                4 shift (1,0) d0=8
+
+glyph 0x3B ;
+  least over all fonts and shifts: 5 (reached by 2 font(s))
+  Arabic-VGA8.psf.gz              6
+  CyrKoi-VGA8.psf.gz              5
+  CyrSlav-VGA8.psf.gz             6 shift (1,0) d0=12
+  FullCyrSlav-VGA8.psf.gz         6 shift (1,0) d0=12
+  FullGreek-VGA8.psf.gz           6 shift (1,0) d0=12
+  Greek-VGA8.psf.gz               6 shift (1,0) d0=12
+  Hebrew-VGA8.psf.gz              6 shift (1,0) d0=12
+  Lat15-VGA8.psf.gz               6 shift (1,0) d0=12
+  Lat2-VGA8.psf.gz                6
+  Lat38-VGA8.psf.gz               6
+  Lat7-VGA8.psf.gz                5 shift (1,1) d0=13
+  Uni1-VGA8.psf.gz                6 shift (1,0) d0=12
+  Uni2-VGA8.psf.gz                6 shift (1,0) d0=12
+
+glyph 0x3C <
+  least over all fonts and shifts: 0 (reached by 1 font(s))
+  Arabic-VGA8.psf.gz              4 shift (-1,0) d0=14
+  CyrKoi-VGA8.psf.gz              2
+  CyrSlav-VGA8.psf.gz             4 shift (1,0) d0=14
+  FullCyrSlav-VGA8.psf.gz         4 shift (1,0) d0=14
+  FullGreek-VGA8.psf.gz           4 shift (1,0) d0=14
+  Greek-VGA8.psf.gz               4 shift (1,0) d0=14
+  Hebrew-VGA8.psf.gz              4
+  Lat15-VGA8.psf.gz               4 shift (1,0) d0=14
+  Lat2-VGA8.psf.gz                4 shift (-1,0) d0=14
+  Lat38-VGA8.psf.gz               4 shift (-1,0) d0=14
+  Lat7-VGA8.psf.gz                0 shift (0,1) d0=12
+  Uni1-VGA8.psf.gz                4 shift (1,0) d0=14
+  Uni2-VGA8.psf.gz                4 shift (1,0) d0=14
+
+glyph 0x3D =
+  least over all fonts and shifts: 0 (reached by 1 font(s))
+  Arabic-VGA8.psf.gz             12
+  CyrKoi-VGA8.psf.gz              0 shift (1,0) d0=4
+  CyrSlav-VGA8.psf.gz            12 shift (1,0) d0=14
+  FullCyrSlav-VGA8.psf.gz        12 shift (1,0) d0=14
+  FullGreek-VGA8.psf.gz          12 shift (1,0) d0=14
+  Greek-VGA8.psf.gz              12 shift (1,0) d0=14
+  Hebrew-VGA8.psf.gz             12 shift (1,0) d0=14
+  Lat15-VGA8.psf.gz              12 shift (1,0) d0=14
+  Lat2-VGA8.psf.gz               12
+  Lat38-VGA8.psf.gz              12
+  Lat7-VGA8.psf.gz                2 shift (0,1) d0=26
+  Uni1-VGA8.psf.gz               12 shift (1,0) d0=14
+  Uni2-VGA8.psf.gz               12 shift (1,0) d0=14
+
+glyph 0x3E >
+  least over all fonts and shifts: 0 (reached by 1 font(s))
+  Arabic-VGA8.psf.gz              4 shift (1,0) d0=14
+  CyrKoi-VGA8.psf.gz              2 shift (1,0) d0=8
+  CyrSlav-VGA8.psf.gz             4 shift (1,0) d0=14
+  FullCyrSlav-VGA8.psf.gz         4 shift (1,0) d0=14
+  FullGreek-VGA8.psf.gz           4 shift (1,0) d0=14
+  Greek-VGA8.psf.gz               4 shift (1,0) d0=14
+  Hebrew-VGA8.psf.gz             12 shift (1,-1) d0=24
+  Lat15-VGA8.psf.gz               4 shift (1,0) d0=14
+  Lat2-VGA8.psf.gz                4 shift (1,0) d0=14
+  Lat38-VGA8.psf.gz               4 shift (1,0) d0=14
+  Lat7-VGA8.psf.gz                0 shift (1,1) d0=12
+  Uni1-VGA8.psf.gz                4 shift (1,0) d0=14
+  Uni2-VGA8.psf.gz                4 shift (1,0) d0=14
+
+glyph 0x3F ?
+  least over all fonts and shifts: 0 (reached by 4 font(s))
+  Arabic-VGA8.psf.gz              0
+  CyrKoi-VGA8.psf.gz              3
+  CyrSlav-VGA8.psf.gz             7
+  FullCyrSlav-VGA8.psf.gz         7
+  FullGreek-VGA8.psf.gz           7
+  Greek-VGA8.psf.gz               7
+  Hebrew-VGA8.psf.gz              0 shift (1,0) d0=14
+  Lat15-VGA8.psf.gz               7
+  Lat2-VGA8.psf.gz                0
+  Lat38-VGA8.psf.gz               0
+  Lat7-VGA8.psf.gz                9 shift (0,1) d0=23
+  Uni1-VGA8.psf.gz                7
+  Uni2-VGA8.psf.gz                7
+
+glyph 0x40 @
+  least over all fonts and shifts: 7 (reached by 11 font(s))
+  Arabic-VGA8.psf.gz              7
+  CyrKoi-VGA8.psf.gz             20 shift (-1,0) d0=23
+  CyrSlav-VGA8.psf.gz             7
+  FullCyrSlav-VGA8.psf.gz         7
+  FullGreek-VGA8.psf.gz           7
+  Greek-VGA8.psf.gz               7
+  Hebrew-VGA8.psf.gz              7
+  Lat15-VGA8.psf.gz               7
+  Lat2-VGA8.psf.gz                7
+  Lat38-VGA8.psf.gz               7
+  Lat7-VGA8.psf.gz               10 shift (0,1) d0=28
+  Uni1-VGA8.psf.gz                7
+  Uni2-VGA8.psf.gz                7
+
+glyph 0x41 A
+  least over all fonts and shifts: 0 (reached by 4 font(s))
+  Arabic-VGA8.psf.gz              0
+  CyrKoi-VGA8.psf.gz             14 shift (0,-1) d0=22
+  CyrSlav-VGA8.psf.gz            14 shift (0,-1) d0=16
+  FullCyrSlav-VGA8.psf.gz        14 shift (0,-1) d0=16
+  FullGreek-VGA8.psf.gz          14 shift (0,-1) d0=16
+  Greek-VGA8.psf.gz              14 shift (0,-1) d0=16
+  Hebrew-VGA8.psf.gz              0 shift (1,0) d0=22
+  Lat15-VGA8.psf.gz              14 shift (0,-1) d0=16
+  Lat2-VGA8.psf.gz                0
+  Lat38-VGA8.psf.gz               0
+  Lat7-VGA8.psf.gz               12 shift (0,1) d0=20
+  Uni1-VGA8.psf.gz               14 shift (0,-1) d0=16
+  Uni2-VGA8.psf.gz               14 shift (0,-1) d0=16
+
+glyph 0x42 B
+  least over all fonts and shifts: 2 (reached by 13 font(s))
+  Arabic-VGA8.psf.gz              2 shift (1,0) d0=20
+  CyrKoi-VGA8.psf.gz              2 shift (1,0) d0=20
+  CyrSlav-VGA8.psf.gz             2 shift (1,0) d0=20
+  FullCyrSlav-VGA8.psf.gz         2 shift (1,0) d0=20
+  FullGreek-VGA8.psf.gz           2 shift (1,0) d0=20
+  Greek-VGA8.psf.gz               2 shift (1,0) d0=20
+  Hebrew-VGA8.psf.gz              2 shift (1,0) d0=20
+  Lat15-VGA8.psf.gz               2 shift (1,0) d0=20
+  Lat2-VGA8.psf.gz                2 shift (1,0) d0=20
+  Lat38-VGA8.psf.gz               2 shift (1,0) d0=20
+  Lat7-VGA8.psf.gz                2 shift (1,1) d0=34
+  Uni1-VGA8.psf.gz                2 shift (1,0) d0=20
+  Uni2-VGA8.psf.gz                2 shift (1,0) d0=20
+
+glyph 0x43 C
+  least over all fonts and shifts: 6 (reached by 12 font(s))
+  Arabic-VGA8.psf.gz              6 shift (1,0) d0=12
+  CyrKoi-VGA8.psf.gz              6
+  CyrSlav-VGA8.psf.gz             6 shift (1,0) d0=12
+  FullCyrSlav-VGA8.psf.gz         6 shift (1,0) d0=12
+  FullGreek-VGA8.psf.gz           6 shift (1,0) d0=12
+  Greek-VGA8.psf.gz               6 shift (1,0) d0=12
+  Hebrew-VGA8.psf.gz              6 shift (1,0) d0=12
+  Lat15-VGA8.psf.gz               6 shift (1,0) d0=12
+  Lat2-VGA8.psf.gz                6 shift (1,0) d0=12
+  Lat38-VGA8.psf.gz               6 shift (1,0) d0=12
+  Lat7-VGA8.psf.gz                8 shift (1,1) d0=24
+  Uni1-VGA8.psf.gz                6 shift (1,0) d0=12
+  Uni2-VGA8.psf.gz                6 shift (1,0) d0=12
+
+glyph 0x44 D
+  least over all fonts and shifts: 2 (reached by 12 font(s))
+  Arabic-VGA8.psf.gz              2 shift (1,0) d0=22
+  CyrKoi-VGA8.psf.gz              8 shift (1,0) d0=28
+  CyrSlav-VGA8.psf.gz             2 shift (1,0) d0=22
+  FullCyrSlav-VGA8.psf.gz         2 shift (1,0) d0=22
+  FullGreek-VGA8.psf.gz           2 shift (1,0) d0=22
+  Greek-VGA8.psf.gz               2 shift (1,0) d0=22
+  Hebrew-VGA8.psf.gz              2 shift (1,0) d0=22
+  Lat15-VGA8.psf.gz               2 shift (1,0) d0=22
+  Lat2-VGA8.psf.gz                2 shift (1,0) d0=22
+  Lat38-VGA8.psf.gz               2 shift (1,0) d0=22
+  Lat7-VGA8.psf.gz                2 shift (1,1) d0=30
+  Uni1-VGA8.psf.gz                2 shift (1,0) d0=22
+  Uni2-VGA8.psf.gz                2 shift (1,0) d0=22
+
+glyph 0x45 E
+  least over all fonts and shifts: 6 (reached by 1 font(s))
+  Arabic-VGA8.psf.gz              7 shift (1,0) d0=15
+  CyrKoi-VGA8.psf.gz              7 shift (1,0) d0=15
+  CyrSlav-VGA8.psf.gz             7 shift (1,0) d0=15
+  FullCyrSlav-VGA8.psf.gz         7 shift (1,0) d0=15
+  FullGreek-VGA8.psf.gz           7 shift (1,0) d0=15
+  Greek-VGA8.psf.gz               7 shift (1,0) d0=15
+  Hebrew-VGA8.psf.gz              7 shift (1,0) d0=15
+  Lat15-VGA8.psf.gz               7 shift (1,0) d0=15
+  Lat2-VGA8.psf.gz                7 shift (1,0) d0=15
+  Lat38-VGA8.psf.gz               7 shift (1,0) d0=15
+  Lat7-VGA8.psf.gz                6 shift (1,1) d0=36
+  Uni1-VGA8.psf.gz                7 shift (1,0) d0=15
+  Uni2-VGA8.psf.gz                7 shift (1,0) d0=15
+
+glyph 0x46 F
+  least over all fonts and shifts: 5 (reached by 1 font(s))
+  Arabic-VGA8.psf.gz              7 shift (1,0) d0=15
+  CyrKoi-VGA8.psf.gz              7 shift (1,0) d0=15
+  CyrSlav-VGA8.psf.gz             7 shift (1,0) d0=15
+  FullCyrSlav-VGA8.psf.gz         7 shift (1,0) d0=15
+  FullGreek-VGA8.psf.gz           7 shift (1,0) d0=15
+  Greek-VGA8.psf.gz               7 shift (1,0) d0=15
+  Hebrew-VGA8.psf.gz              7 shift (1,0) d0=15
+  Lat15-VGA8.psf.gz               7 shift (1,0) d0=15
+  Lat2-VGA8.psf.gz                7 shift (1,0) d0=15
+  Lat38-VGA8.psf.gz               7 shift (1,0) d0=15
+  Lat7-VGA8.psf.gz                5 shift (1,1) d0=31
+  Uni1-VGA8.psf.gz                7 shift (1,0) d0=15
+  Uni2-VGA8.psf.gz                7 shift (1,0) d0=15
+
+glyph 0x47 G
+  least over all fonts and shifts: 9 (reached by 1 font(s))
+  Arabic-VGA8.psf.gz             10 shift (1,0) d0=16
+  CyrKoi-VGA8.psf.gz             12
+  CyrSlav-VGA8.psf.gz            11 shift (1,0) d0=17
+  FullCyrSlav-VGA8.psf.gz        11 shift (1,0) d0=17
+  FullGreek-VGA8.psf.gz          11 shift (1,0) d0=17
+  Greek-VGA8.psf.gz              11 shift (1,0) d0=17
+  Hebrew-VGA8.psf.gz             10 shift (1,0) d0=16
+  Lat15-VGA8.psf.gz              11 shift (1,0) d0=17
+  Lat2-VGA8.psf.gz               10 shift (1,0) d0=16
+  Lat38-VGA8.psf.gz              10 shift (1,0) d0=16
+  Lat7-VGA8.psf.gz                9 shift (0,1) d0=25
+  Uni1-VGA8.psf.gz               11 shift (1,0) d0=17
+  Uni2-VGA8.psf.gz               11 shift (1,0) d0=17
+
+glyph 0x48 H
+  least over all fonts and shifts: 0 (reached by 4 font(s))
+  Arabic-VGA8.psf.gz              0
+  CyrKoi-VGA8.psf.gz             13
+  CyrSlav-VGA8.psf.gz            13
+  FullCyrSlav-VGA8.psf.gz        13
+  FullGreek-VGA8.psf.gz          13
+  Greek-VGA8.psf.gz              13
+  Hebrew-VGA8.psf.gz              0 shift (1,0) d0=26
+  Lat15-VGA8.psf.gz              13
+  Lat2-VGA8.psf.gz                0
+  Lat38-VGA8.psf.gz               0
+  Lat7-VGA8.psf.gz               13 shift (0,1) d0=23
+  Uni1-VGA8.psf.gz               13
+  Uni2-VGA8.psf.gz               13
+
+glyph 0x49 I
+  least over all fonts and shifts: 0 (reached by 13 font(s))
+  Arabic-VGA8.psf.gz              0
+  CyrKoi-VGA8.psf.gz              0 shift (1,0) d0=14
+  CyrSlav-VGA8.psf.gz             0 shift (1,0) d0=14
+  FullCyrSlav-VGA8.psf.gz         0 shift (1,0) d0=14
+  FullGreek-VGA8.psf.gz           0 shift (1,0) d0=14
+  Greek-VGA8.psf.gz               0 shift (1,0) d0=14
+  Hebrew-VGA8.psf.gz              0 shift (1,0) d0=14
+  Lat15-VGA8.psf.gz               0 shift (1,0) d0=14
+  Lat2-VGA8.psf.gz                0
+  Lat38-VGA8.psf.gz               0
+  Lat7-VGA8.psf.gz                0 shift (1,1) d0=20
+  Uni1-VGA8.psf.gz                0 shift (1,0) d0=14
+  Uni2-VGA8.psf.gz                0 shift (1,0) d0=14
+
+glyph 0x4A J
+  least over all fonts and shifts: 2 (reached by 1 font(s))
+  Arabic-VGA8.psf.gz              4
+  CyrKoi-VGA8.psf.gz              2
+  CyrSlav-VGA8.psf.gz             4
+  FullCyrSlav-VGA8.psf.gz         4
+  FullGreek-VGA8.psf.gz           4
+  Greek-VGA8.psf.gz               4
+  Hebrew-VGA8.psf.gz              4
+  Lat15-VGA8.psf.gz               4
+  Lat2-VGA8.psf.gz                4
+  Lat38-VGA8.psf.gz               4
+  Lat7-VGA8.psf.gz                6 shift (-1,1) d0=19
+  Uni1-VGA8.psf.gz                4
+  Uni2-VGA8.psf.gz                4
+
+glyph 0x4B K
+  least over all fonts and shifts: 11 (reached by 11 font(s))
+  Arabic-VGA8.psf.gz             11 shift (1,0) d0=29
+  CyrKoi-VGA8.psf.gz             13
+  CyrSlav-VGA8.psf.gz            11 shift (1,0) d0=29
+  FullCyrSlav-VGA8.psf.gz        11 shift (1,0) d0=29
+  FullGreek-VGA8.psf.gz          11 shift (1,0) d0=29
+  Greek-VGA8.psf.gz              11 shift (1,0) d0=29
+  Hebrew-VGA8.psf.gz             11 shift (1,0) d0=29
+  Lat15-VGA8.psf.gz              11 shift (1,0) d0=29
+  Lat2-VGA8.psf.gz               11 shift (1,0) d0=29
+  Lat38-VGA8.psf.gz              11 shift (1,0) d0=29
+  Lat7-VGA8.psf.gz               13 shift (0,1) d0=19
+  Uni1-VGA8.psf.gz               11 shift (1,0) d0=29
+  Uni2-VGA8.psf.gz               11 shift (1,0) d0=29
+
+glyph 0x4C L
+  least over all fonts and shifts: 4 (reached by 1 font(s))
+  Arabic-VGA8.psf.gz              6 shift (1,0) d0=16
+  CyrKoi-VGA8.psf.gz              4 shift (1,0) d0=14
+  CyrSlav-VGA8.psf.gz             6 shift (1,0) d0=16
+  FullCyrSlav-VGA8.psf.gz         6 shift (1,0) d0=16
+  FullGreek-VGA8.psf.gz           6 shift (1,0) d0=16
+  Greek-VGA8.psf.gz               6 shift (1,0) d0=16
+  Hebrew-VGA8.psf.gz              6 shift (1,0) d0=16
+  Lat15-VGA8.psf.gz               6 shift (1,0) d0=16
+  Lat2-VGA8.psf.gz                6 shift (1,0) d0=16
+  Lat38-VGA8.psf.gz               6 shift (1,0) d0=16
+  Lat7-VGA8.psf.gz                6 shift (1,1) d0=24
+  Uni1-VGA8.psf.gz                6 shift (1,0) d0=16
+  Uni2-VGA8.psf.gz                6 shift (1,0) d0=16
+
+glyph 0x4D M
+  least over all fonts and shifts: 0 (reached by 1 font(s))
+  Arabic-VGA8.psf.gz              3
+  CyrKoi-VGA8.psf.gz              0
+  CyrSlav-VGA8.psf.gz             3
+  FullCyrSlav-VGA8.psf.gz         3
+  FullGreek-VGA8.psf.gz           3
+  Greek-VGA8.psf.gz               3
+  Hebrew-VGA8.psf.gz              3
+  Lat15-VGA8.psf.gz               3
+  Lat2-VGA8.psf.gz                3
+  Lat38-VGA8.psf.gz               3
+  Lat7-VGA8.psf.gz                6 shift (0,1) d0=20
+  Uni1-VGA8.psf.gz                3
+  Uni2-VGA8.psf.gz                3
+
+glyph 0x4E N
+  least over all fonts and shifts: 0 (reached by 13 font(s))
+  Arabic-VGA8.psf.gz              0
+  CyrKoi-VGA8.psf.gz              0
+  CyrSlav-VGA8.psf.gz             0
+  FullCyrSlav-VGA8.psf.gz         0
+  FullGreek-VGA8.psf.gz           0
+  Greek-VGA8.psf.gz               0
+  Hebrew-VGA8.psf.gz              0
+  Lat15-VGA8.psf.gz               0
+  Lat2-VGA8.psf.gz                0
+  Lat38-VGA8.psf.gz               0
+  Lat7-VGA8.psf.gz                0 shift (0,1) d0=14
+  Uni1-VGA8.psf.gz                0
+  Uni2-VGA8.psf.gz                0
+
+glyph 0x4F O
+  least over all fonts and shifts: 12 (reached by 13 font(s))
+  Arabic-VGA8.psf.gz             12
+  CyrKoi-VGA8.psf.gz             12
+  CyrSlav-VGA8.psf.gz            12
+  FullCyrSlav-VGA8.psf.gz        12
+  FullGreek-VGA8.psf.gz          12
+  Greek-VGA8.psf.gz              12
+  Hebrew-VGA8.psf.gz             12
+  Lat15-VGA8.psf.gz              12
+  Lat2-VGA8.psf.gz               12
+  Lat38-VGA8.psf.gz              12
+  Lat7-VGA8.psf.gz               12 shift (0,1) d0=26
+  Uni1-VGA8.psf.gz               12
+  Uni2-VGA8.psf.gz               12
+
+glyph 0x50 P
+  least over all fonts and shifts: 3 (reached by 13 font(s))
+  Arabic-VGA8.psf.gz              3 shift (1,0) d0=17
+  CyrKoi-VGA8.psf.gz              3 shift (1,0) d0=17
+  CyrSlav-VGA8.psf.gz             3 shift (1,0) d0=17
+  FullCyrSlav-VGA8.psf.gz         3 shift (1,0) d0=17
+  FullGreek-VGA8.psf.gz           3 shift (1,0) d0=17
+  Greek-VGA8.psf.gz               3 shift (1,0) d0=17
+  Hebrew-VGA8.psf.gz              3 shift (1,0) d0=17
+  Lat15-VGA8.psf.gz               3 shift (1,0) d0=17
+  Lat2-VGA8.psf.gz                3 shift (1,0) d0=17
+  Lat38-VGA8.psf.gz               3 shift (1,0) d0=17
+  Lat7-VGA8.psf.gz                3 shift (1,1) d0=29
+  Uni1-VGA8.psf.gz                3 shift (1,0) d0=17
+  Uni2-VGA8.psf.gz                3 shift (1,0) d0=17
+
+glyph 0x51 Q
+  least over all fonts and shifts: 8 (reached by 3 font(s))
+  Arabic-VGA8.psf.gz              8
+  CyrKoi-VGA8.psf.gz             16
+  CyrSlav-VGA8.psf.gz            16
+  FullCyrSlav-VGA8.psf.gz        16
+  FullGreek-VGA8.psf.gz          16
+  Greek-VGA8.psf.gz              16
+  Hebrew-VGA8.psf.gz             16
+  Lat15-VGA8.psf.gz              16
+  Lat2-VGA8.psf.gz                8
+  Lat38-VGA8.psf.gz               8
+  Lat7-VGA8.psf.gz               16 shift (0,1) d0=20
+  Uni1-VGA8.psf.gz               16
+  Uni2-VGA8.psf.gz               16
+
+glyph 0x52 R
+  least over all fonts and shifts: 2 (reached by 11 font(s))
+  Arabic-VGA8.psf.gz              2 shift (1,0) d0=22
+  CyrKoi-VGA8.psf.gz              4 shift (1,0) d0=24
+  CyrSlav-VGA8.psf.gz             2 shift (1,0) d0=22
+  FullCyrSlav-VGA8.psf.gz         2 shift (1,0) d0=22
+  FullGreek-VGA8.psf.gz           2 shift (1,0) d0=22
+  Greek-VGA8.psf.gz               2 shift (1,0) d0=22
+  Hebrew-VGA8.psf.gz              2 shift (1,0) d0=22
+  Lat15-VGA8.psf.gz               2 shift (1,0) d0=22
+  Lat2-VGA8.psf.gz                2 shift (1,0) d0=22
+  Lat38-VGA8.psf.gz               2 shift (1,0) d0=22
+  Lat7-VGA8.psf.gz                4 shift (1,1) d0=32
+  Uni1-VGA8.psf.gz                2 shift (1,0) d0=22
+  Uni2-VGA8.psf.gz                2 shift (1,0) d0=22
+
+glyph 0x53 S
+  least over all fonts and shifts: 3 (reached by 3 font(s))
+  Arabic-VGA8.psf.gz              3
+  CyrKoi-VGA8.psf.gz              9
+  CyrSlav-VGA8.psf.gz             6 shift (1,0) d0=18
+  FullCyrSlav-VGA8.psf.gz         6 shift (1,0) d0=18
+  FullGreek-VGA8.psf.gz           6 shift (1,0) d0=18
+  Greek-VGA8.psf.gz               6 shift (1,0) d0=18
+  Hebrew-VGA8.psf.gz              3 shift (1,0) d0=17
+  Lat15-VGA8.psf.gz               6 shift (1,0) d0=18
+  Lat2-VGA8.psf.gz                3
+  Lat38-VGA8.psf.gz               6
+  Lat7-VGA8.psf.gz                9 shift (0,1) d0=31
+  Uni1-VGA8.psf.gz                6 shift (1,0) d0=18
+  Uni2-VGA8.psf.gz                6 shift (1,0) d0=18
+
+glyph 0x54 T
+  least over all fonts and shifts: 4 (reached by 5 font(s))
+  Arabic-VGA8.psf.gz              4
+  CyrKoi-VGA8.psf.gz              4 shift (1,0) d0=16
+  CyrSlav-VGA8.psf.gz             8 shift (1,0) d0=18
+  FullCyrSlav-VGA8.psf.gz         8 shift (1,0) d0=18
+  FullGreek-VGA8.psf.gz           8 shift (1,0) d0=18
+  Greek-VGA8.psf.gz               8 shift (1,0) d0=18
+  Hebrew-VGA8.psf.gz              4 shift (1,0) d0=16
+  Lat15-VGA8.psf.gz               8 shift (1,0) d0=18
+  Lat2-VGA8.psf.gz                4
+  Lat38-VGA8.psf.gz               4
+  Lat7-VGA8.psf.gz               10 shift (1,1) d0=32
+  Uni1-VGA8.psf.gz                8 shift (1,0) d0=18
+  Uni2-VGA8.psf.gz                8 shift (1,0) d0=18
+
+glyph 0x55 U
+  least over all fonts and shifts: 0 (reached by 2 font(s))
+  Arabic-VGA8.psf.gz              0
+  CyrKoi-VGA8.psf.gz             13
+  CyrSlav-VGA8.psf.gz            13
+  FullCyrSlav-VGA8.psf.gz        13
+  FullGreek-VGA8.psf.gz          13
+  Greek-VGA8.psf.gz              13
+  Hebrew-VGA8.psf.gz              2 shift (1,0) d0=26
+  Lat15-VGA8.psf.gz              13
+  Lat2-VGA8.psf.gz                0
+  Lat38-VGA8.psf.gz               2
+  Lat7-VGA8.psf.gz               13 shift (0,1) d0=25
+  Uni1-VGA8.psf.gz               13
+  Uni2-VGA8.psf.gz               13
+
+glyph 0x56 V
+  least over all fonts and shifts: 0 (reached by 1 font(s))
+  Arabic-VGA8.psf.gz              8 shift (-1,0) d0=12
+  CyrKoi-VGA8.psf.gz              5 shift (0,1) d0=9
+  CyrSlav-VGA8.psf.gz             5 shift (0,1) d0=9
+  FullCyrSlav-VGA8.psf.gz         5 shift (0,1) d0=9
+  FullGreek-VGA8.psf.gz           5 shift (0,1) d0=9
+  Greek-VGA8.psf.gz               5 shift (0,1) d0=9
+  Hebrew-VGA8.psf.gz             12
+  Lat15-VGA8.psf.gz               5 shift (0,1) d0=9
+  Lat2-VGA8.psf.gz                8 shift (-1,0) d0=12
+  Lat38-VGA8.psf.gz               8 shift (-1,0) d0=12
+  Lat7-VGA8.psf.gz                0 shift (0,1) d0=14
+  Uni1-VGA8.psf.gz                5 shift (0,1) d0=9
+  Uni2-VGA8.psf.gz                5 shift (0,1) d0=9
+
+glyph 0x57 W
+  least over all fonts and shifts: 0 (reached by 4 font(s))
+  Arabic-VGA8.psf.gz              0
+  CyrKoi-VGA8.psf.gz              3
+  CyrSlav-VGA8.psf.gz             7
+  FullCyrSlav-VGA8.psf.gz         7
+  FullGreek-VGA8.psf.gz           7
+  Greek-VGA8.psf.gz               7
+  Hebrew-VGA8.psf.gz              0
+  Lat15-VGA8.psf.gz               7
+  Lat2-VGA8.psf.gz                0
+  Lat38-VGA8.psf.gz               0
+  Lat7-VGA8.psf.gz                5 shift (0,1) d0=13
+  Uni1-VGA8.psf.gz                7
+  Uni2-VGA8.psf.gz                7
+
+glyph 0x58 X
+  least over all fonts and shifts: 11 (reached by 1 font(s))
+  Arabic-VGA8.psf.gz             13
+  CyrKoi-VGA8.psf.gz             11
+  CyrSlav-VGA8.psf.gz            13
+  FullCyrSlav-VGA8.psf.gz        13
+  FullGreek-VGA8.psf.gz          13
+  Greek-VGA8.psf.gz              13
+  Hebrew-VGA8.psf.gz             12
+  Lat15-VGA8.psf.gz              13
+  Lat2-VGA8.psf.gz               13
+  Lat38-VGA8.psf.gz              12
+  Lat7-VGA8.psf.gz               13 shift (0,1) d0=25
+  Uni1-VGA8.psf.gz               13
+  Uni2-VGA8.psf.gz               13
+
+glyph 0x59 Y
+  least over all fonts and shifts: 8 (reached by 13 font(s))
+  Arabic-VGA8.psf.gz              8
+  CyrKoi-VGA8.psf.gz              8 shift (1,0) d0=20
+  CyrSlav-VGA8.psf.gz             8 shift (1,0) d0=20
+  FullCyrSlav-VGA8.psf.gz         8 shift (1,0) d0=20
+  FullGreek-VGA8.psf.gz           8 shift (1,0) d0=20
+  Greek-VGA8.psf.gz               8 shift (1,0) d0=20
+  Hebrew-VGA8.psf.gz              8 shift (1,0) d0=20
+  Lat15-VGA8.psf.gz               8 shift (1,0) d0=20
+  Lat2-VGA8.psf.gz                8
+  Lat38-VGA8.psf.gz               8
+  Lat7-VGA8.psf.gz                8 shift (1,1) d0=26
+  Uni1-VGA8.psf.gz                8 shift (1,0) d0=20
+  Uni2-VGA8.psf.gz                8 shift (1,0) d0=20
+
+glyph 0x5A Z
+  least over all fonts and shifts: 6 (reached by 3 font(s))
+  Arabic-VGA8.psf.gz              6 shift (1,0) d0=16
+  CyrKoi-VGA8.psf.gz              6 shift (1,0) d0=16
+  CyrSlav-VGA8.psf.gz             8 shift (1,0) d0=18
+  FullCyrSlav-VGA8.psf.gz         8 shift (1,0) d0=18
+  FullGreek-VGA8.psf.gz           8 shift (1,0) d0=18
+  Greek-VGA8.psf.gz               8 shift (1,0) d0=18
+  Hebrew-VGA8.psf.gz              8 shift (1,0) d0=18
+  Lat15-VGA8.psf.gz               8 shift (1,0) d0=18
+  Lat2-VGA8.psf.gz                6 shift (1,0) d0=16
+  Lat38-VGA8.psf.gz               8 shift (1,0) d0=18
+  Lat7-VGA8.psf.gz               13 shift (0,1) d0=39
+  Uni1-VGA8.psf.gz                8 shift (1,0) d0=18
+  Uni2-VGA8.psf.gz                8 shift (1,0) d0=18
+
+glyph 0x5B [
+  least over all fonts and shifts: 0 (reached by 11 font(s))
+  Arabic-VGA8.psf.gz              0
+  CyrKoi-VGA8.psf.gz             12 shift (1,0) d0=26
+  CyrSlav-VGA8.psf.gz             0 shift (1,0) d0=14
+  FullCyrSlav-VGA8.psf.gz         0 shift (1,0) d0=14
+  FullGreek-VGA8.psf.gz           0 shift (1,0) d0=14
+  Greek-VGA8.psf.gz               0 shift (1,0) d0=14
+  Hebrew-VGA8.psf.gz              0 shift (1,0) d0=14
+  Lat15-VGA8.psf.gz               0 shift (1,0) d0=14
+  Lat2-VGA8.psf.gz                0
+  Lat38-VGA8.psf.gz               0
+  Lat7-VGA8.psf.gz                2 shift (0,1) d0=14
+  Uni1-VGA8.psf.gz                0 shift (1,0) d0=14
+  Uni2-VGA8.psf.gz                0 shift (1,0) d0=14
+
+glyph 0x5C \
+  least over all fonts and shifts: 3 (reached by 10 font(s))
+  Arabic-VGA8.psf.gz              4
+  CyrKoi-VGA8.psf.gz              3 shift (0,-1) d0=13
+  CyrSlav-VGA8.psf.gz             3 shift (0,-1) d0=13
+  FullCyrSlav-VGA8.psf.gz         3 shift (0,-1) d0=13
+  FullGreek-VGA8.psf.gz           3 shift (0,-1) d0=13
+  Greek-VGA8.psf.gz               3 shift (0,-1) d0=13
+  Hebrew-VGA8.psf.gz              3 shift (0,-1) d0=13
+  Lat15-VGA8.psf.gz               3 shift (0,-1) d0=13
+  Lat2-VGA8.psf.gz                4
+  Lat38-VGA8.psf.gz               3 shift (0,-1) d0=13
+  Lat7-VGA8.psf.gz                6 shift (0,1) d0=8
+  Uni1-VGA8.psf.gz                3 shift (0,-1) d0=13
+  Uni2-VGA8.psf.gz                3 shift (0,-1) d0=13
+
+glyph 0x5D ]
+  least over all fonts and shifts: 0 (reached by 11 font(s))
+  Arabic-VGA8.psf.gz              0
+  CyrKoi-VGA8.psf.gz              2 shift (-1,0) d0=12
+  CyrSlav-VGA8.psf.gz             0 shift (1,0) d0=14
+  FullCyrSlav-VGA8.psf.gz         0 shift (1,0) d0=14
+  FullGreek-VGA8.psf.gz           0 shift (1,0) d0=14
+  Greek-VGA8.psf.gz               0 shift (1,0) d0=14
+  Hebrew-VGA8.psf.gz              0 shift (1,0) d0=14
+  Lat15-VGA8.psf.gz               0 shift (1,0) d0=14
+  Lat2-VGA8.psf.gz                0
+  Lat38-VGA8.psf.gz               0
+  Lat7-VGA8.psf.gz                2 shift (1,1) d0=24
+  Uni1-VGA8.psf.gz                0 shift (1,0) d0=14
+  Uni2-VGA8.psf.gz                0 shift (1,0) d0=14
+
+glyph 0x5E ^
+  least over all fonts and shifts: 0 (reached by 2 font(s))
+  Arabic-VGA8.psf.gz              0 shift (1,0) d0=8
+  CyrKoi-VGA8.psf.gz             15 shift (-1,1) d0=22
+  CyrSlav-VGA8.psf.gz             6 shift (0,1) d0=8
+  FullCyrSlav-VGA8.psf.gz         6 shift (0,1) d0=8
+  FullGreek-VGA8.psf.gz           6 shift (0,1) d0=8
+  Greek-VGA8.psf.gz               6 shift (0,1) d0=8
+  Hebrew-VGA8.psf.gz              6 shift (0,1) d0=8
+  Lat15-VGA8.psf.gz               6 shift (0,1) d0=8
+  Lat2-VGA8.psf.gz                0 shift (1,0) d0=8
+  Lat38-VGA8.psf.gz               6 shift (0,1) d0=8
+  Lat7-VGA8.psf.gz                5 shift (0,1) d0=9
+  Uni1-VGA8.psf.gz                6 shift (0,1) d0=8
+  Uni2-VGA8.psf.gz                6 shift (0,1) d0=8
+
+glyph 0x5F _
+  least over all fonts and shifts: 1 (reached by 13 font(s))
+  Arabic-VGA8.psf.gz              1 shift (0,1) d0=15
+  CyrKoi-VGA8.psf.gz              1 shift (0,1) d0=15
+  CyrSlav-VGA8.psf.gz             1 shift (0,1) d0=15
+  FullCyrSlav-VGA8.psf.gz         1 shift (0,1) d0=15
+  FullGreek-VGA8.psf.gz           1 shift (0,1) d0=15
+  Greek-VGA8.psf.gz               1 shift (0,1) d0=15
+  Hebrew-VGA8.psf.gz              1 shift (0,1) d0=15
+  Lat15-VGA8.psf.gz               1 shift (0,1) d0=15
+  Lat2-VGA8.psf.gz                1 shift (0,1) d0=15
+  Lat38-VGA8.psf.gz               1 shift (0,1) d0=15
+  Lat7-VGA8.psf.gz                1 shift (0,1) d0=15
+  Uni1-VGA8.psf.gz                1 shift (0,1) d0=15
+  Uni2-VGA8.psf.gz                1 shift (0,1) d0=15
+
+glyph 0x60 `
+  least over all fonts and shifts: 2 (reached by 12 font(s))
+  Arabic-VGA8.psf.gz              2 shift (1,1) d0=4
+  CyrKoi-VGA8.psf.gz              2 shift (1,1) d0=4
+  CyrSlav-VGA8.psf.gz             2 shift (1,0) d0=6
+  FullCyrSlav-VGA8.psf.gz         2 shift (1,0) d0=6
+  FullGreek-VGA8.psf.gz           2 shift (1,0) d0=6
+  Greek-VGA8.psf.gz               2 shift (1,0) d0=6
+  Hebrew-VGA8.psf.gz              2 shift (1,1) d0=4
+  Lat15-VGA8.psf.gz               2 shift (1,0) d0=6
+  Lat2-VGA8.psf.gz                2 shift (1,1) d0=4
+  Lat38-VGA8.psf.gz               2 shift (1,1) d0=4
+  Lat7-VGA8.psf.gz                5 shift (0,1) d0=7
+  Uni1-VGA8.psf.gz                2 shift (1,0) d0=6
+  Uni2-VGA8.psf.gz                2 shift (1,0) d0=6
+
+glyph 0x61 a
+  least over all fonts and shifts: 2 (reached by 12 font(s))
+  Arabic-VGA8.psf.gz              2
+  CyrKoi-VGA8.psf.gz              5 shift (1,0) d0=7
+  CyrSlav-VGA8.psf.gz             2
+  FullCyrSlav-VGA8.psf.gz         2
+  FullGreek-VGA8.psf.gz           2
+  Greek-VGA8.psf.gz               2
+  Hebrew-VGA8.psf.gz              2
+  Lat15-VGA8.psf.gz               2
+  Lat2-VGA8.psf.gz                2
+  Lat38-VGA8.psf.gz               2
+  Lat7-VGA8.psf.gz                2 shift (0,1) d0=22
+  Uni1-VGA8.psf.gz                2
+  Uni2-VGA8.psf.gz                2
+
+glyph 0x62 b
+  least over all fonts and shifts: 2 (reached by 1 font(s))
+  Arabic-VGA8.psf.gz              9 shift (1,0) d0=19
+  CyrKoi-VGA8.psf.gz              8
+  CyrSlav-VGA8.psf.gz             3 shift (1,0) d0=19
+  FullCyrSlav-VGA8.psf.gz         3 shift (1,0) d0=19
+  FullGreek-VGA8.psf.gz           3 shift (1,0) d0=19
+  Greek-VGA8.psf.gz               3 shift (1,0) d0=19
+  Hebrew-VGA8.psf.gz              9 shift (1,0) d0=19
+  Lat15-VGA8.psf.gz               3 shift (1,0) d0=19
+  Lat2-VGA8.psf.gz                9 shift (1,0) d0=19
+  Lat38-VGA8.psf.gz               9 shift (1,0) d0=19
+  Lat7-VGA8.psf.gz                2 shift (1,1) d0=28
+  Uni1-VGA8.psf.gz                3 shift (1,0) d0=19
+  Uni2-VGA8.psf.gz                3 shift (1,0) d0=19
+
+glyph 0x63 c
+  least over all fonts and shifts: 4 (reached by 8 font(s))
+  Arabic-VGA8.psf.gz              6
+  CyrKoi-VGA8.psf.gz              4
+  CyrSlav-VGA8.psf.gz             4
+  FullCyrSlav-VGA8.psf.gz         4
+  FullGreek-VGA8.psf.gz           4
+  Greek-VGA8.psf.gz               4
+  Hebrew-VGA8.psf.gz              6 shift (1,0) d0=12
+  Lat15-VGA8.psf.gz               4
+  Lat2-VGA8.psf.gz                6
+  Lat38-VGA8.psf.gz               6
+  Lat7-VGA8.psf.gz                6 shift (0,1) d0=18
+  Uni1-VGA8.psf.gz                4
+  Uni2-VGA8.psf.gz                4
+
+glyph 0x64 d
+  least over all fonts and shifts: 2 (reached by 1 font(s))
+  Arabic-VGA8.psf.gz              9
+  CyrKoi-VGA8.psf.gz              8 shift (1,0) d0=12
+  CyrSlav-VGA8.psf.gz             3
+  FullCyrSlav-VGA8.psf.gz         3
+  FullGreek-VGA8.psf.gz           3
+  Greek-VGA8.psf.gz               3
+  Hebrew-VGA8.psf.gz              9
+  Lat15-VGA8.psf.gz               3
+  Lat2-VGA8.psf.gz                9
+  Lat38-VGA8.psf.gz               9
+  Lat7-VGA8.psf.gz                2 shift (0,1) d0=18
+  Uni1-VGA8.psf.gz                3
+  Uni2-VGA8.psf.gz                3
+
+glyph 0x65 e
+  least over all fonts and shifts: 1 (reached by 4 font(s))
+  Arabic-VGA8.psf.gz              1
+  CyrKoi-VGA8.psf.gz              4
+  CyrSlav-VGA8.psf.gz             4
+  FullCyrSlav-VGA8.psf.gz         4
+  FullGreek-VGA8.psf.gz           4
+  Greek-VGA8.psf.gz               4
+  Hebrew-VGA8.psf.gz              1 shift (1,0) d0=11
+  Lat15-VGA8.psf.gz               4
+  Lat2-VGA8.psf.gz                1
+  Lat38-VGA8.psf.gz               1
+  Lat7-VGA8.psf.gz                4 shift (0,1) d0=26
+  Uni1-VGA8.psf.gz                4
+  Uni2-VGA8.psf.gz                4
+
+glyph 0x66 f
+  least over all fonts and shifts: 8 (reached by 1 font(s))
+  Arabic-VGA8.psf.gz              9 shift (-1,0) d0=18
+  CyrKoi-VGA8.psf.gz              8 shift (-1,0) d0=17
+  CyrSlav-VGA8.psf.gz            11 shift (-1,0) d0=18
+  FullCyrSlav-VGA8.psf.gz        11 shift (-1,0) d0=18
+  FullGreek-VGA8.psf.gz          11 shift (-1,0) d0=18
+  Greek-VGA8.psf.gz              11 shift (-1,0) d0=18
+  Hebrew-VGA8.psf.gz             10
+  Lat15-VGA8.psf.gz              11 shift (-1,0) d0=18
+  Lat2-VGA8.psf.gz                9 shift (-1,0) d0=18
+  Lat38-VGA8.psf.gz               9 shift (-1,0) d0=18
+  Lat7-VGA8.psf.gz               12 shift (0,1) d0=18
+  Uni1-VGA8.psf.gz               11 shift (-1,0) d0=18
+  Uni2-VGA8.psf.gz               11 shift (-1,0) d0=18
+
+glyph 0x67 g
+  least over all fonts and shifts: 2 (reached by 12 font(s))
+  Arabic-VGA8.psf.gz              2
+  CyrKoi-VGA8.psf.gz              6 shift (1,0) d0=10
+  CyrSlav-VGA8.psf.gz             2
+  FullCyrSlav-VGA8.psf.gz         2
+  FullGreek-VGA8.psf.gz           2
+  Greek-VGA8.psf.gz               2
+  Hebrew-VGA8.psf.gz              2
+  Lat15-VGA8.psf.gz               2
+  Lat2-VGA8.psf.gz                2
+  Lat38-VGA8.psf.gz               2
+  Lat7-VGA8.psf.gz                2
+  Uni1-VGA8.psf.gz                2
+  Uni2-VGA8.psf.gz                2
+
+glyph 0x68 h
+  least over all fonts and shifts: 4 (reached by 11 font(s))
+  Arabic-VGA8.psf.gz              4 shift (1,0) d0=22
+  CyrKoi-VGA8.psf.gz              9
+  CyrSlav-VGA8.psf.gz             4 shift (1,0) d0=22
+  FullCyrSlav-VGA8.psf.gz         4 shift (1,0) d0=22
+  FullGreek-VGA8.psf.gz           4 shift (1,0) d0=22
+  Greek-VGA8.psf.gz               4 shift (1,0) d0=22
+  Hebrew-VGA8.psf.gz              4 shift (1,0) d0=22
+  Lat15-VGA8.psf.gz               4 shift (1,0) d0=22
+  Lat2-VGA8.psf.gz                4 shift (1,0) d0=22
+  Lat38-VGA8.psf.gz               4 shift (1,0) d0=22
+  Lat7-VGA8.psf.gz               10 shift (1,1) d0=26
+  Uni1-VGA8.psf.gz                4 shift (1,0) d0=22
+  Uni2-VGA8.psf.gz                4 shift (1,0) d0=22
+
+glyph 0x69 i
+  least over all fonts and shifts: 0 (reached by 12 font(s))
+  Arabic-VGA8.psf.gz              0
+  CyrKoi-VGA8.psf.gz              0 shift (1,0) d0=12
+  CyrSlav-VGA8.psf.gz             0 shift (1,0) d0=12
+  FullCyrSlav-VGA8.psf.gz         0 shift (1,0) d0=12
+  FullGreek-VGA8.psf.gz           0 shift (1,0) d0=12
+  Greek-VGA8.psf.gz               0 shift (1,0) d0=12
+  Hebrew-VGA8.psf.gz              0 shift (1,0) d0=12
+  Lat15-VGA8.psf.gz               0 shift (1,0) d0=12
+  Lat2-VGA8.psf.gz                0
+  Lat38-VGA8.psf.gz               0
+  Lat7-VGA8.psf.gz                2 shift (1,1) d0=18
+  Uni1-VGA8.psf.gz                0 shift (1,0) d0=12
+  Uni2-VGA8.psf.gz                0 shift (1,0) d0=12
+
+glyph 0x6A j
+  least over all fonts and shifts: 6 (reached by 12 font(s))
+  Arabic-VGA8.psf.gz              6
+  CyrKoi-VGA8.psf.gz              6 shift (0,1) d0=11
+  CyrSlav-VGA8.psf.gz             6 shift (1,0) d0=20
+  FullCyrSlav-VGA8.psf.gz         6 shift (1,0) d0=20
+  FullGreek-VGA8.psf.gz           6 shift (1,0) d0=20
+  Greek-VGA8.psf.gz               6 shift (1,0) d0=20
+  Hebrew-VGA8.psf.gz              6 shift (1,0) d0=20
+  Lat15-VGA8.psf.gz               6 shift (1,0) d0=20
+  Lat2-VGA8.psf.gz                6
+  Lat38-VGA8.psf.gz               6
+  Lat7-VGA8.psf.gz                8 shift (0,1) d0=9
+  Uni1-VGA8.psf.gz                6 shift (1,0) d0=20
+  Uni2-VGA8.psf.gz                6 shift (1,0) d0=20
+
+glyph 0x6B k
+  least over all fonts and shifts: 2 (reached by 12 font(s))
+  Arabic-VGA8.psf.gz              2 shift (1,0) d0=20
+  CyrKoi-VGA8.psf.gz              4
+  CyrSlav-VGA8.psf.gz             2 shift (1,0) d0=20
+  FullCyrSlav-VGA8.psf.gz         2 shift (1,0) d0=20
+  FullGreek-VGA8.psf.gz           2 shift (1,0) d0=20
+  Greek-VGA8.psf.gz               2 shift (1,0) d0=20
+  Hebrew-VGA8.psf.gz              2 shift (1,0) d0=20
+  Lat15-VGA8.psf.gz               2 shift (1,0) d0=20
+  Lat2-VGA8.psf.gz                2 shift (1,0) d0=20
+  Lat38-VGA8.psf.gz               2 shift (1,0) d0=20
+  Lat7-VGA8.psf.gz                2 shift (1,1) d0=26
+  Uni1-VGA8.psf.gz                2 shift (1,0) d0=20
+  Uni2-VGA8.psf.gz                2 shift (1,0) d0=20
+
+glyph 0x6C l
+  least over all fonts and shifts: 2 (reached by 2 font(s))
+  Arabic-VGA8.psf.gz              2 shift (-1,0) d0=16
+  CyrKoi-VGA8.psf.gz              3 shift (1,0) d0=13
+  CyrSlav-VGA8.psf.gz             3 shift (1,0) d0=13
+  FullCyrSlav-VGA8.psf.gz         3 shift (1,0) d0=13
+  FullGreek-VGA8.psf.gz           3 shift (1,0) d0=13
+  Greek-VGA8.psf.gz               3 shift (1,0) d0=13
+  Hebrew-VGA8.psf.gz              3 shift (1,0) d0=13
+  Lat15-VGA8.psf.gz               3 shift (1,0) d0=13
+  Lat2-VGA8.psf.gz                2 shift (-1,0) d0=16
+  Lat38-VGA8.psf.gz               3
+  Lat7-VGA8.psf.gz                3 shift (1,1) d0=17
+  Uni1-VGA8.psf.gz                3 shift (1,0) d0=13
+  Uni2-VGA8.psf.gz                3 shift (1,0) d0=13
+
+glyph 0x6D m
+  least over all fonts and shifts: 3 (reached by 7 font(s))
+  Arabic-VGA8.psf.gz              7
+  CyrKoi-VGA8.psf.gz              6
+  CyrSlav-VGA8.psf.gz             3
+  FullCyrSlav-VGA8.psf.gz         3
+  FullGreek-VGA8.psf.gz           3
+  Greek-VGA8.psf.gz               3
+  Hebrew-VGA8.psf.gz              7
+  Lat15-VGA8.psf.gz               3
+  Lat2-VGA8.psf.gz                7
+  Lat38-VGA8.psf.gz               7
+  Lat7-VGA8.psf.gz                4 shift (0,1) d0=16
+  Uni1-VGA8.psf.gz                3
+  Uni2-VGA8.psf.gz                3
+
+glyph 0x6E n
+  least over all fonts and shifts: 0 (reached by 3 font(s))
+  Arabic-VGA8.psf.gz              0
+  CyrKoi-VGA8.psf.gz              9
+  CyrSlav-VGA8.psf.gz             2 shift (1,0) d0=18
+  FullCyrSlav-VGA8.psf.gz         2 shift (1,0) d0=18
+  FullGreek-VGA8.psf.gz           2 shift (1,0) d0=18
+  Greek-VGA8.psf.gz               2 shift (1,0) d0=18
+  Hebrew-VGA8.psf.gz              2 shift (1,0) d0=18
+  Lat15-VGA8.psf.gz               2 shift (1,0) d0=18
+  Lat2-VGA8.psf.gz                0
+  Lat38-VGA8.psf.gz               0
+  Lat7-VGA8.psf.gz                2 shift (1,1) d0=22
+  Uni1-VGA8.psf.gz                2 shift (1,0) d0=18
+  Uni2-VGA8.psf.gz                2 shift (1,0) d0=18
+
+glyph 0x6F o
+  least over all fonts and shifts: 0 (reached by 4 font(s))
+  Arabic-VGA8.psf.gz              0
+  CyrKoi-VGA8.psf.gz              8
+  CyrSlav-VGA8.psf.gz             8
+  FullCyrSlav-VGA8.psf.gz         8
+  FullGreek-VGA8.psf.gz           8
+  Greek-VGA8.psf.gz               8
+  Hebrew-VGA8.psf.gz              0 shift (1,0) d0=16
+  Lat15-VGA8.psf.gz               8
+  Lat2-VGA8.psf.gz                0
+  Lat38-VGA8.psf.gz               0
+  Lat7-VGA8.psf.gz                8 shift (0,1) d0=22
+  Uni1-VGA8.psf.gz                8
+  Uni2-VGA8.psf.gz                8
+
+glyph 0x70 p
+  least over all fonts and shifts: 4 (reached by 12 font(s))
+  Arabic-VGA8.psf.gz              4 shift (1,0) d0=16
+  CyrKoi-VGA8.psf.gz              6
+  CyrSlav-VGA8.psf.gz             4 shift (1,0) d0=16
+  FullCyrSlav-VGA8.psf.gz         4 shift (1,0) d0=16
+  FullGreek-VGA8.psf.gz           4 shift (1,0) d0=16
+  Greek-VGA8.psf.gz               4 shift (1,0) d0=16
+  Hebrew-VGA8.psf.gz              4 shift (1,0) d0=16
+  Lat15-VGA8.psf.gz               4 shift (1,0) d0=16
+  Lat2-VGA8.psf.gz                4 shift (1,0) d0=16
+  Lat38-VGA8.psf.gz               4 shift (1,0) d0=16
+  Lat7-VGA8.psf.gz                4 shift (1,0) d0=16
+  Uni1-VGA8.psf.gz                4 shift (1,0) d0=16
+  Uni2-VGA8.psf.gz                4 shift (1,0) d0=16
+
+glyph 0x71 q
+  least over all fonts and shifts: 4 (reached by 12 font(s))
+  Arabic-VGA8.psf.gz              4
+  CyrKoi-VGA8.psf.gz              6 shift (1,0) d0=10
+  CyrSlav-VGA8.psf.gz             4
+  FullCyrSlav-VGA8.psf.gz         4
+  FullGreek-VGA8.psf.gz           4
+  Greek-VGA8.psf.gz               4
+  Hebrew-VGA8.psf.gz              4
+  Lat15-VGA8.psf.gz               4
+  Lat2-VGA8.psf.gz                4
+  Lat38-VGA8.psf.gz               4
+  Lat7-VGA8.psf.gz                4
+  Uni1-VGA8.psf.gz                4
+  Uni2-VGA8.psf.gz                4
+
+glyph 0x72 r
+  least over all fonts and shifts: 4 (reached by 2 font(s))
+  Arabic-VGA8.psf.gz              7 shift (1,0) d0=15
+  CyrKoi-VGA8.psf.gz              4 shift (1,0) d0=14
+  CyrSlav-VGA8.psf.gz             5 shift (1,0) d0=13
+  FullCyrSlav-VGA8.psf.gz         5 shift (1,0) d0=13
+  FullGreek-VGA8.psf.gz           5 shift (1,0) d0=13
+  Greek-VGA8.psf.gz               5 shift (1,0) d0=13
+  Hebrew-VGA8.psf.gz              7 shift (1,0) d0=15
+  Lat15-VGA8.psf.gz               5 shift (1,0) d0=13
+  Lat2-VGA8.psf.gz                7 shift (1,0) d0=15
+  Lat38-VGA8.psf.gz               7 shift (1,0) d0=15
+  Lat7-VGA8.psf.gz                4 shift (1,1) d0=18
+  Uni1-VGA8.psf.gz                5 shift (1,0) d0=13
+  Uni2-VGA8.psf.gz                5 shift (1,0) d0=13
+
+glyph 0x73 s
+  least over all fonts and shifts: 0 (reached by 4 font(s))
+  Arabic-VGA8.psf.gz              0
+  CyrKoi-VGA8.psf.gz              5
+  CyrSlav-VGA8.psf.gz             5
+  FullCyrSlav-VGA8.psf.gz         5
+  FullGreek-VGA8.psf.gz           5
+  Greek-VGA8.psf.gz               5
+  Hebrew-VGA8.psf.gz              0 shift (1,0) d0=10
+  Lat15-VGA8.psf.gz               5
+  Lat2-VGA8.psf.gz                0
+  Lat38-VGA8.psf.gz               0
+  Lat7-VGA8.psf.gz                4 shift (0,1) d0=30
+  Uni1-VGA8.psf.gz                5
+  Uni2-VGA8.psf.gz                5
+
+glyph 0x74 t
+  least over all fonts and shifts: 3 (reached by 1 font(s))
+  Arabic-VGA8.psf.gz              4
+  CyrKoi-VGA8.psf.gz              3 shift (1,0) d0=13
+  CyrSlav-VGA8.psf.gz             4
+  FullCyrSlav-VGA8.psf.gz         4
+  FullGreek-VGA8.psf.gz           4
+  Greek-VGA8.psf.gz               4
+  Hebrew-VGA8.psf.gz              4
+  Lat15-VGA8.psf.gz               4
+  Lat2-VGA8.psf.gz                4
+  Lat38-VGA8.psf.gz               4
+  Lat7-VGA8.psf.gz                4 shift (0,1) d0=14
+  Uni1-VGA8.psf.gz                4
+  Uni2-VGA8.psf.gz                4
+
+glyph 0x75 u
+  least over all fonts and shifts: 2 (reached by 12 font(s))
+  Arabic-VGA8.psf.gz              2
+  CyrKoi-VGA8.psf.gz              9
+  CyrSlav-VGA8.psf.gz             2
+  FullCyrSlav-VGA8.psf.gz         2
+  FullGreek-VGA8.psf.gz           2
+  Greek-VGA8.psf.gz               2
+  Hebrew-VGA8.psf.gz              2
+  Lat15-VGA8.psf.gz               2
+  Lat2-VGA8.psf.gz                2
+  Lat38-VGA8.psf.gz               2
+  Lat7-VGA8.psf.gz                2 shift (0,1) d0=12
+  Uni1-VGA8.psf.gz                2
+  Uni2-VGA8.psf.gz                2
+
+glyph 0x76 v
+  least over all fonts and shifts: 0 (reached by 1 font(s))
+  Arabic-VGA8.psf.gz              6 shift (-1,0) d0=8
+  CyrKoi-VGA8.psf.gz              5 shift (0,1) d0=9
+  CyrSlav-VGA8.psf.gz             5 shift (0,1) d0=9
+  FullCyrSlav-VGA8.psf.gz         5 shift (0,1) d0=9
+  FullGreek-VGA8.psf.gz           5 shift (0,1) d0=9
+  Greek-VGA8.psf.gz               5 shift (0,1) d0=9
+  Hebrew-VGA8.psf.gz              8
+  Lat15-VGA8.psf.gz               5 shift (0,1) d0=9
+  Lat2-VGA8.psf.gz                6 shift (-1,0) d0=8
+  Lat38-VGA8.psf.gz               6 shift (-1,0) d0=8
+  Lat7-VGA8.psf.gz                0 shift (0,1) d0=14
+  Uni1-VGA8.psf.gz                5 shift (0,1) d0=9
+  Uni2-VGA8.psf.gz                5 shift (0,1) d0=9
+
+glyph 0x77 w
+  least over all fonts and shifts: 1 (reached by 8 font(s))
+  Arabic-VGA8.psf.gz              3
+  CyrKoi-VGA8.psf.gz              4
+  CyrSlav-VGA8.psf.gz             1
+  FullCyrSlav-VGA8.psf.gz         1
+  FullGreek-VGA8.psf.gz           1
+  Greek-VGA8.psf.gz               1
+  Hebrew-VGA8.psf.gz              3
+  Lat15-VGA8.psf.gz               1
+  Lat2-VGA8.psf.gz                3
+  Lat38-VGA8.psf.gz               3
+  Lat7-VGA8.psf.gz                1 shift (0,1) d0=13
+  Uni1-VGA8.psf.gz                1
+  Uni2-VGA8.psf.gz                1
+
+glyph 0x78 x
+  least over all fonts and shifts: 9 (reached by 13 font(s))
+  Arabic-VGA8.psf.gz              9
+  CyrKoi-VGA8.psf.gz              9
+  CyrSlav-VGA8.psf.gz             9
+  FullCyrSlav-VGA8.psf.gz         9
+  FullGreek-VGA8.psf.gz           9
+  Greek-VGA8.psf.gz               9
+  Hebrew-VGA8.psf.gz              9
+  Lat15-VGA8.psf.gz               9
+  Lat2-VGA8.psf.gz                9
+  Lat38-VGA8.psf.gz               9
+  Lat7-VGA8.psf.gz                9 shift (0,1) d0=21
+  Uni1-VGA8.psf.gz                9
+  Uni2-VGA8.psf.gz                9
+
+glyph 0x79 y
+  least over all fonts and shifts: 0 (reached by 4 font(s))
+  Arabic-VGA8.psf.gz              0
+  CyrKoi-VGA8.psf.gz              7 shift (1,0) d0=11
+  CyrSlav-VGA8.psf.gz             8 shift (1,0) d0=10
+  FullCyrSlav-VGA8.psf.gz         8 shift (1,0) d0=10
+  FullGreek-VGA8.psf.gz           8 shift (1,0) d0=10
+  Greek-VGA8.psf.gz               8 shift (1,0) d0=10
+  Hebrew-VGA8.psf.gz              0 shift (1,0) d0=18
+  Lat15-VGA8.psf.gz               8 shift (1,0) d0=10
+  Lat2-VGA8.psf.gz                0
+  Lat38-VGA8.psf.gz               0
+  Lat7-VGA8.psf.gz                4
+  Uni1-VGA8.psf.gz                8 shift (1,0) d0=10
+  Uni2-VGA8.psf.gz                8 shift (1,0) d0=10
+
+glyph 0x7A z
+  least over all fonts and shifts: 2 (reached by 11 font(s))
+  Arabic-VGA8.psf.gz              2
+  CyrKoi-VGA8.psf.gz              4 shift (1,0) d0=6
+  CyrSlav-VGA8.psf.gz             2 shift (1,0) d0=12
+  FullCyrSlav-VGA8.psf.gz         2 shift (1,0) d0=12
+  FullGreek-VGA8.psf.gz           2 shift (1,0) d0=12
+  Greek-VGA8.psf.gz               2 shift (1,0) d0=12
+  Hebrew-VGA8.psf.gz              2 shift (1,0) d0=12
+  Lat15-VGA8.psf.gz               2 shift (1,0) d0=12
+  Lat2-VGA8.psf.gz                2
+  Lat38-VGA8.psf.gz               2
+  Lat7-VGA8.psf.gz                7 shift (0,1) d0=31
+  Uni1-VGA8.psf.gz                2 shift (1,0) d0=12
+  Uni2-VGA8.psf.gz                2 shift (1,0) d0=12
+
+glyph 0x7B {
+  least over all fonts and shifts: 0 (reached by 13 font(s))
+  Arabic-VGA8.psf.gz              0
+  CyrKoi-VGA8.psf.gz              0 shift (1,0) d0=14
+  CyrSlav-VGA8.psf.gz             0 shift (1,0) d0=14
+  FullCyrSlav-VGA8.psf.gz         0 shift (1,0) d0=14
+  FullGreek-VGA8.psf.gz           0 shift (1,0) d0=14
+  Greek-VGA8.psf.gz               0 shift (1,0) d0=14
+  Hebrew-VGA8.psf.gz              0 shift (1,0) d0=14
+  Lat15-VGA8.psf.gz               0 shift (1,0) d0=14
+  Lat2-VGA8.psf.gz                0
+  Lat38-VGA8.psf.gz               0
+  Lat7-VGA8.psf.gz                0 shift (1,1) d0=22
+  Uni1-VGA8.psf.gz                0 shift (1,0) d0=14
+  Uni2-VGA8.psf.gz                0 shift (1,0) d0=14
+
+glyph 0x7C |
+  least over all fonts and shifts: 0 (reached by 10 font(s))
+  Arabic-VGA8.psf.gz              0
+  CyrKoi-VGA8.psf.gz              2 shift (1,0) d0=14
+  CyrSlav-VGA8.psf.gz             0 shift (1,0) d0=14
+  FullCyrSlav-VGA8.psf.gz         0 shift (1,0) d0=14
+  FullGreek-VGA8.psf.gz           0 shift (1,0) d0=14
+  Greek-VGA8.psf.gz               0 shift (1,0) d0=14
+  Hebrew-VGA8.psf.gz              2 shift (1,0) d0=14
+  Lat15-VGA8.psf.gz               0 shift (1,0) d0=14
+  Lat2-VGA8.psf.gz                0
+  Lat38-VGA8.psf.gz               0 shift (1,0) d0=14
+  Lat7-VGA8.psf.gz                2 shift (1,0) d0=16
+  Uni1-VGA8.psf.gz                0 shift (1,0) d0=14
+  Uni2-VGA8.psf.gz                0 shift (1,0) d0=14
+
+glyph 0x7D }
+  least over all fonts and shifts: 0 (reached by 13 font(s))
+  Arabic-VGA8.psf.gz              0
+  CyrKoi-VGA8.psf.gz              0
+  CyrSlav-VGA8.psf.gz             0 shift (1,0) d0=14
+  FullCyrSlav-VGA8.psf.gz         0 shift (1,0) d0=14
+  FullGreek-VGA8.psf.gz           0 shift (1,0) d0=14
+  Greek-VGA8.psf.gz               0 shift (1,0) d0=14
+  Hebrew-VGA8.psf.gz              0 shift (1,0) d0=14
+  Lat15-VGA8.psf.gz               0 shift (1,0) d0=14
+  Lat2-VGA8.psf.gz                0
+  Lat38-VGA8.psf.gz               0
+  Lat7-VGA8.psf.gz                0 shift (1,1) d0=22
+  Uni1-VGA8.psf.gz                0 shift (1,0) d0=14
+  Uni2-VGA8.psf.gz                0 shift (1,0) d0=14
+
+glyph 0x7E ~
+  least over all fonts and shifts: 2 (reached by 1 font(s))
+  Arabic-VGA8.psf.gz              9 shift (-1,-1) d0=18
+  CyrKoi-VGA8.psf.gz              8
+  CyrSlav-VGA8.psf.gz             9 shift (-1,-1) d0=18
+  FullCyrSlav-VGA8.psf.gz         9 shift (-1,-1) d0=18
+  FullGreek-VGA8.psf.gz           9 shift (-1,-1) d0=18
+  Greek-VGA8.psf.gz               9 shift (-1,-1) d0=18
+  Hebrew-VGA8.psf.gz              9 shift (-1,-1) d0=18
+  Lat15-VGA8.psf.gz               9 shift (-1,-1) d0=18
+  Lat2-VGA8.psf.gz                9 shift (-1,-1) d0=18
+  Lat38-VGA8.psf.gz               9 shift (-1,-1) d0=18
+  Lat7-VGA8.psf.gz                2 shift (0,-1) d0=14
+  Uni1-VGA8.psf.gz                9 shift (-1,-1) d0=18
+  Uni2-VGA8.psf.gz                9 shift (-1,-1) d0=18

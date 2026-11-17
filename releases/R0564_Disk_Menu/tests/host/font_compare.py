@@ -1,0 +1,162 @@
+#!/usr/bin/env python3
+"""R0564 Gate 3, ADR-0086 D5.3 step (4) - the font provenance comparison.
+
+Extends releases/R0564_Disk_Menu/docs/gate0/font_compare.py from flip_cal.c's
+16 glyphs to the 95 coded glyphs (0x20..0x7E) of the menu's drawn font, read
+from the generated table src/hal/rpi4/am_menu_font.c (the 96th, the
+substitute, has no code point and is not compared).
+
+Compared against EVERY 8x8 PSF font installed on this machine under
+/usr/share/consolefonts, by character code (the same code point where the font
+has it). For each font: the glyphs pixel-identical; and for each glyph the
+least Hamming distance over shifts of -1, 0, +1 columns and -1, 0, +1 rows
+(the project glyph shifted, pixels leaving the 8x8 cell lost, zero fill).
+
+It prints DISTANCES, COUNTS AND NAMES ONLY - never a third-party glyph's bits.
+
+Limit (R-DM-FONTCMP): only the fonts installed on this machine; no Topaz, no
+ROM. A distance of 0 for a simple glyph is expected convergence with 2-pixel
+stems in 8x8; the judgement is Francesco's.
+
+Usage (from the repository root):
+  python3 -I releases/R0564_Disk_Menu/tests/host/font_compare.py [table.c] [fontdir]
+"""
+import gzip, os, re, sys
+
+SHIFTS = [(dx, dy) for dy in (-1, 0, 1) for dx in (-1, 0, 1)]
+
+def parse_psf(path):
+    data = gzip.open(path, 'rb').read() if path.endswith('.gz') else open(path, 'rb').read()
+    if data[:2] == b'\x36\x04':
+        mode, h = data[2], data[3]
+        w, n, off = 8, (512 if mode & 1 else 256), 4
+        glyphs = [data[off + i*h: off + (i+1)*h] for i in range(n)]
+        umap = {}
+        if mode & 2:
+            p, g = off + n*h, 0
+            while g < n and p + 1 < len(data):
+                v = data[p] | (data[p+1] << 8); p += 2
+                if v == 0xFFFF: g += 1
+                elif v == 0xFFFE:
+                    while p + 1 < len(data) and (data[p] | (data[p+1] << 8)) != 0xFFFF: p += 2
+                else: umap.setdefault(v, g)
+        else:
+            umap = {c: c for c in range(min(n, 256))}
+        return w, h, glyphs, umap
+    if data[:4] == b'\x72\xb5\x4a\x86':
+        hdr = [int.from_bytes(data[4+4*i:8+4*i], 'little') for i in range(7)]
+        _, hs, flags, n, cs, h, w = hdr
+        glyphs = [data[hs + i*cs: hs + (i+1)*cs] for i in range(n)]
+        umap = {}
+        if flags & 1:
+            p, g = hs + n*cs, 0
+            while g < n and p < len(data):
+                b = data[p]
+                if b == 0xFF: g += 1; p += 1; continue
+                if b == 0xFE:
+                    while p < len(data) and data[p] != 0xFF: p += 1
+                    continue
+                ln = 1 if b < 0x80 else 2 if b < 0xE0 else 3 if b < 0xF0 else 4
+                try: umap.setdefault(ord(data[p:p+ln].decode('utf-8')), g)
+                except Exception: pass
+                p += ln
+        else:
+            umap = {c: c for c in range(min(n, 256))}
+        return w, h, glyphs, umap
+    return None
+
+def project_glyphs(src):
+    text = open(src, encoding='utf-8', errors='replace').read()
+    out = {}
+    for code, body in re.findall(r'/\* 0x([0-9A-Fa-f]{2}) [^\n]*\*/\s*\{([^}]*)\}', text):
+        rows = bytes(int(x, 16) for x in re.findall(r'0x[0-9A-Fa-f]{2}', body))
+        if len(rows) == 8:
+            out[int(code, 16)] = rows
+    return out
+
+def shift(g, dx, dy):
+    # bit 7 = leftmost column. dx>0 moves ink right, dy>0 moves ink down.
+    rows = []
+    for r in g:
+        r = (r >> dx) if dx > 0 else ((r << -dx) & 0xFF) if dx < 0 else r
+        rows.append(r)
+    if dy > 0: rows = [0]*dy + rows[:8-dy]
+    elif dy < 0: rows = rows[-dy:] + [0]*(-dy)
+    return bytes(rows)
+
+def ham(a, b):
+    return sum(bin(x ^ y).count('1') for x, y in zip(a, b))
+
+def label(c):
+    return {0x20: 'space'}.get(c, chr(c))
+
+def main():
+    src = sys.argv[1] if len(sys.argv) > 1 else 'src/hal/rpi4/am_menu_font.c'
+    root = sys.argv[2] if len(sys.argv) > 2 else '/usr/share/consolefonts'
+    mine = project_glyphs(src)
+    fonts = []
+    for f in sorted(os.listdir(root)):
+        try: r = parse_psf(os.path.join(root, f))
+        except Exception: r = None
+        if r and r[0] == 8 and r[1] == 8:
+            fonts.append((f, r))
+    codes = sorted(mine)
+    # res[font][code] = (d0, dmin, shift of dmin, or None if no glyph)
+    res = {}
+    for name, (w, h, glyphs, umap) in fonts:
+        res[name] = {}
+        for c in codes:
+            g = umap.get(c)
+            if g is None or g >= len(glyphs):
+                res[name][c] = None; continue
+            fg = glyphs[g]
+            d0 = ham(mine[c], fg)
+            best = min((ham(shift(mine[c], dx, dy), fg), abs(dx) + abs(dy), (dx, dy)) for dx, dy in SHIFTS)
+            best = (best[0], best[2])  # ties: the smallest shift wins (unshifted first)
+            res[name][c] = (d0, best[0], best[1])
+    L = []
+    P = L.append
+    P('R0564 font provenance comparison (ADR-0086 D5.3 (4); spec section 7)')
+    P('table read: %s ; glyphs compared: %d coded (0x20..0x7E); the substitute has no code and is not compared' % (src, len(codes)))
+    P('LIMIT (R-DM-FONTCMP): only the 8x8 fonts installed on this machine (%s); no Topaz, no ROM, no other source.' % root)
+    P('Rule: pixel-identical by character code; and the least Hamming distance (pixels of 64) over shifts of -1,0,+1 column and row.')
+    P('Distances, counts and names only; no third-party glyph bitmaps. Judgement is Francesco\'s.')
+    P('')
+    P('8x8 font files compared (%d):' % len(fonts))
+    for name, _ in fonts: P('  ' + name)
+    P('')
+    P('SUMMARY per font: identical (distance 0, unshifted) / distance 0 after a shift only / distance 1 (shifted or not)')
+    for name, _ in fonts:
+        ident = [c for c in codes if res[name][c] and res[name][c][0] == 0]
+        shz = [c for c in codes if res[name][c] and res[name][c][0] != 0 and res[name][c][1] == 0]
+        one = [c for c in codes if res[name][c] and res[name][c][1] == 1]
+        P('  %-30s identical %2d: %s' % (name, len(ident), ' '.join(label(c) for c in ident) or '-'))
+        P('  %-30s   0 after shift only %2d: %s' % ('', len(shz), ' '.join('%s%s' % (label(c), res[name][c][2]) for c in shz) or '-'))
+        P('  %-30s   distance 1 %2d: %s' % ('', len(one), ' '.join('%s%s' % (label(c), res[name][c][2]) for c in one) or '-'))
+    P('')
+    anyid = {}
+    for name, _ in fonts:
+        for c in codes:
+            if res[name][c] and res[name][c][0] == 0: anyid.setdefault(c, []).append(name)
+    P('Glyphs identical to the same code in at least one font: %d of %d' % (len(anyid), len(codes)))
+    P('  ' + ' '.join('%s(%d)' % (label(c), len(anyid[c])) for c in sorted(anyid)))
+    P('Maximum identical glyphs in any single font: %d' % max(len([1 for c in codes if res[n][c] and res[n][c][0] == 0]) for n, _ in fonts))
+    P('')
+    P('PER GLYPH: least distance over shifts, per font; "(dx,dy)" is the shift of the project glyph that reaches it, shown when not (0,0);')
+    P('"d0" the unshifted distance, shown when it differs from the least. "-" = the font has no glyph for the code.')
+    for c in codes:
+        P('')
+        P('glyph 0x%02X %s' % (c, label(c)))
+        best_all = min(res[n][c][1] for n, _ in fonts if res[n][c])
+        P('  least over all fonts and shifts: %d (reached by %d font(s))' % (best_all, sum(1 for n, _ in fonts if res[n][c] and res[n][c][1] == best_all)))
+        for name, _ in fonts:
+            r = res[name][c]
+            if r is None: P('  %-30s -' % name); continue
+            d0, dm, sh = r
+            extra = ''
+            if sh != (0, 0): extra += ' shift (%d,%d)' % sh
+            if d0 != dm: extra += ' d0=%d' % d0
+            P('  %-30s %2d%s' % (name, dm, extra))
+    print('\n'.join(L))
+
+main()
