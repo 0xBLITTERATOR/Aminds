@@ -33,7 +33,7 @@ Every one of them runs on the bus process, which is core 0 in every image:
 |---|---|---|---|
 | shipped F (cores, flip core, cut) | `am_bus_present` started-cores drain, `:1730`, from the step end, the inline drain and the sink-change drain | `ks_cut`, inside `fb_on_frame` (`am_fb_rpi4.c:1350-1353`), so inside the same drain loop, between two rows | 0 |
 | cores without the flip core, or flip core not started | same drain | `gov_present_gated` in `ks_field` (`main.c:1419ff`), after the step's drain | 0 |
-| no cores | `am_bus_present` single-core drain, `:1758` (the Kickstart image always has the log: `guest_set_present_log`, `main.c:4337`); `:1624` only for a machine without a log | `gov_present_gated` | 0 (one core) |
+| no cores | `am_bus_present` single-core drain, `:1758` (the Kickstart image always has the log: `guest_set_present_log`, `main.c:4336`); `:1624` only for a machine without a log | `gov_present_gated` | 0 (one core) |
 | hash images (H, W; board hash) | the same drains; the frame-hash tap is `fb_on_line`'s first statement (`am_fb_rpi4.c:904-910` at a2b1e900) | as the configuration has it | 0 |
 | probe image (P) | the same drains; the sink's `on_line` is `fb_on_line_c0p` (`am_fb_rpi4.c:1362`), which brackets `fb_on_line` | `ks_cut` | 0 |
 | R-PO stages | their own replica sinks (`main.c:4409`, `:4431`, `:4458`) | no latch: the stages are compiled out of every Kickstart image (`main.c:4013-4024`), and `AMINDS_DISK_MENU` needs `AMINDS_KICKSTART_ROM` (refusal R0564-1) | 0 |
