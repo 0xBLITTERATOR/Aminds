@@ -1,3 +1,4 @@
+# [2026-11-18, later the same day: the disk was freed and the full run WAS made on the same two builds - oracle_r0564.txt, PASS at epsilon = 0 on the three titles. This file stays as the record of the step before it.]
 # R0564 Gate 3: the host Oracle's tools, candidate against main, byte for byte (2026-11-18)
 # candidate: refexport, refexport_new, refexport_cores, oracle built at 5833160e (this branch, the images' commit); unchanged: the same targets built at debbe2be (main), the same compiler, Release.
 # A full oracle_r0562a.sh run could not be made: the shared disk filled (ENOSPC, 2026-11-18 08:3x) and the first attempt's output is INVALID (truncated files) and is not used.
