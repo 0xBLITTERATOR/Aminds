@@ -1,0 +1,57 @@
+--- /home/francesco/aminds-build/r0563-gate3-wt/tools/refexport/refexport.c	2026-11-18 07:45:31.072813605 +0100
++++ /home/francesco/aminds-build/r0563-g3-spk/tr/refexport.c	2026-11-18 11:09:39.842085393 +0100
+@@ -345,12 +345,45 @@
+ 
+ #ifdef RX_NEW_MACHINE
+ #include "aminds/am_present.h"
++
+ /* R0528 (ADR-0072 D1): the new-machine build gives its machine a presentation log, so its sinks run at every step's end,
+  * outside the clock; the Reference build (refexport_core, which links aminds_reference) has none. 0.96 MB: static. */
+ static am_present_log_t g_plog;
+ #endif
+ static rx_state_t g_state;   /* the machine is large; keep it off the stack */
+ 
++
++/* R0563 Gate 3 SCRATCH INSTRUMENT (never committed): the CPU's custom-register writes and interrupt-vector reads, per field.
++ * R0563TR_OUT=file; R0563TR_DUMP="a-b,c-d" fields dumped record by record. Every field: "H field n hash" over (cck, address, width). */
++#include <stdlib.h>
++static am_bus_trace_record_t *r563_rec; static am_bus_trace_t r563_tr; static FILE *r563_f; static int r563_on = -1;
++static unsigned r563_lo[8], r563_hi[8], r563_nr;
++static void r563_field(am_machine_t *m, uint32_t field_done)
++{
++    uint32_t i; uint64_t h = 1469598103934665603ull; unsigned n = 0, k; int dump = 0;
++    if (r563_on < 0) {
++        const char *o = getenv("R0563TR_OUT"), *d = getenv("R0563TR_DUMP");
++        r563_on = 0; if (!o) return;
++        r563_f = fopen(o, "w"); r563_rec = malloc(sizeof *r563_rec * 4000000u); if (!r563_f || !r563_rec) return;
++        while (d && *d && r563_nr < 8) { char *e; r563_lo[r563_nr] = (unsigned)strtoul(d, &e, 10); r563_hi[r563_nr] = (*e == '-') ? (unsigned)strtoul(e + 1, &e, 10) : r563_lo[r563_nr]; r563_nr++; d = (*e == ',') ? e + 1 : e; if (*e != ',') break; }
++        r563_on = 1; (void)am_bus_trace_attach(&m->bus, &r563_tr, r563_rec, 4000000u); return;
++    }
++    if (!r563_on) return;
++    for (k = 0; k < r563_nr; k++) if (field_done >= r563_lo[k] && field_done <= r563_hi[k]) dump = 1;
++    for (i = 0; i < r563_tr.count; i++) {
++        const am_bus_trace_record_t *r = &r563_rec[i]; int cust, vec;
++        if (getenv("R0563TR_FULLHASH")) { h = (h ^ r->cck) * 1099511628211ull; h = (h ^ r->address) * 1099511628211ull; h = (h ^ ((unsigned)r->kind << 8 | r->is_write)) * 1099511628211ull; n++; continue; }
++        if (r->kind != AM_BUS_TRACE_CYCLE) { if (dump && getenv("R0563TR_BOUND")) fprintf(r563_f, "B %u %llu\n", (unsigned)field_done, (unsigned long long)r->cck); continue; }
++        if (dump && getenv("R0563TR_ALL")) fprintf(r563_f, "A %u %llu %06x %s %u\n", (unsigned)field_done, (unsigned long long)r->cck, (unsigned)r->address, r->is_write ? "W" : "R", (unsigned)r->width);
++        cust = r->is_write && r->address >= 0xDFF000u && r->address < 0xDFF200u;
++        vec = !r->is_write && r->address >= 0x60u && r->address < 0x80u;
++        if (!cust && !vec) continue;
++        n++; h = (h ^ r->cck) * 1099511628211ull; h = (h ^ r->address) * 1099511628211ull; h = (h ^ r->width) * 1099511628211ull;
++        if (dump) fprintf(r563_f, "R %u %llu %06x %s %u\n", (unsigned)field_done, (unsigned long long)r->cck, (unsigned)r->address, r->is_write ? "W" : "R", (unsigned)r->width);
++    }
++    fprintf(r563_f, "H %u %u %016llx dropped %u cck_now %llu\n", (unsigned)field_done, n, (unsigned long long)h, (unsigned)r563_tr.dropped, (unsigned long long)m->timing.cck);
++    (void)am_bus_trace_attach(&m->bus, &r563_tr, r563_rec, 4000000u);   /* zeroes count and dropped */
++}
+ int rx_run(const rx_options_t *opt, FILE *out, FILE *log)
+ {
+     rx_state_t *s = &g_state; am_display_sink_t ds; am_audio_sink_t as;
+@@ -555,7 +588,7 @@
+                 if (si >= 0) { st_sum[si] += us; st_n[si]++; if (us > st_max[si]) st_max[si] = us; } else { pre_sum += us; pre_n++; if (us > pre_max) pre_max = us; }
+             }
+             if (opt->frames_dir && opt->frames_every && (s->field % opt->frames_every) == 0u) write_ppm(s, opt->frames_dir, s->field);
+-            s->prev_frame_hash = s->frame_hash; s->frame_hash = RX_FNV_INIT; s->audio_hash = RX_FNV_INIT; s->audio_samples = 0; s->frame_lines = 0; s->field++;
++            r563_field(&s->m, s->field); s->prev_frame_hash = s->frame_hash; s->frame_hash = RX_FNV_INIT; s->audio_hash = RX_FNV_INIT; s->audio_samples = 0; s->frame_lines = 0; s->field++;
+ #ifndef RX_NEW_MACHINE
+             am_kbd_model_tick(&s->kbd, RX_FIELD_US);   /* the HAL's per-field keyboard tick */
+             am_pointing_model_field(&s->ptr);          /* and the pointing model's field hook */
