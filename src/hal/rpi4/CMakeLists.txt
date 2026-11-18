@@ -323,7 +323,7 @@ set(_aminds_menu_default OFF)
 if(AMINDS_KICKSTART_ROM AND NOT AMINDS_FLIP_CAL)
     set(_aminds_menu_default ON)
 endif()
-option(AMINDS_DISK_MENU "R0564 (ADR-0086): the F12 disk menu - the menu unit and its calls from kbd_input.c, the font, the panel, the per-line test and the latch, the driver's request take; ON by default for every Kickstart-ROM image except the calibration image; OFF is NOT byte-identical to the base image (ADR-0086 D8.2)" ${_aminds_menu_default})
+option(AMINDS_DISK_MENU "R0564 (ADR-0086): the F12 disk menu - the menu unit and its calls from kbd_input.c, the font, the panel, the sink switch at the latch (ADR-0086 A1), the driver's request take; ON by default for every Kickstart-ROM image except the calibration image; OFF is NOT byte-identical to the base image (ADR-0086 D8.2)" ${_aminds_menu_default})
 option(AMINDS_FLIP_CAL "R0546 (ADR-0084 D9): the calibration image of sitting (a) - no machine (AM_CORES_FLIP_CAL; needs AMINDS_FLIP_CORE; refused with AMINDS_KICKSTART_ROM, AMINDS_SMP_CORES, AMINDS_BOARD_HASH)" OFF)
 
 # R0510-B: the vblank-aligned deferred flip. WITHDRAWN AS DEFAULT after the

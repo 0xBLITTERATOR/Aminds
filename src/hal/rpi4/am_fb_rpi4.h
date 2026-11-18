@@ -155,7 +155,7 @@ typedef struct am_fb_panel {
     uint8_t  want;                             /* the menu is open or inserting                                    [render] */
     uint8_t  fits;                             /* the grant holds the whole panel: width >= px0 + W, height >= TOP + H  [wiring] */
     uint32_t rseq;                             /* renders completed                                                [render] */
-    uint32_t mark_seq;                         /* renders that drew a new Inserting row                            [render] */
+    uint32_t mark_seq;                         /* renders that drew a new Inserting row (am_fb_panel_mark)         [render] */
     uint32_t lseq;                             /* `rseq` as of the last latch that swapped                           [latch] */
     uint8_t  back;                             /* the buffer the next render draws into; the other is the latched one   [latch] */
     uint32_t latched_mark;                     /* `mark_seq` as of the latch that carried the Inserting row          [latch] */
@@ -295,6 +295,11 @@ typedef struct am_fb_rpi4 {
     struct am_fb_panel *panel;      /* NULL: no panel attached; set once at wiring */
     uint32_t panel_top_x;           /* LATCHED. 0 = hidden. Shown: AM_FB_PANEL_TOP ^ 0x80000000u. Written by the latch only. */
     uint32_t panel_buf;             /* LATCHED buffer index (0 or 1). Written by the latch only. */
+    /* R0564 (ADR-0086 A1.3, A1.4, A1.6; spec revision 3, 6.2): the switch's four pointers, [wiring] (am_fb_rpi4_panel_attach only). */
+    am_display_sink_t  *panel_sink;         /* the sink whose on_line member the latch switches; NULL: no switch */
+    am_display_line_fn  panel_line_closed;  /* the sink's on_line as am_fb_rpi4_sink built it (fb_on_line, or fb_on_line_c0p) */
+    am_display_line_fn  panel_line_open;    /* fb_on_line_panel, or fb_on_line_panel_c0p (probe images) */
+    am_display_line_fn  panel_base;         /* the base the panel function draws through: fb_on_line, unbracketed */
 } am_fb_rpi4_t;
 
 /*
@@ -514,11 +519,13 @@ void am_fb_rpi4_set_cut_hook(am_fb_rpi4_t *fb, void (*fn)(void *), void *ctx);
 /*
  * R0564 (ADR-0086 D4; spec 6.4, 6.5): the panel's functions.
  *
- * am_fb_rpi4_panel_attach (wiring, after am_fb_rpi4_init): sets fb->panel, p->pal (16 entries; 4..15 equal index 0) and p->fits, from the
- * granted geometry; p is left with nothing to show.
+ * am_fb_rpi4_panel_attach (wiring, after am_fb_rpi4_init and after the sink is filled): sets fb->panel, p->pal (16 entries; 4..15 equal
+ * index 0) and p->fits, from the granted geometry, and the switch's four pointers (A1.3): the sink, its on_line as built, the panel's line
+ * function, and the base (fb_on_line); p is left with nothing to show.
  *
  * am_fb_rpi4_panel_latch (core 0; at the presentation unit's start, ks_cut or gov_present_gated, ADR-0086 D4.3): if a render completed
- * since the last latch it swaps the buffers; then writes the two latched words (panel_top_x, panel_buf); and, in the Inserting flow only,
+ * since the last latch it swaps the buffers; then writes the two latched words (panel_top_x, panel_buf) and THE SWITCH, the sink's on_line
+ * member (the panel's line function when shown, else the sink's own; ADR-0086 A1.3); and, in the Inserting flow only,
  * records the carrying latch (latched_mark, carried, published_nf, row_latch_head: one load of core 0's own fc.head). No load of a core-2
  * cell, no clean, no mailbox, no UART, no wait, no write to a machine object.
  *
@@ -530,13 +537,14 @@ void am_fb_rpi4_set_cut_hook(am_fb_rpi4_t *fb, void (*fn)(void *), void *ctx);
  * stale rows (every row changed since that buffer was last drawn), clears its mask, rseq++ if it drew; returns the text rows drawn.
  * am_fb_panel_show: at open, both masks full, cell[] cleared, want = 1. am_fb_panel_hide: want = 0 (no erase).
  */
-void     am_fb_rpi4_panel_attach(am_fb_rpi4_t *fb, am_fb_panel_t *p);
+void     am_fb_rpi4_panel_attach(am_fb_rpi4_t *fb, am_fb_panel_t *p, am_display_sink_t *sink);
 void     am_fb_rpi4_panel_latch(am_fb_rpi4_t *fb);
 int      am_fb_rpi4_panel_row_published(const am_fb_rpi4_t *fb);
 void     am_fb_panel_set_row(am_fb_panel_t *p, unsigned text_row, const char cells[80], unsigned attr);
 unsigned am_fb_panel_render(am_fb_panel_t *p);
 void     am_fb_panel_show(am_fb_panel_t *p);
 void     am_fb_panel_hide(am_fb_panel_t *p);
+void     am_fb_panel_mark(am_fb_panel_t *p);   /* a render drew a new Inserting row: mark_seq++ (spec revision 3, 6.5) */
 #endif
 
 #endif /* AMINDS_HAL_RPI4_AM_FB_RPI4_H */

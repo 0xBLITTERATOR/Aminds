@@ -880,76 +880,6 @@ static uint32_t expand_12_to_xrgb8888(uint16_t c)
     return r8 | (g8 << 8) | (b8 << 16);
 }
 
-#ifdef AMINDS_DISK_MENU
-/*
- * R0564 (ADR-0086 D4.1, spec 6.2): THE PANEL'S TWO VARIANTS of fb_on_line's two bodies, in one separate noinline function called on the
- * panel's rows only, behind fb_on_line's one per-line branch, so that fb_on_line gains one compare, one branch and one call and its two
- * existing store loops are left as they are (T-ID). Woven (LACE set): one row; doubled (LACE clear): two rows. For its row or rows:
- * Denise's columns [0, min(n, px0)); black over [min(n, px0), px0); the panel over [px0, px1) whatever n is; Denise's columns [px1, n)
- * when n > px1; black over [max(n, px1), min(cols, width)). The panel's index row is (top - TOP) >> 1 in both (stored once, drawn on two
- * rows). Never a per-pixel predicate.
- */
-static __attribute__((noinline)) void fb_panel_line(am_fb_rpi4_t *fb, volatile uint8_t *row, uint32_t top, uint32_t n,
-                                                    uint32_t cols, uint32_t first, const uint16_t *colour)
-{
-    const am_fb_panel_t *p = fb->panel;
-    uint32_t px0 = (cols - AM_FB_PANEL_W) / 2u;
-    uint32_t px1 = px0 + AM_FB_PANEL_W;
-    uint32_t end = (cols < fb->width) ? cols : fb->width;
-    uint32_t a = (n < px0) ? n : px0;          /* Denise's columns left of the panel */
-    uint32_t t = (n > px1) ? n : px1;          /* the black tail's start */
-    const uint8_t *src = p->buf[fb->panel_buf & 1u] + (uintptr_t)((top - AM_FB_PANEL_TOP) >> 1) * AM_FB_PANEL_W;
-    uint32_t x;
-
-    if (fb->lace & 1u) {
-        /* the woven variant: one row */
-        for (x = 0u; x < a; x++) {
-            *(volatile uint32_t *)(row + (uintptr_t)x * 4u) = g_xrgb_lut[colour[x + first] & 0x0FFFu];
-        }
-        for (; x < px0; x++) {
-            *(volatile uint32_t *)(row + (uintptr_t)x * 4u) = 0u;
-        }
-        for (; x < px1; x++) {
-            *(volatile uint32_t *)(row + (uintptr_t)x * 4u) = p->pal[src[x - px0] & 15u];
-        }
-        for (; x < n; x++) {
-            *(volatile uint32_t *)(row + (uintptr_t)x * 4u) = g_xrgb_lut[colour[x + first] & 0x0FFFu];
-        }
-        for (x = t; x < end; x++) {
-            *(volatile uint32_t *)(row + (uintptr_t)x * 4u) = 0u;
-        }
-        return;
-    }
-    {
-        /* the doubled variant: two rows */
-        volatile uint8_t *row2 = row + fb->pitch;
-        for (x = 0u; x < a; x++) {
-            uint32_t v = g_xrgb_lut[colour[x + first] & 0x0FFFu];
-            *(volatile uint32_t *)(row + (uintptr_t)x * 4u) = v;
-            *(volatile uint32_t *)(row2 + (uintptr_t)x * 4u) = v;
-        }
-        for (; x < px0; x++) {
-            *(volatile uint32_t *)(row + (uintptr_t)x * 4u) = 0u;
-            *(volatile uint32_t *)(row2 + (uintptr_t)x * 4u) = 0u;
-        }
-        for (; x < px1; x++) {
-            uint32_t v = p->pal[src[x - px0] & 15u];
-            *(volatile uint32_t *)(row + (uintptr_t)x * 4u) = v;
-            *(volatile uint32_t *)(row2 + (uintptr_t)x * 4u) = v;
-        }
-        for (; x < n; x++) {
-            uint32_t v = g_xrgb_lut[colour[x + first] & 0x0FFFu];
-            *(volatile uint32_t *)(row + (uintptr_t)x * 4u) = v;
-            *(volatile uint32_t *)(row2 + (uintptr_t)x * 4u) = v;
-        }
-        for (x = t; x < end; x++) {
-            *(volatile uint32_t *)(row + (uintptr_t)x * 4u) = 0u;
-            *(volatile uint32_t *)(row2 + (uintptr_t)x * 4u) = 0u;
-        }
-    }
-}
-#endif
-
 /*
  * on_line: draw one completed Display-Representation line. Single-
  * buffered, straight into the one framebuffer as it arrives (ADR-0044
@@ -1077,14 +1007,6 @@ static void fb_on_line(void *ctx, const am_display_line_t *line)
 #endif
     row = (volatile uint8_t *)fb->base + back_off
         + (uintptr_t)top * fb->pitch;
-#ifdef AMINDS_DISK_MENU
-    /* R0564 (ADR-0086 D4.1, spec 6.2): the panel's ONE per-line test - one compare, one branch (hidden: panel_top_x 0, the subtrahend
-     * 0x80000000, never below 256 for top <= 511; shown: top - 128). The call then return is a tail call at -O3 -flto (T-ID). */
-    if ((top - (fb->panel_top_x ^ AM_FB_PANEL_SHOWN_X)) < AM_FB_PANEL_H) {
-        fb_panel_line(fb, row, top, n, cols, first, line->colour);
-        return;
-    }
-#endif
     if (woven) {
         /* R0488 (ADR-0058 A2.D1): the woven body - one row, one store. */
         for (x = 0u; x < n; x++) {
@@ -1120,6 +1042,75 @@ static void fb_on_line(void *ctx, const am_display_line_t *line)
     }
 }
 
+#ifdef AMINDS_DISK_MENU
+/*
+ * R0564 (ADR-0086 Amendment A1, RATIFIED by Francesco 2026-11-18, "a: ratifico (Recommended)"; A1.1; spec revision 3, 6.2): THE PANEL'S
+ * LINE FUNCTION. fb_on_line above is NOT edited (T-ID proves it word for word against the shipped image). This function is the sink's
+ * on_line only while the panel is shown (the latch switches it, am_fb_rpi4_panel_latch). It draws the line through the base function,
+ * reached ONLY through the pointer saved at wiring (fb->panel_base, never by name, so that fb_on_line keeps no direct caller), then
+ * overwrites columns [px0, px1) of the row or rows the base just drew with the panel's index row through the panel's palette: one row
+ * under LACE, two with LACE clear (the base's own row rule). The base drew Denise's columns [0, n) and black over [n, min(cols, width));
+ * with px1 <= width (`fits`) the result is ADR-0086 D4.1's five ranges exactly. The frame hash is the base's first statement, so it runs
+ * before every panel store. Never a per-pixel predicate.
+ */
+static void fb_on_line_panel(void *ctx, const am_display_line_t *line)
+{
+    am_fb_rpi4_t *fb = (am_fb_rpi4_t *)ctx;
+    const am_fb_panel_t *p;
+    uint32_t win_row, top, cols, px0, x;
+    uintptr_t back_off;
+    volatile uint8_t *row;
+    const uint8_t *src;
+
+    if (fb == NULL) {
+        return;   /* UNREACHABLE (spec 6.2, N-4): the sink's ctx is the driver; the one path that would skip the base's hash tap */
+    }
+    fb->panel_base(ctx, line);   /* the base, through the pointer only (A1.1; T-ID (e)) */
+    p = fb->panel;
+    if (!fb->ready || line == NULL || p == NULL || line->vpos < AM_CHIPSET_PAL_STD_WINDOW_FIRST_LINE) {
+        return;
+    }
+    win_row = (uint32_t)(line->vpos - AM_CHIPSET_PAL_STD_WINDOW_FIRST_LINE);
+    if (win_row >= AM_CHIPSET_PAL_STD_WINDOW_LINES) {
+        return;
+    }
+    top = win_row * 2u + ((fb->lace & 1u) ? (fb->field_parity & 1u) : 0u);
+    if ((top - (fb->panel_top_x ^ AM_FB_PANEL_SHOWN_X)) >= AM_FB_PANEL_H) {
+        return;   /* not a panel row */
+    }
+    /* the buffer the base drew into, as fb_on_line computes it - WITHOUT the started mode's fc_rows_after_marker count (the base made it) */
+#ifdef AM_CORES_FLIP
+    back_off = fb->fc_on
+             ? (uintptr_t)fb->fc.d * (uintptr_t)fb->height * (uintptr_t)fb->pitch
+             : (fb->double_buffered
+                ? (uintptr_t)(fb->back_parity & 1u) * (uintptr_t)fb->height * (uintptr_t)fb->pitch
+                : 0u);
+#else
+    back_off = fb->double_buffered
+             ? (uintptr_t)(fb->back_parity & 1u) * (uintptr_t)fb->height * (uintptr_t)fb->pitch
+             : 0u;
+#endif
+    row = (volatile uint8_t *)fb->base + back_off + (uintptr_t)top * fb->pitch;
+    cols = am_fb_rpi4_pres_cols(fb);
+    px0 = (cols - AM_FB_PANEL_W) / 2u;
+    src = p->buf[fb->panel_buf & 1u] + (uintptr_t)((top - AM_FB_PANEL_TOP) >> 1) * AM_FB_PANEL_W;
+    if (fb->lace & 1u) {
+        /* the woven variant: one row */
+        for (x = 0u; x < AM_FB_PANEL_W; x++) {
+            *(volatile uint32_t *)(row + (uintptr_t)(px0 + x) * 4u) = p->pal[src[x] & 15u];
+        }
+    } else {
+        /* the doubled variant: two rows */
+        volatile uint8_t *row2 = row + fb->pitch;
+        for (x = 0u; x < AM_FB_PANEL_W; x++) {
+            uint32_t v = p->pal[src[x] & 15u];
+            *(volatile uint32_t *)(row + (uintptr_t)(px0 + x) * 4u) = v;
+            *(volatile uint32_t *)(row2 + (uintptr_t)(px0 + x) * 4u) = v;
+        }
+    }
+}
+#endif
+
 #ifdef AM_CORES_C0P
 /* R0562 (specs/core0_probe.md section 4): fb_on_line behind the draw's bracket; its call counts toward the present bracket's exclusion (c0p_end_inner) */
 static void fb_on_line_c0p(void *ctx, const am_display_line_t *line)
@@ -1129,6 +1120,17 @@ static void fb_on_line_c0p(void *ctx, const am_display_line_t *line)
     fb_on_line(ctx, line);
     c0p_end_inner(C0P_DRAW, t0);
 }
+#ifdef AMINDS_DISK_MENU
+/* R0564 (ADR-0086 A1.4): the panel's line function behind the same bracket, so C0P_DRAW counts one bracket a line with the menu closed or
+ * open; the panel function's base pointer is the UNBRACKETED fb_on_line (am_fb_rpi4_panel_attach). */
+static void fb_on_line_panel_c0p(void *ctx, const am_display_line_t *line)
+{
+    uint64_t t0 = c0p_begin();
+
+    fb_on_line_panel(ctx, line);
+    c0p_end_inner(C0P_DRAW, t0);
+}
+#endif
 #endif
 #ifdef AMINDS_DISK_MENU
 /* R0564 (ADR-0086 D4.3; spec 6.4): flip started (core 0's own word). */
@@ -1143,7 +1145,7 @@ static int fb_flip_started(const am_fb_rpi4_t *fb)
 }
 
 /* R0564 (spec 6.4): see am_fb_rpi4.h. Wiring. */
-void am_fb_rpi4_panel_attach(am_fb_rpi4_t *fb, am_fb_panel_t *p)
+void am_fb_rpi4_panel_attach(am_fb_rpi4_t *fb, am_fb_panel_t *p, am_display_sink_t *sink)
 {
     static const uint16_t rgb12[4] = AM_FB_PANEL_RGB12;
     uint32_t cols, px0;
@@ -1160,6 +1162,15 @@ void am_fb_rpi4_panel_attach(am_fb_rpi4_t *fb, am_fb_panel_t *p)
     p->fits = (uint8_t)(cols >= AM_FB_PANEL_W && fb->width >= px0 + AM_FB_PANEL_W
                         && fb->height >= AM_FB_PANEL_TOP + AM_FB_PANEL_H);
     fb->panel = p;
+    /* R0564 (ADR-0086 A1.3, A1.4; spec revision 3, 6.4): the switch's four pointers, once */
+    fb->panel_sink = sink;
+    fb->panel_line_closed = (sink != NULL) ? sink->on_line : NULL;
+#ifdef AM_CORES_C0P
+    fb->panel_line_open = fb_on_line_panel_c0p;
+#else
+    fb->panel_line_open = fb_on_line_panel;
+#endif
+    fb->panel_base = fb_on_line;
 }
 
 /* R0564 (ADR-0086 D4.3; spec 6.4): see am_fb_rpi4.h. */
@@ -1177,6 +1188,9 @@ void am_fb_rpi4_panel_latch(am_fb_rpi4_t *fb)
     }
     fb->panel_top_x = (p->want && p->fits) ? (AM_FB_PANEL_TOP ^ AM_FB_PANEL_SHOWN_X) : 0u;   /* the two words of ADR-0086 D4.3 */
     fb->panel_buf = (uint32_t)(p->back ^ 1u);
+    if (fb->panel_sink != NULL && fb->panel_line_closed != NULL) {   /* the switch (A1.3): the on_line member only, never NULL */
+        fb->panel_sink->on_line = (fb->panel_top_x != 0u) ? fb->panel_line_open : fb->panel_line_closed;
+    }
     if (p->mark_seq != p->latched_mark && fb->panel_top_x != 0u) {   /* the first latch that carries a new Inserting row */
         p->latched_mark = p->mark_seq;
         p->carried = 1u;
@@ -1301,6 +1315,14 @@ void am_fb_panel_show(am_fb_panel_t *p)
     p->stale[0] = 0xFFFFu;
     p->stale[1] = 0xFFFFu;
     p->want = 1u;
+}
+
+/* R0564 (spec revision 3, 6.5 and section 14 item 3): a render drew a new Inserting row. */
+void am_fb_panel_mark(am_fb_panel_t *p)
+{
+    if (p != NULL) {
+        p->mark_seq++;
+    }
 }
 
 void am_fb_panel_hide(am_fb_panel_t *p)

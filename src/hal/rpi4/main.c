@@ -3237,7 +3237,7 @@ static void ks_menu_step(am_machine_t *m)
         }
         (void)am_fb_panel_render(&g_panel);
         if (ins && ins_changed) {
-            g_panel.mark_seq++;                          /* a render drew a new Inserting row (spec 6.6) */
+            am_fb_panel_mark(&g_panel);                  /* a render drew a new Inserting row (spec revision 3, 6.5-6.6) */
         }
     } else if (g_panel.want) {
         am_fb_panel_hide(&g_panel);
@@ -4350,7 +4350,7 @@ void kernel_main(uint64_t entry_exception_level)
         /* R0550 (spec 1.4): which rectangle this image presents, one line, from the fields init recorded - after am_fb_rpi4_init, so a fallback is already decided */
         am_fb_rpi4_geom_print(&g_fb, uart0_puts, put_dec32);
 #ifdef AMINDS_DISK_MENU
-        am_fb_rpi4_panel_attach(&g_fb, &g_panel);   /* R0564 (spec 6.4): after the grant, so `fits` is the grant's */
+        am_fb_rpi4_panel_attach(&g_fb, &g_panel, &g_fb_sink);   /* R0564 (spec revision 3, 6.4): after the grant (`fits`) and the sink */
 #endif
 #ifndef AM_CORES_FRAME_HASH   /* R0542 (ADR-0081 D8.3, R-BF-WINDOW): the hash-cores images (H, W) declare no window - the exporter hashes whole rows */
         guest_set_present_window(AM_CHIPSET_PAL_STD_WINDOW_FIRST_LINE, AM_CHIPSET_PAL_STD_WINDOW_LINES,
