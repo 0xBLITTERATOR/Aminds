@@ -32,7 +32,7 @@
 
 /* The event the state machine emits, for the packetizer to frame. */
 typedef struct {
-    uint8_t type;   /* AM_PKT_MAKE / BREAK / RESET / STATUS */
+    uint8_t type;   /* AM_PKT_MAKE / BREAK / RESET / STATUS / HOST (R0564) */
     uint8_t arg;    /* Amiga raw code, or a STATUS arg */
 } am_kbd_out_t;
 
@@ -56,5 +56,9 @@ void am_kbd_mcu_detached(am_kbd_mcu_t *s);
 /* A keymapped Amiga raw key transition from the USB HID layer.
  * `down` = pressed, false = released. */
 void am_kbd_mcu_key(am_kbd_mcu_t *s, uint8_t amiga_code, bool down);
+
+/* A host-function edge from the USB layer (ADR-0086 D1.1). Emits AM_PKT_HOST with ARG = host_fn on a PRESS only;
+ * a release emits nothing (the Pi toggles; bit 7 of ARG is reserved for a later release edge). */
+void am_kbd_mcu_host(am_kbd_mcu_t *s, uint8_t host_fn, bool down);
 
 #endif /* AM_KBD_STATE_H */

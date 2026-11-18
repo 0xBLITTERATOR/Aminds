@@ -152,6 +152,22 @@ static void process(am_input_bridge_t *b, const uint8_t f[AM_PKT_LEN])
          */
         emit_pointing(b, AM_PTR_EV_DEV_STATUS, arg);
         break;
+    case AM_PKT_HOST:
+        /*
+         * R0564 (ADR-0086 D1.4): a host function, never a guest event. Like
+         * DEV_STATUS it touches neither held[] nor present nor release_all;
+         * the gap rule above already ran, family-independent. A reserved
+         * code is ignored and counted (D1.2).
+         */
+        if (arg == AM_PKT_HOST_MENU) {
+            b->host++;
+            if (b->on_host != NULL) {
+                b->on_host(b->ctx, arg);
+            }
+        } else {
+            b->host_reserved++;
+        }
+        break;
     default:
         break;   /* am_pkt_valid already excluded this */
     }
@@ -190,6 +206,7 @@ void am_input_bridge_init(am_input_bridge_t *b,
                           am_input_on_event_fn on_event,
                           am_input_on_reset_fn on_reset,
                           am_input_on_pointing_fn on_pointing,
+                          am_input_on_host_fn on_host,
                           void *ctx)
 {
     if (b == NULL) {
@@ -199,6 +216,7 @@ void am_input_bridge_init(am_input_bridge_t *b,
     b->on_event    = on_event;
     b->on_reset    = on_reset;
     b->on_pointing = on_pointing;
+    b->on_host     = on_host;
     b->ctx         = ctx;
 }
 

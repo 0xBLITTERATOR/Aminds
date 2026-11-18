@@ -1,0 +1,6 @@
+# R0564 host observation, keyboard menu button: idle Workbench, pointer on the screen title bar.
+# Right Alt (0x65) + Left Amiga (0x66) = right button (the manual): held 4000..4060 (menu strip expected over the title bar).
+4000 key make 66
+4001 key make 65
+4060 key break 65
+4061 key break 66

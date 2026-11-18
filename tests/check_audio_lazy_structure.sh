@@ -301,7 +301,11 @@ src/hal/am_input_port.c am_input_port_boundary 1 O
 src/hal/am_input_port.c am_input_port_init 1 Z
 src/hal/am_input_port.c am_input_port_push_key 1 O
 src/hal/am_input_port.c am_input_port_push_reset 1 O
+src/hal/am_input_port.c am_input_port_release_held 1 O
 src/hal/am_input_port.c port_take 1 O
+src/hal/rpi4/am_disk_menu.c am_disk_menu_counters 1 O
+src/hal/rpi4/am_disk_menu.c am_disk_menu_filter_key 1 O
+src/hal/rpi4/am_disk_menu.c am_disk_menu_init 1 Z
 src/hal/rpi4/freestanding.c - 6 F
 src/machine/am_bus.c am_bus_cores_start 4 O
 src/machine/am_bus.c am_bus_init 1 Z
@@ -353,7 +357,7 @@ while IFS= read -r f; do
     [ -n "$r" ] && got_d="${got_d}${r}
 "
 done < <(grep -rlE 'memcmp|memcpy|fwrite|memset' src tools --include='*.c' --include='*.h' | sort)
-expect "(d) every memcmp/memcpy/fwrite/memset in src/ and tools/ is listed by file and function with its disposition (53 rows; a new hit fails)" \
+expect "(d) every memcmp/memcpy/fwrite/memset in src/ and tools/ is listed by file and function with its disposition (57 rows since R0564, ADR-0086: the disk menu's init (Z), its filter's clear of owned and its counters' NULL-path clear (O, a HAL object), the port's release_held clear of out_codes (O); a new hit fails)" \
     "$(printf '%s' "${got_d}" | sort)" "$(printf '%s\n' "${want_d}" | awk '{print $1, $2, $3}' | sort)"
 want_s='src/hal/rpi4/main.c - 3
 src/machine/am_chipset.c - 1

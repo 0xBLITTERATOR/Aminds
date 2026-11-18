@@ -111,9 +111,23 @@ for R0563_DECL in "${ROOT}"/releases/R0563_Eon_Interrupt_Sampling/tests/host/dec
                   "${ROOT}"/releases/R0563_Eon_Interrupt_Sampling/tests/host/declared/src__machine__am_machine.c.patch; do
     ( cd "${X}/base" && git apply "${R0563_DECL}" ) || { echo "  [FAIL] R0563's declared hunk ${R0563_DECL##*/} does not apply to ${BASE}"; exit 1; }
 done
+# [R0564 / ADR-0086 and its Amendment A1 (RATIFIED by Francesco 2026-11-17 and 2026-11-18, "a: ratifico (Recommended)"), D1 and D2: the packet contract's host type
+# (include/aminds/am_packet.h: AM_PKT_HOST, its bound, AM_PKT_HOST_MENU), the bridge's fourth sink and its two counters (am_input_bridge.h) and the port's two new
+# functions (am_input_port.h) - a ratified decision changed include/aminds; src/machine is untouched. Amended where it lives: R0564's declared hunks
+# (releases/R0564_Disk_Menu/tests/host/declared/), cut against debbe2be's text of the three headers, which is 09558f1d's (no earlier declared hunk touches them),
+# are applied strictly last - every other byte is still held, and a later change still fails here until it is declared. Was: 09558f1d plus R0549's, R0551's,
+# R0553's, R0556's, R0555's, R0557's, R0559's and R0562's declared hunks.]
+for R0564_DECL in "${ROOT}"/releases/R0564_Disk_Menu/tests/host/declared/include__aminds__am_packet.h.patch \
+                  "${ROOT}"/releases/R0564_Disk_Menu/tests/host/declared/include__aminds__am_input_bridge.h.patch \
+                  "${ROOT}"/releases/R0564_Disk_Menu/tests/host/declared/include__aminds__am_input_port.h.patch; do
+    ( cd "${X}/base" && git apply "${R0564_DECL}" ) || { echo "  [FAIL] R0564's declared hunk ${R0564_DECL##*/} does not apply to ${BASE}"; exit 1; }
+done
+# [The stack of R0563 and R0564 (Francesco 2026-11-18, "a: pila unica (Recommended)"): R0563's hunks (the six machine files) and R0564's (the three
+# input headers) touch disjoint files; R0563's are applied first, R0564's strictly last, in the stacking order. R0564's "Was:" list, written on its own
+# base, did not name R0563's hunks; on the stack the list is 09558f1d plus R0549's ... R0562's and R0563's declared hunks.]
 ( cd "${ROOT}" && tar -c src/machine include ) | tar -x -C "${X}/new"
 pp() { "${CC}" -std=c17 -E -P -I "$1/include" "$2" 2>/dev/null | grep -v '^[[:space:]]*$'; }
-echo "=== R0541 7.2 (a): the OFF preprocessed identity against ${BASE} plus R0549's, R0551's, R0553's, R0556's, R0555's, R0557's, R0559's, R0562's and R0563's declared hunks (${CC} $(${CC} -dumpfullversion 2>/dev/null)) ==="
+echo "=== R0541 7.2 (a): the OFF preprocessed identity against ${BASE} plus R0549's, R0551's, R0553's, R0556's, R0555's, R0557's, R0559's, R0562's, R0563's and R0564's declared hunks (${CC} $(${CC} -dumpfullversion 2>/dev/null)) ==="
 for f in "${X}"/new/src/machine/*.c; do
     b="${f##*/}"; N=$((N + 1))
     if [ -f "${X}/base/src/machine/${b}" ]; then

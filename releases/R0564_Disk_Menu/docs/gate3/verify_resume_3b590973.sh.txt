@@ -1,0 +1,431 @@
+#!/usr/bin/env bash
+# R0564 Gate 3: the verify recipe resumed after R0536's unit command (build.make lines 877-, each command run in order, a failure recorded, the run continuing; R0562's method)
+export TMPDIR=/home/francesco/aminds-build/r0564-g3-verify-tmp
+FAILS=0
+echo "### command 1"
+nice -n 19 /bin/sh -c 'cd /home/francesco/aminds-build/r0564-g3-verify && /usr/bin/cmake -E echo Running\ R0539\ SMP\ flip\ -\ the\ structural\ check\ F1-F10:\ the\ default,\ the\ refusals,\ the\ boot.S\ hunk,\ the\ fpcr\ proof,\ the\ print\ structure,\ the\ scan,\ the\ comments,\ FP-neutrality...' || { echo "[VERIFY-CMD-FAIL] command 1"; FAILS=$((FAILS+1)); }
+echo "### command 2"
+nice -n 19 /bin/sh -c 'cd /home/francesco/aminds-build/r0564-g3-verify && bash /home/francesco/aminds-build/r0564-g3-verify/tests/check_smp_flip.sh' || { echo "[VERIFY-CMD-FAIL] command 2"; FAILS=$((FAILS+1)); }
+echo "### command 3"
+nice -n 19 /bin/sh -c 'cd /home/francesco/aminds-build/r0564-g3-verify && /usr/bin/cmake -E echo Running\ R0539\ SMP\ flip\ -\ host\ unit\ test\ F-U1..F-U6\ -\ the\ compact\ boot\ line\ against\ the\ R0535\ harness,\ and\ the\ capture\ grammar...' || { echo "[VERIFY-CMD-FAIL] command 3"; FAILS=$((FAILS+1)); }
+echo "### command 4"
+nice -n 19 /bin/sh -c 'cd /home/francesco/aminds-build/r0564-g3-verify && bash /home/francesco/aminds-build/r0564-g3-verify/releases/R0539_SMP_Flip/tests/host/run_unit_tests.sh' || { echo "[VERIFY-CMD-FAIL] command 4"; FAILS=$((FAILS+1)); }
+echo "### command 5"
+nice -n 19 /bin/sh -c 'cd /home/francesco/aminds-build/r0564-g3-verify && /usr/bin/cmake -E echo Running\ R0539\ SMP\ flip\ -\ the\ FP/SIMD\ scan:\ the\ 48-instruction\ sample,\ the\ synthetic\ lines\ and\ the\ embedded\ controls\ of\ the\ check\ script...' || { echo "[VERIFY-CMD-FAIL] command 5"; FAILS=$((FAILS+1)); }
+echo "### command 6"
+nice -n 19 /bin/sh -c 'cd /home/francesco/aminds-build/r0564-g3-verify && bash /home/francesco/aminds-build/r0564-g3-verify/releases/R0539_SMP_Flip/tests/host/fpsimd_filter_test.sh' || { echo "[VERIFY-CMD-FAIL] command 6"; FAILS=$((FAILS+1)); }
+echo "### command 7"
+nice -n 19 /bin/sh -c 'cd /home/francesco/aminds-build/r0564-g3-verify && /usr/bin/cmake -E echo Running\ R0539\ SMP\ flip\ -\ the\ self-test\ of\ the\ sitting\ rule,\ spec\ 6.5:\ the\ tiers,\ the\ blocks,\ the\ validity\ rules...' || { echo "[VERIFY-CMD-FAIL] command 7"; FAILS=$((FAILS+1)); }
+echo "### command 8"
+nice -n 19 /bin/sh -c 'cd /home/francesco/aminds-build/r0564-g3-verify && python3 -I -B /home/francesco/aminds-build/r0564-g3-verify/releases/R0539_SMP_Flip/tests/host/flip_sitting_rule.py --selftest' || { echo "[VERIFY-CMD-FAIL] command 8"; FAILS=$((FAILS+1)); }
+echo "### command 9"
+nice -n 19 /bin/sh -c 'cd /home/francesco/aminds-build/r0564-g3-verify && /usr/bin/cmake -E echo Running\ R0540\ Reference\ baseline\ -\ the\ recipe\ structural\ check\ RB1-RB12:\ the\ patch\ route,\ the\ identity\ proof,\ the\ options,\ the\ order...' || { echo "[VERIFY-CMD-FAIL] command 9"; FAILS=$((FAILS+1)); }
+echo "### command 10"
+nice -n 19 /bin/sh -c 'cd /home/francesco/aminds-build/r0564-g3-verify && bash /home/francesco/aminds-build/r0564-g3-verify/releases/R0540_Cores_Allocation/tests/host/check_reference_recipe.sh' || { echo "[VERIFY-CMD-FAIL] command 10"; FAILS=$((FAILS+1)); }
+echo "### command 11"
+nice -n 19 /bin/sh -c 'cd /home/francesco/aminds-build/r0564-g3-verify && /usr/bin/cmake -E echo Running\ R0540\ Reference\ baseline\ -\ the\ self-test\ of\ the\ sitting\ rule\ script,\ spec\ 4.5:\ exact\ or\ paced,\ the\ floor,\ the\ validity\ rules...' || { echo "[VERIFY-CMD-FAIL] command 11"; FAILS=$((FAILS+1)); }
+echo "### command 12"
+nice -n 19 /bin/sh -c 'cd /home/francesco/aminds-build/r0564-g3-verify && python3 -I -B /home/francesco/aminds-build/r0564-g3-verify/releases/R0540_Cores_Allocation/tests/host/reference_sitting_rule.py --selftest' || { echo "[VERIFY-CMD-FAIL] command 12"; FAILS=$((FAILS+1)); }
+echo "### command 13"
+nice -n 19 /bin/sh -c 'cd /home/francesco/aminds-build/r0564-g3-verify && /usr/bin/cmake -E echo Running\ R0541\ T-FA\ -\ the\ end\ of\ a\ field\ F-A:\ the\ late-replay\ driver\ against\ the\ serial\ logged\ schedule,\ run\ B\ and\ the\ parked\ loop,\ ADR-0080\ D7...' || { echo "[VERIFY-CMD-FAIL] command 13"; FAILS=$((FAILS+1)); }
+echo "### command 14"
+nice -n 19 /bin/sh -c 'cd /home/francesco/aminds-build/r0564-g3-verify && /home/francesco/aminds-build/r0564-g3-verify/build-verify/test_cores_fa' || { echo "[VERIFY-CMD-FAIL] command 14"; FAILS=$((FAILS+1)); }
+echo "### command 15"
+nice -n 19 /bin/sh -c 'cd /home/francesco/aminds-build/r0564-g3-verify && /usr/bin/cmake -E echo Running\ R0541\ T-LAYOUT\ -\ the\ cores\ layout:\ cells\ on\ 128,\ no\ 64-byte\ line\ holds\ the\ words\ of\ two\ owners,\ ADR-0080\ D3.3...' || { echo "[VERIFY-CMD-FAIL] command 15"; FAILS=$((FAILS+1)); }
+echo "### command 16"
+nice -n 19 /bin/sh -c 'cd /home/francesco/aminds-build/r0564-g3-verify && /home/francesco/aminds-build/r0564-g3-verify/build-verify/test_cores_layout' || { echo "[VERIFY-CMD-FAIL] command 16"; FAILS=$((FAILS+1)); }
+echo "### command 17"
+nice -n 19 /bin/sh -c 'cd /home/francesco/aminds-build/r0564-g3-verify && /usr/bin/cmake -E echo Running\ R0541\ the\ OFF\ identity\ -\ src/machine\ and\ include/aminds\ preprocess\ to\ the\ post-deletion\ text\ with\ AM_CORES\ undefined,\ SPEC\ 7.2\ a...' || { echo "[VERIFY-CMD-FAIL] command 17"; FAILS=$((FAILS+1)); }
+echo "### command 18"
+nice -n 19 /bin/sh -c 'cd /home/francesco/aminds-build/r0564-g3-verify && bash /home/francesco/aminds-build/r0564-g3-verify/releases/R0541_Denise_Core1/tests/host/off_preprocessed_identity.sh' || { echo "[VERIFY-CMD-FAIL] command 18"; FAILS=$((FAILS+1)); }
+echo "### command 19"
+nice -n 19 /bin/sh -c 'cd /home/francesco/aminds-build/r0564-g3-verify && /usr/bin/cmake -E echo Running\ R0541\ T-QUEUE\ -\ the\ pool,\ the\ ring\ at\ its\ limits,\ the\ full-queue\ wait\ and\ its\ position,\ a\ scripted\ worker,\ ADR-0080\ D4\ and\ D6...' || { echo "[VERIFY-CMD-FAIL] command 19"; FAILS=$((FAILS+1)); }
+echo "### command 20"
+nice -n 19 /bin/sh -c 'cd /home/francesco/aminds-build/r0564-g3-verify && /home/francesco/aminds-build/r0564-g3-verify/build-verify/test_cores_queue' || { echo "[VERIFY-CMD-FAIL] command 20"; FAILS=$((FAILS+1)); }
+echo "### command 21"
+nice -n 19 /bin/sh -c 'cd /home/francesco/aminds-build/r0564-g3-verify && /usr/bin/cmake -E echo Running\ R0541\ T-QUEUE\ d\ and\ e\ -\ P1\ at\ every\ wait\ and\ the\ reset\ open,\ a\ held\ pthread\ worker,\ the\ check\ library,\ ADR-0080\ D6.4\ and\ D9...' || { echo "[VERIFY-CMD-FAIL] command 21"; FAILS=$((FAILS+1)); }
+echo "### command 22"
+nice -n 19 /bin/sh -c 'cd /home/francesco/aminds-build/r0564-g3-verify && /home/francesco/aminds-build/r0564-g3-verify/build-verify/test_cores_queue_check' || { echo "[VERIFY-CMD-FAIL] command 22"; FAILS=$((FAILS+1)); }
+echo "### command 23"
+nice -n 19 /bin/sh -c 'cd /home/francesco/aminds-build/r0564-g3-verify && /usr/bin/cmake -E echo Running\ R0541\ T-MERGE\ -\ the\ merge\ at\ the\ CLXDAT\ read\ on\ the\ cores\ schedule,\ R0555\ ADR-0085\ D2,\ was\ the\ boundary\ merge,\ a\ scripted\ worker\ at\ the\ bound,\ one\ past\ it\ and\ only\ inside\ waits,\ ADR-0080\ D8.3...' || { echo "[VERIFY-CMD-FAIL] command 23"; FAILS=$((FAILS+1)); }
+echo "### command 24"
+nice -n 19 /bin/sh -c 'cd /home/francesco/aminds-build/r0564-g3-verify && /home/francesco/aminds-build/r0564-g3-verify/build-verify/test_cores_merge' || { echo "[VERIFY-CMD-FAIL] command 24"; FAILS=$((FAILS+1)); }
+echo "### command 25"
+nice -n 19 /bin/sh -c 'cd /home/francesco/aminds-build/r0564-g3-verify && /usr/bin/cmake -E echo Running\ R0541\ T-RESET\ -\ the\ reset\ drain,\ the\ sink\ drains\ and\ the\ window\ refusal,\ a\ pthread\ worker,\ ADR-0080\ D8.4...' || { echo "[VERIFY-CMD-FAIL] command 25"; FAILS=$((FAILS+1)); }
+echo "### command 26"
+nice -n 19 /bin/sh -c 'cd /home/francesco/aminds-build/r0564-g3-verify && /home/francesco/aminds-build/r0564-g3-verify/build-verify/test_cores_reset' || { echo "[VERIFY-CMD-FAIL] command 26"; FAILS=$((FAILS+1)); }
+echo "### command 27"
+nice -n 19 /bin/sh -c 'cd /home/francesco/aminds-build/r0564-g3-verify && /usr/bin/cmake -E echo Running\ R0541\ T-STALL\ -\ the\ deadline:\ injected\ clock,\ every\ wait\ stalled\ and\ named,\ the\ host\ CPU\ clock,\ the\ watchdog\ classifier,\ ADR-0080\ D10...' || { echo "[VERIFY-CMD-FAIL] command 27"; FAILS=$((FAILS+1)); }
+echo "### command 28"
+nice -n 19 /bin/sh -c 'cd /home/francesco/aminds-build/r0564-g3-verify && /home/francesco/aminds-build/r0564-g3-verify/build-verify/test_cores_stall' || { echo "[VERIFY-CMD-FAIL] command 28"; FAILS=$((FAILS+1)); }
+echo "### command 29"
+nice -n 19 /bin/sh -c 'cd /home/francesco/aminds-build/r0564-g3-verify && /usr/bin/cmake -E echo Running\ R0541\ T-TEARDOWN\ -\ the\ quiesce,\ the\ shutdown\ refusal,\ the\ copy\ and\ re-init\ after\ the\ stop,\ ADR-0080\ D8.4\ site\ 9...' || { echo "[VERIFY-CMD-FAIL] command 29"; FAILS=$((FAILS+1)); }
+echo "### command 30"
+nice -n 19 /bin/sh -c 'cd /home/francesco/aminds-build/r0564-g3-verify && /home/francesco/aminds-build/r0564-g3-verify/build-verify/test_cores_teardown' || { echo "[VERIFY-CMD-FAIL] command 30"; FAILS=$((FAILS+1)); }
+echo "### command 31"
+nice -n 19 /bin/sh -c 'cd /home/francesco/aminds-build/r0564-g3-verify && /usr/bin/cmake -E echo Running\ R0541\ T-MARK\ -\ the\ row\ mark\ equals\ the\ timing\ at\ every\ append,\ three\ titles\ 1,500\ fields\ and\ run\ B,\ ADR-0080\ D7.3...' || { echo "[VERIFY-CMD-FAIL] command 31"; FAILS=$((FAILS+1)); }
+echo "### command 32"
+nice -n 19 /bin/sh -c 'cd /home/francesco/aminds-build/r0564-g3-verify && /home/francesco/aminds-build/r0564-g3-verify/build-verify/test_cores_mark' || { echo "[VERIFY-CMD-FAIL] command 32"; FAILS=$((FAILS+1)); }
+echo "### command 33"
+nice -n 19 /bin/sh -c 'cd /home/francesco/aminds-build/r0564-g3-verify && /usr/bin/cmake -E echo Running\ R0541\ T-SINKS\ -\ every\ sink\ callback\ by\ step,\ serial\ against\ cores:\ samples\ and\ on_frame\ exact,\ F\ lines,\ rows\ in\ order,\ the\ drain\ shape,\ ADR-0080\ D14...' || { echo "[VERIFY-CMD-FAIL] command 33"; FAILS=$((FAILS+1)); }
+echo "### command 34"
+nice -n 19 /bin/sh -c 'cd /home/francesco/aminds-build/r0564-g3-verify && /home/francesco/aminds-build/r0564-g3-verify/build-verify/test_cores_sinks' || { echo "[VERIFY-CMD-FAIL] command 34"; FAILS=$((FAILS+1)); }
+echo "### command 35"
+nice -n 19 /bin/sh -c 'cd /home/francesco/aminds-build/r0564-g3-verify && /usr/bin/cmake -E echo Running\ R0541\ T-SWITCH\ -\ the\ S/P\ class\ table\ over\ three\ titles\ against\ all-serial\ and\ all-cores\ runs,\ the\ drain-switch,\ AM_CORES_SWITCH...' || { echo "[VERIFY-CMD-FAIL] command 35"; FAILS=$((FAILS+1)); }
+echo "### command 36"
+nice -n 19 /bin/sh -c 'cd /home/francesco/aminds-build/r0564-g3-verify && /home/francesco/aminds-build/r0564-g3-verify/build-verify/test_cores_switch' || { echo "[VERIFY-CMD-FAIL] command 36"; FAILS=$((FAILS+1)); }
+echo "### command 37"
+nice -n 19 /bin/sh -c 'cd /home/francesco/aminds-build/r0564-g3-verify && /usr/bin/cmake -E echo Running\ R0541\ T-LIVE\ -\ the\ pthread\ liveness\ proof:\ seeds\ 1\ to\ 16\ on\ two\ titles,\ the\ 585-line\ and\ 1,170-line\ steps\ held,\ the\ litmus,\ ADR-0080\ D11...' || { echo "[VERIFY-CMD-FAIL] command 37"; FAILS=$((FAILS+1)); }
+echo "### command 38"
+nice -n 19 /bin/sh -c 'cd /home/francesco/aminds-build/r0564-g3-verify && /home/francesco/aminds-build/r0564-g3-verify/build-verify/test_cores_live full' || { echo "[VERIFY-CMD-FAIL] command 38"; FAILS=$((FAILS+1)); }
+echo "### command 39"
+nice -n 19 /bin/sh -c 'cd /home/francesco/aminds-build/r0564-g3-verify && /usr/bin/cmake -E echo Running\ R0541\ T-LIVE\ quick\ on\ the\ outline-atomics\ check\ library,\ the\ un-instrumented\ library\ and\ ThreadSanitizer...' || { echo "[VERIFY-CMD-FAIL] command 39"; FAILS=$((FAILS+1)); }
+echo "### command 40"
+nice -n 19 /bin/sh -c 'cd /home/francesco/aminds-build/r0564-g3-verify && /home/francesco/aminds-build/r0564-g3-verify/build-verify/test_cores_live_outline quick' || { echo "[VERIFY-CMD-FAIL] command 40"; FAILS=$((FAILS+1)); }
+echo "### command 41"
+nice -n 19 /bin/sh -c 'cd /home/francesco/aminds-build/r0564-g3-verify && /home/francesco/aminds-build/r0564-g3-verify/build-verify/test_cores_live_plain quick' || { echo "[VERIFY-CMD-FAIL] command 41"; FAILS=$((FAILS+1)); }
+echo "### command 42"
+nice -n 19 /bin/sh -c 'cd /home/francesco/aminds-build/r0564-g3-verify && /usr/bin/cmake -E env TSAN_OPTIONS=halt_on_error=1:suppressions=/home/francesco/aminds-build/r0564-g3-verify/releases/R0541_Denise_Core1/tests/host/tsan.supp /home/francesco/aminds-build/r0564-g3-verify/build-verify/test_cores_live_tsan quick' || { echo "[VERIFY-CMD-FAIL] command 42"; FAILS=$((FAILS+1)); }
+echo "### command 43"
+nice -n 19 /bin/sh -c 'cd /home/francesco/aminds-build/r0564-g3-verify && /usr/bin/cmake -E env TSAN_OPTIONS=halt_on_error=1:suppressions=/home/francesco/aminds-build/r0564-g3-verify/releases/R0541_Denise_Core1/tests/host/tsan.supp /home/francesco/aminds-build/r0564-g3-verify/build-verify/test_cores_teardown_tsan' || { echo "[VERIFY-CMD-FAIL] command 43"; FAILS=$((FAILS+1)); }
+echo "### command 44"
+nice -n 19 /bin/sh -c 'cd /home/francesco/aminds-build/r0564-g3-verify && /usr/bin/cmake -E echo Running\ R0541\ T-WAKE-LAT\ -\ the\ monitor\ protocol\ latency\ against\ its\ ordering\ variants,\ ADR-0080\ D12.4...' || { echo "[VERIFY-CMD-FAIL] command 44"; FAILS=$((FAILS+1)); }
+echo "### command 45"
+nice -n 19 /bin/sh -c 'cd /home/francesco/aminds-build/r0564-g3-verify && /home/francesco/aminds-build/r0564-g3-verify/build-verify/test_cores_wake_lat' || { echo "[VERIFY-CMD-FAIL] command 45"; FAILS=$((FAILS+1)); }
+echo "### command 46"
+nice -n 19 /bin/sh -c 'cd /home/francesco/aminds-build/r0564-g3-verify && /usr/bin/cmake -E echo Running\ R0541\ check_cores_structure.sh\ -\ CS1\ to\ CS10:\ the\ cells,\ their\ writers,\ the\ orders,\ the\ eight\ waits,\ the\ OFF\ identity,\ the\ -D\ sets\ -\ and\ its\ selftest...' || { echo "[VERIFY-CMD-FAIL] command 46"; FAILS=$((FAILS+1)); }
+echo "### command 47"
+nice -n 19 /bin/sh -c 'cd /home/francesco/aminds-build/r0564-g3-verify && bash /home/francesco/aminds-build/r0564-g3-verify/tests/check_cores_structure.sh' || { echo "[VERIFY-CMD-FAIL] command 47"; FAILS=$((FAILS+1)); }
+echo "### command 48"
+nice -n 19 /bin/sh -c 'cd /home/francesco/aminds-build/r0564-g3-verify && bash /home/francesco/aminds-build/r0564-g3-verify/tests/check_cores_structure.sh --selftest' || { echo "[VERIFY-CMD-FAIL] command 48"; FAILS=$((FAILS+1)); }
+echo "### command 49"
+nice -n 19 /bin/sh -c 'cd /home/francesco/aminds-build/r0564-g3-verify && /usr/bin/cmake -E echo Running\ R0541\ mutate_cores.sh\ -\ the\ 25\ mutants\ of\ ADR-0080\ D13\ on\ a\ scratch\ copy\ of\ the\ tree,\ each\ killed\ by\ its\ test...' || { echo "[VERIFY-CMD-FAIL] command 49"; FAILS=$((FAILS+1)); }
+echo "### command 50"
+nice -n 19 /bin/sh -c 'cd /home/francesco/aminds-build/r0564-g3-verify && bash /home/francesco/aminds-build/r0564-g3-verify/releases/R0541_Denise_Core1/tests/host/mutate_cores.sh' || { echo "[VERIFY-CMD-FAIL] command 50"; FAILS=$((FAILS+1)); }
+echo "### command 51"
+nice -n 19 /bin/sh -c 'cd /home/francesco/aminds-build/r0564-g3-verify && /usr/bin/cmake -E echo Running\ R0542\ the\ cores\ options\ -\ the\ thirteen\ refusals\ and\ the\ matrix\ C,\ H,\ W,\ K\ configured,\ ADR-0081\ D6...' || { echo "[VERIFY-CMD-FAIL] command 51"; FAILS=$((FAILS+1)); }
+echo "### command 52"
+nice -n 19 /bin/sh -c 'cd /home/francesco/aminds-build/r0564-g3-verify && bash /home/francesco/aminds-build/r0564-g3-verify/releases/R0542_Denise_Core1_Board/tests/host/check_cores_options.sh' || { echo "[VERIFY-CMD-FAIL] command 52"; FAILS=$((FAILS+1)); }
+echo "### command 53"
+nice -n 19 /bin/sh -c 'cd /home/francesco/aminds-build/r0564-g3-verify && /usr/bin/cmake -E echo Running\ R0542\ the\ real\ assembly\ worker\ on\ an\ aarch64\ host\ -\ T-FA\ inputs\ and\ State\ of\ the\ Art\ with\ the\ neutral,\ forced-wait\ and\ K\ bodies,\ rule\ 8,\ the\ S-field\ mutant,\ ADR-0081\ D2...' || { echo "[VERIFY-CMD-FAIL] command 53"; FAILS=$((FAILS+1)); }
+echo "### command 54"
+nice -n 19 /bin/sh -c 'cd /home/francesco/aminds-build/r0564-g3-verify && /home/francesco/aminds-build/r0564-g3-verify/build-verify/test_den_worker_asm' || { echo "[VERIFY-CMD-FAIL] command 54"; FAILS=$((FAILS+1)); }
+echo "### command 55"
+nice -n 19 /bin/sh -c 'cd /home/francesco/aminds-build/r0564-g3-verify && /usr/bin/cmake -E echo Running\ R0542\ A1\ the\ W\ image\ depth\ 32\ and\ the\ hold\ on\ the\ host\ -\ the\ real\ assembly\ worker,\ 3,100\ fields,\ fqw\ and\ wws\ above\ 0,\ the\ necessity\ at\ depth\ 256,\ the\ deadline\ hook,\ ADR-0081\ Amendment\ A1\ D21.4...' || { echo "[VERIFY-CMD-FAIL] command 55"; FAILS=$((FAILS+1)); }
+echo "### command 56"
+nice -n 19 /bin/sh -c 'cd /home/francesco/aminds-build/r0564-g3-verify && /home/francesco/aminds-build/r0564-g3-verify/build-verify/test_den_worker_asm_w32' || { echo "[VERIFY-CMD-FAIL] command 56"; FAILS=$((FAILS+1)); }
+echo "### command 57"
+nice -n 19 /bin/sh -c 'cd /home/francesco/aminds-build/r0564-g3-verify && /usr/bin/cmake -E echo Running\ R0542\ A1\ mutate_fw_hold.sh\ -\ the\ hold\ removed,\ its\ time\ bound\ removed,\ the\ moved\ test\ removed,\ the\ depth\ range,\ the\ W\ define\ and\ token,\ the\ readers\ and\ the\ grammar...' || { echo "[VERIFY-CMD-FAIL] command 57"; FAILS=$((FAILS+1)); }
+echo "### command 58"
+nice -n 19 /bin/sh -c 'cd /home/francesco/aminds-build/r0564-g3-verify && bash /home/francesco/aminds-build/r0564-g3-verify/releases/R0542_Denise_Core1_Board/tests/host/mutate_fw_hold.sh' || { echo "[VERIFY-CMD-FAIL] command 58"; FAILS=$((FAILS+1)); }
+echo "### command 59"
+nice -n 19 /bin/sh -c 'cd /home/francesco/aminds-build/r0564-g3-verify && /usr/bin/cmake -E echo Running\ R0542\ row\ 7c\ mutants\ -\ the\ cores\ view\ of\ row\ 17\ against\ eight\ mutants,\ ADR-0081\ D17.6...' || { echo "[VERIFY-CMD-FAIL] command 59"; FAILS=$((FAILS+1)); }
+echo "### command 60"
+nice -n 19 /bin/sh -c 'cd /home/francesco/aminds-build/r0564-g3-verify && bash /home/francesco/aminds-build/r0564-g3-verify/releases/R0542_Denise_Core1_Board/tests/host/mutate_observation_7c.sh' || { echo "[VERIFY-CMD-FAIL] command 60"; FAILS=$((FAILS+1)); }
+echo "### command 61"
+nice -n 19 /bin/sh -c 'cd /home/francesco/aminds-build/r0564-g3-verify && /usr/bin/cmake -E echo Running\ R0542\ the\ BF\ routine\ against\ the\ exporter\ on_line,\ ADR-0081\ D8.6...' || { echo "[VERIFY-CMD-FAIL] command 61"; FAILS=$((FAILS+1)); }
+echo "### command 62"
+nice -n 19 /bin/sh -c 'cd /home/francesco/aminds-build/r0564-g3-verify && /home/francesco/aminds-build/r0564-g3-verify/build-verify/test_bf_routine' || { echo "[VERIFY-CMD-FAIL] command 62"; FAILS=$((FAILS+1)); }
+echo "### command 63"
+nice -n 19 /bin/sh -c 'cd /home/francesco/aminds-build/r0564-g3-verify && /usr/bin/cmake -E echo Running\ R0542\ board_compare.sh\ selftest\ -\ step\ 6,\ the\ BF\ lines,\ ADR-0081\ D8.5...' || { echo "[VERIFY-CMD-FAIL] command 63"; FAILS=$((FAILS+1)); }
+echo "### command 64"
+nice -n 19 /bin/sh -c 'cd /home/francesco/aminds-build/r0564-g3-verify && /usr/bin/cmake -E env ORACLE=/home/francesco/aminds-build/r0564-g3-verify/build-verify/oracle bash /home/francesco/aminds-build/r0564-g3-verify/tools/board_compare.sh --selftest' || { echo "[VERIFY-CMD-FAIL] command 64"; FAILS=$((FAILS+1)); }
+echo "### command 65"
+nice -n 19 /bin/sh -c 'cd /home/francesco/aminds-build/r0564-g3-verify && /usr/bin/cmake -E echo Running\ R0542\ the\ BF\ end\ to\ end\ test\ -\ the\ H\ stage\ loop\ through\ board_compare.sh,\ 3,100\ fields,\ two\ titles\ and\ run\ R,\ serial\ and\ cores,\ ADR-0081\ D8.8...' || { echo "[VERIFY-CMD-FAIL] command 65"; FAILS=$((FAILS+1)); }
+echo "### command 66"
+nice -n 19 /bin/sh -c 'cd /home/francesco/aminds-build/r0564-g3-verify && /home/francesco/aminds-build/r0564-g3-verify/build-verify/test_cores_bf_e2e' || { echo "[VERIFY-CMD-FAIL] command 66"; FAILS=$((FAILS+1)); }
+echo "### command 67"
+nice -n 19 /bin/sh -c 'cd /home/francesco/aminds-build/r0564-g3-verify && /usr/bin/cmake -E echo Running\ R0542\ mutate_bf.sh\ -\ the\ mutants\ of\ the\ BF\ tests,\ two\ declared\ equivalents\ counted\ apart...' || { echo "[VERIFY-CMD-FAIL] command 67"; FAILS=$((FAILS+1)); }
+echo "### command 68"
+nice -n 19 /bin/sh -c 'cd /home/francesco/aminds-build/r0564-g3-verify && bash /home/francesco/aminds-build/r0564-g3-verify/releases/R0542_Denise_Core1_Board/tests/host/mutate_bf.sh' || { echo "[VERIFY-CMD-FAIL] command 68"; FAILS=$((FAILS+1)); }
+echo "### command 69"
+nice -n 19 /bin/sh -c 'cd /home/francesco/aminds-build/r0564-g3-verify && /usr/bin/cmake -E echo Running\ R0542\ the\ cores\ capture\ grammar\ selftest\ -\ the\ H,\ W\ and\ K\ parts,\ the\ t=60\ status\ line,\ ADR-0081\ D7...' || { echo "[VERIFY-CMD-FAIL] command 69"; FAILS=$((FAILS+1)); }
+echo "### command 70"
+nice -n 19 /bin/sh -c 'cd /home/francesco/aminds-build/r0564-g3-verify && bash /home/francesco/aminds-build/r0564-g3-verify/tests/check_cores_log_grammar.sh --selftest' || { echo "[VERIFY-CMD-FAIL] command 70"; FAILS=$((FAILS+1)); }
+echo "### command 71"
+nice -n 19 /bin/sh -c 'cd /home/francesco/aminds-build/r0564-g3-verify && /usr/bin/cmake -E echo Running\ R0542\ the\ sitting\ b\ and\ c\ rules\ selftest\ -\ A-Q3\ c,\ the\ tripwire\ windows,\ the\ second\ readers\ agreeing,\ ADR-0081\ D14...' || { echo "[VERIFY-CMD-FAIL] command 71"; FAILS=$((FAILS+1)); }
+echo "### command 72"
+nice -n 19 /bin/sh -c 'cd /home/francesco/aminds-build/r0564-g3-verify && python3 -I -B /home/francesco/aminds-build/r0564-g3-verify/releases/R0542_Denise_Core1_Board/tests/host/cores_sitting_rule.py --selftest' || { echo "[VERIFY-CMD-FAIL] command 72"; FAILS=$((FAILS+1)); }
+echo "### command 73"
+nice -n 19 /bin/sh -c 'cd /home/francesco/aminds-build/r0564-g3-verify && /usr/bin/cmake -E echo Running\ R0542\ Part\ B\ the\ K\ instrument\ on\ synthetic\ reads\ -\ the\ interval,\ the\ taint,\ the\ classes,\ the\ K\ cell\ reader,\ the\ pooled\ histogram,\ ADR-0081\ D10.9...' || { echo "[VERIFY-CMD-FAIL] command 73"; FAILS=$((FAILS+1)); }
+echo "### command 74"
+nice -n 19 /bin/sh -c 'cd /home/francesco/aminds-build/r0564-g3-verify && /home/francesco/aminds-build/r0564-g3-verify/build-verify/test_k_instrument' || { echo "[VERIFY-CMD-FAIL] command 74"; FAILS=$((FAILS+1)); }
+echo "### command 75"
+nice -n 19 /bin/sh -c 'cd /home/francesco/aminds-build/r0564-g3-verify && /usr/bin/cmake -E echo Running\ R0542\ Part\ B\ mutate_k_instrument.sh\ -\ the\ six\ mutants\ of\ the\ K\ instrument\ test...' || { echo "[VERIFY-CMD-FAIL] command 75"; FAILS=$((FAILS+1)); }
+echo "### command 76"
+nice -n 19 /bin/sh -c 'cd /home/francesco/aminds-build/r0564-g3-verify && bash /home/francesco/aminds-build/r0564-g3-verify/releases/R0542_Denise_Core1_Board/tests/host/mutate_k_instrument.sh' || { echo "[VERIFY-CMD-FAIL] command 76"; FAILS=$((FAILS+1)); }
+echo "### command 77"
+nice -n 19 /bin/sh -c 'cd /home/francesco/aminds-build/r0564-g3-verify && /usr/bin/cmake -E echo Running\ R0558\ the\ K\ instrument\ switch\ bracket\ counts\ a\ class\ change\ only\ -\ ADR-0085\ A2\ -\ test_ksw,\ its\ mutants,\ the\ reader...' || { echo "[VERIFY-CMD-FAIL] command 77"; FAILS=$((FAILS+1)); }
+echo "### command 78"
+nice -n 19 /bin/sh -c 'cd /home/francesco/aminds-build/r0564-g3-verify && /home/francesco/aminds-build/r0564-g3-verify/build-verify/test_ksw' || { echo "[VERIFY-CMD-FAIL] command 78"; FAILS=$((FAILS+1)); }
+echo "### command 79"
+nice -n 19 /bin/sh -c 'cd /home/francesco/aminds-build/r0564-g3-verify && bash /home/francesco/aminds-build/r0564-g3-verify/releases/R0558_Spooky_Core0/tests/host/mutate_ksw.sh' || { echo "[VERIFY-CMD-FAIL] command 79"; FAILS=$((FAILS+1)); }
+echo "### command 80"
+nice -n 19 /bin/sh -c 'cd /home/francesco/aminds-build/r0564-g3-verify && /usr/bin/cmake -E echo Running\ R0558\ the\ S1\ additions\ to\ the\ K\ instrument\ -\ ADR-0085\ A3\ -\ test_probe,\ its\ mutants,\ the\ structure\ rules\ and\ their\ selftest,\ the\ tmaxf\ ordinal...' || { echo "[VERIFY-CMD-FAIL] command 80"; FAILS=$((FAILS+1)); }
+echo "### command 81"
+nice -n 19 /bin/sh -c 'cd /home/francesco/aminds-build/r0564-g3-verify && /home/francesco/aminds-build/r0564-g3-verify/build-verify/test_probe' || { echo "[VERIFY-CMD-FAIL] command 81"; FAILS=$((FAILS+1)); }
+echo "### command 82"
+nice -n 19 /bin/sh -c 'cd /home/francesco/aminds-build/r0564-g3-verify && bash /home/francesco/aminds-build/r0564-g3-verify/releases/R0558_Spooky_Core0/tests/host/mutate_probe.sh' || { echo "[VERIFY-CMD-FAIL] command 82"; FAILS=$((FAILS+1)); }
+echo "### command 83"
+nice -n 19 /bin/sh -c 'cd /home/francesco/aminds-build/r0564-g3-verify && bash /home/francesco/aminds-build/r0564-g3-verify/releases/R0558_Spooky_Core0/tests/host/check_r0558_structure.sh' || { echo "[VERIFY-CMD-FAIL] command 83"; FAILS=$((FAILS+1)); }
+echo "### command 84"
+nice -n 19 /bin/sh -c 'cd /home/francesco/aminds-build/r0564-g3-verify && bash /home/francesco/aminds-build/r0564-g3-verify/releases/R0558_Spooky_Core0/tests/host/check_r0558_structure.sh --selftest' || { echo "[VERIFY-CMD-FAIL] command 84"; FAILS=$((FAILS+1)); }
+echo "### command 85"
+nice -n 19 /bin/sh -c 'cd /home/francesco/aminds-build/r0564-g3-verify && /home/francesco/aminds-build/r0564-g3-verify/build-verify/test_fields_ordinal' || { echo "[VERIFY-CMD-FAIL] command 85"; FAILS=$((FAILS+1)); }
+echo "### command 86"
+nice -n 19 /bin/sh -c 'cd /home/francesco/aminds-build/r0564-g3-verify && python3 -I /home/francesco/aminds-build/r0564-g3-verify/releases/R0558_Spooky_Core0/tests/target/k_allp_rule_ksw.py --selftest' || { echo "[VERIFY-CMD-FAIL] command 86"; FAILS=$((FAILS+1)); }
+echo "### command 87"
+nice -n 19 /bin/sh -c 'cd /home/francesco/aminds-build/r0564-g3-verify && python3 -I /home/francesco/aminds-build/r0564-g3-verify/releases/R0558_Spooky_Core0/tests/target/rule_l_reader.py --selftest' || { echo "[VERIFY-CMD-FAIL] command 87"; FAILS=$((FAILS+1)); }
+echo "### command 88"
+nice -n 19 /bin/sh -c 'cd /home/francesco/aminds-build/r0564-g3-verify && python3 -I /home/francesco/aminds-build/r0564-g3-verify/releases/R0558_Spooky_Core0/tests/target/s1_map.py --selftest' || { echo "[VERIFY-CMD-FAIL] command 88"; FAILS=$((FAILS+1)); }
+echo "### command 89"
+nice -n 19 /bin/sh -c 'cd /home/francesco/aminds-build/r0564-g3-verify && /usr/bin/cmake -E echo Running\ R0559\ T2\ the\ audio\ differential\ harness\ -\ the\ machine\ against\ the\ Frozen\ Reference,\ observed\ after\ every\ write,\ tick\ and\ reset,\ the\ three\ invariants\ of\ ADR-0041\ A1\ D2,\ families\ R,\ L\ and\ P\ -\ P\ is\ period\ 1\ on\ every\ channel,\ the\ rework\ of\ 2026-11-15...' || { echo "[VERIFY-CMD-FAIL] command 89"; FAILS=$((FAILS+1)); }
+echo "### command 90"
+nice -n 19 /bin/sh -c 'cd /home/francesco/aminds-build/r0564-g3-verify && bash /home/francesco/aminds-build/r0564-g3-verify/releases/R0559_Lazy_Audio/tests/host/run_audio_diff.sh /home/francesco/aminds-build/r0564-g3-verify/build-verify/test_audio_lazy_diff /home/francesco/aminds-build/r0564-g3-verify/build-verify/test_audio_lazy_diff_ref /home/francesco/aminds-build/r0564-g3-verify/build-verify/r0559_audio_diff 40 200000 4 600000 16 600000' || { echo "[VERIFY-CMD-FAIL] command 90"; FAILS=$((FAILS+1)); }
+echo "### command 91"
+nice -n 19 /bin/sh -c 'cd /home/francesco/aminds-build/r0564-g3-verify && /usr/bin/cmake -E echo Running\ R0559\ the\ machine-level\ case\ -\ a\ Copper\ MOVE\ on\ the\ last\ colour\ clock\ of\ a\ line-closing\ step,\ the\ barrier\ read\ at\ once,\ ADR-0041\ A1\ D7.5...' || { echo "[VERIFY-CMD-FAIL] command 91"; FAILS=$((FAILS+1)); }
+echo "### command 92"
+nice -n 19 /bin/sh -c 'cd /home/francesco/aminds-build/r0564-g3-verify && /home/francesco/aminds-build/r0564-g3-verify/build-verify/test_audio_lazy_copper /home/francesco/aminds-build/r0564-g3-verify/releases/R0559_Lazy_Audio/tests/host/r0559_copper_barriers.golden' || { echo "[VERIFY-CMD-FAIL] command 92"; FAILS=$((FAILS+1)); }
+echo "### command 93"
+nice -n 19 /bin/sh -c 'cd /home/francesco/aminds-build/r0564-g3-verify && /usr/bin/cmake -E echo Running\ R0559\ the\ state\ comparison\ of\ the\ exact\ counters\ -\ M15,\ ADR-0041\ A1\ D5\ O5...' || { echo "[VERIFY-CMD-FAIL] command 93"; FAILS=$((FAILS+1)); }
+echo "### command 94"
+nice -n 19 /bin/sh -c 'cd /home/francesco/aminds-build/r0564-g3-verify && /home/francesco/aminds-build/r0564-g3-verify/build-verify/test_audio_lazy_equal' || { echo "[VERIFY-CMD-FAIL] command 94"; FAILS=$((FAILS+1)); }
+echo "### command 95"
+nice -n 19 /bin/sh -c 'cd /home/francesco/aminds-build/r0564-g3-verify && /usr/bin/cmake -E echo Running\ R0559\ the\ audio\ lazy-countdown\ structural\ check\ -\ the\ closed\ set\ of\ observation\ points\ at\ four\ levels,\ ADR-0041\ A1\ D6...' || { echo "[VERIFY-CMD-FAIL] command 95"; FAILS=$((FAILS+1)); }
+echo "### command 96"
+nice -n 19 /bin/sh -c 'cd /home/francesco/aminds-build/r0564-g3-verify && bash /home/francesco/aminds-build/r0564-g3-verify/tests/check_audio_lazy_structure.sh' || { echo "[VERIFY-CMD-FAIL] command 96"; FAILS=$((FAILS+1)); }
+echo "### command 97"
+nice -n 19 /bin/sh -c 'cd /home/francesco/aminds-build/r0564-g3-verify && /usr/bin/cmake -E echo Running\ R0559\ the\ loop-split\ record\ of\ the\ board\ compiler\ -\ no\ split\ inside\ the\ audio\ engine,\ LS0-LS4,\ the\ rework\ F1\ of\ 2026-11-15,\ and\ its\ selftest\ with\ the\ old\ guard\ back...' || { echo "[VERIFY-CMD-FAIL] command 97"; FAILS=$((FAILS+1)); }
+echo "### command 98"
+nice -n 19 /bin/sh -c 'cd /home/francesco/aminds-build/r0564-g3-verify && bash /home/francesco/aminds-build/r0564-g3-verify/releases/R0559_Lazy_Audio/tests/host/../target/check_audio_loop_split.sh' || { echo "[VERIFY-CMD-FAIL] command 98"; FAILS=$((FAILS+1)); }
+echo "### command 99"
+nice -n 19 /bin/sh -c 'cd /home/francesco/aminds-build/r0564-g3-verify && bash /home/francesco/aminds-build/r0564-g3-verify/releases/R0559_Lazy_Audio/tests/host/../target/check_audio_loop_split.sh --selftest' || { echo "[VERIFY-CMD-FAIL] command 99"; FAILS=$((FAILS+1)); }
+echo "### command 100"
+nice -n 19 /bin/sh -c 'cd /home/francesco/aminds-build/r0564-g3-verify && /usr/bin/cmake -E echo Running\ R0562\ A\ the\ record\ digests\ computed\ only\ while\ a\ line\ is\ attached\ -\ ADR-0066\ A2\ -\ T-SKIP,\ T-CHAIN,\ T-DIFF\ on\ the\ three\ titles,\ the\ cores\ no-line\ run,\ the\ structure\ rules...' || { echo "[VERIFY-CMD-FAIL] command 100"; FAILS=$((FAILS+1)); }
+echo "### command 101"
+nice -n 19 /bin/sh -c 'cd /home/francesco/aminds-build/r0564-g3-verify && /home/francesco/aminds-build/r0564-g3-verify/build-verify/test_digest_skip skip' || { echo "[VERIFY-CMD-FAIL] command 101"; FAILS=$((FAILS+1)); }
+echo "### command 102"
+nice -n 19 /bin/sh -c 'cd /home/francesco/aminds-build/r0564-g3-verify && /home/francesco/aminds-build/r0564-g3-verify/build-verify/test_digest_skip chain --golden /home/francesco/aminds-build/r0564-g3-verify/releases/R0562_Core0_HAL/tests/host/r0562_barrier_chain.golden' || { echo "[VERIFY-CMD-FAIL] command 102"; FAILS=$((FAILS+1)); }
+echo "### command 103"
+nice -n 19 /bin/sh -c 'cd /home/francesco/aminds-build/r0564-g3-verify && /home/francesco/aminds-build/r0564-g3-verify/build-verify/test_digest_skip diff -1 12' || { echo "[VERIFY-CMD-FAIL] command 103"; FAILS=$((FAILS+1)); }
+echo "### command 104"
+nice -n 19 /bin/sh -c 'cd /home/francesco/aminds-build/r0564-g3-verify && /home/francesco/aminds-build/r0564-g3-verify/build-verify/test_digest_skip diff 0 400 --golden /home/francesco/aminds-build/r0564-g3-verify/releases/R0562_Core0_HAL/tests/host/r0562_barrier_chain.golden' || { echo "[VERIFY-CMD-FAIL] command 104"; FAILS=$((FAILS+1)); }
+echo "### command 105"
+nice -n 19 /bin/sh -c 'cd /home/francesco/aminds-build/r0564-g3-verify && /home/francesco/aminds-build/r0564-g3-verify/build-verify/test_digest_skip diff 1 400 --golden /home/francesco/aminds-build/r0564-g3-verify/releases/R0562_Core0_HAL/tests/host/r0562_barrier_chain.golden' || { echo "[VERIFY-CMD-FAIL] command 105"; FAILS=$((FAILS+1)); }
+echo "### command 106"
+nice -n 19 /bin/sh -c 'cd /home/francesco/aminds-build/r0564-g3-verify && /home/francesco/aminds-build/r0564-g3-verify/build-verify/test_digest_skip diff 2 400 --golden /home/francesco/aminds-build/r0564-g3-verify/releases/R0562_Core0_HAL/tests/host/r0562_barrier_chain.golden' || { echo "[VERIFY-CMD-FAIL] command 106"; FAILS=$((FAILS+1)); }
+echo "### command 107"
+nice -n 19 /bin/sh -c 'cd /home/francesco/aminds-build/r0564-g3-verify && /home/francesco/aminds-build/r0564-g3-verify/build-verify/test_cores_digest_skip' || { echo "[VERIFY-CMD-FAIL] command 107"; FAILS=$((FAILS+1)); }
+echo "### command 108"
+nice -n 19 /bin/sh -c 'cd /home/francesco/aminds-build/r0564-g3-verify && bash /home/francesco/aminds-build/r0564-g3-verify/releases/R0562_Core0_HAL/tests/host/check_r0562_digest_structure.sh' || { echo "[VERIFY-CMD-FAIL] command 108"; FAILS=$((FAILS+1)); }
+echo "### command 109"
+nice -n 19 /bin/sh -c 'cd /home/francesco/aminds-build/r0564-g3-verify && bash /home/francesco/aminds-build/r0564-g3-verify/releases/R0562_Core0_HAL/tests/host/check_r0562_digest_structure.sh --selftest' || { echo "[VERIFY-CMD-FAIL] command 109"; FAILS=$((FAILS+1)); }
+echo "### command 110"
+nice -n 19 /bin/sh -c 'cd /home/francesco/aminds-build/r0564-g3-verify && /usr/bin/cmake -E echo Running\ R0564\ the\ disk\ menu\ -\ T-PKT,\ T-OLD,\ T-FW,\ T-BRIDGE,\ T-FILTER,\ T-MENU,\ T-CAT,\ T-SWAP\ (F\ and\ hash),\ T-PANEL,\ T-HASH,\ T-FONT\ -\ ADR-0086\ and\ A1...' || { echo "[VERIFY-CMD-FAIL] command 110"; FAILS=$((FAILS+1)); }
+echo "### command 111"
+nice -n 19 /bin/sh -c 'cd /home/francesco/aminds-build/r0564-g3-verify && /home/francesco/aminds-build/r0564-g3-verify/build-verify/test_dm_packet' || { echo "[VERIFY-CMD-FAIL] command 111"; FAILS=$((FAILS+1)); }
+echo "### command 112"
+nice -n 19 /bin/sh -c 'cd /home/francesco/aminds-build/r0564-g3-verify && /home/francesco/aminds-build/r0564-g3-verify/build-verify/test_dm_old' || { echo "[VERIFY-CMD-FAIL] command 112"; FAILS=$((FAILS+1)); }
+echo "### command 113"
+nice -n 19 /bin/sh -c 'cd /home/francesco/aminds-build/r0564-g3-verify && /home/francesco/aminds-build/r0564-g3-verify/build-verify/test_dm_firmware' || { echo "[VERIFY-CMD-FAIL] command 113"; FAILS=$((FAILS+1)); }
+echo "### command 114"
+nice -n 19 /bin/sh -c 'cd /home/francesco/aminds-build/r0564-g3-verify && /home/francesco/aminds-build/r0564-g3-verify/build-verify/test_dm_bridge' || { echo "[VERIFY-CMD-FAIL] command 114"; FAILS=$((FAILS+1)); }
+echo "### command 115"
+nice -n 19 /bin/sh -c 'cd /home/francesco/aminds-build/r0564-g3-verify && /home/francesco/aminds-build/r0564-g3-verify/build-verify/test_dm_filter' || { echo "[VERIFY-CMD-FAIL] command 115"; FAILS=$((FAILS+1)); }
+echo "### command 116"
+nice -n 19 /bin/sh -c 'cd /home/francesco/aminds-build/r0564-g3-verify && /home/francesco/aminds-build/r0564-g3-verify/build-verify/test_dm_menu' || { echo "[VERIFY-CMD-FAIL] command 116"; FAILS=$((FAILS+1)); }
+echo "### command 117"
+nice -n 19 /bin/sh -c 'cd /home/francesco/aminds-build/r0564-g3-verify && /home/francesco/aminds-build/r0564-g3-verify/build-verify/test_dm_catalogue' || { echo "[VERIFY-CMD-FAIL] command 117"; FAILS=$((FAILS+1)); }
+echo "### command 118"
+nice -n 19 /bin/sh -c 'cd /home/francesco/aminds-build/r0564-g3-verify && /home/francesco/aminds-build/r0564-g3-verify/build-verify/test_dm_swap' || { echo "[VERIFY-CMD-FAIL] command 118"; FAILS=$((FAILS+1)); }
+echo "### command 119"
+nice -n 19 /bin/sh -c 'cd /home/francesco/aminds-build/r0564-g3-verify && /home/francesco/aminds-build/r0564-g3-verify/build-verify/test_dm_swap_hash' || { echo "[VERIFY-CMD-FAIL] command 119"; FAILS=$((FAILS+1)); }
+echo "### command 120"
+nice -n 19 /bin/sh -c 'cd /home/francesco/aminds-build/r0564-g3-verify && bash /home/francesco/aminds-build/r0564-g3-verify/releases/R0564_Disk_Menu/tests/host/run_panel_tests.sh' || { echo "[VERIFY-CMD-FAIL] command 120"; FAILS=$((FAILS+1)); }
+echo "### command 121"
+nice -n 19 /bin/sh -c 'cd /home/francesco/aminds-build/r0564-g3-verify && bash /home/francesco/aminds-build/r0564-g3-verify/releases/R0564_Disk_Menu/tests/host/run_hash_dm.sh' || { echo "[VERIFY-CMD-FAIL] command 121"; FAILS=$((FAILS+1)); }
+echo "### command 122"
+nice -n 19 /bin/sh -c 'cd /home/francesco/aminds-build/r0564-g3-verify && bash /home/francesco/aminds-build/r0564-g3-verify/releases/R0564_Disk_Menu/tests/host/check_menu_font.sh' || { echo "[VERIFY-CMD-FAIL] command 122"; FAILS=$((FAILS+1)); }
+echo "### command 123"
+nice -n 19 /bin/sh -c 'cd /home/francesco/aminds-build/r0564-g3-verify && /usr/bin/cmake -E echo Running\ R0542\ Part\ B\ the\ cores\ board\ structure\ -\ the\ wiring,\ the\ loop\ prints,\ the\ image\ kinds,\ the\ token\ table,\ the\ pair\ noinline,\ ADR-0081\ D10.6-D10.7,\ D17...' || { echo "[VERIFY-CMD-FAIL] command 123"; FAILS=$((FAILS+1)); }
+echo "### command 124"
+nice -n 19 /bin/sh -c 'cd /home/francesco/aminds-build/r0564-g3-verify && bash /home/francesco/aminds-build/r0564-g3-verify/tests/check_cores_board_structure.sh' || { echo "[VERIFY-CMD-FAIL] command 124"; FAILS=$((FAILS+1)); }
+echo "### command 125"
+nice -n 19 /bin/sh -c 'cd /home/francesco/aminds-build/r0564-g3-verify && bash /home/francesco/aminds-build/r0564-g3-verify/tests/check_cores_board_structure.sh --selftest' || { echo "[VERIFY-CMD-FAIL] command 125"; FAILS=$((FAILS+1)); }
+echo "### command 126"
+nice -n 19 /bin/sh -c 'cd /home/francesco/aminds-build/r0564-g3-verify && /usr/bin/cmake -E echo Running\ R0543\ the\ cores\ default\ flip\ -\ CD1-CD7:\ the\ computed\ default,\ the\ 32-configuration\ matrix,\ the\ built\ default,\ the\ boot-image\ bound,\ the\ registration,\ the\ closed-world\ rule,\ ADR-0082...' || { echo "[VERIFY-CMD-FAIL] command 126"; FAILS=$((FAILS+1)); }
+echo "### command 127"
+nice -n 19 /bin/sh -c 'cd /home/francesco/aminds-build/r0564-g3-verify && bash /home/francesco/aminds-build/r0564-g3-verify/tests/check_cores_default.sh' || { echo "[VERIFY-CMD-FAIL] command 127"; FAILS=$((FAILS+1)); }
+echo "### command 128"
+nice -n 19 /bin/sh -c 'cd /home/francesco/aminds-build/r0564-g3-verify && /usr/bin/cmake -E echo Running\ R0543\ mutate_default_flip.sh\ -\ the\ mutants\ of\ the\ computed\ default,\ the\ declared\ chain,\ the\ boot-image\ bound\ and\ the\ closed-world\ rule\ on\ a\ scratch\ copy...' || { echo "[VERIFY-CMD-FAIL] command 128"; FAILS=$((FAILS+1)); }
+echo "### command 129"
+nice -n 19 /bin/sh -c 'cd /home/francesco/aminds-build/r0564-g3-verify && bash /home/francesco/aminds-build/r0564-g3-verify/releases/R0543_Cores_Default_Flip/tests/host/mutate_default_flip.sh' || { echo "[VERIFY-CMD-FAIL] command 129"; FAILS=$((FAILS+1)); }
+echo "### command 130"
+nice -n 19 /bin/sh -c 'cd /home/francesco/aminds-build/r0564-g3-verify && /usr/bin/cmake -E echo Running\ R0543\ row\ 7d\ mutants\ -\ the\ inventory\ of\ image\ C\ against\ its\ mutants,\ ADR-0082\ D10...' || { echo "[VERIFY-CMD-FAIL] command 130"; FAILS=$((FAILS+1)); }
+echo "### command 131"
+nice -n 19 /bin/sh -c 'cd /home/francesco/aminds-build/r0564-g3-verify && bash /home/francesco/aminds-build/r0564-g3-verify/releases/R0543_Cores_Default_Flip/tests/host/mutate_observation_7d.sh' || { echo "[VERIFY-CMD-FAIL] command 131"; FAILS=$((FAILS+1)); }
+echo "### command 132"
+nice -n 19 /bin/sh -c 'cd /home/francesco/aminds-build/r0564-g3-verify && /usr/bin/cmake -E echo Running\ R0543\ the\ sitting\ rule\ self-test,\ which\ feeds\ every\ case\ through\ its\ second\ reader\ too,\ ADR-0082\ D6...' || { echo "[VERIFY-CMD-FAIL] command 132"; FAILS=$((FAILS+1)); }
+echo "### command 133"
+nice -n 19 /bin/sh -c 'cd /home/francesco/aminds-build/r0564-g3-verify && python3 -I -B /home/francesco/aminds-build/r0564-g3-verify/releases/R0543_Cores_Default_Flip/tests/host/default_flip_rule.py --selftest' || { echo "[VERIFY-CMD-FAIL] command 133"; FAILS=$((FAILS+1)); }
+echo "### command 134"
+nice -n 19 /bin/sh -c 'cd /home/francesco/aminds-build/r0564-g3-verify && /usr/bin/cmake -E echo Running\ R0546\ the\ publication\ clean\ -\ no\ wait\ hook\ with\ the\ cut,\ every\ other\ caller\ keeps\ it,\ P1-P6\ over\ five\ views\ and\ eight\ mutants,\ the\ level-1\ fix\ of\ finding\ B1-HANG,\ ADR-0084\ note\ of\ 2026-10-31,\ ADR-0056\ D7...' || { echo "[VERIFY-CMD-FAIL] command 134"; FAILS=$((FAILS+1)); }
+echo "### command 135"
+nice -n 19 /bin/sh -c 'cd /home/francesco/aminds-build/r0564-g3-verify && bash /home/francesco/aminds-build/r0564-g3-verify/releases/R0546_Flip_Core/tests/host/check_publish_clean.sh --selftest' || { echo "[VERIFY-CMD-FAIL] command 135"; FAILS=$((FAILS+1)); }
+echo "### command 136"
+nice -n 19 /bin/sh -c 'cd /home/francesco/aminds-build/r0564-g3-verify && /usr/bin/cmake -E echo Running\ R0546\ the\ publication\ clean\ on\ the\ host\ -\ the\ real\ driver,\ 0\ hook\ calls\ with\ the\ cut\ and\ 20\ without,\ and\ its\ mutant...' || { echo "[VERIFY-CMD-FAIL] command 136"; FAILS=$((FAILS+1)); }
+echo "### command 137"
+nice -n 19 /bin/sh -c 'cd /home/francesco/aminds-build/r0564-g3-verify && bash /home/francesco/aminds-build/r0564-g3-verify/releases/R0546_Flip_Core/tests/host/run_publish_nohook_test.sh' || { echo "[VERIFY-CMD-FAIL] command 137"; FAILS=$((FAILS+1)); }
+echo "### command 138"
+nice -n 19 /bin/sh -c 'cd /home/francesco/aminds-build/r0564-g3-verify && /usr/bin/cmake -E echo Running\ R0546\ the\ driver\ flip-core\ accessors\ on\ the\ host\ -\ the\ grant,\ shown\ from\ the\ checked\ echo,\ the\ start,\ the\ publication,\ ADR-0084\ D3-D4...' || { echo "[VERIFY-CMD-FAIL] command 138"; FAILS=$((FAILS+1)); }
+echo "### command 139"
+nice -n 19 /bin/sh -c 'cd /home/francesco/aminds-build/r0564-g3-verify && bash /home/francesco/aminds-build/r0564-g3-verify/releases/R0546_Flip_Core/tests/host/run_fb_flip_core_test.sh' || { echo "[VERIFY-CMD-FAIL] command 139"; FAILS=$((FAILS+1)); }
+echo "### command 140"
+nice -n 19 /bin/sh -c 'cd /home/francesco/aminds-build/r0564-g3-verify && /usr/bin/cmake -E echo Running\ R0546\ the\ mailbox\ with\ one\ owner\ -\ M1-M8\ in\ the\ effective\ preprocessor\ view\ and\ their\ mutants,\ ADR-0084\ D3...' || { echo "[VERIFY-CMD-FAIL] command 140"; FAILS=$((FAILS+1)); }
+echo "### command 141"
+nice -n 19 /bin/sh -c 'cd /home/francesco/aminds-build/r0564-g3-verify && bash /home/francesco/aminds-build/r0564-g3-verify/tests/check_flip_mbox.sh --selftest' || { echo "[VERIFY-CMD-FAIL] command 141"; FAILS=$((FAILS+1)); }
+echo "### command 142"
+nice -n 19 /bin/sh -c 'cd /home/francesco/aminds-build/r0564-g3-verify && /usr/bin/cmake -E echo Running\ R0546\ the\ flip\ capture\ grammar\ self-test\ -\ the\ flip:\ block,\ the\ boot\ and\ WARNING\ lines,\ ADR-0084\ D7...' || { echo "[VERIFY-CMD-FAIL] command 142"; FAILS=$((FAILS+1)); }
+echo "### command 143"
+nice -n 19 /bin/sh -c 'cd /home/francesco/aminds-build/r0564-g3-verify && bash /home/francesco/aminds-build/r0564-g3-verify/tests/check_flip_log_grammar.sh --selftest' || { echo "[VERIFY-CMD-FAIL] command 143"; FAILS=$((FAILS+1)); }
+echo "### command 144"
+nice -n 19 /bin/sh -c 'cd /home/francesco/aminds-build/r0564-g3-verify && /usr/bin/cmake -E echo Running\ R0546\ the\ four\ old\ grammar\ checkers\ on\ a\ real\ capture\ and\ its\ flip\ twin...' || { echo "[VERIFY-CMD-FAIL] command 144"; FAILS=$((FAILS+1)); }
+echo "### command 145"
+nice -n 19 /bin/sh -c 'cd /home/francesco/aminds-build/r0564-g3-verify && bash /home/francesco/aminds-build/r0564-g3-verify/releases/R0546_Flip_Core/tests/host/old_grammars_on_flip.sh' || { echo "[VERIFY-CMD-FAIL] command 145"; FAILS=$((FAILS+1)); }
+echo "### command 146"
+nice -n 19 /bin/sh -c 'cd /home/francesco/aminds-build/r0564-g3-verify && /usr/bin/cmake -E echo Running\ R0546\ the\ sitting\ b\ rule\ self-test\ -\ every\ row\ of\ D12.4,\ both\ readers\ agreeing,\ ADR-0084\ D12...' || { echo "[VERIFY-CMD-FAIL] command 146"; FAILS=$((FAILS+1)); }
+echo "### command 147"
+nice -n 19 /bin/sh -c 'cd /home/francesco/aminds-build/r0564-g3-verify && python3 -I -B /home/francesco/aminds-build/r0564-g3-verify/releases/R0546_Flip_Core/tests/host/flip_sitting_rule.py --selftest' || { echo "[VERIFY-CMD-FAIL] command 147"; FAILS=$((FAILS+1)); }
+echo "### command 148"
+nice -n 19 /bin/sh -c 'cd /home/francesco/aminds-build/r0564-g3-verify && /usr/bin/cmake -E echo Running\ R0546\ mutate_flip_rules.sh\ -\ the\ mutants\ of\ the\ rule\ readers...' || { echo "[VERIFY-CMD-FAIL] command 148"; FAILS=$((FAILS+1)); }
+echo "### command 149"
+nice -n 19 /bin/sh -c 'cd /home/francesco/aminds-build/r0564-g3-verify && bash /home/francesco/aminds-build/r0564-g3-verify/releases/R0546_Flip_Core/tests/host/mutate_flip_rules.sh' || { echo "[VERIFY-CMD-FAIL] command 149"; FAILS=$((FAILS+1)); }
+echo "### command 150"
+nice -n 19 /bin/sh -c 'cd /home/francesco/aminds-build/r0564-g3-verify && /usr/bin/cmake -E echo Running\ R0546\ the\ calibration\ reading\ self-test\ and\ its\ mutants\ -\ O1,\ O2,\ unclassified,\ the\ stops,\ ADR-0084\ D10-D11...' || { echo "[VERIFY-CMD-FAIL] command 150"; FAILS=$((FAILS+1)); }
+echo "### command 151"
+nice -n 19 /bin/sh -c 'cd /home/francesco/aminds-build/r0564-g3-verify && python3 -I -B /home/francesco/aminds-build/r0564-g3-verify/releases/R0546_Flip_Core/tests/host/flip_cal_reading.py --selftest' || { echo "[VERIFY-CMD-FAIL] command 151"; FAILS=$((FAILS+1)); }
+echo "### command 152"
+nice -n 19 /bin/sh -c 'cd /home/francesco/aminds-build/r0564-g3-verify && bash /home/francesco/aminds-build/r0564-g3-verify/releases/R0546_Flip_Core/tests/host/mutate_flip_cal_reading.sh' || { echo "[VERIFY-CMD-FAIL] command 152"; FAILS=$((FAILS+1)); }
+echo "### command 153"
+nice -n 19 /bin/sh -c 'cd /home/francesco/aminds-build/r0564-g3-verify && /usr/bin/cmake -E echo Running\ R0546\ the\ interlace\ gate\ mutants\ under\ the\ cut,\ ADR-0084\ D6...' || { echo "[VERIFY-CMD-FAIL] command 153"; FAILS=$((FAILS+1)); }
+echo "### command 154"
+nice -n 19 /bin/sh -c 'cd /home/francesco/aminds-build/r0564-g3-verify && bash /home/francesco/aminds-build/r0564-g3-verify/releases/R0546_Flip_Core/tests/host/mutate_interlace_gating_r0546.sh' || { echo "[VERIFY-CMD-FAIL] command 154"; FAILS=$((FAILS+1)); }
+echo "### command 155"
+nice -n 19 /bin/sh -c 'cd /home/francesco/aminds-build/r0564-g3-verify && /usr/bin/cmake -E echo Running\ R0461\ display\ window\ -\ the\ presented\ rectangle\ vs\ the\ model\ own\ gate,\ ADR-0058\ D7...' || { echo "[VERIFY-CMD-FAIL] command 155"; FAILS=$((FAILS+1)); }
+echo "### command 156"
+nice -n 19 /bin/sh -c 'cd /home/francesco/aminds-build/r0564-g3-verify && /home/francesco/aminds-build/r0564-g3-verify/build-verify/test_display_window' || { echo "[VERIFY-CMD-FAIL] command 156"; FAILS=$((FAILS+1)); }
+echo "### command 157"
+nice -n 19 /bin/sh -c 'cd /home/francesco/aminds-build/r0564-g3-verify && /usr/bin/cmake -E echo Running\ R0461\ window\ single-spelling\ check\ -\ the\ four\ numbers\ live\ once,\ in\ am_chipset.h...' || { echo "[VERIFY-CMD-FAIL] command 157"; FAILS=$((FAILS+1)); }
+echo "### command 158"
+nice -n 19 /bin/sh -c 'cd /home/francesco/aminds-build/r0564-g3-verify && bash /home/francesco/aminds-build/r0564-g3-verify/tests/check_display_window_spelling.sh' || { echo "[VERIFY-CMD-FAIL] command 158"; FAILS=$((FAILS+1)); }
+echo "### command 159"
+nice -n 19 /bin/sh -c 'cd /home/francesco/aminds-build/r0564-g3-verify && /usr/bin/cmake -E echo Running\ R0488\ interlace\ presentation\ -\ the\ woven\ row\ mapping,\ the\ parities,\ the\ guards,\ the\ transitions,\ the\ gating\ of\ option\ b,\ ADR-0058\ A2...' || { echo "[VERIFY-CMD-FAIL] command 159"; FAILS=$((FAILS+1)); }
+echo "### command 160"
+nice -n 19 /bin/sh -c 'cd /home/francesco/aminds-build/r0564-g3-verify && /home/francesco/aminds-build/r0564-g3-verify/build-verify/test_interlace_presentation' || { echo "[VERIFY-CMD-FAIL] command 160"; FAILS=$((FAILS+1)); }
+echo "### command 161"
+nice -n 19 /bin/sh -c 'cd /home/francesco/aminds-build/r0564-g3-verify && /usr/bin/cmake -E echo Running\ R0488\ gating\ single-spelling\ check\ -\ the\ flip\ gate\ is\ one\ predicate\ in\ main.c\ and\ in\ the\ test...' || { echo "[VERIFY-CMD-FAIL] command 161"; FAILS=$((FAILS+1)); }
+echo "### command 162"
+nice -n 19 /bin/sh -c 'cd /home/francesco/aminds-build/r0564-g3-verify && bash /home/francesco/aminds-build/r0564-g3-verify/tests/check_interlace_gating.sh' || { echo "[VERIFY-CMD-FAIL] command 162"; FAILS=$((FAILS+1)); }
+echo "### command 163"
+nice -n 19 /bin/sh -c 'cd /home/francesco/aminds-build/r0564-g3-verify && /usr/bin/cmake -E echo Running\ R0550\ the\ presented\ area\ -\ T-GEOM,\ T-WIDE,\ T-STD,\ T-LACE,\ T-SHORT,\ T-GRANTW,\ T-LADDER,\ T-FLIP5W,\ T-BOOT\ against\ the\ real\ driver,\ three\ builds,\ ADR-0058\ A3...' || { echo "[VERIFY-CMD-FAIL] command 163"; FAILS=$((FAILS+1)); }
+echo "### command 164"
+nice -n 19 /bin/sh -c 'cd /home/francesco/aminds-build/r0564-g3-verify && bash /home/francesco/aminds-build/r0564-g3-verify/releases/R0550_Presented_Area/tests/host/run_presented_area_tests.sh' || { echo "[VERIFY-CMD-FAIL] command 164"; FAILS=$((FAILS+1)); }
+echo "### command 165"
+nice -n 19 /bin/sh -c 'cd /home/francesco/aminds-build/r0564-g3-verify && /usr/bin/cmake -E echo Running\ R0550\ the\ init\ ladder\ -\ the\ real\ am_fb_rpi4_init\ against\ a\ fake\ firmware,\ I1-I10,\ three\ builds,\ ADR-0058\ A3.D5...' || { echo "[VERIFY-CMD-FAIL] command 165"; FAILS=$((FAILS+1)); }
+echo "### command 166"
+nice -n 19 /bin/sh -c 'cd /home/francesco/aminds-build/r0564-g3-verify && bash /home/francesco/aminds-build/r0564-g3-verify/releases/R0550_Presented_Area/tests/host/run_init_tests.sh' || { echo "[VERIFY-CMD-FAIL] command 166"; FAILS=$((FAILS+1)); }
+echo "### command 167"
+nice -n 19 /bin/sh -c 'cd /home/francesco/aminds-build/r0564-g3-verify && /usr/bin/cmake -E echo Running\ R0550\ the\ replicas\ -\ the\ shipped\ sink\ and\ the\ two\ measurement\ replicas\ present\ the\ same\ rectangle,\ byte\ for\ byte,\ ADR-0058\ A3.D4...' || { echo "[VERIFY-CMD-FAIL] command 167"; FAILS=$((FAILS+1)); }
+echo "### command 168"
+nice -n 19 /bin/sh -c 'cd /home/francesco/aminds-build/r0564-g3-verify && bash /home/francesco/aminds-build/r0564-g3-verify/releases/R0550_Presented_Area/tests/host/run_replica_test.sh' || { echo "[VERIFY-CMD-FAIL] command 168"; FAILS=$((FAILS+1)); }
+echo "### command 169"
+nice -n 19 /bin/sh -c 'cd /home/francesco/aminds-build/r0564-g3-verify && /usr/bin/cmake -E echo Running\ R0550\ the\ frame\ hash\ is\ taken\ before\ the\ crop\ -\ the\ compared\ quantity\ of\ the\ board\ Oracle\ does\ not\ depend\ on\ the\ rectangle...' || { echo "[VERIFY-CMD-FAIL] command 169"; FAILS=$((FAILS+1)); }
+echo "### command 170"
+nice -n 19 /bin/sh -c 'cd /home/francesco/aminds-build/r0564-g3-verify && bash /home/francesco/aminds-build/r0564-g3-verify/releases/R0550_Presented_Area/tests/host/run_hash_test.sh' || { echo "[VERIFY-CMD-FAIL] command 170"; FAILS=$((FAILS+1)); }
+echo "### command 171"
+nice -n 19 /bin/sh -c 'cd /home/francesco/aminds-build/r0564-g3-verify && /usr/bin/cmake -E echo Running\ R0550\ the\ copy\ range\ -\ the\ log\ refuses\ 242\ +\ 672,\ accepts\ 242\ +\ 670,\ and\ the\ chains\ over\ the\ window\ of\ the\ sink\ are\ equal\ on\ the\ three\ titles...' || { echo "[VERIFY-CMD-FAIL] command 171"; FAILS=$((FAILS+1)); }
+echo "### command 172"
+nice -n 19 /bin/sh -c 'cd /home/francesco/aminds-build/r0564-g3-verify && bash /home/francesco/aminds-build/r0564-g3-verify/releases/R0550_Presented_Area/tests/host/run_copy_range.sh /home/francesco/aminds-build/r0564-g3-verify/build-verify/libaminds_machine.a' || { echo "[VERIFY-CMD-FAIL] command 172"; FAILS=$((FAILS+1)); }
+echo "### command 173"
+nice -n 19 /bin/sh -c 'cd /home/francesco/aminds-build/r0564-g3-verify && /usr/bin/cmake -E echo Running\ R0550\ the\ boot\ line\ on\ the\ old\ grammar\ checkers,\ the\ lines\ of\ the\ real\ function\ in\ a\ real\ capture...' || { echo "[VERIFY-CMD-FAIL] command 173"; FAILS=$((FAILS+1)); }
+echo "### command 174"
+nice -n 19 /bin/sh -c 'cd /home/francesco/aminds-build/r0564-g3-verify && bash /home/francesco/aminds-build/r0564-g3-verify/releases/R0550_Presented_Area/tests/host/run_grammar_check.sh' || { echo "[VERIFY-CMD-FAIL] command 174"; FAILS=$((FAILS+1)); }
+echo "### command 175"
+nice -n 19 /bin/sh -c 'cd /home/francesco/aminds-build/r0564-g3-verify && /usr/bin/cmake -E echo Running\ R0550\ structure\ checks\ P1-P11\ and\ their\ selftest...' || { echo "[VERIFY-CMD-FAIL] command 175"; FAILS=$((FAILS+1)); }
+echo "### command 176"
+nice -n 19 /bin/sh -c 'cd /home/francesco/aminds-build/r0564-g3-verify && bash /home/francesco/aminds-build/r0564-g3-verify/releases/R0550_Presented_Area/tests/host/check_presented_area.sh' || { echo "[VERIFY-CMD-FAIL] command 176"; FAILS=$((FAILS+1)); }
+echo "### command 177"
+nice -n 19 /bin/sh -c 'cd /home/francesco/aminds-build/r0564-g3-verify && bash /home/francesco/aminds-build/r0564-g3-verify/releases/R0550_Presented_Area/tests/host/check_presented_area.sh --selftest' || { echo "[VERIFY-CMD-FAIL] command 177"; FAILS=$((FAILS+1)); }
+echo "### command 178"
+nice -n 19 /bin/sh -c 'cd /home/francesco/aminds-build/r0564-g3-verify && /usr/bin/cmake -E echo Running\ R0550\ mutants\ MA1-MA23\ -\ each\ must\ die,\ M0\ must\ pass...' || { echo "[VERIFY-CMD-FAIL] command 178"; FAILS=$((FAILS+1)); }
+echo "### command 179"
+nice -n 19 /bin/sh -c 'cd /home/francesco/aminds-build/r0564-g3-verify && bash /home/francesco/aminds-build/r0564-g3-verify/releases/R0550_Presented_Area/tests/host/mutate_presented_area.sh' || { echo "[VERIFY-CMD-FAIL] command 179"; FAILS=$((FAILS+1)); }
+echo "### command 180"
+nice -n 19 /bin/sh -c 'cd /home/francesco/aminds-build/r0564-g3-verify && /usr/bin/cmake -E echo Running\ R0463\ EMMC2\ block\ device\ -\ identification,\ divider,\ transactions,\ error\ path\ and\ wait\ hook\ against\ a\ fake\ controller...' || { echo "[VERIFY-CMD-FAIL] command 180"; FAILS=$((FAILS+1)); }
+echo "### command 181"
+nice -n 19 /bin/sh -c 'cd /home/francesco/aminds-build/r0564-g3-verify && /home/francesco/aminds-build/r0564-g3-verify/build-verify/test_sd_rpi4' || { echo "[VERIFY-CMD-FAIL] command 181"; FAILS=$((FAILS+1)); }
+echo "### command 182"
+nice -n 19 /bin/sh -c 'cd /home/francesco/aminds-build/r0564-g3-verify && /usr/bin/cmake -E echo Running\ R0463\ SHA-256\ -\ FIPS\ 180-4\ against\ the\ NIST\ example\ values\ and\ sha256sum...' || { echo "[VERIFY-CMD-FAIL] command 182"; FAILS=$((FAILS+1)); }
+echo "### command 183"
+nice -n 19 /bin/sh -c 'cd /home/francesco/aminds-build/r0564-g3-verify && /home/francesco/aminds-build/r0564-g3-verify/build-verify/test_sha256' || { echo "[VERIFY-CMD-FAIL] command 183"; FAILS=$((FAILS+1)); }
+echo "### command 184"
+nice -n 19 /bin/sh -c 'cd /home/francesco/aminds-build/r0564-g3-verify && /usr/bin/cmake -E echo Running\ R0463\ storage\ path\ -\ the\ load,\ the\ cycle\ refusals\ and\ guards\ 1-5\ against\ real\ FAT\ images\ from\ dosfstools\ and\ mtools...' || { echo "[VERIFY-CMD-FAIL] command 184"; FAILS=$((FAILS+1)); }
+echo "### command 185"
+nice -n 19 /bin/sh -c 'cd /home/francesco/aminds-build/r0564-g3-verify && /home/francesco/aminds-build/r0564-g3-verify/build-verify/test_storage_rpi4' || { echo "[VERIFY-CMD-FAIL] command 185"; FAILS=$((FAILS+1)); }
+echo "### command 186"
+nice -n 19 /bin/sh -c 'cd /home/francesco/aminds-build/r0564-g3-verify && /usr/bin/cmake -E echo Running\ R0480\ write-through\ span\ test\ suite...' || { echo "[VERIFY-CMD-FAIL] command 186"; FAILS=$((FAILS+1)); }
+echo "### command 187"
+nice -n 19 /bin/sh -c 'cd /home/francesco/aminds-build/r0564-g3-verify && /home/francesco/aminds-build/r0564-g3-verify/build-verify/test_writeback_span' || { echo "[VERIFY-CMD-FAIL] command 187"; FAILS=$((FAILS+1)); }
+echo "### command 188"
+nice -n 19 /bin/sh -c 'cd /home/francesco/aminds-build/r0564-g3-verify && /usr/bin/cmake -E echo Running\ R0482\ direct\ sector\ write\ test\ suite...' || { echo "[VERIFY-CMD-FAIL] command 188"; FAILS=$((FAILS+1)); }
+echo "### command 189"
+nice -n 19 /bin/sh -c 'cd /home/francesco/aminds-build/r0564-g3-verify && /home/francesco/aminds-build/r0564-g3-verify/build-verify/test_write_sectors' || { echo "[VERIFY-CMD-FAIL] command 189"; FAILS=$((FAILS+1)); }
+echo "### command 190"
+nice -n 19 /bin/sh -c 'cd /home/francesco/aminds-build/r0564-g3-verify && /usr/bin/cmake -E echo Running\ R0466\ run\ coalescing\ -\ one\ CMD25\ run\ per\ contiguous\ fragment,\ the\ directory\ write\ after\ the\ data,\ runs=\ and\ the\ LBA\ of\ a\ deferred\ failure...' || { echo "[VERIFY-CMD-FAIL] command 190"; FAILS=$((FAILS+1)); }
+echo "### command 191"
+nice -n 19 /bin/sh -c 'cd /home/francesco/aminds-build/r0564-g3-verify && /home/francesco/aminds-build/r0564-g3-verify/build-verify/test_storage_runs' || { echo "[VERIFY-CMD-FAIL] command 191"; FAILS=$((FAILS+1)); }
+echo "### command 192"
+nice -n 19 /bin/sh -c 'cd /home/francesco/aminds-build/r0564-g3-verify && /usr/bin/cmake -E echo Running\ R0463\ FatFs\ vendoring\ -\ the\ pin,\ ffconf.h\ with\ reasons,\ the\ kernel-flag\ build,\ freestanding\ memcmp/strchr...' || { echo "[VERIFY-CMD-FAIL] command 192"; FAILS=$((FAILS+1)); }
+echo "### command 193"
+nice -n 19 /bin/sh -c 'cd /home/francesco/aminds-build/r0564-g3-verify && bash /home/francesco/aminds-build/r0564-g3-verify/tests/check_fatfs_vendoring.sh' || { echo "[VERIFY-CMD-FAIL] command 193"; FAILS=$((FAILS+1)); }
+echo "### command 194"
+nice -n 19 /bin/sh -c 'cd /home/francesco/aminds-build/r0564-g3-verify && /usr/bin/cmake -E echo Running\ R0463\ storage\ confinement\ -\ no\ storage\ header\ in\ src/machine,\ FatFs\ only\ in\ the\ Pi\ 4\ image\ and\ host\ HAL\ tests...' || { echo "[VERIFY-CMD-FAIL] command 194"; FAILS=$((FAILS+1)); }
+echo "### command 195"
+nice -n 19 /bin/sh -c 'cd /home/francesco/aminds-build/r0564-g3-verify && bash /home/francesco/aminds-build/r0564-g3-verify/tests/check_storage_confinement.sh' || { echo "[VERIFY-CMD-FAIL] command 195"; FAILS=$((FAILS+1)); }
+echo "### command 196"
+nice -n 19 /bin/sh -c 'cd /home/francesco/aminds-build/r0564-g3-verify && /usr/bin/cmake -E echo Running\ R0463\ FatFs\ call\ sites\ -\ one\ file,\ the\ listed\ calls,\ the\ allowed\ open\ modes...' || { echo "[VERIFY-CMD-FAIL] command 196"; FAILS=$((FAILS+1)); }
+echo "### command 197"
+nice -n 19 /bin/sh -c 'cd /home/francesco/aminds-build/r0564-g3-verify && bash /home/francesco/aminds-build/r0564-g3-verify/tests/check_fatfs_call_sites.sh' || { echo "[VERIFY-CMD-FAIL] command 197"; FAILS=$((FAILS+1)); }
+echo "### command 198"
+nice -n 19 /bin/sh -c 'cd /home/francesco/aminds-build/r0564-g3-verify && /usr/bin/cmake -E echo Running\ R0463\ output-line\ spelling\ -\ the\ R0463\ prefix,\ the\ five\ printed\ lines\ and\ the\ 51\ code\ names,\ each\ spelled\ once...' || { echo "[VERIFY-CMD-FAIL] command 198"; FAILS=$((FAILS+1)); }
+echo "### command 199"
+nice -n 19 /bin/sh -c 'cd /home/francesco/aminds-build/r0564-g3-verify && bash /home/francesco/aminds-build/r0564-g3-verify/tools/check_r0463_line_spelling.sh' || { echo "[VERIFY-CMD-FAIL] command 199"; FAILS=$((FAILS+1)); }
+echo "### command 200"
+nice -n 19 /bin/sh -c 'cd /home/francesco/aminds-build/r0564-g3-verify && /usr/bin/cmake -E echo Running\ R0395\ fixed\ DMA\ slot\ grid\ check...' || { echo "[VERIFY-CMD-FAIL] command 200"; FAILS=$((FAILS+1)); }
+echo "### command 201"
+nice -n 19 /bin/sh -c 'cd /home/francesco/aminds-build/r0564-g3-verify && /home/francesco/aminds-build/r0564-g3-verify/build-verify/test_chipset_slot_grid' || { echo "[VERIFY-CMD-FAIL] command 201"; FAILS=$((FAILS+1)); }
+echo "### command 202"
+nice -n 19 /bin/sh -c 'cd /home/francesco/aminds-build/r0564-g3-verify && /usr/bin/cmake -E echo Running\ R0391\ MOVE\ matrix\ page-image\ check...' || { echo "[VERIFY-CMD-FAIL] command 202"; FAILS=$((FAILS+1)); }
+echo "### command 203"
+nice -n 19 /bin/sh -c 'cd /home/francesco/aminds-build/r0564-g3-verify && /usr/bin/cmake -E env python3 /home/francesco/aminds-build/r0564-g3-verify/tests/check_move_matrix_derivation.py' || { echo "[VERIFY-CMD-FAIL] command 203"; FAILS=$((FAILS+1)); }
+echo "### command 204"
+nice -n 19 /bin/sh -c 'cd /home/francesco/aminds-build/r0564-g3-verify && /usr/bin/cmake -E echo ' || { echo "[VERIFY-CMD-FAIL] command 204"; FAILS=$((FAILS+1)); }
+echo "### command 205"
+nice -n 19 /bin/sh -c 'cd /home/francesco/aminds-build/r0564-g3-verify && /usr/bin/cmake -E echo ===\ Oracles\ exercised\ by\ this\ run\ ===' || { echo "[VERIFY-CMD-FAIL] command 205"; FAILS=$((FAILS+1)); }
+echo "### command 206"
+nice -n 19 /bin/sh -c 'cd /home/francesco/aminds-build/r0564-g3-verify && /usr/bin/cmake -E echo \ \ [x]\ the\ in-house\ acceptance\ suites' || { echo "[VERIFY-CMD-FAIL] command 206"; FAILS=$((FAILS+1)); }
+echo "### command 207"
+nice -n 19 /bin/sh -c 'cd /home/francesco/aminds-build/r0564-g3-verify && /usr/bin/cmake -E echo \ \ [x]\ MCL68\ -\ the\ MicroCoreLabs\ opcode\ suite,\ run\ as\ a\ real\ 68000\ program' || { echo "[VERIFY-CMD-FAIL] command 207"; FAILS=$((FAILS+1)); }
+echo "### command 208"
+nice -n 19 /bin/sh -c 'cd /home/francesco/aminds-build/r0564-g3-verify && /usr/bin/cmake -E echo \ \ [\ ]\ SingleStepTests/m68000\ -\ NOT\ RUN\ BY\ THIS\ TARGET' || { echo "[VERIFY-CMD-FAIL] command 208"; FAILS=$((FAILS+1)); }
+echo "### command 209"
+nice -n 19 /bin/sh -c 'cd /home/francesco/aminds-build/r0564-g3-verify && /usr/bin/cmake -E echo \ \ \ \ \ \ ~138\ MB\ of\ third-party\ data,\ deliberately\ not\ committed.' || { echo "[VERIFY-CMD-FAIL] command 209"; FAILS=$((FAILS+1)); }
+echo "### command 210"
+nice -n 19 /bin/sh -c 'cd /home/francesco/aminds-build/r0564-g3-verify && /usr/bin/cmake -E echo \ \ \ \ \ \ It\ is\ the\ oracle\ that\ found\ most\ of\ the\ real\ defects\ in' || { echo "[VERIFY-CMD-FAIL] command 210"; FAILS=$((FAILS+1)); }
+echo "### command 211"
+nice -n 19 /bin/sh -c 'cd /home/francesco/aminds-build/r0564-g3-verify && /usr/bin/cmake -E echo \ \ \ \ \ \ R0367-R0393,\ so\ a\ green\ run\ here\ is\ NOT\ the\ whole\ story.' || { echo "[VERIFY-CMD-FAIL] command 211"; FAILS=$((FAILS+1)); }
+echo "### command 212"
+nice -n 19 /bin/sh -c 'cd /home/francesco/aminds-build/r0564-g3-verify && /usr/bin/cmake -E echo \ \ \ \ \ \ Fetch\ it\ with\ tools/fetch_vectors.sh,\ then\ sweep\ it\ with' || { echo "[VERIFY-CMD-FAIL] command 212"; FAILS=$((FAILS+1)); }
+echo "### command 213"
+nice -n 19 /bin/sh -c 'cd /home/francesco/aminds-build/r0564-g3-verify && /usr/bin/cmake -E echo \ \ \ \ \ \ tools/vecflat.py\ piped\ into\ build/am68k_vectors.' || { echo "[VERIFY-CMD-FAIL] command 213"; FAILS=$((FAILS+1)); }
+echo "RESUME_COMMANDS=213 RESUME_FAILS=${FAILS}"

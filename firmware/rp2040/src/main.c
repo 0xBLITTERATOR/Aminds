@@ -27,6 +27,7 @@
 #include "am_packetizer.h"
 #include "am_keymap.h"
 #include "am_hid_report.h"
+#include "am_hostmap.h"      /* R0564: usage -> host function (F12 -> MENU) */
 #include "am_hid_mount.h"
 #include "am_mouse_report.h"
 #include "am_hid_descriptor.h"
@@ -72,6 +73,11 @@ static uint32_t          g_ptr_next_status_ms;
  * flip to AM_KEYMAP_ANSI here if the attached USB keyboard is ANSI. */
 #define KBD_FORM_FACTOR AM_KEYMAP_ISO
 static uint8_t g_keymap[256];
+
+/* R0564 (ADR-0086 D1.1): the usage -> host function table, built once at
+ * init beside the keymap, and the host-edge sink passed at the feed call
+ * (spec G1-2). The rules live in the host-tested modules; this is wiring. */
+static uint8_t g_hostmap[256];
 
 /* --- the sinks --------------------------------------------------------- */
 static void uart_tx(void *ctx, uint8_t byte)  { (void)ctx; uart_putc_raw(uart0, byte); }
@@ -283,6 +289,10 @@ static void hid_key_edge(void *ctx, uint8_t amiga_code, bool down)
     am_kbd_mcu_key(&g_mcu, amiga_code, down);
 }
 
+/* R0564 (ADR-0086 D1.1): F12's edge, never a key of the guest. */
+static void hid_host_edge(void *ctx, uint8_t fn, bool down) { (void)ctx; am_kbd_mcu_host(&g_mcu, fn, down); }
+static const am_hid_host_sink_t g_host_sink = { g_hostmap, hid_host_edge, NULL };
+
 /*
  * MOUNT AND UNMOUNT FIRE PER INTERFACE, NOT PER DEVICE, and a USB
  * keyboard routinely presents three: boot keyboard, consumer control
@@ -384,7 +394,7 @@ void tuh_hid_report_received_cb(uint8_t dev_addr, uint8_t instance,
      * the reentrancy bug this file's header forbids stays forbidden.
      */
     if (am_hid_mount_has(&g_mount, dev_addr, instance)) {
-        am_hid_report_feed(&g_hid, report, len, g_keymap, hid_key_edge, NULL);
+        am_hid_report_feed(&g_hid, report, len, g_keymap, hid_key_edge, NULL, &g_host_sink);
     } else if (am_hid_mount_has(&g_mouse_mount, dev_addr, instance)) {
         am_mouse_report_feed(&g_mouse, report, len, ptr_emit, NULL);
     } else if (am_hid_mount_has(&g_pad_mount, dev_addr, instance)) {
@@ -494,6 +504,7 @@ int main(void)
     uart_set_format(uart0, 8, 1, UART_PARITY_NONE);   /* 8N1, contract §1 */
     uart_set_fifo_enabled(uart0, true);
     am_keymap_build(g_keymap, KBD_FORM_FACTOR);  /* HID->Amiga table, once */
+    am_hostmap_build(g_hostmap);                 /* R0564: HID->host function table, once */
     am_hid_report_init(&g_hid);                  /* nothing held at power-on */
     am_hid_mount_init(&g_mount);                 /* no keyboard interfaces yet */
     am_hid_mount_init(&g_mouse_mount);           /* R0473: nor pointing ones */

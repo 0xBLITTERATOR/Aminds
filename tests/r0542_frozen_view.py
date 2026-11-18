@@ -318,8 +318,43 @@ def undo_r0563(root, rel, data):
         subprocess.run(["rm", "-rf", d])
 
 
+R0564_DECLARED = {   # [ADR-0086 and its Amendment A1 (R0564), RATIFIED by Francesco 2026-11-17 and 2026-11-18 ("a: ratifico (Recommended)"), spec revision 3] rel path -> sha256 of releases/R0564_Disk_Menu/tests/host/declared/<rel with / as __>.patch
+    # [R0564 Gate 3: each patch is the whole of the Disk Menu's edit of the file, cut against debbe2be (R0564's base, main's code): in main.c the drive
+    #  word, the catalogue's boot order and refusal print, ks_disk_swap's outcome, ks_menu_step and its helpers, the gesture block's place, the latches
+    #  in ks_cut and gov_present_gated with ks_cut's dated correction, the status tokens, the panel's attach and mark; in the board CMakeLists the
+    #  AMINDS_DISK_MENU option, its refusals R0564-1/-2, its banner token, its define and its sources. The edits are not under an AM_CORES
+    #  conditional, so mechanism (1) cannot undo them: a NINTH LAYER, the very first - R0564's patch comes off before R0559's and R0562's, zero fuzz
+    #  at every step. It must be RE-CUT in any commit that edits either file, and the pin moves with it.]
+    # [The stack of R0563 and R0564 (Francesco 2026-11-18, "a: pila unica (Recommended)"): R0564 sits on R0563, so its layer is the TENTH and comes off
+    #  first, before R0563's (the ninth). main.c's patch is RE-CUT against R0563's text of main.c (the stack's main.c minus R0564's edit), as R0564's
+    #  record requires; reverse-applied it gives R0563's main.c exactly, and R0563's own patch then gives main's. The board CMakeLists' patch is
+    #  unchanged (R0563 does not edit that file). Was, on R0564's own base: main.c e75eb445... (cut against debbe2be).]
+    "src/hal/rpi4/main.c": "fdb195252accad4dc839ca69b3e4fd65d49b8d93cbfadb6887d5671189815ffb",   # re-cut on the stack (was e75eb445..., cut against debbe2be)
+    "src/hal/rpi4/CMakeLists.txt": "1acb786a73fbd4f6569a980577d29d91159b7a42093864b21d6eb392f8c1ada1",
+}
+
+
+def undo_r0564(root, rel, data):
+    """R0564's declared patch (the Disk Menu's edits of main.c and of the board CMakeLists) reverse-applied with zero fuzz, or None."""
+    pf = os.path.join(root, "releases/R0564_Disk_Menu/tests/host/declared", rel.replace("/", "__") + ".patch")
+    if not os.path.exists(pf) or hashlib.sha256(open(pf, "rb").read()).hexdigest() != R0564_DECLARED[rel]:
+        return None
+    d = tempfile.mkdtemp(prefix="r0564_undo.")
+    try:
+        cur = os.path.join(d, "cur"); out = os.path.join(d, "out")
+        open(cur, "wb").write(data)
+        r = subprocess.run(["patch", "-R", "-F", "0", "-s", "-f", "-o", out, cur, pf], capture_output=True)
+        return open(out, "rb").read() if r.returncode == 0 else None
+    finally:
+        subprocess.run(["rm", "-rf", d])
+
+
 def pre_r0542(root, rel, data):
     """the file's bytes as they were before R0542 (bytes in, bytes or None out); [Annotated by ADR-0082 (R0543)] R0543's declared patch, where it has one, comes off first (the third layer). [Annotated by ADR-0084 (R0546)] R0546's, where it has one, comes off before it (the fourth layer)."""
+    if rel in R0564_DECLARED:   # [Annotated by ADR-0086 and A1 (R0564), RATIFIED by Francesco 2026-11-17 and 2026-11-18] a NINTH LAYER on its own base, the TENTH on the stack of R0563 and R0564 (his "a: pila unica (Recommended)"), the very first: the Disk Menu's declared patch of main.c and the board CMakeLists comes off before R0563's
+        data = undo_r0564(root, rel, data)
+        if data is None:
+            return None
     if rel in R0563_DECLARED:   # [Annotated by ADR-0023 A2 (R0563)] a NINTH LAYER, very first: A2's declared patch of main.c and mmu.h comes off before R0559's
         data = undo_r0563(root, rel, data)
         if data is None:

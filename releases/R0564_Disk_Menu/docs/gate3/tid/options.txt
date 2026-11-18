@@ -1,0 +1,126 @@
+# R0564 after T-ID's FAIL: three options for Gate 1, with evidence
+
+- Model: Opus 5.5 (`claude-opus-5-5`), configured effort high (as `../gate3_record.txt`). 2026-11-17.
+- Asked by the main session: evaluate option S (sink switch) as a scratch prototype beside the two options of the Gate 3 record, and answer four questions. Evidence only; the release's code is unchanged (`c04efd0b`).
+- Builds: all by the shipped recipe's configuration (F image: cores, flip core, cut; `Wb13_1.adf`; `aarch64-none-elf-gcc` 15.2.1 20251203; `-O3 -flto`). The base is `/home/francesco/aminds-build/r0564-tid-base` (a2b1e900, byte-identical to `kernel8-r0559-shipped.img`). The prototypes are scratch copies (no `.git`), `/home/francesco/aminds-build/r0564-tid-exp{S,S2,S3}-src`, built into `r0564-tid-exp{S,S2,S3}`. Their source changes against `c04efd0b` are in `option_s_prototype_patches.txt`.
+- Names used below: **S** = the main session's option (fb_on_line untouched; `fb_on_line_panel` draws through it, then overwrites the panel span; the sink's `on_line` switched at the latch). **S3** = S with the base function reached through a pointer saved at wiring instead of a direct call. **F** = the Gate 3 record's option 1 (a full second line function that draws the panel rows itself, selected by the same switch). **R** = the record's option 2 (relax T-ID).
+
+## 1. Who calls the sink's `on_line`, where, on which core
+
+**The call sites.** The machine calls `bus->display->on_line` in three places, all in `src/machine/am_bus.c`:
+- `am_bus_deliver_rows`, `:1624`, the in-clock path of a machine with no presentation log;
+- `am_bus_present`, `:1730`, the started-cores drain;
+- `am_bus_present`, `:1758`, the single-core drain.
+
+**What `bus->display` points to.** `bus->display` is a POINTER, `const struct am_display_sink *display` (`include/aminds/am_bus.h:551`). `am_bus_display_attach` stores the caller's pointer, `bus->display = sink;` (`am_bus.c:902`), and its own contract says "`sink` is borrowed - nothing is copied" (`am_bus.c:873`). The struct it points to is **`g_fb_sink`**, `static am_display_sink_t g_fb_sink;` (`src/hal/rpi4/main.c:831` at `c04efd0b`), a file-scope object of the board's `main.c`. It is:
+- filled by value from `am_fb_rpi4_sink`, which returns the struct with `on_line = fb_on_line`, or `fb_on_line_c0p` in probe images (`am_fb_rpi4.c:1358-1368`), at `main.c:4334`;
+- handed by address to `guest_run_kickstart(&g_machine, &g_fb_sink, ...)` (`main.c:4359`), which calls `am_machine_attach_display_sink(m, disp)` (`guest.c:915`), and that calls `am_bus_display_attach` (`am_machine.c:829`).
+
+**HAL object, not machine object.** `g_fb_sink` is not part of `am_machine_t`. Writing `g_fb_sink.on_line` is a write to a HAL object; `bus->display`, the machine's field, is never written by the switch. ADR-0084 D14.3's "no write to any machine object" (`ks_cut`'s contract, `main.c:2086`) holds.
+
+**Who calls those sites, and on which core.** The three call sites are reached only from:
+- the machine's step and boundary path: `am_machine.c:293`, `:383`, `:392`, `:1425`;
+- the bus's own drains and attaches: `am_bus.c:218`, `:898-926`, `:961`, `:1440`, `:1521-1524`, `:1972`.
+
+Every one of them runs on the bus process, which is core 0 in every image:
+- The Denise worker on core 1 calls only `am_cores_worker_run` (`smp_den_worker_main.c`). That loops over `am_cores_worker_step` (`am_cores.c:61-69`), whose calls are `am_denise_replay`, `am_denise_process_reset_only` and `atomic_load_explicit`: no bus delivery, no sink.
+- Core 2 never writes a pixel and calls no sink (ADR-0084 D1.1, D4.3, `0084:101`).
+- ADR-0084 D1.1: "Core 0 keeps the drain, the draw, the clean and the governor" (`0084:101`).
+
+**Per image variant:**
+
+| image | where `on_line` is called | the latch point (D4.3) | core |
+|---|---|---|---|
+| shipped F (cores, flip core, cut) | `am_bus_present` started-cores drain, `:1730`, from the step end, the inline drain and the sink-change drain | `ks_cut`, inside `fb_on_frame` (`am_fb_rpi4.c:1350-1353`), so inside the same drain loop, between two rows | 0 |
+| cores without the flip core, or flip core not started | same drain | `gov_present_gated` in `ks_field` (`main.c:1419ff`), after the step's drain | 0 |
+| no cores | `am_bus_present` single-core drain, `:1758` (the Kickstart image always has the log: `guest_set_present_log`, `main.c:4336`); `:1624` only for a machine without a log | `gov_present_gated` | 0 (one core) |
+| hash images (H, W; board hash) | the same drains; the frame-hash tap is `fb_on_line`'s first statement (`am_fb_rpi4.c:904-910` at a2b1e900) | as the configuration has it | 0 |
+| probe image (P) | the same drains; the sink's `on_line` is `fb_on_line_c0p` (`am_fb_rpi4.c:1362`), which brackets `fb_on_line` | `ks_cut` | 0 |
+| R-PO stages | their own replica sinks (`main.c:4409`, `:4431`, `:4458`) | no latch: the stages are compiled out of every Kickstart image (`main.c:4013-4024`), and `AMINDS_DISK_MENU` needs `AMINDS_KICKSTART_ROM` (refusal R0564-1) | 0 |
+
+**Program order, shown in the generated code** (option S3 build, `option_s_alignment_and_drain.txt`). In `am_bus_present`'s row loop, `bus->display` (`ldr x0, [x19, #40]`) and then `on_line` (`ldr x3, [x0]`) are reloaded for every row, immediately before `blr x3` (`+0x424 .. +0x444`). The previous row's `on_frame`, which is where `ks_cut` runs, is called in between (the `+0x37c` path). Both callbacks are opaque calls, so the compiler cannot keep the pointer in a register across them. A core-0 store to `g_fb_sink.on_line` in `ks_cut` is therefore seen by the very next row, which is the first row after the field marker. That is exactly the semantics the latched word `panel_top_x` has today. In `gov_present_gated` the store is made outside any drain, before the next drain.
+
+**One contract to annotate.** ADR-0072 D4 refuses a sink attach or detach from inside a callback (`docs/adr/0072-*.md:38`). It also says the rows waiting in the log "belong to the CURRENT sink" (`am_bus.c:885-886`). S calls neither attach nor detach, and the sink object stays the same. Only the HAL's own function pointer inside it changes, at the presentation unit's start. That is not what D4 forbids, but it is new, so it needs an annotation of ADR-0072 D4 / ADR-0044 D2.
+
+## 2. T-ID for option S
+
+| build | `fb_on_line` symbol | instructions | raw words differing from the base | store loops (registers included) | loop heads, mod 16 (doubled, woven) |
+|---|---|---|---|---|---|
+| base `a2b1e900` | `fb_on_line` at `0x809d0` | 128 | - | - | 0, 8 |
+| spec form `c04efd0b` | `fb_on_line.lto_priv.0` | 138 | - | **differ** | **8, 0** |
+| scratch B (test earlier) | `fb_on_line.lto_priv.0` | 138 | - | **differ** | **8, 0** |
+| **S** | `fb_on_line.lto_priv.0` at **`0x809d0`** | 128 | **4** | **equal** | 0, 8 |
+| S2 = S + `noinline` on `fb_on_line` | `fb_on_line.lto_priv.0` | 128 | **88** | **differ** | - |
+| **S3** = S, base reached by pointer | `fb_on_line.lto_priv.0` at **`0x809d0`** | 128 | **4** | **equal** | 0, 8 |
+
+Sources: `option_s_word_diff.txt`, `option_s_alignment_and_drain.txt`, `tid_verdict_option_{S,S2,S3}.txt`, `fb_on_line_option_{S,S2,S3}.txt`.
+
+- **S and S3:**
+  - The 4 differing words are the two `adrp`/`add` pairs that address `g_xrgb_lut`: `adrp x8, 5e7000` / `add #0xd40` against `adrp x8, 615000` / `add #0x180`. The table moved in `.bss` because the panel buffers and the larger catalogue were added. This is a data address, not code shape. T-ID's normalisation already maps it to the symbol.
+  - Everything else is bit-identical: same entry address, same loop-head addresses, same registers. Normalised by `tid_compare.py`, the whole function is identical in order, registers included. The verdict files print "FAIL" only on the spec-specific clause "no tail call `b fb_panel_line`", which does not apply to S.
+  - `fb_on_line`'s source is identical to `a2b1e900`'s; checked with `diff` of the function text.
+- **Does GCC keep `fb_on_line` out of line in S?** Yes, because the sink takes its address. GCC also **inlines a private copy** into `fb_on_line_panel` (205 instructions, no `bl`, `fb_on_line_panel_option_S.txt`). The copy the menu-closed path calls is the unchanged one. But that holds only because of an inlining decision: a heuristic, not a construction.
+- **Would `__attribute__((noinline))` help? No, it makes things worse (S2).** The direct call then survives (`bl fb_on_line.lto_priv.0`, with a frame record in the panel function), and **`fb_on_line`'s own body changes**: 88 words, a different allocation in both loops. With a visible direct caller, GCC's interprocedural passes reshape the callee.
+- **S3 makes it a construction.** `fb_on_line_panel` calls the base line function only through `fb->panel_base_line`, set at wiring from `g_fb_sink.on_line` (`blr x4`, 97 instructions, `fb_on_line_panel_option_S3.txt`). `fb_on_line` then has no direct caller: it is only address-taken, as on the base. In the probe image the saved pointer is `fb_on_line_c0p`, so the bracket stays around the base draw. **A spec for S should require S3's form, and T-ID should check it:** no `bl`/`b` to `fb_on_line*` anywhere in the image.
+- The same evidence covers **F**, provided F's function calls neither `fb_on_line` nor anything it inlines.
+
+## 3. Cost (computed from `docs/gate0/panel_cost_out.txt`; nothing measured)
+
+- **Menu closed, S/S3 and F: zero added instructions on the line path.** The sink's `on_line` is `fb_on_line` (or `_c0p`), the call is the bus's existing indirect call, and the function is the shipped one. The spec form costs one load, `eor`, `sub`, `cmp` and branch a line, about 256 a field. S adds **one store per presentation unit**, in the latch: `g_fb_sink.on_line`.
+- **Menu open, S/S3.** Denise's span is drawn by `fb_on_line`, then overwritten by the panel copy:
+  - extra per covered line: **+3,980..4,389 cycles** (the 8-bit index + LUT row, 640 columns x 2 rows at 3.11-3.43 cycles a stored pixel);
+  - extra per field (128 covered lines): **+509,440..561,792 cycles, i.e. +340..375 us** at 1.5 GHz.
+- **Against the margins** (Context 11; `panel_cost_out.txt`):
+  - **Per line:** at the S1 peak (93,234 of 96,450 cycles, t = 40, *Spooky Town*) the headroom is **3,216 cycles a line**. On every covered line the copy exceeds it by **764..1,173 cycles**.
+  - **Per field:** the S1 peak's headroom over a field is about 3,216 x 312 = 1.0 M cycles, about 670 us. The copy takes **51-56 %** of it, before any render (44..375 us when the content changes).
+  - **Rule L:** the worst window's margin is 2,454 us. A sustained 340-375 us a field, if not absorbed, is consumed in about 7 fields.
+  - **Hedges.** The copy's stores land on cache lines Denise's stores have just written, so the x1 rate is probably pessimistic. That is an assumption; boot 4 with the probe measures it (R-DM-COST).
+- **Menu open, F and the spec form:** net about **0** a covered line (the copy *replaces* the span, D4.5's assumption), as ADR-0086 D4.6 has it.
+- **R:** same as the spec form (one test a line closed, about 0 open), but with fb_on_line's code changed. In the build measured the loop heads moved (section 4).
+
+## 4. Which clauses each option changes
+
+| clause | S (S3 form) | F | R |
+|---|---|---|---|
+| **D4.1** composition point | **changed**: no test in `fb_on_line`; a second line function draws through the base function (by pointer), then copies the panel span on the covered rows, selected per presentation unit | **changed**: same switch; the second function draws the whole covered line itself (D4.1's five column ranges) and calls nothing of the base | unchanged |
+| **D4.2** why not at the publication | reason re-worded: S is an overwrite inside the draw, an *added* copy, not a replacement | unchanged | unchanged |
+| **D4.3** the latch | **amended**: it also stores the sink's `on_line` (one more core-0 HAL word); `panel_top_x`/`panel_buf` stay for the panel function | **amended**, as S | unchanged |
+| ADR-0072 D4 / ADR-0044 D2 (the sink contract) | **new annotation**: the board sink's `on_line` is a latched HAL word, changed only at the presentation unit's start (never by attach or detach); rows after the change go to the new function | **new annotation**, as S | - |
+| ADR-0084 D14.3 / Amends 23a, `ks_cut`'s comment | count +1 store (HAL object) | as S | unchanged |
+| **D4.5** storage and its cost assumption | storage unchanged; the assumption now prices an *added* copy | unchanged | unchanged |
+| **D4.6** cost | **changed**: closed 0 a line; open +3,980..4,389 cycles a covered line, +340..375 us a field (computed) | closed 0; open about 0 net (unchanged) | unchanged (closed: one test a line) |
+| Amends **18** (ADR-0058 A2's "ONE test per line") | **dropped**: A2 stands unamended (no second test) | **dropped** | stands |
+| Amends **19** (A3.D4 cost table) | re-stated: closed nothing; open + the span | re-stated: closed nothing; open net about 0 | stands |
+| Amends 22 (frame hash first) | holds **by construction** (`fb_on_line` runs first, unchanged) | must be re-made: F's function needs its own tap first (`bh_frame_row`), a second copy of the tap | stands |
+| Consequences, *Core 0* | re-stated (cost above) | re-stated: closed 0 | stands |
+| Acceptance **8** T-PANEL | closed rows: the base function itself (trivial); open: the rectangle exactly, Denise's pixels outside it, the switch only at the latch, never half a panel in flip images | open as today **plus**: F's non-panel pixels equal `fb_on_line`'s on every line, short lines and both parities (two copies of the line logic must agree) | unchanged |
+| Acceptance **9** T-HASH | holds by construction, test kept | **needed in earnest**: F's tap | unchanged |
+| Acceptance **10** T-ID | **re-defined, stronger**: `fb_on_line` word-identical to the base except relocated data addresses (the `g_xrgb_lut` pair), at the same loop-head alignment, and no direct `bl`/`b` to `fb_on_line*` in the image | as S | **relaxed** (below) |
+| R-DM-COST | trigger re-stated: an additive cost open; boot 4 measures | unchanged | unchanged |
+| spec 6.2 / 6.4 | rewritten: `fb_on_line_panel`; the members `panel_sink`, `panel_base_line`; how the probe brackets the copy (S3's pointer gives the base draw `C0P_DRAW`; the copy needs its own bracket for boot 4) | rewritten (a full line function, its own hash tap) | unchanged |
+| maintainability | one line function plus a 2-loop copy | **two line functions** that must stay equal (the reason Gate 1 should weigh F carefully) | none |
+
+**What concretely would bound R's risk, the risk T-ID was written for** (Context 11, the F1 lesson). The F1 defect was **structural**: GCC split `aud_tick`'s channel loop into two copies (288 instructions against 150). The board saw it as rule L at -33,025 us at t = 10. A pure register renaming is not structural on a Cortex-A72, which renames registers in hardware. But **the spec-form build also moved the loop heads** (doubled mod 16 0 -> 8, woven 8 -> 0, `option_s_alignment_and_drain.txt`): the 28-byte doubled loop now spans three 16-byte fetch blocks instead of two. That is a real layout change that a renaming-tolerant comparison would hide. So R would have to pin at least:
+1. **Isomorphism:** each store loop equal to the base's under one consistent register bijection (the same instructions, order and immediates); the rest of `fb_on_line` within the permitted additions, under the same bijection.
+2. **Layout:** each loop head at the same address mod 16 (better mod 64, a cache line) and the same loop length. **The spec form fails this today**, so R alone does not rescue the current code. A source or flag change to restore the alignment would itself change the image's layout elsewhere: a `-falign-loops` change is global.
+3. **No loop transformation:** no split, versioning or unrolling in `fb_on_line`. Extend R0559's `tests/target/check_audio_loop_split.sh`, which reads GCC's loop-split record at the LTO link, to name `fb_on_line`.
+4. **The board measure:** boot 2 (menu closed) rule L in every window and `throttled` 0, against F1's worst of -2,546 us; and on the probe image the `C0P_DRAW` bracket against R0562's recorded draw figures, the direct measure of the line path's cost.
+
+With (2) failing on the measured build, R in practice means accepting a measured codegen change on the line path and letting boot 2 and the probe judge it. That is exactly the kind of change the F1 lesson says cannot be judged by eye.
+
+## 5. Summary for the comparison
+
+- **S (S3 form):**
+  - `fb_on_line` provably unchanged: 4 data-address words only, same layout.
+  - Menu closed: zero line-path cost.
+  - Menu open: **+340..375 us a field**, computed, which exceeds the per-line headroom on covered lines at the S1 peak and takes about half the field headroom.
+  - Hash tap by construction; least code.
+  - Changes D4.1-D4.3, D4.6, T-ID, T-PANEL and Amends 18/19; annotates ADR-0072 D4 and ADR-0084 D14.3.
+- **F:**
+  - The same T-ID proof (no call to the base) and zero closed cost.
+  - About 0 net cost open, as the ratified D4.6.
+  - Price: a second full line function and a second hash tap, kept equal by T-PANEL and T-HASH.
+  - Changes D4.1, D4.3, T-ID, T-PANEL and Amends 18/19; annotates ADR-0072 D4.
+- **R:**
+  - Changes only Acceptance 10, but must add layout and loop-transformation pins to keep the F1 protection.
+  - The current spec-form build fails the layout pin (loop heads moved), so R does not pass the existing code without a further change judged on the board.

@@ -1012,7 +1012,9 @@ for f in ("boot.S", "mmu.c", "mmu.h", "link.ld", "uart0.c", "uart0.h", "config.t
 # bus.den_cores in the class-change bracket (K only); the pin moves with the file (the history above is kept). Was R0555's e4b36b37f50c8a0e7b0f70b71f8a44f5e8d7505c65326045e3c0932b39b58fe4.]
 # [Amended by ADR-0066 Amendment A2 (R0562 proposal A), RATIFIED by Francesco 2026-11-15 ("R0562 A: ratifico"), Decision 5: R12's writer list gains am_den_record_seal and R15 (f) pins the reader set of
 # the two record digests (Denise's and the popped copy's paula_digest) by function and count. The pin moves with the file (the history above is kept). Was R0558's a04a07e542062d9ab78f8637f64ad50d9fdb05e9662757789717648103262be2.]
-R0541_CCO_PIN = "664100ea04e10e62f7fc214b84fcb55f671ea8884dec5b395a1cecdc92a0534d"
+# [Amended by ADR-0086 and its Amendment A1 (R0564), RATIFIED by Francesco 2026-11-17 and 2026-11-18 ("a: ratifico (Recommended)"), spec revision 3 10.3: the groups %GROUP_PORT and
+# %GROUP_DRV, R3's g_disk_menu, row (13)'s clauses (p)-(r), the new row (18) (the menu unit) and R16 (g) (iii) (the Kickstart sink's writers). The pin moves with the file (the history above is kept). Was R0562 A's 664100ea04e10e62f7fc214b84fcb55f671ea8884dec5b395a1cecdc92a0534d.]
+R0541_CCO_PIN = "d2ecd3a888dcf2e7f56768c3b3ad55b38838dfff18d3e93da56e5ec82699b605"
 _cco = os.path.join(ROOT, "tests/check_component_observation.sh")
 if not os.path.exists(_cco) or hashlib.sha256(open(_cco, "rb").read()).hexdigest() != R0541_CCO_PIN:
     bad.append("tests/check_component_observation.sh is not R0541's pinned text (sha256 %s...)" % R0541_CCO_PIN[:16])
@@ -1064,6 +1066,12 @@ baseblobs = {k: v for k, v in baseblobs.items() if k not in R0541_EXC}
 # am_chipset.h, the manifest and the README move to R0563's text (each previous value recorded on its line); the Reference's am_bus.c, am_bus.h,
 # am_machine.c and am_machine.h and the seventh patch join the table. The machine's am_bus.c, am_bus.h, am_machine.c and am_machine.h are
 # R0541's exceptions above; every OFF-visible change of the six machine files is held by CS7 with R0563's declared hunks.]
+# [R0564 / ADR-0086 and its Amendment A1 (RATIFIED by Francesco 2026-11-17 and 2026-11-18, "a: ratifico (Recommended)"); amended where it lives because a ratified
+# decision changed include/aminds (not src/machine, not reference/): the packet contract's host type (am_packet.h: AM_PKT_HOST, its bound and AM_PKT_HOST_MENU),
+# the bridge's fourth sink and its two counters (am_input_bridge.h) and the port's two new functions (am_input_port.h) join this table, pinned by the sha256 of
+# their R0564 text - a later edit fails B12 until the pin is reviewed and changed here. src/machine includes none of the three; reference/ keeps its own copies, unchanged.]
+# [The stack of R0563 and R0564 (Francesco 2026-11-18, "a: pila unica (Recommended)"): the two releases' rows touch disjoint files, so the table is their
+# union, R0563's rows first; every pin was re-derived from the stacked tree's bytes and equals the release's own.]
 R0549_PINS = {
     "src/machine/am_chipset.c": "e4f2120b34e5ef8624428d14e1012424d8eae16055698988bdde7b56b8547b63",   # R0563 Gate 3 (ADR-0023 A2) (was R0559 rework F1's f6d3fc1b..., R0559 rework P1's 35bf48e6..., R0559 Gate 3's a5f84b2f..., R0557 Gate 3's 7743b495..., R0556 Gate 3's 296634be..., R0549 Gate 5's 481004e0..., before it 18cbd3d4...)
     "include/aminds/am_chipset.h": "c410d7048b9c51f6fec21564ab3a5a0fa787f4bdce19c59be37066eb1cd7c169",   # R0563 Gate 3 (ADR-0023 A2: the constant, seven fields, two declarations) (was R0559 Gate 3's e4cb5b30..., R0549 Gate 5's 2ba456fa..., before it 3b152acc...)
@@ -1080,6 +1088,9 @@ R0549_PINS = {
     "reference/include/aminds/am_bus.h": "de6b0ddcc0a7fe2f67e8fc0cc79c2431ff187d927f9a51b1f0e9b95793eaed52",   # R0563 Gate 3 (ADR-0023 A2): first changed by R0563
     "reference/src/machine/am_machine.c": "56efabdfe8186a7184d5d6303c897b9019f8215f71d5cf7a09623fb78e9d1a8b",   # R0563 Gate 3 (ADR-0023 A2): first changed by R0563
     "reference/include/aminds/am_machine.h": "95802df0ae9b0c6fb9f5f7af1edacda5bb81750e4bdee46ee86b7004f01e16b1",   # R0563 Gate 3 (ADR-0023 A2): first changed by R0563
+    "include/aminds/am_packet.h": "b4a4a87dfa7f6d45d1574aba80a5e223101f1ede0daa54e5696c4c4e5737530f",   # R0564 Gate 3 (ADR-0086 D1): the host type, its bound, AM_PKT_HOST_MENU (was the base's blob)
+    "include/aminds/am_input_bridge.h": "661ff4506fce0f7b482ed54c1ddf1a095738558a5f434b6bc8a64955adc2974d",   # R0564 Gate 3 (ADR-0086 D1.4): on_host, host, host_reserved (was the base's blob)
+    "include/aminds/am_input_port.h": "0c7e31856bd2745e7a4c56c3e7b28635c56481406aef773199140713f6491a14",   # R0564 Gate 3 (ADR-0086 D2): release_held, key_down (was the base's blob)
 }
 for _p, _h in sorted(R0549_PINS.items()):
     _f = os.path.join(ROOT, _p)

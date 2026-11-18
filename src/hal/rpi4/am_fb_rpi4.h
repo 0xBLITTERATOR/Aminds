@@ -101,6 +101,69 @@
 #define AM_FB_RPI4_WIDE_ROWS   (AM_FB_RPI4_FC_NREQ * AM_FB_RPI4_REQ_HEIGHT)
 #endif
 
+/*
+ * R0564 (ADR-0086 D4, RATIFIED by Francesco 2026-11-17, "R0564: ratifico; tutte a»."; spec 6.2, 6.4): THE DISK MENU'S PANEL. Its
+ * constants are spelled once, here (A3.D10's rule; ADR-0086 D4.8): an opaque 640 x 256 rectangle of 80 x 16 text cells (8 x 8 glyphs drawn
+ * at 1 column x 2 rows a pixel), centred in the presented rectangle: rows 128..383 (machine lines 108..235), columns
+ * (pres_cols - 640) / 2 .. + 639 (16..655 at 672 wide, 0..639 at the 640 fallback). The panel is stored as 8-bit colour indices, one byte a
+ * column, its rows stored once and drawn on two framebuffer rows (as Denise's are), double-buffered.
+ */
+#define AM_FB_PANEL_COLS     80u    /* text columns (cells) */
+#define AM_FB_PANEL_CELL_W   8u     /* a glyph is 8 pixels wide */
+#define AM_FB_PANEL_W        (AM_FB_PANEL_COLS * AM_FB_PANEL_CELL_W)   /* 640 */
+#define AM_FB_PANEL_H        256u   /* 16 text rows x 16 framebuffer rows */
+#define AM_FB_PANEL_TOP      128u   /* framebuffer row of the panel's first row: machine line 44 + 64 = 108 */
+#define AM_FB_PANEL_IDX_H    128u   /* index rows (each stored once, drawn on two framebuffer rows) */
+#define AM_FB_PANEL_BYTES    (AM_FB_PANEL_W * AM_FB_PANEL_IDX_H)   /* 81,920 */
+#define AM_FB_PANEL_ROWS     16u    /* text rows */
+/* The menu header spells its own grid (AM_DM_COLS 80, AM_DM_ROWS 16, AM_DM_PAGE 10); main.c, which includes both, holds the one place
+ * they are tied: _Static_assert(AM_DM_COLS == AM_FB_PANEL_COLS && AM_DM_ROWS == AM_FB_PANEL_ROWS && AM_DM_PAGE == AM_FB_PANEL_ROWS - 6u). (C-11) */
+#define AM_FB_PANEL_ROWPX    8u     /* index rows per text row */
+/* The "shown" encoding of the latched word panel_top_x (spec 6.2): 0 = hidden (every hand-built struct), shown = TOP ^ this. */
+#define AM_FB_PANEL_SHOWN_X  0x80000000u
+
+/* R0564 (ADR-0086 D5.2, Q11 a): Workbench 1.3's four colours as 12-bit RGB, COLOR00..COLOR03. SOURCE: an OBSERVATION, not a manual
+ * citation (spec 8, fall-back 2, decided by Francesco 2026-11-17, "A": no ROM Kernel Reference Manual text carrying them was found):
+ * releases/R0564_Disk_Menu/docs/gate3/host_observation.md section 1 - Workbench 1.3 (Wb13_1.adf, Kickstart 1.3 Rev 34.005) on the Frozen
+ * Reference host model, den_color[0..3] = 05A FFF 002 F80 at the end of every field 524..5999, no deviation. Roles (spec 8): index 0 the
+ * panel's background (COLOR00), 1 the text (COLOR01), 2 the separators (COLOR02), 3 the cursor bar (COLOR03, its text in index 0). */
+#define AM_FB_PANEL_RGB12  { /* COLOR00 */ 0x05Au, /* COLOR01 */ 0xFFFu, /* COLOR02 */ 0x002u, /* COLOR03 */ 0xF80u }
+#define AM_FB_PANEL_BG       0u     /* palette index: background */
+#define AM_FB_PANEL_FG       1u     /* palette index: text */
+#define AM_FB_PANEL_RULE     2u     /* palette index: a separator */
+#define AM_FB_PANEL_BAR      3u     /* palette index: the cursor bar */
+/* A text row's attribute, as the menu's composer returns it (AM_DM_ATTR_TEXT/_BAR/_RULE; main.c ties the two by _Static_assert). */
+#define AM_FB_PANEL_ATTR_TEXT 0u
+#define AM_FB_PANEL_ATTR_BAR  1u
+#define AM_FB_PANEL_ATTR_RULE 2u
+/* A separator text row: index rows 3 and 4 of its 8 carry the rule (spec 6.5). */
+#define AM_FB_PANEL_RULE_IR0 3u
+#define AM_FB_PANEL_RULE_IR1 4u
+
+/*
+ * The panel's state (spec 6.4). Declared here (C-11: am_fb_rpi4_t holds a pointer to it, and this driver does not depend on the menu
+ * header); the object is main.c's (.bss), attached once by am_fb_rpi4_panel_attach. ONE WRITER PER WORD (N-11): [render] members are
+ * written only by am_fb_panel_set_row/_render/_show/_hide (called from main.c's ks_menu_step), [latch] members only by
+ * am_fb_rpi4_panel_latch, [wiring] members only by am_fb_rpi4_panel_attach. Render and latch are two core-0 contexts in program order.
+ */
+typedef struct am_fb_panel {
+    uint8_t  buf[2][AM_FB_PANEL_BYTES] __attribute__((aligned(64)));   /* 163,840 B: the panel, double-buffered    [render] */
+    uint32_t pal[16];                          /* index -> XRGB8888, from AM_FB_PANEL_RGB12 by expand_12_to_xrgb8888 [wiring] */
+    char     cell[AM_FB_PANEL_ROWS][AM_FB_PANEL_COLS];   /* the logical text rows now on the panel (1,280 B)      [render] */
+    uint8_t  attr[AM_FB_PANEL_ROWS];                      /*                                                      [render] */
+    uint16_t stale[2];                         /* per buffer, one bit a text row: rows the buffer lacks             [render] */
+    uint8_t  want;                             /* the menu is open or inserting                                    [render] */
+    uint8_t  fits;                             /* the grant holds the whole panel: width >= px0 + W, height >= TOP + H  [wiring] */
+    uint32_t rseq;                             /* renders completed                                                [render] */
+    uint32_t mark_seq;                         /* renders that drew a new Inserting row (am_fb_panel_mark)         [render] */
+    uint32_t lseq;                             /* `rseq` as of the last latch that swapped                           [latch] */
+    uint8_t  back;                             /* the buffer the next render draws into; the other is the latched one   [latch] */
+    uint32_t latched_mark;                     /* `mark_seq` as of the latch that carried the Inserting row          [latch] */
+    uint8_t  carried;                          /* a latch has carried the Inserting row                              [latch] */
+    uint8_t  published_nf;                     /* a later latch point has been reached (the non-flip rule)           [latch] */
+    uint64_t row_latch_head;                   /* fb->fc.head at the carrying latch (flip images)                     [latch] */
+} am_fb_panel_t;
+
 typedef struct am_fb_rpi4 {
     volatile uint32_t *base;   /* framebuffer base, ARM-visible virtual addr */
     uint32_t pitch;            /* bytes per row, as the firmware returns it  */
@@ -223,6 +286,20 @@ typedef struct am_fb_rpi4 {
     uint32_t geom_wide_w;
     uint32_t geom_wide_virt_h;
     uint32_t geom_wide_nbuf;
+    /*
+     * R0564 (ADR-0086 D4.1, D4.3; spec 6.2): THE PANEL'S LATCHED WORDS, placed LAST and outside every #ifdef, so that no existing offset
+     * moves and a hand-built zero struct means "no panel" (R0550's rule for margin_periods). panel_top_x: 0 = hidden; shown,
+     * AM_FB_PANEL_TOP ^ AM_FB_PANEL_SHOWN_X, so fb_on_line's test is one unsigned compare. panel_buf: the latched buffer (0 or 1). Both are
+     * written by am_fb_rpi4_panel_latch only; `panel` is set once at wiring.
+     */
+    struct am_fb_panel *panel;      /* NULL: no panel attached; set once at wiring */
+    uint32_t panel_top_x;           /* LATCHED. 0 = hidden. Shown: AM_FB_PANEL_TOP ^ 0x80000000u. Written by the latch only. */
+    uint32_t panel_buf;             /* LATCHED buffer index (0 or 1). Written by the latch only. */
+    /* R0564 (ADR-0086 A1.3, A1.4, A1.6; spec revision 3, 6.2): the switch's four pointers, [wiring] (am_fb_rpi4_panel_attach only). */
+    am_display_sink_t  *panel_sink;         /* the sink whose on_line member the latch switches; NULL: no switch */
+    am_display_line_fn  panel_line_closed;  /* the sink's on_line as am_fb_rpi4_sink built it (fb_on_line, or fb_on_line_c0p) */
+    am_display_line_fn  panel_line_open;    /* fb_on_line_panel, or fb_on_line_panel_c0p (probe images) */
+    am_display_line_fn  panel_base;         /* the base the panel function draws through: fb_on_line, unbracketed */
 } am_fb_rpi4_t;
 
 /*
@@ -436,6 +513,38 @@ void am_fb_rpi4_fc_publish_closing(am_fb_rpi4_t *fb, fc_pub_t *P);
 #ifdef AM_CORES_FLIP_CUT
 void am_fb_rpi4_set_cut_hook(am_fb_rpi4_t *fb, void (*fn)(void *), void *ctx);
 #endif
+#endif
+
+#ifdef AMINDS_DISK_MENU
+/*
+ * R0564 (ADR-0086 D4; spec 6.4, 6.5): the panel's functions.
+ *
+ * am_fb_rpi4_panel_attach (wiring, after am_fb_rpi4_init and after the sink is filled): sets fb->panel, p->pal (16 entries; 4..15 equal
+ * index 0) and p->fits, from the granted geometry, and the switch's four pointers (A1.3): the sink, its on_line as built, the panel's line
+ * function, and the base (fb_on_line); p is left with nothing to show.
+ *
+ * am_fb_rpi4_panel_latch (core 0; at the presentation unit's start, ks_cut or gov_present_gated, ADR-0086 D4.3): if a render completed
+ * since the last latch it swaps the buffers; then writes the two latched words (panel_top_x, panel_buf) and THE SWITCH, the sink's on_line
+ * member (the panel's line function when shown, else the sink's own; ADR-0086 A1.3); and, in the Inserting flow only,
+ * records the carrying latch (latched_mark, carried, published_nf, row_latch_head: one load of core 0's own fc.head). No load of a core-2
+ * cell, no clean, no mailbox, no UART, no wait, no write to a machine object.
+ *
+ * am_fb_rpi4_panel_row_published (pure core-0 reads): 1 once a frame drawn with the latest Inserting row has been published: flip started,
+ * fc.head advanced by 2 since the carrying latch; otherwise a latch point later than the carrying one reached. A field late, never early
+ * (but see R-DM-STOPFRAME's not-started calibrated-vsync clause, N-7).
+ *
+ * am_fb_panel_set_row: the logical text row; marks it stale in both buffers if it differs. am_fb_panel_render: draws the back buffer's
+ * stale rows (every row changed since that buffer was last drawn), clears its mask, rseq++ if it drew; returns the text rows drawn.
+ * am_fb_panel_show: at open, both masks full, cell[] cleared, want = 1. am_fb_panel_hide: want = 0 (no erase).
+ */
+void     am_fb_rpi4_panel_attach(am_fb_rpi4_t *fb, am_fb_panel_t *p, am_display_sink_t *sink);
+void     am_fb_rpi4_panel_latch(am_fb_rpi4_t *fb);
+int      am_fb_rpi4_panel_row_published(const am_fb_rpi4_t *fb);
+void     am_fb_panel_set_row(am_fb_panel_t *p, unsigned text_row, const char cells[80], unsigned attr);
+unsigned am_fb_panel_render(am_fb_panel_t *p);
+void     am_fb_panel_show(am_fb_panel_t *p);
+void     am_fb_panel_hide(am_fb_panel_t *p);
+void     am_fb_panel_mark(am_fb_panel_t *p);   /* a render drew a new Inserting row: mark_seq++ (spec revision 3, 6.5) */
 #endif
 
 #endif /* AMINDS_HAL_RPI4_AM_FB_RPI4_H */

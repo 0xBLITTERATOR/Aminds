@@ -125,6 +125,7 @@ static am_disk_medium_t g_disk_medium;
 static am_disk_swap_t g_swap;
 static am_machine_t g_machine;
 #define ks_disk_swap new_ks_disk_swap
+#include "am_disk_outcome.h"   /* R0564 (ADR-0086 D7.2; spec 10.3, C-7): ks_disk_swap returns an am_dm_outcome_t */
 #include SWAP_DRIVER_INC
 #undef ks_disk_swap
 #define ks_disk_swap base_ks_disk_swap

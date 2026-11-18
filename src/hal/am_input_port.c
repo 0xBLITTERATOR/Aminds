@@ -156,6 +156,49 @@ bool am_input_port_push_pointing(am_input_port_t *port, am_pointing_event_t ev)
     return true;
 }
 
+/* R0564 (ADR-0086 D2.4): the disk menu's release of the guest's held keys at
+ * its open. A host-group function: it reads and writes only [host] members
+ * (through the existing push path) and calls no model, no callback and no
+ * machine-half function. A refused BREAK leaves the bit in `down` for the
+ * recovery, exactly as any refused BREAK does; out_codes reports it all the
+ * same, so the menu owns it and drops the later physical BREAK. */
+unsigned am_input_port_release_held(am_input_port_t *port, uint8_t keep, uint8_t out_codes[16])
+{
+    unsigned code, n = 0u;
+
+    if (out_codes != NULL) {
+        memset(out_codes, 0, 16u);
+    }
+    if (port == NULL) {
+        return 0u;
+    }
+    for (code = 0u; code < 128u; code++) {
+        if (code == (unsigned)keep || !bit_get(port->down, (uint8_t)code)) {
+            continue;
+        }
+        if (out_codes != NULL) {
+            bit_set(out_codes, (uint8_t)code);
+        }
+        n++;
+        {
+            am_kbd_event_t ev;
+            ev.kind = AM_KBD_EV_BREAK;
+            ev.code = (uint8_t)code;
+            (void)am_input_port_push_key(port, ev);
+        }
+    }
+    return n;
+}
+
+/* R0564 (ADR-0086 D2.4): one bit of `down`. A host-group read. */
+bool am_input_port_key_down(const am_input_port_t *port, uint8_t code)
+{
+    if (port == NULL) {
+        return false;
+    }
+    return bit_get(port->down, (uint8_t)(code & 0x7Fu)) != 0;
+}
+
 typedef enum {
     TAKE_START,      /* nothing taken yet: fix the queue's length */
     TAKE_QUEUE,      /* the queue's events, then the end-of-queue test */

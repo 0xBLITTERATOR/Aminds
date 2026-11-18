@@ -1,0 +1,7 @@
+[PASS] the base kernel8.img is byte-identical to kernel8-r0559-shipped.img (sha256 a0c8f9dcfecd45efef2f8897e772a7d813248c640c07b82bf42b71e52cb23907)
+[FAIL] fb_on_line's source text differs from a2b1e900's
+  [INFO] (S) one symbol each: base fb_on_line at 0x809d0, on fb_on_line.lto_priv.0 at 0x81310
+  [INFO] (A) entry modulo 64 equal (16)
+  [INFO] (R) no branch from any other function to fb_on_line's entry 0x81310
+  [FAIL] (W) instruction count differs: base 128, on 136
+T-ID (identity): FAIL

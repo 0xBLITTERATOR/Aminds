@@ -146,7 +146,9 @@ def rules(root, run_cmake=True):
     en = [x.lower() for x in re.findall(r"C0P_(\w+)", enum.group(1))] if enum else None
     res["P6"] = (names == SLOTS and rs == SLOTS and en is not None and en[:len(SLOTS)] == SLOTS, "slot order: core0_probe.c %s, reader %s, enum %s: one copy" % (names, rs, en))
     # P7
-    sites = {"step": ("guest.c", 1), "drain": ("guest.c", 1), "bound": ("guest.c", 1), "field": ("guest.c", 1), "pace": ("main.c", 1), "clean": ("am_fb_rpi4.c", 1), "draw": ("am_fb_rpi4.c", 1), "sink": ("am_audio_rpi4.c", 1),
+    # [Amended by ADR-0086 Amendment A1 (R0564), RATIFIED by Francesco 2026-11-18 ("a: ratifico (Recommended)"), A1.4: the draw slot has TWO end sites in am_fb_rpi4.c -
+    #  fb_on_line_c0p (R0562's) and fb_on_line_panel_c0p (the panel's line function in probe images, the same bracket around fb_on_line_panel). Was 1.]
+    sites = {"step": ("guest.c", 1), "drain": ("guest.c", 1), "bound": ("guest.c", 1), "field": ("guest.c", 1), "pace": ("main.c", 1), "clean": ("am_fb_rpi4.c", 1), "draw": ("am_fb_rpi4.c", 2), "sink": ("am_audio_rpi4.c", 1),
              "pres": ("core0_probe.c", 1)}
     bad = []
     for s, (f, k) in sites.items():

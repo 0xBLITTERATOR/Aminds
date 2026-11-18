@@ -78,6 +78,20 @@ TERMS = ["AMINDS_SMP", "AMINDS_KICKSTART_ROM", 'AMINDS_LAYOUT STREQUAL "default"
 #  first of all, before R0555's, zero fuzz, its pin read from tests/r0542_frozen_view.py's R0558_DECLARED]
 # [Amended by ADR-0085 A4 (R0562), RATIFIED by Francesco 2026-11-15 ("R0562 A4: ratifico e R0561: ratifico; Q1 a; Q2 a; Q3 b; Q4 a"): an eighth layer - the core-0 probe's pinned declared patch (the AMINDS_CORE0_PROBE option) comes off first of all, before R0558's, zero fuzz,
 #  its pin read from tests/r0542_frozen_view.py's R0562_DECLARED]
+# [Amended by ADR-0086 and its Amendment A1 (R0564), RATIFIED by Francesco 2026-11-17 and 2026-11-18 ("a: ratifico (Recommended)"): a ninth layer - the Disk Menu's pinned declared patch
+#  (the AMINDS_DISK_MENU option, its refusals, banner token, define and sources) comes off first of all, before R0562's, zero fuzz, its pin read from tests/r0542_frozen_view.py's R0564_DECLARED]
+pf64 = os.path.join(root, "releases/R0564_Disk_Menu/tests/host/declared/src__hal__rpi4__CMakeLists.txt.patch")
+mod64 = open(os.path.join(root, "tests/r0542_frozen_view.py"), encoding="utf-8").read()
+m64 = re.search(r'R0564_DECLARED\s*=\s*\{[^}]*"src/hal/rpi4/CMakeLists.txt":\s*"([0-9a-f]{64})"', mod64)
+if not os.path.exists(pf64) or not m64 or m64.group(1) != hashlib.sha256(open(pf64, "rb").read()).hexdigest():
+    bad.append("R0564's declared patch is missing or differs from R0564_DECLARED's pin")
+else:
+    t64 = tempfile.mkdtemp(prefix="cd1r0564.")
+    p64 = os.path.join(t64, "pre_r0564")
+    if subprocess.run(["patch", "-R", "-F", "0", "-s", "-f", "-o", p64, p, pf64], capture_output=True).returncode != 0:
+        bad.append("R0564's declared patch does not reverse-apply (patch -R -F 0) to src/hal/rpi4/CMakeLists.txt")
+    else:
+        p = p64
 pf62 = os.path.join(root, "releases/R0562_Core0_HAL/tests/host/declared/src__hal__rpi4__CMakeLists.txt.patch")
 mod62 = open(os.path.join(root, "tests/r0542_frozen_view.py"), encoding="utf-8").read()
 m62 = re.search(r'R0562_DECLARED\s*=\s*\{[^}]*"src/hal/rpi4/CMakeLists.txt":\s*"([0-9a-f]{64})"', mod62)
@@ -398,6 +412,7 @@ EXEMPT = {
     "AMINDS_CORES_K_PROBE": "dependent option: it needs AMINDS_CORES_K_ALLP and so AMINDS_CORES_K, a deny term, so it cannot be on in the shipped configuration (R0558, ADR-0085 A3 S1)",   # [Amended by ADR-0085 A3 (R0558)]
     "AMINDS_CORE0_PROBE": "an instrument ADDED to the shipped configuration, not a deny term: the image it measures is the shipped flip-core image plus the probe (OFF by default; refused without AMINDS_FLIP_CORE, AMINDS_FLIP_CUT or the ROM, and with the hash and K images); it cannot turn the cores default on or off (R0562, ADR-0085 A4 PROPOSED, CD7 classification pending his ratification)",   # [Amended by ADR-0085 A4 (R0562), PROPOSED]
     "AMINDS_CORES_K_ALLP": "dependent option: it needs AMINDS_CORES_K, a deny term, so it cannot be on in the shipped configuration (R0555, ADR-0085 D8.2)",
+    "AMINDS_DISK_MENU": "a feature OF the shipped configuration, not a deny term: ON by default in every Kickstart-ROM image but the calibration one, the shipped flip-core image included (R0564, ADR-0086 D8; refused without the ROM and with AMINDS_FLIP_CAL); the condition does not read it, so it cannot turn the cores default on or off",   # [Amended by ADR-0086 (R0564), RATIFIED by Francesco 2026-11-17]
 }
 inputs = set()
 inputs |= set(re.findall(r"^\s*option\((AMINDS_[A-Z0-9_]+)\b", txt, re.M))

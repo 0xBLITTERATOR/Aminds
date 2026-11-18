@@ -653,6 +653,8 @@ $OWNER{$_} = 'machine' for @MACH_MEMBERS;
 
 my %GROUP_PORT = (
     am_input_port_push_key => 'host', am_input_port_push_reset => 'host', am_input_port_push_pointing => 'host',
+    # [Amended by ADR-0086 (R0564), RATIFIED by Francesco 2026-11-17, D2.4 and Amends rows 9-10:] the disk menu's two host-group functions
+    am_input_port_release_held => 'host', am_input_port_key_down => 'host',
     port_take => 'host', port_closed => 'host', port_refuse => 'host', port_enqueue => 'host',
     bit_get => 'host', bit_set => 'host', bit_clr => 'host',
     am_input_port_boundary => 'machine', port_key => 'machine', port_reset => 'machine', port_pointing => 'machine', port_record => 'machine',
@@ -660,9 +662,11 @@ my %GROUP_PORT = (
 );
 my %GROUP_DRV = (
     sink_event => 'host', sink_reset => 'host', sink_pointing => 'host', kbd_input_poll => 'host',
+    sink_host => 'host',                                   # [Amended by ADR-0086 (R0564), D1.4, D2.1, Amends row 8:] the fourth sink
     observe_key => 'machine', record_sink => 'machine',
     kbd_input_init => 'wiring', kbd_input_bind_pointing => 'wiring', kbd_input_bind_record => 'wiring',
     kbd_input_port => 'wiring', kbd_input_bridge => 'wiring', kbd_input_disk_select => 'wiring',
+    kbd_input_disk_menu => 'wiring',                       # [Amended by ADR-0086 (R0564), D2.1:] the menu's wiring accessor
 );
 
 # R4a: the members of am_input_port_t with their tags, from the header's raw text
@@ -920,8 +924,8 @@ sub fn_calls_excluding_self {
         my @r2 = r2_bad($ht);
         push @x, "R2: the host functions have receivers (none allowed): " . join(", ", @r2) if @r2;
         my @objs = sort map { @{$_->{names}} } grep { $_->{kind} eq 'obj' && !$_->{const} && !$_->{extern} } @{$f->{st}};
-        my $want = join(",", sort qw(g_bridge g_port g_disk_select));
-        push @x, "R3: the non-const file-scope objects are [" . join(" ", @objs) . "], want [g_bridge g_disk_select g_port]" if join(",", @objs) ne $want;
+        my $want = join(",", sort qw(g_bridge g_port g_disk_select g_disk_menu));   # [Amended by ADR-0086 (R0564), D2.1:] g_disk_menu
+        push @x, "R3: the non-const file-scope objects are [" . join(" ", @objs) . "], want [g_bridge g_disk_menu g_disk_select g_port]" if join(",", @objs) ne $want;
         my %h6 = r6_hits($f->{code});
         push @x, "R6: names a bare global or its macro: " . join(", ", map { "$_ x$h6{$_}" } sort keys %h6) if %h6;
         my @ext = extern_obj_decls($f->{code});
@@ -1958,6 +1962,122 @@ sub r4c_dio {
     }
 }
 
+# ---------------------------------------------------------------- (18) the disk menu unit (R0564)
+# [Added by ADR-0086 (R0564), RATIFIED by Francesco 2026-11-17, D3.4, Amends row 10a; spec 5.6, revision 3 section 14 item 1:] the menu unit,
+# on the model of row (16): R1 (no am_disk_swap_, am_disk_io_, am_disk_select_, am_storage_, UART or board identifier; am_input_port_ and the
+# shared contract's header allowed); R2 (receivers: the unit's own m, port, out, hv, v, n, ev and the locals it reads); R3 (no file-scope
+# state); R4a (every member of am_disk_menu_t has exactly one tag, [host] or [driver], the sets pinned); R4b (every function in a group; a
+# group writes only its own tag's members; the cross-group reads exactly drv_poll's five and the counters' read); R6; R7.
+my @DM_HOST = qw(state awaiting_view view_seq_at_open cursor status owned caps_pending btn_wire sw_wire opens withheld released dropped orphan req seen);
+my @DM_DRV  = qw(taken out view view_seq);
+my %DM_GROUP = (
+    am_disk_menu_filter_key => 'host', am_disk_menu_filter_pointing => 'host', am_disk_menu_reset => 'host', am_disk_menu_host => 'host',
+    am_disk_menu_host_step => 'host', am_disk_menu_counters => 'host',
+    dm_unanswered => 'host', dm_push_ptr => 'host', dm_open => 'host', dm_close => 'host', dm_resolve_view => 'host', dm_status_of => 'pure',
+    dm_page => 'pure', dm_key => 'host', dm_bit_get => 'pure', dm_bit_set => 'pure', dm_bit_clr => 'pure',
+    am_disk_menu_drv_poll => 'driver', am_disk_menu_drv_view => 'driver', am_disk_menu_drv_outcome => 'driver', am_disk_menu_drv_answered => 'driver',
+    am_dm_row_text => 'pure', dm_fill => 'pure', dm_len => 'pure', dm_put => 'pure', dm_put3 => 'pure', dm_entry => 'pure',
+    dm_drive_name => 'pure', dm_put_dec_right => 'pure',
+    am_disk_menu_init => 'wiring',
+);
+{
+    my $n = 18;
+    my $h = load("src/hal/rpi4/am_disk_menu.h");
+    my $c = load("src/hal/rpi4/am_disk_menu.c");
+    my @x;
+    my $ok_files = 1;
+    $ok_files = 0 if stripper_fail($n, $h);
+    $ok_files = 0 if $ok_files && stripper_fail($n, $c);
+    if ($ok_files) {
+        # R4a: the members and their tags, from the header's raw struct
+        my ($body) = $h->{raw} =~ /typedef\s+struct\s+am_disk_menu\s*\{(.*?)\}\s*am_disk_menu_t\s*;/s;
+        my %tag;
+        if (!defined $body) { push @x, "R4a: no struct am_disk_menu / am_disk_menu_t in the header"; }
+        else {
+            for my $line (split /\n/, $body) {
+                my ($code, $cm) = ($line, '');
+                if ($line =~ m{^(.*?)/\*(.*?)\*/\s*$}) { ($code, $cm) = ($1, $2); }
+                next unless $code =~ /\S/;
+                my @t = $cm =~ /\[(host|driver|pure|wiring)\]/g;
+                my $q = $code; $q =~ s/\[[^\]]*\]//g;
+                my ($nm) = $q =~ /(\w+)\s*;\s*$/;
+                next unless defined $nm;
+                push @x, "R4a: $nm has " . scalar(@t) . " tags (want exactly one)" if @t != 1;
+                $tag{$nm} = $t[0] // '';
+            }
+            my @want = ((map { "$_:host" } @DM_HOST), (map { "$_:driver" } @DM_DRV));
+            my @got = map { "$_:$tag{$_}" } keys %tag;
+            push @x, "R4a: the members and tags are [" . join(" ", sort @got) . "], not the pinned [" . join(" ", sort @want) . "]" if join(",", sort @got) ne join(",", sort @want);
+        }
+        # R1: reach
+        my @all = funcs($c);
+        my %u;
+        $u{$1} = 1 while $c->{code} =~ /\b((?:am_disk_swap_|am_disk_io_|am_disk_select_|am_storage_|uart0_|put_dec|ks_|g_ks|g_swap|g_df0_drive|kbd_input_)\w*)/g;
+        push @x, "R1: the unit names " . join(", ", sort keys %u) . " (no am_disk_swap, am_disk_io, am_disk_select, storage, UART, drive word or board identifier)" if %u;
+        my @r1 = r1_hits($c->{code}, undef);
+        push @x, "R1: the unit names " . join(", ", @r1) if @r1;
+        my @incs = $c->{raw} =~ /^[ \t]*#[ \t]*include[ \t]*([<"][^>"]*[>"])/mg;
+        my %okinc = map { $_ => 1 } ('<stdint.h>', '<stdbool.h>', '<stddef.h>', '<string.h>', '"aminds/am_kbd_model.h"', '"aminds/am_pointing_model.h"',
+                                     '"aminds/am_input_port.h"', '"aminds/am_packet.h"', '"am_disk_menu.h"');
+        my @badinc = grep { !$okinc{$_} } @incs;
+        push @x, "R1: am_disk_menu.c includes " . join(" ", @badinc) if @badinc;
+        my @hinc = $h->{raw} =~ /^[ \t]*#[ \t]*include[ \t]*([<"][^>"]*[>"])/mg;
+        my %okh = map { $_ => 1 } ('<stdint.h>', '<stdbool.h>', '<stddef.h>', '"aminds/am_kbd_model.h"', '"aminds/am_pointing_model.h"', '"aminds/am_input_port.h"', '"am_disk_outcome.h"');
+        my @badh = grep { !$okh{$_} } @hinc;
+        push @x, "R1: am_disk_menu.h includes " . join(" ", @badh) if @badh;
+        # R3, R6, R7
+        my @objs = map { @{$_->{names}} } grep { $_->{kind} eq 'obj' && !$_->{const} && !$_->{extern} } @{$c->{st}};
+        push @x, "R3: non-const file-scope objects: " . join(", ", sort @objs) if @objs;
+        my %h6 = r6_hits($c->{code});
+        push @x, "R6: names a bare global or its macro: " . join(", ", map { "$_ x$h6{$_}" } sort keys %h6) if %h6;
+        my @r7;
+        for my $s (@all) { push @r7, map { "$s->{name}: $_" } r7_bad($s->{body}); }
+        push @x, "R7: function-local state: " . join("; ", @r7) if @r7;
+        # R4b: groups, writes, cross reads
+        my %have = map { $_->{name} => $_ } @all;
+        my @nog = sort grep { !exists $DM_GROUP{$_} } keys %have;
+        my @gone = sort grep { !$have{$_} } keys %DM_GROUP;
+        push @x, "R4b: functions in no group: " . join(", ", @nog) if @nog;
+        push @x, "R4b: listed functions that do not exist: " . join(", ", @gone) if @gone;
+        my %own = ((map { $_ => 'host' } @DM_HOST), (map { $_ => 'driver' } @DM_DRV));
+        for my $fnm (sort keys %have) {
+            my $g = $DM_GROUP{$fnm} // next;
+            my $b = $have{$fnm}{body};
+            my (%w, %r);
+            while ($b =~ /\bm\s*->\s*(\w+)((?:\s*\[[^\]]*\])*)\s*(=(?!=)|\+=|-=|\|=|&=|\+\+|--)?/g) { my ($mb, $op) = ($1, $3); if (defined $op) { $w{$mb} = 1 } else { $r{$mb} = 1 } }
+            while ($b =~ /(?:\+\+|--)\s*m\s*->\s*(\w+)/g) { $w{$1} = 1; }
+            while ($b =~ /\b(?:memset|dm_bit_set|dm_bit_clr)\s*\(\s*m\s*->\s*(\w+)/g) { $w{$1} = 1; }
+            if ($g eq 'pure') {
+                push @x, "R4b: the [pure] function $fnm names a member of the menu (" . join(", ", sort(keys %w, keys %r)) . ")" if %w || %r;
+                next;
+            }
+            next if $g eq 'wiring';
+            my @wbad = sort grep { ($own{$_} // '') ne $g } keys %w;
+            push @x, "R4b: $fnm ([$g]) writes [" . join(", ", map { "$_:" . ($own{$_} // '?') } @wbad) . "]" if @wbad;
+            my @rx = sort grep { ($own{$_} // '') ne $g } keys %r;
+            my %okr;
+            if ($fnm eq 'am_disk_menu_drv_poll') { %okr = map { $_ => 1 } qw(req state cursor status awaiting_view); }
+            elsif ($g eq 'host') { %okr = map { $_ => 1 } qw(view view_seq out); }
+            my @rbad = grep { !$okr{$_} } @rx;
+            push @x, "R4b: $fnm ([$g]) reads the other group's [" . join(", ", @rbad) . "] (the cross-group reads are drv_poll's five and the host group's view, view_seq and out)" if @rbad;
+        }
+        # the counters' read: am_disk_menu_counters is the one diagnostic read of the five [host] counters (named, C-10)
+        if ($have{am_disk_menu_counters}) {
+            my $b = $have{am_disk_menu_counters}{body};
+            my %r; $r{$1} = 1 while $b =~ /\bm\s*->\s*(\w+)/g;
+            my @extra = grep { !/^(?:opens|withheld|released|dropped|orphan)$/ } sort keys %r;
+            push @x, "R4b: am_disk_menu_counters reads more than the five counters: " . join(", ", @extra) if @extra;
+        }
+    }
+    if ($ok_files) {
+        if (!@x) {
+            emit('PASS', $n, "am_disk_menu.h/.c, the disk menu: every one of the " . (scalar(@DM_HOST) + scalar(@DM_DRV)) . " members of am_disk_menu_t has exactly one tag, the pinned [host] and [driver] sets (R4a); the unit names no swap, disk-io, catalogue, storage, UART, drive-word or board identifier and includes only the allowed headers (R1); no file-scope state (R3), no bare global (R6), no function-local state (R7); every function is in a group, each group writes only its own members, the [pure] functions name none, and the cross-group reads are exactly am_disk_menu_drv_poll's five (req, state, cursor, status, awaiting_view), the host group's view, view_seq and out, and the counters' read (R4b)");
+        } else {
+            emit('FAIL', $n, join("; ", @x));
+        }
+    }
+}
+
 # ---------------------------------------------------------------- (13) the board's access to the unit; E-RPO; the cadence's input
 {
     my $n = 13;
@@ -2169,10 +2289,55 @@ sub r4c_dio {
             if (!$kp) { push @x, "R10 (o): ks_persist not found in main.c"; }
             else { push @x, "R10 (o): ks_persist names the swap unit (am_disk_swap_* or g_swap): the retry cadence's input is the published frame, not the swap's count" if $kp->{text} =~ /\bam_disk_swap_\w+|\bg_swap\b/; }
         }
+        # [Amended by ADR-0086 (R0564), RATIFIED by Francesco 2026-11-17, D3.4, D7.1, D7.6; spec 4.5, 5.6:]
+        # (p) the menu's take: ks_menu_step( once in ks_field, right after the gesture's block (after am_disk_select_take(, before
+        #     am_disk_io_publish(), and twice in main.c (its definition and that call)
+        {
+            my $kf = $fn{ks_field} ? $fn{ks_field}{body} : '';
+            my $all = $cnt->($t, qr/\bks_menu_step\s*\(/);
+            my $in = $cnt->($kf, qr/\bks_menu_step\s*\(/);
+            push @x, "R10 (p): ks_menu_step( occurs $all time(s) in main.c, $in in ks_field (want 2 and 1)" if $all != 2 || $in != 1;
+            if ($in == 1 && $kf =~ /\bam_disk_select_take\s*\(/) {
+                my $tp = $-[0]; $kf =~ /\bks_menu_step\s*\(/; my $mp = $-[0];
+                my $pp = ($kf =~ /\bam_disk_io_publish\s*\(/) ? $-[0] : -1;
+                push @x, "R10 (p): in ks_field ks_menu_step( is not after am_disk_select_take( and before am_disk_io_publish(" if !($tp < $mp && $mp < $pp);
+            }
+        }
+        # (q) the drive word: one definition; written only in ks_catalogue_boot_drive (1), ks_dm_apply (2) and ks_swap_boundary (2)
+        {
+            my $def = $cnt->($t, qr/\bstatic\s+uint8_t\s+g_df0_drive\s*;/);
+            my $w_all = $cnt->($t, qr/\bg_df0_drive\s*=(?!=)/);
+            my %w = map { $_ => ($fn{$_} ? $cnt->($fn{$_}{text}, qr/\bg_df0_drive\s*=(?!=)/) : -1) } qw(ks_catalogue_boot_drive ks_dm_apply ks_swap_boundary);
+            push @x, "R10 (q): g_df0_drive has $def definition(s) (want 1)" if $def != 1;
+            push @x, "R10 (q): g_df0_drive is written $w_all time(s) in main.c, in ks_catalogue_boot_drive $w{ks_catalogue_boot_drive}, ks_dm_apply $w{ks_dm_apply}, ks_swap_boundary $w{ks_swap_boundary} (want 5: 1, 2, 2 and no other writer)"
+                if $w_all != 5 || $w{ks_catalogue_boot_drive} != 1 || $w{ks_dm_apply} != 2 || $w{ks_swap_boundary} != 2;
+        }
+        # (r) the boot: ks_storage_load calls ks_catalogue_boot( before am_disk_io_load(, the lookup am_disk_select_set_current( after it, and
+        #     ks_catalogue_boot_drive( once, after every am_disk_io_insert( (the insert's success test); ks_catalogue_boot sorts after the walk
+        {
+            my $sl = $fn{ks_storage_load} ? $fn{ks_storage_load}{body} : undef;
+            my $cb = $fn{ks_catalogue_boot} ? $fn{ks_catalogue_boot}{body} : undef;
+            if (!defined $sl || !defined $cb) { push @x, "R10 (r): ks_storage_load or ks_catalogue_boot not found in main.c"; }
+            else {
+                my $pos = sub { my ($txt, $re) = @_; return ($txt =~ $re) ? $-[0] : -1; };
+                my $p1 = $pos->($sl, qr/\bks_catalogue_boot\s*\(/);
+                my $p2 = $pos->($sl, qr/\bam_disk_io_load\s*\(/);
+                my $p3 = $pos->($sl, qr/\bam_disk_select_set_current\s*\(/);
+                my $nd = $cnt->($sl, qr/\bks_catalogue_boot_drive\s*\(/);
+                my $p5 = $pos->($sl, qr/\bks_catalogue_boot_drive\s*\(/);
+                my $last_ins = -1; while ($sl =~ /\bam_disk_io_insert\s*\(/g) { $last_ins = $-[0]; }
+                push @x, "R10 (r): ks_storage_load's order is not ks_catalogue_boot, am_disk_io_load, am_disk_select_set_current, am_disk_io_insert, ks_catalogue_boot_drive (once)"
+                    if !($p1 >= 0 && $p1 < $p2 && $p2 < $p3 && $p3 < $last_ins && $last_ins < $p5) || $nd != 1;
+                my $q1 = $pos->($cb, qr/\bam_disk_select_init\s*\(/);
+                my $q2 = $pos->($cb, qr/\bam_storage_list_each\s*\(/);
+                my $q3 = $pos->($cb, qr/\bam_disk_select_sort\s*\(/);
+                push @x, "R10 (r): ks_catalogue_boot's order is not am_disk_select_init, am_storage_list_each, am_disk_select_sort" if !($q1 >= 0 && $q1 < $q2 && $q2 < $q3);
+            }
+        }
         # R5: the named exception E-RPO - the one insert in rpo_disk_drain_cb
         push @x, "R5: exception E-RPO (main.c's insert in rpo_disk_drain_cb, owner R0525, C-0068-RPO) is STALE - it no longer matches; remove the exception" if $erpo_live == 0;
         if (!@x) {
-            emit('PASS', $n, "main.c reaches the disk unit only at the listed places: g_disk_io only as the first argument of the unit's functions and g_disk_medium only at its init (R10 a, b); none of the retired names or any read of `generation` (c); the card's read and write each once, in their adapters (d); the machine's insert and eject only in the named exception E-RPO, rpo_disk_drain_cb, in the non-Kickstart images (e, R5, owner R0525, C-0068-RPO); ks_field's order is the port boundary, the swap request, the publication, ks_persist - last (f); ks_persist is the one caller of am_disk_io_persist and is called once in ks_disk_swap and once in ks_field (g); the swap's call order is eject, persist, retry-pending, reinsert, load, insert (h, i); and the cadence's input is pinned: ks_persist passes the unit nothing and names no machine object (j); R0529 (ADR-0071): ks_field's order is the port boundary, ks_swap_boundary, the gesture, the publication, ks_persist (f); ks_disk_swap refuses first, calls no insert and arms the countdown after the load (h, m); the one insert of a swap is in ks_swap_boundary, after the unit's count (i, l); g_swap is named only as the unit's first argument (k); the interval's macro is in the init call and the assertion only, and the transfer bound is asserted against the machine's constants (n); ks_persist names no swap object (o)");
+            emit('PASS', $n, "[R0564: ks_menu_step once in ks_field, after the gesture's take and before the publication (p); the drive word g_df0_drive defined once and written only in ks_catalogue_boot_drive, ks_dm_apply and ks_swap_boundary (q); the boot sorts after the walk and before the lookup, and writes the drive word after the insert's success test (r)] main.c reaches the disk unit only at the listed places: g_disk_io only as the first argument of the unit's functions and g_disk_medium only at its init (R10 a, b); none of the retired names or any read of `generation` (c); the card's read and write each once, in their adapters (d); the machine's insert and eject only in the named exception E-RPO, rpo_disk_drain_cb, in the non-Kickstart images (e, R5, owner R0525, C-0068-RPO); ks_field's order is the port boundary, the swap request, the publication, ks_persist - last (f); ks_persist is the one caller of am_disk_io_persist and is called once in ks_disk_swap and once in ks_field (g); the swap's call order is eject, persist, retry-pending, reinsert, load, insert (h, i); and the cadence's input is pinned: ks_persist passes the unit nothing and names no machine object (j); R0529 (ADR-0071): ks_field's order is the port boundary, ks_swap_boundary, the gesture, the publication, ks_persist (f); ks_disk_swap refuses first, calls no insert and arms the countdown after the load (h, m); the one insert of a swap is in ks_swap_boundary, after the unit's count (i, l); g_swap is named only as the unit's first argument (k); the interval's macro is in the init call and the assertion only, and the transfer bound is asserted against the machine's constants (n); ks_persist names no swap object (o)");
         } else {
             emit('FAIL', $n, join("; ", @x));
         }
@@ -2702,6 +2867,32 @@ sub r16 {   # -> messages
         }
         push @x, "R16 (g) (ii): main.c must call guest_run_kickstart exactly once, passing &g_fb_sink (and none of null_sink, eff_sink, lut_sink)" unless $okc;
     }
+    # [Added by ADR-0086 (R0564), Amendment A1 RATIFIED by Francesco 2026-11-18, Amends row 23c; spec revision 3, 10.3:]
+    # (iii) the Kickstart sink's on_line is written only by am_fb_rpi4_panel_latch, to panel_line_open or panel_line_closed; its on_frame and
+    # ctx only by am_fb_rpi4_sink's return; the switch's four pointers are set only in am_fb_rpi4_panel_attach. Read from am_fb_rpi4.c.
+    {
+        my $fb3 = load("src/hal/rpi4/am_fb_rpi4.c");
+        if ($fb3->{empty}) { push @x, "R16 (g) (iii): cannot read am_fb_rpi4.c"; }
+        else {
+            my %fn3 = map { $_->{name} => $_ } funcs($fb3);
+            my $c3 = $fb3->{code};
+            my $nol = () = $c3 =~ /->\s*on_line\s*=(?!=)/g;
+            my $lat = $fn3{am_fb_rpi4_panel_latch} ? $fn3{am_fb_rpi4_panel_latch}{body} : '';
+            my @vals = $lat =~ /\bpanel_sink\s*->\s*on_line\s*=(?!=)([^;]*);/g;
+            my $nlat = scalar @vals;
+            my @badv = grep { my $v = $_; $v =~ s/\s+//g; $v ne '(fb->panel_top_x!=0u)?fb->panel_line_open:fb->panel_line_closed' } @vals;
+            push @x, "R16 (g) (iii): am_fb_rpi4.c writes a sink's ->on_line $nol time(s), $nlat in am_fb_rpi4_panel_latch through panel_sink (want 1 and 1)" if $nol != 1 || $nlat != 1;
+            push @x, "R16 (g) (iii): the latch writes on_line a value other than (fb->panel_top_x != 0u) ? fb->panel_line_open : fb->panel_line_closed: " . join(" | ", @badv) if @badv;
+            my $nof = () = $c3 =~ /\bpanel_sink\s*->\s*(?:on_frame|ctx)\s*=(?!=)/g;
+            push @x, "R16 (g) (iii): am_fb_rpi4.c writes panel_sink->on_frame or ->ctx ($nof time(s)); only am_fb_rpi4_sink's return sets them" if $nof;
+            my $att = $fn3{am_fb_rpi4_panel_attach} ? $fn3{am_fb_rpi4_panel_attach}{body} : '';
+            for my $mbr (qw(panel_sink panel_line_closed panel_line_open panel_base)) {
+                my $all = () = $c3 =~ /->\s*\Q$mbr\E\s*=(?!=)/g;
+                my $in  = () = $att =~ /->\s*\Q$mbr\E\s*=(?!=)/g;
+                push @x, "R16 (g) (iii): $mbr is assigned $all time(s), $in in am_fb_rpi4_panel_attach (want all of them there, at least one)" if $all != $in || $in < 1;
+            }
+        }
+    }
     # (h) the governor's body names no machine object
     for my $fnm (qw(gov_field_at gov_present_gated gov_present_and_track gov_arm_instrument gov_deadline)) {
         my $s = func_of($MAIN, $fnm);
@@ -3137,8 +3328,8 @@ while IFS=$'\t' read -r st n msg; do
         INFO) echo "  [INFO] $msg";;
     esac
 done <<<"${out}"
-# every one of the seventeen checks must have reported (a check that fell silent is a failure)
-for n in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17; do
+# every one of the eighteen checks must have reported (a check that fell silent is a failure)
+for n in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18; do   # 18: R0564 (ADR-0086 D3.4), the disk menu unit
     if ! printf '%s\n' "${out}" | grep -qE "^(PASS|FAIL)	${n}	"; then
         fail "($n) the check produced no result"
     fi

@@ -28,6 +28,7 @@ add_executable(aminds_kbd
     src/am_kbd_state.c        # the state machine (host-tested)
     src/am_packetizer.c       # the packetizer (host-tested)
     src/am_keymap.c           # HID usage -> Amiga raw position table
+    src/am_hostmap.c          # R0564: HID usage -> host function table (host-tested)
     src/am_hid_report.c       # HID report SET -> key EDGES (host-tested)
     src/am_hid_mount.c        # HID interfaces -> keyboard presence (host-tested)
     src/am_mouse_report.c     # R0473: boot MOUSE report -> pointing events (host-tested)

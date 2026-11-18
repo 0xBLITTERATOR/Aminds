@@ -36,6 +36,9 @@
 #include "aminds/am_input_port.h"
 #include "uart0.h"
 #include "am_disk_select.h"
+#ifdef AMINDS_DISK_MENU
+#include "am_disk_menu.h"
+#endif
 #include "kbd_input.h"
 #ifdef AMINDS_BOARD_HASH
 #include "aminds/am_input_record.h"
@@ -52,6 +55,13 @@ static am_input_port_t       g_port;
  * receives. It is a Platform Input convention and NOT machine behaviour, so it
  * sits beside the model rather than inside it. */
 static am_disk_select_t      g_disk_select;
+#ifdef AMINDS_DISK_MENU
+/* R0564 (ADR-0086 D2): the disk menu, a FILTER AHEAD OF THE QUEUE in the
+ * three event sinks, and the host sink's target. Its members carry their own
+ * owner tags (am_disk_menu.h); main.c reaches it only through
+ * kbd_input_disk_menu(). */
+static am_disk_menu_t        g_disk_menu;
+#endif
 
 /*
  * R0479 - THE GUEST GETS THE EVENT FIRST AND ALWAYS. The gesture only
@@ -68,15 +78,32 @@ static void observe_key(void *ctx, am_kbd_event_t ev)
     (void)am_disk_select_event(&g_disk_select, ev);
 }
 
+/*
+ * R0564 (ADR-0086 D2.1): each event sink runs the menu's filter for its family
+ * first and pushes only what the filter passes. With the menu closed and never
+ * opened the filter is the identity (P1). R0479's "the guest gets the event
+ * first and always" holds for every event that reaches the queue; the menu
+ * withholds the rest while it holds the keyboard (ADR-0068 D3 step 2 as
+ * ADR-0086 Amends row 7 amends it).
+ */
 static void sink_event(void *ctx, am_kbd_event_t ev)
 {
     (void)ctx;
+#ifdef AMINDS_DISK_MENU
+    if (!am_disk_menu_filter_key(&g_disk_menu, &g_port, ev)) return;
+#endif
     (void)am_input_port_push_key(&g_port, ev);
 }
 
+/* R0564 (ADR-0086 D2.7): RESET closes the menu FIRST (its pushes), then is
+ * pushed: it is the keyboard's reset line, and the guest never receives an
+ * event while the menu holds the keyboard. */
 static void sink_reset(void *ctx)
 {
     (void)ctx;
+#ifdef AMINDS_DISK_MENU
+    (void)am_disk_menu_reset(&g_disk_menu, &g_port);
+#endif
     (void)am_input_port_push_reset(&g_port);
 }
 
@@ -90,7 +117,23 @@ static void sink_reset(void *ctx)
 static void sink_pointing(void *ctx, am_pointing_event_t ev)
 {
     (void)ctx;
+#ifdef AMINDS_DISK_MENU
+    if (!am_disk_menu_filter_pointing(&g_disk_menu, &g_port, ev)) return;
+#endif
     (void)am_input_port_push_pointing(&g_port, ev);
+}
+
+/* R0564 (ADR-0086 D1.4): the fourth sink. A HOST packet (F12 -> MENU) goes to
+ * the menu's host entry only, never into the queue. Without the menu it does
+ * nothing (the bridge's `host` counter has counted it). */
+static void sink_host(void *ctx, uint8_t fn)
+{
+    (void)ctx;
+#ifdef AMINDS_DISK_MENU
+    am_disk_menu_host(&g_disk_menu, &g_port, fn);
+#else
+    (void)fn;
+#endif
 }
 
 /* Bind the input path to the machine's keyboard model. Call once, after
@@ -99,8 +142,11 @@ void kbd_input_init(am_kbd_model_t *model)
 {
     am_input_port_init(&g_port, model, g_port.ptr);
     g_port.observer = observe_key;
-    am_input_bridge_init(&g_bridge, sink_event, sink_reset, sink_pointing,
+    am_input_bridge_init(&g_bridge, sink_event, sink_reset, sink_pointing, sink_host,
                          (void *)0);
+#ifdef AMINDS_DISK_MENU
+    am_disk_menu_init(&g_disk_menu);
+#endif
 }
 
 /*
@@ -173,6 +219,12 @@ void kbd_input_poll(void)
     while ((c = uart0_getc_nb()) >= 0) {
         am_input_bridge_byte(&g_bridge, (uint8_t)c);
     }
+#ifdef AMINDS_DISK_MENU
+    /* R0564 (ADR-0086 D3.4, D2.6): the menu's host-group step reads the
+     * outcome word and closes on ARMED or SAME; its closed path is one load
+     * and one compare. */
+    am_disk_menu_host_step(&g_disk_menu, &g_port);
+#endif
 }
 
 /* R0520 (ADR-0068 D3, D5): the port, for the Kickstart loop's boundary
@@ -202,3 +254,13 @@ am_disk_select_t *kbd_input_disk_select(void)
 {
     return &g_disk_select;
 }
+
+#ifdef AMINDS_DISK_MENU
+/* R0564 (ADR-0086 D2.1): the menu, for main.c's ks_menu_step (the driver
+ * group: the request, the outcome and the view) and the status line's
+ * counters. A wiring accessor beside kbd_input_disk_select. */
+am_disk_menu_t *kbd_input_disk_menu(void)
+{
+    return &g_disk_menu;
+}
+#endif

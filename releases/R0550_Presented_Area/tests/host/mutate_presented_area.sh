@@ -87,7 +87,12 @@ sel MA12 && { fresh; edit $C 1 'r = AM_FB_RPI4_FC_NREQ * AM_FB_RPI4_REQ_HEIGHT;
 sel MA13 && { fresh; edit $C 1 ' && ev == AM_FB_EV_REFUSED) {' ') {'; verdict MA13 "request_next: UNDERGRANT at (std, NREQ*H) retries" PA; }
 sel MA14 && { fresh; edit $C 1 'fb->margin_periods = am_fb_rpi4_margin_for_width(fb->width);' 'fb->margin_periods = g_req_wide ? AM_FB_RPI4_PRES_MARGIN_PERIODS : 0u;'; verdict MA14 "margin taken from the request, not the granted width" INIT PCHK; }
 sel MA15 && { fresh; edit $C 1 '" lores pixels each side; machine data to period "' '" lores pixel each side; machine data to period "'; verdict MA15 "a boot line literal edited" PA INIT PCHK; }
-sel MA16 && { fresh; edit $C 1 'if (win_row >= AM_CHIPSET_PAL_STD_WINDOW_LINES) {' 'if (win_row >= AM_CHIPSET_PAL_STD_WINDOW_LINES + 1u) {'; verdict MA16 "a vertical change (LINES + 1)" PA; }
+# [Amended by ADR-0086 Amendment A1 (R0564), RATIFIED by Francesco 2026-11-18: fb_on_line_panel repeats the window's vertical test after the base, so the bare test now
+#  occurs twice in am_fb_rpi4.c; MA16's anchor carries fb_on_line's own next line (its "below the window" return) and still mutates the base's test, as before.
+#  Was: 'if (win_row >= AM_CHIPSET_PAL_STD_WINDOW_LINES) {' alone.]
+sel MA16 && { fresh; edit $C 1 'if (win_row >= AM_CHIPSET_PAL_STD_WINDOW_LINES) {
+        return;   /* below the window */' 'if (win_row >= AM_CHIPSET_PAL_STD_WINDOW_LINES + 1u) {
+        return;   /* below the window */'; verdict MA16 "a vertical change (LINES + 1)" PA; }
 sel MA17 && { fresh; edit $C 1 ': am_fb_rpi4_req_width(g_req_wide);   /* R0550 (Gate 2 C3)' ': AM_FB_RPI4_REQ_WIDTH;   /* R0550 (Gate 2 C3)'; verdict MA17 "the zero width readback defaults to REQ_WIDTH (672) after a fallback request" INIT PCHK; }
 sel MA18 && { fresh; edit $C 1 'if (fb->geom_fallback == 0u) {
                 fb->geom_fallback = 1u;

@@ -33,8 +33,8 @@ ADR-0034 D2).
 |------|------------|-------|
 | 0 | `FRAME_VER` | `0xA1` — high nibble `0xA` = frame marker, low nibble `0x1` = protocol version. A fixed non-zero marker makes a silent/floating line (`0x00`/`0xFF` runs) detectably invalid and gives a resync anchor. |
 | 1 | `SEQ`       | `0x00..0xFF`, increments per packet, wraps. Gap detection only. |
-| 2 | `TYPE`      | `0x01`=MAKE, `0x02`=BREAK, `0x03`=RESET, `0x04`=STATUS; **R0471 adds** `0x05`=PTR_DX, `0x06`=PTR_DY, `0x07`=PTR_BTN, `0x08`=SW_STATE, `0x09`=DEV_STATUS. (`0x00` is never a valid type, so an all-zero frame is rejected.) |
-| 3 | `ARG`       | MAKE/BREAK → **Amiga raw key code** `0x00..0x7F` (keymap already applied on the RP2040, ADR-0034 D5) — never a HID usage. RESET → `0x00`. STATUS → `0x01` attached, `0x00` detached. **PTR_DX/PTR_DY → int8 two's complement displacement in AMIGA COUNTS** (200/inch; the CPI conversion runs on the RP2040, beside the keymap, and the payload saturates at ±127 rather than wrapping). **PTR_BTN →** bit0 left, bit1 right, bit2 middle, 1 = pressed, bits 3-7 reserved. **SW_STATE →** bit0 forward, bit1 back, bit2 left, bit3 right, bit4 button 1, bit5 button 2, 1 = closed, bits 6-7 reserved. **DEV_STATUS →** bit0 1 = attached, bit1 0 = pointing / 1 = switch, bits 2-7 reserved. Reserved bits are IGNORED on receipt. |
+| 2 | `TYPE`      | `0x01`=MAKE, `0x02`=BREAK, `0x03`=RESET, `0x04`=STATUS; **R0471 adds** `0x05`=PTR_DX, `0x06`=PTR_DY, `0x07`=PTR_BTN, `0x08`=SW_STATE, `0x09`=DEV_STATUS. (`0x00` is never a valid type, so an all-zero frame is rejected.) **R0564 adds** `0x0A`=HOST. |
+| 3 | `ARG`       | MAKE/BREAK → **Amiga raw key code** `0x00..0x7F` (keymap already applied on the RP2040, ADR-0034 D5) — never a HID usage. RESET → `0x00`. STATUS → `0x01` attached, `0x00` detached. **PTR_DX/PTR_DY → int8 two's complement displacement in AMIGA COUNTS** (200/inch; the CPI conversion runs on the RP2040, beside the keymap, and the payload saturates at ±127 rather than wrapping). **PTR_BTN →** bit0 left, bit1 right, bit2 middle, 1 = pressed, bits 3-7 reserved. **SW_STATE →** bit0 forward, bit1 back, bit2 left, bit3 right, bit4 button 1, bit5 button 2, 1 = closed, bits 6-7 reserved. **DEV_STATUS →** bit0 1 = attached, bit1 0 = pointing / 1 = switch, bits 2-7 reserved. Reserved bits are IGNORED on receipt. **HOST → host function code**: `0x10` = MENU (the F12 key). Every other value is RESERVED and ignored on receipt (counted); `0x00..0x0F` are never assigned, `0x11..0x7F` are for later functions, bit 7 is reserved. ARG is never a HID usage. |
 | 4 | `CHK`       | `FRAME_VER ^ SEQ ^ TYPE ^ ARG`. |
 
 > **[Amended by ADR-0086 (R0564), RATIFIED by Francesco 2026-11-17 ("R0564: ratifico; tutte a»." as received; every question answered (a)).]** **The HOST row** (ADR-0086 D1.2, D1.7; Amends row 6): `TYPE` gains `0x0A`=HOST; for HOST, `ARG` is a host function code, MENU = `0x10`; codes `0x00..0x0F` are never assigned. The table text is edited at R0564's Gate 3.
@@ -60,6 +60,7 @@ ADR-0034 D2).
   devices alone: the keyboard's own presence still travels as STATUS above. The
   attached flag gates nothing (a lost attach costs no input); a detach clears
   that device class's held buttons so an unplugged mouse cannot strand one.
+- **HOST(fn)** → the Pi's host-function sink (the disk menu), never an Ordered Input Event of the guest. It touches no held key, no keyboard presence and no recovery state. The SEQ-gap rule before it is unchanged (a gap before a HOST packet still releases the keys).
 
 > **[Amended by ADR-0086 (R0564), RATIFIED by Francesco 2026-11-17 ("R0564: ratifico; tutte a»." as received; every question answered (a)).]** **HOST(fn)** (ADR-0086 D1.4, D2; Amends row 6) → the board's disk menu (MENU toggles it), **never an Ordered Input Event of the guest**. A NULL host sink drops the packet. The text is edited at R0564's Gate 3.
 
@@ -83,6 +84,7 @@ lock; ADR-0034 D3.5).
   down, the Pi issues **release-all** on any gap and logs it — a documented,
   conservative recovery (a missed MAKE simply never registers; a missed BREAK
   can no longer strand a key).
+- **A type above the receiving image's bound** → fails validation: a bad frame, the resync of the first row, and the SEQ it consumed shows as a gap at the next good packet, i.e. a release-all. So a new type's ARG, and any later HOST code, must satisfy (ADR-0086 D1.2): on an image whose valid types are `0x01..V`, a frame of type T and ARG A needs A not in `0x01..V`, ((T xor A) + 1) mod 256 not in `0x01..V`, and T ≠ `0xA1`, and the old-bridge probe is re-run for it. A reserved HOST code is ignored and counted.
 
 > **[Amended by ADR-0086 (R0564), RATIFIED by Francesco 2026-11-17 ("R0564: ratifico; tutte a»." as received; every question answered (a)).]** **A row for an unknown type** (ADR-0086 D1.2, D1.7; Amends row 6a): a type above the receiving image's bound fails validation - a bad frame, the resync of the first row, then a SEQ gap at the next packet, so a release-all. **A new type's or a new HOST code's ARG must not make that resync complete a valid frame:** in an aligned stream an old bridge with valid types `0x01..V` can phantom only if ARG is in `0x01..V`, or ((TYPE ^ ARG) + 1) mod 256 is in `0x01..V`, or TYPE = `0xA1` (ADR-0086 Context 6). The text is edited at R0564's Gate 3.
 
@@ -95,6 +97,7 @@ lock; ADR-0034 D3.5).
 - **Caps Lock lock state / LED** as a concept — it rides as plain MAKE/BREAK.
 - **Timing** — no timestamps; the Deterministic Event Boundary and the CIA-A
   model own all timing. The packet says *what*, never *when*.
+- **A host key** (F12) never reaches the guest: it travels as HOST, not as MAKE or BREAK.
 
 > **[Amended by ADR-0086 (R0564), RATIFIED by Francesco 2026-11-17 ("R0564: ratifico; tutte a»." as received; every question answered (a)).]** **A host key never reaches the guest** (ADR-0086 D1, Amends row 6): HOST carries a host function, not a key. The text is edited at R0564's Gate 3.
 
@@ -108,7 +111,9 @@ Because the framing is ours, it can be pinned and round-trip tested outright
 ```c
 enum { AM_PKT_MAKE=0x01, AM_PKT_BREAK=0x02, AM_PKT_RESET=0x03, AM_PKT_STATUS=0x04,
        AM_PKT_PTR_DX=0x05, AM_PKT_PTR_DY=0x06, AM_PKT_PTR_BTN=0x07,
-       AM_PKT_SW_STATE=0x08, AM_PKT_DEV_STATUS=0x09 };   // R0471
+       AM_PKT_SW_STATE=0x08, AM_PKT_DEV_STATUS=0x09,     // R0471
+       AM_PKT_HOST=0x0A };                               // R0564
+#define AM_PKT_HOST_MENU 0x10u                           // R0564
 #define AM_PKT_FRAME_VER 0xA1u
 #define AM_PKT_LEN 5
 
@@ -122,7 +127,7 @@ static inline void am_pkt_encode(uint8_t out[AM_PKT_LEN],
 static inline bool am_pkt_valid(const uint8_t f[AM_PKT_LEN]) {
     return f[0]==AM_PKT_FRAME_VER &&
            (uint8_t)(f[0]^f[1]^f[2]^f[3])==f[4] &&
-           f[2]>=AM_PKT_MAKE && f[2]<=AM_PKT_DEV_STATUS;   // R0471
+           f[2]>=AM_PKT_MAKE && f[2]<=AM_PKT_HOST;   // R0564
 }
 ```
 

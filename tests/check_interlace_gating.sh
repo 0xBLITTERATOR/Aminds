@@ -37,9 +37,22 @@ grep -q 'am_fb_rpi4_set_field(&g_fb, lace, lof);' "$MAIN" && awk '/static void g
 awk '/static void gov_present_and_track/,/^}/' "$MAIN" | grep -q 'am_audio_rpi4_elastic_field(&g_audio);' && pass "the elastic controller runs in gov_present_and_track, outside the gate" || bad "the controller is not where A3.1 anchors it"
 n=$(grep -c 'woven = fb->lace & 1u;' "$FB")
 [ "$n" = "1" ] && pass "fb_on_line tests the field state once per line" || bad "fb_on_line's per-line test count: $n"
-n=$(grep -c 'fb->lace' "$FB")
+# [Amended by ADR-0086 Amendment A1 (R0564), RATIFIED by Francesco 2026-11-18 ("a: ratifico (Recommended)"), A1.1 and spec revision 3 6.2: the panel's line function,
+#  fb_on_line_panel, runs after the base and overwrites the rows the base drew, so it READS the same field state the base read - fb->lace twice (the row rule and
+#  the woven/doubled choice) and fb->field_parity once (the row rule), and writes neither. So the three-site counts below are taken OUTSIDE fb_on_line_panel's body,
+#  exactly as before, and inside it the reads are counted exactly (2 and 1) with no store. Without fb_on_line_panel in the file the checks read exactly as before.]
+PANEL=$(awk '/^static void fb_on_line_panel\(void \*ctx, const am_display_line_t \*line\)$/,/^}/' "$FB")
+FBOUT=$(awk '/^static void fb_on_line_panel\(void \*ctx, const am_display_line_t \*line\)$/{skip=1} !skip{print} skip&&/^}/{skip=0}' "$FB")
+n=$(printf '%s\n' "$FBOUT" | grep -c 'fb->lace')
 # the sink reads fb->lace exactly at the per-line test, the set_field store, and init
 [ "$n" = "3" ] && pass "fb->lace is read/written at exactly three sites (init, set_field, the per-line test)" || bad "fb->lace appears $n time(s) in am_fb_rpi4.c, expected 3"
-n=$(grep -c 'fb->field_parity' "$FB")
+n=$(printf '%s\n' "$FBOUT" | grep -c 'fb->field_parity')
 [ "$n" = "3" ] && pass "fb->field_parity likewise (init, set_field, the row rule)" || bad "fb->field_parity appears $n time(s), expected 3"
+if [ -n "$PANEL" ]; then
+    p1=$(printf '%s\n' "$PANEL" | grep -c 'fb->lace & 1u'); p2=$(printf '%s\n' "$PANEL" | grep -c 'fb->lace'); p3=$(printf '%s\n' "$PANEL" | grep -c 'fb->field_parity & 1u'); p4=$(printf '%s\n' "$PANEL" | grep -c 'fb->field_parity')
+    p5=$(printf '%s\n' "$PANEL" | grep -cE 'fb->(lace|field_parity)[[:space:]]*=[^=]')
+    [ "$p1" = 2 ] && [ "$p2" = 2 ] && [ "$p3" = 1 ] && [ "$p4" = 1 ] && [ "$p5" = 0 ] \
+        && pass "R0564: fb_on_line_panel reads fb->lace twice and fb->field_parity once, the base's own forms, and stores neither" \
+        || bad "R0564: fb_on_line_panel's field-state reads: lace $p1/$p2 (want 2/2), field_parity $p3/$p4 (want 1/1), stores $p5 (want 0)"
+fi
 [ $fail = 0 ] && echo "check_interlace_gating: PASS" || { echo "check_interlace_gating: FAIL"; exit 1; }

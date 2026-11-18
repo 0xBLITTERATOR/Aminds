@@ -1,0 +1,30 @@
+=== round 1 r0564-g3-verify load 6.02 7.10 6.58
+    T10 Part A: 18 variant lines, 0 void, 0 with chk != 0 or to != 0
+    T10 window at field 64: to=1/1 dead=0x5 ms/rd 1=1/4971 3=0/10449 rl=159931/15420 BAD
+    T10 FAIL: Part A 18 lines chk=0 to=0; 1 window(s) checked; dead=0x5 at the end
+  [FAIL] T10 (rc 1)
+    T11 PASS
+rc=0
+=== round 1 r0564-oracle-base-src load 6.64 7.10 6.61
+    T10 Part A: 18 variant lines, 0 void, 0 with chk != 0 or to != 0
+    T10 window at field 64: to=0/1 dead=0x2 ms/rd 1=0/4964 3=0/11995 rl=176031/16959 BAD
+    T10 FAIL: Part A 18 lines chk=0 to=0; 1 window(s) checked; dead=0x2 at the end
+  [FAIL] T10 (rc 1)
+    T11 PASS
+rc=0
+=== round 2 r0564-g3-verify load 6.82 7.08 6.63
+    T10 Part A: 18 variant lines, 0 void, 0 with chk != 0 or to != 0
+    T10 window at field 64: to=0/1 dead=0x2 ms/rd 1=0/4947 3=0/12570 rl=181783/17517 BAD
+    T10 FAIL: Part A 18 lines chk=0 to=0; 1 window(s) checked; dead=0x2 at the end
+  [FAIL] T10 (rc 1)
+    T11 FAIL
+  [FAIL] T11 (rc 1)
+rc=0
+=== round 2 r0564-oracle-base-src load 6.70 7.05 6.63
+    T10 Part A: 18 variant lines, 0 void, 0 with chk != 0 or to != 0
+    T10 window at field 64: to=1/0 dead=0x1 ms/rd 1=0/4988 3=0/9939 rl=154909/14927 BAD
+    T10 FAIL: Part A 18 lines chk=0 to=0; 1 window(s) checked; dead=0x1 at the end
+  [FAIL] T10 (rc 1)
+    T11 FAIL
+  [FAIL] T11 (rc 1)
+rc=0

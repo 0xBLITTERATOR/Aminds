@@ -30,7 +30,15 @@
  * THE KEYS ARE NOT SWALLOWED. The guest sees them exactly as typed. A real
  * A500 has no host hotkeys at all, so forwarding is the more faithful of the
  * two options and it costs nothing: Ctrl+Left-Amiga+Left-Alt is not a
- * documented Amiga combination.
+ * documented Amiga combination. *
+ * > [Superseded in part by declaration, R0564 (ADR-0086, RATIFIED by Francesco
+ * > 2026-11-17; Amends row 16).] "THE KEYS ARE NOT SWALLOWED" holds while the
+ * > disk menu is CLOSED: the gesture is still the observer after the model.
+ * > While the menu is open no key reaches the model (ADR-0086 D2), so the
+ * > gesture cannot fire then. The catalogue's bound now has a reason (below),
+ * > its order is SORTED and printed once at boot (am_disk_select_sort), and
+ * > `current` names what ADR-0086 D7.6 says: the diskette in the drive, or the
+ * > incoming one, exactly when main.c's drive word is CATALOGUED.
  */
 #ifndef AMINDS_AM_DISK_SELECT_H
 #define AMINDS_AM_DISK_SELECT_H
@@ -45,8 +53,16 @@
 
 /* How many diskettes the catalogue can hold, and how long a name may be.
  * FatFs long names are bounded by FF_LFN_BUF; 64 is that bound's own order and
- * is checked at the call site rather than assumed here. */
-#define AM_DISK_SELECT_MAX     16u
+ * is checked at the call site rather than assumed here.
+ *
+ * R0564 (ADR-0086 D6.1, C-DM1 = 256, Francesco's Question 6 (a)): the bound was
+ * 16 with no reason. The reason now: memory is not the limit (256 x 64 B =
+ * 16,384 B against 6.9 MB of framebuffers); the boot's listing walk lists every
+ * entry whatever the bound; the sorted print adds about 2.0 s of UART at 256
+ * entries (computed); the menu pages (10 rows a page, 26 pages); the card has
+ * one directory, so the bound is set so that a collection, not one title,
+ * fits. The number itself is a convention (C-DM1, owner Francesco). */
+#define AM_DISK_SELECT_MAX     256u
 #define AM_DISK_SELECT_NAME    64u
 
 typedef struct {
@@ -67,10 +83,28 @@ void am_disk_select_init(am_disk_select_t *s);
 
 /* Add one diskette to the catalogue, in the order the boot listing printed it
  * so that what a capture shows and what the gesture cycles through agree.
+ * (R0564: the boot then sorts the catalogue and prints the sorted order once,
+ * so the capture and the gesture still agree; ADR-0086 D6.4.)
  * Returns 1 if it was added, 0 if the catalogue is full or the name does not
  * fit - a refusal, never a truncation, because a truncated name would name a
  * file that does not exist. */
 int am_disk_select_add(am_disk_select_t *s, const char *name);
+
+/* R0564 (ADR-0086 D6.4): sort the catalogue in place, an insertion sort by
+ * case-insensitive ASCII order (bytes compared as unsigned; only A-Z folded to
+ * a-z; no locale), ties broken by byte-exact comparison so the order is total
+ * and stable. Leaves `current` at 0 and `pending` untouched. A separate
+ * function, not folded into am_disk_select_add, so R0479's tests keep their
+ * directory order. The boot calls it right after the walk, before the boot's
+ * lookup, because `current` is an index. */
+void am_disk_select_sort(am_disk_select_t *s);
+
+/* R0564 (ADR-0086 D6.2): why am_disk_select_add would refuse `name`: 0 if it
+ * would be accepted, AM_DS_REFUSE_FULL if the catalogue is full (tested first,
+ * as add does), AM_DS_REFUSE_LONG if the name is 64 characters or more. */
+#define AM_DS_REFUSE_FULL  1
+#define AM_DS_REFUSE_LONG  2
+int am_disk_select_refusal(const am_disk_select_t *s, const char *name);
 
 /* Tell the unit which entry is in the drive now, so the FIRST gesture moves to
  * the next one rather than re-inserting what is already there. Returns 1 if the

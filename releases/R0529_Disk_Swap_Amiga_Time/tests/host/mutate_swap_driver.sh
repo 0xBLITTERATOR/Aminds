@@ -67,6 +67,8 @@ kill_variant() {
 }
 
 echo "=== R0529 T-V: the harness's sensitivity (seeded variants of the extracted driver text and the unit) ==="
+# [Amended by ADR-0086 (R0564), RATIFIED by Francesco 2026-11-17, D7.1; spec 10.3 (F-1):] V4, V5, V7 and V9 follow ks_disk_swap's outcome
+# returns and its new return type; every variant still makes the same edit.
 echo "--- controls"
 fresh; build_seq; build_diff || die "the unedited text does not compile in T-DIFF-Z"
 if "${WORK}/seq" > "${WORK}/c1.out" 2>&1 && run_diff; then echo "  as required  the unedited text passes T-SEQ and T-DIFF-Z (seeds 1..12)"
@@ -75,16 +77,16 @@ echo "--- variants"
 fresh; perl_edit unit.c 's/if \(sw->elapsed < sw->interval\) \{/if (sw->elapsed + 1u < sw->interval) {/ or die'; kill_variant "V1 the insert one boundary early"
 fresh; perl_edit unit.c 's/if \(sw->elapsed < sw->interval\) \{/if (sw->elapsed <= sw->interval) {/ or die'; kill_variant "V2 the insert one boundary late"
 fresh; perl_edit driver.inc 's/[ \t]*\(void\)am_disk_select_set_current\(kbd_input_disk_select\(\), am_disk_swap_name\(&g_swap\)\);[^\n]*\n// or die'; kill_variant "V3 the refusal does not restore current"
-fresh; perl_edit driver.inc 's/(    if \(am_disk_swap_busy\(&g_swap\)\) \{.*?\n        return;\n    \}\n)//s or die "a"; $b = $1; s/(        g_d8_window_swaps\+\+;\n    \}\n)/$1$b/ or die "b"'; kill_variant "V4 the refusal runs after the window count"
+fresh; perl_edit driver.inc 's/(    if \(am_disk_swap_busy\(&g_swap\)\) \{.*?\n        return AM_DM_OUT_REFUSED_PENDING;\n    \}\n)//s or die "a"; $b = $1; s/(        g_d8_window_swaps\+\+;\n    \}\n)/$1$b/ or die "b"'; kill_variant "V4 the refusal runs after the window count"
 fresh; perl_edit unit.c 's/(#include "aminds\/am_disk_swap.h"\n)/$1uint32_t v5_frame_src;\n/ or die "a"; s/sw->ejected_at = sw->fields;/sw->ejected_at = v5_frame_src;/ or die "b"; s/sw->elapsed\+\+;/sw->elapsed = (uint32_t)(v5_frame_src - sw->ejected_at);/ or die "c"'
-perl_edit driver.inc 's/(static void ks_swap_boundary\(am_machine_t \*m\)\n\{\n)/$1    v5_frame_src = (uint32_t)m->timing.frame;\n/ or die "d"; s/(static void ks_disk_swap\(am_machine_t \*m, const char \*name\)\n\{\n)/$1    v5_frame_src = (uint32_t)m->timing.frame;\n/ or die "e"'
+perl_edit driver.inc 's/(static void ks_swap_boundary\(am_machine_t \*m\)\n\{\n)/$1    v5_frame_src = (uint32_t)m->timing.frame;\n/ or die "d"; s/(static am_dm_outcome_t ks_disk_swap\(am_machine_t \*m, const char \*name\)\n\{\n)/$1    v5_frame_src = (uint32_t)m->timing.frame;\n/ or die "e"'
 kill_variant "V5 the interval counted in timing.frame (the unit reads the machine's frame)"
-fresh; perl_edit driver.inc 's/(    rc = am_disk_io_load\(&g_disk_io, name, ks_now_us\(NULL\)\);\n    if \(rc != 0\) \{.*?\n        return;\n    \}\n)//s or die "a"; s/(    t0 = ks_now_us\(NULL\);\n    st = am_disk_io_insert)/    (void)am_disk_io_load(&g_disk_io, name, ks_now_us(NULL));\n$1/ or die "b"'; kill_variant "V9 the load moved to the insert"
+fresh; perl_edit driver.inc 's/(    rc = am_disk_io_load\(&g_disk_io, name, ks_now_us\(NULL\)\);\n    if \(rc != 0\) \{.*?\n        return AM_DM_OUT_EMPTY_LOAD;\n    \}\n)//s or die "a"; s/(    t0 = ks_now_us\(NULL\);\n    st = am_disk_io_insert)/    (void)am_disk_io_load(&g_disk_io, name, ks_now_us(NULL));\n$1/ or die "b"'; kill_variant "V9 the load moved to the insert"
 fresh; sed "s#\"../../../R0462#\"${ROOT}/releases/R0462#" "${H}/test_swap_seq.c" > "${WORK}/seq_v10.c"; SEQ_SRC="${WORK}/seq_v10.c"
 perl -0777 -i -pe 's/(    ks_swap_boundary\(&g_machine\);[^\n]*\n)(    if \(am_disk_select_take\(kbd_input_disk_select\(\), &want\) != 0\) \{ ks_disk_swap\(&g_machine, want\); \}\n)/$2$1/ or die "v10"' "${SEQ_SRC}" || die "V10 edit failed"
 kill_variant "V10 the gesture taken before the countdown at the due boundary"
 fresh; perl_edit driver.inc 's/\(void\)am_disk_select_set_current\(kbd_input_disk_select\(\), am_disk_swap_name\(&g_swap\)\);/kbd_input_disk_select()->pending = 1u;/ or die'; kill_variant "V6 the refusal queues the gesture (the latch is kept)"
-fresh; perl_edit driver.inc 's/(    if \(am_disk_swap_begin\(&g_swap, name\) != AM_DISK_SWAP_OK\) \{\n        uart0_puts\("\[R0529\] swap interval refused[^\n]*\n        return;\n    \}\n)//s or die "a"; s/(    rc = am_disk_io_load\(&g_disk_io, name, ks_now_us\(NULL\)\);\n)/    (void)am_disk_swap_begin(&g_swap, name);\n$1/ or die "b"'; kill_variant "V7 the countdown armed before the load"
+fresh; perl_edit driver.inc 's/(    if \(am_disk_swap_begin\(&g_swap, name\) != AM_DISK_SWAP_OK\) \{\n        uart0_puts\("\[R0529\] swap interval refused[^\n]*\n        return AM_DM_OUT_EMPTY_ARM;\n    \}\n)//s or die "a"; s/(    rc = am_disk_io_load\(&g_disk_io, name, ks_now_us\(NULL\)\);\n)/    (void)am_disk_swap_begin(&g_swap, name);\n$1/ or die "b"'; kill_variant "V7 the countdown armed before the load"
 fresh; perl_edit driver.inc 's/(    if \(am_disk_swap_boundary\(&g_swap, &name\) != AM_DISK_SWAP_DUE\) \{\n)(        return;)/$1        (void)ks_card_write(NULL, g_disk_medium.bytes, 0u, 1u);\n$2/ or die'; kill_variant "V8 a card write during the interval"
 fresh; perl_edit driver.inc 's/    if \(us >= \(uint64_t\)AM_KS_FIELD_US\) \{\n        gov_prime\(\);\n    \}/    gov_prime();/ or die'; kill_variant "V11 the insert's stop always re-anchors"
 fresh; perl_edit unit.c 's/    sw->fields\+\+;\n    if \(sw->name == NULL\) \{ return AM_DISK_SWAP_IDLE; \}/    if (sw->name == NULL) { return AM_DISK_SWAP_IDLE; }\n    sw->fields++;/ or die'; kill_variant "V12 the unit's field count not advanced when idle"

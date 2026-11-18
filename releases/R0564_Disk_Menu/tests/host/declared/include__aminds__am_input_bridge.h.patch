@@ -1,0 +1,49 @@
+diff --git a/include/aminds/am_input_bridge.h b/include/aminds/am_input_bridge.h
+index b7f16d7f..5ceee35a 100644
+--- a/include/aminds/am_input_bridge.h
++++ b/include/aminds/am_input_bridge.h
+@@ -41,6 +41,12 @@ typedef void (*am_input_on_reset_fn)(void *ctx);
+  * what the gap rule cannot cope with. */
+ typedef void (*am_input_on_pointing_fn)(void *ctx, am_pointing_event_t ev);
+ 
++/* R0564 (ADR-0086 D1.4): a HOST packet leaves through a FOURTH SINK: a host
++ * function code (AM_PKT_HOST_MENU), never an Ordered Input Event of the
++ * guest. It is a constructor parameter like the third, for the same R0470
++ * reason (see am_input_bridge_init). */
++typedef void (*am_input_on_host_fn)(void *ctx, uint8_t fn);          /* R0564 */
++
+ typedef struct am_input_bridge {
+     /* frame assembly */
+     uint8_t  buf[AM_PKT_LEN];
+@@ -59,6 +65,7 @@ typedef struct am_input_bridge {
+     am_input_on_event_fn    on_event;
+     am_input_on_reset_fn    on_reset;
+     am_input_on_pointing_fn on_pointing;   /* R0471; may be NULL */
++    am_input_on_host_fn     on_host;       /* R0564; may be NULL */
+     void                   *ctx;
+ 
+     /* counted, reported degradation (contract §6.1 / Exec §6.1) */
+@@ -76,17 +83,22 @@ typedef struct am_input_bridge {
+      * packets is a result and zero errors against 0 packets is a null.
+      */
+     uint32_t packets;
++    uint32_t host;            /* R0564: HOST packets accepted (a known function code) */
++    uint32_t host_reserved;   /* R0564: HOST packets with a reserved function code: ignored */
+ } am_input_bridge_t;
+ 
+ /* on_pointing may be NULL for a caller with no pointing model (the R0422
+  * smoke stage is one). It is a PARAMETER rather than a later bind call so
+  * that an image cannot exist with the sink silently unbound - the R0470
+  * failure mode, where kbd_input_init was dead code in every shipped
+- * image and nobody noticed for three releases. */
++ * image and nobody noticed for three releases. on_host (R0564) may be NULL
++ * likewise (the HOST packet is then counted and dropped); it is the fifth
++ * parameter for the same reason, and there is no four-sink constructor. */
+ void am_input_bridge_init(am_input_bridge_t *b,
+                           am_input_on_event_fn on_event,
+                           am_input_on_reset_fn on_reset,
+                           am_input_on_pointing_fn on_pointing,
++                          am_input_on_host_fn on_host,
+                           void *ctx);
+ 
+ /* Feed one received byte. Emits Ordered Input Events through the sinks

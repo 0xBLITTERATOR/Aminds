@@ -77,6 +77,84 @@ int am_disk_select_add(am_disk_select_t *s, const char *name)
     return 1;
 }
 
+/* R0564: ASCII order, only A-Z folded (no locale), bytes unsigned; ties by
+ * byte-exact order (which a FAT directory can never need, N-13). */
+static int fold(unsigned char c)
+{
+    return (c >= 'A' && c <= 'Z') ? (int)(c - 'A' + 'a') : (int)c;
+}
+
+static int order(const char *a, const char *b)
+{
+    unsigned i;
+
+    for (i = 0u; i < AM_DISK_SELECT_NAME; i++) {
+        int x = fold((unsigned char)a[i]), y = fold((unsigned char)b[i]);
+        if (x != y) {
+            return x - y;
+        }
+        if (a[i] == '\0') {
+            break;
+        }
+    }
+    for (i = 0u; i < AM_DISK_SELECT_NAME; i++) {
+        if (a[i] != b[i]) {
+            return (int)(unsigned char)a[i] - (int)(unsigned char)b[i];
+        }
+        if (a[i] == '\0') {
+            break;
+        }
+    }
+    return 0;
+}
+
+static void copy_name(char *dst, const char *src)
+{
+    unsigned i;
+
+    for (i = 0u; i < AM_DISK_SELECT_NAME; i++) {
+        dst[i] = src[i];
+    }
+}
+
+void am_disk_select_sort(am_disk_select_t *s)
+{
+    char key[AM_DISK_SELECT_NAME];
+    unsigned i, j;
+
+    if (s == NULL) {
+        return;
+    }
+    for (i = 1u; i < s->count; i++) {
+        copy_name(key, s->name[i]);
+        j = i;
+        while (j > 0u && order(s->name[j - 1u], key) > 0) {
+            copy_name(s->name[j], s->name[j - 1u]);
+            j--;
+        }
+        copy_name(s->name[j], key);
+    }
+    s->current = 0u;
+}
+
+int am_disk_select_refusal(const am_disk_select_t *s, const char *name)
+{
+    unsigned i;
+
+    if (s == NULL || name == NULL) {
+        return 0;
+    }
+    if (s->count >= AM_DISK_SELECT_MAX) {
+        return AM_DS_REFUSE_FULL;
+    }
+    for (i = 0u; name[i] != '\0'; i++) {
+        if (i >= (AM_DISK_SELECT_NAME - 1u)) {
+            return AM_DS_REFUSE_LONG;
+        }
+    }
+    return 0;
+}
+
 int am_disk_select_set_current(am_disk_select_t *s, const char *name)
 {
     unsigned i;
