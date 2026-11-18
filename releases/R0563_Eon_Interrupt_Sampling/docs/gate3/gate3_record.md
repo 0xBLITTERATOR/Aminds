@@ -154,7 +154,7 @@ R0559 Gate 0's instrument (`bench_bus.c`, one stale field read replaced by the a
 
 From a clean clone of **`7ce57431`** (code identical to `fd7ba175`): **R0563 IMAGES: ALL CHECKS PASS** - F x5 (the shipped configuration: cores on, the flip on core 2, the cut; Eon disk A, Spooky Town, State of the Art, Capricorn One, Workbench 1.3) and H x3 (board-hash with cores, `board-hash=on id=7ce574313d18`; State of the Art, Capricorn One, Workbench 1.3); every image's configure lines, name, disk and `tools/check_rpi4_boot_image.sh` (41 PASS each; `.bss` 10,064,112 bytes, `g_machine` 5,060,736 in the F images); `build-r0563-cmp`'s `refexport_new --version` is the images' identity. In `/home/francesco/aminds-build/r0563-images/` as `kernel8-r0563-{f-eon,f-spooky,f-sota,f-capricorn,f-wb13,h-sota,h-capricorn,h-wb13}.img` with `SHA256SUMS` (`sha256sum -c` OK). **Nothing is in `/home/francesco/aminds-target-images/`.** The R0559 loop-split check (`r0559_audio_loop_split`, the board compiler's own record at the LTO link) PASSES on R0563's code in ctest. The F Workbench 1.3 image is the configuration that would ship (R0559's `build_shipped_r0559.sh` recipe, F arm).
 
-**The run sheet:** `docs/gate3/run_sheet.txt` (Italian; the table first, columns kernel / nome log / esito da verificare). **The standing skip rule removes no row**: every title's PC pictures or sound changed (Eon by design; Workbench 1.3 68 fields of audio; Capricorn One field 219; State of the Art field 4008; Spooky Town 322 fields), and Spooky Town's row carries rule L besides.
+**The run sheet:** `docs/gate3/run_sheet.md` (Italian; the table first, columns kernel / nome log / esito da verificare). **The standing skip rule removes no row**: every title's PC pictures or sound changed (Eon by design; Workbench 1.3 68 fields of audio; Capricorn One field 219; State of the Art field 4008; Spooky Town 322 fields), and Spooky Town's row carries rule L besides.
 
 ## 15. verify on a clean clone (`docs/gate3/evidence/verify_attempt1_summary.txt`, `verify_summary.txt`)
 
@@ -180,7 +180,7 @@ From a clean clone of **`7ce57431`** (code identical to `fd7ba175`): **R0563 IMA
 3. (closed) The cores Oracle ran on all four titles once the coordinator freed the disk: epsilon = 0 (section 8).
 4. **Register rows whose trigger this release meets, not acted on (Smallest Correct Change; the spec does not scope them):** R-DNHIST-REF ("the next release that changes the Reference's chipset layout ... removes the field with the pin change") - R0563 appends seven fields after `den_dl`, so its trigger fires; R-A36-REFCOMMENTS (owner "the next Reference correction"); R-REF-IMG-SIZE (the Reference's size moves again, 1,333,224). For the freeze's register sweep.
 5. **The tag `frozen-reference-r0563`** is local; push only when the main session says so.
-6. **The board sitting** (`docs/gate3/run_sheet.txt`) is Francesco's alone; the images are not in the delivery directory.
+6. **The board sitting** (`docs/gate3/run_sheet.md`) is Francesco's alone; the images are not in the delivery directory.
 7. Gate 4 owes the board; Gate 5 the freeze, the ledger rows (SIMD Paths), CLAUDE.md's item 1 and the residual register's state column ("in the machine from R0563's freeze").
 
 ## 18. Spooky Town's changed F lines, inspected (`docs/gate3/evidence/spooky_inspection.txt`, `spooky_trace_instrument.diff.txt`)
