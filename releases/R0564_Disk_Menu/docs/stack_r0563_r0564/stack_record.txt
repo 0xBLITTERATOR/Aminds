@@ -139,6 +139,7 @@ It opens with the table kernel | nome log | esito da verificare, one row per boo
 4. **The two releases are not integrated serially** (`CONCURRENT_RELEASE_PROTOCOL.md` rule 4: merge one, freeze it, then the next). That is his decision for this sitting ("a: pila unica"), as with R0559 and R0562 A. Nothing is merged to `main`, and neither release is frozen.
 5. **The images' commit precedes the evidence commits.** `19ac5311` is the code and the recipe; later commits add documents and one host test script (`stack_eon_identity.sh`), as R0563 and R0564 each did.
 6. **R0536's runner** (section 2.3): fixed for R0564's half; the older half is left as found.
+7. **Temporary directories left in `TMPDIR` by checks, found while cleaning up my scratch, and removed (mine only, by literal path):** 25 `cd1r0564.*` (76 KB each), all made after 21:00 by my runs (verify, R0543's runner, my direct run of `check_cores_default.sh`). The cause is **R0564's CD1 layer** in `tests/check_cores_default.sh`: `tempfile.mkdtemp(prefix="cd1r0564.")` is never removed. Also three `r0536_mut.*` (R0536's runner keeps its scratch when the unmutated copy fails) and one `r0543_pc.*` and one `r0543_st.*` from my verify. Older `r0543_*` directories from earlier sessions were left alone. Not fixed here; for the main session.
 
 ## 13. For Francesco (and the main session)
 
@@ -146,5 +147,5 @@ It opens with the table kernel | nome log | esito da verificare, one row per boo
 2. **The images are built, not placed**, in `/home/francesco/aminds-build/stack-r0563-r0564-images/`.
 3. **R0563's open items still stand**, the stack changes none of them: C-10 (Workbench 1.3's host cost, median +1.7 to +1.8 %); R-DNHIST-REF, R-A36-REFCOMMENTS and R-REF-IMG-SIZE for the freeze's sweep; the local tag.
 4. **R0564's open items still stand:** R-DM-FWHASH (the saved flash at boot 0), R-DM-COST (boot 3), the font (boot 3), R0562's P3c/P3d pre-merge rules, the log grammars against the first capture with the new tokens.
-5. **New:** R0536's runner (section 2.3). And at a freeze, **R0564's declared patches must be re-cut again** if the merge onto `main` moves `main.c` or the board CMakeLists.
+5. **New:** R0536's runner (section 2.3); CD1's leaked temporary directory (section 12 item 7). And at a freeze, **R0564's declared patches must be re-cut again** if the merge onto `main` moves `main.c` or the board CMakeLists.
 6. Gate 4 owes the board; Gate 5 the freeze of each release (or of the stack, his decision).
