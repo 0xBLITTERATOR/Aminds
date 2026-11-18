@@ -212,6 +212,8 @@ them.
    track, where intra-instruction evidence first exists. The
    milestone row updates.
 
+   > **Annotation, 2026-11-18 — ADR-0023 A2 (R0563, RATIFIED 2026-11-18).** Superseded by ADR-0023 Amendment A2 (R0563): the re-read was done on the UM's Figure 5-11 and a program (Eon); the bus-trace track still owns the discharge of CC-41's trigger and H-7's.
+
 ## Alternatives considered
 
 - **(A) Model per-CPU-clock (10-phase) durations.** Rejected:
@@ -335,6 +337,7 @@ content given here (D5's annotation is already in place):
      from ADR-0015's list;
    - the annotation says so, so that "H-6 DISCHARGED" is never read as a
      claim of cycle accuracy.
+   - *Annotation, 2026-11-18 — ADR-0023 A2 (R0563): on "H-7 (the poll boundary it starts at)": the poll boundary applies to chipset-event changes; ADR-0023 A2.*
 3. **ADR-0015 D3** (`:208-209`): "the six existing accessors … the CPU's
    bus-cycle path". The CPU's timed path gains a seventh entry,
    `am_memory_iack_cycle`, which is timed, has no window and moves no data.

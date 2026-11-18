@@ -227,6 +227,9 @@ by ADR-0014 at R0327, which may refine it without superseding this ADR)
    the count of machine time; a count of steps has no historical meaning
    and is not kept. R0325 implements clause (i)'s not-yet-driven case;
    R0327 adds the rest.
+
+   > **AMENDED IN PLACE by ADR-0023 Amendment A2 (R0563, RATIFIED by Francesco 2026-11-18).** The poll still starts the step and still runs once per boundary, so "sampled at the start of a step" stands as the place of the poll. What it samples changes: the level read is the one the 68000 sees at the request CCK of its last bus cycle (CC-41), not the level at the boundary CCK, for changes a register write caused.
+
 3. **The execution model is A3**: atomic instruction handlers; every CPU
    bus cycle timed through the Memory access path; the chipset caught up
    lazily, one CCK at a time, at each bus cycle and each instruction
@@ -262,6 +265,8 @@ by ADR-0014 at R0327, which may refine it without superseding this ADR)
    preserved, exact CCK approximate) pending bus-trace evidence (H-2,
    H-3, H-6, H-7).
 
+   > **Annotation, 2026-11-18 — ADR-0023 A2 (R0563, ratified 2026-11-18).** H-7 is restated by ADR-0023 A2 (R0563): register-write changes are sampled per CC-41; chipset-event changes per H-7. Both stay event-accurate.
+
    > **Annotation, 2026-09-11 — ADR-0024 A1 (R0451, ratified 2026-09-11).** Exception-entry duration
    > stays **event-accurate** (§17.6), but its ground changes. It no
    > longer rests on H-6: the Amiga's autovectored acknowledge is now
@@ -275,6 +280,8 @@ by ADR-0014 at R0327, which may refine it without superseding this ADR)
    > (the poll boundary it starts at), which remain from ADR-0015's list.
    > "H-6 DISCHARGED" is therefore **not** a claim that the entry is
    > cycle-accurate.
+   >
+   > **Annotation, 2026-11-18 — ADR-0023 A2 (R0563, ratified 2026-11-18).** On "**H-7** (the poll boundary it starts at)": H-7 is restated by ADR-0023 A2 (R0563): register-write changes are sampled per CC-41; chipset-event changes per H-7. Both stay event-accurate.
 4. **The video standard is an explicit `am_timing_init` parameter**; the
    machine selects **PAL** through `AM_MACHINE_VIDEO_STANDARD` — confirmed
    by Francesco on 2026-08-22 as the provisional reference configuration
@@ -374,10 +381,12 @@ by ADR-0014 at R0327, which may refine it without superseding this ADR)
   splitting the STOP state and poll semantics into R0328 (Roadmap Sec
   10, one concept per Release): ADR-0012 requires STOP exit and polling
   to arrive together, not that they arrive with the bus.
+  > **Annotation, 2026-11-18 — ADR-0023 A2 (R0563, ratified 2026-11-18).** On "sample point per H-7": H-7 is restated by ADR-0023 A2 (R0563): register-write changes are sampled per CC-41; chipset-event changes per H-7. Both stay event-accurate.
 - **H-6 and H-7** (autovectored interrupt-acknowledge duration and the
   E-clock phase convention — User's Manual Sec 3.7, Sec 5, Appendix B to
   be consulted; the IPL sample point — Figure 5-11) are registered now
   for ADR-0014 to carry; neither affects R0325.
+  > **Annotation, 2026-11-18 — ADR-0023 A2 (R0563, ratified 2026-11-18).** H-7 is restated by ADR-0023 A2 (R0563): register-write changes are sampled per CC-41; chipset-event changes per H-7. Both stay event-accurate.
 - **R0326** (CPU timing exposure) introduces new CPU execution state
   (`n`, `r`, `w` of the last instruction); its Gate 0 decides whether that
   needs an ADR of its own, and it is a singleton under Gate Model Policy
