@@ -2153,6 +2153,10 @@ static void ks_storage_load(am_machine_t *m)
  * > row_latch_head (one load of core 0's own fc.head). ADR-0084's annotation counted "two core-0 words, plus one load and one store of head";
  * > the count above is the exact one. Still no further load of a core-2 cell, no clean, no mailbox, no UART, no wait and no write to any
  * > machine object.
+ * > [Corrected again 2026-11-18, ADR-0086 Amendment A1 (RATIFIED by Francesco 2026-11-18), A1.3 and Amends row 23a as rewritten:] the latch
+ * > also stores THE SINK'S on_line MEMBER, on every latch: fb_on_line_panel while the panel is shown, else the sink's own (fb_on_line, or
+ * > fb_on_line_c0p in probe images). That is one store to a HAL object (g_fb_sink); the machine's bus->display, the sink's on_frame and its
+ * > ctx are untouched (ADR-0072 D4 as annotated, Amends 23b-23c).
  */
 static void ks_cut(void *ctx)
 {
