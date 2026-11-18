@@ -2565,6 +2565,17 @@ add_executable(test_sprite_ctrl_line_ref ${R0557_TESTS}/test_sprite_ctrl_line.c)
 target_compile_definitions(test_sprite_ctrl_line_ref PRIVATE R0557_TREE_REFERENCE)
 target_link_libraries(test_sprite_ctrl_line_ref PRIVATE aminds_reference)
 
+# R0563 (ADR-0023 Amendment A2, RATIFIED 2026-11-18; docs/gate1/spec_rev2.md section 5) - a level change made by a register write reaches the
+# 68000's sample 3 colour clocks later, convention CC-41. test_ipl_write_latency is ONE SOURCE BUILT TWICE like R0530's: against aminds_machine
+# and, as *_ref, against aminds_reference. run_ipl_diff.sh compares the two builds' per-step traces (G2 C-9); check_ipl_text.sh holds the rule's
+# text in both trees and N-4's structure. The mutants (mutate_ipl_write_latency.sh), the Oracle and the Eon check are Gate 3 runs outside ctest.
+set(R0563_TESTS ${CMAKE_SOURCE_DIR}/releases/R0563_Eon_Interrupt_Sampling/tests/host)
+add_executable(test_ipl_write_latency ${R0563_TESTS}/test_ipl_write_latency.c)
+target_link_libraries(test_ipl_write_latency PRIVATE aminds_machine)
+add_executable(test_ipl_write_latency_ref ${R0563_TESTS}/test_ipl_write_latency.c)
+target_compile_definitions(test_ipl_write_latency_ref PRIVATE R0563_TREE_REFERENCE)
+target_link_libraries(test_ipl_write_latency_ref PRIVATE aminds_reference)
+
 # R0553 (ADR-0042 Amendment A1, RATIFIED 2026-11-08; docs/adr_0042_a1.md A1.5 items 2-4) - the machine's sprite predicate admits an
 # armed channel with both data words 0. test_denise_sprq is a SINGLE TU like R0443's: it #includes src/machine/am_denise.c with
 # AM_DENISE_SPRQ_SELFTEST (am_denise.c references nothing outside itself but memcpy/memset) and drives a gated instance and the
@@ -3678,6 +3689,10 @@ add_test(NAME spooky_pictures COMMAND test_spooky_pictures)
 add_test(NAME spooky_pictures_ref COMMAND test_spooky_pictures_ref)
 add_test(NAME sprite_ctrl_line COMMAND test_sprite_ctrl_line)
 add_test(NAME sprite_ctrl_line_ref COMMAND test_sprite_ctrl_line_ref)
+add_test(NAME ipl_write_latency COMMAND test_ipl_write_latency)
+add_test(NAME ipl_write_latency_ref COMMAND test_ipl_write_latency_ref)
+add_test(NAME ipl_write_latency_diff COMMAND bash ${R0563_TESTS}/run_ipl_diff.sh $<TARGET_FILE:test_ipl_write_latency> $<TARGET_FILE:test_ipl_write_latency_ref>)
+add_test(NAME ipl_write_latency_text COMMAND bash ${R0563_TESTS}/check_ipl_text.sh)
 add_test(NAME denise_sprq COMMAND test_denise_sprq)
 add_test(NAME blitter_line_usec COMMAND test_blitter_line_usec)
 add_test(NAME copper_skip_instant COMMAND test_copper_skip_instant)
@@ -4538,6 +4553,14 @@ add_custom_target(verify
     COMMAND $<TARGET_FILE:test_sprite_ctrl_line>
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0557 sprite control line - the same rule in the Frozen Reference tree..."
     COMMAND $<TARGET_FILE:test_sprite_ctrl_line_ref>
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0563 register-write latency - a level change made by a register write reaches the sample 3 CCK later, CC-41, ADR-0023 A2, in the machine tree..."
+    COMMAND $<TARGET_FILE:test_ipl_write_latency>
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0563 register-write latency - the same rule in the Frozen Reference tree..."
+    COMMAND $<TARGET_FILE:test_ipl_write_latency_ref>
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0563 T-DIFF - the two trees step by step, six cases and three random register programs, byte-identical traces..."
+    COMMAND bash ${R0563_TESTS}/run_ipl_diff.sh $<TARGET_FILE:test_ipl_write_latency> $<TARGET_FILE:test_ipl_write_latency_ref>
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0563 T-TEXT - the rule in both trees, the three note sites, the read before the record, nothing between the stamp and the return..."
+    COMMAND bash ${R0563_TESTS}/check_ipl_text.sh
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0553 sprite predicate - an armed channel with zero data counts as quiet, ADR-0042 A1, the machine against its comparator..."
     COMMAND $<TARGET_FILE:test_denise_sprq>
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0555 T-CLX - CLXDAT at the read: every value equal on the serial, deferred and cores schedules, the delay generator and a SWITCH run, ADR-0085 D2..."
@@ -4629,6 +4652,8 @@ add_custom_target(verify
     COMMAND bash ${R0556_TESTS}/check_reference_correction_r0556.sh
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0557 T-REFGUARD - check_reference_frozen.sh passes on the tree with six patches and fails on each tampered copy of the sixth, ADR-0028 A1..."
     COMMAND bash ${R0557_TESTS}/check_reference_correction_r0557.sh
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0563 T-REFGUARD - check_reference_frozen.sh passes on the tree with seven patches and fails on each tampered copy of the seventh, ADR-0023 A2..."
+    COMMAND bash ${R0563_TESTS}/check_reference_correction_r0563.sh
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0528 T-FULL, T-SINKRESET, T-NOLOG - the presentation log: a 1,170-line step on the 1,024-row log drains inline, R0555 ADR-0085 D11, and loses nothing, the branch D4 calls unreachable raises the capacity flag, the slot discipline, every machine entry refuses from inside each callback and changes nothing, a machine without a log delivers in the clock, ADR-0072..."
     COMMAND $<TARGET_FILE:test_present_unit>
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0532 T-WIN - the presentation log copy range: the setter and its refusals, the windowed copy of the producer on a hand-built bus, the rows of a real machine against the unwindowed machine, the defaults, ADR-0072 Amendment A1..."
@@ -5032,7 +5057,7 @@ add_custom_target(verify
             test_audio_output
             test_disk_dma test_disk_fifo test_disk_fifo_full test_disk_sense
             test_disk_drive
-            test_blitter test_blitter_nasty_unit test_idle_claim test_idle_claim_ref test_scroll_delayed_load test_scroll_delayed_load_ref test_spooky_pictures test_spooky_pictures_ref test_sprite_ctrl_line test_sprite_ctrl_line_ref test_denise_sprq test_blitter_line_usec test_copper_skip_instant test_refexport test_oracle_frames test_oracle_audio test_oracle_progress test_audio_output_filter test_blitter_line_kickstart
+            test_blitter test_blitter_nasty_unit test_idle_claim test_idle_claim_ref test_scroll_delayed_load test_scroll_delayed_load_ref test_spooky_pictures test_spooky_pictures_ref test_sprite_ctrl_line test_sprite_ctrl_line_ref test_ipl_write_latency test_ipl_write_latency_ref test_denise_sprq test_blitter_line_usec test_copper_skip_instant test_refexport test_oracle_frames test_oracle_audio test_oracle_progress test_audio_output_filter test_blitter_line_kickstart
             test_denise_playfield test_denise_sprites
             test_denise_collisions test_denise_quiescence
             test_interlace_timing

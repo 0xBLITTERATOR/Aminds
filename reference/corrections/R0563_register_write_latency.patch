@@ -1,0 +1,539 @@
+diff --git a/include/aminds/am_bus.h b/include/aminds/am_bus.h
+index b081c33..dd1c9e8 100644
+--- a/include/aminds/am_bus.h
++++ b/include/aminds/am_bus.h
+@@ -259,7 +259,9 @@ typedef enum am_bus_access_class {
+  * THE BUS TRACE INSTRUMENT (R0396).
+  *
+  * A per-cycle record of what the bus actually did, so that hypotheses
+- * H-2, H-3, H-6 and H-7 - every one of which reads "event-accurate
++ * H-2, H-3, H-6 and H-7 (R0563, ADR-0023 A2: H-7 now covers chipset-event
++ * level changes only; register-write changes are sampled per CC-41 at the
++ * request CCK of the last bus cycle, cpu_req_cck below) - every one of which reads "event-accurate
+  * until bus-trace evidence exists" - can eventually be settled by
+  * evidence instead of convention, and so that a run can be compared
+  * against a reference trace cycle by cycle. (R0451, ADR-0024 A1: H-6 is
+@@ -519,6 +521,27 @@ typedef struct am_bus {
+      * boundary-poll suites migrated onto when `ipl` became Paula's.
+      */
+     uint8_t external_ipl;
++    /*
++     * R0563 (ADR-0023 Amendment A2, D-A2.2; ADR-0015 D10 AMENDED IN PLACE)
++     * - THE 68000's SAMPLE POINT. Figure 5-11 (MC68000 User's Manual
++     * p.5-10) samples IPL2-IPL0 in the instruction's LAST BUS CYCLE.
++     *
++     *   cpu_req_cck  the REQUEST CCK of the CPU's last bus cycle: the CCK
++     *                at which the access first asks for the bus, written by
++     *                am_bus_cpu_cycle after settle_debt and BEFORE any slot
++     *                wait (the sample ignores wait states: R-IPL-REQPOINT).
++     *   cpu_req_end  the CCK at which the last EXECUTED step ended, written
++     *                by am_machine_step after am_bus_instruction_boundary.
++     *
++     * The poll samples at cpu_req_cck only if timing.cck still equals
++     * cpu_req_end; otherwise (a stopped CPU, the first step after a reset,
++     * a caller that moved the clock between steps) it samples at its own
++     * CCK. Nothing may advance timing.cck between a step's end stamp and the
++     * next poll inside am_machine_step (G2 N-4). am_bus_reset zeroes both;
++     * am_bus_init's memset covers them. Hashed in the barrier's group 1.
++     */
++    uint64_t cpu_req_cck;
++    uint64_t cpu_req_end;
+     /*
+      * R0396 - the trace hook. NULL means off, which is the state
+      * am_bus_init leaves it in and the state every existing test
+diff --git a/include/aminds/am_chipset.h b/include/aminds/am_chipset.h
+index 3161159..1908486 100644
+--- a/include/aminds/am_chipset.h
++++ b/include/aminds/am_chipset.h
+@@ -764,6 +764,21 @@ enum {
+ #define AM_CHIPSET_INTENA_MASK ((uint16_t)0x7FFFu)
+ #define AM_CHIPSET_INTREQ_MASK ((uint16_t)0x3FFFu)
+ 
++/*
++ * R0563 (ADR-0023 Amendment A2, RATIFIED 2026-11-18) - L, THE REGISTER-WRITE
++ * LATENCY, CONVENTION CC-41: a rise or fall of the interrupt level that a
++ * custom-register write causes (INTREQ, INTENA, the direct-mode AUDxDAT
++ * entry; the CPU or the Copper writing) is hidden from every 68000 sample
++ * earlier than t_w + L, t_w being the colour clock the write takes effect in
++ * (A2.3 D-A2.1). A CONVENTION, UNSOURCED (his Q3 a): no source gives Paula's
++ * write-to-IPL latency; 3 is the smallest value that realises "a change made
++ * by a register write is never recognised at the end of the instruction that
++ * writes it; it is recognised at the next boundary" (A2.4). Discharge
++ * trigger: register row R-IPL-LAT (a bus trace or a primary statement of the
++ * latency; a title shown to depend on L = 1, 2 or 4).
++ */
++#define AM_CHIPSET_IPL_WRITE_LATENCY_CCK 3u
++
+ /*
+  * DMACON's STORED width (R0409, ADR-0025 Decision 3), and unlike I-3
+  * above this one is a transcription rather than an interpretation:
+@@ -2952,6 +2967,45 @@ typedef struct am_chipset {
+      * Denise scalars would move them. den_hist stays where it is, unwritten.
+      */
+     am_den_dl_t den_dl;
++
++    /* R0563: DECLARED LAST, after den_dl, for den_dl's own reason above (every earlier offset is asserted
++     * somewhere). */
++    /*
++     * R0563 (ADR-0023 Amendment A2, convention CC-41; A2.3, D-A2.1 .. D-A2.7)
++     * - THE REGISTER-WRITE WINDOW. `ipl` above stays the EAGER derived
++     * level; these fields let the poll ask what Paula presents to a SAMPLE
++     * taken at a given colour clock (am_chipset_ipl_at). Written only by
++     * am_chipset_tick (ipl_clock, at its head), by the three register-write
++     * note sites (the INTREQ/INTENA SET/CLR tail and the direct-mode AUDxDAT
++     * entry, through ipl_note_write), by am_chipset_ipl_polled (the retire)
++     * and by am_chipset_reset (all zero).
++     *
++     *   ipl_clock       a copy of timing->cck stored at the head of every
++     *                   tick: the CCK of any register write that follows, from
++     *                   the Copper (inside the tick) or the CPU (at its grant,
++     *                   the CCK the bus last ticked). am_chipset_custom_write
++     *                   has no timing, so it reads this copy. Invariant (G2
++     *                   N-3): equal to timing.cck at the end of every executed
++     *                   step and whenever a register write can occur.
++     *   ipl_hold_until  the CCK from which the open window's writes are
++     *                   visible to a sample: the last noted write's ipl_clock
++     *                   + L; zero when no window is open.
++     *   ipl_poll_cck    the CCK of the last poll (G2 C-1): every later sample
++     *                   is at least this, so a window whose end is at or before
++     *                   it can never be asked about again (D-A2.4).
++     *   ipl_wr_req_mask, ipl_wr_ena_mask  the INTREQ and INTENA (INTEN
++     *                   included) bits the window's writes changed;
++     *   ipl_wr_req_old, ipl_wr_ena_old    the value those bits had before the
++     *                   window's first change of each; all four zero when no
++     *                   window is open (canonical, for state equality).
++     */
++    uint64_t ipl_clock;
++    uint64_t ipl_hold_until;
++    uint64_t ipl_poll_cck;
++    uint16_t ipl_wr_req_mask;
++    uint16_t ipl_wr_req_old;
++    uint16_t ipl_wr_ena_mask;
++    uint16_t ipl_wr_ena_old;
+ } am_chipset_t;
+ 
+ /*
+@@ -3265,13 +3319,19 @@ am_status_t am_chipset_reset(am_chipset_t *chipset);
+  * is not presenting (ADR-0023 Alternative E).
+  *
+  * A plain read: it advances no machine time, grants no bus cycle and
+- * has no side effect of any kind. The BOUNDARY CCK it happens at is the
+- * one the step begins on - H-7's convention, unchanged and still a
+- * hypothesis (the sample point within the last bus cycle, Figure 5-11,
+- * is not legible in the sources on hand). H-7 becomes CONSEQUENTIAL with
+- * this Release, because Paula now drives the level; the re-read of
+- * Figure 5-11 is deferred to the E-sync/bus-timing release, which is the
+- * first one whose model could distinguish the readings (ADR-0023 D7).
++ * has no side effect of any kind.
++ *
++ * R0563 (ADR-0023 Amendment A2, G2 N-6): THIS IS THE LEVEL PAULA DERIVES
++ * (eager, never lazy), and since R0563 it is NOT what the boundary poll
++ * reads: the poll reads am_chipset_ipl_at below. The two differ only while
++ * a register write's window is open (CC-41). The sentence this replaced
++ * said the sample point within the last bus cycle "is not legible in the
++ * sources on hand" and deferred Figure 5-11's re-read; the figure was
++ * re-read (MC68000 User's Manual p.5-10: IPL2-IPL0 are sampled at the
++ * falling edge that ends S4 of the instruction's LAST BUS CYCLE), so the
++ * poll's sample is the request CCK of that bus cycle for register-write
++ * changes (CC-41), and the boundary CCK for chipset-event changes (H-7,
++ * restated by A2 D-A2.3).
+  *
+  * `chipset` is const: presenting a level is something the chipset does
+  * TO the CPU, and being asked what it is presenting changes nothing.
+@@ -3284,6 +3344,42 @@ am_status_t am_chipset_reset(am_chipset_t *chipset);
+  */
+ am_status_t am_chipset_ipl(const am_chipset_t *chipset, uint8_t *out_level);
+ 
++/*
++ * R0563 (ADR-0023 Amendment A2, D-A2.1, D-A2.2) - THE LEVEL PAULA PRESENTS
++ * TO A SAMPLE TAKEN AT `sample_cck`. While a register write's window is
++ * open and sample_cck < ipl_hold_until, the INTREQ and INTENA bits the
++ * window's writes changed are read with the value they had before the
++ * window's first change, every other bit as it stands, and the one
++ * derivation (ADR-0023 D3) is applied to those values; otherwise it is
++ * the eager level, am_chipset_ipl's. A chipset event's bit is therefore
++ * never delayed by a window it did not write (D-A2.3), except its ENABLE
++ * written in the window (D-A2.5) and the same-bit residual (D-A2.4).
++ *
++ * A PURE READ: it stores nothing, so it is not the lazy cache
++ * am_chipset_ipl's contract forbids - two chipsets that memcmp equal still
++ * answer equally. The one caller in src/ is the boundary poll.
++ *
++ * Returns: AM_OK, AM_ERROR_INVALID_ARGUMENT (NULL chipset or out_level),
++ *          AM_ERROR_NOT_INITIALIZED; out_level untouched on failure.
++ */
++am_status_t am_chipset_ipl_at(const am_chipset_t *chipset, uint64_t sample_cck,
++                              uint8_t *out_level);
++
++/*
++ * R0563 (ADR-0023 Amendment A2, D-A2.2, D-A2.4; G2 C-1) - THE POLL TELLS
++ * THE CHIPSET ITS CCK. Stores ipl_poll_cck = poll_cck and, if the open
++ * window ends at or before it (ipl_hold_until <= poll_cck), retires the
++ * window: ipl_hold_until and the four mask/old fields become zero. Every
++ * later sample is at least poll_cck, so a retired window could never be
++ * asked about again. MUST BE CALLED AFTER THE POLL'S READ
++ * (am_chipset_ipl_at): retiring first would drop a window the current
++ * sample, which can be earlier than poll_cck, still needs (mutant M14).
++ * A window is never retired by the clock alone (revision 1's rule, G2 C-1).
++ *
++ * Returns: AM_OK, AM_ERROR_INVALID_ARGUMENT (NULL), AM_ERROR_NOT_INITIALIZED.
++ */
++am_status_t am_chipset_ipl_polled(am_chipset_t *chipset, uint64_t poll_cck);
++
+ /*
+  * THE CUSTOM-REGISTER ENTRY POINTS (R0407, ADR-0023 Decision 2) - the
+  * whole of Paula's interrupt-register behaviour, on this side of the
+diff --git a/include/aminds/am_machine.h b/include/aminds/am_machine.h
+index de4812d..3198800 100644
+--- a/include/aminds/am_machine.h
++++ b/include/aminds/am_machine.h
+@@ -257,8 +257,13 @@ am_status_t am_machine_reset(am_machine_t *machine);
+  *   1. THE BOUNDARY POLL. The step reads the level the chipset presents
+  *      on IPL2-IPL0 (am_chipset_ipl) at the boundary CCK the step
+  *      begins on - the MC68000 samples interrupts "between instruction
+- *      executions" (User's Manual Sec 6.3.2), and H-7 is the still-open
+- *      hypothesis fixing the sample point within the last bus cycle.
++ *      executions" (User's Manual Sec 6.3.2). R0563 (ADR-0023 Amendment
++ *      A2): Figure 5-11 (UM p.5-10) places the sample in the instruction's
++ *      LAST BUS CYCLE, so for a level a REGISTER WRITE changed the poll
++ *      reads what Paula presents at the request CCK of that bus cycle
++ *      (am_chipset_ipl_at, convention CC-41: a write is not seen before
++ *      its CCK + 3); for a level a chipset EVENT changed it reads the
++ *      level at the boundary CCK (H-7, restated).
+  *      Level 7 is presented to the CPU only on a TRANSITION to it (a
+  *      held 7 must not retrigger - NMI is edge-sensitive); levels 1-6
+  *      are level-sensitive and are presented every step, the CPU's own
+diff --git a/src/machine/am_bus.c b/src/machine/am_bus.c
+index 004e141..60bc93a 100644
+--- a/src/machine/am_bus.c
++++ b/src/machine/am_bus.c
+@@ -494,6 +494,10 @@ am_status_t am_bus_reset(am_bus_t *bus)
+      * exactly as it does for prev_ipl.
+      */
+     bus->external_ipl = 0u;
++    /* R0563 (ADR-0023 Amendment A2, D-A2.7): no request and no step-end stamp survive a machine reset, so the
++     * first poll after it samples at its own CCK. */
++    bus->cpu_req_cck = 0u;
++    bus->cpu_req_end = 0u;
+     return AM_OK;
+ }
+ 
+@@ -537,6 +541,13 @@ am_status_t am_bus_cpu_cycle(am_bus_t *bus, uint32_t address,
+     if (status != AM_OK) {
+         return status;
+     }
++    /*
++     * R0563 (ADR-0023 Amendment A2, D-A2.2; ADR-0015 D10 amended in place): THE REQUEST CCK of this bus cycle -
++     * the CCK at which it first asks for the bus, BEFORE any slot wait and for every access class. The poll
++     * samples here for the last bus cycle of a step (Figure 5-11: IPL sampled in the last bus cycle), CC-41;
++     * the wait states are ignored by decision (R-IPL-REQPOINT).
++     */
++    bus->cpu_req_cck = bus->timing->cck;
+ 
+     /*
+      * (3): the pending access is tested first against the CCK the
+diff --git a/src/machine/am_chipset.c b/src/machine/am_chipset.c
+index 6e5a7cd..fc51fb0 100644
+--- a/src/machine/am_chipset.c
++++ b/src/machine/am_chipset.c
+@@ -190,27 +190,77 @@ static const uint8_t k_intreq_bit_level[14] = {
+  * below are the only ones, and both run at a deterministic point. A
+  * level derived inside am_chipset_ipl would make this field a cache and
+  * would silently break what machine_state_equal's memcmp MEANS.
++ *
++ * R0563 (ADR-0023 Amendment A2): the body is ipl_level_of, a function of
++ * two values, so that am_chipset_ipl_at applies THE SAME derivation to the
++ * values a sample sees; derive_ipl stores its result exactly as before.
+  */
+-static void derive_ipl(am_chipset_t *chipset)
++static uint8_t ipl_level_of(uint16_t intreq, uint16_t intena)
+ {
+     uint16_t pending;
+     uint8_t level = 0u;
+     unsigned bit;
+ 
+-    if ((chipset->intena & AM_CHIPSET_INT_INTEN) == 0u) {
++    if ((intena & AM_CHIPSET_INT_INTEN) == 0u) {
+         /* F-II3: the master enable off means no level at all, whatever
+          * is latched underneath. Nothing is cleared - INTEN gates. */
+-        chipset->ipl = 0u;
+-        return;
++        return 0u;
+     }
+-    pending = (uint16_t)(chipset->intreq & chipset->intena & AM_CHIPSET_INTREQ_MASK);
++    pending = (uint16_t)(intreq & intena & AM_CHIPSET_INTREQ_MASK);
+     for (bit = 0u; bit < 14u; bit++) {
+         if ((pending & (uint16_t)(1u << bit)) != 0u
+                 && k_intreq_bit_level[bit] > level) {
+             level = k_intreq_bit_level[bit];
+         }
+     }
+-    chipset->ipl = level;
++    return level;
++}
++
++static void derive_ipl(am_chipset_t *chipset)
++{
++    chipset->ipl = ipl_level_of(chipset->intreq, chipset->intena);
++}
++
++/*
++ * R0563 (ADR-0023 Amendment A2, D-A2.1 and D-A2.4) - A REGISTER WRITE
++ * OPENS OR MERGES THE WINDOW. Called at the three note sites only (the
++ * INTREQ and INTENA SET/CLR tail, after R0530's PORTS/EXTER re-assert, and
++ * the direct-mode AUDxDAT entry), with INTREQ and INTENA as they were
++ * before the write; the chipset's own fields hold them after it. A write
++ * that changed no level bit notes nothing. Every chipset EVENT that sets an
++ * INTREQ bit (DSKSYNC, DSKBLK, TBE, RBF, BLIT, aud_ir, VERTB, PORTS/EXTER in
++ * the tick) is NOT a register write and keeps today's timing (D-A2.3).
++ *
++ * MERGE, RETIRED ONLY BY A POLL (his R3 a; G2 C-1): a write that finds a
++ * window a poll has not yet passed (ipl_hold_until > ipl_poll_cck) merges
++ * into it - a bit already in the window keeps its older value - and the
++ * window restarts at this write's CCK + L. A window is never dropped by
++ * the clock: a sample older than its end may still be taken. The retire
++ * here is redundant with am_chipset_ipl_polled's and harmless.
++ */
++static void ipl_note_write(am_chipset_t *chipset, uint16_t intreq_before, uint16_t intena_before)
++{
++    uint16_t dreq = (uint16_t)((intreq_before ^ chipset->intreq) & AM_CHIPSET_INTREQ_MASK);
++    uint16_t dena = (uint16_t)((intena_before ^ chipset->intena)
++                               & (uint16_t)(AM_CHIPSET_INTREQ_MASK | AM_CHIPSET_INT_INTEN));
++
++    if (dreq == 0u && dena == 0u) {
++        return;   /* the write changed no level bit */
++    }
++    if (chipset->ipl_hold_until <= chipset->ipl_poll_cck) {
++        /* a POLL has passed the old window's end (G2 C-1): not the clock */
++        chipset->ipl_wr_req_mask = 0u;
++        chipset->ipl_wr_req_old = 0u;
++        chipset->ipl_wr_ena_mask = 0u;
++        chipset->ipl_wr_ena_old = 0u;
++    }
++    chipset->ipl_wr_req_old = (uint16_t)((chipset->ipl_wr_req_old & chipset->ipl_wr_req_mask)
++                                         | (intreq_before & (uint16_t)~chipset->ipl_wr_req_mask));
++    chipset->ipl_wr_ena_old = (uint16_t)((chipset->ipl_wr_ena_old & chipset->ipl_wr_ena_mask)
++                                         | (intena_before & (uint16_t)~chipset->ipl_wr_ena_mask));
++    chipset->ipl_wr_req_mask = (uint16_t)(chipset->ipl_wr_req_mask | dreq);
++    chipset->ipl_wr_ena_mask = (uint16_t)(chipset->ipl_wr_ena_mask | dena);
++    chipset->ipl_hold_until = chipset->ipl_clock + AM_CHIPSET_IPL_WRITE_LATENCY_CCK;
+ }
+ 
+ am_status_t am_chipset_init(am_chipset_t *chipset)
+@@ -366,6 +416,16 @@ am_status_t am_chipset_reset(am_chipset_t *chipset)
+      * bookkeeping.
+      */
+     chipset->ipl = 0u;
++    /* R0563 (ADR-0023 Amendment A2, D-A2.7): no window survives a reset (power-on, am_machine_reset, the RESET
++     * instruction - node0171's one sentence), and the clock copy restarts; the RESET instruction's own boundary
++     * charge ticks the chipset again before any guest write can follow, which re-establishes ipl_clock. */
++    chipset->ipl_clock = 0u;
++    chipset->ipl_hold_until = 0u;
++    chipset->ipl_poll_cck = 0u;
++    chipset->ipl_wr_req_mask = 0u;
++    chipset->ipl_wr_req_old = 0u;
++    chipset->ipl_wr_ena_mask = 0u;
++    chipset->ipl_wr_ena_old = 0u;
+     /*
+      * R0407 (ADR-0023 Decision 6): and so does the rest of the backbone.
+      * "The 68000 RESET instruction works much like external reset or
+@@ -1042,6 +1102,52 @@ am_status_t am_chipset_ipl(const am_chipset_t *chipset, uint8_t *out_level)
+     return AM_OK;
+ }
+ 
++/* R0563 (ADR-0023 Amendment A2, D-A2.1): see am_chipset.h. A pure read. */
++am_status_t am_chipset_ipl_at(const am_chipset_t *chipset, uint64_t sample_cck, uint8_t *out_level)
++{
++    uint16_t rq;
++    uint16_t en;
++
++    if (chipset == NULL || out_level == NULL) {
++        return AM_ERROR_INVALID_ARGUMENT;
++    }
++    if (!chipset->initialized) {
++        return AM_ERROR_NOT_INITIALIZED;
++    }
++    if ((chipset->ipl_wr_req_mask | chipset->ipl_wr_ena_mask) != 0u
++            && sample_cck < chipset->ipl_hold_until) {
++        rq = (uint16_t)((chipset->intreq & (uint16_t)~chipset->ipl_wr_req_mask)
++                        | (chipset->ipl_wr_req_old & chipset->ipl_wr_req_mask));
++        en = (uint16_t)((chipset->intena & (uint16_t)~chipset->ipl_wr_ena_mask)
++                        | (chipset->ipl_wr_ena_old & chipset->ipl_wr_ena_mask));
++        *out_level = ipl_level_of(rq, en);
++        return AM_OK;
++    }
++    *out_level = chipset->ipl;
++    return AM_OK;
++}
++
++/* R0563 (ADR-0023 Amendment A2, D-A2.4; G2 C-1): see am_chipset.h. Called by the poll AFTER its read. */
++am_status_t am_chipset_ipl_polled(am_chipset_t *chipset, uint64_t poll_cck)
++{
++    if (chipset == NULL) {
++        return AM_ERROR_INVALID_ARGUMENT;
++    }
++    if (!chipset->initialized) {
++        return AM_ERROR_NOT_INITIALIZED;
++    }
++    chipset->ipl_poll_cck = poll_cck;
++    if (chipset->ipl_hold_until <= poll_cck) {
++        /* the window is over for every later sample: retire it to the canonical zero state */
++        chipset->ipl_hold_until = 0u;
++        chipset->ipl_wr_req_mask = 0u;
++        chipset->ipl_wr_req_old = 0u;
++        chipset->ipl_wr_ena_mask = 0u;
++        chipset->ipl_wr_ena_old = 0u;
++    }
++    return AM_OK;
++}
++
+ /*
+  * R0418 (ADR-0033 D4) - THE POT PIN, AFTER THE OPEN-DRAIN WIRED AND.
+  *
+@@ -1398,6 +1504,7 @@ am_status_t am_chipset_custom_write(am_chipset_t *chipset, uint8_t reg, uint16_t
+ {
+     uint16_t *target;
+     uint16_t mask;
++    uint16_t wr_before;   /* R0563 (ADR-0023 A2): the SET/CLR target before the store, for the note at the tail */
+ 
+     if (chipset == NULL) {
+         return AM_ERROR_INVALID_ARGUMENT;
+@@ -1998,6 +2105,11 @@ am_status_t am_chipset_custom_write(am_chipset_t *chipset, uint8_t reg, uint16_t
+             chipset->aud_dat[channel] = value;
+             entered = aud_dat_write_event(chipset, channel);
+             if (entered) {
++                /* R0563 (ADR-0023 A2, A2.3 note site 3): the direct-mode entry is a REGISTER WRITE's change -
++                 * the 000->010 arc set exactly this channel's AUDxIR, which was clear (the arc requires it) */
++                ipl_note_write(chipset,
++                               (uint16_t)(chipset->intreq & (uint16_t)~(uint16_t)(AM_CHIPSET_INT_AUD0 << channel)),
++                               chipset->intena);
+                 derive_ipl(chipset);
+             }
+             return AM_OK;
+@@ -2483,6 +2595,7 @@ am_status_t am_chipset_custom_write(am_chipset_t *chipset, uint8_t reg, uint16_t
+      * the only path that can introduce a bit; clearing a bit the
+      * register cannot hold is a no-op by arithmetic.
+      */
++    wr_before = *target;   /* R0563 (ADR-0023 A2): read before the store, noted at the tail */
+     if ((value & AM_CHIPSET_INT_SETCLR) != 0u) {
+         *target = (uint16_t)(*target | (uint16_t)(value & mask));
+     } else {
+@@ -2588,6 +2701,18 @@ am_status_t am_chipset_custom_write(am_chipset_t *chipset, uint8_t reg, uint16_t
+         if (chipset->cia_a.irq_line != 0u) { chipset->intreq = (uint16_t)(chipset->intreq | AM_CHIPSET_INT_PORTS); }
+         if (chipset->cia_b.irq_line != 0u) { chipset->intreq = (uint16_t)(chipset->intreq | AM_CHIPSET_INT_EXTER); }
+     }
++    /*
++     * R0563 (ADR-0023 Amendment A2, A2.3 note sites 1 and 2): an INTREQ or INTENA write is a REGISTER WRITE (the
++     * CPU's, or a Copper MOVE's through cop_execute); its change is hidden from the 68000's samples until this
++     * CCK + L (CC-41). Noted AFTER the PORTS/EXTER re-assert above, which is the chipset following the CIA lines
++     * inside the write's own before/after comparison (it can only undo part of the write's effect). DMACON and
++     * ADKCON reach this tail and note nothing.
++     */
++    if (reg == (uint8_t)AM_CHIPSET_CUSTOM_INTREQ) {
++        ipl_note_write(chipset, wr_before, chipset->intena);
++    } else if (reg == (uint8_t)AM_CHIPSET_CUSTOM_INTENA) {
++        ipl_note_write(chipset, chipset->intreq, wr_before);
++    }
+     derive_ipl(chipset);
+     return AM_OK;
+ }
+@@ -10285,6 +10410,10 @@ am_status_t am_chipset_tick(am_chipset_t *chipset, const struct am_timing *timin
+     if (!chipset->initialized) {
+         return AM_ERROR_NOT_INITIALIZED;
+     }
++    /* R0563 (ADR-0023 Amendment A2): the CCK of any register write this colour clock carries - the Copper's,
++     * inside this tick, or the CPU's, granted after it - for am_chipset_custom_write, which has no timing. One
++     * 64-bit store per colour clock, before any engine runs. */
++    chipset->ipl_clock = timing->cck;
+     /*
+      * R0426 (ADR-0036 Decision 6) - THE HEAD CLEAR OF `dma_slot_taken`,
+      * and it is HERE because this function OWNS the scalar (Manifest
+diff --git a/src/machine/am_machine.c b/src/machine/am_machine.c
+index b69f551..ebbbd96 100644
+--- a/src/machine/am_machine.c
++++ b/src/machine/am_machine.c
+@@ -222,6 +222,7 @@ am_status_t am_machine_step(am_machine_t *machine)
+     am_status_t settle_status;
+     uint16_t kind;
+     uint8_t level;
++    uint64_t sample;   /* R0563 (ADR-0023 A2): the 68000's sample CCK */
+     int present;
+     int taken;
+ 
+@@ -252,10 +253,14 @@ am_status_t am_machine_step(am_machine_t *machine)
+     /*
+      * (2) THE BOUNDARY POLL, at the START of the step - the MC68000
+      *     samples interrupts "between instruction executions" (User's
+-     *     Manual Sec 6.3.2), and the sample is taken at the boundary
+-     *     CCK (H-7's convention, unchanged and still a hypothesis: the
+-     *     sample point within the last bus cycle, Figure 5-11, is not
+-     *     legible in the sources on hand).
++     *     Manual Sec 6.3.2); Figure 5-11 (UM p.5-10) places the sample
++     *     at the falling edge that ends S4 of the instruction's LAST BUS
++     *     CYCLE. R0563 (ADR-0023 Amendment A2, convention CC-41): for a
++     *     level a REGISTER WRITE changed, the sample is the request CCK
++     *     of that last bus cycle and a write is not seen before its CCK
++     *     + 3; for a level a chipset EVENT changed, the sample stays the
++     *     boundary CCK (H-7 restated). The poll still runs exactly once
++     *     per boundary, at the step's start (ADR-0012, ADR-0013 D2).
+      *
+      *     EXCEPTION PRIORITY (Table 6-3), documented where the poll
+      *     lives: at a boundary the only externally pending exception is
+@@ -280,10 +285,26 @@ am_status_t am_machine_step(am_machine_t *machine)
+      *     exception this poll already handles. The set is still
+      *     one-element; the obligation above stands, unconsumed.
+      */
+-    status = am_chipset_ipl(&machine->chipset, &level);
++    /*
++     *     THE SAMPLE CCK, R0563 (ADR-0023 Amendment A2, D-A2.2): the
++     *     request CCK of the CPU's last bus cycle if the clock still
++     *     reads the CCK the last executed step ended at; otherwise (a
++     *     stopped CPU, the first step after a reset, a caller that moved
++     *     the clock between steps) the poll's own CCK. The level is READ
++     *     first and only THEN does the poll record its CCK, which also
++     *     retires a finished window: the order is load-bearing (retiring
++     *     first would drop a window this sample still needs, M14).
++     */
++    sample = (machine->bus.cpu_req_end == machine->timing.cck) ? machine->bus.cpu_req_cck
++                                                                : machine->timing.cck;
++    status = am_chipset_ipl_at(&machine->chipset, sample, &level);
+     if (status != AM_OK) {
+         return status; /* nothing has moved yet: no time charged, no state touched */
+     }
++    status = am_chipset_ipl_polled(&machine->chipset, machine->timing.cck);
++    if (status != AM_OK) {
++        return status; /* unreachable after the read above succeeded; no time charged */
++    }
+ 
+     /*
+      *     THE COMPOSITION, R0407 (ADR-0023 Decision 4, convention
+@@ -375,9 +396,11 @@ am_status_t am_machine_step(am_machine_t *machine)
+              *     value as published is ADR-0013 Decision 3(c), never a
+              *     discount applied here.
+              */
+-            return am_bus_instruction_boundary(&machine->bus,
+-                                               machine->cpu.last_instruction_timing.n,
+-                                               &machine->memory);
++            status = am_bus_instruction_boundary(&machine->bus,
++                                                 machine->cpu.last_instruction_timing.n,
++                                                 &machine->memory);
++            machine->bus.cpu_req_end = machine->timing.cck;   /* R0563 (ADR-0023 A2, D-A2.2): the step-end stamp */
++            return status;
+         }
+     }
+ 
+@@ -597,9 +620,11 @@ am_status_t am_machine_step(am_machine_t *machine)
+      *     kind above is a disclosure to the reader, never a discount
+      *     applied here.
+      */
+-    return am_bus_instruction_boundary(&machine->bus,
+-                                       machine->cpu.last_instruction_timing.n,
+-                                       &machine->memory);
++    status = am_bus_instruction_boundary(&machine->bus,
++                                         machine->cpu.last_instruction_timing.n,
++                                         &machine->memory);
++    machine->bus.cpu_req_end = machine->timing.cck;   /* R0563 (ADR-0023 A2, D-A2.2): the step-end stamp */
++    return status;
+ }
+ 
+ am_status_t am_machine_shutdown(am_machine_t *machine)

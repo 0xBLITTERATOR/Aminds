@@ -293,8 +293,37 @@ def undo_r0562(root, rel, data):
         subprocess.run(["rm", "-rf", d])
 
 
+R0563_DECLARED = {   # R0563 (ADR-0023 Amendment A2, RATIFIED by Francesco 2026-11-18, "ratifico, tutte a (Recommended)"): rel path -> sha256 of releases/R0563_Eon_Interrupt_Sampling/tests/host/declared/<rel with / as __>.patch
+    # [R0563 Gate 3: each patch is the whole of A2's edit of the file, cut against main 5d9acd2b's text: main.c's OFF size assertion re-stated at the
+    #  measured figure (1,486,096, was 1,486,048) with its history paragraph, and mmu.h's size statement annotated. The OFF assertion is NOT under an
+    #  AM_CORES conditional, so mechanism (1) cannot undo it: a NINTH LAYER, very first - A2's patch comes off before R0559's (the eighth), zero fuzz at
+    #  every step. It must be RE-CUT in any commit that edits either file, and the pin moves with it.]
+    "src/hal/rpi4/main.c": "6403374a37d0ff43e5664c8192c51415703c26efcbea4ff79ee19cf9a6be24c4",
+    "src/hal/rpi4/mmu.h": "ce62760ca4dafe2e27d0b2f4383a460e1dafc7616a77aa8876efeeec1169ee8d",
+}
+
+
+def undo_r0563(root, rel, data):
+    """R0563's declared patch (A2's size re-statement in main.c and its annotation in mmu.h) reverse-applied with zero fuzz, or None."""
+    pf = os.path.join(root, "releases/R0563_Eon_Interrupt_Sampling/tests/host/declared", rel.replace("/", "__") + ".patch")
+    if not os.path.exists(pf) or hashlib.sha256(open(pf, "rb").read()).hexdigest() != R0563_DECLARED[rel]:
+        return None
+    d = tempfile.mkdtemp(prefix="r0563_undo.")
+    try:
+        cur = os.path.join(d, "cur"); out = os.path.join(d, "out")
+        open(cur, "wb").write(data)
+        r = subprocess.run(["patch", "-R", "-F", "0", "-s", "-f", "-o", out, cur, pf], capture_output=True)
+        return open(out, "rb").read() if r.returncode == 0 else None
+    finally:
+        subprocess.run(["rm", "-rf", d])
+
+
 def pre_r0542(root, rel, data):
     """the file's bytes as they were before R0542 (bytes in, bytes or None out); [Annotated by ADR-0082 (R0543)] R0543's declared patch, where it has one, comes off first (the third layer). [Annotated by ADR-0084 (R0546)] R0546's, where it has one, comes off before it (the fourth layer)."""
+    if rel in R0563_DECLARED:   # [Annotated by ADR-0023 A2 (R0563)] a NINTH LAYER, very first: A2's declared patch of main.c and mmu.h comes off before R0559's
+        data = undo_r0563(root, rel, data)
+        if data is None:
+            return None
     if rel in R0559_DECLARED:   # [Annotated by ADR-0041 A1 (R0559)] an EIGHTH LAYER, very first: A1's declared patch of main.c and mmu.h comes off before anything else
         data = undo_r0559(root, rel, data)
         if data is None:

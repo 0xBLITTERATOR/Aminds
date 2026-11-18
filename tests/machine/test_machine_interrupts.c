@@ -239,6 +239,11 @@ static int machine_state_equal(const am_machine_t *a, const am_machine_t *b)
     if (a->bus.external_ipl != b->bus.external_ipl) {
         return 0; /* R0407 (ADR-0023 D4): the connector's raw drive */
     }
+    if (a->bus.cpu_req_cck != b->bus.cpu_req_cck || a->bus.cpu_req_end != b->bus.cpu_req_end) {
+        return 0; /* R0563 (ADR-0023 Amendment A2, G2 C-3): the 68000's sample point - the last bus cycle's request
+                   * CCK and the step-end stamp - named here because the bus is compared field by field (R0407's
+                   * predicate rule: every file that compares external_ipl compares these too). */
+    }
     return 1;
 }
 
@@ -630,9 +635,18 @@ static void test_soft_interrupt_end_to_end(void)
     CHECK(bus_read16(&m, REG_INTREQR) == 0x0004u,
           "and INTREQR reads the bit back: a latch, visible to the handler");
 
-    CHECK(am_machine_step(&m) == AM_OK, "the next machine step returns AM_OK");
+    /* [R0563 / ADR-0023 Amendment A2, convention CC-41 (RATIFIED by Francesco 2026-11-18): a level change made by a register write is
+     * hidden from every 68000 sample earlier than the write's CCK + 3, the sample being the request CCK of the CPU's last bus cycle. The
+     * harness's INTREQ write and INTREQR read are bus cycles made at the CCK the preamble's step ended on, so the next boundary's sample
+     * (the read's CCK) still sees level 0 and one NOP runs; the boundary after it takes the interrupt. Amended where it lives because a
+     * ratified rule changed: one executed NOP between the write and the expected entry, every other assertion as it was. Was: "the next
+     * machine step returns AM_OK" and the entry asserted after it.] */
+    CHECK(am_machine_step(&m) == AM_OK && m.cpu.pc == PROGRAM_BASE + 6u,
+          "*** R0563 (CC-41): the next boundary does NOT take it - the harness's write is inside its own window at "
+          "that boundary's sample - and one NOP runs");
+    CHECK(am_machine_step(&m) == AM_OK, "the machine step after it returns AM_OK");
     CHECK(m.cpu.pc == HANDLER_FOR(1),
-          "*** THE WHOLE CHAIN, in one step: a software-set INTREQ bit, gated by INTENA "
+          "*** THE WHOLE CHAIN, one boundary later (R0563, CC-41): a software-set INTREQ bit, gated by INTENA "
           "and INTEN, derived to level 1, read by the boundary poll and entered through "
           "the autovector at $064 - pc is the level-1 handler and no other");
     CHECK(mask_of(&m) == 1u, "the mask was raised to the acknowledged level");
@@ -902,6 +916,13 @@ static void test_connector_composition(void)
               && bus_write16(&m, REG_INTREQ, 0x8008u) == AM_OK
               && paula_level(&m) == 2u,
           "Paula is made to present level 2 (PORTS), the way group 2 established");
+    /* [R0563 / ADR-0023 Amendment A2, convention CC-41 (RATIFIED by Francesco 2026-11-18): the two harness writes above are register
+     * writes, so Paula's level 2 is hidden from the 68000's samples until the second write's CCK + 3. Two NOPs run first (their polls
+     * sample inside the window and take nothing), so that the composition below meets Paula's level as presented; with the connector
+     * driven at once, the first poll would read 0 | 5 and take level 5. Amended where it lives because a ratified rule changed; every
+     * other assertion is as it was. Was: the connector driven directly after the writes.] */
+    CHECK(am_machine_step(&m) == AM_OK && am_machine_step(&m) == AM_OK && m.cpu.pc == PROGRAM_BASE + 8u,
+          "*** R0563 (CC-41): two NOPs run and take nothing - their polls sample inside the writes' window");
 
     m.bus.external_ipl = 5u;
     CHECK(paula_level(&m) == 2u && wired_level(&m) == 7u,

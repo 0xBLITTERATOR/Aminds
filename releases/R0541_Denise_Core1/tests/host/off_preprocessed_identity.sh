@@ -94,9 +94,26 @@ for R0562_DECL in "${ROOT}"/releases/R0562_Core0_HAL/tests/host/declared/include
                   "${ROOT}"/releases/R0562_Core0_HAL/tests/host/declared/src__machine__am_bus.c.patch; do
     ( cd "${X}/base" && git apply "${R0562_DECL}" ) || { echo "  [FAIL] R0562's declared hunk ${R0562_DECL##*/} does not apply to ${BASE}"; exit 1; }
 done
+# [R0563 / ADR-0023 Amendment A2 (RATIFIED by Francesco 2026-11-18, "ratifico, tutte a (Recommended)"): a ratified Reference correction, made in
+# the machine too, changed six files OFF-visibly - src/machine/am_chipset.c (ipl_level_of, ipl_note_write, am_chipset_ipl_at, am_chipset_ipl_polled,
+# the three note sites, the tick's ipl_clock stamp, the reset), src/machine/am_bus.c (the request CCK, the reset), src/machine/am_machine.c (the
+# poll's sample, the step-end stamps, the barrier hash's nine fields), include/aminds/am_chipset.h (the constant, seven fields after clx_merged,
+# two declarations, the comment), include/aminds/am_bus.h (two fields) and include/aminds/am_machine.h (the comment). Amended where it lives:
+# R0563's declared hunks (releases/R0563_Eon_Interrupt_Sampling/tests/host/declared/), cut against 09558f1d's text plus every earlier declared
+# hunk by applying the release's own edit script to that sequence and taking git diff --no-index, are applied strictly last - every other byte
+# is still held, and a later change still fails here until it is declared. Was: 09558f1d plus R0549's, R0551's, R0553's, R0556's, R0555's,
+# R0557's, R0559's and R0562's declared hunks.]
+for R0563_DECL in "${ROOT}"/releases/R0563_Eon_Interrupt_Sampling/tests/host/declared/include__aminds__am_bus.h.patch \
+                  "${ROOT}"/releases/R0563_Eon_Interrupt_Sampling/tests/host/declared/include__aminds__am_chipset.h.patch \
+                  "${ROOT}"/releases/R0563_Eon_Interrupt_Sampling/tests/host/declared/include__aminds__am_machine.h.patch \
+                  "${ROOT}"/releases/R0563_Eon_Interrupt_Sampling/tests/host/declared/src__machine__am_bus.c.patch \
+                  "${ROOT}"/releases/R0563_Eon_Interrupt_Sampling/tests/host/declared/src__machine__am_chipset.c.patch \
+                  "${ROOT}"/releases/R0563_Eon_Interrupt_Sampling/tests/host/declared/src__machine__am_machine.c.patch; do
+    ( cd "${X}/base" && git apply "${R0563_DECL}" ) || { echo "  [FAIL] R0563's declared hunk ${R0563_DECL##*/} does not apply to ${BASE}"; exit 1; }
+done
 ( cd "${ROOT}" && tar -c src/machine include ) | tar -x -C "${X}/new"
 pp() { "${CC}" -std=c17 -E -P -I "$1/include" "$2" 2>/dev/null | grep -v '^[[:space:]]*$'; }
-echo "=== R0541 7.2 (a): the OFF preprocessed identity against ${BASE} plus R0549's, R0551's, R0553's, R0556's, R0555's, R0557's, R0559's and R0562's declared hunks (${CC} $(${CC} -dumpfullversion 2>/dev/null)) ==="
+echo "=== R0541 7.2 (a): the OFF preprocessed identity against ${BASE} plus R0549's, R0551's, R0553's, R0556's, R0555's, R0557's, R0559's, R0562's and R0563's declared hunks (${CC} $(${CC} -dumpfullversion 2>/dev/null)) ==="
 for f in "${X}"/new/src/machine/*.c; do
     b="${f##*/}"; N=$((N + 1))
     if [ -f "${X}/base/src/machine/${b}" ]; then

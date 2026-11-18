@@ -30,7 +30,8 @@
  *     rewrite.
  *   - am_machine_step's COMPLETE three-clause definition (ADR-0013
  *     Decision 2, ADR-0015 Decisions 10/11): the boundary poll at the
- *     step's start (H-7's convention), clause (ii) as a whole step,
+ *     step's start (H-7's convention, for chipset events - R0563, ADR-0023 A2: a register write's change is sampled per CC-41),
+ *     clause (ii) as a whole step,
  *     clause (i)'s one CCK for a stopped CPU, clause (iii) unchanged.
  *   - The STOP state as real CPU execution state: set by handle_stop,
  *     cleared by am_cpu_request_autovector_interrupt on a taken entry,
@@ -295,6 +296,11 @@ static int machine_state_equal(const am_machine_t *a, const am_machine_t *b)
                    * EIGHT with R0409's own suite, so the count is
                    * replaced by the predicate the ADR states it with
                    * (ADR-0025 Consequences: by predicate, not by count). */
+    }
+    if (a->bus.cpu_req_cck != b->bus.cpu_req_cck || a->bus.cpu_req_end != b->bus.cpu_req_end) {
+        return 0; /* R0563 (ADR-0023 Amendment A2, G2 C-3): the 68000's sample point - the last bus cycle's request
+                   * CCK and the step-end stamp - named here because the bus is compared field by field (R0407's
+                   * predicate rule: every file that compares external_ipl compares these too). */
     }
     return 1;
 }
@@ -1205,7 +1211,7 @@ static void test_new_api_argument_validation(void)
           "a live chipset reports its presented level");
     CHECK(m.timing.cck == RESET_END_CCK,
           "and reading the presented level advances no machine time: the poll is a read, and "
-          "the boundary CCK it happens at is the one the step begins on (H-7's convention)");
+          "the boundary CCK it happens at is the one the step begins on (H-7's convention, for chipset events; R0563 CC-41 for register writes)");
 
     CHECK(am_chipset_tick(&m.chipset, &m.timing, &m.memory) == AM_OK,
           "am_chipset_tick returns AM_OK (real CIA work since R0406, edge sampling and the "

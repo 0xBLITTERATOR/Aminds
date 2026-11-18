@@ -392,8 +392,10 @@ static void t1_cpu_rise(void)
         (void)step(&g_m);
     }
     CHECK(g_m.cpu.pc == pc0 + 6u, "three NOPs ran: pc at the move (%06X)", (unsigned)g_m.cpu.pc);
+    trace_on(&g_m);
     (void)step(&g_m);
-    tw = f_clock(&g_m);
+    (void)am_bus_trace_detach(&g_m.bus);
+    tw = trace_last_write_to(REG_INTREQ);   /* the write's transfer CCK (the chipset's stamp has moved on by the step's end) */
     CHECK(eager(&g_m) == 1u && g_m.cpu.pc == pc0 + 14u,
           "after the move Paula derives level 1 at once (eager %u) and pc is past it (%06X)", eager(&g_m), (unsigned)g_m.cpu.pc);
     if (HAVE_RULE) {
@@ -821,7 +823,7 @@ static void t13_not_retired_by_clock(void)
         sled(&g_m, g_m.cpu.pc, 6000u);
         trace_on(&g_m);
         for (k = 0u; k < 20000u; k++) {
-            if (g_m.timing.cck + 12u >= t0) {
+            if (g_m.timing.cck >= t0 + 8u) {
                 break;
             }
             (void)step(&g_m);
@@ -907,9 +909,16 @@ static void teq(void)
     chip_write(&g_a, (uint8_t)AM_CHIPSET_CUSTOM_INTREQ, 0x0004u);
     CHECK(g_a.chipset.intreq == g_b.chipset.intreq, "A wrote SOFT set then clear: INTREQ is the same in both");
     CHECK(!chipset_equal(&g_a, &g_b), "*** T-EQ: while A's window is open the chipsets compare UNEQUAL");
-    l1 = at(&g_a, g_a.timing.cck);
-    l2 = at(&g_a, g_a.timing.cck);
-    CHECK(l1 == l2 && !chipset_equal(&g_a, &g_b), "am_chipset_ipl_at is a pure read: the same answer twice, nothing stored");
+    {
+        static am_chipset_t before;   /* static: the Reference's chipset is 9 KB */
+
+        memcpy(&before, &g_a.chipset, sizeof before);
+        l1 = at(&g_a, g_a.timing.cck);
+        l2 = at(&g_a, g_a.timing.cck + 10u);
+        (void)at(&g_a, 0u);
+        CHECK(l1 == l2 && memcmp(&before, &g_a.chipset, sizeof before) == 0,
+              "*** T-EQ: am_chipset_ipl_at is a pure read: no byte of the chipset changes, whatever it is asked (M12)");
+    }
     CHECK(elapse(&g_a, 4u) && elapse(&g_b, 4u), "both advance four colour clocks");
     poll_here(&g_a);
     poll_here(&g_b);
@@ -954,11 +963,17 @@ static void random_program(uint32_t seed, unsigned steps)
         } else if (r == 4u) {
             put_move_imm_abs(&g_m, a, (uint16_t)(v & 0xBFFFu), REG_INTREQ); a += 8u;
         } else if (r == 5u) {
-            put_move_imm_abs(&g_m, a, (uint16_t)(v | ((rnd() & 3u) ? 0x4000u : 0u)), REG_INTENA); a += 8u;
+            /* a SET carries INTEN; a CLR clears INTEN only one time in sixteen, so the program stays interruptible */
+            uint16_t e = (v & 0x8000u) ? (uint16_t)(v | 0x4000u) : (uint16_t)((rnd() % 16u) ? (v & 0xBFFFu) : v);
+            put_move_imm_abs(&g_m, a, e, REG_INTENA); a += 8u;
         } else if (r == 6u) {
             put_move_imm_abs(&g_m, a, (uint16_t)rnd(), REG_AUD0DAT); a += 8u;
-        } else {
+        } else if (rnd() % 4u == 0u) {
+            /* STOP, after enabling INTEN + COPER + SOFT so that the Copper's next write wakes it (Q2 a) */
+            put_move_imm_abs(&g_m, a, 0xC014u, REG_INTENA); a += 8u;
             seed_word(&g_m, a, OP_STOP); seed_word(&g_m, a + 2u, 0x2000u); a += 4u;
+        } else {
+            seed_word(&g_m, a, OP_NOP); a += 2u;
         }
     }
     seed_word(&g_m, a, OP_BRA_W);
@@ -966,9 +981,9 @@ static void random_program(uint32_t seed, unsigned steps)
     /* a Copper list writing INTREQ and INTENA at pseudo-random beam positions, every frame */
     for (i = 0u; i < 16u; i++) {
         uint32_t l = LIST + 8u * i;
-        uint16_t v = (uint16_t)(bits[rnd() % 8u] | ((rnd() & 1u) ? 0x8000u : 0u));
+        uint16_t v = (uint16_t)(bits[rnd() % 8u] | ((rnd() % 4u) ? 0x8000u : 0u));   /* mostly SETs: a lively level */
         (void)am_memory_storage_write16(&g_m.memory, l + 0u,
-                                        (uint16_t)((((20u + 16u * i) & 0xFFu) << 8) | ((rnd() % 0xE0u) & 0xFEu) | 1u));
+                                        (uint16_t)((((20u + 14u * i) & 0xFFu) << 8) | ((rnd() % 0xE0u) & 0xFEu) | 1u));
         (void)am_memory_storage_write16(&g_m.memory, l + 2u, 0xFFFEu);
         (void)am_memory_storage_write16(&g_m.memory, l + 4u, (rnd() & 1u) ? 0x009Cu : 0x009Au);
         (void)am_memory_storage_write16(&g_m.memory, l + 6u, v);
@@ -992,9 +1007,9 @@ static int trace_mode(const char *name)
     else if (strcmp(name, "T6") == 0) { t6_unit(); trace_line(&g_m); }
     else if (strcmp(name, "T8") == 0) { t8_merge(); trace_line(&g_m); }
     else if (strcmp(name, "T13") == 0) { t13_not_retired_by_clock(); }
-    else if (strcmp(name, "RND1") == 0) { random_program(1u, 20000u); }
-    else if (strcmp(name, "RND2") == 0) { random_program(2u, 20000u); }
-    else if (strcmp(name, "RND3") == 0) { random_program(3u, 20000u); }
+    else if (strcmp(name, "RND1") == 0) { random_program(1u, 150000u); }
+    else if (strcmp(name, "RND2") == 0) { random_program(2u, 150000u); }
+    else if (strcmp(name, "RND3") == 0) { random_program(3u, 150000u); }
     else { fprintf(stderr, "unknown trace case %s\n", name); return 2; }
     printf("END checks=%d failures=%d\n", g_checks, g_failures);
     return 0;

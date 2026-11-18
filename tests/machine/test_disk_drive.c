@@ -1413,8 +1413,8 @@ static void group_f_structure(void)
           "Gate 3 (the OFF machine's 1,486,032 plus the embedded 256-record pool, the 512-row ring, the shared object and the 128-byte "
           "alignment of the cells)");
 #else
-    CHECK(sizeof(am_machine_t) == 1486048u,   /* R0559 (ADR-0041 A1 D2, D8 T6, Gate 3): a ratified rule changed it; was 1,486,032 (R0532 (ADR-0072 A2.D1, Gate 3): was 1,486,008 (R0528 (ADR-0072, Gate 3): was 1,485,984)) */
-          "*** sizeof(am_machine_t) is 1,486,048 - the compiler's figure, "
+    CHECK(sizeof(am_machine_t) == 1486096u,   /* R0563 (ADR-0023 A2, Gate 3): a ratified rule changed it; was 1,486,048 (R0559 (ADR-0041 A1 D2, D8 T6, Gate 3): was 1,486,032 (R0532 (ADR-0072 A2.D1, Gate 3): was 1,486,008 (R0528 (ADR-0072, Gate 3): was 1,485,984)) */
+          "*** sizeof(am_machine_t) is 1,486,096 (R0563: was 1,486,048) - the compiler's figure, "
           "measured at each Gate 3 and asserted, never predicted: 1,320,200 "
           "before R0462, plus the 12,840-byte am_drive_t (D1.5's own argument "
           "for keeping the 880 KiB medium OUTSIDE the struct) = 1,333,048, "
@@ -1431,7 +1431,7 @@ static void group_f_structure(void)
     CHECK(sizeof(am_drive_t) == 12848u && sizeof(am_machine_t) == 5060736u,
           "*** R0541 (ADR-0080, AM_CORES): am_drive_t is 12,848 bytes and the cores machine 5,060,736 (the compiler's figures at R0541's Gate 3)");
 #else
-    CHECK(sizeof(am_drive_t) == 12848u && sizeof(am_machine_t) == 1486048u,   /* R0559 (ADR-0041 A1 D2): was 1,486,032; R0526: was 1,485,976 (R0521: was 12,840 and 1,485,960 (R0520: was 1,485,952; R0519: was 1,484,184; R0518: was 1,333,128)); R0528 (ADR-0072): was 1,485,984; R0532 (ADR-0072 A2.D1): was 1,486,008 */
+    CHECK(sizeof(am_drive_t) == 12848u && sizeof(am_machine_t) == 1486096u,   /* R0563 (ADR-0023 A2): was 1,486,048; R0559 (ADR-0041 A1 D2): was 1,486,032; R0526: was 1,485,976 (R0521: was 12,840 and 1,485,960 (R0520: was 1,485,952; R0519: was 1,484,184; R0518: was 1,333,128)); R0528 (ADR-0072): was 1,485,984; R0532 (ADR-0072 A2.D1): was 1,486,008 */
           "*** R0467 RE-MEASURED BOTH AT ITS OWN GATE 3 (ADR-0054 D5: the "
           "compiler's figure, never predicted) and they did NOT move - which is "
           "a result, not an omission. (R0498 re-measured them again in 2026-09-24: "
