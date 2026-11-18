@@ -1,0 +1,29 @@
+=== R0563 build_r0563_images.sh from 7ce574313d18 (a clean clone outside every work tree); build directories in /home/francesco/aminds-build/r0563-images ===
+  [PASS] F build-r0563-f-eon: configure 'R0546 flip: ON, cut: ON, cal: OFF R0542 cores: ON'; name r0563-bench-f; disk=Eon (The Black Lotus) A.adf
+  [PASS] F build-r0563-f-eon: tools/check_rpi4_boot_image.sh (41 PASS)
+  [PASS] F build-r0563-f-spooky: configure 'R0546 flip: ON, cut: ON, cal: OFF R0542 cores: ON'; name r0563-bench-f; disk=spooky_town_fixed.adf
+  [PASS] F build-r0563-f-spooky: tools/check_rpi4_boot_image.sh (41 PASS)
+  [PASS] F build-r0563-f-sota: configure 'R0546 flip: ON, cut: ON, cal: OFF R0542 cores: ON'; name r0563-bench-f; disk=State of the Art (Spaceballs).adf
+  [PASS] F build-r0563-f-sota: tools/check_rpi4_boot_image.sh (41 PASS)
+  [PASS] F build-r0563-f-capricorn: configure 'R0546 flip: ON, cut: ON, cal: OFF R0542 cores: ON'; name r0563-bench-f; disk=Capricorn One (Cydonia).adf
+  [PASS] F build-r0563-f-capricorn: tools/check_rpi4_boot_image.sh (41 PASS)
+  [PASS] F build-r0563-f-wb13: configure 'R0546 flip: ON, cut: ON, cal: OFF R0542 cores: ON'; name r0563-bench-f; disk=Wb13_1.adf
+  [PASS] F build-r0563-f-wb13: tools/check_rpi4_boot_image.sh (41 PASS)
+  [PASS] H build-r0563-h-sota: configure 'R0546 flip: OFF'; name r0563-bench-h; disk=State of the Art (Spaceballs).adf; board-hash=on id=7ce574313d18
+  [PASS] H build-r0563-h-sota: tools/check_rpi4_boot_image.sh (41 PASS)
+  [PASS] H build-r0563-h-capricorn: configure 'R0546 flip: OFF'; name r0563-bench-h; disk=Capricorn One (Cydonia).adf; board-hash=on id=7ce574313d18
+  [PASS] H build-r0563-h-capricorn: tools/check_rpi4_boot_image.sh (41 PASS)
+  [PASS] H build-r0563-h-wb13: configure 'R0546 flip: OFF'; name r0563-bench-h; disk=Wb13_1.adf; board-hash=on id=7ce574313d18
+  [PASS] H build-r0563-h-wb13: tools/check_rpi4_boot_image.sh (41 PASS)
+  [PASS] build-r0563-cmp: refexport_new --version is 7ce574313d18..., the images' identity
+# R0563 board images from 7ce574313d1886d148ee16ef22eb0688c290cba7 (build_r0563_images.sh): arm dir name "disk" kernel8-bytes kernel8-sha256 elf-bytes elf-sha256
+F build-r0563-f-eon r0563-bench-f "Eon (The Black Lotus) A.adf" 941836 170fba2fa596eeda784d8bdcdd2050c4b1114d04281b3cf427ba09bfada0fb2c 1085320 f988107ccaca8d27871fcf09fb7c2f822ceecfdf5af4502048d19658c6ccad17
+F build-r0563-f-spooky r0563-bench-f "spooky_town_fixed.adf" 941828 b8c1359e5a6d4f6d36292f30df02458f9ea9809384e69d6a14794b64a524a77c 1085312 e6cce03a7f3ad90d98dd97038aa8cf6c5422cff45ab7ac30b39e2b9c98e990c8
+F build-r0563-f-sota r0563-bench-f "State of the Art (Spaceballs).adf" 941852 69592a9106a891e194ca10db56dc7943574d705565054f9f8e802a47eebfcd90 1085336 8ea2f06e773db77f853eaa2ecd027bc4574c066d239b5ddc13dc0012c848306b
+F build-r0563-f-capricorn r0563-bench-f "Capricorn One (Cydonia).adf" 941836 09dfa0298a6705e64139d5b24556a1f56b330f032c837eb79c24f6398b857498 1085320 e636ef14733e4596f8d9e260debd03e4bd6e5d8b22364ef107b921d3765a8480
+F build-r0563-f-wb13 r0563-bench-f "Wb13_1.adf" 941804 c03da6f210468d1e62da7683c4c3507e7e7613a2e475c18f660645d6c05412ee 1085288 e79f865549831ae802ac1135aa656fe8f83d847335a6e42ab5c51be1b6af549f
+H build-r0563-h-sota r0563-bench-h "State of the Art (Spaceballs).adf" 952640 1ecb2a1964de3ea8629b6ada9704632947e293039dfab7d4d78c684a5c669d31 1096408 bf33ae34aa7d8a299f24a0b5b70e25e5c6014d52cc115f0154aaf21509d48562
+H build-r0563-h-capricorn r0563-bench-h "Capricorn One (Cydonia).adf" 952624 3cf14fb140eea0074a1fb8e2d5a43e1d6cb7b97e31a6c0ca9c58fac233349c93 1096392 0029f804027775f62920125eab4e4b698024fbbad162cce96ac5f4efa636e41d
+H build-r0563-h-wb13 r0563-bench-h "Wb13_1.adf" 952592 e749a916c732ff9b16372ba252d0a54df9a2606c434a506c8c06edee76f69f05 1096360 a5681029ee942a46f7445867e0fd62dd022bbdaed68f0058eb3a8ad065e99fee
+R0563 IMAGES: ALL CHECKS PASS
+IMG_EXIT=0
