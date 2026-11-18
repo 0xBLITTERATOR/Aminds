@@ -71,7 +71,12 @@ def fresh():
                "releases/R0559_Lazy_Audio/tests/host/declared",
                # [Amended by ADR-0023 A2 (R0563), RATIFIED by Francesco 2026-11-18: R0563's declared directory is copied too (the ninth layer of the
                #  pre-R0542 view takes A2's patch of main.c and mmu.h off first; without it the unmutated copy fails B11 and B12). Nothing else changes.]
-               "releases/R0563_Eon_Interrupt_Sampling/tests/host/declared"):
+               "releases/R0563_Eon_Interrupt_Sampling/tests/host/declared",
+               # [Amended on the stack of R0563 and R0564 (Francesco 2026-11-18, "a: pila unica (Recommended)") for ADR-0086 and A1 (R0564), RATIFIED by
+               #  Francesco 2026-11-17 and 2026-11-18: R0564's declared directory is copied too (the tenth layer of the pre-R0542 view takes the Disk Menu's
+               #  patch of main.c and the board CMakeLists off first; without it the unmutated copy fails B11, measured on the stack). R0564's Gate 3 did not
+               #  amend this runner (it is run by name, in neither verify nor ctest), so the gap was R0564's own, found here. Nothing else changes.]
+               "releases/R0564_Disk_Menu/tests/host/declared"):
         shutil.copytree(os.path.join(ROOT, _d), os.path.join(T, _d))
 
 
