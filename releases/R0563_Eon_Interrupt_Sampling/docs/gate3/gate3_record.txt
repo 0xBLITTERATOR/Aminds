@@ -72,7 +72,7 @@ The corrected Reference's `refexport`, each title's own `--title`, `--stages` an
 
 Serial machine (`refexport_new`) against the corrected Reference (`refexport`): **R0563 ORACLE: PASS** - `oracle frames` and `oracle audio` VERDICT PASS, 0 rows and 0 samples differing, the F lines equal, on **State of the Art** (12,800; 14,164,800 samples), **Capricorn One** (12,000), **Workbench 1.3** (6,000), each also equal to the regenerated golden with END equal, **Spooky Town** (18,500; 20,472,562 samples) and **Eon disk A** (5,700; 6,307,762 samples; every field's pixels, so the wolf head's frames of 5580-5640 included).
 
-**The cores schedule** (R0555's `oracle_r0555.sh`, the standing form R0557 used): see section 13 (Workbench 1.3 run first: epsilon = 0, every check holds, the usual host-only `rcm` FINDING; the other three titles' results there).
+**The cores schedule** (R0555's `oracle_r0555.sh`, the standing form R0557 used; one title at a time for the disk, `docs/gate3/evidence/oracle_cores_r0555_*.txt`): **"ORACLE R0555: epsilon = 0 ... every check holds" on all four titles** - Workbench 1.3, Capricorn One, State of the Art, Spooky Town (26 PASS each for the last three, 31 for the first, 0 FAIL), with the host-only `rcm` FINDING every run (exit 5, R0557's same reading): the cores runs' barriers, rows and audio byte-equal prefixes of the serial run's, F/S/END lines equal, frames and audio against the corrected Reference VERDICT PASS, ww = mw = 0, the /KBRST case and T-EXP-EV.
 
 **The C-9 differential** (`tests/host/run_ipl_diff.sh`, ctest `ipl_write_latency_diff`, verify): the two trees' per-step traces byte-identical on T1, T2, T3, T6, T8, T13 (93,191 steps) and three random register programs of 150,000 steps each (CPU writes of INTREQ/INTENA/AUD0DAT with random SET/CLR bits, STOP, EXG, NOP; a Copper list of INTREQ/INTENA MOVEs; handlers that clear and RTE); RND1 not vacuous (425 steps ending with a window open, 103 handler entries).
 
@@ -144,9 +144,11 @@ From a clean clone of **`7ce57431`** (code identical to `fd7ba175`): **R0563 IMA
 
 **The run sheet:** `docs/gate3/run_sheet.txt` (Italian; the table first, columns kernel / nome log / esito da verificare). **The standing skip rule removes no row**: every title's PC pictures or sound changed (Eon by design; Workbench 1.3 68 fields of audio; Capricorn One field 219; State of the Art field 4008; Spooky Town 322 fields), and Spooky Town's row carries rule L besides.
 
-## 15. verify on a clean clone
+## 15. verify on a clean clone (`docs/gate3/evidence/verify_attempt1_summary.txt`, `verify_summary.txt`)
 
-See the closing section (filled in when the run ends).
+`git clone --no-hardlinks` of **`7ce57431`** (later commits change documents only), detached, clean; `cmake -DCMAKE_BUILD_TYPE=Release`, `cmake --build build-verify -j3 --target verify`, TMPDIR outside the clone.
+- **Attempt 1: VERIFY_EXIT=2**, stopped at command 590 of 746, **R0541 T-WAKE-LAT** (the wake protocol's host latency: p50 84 ns, **p90 1,298,382 ns** against 550 ns), while **my own** cores-Oracle runs, pinned to the same CPUs 0 and 1, and R0564's work ran beside it. 32,635 `[PASS]`, one line beginning `[FAIL]` (that one). A host timing measure under contention I caused, not the rule.
+- **Attempt 2** (the same clone and build, nothing of mine beside it): **VERIFY_EXIT=0**, **33,807 `[PASS]`, 48,369 lines, 0 lines beginning `[FAIL]`** (log sha256 begins `a6dd19b67f56f554`, not committed). T-WAKE-LAT passed; `r0542_bf_e2e` and `cores_mutants` (ENOSPC and a stale identity in the first ctest) passed; `check_reference_frozen` "plus 7 correction(s)"; R0563's test in both trees, T-DIFF, T-TEXT and T-REFGUARD; the barrier pins; CS7; B12.
 
 ## 16. Deviations, each recorded
 
@@ -157,12 +159,13 @@ See the closing section (filled in when the run ends).
 5. **Pins the spec did not list**, found by grep or ctest: R0532's `mutate_tier_check.sh`, R0522's AMBAR2, R0526's re-entry bars, the lazy-audio table rows, the frozen view's ninth layer and the two mutant runners' declared-directory lists.
 6. **`profile_host.txt` not regenerated** (section 7).
 7. **The speed reading was taken on a loaded host** (section 13).
+8. **verify needed two attempts** (section 15): the first stopped at a host latency test that my own concurrent cores-Oracle run disturbed.
 
 ## 17. Open items (for the main session and Francesco)
 
 1. **C-10, Workbench 1.3's host cost**: best-of +1.6/+1.8 % (under the 2 % threshold), mean +2.3/+2.6 % (over it). His to read; the board row is Spooky Town's rule L.
 2. **Spooky Town's 322 changed F lines** (section 8): outside the goldens, not inspected by Gate 0/1; his to say whether they need inspection before the freeze.
-3. **The cores Oracle on State of the Art, Capricorn One and Spooky Town**: section 18 (closing).
+3. (closed) The cores Oracle ran on all four titles once the coordinator freed the disk: epsilon = 0 (section 8).
 4. **Register rows whose trigger this release meets, not acted on (Smallest Correct Change; the spec does not scope them):** R-DNHIST-REF ("the next release that changes the Reference's chipset layout ... removes the field with the pin change") - R0563 appends seven fields after `den_dl`, so its trigger fires; R-A36-REFCOMMENTS (owner "the next Reference correction"); R-REF-IMG-SIZE (the Reference's size moves again, 1,333,224). For the freeze's register sweep.
 5. **The tag `frozen-reference-r0563`** is local; push only when the main session says so.
 6. **The board sitting** (`docs/gate3/run_sheet.txt`) is Francesco's alone; the images are not in the delivery directory.
