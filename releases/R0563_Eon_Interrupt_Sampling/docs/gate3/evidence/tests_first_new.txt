@@ -1,0 +1,113 @@
+# test_ipl_write_latency built against the UNCHANGED tree (new; libraries of 5d9acd2b's sources, r0563-g3-base), with -DR0563_BASE_STUB (the unchanged rule: every sample sees the eager level), before any implementation. gcc -O3 -DNDEBUG -std=c17 -Wall -Wextra -Werror.
+test_ipl_write_latency (R0563, ADR-0023 Amendment A2, CC-41) - the machine tree [R0563_BASE_STUB: the unchanged rule]
+T1 - a CPU write that raises the level (move.w #$8004,INTREQ, Eon's instruction)
+  [PASS] a machine composes with the mask at 0
+  [PASS] three NOPs ran: pc at the move (00010A)
+  [PASS] after the move Paula derives level 1 at once (eager 1) and pc is past it (000112)
+  [FAIL] *** T1: the writing instruction's own boundary does NOT take the interrupt: one NOP more ran (pc 000210, want 000114)
+  [FAIL] *** T1: the next boundary takes it: pc is the level-1 handler (000218)
+T2 - a CPU write that lowers the level (the Disable, INTENA := $4000): the race
+  [PASS] a machine composes
+  [PASS] after the Disable Paula derives 0 at once (eager 0)
+  [FAIL] *** T2: the next boundary still takes level 1 (pc 000114): the fall is held until t_w + 3 (R4 a, the declared race)
+T3 - a stopped CPU wakes at t_w + 3 (his Q2 a)
+  [PASS] a machine composes
+  [PASS] STOP #$2000 ran: the CPU is stopped with mask 0
+  [PASS] the write raised Paula's level at once (eager 1, t_w 32)
+  [FAIL] *** T3: the step that starts at t_w does not wake the CPU (woken on step 1)
+  [FAIL] *** T3: the CPU wakes on the step that starts at t_w + 3 = 35 (that step started at 32, step 1)
+T4 - a chipset event inside the window is NOT masked (the designed rule, not the candidate's)
+  [PASS] a machine composes
+  [PASS] the beam is at (311, 225), two colour clocks before the wrap
+  [PASS] t_w + 1: VERTB not yet latched
+  [FAIL] *** T4: at t_w + 1 the sample sees 0 (SOFT is the write's, hidden; got 1)
+  [PASS] t_w + 2: the frame wrap latched VERTB
+  [PASS] *** T4: at t_w + 2 the sample sees VERTB's level 3 at once - the event is not held by the write's window (got 3)
+  [PASS] *** T4: and at t_w + 3, 3 (got 3)
+T5 - an enable written in the window holds the level, not the event (D-A2.5)
+  [PASS] a machine composes
+  [PASS] the beam is at (311, 225)
+  [PASS] VERTB latched two colour clocks later; Paula derives 3 (eager 3)
+  [FAIL] *** T5: at t_w + 2 the sample sees 0: the enable is the write's and is held (got 3)
+  [PASS] *** T5: at t_w + 3, 3 (got 3)
+T6 - the unit: rise and fall at the chipset (timed writes)
+  [PASS] a machine composes
+  [PASS] ten colour clocks pass
+  [PASS] rise: Paula derives 1 at once
+  [FAIL] *** T6: rise: samples at t_w and t_w + 2 see 0 (got 1, 1)
+  [PASS] *** T6: rise: the sample at t_w + 3 sees 1 (got 1)
+  [PASS] ten colour clocks pass
+  [PASS] fall: Paula derives 0 at once
+  [FAIL] *** T6: fall: the sample at t_w + 2 still sees 1 (got 0)
+  [PASS] *** T6: fall: the sample at t_w + 3 sees 0 (got 0)
+T7 - reset clears the window and the bus fields
+  [PASS] a machine composes
+  [PASS] ten colour clocks pass
+  [PASS] *** T7: a window is open (until 0)
+  [PASS] *** T7: after am_chipset_reset every sample sees 0 (got 0)
+  [FAIL] *** T7: the seven chipset fields are zero
+  [PASS] a machine composes again
+  [PASS] am_machine_reset
+  [PASS] *** T7: after am_machine_reset the step-end stamp is zero
+  [PASS] *** T7: and the first poll's sample is its own CCK (20, cck 20)
+T8 - overlapping writes merge (D-A2.4)
+  [PASS] a machine composes
+  [PASS] ten colour clocks pass
+  [PASS] two colour clocks pass, no poll
+  [PASS] Paula derives 2 (t1 38, t2 40)
+  [FAIL] *** T8: at t1 + 3 the merged window still hides the first write (got 2)
+  [FAIL] *** T8: at t2 + 2, 0 (got 2)
+  [PASS] *** T8: at t2 + 3 both effects together: 2 (got 2)
+T9 - the same-bit residual: an event setting the window's own bit is read at the window's end
+  [PASS] a machine composes
+  [PASS] the beam is at (311, 225)
+  [PASS] the frame wrap two colour clocks later latches VERTB again (beam at 0,0)
+  [FAIL] *** T9: at t_w + 2 the sample sees 0: the event's bit is the write's bit (got 3)
+  [PASS] *** T9: at t_w + 3, 3 (got 3)
+T10 - the Copper writer (MOVE #$8004,INTREQ after a WAIT), swept over 8 WAIT offsets
+  [FAIL] *** T10: offset 0 (WAIT h=$40, t_w 9148): the entry is at the first poll after the write whose sample is >= t_w + 3
+  [FAIL] *** T10: offset 1 (WAIT h=$42, t_w 9150): the entry is at the first poll after the write whose sample is >= t_w + 3
+  [FAIL] *** T10: offset 2 (WAIT h=$44, t_w 9152): the entry is at the first poll after the write whose sample is >= t_w + 3
+  [FAIL] *** T10: offset 3 (WAIT h=$46, t_w 9154): the entry is at the first poll after the write whose sample is >= t_w + 3
+  [FAIL] *** T10: offset 4 (WAIT h=$48, t_w 9156): the entry is at the first poll after the write whose sample is >= t_w + 3
+  [FAIL] *** T10: offset 5 (WAIT h=$4A, t_w 9158): the entry is at the first poll after the write whose sample is >= t_w + 3
+  [FAIL] *** T10: offset 6 (WAIT h=$4C, t_w 9160): the entry is at the first poll after the write whose sample is >= t_w + 3
+  [FAIL] *** T10: offset 7 (WAIT h=$4E, t_w 9162): the entry is at the first poll after the write whose sample is >= t_w + 3
+  [FAIL] *** T10: the sweep is not vacuous: at 0 of 8 offsets a poll after the write sampled inside the window and did not enter, where the unchanged rule would have
+T11 - the direct-mode AUDxDAT entry (AUD0 idle, DMA off): move.w #0,AUD0DAT
+  [PASS] a machine composes
+  [PASS] after the move Paula derives level 4 at once (eager 4)
+  [FAIL] *** T11: the writing instruction's boundary does not take it (pc 000240)
+  [FAIL] *** T11: the next boundary takes level 4 (pc 000248)
+T12 - a stale request is not used: time moved between steps (a regression guard)
+  [PASS] a machine composes
+  [PASS] the test advances the clock by 1,000 CCK between steps
+  [PASS] *** T12: the next poll samples its own CCK (the stamp no longer matches)
+  [PASS] *** T12: the step enters at once (pc 000210)
+T13 - a window is not retired by the clock (G2 C-1)
+  [PASS] a machine composes
+  [PASS] ten colour clocks pass
+  [PASS] four colour clocks pass WITHOUT a poll
+  [PASS] the second write is at t1 + 4 >= t1 + 3
+  [FAIL] *** T13: a sample at t1 + 2 still sees 0: the first window was not dropped (got 3)
+  [FAIL] *** T13: at t2 + 2, 0 (got 3)
+  [PASS] *** T13: at t2 + 3 both: 3 (got 3)
+  [FAIL] *** T13: the machine-form sweep reached 0 offsets with the Copper's write between the CPU's write and the poll, 0 of them at >= the CPU's write + 3 (G2 C-1's case)
+T14 - the clock invariant ipl_clock == timing.cck at the end of every step (a regression guard)
+  [PASS] a machine composes
+  [PASS] 200 steps ran (NOPs, EXG, INTENA, INTREQ and AUD0DAT writes, interrupt entries, a RESET instruction)
+  [PASS] *** T14: ipl_clock == timing.cck at the end of every step (0 violations)
+T-EQ - state equality sees the window and the bus fields; the window is canonical after the retire
+  [PASS] two machines compose
+  [PASS] fresh: equal
+  [PASS] both advance ten colour clocks
+  [PASS] same history, no window: the chipsets are equal
+  [PASS] A wrote SOFT set then clear: INTREQ is the same in both
+  [FAIL] *** T-EQ: while A's window is open the chipsets compare UNEQUAL
+  [FAIL] am_chipset_ipl_at is a pure read: the same answer twice, nothing stored
+  [PASS] both advance four colour clocks
+  [PASS] *** T-EQ: after a poll past the window's end the chipsets are EQUAL again (canonical zero)
+  [PASS] the whole machines are equal
+  [FAIL] *** T-EQ: machines differing only in cpu_req_cck compare unequal
+  [FAIL] *** T-EQ: machines differing only in cpu_req_end compare unequal
+95 checks, 31 failures
