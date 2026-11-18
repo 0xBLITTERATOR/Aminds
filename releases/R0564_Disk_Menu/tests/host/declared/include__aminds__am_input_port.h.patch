@@ -1,0 +1,20 @@
+diff --git a/include/aminds/am_input_port.h b/include/aminds/am_input_port.h
+index eb6a67d9..ce448574 100644
+--- a/include/aminds/am_input_port.h
++++ b/include/aminds/am_input_port.h
+@@ -128,6 +128,15 @@ bool        am_input_port_push_key     (am_input_port_t *port, am_kbd_event_t ev
+ bool        am_input_port_push_reset   (am_input_port_t *port);
+ bool        am_input_port_push_pointing(am_input_port_t *port, am_pointing_event_t ev);
+ 
++/* R0564 (ADR-0086 D2.4). Pushes a KEY BREAK, in ascending code order, for every code whose bit is set in `down`
++ * except `keep` (0xFF = none), through the existing push path (am_input_port_push_key), so a refused BREAK leaves the
++ * bit for the recovery exactly as today. out_codes (16 bytes, 128 bits, may be NULL) is cleared and then holds EVERY
++ * code for which a BREAK was attempted, a refused one included. Returns the number of codes attempted. NULL port: 0. */
++unsigned    am_input_port_release_held(am_input_port_t *port, uint8_t keep, uint8_t out_codes[16]);
++/* R0564. One bit of `down`: 1 if the guest holds `code` (MAKE accepted, BREAK not). code is masked to 7 bits.
++ * NULL port: 0. */
++bool        am_input_port_key_down(const am_input_port_t *port, uint8_t code);
++
+ /* Machine-facing: at a line boundary, between steps (see the order above). */
+ am_status_t am_input_port_boundary(am_input_port_t *port, am_machine_t *machine, int field_closed, uint32_t field_us);
+ 

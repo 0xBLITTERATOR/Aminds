@@ -1,0 +1,517 @@
+--- a/src/hal/rpi4/main.c
++++ b/src/hal/rpi4/main.c
+@@ -57,6 +57,7 @@
+  * header (Gate 3 finding, recorded in the release document) and this is its
+  * first consumer. */
+ #include "kbd_input.h"
++#include "am_disk_outcome.h"   /* R0564 (ADR-0086 D7.2, D7.6): the drive word's values and the swap's outcomes, in every image */
+ #ifdef AM_CORES
+ #include "smp_den_ctx.h"   /* R0542 (ADR-0081 D2.4): the worker's descriptor - every cores image; outside the hash block */
+ #endif
+@@ -1452,6 +1453,9 @@ static void gov_present_gated(unsigned lace_in, unsigned lof_in)
+              * kept exactly (one cut per field pair under LACE), the clean and the publication; no flip (core 2's) and no toggle */
+             fc_cut_publish();
+         }
++#endif
++#ifdef AMINDS_DISK_MENU
++        am_fb_rpi4_panel_latch(&g_fb);        /* R0564 (ADR-0086 D4.3): the panel's latch, after the flip or the cut, inside the gate */
+ #endif
+     }
+ #ifdef AM_CORES_FLIP
+@@ -1800,6 +1804,25 @@ static const am_storage_env_t g_ks_env = { ks_storage_print, ks_now_us, NULL };
+  */
+ static am_disk_io_t g_disk_io;
+ 
++/*
++ * R0564 (ADR-0086 D7.6, RATIFIED by Francesco 2026-11-17) - THE DRIVE WORD: what DF0 holds, as this file knows it, one of three values
++ * (am_dm_drive_t). Unconditional, in every image. Owner: the bus thread's boundary-time code ([driver], ADR-0071 D11). Its writers are these
++ * places only (tests/check_component_observation.sh row (13)): EMPTY at wiring (.bss zero); ks_catalogue_boot_drive at the boot, after the
++ * insert's success test (CATALOGUED if the power-on name is an entry, FOREIGN if not); ks_dm_apply (EMPTY on EMPTY_LOAD and EMPTY_ARM,
++ * CATALOGUED on ARMED); ks_swap_boundary (CATALOGUED on a successful insert, EMPTY on a refused one).
++ * THE INVARIANT: `current` names the diskette in the drive, or the incoming one, exactly when this word is CATALOGUED; with FOREIGN it names
++ * nothing in the drive; with EMPTY it names the entry whose load last failed, or 0 after a failed boot.
++ */
++static uint8_t g_df0_drive;
++
++#ifdef AMINDS_DISK_MENU
++/* R0564 (ADR-0086 D7.3; spec 4.5, 6.4): ks_menu_step's words ([driver], written by ks_menu_step only) and the panel. */
++static am_fb_panel_t g_panel;            /* R0564 (spec 6.4): the panel, attached to g_fb once at wiring */
++static uint32_t g_dm_first_field;        /* [driver] g_dm_fields at the first sight of the request waiting; 0 = none */
++static uint32_t g_dm_fields;             /* [driver] ks_menu_step's own field count, once per call, every image */
++static uint32_t g_dm_take_late;          /* [driver] takes made by the 6-field bound, not by the publication (dm_take_late) */
++#endif
++
+ #ifndef AMINDS_BOARD_HASH   /* R0522 (ADR-0070 D1): the hash image refuses the swap and never wires the countdown */
+ /*
+  * R0529 (ADR-0071) - THE SWAP'S COUNTDOWN: the diskette is out for N field
+@@ -1871,7 +1894,43 @@ static void ks_catalog_entry(void *ctx, const char *name, int is_dir)
+             || (name[n - 1u] != 'f' && name[n - 1u] != 'F')) {
+         return;
+     }
+-    (void)am_disk_select_add(sel, name);
++    if (am_disk_select_add(sel, name) == 0) {
++        /* R0564 (ADR-0086 D6.2): every refusal prints, instead of R0479's silent drop; a name is refused, never truncated */
++        int why = am_disk_select_refusal(sel, name);
++        uart0_puts("[R0564] not in the catalogue: ");
++        uart0_puts(name);
++        uart0_puts((why == AM_DS_REFUSE_FULL) ? " (full)\n" : " (name too long)\n");
++    }
++}
++
++/*
++ * R0564 (ADR-0086 D6.4; spec 4.5, C-8) - THE CATALOGUE AT BOOT, factored out of ks_storage_load so the host tests reach it (T-SWAP): the
++ * unit zeroed, the listing walk (R0479's filter above), then the SORT, right after the walk and before anything takes an index (the boot's
++ * lookup is an index search, so a sort after it would leave `current` naming another entry), then the sorted catalogue printed once, 1-based
++ * (G1-8), so that the capture, the gesture and the menu agree.
++ */
++static void ks_catalogue_boot(void)
++{
++    am_disk_select_t *sel = kbd_input_disk_select();
++    uint32_t i;
++
++    am_disk_select_init(sel);
++    (void)am_storage_list_each(&g_ks_bd, &g_ks_env, ks_catalog_entry, sel);
++    am_disk_select_sort(sel);
++    for (i = 0u; i < sel->count; i++) {
++        uart0_puts("[R0564] catalogue ");
++        put_dec((uint64_t)(i + 1u));
++        uart0_puts(": ");
++        uart0_puts(sel->name[i]);
++        uart0_puts("\n");
++    }
++}
++
++/* R0564 (ADR-0086 D7.6): the boot's write of the drive word, after the insert's success test only: the lookup's result, which R0479
++ * discarded, is kept for it. */
++static void ks_catalogue_boot_drive(int found)
++{
++    g_df0_drive = (uint8_t)(found ? AM_DM_DRIVE_CATALOGUED : AM_DM_DRIVE_FOREIGN);
+ }
+ 
+ 
+@@ -1928,6 +1987,7 @@ static void ks_storage_load(am_machine_t *m)
+     unsigned i;
+     unsigned j;
+     int rc;
++    int found;   /* R0564: the boot lookup's result (ADR-0086 D7.6) */
+     am_status_t st;
+ 
+     /* The mailbox read-backs (ADR-0059 D7.3, D7.4), in sequence: g_mbox is
+@@ -2014,9 +2074,7 @@ static void ks_storage_load(am_machine_t *m)
+      * `._demo_Wb13_1.adf`, 4,096 bytes each, which are not diskettes and
+      * would fail to load if the gesture ever reached one (R-DS2).
+      */
+-    am_disk_select_init(kbd_input_disk_select());
+-    (void)am_storage_list_each(&g_ks_bd, &g_ks_env, ks_catalog_entry,
+-                               kbd_input_disk_select());
++    ks_catalogue_boot();   /* R0564: the walk, the sort, the print (ADR-0086 D6.4) */
+     rc = am_disk_io_load(&g_disk_io, AM_KS_DISK_IMAGE, stop_start_us);
+     if (rc != 0) {
+         if (g_sd.last_error.code != AM_SD_OK) {
+@@ -2030,7 +2088,8 @@ static void ks_storage_load(am_machine_t *m)
+      * D3 asks for and ADR-0061 D6 requires of every caller. */
+     /* R0479: so the FIRST gesture moves on from what is actually in the
+      * drive, not from the top of the list. */
+-    (void)am_disk_select_set_current(kbd_input_disk_select(), AM_KS_DISK_IMAGE);
++    /* R0564 (ADR-0086 D7.6): the result is kept - FOREIGN when the power-on name is not an entry (Context 13's four cases) */
++    found = am_disk_select_set_current(kbd_input_disk_select(), AM_KS_DISK_IMAGE);
+ #ifdef AMINDS_BOARD_HASH
+     {
+         /*
+@@ -2060,6 +2119,7 @@ static void ks_storage_load(am_machine_t *m)
+         uart0_puts("\n");
+         return;
+     }
++    ks_catalogue_boot_drive(found);   /* R0564: after the insert's success test only */
+     ks_line("sd: inserted df0 generation=");
+     put_dec((uint64_t)am_disk_io_published_generation(&g_disk_io));
+     uart0_puts("\n");
+@@ -2085,6 +2145,18 @@ static void ks_storage_load(am_machine_t *m)
+  * per field pair under LACE) - runs the cut of D4.3: D closes, the lowest free buffer becomes D, or none is free and the field is dropped
+  * (cdrop). Non-blocking: one acquire load of `back`, no clean, no mailbox, no UART, no wait, no write to any machine object. It returns at once
+  * while the flip core is not started (installed by fc_start only, after the grant was accepted; the guard is the not-started path's).
++ *
++ * > [Corrected 2026-11-17, R0564 Gate 3 (ADR-0086 D4.3, Amends row 23a; spec 6.4, C-12): a correction of this description, not a decision
++ * > change.] With the disk menu (AMINDS_DISK_MENU) it also runs the panel's latch, am_fb_rpi4_panel_latch, inside the lace gate after
++ * > fc0_cut. The latch writes core-0 words only: the two latched words (panel_top_x, panel_buf) on every latch; besides them `back` and
++ * > `lseq` on a latch that follows a completed render; and, in the Inserting flow only, latched_mark, carried, published_nf and
++ * > row_latch_head (one load of core 0's own fc.head). ADR-0084's annotation counted "two core-0 words, plus one load and one store of head";
++ * > the count above is the exact one. Still no further load of a core-2 cell, no clean, no mailbox, no UART, no wait and no write to any
++ * > machine object.
++ * > [Corrected again 2026-11-18, ADR-0086 Amendment A1 (RATIFIED by Francesco 2026-11-18), A1.3 and Amends row 23a as rewritten:] the latch
++ * > also stores THE SINK'S on_line MEMBER, on every latch: fb_on_line_panel while the panel is shown, else the sink's own (fb_on_line, or
++ * > fb_on_line_c0p in probe images). That is one store to a HAL object (g_fb_sink); the machine's bus->display, the sink's on_frame and its
++ * > ctx are untouched (ADR-0072 D4 as annotated, Amends 23b-23c).
+  */
+ static void ks_cut(void *ctx)
+ {
+@@ -2096,6 +2168,9 @@ static void ks_cut(void *ctx)
+     am_fb_rpi4_set_field(fb, lace, lof);
+     if (!lace || lof) {
+         (void)fc0_cut(&fb->fc, &g_flip_shared.pub, &g_flip_shared.back);
++#ifdef AMINDS_DISK_MENU
++        am_fb_rpi4_panel_latch(fb);   /* R0564 (ADR-0086 D4.3): the panel's latch, once per presentation unit */
++#endif
+     }
+ }
+ #endif
+@@ -2490,6 +2565,31 @@ static void ks_on_status(void *ctx, uint64_t seconds)
+         put_dec((uint64_t)kb->bad_frame);
+         uart0_puts(" kbd_seq_gaps=");
+         put_dec((uint64_t)kb->seq_gaps);
++        /* R0564 (ADR-0086 D1.4): the HOST packets, accepted and reserved; unconditional (D8.2) */
++        uart0_puts(" kbd_host=");
++        put_dec((uint64_t)kb->host);
++        uart0_puts(" kbd_host_reserved=");
++        put_dec((uint64_t)kb->host_reserved);
++#ifdef AMINDS_DISK_MENU
++        {
++            /* R0564 (ADR-0086 D2.10, D7.3; spec C-10): the filter's five counters (the one diagnostic read) and the bound's takes */
++            am_dm_counters_t dc;
++
++            am_disk_menu_counters(kbd_input_disk_menu(), &dc);
++            uart0_puts(" dm_opens=");
++            put_dec((uint64_t)dc.opens);
++            uart0_puts(" dm_withheld=");
++            put_dec((uint64_t)dc.withheld);
++            uart0_puts(" dm_released=");
++            put_dec((uint64_t)dc.released);
++            uart0_puts(" dm_dropped=");
++            put_dec((uint64_t)dc.dropped);
++            uart0_puts(" dm_orphan=");
++            put_dec((uint64_t)dc.orphan);
++            uart0_puts(" dm_take_late=");
++            put_dec((uint64_t)g_dm_take_late);
++        }
++#endif
+         /* R0474: beside its own downstream shadow, so an overrun and the
+          * bad frames it causes are read in one glance instead of inferred
+          * from one another. */
+@@ -2775,9 +2875,12 @@ static void ks_persist(void)
+  * the medium's own change indicator: zero means the guest never wrote, and
+  * then the card's file is LEFT UNTOUCHED - which matters because these are
+  * Francesco's original images.
++ *
++ * R0564 (ADR-0086 D7.1, D9; ADR-0071 D11 as annotated): it RETURNS ITS OUTCOME (am_dm_outcome_t) to ks_field instead of void - each return
++ * names the row of ADR-0086 D7.2's table it is; its order, calls and prints are unchanged, and D6's restore inside it stays.
+  */
+ #ifndef AMINDS_BOARD_HASH   /* R0522 (ADR-0070 D1): the hash image refuses the swap */
+-static void ks_disk_swap(am_machine_t *m, const char *name)
++static am_dm_outcome_t ks_disk_swap(am_machine_t *m, const char *name)
+ {
+     am_status_t st;
+     int rc;
+@@ -2795,7 +2898,7 @@ static void ks_disk_swap(am_machine_t *m, const char *name)
+         uart0_puts(name);
+         uart0_puts("\n");
+         (void)am_disk_select_set_current(kbd_input_disk_select(), am_disk_swap_name(&g_swap));
+-        return;
++        return AM_DM_OUT_REFUSED_PENDING;
+     }
+     if (g_d8_window_open != 0) {
+         /* Counted, not refused: see the note on g_d8_window_open. A demo that
+@@ -2809,7 +2912,7 @@ static void ks_disk_swap(am_machine_t *m, const char *name)
+     st = am_disk_io_eject(&g_disk_io, m);   /* decodes the dirty track, publishes it, lends the buffer */
+     if (st != AM_OK) {
+         uart0_puts("[R0479] eject refused - the diskette stays in\n");
+-        return;
++        return AM_DM_OUT_REFUSED_EJECT;
+     }
+     uart0_puts("[R0529] eject at field ");
+     put_dec((uint64_t)am_disk_swap_fields(&g_swap));
+@@ -2831,7 +2934,7 @@ static void ks_disk_swap(am_machine_t *m, const char *name)
+                    "NOT reach the card - the swap is REFUSED so they are not "
+                    "lost; the diskette goes back in\n");
+         (void)am_disk_io_reinsert(&g_disk_io, m);
+-        return;
++        return AM_DM_OUT_REFUSED_KEPT;
+     }
+ 
+     rc = am_disk_io_load(&g_disk_io, name, ks_now_us(NULL));
+@@ -2848,7 +2951,7 @@ static void ks_disk_swap(am_machine_t *m, const char *name)
+         if (g_sd.last_error.code != AM_SD_OK) {
+             ks_sd_error("io");
+         }
+-        return;
++        return AM_DM_OUT_EMPTY_LOAD;
+     }
+ 
+     /*
+@@ -2860,7 +2963,7 @@ static void ks_disk_swap(am_machine_t *m, const char *name)
+      */
+     if (am_disk_swap_begin(&g_swap, name) != AM_DISK_SWAP_OK) {
+         uart0_puts("[R0529] swap interval refused - the drive is left EMPTY\n");
+-        return;
++        return AM_DM_OUT_EMPTY_ARM;
+     }
+     uart0_puts("[R0529] the drive stays empty for ");
+     put_dec((uint64_t)am_disk_swap_interval(&g_swap));
+@@ -2871,6 +2974,7 @@ static void ks_disk_swap(am_machine_t *m, const char *name)
+     uart0_puts("\n");
+ 
+     gov_prime();
++    return AM_DM_OUT_ARMED;
+ }
+ 
+ /*
+@@ -2898,9 +3002,11 @@ static void ks_swap_boundary(am_machine_t *m)
+     if (st != AM_OK) {
+         uart0_puts("[R0479] insert refused\n");
+         uart0_puts("[R0529] the drive stays EMPTY\n");
++        g_df0_drive = (uint8_t)AM_DM_DRIVE_EMPTY;          /* R0564 (ADR-0086 D7.6) */
+         return;
+     }
+     (void)am_disk_select_set_current(kbd_input_disk_select(), name);
++    g_df0_drive = (uint8_t)AM_DM_DRIVE_CATALOGUED;         /* R0564 (ADR-0086 D7.6) */
+     uart0_puts("[R0529] insert at field ");
+     put_dec((uint64_t)am_disk_swap_fields(&g_swap));
+     uart0_puts(": ");
+@@ -2948,6 +3054,204 @@ static void ks_boundary(void *ctx)
+ #endif
+ }
+ 
++/*
++ * R0564 (ADR-0086 D7.6, Question 15 (a)) - THE RESTORE RULE, for both requesters (the gesture and the menu), in every image: REFUSED_EJECT,
++ * REFUSED_KEPT and REFUSED_HASH put `current` back on `prev` (the index before the take, restored by name: a FAT directory cannot hold two
++ * names that differ only in case); REFUSED_PENDING keeps ADR-0071 D6's restore made inside ks_disk_swap; ARMED, EMPTY_LOAD and EMPTY_ARM keep
++ * the incoming. It also writes the drive word: EMPTY on EMPTY_LOAD and EMPTY_ARM, CATALOGUED on ARMED, every other outcome leaves it.
++ * (Named without "ks_disk_swap(" so tests/check_board_hash.sh (7) still finds none in the hash branch of ks_field.)
++ */
++static void ks_dm_apply(uint32_t prev, am_dm_outcome_t o)
++{
++    am_disk_select_t *s = kbd_input_disk_select();
++
++    switch (o) {
++    case AM_DM_OUT_REFUSED_EJECT:
++    case AM_DM_OUT_REFUSED_KEPT:
++    case AM_DM_OUT_REFUSED_HASH:
++        if (prev < s->count) {
++            (void)am_disk_select_set_current(s, s->name[prev]);
++        }
++        break;
++    case AM_DM_OUT_EMPTY_LOAD:
++    case AM_DM_OUT_EMPTY_ARM:
++        g_df0_drive = (uint8_t)AM_DM_DRIVE_EMPTY;
++        break;
++    case AM_DM_OUT_ARMED:
++        g_df0_drive = (uint8_t)AM_DM_DRIVE_CATALOGUED;
++        break;
++    default:
++        break;
++    }
++}
++
++#ifdef AMINDS_DISK_MENU
++/*
++ * R0564 (ADR-0086 D3.4, D7.1, D7.3; spec 4.5) - THE MENU'S DRIVER STEP, once per ks_field, right after the gesture's block. Every driver
++ * decision is here. It reads the menu only through am_disk_menu_drv_poll and writes it only through drv_view / drv_outcome; it never pushes
++ * into the port (the menu's close on ARMED or SAME is the host group's, from kbd_input_poll). Its words are its own (g_dm_*).
++ */
++/* its words (g_panel, g_dm_first_field, g_dm_fields, g_dm_take_late) are defined beside g_df0_drive */
++
++_Static_assert(AM_DM_COLS == AM_FB_PANEL_COLS && AM_DM_ROWS == AM_FB_PANEL_ROWS && AM_DM_PAGE == AM_FB_PANEL_ROWS - 6u,
++               "the menu's grid is the panel's (spec C-11)");
++_Static_assert(AM_DM_ATTR_TEXT == AM_FB_PANEL_ATTR_TEXT && AM_DM_ATTR_BAR == AM_FB_PANEL_ATTR_BAR
++               && AM_DM_ATTR_RULE == AM_FB_PANEL_ATTR_RULE, "the composer's attributes are the panel's");
++
++/* The catalogue's names, for the composer (the menu unit never reads am_disk_select_t). */
++static const char *ks_dm_entry(void *ctx, unsigned index)
++{
++    const am_disk_select_t *s = (const am_disk_select_t *)ctx;
++
++    return (index < s->count) ? s->name[index] : "";
++}
++
++/* SAME (ADR-0086 D7.1, Question 8): the drive word CATALOGUED, ADR-0071's interval not running, and the requested index is `current`. */
++static int ks_dm_same(const am_dm_hostview_t *hv, int busy)
++{
++    const am_disk_select_t *s = kbd_input_disk_select();
++
++    return g_df0_drive == (uint8_t)AM_DM_DRIVE_CATALOGUED && !busy && hv->req_index_plus1 != 0u
++        && (uint32_t)(hv->req_index_plus1 - 1u) == s->current;
++}
++
++static int ks_dm_busy(void)
++{
++#ifdef AMINDS_BOARD_HASH
++    return 0;                                  /* the hash image has no countdown (C-4) */
++#else
++    return am_disk_swap_busy(&g_swap);
++#endif
++}
++
++/* The take: `taken` written by drv_poll(take=1), then the tests of step 2 made again on this field's facts. Returns the outcome. */
++static am_dm_outcome_t ks_dm_take(am_machine_t *m, am_disk_menu_t *dm, am_dm_hostview_t *hv)
++{
++    am_disk_select_t *s = kbd_input_disk_select();
++    uint32_t prev = s->current;               /* before the take */
++    uint32_t idx;
++
++    am_disk_menu_drv_poll(dm, hv, 1);
++    idx = (uint32_t)hv->req_index_plus1 - 1u;
++    if (ks_dm_same(hv, ks_dm_busy())) {
++        return AM_DM_OUT_SAME;
++    }
++#ifdef AMINDS_BOARD_HASH
++    (void)m;
++    uart0_puts("[R0522] disk change NOT taken - the hash image keeps the power-on diskette (ADR-0070 D1): ");
++    uart0_puts((idx < s->count) ? s->name[idx] : "");
++    uart0_puts("\n");
++    ks_dm_apply(prev, AM_DM_OUT_REFUSED_HASH);
++    return AM_DM_OUT_REFUSED_HASH;
++#else
++    {
++        am_dm_outcome_t o;
++
++        if (idx < s->count) {
++            (void)am_disk_select_set_current(s, s->name[idx]);
++        }
++        o = ks_disk_swap(m, s->name[s->current]);
++        ks_dm_apply(prev, o);
++        return o;
++    }
++#endif
++}
++
++static void ks_menu_step(am_machine_t *m)
++{
++    am_disk_menu_t *dm = kbd_input_disk_menu();
++    am_disk_select_t *s = kbd_input_disk_select();
++    am_dm_hostview_t hv;
++    am_dm_outcome_t o = AM_DM_OUT_NONE;
++    uint16_t o_seq = 0u;
++    int have_o = 0;
++
++    /* 1. the poll */
++    g_dm_fields++;
++    am_disk_menu_drv_poll(dm, &hv, 0);
++    o_seq = hv.req_seq;
++    /* 2-3. a request: decided at first sight on live facts, else taken when its Inserting frame is published or at the bound */
++    if (hv.pending) {
++        int take = 0;
++        int first = (g_dm_first_field == 0u);
++
++        if (first) {
++            g_dm_first_field = g_dm_fields;
++#ifdef AMINDS_BOARD_HASH
++            take = 1;                                   /* SAME first, else REFUSED_HASH: no wait, no bound (C-4) */
++#else
++            take = ks_dm_same(&hv, ks_dm_busy()) || ks_dm_busy() || hv.state == AM_DM_CLOSED;   /* C-5 (b): closed by RESET */
++#endif
++        } else if (am_fb_rpi4_panel_row_published(&g_fb)) {
++            take = 1;
++        } else if (g_dm_fields - g_dm_first_field >= AM_DM_TAKE_BOUND_FIELDS) {
++            take = 1;
++            g_dm_take_late++;
++        }
++        if (take) {
++            o = ks_dm_take(m, dm, &hv);
++            have_o = 1;
++            g_dm_first_field = 0u;
++        }
++    }
++    /* 4. the view, then the outcome, then the render; 5. the prints */
++    if (hv.state != AM_DM_CLOSED || g_panel.want) {
++        am_dm_view_t v;
++        int busy = ks_dm_busy();
++
++        v.count = (uint16_t)s->count;
++        v.current = (uint16_t)s->current;
++        v.drive = g_df0_drive;
++        v.busy = (uint8_t)busy;
++        v.place = (uint16_t)((g_df0_drive == (uint8_t)AM_DM_DRIVE_CATALOGUED) ? s->current : 0u);
++        am_disk_menu_drv_view(dm, &v);
++    }
++    if (have_o) {
++        am_disk_menu_drv_outcome(dm, o_seq, o);
++    }
++    if (hv.state != AM_DM_CLOSED) {
++        am_dm_names_t names;
++        am_dm_outcome_t answered = am_disk_menu_drv_answered(dm, hv.req_seq);
++        am_dm_view_t v = dm->view;
++        int ins = (answered == AM_DM_OUT_NONE && hv.status == AM_DM_ST_INSERTING);
++        int ins_changed = 0;
++        unsigned r;
++
++        if (!g_panel.want) {
++            am_fb_panel_show(&g_panel);
++            uart0_puts("[R0564] menu opened at field ");
++            put_dec((uint64_t)g_dm_fields);
++            uart0_puts("\n");
++        }
++        names.entry = ks_dm_entry;
++        names.ctx = (void *)s;
++        names.foreign = AM_KS_DISK_IMAGE;
++        for (r = 0u; r < AM_DM_ROWS; r++) {
++            char cells[AM_DM_COLS];
++            unsigned attr = am_dm_row_text(&hv, &v, answered, &names, r, cells);
++            if (r == 14u && ins) {
++                unsigned c;
++                for (c = 0u; c < AM_DM_COLS; c++) {
++                    if (g_panel.cell[r][c] != cells[c]) {
++                        ins_changed = 1;
++                    }
++                }
++            }
++            am_fb_panel_set_row(&g_panel, r, cells, attr);
++        }
++        (void)am_fb_panel_render(&g_panel);
++        if (ins && ins_changed) {
++            am_fb_panel_mark(&g_panel);                  /* a render drew a new Inserting row (spec revision 3, 6.5-6.6) */
++        }
++    } else if (g_panel.want) {
++        am_fb_panel_hide(&g_panel);
++        uart0_puts("[R0564] menu closed at field ");
++        put_dec((uint64_t)g_dm_fields);
++        uart0_puts("\n");
++    }
++}
++#endif /* AMINDS_DISK_MENU */
++
+ static void ks_field(void *ctx)
+ {
+     am_status_t st;
+@@ -3020,6 +3324,7 @@ static void ks_field(void *ctx)
+      */
+     {
+         const char *want = NULL;
++        uint32_t prev = kbd_input_disk_select()->current;   /* R0564 (ADR-0086 D7.6): before the take advances it */
+ 
+         if (am_disk_select_take(kbd_input_disk_select(), &want) != 0) {
+ #ifdef AMINDS_BOARD_HASH
+@@ -3029,11 +3334,16 @@ static void ks_field(void *ctx)
+             uart0_puts("[R0522] disk change NOT taken - the hash image keeps the power-on diskette (ADR-0070 D1): ");
+             uart0_puts(want);
+             uart0_puts("\n");
++            ks_dm_apply(prev, AM_DM_OUT_REFUSED_HASH);
+ #else
+-            ks_disk_swap(&g_machine, want);
++            am_dm_outcome_t o = ks_disk_swap(&g_machine, want);
++            ks_dm_apply(prev, o);
+ #endif
+         }
+     }
++#ifdef AMINDS_DISK_MENU
++    ks_menu_step(&g_machine);              /* R0564 (ADR-0086 D7.1): the menu's request, after the gesture's, its order unchanged */
++#endif
+ 
+     /*
+      * R0480: LAST, and after the swap deliberately. A swap already writes the
+@@ -4043,6 +4353,9 @@ void kernel_main(uint64_t entry_exception_level)
+                        "6 columns have no machine data on a PAL line: they are black (A3.D3, C-PC1)");
+         /* R0550 (spec 1.4): which rectangle this image presents, one line, from the fields init recorded - after am_fb_rpi4_init, so a fallback is already decided */
+         am_fb_rpi4_geom_print(&g_fb, uart0_puts, put_dec32);
++#ifdef AMINDS_DISK_MENU
++        am_fb_rpi4_panel_attach(&g_fb, &g_panel, &g_fb_sink);   /* R0564 (spec revision 3, 6.4): after the grant (`fits`) and the sink */
++#endif
+ #ifndef AM_CORES_FRAME_HASH   /* R0542 (ADR-0081 D8.3, R-BF-WINDOW): the hash-cores images (H, W) declare no window - the exporter hashes whole rows */
+         guest_set_present_window(AM_CHIPSET_PAL_STD_WINDOW_FIRST_LINE, AM_CHIPSET_PAL_STD_WINDOW_LINES,
+                                  am_fb_rpi4_copy_first(&g_fb), am_fb_rpi4_copy_periods(&g_fb));
+@@ -4624,6 +4937,7 @@ void kernel_main(uint64_t entry_exception_level)
+                           * wiring (R0470's R-KB2). It keeps behaving exactly
+                           * as it does today. */
+                          (am_input_on_pointing_fn)0,
++                         (am_input_on_host_fn)0,   /* R0564: no menu in the smoke stage */
+                          (void *)0);
+     kbd_ingest_loop();
+ 

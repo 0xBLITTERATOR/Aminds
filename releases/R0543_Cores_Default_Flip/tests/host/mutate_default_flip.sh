@@ -85,7 +85,9 @@ def fresh():
               # [Amended by ADR-0041 A1 (R0559), RATIFIED by Francesco 2026-11-15: R0559's declared directory is copied too (the eighth layer: the pre-R0542 view takes A1's patch of main.c and mmu.h off first; without it the unmutated copy fails B11 and B12). Nothing else changes.]
               "releases/R0559_Lazy_Audio/tests/host/declared",
               # [Amended by ADR-0085 A4 (R0562), PROPOSED - authorised only by his ratification of A4 (A4.4 item 4): R0562's declared directory is copied too (the eighth layer: CD1 and the pre-R0542 view take A4's patch off first). Nothing else changes.]
-              "releases/R0562_Core0_HAL/tests/host/declared"):
+              "releases/R0562_Core0_HAL/tests/host/declared",
+              # [Amended by ADR-0086 and A1 (R0564), RATIFIED by Francesco 2026-11-17 and 2026-11-18: R0564's declared directory is copied too (the ninth layer: the pre-R0542 view takes the Disk Menu's patch of main.c and the board CMakeLists off first; without it the unmutated copy fails B11). Nothing else changes.]
+              "releases/R0564_Disk_Menu/tests/host/declared"):
         shutil.copytree(os.path.join(ROOT, d), os.path.join(T, d))
     os.makedirs(os.path.join(T, "releases/R0542_Denise_Core1_Board/tests/host"), exist_ok=True)
     shutil.copy(os.path.join(ROOT, "releases/R0542_Denise_Core1_Board/tests/host/cores_sitting_rule.py"), os.path.join(T, "releases/R0542_Denise_Core1_Board/tests/host/cores_sitting_rule.py"))
