@@ -4087,6 +4087,64 @@ add_test(NAME r0562a_digest_structure COMMAND bash ${R0562_TESTS}/check_r0562_di
 add_test(NAME r0562a_digest_structure_selftest COMMAND bash ${R0562_TESTS}/check_r0562_digest_structure.sh --selftest)
 add_test(NAME r0562a_mutants COMMAND bash ${R0562_TESTS}/mutate_r0562a.sh)
 set_tests_properties(r0562a_mutants PROPERTIES DISABLED TRUE)
+
+# R0564 (ADR-0086 and Amendment A1, RATIFIED by Francesco 2026-11-17 and 2026-11-18; spec revision 3, section 10): the disk menu's host tests.
+# Each new test lives in the release's own tests/host. T-ID needs the two board ELFs (the shipped recipe) and runs by name from
+# check_fb_on_line_identity.sh; the two mutant runners build scratch trees and run by name (DISABLED here), as R0562's do.
+set(R0564_TESTS ${CMAKE_SOURCE_DIR}/releases/R0564_Disk_Menu/tests/host)
+add_executable(test_dm_packet ${R0564_TESTS}/test_dm_packet.c src/hal/am_input_bridge.c)
+target_include_directories(test_dm_packet PRIVATE include ${R0564_TESTS})
+add_executable(test_dm_bridge ${R0564_TESTS}/test_dm_bridge.c src/hal/am_input_bridge.c)
+target_include_directories(test_dm_bridge PRIVATE include ${R0564_TESTS})
+add_executable(test_dm_old ${R0564_TESTS}/test_dm_old.c ${R0564_TESTS}/ref/am_input_bridge.c src/hal/rpi4/am_sha256.c)
+target_include_directories(test_dm_old BEFORE PRIVATE ${R0564_TESTS}/ref)   # T-OLD: the BASE bridge's headers first (spec 10.2)
+target_include_directories(test_dm_old PRIVATE include src/hal/rpi4 ${R0564_TESTS})
+target_compile_definitions(test_dm_old PRIVATE DM_SRC_ROOT="${CMAKE_SOURCE_DIR}")
+add_executable(test_dm_firmware ${R0564_TESTS}/test_dm_firmware.c
+    firmware/rp2040/src/am_hid_report.c firmware/rp2040/src/am_keymap.c firmware/rp2040/src/am_hostmap.c
+    firmware/rp2040/src/am_kbd_state.c firmware/rp2040/src/am_packetizer.c src/hal/am_input_bridge.c)
+target_include_directories(test_dm_firmware PRIVATE include firmware/rp2040/include ${R0564_TESTS})
+add_executable(test_dm_filter ${R0564_TESTS}/test_dm_filter.c src/hal/rpi4/am_disk_menu.c src/hal/am_input_port.c)
+target_include_directories(test_dm_filter PRIVATE include src/hal/rpi4 ${R0564_TESTS})
+add_executable(test_dm_menu ${R0564_TESTS}/test_dm_menu.c src/hal/rpi4/am_disk_menu.c src/hal/am_input_port.c)
+target_include_directories(test_dm_menu PRIVATE include src/hal/rpi4 ${R0564_TESTS})
+target_link_libraries(test_dm_menu PRIVATE aminds_machine)
+add_executable(test_dm_catalogue ${R0564_TESTS}/test_dm_catalogue.c src/hal/rpi4/am_disk_select.c)
+target_include_directories(test_dm_catalogue PRIVATE include src/hal/rpi4 ${R0564_TESTS})
+# T-SWAP: the board's request path extracted from main.c at build time (R0529's method), the F form and the hash form
+set(R0564_MENU_INC ${CMAKE_BINARY_DIR}/r0564_menu_driver.inc)
+set(R0564_MENU_INC_HASH ${CMAKE_BINARY_DIR}/r0564_menu_driver_hash.inc)
+add_custom_command(OUTPUT ${R0564_MENU_INC}
+    COMMAND bash ${R0564_TESTS}/extract_menu_driver.sh ${CMAKE_SOURCE_DIR}/src/hal/rpi4/main.c ${R0564_MENU_INC}
+    DEPENDS ${CMAKE_SOURCE_DIR}/src/hal/rpi4/main.c ${R0564_TESTS}/extract_menu_driver.sh)
+add_custom_command(OUTPUT ${R0564_MENU_INC_HASH}
+    COMMAND bash ${R0564_TESTS}/extract_menu_driver.sh --hash ${CMAKE_SOURCE_DIR}/src/hal/rpi4/main.c ${R0564_MENU_INC_HASH}
+    DEPENDS ${CMAKE_SOURCE_DIR}/src/hal/rpi4/main.c ${R0564_TESTS}/extract_menu_driver.sh)
+foreach(_v swap swap_hash)
+    add_executable(test_dm_${_v} ${R0564_TESTS}/test_dm_swap.c src/hal/rpi4/am_disk_select.c src/hal/rpi4/am_disk_menu.c src/hal/am_input_port.c)
+    target_include_directories(test_dm_${_v} PRIVATE src src/hal/rpi4 include ${CMAKE_SOURCE_DIR}/releases/R0462_Drive_And_Medium/docs/analysis ${CMAKE_BINARY_DIR})
+    target_link_libraries(test_dm_${_v} PRIVATE aminds_machine)
+    target_compile_options(test_dm_${_v} PRIVATE -Wno-unused-function -Wno-unused-variable)
+endforeach()
+target_sources(test_dm_swap PRIVATE ${R0564_MENU_INC})
+target_compile_definitions(test_dm_swap PRIVATE AMINDS_DISK_MENU=1 MENU_DRIVER_INC="r0564_menu_driver.inc")
+target_sources(test_dm_swap_hash PRIVATE ${R0564_MENU_INC_HASH})
+target_compile_definitions(test_dm_swap_hash PRIVATE AMINDS_DISK_MENU=1 AMINDS_BOARD_HASH=1 MENU_DRIVER_INC="r0564_menu_driver_hash.inc")
+add_test(NAME r0564_pkt COMMAND test_dm_packet)
+add_test(NAME r0564_old COMMAND test_dm_old)
+add_test(NAME r0564_fw COMMAND test_dm_firmware)
+add_test(NAME r0564_bridge COMMAND test_dm_bridge)
+add_test(NAME r0564_filter COMMAND test_dm_filter)
+add_test(NAME r0564_menu COMMAND test_dm_menu)
+add_test(NAME r0564_cat COMMAND test_dm_catalogue)
+add_test(NAME r0564_swap COMMAND test_dm_swap)
+add_test(NAME r0564_swap_hash COMMAND test_dm_swap_hash)
+add_test(NAME r0564_panel COMMAND bash ${R0564_TESTS}/run_panel_tests.sh)
+add_test(NAME r0564_hash COMMAND bash ${R0564_TESTS}/run_hash_dm.sh)
+add_test(NAME r0564_font COMMAND bash ${R0564_TESTS}/check_menu_font.sh)
+add_test(NAME r0564_filter_mutants COMMAND bash ${R0564_TESTS}/mutate_dm_filter.sh ${CMAKE_SOURCE_DIR})
+add_test(NAME r0564_observation_mutants COMMAND bash ${R0564_TESTS}/mutate_dm_observation.sh ${CMAKE_SOURCE_DIR})
+set_tests_properties(r0564_filter_mutants r0564_observation_mutants PROPERTIES DISABLED TRUE)
 add_test(NAME r0542_cores_board_structure COMMAND bash ${CMAKE_SOURCE_DIR}/tests/check_cores_board_structure.sh)
 add_test(NAME r0542_cores_board_structure_selftest COMMAND bash ${CMAKE_SOURCE_DIR}/tests/check_cores_board_structure.sh --selftest)
 # R0543 (ADR-0082 D11; RATIFIED by Francesco 2026-10-13, "R0543: S1 a; S2 b; S3 sì; S4 MonkIsla_orig; S5 sì in blocco."): the cores default flip - the computed
@@ -4880,6 +4938,19 @@ add_custom_target(verify
     COMMAND $<TARGET_FILE:test_cores_digest_skip>
     COMMAND bash ${R0562_TESTS}/check_r0562_digest_structure.sh
     COMMAND bash ${R0562_TESTS}/check_r0562_digest_structure.sh --selftest
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0564 the disk menu - T-PKT, T-OLD, T-FW, T-BRIDGE, T-FILTER, T-MENU, T-CAT, T-SWAP (F and hash), T-PANEL, T-HASH, T-FONT - ADR-0086 and A1..."
+    COMMAND $<TARGET_FILE:test_dm_packet>
+    COMMAND $<TARGET_FILE:test_dm_old>
+    COMMAND $<TARGET_FILE:test_dm_firmware>
+    COMMAND $<TARGET_FILE:test_dm_bridge>
+    COMMAND $<TARGET_FILE:test_dm_filter>
+    COMMAND $<TARGET_FILE:test_dm_menu>
+    COMMAND $<TARGET_FILE:test_dm_catalogue>
+    COMMAND $<TARGET_FILE:test_dm_swap>
+    COMMAND $<TARGET_FILE:test_dm_swap_hash>
+    COMMAND bash ${R0564_TESTS}/run_panel_tests.sh
+    COMMAND bash ${R0564_TESTS}/run_hash_dm.sh
+    COMMAND bash ${R0564_TESTS}/check_menu_font.sh
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0542 Part B the cores board structure - the wiring, the loop prints, the image kinds, the token table, the pair noinline, ADR-0081 D10.6-D10.7, D17..."
     COMMAND bash ${CMAKE_SOURCE_DIR}/tests/check_cores_board_structure.sh
     COMMAND bash ${CMAKE_SOURCE_DIR}/tests/check_cores_board_structure.sh --selftest
@@ -4988,7 +5059,7 @@ add_custom_target(verify
     COMMAND ${CMAKE_COMMAND} -E echo "      tools/vecflat.py piped into build/am68k_vectors."
     WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
     COMMENT "Aminds acceptance checks: R0001 through the most recent frozen release. (R0401 replaced an enumeration of several hundred release identifiers that had stopped at R0355 and was wrong the moment any release froze - the exact defect class this release exists to eliminate. CORRECTNESS_CAMPAIGN_STATE.md is authoritative for what is frozen.)"
-    DEPENDS test_bus_trace test_chipset_slot_grid test_display_sink test_audio_sink test_collision_lut test_denise_hoists test_denise_serializer_step test_colour_lut test_interlace_presentation test_pmu_arithmetic test_display_window test_sd_rpi4 test_sha256 test_storage_rpi4 test_storage_runs test_pwm_dma_chain test_audio_rs_window test_audio_status_window test_mcl68_suite test_machine_skeleton test_cpu_reset test_cpu_instruction_cycle
+    DEPENDS test_dm_packet test_dm_old test_dm_firmware test_dm_bridge test_dm_filter test_dm_menu test_dm_catalogue test_dm_swap test_dm_swap_hash test_bus_trace test_chipset_slot_grid test_display_sink test_audio_sink test_collision_lut test_denise_hoists test_denise_serializer_step test_colour_lut test_interlace_presentation test_pmu_arithmetic test_display_window test_sd_rpi4 test_sha256 test_storage_rpi4 test_storage_runs test_pwm_dma_chain test_audio_rs_window test_audio_status_window test_mcl68_suite test_machine_skeleton test_cpu_reset test_cpu_instruction_cycle
             test_cpu_moveq test_cpu_clr test_cpu_not test_cpu_swap test_cpu_ext
             test_cpu_move test_cpu_add test_cpu_sub test_cpu_cmp test_cpu_and
             test_cpu_or test_cpu_eor test_cpu_bra test_cpu_bcc test_cpu_bsr_rts

@@ -27,10 +27,10 @@
 #include "board_hash.h"   /* R0542 (ADR-0081 D8.4): bh_frame_row, bh_frame_end - the hash-cores images H and W only */
 #endif
 #include <stddef.h>
-#ifdef AM_CORES_FLIP
 #ifdef AMINDS_DISK_MENU
 #include "am_menu_font.h"  /* R0564 (ADR-0086 D5): the menu's glyphs, generated from am_menu_font.txt */
 #endif
+#ifdef AM_CORES_FLIP
 #include "uart0.h"        /* R0546 (ADR-0084, RATIFIED by Francesco 2026-10-15, "R0546 A-Q1 sì a tutti i gruppi; A-Q4 b; A-Q5 b; A-Q6 b"), D3.3: the one WARNING flip-mbox line of the transport's guard */
 #endif
 
@@ -1133,16 +1133,13 @@ static void fb_on_line_panel_c0p(void *ctx, const am_display_line_t *line)
 #endif
 #endif
 #ifdef AMINDS_DISK_MENU
-/* R0564 (ADR-0086 D4.3; spec 6.4): flip started (core 0's own word). */
+#ifdef AM_CORES_FLIP
+/* R0564 (ADR-0086 D4.3; spec 6.4): flip started (core 0's own word). Only flip images have the cells, so only they ask. */
 static int fb_flip_started(const am_fb_rpi4_t *fb)
 {
-#ifdef AM_CORES_FLIP
     return fb->fc_on != 0;
-#else
-    (void)fb;
-    return 0;
-#endif
 }
+#endif
 
 /* R0564 (spec 6.4): see am_fb_rpi4.h. Wiring. */
 void am_fb_rpi4_panel_attach(am_fb_rpi4_t *fb, am_fb_panel_t *p, am_display_sink_t *sink)
