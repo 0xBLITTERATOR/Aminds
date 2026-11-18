@@ -4938,7 +4938,7 @@ add_custom_target(verify
     COMMAND $<TARGET_FILE:test_cores_digest_skip>
     COMMAND bash ${R0562_TESTS}/check_r0562_digest_structure.sh
     COMMAND bash ${R0562_TESTS}/check_r0562_digest_structure.sh --selftest
-    COMMAND ${CMAKE_COMMAND} -E echo "Running R0564 the disk menu - T-PKT, T-OLD, T-FW, T-BRIDGE, T-FILTER, T-MENU, T-CAT, T-SWAP (F and hash), T-PANEL, T-HASH, T-FONT - ADR-0086 and A1..."
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0564 the disk menu - T-PKT, T-OLD, T-FW, T-BRIDGE, T-FILTER, T-MENU, T-CAT, T-SWAP in its F and hash forms, T-PANEL, T-HASH, T-FONT - ADR-0086 and A1..."
     COMMAND $<TARGET_FILE:test_dm_packet>
     COMMAND $<TARGET_FILE:test_dm_old>
     COMMAND $<TARGET_FILE:test_dm_firmware>

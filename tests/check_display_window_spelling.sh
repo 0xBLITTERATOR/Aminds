@@ -105,9 +105,18 @@ fi
 #   (3b) no source spells a rectangle number as a bare literal (comment-blind; the new definitions are not literals).
 #   (4b) the shipped sink and main.c name the helpers (am_fb_rpi4_pres_first, am_fb_rpi4_pres_cols): a sink with private arithmetic loses a reference.
 FHDR="src/hal/rpi4/am_fb_rpi4.h"
+# [Amended by ADR-0086 Amendment A1 (R0564), RATIFIED by Francesco 2026-11-18 ("a: ratifico (Recommended)"), spec revision 3 10.2 T-PANEL (revision 2's C-9): R0564 keeps
+#  a BYTE-PINNED COPY of the shipped driver's header as its test base, releases/R0564_Disk_Menu/tests/host/ref/am_fb_rpi4_base.h - debbe2be's src/hal/rpi4/am_fb_rpi4.h,
+#  sha256 below, hashed by T-PANEL at start-up. It is a frozen copy no source includes, not a second spelling, so (1b) leaves it out BY NAME AND ONLY WHILE ITS BYTES
+#  ARE THE PIN: an edited copy counts as a definition again and fails here. Was: every hit under src, include and releases counted.]
+R0564_REF_H="releases/R0564_Disk_Menu/tests/host/ref/am_fb_rpi4_base.h"
+R0564_REF_H_SHA="c68ebafde9559f877765c8a3de33d3d0f013e3d8aedf99e4539589e620d68fc8"
+R0564_REF_OK=0
+[ -f "${ROOT}/${R0564_REF_H}" ] && [ "$(sha256sum < "${ROOT}/${R0564_REF_H}" | cut -d' ' -f1)" = "${R0564_REF_H_SHA}" ] && R0564_REF_OK=1
 for C in AM_FB_RPI4_PRES_BORDER_LORES AM_FB_RPI4_PRES_MARGIN_PERIODS AM_FB_RPI4_PRES_FIRST_PERIOD AM_FB_RPI4_PRES_PERIODS ; do
     HITS=$(cd "${ROOT}" && grep -rlE "^[[:space:]]*#[[:space:]]*define[[:space:]]+${C}\b" \
              --include='*.c' --include='*.h' --include='*.S' src include releases 2>/dev/null | sort)
+    [ "${R0564_REF_OK}" -eq 1 ] && HITS=$(printf '%s\n' "${HITS}" | grep -vxF "${R0564_REF_H}" || true)
     N=$(printf '%s' "${HITS}" | grep -c . || true)
     if [ "${N}" -ne 1 ] || [ "${HITS}" != "${FHDR}" ]; then
         echo "  [FAIL] (1b) ${C} is defined ${N} time(s) [${HITS}] - it belongs once, in ${FHDR}"
