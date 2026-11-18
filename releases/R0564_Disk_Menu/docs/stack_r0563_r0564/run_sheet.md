@@ -17,7 +17,7 @@
 
 **Perché una riga basta per due release.** R0564 cambia solo il codice della scheda (il menu), non la macchina. Sul PC l'uscita della pila, a menu chiuso, è **identica byte per byte** a quella di R0563 da solo, su tutti e cinque i titoli. Quindi ogni riga legge R0563 e, sulla stessa immagine, il menu di R0564.
 
-**Le immagini sono pronte** in `/home/francesco/aminds-build/stack-r0563-r0564-images/`, con `SHA256SUMS`. **Non** sono nella cartella di consegna `/home/francesco/aminds-target-images/`: le copia la sessione principale. Prima di copiare un kernel come `kernel8.img`, controllalo con `sha256sum -c SHA256SUMS`. Vengono tutte da un clone pulito dello stesso commit (sezione «Le immagini»).
+**Le immagini sono nella cartella di consegna** `/home/francesco/aminds-target-images/`, con `SHA256SUMS` (copiate dalla sessione principale da `/home/francesco/aminds-build/stack-r0563-r0564-images/`, sha256 controllati; della seduta precedente resta solo `kernel8-r0559-shipped.img`, che serve all'avvio 0 e come ritorno indietro). Prima di copiare un kernel come `kernel8.img`, controllalo con `sha256sum -c SHA256SUMS`. Vengono tutte da un clone pulito dello stesso commit (sezione «Le immagini»).
 
 **Tutti i passi sulla scheda e sull'RP2040 sono tuoi.** Io non ho collegato, caricato o avviato niente.
 

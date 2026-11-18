@@ -124,7 +124,7 @@ From a clean clone of **`19ac5311`**: **STACK R0563+R0564 IMAGES: ALL CHECKS PAS
 - **The firmware is byte-identical to R0564's `aminds_kbd-r0564.uf2` (`d9753901…`)**, as expected: neither R0563 nor the stack touches `firmware/`. The recipe makes a difference a FAIL. Boot 0 is therefore R0564's boot 0, unchanged.
 - Each kernel is named for its boot (`kernel8-stack-c<N>-<kind>-<title>.img`, log `stack_c<N>_<kind>_<title>.log`). Boot 0 runs `kernel8-r0559-shipped.img` with log `stack_c0_fw_r0559.log`.
 
-## 11. The run sheet (`run_sheet.txt`, Italian)
+## 11. The run sheet (`run_sheet.md`, Italian)
 
 It opens with the table kernel | nome log | esito da verificare, one row per boot, **10 boots** (0-9; R0563's 8 and R0564's 5 merged: Eon, Spooky Town F and Workbench 1.3 H each appear once and carry both releases' checks). Then, merged without repetition: the picotool steps, the keyboard-Shell steps, the stop rules, how each row is read, his answers per row.
 - **The skip rule removes no row.** The comparison is against what last passed on the board (R0559 shipped); the stack equals R0563 alone on the PC, and R0563 alone changes every title (Eon by design; Spooky Town 322 F lines; State of the Art field 4008; Capricorn One field 219; Workbench 1.3 68 fields of audio).
@@ -143,7 +143,7 @@ It opens with the table kernel | nome log | esito da verificare, one row per boo
 
 ## 13. For Francesco (and the main session)
 
-1. **The sitting:** `run_sheet.txt`, 10 boots, with the question on boot 7.
+1. **The sitting:** `run_sheet.md`, 10 boots, with the question on boot 7.
 2. **The images are built, not placed**, in `/home/francesco/aminds-build/stack-r0563-r0564-images/`.
 3. **R0563's open items still stand**, the stack changes none of them: C-10 (Workbench 1.3's host cost, median +1.7 to +1.8 %); R-DNHIST-REF, R-A36-REFCOMMENTS and R-REF-IMG-SIZE for the freeze's sweep; the local tag.
 4. **R0564's open items still stand:** R-DM-FWHASH (the saved flash at boot 0), R-DM-COST (boot 3), the font (boot 3), R0562's P3c/P3d pre-merge rules, the log grammars against the first capture with the new tokens.
