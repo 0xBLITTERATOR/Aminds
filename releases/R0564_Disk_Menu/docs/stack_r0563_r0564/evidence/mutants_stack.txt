@@ -1,0 +1,58 @@
+# The mutant runners on the stack (a clean clone at 19ac5311, /home/francesco/aminds-build/stack-verify), 2026-11-18, TMPDIR=/home/francesco/aminds-build/tmp, nice -n 19, one after the other; the serial Oracle ran beside them on two other cores
+
+## R0563: releases/R0563_Eon_Interrupt_Sampling/tests/host/mutate_ipl_write_latency.sh (both trees)
+  [PASS] M0 (no edit): passes in both trees
+  [PASS] M1 (L = 2): KILLED in both trees by T1 (measured, machine: T1 T10 T11 T13 T2 T3 T5 T6 T7 T8 T9; reference: T1 T10 T11 T13 T2 T3 T5 T6 T7 T8 T9)
+  [PASS] M2 (L = 4): KILLED in both trees by T3 T6 (measured, machine: T10 T13 T3 T5 T6 T7 T8 T9; reference: T10 T13 T3 T5 T6 T7 T8 T9)
+  [PASS] M3 (rises only: no hold on a fall): KILLED in both trees by T2 T6 (measured, machine: T2 T6; reference: T2 T6)
+  [PASS] M4 (the sample is the poll's CCK, never the request): KILLED in both trees by T1 (measured, machine: T1 T10 T11 T13 T2; reference: T1 T10 T11 T13 T2)
+  [PASS] M5 (the AUDxDAT site does not note): KILLED in both trees by T11 (measured, machine: T11; reference: T11)
+  [PASS] M6 (the Copper path does not note): KILLED in both trees by T10 (measured, machine: T10 T13; reference: T10 T13)
+  [PASS] M7 (the single old-level slot in place of the masks): KILLED in both trees by T4 (measured, machine: T4; reference: T4)
+  [PASS] M8 (the window is not cleared by reset): KILLED in both trees by T7 (measured, machine: T7; reference: T7)
+  [PASS] M9 (the step-end stamp dropped (a stale request used)): KILLED in both trees by T12 (measured, machine: T12 T3; reference: T12 T3)
+  [PASS] M11 (a level-changed test in place of the changed-bit test): KILLED in both trees by T5 (measured, machine: T5; reference: T5)
+  [PASS] M12 (am_chipset_ipl_at stores): KILLED in both trees by T-EQ (measured, machine: T-EQ; reference: T-EQ)
+  [PASS] M13 (revision 1's clock-based retire restored): KILLED in both trees by T13 (measured, machine: T13; reference: T13)
+  [PASS] M14 (am_chipset_ipl_polled called before the read): KILLED in both trees by T1 (measured, machine: T1 T10 T11 T13 T2; reference: T1 T10 T11 T13 T2)
+  [PASS] M15 (ipl_clock not stamped at the tick): KILLED in both trees by T14 (measured, machine: T1 T10 T11 T13 T14 T2 T3 T8; reference: T1 T10 T11 T13 T14 T2 T3 T8)
+R0563 MUTANTS: PASS
+rc=0
+
+## R0564: releases/R0564_Disk_Menu/tests/host/mutate_dm_filter.sh <root>
+  killed  M1 forward the owned BREAK  (  [FAIL] P2: 1000 violations  (/home/francesco/aminds-build/stack-verify/releases/R0564_Disk_Menu/tests/host/test_dm_fil)
+  killed  M2 release Caps Lock at open  (  [FAIL] P2: 228 violations  (/home/francesco/aminds-build/stack-verify/releases/R0564_Disk_Menu/tests/host/test_dm_filt)
+  killed  M3 open without releasing  (  [FAIL] P2: 1000 violations  (/home/francesco/aminds-build/stack-verify/releases/R0564_Disk_Menu/tests/host/test_dm_fil)
+  killed  M4 RESET pushed before the close (the harness's sink_reset, as kbd_input.c's order reversed)  (  [FAIL] in the order: Caps restore, button restore, RESET  (/home/francesco/aminds-build/stack-verify/releases/R0564_Di)
+  killed  M5 a detach not clearing the wire word  (  [FAIL] P2': 204 violations  (/home/francesco/aminds-build/stack-verify/releases/R0564_Disk_Menu/tests/host/test_dm_fil)
+  killed  M6 a detach clearing the wire word only while open  (  [FAIL] P2': 77 violations  (/home/francesco/aminds-build/stack-verify/releases/R0564_Disk_Menu/tests/host/test_dm_filt)
+  killed  M7 a MAKE while closed not clearing owned  (  [FAIL] its release reached the guest too: no stuck key (a MAKE while closed clears owned)  (/home/francesco/aminds-bui)
+  killed  M8 Caps Lock marked owned  (  [FAIL] P2: 89 violations  (/home/francesco/aminds-build/stack-verify/releases/R0564_Disk_Menu/tests/host/test_dm_filte)
+T-FILTER mutants: 8 of 8 killed
+ALL KILLED (8)
+rc=0
+
+## R0564: releases/R0564_Disk_Menu/tests/host/mutate_dm_observation.sh <root>
+  killed   O1 R4a: a member without a tag (seen) [(18)]
+  killed   O2 R4a: state tagged [driver] [(18)]
+  killed   O3 R1: the unit names am_disk_select_take [(18)]
+  killed   O4 R1: the unit names uart0_puts [(18)]
+  killed   O5 R3: a file-scope non-const object [(18)]
+  killed   O6 R4b: a [host] function writes a [driver] member (taken) [(18)]
+  killed   O7 R4b: a [driver] function writes a [host] member (cursor) [(18)]
+  killed   O8 R4b: the driver's poll reads a [host] member it does not name (owned) [(18)]
+  killed   O9 R4b: a [pure] function reads a member [(18)]
+  killed   O10 R4b: a function in no group [(18)]
+  killed   O11 R1: an include outside the list (am_disk_select.h) [(18)]
+  killed   O12 R4b: the host step reads a [driver] member other than the view and out (taken) [(18)]
+  killed   G1 a write of panel_sink->on_frame [(17)]
+  killed   G2 a second writer of ->on_line (in fb_on_line_panel) [(17)]
+  killed   G3 a third value written (fb_on_line by name) [(17)]
+  killed   G4 panel_sink assigned outside the attach [(17)]
+  killed   P1 (p): ks_menu_step removed from ks_field [(13)]
+  killed   P2 (q): a sixth writer of g_df0_drive (in ks_menu_step) [(13)]
+  killed   P3 (r): ks_catalogue_boot_drive removed from ks_storage_load [(13)]
+  killed   P4 (r): the sort removed from ks_catalogue_boot [(13)]
+check_component_observation.sh (R0564): 20 of 20 mutants killed
+ALL KILLED (20), every control as required
+rc=0

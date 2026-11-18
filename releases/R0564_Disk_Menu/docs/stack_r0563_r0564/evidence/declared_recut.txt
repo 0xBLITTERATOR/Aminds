@@ -1,0 +1,41 @@
+# R0564's declared patch of src/hal/rpi4/main.c, re-cut on the stack (2026-11-18)
+R0564's record (gate3_record.txt 2.11): the declared patches must be re-cut by any later commit that edits main.c, the board CMakeLists or the three headers.
+
+## The method, reproduced first on R0564's own base
+cut(old,new) = git diff --no-index --no-color old new, its header lines before '--- ' dropped, the two path lines set to a/src/hal/rpi4/main.c and b/src/hal/rpi4/main.c
+cut(debbe2be:main.c, fb4e35bb:main.c) == the committed patch e75eb445... : byte-identical
+
+## The stacked main.c
+the merge's main.c == fb4e35bb:main.c with R0563's declared hunk applied (patch -F0): byte-identical
+R0563's main.c (d55e59aa) sha256 7f1bca27d6590ccc...; R0564's (fb4e35bb) cb54ee367bab45ba...; the stack's d1f228ed732ec73d...
+
+## The re-cut
+cut(d55e59aa:main.c, stack main.c): sha256 fdb195252accad4dc839ca69b3e4fd65d49b8d93cbfadb6887d5671189815ffb (was e75eb4455610e56d9852f829c3fd4265321f5d96dc572722f8c2cbbdbb012644)
+patch -R -F 0 of the re-cut on the stack's main.c gives d55e59aa's main.c: byte-identical
+the re-cut's + and - lines equal the original's: yes
+the only differences are hunk headers (old/new start lines +2 from hunk 2 on: R0563's size paragraph, 3 lines added and 1 removed, sits between hunks 1 and 2):
+    < @@ -1452,6 +1453,9 @@ static void gov_present_gated(unsigned lace_in, unsigned lof_in)
+    > @@ -1454,6 +1455,9 @@ static void gov_present_gated(unsigned lace_in, unsigned lof_in)
+    < @@ -1800,6 +1804,25 @@ static const am_storage_env_t g_ks_env = { ks_storage_print, ks_now_us, NULL };
+    > @@ -1802,6 +1806,25 @@ static const am_storage_env_t g_ks_env = { ks_storage_print, ks_now_us, NULL };
+    < @@ -1871,7 +1894,43 @@ static void ks_catalog_entry(void *ctx, const char *name, int is_dir)
+    > @@ -1873,7 +1896,43 @@ static void ks_catalog_entry(void *ctx, const char *name, int is_dir)
+    ... (23 hunk headers in all, every one an @@ line)
+
+## Unchanged on the stack
+R0564 src__hal__rpi4__CMakeLists.txt.patch: unchanged - R0563 edits none of these files
+R0564 include__aminds__am_packet.h.patch: unchanged - R0563 edits none of these files
+R0564 include__aminds__am_input_bridge.h.patch: unchanged - R0563 edits none of these files
+R0564 include__aminds__am_input_port.h.patch: unchanged - R0563 edits none of these files
+R0563's declared patches (main.c, mmu.h and the six machine-file hunks): unchanged; R0563 is the lower layer and its files' texts under it are main's
+
+## The pre-R0542 view (tests/r0542_frozen_view.py pre_r0542), sha256 of its output, computed on three trees
+src/hal/rpi4/main.c          the stack 19ac5311     8539e1386f1df0d46badeff5584ee1384147162412ddee0761fe64a5ee2b00ff
+src/hal/rpi4/main.c          R0563 d55e59aa         8539e1386f1df0d46badeff5584ee1384147162412ddee0761fe64a5ee2b00ff
+src/hal/rpi4/main.c          R0564 fb4e35bb         8539e1386f1df0d46badeff5584ee1384147162412ddee0761fe64a5ee2b00ff
+src/hal/rpi4/mmu.h           the stack 19ac5311     ab230df44eb245fb815b786493bcf6eda54d1fdcb185173ce6c302290578c6d9
+src/hal/rpi4/mmu.h           R0563 d55e59aa         ab230df44eb245fb815b786493bcf6eda54d1fdcb185173ce6c302290578c6d9
+src/hal/rpi4/mmu.h           R0564 fb4e35bb         ab230df44eb245fb815b786493bcf6eda54d1fdcb185173ce6c302290578c6d9
+src/hal/rpi4/CMakeLists.txt  the stack 19ac5311     ec12c831a95162a6e98cc084a26b151b955a3f19487c8471005917ca4168b6d8
+src/hal/rpi4/CMakeLists.txt  R0563 d55e59aa         ec12c831a95162a6e98cc084a26b151b955a3f19487c8471005917ca4168b6d8
+src/hal/rpi4/CMakeLists.txt  R0564 fb4e35bb         ec12c831a95162a6e98cc084a26b151b955a3f19487c8471005917ca4168b6d8

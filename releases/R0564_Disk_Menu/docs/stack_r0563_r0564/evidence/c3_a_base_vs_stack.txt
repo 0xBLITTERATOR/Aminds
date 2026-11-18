@@ -1,0 +1,53 @@
+# C-3 (ADR-0086 A1, Gate 2 condition C-3), redone on the stack: EVIDENCE, NOT A GATE. tests/host/image_compare.py (R0564's), objdump -d listings of the ELFs.
+# (a) the A1 base (the shipped recipe at a2b1e900, kernel8 = kernel8-r0559-shipped.img a0c8f9dc...) against the shipped recipe at the stack's commit 19ac5311 (kernel8 bab07f62a9564065...): R0564's own C-3 form (its image_compare_final_5833160e.txt, 34 functions differ there)
+image_compare: base vs stack_19ac5311: 1344 functions in common, 1304 identical normalised, 40 differ; 0 only in base, 9 only in stack_19ac5311
+functions that differ (name: instructions base -> stack_19ac5311; calls bl/blr base -> stack_19ac5311):
+  am_audio_rpi4_init                         636 ->   632   calls   9 ->   9
+  am_bus_cpu_cycle                           208 ->   208   calls   3 ->   3
+  am_chipset_custom_write                    752 ->   808   calls   1 ->   3
+  am_chipset_reset                           180 ->   184   calls   0 ->   0
+  am_fb_rpi4_fc_publish_closing              152 ->   152   calls   0 ->   0
+  am_fb_rpi4_init                            540 ->   540   calls  15 ->  15
+  am_machine_reset                           292 ->   293   calls  17 ->  17
+  am_sd_rpi4_init                           1040 ->    60   calls  98 ->   5
+  am_sd_rpi4_set_wait_hook                     8 ->     8   calls   0 ->   0
+  am_storage_load                           1433 ->  1436   calls  26 ->  26
+  custom_read_word                           472 ->   472   calls  11 ->  11
+  data_write16                               116 ->   116   calls   2 ->   2
+  enter_one_cck                             2940 ->  2944   calls  35 ->  35
+  guest_run_kickstart                       1848 ->  1904   calls 164 -> 164
+  handle_clr_w_ai                             70 ->    92   calls   2 ->   3
+  handle_clr_w_ix                            116 ->   120   calls   5 ->   4
+  handle_eori_w_pd                           116 ->   116   calls   4 ->   5
+  handle_sub_w_pcix_dn                       116 ->   124   calls   4 ->   3
+  hang                                        11 ->    11   calls   0 ->   0
+  kbd_input_poll                             392 ->   432   calls  15 ->  16
+  kernel_main                               1180 ->  1238   calls 209 -> 209
+  ks_card_load                                28 ->    24   calls   1 ->   1
+  ks_catalog_entry                            68 ->    88   calls   0 ->   4
+  ks_cut                                      92 ->    92   calls   0 ->   0
+  ks_field                                   836 ->  1708   calls  61 ->  56
+  ks_on_start                                576 ->   560   calls  41 ->  40
+  ks_on_status                              3568 ->  3976   calls 443 -> 483
+  ks_storage_load                           1124 ->  1588   calls 107 -> 123
+  mmio_txfr_len                               16 ->    16   calls   0 ->   0
+  mount_fat32                                 36 ->    36   calls   1 ->   1
+  mount_volume                               272 ->   276   calls   6 ->   6
+  observe_key                                 48 ->    44   calls   0 ->   0
+  sd_error_path                              160 ->   160   calls  21 ->  21
+  sd_poll_int                                104 ->   100   calls   7 ->   7
+  sd_poll_reg                                148 ->   148   calls  12 ->  12
+  sd_transfer                                552 ->   552   calls  43 ->  43
+  sd_wr                                       56 ->    52   calls   5 ->   5
+  sink_event                                 148 ->   340   calls   1 ->   2
+  sink_pointing                               44 ->    92   calls   0 ->   0
+  sink_reset                                  32 ->    36   calls   0 ->   1
+only in base: none
+only in stack_19ac5311: am_fb_rpi4_panel_latch, dm_close, dm_put3, fb_on_line_panel, ipl_note_write, ks_disk_swap, ks_dm_entry, sd_init_sequence, sink_host
+entries (address, mod 16, mod 64), base | stack_19ac5311:
+  fb_on_line             0x809d0 0 16             | 0x809d0 0 16
+  am_bus_present         0x9e800 0 0              | 0xa18c0 0 0
+  am_bus_deliver_rows    0x9ed50 0 16             | 0xa1e10 0 16
+  fb_on_frame            0x80bd0 0 16             | 0x80e40 0 0
+  ks_cut                 0x83920 0 32             | 0x82800 0 0
+  gov_present_gated      absent                   | absent

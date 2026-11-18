@@ -1,0 +1,48 @@
+# C-3 on the stack, EVIDENCE NOT A GATE: (b) what R0564 adds on top of R0563 - R0563's F image on Spooky Town (r0563-images/build-r0563-f-spooky, 7ce57431, kernel8 b8c1359e...) against the stack's c2 F image on Spooky Town (19ac5311). Labelled 'base' = R0563's.
+image_compare: base vs stack_f_spooky: 1345 functions in common, 1309 identical normalised, 36 differ; 0 only in base, 8 only in stack_f_spooky
+functions that differ (name: instructions base -> stack_f_spooky; calls bl/blr base -> stack_f_spooky):
+  am_audio_rpi4_init                         636 ->   632   calls   9 ->   9
+  am_fb_rpi4_fc_publish_closing              152 ->   152   calls   0 ->   0
+  am_fb_rpi4_init                            540 ->   540   calls  15 ->  15
+  am_sd_rpi4_init                           1040 ->    60   calls  98 ->   5
+  am_sd_rpi4_set_wait_hook                     8 ->     8   calls   0 ->   0
+  am_storage_load                           1433 ->  1436   calls  26 ->  26
+  guest_run_kickstart                       1908 ->  1904   calls 164 -> 164
+  handle_adda_l_di                            92 ->    84   calls   4 ->   3
+  handle_adda_w_di                            92 ->    84   calls   4 ->   3
+  handle_clr_w_ix                            116 ->   120   calls   5 ->   4
+  handle_dbhi                                184 ->    64   calls   4 ->   1
+  handle_sub_w_pcix_dn                       116 ->   124   calls   4 ->   3
+  handle_suba_l_di                            92 ->    84   calls   4 ->   3
+  handle_suba_w_di                            92 ->    84   calls   4 ->   3
+  hang                                        11 ->    11   calls   0 ->   0
+  kbd_input_poll                             392 ->   432   calls  15 ->  16
+  kernel_main                               1180 ->  1238   calls 209 -> 209
+  ks_card_load                                28 ->    24   calls   1 ->   1
+  ks_catalog_entry                            68 ->    88   calls   0 ->   4
+  ks_cut                                      92 ->    92   calls   0 ->   0
+  ks_field                                   836 ->  1708   calls  61 ->  56
+  ks_on_start                                576 ->   560   calls  41 ->  40
+  ks_on_status                              3568 ->  3976   calls 443 -> 483
+  ks_storage_load                           1124 ->  1588   calls 107 -> 123
+  mmio_txfr_len                               16 ->    16   calls   0 ->   0
+  mount_fat32                                 36 ->    36   calls   1 ->   1
+  mount_volume                               272 ->   276   calls   6 ->   6
+  observe_key                                 48 ->    44   calls   0 ->   0
+  sd_error_path                              160 ->   160   calls  21 ->  21
+  sd_poll_int                                104 ->   100   calls   7 ->   7
+  sd_poll_reg                                148 ->   148   calls  12 ->  12
+  sd_transfer                                552 ->   552   calls  43 ->  43
+  sd_wr                                       56 ->    52   calls   5 ->   5
+  sink_event                                 148 ->   340   calls   1 ->   2
+  sink_pointing                               44 ->    92   calls   0 ->   0
+  sink_reset                                  32 ->    36   calls   0 ->   1
+only in base: none
+only in stack_f_spooky: am_fb_rpi4_panel_latch, dm_close, dm_put3, fb_on_line_panel, ks_disk_swap, ks_dm_entry, sd_init_sequence, sink_host
+entries (address, mod 16, mod 64), base | stack_f_spooky:
+  fb_on_line             0x809d0 0 16             | 0x809d0 0 16
+  am_bus_present         0x9ea70 0 48             | 0xa18c0 0 0
+  am_bus_deliver_rows    0x9efc0 0 0              | 0xa1e10 0 16
+  fb_on_frame            0x80bd0 0 16             | 0x80e40 0 0
+  ks_cut                 0x83920 0 32             | 0x82800 0 0
+  gov_present_gated      absent                   | absent

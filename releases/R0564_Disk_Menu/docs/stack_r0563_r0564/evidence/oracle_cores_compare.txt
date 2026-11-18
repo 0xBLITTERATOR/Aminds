@@ -1,0 +1,10 @@
+# The cores Oracle (R0555 oracle_r0555.sh) on the stack verify build, one title at a time, against R0563 Gate 3 own oracle_cores_r0555_*.txt: counts, and the number of [PASS]/[FAIL] lines that differ once the two host-scheduling peaks are masked
+workbench_13: 31 PASS, 0 FAIL, exit 5; R0563's file 31 PASS, 0 FAIL; [PASS]/[FAIL] lines differing from R0563's once row_peak/smp_peak (host peaks) are masked: 0
+capricorn_one: 26 PASS, 0 FAIL, exit 5; R0563's file 26 PASS, 0 FAIL; [PASS]/[FAIL] lines differing from R0563's once row_peak/smp_peak (host peaks) are masked: 6
+state_of_the_art: 26 PASS, 0 FAIL, exit 5; R0563's file 26 PASS, 0 FAIL; [PASS]/[FAIL] lines differing from R0563's once row_peak/smp_peak (host peaks) are masked: 0
+spooky: 26 PASS, 0 FAIL, exit 5; R0563's file 26 PASS, 0 FAIL; [PASS]/[FAIL] lines differing from R0563's once row_peak/smp_peak (host peaks) are masked: 4
+# What the differing lines are (Capricorn One 6, Spooky Town 4; the diff's own < and > lines): only the cores runs' lengths PAST the serial run's,
+# i.e. how far the cores schedule ran before it stopped, a host-timing quantity (Capricorn One: cores barriers 3,744,882 here / 3,744,960 in
+# R0563's run, the two seeds' common length 3,744,735 / 3,744,838, cores audio 53,130,512 / 53,131,620 bytes; Spooky Town: 5,772,060 / 5,772,059
+# barriers, 81,891,100 / 81,891,084 audio bytes). The serial lengths every check compares on (3,744,735 and 5,772,000 barriers; 53,128,428 and
+# 81,890,248 audio bytes) are the same in both, and every check holds in both. The rcm FINDING (a host measure, exit 5) is read in every run, as in R0563's.

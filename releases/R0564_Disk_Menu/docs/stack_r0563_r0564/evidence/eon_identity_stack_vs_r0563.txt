@@ -1,0 +1,10 @@
+# The stack against R0563 alone on Eon disk A (5,700 fields), the menu never opened: releases/R0564_Disk_Menu/tests/host/stack_eon_identity.sh, 2026-11-18, the same two builds
+=== stack Eon identity: candidate refexport id=19ac53116cc0d6dbfc33d03cbad445e12ec26ab9 against unchanged refexport id=d55e59aa1f41884aeb5ef565172d45a3bc149c1e; Eon disk A, 5700 fields ===
+  [PASS] manifest: the stack's is byte-identical to R0563's (295794 bytes, sha256 090a27ea1384544c...)
+  [PASS] rows: the stack's is byte-identical to R0563's (14261408 bytes, sha256 e38bde3412445bc6...)
+  [PASS] audio: the stack's is byte-identical to R0563's (25231048 bytes, sha256 0b9b0429f21eeee8...)
+  [PASS] bar: the stack's is byte-identical to R0563's (156499232 bytes, sha256 f3f8f3611021745b...)
+  [PASS] oracle barriers, the stack against R0563: BARRIERS PASS identical at 1778400 barriers
+  5700 F lines; END fields 5700 total 51e1dc482773c21e
+STACK EON IDENTITY: PASS
+rc=0
