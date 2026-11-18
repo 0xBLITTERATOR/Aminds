@@ -33,10 +33,14 @@ for f in "$W"/base/tree/src/machine/*.c; do echo "$f"; done | xargs -P 3 -I{} sh
 for f in "$W"/base/tree/reference/src/machine/*.c; do echo "$f"; done | xargs -P 3 -I{} sh -c "gcc $CFR -I'$W/base/tree/reference/include' -c '{}' -o '$W/base/obj/ref_'\$(basename {} .c).o" || { echo "base build failed"; exit 2; }
 
 build() {     # <tree> <out>: the edited units recompiled over the base objects, and the two test binaries
-    local t="$1" o="$2" f b
+    local t="$1" o="$2" f b an=0 ar=0
     mkdir -p "$o"; cp "$W"/base/obj/*.o "$o/"
-    for f in "$t"/src/machine/*.c; do b=$(basename "$f" .c); cmp -s "$f" "$W/base/tree/src/machine/$b.c" || gcc $CF -I"$t/include" -c "$f" -o "$o/new_$b.o" || return 1; done
-    for f in "$t"/reference/src/machine/*.c; do b=$(basename "$f" .c); cmp -s "$f" "$W/base/tree/reference/src/machine/$b.c" || gcc $CFR -I"$t/reference/include" -c "$f" -o "$o/ref_$b.o" || return 1; done
+    # a changed header recompiles every unit of its tree (Gate 3: the first run recompiled changed .c files only, so the header mutants
+    # M1 and M2 were never compiled in and "survived" - a runner bug, found and fixed)
+    diff -rq "$t/include" "$W/base/tree/include" > /dev/null || an=1
+    diff -rq "$t/reference/include" "$W/base/tree/reference/include" > /dev/null || ar=1
+    for f in "$t"/src/machine/*.c; do b=$(basename "$f" .c); { [ $an = 0 ] && cmp -s "$f" "$W/base/tree/src/machine/$b.c"; } || gcc $CF -I"$t/include" -c "$f" -o "$o/new_$b.o" || return 1; done
+    for f in "$t"/reference/src/machine/*.c; do b=$(basename "$f" .c); { [ $ar = 0 ] && cmp -s "$f" "$W/base/tree/reference/src/machine/$b.c"; } || gcc $CFR -I"$t/reference/include" -c "$f" -o "$o/ref_$b.o" || return 1; done
     gcc $CF -I"$t/include" "$HERE/test_ipl_write_latency.c" "$o"/new_*.o -lm -o "$o/t" || return 1
     gcc $CF -DR0563_TREE_REFERENCE -I"$t/reference/include" "$HERE/test_ipl_write_latency.c" "$o"/ref_*.o -lm -o "$o/t_ref" || return 1
 }

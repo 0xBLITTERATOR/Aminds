@@ -1,0 +1,55 @@
+diff -ru r0563-gate3-wt/reference/src/machine/am_chipset.c r0563-g3-count/src/machine/am_chipset.c
+--- r0563-gate3-wt/reference/src/machine/am_chipset.c	2026-11-18 08:06:27.358147606 +0100
++++ r0563-g3-count/src/machine/am_chipset.c	2026-11-18 08:31:51.930727490 +0100
+@@ -238,6 +238,15 @@
+  * the clock: a sample older than its end may still be taken. The retire
+  * here is redundant with am_chipset_ipl_polled's and harmless.
+  */
++/* R0563 GATE 3 SCRATCH COUNTERS (never committed): C-1's replaced-while-unpolled case, merges, and C-2's Copper writes after the sample */
++#include <stdio.h>
++unsigned long long r0563c_notes, r0563c_merges, r0563c_replaced, r0563c_cop_notes, r0563c_cop_after_sample, r0563c_polls, r0563c_held;
++int r0563c_in_cop; int r0563c_cop_pending; uint64_t r0563c_cop_max_tw;
++static void __attribute__((destructor)) r0563c_print(void)
++{
++    fprintf(stderr, "R0563CNT notes=%llu merges_in_open_window=%llu replaced_while_unpolled=%llu copper_level_writes=%llu copper_write_after_sample=%llu polls=%llu polls_where_hold_changed_level=%llu\n",
++            r0563c_notes, r0563c_merges, r0563c_replaced, r0563c_cop_notes, r0563c_cop_after_sample, r0563c_polls, r0563c_held);
++}
+ static void ipl_note_write(am_chipset_t *chipset, uint16_t intreq_before, uint16_t intena_before)
+ {
+     uint16_t dreq = (uint16_t)((intreq_before ^ chipset->intreq) & AM_CHIPSET_INTREQ_MASK);
+@@ -247,6 +256,11 @@
+     if (dreq == 0u && dena == 0u) {
+         return;   /* the write changed no level bit */
+     }
++    r0563c_notes++;
++    if (chipset->ipl_hold_until > chipset->ipl_poll_cck) {
++        if (chipset->ipl_clock < chipset->ipl_hold_until) { r0563c_merges++; } else { r0563c_replaced++; }
++    }
++    if (r0563c_in_cop) { r0563c_cop_notes++; r0563c_cop_pending = 1; if (chipset->ipl_clock > r0563c_cop_max_tw) r0563c_cop_max_tw = chipset->ipl_clock; }
+     if (chipset->ipl_hold_until <= chipset->ipl_poll_cck) {
+         /* a POLL has passed the old window's end (G2 C-1): not the clock */
+         chipset->ipl_wr_req_mask = 0u;
+@@ -4667,7 +4681,9 @@
+             return;
+         }
+         chipset->cop_state = (uint8_t)AM_CHIPSET_COP_FETCH1;
++        r0563c_in_cop = 1;
+         (void)am_chipset_custom_write_offset(chipset, offset, chipset->cop_ir2);
++        r0563c_in_cop = 0;
+         return;
+     }
+     if ((chipset->cop_ir2 & 0x0001u) == 0u) {
+diff -ru r0563-gate3-wt/reference/src/machine/am_machine.c r0563-g3-count/src/machine/am_machine.c
+--- r0563-gate3-wt/reference/src/machine/am_machine.c	2026-11-18 08:06:27.358147606 +0100
++++ r0563-g3-count/src/machine/am_machine.c	2026-11-18 08:31:51.934727512 +0100
+@@ -301,6 +301,10 @@
+     if (status != AM_OK) {
+         return status; /* nothing has moved yet: no time charged, no state touched */
+     }
++    { extern unsigned long long r0563c_cop_after_sample, r0563c_polls, r0563c_held; extern int r0563c_cop_pending; extern uint64_t r0563c_cop_max_tw;
++      r0563c_polls++;
++      if (level != machine->chipset.ipl) r0563c_held++;
++      if (r0563c_cop_pending) { if (sample < r0563c_cop_max_tw) r0563c_cop_after_sample++; r0563c_cop_pending = 0; r0563c_cop_max_tw = 0u; } }
+     status = am_chipset_ipl_polled(&machine->chipset, machine->timing.cck);
+     if (status != AM_OK) {
+         return status; /* unreachable after the read above succeeded; no time charged */

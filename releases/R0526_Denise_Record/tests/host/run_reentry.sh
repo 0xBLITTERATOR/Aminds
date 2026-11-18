@@ -16,11 +16,19 @@ got="$(sha256sum "$HERE/ref/reentry_head.txt" | cut -d' ' -f1)"
 R0555_SHA256="8ff803855bb04904664b88088b9df08d07a7e74244ea06380846b9e7246251f8"
 got="$(sha256sum "$HERE/ref/reentry_r0555.txt" | cut -d' ' -f1)"
 [ "$got" = "$R0555_SHA256" ] || { echo "FAIL: ref/reentry_r0555.txt ($got) is not the pinned file ($R0555_SHA256)"; exit 1; }
+# [R0563 / ADR-0023 Amendment A2 (RATIFIED by Francesco 2026-11-18, "ratifico, tutte a (Recommended)"): the barrier hash gains the 68000's sample
+# point and the register-write window (nine fields written on every instruction, G2 C-5), so every bars= token moves again; rows=, n=, nb=,
+# frames=, the statuses and fired= do not. Amended where it lives: the bars= tokens are compared with R0563's pin (ref/reentry_r0563.txt,
+# generated once at R0563 Gate 3 from the corrected tree, after the Oracle at epsilon = 0 passed; its sha256 is checked too); everything else
+# is still compared with HEAD's frozen pin, and R0555's pin is kept and still checked. Was: the whole output against R0555's pin.]
+R0563_SHA256="ddfc92669ba2e3bbd63115183ed4b839dc69a11e6e593ad4486319a8eb10f474"
+got="$(sha256sum "$HERE/ref/reentry_r0563.txt" | cut -d' ' -f1)"
+[ "$got" = "$R0563_SHA256" ] || { echo "FAIL: ref/reentry_r0563.txt ($got) is not the pinned file ($R0563_SHA256)"; exit 1; }
 out="$(mktemp)"; trap 'rm -f "$out"' EXIT
 "$BIN" > "$out"
-if cmp -s <(sed 's/ bars=[0-9a-f]*//' "$out") <(sed 's/ bars=[0-9a-f]*//' "$HERE/ref/reentry_head.txt") && cmp -s "$out" "$HERE/ref/reentry_r0555.txt"; then
-    echo "  [PASS] T-REENTRY: the five scenarios (a reset from on_frame, from on_line, the continuation every 7 and 64 clocks, a control) print exactly HEAD's pinned output (rows, field counts, reset statuses) and R0555's pinned barrier hashes"
+if cmp -s <(sed 's/ bars=[0-9a-f]*//' "$out") <(sed 's/ bars=[0-9a-f]*//' "$HERE/ref/reentry_head.txt") && cmp -s "$out" "$HERE/ref/reentry_r0563.txt"; then
+    echo "  [PASS] T-REENTRY: the five scenarios (a reset from on_frame, from on_line, the continuation every 7 and 64 clocks, a control) print exactly HEAD's pinned output (rows, field counts, reset statuses) and R0563's pinned barrier hashes"
     exit 0
 fi
-echo "  [FAIL] T-REENTRY: the output differs from the pinned outputs:"; diff "$out" "$HERE/ref/reentry_r0555.txt" || true; diff <(sed 's/ bars=[0-9a-f]*//' "$out") <(sed 's/ bars=[0-9a-f]*//' "$HERE/ref/reentry_head.txt") || true
+echo "  [FAIL] T-REENTRY: the output differs from the pinned outputs:"; diff "$out" "$HERE/ref/reentry_r0563.txt" || true; diff <(sed 's/ bars=[0-9a-f]*//' "$out") <(sed 's/ bars=[0-9a-f]*//' "$HERE/ref/reentry_head.txt") || true
 exit 1
