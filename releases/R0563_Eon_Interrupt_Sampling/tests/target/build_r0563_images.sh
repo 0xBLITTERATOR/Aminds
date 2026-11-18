@@ -2,8 +2,9 @@
 #
 # build_r0563_images.sh - R0563 (ADR-0023 Amendment A2, RATIFIED by Francesco 2026-11-18, "ratifico, tutte a (Recommended)"): the board images for
 # Francesco's sitting, from a COMMIT, in a clean clone outside every work tree. R0557's build_r0557_images.sh (copied; the shipped configuration's
-# recipe is R0562's build_shipped_r0559.sh, the F arm below): F x3 - the shipped configuration (cores on, the flip on core 2, the cut) on Eon's
-# disk A (the swap to disk B by the gesture, B on the card), on Spooky Town (rule L, G2 C-10) and on Workbench 1.3 (the image that would ship) -
+# recipe is R0562's build_shipped_r0559.sh, the F arm below): F x5 - the shipped configuration (cores on, the flip on core 2, the cut) on Eon's
+# disk A (the swap to disk B by the gesture, B on the card), on Spooky Town (rule L, G2 C-10), on State of the Art and Capricorn One (pictures
+# and sound as usual) and on Workbench 1.3 (the image that would ship) -
 # and H x3 - the board-hash image with the cores (the board Oracle) on State of the Art, Capricorn One and Workbench 1.3. Each image's configure
 # lines and banner tokens are checked and tools/check_rpi4_boot_image.sh run on it; then refexport_new and oracle are built from the same clone.
 # The build directories go to <out-dir>; nothing is placed in the delivery directory /home/francesco/aminds-target-images/ and nothing is sat.
@@ -50,7 +51,7 @@ check() {   # check <arm> <dir> <name> <disk> <witness...>
     else echo "  [FAIL] ${k} ${dd}: tools/check_rpi4_boot_image.sh: $(grep '\[FAIL\]' "${OUT}/${dd}.bi.log" | head -2 | tr '\n' ' ')"; FAIL=1; fi
 }
 disk_of() { case "$1" in sota) echo "${SOTA}";; capricorn) echo "${CAPR}";; wb13) echo "${WB13}";; spooky) echo "${SPOOKY}";; eon) echo "${EON}";; esac; }
-for tk in eon spooky wb13; do
+for tk in eon spooky sota capricorn wb13; do
     disk="$(disk_of "${tk}")"
     if build "build-r0563-f-${tk}" r0563-bench-f "-DAMINDS_KICKSTART_ROM=${ROM}" "-DAMINDS_DISK_IMAGE=${disk}"; then
         check F "build-r0563-f-${tk}" r0563-bench-f "${disk}" "R0546 flip: ON, cut: ON, cal: OFF" "R0542 cores: ON"
