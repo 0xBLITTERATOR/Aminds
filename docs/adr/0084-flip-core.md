@@ -310,6 +310,16 @@ The maximum therefore slightly exceeds Q5's "at most one (20 ms)" in O1; Frances
 
    > **[Annotated by ADR-0086 (R0564), RATIFIED by Francesco 2026-11-17 ("R0564: ratifico; tutte a»." as received; every question answered (a)).]** **`ks_cut` also writes the disk menu's panel latch** (ADR-0086 D4.3, D7.3; Amends row 23a): two core-0 words inside its `!lace || lof` gate, and, on the latch that first carries an `Inserting` row, one load and one store of core 0's own publication count (`head`). No further load of a core-2 cell, no wait, no write to a machine object. §17.3's reading of the cells is unchanged.
 
+   > **[Annotation rewritten by ADR-0086 Amendment A1 (R0564), RATIFIED by Francesco 2026-11-18 ("a: ratifico (Recommended)" to A1-1 and "a: sì, anche aperto (Recommended)" to A1-2, as received).]** **What `ks_cut` writes, under A1** (row 23a). It replaces the note above. Inside its lace gate and after `fc0_cut`, `ks_cut` writes:
+   > - the two latched words;
+   > - **the display sink's `on_line` member**: one store to a HAL object, `g_fb_sink`, not to a machine object;
+   > - `back` and `lseq` after a completed render;
+   > - in the `Inserting` flow only, `latched_mark`, `carried`, `published_nf` and `row_latch_head`, with one load of core 0's own `fc.head`.
+   >
+   > There is no further load of a core-2 cell, no clean, no mailbox, no UART and no wait.
+   >
+   > **And R-PRES-FULL's list** (row 23d): an inline drain (E-PRES-FULL) with the menu open also runs `fb_on_line_panel`, or `fb_on_line_panel_c0p` in probe images, copy included. Nothing else is added.
+
 4. **R0544's draft sentences** (ADR-0083 D3: "R0546 is the release expected to fire it"; D4.1: "Q7 superseded by R0546") are right in scope and get a scope word (Amends 5).
 5. **G-GIC stays OPEN, trigger-only** (nothing here needs an interrupt; ADR-0079 D8.3's "can flip by polling `CNTPCT_EL0` without a GIC" is executed). R-SMP-ASYNC's trigger ("the first release that unmasks an interrupt on any core") does not fire (F1 forbids every `msr`: `DAIF` stays all 1). G-GIC would fire on an M3/M4 route (a Pixel Valve interrupt), blocked at the source first.
 
