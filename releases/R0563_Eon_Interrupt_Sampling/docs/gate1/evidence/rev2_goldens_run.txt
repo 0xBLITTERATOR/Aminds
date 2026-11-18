@@ -1,0 +1,3 @@
+/home/francesco/aminds-build/tmp/r0563-proto/c1d workbench_13: F lines DIFFER: 68 of 6000
+/home/francesco/aminds-build/tmp/r0563-proto/c1d capricorn_one: F lines DIFFER: 1 of 12000
+/home/francesco/aminds-build/tmp/r0563-proto/c1d state_of_the_art: F lines DIFFER: 1 of 12800

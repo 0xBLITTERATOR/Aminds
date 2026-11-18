@@ -1,0 +1,7 @@
+# rev2 counters (scratch instrumentation on the C-1 fix; counters build also had cpu_req_valid; outputs of the three titles and of Eon to field 5700 were identical to the final build)
+# notes = level-bit-changing register writes; replaced_while_unpolled = a note found an open window whose end the clock had passed but no poll had passed (the C-1 case, which the rev1 rule would have dropped); merges_in_open_window = a note inside the window (clock < end)
+workbench_13 R0563CNT notes=117981 replaced_while_unpolled=0 merges_in_open_window=0
+capricorn_one R0563CNT notes=38281 replaced_while_unpolled=0 merges_in_open_window=0
+state_of_the_art R0563CNT notes=36290 replaced_while_unpolled=0 merges_in_open_window=0
+eon(0..5700) R0563CNT notes=58322 replaced_while_unpolled=0 merges_in_open_window=0
+# note: counters were taken on the C-1 prototype before the retire moved into the poll; the retired-window condition is the same, and the outputs of the final build are identical (rev2_end_totals.txt)

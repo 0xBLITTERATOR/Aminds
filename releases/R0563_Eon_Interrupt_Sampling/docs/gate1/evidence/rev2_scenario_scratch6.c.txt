@@ -1,0 +1,17 @@
+#define main orig_main
+#include "/home/francesco/aminds-build/r0563-gate0-wt/tests/machine/test_machine_interrupts.c"
+#undef main
+#include <stdio.h>
+static am_machine_t M;
+int main(void) {
+    unsigned k, bad=0, bad_reset=0; uint32_t pc0;
+    memset(&M,0,sizeof M); compose_with_mask_zero(&M);
+    pc0 = M.cpu.pc;
+    for (k=0;k<4;k++) seed_word(&M, pc0+2u*k, AM_CPU_OPCODE_NOP);
+    seed_word(&M, pc0+8u, 0x4E70u);               /* RESET */
+    for (k=0;k<8;k++) seed_word(&M, pc0+10u+2u*k, AM_CPU_OPCODE_NOP);
+    printf("after compose: clock=%llu cck=%llu\n",(unsigned long long)M.chipset.ipl_clock,(unsigned long long)M.timing.cck);
+    for (k=0;k<10;k++) { am_machine_step(&M); if (M.chipset.ipl_clock != M.timing.cck) { bad++; printf(" step %u: clock=%llu cck=%llu pc=%06X\n",k,(unsigned long long)M.chipset.ipl_clock,(unsigned long long)M.timing.cck,M.cpu.pc); } }
+    printf("invariant ipl_clock==timing.cck at step ends over 10 steps incl. RESET: violations=%u\n", bad);
+    return 0;
+}

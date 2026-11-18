@@ -224,6 +224,73 @@ if [ "$n" = "1" ]; then echo "PASS  ADR-0023 has exactly one numbered amendment 
 n=$(LC_ALL=C /bin/grep -c "^## Amendment A[0-9]" docs/adr/0013-cck-master-clock-and-machine-step.md docs/adr/0015-timed-bus-path.md | awk -F: '{s+=$2} END{print s}')
 if [ "$n" = "0" ]; then echo "PASS  ADR-0013 and ADR-0015 have no numbered amendment"; PASS=$((PASS+1)); else echo "FAIL  $n"; FAIL=$((FAIL+1)); fi
 
+echo "== revision 2 additions (G2 C-1..C-12, N-1..N-8)"
+chk Aminds_Development_Manifest_v2.2.md 1980 1980 "Every interrupt source"
+chk releases/R0325_Machine_Timing_Master_Clock/docs/research_machine_timing_ground_truth.md 641 641 "Figure 5-11 shows IPL2"
+chk CORRECTNESS_CAMPAIGN_STATE.md 347 347 "**H-2**"
+chk CORRECTNESS_CAMPAIGN_STATE.md 347 347 "charged at instruction end"
+chk reference/src/machine/am_chipset.c 5266 5269 "aud_ir"
+chk src/machine/am_chipset.c 5209 5212 "aud_ir"
+chk src/machine/am_chipset.c 3313 3313 "AM_CHIPSET_INT_DSKSYN"
+chk src/machine/am_chipset.c 6177 6177 "AM_CHIPSET_INT_DSKBLK"
+chk src/machine/am_chipset.c 6357 6357 "AM_CHIPSET_INT_DSKBLK"
+chk src/machine/am_chipset.c 6519 6519 "AM_CHIPSET_INT_TBE"
+chk src/machine/am_chipset.c 6633 6633 "AM_CHIPSET_INT_RBF"
+chk src/machine/am_chipset.c 7435 7435 "AM_CHIPSET_INT_BLIT"
+chk src/machine/am_chipset.c 8054 8054 "AM_CHIPSET_INT_VERTB"
+chk src/machine/am_chipset.c 8328 8328 "AM_CHIPSET_INT_PORTS"
+chk src/machine/am_chipset.c 8334 8334 "AM_CHIPSET_INT_EXTER"
+chk src/machine/am_chipset.c 2550 2551 "AM_CHIPSET_INT_PORTS"
+chk src/machine/am_chipset.c 4676 4684 "AM_CHIPSET_COP_FETCH2"
+chk src/machine/am_chipset.c 4476 4488 "cop_execute"
+chk src/machine/am_bus.c 118 130 "am_chipset_tick(bus->chipset, bus->timing, storage)"
+chk src/machine/am_bus.c 96 96 "enter_one_cck"
+chk reference/src/machine/am_bus.c 79 79 "enter_one_cck"
+chk include/aminds/am_chipset.h 2904 2904 "clx_merged"
+chk src/hal/rpi4/main.c 247 247 "5060736u"
+chk src/hal/rpi4/main.c 3559 3559 "am_bus_elapse"
+chk src/hal/rpi4/main.c 3749 3749 "am_bus_elapse"
+chk tests/machine/test_disk_drive.c 1411 1411 "5060736u"
+chk tests/machine/test_disk_drive.c 1431 1431 "5060736u"
+chk tests/check_cores_default.sh 346 346 "5060736u"
+chk tests/check_cores_default.sh 348 349 "1486048"
+chk releases/R0543_Cores_Default_Flip/tests/host/mutate_default_flip.sh 190 195 "CD4"
+chk tools/check_rpi4_boot_image.sh 191 191 "1486048"
+chk src/hal/rpi4/mmu.h 22 28 "5,060,736"
+chk tests/machine/test_timing_master_clock.c 229 236 "external_ipl"
+chk releases/R0530_Workbench_Hang/tests/host/r0530_common.h 136 152 "external_ipl"
+chk CMakeLists.txt 4059 4059 "r0559_copper_barriers.golden"
+chk CMakeLists.txt 4079 4079 "r0562_barrier_chain.golden"
+chk CMakeLists.txt 1917 1917 "aminds_reference"
+chk CMakeLists.txt 4053 4053 "aminds_reference"
+chk golden/workbench_13/manifest.txt 3 3 "machine be2fe931"
+chk src/machine/am_machine.c 1176 1176 "den_hpos"
+chk src/machine/am_machine.c 1262 1262 "m->timing.cck"
+chk src/machine/am_chipset.c 5812 5812 "aud_lazy_left"
+chk docs/adr/0023-interrupt-backbone.md 330 335 "H-7, recorded"
+for f in releases/R0562_Core0_HAL/tests/host/r0562_barrier_chain.golden releases/R0563_Eon_Interrupt_Sampling/docs/gate2_blind_review_1.md \
+  releases/R0563_Eon_Interrupt_Sampling/docs/gate1/amendments_draft.md releases/R0563_Eon_Interrupt_Sampling/docs/gate1/spec.md \
+  releases/R0563_Eon_Interrupt_Sampling/docs/gate1/amendments_draft_rev2.txt releases/R0563_Eon_Interrupt_Sampling/docs/gate1/spec_rev2.txt \
+  releases/R0563_Eon_Interrupt_Sampling/docs/gate1/evidence/rev2_prototype_reference.diff.txt releases/R0563_Eon_Interrupt_Sampling/docs/gate1/evidence/rev2_goldens_run.txt \
+  releases/R0563_Eon_Interrupt_Sampling/docs/gate1/evidence/rev2_end_totals.txt releases/R0563_Eon_Interrupt_Sampling/docs/gate1/evidence/rev2_eon_script_timeline.txt \
+  releases/R0563_Eon_Interrupt_Sampling/docs/gate1/evidence/rev2_counters.txt releases/R0563_Eon_Interrupt_Sampling/docs/gate1/evidence/rev2_machine_tests.txt \
+  releases/R0563_Eon_Interrupt_Sampling/docs/gate1/evidence/rev2_scenario_output.txt releases/R0563_Eon_Interrupt_Sampling/docs/gate1/evidence/rev2_sizes.txt \
+  releases/R0563_Eon_Interrupt_Sampling/docs/gate1/evidence/rev2_scenario_scratch2.c.txt releases/R0563_Eon_Interrupt_Sampling/docs/gate1/evidence/rev2_scenario_scratch5.c.txt \
+  releases/R0563_Eon_Interrupt_Sampling/docs/gate1/evidence/rev2_scenario_scratch6.c.txt releases/R0563_Eon_Interrupt_Sampling/docs/gate1/evidence/rev2_scenario_scratch7.c.txt; do ex "$f"; done
+echo "== rev2: the revision 2 prototype diff is clean (no counters) and carries the C-1 names"
+n=$(LC_ALL=C /bin/grep -c "R0563CNT\|g_n_" releases/R0563_Eon_Interrupt_Sampling/docs/gate1/evidence/rev2_prototype_reference.diff.txt)
+if [ "$n" = "0" ]; then echo "PASS  rev2 prototype diff has no counters"; PASS=$((PASS+1)); else echo "FAIL  counters in the diff"; FAIL=$((FAIL+1)); fi
+for w in am_chipset_ipl_polled ipl_poll_cck cpu_req_end; do
+  if LC_ALL=C /bin/grep -q "$w" releases/R0563_Eon_Interrupt_Sampling/docs/gate1/evidence/rev2_prototype_reference.diff.txt; then echo "PASS  rev2 diff names $w"; PASS=$((PASS+1)); else echo "FAIL  rev2 diff lacks $w"; FAIL=$((FAIL+1)); fi
+done
+n=$(LC_ALL=C /bin/grep -c "cpu_req_valid" releases/R0563_Eon_Interrupt_Sampling/docs/gate1/evidence/rev2_prototype_reference.diff.txt)
+if [ "$n" = "0" ]; then echo "PASS  rev2 diff has no cpu_req_valid"; PASS=$((PASS+1)); else echo "FAIL  cpu_req_valid in the rev2 diff"; FAIL=$((FAIL+1)); fi
+echo "== rev2: the INTREQ-setting sites the amendment enumerates are all of them (G2 C-6, N-5): every store to chipset->intreq with an OR is accounted for"
+for t in reference/src/machine src/machine; do
+  n=$(LC_ALL=C /bin/grep -c "chipset->intreq = (uint16_t)(chipset->intreq$\|chipset->intreq = (uint16_t)(chipset->intreq |" $t/am_chipset.c)
+  echo "INFO  $t: $n OR-stores of chipset->intreq (amendment A2.3 lists: PORTS/EXTER re-assert x2, DSKSYNC, aud_dat_write_event, DSKBLK x2, TBE, RBF, BLIT, VERTB, PORTS, EXTER; aud_ir has its own form)"
+done
+
 echo
 echo "TOTAL: $PASS PASS, $FAIL FAIL"
 [ "$FAIL" -eq 0 ]
