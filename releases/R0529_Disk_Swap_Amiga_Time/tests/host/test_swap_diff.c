@@ -296,6 +296,7 @@ static am_disk_swap_t g_swap;
 /* the NEW side: the board's own driver text (ks_card_write, ks_card_load, g_ks_card, ks_persist, ks_disk_swap, ks_swap_boundary),
  * extracted at build time; both sides share its ks_card_write, ks_card_load and ks_persist (the text is the board's) */
 #define ks_disk_swap new_ks_disk_swap
+#include "am_disk_outcome.h"   /* R0564 (ADR-0086 D7.2; spec 10.3, C-7): ks_disk_swap returns an am_dm_outcome_t */
 #include SWAP_DRIVER_INC
 #undef ks_disk_swap
 /* the BASELINE: R0525's frozen ks_disk_swap, pinned by hash */

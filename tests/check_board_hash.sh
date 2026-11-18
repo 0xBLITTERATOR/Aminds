@@ -250,7 +250,9 @@ fi
 # --- (7) the swap refused --------------------------------------------------------
 KF=$(sed -n '/^static void ks_field(void \*ctx)/,/^}/p' "${MAIN}" | sed -e 's://.*$::' | perl -0777 -pe 's{/\*.*?\*/}{}gs')
 BR=$(printf '%s\n' "${KF}" | awk '/am_disk_select_take\(/ {t=1} t && /^#ifdef AMINDS_BOARD_HASH/ {on=1; next} on && /^#else/ {exit} on {print}')
-DEFN=$(awk '/^#ifndef AMINDS_BOARD_HASH/ {g=1} /^static void ks_disk_swap\(am_machine_t \*m, const char \*name\)$/ {print g+0; exit}' "${MAIN}")
+# [Amended by ADR-0086 (R0564), RATIFIED by Francesco 2026-11-17, D7.1; spec 10.3 F-1:] ks_disk_swap returns its outcome (am_dm_outcome_t);
+# the hash branch restores `current` through ks_dm_apply, whose name contains no "ks_disk_swap(".
+DEFN=$(awk '/^#ifndef AMINDS_BOARD_HASH/ {g=1} /^static am_dm_outcome_t ks_disk_swap\(am_machine_t \*m, const char \*name\)$/ {print g+0; exit}' "${MAIN}")
 if [ -n "${BR}" ] && printf '%s\n' "${BR}" | grep -q 'uart0_puts(' && ! printf '%s\n' "${BR}" | grep -q 'ks_disk_swap(' && [ "${DEFN}" = "1" ]; then
     pass "(7) the hash image refuses the swap gesture: ks_field's AMINDS_BOARD_HASH branch prints and does not swap; ks_disk_swap is compiled only without the option"
 else

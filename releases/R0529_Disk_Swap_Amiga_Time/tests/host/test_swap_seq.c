@@ -169,6 +169,7 @@ static void card_reset(void)
 static am_disk_io_t g_disk_io;
 static am_disk_medium_t g_disk_medium;
 static am_disk_swap_t g_swap;
+#include "am_disk_outcome.h"   /* R0564 (ADR-0086 D7.2; spec 10.3, C-7): ks_disk_swap returns an am_dm_outcome_t */
 #include SWAP_DRIVER_INC
 
 /* ================================================================== the harness's per-boundary function (ks_field's statements) */

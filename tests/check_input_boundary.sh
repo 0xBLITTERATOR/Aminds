@@ -115,18 +115,29 @@ else
 fi
 
 # --- (2) the sinks only push ------------------------------------------------
+# [Amended by ADR-0086 (R0564), RATIFIED by Francesco 2026-11-17, D2.1 and Amends row 8; spec 3.4 (C-13).] Each event sink calls exactly
+# its family's menu filter and its one push on &g_port; sink_reset closes the menu first (am_disk_menu_reset), then pushes; the fourth sink,
+# sink_host, calls only the menu's host entry and pushes nothing. The call set is the raw text of each body (the filter call sits inside
+# #ifdef AMINDS_DISK_MENU, one definition per sink), in order.
 ok2=1; why2=""
-for pair in "sink_event:am_input_port_push_key" "sink_reset:am_input_port_push_reset" "sink_pointing:am_input_port_push_pointing"; do
-    fn=${pair%%:*}; want=${pair##*:}
+for pair in "sink_event:am_disk_menu_filter_key:am_input_port_push_key" "sink_reset:am_disk_menu_reset:am_input_port_push_reset" "sink_pointing:am_disk_menu_filter_pointing:am_input_port_push_pointing" "sink_host:am_disk_menu_host:"; do
+    fn=${pair%%:*}; rest=${pair#*:}; filt=${rest%%:*}; want=${rest#*:}
     b=$(fbody "${DC}" "^static void ${fn}\\(")
     calls=$(printf '%s\n' "$b" | sed '1d' | grep -oE '[a-zA-Z_][a-zA-Z0-9_]*[[:space:]]*\(' | sed -E 's/[[:space:]]*\($//' | grep -vxE 'if|while|for|switch|return|sizeof' | tr '\n' ' ')
-    arg=$(printf '%s\n' "$b" | grep -cE "${want}\\(&g_port" || true)
-    if [ -z "$b" ] || [ "$calls" != "${want} " ] || [ "$arg" -ne 1 ]; then ok2=0; why2="${why2} ${fn}:[${calls}]"; fi
+    if [ -n "${want}" ]; then
+        expect="${filt} ${want} "
+        arg=$(printf '%s\n' "$b" | grep -cE "${want}\\(&g_port" || true)
+    else
+        expect="${filt} "
+        arg=1
+    fi
+    farg=$(printf '%s\n' "$b" | grep -cE "${filt}\\(&g_disk_menu, &g_port" || true)
+    if [ -z "$b" ] || [ "$calls" != "${expect}" ] || [ "$arg" -ne 1 ] || [ "$farg" -ne 1 ]; then ok2=0; why2="${why2} ${fn}:[${calls}]"; fi
 done
 if [ "${ok2}" -eq 1 ]; then
-    pass "(2) kbd_input.c's three sinks call only the port's push (sink_event -> am_input_port_push_key, sink_reset -> _push_reset, sink_pointing -> _push_pointing, each on &g_port)"
+    pass "(2) kbd_input.c's sinks call only the menu's filter and the port's push (sink_event -> am_disk_menu_filter_key, am_input_port_push_key; sink_reset -> am_disk_menu_reset, _push_reset; sink_pointing -> am_disk_menu_filter_pointing, _push_pointing; each push on &g_port, each menu call on &g_disk_menu, &g_port); sink_host calls only am_disk_menu_host and pushes nothing (ADR-0086 D2.1)"
 else
-    fail "(2) a sink calls something other than its one push:${why2}"
+    fail "(2) a sink calls something other than its filter and its one push:${why2}"
 fi
 
 # --- (3) the Kickstart loop's boundary ---------------------------------------

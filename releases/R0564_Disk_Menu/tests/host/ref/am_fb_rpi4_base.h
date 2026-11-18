@@ -1,0 +1,441 @@
+/*
+ * am_fb_rpi4.h - R0436 (ADR-0044 D3/D5): the Raspberry Pi 4 VideoCore
+ * mailbox framebuffer, the Physical Display end of the §21.3 pipeline.
+ *
+ * This is the platform's implementation of the HAL display sink
+ * (am_display_sink_t): it allocates a linear framebuffer through the
+ * BCM2711 VideoCore mailbox property interface (channel 8) and its
+ * on_line callback draws each completed Display-Representation line into
+ * it, single-buffered and free-running (ADR-0044 D3 - no governor, tear
+ * on scan-out; the pacing release decides double-buffering).
+ *
+ * Per ADR-0008 this is a CONCRETE Pi 4 driver, confined to src/hal/rpi4/
+ * and never included from src/machine/. The board-agnostic boundary is
+ * am_display_sink.h; this file is one board behind it.
+ *
+ * BRING-UP VERIFY (ADR-0044 D4, §34.5 - Francesco's alone): the exact
+ * mailbox tag sequence, the returned base/pitch/geometry, the cache and
+ * bus-address coherency, and whether the firmware yields a linear
+ * framebuffer at the requested depth are confirmed ON THE BOARD. The
+ * datasheet and the firmware property-interface documentation are the
+ * authority; the host mock (tests/machine/test_display_sink.c) proves
+ * the model side with no hardware. Nothing here has been run on silicon.
+ */
+#ifndef AMINDS_HAL_RPI4_AM_FB_RPI4_H
+#define AMINDS_HAL_RPI4_AM_FB_RPI4_H
+
+#include <stdint.h>
+#include "aminds/am_chipset.h"
+#include "aminds/am_display_sink.h"
+#ifdef AM_CORES_FLIP
+#include "smp_flip_cells.h"   /* R0546 (ADR-0084, RATIFIED by Francesco 2026-10-15, "R0546 A-Q1 sì a tutti i gruppi; A-Q4 b; A-Q5 b; A-Q6 b"): core 0's protocol state (fc0_t) and the cells */
+#endif
+
+/*
+ * The framebuffer geometry requested from the firmware.
+ *
+ * R0461 (ADR-0058 D1/D3, RATIFIED 2026-09-12) REPLACED THE WHOLE LINE
+ * AND FIELD with the standard PAL display WINDOW, doubled vertically with
+ * LACE clear and woven under LACE (R0488, ADR-0058 A2): 640 x 512 - the STANDARD window; since R0550 the request is the wider rectangle below (the standard window remains the fallback's). Until R0461 the request was 912 x 313 - every
+ * period Denise can emit and every line of the field, border and blank
+ * included - because ADR-0044 D5 mapped units to columns directly. That
+ * presented what the chip GENERATES; a PAL set presents what the window
+ * OPENS, and ADR-0058 D1 chose the window.
+ *
+ * The numbers are NOT spelled here. They are machine semantics, authored
+ * once on the model side and consumed here
+ * (AM_CHIPSET_PAL_STD_WINDOW_*, ADR-0058 D6.8). Horizontal is 1:1 - one
+ * period, one column, nothing resampled. Vertical is x2 with LACE clear
+ * - each window line drawn to two rows - which is what makes a lores
+ * pixel square (two columns by two rows), the aspect Commodore published
+ * for PAL lores, and is the only integer choice that neither invents nor
+ * discards a pixel (ADR-0058 D2/D3); under LACE (R0488, ADR-0058 A2.D1)
+ * each field's line is drawn to ONE row, 2*(vpos-44) + parity, so the
+ * 512 rows hold a 512-line interlaced picture at x1 and a lores pixel is
+ * two columns by one row - the picture's own aspect, the pixel's shape
+ * changed.
+ *
+ * The firmware MAY return different geometry; the draw path clamps to
+ * whatever am_fb_rpi4_init records, which is the VERIFY item (D4).
+ *
+ * R0550 (ADR-0058 Amendment A3, RATIFIED by Francesco 2026-11-02, "R0550 A3: sì; D1 a; D2 a; D3 a; D4 a»"):
+ * THE PRESENTED RECTANGLE IS WIDER THAN THE STANDARD WINDOW, HORIZONTALLY.
+ * It is the standard window plus eight low resolution pixels each side,
+ * periods 242..913 and lines 44..299, 672 x 512. SOURCE (AHRM node006F,
+ * "Defining the Size of the Display Window", read in place): "A starting
+ * position of ($81,$2C) centers a normal size display, leaving a border of
+ * eight low resolution pixels around the display window." A lores pixel is
+ * two periods (am_chipset.h), so the border is 16 periods a side. DECIDED,
+ * NOT SOURCED (A3.3, Manifest 7.2): that this strip is what the PAL A500's
+ * face showed is Francesco's decision (R0550 Q0 (a)); no admitted source
+ * measures a tube (residual R-PA-TUBE). The machine publishes periods
+ * 0..907 only, so the last six columns of the rectangle have no data and
+ * are black by C-PC1 (ratification D1 (a)). Vertically nothing changes
+ * (Q2 (a)). The model's AM_CHIPSET_PAL_STD_WINDOW_* stay the model's
+ * sourced standard window; the rectangle is the platform's, authored here
+ * once (A3.D2, A3.D10), and every consumer reads it through the helpers
+ * below.
+ */
+#define AM_FB_RPI4_PRES_BORDER_LORES   8u    /* AHRM node006F: "leaving a border of eight low resolution pixels around the display window" */
+#define AM_FB_RPI4_PRES_MARGIN_PERIODS (AM_FB_RPI4_PRES_BORDER_LORES * 2u)   /* a lores pixel is two periods (am_chipset.h) */
+#define AM_FB_RPI4_PRES_FIRST_PERIOD   (AM_CHIPSET_PAL_STD_WINDOW_FIRST_PERIOD - AM_FB_RPI4_PRES_MARGIN_PERIODS)
+#define AM_FB_RPI4_PRES_PERIODS        (AM_CHIPSET_PAL_STD_WINDOW_PERIODS + 2u * AM_FB_RPI4_PRES_MARGIN_PERIODS)
+#define AM_FB_RPI4_REQ_WIDTH      AM_FB_RPI4_PRES_PERIODS             /* was AM_CHIPSET_PAL_STD_WINDOW_PERIODS */
+#define AM_FB_RPI4_REQ_WIDTH_STD  AM_CHIPSET_PAL_STD_WINDOW_PERIODS   /* the fallback's width (A3.D5) */
+#define AM_FB_RPI4_REQ_HEIGHT  (AM_CHIPSET_PAL_STD_WINDOW_LINES * 2u)
+#define AM_FB_RPI4_REQ_DEPTH   32u    /* XRGB8888 - the likely bring-up depth */
+#ifdef AM_CORES_FLIP
+/* R0546 (ADR-0084, RATIFIED by Francesco 2026-10-15, "R0546 A-Q1 sì a tutti i gruppi; A-Q4 b; A-Q5 b; A-Q6 b"), D4.1, D3.8; SPEC 3.4): the flip-core images request 6 x 512 = 3,072
+ * virtual rows (six buffers, AM_FB_RPI4_FC_NREQ); the flip core runs with N = min(N_max, granted rows / height) buffers when the readback is
+ * non-zero and N is at least five, else it is not started. N_max = 5 by ADR-0084 annotation A-1 (2026-10-15): sitting (a)'s step 0 echoed
+ * y = 2,560 as 2,048 (the sixth offset is not honoured) and honoured 0 .. 2,048; the grant was virt_h = 2,560 (five buffers). The calibration
+ * image is sitting (a)'s instrument, not A-1's product: it keeps the request as its cap (its step 0 tests every requested offset). */
+#define AM_FB_RPI4_FC_NREQ     6u
+#ifdef AM_CORES_FLIP_CAL
+#define AM_FB_RPI4_FC_NMAX     AM_FB_RPI4_FC_NREQ
+#else
+#define AM_FB_RPI4_FC_NMAX     5u
+#endif
+#define AM_FB_RPI4_FC_NMIN     5u
+/* R0550 (ADR-0058 Amendment A3, RATIFIED by Francesco 2026-11-02, "R0550 A3: sì; D1 a; D2 a; D3 a; D4 a»"): the wide request keeps R0546's six buffers asked, 3,072 virtual rows (ratification D4 (a)); one definition. The sixth buffer is unusable (ADR-0084 A-1, A-2); asking for 3,072 isolates the width as the only change from R0546's measured request. The standard fallback keeps NREQ * H either way. */
+#define AM_FB_RPI4_WIDE_ROWS   (AM_FB_RPI4_FC_NREQ * AM_FB_RPI4_REQ_HEIGHT)
+#endif
+
+typedef struct am_fb_rpi4 {
+    volatile uint32_t *base;   /* framebuffer base, ARM-visible virtual addr */
+    uint32_t pitch;            /* bytes per row, as the firmware returns it  */
+    uint32_t width;            /* pixels per row, as granted                 */
+    uint32_t height;           /* rows, as granted                           */
+    uint32_t depth;            /* bits per pixel, as granted                 */
+    int      ready;            /* non-zero once the mailbox sequence succeeded */
+
+    /*
+     * R0436 D4 VERIFY diagnostics - the firmware's OWN response words,
+     * captured whether the sequence succeeds or fails, so one bare-metal
+     * session is conclusive rather than reporting a bare "failed" (main.c
+     * prints them). resp_* are g_mbox[1] response codes: 0x80000000 =
+     * success, 0x80000001 = "error parsing request buffer" (partial).
+     * The base_ and pitch_ fields are the raw allocate-base and pitch
+     * output words the firmware wrote back.
+     */
+    uint32_t resp_combined;    /* one-message attempt: response code       */
+    uint32_t base_combined;    /* one-message attempt: raw base word        */
+    uint32_t pitch_combined;   /* one-message attempt: raw pitch word       */
+    uint32_t resp_cfg;         /* split attempt: config message response    */
+    uint32_t resp_alloc;       /* split attempt: allocate message response  */
+    uint32_t base_split;       /* split attempt: raw base word              */
+    uint32_t pitch_split;      /* split attempt: raw pitch word             */
+    int      attempt;          /* which attempt gave a usable FB: 1, 2, 0=none */
+
+    /*
+     * R0444 (ADR-0052 D2): the double-buffer + zero-copy-flip state.
+     * `virt_height` is the VIRTUAL height the firmware granted (the request
+     * is 2x physical, §1.1); `double_buffered` is set only when the grant is
+     * >= 2x physical, so the second half is a real back buffer. If the
+     * firmware refuses 2x, double_buffered stays 0 and am_fb_rpi4_flip is a
+     * no-op - the single-buffer fallback (D2 alternative B, recorded on the
+     * UART). `back_parity` is the half fb_on_line draws into (0 = the low
+     * half, 1 = the high half at y = height); the governor toggles it at
+     * each flip - every field with LACE clear, once per field PAIR under
+     * LACE (R0488, ADR-0058 A2.D3 option (b)) - and the flip presents the
+     * other half. Single-buffered runs leave
+     * back_parity 0 and draw into the one buffer, as before this release.
+     */
+    uint32_t virt_height;      /* virtual height granted (2x physical wanted) */
+    int      double_buffered;  /* non-zero once a real 2x back buffer exists   */
+    unsigned back_parity;      /* the half fb_on_line draws into: 0 or 1       */
+    uint32_t flip_resp;        /* D4 VERIFY: last set-virtual-offset response  */
+    uint32_t flip_yoff;        /* D4 VERIFY: granted y offset read back        */
+
+    /*
+     * R0456 (ADR-0052 Amendment A1.1): the half am_fb_rpi4_flip most
+     * recently presented (0 or 1; 0 in the single-buffer fallback, which
+     * has no offset but still records what it cleaned). am_fb_rpi4_init
+     * resets this to 0 to match its own reset of the scan-out to y=0, so
+     * the record survives every re-init. main.c's gov_prime reads it to
+     * start the NEXT run drawing into the OTHER half - the field-after-
+     * prime gap A1.1 closes (the first field after a prime that started
+     * on the half already on screen would otherwise present stale data).
+     */
+    unsigned last_flip_parity;
+
+    /*
+     * R0488 (ADR-0058 Amendment A2, RATIFIED 2026-09-23): THE FIELD'S
+     * PARITY, handed to the sink once per field by the governor's per-field
+     * function (am_fb_rpi4_set_field), read from the timing's flop AFTER
+     * the wrap so it names the NEW field (A2.D2). `lace` = BPLCON0's LACE as
+     * the timing consulted it at the wrap; `field_parity` = 0 for the long
+     * field (LOF = 1, the odd field, the picture's line 1 - AHRM node0074/
+     * 005C/0069, F-IP1) and 1 for the short. With `lace` set fb_on_line puts
+     * a window line on ONE row, 2*(vpos-44) + field_parity - the weave; with
+     * it clear the line is doubled as ADR-0058 D3 says. am_fb_rpi4_init sets
+     * both to 0, so a draw path that never calls set_field (the R-PO stage's
+     * busy+output, +fb, +fb+audio and the bands stage, which have no
+     * governor) presents progressively, exactly as before this release.
+     */
+    unsigned lace;
+    unsigned field_parity;
+#ifdef AM_CORES_FLIP
+    /*
+     * R0546 (ADR-0084, RATIFIED by Francesco 2026-10-15, "R0546 A-Q1 sì a tutti i gruppi; A-Q4 b; A-Q5 b; A-Q6 b"), D3.2, D3.8, D4; SPEC 3.3, 3.4, 6.1): THE FLIP CORE'S DRIVER STATE.
+     * fc_virt_h is the virtual height the firmware read back (0: it left the word 0 - never taken for a grant); fc_nbuf the buffers the flip
+     * core may use (min(N_max, fc_virt_h / height) when that is at least five, else 0: the not-started path, R0543's double buffer above);
+     * fc_rerequest is 1 when the 3,072-row request failed in both shapes and today's 1,024 rows were requested instead. fc_on is 1 once
+     * am_fb_rpi4_fc_start ran (the started mode): fb_on_line then draws into buffer fc.d - THE DRAW INDEX D of ADR-0084 D4.3, "none of busy,
+     * reserved, closing" - and never into back_parity's half; in the not-started mode fc_on is 0 and the draw index is back_parity, toggled as
+     * R0543 toggles it. fc is core 0's protocol state of smp_flip_cells.h (D, the closing list, the publication count, cdrop).
+     */
+    uint32_t fc_virt_h;
+    uint32_t fc_nbuf;
+    uint32_t fc_rerequest;
+    int      fc_on;
+    fc0_t    fc;
+    /*
+     * R0546 Gate 3 part B (ADR-0084 D6.1, D6.4; SPEC 6.1): `mix` and the cut hook. fc_rows_after_marker[b] counts the window rows drawn into
+     * buffer b since the last field marker that found b as the draw buffer (fb_on_line increments it for D in the started mode; fb_on_frame
+     * zeroes it for D); at a publication fc_mix counts each closing buffer whose counter is above zero - a published frame holding rows of
+     * the field after its marker (T2). With the cut at the marker (AM_CORES_FLIP_CUT) the buffer is closed at the marker, so fc_mix is 0 as a
+     * consequence of the code path (D6.4). fc_cut_hook / fc_cut_ctx: the hook fb_on_frame calls after zeroing the counter, installed by
+     * am_fb_rpi4_set_cut_hook only (main.c's fc_start, after the grant was accepted: D3.2, D6.1); NULL until then.
+     */
+    uint32_t fc_rows_after_marker[FC_MAXBUF];
+    uint64_t fc_mix;
+    void   (*fc_cut_hook)(void *);
+    void    *fc_cut_ctx;
+#endif
+    /*
+     * R0550 (ADR-0058 Amendment A3, RATIFIED by Francesco 2026-11-02, "R0550 A3: sì; D1 a; D2 a; D3 a; D4 a»"): THE PRESENTED RECTANGLE'S
+     * STATE. These fields are placed LAST in the struct, outside the flip block, so that no existing field's offset moves (the object-level
+     * identity row of specs/presented_area.md 6). margin_periods: the margin in PERIODS each side: 16 (AM_FB_RPI4_PRES_MARGIN_PERIODS) when the
+     * firmware granted a width of at least AM_FB_RPI4_PRES_PERIODS, else 0 -
+     * the standard window. ZERO IS TODAY'S RECTANGLE, so every hand-built
+     * struct of an earlier release's test (R0461, R0488, R0542, R0546) keeps
+     * meaning what it meant. Read only through am_fb_rpi4_margin(); set only
+     * by am_fb_rpi4_init, from the GRANTED width. geom_fallback: 0 none, 1 the
+     * wide request was refused, 2 the wide grant had fewer than five buffers;
+     * set once, by the FIRST cause, never overwritten. geom_wide_*: the wide
+     * grant's own readback (width, virtual height, buffers), saved when a
+     * second request is decided and before the jump, so the boot line never
+     * prints the second pass's digits as "the wide grant"; zero otherwise.
+     */
+    uint32_t margin_periods;
+    uint32_t geom_fallback;
+    uint32_t geom_wide_w;
+    uint32_t geom_wide_virt_h;
+    uint32_t geom_wide_nbuf;
+} am_fb_rpi4_t;
+
+/*
+ * R0550 (ADR-0058 Amendment A3, RATIFIED by Francesco 2026-11-02, "R0550 A3: sì; D1 a; D2 a; D3 a; D4 a»")), A3.D2, A3.D10, spec 1.1:
+ * the three helpers are the ONLY places the margin is read. fb_on_line and
+ * the two replicas in main.c present the same rectangle through them.
+ */
+static inline uint32_t am_fb_rpi4_margin(const am_fb_rpi4_t *fb)
+{
+    /* a field out of range, from a corrupt struct, can never widen the crop */
+    return (fb->margin_periods > AM_FB_RPI4_PRES_MARGIN_PERIODS)
+         ? AM_FB_RPI4_PRES_MARGIN_PERIODS : fb->margin_periods;
+}
+static inline uint32_t am_fb_rpi4_pres_first(const am_fb_rpi4_t *fb)
+{
+    return AM_CHIPSET_PAL_STD_WINDOW_FIRST_PERIOD - am_fb_rpi4_margin(fb);
+}
+static inline uint32_t am_fb_rpi4_pres_cols(const am_fb_rpi4_t *fb)
+{
+    return AM_CHIPSET_PAL_STD_WINDOW_PERIODS + 2u * am_fb_rpi4_margin(fb);
+}
+/* The presentation log's declared copy range (ADR-0072 A1.D3 as annotated by A3.7): the rectangle clipped to the log slot, first 242, 670 periods at margin 16 (242 + 670 = AM_CHIPSET_DEN_LINE_PERIODS); (258, 640) at margin 0. */
+static inline uint32_t am_fb_rpi4_copy_first(const am_fb_rpi4_t *fb)
+{
+    return am_fb_rpi4_pres_first(fb);
+}
+static inline uint32_t am_fb_rpi4_copy_periods(const am_fb_rpi4_t *fb)
+{
+    uint32_t cols = am_fb_rpi4_pres_cols(fb);
+    uint32_t room = AM_CHIPSET_DEN_LINE_PERIODS - am_fb_rpi4_pres_first(fb);
+
+    return (cols < room) ? cols : room;
+}
+
+/* The margin the GRANTED width allows (A3.D5): 16 when the grant holds the whole rectangle, else 0. Pure. */
+unsigned am_fb_rpi4_margin_for_width(uint32_t granted_w);
+/* The width of the request about to be made (or just made): the wide width, or the standard window's. Used by put_config_tags AND as the default of a zero width readback (Gate 2 C3), so the two cannot disagree. Pure. */
+uint32_t am_fb_rpi4_req_width(unsigned wide);
+#ifdef AM_CORES_FLIP
+/* The events that decide a second request (A3.D5). */
+#define AM_FB_EV_REFUSED    1
+#define AM_FB_EV_UNDERGRANT 2
+/*
+ * A3.D5's table as a function, no mailbox, no state. `wide` and `virt_rows` are the request just made; `ev` is AM_FB_EV_REFUSED (both
+ * mailbox shapes failed) or AM_FB_EV_UNDERGRANT (granted below five buffers, a readback of 0 included). Returns 1 with the next request
+ * in *wide_out / *rows_out, or 0 when the ladder is exhausted. (wide, WIDE_ROWS) + either -> (std, NREQ*H); (std, NREQ*H) + REFUSED ->
+ * (std, 2*H) [ADR-0084 D3.8 row 1]; (std, NREQ*H) + UNDERGRANT -> 0 [row 2]; (std, 2*H) + anything -> 0; anything else -> 0.
+ */
+int am_fb_rpi4_request_next(unsigned wide, uint32_t virt_rows, int ev, unsigned *wide_out, uint32_t *rows_out);
+#endif
+/*
+ * A3.D5 / spec 1.4: prints the boot line `[R0550] presented area: ...` through two callbacks (main.c passes uart0_puts and its decimal
+ * printer; the host test passes capturing functions). The only place its text exists. No mailbox, no state. Four forms (wide; fallback
+ * after a short grant; fallback after a refusal; a narrow wide grant), chosen from the fields init recorded, not from geom_fallback alone.
+ */
+void am_fb_rpi4_geom_print(const am_fb_rpi4_t *fb, void (*puts)(const char *), void (*putu)(uint32_t));
+
+/*
+ * Runs the VideoCore mailbox framebuffer allocate/configure sequence and
+ * fills `fb`. Returns 0 on success (fb->ready set); non-zero on a mailbox
+ * failure (2), an implausible base/pitch response (3), or - R0456,
+ * ADR-0052 Amendment A1.1 - a returned bus address whose alias bits are
+ * not the datasheet's uncached range (bus>>30 != 3, code 4; the raw word
+ * stays in fb->base_combined/base_split for the caller to print). On
+ * success this ALSO, by construction (A1.2): zeroes and cleans the WHOLE
+ * allocation (both halves when double-buffered) so no stage can ever
+ * present another stage's pixels or an uninitialised byte, deriving the
+ * cache-clean stride from CTR_EL0.DminLine; and resets the scan-out to
+ * y=0 and fb->last_flip_parity to 0 to match, every time it runs.
+ * Idempotent enough to call once at boot, or again per stage. No
+ * allocation; `fb` is caller-owned static storage (ADR-0016 C10, the
+ * target's no-heap rule).
+ */
+int am_fb_rpi4_init(am_fb_rpi4_t *fb);
+
+/*
+ * The HAL display sink backed by `fb`. on_line draws one line; on_frame
+ * is a no-op in this release (single-buffered, ADR-0044 D3). `fb` must
+ * outlive the returned sink and should be am_fb_rpi4_init'd first; if it
+ * is not ready the callbacks are safe no-ops.
+ */
+am_display_sink_t am_fb_rpi4_sink(am_fb_rpi4_t *fb);
+
+/*
+ * R0444 (ADR-0052 D2), extended by R0456 (ADR-0052 Amendment A1.1):
+ * present the field - or, under LACE, the woven PAIR the half holds
+ * (R0488, ADR-0058 A2.D3 option (b): the flip's unit is the half, one
+ * field or two). FIRST, before any early return, cleans the `parity`
+ * half (or the one buffer in the single-buffer fallback) out of the ARM
+ * D-cache to RAM - keyed on the `parity` ARGUMENT, never on
+ * fb->back_parity, so every caller is correct by construction. THEN, and
+ * only when double-buffered, issues one VideoCore "set virtual offset"
+ * mailbox request (tag 0x00048009) to move the GPU's scan-out base to
+ * y = parity * height. No CPU copy of PIXEL data either way (the D2
+ * zero-copy property survives), but the clean's own cost means the flip
+ * is no longer an O(1) present - it is measured (A1.3). The granted
+ * offset is read back into fb->flip_yoff (the source requires the
+ * response to be checked). Records the presented half in
+ * fb->last_flip_parity either way, so the next gov_prime (main.c) starts
+ * drawing into the OTHER half. No mailbox traffic in the single-buffer
+ * fallback - it presents by continuous scan-out, as before this release.
+ * `parity` selects which half to display (0 = low half, 1 = high half at
+ * y = height). No-op (no clean, no record) if `fb` is NULL or not ready.
+ */
+void am_fb_rpi4_flip(am_fb_rpi4_t *fb, unsigned parity);
+
+/* R0510-B Gate 0 probe: one "set vsync" mailbox call (tag 0x0004800E); returns the response code word. */
+uint32_t am_fb_rpi4_set_vsync_once(uint32_t *value_out);
+
+/*
+ * R0488 (ADR-0058 A2.D2): tell the sink which field is about to be drawn.
+ * `lace` is the timing's LACE flop as consulted at the wrap, `lof` its
+ * long-frame flop AFTER the wrap (1 = the long field). Called once per
+ * field by the governor before that field's window lines arrive; the
+ * window is lines 44..299, so the boundary read falls within one step of
+ * vpos 0 (C-IP2's one-step exposure). No-op if `fb` is NULL.
+ */
+void am_fb_rpi4_set_field(am_fb_rpi4_t *fb, unsigned lace, unsigned lof);
+
+/*
+ * R0447 (boot 10): a hook the driver calls while it SPINS on the mailbox
+ * (waiting for room, waiting for the reply). The flip's round-trip blocks
+ * the core for longer than the PWM FIFO drains in - then believed 144 us,
+ * and MEASURED by R0454's D8.10 VERIFY on 2026-09-12 as 64 words = 32
+ * pairs, 568 us against ~577 us predicted (ADR-0056 R-AD3, discharged).
+ * The observation is unaffected: the flip's round-trip was heard, and a
+ * wait long enough to empty 32 pairs is longer still - which boot 9 heard as
+ * crackles on every field with the flip and on none without it; with the
+ * audio drain installed here the wait feeds the FIFO exactly as the
+ * governor's throttle wait does since boot 3. The driver knows nothing of
+ * audio - it runs whatever is installed, or nothing. NULL uninstalls.
+ */
+void am_fb_rpi4_set_wait_hook(void (*hook)(void *), void *ctx);
+
+/*
+ * Clean the drawn framebuffer out of the ARM D-cache so the GPU scans out
+ * every written pixel (D4 coherency VERIFY). Call after drawing when the
+ * framebuffer is mapped cacheable. Cleans only the CURRENT back buffer's
+ * half (height * pitch from the back base, R0444 §1.3), not the whole 2x
+ * allocation. No-op if the framebuffer is not ready. This is the R0436
+ * bands stage's OWN one-shot clean - that stage never flips, so this
+ * explicit flush stays its only clean (R0456, ADR-0052 Amendment A1.2). A
+ * CONTINUOUSLY presented display's coherency is am_fb_rpi4_flip's job,
+ * every present (A1.1); this function is not part of that path.
+ */
+void am_fb_rpi4_flush(const am_fb_rpi4_t *fb);
+
+/*
+ * R-PO diagnostics: the SoC's own core temperature (milli-degrees C) and
+ * throttle flags (get-throttled: bit1 ARM-freq-capped, bit2 currently
+ * throttled, bit3 soft-temp-limit; bits 16-19 = occurred-since-boot).
+ * Returns non-zero on success. The primary-source thermal answer.
+ */
+int am_fb_rpi4_query_health(uint32_t *out_temp_mC, uint32_t *out_throttled);
+
+/*
+ * R0454 (ADR-0056 D1): the firmware's usable-DMA-channel mask (property tag
+ * 0x00060001, bits 0-15 = channels 0-15, 1 = usable). One mailbox round
+ * trip through this driver's single message buffer, so the CALLER orders it:
+ * once per boot, after am_fb_rpi4_init, never concurrently with another
+ * message. Returns 1 and *out_mask on success, 0 on a mailbox failure.
+ */
+int am_fb_rpi4_query_dma_mask(uint32_t *out_mask);
+
+/*
+ * R0463 (ADR-0059 D2, D7.3, D7.4): the storage path's mailbox read-backs.
+ * They live here because this file owns the mailbox's ONE message buffer
+ * (ADR-0059 D2: "The storage driver's mailbox queries are exported from that
+ * file, as the health and DMA-mask queries are, and are called in sequence"),
+ * and the EMMC2 block device itself makes no mailbox call at all (spec §1.1).
+ *
+ * All four are READ-ONLY: the clock is "read back, not set" and the power
+ * device is "read back as a diagnostic and never set" (ADR-0059 D2). The
+ * CALLER orders them, once per boot, after am_fb_rpi4_init and never
+ * concurrently with another message. Each returns 1 and its output on
+ * success, 0 on a mailbox failure.
+ */
+int am_fb_rpi4_query_firmware_revision(uint32_t *out_revision);
+int am_fb_rpi4_query_power_state(uint32_t device_id, uint32_t *out_state);
+int am_fb_rpi4_query_clock_rate(uint32_t clock_id, uint32_t *out_hz);
+int am_fb_rpi4_query_clock_rate_measured(uint32_t clock_id, uint32_t *out_hz);
+
+#ifdef AM_CORES_FLIP
+/*
+ * R0546 (ADR-0084, RATIFIED by Francesco 2026-10-15, "R0546 A-Q1 sì a tutti i gruppi; A-Q4 b; A-Q5 b; A-Q6 b"), D3.2, D3.3, D4.3, D4.7; SPEC 3.3, 4.3, 6.1): the flip core's accessors.
+ *
+ * g_fb_mbox_closed: set by core 0's fc_start (main.c) immediately before the release-store of ctl.start; from then on core 2 owns the property
+ * mailbox, and this driver's transport refuses every call: it prints `WARNING flip-mbox: core 0 call after the handover` once and returns
+ * failure without touching the mailbox. Never cleared (teardown does not reopen it, D3.8).
+ *
+ * am_fb_rpi4_fc_shown: the buffer the screen shows, from the CHECKED ECHO of the last "set virtual offset" this driver posted (Gate 2
+ * attempt 5, C-B5): flip_yoff / height when flip_resp is the success code, flip_yoff is a whole number of buffers and the index is below
+ * fc_nbuf; 0 otherwise. Never from last_flip_parity, which fb_post_virt_offset records whether or not the echo matched.
+ *
+ * am_fb_rpi4_fc_start: enters the started mode with `shown` on the screen: fc.d = the lowest index other than `shown`, the closing list empty,
+ * no publication yet, fc.nbuf = fc_nbuf, fc_on = 1. No mailbox.
+ *
+ * am_fb_rpi4_fc_publish_closing: cleans each closing buffer to RAM (with the cut, no wait hook: R0546 part C; else fb_clean_lines' hook; dsb sy) and
+ * then publishes them in order (fc0_publish: the slots, then a release-store of head per buffer), stamped with the counter after the clean
+ * (D4.3, D4.7: nothing the display reads is dirty in a cache). Core 0's only publication path. No mailbox.
+ */
+extern volatile int g_fb_mbox_closed;
+uint32_t am_fb_rpi4_fc_shown(const am_fb_rpi4_t *fb);
+void am_fb_rpi4_fc_start(am_fb_rpi4_t *fb, uint32_t shown);
+void am_fb_rpi4_fc_publish_closing(am_fb_rpi4_t *fb, fc_pub_t *P);
+/*
+ * am_fb_rpi4_set_cut_hook (R0546 Gate 3 part B, ADR-0084 D6.1; SPEC 6.1): installs the function fb_on_frame calls at each field marker (after
+ * the hash tap and after zeroing D's fc_rows_after_marker counter), with its context; NULL removes it. Compiled only with AM_CORES_FLIP_CUT,
+ * called only by main.c's fc_start once the flip core is started (tests/check_flip_mbox.sh M8). No mailbox.
+ */
+#ifdef AM_CORES_FLIP_CUT
+void am_fb_rpi4_set_cut_hook(am_fb_rpi4_t *fb, void (*fn)(void *), void *ctx);
+#endif
+#endif
+
+#endif /* AMINDS_HAL_RPI4_AM_FB_RPI4_H */

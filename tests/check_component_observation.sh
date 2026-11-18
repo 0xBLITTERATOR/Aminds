@@ -653,6 +653,8 @@ $OWNER{$_} = 'machine' for @MACH_MEMBERS;
 
 my %GROUP_PORT = (
     am_input_port_push_key => 'host', am_input_port_push_reset => 'host', am_input_port_push_pointing => 'host',
+    # [Amended by ADR-0086 (R0564), RATIFIED by Francesco 2026-11-17, D2.4 and Amends rows 9-10:] the disk menu's two host-group functions
+    am_input_port_release_held => 'host', am_input_port_key_down => 'host',
     port_take => 'host', port_closed => 'host', port_refuse => 'host', port_enqueue => 'host',
     bit_get => 'host', bit_set => 'host', bit_clr => 'host',
     am_input_port_boundary => 'machine', port_key => 'machine', port_reset => 'machine', port_pointing => 'machine', port_record => 'machine',
@@ -660,9 +662,11 @@ my %GROUP_PORT = (
 );
 my %GROUP_DRV = (
     sink_event => 'host', sink_reset => 'host', sink_pointing => 'host', kbd_input_poll => 'host',
+    sink_host => 'host',                                   # [Amended by ADR-0086 (R0564), D1.4, D2.1, Amends row 8:] the fourth sink
     observe_key => 'machine', record_sink => 'machine',
     kbd_input_init => 'wiring', kbd_input_bind_pointing => 'wiring', kbd_input_bind_record => 'wiring',
     kbd_input_port => 'wiring', kbd_input_bridge => 'wiring', kbd_input_disk_select => 'wiring',
+    kbd_input_disk_menu => 'wiring',                       # [Amended by ADR-0086 (R0564), D2.1:] the menu's wiring accessor
 );
 
 # R4a: the members of am_input_port_t with their tags, from the header's raw text
@@ -920,8 +924,8 @@ sub fn_calls_excluding_self {
         my @r2 = r2_bad($ht);
         push @x, "R2: the host functions have receivers (none allowed): " . join(", ", @r2) if @r2;
         my @objs = sort map { @{$_->{names}} } grep { $_->{kind} eq 'obj' && !$_->{const} && !$_->{extern} } @{$f->{st}};
-        my $want = join(",", sort qw(g_bridge g_port g_disk_select));
-        push @x, "R3: the non-const file-scope objects are [" . join(" ", @objs) . "], want [g_bridge g_disk_select g_port]" if join(",", @objs) ne $want;
+        my $want = join(",", sort qw(g_bridge g_port g_disk_select g_disk_menu));   # [Amended by ADR-0086 (R0564), D2.1:] g_disk_menu
+        push @x, "R3: the non-const file-scope objects are [" . join(" ", @objs) . "], want [g_bridge g_disk_menu g_disk_select g_port]" if join(",", @objs) ne $want;
         my %h6 = r6_hits($f->{code});
         push @x, "R6: names a bare global or its macro: " . join(", ", map { "$_ x$h6{$_}" } sort keys %h6) if %h6;
         my @ext = extern_obj_decls($f->{code});
@@ -2169,10 +2173,55 @@ sub r4c_dio {
             if (!$kp) { push @x, "R10 (o): ks_persist not found in main.c"; }
             else { push @x, "R10 (o): ks_persist names the swap unit (am_disk_swap_* or g_swap): the retry cadence's input is the published frame, not the swap's count" if $kp->{text} =~ /\bam_disk_swap_\w+|\bg_swap\b/; }
         }
+        # [Amended by ADR-0086 (R0564), RATIFIED by Francesco 2026-11-17, D3.4, D7.1, D7.6; spec 4.5, 5.6:]
+        # (p) the menu's take: ks_menu_step( once in ks_field, right after the gesture's block (after am_disk_select_take(, before
+        #     am_disk_io_publish(), and twice in main.c (its definition and that call)
+        {
+            my $kf = $fn{ks_field} ? $fn{ks_field}{body} : '';
+            my $all = $cnt->($t, qr/\bks_menu_step\s*\(/);
+            my $in = $cnt->($kf, qr/\bks_menu_step\s*\(/);
+            push @x, "R10 (p): ks_menu_step( occurs $all time(s) in main.c, $in in ks_field (want 2 and 1)" if $all != 2 || $in != 1;
+            if ($in == 1 && $kf =~ /\bam_disk_select_take\s*\(/) {
+                my $tp = $-[0]; $kf =~ /\bks_menu_step\s*\(/; my $mp = $-[0];
+                my $pp = ($kf =~ /\bam_disk_io_publish\s*\(/) ? $-[0] : -1;
+                push @x, "R10 (p): in ks_field ks_menu_step( is not after am_disk_select_take( and before am_disk_io_publish(" if !($tp < $mp && $mp < $pp);
+            }
+        }
+        # (q) the drive word: one definition; written only in ks_catalogue_boot_drive (1), ks_dm_apply (2) and ks_swap_boundary (2)
+        {
+            my $def = $cnt->($t, qr/\bstatic\s+uint8_t\s+g_df0_drive\s*;/);
+            my $w_all = $cnt->($t, qr/\bg_df0_drive\s*=(?!=)/);
+            my %w = map { $_ => ($fn{$_} ? $cnt->($fn{$_}{text}, qr/\bg_df0_drive\s*=(?!=)/) : -1) } qw(ks_catalogue_boot_drive ks_dm_apply ks_swap_boundary);
+            push @x, "R10 (q): g_df0_drive has $def definition(s) (want 1)" if $def != 1;
+            push @x, "R10 (q): g_df0_drive is written $w_all time(s) in main.c, in ks_catalogue_boot_drive $w{ks_catalogue_boot_drive}, ks_dm_apply $w{ks_dm_apply}, ks_swap_boundary $w{ks_swap_boundary} (want 5: 1, 2, 2 and no other writer)"
+                if $w_all != 5 || $w{ks_catalogue_boot_drive} != 1 || $w{ks_dm_apply} != 2 || $w{ks_swap_boundary} != 2;
+        }
+        # (r) the boot: ks_storage_load calls ks_catalogue_boot( before am_disk_io_load(, the lookup am_disk_select_set_current( after it, and
+        #     ks_catalogue_boot_drive( once, after every am_disk_io_insert( (the insert's success test); ks_catalogue_boot sorts after the walk
+        {
+            my $sl = $fn{ks_storage_load} ? $fn{ks_storage_load}{body} : undef;
+            my $cb = $fn{ks_catalogue_boot} ? $fn{ks_catalogue_boot}{body} : undef;
+            if (!defined $sl || !defined $cb) { push @x, "R10 (r): ks_storage_load or ks_catalogue_boot not found in main.c"; }
+            else {
+                my $pos = sub { my ($txt, $re) = @_; return ($txt =~ $re) ? $-[0] : -1; };
+                my $p1 = $pos->($sl, qr/\bks_catalogue_boot\s*\(/);
+                my $p2 = $pos->($sl, qr/\bam_disk_io_load\s*\(/);
+                my $p3 = $pos->($sl, qr/\bam_disk_select_set_current\s*\(/);
+                my $nd = $cnt->($sl, qr/\bks_catalogue_boot_drive\s*\(/);
+                my $p5 = $pos->($sl, qr/\bks_catalogue_boot_drive\s*\(/);
+                my $last_ins = -1; while ($sl =~ /\bam_disk_io_insert\s*\(/g) { $last_ins = $-[0]; }
+                push @x, "R10 (r): ks_storage_load's order is not ks_catalogue_boot, am_disk_io_load, am_disk_select_set_current, am_disk_io_insert, ks_catalogue_boot_drive (once)"
+                    if !($p1 >= 0 && $p1 < $p2 && $p2 < $p3 && $p3 < $last_ins && $last_ins < $p5) || $nd != 1;
+                my $q1 = $pos->($cb, qr/\bam_disk_select_init\s*\(/);
+                my $q2 = $pos->($cb, qr/\bam_storage_list_each\s*\(/);
+                my $q3 = $pos->($cb, qr/\bam_disk_select_sort\s*\(/);
+                push @x, "R10 (r): ks_catalogue_boot's order is not am_disk_select_init, am_storage_list_each, am_disk_select_sort" if !($q1 >= 0 && $q1 < $q2 && $q2 < $q3);
+            }
+        }
         # R5: the named exception E-RPO - the one insert in rpo_disk_drain_cb
         push @x, "R5: exception E-RPO (main.c's insert in rpo_disk_drain_cb, owner R0525, C-0068-RPO) is STALE - it no longer matches; remove the exception" if $erpo_live == 0;
         if (!@x) {
-            emit('PASS', $n, "main.c reaches the disk unit only at the listed places: g_disk_io only as the first argument of the unit's functions and g_disk_medium only at its init (R10 a, b); none of the retired names or any read of `generation` (c); the card's read and write each once, in their adapters (d); the machine's insert and eject only in the named exception E-RPO, rpo_disk_drain_cb, in the non-Kickstart images (e, R5, owner R0525, C-0068-RPO); ks_field's order is the port boundary, the swap request, the publication, ks_persist - last (f); ks_persist is the one caller of am_disk_io_persist and is called once in ks_disk_swap and once in ks_field (g); the swap's call order is eject, persist, retry-pending, reinsert, load, insert (h, i); and the cadence's input is pinned: ks_persist passes the unit nothing and names no machine object (j); R0529 (ADR-0071): ks_field's order is the port boundary, ks_swap_boundary, the gesture, the publication, ks_persist (f); ks_disk_swap refuses first, calls no insert and arms the countdown after the load (h, m); the one insert of a swap is in ks_swap_boundary, after the unit's count (i, l); g_swap is named only as the unit's first argument (k); the interval's macro is in the init call and the assertion only, and the transfer bound is asserted against the machine's constants (n); ks_persist names no swap object (o)");
+            emit('PASS', $n, "[R0564: ks_menu_step once in ks_field, after the gesture's take and before the publication (p); the drive word g_df0_drive defined once and written only in ks_catalogue_boot_drive, ks_dm_apply and ks_swap_boundary (q); the boot sorts after the walk and before the lookup, and writes the drive word after the insert's success test (r)] main.c reaches the disk unit only at the listed places: g_disk_io only as the first argument of the unit's functions and g_disk_medium only at its init (R10 a, b); none of the retired names or any read of `generation` (c); the card's read and write each once, in their adapters (d); the machine's insert and eject only in the named exception E-RPO, rpo_disk_drain_cb, in the non-Kickstart images (e, R5, owner R0525, C-0068-RPO); ks_field's order is the port boundary, the swap request, the publication, ks_persist - last (f); ks_persist is the one caller of am_disk_io_persist and is called once in ks_disk_swap and once in ks_field (g); the swap's call order is eject, persist, retry-pending, reinsert, load, insert (h, i); and the cadence's input is pinned: ks_persist passes the unit nothing and names no machine object (j); R0529 (ADR-0071): ks_field's order is the port boundary, ks_swap_boundary, the gesture, the publication, ks_persist (f); ks_disk_swap refuses first, calls no insert and arms the countdown after the load (h, m); the one insert of a swap is in ks_swap_boundary, after the unit's count (i, l); g_swap is named only as the unit's first argument (k); the interval's macro is in the init call and the assertion only, and the transfer bound is asserted against the machine's constants (n); ks_persist names no swap object (o)");
         } else {
             emit('FAIL', $n, join("; ", @x));
         }
