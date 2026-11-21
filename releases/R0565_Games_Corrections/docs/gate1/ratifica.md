@@ -34,7 +34,7 @@ DA SAPERE (informazione, non domande)
   ricordare l'opcode dell'istruzione in corso e calcolare il PC solo quando l'errore capita.
 - G (Shinobi): con la bozza del Gate 0, un programma che azzera LOF durante la riga 312 avrebbe fatto girare il
   contatore verticale senza fine. Il testo lo evita (C-IL6). E' un caso che nessun titolo misurato tocca.
-- La scheda, con 313 righe (specs/pacing_313.txt): nessuna modifica al codice della scheda.
+- La scheda, con 313 righe (specs/pacing_313.md): nessuna modifica al codice della scheda.
   - Il ritmo si conta sui colour clock totali.
   - La regola L e' a finestre di 5 s di tempo Amiga.
   - L'audio va a 64 colour clock per coppia.

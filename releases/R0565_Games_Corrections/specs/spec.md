@@ -1,6 +1,6 @@
 # R0565 - Gate 1 specification: the seven corrections, rule by rule, with their state, their changes in both trees, and their acceptance tests
 
-2026-11-22. Opus 5.5 (the release's rule-14 deviation). Status: RATIFIED 2026-11-22 by his advance words (risposte.md); text at commit <TBD>. Excepted are the five points of `docs/gate1/ratifica.txt`'s DA DECIDERE section: E-1, CC-45, G4, C-IL6's line-312 case and CC-48 (1). For each, this spec states the recommended reading, and Gate 3 implements it named as pending; an answer other than the recommendation changes only the named lines and tests. It is the input of the blind Gate 2 (Opus, his Q10 a) and of Gate 3 (Opus).
+2026-11-22. Opus 5.5 (the release's rule-14 deviation). Status: RATIFIED 2026-11-22 by his advance words (risposte.md); text at commit eb8c6adf. Excepted are the five points of `docs/gate1/ratifica.md`'s DA DECIDERE section: E-1, CC-45, G4, C-IL6's line-312 case and CC-48 (1). For each, this spec states the recommended reading, and Gate 3 implements it named as pending; an answer other than the recommendation changes only the named lines and tests. It is the input of the blind Gate 2 (Opus, his Q10 a) and of Gate 3 (Opus).
 
 **Authority.** The ratified amendment texts govern this spec (§11.1). Where the two disagree, the text wins and this file is fixed. Line numbers are those of the worktree `r0565-gate0` at `79689ce4` (`main` with R0563's freeze merged), written **Ref** (`reference/...`) and **new** (`src/...`, `include/...`). The new machine's headers are `include/aminds/`, the Reference's `reference/include/aminds/`.
 
@@ -8,24 +8,24 @@
 
 | section | correction | text |
 |---|---|---|
-| A | WORDSYNC | `docs/gate1/adr_0031_a3.txt` |
-| B | CIA output | `adr_0022_a2.txt` |
-| C | chip RAM repeat | `adr_0016_a1.txt` |
-| D | hires $D8 | `adr_0026_a3.txt` |
-| E | Address Error PC | `adr_0011_a1.txt` |
-| F | trace | `adr_0087.txt` |
-| G | VPOSW/LOF | `adr_0040_a1_0025_a1.txt` |
+| A | WORDSYNC | `docs/gate1/adr_0031_a3.md` |
+| B | CIA output | `adr_0022_a2.md` |
+| C | chip RAM repeat | `adr_0016_a1.md` |
+| D | hires $D8 | `adr_0026_a3.md` |
+| E | Address Error PC | `adr_0011_a1.md` |
+| F | trace | `adr_0087.md` |
+| G | VPOSW/LOF | `adr_0040_a1_0025_a1.md` |
 
 The other sections:
-- H, the goldens: `specs/goldens_plan.txt`;
-- I, the Reference patch: `specs/reference_correction_plan.txt`;
+- H, the goldens: `specs/goldens_plan.md`;
+- I, the Reference patch: `specs/reference_correction_plan.md`;
 - J, the new machine's own obligations;
 - K, the Oracle and the games;
 - L, performance;
 - M, the board;
 - N, the order of work.
 
-The pacing finding is `specs/pacing_313.txt`.
+The pacing finding is `specs/pacing_313.md`.
 
 **Common to every section.**
 - Each rule changes in both trees, in the same release, with the same text: the Reference by the patch (I), the new machine by ordinary edits.
@@ -400,7 +400,7 @@ uint8_t trace_pending;
 6. **`am_memory.c`, `path_word_write`** (Ref `:784`, new `:805`): inside the claimed branch, before the offset dispatch, `if (cls == (uint8_t)AM_CHIPSET_CUSTOM_CLASS_BEAM_WRITE) { (void)am_bus_field_flop_write(memory->bus, (int)((value >> 15) & 1u)); return; }`. The status is discarded on the structural argument the function already states. `timed_byte_write` is unchanged: its claimed-register branch ignores every class but STROBE (CC-7).
 7. **`am_bus.c/.h`**: `am_status_t am_bus_field_flop_write(am_bus_t *bus, int is_long)` calls `am_timing_set_field_long(bus->timing, is_long)`. It rejects NULL and uninitialized as every bus entry does.
 8. **`include/aminds/am_memory.h:413-416`** (both trees): the "VPOSW ... DELIBERATELY NOT CLAIMED" sentence is annotated, since bit 15 is claimed.
-9. The HAL: no code (`specs/pacing_313.txt` section 7), annotations only, at Gate 3:
+9. The HAL: no code (`specs/pacing_313.md` section 7), annotations only, at Gate 3:
    - `src/hal/rpi4/main.c:1694-1717`, `:2784`, `:1164-1167`;
    - `include/aminds/am_pointing_model.h:79-84`;
    - `am_audio_rs_window.h:50-52`;
@@ -438,11 +438,11 @@ The timing suites that drive a bare clock never write VPOSW and keep 312.
 
 ---
 
-## H. The goldens (see `specs/goldens_plan.txt`)
+## H. The goldens (see `specs/goldens_plan.md`)
 
 ---
 
-## I. The Reference patch (see `specs/reference_correction_plan.txt`)
+## I. The Reference patch (see `specs/reference_correction_plan.md`)
 
 ---
 
@@ -493,11 +493,11 @@ His Q9 a gives three rows. Kernels and sha256 are written at Gate 4, and the ima
 
 | kernel | log name | result to check |
 |---|---|---|
-| `kernel8-r0565-f-spooky.img` (the F image, *Spooky Town* in the drive) | `r0565_f_spooky.log` | rule L: `lead_min_us >= -5000` in every window (`rule_l_reader.py`); `throttled` 0; `ratio` 100; picture and sound as usual, no crackle. Mandatory by D-A3.8 (J item 4). Pacing does not move rule L's margin (`specs/pacing_313.txt` section 2), so a failure points at the corrections' code shape. |
+| `kernel8-r0565-f-spooky.img` (the F image, *Spooky Town* in the drive) | `r0565_f_spooky.log` | rule L: `lead_min_us >= -5000` in every window (`rule_l_reader.py`); `throttled` 0; `ratio` 100; picture and sound as usual, no crackle. Mandatory by D-A3.8 (J item 4). Pacing does not move rule L's margin (`specs/pacing_313.md` section 2), so a failure points at the corrections' code shape. |
 | `kernel8-r0565-shipped.img` (*Workbench 1.3*) | `r0565_wb13.log` | board Oracle PASS (`board_compare` against the host run of the same machine); after t = 5 s the status line's `aw: fields=` reads 249 or 250 (313-line fields, not 250/251); `ratio` 100; the flip block's `frep` about one per 12.6 s beyond its usual count (recorded, not judged); picture stable, sound continuous |
 | `kernel8-r0565-shipped.img` (*Shinobi* in the drive) | `r0565_shinobi.log` | with the real keyboard: any key after the title, and the game does not freeze (B, through the RP2040). With the real joystick (port 2): fire at the title, "MISSION ONE", the ninja moves left and right, the timer counts down (E, G; R-DM-JOY). |
 
-Note (`docs/gate1/ratifica.txt`, NOTE): under G every title's output changes, so the standing skip rule ("skip titles whose PC output equals a board-passed version") alone would not skip *State of the Art* and *Capricorn One*; R0563 kept their rows for that reason (its Gate 3 (5), `7ce57431`). His Q9 a, three rows, is the later and specific decision and stands.
+Note (`docs/gate1/ratifica.md`, NOTE): under G every title's output changes, so the standing skip rule ("skip titles whose PC output equals a board-passed version") alone would not skip *State of the Art* and *Capricorn One*; R0563 kept their rows for that reason (its Gate 3 (5), `7ce57431`). His Q9 a, three rows, is the later and specific decision and stands.
 
 ## N. The order of work at Gate 3 (after the blind Gate 2 and his ratification)
 

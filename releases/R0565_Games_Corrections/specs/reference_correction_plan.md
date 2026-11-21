@@ -1,5 +1,5 @@
 R0565 - GATE 1 SPECIFICATION, SECTION I: THE REFERENCE CORRECTION PLAN (ONE BASE-PLUS-PATCH, AFTER R0563's)
-2026-11-22. Opus 5.5. Status: RATIFIED 2026-11-22 by his advance words (risposte.md); text at commit <TBD>.
+2026-11-22. Opus 5.5. Status: RATIFIED 2026-11-22 by his advance words (risposte.md); text at commit eb8c6adf.
 His Q1 a, within the bundled answer "a: tutte raccomandate (Recommended)": one Reference correction patch for the
 release (R0556's precedent, R4 a). Procedure: ADR-0023 Amendment A1; reference/README.md "The procedure", steps 1-6.
 Gate 1 writes NOTHING under reference/. This is the plan Gate 3 executes.
@@ -30,7 +30,7 @@ Gate 1 writes NOTHING under reference/. This is the plan Gate 3 executes.
     include/aminds/am_chipset.h A (dsk_synced's text); G (the class)
     include/aminds/am_memory.h  C (the map text); G (the VPOSW sentence)
   Thirteen files. The hunk count is recorded at Gate 3.
-- The five DA DECIDERE points (docs/gate1/ratifica.txt) are cut with their recommended readings. If he answers
+- The five DA DECIDERE points (docs/gate1/ratifica.md) are cut with their recommended readings. If he answers
   otherwise before Gate 3's step 2, the patch is cut with his answer. If he answers after the freeze, it is a
   new correction, a new patch: an existing patch is never edited (step 1).
 
@@ -65,7 +65,7 @@ Gate 1 writes NOTHING under reference/. This is the plan Gate 3 executes.
       mask, the clamped-stop clause, ae_consumed_bytes, the vector-9 cell and the trace clause, the >= wrap and
       the kept LOF);
     - the twin check (spec J item 7) holds.
-(9) Goldens: step 6 is specs/goldens_plan.txt.
+(9) Goldens: step 6 is specs/goldens_plan.md.
 
 3. THE TAG AND THE FREEZE (Gate 5)
 - The tag frozen-reference-r0565 is placed on the commit that lands on main (R0563's D-A3.8 item 6 precedent:

@@ -1,7 +1,7 @@
 R0565 GATE 1 - ITEM 4: WHAT 313-LINE NON-INTERLACED FIELDS DO TO THE BOARD'S PACING AND PRESENTATION
 2026-11-22. Opus 5.5. Read-only reading of the worktree r0565-gate0 (main with R0563 merged, 79689ce4) and
 of the board captures in /home/francesco/projects/Aminds/logs (read, not copied). No board, no build.
-Status: RATIFIED 2026-11-22 by his advance words (risposte.md); text at commit <TBD>.
+Status: RATIFIED 2026-11-22 by his advance words (risposte.md); text at commit eb8c6adf.
 Labels: [established] read in the code or a capture at the cited place; [inferred] reasoned from it.
 
 The question (Gate 0, t3_goldens_cost.md section 5, "GATE 1 ITEM"): under G (ADR-0040 A1), every field after
