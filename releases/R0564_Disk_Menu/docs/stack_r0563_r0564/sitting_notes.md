@@ -31,3 +31,4 @@ Kept as the sitting runs, so that his words are recorded verbatim before the Gat
   - **t=265:** the audio window's `lead_min_us=-191`, `late=1`. It is one late audio field with the menu long closed, well inside rule L's -5000 us bound. Rule L is read on *Spooky Town*, not on *Eon*. It is recorded for comparison with boot 2.
 - **One status line damaged** (t=165: spaces inside tokens; R-UART-RX-DAMAGE), with no consequence.
 - **Asked of him, because his words do not name them:** the title "EON", whether music and picture stayed together, and whether the stop was acceptable.
+- **His words, as received:** "titolo EON sì, musica e immagine insieme, fermo accettabile". **Boot 1 PASSES** on every point of its row. R-DM-STOPFRAME's trigger ("his eye judges the stop unacceptable, or `dm_take_late` non-zero") does not fire.
