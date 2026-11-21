@@ -1,0 +1,24 @@
+# gen_input.py T [play_fields] : the survey's start-input script from field T (title seen), then a play phase
+import sys
+T = int(sys.argv[1]); PLAY = int(sys.argv[2]) if len(sys.argv) > 2 else 3000
+ev = []
+def at(f, s): ev.append((f, s))
+def tap_joy(f, bits=0x10, hold=10): at(f, 'joy sw 0x%02x' % bits); at(f + hold, 'joy sw 0')
+def tap_key(f, code, hold=6): at(f, 'key make %02x' % code); at(f + hold, 'key break %02x' % code)
+def tap_mouse(f, hold=10): at(f, 'mouse btn 1'); at(f + hold, 'mouse btn 0')
+seq = [('fire2', lambda f: tap_joy(f)), ('mouseL', lambda f: tap_mouse(f)), ('space', lambda f: tap_key(f, 0x40)),
+       ('return', lambda f: tap_key(f, 0x44)), ('f1', lambda f: tap_key(f, 0x50)), ('key1', lambda f: tap_key(f, 0x01)),
+       ('down', lambda f: tap_joy(f, 0x02)), ('fire2b', lambda f: tap_joy(f)), ('fire2c', lambda f: tap_joy(f))]
+f = T
+for name, fn in seq:
+    fn(f); print('# %s at field %d (t=%.1f s)' % (name, f, f / 50.0), file=sys.stderr); f += 200
+P = f; print('# play from field %d (t=%.1f s) to %d' % (P, P / 50.0, P + PLAY), file=sys.stderr)
+k = 0
+while f < P + PLAY:
+    d = [0x08, 0x04, 0x08, 0x04, 0x01, 0x08, 0x04, 0x02][k % 8]
+    at(f, 'joy sw 0x%02x' % d); at(f + 40, 'joy sw 0x%02x' % (d | 0x10)); at(f + 46, 'joy sw 0x%02x' % d); at(f + 60, 'joy sw 0')
+    if k % 5 == 4: tap_mouse(f + 70)
+    f += 100; k += 1
+ev.sort(key=lambda e: e[0])
+for fr, s in ev: print('%d %s' % (fr, s))
+print('# end %d' % (P + PLAY), file=sys.stderr)

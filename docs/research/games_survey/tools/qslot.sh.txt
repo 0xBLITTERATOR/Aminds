@@ -1,0 +1,13 @@
+#!/bin/bash
+# qslot.sh K : one of three slots; pops queue2.txt under a lock; "STOP" (left in place) ends every slot
+SLOT=$1
+cd /home/francesco/aminds-build/games-survey
+until grep -q STOPPED qdone.log; do sleep 5; done
+while true; do
+  l=$(flock q2.lock bash -c 'l=$(head -1 queue2.txt); [ -n "$l" ] && [ "$l" != STOP ] && sed -i 1d queue2.txt; echo "$l"')
+  [ "$l" = STOP ] && exit 0
+  [ -z "$l" ] && { sleep 5; continue; }
+  set -- $l
+  scripts/run_title2.sh "$@" > /dev/null 2>&1
+  echo "$6/$1 done $(date +%T) slot $SLOT" >> qdone.log
+done
