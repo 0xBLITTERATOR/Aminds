@@ -219,9 +219,11 @@ static const uint8_t k_intreq_bit_level[14] = {
  * level derived inside am_chipset_ipl would make this field a cache and
  * would silently break what machine_state_equal's memcmp MEANS.
  *
- * R0563 (ADR-0023 Amendment A2): the body is ipl_level_of, a function of
- * two values, so that am_chipset_ipl_at applies THE SAME derivation to the
- * values a sample sees; derive_ipl stores its result exactly as before.
+ * R0563 (ADR-0023 Amendment A2): the derivation as a function of two
+ * values, so that am_chipset_ipl_at applies THE SAME derivation to the
+ * values a sample sees. In the Frozen Reference derive_ipl is a one-line
+ * wrapper over it; in the new machine derive_ipl carries the same text
+ * written out (addendum D-A3.8), held equal by check_ipl_text.sh.
  */
 static uint8_t ipl_level_of(uint16_t intreq, uint16_t intena)
 {
@@ -245,16 +247,19 @@ static uint8_t ipl_level_of(uint16_t intreq, uint16_t intena)
 }
 
 /*
- * RESEARCH VARIANT V2a (branch research-r0563-v2a, Roadmap section 6: no
- * Gates, may be discarded; NOT release code until ADR-0023 A3's addendum
- * D-A3.8, drafted beside it, is ratified). derive_ipl keeps the base's
- * (pre-A2) text, statement for statement, instead of A2's one-line wrapper
- * over ipl_level_of. The level it stores is the same function of the same
- * two fields as ipl_level_of's (the 14-bit derivation is written twice, on
- * purpose): the reason is the board compiler's shaping of the inlined
- * per-colour-clock function (enter_one_cck.part.0), which the wrapper
- * reshapes; R0563 Gate 3 on A3, docs/gate3_a3/board_investigation.md
- * section 6, and sitting_notes.md. ipl_level_of stays the windowed path's.
+ * ADR-0023 A3, addendum D-A3.8 (RATIFIED by Francesco 2026-11-21, "a:
+ * ratifico (Recommended)"): derive_ipl keeps main's (pre-A2) text,
+ * statement for statement, instead of A2's one-line wrapper over
+ * ipl_level_of: the same function of the same two fields, written twice ON
+ * PURPOSE. The reason is not behaviour. The board compiler (GCC 15.2.1,
+ * -O3, LTO) lays out the inlined per-colour-clock function
+ * (enter_one_cck.part.0) differently when derive_ipl is the wrapper, and on
+ * Spooky Town that layout broke rule L (t = 10: -39,498 us with the
+ * wrapper, -2,545 us with this text; R0563 docs/gate3_a3/). WHY that layout
+ * costs time on the Cortex-A72 is NOT established; the reading is one board
+ * boot. check_ipl_text.sh holds this text equal to ipl_level_of's;
+ * check_cck_structure.sh says when the layout stops holding. The Frozen
+ * Reference keeps the wrapper (D-A3.7).
  */
 static void derive_ipl(am_chipset_t *chipset)
 {

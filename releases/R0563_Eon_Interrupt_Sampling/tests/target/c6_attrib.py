@@ -59,6 +59,10 @@ eoc = [x for x in ins if x[1] == "enter_one_cck.part.0"]
 # the WINDOW's functions (A2's, kept by A3): ipl_note_write (a register write's note), am_chipset_ipl_at, am_chipset_ipl_polled, and A3's
 # am_chipset_attach_clock. ipl_level_of is NOT one of them: it is ADR-0023 D3's derivation, which A2 factored out of derive_ipl (the base's
 # derive_ipl holds the same loop), so it is reported with derive_ipl, as the derivation.
+# [D-A3.8 (A3.3), RATIFIED by Francesco 2026-11-21 ("a: ratifico (Recommended)"): in the new machine derive_ipl holds the loop again, written
+#  out as main's text, and ipl_level_of serves only the windowed path (am_chipset_ipl_at); the two are still reported together, as the
+#  derivation. This comment said only that A2 had factored the loop out, true of A3 as sat, not of the release from D-A3.8 on. Comment only;
+#  this tool is registered in neither ctest nor verify. Fixed, not worked around.]
 WINF = ("ipl_note_write", "am_chipset_ipl_at", "am_chipset_ipl_polled", "am_chipset_attach_clock")
 ipl_fns = [x for x in eoc if x[5] in WINF]
 der = [x for x in eoc if x[5] in ("derive_ipl", "ipl_level_of")]

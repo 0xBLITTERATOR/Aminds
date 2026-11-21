@@ -13,6 +13,12 @@
 #  (T-EQUIV) and the two trees' trace comparison (run_ipl_diff.sh: a failing case is the killer "T-DIFF:<case>"). An A2 mutant must still
 #  fail in both trees on every case named; an A3 mutant must be killed in the new tree, and its named killers are PREDICTIONS (spec 3.5):
 #  the measured killers are printed, and a prediction not met is reported, not hidden.]
+# [R0563 Gate 3 on addendum D-A3.8 (A3.3) to Amendment A3 (RATIFIED by Francesco 2026-11-21, "a: ratifico (Recommended)"), item 3: every
+#  variant now also runs T-TEXT, check_ipl_text.sh copied into the variant's scratch tree and run from its own path there (its ROOT is derived
+#  from its location, so it reads the mutated tree); a failing T-TEXT is the killer "T-TEXT". M0 must pass it too. Two new mutants, the new
+#  tree only, must be killed by T-TEXT: A3-7, A3's one-line wrapper restored in derive_ipl (the text the board sitting read late; no
+#  behaviour test can see it), and A3-8, revision 2's mutant, derive_ipl's loop bound 14u -> 13u (the behaviour tests' killers printed as
+#  measured). 2026-11-21.]
 #   TMPDIR=<outside any git work tree> bash mutate_ipl_write_latency.sh
 set -u
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -55,13 +61,16 @@ build() {     # <tree> <out>: the edited units recompiled over the base objects,
 kills() {     # <output file>...: the starred case names that failed, and T-DIFF's failing cases, one line
     { sed -n 's/^  \[FAIL\] \*\*\* \(T[0-9A-Z-]*\): .*/\1/p' "$@"; sed -n 's/^  \[FAIL\] \(T[0-9]*\|RND[0-9]\): .*/T-DIFF:\1/p' "$@"; } | sort -u | tr '\n' ' ' | sed 's/ $//'
 }
-runall() {    # <bin dir> <out dir>: the main runs, the equiv runs and the trace comparison; their exit codes in rc.*
-    local b="$1" o="$2"
+runall() {    # <bin dir> <out dir> <tree>: the main runs, the equiv runs, the trace comparison and T-TEXT; their exit codes in rc.*
+    local b="$1" o="$2" tr="$3" tt="$3/releases/R0563_Eon_Interrupt_Sampling/tests/host"
     "$b/t" > "$o/out" 2>&1; echo $? > "$o/rc.t"
     "$b/t_ref" > "$o/out_ref" 2>&1; echo $? > "$o/rc.tr"
     "$b/t" equiv > "$o/eq" 2>&1; echo $? > "$o/rc.e"
     "$b/t_ref" equiv > "$o/eq_ref" 2>&1; echo $? > "$o/rc.er"
     bash "$HERE/run_ipl_diff.sh" "$b/t" "$b/t_ref" > "$o/diff" 2>&1; echo $? > "$o/rc.d"
+    mkdir -p "$tt"; cp "$HERE/check_ipl_text.sh" "$tt/"   # T-TEXT on the variant's own tree (D-A3.8 item 3)
+    bash "$tt/check_ipl_text.sh" > "$o/text" 2>&1; echo $? > "$o/rc.x"
+    grep -q "^check_ipl_text: " "$o/text" || echo 9 > "$o/rc.x"   # it must have run to its verdict
 }
 variant() {   # <id> <scope: both|new> <description> <edit function> <killer case names...>
     local id="$1" scope="$2" desc="$3" fn="$4"; shift 4
@@ -69,12 +78,13 @@ variant() {   # <id> <scope: both|new> <description> <edit function> <killer cas
     mkdir -p "$d/tree"; cp -r src include reference "$d/tree/"
     "$fn" "$d/tree" || exit 3
     build "$d/tree" "$d/bin" > "$d/build.log" 2>&1 || { echo "build of $id failed:"; tail -5 "$d/build.log"; exit 2; }
-    runall "$d/bin" "$d"
-    local r1 r2 re rer rd; r1=$(cat "$d/rc.t"); r2=$(cat "$d/rc.tr"); re=$(cat "$d/rc.e"); rer=$(cat "$d/rc.er"); rd=$(cat "$d/rc.d")
+    runall "$d/bin" "$d" "$d/tree"
+    local r1 r2 re rer rd rx; r1=$(cat "$d/rc.t"); r2=$(cat "$d/rc.tr"); re=$(cat "$d/rc.e"); rer=$(cat "$d/rc.er"); rd=$(cat "$d/rc.d"); rx=$(cat "$d/rc.x")
     local mk rk; mk=$(kills "$d/out" "$d/eq" "$d/diff"); rk=$(kills "$d/out_ref" "$d/eq_ref")
+    [ "$rx" != 0 ] && mk=$(echo "$mk T-TEXT" | sed 's/^ //')
     if [ "$id" = M0 ]; then
-        [ "$r1$r2$re$rer$rd" = 00000 ] && ok "M0 ($desc): passes in both trees (main, equiv, trace comparison)" \
-          || bad "M0 FAILS (machine $r1, reference $r2, equiv $re/$rer, diff $rd)"
+        [ "$r1$r2$re$rer$rd$rx" = 000000 ] && ok "M0 ($desc): passes in both trees (main, equiv, trace comparison, T-TEXT)" \
+          || bad "M0 FAILS (machine $r1, reference $r2, equiv $re/$rer, diff $rd, T-TEXT $rx)"
         rm -rf "$d"; return
     fi
     local k missing=""
@@ -92,11 +102,11 @@ variant() {   # <id> <scope: both|new> <description> <edit function> <killer cas
         for k in "$@"; do
             case " $mk " in *" $k "*) ;; *) missing="$missing $k";; esac
         done
-        if [ "$r1" != 0 ] || [ "$re" != 0 ] || [ "$rd" != 0 ]; then
+        if [ "$r1" != 0 ] || [ "$re" != 0 ] || [ "$rd" != 0 ] || [ "$rx" != 0 ]; then
             if [ -z "$missing" ]; then ok "$id ($desc): KILLED in the new tree (measured: $mk; predicted $*: all met; the Reference build is unedited: main $r2, equiv $rer)"
             else ok "$id ($desc): KILLED in the new tree (measured: $mk; predicted $*: NOT MET:$missing - recorded; the Reference build is unedited: main $r2, equiv $rer)"; fi
         else
-            bad "$id ($desc) SURVIVES in the new tree (main $r1, equiv $re, diff $rd; predicted $*)"
+            bad "$id ($desc) SURVIVES in the new tree (main $r1, equiv $re, diff $rd, T-TEXT $rx; predicted $*)"
         fi
     fi
     rm -rf "$d"
@@ -203,6 +213,26 @@ a3_merge() { edit "$(NCH "$1")" '    if (chipset->ipl_hold_until == 0u) {
         /* no window open' || return 3; }
 a3_skip()  { edit "$(NMA "$1")" '            || memcmp((const unsigned char *)a + r1, (const unsigned char *)b + r1, k0 - r1) != 0
             || memcmp((const unsigned char *)a + k1, (const unsigned char *)b + k1, t0 - k1) != 0) {' '            || memcmp((const unsigned char *)a + r1, (const unsigned char *)b + r1, t0 - r1 + 0u * (k1 - k0)) != 0) {   /* MUTANT A3-5 */' || return 3; }
+# D-A3.8's two (item 3): the new machine's derive_ipl edited; T-TEXT must kill both
+a3_wrap() { python3 -I - "$(NCH "$1")" <<'PY3' || return 3
+import sys, re
+p = sys.argv[1]; t = open(p, encoding='utf-8').read()
+m = re.search(r"static void derive_ipl\(am_chipset_t \*chipset\)\n\{\n.*?\n\}\n", t, re.S)
+if not m or t.count("static void derive_ipl(am_chipset_t *chipset)\n{") != 1: sys.exit(1)
+t = t[:m.start()] + "static void derive_ipl(am_chipset_t *chipset)\n{\n    chipset->ipl = ipl_level_of(chipset->intreq, chipset->intena);   /* MUTANT A3-7: A3's wrapper restored */\n}\n" + t[m.end():]
+open(p, 'w', encoding='utf-8').write(t)
+PY3
+}
+a3_bound() { python3 -I - "$(NCH "$1")" <<'PY3' || return 3
+import sys
+p = sys.argv[1]; t = open(p, encoding='utf-8').read()
+i = t.index("static void derive_ipl(am_chipset_t *chipset)\n{"); j = t.index("\n}\n", i)
+body = t[i:j]; old = "for (bit = 0u; bit < 14u; bit++) {"
+if body.count(old) != 1: sys.exit(1)
+t = t[:i] + body.replace(old, "for (bit = 0u; bit < 13u; bit++) {   /* MUTANT A3-8: derive_ipl's loop bound */") + t[j:]
+open(p, 'w', encoding='utf-8').write(t)
+PY3
+}
 a3_plus1() { edit "$(NCH "$1")" 'chipset->ipl_clock_src->cck : 0u)' 'chipset->ipl_clock_src->cck + 1u : 0u)   /* MUTANT A3-6 */' || return 3; }
 
 variant M0   both "no edit"                                                            m_none
@@ -226,6 +256,8 @@ variant A3-3 new  "the slow path without its retire"                            
 variant A3-4 new  "the merge test != 0"                                                a3_merge  T4 T13
 variant A3-5 new  "am_chipset_state_equal without the pointer skip"                    a3_skip   T-EQUIV3
 variant A3-6 new  "the clock read is cck + 1"                                          a3_plus1  T1 T3
+variant A3-7 new  "derive_ipl is A3's one-line wrapper again (D-A3.8)"                 a3_wrap   T-TEXT
+variant A3-8 new  "derive_ipl's loop bound 14u -> 13u (D-A3.8)"                        a3_bound  T-TEXT
 
 if [ $fail = 0 ]; then echo "R0563 MUTANTS: PASS"; else echo "R0563 MUTANTS: FAIL"; fi
 exit $fail

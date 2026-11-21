@@ -4,6 +4,10 @@
 # [REWRITTEN by R0563 Gate 3 on ADR-0023 Amendment A3 (RATIFIED by Francesco 2026-11-21, "ratifico, tutte a (Recommended)"; spec_delta 3.4,
 #  G2 C-1). A2's "the same functions in both trees" became, by his Q2 (a), "the same rule, not the same representation": the new machine
 #  carries D-A3.1..D-A3.6 and the Frozen Reference keeps A2's text. What this script now holds:]
+# [EXTENDED by R0563 Gate 3 on addendum D-A3.8 (A3.3) to Amendment A3 (RATIFIED by Francesco 2026-11-21, "a: ratifico (Recommended)"): the
+#  new machine's derive_ipl is no longer A2's wrapper. It carries main's pre-A2 text, so the derivation has TWO texts in the new machine, and
+#  item (7) below is the FOURTH declared exception, beside the three of D-A3.2 and D-A3.3 in (1) (the merge test, the clock read, the store).
+#  Until D-A3.8 this script did not read derive_ipl at all. 2026-11-21.]
 #   (1) ipl_level_of and am_chipset_ipl_at have EQUAL bodies in both trees (whitespace-normalised); ipl_note_write and
 #       am_chipset_ipl_polled are equal EXCEPT THE DECLARED LINES below, applied to the Reference's body as exact substitutions:
 #         the merge test   "if (chipset->ipl_hold_until <= chipset->ipl_poll_cck) {"  ->  "if (chipset->ipl_hold_until == 0u) {"   (D-A3.2, I1)
@@ -22,7 +26,20 @@
 #       cpu_word_cycles = 0u tests ipl_hold_until == 0u, the fast path is the eager level, and the slow path holds A2's sample, then
 #       the read, then the retire, in that order (M14); one am_chipset_ipl_at, one am_chipset_ipl_polled, no am_chipset_ipl, in both;
 #   (5) the step-end stamp and the request CCK (both trees, unchanged from A2);
-#   (6) N-4: in am_machine.c the only am_bus_elapse call is the stopped branch's, and between each stamp and its return nothing is called.
+#   (6) N-4: in am_machine.c the only am_bus_elapse call is the stopped branch's, and between each stamp and its return nothing is called;
+#   (7) D-A3.8, the fourth declared exception: the Reference's derive_ipl body is exactly A2's wrapper (D-A3.7), and the new machine's
+#       derive_ipl body equals ipl_level_of's (held equal in both trees by (1)) with exactly five WHOLE-STATEMENT substitutions, each of
+#       which must occur EXACTLY ONCE in the body it is applied to, in the manner of declared() (the text compared starts at the function's
+#       name, so S1 rewrites the signature):
+#         S1 "ipl_level_of(uint16_t intreq, uint16_t intena) {"  ->  "derive_ipl(am_chipset_t *chipset) {"
+#         S2 "if ((intena & AM_CHIPSET_INT_INTEN) == 0u) {"     ->  "if ((chipset->intena & AM_CHIPSET_INT_INTEN) == 0u) {"
+#         S3 "return 0u;"                                        ->  "chipset->ipl = 0u; return;"
+#         S4 "pending = (uint16_t)(intreq & intena & AM_CHIPSET_INTREQ_MASK);"
+#                                                                ->  "pending = (uint16_t)(chipset->intreq & chipset->intena & AM_CHIPSET_INTREQ_MASK);"
+#         S5 "return level;"                                     ->  "chipset->ipl = level;"
+#       everything else (the declarations, the loop and its bound, the table lookup) equal character for character; and, comment-blind,
+#       "static void derive_ipl(am_chipset_t *chipset)" occurs exactly once in the new machine's am_chipset.c (the return type lies outside
+#       the compared text).
 set -u
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../../.." && pwd)"
 fail=0
@@ -219,5 +236,32 @@ sys.exit(0 if re.search(r"am_status_t am_bus_cpu_cycle\(.*?status = settle_debt\
       && ok "(5) ${T:-machine }am_bus.c: cpu_req_cck recorded once, right after settle_debt in am_bus_cpu_cycle (before any wait); both zeroed in am_bus_reset; the bus never writes cpu_req_end otherwise" \
       || bad "(5) ${T}am_bus.c: the request CCK or the reset is not as specified (record $nr, zero $nz/$ne2, end writes $nw)"
 done
+# (7) D-A3.8: the derivation's second text
+rd=$(body "$ROOT/reference/src/machine/am_chipset.c" derive_ipl)
+[ "$rd" = 'derive_ipl(am_chipset_t *chipset) { chipset->ipl = ipl_level_of(chipset->intreq, chipset->intena); }' ] \
+  && ok "(7) reference/ derive_ipl is A2's one-line wrapper over ipl_level_of, exactly (D-A3.7)" || bad "(7) reference/ derive_ipl is not A2's wrapper: ${rd:-absent}"
+lv=$(body "$ROOT/src/machine/am_chipset.c" ipl_level_of); dv=$(body "$ROOT/src/machine/am_chipset.c" derive_ipl)
+exp=$(printf '%s' "$lv" | python3 -I -c '
+import sys
+t = sys.stdin.read().rstrip("\n")
+subs = [   # D-A3.8 (A3.3) item 3: S1-S5, each a whole statement (S1 the signature), each exactly once
+    ("ipl_level_of(uint16_t intreq, uint16_t intena) {", "derive_ipl(am_chipset_t *chipset) {"),
+    ("if ((intena & AM_CHIPSET_INT_INTEN) == 0u) {", "if ((chipset->intena & AM_CHIPSET_INT_INTEN) == 0u) {"),
+    ("return 0u;", "chipset->ipl = 0u; return;"),
+    ("pending = (uint16_t)(intreq & intena & AM_CHIPSET_INTREQ_MASK);",
+     "pending = (uint16_t)(chipset->intreq & chipset->intena & AM_CHIPSET_INTREQ_MASK);"),
+    ("return level;", "chipset->ipl = level;"),
+]
+for k, (old, new) in enumerate(subs, 1):
+    if t.count(old) != 1:
+        print("S%d occurs %d times in ipl_level_of" % (k, t.count(old)), file=sys.stderr); sys.exit(1)
+    t = t.replace(old, new)
+print(t)') || bad "(7) a declared substitution S1-S5 does not occur exactly once in ipl_level_of's body"
+if [ -n "$lv" ] && [ -n "$dv" ] && [ -n "$exp" ] && [ "$exp" = "$dv" ]; then
+    ok "(7) the new machine's derive_ipl is ipl_level_of's body with exactly the five declared statement substitutions S1-S5 (D-A3.8, the fourth exception)"
+else bad "(7) the new machine's derive_ipl is not ipl_level_of's body with exactly S1-S5 (D-A3.8)"; fi
+ns=$(strip "$ROOT/src/machine/am_chipset.c" | grep -c 'static void derive_ipl(am_chipset_t \*chipset)')
+[ "$ns" = 1 ] && ok "(7) the new machine: static void derive_ipl(am_chipset_t *chipset) occurs exactly once in am_chipset.c (comment-blind)" \
+  || bad "(7) the new machine: the derive_ipl signature occurs $ns times (want 1)"
 if [ $fail = 0 ]; then echo "check_ipl_text: PASS"; else echo "check_ipl_text: FAIL"; fi
 exit $fail
