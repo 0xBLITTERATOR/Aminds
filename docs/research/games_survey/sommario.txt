@@ -1,0 +1,57 @@
+SOMMARIO PER FRANCESCO - i giochi della cartella "Aminds game" sul PC
+=====================================================================
+(Ricerca, nessuna modifica a src/ o reference/. Dettagli e prove: findings.txt, stessa cartella.)
+
+Cosa ho fatto
+- Ho avviato tutti i 20 dischi "1" (o "A") sulla macchina di main, Kickstart 1.3 come sulla scheda,
+  disco in DF0: prima 180 s senza toccare niente, poi con un copione di input (fuoco joystick porta 2,
+  pulsante sinistro del mouse, SPAZIO, INVIO, F1, "1", giu', fuoco, poi 60 s di gioco a destra/sinistra
+  con fuoco). Il copione passa dal registro di input deterministico, quindi anche l'Oracolo lo usa.
+- L'Oracolo (macchina contro il Riferimento congelato, epsilon = 0, immagine e suono) e' PASSATO in
+  tutte le esecuzioni non modificate. Nessun FATAL, nessun errore del modello.
+
+Quanti funzionano (per quanto vede il PC)
+- Tutti i 20 dischi si avviano (il drive gira, nessuno resta sulla schermata "inserisci disco").
+- Arrivano al gioco vero e proprio con il copione: Xenon (fuoco porta 2 su "PRESS FIRE"),
+  Bubble Bobble (tasto "1"), Bomb Jack (clic sinistro, poi fuoco: punteggio, vite perse, game over).
+- Pegasus e tek-crapbox-25 sono demo, non giochi: girano da sole fino in fondo.
+- Gli altri (Double Dragon, Fire and Ice, Giana Sisters, Last Ninja 3, Samurai, Shinobi, Toki,
+  Turrican, Arkanoid, Lionheart) arrivano all'intro del crack o al titolo; la seconda passata con il
+  copione e' in coda (la macchina era occupata dalla verifica R0563 e mi e' stato chiesto di fermarmi).
+
+Quali falliscono e perche'
+- PANG: BUG DEL MODELLO, comune a macchina e Riferimento (per questo l'Oracolo non lo vede).
+  L'input arriva (il clic sinistro chiude l'intro, il fuoco parte subito), ma dopo il gioco va in crash
+  in 5 s, sempre allo stesso campo, anche senza nessun input. Causa: il controller del disco apre il
+  "cancello" WORDSYNC con una parola di sincronismo vista mentre il DMA del disco e' SPENTO. Il loader
+  di Pang spegne il DMA, aspetta 92 ms con il motore acceso, poi legge una traccia aspettandosi che
+  la lettura parta da un sincronismo; nel modello parte a meta' settore, l'ultimo settore esce dal
+  buffer, il checksum fallisce, il loader smette dopo 4 settori su ~220 e il gioco scompatta spazzatura.
+  Prova: con una correzione di una riga, solo in una build di prova fuori dal repository, Pang arriva
+  alla mappa delle citta' e gioca (livello 2-4 MT.KEIRIN, tempo 103, giocatore e palla).
+  Proposta: una release che corregga Riferimento e macchina (emendamento ad ADR-0031): il cancello si
+  apre solo con un sincronismo visto a DMA avviato, come dice il manuale (node0195: "DMA will start
+  with the following word"). Poi rifare tutti i titoli di questa indagine (Lionheart per primo: lo
+  schermo di testo con caratteri spazzatura ha la stessa firma).
+  Riga secondaria: in un doppio errore durante l'eccezione il 68000 vero si ferma (HALT); il modello
+  invece rientra all'infinito nell'eccezione. Cambia solo l'aspetto del crash.
+- DOUBLE DRAGON II: ADF DIFETTOSO, non il modello. Il file "z" sul disco e' lungo 0 byte, quindi la
+  startup-sequence si ferma ("Unable to load z: Error code 121"). Scrivendo "dragon" il gioco parte ma
+  salta a $7F000 dove non c'e' nulla: Guru Meditation 0000000B. Ho verificato che la CPU scompatta il
+  gioco in modo identico, byte per byte, a una riscrittura indipendente della stessa routine in Python.
+  Soluzione: un'altra copia del disco.
+- ALTERED BEAST: il menu del trainer si comanda con il MOUSE (legge solo mouse e pulsanti, mai il
+  joystick); il fuoco e i tasti non fanno nulla. Non e' un difetto: serve un copione che muova il mouse
+  su "Start Game" e clicchi (in coda).
+
+Chi chiede il secondo disco
+- Nessuno entro 180 s dal primo disco. Lo strumento sa gia' fare "disk insert" quando servira'.
+
+Migliori candidati per la prima seduta sulla scheda
+- Xenon, Bubble Bobble, Bomb Jack: arrivano al gioco sul PC con l'Oracolo esatto.
+- Pegasus e tek-crapbox-25 (demo che vanno da sole) come prova di carico senza input.
+- Pang solo dopo la release WORDSYNC; Double Dragon II solo con un ADF buono.
+
+Dove sono le immagini (solo in scratch, mai committate)
+- /home/francesco/aminds-build/games-survey/sheets/ (una tavola per titolo)
+- /home/francesco/aminds-build/games-survey/runs/<titolo>/frames/ e runs2/<titolo>/frames/

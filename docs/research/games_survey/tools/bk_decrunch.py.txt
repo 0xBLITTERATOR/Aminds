@@ -1,0 +1,75 @@
+# bk_decrunch.py CODE.bin HDR_OFF OUT : DD2's decruncher (code offsets 0x66-0x17e), mirrored instruction by instruction in Python
+import sys, struct
+c = open(sys.argv[1], 'rb').read(); hdr = int(sys.argv[2], 0)
+L = lambda o: struct.unpack('>I', c[o:o + 4])[0]
+M = 0xffffffff
+d1 = L(hdr + 8); a0 = hdr + 12 + d1; a1 = L(hdr + 4)
+a0 -= 4; a2 = (L(a0) + a1) & M; a0 -= 4; d0 = L(a0)
+mem = {}; X = 0; d2 = d3 = 0
+def lsr():
+    global d0, X
+    b = d0 & 1; d0 >>= 1; X = b; return b, d0 == 0
+def reload():   # 0x156: d0 = -(a0); move #16,ccr (X=1); roxr.l #1,d0
+    global d0, X, a0
+    a0 -= 4; d0 = L(a0); b = d0 & 1; d0 = (d0 >> 1) | (1 << 31); X = b; return b
+def getbit():
+    b, z = lsr()
+    if z: b = reload()
+    return b
+def getbits(n):   # 0x170
+    global d2, X
+    cnt = (n - 1) & 0xffff; d2 = 0
+    while True:
+        b, z = lsr()
+        if z: b = reload()
+        d2 = ((d2 << 1) | b) & M
+        cnt = (cnt - 1) & 0xffff
+        if cnt == 0xffff: return d2
+lo = a1; hi = a2; n_out = 0
+while True:
+    d2 = getbits(3)
+    if (d2 & 0xff) != 0:
+        if (d2 & 0xffff) == 7:
+            if getbit() == 0:
+                d2 = getbits(4); d2 = (d2 & 0xffff0000) | ((d2 + 7) & 0xffff)
+            else:
+                d2 = getbits(10)
+                if (d2 & 0xffff) == 0: d2 = getbits(18)
+        d2 = (d2 & 0xffff0000) | ((d2 - 1) & 0xffff)
+        while True:   # 0x9e: literal bytes
+            for _ in range(8):
+                b = getbit(); d3 = ((d3 << 1) | b) & M
+            a2 -= 1; mem[a2] = d3 & 0xff
+            d2 = (d2 & 0xffff0000) | ((d2 - 1) & 0xffff)
+            if (d2 & 0xffff) == 0xffff: break
+    # 0xce
+    if struct.unpack('>i', struct.pack('>I', a1))[0] >= struct.unpack('>i', struct.pack('>I', a2 & M))[0]: break
+    d2 = getbits(2); d3 = 2; d1 = 8
+    if (d2 & 0xffff) != 0:
+        d3 = 4
+        if (d2 & 0xffff) == 2: kind = 'L12a'
+        else:
+            d3 = 3
+            if (d2 & 0xffff) == 1: kind = 'L11c'
+            else:
+                d2 = getbits(2)
+                if (d2 & 0xffff) == 3: d2 = getbits(8); d3 = d2 & 0xffff
+                elif (d2 & 0xffff) == 2: d2 = getbits(2); d3 = (d2 + 7) & 0xffff
+                else: d3 = (d2 + 5) & 0xffff
+                kind = 'L12a'
+        if kind == 'L11c':
+            d1 = 8
+            if getbit() == 0: d1 = 14
+        else:
+            d1 = 16
+            if getbit() == 1:
+                d1 = 8
+                if getbit() == 0: d1 = 12
+    d2 = getbits(d1)
+    d3 = (d3 - 1) & 0xffff
+    while True:
+        src = (a2 + d2 - 1) & M; a2 -= 1; mem[a2] = mem.get(src, 0)
+        d3 = (d3 - 1) & 0xffff
+        if d3 == 0xffff: break
+print('out range %06x..%06x bytes %d  a0 end %x (data start %x)' % (a2, hi, hi - a2, a0, hdr + 12))
+buf = bytes(mem.get(i, 0) for i in range(a2, hi)); open(sys.argv[3], 'wb').write(struct.pack('>I', a2) + buf)

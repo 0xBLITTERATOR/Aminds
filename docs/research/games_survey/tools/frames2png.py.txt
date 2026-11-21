@@ -1,0 +1,15 @@
+# frames2png.py DIR : every fNNNNNN.ppm -> fNNNNNN.png (half width, PNG filter 0), the PPM deleted. Scratch only.
+import sys, os, re, zlib, struct
+d = sys.argv[1]
+def ch(t, b): c = struct.pack('>I', len(b)) + t + b; return c + struct.pack('>I', zlib.crc32(t + b) & 0xffffffff)
+for n in sorted(os.listdir(d)):
+    if not n.endswith('.ppm'): continue
+    p = os.path.join(d, n); b = open(p, 'rb').read(); m = re.match(rb'P6\s+(\d+)\s+(\d+)\s+255\s', b)
+    if not m: continue
+    w, h = int(m.group(1)), int(m.group(2)); px = b[m.end():]; W = w // 2
+    raw = bytearray()
+    for y in range(h):
+        row = px[y * w * 3:(y + 1) * w * 3]; raw += b'\x00'
+        for x in range(W): raw += row[6 * x:6 * x + 3]
+    open(p[:-4] + '.png', 'wb').write(b'\x89PNG\r\n\x1a\n' + ch(b'IHDR', struct.pack('>IIBBBBB', W, h, 8, 2, 0, 0, 0)) + ch(b'IDAT', zlib.compress(bytes(raw), 9)) + ch(b'IEND', b''))
+    os.remove(p)

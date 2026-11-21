@@ -1,0 +1,247 @@
+GAMES SURVEY - every ADF in "/home/francesco/Aminds game/" run on the host
+===========================================================================
+Research (Roadmap section 6): no Gates, no Freeze, may be discarded. No src/ or reference/ change.
+Date: 2026-11-21. Branch research-games-survey, from origin/main 821139e1.
+Asked by Francesco: "prova ad avviare tutti i giochi che ci sono nella cartella Aminds game", then
+"non riesci ad arrivare al gioco vero e proprio?", "si prova anche con il pulsante sinistro del mouse",
+and "devi valutare che in alcuni casi come in Pang, potresti non arrivare alle schermate di gioco e devi
+capire qual e' il motivo e proporre una soluzione".
+
+STATUS OF THIS FILE: see section 0. Rows marked PENDING were not run when CPU use on this machine was
+paused (another agent's R0563 Gate 3 verify needed the host); the queue and the scripts to finish them
+are in section 7.
+
+
+0. HEADLINE
+-----------
+* The Perceptual Oracle (machine against the Frozen Reference, epsilon = 0, frames and audio) PASSED on
+  every one of the 42 unmodified runs (20 no-input runs of 180 s, 22 runs with scripted input),
+  2,270-12,000 fields each. No FATAL, no ERROR line, no divergence anywhere.
+* The scripted input path works: keyboard, mouse (port 1) and joystick (port 2) events reach the
+  registers the games poll (traced, section 3), and five titles reached real gameplay with it so far:
+  Xenon, Bomb Jack, Bubble Bobble, and Pang once the bug below is fixed in a scratch build.
+* ONE MODEL BUG FOUND, common to the machine AND the Frozen Reference (so the Oracle cannot see it):
+  the disk controller's WORDSYNC gate is opened by a sync word seen while disk DMA is OFF. A loader
+  that disarms DSKLEN, waits (motor on, sync words passing under the head) and then starts a WORDSYNC
+  read gets DMA that starts mid-sector instead of at a sync word. Pang's loader then misses its last
+  sector, loads a truncated packed file, unpacks garbage and crashes into an exception loop.
+  A one-line scratch experiment (set the gate only while the controller is armed) takes Pang to its
+  city map and to gameplay (section 4.1). This is a Reference correction, i.e. a release.
+* Double Dragon II does not start because the ADF is incomplete (file "z" is 0 bytes; the program jumps
+  to $7F000, which nothing on the disk fills); the emulated CPU's unpacking of the game is byte-identical
+  to an independent Python re-implementation of the same routine (section 4.2). Not a model fault.
+* Many crack intros wait for the LEFT MOUSE BUTTON, not the joystick (Pang's Horizon intro, Bomb Jack,
+  Fire and Ice, Altered Beast's trainer menu is mouse-driven: it never reads JOY1DAT).
+
+
+1. METHOD
+---------
+Machine: main's new machine on the host, the Kickstart 1.3 configuration the board ships (A500 PAL,
+512 KB chip + 512 KB slow RAM), disk in DF0. Tools: the release tools of recent releases, built once from
+origin/main (Release build, CMakeLists.txt targets refexport, refexport_new, oracle):
+  refexport      = the Frozen Reference exporter      (rows, audio, F lines)
+  refexport_new  = the machine exporter, serial schedule (the same machine code the board runs; the board
+                   adds the cores schedule, which R0541-R0546 proved equal to the serial one)
+  oracle frames / oracle audio = the Perceptual Oracle at epsilon = 0
+Invocation, as R0557's oracle_r0557.sh and R0563's run3.sh do it:
+  <exporter> --rom KS1.3 --adf <ADF read in place> --fields N [--script S] --rows R --audio A --out M
+  oracle frames --ref R_ref --new R_new ; oracle audio --ref A_ref --new A_new --manifest M_ref
+Scripted input: refexport's --script (R0508 format, used by R0521/R0522's board compare): lines
+  "FIELD key make|break HEX", "FIELD mouse dx|dy N", "FIELD mouse btn BITS" (bit0 left, bit1 right),
+  "FIELD joy sw BITS" (bit0 up, 1 down, 2 left, 3 right, 4 fire), "FIELD disk insert PATH".
+  The pointing model puts the mouse on game port 1 (JOY0DAT, PRA bit 6) and the joystick on game port 2
+  (JOY1DAT, PRA bit 7), am_pointing_model.h:64-76. The same script drives both exporters, so the Oracle
+  runs with the input as part of the deterministic record.
+Observation: a scratch "probe" build of the machine exporter (tools/probe_refexport.diff.txt; machine
+  code untouched, read-only taps): per field the PC range sampled at every line, SR, SSP, drive motor
+  lines, cylinder, side, step count; per field the count of 68000 reads of CIA-A PRA/SDR/ICR, JOY0DAT,
+  JOY1DAT, POTGOR, INTREQR (through the bus trace, am_bus_trace_attach, R0396) and the port/keyboard
+  model state; optional per-line registers, a cycle-level trace window, a memory dump at a field, and a
+  watch of chosen instruction-fetch addresses. Its F lines equal refexport_new's on every run (checked),
+  and the Oracle was always run on its rows, so the taps change nothing.
+Frames: one picture every 5 s (no input) or every 1 s (with input), kept as small PNGs under
+  /home/francesco/aminds-build/games-survey/runs*/<title>/frames/ (scratch, never committed), and
+  contact sheets in /home/francesco/aminds-build/games-survey/sheets/. I looked at them myself.
+Pass 1: 9,000 fields (180 s), no input. Pass 2: the start sequence from the moment the title/intro is
+  up (T): joystick port 2 FIRE, then LEFT MOUSE BUTTON, SPACE, RETURN, F1, "1", joystick DOWN, FIRE,
+  FIRE, one every 4 s (presses held 6-10 fields), then 60 s of play (left/right/up/down with fire,
+  a left mouse click every 10 s). Generator: tools/gen_input.py.txt.
+Host cost: refexport_new's --profile, host seconds per emulated second on THIS PC (one thread, serial
+  schedule, nice 19, 1-3 runs in parallel beside another agent's builds - noisy, indicative only).
+  It is NOT a board figure; nothing here reads board load.
+
+
+2. TABLE
+--------
+title (disk)          | boots? | reaches title?            | gameplay with scripted input?          | Oracle eps=0 | problems                                   | host %RT
+----------------------+--------+---------------------------+----------------------------------------+--------------+--------------------------------------------+---------
+Xenon                 | yes    | yes, 15 s (logo), attract | YES: port-2 FIRE at the "GAME OVER /   | PASS x2      | none                                       | 25-34
+                      |        | demo by 35 s              | PRESS FIRE" attract (t=43 s); ship     |              |                                            |
+                      |        |                           | moves with the script, pilot portrait  |              |                                            |
+Bomb Jack             | yes    | CLI, then a blue screen   | YES: LEFT MOUSE at t=24 s leaves the   | PASS x2      | without input it sits 180 s on a blue      | 22-41
+                      | (CLI)  | with the pointer only     | blue screen, title picture loads;      |              | screen with the pointer (it waits for a    |
+                      |        |                           | port-2 FIRE at t=52 s: credits, then   |              | click) - not a fault                       |
+                      |        |                           | "PLAYER 1", score 220..880, lives lost |              |                                            |
+Bubble Bobble         | yes    | yes, 25 s; attract with   | YES: key "1" at t=50 s ("PRESS 1 OR 2  | PASS x2      | none                                       | 25
+                      | (CLI)  | hiscores, credits         | TO PLAY"): story screen, ROUND 01,     |              |                                            |
+                      |        |                           | score 30..1090, GAME OVER at the end   |              |                                            |
+Pang                  | yes    | Horizon crack intro (5 s),| NO on main: LEFT MOUSE ends the intro, | PASS on all  | MODEL BUG (WORDSYNC gate, section 4.1):    | 18-31
+                      |        | Ocean logo, credits,      | Ocean logo; any start (fire, mouse, or | 16 Pang runs | after the start input the loader reads one |
+                      |        | "PRESENTS" (no title)     | nothing for 120 s) loads the game and  | (FAIL only   | track badly, the program is truncated, the |
+                      |        |                           | it crashes 5 s later. YES with the     | with the fix,| CPU runs garbage at $10000 and loops on    |
+                      |        |                           | experimental fix: city map, stage 2-4  | as it must)  | exceptions (PC $FC081A, then $220005),     |
+                      |        |                           | "MT.KEIRIN", TIME 103, player + ball   |              | black screen, drive off                    |
+Double Dragon II      | yes    | no: CLI "Unable to load z:| typing "dragon" RETURN at the CLI runs | PASS x2      | BAD ADF (section 4.2): file "z" is 0 bytes;| 26-40
+                      | (CLI)  | Error code 121"           | the game file: Guru #0000000B          |              | "dragon" ends with JMP $7F000 into empty   |
+                      |        |                           | (line-F) after it jumps to $7F000      |              | memory. Unpacking verified correct.        |
+Altered Beast (1)     | yes    | trainer menu (Avenger):   | NO so far: the menu is mouse-driven;   | PASS x2      | script, not model: the menu reads PRA ~2-3 | 25-38
+                      |        | "Unlimited credits NO /   | the joystick and keys do nothing, one  |              | thousand times a field, JOY0DAT and POTGOR |
+                      |        | Start Game"               | left click changes nothing visible     |              | (mouse), never JOY1DAT. Mouse-move script  |
+                      |        |                           |                                        |              | queued (section 7)                         |
+Arkanoid (compilation)| yes    | CLI menu "a - arkanoid,   | typing "a" RETURN loads it: a brick-   | PASS         | needs the typed command (a menu disk)      | 26-45
+                      | (CLI)  | crystal, amegas"          | letter intro scroller; pass 2 PENDING  |              |                                            |
+Double Dragon         | yes    | Hackerlight crack intro   | PENDING                                | PASS         | -                                          | 30
+Fire and Ice (1)      | yes    | crack intro "Left mouse = | PENDING                                | PASS         | -                                          | 25
+                      |        | normal, right = trainer"  |                                        |              |                                            |
+Giana Sisters         | yes    | Red Sector crack intro    | PENDING                                | PASS         | -                                          | 40
+Last Ninja 3 (1)      | yes    | white 15 s, then System 3 | PENDING                                | PASS         | long intro streamed from disk              | 35
+                      |        | logo (90 s), credits,     |                                        |              |                                            |
+                      |        | ninja picture (175 s)     |                                        |              |                                            |
+Lionheart (A)         | yes    | a text screen whose       | PENDING (also with the WORDSYNC fix)   | PASS         | the glyphs are garbage on the host - a     | 40-58
+                      |        | glyphs are garbage, waits |                                        |              | candidate for the same disk bug; it polls  |
+                      |        | (PC $0181B8-$0181DA)      |                                        |              | PRA and POTGOR (mouse buttons)             |
+Samurai               | yes    | LSD crack intro (CLI      | PENDING                                | PASS         | -                                          | 44
+                      | (CLI)  | boot), vector logo        |                                        |              |                                            |
+Shinobi               | yes    | Paranoimia crack intro    | PENDING                                | PASS         | -                                          | 60
+Toki                  | yes    | Corsair crack scroller    | PENDING                                | PASS         | -                                          | 56
+Turrican              | yes    | Tristar/Red Sector intro: | PENDING                                | PASS         | -                                          | 50
+                      |        | "for the trainer press    |                                        |              |                                            |
+                      |        | joystick button..."       |                                        |              |                                            |
+Pegasus (demo, not a  | yes    | CLI "Loading Pegasus!",   | n/a: the demo plays by itself (Offence | PASS         | none                                       | 44
+game)                 | (CLI)  | then the demo             | & Nah Kolor logo, effects, pictures)   |              |                                            |
+tek-crapbox-25 (demo  | yes    | menu picture "Crapbox     | n/a                                    | PASS         | none                                       | 62-75
+pack, 2024)           |        | issue 25", scroller       |                                        |              |                                            |
+
+Second disks (Altered Beast 2, Fire and Ice 2, Last Ninja 3 2, Lionheart B-D): no title asked for a
+second disk within 180 s on its first disk. The exporter supports a scripted "disk insert", to be used
+when a game asks.
+
+All 20 first disks boot: the drive runs, the Kickstart's insert-disk picture is never shown, every disk
+leaves the white boot screen within 5-25 s. No FATAL or assert from the model, no ERROR line.
+
+
+3. IS THE INPUT DELIVERED? (Francesco's question 1-3)
+-----------------------------------------------------
+Yes, on every traced title. Evidence (probe R lines, per field, reads by the 68000):
+* Pang, Horizon intro: 1 read of CIA-A PRA per field; the left click at field 1000 drops PRA bit 6
+  (port_a_input $BF -> $9F) and the intro ends at the next field. At the Ocean logo the game reads PRA
+  about 2,200 times a field (a tight fire-button loop); the port-2 fire at field 2200 drops bit 7 and
+  the loop exits the same field. Both buttons start it; SPACE does not (not read).
+* Xenon: PRA and INTREQR every field; the fire at field 750 is seen (bit 7 low) but ignored while the
+  game is still loading (until t = 32 s); the fire at field 2150, on "PRESS FIRE TO START", starts it.
+* Altered Beast's trainer menu: PRA 1,900-2,900 times a field, JOY0DAT and POTGOR every second field,
+  never JOY1DAT; the port-2 fire is delivered (PRA bit 7 low at field 501) but the menu ignores it;
+  the joystick DOWN reaches JOY1DAT's pins (joypins $EF, counter 01) but nobody reads JOY1DAT.
+  The keyboard: SPACE at field 900 is handshaken (SDR and ICR read, CRA written) - delivered.
+* Timing (question 2): the early presses fall into loading on Xenon and Bubble Bobble (harmless, the
+  later presses start them); presses of 6-10 fields were always long enough.
+* Mapping (question 3): mouse = port 1 (JOY0DAT, PRA bit 6, POTGOR for the right button), joystick =
+  port 2 (JOY1DAT, PRA bit 7) - as on the A500. A joystick in PORT 1 cannot be scripted (the port is
+  fixed by AM_PTR_PORT); none of the traced games needed it.
+
+
+4. WHY SOME TITLES DO NOT REACH GAMEPLAY - CAUSES AND PROPOSED SOLUTIONS
+------------------------------------------------------------------------
+4.1 PANG - MODEL BUG: the WORDSYNC gate latches a sync seen while disk DMA is off
+  Symptom (deterministic, same field with fire, mouse, or no input at all): after the start input the
+  game seeks cylinder 0 -> 33 side 1, reads, unpacks for ~3 s, then at field 2452 (fire at 2200)
+  executes garbage at $10000: a MOVEA loads SSP with $E2F50001 (odd, nonexistent) and the next word is
+  an illegal instruction; the exception cannot stack on an odd SSP, so the model re-enters the
+  Kickstart's default stub $FC081A (vector 3, address error) without end, SSP running down ~$9AE0 a
+  field; later PC = $220005. Black picture, motor off. (A real 68000 would HALT on that double fault;
+  the model keeps re-entering - a secondary deviation, row it separately.)
+  Chain of evidence:
+  a) The loader (at $0B14-$0D04, a standard 11-sector MFM reader) asks for 6,400 words at $7C000 with
+     DSKLEN $9900 twice, ADKCON WORDSYNC|MFMPREC|FAST, DSKSYNC $4489, after writing DSKLEN $4000 and
+     waiting ~92 ms on CIA-B timer A with the motor on. It then searches the buffer for the sector it
+     needs and checks its data checksum.
+  b) The buffer the model filled (dump of $7C000 at field 2269, tools/mfmcheck.py.txt): it does NOT
+     begin at a sync word. Word 0 is 94 words inside sector 8's data; the first sync is at word 450
+     (sector 9); sectors 9, 10, 0..7 follow, all with good checksums and data equal to the ADF; sector
+     8's header is at word 6240 and its data runs past the end of the 6,400-word buffer.
+  c) The loader's own trace (watch of its branch targets): sector 7 found and copied; sector 8 found
+     at the buffer end, data checksum MISMATCH (BNE.W at $0C3E taken to the retry at $0B8C); the
+     retry reads 8, 9, 10, then looks for an 11th sector of the track, does not find it within 11
+     headers and gives up (BRA at $0C0E). Only 4 sectors (2 KB) of the 113,375-byte packed file
+     ("Ice!" header at $10000, unpacked size $44848) are loaded; the unpacker runs on the rest of
+     memory and writes garbage.
+  d) The cause in the model: am_chipset.c's word-feed sets dsk_synced at EVERY sync match, "whatever
+     WORDSYNC says" and whether the controller is armed or not (am_chipset.c:3293-3313); dsk_synced is
+     cleared on a disarming DSKLEN write and at completion, and deliberately NOT on the arming write
+     (am_chipset.c:2027-2033). So the $4000 write clears it, a sync word passing under the head during
+     the 92 ms wait sets it again, and when the DMA starts the gate is already open: the first word
+     transferred is whatever is under the head. AHRM node0195 (as quoted at am_chipset.c:3201-3208):
+     "no data is transferred until a word is found in the input stream that matches the word in the
+     DSKSYNC register" and "On read, DMA will start with the following word from the disk" - the match
+     has to happen after the DMA is started. (WinUAE, hypothesis-grade and to be checked at the pinned
+     commit at Gate 0: its DSKLEN start re-arms the sync wait when WORDSYNC is set.)
+  e) Experiment (scratch only, tools/wordsync_experiment.diff.txt, one line): latch dsk_synced only
+     while dsk_active. Pang then loads cylinders 33-44, 53-64 and 1-7, shows the city map ("CHOOSE THE
+     CITY TO START") and plays stage 2-4 MT.KEIRIN (TIME 103, the player and a big ball) - gameplay.
+     The Oracle against the unpatched Reference fails, as it must, from field 2253 (audio first: the drive and the loader now behave differently).
+  Proposed solution: a release that corrects the Reference and the machine (ADR-0031 amendment):
+  the WORDSYNC gate opens only on a match seen while the controller is armed and running (or, the
+  same in effect, is cleared by the starting DSKLEN write); DSKSYN in INTREQ stays independent, as
+  node0195 says. Acceptance: Pang to gameplay; the acceptance set's golden F lines (a change there
+  would be a finding); every title of this survey re-run (Lionheart first, see 4.4).
+  Secondary row: double bus/address fault during exception stacking should HALT the 68000 (MC68000
+  PRM), not loop; it only changes what a crash looks like.
+
+4.2 DOUBLE DRAGON II - BAD ADF, not the model
+  The startup-sequence runs "z", which is a 0-byte file on this disk (AmigaDOS error 121, "file is not
+  executable"), then stops at the CLI prompt. Typing "dragon" RETURN runs the game file: it takes over
+  the machine (privilege trick through vector 8), relocates to $10000, unpacks 82,811 bytes to
+  $1C200-$3057B with a ByteKiller-style routine (LSR/ROXL/ROXR/MOVE to CCR), then JMP $7F000. $7F000
+  holds zeros, the CPU slides through empty memory and Kickstart shows Guru Meditation #0000000B.00C05128.
+  Evidence the CPU is right: the same routine re-implemented in Python instruction by instruction
+  (tools/bk_decrunch.py.txt) consumes the packed data exactly and its 82,811 bytes are byte-identical
+  to the emulated RAM. Nothing in "dragon" writes $7F000: the missing "z" presumably did.
+  Solution: another dump of the disk (a complete "z"). Not a model fix.
+
+4.3 ALTERED BEAST - script, not model (PENDING the mouse-driven script)
+  The Avenger trainer menu is mouse-driven (section 3). Proposed: move the mouse down over
+  "Start Game" and click (inputs/ab_mouse.txt, queued).
+
+4.4 LIONHEART - candidate for the same disk bug (PENDING)
+  The text screen after boot shows garbage glyphs and the program waits polling the mouse buttons.
+  Garbage loaded data is the signature of 4.1; queued twice: on main and with the experimental fix.
+
+4.5 TITLES WAITING FOR A CRACK-INTRO INPUT (PENDING their pass 2)
+  Fire and Ice says "Left Mousebutton = Normal"; Turrican "for the trainer press joystick button
+  after decrunching"; Double Dragon, Giana Sisters, Samurai, Shinobi and Toki show looping crack
+  intros. Pass 2 with the start sequence is queued for all.
+
+
+5. HOST COST (this PC, indicative)
+----------------------------------
+refexport_new, serial schedule, host time / emulated time: 18-75 %. The heaviest: tek-crapbox-25's menu
+(62-75 %), Shinobi's intro (60 %), Toki's scroller (56 %), Turrican (50 %), Samurai and Pegasus (44 %).
+The game screens reached so far (Xenon, Bomb Jack, Bubble Bobble, Pang with the fix) run at 25-41 %.
+The Reference costs about the same (21-64 %). No per-line board counter exists on the host; board
+load is not estimated here.
+
+
+6. BEST CANDIDATES FOR THE FIRST BOARD SITTING
+-----------------------------------------------
+Reaching gameplay on the host with the Oracle exact: Xenon (fire on port 2), Bubble Bobble (key "1"),
+Bomb Jack (left click, then fire). Pegasus and tek-crapbox-25 are demos that run by themselves
+(no input needed). Pang only after the WORDSYNC release. Double Dragon II needs a good ADF.
+
+
+7. WHAT IS LEFT, AND HOW TO FINISH IT
+-------------------------------------
+Queue (scratch /home/francesco/aminds-build/games-survey/queue2.txt): pass 2 of Double Dragon, Fire
+and Ice, Giana Sisters, Last Ninja 3, Samurai, Shinobi, Lionheart, Toki, Turrican, Arkanoid; Altered
+Beast with the mouse script; Lionheart with the experimental fix. Driver: tools/single.sh.txt (one run
+at a time) or tools/qslot.sh.txt (three). Each job: the probe build (rows, audio, frames, probe), then
+the Reference, then both Oracle verdicts; rows/audio deleted after the verdict.

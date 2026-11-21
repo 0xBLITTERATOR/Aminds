@@ -1,0 +1,30 @@
+# mfmcheck.py PROBE.txt ADF TRACK : decode the dumped MFM buffer (D line) sector by sector, check checksums, compare with the ADF
+import sys, struct
+l = [x for x in open(sys.argv[1]) if x.startswith('D ')][0]; base = int(l.split()[2].split(':')[0], 16); b = bytes.fromhex(l.split(':')[1].strip())
+adf = open(sys.argv[2], 'rb').read(); trk = int(sys.argv[3])
+W = [struct.unpack('>H', b[i:i + 2])[0] for i in range(0, len(b) - 1, 2)]
+M = 0x55555555
+def L(wi): return (W[wi] << 16) | W[wi + 1]
+def dec(o, e): return ((L(o) & M) << 1) | (L(e) & M)
+print('buffer words', len(W), 'base %x' % base)
+i = 0; n = 0
+while i < len(W) - 4:
+    if W[i] == 0x4489 and W[i + 1] != 0x4489:
+        h = i + 1
+        if h + 4 + 32 + 4 + 4 + 512 > len(W): print('word %5d: header past end of buffer' % i); break
+        info = dec(h, h + 2); fmt, t, s, g = info >> 24, (info >> 16) & 255, (info >> 8) & 255, info & 255
+        hck = dec(h + 20, h + 22); dck = dec(h + 24, h + 26)
+        calc_h = 0
+        for k in range(h, h + 20, 2): calc_h ^= L(k)
+        calc_h &= M
+        do = h + 28; de = do + 256
+        if de + 256 > len(W): print('word %5d: sector %2d track %d data runs past end of buffer (needs word %d, buffer %d)' % (i, s, t, de + 256, len(W))); i += 1; continue
+        calc_d = 0
+        for k in range(do, do + 512, 2): calc_d ^= L(k)
+        calc_d &= M
+        data = b''.join(struct.pack('>I', dec(do + 2 * k, de + 2 * k)) for k in range(128))
+        ref = adf[(t * 11 + s) * 512:(t * 11 + s + 1) * 512]
+        print('word %5d: fmt %02x track %3d sector %2d s2g %2d  hdr ck %s  data ck %s  data==ADF %s' % (i, fmt, t, s, g, 'ok' if calc_h == hck else 'BAD', 'ok' if calc_d == dck else 'BAD', data == ref))
+        n += 1; i = de + 256
+    else: i += 1
+print('sectors decoded', n)
