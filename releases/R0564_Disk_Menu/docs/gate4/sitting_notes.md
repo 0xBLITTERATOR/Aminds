@@ -24,3 +24,13 @@
 - The kernel files are the Gate 3 images, renamed only: `cmp` is equal to `/home/francesco/aminds-build/r0564-images/`.
 - The rollback, `kernel8-r0559-shipped/`, and the firmware, `rp2040-firmware/`, are in the same directory.
 - The firmware is already on his RP2040 (boot 0 of the joint sitting).
+
+## Boot 1 (2026-11-21): `kernel8-r0564-c1-f-spooky.img`, *Spooky Town*, menu never opened
+
+- **His words, as received:** "avvio 1 completato, nessun rallentamento né crepitio".
+- **The capture** `logs/r0564_c1_f_spooky.log` (not committed): one cold start, banner `r0564-f ... disk-menu=on disk=spooky_town_fixed.adf`. No `FATAL` and no `WARNING`. `throttled=0x00000000` in all 76 windows. The flip's `fmis`, `early`, `mix`, `fskip`, `fancbad` and `fstall` are 0. `kbd_host=0`, `dm_opens=0`, `dm_orphan=0`.
+- **Rule L** (R0558's reader, unchanged): **HOLDS** over 76 windows.
+  - The worst windows are t = 120 at -2,860 us (69 strict-late fields), t = 165 at -2,822 us and t = 10 at -2,258 us (46).
+  - R0559 F1's acceptance reading had t = 10 at -1,810 us and its worst at -2,546 us (t = 315).
+  - The host investigation predicted "t = 10 near -2 ms with rule L holding", and this boot confirms it.
+- **Boot 1 PASSES.** The menu, never opened, keeps rule L. ADR-0086 A1.8's Gate 1 return does not fire, and the C-3 inlining changes are cleared on the board.
