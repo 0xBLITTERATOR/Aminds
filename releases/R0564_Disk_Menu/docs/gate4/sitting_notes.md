@@ -34,3 +34,19 @@
   - R0559 F1's acceptance reading had t = 10 at -1,810 us and its worst at -2,546 us (t = 315).
   - The host investigation predicted "t = 10 near -2 ms with rule L holding", and this boot confirms it.
 - **Boot 1 PASSES.** The menu, never opened, keeps rule L. ADR-0086 A1.8's Gate 1 return does not fire, and the C-3 inlining changes are cleared on the board.
+
+## Boot 2 (2026-11-21): `kernel8-r0564-c2-p-spooky.img`, *Spooky Town*, core-0 probe, menu open
+
+- **His words, as received:** "avvio 2 completato, font approvato". **The font is APPROVED** (ADR-0086 D5.3). Whether the panel was legible, whether it tore, and whether it slowed or crackled with the menu open are not in his words; I asked him.
+- **The capture** `logs/r0564_c2_p_spooky.log` (not committed): one cold start, banner `r0564-p ... core0-probe=on disk-menu=on ...`. No `FATAL` and no `WARNING`; `throttled` 0. `[R0564] menu opened at field 1578` (t ≈ 31.6), `menu closed at field 2385` (t ≈ 47.7).
+- **R-DM-COST, measured** (the probe's `draw` sum, which holds `fb_on_line` and the panel's copy, at 1.5 GHz):
+
+  | menu | windows | draw per field |
+  |---|---|---|
+  | closed | t = 5..30 | 837-881 us |
+  | open | t = 35..45 | 1,047-1,093 us |
+  | closed again | t = 55..70 | 868-908 us |
+
+  That is **+170 to +215 us a field with the menu open**, against the +340-375 us computed (D4.6). The field of the open is not separable at this grain.
+- **Rule L cannot be read on this image, and the plan was wrong to ask it.** The probe image misses real time from t = 5, before the menu opens. 74 of 78 windows fail, with `ratio` 79-130 and a `lead_min_us` that falls without recovering (-22 s by t = 390). R0562's probe image did the same on 2026-11-15 (`logs/r0562_probe_spooky.log`: 88 of 88 windows fail). The probe's own cost is what fails it. ADR-0086's sitting table and the spec put "rule L with the menu open" on the P image, and Gate 3's run sheet carried it. This is a planning error (mine, as coordinator, too), and it is recorded, not smoothed over.
+- **Consequence:** his "a: sì, anche aperto" (rule L with the menu open) needs **one more boot**, on the F image (the same kernel as boot 1), with F12 opened at t = 30 and closed at t = 45. It is added as boot 4, in its own folder.
