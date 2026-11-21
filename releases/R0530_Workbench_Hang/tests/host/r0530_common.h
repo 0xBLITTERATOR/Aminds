@@ -150,6 +150,8 @@ static inline int machine_equal(const am_machine_t *a, const am_machine_t *b)
     if (a->bus.cycle_cck_debt != b->bus.cycle_cck_debt) { return 0; }
     if (a->bus.prev_ipl != b->bus.prev_ipl) { return 0; }
     if (a->bus.external_ipl != b->bus.external_ipl) { return 0; }
+    if (a->bus.cpu_req_cck != b->bus.cpu_req_cck) { return 0; }   /* R0563 (ADR-0023 A2, G2 C-3): both trees carry the sample point */
+    if (a->bus.cpu_req_end != b->bus.cpu_req_end) { return 0; }
     return 1;
 }
 

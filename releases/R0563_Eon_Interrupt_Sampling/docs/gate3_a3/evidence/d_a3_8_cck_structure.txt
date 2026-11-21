@@ -1,0 +1,32 @@
+# R0563 Gate 3 on D-A3.8 (2026-11-21): check_cck_structure.sh --verify and --selftest, run by hand on the working tree at 28dae6b5 + the uncommitted check (committed unchanged in 38164c11), CCK_BASE_CACHE=/home/francesco/aminds-build/r0563d8-cck/base, CCK_J=2.
+## --verify
+=== R0563 check_cck_structure --verify (REPORT-ONLY, D-A3.8 (A3.3) item 4): tree /home/francesco/aminds-build/r0563-gate3-a3-wt; base 821139e15a58 (sat 357b331147150166...) ===
+  [PASS] the compiler is the pinned one: aarch64-none-elf-gcc (Arm GNU Toolchain 15.2.Rel1 (Build arm-15.86)) 15.2.1 20251203
+  [PASS] the base (821139e15a58, name r0564-f, spooky_town_fixed.adf) rebuilds to the pinned bytes: kernel8.img 357b331147150166... (R0564's sat F Spooky image), ELF fdeaf99e8e74ab8d...
+  [info] the candidate (name r0563a3-f, spooky_town_fixed.adf): kernel8.img 9582470f822fb9a2b21e0b110bda2ac4142b7c2bc5c0f4d9df67ffb74f667192, ELF ae2adf0f23d3b85a0f0b50f18d7b0deab1c6e89d33b216e249c96b2a9ce787d9
+  [PASS] SC1 enter_one_cck.part.0: SAME STRUCTURE; 2796 instructions, the same masked sequence, all 540 internal branch targets equal
+  [PASS] SC2 enter_one_cck.lto_priv.0: SAME STRUCTURE; 68 instructions, the same masked sequence, all 12 internal branch targets equal
+  [PASS] SC2 enter_one_cck.constprop.0: SAME STRUCTURE; 76 instructions, the same masked sequence, all 12 internal branch targets equal
+  [PASS] SC2 am_bus_present: SAME STRUCTURE; 340 instructions, the same masked sequence, all 61 internal branch targets equal
+  [PASS] SC2 am_bus_settle.constprop.0: SAME STRUCTURE; 100 instructions, the same masked sequence, all 18 internal branch targets equal
+  [PASS] SC2 am_bus_instruction_boundary.constprop.0: SAME STRUCTURE; 140 instructions, the same masked sequence, all 25 internal branch targets equal
+  [PASS] SC2 am_bus_deliver_rows: SAME STRUCTURE; 260 instructions, the same masked sequence, all 39 internal branch targets equal
+  [PASS] SC2 cores_spin.lto_priv.0: SAME STRUCTURE; 208 instructions, the same masked sequence, all 35 internal branch targets equal
+  [PASS] SC2 bus_den_hand_over.lto_priv.0: SAME STRUCTURE; 228 instructions, the same masked sequence, all 16 internal branch targets equal
+  [PASS] SC2 am_memory_read16: SAME STRUCTURE; 144 instructions, the same masked sequence, all 38 internal branch targets equal
+  [PASS] SC2 am_memory_write16: SAME STRUCTURE; 128 instructions, the same masked sequence, all 32 internal branch targets equal
+  [info] SC3 guest_run_kickstart.constprop.0: 1845 -> 1920 instructions, 215 in changed regions
+  [info] SC3 am_bus_cpu_cycle: 208 -> 208 instructions, 15 in changed regions
+  [info] SC3 ks_field.lto_priv.0: 1708 -> 1728 instructions, 55 in changed regions
+check_cck_structure: PASS (report-only mode: the candidate's per-colour-clock function and SC2's functions have the base's structure)
+rc=0
+## --selftest
+=== R0563 check_cck_structure --selftest: (1) the comparator on synthetic listings; (2) the mutant, A3's wrapper back in derive_ipl ===
+  [PASS] selftest: equal but immediates, offsets and external targets -> SAME (5 instructions, the same masked sequence, all 1 internal branch targets equal)
+  [PASS] selftest: one instruction inserted -> DIFFERS (5 -> 6 instructions, 1 in changed regions)
+  [PASS] selftest: one register changed -> DIFFERS (5 -> 5 instructions, 1 in changed regions)
+  [PASS] selftest: an internal branch retargeted -> DIFFERS (5 instructions, the same masked sequence but 1 of 1 internal branches go elsewhere)
+  [PASS] selftest: the function absent -> ABSENT (ABSENT from the candidate ELF)
+  [PASS] selftest (2): the mutant (A3's wrapper in derive_ipl) reads DIFFERS at SC1, exit 0: [DIFFERS] SC1 enter_one_cck.part.0: STRUCTURE DIFFERS; 2796 -> 2796 instructions, 456 in changed regions
+check_cck_structure selftest: PASS
+rc=0

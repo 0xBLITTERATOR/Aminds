@@ -1,0 +1,24 @@
+# sheet.py OUT.png COLS IMG... : tile frames (our half-width PNGs, filter 0; or full PPMs) into one PNG, scratch only
+import sys, zlib, struct, re
+out, cols, files = sys.argv[1], int(sys.argv[2]), sys.argv[3:]
+def rd(p):
+    b = open(p, 'rb').read()
+    if b[:4] == b'\x89PNG':
+        i = 8; idat = b''; W = H = 0
+        while i < len(b):
+            L = struct.unpack('>I', b[i:i + 4])[0]; t = b[i + 4:i + 8]; dd = b[i + 8:i + 8 + L]
+            if t == b'IHDR': W, H = struct.unpack('>II', dd[:8])
+            elif t == b'IDAT': idat += dd
+            i += 12 + L
+        raw = zlib.decompress(idat); px = b''.join(raw[y * (W * 3 + 1) + 1:(y + 1) * (W * 3 + 1)] for y in range(H)); return W, H, px
+    m = re.match(rb'P6\s+(\d+)\s+(\d+)\s+255\s', b); w, h = int(m.group(1)), int(m.group(2)); px = b[m.end():]
+    return w // 2, h, b''.join(bytes(px[y * w * 3 + 6 * x:y * w * 3 + 6 * x + 3]) for y in range(h) for x in range(w // 2))
+imgs = [rd(f) for f in files]; TW, TH = 456, 314; G = 4
+rows = (len(imgs) + cols - 1) // cols; W = cols * (TW + G); H = rows * (TH + G)
+canvas = [bytearray(b'\x40' * (W * 3)) for _ in range(H)]
+for k, (w, h, px) in enumerate(imgs):
+    ox = (k % cols) * (TW + G); oy = (k // cols) * (TH + G); ww = min(w, TW)
+    for y in range(min(h, TH)): canvas[oy + y][ox * 3:(ox + ww) * 3] = px[y * w * 3:y * w * 3 + ww * 3]
+raw = b''.join(b'\x00' + bytes(r) for r in canvas)
+def ch(t, d): c = struct.pack('>I', len(d)) + t + d; return c + struct.pack('>I', zlib.crc32(t + d) & 0xffffffff)
+open(out, 'wb').write(b'\x89PNG\r\n\x1a\n' + ch(b'IHDR', struct.pack('>IIBBBBB', W, H, 8, 2, 0, 0, 0)) + ch(b'IDAT', zlib.compress(raw, 6)) + ch(b'IEND', b''))

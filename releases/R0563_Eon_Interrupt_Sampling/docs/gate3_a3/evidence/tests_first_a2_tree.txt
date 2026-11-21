@@ -1,0 +1,250 @@
+# R0563 Gate 3 on A3 - tests first: the new and changed tests on A2's tree (ab660442 = A2 on main; src/machine and include equal d55e59aa's)
+# built: gcc -O3 -DNDEBUG -std=c17 -Wall -Wextra -Werror -DR0563_A3_FAILFIRST -I<A2 tree>/include test_ipl_write_latency.c <A2 machine objects>; and -DR0563_TREE_REFERENCE against the Reference objects
+
+## test_ipl_write_latency, the new tree's checks against A2's new machine (R0563_A3_FAILFIRST)
+test_ipl_write_latency (R0563, ADR-0023 Amendment A2, CC-41) - the machine tree
+T1 - a CPU write that raises the level (move.w #$8004,INTREQ, Eon's instruction)
+  [PASS] a machine composes with the mask at 0
+  [PASS] three NOPs ran: pc at the move (00010A)
+  [PASS] after the move Paula derives level 1 at once (eager 1) and pc is past it (000112)
+  [PASS] the window ends at t_w + 3 (t_w 42, until 45)
+  [PASS] the next poll samples the request CCK of the move's last bus cycle, 44, inside the window
+  [PASS] *** T1: the writing instruction's own boundary does NOT take the interrupt: one NOP more ran (pc 000114, want 000114)
+  [PASS] *** T1: the next boundary takes it: pc is the level-1 handler (000210)
+T2 - a CPU write that lowers the level (the Disable, INTENA := $4000): the race
+  [PASS] a machine composes
+  [PASS] after the Disable Paula derives 0 at once (eager 0)
+  [PASS] *** T2: the next boundary still takes level 1 (pc 000210): the fall is held until t_w + 3 (R4 a, the declared race)
+T3 - a stopped CPU wakes at t_w + 3 (his Q2 a)
+  [PASS] a machine composes
+  [PASS] STOP #$2000 ran: the CPU is stopped with mask 0
+  [PASS] the write raised Paula's level at once (eager 1, t_w 32)
+  [PASS] *** T3: the step that starts at t_w does not wake the CPU (woken on step 4)
+  [PASS] *** T3: the CPU wakes on the step that starts at t_w + 3 = 35 (that step started at 35, step 4)
+T4 - a chipset event inside the window is NOT masked (the designed rule, not the candidate's)
+  [PASS] a machine composes
+  [PASS] the beam is at (311, 225), two colour clocks before the wrap
+  [PASS] t_w + 1: VERTB not yet latched
+  [PASS] *** T4: at t_w + 1 the sample sees 0 (SOFT is the write's, hidden; got 0)
+  [PASS] t_w + 2: the frame wrap latched VERTB
+  [PASS] *** T4: at t_w + 2 the sample sees VERTB's level 3 at once - the event is not held by the write's window (got 3)
+  [PASS] *** T4: and at t_w + 3, 3 (got 3)
+T5 - an enable written in the window holds the level, not the event (D-A2.5)
+  [PASS] a machine composes
+  [PASS] the beam is at (311, 225)
+  [PASS] VERTB latched two colour clocks later; Paula derives 3 (eager 3)
+  [PASS] *** T5: at t_w + 2 the sample sees 0: the enable is the write's and is held (got 0)
+  [PASS] *** T5: at t_w + 3, 3 (got 3)
+T6 - the unit: rise and fall at the chipset (timed writes)
+  [PASS] a machine composes
+  [PASS] ten colour clocks pass
+  [PASS] rise: Paula derives 1 at once
+  [PASS] *** T6: rise: samples at t_w and t_w + 2 see 0 (got 0, 0)
+  [PASS] *** T6: rise: the sample at t_w + 3 sees 1 (got 1)
+  [PASS] ten colour clocks pass
+  [PASS] fall: Paula derives 0 at once
+  [PASS] *** T6: fall: the sample at t_w + 2 still sees 1 (got 1)
+  [PASS] *** T6: fall: the sample at t_w + 3 sees 0 (got 0)
+T7 - reset clears the window and the bus fields
+  [PASS] a machine composes
+  [PASS] ten colour clocks pass
+  [PASS] *** T7: a window is open (until 43)
+  [PASS] *** T7: after am_chipset_reset every sample sees 0 (got 0)
+  [PASS] *** T7: the five window fields are zero (ipl_hold_until and the two mask/old pairs)
+  [FAIL] *** T7: and the clock source is still the machine's timing (wiring survives am_chipset_reset)
+  [PASS] a machine composes again
+  [PASS] am_machine_reset
+  [PASS] *** T7: after am_machine_reset the step-end stamp is zero
+  [PASS] *** T7: and the first poll's sample is its own CCK (20, cck 20)
+T8 - overlapping writes merge (D-A2.4)
+  [PASS] a machine composes
+  [PASS] ten colour clocks pass
+  [PASS] two colour clocks pass, no poll
+  [PASS] Paula derives 2 (t1 38, t2 40)
+  [PASS] *** T8: at t1 + 3 the merged window still hides the first write (got 0)
+  [PASS] *** T8: at t2 + 2, 0 (got 0)
+  [PASS] *** T8: at t2 + 3 both effects together: 2 (got 2)
+T9 - the same-bit residual: an event setting the window's own bit is read at the window's end
+  [PASS] a machine composes
+  [PASS] the beam is at (311, 225)
+  [PASS] the frame wrap two colour clocks later latches VERTB again (beam at 0,0)
+  [PASS] *** T9: at t_w + 2 the sample sees 0: the event's bit is the write's bit (got 0)
+  [PASS] *** T9: at t_w + 3, 3 (got 3)
+T10 - the Copper writer (MOVE #$8004,INTREQ after a WAIT), swept over 8 WAIT offsets
+  [PASS] *** T10: offset 0 (WAIT h=$40, t_w 9148): the entry is at the first poll after the write whose sample is >= t_w + 3
+  [PASS] *** T10: offset 1 (WAIT h=$42, t_w 9150): the entry is at the first poll after the write whose sample is >= t_w + 3
+  [PASS] *** T10: offset 2 (WAIT h=$44, t_w 9152): the entry is at the first poll after the write whose sample is >= t_w + 3
+  [PASS] *** T10: offset 3 (WAIT h=$46, t_w 9154): the entry is at the first poll after the write whose sample is >= t_w + 3
+  [PASS] *** T10: offset 4 (WAIT h=$48, t_w 9156): the entry is at the first poll after the write whose sample is >= t_w + 3
+  [PASS] *** T10: offset 5 (WAIT h=$4A, t_w 9158): the entry is at the first poll after the write whose sample is >= t_w + 3
+  [PASS] *** T10: offset 6 (WAIT h=$4C, t_w 9160): the entry is at the first poll after the write whose sample is >= t_w + 3
+  [PASS] *** T10: offset 7 (WAIT h=$4E, t_w 9162): the entry is at the first poll after the write whose sample is >= t_w + 3
+  [PASS] *** T10: the sweep is not vacuous: at 8 of 8 offsets a poll after the write sampled inside the window and did not enter, where the unchanged rule would have
+  [PASS] the bus's cpu_req_cck equals the trace's request CCK (transfer CCK less denials) at every poll
+  [PASS] the Copper's window ends at the dry run's t_w + 3 (the dry run finds the write's CCK)
+T11 - the direct-mode AUDxDAT entry (AUD0 idle, DMA off): move.w #0,AUD0DAT
+  [PASS] a machine composes
+  [PASS] after the move Paula derives level 4 at once (eager 4)
+  [PASS] *** T11: the writing instruction's boundary does not take it (pc 000114)
+  [PASS] *** T11: the next boundary takes level 4 (pc 000240)
+T12 - a stale request is not used: time moved between steps (a regression guard)
+  [PASS] a machine composes
+  [PASS] the test advances the clock by 1,000 CCK between steps
+  [PASS] *** T12: the next poll samples its own CCK (the stamp no longer matches)
+  [PASS] *** T12: the step enters at once (pc 000210)
+T13 - a window is not retired by the clock (G2 C-1)
+  [PASS] a machine composes
+  [PASS] ten colour clocks pass
+  [PASS] four colour clocks pass WITHOUT a poll
+  [PASS] the second write is at t1 + 4 >= t1 + 3
+  [PASS] *** T13: a sample at t1 + 2 still sees 0: the first window was not dropped (got 0)
+  [PASS] *** T13: at t2 + 2, 0 (got 0)
+  [PASS] *** T13: at t2 + 3 both: 3 (got 3)
+  [PASS] *** T13: offset 8 (CPU write 9147, Copper write 9148, poll 9151): no entry at the writing instruction's boundary (pc 005E5A)
+  [PASS] *** T13: offset 9 (CPU write 9147, Copper write 9150, poll 9151): no entry at the writing instruction's boundary (pc 005E5A)
+  [PASS] *** T13: the machine-form sweep reached 2 offsets with the Copper's write between the CPU's write and the poll, 1 of them at >= the CPU's write + 3 (G2 C-1's case)
+T14 - the clock invariant ipl_clock == timing.cck at the end of every step (a regression guard)
+  [PASS] a machine composes
+  [PASS] 200 steps ran (NOPs, EXG, INTENA, INTREQ and AUD0DAT writes, interrupt entries, a RESET instruction)
+T14 (A3) - the wiring: ipl_clock_src == &timing after init, every reset and the RESET instruction; no tick writes the closed window
+  [FAIL] *** T14: after am_machine_init the chipset's clock source is the machine's own timing
+  [PASS] a machine composes (am_machine_reset inside)
+  [FAIL] *** T14: after am_machine_reset, still the machine's timing
+  [FAIL] *** T14: after the RESET instruction (step 25), the clock source is still the machine's timing
+  [PASS] the program ran a RESET instruction (1)
+  [FAIL] *** T14: the clock source is the machine's timing at the end of every step (120 violations)
+  [PASS] a fresh machine at (311, 200)
+  [PASS] the window is closed
+  [PASS] the window block fits the snapshot (32 bytes)
+  [PASS] 4,000 colour clocks ticked with the window closed (4000), a frame's end among them
+  [FAIL] *** T14: no tick changes a byte of the closed window block (4000 of 4000 ticks did; T-EQ's purity check, one tick wide)
+T-EQ - state equality sees the window and the bus fields; the window is canonical after the retire
+  [PASS] two machines compose
+  [PASS] fresh: equal
+  [PASS] both advance ten colour clocks
+  [PASS] same history, no window: the chipsets are equal
+  [PASS] A wrote SOFT set then clear: INTREQ is the same in both
+  [PASS] *** T-EQ: while A's window is open the chipsets compare UNEQUAL
+  [PASS] *** T-EQ: am_chipset_ipl_at is a pure read: no byte of the chipset changes, whatever it is asked (M12)
+  [PASS] both advance four colour clocks
+  [PASS] *** T-EQ: after a poll past the window's end the chipsets are EQUAL again (canonical zero)
+  [PASS] the whole machines are equal
+  [PASS] *** T-EQ: machines differing only in cpu_req_cck compare unequal
+  [PASS] *** T-EQ: machines differing only in cpu_req_end compare unequal
+112 checks, 6 failures
+rc=1
+
+## the same, equiv mode (T-EQUIV; the per-program T-EQUIV2 PASS lines omitted)
+T-EQUIV (R0563, ADR-0023 A3, spec_delta 3.2) - the machine tree
+  993209 steps checked
+  [PASS] two lockstep contexts allocated
+  [PASS] *** T-EQUIV3: T1: two machines running it in lockstep compare equal at every one of its 6 step boundaries (1 with chip memory) though their clock sources differ ((nil), (nil)); 0 unequal
+  [PASS] *** T-EQUIV3: T2: two machines running it in lockstep compare equal at every one of its 5 step boundaries (1 with chip memory) though their clock sources differ ((nil), (nil)); 0 unequal
+  [PASS] *** T-EQUIV3: T3: two machines running it in lockstep compare equal at every one of its 5 step boundaries (1 with chip memory) though their clock sources differ ((nil), (nil)); 0 unequal
+  [PASS] *** T-EQUIV3: T6: two machines running it in lockstep compare equal at every one of its 1 step boundaries (1 with chip memory) though their clock sources differ ((nil), (nil)); 0 unequal
+  [PASS] *** T-EQUIV3: T8: two machines running it in lockstep compare equal at every one of its 1 step boundaries (1 with chip memory) though their clock sources differ ((nil), (nil)); 0 unequal
+  [PASS] *** T-EQUIV3: T13: two machines running it in lockstep compare equal at every one of its 93191 step boundaries (1457 with chip memory) though their clock sources differ ((nil), (nil)); 0 unequal
+  [PASS] *** T-EQUIV3: RND1: two machines running it in lockstep compare equal at every one of its 150000 step boundaries (2344 with chip memory) though their clock sources differ ((nil), (nil)); 0 unequal
+  [PASS] *** T-EQUIV3: RND2: two machines running it in lockstep compare equal at every one of its 150000 step boundaries (2344 with chip memory) though their clock sources differ ((nil), (nil)); 0 unequal
+  [PASS] *** T-EQUIV3: RND3: two machines running it in lockstep compare equal at every one of its 150000 step boundaries (2344 with chip memory) though their clock sources differ ((nil), (nil)); 0 unequal
+  [PASS] *** T-EQUIV3: RND4: two machines running it in lockstep compare equal at every one of its 300000 step boundaries (4688 with chip memory) though their clock sources differ ((nil), (nil)); 0 unequal
+  [PASS] *** T-EQUIV3: RND5: two machines running it in lockstep compare equal at every one of its 150000 step boundaries (2344 with chip memory) though their clock sources differ ((nil), (nil)); 0 unequal
+  [PASS] the two machines' clock sources are two pointers (or, on A2's tree, none)
+  [PASS] a machine 1,234 colour clocks in
+  [FAIL] *** T-EQUIV4: after a bare am_chipset_reset a direct INTREQ write stamps the window at timing.cck + 3 = 1265 (A3's value; got 3)
+  [FAIL] *** T-EQUIV4: and the poll at the same CCK keeps it (got 0)
+27 checks, 2 failures
+rc=1
+
+## the Reference build (unchanged representation): the main run
+101 checks, 0 failures
+
+## the Reference build, equiv mode
+T-EQUIV (R0563, ADR-0023 A3, spec_delta 3.2) - the FROZEN REFERENCE tree (corrected)
+  [PASS] *** T-EQUIV1: T1: I1, N-3 and the mask equivalence hold after every one of its 6 steps (I1BAD 0, N3BAD 0, MASKBAD 0)
+  [PASS] *** T-EQUIV1: T2: I1, N-3 and the mask equivalence hold after every one of its 5 steps (I1BAD 0, N3BAD 0, MASKBAD 0)
+  [PASS] *** T-EQUIV1: T3: I1, N-3 and the mask equivalence hold after every one of its 5 steps (I1BAD 0, N3BAD 0, MASKBAD 0)
+  [PASS] *** T-EQUIV1: T6: I1, N-3 and the mask equivalence hold after every one of its 1 steps (I1BAD 0, N3BAD 0, MASKBAD 0)
+  [PASS] *** T-EQUIV1: T8: I1, N-3 and the mask equivalence hold after every one of its 1 steps (I1BAD 0, N3BAD 0, MASKBAD 0)
+  [PASS] *** T-EQUIV1: T13: I1, N-3 and the mask equivalence hold after every one of its 93191 steps (I1BAD 0, N3BAD 0, MASKBAD 0)
+  [PASS] *** T-EQUIV1: RND1: I1, N-3 and the mask equivalence hold after every one of its 150000 steps (I1BAD 0, N3BAD 0, MASKBAD 0)
+  [PASS] *** T-EQUIV1: RND2: I1, N-3 and the mask equivalence hold after every one of its 150000 steps (I1BAD 0, N3BAD 0, MASKBAD 0)
+  [PASS] *** T-EQUIV1: RND3: I1, N-3 and the mask equivalence hold after every one of its 150000 steps (I1BAD 0, N3BAD 0, MASKBAD 0)
+  [PASS] *** T-EQUIV1: RND4: I1, N-3 and the mask equivalence hold after every one of its 300000 steps (I1BAD 0, N3BAD 0, MASKBAD 0)
+  [PASS] *** T-EQUIV1: RND5: I1, N-3 and the mask equivalence hold after every one of its 150000 steps (I1BAD 0, N3BAD 0, MASKBAD 0)
+  993209 steps checked
+  [PASS] a machine 1,234 colour clocks in
+  (4) recorded, not compared (spec 3.2 item 4): after a bare am_chipset_reset at cck 1262 the Reference stamps 3 (A2's ipl_clock was zeroed)
+12 checks, 0 failures
+rc=0
+
+## T-DIFF widened, A2's two trees (a regression guard: it must pass before and after)
+  [PASS] T1: the two trees' traces are byte-identical (6 steps; sha256 2ec472a5226cdd84; END checks=7 failures=0)
+  [PASS] T2: the two trees' traces are byte-identical (5 steps; sha256 25aa1a0e9d9a1f28; END checks=3 failures=0)
+  [PASS] T3: the two trees' traces are byte-identical (5 steps; sha256 cb55b5cb7fd4f2ba; END checks=5 failures=0)
+  [PASS] T6: the two trees' traces are byte-identical (1 steps; sha256 896b3b3f01e39fe7; END checks=9 failures=0)
+  [PASS] T8: the two trees' traces are byte-identical (1 steps; sha256 0903b4d854fbd9a9; END checks=7 failures=0)
+  [PASS] T13: the two trees' traces are byte-identical (93191 steps; sha256 bcab71588f696f09; END checks=10 failures=0)
+  [PASS] RND1: the two trees' traces are byte-identical (150000 steps; sha256 6a15345d22ec1c5f; END checks=0 failures=0)
+  [PASS] RND2: the two trees' traces are byte-identical (150000 steps; sha256 d2a15b9f86940d47; END checks=0 failures=0)
+  [PASS] RND3: the two trees' traces are byte-identical (150000 steps; sha256 7a7a2e29d5694c26; END checks=0 failures=0)
+  [PASS] RND4: the two trees' traces are byte-identical (300000 steps; sha256 7bd6f44bdb9b595c; END checks=0 failures=0)
+  [PASS] RND5: the two trees' traces are byte-identical (150000 steps; sha256 b8b63865161b2127; END checks=0 failures=0)
+  [PASS] RND1 is not vacuous: 425 steps end with a window open, 103 steps end at an interrupt handler's first word
+  [PASS] RND4 is not vacuous: 700 polls found a window open while the CPU was stopped (the slow path, D-A2.6)
+  [PASS] RND5 is not vacuous: 147 steps followed a caller elapse with a window open
+R0563 IPL DIFF: PASS
+rc=0
+
+## T-TEXT rewritten, on A2's tree (the merged worktree before A3's change)
+  [PASS] (1) ipl_level_of: the same body in both trees
+  [PASS] (1) am_chipset_ipl_at: the same body in both trees
+  [FAIL] (1) ipl_note_write: the new machine's body is not the Reference's plus the declared lines (or a declared line is absent from the Reference)
+  [FAIL] (1) am_chipset_ipl_polled: the new machine's body is not the Reference's plus the declared lines (or a declared line is absent from the Reference)
+  [PASS] (1) machine include/aminds/am_chipset.h: AM_CHIPSET_IPL_WRITE_LATENCY_CCK 3u
+  [PASS] (1) reference/include/aminds/am_chipset.h: AM_CHIPSET_IPL_WRITE_LATENCY_CCK 3u
+  [PASS] (2) machine am_chipset.c: ipl_note_write is called at exactly three sites
+  [PASS] (2) machine am_chipset.c: the SET/CLR tail notes INTREQ and INTENA after the PORTS/EXTER re-assert and before derive_ipl; wr_before is read just before the store; the AUDxDAT entry notes its one bit
+  [PASS] (2) reference/am_chipset.c: ipl_note_write is called at exactly three sites
+  [PASS] (2) reference/am_chipset.c: the SET/CLR tail notes INTREQ and INTENA after the PORTS/EXTER re-assert and before derive_ipl; wr_before is read just before the store; the AUDxDAT entry notes its one bit
+  [PASS] (3) reference/am_chipset.c: ipl_clock is stamped once in the tick and zeroed once in the reset, nowhere else (A2, kept)
+  [PASS] (3) reference/am_chipset_tick: the stamp is the first statement after the argument checks (A2, kept)
+  [PASS] (3) the Reference still carries ipl_clock (4 lines, comment-blind; D-A3.7)
+  [PASS] (3) the Reference still carries ipl_poll_cck (4 lines, comment-blind; D-A3.7)
+  [FAIL] (3) the new machine still names ipl_clock: include/aminds/am_chipset.h:359:    uint64_t ipl_clock; src/machine/am_chipset.c:97:    chipset->ipl_hold_until = chipset->ipl_clock + AM_CHIPSET_IPL_WRITE_LATENCY_CCK; src/machine/am_chipset.c:136:    chipset->ipl_clock = 0u; 
+  [FAIL] (3) the new machine still names ipl_poll_cck: include/aminds/am_chipset.h:361:    uint64_t ipl_poll_cck; src/machine/am_chipset.c:85:    if (chipset->ipl_hold_until <= chipset->ipl_poll_cck) { src/machine/am_chipset.c:138:    chipset->ipl_poll_cck = 0u; 
+  [FAIL] (3) the new machine: am_chipset_tick assigns an ipl_ field (or its body is absent)
+  [FAIL] (3) the wiring: am_chipset_attach_clock occurrences 0 (definition 0, declaration 0, calls in am_machine_init 0; want 3, 1, 1, 1)
+    the declaration (want exactly one); src/machine/am_chipset.c:am_chipset_attach_clock has 0 (want 1); src/machine/am_chipset.c:ipl_note_write has 0 (want 2); src/machine/am_machine.c:am_chipset_state_equal has 0 (want 2); am_chipset_state_equal's offsetof/sizeof; am_chipset_attach_clock does not store its argument
+  [FAIL] (3b) the pointer's scope is wider than A3 allows (G2 C-1)
+  [FAIL] (3b) the HASH-EXCLUSIONS row for ipl_clock_src occurs 0 times (want 1)
+  [PASS] (4) machine am_machine.c: one am_chipset_ipl_at, one am_chipset_ipl_polled, no am_chipset_ipl
+  [FAIL] (4) machine the poll is not A3's shape
+  [PASS] (4) machine the poll's comment names A2 and CC-41
+  [FAIL] (4) machine the poll's comment does not name A3
+  [PASS] (5)(6) machine am_machine.c: the stamp twice, each immediately after the boundary charge and immediately before the return (nothing between)
+  [PASS] (6) machine am_machine.c: the only am_bus_elapse is the stopped branch's (N-4)
+  [PASS] (5) machine am_bus.c: cpu_req_cck recorded once, right after settle_debt in am_bus_cpu_cycle (before any wait); both zeroed in am_bus_reset; the bus never writes cpu_req_end otherwise
+  [PASS] (4) reference/am_machine.c: one am_chipset_ipl_at, one am_chipset_ipl_polled, no am_chipset_ipl
+  [PASS] (4) reference/ the poll: the sample of D-A2.2, the READ, then the record (A2's form, kept; the order M14 breaks)
+  [PASS] (4) reference/the poll's comment names A2 and CC-41
+  [PASS] (5)(6) reference/am_machine.c: the stamp twice, each immediately after the boundary charge and immediately before the return (nothing between)
+  [PASS] (6) reference/am_machine.c: the only am_bus_elapse is the stopped branch's (N-4)
+  [PASS] (5) reference/am_bus.c: cpu_req_cck recorded once, right after settle_debt in am_bus_cpu_cycle (before any wait); both zeroed in am_bus_reset; the bus never writes cpu_req_end otherwise
+check_ipl_text: FAIL
+rc=1
+
+## machine_wiring_is_sound (G2 C-2): each of the 13 files compiled against A2's tree
+tests/machine/test_timing_master_clock.c: rc=1 has no member named ‘ipl_clock_src’
+tests/machine/test_machine_interrupts.c: rc=1 has no member named ‘ipl_clock_src’
+tests/machine/test_sprite_dma.c: rc=1 has no member named ‘ipl_clock_src’
+tests/machine/test_bitplane_dma.c: rc=1 has no member named ‘ipl_clock_src’
+tests/machine/test_machine_timed_bus.c: rc=1 has no member named ‘ipl_clock_src’
+tests/machine/test_machine_skeleton.c: rc=1 has no member named ‘ipl_clock_src’
+tests/machine/test_machine_boundary_poll.c: rc=1 has no member named ‘ipl_clock_src’
+tests/machine/test_esync_access.c: rc=1 has no member named ‘ipl_clock_src’
+tests/machine/test_disk_dma.c: rc=1 has no member named ‘ipl_clock_src’
+tests/machine/test_audio_dma.c: rc=1 has no member named ‘ipl_clock_src’
+tests/machine/test_machine_cia.c: rc=1 has no member named ‘ipl_clock_src’
+tests/machine/test_copper.c: rc=1 has no member named ‘ipl_clock_src’
+tests/machine/test_agnus_skeleton.c: rc=1 has no member named ‘ipl_clock_src’

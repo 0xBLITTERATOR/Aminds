@@ -437,6 +437,8 @@ relationships), 6.4, 6.5, 7.2, 7.3.
     > rule for every CIA access). **H-6 repaid.** The number X-C7 is not
     > reused.
 
+    > **AMENDED IN PLACE by ADR-0023 Amendment A2 (R0563, RATIFIED 2026-11-18)** — "at the boundary CCK (H-7's convention, unchanged)" is replaced: the poll reads the level at the sample CCK of CC-41 (the request CCK of the CPU's last bus cycle, or the poll's own CCK if the CPU did no bus cycle since the last poll) for register-write changes, and at the boundary CCK for chipset-event changes. The bus gains two fields (`am_bus_t::cpu_req_cck`, `cpu_req_end`): the first is the last bus cycle's request CCK, written at step (3) of `am_bus_cpu_cycle` after `settle_debt`; the second is the CCK at which the step ended, written by `am_machine_step` after `am_bus_instruction_boundary`; the poll uses the request only if the clock still reads the second, tells the chipset its own CCK (`am_chipset_ipl_polled`), and `am_bus_reset` zeroes both. The level-7 edge history, `external_ipl`'s composition and "exactly once per boundary" are unchanged.
+
 11. **The implementation is two Releases.** **R0352**: the bus module,
     Memory's attachment and storage path, the grant loop, clause (iii),
     the failure contract, X-C6, reset, X-P15, the determinism-helper
@@ -505,6 +507,8 @@ relationships), 6.4, 6.5, 7.2, 7.3.
   > HYP-VPA1 (VPA's timing) and CC-11 (the even-clock grid), with H-3 and
   > H-7 remaining from this list. See ADR-0013 D3's annotation: "H-6
   > DISCHARGED" is not a claim of cycle accuracy.
+  >
+  > **Annotation, 2026-11-18 — ADR-0023 A2 (R0563, ratified 2026-11-18).** On "(H-2, H-3, H-6, H-7)" and "H-7 remaining from this list": H-7 is restated by ADR-0023 A2 (R0563): register-write changes are sampled per CC-41; chipset-event changes per H-7. Both stay event-accurate.
 - New registered items: X-C6, X-C7, X-P15; S-2's trigger transfer.
   The conventions ledger after R0353: X-C1…X-C7; exceptions X-P1…X-P15;
   simplifications S-1…S-4.

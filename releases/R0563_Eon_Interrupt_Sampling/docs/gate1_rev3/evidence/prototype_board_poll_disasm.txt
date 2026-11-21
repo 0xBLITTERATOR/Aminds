@@ -1,0 +1,71 @@
+   8d95c:	ldr	w20, [x22, #72]
+am_machine_step():
+src/machine/am_machine.c:330 (discriminator 1)
+   8d960:	cbz	x0, 8dc28 <guest_run_kickstart.constprop.0+0xae8>
+src/machine/am_machine.c:330 (discriminator 2)
+   8d964:	add	x1, x0, #0x1d4, lsl #12
+   8d968:	ldrb	w1, [x1, #32]
+   8d96c:	cbnz	w1, 8dc38 <guest_run_kickstart.constprop.0+0xaf8>
+src/machine/am_machine.c:335 (discriminator 1)
+   8d970:	ldr	x1, [x19, #984]
+   8d974:	cbz	x1, 8d980 <guest_run_kickstart.constprop.0+0x840>
+src/machine/am_machine.c:335 (discriminator 2)
+   8d978:	ldrb	w1, [x1, #148]
+   8d97c:	cbz	w1, 8dc38 <guest_run_kickstart.constprop.0+0xaf8>
+src/machine/am_machine.c:342 (discriminator 1)
+   8d980:	add	x1, x0, #0x1dc, lsl #12
+src/machine/am_machine.c:339
+   8d984:	strb	wzr, [x19, #1008]
+src/machine/am_machine.c:342 (discriminator 1)
+   8d988:	ldrb	w1, [x1, #66]
+   8d98c:	cbz	w1, 8e750 <guest_run_kickstart.constprop.0+0x1610>
+machine_step():
+src/machine/am_machine.c:410
+   8d990:	ldr	x0, [sp, #168]
+am_machine_step():
+src/machine/am_machine.c:353
+   8d994:	strb	wzr, [x19, #946]
+src/machine/am_machine.c:352
+   8d998:	str	wzr, [x19, #948]
+src/machine/am_machine.c:351
+   8d99c:	str	xzr, [x19, #952]
+machine_step():
+src/machine/am_machine.c:410
+   8d9a0:	ldr	w0, [x0, #14408]
+   8d9a4:	cbz	w0, 8e48c <guest_run_kickstart.constprop.0+0x134c>
+src/machine/am_machine.c:476
+   8d9a8:	ldr	x1, [x19, #736]
+src/machine/am_machine.c:429
+   8d9ac:	strh	wzr, [x19, #784]
+src/machine/am_machine.c:476
+   8d9b0:	cbnz	x1, 8e620 <guest_run_kickstart.constprop.0+0x14e0>
+src/machine/am_machine.c:477
+   8d9b4:	ldrb	w0, [x19, #172]
+src/machine/am_machine.c:515
+   8d9b8:	ldrb	w1, [x19, #788]
+   8d9bc:	orr	w0, w0, w1
+   8d9c0:	and	w26, w0, #0xff
+src/machine/am_machine.c:538
+   8d9c4:	cmp	w26, #0x7
+   8d9c8:	b.eq	8e680 <guest_run_kickstart.constprop.0+0x1540>  // b.none
+am_cpu_request_autovector_interrupt():
+src/machine/am_cpu.c:2005
+   8d9cc:	ldr	w0, [x22]
+machine_step():
+src/machine/am_machine.c:539
+   8d9d0:	strb	w26, [x19, #787]
+am_cpu_request_autovector_interrupt():
+src/machine/am_cpu.c:2005
+   8d9d4:	cbz	w0, 8e874 <guest_run_kickstart.constprop.0+0x1734>
+src/machine/am_cpu.c:2008
+   8d9d8:	b.hi	8ec1c <guest_run_kickstart.constprop.0+0x1adc>  // b.pmore
+src/machine/am_cpu.c:2017
+   8d9dc:	ldrb	w0, [x22, #77]
+src/machine/am_cpu.c:2019
+   8d9e0:	and	w0, w0, #0x7
+   8d9e4:	cmp	w26, w0
+   8d9e8:	b.hi	8e698 <guest_run_kickstart.constprop.0+0x1558>  // b.pmore
+machine_step():
+src/machine/am_machine.c:589
+   8d9ec:	ldr	w0, [x22, #88]
+   8d9f0:	cbnz	w0, 8e7ac <guest_run_kickstart.constprop.0+0x166c>

@@ -1,0 +1,249 @@
+#!/usr/bin/env bash
+#
+# check_cck_structure.sh - R0563 Gate 3 on ADR-0023 Amendment A3, the board investigation's option D (docs/gate3_a3/board_investigation.md,
+# section 7 D): THE PER-COLOUR-CLOCK FUNCTION OF A BOARD IMAGE MUST HAVE THE SHIPPED IMAGE'S STRUCTURE.
+#
+# Why this exists. The sitting of 2026-11-21 (docs/gate3_a3/sitting_notes.md) read rule L failing on Spooky Town at t = 10 and t = 120 on A3's
+# F image, with the emulated workload unchanged (the investigation, section 3) and core 0 about 1.5 % slower per field across the title
+# (section 4). What differs in the board image is the shape of the chipset tick, enter_one_cck.part.0: the same instruction COUNT as the
+# shipped image's (Gate 3's C-6 compared counts and passed) but a different layout, caused by A2's split of derive_ipl into ipl_level_of plus
+# a wrapper, which the tick inlines (section 6; the scratch variants V2a and V0r show it in both directions). Like R0559's
+# check_audio_loop_split.sh, this guards a COMPILER's behaviour that nothing behavioural can see.
+#
+# What it compares: the two ELFs' disassemblies (aarch64-none-elf-objdump -d), function by function, with every immediate and memory offset
+# masked (`#...`) and every symbolic address masked (`<sym+off>`), so that what remains is the instruction sequence with its registers and
+# its control flow. A function has THE SAME STRUCTURE iff (a) the masked sequences are equal and (b) every branch whose target lies inside the
+# function itself goes to the same offset in both (the control-flow graph is the same). Targets in other symbols (calls, adrp pages of data)
+# may move: that is placement, not structure.
+#   SC0 (only with --img) the candidate image IS the candidate ELF: objcopy -O binary of the ELF equals the delivered kernel8 bytes, so the
+#       verdict is about the bytes the board boots.
+#   SC1 THE GUARD: enter_one_cck.part.0 has the same structure in both.
+#   SC2 the hot functions A3 does not change have the same structure in both: the tick's other clones, the per-step bus calls, the per-line
+#       hand-overs and the cores' spin (the list below). A function missing from either ELF FAILS (the compiler renamed or merged it: the
+#       list is to be reclassified, never silently skipped).
+#   SC3 (information, not a criterion) the functions A3 changes by design: the step loop (guest_run_kickstart.constprop.0: D-A3.4's poll
+#       and A2's step-end stamps), am_bus_cpu_cycle (the request stamp), ks_field; the size of their changed regions is printed. Whether
+#       their cost matters on the board is what the research boot of V2a asked (docs/gate3_a3/run_sheet_v2a.md), not this check.
+#
+# --selftest: the comparator on synthetic listings: equal but for immediates, offsets and external targets -> SAME; one instruction inserted
+# -> DIFFERS; one register changed -> DIFFERS; an internal branch retargeted -> DIFFERS; a function absent -> FAIL.
+#
+# [2026-11-21: this paragraph said "NOT WIRED into verify: it is to be wired with ADR-0023 A3's addendum D-A3.8 ... if he ratifies it", true
+#  until his ratification. Fixed, not worked around.] WIRED, REPORT-ONLY, by addendum D-A3.8 (A3.3) to Amendment A3, item 4 (RATIFIED by
+# Francesco 2026-11-21, "a: ratifico (Recommended)"; his answer on a shape change, as received: "b: avviso + riga Spooky (Recommended)"):
+# ctest r0563_cck_structure and r0563_cck_structure_selftest, and verify beside R0559's check_audio_loop_split.sh. The mode --verify builds
+# both ELFs itself (below) and NEVER fails on a shape difference: it prints PASS or DIFFERS and exits 0. A release whose F image reads DIFFERS
+# must put a Spooky Town rule-L row (its F image; lead_min_us >= -5,000 us in every window, rule_l_reader.py on his capture) in its sitting
+# plan, and its run sheet must say so, citing this check's output. What does fail (exit 2): a missing or unusable input - the ROM, the board
+# toolchain, the base commit, a build, the F configuration's configure lines, or a base that the pinned compiler does not rebuild to the
+# pinned bytes - because a check that cannot read must not read as PASS.
+# Run by hand earlier: on A3 as sat it FAILS at SC1; on the research variant V2a it PASSES (docs/gate3_a3/evidence/
+# v2a_research_host_and_image.txt, section 4).
+# [2026-11-21, after the blind Gate 2 review of D-A3.8 (C-7): these lines cited run_sheet_v2a.txt and adr0023_a3_addendum_d_a3_8.txt,
+#  renamed .md, and evidence/cck_structure_check.txt, which never existed. Fixed, not worked around.]
+# --verify (D-A3.8 item 4, report-only):
+#   (a) THE BASE, pinned here: BASE_COMMIT (main when x1's control was built; R0564's freeze code), extracted by git archive from the
+#       repository (CCK_GIT, default this tree's) outside every work tree and built with R0564's control recipe (name r0564-f, disk
+#       spooky_town_fixed.adf, the F configuration). Its kernel8.img must be BASE_IMG, R0564's sat F Spooky image, and its ELF BASE_ELF, or
+#       exit 2 (with the pinned compiler; with another compiler see (c)). With CCK_BASE_CACHE set, a kernel8.img and ELF found there whose
+#       sha256 are BASE_IMG and BASE_ELF are used instead of a rebuild (they are then the base by their bytes); a fresh base is copied there.
+#   (b) THE CANDIDATE: the tree under test (CCK_ROOT, default this tree), built outside it with the release recipe's F image on Spooky Town
+#       (name r0563a3-f, disk spooky_town_fixed.adf); its configure log must hold "R0546 flip: ON, cut: ON, cal: OFF", "R0542 cores: ON"
+#       and "R0564 disk menu: ON" (base and candidate both), else exit 2.
+#   (c) THE COMPILER: the first line of aarch64-none-elf-gcc --version must be BASE_GCC. If it is not, the structure (and the reading it
+#       stands for) is not the pinned compiler's: the result is DIFFERS whatever the comparison says (the comparison is still printed).
+#   (d) SC1 and SC2 as above (SC3 information; SC0 does not apply: no delivered image).
+#   THE BASE MOVES (D-A3.8 item 4 (h), as ratified with his Q2 b): BASE_COMMIT, BASE_IMG, BASE_ELF and, if it changed, BASE_GCC change
+#   together, by commit, only in a release's freeze commit, to that release's own F Spooky image built by its F recipe from the freeze
+#   commit; allowed when this check read PASS for that release, or when it read DIFFERS and that release's sitting carried the Spooky Town
+#   rule-L row on that image's code and rule L held. Never in any other commit, and never to turn a DIFFERS into a PASS for a release whose
+#   sitting carried no such row.
+# Usage: bash check_cck_structure.sh [--img <candidate kernel8.img>] <shipped-base.elf> <candidate.elf>     (strict: exit 1 on a difference)
+#        bash check_cck_structure.sh --verify                                                                 (report-only, above)
+#        bash check_cck_structure.sh --selftest     (1) the comparator on synthetic listings; (2) the mutant: in a scratch copy of the tree,
+#            derive_ipl's body replaced by A3's wrapper (the edit must occur exactly once, exit 3 otherwise: a vacuous mutant); --verify on
+#            it must report DIFFERS at SC1 and exit 0.
+# Environment: RPI4_TOOLCHAIN_BIN (default the project's aarch64-none-elf toolchain); AMINDS_KICKSTART_ROM (read in place); CCK_ROOT,
+#   CCK_GIT, CCK_BASE_CACHE, CCK_J (build jobs, default 3), TMPDIR.
+set -u
+TCB="${RPI4_TOOLCHAIN_BIN:-${HOME}/.local/opt/arm-gnu-toolchain-15.2.rel1-aarch64-aarch64-none-elf/bin}"
+OBJDUMP="${TCB}/aarch64-none-elf-objdump"; OBJCOPY="${TCB}/aarch64-none-elf-objcopy"
+HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# The base, pinned (D-A3.8 item 4 (a)); moved only by the rule in the header.
+BASE_COMMIT=821139e15a58376e6f80f1e2c9b82de607e77de3   # main at x1's control build; its src/ include/ = R0564's freeze code (b44ecff7)
+BASE_IMG=357b3311471501661c41db39196e9075aea743d022f5c5d641c820b7c59b46f9      # R0564's sat F Spooky image (gate5_freeze.md: boots 1 and 4)
+BASE_ELF=fdeaf99e8e74ab8d1c3baf692f0b4cb6ddfd1e1f53c2ee50a1e4dcca3643b995      # its ELF (R0564's freeze control; R0563 x1's control)
+BASE_GCC="aarch64-none-elf-gcc (Arm GNU Toolchain 15.2.Rel1 (Build arm-15.86)) 15.2.1 20251203"
+X="$(mktemp -d "${TMPDIR:-/tmp}/r0563_cck.XXXXXX")"; trap 'rm -rf "${X}"' EXIT
+
+cat > "${X}/cmp.py" <<'PY'
+import sys, re, difflib
+SC1 = ['enter_one_cck.part.0']
+SC2 = ['enter_one_cck.lto_priv.0', 'enter_one_cck.constprop.0', 'am_bus_present', 'am_bus_settle.constprop.0',
+       'am_bus_instruction_boundary.constprop.0', 'am_bus_deliver_rows', 'cores_spin.lto_priv.0', 'bus_den_hand_over.lto_priv.0',
+       'am_memory_read16', 'am_memory_write16']
+SC3 = ['guest_run_kickstart.constprop.0', 'am_bus_cpu_cycle', 'ks_field.lto_priv.0']
+def load(path):
+    F = {}; cur = None
+    for l in open(path, errors='replace'):
+        m = re.match(r'^([0-9a-f]+) <(.+)>:$', l)
+        if m: cur = m.group(2); base = int(m.group(1), 16); F[cur] = []; continue
+        m = re.match(r'^\s*([0-9a-f]+):\t([0-9a-f]{8})\s+(.*)$', l)
+        if not (m and cur): continue
+        ins = re.sub(r'\t// .*$', '', m.group(3)).strip()
+        tgt = None
+        mm = re.search(r'([0-9a-f]+) <([^>+]+)(\+0x([0-9a-f]+))?>', ins)
+        if mm:
+            tgt = (mm.group(2), int(mm.group(4), 16) if mm.group(4) else 0)
+            ins = ins[:mm.start()] + 'T'
+        F[cur].append((re.sub(r'#-?(0x)?[0-9a-f]+', '#', ins), tgt))
+    return F
+def compare(a, b, f):
+    if f not in a or f not in b:
+        return None, 'ABSENT from the %s ELF' % ('base' if f not in a else 'candidate')
+    x = [i[0] for i in a[f]]; y = [i[0] for i in b[f]]
+    if x != y:
+        sm = difflib.SequenceMatcher(None, x, y, autojunk=False)
+        ch = sum(max(i2 - i1, j2 - j1) for t, i1, i2, j1, j2 in sm.get_opcodes() if t != 'equal')
+        return False, '%d -> %d instructions, %d in changed regions' % (len(x), len(y), ch)
+    internal = sum(1 for i, j in zip(a[f], b[f]) if (i[1] and i[1][0] == f) or (j[1] and j[1][0] == f))
+    moved = sum(1 for i, j in zip(a[f], b[f]) if ((i[1] and i[1][0] == f) or (j[1] and j[1][0] == f)) and i[1] != j[1])
+    if moved:
+        return False, '%d instructions, the same masked sequence but %d of %d internal branches go elsewhere' % (len(x), moved, internal)
+    return True, '%d instructions, the same masked sequence, all %d internal branch targets equal' % (len(x), internal)
+def main(da, db, neg='FAIL'):
+    a = load(da); b = load(db); rc = 0
+    for crit, fns in (('SC1', SC1), ('SC2', SC2)):
+        for f in fns:
+            ok, why = compare(a, b, f)
+            print('  [%s] %s %s: %s' % ('PASS' if ok else neg, crit, f, ('SAME STRUCTURE; ' if ok else 'STRUCTURE DIFFERS; ' if ok is False else '') + why))
+            if not ok: rc = 1
+    for f in SC3:
+        ok, why = compare(a, b, f)
+        print('  [info] SC3 %s: %s%s' % (f, 'same structure; ' if ok else '', why))
+    return rc
+def selftest():
+    def lst(fn, rows):
+        return '\n%016x <%s>:\n' % (0x1000, fn) + ''.join('    %x:\t%08x \t%s\n' % (0x1000 + 4 * k, 0, r) for k, r in enumerate(rows))
+    import tempfile, os
+    base = ['ldr\tw0, [x1, #16]', 'add\tw0, w0, #0x1', 'cbz\tw0, 1010 <enter_one_cck.part.0+0x10>', 'bl\t2000 <aud_x>', 'ret']
+    cases = [
+        ('equal but immediates, offsets and external targets', ['ldr\tw0, [x1, #24]', 'add\tw0, w0, #0x2', 'cbz\tw0, 1010 <enter_one_cck.part.0+0x10>', 'bl\t3000 <aud_y>', 'ret'], True),
+        ('one instruction inserted', base[:2] + ['nop'] + base[2:], False),
+        ('one register changed', ['ldr\tw2, [x1, #16]'] + base[1:], False),
+        ('an internal branch retargeted', base[:2] + ['cbz\tw0, 100c <enter_one_cck.part.0+0xc>'] + base[3:], False),
+        ('the function absent', None, None),
+    ]
+    rc = 0
+    d = tempfile.mkdtemp(dir=os.environ.get('SELFDIR'))
+    for name, rows, want in cases:
+        pa = os.path.join(d, 'a'); pb = os.path.join(d, 'b')
+        open(pa, 'w').write(lst('enter_one_cck.part.0', base))
+        open(pb, 'w').write(lst('enter_one_cck.part.0', rows) if rows is not None else lst('other', base))
+        got, why = compare(load(pa), load(pb), 'enter_one_cck.part.0')
+        good = (got is want) if want is not None else (got is None)
+        print('  [%s] selftest: %s -> %s (%s)' % ('PASS' if good else 'FAIL', name, {True: 'SAME', False: 'DIFFERS', None: 'ABSENT'}[got], why))
+        if not good: rc = 1
+    return rc
+if sys.argv[1] == '--selftest': sys.exit(selftest())
+sys.exit(main(sys.argv[1], sys.argv[2], *sys.argv[3:4]))
+PY
+
+# --verify: build the pinned base and the tree under test, compare, REPORT (D-A3.8 item 4; his Q2 b). Exit 0 on PASS and on DIFFERS; exit 2
+# when an input is missing or unusable.
+cbuild() {   # cbuild <source tree> <dir> <name>: the F configuration on Spooky Town, as build_r0563_v2a_image.sh types it
+    local w
+    cmake -B "${X}/$2" -S "$1/src/hal/rpi4" -DCMAKE_TOOLCHAIN_FILE="$1/tools/rpi4-baremetal.toolchain.cmake" "-DAMINDS_IMAGE_NAME=$3" \
+        "-DAMINDS_KICKSTART_ROM=${ROM}" -DAMINDS_DISK_IMAGE=spooky_town_fixed.adf > "${X}/$2.cfg.log" 2>&1 \
+        || { echo "  [FAIL] configure $2: $(grep -m1 -iE 'error' "${X}/$2.cfg.log")"; return 2; }
+    cmake --build "${X}/$2" -j"${CCK_J:-3}" > "${X}/$2.build.log" 2>&1 || { echo "  [FAIL] build $2: $(grep -m1 -E 'error' "${X}/$2.build.log")"; return 2; }
+    for w in "R0546 flip: ON, cut: ON, cal: OFF" "R0542 cores: ON" "R0564 disk menu: ON"; do
+        grep -qF -- "${w}" "${X}/$2.cfg.log" || { echo "  [FAIL] $2: the configure log lacks '${w}': not the F configuration"; return 2; }
+    done
+}
+verify_mode() {
+    local ROOT GIT C1 d x gok=1 V=0 BE BI ge gi
+    ROOT="$(cd "${CCK_ROOT:-${HERE}/../../../..}" && pwd)" || { echo "  [FAIL] no tree to check"; return 2; }
+    GIT="${CCK_GIT:-${ROOT}}"
+    ROM="${AMINDS_KICKSTART_ROM:-/home/francesco/Amiga_ROM/Kickstart_v1.3_Rev_34.005_A500.rom}"
+    echo "=== R0563 check_cck_structure --verify (REPORT-ONLY, D-A3.8 (A3.3) item 4): tree ${ROOT}; base ${BASE_COMMIT:0:12} (sat ${BASE_IMG:0:16}...) ==="
+    case "${X}" in "${ROOT}"/*) echo "  [FAIL] the scratch directory must be outside the tree"; return 2;; esac
+    d="${X}"; while [ "${d}" != / ]; do [ -e "${d}/.git" ] && { echo "  [FAIL] the scratch directory ${X} is inside a work tree (${d})"; return 2; }; d="$(dirname "${d}")"; done
+    [ -f "${ROM}" ] || { echo "  [FAIL] the Kickstart ROM is required and not present (read in place): ${ROM}"; return 2; }
+    for x in aarch64-none-elf-gcc aarch64-none-elf-objdump aarch64-none-elf-objcopy; do [ -x "${TCB}/${x}" ] || { echo "  [FAIL] the board toolchain is required: ${TCB}/${x}"; return 2; }; done
+    export PATH="${TCB}:${PATH}"
+    C1="$(aarch64-none-elf-gcc --version | head -1)"
+    if [ "${C1}" = "${BASE_GCC}" ]; then echo "  [PASS] the compiler is the pinned one: ${C1}"
+    else echo "  [DIFFERS] the compiler is not the pinned one (${C1}; pinned: ${BASE_GCC}): the structure below is not the pinned compiler's"; gok=0; V=1; fi
+    # (a) the base
+    if [ -n "${CCK_BASE_CACHE:-}" ] && [ -f "${CCK_BASE_CACHE}/aminds_rpi4_boot.elf" ] && [ -f "${CCK_BASE_CACHE}/kernel8.img" ] \
+        && [ "$(sha256sum < "${CCK_BASE_CACHE}/aminds_rpi4_boot.elf" | cut -d' ' -f1)" = "${BASE_ELF}" ] \
+        && [ "$(sha256sum < "${CCK_BASE_CACHE}/kernel8.img" | cut -d' ' -f1)" = "${BASE_IMG}" ]; then
+        BE="${CCK_BASE_CACHE}/aminds_rpi4_boot.elf"; BI="${CCK_BASE_CACHE}/kernel8.img"
+        echo "  [PASS] the base: the cached ELF and kernel8.img in ${CCK_BASE_CACHE} are the pinned bytes (ELF ${BASE_ELF:0:16}..., image ${BASE_IMG:0:16}...)"
+    else
+        mkdir -p "${X}/base-src"
+        git -C "${GIT}" archive "${BASE_COMMIT}" -- src include tools third_party | tar -x -C "${X}/base-src" \
+            || { echo "  [FAIL] cannot extract the base commit ${BASE_COMMIT} from ${GIT}"; return 2; }
+        cbuild "${X}/base-src" base r0564-f || return 2
+        BE="${X}/base/aminds_rpi4_boot.elf"; BI="${X}/base/kernel8.img"
+        ge="$(sha256sum < "${BE}" | cut -d' ' -f1)"; gi="$(sha256sum < "${BI}" | cut -d' ' -f1)"
+        if [ "${gi}" = "${BASE_IMG}" ] && [ "${ge}" = "${BASE_ELF}" ]; then
+            echo "  [PASS] the base (${BASE_COMMIT:0:12}, name r0564-f, spooky_town_fixed.adf) rebuilds to the pinned bytes: kernel8.img ${BASE_IMG:0:16}... (R0564's sat F Spooky image), ELF ${BASE_ELF:0:16}..."
+            if [ -n "${CCK_BASE_CACHE:-}" ]; then mkdir -p "${CCK_BASE_CACHE}" && cp "${BE}" "${BI}" "${CCK_BASE_CACHE}/"; fi
+        elif [ "${gok}" = 1 ]; then
+            echo "  [FAIL] the base rebuilt by the pinned compiler is not the pinned bytes (kernel8.img ${gi:0:16}..., ELF ${ge:0:16}...; pinned ${BASE_IMG:0:16}..., ${BASE_ELF:0:16}...): an input is not the pinned one, so the comparison would not be against the sat image"
+            return 2
+        else echo "  [DIFFERS] the base rebuilt by this compiler is not the sat image (kernel8.img ${gi:0:16}...): expected with another compiler"; fi
+    fi
+    # (b) the candidate
+    cbuild "${ROOT}" cand r0563a3-f || return 2
+    echo "  [info] the candidate (name r0563a3-f, spooky_town_fixed.adf): kernel8.img $(sha256sum < "${X}/cand/kernel8.img" | cut -d' ' -f1), ELF $(sha256sum < "${X}/cand/aminds_rpi4_boot.elf" | cut -d' ' -f1)"
+    "${OBJDUMP}" -d "${BE}" > "${X}/base.dis" && "${OBJDUMP}" -d "${X}/cand/aminds_rpi4_boot.elf" > "${X}/cand.dis" || { echo "  [FAIL] objdump failed"; return 2; }
+    python3 -I "${X}/cmp.py" "${X}/base.dis" "${X}/cand.dis" DIFFERS || V=1
+    if [ "${V}" = 0 ]; then echo "check_cck_structure: PASS (report-only mode: the candidate's per-colour-clock function and SC2's functions have the base's structure)"
+    else echo "check_cck_structure: DIFFERS (REPORT ONLY, D-A3.8 (A3.3) item 4 as ratified with his Q2 b: verify does not fail on it. A release whose F image reads DIFFERS must put a Spooky Town rule-L row in its sitting plan, and its run sheet must say so)"; fi
+    return 0
+}
+if [ "${1:-}" = "--verify" ]; then verify_mode; exit $?; fi
+if [ "${1:-}" = "--selftest" ]; then
+    echo "=== R0563 check_cck_structure --selftest: (1) the comparator on synthetic listings; (2) the mutant, A3's wrapper back in derive_ipl ==="
+    SELFDIR="${X}" python3 -I "${X}/cmp.py" --selftest; rc=$?
+    # (2) the mutant (D-A3.8 item 4 (f)): a scratch copy of the tree with derive_ipl's body replaced by A3's wrapper, the F configuration;
+    #     --verify on it must report DIFFERS at SC1 and exit 0 (report-only)
+    SR="$(cd "${CCK_ROOT:-${HERE}/../../../..}" && pwd)"; M="${X}/mut"; mkdir -p "${M}"
+    ( cd "${SR}" && tar -c src include tools third_party ) | tar -x -C "${M}" || { echo "  [FAIL] selftest (2): cannot copy the tree"; exit 2; }
+    python3 -I -c '
+import sys
+p = sys.argv[1]; t = open(p, encoding="utf-8").read()
+head = "static void derive_ipl(am_chipset_t *chipset)\n{\n"
+if t.count(head) != 1: sys.exit(1)
+i = t.index(head); j = t.index("\n}\n", i) + 3
+if "ipl_level_of(" in t[i:j] or "for (bit = 0u; bit < 14u; bit++)" not in t[i:j]: sys.exit(1)
+t = t[:i] + head + "    chipset->ipl = ipl_level_of(chipset->intreq, chipset->intena);\n}\n" + t[j:]
+if t.count("    chipset->ipl = ipl_level_of(chipset->intreq, chipset->intena);\n") != 1: sys.exit(1)
+open(p, "w", encoding="utf-8").write(t)' "${M}/src/machine/am_chipset.c" \
+        || { echo "  [FAIL] selftest (2): MUTANT PATTERN ABSENT or not unique (derive_ipl's written-out body): a vacuous mutant"; exit 3; }
+    CCK_ROOT="${M}" CCK_GIT="${CCK_GIT:-${SR}}" TMPDIR="${X}" bash "${HERE}/check_cck_structure.sh" --verify > "${X}/mut.out" 2>&1; mrc=$?
+    if [ "${mrc}" = 0 ] && grep -q '^  \[DIFFERS\] SC1 enter_one_cck.part.0: STRUCTURE DIFFERS' "${X}/mut.out" && grep -q '^check_cck_structure: DIFFERS' "${X}/mut.out"; then
+        echo "  [PASS] selftest (2): the mutant (A3's wrapper in derive_ipl) reads DIFFERS at SC1, exit 0: $(grep -m1 'SC1 enter_one_cck.part.0' "${X}/mut.out" | sed 's/^ *//')"
+    else echo "  [FAIL] selftest (2): the mutant (A3's wrapper in derive_ipl) does not read DIFFERS at SC1 (exit ${mrc})"; sed 's/^/      /' "${X}/mut.out"; rc=1; fi
+    [ "${rc}" = 0 ] && echo "check_cck_structure selftest: PASS" || echo "check_cck_structure selftest: FAIL"; exit "${rc}"
+fi
+IMG=""
+if [ "${1:-}" = "--img" ]; then IMG="${2:?--img needs a path}"; shift 2; fi
+BASE="${1:?usage: check_cck_structure.sh [--img <candidate.img>] <shipped-base.elf> <candidate.elf>}"; CAND="${2:?usage}"
+[ -x "${OBJDUMP}" ] || { echo "[FAIL] the board objdump is required: ${OBJDUMP}"; exit 2; }
+for e in "${BASE}" "${CAND}"; do [ -f "${e}" ] || { echo "[FAIL] no such ELF: ${e}"; exit 2; }; done
+echo "=== R0563 check_cck_structure: base $(sha256sum "${BASE}" | cut -c1-16)... ${BASE}"
+echo "                                candidate $(sha256sum "${CAND}" | cut -c1-16)... ${CAND}"
+fail=0
+if [ -n "${IMG}" ]; then
+    "${OBJCOPY}" -O binary "${CAND}" "${X}/cand.bin" || { echo "  [FAIL] SC0 objcopy failed"; exit 2; }
+    if cmp -s "${X}/cand.bin" "${IMG}"; then echo "  [PASS] SC0 the candidate image ($(sha256sum "${IMG}" | cut -c1-16)...) is the candidate ELF's objcopy -O binary, byte for byte"
+    else echo "  [FAIL] SC0 the candidate image is not the candidate ELF's bytes: the verdict below would not be about the delivered image"; fail=1; fi
+fi
+"${OBJDUMP}" -d "${BASE}" > "${X}/base.dis" && "${OBJDUMP}" -d "${CAND}" > "${X}/cand.dis" || { echo "  [FAIL] objdump failed"; exit 2; }
+python3 -I "${X}/cmp.py" "${X}/base.dis" "${X}/cand.dis" || fail=1
+[ "${fail}" = 0 ] && echo "check_cck_structure: PASS" || echo "check_cck_structure: FAIL"
+exit "${fail}"

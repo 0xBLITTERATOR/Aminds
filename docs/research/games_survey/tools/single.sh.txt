@@ -1,0 +1,15 @@
+#!/bin/bash
+# single.sh: holds q2.lock (the three slots block at their next pop) and runs queue2 jobs ONE at a time itself
+cd /home/francesco/aminds-build/games-survey
+exec 9>q2.lock; flock 9
+while true; do
+  [ -f release_slots ] && exit 0
+  l=$(head -1 queue2.txt); [ -z "$l" ] && { sleep 5; continue; }
+  [ "$l" = STOP ] && exit 0
+  # wait until no other run is active
+  while ps -u francesco -o args= | grep -v grep | grep -q "games-survey/\(probe/probe_new\|build/refexport\)"; do sleep 3; done
+  [ -f release_slots ] && exit 0
+  sed -i 1d queue2.txt; set -- $l
+  scripts/run_title2.sh "$@" > /dev/null 2>&1
+  echo "$6/$1 done $(date +%T) single" >> qdone.log
+done

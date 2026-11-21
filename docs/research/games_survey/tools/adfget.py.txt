@@ -1,0 +1,20 @@
+# adfget.py ADF NAME OUT : extract a root-directory file from an OFS ADF (scratch analysis only)
+import sys, struct
+d = open(sys.argv[1], 'rb').read(); B = lambda n: d[n * 512:(n + 1) * 512]; L = lambda b, o: struct.unpack('>I', b[o:o + 4])[0]
+root = B(880); ffs = d[3] & 1
+for i in range(72):
+    h = L(root, 24 + 4 * i)
+    while h:
+        b = B(h); nm = b[433:433 + b[432]].decode('latin1')
+        if nm.lower() == sys.argv[2].lower():
+            size = L(b, 324); out = bytearray(); hdr = b
+            while True:
+                blocks = [L(hdr, 308 - 4 * k) for k in range(72) if L(hdr, 308 - 4 * k)]
+                for blk in blocks:
+                    db = B(blk); out += db if ffs else db[24:24 + L(db, 12)]
+                ext = L(hdr, 504)
+                if not ext: break
+                hdr = B(ext)
+            open(sys.argv[3], 'wb').write(bytes(out[:size])); print('extracted', nm, size, len(out)); sys.exit(0)
+        h = L(b, 496)
+print('not found')

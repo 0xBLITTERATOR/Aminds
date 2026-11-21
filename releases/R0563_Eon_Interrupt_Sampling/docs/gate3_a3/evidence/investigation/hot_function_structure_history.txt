@@ -1,0 +1,30 @@
+== f1 -> base (R0564)
+enter_one_cck.part.0                           2796 ins  SAME STRUCTURE; immediates/offsets differing    2; branch targets differing 2; addr a33b0 -> a6210 (delta +11872, mod 16K +11872)
+am_bus_present                                  340 ins  SAME STRUCTURE; immediates/offsets differing    0; branch targets differing 0; addr 9e800 -> a1660 (delta +11872, mod 16K +11872)
+am_bus_cpu_cycle                                208 ins  SAME STRUCTURE; immediates/offsets differing    0; branch targets differing 0; addr a61a0 -> a9000 (delta +11872, mod 16K +11872)
+guest_run_kickstart.constprop.0                1848 ->  1845 ins  STRUCTURE DIFFERS: 274 instructions in changed regions; addr 8d140 -> 8ecd0
+== p1 -> base (R0564)
+enter_one_cck.part.0                           3048 ->  2796 ins  STRUCTURE DIFFERS: 1667 instructions in changed regions; addr a33b0 -> a6210
+am_bus_present                                  340 ins  SAME STRUCTURE; immediates/offsets differing    0; branch targets differing 0; addr 9e800 -> a1660 (delta +11872, mod 16K +11872)
+am_bus_cpu_cycle                                208 ins  SAME STRUCTURE; immediates/offsets differing    0; branch targets differing 0; addr a6590 -> a9000 (delta +10864, mod 16K +10864)
+guest_run_kickstart.constprop.0                1848 ->  1845 ins  STRUCTURE DIFFERS: 274 instructions in changed regions; addr 8d140 -> 8ecd0
+== r0559 -> base (R0564)
+enter_one_cck.part.0                           3020 ->  2796 ins  STRUCTURE DIFFERS: 1808 instructions in changed regions; addr a33b0 -> a6210
+am_bus_present                                  340 ins  SAME STRUCTURE; immediates/offsets differing    0; branch targets differing 0; addr 9e800 -> a1660 (delta +11872, mod 16K +11872)
+am_bus_cpu_cycle                                208 ins  SAME STRUCTURE; immediates/offsets differing    0; branch targets differing 0; addr a6520 -> a9000 (delta +10976, mod 16K +10976)
+guest_run_kickstart.constprop.0                1848 ->  1845 ins  STRUCTURE DIFFERS: 274 instructions in changed regions; addr 8d140 -> 8ecd0
+== r0557 -> base (R0564)
+enter_one_cck.part.0                           2636 ->  2796 ins  STRUCTURE DIFFERS: 2389 instructions in changed regions; addr a32f0 -> a6210
+am_bus_present                                  340 ins  SAME STRUCTURE; immediates/offsets differing    0; branch targets differing 0; addr 9e740 -> a1660 (delta +12064, mod 16K +12064)
+am_bus_cpu_cycle                                208 ins  SAME STRUCTURE; immediates/offsets differing    0; branch targets differing 0; addr a5e60 -> a9000 (delta +12704, mod 16K +12704)
+guest_run_kickstart.constprop.0                1848 ->  1845 ins  STRUCTURE DIFFERS: 274 instructions in changed regions; addr 8d140 -> 8ecd0
+== f1 -> p1
+enter_one_cck.part.0                           2796 ->  3048 ins  STRUCTURE DIFFERS: 1622 instructions in changed regions; addr a33b0 -> a33b0
+am_bus_present                                  340 ins  SAME STRUCTURE; immediates/offsets differing    0; branch targets differing 0; addr 9e800 -> 9e800 (delta +0, mod 16K +0)
+am_bus_cpu_cycle                                208 ins  SAME STRUCTURE; immediates/offsets differing    0; branch targets differing 0; addr a61a0 -> a6590 (delta +1008, mod 16K +1008)
+guest_run_kickstart.constprop.0                1848 ins  SAME STRUCTURE; immediates/offsets differing    2; branch targets differing 1; addr 8d140 -> 8d140 (delta +0, mod 16K +0)
+== f1 -> a3
+enter_one_cck.part.0                           2796 ->  2796 ins  STRUCTURE DIFFERS: 456 instructions in changed regions; addr a33b0 -> a6450
+am_bus_present                                  340 ins  SAME STRUCTURE; immediates/offsets differing    9; branch targets differing 0; addr 9e800 -> a1090 (delta +10384, mod 16K +10384)
+am_bus_cpu_cycle                                208 ->   208 ins  STRUCTURE DIFFERS: 15 instructions in changed regions; addr a61a0 -> a9240
+guest_run_kickstart.constprop.0                1848 ->  1920 ins  STRUCTURE DIFFERS: 432 instructions in changed regions; addr 8d140 -> 8ed20

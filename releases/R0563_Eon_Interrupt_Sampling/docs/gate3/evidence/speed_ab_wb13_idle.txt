@@ -1,0 +1,59 @@
+# R0563 Gate 3, the coordinator's follow-up (2): Workbench 1.3 speed A/B, re-run. The idle condition (load < 1.0, no other verify/Oracle) was NOT met: R0564's Gate 3 verify ran throughout; after the 40-minute wait (11:01-11:41) the run went ahead, as instructed, with the load recorded per run.
+# Same instrument as speed_ab.txt (bench_bus.c, speed_bench_bus.c.txt), rebuilt: base = 5d9acd2b's libaminds_machine.a (rebuilt from git archive), r0563 = this branch's. ab_wb13_idle.sh: 10 repetitions, each base/r0563 at 2000 fields then at 1000, taskset -c 3.
+# columns: fields build rep ms_per_field steps ns_per_step(locale comma) end-state-digest loadavg1
+2000 bench_base 1 3.0750 105763694 58,148 e981ee52c1a88bc6 1.77
+2000 bench_r0563 1 3.1240 105763540 59,075 dfffdaa17e0b5082 1.87
+1000 bench_base 1 2.7466 49405825 55,580 305db4492ab29e6b 2.05
+1000 bench_r0563 1 2.8222 49406169 57,118 305db4492ab29e6b 2.05
+2000 bench_base 2 3.0752 105763694 58,148 e981ee52c1a88bc6 2.12
+2000 bench_r0563 2 3.1193 105763540 58,981 dfffdaa17e0b5082 2.19
+1000 bench_base 2 2.6729 49405825 54,083 305db4492ab29e6b 2.26
+1000 bench_r0563 2 2.7197 49406169 55,034 305db4492ab29e6b 2.32
+2000 bench_base 3 3.1786 105763694 60,106 e981ee52c1a88bc6 2.32
+2000 bench_r0563 3 3.1171 105763540 58,943 dfffdaa17e0b5082 2.42
+1000 bench_base 3 2.8170 49405825 57,018 305db4492ab29e6b 2.47
+1000 bench_r0563 3 2.7185 49406169 55,013 305db4492ab29e6b 2.47
+2000 bench_base 4 3.0636 105763694 57,931 e981ee52c1a88bc6 2.51
+2000 bench_r0563 4 3.1156 105763540 58,914 dfffdaa17e0b5082 2.55
+1000 bench_base 4 2.6694 49405825 54,022 305db4492ab29e6b 2.59
+1000 bench_r0563 4 2.7207 49406169 55,054 305db4492ab29e6b 2.62
+2000 bench_base 5 3.0677 105763694 58,007 e981ee52c1a88bc6 2.65
+2000 bench_r0563 5 3.1165 105763540 58,933 dfffdaa17e0b5082 2.68
+1000 bench_base 5 2.6691 49405825 54,022 305db4492ab29e6b 2.71
+1000 bench_r0563 5 2.7373 49406169 55,398 305db4492ab29e6b 2.73
+2000 bench_base 6 3.0669 105763694 57,988 e981ee52c1a88bc6 2.73
+2000 bench_r0563 6 3.1230 105763540 59,047 dfffdaa17e0b5082 2.75
+1000 bench_base 6 2.6811 49405825 54,265 305db4492ab29e6b 2.79
+1000 bench_r0563 6 2.7241 49406169 55,135 305db4492ab29e6b 2.79
+2000 bench_base 7 3.0602 105763694 57,865 e981ee52c1a88bc6 2.81
+2000 bench_r0563 7 3.1168 105763540 58,933 dfffdaa17e0b5082 2.82
+1000 bench_base 7 2.6739 49405825 54,103 305db4492ab29e6b 2.84
+1000 bench_r0563 7 2.7170 49406169 54,993 305db4492ab29e6b 2.85
+2000 bench_base 8 3.0596 105763694 57,855 e981ee52c1a88bc6 2.85
+2000 bench_r0563 8 3.3178 105763540 62,734 dfffdaa17e0b5082 2.86
+1000 bench_base 8 2.6845 49405825 54,326 305db4492ab29e6b 2.88
+1000 bench_r0563 8 2.7145 49406169 54,932 305db4492ab29e6b 2.88
+2000 bench_base 9 3.0569 105763694 57,799 e981ee52c1a88bc6 2.89
+2000 bench_r0563 9 3.1188 105763540 58,971 dfffdaa17e0b5082 2.90
+1000 bench_base 9 2.6715 49405825 54,062 305db4492ab29e6b 2.91
+1000 bench_r0563 9 2.7221 49406169 55,094 305db4492ab29e6b 2.92
+2000 bench_base 10 3.0662 105763694 57,978 e981ee52c1a88bc6 2.92
+2000 bench_r0563 10 3.0214 105763540 57,127 dfffdaa17e0b5082 2.85
+1000 bench_base 10 2.5750 49405825 52,119 305db4492ab29e6b 2.78
+1000 bench_r0563 10 2.8463 49406169 57,604 305db4492ab29e6b 2.78
+AB_DONE
+## summary
+runs 40; one-minute load at the runs: min 1.77 median 2.73 max 2.92 (R0564 Gate 3 verify running throughout)
+WB1.3 2000 fields ms/field x10: base best 3.0569 med 3.0665 mean 3.0770 | r0563 best 3.0214 med 3.1179 mean 3.1290 | best -1.16% med +1.68% mean +1.69%
+WB1.3 2000 fields ns/step  x10: base best 57.7990 med 57.9830 mean 58.1825 | r0563 best 57.1270 med 58.9570 mean 59.1658 | best -1.16% med +1.68% mean +1.69%
+   steps base 105763694 r0563 105763540 (-154, -0.00015%); end-state digests differ
+WB1.3 1000 fields ms/field x10: base best 2.5750 med 2.6734 mean 2.6861 | r0563 best 2.7145 med 2.7214 mean 2.7442 | best +5.42% med +1.80% mean +2.16%
+WB1.3 1000 fields ns/step  x10: base best 52.1190 med 54.0930 mean 54.3600 | r0563 best 54.9320 med 55.0740 mean 55.5375 | best +5.40% med +1.81% mean +2.17%
+   steps base 49405825 r0563 49406169 (+344, +0.00070%); end-state digests EQUAL
+## instructions per field, all four A/B titles (one run each, not timed for comparison)
+state_of_the_art 3000 fields: steps base 28367289 r0563 28367299 per-field 9455 diff 10
+capricorn_one 3000 fields: steps base 29543267 r0563 29543263 per-field 9847 diff -4
+spooky_town 6000 fields: steps base 189671575 r0563 189670650 per-field 31611 diff -925
+workbench_13 2000 fields: steps base 105763694 r0563 105763540 per-field 52881 diff -154
+## the digest scan on Workbench 1.3 (fields: steps and end-state digest, base then r0563)
+25 50 100 150 equal steps and digests; 200 digests EQUAL (steps 4691848 / 4691850); 300 differ; 452 EQUAL (20290547 / 20290605); 1000 EQUAL (49405825 / 49406169); 2000 differ (105763694 / 105763540)

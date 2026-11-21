@@ -1,0 +1,56 @@
+=== R0563 A3 build_r0563_a3_images.sh from baa3af2756d5 (a clean clone outside every work tree); aarch64-none-elf-gcc (Arm GNU Toolchain 15.2.Rel1 (Build arm-15.86)) 15.2.1 20251203 ===
+  [PASS] F build-r0563a3-c1-f-spooky: configure 'R0546 flip: ON, cut: ON, cal: OFF R0542 cores: ON R0564 disk menu: ON'; name r0563a3-f; disk=spooky_town_fixed.adf; disk-menu=on
+  [PASS] F build-r0563a3-c1-f-spooky: tools/check_rpi4_boot_image.sh (41 PASS; .bss is 10246128 bytes (g_machine 5060736)
+  [PASS] F build-r0563a3-c1-f-spooky: T-ID identity form against the shipped base (2 PASS lines)
+  [PASS] kernel8-r0563-c1-f-spooky/config.txt: src/hal/rpi4/config.txt with only kernel= changed (kernel=kernel8-r0563-c1-f-spooky.img), plus the first comment line
+  [PASS] F build-r0563a3-c2-f-sota: configure 'R0546 flip: ON, cut: ON, cal: OFF R0542 cores: ON R0564 disk menu: ON'; name r0563a3-f; disk=State of the Art (Spaceballs).adf; disk-menu=on
+  [PASS] F build-r0563a3-c2-f-sota: tools/check_rpi4_boot_image.sh (41 PASS; .bss is 10246112 bytes (g_machine 5060736)
+  [PASS] F build-r0563a3-c2-f-sota: T-ID identity form against the shipped base (2 PASS lines)
+  [PASS] kernel8-r0563-c2-f-sota/config.txt: src/hal/rpi4/config.txt with only kernel= changed (kernel=kernel8-r0563-c2-f-sota.img), plus the first comment line
+  [PASS] F build-r0563a3-c3-f-capricorn: configure 'R0546 flip: ON, cut: ON, cal: OFF R0542 cores: ON R0564 disk menu: ON'; name r0563a3-f; disk=Capricorn One (Cydonia).adf; disk-menu=on
+  [PASS] F build-r0563a3-c3-f-capricorn: tools/check_rpi4_boot_image.sh (41 PASS; .bss is 10246120 bytes (g_machine 5060736)
+  [PASS] F build-r0563a3-c3-f-capricorn: T-ID identity form against the shipped base (2 PASS lines)
+  [PASS] kernel8-r0563-c3-f-capricorn/config.txt: src/hal/rpi4/config.txt with only kernel= changed (kernel=kernel8-r0563-c3-f-capricorn.img), plus the first comment line
+  [PASS] F build-r0563a3-c4-f-wb13: configure 'R0546 flip: ON, cut: ON, cal: OFF R0542 cores: ON R0564 disk menu: ON'; name r0563a3-f; disk=Wb13_1.adf; disk-menu=on
+  [PASS] F build-r0563a3-c4-f-wb13: tools/check_rpi4_boot_image.sh (41 PASS; .bss is 10246136 bytes (g_machine 5060736)
+  [PASS] F build-r0563a3-c4-f-wb13: T-ID identity form against the shipped base (2 PASS lines)
+  [PASS] kernel8-r0563-c4-f-wb13/config.txt: src/hal/rpi4/config.txt with only kernel= changed (kernel=kernel8-r0563-c4-f-wb13.img), plus the first comment line
+  [PASS] H build-r0563a3-c5-h-sota: configure 'R0546 flip: OFF R0564 disk menu: ON'; name r0563a3-h; disk=State of the Art (Spaceballs).adf; disk-menu=on; board-hash=on id=baa3af2756d5
+  [PASS] H build-r0563a3-c5-h-sota: tools/check_rpi4_boot_image.sh (41 PASS; .bss is 10768808 bytes (g_machine 5060736)
+  [PASS] kernel8-r0563-c5-h-sota/config.txt: src/hal/rpi4/config.txt with only kernel= changed (kernel=kernel8-r0563-c5-h-sota.img), plus the first comment line
+  [PASS] H build-r0563a3-c6-h-capricorn: configure 'R0546 flip: OFF R0564 disk menu: ON'; name r0563a3-h; disk=Capricorn One (Cydonia).adf; disk-menu=on; board-hash=on id=baa3af2756d5
+  [PASS] H build-r0563a3-c6-h-capricorn: tools/check_rpi4_boot_image.sh (41 PASS; .bss is 10768824 bytes (g_machine 5060736)
+  [PASS] kernel8-r0563-c6-h-capricorn/config.txt: src/hal/rpi4/config.txt with only kernel= changed (kernel=kernel8-r0563-c6-h-capricorn.img), plus the first comment line
+  [PASS] H build-r0563a3-c7-h-wb13: configure 'R0546 flip: OFF R0564 disk menu: ON'; name r0563a3-h; disk=Wb13_1.adf; disk-menu=on; board-hash=on id=baa3af2756d5
+  [PASS] H build-r0563a3-c7-h-wb13: tools/check_rpi4_boot_image.sh (41 PASS; .bss is 10768856 bytes (g_machine 5060736)
+  [PASS] kernel8-r0563-c7-h-wb13/config.txt: src/hal/rpi4/config.txt with only kernel= changed (kernel=kernel8-r0563-c7-h-wb13.img), plus the first comment line
+  [PASS] X build-r0563a3-x-f-eon: configure 'R0546 flip: ON, cut: ON, cal: OFF R0542 cores: ON R0564 disk menu: ON'; name r0563a3-f; disk=Eon (The Black Lotus) A.adf; disk-menu=on
+  [PASS] X build-r0563a3-x-f-eon: tools/check_rpi4_boot_image.sh (41 PASS; .bss is 10246120 bytes (g_machine 5060736)
+  [PASS] X build-r0563a3-x-f-eon: T-ID identity form against the shipped base (2 PASS lines)
+  [PASS] build-r0563a3-cmp: refexport_new --version is baa3af2756d5..., the H images' identity
+  [PASS] SHA256SUMS (relative paths): sha256sum -c OK
+# R0563 A3 board images from baa3af2756d532822b9a12ce2a6c52f675cce6ba (build_r0563_a3_images.sh): arm dir name "disk" bytes sha256 elf elf-sha256
+F build-r0563a3-c1-f-spooky r0563a3-f "spooky_town_fixed.adf" 957708 cc4d656a24f738d095bb11445b8bf4fb5d268f3d2a0cf9251e1f5b5065fc6b1a elf ff46ba60c152f5149c3a3f98d2e6383738d0b063ed75c3bb1c53531e0bb4d86f
+F build-r0563a3-c2-f-sota r0563a3-f "State of the Art (Spaceballs).adf" 957724 e5d493823f3c9143c320598e4a1b9107d6bc6b493498f81fbb2abac59fa4815e elf 73db3ebebd10982d40827e90be1cd09b0160568cffec18e1f3978cec802c6745
+F build-r0563a3-c3-f-capricorn r0563a3-f "Capricorn One (Cydonia).adf" 957716 ed67b9e68f8c62982a939a6bb029a4c75ae1fafa1c45649acd11d6e8d0f5b683 elf cb18bcbbd38b15a8e21a5c647f0b950b3e8ae3863ea3c8dc9e7e097eab6e07d1
+F build-r0563a3-c4-f-wb13 r0563a3-f "Wb13_1.adf" 957700 140034eb154469f8af3c71f84526573f79f86266bcd9248c9bf5f6174b7d0c1e elf 6f46fca80d747a5ba5f81c4ff901652d571c207992fb18565206386099959747
+H build-r0563a3-c5-h-sota r0563a3-h "State of the Art (Spaceballs).adf" 964376 e2b12f403512d514c7a6330f7c69bfc14b684ecca4ef44b5ef10e185634d2bd9 elf 214aaa86a78bd455905febe3e781a0275a8faf6e42d0e4abdea8d831990125e8
+H build-r0563a3-c6-h-capricorn r0563a3-h "Capricorn One (Cydonia).adf" 964360 d80fabec74d02a5e890a45b4e5dd612a31705f2818c894a229e57a5a6cad9cde elf 0823a252026377ce1697283e0a1bf31c481e02081f4fd0683374c217ab1b00f6
+H build-r0563a3-c7-h-wb13 r0563a3-h "Wb13_1.adf" 964328 0377a49fdc8beadaa49bb9ec22708514830fe5abe996d919390042295d72edab elf 1e66847ee109e4d2593a0e6eda0d9e2ae985c70c59ebcd911e959d963cc63644
+X build-r0563a3-x-f-eon r0563a3-f "Eon (The Black Lotus) A.adf" 957716 168fe35bf125dd0c9e59f2b11d069b6270b6b970988e2d7d0032b37df7fadf99 elf 70c404ce72dbabee3f57f2c07a7ea6a02176652544a42dc8d1aa2f0600e92ab7
+--- SHA256SUMS
+cc4d656a24f738d095bb11445b8bf4fb5d268f3d2a0cf9251e1f5b5065fc6b1a  kernel8-r0563-c1-f-spooky/kernel8-r0563-c1-f-spooky.img
+e5d493823f3c9143c320598e4a1b9107d6bc6b493498f81fbb2abac59fa4815e  kernel8-r0563-c2-f-sota/kernel8-r0563-c2-f-sota.img
+ed67b9e68f8c62982a939a6bb029a4c75ae1fafa1c45649acd11d6e8d0f5b683  kernel8-r0563-c3-f-capricorn/kernel8-r0563-c3-f-capricorn.img
+140034eb154469f8af3c71f84526573f79f86266bcd9248c9bf5f6174b7d0c1e  kernel8-r0563-c4-f-wb13/kernel8-r0563-c4-f-wb13.img
+e2b12f403512d514c7a6330f7c69bfc14b684ecca4ef44b5ef10e185634d2bd9  kernel8-r0563-c5-h-sota/kernel8-r0563-c5-h-sota.img
+d80fabec74d02a5e890a45b4e5dd612a31705f2818c894a229e57a5a6cad9cde  kernel8-r0563-c6-h-capricorn/kernel8-r0563-c6-h-capricorn.img
+0377a49fdc8beadaa49bb9ec22708514830fe5abe996d919390042295d72edab  kernel8-r0563-c7-h-wb13/kernel8-r0563-c7-h-wb13.img
+2b89133c00dd2a4aa3ceed156c7b485e1db648cbac408ace5ca3de68694ce544  kernel8-r0563-c1-f-spooky/config.txt
+77160d09a0af6be0ea1820c2363f86180910c01befacc48102619a1af6b829de  kernel8-r0563-c2-f-sota/config.txt
+dce32049857a8bea25160e0c913714a8f517deeac4ef1644560c422f24f7cc51  kernel8-r0563-c3-f-capricorn/config.txt
+0301b43ab80dcdddecb3b3aeeb67146cd6d581b305c148a399e17462ca95afc4  kernel8-r0563-c4-f-wb13/config.txt
+783718c0324f2920c250f1555295ffaeec0f159ced1bf678d59c5ae04c2a209a  kernel8-r0563-c5-h-sota/config.txt
+7751a809025c7bbf96c9685bd7e494c7bf936b23a99501886e0c5b92a5a818c5  kernel8-r0563-c6-h-capricorn/config.txt
+958b91268294ede132ae623750d42d88e5e2da4ff4e906a4c1ab58977f78fd3b  kernel8-r0563-c7-h-wb13/config.txt
+R0563 A3 IMAGES: ALL CHECKS PASS

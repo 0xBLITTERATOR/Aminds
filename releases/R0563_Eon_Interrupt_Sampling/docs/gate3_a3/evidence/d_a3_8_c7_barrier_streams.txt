@@ -1,0 +1,7 @@
+# R0563 Gate 3 on D-A3.8 (2026-11-21): C-7, the complete AMBAR2 barrier stream (refexport_new --barriers FIFO --barrier-groups, serial) of the Gate 3 build
+# (clean clone of 28dae6b5; src/ include/ = 38164c11's) against A3's C-7 digests (c7_alpha_equality.txt); F/S/END lines against V2a's manifests (/home/francesco/aminds-build/r0563-v2a-host/out/, not committed).
+spooky rc=0 f420020df9d48b4cae5253bfc5cff1d3d545ed8690b33e81c7a849d8b52b6509 EQUAL to A3's C-7 digest; F/S/END equal to V2a's; END fields 18500 total 3b92cdefa8e8d178
+eon rc=0 cefbcb1d37de7c216c8dbece6b40036e0ce181ea160fd629ee131105fc2e6282 EQUAL to A3's C-7 digest; F/S/END equal to V2a's; END fields 5700 total 51e1dc482773c21e
+workbench_13 rc=0 9d98b8a40a1054a512733222519a96fdc2b33916d85269f7f75041920377c656 EQUAL to A3's C-7 digest; F/S/END equal to V2a's; END fields 6000 total afad6b6db3edfa06
+capricorn_one rc=0 30c8ad5ee235c38a4a37894194f74e504437edd4404b6dc214919e176f353079 EQUAL to A3's C-7 digest; F/S/END equal to V2a's; END fields 12000 total c2ef45e269d68d29
+state_of_the_art rc=0 fa49574a744c1d799179f812a710ad5dfc5c6ac27ca783f3edbcac46bf4b0ffe EQUAL to A3's C-7 digest; F/S/END equal to V2a's; END fields 12800 total 6bbc51705a9f06ba

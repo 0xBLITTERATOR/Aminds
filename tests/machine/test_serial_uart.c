@@ -449,6 +449,11 @@ static int machine_state_equal(const am_machine_t *a, const am_machine_t *b)
                      * compared field by field, so a field nobody names
                      * is a field nobody compares (ADR-0025). */
     }
+    if (a->bus.cpu_req_cck != b->bus.cpu_req_cck || a->bus.cpu_req_end != b->bus.cpu_req_end) {
+        return 0; /* R0563 (ADR-0023 Amendment A2, G2 C-3): the 68000's sample point - the last bus cycle's request
+                   * CCK and the step-end stamp - named here because the bus is compared field by field (R0407's
+                   * predicate rule: every file that compares external_ipl compares these too). */
+    }
     return 1;
 }
 

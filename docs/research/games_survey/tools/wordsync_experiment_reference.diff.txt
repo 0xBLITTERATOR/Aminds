@@ -1,0 +1,11 @@
+--- /home/francesco/aminds-build/games-survey-wt/reference/src/machine/am_chipset.c	2026-11-21 18:44:04.381237824 +0100
++++ patch/ref_am_chipset_patched.c	2026-11-21 21:42:39.738719668 +0100
+@@ -3348,7 +3348,7 @@
+          * not a third point: the DMACON and AUDxDAT precedents, for
+          * the third time.
+          */
+-        chipset->dsk_synced = 1u;
++        if (chipset->dsk_active != 0u) chipset->dsk_synced = 1u;   /* SURVEY EXPERIMENT */
+         chipset->intreq = (uint16_t)(chipset->intreq | AM_CHIPSET_INT_DSKSYN);
+         derive_ipl(chipset);
+     }

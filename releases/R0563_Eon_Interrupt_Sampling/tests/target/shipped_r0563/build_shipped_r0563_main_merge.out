@@ -1,0 +1,26 @@
+=== build_shipped_r0563.sh (R0563) from 06ffffc227d1 (a clean clone outside every work tree); build directories in /home/francesco/aminds-build/r0563-shipped-main; aarch64-none-elf-gcc (Arm GNU Toolchain 15.2.Rel1 (Build arm-15.86)) 15.2.1 20251203 ===
+  [PASS] F build-research-spooky: the F configuration; name r0563v2a-f; disk=spooky_town_fixed.adf; disk-menu=on; no board-hash, no core0-probe
+  [PASS] F build-research-spooky: tools/check_rpi4_boot_image.sh (41 PASS; .bss is 10246128 bytes (g_machine 5060736)
+  [PASS] IDENTITY: the research recipe's kernel8.img from 06ffffc227d1 has the sat x1 sha256 3eb38e99475e4151c5eb7b6b574405db2f1ad7f96f47abdaa31c2496e6030ad1
+  [PASS] IDENTITY: cmp-identical to the sat file /home/francesco/aminds-target-images/kernel8-r0563-x1-f-spooky-v2a/kernel8-r0563-x1-f-spooky-v2a.img
+  [PASS] F build-release-spooky: the F configuration; name r0563a3-f; disk=spooky_town_fixed.adf; disk-menu=on; no board-hash, no core0-probe
+  [PASS] F build-release-spooky: tools/check_rpi4_boot_image.sh (41 PASS; .bss is 10246128 bytes (g_machine 5060736)
+  [PASS] F build-shipped-wb13: the F configuration; name r0563a3-f; disk=Wb13_1.adf; disk-menu=on; no board-hash, no core0-probe
+  [PASS] F build-shipped-wb13: tools/check_rpi4_boot_image.sh (41 PASS; .bss is 10246136 bytes (g_machine 5060736)
+  [PASS] the shipped kernel8.img equals Gate 3's shipped configuration (93774960694a920b..., 38164c11)
+  [INFO] sections build-research-spooky: .text 0000000000080800 0009c0e0; .rodata 000000000011c8e0 0004d421; .data 0000000000169d04 00000008; .bss 000000000016a000 009c5500; 
+  [INFO] sections build-release-spooky: .text 0000000000080800 0009c0e0; .rodata 000000000011c8e0 0004d421; .data 0000000000169d04 00000008; .bss 000000000016a000 009c5500; 
+  [INFO] sections build-shipped-wb13: .text 0000000000080800 0009c0e0; .rodata 000000000011c8e0 0004d419; .data 0000000000169cfc 00000008; .bss 000000000016a000 009c5500; 
+  [INFO] research vs release name: cmp -l offsets: 115698 954422 954423 954424 954425 954426 
+  [INFO] image_compare: base vs release-name: 1353 functions in common, 1353 identical normalised, 0 differ; 0 only in base, 0 only in release-name
+  [PASS] research vs release name: every function identical normalised
+  [PASS] research vs release name: every .bss symbol at the same address
+  [PASS] configure comparison (shipped vs release-name control): CMakeCache.txt and 1 flags.make files are equal once the diskette's name is one token; 2 of them differ without it: the power-on diskette is the one configure difference
+  [INFO] image_compare: base vs shipped: 1353 functions in common, 1352 identical normalised, 1 differ; 0 only in base, 0 only in shipped
+  [PASS] research vs shipped: no function but hang differs normalised; hang's differing words: < 00169d10 > 00169d08  (__bss_start research 0x00169d10, shipped 0x00169d08)
+  [PASS] research vs shipped: every .bss object at the same address (nm without the linker label __bss_start); g_machine 0000000000649480 g_machine.lto_priv.0
+RESEARCH build-research-spooky r0563v2a-f "spooky_town_fixed.adf" 957708 3eb38e99475e4151c5eb7b6b574405db2f1ad7f96f47abdaa31c2496e6030ad1 1102352 2ccb5582feb6f34f7a16ae0f4b45ab150f8630a5989e0af182f6f323f6bb63b7
+CONTROL build-release-spooky r0563a3-f "spooky_town_fixed.adf" 957708 9582470f822fb9a2b21e0b110bda2ac4142b7c2bc5c0f4d9df67ffb74f667192 1102352 ae2adf0f23d3b85a0f0b50f18d7b0deab1c6e89d33b216e249c96b2a9ce787d9
+SHIPPED build-shipped-wb13 r0563a3-f "Wb13_1.adf" 957700 93774960694a920bf92d698a6e2be00469f880597e66bbc9dcbefa050e38a831 1102344 3ea1f023e8a80e04ea01cf54a95512a847eea3fdd09f1691e5377181e039cfff
+
+R0563 SHIPPED: ALL CHECKS PASS

@@ -1,0 +1,17 @@
+# adfls.py ADF [NAME] : list root dir of an OFS/FFS ADF; with NAME print first data longwords (local reading, nothing written)
+import sys, struct
+d = open(sys.argv[1], 'rb').read(); B = lambda n: d[n * 512:(n + 1) * 512]
+L = lambda b, o: struct.unpack('>I', b[o:o + 4])[0]
+print('bootblock', d[:4], 'ffs' if d[3] & 1 else 'ofs')
+root = B(880); ents = []
+for i in range(72):
+    h = L(root, 24 + 4 * i)
+    while h:
+        b = B(h); nl = b[432]; nm = b[433:433 + nl].decode('latin1'); st = struct.unpack('>i', b[508:512])[0]
+        ents.append((nm, h, st, L(b, 324))); h = L(b, 496)
+for e in sorted(ents): print('%-24s blk %4d %s size %d' % (e[0], e[1], 'dir' if e[2] == 2 else 'file', e[3]))
+if len(sys.argv) > 2:
+    for nm, h, st, sz in ents:
+        if nm.lower() == sys.argv[2].lower():
+            b = B(h); first = L(b, 16)
+            fb = B(first); print('first data block', first, 'ffs-data' if d[3] & 1 else 'ofs-data', fb[24:40].hex() if not d[3] & 1 else fb[:16].hex())

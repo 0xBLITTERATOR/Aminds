@@ -1,0 +1,75 @@
+--- /home/francesco/aminds-build/games-survey-wt/tools/refexport/refexport.c	2026-11-21 18:44:05.209236665 +0100
++++ probe/probe_refexport_v5.c	2026-11-21 19:35:57.449613079 +0100
+@@ -349,7 +349,31 @@
+  * outside the clock; the Reference build (refexport_core, which links aminds_reference) has none. 0.96 MB: static. */
+ static am_present_log_t g_plog;
+ #endif
+-static rx_state_t g_state;   /* the machine is large; keep it off the stack */
++static rx_state_t g_state;
++/* SURVEY PROBE (scratch only, read-only): per field, PC range sampled per line, drive state */
++static FILE *g_pf; static uint32_t g_pcmin=0xffffffffu, g_pcmax=0, g_pclast=0; static unsigned g_motor_lines=0, g_stopped_lines=0, g_cylchg=0; static int g_lastcyl=-1;
++static am_bus_trace_t g_tr; static am_bus_trace_record_t g_trs[16384]; static int g_tr_on;
++enum { RD_PRA, RD_SDR, RD_ICR, RD_JOY0, RD_JOY1, RD_POTGOR, RD_INTREQR, RD_PRB, WR_ICR, WR_CRA, RD_N };
++static const char *g_rdn[RD_N] = {"pra","sdr","icrR","joy0","joy1","potgor","intreqr","prbA","icrW","craW"};
++static unsigned g_rd[RD_N]; static unsigned g_drop;
++static long g_tf=-1, g_tv0=0, g_tv1=0; static long g_wa=-1, g_wb=-1; static unsigned g_wad[16], g_wn; static uint32_t g_curfield; static unsigned g_curv;
++static void probe_trace(void){ uint32_t i; if(!g_tr_on) return; for(i=0;i<g_tr.count;i++){ const am_bus_trace_record_t *r=&g_trs[i]; uint32_t a;
++  if(g_pf && (long)g_curfield==g_tf && (long)g_curv>=g_tv0 && (long)g_curv<=g_tv1) fprintf(g_pf,"T %u v %u cck %llu %s %06x %s w%u\n",(unsigned)g_curfield,g_curv,(unsigned long long)r->cck,r->kind==AM_BUS_TRACE_CYCLE?"C":"B",(unsigned)r->address,r->is_write?"W":"R",(unsigned)r->width);
++  if(r->kind!=AM_BUS_TRACE_CYCLE) continue; a=r->address&0xffffffu;
++  if(g_pf && g_wa>=0 && (long)g_curfield>=g_wa && (long)g_curfield<=g_wb && !r->is_write){ unsigned k; for(k=0;k<g_wn;k++) if(a==g_wad[k]) fprintf(g_pf,"W %u v %u read %06x\n",(unsigned)g_curfield,g_curv,(unsigned)a); }
++  if((a&0xff0000u)==0xbf0000u && !(a&0x1000u) && (a&1u)){ unsigned reg=(a>>8)&15u; if(!r->is_write){ if(reg==0)g_rd[RD_PRA]++; else if(reg==12)g_rd[RD_SDR]++; else if(reg==13)g_rd[RD_ICR]++; else if(reg==1)g_rd[RD_PRB]++; } else { if(reg==13)g_rd[WR_ICR]++; else if(reg==14)g_rd[WR_CRA]++; } }
++  else if((a&0xfff000u)==0xdff000u && !r->is_write){ unsigned o=a&0x1feu; if(o==0x00a)g_rd[RD_JOY0]++; else if(o==0x00c)g_rd[RD_JOY1]++; else if(o==0x016)g_rd[RD_POTGOR]++; else if(o==0x01e)g_rd[RD_INTREQR]++; } }
++  g_drop+=g_tr.dropped; g_tr.count=0; g_tr.dropped=0; }
++static long g_la=-1, g_lb=-1; static int g_vdump;
++static uint32_t rd32(const rx_state_t *s, uint32_t a){ const unsigned char *c=s->m.memory.chip; a&=0x7ffffu; return ((uint32_t)c[a]<<24)|((uint32_t)c[a+1]<<16)|((uint32_t)c[a+2]<<8)|c[a+3]; }
++static void probe_lines(rx_state_t *s){ unsigned i; if(!g_pf||g_la<0||(long)s->field<g_la||(long)s->field>g_lb) return;
++  if(!g_vdump){ g_vdump=1; fprintf(g_pf,"V field %u vectors:",(unsigned)s->field); for(i=0;i<64;i++) fprintf(g_pf," %u:%08x",i,rd32(s,i*4)); fprintf(g_pf,"\n"); }
++  fprintf(g_pf,"L %u v %u pc %06x sr %04x ssp %08x usp %08x a7? d0 %08x a0 %08x intena %04x intreq %04x stop %d op %08x\n",(unsigned)s->field,(unsigned)s->m.timing.vpos,(unsigned)s->m.cpu.pc,(unsigned)s->m.cpu.sr,(unsigned)s->m.cpu.ssp,(unsigned)s->m.cpu.usp,(unsigned)s->m.cpu.d[0],(unsigned)s->m.cpu.a[0],(unsigned)s->m.chipset.intena,(unsigned)s->m.chipset.intreq,s->m.cpu.stopped,s->m.cpu.pc<0x80000u?rd32(s,s->m.cpu.pc):0u); }
++static long g_df=-1; static uint32_t g_da=0, g_dl=0; static int g_dd;
++static void probe_dump(rx_state_t *s){ uint32_t i; if(!g_pf||g_dd||(long)s->field!=g_df) return; g_dd=1; fprintf(g_pf,"D %u %06x:",(unsigned)s->field,g_da); for(i=0;i<g_dl;i++) fprintf(g_pf,"%02x",s->m.memory.chip[(g_da+i)&0x7ffffu]); fprintf(g_pf,"\n"); }
++static void probe_line(rx_state_t *s){ probe_trace(); probe_lines(s); probe_dump(s); g_curfield=s->field; g_curv=s->m.timing.vpos; uint32_t pc=s->m.cpu.pc; if(pc<g_pcmin)g_pcmin=pc; if(pc>g_pcmax)g_pcmax=pc; g_pclast=pc; if(s->m.drive.motor)g_motor_lines++; if(s->m.cpu.stopped)g_stopped_lines++; if((int)s->m.drive.cyl!=g_lastcyl){ if(g_lastcyl>=0)g_cylchg++; g_lastcyl=s->m.drive.cyl;} }
++static void probe_field(rx_state_t *s){ if(!g_pf)return; { unsigned k; fprintf(g_pf,"R %u",(unsigned)s->field); for(k=0;k<RD_N;k++) fprintf(g_pf," %s %u",g_rdn[k],g_rd[k]); fprintf(g_pf," drop %u | paIn %02x prA %02x ddrA %02x joypins %02x joycnt %02x %02x %02x %02x potgo %04x ptrbtn %u sw %02x kbd st %d fifo %u-%u sdr %02x spp %d\n",g_drop,(unsigned)s->m.chipset.cia_a.port_a_input,(unsigned)s->m.chipset.cia_a.pra,(unsigned)s->m.chipset.cia_a.ddra,(unsigned)s->m.chipset.joy_pins,s->m.chipset.joy_cnt[0],s->m.chipset.joy_cnt[1],s->m.chipset.joy_cnt[2],s->m.chipset.joy_cnt[3],(unsigned)s->m.chipset.potgo,(unsigned)s->ptr.btn,(unsigned)s->ptr.sw,(int)s->kbd.state,(unsigned)s->kbd.head,(unsigned)s->kbd.tail,(unsigned)s->kbd.current_sdr,(int)s->kbd.sp_pending); memset(g_rd,0,sizeof g_rd); g_drop=0; } fprintf(g_pf,"P %u pc %06x min %06x max %06x sr %04x stop %u motor %u cyl %u side %u steps %u ssp %06x usp %06x\n",(unsigned)s->field,g_pclast,g_pcmin,g_pcmax,(unsigned)s->m.cpu.sr,g_stopped_lines,g_motor_lines,(unsigned)s->m.drive.cyl,(unsigned)s->m.drive.side,g_cylchg,(unsigned)s->m.cpu.ssp,(unsigned)s->m.cpu.usp); g_pcmin=0xffffffffu; g_pcmax=0; g_motor_lines=0; g_stopped_lines=0; g_cylchg=0; }
++   /* the machine is large; keep it off the stack */
+ 
+ int rx_run(const rx_options_t *opt, FILE *out, FILE *log)
+ {
+@@ -367,6 +391,7 @@
+     int rx_field_close = 0;             /* R0521 (ADR-0069 D9): a field closed; /KBRST is checked at this boundary */
+ 
+     memset(s, 0, sizeof *s); s->opt = opt; s->out = out;
++    { const char *pp = getenv("AMPROBE"); if (pp) g_pf = fopen(pp, "w"); pp = getenv("AMLINES"); if (pp) sscanf(pp, "%ld %ld", &g_la, &g_lb); pp = getenv("AMTRACE"); if (pp) sscanf(pp, "%ld %ld %ld", &g_tf, &g_tv0, &g_tv1); pp = getenv("AMWATCH"); if (pp) { int n=0; char *q; g_wa=strtol(pp,&q,10); g_wb=strtol(q,&q,10); while(*q && n<16){ g_wad[n]=(unsigned)strtoul(q,&q,16); if(g_wad[n]) n++; else break; } g_wn=(unsigned)n; } pp = getenv("AMDUMP"); if (pp) sscanf(pp, "%ld %x %x", &g_df, &g_da, &g_dl); }
+     if (opt->script_path) {
+         FILE *f = fopen(opt->script_path, "r"); char line[512];
+         if (!f) { if (log) fprintf(log, "script: cannot open %s\n", opt->script_path); return 2; }
+@@ -437,6 +462,7 @@
+     if (am_machine_reset(&s->m) != AM_OK) { RX_DETACH(); return 3; }
+     if (opt->adf_path) { if (load_file(opt->adf_path, s->medium.bytes, sizeof s->medium.bytes, &adf_len, adf_sha) != 0 || adf_len != AM_DISK_MEDIUM_BYTES) { if (log) fprintf(log, "adf: cannot read %s\n", opt->adf_path); RX_DETACH(); return 2; } if (am_machine_disk_insert(&s->m, &s->medium) != AM_OK) { RX_DETACH(); return 3; } s->inserted = &s->medium; }
+ 
++    if (getenv("AMPROBE")) { if (am_bus_trace_attach(&s->m.bus, &g_tr, g_trs, 16384u) == AM_OK) g_tr_on = 1; }
+     am_kbd_model_init(&s->kbd); am_kbd_bind(&s->kbd, &s->m.chipset.cia_a);
+     am_pointing_model_init(&s->ptr); am_pointing_bind(&s->ptr, &s->m.chipset, AM_PTR_PORT, AM_SW_PORT);
+     ds.on_line = on_line; ds.on_frame = on_frame; ds.ctx = s; (void)am_machine_attach_display_sink(&s->m, &ds);
+@@ -529,6 +555,7 @@
+         }
+         if (am_machine_line_advance(&s->m, &s->line) != AM_OK) { fprintf(out, "ERROR machine line failed at field %u\n", (unsigned)s->field); rx_error = 1; break; }
+         rx_pending = 1;
++        probe_line(s);
+         rx_watch = am_line_watch_step(&s->watch, &s->m);   /* R0521 (ADR-0069 D6): FIELD on the bus's wrap counter */
+ #else
+         if (am_machine_step(&s->m) != AM_OK) { fprintf(out, "ERROR machine step failed at field %u\n", (unsigned)s->field); break; }
+@@ -542,6 +569,7 @@
+ #if RX_FAULT == 4
+             if (s->field == 0u && s->fault_line_skip == 0u) { s->fault_line_skip = 1u; s->frame_hash = RX_FNV_INIT; s->audio_hash = RX_FNV_INIT; s->audio_samples = 0; s->frame_lines = 0; continue; }
+ #endif
++            probe_field(s);
+             if (s->rows_f) { uint32_t f = s->field; uint16_t n = (uint16_t)(s->frame_lines > 320u ? 320u : s->frame_lines); fwrite(&f, 4, 1, s->rows_f); fwrite(&n, 2, 1, s->rows_f); fwrite(s->row_hash, 8, n, s->rows_f); }
+             same = (s->field > 0 && s->frame_hash == s->prev_frame_hash);
+             snprintf(line, sizeof line, "F %u %016llx %016llx %u %u %d\n", (unsigned)s->field, (unsigned long long)s->frame_hash, (unsigned long long)s->audio_hash, (unsigned)s->audio_samples, (unsigned)s->frame_lines, same);
+@@ -587,6 +615,7 @@
+     }
+ #endif
+     for (i = 0; i < nst; i++) fprintf(out, "S %s %u %016llx\n", stages[i].name, (unsigned)stages[i].frame, (unsigned long long)stage_hash[i]);
++    if (g_pf) fclose(g_pf);
+     fprintf(out, "END fields %u total %016llx\n", (unsigned)s->field, (unsigned long long)s->total_hash);
+     if (opt->profile_path) {
+         FILE *pf = fopen(opt->profile_path, "w");
