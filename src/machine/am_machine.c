@@ -115,6 +115,18 @@ am_status_t am_machine_init_with_profile(am_machine_t *machine,
     if (status != AM_OK) {
         return status;
     }
+    /*
+     * R0563 (ADR-0023 Amendment A3, D-A3.3; RATIFIED by Francesco
+     * 2026-11-21) - and the chipset's own view of the same clock, for the
+     * register-write note's CCK (CC-41's t_w) and for nothing else. THE
+     * SAME CLOCK the bus ticks the chipset with (bus->timing above), which
+     * is the precondition under which the note's CCK equals A2's stored
+     * copy; the suites' machine_wiring_is_sound asserts the identity.
+     */
+    status = am_chipset_attach_clock(&machine->chipset, &machine->timing);
+    if (status != AM_OK) {
+        return status;
+    }
 
     /*
      * R0462 (ADR-0061 D3.1) - THE INTERNAL DRIVE, and its wire, at the
@@ -463,24 +475,37 @@ static am_status_t machine_step(am_machine_t *machine)
      *     one-element; the obligation above stands, unconsumed.
      */
     /*
-     *     THE SAMPLE CCK, R0563 (ADR-0023 Amendment A2, D-A2.2): the
-     *     request CCK of the CPU's last bus cycle if the clock still
-     *     reads the CCK the last executed step ended at; otherwise (a
-     *     stopped CPU, the first step after a reset, a caller that moved
-     *     the clock between steps) the poll's own CCK. The level is READ
-     *     first and only THEN does the poll record its CCK, which also
-     *     retires a finished window: the order is load-bearing (retiring
-     *     first would drop a window this sample still needs, M14).
+     *     THE WINDOW TEST FIRST, R0563 (ADR-0023 Amendment A3, D-A3.1,
+     *     D-A3.4; RATIFIED by Francesco 2026-11-21, his Q1 (a)): a window
+     *     is open exactly when ipl_hold_until is non-zero. With none open
+     *     (nearly every poll, and every poll of a stopped CPU that no
+     *     Copper write has just reached) the level Paula presents to any
+     *     sample is the eager `ipl`, read directly and nothing is stored:
+     *     the shipped poll's one load, with its `initialized` test replaced
+     *     by this one (it cannot fail here: this step returned above unless
+     *     the machine is initialized, which am_machine_init sets only after
+     *     am_chipset_init succeeded). With a window open, A2's code runs
+     *     unchanged: THE SAMPLE CCK (D-A2.2), the request CCK of the CPU's
+     *     last bus cycle if the clock still reads the CCK the last executed
+     *     step ended at, otherwise (a stopped CPU, the first step after a
+     *     reset, a caller that moved the clock between steps) the poll's
+     *     own CCK; the level is READ first and only THEN is the window
+     *     retired if it is over: the order is load-bearing (retiring first
+     *     would drop a window this sample still needs, M14).
      */
-    sample = (machine->bus.cpu_req_end == machine->timing.cck) ? machine->bus.cpu_req_cck
-                                                                : machine->timing.cck;
-    status = am_chipset_ipl_at(&machine->chipset, sample, &level);
-    if (status != AM_OK) {
-        return status; /* nothing has moved yet: no time charged, no state touched */
-    }
-    status = am_chipset_ipl_polled(&machine->chipset, machine->timing.cck);
-    if (status != AM_OK) {
-        return status; /* unreachable after the read above succeeded; no time charged */
+    if (machine->chipset.ipl_hold_until == 0u) {
+        level = machine->chipset.ipl;   /* no window open: the eager level; nothing stored */
+    } else {
+        sample = (machine->bus.cpu_req_end == machine->timing.cck) ? machine->bus.cpu_req_cck
+                                                                    : machine->timing.cck;
+        status = am_chipset_ipl_at(&machine->chipset, sample, &level);
+        if (status != AM_OK) {
+            return status; /* nothing has moved yet: no time charged, no state touched */
+        }
+        status = am_chipset_ipl_polled(&machine->chipset, machine->timing.cck);
+        if (status != AM_OK) {
+            return status; /* unreachable after the read above succeeded; no time charged */
+        }
     }
 
     /*
@@ -1149,6 +1174,7 @@ static int line_is_attached(const am_machine_t *machine, const am_line_t *line)
  *   am_timing_t.initialized - lifecycle flag, not machine state
  *   am_timing_t.standard - constant; the new machine refuses NTSC (ADR-0066 D1)
  *   am_bus_t.initialized - lifecycle flag, not machine state
+ *   am_chipset_t.ipl_clock_src - host pointer (wiring)
  *   am_bus_t.timing - host pointer (wiring)
  *   am_bus_t.chipset - host pointer (wiring)
  *   am_bus_t.trace - host pointer (an optional trace sink)
@@ -1304,7 +1330,7 @@ static void line_barrier(am_machine_t *m, am_line_t *line, const am_den_closed_t
     /* group 3 - the chipset's remaining value fields, the CIAs excluded */
     h = AM_LINE_FNV_INIT;
     LH(cs->ipl);
-    LH(cs->ipl_clock); LH(cs->ipl_hold_until); LH(cs->ipl_poll_cck);   /* R0563 (ADR-0023 A2): the register-write window */
+    LH(cs->ipl_hold_until);   /* R0563 (ADR-0023 A2): the register-write window; A3 (D-A3.6): ipl_clock and ipl_poll_cck are gone */
     LH(cs->ipl_wr_req_mask); LH(cs->ipl_wr_req_old); LH(cs->ipl_wr_ena_mask); LH(cs->ipl_wr_ena_old);
     LH(cs->bplcon0); LH(cs->bpl_pt); LH(cs->bpl1mod); LH(cs->bpl2mod); LH(cs->ddfstrt); LH(cs->ddfstop);
     LH(cs->diwstrt); LH(cs->diwstop); LH(cs->bpl_dat); LH(cs->bpl_fetched); LH(cs->bpl_claimed);
@@ -1621,6 +1647,9 @@ am_status_t am_machine_cores_set_class(am_machine_t *machine, int p)
  * [after it, den_rec) and [after den_rec, aud_lazy_debt); the two representation fields are the struct's last bytes (a _Static_assert
  * in am_chipset.c holds it), so the last range ends at the struct's useful end. This is the one function in src/ that may name the three
  * fields with offsetof/sizeof (check_audio_lazy_structure.sh (a)).
+ * [R0563, ADR-0023 Amendment A3 (RATIFIED 2026-11-21), D-A3.6: the third range is split around ipl_clock_src, a host pointer
+ *  (wiring, the machine's own timing) skipped as den_rec is: [after den_rec, ipl_clock_src) and [after it, aud_lazy_debt). Two
+ *  machines in the same state hold two different pointers.]
  */
 int am_chipset_state_equal(const am_chipset_t *a, const am_chipset_t *b)
 {
@@ -1628,13 +1657,16 @@ int am_chipset_state_equal(const am_chipset_t *a, const am_chipset_t *b)
     size_t p1 = p0 + sizeof(a->aud_percnt_stored);
     size_t r0 = offsetof(am_chipset_t, den_rec);
     size_t r1 = r0 + sizeof(a->den_rec);
+    size_t k0 = offsetof(am_chipset_t, ipl_clock_src);
+    size_t k1 = k0 + sizeof(a->ipl_clock_src);
     size_t t0 = offsetof(am_chipset_t, aud_lazy_debt);
     unsigned ch;
 
     if (a == NULL || b == NULL) return 0;
     if (memcmp(a, b, p0) != 0
             || memcmp((const unsigned char *)a + p1, (const unsigned char *)b + p1, r0 - p1) != 0
-            || memcmp((const unsigned char *)a + r1, (const unsigned char *)b + r1, t0 - r1) != 0) {
+            || memcmp((const unsigned char *)a + r1, (const unsigned char *)b + r1, k0 - r1) != 0
+            || memcmp((const unsigned char *)a + k1, (const unsigned char *)b + k1, t0 - k1) != 0) {
         return 0;
     }
     for (ch = 0u; ch < 4u; ch++) {

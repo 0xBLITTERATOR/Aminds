@@ -260,11 +260,25 @@ static void derive_ipl(am_chipset_t *chipset)
  * the tick) is NOT a register write and keeps today's timing (D-A2.3).
  *
  * MERGE, RETIRED ONLY BY A POLL (his R3 a; G2 C-1): a write that finds a
- * window a poll has not yet passed (ipl_hold_until > ipl_poll_cck) merges
- * into it - a bit already in the window keeps its older value - and the
- * window restarts at this write's CCK + L. A window is never dropped by
- * the clock: a sample older than its end may still be taken. The retire
- * here is redundant with am_chipset_ipl_polled's and harmless.
+ * window a poll has not yet passed merges into it - a bit already in the
+ * window keeps its older value - and the window restarts at this write's
+ * CCK + L. A window is never dropped by the clock: a sample older than its
+ * end may still be taken. The retire here is redundant with
+ * am_chipset_ipl_polled's and harmless.
+ *
+ * AMENDMENT A3 (R0563, RATIFIED by Francesco 2026-11-21; D-A3.2, D-A3.3):
+ * the two lines that differ from the Frozen Reference's text, and nothing
+ * else (check_ipl_text.sh (1) holds it):
+ *   - the merge test is `ipl_hold_until == 0u` ("no window open"), where A2
+ *     tests `ipl_hold_until <= ipl_poll_cck` ("a poll has passed its end");
+ *     the two are the same windows by I1 (a non-zero end is always later
+ *     than the last poll: the retire zeroes it otherwise, and a note sets it
+ *     at least L past the poll that preceded it);
+ *   - t_w is read where the write happens, from the attached Master Machine
+ *     Time (ipl_clock_src->cck), where A2 reads its per-tick copy ipl_clock;
+ *     equal wherever a register write can occur (N-3: enter_one_cck ticks
+ *     the clock before the chipset, so the copy always equalled the clock).
+ *     A standalone chipset (no clock attached) stamps 0: no poll reads it.
  */
 static void ipl_note_write(am_chipset_t *chipset, uint16_t intreq_before, uint16_t intena_before)
 {
@@ -275,8 +289,8 @@ static void ipl_note_write(am_chipset_t *chipset, uint16_t intreq_before, uint16
     if (dreq == 0u && dena == 0u) {
         return;   /* the write changed no level bit */
     }
-    if (chipset->ipl_hold_until <= chipset->ipl_poll_cck) {
-        /* a POLL has passed the old window's end (G2 C-1): not the clock */
+    if (chipset->ipl_hold_until == 0u) {
+        /* no window open: a POLL retired the old one (G2 C-1; A3 D-A3.2, by I1), never the clock */
         chipset->ipl_wr_req_mask = 0u;
         chipset->ipl_wr_req_old = 0u;
         chipset->ipl_wr_ena_mask = 0u;
@@ -288,7 +302,8 @@ static void ipl_note_write(am_chipset_t *chipset, uint16_t intreq_before, uint16
                                          | (intena_before & (uint16_t)~chipset->ipl_wr_ena_mask));
     chipset->ipl_wr_req_mask = (uint16_t)(chipset->ipl_wr_req_mask | dreq);
     chipset->ipl_wr_ena_mask = (uint16_t)(chipset->ipl_wr_ena_mask | dena);
-    chipset->ipl_hold_until = chipset->ipl_clock + AM_CHIPSET_IPL_WRITE_LATENCY_CCK;
+    chipset->ipl_hold_until = ((chipset->ipl_clock_src != NULL) ? chipset->ipl_clock_src->cck : 0u)
+                              + AM_CHIPSET_IPL_WRITE_LATENCY_CCK;
 }
 
 am_status_t am_chipset_init(am_chipset_t *chipset)
@@ -439,11 +454,10 @@ am_status_t am_chipset_reset(am_chipset_t *chipset)
      */
     chipset->ipl = 0u;
     /* R0563 (ADR-0023 Amendment A2, D-A2.7): no window survives a reset (power-on, am_machine_reset, the RESET
-     * instruction - node0171's one sentence), and the clock copy restarts; the RESET instruction's own boundary
-     * charge ticks the chipset again before any guest write can follow, which re-establishes ipl_clock. */
-    chipset->ipl_clock = 0u;
+     * instruction - node0171's one sentence). [Amendment A3 (R0563), D-A3.3: the window is ipl_hold_until and the
+     * two mask/old pairs; A2's clock copy and poll CCK are gone from this machine, and ipl_clock_src is WIRING,
+     * deliberately not touched here, as am_bus_reset leaves bus->timing.] */
     chipset->ipl_hold_until = 0u;
-    chipset->ipl_poll_cck = 0u;
     chipset->ipl_wr_req_mask = 0u;
     chipset->ipl_wr_req_old = 0u;
     chipset->ipl_wr_ena_mask = 0u;
@@ -1090,7 +1104,9 @@ am_status_t am_chipset_ipl_at(const am_chipset_t *chipset, uint64_t sample_cck, 
     return AM_OK;
 }
 
-/* R0563 (ADR-0023 Amendment A2, D-A2.4; G2 C-1): see am_chipset.h. Called by the poll AFTER its read. */
+/* R0563 (ADR-0023 Amendment A2, D-A2.4; G2 C-1): see am_chipset.h. Called by the poll AFTER its read.
+ * [Amendment A3 (R0563), D-A3.2: it retires and stores nothing else; A2's `ipl_poll_cck = poll_cck` is the one
+ * line this body no longer has (check_ipl_text.sh (1)).] */
 am_status_t am_chipset_ipl_polled(am_chipset_t *chipset, uint64_t poll_cck)
 {
     if (chipset == NULL) {
@@ -1099,7 +1115,6 @@ am_status_t am_chipset_ipl_polled(am_chipset_t *chipset, uint64_t poll_cck)
     if (!chipset->initialized) {
         return AM_ERROR_NOT_INITIALIZED;
     }
-    chipset->ipl_poll_cck = poll_cck;
     if (chipset->ipl_hold_until <= poll_cck) {
         /* the window is over for every later sample: retire it to the canonical zero state */
         chipset->ipl_hold_until = 0u;
@@ -1108,6 +1123,20 @@ am_status_t am_chipset_ipl_polled(am_chipset_t *chipset, uint64_t poll_cck)
         chipset->ipl_wr_ena_mask = 0u;
         chipset->ipl_wr_ena_old = 0u;
     }
+    return AM_OK;
+}
+
+/* R0563 (ADR-0023 Amendment A3, D-A3.3): see am_chipset.h. Wiring, in the shape of am_memory_attach_timing
+ * (src/machine/am_memory.c): it refuses NULL arguments and stores the pointer; called once, by am_machine_init. */
+am_status_t am_chipset_attach_clock(am_chipset_t *chipset, const struct am_timing *timing)
+{
+    if (chipset == NULL || timing == NULL) {
+        return AM_ERROR_INVALID_ARGUMENT;
+    }
+    if (!chipset->initialized) {
+        return AM_ERROR_NOT_INITIALIZED;
+    }
+    chipset->ipl_clock_src = timing;
     return AM_OK;
 }
 
@@ -8085,10 +8114,9 @@ am_status_t am_chipset_tick(am_chipset_t *chipset, const struct am_timing *timin
     if (!chipset->initialized) {
         return AM_ERROR_NOT_INITIALIZED;
     }
-    /* R0563 (ADR-0023 Amendment A2): the CCK of any register write this colour clock carries - the Copper's,
-     * inside this tick, or the CPU's, granted after it - for am_chipset_custom_write, which has no timing. One
-     * 64-bit store per colour clock, before any engine runs. */
-    chipset->ipl_clock = timing->cck;
+    /* [R0563, ADR-0023 Amendment A3 (RATIFIED 2026-11-21), D-A3.3: A2's per-colour-clock store of ipl_clock stood
+     * here. It is deleted: the register-write note reads the attached clock where the write happens, so the tick
+     * writes no window field (check_ipl_text.sh (3)).] */
     /* R0518 (ADR-0066 D1): the clock and phase every append of this tick is stamped with */
     chipset->den_hpos = (uint8_t)timing->hpos;
     chipset->den_tick_phase = 1u;

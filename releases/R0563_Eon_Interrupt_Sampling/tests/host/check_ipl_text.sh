@@ -121,10 +121,12 @@ else bad "(3) the new machine: am_chipset_tick assigns an ipl_ field (or its bod
 na=$(for f in $NEWALL; do strip "$f" | grep -o 'am_chipset_attach_clock(' ; done | wc -l)
 nd=$(strip "$ROOT/src/machine/am_chipset.c" | grep -c 'am_status_t am_chipset_attach_clock(')
 nh=$(strip "$ROOT/include/aminds/am_chipset.h" | grep -c 'am_status_t am_chipset_attach_clock(')
-mi=$(body "$ROOT/src/machine/am_machine.c" am_machine_init | grep -o 'am_chipset_attach_clock(&machine->chipset, &machine->timing)' | wc -l)
-[ "$na" = 3 ] && [ "$nd" = 1 ] && [ "$nh" = 1 ] && [ "$mi" = 1 ] \
-  && ok "(3) the wiring: am_chipset_attach_clock is declared once, defined once and called exactly once in src/, inside am_machine_init, with the machine's own timing" \
-  || bad "(3) the wiring: am_chipset_attach_clock occurrences $na (definition $nd, declaration $nh, calls in am_machine_init $mi; want 3, 1, 1, 1)"
+# the one wiring site: am_machine_init is a one-line delegation to am_machine_init_with_profile, whose body is the wiring site's text
+mi=$(body "$ROOT/src/machine/am_machine.c" am_machine_init_with_profile | grep -o 'am_chipset_attach_clock(&machine->chipset, &machine->timing)' | wc -l)
+md=$(body "$ROOT/src/machine/am_machine.c" am_machine_init | grep -c 'return am_machine_init_with_profile(machine, &am_machine_profile_a500_pal);')
+[ "$na" = 3 ] && [ "$nd" = 1 ] && [ "$nh" = 1 ] && [ "$mi" = 1 ] && [ "$md" = 1 ] \
+  && ok "(3) the wiring: am_chipset_attach_clock is declared once, defined once and called exactly once in src/, inside am_machine_init (its body, am_machine_init_with_profile), with the machine's own timing" \
+  || bad "(3) the wiring: am_chipset_attach_clock occurrences $na (definition $nd, declaration $nh, calls in am_machine_init_with_profile $mi, am_machine_init delegating $md; want 3, 1, 1, 1, 1)"
 # (3b) the pointer's scope (G2 C-1)
 python3 -I - "$ROOT" <<'PY' && ok "(3b) the pointer's scope: ipl_clock_src only in its declaration, am_chipset_attach_clock, ipl_note_write's declared clock read (->cck only) and am_chipset_state_equal's offsetof and sizeof; no other member of struct am_timing is read through it" || bad "(3b) the pointer's scope is wider than A3 allows (G2 C-1)"
 import sys, os, re, subprocess

@@ -47,8 +47,9 @@
  *     am_machine_init, after am_machine_reset and after the RESET instruction) and that a tick changes no byte of the window
  *     block while the window is closed (T-EQ's purity check widened from three reads to one tick);
  *   - T-EQUIV (`test_ipl_write_latency equiv`, ctest ipl_write_latency_equiv): (1) I1, N-3 and the mask equivalence ME after
- *     every step of every trace program, in the Reference build (I1BAD / N3BAD / MASKBAD); (2) ME after every step, in the new
- *     build; (3) the new build's machine equality against a second machine running the same program in LOCKSTEP (two
+ *     every step of every trace program, in the Reference build (I1BAD / N3BAD / MASKBAD), and A2's canonical zero (no window
+ *     open: all four mask/old fields zero; CANONBAD), which Gate 3 found A3's fast path relies on (mutant M6); (2) ME and the
+ *     canonical zero after every step, in the new build; (3) the new build's machine equality against a second machine running the same program in LOCKSTEP (two
  *     coroutines, one context each: the pointer differs, the state must compare equal); (4) the corner of A3.4: a bare
  *     am_chipset_reset, a direct INTREQ write, a poll - the new build stamps timing.cck + 3 (A3's value; A2 stamps 3);
  *   - the trace line drops poll= (spec 3.3) and two programs join: RND4 (the CPU STOPped with one source enabled while a
@@ -452,7 +453,7 @@ static int g_equiv = 0;                     /* T-EQUIV: check the invariants aft
 static unsigned long g_cnt_slow_stopped = 0u;   /* polls that found a window open while the CPU was stopped */
 static unsigned long g_cnt_elapse_open = 0u;    /* steps that followed a caller elapse with a window open */
 static int g_after_elapse = 0;              /* a caller elapse happened since the last step (RND5) */
-static unsigned long g_bad_i1 = 0u, g_bad_n3 = 0u, g_bad_me = 0u, g_inv_steps = 0u;
+static unsigned long g_bad_i1 = 0u, g_bad_n3 = 0u, g_bad_me = 0u, g_bad_canon = 0u, g_inv_steps = 0u;
 static void lockstep_yield(void);
 static int g_lock = 0;
 
@@ -460,10 +461,19 @@ static void step_invariants(const am_machine_t *m)
 {
     int me_bad = ((f_until(m) == 0u) != ((f_rqm(m) | f_enm(m)) == 0u));
 
+    /* A2's canonical form, beyond ME (Gate 3 on A3 found it load-bearing: mutant M6 leaves the olds non-zero with no window
+     * open, which A2's poll re-canonicalises at its retire and A3's fast path, storing nothing, does not): with no window open
+     * all four mask/old fields are zero (am_chipset.h, "canonical, for state equality"). */
+    int canon_bad = (f_until(m) == 0u && (f_rqo(m) | f_eno(m)) != 0u);
+
     g_inv_steps++;
     if (me_bad) {
         g_bad_me++;
         if (g_equiv) { printf("MASKBAD %lu\n", g_inv_steps); }
+    }
+    if (canon_bad) {
+        g_bad_canon++;
+        if (g_equiv) { printf("CANONBAD %lu\n", g_inv_steps); }
     }
 #if defined(R0563_TREE_REFERENCE)
     if (f_until(m) != 0u && f_until(m) <= f_poll(m)) {
@@ -1422,19 +1432,19 @@ static int equiv_mode(void)
     for (i = 0u; i < sizeof g_cases / sizeof g_cases[0]; i++) {
         unsigned long s0 = g_inv_steps;
 
-        g_bad_i1 = g_bad_n3 = g_bad_me = 0u;
+        g_bad_i1 = g_bad_n3 = g_bad_me = g_bad_canon = 0u;
         g_mute = 1; g_quiet = 1; g_equiv = 1;
         (void)run_case(g_cases[i]);
         g_mute = 0; g_quiet = 0; g_equiv = 0;
         total += g_inv_steps - s0;
 #if defined(R0563_TREE_REFERENCE)
-        CHECK(g_bad_i1 == 0u && g_bad_n3 == 0u && g_bad_me == 0u && g_inv_steps > s0,
-              "*** T-EQUIV1: %s: I1, N-3 and the mask equivalence hold after every one of its %lu steps (I1BAD %lu, N3BAD %lu, MASKBAD %lu)",
-              g_cases[i], g_inv_steps - s0, g_bad_i1, g_bad_n3, g_bad_me);
+        CHECK(g_bad_i1 == 0u && g_bad_n3 == 0u && g_bad_me == 0u && g_bad_canon == 0u && g_inv_steps > s0,
+              "*** T-EQUIV1: %s: I1, N-3, the mask equivalence and the canonical zero hold after every one of its %lu steps (I1BAD %lu, N3BAD %lu, MASKBAD %lu, CANONBAD %lu)",
+              g_cases[i], g_inv_steps - s0, g_bad_i1, g_bad_n3, g_bad_me, g_bad_canon);
 #else
-        CHECK(g_bad_me == 0u && g_inv_steps > s0,
-              "*** T-EQUIV2: %s: the mask equivalence holds after every one of its %lu steps (MASKBAD %lu)",
-              g_cases[i], g_inv_steps - s0, g_bad_me);
+        CHECK(g_bad_me == 0u && g_bad_canon == 0u && g_inv_steps > s0,
+              "*** T-EQUIV2: %s: the mask equivalence and the canonical zero hold after every one of its %lu steps (MASKBAD %lu, CANONBAD %lu)",
+              g_cases[i], g_inv_steps - s0, g_bad_me, g_bad_canon);
 #endif
     }
     printf("  %lu steps checked\n", total);
@@ -1450,8 +1460,9 @@ static int equiv_mode(void)
         g_mute = 0; g_quiet = 0;
         CHECK(n > 0 && unequal == 0u,
               "*** T-EQUIV3: %s: two machines running it in lockstep compare equal at every one of its %ld step boundaries (%lu"
-              " with chip memory) though their clock sources differ (%p, %p); %lu unequal",
-              g_cases[i], n, full, f_clock_src(g_lctx[0].m), f_clock_src(g_lctx[1].m), unequal);
+              " with chip memory) though their clock sources are %s; %lu unequal",
+              g_cases[i], n, full, (f_clock_src(g_lctx[0].m) != f_clock_src(g_lctx[1].m)) ? "two pointers" : "the same (none)",
+              unequal);
     }
     CHECK(f_clock_src(g_lctx[0].m) != f_clock_src(g_lctx[1].m) || f_clock_src(g_lctx[0].m) == NULL,
           "the two machines' clock sources are two pointers (or, on A2's tree, none)");
