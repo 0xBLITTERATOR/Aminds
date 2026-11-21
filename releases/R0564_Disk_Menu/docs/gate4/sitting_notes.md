@@ -71,3 +71,7 @@
   - Result: **"PASS over 12555 fields (script 190 events, host 12557 fields)"**, EXIT 0; "BF: 12555 lines equal, 1 not compared" (the power-off tail).
   - The host replayed the 190 input events the guest received, and every field's hash equals the board's, before, during and after the menu.
 - **Boot 3 PASSES** on every point of its row (ADR-0086 D2.10, D8 row 1).
+- **His words, as received (after boot 3):** "suk workbwnch di prima il pannello si strappava". On the Workbench boot (boot 3), the panel tore.
+  - **What the capture says about that image:** the board-hash image presents **without the flip core**. Its banner has no `flip-core=on` and there is no `[R0546] flip core` line, unlike boot 2's P image (`nbuf=5`). So it draws in the single-buffered way, the shipped presentation before R0546.
+  - **This is R-DM-SINGLEBUF's trigger ("a sitting on a single-buffered grant"), and it fired.** The row's text: a single-buffered framebuffer can show a panel change half drawn for one field (D4.3). Before R0546 the shipped image's own picture tore the same way (R0510-B).
+  - **Asked of him, not interpreted:** whether the panel also tore on boot 2 (the flip core image); whether on Workbench only the panel tore or the picture too; and whether it was at every change or all the time.
