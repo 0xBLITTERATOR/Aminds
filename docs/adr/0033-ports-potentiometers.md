@@ -79,6 +79,12 @@ standing constraint), and every existing `machine_state_equal`
 memcmps `&a->chipset` whole, so the fourteen existing definitions
 cover them for free.
 
+> **AMENDED IN PLACE by ADR-0023 Amendment A3 (R0563), RATIFIED by Francesco 2026-11-21 ("ratifico, tutte a (Recommended)").** *The chipset is no longer pointer-free:*
+> - *R0518 (ADR-0066) added `den_rec`, a host pointer to the open line record, without annotating this text;*
+> - *from A3 the chipset also holds Master Machine Time as wiring, `ipl_clock_src`, attached once at `am_machine_init`.*
+>
+> *Its only reader is `ipl_note_write`, which takes a register write's CCK. `am_chipset_custom_write` reads no other timing through it, and nothing in the chipset reads `standard` or the beam through it, so the START/VPOSR reasoning above stands. `check_ipl_text.sh` holds the scope.*
+
 **No `joy_prev`.** The previous quadrature phase is not stored
 separately because the counter's own low two bits already are it —
 which is what the hardware does, and what makes JOYTEST's "bits 7-2
@@ -122,6 +128,12 @@ if (potgo & 1) {                      /* START, deferred to here */
     potgo         &= ~1u;             /* consumed */
 }
 ```
+
+> **AMENDED IN PLACE by ADR-0023 Amendment A3 (R0563), RATIFIED by Francesco 2026-11-21 ("ratifico, tutte a (Recommended)").** *The chipset is no longer pointer-free:*
+> - *R0518 (ADR-0066) added `den_rec`, a host pointer to the open line record, without annotating this text;*
+> - *from A3 the chipset also holds Master Machine Time as wiring, `ipl_clock_src`, attached once at `am_machine_init`.*
+>
+> *Its only reader is `ipl_note_write`, which takes a register write's CCK. `am_chipset_custom_write` reads no other timing through it, and nothing in the chipset reads `standard` or the beam through it, so the START/VPOSR reasoning above stands. `check_ipl_text.sh` holds the scope.*
 
 Consuming the bit also removes a dead-state hazard: POTGOR reads
 START as 0 (D4), so a START bit left standing in `potgo` would let

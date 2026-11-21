@@ -27,6 +27,8 @@ The rule is A2.3 D-A2.1..D-A2.8. Names (the same in both trees):
 | `ipl_level_of(intreq, intena)` | `am_chipset.c`, `static` | `derive_ipl`'s body as a function of two values (the one derivation, ADR-0023 D3, used by `derive_ipl` and by `am_chipset_ipl_at`). |
 | `ipl_note_write(chipset, intreq_before, intena_before)` | `am_chipset.c`, `static` | opens or merges the window (D-A2.1, D-A2.4): retires an already-finished window first (`ipl_hold_until <= ipl_poll_cck`, redundant with `am_chipset_ipl_polled` but harmless), merges otherwise. |
 
+> **[Annotated by D-A3.8 (A3.3), the addendum to ADR-0023 Amendment A3 (R0563), RATIFIED by Francesco 2026-11-21 ("a: ratifico (Recommended)"); 2026-11-21.]** *On the `ipl_level_of` row: in the new machine `derive_ipl` does not call `ipl_level_of`. The derivation has two texts there, held equal statement for statement by `check_ipl_text.sh` (its item 7); `ipl_level_of` serves `am_chipset_ipl_at`. The Frozen Reference keeps the split as written here.*
+
 `am_chipset_ipl` and `chipset->ipl` keep their contracts: the EAGER derived level (what "Paula presents" meant to every test), never a cache and never lazy (`reference/include/aminds/am_chipset.h:1487-1506`). `am_chipset_ipl_at` derives from stored state at the read and stores nothing, so it is not the lazy cache the header forbids (a `memcmp` of two chipsets still means what it means).
 
 ---
@@ -44,6 +46,7 @@ The rule is A2.3 D-A2.1..D-A2.8. Names (the same in both trees):
 ### 2.2 `am_chipset.c` (both trees; line numbers Ref / new)
 
 1. **`derive_ipl`** (Ref `:194`, new `:222`): split into `ipl_level_of(intreq, intena)` (the existing body, returning the level instead of storing) and `derive_ipl(chipset)` = `chipset->ipl = ipl_level_of(chipset->intreq, chipset->intena)`. Same results; the header comment (`:174-193`) gains one sentence naming A2.
+   > **[Annotated by D-A3.8 (A3.3), the addendum to ADR-0023 Amendment A3 (R0563), RATIFIED by Francesco 2026-11-21 ("a: ratifico (Recommended)"); 2026-11-21.]** *In the new machine `derive_ipl` does not call `ipl_level_of`: it keeps main's pre-A2 text, held equal to `ipl_level_of`'s body by `check_ipl_text.sh` (its item 7). The Frozen Reference keeps the split as written here.*
 2. **`ipl_note_write`** (new, `static`, beside `derive_ipl`):
    ```
    dreq = (req0 ^ intreq) & AM_CHIPSET_INTREQ_MASK;

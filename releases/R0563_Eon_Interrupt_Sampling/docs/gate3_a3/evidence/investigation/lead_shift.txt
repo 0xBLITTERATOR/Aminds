@@ -1,0 +1,83 @@
+windows where every boot has lead_min > 300 us and late = 0 (the slowest field of the window had slack, so 20,000 - lead_min is that field's core-0 time): 59
+NOTE base2 is the menu boot (r0564_c4): the menu was opened in some windows; listed for the boot-to-boot repeatability of the same image only
+  base2 minus base: lead_min median    -3 us, mean   -14, min  -303, max  +208 ; slowest field's time vs base: median +0.02 %, mean +0.09 %, range -1.16..+1.88 %
+  F1    minus base: lead_min median   +27 us, mean   +25, min  -386, max  +221 ; slowest field's time vs base: median -0.16 %, mean -0.14 %, range -1.39..+2.56 %
+  A2    minus base: lead_min median  -415 us, mean  -439, min  -838, max  +110 ; slowest field's time vs base: median +2.50 %, mean +2.59 %, range -0.57..+5.09 %
+  A3    minus base: lead_min median  -264 us, mean  -251, min  -450, max   +65 ; slowest field's time vs base: median +1.50 %, mean +1.46 %, range -0.51..+2.48 %
+per window (t: base lead, then A2-base, A3-base, base2-base, F1-base):
+  t=  5 base  5660  A2   +22  A3    -9  base2   -36  F1  +200
+  t= 15 base  3726  A2  -407  A3  -175  base2   -39  F1   -37
+  t= 20 base  4895  A2  -423  A3  -315  base2  -284  F1  -386
+  t= 25 base  3796  A2  -293  A3   -82  base2   +24  F1   +26
+  t= 30 base   964  A2  -332  A3  -392  base2   -49  F1   +40
+  t= 45 base   823  A2  -295  A3  -369  base2  -303  F1   +44
+  t= 50 base  4367  A2  -160  A3  -104  base2   -41  F1   -55
+  t= 55 base  4550  A2  -230  A3  -151  base2  -217  F1   +71
+  t= 60 base  2347  A2  -121  A3   -62  base2   -43  F1   -12
+  t= 65 base  3702  A2  -774  A3  -335  base2   -21  F1   -12
+  t= 70 base  2824  A2  -744  A3  -384  base2   -51  F1   +45
+  t= 75 base  5194  A2  -334  A3  -280  base2   +12  F1  +196
+  t= 80 base  3808  A2  -612  A3  -326  base2   +14  F1   +44
+  t= 85 base  2815  A2  -632  A3  -400  base2   -32  F1    -8
+  t= 90 base  3691  A2  -488  A3  -290  base2    -5  F1   +67
+  t= 95 base  3950  A2  -430  A3  -384  base2    +8  F1   +67
+  t=100 base  1829  A2  -409  A3  -450  base2    -6  F1   -14
+  t=105 base  2233  A2  -385  A3  -349  base2    +2  F1   +93
+  t=125 base  3533  A2  -607  A3  -217  base2   -21  F1  +106
+  t=130 base  3193  A2  -447  A3  -268  base2   +33  F1   +15
+  t=135 base  4083  A2  -618  A3  -205  base2    +5  F1   +15
+  t=140 base  2254  A2  -479  A3  -234  base2   +16  F1   +30
+  t=145 base   800  A2  -415  A3  -204  base2    +6  F1   +71
+  t=155 base  2127  A2  -208  A3  -228  base2  +208  F1  +192
+  t=160 base  2205  A2  -384  A3  -420  base2   -19  F1    -4
+  t=170 base  2298  A2  -389  A3  -409  base2    -3  F1   +14
+  t=175 base  3489  A2  -774  A3  -234  base2   +24  F1   +43
+  t=180 base  3288  A2  -743  A3  -264  base2    +5  F1   +96
+  t=185 base  1799  A2  -395  A3  -190  base2   +73  F1   +98
+  t=195 base   999  A2  -335  A3  -278  base2   -84  F1    +2
+  t=200 base   576  A2  +110  A3  -105  base2    +7  F1   +27
+  t=205 base   918  A2  -361  A3  -346  base2    +5  F1   +79
+  t=210 base  1061  A2  -373  A3  -387  base2    +1  F1   +60
+  t=215 base   989  A2  -360  A3  -395  base2    +5  F1  +108
+  t=220 base  2883  A2  -527  A3  -249  base2   +27  F1   +15
+  t=225 base  1366  A2  -141  A3   -31  base2   +41  F1  +221
+  t=230 base  3818  A2  -402  A3  -283  base2   -18  F1   -13
+  t=235 base  2384  A2  -221  A3  -100  base2    +5  F1  +129
+  t=245 base  3115  A2  -573  A3  -232  base2    +1  F1   +11
+  t=250 base  3079  A2  -590  A3  -345  base2    -9  F1   +27
+  t=255 base  3057  A2  -595  A3  -234  base2   -31  F1   +38
+  t=260 base  3171  A2  -638  A3  -363  base2   -40  F1   -32
+  t=265 base  4154  A2  -329  A3   -87  base2   +12  F1   +16
+  t=270 base  4218  A2  -502  A3  -172  base2   -38  F1  -168
+  t=275 base  4328  A2  -415  A3   -42  base2   -13  F1   +33
+  t=280 base  3496  A2  -542  A3  -290  base2   -44  F1   -25
+  t=285 base  3171  A2  -422  A3  -252  base2   +42  F1   +68
+  t=290 base  3388  A2  -339  A3  -238  base2   +24  F1   +33
+  t=295 base  3473  A2  -324  A3  -252  base2   +19  F1   -64
+  t=300 base  1848  A2  -490  A3  -224  base2   -39  F1    -1
+  t=305 base  1690  A2  -470  A3  -243  base2    -3  F1   +49
+  t=320 base   726  A2  -346  A3  -283  base2   -22  F1   -58
+  t=330 base  1756  A2  -524  A3  -289  base2    -8  F1   -54
+  t=345 base   680  A2  -331  A3  -253  base2   -31  F1   -76
+  t=355 base  3538  A2  -838  A3  -319  base2    +5  F1   -23
+  t=360 base  3376  A2  -755  A3  -327  base2   -10  F1   +15
+  t=365 base  3128  A2  -803  A3  -284  base2   +43  F1   +29
+  t=370 base  3363  A2  -749  A3  -264  base2   +40  F1   +52
+  t=375 base  7364  A2  -224  A3   +65  base2   +11  F1   -78
+edge windows (some boot late):
+  t= 10 F1  -1810/46  base  -2258/46  base2  -2261/44  A2 -46940/79  A3 -39498/79
+  t= 35 F1   -631/1   base   -695/1   base2  -1173/1   A2   -917/1   A3   -960/1 
+  t= 40 F1  -1717/1   base  -1772/1   base2  -1756/1   A2  -1855/2   A3  -1793/2 
+  t=110 F1    300/0   base    276/0   base2    242/0   A2     57/0   A3     14/0 
+  t=115 F1  -1136/1   base  -1077/1   base2  -1106/1   A2  -1118/1   A3  -1171/1 
+  t=120 F1  -2204/56  base  -2860/69  base2  -3106/70  A2  -8872/77  A3 -10525/78
+  t=150 F1    441/0   base    278/0   base2    263/0   A2    184/0   A3    150/0 
+  t=165 F1  -2534/1   base  -2822/1   base2  -2632/1   A2  -2826/1   A3  -2777/1 
+  t=190 F1  -1337/1   base  -1345/1   base2  -1321/1   A2  -1205/1   A3  -1370/1 
+  t=240 F1  -1334/1   base  -1420/1   base2  -1321/1   A2  -1318/1   A3  -1405/1 
+  t=310 F1   -443/1   base   -310/1   base2   -435/1   A2   -552/1   A3   -494/1 
+  t=315 F1  -2546/2   base  -2223/2   base2  -2408/2   A2  -2194/2   A3  -2290/2 
+  t=325 F1  -1582/1   base  -1381/1   base2  -1527/1   A2  -1443/1   A3  -1556/1 
+  t=335 F1   -550/1   base   -421/1   base2   -505/1   A2   -667/1   A3   -629/1 
+  t=340 F1  -2533/2   base  -2190/2   base2  -2478/2   A2  -2144/2   A3  -2399/2 
+  t=350 F1  -1523/1   base  -1285/1   base2  -1445/1   A2  -1369/1   A3  -1473/1 

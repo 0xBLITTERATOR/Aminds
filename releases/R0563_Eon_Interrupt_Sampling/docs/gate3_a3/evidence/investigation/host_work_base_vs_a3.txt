@@ -1,0 +1,73 @@
+whole run 1-6100: fields 6100
+   steps    base    191423851  A3    191422744  diff -1107 (-0.0006%)
+   stop     base    139856416  A3    139855298  diff -1118 (-0.0008%)
+   ins      base     51567435  A3     51567446  diff +11 (+0.0000%)
+   cck      base    432026382  A3    432026380  diff -2 (-0.0000%)
+   stopcck  base    140289192  A3    140288109  diff -1083 (-0.0008%)
+   bltcck   base     73985151  A3     73985339  diff +188 (+0.0003%)
+   per1cck  base     20209362  A3     20209362  diff +0 (+0.0000%)
+   strict   base        29970  A3        29970  diff +0 (+0.0000%)
+   SR-mask rises by level 1..7 (interrupts + MOVE-to-SR): base [96, 172, 23054, 0, 0, 6648, 33590] A3 [96, 172, 23054, 0, 0, 6648, 33590]
+   fields with identical executed-PC stream: 5478 of 6100; identical (PC, cck) stream: 5301 of 6100
+   fields with different step count: 515; max |d steps| 1103
+t=10 window, fields 251-500: fields 250
+   steps    base     10669322  A3     10669320  diff -2 (-0.0000%)
+   stop     base      8909660  A3      8909658  diff -2 (-0.0000%)
+   ins      base      1759662  A3      1759662  diff +0 (+0.0000%)
+   cck      base     17706000  A3     17706000  diff +0 (+0.0000%)
+   stopcck  base      8915911  A3      8915917  diff +6 (+0.0001%)
+   bltcck   base        85268  A3        85266  diff -2 (-0.0023%)
+   per1cck  base     10169254  A3     10169254  diff +0 (+0.0000%)
+   strict   base          413  A3          413  diff +0 (+0.0000%)
+   SR-mask rises by level 1..7 (interrupts + MOVE-to-SR): base [16, 39, 213, 0, 0, 145, 1266] A3 [16, 39, 213, 0, 0, 145, 1266]
+   fields with identical executed-PC stream: 247 of 250; identical (PC, cck) stream: 220 of 250
+   fields with different step count: 7; max |d steps| 8
+period-1 fields (all four AUDxPER = 1 at field end): fields 285
+   steps    base     11930001  A3     11929996  diff -5 (-0.0000%)
+   stop     base      9955256  A3      9955251  diff -5 (-0.0001%)
+   ins      base      1974745  A3      1974745  diff +0 (+0.0000%)
+   cck      base     20184847  A3     20184847  diff +0 (+0.0000%)
+   stopcck  base      9960174  A3      9960165  diff -9 (-0.0001%)
+   bltcck   base       158990  A3       158977  diff -13 (-0.0082%)
+   per1cck  base     20167947  A3     20167947  diff +0 (+0.0000%)
+   strict   base          368  A3          368  diff +0 (+0.0000%)
+   SR-mask rises by level 1..7 (interrupts + MOVE-to-SR): base [31, 39, 298, 0, 0, 0, 914] A3 [31, 39, 298, 0, 0, 0, 914]
+   fields with identical executed-PC stream: 272 of 285; identical (PC, cck) stream: 271 of 285
+   fields with different step count: 10; max |d steps| 10
+   period-1 fields: [109, 110, 111] ... [391, 392, 393] A3 same set: True
+fields 314-392: fields 79
+   steps    base      3616551  A3      3616553  diff +2 (+0.0001%)
+   stop     base      3161827  A3      3161829  diff +2 (+0.0001%)
+   ins      base       454724  A3       454724  diff +0 (+0.0000%)
+   cck      base      5595096  A3      5595096  diff +0 (+0.0000%)
+   stopcck  base      3162978  A3      3162978  diff +0 (+0.0000%)
+   bltcck   base            0  A3            0  diff +0 (+0.0000%)
+   per1cck  base      5595096  A3      5595096  diff +0 (+0.0000%)
+   strict   base           85  A3           85  diff +0 (+0.0000%)
+   SR-mask rises by level 1..7 (interrupts + MOVE-to-SR): base [4, 18, 63, 0, 0, 0, 573] A3 [4, 18, 63, 0, 0, 0, 573]
+   fields with identical executed-PC stream: 79 of 79; identical (PC, cck) stream: 79 of 79
+   fields with different step count: 1; max |d steps| 2
+  of them stopped all field (stop steps >= 69000): fields 39
+   steps    base      2724854  A3      2724854  diff +0 (+0.0000%)
+   stop     base      2719257  A3      2719257  diff +0 (+0.0000%)
+   ins      base         5597  A3         5597  diff +0 (+0.0000%)
+   cck      base      2762136  A3      2762136  diff +0 (+0.0000%)
+   stopcck  base      2720028  A3      2720028  diff +0 (+0.0000%)
+   bltcck   base            0  A3            0  diff +0 (+0.0000%)
+   per1cck  base      2762136  A3      2762136  diff +0 (+0.0000%)
+   strict   base           29  A3           29  diff +0 (+0.0000%)
+   SR-mask rises by level 1..7 (interrupts + MOVE-to-SR): base [0, 0, 29, 0, 0, 0, 58] A3 [0, 0, 29, 0, 0, 0, 58]
+   fields with identical executed-PC stream: 39 of 39; identical (PC, cck) stream: 39 of 39
+   fields with different step count: 0; max |d steps| 0
+t=120 window, fields 5751-6000: fields 250
+   steps    base     12470986  A3     12470976  diff -10 (-0.0001%)
+   stop     base     11755864  A3     11755854  diff -10 (-0.0001%)
+   ins      base       715122  A3       715122  diff +0 (+0.0000%)
+   cck      base     17706000  A3     17706000  diff +0 (+0.0000%)
+   stopcck  base     11769314  A3     11769304  diff -10 (-0.0001%)
+   bltcck   base      8260597  A3      8260597  diff +0 (+0.0000%)
+   per1cck  base            0  A3            0  diff +0 (+0.0000%)
+   strict   base          739  A3          739  diff +0 (+0.0000%)
+   SR-mask rises by level 1..7 (interrupts + MOVE-to-SR): base [1, 0, 467, 0, 0, 271, 728] A3 [1, 0, 467, 0, 0, 271, 728]
+   fields with identical executed-PC stream: 248 of 250; identical (PC, cck) stream: 248 of 250
+   fields with different step count: 1; max |d steps| 10

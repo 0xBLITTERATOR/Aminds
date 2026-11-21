@@ -32,7 +32,9 @@ if bash tests/check_reference_frozen.sh >"$S/pristine.log" 2>&1; then ok "the gu
 # changes am_chipset.c after this one; amended where it lives. The count reads five, and the "base + patches" fact below applies the fifth
 # too. Was: "plus 4 correction", and base + the four patches == the Reference's two files.]
 # [R0557 / ADR-0028 Amendment A1 (Francesco 2026-11-10): a sixth correction (R0557_sprite_control_line.patch) changes am_chipset.c after R0556's; amended where it lives. The count reads six, and the "base + patches" fact below (where there is one) applies the sixth too. Was: "plus 5 correction".]
-grep -q "plus 6 correction" "$S/pristine.log" && ok "the guard counted six corrections (R0557: was five; R0556: was four)" || bad "the guard did not report six corrections"
+# [R0563 / ADR-0023 Amendment A2 (Francesco 2026-11-18): a seventh correction (R0563_register_write_latency.patch) changes six files
+# after R0557's; amended where it lives. The count reads seven, and the "base + patches" facts below apply the seventh too. Was: "plus 6 correction".]
+grep -q "plus 7 correction" "$S/pristine.log" && ok "the guard counted seven corrections (R0563: was six; R0557: was five; R0556: was four)" || bad "the guard did not report seven corrections"
 
 fresh() {                                           # a fresh scratch copy: $S/w/tests/check_reference_frozen.sh and $S/w/reference
     rm -rf "$S/w"; mkdir -p "$S/w/tests"
@@ -102,10 +104,10 @@ rm -rf "$S/strict2"; mkdir -p "$S/strict2"; git archive "$NAMED" src/machine inc
 # R0530, R0549 and R0551 all touch am_chipset.c, in hunks that do not overlap (R0530 at the CIA level latch, R0549 at blt_tick, R0551 at
 # Denise's load, step, oracle, predicate and reset); R0551 is cut against the named commit plus the first three and applies after them with
 # exact context - recorded here as a fact
-( cd "$S/strict2" && env -u GIT_DIR git apply "$ROOT/$P4" && env -u GIT_DIR git apply "$ROOT/reference/corrections/R0556_spooky_pictures.patch" && env -u GIT_DIR git apply "$ROOT/reference/corrections/R0557_sprite_control_line.patch" \
+( cd "$S/strict2" && env -u GIT_DIR git apply "$ROOT/$P4" && env -u GIT_DIR git apply "$ROOT/reference/corrections/R0556_spooky_pictures.patch" && env -u GIT_DIR git apply "$ROOT/reference/corrections/R0557_sprite_control_line.patch" && env -u GIT_DIR git apply "$ROOT/reference/corrections/R0563_register_write_latency.patch" \
   && diff -q src/machine/am_chipset.c "$ROOT/reference/src/machine/am_chipset.c" \
   && diff -q include/aminds/am_chipset.h "$ROOT/reference/include/aminds/am_chipset.h" ) >/dev/null 2>&1 \
-    && ok "base + the four patches, then R0556's and R0557's, gives reference/src/machine/am_chipset.c and reference/include/aminds/am_chipset.h exactly" || bad "base + the four patches, R0556's and R0557's differs from the Reference's two files"
+    && ok "base + the four patches, then R0556's, R0557's and R0563's, gives reference/src/machine/am_chipset.c and reference/include/aminds/am_chipset.h exactly" || bad "base + the four patches, R0556's, R0557's and R0563's differs from the Reference's two files"
 ( rm -rf "$S/alone" && mkdir -p "$S/alone" && git archive "$NAMED" src/machine include/aminds | tar -x -C "$S/alone" && cd "$S/alone" && env -u GIT_DIR git apply --check "$ROOT/$P4" ) >/dev/null 2>&1 \
     && ok "the fourth patch also applies to a clean extract of the named commit, with an offset (README step 2)" || bad "the fourth patch does not apply to the named commit alone"
 

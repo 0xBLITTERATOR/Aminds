@@ -1,0 +1,43 @@
+diff --git a/include/aminds/am_bus.h b/include/aminds/am_bus.h
+index 88ba996..b61cca9 100644
+--- a/include/aminds/am_bus.h
++++ b/include/aminds/am_bus.h
+@@ -259,7 +259,9 @@ typedef enum am_bus_access_class {
+  * THE BUS TRACE INSTRUMENT (R0396).
+  *
+  * A per-cycle record of what the bus actually did, so that hypotheses
+- * H-2, H-3, H-6 and H-7 - every one of which reads "event-accurate
++ * H-2, H-3, H-6 and H-7 (R0563, ADR-0023 A2: H-7 now covers chipset-event
++ * level changes only; register-write changes are sampled per CC-41 at the
++ * request CCK of the last bus cycle, cpu_req_cck below) - every one of which reads "event-accurate
+  * until bus-trace evidence exists" - can eventually be settled by
+  * evidence instead of convention, and so that a run can be compared
+  * against a reference trace cycle by cycle. (R0451, ADR-0024 A1: H-6 is
+@@ -519,6 +521,27 @@ typedef struct am_bus {
+      * boundary-poll suites migrated onto when `ipl` became Paula's.
+      */
+     uint8_t external_ipl;
++    /*
++     * R0563 (ADR-0023 Amendment A2, D-A2.2; ADR-0015 D10 AMENDED IN PLACE)
++     * - THE 68000's SAMPLE POINT. Figure 5-11 (MC68000 User's Manual
++     * p.5-10) samples IPL2-IPL0 in the instruction's LAST BUS CYCLE.
++     *
++     *   cpu_req_cck  the REQUEST CCK of the CPU's last bus cycle: the CCK
++     *                at which the access first asks for the bus, written by
++     *                am_bus_cpu_cycle after settle_debt and BEFORE any slot
++     *                wait (the sample ignores wait states: R-IPL-REQPOINT).
++     *   cpu_req_end  the CCK at which the last EXECUTED step ended, written
++     *                by am_machine_step after am_bus_instruction_boundary.
++     *
++     * The poll samples at cpu_req_cck only if timing.cck still equals
++     * cpu_req_end; otherwise (a stopped CPU, the first step after a reset,
++     * a caller that moved the clock between steps) it samples at its own
++     * CCK. Nothing may advance timing.cck between a step's end stamp and the
++     * next poll inside am_machine_step (G2 N-4). am_bus_reset zeroes both;
++     * am_bus_init's memset covers them. Hashed in the barrier's group 1.
++     */
++    uint64_t cpu_req_cck;
++    uint64_t cpu_req_end;
+     /*
+      * R0396 - the trace hook. NULL means off, which is the state
+      * am_bus_init leaves it in and the state every existing test

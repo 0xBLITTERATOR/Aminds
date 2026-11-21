@@ -1,0 +1,16 @@
+# verify attempt 1: clean clone of 7ce57431 (git clone --no-hardlinks, detached), cmake Release, cmake --build build-verify -j3 --target verify, TMPDIR outside the clone; R0564's verify and Oracle and my own cores-Oracle run (rx_cores pinned to CPUs 0 and 1) ran beside it.
+VERIFY_EXIT: VERIFY_EXIT=2
+[PASS] lines: 32635; log lines: 47432; log sha256: b7e01107b843d4de
+Lines beginning '  [FAIL]' (the stop and the negative controls that print FAIL inside a PASS are listed in full):
+47423:  [FAIL] real: p90 1298382 ns
+Stopped at verify command 590 of 746: R0541 T-WAKE-LAT, a host latency measure:
+=== R0541 T-WAKE-LAT: the wake protocol's latency (2,000 rounds, one store a millisecond; threshold 550 ns, N-4) ===
+  host: evtstrm present; producer cpu 0, worker cpu 1
+  real                 p50      84 ns  p90 1298382 ns
+  ldar-arms-nothing    p50     958 ns  p90 1246465 ns
+  other-word           p50    1000 ns  p90 1263215 ns
+  armed-after-compare  p50      84 ns  p90 1246798 ns
+  [FAIL] real: p90 1298382 ns
+  [PASS] ldar-arms-nothing FAILS the test: its p50 958 ns is above the threshold (the real p90 and its p50 on opposite sides)
+  [PASS] other-word FAILS the test: its p50 1000 ns is above the threshold
+  [INFO] armed-after-compare: p90 1246798 ns - separated (its lost wakes need a store inside the compare-to-arm window; R0542's assembly check pins the form)

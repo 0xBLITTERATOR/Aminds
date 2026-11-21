@@ -222,6 +222,7 @@ am_status_t am_machine_step(am_machine_t *machine)
     am_status_t settle_status;
     uint16_t kind;
     uint8_t level;
+    uint64_t sample;   /* R0563 (ADR-0023 A2): the 68000's sample CCK */
     int present;
     int taken;
 
@@ -252,10 +253,14 @@ am_status_t am_machine_step(am_machine_t *machine)
     /*
      * (2) THE BOUNDARY POLL, at the START of the step - the MC68000
      *     samples interrupts "between instruction executions" (User's
-     *     Manual Sec 6.3.2), and the sample is taken at the boundary
-     *     CCK (H-7's convention, unchanged and still a hypothesis: the
-     *     sample point within the last bus cycle, Figure 5-11, is not
-     *     legible in the sources on hand).
+     *     Manual Sec 6.3.2); Figure 5-11 (UM p.5-10) places the sample
+     *     at the falling edge that ends S4 of the instruction's LAST BUS
+     *     CYCLE. R0563 (ADR-0023 Amendment A2, convention CC-41): for a
+     *     level a REGISTER WRITE changed, the sample is the request CCK
+     *     of that last bus cycle and a write is not seen before its CCK
+     *     + 3; for a level a chipset EVENT changed, the sample stays the
+     *     boundary CCK (H-7 restated). The poll still runs exactly once
+     *     per boundary, at the step's start (ADR-0012, ADR-0013 D2).
      *
      *     EXCEPTION PRIORITY (Table 6-3), documented where the poll
      *     lives: at a boundary the only externally pending exception is
@@ -280,9 +285,25 @@ am_status_t am_machine_step(am_machine_t *machine)
      *     exception this poll already handles. The set is still
      *     one-element; the obligation above stands, unconsumed.
      */
-    status = am_chipset_ipl(&machine->chipset, &level);
+    /*
+     *     THE SAMPLE CCK, R0563 (ADR-0023 Amendment A2, D-A2.2): the
+     *     request CCK of the CPU's last bus cycle if the clock still
+     *     reads the CCK the last executed step ended at; otherwise (a
+     *     stopped CPU, the first step after a reset, a caller that moved
+     *     the clock between steps) the poll's own CCK. The level is READ
+     *     first and only THEN does the poll record its CCK, which also
+     *     retires a finished window: the order is load-bearing (retiring
+     *     first would drop a window this sample still needs, M14).
+     */
+    sample = (machine->bus.cpu_req_end == machine->timing.cck) ? machine->bus.cpu_req_cck
+                                                                : machine->timing.cck;
+    status = am_chipset_ipl_at(&machine->chipset, sample, &level);
     if (status != AM_OK) {
         return status; /* nothing has moved yet: no time charged, no state touched */
+    }
+    status = am_chipset_ipl_polled(&machine->chipset, machine->timing.cck);
+    if (status != AM_OK) {
+        return status; /* unreachable after the read above succeeded; no time charged */
     }
 
     /*
@@ -375,9 +396,11 @@ am_status_t am_machine_step(am_machine_t *machine)
              *     value as published is ADR-0013 Decision 3(c), never a
              *     discount applied here.
              */
-            return am_bus_instruction_boundary(&machine->bus,
-                                               machine->cpu.last_instruction_timing.n,
-                                               &machine->memory);
+            status = am_bus_instruction_boundary(&machine->bus,
+                                                 machine->cpu.last_instruction_timing.n,
+                                                 &machine->memory);
+            machine->bus.cpu_req_end = machine->timing.cck;   /* R0563 (ADR-0023 A2, D-A2.2): the step-end stamp */
+            return status;
         }
     }
 
@@ -597,9 +620,11 @@ am_status_t am_machine_step(am_machine_t *machine)
      *     kind above is a disclosure to the reader, never a discount
      *     applied here.
      */
-    return am_bus_instruction_boundary(&machine->bus,
-                                       machine->cpu.last_instruction_timing.n,
-                                       &machine->memory);
+    status = am_bus_instruction_boundary(&machine->bus,
+                                         machine->cpu.last_instruction_timing.n,
+                                         &machine->memory);
+    machine->bus.cpu_req_end = machine->timing.cck;   /* R0563 (ADR-0023 A2, D-A2.2): the step-end stamp */
+    return status;
 }
 
 am_status_t am_machine_shutdown(am_machine_t *machine)

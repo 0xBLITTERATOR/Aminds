@@ -1,0 +1,17 @@
+R0563 freeze verify (2026-11-21): a clean clone (git clone --no-hardlinks, detached, status clean, the local Reference tags present) of freeze-r0563 at a3f08649652c (the freeze
+commit, main 4af65095 merged in at a67c54b7); cmake -B build-verify -S . -DCMAKE_BUILD_TYPE=Release; cmake --build build-verify -j3 --target verify, under nice -n 19 and
+flock -x /home/francesco/aminds-build/.timing.lock, TMPDIR under /home/francesco/aminds-build/freeze-r0563-verify/tmp. Logs not committed.
+- Attempt 1 (22:38-22:49): VERIFY_EXIT=2 at R0536's host unit tests, T10 FAIL ("T10 window at field 64: to=0/0 dead=0x1 ... BAD"; T11 PASS), while the R0565 Gate 0
+  agent's host runs shared the machine (load 3-5); 32,223 lines containing [PASS], 46,730 lines; log sha256 prefix f5ffeee7d85482b2. smp_barrier_unit then PASSED alone at once
+  (ctest -R '^smp_barrier_unit$' in the same build tree, 7.8 s). The known host-load flake of an unchanged test (Gate 3 record section 8: the same failure in attempts 1 and 2).
+- Attempt 2 (22:49-23:54), the same build tree: VERIFY_EXIT=0. 33,910 lines containing [PASS] (Gate 3's count, the same method), 48,615 lines, no line beginning [FAIL]
+  (the [FAIL] strings in the log are mutant-kill and selftest echoes inside [KILLED] and [PASS] lines); log sha256 prefix f03c248e85579a86. R0536 T10 and T11 PASS.
+  Read from it: R0563's test 112 checks in the new tree and 101 in the Reference, 0 failures; check_ipl_text PASS; T-REFGUARD "the guard counted seven corrections";
+  B12 PASS; CS7 PASS; R0541 mutate_cores 26/26 killed; check_cck_structure --verify PASS (the base rebuilt in this fresh build tree to the pinned bytes, ELF fdeaf99e...,
+  image 357b3311...) and its selftest PASS.
+  Against Gate 3's attempt 3 (38164c11, log 5655b39e...): the [PASS] lines are the same once numbers and paths are masked, except the build-tree paths and the
+  check_cck_structure base line (rebuilt here, read from the cache there); 48,615 lines against 48,616 (that base line's wording).
+The identity and the shipped image from the same commit: tests/target/build_shipped_r0563.sh a3f08649 (output and evidence in tests/target/shipped_r0563/): the research
+recipe's kernel8.img sha256 3eb38e99475e4151c5eb7b6b574405db2f1ad7f96f47abdaa31c2496e6030ad1, cmp-identical to the sat x1 image; the shipped kernel8-r0563-shipped.img
+(name r0563a3-f, disk Wb13_1.adf) 957,700 bytes, sha256 93774960694a920bf92d698a6e2be00469f880597e66bbc9dcbefa050e38a831, ELF 3ea1f023e8a80e04...; R0563 SHIPPED: ALL
+CHECKS PASS.

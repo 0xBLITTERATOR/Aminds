@@ -1,0 +1,26 @@
+# R0563 Gate 3 on A3 - C-7 (spec_delta 4.1): alpha(A2) against the real A3 implementation, the complete AMBAR2 barrier stream (88-byte records, --barrier-groups) streamed through a FIFO into sha256sum; F, S and END lines compared.
+# alpha(A2): git archive of d55e59aa with ONLY line_barrier's group 3 edited (LH(cs->ipl_clock) and LH(cs->ipl_poll_cck) dropped; the diff below). A3: this branch's working tree at the first A3 commit (host build r0563a3-host, before any re-pin).
+# The reviewer's digests (/home/francesco/aminds-build/r0563-g2a3-review/out/alpha_titles.txt and spec_delta 4.1) are the reference values.
+## the alpha(A2) edit
+1307c1307
+<     LH(cs->ipl_clock); LH(cs->ipl_hold_until); LH(cs->ipl_poll_cck);   /* R0563 (ADR-0023 A2): the register-write window */
+---
+>     LH(cs->ipl_hold_until);   /* alpha(A2), scratch (R0563 Gate 3 on A3, spec_delta 4.1): ipl_clock and ipl_poll_cck dropped from group 3 */
+
+## serial schedule (refexport_new)
+run               A3                                                                 alpha(A2)                                                          reviewer F+S+END END
+t7b               227aa4b7fc38cdd1cb8417ab4141d79e0baf442a4229edebd7b00311b5a378eb   EQUAL                                                              equal    equal   END fields 60 total 1e98b09b21d186f3
+spooky            f420020df9d48b4cae5253bfc5cff1d3d545ed8690b33e81c7a849d8b52b6509   EQUAL                                                              equal    equal   END fields 18500 total 3b92cdefa8e8d178
+eon               cefbcb1d37de7c216c8dbece6b40036e0ce181ea160fd629ee131105fc2e6282   EQUAL                                                              equal    equal   END fields 5700 total 51e1dc482773c21e
+workbench_13      9d98b8a40a1054a512733222519a96fdc2b33916d85269f7f75041920377c656   EQUAL                                                              equal    equal   END fields 6000 total afad6b6db3edfa06
+capricorn_one     30c8ad5ee235c38a4a37894194f74e504437edd4404b6dc214919e176f353079   EQUAL                                                              equal    equal   END fields 12000 total c2ef45e269d68d29
+state_of_the_art  fa49574a744c1d799179f812a710ad5dfc5c6ac27ca783f3edbcac46bf4b0ffe   EQUAL                                                              equal    equal   END fields 12800 total 6bbc51705a9f06ba
+rc (A3/alpha): t7b 0/0; spooky 0/0; eon 0/0; workbench_13 0/0; capricorn_one 0/0; state_of_the_art 0/0; 
+T7(b) manifest sha256 (A3, alpha): ef63c0d64f8599bb10dee375ed24fdceaca54c0b0071d3cdad2f1cc167aa99ab ef63c0d64f8599bb10dee375ed24fdceaca54c0b0071d3cdad2f1cc167aa99ab
+
+## cores schedule (refexport_cores; taskset 0,1 and 2,3): run cheaply on T7(b) and Eon only (the four long titles were not run on the cores schedule)
+t7b A3 7cad53b92af8b5b79d5a6137945a949c0c380088b9aac496952983b55a586247 alpha(A2) EQUAL F+S+END equal rc 0/0
+eon A3 2285e44e3e4c02ff5ee52fb193e6aa998f6072dbd8b0fd51ccda4da3cd5645d6 alpha(A2) EQUAL F+S+END equal rc 0/0
+(the cores stream's digest is not the serial one's: the cores exporter's stream is its own; what C-7 asks is A3 = alpha(A2) on each schedule)
+
+VERDICT C-7: every barrier stream byte-identical between alpha(A2) and A3, equal to the reviewer's six digests; F, S and END equal.

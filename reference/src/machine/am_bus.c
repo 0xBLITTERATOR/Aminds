@@ -494,6 +494,10 @@ am_status_t am_bus_reset(am_bus_t *bus)
      * exactly as it does for prev_ipl.
      */
     bus->external_ipl = 0u;
+    /* R0563 (ADR-0023 Amendment A2, D-A2.7): no request and no step-end stamp survive a machine reset, so the
+     * first poll after it samples at its own CCK. */
+    bus->cpu_req_cck = 0u;
+    bus->cpu_req_end = 0u;
     return AM_OK;
 }
 
@@ -537,6 +541,13 @@ am_status_t am_bus_cpu_cycle(am_bus_t *bus, uint32_t address,
     if (status != AM_OK) {
         return status;
     }
+    /*
+     * R0563 (ADR-0023 Amendment A2, D-A2.2; ADR-0015 D10 amended in place): THE REQUEST CCK of this bus cycle -
+     * the CCK at which it first asks for the bus, BEFORE any slot wait and for every access class. The poll
+     * samples here for the last bus cycle of a step (Figure 5-11: IPL sampled in the last bus cycle), CC-41;
+     * the wait states are ignored by decision (R-IPL-REQPOINT).
+     */
+    bus->cpu_req_cck = bus->timing->cck;
 
     /*
      * (3): the pending access is tested first against the CCK the

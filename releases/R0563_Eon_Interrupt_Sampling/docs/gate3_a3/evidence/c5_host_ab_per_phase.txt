@@ -1,0 +1,22 @@
+# R0563 Gate 3 on A3 - C-5 (spec_delta 5.2): the host A/B per phase, REPORT-ONLY (not a criterion; G2 C-5 option (a)). HOST (not the board): the investigation's
+# field_time.c (/home/francesco/aminds-build/t10-stack-invest/evidence/field_time.c, gcc -O2 -std=gnu17), each against its tree's libaminds_machine.a (CMake Release, host gcc 14.2, non-cores):
+#   base = main b44ecff7 (R0564 shipped; its src/ and include/ equal a2b1e900's machine), A2 = ab660442 (A2 on main = d55e59aa's machine), A3 = 69bb3bab (this implementation).
+# taskset -c 3; 10 interleaved rounds (base, A2, A3) of Spooky Town 6,100 fields, then 10 of Workbench 1.3 2,000 fields; per field the MINIMUM ns over the runs.
+# Host load during the runs (the round log): 0.98 1.43 (min, max of the 1-minute average); nothing else of mine ran except two short text checks (check_smp_barrier.sh, check_hash_coverage.sh) during the Spooky rounds.
+
+== spooky: 10/10/10 runs per variant (base 10, a2 10, a3 10), per field the MINIMUM ns over the runs
+  fields with steps >= 69,000 (the 68000 stopped all field)  fields   111 steps    7707714  ms base    212.76  A2  +4.10%  A3  -2.11%
+  period-1 fields 314-392                                    fields    79 steps    3616551  ms base    213.64  A2  +3.29%  A3  +1.00%
+    of them stopped all field (steps >= 69,000)              fields    39 steps    2724854  ms base     99.01  A2  +4.63%  A3  +0.45%
+    of them the others                                       fields    40 steps     891697  ms base    114.63  A2  +2.13%  A3  +1.48%
+  the t = 10 window (fields 251-500)                         fields   250 steps   10669322  ms base    670.73  A2  +1.74%  A3  -1.33%
+  the t = 120 window (fields 5751-6000)                      fields   250 steps   12470986  ms base    852.29  A2  +1.34%  A3  -1.77%
+  fields with steps < 20,000                                 fields  3087 steps   41734052  ms base  11543.44  A2  -0.66%  A3  -1.41%
+  whole title (context only)                                 fields  6100 steps  191423851  ms base  23484.37  A2  +0.16%  A3  -1.56%
+  step counts per field equal between A2 and A3: 6100 of 6100 fields
+== wb13: 10/10/10 runs per variant (base 10, a2 10, a3 10), per field the MINIMUM ns over the runs
+  whole title (context only)                                 fields  2000 steps  105763694  ms base   5678.51  A2  +1.11%  A3  -2.54%
+  step counts per field equal between A2 and A3: 2000 of 2000 fields
+
+# The prototype's figures (spec_delta 6 item 7, 5 runs): stopped-all-field (period-1) +0.65 %, steps >= 69,000 -1.86 %, period-1 +1.13 %, t=10 -1.14 %, t=120 -1.43 %, whole -1.37 %, Workbench 1.3 -2.29 %.
+# A2's here reproduces the investigation's (+4.53 % stopped all field, +3.28 % period-1, +0.21 % whole; host_field_time_ab.txt) within about 0.1-0.4 points.

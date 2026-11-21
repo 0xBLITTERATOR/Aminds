@@ -257,8 +257,13 @@ am_status_t am_machine_reset(am_machine_t *machine);
  *   1. THE BOUNDARY POLL. The step reads the level the chipset presents
  *      on IPL2-IPL0 (am_chipset_ipl) at the boundary CCK the step
  *      begins on - the MC68000 samples interrupts "between instruction
- *      executions" (User's Manual Sec 6.3.2), and H-7 is the still-open
- *      hypothesis fixing the sample point within the last bus cycle.
+ *      executions" (User's Manual Sec 6.3.2). R0563 (ADR-0023 Amendment
+ *      A2): Figure 5-11 (UM p.5-10) places the sample in the instruction's
+ *      LAST BUS CYCLE, so for a level a REGISTER WRITE changed the poll
+ *      reads what Paula presents at the request CCK of that bus cycle
+ *      (am_chipset_ipl_at, convention CC-41: a write is not seen before
+ *      its CCK + 3); for a level a chipset EVENT changed it reads the
+ *      level at the boundary CCK (H-7, restated).
  *      Level 7 is presented to the CPU only on a TRANSITION to it (a
  *      held 7 must not retrigger - NMI is edge-sensitive); levels 1-6
  *      are level-sensitive and are presented every step, the CPU's own

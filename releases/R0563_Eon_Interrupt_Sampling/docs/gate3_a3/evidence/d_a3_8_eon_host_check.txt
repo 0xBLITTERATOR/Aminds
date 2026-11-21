@@ -1,0 +1,27 @@
+# R0563 Gate 3 on D-A3.8 (2026-11-21): Eon's host check (eon_script_check.sh) on the Gate 3 host build (clean clone of 28dae6b5, src/ include/ = 38164c11's).
+--- the corrected Reference:
+    SWITCH field 447 due 0 now -6 late -6
+    SWITCH field 1197 due 743 now 743 late 0
+    SWITCH field 1664 due 1200 now 1209 late 9
+    SWITCH field 2312 due 1857 now 1857 late 0
+    SWITCH field 3055 due 2600 now 2600 late 0
+    SWITCH field 3798 due 3343 now 3343 late 0
+    SWITCH field 4170 due 3715 now 3715 late 0
+    CADENCE field 4400 main-loop-heads 1
+    CADENCE field 4401 main-loop-heads 1
+    CADENCE field 4402 main-loop-heads 1
+    CADENCE field 4403 main-loop-heads 1
+    CADENCE field 4404 main-loop-heads 1
+    CADENCE field 4405 main-loop-heads 1
+    CADENCE field 4406 main-loop-heads 1
+    CADENCE field 4407 main-loop-heads 1
+    CADENCE field 4408 main-loop-heads 1
+    SWITCH field 4913 due 4458 now 4458 late 0
+    SWITCH field 5656 due 5201 now 5201 late 0
+    CADENCE field 4409 main-loop-heads 1
+    END fields 5700 cck 403696803
+  [PASS] the machine and the corrected Reference print the same, byte for byte (sha256 af78737a2cc4d76e)
+  [PASS] the scene switches are the spec's nine rows: the wolf part switches at field 4913 with late 0 (unchanged machine: 5052, late 139)
+  [PASS] the main loop's head $C033A2 is reached in every one of fields 4400-4409 (EW section 4: every field, not every second)
+R0563 EON: PASS
+eon rc=0

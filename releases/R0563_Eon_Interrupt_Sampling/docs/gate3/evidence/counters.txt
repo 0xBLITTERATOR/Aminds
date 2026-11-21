@@ -1,0 +1,5 @@
+# C-1 / C-2 / merge counts: a scratch instrumented copy of the corrected Reference (counters only; never committed), refexport_main + refexport_core linked over it; F lines checked equal to the uninstrumented corrected Reference's
+workbench_13 R0563CNT notes=117981 merges_in_open_window=0 replaced_while_unpolled=0 copper_level_writes=0 copper_write_after_sample=0 polls=359163229 polls_where_hold_changed_level=46652
+capricorn_one R0563CNT notes=38281 merges_in_open_window=0 replaced_while_unpolled=0 copper_level_writes=0 copper_write_after_sample=0 polls=96105087 polls_where_hold_changed_level=37362
+state_of_the_art R0563CNT notes=36290 merges_in_open_window=0 replaced_while_unpolled=0 copper_level_writes=0 copper_write_after_sample=0 polls=90559789 polls_where_hold_changed_level=30178
+eon R0563CNT notes=58375 merges_in_open_window=0 replaced_while_unpolled=0 copper_level_writes=0 copper_write_after_sample=0 polls=55723609 polls_where_hold_changed_level=43781

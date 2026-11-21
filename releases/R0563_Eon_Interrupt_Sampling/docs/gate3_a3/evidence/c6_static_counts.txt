@@ -1,0 +1,345 @@
+=== R0563 A3 C-6: A3 c6afab8e9f12 against the base b44ecff742b8; aarch64-none-elf-gcc (Arm GNU Toolchain 15.2.Rel1 (Build arm-15.86)) 15.2.1 20251203 ===
+--- kernel8-r0563-c1-f-spooky (spooky_town_fixed.adf)
+  (reused: bg-a3-spooky, built by an earlier run of this script from the same source archive)
+  [PASS] the -g rebuild of A3 is byte-identical to the delivered kernel8-r0563-c1-f-spooky.img (cc4d656a24f738d095bb11445b8bf4fb5d268f3d2a0cf9251e1f5b5065fc6b1a)
+  (reused: bg-base-spooky, built by an earlier run of this script from the same source archive)
+  (reused: the base's -g build was byte-identical to its build without -g in an earlier run: 1c9930f1e6da71b4ea178801756c31c2f39764ef4190a62120c1a4cc9ba5491e)
+  == a3 spooky (c6afab8e9f12)
+    symbol enter_one_cck.part.0                2796 instructions
+    symbol am_bus_cpu_cycle                     208 instructions
+    symbol guest_run_kickstart.constprop.0     1920 instructions
+    enter_one_cck.part.0: 0 instructions attributed to the window's functions (ipl_note_write, am_chipset_ipl_at, am_chipset_ipl_polled, am_chipset_attach_clock)
+    enter_one_cck.part.0: the derivation (derive_ipl with ipl_level_of): 75 instructions
+    enter_one_cck.part.0: stores at a window field's offset attributed to the tick or an ipl_ function: 0
+    enter_one_cck.part.0: stores at those offsets by ANY function (other structures can share an offset; listed for reading): 0
+    poll candidates (loads of offset 736 in machine_step/am_chipset_ipl): 1
+    THE POLL'S FAST PATH: 3 instructions (from the test's load to the composition's external_ipl load, the cpu_word_cycles zeroing excluded):
+    -- enter_one_cck.part.0 by (file, function):
+  == base spooky (b44ecff742b8)
+    symbol enter_one_cck.part.0                2796 instructions
+    symbol am_bus_cpu_cycle                     208 instructions
+    symbol guest_run_kickstart.constprop.0     1845 instructions
+    enter_one_cck.part.0: 0 instructions attributed to the window's functions (ipl_note_write, am_chipset_ipl_at, am_chipset_ipl_polled, am_chipset_attach_clock)
+    enter_one_cck.part.0: the derivation (derive_ipl with ipl_level_of): 75 instructions
+    enter_one_cck.part.0: stores at a window field's offset attributed to the tick or an ipl_ function: 0
+    enter_one_cck.part.0: stores at those offsets by ANY function (other structures can share an offset; listed for reading): 0
+    poll candidates (loads of offset 168 in machine_step/am_chipset_ipl): 1
+    THE POLL'S FAST PATH: 3 instructions (from the test's load to the composition's external_ipl load, the cpu_word_cycles zeroing excluded):
+    -- enter_one_cck.part.0 by (file, function):
+  [PASS] C-6 the poll's fast path: A3 3, base 3
+  [PASS] C-6 enter_one_cck.part.0: A3 2796, base 2796
+  [PASS] C-6 am_bus_cpu_cycle: A3 208, base 208
+  [PASS] C-6 no window store in enter_one_cck.part.0 (window stores 0; instructions of the window's functions there 0)
+  [info] the derivation (derive_ipl + ipl_level_of) in enter_one_cck.part.0: A3 75, base 75
+--- kernel8-r0563-c2-f-sota (State of the Art (Spaceballs).adf)
+  (reused: bg-a3-sota, built by an earlier run of this script from the same source archive)
+  [PASS] the -g rebuild of A3 is byte-identical to the delivered kernel8-r0563-c2-f-sota.img (e5d493823f3c9143c320598e4a1b9107d6bc6b493498f81fbb2abac59fa4815e)
+  (reused: bg-base-sota, built by an earlier run of this script from the same source archive)
+  (reused: the base's -g build was byte-identical to its build without -g in an earlier run: 5c99824a5f2afbf178b0bee872dafe93c1d7b59c2f9e98600ba3e79fb15fed46)
+  == a3 sota (c6afab8e9f12)
+    symbol enter_one_cck.part.0                2796 instructions
+    symbol am_bus_cpu_cycle                     208 instructions
+    symbol guest_run_kickstart.constprop.0     1920 instructions
+    enter_one_cck.part.0: 0 instructions attributed to the window's functions (ipl_note_write, am_chipset_ipl_at, am_chipset_ipl_polled, am_chipset_attach_clock)
+    enter_one_cck.part.0: the derivation (derive_ipl with ipl_level_of): 75 instructions
+    enter_one_cck.part.0: stores at a window field's offset attributed to the tick or an ipl_ function: 0
+    enter_one_cck.part.0: stores at those offsets by ANY function (other structures can share an offset; listed for reading): 0
+    poll candidates (loads of offset 736 in machine_step/am_chipset_ipl): 1
+    THE POLL'S FAST PATH: 3 instructions (from the test's load to the composition's external_ipl load, the cpu_word_cycles zeroing excluded):
+    -- enter_one_cck.part.0 by (file, function):
+  == base sota (b44ecff742b8)
+    symbol enter_one_cck.part.0                2796 instructions
+    symbol am_bus_cpu_cycle                     208 instructions
+    symbol guest_run_kickstart.constprop.0     1845 instructions
+    enter_one_cck.part.0: 0 instructions attributed to the window's functions (ipl_note_write, am_chipset_ipl_at, am_chipset_ipl_polled, am_chipset_attach_clock)
+    enter_one_cck.part.0: the derivation (derive_ipl with ipl_level_of): 75 instructions
+    enter_one_cck.part.0: stores at a window field's offset attributed to the tick or an ipl_ function: 0
+    enter_one_cck.part.0: stores at those offsets by ANY function (other structures can share an offset; listed for reading): 0
+    poll candidates (loads of offset 168 in machine_step/am_chipset_ipl): 1
+    THE POLL'S FAST PATH: 3 instructions (from the test's load to the composition's external_ipl load, the cpu_word_cycles zeroing excluded):
+    -- enter_one_cck.part.0 by (file, function):
+  [PASS] C-6 the poll's fast path: A3 3, base 3
+  [PASS] C-6 enter_one_cck.part.0: A3 2796, base 2796
+  [PASS] C-6 am_bus_cpu_cycle: A3 208, base 208
+  [PASS] C-6 no window store in enter_one_cck.part.0 (window stores 0; instructions of the window's functions there 0)
+  [info] the derivation (derive_ipl + ipl_level_of) in enter_one_cck.part.0: A3 75, base 75
+--- kernel8-r0563-c3-f-capricorn (Capricorn One (Cydonia).adf)
+  (reused: bg-a3-capricorn, built by an earlier run of this script from the same source archive)
+  [PASS] the -g rebuild of A3 is byte-identical to the delivered kernel8-r0563-c3-f-capricorn.img (ed67b9e68f8c62982a939a6bb029a4c75ae1fafa1c45649acd11d6e8d0f5b683)
+  (reused: bg-base-capricorn, built by an earlier run of this script from the same source archive)
+  (reused: the base's -g build was byte-identical to its build without -g in an earlier run: f38ee20feec817b6e7bf4522de4f581cdd2a1e2895c3213b48fac6d00026241d)
+  == a3 capricorn (c6afab8e9f12)
+    symbol enter_one_cck.part.0                2796 instructions
+    symbol am_bus_cpu_cycle                     208 instructions
+    symbol guest_run_kickstart.constprop.0     1920 instructions
+    enter_one_cck.part.0: 0 instructions attributed to the window's functions (ipl_note_write, am_chipset_ipl_at, am_chipset_ipl_polled, am_chipset_attach_clock)
+    enter_one_cck.part.0: the derivation (derive_ipl with ipl_level_of): 75 instructions
+    enter_one_cck.part.0: stores at a window field's offset attributed to the tick or an ipl_ function: 0
+    enter_one_cck.part.0: stores at those offsets by ANY function (other structures can share an offset; listed for reading): 0
+    poll candidates (loads of offset 736 in machine_step/am_chipset_ipl): 1
+    THE POLL'S FAST PATH: 3 instructions (from the test's load to the composition's external_ipl load, the cpu_word_cycles zeroing excluded):
+    -- enter_one_cck.part.0 by (file, function):
+  == base capricorn (b44ecff742b8)
+    symbol enter_one_cck.part.0                2796 instructions
+    symbol am_bus_cpu_cycle                     208 instructions
+    symbol guest_run_kickstart.constprop.0     1845 instructions
+    enter_one_cck.part.0: 0 instructions attributed to the window's functions (ipl_note_write, am_chipset_ipl_at, am_chipset_ipl_polled, am_chipset_attach_clock)
+    enter_one_cck.part.0: the derivation (derive_ipl with ipl_level_of): 75 instructions
+    enter_one_cck.part.0: stores at a window field's offset attributed to the tick or an ipl_ function: 0
+    enter_one_cck.part.0: stores at those offsets by ANY function (other structures can share an offset; listed for reading): 0
+    poll candidates (loads of offset 168 in machine_step/am_chipset_ipl): 1
+    THE POLL'S FAST PATH: 3 instructions (from the test's load to the composition's external_ipl load, the cpu_word_cycles zeroing excluded):
+    -- enter_one_cck.part.0 by (file, function):
+  [PASS] C-6 the poll's fast path: A3 3, base 3
+  [PASS] C-6 enter_one_cck.part.0: A3 2796, base 2796
+  [PASS] C-6 am_bus_cpu_cycle: A3 208, base 208
+  [PASS] C-6 no window store in enter_one_cck.part.0 (window stores 0; instructions of the window's functions there 0)
+  [info] the derivation (derive_ipl + ipl_level_of) in enter_one_cck.part.0: A3 75, base 75
+--- kernel8-r0563-c4-f-wb13 (Wb13_1.adf)
+  (reused: bg-a3-wb13, built by an earlier run of this script from the same source archive)
+  [PASS] the -g rebuild of A3 is byte-identical to the delivered kernel8-r0563-c4-f-wb13.img (140034eb154469f8af3c71f84526573f79f86266bcd9248c9bf5f6174b7d0c1e)
+  (reused: bg-base-wb13, built by an earlier run of this script from the same source archive)
+  (reused: the base's -g build was byte-identical to its build without -g in an earlier run: e5dc5f931fed4608092fd76371e08c90e4eca1369e6a61a31b234fc5f1bdf791)
+  == a3 wb13 (c6afab8e9f12)
+    symbol enter_one_cck.part.0                2796 instructions
+    symbol am_bus_cpu_cycle                     208 instructions
+    symbol guest_run_kickstart.constprop.0     1920 instructions
+    enter_one_cck.part.0: 0 instructions attributed to the window's functions (ipl_note_write, am_chipset_ipl_at, am_chipset_ipl_polled, am_chipset_attach_clock)
+    enter_one_cck.part.0: the derivation (derive_ipl with ipl_level_of): 75 instructions
+    enter_one_cck.part.0: stores at a window field's offset attributed to the tick or an ipl_ function: 0
+    enter_one_cck.part.0: stores at those offsets by ANY function (other structures can share an offset; listed for reading): 0
+    poll candidates (loads of offset 736 in machine_step/am_chipset_ipl): 1
+    THE POLL'S FAST PATH: 3 instructions (from the test's load to the composition's external_ipl load, the cpu_word_cycles zeroing excluded):
+    -- enter_one_cck.part.0 by (file, function):
+  == base wb13 (b44ecff742b8)
+    symbol enter_one_cck.part.0                2796 instructions
+    symbol am_bus_cpu_cycle                     208 instructions
+    symbol guest_run_kickstart.constprop.0     1845 instructions
+    enter_one_cck.part.0: 0 instructions attributed to the window's functions (ipl_note_write, am_chipset_ipl_at, am_chipset_ipl_polled, am_chipset_attach_clock)
+    enter_one_cck.part.0: the derivation (derive_ipl with ipl_level_of): 75 instructions
+    enter_one_cck.part.0: stores at a window field's offset attributed to the tick or an ipl_ function: 0
+    enter_one_cck.part.0: stores at those offsets by ANY function (other structures can share an offset; listed for reading): 0
+    poll candidates (loads of offset 168 in machine_step/am_chipset_ipl): 1
+    THE POLL'S FAST PATH: 3 instructions (from the test's load to the composition's external_ipl load, the cpu_word_cycles zeroing excluded):
+    -- enter_one_cck.part.0 by (file, function):
+  [PASS] C-6 the poll's fast path: A3 3, base 3
+  [PASS] C-6 enter_one_cck.part.0: A3 2796, base 2796
+  [PASS] C-6 am_bus_cpu_cycle: A3 208, base 208
+  [PASS] C-6 no window store in enter_one_cck.part.0 (window stores 0; instructions of the window's functions there 0)
+  [info] the derivation (derive_ipl + ipl_level_of) in enter_one_cck.part.0: A3 75, base 75
+R0563 A3 C-6: PASS
+
+# The attribution of the Spooky Town pair (a3-spooky.attr.txt, base-spooky.attr.txt), as c6_attrib.py printed it:
+== a3 spooky (c6afab8e9f12)
+  symbol enter_one_cck.part.0                2796 instructions
+  symbol am_bus_cpu_cycle                     208 instructions
+  symbol guest_run_kickstart.constprop.0     1920 instructions
+  enter_one_cck.part.0: 0 instructions attributed to the window's functions (ipl_note_write, am_chipset_ipl_at, am_chipset_ipl_polled, am_chipset_attach_clock)
+  enter_one_cck.part.0: the derivation (derive_ipl with ipl_level_of): 75 instructions
+  enter_one_cck.part.0: stores at a window field's offset attributed to the tick or an ipl_ function: 0
+  enter_one_cck.part.0: stores at those offsets by ANY function (other structures can share an offset; listed for reading): 0
+  poll candidates (loads of offset 736 in machine_step/am_chipset_ipl): 1
+  THE POLL'S FAST PATH: 3 instructions (from the test's load to the composition's external_ipl load, the cpu_word_cycles zeroing excluded):
+     8f590: ldr	x1, [x19, #736]                          ; am_machine.c:496 machine_step
+     8f594: strh	wzr, [x19, #784]                        ; am_machine.c:440 machine_step   (not the poll's)
+     8f598: cbnz	x1, 90248 <guest_run_kickstart.constpro ; am_machine.c:496 machine_step
+     8f59c: ldrb	w0, [x19, #172]                         ; am_machine.c:497 machine_step
+     8f5a0: ldrb	w1, [x19, #788]                         ; am_machine.c:535 machine_step   (not the poll's)
+  -- enter_one_cck.part.0 by (file, function):
+     am_bus.c               am_bus_deliver_samples                   6
+     am_bus.c               bus_den_close                           23
+     am_bus.c               bus_rec_close                            4
+     am_bus.c               bus_rec_reset_at_last_clock              9
+     am_bus.c               enter_one_cck                           75
+     am_chipset.c           am_chipset_audio_inputs                  5
+     am_chipset.c           am_chipset_disk_input                   49
+     am_chipset.c           am_chipset_disk_output                   1
+     am_chipset.c           am_chipset_disk_write_state              5
+     am_chipset.c           am_chipset_slot_class                    5
+     am_chipset.c           am_chipset_tick                        161
+     am_chipset.c           aud_ap                                   4
+     am_chipset.c           aud_arc                                150
+     am_chipset.c           aud_attach                              22
+     am_chipset.c           aud_av                                   1
+     am_chipset.c           aud_deliver                             54
+     am_chipset.c           aud_ip                                   4
+     am_chipset.c           aud_ir                                  16
+     am_chipset.c           aud_lazy_pay                            20
+     am_chipset.c           aud_napnav                              12
+     am_chipset.c           aud_on                                  14
+     am_chipset.c           aud_pbufld1                              7
+     am_chipset.c           aud_raise_dr                            13
+     am_chipset.c           aud_requiet                              8
+     am_chipset.c           aud_service                             36
+     am_chipset.c           aud_tick                               131
+     am_chipset.c           blt_finish                               6
+     am_chipset.c           blt_line_pixel                         126
+     am_chipset.c           blt_modulo                               5
+     am_chipset.c           blt_step                               175
+     am_chipset.c           blt_tick                                71
+     am_chipset.c           bpl_ddf_window                          38
+     am_chipset.c           bpl_tick                               175
+     am_chipset.c           bpl_vertical_open                        1
+     am_chipset.c           cop_blitter_gate                         6
+     am_chipset.c           cop_condition_met                       12
+     am_chipset.c           cop_execute                             11
+     am_chipset.c           cop_move_allowed                         4
+     am_chipset.c           cop_tick                                90
+     am_chipset.c           den_record_landing                      10
+     am_chipset.c           derive_ipl                               4
+     am_chipset.c           dsk_serializer_boundary                 92
+     am_chipset.c           dsk_tick                               140
+     am_chipset.c           ipl_level_of                            71
+     am_chipset.c           ser_bit_interval                         5
+     am_chipset.c           ser_requiet_rx                           6
+     am_chipset.c           ser_requiet_tx                           3
+     am_chipset.c           ser_rx                                  48
+     am_chipset.c           ser_tick                                16
+     am_chipset.c           ser_tx                                  25
+     am_chipset.c           spr_deliver                             14
+     am_chipset.c           spr_slot_owner                           4
+     am_chipset.c           spr_tick                               109
+     am_chipset.c           spr_vstart                               4
+     am_chipset.c           spr_vstop                                6
+     am_cia.c               am_cia_flag_input                        4
+     am_cia.c               am_cia_tod_tick                         25
+     am_cia.c               icr_raise                               30
+     am_denise.c            am_den_record_append                    43
+     am_denise.c            am_den_record_seal                       6
+     am_denise.h            am_den_vertical_open                     5
+     am_drive.c             am_drive_word_boundary                  30
+     am_drive.c             apply_clock_bits                        65
+     am_drive.c             end_run                                 24
+     am_drive.c             gap_words                                7
+     am_drive.c             is_sync_position                        11
+     am_drive.c             medium_offset                            3
+     am_drive.c             put_block                               41
+     am_drive.c             synth_sector                            21
+     am_drive.c             synth_track                             12
+     am_drive.c             word_boundary                           62
+     am_drive.c             xor_longs                               51
+     am_drive.h             am_drive_next_boundary_cck               5
+     am_paula.c             am_pa_record_append                     21
+     freestanding.c         memset                                 218
+  -- am_bus_cpu_cycle by (file, function):
+     am_bus.c               am_bus_cpu_cycle                        73
+     am_bus.c               cpu_slot_is_eligible                     5
+     am_bus.c               enter_one_cck                            3
+     am_bus.c               settle_debt                             27
+     am_bus.c               trace_record                            20
+     am_chipset.c           am_chipset_slot_class                    5
+     am_chipset.h           am_chipset_blitter_claims                2
+     am_chipset.h           am_chipset_copper_claims                 1
+     am_chipset.h           am_chipset_interlace_enabled             1
+     am_chipset.h           am_chipset_note_cpu_denied               5
+     am_timing.c            am_timing_set_interlace                  5
+     am_timing.c            am_timing_tick                          51
+     am_timing.c            current_line_length                      3
+     am_timing.c            frame_line_count                         7
+
+== base spooky (b44ecff742b8)
+  symbol enter_one_cck.part.0                2796 instructions
+  symbol am_bus_cpu_cycle                     208 instructions
+  symbol guest_run_kickstart.constprop.0     1845 instructions
+  enter_one_cck.part.0: 0 instructions attributed to the window's functions (ipl_note_write, am_chipset_ipl_at, am_chipset_ipl_polled, am_chipset_attach_clock)
+  enter_one_cck.part.0: the derivation (derive_ipl with ipl_level_of): 75 instructions
+  enter_one_cck.part.0: stores at a window field's offset attributed to the tick or an ipl_ function: 0
+  enter_one_cck.part.0: stores at those offsets by ANY function (other structures can share an offset; listed for reading): 0
+  poll candidates (loads of offset 168 in machine_step/am_chipset_ipl): 1
+  THE POLL'S FAST PATH: 3 instructions (from the test's load to the composition's external_ipl load, the cpu_word_cycles zeroing excluded):
+     8f548: ldr	w0, [x19, #168]                          ; am_chipset.c:1001 am_chipset_ipl
+     8f54c: strh	wzr, [x19, #760]                        ; am_machine.c:427 machine_step   (not the poll's)
+     8f550: cbz	w0, 8f874 <guest_run_kickstart.constprop ; am_chipset.c:1001 am_chipset_ipl
+     8f554: ldrb	w0, [x19, #172]                         ; am_machine.c:489 machine_step
+     8f558: ldrb	w26, [x19, #764]                        ; am_machine.c:489 machine_step   (not the poll's)
+  -- enter_one_cck.part.0 by (file, function):
+     am_bus.c               am_bus_deliver_samples                   6
+     am_bus.c               bus_den_close                           23
+     am_bus.c               bus_rec_close                            4
+     am_bus.c               bus_rec_reset_at_last_clock              9
+     am_bus.c               enter_one_cck                           76
+     am_chipset.c           am_chipset_audio_inputs                  5
+     am_chipset.c           am_chipset_disk_input                   49
+     am_chipset.c           am_chipset_disk_output                   1
+     am_chipset.c           am_chipset_disk_write_state              4
+     am_chipset.c           am_chipset_slot_class                    5
+     am_chipset.c           am_chipset_tick                        162
+     am_chipset.c           aud_ap                                   4
+     am_chipset.c           aud_arc                                150
+     am_chipset.c           aud_attach                              22
+     am_chipset.c           aud_av                                   1
+     am_chipset.c           aud_deliver                             52
+     am_chipset.c           aud_ip                                   4
+     am_chipset.c           aud_ir                                  16
+     am_chipset.c           aud_lazy_pay                            20
+     am_chipset.c           aud_napnav                              12
+     am_chipset.c           aud_on                                  14
+     am_chipset.c           aud_pbufld1                              7
+     am_chipset.c           aud_raise_dr                            13
+     am_chipset.c           aud_requiet                              8
+     am_chipset.c           aud_service                             36
+     am_chipset.c           aud_tick                               131
+     am_chipset.c           blt_finish                               6
+     am_chipset.c           blt_line_pixel                         125
+     am_chipset.c           blt_modulo                               5
+     am_chipset.c           blt_step                               178
+     am_chipset.c           blt_tick                                68
+     am_chipset.c           bpl_ddf_window                          38
+     am_chipset.c           bpl_tick                               176
+     am_chipset.c           bpl_vertical_open                        1
+     am_chipset.c           cop_blitter_gate                         6
+     am_chipset.c           cop_condition_met                       12
+     am_chipset.c           cop_execute                             11
+     am_chipset.c           cop_move_allowed                         4
+     am_chipset.c           cop_tick                                93
+     am_chipset.c           den_record_landing                      10
+     am_chipset.c           derive_ipl                              75
+     am_chipset.c           dsk_serializer_boundary                 92
+     am_chipset.c           dsk_tick                               140
+     am_chipset.c           ser_bit_interval                         5
+     am_chipset.c           ser_requiet_rx                           6
+     am_chipset.c           ser_requiet_tx                           3
+     am_chipset.c           ser_rx                                  48
+     am_chipset.c           ser_tick                                15
+     am_chipset.c           ser_tx                                  25
+     am_chipset.c           spr_deliver                             14
+     am_chipset.c           spr_slot_owner                           4
+     am_chipset.c           spr_tick                               108
+     am_chipset.c           spr_vstart                               4
+     am_chipset.c           spr_vstop                                6
+     am_cia.c               am_cia_flag_input                        4
+     am_cia.c               am_cia_tod_tick                         25
+     am_cia.c               icr_raise                               30
+     am_denise.c            am_den_record_append                    45
+     am_denise.c            am_den_record_seal                      10
+     am_denise.h            am_den_vertical_open                     5
+     am_drive.c             am_drive_word_boundary                  29
+     am_drive.c             apply_clock_bits                        65
+     am_drive.c             end_run                                 21
+     am_drive.c             gap_words                                7
+     am_drive.c             is_sync_position                        11
+     am_drive.c             medium_offset                            3
+     am_drive.c             put_block                               41
+     am_drive.c             synth_sector                            21
+     am_drive.c             synth_track                             12
+     am_drive.c             word_boundary                           59
+     am_drive.c             xor_longs                               51
+     am_drive.h             am_drive_next_boundary_cck               5
+     am_paula.c             am_pa_record_append                     21
+     freestanding.c         memset                                 219
+  -- am_bus_cpu_cycle by (file, function):
+     am_bus.c               am_bus_cpu_cycle                        74
+     am_bus.c               cpu_slot_is_eligible                     4
+     am_bus.c               enter_one_cck                            3
+     am_bus.c               settle_debt                             27
+     am_bus.c               trace_record                            20
+     am_chipset.c           am_chipset_slot_class                    4
+     am_chipset.h           am_chipset_blitter_claims                2
+     am_chipset.h           am_chipset_copper_claims                 1
+     am_chipset.h           am_chipset_fixed_slot_taken              1
+     am_chipset.h           am_chipset_interlace_enabled             1
+     am_chipset.h           am_chipset_note_cpu_denied               5
+     am_timing.c            am_timing_set_interlace                  5
+     am_timing.c            am_timing_tick                          51
+     am_timing.c            current_line_length                      3
+     am_timing.c            frame_line_count                         7

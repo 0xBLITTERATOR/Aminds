@@ -1,0 +1,14 @@
+cc4d656a24f738d095bb11445b8bf4fb5d268f3d2a0cf9251e1f5b5065fc6b1a  kernel8-r0563-c1-f-spooky/kernel8-r0563-c1-f-spooky.img
+e5d493823f3c9143c320598e4a1b9107d6bc6b493498f81fbb2abac59fa4815e  kernel8-r0563-c2-f-sota/kernel8-r0563-c2-f-sota.img
+ed67b9e68f8c62982a939a6bb029a4c75ae1fafa1c45649acd11d6e8d0f5b683  kernel8-r0563-c3-f-capricorn/kernel8-r0563-c3-f-capricorn.img
+140034eb154469f8af3c71f84526573f79f86266bcd9248c9bf5f6174b7d0c1e  kernel8-r0563-c4-f-wb13/kernel8-r0563-c4-f-wb13.img
+e2b12f403512d514c7a6330f7c69bfc14b684ecca4ef44b5ef10e185634d2bd9  kernel8-r0563-c5-h-sota/kernel8-r0563-c5-h-sota.img
+d80fabec74d02a5e890a45b4e5dd612a31705f2818c894a229e57a5a6cad9cde  kernel8-r0563-c6-h-capricorn/kernel8-r0563-c6-h-capricorn.img
+0377a49fdc8beadaa49bb9ec22708514830fe5abe996d919390042295d72edab  kernel8-r0563-c7-h-wb13/kernel8-r0563-c7-h-wb13.img
+2b89133c00dd2a4aa3ceed156c7b485e1db648cbac408ace5ca3de68694ce544  kernel8-r0563-c1-f-spooky/config.txt
+77160d09a0af6be0ea1820c2363f86180910c01befacc48102619a1af6b829de  kernel8-r0563-c2-f-sota/config.txt
+dce32049857a8bea25160e0c913714a8f517deeac4ef1644560c422f24f7cc51  kernel8-r0563-c3-f-capricorn/config.txt
+0301b43ab80dcdddecb3b3aeeb67146cd6d581b305c148a399e17462ca95afc4  kernel8-r0563-c4-f-wb13/config.txt
+783718c0324f2920c250f1555295ffaeec0f159ced1bf678d59c5ae04c2a209a  kernel8-r0563-c5-h-sota/config.txt
+7751a809025c7bbf96c9685bd7e494c7bf936b23a99501886e0c5b92a5a818c5  kernel8-r0563-c6-h-capricorn/config.txt
+958b91268294ede132ae623750d42d88e5e2da4ff4e906a4c1ab58977f78fd3b  kernel8-r0563-c7-h-wb13/config.txt
