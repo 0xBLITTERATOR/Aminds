@@ -305,7 +305,7 @@ C. The condition, as declared and as read: MET.
    What the reading makes the release's, and what it does not: see item 6 (the mandatory cmp, the name, a rebase).
 
 
-What the host shows (evidence/v2a_research_host_and_image.txt; repeated on the Gate 3 build, gate3_d_a3_8_record.txt):
+What the host shows (evidence/v2a_research_host_and_image.txt; repeated on the Gate 3 build, gate3_d_a3_8_record.md):
    - the machine is A3's: the complete AMBAR2 barrier stream (--barrier-groups) byte-identical to A3's C-7 digests on all five titles
      (Spooky Town 18,500, Eon 5,700, Workbench 1.3 6,000, Capricorn One 12,000, State of the Art 12,800), F/S/END lines equal; the
      investigation's work_count over 6,100 fields of Spooky Town byte-identical to A3's;
