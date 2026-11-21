@@ -1,5 +1,7 @@
 # R0563 (ADR-0023 Amendment A3): foglio di lavoro della seduta
 
+> **Sua decisione, 2026-11-21, come ricevuta: «2-4: salta».** La sessione, consegnando la seduta, gli ha proposto di saltare le righe F degli avvii 2, 3 e 4 (State of the Art, Capricorn One, Workbench 1.3): R0563 cambia sul PC un campo di *State of the Art*, uno di *Capricorn One* e l'audio di 68 campi di *Workbench 1.3*, cose che l'occhio non vede e che le righe H 5-7 controllano campo per campo; il costo lo misura l'avvio 1. L'argomento contrario (sono le immagini che diventerebbero di serie, mai girate sulla scheda con R0563) gli è stato detto. **La seduta è quindi: avvii 1, 5, 6, 7.** Le cartelle `c2`, `c3`, `c4` restano in `/home/francesco/aminds-build/r0563-a3-images/` e non sono consegnate.
+
 | kernel | nome log | esito da verificare |
 |---|---|---|
 | `kernel8-r0563-c1-f-spooky/` | `r0563_c1_f_spooky.log` | **Spooky Town**, immagine di serie. **Non aprire il menu.** Fino alla **fine della demo**, circa t=380. Rallentamenti o crepitii? Se sì, a che `t`. Poi mandami il log: la **regola L** (la leggo io) deve tenere in ogni finestra, soprattutto **t=10** e **t=120**, dove A2 era caduta. |
