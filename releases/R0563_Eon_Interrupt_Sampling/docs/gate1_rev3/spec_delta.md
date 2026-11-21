@@ -1,8 +1,8 @@
 # R0563: Gate 1 revision 3, the specification delta for Gate 3 (ADR-0023 Amendment A3)
 
-**Revision 4** (2026-11-21) applies Gate 2 attempt 1's conditions C-1..C-8 and notes N-1..N-9 (`docs/gate2_a3_blind_review_1.md`). The map is `gate2_response_a3_1.txt`; changed places carry `[G2 C-n]` or `[G2 N-n]`.
+**Revision 4** (2026-11-21) applies Gate 2 attempt 1's conditions C-1..C-8 and notes N-1..N-9 (`docs/gate2_a3_blind_review_1.md`). The map is `gate2_response_a3_1.md`; changed places carry `[G2 C-n]` or `[G2 N-n]`.
 
-**What this is.** A **delta** against `docs/gate1/spec_rev2.md`, the ratified A2 specification. Everything there stands unless a section below replaces it. The bounds are `amendment_draft.txt` (A3, PROPOSED) and `analysis.txt`.
+**What this is.** A **delta** against `docs/gate1/spec_rev2.md`, the ratified A2 specification. Everything there stands unless a section below replaces it. The bounds are `amendment_draft.md` (A3, PROPOSED) and `analysis.md`.
 
 **The tree.** The new machine only: `src/` and `include/`. `reference/` is not touched (D-A3.7, Q2 a).
 
@@ -88,7 +88,7 @@ The accessor block (`:80-108`) gains the A3 branch for the new tree:
 1. **I1, N-3 and ME after every step** of every trace program, in the Reference build. A violation prints `I1BAD`, `N3BAD` or `MASKBAD` and fails.
 2. **ME after every step**, in the new build.
 3. **Machine-level equality.** For each trace program, the new build's `machine_state_equal` against a second machine run in lockstep. The window fields compare by value and `ipl_clock_src` is skipped: two machines, two pointers. This tests 2.3 item 5.
-4. **The corner** (`amendment_draft.txt` A3.4): a bare `am_chipset_reset`, then a direct INTREQ write, then a poll. The new build asserts `ipl_hold_until == timing.cck + 3`. The case is recorded as A3's value; it is not compared with the Reference, where A2 stamps 0.
+4. **The corner** (`amendment_draft.md` A3.4): a bare `am_chipset_reset`, then a direct INTREQ write, then a poll. The new build asserts `ipl_hold_until == timing.cck + 3`. The case is recorded as A3's value; it is not compared with the Reference, where A2 stamps 0.
 
 ### 3.3 T-DIFF widened (`run_ipl_diff.sh`)
 
@@ -293,7 +293,7 @@ The whole title is reported for context. *Workbench 1.3* (2,000 fields) is the i
 
 **So:** Gate 3 runs this A/B (at least 10 runs) and reports every phase beside A2's. A figure far outside the prototype's range (the stopped or period-1 sets above +3 %, A2's order) is a finding, recorded and explained. It is not a pass/fail line.
 
-**The prototype already reads above +1.0 % on the period-1 set (+1.13 %)**; the stopped-all-field set reads +0.65 %. `domande.txt` says so.
+**The prototype already reads above +1.0 % on the period-1 set (+1.13 %)**; the stopped-all-field set reads +0.65 %. `domande.md` says so.
 
 ### 5.3 The board (Francesco's sitting: outlined, never done by the session)
 
@@ -340,7 +340,7 @@ Each is reported for the whole run and for each phase of 5.2 (t = 10, t = 120, p
 
 The prototype is a `git archive` of `d55e59aa` with **only** `src/machine/am_chipset.c`, `am_machine.c` and `include/aminds/am_chipset.h` edited as section 2. It has two simplifications:
 - the pointer is assigned directly at the wiring site, not through an attach function;
-- `test_ipl_write_latency.c` and the CMake definitions are adapted as in `analysis.txt` section 6.
+- `test_ipl_write_latency.c` and the CMake definitions are adapted as in `analysis.md` section 6.
 
 Its results, in `ev/`:
 1. **`test_ipl_write_latency`**: 101 checks, 0 failures, in each tree (`t_new.txt`, `t_ref.txt`). The outputs are identical except the title line and T7's wording.
@@ -384,7 +384,7 @@ Its results, in `ev/`:
    - A2's figures reproduce the investigation's (+4.53 %, +3.28 %, +0.21 %; `host_field_time_ab.txt`) within about 1 point.
    - A3 is within host noise of the shipped machine in every phase. The noise is visible in A3 reading *faster* than base where both do the same work (fields under 20,000 steps: -1.35 %; *Workbench 1.3* -2.29 %), which is code layout, not the rule.
    - **Against revision 3's proposed +1.0 %:** the stopped-all-field set reads +0.65 %. **The period-1 set reads +1.13 %, above it.** Its non-stopped half reads +1.55 %, where the executed-step residual (D-A3.5) runs.
-   - **Revision 4 makes the host A/B report-only** (5.2) on the reviewer's finding that a 1 % threshold is inside the layout spread (C-5). This is recorded so that the change of criterion is not read as a criterion relaxed to fit the prototype: the prototype's figure was known and is stated to Francesco (`domande.txt`).
+   - **Revision 4 makes the host A/B report-only** (5.2) on the reviewer's finding that a 1 % threshold is inside the layout spread (C-5). This is recorded so that the change of criterion is not read as a criterion relaxed to fit the prototype: the prototype's figure was known and is stated to Francesco (`domande.md`).
 
 ---
 

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# verify_citations_rev3.sh - R0563 Gate 1 revisions 3 and 4: the load-bearing file:line citations of analysis.txt, amendment_draft.txt and
-# spec_delta.txt, each checked by grep for the text the documents say is there (the form of docs/gate1/verify_citations.sh).
+# verify_citations_rev3.sh - R0563 Gate 1 revisions 3 and 4: the load-bearing file:line citations of analysis.md, amendment_draft.md and
+# spec_delta.md, each checked by grep for the text the documents say is there (the form of docs/gate1/verify_citations.sh).
 # A row is: path | from | to | fixed string that must occur in lines from..to. Run on the tree the documents cite (d55e59aa's code).
 # Exit status 1 if any row fails.   Usage: bash verify_citations_rev3.sh
 set -u

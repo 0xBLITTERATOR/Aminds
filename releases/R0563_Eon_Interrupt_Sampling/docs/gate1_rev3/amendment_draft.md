@@ -4,16 +4,16 @@
 
 **Revision history:**
 - **Revision 3** (`a61d16bf`) was reviewed blind at Gate 2 attempt 1 on Opus 5.5: PASS WITH CONDITIONS C-1..C-8, notes N-1..N-9 (`docs/gate2_a3_blind_review_1.md`, commit `2b4a3a81`).
-- **Revision 4** applies every condition. The map, condition by condition and note by note, is `gate2_response_a3_1.txt`.
+- **Revision 4** applies every condition. The map, condition by condition and note by note, is `gate2_response_a3_1.md`.
 
-**Model in force:** Opus 5.5 (see `analysis.txt`, header).
+**Model in force:** Opus 5.5 (see `analysis.md`, header).
 
 **Why.** Francesco's decision of 2026-11-21, as received: **"b: subito al Gate 1"**. The option it chose read: *a new design with no per-step and no per-colour-clock cost when no window is open; it changes fields that enter the hash, so it needs an amendment of ADR-0023 A2, a blind Gate 2 and his ratification.*
 
 **Companion files** (all in `releases/R0563_Eon_Interrupt_Sampling/docs/gate1_rev3/`):
-- `analysis.txt`: where the cost lives today;
-- `spec_delta.txt`: the Gate 3 obligations and the prototype's measurements;
-- `domande.txt`: his questions, in Italian.
+- `analysis.md`: where the cost lives today;
+- `spec_delta.md`: the Gate 3 obligations and the prototype's measurements;
+- `domande.md`: his questions, in Italian.
 
 ---
 
@@ -52,11 +52,11 @@ So this is **Amendment A3**. It is written for `docs/adr/0023-interrupt-backbone
    - *Spooky Town*'s END `3b92cdefa8e8d178`;
    - *Eon*'s wolf part at field 4913, late 0.
 
-   The scratch prototype measured all of them (`spec_delta.txt` section 6).
+   The scratch prototype measured all of them (`spec_delta.md` section 6).
 
 ---
 
-## A3.2: The problem, stated exactly (from `analysis.txt`)
+## A3.2: The problem, stated exactly (from `analysis.md`)
 
 A2's new machine pays for an open window **on every step and every colour clock**, open or not:
 - the poll's fast path grows from 3 to 18 instructions on the board compiler's image, three of them stores (`/home/francesco/aminds-build/t10-stack-invest/evidence/stack_poll_disasm.txt` against `shipped_poll_disasm.txt`);
@@ -64,7 +64,7 @@ A2's new machine pays for an open window **on every step and every colour clock*
 
 **Where that lands.** While the 68000 is STOPPED, one step is one colour clock (`am_machine.c:584-606`), so both costs land on every CCK of exactly the fields where the shipped machine has no margin. On the board, rule L failed on *Spooky Town* at t = 10 (-46,940 us) and t = 120 (-8,872 us); the shipped machine reads -1,810 us and -2,204 us there (`evidence/board_inst_delta_vs_steps.txt`). On the host, A2 costs +4.53 % in the stopped-all-field fields against +0.21 % over the title (`evidence/host_field_time_ab.txt`).
 
-**What the analysis found** (`analysis.txt` section 3):
+**What the analysis found** (`analysis.md` section 3):
 - `ipl_poll_cck` and the masks-zero test are redundant with `ipl_hold_until != 0` (invariant I1; measured: 0 violations);
 - `ipl_clock` is a per-CCK copy of `timing.cck` kept only for the rare note.
 
@@ -75,7 +75,7 @@ A2's new machine pays for an open window **on every step and every colour clock*
 **D-A3.1: One sentinel.** In the new machine **a window is open if and only if `ipl_hold_until != 0`**. Nothing else is consulted to decide the no-window case.
 
 **D-A3.2: `ipl_poll_cck` is removed from the new machine.**
-- Its one reader was the merge test `ipl_hold_until <= ipl_poll_cck` (`am_chipset.c:278`). The test becomes `ipl_hold_until == 0`, which is equivalent under **I1**: `ipl_hold_until == 0 || ipl_hold_until > ipl_poll_cck`. I1 holds by `am_chipset.c:1103-1105`, by N-3 and by D-A2.7 (`analysis.txt` section 3 item 1).
+- Its one reader was the merge test `ipl_hold_until <= ipl_poll_cck` (`am_chipset.c:278`). The test becomes `ipl_hold_until == 0`, which is equivalent under **I1**: `ipl_hold_until == 0 || ipl_hold_until > ipl_poll_cck`. I1 holds by `am_chipset.c:1103-1105`, by N-3 and by D-A2.7 (`analysis.md` section 3 item 1).
 - `am_chipset_ipl_polled` keeps its retire (`:1103-1110`) and loses only its store (`:1102`).
 
 **D-A3.3: `ipl_clock` is removed. The note reads the machine's clock where the write happens.**
@@ -91,7 +91,7 @@ A2's new machine pays for an open window **on every step and every colour clock*
 
   `check_ipl_text.sh` holds it: `ipl_clock_src` appears only in its declaration, in `am_chipset_attach_clock`, in `ipl_note_write` and in `am_chipset_state_equal`'s offsetof (spec 3.4).
 - **This is a change of component coupling, not only of representation** [G2 C-1]. ADR-0033 recorded "the chipset holds no pointer (the standing constraint)" (`docs/adr/0033-ports-potentiometers.md:77-78`, `:108-114`). R0518's `den_rec` (`include/aminds/am_chipset.h:2823`) already relaxed it without annotating ADR-0033. A3 makes the relaxation explicit and annotates ADR-0033 (A3.6 item 11).
-  - Under §6.3 it is Francesco's to accept, and `domande.txt` Q5 puts it to him.
+  - Under §6.3 it is Francesco's to accept, and `domande.md` Q5 puts it to him.
   - The alternative that keeps the chipset pointer-free is A'' (A3.7 item 3).
 - **Equal to A2 wherever a write can occur.** By N-3, A2's `ipl_clock == timing.cck` at every CPU transfer and every Copper MOVE (`enter_one_cck` ticks the clock, `am_bus.c:109`, then the chipset, `:130`). A2's single exception is the interval inside the RESET instruction between `am_chipset_reset`'s zeroing (`am_chipset.c:444`) and the next tick, in which no write can occur (D-A2.7; the comment at `am_chipset.c:441-443`). There A2 would have stamped 0 and A3 stamps the true CCK. A direct test call of `am_chipset_custom_write` straight after a bare `am_chipset_reset` is the only way to reach it, and the spec's T-EQUIV case 4 pins what A3 does there. After `am_machine_reset` both are 0 (`am_machine.c:214`, `:219`).
 - **The per-CCK store at `am_chipset.c:8091` is deleted.**
@@ -119,15 +119,15 @@ A2's new machine pays for an open window **on every step and every colour clock*
 - **The slow path is A2's code.** It is taken only at the polls that find a window open. A window lives from its write to the first poll at or after t_w + 3, so that is a few polls per level-bit-changing write. Gate 3 counted 117,981 such writes on *Workbench 1.3* in 6,000 fields, and 46,652 polls where the hold changed the level (record section 11).
 
 **D-A3.5: The sample-point stamps are kept as A2 wrote them (a disclosed residual).**
-- `cpu_req_cck` costs one store per CPU bus cycle; `cpu_req_end` costs one store per executed step. Neither is written while the CPU is stopped (`analysis.txt` section 2).
-- Neither can be derived after the fact (`analysis.txt` section 3 item 4). Removing them would re-decide D-A2.2's sample point, which is ratified and is NOT reopened (Q3).
+- `cpu_req_cck` costs one store per CPU bus cycle; `cpu_req_end` costs one store per executed step. Neither is written while the CPU is stopped (`analysis.md` section 2).
+- Neither can be derived after the fact (`analysis.md` section 3 item 4). Removing them would re-decide D-A2.2's sample point, which is ratified and is NOT reopened (Q3).
 - On the board compiler's image `am_bus_cpu_cycle` is 208 instructions with and without the request stamp (`evidence/attrib_hot_symbols.txt`).
 
 **D-A3.6: The hash, the exclusions and state equality** (the new machine; ADR-0069 D2).
 - `line_barrier` group 3 (`am_machine.c:1307`) **drops `LH(cs->ipl_clock)` and `LH(cs->ipl_poll_cck)`**. It keeps `LH(cs->ipl_hold_until)` and the four masks/olds (`:1308`). Group 1 (`:1296`) is unchanged.
 - The HASH-EXCLUSIONS table (`:1146-1230`) gains one line: `am_chipset_t.ipl_clock_src - host pointer (wiring)`, the form of `am_bus_t.timing` (`:1152`).
 - `am_chipset_state_equal` (`:1625-1645`) skips the pointer's bytes as it skips `den_rec`'s: its third range is split around `ipl_clock_src`. A host pointer differs between two machines in the same state (the test harnesses compare `g_m` with `g_b`).
-- **Consequence:** group 3 changes at every barrier, so **every barrier-hash pin moves again** (the list is in `spec_delta.txt` section 4). That is the price the option disclosed ("changes fields that enter the hash").
+- **Consequence:** group 3 changes at every barrier, so **every barrier-hash pin moves again** (the list is in `spec_delta.md` section 4). That is the price the option disclosed ("changes fields that enter the hash").
 
   The pins cannot be kept by hashing stand-ins. `ipl_clock` equals `timing.cck` at a barrier, but `ipl_poll_cck` is the last poll's CCK, which no remaining field holds, and hashing a reconstructed value would be magic (§7.2).
 
@@ -142,7 +142,7 @@ A2's new machine pays for an open window **on every step and every colour clock*
 - the cores Oracle's barrier prefix compares serial with cores, both the new machine;
 - the cross-tree checks are output-level, plus the per-step trace, which prints only what both trees carry.
 
-**The cost of this choice** is that the two trees no longer carry "the same functions" (A2.5, A2.10). R0563's structural check `check_ipl_text.sh` changes from "equal bodies" to "equal bodies except the declared lines" (`spec_delta.txt` 3.4). Q2 offers the other choice (b): the same representation in both trees by a re-cut patch.
+**The cost of this choice** is that the two trees no longer carry "the same functions" (A2.5, A2.10). R0563's structural check `check_ipl_text.sh` changes from "equal bodies" to "equal bodies except the declared lines" (`spec_delta.md` 3.4). Q2 offers the other choice (b): the same representation in both trees by a re-cut patch.
 
 ---
 
@@ -184,7 +184,7 @@ Gate 3 pins A3's value there (T-EQUIV case 4).
 
 **The claim above is therefore "at every step boundary the guest can reach, given the precondition".**
 
-**I1 and N-3 are A2's own invariants.** N-3 is asserted by T14 (Gate 3 record section 10, M15). **Measured on the prototype** (`spec_delta.txt` section 6):
+**I1 and N-3 are A2's own invariants.** N-3 is asserted by T14 (Gate 3 record section 10, M15). **Measured on the prototype** (`spec_delta.md` section 6):
 - I1 and the mask equivalence: 0 violations in the Reference build;
 - the per-step traces of the two trees: byte-identical over 543,191 steps;
 - the F lines and END: equal on five titles.
@@ -222,7 +222,7 @@ F lines and END are equal on all of them (`/home/francesco/aminds-build/r0563-g2
 - the absence of a window-field store in `enter_one_cck`;
 - R0559's `r0559_audio_loop_split` check.
 
-The static count is the acceptance criterion; the board's PMU and rule L are the reading (`spec_delta.txt` 5).
+The static count is the acceptance criterion; the board's PMU and rule L are the reading (`spec_delta.md` 5).
 
 ---
 
@@ -250,7 +250,7 @@ Form: `> **[Amendment A3 to ADR-0023 (R0563, Gate 1 revision 3), PROPOSED 2026-1
    Annotation: *The same rule; from A3 on, not the same representation. The trees differ exactly in D-A3.1 to D-A3.6, and the difference is held by a structural check (spec_delta 3.4) and the per-step trace.*
 7. **A2.9 item 5 (iii)**, "one more state and one more load per poll and per tick, no per-CCK work beyond one 64-bit store"; and **item 7**, "The poll's fast path is two loads and a compare (...). The tick stores one `uint64_t`."
 
-   Annotation: *Measured after the fact as 15 instructions, 3 of them stores, per step, plus a store per CCK (`analysis.txt` section 1). A3's table (A3.5) replaces these sentences for the new machine.*
+   Annotation: *Measured after the fact as 15 instructions, 3 of them stores, per step, plus a store per CCK (`analysis.md` section 1). A3's table (A3.5) replaces these sentences for the new machine.*
 8. **A2.10**, "The new fields enter the complete barrier hash by content (spec §3) ... every barrier stream changes."
 
    Annotation: *A3 removes two of the seven chipset fields from the hash and excludes the wiring pointer; every barrier stream changes once more (D-A3.6).*
@@ -289,7 +289,7 @@ Each was scored on four properties:
 2. **A', A without D-A3.3: keep `ipl_clock`'s per-tick store**, sentinel and `ipl_poll_cck` removal only.
    - (a) Identical.
    - (b) One hashed field removed; the pins move.
-   - (c) 0 per stopped step **but +1 store per CCK**, on every CCK of every field. At about 0.8 cycles of room per CCK at t = 10 (`analysis.txt` section 2), this is not "no per-CCK cost". **Rejected.**
+   - (c) 0 per stopped step **but +1 store per CCK**, on every CCK of every field. At about 0.8 cycles of room per CCK at t = 10 (`analysis.md` section 2), this is not "no per-CCK cost". **Rejected.**
    - (d) Deterministic.
 3. **A'', the clock stamped by the writers instead of a pointer.** Memory's custom-register path stores `ipl_clock = memory->timing->cck` before `am_chipset_custom_write_offset` (`am_memory.c:843`), and `cop_execute` does the same before its MOVE (`am_chipset.c:4613`).
    - It is **the alternative that keeps the chipset pointer-free**, ADR-0033's standing constraint (Q5 b) [G2 C-1].
@@ -346,7 +346,7 @@ Each was scored on four properties:
 
 ## A3.10: Obligations on Gate 3
 
-These are listed here; the detail is in `spec_delta.txt`.
+These are listed here; the detail is in `spec_delta.md`.
 1. The new machine's change (D-A3.1 to D-A3.6), tests first.
 2. The equivalence tests: T-EQUIV, T-DIFF widened, T14's two forms.
 3. The structural check rewritten (3.4).
@@ -364,7 +364,7 @@ These are listed here; the detail is in `spec_delta.txt`.
 
 ## A3.11: Questions for the ratification
 
-These are in `domande.txt` (Italian). Each question has a recommendation:
+These are in `domande.md` (Italian). Each question has a recommendation:
 - **Q1:** the form of the fast path: (a) `initialized` replaced, 0 per step; (b) kept, +2 per step. *Recommended: (a).*
 - **Q2:** the Reference: (a) untouched, which changes A2.5's and A2.10's ratified "the same rule in the same functions" to "the same rule, not the same representation" and weakens `check_ipl_text.sh` to "equal except the declared lines" [G2 C-8 item 4]; (b) the same representation by a re-cut patch. *Recommended: (a).*
 - **Q3:** the residual on executed steps: (a) accepted; (b) re-decide the sample point. *Recommended: (a).*

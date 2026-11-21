@@ -1,6 +1,6 @@
 # R0563 - Gate 1 revision 3, part 1: where CC-41's cost lives (a Gate 0-style analysis)
 
-**Revision 4** (2026-11-21): Gate 2 attempt 1's C-8 item 3 applied in section 2; the rest of this file is unchanged (`gate2_response_a3_1.txt`).
+**Revision 4** (2026-11-21): Gate 2 attempt 1's C-8 item 3 applied in section 2; the rest of this file is unchanged (`gate2_response_a3_1.md`).
 
 **Model in force: Opus 5.5** (`claude-opus-5-5`), as a subagent on the coordinator's brief. R0563's Gates run on Opus by his R7 (a) (the release's recorded rule-14 deviation). `~/.claude/settings.json` sets `modelSettings.claude-opus-5-5.effortLevel: "high"`; the repository's `.claude/settings.json` has no model key; no fallback was observed.
 
@@ -107,7 +107,7 @@ Each candidate field, taken in turn:
 
    The step-end stamp is what tells "the clock moved since the last executed step" (a stopped step, a caller's elapse, a reset) from "it did not". The boundary's own remainder is charged through the same `am_bus_elapse` (`am_bus.c:1188`), so no elapse-side flag can tell the two apart. **Mutant M9 ("the stamp not consulted") is killed by T3 and T12** (Gate 3 record section 10).
 
-   Neither field is written in the stopped-CPU fields. They are kept. Their cost is per executed step (one store) and per CPU bus cycle (one store), and it is disclosed in `spec_delta.txt` section 5.
+   Neither field is written in the stopped-CPU fields. They are kept. Their cost is per executed step (one store) and per CPU bus cycle (one store), and it is disclosed in `spec_delta.md` section 5.
 
 ---
 
@@ -154,11 +154,11 @@ Each candidate field, taken in turn:
 
 ## 6. The scratch prototype (evidence for parts 2 and 3; never committed)
 
-`/home/francesco/aminds-build/r0563-rev3-proto/`, a `git archive` of `d55e59aa` with option A of `amendment_draft.txt` applied to the **new machine only**. The Reference is untouched.
+`/home/francesco/aminds-build/r0563-rev3-proto/`, a `git archive` of `d55e59aa` with option A of `amendment_draft.md` applied to the **new machine only**. The Reference is untouched.
 - **Host build:** Release, host gcc 14.2.
 - **Test adaptation:** `test_ipl_write_latency.c` was adapted in scratch only:
   - the new tree reads `t_w` from `timing.cck`;
   - T7's field list names the five fields and the clock source;
   - the trace prints `poll=0` in both trees;
   - the Reference build appends `I1BAD`, `N3BAD` or `MASKBAD` to a step whose state violates I1, N-3 or "masks non-zero exactly when the window is open".
-- Results are in sections 3 and 6 of `spec_delta.txt`, and in `/home/francesco/aminds-build/r0563-rev3-proto/ev/`.
+- Results are in sections 3 and 6 of `spec_delta.md`, and in `/home/francesco/aminds-build/r0563-rev3-proto/ev/`.

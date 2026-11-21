@@ -5,10 +5,10 @@
 Every condition is applied. Each note is either taken or answered with a reason. In the changed files the places carry `[G2 C-n]` or `[G2 N-n]`.
 
 **File names used below:**
-- AD: `amendment_draft.txt`
-- SD: `spec_delta.txt`
-- AN: `analysis.txt`
-- DQ: `domande.txt`
+- AD: `amendment_draft.md`
+- SD: `spec_delta.md`
+- AN: `analysis.md`
+- DQ: `domande.md`
 
 Nothing in `src/` or `reference/` changed. No board step was taken.
 
