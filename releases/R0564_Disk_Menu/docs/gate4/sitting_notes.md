@@ -75,3 +75,8 @@
   - **What the capture says about that image:** the board-hash image presents **without the flip core**. Its banner has no `flip-core=on` and there is no `[R0546] flip core` line, unlike boot 2's P image (`nbuf=5`). So it draws in the single-buffered way, the shipped presentation before R0546.
   - **This is R-DM-SINGLEBUF's trigger ("a sitting on a single-buffered grant"), and it fired.** The row's text: a single-buffered framebuffer can show a panel change half drawn for one field (D4.3). Before R0546 the shipped image's own picture tore the same way (R0510-B).
   - **Asked of him, not interpreted:** whether the panel also tore on boot 2 (the flip core image); whether on Workbench only the panel tore or the picture too; and whether it was at every change or all the time.
+- **His answers, as received:** "1.non l'ho notato, 2.solo il pannello 3.sempre". So: on boot 2 (flip core) he did not notice tearing; on Workbench only the panel tore, not the picture; and it tore **always**, not only at a change.
+  - **This is worse than R-DM-SINGLEBUF's text,** which says "a panel change half drawn for one field". It tore with the panel still.
+  - **A reading, an inference to check, not yet shown:** A1's option S copies the panel over rows Denise has already drawn (`fb_on_line_panel`, write after write, every field). On a single scanned-out buffer the display can catch a row between Denise's write and the panel's copy, in every field, whatever the panel shows.
+  - **Scope:** only images without the flip core, which today are the board-hash images. The shipped image has the flip core, and boot 4 is read on it.
+  - **The row's text is to be restated at the freeze sweep,** together with its consequence (his decision).
