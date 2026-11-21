@@ -53,8 +53,14 @@ A correction (the original machine repeats the chip RAM there), not a regression
 field of Kickstart's VPOSW write, evidence/vposw_writes.txt) every field has 313 lines and 1,110/1,111
 audio samples instead of 1,106/1,107 (6,660,658 samples over 6,000 fields against 6,639,750). Every
 frame and audio hash after 104 therefore differs: the same picture with one more line per field, and
-the beam's phase drifting by one line per field against the old machine. The comparison of pictures at
-equal content is in section 4b (filled from the runs; scratch frames, described in words).
+the beam's phase drifting by one line per field against the old machine.
+4b. [established] The pictures (Workbench 1.3, the new machine base vs G2, full frames at fields 1500,
+3000, 4500; scratch PPMs): 1500 and 3000 are identical row for row on the 312 common rows (G2's frame
+has one more, line 312, in the vertical blank). At 4500 seven rows differ (45-51), units 488-501: the
+Workbench title bar's free-memory figure reads 887,200 under base and 887,224 under G2. [inferred] The
+same emulated field number is now a slightly later instant (313/312 of the time per field), so the
+title bar's periodic refresh sees the system's allocations at a different moment; not a picture
+defect. Gate 3 re-checks the stages of every golden (stages.txt) against the regenerated output.
 This is the largest golden change of the release: every acceptance title's golden is regenerated, its
 stage boundaries re-checked (golden/*/stages.txt), and R0563's goldens with it.
 
@@ -87,4 +93,10 @@ main.c's field-paced work, e.g. ks_field's input drain, "50.08" in a comment at 
 =====================================================================================================
 6. THE COMBINED VARIANT ON THE GAMES (machine vs Reference, both "all", Oracle epsilon = 0)
 =====================================================================================================
-(filled from the runs: evidence/games_all.txt)
+[established] evidence/games_all.txt: nine runs - Shinobi WITH keys, Double Dragon WITH keys, Pang,
+Toki, Lionheart, Last Ninja 3 (disk 2), Arkanoid (no SPACE), and two titles that already worked
+(Xenon, Turrican) as a regression check: frames PASS, audio PASS, F lines EQUAL on every one; each
+freed title reaches gameplay (described in the evidence file). Fire and Ice plays on main (no change
+needed). Of the survey's other working titles only Xenon and Turrican were re-run under "all"; Bomb Jack,
+Bubble Bobble, Altered Beast, Giana Sisters, Samurai and Double Dragon (joystick) were not - Gate 3's
+regression list. Double Dragon II stays out (its ADF).

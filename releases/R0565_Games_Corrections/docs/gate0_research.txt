@@ -55,7 +55,7 @@ WinUAE 975a167c and vAmiga 7ae95310 (hypothesis grade) were read for every mecha
 - **One Reference correction patch** (Q1), cut after R0563's, and the same rules in the new machine.
 - **The Gate model.** E needs new CPU state: the instruction words consumed at a fault. F is a new CPU mechanism. So Gate 2 runs blind on Opus and Gate 3 on Opus, for the release (Q10).
 - **G changes every field after Kickstart's boot to 313 lines.** The acceptance set's goldens change (t3), and the board's field rate moves from 50.08 Hz to 49.92 Hz.
-- **D, C and G change the shape of the board's hot functions**, so the release's sitting must carry a Spooky Town rule-L row (D-A3.8).
+- **D, C and G are predicted to change the shape of the board's hot functions** (read from the base ELF's inlining; not built), so the release's sitting must carry a Spooky Town rule-L row (D-A3.8).
 
 ## 4. Next
 

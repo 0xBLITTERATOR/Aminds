@@ -1,0 +1,55 @@
+The combined scratch variant 'all' (A2+B+C+D+E+F+G2 in BOTH the machine and the Reference): machine (probe build) vs Reference exporter, the Perceptual Oracle at epsilon = 0. Runner: tools/orun.sh.txt. Scripts: the survey's inputs (games-survey/inputs) or this Gate's (ark_nospace = arkanoid.txt without its SPACE events; ln3_long = ln3_d2.txt with disk 2 by absolute path plus joystick/mouse presses every 8 s from field 9000).
+== all_shinobi_keys
+title all_shinobi_keys adf games-survey/links/shinobi.adf fields 7000 script games-survey/inputs/shinobi.txt pb r0565-scratch/all/probe rb r0565-scratch/all/refexport
+oracle frames: VERDICT PASS
+oracle audio: VERDICT PASS
+F lines: EQUAL (7000)
+== all_dd_keys
+title all_dd_keys adf games-survey/links/double_dragon.adf fields 6000 script games-survey/inputs/double_dragon.txt pb r0565-scratch/all/probe rb r0565-scratch/all/refexport
+oracle frames: VERDICT PASS
+oracle audio: VERDICT PASS
+F lines: EQUAL (6000)
+== all_pang
+title all_pang adf games-survey/links/pang.adf fields 9000 script games-survey/inputs/pang_mfire.txt pb r0565-scratch/all/probe rb r0565-scratch/all/refexport
+oracle frames: VERDICT PASS
+oracle audio: VERDICT PASS
+F lines: EQUAL (9000)
+== all_toki
+title all_toki adf games-survey/links/toki.adf fields 9000 script games-survey/inputs/toki_nokeys.txt pb r0565-scratch/all/probe rb r0565-scratch/all/refexport
+oracle frames: VERDICT PASS
+oracle audio: VERDICT PASS
+F lines: EQUAL (9000)
+== all_lionheart
+title all_lionheart adf games-survey/links/lionheart_a.adf fields 1300 script - pb r0565-scratch/all/probe rb r0565-scratch/all/refexport
+oracle frames: VERDICT PASS
+oracle audio: VERDICT PASS
+F lines: EQUAL (1300)
+== all_ln3
+title all_ln3 adf games-survey/links/last_ninja_3_1.adf fields 16000 script r0565-scratch/inputs/ln3_long.txt pb r0565-scratch/all/probe rb r0565-scratch/all/refexport
+oracle frames: VERDICT PASS
+oracle audio: VERDICT PASS
+F lines: EQUAL (16000)
+== all_arkanoid
+title all_arkanoid adf games-survey/links/arkanoid.adf fields 7750 script r0565-scratch/inputs/ark_nospace.txt pb r0565-scratch/all/probe rb r0565-scratch/all/refexport
+oracle frames: VERDICT PASS
+oracle audio: VERDICT PASS
+F lines: EQUAL (7750)
+== all_xenon
+title all_xenon adf games-survey/links/xenon.adf fields 4500 script games-survey/inputs/xenon.txt pb r0565-scratch/all/probe rb r0565-scratch/all/refexport
+oracle frames: VERDICT PASS
+oracle audio: VERDICT PASS
+F lines: EQUAL (4500)
+== all_turrican
+title all_turrican adf games-survey/links/turrican.adf fields 7500 script games-survey/inputs/turrican.txt pb r0565-scratch/all/probe rb r0565-scratch/all/refexport
+oracle frames: VERDICT PASS
+oracle audio: VERDICT PASS
+F lines: EQUAL (7500)
+
+What the frames show (scratch PNGs, described in words):
+- Shinobi WITH the survey's key presses: the stage plays, timer 2:56 down to 2:01, score 200 (B, E, G2).
+- Double Dragon WITH key presses: the garage stage, TIME 98 down to 88, CREDIT 05 -> 04 (B).
+- Pang: the Ocean logo, the demo mode, then play on stage 2-5 MT-KEIRIN (TIME 109, PLAYER-1 5760) (A).
+- Toki: stage 1 with the HUD (C).
+- Lionheart: the trainer text readable (A.N.T.H.R.O.X, Trained: Lionheart FINAL +16) (D).
+- Last Ninja 3 with disk 2: the street level and HUD (F).
+- Arkanoid (no SPACE): the playfield, attract GAME OVER; Xenon and Turrican: as on main (no regression).
