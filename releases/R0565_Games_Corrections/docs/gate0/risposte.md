@@ -23,3 +23,22 @@ The bundled answer therefore selects the recommended option of each question:
 - **Q11 a:** Gate 1 starts now; Gate 3 runs on a main that already contains R0563.
 
 The question texts are in `domande.md`.
+
+## Advance ratification (2026-11-22)
+
+His words, as received, in answer to the session's outline of the next
+steps (step 2 was the Gate 1 ratification sheet):
+"ok ratifico a priori tutto quello che avrai da richiedermi al punto 2".
+
+The session bounds it as follows, and has told him so:
+
+- **What it covers.** Gate 1's texts, exactly as Gate 1 commits them, for
+  as long as they stay within his decisions Q1-Q11: the ADR amendments, the
+  new ADR-0087, the Release Document and the specs.
+- **Recording.** Each text is recorded as RATIFIED by these words, with
+  their date and the commit of the ratified text.
+- **What still goes back to him.** Anything new:
+  - a choice the sources leave open that Q1-Q11 do not settle;
+  - a ratified rule reopened beyond D;
+  - a change of scope;
+  - a Gate 2 BLOCKING finding whose fix changes a rule.
