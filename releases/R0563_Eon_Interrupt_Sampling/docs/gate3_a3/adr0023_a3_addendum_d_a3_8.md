@@ -3,7 +3,7 @@ ADR-0023 Amendment A3 - ADDENDUM D-A3.8 (DRAFT, PROPOSED; not ratified)
 
 Status: DRAFT, 2026-11-21. Written for docs/adr/0023-interrupt-backbone.md, after D-A3.7. Nothing here is in force. It is to be put to
 Francesco ONLY IF the research boot of V2a confirms the cause (condition C below); if the boot refutes or is inconclusive, this draft is
-withdrawn and nothing in ADR-0023 changes. Questions: domande_a3_8.txt. Run sheet: run_sheet_v2a.txt.
+withdrawn and nothing in ADR-0023 changes. Questions: domande_a3_8.md. Run sheet: run_sheet_v2a.md.
 
 Why. The sitting of 2026-11-21 (sitting_notes.md, boot 1) read rule L failing on Spooky Town on A3's F image: t = 10 lead_min_us -39,498
 (late 79), t = 120 -10,525 (late 78); the shipped image reads -2,258 / -2,860 there. The board investigation (board_investigation.md)

@@ -1,7 +1,7 @@
 R0563 - Domande per Francesco sull'addendum D-A3.8 (ADR-0023 A3) e sull'avvio di ricerca V2a
 ============================================================================================
 
-Data: 2026-11-21. Testo dell'addendum: adr0023_a3_addendum_d_a3_8.txt. Foglio dell'avvio: run_sheet_v2a.txt.
+Data: 2026-11-21. Testo dell'addendum: adr0023_a3_addendum_d_a3_8.md. Foglio dell'avvio: run_sheet_v2a.md.
 In breve: la seduta di oggi ha letto la regola L fallire su Spooky Town a t = 10 (-39.498 us) e t = 120 (-10.525 us) con A3. L'indagine
 dice che la macchina emulata fa lo stesso lavoro, ma il core 0 e' circa l'1,5 % piu' lento: la causa piu' probabile (fiducia media) e' la
 forma che il compilatore da' alla funzione del colour clock da quando A2 ha diviso derive_ipl in due. L'immagine di ricerca V2a rimette

@@ -17,10 +17,10 @@ forma che il compilatore da' alla funzione del colour clock: ora e' quella dell'
 
 LA LETTURA, DICHIARATA PRIMA DELL'AVVIO (dal log, con rule_l_reader.py; limite della regola L: lead_min_us >= -5.000 us):
   - CONFERMA: la regola L tiene in OGNI finestra (t=10 sopra -5.000 us, t=120 compresa). La causa e' la forma della funzione; ti
-    propongo di ratificare D-A3.8 (domande_a3_8.txt, Q1) e il codice della release sara' questo, byte per byte: niente altro avvio.
+    propongo di ratificare D-A3.8 (domande_a3_8.md, Q1) e il codice della release sara' questo, byte per byte: niente altro avvio.
   - CONFUTA: t=10 sotto -20.000 us. Il costo sta nel ciclo dei passi (il poll e i timbri di A3), non nella funzione del colour clock;
-    il progetto torna al Gate 1, se lo scegli tu (domande_a3_8.txt, Q3).
-  - INCONCLUDENTE: t=10 tra -20.000 e -5.000 us, oppure t=10 dentro e un'altra finestra sotto -5.000 us (domande_a3_8.txt, Q4).
+    il progetto torna al Gate 1, se lo scegli tu (domande_a3_8.md, Q3).
+  - INCONCLUDENTE: t=10 tra -20.000 e -5.000 us, oppure t=10 dentro e un'altra finestra sotto -5.000 us (domande_a3_8.md, Q4).
   Riferimenti di oggi: A3 t=10 -39.498 us, t=120 -10.525 us; serie (R0564) t=10 -2.258 us, t=120 -2.860 us.
 
 L'immagine (in /home/francesco/aminds-build/r0563-v2a-images/, dal commit f03f8b28 del ramo research-r0563-v2a, un clone pulito):
