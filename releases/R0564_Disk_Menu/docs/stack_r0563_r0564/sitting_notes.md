@@ -10,3 +10,24 @@ Kept as the sitting runs, so that his words are recorded verbatim before the Gat
 - **His words on the row, as received:** "si una delle volte tenevo premuto a e Aminds no ha bloccato il flusso o introdotto altri caratteri". So the held key did not stay stuck and no stray character appeared. **The mouse and the joystick are not named in his words**, so I asked him about them (not interpreted).
 - **His words, as received:** "il mouse funziona come prima". **The joystick is not named**: it is recorded as not stated.
 - **His words, as received:** "non so come provarlo nel workbenck" (the joystick). **Not tested at this sitting.** Reason it is not asked again: Workbench 1.3 has no use for the joystick port. R0564's firmware change is confined to the keyboard report's unmapped-usage branch (`am_hid_report.c` `emit_usage`, the host sink), and the Pi's joystick path is the bridge's SW word, which a gap clears as before (ADR-0086 D1.2). The joystick is carried to the first title that reads it (the video games, R-DM-GAMES; the card already holds *Pang*).
+
+## Boot 1 (2026-11-21): `kernel8-stack-c1-f-eon.img`, *Eon*
+
+- **His words, as received:** "avvio 1 completato, usccelli, lupo e cambio disco ok".
+- **The capture** `logs/stack_c1_f_eon.log` (not committed) holds **two cold starts**, both with the banner `stack6364-f ... disk-menu=on disk=Eon (The Black Lotus) A.adf`.
+  - **The first is invalid (wrong card):** its catalogue lists no *Eon* image and the power-on load is refused (`[R0463] storage: load refused open fr=4`). That is the "disco sbagliato" case, and the sheet allows one repeat.
+  - **The second is the reading.** Its catalogue lists 7 images in alphabetical order, *Eon* A and B among them.
+- **The second start:**
+  - No `FATAL` and no `WARNING`. `throttled=0x00000000` in every window.
+  - The flip's `fmis`, `late`, `early`, `mix`, `fskip`, `fancbad` and `fstall` are all 0 in every window.
+  - `ratio=100` in every window but t=160, which reads 88.
+- **The swap, from the menu:**
+  - `[R0564] menu opened at field 7665`, then `[R0479] disk change requested: Eon (The Black Lotus) B.adf`.
+  - `[R0529] eject at field 7918`, then `storage: loaded ... B.adf ... stop=694009us`, then `[R0564] menu closed at field 7919`.
+  - `[R0529] insert at field 8018 (100 fields empty)`, then `[R0479] inserted`.
+  - Counters: `kbd_host=1`, `dm_opens=1`, `dm_withheld=6`, `dm_orphan=0`, `dm_take_late=0`.
+- **Two audio-window readings, recorded:**
+  - **t=160** (the window of the 694 ms load stop): `ratio=88`, the audio window's `lead_min_us=-2`, `late=1`. This is the stop D7.3 describes and R-DM-STOPFRAME owns.
+  - **t=265:** the audio window's `lead_min_us=-191`, `late=1`. It is one late audio field with the menu long closed, well inside rule L's -5000 us bound. Rule L is read on *Spooky Town*, not on *Eon*. It is recorded for comparison with boot 2.
+- **One status line damaged** (t=165: spaces inside tokens; R-UART-RX-DAMAGE), with no consequence.
+- **Asked of him, because his words do not name them:** the title "EON", whether music and picture stayed together, and whether the stop was acceptable.
