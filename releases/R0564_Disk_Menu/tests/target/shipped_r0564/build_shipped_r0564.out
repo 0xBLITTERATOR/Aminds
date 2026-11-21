@@ -1,0 +1,14 @@
+=== build_shipped_r0564.sh (R0564) from df26962e90f6 (a clean clone outside every work tree); build directories in /home/francesco/aminds-build/r0564-shipped; aarch64-none-elf-gcc (Arm GNU Toolchain 15.2.Rel1 (Build arm-15.86)) 15.2.1 20251203 ===
+  [PASS] F build-shipped-wb13: configure 'R0546 flip: ON, cut: ON, cal: OFF R0542 cores: ON R0564 disk menu: ON'; name r0564-f; disk=Wb13_1.adf; disk-menu=on
+  [PASS] F build-shipped-wb13: tools/check_rpi4_boot_image.sh (41 PASS; .bss is 10248208 bytes (g_machine 5060736)
+  [PASS] F build-control-spooky: configure 'R0546 flip: ON, cut: ON, cal: OFF R0542 cores: ON R0564 disk menu: ON'; name r0564-f; disk=spooky_town_fixed.adf; disk-menu=on
+  [PASS] F build-control-spooky: tools/check_rpi4_boot_image.sh (41 PASS; .bss is 10248200 bytes (g_machine 5060736)
+  [PASS] the control kernel8.img is byte-identical to the sat F image (sha256 357b3311471501661c41db39196e9075aea743d022f5c5d641c820b7c59b46f9): df26962e90f6's code is the code sat at boots 1 and 4
+  [PASS] configure comparison: CMakeCache.txt and 1 flags.make files are equal once the diskette's name is one token; 2 of them differ without it: the power-on diskette is the one configure difference
+  [INFO] image_compare: control (sat F code) vs shipped: 1352 functions in common, 1351 identical normalised, 1 differ; 0 only in base, 0 only in shipped
+  [PASS] image comparison: no function but hang differs normalised; hang's differing words: < 001694f8 > 001694f0  (__bss_start control 0x001694f8, shipped 0x001694f0)
+SHIPPED build-shipped-wb13 r0564-f "Wb13_1.adf" 955628 d47af45f0e56d79caf9a438376d441aa24821105b60c905a63ae62a1d3bdfaef 1100152 46b7297f6110b9fcde97e7c790a2554889a18cf8eac2d67b21d23946e379c64f
+CONTROL build-control-spooky r0564-f "spooky_town_fixed.adf" 955636 357b3311471501661c41db39196e9075aea743d022f5c5d641c820b7c59b46f9 1100160 fdeaf99e8e74ab8d1c3baf692f0b4cb6ddfd1e1f53c2ee50a1e4dcca3643b995
+
+R0564 SHIPPED: ALL CHECKS PASS
+rc=0

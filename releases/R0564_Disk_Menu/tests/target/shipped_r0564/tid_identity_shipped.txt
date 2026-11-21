@@ -1,0 +1,10 @@
+# R0564 freeze, T-ID (identity form, ADR-0086 A1.7) on the shipped image: base = releases/R0562_Core0_HAL/tests/target/build_shipped_r0559.sh at a2b1e900 (kernel8.img a0c8f9dc..., elf 88d0a1b2...), ON = build_shipped_r0564.sh at df26962e (build-shipped-wb13, kernel8.img d47af45f..., elf 46b7297f...), ON_SRC = df26962e:src/hal/rpi4/am_fb_rpi4.c; tests/host/check_fb_on_line_identity.sh --identity, rc 0.
+[PASS] the base kernel8.img is byte-identical to kernel8-r0559-shipped.img (sha256 a0c8f9dcfecd45efef2f8897e772a7d813248c640c07b82bf42b71e52cb23907)
+[PASS] fb_on_line's source text equals a2b1e900's
+  [INFO] (S) one symbol each: base fb_on_line at 0x809d0, on fb_on_line.lto_priv.0 at 0x809d0
+  [INFO] (A) entry modulo 64 equal (16)
+  [INFO] (W) 128 instructions; 4 raw words differ, all of them data-address words resolving to the same symbol+offset (4 data-address words in all)
+  [INFO]     +0xdc add -> g_xrgb_lut+0x0
+  [INFO]     +0x198 add -> g_xrgb_lut+0x0
+  [INFO] (R) no branch from any other function to fb_on_line's entry 0x809d0
+T-ID (identity): PASS

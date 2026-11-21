@@ -1,0 +1,8 @@
+R0564 freeze verify (2026-11-21): a clean clone (git clone --no-hardlinks, detached, status clean) of freeze-r0564 at df26962e90f6 (the freeze commit, main 5d9acd2b merged in);
+cmake -B build-verify -S . -DCMAKE_BUILD_TYPE=Release; cmake --build build-verify -j3 --target verify, under nice -n 19 and flock -x /home/francesco/aminds-build/.timing.lock,
+TMPDIR under /home/francesco/aminds-build/freeze-r0564-verify/tmp. Result: VERIFY_EXIT=0 at the first attempt, 33,568 [PASS] lines, 49,116 lines in all, no line beginning with [FAIL]
+(the [FAIL] strings in the log are mutant-kill and selftest echoes inside [KILLED] and [PASS] lines). No known host-load flake fired, so no A/B against main was needed. Log sha256 prefix
+700d326deb23a637 (log not committed). Gate 3's run 4 at 907607d1 had the same count, 33,568 PASS.
+The shipped image from the same commit (tests/target/build_shipped_r0564.sh df26962e; output in tests/target/shipped_r0564/): kernel8-r0564-shipped.img, 955,628 bytes,
+sha256 d47af45f0e56d79caf9a438376d441aa24821105b60c905a63ae62a1d3bdfaef; ELF 1,100,152 bytes sha256 46b7297f6110b9fcde97e7c790a2554889a18cf8eac2d67b21d23946e379c64f; name r0564-f,
+disk Wb13_1.adf; check_rpi4_boot_image.sh 41 PASS; .bss 10,248,208 (g_machine 5,060,736).
