@@ -1,0 +1,160 @@
+# R0563 research variant V2a (branch research-r0563-v2a; Roadmap section 6, no Gates, may be discarded): host evidence and the research image.
+# 2026-11-21. Model in force: Opus 5.5 (claude-opus-5-5), a subagent of the main session. Nothing was run on the board.
+# V2a = r0563-gate3-a3 87726097 + derive_ipl's text as in main (7e87c2d9; src tree bb80c3f5, include tree 9fc1e35c); f03f8b28 adds only
+# the two scripts of tests/target (check_cck_structure.sh, build_r0563_v2a_image.sh), its src/ and include/ are 7e87c2d9's.
+# Host builds: a clean clone of 7e87c2d9, CMAKE_BUILD_TYPE=Release, /home/francesco/aminds-build/r0563-v2a-host/ (scratch, not committed).
+
+## 1. The machine is A3's
+### the complete AMBAR2 barrier stream (refexport_new --barriers FIFO --barrier-groups, serial), against A3's C-7 digests (evidence/c7_alpha_equality.txt)
+spooky            f420020df9d48b4cae5253bfc5cff1d3d545ed8690b33e81c7a849d8b52b6509 EQUAL to A3; F/S/END lines equal to A3's; END fields 18500 total 3b92cdefa8e8d178
+eon               cefbcb1d37de7c216c8dbece6b40036e0ce181ea160fd629ee131105fc2e6282 EQUAL to A3; F/S/END lines equal to A3's; END fields 5700 total 51e1dc482773c21e
+workbench_13      9d98b8a40a1054a512733222519a96fdc2b33916d85269f7f75041920377c656 EQUAL to A3; F/S/END lines equal to A3's; END fields 6000 total afad6b6db3edfa06
+capricorn_one     30c8ad5ee235c38a4a37894194f74e504437edd4404b6dc214919e176f353079 EQUAL to A3; F/S/END lines equal to A3's; END fields 12000 total c2ef45e269d68d29
+state_of_the_art  fa49574a744c1d799179f812a710ad5dfc5c6ac27ca783f3edbcac46bf4b0ffe EQUAL to A3; F/S/END lines equal to A3's; END fields 12800 total 6bbc51705a9f06ba
+(A3's F/S/END lines: the Gate 2 reviewer's alpha(A2) manifests, which C-7 showed equal to A3's on these five runs.)
+
+### the investigation's work_count (work_count.c, Spooky Town, 6,100 fields, interrupt log fields 312-400), linked against V2a's libaminds_machine.a
+byte-identical to A3's wc-a3.out (sha256 24762588b3d16cc1...; 6,100 F lines, 895 I lines): per field the same steps, stopped steps, 68000 instructions, interrupts by level, blitter colour clocks and both PC hashes
+
+### R0563's host tests on the V2a clone
+  [PASS] (6) reference/am_machine.c: the only am_bus_elapse is the stopped branch's (N-4)
+  [PASS] (5) reference/am_bus.c: cpu_req_cck recorded once, right after settle_debt in am_bus_cpu_cycle (before any wait); both zeroed in am_bus_reset; the bus never writes cpu_req_end otherwise
+check_ipl_text: PASS
+  [PASS] RND4 is not vacuous: 700 polls found a window open while the CPU was stopped (the slow path, D-A2.6)
+  [PASS] RND5 is not vacuous: 147 steps followed a caller elapse with a window open
+R0563 IPL DIFF: PASS
+  [PASS] *** T-EQUIV4: and the poll at the same CCK keeps it (got 1265)
+27 checks, 0 failures
+R0563 IPL EQUIV: PASS
+  [PASS] *** T-EQ: machines differing only in cpu_req_end compare unequal
+112 checks, 0 failures
+  [PASS] *** T-EQ: machines differing only in cpu_req_end compare unequal
+101 checks, 0 failures
+(check_ipl_text.sh passes on V2a UNCHANGED: today it does not compare derive_ipl. D-A3.8 item 3 adds it.)
+(Not run: the full verify. It is EXPECTED to fail on this research branch at tests/check_smp_barrier.sh's B12 pin of src/machine/am_chipset.c
+ (A3 7474e9cc..., V2a 74aa1697...) and at CS7 with R0563's declared am_chipset.c hunk: test-side pins that D-A3.8 item 6 moves if ratified.)
+
+## 2. The Oracle at epsilon = 0, serial (oracle_r0563.sh on the V2a build), five titles
+=== R0563 the Oracle (build /home/francesco/aminds-build/r0563-v2a-host/build; refexport refexport id=7e87c2d9eb5aa0137b34ac40527aecde82641df2; ROM sha256 ee05862d8102a084..., read in place) ===
+  host load 1.56 1.14 0.74
+  state_of_the_art: 12800 F lines; END (Reference) END fields 12800 total 6bbc51705a9f06ba
+  [PASS] (G) state_of_the_art: the patched Reference's 12800 F lines equal golden/state_of_the_art/manifest.txt line by line
+  [PASS] (G) state_of_the_art: END equal
+  [PASS] (O) state_of_the_art: oracle frames, machine against the patched Reference: SUMMARY fields 12800 exact 12800 admitted 0 failed 0 rows differing 0 admitted 0 rejected 0 VERDICT PASS 
+  [PASS] (O) state_of_the_art: oracle audio, machine against the patched Reference: SUMMARY fields 12800 exact 12800 admitted 0 failed_exact 0 failed_spectral 0 samples 14164800 differing 0 admitted 0 rejected 0 worst_band 0.00 dB (field 0, 0 Hz) VERDICT PASS 
+  [PASS] (O) state_of_the_art: the machine's F lines equal the patched Reference's
+  capricorn_one: 12000 F lines; END (Reference) END fields 12000 total c2ef45e269d68d29
+  [PASS] (G) capricorn_one: the patched Reference's 12000 F lines equal golden/capricorn_one/manifest.txt line by line
+  [PASS] (G) capricorn_one: END equal
+  [PASS] (O) capricorn_one: oracle frames, machine against the patched Reference: SUMMARY fields 12000 exact 12000 admitted 0 failed 0 rows differing 0 admitted 0 rejected 0 VERDICT PASS 
+  [PASS] (O) capricorn_one: oracle audio, machine against the patched Reference: SUMMARY fields 12000 exact 12000 admitted 0 failed_exact 0 failed_spectral 0 samples 13282107 differing 0 admitted 0 rejected 0 worst_band 0.00 dB (field 0, 0 Hz) VERDICT PASS 
+  [PASS] (O) capricorn_one: the machine's F lines equal the patched Reference's
+  workbench_13: 6000 F lines; END (Reference) END fields 6000 total afad6b6db3edfa06
+  [PASS] (G) workbench_13: the patched Reference's 6000 F lines equal golden/workbench_13/manifest.txt line by line
+  [PASS] (G) workbench_13: END equal
+  [PASS] (O) workbench_13: oracle frames, machine against the patched Reference: SUMMARY fields 6000 exact 6000 admitted 0 failed 0 rows differing 0 admitted 0 rejected 0 VERDICT PASS 
+  [PASS] (O) workbench_13: oracle audio, machine against the patched Reference: SUMMARY fields 6000 exact 6000 admitted 0 failed_exact 0 failed_spectral 0 samples 6639750 differing 0 admitted 0 rejected 0 worst_band 0.00 dB (field 0, 0 Hz) VERDICT PASS 
+  [PASS] (O) workbench_13: the machine's F lines equal the patched Reference's
+  spooky: 18500 F lines; END (Reference) END fields 18500 total 3b92cdefa8e8d178
+  [PASS] (O) spooky: oracle frames, machine against the patched Reference: SUMMARY fields 18500 exact 18500 admitted 0 failed 0 rows differing 0 admitted 0 rejected 0 VERDICT PASS 
+  [PASS] (O) spooky: oracle audio, machine against the patched Reference: SUMMARY fields 18500 exact 18500 admitted 0 failed_exact 0 failed_spectral 0 samples 20472562 differing 0 admitted 0 rejected 0 worst_band 0.00 dB (field 0, 0 Hz) VERDICT PASS 
+  [PASS] (O) spooky: the machine's F lines equal the patched Reference's
+  eon: 5700 F lines; END (Reference) END fields 5700 total 51e1dc482773c21e
+  [PASS] (O) eon: oracle frames, machine against the patched Reference: SUMMARY fields 5700 exact 5700 admitted 0 failed 0 rows differing 0 admitted 0 rejected 0 VERDICT PASS 
+  [PASS] (O) eon: oracle audio, machine against the patched Reference: SUMMARY fields 5700 exact 5700 admitted 0 failed_exact 0 failed_spectral 0 samples 6307762 differing 0 admitted 0 rejected 0 worst_band 0.00 dB (field 0, 0 Hz) VERDICT PASS 
+  [PASS] (O) eon: the machine's F lines equal the patched Reference's
+R0563 ORACLE: PASS
+
+## 3. The research image (build_r0563_v2a_image.sh f03f8b28 821139e1; /home/francesco/aminds-build/r0563-v2a-images.out)
+=== R0563 research V2a: build_r0563_v2a_image.sh from f03f8b280347 (control from 821139e15a58; clean clones outside every work tree); aarch64-none-elf-gcc (Arm GNU Toolchain 15.2.Rel1 (Build arm-15.86)) 15.2.1 20251203 ===
+  [PASS] F build-v2a: configure 'R0546 flip: ON, cut: ON, cal: OFF' 'R0542 cores: ON' 'R0564 disk menu: ON'; name r0563v2a-f; disk=spooky_town_fixed.adf; disk-menu=on; no board-hash, no core0-probe
+  [PASS] F build-v2a: tools/check_rpi4_boot_image.sh (41 PASS; .bss is 10246128 bytes (g_machine 5060736)
+  [PASS] F build-v2a: T-ID identity form against the shipped base (2 PASS lines)
+  [PASS] the -g identity: the same configuration with -g on compile and link gives the same kernel8.img byte for byte (3eb38e99475e4151...)
+  [PASS] the control (shipped code 821139e15a58, name r0564-f, disk spooky_town_fixed.adf) is byte-identical to R0564's sat F Spooky image 357b331147150166...
+  [PASS] kernel8-r0563-x1-f-spooky-v2a/config.txt: src/hal/rpi4/config.txt with only kernel= changed (kernel=kernel8-r0563-x1-f-spooky-v2a.img), plus the first comment line
+  [PASS] SHA256SUMS (top level, relative paths, and the folder's): sha256sum -c OK
+    === R0563 check_cck_structure: base fdeaf99e8e74ab8d... /home/francesco/aminds-build/r0563-v2a-images.build/build-control/aminds_rpi4_boot.elf
+      [PASS] SC0 the candidate image (3eb38e99475e4151...) is the candidate ELF's objcopy -O binary, byte for byte
+      [PASS] SC1 enter_one_cck.part.0: SAME STRUCTURE; 2796 instructions, the same masked sequence, all 540 internal branch targets equal
+      [PASS] SC2 enter_one_cck.lto_priv.0: SAME STRUCTURE; 68 instructions, the same masked sequence, all 12 internal branch targets equal
+      [PASS] SC2 enter_one_cck.constprop.0: SAME STRUCTURE; 76 instructions, the same masked sequence, all 12 internal branch targets equal
+      [PASS] SC2 am_bus_present: SAME STRUCTURE; 340 instructions, the same masked sequence, all 61 internal branch targets equal
+      [PASS] SC2 am_bus_settle.constprop.0: SAME STRUCTURE; 100 instructions, the same masked sequence, all 18 internal branch targets equal
+      [PASS] SC2 am_bus_instruction_boundary.constprop.0: SAME STRUCTURE; 140 instructions, the same masked sequence, all 25 internal branch targets equal
+      [PASS] SC2 am_bus_deliver_rows: SAME STRUCTURE; 260 instructions, the same masked sequence, all 39 internal branch targets equal
+      [PASS] SC2 cores_spin.lto_priv.0: SAME STRUCTURE; 208 instructions, the same masked sequence, all 35 internal branch targets equal
+      [PASS] SC2 bus_den_hand_over.lto_priv.0: SAME STRUCTURE; 228 instructions, the same masked sequence, all 16 internal branch targets equal
+      [PASS] SC2 am_memory_read16: SAME STRUCTURE; 144 instructions, the same masked sequence, all 38 internal branch targets equal
+      [PASS] SC2 am_memory_write16: SAME STRUCTURE; 128 instructions, the same masked sequence, all 32 internal branch targets equal
+      [info] SC3 guest_run_kickstart.constprop.0: 1845 -> 1920 instructions, 215 in changed regions
+      [info] SC3 am_bus_cpu_cycle: 208 -> 208 instructions, 15 in changed regions
+      [info] SC3 ks_field.lto_priv.0: 1708 -> 1728 instructions, 55 in changed regions
+    check_cck_structure: PASS
+  [PASS] check_cck_structure.sh on the delivered image against the shipped code's control
+# R0563 research V2a image from f03f8b2803473e75bc0b91eb65bf546440d7d094 (build_r0563_v2a_image.sh; control from 821139e15a58376e6f80f1e2c9b82de607e77de3)
+F kernel8-r0563-x1-f-spooky-v2a r0563v2a-f "spooky_town_fixed.adf" 957708 3eb38e99475e4151c5eb7b6b574405db2f1ad7f96f47abdaa31c2496e6030ad1 elf 2ccb5582feb6f34f7a16ae0f4b45ab150f8630a5989e0af182f6f323f6bb63b7
+control 357b3311471501661c41db39196e9075aea743d022f5c5d641c820b7c59b46f9 fdeaf99e8e74ab8d1c3baf692f0b4cb6ddfd1e1f53c2ee50a1e4dcca3643b995
+--- SHA256SUMS
+3eb38e99475e4151c5eb7b6b574405db2f1ad7f96f47abdaa31c2496e6030ad1  kernel8-r0563-x1-f-spooky-v2a/kernel8-r0563-x1-f-spooky-v2a.img
+bca1bdbf1e32d9f26457d78bba1ba45944de31abf868c1b1b57295b000b9dbd8  kernel8-r0563-x1-f-spooky-v2a/config.txt
+R0563 V2a RESEARCH IMAGE: ALL CHECKS PASS
+
+## 4. check_cck_structure.sh: it FAILS on A3 as sat and PASSES on V2a
+### selftest
+  [PASS] selftest: equal but immediates, offsets and external targets -> SAME (5 instructions, the same masked sequence, all 1 internal branch targets equal)
+  [PASS] selftest: one instruction inserted -> DIFFERS (5 -> 6 instructions, 1 in changed regions)
+  [PASS] selftest: one register changed -> DIFFERS (5 -> 5 instructions, 1 in changed regions)
+  [PASS] selftest: an internal branch retargeted -> DIFFERS (5 instructions, the same masked sequence but 1 of 1 internal branches go elsewhere)
+  [PASS] selftest: the function absent -> ABSENT (ABSENT from the candidate ELF)
+check_cck_structure selftest: PASS
+### A3 as sat (baa3af27's F Spooky image, the delivered cc4d656a... checked against its ELF) against the shipped code's control (fdeaf99e ELF, image 357b3311)
+=== R0563 check_cck_structure: base fdeaf99e8e74ab8d... /home/francesco/aminds-build/r0563-v2a-images.build/build-control/aminds_rpi4_boot.elf
+                                candidate ff46ba60c152f514... /home/francesco/aminds-build/r0563-a3-images.build/build-r0563a3-c1-f-spooky/aminds_rpi4_boot.elf
+  [PASS] SC0 the candidate image (cc4d656a24f738d0...) is the candidate ELF's objcopy -O binary, byte for byte
+  [FAIL] SC1 enter_one_cck.part.0: STRUCTURE DIFFERS; 2796 -> 2796 instructions, 456 in changed regions
+  [PASS] SC2 enter_one_cck.lto_priv.0: SAME STRUCTURE; 68 instructions, the same masked sequence, all 12 internal branch targets equal
+  [PASS] SC2 enter_one_cck.constprop.0: SAME STRUCTURE; 76 instructions, the same masked sequence, all 12 internal branch targets equal
+  [PASS] SC2 am_bus_present: SAME STRUCTURE; 340 instructions, the same masked sequence, all 61 internal branch targets equal
+  [PASS] SC2 am_bus_settle.constprop.0: SAME STRUCTURE; 100 instructions, the same masked sequence, all 18 internal branch targets equal
+  [PASS] SC2 am_bus_instruction_boundary.constprop.0: SAME STRUCTURE; 140 instructions, the same masked sequence, all 25 internal branch targets equal
+  [PASS] SC2 am_bus_deliver_rows: SAME STRUCTURE; 260 instructions, the same masked sequence, all 39 internal branch targets equal
+  [PASS] SC2 cores_spin.lto_priv.0: SAME STRUCTURE; 208 instructions, the same masked sequence, all 35 internal branch targets equal
+  [PASS] SC2 bus_den_hand_over.lto_priv.0: SAME STRUCTURE; 228 instructions, the same masked sequence, all 16 internal branch targets equal
+  [PASS] SC2 am_memory_read16: SAME STRUCTURE; 144 instructions, the same masked sequence, all 38 internal branch targets equal
+  [PASS] SC2 am_memory_write16: SAME STRUCTURE; 128 instructions, the same masked sequence, all 32 internal branch targets equal
+  [info] SC3 guest_run_kickstart.constprop.0: 1845 -> 1920 instructions, 216 in changed regions
+  [info] SC3 am_bus_cpu_cycle: 208 -> 208 instructions, 15 in changed regions
+  [info] SC3 ks_field.lto_priv.0: 1708 -> 1728 instructions, 55 in changed regions
+check_cck_structure: FAIL
+rc=1
+### V2a's delivered image against the shipped image itself (kernel8-r0564-shipped, Wb13, d47af45f..., ELF 46b7297f...)
+=== R0563 check_cck_structure: base 46b7297f6110b9fc... /home/francesco/aminds-build/r0564-shipped/build-shipped-wb13/aminds_rpi4_boot.elf
+                                candidate 2ccb5582feb6f34f... /home/francesco/aminds-build/r0563-v2a-images.build/build-v2a/aminds_rpi4_boot.elf
+  [PASS] SC0 the candidate image (3eb38e99475e4151...) is the candidate ELF's objcopy -O binary, byte for byte
+  [PASS] SC1 enter_one_cck.part.0: SAME STRUCTURE; 2796 instructions, the same masked sequence, all 540 internal branch targets equal
+  [PASS] SC2 enter_one_cck.lto_priv.0: SAME STRUCTURE; 68 instructions, the same masked sequence, all 12 internal branch targets equal
+  [PASS] SC2 enter_one_cck.constprop.0: SAME STRUCTURE; 76 instructions, the same masked sequence, all 12 internal branch targets equal
+  [PASS] SC2 am_bus_present: SAME STRUCTURE; 340 instructions, the same masked sequence, all 61 internal branch targets equal
+  [PASS] SC2 am_bus_settle.constprop.0: SAME STRUCTURE; 100 instructions, the same masked sequence, all 18 internal branch targets equal
+  [PASS] SC2 am_bus_instruction_boundary.constprop.0: SAME STRUCTURE; 140 instructions, the same masked sequence, all 25 internal branch targets equal
+  [PASS] SC2 am_bus_deliver_rows: SAME STRUCTURE; 260 instructions, the same masked sequence, all 39 internal branch targets equal
+  [PASS] SC2 cores_spin.lto_priv.0: SAME STRUCTURE; 208 instructions, the same masked sequence, all 35 internal branch targets equal
+  [PASS] SC2 bus_den_hand_over.lto_priv.0: SAME STRUCTURE; 228 instructions, the same masked sequence, all 16 internal branch targets equal
+  [PASS] SC2 am_memory_read16: SAME STRUCTURE; 144 instructions, the same masked sequence, all 38 internal branch targets equal
+  [PASS] SC2 am_memory_write16: SAME STRUCTURE; 128 instructions, the same masked sequence, all 32 internal branch targets equal
+  [info] SC3 guest_run_kickstart.constprop.0: 1845 -> 1920 instructions, 215 in changed regions
+  [info] SC3 am_bus_cpu_cycle: 208 -> 208 instructions, 15 in changed regions
+  [info] SC3 ks_field.lto_priv.0: 1708 -> 1728 instructions, 55 in changed regions
+check_cck_structure: PASS
+rc=0
+(V2a against the control: section 3, inside the image recipe: PASS.)
+
+## 5. A3 as sat against V2a's image (the investigation's sdiff.py): the functions whose structure differs
+guest_run_kickstart.constprop.0                1920 ->  1920 ins  STRUCTURE DIFFERS: 1 instructions in changed regions; addr 8ed20 -> 8ed20
+am_chipset_custom_write.isra.0                  808 ->   800 ins  STRUCTURE DIFFERS: 559 instructions in changed regions; addr 9eb40 -> 9eb40
+enter_one_cck.part.0                           2796 ->  2796 ins  STRUCTURE DIFFERS: 458 instructions in changed regions; addr a6450 -> a6430
+handle_add_l_pcix_dn.lto_priv.0                 116 ->   112 ins  STRUCTURE DIFFERS: 39 instructions in changed regions; addr c1520 -> c1500
+handle_cmpa_l_pcix.lto_priv.0                   124 ->   116 ins  STRUCTURE DIFFERS: 31 instructions in changed regions; addr 104060 -> 104030
+(am_chipset_custom_write.isra.0 calls derive_ipl at its note-site tails, where the compiler inlines it; why the two 68000 handlers'
+ layout also moved is NOT established (the compiler's choice; neither is per colour clock). The step loop differs from A3's by 1 instruction.)
