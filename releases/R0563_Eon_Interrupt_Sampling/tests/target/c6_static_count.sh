@@ -36,8 +36,9 @@ for c in "${A3C}" "${BC}"; do
     gcc -std=c17 -DAM_CORES -I"${S}/include" "${W}/offs-${c:0:12}.c" -o "${W}/offs-${c:0:12}" && "${W}/offs-${c:0:12}" > "${W}/offs-${c:0:12}.txt" || { echo "[FAIL] offsets of ${c:0:12}"; exit 2; }
 done
 sed -i 's/^hold 0$/hold -1/' "${W}/offs-${BC:0:12}.txt"
-bbuild() {   # bbuild <tag> <commit> <disk> <g:0|1>
+bbuild() {   # bbuild <tag> <commit> <disk> <g:0|1>     (C6_REUSE=1: a build directory that already holds kernel8.img is reused, not rebuilt)
     local S="${W}/src-${2:0:12}" B="${W}/bg-$1" fl=()
+    if [ "${C6_REUSE:-0}" = 1 ] && [ -f "${B}/kernel8.img" ]; then echo "  (reused: ${B##*/}, built by an earlier run of this script from the same source archive)"; return 0; fi
     [ "$4" = 1 ] && fl=(-DCMAKE_C_FLAGS=-g "-DCMAKE_EXE_LINKER_FLAGS=-g")
     rm -rf "${B}"
     cmake -B "${B}" -S "${S}/src/hal/rpi4" -DCMAKE_TOOLCHAIN_FILE="${S}/tools/rpi4-baremetal.toolchain.cmake" -DAMINDS_IMAGE_NAME=r0563a3-f "-DAMINDS_KICKSTART_ROM=${ROM}" "-DAMINDS_DISK_IMAGE=$3" "${fl[@]}" > "${B}.cfg.log" 2>&1 \
@@ -51,10 +52,13 @@ for f in "${IMG}"/kernel8-r0563-c*-f-*/; do
     if cmp -s "${W}/bg-a3-${t}/kernel8.img" "${f}/${n}.img"; then echo "  [PASS] the -g rebuild of A3 is byte-identical to the delivered ${n}.img ($(sha256sum "${f}/${n}.img" | cut -d' ' -f1))"
     else echo "  [FAIL] the -g rebuild of A3 ($(sha256sum "${W}/bg-a3-${t}/kernel8.img" | cut -c1-16)) differs from the delivered image: not evidence"; FAIL=1; continue; fi
     bbuild "base-${t}" "${BC}" "${disk}" 1 || continue
+    if [ "${C6_REUSE:-0}" = 1 ] && [ -f "${W}/nog-${t}.ok" ]; then echo "  (reused: the base's -g build was byte-identical to its build without -g in an earlier run: $(cat "${W}/nog-${t}.ok"))"
+    else
     bbuild "base-nog-${t}" "${BC}" "${disk}" 0 || continue
-    cmp -s "${W}/bg-base-${t}/kernel8.img" "${W}/bg-base-nog-${t}/kernel8.img" && echo "  [PASS] the base's -g build is byte-identical to its build without -g ($(sha256sum "${W}/bg-base-${t}/kernel8.img" | cut -c1-16)...)" \
+    cmp -s "${W}/bg-base-${t}/kernel8.img" "${W}/bg-base-nog-${t}/kernel8.img" && { echo "  [PASS] the base's -g build is byte-identical to its build without -g ($(sha256sum "${W}/bg-base-${t}/kernel8.img" | cut -c1-16)...)"; sha256sum "${W}/bg-base-${t}/kernel8.img" | cut -d' ' -f1 > "${W}/nog-${t}.ok"; } \
       || { echo "  [FAIL] the base's -g build differs from its build without -g"; FAIL=1; }
     rm -rf "${W}/bg-base-nog-${t}"
+    fi
     for k in a3 base; do
         e="${W}/bg-${k}-${t}/aminds_rpi4_boot.elf"; [ -f "${e}" ] || e="${W}/bg-${k}-${t}/aminds_rpi4_boot"
         aarch64-none-elf-objdump -d "${e}" > "${W}/${k}-${t}.dis"
@@ -72,13 +76,15 @@ def rd(p):
     g = lambda r: int(re.search(r, t).group(1))
     return {"eoc": g(r"symbol enter_one_cck\.part\.0\s+(\d+)"), "cyc": g(r"symbol am_bus_cpu_cycle\s+(\d+)"),
             "poll": g(r"THE POLL'S FAST PATH: (\d+)"), "ws": g(r"window field's offset attributed to the tick or an ipl_ function: (\d+)"),
-            "iplf": g(r"enter_one_cck\.part\.0: (\d+) instructions attributed to ipl_")}
+            "iplf": g(r"enter_one_cck\.part\.0: (\d+) instructions attributed to the window's functions"),
+            "der": g(r"the derivation \(derive_ipl with ipl_level_of\): (\d+) instructions")}
 a, b = rd(sys.argv[1]), rd(sys.argv[2]); bad = 0
 for k, name in (("poll", "the poll's fast path"), ("eoc", "enter_one_cck.part.0"), ("cyc", "am_bus_cpu_cycle")):
     ok = a[k] == b[k]; bad |= not ok
     print("  [%s] C-6 %s: A3 %d, base %d" % ("PASS" if ok else "FAIL", name, a[k], b[k]))
 ok = a["ws"] == 0 and a["iplf"] == 0; bad |= not ok
-print("  [%s] C-6 no window store in enter_one_cck.part.0 (window stores %d; instructions attributed to ipl_* there %d)" % ("PASS" if ok else "FAIL", a["ws"], a["iplf"]))
+print("  [%s] C-6 no window store in enter_one_cck.part.0 (window stores %d; instructions of the window's functions there %d)" % ("PASS" if ok else "FAIL", a["ws"], a["iplf"]))
+print("  [info] the derivation (derive_ipl + ipl_level_of) in enter_one_cck.part.0: A3 %d, base %d" % (a["der"], b["der"]))
 sys.exit(1 if bad else 0)
 PY
 done

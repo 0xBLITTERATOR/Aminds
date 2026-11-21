@@ -1,0 +1,113 @@
+=== R0563 A3 C-6: A3 c6afab8e9f12 against the base b44ecff742b8; aarch64-none-elf-gcc (Arm GNU Toolchain 15.2.Rel1 (Build arm-15.86)) 15.2.1 20251203 ===
+--- kernel8-r0563-c1-f-spooky (spooky_town_fixed.adf)
+  [PASS] the -g rebuild of A3 is byte-identical to the delivered kernel8-r0563-c1-f-spooky.img (cc4d656a24f738d095bb11445b8bf4fb5d268f3d2a0cf9251e1f5b5065fc6b1a)
+  [PASS] the base's -g build is byte-identical to its build without -g (1c9930f1e6da71b4...)
+  == a3 spooky (c6afab8e9f12)
+    symbol enter_one_cck.part.0                2796 instructions
+    symbol am_bus_cpu_cycle                     208 instructions
+    symbol guest_run_kickstart.constprop.0     1920 instructions
+    enter_one_cck.part.0: 71 instructions attributed to ipl_* / am_chipset_ipl* / am_chipset_attach_clock
+    enter_one_cck.part.0: stores at a window field's offset attributed to the tick or an ipl_ function: 0
+    poll candidates (loads of offset 736 in machine_step/am_chipset_ipl): 1
+    THE POLL'S FAST PATH: 3 instructions (from the test's load to the composition's external_ipl load, the cpu_word_cycles zeroing excluded):
+    -- enter_one_cck.part.0 by (file, function):
+  == base spooky (b44ecff742b8)
+    symbol enter_one_cck.part.0                2796 instructions
+    symbol am_bus_cpu_cycle                     208 instructions
+    symbol guest_run_kickstart.constprop.0     1845 instructions
+    enter_one_cck.part.0: 0 instructions attributed to ipl_* / am_chipset_ipl* / am_chipset_attach_clock
+    enter_one_cck.part.0: stores at a window field's offset attributed to the tick or an ipl_ function: 0
+    poll candidates (loads of offset 168 in machine_step/am_chipset_ipl): 1
+    THE POLL'S FAST PATH: 3 instructions (from the test's load to the composition's external_ipl load, the cpu_word_cycles zeroing excluded):
+    -- enter_one_cck.part.0 by (file, function):
+  [PASS] C-6 the poll's fast path: A3 3, base 3
+  [PASS] C-6 enter_one_cck.part.0: A3 2796, base 2796
+  [PASS] C-6 am_bus_cpu_cycle: A3 208, base 208
+  [FAIL] C-6 no window store in enter_one_cck.part.0 (window stores 0; instructions attributed to ipl_* there 71)
+--- kernel8-r0563-c2-f-sota (State of the Art (Spaceballs).adf)
+  [PASS] the -g rebuild of A3 is byte-identical to the delivered kernel8-r0563-c2-f-sota.img (e5d493823f3c9143c320598e4a1b9107d6bc6b493498f81fbb2abac59fa4815e)
+  [PASS] the base's -g build is byte-identical to its build without -g (5c99824a5f2afbf1...)
+  == a3 sota (c6afab8e9f12)
+    symbol enter_one_cck.part.0                2796 instructions
+    symbol am_bus_cpu_cycle                     208 instructions
+    symbol guest_run_kickstart.constprop.0     1920 instructions
+    enter_one_cck.part.0: 71 instructions attributed to ipl_* / am_chipset_ipl* / am_chipset_attach_clock
+    enter_one_cck.part.0: stores at a window field's offset attributed to the tick or an ipl_ function: 0
+    poll candidates (loads of offset 736 in machine_step/am_chipset_ipl): 1
+    THE POLL'S FAST PATH: 3 instructions (from the test's load to the composition's external_ipl load, the cpu_word_cycles zeroing excluded):
+    -- enter_one_cck.part.0 by (file, function):
+  == base sota (b44ecff742b8)
+    symbol enter_one_cck.part.0                2796 instructions
+    symbol am_bus_cpu_cycle                     208 instructions
+    symbol guest_run_kickstart.constprop.0     1845 instructions
+    enter_one_cck.part.0: 0 instructions attributed to ipl_* / am_chipset_ipl* / am_chipset_attach_clock
+    enter_one_cck.part.0: stores at a window field's offset attributed to the tick or an ipl_ function: 0
+    poll candidates (loads of offset 168 in machine_step/am_chipset_ipl): 1
+    THE POLL'S FAST PATH: 3 instructions (from the test's load to the composition's external_ipl load, the cpu_word_cycles zeroing excluded):
+    -- enter_one_cck.part.0 by (file, function):
+  [PASS] C-6 the poll's fast path: A3 3, base 3
+  [PASS] C-6 enter_one_cck.part.0: A3 2796, base 2796
+  [PASS] C-6 am_bus_cpu_cycle: A3 208, base 208
+  [FAIL] C-6 no window store in enter_one_cck.part.0 (window stores 0; instructions attributed to ipl_* there 71)
+--- kernel8-r0563-c3-f-capricorn (Capricorn One (Cydonia).adf)
+  [PASS] the -g rebuild of A3 is byte-identical to the delivered kernel8-r0563-c3-f-capricorn.img (ed67b9e68f8c62982a939a6bb029a4c75ae1fafa1c45649acd11d6e8d0f5b683)
+  [PASS] the base's -g build is byte-identical to its build without -g (f38ee20feec817b6...)
+  == a3 capricorn (c6afab8e9f12)
+    symbol enter_one_cck.part.0                2796 instructions
+    symbol am_bus_cpu_cycle                     208 instructions
+    symbol guest_run_kickstart.constprop.0     1920 instructions
+    enter_one_cck.part.0: 0 instructions attributed to the window's functions (ipl_note_write, am_chipset_ipl_at, am_chipset_ipl_polled, am_chipset_attach_clock)
+    enter_one_cck.part.0: the derivation (derive_ipl with ipl_level_of): 75 instructions
+    enter_one_cck.part.0: stores at a window field's offset attributed to the tick or an ipl_ function: 0
+    enter_one_cck.part.0: stores at those offsets by ANY function (other structures can share an offset; listed for reading): 0
+    poll candidates (loads of offset 736 in machine_step/am_chipset_ipl): 1
+    THE POLL'S FAST PATH: 3 instructions (from the test's load to the composition's external_ipl load, the cpu_word_cycles zeroing excluded):
+    -- enter_one_cck.part.0 by (file, function):
+  == base capricorn (b44ecff742b8)
+    symbol enter_one_cck.part.0                2796 instructions
+    symbol am_bus_cpu_cycle                     208 instructions
+    symbol guest_run_kickstart.constprop.0     1845 instructions
+    enter_one_cck.part.0: 0 instructions attributed to the window's functions (ipl_note_write, am_chipset_ipl_at, am_chipset_ipl_polled, am_chipset_attach_clock)
+    enter_one_cck.part.0: the derivation (derive_ipl with ipl_level_of): 75 instructions
+    enter_one_cck.part.0: stores at a window field's offset attributed to the tick or an ipl_ function: 0
+    enter_one_cck.part.0: stores at those offsets by ANY function (other structures can share an offset; listed for reading): 0
+    poll candidates (loads of offset 168 in machine_step/am_chipset_ipl): 1
+    THE POLL'S FAST PATH: 3 instructions (from the test's load to the composition's external_ipl load, the cpu_word_cycles zeroing excluded):
+    -- enter_one_cck.part.0 by (file, function):
+Traceback (most recent call last):
+  File "<stdin>", line 8, in <module>
+  File "<stdin>", line 7, in rd
+  File "<stdin>", line 4, in <lambda>
+AttributeError: 'NoneType' object has no attribute 'group'
+--- kernel8-r0563-c4-f-wb13 (Wb13_1.adf)
+  [PASS] the -g rebuild of A3 is byte-identical to the delivered kernel8-r0563-c4-f-wb13.img (140034eb154469f8af3c71f84526573f79f86266bcd9248c9bf5f6174b7d0c1e)
+  [PASS] the base's -g build is byte-identical to its build without -g (e5dc5f931fed4608...)
+  == a3 wb13 (c6afab8e9f12)
+    symbol enter_one_cck.part.0                2796 instructions
+    symbol am_bus_cpu_cycle                     208 instructions
+    symbol guest_run_kickstart.constprop.0     1920 instructions
+    enter_one_cck.part.0: 0 instructions attributed to the window's functions (ipl_note_write, am_chipset_ipl_at, am_chipset_ipl_polled, am_chipset_attach_clock)
+    enter_one_cck.part.0: the derivation (derive_ipl with ipl_level_of): 75 instructions
+    enter_one_cck.part.0: stores at a window field's offset attributed to the tick or an ipl_ function: 0
+    enter_one_cck.part.0: stores at those offsets by ANY function (other structures can share an offset; listed for reading): 0
+    poll candidates (loads of offset 736 in machine_step/am_chipset_ipl): 1
+    THE POLL'S FAST PATH: 3 instructions (from the test's load to the composition's external_ipl load, the cpu_word_cycles zeroing excluded):
+    -- enter_one_cck.part.0 by (file, function):
+  == base wb13 (b44ecff742b8)
+    symbol enter_one_cck.part.0                2796 instructions
+    symbol am_bus_cpu_cycle                     208 instructions
+    symbol guest_run_kickstart.constprop.0     1845 instructions
+    enter_one_cck.part.0: 0 instructions attributed to the window's functions (ipl_note_write, am_chipset_ipl_at, am_chipset_ipl_polled, am_chipset_attach_clock)
+    enter_one_cck.part.0: the derivation (derive_ipl with ipl_level_of): 75 instructions
+    enter_one_cck.part.0: stores at a window field's offset attributed to the tick or an ipl_ function: 0
+    enter_one_cck.part.0: stores at those offsets by ANY function (other structures can share an offset; listed for reading): 0
+    poll candidates (loads of offset 168 in machine_step/am_chipset_ipl): 1
+    THE POLL'S FAST PATH: 3 instructions (from the test's load to the composition's external_ipl load, the cpu_word_cycles zeroing excluded):
+    -- enter_one_cck.part.0 by (file, function):
+Traceback (most recent call last):
+  File "<stdin>", line 8, in <module>
+  File "<stdin>", line 7, in rd
+  File "<stdin>", line 4, in <lambda>
+AttributeError: 'NoneType' object has no attribute 'group'
+releases/R0563_Eon_Interrupt_Sampling/tests/target/c6_static_count.sh: riga 85: EOF non atteso durante la ricerca di "'"
+C6_EXIT=2

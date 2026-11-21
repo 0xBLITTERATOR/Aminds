@@ -56,8 +56,14 @@ print("== %s" % label)
 for s in ("enter_one_cck.part.0", "am_bus_cpu_cycle", "guest_run_kickstart.constprop.0"):
     print("  symbol %-34s %5d instructions" % (s, bysym.get(s, 0)))
 eoc = [x for x in ins if x[1] == "enter_one_cck.part.0"]
-ipl_fns = [x for x in eoc if x[5].startswith("ipl_") or x[5].startswith("am_chipset_ipl") or x[5] == "am_chipset_attach_clock"]
-print("  enter_one_cck.part.0: %d instructions attributed to ipl_* / am_chipset_ipl* / am_chipset_attach_clock" % len(ipl_fns))
+# the WINDOW's functions (A2's, kept by A3): ipl_note_write (a register write's note), am_chipset_ipl_at, am_chipset_ipl_polled, and A3's
+# am_chipset_attach_clock. ipl_level_of is NOT one of them: it is ADR-0023 D3's derivation, which A2 factored out of derive_ipl (the base's
+# derive_ipl holds the same loop), so it is reported with derive_ipl, as the derivation.
+WINF = ("ipl_note_write", "am_chipset_ipl_at", "am_chipset_ipl_polled", "am_chipset_attach_clock")
+ipl_fns = [x for x in eoc if x[5] in WINF]
+der = [x for x in eoc if x[5] in ("derive_ipl", "ipl_level_of")]
+print("  enter_one_cck.part.0: %d instructions attributed to the window's functions (ipl_note_write, am_chipset_ipl_at, am_chipset_ipl_polled, am_chipset_attach_clock)" % len(ipl_fns))
+print("  enter_one_cck.part.0: the derivation (derive_ipl with ipl_level_of): %d instructions" % len(der))
 win = [off[k] for k in ("hold", "rqm", "rqo", "enm", "eno") if k in off and off[k] >= 0]
 chip0 = off.get("chipset", 0)   # rebased: the chipset's own offset from the base register
 def stores_to(xs, cands):
@@ -70,9 +76,12 @@ def stores_to(xs, cands):
     return out
 # window-field stores in enter_one_cck: at the machine-relative and the chipset-relative offsets
 cand = set(win) | set(w - chip0 for w in win if w - chip0 >= 0)
-ws = [x for x in stores_to(eoc, cand) if x[4] not in ("?",) and (x[4].startswith("ipl_") or x[4].startswith("am_chipset_ipl") or x[4] == "am_chipset_tick")]
+allws = stores_to(eoc, cand)
+ws = [x for x in allws if x[4] in WINF or x[4] == "am_chipset_tick" or x[4] == "ipl_level_of"]
 print("  enter_one_cck.part.0: stores at a window field's offset attributed to the tick or an ipl_ function: %d" % len(ws))
 for x in ws: print("     %x: %-40s ; %s:%d %s" % x)
+print("  enter_one_cck.part.0: stores at those offsets by ANY function (other structures can share an offset; listed for reading): %d" % len(allws))
+for x in allws: print("     %x: %-40s ; %s:%d %s" % x)
 # the poll's fast path: in the symbol holding machine_step, from the first load of the poll's test field to the load of
 # bus.external_ipl (the composition), on the fall-through path; the zeroing of cpu_word_cycles interleaved there is the step's, not the poll's
 g = [x for x in ins if x[1] == "guest_run_kickstart.constprop.0"]
