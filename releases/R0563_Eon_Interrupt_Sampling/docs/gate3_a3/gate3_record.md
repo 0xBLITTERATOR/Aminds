@@ -252,11 +252,11 @@ A `git clone --no-hardlinks`, detached and clean, with the local Reference tags 
   The image is built (above) but not delivered.
 - ***Spooky Town*: the row stays** (rule L, always).
 - ***State of the Art*, *Capricorn One*, *Workbench 1.3*: their rows stay.** Their only board passes are on machines without R0563 (R0559 shipped; R0564's sitting). R0563 changes them on the PC: field 4008, field 219, 68 fields of audio (A2's Gate 3). A2's machine, equal to A3 on the PC, never ran them on the board: the joint sitting's H rows were not run. Both F and H stay, as in A2's sheet. The sheet offers boot 4 (F *Workbench 1.3*) as a possible skip beside boot 7, as the stack's sheet did; **the choice is his.**
-- **The run sheet:** `docs/gate3_a3/run_sheet.txt` (Italian): 7 boots; no probe image and no rule-L criterion on a probe image (R-DM-PROBE-L).
+- **The run sheet:** `docs/gate3_a3/run_sheet.md` (Italian): 7 boots; no probe image and no rule-L criterion on a probe image (R-DM-PROBE-L).
 
 ## 17. For Francesco (and the main session)
 
-1. **The sitting:** `docs/gate3_a3/run_sheet.txt` (Italian), 7 boots. The kernels are in per-kernel folders in `/home/francesco/aminds-build/r0563-a3-images/`, each with its `config.txt` and `SHA256SUMS` (his layout of 2026-11-21). **Nothing is in the delivery directory**; the main session places them.
+1. **The sitting:** `docs/gate3_a3/run_sheet.md` (Italian), 7 boots. The kernels are in per-kernel folders in `/home/francesco/aminds-build/r0563-a3-images/`, each with its `config.txt` and `SHA256SUMS` (his layout of 2026-11-21). **Nothing is in the delivery directory**; the main session places them.
 2. **The skip rule removes *Eon*'s row**, and only it. The other three titles keep F and H; boot 4 (F *Workbench 1.3*) is offered as his choice.
 3. **What decides A3 is boot 1, rule L on *Spooky Town*.** On the host and in the board compiler's code, the stopped-CPU step is the shipped machine's (3-instruction poll, `enter_one_cck` 2,796, no per-CCK store, 0 slow-path polls while stopped). The executed-step residual (R-IPL-STAMPS) remains. Its PMU delta is an estimate for the record, not a criterion.
 4. **A strengthening of the spec, mine:** T-EQUIV also checks A2's canonical zero (no window, all four mask/old fields zero). The M6 mutant showed A3's fast path relies on it (section 5.1).
