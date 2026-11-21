@@ -35,11 +35,9 @@ Roadmap revision opens them.
 
 Before any release work on this repository:
 
-1. Read the active persistent state file. **Currently TWO, side by side
-   (his "1:a", 2026-11-16): `DISK_MENU_MILESTONE_STATE.md`** — the Disk Menu
-   milestone of Roadmap v2.2, opened 2026-11-16 at Gate 0 (R0564, the F12
+1. Read the active persistent state file. **Currently ONE: `SIMD_PATHS_MILESTONE_STATE.md`** (below). **`DISK_MENU_MILESTONE_STATE.md` is closed history: Disk Menu CLOSED by Francesco 2026-11-21** ("a: chiudi (Recommended)", then "a: applica (Recommended)" to the closure audit: R-DM-COST and R-DM-STOPFRAME closed, 14 rows re-homed to SIMD Paths' register). *(2026-11-21: this said TWO files side by side, true only from 2026-11-16 until the closure. Fixed, not worked around.)* Disk Menu was the milestone of Roadmap v2.2, opened 2026-11-16 at Gate 0 (R0564, the F12
    menu choosing DF0's diskette; DF0 only, the machine running, a
-   project-drawn font; **ADR-0086 RATIFIED 2026-11-17**, "R0564: ratifico; tutte a».", as received, every question (a); its Amendment A1 RATIFIED 2026-11-18; **R0564 FROZEN 2026-11-21**, his "a: congela e unisci (Recommended)", merged to `main`, the shipped image `kernel8-r0564-shipped.img`, the menu on by default (`releases/R0564_Disk_Menu/docs/gate5_freeze.md`); its sitting passed every row, the board Oracle on *Workbench 1.3* PASS, rule L held with the menu closed and open; **next: the milestone's closure, proposed to him**) *(2026-11-21: this parenthesis said Gate 1 was next, then Gate 3 on Opus, true only until Gates 1-4 and the freeze. Fixed, not worked around.)* — **and `SIMD_PATHS_MILESTONE_STATE.md`**, which stays
+   project-drawn font; **ADR-0086 RATIFIED 2026-11-17**, "R0564: ratifico; tutte a».", as received, every question (a); its Amendment A1 RATIFIED 2026-11-18; **R0564 FROZEN 2026-11-21**, his "a: congela e unisci (Recommended)", merged to `main`, the shipped image `kernel8-r0564-shipped.img`, the menu on by default (`releases/R0564_Disk_Menu/docs/gate5_freeze.md`); its sitting passed every row, the board Oracle on *Workbench 1.3* PASS, rule L held with the menu closed and open; the milestone CLOSED the same day) *(2026-11-21: this parenthesis said Gate 1 was next, then Gate 3 on Opus, true only until Gates 1-4 and the freeze. Fixed, not worked around.)* — **The active file, `SIMD_PATHS_MILESTONE_STATE.md`**, stays
    open (R0561 held; R-SPEED-SPOOKY CLOSED 2026-11-16, "ok chiusa spooky a ratio=100"; and **R0563**, opened 2026-11-16 by
    "2:a": *Eon*'s missing wolf head and lower bird flock, a Reference
    correction of convention H-7, the 68000 taking a self-raised interrupt
