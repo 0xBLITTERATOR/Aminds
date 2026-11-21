@@ -43,3 +43,13 @@ Kept as the sitting runs, so that his words are recorded verbatim before the Gat
   - The worst other window is t = 165 at -2,826 us. R0559 F1's acceptance reading had its worst window at -2,546 us (t = 315), and t = 10 at -1,810 us.
 - **His ears heard nothing**, so the audio ring absorbed both windows. Rule L is the criterion all the same (R0558, "L1 c0, L2 5").
 - **What the run sheet says this means:** the stack cannot say which release is the cause. Either R0563's per-instruction cost (G2 C-10: to Francesco with the numbers) or R0564's change to the image's code layout (ADR-0086 A1.8: back to Gate 1). Host analysis comes first. The two single-release images `kernel8-r0563-f-spooky.img` and `kernel8-r0564-f-spooky.img` exist, and booting them is his decision.
+- **Host investigation, 2026-11-21** (static and host analysis only, nothing booted; evidence in `/home/francesco/aminds-build/t10-stack-invest/evidence/`, not committed).
+  - **Verdict: R0563, not a loop split.** Each of the four images (shipped, R0563, R0564, stack) was rebuilt with `-g` and checked byte-identical to the judged image.
+    - `aud_arc` is 150 instructions in all four; the split signature was 288.
+    - GCC's lsplit record from the stack image's own link performs no audio split.
+  - **CC-41's cost.** The poll's fast path grows from 3 to about 18 instructions per `am_machine_step`, and `enter_one_cck` gains one store per colour clock. On the board, the stack's PMU instruction count minus F1's grows by about 10 to 12.6 instructions per step (r = 0.966 over 74 windows).
+  - **Why these two windows.** t = 10 and t = 120 are the fields where the 68000 is stopped and steps once per colour clock, the shipped machine's zero-margin windows. On the host, R0563's cost there is +3.3 % (period-1 fields 314-392) and +4.5 % (the stopped-CPU fields), against +0.21 % over the whole title. Gate 3's "about 0 % on Spooky Town" was a whole-title mean.
+  - **R0564 alone** leaves `enter_one_cck`, `am_bus_cpu_cycle` and `am_chipset_custom_write` unchanged; `ks_field` grows with the menu code (once per field). Its layout share is not excluded by the host. One boot of `kernel8-r0564-f-spooky.img` can clear it; the prediction is t = 10 near -2 ms.
+  - **Proposed, not made:**
+    - (1) A re-spelling of the poll with identical stored state, a window open exactly when `ipl_hold_until != 0`: about 14 instructions down to about 5 per step, with hashes unchanged (to be proven).
+    - (2) Likely needed beyond (1): no per-step or per-CCK cost when no window is open. That changes hashed fields that ADR-0023 A2 names, so it goes back to Gate 1/2. The alternative is the t10b research's F2. Both are Francesco's.
