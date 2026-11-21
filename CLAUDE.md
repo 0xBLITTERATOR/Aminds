@@ -39,16 +39,19 @@ Before any release work on this repository:
    (his "1:a", 2026-11-16): `DISK_MENU_MILESTONE_STATE.md`** — the Disk Menu
    milestone of Roadmap v2.2, opened 2026-11-16 at Gate 0 (R0564, the F12
    menu choosing DF0's diskette; DF0 only, the machine running, a
-   project-drawn font; **ADR-0086 RATIFIED 2026-11-17**, "R0564: ratifico; tutte a».", as received, every question (a); its Amendment A1 RATIFIED 2026-11-18; **R0564 FROZEN 2026-11-21**, his "a: congela e unisci (Recommended)", merged to `main`, the shipped image `kernel8-r0564-shipped.img`, the menu on by default (`releases/R0564_Disk_Menu/docs/gate5_freeze.txt`); its sitting passed every row, the board Oracle on *Workbench 1.3* PASS, rule L held with the menu closed and open; **next: the milestone's closure, proposed to him**) *(2026-11-21: this parenthesis said Gate 1 was next, then Gate 3 on Opus, true only until Gates 1-4 and the freeze. Fixed, not worked around.)* — **and `SIMD_PATHS_MILESTONE_STATE.md`**, which stays
+   project-drawn font; **ADR-0086 RATIFIED 2026-11-17**, "R0564: ratifico; tutte a».", as received, every question (a); its Amendment A1 RATIFIED 2026-11-18; **R0564 FROZEN 2026-11-21**, his "a: congela e unisci (Recommended)", merged to `main`, the shipped image `kernel8-r0564-shipped.img`, the menu on by default (`releases/R0564_Disk_Menu/docs/gate5_freeze.md`); its sitting passed every row, the board Oracle on *Workbench 1.3* PASS, rule L held with the menu closed and open; **next: the milestone's closure, proposed to him**) *(2026-11-21: this parenthesis said Gate 1 was next, then Gate 3 on Opus, true only until Gates 1-4 and the freeze. Fixed, not worked around.)* — **and `SIMD_PATHS_MILESTONE_STATE.md`**, which stays
    open (R0561 held; R-SPEED-SPOOKY CLOSED 2026-11-16, "ok chiusa spooky a ratio=100"; and **R0563**, opened 2026-11-16 by
    "2:a": *Eon*'s missing wolf head and lower bird flock, a Reference
    correction of convention H-7, the 68000 taking a self-raised interrupt
    before the next instruction; ADR-0023 A2 RATIFIED 2026-11-18 and Gate 3
    done on it, but its rule-L failure on *Spooky Town* at the joint sitting
    with R0564 sent it **back to Gate 1** by his "b: subito al Gate 1"
-   (2026-11-21): **ADR-0023 Amendment A3 PROPOSED**, branch
-   `r0563-gate1-rev3`, its blind Gate 2 on Opus, then his ratification; the
-   stack `stack-r0563-r0564` is history) *(2026-11-21: this said R0563 was at
+   (2026-11-21): **ADR-0023 Amendment A3 RATIFIED 2026-11-21** ("ratifico,
+   tutte a (Recommended)", Q1-Q5 a; blind Gate 2 PASS WITH CONDITIONS
+   C-1..C-8, applied), branch `r0563-gate1-rev3`; **Gate 3 on Opus next, on
+   `main` after R0564's freeze**; the stack `stack-r0563-r0564` is history)
+   *(2026-11-21: this said A3 was PROPOSED with its Gate 2 to come, true only
+   until his ratification. Fixed, not worked around.)* *(2026-11-21: this said R0563 was at
    Gate 0, true only until 2026-11-17. Fixed, not worked around.)*. Release numbers are one sequence
    across both. — The SIMD Paths milestone, the seventh of
    Roadmap v2.1 §9B, opened 2026-11-07 at Gate 0 when Francesco **CLOSED
