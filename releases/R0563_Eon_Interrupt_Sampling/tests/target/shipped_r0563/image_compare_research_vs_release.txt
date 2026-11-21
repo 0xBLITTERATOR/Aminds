@@ -1,0 +1,11 @@
+image_compare: base vs release-name: 1353 functions in common, 1353 identical normalised, 0 differ; 0 only in base, 0 only in release-name
+functions that differ (name: instructions base -> release-name; calls bl/blr base -> release-name):
+only in base: none
+only in release-name: none
+entries (address, mod 16, mod 64), base | release-name:
+  fb_on_line             0x809d0 0 16             | 0x809d0 0 16
+  am_bus_present         0xa1070 0 48             | 0xa1070 0 48
+  am_bus_deliver_rows    0xa15c0 0 0              | 0xa15c0 0 0
+  fb_on_frame            0x80e40 0 0              | 0x80e40 0 0
+  ks_cut                 0x82800 0 0              | 0x82800 0 0
+  gov_present_gated      absent                   | absent
