@@ -1,0 +1,120 @@
+# ADR-0011 Amendment A1 (R0565) - a data-access Address Error stacks, as its program counter, the address of the first instruction word not yet consumed (bug E, *Shinobi*; convention CC-47)
+
+**Status: RATIFIED 2026-11-22 by his advance words (risposte.md); text at commit <TBD>. Except question E-1 (A1.4) and the part of CC-47 it decides, which are outside the advance ratification and wait for his answer (`docs/gate1/ratifica.txt`, DA DECIDERE 1).** Gate 1 final text, 2026-11-22; the blind Gate 2 (Opus, his Q10 a) reviews it as ratified. A Gate 2 BLOCKING finding whose fix changes a rule goes back to him (`docs/gate0/risposte.md`, the bounds). Model: Opus 5.5.
+
+- **His answer, as received (2026-11-22, `docs/gate0/risposte.md`):** Q6 within the bundled answer *"a: tutte raccomandate (Recommended)"*. As asked (`docs/gate0/domande.md`, Q6): *"a) L'indirizzo della prima parola dell'istruzione non ancora letta (regola di WinUAE; per TST.L $0001.W a X: X+4)."*
+- **Letter, checked.** `docs/adr/0011-data-access-alignment-wrapper-layer.md` has no amendment on any branch, so this is **A1**. **CC-47** follows CC-46.
+
+## A1.1 - Why
+
+*Shinobi*'s first protection raises a deliberate Address Error (`TST.L $0001.W`) and RTEs through the frame (Gate 0 `t1_titles.md` section 2a). The model stacks the instruction's own address: *"The pushed `pc` in the resulting frame is the faulting instruction's OWN address ... this codebase's own choice is the more debuggable one and is disclosed, not hidden"* (`docs/adr/0011-data-access-alignment-wrapper-layer.md:105-110`). The RTE therefore re-executes the faulting TST, and the game loops for ever.
+
+The campaign set the stacked PC aside as *"out of scope on documentary grounds - the manual calls the stacked PC 'unpredictable'"* (`CORRECTNESS_CAMPAIGN_STATE.md:460-462`). That rested on the manual's general sentence alone. The specific sentence (A1.3) bounds it, and +0 is outside the bound.
+
+## A1.2 - The decision
+
+1. **The rule.** For an Address Error raised by a **data** access (the eight `data_*` wrappers, `reference/src/machine/am_cpu.c:2269-2440`, and their callers: an odd word or long operand, stack or vector-relative access of an instruction), the stacked program counter is
+   **PC = X + 2 + E**,
+   where X is the address of the instruction's first word and E is the number of bytes of extension words **consumed before the faulting access**.
+2. **Consumption order (CC-47).** The instruction's extension words are consumed in instruction-stream order. Each operand specifier's extension words (an immediate operand's, a MOVEM register mask, a displacement, an absolute address, a brief index word) are consumed **immediately before that operand's first access**.
+
+   The rule therefore reduces to two cases:
+   - **every instruction except MOVE:** PC = X + L, where L is the instruction's length in bytes. Every extension word precedes the one memory operand's access, or the stack access of JSR, BSR, PEA and LINK.
+   - **MOVE/MOVEA:** a **source read** fault gives PC = X + 2 + (the source operand's extension bytes). A **destination write** fault gives PC = X + L.
+
+   Examples:
+   - `TST.L $0001.W` at X gives **X+4** (*Shinobi*);
+   - `MOVE.L $1001.L,(d16,A1)` source fault gives X+6;
+   - `MOVE.L D0,$1001.L` gives X+6;
+   - `RTS` with an odd SP gives X+2;
+   - `MOVEM.L (d16,A0),D0-D7` with an odd base gives X+6.
+
+   The result is always within 2-10 bytes. The minimum is 2. The maximum, 10, is the length of the longest MC68000 instructions (e.g. `MOVE.L abs.L,abs.L`, `MOVE.L #imm,abs.L`), which matches the UM's upper bound.
+3. **The instruction-fetch case is unchanged.** With an odd PC (the check at the top of `am_cpu_execute_instruction`, ADR-0010), the stacked PC stays the odd fetch address. That is a **convention inside the UM's "in the vicinity of the current instruction"** (6.3.9.1); the UM does not carry the value (`docs/gate1/citation_check.txt` E4). It is part of CC-47.
+4. **IR stays the disclosed placeholder $0000** (ADR-0010). The frame's other fields (the special status word, the access address, SR) are unchanged, and the CPU corpus holds them at 47,389/47,389 (`CORRECTNESS_CAMPAIGN_STATE.md:460-463`).
+5. **The new state, and why it is this.** `am_cpu_t` gains one field, **`cur_opcode`** (`uint16_t`): the opcode word of the instruction being executed. `am_cpu_execute_instruction` stores it immediately before dispatch (`entry->handler(...)`, Ref and new `am_cpu.c:56012`), and nothing else writes it. At the fault, `am_cpu_raise_address_error` computes E from `cur_opcode` and `is_write` with a new static decoder (the spec's section E: `ae_consumed_bytes`). It reads no memory and adds no bus cycle.
+
+   This rests on an invariant the code already holds: **when a wrapper raises the fault, `cpu->pc` still equals X**. Handlers never advance `pc` before their accesses succeed (ADR-0011 `:105-107`). Gate 1 checked it structurally: of 633 functions that reach a fault-raising access in each tree, none assigns `cpu->pc` before it (one false positive, `resolve_scc`, whose `pc += 2` is in a branch that returns first). The check is `specs/tools/ae_pc_scan.py.txt`, with its output `specs/tools/ae_pc_scan_output.txt`. Gate 3 makes it a test.
+
+   Gate 0 proposed a counter of words consumed, advanced at every extension-word read. That is about 900 read sites, on the hot path. A1 replaces it with one 16-bit store per instruction and a decoder on the cold fault path (A1.6).
+6. **The untouched-on-failure contract.** `cur_opcode` is written ahead of the dispatch, the second such write after `reset_line` (Ref `:55912`). The deviation is stated with the same argument: the field is a transient description of the instruction now executing, not architectural state a failed instruction must not have moved.
+
+## A1.3 - Sources and weighing
+
+**[established] Primary (MC68000 User's Manual, `MC68000UM.pdf`, sha256 89b690b1...; locators checked by `docs/gate1/citation_check.txt`):**
+- UM **6.2.5** Exception Processing Sequence (printed p.6-11, PDF 96): *"The stacked program counter value usually points to the next unexecuted instruction. However, for bus error and address error, the value stacked for the program counter is unpredictable and may be incremented from the address of the instruction that caused the error."* Gate 0 cited this as "6.2.4"; it is 6.2.5 (citation check E1).
+- UM **6.3.9.1** (printed p.6-16, PDF 101): *"The value saved for the program counter is advanced 2–10 bytes beyond the address of the first word of the instruction that made the reference causing the bus error. If the bus error occurred during the fetch of the next instruction, the saved program counter has a value in the vicinity of the current instruction, even if the current instruction is a branch, a jump, or a return instruction."*
+- UM **6.3.10** (printed p.6-19, PDF 104): *"The exception processing sequence is the same as that for a bus error, including the information to be stacked, except that the vector number refers to the address error vector."*
+- UM Table 8-14 (printed p.8-11): *"Address Error 50(4/7)"* (the entry cost; X-C2 unchanged). PRM Figure B-2 (printed p.B-3): the frame layout.
+
+**Weighing within the primary (B-ii).** 6.2.5's "unpredictable" is the general sentence. 6.3.9.1 is the specific one and bounds it: 2-10 bytes, never 0. So +0 is a primary-source error, and correcting it is a Reference correction (§2.3.1). Which value in 2-10 is not stated; that is the convention, CC-47 (his Q6 a).
+
+**[hypothesis grade] Cross-check** (`docs/gate0/evidence/emulator_reading.txt`; the WinUAE source as Gate 0 downloaded it, `/home/francesco/aminds-build/r0565-scratch/emusrc/winuae_gencpu.cpp`):
+- **WinUAE 975a167c**: the base rule is the words fetched before the fault (`gencpu.cpp:5430`, `:3352`, `:3592-3595`, `:3721-3729`, `:3267-3270`; frame `newcpu_common.cpp:1657-1666`). That is A1's rule, and for `TST.L $0001.W` it gives X+4. **WinUAE then adjusts it in two places Gate 0's question did not show** (read by Gate 1 at `gencpu.cpp:3256-3264`):
+  - **MOVE writes:** `pcextra = -2` when the source is a memory mode other than immediate and the destination is (xxx).L; `0` for destination modes from (d16,An) on; `+2` otherwise;
+  - **`exception_pc_offset_extra_000`** for SUBX, SBCD, ADDX, ABCD, CMPM and MOVE from SR (`:5676`, `:5750`, `:5892`, `:5966`, `:6314`, `:6752`).
+
+  These encode the 68000's prefetch, a queue this model does not represent (ADR-0035, the level-2 residual). WinUAE generates them only for its prefetch and cycle-exact 68000 cores (`:3178`).
+- **Moira (vAmiga) 7ae95310**: the PC at the faulting read, plus a per-addressing-mode table (`MoiraExec_cpp.h:25-30`): -2 for (d16,An), (d8,An,Xn) and the PC-relative modes, +2 for byte/word -(An). Recorded as dissent (his Q6 chose a, not b).
+- On *Shinobi*'s case all three give X+4.
+
+## A1.4 - The open question E-1 (outside the advance ratification: `ratifica.txt` DA DECIDERE 1; recommendation (a))
+
+His Q6 a reads *"la prima parola dell'istruzione non ancora letta (regola di WinUAE)"*. Gate 0's question described WinUAE's rule as the words fetched, and did not show its prefetch adjustments. The two readings differ only for MOVE writes and for SUBX/SBCD/ADDX/ABCD/CMPM/MOVE from SR. They are equal for *Shinobi* and for every case the survey needs.
+- **(a) [recommended]** The rule as his answer's words state it: this instruction's own words, in the order of CC-47, one rule and no table. WinUAE's prefetch adjustments are recorded as dissent, row **R-AE-PREFETCH**, with its trigger: the prefetch queue's level-2 work (ADR-0035), or an admitted source or measurement. Reason: the adjustments describe a prefetch the model does not have. Adopting them as a table would model a mechanism's effect without the mechanism, and they are hypothesis grade.
+- **(b)** Also adopt WinUAE's two adjustments, as a second table in the decoder.
+
+## A1.5 - Convention
+
+| id | convention | trigger |
+|---|---|---|
+| **CC-47** | A data-access Address Error stacks PC = X + 2 + the bytes of the extension words consumed before the faulting access. Extension words are consumed in instruction-stream order, each operand's immediately before its first access (so MOVE's source fault excludes the destination's words). The instruction-fetch case stacks the odd fetch address. Both values are conventions inside the UM's "2-10 bytes" and "in the vicinity". | an admitted source or an original-hardware measurement of the stacked PC; or the prefetch queue's level-2 work (ADR-0035), which would reopen MOVE's and the five instructions' cases (R-AE-PREFETCH) |
+
+## A1.6 - What changes, and the texts annotated
+
+- **Code (both trees, `am_cpu.c`):**
+  - `am_cpu_raise_address_error` (Ref and new `:1924`) pushes `cpu->pc + ae_consumed_bytes(...)` for `is_instruction == 0`, and `cpu->pc` unchanged for `is_instruction == 1` (the push at `:1957`);
+  - `ae_consumed_bytes` is new, static, beside it (spec section E gives its exact case table);
+  - `am_cpu_execute_instruction` stores `cur_opcode` before dispatch (`:56012`).
+- **A direct bench call** of `am_cpu_raise_address_error` (the primitive's own tests) computes E from whatever `cur_opcode` holds. That is 0 after init and reset, and opcode $0000 is ORI.B #imm,D0, so E = 2 (its immediate word) and the stacked PC is X+4. **The spec pins this.** A bench that wants +0 cannot ask for it any more, and the existing tests that assert the old value are amended where they live (spec section E lists them).
+- **Header (both trees):** `include/aminds/am_cpu.h`, `cur_opcode` appended after `reset_line` (`:19367`), with its contract; the primitive's comment is annotated.
+- **ADR-0011 annotated in place:** `:105-110` ("the faulting instruction's OWN address ... disclosed"), as "re-decided by A1: X + 2 + E, CC-47".
+- **ADR-0010 annotated in place:** the frame's PC field description (the IR placeholder stays).
+- **Register annotated:** `CORRECTNESS_CAMPAIGN_STATE.md:460-462`: "the stacked PC is in scope since R0565 (UM 6.3.9.1's 2-10 bytes), ADR-0011 A1".
+- **Size pins (new machine):** `sizeof(am_cpu_t)` grows, together with ADR-0087's `trace_pending`. The pins in `src/hal/rpi4/main.c:252-255` and `tests/machine/test_disk_drive.c:1411-1434` are re-measured at Gate 3 and annotated as R0563's were.
+- **Barrier hash (new machine):** `cur_opcode` is hashed in group 2 (`src/machine/am_machine.c`, after `last_instruction_timing`).
+
+## A1.7 - Acceptance
+
+1. *Shinobi* passes its first protection (host, Oracle epsilon = 0).
+2. Host tests (spec section E). There is one per addressing-mode family, read and write, each pinning the stacked PC:
+   - abs.W, abs.L, (An), (An)+, -(An), (d16,An), (d8,An,Xn) and the PC-relative source modes, as single-operand forms;
+   - MOVE source-fault and destination-fault pairs over the eleven source modes, including the 10-byte case;
+   - MOVEM, JSR, BSR, PEA, LINK, RTS, RTE, RTR, UNLK, CMPM, ADDX/SUBX -(An);
+   - the instruction-fetch case (unchanged).
+3. **The decoder's exhaustiveness** (spec section E, T-E-LEN): for every one of the 65,536 opcodes that the dispatch table decodes and that can make a data access, `ae_consumed_bytes(op, 1)` equals the handler's own `pc` advance on a successful, non-branching execution, and MOVE's source case equals 2 + the source extension. Flow-control opcodes are pinned against an explicit list.
+4. The CPU validation corpus (R0367's harness) is re-run: the special status word and the access address stay 47,389/47,389. **Informative only, if the corpus is fetched** (`tools/fetch_vectors.sh`; MAME-generated, hypothesis grade): the share of frames whose stacked PC agrees with A1, stated by instruction family.
+5. The acceptance set: **0 F lines differ under E** (Gate 0 t3: no Address Error is raised in the set).
+
+## A1.8 - Alternatives
+
+- **The words-consumed counter** (Gate 0's draft): equal results, about 900 hot-path sites. Rejected (§6.5, and rule L).
+- **Re-read the opcode at the fault** (no new field). Rejected: within the instruction a DMA channel may have rewritten the word, and then the decoder would describe an instruction that is not the one executed. Exactness costs one store.
+- **Moira's per-mode table** (Q6 b): rejected by his Q6 a. Recorded as dissent.
+- **Also stack the opcode as IR** (`cur_opcode` makes it available): not needed by any title, and outside his Q6. Rejected under §6.5 and rowed as **R-AE-IR** (trigger: a title that reads the frame's IR).
+
+## A1.9 - Register
+
+New rows at the freeze:
+- CC-47;
+- R-AE-PREFETCH (if E-1 is (a));
+- R-AE-IR;
+- **R-AE-DOUBLE**, his Q8 a: *"if an address error occurs during the exception processing for a bus error, address error, or reset, the processor is halted"* (UM 6.3.10, p.6-19). The model re-enters the vector. It stays out of R0565: no title needs it, and only how a crash looks changes. Trigger: a title or test that depends on the halt.
+
+R-DM-GAMES gains "E corrected".
+
+## A1.10 - What his advance words ratify
+
+His words, as received (2026-11-22, `docs/gate0/risposte.md`, "Advance ratification"): *"ok ratifico a priori tutto quello che avrai da richiedermi al punto 2"*. Within their bounds they ratify the following.
+
+This text with CC-47 for every case Q6 a settles: the base rule ("la prima parola dell'istruzione non ancora letta"), *Shinobi*'s X+4, and the instruction-fetch case unchanged. **Not covered:** question E-1 (A1.4), whether "WinUAE's rule" includes WinUAE's prefetch adjustments, and so MOVE's and the five instructions' cases. Gate 0's question did not show those adjustments, so Q6 does not settle them. It waits for his answer (`ratifica.txt`, DA DECIDERE 1).

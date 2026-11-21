@@ -1,0 +1,107 @@
+# ADR-0022 Amendment A2 (R0565) - the serial port's output mode: an SDR write in output mode is shifted out on Timer A, and SP is raised after eight CNT pulses (bug B, *Double Dragon*, *Shinobi*; conventions CC-43, CC-44, CC-45)
+
+**Status: RATIFIED 2026-11-22 by his advance words (risposte.md); text at commit <TBD>. Except CC-45, which is outside the advance ratification and waits for his answer (`docs/gate1/ratifica.txt`, DA DECIDERE 2).** Gate 1 final text, 2026-11-22; the blind Gate 2 (Opus, his Q10 a) reviews it as ratified. A Gate 2 BLOCKING finding whose fix changes a rule goes back to him (`docs/gate0/risposte.md`, the bounds). Model: Opus 5.5.
+
+- **His answers, as received (2026-11-22, `docs/gate0/risposte.md`):** Q5 within the bundled answer *"a: tutte raccomandate (Recommended)"*, that is Q5 (i) a and Q5 (ii) a. As asked (`docs/gate0/domande.md`, Q5): *"(i) ... a) la trasmissione si arma lo stesso e avanza ai sottoflussi che arrivano (come vAmiga)."* and *"(ii) ... a) la trasmissione si abbandona (come vAmiga)."*
+- **Letter, checked.** On `main`, `docs/adr/0022-cia-8520-pair.md` has no `## Amendment` heading. **Amendment A1 is R0561's** (the lazy CIA, RATIFIED 2026-11-15, *"R0561: ratifico; Q1 a; Q2 a; Q3 b; Q4 a"*, held and not merged; its annotations exist on `r0561-gate3`, `docs/adr/0022-cia-8520-pair.md:88`, `:105`, `:167` there). Letters are not reused, so this is **A2** (Gate 0 had this right).
+- **CC-43, CC-44, CC-45** follow CC-42 (ADR-0031 A3, this release).
+
+## A2.1 - Why
+
+*Double Dragon* and *Shinobi* acknowledge every key with the same sequence. They set CRA = $57 (START, PBON, OUTMODE toggle, continuous, LOAD, INMODE 0, SPMODE 1), write SDR, then poll ICR bit 3 (SP) until the byte is out (Gate 0 `t1_titles.md`; survey 4.3). The model's SDR write only stores (`reference/src/machine/am_cia.c:660-669`, new `src/machine/am_cia.c:660-669`). Output mode is on ADR-0022's documented-but-deferred list, *"**Output mode remains deferred** - it needs ..."* (`docs/adr/0022-cia-8520-pair.md:228-240`), whose stated reason was *"no consumer yet"*. These two games are its consumers. Without SP the games wait forever on the first key.
+
+## A2.2 - The decision
+
+1. **Start.** A write to SDR while CRA6 (SPMODE) = 1 starts a transmission when none is running: **16 Timer A underflows** are to go. A write while one is running marks the byte **pending** (SDR holds it).
+2. **Count.** Each Timer A underflow that occurs while SPMODE = 1 and a transmission is running counts one. At the 16th:
+   - ICR bit 3 (SP) is raised through the existing `icr_raise`, so the DATA bit is set and IR and /IRQ follow the mask, as for every source (node0142);
+   - a pending byte clears its flag and starts the next 16.
+3. **The pin is not driven from the data.** SP keeps R0419's CC-37: SPMODE = 1 pulls it low, SPMODE = 0 releases it, whatever SDR holds. So the keyboard sees exactly what it sees today, including the handshake pulse latched on SPMODE 0->1 (`am_cia.c:687-760`).
+   - With the games' data byte ($00) this is the documented level (node0140: *"SP will remain at the level of the last data bit transmitted"*).
+   - For other data it is CC-37's stated narrowing, its owner and trigger unchanged.
+   - CNT as an output is not modelled: no consumer on the A500's CIA-A, whose CNT is the keyboard's clock (node0197). That one item stays on the deferral list.
+4. **State.** Two fields are appended to `am_cia_t` after `port_b_input` (`include/aminds/am_cia.h:197`, both trees):
+   - `sdr_out_left` (`uint8_t`): the underflows still to go, 0 = idle;
+   - `sdr_out_pending` (`uint8_t`): a byte written during a transmission.
+   Both are 0 after `am_cia_init` and `am_cia_reset`, by the existing `memset` [inferred from node0153: *"All other registers are reset to zero"* speaks of the chip's registers; an internal transmit count is not a named register, so the zero is the inference that it is internal state of the same kind].
+5. **Conventions** (A2.4): CC-43 (stopped or one-shot Timer A), CC-44 (SPMODE 1->0 abandons), CC-45 (what starts a transmission, and when the count begins).
+
+## A2.3 - Sources and weighing
+
+**[established] Primary (AHRM):**
+- node0140 (Output Mode): *"In the output mode, Timer A is used as the baud rate generator. Data is shifted out on the SP pin at 1/2 the underflow rate of Timer A. ... To begin transmission, you must first set up Timer A in continuous mode, and start the timer. Transmission will start following a write to the serial data register. ... After eight CNT pulses, an interrupt is generated to indicate that more data can be sent. If the serial data register was reloaded with new information prior to this interrupt, the new data will automatically be loaded into the shift register and transmission will continue. If no further data is to be transmitted after the eighth CNT pulse, CNT will return high and SP will remain at the level of the last data bit transmitted. SDR data is shifted out MSB first."*
+- node013E: *"The serial port is a buffered, 8-bit synchronous shift register. A control bit (CRA6) selects input or output mode."*
+- node0146 (CRA6): *"SPMODE 1 = Serial port=output (CNT is the source of the shift clock)"*; node0147, the CRA bit map.
+- node0143 and node0144: SP is ICR bit 3. node0143 gives *"D ICR IR 0 0 FLG SP ALRM TB TA"*, and node0144 the write mask. Gate 0 cited node0142 for the bit number; node0142 carries no bit numbers (`docs/gate1/citation_check.txt` B6).
+- node0142: *"Any interrupt will set the corresponding bit in the DATA register"*; the mask gates IR and /IRQ.
+- node0141: SP and CNT are open drain.
+- node0197: *"The keyboard is interfaced to the system via the serial shift register on one of the 8520 CIA chips. The keyboard data line (KDAT) is connected to the SP pin, the keyboard clock (KCLK) is connected to the CNT pin."* Gate 0's quotation of this node was inexact (B9).
+- node0198, node0172, node0173: the keyboard handshake, *"pulsing the SP line low then high"* (R0419's sources).
+
+**[inferred] The count of 16.** node0140 does not state 16. It is the product of its two figures: eight CNT pulses, at half the underflow rate, take 16 underflows.
+
+**[hypothesis grade] Cross-check.** WinUAE 975a167c `cia.cpp:550-561`, `:1634-1643`:
+- it counts 8 x 2 = 16 underflows, in continuous mode only;
+- it accepts the byte only if SPMODE and START are both set at the write;
+- it raises SP at the 16th.
+
+vAmiga 7ae95310 `CIA.cpp:493-529`, `:661-665`:
+- it raises SP at the 15th underflow plus about 4 CIA cycles;
+- it needs neither START at the write nor continuous mode;
+- it clears its counter on a CRA write that leaves output mode.
+
+Neither drives SP from the shifted bits, and both see the keyboard handshake from CRA6 alone. They disagree on the count and on the preconditions. The count follows node0140's arithmetic, which WinUAE matches; vAmiga's 15 is recorded as the dissent (ADR-0060 terms). The preconditions are conventions either way, decided by his Q5.
+
+**Not admitted:** the MOS 8520 datasheet (ADR-0022 CC-5, *"Discharge: the MOS 8520 datasheet, if Francesco admits it as a source"*, `docs/adr/0022-cia-8520-pair.md:226-227`). It was not consulted.
+
+## A2.4 - Conventions
+
+| id | convention | trigger |
+|---|---|---|
+| **CC-43** | An SDR write with SPMODE = 1 while Timer A is stopped, or in one-shot mode, arms the transmission all the same. It advances only on the Timer A underflows that actually occur, so a stopped timer holds it and a one-shot timer advances it once per restart. node0140 states the required set-up (continuous, started), not what happens without it. vAmiga keeps the byte; WinUAE drops it (the dissent). | an admitted source (the 8520 datasheet, CC-5's discharge) or a hardware measurement |
+| **CC-44** | A CRA write that takes SPMODE from 1 to 0 abandons a running transmission and its pending byte (`sdr_out_left = sdr_out_pending = 0`); no SP is raised for it. The sources are silent; this is vAmiga's reading. | as CC-43 |
+| **CC-45** [outside the advance ratification: `ratifica.txt` DA DECIDERE 2; recommended as written] | A transmission starts only from an SDR write made while SPMODE = 1. A byte written while SPMODE = 0 (the input direction's register) is not transmitted by a later SPMODE 0->1 change. The first of the 16 counted underflows is the first Timer A underflow after the write ("Transmission will start following a write", node0140) [inferred]. WinUAE and vAmiga both require SPMODE at the write. | as CC-43 |
+
+## A2.5 - What changes, and the texts annotated
+
+- **Code (both trees, `am_cia.c`):**
+  1. The SDR case of `am_cia_write` (Ref and new `:660-669`) keeps `cia->sdr = value;` and adds: if SPMODE = 1, then if `sdr_out_left == 0` set it to 16, else set `sdr_out_pending = 1`. Its comment ("OUTPUT mode stays deferred ... still only stores") is annotated.
+  2. The tick (Ref and new `:168-171`): after Timer A's `timer_step`, if `ta_underflowed && SPMODE && sdr_out_left != 0`, decrement. At 0, call `icr_raise(cia, AM_CIA_ICR_SP)`, and if `sdr_out_pending`, clear it and reload 16. The "intra-chip SDR-output->CNT loop ... documented-but-deferred" sentence (`:165-166`) is annotated: output-mode shifting is modelled, CNT output is not.
+  3. The CRA case (`:687`): if the previous CRA had SPMODE = 1 and the new value has it 0, zero both fields (CC-44). This is placed beside the existing handshake block, which is unchanged.
+- **Header (both trees):** `include/aminds/am_cia.h`, the two fields after `port_b_input`, each with its comment.
+- **New machine only:** `hash_cia` (`src/machine/am_machine.c:1271-1284`) hashes the two fields after `port_b_input`, so the determinism instrument covers all CIA state. The barrier stream changes; it changes for every title anyway under G (spec section H).
+- **ADR-0022 annotated in place:** the deferral list (`:228-240`), "Output mode remains deferred" becomes "DISCHARGED by A2 (R0565), except CNT as an output"; `:363` (the accuracy classification's "documented-but-deferred" sentence).
+- **Dependency, named.** R0561 (ADR-0022 A1, the lazy CIA, held) evaluates Timer A lazily. If it lands after R0565, its catch-up must count these underflows, in order, for the transmission (its register row gains this sentence). If R0561 is abandoned, nothing is owed.
+
+## A2.6 - Acceptance (Gate 3 defines and runs)
+
+1. *Double Dragon* and *Shinobi*, both **with keys**, take a key press and go on (host, Oracle epsilon = 0; Gate 0 `evidence/games_all.txt`). On the board, row 3 of the sitting (the real USB keyboard through the RP2040).
+2. Host tests (spec section B), with expected values:
+   - T-B1: CRA = $57 with TA latch L, then SDR $00. ICR SP is clear after 15 underflows and set at the 16th, and the underflows land at the colour clocks the latch implies.
+   - T-B2: a second SDR before the 16th gives SP at 16, then again at 32; a third SDR after the first SP gives SP at 48.
+   - T-B3: Timer A stopped at the write, so no SP; start it, and SP comes 16 underflows later (CC-43).
+   - T-B4: one-shot Timer A, which advances one count per restart (CC-43).
+   - T-B5: SPMODE 1->0 at underflow 8, so no SP ever, and both fields are 0 (CC-44).
+   - T-B6: SDR written with SPMODE = 0, then SPMODE set, gives no SP (CC-45).
+   - T-B7: mask bit 3 set makes IR and the CIA-A /IRQ follow, giving PORTS (ADR-0023 A1).
+   - T-B8: the handshake pulse on SPMODE 0->1 is unchanged (the R0419/R0420 keyboard suites pass unmodified).
+3. The acceptance set: **0 F lines differ under B** (Gate 0 t3: no title of the set writes SDR in output mode; Kickstart's handshake toggles CRA6 only).
+
+## A2.7 - Alternatives
+
+- **Drive SP from the data** (MSB first, the last bit held). This is the documented level, but the keyboard would then see SP high during a byte with a 1 in it, which changes the handshake for every title. No title needs it. Rejected under §6.5 and CC-37 kept; the trigger is CC-37's own.
+- **vAmiga's 15 underflows.** Rejected: node0140's arithmetic gives 16. It is recorded as the dissent.
+- **WinUAE's "drop the byte unless START at the write".** Rejected by his Q5 (i) a.
+
+## A2.8 - Register
+
+- CC-43, CC-44 and CC-45 are rowed at the freeze, verbatim.
+- CC-37's row gains "output-mode shifting modelled (A2); the pin stays data-independent".
+- R0561's row gains the dependency sentence.
+- R-DM-GAMES gains "B corrected".
+
+## A2.9 - What his advance words ratify
+
+His words, as received (2026-11-22, `docs/gate0/risposte.md`, "Advance ratification"): *"ok ratifico a priori tutto quello che avrai da richiedermi al punto 2"*. Within their bounds they ratify the following.
+
+This text, with CC-43 and CC-44 (his Q5 (i) a and (ii) a), their triggers, and the count of 16 as node0140's arithmetic, with vAmiga's 15 recorded as dissent. **Not covered:** CC-45 (A2.4), a convention the sources leave open and Q5 does not settle. It waits for his answer (`ratifica.txt`, DA DECIDERE 2). Until then Gate 3 implements the recommended reading and names it pending.

@@ -1,0 +1,10 @@
+# R0565 Gate 1, 2026-11-22: output of ae_pc_scan.py.txt on both trees.
+== reference/src/machine/am_cpu.c
+functions reaching a fault-raising access (transitively): 633
+pc assigned before the first such call: 1
+resolve_scc
+== src/machine/am_cpu.c
+functions reaching a fault-raising access (transitively): 633
+pc assigned before the first such call: 1
+resolve_scc
+# resolve_scc is a false positive: its pc += 2 is in the Dn branch, which returns before ea_write (Ref am_cpu.c resolve_scc).
