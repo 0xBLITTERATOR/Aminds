@@ -32,4 +32,4 @@ His words, as received: **"avvio x1 completato"**. Image `kernel8-r0563-x1-f-spo
 | A3 as sat | -39,498 | -10,525 |
 | **V2a (research)** | **-2,545** | **-4,388** |
 
-**Reading, against the rule declared before the boot (`run_sheet_v2a.md`): CONFIRMS.** The cause of A3's failure was the shape the compiler gave the per-colour-clock function after A2's split of `derive_ipl`. At t=120 V2a is 1.5 ms later than the shipped machine (612 us inside the limit): the residual cost of A3's step loop (poll and stamps), which the structural check reports and which rule L tolerates. He has not said whether he heard slowdowns or crackle.
+**Reading, against the rule declared before the boot (`run_sheet_v2a.md`): CONFIRMS.** The cause of A3's failure was the shape the compiler gave the per-colour-clock function after A2's split of `derive_ipl`. At t=120 V2a is 1.5 ms later than the shipped machine (612 us inside the limit): the residual cost of A3's step loop (poll and stamps), which the structural check reports and which rule L tolerates. His words for boots 1 and x1: **"nessun rallentamento né crepitio"**.
