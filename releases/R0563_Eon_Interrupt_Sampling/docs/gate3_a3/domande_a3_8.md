@@ -2,7 +2,7 @@ R0563 - Domande per Francesco sull'addendum D-A3.8 (ADR-0023 A3), revisione 2
 =============================================================================
 
 Data: 2026-11-21. Testo dell'addendum: adr0023_a3_addendum_d_a3_8.md (revisione 2, dopo la revisione cieca del Gate 2:
-gate2_d_a3_8_blind_review_1.txt; le risposte punto per punto: gate2_response_d_a3_8.txt).
+gate2_d_a3_8_blind_review_1.md; le risposte punto per punto: gate2_response_d_a3_8.md).
 
 In breve. L'avvio di ricerca x1 (V2a: A3 con derive_ipl scritta come in main) ha CONFERMATO: la regola L tiene in tutte le 76 finestre
 (t = 10 -2.545 us, t = 120 -4.388 us; con A3 com'era: -39.498 e -10.525; la serie: -2.258 e -2.860). Le tue parole: "nessun

@@ -1,6 +1,6 @@
 R0563 - blind Gate 2 review of ADR-0023 A3's addendum D-A3.8, revision 1 (adr0023_a3_addendum_d_a3_8.md and domande_a3_8.md at 29cf784f)
 =========================================================================================================================================
-Recorded 2026-11-21 as received by the main session, verbatim. Answered by revision 2 (gate2_response_d_a3_8.txt).
+Recorded 2026-11-21 as received by the main session, verbatim. Answered by revision 2 (gate2_response_d_a3_8.md).
 
 **Gate 2 verdict: BLOCKED.** Both blocking findings are text-only. Once fixed, expected PASS WITH CONDITIONS C-1 to C-8.
 

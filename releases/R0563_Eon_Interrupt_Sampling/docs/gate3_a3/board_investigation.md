@@ -4,7 +4,7 @@ R0563 Gate 3 on A3 - board investigation: why rule L fails on Spooky Town at t =
 Date: 2026-11-21. Model in force: Fable 5.2 (claude-fable-5-2), the gate-deep-investigation subagent; no fallback observed.
 Bounds: host only. Nothing was run on the board. No file under src/, reference/ or any committed file was edited. Tools, scratch
 trees and builds: /home/francesco/aminds-build/r0563-a3-invest/ (not committed). The ROM and the ADF were read in place.
-[2026-11-21, after the blind Gate 2 review of D-A3.8 (gate2_d_a3_8_blind_review_1.txt, C-7): this line said "This file is not
+[2026-11-21, after the blind Gate 2 review of D-A3.8 (gate2_d_a3_8_blind_review_1.md, C-7): this line said "This file is not
 committed (the main session's)" and placed the evidence only in the scratch directory; the file was committed (87726097), and the
 outputs quoted here (every "evidence/..." below) are now committed in docs/gate3_a3/evidence/investigation/, with a SHA256SUMS.txt,
 copied unchanged from /home/francesco/aminds-build/r0563-a3-invest/evidence/; checked before committing: counts, hashes, figures from

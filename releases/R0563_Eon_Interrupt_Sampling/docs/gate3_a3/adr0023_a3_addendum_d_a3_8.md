@@ -2,8 +2,8 @@ ADR-0023 Amendment A3 - ADDENDUM D-A3.8, REVISION 2 (PROPOSED; not ratified)
 ============================================================================
 
 Status: PROPOSED, revision 2, 2026-11-21. Written for docs/adr/0023-interrupt-backbone.md, after D-A3.7. Nothing here is in force until
-Francesco ratifies it. Revision 1 (98dda7b5; as .md 66f0e552) received a blind Gate 2 verdict BLOCKED (gate2_d_a3_8_blind_review_1.txt:
-B-1, B-2, C-1..C-8, N-1..N-3); gate2_response_d_a3_8.txt maps every finding to the place below that answers it. The research boot x1 has
+Francesco ratifies it. Revision 1 (98dda7b5; as .md 66f0e552) received a blind Gate 2 verdict BLOCKED (gate2_d_a3_8_blind_review_1.md:
+B-1, B-2, C-1..C-8, N-1..N-3); gate2_response_d_a3_8.md maps every finding to the place below that answers it. The research boot x1 has
 been sat and read: condition C is MET (section C), so this addendum is now put to him. Questions: domande_a3_8.md (revision 2). Run sheet
 of the boot: run_sheet_v2a.md. Sitting record: sitting_notes.md. Model in force for this revision: Opus 5.5 (claude-opus-5-5).
 

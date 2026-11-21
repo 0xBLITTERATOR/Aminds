@@ -2,7 +2,7 @@ R0563 - response to the blind Gate 2 review of D-A3.8 (revision 1 -> revision 2)
 =================================================================================
 
 Date: 2026-11-21. Model in force: Opus 5.5 (claude-opus-5-5), a subagent of the main session. Review answered:
-gate2_d_a3_8_blind_review_1.txt (BLOCKED; B-1, B-2, C-1..C-8, N-1..N-3), recorded verbatim. Revision 1 of the addendum and the questions
+gate2_d_a3_8_blind_review_1.md (BLOCKED; B-1, B-2, C-1..C-8, N-1..N-3), recorded verbatim. Revision 1 of the addendum and the questions
 is at 29cf784f; revision 2 is the commit that carries this file. Every finding is addressed; none is declined.
 Names: AD = adr0023_a3_addendum_d_a3_8.md (revision 2); DQ = domande_a3_8.md (revision 2); EV = evidence/d_a3_8_rev2_identity_checks.txt
 (new: host builds made for this response); INV = evidence/investigation/ (new: the investigation's outputs, committed).
@@ -119,8 +119,8 @@ N-3  AD item 6, first bullet: taking 7e87c2d9's statements literally, instead of
 Files of this revision (all under releases/R0563_Eon_Interrupt_Sampling/):
   docs/gate3_a3/adr0023_a3_addendum_d_a3_8.md         revision 2
   docs/gate3_a3/domande_a3_8.md                       revision 2 (Q1, Q2 revised; Q3 new; revision 1's Q3, Q4 moot)
-  docs/gate3_a3/gate2_d_a3_8_blind_review_1.txt       the review, verbatim
-  docs/gate3_a3/gate2_response_d_a3_8.txt             this file
+  docs/gate3_a3/gate2_d_a3_8_blind_review_1.md       the review, verbatim
+  docs/gate3_a3/gate2_response_d_a3_8.md             this file
   docs/gate3_a3/evidence/d_a3_8_rev2_identity_checks.txt   new (B-2, C-5, N-3)
   docs/gate3_a3/evidence/investigation/               new (C-7): 12 files and SHA256SUMS.txt
   docs/gate3_a3/board_investigation.md                header (C-7)
