@@ -1,6 +1,6 @@
 # R0563 A3: the board sitting of 2026-11-21
 
-Boots 1, 5, 6, 7 (his "2-4: salta"). His words, as received: **"run 1 5 6 e 7 completati"**. He has not yet said whether he heard slowdowns or crackle on boot 1.
+Boots 1, 5, 6, 7 (his "2-4: salta"). His words, as received: **"run 1 5 6 e 7 completati"**. His words on Spooky Town (asked for boots 1 and x1 together), as received: **"nessun rallentamento né crepitio"**.
 
 | boot | log | banner | reading | verdict |
 |---|---|---|---|---|
