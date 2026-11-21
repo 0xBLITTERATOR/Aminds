@@ -244,9 +244,38 @@ static uint8_t ipl_level_of(uint16_t intreq, uint16_t intena)
     return level;
 }
 
+/*
+ * RESEARCH VARIANT V2a (branch research-r0563-v2a, Roadmap section 6: no
+ * Gates, may be discarded; NOT release code until ADR-0023 A3's addendum
+ * D-A3.8, drafted beside it, is ratified). derive_ipl keeps the base's
+ * (pre-A2) text, statement for statement, instead of A2's one-line wrapper
+ * over ipl_level_of. The level it stores is the same function of the same
+ * two fields as ipl_level_of's (the 14-bit derivation is written twice, on
+ * purpose): the reason is the board compiler's shaping of the inlined
+ * per-colour-clock function (enter_one_cck.part.0), which the wrapper
+ * reshapes; R0563 Gate 3 on A3, docs/gate3_a3/board_investigation.md
+ * section 6, and sitting_notes.md. ipl_level_of stays the windowed path's.
+ */
 static void derive_ipl(am_chipset_t *chipset)
 {
-    chipset->ipl = ipl_level_of(chipset->intreq, chipset->intena);
+    uint16_t pending;
+    uint8_t level = 0u;
+    unsigned bit;
+
+    if ((chipset->intena & AM_CHIPSET_INT_INTEN) == 0u) {
+        /* F-II3: the master enable off means no level at all, whatever
+         * is latched underneath. Nothing is cleared - INTEN gates. */
+        chipset->ipl = 0u;
+        return;
+    }
+    pending = (uint16_t)(chipset->intreq & chipset->intena & AM_CHIPSET_INTREQ_MASK);
+    for (bit = 0u; bit < 14u; bit++) {
+        if ((pending & (uint16_t)(1u << bit)) != 0u
+                && k_intreq_bit_level[bit] > level) {
+            level = k_intreq_bit_level[bit];
+        }
+    }
+    chipset->ipl = level;
 }
 
 /*
