@@ -1,6 +1,6 @@
 SOMMARIO PER FRANCESCO - i giochi della cartella "Aminds game" sul PC
 =====================================================================
-(Ricerca, nessuna modifica a src/ o reference/. Dettagli e prove: findings.txt, stessa cartella.)
+(Ricerca, nessuna modifica a src/ o reference/. Dettagli e prove: findings.md, stessa cartella.)
 
 TABELLA (macchina di main, Kickstart 1.3 come sulla scheda, disco in DF0; input da copione)
 OK = visto sul PC; KO = non ci arriva; da definire = non ho visto abbastanza per dirlo.
@@ -69,7 +69,7 @@ ALTRO
   a una riscrittura indipendente in Python; il gioco salta a $7F000 dove non c'e' nulla perche' "z"
   e' vuoto). Serve un'altra copia del disco.
 - Toki, Shinobi senza tasti, Arkanoid, Lionheart (caratteri spazzatura), Last Ninja 3 (lentezza),
-  Fire and Ice dopo il disco 2: cause non ancora determinate; i sintomi precisi sono in findings.txt.
+  Fire and Ice dopo il disco 2: cause non ancora determinate; i sintomi precisi sono in findings.md.
 - Chiedono il secondo disco: Fire and Ice (disco dati), Lionheart (disco B), Last Ninja 3 (disco 2).
   Lo strumento fa gia' "disk insert" da copione e l'ho usato.
 - Molti intro dei crack aspettano il PULSANTE SINISTRO DEL MOUSE, non il joystick (Pang, Bomb Jack,

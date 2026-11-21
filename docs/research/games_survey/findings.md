@@ -6,7 +6,7 @@ Asked by Francesco: "prova ad avviare tutti i giochi che ci sono nella cartella 
 "non riesci ad arrivare al gioco vero e proprio?", "si prova anche con il pulsante sinistro del mouse",
 "devi valutare che in alcuni casi come in Pang, potresti non arrivare alle schermate di gioco e devi
 capire qual e' il motivo e proporre una soluzione", and a per-title table Intro / Schermata gioco
-(OK / KO / da definire), which is at the top of sommario.txt.
+(OK / KO / da definire), which is at the top of sommario.md.
 
 
 0. HEADLINE
