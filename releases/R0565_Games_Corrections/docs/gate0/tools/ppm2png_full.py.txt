@@ -1,0 +1,9 @@
+# ppm2png_full.py IN.ppm OUT.png [x0 x1 y0 y1] : full-resolution crop, scratch only
+import sys, re, zlib, struct
+b=open(sys.argv[1],'rb').read(); m=re.match(rb'P6\s+(\d+)\s+(\d+)\s+255\s',b); w,h=int(m.group(1)),int(m.group(2)); px=b[m.end():]
+x0,x1,y0,y1=(int(v) for v in sys.argv[3:7]) if len(sys.argv)>6 else (0,w,0,h)
+def ch(t,d): c=struct.pack('>I',len(d))+t+d; return c+struct.pack('>I',zlib.crc32(t+d)&0xffffffff)
+raw=bytearray()
+for y in range(y0,y1):
+    raw+=b'\x00'; raw+=px[(y*w+x0)*3:(y*w+x1)*3]
+open(sys.argv[2],'wb').write(b'\x89PNG\r\n\x1a\n'+ch(b'IHDR',struct.pack('>IIBBBBB',x1-x0,y1-y0,8,2,0,0,0))+ch(b'IDAT',zlib.compress(bytes(raw),9))+ch(b'IEND',b''))

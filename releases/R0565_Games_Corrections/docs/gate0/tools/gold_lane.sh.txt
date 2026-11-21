@@ -1,0 +1,8 @@
+#!/bin/bash
+# gold_lane.sh : pops lines "VARIANT TITLE" from gold_queue.txt under a lock, runs gold.sh, appends to gold_results.txt
+X=/home/francesco/aminds-build/r0565-scratch
+while true; do
+  l=$(flock $X/gold_queue.lock -c "head -1 $X/gold_queue.txt; sed -i 1d $X/gold_queue.txt")
+  [ -z "$l" ] && exit 0
+  $X/scripts/gold.sh $l >> $X/gold_results.txt 2>&1
+done

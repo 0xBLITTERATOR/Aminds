@@ -1,0 +1,161 @@
+AHRM corpus /home/francesco/ahrm_adcd21/txt (745 node files). Matcher: flattened text (tr), LC_ALL=C /bin/grep -a -q -i -E (bare pattern; A-iv-bis, A-iv-ter, A-iv-quinquies). Generated 2026-11-21.
+## pattern: DSKSYNC|WORDSYNC|DSKSYN
+node0011.txt:  Amiga® Hardware Reference Manual:A Register Summary Alphabetical Order This appendix
+node0012.txt:  A Register Summary / ADKCON, ADKCONR Agnus/ 
+node0030.txt:  A Register Summary / DSKBYTR Agnus/ Read/
+node0034.txt:  A Register Summary / DSKSYNC Agnus/ Read/
+node0036.txt:  A Register Summary / INTENA, INTENAR Agnus/ 
+node0060.txt:  Amiga® Hardware Reference Manual: B Register Summary Address Order This appendix con
+node016D.txt:  7 / / Setting and Clearing Bits / Disk Interrupt Bits 12 and 1 of the interrupt regi
+node016F.txt:  7 / / Setting and Clearing Bits / Figure 7-4: Interrupt Priorities Exe
+node018D.txt:  8 / Floppy Disk Controller / Registers Used by the Disk Subsystem The disk subsystem 
+node018E.txt:  8 / Floppy Disk Controller / Disk Subsystem Timing Figures 8-7, 8-8 and 8-9 show the 
+node0192.txt:  8 / / Disk Subsystem Timing / DSKLEN - Length, Direction, DMA Enable All of the contr
+node0193.txt:  8 / / Timing / DSKBYTR - Disk Data Byte and Status Read (read-only) This register is 
+node0194.txt:  8 / / Timing / ADKCON and ADKCONR - Audio and Disk Control Register ADKCON is the wri
+node0195.txt:  8 / / Disk Subsystem Timing / DSKSYNC - Disk Input Synchronizer The DSKSYNC register 
+node0196.txt:  8 / Floppy Disk Controller / Disk Interrupts The disk controller can issue three kind
+node01AC.txt:  Hard_examples/hw_examples.i ; ; hw_examples.i ; ; This appendix contains an include f
+node025F.txt:  D Index Data-fetch, --> DBLPF, 87 , 90 DDFSTOP, 60-61 , 80 , 82 , 91 , 99 DDFSTRT,
+node0261.txt:  Disk Index Disk, 20 controller, 6 , 241 DMA, 246 DMA pointer registers, 246 
+node0285.txt:  T,U,V,W,Z Index TAS, 196 , 223 Trackball, --> Trackdisk, 9 TSRE, 259 UART, 255 
+## pattern: \bSDR\b|serial data register|SPMODE|shift register
+node003D.txt:  A Register Summary / SERDAT, SERDATR Agnus/ 
+node0040.txt:  A Register Summary / SPRxDATA, SPRxDATB Agnus/ 
+node0111.txt:  E / / External Disk Interface Specification / Identification Mode An identification m
+node011B.txt:  6 Blitter Hardware / DMA Channels The blitter has four DMA channels -- three source c
+node012E.txt:  Amiga® Hardware Reference Manual: F 8520 Complex Interface Adapters This appendix co
+node012F.txt:  F 8520 Complex Interface Adapters / Chip Register Map Each 8520 has 16 registers that
+node013E.txt:  F 8520 Complex Interface Adapters / Serial Shift Register (SDR) The serial port is a 
+node013F.txt:  F / Serial Shift Register (SDR) / Input Mode In input mode, data on the SP pin is shi
+node0140.txt:  F / Serial Shift Register (SDR) / Output Mode In the output mode, Timer A is used a
+node0141.txt:  F / Serial Shift Register (SDR) / Bidirectional Feature The bidirectional capability 
+node0146.txt:  F / Control Registers / Control Register A BIT NAME FUNCTION --- ---- 
+node0147.txt:  F / Control Registers / Bitmap of Register CRA REG# NAME UNUSED SPMODE INMODE LOA
+node0197.txt:  8 Interface Hardware / The Keyboard The keyboard is interfaced to the system via the 
+node01A3.txt:  8 / Serial I/O Interface / Contents Of The Receive Data Register The serial input dat
+node01A4.txt:  8 / Serial I/O Interface / How Output Data Is Transmitted You send data out on the tr
+node01AB.txt:  H External Disk Connector Interface / Device I.D. This interface supports a method of
+node01AD.txt:  Amiga® Hardware Reference Manual: List of Figures Figure 1-1: Block Diagram for the
+node027F.txt:  R,S Index RAM, --> RAMEX, 321 Reboot, 223-224 Refresh, 20 Reset, 223 Resolution 
+node0283.txt:  Serial Shift Register Index Serial Shift Register, 345 bidirectional feature, 346 
+## pattern: DDFSTOP|DDFSTRT|data[- ]fetch
+node0011.txt:  Amiga® Hardware Reference Manual:A Register Summary Alphabetical Order This appendix
+node0023.txt:  A Register Summary / BPLxDAT Agnus/ Read/
+node002C.txt:  A Register Summary / DDFSTOP, DDFSTRT Agnus/ 
+node0060.txt:  Amiga® Hardware Reference Manual: B Register Summary Address Order This appendix con
+node0064.txt:  3 Playfield Hardware / Forming a Basic Playfield To get you started, this section des
+node0072.txt:  3 / Basic Playfield / Telling the System How to Fetch and Display Data After defining
+node0077.txt:  3 / Forming a Basic Playfield / Basic Playfield Summary The steps for defining a basi
+node007B.txt:  3 / Dual-playfield Display / Dual-Playfield Priority and Control Either playfield 1 o
+node007F.txt:  3 / All Sizes / When the Big Picture is Larger than the Display Window If you design 
+node0080.txt:  3 / / When Picture is Larger than Window / Specifying the Modulo For a memory picture
+node0081.txt:  3 / / When Picture is Larger than Window / Specifying the Data Fetch The data-fetch r
+node0085.txt:  3 / Bitplanes and Windows of All Sizes / Maximum Display Window Size The maximum size
+node0086.txt:  3 Playfield Hardware / Moving (Scrolling) Playfields If you want a background display
+node0088.txt:  3 / Moving (Scrolling) Playfields / Horizontal Scrolling You can scroll playfields ho
+node0089.txt:  3 / / Horiz. Scrolling / Specifying Data Fetch in Horizontal Scrolling The normal dat
+node008A.txt:  3 / / Horiz. Scrolling / Specifying the Modulo in Horizontal Scrolling As always, the
+node008C.txt:  3 / Moving (Scrolling) Playfields / Scrolling Playfield Summary The steps for definin
+node0092.txt:  3 Playfield Hardware / Summary of Playfield Registers This section summarizes the reg
+node00B1.txt:  4 / Forming a Sprite / Screen Position A sprite's screen position is defined as a set
+node00CE.txt:  4 / / Control Registers / SPR0CTL This register is normally used only by the sprite 
+node011A.txt:  6 Blitter Hardware / Memory Layout The blitter is a word blitter, not a bit blitter. 
+node012B.txt:  6 Blitter Hardware / Blitter Operations and System DMA The operations of the blitter 
+node01AC.txt:  Hard_examples/hw_examples.i ; ; hw_examples.i ; ; This appendix contains an include f
+node01AD.txt:  Amiga® Hardware Reference Manual: List of Figures Figure 1-1: Block Diagram for the
+node01AE.txt:  Amiga® Hardware Reference Manual: Glossary A 
+node01DD.txt:  Glossary / data fetch The number of words fetched for each line of the display. 
+node024E.txt:  Blitter Index Blitter, 4 , 6 , 9 , 19 address scanning, 173 addressing, 170 
+node025F.txt:  D Index Data-fetch, --> DBLPF, 87 , 90 DDFSTOP, 60-61 , 80 , 82 , 91 , 99 DDFSTRT,
+node0260.txt:  Data-fetch Index Data-fetch high resolution, 62 in basic playfield, 60 in hor
+node027B.txt:  Playfields Index Playfields allocating memory, 52 , 61 bitplane pointers, 54 
+node0281.txt:  Scrolling Index Scrolling data fetch, 82 delay, 85 horizontal, 82 in dual-
+node02CC.txt:  Hard_examples/lores_playfield.asm ; ; lores_playfield.asm ; ; This example sets up a 
+node02CD.txt:  Hard_examples/hires_playfield.asm ; ; hires_payfield.asm ; ; This example sets up a h
+node02D1.txt:  Hard_examples/HAM_playfield.asm ; ; HAM_playfield.asm ; ; The following example code 
+node02D2.txt:  Hard_examples/sprite_display.asm ; ; sprite_display.asm ; ; This example displays the
+## pattern: VPOSW|VPOSR|\bLOF\b|long frame|long field|short frame
+node0011.txt:  Amiga® Hardware Reference Manual:A Register Summary Alphabetical Order This appendix
+node0045.txt:  A Register Summary / VPOSR, VPOSW Agnus/ 
+node004D.txt:  2 / The WAIT Instruction / Vertical Beam Position The vertical beam position can be r
+node0060.txt:  Amiga® Hardware Reference Manual: B Register Summary Address Order This appendix con
+node00A2.txt:  C / ECS Hardware and the Graphics Library / Determining Chip Revisions The V36 graphi
+node00A3.txt:  C / ECS Hardware and the Graphics Library / SuperHires Mode SuperHires mode provides 
+node00A6.txt:  C / ECS Hardware and Graphics Library / Multi-Sync and Bi-Sync Monitors The enhanced 
+node00AD.txt:  C Enhanced Chip Set / ECS Registers The register map listed below shows the changes a
+node010E.txt:  E / / Game Controller Interface Specification / Light Pen A light pen is an optoelect
+node015F.txt:  7 / Beam Position Detection / Using the Beam Position Counter There are four addresse
+node017E.txt:  8 / Controller Port Interface / Registers used with Controller Port The Amiga chip re
+node0189.txt:  8 / Controller Port Interface / Reading A Light Pen A light pen can be connected to o
+node018A.txt:  8 / / Reading A Light Pen / Reading the Light Pen Registers The light pen register is
+node01AC.txt:  Hard_examples/hw_examples.i ; ; hw_examples.i ; ; This appendix contains an include f
+node0285.txt:  T,U,V,W,Z Index TAS, 196 , 223 Trackball, --> Trackdisk, 9 TSRE, 259 UART, 255 
+node0289.txt:  VPOSR Index VPOSR, 229 , 298 , 299 in playfields, 66 with beam counter, 216 
+node02CD.txt:  Hard_examples/hires_playfield.asm ; ; hires_payfield.asm ; ; This example sets up a h
+## pattern: chip ram|chip memory|extended chip|1F FFFF|08 0000
+node0004.txt:  1 / Components of the Amiga / The MC68000 and the Amiga Custom Chips The Motorola MC6
+node0005.txt:  1 / Components of the Amiga / Amiga Memory System As mentioned previously, the custom
+node0009.txt:  1 / Components of the Amiga / Amiga System Block Diagram The diagram below highlights
+node000B.txt:  1 Introduction / General Development Guidelines The Amiga is available in a variety o
+node0011.txt:  Amiga® Hardware Reference Manual:A Register Summary Alphabetical Order This appendix
+node0048.txt:  2 Coprocessor Hardware / About the Copper The Copper is a general purpose coprocessor
+node0054.txt:  2 / Putting Together a Copper List / Complete Sample Copper List The following exampl
+node0060.txt:  Amiga® Hardware Reference Manual: B Register Summary Address Order This appendix con
+node0082.txt:  3 / / When Picture is Larger than Display Window / Memory Allocation For larger memor
+node0099.txt:  Amiga® Hardware Reference Manual: C Enhanced Chip Set This appendix contains informa
+node009B.txt:  C / New Features of the Enhanced Chip Set / New Memory Limits The A3000 has 1 MB of C
+node00A0.txt:  C / New Features of the Enhanced Chip Set / Built-in A2024 Support Version 2.0 Kickst
+node00B9.txt:  4 / Forming a Sprite / Building the Data Structure After defining the sprite, you nee
+node00D3.txt:  D System Memory Maps / A1000, A500 and A2000 Memory Map Address Range Desc
+node00D4.txt:  D System Memory Maps / A3000 Memory Map Address Range				Description ---------------
+node00DA.txt:  5 / Forming and Playing a Sound / Creating the Waveform Data The waveform used as an 
+node0119.txt:  6 Blitter Hardware / What is the Blitter? The blitter is one of the two coprocessors 
+node011B.txt:  6 Blitter Hardware / DMA Channels The blitter has four DMA channels -- three source c
+node0123.txt:  6 Blitter Hardware / Blitter Done Flag When the BLTSIZE register is written the bli
+node012B.txt:  6 Blitter Hardware / Blitter Operations and System DMA The operations of the blitter 
+node0170.txt:  7 System Control Hardware / DMA Control Many different direct memory access (DMA) fun
+node0191.txt:  8 / / Disk Subsystem Timing / DSKPTH - Pointer to Data You specify the 32-bit wide ad
+node01AE.txt:  Amiga® Hardware Reference Manual: Glossary A 
+node01CB.txt:  Glossary / Chip RAM The area of memory accessible to the Amiga's custom chip set used
+node01ED.txt:  Glossary / Fast RAM General-purpose memory used for programs and data; as opposed to 
+node01FB.txt:  Glossary / local bus The main system bus of an Amiga computer is called the local bus
+node0253.txt:  C Index Cache, 187 , 388 CDANG, 26 Chip Memory, 5-6 , 20 , 105 , 138 , 169 , 170 , 
+node028F.txt:  K / General / The Zorro III Rationale With the creation of the Amiga 3000, it became 
+node0293.txt:  K / / Changes from A2000 Bus / Bus Memory Mapping and Cache Support Another change to
+node02D1.txt:  Hard_examples/HAM_playfield.asm ; ; HAM_playfield.asm ; ; The following example code 
+node02D9.txt:  Hard_examples/sinewave.asm ; ; sinewave.asm ; ; In this example, which gathers togeth
+## pattern: \btrace\b|tracing
+## pattern: address error
+
+=====================================================================================================
+DISPOSITIONS (A-ii). U = used (cited in t2_sources.txt), C = consulted, irrelevant to the decision (why).
+=====================================================================================================
+DSKSYNC|WORDSYNC|DSKSYN (bug A): U 0192 0194 0195. C 0011 0012 0034 0036 0060 018D 018E 01AC 025F 0261
+  0285 (register lists, include file, index: names only); 0030 0193 (DSKBYTR WORDEQUAL: a live compare
+  signal, not the gate); 0196 (the three disk interrupts: DSKSYNC is level 5, no gate timing); 016F
+  (interrupt priority figure).
+SDR|serial data register|SPMODE|shift register (bug B): U 013E 0140 0141 0146 0147; by link 0142 (ICR).
+  C 003D 01A3 01A4 (Paula's UART); 0040 (sprite data); 011B (blitter channels); 0111 01AB (drive ID
+  shift register); 012E 012F (appendix F index/register map); 013F (input mode, R0419's, modelled);
+  0197 (keyboard on the serial port; by link 0172 0173 0198, R0419's handshake sources); 01AD 027F 0283
+  (figure list, index).
+DDFSTOP|DDFSTRT|data-fetch (bug D): U 0085 (the "49 words ... only one word is fetched at this limit"
+  sentence), 0072 (the formula "DDFSTRT = DDFSTOP - (4 * (word count - 2)) for high resolution"), 0092
+  (H3 respected in hires: values are multiples of 4). C 002C (register summary, the standard values
+  table), 0089 (DDFSTRT $30 for scrolling, lores; "this will disable sprite 7"), 0081 0086 0088 008A
+  008C 0064 0077 007B 007F 0080 (playfield set-up narrative, lores/hires standard windows only, no
+  stop of $D8), 0023 (BPLxDAT), 00B1 00CE (sprites and DDFSTRT), 011A 012B (blitter, DMA cycles), 01AC
+  01AD 01AE 01DD (include, figure list, glossary "data fetch: the number of words fetched for each line"),
+  024E 025F 0260 027B 0281 (index), 02CC 02CD 02D1 02D2 (examples: $38/$D0 lores, $3C/$D4 hires).
+VPOSW|VPOSR|LOF|long frame|long field|short frame (bug G): U 0045 004D 015F 018A, by link 0085 (Table
+  3-13). C 0011 0060 (register lists); 00A2 00A3 00A6 00AD (ECS: VTOTAL and programmable sync, not OCS);
+  010E 017E 0189 (light pen); 01AC (include); 0285 0289 (index); 02CD (Commodore's example reads LOF:
+  "If LOF = 0, this is a short frame" - compatible with either value of the flop).
+chip ram|chip memory|extended chip|1F FFFF|08 0000 (bug C): U 0005 00D3. C 009B (ECS: "The A3000 has 1 MB
+  of Chip memory" - ECS/A3000, out of the OCS scope); 0004 0009 000B 01CB 01ED 01FB (introductions and
+  glossary: chip RAM shared with the custom chips, no address decode); 0048 0054 0082 00B9 00DA 02D1
+  02D9 (programs must put data in chip memory); 0099 00A0 00D4 028F 0293 (ECS, A3000 map, Zorro III);
+  0119 011B 0123 012B 0170 0191 (blitter/DMA reach chip memory; DSKPTH "the 32-bit wide address"); 0011
+  0060 0253 01AE (lists, index, glossary). None states the decode of $080000-$1FFFFF on a 512 KB machine.
+trace / address error: no AHRM node (the 68000's own manuals carry them; evidence/sweeps_um_prm.txt).

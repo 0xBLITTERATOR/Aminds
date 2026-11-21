@@ -1,0 +1,19 @@
+sha256 of every input read in place (never copied, never committed)
+ee05862d8102a08436ac4056da7d549db31625c7d47b24dfb7b3c9a5c113ca53  Amiga_ROM/Kickstart_v1.3_Rev_34.005_A500.rom
+90475426eca1ae9355a31e393d10548fe22c615e2f7ef007dc4a28b2d23d6817  Aminds game/TOKI.ADF
+8f52e955a59fc44631ed0ec1a5885f3666a4af05d2f2d045961da47a1e642de3  Aminds game/Shinobi (1989)(Sales Curve)[cr PNA].adf
+4cb7d6e699ee2f33e68b6a0c29042d3e7a52a14de84f8b1faa8562802dbafee3  Aminds game/Lionheart (Thalion) A.adf
+4e48e19ae6e48da18ee9b6fe6075d93259f4a2d30fc12becbd897b017e5bb151  Aminds game/Last Ninja 3 (1991)(System 3)(Disk 1 of 2)[cr].adf
+e88609c3111dc5f728081fdfff2da89488f5f07e536901259f495b3c645c43da  Aminds game/Last Ninja 3 (1991)(System 3)(Disk 2 of 2).adf
+f590bd6f77a9cc76f595b3373b83eeba3abb95dc8e0e1d9ef5a2011c1c2ebd65  Aminds game/ARKANOID.ADF
+049b54e113838236121f89ca321a89874ce0f9a998d813946a7d244e04c19872  Aminds game/fireice1.adf
+0d8d3c23bb9bfb1c2d2c3a58e9dbc21fae84066d7fe1e3655e426c897f031b9e  Aminds game/fireice2.adf
+4b062bbc95df4662809470c9b1235803b510cc7413951953cdb4e47ec0641671  Aminds game/PANG.ADF
+5e6fb3704cf0891069a94fe572afa21e478bc281c8a58b8fe7c3b2d0819add76  Aminds game/Double Dragon.adf
+921ccb7e662e0c281c3533a0a8e194eaa162abc8a4f35b79abb57249ad6dc4c5  Amiga_Floppy/Wb13_1.adf
+47d891f17eb474c6557a00c5c8b3cd6d2562f0aceafa1c037707ab8529b0eb1e  Amiga_Floppy/Capricorn One (Cydonia).adf
+6eb968f6b97f22ed49322d99f7b142242fea458f82fcb91eff40ba52e6b4d703  Amiga_Floppy/State of the Art (Spaceballs).adf
+df13516d7e994d8d8c5cfb3a3c8c054be40874cfbb4eaff8634ba48d34f65e6a  Amiga_Floppy/spooky_town_fixed.adf
+274bf4463147c8b3da0b728a4ce72e15e313764352fefdfcda89985094a277b4  Amiga_Floppy/Eon (The Black Lotus) A.adf
+MC68000UM.pdf 89b690b1923f8a3cff508567090bcab0bcd07511c2deff8ffa393a08efda18e1 (nxp.com, 2026-11-21; = R0451/R0563)
+M68000PRM.pdf 06e4864b78da0e815054cead9326b7ec9914661f240fd39a455f2061ff47c4e8 (nxp.com, 2026-11-21; = R0451/R0563)

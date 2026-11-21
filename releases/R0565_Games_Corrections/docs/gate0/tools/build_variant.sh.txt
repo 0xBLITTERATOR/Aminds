@@ -1,0 +1,20 @@
+#!/bin/bash
+# build_variant.sh DIR : DIR/{new,ref}/ hold patched .c files and DIR/{new,ref}/aminds/*.h (complete header set);
+# every other machine source is taken unpatched from the gate0 worktree. Builds DIR/probe (machine, probe_v6) and DIR/refexport (Reference). nice 19, -j2.
+set -eu
+export TMPDIR=/home/francesco/aminds-build/tmp
+D=$1; W=/home/francesco/aminds-build/r0565-gate0-wt; G=/home/francesco/aminds-build/games-survey-wt; B=/home/francesco/aminds-build/games-survey/build; P=/home/francesco/aminds-build/r0565-scratch/probe
+F="-O3 -DNDEBUG -std=c17 -Wall -Wextra -Wframe-larger-than=4500000"
+for t in new ref; do
+  if [ $t = new ]; then S=$W/src/machine; else S=$W/reference/src/machine; fi
+  mkdir -p $D/$t/obj $D/$t/inc; rm -rf $D/$t/inc/aminds; cp -r $D/$t/aminds $D/$t/inc/aminds
+  files="am_drive am_timing am_kbd_model am_bus am_memory am_cia am_chipset am_cpu am_machine am_pointing_model"; [ $t = new ] && files="$files am_denise am_paula"
+  for f in $files; do src=$S/$f.c; [ -f $D/$t/$f.c ] && src=$D/$t/$f.c; echo "nice -n 19 cc $F -I$D/$t/inc -c $src -o $D/$t/obj/$f.o"; done
+done > $D/cmds.txt
+echo "nice -n 19 cc $F -DRX_NEW_MACHINE=1 -I$G/tools/refexport -I$D/new/inc -c $P/probe_v6.c -o $D/new/obj/probe.o" >> $D/cmds.txt
+echo "nice -n 19 cc $F -DRX_NEW_MACHINE=1 -I$G/tools/refexport -I$D/new/inc -c $G/src/hal/am_input_record.c -o $D/new/obj/inrec.o" >> $D/cmds.txt
+echo "nice -n 19 cc $F -I$G/tools/refexport -I$D/ref/inc -I$B/generated/build_identity -c $G/tools/refexport/refexport.c -o $D/ref/obj/refexport.o" >> $D/cmds.txt
+xargs -P ${J:-2} -I{} sh -c '{}' < $D/cmds.txt
+nice -n 19 cc -O3 -o $D/probe $B/CMakeFiles/refexport_new.dir/tools/refexport/refexport_main.c.o $D/new/obj/*.o
+nice -n 19 cc -O3 -o $D/refexport $B/CMakeFiles/refexport.dir/tools/refexport/refexport_main.c.o $D/ref/obj/*.o
+ls -la $D/probe $D/refexport

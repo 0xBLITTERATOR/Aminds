@@ -1,0 +1,12 @@
+# dis.py PROBE FIELD ADDR [START END] : take the 'D field addr:hex' line from a probe file, disassemble (68000) from START..END
+import sys, subprocess, os, tempfile
+p, f, a = sys.argv[1], sys.argv[2], sys.argv[3].lower()
+for l in open(p):
+    if l.startswith('D %s %s:' % (f, a)):
+        h = l.split(':',1)[1].strip(); break
+else: sys.exit('no dump')
+b = bytes.fromhex(h); base = int(a, 16)
+s = int(sys.argv[4],16) if len(sys.argv)>4 else base; e = int(sys.argv[5],16) if len(sys.argv)>5 else base+len(b)
+fd, t = tempfile.mkstemp(dir='/home/francesco/aminds-build/tmp'); os.write(fd, b); os.close(fd)
+o = subprocess.run(['/home/francesco/m68k-cross/root/usr/bin/m68k-linux-gnu-objdump','-D','-b','binary','-m','m68k:68000','--adjust-vma=0x%x'%base,'--start-address=0x%x'%s,'--stop-address=0x%x'%e,t],capture_output=True,text=True).stdout
+os.remove(t); print('\n'.join(o.splitlines()[7:]))
