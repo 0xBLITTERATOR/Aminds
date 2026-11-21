@@ -1,12 +1,12 @@
 # R0565 Gate 0: the games
 
 Gate 0 ran on 2026-11-21, on Opus 5.5 (a rule-14 deviation, recorded in the Release Document). It was host only: no board, no `src/` or `reference/` change on any branch. The records are under `docs/gate0/`:
-- `t1_titles.txt`: every unexplained title, traced to a cause;
-- `t2_sources.txt`: the seven mechanisms, their sources, the sweeps and the weighing;
-- `t3_goldens_cost.txt`: the acceptance set under each correction, and the board cost;
-- `t4_adr_drafts.txt`: the draft ADR texts, NOT ratified;
-- `domande.txt`: his questions, in Italian, with recommended answers;
-- `sitting_plan.txt`: the minimal board sitting;
+- `t1_titles.md`: every unexplained title, traced to a cause;
+- `t2_sources.md`: the seven mechanisms, their sources, the sweeps and the weighing;
+- `t3_goldens_cost.md`: the acceptance set under each correction, and the board cost;
+- `t4_adr_drafts.md`: the draft ADR texts, NOT ratified;
+- `domande.md`: his questions, in Italian, with recommended answers;
+- `sitting_plan.md`: the minimal board sitting;
 - `evidence/`: the sweeps, the input hashes, the VPOSW log, the emulator reading;
 - `tools/`: the probe diff, the runners, the scratch patches.
 
@@ -59,7 +59,7 @@ WinUAE 975a167c and vAmiga 7ae95310 (hypothesis grade) were read for every mecha
 
 ## 4. Next
 
-His answers to `domande.txt`. Then Gate 1:
+His answers to `domande.md`. Then Gate 1:
 - the amendment texts and ADR-0087;
 - the specification of each rule;
 - the HAL's field pacing under G.

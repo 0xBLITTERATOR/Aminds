@@ -129,7 +129,7 @@ node02D9.txt:  Hard_examples/sinewave.asm ; ; sinewave.asm ; ; In this example, 
 ## pattern: address error
 
 =====================================================================================================
-DISPOSITIONS (A-ii). U = used (cited in t2_sources.txt), C = consulted, irrelevant to the decision (why).
+DISPOSITIONS (A-ii). U = used (cited in t2_sources.md), C = consulted, irrelevant to the decision (why).
 =====================================================================================================
 DSKSYNC|WORDSYNC|DSKSYN (bug A): U 0192 0194 0195. C 0011 0012 0034 0036 0060 018D 018E 01AC 025F 0261
   0285 (register lists, include file, index: names only); 0030 0193 (DSKBYTR WORDEQUAL: a live compare

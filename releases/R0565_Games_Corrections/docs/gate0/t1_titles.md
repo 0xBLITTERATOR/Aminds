@@ -50,7 +50,7 @@ EVIDENCE [established]:
   modelled", CORRECTNESS_CAMPAIGN_STATE.md:394). $0000 is ORI.B #0,D0: the PC slides to the end of
   the 24-bit space and Kickstart's exception stub ends in the Guru.
 - On an A500 with an OCS (8370/8371) Agnus and 512 KB of chip RAM, $0F0000 is $070000 seen through the
-  chip RAM's address decode (section 2 of t2_sources.txt for what the sources do and do not say). The
+  chip RAM's address decode (section 2 of t2_sources.md for what the sources do and do not say). The
   trainer's routine at $0F0000 then runs from $070000.
 EXPERIMENT (variant C, scratch): CPU accesses at $080000-$1FFFFF resolve to chip RAM at (address AND
 $7FFFF), timing class ARBITRATED, in both trees. Toki, the survey's no-key script, 9,000 fields: the

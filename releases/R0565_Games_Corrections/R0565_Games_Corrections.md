@@ -1,6 +1,6 @@
 # R0565 — The games: seven model corrections found by the survey of "Aminds game"
 
-**Status (2026-11-21): Gate 0 DONE, PROPOSED — awaiting Francesco's answers (`docs/gate0/domande.txt`).** Nothing is ratified; no `src/` or `reference/` file has changed on any branch.
+**Status (2026-11-21): Gate 0 DONE, PROPOSED — awaiting Francesco's answers (`docs/gate0/domande.md`).** Nothing is ratified; no `src/` or `reference/` file has changed on any branch.
 
 **Milestone.** *SIMD Paths* (`SIMD_PATHS_MILESTONE_STATE.md`), row R-DM-GAMES, where the Reference corrections R0556, R0557 and R0563 also sit.
 
@@ -13,7 +13,7 @@
 
 ## What Gate 0 established (host only)
 
-Per title (`docs/gate0/t1_titles.txt`):
+Per title (`docs/gate0/t1_titles.md`):
 
 | title | what stops it | class | fix |
 |---|---|---|---|
@@ -33,7 +33,7 @@ Each model fix was proved by a scratch change compiled into **both** the machine
 
 ## Scope (proposed)
 
-**In:** the seven model corrections A-G, in the Frozen Reference (base plus patch, ADR-0023 A1) and in the new machine, each under its own ADR text (`docs/gate0/t4_adr_drafts.txt`):
+**In:** the seven model corrections A-G, in the Frozen Reference (base plus patch, ADR-0023 A1) and in the new machine, each under its own ADR text (`docs/gate0/t4_adr_drafts.md`):
 - A — ADR-0031 Amendment A3 (the starting DSKLEN write closes the WORDSYNC gate);
 - B — ADR-0022 Amendment A2 (SDR output mode: 16 Timer A underflows, then SP);
 - C — ADR-0016 Amendment A1 (chip RAM repeats through $1FFFFF; H-M2 re-decided for that range);
@@ -60,7 +60,7 @@ Each model fix was proved by a scratch change compiled into **both** the machine
 - The acceptance set's goldens are regenerated and compared. Every difference is explained (`t3`): *State of the Art*, *Capricorn One*, *Workbench 1.3*, plus *Spooky Town* and *Eon*, old Reference against new.
 - Rule L on *Spooky Town* on the board: the F image's per-colour-clock function will not keep the base's structure (`t3`; check_cck_structure.sh reads DIFFERS). D-A3.8 then makes a Spooky Town rule-L row mandatory.
 
-## Board sitting (minimal; `docs/gate0/sitting_plan.txt`)
+## Board sitting (minimal; `docs/gate0/sitting_plan.md`)
 
 His standing rule applies: *"dobbiamo ridurre al minimo e all'essenziale i run sulla board"*. Only rows the PC cannot decide:
 

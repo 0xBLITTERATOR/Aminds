@@ -1,6 +1,6 @@
 R0565 - DOMANDE PER FRANCESCO (Gate 0, 2026-11-21)
 
-Cosa ho trovato, in breve (dettagli: t1_titles.txt e t2_sources.txt):
+Cosa ho trovato, in breve (dettagli: t1_titles.md e t2_sources.md):
 - Sette difetti del modello, tutti anche nel Riferimento congelato (per questo l'Oracolo non li vede).
   Ciascuno corretto in prova, in macchina e Riferimento insieme: il gioco arriva a giocare e l'Oracolo
   resta PASS a epsilon = 0.
@@ -85,7 +85,7 @@ Q8. Il "double fault" (il 68000 vero si FERMA se un address error capita mentre 
        crash).  [Raccomandata]
     b) Dentro R0565.
 
-Q9. La seduta sulla scheda (sitting_plan.txt): tre righe - Spooky Town (regola L, obbligatoria),
+Q9. La seduta sulla scheda (sitting_plan.md): tre righe - Spooky Town (regola L, obbligatoria),
     Workbench 1.3 (Oracolo sulla scheda, copre anche i 313 righe), Shinobi con tastiera e joystick veri
     (B dal percorso tastiera vero, e il joystick mai provato, R-DM-JOY).
     a) Le tre righe.  [Raccomandata]

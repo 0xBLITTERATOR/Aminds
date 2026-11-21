@@ -85,7 +85,7 @@ with nm/objdump: which function each change lands in.
      LINE is unchanged, the work per field +0.32 %; the field rate 50.08 -> 49.92 Hz.
 Conclusion: check_cck_structure.sh --verify will read DIFFERS (SC1 by D; SC2 by C and G) - predicted
 from the ELF's inlining, not built (a full board build waits for Gate 3). By D-A3.8 the release's
-sitting must carry the Spooky Town rule-L row; it is row 1 of sitting_plan.txt.
+sitting must carry the Spooky Town rule-L row; it is row 1 of sitting_plan.md.
 GATE 1 ITEM: how the board paces real time against the display's 50 Hz scan-out with 313-line fields
 (src/hal/rpi4: board_hash.c and the presentation already handle 312/313-line fields for interlace;
 main.c's field-paced work, e.g. ks_field's input drain, "50.08" in a comment at main.c:2780).
