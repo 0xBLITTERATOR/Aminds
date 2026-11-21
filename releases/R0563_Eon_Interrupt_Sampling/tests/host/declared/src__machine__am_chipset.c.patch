@@ -1,48 +1,60 @@
 diff --git a/src/machine/am_chipset.c b/src/machine/am_chipset.c
-index a43f2a5..f0cf5ef 100644
+index a43f2a5..006dc64 100644
 --- a/src/machine/am_chipset.c
 +++ b/src/machine/am_chipset.c
-@@ -218,27 +218,92 @@ static const uint8_t k_intreq_bit_level[14] = {
+@@ -218,6 +218,48 @@ static const uint8_t k_intreq_bit_level[14] = {
   * below are the only ones, and both run at a deterministic point. A
   * level derived inside am_chipset_ipl would make this field a cache and
   * would silently break what machine_state_equal's memcmp MEANS.
 + *
-+ * R0563 (ADR-0023 Amendment A2): the body is ipl_level_of, a function of
-+ * two values, so that am_chipset_ipl_at applies THE SAME derivation to the
-+ * values a sample sees; derive_ipl stores its result exactly as before.
-  */
--static void derive_ipl(am_chipset_t *chipset)
++ * R0563 (ADR-0023 Amendment A2): the derivation as a function of two
++ * values, so that am_chipset_ipl_at applies THE SAME derivation to the
++ * values a sample sees. In the Frozen Reference derive_ipl is a one-line
++ * wrapper over it; in the new machine derive_ipl carries the same text
++ * written out (addendum D-A3.8), held equal by check_ipl_text.sh.
++ */
 +static uint8_t ipl_level_of(uint16_t intreq, uint16_t intena)
- {
-     uint16_t pending;
-     uint8_t level = 0u;
-     unsigned bit;
- 
--    if ((chipset->intena & AM_CHIPSET_INT_INTEN) == 0u) {
++{
++    uint16_t pending;
++    uint8_t level = 0u;
++    unsigned bit;
++
 +    if ((intena & AM_CHIPSET_INT_INTEN) == 0u) {
-         /* F-II3: the master enable off means no level at all, whatever
-          * is latched underneath. Nothing is cleared - INTEN gates. */
--        chipset->ipl = 0u;
--        return;
++        /* F-II3: the master enable off means no level at all, whatever
++         * is latched underneath. Nothing is cleared - INTEN gates. */
 +        return 0u;
-     }
--    pending = (uint16_t)(chipset->intreq & chipset->intena & AM_CHIPSET_INTREQ_MASK);
++    }
 +    pending = (uint16_t)(intreq & intena & AM_CHIPSET_INTREQ_MASK);
-     for (bit = 0u; bit < 14u; bit++) {
-         if ((pending & (uint16_t)(1u << bit)) != 0u
-                 && k_intreq_bit_level[bit] > level) {
-             level = k_intreq_bit_level[bit];
-         }
-     }
--    chipset->ipl = level;
++    for (bit = 0u; bit < 14u; bit++) {
++        if ((pending & (uint16_t)(1u << bit)) != 0u
++                && k_intreq_bit_level[bit] > level) {
++            level = k_intreq_bit_level[bit];
++        }
++    }
 +    return level;
 +}
 +
-+static void derive_ipl(am_chipset_t *chipset)
-+{
-+    chipset->ipl = ipl_level_of(chipset->intreq, chipset->intena);
-+}
-+
++/*
++ * ADR-0023 A3, addendum D-A3.8 (RATIFIED by Francesco 2026-11-21, "a:
++ * ratifico (Recommended)"): derive_ipl keeps main's (pre-A2) text,
++ * statement for statement, instead of A2's one-line wrapper over
++ * ipl_level_of: the same function of the same two fields, written twice ON
++ * PURPOSE. The reason is not behaviour. The board compiler (GCC 15.2.1,
++ * -O3, LTO) lays out the inlined per-colour-clock function
++ * (enter_one_cck.part.0) differently when derive_ipl is the wrapper, and on
++ * Spooky Town that layout broke rule L (t = 10: -39,498 us with the
++ * wrapper, -2,545 us with this text; R0563 docs/gate3_a3/). WHY that layout
++ * costs time on the Cortex-A72 is NOT established; the reading is one board
++ * boot. check_ipl_text.sh holds this text equal to ipl_level_of's;
++ * check_cck_structure.sh says when the layout stops holding. The Frozen
++ * Reference keeps the wrapper (D-A3.7).
+  */
+ static void derive_ipl(am_chipset_t *chipset)
+ {
+@@ -241,6 +283,63 @@ static void derive_ipl(am_chipset_t *chipset)
+     chipset->ipl = level;
+ }
+ 
 +/*
 + * R0563 (ADR-0023 Amendment A2, D-A2.1 and D-A2.4) - A REGISTER WRITE
 + * OPENS OR MERGES THE WINDOW. Called at the three note sites only (the
@@ -98,10 +110,12 @@ index a43f2a5..f0cf5ef 100644
 +    chipset->ipl_wr_ena_mask = (uint16_t)(chipset->ipl_wr_ena_mask | dena);
 +    chipset->ipl_hold_until = ((chipset->ipl_clock_src != NULL) ? chipset->ipl_clock_src->cck : 0u)
 +                              + AM_CHIPSET_IPL_WRITE_LATENCY_CCK;
- }
- 
++}
++
  am_status_t am_chipset_init(am_chipset_t *chipset)
-@@ -388,6 +453,15 @@ am_status_t am_chipset_reset(am_chipset_t *chipset)
+ {
+     am_status_t status;
+@@ -388,6 +487,15 @@ am_status_t am_chipset_reset(am_chipset_t *chipset)
       * bookkeeping.
       */
      chipset->ipl = 0u;
@@ -117,7 +131,7 @@ index a43f2a5..f0cf5ef 100644
      /*
       * R0407 (ADR-0023 Decision 6): and so does the rest of the backbone.
       * "The 68000 RESET instruction works much like external reset or
-@@ -1005,6 +1079,67 @@ am_status_t am_chipset_ipl(const am_chipset_t *chipset, uint8_t *out_level)
+@@ -1005,6 +1113,67 @@ am_status_t am_chipset_ipl(const am_chipset_t *chipset, uint8_t *out_level)
      return AM_OK;
  }
  
@@ -185,7 +199,7 @@ index a43f2a5..f0cf5ef 100644
  /*
   * R0418 (ADR-0033 D4) - THE POT PIN, AFTER THE OPEN-DRAIN WIRED AND.
   *
-@@ -1361,6 +1496,7 @@ am_status_t am_chipset_custom_write(am_chipset_t *chipset, uint8_t reg, uint16_t
+@@ -1361,6 +1530,7 @@ am_status_t am_chipset_custom_write(am_chipset_t *chipset, uint8_t reg, uint16_t
  {
      uint16_t *target;
      uint16_t mask;
@@ -193,7 +207,7 @@ index a43f2a5..f0cf5ef 100644
  
      if (chipset == NULL) {
          return AM_ERROR_INVALID_ARGUMENT;
-@@ -1952,6 +2088,11 @@ am_status_t am_chipset_custom_write(am_chipset_t *chipset, uint8_t reg, uint16_t
+@@ -1952,6 +2122,11 @@ am_status_t am_chipset_custom_write(am_chipset_t *chipset, uint8_t reg, uint16_t
              chipset->aud_dat[channel] = value;
              entered = aud_dat_write_event(chipset, channel);
              if (entered) {
@@ -205,7 +219,7 @@ index a43f2a5..f0cf5ef 100644
                  derive_ipl(chipset);
              }
              return AM_OK;
-@@ -2437,6 +2578,7 @@ am_status_t am_chipset_custom_write(am_chipset_t *chipset, uint8_t reg, uint16_t
+@@ -2437,6 +2612,7 @@ am_status_t am_chipset_custom_write(am_chipset_t *chipset, uint8_t reg, uint16_t
       * the only path that can introduce a bit; clearing a bit the
       * register cannot hold is a no-op by arithmetic.
       */
@@ -213,7 +227,7 @@ index a43f2a5..f0cf5ef 100644
      if ((value & AM_CHIPSET_INT_SETCLR) != 0u) {
          *target = (uint16_t)(*target | (uint16_t)(value & mask));
      } else {
-@@ -2550,6 +2692,18 @@ am_status_t am_chipset_custom_write(am_chipset_t *chipset, uint8_t reg, uint16_t
+@@ -2550,6 +2726,18 @@ am_status_t am_chipset_custom_write(am_chipset_t *chipset, uint8_t reg, uint16_t
          if (chipset->cia_a.irq_line != 0u) { chipset->intreq = (uint16_t)(chipset->intreq | AM_CHIPSET_INT_PORTS); }
          if (chipset->cia_b.irq_line != 0u) { chipset->intreq = (uint16_t)(chipset->intreq | AM_CHIPSET_INT_EXTER); }
      }
@@ -232,7 +246,7 @@ index a43f2a5..f0cf5ef 100644
      derive_ipl(chipset);
      return AM_OK;
  }
-@@ -7960,6 +8114,9 @@ am_status_t am_chipset_tick(am_chipset_t *chipset, const struct am_timing *timin
+@@ -7960,6 +8148,9 @@ am_status_t am_chipset_tick(am_chipset_t *chipset, const struct am_timing *timin
      if (!chipset->initialized) {
          return AM_ERROR_NOT_INITIALIZED;
      }
