@@ -1,0 +1,73 @@
+# R0563 Gate 3 - Spooky Town's 322 changed F lines, inspected (the coordinator's follow-up (1), 2026-11-18)
+
+Two Frozen Reference exporters, 18,500 fields, the ROM and spooky_town_fixed.adf read in place, --commit scratch:
+  old = refexport built from 5d9acd2b (the Reference through R0557, before CC-41); END d5eddf618cae647f, which is
+        R0559 F1's recorded run (r0559-f1-runs/oracle/ref.spooky.manifest), so the rebuild reproduces it;
+  new = refexport of this branch (the Reference with CC-41); END 3b92cdefa8e8d178, which is this Gate's serial Oracle run.
+Each wrote --audio (the raw stereo int16 mix), --rows (a hash of every line) and --frames --every 10608 (fields 0 and
+10608 only; nothing committed). For the CPU's timing, a SCRATCH copy of refexport.c (diff: spooky_trace_instrument.diff.txt;
+never committed) attaches the Reference's own bus trace (am_bus_trace_attach) and writes, per field, a hash of the CPU's
+writes to $DFF000-$DFF1FF and its reads of $60-$7F (the autovector fetches), with record-by-record dumps for chosen fields.
+It was linked against each tree's libaminds_reference.a. No pixel, sample or trace data is committed.
+
+## (a) Audio
+
+- Length: both streams 20,472,562 stereo samples. The concatenated streams are NOT identical: 174,361 samples (0.85 %)
+  differ in value, in 40 runs (runs separated by more than 64 samples), from field 1278 (t = 25.56 s) to field 12721
+  (t = 254.42 s).
+- The 142 count splits are a separate, smaller effect: 142 fields have a different sample count, net 0. Fields 685 and
+  686 (the first changed F lines) are count splits only; no sample value differs before field 1278.
+- None of the 40 runs is the old stream shifted by a whole number of samples (tested for every shift up to 40 samples).
+- 23 runs are short: 12-83 differing samples in spans of 13-86 samples (about 0.2-1.6 ms at the stream's
+  ~55.35 kHz). Their peak differences are 3-567 (int16), and 15 of the 23 peak at 91 or less. These are consistent
+  with one register write landing a few colour clocks earlier or later. 17 runs are long: 2,468 to 26,692 differing
+  samples (up to about 0.5 s), with peak differences 355-9,003. Twelve are at t = 152.3-158.0 s (fields 7613-7902),
+  four at t = 206.8-209.6 s (fields 10341-10480) and one at t = 254.4 s (field 12721). A long run is what one would
+  expect when a write lands on the other side of a Paula period or DMA boundary for the rest of a note, but I did
+  not test that per run. It is stated as consistent with the evidence, not shown. (These figures were first written
+  from memory of the listing and then corrected from it: 15 short runs at 91 or less, not 13; the long runs group
+  12 + 4 + 1.)
+- Where (the first run): field 1278, samples #38 onward of the field's 1,107. That is about CCK 2,431 into the field
+  (line 10), at the stream's 64 CCK per sample.
+
+## (b) Field 10608
+
+- The row hashes differ in field 10608 only, of all 18,500 fields, and there in one line: line 117 of 312.
+- Pixels: 96 of 284,544 differ, all on line 117, columns 582-677 of the 912-wide frame (about colour clocks 145-169
+  at this frame's 4 pixels per colour clock). The old frame is black there. The new one shows dark blues
+  ($011 on 44 pixels, $458 on 20, $124, $248, $36A and $101 on the rest).
+- Neither tree's line 117 equals line 117 of fields 10604-10612 in either tree. Old 10608 and new 10608 agree on 311 of
+  312 lines. Fields 10607 and 10609 are identical between the trees. Field 10608 shares 129 lines with 10607 and 238
+  with 10609. So this is NOT a scene change moved by part of a field: it is one line, partly drawn.
+- What draws it: on line 117 the CPU (not the Copper) writes COP2LC ($DFF084/086), COP1LC ($DFF080/082), strobes
+  COPJMP1 ($DFF088) and writes DMACON ($DFF096) twice. In the old run the first DMACON write is at line 117 colour
+  clock 138. In the new run it is at 166, 28 CCK later. Just before that, the CPU writes 31 colour registers
+  ($DFF182-$DFF1BE) on lines 113-117, every one 26-45 CCK later in the new run. Read: the scene switch happens 28 CCK later on
+  line 117, so the beam draws about 24 more colour clocks of the old scene's pixels (96 pixels) before the line goes black.
+  The DMACON write is the switch; the 28 CCK is its delay. (Field 10608 starts at CCK 751,300,992 = 10608 x 70,824.)
+
+## (c) The connection to CC-41
+
+- Fields 0-104: every CPU bus cycle and every instruction boundary is identical in the two trees (a hash over every
+  trace record of each field, 42,476 of them in field 104). The FIRST difference anywhere in the run is in field 105, and it is CC-41's
+  own case. Kickstart at $FC1232-$FC124C writes INTENA ($DFF09A) twice, at CCK 7,443,281 and 7,443,303. The second
+  write sets the master enable while a level-3 request is pending. The old Reference takes the interrupt at the next
+  boundary: IACK ($FFFFF6) at CCK 7,443,315, vector $6C. The corrected Reference runs one more instruction first
+  (reads at $C01518/$C0151A, the opcode fetch at $FC124E), and its IACK is at 7,443,320. **The level-3 entry moves by
+  one instruction, 5 CCK later.** The write that moved is none: the INTENA write is at the same CCK in both trees. What
+  moved is the interrupt entry after it, and every bus cycle that follows.
+- From there the two runs execute the same sequence of custom-register writes and vector fetches in the same order, in
+  every field I dumped (683-687, 1276-1279, 10604-10609), but at times that drift. In 1,135 of the first 10,610 fields
+  the CPU's custom-register write times differ; in the fields dumped, by -46 to +45 CCK. The level-3 ($6C) and level-6 ($78, the CIA-B timer)
+  entries move, and with them the handlers' INTREQ acknowledgements ($DFF09C), the blitter set-ups and the music
+  player's writes.
+- The audio, field 1278: the level-6 handler's music writes land 20-21 CCK later in the new run (AUD0PER $DFF0A6,
+  AUD1PER/AUD1VOL $DFF0B6/$DFF0B8, AUD2PER/AUD2VOL $DFF0C6/$DFF0C8, AUD3PER/AUD3VOL $DFF0D6/$DFF0D8, at CCK 2,213-2,697
+  into the field in the old run). The first differing sample, about CCK 2,431 into the field, comes right after
+  AUD1PER (2,341) and AUD1VOL (2,374). Field 1277's same writes also moved by +20 CCK and no sample changed there, so a
+  moved write is audible only where it changes a value Paula is about to use.
+- The picture, field 10608: the scene switch on line 117 is 28 CCK later (part (b)).
+- **Not attributed:** the drift's size at a given point (+20 CCK at field 1278, +28 CCK at line 117 of field 10608) is
+  the accumulation of one-instruction entry delays since field 105 (at every INTENA/INTREQ write that changes the
+  level while a request is pending). I did not trace it back to individual entries. Nothing in the evidence points
+  to a cause other than CC-41: the trees are identical through field 104, and the first difference is a CC-41 case.

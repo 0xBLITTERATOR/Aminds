@@ -319,8 +319,43 @@ def undo_r0564(root, rel, data):
     finally:
         subprocess.run(["rm", "-rf", d])
 
+
+R0563_DECLARED = {   # R0563 (ADR-0023 Amendment A2, RATIFIED by Francesco 2026-11-18, "ratifico, tutte a (Recommended)"): rel path -> sha256 of releases/R0563_Eon_Interrupt_Sampling/tests/host/declared/<rel with / as __>.patch
+    # [R0563 Gate 3: each patch is the whole of A2's edit of the file, cut against main 5d9acd2b's text: main.c's OFF size assertion re-stated at the
+    #  measured figure (1,486,096, was 1,486,048) with its history paragraph, and mmu.h's size statement annotated. The OFF assertion is NOT under an
+    #  AM_CORES conditional, so mechanism (1) cannot undo it: a NINTH LAYER, very first - A2's patch comes off before R0559's (the eighth), zero fuzz at
+    #  every step. It must be RE-CUT in any commit that edits either file, and the pin moves with it.]
+    # [R0563 on main after R0564's freeze (2026-11-21, R0563 Gate 3 on ADR-0023 Amendment A3): R0564 merged first, so its layer is the NINTH and
+    #  R0563's the TENTH, which comes off first, before R0564's. main.c's patch is RE-CUT against main's text of main.c (R0564's), by the same
+    #  method (git diff --abbrev=7, which reproduces 6403374a... from 5d9acd2b to d55e59aa byte for byte); its + and - lines equal the original's
+    #  and both hunks move by +1 line. Reverse-applied with zero fuzz it gives main's main.c exactly. mmu.h's patch is unchanged (R0564 does not
+    #  edit mmu.h). Was, on R0563's own base: main.c 6403374a... (cut against 5d9acd2b).]
+    "src/hal/rpi4/main.c": "42dc5073d383e01d2c48d929b548e132d8e95252cfc644d41fa1c44e92a177d0",   # re-cut on main after R0564 (was 6403374a..., cut against 5d9acd2b)
+    "src/hal/rpi4/mmu.h": "ce62760ca4dafe2e27d0b2f4383a460e1dafc7616a77aa8876efeeec1169ee8d",
+}
+
+
+def undo_r0563(root, rel, data):
+    """R0563's declared patch (A2's size re-statement in main.c and its annotation in mmu.h) reverse-applied with zero fuzz, or None."""
+    pf = os.path.join(root, "releases/R0563_Eon_Interrupt_Sampling/tests/host/declared", rel.replace("/", "__") + ".patch")
+    if not os.path.exists(pf) or hashlib.sha256(open(pf, "rb").read()).hexdigest() != R0563_DECLARED[rel]:
+        return None
+    d = tempfile.mkdtemp(prefix="r0563_undo.")
+    try:
+        cur = os.path.join(d, "cur"); out = os.path.join(d, "out")
+        open(cur, "wb").write(data)
+        r = subprocess.run(["patch", "-R", "-F", "0", "-s", "-f", "-o", out, cur, pf], capture_output=True)
+        return open(out, "rb").read() if r.returncode == 0 else None
+    finally:
+        subprocess.run(["rm", "-rf", d])
+
+
 def pre_r0542(root, rel, data):
     """the file's bytes as they were before R0542 (bytes in, bytes or None out); [Annotated by ADR-0082 (R0543)] R0543's declared patch, where it has one, comes off first (the third layer). [Annotated by ADR-0084 (R0546)] R0546's, where it has one, comes off before it (the fourth layer)."""
+    if rel in R0563_DECLARED:   # [Annotated by ADR-0023 A2 (R0563)] a NINTH LAYER on its own base, the TENTH on main after R0564's freeze (2026-11-21), the very first: A2's (A3's) declared patch of main.c and mmu.h comes off before R0564's
+        data = undo_r0563(root, rel, data)
+        if data is None:
+            return None
     if rel in R0564_DECLARED:   # [Annotated by ADR-0086 and A1 (R0564), RATIFIED by Francesco 2026-11-17 and 2026-11-18] a NINTH LAYER, the very first: the Disk Menu's declared patch of main.c and the board CMakeLists comes off before R0559's and R0562's
         data = undo_r0564(root, rel, data)
         if data is None:

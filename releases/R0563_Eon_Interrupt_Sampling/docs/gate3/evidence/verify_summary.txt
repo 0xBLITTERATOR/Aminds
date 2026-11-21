@@ -1,0 +1,34 @@
+# verify attempt 2: the same clean clone of 7ce57431 and build-verify, re-run after my cores-Oracle runs ended (nothing of mine beside it; R0564's work still on the host).
+VERIFY_EXIT=0
+[PASS] lines: 33807; log lines: 48369; lines beginning '[FAIL]': 0; log sha256 (not committed): a6dd19b67f56f554
+R0563's own lines:
+Running R0563 register-write latency - a level change made by a register write reaches the sample 3 CCK later, CC-41, ADR-0023 A2, in the machine tree...
+test_ipl_write_latency (R0563, ADR-0023 Amendment A2, CC-41) - the machine tree
+T1 - a CPU write that raises the level (move.w #$8004,INTREQ, Eon's instruction)
+  [PASS] a machine composes with the mask at 0
+Running R0563 register-write latency - the same rule in the Frozen Reference tree...
+test_ipl_write_latency (R0563, ADR-0023 Amendment A2, CC-41) - the FROZEN REFERENCE tree (corrected)
+T1 - a CPU write that raises the level (move.w #$8004,INTREQ, Eon's instruction)
+  [PASS] a machine composes with the mask at 0
+Running R0563 T-DIFF - the two trees step by step, six cases and three random register programs, byte-identical traces...
+  [PASS] T1: the two trees' traces are byte-identical (6 steps; sha256 18f892ef0e171d1c; END checks=7 failures=0)
+  [PASS] T2: the two trees' traces are byte-identical (5 steps; sha256 083eeb4aea020ab4; END checks=3 failures=0)
+  [PASS] T3: the two trees' traces are byte-identical (5 steps; sha256 da1a50668e6b4064; END checks=5 failures=0)
+Running R0563 T-TEXT - the rule in both trees, the three note sites, the read before the record, nothing between the stamp and the return...
+  [PASS] (1) ipl_level_of: the same body in both trees
+  [PASS] (1) ipl_note_write: the same body in both trees
+  [PASS] (1) am_chipset_ipl_at: the same body in both trees
+Running R0563 T-REFGUARD - check_reference_frozen.sh passes on the tree with seven patches and fails on each tampered copy of the seventh, ADR-0023 A2...
+  [PASS] the guard passes on the tree as it is, seven patches (check_reference_frozen: reference/ equals commit 8aa205e5 plus 7 correction(s) (corrections/R0530_level_latch.patch corrections/R0531_last_sector.patc)
+  [PASS] the guard counted seven corrections
+  [PASS] the guard passes on an untampered scratch copy (the harness is sound)
+T-WAKE-LAT this time:
+=== R0541 T-WAKE-LAT: the wake protocol's latency (2,000 rounds, one store a millisecond; threshold 550 ns, N-4) ===
+  host: evtstrm present; producer cpu 0, worker cpu 1
+  real                 p50      83 ns  p90     125 ns
+  ldar-arms-nothing    p50     833 ns  p90    1375 ns
+  other-word           p50     751 ns  p90    1333 ns
+  armed-after-compare  p50      83 ns  p90     125 ns
+  [PASS] real: p90 125 ns below 550 ns
+  [PASS] ldar-arms-nothing FAILS the test: its p50 833 ns is above the threshold (the real p90 and its p50 on opposite sides)
+  [PASS] other-word FAILS the test: its p50 751 ns is above the threshold

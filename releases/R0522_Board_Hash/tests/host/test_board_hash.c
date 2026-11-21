@@ -261,7 +261,11 @@ int main(void)
         /* [R0555 / ADR-0085 D2.5 (RATIFIED by Francesco 2026-11-09, "R0555: Q1 a, ..."): the barrier hash publishes the mask the CLXDAT reads
          * merged, and the title reads none in these 60 fields, so a v2.2 machine's AMBAR2 differs from R0521's (3797d441..., still the v2.1
          * build's at f8cd771b, measured at R0555 Gate 3); the manifest below is unchanged. Amended where it lives. Was: 3797d441....] */
-        CHECK(!strncmp(out, "f3708bedde0bb9d3d8126ab0bb61640d59f4f26d5924cc47cf431936aca7972c", 64), "*** AMBAR2 sha256 f3708bed... - the v2.2 machine's (ADR-0085 D2.5; R0521's 3797d441... is the v2.1 machine's, docs/t7b_reference.txt)");
+        /* [R0563 / ADR-0023 Amendment A2 (RATIFIED by Francesco 2026-11-18, "ratifico, tutte a (Recommended)"): the barrier hash gains the 68000's
+         * sample point (am_bus_t::cpu_req_cck, cpu_req_end, group 1) and the register-write window (seven chipset fields, group 3), written on
+         * every instruction, so every barrier stream changes (G2 C-5); the manifest below is unchanged (ef63c0d6...). Re-pinned after the Oracle
+         * at epsilon = 0 passed on the three titles, Spooky Town and Eon (Gate 3). Amended where it lives. Was: f3708bed... (R0555's).] */
+        CHECK(!strncmp(out, "04f939eba5cb9b09516846cab6995dea6c971ed251b7bf8af24aefc713c1899f", 64), "*** AMBAR2 sha256 04f939eb... - the R0563 machine's (ADR-0023 A2; R0555's v2.2 f3708bed... and R0521's v2.1 3797d441... before it, docs/t7b_reference.txt)");
         CHECK(strlen(out) > 65 && !strncmp(out + 65, "ef63c0d64f8599bb10dee375ed24fdceaca54c0b0071d3cdad2f1cc167aa99ab", 64), "and the manifest's, ef63c0d6...");
         {   /* the Reference build's parser changed too (Decision (e)): same manifest */
             snprintf(cmd, sizeof cmd, "'%s' --rom '%s' --adf '%s/State of the Art (Spaceballs).adf' --fields 60 --script '%s/releases/R0522_Board_Hash/tests/host/t7b_script.txt' --out '%s' 2>/dev/null && sha256sum '%s' | cut -c1-64",

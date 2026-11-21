@@ -1,0 +1,68 @@
+# R0563 host speed A/B (R0559 Gate 0's instrument: bench_bus.c, its one stale field read replaced by the accessor; ab.sh interleaved, taskset -c 3, ms per field; columns: title build rep ms_per_field end-state-digest loadavg-1min). base = 5d9acd2b's libaminds_machine.a, r0563 = this branch's. The host was NOT idle (R0564's Gate 3 verify and Oracle ran beside it; load 3-5).
+state_of_the_art bench_base 1 3.3423 dbaea76b418e5681 4.89
+state_of_the_art bench_r0563 1 3.3939 dbaea76b418e5681 4.59
+state_of_the_art bench_base 2 3.5222 dbaea76b418e5681 4.16
+state_of_the_art bench_r0563 2 3.3370 dbaea76b418e5681 3.83
+state_of_the_art bench_base 3 3.4507 dbaea76b418e5681 3.54
+state_of_the_art bench_r0563 3 3.3352 dbaea76b418e5681 3.31
+state_of_the_art bench_base 4 3.3403 dbaea76b418e5681 3.10
+state_of_the_art bench_r0563 4 3.3560 dbaea76b418e5681 3.18
+state_of_the_art bench_base 5 3.4438 dbaea76b418e5681 3.46
+state_of_the_art bench_r0563 5 3.4435 dbaea76b418e5681 3.61
+capricorn_one bench_base 1 2.6200 f3c841fccc42d21d 3.81
+capricorn_one bench_r0563 1 2.6021 f3c841fccc42d21d 3.99
+capricorn_one bench_base 2 2.6196 f3c841fccc42d21d 4.07
+capricorn_one bench_r0563 2 2.6131 f3c841fccc42d21d 4.13
+capricorn_one bench_base 3 2.6170 f3c841fccc42d21d 4.27
+capricorn_one bench_r0563 3 2.6049 f3c841fccc42d21d 4.33
+capricorn_one bench_base 4 2.6229 f3c841fccc42d21d 4.43
+capricorn_one bench_r0563 4 2.6210 f3c841fccc42d21d 4.48
+capricorn_one bench_base 5 2.6166 f3c841fccc42d21d 4.48
+capricorn_one bench_r0563 5 2.6292 f3c841fccc42d21d 4.44
+workbench_13 bench_base 1 3.0689 e981ee52c1a88bc6 4.22
+workbench_13 bench_r0563 1 3.1366 dfffdaa17e0b5082 4.12
+workbench_13 bench_base 2 3.0670 e981ee52c1a88bc6 4.03
+workbench_13 bench_r0563 2 3.1231 dfffdaa17e0b5082 3.95
+workbench_13 bench_base 3 3.0717 e981ee52c1a88bc6 3.80
+workbench_13 bench_r0563 3 3.1173 dfffdaa17e0b5082 3.74
+workbench_13 bench_base 4 3.0701 e981ee52c1a88bc6 3.76
+workbench_13 bench_r0563 4 3.3067 dfffdaa17e0b5082 3.70
+workbench_13 bench_base 5 3.1743 e981ee52c1a88bc6 3.59
+workbench_13 bench_r0563 5 3.1230 dfffdaa17e0b5082 3.54
+spooky_town bench_base 1 4.2130 df2b4ddd3017a252 3.42
+spooky_town bench_r0563 1 4.2077 df2b4ddd3017a252 3.33
+spooky_town bench_base 2 4.1965 df2b4ddd3017a252 3.66
+spooky_town bench_r0563 2 4.2120 df2b4ddd3017a252 3.53
+spooky_town bench_base 3 4.2548 df2b4ddd3017a252 4.05
+spooky_town bench_r0563 3 4.2734 df2b4ddd3017a252 4.79
+spooky_town bench_base 4 4.2088 df2b4ddd3017a252 5.00
+spooky_town bench_r0563 4 4.2226 df2b4ddd3017a252 5.00
+spooky_town bench_base 5 4.1758 df2b4ddd3017a252 4.74
+spooky_town bench_r0563 5 4.1169 df2b4ddd3017a252 3.88
+## Workbench 1.3, ten more interleaved pairs
+workbench_13 bench_base 1 3.0644 e981ee52c1a88bc6 3.35
+workbench_13 bench_r0563 1 3.1204 dfffdaa17e0b5082 3.32
+workbench_13 bench_base 2 3.1789 e981ee52c1a88bc6 3.30
+workbench_13 bench_r0563 2 3.1203 dfffdaa17e0b5082 3.27
+workbench_13 bench_base 3 3.0638 e981ee52c1a88bc6 3.23
+workbench_13 bench_r0563 3 3.1206 dfffdaa17e0b5082 3.21
+workbench_13 bench_base 4 3.0680 e981ee52c1a88bc6 3.19
+workbench_13 bench_r0563 4 3.3403 dfffdaa17e0b5082 3.18
+workbench_13 bench_base 5 3.1479 e981ee52c1a88bc6 3.39
+workbench_13 bench_r0563 5 3.1412 dfffdaa17e0b5082 3.68
+workbench_13 bench_base 6 3.0868 e981ee52c1a88bc6 3.95
+workbench_13 bench_r0563 6 3.1496 dfffdaa17e0b5082 4.19
+workbench_13 bench_base 7 3.0856 e981ee52c1a88bc6 4.55
+workbench_13 bench_r0563 7 3.1493 dfffdaa17e0b5082 4.75
+workbench_13 bench_base 8 3.0831 e981ee52c1a88bc6 5.01
+workbench_13 bench_r0563 8 3.1377 dfffdaa17e0b5082 5.17
+workbench_13 bench_base 9 3.0899 e981ee52c1a88bc6 5.45
+workbench_13 bench_r0563 9 3.3466 dfffdaa17e0b5082 5.57
+workbench_13 bench_base 10 3.0818 e981ee52c1a88bc6 5.69
+workbench_13 bench_r0563 10 3.1416 dfffdaa17e0b5082 5.79
+## summary
+state_of_the_art  base mean 3.4199 med 3.4438 best 3.3403 | r0563 mean 3.3731 med 3.3560 best 3.3352 | mean -1.37% med -2.55% best -0.15%
+capricorn_one     base mean 2.6192 med 2.6196 best 2.6166 | r0563 mean 2.6141 med 2.6131 best 2.6021 | mean -0.20% med -0.25% best -0.55%
+workbench_13      base mean 3.0904 med 3.0701 best 3.0670 | r0563 mean 3.1613 med 3.1231 best 3.1173 | mean +2.30% med +1.73% best +1.64%
+spooky_town       base mean 4.2098 med 4.2088 best 4.1758 | r0563 mean 4.2065 med 4.2120 best 4.1169 | mean -0.08% med +0.08% best -1.41%
+wb13 x10: base mean 3.0950 med 3.0843 best 3.0638 | r0563 mean 3.1768 med 3.1414 best 3.1203 | mean +2.64% med +1.85% best +1.84%

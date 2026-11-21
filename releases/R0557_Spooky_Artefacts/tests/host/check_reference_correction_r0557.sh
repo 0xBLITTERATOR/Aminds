@@ -31,8 +31,10 @@ P6=reference/corrections/R0557_sprite_control_line.patch
 S=$(mktemp -d)
 trap 'rm -rf "$S"' EXIT
 
-if bash tests/check_reference_frozen.sh >"$S/pristine.log" 2>&1; then ok "the guard passes on the tree as it is, six patches ($(tail -1 "$S/pristine.log" | cut -c1-150))"; else bad "the guard FAILS on the tree as it is: $(tail -3 "$S/pristine.log")"; fi
-grep -q "plus 6 correction" "$S/pristine.log" && ok "the guard counted six corrections" || bad "the guard did not report six corrections"
+if bash tests/check_reference_frozen.sh >"$S/pristine.log" 2>&1; then ok "the guard passes on the tree as it is, seven patches (R0563: was six) ($(tail -1 "$S/pristine.log" | cut -c1-150))"; else bad "the guard FAILS on the tree as it is: $(tail -3 "$S/pristine.log")"; fi
+# [R0563 / ADR-0023 Amendment A2 (Francesco 2026-11-18): a seventh correction (R0563_register_write_latency.patch) changes six files
+# after R0557's; amended where it lives. The count reads seven, and the "base + patches" facts below apply the seventh too. Was: "plus 6 correction".]
+grep -q "plus 7 correction" "$S/pristine.log" && ok "the guard counted seven corrections (R0563: was six)" || bad "the guard did not report seven corrections"
 
 fresh() {                                           # a fresh scratch copy: $S/w/tests/check_reference_frozen.sh and $S/w/reference
     rm -rf "$S/w"; mkdir -p "$S/w/tests"
@@ -99,13 +101,13 @@ rm -rf "$S/strict2"; mkdir -p "$S/strict2"; git archive "$NAMED" src/machine inc
     && ok "...and is accepted against the unaltered base plus R0530, R0531, R0549, R0551 and R0556 (the control)" || bad "the sixth patch is refused by the unaltered base plus the first five"
 # R0530, R0549, R0551, R0556 and R0557 all touch am_chipset.c, in hunks that do not overlap; R0557 is cut against the named commit plus the first
 # five and applies after them with exact context - recorded here as a fact
-( cd "$S/strict2" && env -u GIT_DIR git apply "$ROOT/$P6" && diff -q src/machine/am_chipset.c "$ROOT/reference/src/machine/am_chipset.c" \
+( cd "$S/strict2" && env -u GIT_DIR git apply "$ROOT/$P6" && env -u GIT_DIR git apply "$ROOT/reference/corrections/R0563_register_write_latency.patch" && diff -q src/machine/am_chipset.c "$ROOT/reference/src/machine/am_chipset.c" \
   && diff -r src "$ROOT/reference/src" && diff -r include "$ROOT/reference/include" ) >/dev/null 2>&1 \
-    && ok "base + the six patches gives reference/src and reference/include exactly" || bad "base + the six patches differs from the Reference"
+    && ok "base + the six patches, then R0563's, gives reference/src and reference/include exactly" || bad "base + the six patches and R0563's differs from the Reference"
 rm -rf "$S/gnu"; mkdir -p "$S/gnu"; git archive "$NAMED" src/machine include/aminds | tar -x -C "$S/gnu"
-( cd "$S/gnu" && for p in "$P1" "$P2" "$P3" "$P4" "$P5" "$P6"; do patch -s -p1 --fuzz=0 < "$ROOT/$p" || exit 1; done; [ -z "$(find . -name '*.orig' -o -name '*.rej')" ] \
+( cd "$S/gnu" && for p in "$P1" "$P2" "$P3" "$P4" "$P5" "$P6" reference/corrections/R0563_register_write_latency.patch; do patch -s -p1 --fuzz=0 < "$ROOT/$p" || exit 1; done; [ -z "$(find . -name '*.orig' -o -name '*.rej')" ] \
   && diff -r src "$ROOT/reference/src" && diff -r include "$ROOT/reference/include" ) >/dev/null 2>&1 \
-    && ok "GNU patch -p1 --fuzz=0 applies the six in order, leaves no .orig or .rej, and gives the Reference exactly" || bad "GNU patch --fuzz=0 does not reproduce the Reference cleanly"
+    && ok "GNU patch -p1 --fuzz=0 applies the six in order and R0563's after them, leaves no .orig or .rej, and gives the Reference exactly" || bad "GNU patch --fuzz=0 does not reproduce the Reference cleanly"
 ( rm -rf "$S/alone" && mkdir -p "$S/alone" && git archive "$NAMED" src/machine include/aminds | tar -x -C "$S/alone" && cd "$S/alone" && env -u GIT_DIR git apply --check "$ROOT/$P6" ) >/dev/null 2>&1 \
     && ok "the sixth patch also applies strictly to a clean extract of the named commit, with an offset (README step 2)" || bad "the sixth patch does not apply to the named commit alone"
 

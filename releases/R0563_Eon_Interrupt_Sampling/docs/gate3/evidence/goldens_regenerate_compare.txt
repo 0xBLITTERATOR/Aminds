@@ -1,0 +1,13 @@
+=== R0563 regenerate-and-compare (refexport ba23ece12906a818..., commit fd7ba175; ROM read in place) ===
+  [PASS] workbench_13: 6000 F lines
+  [PASS] workbench_13: END total afad6b6db3edfa06 (Gate 1's; golden's was ab299a347df68471)
+  [PASS] workbench_13: every S line and every other header line equal golden's (the machine line excepted)
+  [PASS] capricorn_one: 12000 F lines
+  [PASS] capricorn_one: END total c2ef45e269d68d29 (Gate 1's; golden's was 26f31b66fe4dd40a)
+  [PASS] capricorn_one: every S line and every other header line equal golden's (the machine line excepted)
+  [PASS] state_of_the_art: 12800 F lines
+  [PASS] state_of_the_art: END total 6bbc51705a9f06ba (Gate 1's; golden's was a0440995fdf06bda)
+  [PASS] state_of_the_art: every S line and every other header line equal golden's (the machine line excepted)
+  [PASS] the changed F lines are EXACTLY Gate 1's 70, byte for byte ( workbench_13:68 capricorn_one:1 state_of_the_art:1)
+  golden/*/manifest.txt written from the corrected Reference (commit fd7ba175)
+R0563 GOLDENS: PASS

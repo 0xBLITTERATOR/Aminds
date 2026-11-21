@@ -1,0 +1,46 @@
+=== R0555 the Oracle under ADR-0085 (build /home/francesco/aminds-build/r0563-g3-host; ROM sha256 ee05862d8102a084..., read in place) ===
+  refexport_cores sha256 4566ad0fda64a99e...; refexport_new 21f20c5f6ed5dce5...; refexport 02217b22c6b8420b...; host load 4.34 5.47 6.08
+--- spooky (18500 fields)
+  manifest  serial cf59270286c42d8a  cores 88733459dee7f6ff 969900/969900 bytes
+  rows      serial a391a27aef58ecb0  cores a391a27aef58ecb0 46287008/46287008 bytes
+  audio     serial 4a143dd3fdee1c32  cores 847002f5c927d268 81890248/81891084 bytes
+  bar       serial 2c371c245eb70986  cores a1adf4e2870ede15 507936032/507941224 bytes
+  [PASS] (1) barriers: the cores run's 5772059 records hold the serial run's 5772000 as a byte-equal prefix (D10.1)
+  [PASS] (1) two cores runs (seeds 1 and 2) byte-equal on their common 5772001 records
+  [PASS] (2) both cores runs' 18500 F lines equal the serial run's line by line
+  [PASS] (2) the END line equal (END fields 18500 total 3b92cdefa8e8d178)
+  [PASS] (2) the serial run's 0 E lines a prefix of the cores run's 0
+  [PASS] (2) rows: the serial run's a prefix of the cores run's (46287008 of 46287008 bytes)
+  [PASS] (2) audio: the serial run's a prefix of the cores run's (81890248 of 81891084 bytes)
+  [PASS] (4) oracle frames, the cores run against the Frozen Reference: SUMMARY fields 18500 exact 18500 admitted 0 failed 0 rows differing 0 admitted 0 rejected 0 VERDICT PASS 
+  [PASS] (4) oracle audio, the cores run against the Frozen Reference: SUMMARY fields 18500 exact 18500 admitted 0 failed_exact 0 failed_spectral 0 samples 20472562 differing 0 admitted 0 rejected 0 worst_band 0.00 dB (field 0, 0 Hz) VERDICT PASS 
+  c1: cores: stop 0; fqw 10193 ww 0 mw 0 (ticks fq 36151061985 wrap 0 merge 0, longest wait 35062207); drains: reset 0 sink 2; stall none
+  c1: r0555: inline_drains 0 row_peak 262 smp_peak 932 merge_entries 0 wws 0
+  c1: rx_cores: stopped; replays 5772059, rcm 1255458 ns (the worker's largest per-replay CPU time; the reading rule: above 100000 ns is a finding), delays 5534 (max 9999753 ns), clock-read failures 0
+  c1: fqw = 10193 (informational on the host, D10.3)
+  [PASS] (6) c1: ww = 0 (D3.3)
+  [PASS] (6) c1: mw = 0 (no CLXDAT read on this title)
+  [PASS] (6) c1: inline_drains = 0 (R-EXP-INLINE unreachable, D4.7)
+  [PASS] (6) c1: row_peak 262 <= 857, smp_peak 932 <= 3,428 (D4.7)
+  [FINDING] (6) c1: rcm = 1255458 ns, above 100 us (a host measure)
+  c2: cores: stop 0; fqw 5110 ww 0 mw 0 (ticks fq 108294692 wrap 0 merge 0, longest wait 8323625); drains: reset 0 sink 2; stall none
+  c2: r0555: inline_drains 0 row_peak 256 smp_peak 934 merge_entries 0 wws 0
+  c2: rx_cores: stopped; replays 5772001, rcm 1571416 ns (the worker's largest per-replay CPU time; the reading rule: above 100000 ns is a finding), delays 5611 (max 9999113 ns), clock-read failures 0
+  c2: fqw = 5110 (informational on the host, D10.3)
+  [PASS] (6) c2: ww = 0 (D3.3)
+  [PASS] (6) c2: mw = 0 (no CLXDAT read on this title)
+  [PASS] (6) c2: inline_drains = 0 (R-EXP-INLINE unreachable, D4.7)
+  [PASS] (6) c2: row_peak 256 <= 857, smp_peak 934 <= 3,428 (D4.7)
+  [FINDING] (6) c2: rcm = 1571416 ns, above 100 us (a host measure)
+--- (E) T-EXP-EV: the three titles, 400 fields, /home/francesco/aminds-build/r0563-gate3-wt/releases/R0522_Board_Hash/tests/host/t7b_script.txt
+  [PASS] (E) state_of_the_art: refexport_new's 28 E lines carry the Frozen Reference exporter's field and line at every event (ev_field = s->field)
+  [PASS] (E) state_of_the_art: the cores run's E lines have the serial run's as a prefix
+  [PASS] (E) state_of_the_art: and its F lines equal the serial run's
+  [PASS] (E) capricorn_one: refexport_new's 28 E lines carry the Frozen Reference exporter's field and line at every event (ev_field = s->field)
+  [PASS] (E) capricorn_one: the cores run's E lines have the serial run's as a prefix
+  [PASS] (E) capricorn_one: and its F lines equal the serial run's
+  [PASS] (E) workbench_13: refexport_new's 28 E lines carry the Frozen Reference exporter's field and line at every event (ev_field = s->field)
+  [PASS] (E) workbench_13: the cores run's E lines have the serial run's as a prefix
+  [PASS] (E) workbench_13: and its F lines equal the serial run's
+ORACLE R0555: epsilon = 0 (spooky), every check holds, and an rcm FINDING - reported
+CORACLE_EXIT=5

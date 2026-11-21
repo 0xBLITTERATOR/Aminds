@@ -1065,20 +1065,33 @@ baseblobs = {k: v for k, v in baseblobs.items() if k not in R0541_EXC}
 # decision changed include/aminds (not src/machine, not reference/): the packet contract's host type (am_packet.h: AM_PKT_HOST, its bound and AM_PKT_HOST_MENU),
 # the bridge's fourth sink and its two counters (am_input_bridge.h) and the port's two new functions (am_input_port.h) join this table, pinned by the sha256 of
 # their R0564 text - a later edit fails B12 until the pin is reviewed and changed here. src/machine includes none of the three; reference/ keeps its own copies, unchanged.]
+# [R0563 / ADR-0023 Amendment A2 (RATIFIED by Francesco 2026-11-18, "ratifico, tutte a (Recommended)"); amended where it lives because a ratified
+# Reference correction changed src/machine and reference again: the machine's am_chipset.c and am_chipset.h, the Reference's am_chipset.c and
+# am_chipset.h, the manifest and the README move to R0563's text (each previous value recorded on its line); the Reference's am_bus.c, am_bus.h,
+# am_machine.c and am_machine.h and the seventh patch join the table. The machine's am_bus.c, am_bus.h, am_machine.c and am_machine.h are
+# R0541's exceptions above; every OFF-visible change of the six machine files is held by CS7 with R0563's declared hunks.]
+# [R0563 on main after R0564 (2026-11-21, R0563 Gate 3 on ADR-0023 Amendment A3): R0564 froze first, so its three header rows come first and
+# R0563's rows follow; the files are disjoint. The method is the stack's (stack-r0563-r0564, 85780abe), the order reversed. Every pin was
+# re-derived from the merged tree's bytes before A3's change.]
 R0549_PINS = {
-    "src/machine/am_chipset.c": "f6d3fc1b659745bccd12482ddb055e590682f7d438baf3bc0c7ff80c23f6215f",   # R0559 rework F1 (was R0559 rework P1's 35bf48e6..., R0559 Gate 3's a5f84b2f..., R0557 Gate 3's 7743b495..., R0556 Gate 3's 296634be..., R0549 Gate 5's 481004e0..., before it 18cbd3d4...)
-    "include/aminds/am_chipset.h": "e4cb5b306adc0c71d0909b891366e99cc2447b655199808d606e55b2824d2897",   # R0559 Gate 3 (ADR-0041 A1: the rename, the two fields, the accessor) (was R0549 Gate 5's 2ba456fa..., before it 3b152acc...)
-    "reference/src/machine/am_chipset.c": "c20e1b160b46a960c80ed7b008042bfa3b2654c745b4b04229e40578ab4226ec",   # R0557 Gate 3: the sixth correction (was R0556's 33a401ec..., R0551's fcbe9d9c..., R0549's 1c691ebc...)
-    "reference/MANIFEST.sha256": "01d8831e966a81763ba139fb716021ab8ec2d197a909fb53b02321a667c2e297",   # R0557 Gate 3: the sixth correction (was R0556's df5cc79a..., R0551's cd1b809b..., R0549's bd4ae119...)
-    "reference/README.md": "06ff0285d4a1d791cd495dd704aaf88bfc338c0d109bcb667bce92c3dba3474b",   # R0557 Gate 3: the sixth correction (was R0556's f035648a..., R0551's 654594d7..., R0549's 1691887f...)
+    "src/machine/am_chipset.c": "e4f2120b34e5ef8624428d14e1012424d8eae16055698988bdde7b56b8547b63",   # R0563 Gate 3 (ADR-0023 A2) (was R0559 rework F1's f6d3fc1b..., R0559 rework P1's 35bf48e6..., R0559 Gate 3's a5f84b2f..., R0557 Gate 3's 7743b495..., R0556 Gate 3's 296634be..., R0549 Gate 5's 481004e0..., before it 18cbd3d4...)
+    "include/aminds/am_chipset.h": "c410d7048b9c51f6fec21564ab3a5a0fa787f4bdce19c59be37066eb1cd7c169",   # R0563 Gate 3 (ADR-0023 A2: the constant, seven fields, two declarations) (was R0559 Gate 3's e4cb5b30..., R0549 Gate 5's 2ba456fa..., before it 3b152acc...)
+    "reference/src/machine/am_chipset.c": "38b7ca865267d348e93d6638aa3d4c60dcfa9c3f8b9c14be9170e84ab09ee2ad",   # R0563 Gate 3: the seventh correction (was R0557's c20e1b16..., R0556's 33a401ec..., R0551's fcbe9d9c..., R0549's 1c691ebc...)
+    "reference/MANIFEST.sha256": "f5dc9598e94a526bcf813d7918a391bbf979fb8a3770ca07fba15731f2cb9f9f",   # R0563 Gate 3: the seventh correction (was R0557's 01d8831e..., R0556's df5cc79a..., R0551's cd1b809b..., R0549's bd4ae119...)
+    "reference/README.md": "f9c25d98525995f64c88fc600a05dfd5f2ade7f366dcbe860ab8933241063e83",   # R0563 Gate 3: the seventh correction (was R0557's 06ff0285..., R0556's f035648a..., R0551's 654594d7..., R0549's 1691887f...)
     "reference/corrections/R0549_blitter_idle.patch": "960cbd5d7949f80d2cf7819f7dbcf563167cd3658123cd4fe707e565624d3586",
-    "reference/include/aminds/am_chipset.h": "29a22d320b37e54dd90989c4b538216784effe0ccb22ac28784f4455c6640145",   # R0551 Gate 3 (ADR-0037 A1): new in R0551
+    "reference/include/aminds/am_chipset.h": "8990be3ea8394d9f45d3cc13862a96a483b621682bf44d73d8533997888048db",   # R0563 Gate 3 (ADR-0023 A2) (was R0551 Gate 3's 29a22d32..., new in R0551)
     "reference/corrections/R0551_scroll_delayed_load.patch": "f827ead56927485bcefeefd70441ca4132d8ad75035d78c4420c1c4e5d08debb",   # R0551 Gate 3 (ADR-0037 A1): new in R0551
     "reference/corrections/R0556_spooky_pictures.patch": "7f06f2bcbb67183424bf877afab53fd5aa4b6b2fc264541ff6344e9ba1cbdfa9",   # R0556 Gate 3 (ADR-0036 A4, ADR-0026/0037 A2): new in R0556
     "reference/corrections/R0557_sprite_control_line.patch": "e58ffb3a45cf45228ff6d7f863f30fb082cfdd7027ee9b3805cd545e9ab5f90d",   # R0557 Gate 3 (ADR-0028 A1): new in R0557
     "include/aminds/am_packet.h": "b4a4a87dfa7f6d45d1574aba80a5e223101f1ede0daa54e5696c4c4e5737530f",   # R0564 Gate 3 (ADR-0086 D1): the host type, its bound, AM_PKT_HOST_MENU (was the base's blob)
     "include/aminds/am_input_bridge.h": "661ff4506fce0f7b482ed54c1ddf1a095738558a5f434b6bc8a64955adc2974d",   # R0564 Gate 3 (ADR-0086 D1.4): on_host, host, host_reserved (was the base's blob)
     "include/aminds/am_input_port.h": "0c7e31856bd2745e7a4c56c3e7b28635c56481406aef773199140713f6491a14",   # R0564 Gate 3 (ADR-0086 D2): release_held, key_down (was the base's blob)
+    "reference/corrections/R0563_register_write_latency.patch": "6411b260a8b6c8cb825f1acb2d286aafc1be359076085d6aad5eca7ed77bbbf8",   # R0563 Gate 3 (ADR-0023 A2): new in R0563
+    "reference/src/machine/am_bus.c": "9670a26871201736925a42c13fdb45bae2b8d9e99ac62eb413e8595e819b117a",   # R0563 Gate 3 (ADR-0023 A2): first changed by R0563
+    "reference/include/aminds/am_bus.h": "de6b0ddcc0a7fe2f67e8fc0cc79c2431ff187d927f9a51b1f0e9b95793eaed52",   # R0563 Gate 3 (ADR-0023 A2): first changed by R0563
+    "reference/src/machine/am_machine.c": "56efabdfe8186a7184d5d6303c897b9019f8215f71d5cf7a09623fb78e9d1a8b",   # R0563 Gate 3 (ADR-0023 A2): first changed by R0563
+    "reference/include/aminds/am_machine.h": "95802df0ae9b0c6fb9f5f7af1edacda5bb81750e4bdee46ee86b7004f01e16b1",   # R0563 Gate 3 (ADR-0023 A2): first changed by R0563
 }
 for _p, _h in sorted(R0549_PINS.items()):
     _f = os.path.join(ROOT, _p)
@@ -1099,7 +1112,7 @@ else:
         dif = sorted(set(k for k in set(nowblobs) | set(baseblobs) if nowblobs.get(k) != baseblobs.get(k)))
         bad.append("src/machine, include/aminds, reference differ from the base: %s" % dif[:4])
 rule("B12", not bad, "boot.S, mmu.c, mmu.h, link.ld, uart0.*, config.txt (less R0554's declared hunk, pinned by sha256), smp_layout.h, substrate_probe.* and R0535's/R0460's/the observation "
-     "checks equal the base; src/machine, include/aminds, reference equal the base (%d files) except R0541's nine (AM_CORES only, pinned by its CS7) and R0549's, R0551's, R0556's, R0557's and R0559's (pinned by sha256)" % len(baseblobs) if not bad else "; ".join(bad[:5]))
+     "checks equal the base; src/machine, include/aminds, reference equal the base (%d files) except R0541's nine (AM_CORES only, pinned by its CS7) and R0549's, R0551's, R0556's, R0557's, R0559's and R0563's (pinned by sha256)" % len(baseblobs) if not bad else "; ".join(bad[:5]))
 
 # ---------------------------------------------------------------- B13
 bad = []

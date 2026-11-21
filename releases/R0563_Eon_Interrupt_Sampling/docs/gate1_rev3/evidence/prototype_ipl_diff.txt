@@ -1,0 +1,11 @@
+  [PASS] T1: the two trees' traces are byte-identical (6 steps; sha256 36c14577e870c433; END checks=7 failures=0)
+  [PASS] T2: the two trees' traces are byte-identical (5 steps; sha256 ba9d8c367937af57; END checks=3 failures=0)
+  [PASS] T3: the two trees' traces are byte-identical (5 steps; sha256 410ddd7d9c3412eb; END checks=5 failures=0)
+  [PASS] T6: the two trees' traces are byte-identical (1 steps; sha256 232de570b1f10648; END checks=9 failures=0)
+  [PASS] T8: the two trees' traces are byte-identical (1 steps; sha256 b8e308f62e9efeb6; END checks=7 failures=0)
+  [PASS] T13: the two trees' traces are byte-identical (93191 steps; sha256 35695c94b43ca4e7; END checks=10 failures=0)
+  [PASS] RND1: the two trees' traces are byte-identical (150000 steps; sha256 eb5d5b5e74937694; END checks=0 failures=0)
+  [PASS] RND2: the two trees' traces are byte-identical (150000 steps; sha256 c132a2080244d53a; END checks=0 failures=0)
+  [PASS] RND3: the two trees' traces are byte-identical (150000 steps; sha256 f89931cb5cc8649a; END checks=0 failures=0)
+  [PASS] RND1 is not vacuous: 425 steps end with a window open, 103 steps end at an interrupt handler's first word
+R0563 IPL DIFF: PASS

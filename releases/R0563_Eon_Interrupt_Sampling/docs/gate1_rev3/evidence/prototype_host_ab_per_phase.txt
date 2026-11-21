@@ -1,0 +1,14 @@
+# HOST (not the board): field_time.c (t10-stack-invest/evidence), host gcc 14.2 -O3, libaminds_machine.a Release, non-cores, taskset -c 3, nice -n 19,
+# interleaved base/A2/A3 runs; per field the MINIMUM ns over the runs. base = main 5d9acd2b (src/include equal to a2b1e900, the shipped machine), A2 = Gate 3's library (r0563-g3-host),
+# A3 = the scratch prototype. Host CPU is not a Cortex-A72: ratios are indicative only. One-minute load during the runs: 0.44 1.08 (min max)
+## Spooky Town, 6100 fields, 5 runs each
+all fields                                     fields  6100  base  23500.22 ms  A2  23549.84 (+0.21%)  A3  23177.13 (-1.37%)
+t=10 window (fields 251-500)                   fields   250  base    671.12 ms  A2    685.11 (+2.09%)  A3    663.46 (-1.14%)
+period-1 fields 314-392                        fields    79  base    213.71 ms  A2    222.95 (+4.32%)  A3    216.13 (+1.13%)
+  of them: 68000 stopped all field (steps>=69000) fields    39  base     99.09 ms  A2    104.62 (+5.58%)  A3     99.73 (+0.65%)
+  of them: the others                          fields    40  base    114.62 ms  A2    118.33 (+3.24%)  A3    116.40 (+1.55%)
+t=120 window (fields 5751-6000)                fields   250  base    852.96 ms  A2    863.60 (+1.25%)  A3    840.74 (-1.43%)
+fields with steps>=69000 anywhere              fields   111  base    212.82 ms  A2    222.61 (+4.60%)  A3    208.85 (-1.86%)
+fields with steps<20000 anywhere               fields  3087  base  11552.53 ms  A2  11486.03 (-0.58%)  A3  11396.46 (-1.35%)
+## Workbench 1.3, 2000 fields, 7 runs each
+all fields                                     fields  2000  base   5669.06 ms  A2   5740.77 (+1.26%)  A3   5539.33 (-2.29%)

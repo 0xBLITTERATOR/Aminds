@@ -379,6 +379,10 @@ releases/R0529_Disk_Swap_Amiga_Time/tests/host/rom_crossing.c snapshot_take memc
 releases/R0530_Workbench_Hang/tests/host/r0530_common.h machine_equal memcmp REF
 releases/R0541_Denise_Core1/tests/host/test_cores_teardown.c main memcpy C
 releases/R0562_Core0_HAL/tests/host/test_digest_skip.c run_arm memcpy C
+releases/R0563_Eon_Interrupt_Sampling/tests/host/test_ipl_write_latency.c chipset_equal memcmp REF
+releases/R0563_Eon_Interrupt_Sampling/tests/host/test_ipl_write_latency.c machine_state_equal memcmp REF
+releases/R0563_Eon_Interrupt_Sampling/tests/host/test_ipl_write_latency.c teq memcmp W(i)
+releases/R0563_Eon_Interrupt_Sampling/tests/host/test_ipl_write_latency.c teq memcpy C
 tests/machine/test_denise_collisions.c test_group9_invariance memcmp REF
 tests/machine/test_denise_collisions.c test_group9_invariance memcmp REF
 tests/machine/test_denise_collisions.c test_group9_invariance memcpy REF
@@ -393,6 +397,10 @@ tests/machine/test_timing_master_clock.c test_machine_step_is_one_instruction me
 #  prefix up to offsetof(am_chipset_t, clxdat) compares one machine before and after 100 NOP steps that write no audio register.)
 # (Stack of R0559 and R0562 A: C, the second R0562 row: test_digest_skip.c's run_arm copies the chipset into the arm's snapshot; its comparison goes
 #  through am_chipset_state_equal on copies (O5), so no whole-chipset memcmp stands in it. The row is R0562's test, added by the stacking.)
+# [R0563 / ADR-0023 Amendment A2 (RATIFIED by Francesco 2026-11-18): test_ipl_write_latency.c adds four rows, amended where they live. REF:
+#  chipset_equal's and machine_state_equal's memcmp are their Frozen Reference branches (#else of R0563_HAVE_PAULA, r0530_common.h's
+#  pattern); the machine branches compare through am_chipset_state_equal (O5). W(i): T-EQ's memcmp compares one chipset before and after
+#  three am_chipset_ipl_at calls, which run no colour clock (the purity check, M12). C: T-EQ's memcpy is that check's whole-object copy.]
 OPSPL='my %buf; my @order;
 while (<STDIN>) { chomp; my ($fn,$t)=split /\t/,$_,2; next if $t =~ /^\s*#/; push @order,$fn unless exists $buf{$fn}; $buf{$fn}.=" ".$t; }
 for my $fn (@order) { my $b=$buf{$fn};
@@ -404,7 +412,7 @@ while IFS= read -r f; do
     [ -n "$r" ] && got_t="${got_t}${r}
 "
 done < <(grep -rlE 'memcmp|memcpy|fwrite' tests releases/*/tests --include='*.c' --include='*.h' 2>/dev/null | grep -v '/frozen/' | sort)
-expect "(d) every comparison or copy of a whole or prefix chipset or machine in tests/ and releases/*/tests/ is listed with its disposition (16 rows: REF, W(i), C, (iii); a new hit fails)" \
+expect "(d) every comparison or copy of a whole or prefix chipset or machine in tests/ and releases/*/tests/ is listed with its disposition (20 rows: REF, W(i), C, (iii); a new hit fails)" \
     "$(printf '%s' "${got_t}" | sort)" "$(printf '%s\n' "${want_t}" | awk '{print $1, $2, $3}' | sort)"
 
 if [ "${FAIL}" -eq 0 ]; then echo "R0559 AUDIO LAZY STRUCTURE: PASS"; else echo "R0559 AUDIO LAZY STRUCTURE: FAIL"; fi
