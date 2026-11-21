@@ -1,0 +1,18 @@
+# look2.py NAME [extra fields...] : Oracle lines, the input plan, and a sheet: each input +60 fields, then the play phase every 500
+import sys, os, re, subprocess
+S='/home/francesco/aminds-build/games-survey'; n=sys.argv[1]; R=f'{S}/runs2/{n}'
+for l in open(f'{R}/summary.txt'):
+    if l.startswith(('oracle','F lines','rc')): print(re.sub(r'.*SUMMARY','SUMMARY',l.strip())[:150])
+plan=[l for l in open(f'{S}/inputs/{n}.plan')] if os.path.exists(f'{S}/inputs/{n}.plan') else []
+print(' '.join(l.strip() for l in plan))
+fr=sorted(int(x[1:7]) for x in os.listdir(f'{R}/frames') if x.endswith('.png'))
+pts=[]
+for l in plan:
+    m=re.search(r'at field (\d+)',l)
+    if m: pts.append(int(m.group(1))+60)
+m=[re.search(r'play from field (\d+).* to (\d+)',l) for l in plan]; m=[x for x in m if x]
+if m: pts+=list(range(int(m[0].group(1))+100,int(m[0].group(2))+1,500))
+pts+= [int(x) for x in sys.argv[2:]]
+pts=sorted(set(min(fr,key=lambda f:abs(f-p)) for p in pts))
+subprocess.run(['python3','-I',f'{S}/scripts/sheet.py',f'{S}/sheets/{n}_p2.png','4']+[f'{R}/frames/f{f:06d}.png' for f in pts])
+print('sheet fields:',pts)
