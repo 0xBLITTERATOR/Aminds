@@ -3,7 +3,8 @@
 # build_r0563_v2a_image.sh - R0563, the RESEARCH image V2a (Roadmap section 6: no Gates, may be discarded; it changes no ratified text):
 # ONE F image on Spooky Town from a commit of branch research-r0563-v2a (ADR-0023 A3 with derive_ipl's text as in main), for one board boot
 # that tests the board investigation's hypothesis (docs/gate3_a3/board_investigation.md, section 7 A; the run sheet docs/gate3_a3/
-# run_sheet_v2a.txt). build_r0563_a3_images.sh's recipe (its boot 1: the F configuration, cores, the flip core, the cut, the disk menu ON),
+# run_sheet_v2a.md; this cited run_sheet_v2a.txt, renamed .md, fixed 2026-11-21 after D-A3.8's Gate 2, C-7).
+# build_r0563_a3_images.sh's recipe (its boot 1: the F configuration, cores, the flip core, the cut, the disk menu ON),
 # with a distinct image name (banner tag) r0563v2a-f, from a clean clone outside every work tree; and beside it, from a clean clone of the
 # shipped commit, the shipped code's F control on the same diskette (R0564's control recipe: name r0564-f, disk spooky_town_fixed.adf),
 # which must be byte-identical to the image R0564 sat (357b3311...), the base of the structural check.

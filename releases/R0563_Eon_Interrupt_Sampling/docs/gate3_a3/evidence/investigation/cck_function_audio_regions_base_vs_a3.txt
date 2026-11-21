@@ -1,0 +1,116 @@
+--- replace  aud_napnav
+   +0598 aud_napnav:5196 b.ne T                         | +0630 aud_napnav:5350 b.eq T
+--- insert  aud_arc,aud_napnav
+                                                        | +063c aud_arc:5653 str x25, [sp, #64]
+                                                        | +0640 aud_napnav:5350 mov w8, w16
+                                                        | +0644 aud_napnav:5350 mov w24, w16
+--- replace  aud_ap,aud_arc,aud_ip,aud_napnav
+   +05a8 aud_ap:5191 mov w2, #0x10                      | +064c aud_arc:5804 cmp w14, w18
+   +05ac aud_ap:5191 lsl w2, w2, w11                    | +0650 aud_arc:5804 b.eq T
+   +05b0 aud_napnav:5196 tst w1, w2                     | +0654 aud_ip:5324 ldrh w2, [x4, #8]
+   +05b4 aud_napnav:5196 cset w8, eq                    | +0658 aud_ip:5324 mov w1, #0x80
+   +05b8 aud_napnav:5196 mov w24, w8                    | +065c aud_ip:5324 lsl w1, w1, w11
+   +05bc aud_arc:5499 cmp w17, #0x5                     | +0660 aud_ip:5324 and w1, w1, w2
+                                                        | +0664 aud_arc:5804 tst w1, #0xffff
+--- replace  aud_arc,aud_on
+   +05c4 aud_arc:5542 cmp w14, w18                      | +066c aud_arc:5856 ldrb w1, [x6, #12]
+   +05c8 aud_arc:5542 b.ne T                            | +0670 aud_on:5309 mov w15, w22
+   +05cc aud_arc:5545 cbz w15, T                        | +0674 aud_arc:5858 strb wzr, [x6, #12]
+                                                        | +0678 aud_arc:5856 mov w25, w1
+--- replace  aud_arc,aud_attach
+   +05e0 aud_arc:5571 ldrh w11, [x5, #8]                | +068c aud_attach:5468 and w0, w0, #0x1
+--- delete  aud_attach
+   +05e8 aud_attach:5314 and w0, w0, #0x1               | 
+--- delete  aud_arc
+   +05f8 aud_arc:5571 strh w11, [x5, #56]               | 
+--- insert  aud_arc
+                                                        | +06a8 aud_arc:5873 cmp w25, #0x0
+                                                        | +06ac aud_arc:5873 ccmp w15, #0x0, #0x4, ne
+                                                        | +06b0 aud_arc:5873 cset w0, ne
+                                                        | +06b4 aud_arc:5869 cmp w15, #0x0
+                                                        | +06b8 aud_arc:5869 ccmp w8, #0x0, #0x4, ne
+                                                        | +06bc aud_arc:5869 b.eq T
+                                                        | +06c0 aud_arc:5870 mov w1, #0x1
+                                                        | +06c4 aud_arc:5870 strb w1, [x6, #4]
+--- replace  aud_arc,aud_raise_dr
+   +0608 aud_arc:5573 b.eq T                            | +06cc aud_raise_:5389 b.ne T
+   +060c aud_arc:5574 ldrh w0, [x5, #48]                | +06d0 aud_raise_:5390 strb w23, [x6, #8]
+   +0610 aud_arc:5574 sub w0, w0, #0x1                  | +06d4 aud_arc:5872 ldrh w1, [x5, #8]
+   +0614 aud_arc:5574 strh w0, [x5, #48]                | +06d8 aud_arc:5872 strh w1, [x5, #56]
+   +0618 aud_arc:5576 cbz w24, T                        | +06dc aud_arc:5873 cbz w0, T
+                                                        | +06e0 aud_arc:5877 ldrh w1, [x4, #8]
+--- replace  aud_arc,aud_ir
+   +0620 aud_arc:5577 strb w0, [x6, #4]                 | +06e8 aud_ir:5367 mov w7, #0x1
+                                                        | +06ec aud_ir:5366 lsl w0, w0, w11
+                                                        | +06f0 aud_ir:5366 orr w0, w0, w1
+                                                        | +06f4 aud_ir:5367 strh w0, [x4, #8]
+--- delete  aud_arc
+   +0628 aud_arc:5579 strb wzr, [x6, #16]               | 
+--- insert  aud_arc
+                                                        | +0700 aud_arc:5881 ldr x25, [sp, #64]
+--- delete  aud_arc,aud_napnav
+   +0c14 aud_arc:5499 str x25, [sp, #64]                | 
+   +0c18 aud_napnav:5196 mov w8, w16                    | 
+   +0c1c aud_napnav:5196 mov w24, w16                   | 
+--- insert  aud_ap,aud_arc,aud_napnav
+                                                        | +0c48 aud_ap:5345 mov w2, #0x10
+                                                        | +0c4c aud_ap:5345 lsl w2, w2, w11
+                                                        | +0c50 aud_napnav:5350 tst w1, w2
+                                                        | +0c54 aud_napnav:5350 cset w8, eq
+                                                        | +0c58 aud_napnav:5350 mov w24, w8
+                                                        | +0c5c aud_arc:5653 cmp w17, #0x5
+                                                        | +0c60 aud_arc:5653 b.ne T
+--- delete  aud_arc,aud_ip
+   +0c28 aud_arc:5650 b.eq T                            | 
+   +0c2c aud_ip:5170 ldrh w2, [x4, #8]                  | 
+   +0c30 aud_ip:5170 mov w1, #0x80                      | 
+   +0c34 aud_ip:5170 lsl w1, w1, w11                    | 
+   +0c38 aud_ip:5170 and w1, w1, w2                     | 
+   +0c3c aud_arc:5650 tst w1, #0xffff                   | 
+--- replace  aud_arc,aud_on
+   +0c44 aud_arc:5702 ldrb w1, [x6, #12]                | +0c6c aud_arc:5699 cbz w15, T
+   +0c48 aud_on:5155 mov w15, w22                       | 
+   +0c4c aud_arc:5704 strb wzr, [x6, #12]               | 
+   +0c50 aud_arc:5702 mov w25, w1                       | 
+--- insert  aud_arc,aud_attach
+                                                        | +0c80 aud_arc:5725 ldrh w11, [x5, #8]
+                                                        | +0c84 aud_attach:5477 cset w1, eq
+--- delete  aud_attach
+   +0c68 aud_attach:5323 cset w1, eq                    | 
+--- insert  aud_arc
+                                                        | +0c98 aud_arc:5725 strh w11, [x5, #56]
+--- replace  aud_arc
+   +0c80 aud_arc:5719 cmp w25, #0x0                     | +0ca4 aud_arc:5727 cmp w23, #0x1
+   +0c84 aud_arc:5719 ccmp w15, #0x0, #0x4, ne          | 
+   +0c88 aud_arc:5719 cset w0, ne                       | 
+   +0c8c aud_arc:5715 cmp w8, #0x0                      | 
+   +0c90 aud_arc:5715 ccmp w15, #0x0, #0x4, ne          | 
+--- replace  aud_arc,aud_raise_dr
+   +0c98 aud_arc:5716 mov w1, #0x1                      | +0cac aud_arc:5728 ldrh w0, [x5, #48]
+   +0c9c aud_arc:5716 strb w1, [x6, #4]                 | +0cb0 aud_arc:5728 sub w0, w0, #0x1
+   +0ca0 aud_raise_:5235 cmp w23, #0x1                  | +0cb4 aud_arc:5728 strh w0, [x5, #48]
+   +0ca4 aud_raise_:5235 b.ne T                         | +0cb8 aud_arc:5730 cbz w24, T
+   +0ca8 aud_raise_:5236 strb w23, [x6, #8]             | 
+   +0cac aud_arc:5718 ldrh w1, [x5, #8]                 | 
+   +0cb0 aud_arc:5718 strh w1, [x5, #56]                | 
+   +0cb4 aud_arc:5719 cbz w0, T                         | 
+   +0cb8 aud_arc:5723 ldrh w1, [x4, #8]                 | 
+--- replace  aud_arc,aud_ir
+   +0cc0 aud_ir:5213 mov w7, #0x1                       | +0cc0 aud_arc:5731 strb w0, [x6, #4]
+   +0cc4 aud_ir:5212 lsl w0, w0, w11                    | 
+   +0cc8 aud_ir:5212 orr w0, w0, w1                     | 
+   +0ccc aud_ir:5213 strh w0, [x4, #8]                  | 
+--- insert  aud_arc
+                                                        | +0cc8 aud_arc:5733 strb wzr, [x6, #16]
+--- delete  aud_arc
+   +0cd8 aud_arc:5727 ldr x25, [sp, #64]                | 
+--- insert  aud_deliver
+                                                        | +188c aud_delive:5413 str w11, [sp, #144]
+--- insert  aud_deliver
+                                                        | +18a8 aud_delive:5416 ldr w11, [sp, #144]
+--- delete  aud_attach
+   +1edc aud_attach:5326 stp x9, x6, [sp, #112]         | 
+--- replace  aud_attach
+   +1ee8 aud_attach:5326 str w3, [sp, #144]             | +1ed0 aud_attach:5480 stp w3, w11, [sp, #144]
+--- replace  aud_deliver
+   +1f08 aud_delive:5262 ldr w3, [sp, #144]             | +1ef0 aud_delive:5416 ldp w3, w11, [sp, #144]

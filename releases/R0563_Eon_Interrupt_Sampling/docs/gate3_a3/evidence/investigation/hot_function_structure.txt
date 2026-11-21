@@ -1,0 +1,102 @@
+== base (R0564 F Spooky, sat image 357b3311) -> a2
+enter_one_cck.part.0                           2796 ->  2800 ins  STRUCTURE DIFFERS: 470 instructions in changed regions; addr a6210 -> a6480
+enter_one_cck.lto_priv.0                         68 ins  SAME STRUCTURE; immediates/offsets differing    0; branch targets differing 0; addr a8dc0 -> a9040 (delta +640, mod 16K +640)
+enter_one_cck.constprop.0                        76 ins  SAME STRUCTURE; immediates/offsets differing    3; branch targets differing 0; addr a8ed0 -> a9150 (delta +640, mod 16K +640)
+am_bus_cpu_cycle                                208 ->   208 ins  STRUCTURE DIFFERS: 15 instructions in changed regions; addr a9000 -> a9280
+am_bus_present                                  340 ins  SAME STRUCTURE; immediates/offsets differing    9; branch targets differing 0; addr a1660 -> a18c0 (delta +608, mod 16K +608)
+am_bus_settle.constprop.0                       100 ins  SAME STRUCTURE; immediates/offsets differing    7; branch targets differing 0; addr a9340 -> a95c0 (delta +640, mod 16K +640)
+am_bus_instruction_boundary.constprop.0         140 ins  SAME STRUCTURE; immediates/offsets differing   12; branch targets differing 0; addr a94d0 -> a9750 (delta +640, mod 16K +640)
+guest_run_kickstart.constprop.0                1845 ->  1904 ins  STRUCTURE DIFFERS: 399 instructions in changed regions; addr 8ecd0 -> 8ecd0
+ks_field.lto_priv.0                            1708 ins  SAME STRUCTURE; immediates/offsets differing   47; branch targets differing 45; addr 8d220 -> 8d220 (delta +0, mod 16K +0)
+am_chipset_custom_write.isra.0                  752 ->   808 ins  STRUCTURE DIFFERS: 704 instructions in changed regions; addr 9ecf0 -> 9ee70
+am_bus_deliver_rows                             260 ins  SAME STRUCTURE; immediates/offsets differing   17; branch targets differing 0; addr a1bb0 -> a1e10 (delta +608, mod 16K +608)
+cores_spin.lto_priv.0                           208 ins  SAME STRUCTURE; immediates/offsets differing   33; branch targets differing 0; addr a1fc0 -> a2220 (delta +608, mod 16K +608)
+bus_den_hand_over.lto_priv.0                    228 ins  SAME STRUCTURE; immediates/offsets differing   21; branch targets differing 1; addr a5ad0 -> a5d40 (delta +624, mod 16K +624)
+am_memory_read16                                144 ins  SAME STRUCTURE; immediates/offsets differing    3; branch targets differing 3; addr 1101a0 -> 110420 (delta +640, mod 16K +640)
+am_memory_write16                               128 ins  SAME STRUCTURE; immediates/offsets differing    2; branch targets differing 2; addr 10cee0 -> 10d160 (delta +640, mod 16K +640)
+custom_read_word.lto_priv.0                     472 ->   472 ins  STRUCTURE DIFFERS: 4 instructions in changed regions; addr 10f420 -> 10f6a0
+== base (R0564 F Spooky, sat image 357b3311) -> a3
+enter_one_cck.part.0                           2796 ->  2796 ins  STRUCTURE DIFFERS: 456 instructions in changed regions; addr a6210 -> a6450
+enter_one_cck.lto_priv.0                         68 ins  SAME STRUCTURE; immediates/offsets differing    0; branch targets differing 0; addr a8dc0 -> a9000 (delta +576, mod 16K +576)
+enter_one_cck.constprop.0                        76 ins  SAME STRUCTURE; immediates/offsets differing    3; branch targets differing 0; addr a8ed0 -> a9110 (delta +576, mod 16K +576)
+am_bus_cpu_cycle                                208 ->   208 ins  STRUCTURE DIFFERS: 15 instructions in changed regions; addr a9000 -> a9240
+am_bus_present                                  340 ins  SAME STRUCTURE; immediates/offsets differing    9; branch targets differing 0; addr a1660 -> a1090 (delta -1488, mod 16K +14896)
+am_bus_settle.constprop.0                       100 ins  SAME STRUCTURE; immediates/offsets differing    7; branch targets differing 0; addr a9340 -> a9580 (delta +576, mod 16K +576)
+am_bus_instruction_boundary.constprop.0         140 ins  SAME STRUCTURE; immediates/offsets differing   12; branch targets differing 0; addr a94d0 -> a9710 (delta +576, mod 16K +576)
+guest_run_kickstart.constprop.0                1845 ->  1920 ins  STRUCTURE DIFFERS: 216 instructions in changed regions; addr 8ecd0 -> 8ed20
+ks_field.lto_priv.0                            1708 ->  1728 ins  STRUCTURE DIFFERS: 55 instructions in changed regions; addr 8d220 -> 8d220
+am_chipset_custom_write.isra.0                  752 ->   808 ins  STRUCTURE DIFFERS: 704 instructions in changed regions; addr 9ecf0 -> 9eb40
+am_bus_deliver_rows                             260 ins  SAME STRUCTURE; immediates/offsets differing   17; branch targets differing 0; addr a1bb0 -> a15e0 (delta -1488, mod 16K +14896)
+cores_spin.lto_priv.0                           208 ins  SAME STRUCTURE; immediates/offsets differing   33; branch targets differing 0; addr a1fc0 -> a19f0 (delta -1488, mod 16K +14896)
+bus_den_hand_over.lto_priv.0                    228 ins  SAME STRUCTURE; immediates/offsets differing   21; branch targets differing 2; addr a5ad0 -> a5d10 (delta +576, mod 16K +576)
+am_memory_read16                                144 ins  SAME STRUCTURE; immediates/offsets differing    3; branch targets differing 3; addr 1101a0 -> 110710 (delta +1392, mod 16K +1392)
+am_memory_write16                               128 ins  SAME STRUCTURE; immediates/offsets differing    2; branch targets differing 2; addr 10cee0 -> 10d240 (delta +864, mod 16K +864)
+custom_read_word.lto_priv.0                     472 ->   472 ins  STRUCTURE DIFFERS: 4 instructions in changed regions; addr 10f420 -> 10f990
+== base (R0564 F Spooky, sat image 357b3311) -> v1
+enter_one_cck.part.0                           2796 ->  2796 ins  STRUCTURE DIFFERS: 456 instructions in changed regions; addr a6210 -> a6450
+enter_one_cck.lto_priv.0                         68 ins  SAME STRUCTURE; immediates/offsets differing    0; branch targets differing 0; addr a8dc0 -> a9000 (delta +576, mod 16K +576)
+enter_one_cck.constprop.0                        76 ins  SAME STRUCTURE; immediates/offsets differing    3; branch targets differing 0; addr a8ed0 -> a9110 (delta +576, mod 16K +576)
+am_bus_cpu_cycle                                208 ->   208 ins  STRUCTURE DIFFERS: 15 instructions in changed regions; addr a9000 -> a9240
+am_bus_present                                  340 ins  SAME STRUCTURE; immediates/offsets differing    0; branch targets differing 0; addr a1660 -> a1090 (delta -1488, mod 16K +14896)
+am_bus_settle.constprop.0                       100 ins  SAME STRUCTURE; immediates/offsets differing    7; branch targets differing 0; addr a9340 -> a9580 (delta +576, mod 16K +576)
+am_bus_instruction_boundary.constprop.0         140 ins  SAME STRUCTURE; immediates/offsets differing   12; branch targets differing 0; addr a94d0 -> a9710 (delta +576, mod 16K +576)
+guest_run_kickstart.constprop.0                1845 ->  1920 ins  STRUCTURE DIFFERS: 216 instructions in changed regions; addr 8ecd0 -> 8ed20
+ks_field.lto_priv.0                            1708 ->  1728 ins  STRUCTURE DIFFERS: 55 instructions in changed regions; addr 8d220 -> 8d220
+am_chipset_custom_write.isra.0                  752 ->   808 ins  STRUCTURE DIFFERS: 704 instructions in changed regions; addr 9ecf0 -> 9eb40
+am_bus_deliver_rows                             260 ins  SAME STRUCTURE; immediates/offsets differing    0; branch targets differing 0; addr a1bb0 -> a15e0 (delta -1488, mod 16K +14896)
+cores_spin.lto_priv.0                           208 ins  SAME STRUCTURE; immediates/offsets differing    0; branch targets differing 0; addr a1fc0 -> a19f0 (delta -1488, mod 16K +14896)
+bus_den_hand_over.lto_priv.0                    228 ins  SAME STRUCTURE; immediates/offsets differing    1; branch targets differing 2; addr a5ad0 -> a5d10 (delta +576, mod 16K +576)
+am_memory_read16                                144 ins  SAME STRUCTURE; immediates/offsets differing    3; branch targets differing 3; addr 1101a0 -> 110710 (delta +1392, mod 16K +1392)
+am_memory_write16                               128 ins  SAME STRUCTURE; immediates/offsets differing    2; branch targets differing 2; addr 10cee0 -> 10d240 (delta +864, mod 16K +864)
+custom_read_word.lto_priv.0                     472 ins  SAME STRUCTURE; immediates/offsets differing    0; branch targets differing 0; addr 10f420 -> 10f990 (delta +1392, mod 16K +1392)
+== base (R0564 F Spooky, sat image 357b3311) -> v2a
+enter_one_cck.part.0                           2796 ins  SAME STRUCTURE; immediates/offsets differing   24; branch targets differing 2; addr a6210 -> a6430 (delta +544, mod 16K +544)
+enter_one_cck.lto_priv.0                         68 ins  SAME STRUCTURE; immediates/offsets differing    0; branch targets differing 0; addr a8dc0 -> a8fe0 (delta +544, mod 16K +544)
+enter_one_cck.constprop.0                        76 ins  SAME STRUCTURE; immediates/offsets differing    3; branch targets differing 0; addr a8ed0 -> a90f0 (delta +544, mod 16K +544)
+am_bus_cpu_cycle                                208 ->   208 ins  STRUCTURE DIFFERS: 15 instructions in changed regions; addr a9000 -> a9220
+am_bus_present                                  340 ins  SAME STRUCTURE; immediates/offsets differing    9; branch targets differing 0; addr a1660 -> a1070 (delta -1520, mod 16K +14864)
+am_bus_settle.constprop.0                       100 ins  SAME STRUCTURE; immediates/offsets differing    7; branch targets differing 0; addr a9340 -> a9560 (delta +544, mod 16K +544)
+am_bus_instruction_boundary.constprop.0         140 ins  SAME STRUCTURE; immediates/offsets differing   12; branch targets differing 0; addr a94d0 -> a96f0 (delta +544, mod 16K +544)
+guest_run_kickstart.constprop.0                1845 ->  1920 ins  STRUCTURE DIFFERS: 215 instructions in changed regions; addr 8ecd0 -> 8ed20
+ks_field.lto_priv.0                            1708 ->  1728 ins  STRUCTURE DIFFERS: 55 instructions in changed regions; addr 8d220 -> 8d220
+am_chipset_custom_write.isra.0                  752 ->   800 ins  STRUCTURE DIFFERS: 379 instructions in changed regions; addr 9ecf0 -> 9eb40
+am_bus_deliver_rows                             260 ins  SAME STRUCTURE; immediates/offsets differing   17; branch targets differing 0; addr a1bb0 -> a15c0 (delta -1520, mod 16K +14864)
+cores_spin.lto_priv.0                           208 ins  SAME STRUCTURE; immediates/offsets differing   33; branch targets differing 0; addr a1fc0 -> a19d0 (delta -1520, mod 16K +14864)
+bus_den_hand_over.lto_priv.0                    228 ins  SAME STRUCTURE; immediates/offsets differing   21; branch targets differing 2; addr a5ad0 -> a5cf0 (delta +544, mod 16K +544)
+am_memory_read16                                144 ins  SAME STRUCTURE; immediates/offsets differing    3; branch targets differing 3; addr 1101a0 -> 1106c0 (delta +1312, mod 16K +1312)
+am_memory_write16                               128 ins  SAME STRUCTURE; immediates/offsets differing    2; branch targets differing 2; addr 10cee0 -> 10d1f0 (delta +784, mod 16K +784)
+custom_read_word.lto_priv.0                     472 ->   472 ins  STRUCTURE DIFFERS: 4 instructions in changed regions; addr 10f420 -> 10f940
+== base (R0564 F Spooky, sat image 357b3311) -> v2b
+enter_one_cck.part.0                           2796 ins  SAME STRUCTURE; immediates/offsets differing    2; branch targets differing 2; addr a6210 -> a6430 (delta +544, mod 16K +544)
+enter_one_cck.lto_priv.0                         68 ins  SAME STRUCTURE; immediates/offsets differing    0; branch targets differing 0; addr a8dc0 -> a8fe0 (delta +544, mod 16K +544)
+enter_one_cck.constprop.0                        76 ins  SAME STRUCTURE; immediates/offsets differing    3; branch targets differing 0; addr a8ed0 -> a90f0 (delta +544, mod 16K +544)
+am_bus_cpu_cycle                                208 ->   208 ins  STRUCTURE DIFFERS: 15 instructions in changed regions; addr a9000 -> a9220
+am_bus_present                                  340 ins  SAME STRUCTURE; immediates/offsets differing    0; branch targets differing 0; addr a1660 -> a1070 (delta -1520, mod 16K +14864)
+am_bus_settle.constprop.0                       100 ins  SAME STRUCTURE; immediates/offsets differing    7; branch targets differing 0; addr a9340 -> a9560 (delta +544, mod 16K +544)
+am_bus_instruction_boundary.constprop.0         140 ins  SAME STRUCTURE; immediates/offsets differing   12; branch targets differing 0; addr a94d0 -> a96f0 (delta +544, mod 16K +544)
+guest_run_kickstart.constprop.0                1845 ->  1920 ins  STRUCTURE DIFFERS: 215 instructions in changed regions; addr 8ecd0 -> 8ed20
+ks_field.lto_priv.0                            1708 ->  1728 ins  STRUCTURE DIFFERS: 55 instructions in changed regions; addr 8d220 -> 8d220
+am_chipset_custom_write.isra.0                  752 ->   800 ins  STRUCTURE DIFFERS: 379 instructions in changed regions; addr 9ecf0 -> 9eb40
+am_bus_deliver_rows                             260 ins  SAME STRUCTURE; immediates/offsets differing    0; branch targets differing 0; addr a1bb0 -> a15c0 (delta -1520, mod 16K +14864)
+cores_spin.lto_priv.0                           208 ins  SAME STRUCTURE; immediates/offsets differing    0; branch targets differing 0; addr a1fc0 -> a19d0 (delta -1520, mod 16K +14864)
+bus_den_hand_over.lto_priv.0                    228 ins  SAME STRUCTURE; immediates/offsets differing    1; branch targets differing 2; addr a5ad0 -> a5cf0 (delta +544, mod 16K +544)
+am_memory_read16                                144 ins  SAME STRUCTURE; immediates/offsets differing    3; branch targets differing 3; addr 1101a0 -> 1106c0 (delta +1312, mod 16K +1312)
+am_memory_write16                               128 ins  SAME STRUCTURE; immediates/offsets differing    2; branch targets differing 2; addr 10cee0 -> 10d1f0 (delta +784, mod 16K +784)
+custom_read_word.lto_priv.0                     472 ins  SAME STRUCTURE; immediates/offsets differing    0; branch targets differing 0; addr 10f420 -> 10f940 (delta +1312, mod 16K +1312)
+== base (R0564 F Spooky, sat image 357b3311) -> v0r
+enter_one_cck.part.0                           2796 ->  2800 ins  STRUCTURE DIFFERS: 237 instructions in changed regions; addr a6210 -> a6200
+enter_one_cck.lto_priv.0                         68 ins  SAME STRUCTURE; immediates/offsets differing    0; branch targets differing 0; addr a8dc0 -> a8dc0 (delta +0, mod 16K +0)
+enter_one_cck.constprop.0                        76 ins  SAME STRUCTURE; immediates/offsets differing    0; branch targets differing 0; addr a8ed0 -> a8ed0 (delta +0, mod 16K +0)
+am_bus_cpu_cycle                                208 ins  SAME STRUCTURE; immediates/offsets differing    0; branch targets differing 0; addr a9000 -> a9000 (delta +0, mod 16K +0)
+am_bus_present                                  340 ins  SAME STRUCTURE; immediates/offsets differing    0; branch targets differing 0; addr a1660 -> a1650 (delta -16, mod 16K +16368)
+am_bus_settle.constprop.0                       100 ins  SAME STRUCTURE; immediates/offsets differing    0; branch targets differing 0; addr a9340 -> a9340 (delta +0, mod 16K +0)
+am_bus_instruction_boundary.constprop.0         140 ins  SAME STRUCTURE; immediates/offsets differing    0; branch targets differing 0; addr a94d0 -> a94d0 (delta +0, mod 16K +0)
+guest_run_kickstart.constprop.0                1845 ins  SAME STRUCTURE; immediates/offsets differing    0; branch targets differing 0; addr 8ecd0 -> 8ecd0 (delta +0, mod 16K +0)
+ks_field.lto_priv.0                            1708 ins  SAME STRUCTURE; immediates/offsets differing    0; branch targets differing 0; addr 8d220 -> 8d220 (delta +0, mod 16K +0)
+am_chipset_custom_write.isra.0                  752 ->   748 ins  STRUCTURE DIFFERS: 172 instructions in changed regions; addr 9ecf0 -> 9ecf0
+am_bus_deliver_rows                             260 ins  SAME STRUCTURE; immediates/offsets differing    0; branch targets differing 0; addr a1bb0 -> a1ba0 (delta -16, mod 16K +16368)
+cores_spin.lto_priv.0                           208 ins  SAME STRUCTURE; immediates/offsets differing    0; branch targets differing 0; addr a1fc0 -> a1fb0 (delta -16, mod 16K +16368)
+bus_den_hand_over.lto_priv.0                    228 ins  SAME STRUCTURE; immediates/offsets differing    0; branch targets differing 0; addr a5ad0 -> a5ac0 (delta -16, mod 16K +16368)
+am_memory_read16                                144 ins  SAME STRUCTURE; immediates/offsets differing    0; branch targets differing 0; addr 1101a0 -> 1101a0 (delta +0, mod 16K +0)
+am_memory_write16                               128 ins  SAME STRUCTURE; immediates/offsets differing    0; branch targets differing 0; addr 10cee0 -> 10cee0 (delta +0, mod 16K +0)
+custom_read_word.lto_priv.0                     472 ins  SAME STRUCTURE; immediates/offsets differing    0; branch targets differing 0; addr 10f420 -> 10f420 (delta +0, mod 16K +0)

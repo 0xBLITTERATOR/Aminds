@@ -1,0 +1,109 @@
+# R0563 Gate 2 response on D-A3.8 (revision 2): the identity and text-check prototypes the addendum's revision 2 relies on (B-2, C-5, N-3).
+# 2026-11-21. Model in force: Opus 5.5 (claude-opus-5-5), a subagent of the main session. Host only; nothing was run on the board.
+# Builds: /home/francesco/aminds-build/r0563-namecheck/ (scratch, not committed), clean clone of research-r0563-v2a 7e87c2d9 (src/ and include/
+# identical to f03f8b28's and 8dc4b7d4's), the board recipe of build_r0563_v2a_image.sh (F configuration by default; ROM read in place).
+# Toolchain: aarch64-none-elf-gcc (Arm GNU Toolchain 15.2.Rel1 (Build arm-15.86)) 15.2.1 20251203
+# Every figure below is a hash, a size, an address or a count; no ROM or ADF bytes, no pixels.
+
+## 1. Where AMINDS_IMAGE_NAME enters the binary
+src/hal/rpi4/CMakeLists.txt:366 (the cache variable), :437-438 (default 'unnamed-build'), :472-475 (add_compile_definitions: a string literal
+for every translation unit). Its uses in src/ (grep): src/hal/rpi4/main.c:3512 uart0_puts(AMINDS_IMAGE_NAME) (the banner) and
+src/hal/rpi4/substrate_probe.c:597 (a probe banner). It is data (.rodata), never an expression the compiler can branch on.
+Line-dependent macros: grep -rnE '__(LINE|FILE|DATE|TIME|TIMESTAMP)__|__COUNTER__' src include -> nothing; no assert() anywhere
+(src/machine/am_cpu.c:55825 says so); so comment text cannot reach the object code.
+
+## 2. Three builds of 7e87c2d9 (configure lines: 'R0546 flip: ON, cut: ON, cal: OFF', 'R0542 cores: ON, K: OFF, FORCE_WAIT: OFF', 'R0564 disk menu: ON')
+  b-v2aname  name r0563v2a-f  disk spooky_town_fixed.adf  kernel8.img 957708 bytes  sha256 3eb38e99475e4151c5eb7b6b574405db2f1ad7f96f47abdaa31c2496e6030ad1
+  b-a3name  name r0563a3-f  disk spooky_town_fixed.adf  kernel8.img 957708 bytes  sha256 9582470f822fb9a2b21e0b110bda2ac4142b7c2bc5c0f4d9df67ffb74f667192
+  b-a3wb13  name r0563a3-f  disk Wb13_1.adf  kernel8.img 957700 bytes  sha256 93774960694a920bf92d698a6e2be00469f880597e66bbc9dcbefa050e38a831
+  b-v2aname is BYTE-IDENTICAL to the image sat at boot x1 (3eb38e99...). b-a3name equals the investigation's img-v2a (9582470f...,
+  evidence/investigation/variant_images_sha256.txt), which was built with the release recipe's name.
+
+## 3. The name alone (b-v2aname -> b-a3name)
+  cmp -l: 6 bytes differ, at image offsets 115698 954422 954423 954424 954425 954426 
+  (one in .text: the immediate of one add in kernel_main that addresses a string merged after the name; five in .rodata: the name)
+  objdump -d, raw: 1 instruction differs: 9c3f0: 9100eab5  add x21, x21, #0x3a
+  sections (address, size):
+    b-v2aname: .text 0000000000080800 09c0e0; .rodata 000000000011c8e0 04d421; .data 0000000000169d04 000008; .bss 000000000016a000 9c5500; 
+    b-a3name: .text 0000000000080800 09c0e0; .rodata 000000000011c8e0 04d421; .data 0000000000169d04 000008; .bss 000000000016a000 9c5500; 
+    b-a3wb13: .text 0000000000080800 09c0e0; .rodata 000000000011c8e0 04d419; .data 0000000000169cfc 000008; .bss 000000000016a000 9c5500; 
+  R0564's image_compare.py (normalised, every function):
+    image_compare: base vs release-name: 1353 functions in common, 1353 identical normalised, 0 differ; 0 only in base, 0 only in release-name
+  check_cck_structure.sh (SC1, SC2) research name against release name:
+    === R0563 check_cck_structure: base 2ccb5582feb6f34f... b-v2aname/aminds_rpi4_boot.elf
+      [PASS] SC1 enter_one_cck.part.0: SAME STRUCTURE; 2796 instructions, the same masked sequence, all 540 internal branch targets equal
+    check_cck_structure: PASS
+  Reading: changing the name between these two values does not change the code's layout: every function is at the same address with
+  the same instructions, the sections start and end at the same addresses. In general a name change moves only .rodata's contents and,
+  through its size, .data's start (section 4); .bss is 4,096-aligned (readelf Al) at 0x16a000 and .data ends at 0x169d0c, so a name
+  up to 756 bytes longer cannot move .bss (g_machine). The name is a string literal in .rodata; no code decision reads its
+  contents, and the comparison above shows none was made differently.
+
+## 4. The disk name as well (b-v2aname -> b-a3wb13: the shipped image's shape, name and power-on diskette, as at R0564's freeze)
+    image_compare: base vs shipped-shape: 1353 functions in common, 1352 identical normalised, 1 differ; 0 only in base, 0 only in shipped-shape
+    functions that differ (name: instructions base -> shipped-shape; calls bl/blr base -> shipped-shape):
+      hang                                        11 ->    11   calls   0 ->   0
+  (as at R0564's freeze, gate5_freeze.md: the 8-byte shorter diskette name shortens .rodata by 8 and moves .data's two words
+  (g_clean_stride, g_fc_virt_req) and the __bss_start symbol 8 bytes lower; boot.S's hang holds __bss_start's literal (0x169d10 -> 0x169d08),
+  the one function that differs normalised. The raw objdump differs in 127 instructions, all address immediates. Every .bss symbol, g_machine
+  (0x649480) included, is at the same address in the three builds (nm); the .bss section stays at 0x16a000, __bss_end at 0xb2f500.)
+
+## 5. Comments only (B-2, N-3): 7e87c2d9 with the research comment above derive_ipl replaced by 14 lines of other text and the A2
+##    sentence above ipl_level_of replaced by one line (src/machine/am_chipset.c: 15 insertions, 13 deletions; scratch, never committed)
+  name r0563v2a-f, disk spooky_town_fixed.adf: kernel8.img sha256 3eb38e99475e4151c5eb7b6b574405db2f1ad7f96f47abdaa31c2496e6030ad1
+  cmp against b-v2aname (= the sat 3eb38e99...): IDENTICAL
+  Reading: a comment-only rewrite at Gate 3 keeps the sat image byte for byte; the cmp is still made (D-A3.8 rev 2, item 6).
+
+## 6. main's src/, include/ and HAL since R0563's base
+  merge-base(7e87c2d9, origin/main 821139e1) = b44ecff742b84d6fc499cbc07eb0a4e054f4db66
+  git diff --stat <merge-base> origin/main -- src include: '' (empty: unchanged)
+
+## 7. The text check's extension (D-A3.8 rev 2, item 3), prototyped outside the release's script
+## (scratch script below; the release's check_ipl_text.sh is extended at Gate 3, not here)
+### 7e87c2d9 (research)
+  [PASS] Reference derive_ipl is A2's wrapper exactly
+  [PASS] new machine derive_ipl = ipl_level_of with the five declared statement substitutions
+  [PASS] signature line once
+### 7e87c2d9 + derive_ipl's loop bound 14u -> 13u in the new machine only (the mutant)
+  [PASS] Reference derive_ipl is A2's wrapper exactly
+  [FAIL] new machine derive_ipl differs
+  [PASS] signature line once
+### baa3af27 (A3 as sat, the wrapper)
+  [PASS] Reference derive_ipl is A2's wrapper exactly
+  [FAIL] new machine derive_ipl differs
+  [PASS] signature line once
+### the prototype
+    #!/usr/bin/env bash
+    # prototype of D-A3.8 item 3's extension (not the release's script): run on a tree root $1
+    set -u
+    ROOT="$1"
+    strip() { gcc -fpreprocessed -dD -E -P -x c "$1" 2>/dev/null | grep -v '^#'; }
+    body() { strip "$1" | python3 -I -c '
+    import sys, re
+    t = sys.stdin.read(); name = sys.argv[1]
+    m = re.search(r"\b" + re.escape(name) + r"\s*\([^;{]*\)\s*\{", t)
+    if not m: sys.exit(1)
+    i = m.end(); d = 1
+    while d and i < len(t):
+        d += {"{": 1, "}": -1}.get(t[i], 0); i += 1
+    print(re.sub(r"\s+", " ", t[m.start():i]))' "$2"; }
+    lv=$(body "$ROOT/src/machine/am_chipset.c" ipl_level_of); dv=$(body "$ROOT/src/machine/am_chipset.c" derive_ipl)
+    rd=$(body "$ROOT/reference/src/machine/am_chipset.c" derive_ipl)
+    want_ref='derive_ipl(am_chipset_t *chipset) { chipset->ipl = ipl_level_of(chipset->intreq, chipset->intena); }'
+    [ "$rd" = "$want_ref" ] && echo "  [PASS] Reference derive_ipl is A2's wrapper exactly" || echo "  [FAIL] Reference derive_ipl: $rd"
+    exp=$(printf '%s' "$lv" | python3 -I -c '
+    import sys
+    t = sys.stdin.read().rstrip("\n")
+    subs = [
+     ("ipl_level_of(uint16_t intreq, uint16_t intena) {", "derive_ipl(am_chipset_t *chipset) {"),
+     ("if ((intena & AM_CHIPSET_INT_INTEN) == 0u) {", "if ((chipset->intena & AM_CHIPSET_INT_INTEN) == 0u) {"),
+     ("return 0u;", "chipset->ipl = 0u; return;"),
+     ("pending = (uint16_t)(intreq & intena & AM_CHIPSET_INTREQ_MASK);", "pending = (uint16_t)(chipset->intreq & chipset->intena & AM_CHIPSET_INTREQ_MASK);"),
+     ("return level;", "chipset->ipl = level;"),
+    ]
+    for old, new in subs:
+        if t.count(old) != 1: sys.exit(1)
+        t = t.replace(old, new)
+    print(t)') || echo "  [FAIL] a substitution does not occur exactly once"
+    [ -n "$exp" ] && [ "$exp" = "$dv" ] && echo "  [PASS] new machine derive_ipl = ipl_level_of with the five declared statement substitutions" || echo "  [FAIL] new machine derive_ipl differs"
+    n=$(strip "$ROOT/src/machine/am_chipset.c" | grep -c 'static void derive_ipl(am_chipset_t \*chipset)'); [ "$n" = 1 ] && echo "  [PASS] signature line once" || echo "  [FAIL] signature $n"

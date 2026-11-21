@@ -23,14 +23,16 @@
 #       list is to be reclassified, never silently skipped).
 #   SC3 (information, not a criterion) the functions A3 changes by design: the step loop (guest_run_kickstart.constprop.0: D-A3.4's poll
 #       and A2's step-end stamps), am_bus_cpu_cycle (the request stamp), ks_field; the size of their changed regions is printed. Whether
-#       their cost matters on the board is what the research boot of V2a asks (docs/gate3_a3/run_sheet_v2a.txt), not this check.
+#       their cost matters on the board is what the research boot of V2a asked (docs/gate3_a3/run_sheet_v2a.md), not this check.
 #
 # --selftest: the comparator on synthetic listings: equal but for immediates, offsets and external targets -> SAME; one instruction inserted
 # -> DIFFERS; one register changed -> DIFFERS; an internal branch retargeted -> DIFFERS; a function absent -> FAIL.
 #
-# NOT WIRED into verify (2026-11-21): it is to be wired with ADR-0023 A3's addendum D-A3.8 (docs/gate3_a3/adr0023_a3_addendum_d_a3_8.txt),
-# if he ratifies it. Run by hand: on A3 as sat it FAILS at SC1; on the research variant V2a it PASSES (gate3_a3/evidence/
-# cck_structure_check.txt).
+# NOT WIRED into verify (2026-11-21): it is to be wired with ADR-0023 A3's addendum D-A3.8 (docs/gate3_a3/adr0023_a3_addendum_d_a3_8.md,
+# item 4), if he ratifies it. Run by hand: on A3 as sat it FAILS at SC1; on the research variant V2a it PASSES (docs/gate3_a3/evidence/
+# v2a_research_host_and_image.txt, section 4).
+# [2026-11-21, after the blind Gate 2 review of D-A3.8 (C-7): these lines cited run_sheet_v2a.txt and adr0023_a3_addendum_d_a3_8.txt,
+#  renamed .md, and evidence/cck_structure_check.txt, which never existed. Fixed, not worked around.]
 # Usage: bash check_cck_structure.sh [--img <candidate kernel8.img>] <shipped-base.elf> <candidate.elf>
 #        bash check_cck_structure.sh --selftest
 # Environment: RPI4_TOOLCHAIN_BIN (default the project's aarch64-none-elf toolchain).
