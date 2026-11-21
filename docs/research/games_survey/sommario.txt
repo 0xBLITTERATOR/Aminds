@@ -31,7 +31,8 @@ Quali falliscono e perche'
   alla mappa delle citta' e gioca (livello 2-4 MT.KEIRIN, tempo 103, giocatore e palla).
   Proposta: una release che corregga Riferimento e macchina (emendamento ad ADR-0031): il cancello si
   apre solo con un sincronismo visto a DMA avviato, come dice il manuale (node0195: "DMA will start
-  with the following word"). Poi rifare tutti i titoli di questa indagine (Lionheart per primo: lo
+  with the following word"); anche WinUAE (al nostro pin 975a167c) riarma l'attesa del sincronismo a ogni
+  avvio del DMA con WORDSYNC. Poi rifare tutti i titoli di questa indagine (Lionheart per primo: lo
   schermo di testo con caratteri spazzatura ha la stessa firma).
   Riga secondaria: in un doppio errore durante l'eccezione il 68000 vero si ferma (HALT); il modello
   invece rientra all'infinito nell'eccezione. Cambia solo l'aspetto del crash.

@@ -183,8 +183,10 @@ Yes, on every traced title. Evidence (probe R lines, per field, reads by the 680
      transferred is whatever is under the head. AHRM node0195 (as quoted at am_chipset.c:3201-3208):
      "no data is transferred until a word is found in the input stream that matches the word in the
      DSKSYNC register" and "On read, DMA will start with the following word from the disk" - the match
-     has to happen after the DMA is started. (WinUAE, hypothesis-grade and to be checked at the pinned
-     commit at Gate 0: its DSKLEN start re-arms the sync wait when WORDSYNC is set.)
+     has to happen after the DMA is started. Hypothesis-grade cross-check, WinUAE at the project's pin
+     975a167c (disk.cpp, read 2026-11-21): DSKLEN's start block (both writes with bit 15) calls
+     DISK_start(), which does "dma_enable = (adkcon & 0x400) ? 0 : 1;" - the sync wait is RE-ARMED at
+     every start with WORDSYNC set - and wordsync_detected() sets "dma_enable = 1" on the match.
   e) Experiment (scratch only, tools/wordsync_experiment.diff.txt, one line): latch dsk_synced only
      while dsk_active. Pang then loads cylinders 33-44, 53-64 and 1-7, shows the city map ("CHOOSE THE
      CITY TO START") and plays stage 2-4 MT.KEIRIN (TIME 103, the player and a big ball) - gameplay.
