@@ -80,3 +80,17 @@
   - **A reading, an inference to check, not yet shown:** A1's option S copies the panel over rows Denise has already drawn (`fb_on_line_panel`, write after write, every field). On a single scanned-out buffer the display can catch a row between Denise's write and the panel's copy, in every field, whatever the panel shows.
   - **Scope:** only images without the flip core, which today are the board-hash images. The shipped image has the flip core, and boot 4 is read on it.
   - **The row's text is to be restated at the freeze sweep,** together with its consequence (his decision).
+
+## Boot 4 (2026-11-21): `kernel8-r0564-c4-f-spooky-menu.img`, *Spooky Town*, the F image, menu open t = 30..51
+
+- **His words, as received:** "completato avvio 4, il pannello non si strappa è perfetto".
+- **The capture** `logs/r0564_c4_f_spooky_menu.log` (not committed):
+  - One cold start. Banner `r0564-f ... flip-core=on flip-cut=on disk-menu=on disk=spooky_town_fixed.adf`.
+  - No `FATAL` and no `WARNING`. `throttled=0x00000000` in all 77 windows; `fmis`, `fstall` and `fancbad` are 0.
+  - The menu: `[R0564] menu opened at field 1502` (t ≈ 30.0), `menu closed at field 2557` (t ≈ 51.1).
+- **Rule L with the menu open** (his "a: sì, anche aperto"): **HOLDS over 77 windows.**
+  - The windows with the menu open: t = 35 at -1,173 us, t = 40 at -1,756 us, t = 45 at 520 us, t = 50 at 4,326 us.
+  - The worst over the run is t = 120 at -3,106 us, with the menu closed (boot 1: -2,860 us).
+  - So ADR-0086 A1's return to Gate 1, which would follow a rule-L failure with the menu open, does not fire, and the alternative F is not needed.
+- **The panel with the flip core: "non si strappa è perfetto".**
+- **Not in his words:** whether it slowed or crackled with the menu open. I asked him.
