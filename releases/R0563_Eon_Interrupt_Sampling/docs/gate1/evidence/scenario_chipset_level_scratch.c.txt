@@ -1,0 +1,41 @@
+#define main orig_main
+#include "/home/francesco/aminds-build/r0563-gate0-wt/tests/machine/test_machine_interrupts.c"
+#undef main
+#include <stdio.h>
+static am_machine_t M;
+static uint8_t at(am_machine_t *m, uint64_t s) { uint8_t l=0xFF; am_chipset_ipl_at(&m->chipset, s, &l); return l; }
+static void to_beam(am_machine_t *m, uint16_t v, uint16_t h) { unsigned g=0; am_bus_settle(&m->bus,&m->memory); while (!(m->timing.vpos==v && m->timing.hpos==h) && g++<200000) am_bus_elapse(&m->bus,1,&m->memory); }
+int main(void) {
+    uint64_t t; 
+    /* U1 rise / U2 fall at the chipset */
+    memset(&M,0,sizeof M); compose_with_mask_zero(&M);
+    bus_write16(&M, REG_INTENA, 0xC004u); am_bus_elapse(&M.bus, 10, &M.memory);
+    bus_write16(&M, REG_INTREQ, 0x8004u); t = M.chipset.ipl_clock;
+    printf("U1 rise: t_w=%llu eager=%u at t_w=%u t_w+2=%u t_w+3=%u\n",(unsigned long long)t, paula_level(&M), at(&M,t), at(&M,t+2), at(&M,t+3));
+    am_bus_elapse(&M.bus, 10, &M.memory);
+    bus_write16(&M, REG_INTENA, 0x4000u); t = M.chipset.ipl_clock;
+    printf("U2 fall: eager=%u at t_w+2=%u t_w+3=%u\n", paula_level(&M), at(&M,t+2), at(&M,t+3));
+    /* U3 event inside the window: VERTB enabled; INTREQ SET SOFT at the CCK before wrap */
+    memset(&M,0,sizeof M); compose_with_mask_zero(&M);
+    bus_write16(&M, REG_INTENA, 0xC000u|0x0020u|0x0004u); am_bus_elapse(&M.bus, 10, &M.memory);
+    to_beam(&M, 311, 225); am_chipset_custom_write(&M.chipset, AM_CHIPSET_CUSTOM_INTREQ, 0x8004u); t = M.chipset.ipl_clock;
+    printf("U3 beam at write: v=%u h=%u; eager=%u\n", M.timing.vpos, M.timing.hpos, paula_level(&M));
+    am_bus_elapse(&M.bus, 1, &M.memory); printf("   t+1: intreq=%04X at(t+1)=%u\n", M.chipset.intreq, at(&M,t+1));
+    am_bus_elapse(&M.bus, 1, &M.memory); printf("   t+2: intreq=%04X VERTB=%u eager=%u at(t+2)=%u at(t+3)=%u\n", M.chipset.intreq, !!(M.chipset.intreq&0x20), paula_level(&M), at(&M,t+2), at(&M,t+3));
+    /* U4 enable in window: INTEN+VERTB enabled by a write, VERTB latched inside the window */
+    memset(&M,0,sizeof M); compose_with_mask_zero(&M);
+    to_beam(&M, 311, 225); am_chipset_custom_write(&M.chipset, AM_CHIPSET_CUSTOM_INTENA, 0xC020u); t = M.chipset.ipl_clock;
+    am_bus_elapse(&M.bus, 2, &M.memory);
+    printf("U4 enable in window: VERTB=%u eager=%u at(t+2)=%u at(t+3)=%u\n", !!(M.chipset.intreq&0x20), paula_level(&M), at(&M,t+2), at(&M,t+3));
+    /* U5 reset clears the window */
+    bus_write16(&M, REG_INTREQ, 0x8004u); t = M.chipset.ipl_clock;
+    am_chipset_reset(&M.chipset);
+    printf("U5 reset: at(t)=%u window fields mask=%u/%u until=%llu clock=%llu\n", at(&M,t), M.chipset.ipl_wr_req_mask, M.chipset.ipl_wr_ena_mask, (unsigned long long)M.chipset.ipl_hold_until, (unsigned long long)M.chipset.ipl_clock);
+    /* U6 merge: two writes 2 CCK apart */
+    memset(&M,0,sizeof M); compose_with_mask_zero(&M);
+    bus_write16(&M, REG_INTENA, 0xC004u|0x0008u); am_bus_elapse(&M.bus, 10, &M.memory);
+    am_chipset_custom_write(&M.chipset, AM_CHIPSET_CUSTOM_INTREQ, 0x8004u); t = M.chipset.ipl_clock;   /* SOFT */
+    am_bus_elapse(&M.bus, 2, &M.memory); am_chipset_custom_write(&M.chipset, AM_CHIPSET_CUSTOM_INTREQ, 0x8008u); /* PORTS, level 2 */ { uint64_t t2 = M.chipset.ipl_clock; printf("U6 t1=%llu t2=%llu\n",(unsigned long long)t,(unsigned long long)t2); }
+    printf("U6 merge: t_w1=%llu t_w2=%llu at(t1+3)=%u at(t2+2)=%u at(t2+3)=%u eager=%u\n",(unsigned long long)t,(unsigned long long)M.timing.cck,at(&M,t+3),at(&M,M.timing.cck+2),at(&M,M.timing.cck+3),paula_level(&M));
+    return 0;
+}

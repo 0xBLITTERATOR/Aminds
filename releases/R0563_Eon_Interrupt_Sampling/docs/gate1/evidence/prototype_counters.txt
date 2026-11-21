@@ -1,0 +1,5 @@
+# Gate 1 prototype counters (designed rule, Reference exporter, the three acceptance titles; scratch instrumentation, not in any shipped code).
+# notes = register writes that changed an INTREQ/INTENA bit (a window opened or merged); merges = a note while a window was open; slow_polls = polls with a window open; effective_holds = polls whose presented level differed from the eager level; evt_in_window = chipset-event derivations (the tick's tail) while a window was open.
+workbench_13 R0563CNT evt_in_window=3 notes=117981 merges=0 slow_polls=117981 effective_holds=46652
+capricorn_one R0563CNT evt_in_window=20 notes=38281 merges=0 slow_polls=38281 effective_holds=37362
+state_of_the_art R0563CNT evt_in_window=91 notes=36290 merges=0 slow_polls=36290 effective_holds=30178

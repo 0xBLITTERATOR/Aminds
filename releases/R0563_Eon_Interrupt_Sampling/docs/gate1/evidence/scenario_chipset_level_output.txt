@@ -1,0 +1,10 @@
+# scenario_chipset_level_scratch.c.txt, run on the prototype (U1..U6: am_chipset_ipl_at at chosen sample CCKs; t_w read from chipset.ipl_clock after the write)
+U1 rise: t_w=40 eager=1 at t_w=0 t_w+2=0 t_w+3=1
+U2 fall: eager=0 at t_w+2=1 t_w+3=0
+U3 beam at write: v=311 h=225; eager=1
+   t+1: intreq=0004 at(t+1)=0
+   t+2: intreq=0024 VERTB=1 eager=3 at(t+2)=3 at(t+3)=3
+U4 enable in window: VERTB=1 eager=3 at(t+2)=0 at(t+3)=3
+U5 reset: at(t)=0 window fields mask=0/0 until=0 clock=0
+U6 t1=38 t2=40
+U6 merge: t_w1=38 t_w2=40 at(t1+3)=0 at(t2+2)=0 at(t2+3)=2 eager=2

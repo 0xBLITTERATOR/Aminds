@@ -1,0 +1,14 @@
+um-S1 [IPL[0-2 ]|IPL2|interrupt priority level|interrupt request lines?] -> 21: p013 p029 p030 p031 p034 p038 p056 p097 p147 p148 p153 p157 p158 p163 p166 p171 p172 p173 p174 p175 p176
+um-S2 [sampl] -> 18: p041 p050 p056 p061 p062 p064 p065 p066 p067 p068 p069 p084 p116 p127 p140 p147 p148 p163
+um-S3 [instruction boundar|between instruction|end of (the|each|an) (current )?instruction|completion of (the|each) (current )?instruction|next instruction boundary] -> 1: p097
+um-S4 [pending interrupt|interrupt pending|interrupt.{0,30}(recogni[sz]|detect)] -> 3: p034 p097 p183
+um-S5 [synchroni[sz]] -> 5: p008 p036 p061 p062 p084
+um-S6 [two consecutive|consecutive (falling|clock|edges)] -> 0:
+um-S7 [latency|delay] -> 12: p008 p061 p062 p069 p071 p072 p073 p077 p081 p082 p145 p146
+prm-S1 [IPL[0-2 ]|IPL2|interrupt priority level|interrupt request lines?] -> 0:
+prm-S2 [sampl] -> 0:
+prm-S3 [instruction boundar|between instruction|end of (the|each|an) (current )?instruction|completion of (the|each) (current )?instruction|next instruction boundary] -> 0:
+prm-S4 [pending interrupt|interrupt pending|interrupt.{0,30}(recogni[sz]|detect)] -> 1: p460
+prm-S5 [synchroni[sz]] -> 7: p005 p082 p083 p092 p170 p251 p404
+prm-S6 [two consecutive|consecutive (falling|clock|edges)] -> 0:
+prm-S7 [latency|delay] -> 0:

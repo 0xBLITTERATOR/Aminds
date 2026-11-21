@@ -1,0 +1,11 @@
+# scenario_t11_t12_scratch.c.txt (spec cases T11, T12)
+## prototype
+T11 after move: pc=000112 eager level=4 (want 4)
+T11 step2: pc=000114 taken? no
+T11 step3: pc=000240 taken? YES
+T12: pc=000210 taken at the first step? YES (cck_end stamp=1065 cck=1065)
+## unmodified machine
+T11 after move: pc=000112 eager level=4 (want 4)
+T11 step2: pc=000240 taken? YES
+T11 step3: pc=000242 taken? no
+T12: pc=000210 taken at the first step? YES

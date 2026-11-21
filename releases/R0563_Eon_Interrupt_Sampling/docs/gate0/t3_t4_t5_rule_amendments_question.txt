@@ -1,0 +1,192 @@
+R0563 GATE 0 - TASKS 3, 4, 5: THE RULE'S SHAPE, WHAT IT AMENDS, THE QUESTION FOR FRANCESCO
+2026-11-16. Labels as in t1: [established] / [inferred] / [hypothesis-grade] / [unknown].
+
+=====================================================================================================
+TASK 3 - THE RULE'S SHAPE
+=====================================================================================================
+1. WHAT THE CANDIDATE ACTUALLY DOES (research patch, read line by line) [established]
+- Sample point: the CCK at which the instruction's LAST bus cycle first asks for the bus
+  (am_bus.c step (3), after settle_debt, before any slot wait: g_c2_req_cck); when the CPU is stopped,
+  the current CCK.
+- Which changes it delays: every presented-level change made through derive_ipl's timestamping
+  wrapper, which the patch keeps at TWO sites only - am_chipset_custom_write's SET/CLR tail (INTREQ,
+  INTENA; DMACON reaches it but never changes the level) and the AUDxDAT write (a direct-mode 000->010
+  entry raising AUDxIR). The writer there is the CPU OR THE COPPER (Copper MOVEs come through
+  am_chipset_custom_write_offset). Chipset-event raises (VERTB, BLIT, DSKBLK/DSKSYN, CIA PORTS/EXTER,
+  serial, audio DMA arcs) go through derive_ipl_inner and are seen as today (H-7).
+  So "C3" = "a level change caused by a custom-register write, from the CPU or the Copper".
+- It delays rises AND falls: it presents the level from before the write until change + 3 <= sample.
+  Probe counts: Workbench 18,839 rise holds / 27,808 fall holds; Capricorn 289 / 37,073; State of the
+  Art 255 / 29,923 (evidence/interrupt_entry_counts.txt). A held fall was TAKEN once (Workbench field
+  826: Exec's Disable followed by a level-3 entry, t2 section 4).
+- Research-shape defects Gate 1 must not inherit: globals instead of machine state (invisible to
+  machine_state_equal, snapshots, reset); the timestamp never reset; and ONE timestamp/old-level pair -
+  a chipset-event change landing within 3 CCK after a write is masked too (the poll presents g_c2_old,
+  the pre-write level, hiding the event's raise). The designed rule needs its own state in am_chipset_t
+  (or the bus), reset with it, and a statement of how a chipset change during the window combines.
+
+2. WHY THE REFERENCE POINT IS THE LAST BUS CYCLE AND NOT THE BOUNDARY [established + inferred]
+- Figure 5-11 (t1 section 2) places the sample at the end of S4 of the last bus cycle. That is the one
+  part of the rule a primary source fixes. In the model's terms the nearest grid point is the last bus
+  cycle's request CCK (S0, before waits; the end of S4 is ~1.25 CCK after S0 with no wait; AHRM Figure
+  6-10 / node012B: "internal operation portion (odd cycle) | memory access portion (even cycle)").
+- The wolf agent's counterfactuals show why it matters: referenced to the BOUNDARY, Eon needs a change
+  to be older than 8 CCK to be hidden (4 CCK: still 139 fields late) - because the final prefetch waits
+  4-8 CCK for a slot under the 5-plane display - a contention-dependent number no source could give.
+  Referenced to the last bus cycle's REQUEST, a small fixed latency suffices and is insensitive to
+  slot waits.
+
+3. THE LATENCY VALUE [established for the model; unknown for hardware]
+- In the model a CPU write is granted at W and occupies W and W+1; when it is the penultimate bus cycle
+  (MOVE.W #imm,(xxx).L: reads, the write, then the final prefetch), the final prefetch's request is
+  exactly W+2, because H-2 charges an instruction's idle remainder at its END, never between the write
+  and the prefetch. Hence: L = 1 or 2 -> the write is still seen at this boundary (Eon unchanged; wolf:
+  128 late); L >= 3 -> never seen at the boundary of the instruction that makes it. The next
+  instruction's last bus cycle starts at W+4 at the earliest, so L = 3 or 4 both mean "seen exactly one
+  instruction later"; 3 is the smallest. When the write is itself the last bus cycle, any L >= 1 hides it.
+- So L = 3 has a model-independent statement: A LEVEL CHANGE CAUSED BY A REGISTER WRITE IS NEVER
+  RECOGNISED AT THE END OF THE INSTRUCTION THAT MAKES THE WRITE; IT IS RECOGNISED AT THE NEXT INSTRUCTION
+  BOUNDARY (when no other bound applies). That is the statement the evidence supports: Eon's program
+  intent (the overrun test after the switch), WinUAE's composition (write + 1 CCK pin delay + 2 CCK
+  lead before the last cycle = 3), vAmiga's 3-CCK pipe with a poll 1 CCK into the last cycle, and
+  vAmiga's on-time run. No primary source gives the number; what Figure 5-11 alone predicts with a zero
+  Paula latency (the prefetch's S4 at ~W+3.25 sees the write) is H-7's outcome. Recommend recording 3
+  as a CONVENTION (numbered, with the trigger "hardware evidence of Paula's IPL latency / bus trace"),
+  stated by the sentence above and realised as 3 CCK on the H-2/H-3 grid.
+
+4. C3 (REGISTER WRITES ONLY) OR C2 (EVERY LEVEL CHANGE)? [analysis; Francesco's decision via Gate 1]
+- Physics: the 68000 sees one set of IPL pins; a CPU-side sample point cannot know why the pins
+  changed. Both emulators are C2-shaped (WinUAE delays every change and applies the 2-CCK lead to all;
+  vAmiga's pipe takes every change). So C3 is NOT a CPU rule; if adopted it must be stated as a
+  Paula-side latency of the register-write path (RGA, node023D) with the chipset-event path's raise CCKs
+  left where their own conventions put them.
+- For C3: (i) Smallest Correct Change (Manifest 6.5): it changes only the case a title is shown to
+  depend on (software raising or enabling its own interrupt), 70 golden lines, all neutral (t2);
+  (ii) the chipset-event raise CCKs (VERTB at line 0, BLIT at the last D, CIA at the E edge, R-0023-
+  TIMING...) are themselves unsourced conventions; adding 3 CCK to all of them retimes a whole family
+  of conventions with no new evidence for any of them; (iii) Paula's inputs differ physically (INT2*/
+  INT3*/INT6* pins vs RGA register writes, node023D), so a path-dependent latency is not absurd.
+- For C2: (i) it is the coherent physical shape (one pin set, one sample rule) and the emulators'
+  shape; (ii) under C3 the model keeps two sample rules side by side (boundary for events, last bus cycle
+  for writes), so H-7 survives for chipset events with its premise weakened by Figure 5-11;
+  (iii) its golden cost (2,862 / 5,139 / 6,047 F lines) is a size, not evidence of error - those
+  differences were never inspected and would have to be.
+- Recommendation: C3, as the Paula-side register-write latency above, with H-7 RETAINED AND RESTATED
+  for chipset-event changes (the boundary sample remains a convention; its reason rewritten: the
+  figure fixes the sample in the last bus cycle, the model keeps the boundary for event-raised levels
+  because their raise CCKs are conventions with no CCK-level source), and C2 recorded as the rejected
+  alternative with its reason (scope, not falsity). This is a choice to put to Francesco, not a finding.
+
+5. WHERE IN THE MODEL
+- Reference (via a correction patch, ADR-0023 A1 procedure): reference/src/machine/am_machine.c
+  boundary poll (am_machine_step, after am_chipset_ipl and the external_ipl composition at ~:312, before
+  the level-7 edge rule - the edge history must record the PRESENTED level, i.e. after the hold);
+  reference/src/machine/am_chipset.c derive_ipl (:194ff; the write-path call sites :2591 SET/CLR tail and
+  :2001 AUDxDAT; the event sites :3353 DSKSYNC and :10876 tick unchanged); reference/src/machine/
+  am_bus.c step (3) (:537ff) for the last bus cycle's request CCK; reference/include/aminds/
+  am_chipset.h for the new state. The poll comment at am_machine.c ("the sample point within the last
+  bus cycle, Figure 5-11, is not legible in the sources on hand") becomes false and is corrected in the
+  same patch.
+- New machine: src/machine/am_machine.c:460 (poll; comment :433), src/machine/am_chipset.c derive_ipl
+  :222 with call sites :1955 (AUDxDAT), :2553 (SET/CLR tail), :3314 (DSKSYNC), :8420 (tick),
+  src/machine/am_bus.c step (3) (~:593), include/aminds/am_chipset.h. The derive_ipl bodies are
+  identical in both trees (checked). The bus process owns the CPU and the poll; no line-granular
+  process reads the IPL, so the scanline structure is untouched [established by grep: am_chipset_ipl
+  has one caller in each tree]. R0561 (lazy CIA, held) changes the event side only and must rebase.
+
+6. A STOPPED CPU
+- C3 samples at the current CCK when stopped: a register-write change wakes a stopped CPU 3 CCK later
+  than today; chipset-event wakeups unchanged. While the CPU is stopped only the Copper can write
+  INTREQ/INTENA. The PRM (STOP, p.6-85) and UM are silent on the stopped CPU's sample point beyond the
+  general falling-edge sampling (#47); with no last bus cycle, the 3 CCK act as pure Paula-path latency.
+  Coherent with the convention (one register-write latency, whatever the CPU is doing); NOT exercised by
+  the acceptance set (0 holds while stopped, 0 Copper INTREQ writes in the three titles), so Gate 3
+  needs a host test for it.
+
+=====================================================================================================
+TASK 4 - WHAT IT AMENDS (sweep: grep -E "H-7" and IPL-sampling phrases over docs/adr, state files,
+src, reference, include, tests, tools)
+=====================================================================================================
+Register rows
+- CORRECTNESS_CAMPAIGN_STATE.md:350 H-7 (convention; and its "Why" sentence, inaccurate per t1 sect. 2).
+- MACHINE_TIMING_MILESTONE_STATE.md:1606 H-7 (and :1461 the registration line).
+- CUSTOM_CHIPSET_MILESTONE_STATE.md:580 and HISTORICAL_BOOT_MILESTONE_STATE.md:193 (H-7's last carried
+  rows; closed history - annotate, do not rewrite).
+- FINDING (Family A): H-7 appears in NO active register - not in SIMD_PATHS, PLATFORM_INPUT (the
+  Reference's residual register), COMPONENTS_ON_CORES, SMP_SUBSTRATE, INDEPENDENT_COMPONENTS,
+  FROZEN_REFERENCE. It was last carried by HISTORICAL_BOOT_MILESTONE_STATE.md:193. The main session
+  should check whether a closure audit dropped it or re-homed it under another ID, and place the
+  amended row in the Reference's residual register.
+ADRs
+- ADR-0013 D2 (docs/adr/0013-cck-master-clock-and-machine-step.md:219-222: "pending interrupts are
+  sampled at the start of a step (Section 6.3.2 ...)"), D3's accuracy list (:263) and its A1 annotation
+  (:274, "H-7 (the poll boundary it starts at)"), Future implications (:369-370, :377-379).
+- ADR-0015 D10 (docs/adr/0015-timed-bus-path.md:403-412, "at the boundary CCK (H-7's convention,
+  unchanged)"), :501 and :506 (the event-accurate list).
+- ADR-0023 F-10 (docs/adr/0023-interrupt-backbone.md:330-335, "the R0353 boundary-poll convention stands
+  unchanged, and the Figure 5-11 re-read is deferred") and Future implications :415 ("H-7's re-read lands
+  there"). D4 (composition at the read point, :177) stands; the hold must be applied to Paula's part
+  only, the connector's external_ipl is not a register write.
+- ADR-0024 D7 (docs/adr/0024-e-synchronized-access.md:207-213, H-7 disposition: deferral to the
+  bus-trace track) and A1's annotation (:334).
+- ADR-0012 (:437 "The instruction-boundary poll ... exactly once per boundary"): shape unchanged; named
+  for the record (the poll still runs once per boundary; only what it reads changes).
+Code and headers (comments state H-7)
+- reference/src/machine/am_machine.c (poll comment), reference/include/aminds/am_machine.h,
+  am_chipset.h, am_bus.h (H-7 cited) - through the correction patch only;
+- src/machine/am_machine.c:433; include/aminds/am_machine.h:317; include/aminds/am_chipset.h:3263-3265;
+  include/aminds/am_bus.h:265.
+Tests
+- tests/machine/test_machine_boundary_poll.c:33 and :1208 (name H-7).
+- Candidates that may pin same-boundary recognition after a write (NOT measured at Gate 0; a C3 build of
+  src/machine against the suite is Gate 3's first measurement): tests/machine/test_machine_interrupts.c,
+  test_copper.c (COPER), test_audio_dma.c (direct-mode AUDxIR), releases/R0530_Workbench_Hang/tests/
+  host/test_irq_copper.c and test_irq_chain.c, releases/R0559_Lazy_Audio/tests/host/
+  test_audio_lazy_diff.c.
+Reference and goldens
+- reference/corrections/R0563_*.patch, MANIFEST.sha256, reference/README.md's list, tag
+  frozen-reference-r0563 (README "The procedure", steps 1-6).
+- golden/workbench_13, capricorn_one, state_of_the_art manifest.txt: the 68 + 1 + 1 F lines and the
+  three END totals (workbench ab299a34... -> afad6b6d..., capricorn 26f31b66... -> c2ef45e2...,
+  state_of_the_art a0440995... -> 6bbc5170...); S (stage) lines unchanged.
+- The release document's "AHRM (Figure 5-11 re-read ...)" -> the MC68000 User's Manual's Figure 5-11.
+
+=====================================================================================================
+TASK 5 - THE EVIDENCE-CLASS QUESTION (no primary source carries the whole rule)
+=====================================================================================================
+What the primary sources settle: the 68000 samples the interrupt level during the instruction's last
+bus cycle (UM Figure 5-11, end of S4), not at the instruction boundary. What they do not settle: how
+long after a program's write to INTREQ/INTENA Paula's pins change - and therefore whether a program that
+raises its own interrupt gets the interrupt before or after its next instruction.
+
+Evidence for "after the next instruction" (all below primary grade):
+ (a) program intent: Eon's main loop tests for an overrun right after raising its own interrupt; under
+     today's rule the test always fires, the loop runs at half rate and the wolf part is cut (research
+     eon_wolf); the code only makes sense if the interrupt comes after the test;
+ (b) WinUAE 3ce96be0 and vAmiga 7ae95310 source: both delay the change (WinUAE's comment states a
+     measured 0.5 + 0.5 CCK); both give "after the next instruction" for Eon's instruction;
+ (c) vAmiga runs Eon with the wolf head on time (an emulator run: admissible only as a statement of its
+     authors' model, not as hardware observation);
+ (d) Francesco's board observation that the wolf head and the lower flock are missing, against a
+     YouTube recording of unknown hardware origin.
+Not available: a hardware capture or bus trace of the A500's IPL timing.
+
+Precedent: R0556 answer 1 ("si"): indirect evidence (one ECS photograph, WinUAE, vAmiga, the demos)
+accepted as sufficient for BPU = 7.
+
+Proposed question (for the main session to put in Italian):
+ Q1. Accept this evidence ((a) program intent, (b)/(c) the two emulators, (d) his observation) as the
+     basis for changing H-7, with the latency recorded as a convention and a hardware trigger?
+       a) yes - change the rule (C3 shape below); b) no - keep H-7 until a hardware trace exists and
+       record Eon's cut as a known consequence; c) yes, but in the C2 shape (every level change),
+       accepting a larger re-inspection of the three goldens.
+ Q2 (if Q1 a). The shape: register writes only (C3: CPU and Copper writes to INTREQ/INTENA and the
+     direct-mode audio entry; chipset events keep today's timing), with H-7 kept and restated for
+     chipset events - a) yes; b) also the stopped CPU keeps today's rule (C3 only for a running CPU).
+ Q3 (if Q1 a). The value: "recognised at the next instruction, never at the end of the writing one",
+     realised as 3 colour clocks after the write against the start of the instruction's last bus cycle
+     (the smallest value that does it; vAmiga's pipe depth, WinUAE's 1 + 2) - a) yes; b) another value.
+ For his information with Q1: the three acceptance titles change in 70 F lines, all judged neutral
+ (t2): one field of Capricorn One (a 30-colour-clock shift of the white/black split at the demo's start,
+ on screen), one field of State of the Art (2 colour clocks, off screen), Workbench's silent-audio
+ sample split (inaudible); none of them is something he has reported.

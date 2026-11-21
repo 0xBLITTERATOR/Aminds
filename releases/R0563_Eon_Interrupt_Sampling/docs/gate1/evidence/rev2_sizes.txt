@@ -1,0 +1,5 @@
+# rev2 sizes (compiler, aarch64 host; N-1 field order: three u64 then four u16 after clx_merged; bus: cpu_req_cck, cpu_req_end, no cpu_req_valid)
+unmodified OFF:   am_machine_t=1486048 chipset=568 bus=200 (offsetof aud_lazy_debt 560)
+unmodified CORES: am_machine_t=5060736 chipset=568 bus=528
+rev2 OFF:   am_machine_t=1486096 chipset=600 bus=216 clx_merged@556 ipl_clock@560 aud_lazy_debt@592
+rev2 -DAM_CORES:   am_machine_t=5060736 chipset=600 bus=544 clx_merged@556 ipl_clock@560 aud_lazy_debt@592

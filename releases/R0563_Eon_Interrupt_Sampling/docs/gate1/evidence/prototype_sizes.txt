@@ -1,0 +1,1 @@
+am_machine_t=1486096 am_chipset_t=592 am_bus_t=224

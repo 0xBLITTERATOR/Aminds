@@ -1,0 +1,17 @@
+#define main orig_main
+#include "/home/francesco/aminds-build/r0563-gate0-wt/tests/machine/test_machine_interrupts.c"
+#undef main
+#include <stdio.h>
+static am_machine_t M;
+static uint8_t at(am_machine_t *m, uint64_t s) { uint8_t l=0xFF; am_chipset_ipl_at(&m->chipset, s, &l); return l; }
+int main(void) {
+    uint64_t t1, t2;
+    /* T13 unit form: write A at t1; 4 CCK later (no poll between) write B; a sample older than t1+3 must still not see A */
+    memset(&M,0,sizeof M); compose_with_mask_zero(&M);
+    bus_write16(&M, REG_INTENA, 0xC000u|0x0004u|0x0040u); am_bus_elapse(&M.bus, 10, &M.memory);
+    am_chipset_custom_write(&M.chipset, AM_CHIPSET_CUSTOM_INTREQ, 0x8004u); t1 = M.chipset.ipl_clock;   /* A: SOFT, level 1 */
+    am_bus_elapse(&M.bus, 4, &M.memory);
+    am_chipset_custom_write(&M.chipset, AM_CHIPSET_CUSTOM_INTREQ, 0x8040u); t2 = M.chipset.ipl_clock;   /* B: BLIT, level 3, at t1+4 >= t1+3 */
+    printf("T13 t1=%llu t2=%llu poll_cck=%llu hold_until=%llu: at(t1+2)=%u (want 0) at(t1+3)=%u at(t2+2)=%u at(t2+3)=%u\n",(unsigned long long)t1,(unsigned long long)t2,(unsigned long long)M.chipset.ipl_poll_cck,(unsigned long long)M.chipset.ipl_hold_until,at(&M,t1+2),at(&M,t1+3),at(&M,t2+2),at(&M,t2+3));
+    return 0;
+}

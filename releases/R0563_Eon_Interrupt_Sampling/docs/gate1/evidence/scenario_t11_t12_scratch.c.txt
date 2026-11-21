@@ -1,0 +1,31 @@
+#define main orig_main
+#include "/home/francesco/aminds-build/r0563-gate0-wt/tests/machine/test_machine_interrupts.c"
+#undef main
+#include <stdio.h>
+static am_machine_t M;
+static void put_move_imm_abs(am_machine_t *m, uint32_t at, uint16_t imm, uint32_t addr) {
+    seed_word(m, at, 0x33FCu); seed_word(m, at+2u, imm); seed_word(m, at+4u, (uint16_t)(addr>>16)); seed_word(m, at+6u, (uint16_t)addr);
+}
+static void nops(am_machine_t *m, uint32_t at, unsigned n) { unsigned i; for (i=0;i<n;i++) seed_word(m, at+2u*i, AM_CPU_OPCODE_NOP); }
+int main(void) {
+    unsigned k; uint32_t pc0;
+    /* T11: AUD0DAT direct-mode entry from the CPU */
+    memset(&M,0,sizeof M); compose_with_mask_zero(&M);
+    pc0 = M.cpu.pc;
+    bus_write16(&M, REG_INTENA, 0xC080u);
+    nops(&M, pc0, 3); put_move_imm_abs(&M, pc0+6u, 0x0000u, 0x00DFF0AAu); nops(&M, pc0+14u, 8);
+    for (k=0;k<3;k++) am_machine_step(&M);
+    am_machine_step(&M);
+    printf("T11 after move: pc=%06X eager level=%u (want 4)\n", M.cpu.pc, paula_level(&M));
+    am_machine_step(&M); printf("T11 step2: pc=%06X taken? %s\n", M.cpu.pc, M.cpu.pc==HANDLER_FOR(4)?"YES":"no");
+    am_machine_step(&M); printf("T11 step3: pc=%06X taken? %s\n", M.cpu.pc, M.cpu.pc==HANDLER_FOR(4)?"YES":"no");
+    /* T12: stale request */
+    memset(&M,0,sizeof M); compose_with_mask_zero(&M);
+    pc0 = M.cpu.pc; bus_write16(&M, REG_INTENA, 0xC004u); nops(&M, pc0, 12);
+    am_machine_step(&M); am_machine_step(&M);
+    bus_write16(&M, REG_INTREQ, 0x8004u);
+    am_bus_elapse(&M.bus, 1000, &M.memory);
+    am_machine_step(&M);
+    printf("T12: pc=%06X taken at the first step? %s (cck_end stamp=%llu cck=%llu)\n", M.cpu.pc, M.cpu.pc==HANDLER_FOR(1)?"YES":"no", (unsigned long long)M.bus.cpu_req_end, (unsigned long long)M.timing.cck);
+    return 0;
+}

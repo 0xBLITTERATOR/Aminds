@@ -1,0 +1,19 @@
+#define main orig_main
+#include "/home/francesco/aminds-build/r0563-gate0-wt/tests/machine/test_machine_interrupts.c"
+#undef main
+#include <stdio.h>
+static am_machine_t A, B;
+int main(void) {
+    memset(&A,0,sizeof A); memset(&B,0,sizeof B); compose_with_mask_zero(&A); compose_with_mask_zero(&B);
+    printf("fresh: equal=%d\n", am_chipset_state_equal(&A.chipset,&B.chipset));
+    bus_write16(&A, REG_INTENA, 0xC004u); bus_write16(&B, REG_INTENA, 0xC004u);
+    am_bus_elapse(&A.bus, 10, &A.memory); am_bus_elapse(&B.bus, 10, &B.memory);
+    am_chipset_ipl_polled(&A.chipset, A.timing.cck); am_chipset_ipl_polled(&B.chipset, B.timing.cck);
+    printf("same history, no window: equal=%d\n", am_chipset_state_equal(&A.chipset,&B.chipset));
+    am_chipset_custom_write(&A.chipset, AM_CHIPSET_CUSTOM_INTREQ, 0x8004u); am_chipset_custom_write(&A.chipset, AM_CHIPSET_CUSTOM_INTREQ, 0x0004u); /* set then clear: net intreq unchanged */
+    printf("A has a window (net intreq equal): equal=%d (want 0) mask=%04X until=%llu\n", am_chipset_state_equal(&A.chipset,&B.chipset), A.chipset.ipl_wr_req_mask, (unsigned long long)A.chipset.ipl_hold_until);
+    am_bus_elapse(&A.bus, 10, &A.memory); am_bus_elapse(&B.bus, 10, &B.memory);
+    am_chipset_ipl_polled(&A.chipset, A.timing.cck); am_chipset_ipl_polled(&B.chipset, B.timing.cck);
+    printf("after a poll past the window: equal=%d (want 1) mask=%04X until=%llu\n", am_chipset_state_equal(&A.chipset,&B.chipset), A.chipset.ipl_wr_req_mask, (unsigned long long)A.chipset.ipl_hold_until);
+    return 0;
+}

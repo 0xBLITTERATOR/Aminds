@@ -1,0 +1,35 @@
+## rev2_scenario_scratch2 (U1..U6; am_chipset_ipl_polled between phases as the machine's poll does)
+U1 rise: t_w=40 eager=1 at t_w=0 t_w+2=0 t_w+3=1
+U2 fall: eager=0 at t_w+2=1 t_w+3=0
+U3 beam at write: v=311 h=225; eager=1
+   t+1: intreq=0004 at(t+1)=0
+   t+2: intreq=0024 VERTB=1 eager=3 at(t+2)=3 at(t+3)=3
+U4 enable in window: VERTB=1 eager=3 at(t+2)=0 at(t+3)=3
+U5 reset: at(t)=0 window fields mask=0/0 until=0 clock=0
+U6 t1=38 t2=40
+U6 merge: t_w1=38 t_w2=40 at(t1+3)=0 at(t2+2)=0 at(t2+3)=2 eager=2
+## rev2_scenario_scratch5 (T13 unit form, designed rule)
+T13 t1=38 t2=42 poll_cck=20 hold_until=45: at(t1+2)=0 (want 0) at(t1+3)=0 at(t2+2)=0 at(t2+3)=3
+## rev2_scenario_scratch5 with M13 (clock-based retire restored)
+T13 t1=38 t2=42 poll_cck=20 hold_until=45: at(t1+2)=1 (want 0) at(t1+3)=1 at(t2+2)=1 at(t2+3)=3
+## rev2_scenario_scratch6 (clock invariant, RESET instruction included)
+after compose: clock=28 cck=28
+invariant ipl_clock==timing.cck at step ends over 10 steps incl. RESET: violations=0
+## rev2_scenario_scratch7 (T-EQ: canonical window state)
+fresh: equal=1
+same history, no window: equal=1
+A has a window (net intreq equal): equal=0 (want 0) mask=0004 until=41
+after a poll past the window: equal=1 (want 1) mask=0000 until=0
+## T1..T3 (scratch), T11, T12
+S1 pc before move=00010A (want 00010A)
+S1 after move: pc=000112 handler=000210 level=1
+S1 step2: pc=000114 (taken now? no)
+S1 step3: pc=000210 (taken? YES)
+S2 fall: after Disable + mask 0, next step: pc=000210 taken? YES (level now 0)
+S3 stopped=1 mask=0
+S3 t_w=32 until=35 cck=32
+S3 write at cck=32; entry after 4 steps; cck now=65 (entry cck - t_w = 33)
+T11 after move: pc=000112 eager level=4 (want 4)
+T11 step2: pc=000114 taken? no
+T11 step3: pc=000240 taken? YES
+T12: pc=000210 taken at the first step? YES (cck_end stamp=1065 cck=1065)

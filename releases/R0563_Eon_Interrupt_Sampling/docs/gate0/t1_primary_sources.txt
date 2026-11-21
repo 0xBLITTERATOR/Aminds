@@ -1,0 +1,277 @@
+R0563 GATE 0 - TASK 1: PRIMARY SOURCES ON THE 68000'S IPL SAMPLE POINT AND PAULA'S IPL LATENCY
+2026-11-16. Opus 5.5 (subagent of the main session; rule 14 deviation recorded in the release document).
+Protocol: docs/guides/GATE0_RESEARCH_PROTOCOL.md, both families. Labels: [established] = read in the
+source and quoted; [inferred]; [hypothesis-grade] = WinUAE/vAmiga source (ADR-0060 policy); [unknown].
+
+=====================================================================================================
+0. THE CORPUS, STATED BY PAGE COUNT (A-iv)
+=====================================================================================================
+- MC68000 User's Manual ("UM"), M68000 8-/16-/32-Bit Microprocessors User's Manual, Motorola/Freescale
+  reprint. MC68000UM.pdf fetched 2026-11-16 from cache.nxp.com/docs/en/reference-manual/MC68000UM.pdf,
+  2,318,145 bytes, sha256 89b690b1923f8a3cff508567090bcab0bcd07511c2deff8ffa393a08efda18e1 - the same
+  file R0404/R0408/R0451 used (R0451 research_gate0.md:33). 189 physical pages. Text layer extracted
+  with R0451's committed pdftext.py; pp.185-189 (Appendix B) are G4 scans with no text (R0451 read them;
+  they are M6800-interface figures, not interrupt timing). Figure 5-11 is vector line art whose labels
+  are in the text layer: it was RENDERED from its path operators (R0451's pdfdraw.py, scale 3) and its
+  label/arrow positions MEASURED (pdfpos.py; tools/vcols.py), see section 2.
+  Use of the UM under Manifest 4.3.1: the standing disclosure (R0325 row S2; R0451 research_gate0.md
+  "M-11" note) - the same vendor's canonical bus-timing manual; the PRM carries no bus timing.
+- M68000 Family Programmer's Reference Manual ("PRM", M68000PM/AD Rev.1). M68000PRM.pdf, 4,725,896 bytes,
+  sha256 06e4864b78da0e815054cead9326b7ec9914661f240fd39a455f2061ff47c4e8 (same as R0451), RC4-40
+  encrypted, decrypted with the empty user password (R0451's pdfdecrypt.py, /U verified), 646 pages,
+  644 with text (pp.1 and 646 are the covers, R0451).
+- AHRM: the local node corpus /home/francesco/ahrm_adcd21/ (746 nodes, txt + html).
+- RKRM: not in a local corpus. RKRM Libraries ch.26 "Exec Interrupts" fetched this session from
+  amigadev.elowar.com/read/ADCD_2.1/Libraries_Manual_guide/node0301..node030F (the whole chapter
+  subtree: node0301 is its index; nodes 0302-030F every child; node0300/0310 are the neighbouring
+  chapters, checked as boundaries).
+- No other Motorola text is in the corpus.
+
+Sweeps: bare-match page/node lists (A-iv-quinquies), LC_ALL=C /bin/grep -a (A-iv-bis); AHRM nodes
+flattened before matching (A-iv-ter). Output verbatim: evidence/sweeps_um_prm.txt, evidence/sweeps_ahrm.txt.
+
+=====================================================================================================
+1. WHAT THE SOURCES SAY (quotes; file:page or node)
+=====================================================================================================
+(a) WHEN THE 68000 SAMPLES IPL AND RECOGNISES A PENDING INTERRUPT
+
+Q1 [established] UM 6.3.2 "Interrupts", p.6-12 (physical p.097):
+   "Interrupt requests arriving at the processor do not force immediate exception processing, but the
+   requests are made pending. Pending interrupts are detected between instruction executions. If the
+   priority of the pending interrupt is lower than or equal to the current processor priority,
+   execution continues with the next instruction ... If the priority of the pending interrupt is greater
+   than the current processor priority, the exception processing sequence is started."
+   -> fixes WHEN the decision is acted on (between instructions); not WHEN the level is sampled.
+
+Q2 [established] UM 3.5 "Interrupt Control (IPL0, IPL1, IPL2)", p.3-6 (phys. p.034):
+   "For each interrupt request, these signals must remain asserted until the processor signals interrupt
+   acknowledge (FC2-FC0 and A19-A16 high) for that request to ensure that the interrupt is recognized."
+
+Q3 [established] UM Figure 5-11 "Interrupt Acknowledge Cycle Timing Diagram", p.5-10 (phys. p.056).
+   Text-layer labels: "LAST BUS CYCLE OF INSTRUCTION (READ OR WRITE)", "IPL2-IPL0 TRANSITION",
+   "IPL2-IPL0 SAMPLED", "IPL2-IPL0 VALID INTERNALLY". The figure re-read is section 2.
+
+Q4 [established] UM 5.3 "Bus Arbitration Control", p.5-15 (phys. p.061):
+   "All asynchronous bus arbitration signals to the processor are synchronized before being used
+   internally. As shown in Figure 5-17, synchronization requires a maximum of one cycle of the system
+   clock, assuming that the asynchronous input setup time (#47 ...) has been met. The input asynchronous
+   signal is sampled on the falling edge of the clock and is valid internally after the next falling edge."
+   Figure 5-17 (p.5-16) labels "EXTERNAL SIGNAL SAMPLED", "INTERNAL SIGNAL VALID". Figures 5-19..5-22
+   (pp.5-18..5-23) use the same "SAMPLED / VALID INTERNAL" pair for BR. (Context for Figure 5-11's labels:
+   the same synchronizer vocabulary; B-i corroboration of what "SAMPLED"/"VALID INTERNALLY" mean.)
+
+Q5 [established] UM 5.4 (synchronous operation), p.5-38/5-39 (phys. pp.084-085): "the processor must
+   sample the external signal, which has no defined phase relationship to the CPU clock ... The three
+   latches require one cycle of CLK to synchronize an external signal." and "Parameter #47 ... is the
+   asynchronous input setup time. Signals that meet parameter #47 are guaranteed to be recognized at the
+   next falling edge of the system clock. However, signals that do not meet parameter #47 are not
+   guaranteed to be recognized."
+
+Q6 [established] UM Figure 10-4 "Read Cycle Timing Diagram" note 1, phys. p.153 (repeated on the
+   MC68EC000 page, phys. p.166): "Setup time for the asynchronous inputs IPL2-IPL0 and AVEC (#47) guarantees their recognition
+   at the next falling edge of the clock." phys. p.157 (AC specification table, note 1): "Setup time for the synchronous inputs
+   BGACK, IPL0-IPL2, and VPA guarantees their recognition at the next falling edge of the clock."
+   p.10-18 Figure 10-7 note (phys. p.158): "... IPL2-IPL0, and VPA guarantees their recognition at the
+   next falling edge of the clock."
+   -> IPL is sampled on falling clock edges (every falling edge, by the synchronizer).
+
+Q7 [established] PRM STOP, p.6-85 (phys. p.539): "... stops the fetching and executing of instructions.
+   A trace, interrupt, or reset exception causes the processor to resume instruction execution ... If an
+   interrupt request is asserted with a priority higher than the priority level set by the new status
+   register value, an interrupt exception occurs; otherwise, the interrupt request is ignored."
+   -> nothing on the sample point in the stopped state.
+
+(b) A DELAY BETWEEN A WRITE TO INTREQ/INTENA AND PAULA'S IPL OUTPUTS
+
+Q8 [established] AHRM node0037 (INTREQ): "These bits may be polled by the processor; if enabled by the
+   bits listed in the above register, they may cause processor interrupts." node0164: INTREQ "Used by
+   the processor to force a certain kind of interrupt to be processed (software interrupt)."
+   node0167: INTEN "creates no interrupt request". No timing.
+Q9 [established] AHRM node023D (Paula pin assignment): pins 13-15 "IPL0*-IPL2 Interrupt lines 0-2 O";
+   16-18 "INT2* / INT3* / INT6* ... I"; 19-26 "RGA8-RGA1 Register address bus 8-1 I"; 28 "CCK Color
+   clock I"; 29 "CCKQ Color clock delay I". -> Paula is clocked by CCK/CCKQ, receives register writes on
+   the RGA bus and drives IPL directly; nothing on the latency between them (A-v: what IS stated).
+Q10 [established] RKRM Libraries node0303 "Sequence of Events During an Interrupt": "The 4703 interrupt
+   control logic notices this new signal and performs two primary operations. First, it records that the
+   interrupt has been requested by setting a flag bit in the INTREQ register. Second, it examines the
+   INTENA register ... If both are enabled, the 4703 generates an interrupt request by placing the
+   priority level of the request onto the three 68000 interrupt control input lines (IPL0, IPL1, IPL2)."
+   (order of operations; no timing). node030D (Software Interrupts): "If this function [Cause()] is
+   called from a task, the task will be interrupted and the software interrupt will occur." (no
+   granularity). node0304: "interrupts may nest only in the direction of higher priority".
+
+=====================================================================================================
+2. FIGURE 5-11 RE-READ (H-7's own trigger, CORRECTNESS_CAMPAIGN_STATE.md:350,
+   MACHINE_TIMING_MILESTONE_STATE.md:1606)
+=====================================================================================================
+NOTE ON THE CITATION. H-7's "Figure 5-11" is the MC68000 USER'S MANUAL's figure (R0325
+research_machine_timing_ground_truth.md:641: "User's Manual Figure 5-11 shows IPL2-IPL0 sampled during
+the last bus cycle"). The AHRM has NO Figure 5-11: its chapter 5 (Audio) has Figures 5-1..5-8 only
+(node01AD, list of figures). The release document's "the AHRM (Figure 5-11 re-read ...)" should read
+"the UM".
+
+Method: page 56 rendered from its vector paths (scale 3, 1836x2376 px); vertical arrow shafts found by
+column runs; clock edges by scanning the CLK row; label positions from the text matrix (points, origin
+bottom-left). tools/pngcrop.py, tools/vcols.py; R0451's pdfdraw.py / pdfpos.py.
+
+Measured [established]:
+- CLK row edges (x, points): rise 132.7, fall 146.3, rise 160.0, fall 173.7, rise 187.3, fall 201.0,
+  rise 214.7, fall 228.3, rise 242.3, ... (half-period 13.7 pt). State axis text "S0S1S2S3S4S5S6S7S0"
+  starts at x=136: S0 = 132.7-146.3 (clock high), S1 146.3-160.0, S2 160.0-173.7, S3 173.7-187.3,
+  S4 187.3-201.0, S5 201.0-214.7, S6 214.7-228.3, S7 228.3-242.3. Consistency check: AS falls at
+  x~163 (in S2) and rises at x~235 (in S7) - the UM's own read/write cycle definition (AS asserted in S2).
+- Bracket "LAST BUS CYCLE OF INSTRUCTION (READ OR WRITE)" spans x 130.7-262.7: this first S0-S7 cycle.
+- Three arrows from the legend come down onto the CLK row:
+     "IPL2-IPL0 TRANSITION"        arrow at x=188.7  -> the rising edge 187.3 (end of S3 / start of S4)
+     "IPL2-IPL0 SAMPLED"           arrow at x=201.0  -> the FALLING edge 201.0 (end of S4)
+     "IPL2-IPL0 VALID INTERNALLY"  arrow at x=215.3  -> the rising edge 214.7 (end of S5)
+- The IPL2-IPL0 waveform row (label y=195) draws its single transition (the X) at x 176-183, inside S3
+  of the last bus cycle; after it the line art is the IACK etc. (R0451 F-IA5).
+
+What the figure fixes [established, single figure; B-i below]:
+  the interrupt the processor acknowledges after an instruction is the level SAMPLED AT THE FALLING
+  CLOCK EDGE THAT ENDS S4 OF THE INSTRUCTION'S LAST BUS CYCLE (2.5 clocks after that cycle's S0, i.e.
+  about 1.25 CCK at 7.09 MHz); a transition in S3 of that cycle is shown recognised for this instruction;
+  the sampled value is "valid internally" one half-clock later (end of S5).
+What it does not fix [unknown]:
+  - whether a transition AFTER that edge (S5-S7 of the last bus cycle, or an instruction's trailing
+    internal clocks) is recognised at this boundary. The figure draws only the positive case; the natural
+    reading - it is not, it waits for the next instruction - is [inferred].
+  - the sample with WAIT states: the IACK cycle is drawn "S4 w w w w S5", the last bus cycle without
+    waits. Whether the decision uses the end-of-S4 sample (before the waits) or a later one is not drawn.
+  - Q4 says "valid internally after the next falling edge"; the figure's arrow points at the rising edge
+    half a clock after the sample. Recorded, not resolved (it does not affect a CCK-level rule).
+  - anything about the Amiga: Paula's latency from an INTREQ/INTENA write to its IPL pins.
+
+B-i (cross-checks): Q5/Q6 (sampling on falling edges, recognition at the next falling edge with #47)
+and Q4/Figures 5-17, 5-19..5-22 (the same SAMPLED -> VALID INTERNAL synchronizer vocabulary) agree with
+the figure's labels; nothing in the UM or PRM contradicts it. Hypothesis-grade: vAmiga's Moira polls
+IPL inside the last bus cycle, before the bus wait (readInstr: SYNC(2) then POLL_IPL,
+MoiraDataflow_cpp.h:658-670), WinUAE samples at the start of the last bus cycle (cpuemu_13.cpp:30451,
+`ipl_fetch_next()` between the write and the final prefetch) - both place the sample inside the
+instruction's last bus cycle, not at the boundary.
+
+CONSEQUENCE FOR H-7's WORDING [established]: the register entry's reason "Figure 5-11 does not fix the
+point relative to the instruction's last bus cycle" (CORRECTNESS_CAMPAIGN_STATE.md:350) is inaccurate as
+written: the figure places the sample at the end of S4 of the last bus cycle. What the figure leaves
+open is the point on the model's CCK grid (the S0 phase is H-2/H-3 territory) and the Amiga-side
+latency. R0325 had already read that the sample is in the last bus cycle (ground_truth.md:641) and chose
+the boundary as a convention because the model then had no intra-instruction sampling granularity
+(ADR-0023 F-10, ADR-0024 D7 restate this). No record before this one read the three arrows: R0451
+rendered the figure (F-IA5) and read only its brackets and AS cycles (sweep: no hit for "SAMPLED" or
+"VALID INTERNALLY" anywhere in the repository's .md/.txt).
+
+=====================================================================================================
+3. DOES ANY PRIMARY SOURCE FIX THE POINT? (plain answer)
+=====================================================================================================
+- CPU half: YES, as drawn - the sample is the end of S4 of the last bus cycle (Figure 5-11), on a
+  falling edge with #47 setup (Q5/Q6). It is a single figure, corroborated by the synchronizer text; its
+  behaviour with wait states and for a transition after the sample is not drawn.
+- Amiga half (Paula's latency INTREQ/INTENA write -> IPL pins): NO. AHRM (Q8, Q9), RKRM (Q10) and the
+  Motorola manuals say nothing. Unknown.
+- The OUTCOME on Eon (is the SOFT interrupt raised by `move.w #$8004,$DFF09C` taken before or after the
+  next instruction?) depends on both halves. With the figure's sample point and a zero Paula latency, the
+  write would be SEEN (the final prefetch's S4 falls ~3.25 CCK after the write's slot, see t3 section 2),
+  i.e. H-7's outcome; to reproduce vAmiga/WinUAE's outcome the write-to-recognition path must exceed
+  that. No primary source decides it. -> Task 5's question.
+
+=====================================================================================================
+4. SEARCHED, AND WHAT EACH SWEEP RETURNED (A-i, A-ii; full lists in evidence/)
+=====================================================================================================
+UM (189 pages):
+ um-S1 IPL / interrupt priority level / interrupt request line: 21 pages. USED p034 (Q2), p056 (Q3),
+   p097 (Q1), p153/p157/p158/p166 (Q6). Consulted, irrelevant: p013 (MC68008 pin count), p029-p031
+   (signal figures 3-1..3-5, pin names), p038 (Table 3-4 Signal Summary: IPL input, active low, no
+   timing), p147/p148/p163 (DC electrical: input leakage), p171-p176 (package pinouts).
+ um-S2 sampl: 18 pages. USED p056, p061/p062 (Q4). Consulted, irrelevant: p041/p050 ("VPA and BERR are
+   sampled on every falling edge of the clock beginning with S4" - VPA/BERR, not IPL; noted as context),
+   p064-p069 (bus arbitration Figures 5-19..5-22, BR/BGACK sampled), p084 (Q5, USED), p116/p127/p140
+   (timing-table footnotes: RESET/HALT sampled), p147/p148/p163 (capacitance "periodically sampled").
+ um-S3 instruction boundary / between instruction(s) / end of instruction: 1 page, p097 (Q1, USED).
+ um-S4 pending interrupt / interrupt recognized|detected: 3 pages: p034 (Q2), p097 (Q1) USED; p183
+   (MC68010 loop mode: "Any pending interrupt is taken after each execution of the DBcc instruction" -
+   68010 only, irrelevant).
+ um-S5 synchroniz: 5 pages: p008 (list of figures), p036 (VPA/E synchronisation - consulted, R0451's
+   subject), p061/p062 (Q4, USED), p084 (Q5, USED).
+ um-S6 "two consecutive" / consecutive edges: 0 pages. um-S10 stable|consecutive: p035 (MODE pin,
+   irrelevant), p084 (Q5). A-v: the UM states recognition at the next falling edge with #47 setup (Q5,
+   Q6); it does NOT state a two-sample qualification of IPL for the MC68000.
+ um-S7 latency|delay: 12 pages, all bus-timing/BG-delay/DTACK/electrical (p008 p061 p062 p069 p071-p073
+   p077 p081 p082 p145 p146); none about IPL or interrupt recognition. Consulted, irrelevant.
+ um-S12 interrupt: 33 pages; beyond those above, they are the exception-processing chapter (p086-p100:
+   modes, privilege, vector table, exception priority, 6.3.x), the IACK/autovector pages
+   (p055, R0451's subject), the timing tables' Interrupt rows (p116 p127 p140, Table 8-14 44(5/3),
+   R0451) and front matter. None states a sample point other than Q1/Q3.
+PRM (646 pages):
+ prm-S1 IPL...: 0 pages. prm-S2 sampl: 0. prm-S3 instruction boundary...: 0. prm-S7 latency|delay: 0.
+ prm-S4 pending interrupt: 1 page, p460 (cpSAVE: "If the format word returned by the coprocessor
+   indicates 'come again', pending interrupts are not serviced" - coprocessor, irrelevant).
+ prm-S8 interrupt: 15 pages: p020-p022 (programming model, SR interrupt mask I2-I0), p069 (stack
+   pointers), p073 (Table 3-1: "STOP Enter the stopped state, waiting for interrupts"), p075, p085,
+   p091, p101 (instruction-set summary prose), p469/p477 (coprocessor/MOVEC registers), p539 (STOP, Q7,
+   USED), p545 (CPU32 LPSTOP), p629 (Appendix B vector table). A-v: the PRM is an instruction-set
+   manual; it states the mask semantics and STOP's resume rule, nothing on sampling.
+AHRM (746 nodes):
+ AHRM-S1 IPL: 3 nodes: node00FE (expansion connector pinout /IPL0-2, irrelevant), node0161 (NMI:
+   "The raw interrupt lines of the 680x0, IPL2 through IPL0, are brought out to the expansion
+   connector", consulted, no timing), node023D (Q9, USED).
+ AHRM-S2 INTREQ|INTENA: 17 nodes: node0036, node0037, node0164 USED (Q8); node000A (examples intro),
+   node0011/node0060 (register summaries, index), node003D (SERDAT), node005B/node005E (Copper
+   interrupt via INTREQ: "use the Copper MOVE instruction to store a 1 into ... INTREQ" - no timing),
+   node00F2 (audio state machine, AUDxIR), node0195/node0196 (disk sync / disk interrupts), node01A3
+   (serial receive), node01AC/node02CD/node02D3 (example sources), node026B (index). Consulted;
+   none states a timing between the write and the 68000.
+ AHRM-S3 interrupt: 112 nodes (listed in evidence/sweeps_ahrm.txt). The chapter 7 interrupt nodes
+   node0160-node016F were READ in full (node0160 "the various kinds of interrupts ... are brought into
+   the peripherals chip and are translated into six of the seven available interrupts of the 680x0";
+   node0162; node0163; node0165-node0168; node016F Figure 7-4, a text figure: the priority table).
+   The rest are interrupt mentions in device chapters (audio, disk, serial, blitter, Copper, CIA
+   appendix F, Zorro appendix K, index). S4 below is the timing filter over all 112.
+ AHRM-S4 interrupt within 200 chars of latency|delay|immediate|next instruction|instruction boundary|
+   sampl|recogni|between instructions: 11 nodes: node0050 (Copper jump, "interrupted" as a verb),
+   node00E4 ("Interrupts occur immediately after the audio DMA channel has read the location and length
+   registers" - an audio event's timing, not the IPL path), node00EF/node00F2 (audio direct mode:
+   "transfer to the main loop ... occurs immediately after data is written by the processor"),
+   node01A3 (serial), node023F (list of tables), node024E (index), node029F/node02AC/node02B1/node02CA
+   (Zorro II/III signals, quick interrupts, A3000/Fat Buster). All consulted, irrelevant to the
+   68000's sample point or Paula's IPL latency.
+ AHRM-S5 priority level / interrupt level / INT[1-7]...: 20 nodes - the interrupt chapter above, the CIA
+   appendix (node0117 etc.), pin lists, Zorro appendix. No timing.
+ AHRM-S6 SOFTINT / software interrupt: node000A, node0036 (SOFT "Reserved for software-initiated
+   interrupt"), node016F (Figure 7-4). No timing.
+ Figures (A-iv-quater): outbound links of every USED node (node0036 0037 0160-0168 016F 023D 005E)
+   extracted: no Hard_Pics figure node among them; Figure 7-4 is text (node016F). Figure 6-10 "Normal
+   68000 Cycle" (node012B, a text figure) was read: "internal operation portion / odd cycle, assigned to
+   other devices | memory access portion / even cycle, available to the 68000" - context for mapping
+   S-states onto CCK (t3 section 2), no IPL content.
+RKRM Libraries ch.26 (node0301-node030F, fetched, all read): node0303, node0304, node030D USED (Q10);
+ node0301 (index), 0302 (intro), 0305 (NMI), 0306-030C (handlers/servers, register usage), 030E
+ (Disable/Enable: "never for more than 250 microseconds"), 030F (function table): no timing of the
+ IPL path. RKRM Devices/Includes not consulted (no interrupt-timing content expected; not searched -
+ recorded as a gap, not as absence).
+
+=====================================================================================================
+5. SECONDARY, HYPOTHESIS-GRADE (ADR-0060 terms; never decisive)
+=====================================================================================================
+- WinUAE tonioni/WinUAE 3ce96be0ecf11b04fd004d08df4f246401e6784e (2026-11-07), files fetched raw:
+  custom.cpp:3371 and :3389 (INTREQ/INTENA write paths): "INTREQ or INTENA write: IPL line changes 0.5
+  CCKs later. 68000 needs one more CPU clock (0.5 CCK) before it detects it." (an event 1 CCK later);
+  custom.cpp:3326-3335 INTREQ_INT: chipset-raised interrupts also delayed (delay + 1 CCK);
+  newcpu.cpp:4595-4612 ipl_fetch_next: "ipl check max 4 cycles before end of instruction. interrupt
+  starts after current instruction if IPL was changed earlier. if not early enough: interrupt starts
+  after following instruction." (change must precede the check by cpuipldelay4 = 4 CPU clocks = 2 CCK,
+  newcpu.cpp:2125-2126); newcpu.cpp:4665 "Paula does low to high IPL changes about 1.5 CPU clocks later
+  than high to low" (option cs_ipldelay); cpuemu_13.cpp:30445-30455, op_33fc (MOVE.W #imm,(xxx).L, the
+  Eon instruction): x_put_word, then ipl_fetch_next(), then the final prefetch.
+  Composition for a register write: recognised at this instruction only if write + 1 CCK + 2 CCK <=
+  start of the last bus cycle. Applies the CPU-side rule to EVERY pin change (C2-shaped).
+- vAmiga 7ae9531039c54669eb821e748220652a3854d34b (the wolf agent's checkout): Paula.cpp:146-149 any
+  level change enters a byte pipe, PaulaEvents.cpp:47-50 shifts it once per DMA cycle; the CPU pin takes
+  the new level 3 CCK after the change (traced by hand). Moira polls IPL inside the bus access
+  (MoiraDataflow_cpp.h:629, 670: readInstr SYNC(2) then POLL_IPL, before the bus wait). Applies to every
+  change (C2-shaped).
+- Independence (B-i): not presumed. Both are tuned against hardware tests by their authors, and vAmiga's
+  author is known to cross-check WinUAE; their shapes differ (WinUAE: 1 CCK pin delay + 2 CCK lead at
+  the start of the last cycle; vAmiga: 3 CCK pipe + poll 1 CCK into the last cycle), their constants are
+  in their own phase conventions and are not transferable to the model's CCK. Their common outcome for
+  the Eon instruction: the self-raised interrupt is taken after the NEXT instruction.

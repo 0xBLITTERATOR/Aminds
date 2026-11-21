@@ -1,6 +1,13 @@
 # R0563 — Eon's missing wolf head and lower bird flock: when the 68000 sees an interrupt it raised itself
 
-**Status: OPENED 2026-11-16 at Gate 0.** Gate 0 (a source sweep, the golden differences inspected) is running.
+**Status (2026-11-18): ADR-0023 Amendment A2 (convention CC-41), revision 2, RATIFIED by Francesco**. His answer, as received: *"ratifico, tutte a (Recommended)"*: R1 (a) one amendment with in-place annotations; R3 (a) overlapping writes merge into one window, retired only by a poll; R4 (a) the Disable race accepted; R6 (a) CC-41 and H-7 restated in the Reference's residual register; R7 (a) Gate 3 on Opus. Gate 1 revision 2 is `docs/gate1/amendments_draft_rev2.md` and `docs/gate1/spec_rev2.md`. Gate 2 (blind, `docs/gate2_blind_review_1.md`) passed with conditions C-1..C-12, all applied. **Next: Gate 3 on Opus** (branch `r0563-gate3`). It opens with the ratification's document edits: A2 appended to ADR-0023, the annotations of A2.6 and the registers of A2.7. *(2026-11-18: the status below said Gate 1 was next, true only until revision 2 was ratified. Fixed, not worked around.)* Before it: **Status (2026-11-17): Francesco has answered the evidence-class questions.** His words, as received: *"R0563: Q1 a; Q2 a; Q3 a"*. That gives:
+- **Q1 (a):** candidate C3. A rise or fall of the interrupt level caused by a custom-register write (INTREQ, INTENA, the direct-mode AUDxDAT path; the writer the CPU or the Copper) reaches the CPU's sample 3 CCK later. Chipset events keep today's timing.
+- **Q2 (a):** the same rule for a CPU stopped in STOP.
+- **Q3 (a):** 3 CCK is stated as a convention, not as a sourced fact: *"a change made by a register write is never recognised at the end of the instruction that writes it; it is recognised at the next boundary"*.
+
+The evidence is indirect: the program's intent, WinUAE and vAmiga (hypothesis grade), and his recording. The precedent is R0556's answer 1. **Next: Gate 1**, the amendments of H-7, ADR-0013 D2, ADR-0015 D10, ADR-0023 F-10 and ADR-0024 D7, and the correction's specification. Then a blind Gate 2 on Opus and his ratification. Then Gate 3: the correction patch to the Reference, the new machine, the goldens.
+
+*(2026-11-17: this said "Gate 0 DONE 2026-11-16 ... The evidence-class question is Francesco's", true only until he answered. Fixed, not worked around.)* Before it: Gate 0 DONE 2026-11-16 (`docs/gate0_research.md`). Before that: OPENED 2026-11-16 at Gate 0.
 
 **Milestone.** *SIMD Paths* (`SIMD_PATHS_MILESTONE_STATE.md`), where the Reference corrections R0556 and R0557 also sit. It runs beside R0564 (Disk Menu), which touches no machine code. The two meet only at integration.
 
@@ -30,7 +37,7 @@
 
 1. **Primary sources.** Sweep the authorized ground truth (Manifest §4.3.1) for the point at which the 68000 samples IPL relative to an instruction's last bus cycle, and for Paula's latency from an INTREQ/INTENA write to its IPL outputs:
    - the MC68000 Family Programmer's Reference Manual;
-   - the AHRM (Figure 5-11 re-read, as H-7's own trigger asks);
+   - Figure 5-11 re-read, as H-7's own trigger asks *(Gate 0: the figure is in the MC68000 User's Manual, not the AHRM, whose chapter 5 ends at Figure 5-8. Fixed, not worked around.)*;
    - any Motorola text the corpus holds.
 
    Both the completeness and the source-weighting families of `docs/guides/GATE0_RESEARCH_PROTOCOL.md` apply.

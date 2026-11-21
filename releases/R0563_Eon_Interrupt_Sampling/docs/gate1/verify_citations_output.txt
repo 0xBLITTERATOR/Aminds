@@ -1,0 +1,218 @@
+== registers
+PASS  CORRECTNESS_CAMPAIGN_STATE.md:350-350  [**H-7**]
+PASS  CORRECTNESS_CAMPAIGN_STATE.md:350-350  [Figure 5-11 does not fix the point]
+PASS  MACHINE_TIMING_MILESTONE_STATE.md:1606-1606  [H-7]
+PASS  MACHINE_TIMING_MILESTONE_STATE.md:1606-1606  [same CCK as the previous boundary]
+PASS  MACHINE_TIMING_MILESTONE_STATE.md:1461-1461  [IPL sample point, Figure 5-11]
+PASS  CUSTOM_CHIPSET_MILESTONE_STATE.md:580-580  [H-7]
+PASS  CUSTOM_CHIPSET_MILESTONE_STATE.md:580-580  [R0408 disposed of it explicitly]
+PASS  HISTORICAL_BOOT_MILESTONE_STATE.md:193-193  [H-7]
+PASS  HISTORICAL_BOOT_MILESTONE_STATE.md:193-193  [R0408 disposed of it explicitly]
+PASS  SIMD_PATHS_MILESTONE_STATE.md:90-90  [R0563]
+PASS  Aminds_Development_Manifest_v2.1.md:1975-1975  [Every interrupt source]
+== ADR-0012
+PASS  docs/adr/0012-autovectored-interrupt-entry.md:437-437  [The instruction-boundary poll]
+== ADR-0013
+PASS  docs/adr/0013-cck-master-clock-and-machine-step.md:219-222  [pending interrupts are]
+PASS  docs/adr/0013-cck-master-clock-and-machine-step.md:219-222  [sampled at the start of a step]
+PASS  docs/adr/0013-cck-master-clock-and-machine-step.md:263-263  [H-7]
+PASS  docs/adr/0013-cck-master-clock-and-machine-step.md:265-276  [Annotation, 2026-09-11]
+PASS  docs/adr/0013-cck-master-clock-and-machine-step.md:274-275  [H-7]
+PASS  docs/adr/0013-cck-master-clock-and-machine-step.md:369-370  [point per H-7]
+PASS  docs/adr/0013-cck-master-clock-and-machine-step.md:377-379  [H-6 and H-7]
+== ADR-0015
+PASS  docs/adr/0015-timed-bus-path.md:256-262  [AMENDED IN PLACE by ADR-0036 Amendment A2]
+PASS  docs/adr/0015-timed-bus-path.md:403-412  [boundary CCK (H-7's convention, unchanged)]
+PASS  docs/adr/0015-timed-bus-path.md:403-403  [10.]
+PASS  docs/adr/0015-timed-bus-path.md:501-501  [(H-2, H-3, H-6, H-7)]
+PASS  docs/adr/0015-timed-bus-path.md:502-509  [Annotation, 2026-09-11]
+PASS  docs/adr/0015-timed-bus-path.md:506-506  [H-7 remaining from this list]
+== ADR-0023
+PASS  docs/adr/0023-interrupt-backbone.md:169-177  [stays exactly what its contract says]
+PASS  docs/adr/0023-interrupt-backbone.md:330-335  [H-7, recorded]
+PASS  docs/adr/0023-interrupt-backbone.md:330-335  [Figure 5-11 re-read is deferred]
+PASS  docs/adr/0023-interrupt-backbone.md:414-415  [H-7's re-read lands there]
+PASS  docs/adr/0023-interrupt-backbone.md:422-422  [## Amendment A1 (R0530)]
+== ADR-0024
+PASS  docs/adr/0024-e-synchronized-access.md:207-213  [H-7 disposition]
+PASS  docs/adr/0024-e-synchronized-access.md:207-213  [bus-trace/Visual68000]
+PASS  docs/adr/0024-e-synchronized-access.md:298-298  [## Amendment A1 (R0451]
+PASS  docs/adr/0024-e-synchronized-access.md:334-334  [H-7]
+== Reference: am_machine.c
+PASS  reference/src/machine/am_machine.c:254-258  [H-7's convention]
+PASS  reference/src/machine/am_machine.c:254-258  [legible in the sources on hand]
+PASS  reference/src/machine/am_machine.c:283-283  [am_chipset_ipl(&machine->chipset, &level)]
+PASS  reference/src/machine/am_machine.c:312-312  [machine->bus.external_ipl]
+PASS  reference/src/machine/am_machine.c:335-336  [prev_ipl]
+PASS  reference/src/machine/am_machine.c:384-384  [machine->cpu.stopped]
+PASS  reference/src/machine/am_machine.c:378-378  [am_bus_instruction_boundary]
+PASS  reference/src/machine/am_machine.c:600-600  [am_bus_instruction_boundary]
+PASS  reference/src/machine/am_machine.c:384-406  [return am_bus_elapse(&machine->bus, 1u]
+PASS  reference/src/machine/am_machine.c:219-219  [am_machine_step]
+PASS  reference/src/machine/am_machine.c:144-144  [am_machine_reset]
+== Reference: am_bus.c
+PASS  reference/src/machine/am_bus.c:457-457  [am_bus_reset]
+PASS  reference/src/machine/am_bus.c:481-481  [bus->prev_ipl = 0u]
+PASS  reference/src/machine/am_bus.c:496-496  [bus->external_ipl = 0u]
+PASS  reference/src/machine/am_bus.c:481-496  [bus->external_ipl]
+PASS  reference/src/machine/am_bus.c:500-500  [am_bus_cpu_cycle]
+PASS  reference/src/machine/am_bus.c:536-536  [settle_debt(bus, storage)]
+== Reference: am_chipset.c
+PASS  reference/src/machine/am_chipset.c:174-193  [EAGER, NEVER LAZY]
+PASS  reference/src/machine/am_chipset.c:194-194  [static void derive_ipl]
+PASS  reference/src/machine/am_chipset.c:350-350  [am_chipset_reset]
+PASS  reference/src/machine/am_chipset.c:368-368  [chipset->ipl = 0u]
+PASS  reference/src/machine/am_chipset.c:1033-1033  [am_chipset_ipl]
+PASS  reference/src/machine/am_chipset.c:1397-1397  [am_chipset_custom_write]
+PASS  reference/src/machine/am_chipset.c:1999-2002  [aud_dat_write_event]
+PASS  reference/src/machine/am_chipset.c:2001-2001  [derive_ipl(chipset)]
+PASS  reference/src/machine/am_chipset.c:2486-2490  [AM_CHIPSET_INT_SETCLR]
+PASS  reference/src/machine/am_chipset.c:2587-2591  [AM_CHIPSET_CUSTOM_INTREQ]
+PASS  reference/src/machine/am_chipset.c:2588-2589  [AM_CHIPSET_INT_PORTS]
+PASS  reference/src/machine/am_chipset.c:2591-2591  [derive_ipl(chipset)]
+PASS  reference/src/machine/am_chipset.c:3353-3353  [derive_ipl(chipset)]
+PASS  reference/src/machine/am_chipset.c:3352-3352  [AM_CHIPSET_INT_DSKSYN]
+PASS  reference/src/machine/am_chipset.c:4545-4545  [am_chipset_custom_write_offset(chipset, offset, chipset->cop_ir2)]
+PASS  reference/src/machine/am_chipset.c:5426-5426  [aud_dat_write_event]
+PASS  reference/src/machine/am_chipset.c:5426-5435  [aud_ip(chipset, channel)]
+PASS  reference/src/machine/am_chipset.c:5434-5435  [AM_CHIPSET_INT_AUD0]
+PASS  reference/src/machine/am_chipset.c:6066-6066  [AM_CHIPSET_INT_DSKBLK]
+PASS  reference/src/machine/am_chipset.c:6246-6246  [AM_CHIPSET_INT_DSKBLK]
+PASS  reference/src/machine/am_chipset.c:6408-6408  [AM_CHIPSET_INT_TBE]
+PASS  reference/src/machine/am_chipset.c:6522-6522  [AM_CHIPSET_INT_RBF]
+PASS  reference/src/machine/am_chipset.c:7324-7324  [AM_CHIPSET_INT_BLIT]
+PASS  reference/src/machine/am_chipset.c:10267-10267  [am_chipset_tick]
+PASS  reference/src/machine/am_chipset.c:10376-10376  [AM_CHIPSET_INT_VERTB]
+PASS  reference/src/machine/am_chipset.c:10399-10399  [am_chipset_custom_write has no timing]
+PASS  reference/src/machine/am_chipset.c:10650-10650  [AM_CHIPSET_INT_PORTS]
+PASS  reference/src/machine/am_chipset.c:10656-10656  [AM_CHIPSET_INT_EXTER]
+PASS  reference/src/machine/am_chipset.c:10876-10876  [derive_ipl(chipset)]
+PASS  reference/src/machine/am_memory.c:822-822  [am_chipset_custom_write_offset]
+== Reference: headers
+PASS  reference/include/aminds/am_chipset.h:1487-1506  [ipl is DERIVED]
+PASS  reference/include/aminds/am_chipset.h:2954-2955  [am_den_dl_t den_dl;]
+PASS  reference/include/aminds/am_chipset.h:3267-3275  [H-7's convention, unchanged]
+PASS  reference/include/aminds/am_machine.h:260-260  [H-7]
+PASS  reference/include/aminds/am_bus.h:262-262  [H-7]
+PASS  reference/include/aminds/am_bus.h:476-476  [uint8_t prev_ipl]
+PASS  reference/include/aminds/am_bus.h:521-521  [uint8_t external_ipl]
+PASS  reference/README.md:1-400  [The procedure]
+PASS  reference/README.md:1-400  [frozen-reference-r0557]
+PASS  tests/check_reference_frozen.sh:1-20  [check_reference_frozen]
+== new machine
+PASS  src/machine/am_machine.c:431-435  [H-7's convention]
+PASS  src/machine/am_machine.c:431-435  [legible in the sources on hand]
+PASS  src/machine/am_machine.c:460-460  [am_chipset_ipl(&machine->chipset, &level)]
+PASS  src/machine/am_machine.c:489-489  [machine->bus.external_ipl]
+PASS  src/machine/am_machine.c:512-513  [prev_ipl]
+PASS  src/machine/am_machine.c:561-561  [machine->cpu.stopped]
+PASS  src/machine/am_machine.c:555-555  [am_bus_instruction_boundary]
+PASS  src/machine/am_machine.c:778-778  [am_bus_instruction_boundary]
+PASS  src/machine/am_machine.c:561-583  [return am_bus_elapse(&machine->bus, 1u]
+PASS  src/machine/am_machine.c:324-324  [am_machine_step]
+PASS  src/machine/am_machine.c:288-288  [am_machine_reset]
+PASS  src/hal/rpi4/main.c:278-286  [offsetof(am_chipset_t, dsk_pt)]
+PASS  src/machine/am_machine.c:1121-1121  [HASH-EXCLUSIONS (ADR-0069 D2)]
+PASS  src/machine/am_machine.c:1121-1205  [HASH-EXCLUSIONS-END]
+PASS  src/machine/am_machine.c:1176-1176  [am_chipset_t.den_hpos]
+PASS  src/machine/am_machine.c:1205-1205  [HASH-EXCLUSIONS-END]
+PASS  src/machine/am_machine.c:1262-1262  [m->timing.cck]
+PASS  src/machine/am_machine.c:1270-1270  [b->prev_ipl]
+PASS  src/machine/am_machine.c:1280-1280  [cs->ipl]
+PASS  src/machine/am_machine.c:1597-1597  [am_chipset_state_equal]
+PASS  src/machine/am_bus.c:508-508  [am_bus_reset]
+PASS  src/machine/am_bus.c:532-532  [bus->prev_ipl = 0u]
+PASS  src/machine/am_bus.c:547-547  [bus->external_ipl = 0u]
+PASS  src/machine/am_bus.c:532-547  [bus->external_ipl]
+PASS  src/machine/am_bus.c:551-551  [am_bus_cpu_cycle]
+PASS  src/machine/am_bus.c:587-587  [settle_debt(bus, storage)]
+PASS  src/machine/am_chipset.c:222-222  [static void derive_ipl]
+PASS  src/machine/am_chipset.c:372-372  [am_chipset_reset]
+PASS  src/machine/am_chipset.c:390-390  [chipset->ipl = 0u]
+PASS  src/machine/am_chipset.c:996-996  [am_chipset_ipl]
+PASS  src/machine/am_chipset.c:1360-1360  [am_chipset_custom_write]
+PASS  src/machine/am_chipset.c:1953-1956  [aud_dat_write_event]
+PASS  src/machine/am_chipset.c:2440-2444  [AM_CHIPSET_INT_SETCLR]
+PASS  src/machine/am_chipset.c:2549-2553  [AM_CHIPSET_CUSTOM_INTREQ]
+PASS  src/machine/am_chipset.c:2550-2551  [AM_CHIPSET_INT_PORTS]
+PASS  src/machine/am_chipset.c:2553-2553  [derive_ipl(chipset)]
+PASS  src/machine/am_chipset.c:3313-3314  [derive_ipl(chipset)]
+PASS  src/machine/am_chipset.c:4488-4488  [am_chipset_custom_write_offset(chipset, offset, chipset->cop_ir2)]
+PASS  src/machine/am_chipset.c:5384-5384  [aud_dat_write_event]
+PASS  src/machine/am_chipset.c:5807-5812  [aud_lazy_debt]
+PASS  src/machine/am_chipset.c:5812-5812  [_Static_assert(offsetof(am_chipset_t, aud_lazy_left)]
+PASS  src/machine/am_chipset.c:7940-7940  [am_chipset_tick]
+PASS  src/machine/am_chipset.c:8420-8420  [derive_ipl(chipset)]
+PASS  src/machine/am_memory.c:843-843  [am_chipset_custom_write_offset]
+PASS  include/aminds/am_chipset.h:2909-2923  [uint32_t aud_lazy_debt;]
+PASS  include/aminds/am_chipset.h:2917-2917  [am_chipset_state_equal]
+PASS  include/aminds/am_chipset.h:3261-3269  [H-7's convention, unchanged]
+PASS  include/aminds/am_machine.h:317-317  [H-7]
+PASS  include/aminds/am_bus.h:265-265  [H-7]
+PASS  include/aminds/am_bus.h:524-524  [uint8_t external_ipl]
+== size pins
+PASS  src/hal/rpi4/main.c:250-250  [sizeof(am_machine_t) == 1486048u]
+PASS  tests/machine/test_disk_drive.c:1416-1416  [sizeof(am_machine_t) == 1486048u]
+PASS  tests/machine/test_disk_drive.c:1434-1434  [sizeof(am_machine_t) == 1486048u]
+PASS  src/hal/rpi4/mmu.h:32-32  [1,485,984]
+== tests
+PASS  tests/machine/test_machine_boundary_poll.c:33-33  [H-7]
+PASS  tests/machine/test_machine_boundary_poll.c:1208-1208  [H-7]
+PASS  tests/machine/test_machine_interrupts.c:635-635  [THE WHOLE CHAIN, in one step]
+PASS  tests/machine/test_machine_interrupts.c:927-927  [two further steps execute the handler's own NOPs]
+PASS  tests/machine/test_copper.c:1571-1571  [THE WHOLE DOCUMENTED CHAIN]
+PASS  tests/machine/test_agnus_skeleton.c:910-910  [THE WHOLE CHAIN, in one step]
+PASS  CMakeLists.txt:2485-2498  [R0530_TESTS]
+PASS  CMakeLists.txt:2490-2490  [R0530_TESTS]
+PASS  releases/R0530_Workbench_Hang/tests/host/r0530_common.h:1-30  [built TWICE]
+== existence
+PASS  exists: tests/check_hash_coverage.sh
+PASS  exists: tests/check_bus_discipline.sh
+PASS  exists: tests/check_audio_lazy_structure.sh
+PASS  exists: tests/check_reference_frozen.sh
+PASS  exists: releases/R0559_Lazy_Audio/tests/host/oracle_r0559.sh
+PASS  exists: releases/R0559_Lazy_Audio/tests/host/r0559_copper_barriers.golden
+PASS  exists: releases/R0530_Workbench_Hang/tests/host/mutate_irq_level.sh
+PASS  exists: releases/R0530_Workbench_Hang/tests/host/check_level_latch_text.sh
+PASS  exists: releases/R0462_Drive_And_Medium/tests/host/drive_host_harness.h
+PASS  exists: releases/R0522_Board_Hash
+PASS  exists: tools/board_compare.sh
+PASS  exists: tests/check_board_hash.sh
+PASS  exists: reference/corrections/R0557_sprite_control_line.patch
+PASS  exists: golden/workbench_13/manifest.txt
+PASS  exists: golden/capricorn_one/manifest.txt
+PASS  exists: golden/state_of_the_art/manifest.txt
+PASS  exists: releases/R0563_Eon_Interrupt_Sampling/R0563_Eon_Interrupt_Sampling.md
+PASS  exists: releases/R0563_Eon_Interrupt_Sampling/docs/gate0_research.md
+PASS  exists: releases/R0563_Eon_Interrupt_Sampling/docs/gate0/t1_primary_sources.txt
+PASS  exists: releases/R0563_Eon_Interrupt_Sampling/docs/gate0/t2_golden_differences.txt
+PASS  exists: releases/R0563_Eon_Interrupt_Sampling/docs/gate0/t3_t4_t5_rule_amendments_question.txt
+PASS  exists: releases/R0563_Eon_Interrupt_Sampling/docs/gate0/tools/run3.sh
+PASS  exists: releases/R0556_Spooky_Missing_Pictures/docs/adr_0037_a2_0026_a2.md
+PASS  exists: releases/R0557_Spooky_Artefacts/docs/adr_0028_a1.md
+PASS  exists: releases/R0563_Eon_Interrupt_Sampling/docs/gate1/evidence/prototype_reference.diff.txt
+PASS  exists: releases/R0563_Eon_Interrupt_Sampling/docs/gate1/evidence/prototype_goldens_run.txt
+PASS  exists: releases/R0563_Eon_Interrupt_Sampling/docs/gate1/evidence/prototype_changed_f_lines.txt
+PASS  exists: releases/R0563_Eon_Interrupt_Sampling/docs/gate1/evidence/prototype_end_totals.txt
+PASS  exists: releases/R0563_Eon_Interrupt_Sampling/docs/gate1/evidence/prototype_counters.txt
+PASS  exists: releases/R0563_Eon_Interrupt_Sampling/docs/gate1/evidence/prototype_machine_tests.txt
+PASS  exists: releases/R0563_Eon_Interrupt_Sampling/docs/gate1/evidence/prototype_eon_script_timeline_designed.txt
+PASS  exists: releases/R0563_Eon_Interrupt_Sampling/docs/gate1/evidence/prototype_eon_script_timeline_base.txt
+PASS  exists: releases/R0563_Eon_Interrupt_Sampling/docs/gate1/evidence/scenario_cpu_level_output.txt
+PASS  exists: releases/R0563_Eon_Interrupt_Sampling/docs/gate1/evidence/scenario_chipset_level_output.txt
+PASS  exists: releases/R0563_Eon_Interrupt_Sampling/docs/gate1/evidence/scenario_t11_t12_output.txt
+PASS  exists: releases/R0563_Eon_Interrupt_Sampling/docs/gate1/evidence/prototype_sizes.txt
+PASS  exists: releases/R0563_Eon_Interrupt_Sampling/docs/gate1/evidence/eon_late_wrapper.sh.txt
+== two-tree identity of the derive body (the amendments and spec say 'identical in both trees')
+PASS  derive_ipl body identical in reference/ and src/ (aa7a9c2896d85b502a9bc3e5d066c6bb)
+== single caller of am_chipset_ipl in each tree (the amendments say one)
+PASS  reference/src/machine: one non-comment caller of am_chipset_ipl outside am_chipset.c
+PASS  src/machine: one non-comment caller of am_chipset_ipl outside am_chipset.c
+== no ipl reader in am_cores.c / am_denise.c / am_paula.c
+PASS  no IPL reader in the line-granular and core files
+== CC-41 is free; amendment letters
+PASS  CC-41 unused outside this release's drafts
+PASS  ADR-0023 has exactly one numbered amendment (A1)
+PASS  ADR-0013 and ADR-0015 have no numbered amendment
+
+TOTAL: 198 PASS, 0 FAIL

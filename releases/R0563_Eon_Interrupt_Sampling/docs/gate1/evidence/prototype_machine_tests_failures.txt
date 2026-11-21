@@ -1,0 +1,9 @@
+  [FAIL] *** THE WHOLE CHAIN, in one step: a software-set INTREQ bit, gated by INTENA and INTEN, derived to level 1, read by the boundary poll and entered through the autovector at $064 - pc is the level-1 handler and no other
+  [FAIL] the mask was raised to the acknowledged level
+  [FAIL] the ordinary 6-byte Group 1 frame was pushed - ADR-0012's entry is untouched by this release (F-II6 confirms it verbatim)
+  [FAIL] and the poll recorded the level it presented
+  [FAIL] ...and the following step is an ordinary instruction inside the handler, not a re-entry
+  [FAIL] *** ...and the machine takes the NMI at $07C. THE DISCLOSED CONSEQUENCE, ASSERTED (ADR-0023 D4): bitwise OR makes level 7 - the unmaskable exception - SYNTHESISABLE from two sub-7, individually maskable drivers. Any relea
+  [FAIL] the sample history holds the COMPOSED level, not either driver's own
+  [FAIL] the NMI handler's first instruction lowers the mask back to 0 - so nothing below is explained by the CPU's own mask
+  [FAIL] *** two further steps execute the handler's own NOPs and take NOTHING - a held composed 7 does not retrigger (the level-7 edge rule) and Paula's pending level 2 is MASKED while the hold lasts: the faithful behaviour of ho
