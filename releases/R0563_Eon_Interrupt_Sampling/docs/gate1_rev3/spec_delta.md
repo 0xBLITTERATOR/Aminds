@@ -122,6 +122,7 @@ The structural guard of A2's "same functions" (Gate 3 record section 3) becomes:
 - **The tick.** `am_chipset_tick` assigns no `ipl_` field.
 - **The poll.** Its first statement after `cpu_word_cycles = 0u` tests `ipl_hold_until == 0u`. The slow path holds A2's sample, then the read, then the retire, in that order (M14).
 - **A2's other checks** are unchanged: the constant, the three note sites, the stamp before each return, the one `am_bus_elapse`.
+> **[Annotated by D-A3.8 (A3.3), the addendum to ADR-0023 Amendment A3 (R0563), RATIFIED by Francesco 2026-11-21 ("a: ratifico (Recommended)"); 2026-11-21.]** *D-A3.8 extends what this check holds: its item (7), the fourth declared exception. The Reference's `derive_ipl` is A2's wrapper exactly; the new machine's `derive_ipl` is `ipl_level_of`'s body with the five whole-statement substitutions S1-S5 (the signature, the INTEN gate, the store of 0 and return, the pending mask, the store of the level), each exactly once, everything else equal character for character; and its signature once. The mutants A3-7 (A3's wrapper restored) and A3-8 (the loop bound 14u -> 13u) must be killed by it.*
 
 ### 3.5 Mutants (`mutate_ipl_write_latency.sh`)
 
@@ -253,15 +254,18 @@ The list is complete: `grep -rln 1486096` finds exactly these files [G2 N-9].
 **The error being fixed.** Gate 3's "about 0 % on *Spooky Town*" was a whole-title mean (record section 13). The failing phase is the stopped-CPU fields. Every criterion below is read on that phase, and the whole-title figure is reported only for context.
 
 ### 5.1 Static, on the board compiler's image (the acceptance criterion)
+> **[Annotated by D-A3.8 (A3.3), the addendum to ADR-0023 Amendment A3 (R0563), RATIFIED by Francesco 2026-11-21 ("a: ratifico (Recommended)"); 2026-11-21.]** *From D-A3.8 the acceptance criterion for the board compiler's output is the STRUCTURE, `check_cck_structure.sh` (SC1 `enter_one_cck.part.0`, SC2 the hot functions), against a base pinned in the script (R0564's sat F *Spooky Town* image); by his Q2 b it is report-only in verify, and a DIFFERS obliges a *Spooky Town* rule-L row. The counts below are kept as context: they passed on A3 as sat, whose layout failed rule L.*
 
 **The images of record** [G2 C-6]. The criterion is read on **every F image delivered to the sitting**: the single R0563 F image and, if stacked, the stack F image.
 1. For each, Gate 3 rebuilds the image with `-g` by the investigation's recipe (`build_g.sh`). **That rebuild's `kernel8.img` sha256 must equal the delivered image's** (`identity.txt`'s method). A rebuild that differs is not evidence, and the row fails until it matches.
 2. Each count is compared with **the same recipe built from Gate 3's base commit without A3**: the commit the A3 change is applied to, with the delivered image's configuration. It is not compared with the literals below. A release merged first (R0561's pending rebase, R0564 in the stack) then moves the base and not the criterion.
+   > **[Annotated by D-A3.8 (A3.3), the addendum to ADR-0023 Amendment A3 (R0563), RATIFIED by Francesco 2026-11-21 ("a: ratifico (Recommended)"); 2026-11-21.]** *The structural check's base is not this one: it is pinned in `check_cck_structure.sh` (BASE_COMMIT `821139e1`, BASE_IMG `357b3311...`, BASE_ELF `fdeaf99e...`, the compiler line) and moves only in a release's freeze commit, by the rule of D-A3.8 item 4: to that release's own F *Spooky Town* image, when the check read PASS for it, or read DIFFERS and its sitting carried the *Spooky Town* rule-L row and rule L held. A merge alone does not move it.*
 3. **The counts are taken by DWARF attribution**: the investigation's `attrib.py` (instructions per containing symbol, source file and source function, innermost decoded line). They are not taken by address range, because the scheduler interleaves the step's `cpu_word_cycles` zeroing into the poll (prototype: `8d9ac strh` between `ldr` and `cbnz`).
 
 **The criteria (A3 against its base without A3):**
 1. **The poll.** The instructions attributed to the poll's lines, `am_machine.c`'s fast-path test and `ipl` read plus anything attributed to `am_chipset_ipl*` on the fast path, are **equal in number to the base's** shipped-poll attribution (`am_chipset_ipl` plus its `machine_step` lines). That is 3 on the prototype and on the shipped image (Q1 a); **Q1 b:** base + 2.
 2. **`enter_one_cck.part.0`**: **equal in instruction count to the base's**, with **no store to a window field**. On the prototype and the shipped image: 2,796.
+   > **[Annotated by D-A3.8 (A3.3), the addendum to ADR-0023 Amendment A3 (R0563), RATIFIED by Francesco 2026-11-21 ("a: ratifico (Recommended)"); 2026-11-21.]** *An equal count is necessary and not sufficient: A3 as sat met it (2,796) with a different layout (456 instructions in changed regions) and failed rule L. D-A3.8 adds the structure, `check_cck_structure.sh` SC1.*
 3. **`am_bus_cpu_cycle`**: equal to the base's (208 in all four images measured).
 4. **R0559's `r0559_audio_loop_split`** passes (no audio split).
 5. **Budget, stated as acceptance:**

@@ -40,3 +40,17 @@ Q3. Le righe dell'Oracolo sulla scheda degli avvii 5, 6 e 7 (State of the Art, C
 
 Domande della revisione 1 non piu' valide: la vecchia Q3 (se l'avvio confutava) e la vecchia Q4 (se era inconcludente). L'avvio ha
 confermato, quindi non servono.
+
+Risposte di Francesco, 2026-11-21, come ricevute (AskUserQuestion, sessione principale)
+--------------------------------------------------------------------------------------
+- Q1 (D-A3.8): "a: ratifico (Recommended)".
+- Il controllo strutturale, se la forma cambia (la Q2 riformulata dalla sessione principale dopo la revisione cieca 2, condizione C-5:
+  la domanda chiedeva che cosa fare quando la forma della funzione per colour clock cambia, non piu' contro che cosa confrontare):
+  "b: avviso + riga Spooky (Recommended)". Cioe': il controllo NON blocca verify, riporta la differenza (PASS o DIFFERS); una release la
+  cui immagine F legge DIFFERS mette una riga Spooky Town con la regola L nel suo piano di seduta, e il suo run sheet lo dice. Sostituisce
+  il cablaggio bloccante della revisione 2 (punto 4, compreso 4(h)); il riferimento si sposta con un commit nel congelamento di una
+  release, con la regola scritta nell'addendum (revisione 3, punto 4 (f)-(g)). Il riferimento resta l'immagine di serie ricostruita da
+  821139e1 e verificata contro 357b3311... (come nella vecchia Q2 a).
+- Q3 (le righe dell'Oracolo sulla scheda degli avvii 5, 6 e 7): "a: valgono (Recommended)". Contano per la release, registrate come un
+  argomento, non come una misura sulla scheda del codice nuovo (addendum, revisione 3, punto 9).
+Revisione 3 dell'addendum: adr0023_a3_addendum_d_a3_8.md (RATIFICATO 2026-11-21), scritta in docs/adr/0023-interrupt-backbone.md.
