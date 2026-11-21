@@ -1,0 +1,17 @@
+# R0563 Gate 1 rev 3 prototype (scratch, never committed): sizes (host gcc 14.2), AMBAR2 (R0522 T7(b) command), the board compiler's static counts
+# sizes
+A2 OFF: am_machine_t 1486096 am_chipset_t 600 am_bus_t 216 ipl_clock@560 hold@568 masks@584 aud_lazy_debt@592 ipl@4 initialized@0
+A3 OFF: am_machine_t 1486080 am_chipset_t 592 am_bus_t 216 ipl_clock_src@560 hold@568 masks@576 aud_lazy_debt@584 ipl@4 initialized@0
+A2 -DAM_CORES: am_machine_t 5060736 am_chipset_t 600 am_bus_t 544 ipl_clock@560 hold@568 masks@584 aud_lazy_debt@592 ipl@4 initialized@0
+A3 -DAM_CORES: am_machine_t 5060736 am_chipset_t 592 am_bus_t 544 ipl_clock_src@560 hold@568 masks@576 aud_lazy_debt@584 ipl@4 initialized@0
+# AMBAR2 sha256 (60 fields, t7b_script.txt, --barriers --barrier-groups)
+A2 (Gate 3 build r0563-g3-host): 04f939eba5cb9b09516846cab6995dea6c971ed251b7bf8af24aefc713c1899f  manifest ef63c0d64f8599bb10dee375ed24fdceaca54c0b0071d3cdad2f1cc167aa99ab
+A3 (prototype):                  227aa4b7fc38cdd1cb8417ab4141d79e0baf442a4229edebd7b00311b5a378eb  manifest ef63c0d64f8599bb10dee375ed24fdceaca54c0b0071d3cdad2f1cc167aa99ab
+records 18720 (32-byte header equal: True); records differing: frame/vpos/index 0, barrier hash 18720, groups g0..g7 [0, 0, 0, 18720, 0, 0, 0, 0]
+# the board compiler's image (GCC 15.2 aarch64-none-elf, F Spooky Town defaults, -g): static instruction counts per symbol
+A3 guest_run_kickstart.constprop.0    1920
+A3 enter_one_cck.part.0               2796
+A3 am_bus_cpu_cycle                   208
+A3 am_chipset_custom_write.isra.0     808
+(shipped / A2 / R0564 / stack from t10-stack-invest/evidence/attrib_hot_symbols.txt: guest_run_kickstart 1848/1908/1845/1904, enter_one_cck.part.0 2796/2800/2796/2800, am_bus_cpu_cycle 208 all, am_chipset_custom_write.isra.0 752/808/752/808)
+kernel8.img sha256 (prototype, never delivered): 9b4bc7ad286d35e1e1b76afac19df882f050454e9b29b8babcf8561286bbb95d

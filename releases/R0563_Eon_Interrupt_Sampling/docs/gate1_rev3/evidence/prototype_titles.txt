@@ -1,0 +1,5 @@
+state_of_the_art rc=0/0 F=12800 rev3-vs-gate3(F+END)=EQUAL rev3-vs-golden(F+END)=EQUAL END=END fields 12800 total 6bbc51705a9f06ba
+capricorn_one rc=0/0 F=12000 rev3-vs-gate3(F+END)=EQUAL rev3-vs-golden(F+END)=EQUAL END=END fields 12000 total c2ef45e269d68d29
+workbench_13 rc=0/0 F=6000 rev3-vs-gate3(F+END)=EQUAL rev3-vs-golden(F+END)=EQUAL END=END fields 6000 total afad6b6db3edfa06
+spooky rc=0/0 F=18500 rev3-vs-gate3(F+END)=EQUAL rev3-vs-golden(F+END)=- END=END fields 18500 total 3b92cdefa8e8d178
+eon rc=0/0 F=5700 rev3-vs-gate3(F+END)=EQUAL rev3-vs-golden(F+END)=- END=END fields 5700 total 51e1dc482773c21e
