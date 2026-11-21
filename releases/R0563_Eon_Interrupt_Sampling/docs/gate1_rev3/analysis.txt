@@ -1,5 +1,7 @@
 # R0563 - Gate 1 revision 3, part 1: where CC-41's cost lives (a Gate 0-style analysis)
 
+**Revision 4** (2026-11-21): Gate 2 attempt 1's C-8 item 3 applied in section 2; the rest of this file is unchanged (`gate2_response_a3_1.txt`).
+
 **Model in force: Opus 5.5** (`claude-opus-5-5`), as a subagent on the coordinator's brief. R0563's Gates run on Opus by his R7 (a) (the release's recorded rule-14 deviation). `~/.claude/settings.json` sets `modelSettings.claude-opus-5-5.effortLevel: "high"`; the repository's `.claude/settings.json` has no model key; no fallback was observed.
 
 **Why this exists.** On 2026-11-21 the board read rule L as failing on *Spooky Town* with the stack image `kernel8-stack-c2-f-spooky.img` (t = 10: -46,940 us, 79 late fields; t = 120: -8,872 us, 77 late fields). The host investigation (`/home/francesco/aminds-build/t10-stack-invest/evidence/`) put the cost on CC-41's poll and its per-CCK stamp. Francesco's decision, as received: **"b: subito al Gate 1"**, meaning a new design with no per-step and no per-colour-clock cost when no window is open.
@@ -67,7 +69,11 @@ The stopped CPU does **no bus cycle and no executed step**: `cpu_req_cck` and `c
 - **+3.28 %** on the period-1 fields 314-392;
 - **+0.21 %** over 6,100 fields.
 
-Rule L's room at t = 10 is the shipped reading's 3.19 ms (-1,810 us against -5,000 us) over a 79-field window of about 5.6 M colour clocks, about **0.8 cycles per CCK**. An addition of one instruction per CCK can use it up. **The no-window path must therefore be the shipped path, instruction for instruction.**
+Rule L's room at t = 10 is the shipped reading's 3.19 ms (-1,810 us against -5,000 us) over a 79-field window of about 5.6 M colour clocks.
+- At the board's 1.5 GHz (`src/hal/rpi4/config.txt:37-43`: `force_turbo=1` holds the ARM at `arm_freq`, "1.5 GHz on the Pi 4") that is about 4.8 M cycles, **about 0.85 cycles per CCK**.
+- At the Cortex-A72's typical rate of about one instruction per cycle, that is **under one instruction per CCK**.
+
+So an addition of one instruction per CCK can use it up [G2 C-8 item 3: revision 3 wrote "0.8 cycles" without its clock assumption]. **The no-window path must therefore be the shipped path, instruction for instruction.**
 
 ---
 

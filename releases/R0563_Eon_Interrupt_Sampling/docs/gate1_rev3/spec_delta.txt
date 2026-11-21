@@ -1,5 +1,7 @@
 # R0563: Gate 1 revision 3, the specification delta for Gate 3 (ADR-0023 Amendment A3)
 
+**Revision 4** (2026-11-21) applies Gate 2 attempt 1's conditions C-1..C-8 and notes N-1..N-9 (`docs/gate2_a3_blind_review_1.md`). The map is `gate2_response_a3_1.txt`; changed places carry `[G2 C-n]` or `[G2 N-n]`.
+
 **What this is.** A **delta** against `docs/gate1/spec_rev2.md`, the ratified A2 specification. Everything there stands unless a section below replaces it. The bounds are `amendment_draft.txt` (A3, PROPOSED) and `analysis.txt`.
 
 **The tree.** The new machine only: `src/` and `include/`. `reference/` is not touched (D-A3.7, Q2 a).
@@ -59,7 +61,7 @@
    **Q1 b only:** the fast path calls `am_chipset_ipl()` (`am_chipset.c:1056-1066`) instead of reading `ipl`.
 3. **`line_barrier`** (`:1307`): `LH(cs->ipl_clock); LH(cs->ipl_hold_until); LH(cs->ipl_poll_cck);` becomes `LH(cs->ipl_hold_until);`. `:1308` and group 1 (`:1296`) are unchanged.
 4. **HASH-EXCLUSIONS** (`:1146-1230`) gains `*   am_chipset_t.ipl_clock_src - host pointer (wiring)`.
-5. **`am_chipset_state_equal`** (`:1625-1645`): the range `[r1, t0)` becomes `[r1, k0)` and `[k1, t0)`, with `k0 = offsetof(am_chipset_t, ipl_clock_src)` and `k1 = k0 + sizeof(void *)`. The comment names the pointer beside `den_rec`.
+5. **`am_chipset_state_equal`** (`:1625-1645`): the range `[r1, t0)` becomes `[r1, k0)` and `[k1, t0)`, with `k0 = offsetof(am_chipset_t, ipl_clock_src)` and `k1 = k0 + sizeof(a->ipl_clock_src)`, `den_rec`'s own form (`:1630`) and the prototype's [G2 N-3]. The comment names the pointer beside `den_rec`.
 
 ### 2.4 Not changed
 
@@ -109,6 +111,14 @@ The structural guard of A2's "same functions" (Gate 3 record section 3) becomes:
   - the deleted store.
 - **Identifiers.** In the new tree's `src/` and `include/`, comment-blind, there is no `ipl_clock` and no `ipl_poll_cck` identifier. In the Reference both stay.
 - **Wiring.** Exactly one call of `am_chipset_attach_clock` in `src/`, inside `am_machine_init`.
+- **The pointer's scope** [G2 C-1]. In `src/` and `include/`, comment-blind, `ipl_clock_src` appears only:
+  - in its declaration (`am_chipset.h`);
+  - in `am_chipset_attach_clock`;
+  - in `ipl_note_write`, where it is read once, for `->cck` only;
+  - in `am_chipset_state_equal`'s `offsetof` and `sizeof`;
+  - in the HASH-EXCLUSIONS comment line (read from the raw text, as `check_hash_coverage.sh` reads the table).
+
+  No other member of `struct am_timing` is read through it. ADR-0033's START/VPOSR reasoning, that the chipset sees `timing->standard` only in the tick and `am_chipset_beam_read`, stays true.
 - **The tick.** `am_chipset_tick` assigns no `ipl_` field.
 - **The poll.** Its first statement after `cpu_word_cycles = 0u` tests `ipl_hold_until == 0u`. The slow path holds A2's sample, then the read, then the retire, in that order (M14).
 - **A2's other checks** are unchanged: the constant, the three note sites, the stamp before each return, the one `am_bus_elapse`.
@@ -140,9 +150,12 @@ Gate 3 runs the whole ctest, both libraries' targets included. **Expected to cha
 - `check_hash_coverage.sh`, which must PASS with the new exclusion row;
 - `check_audio_lazy_structure.sh` (a), the state-equal ranges: `aud_lazy_debt` is still named once, as the last range's end. Gate 3 confirms;
 - (d), if it lists `am_chipset_state_equal`'s memcmp sites;
-- R0563's text check (3.4).
+- R0563's text check (3.4);
+- **every `machine_wiring_is_sound`** [G2 C-2]. Each file defining it gains `&& m->chipset.ipl_clock_src == &m->timing`. This is pointer IDENTITY, ADR-0025 Consequences' form (`docs/adr/0025-agnus-skeleton.md:362-375`, `:388-392`; the pattern at `tests/machine/test_machine_interrupts.c:250-264`). Gate 3 derives the list by `grep -rln "static int machine_wiring_is_sound" tests releases/*/tests`: 13 files at `d55e59aa` (`tests/machine/test_{timing_master_clock,machine_interrupts,machine_cia,machine_timed_bus,machine_boundary_poll,esync_access,agnus_skeleton,copper,disk_dma,audio_dma,sprite_dma,bitplane_dma,machine_skeleton}.c`). It fixes any stale count it touches. The predicate is what excludes the NULL state (D-A3.3); T14's new form (3.1) stays in addition.
 
-**Expected NOT to change:** `test_machine_interrupts.c`'s amended 9, `test_copper.c:1571`, `test_agnus_skeleton.c:910`, R0530's three, R0559's `test_audio_lazy_diff`.
+**Expected NOT to change:** `test_machine_interrupts.c`'s amended 9, `test_copper.c:1571`, `test_agnus_skeleton.c:910`, R0530's three, and R0559's `test_audio_lazy_diff` and `test_audio_lazy_equal`.
+
+**The reason for R0559's two tests, and for the bench in `test_audio_dma.c:1995`** [G2 C-3]. They tick a chipset with a private clock (`test_audio_lazy_diff.c:294-295` `g_clk`; `test_audio_lazy_equal.c:60` a caller's `t`; `test_audio_dma.c:1995` `&clock`, on a standalone bench). So A3 stamps a window at the attached clock, or at 0, where A2 stamped the tick's. None of them polls, so no sample reads a window, and they hash or compare only the eager `ipl` and the audio state (`test_audio_lazy_diff.c:185`). Their outputs cannot move (amendment A3.4, the precondition). Gate 3 re-greps `am_chipset_tick(` for a clock other than `bus->timing` and adds any other harness to this list with its reason.
 
 **Watch item:** `releases/R0562_Core0_HAL/tests/host/test_digest_skip.c:238` copies a chipset with `memcpy`. A copy carries the pointer, which is harmless as long as nothing steps the copy. Gate 3 reads that test.
 
@@ -158,6 +171,24 @@ Gate 3 runs the whole ctest, both libraries' targets included. **Expected to cha
 
 If Gate 3 sees any other group move, it stops.
 
+**alpha(A2) equality, the measured form of A3.4's induction** [G2 C-7]. Before the re-pins of 4.2, Gate 3 builds alpha(A2): `d55e59aa`'s tree with only `line_barrier`'s group 3 edited to drop `LH(cs->ipl_clock)` and `LH(cs->ipl_poll_cck)`. It then requires:
+- **its complete AMBAR2 barrier stream to be byte-identical to the real A3 implementation's**, on R0522's T7(b) script and on the full lengths of the five titles (*Spooky Town* 18,500, *Eon* 5,700, *Workbench 1.3* 6,000, *Capricorn One* 12,000, *State of the Art* 12,800), serial schedule;
+- the same on the cores schedule (`refexport_cores`), if its run is cheap; Gate 3 records which;
+- F lines and END equal.
+
+The reviewer's scratch run (`/home/francesco/aminds-build/r0563-g2a3-review/out/alpha_titles.txt`) gave:
+
+| run | barrier stream sha256 |
+|---|---|
+| T7(b) | `227aa4b7…` |
+| *Spooky Town* | `f420020d…` |
+| *Eon* | `cefbcb1d…` |
+| *Workbench 1.3* | `9d98b8a4…` |
+| *Capricorn One* | `30c8ad5e…` |
+| *State of the Art* | `fa49574a…` |
+
+Every value is equal between alpha(A2) and the A3 prototype. A difference on the real implementation stops the Gate.
+
 ### 4.2 Pins re-pinned, only after the Oracle at epsilon = 0 passes
 
 1. **`releases/R0522_Board_Hash/tests/host/test_board_hash.c:268`.** AMBAR2 sha256 `04f939eba5cb9b09516846cab6995dea6c971ed251b7bf8af24aefc713c1899f` -> **`227aa4b7fc38cdd1cb8417ab4141d79e0baf442a4229edebd7b00311b5a378eb`** (the prototype's value; the measured Gate 3 build reproduces `04f939eb...`). The manifest `ef63c0d6...` is **unchanged** (measured).
@@ -168,6 +199,10 @@ If Gate 3 sees any other group move, it stops.
 **No other committed artefact holds a barrier hash** (Gate 3 re-runs `grep -rln "\.golden\|barrier" --include=*.sh --include=CMakeLists.txt`, as spec_rev2 3.1 asks).
 
 The board-hash H rows compare board with host computed by the same code, so **they hold no constant**.
+
+The reviewer's grep [G2 N-9] confirms each pin value occurs in exactly one committed file: `a323270a…`, `e5a37eb0…`, `10cdb15a…`, `04f939eb…`, `17cf45f4…`. Nothing else holds a barrier constant:
+- the board's frame hash folds rows only (`src/hal/rpi4/am_fb_rpi4.c:905`);
+- the exporter dumps no chipset struct.
 
 ### 4.3 Sizes (host gcc 14.2, measured on the prototype; the board compiler's by the image build's own assertions)
 
@@ -189,6 +224,10 @@ The board-hash H rows compare board with host computed by the same code, so **th
 - the frozen view's R0563 layer, `tests/r0542_frozen_view.py`, with `tests/host/declared/src__hal__rpi4__{main.c,mmu.h}.patch` re-cut;
 - CS7's declared hunks for the machine files, `declared/src__machine__{am_chipset.c,am_machine.c}.patch` and `declared/include__aminds__am_chipset.h.patch`, re-cut by the same edit script;
 - B12 (`tests/check_smp_barrier.sh`): the machine's `am_chipset.c` and `am_chipset.h` sha256 re-pinned, the previous value on its line. The Reference's pins are unchanged.
+
+The list is complete: `grep -rln 1486096` finds exactly these files [G2 N-9].
+
+**Layout note** [G2 N-6]. On AM_CORES `sizeof(am_machine_t)` does not move. The members after the chipset (`bus`, `drive`, `denise`, `cores`) move by -8 bytes against A2, which is +24 against the shipped machine. The shared atomics are `_Alignas(128)` (`include/aminds/am_cores.h:71`; `am_denise.h:156-171`), so false sharing is unchanged; rule L arbitrates any other effect.
 
 ### 4.4 Unchanged, and checked as unchanged (a change in any one stops the Gate)
 
@@ -215,13 +254,15 @@ The board-hash H rows compare board with host computed by the same code, so **th
 
 ### 5.1 Static, on the board compiler's image (the acceptance criterion)
 
-The image is the F *Spooky Town* configuration, the shipped defaults, rebuilt with `-g` (byte-identical to the image built without `-g`, as `evidence/identity.txt` shows for the investigation's images), and disassembled with `objdump -d -l`.
+**The images of record** [G2 C-6]. The criterion is read on **every F image delivered to the sitting**: the single R0563 F image and, if stacked, the stack F image.
+1. For each, Gate 3 rebuilds the image with `-g` by the investigation's recipe (`build_g.sh`). **That rebuild's `kernel8.img` sha256 must equal the delivered image's** (`identity.txt`'s method). A rebuild that differs is not evidence, and the row fails until it matches.
+2. Each count is compared with **the same recipe built from Gate 3's base commit without A3**: the commit the A3 change is applied to, with the delivered image's configuration. It is not compared with the literals below. A release merged first (R0561's pending rebase, R0564 in the stack) then moves the base and not the criterion.
+3. **The counts are taken by DWARF attribution**: the investigation's `attrib.py` (instructions per containing symbol, source file and source function, innermost decoded line). They are not taken by address range, because the scheduler interleaves the step's `cpu_word_cycles` zeroing into the poll (prototype: `8d9ac strh` between `ldr` and `cbnz`).
 
-1. **The poll's fast path = the shipped image's count, 3 instructions** (Q1 a), from the `cpu_word_cycles` zeroing to the `external_ipl` load. That is one load of `ipl_hold_until`, one conditional branch, and the `ipl` load.
-
-   **Q1 b:** 5.
-2. **`enter_one_cck.part.0`** has **the shipped image's instruction count (2,796)** and **no store to a window field**.
-3. **`am_bus_cpu_cycle`** has 208 instructions, as in all four images measured.
+**The criteria (A3 against its base without A3):**
+1. **The poll.** The instructions attributed to the poll's lines, `am_machine.c`'s fast-path test and `ipl` read plus anything attributed to `am_chipset_ipl*` on the fast path, are **equal in number to the base's** shipped-poll attribution (`am_chipset_ipl` plus its `machine_step` lines). That is 3 on the prototype and on the shipped image (Q1 a); **Q1 b:** base + 2.
+2. **`enter_one_cck.part.0`**: **equal in instruction count to the base's**, with **no store to a window field**. On the prototype and the shipped image: 2,796.
+3. **`am_bus_cpu_cycle`**: equal to the base's (208 in all four images measured).
 4. **R0559's `r0559_audio_loop_split`** passes (no audio split).
 5. **Budget, stated as acceptance:**
    - **+0 instructions per stopped step and +0 per colour clock** on the no-window path;
@@ -246,9 +287,13 @@ The instrument is the investigation's `field_time.c` (`evidence/field_time.c`), 
 
 The whole title is reported for context. *Workbench 1.3* (2,000 fields) is the instruction-heavy check for D-A3.5's residual.
 
-**Criterion.** On the stopped-all-field fields and on the period-1 fields, **A3 within +1.0 % of base**. A2 measured +4.08 % / +3.28 % (`evidence/host_field_time_ab.txt`). Host noise on a loaded host is about +/-1 %: Gate 3 record section 13. The host is not a Cortex-A72, so this criterion rejects a regression and does not certify the board.
+**REPORT-ONLY, not a criterion** [G2 C-5, option (a)]. Revision 3 proposed "+1.0 % of base" on these phases. The reviewer showed it is below the instrument's resolution: within one regime (the 68000 stopped all field) A3 against base reads +0.65 % on 39 fields and -4.05 % on the other 72. That 4.7-point spread is code layout, and taking the minimum over runs does not remove layout bias.
 
-**The prototype's reading** is in section 6, item 7. The stopped set reads +0.65 %; the period-1 set reads +1.13 %, a miss of 0.13 point recorded there.
+**Why (a) and not (b).** Option (b) calibrates a threshold against a base-against-base layout perturbation. It would measure the layout spread of one perturbation, not of the change under test, and it still certifies nothing about the board. (a) is no weaker: the acceptance criterion is 5.1's static count on the delivered images against their base, and the reading is the board's rule L (5.3).
+
+**So:** Gate 3 runs this A/B (at least 10 runs) and reports every phase beside A2's. A figure far outside the prototype's range (the stopped or period-1 sets above +3 %, A2's order) is a finding, recorded and explained. It is not a pass/fail line.
+
+**The prototype already reads above +1.0 % on the period-1 set (+1.13 %)**; the stopped-all-field set reads +0.65 %. `domande.txt` says so.
 
 ### 5.3 The board (Francesco's sitting: outlined, never done by the session)
 
@@ -258,12 +303,36 @@ The whole title is reported for context. *Workbench 1.3* (2,000 fields) is the i
 
   This is the row's PASS.
 - **For the record:**
-  - the PMU instruction delta per step against the F1 boot at t = 10 and t = 120 (the investigation's method, `board_inst_delta_vs_steps.txt`). Expected: **at most 1.0**, against A2's 11.55 and 11.56;
+  - the PMU instruction delta per step against the F1 boot at t = 10 and t = 120 (the investigation's method, `board_inst_delta_vs_steps.txt`). An **estimate, not a criterion** [G2 N-5], derived:
+    - the t = 10 window has 10,667,684 steps, 8,907,664 of them stopped (the reviewer's count), so 1,760,020 executed, 16.5 %;
+    - each executed step carries the end stamp (+1) plus the request stamp once per CPU bus cycle, taken as 2-4 bus cycles per instruction (not measured on this title), so +3 to +5;
+    - that gives about **0.5-0.8 per step**;
+    - the slow path adds 1,284 polls of about 50 instructions, under 0.01 per step.
+
+    Expected about 0.5-0.8, against A2's 11.55 and 11.56. t = 120 is expected to be of the same order;
   - t = 10's `lead_min_us` beside the shipped reading's -1,810 us.
 - **The image.** The sitting is read on the single-release image (R0563 alone), and on the stack image if he stacks it with R0564. R0564's own layout share was not excluded by the host investigation (the sitting notes, "R0564 alone").
 - **The other rows** follow his standing skip rule (no row for a title whose PC pictures and sound equal a version already passed on the board):
   - *Eon* passed at boot 1 of 2026-11-21 on the stack image, so it is skipped if the Oracle shows A3's PC output equal to the stack's R0563 output. The prototype: F lines and END equal.
   - *State of the Art*, *Capricorn One* and *Workbench 1.3* follow R0563's run sheet as their own state stands.
+
+### 5.4 Slow-path counts (a Gate 3 obligation) [G2 C-4]
+
+Gate 3 instruments a scratch copy of the real implementation. The counters are never committed, and the F lines must equal the uninstrumented build's. On *Spooky Town*'s full 18,500 fields and *Eon*'s 5,700, it counts:
+- level-changing notes;
+- Copper notes;
+- slow-path polls;
+- slow-path polls while stopped.
+
+Each is reported for the whole run and for each phase of 5.2 (t = 10, t = 120, period-1, stopped-all-field).
+
+**The prediction**, from the reviewer's count on the prototype (6,100 fields, `/home/francesco/aminds-build/r0563-g2a3-review/out/count.spooky.txt`):
+- 46,554 slow-path polls, equal to the notes;
+- **0 while stopped**;
+- 0 Copper notes;
+- 1,284 in the t = 10 window and 1,305 in the t = 120 window.
+
+**A non-zero "while stopped" count** is a finding for Francesco. It means the stopped path is not always the shipped path on that title. The amendment's A3.5 then cites the measured count.
 
 ---
 
@@ -314,12 +383,15 @@ Its results, in `ev/`:
    **Read.**
    - A2's figures reproduce the investigation's (+4.53 %, +3.28 %, +0.21 %; `host_field_time_ab.txt`) within about 1 point.
    - A3 is within host noise of the shipped machine in every phase. The noise is visible in A3 reading *faster* than base where both do the same work (fields under 20,000 steps: -1.35 %; *Workbench 1.3* -2.29 %), which is code layout, not the rule.
-   - **Against 5.2's proposed criterion (+1.0 %):** the stopped-all-field set passes (+0.65 %). **The period-1 set misses by 0.13 point (+1.13 %).** Its non-stopped half reads +1.55 %, the half where the executed-step residual (D-A3.5) runs.
-   - **The criterion is not relaxed after the measurement.** Gate 3 re-measures on the real implementation, with at least 10 runs. A miss there goes to Francesco with the figures, as A2's C-10 did; it is not a rework. The board's rule L is the deciding reading (5.3).
+   - **Against revision 3's proposed +1.0 %:** the stopped-all-field set reads +0.65 %. **The period-1 set reads +1.13 %, above it.** Its non-stopped half reads +1.55 %, where the executed-step residual (D-A3.5) runs.
+   - **Revision 4 makes the host A/B report-only** (5.2) on the reviewer's finding that a 1 % threshold is inside the layout spread (C-5). This is recorded so that the change of criterion is not read as a criterion relaxed to fit the prototype: the prototype's figure was known and is stated to Francesco (`domande.txt`).
 
 ---
 
-## 7. Order of work at Gate 3 (after the blind Gate 2 and his ratification)
+## 7. Order of work at Gate 3 (after his ratification)
+
+**Integration** [G2 N-7]. R0561 (held, needs a rebase) and R0564 (in the stack) share the declared-hunk chains: CS7, the frozen view's layers and B12. Whichever merges second re-cuts them, under the protocol's serialized integration (`docs/guides/CONCURRENT_RELEASE_PROTOCOL.md`). Section 5.1's base-commit comparison keeps the static criterion valid whatever the order.
+
 
 1. The ratification's document edits: A3 appended to ADR-0023, and A3.6's annotations.
 2. Tests first (section 3), with their fail-first evidence on the A2 tree.
@@ -328,6 +400,6 @@ Its results, in `ev/`:
 5. The mutants.
 6. The Oracle on the five titles, serial and cores, against the unchanged corrected Reference.
 7. Then, and only then, the pins (4.2) and the sizes (4.3).
-8. The static budget (5.1) on the image recipe's F images, and the host A/B (5.2).
+8. alpha(A2) equality (4.1) before step 7's pins; the static budget (5.1) on the delivered F images against their base; the slow-path counts (5.4); the host A/B (5.2, report-only).
 9. `verify` on a clean clone.
 10. The run sheet for his sitting (5.3).
