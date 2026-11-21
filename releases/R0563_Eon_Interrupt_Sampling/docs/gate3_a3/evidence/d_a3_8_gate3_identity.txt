@@ -1,0 +1,50 @@
+# R0563 Gate 3 on D-A3.8 (2026-11-21): THE IDENTITY CHECK (addendum item 6) and the release-name and shipped-configuration images.
+# One clean clone of 38164c11 (the Gate 3 code commit; later commits on the branch change no build input), the board recipe of
+# build_r0563_v2a_image.sh (the F configuration by default; ROM read in place), built in /home/francesco/aminds-build/r0563d8-ident/ (scratch).
+# Script: /home/francesco/aminds-build/r0563d8-ident/ident.sh (scratch, not committed). Hashes, sizes, addresses and counts only.
+[PASS] the clone of 38164c112df9d39671d15f388c3f30a6b5d6d984 is clean
+compiler: aarch64-none-elf-gcc (Arm GNU Toolchain 15.2.Rel1 (Build arm-15.86)) 15.2.1 20251203
+b-research name=r0563v2a-f disk=spooky_town_fixed.adf kernel8.img 957708 bytes sha256 3eb38e99475e4151c5eb7b6b574405db2f1ad7f96f47abdaa31c2496e6030ad1 ELF 2ccb5582feb6f34f7a16ae0f4b45ab150f8630a5989e0af182f6f323f6bb63b7
+b-release name=r0563a3-f disk=spooky_town_fixed.adf kernel8.img 957708 bytes sha256 9582470f822fb9a2b21e0b110bda2ac4142b7c2bc5c0f4d9df67ffb74f667192 ELF ae2adf0f23d3b85a0f0b50f18d7b0deab1c6e89d33b216e249c96b2a9ce787d9
+b-shipped name=r0563a3-f disk=Wb13_1.adf kernel8.img 957700 bytes sha256 93774960694a920bf92d698a6e2be00469f880597e66bbc9dcbefa050e38a831 ELF 3ea1f023e8a80e04ea01cf54a95512a847eea3fdd09f1691e5377181e039cfff
+[PASS] IDENTITY: the research recipe's image from 38164c11 is cmp-identical to the sat x1 image
+[PASS] its sha256 is the sat 3eb38e99475e4151c5eb7b6b574405db2f1ad7f96f47abdaa31c2496e6030ad1
+--- research name -> release name (spooky): cmp -l
+115698 954422 954423 954424 954425 954426 
+  bytes differing: 6
+  sections b-research: .text 0000000000080800 0009c0e0; .rodata 000000000011c8e0 0004d421; .data 0000000000169d04 00000008; .bss 000000000016a000 009c5500; 
+  sections b-release: .text 0000000000080800 0009c0e0; .rodata 000000000011c8e0 0004d421; .data 0000000000169d04 00000008; .bss 000000000016a000 009c5500; 
+  sections b-shipped: .text 0000000000080800 0009c0e0; .rodata 000000000011c8e0 0004d419; .data 0000000000169cfc 00000008; .bss 000000000016a000 009c5500; 
+  raw objdump instruction lines differing research vs release: 2
+image_compare: base vs research-vs-release-name: 1353 functions in common, 1353 identical normalised, 0 differ; 0 only in base, 0 only in research-vs-release-name
+functions that differ (name: instructions base -> research-vs-release-name; calls bl/blr base -> research-vs-release-name):
+only in base: none
+only in research-vs-release-name: none
+entries (address, mod 16, mod 64), base | research-vs-release-name:
+  fb_on_line             0x809d0 0 16             | 0x809d0 0 16
+  am_bus_present         0xa1070 0 48             | 0xa1070 0 48
+  am_bus_deliver_rows    0xa15c0 0 0              | 0xa15c0 0 0
+image_compare: base vs research-vs-shipped: 1353 functions in common, 1352 identical normalised, 1 differ; 0 only in base, 0 only in research-vs-shipped
+functions that differ (name: instructions base -> research-vs-shipped; calls bl/blr base -> research-vs-shipped):
+  hang                                        11 ->    11   calls   0 ->   0
+only in base: none
+only in research-vs-shipped: none
+entries (address, mod 16, mod 64), base | research-vs-shipped:
+  fb_on_line             0x809d0 0 16             | 0x809d0 0 16
+  am_bus_present         0xa1070 0 48             | 0xa1070 0 48
+  [FAIL] .bss symbols differ
+  [PASS] every .bss symbol at the same address in the research and release-name images
+  __bss_start: research 0000000000169d10 shipped 0000000000169d08
+=== main's build inputs since b44ecff7:
+  (empty above = unchanged; origin/main 4af6509532bc024f0fce209b11e3e29d89b26779)
+rc=0
+## Reading of the two lines above that need one
+  - 'raw objdump instruction lines differing research vs release: 2': one is objdump's header line (the ELF's path), the other the one
+    instruction: < 9100eab5 	add	x21, x21, #0x3a > 9100e6b5 	add	x21, x21, #0x39 
+    (the immediate of one add in kernel_main addressing a string merged after the name), as evidence/d_a3_8_rev2_identity_checks.txt section 3.
+  - '[FAIL] .bss symbols differ' (research vs shipped configuration): the one differing nm line is the linker symbol __bss_start
+    (< 0000000000169d10 B __bss_start > 0000000000169d08 B __bss_start ), the section-start label boot.S's hang reads, 8 bytes lower
+    because the diskette name Wb13_1.adf is 8 bytes shorter than spooky_town_fixed.adf; every .bss OBJECT (g_machine.lto_priv.0 at 0x649480 in both included) is at the same
+    address: nm without __bss_start: IDENTICAL. The .bss section stays at 0x16a000. As at R0564's freeze.
+## main's build inputs: git diff --stat b44ecff7 origin/main -- src include tools third_party CMakeLists.txt src/hal: empty; origin/main = 4af6509532bc024f0fce209b11e3e29d89b26779
+##   (1 commit(s) on main since 821139e1: 4af65095 R-DM-GAMES: his 'ok vorrei che facessi un'unica release che corregge tutti i gioc; no build input)

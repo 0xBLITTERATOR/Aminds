@@ -1,0 +1,44 @@
+# R0563 Gate 3 on D-A3.8 (2026-11-21): ctest -j2 in verify's build tree (clean clone of 38164c11), nice -n 19, while the cores Oracle and the games survey shared the host; then the four failures re-run alone on the quiet host.
+99% tests passed, 4 tests failed out of 350
+Total Test time (real) = 2331.41 sec
+CTEST_EXIT=8
+The following tests FAILED:
+	186 - smp_barrier_unit (Failed)
+	210 - cores_mutants (Failed)
+	213 - cores_wake_lat (Failed)
+	218 - r0542_bf_e2e (Failed)
+Errors while running CTest
+Output from these tests are in: /home/francesco/aminds-build/r0563d8-verify/build-verify/Testing/Temporary/LastTest.log
+Use "--rerun-failed --output-on-failure" to re-run the failed cases verbosely.
+## the R0563 tests and the board-compiler checks in that run
+120/363 Test #120: ipl_write_latency ......................   Passed    0.03 sec
+121/363 Test #121: ipl_write_latency_ref ..................   Passed    0.02 sec
+122/363 Test #122: ipl_write_latency_diff .................   Passed    1.80 sec
+123/363 Test #123: ipl_write_latency_text .................   Passed    4.61 sec
+132/363 Test #124: ipl_write_latency_equiv ................   Passed    1.90 sec
+143/363 Test #143: denise_reentry .........................   Passed    0.19 sec
+163/363 Test #163: board_hash .............................   Passed    0.47 sec
+185/363 Test #185: smp_barrier_check ......................   Passed    3.57 sec
+243/363 Test #244: r0559_audio_copper .....................   Passed    0.01 sec
+246/363 Test #247: r0559_audio_loop_split .................   Passed   32.89 sec
+247/363 Test #248: r0559_audio_loop_split_selftest ........   Passed   18.51 sec
+248/363 Test #249: r0563_cck_structure ....................   Passed   20.27 sec
+249/363 Test #250: r0563_cck_structure_selftest ...........   Passed   10.53 sec
+251/363 Test #252: r0562a_chain ...........................   Passed    0.05 sec
+278/363 Test #277: cores_default_check ....................   Passed   43.09 sec
+## the four failures re-run alone (ctest -R, the host quiet)
+Test project /home/francesco/aminds-build/r0563d8-verify/build-verify
+    Start 186: smp_barrier_unit
+1/4 Test #186: smp_barrier_unit .................   Passed    7.86 sec
+    Start 210: cores_mutants
+2/4 Test #210: cores_mutants ....................   Passed  789.22 sec
+    Start 213: cores_wake_lat
+3/4 Test #213: cores_wake_lat ...................   Passed    8.59 sec
+    Start 218: r0542_bf_e2e
+4/4 Test #218: r0542_bf_e2e .....................   Passed  105.73 sec
+
+100% tests passed, 0 tests failed out of 4
+
+Total Test time (real) = 911.41 sec
+RC=0
+ 21:40:35 up 19 days,  7:18,  6 users,  load average: 1,25, 1,47, 1,44
