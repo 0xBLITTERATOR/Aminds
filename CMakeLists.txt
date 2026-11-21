@@ -4618,9 +4618,9 @@ add_custom_target(verify
     COMMAND $<TARGET_FILE:test_ipl_write_latency>
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0563 register-write latency - the same rule in the Frozen Reference tree..."
     COMMAND $<TARGET_FILE:test_ipl_write_latency_ref>
-    COMMAND ${CMAKE_COMMAND} -E echo "Running R0563 T-DIFF - the two trees step by step, six cases and five random register programs (a stopped CPU's slow path and caller actions among them), byte-identical traces..."
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0563 T-DIFF - the two trees step by step, six cases and five random register programs, a stopped CPU slow path and caller actions among them, byte-identical traces..."
     COMMAND bash ${R0563_TESTS}/run_ipl_diff.sh $<TARGET_FILE:test_ipl_write_latency> $<TARGET_FILE:test_ipl_write_latency_ref>
-    COMMAND ${CMAKE_COMMAND} -E echo "Running R0563 T-TEXT - the rule in both trees, equal except A3's declared lines, the three note sites, the pointer's scope, the read before the retire, nothing between the stamp and the return..."
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0563 T-TEXT - the rule in both trees, equal except the declared lines of A3, the three note sites, the scope of the pointer, the read before the retire, nothing between the stamp and the return..."
     COMMAND bash ${R0563_TESTS}/check_ipl_text.sh
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0563 T-EQUIV - I1, N-3 and the mask equivalence after every step in the Reference, the new machine against a second one in lockstep, the reset corner, ADR-0023 A3..."
     COMMAND bash ${R0563_TESTS}/run_ipl_equiv.sh $<TARGET_FILE:test_ipl_write_latency> $<TARGET_FILE:test_ipl_write_latency_ref>
