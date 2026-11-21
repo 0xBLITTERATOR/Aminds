@@ -30,6 +30,10 @@
  * +32) and am_bus_t the 68000's sample point (two uint64_t, +16); the OFF machine is 1,486,096 bytes (+48), the cores machine is unchanged at
  * 5,060,736 (the bytes fall in its padding), the compiler's figures. .bss grows by 48 bytes in a non-cores image and not at all in a cores
  * image; no mapped region's boundary depends on either.]
+ * [Annotated by ADR-0023 Amendment A3 (R0563), RATIFIED by Francesco 2026-11-21: ipl_clock becomes the wiring pointer ipl_clock_src and
+ * ipl_poll_cck goes (am_chipset_t 600 -> 592); the OFF machine is 1,486,080 bytes (-16), the cores machine is unchanged at 5,060,736, the
+ * compiler's figures. .bss shrinks by 16 bytes in a non-cores image and does not move in a cores image; no mapped region's boundary
+ * depends on either.]
  * am_machine_t is 1,486,032 bytes since R0532 (ADR-0072 A2.D1: Denise's line buffers and the row ring's arrays 16-byte aligned,
  * +24) - it was 1,486,008 bytes since R0528 (ADR-0072: the presentation log
  * pointer in am_bus_t and Denise's RESET latch and row flag, +24) - it was

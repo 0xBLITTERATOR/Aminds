@@ -330,8 +330,11 @@ R0563_DECLARED = {   # R0563 (ADR-0023 Amendment A2, RATIFIED by Francesco 2026-
     #  method (git diff --abbrev=7, which reproduces 6403374a... from 5d9acd2b to d55e59aa byte for byte); its + and - lines equal the original's
     #  and both hunks move by +1 line. Reverse-applied with zero fuzz it gives main's main.c exactly. mmu.h's patch is unchanged (R0564 does not
     #  edit mmu.h). Was, on R0563's own base: main.c 6403374a... (cut against 5d9acd2b).]
-    "src/hal/rpi4/main.c": "42dc5073d383e01d2c48d929b548e132d8e95252cfc644d41fa1c44e92a177d0",   # re-cut on main after R0564 (was 6403374a..., cut against 5d9acd2b)
-    "src/hal/rpi4/mmu.h": "ce62760ca4dafe2e27d0b2f4383a460e1dafc7616a77aa8876efeeec1169ee8d",
+    # [R0563 Gate 3 on ADR-0023 Amendment A3 (RATIFIED by Francesco 2026-11-21): A3 moves the OFF figure again (1,486,096 -> 1,486,080; main.c's
+    #  assertion and its history paragraph, mmu.h's annotation), so both patches are RE-CUT against main's text by the same method; each is
+    #  still the whole of R0563's edit of the file (A2's and A3's together).]
+    "src/hal/rpi4/main.c": "d5f03a67452f3ae53f2c317b6c7550d67d79187129c3a3769a3406aa6daab2fe",   # A3 (was 42dc5073..., re-cut on main after R0564; was 6403374a..., cut against 5d9acd2b)
+    "src/hal/rpi4/mmu.h": "a4288cffba4a4d4e6d479cab8233c5193687684c1a437b2671a60b3626895e98",   # A3 (was ce62760c..., A2)
 }
 
 

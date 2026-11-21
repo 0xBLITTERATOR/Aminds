@@ -321,7 +321,7 @@ src/machine/am_drive.c synth_sector 1 O
 src/machine/am_drive.c synth_track 1 O
 src/machine/am_kbd_model.c am_kbd_model_init 1 Z
 src/machine/am_kbd_model.c am_kbd_model_reset 1 Z
-src/machine/am_machine.c am_chipset_state_equal 3 E
+src/machine/am_machine.c am_chipset_state_equal 4 E
 src/machine/am_machine.c am_line_attach 1 O
 src/machine/am_memory.c am_memory_init 1 Z
 src/machine/am_memory.c am_memory_load_rom 2 O
@@ -351,6 +351,8 @@ tools/refexport/refexport_main.c main 1 O
 tools/refexport/rx_cores.c rx_cores_cfg_default 1 Z
 tools/refexport/rx_cores.c rx_cores_start 1 Z
 tools/refexport/rx_cores.c rx_watchdog 1 Z'
+# [R0563 Gate 3 on ADR-0023 Amendment A3 (RATIFIED by Francesco 2026-11-21, D-A3.6): am_chipset_state_equal's third range is split around the
+#  wiring pointer ipl_clock_src, as it skips den_rec, so it holds 4 memcmp (was 3), each still an E row (the ranges O5 names). Amended where it lives.]
 got_d=""
 while IFS= read -r f; do
     r=$(fcount "$f" '\b(?:memcmp|memcpy|fwrite|memset)\s*\(' | sed "s|^|$f |")

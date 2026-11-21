@@ -1073,9 +1073,11 @@ baseblobs = {k: v for k, v in baseblobs.items() if k not in R0541_EXC}
 # [R0563 on main after R0564 (2026-11-21, R0563 Gate 3 on ADR-0023 Amendment A3): R0564 froze first, so its three header rows come first and
 # R0563's rows follow; the files are disjoint. The method is the stack's (stack-r0563-r0564, 85780abe), the order reversed. Every pin was
 # re-derived from the merged tree's bytes before A3's change.]
+# [R0563 Gate 3 on ADR-0023 Amendment A3 (RATIFIED by Francesco 2026-11-21): A3 changes the new machine's am_chipset.c and am_chipset.h again
+# (the Reference does not change, his Q2 a); their two pins move, each previous value on its line. The Reference's pins are unchanged.]
 R0549_PINS = {
-    "src/machine/am_chipset.c": "e4f2120b34e5ef8624428d14e1012424d8eae16055698988bdde7b56b8547b63",   # R0563 Gate 3 (ADR-0023 A2) (was R0559 rework F1's f6d3fc1b..., R0559 rework P1's 35bf48e6..., R0559 Gate 3's a5f84b2f..., R0557 Gate 3's 7743b495..., R0556 Gate 3's 296634be..., R0549 Gate 5's 481004e0..., before it 18cbd3d4...)
-    "include/aminds/am_chipset.h": "c410d7048b9c51f6fec21564ab3a5a0fa787f4bdce19c59be37066eb1cd7c169",   # R0563 Gate 3 (ADR-0023 A2: the constant, seven fields, two declarations) (was R0559 Gate 3's e4cb5b30..., R0549 Gate 5's 2ba456fa..., before it 3b152acc...)
+    "src/machine/am_chipset.c": "7474e9ccce5e8933de072d85deb7759ba8ebe68e649143ef8881492c349b2cce",   # R0563 Gate 3 on ADR-0023 A3 (the sentinel, the clock read at the write, the attach) (was R0563 Gate 3's e4f2120b..., R0559 rework F1's f6d3fc1b..., R0559 rework P1's 35bf48e6..., R0559 Gate 3's a5f84b2f..., R0557 Gate 3's 7743b495..., R0556 Gate 3's 296634be..., R0549 Gate 5's 481004e0..., before it 18cbd3d4...)
+    "include/aminds/am_chipset.h": "4a8ad55d51d469e160a60dad8c4f259ec98548562d75555f2c405f6e1b86bc0a",   # R0563 Gate 3 on ADR-0023 A3 (ipl_clock_src, ipl_poll_cck gone, the attach declared) (was R0563 Gate 3's c410d704..., R0559 Gate 3's e4cb5b30..., R0549 Gate 5's 2ba456fa..., before it 3b152acc...)
     "reference/src/machine/am_chipset.c": "38b7ca865267d348e93d6638aa3d4c60dcfa9c3f8b9c14be9170e84ab09ee2ad",   # R0563 Gate 3: the seventh correction (was R0557's c20e1b16..., R0556's 33a401ec..., R0551's fcbe9d9c..., R0549's 1c691ebc...)
     "reference/MANIFEST.sha256": "f5dc9598e94a526bcf813d7918a391bbf979fb8a3770ca07fba15731f2cb9f9f",   # R0563 Gate 3: the seventh correction (was R0557's 01d8831e..., R0556's df5cc79a..., R0551's cd1b809b..., R0549's bd4ae119...)
     "reference/README.md": "f9c25d98525995f64c88fc600a05dfd5f2ade7f366dcbe860ab8933241063e83",   # R0563 Gate 3: the seventh correction (was R0557's 06ff0285..., R0556's f035648a..., R0551's 654594d7..., R0549's 1691887f...)

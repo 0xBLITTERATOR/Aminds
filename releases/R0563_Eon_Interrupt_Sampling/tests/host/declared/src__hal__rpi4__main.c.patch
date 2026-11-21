@@ -1,22 +1,24 @@
 diff --git a/src/hal/rpi4/main.c b/src/hal/rpi4/main.c
-index dcc541c..241fce4 100644
+index dcc541c..06a13e0 100644
 --- a/src/hal/rpi4/main.c
 +++ b/src/hal/rpi4/main.c
-@@ -237,6 +237,8 @@ void kernel_main(uint64_t entry_exception_level);
+@@ -237,6 +237,10 @@ void kernel_main(uint64_t entry_exception_level);
   *
   * R0559 (ADR-0041 Amendment A1 D2, D8 T6, Gate 3) moved it to 1,486,048 (+16): am_chipset_t gains the deferred audio countdown's two uint32_t fields aud_lazy_debt and aud_lazy_left after clx_merged, at its end (560 -> 568, +8; the disk-block offsets asserted below do not move), and the machine grows by 16 with the alignment of the member that follows the chipset; the cores machine (AM_CORES, 5,060,736) does NOT move - the 8 bytes fall in its existing padding: the compiler's figures (host gcc; the board compiler's are the image build's own assertions).
   *
 + * R0563 (ADR-0023 Amendment A2, RATIFIED by Francesco 2026-11-18, Gate 3) moved it to 1,486,096 (+48): am_chipset_t gains the register-write window (three uint64_t ipl_clock, ipl_hold_until, ipl_poll_cck and four uint16_t masks and old values) after clx_merged and before R0559's two fields (568 -> 600, +32; the disk-block offsets asserted below do not move) and am_bus_t gains two uint64_t, cpu_req_cck and cpu_req_end, after external_ipl (200 -> 216, +16); the cores machine (AM_CORES, 5,060,736) does NOT move - the bytes fall in its existing padding (am_bus_t 528 -> 544 there): the compiler's figures (host gcc, both configurations; the board compiler's are the image build's own assertions).
 + *
++ * R0563 (ADR-0023 Amendment A3, RATIFIED by Francesco 2026-11-21, Gate 3 on A3) moved it to 1,486,080 (-16): am_chipset_t's uint64_t ipl_clock becomes the wiring pointer ipl_clock_src in the same place and ipl_poll_cck is deleted (600 -> 592, -8; ipl_clock_src at 560, ipl_hold_until at 568, the masks at 576, aud_lazy_debt at 584), and the machine moves by -16 with the alignment of the member that follows the chipset; the cores machine (AM_CORES, 5,060,736) does NOT move; am_bus_t is unchanged (216 / 544): the compiler's figures (host gcc 14.2, both configurations; the board compiler's are the image build's own assertions).
++ *
   * The bound that actually matters is the second one: whatever the
   * struct's size, it must not fit the reserved stack, or ADR-0016 C10's
   * rule would be advice rather than arithmetic.
-@@ -248,7 +250,7 @@ void kernel_main(uint64_t entry_exception_level);
+@@ -248,7 +252,7 @@ void kernel_main(uint64_t entry_exception_level);
  _Static_assert(sizeof(am_machine_t) == 5060736u,
                 "am_machine_t (AM_CORES) changed size: update the figure here, in mmu.h and in R0541's ON pins");
  #else
 -_Static_assert(sizeof(am_machine_t) == 1486048u,   /* R0559 ADR-0041 A1 D2: was 1,486,032 (R0532 A2.D1: was 1,486,008) */
-+_Static_assert(sizeof(am_machine_t) == 1486096u,   /* R0563 ADR-0023 A2: was 1,486,048 (R0559 ADR-0041 A1 D2: was 1,486,032; R0532 A2.D1: was 1,486,008) */
++_Static_assert(sizeof(am_machine_t) == 1486080u,   /* R0563 ADR-0023 A3: was 1,486,096 (R0563 ADR-0023 A2: was 1,486,048; R0559 ADR-0041 A1 D2: was 1,486,032; R0532 A2.D1: was 1,486,008) */
                 "am_machine_t changed size: update the figure in this comment "
                 "and in mmu.h, both of which state it (R0398/F-3)");
  #endif

@@ -265,7 +265,11 @@ int main(void)
          * sample point (am_bus_t::cpu_req_cck, cpu_req_end, group 1) and the register-write window (seven chipset fields, group 3), written on
          * every instruction, so every barrier stream changes (G2 C-5); the manifest below is unchanged (ef63c0d6...). Re-pinned after the Oracle
          * at epsilon = 0 passed on the three titles, Spooky Town and Eon (Gate 3). Amended where it lives. Was: f3708bed... (R0555's).] */
-        CHECK(!strncmp(out, "04f939eba5cb9b09516846cab6995dea6c971ed251b7bf8af24aefc713c1899f", 64), "*** AMBAR2 sha256 04f939eb... - the R0563 machine's (ADR-0023 A2; R0555's v2.2 f3708bed... and R0521's v2.1 3797d441... before it, docs/t7b_reference.txt)");
+        /* [R0563 Gate 3 on ADR-0023 Amendment A3 (RATIFIED by Francesco 2026-11-21, "ratifico, tutte a (Recommended)"): group 3 no longer hashes
+         * ipl_clock and ipl_poll_cck (D-A3.6), so every barrier record's group 3 and hash move; the stream equals alpha(A2)'s, A2 with only those
+         * two fields dropped, byte for byte (C-7; the reviewer's 227aa4b7...); the manifest below is unchanged. Re-pinned after the Oracle at
+         * epsilon = 0 passed on the five titles. Amended where it lives. Was: 04f939eb... (A2's).] */
+        CHECK(!strncmp(out, "227aa4b7fc38cdd1cb8417ab4141d79e0baf442a4229edebd7b00311b5a378eb", 64), "*** AMBAR2 sha256 227aa4b7... - the R0563 machine's (ADR-0023 A3; A2's 04f939eb..., R0555's v2.2 f3708bed... and R0521's v2.1 3797d441... before it, docs/t7b_reference.txt)");
         CHECK(strlen(out) > 65 && !strncmp(out + 65, "ef63c0d64f8599bb10dee375ed24fdceaca54c0b0071d3cdad2f1cc167aa99ab", 64), "and the manifest's, ef63c0d6...");
         {   /* the Reference build's parser changed too (Decision (e)): same manifest */
             snprintf(cmd, sizeof cmd, "'%s' --rom '%s' --adf '%s/State of the Art (Spaceballs).adf' --fields 60 --script '%s/releases/R0522_Board_Hash/tests/host/t7b_script.txt' --out '%s' 2>/dev/null && sha256sum '%s' | cut -c1-64",

@@ -1,0 +1,24 @@
+# R0563 Gate 3 on A3 - C-4 (spec_delta 5.4): slow-path poll counts on the real implementation (69bb3bab), instrumented in a scratch copy (never committed): the counters below are
+# per field, read at the poll (steps, steps with the CPU stopped, polls that found a window open = the slow path, of them with the CPU stopped) and in ipl_note_write (level-changing notes, of them from the Copper).
+# The instrumentation (a git archive of 69bb3bab; am_machine.c's poll and ipl_note_write/cop_execute in am_chipset.c gain counters and an atexit dump; nothing else) is not committed.
+# The instrumented build's F/S/END lines against the uninstrumented build's (the serial Oracle's refexport_new manifests):
+spooky: instrumented F/S/END lines EQUAL the uninstrumented build's (18500 F lines; END fields 18500 total 3b92cdefa8e8d178)
+eon: instrumented F/S/END lines EQUAL the uninstrumented build's (5700 F lines; END fields 5700 total 51e1dc482773c21e)
+
+== spooky (18500 fields)
+  whole run                                            fields 18500  steps 698960156  stopped 580513840  slow 106770  slow_stopped 0  notes 106770  copper_notes 0
+  fields with steps >= 69,000 (the 68000 stopped all field) fields   192  steps 13444458  stopped 13419489  slow 444  slow_stopped 0  notes 444  copper_notes 0
+  period-1 fields 314-392                              fields    79  steps 3618720  stopped 3161829  slow 250  slow_stopped 0  notes 250  copper_notes 0
+    of which stopped all field                         fields    39  steps 2724854  stopped 2719257  slow 87  slow_stopped 0  notes 87  copper_notes 0
+  the t = 10 window (fields 251-500)                   fields   250  steps 10667684  stopped 8907664  slow 1284  slow_stopped 0  notes 1284  copper_notes 0
+  the t = 120 window (fields 5751-6000)                fields   250  steps 12472816  stopped 11758004  slow 1305  slow_stopped 0  notes 1305  copper_notes 0
+  fields 0-6099 (the reviewer's prototype run, for comparison) fields  6100  steps 191422744  stopped 139855298  slow 46554  slow_stopped 0  notes 46554  copper_notes 0
+
+== eon (5700 fields)
+  whole run                                            fields  5700  steps 55723609  stopped 4297631  slow 58375  slow_stopped 0  notes 58375  copper_notes 0
+  fields with steps >= 69,000 (the 68000 stopped all field) fields    43  steps 2976200  stopped 2964633  slow 215  slow_stopped 0  notes 215  copper_notes 0
+
+# The reviewer's prediction (count.spooky.txt, the prototype, 6,100 fields): 46,554 slow-path polls equal to the notes, 0 while stopped, 0 Copper notes, 1,284 at t = 10 and 1,305 at t = 120.
+# Measured on the real implementation: fields 0-6099 46,554 slow = 46,554 notes, 0 while stopped, 0 Copper notes; t = 10 1,284; t = 120 1,305 - the prediction, exactly.
+# Over the full 18,500 fields: 106,770 slow-path polls, 0 while stopped, 0 Copper notes. Eon disk A (5,700 fields): 58,375 slow-path polls = 58,375 notes, 0 while stopped, 0 Copper notes.
+VERDICT C-4: no slow-path poll while the CPU is stopped on either title (the finding the spec names does not arise): the stopped path is always the fast path there.

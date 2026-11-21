@@ -21,7 +21,10 @@ got="$(sha256sum "$HERE/ref/reentry_r0555.txt" | cut -d' ' -f1)"
 # frames=, the statuses and fired= do not. Amended where it lives: the bars= tokens are compared with R0563's pin (ref/reentry_r0563.txt,
 # generated once at R0563 Gate 3 from the corrected tree, after the Oracle at epsilon = 0 passed; its sha256 is checked too); everything else
 # is still compared with HEAD's frozen pin, and R0555's pin is kept and still checked. Was: the whole output against R0555's pin.]
-R0563_SHA256="ddfc92669ba2e3bbd63115183ed4b839dc69a11e6e593ad4486319a8eb10f474"
+# [R0563 Gate 3 on ADR-0023 Amendment A3 (RATIFIED by Francesco 2026-11-21): group 3 drops ipl_clock and ipl_poll_cck (D-A3.6), so the bars=
+# tokens of A, B and Z move once more; rows=, n=, nb=, frames=, the statuses and fired= do not (checked against HEAD's pin). The pin file is
+# amended where it lives, after the Oracle at epsilon = 0 passed on five titles. Was: ddfc9266... (A2's).]
+R0563_SHA256="efe5963c628711adb8a28495d992b5a3ad644fb767fa289b87d664d7b72f50a2"
 got="$(sha256sum "$HERE/ref/reentry_r0563.txt" | cut -d' ' -f1)"
 [ "$got" = "$R0563_SHA256" ] || { echo "FAIL: ref/reentry_r0563.txt ($got) is not the pinned file ($R0563_SHA256)"; exit 1; }
 out="$(mktemp)"; trap 'rm -f "$out"' EXIT

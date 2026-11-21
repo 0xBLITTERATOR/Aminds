@@ -1,0 +1,28 @@
+# R0563 Gate 3 on A3 - tests first, RE-RUN with the FINAL test sources (the T-EQUIV canonical-zero check added and T-TEXT's wiring rule read in am_machine_init_with_profile after tests_first_a2_tree.txt was taken at 224ee7fc) against A2's tree (ab660442's src, include, reference)
+## test_ipl_write_latency (R0563_A3_FAILFIRST)
+  [FAIL] *** T7: and the clock source is still the machine's timing (wiring survives am_chipset_reset)
+  [FAIL] *** T14: after am_machine_init the chipset's clock source is the machine's own timing
+  [FAIL] *** T14: after am_machine_reset, still the machine's timing
+  [FAIL] *** T14: after the RESET instruction (step 25), the clock source is still the machine's timing
+  [FAIL] *** T14: the clock source is the machine's timing at the end of every step (120 violations)
+  [FAIL] *** T14: no tick changes a byte of the closed window block (4000 of 4000 ticks did; T-EQ's purity check, one tick wide)
+112 checks, 6 failures
+## equiv (R0563_A3_FAILFIRST)
+  [FAIL] *** T-EQUIV4: after a bare am_chipset_reset a direct INTREQ write stamps the window at timing.cck + 3 = 1265 (A3's value; got 3)
+  [FAIL] *** T-EQUIV4: and the poll at the same CCK keeps it (got 0)
+27 checks, 2 failures
+## the Reference build: main run, then equiv
+101 checks, 0 failures
+12 checks, 0 failures
+## T-TEXT on A2's tree
+  [FAIL] (1) ipl_note_write: the new machine's body is not the Reference's plus the declared lines (or a declared line is absent from the Reference)
+  [FAIL] (1) am_chipset_ipl_polled: the new machine's body is not the Reference's plus the declared lines (or a declared line is absent from the Reference)
+  [FAIL] (3) the new machine still names ipl_clock: include/aminds/am_chipset.h:359:    uint64_t ipl_clock; src/machine/am_chipset.c:97:    chipset->ipl_hold_until = chipset->ipl_clock + AM_CHIPSET_IPL_WRITE_LATENCY_CCK; src/machine/am_chipset.c:136:    chipset->ipl_clock = 0u; 
+  [FAIL] (3) the new machine still names ipl_poll_cck: include/aminds/am_chipset.h:361:    uint64_t ipl_poll_cck; src/machine/am_chipset.c:85:    if (chipset->ipl_hold_until <= chipset->ipl_poll_cck) { src/machine/am_chipset.c:138:    chipset->ipl_poll_cck = 0u; 
+  [FAIL] (3) the new machine: am_chipset_tick assigns an ipl_ field (or its body is absent)
+  [FAIL] (3) the wiring: am_chipset_attach_clock occurrences 0 (definition 0, declaration 0, calls in am_machine_init_with_profile 0, am_machine_init delegating 1; want 3, 1, 1, 1, 1)
+  [FAIL] (3b) the pointer's scope is wider than A3 allows (G2 C-1)
+  [FAIL] (3b) the HASH-EXCLUSIONS row for ipl_clock_src occurs 0 times (want 1)
+  [FAIL] (4) machine the poll is not A3's shape
+  [FAIL] (4) machine the poll's comment does not name A3
+check_ipl_text: FAIL
