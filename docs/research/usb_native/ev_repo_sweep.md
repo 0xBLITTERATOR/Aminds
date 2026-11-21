@@ -1,4 +1,4 @@
-EV_REPO_SWEEP - the repository searches behind findings.txt, with their hits
+EV_REPO_SWEEP - the repository searches behind findings.md, with their hits
 and one-line dispositions. Repository at d87bc84f (origin/main, 2026-11-21).
 Content sweeps use LC_ALL=C /bin/grep -a (protocol A-iv-bis); file lists are
 bare grep -l (protocol A-iv-quinquies); context was printed separately and is

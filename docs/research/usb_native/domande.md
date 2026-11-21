@@ -1,7 +1,7 @@
 DOMANDE PER FRANCESCO - USB del Pi 4 al posto del Pico (ricerca, 2026-11-21)
 =============================================================================
 
-Base: findings.txt (citato F n.m, A n, P n, U n). La tua decisione gia' presa:
+Base: findings.md (citato F n.m, A n, P n, U n). La tua decisione gia' presa:
 "decisione b" (Circle solo da consultare, mai copiato). Ogni domanda ha una
 risposta raccomandata e il perche'. Basta rispondere con le lettere.
 

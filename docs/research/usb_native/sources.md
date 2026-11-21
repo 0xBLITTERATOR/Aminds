@@ -1,8 +1,8 @@
 SOURCES - every source this record consulted, with its URL, version or
-commit, licence, PROPOSED grade (the ruling is Francesco's, domande.txt Q3)
+commit, licence, PROPOSED grade (the ruling is Francesco's, domande.md Q3)
 and what it is cited for. Local copies are outside the repository; nothing
 below is committed except this list and the short extracts in
-ev_spec_extracts.txt.
+ev_spec_extracts.md.
 
 Grades: PRIMARY (ground truth for the host-platform question named);
 VENDOR (secondary, official board facts, ADR-0060 S4's class); HYP
@@ -204,5 +204,5 @@ S-TUSB  TinyUSB (inside the Pico SDK the RP2040 firmware builds with):
 ----------------------------------------------------------------------
 E. THIS REPOSITORY (d87bc84f)
 ----------------------------------------------------------------------
-Every [REPO] citation in findings.txt is file:line at d87bc84f; the sweeps
-are in ev_repo_sweep.txt.
+Every [REPO] citation in findings.md is file:line at d87bc84f; the sweeps
+are in ev_repo_sweep.md.

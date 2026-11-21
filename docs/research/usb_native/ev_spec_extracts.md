@@ -1,7 +1,7 @@
-EV_SPEC_EXTRACTS - short quoted extracts behind findings.txt, with page
+EV_SPEC_EXTRACTS - short quoted extracts behind findings.md, with page
 numbers. The documents themselves are not committed (they are their
 publishers'; the project's practice, R0460 and ADR-0073 S4). Local copies,
-with sha256, are listed in sources.txt; their text layers were extracted with
+with sha256, are listed in sources.md; their text layers were extracted with
 pypdf 5.4.0 into /home/francesco/aminds-build/ref-notes-usb/spectxt/.
 Quotations are verbatim from the text layer (hyphenation and line breaks
 flattened); "..." marks an omission.

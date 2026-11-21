@@ -19,11 +19,11 @@ paraphrase enters the tree. Every claim below that rests on them was
 re-checked by the session at the pinned clone where it says "spot-checked".
 
 Files of this record:
-  findings.txt  this record (cited F n.m)
-  sources.txt   every source: URL, version or commit, licence, grade, use
-  domande.txt   the questions for Francesco, in Italian, with recommendations
-  ev_repo_sweep.txt     the repository searches, their hits and dispositions
-  ev_spec_extracts.txt  short quoted extracts with page numbers (xHCI 1.2c,
+  findings.md  this record (cited F n.m)
+  sources.md   every source: URL, version or commit, licence, grade, use
+  domande.md   the questions for Francesco, in Italian, with recommendations
+  ev_repo_sweep.md     the repository searches, their hits and dispositions
+  ev_spec_extracts.md  short quoted extracts with page numbers (xHCI 1.2c,
                         HID 1.11, BCM2711, Raspberry Pi documentation)
 
 Tags used: [PRIMARY] a specification or datasheet proposed as ground truth
@@ -87,9 +87,9 @@ keyboard, mouse and joystick (low- or full-speed devices).
   (the OR-ed version) is available"). It has no PCIe register chapter: 19
   occurrences of "PCIe" in its text layer, all address-map, DMA-reach (p.64,
   DMA channel 11 "is additionally able to access the PCIe interface") or
-  interrupt rows (ev_spec_extracts.txt E4) [spot-checked].
+  interrupt rows (ev_spec_extracts.md E4) [spot-checked].
 - [PRIMARY-candidate, none public] the VL805 has no public datasheet; VIA
-  Labs' product page states 4 ports, xHCI 1.0, PCIe 2.0 x1 (sources.txt
+  Labs' product page states 4 ports, xHCI 1.0, PCIe 2.0 x1 (sources.md
   S-VL805). An unofficial copy circulating on a forum has unknown provenance
   and is not used.
 - The reduced schematic (RP-008345-DS-1, 2019-06-18) does not show the VL805
@@ -145,7 +145,7 @@ F1.3 THE ADDRESS WINDOWS AND THE DMA LIMITS.
   preventing it from accessing beyond the first 3GB of memory"
   (bcm2711.dtsi:579-585) [HYP, spot-checked]. Circle: "memory >= 3 GB is not
   safe to be DMA-able and is not used" (memorymap64.h:75-77) [HYP,
-  spot-checked]. A secondary report (FreeBSD list, sources.txt S-FBSD) says
+  spot-checked]. A secondary report (FreeBSD list, sources.md S-FBSD) says
   the firmware's own DT places RAM at PCIe 0x4_0000_0000; U-Boot copies the
   firmware's dma-ranges and applies its offset (board/raspberrypi/rpi/
   rpi.c:617-621) [HYP].
@@ -212,7 +212,7 @@ F1.5 THE VL805'S ROOT PORTS, AND WHY A HUB DRIVER IS MANDATORY.
 - [PRIMARY, xHCI 1.2c p.329, section 4.24.2.1] with integrated hubs "The USB2
   xHCI Supported Protocol Capability Integrated Hub Implemented (IHI) flag
   shall be '1'"; without them, root-hub ports map 1:1 to external ports
-  (ev_spec_extracts.txt E2).
+  (ev_spec_extracts.md E2).
 - [VENDOR] the single USB 2.0 hub inside the VL805 (F1.1).
 - Consequence [INF from the three]: every low- and full-speed HID device
   reaches software through the VL805's internal high-speed hub. The host
@@ -241,7 +241,7 @@ not located on Intel's site, F2.1].
     one segment with its Event Ring Segment Table; Run/Stop.
   - Polling, no interrupt: "Interrupts are optional. The xHC may be managed
     by polling Event Rings." (xHCI 1.2c p.69, footnote 7 of the
-    initialization sequence, section 4.2; ev_spec_extracts.txt E1)
+    initialization sequence, section 4.2; ev_spec_extracts.md E1)
     [PRIMARY-candidate]. The consumer recognises a new event by its cycle
     bit and advances the Event Ring Dequeue Pointer.
   - Ports: power, reset (USB 2 protocol ports are reset by software; USB 3
@@ -320,7 +320,7 @@ F1.7 THE USB 2.0 AND HID 1.11 SUBSETS.
   drivers) [HYP].
 
 
-2. SOURCES, FOR HIS RULING (detail per source in sources.txt)
+2. SOURCES, FOR HIS RULING (detail per source in sources.md)
 --------------------------------------------------------------
 
 F2.1 WHAT IS PUBLIC AND CITABLE.
@@ -460,7 +460,7 @@ AHRM node0175).
 F3.3 THE PORTABLE C ALREADY WRITTEN. Every firmware unit except main.c
 includes only stdint.h, stdbool.h, stddef.h, string.h and the project's own
 include/aminds/am_packet.h (the include lines of firmware/rp2040/src/*.c and
-include/*.h; ev_repo_sweep.txt X3). They are built and tested on the host
+include/*.h; ev_repo_sweep.md X3). They are built and tested on the host
 by the root CMakeLists.txt:2980-3032 (test_rp2040_firmware, the pad quirk
 test, test_am_keymap, test_am_hid_report; 1,341 test lines). The units:
 am_keymap (HID usage -> Amiga raw code), am_kbd_state (Caps Lock locking and
@@ -672,7 +672,7 @@ USB worker publishes nothing at the barrier and reads no machine state
 [INF]. Scanline determinism is untouched.
 
 A8 THE AMENDMENTS THIS WOULD NEED (each Francesco's under Manifest 6.3;
-the sweep that found them is ev_repo_sweep.txt X2).
+the sweep that found them is ev_repo_sweep.md X2).
 - ADR-0034: D1 (a fourth variant, "D: the Pi decodes HID on core 3 and emits
   the same event stream over an in-memory link", with the alternatives
   re-weighed), D2's path text, D3's placement ("on the RP2040" -> "in the
@@ -686,7 +686,7 @@ the sweep that found them is ev_repo_sweep.txt X2).
 - ADR-0068 D4 ("The host-facing half ... is the RP2040 packet decode",
   :279) and A1.D3's kbd_input.c group; the checks that pin kbd_input_poll's
   shape (tests/check_component_observation.sh, check_input_integration.sh,
-  check_uart_overrun.sh, ev_repo_sweep.txt X4).
+  check_uart_overrun.sh, ev_repo_sweep.md X4).
 - ADR-0079 D1.3 / ADR-0084 row 1 ("core 3 stays idle") and the worker rule
   sets (ADR-0079 D3 W3/W9 forbid MMIO to the Denise worker; ADR-0084 D2 is
   the inverse for the flip worker; a USB worker needs a third set: PCIe and
@@ -707,7 +707,7 @@ the sweep that found them is ev_repo_sweep.txt X2).
   "physical input acquisition" among the possible pipelines
   (Aminds_Development_Manifest_v2.2.md:1572), 17.3's HAL-side
   host-facing halves cover the worker, and the RP2040 is not named in v2.2
-  (ev_repo_sweep.txt X2: 0 hits). An amendment of 4.3.1's LIST is his
+  (ev_repo_sweep.md X2: 0 hits). An amendment of 4.3.1's LIST is his
   option, not a need (ADR-0073 S0). Note: 13.2 selected the Pi 4 partly for
   "direct, memory-mapped hardware access to every peripheral Aminds needs
   ... documented in an official, freely available datasheet" (:1501); the
@@ -876,24 +876,24 @@ U11 INVISIBLE ABORTS. A configuration access before link-up aborts the CPU
 ----------------------------------------
 
 A-i  Searches of the mechanism names across the repository: VL805, xHCI,
-     PCIe, "native USB", "USB stack", "USB host" (ev_repo_sweep.txt X1);
+     PCIe, "native USB", "USB stack", "USB host" (ev_repo_sweep.md X1);
      RP2040 across the ADRs, the Manifest, the Roadmap, the annexes,
      include/, src/, tests/, tools/ (X2); the firmware's includes (X3); the
      checks that read the drain (X4). Searches of the external sources: the
      xHCI 1.2c text layer for "Integrated Hub Implemented", interrupter
      enables, "poll", the 64 KB boundary rule, "Max Scratchpad Buffers",
      "Block Set Address Request", "Context Size (CSZ)", "64-bit Addressing
-     Capability" (page lists in ev_spec_extracts.txt E0); HID 1.11 for
+     Capability" (page lists in ev_spec_extracts.md E0); HID 1.11 for
      Set_Protocol, Set_Report, Set_Idle, the boot subclass, Appendix B, LED,
      Caps Lock (E0).
-A-ii Dispositions: ev_repo_sweep.txt per hit; sources.txt per source. On-
+A-ii Dispositions: ev_repo_sweep.md per hit; sources.md per source. On-
      topic sources NOT READ, carried as findings owed before the first
      release's Gate 2: USB 2.0 (chapters 9 and 11); HUT 1.7 (keyboard page
      re-check); the PCI-SIG documents (not obtained); the U-Boot 2020 thread
      (unreachable); Intel's adopter terms. xHCI 1.2c and HID 1.11 were read
      at the pages cited, not cover to cover.
 A-iii No completeness claim is made about any external tree: the pinned
-     clones were read at the files named in sources.txt, not swept.
+     clones were read at the files named in sources.md, not swept.
 A-iv The PDFs' page counts against their text layers: xHCI 1.2c 600 pages,
      0 near-empty; HID 1.11 97 pages, 3 near-empty (cover and blank pages);
      HUT 1.7 441 pages, 0 near-empty; BCM2711 rel. 4 searched in its text
