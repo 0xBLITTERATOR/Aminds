@@ -54,7 +54,7 @@ Before any release work on this repository:
    without a boot (the freeze commit rebuilds x1's image byte for byte),
    merged to `main`, tag `frozen-reference-r0563`, the shipped image
    `kernel8-r0563-shipped.img`
-   (`releases/R0563_Eon_Interrupt_Sampling/docs/gate5_freeze.txt`); *Eon* is
+   (`releases/R0563_Eon_Interrupt_Sampling/docs/gate5_freeze.md`); *Eon* is
    closed; the stack `stack-r0563-r0564` is history)
    *(2026-11-21: this said Gate 3 on Opus was next, on `main` after R0564's
    freeze, true only until Gate 3, its sitting, D-A3.8 and the freeze. Fixed,
