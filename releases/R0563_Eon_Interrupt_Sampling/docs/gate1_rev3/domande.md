@@ -79,3 +79,7 @@ Le opzioni:
   - la riga di *Spooky Town* (regola L) c'è sempre;
   - *Eon* si salta se immagini e suono su PC sono uguali all'immagine stack che hai promosso all'avvio 1 (il prototipo dice di sì; lo conferma il Gate 3).
 - La prova sulla scheda resta solo tua.
+
+## La tua risposta
+
+2026-11-21, come ricevuta: **"ratifico, tutte a (Recommended)"**. Quindi Q1 a, Q2 a, Q3 a, Q4 a, Q5 a.

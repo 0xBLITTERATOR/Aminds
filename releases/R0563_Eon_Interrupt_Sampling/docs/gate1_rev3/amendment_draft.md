@@ -1,6 +1,6 @@
 # ADR-0023 Amendment A3 (R0563, Gate 1 revision 3): the register-write window costs nothing while it is closed. CC-41's representation in the new machine is re-decided; its convention is not
 
-**Status: PROPOSED** (2026-11-21), **Gate 1 revision 4**. It needs Francesco's ratification. Nothing in `src/` or `reference/` changes before that.
+**Status: RATIFIED by Francesco 2026-11-21** ("ratifico, tutte a (Recommended)", as received: Q1 a, Q2 a, Q3 a, Q4 a, Q5 a). It was PROPOSED 2026-11-21 at Gate 1 revision 4, after the blind Gate 2 (PASS WITH CONDITIONS C-1..C-8, all applied; `docs/gate2_a3_blind_review_1.md`, `gate2_response_a3_1.md`). Gate 3 (on Opus, his R7 a) writes A3 into `docs/adr/0023-interrupt-backbone.md` and the annotations of A3.6, RATIFIED in place of PROPOSED.
 
 **Revision history:**
 - **Revision 3** (`a61d16bf`) was reviewed blind at Gate 2 attempt 1 on Opus 5.5: PASS WITH CONDITIONS C-1..C-8, notes N-1..N-9 (`docs/gate2_a3_blind_review_1.md`, commit `2b4a3a81`).
