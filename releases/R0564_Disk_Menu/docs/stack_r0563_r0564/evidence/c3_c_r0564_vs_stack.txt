@@ -1,0 +1,28 @@
+# C-3 on the stack, EVIDENCE NOT A GATE: (c) what R0563 adds on top of R0564 - R0564's F image on Spooky Town (r0564-images.build/build-r0564-f-spooky, 5833160e, kernel8 357b3311...) against the stack's c2 F image (19ac5311). Labelled 'base' = R0564's.
+image_compare: base vs stack_f_spooky: 1352 functions in common, 1336 identical normalised, 16 differ; 0 only in base, 1 only in stack_f_spooky
+functions that differ (name: instructions base -> stack_f_spooky; calls bl/blr base -> stack_f_spooky):
+  am_bus_cpu_cycle                           208 ->   208   calls   3 ->   3
+  am_chipset_custom_write                    752 ->   808   calls   1 ->   3
+  am_chipset_reset                           180 ->   184   calls   0 ->   0
+  am_machine_reset                           292 ->   293   calls  17 ->  17
+  custom_read_word                           472 ->   472   calls  11 ->  11
+  data_write16                               116 ->   116   calls   2 ->   2
+  enter_one_cck                             2940 ->  2944   calls  35 ->  35
+  guest_run_kickstart                       1845 ->  1904   calls 164 -> 164
+  handle_adda_l_di                            92 ->    84   calls   4 ->   3
+  handle_adda_w_di                            92 ->    84   calls   4 ->   3
+  handle_clr_w_ai                             70 ->    92   calls   2 ->   3
+  handle_clr_w_ix                            116 ->   120   calls   5 ->   4
+  handle_sub_w_pcix_dn                       116 ->   124   calls   4 ->   3
+  handle_suba_l_di                            92 ->    84   calls   4 ->   3
+  handle_suba_w_di                            92 ->    84   calls   4 ->   3
+  hang                                        11 ->    11   calls   0 ->   0
+only in base: none
+only in stack_f_spooky: ipl_note_write
+entries (address, mod 16, mod 64), base | stack_f_spooky:
+  fb_on_line             0x809d0 0 16             | 0x809d0 0 16
+  am_bus_present         0xa1660 0 32             | 0xa18c0 0 0
+  am_bus_deliver_rows    0xa1bb0 0 48             | 0xa1e10 0 16
+  fb_on_frame            0x80e40 0 0              | 0x80e40 0 0
+  ks_cut                 0x82800 0 0              | 0x82800 0 0
+  gov_present_gated      absent                   | absent

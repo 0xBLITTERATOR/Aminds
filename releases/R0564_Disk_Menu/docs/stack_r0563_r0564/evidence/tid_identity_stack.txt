@@ -1,0 +1,80 @@
+# T-ID (ADR-0086 A1.7, the identity form) on the stack, 2026-11-18. Base: the shipped recipe (releases/R0562_Core0_HAL/tests/target/build_shipped_r0559.sh) at a2b1e900, rebuilt into /home/francesco/aminds-build/stack-tid-base:
+F build-shipped-wb13 r0559-shipped "Wb13_1.adf" 941788 a0c8f9dcfecd45efef2f8897e772a7d813248c640c07b82bf42b71e52cb23907 1085184 88d0a1b2986da4cd8fd83a41a7f3d3e015463c902a33afb63e143eccd9b065e5
+# (1) R0564's final form: the same recipe at the stack's commit 19ac5311 (/home/francesco/aminds-build/stack-tid-on):
+F build-shipped-wb13 r0559-shipped "Wb13_1.adf" 957700 bab07f62a9564065622a8a399829ce1791e945e4621ea9ca52d2120f1abd7d26 1102320 1bf381818ab6eb9d878532b7df28c5fa0f3252301eee01e93ffa84b1f80d4d37
+[PASS] the base kernel8.img is byte-identical to kernel8-r0559-shipped.img (sha256 a0c8f9dcfecd45efef2f8897e772a7d813248c640c07b82bf42b71e52cb23907)
+[PASS] fb_on_line's source text equals a2b1e900's
+  [INFO] (S) one symbol each: base fb_on_line at 0x809d0, on fb_on_line.lto_priv.0 at 0x809d0
+  [INFO] (A) entry modulo 64 equal (16)
+  [INFO] (W) 128 instructions; 4 raw words differ, all of them data-address words resolving to the same symbol+offset (4 data-address words in all)
+  [INFO]     +0xdc add -> g_xrgb_lut+0x0
+  [INFO]     +0x198 add -> g_xrgb_lut+0x0
+  [INFO] (R) no branch from any other function to fb_on_line's entry 0x809d0
+T-ID (identity): PASS
+
+# (2) the sitting's F image c1-f-eon (kernel8-stack-c1-f-eon.img, a85a97d76292faa0...):
+[PASS] the base kernel8.img is byte-identical to kernel8-r0559-shipped.img (sha256 a0c8f9dcfecd45efef2f8897e772a7d813248c640c07b82bf42b71e52cb23907)
+[PASS] fb_on_line's source text equals a2b1e900's
+  [INFO] (S) one symbol each: base fb_on_line at 0x809d0, on fb_on_line.lto_priv.0 at 0x809d0
+  [INFO] (A) entry modulo 64 equal (16)
+  [INFO] (W) 128 instructions; 4 raw words differ, all of them data-address words resolving to the same symbol+offset (4 data-address words in all)
+  [INFO]     +0xdc add -> g_xrgb_lut+0x0
+  [INFO]     +0x198 add -> g_xrgb_lut+0x0
+  [INFO] (R) no branch from any other function to fb_on_line's entry 0x809d0
+T-ID (identity): PASS
+
+# (2) the sitting's F image c2-f-spooky (kernel8-stack-c2-f-spooky.img, 8b67cbf7dc6011ac...):
+[PASS] the base kernel8.img is byte-identical to kernel8-r0559-shipped.img (sha256 a0c8f9dcfecd45efef2f8897e772a7d813248c640c07b82bf42b71e52cb23907)
+[PASS] fb_on_line's source text equals a2b1e900's
+  [INFO] (S) one symbol each: base fb_on_line at 0x809d0, on fb_on_line.lto_priv.0 at 0x809d0
+  [INFO] (A) entry modulo 64 equal (16)
+  [INFO] (W) 128 instructions; 4 raw words differ, all of them data-address words resolving to the same symbol+offset (4 data-address words in all)
+  [INFO]     +0xdc add -> g_xrgb_lut+0x0
+  [INFO]     +0x198 add -> g_xrgb_lut+0x0
+  [INFO] (R) no branch from any other function to fb_on_line's entry 0x809d0
+T-ID (identity): PASS
+
+# (2) the sitting's F image c5-f-sota (kernel8-stack-c5-f-sota.img, 9d5d5ce8613c417e...):
+[PASS] the base kernel8.img is byte-identical to kernel8-r0559-shipped.img (sha256 a0c8f9dcfecd45efef2f8897e772a7d813248c640c07b82bf42b71e52cb23907)
+[PASS] fb_on_line's source text equals a2b1e900's
+  [INFO] (S) one symbol each: base fb_on_line at 0x809d0, on fb_on_line.lto_priv.0 at 0x809d0
+  [INFO] (A) entry modulo 64 equal (16)
+  [INFO] (W) 128 instructions; 4 raw words differ, all of them data-address words resolving to the same symbol+offset (4 data-address words in all)
+  [INFO]     +0xdc add -> g_xrgb_lut+0x0
+  [INFO]     +0x198 add -> g_xrgb_lut+0x0
+  [INFO] (R) no branch from any other function to fb_on_line's entry 0x809d0
+T-ID (identity): PASS
+
+# (2) the sitting's F image c6-f-capricorn (kernel8-stack-c6-f-capricorn.img, 4d4b3bcb81b5cbac...):
+[PASS] the base kernel8.img is byte-identical to kernel8-r0559-shipped.img (sha256 a0c8f9dcfecd45efef2f8897e772a7d813248c640c07b82bf42b71e52cb23907)
+[PASS] fb_on_line's source text equals a2b1e900's
+  [INFO] (S) one symbol each: base fb_on_line at 0x809d0, on fb_on_line.lto_priv.0 at 0x809d0
+  [INFO] (A) entry modulo 64 equal (16)
+  [INFO] (W) 128 instructions; 4 raw words differ, all of them data-address words resolving to the same symbol+offset (4 data-address words in all)
+  [INFO]     +0xdc add -> g_xrgb_lut+0x0
+  [INFO]     +0x198 add -> g_xrgb_lut+0x0
+  [INFO] (R) no branch from any other function to fb_on_line's entry 0x809d0
+T-ID (identity): PASS
+
+# (2) the sitting's F image c7-f-wb13 (kernel8-stack-c7-f-wb13.img, 1825847f9296e7cd...):
+[PASS] the base kernel8.img is byte-identical to kernel8-r0559-shipped.img (sha256 a0c8f9dcfecd45efef2f8897e772a7d813248c640c07b82bf42b71e52cb23907)
+[PASS] fb_on_line's source text equals a2b1e900's
+  [INFO] (S) one symbol each: base fb_on_line at 0x809d0, on fb_on_line.lto_priv.0 at 0x809d0
+  [INFO] (A) entry modulo 64 equal (16)
+  [INFO] (W) 128 instructions; 4 raw words differ, all of them data-address words resolving to the same symbol+offset (4 data-address words in all)
+  [INFO]     +0xdc add -> g_xrgb_lut+0x0
+  [INFO]     +0x198 add -> g_xrgb_lut+0x0
+  [INFO] (R) no branch from any other function to fb_on_line's entry 0x809d0
+T-ID (identity): PASS
+
+# (3) the identity form's selftest on the base ELF:
+[PASS] selftest: the base passes against itself (its internal branches are not matched by (R))
+[PASS] selftest: M1 one register changed -> FAIL ((W) 1 instruction(s) differ beyond the data-address rule: +0x14: base ldrh w2, [x1, #26] | on ldrh w2, [x1, #26])
+[PASS] selftest: M2 entry moved by 8 -> FAIL ((A) entry modulo 64 differs: base 0x809d0 (16), on 0x809d8 (24))
+[PASS] selftest: M3 a bl to the entry from primary_core -> FAIL ((R) 1 branch(es) from other functions to fb_on_line's entry: primary_core at 0x80018: bl 809d0 <fb_on_line>)
+[PASS] selftest: M4 a b to the entry from primary_core -> FAIL ((R) 1 branch(es) from other functions to fb_on_line's entry: primary_core at 0x80018: b 809d0 <fb_on_line>)
+[PASS] selftest: M5 a clone symbol fb_on_line.isra.0 -> FAIL ((S) on: 2 symbols match ^fb_on_line(\.[A-Za-z_]+\.[0-9]+)*$ (fb_on_line, fb_on_line.isra.0), want exactly one)
+[PASS] selftest: M5b a clone symbol fb_on_line.cold.0 -> FAIL ((S) on: 2 symbols match ^fb_on_line(\.[A-Za-z_]+\.[0-9]+)*$ (fb_on_line, fb_on_line.cold.0), want exactly one)
+[PASS] selftest: M6 the LUT pair re-pointed to g_dispatch_index.lto_priv.0 -> FAIL ((W) 2 instruction(s) differ beyond the data-address rule: +0xd8: base adrp x8, 5e7000 <g_store+0x3b80> | on adrp x8, 5e7000 <g_store+0x3b80>)
+[PASS] selftest: M7 the LUT pair at +4 -> FAIL ((W) 2 instruction(s) differ beyond the data-address rule: +0xd8: base adrp x8, 5e7000 <g_store+0x3b80> | on adrp x8, 5e7000 <g_store+0x3b80>)
+[PASS] selftest: M8 one instruction added -> FAIL ((W) instruction count differs: base 128, on 129)

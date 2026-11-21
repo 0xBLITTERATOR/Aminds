@@ -1,0 +1,40 @@
+# The stack's verify on a clean clone (2026-11-18)
+clone: git clone --no-hardlinks of the stack worktree, detached at 19ac53116cc0d6dbfc33d03cbad445e12ec26ab9, git status --porcelain empty; the local tag frozen-reference-r0563 present (fd7ba175)
+configure: cmake -S . -B build-verify -DCMAKE_BUILD_TYPE=Release
+build: flock -x /home/francesco/aminds-build/.timing.lock nice -n 19 cmake --build build-verify -j3 --target verify   (TMPDIR=/home/francesco/aminds-build/tmp, outside the clone)
+nothing else of mine ran beside it; host load at the start 0.51 (4 cores)
+start 2026-11-18T21:14:53+01:00  end 2026-11-18T22:16:18+01:00
+VERIFY_EXIT=0
+attempt: the first and only
+[PASS] lines: 33827; lines: 49423; lines beginning [FAIL] (with or without indentation): 0
+log sha256: 0a73d97e7f2abdc55c15f24fa4082efd46233e13e66720f565aa8891b49bc877 (the log is not committed: /home/francesco/aminds-build/stack-verify.log)
+
+## Lines read from the log, as printed
+check_reference_frozen: reference/ equals commit 8aa205e5 plus 7 correction(s) (corrections/R0530_level_latch.patch corrections/R0531_last_s
+R0563 register-write latency - a level: 101 checks, 0 failures
+R0563 register-write latency - the same: 101 checks, 0 failures
+  [PASS] T1: the two trees' traces are byte-identical (6 steps; sha256 18f892ef0e171d1c; END checks=7 failures=0)
+  [PASS] T13: the two trees' traces are byte-identical (93191 steps; sha256 22dbbef9ccc8b3dd; END checks=10 failures=0)
+  [PASS] RND1: the two trees' traces are byte-identical (150000 steps; sha256 a2dbe6af4ab6839b; END checks=0 failures=0)
+  [PASS] RND2: the two trees' traces are byte-identical (150000 steps; sha256 1bb3caca0c74a53b; END checks=0 failures=0)
+  [PASS] RND3: the two trees' traces are byte-identical (150000 steps; sha256 fef11679b7e87e12; END checks=0 failures=0)
+check_reference_correction_r0563: PASS
+T-PKT: 1289 checks, 1289 PASS, 0 FAIL
+T-OLD: 30 checks, 30 PASS, 0 FAIL
+T-FW: 13 checks, 13 PASS, 0 FAIL
+T-BRIDGE: 14 checks, 14 PASS, 0 FAIL
+T-FILTER: 175 checks, 175 PASS, 0 FAIL
+T-MENU: 99 checks, 99 PASS, 0 FAIL
+T-CAT: 277 checks, 277 PASS, 0 FAIL
+T-SWAP: 69 checks, 0 FAIL
+T-SWAP: 8 checks, 0 FAIL
+test_dm_panel (menu): 4729 checks, 0 FAIL
+test_dm_panel (menu): 5397 checks, 0 FAIL
+test_dm_panel (menu): 5397 checks, 0 FAIL
+T-HASH: PASS
+T-HASH: PASS
+T-FONT: PASS
+  [PASS] CS7: the 14 units of src/machine and the 25 headers of include/aminds preprocess, with AM_CORES undefined, to 09558f1d's text (new files to nothing)
+19 rule(s) checked, 0 failed
+check_cores_default: every rule holds
+R0543 mutate_default_flip.sh (both declared directories copied, the merge's resolution): === R0543 mutation runner: 76 mutants (scratch /home/frances ... 76 mutant(s): 76 killed, 0 survived

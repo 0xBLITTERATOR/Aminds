@@ -1,6 +1,6 @@
 # R0564 after T-ID's FAIL: three options for Gate 1, with evidence
 
-- Model: Opus 5.5 (`claude-opus-5-5`), configured effort high (as `../gate3_record.txt`). 2026-11-17.
+- Model: Opus 5.5 (`claude-opus-5-5`), configured effort high (as `../gate3_record.md`). 2026-11-17.
 - Asked by the main session: evaluate option S (sink switch) as a scratch prototype beside the two options of the Gate 3 record, and answer four questions. Evidence only; the release's code is unchanged (`c04efd0b`).
 - Builds: all by the shipped recipe's configuration (F image: cores, flip core, cut; `Wb13_1.adf`; `aarch64-none-elf-gcc` 15.2.1 20251203; `-O3 -flto`). The base is `/home/francesco/aminds-build/r0564-tid-base` (a2b1e900, byte-identical to `kernel8-r0559-shipped.img`). The prototypes are scratch copies (no `.git`), `/home/francesco/aminds-build/r0564-tid-exp{S,S2,S3}-src`, built into `r0564-tid-exp{S,S2,S3}`. Their source changes against `c04efd0b` are in `option_s_prototype_patches.txt`.
 - Names used below: **S** = the main session's option (fb_on_line untouched; `fb_on_line_panel` draws through it, then overwrites the panel span; the sink's `on_line` switched at the latch). **S3** = S with the base function reached through a pointer saved at wiring instead of a direct call. **F** = the Gate 3 record's option 1 (a full second line function that draws the panel rows itself, selected by the same switch). **R** = the record's option 2 (relax T-ID).

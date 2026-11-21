@@ -1,0 +1,27 @@
+# ctest on the stack's verify build (clean clone at 19ac5311), 2026-11-18: the barrier-hash pins R0563 moved that run only in ctest (R0559's copper barriers, R0562's chain and three diffs, R0526's re-entry, R0522's board hash), R0563's four entries and R0564's twelve. taskset -c 2,3 nice -n 19 (the cores Oracle ran on CPUs 0-1 beside it).
+ 1/24 Test #120: ipl_write_latency ................   Passed    0.02 sec
+ 2/24 Test #121: ipl_write_latency_ref ............   Passed    0.02 sec
+ 3/24 Test #122: ipl_write_latency_diff ...........   Passed    0.86 sec
+ 4/24 Test #123: ipl_write_latency_text ...........   Passed    0.35 sec
+ 5/24 Test #142: denise_reentry ...................   Passed    0.08 sec
+ 6/24 Test #162: board_hash .......................   Passed    0.46 sec
+ 7/24 Test #243: r0559_audio_copper ...............   Passed    0.00 sec
+ 8/24 Test #249: r0562a_chain .....................   Passed    0.05 sec
+ 9/24 Test #250: r0562a_diff_run_b ................   Passed    0.09 sec
+10/24 Test #251: r0562a_diff_state_of_the_art .....   Passed    3.77 sec
+11/24 Test #252: r0562a_diff_capricorn_one ........   Passed    3.17 sec
+12/24 Test #253: r0562a_diff_workbench_13 .........   Passed    3.17 sec
+13/24 Test #258: r0564_pkt ........................   Passed    0.00 sec
+14/24 Test #259: r0564_old ........................   Passed    3.60 sec
+15/24 Test #260: r0564_fw .........................   Passed    0.00 sec
+16/24 Test #261: r0564_bridge .....................   Passed    0.00 sec
+17/24 Test #262: r0564_filter .....................   Passed    4.77 sec
+18/24 Test #263: r0564_menu .......................   Passed    0.00 sec
+19/24 Test #264: r0564_cat ........................   Passed    0.00 sec
+20/24 Test #265: r0564_swap .......................   Passed    0.04 sec
+21/24 Test #266: r0564_swap_hash ..................   Passed    0.00 sec
+22/24 Test #267: r0564_panel ......................   Passed   19.90 sec
+23/24 Test #268: r0564_hash .......................   Passed    0.43 sec
+24/24 Test #269: r0564_font .......................   Passed    0.30 sec
+100% tests passed, 0 tests failed out of 24
+Total Test time (real) =  41.08 sec

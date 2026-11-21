@@ -94,3 +94,11 @@
   - So ADR-0086 A1's return to Gate 1, which would follow a rule-L failure with the menu open, does not fire, and the alternative F is not needed.
 - **The panel with the flip core: "non si strappa è perfetto".**
 - **Not in his words:** whether it slowed or crackled with the menu open. I asked him.
+
+## His answers after boot 4, and the freeze (2026-11-21, AskUserQuestion)
+
+- **Boot 4, slowing or crackling with the menu open.** The question: "Avvio 4 ... hai sentito rallentamenti o crepitii mentre il menu era aperto?" **His answer, as received: "no".** Boot 4 PASSES on every point of its row.
+- **The panel tearing on the board-hash image (boot 3, no flip core, "sempre").** **His choice, as received: "a: accettare (Recommended)".** The option read: freeze R0564 as it is and restate register row R-DM-SINGLEBUF with what he saw (in the hash images the panel tears always; in the shipped image it does not); fix it if an image without the flip core is ever delivered.
+- **The old refusal text shown again after Esc then F12** (spec revision 3 section 14 item 5; Gate 3 record 2.11). **His choice, as received: "a: va bene così (Recommended)".** Kept as the ADR says (D3.4) and recorded in the register; a small release can change it if it bothers him.
+- **The freeze.** The question: "Congelo R0564 e la unisco a main? L'immagine di serie diventerebbe `kernel8-r0564-shipped.img`, con lo stesso codice degli avvii 1 e 4 (cambia solo il disco di accensione, Workbench 1.3, come per R0559)." **His choice, as received: "a: congela e unisci (Recommended)".** The option read: Gate 5, the merge to main, the registers updated (the old firmware lost, the joystick not tested, the tearing in the hash images), the shipped image in its folder with its config.txt; then the Disk Menu milestone's closure proposed to him.
+- The freeze record is `releases/R0564_Disk_Menu/docs/gate5_freeze.txt`.

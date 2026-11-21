@@ -1,0 +1,25 @@
+# R0536's mutate_smp_bar.sh on the stack (run by name; in neither verify nor ctest), 2026-11-18
+Each run: TMPDIR=/home/francesco/aminds-build/tmp nice -n 19 bash releases/R0536_Barrier_Instrument/tests/host/mutate_smp_bar.sh <tree> M1
+(the runner copies the tree to scratch, runs the unmutated copy first, and stops with exit 2 if that copy fails; the repository is never modified)
+
+## 1. The stack (merge 85780abe), the runner as merged (it copies R0563's declared directory, not R0564's): exit 2
+ERROR: the unmutated copy fails the structural check: ['B11']
+  [FAIL] B11: src/hal/rpi4/main.c: R0539's declared hunks do not reverse-apply; src/hal/rpi4/CMakeLists.txt: R0539's declared hunks do not reverse-apply
+19 rule(s) checked, 1 failed
+
+## 2. The stack with the runner amended (0a4fcc6a: R0564's declared directory copied too): exit 2, main.c no longer fails
+ERROR: the unmutated copy fails the structural check: ['B11']
+  [FAIL] B11: src/hal/rpi4/CMakeLists.txt: R0539's declared hunks do not reverse-apply
+19 rule(s) checked, 1 failed
+
+## 3. R0563's own tree (d55e59aa, worktree /home/francesco/aminds-build/r0563-gate3-wt, unmodified): exit 2, the same failure
+ERROR: the unmutated copy fails the structural check: ['B11']
+  [FAIL] B11: src/hal/rpi4/CMakeLists.txt: R0539's declared hunks do not reverse-apply
+19 rule(s) checked, 1 failed
+
+## Reading
+- The main.c half (run 1) is R0564's: its tenth-layer patch is not in the scratch copy, so the pre-R0542 view of main.c is None. R0564's Gate 3 amended R0543's
+  runner but not this one. Fixed on the stack (0a4fcc6a), where it lives.
+- The board-CMakeLists half (runs 2 and 3) is older than both releases: the runner's copy list has never named R0555's, R0558's or R0562's declared
+  directories, whose patches the view takes off the board CMakeLists first; R0563's own tree fails identically. Not widened here (smallest correct
+  change): recorded for the main session. The unmutated check_smp_barrier.sh on the full tree passes (19 rules, 0 failed, in verify).

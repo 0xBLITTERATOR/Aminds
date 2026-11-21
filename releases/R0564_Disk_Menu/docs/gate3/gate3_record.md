@@ -5,7 +5,7 @@
 - **Merged in:**
   - `r0564-font` at `ea34ec81`, then `357310e6` (the comparison), then `6dd61844` (45 glyphs redrawn by his "A");
   - `r0564-observe` at `bca12b14` (the host observation).
-- **Authority, in order:** Manifest v2.2 -> `R0564_Disk_Menu.md` -> ADR-0086 and its **Amendment A1** (RATIFIED 2026-11-18, his "a: ratifico (Recommended)" and "a: sì, anche aperto (Recommended)") -> **spec revision 3** (`specs/disk_menu_rev3.txt`) -> tests -> code.
+- **Authority, in order:** Manifest v2.2 -> `R0564_Disk_Menu.md` -> ADR-0086 and its **Amendment A1** (RATIFIED 2026-11-18, his "a: ratifico (Recommended)" and "a: sì, anche aperto (Recommended)") -> **spec revision 3** (`specs/disk_menu_rev3.md`) -> tests -> code.
 - **Two parts.** Part 1 (2026-11-17) stopped at T-ID; the release went back to Gate 1 and came back with A1. Part 2 (2026-11-18) resumed on spec revision 3 and did everything that remained.
 
 ## Part 1 (2026-11-17): stopped at T-ID
@@ -39,7 +39,7 @@
 
 | commit | content |
 |---|---|
-| `85b75985` | **spec revision 3** (`specs/disk_menu_rev3.txt`, `.md`): revision 2 with the reviewed delta folded in by `specs/fold_rev3.py`, plus section 14, which resolves the ten places Part 1 found where revision 2 was silent |
+| `85b75985` | **spec revision 3** (`specs/disk_menu_rev3.md`; its byte-identical `.txt` twin was moved onto it by `git mv` at the freeze): revision 2 with the reviewed delta folded in by `specs/fold_rev3.py`, plus section 14, which resolves the ten places Part 1 found where revision 2 was silent |
 | `5ced53e0` | **the sink switch (A1, S3 form)**. `fb_on_line` is restored to the shipped text. `fb_on_line_panel` (and `_c0p` in probe images) reaches the base only through `panel_base`. The switch is in the latch. `am_fb_rpi4_panel_attach` takes the sink and sets the four `[wiring]` pointers. `am_fb_panel_mark` is new. The CMake help text is updated. **T-ID's identity form was run immediately: PASS.** |
 | `71dd0960` | the §10.3 structure checks amended where they live, R0529's extractor, harnesses and mutants, and T-OLD, T-PKT, T-BRIDGE, T-FW, T-FILTER (with its mutants), T-MENU, T-CAT |
 | `45090bfa` | T-PANEL, T-HASH, T-SWAP (F and hash forms), T-FONT; the menu unit's observation row (18) and R16 (g) (iii) with their 20 mutants; the tests registered in ctest and in `verify`. **Two real defects found by T-PANEL and fixed here** (2.4) |
@@ -192,7 +192,7 @@ All five files come from `5833160e` by `build_r0564_images.sh`, a clean clone. T
 
 ### 2.9 The run sheet
 
-`docs/gate3/run_sheet.txt` (Italian). It opens with the table kernel / nome log / esito da verificare.
+`docs/gate3/run_sheet.md` (Italian). It opens with the table kernel / nome log / esito da verificare.
 - **Boot 0** first saves the RP2040's flash with the prepared picotool, with `sudo` (`picotool save -a -v <file>.uf2`, from its own `help save`); it then reflashes and boots `kernel8-r0559-shipped.img`.
 - **Boot 1** opens the Shell with the keyboard, as the host observation established. A keyboard double-click was not tried on the host; the sheet gives the menu route and the Q16 (b) fall-back.
 - **Boot 4** asks for his approval of the glyphs, and is read for rule L with the menu open.

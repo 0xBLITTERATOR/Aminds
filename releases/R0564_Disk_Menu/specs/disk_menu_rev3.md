@@ -821,7 +821,7 @@ One line per condition or note of `releases/R0564_Disk_Menu/docs/gate2_spec_revi
 
 ## 14. Gate 3's findings resolved (revision 3)
 
-Gate 3 (`releases/R0564_Disk_Menu/docs/gate3/gate3_record.txt` section 4) met ten places where revision 2 was silent or said two things. Each is resolved here; the choice binds Gate 3.
+Gate 3 (`releases/R0564_Disk_Menu/docs/gate3/gate3_record.md` section 4) met ten places where revision 2 was silent or said two things. Each is resolved here; the choice binds Gate 3.
 
 | # | finding | choice | reason |
 |---|---|---|---|

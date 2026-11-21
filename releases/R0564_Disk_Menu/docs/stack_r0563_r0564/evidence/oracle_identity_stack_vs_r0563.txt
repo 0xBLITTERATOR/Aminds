@@ -1,0 +1,71 @@
+# The stack against R0563 alone, the menu never opened (the host has no menu): R0562's releases/R0562_Core0_HAL/tests/host/oracle_r0562a.sh, 2026-11-18
+# unchanged = R0563 alone, a clean clone of d55e59aa built Release (/home/francesco/aminds-build/stack-u563-build, refexport_new id=d55e59aa...); candidate = the stack's verify build (clean clone at 19ac5311); cores seed 1; nice -n 19
+=== R0562 A oracle (candidate /home/francesco/aminds-build/stack-verify/build-verify: refexport_new c0a47a5cb9bcd267..., refexport_cores d1888401108b65ff...;
+    unchanged /home/francesco/aminds-build/stack-u563-build: refexport_new 267932d49e2fc444...; ROM sha256 ee05862d8102a084..., read in place; seeds: 1) ===
+--- state_of_the_art (12800 fields)
+  [PASS] (1) manifest: the candidate's is byte-identical to the unchanged machine's (666807 bytes, sha256 c7c7c6c8e2d2ae00...)
+  [PASS] (1) rows: the candidate's is byte-identical to the unchanged machine's (31360568 bytes, sha256 f517744b0cd30604...)
+  [PASS] (1) audio: the candidate's is byte-identical to the unchanged machine's (56659200 bytes, sha256 9f0daec1ea44f6f2...)
+  [PASS] (1) bar: the candidate's is byte-identical to the unchanged machine's (351436832 bytes, sha256 44d759bd6ddaeaeb...)
+  [PASS] (1) oracle barriers, the candidate against the unchanged machine: BARRIERS PASS identical at 3993600 barriers
+  [PASS] (2) the candidate's 12800 F lines equal golden/state_of_the_art/manifest.txt's
+  [PASS] (2) the S lines and the END line equal the golden's (END fields 12800 total 6bbc51705a9f06ba)
+  [PASS] (3) oracle frames, the candidate against the Frozen Reference: SUMMARY fields 12800 exact 12800 admitted 0 failed 0 rows differing 0 admitted 0 rejected 0 VERDICT PASS 
+  [PASS] (3) oracle audio, the candidate against the Frozen Reference: SUMMARY fields 12800 exact 12800 admitted 0 failed_exact 0 failed_spectral 0 samples 14164800 differing 0 admitted 0 rejected 0 worst_band 0.00 dB (field 0, 0 Hz) VERDICT PASS 
+  [PASS] (4) seed 1, bar: the serial candidate's 351436832 bytes are a byte-equal prefix of the cores run's 351436920
+  [PASS] (4) seed 1, rows: the serial candidate's 31360568 bytes are a byte-equal prefix of the cores run's 31360568
+  [PASS] (4) seed 1, audio: the serial candidate's 56659200 bytes are a byte-equal prefix of the cores run's 56659212
+  [PASS] (4) seed 1: the F, S and END lines equal the serial candidate's
+  seed 1: cores: stop 0; fqw 3119 ww 0 mw 0 (ticks fq 57026282 wrap 0 merge 0, longest wait 473917); drains: reset 0 sink 2; stall none
+  [PASS] (4) seed 1: ww = 0, mw = 0
+--- capricorn_one (12000 fields)
+  [PASS] (1) manifest: the candidate's is byte-identical to the unchanged machine's (625689 bytes, sha256 e0d30a31b118caa3...)
+  [PASS] (1) rows: the candidate's is byte-identical to the unchanged machine's (30029888 bytes, sha256 97336ebd08533676...)
+  [PASS] (1) audio: the candidate's is byte-identical to the unchanged machine's (53128428 bytes, sha256 c9878e86073bb323...)
+  [PASS] (1) bar: the candidate's is byte-identical to the unchanged machine's (329536712 bytes, sha256 7ad2cf7bb74d3bb9...)
+  [PASS] (1) oracle barriers, the candidate against the unchanged machine: BARRIERS PASS identical at 3744735 barriers
+  [PASS] (2) the candidate's 12000 F lines equal golden/capricorn_one/manifest.txt's
+  [PASS] (2) the S lines and the END line equal the golden's (END fields 12000 total c2ef45e269d68d29)
+  [PASS] (3) oracle frames, the candidate against the Frozen Reference: SUMMARY fields 12000 exact 12000 admitted 0 failed 0 rows differing 0 admitted 0 rejected 0 VERDICT PASS 
+  [PASS] (3) oracle audio, the candidate against the Frozen Reference: SUMMARY fields 12000 exact 12000 admitted 0 failed_exact 0 failed_spectral 0 samples 13282107 differing 0 admitted 0 rejected 0 worst_band 0.00 dB (field 0, 0 Hz) VERDICT PASS 
+  [PASS] (4) seed 1, bar: the serial candidate's 329536712 bytes are a byte-equal prefix of the cores run's 329550968
+  [PASS] (4) seed 1, rows: the serial candidate's 30029888 bytes are a byte-equal prefix of the cores run's 30029888
+  [PASS] (4) seed 1, audio: the serial candidate's 53128428 bytes are a byte-equal prefix of the cores run's 53130724
+  [PASS] (4) seed 1: the F, S and END lines equal the serial candidate's
+  seed 1: cores: stop 0; fqw 2918 ww 0 mw 0 (ticks fq 40001247 wrap 0 merge 0, longest wait 610375); drains: reset 0 sink 2; stall none
+  [PASS] (4) seed 1: ww = 0, mw = 0
+--- workbench_13 (6000 fields)
+  [PASS] (1) manifest: the candidate's is byte-identical to the unchanged machine's (311514 bytes, sha256 035511b9b1af3cc9...)
+  [PASS] (1) rows: the candidate's is byte-identical to the unchanged machine's (15012008 bytes, sha256 84ff431610347c17...)
+  [PASS] (1) audio: the candidate's is byte-identical to the unchanged machine's (26559000 bytes, sha256 a544a8516bdf168e...)
+  [PASS] (1) bar: the candidate's is byte-identical to the unchanged machine's (164736032 bytes, sha256 a8c2be4d5b4e81ae...)
+  [PASS] (1) oracle barriers, the candidate against the unchanged machine: BARRIERS PASS identical at 1872000 barriers
+  [PASS] (2) the candidate's 6000 F lines equal golden/workbench_13/manifest.txt's
+  [PASS] (2) the S lines and the END line equal the golden's (END fields 6000 total afad6b6db3edfa06)
+  [PASS] (3) oracle frames, the candidate against the Frozen Reference: SUMMARY fields 6000 exact 6000 admitted 0 failed 0 rows differing 0 admitted 0 rejected 0 VERDICT PASS 
+  [PASS] (3) oracle audio, the candidate against the Frozen Reference: SUMMARY fields 6000 exact 6000 admitted 0 failed_exact 0 failed_spectral 0 samples 6639750 differing 0 admitted 0 rejected 0 worst_band 0.00 dB (field 0, 0 Hz) VERDICT PASS 
+  [PASS] (4) seed 1, bar: the serial candidate's 164736032 bytes are a byte-equal prefix of the cores run's 164736120
+  [PASS] (4) seed 1, rows: the serial candidate's 15012008 bytes are a byte-equal prefix of the cores run's 15012008
+  [PASS] (4) seed 1, audio: the serial candidate's 26559000 bytes are a byte-equal prefix of the cores run's 26559012
+  [PASS] (4) seed 1: the F, S and END lines equal the serial candidate's
+  seed 1: cores: stop 0; fqw 1423 ww 0 mw 0 (ticks fq 20382319 wrap 0 merge 0, longest wait 447250); drains: reset 0 sink 2; stall none
+  [PASS] (4) seed 1: ww = 0, mw = 0
+--- spooky (18500 fields)
+  [PASS] (1) manifest: the candidate's is byte-identical to the unchanged machine's (969900 bytes, sha256 cf59270286c42d8a...)
+  [PASS] (1) rows: the candidate's is byte-identical to the unchanged machine's (46287008 bytes, sha256 a391a27aef58ecb0...)
+  [PASS] (1) audio: the candidate's is byte-identical to the unchanged machine's (81890248 bytes, sha256 4a143dd3fdee1c32...)
+  [PASS] (1) bar: the candidate's is byte-identical to the unchanged machine's (507936032 bytes, sha256 2c371c245eb70986...)
+  [PASS] (1) oracle barriers, the candidate against the unchanged machine: BARRIERS PASS identical at 5772000 barriers
+  (2) Spooky Town has no golden manifest; 18500 F lines, END fields 18500 total 3b92cdefa8e8d178
+  [PASS] (3) oracle frames, the candidate against the Frozen Reference: SUMMARY fields 18500 exact 18500 admitted 0 failed 0 rows differing 0 admitted 0 rejected 0 VERDICT PASS 
+  [PASS] (3) oracle audio, the candidate against the Frozen Reference: SUMMARY fields 18500 exact 18500 admitted 0 failed_exact 0 failed_spectral 0 samples 20472562 differing 0 admitted 0 rejected 0 worst_band 0.00 dB (field 0, 0 Hz) VERDICT PASS 
+  [PASS] (4) seed 1, bar: the serial candidate's 507936032 bytes are a byte-equal prefix of the cores run's 507941312
+  [PASS] (4) seed 1, rows: the serial candidate's 46287008 bytes are a byte-equal prefix of the cores run's 46287008
+  [PASS] (4) seed 1, audio: the serial candidate's 81890248 bytes are a byte-equal prefix of the cores run's 81891100
+  [PASS] (4) seed 1: the F, S and END lines equal the serial candidate's
+  seed 1: cores: stop 0; fqw 4668 ww 0 mw 0 (ticks fq 75963960 wrap 0 merge 0, longest wait 312167); drains: reset 0 sink 2; stall none
+  [PASS] (4) seed 1: ww = 0, mw = 0
+R0562 A oracle: PASS (epsilon = 0, byte-identical to the unchanged machine: state_of_the_art capricorn_one workbench_13 spooky; cores seeds 1)
+rc=0
+
+counts: 54 PASS, 0 FAIL
