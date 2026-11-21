@@ -32,3 +32,14 @@ Kept as the sitting runs, so that his words are recorded verbatim before the Gat
 - **One status line damaged** (t=165: spaces inside tokens; R-UART-RX-DAMAGE), with no consequence.
 - **Asked of him, because his words do not name them:** the title "EON", whether music and picture stayed together, and whether the stop was acceptable.
 - **His words, as received:** "titolo EON sì, musica e immagine insieme, fermo accettabile". **Boot 1 PASSES** on every point of its row. R-DM-STOPFRAME's trigger ("his eye judges the stop unacceptable, or `dm_take_late` non-zero") does not fire.
+
+## Boot 2 (2026-11-21): `kernel8-stack-c2-f-spooky.img`, *Spooky Town*, menu never opened
+
+- **His words, as received:** "avvio 2 completato, nessun rallentamento né crepitio".
+- **The capture** `logs/stack_c2_f_spooky.log` (not committed): one cold start, banner `stack6364-f ... disk-menu=on disk=spooky_town_fixed.adf`, no `FATAL` and no `WARNING`.
+- **Rule L** (R0558's `rule_l_reader.py`, unchanged): **DOES NOT HOLD.** 76 windows; 2 fail, both on `lead_min_us < -5000`; none on `ratio` or `throttled`.
+  - **t = 10: -46,940 us, 79 late fields.** This is the signature of R-SPOOKY-T10 (closed 2026-11-16): -28 to -37 ms and 75-77 late fields on R0559's images before F1, caused by GCC splitting `aud_tick`'s channel loop.
+  - **t = 120: -8,872 us, 77 late fields.**
+  - The worst other window is t = 165 at -2,826 us. R0559 F1's acceptance reading had its worst window at -2,546 us (t = 315), and t = 10 at -1,810 us.
+- **His ears heard nothing**, so the audio ring absorbed both windows. Rule L is the criterion all the same (R0558, "L1 c0, L2 5").
+- **What the run sheet says this means:** the stack cannot say which release is the cause. Either R0563's per-instruction cost (G2 C-10: to Francesco with the numbers) or R0564's change to the image's code layout (ADR-0086 A1.8: back to Gate 1). Host analysis comes first. The two single-release images `kernel8-r0563-f-spooky.img` and `kernel8-r0564-f-spooky.img` exist, and booting them is his decision.
