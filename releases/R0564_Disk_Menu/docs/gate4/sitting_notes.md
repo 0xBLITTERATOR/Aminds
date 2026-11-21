@@ -50,3 +50,24 @@
   That is **+170 to +215 us a field with the menu open**, against the +340-375 us computed (D4.6). The field of the open is not separable at this grain.
 - **Rule L cannot be read on this image, and the plan was wrong to ask it.** The probe image misses real time from t = 5, before the menu opens. 74 of 78 windows fail, with `ratio` 79-130 and a `lead_min_us` that falls without recovering (-22 s by t = 390). R0562's probe image did the same on 2026-11-15 (`logs/r0562_probe_spooky.log`: 88 of 88 windows fail). The probe's own cost is what fails it. ADR-0086's sitting table and the spec put "rule L with the menu open" on the P image, and Gate 3's run sheet carried it. This is a planning error (mine, as coordinator, too), and it is recorded, not smoothed over.
 - **Consequence:** his "a: sì, anche aperto" (rule L with the menu open) needs **one more boot**, on the F image (the same kernel as boot 1), with F12 opened at t = 30 and closed at t = 45. It is added as boot 4, in its own folder.
+
+## Boot 3 (2026-11-21): `kernel8-r0564-c3-h-wb13.img`, *Workbench 1.3*, board-hash image with the menu
+
+- **His words, as received:**
+  > lettere arrivate alla Shell a menu aperto: nessuna
+  > tasti rimasti bloccati: no
+  > Caps Lock d'accordo con la luce: sì
+  > Shell aperta con la tastiera: sì
+- **The capture** `logs/r0564_c3_h_wb13.log` (not committed):
+  - One cold start. Banner `r0564-h ... disk-menu=on disk=Wb13_1.adf board-hash=on id=5833160eb7502a54757f81a677a760bc079a355c`.
+  - No `FATAL` and no `WARNING`. `throttled=0x00000000` in all 50 windows. It ran to t = 250 (the sheet said t = 205) and stayed undamaged.
+- **The menu:**
+  - `[R0564] menu opened at field 7966`, which is past 3,000, so the first 7,965 fields were compared with the menu never opened.
+  - `[R0522] disk change NOT taken - the hash image keeps the power-on diskette (ADR-0070 D1)`.
+  - `[R0564] menu closed at field 9797`.
+  - Counters at t = 250: `kbd_host=1`, `dm_opens=1`, `dm_withheld=17`, `dm_released=1`, `dm_dropped=1`, **`dm_orphan=0`**, `dm_take_late=0`, `kbd_seq_gaps=0`, `in_refused=0`, `kbd_bad_frame=0`. The held `a` was released at the open and its BREAK dropped, so nothing typed while the menu was open reached the guest.
+- **The board Oracle:**
+  - Command: `tools/board_compare_exit.sh` with `build-r0564-cmp` (`refexport_new --version` = `5833160e…`, the images' identity).
+  - Result: **"PASS over 12555 fields (script 190 events, host 12557 fields)"**, EXIT 0; "BF: 12555 lines equal, 1 not compared" (the power-off tail).
+  - The host replayed the 190 input events the guest received, and every field's hash equals the board's, before, during and after the menu.
+- **Boot 3 PASSES** on every point of its row (ADR-0086 D2.10, D8 row 1).
