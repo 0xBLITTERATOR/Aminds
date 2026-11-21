@@ -404,7 +404,12 @@ static int machine_wiring_is_sound(const am_machine_t *m)
         && m->memory.timing == &m->timing
         && m->bus.timing == &m->timing
         && m->bus.chipset == &m->chipset
-        && m->bus.initialized == 1;
+        && m->bus.initialized == 1
+        /* [R0563 / ADR-0023 Amendment A3 (RATIFIED by Francesco 2026-11-21, "ratifico, tutte a (Recommended)"), D-A3.3, G2 C-2:
+         * the chipset's wiring pointer to Master Machine Time, read by the register-write note, asserted as pointer
+         * IDENTITY (ADR-0025 Consequences' form): the hazard is a divergent clock, not an absent one. Thirteen files define
+         * this helper at R0563 (grep; R0409's "all eight of them" was its own count), each amended where it lives.] */
+        && m->chipset.ipl_clock_src == &m->timing;
 }
 
 /* Shared machines. am_machine_t carries a megabyte of storage, so the

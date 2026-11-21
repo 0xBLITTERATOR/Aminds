@@ -3694,6 +3694,8 @@ add_test(NAME ipl_write_latency COMMAND test_ipl_write_latency)
 add_test(NAME ipl_write_latency_ref COMMAND test_ipl_write_latency_ref)
 add_test(NAME ipl_write_latency_diff COMMAND bash ${R0563_TESTS}/run_ipl_diff.sh $<TARGET_FILE:test_ipl_write_latency> $<TARGET_FILE:test_ipl_write_latency_ref>)
 add_test(NAME ipl_write_latency_text COMMAND bash ${R0563_TESTS}/check_ipl_text.sh)
+# R0563 Gate 3 on ADR-0023 Amendment A3 (RATIFIED 2026-11-21; spec_delta 3.2): T-EQUIV, both builds' equiv mode.
+add_test(NAME ipl_write_latency_equiv COMMAND bash ${R0563_TESTS}/run_ipl_equiv.sh $<TARGET_FILE:test_ipl_write_latency> $<TARGET_FILE:test_ipl_write_latency_ref>)
 add_test(NAME denise_sprq COMMAND test_denise_sprq)
 add_test(NAME blitter_line_usec COMMAND test_blitter_line_usec)
 add_test(NAME copper_skip_instant COMMAND test_copper_skip_instant)
@@ -4616,10 +4618,12 @@ add_custom_target(verify
     COMMAND $<TARGET_FILE:test_ipl_write_latency>
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0563 register-write latency - the same rule in the Frozen Reference tree..."
     COMMAND $<TARGET_FILE:test_ipl_write_latency_ref>
-    COMMAND ${CMAKE_COMMAND} -E echo "Running R0563 T-DIFF - the two trees step by step, six cases and three random register programs, byte-identical traces..."
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0563 T-DIFF - the two trees step by step, six cases and five random register programs (a stopped CPU's slow path and caller actions among them), byte-identical traces..."
     COMMAND bash ${R0563_TESTS}/run_ipl_diff.sh $<TARGET_FILE:test_ipl_write_latency> $<TARGET_FILE:test_ipl_write_latency_ref>
-    COMMAND ${CMAKE_COMMAND} -E echo "Running R0563 T-TEXT - the rule in both trees, the three note sites, the read before the record, nothing between the stamp and the return..."
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0563 T-TEXT - the rule in both trees, equal except A3's declared lines, the three note sites, the pointer's scope, the read before the retire, nothing between the stamp and the return..."
     COMMAND bash ${R0563_TESTS}/check_ipl_text.sh
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0563 T-EQUIV - I1, N-3 and the mask equivalence after every step in the Reference, the new machine against a second one in lockstep, the reset corner, ADR-0023 A3..."
+    COMMAND bash ${R0563_TESTS}/run_ipl_equiv.sh $<TARGET_FILE:test_ipl_write_latency> $<TARGET_FILE:test_ipl_write_latency_ref>
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0553 sprite predicate - an armed channel with zero data counts as quiet, ADR-0042 A1, the machine against its comparator..."
     COMMAND $<TARGET_FILE:test_denise_sprq>
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0555 T-CLX - CLXDAT at the read: every value equal on the serial, deferred and cores schedules, the delay generator and a SWITCH run, ADR-0085 D2..."
