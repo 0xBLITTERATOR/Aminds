@@ -1,6 +1,6 @@
 # R0565 - Gate 1 specification: the seven corrections, rule by rule, with their state, their changes in both trees, and their acceptance tests
 
-2026-11-22. Opus 5.5 (the release's rule-14 deviation). Status: RATIFIED 2026-11-22 by his advance words (risposte.md); text at commit a9b279f2. This is the Gate 2 rework of attempt 1 (`docs/gate2/blind_review_1.md`; `docs/gate2/response_1.md`), which changes no rule; the first ratified text is `eb8c6adf`. The five DA DECIDERE points are decided by his answers, as received (`docs/gate0/risposte.md`, 2026-11-22): E-1 *"a: solo questa istruzione (Recommended)"*; G4 *"a: solo l'accensione (Recommended)"*; CC-45, the C-IL7 line-312 case and CC-48 (1) *"a: tutte raccomandate (Recommended)"*; the sitting *"a: tre righe (Recommended)"*. Each is the reading this spec already stated. It is the input of the blind Gate 2 (Opus, his Q10 a) and of Gate 3 (Opus).
+2026-11-22. Opus 5.5 (the release's rule-14 deviation). Status: RATIFIED 2026-11-22 by his advance words (risposte.md); text at commit <TBD3>. This is the Gate 2 rework of attempt 1 (`docs/gate2/blind_review_1.md`; `docs/gate2/response_1.md`) and attempt 2 (`docs/gate2/blind_review_2.md`, C-2..C-6, N-1..N-3; `docs/gate2/response_2.txt`), which changes no rule; the first ratified text is `eb8c6adf`. The five DA DECIDERE points are decided by his answers, as received (`docs/gate0/risposte.md`, 2026-11-22): E-1 *"a: solo questa istruzione (Recommended)"*; G4 *"a: solo l'accensione (Recommended)"*; CC-45, the C-IL7 line-312 case and CC-48 (1) *"a: tutte raccomandate (Recommended)"*; the sitting *"a: tre righe (Recommended)"*. Each is the reading this spec already stated. It is the input of the blind Gate 2 (Opus, his Q10 a) and of Gate 3 (Opus).
 
 **Authority.** The ratified amendment texts govern this spec (§11.1). Where the two disagree, the text wins and this file is fixed. Line numbers are those of the worktree `r0565-gate0` at `79689ce4` (`main` with R0563's freeze merged), written **Ref** (`reference/...`) and **new** (`src/...`, `include/...`). The new machine's headers are `include/aminds/`, the Reference's `reference/include/aminds/`.
 
@@ -106,7 +106,7 @@ They are zeroed by `am_cia_init`'s `memset` (`am_cia.c:20`); no other init code 
    - an underflow in the write's own colour clock happened before the write and is not counted;
    - the first counted underflow is at the next E tick that underflows Timer A.
 
-   T-B11 pins it.
+   This is the general case, not a corner (Gate 2 attempt 2, N-3): ESYNC places every CPU access to a CIA at an E anchor (`src/machine/am_bus.c:755-785`), so every CPU write to SDR or CRA lands in a colour clock that is itself an E tick. T-B11 (machine-level) pins it.
 
 The number 16 is a named constant, `AM_CIA_SDR_OUT_UNDERFLOWS` (16u), whose comment cites node0140's two figures and the inference.
 
@@ -124,15 +124,16 @@ The number 16 is a named constant, `AM_CIA_SDR_OUT_UNDERFLOWS` (16u), whose comm
 | T-B8 | the R0419/R0420 keyboard suites | pass unmodified: the handshake pulse on SPMODE 0->1 and `sp_drive_low` are unchanged |
 | T-B9 | `am_cia_reset` mid-transmission | both fields 0 |
 | T-B10 | every test above, after each CIA call | `sdr_out_left != 0` implies `cra & SPMODE` (the invariant that replaced the tick's test) |
-| T-B11 | latch 0 so that Timer A underflows at every E tick; SDR written by the CPU in a CCK that is itself an E tick | that E tick's underflow is not counted; SP comes 16 underflows after the next one (N5) |
+| T-B11 (machine-level: a composed machine, the CPU writing through the bus) | latch 0, so that Timer A underflows at every E tick; the CPU writes SDR | ESYNC places every CPU access to a CIA at an E anchor (`src/machine/am_bus.c:755-785`: the whole E wait elapses before the transfer, "that is what puts the caller's transfer AT THE ANCHOR"), so N5's ordering applies to **every** CPU write to SDR or CRA, not to a special case. That anchor's own underflow is not counted, and SP is raised at the 16th underflow after it (Gate 2 N5; attempt 2 N-3) |
+| T-B12 | CRA = $57; SDR; run to the 16th underflow (SP raised); do **not** read ICR; then CRA = $17 (SPMODE 0); then read ICR | ICR bit 3 (SP) reads set: CC-44 abandons the transmission's counters, never an SP already raised. Kills B-M4 (attempt 2, C-6) |
 
 **Mutants:**
 - B-M1: 16 -> 15;
 - B-M2: drop the pending reload;
 - B-M3: drop CC-44's clear;
-- (Gate 1's B-M4, "count with SPMODE ignored", is withdrawn. With the redundant test dropped it is no longer a mutation (Gate 2 finding 10). B-M4 is now: CC-44's clear also drops the SP already raised, killed by T-B5's companion.)
+- (Gate 1's B-M4, "count with SPMODE ignored", is withdrawn. With the redundant test dropped it is no longer a mutation (Gate 2 finding 10). B-M4 is now: CC-44's clear also drops the SP already raised. It is killed by T-B12, not by T-B5, which turns SPMODE off before any SP (Gate 2 attempt 2, C-6).)
 
-Each is killed by at least one of T-B1 to T-B6.
+Each is killed by at least one of T-B1 to T-B12: B-M1 by T-B1, B-M2 by T-B2, B-M3 by T-B5, B-M4 by T-B12.
 
 **Existing tests to amend:** none expected (no test writes SDR in output mode). Gate 3 lists any found.
 
@@ -281,7 +282,7 @@ uint16_t cur_opcode;
 4. The comments of the primitive and of the eight wrappers (`:2234-2265`) are annotated; the `:1950` frame comment names A1.
 5. **E-1 is (a)**, his answer *"a: solo questa istruzione (Recommended)"*: no second table. WinUAE's adjustments are row R-AE-PREFETCH, whose scope is MOVE writes, ADDX/SUBX/CMPM in .W/.L and MOVE from SR (Gate 2 N1: SBCD and ABCD are byte-only and never raise a data Address Error).
 
-**Tests** (`tests/host/test_games_e_ae_pc.c`, the CPU bench of `tests/machine/test_cpu_address_error.c` by inclusion). X = $001000, SSP = $004000, vector 3 at $0C = $00002000. After the fault: SSP = $003FF2; the frame is, at $3FF2, SSW, access address, IR $0000, SR, and PC at $3FFC. The table gives the **stacked PC** (all fail on base except T-E14 and T-E15, which pin the unchanged cases):
+**Tests** (`tests/host/test_games_e_ae_pc.c`, the CPU bench of `tests/machine/test_cpu_address_error.c` by inclusion). X = $001000, SSP = $004000, vector 3 at $0C = $00002000. After the fault: SSP = $003FF2; the frame is, at $3FF2, SSW, access address, IR $0000, SR, and PC at $3FFC. The table gives the **stacked PC** (all fail on base except T-E14, which pins the unchanged instruction-fetch case. T-E15 changes too: on the base it stacks $001000, and under A1 $001004 (Gate 2 attempt 2, N-1)):
 
 | id | instruction at X (bytes) | setup | stacked PC |
 |---|---|---|---|
@@ -300,11 +301,12 @@ uint16_t cur_opcode;
 | | [Gate 1 had an odd SSP in supervisor mode. The Address Error frame would then itself be pushed to an odd SSP: that is the double fault, R-AE-DOUBLE, and it contradicts "SSP = $003FF2". Gate 2 finding 6.] | | |
 | T-E13 | `CMPM.W (A0)+,(A1)+` ($B348) | A1 odd | $001002; `ADDX.W -(A0),-(A1)` ($D348) with A0 odd gives $001002 (WinUAE's extra adjustment for these is E-1's) |
 | T-E14 | `JMP $1001.W` ($4EF8 $1001), then the next execution | instruction-fetch fault | $001001 (today's value, unchanged and out of scope: a disclosed divergence from UM 6.3.9.1's "in the vicinity of the current instruction", row R-AE-FETCHPC; Gate 2 finding 1) |
-| T-E15 | direct bench call of `am_cpu_raise_address_error` after `am_cpu_init` (`cur_opcode` 0 = ORI.B #imm,D0) with pc $1000 | data | $001004 |
+| T-E15 | direct bench call of `am_cpu_raise_address_error` after `am_cpu_init` (`cur_opcode` 0 = ORI.B #imm,D0) with pc $1000 | data | $001004 (base: $001000; **fails on base**) |
+| T-E16 | `ADDI.L #1,(A0)` ($0690 $0000 $0001) | A0 = $1001 | **$001006** (the immediates row's long case, `ss == 10 ? 4 : 2`; E-M3's killer, attempt 2 C-4) |
 
 In every case IR = $0000, and the SSW and address are as today. The data wrappers' fault address rules (R0382's low-word-first +2) are unchanged and pinned in T-E9's companion `MOVE.L D0,-(A1)` (A1 = $1003: address $1001, PC $001002).
 
-**T-E-LEN, the decoder's exhaustiveness** (host, not a unit test of one case). For every opcode 0..$FFFF that the dispatch index decodes (`g_dispatch_index[op] != 0`) **and that can raise a data Address Error**, with the instruction placed at X. "Can raise one" means it has a word or long memory operand, or an implicit stack access; excluded are register-only forms, byte-only forms, the CCR/SR immediates and the register shifts. The classifier is written from the opcode tables, and its counts per class are recorded (Gate 2 finding 5).
+**T-E-LEN, the decoder's exhaustiveness** (host, not a unit test of one case). For every opcode 0..$FFFF that the dispatch index decodes (`g_dispatch_index[op] != 0`) **and that can raise a data Address Error**, with the instruction placed at X. "Can raise one" means it has a word or long memory operand, or an implicit stack access; excluded are register-only forms, byte-only forms (the static and dynamic bit operations on memory, Scc, TAS, NBCD, ABCD/SBCD, the .B sizes), **MOVEP (its accesses are bytes)**, the CCR/SR immediates and the register shifts. The classifier is written from the opcode tables, and its counts per class are recorded (Gate 2 finding 5).
 - the registers are set so every operand is even and in chip RAM, and the extension words are chosen (displacements 0, absolute addresses $2000, branch displacements so that the branch is not taken where it has a condition);
 - the instruction is executed once on the bench.
 
@@ -315,14 +317,21 @@ Then:
 
 Expected: 0 mismatches. The count of opcodes checked in each class is recorded.
 
-**T-E-PREMISE, the dynamic premise test** (Gate 2 finding 5). For every opcode of T-E-LEN's set, the instruction is executed with its memory operand (or the stack pointer, for the implicit stack forms, in user mode with an even SSP) at an odd address. The test asserts that an Address Error is raised, that the stacked PC equals X + `ae_consumed_bytes(op, SSW R/W)`, and that the SSW and access address are as today. This proves `cpu->pc` was still X at the fault, for every opcode, which the regex scan cannot. Expected: 0 mismatches.
+**T-E-PREMISE, the dynamic premise test** (Gate 2 finding 5; corrected by attempt 2, C-5). For every opcode of T-E-LEN's set, the instruction is executed with its accessed memory operand at an odd address, or with the stack pointer odd, in user mode with an even SSP, for the implicit stack forms.
+- **Forms whose `<ea>` is computed and not accessed** (LEA, JMP, and the `<ea>` of PEA and JSR) get no odd-`<ea>` case. PEA's and JSR's stack push gets the odd-USP case.
+- **MOVE/MOVEA get two cases each**, an odd source and, for MOVE, an odd destination.
+
+The test asserts:
+- that an Address Error is raised;
+- that the stacked PC equals X + `ae_consumed_bytes(op, is_write)`, with **`is_write = ((SSW & $0010) == 0)`**: the SSW's R/W bit is 1 for a read (`am_cpu.c:1949`), the inverse of the function's argument;
+- that the SSW and the access address are as today. **The oracle for "as today"** is the same case run on the base tree (`main` before R0565), recorded by the test's generator and compared field by field, all but the frame's PC. This proves `cpu->pc` was still X at the fault, for every opcode, which the regex scan cannot. Expected: 0 mismatches.
 
 **The structural premise** (A1.2 item 5) becomes `tests/host/check_ae_pc_premise.sh`: `specs/tools/ae_pc_scan.py.txt` on both trees, one known false positive (`resolve_scc`) and no other.
 
 **Mutants:**
 - E-M1: push `cpu->pc` (the base);
 - E-M2: MOVE source = 2 + src + dst;
-- E-M3: the static-bit-op row without its 2;
+- E-M3: the immediates row's `(ss == 10 ? 4 : 2)` replaced by `2`. It is killed by T-E16 ($001004 instead of $001006) and by T-E-LEN's long immediates. Gate 1's E-M3 (the static-bit-op row without its 2) is withdrawn as equivalent (Gate 2 attempt 2, C-4). Static bit operations on memory are byte-only and on Dn register-only, so that row, like the MOVEP and dynamic-bit-op rows, is never reached at a data fault;
 - E-M4: `cur_opcode` stored after dispatch.
 
 **Existing tests to amend where they live.** Gate 3 runs the CPU suites and lists every assertion of the pushed PC (+0). Candidates by grep: `tests/machine/test_cpu_address_error.c`, `test_cpu_address_error_sp_relative.c`, `test_cpu_move_matrix.c` (its AE frames), `test_cpu_timing_exposure.c`, `test_cpu_dispatch_index.c` (`cur_opcode` in any whole-struct comparison). The R0367 corpus harness excludes the PC (`CORRECTNESS_CAMPAIGN_STATE.md:460-463`) and must report unchanged figures. If the corpus is fetched (`tools/fetch_vectors.sh`), its stacked-PC agreement with A1 is reported per family, as information.
@@ -379,22 +388,23 @@ uint8_t trace_pending;
 |---|---|---|---|
 | T-F1 | `NOP` | 2 | step 1 executes, `trace_pending` 1. Step 2: PC $002000, SR $2000, SSP $003FFA, (SSP) = $A000, (SSP+2).L = $00001002; step 2's published cell 34/4/3 EXACT. **Fails on base** (PC $1004 after 2 steps). |
 | T-F2 | SR = $2000; `MOVE #$A000,SR` ($46FC $A000); `NOP` | 3 | no trace after the MOVE; step 3 is the trace of the NOP (stacked PC $1006). **Fails on base.** |
-| T-F3 | `ANDI #$7FFF,SR` ($027C $7FFF) | 2 | traced: stacked SR $A000, PC $1004; the handler runs with SR $2000. **Fails on base.** |
+| T-F3 | `ANDI #$7FFF,SR` ($027C $7FFF) | 2 | traced: stacked **SR $2000** (the SR after the instruction completes: UM 6.3.8 copies it at the trace's start, and `am_cpu_raise_exception` pushes the current SR), PC $1004; the handler runs with SR $2000. **Fails on base.** [Gate 1 had $A000, which cannot occur; attempt 2 C-3] |
 | T-F4 | `TRAP #0` ($4E40) | 2 | step 1: the TRAP frame (SR $A000, PC $1002) at $3FFA; PC $3000. Step 2: the trace frame at $3FF4, SR $2000, PC $00003000; PC $2000. **Fails on base.** |
 | T-F5 | an illegal opcode ($4AFC); separately `TST.L $0001.W` | 1, then 2 | the illegal or AE frame; `trace_pending` 0; step 2 executes the handler's NOP (no trace frame). Regression-shaped, **fails on a mutant**. |
-| T-F6 | INTENA = $C020 (SET, INTEN, VERTB: a level-3 source) set beforehand, INTREQ clear; at X **`MOVE.W #$8020,$DFF09C`** (INTREQ SET VERTB: $33FC $8020 $00DF $F09C), so **the traced instruction raises the request itself** (Gate 2 finding 9) | 3+ | step 1 executes the MOVE (traced) and raises level 3. Step 2 is the trace entry (frame SR $A000, PC $1008), and the poll is not reached. Step 3's poll takes level 3, once CC-41's 3-CCK window has passed the sample point (R0563); if the window has not passed, step 3 runs the trace handler's NOP and the interrupt follows at step 4, and the test asserts whichever CC-41 gives, computed from the recorded `cpu_req_cck`. The interrupt frame lands above the trace frame, PC $5000; the RTE at $5000 returns into the trace handler at $2000. **Fails on base.** |
+| T-F6 | SR = **$A300** (T, S, interrupt mask 3); INTENA = $C020 and INTREQ = $8020 set beforehand (level 3 pending, masked); at X **`MOVE #$A000,SR`** ($46FC $A000), which lowers the mask with an SR write, not a register write, so CC-41 hides nothing (attempt 2, C-2) | 3 | step 1: the poll does not take level 3 (3 is not above mask 3); the MOVE executes, traced. **Step 2: the trace entry** (frame SR $A000, PC $1004; SR becomes $2000). **Step 3: the interrupt** (frame SR $2000, PC $00002000, above the trace frame; PC $5000). The RTE at $5000 returns into the trace handler at $2000. F-M1 (the clause after the poll) instead takes the interrupt at step 2. **Fails on base.** |
+| T-F6b | INTENA = $C020 set beforehand, INTREQ clear; at X `MOVE.W #$8020,$DFF09C` ($33FC $8020 $00DF $F09C): the traced instruction raises the request by a register write | 3+ | a **guard for CC-41's composition (D5)**, not F-M1's killer. Under CC-41 the level is hidden from step 2's sample in the correct machine and in the mutant alike. Step 2 is the trace entry (frame SR $A000, PC $1008). The interrupt follows at the first poll whose sample CC-41 lets see it, computed from the recorded `cpu_req_cck`. The interrupt frame lands above the trace frame. **Fails on base.** |
 | T-F7 | `STOP #$A000` ($4E72 $A000) | 2 | step 1: `stopped` 1, SR $A000. Step 2: `stopped` 0; frame SR $A000, PC $1004; PC $2000. **Fails on base** (stays stopped). |
 | T-F8 | `JMP $1001.W` ($4EF8 $1001) | 2 | no trace frame; step 2 is the instruction-fetch Address Error with stacked PC $1001 (CC-48 (1), and E's T-E14). Regression guard against the base, **fails on a mutant without D8**. |
 | T-F9 | SR = $2000; at X an `RTE` whose stacked SR is $A000 (prepared on the stack) | 2 | the instruction after the RTE is traced, the RTE is not. Then with SR $A000 at the RTE's start: the RTE is traced. **Fails on base.** |
-| T-F10 | line A opcode ($A000) | 1 | line-A frame; no trace (D2). |
-| T-F11 | T-F6's sequence (the request raised by the traced instruction), recording `bus.cpu_req_cck` | - | the first poll after the trace step samples at the trace entry's last bus cycle (equal to the value after step 2); `cpu_req_end` after step 2 = `timing.cck` after step 2 (D5) |
+| T-F10 | line A opcode ($A000) | 1 | line-A frame; no trace (D2). **Regression guard: passes on base** (attempt 2, N-2). |
+| T-F11 | T-F6b's sequence (the request raised by the traced instruction), recording `bus.cpu_req_cck` | - | the first poll after the trace step samples at the trace entry's last bus cycle (equal to the value after step 2); `cpu_req_end` after step 2 = `timing.cck` after step 2 (D5) |
 | T-F12 | `DIVU #0,D0` ($80FC $0000) | 2 | divide-by-zero frame (vector 5, handler $6000); then the trace frame stacking $00006000 and SR $2000 (D3). **Fails on base.** |
-| T-F13 | a traced NOP whose execution is made to fail (a bench memory that refuses the opcode read, `am_memory_prefetch_read16` non-OK) | 1, then the same step again with the memory restored | after the failure `trace_pending` is 0 and the CPU untouched; the retried step executes the NOP and sets `trace_pending`; the following step takes the trace (Gate 2 finding 7). **Fails on a mutant** that keeps the flag. |
-| T-F14 | `CHK D1,D0` ($4181) with D0 = $FFFF (negative) | 2 | CHK frame (vector 6, handler $6100); then the trace frame stacking $00006100 (D3; Gate 2 finding 9) |
-| T-F15 | `TRAPV` ($4E76) with V set (SR = $A002) | 2 | TRAPV frame (vector 7, handler $6200); then the trace frame stacking $00006200 (D3) |
+| T-F13 | a traced NOP whose execution is made to fail. **The failure is induced by clearing `memory.initialized`** before the step and restoring it after: `am_memory_prefetch_read16` then returns `AM_ERROR_NOT_INITIALIZED` (`src/machine/am_memory.c:1303-1311`), and `am_cpu_execute_instruction` returns it before dispatch (attempt 2, N-3) | 1, then the same step again with the memory restored | after the failure `trace_pending` is 0 and the CPU untouched; the retried step executes the NOP and sets `trace_pending`; the following step takes the trace (Gate 2 finding 7). **Fails on a mutant** that keeps the flag. |
+| T-F14 | `CHK D1,D0` ($4181) with D0 = $FFFF (negative) | 2 | CHK frame (vector 6, handler $6100); then the trace frame stacking $00006100 (D3; Gate 2 finding 9). **Fails on base.** |
+| T-F15 | `TRAPV` ($4E76) with V set (SR = $A002) | 2 | TRAPV frame (vector 7, handler $6200); then the trace frame stacking $00006200 (D3). **Fails on base.** |
 
 **Mutants:**
-- F-M1: the clause after the poll (killed by T-F6);
+- F-M1: the clause after the poll (killed by T-F6, the $A300 form; attempt 2 C-2);
 - F-M2: vector 5/6/7/32 dropping the trace (T-F4, T-F12, T-F14, T-F15);
 - F-M6: `trace_pending` kept on a failed execution (T-F13);
 - F-M3: no D8 (T-F8);

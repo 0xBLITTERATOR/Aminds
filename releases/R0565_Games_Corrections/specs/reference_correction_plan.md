@@ -1,5 +1,5 @@
 R0565 - GATE 1 SPECIFICATION, SECTION I: THE REFERENCE CORRECTION PLAN (ONE BASE-PLUS-PATCH, AFTER R0563's)
-2026-11-22. Opus 5.5. Status: RATIFIED 2026-11-22 by his advance words (risposte.md); text at commit a9b279f2 (the Gate 2 rework of attempt 1; first ratified text eb8c6adf).
+2026-11-22. Opus 5.5. Status: RATIFIED 2026-11-22 by his advance words (risposte.md); text at commit <TBD3> (unchanged by Gate 2 attempt 2; restamped with the release's texts) (the Gate 2 rework of attempt 1; first ratified text eb8c6adf).
 His Q1 a, within the bundled answer "a: tutte raccomandate (Recommended)": one Reference correction patch for the
 release (R0556's precedent, R4 a). Procedure: ADR-0023 Amendment A1; reference/README.md "The procedure", steps 1-6.
 Gate 1 writes NOTHING under reference/. This is the plan Gate 3 executes.

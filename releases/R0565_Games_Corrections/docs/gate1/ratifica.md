@@ -31,6 +31,11 @@ RATIFICATO DALLE TUE PAROLE
    frozen-reference-r0565 (tua Q1 a), tre righe di seduta (tua Q9 a), Gate 2 cieco e Gate 3 su Opus (tua Q10 a).
 
 DA SAPERE (informazione, non domande)
+- D e la regola di A1 (R0465, Gate 2 tentativo 2, C-1): quando ratificasti A1 ($3C/$D0 = 40 parole), lo scambio
+  poggiava su quattro gambe. Una era che il manuale stesso "si correggeva" a $18/$D8 (49 parole). Con A3, a $D8 vale la
+  formula (50) e quella gamba cade. Restano le altre: il Workbench del Kickstart disegnato senza taglio, le 40 parole
+  per riga misurate, l'aritmetica di node02CD, gli emulatori. La regola di A1 non cambia e non c'e' niente da
+  decidere: i testi ora nominano le ragioni che restano.
 - D (Lionheart): la bozza del Gate 0 diceva "si legge sempre l'unita' dopo lo stop". Avrebbe cambiato anche 480
   finestre che non finiscono a $D8, tra cui lo scorrimento hires dell'AHRM $38/$D4 (da 41 a 42 parole, contro la
   formula). Il testo ratificato fa solo quello che chiedeva la tua Q4: la formula a $D8. Le altre finestre

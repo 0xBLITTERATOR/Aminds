@@ -1,10 +1,13 @@
 # R0565 — The games: seven model corrections found by the survey of "Aminds game"
 
-**Status (2026-11-22): Gate 2 attempt 1 BLOCKED (narrowly), reworked; a targeted blind re-review is next.** This document is RATIFIED 2026-11-22 by his advance words (risposte.md); text at commit a9b279f2 (the Gate 2 rework; first ratified text eb8c6adf).
+**Status (2026-11-22): Gate 2 PASSED WITH CONDITIONS at attempt 2 (targeted, blind, Opus; `docs/gate2/blind_review_2.md`); C-1..C-7 and N-1..N-4 applied (`docs/gate2/response_2.txt`); no rule changed; no further blind attempt (the review's own words). Next: Gate 3 (Opus), on a `main` that carries R0563.** This document is RATIFIED 2026-11-22 by his advance words (risposte.md); text at commit <TBD3> (the Gate 2 rework; first ratified text eb8c6adf).
 - **His words, as received:** *"ok ratifico a priori tutto quello che avrai da richiedermi al punto 2"* (`docs/gate0/risposte.md`, "Advance ratification", with its bounds). They ratify the amendment texts, ADR-0087, this document and the specs, within his Q1-Q11.
 - **The five points outside those bounds are decided** by his answers, as received (`docs/gate0/risposte.md`, 2026-11-22): E-1 *"a: solo questa istruzione (Recommended)"*; G4 *"a: solo l'accensione (Recommended)"*; CC-45, C-IL7's line-312 case and CC-48 (1) *"a: tutte raccomandate (Recommended)"*. The sitting is decided too: *"a: tre righe (Recommended)"*.
 - **Gate 2, attempt 1** (blind, Opus; `docs/gate2/blind_review_1.md`): BLOCKED on findings 1 and 2, with conditions 3-12 and notes N1-N6. Every item is applied in the texts and specs; none changes a rule A-G (`docs/gate2/response_1.md`). Finding 2's evidence was measured on the host: two VPOSW writes, both $8001 from $FCAF90 (`docs/gate2/evidence/vposw_values.txt`).
-- **Next:** the targeted blind re-review of the changed texts (Opus), then Gate 3 (Opus) on a `main` that carries R0563.
+- **Gate 2, attempt 2** (targeted, blind, Opus): PASS WITH CONDITIONS C-1..C-7. C-1 names A1's surviving grounds after A3 and adds a DA SAPERE line to `ratifica.md`. C-2..C-7 are test fixes (T-F6, T-F3, E-M3, T-E-PREMISE, B-M4's killer, ADR-0087's T-F2). N-1..N-4 are labels and statements. All are applied, and none changes a rule.
+- **Next:** Gate 3 (Opus) on a `main` that carries R0563.
+
+*(2026-11-22: this said a targeted blind re-review was next, true only until attempt 2. Fixed, not worked around.)*
 
 *(2026-11-22: this said "Gate 1 DONE", that five points waited for his answer, and that the blind Gate 2 was next, true only until his answers and Gate 2's attempt 1. Fixed, not worked around.)*
 - No `src/` or `reference/` file has changed on any branch.

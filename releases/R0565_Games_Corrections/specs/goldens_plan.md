@@ -1,5 +1,5 @@
 R0565 - GATE 1 SPECIFICATION, SECTION H: THE GOLDENS, REGENERATED AND COMPARED
-2026-11-22. Opus 5.5. Status: RATIFIED 2026-11-22 by his advance words (risposte.md); text at commit a9b279f2 (the Gate 2 rework of attempt 1; first ratified text eb8c6adf).
+2026-11-22. Opus 5.5. Status: RATIFIED 2026-11-22 by his advance words (risposte.md); text at commit <TBD3> (unchanged by Gate 2 attempt 2; restamped with the release's texts) (the Gate 2 rework of attempt 1; first ratified text eb8c6adf).
 His Q3 a accepted it, as received: "a: accetto (Recommended)", against the warning "I golden si rigenerano tutti".
 
 0. WHAT golden/ HOLDS AND WHAT CHANGES
