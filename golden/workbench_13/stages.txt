@@ -5,6 +5,14 @@
 # R0549 (ADR-0036 Amendment A3, Francesco 2026-11-01): unchanged - boot_blits_begin and screen_opens show the same
 # picture at the same field; quiescent stays at 5000, the settled desktop, whose title bar now reads 887200
 # free memory instead of 887144 (the frame hash changes; R0549 docs/gate3_implementation_notes.md).
+# [R0565 (ADR-0040 A1 / ADR-0025 A1, Q3 a): re-anchored by the code-region rule of specs/goldens_plan.md section 3 - the R-noG anchor
+# (the corrected Reference without G, whose F lines equal golden's but field 57's) found again in the corrected run as the same
+# picture on the rows the two share (0-311, the exporter's per-line hashes) at the same position in its run of equal pictures, the
+# run chosen nearest the (f - 105)/313 expectation; every field from 105 on is 313 lines, so the same Amiga instant falls earlier.
+# Moved: screen_opens 1250 -> 1246. Was: 500 1250 5000.]
+# [R0565: quiescent stays at 5000 (plan section 3: a settled-desktop identity, not moved for the arithmetic); its rows 45-51
+# differ from R-noG's - the title bar's free memory, 887,224 against 887,200 - traced to one fewer 18-byte AllocMem by
+# intuition.library at about field 523 (24 bytes with exec's rounding); releases/R0565_Games_Corrections/docs/gate3/evidence.]
 boot_blits_begin 500
-screen_opens 1250
+screen_opens 1246
 quiescent 5000

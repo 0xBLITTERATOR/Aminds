@@ -47,7 +47,12 @@ run() {   # run <variant|clean> <title>
     [ "$v" = clean ] && RB="$B/refexport" || RB="$S/$v/build/refexport"
     local title n extra=(); title=$(sed -n 's/^title //p' "$ROOT/golden/$t/manifest.txt"); n=$(sed -n 's/^fields //p' "$ROOT/golden/$t/manifest.txt")
     [ "$v" != clean ] && extra=(--rows "$R/rows" --frames "$R/frames" --every 1500)
-    R0565_LOG="$R/probe.log" nice -n 19 "$RB" --rom "$ROM" --adf "$(adf_of "$t")" --fields "$n" --stages "$ROOT/golden/$t/stages.txt" --title "$title" \
+    # the variants read the stages golden/ was exported with (the code commit's, before section 3's re-anchoring), so that (1a) compares
+    # S lines at the same anchors; the clean export reads the re-anchored stages.txt that goes into golden/ (Gate 3 recipe fix: the first
+    # run of this script gave every variant the new anchors and (1a) failed on the S lines alone)
+    local st="$ROOT/golden/$t/stages.txt"
+    if [ "$v" != clean ]; then git -C "$ROOT" show "$C:golden/$t/stages.txt" > "$S/stages_old.$t.txt" && st="$S/stages_old.$t.txt"; fi
+    R0565_LOG="$R/probe.log" nice -n 19 "$RB" --rom "$ROM" --adf "$(adf_of "$t")" --fields "$n" --stages "$st" --title "$title" \
         --commit "$C" --out "$R/manifest" "${extra[@]}" > /dev/null 2> "$R/err.txt"; echo $? > "$R/rc"
 }
 for t in workbench_13 capricorn_one state_of_the_art; do

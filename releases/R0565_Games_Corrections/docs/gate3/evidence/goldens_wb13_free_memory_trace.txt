@@ -1,0 +1,24 @@
+R0565 Gate 3 - goldens check (3), Workbench 1.3: the corrected frame differs from R-noG's at fields 4500 and 5000 on rows 45-51 only (the
+title bar's free memory). Traced by measurement (goldens_plan.md section 2 (3)), with the scratch instrument (edit_script/instrument.py):
+chip and slow RAM dumped at the close of field 4500 in both runs, exec's memory lists walked (edit_script/execmem.py; RKM exec/memory.h
+offsets), and every entry of exec's Allocate ($FC16D8) and Deallocate ($FC1740) logged through field 4500. No memory bytes are committed.
+
+== exec's free memory at the close of field 4500
+R-noG: ExecBase c00276
+  header c004c2 c004e8-c7e800 free 438576, 43 chunks, sum 438576
+  header 000400 000420-080000 free 448624, 3 chunks, sum 448624
+corrected: ExecBase c00276
+  header c004c2 c004e8-c7e800 free 438600, 33 chunks, sum 438600
+  header 000400 000420-080000 free 448624, 3 chunks, sum 448624
+   R-noG: 448,624 + 438,576 = 887,200 free (the title bar's figure); corrected: 448,624 + 438,600 = 887,224. The 24 bytes are in the
+   slow-RAM header ($C004C2); chip RAM is equal.
+
+== Allocate/Deallocate through field 4500 (2,599 calls in R-noG, 2,598 in the corrected run)
+   the two runs' calls as multisets of (call, size) differ in exactly: {('Allocate', 18): (29, 28)}
+   net bytes requested: R-noG 152196, corrected 152178 (difference 18; exec rounds a request to 8 bytes, so 18 -> 24)
+   the 18-byte requests from field 500 on: R-noG fields [519, 523, 527, 528] corrected fields [518, 526, 527]
+   The stack at R-noG's extra request (field 523, line 99) runs through $FE01EC to $FD7F68, inside intuition.library's resident range
+   ($FD3D8C-$FDFF94, read from the ROM's RomTag), like the requests at 519 and 528 that both runs make. So the 24 bytes are one
+   18-byte AllocMem that intuition.library makes in R-noG about 10.5 s after power-on and not in the corrected run, whose fields after
+   105 are one line longer: a timing-dependent allocation count, every other allocation and every deallocation equal. Explained;
+   the desktop is settled at 5000 in both, so quiescent stays at 5000 (plan section 3).
