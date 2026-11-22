@@ -188,6 +188,8 @@ Gate 3 greps the suite for the other addresses (`test_machine_timed_bus.c`, `tes
   ```
   For a clamped stop of $D8 the A1 rounding never moves `stop` ($D8 is on the grid or the rounding would pass $D8), so `stop == clamped_stop == $D8` there and `last` = $DC.
 
+  > **[Annotated by D-A3.1 (A3.2), the addendum to ADR-0026 Amendment A3 (R0565), RATIFIED by Francesco 2026-11-22 ("a: ratifico (Recommended)"); 2026-11-22.]** *In the new machine this test is written `if (hires && (uint16_t)(stop + w.unit) <= (uint16_t)(AM_CHIPSET_DDF_MAX + (uint16_t)((clamped_stop == AM_CHIPSET_DDF_MAX) * w.unit))) {`, the same function (0 of 2,097,152 inputs differ, `tests/host/check_d_addendum_equiv.sh`), because with the text above the board compiler lays out the per-colour-clock function differently and Spooky Town's t = 10 failed rule L (inferred cause; `docs/gate4/t10_investigation.md`). The Frozen Reference keeps the text above (`docs/adr/0026-bitplane-dma.md`, D-A3.1).*
+
 **Tests** (`tests/host/test_games_d_hires_d8.c`; the group-5 harness of `tests/machine/test_bitplane_dma.c` by inclusion). The hires word count, and the last claimed cell, from `bpl_ddf_window` through `am_ep_bpl_class`:
 
 | DDFSTRT/DDFSTOP | words | last cell | kind |
@@ -507,6 +509,9 @@ The timing suites that drive a bare clock never write VPOSW and keep 312.
    - the tick's wrap.
 
    This is R0563's `check_ipl_text.sh` shape.
+
+   > **[Annotated by D-A3.1 (A3.2), the addendum to ADR-0026 Amendment A3 (R0565), RATIFIED by Francesco 2026-11-22 ("a: ratifico (Recommended)"); 2026-11-22.]** *For D, statement for statement but for ONE declared, exact substitution (D-A3.1 (A3.2)): the Reference's condition line becomes, in the new machine, the reason comment and the equivalent condition; `check_r0565_twins.sh` requires each text exactly once and the functions otherwise equal character for character.*
+
 8. **The cores schedule** (Denise on core 1, the flip on core 2): the Oracle at epsilon = 0 with `AM_CORES` on the five titles (R0563 precedent).
 
 ## K. The Oracle at epsilon = 0, and the games
