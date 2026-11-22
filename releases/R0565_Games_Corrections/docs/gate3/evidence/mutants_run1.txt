@@ -1,0 +1,83 @@
+R0565 Gate 3 (3): mutate_games.py, run 1 (all 26 mutants of spec sections A-G, each in BOTH trees; host gcc 14.2, nice 19, -j3).
+F-M1 SURVIVED in run 1: a test-authoring bug in T-F6 (CC-41's window of the setup writes still open at step 2), fixed, then run 2.
+
+M0 (no mutation): PASS - every test passes in both trees
+A-M1: KILLED in both trees by T-A1 T-A2 T-A3 (spec names: T-A1 T-A2 T-A3)
+    new: rc 1, 3 failing checks; first: [FAIL] *** T-A1: the four words admitted are D1..D4 (the first after the first post-start match)
+    _ref: rc 1, 3 failing checks; first: [FAIL] *** T-A1: the four words admitted are D1..D4 (the first after the first post-start match)
+B-M1: KILLED in both trees by T-B1 T-B11 T-B2 T-B3 T-B4 T-B7 (spec names: T-B1)
+    new: rc 1, 9 failing checks; first: [FAIL] *** T-B1: SP is first raised at underflow 16 (seen at 15, 1 raises)
+    _ref: rc 1, 9 failing checks; first: [FAIL] *** T-B1: SP is first raised at underflow 16 (seen at 15, 1 raises)
+B-M2: KILLED in both trees by T-B2 (spec names: T-B2)
+    new: rc 1, 2 failing checks; first: [FAIL] *** T-B2: SP at underflows 16 and 32 (1 raises: 16, 0)
+    _ref: rc 1, 2 failing checks; first: [FAIL] *** T-B2: SP at underflows 16 and 32 (1 raises: 16, 0)
+B-M3: KILLED in both trees by T-B5 (spec names: T-B5)
+    new: rc 1, 3 failing checks; first: [FAIL] *** T-B5: both fields are 0 after SPMODE 1 -> 0
+    _ref: rc 1, 3 failing checks; first: [FAIL] *** T-B5: both fields are 0 after SPMODE 1 -> 0
+B-M4: KILLED in both trees by T-B12 (spec names: T-B12)
+    new: rc 1, 1 failing checks; first: [FAIL] *** T-B12: ICR bit 3 (SP) reads set after SPMODE 1 -> 0 (read $01)
+    _ref: rc 1, 1 failing checks; first: [FAIL] *** T-B12: ICR bit 3 (SP) reads set after SPMODE 1 -> 0 (read $01)
+C-M1: KILLED in both trees by T-C1 (spec names: T-C1)
+    new: rc 1, 4 failing checks; first: [FAIL] *** T-C1: $5A5A at $100000 reads at $000000 ($1234)
+    _ref: rc 1, 4 failing checks; first: [FAIL] *** T-C1: $5A5A at $100000 reads at $000000 ($1234)
+C-M2: KILLED in both trees by (no *** line) (spec names: T-C1)
+    new: rc -11, 0 failing checks; first: -
+    _ref: rc -11, 0 failing checks; first: -
+C-M3: KILLED in both trees by T-C2 (spec names: T-C2)
+    new: rc 1, 1 failing checks; first: [FAIL] *** T-C2: $0F0000 costs the same (2 CCK, steal 0) as $070000 (126, 124): class ARBITRATED
+    _ref: rc 1, 1 failing checks; first: [FAIL] *** T-C2: $0F0000 costs the same (2 CCK, steal 0) as $070000 (126, 124): class ARBITRATED
+C-M4: KILLED in both trees by T-C3 (spec names: T-C3)
+    new: rc 1, 1 failing checks; first: [FAIL] *** T-C3: $080000 reads chip[0] ($353C), not the ROM (the overlay is not repeated)
+    _ref: rc 1, 1 failing checks; first: [FAIL] *** T-C3: $080000 reads chip[0] ($353C), not the ROM (the overlay is not repeated)
+D-M1: KILLED in both trees by T-D T-D-SWEEP (spec names: T-D ($38/$D4))
+    new: rc 1, 5 failing checks; first: [FAIL] *** T-D: $38/$D4 = 41, last $DB (guard; Gate 0's patch gives 42) - measured 42 words, last $DF
+    _ref: rc 1, 5 failing checks; first: [FAIL] *** T-D: $38/$D4 = 41, last $DB (guard; Gate 0's patch gives 42) - measured 42 words, last $DF
+D-M2: KILLED in both trees by T-D T-D-LINE T-D-SWEEP (spec names: T-D ($30/$D8))
+    new: rc 1, 10 failing checks; first: [FAIL] *** T-D: $30/$D8 = 44, last cell $DF (Lionheart; base 43, $DB) - measured 43 words, last $DB
+    _ref: rc 1, 10 failing checks; first: [FAIL] *** T-D: $30/$D8 = 44, last cell $DF (Lionheart; base 43, $DB) - measured 43 words, last $DB
+D-M3: KILLED in both trees by T-D T-D-SWEEP (spec names: T-D ($38/$D4))
+    new: rc 1, 5 failing checks; first: [FAIL] *** T-D: $38/$D4 = 41, last $DB (guard; Gate 0's patch gives 42) - measured 42 words, last $DF
+    _ref: rc 1, 5 failing checks; first: [FAIL] *** T-D: $38/$D4 = 41, last $DB (guard; Gate 0's patch gives 42) - measured 42 words, last $DF
+E-M1: KILLED in both trees by T-E-LEN T-E1 T-E10 T-E11 T-E12 T-E13 T-E15 T-E16 T-E2 T-E3 T-E4 T-E5 T-E6 T-E7 T-E8 T-E9 [FAIL] *** companion MOVE.L D0,-(A1), A1 = $1003 (R0382's +2 address rule unchanged): stacked PC $001000 (expected $001002) (spec names: T-E1)
+    new: rc 1, 23 failing checks; first: [FAIL] *** T-E1 TST.L $0001.W: stacked PC $001000 (expected $001004)
+    _ref: rc 1, 23 failing checks; first: [FAIL] *** T-E1 TST.L $0001.W: stacked PC $001000 (expected $001004)
+E-M2: KILLED in both trees by T-E-LEN T-E7 (spec names: T-E7)
+    new: rc 1, 2 failing checks; first: [FAIL] *** T-E7 MOVE.L $00001001.L,(d16,A1) source fault: stacked PC $001008 (expected $001006)
+    _ref: rc 1, 2 failing checks; first: [FAIL] *** T-E7 MOVE.L $00001001.L,(d16,A1) source fault: stacked PC $001008 (expected $001006)
+E-M3: KILLED in both trees by T-E-LEN T-E16 (spec names: T-E16)
+    new: rc 1, 2 failing checks; first: [FAIL] *** T-E16 ADDI.L #1,(A0), A0 odd (the immediates row's long case): stacked PC $001004 (expected $001006)
+    _ref: rc 1, 2 failing checks; first: [FAIL] *** T-E16 ADDI.L #1,(A0), A0 odd (the immediates row's long case): stacked PC $001004 (expected $001006)
+E-M4: KILLED in both trees by T-E-PREMISE T-E10 T-E11 T-E13 T-E16 T-E2 T-E3 T-E7 T-E9 [FAIL] *** companion MOVE.L D0,-(A1), A1 = $1003 (R0382's +2 address rule unchanged): stacked PC $001004 (expected $001002) (spec names: T-E1)
+    new: rc 1, 12 failing checks; first: [FAIL] *** T-E2 TST.W $00001001.L: stacked PC $001004 (expected $001006)
+    _ref: rc 1, 12 failing checks; first: [FAIL] *** T-E2 TST.W $00001001.L: stacked PC $001004 (expected $001006)
+F-M1: SURVIVED in both trees by (no *** line) (spec names: T-F6)
+    new: rc 0, 0 failing checks; first: -
+    _ref: rc 0, 0 failing checks; first: -
+F-M2: KILLED in both trees by T-F12 T-F14 T-F15 T-F4 (spec names: T-F4 T-F12 T-F14 T-F15)
+    new: rc 1, 4 failing checks; first: [FAIL] *** T-F4: step 2: the trace frame at $3FF4, SR $0000 PC $00000000 (expected $2000, $00003000); PC $003002
+    _ref: rc 1, 4 failing checks; first: [FAIL] *** T-F4: step 2: the trace frame at $3FF4, SR $0000 PC $00000000 (expected $2000, $00003000); PC $003002
+F-M3: KILLED in both trees by T-F8 (spec names: T-F8)
+    new: rc 1, 2 failing checks; first: [FAIL] *** T-F8: no trace pending after an instruction that leaves an odd pc (D8)
+    _ref: rc 1, 2 failing checks; first: [FAIL] *** T-F8: no trace pending after an instruction that leaves an odd pc (D8)
+F-M4: KILLED in both trees by T-F12 T-F14 T-F15 T-F2 T-F3 T-F4 T-F9 (spec names: T-F2 T-F3)
+    new: rc 1, 10 failing checks; first: [FAIL] *** T-F2: step 2 executes the NOP (no trace after the MOVE) (pc $002000)
+    _ref: rc 1, 10 failing checks; first: [FAIL] *** T-F2: step 2 executes the NOP (no trace after the MOVE) (pc $002000)
+F-M5: KILLED in both trees by T-F7 (spec names: T-F7)
+    new: rc 1, 1 failing checks; first: [FAIL] *** T-F7: step 2: stopped 0, frame SR $A000 PC $00001004, pc $002000
+    _ref: rc 1, 1 failing checks; first: [FAIL] *** T-F7: step 2: stopped 0, frame SR $A000 PC $00001004, pc $002000
+F-M6: KILLED in both trees by T-F13 (spec names: T-F13)
+    new: rc 1, 3 failing checks; first: [FAIL] *** T-F13: after the failure trace_pending is 0 and the CPU untouched
+    _ref: rc 1, 3 failing checks; first: [FAIL] *** T-F13: after the failure trace_pending is 0 and the CPU untouched
+G-M1: KILLED in both trees by T-G2 T-G3 T-G4 T-G6 (spec names: T-G2)
+    new: rc 1, 7 failing checks; first: [FAIL] *** T-G2: the ten following fields are 313 lines each (LACE 0: the flop is kept)
+    _ref: rc 1, 7 failing checks; first: [FAIL] *** T-G2: the ten following fields are 313 lines each (LACE 0: the flop is kept)
+G-M2: KILLED in both trees by T-G4 (spec names: T-G4)
+    new: rc 1, 3 failing checks; first: [FAIL] *** T-G4: the field had 313 lines (284087 CCK)
+    _ref: rc 1, 3 failing checks; first: [FAIL] *** T-G4: the field had 313 lines (284087 CCK)
+G-M3: KILLED in both trees by T-G1 T-G3 T-G6 (spec names: T-G1)
+    new: rc 1, 8 failing checks; first: [FAIL] *** T-G1: VPOSR read by the next instruction has bit 15 = 1 ($0000)
+    _ref: rc 1, 8 failing checks; first: [FAIL] *** T-G1: VPOSR read by the next instruction has bit 15 = 1 ($0000)
+G-M4: KILLED in both trees by (no *** line) (spec names: T-G8)
+    new: rc 1, 1 failing checks; first: [FAIL] T-G8: LOF unchanged by the byte write
+    _ref: rc 1, 1 failing checks; first: [FAIL] T-G8: LOF unchanged by the byte write
+R0565 MUTANTS: FAIL (25 of 26 killed)

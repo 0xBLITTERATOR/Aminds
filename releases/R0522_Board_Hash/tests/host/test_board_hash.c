@@ -269,7 +269,11 @@ int main(void)
          * ipl_clock and ipl_poll_cck (D-A3.6), so every barrier record's group 3 and hash move; the stream equals alpha(A2)'s, A2 with only those
          * two fields dropped, byte for byte (C-7; the reviewer's 227aa4b7...); the manifest below is unchanged. Re-pinned after the Oracle at
          * epsilon = 0 passed on the five titles. Amended where it lives. Was: 04f939eb... (A2's).] */
-        CHECK(!strncmp(out, "227aa4b7fc38cdd1cb8417ab4141d79e0baf442a4229edebd7b00311b5a378eb", 64), "*** AMBAR2 sha256 227aa4b7... - the R0563 machine's (ADR-0023 A3; A2's 04f939eb..., R0555's v2.2 f3708bed... and R0521's v2.1 3797d441... before it, docs/t7b_reference.txt)");
+        /* [R0565 (ADR-0011 A1, ADR-0087 D1, ADR-0022 A2; RATIFIED by Francesco 2026-11-22, docs/gate0/risposte.md): group 2 hashes the 68000's
+         * cur_opcode and trace_pending and group 4 the CIAs' sdr_out_left and sdr_out_pending, so every barrier record's hash, group 2 and group 4
+         * move; groups 0, 1, 3, 5, 6 and 7 are equal to A3's in all 18,720 records (measured at Gate 3); the manifest below is unchanged.
+         * Re-pinned after the Oracle at epsilon = 0 passed on the five titles. Amended where it lives. Was: 227aa4b7... (R0563 A3's).] */
+        CHECK(!strncmp(out, "040e5669b6f4ca165160e5aa8ef0d851df1ac7e7c22d4034239ab74ead0a59cf", 64), "*** AMBAR2 sha256 040e5669... - the R0565 machine's (ADR-0011 A1, ADR-0087, ADR-0022 A2; R0563 A3's 227aa4b7..., A2's 04f939eb..., R0555's v2.2 f3708bed... and R0521's v2.1 3797d441... before it, docs/t7b_reference.txt)");
         CHECK(strlen(out) > 65 && !strncmp(out + 65, "ef63c0d64f8599bb10dee375ed24fdceaca54c0b0071d3cdad2f1cc167aa99ab", 64), "and the manifest's, ef63c0d6...");
         {   /* the Reference build's parser changed too (Decision (e)): same manifest */
             snprintf(cmd, sizeof cmd, "'%s' --rom '%s' --adf '%s/State of the Art (Spaceballs).adf' --fields 60 --script '%s/releases/R0522_Board_Hash/tests/host/t7b_script.txt' --out '%s' 2>/dev/null && sha256sum '%s' | cut -c1-64",
