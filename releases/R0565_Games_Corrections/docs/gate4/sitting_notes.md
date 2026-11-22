@@ -39,6 +39,32 @@ The F12 catalogue drops three ADFs with long names:
 
 This is R0564's existing name limit, not an R0565 defect.
 
-## Boot 2
+## Boot 2 (2026-11-22)
 
-Not run. It is held until the t = 10 decision; see `gate4/t10_investigation.md`.
+**Image:** `kernel8-r0565-c2-h-wb13.img` (`950a944d…`), from his card.
+**Log:** `logs/r0565_c2_h_wb13.log`.
+
+**Why it ran.** The session had asked to hold this boot until the t = 10 fix. He had already copied the image to his card and ran it.
+
+**Is it still valid?** Yes. `t7c` leaves the machine's output identical, which the exhaustive equivalence test and the host Oracle show. So the board-Oracle row read on this image stands for the `t7c` image too, by D-A3.8 item 9's argument. Read this way, it saves the next sitting a boot.
+
+### What he said, as received
+
+- His report of the boot: "run 2 completato".
+- Asked whether the picture was stable, the sound continuous, and whether the panel tore as at R0564: "stabile, come R0564".
+  - The tearing is R0564's known single-buffered panel, noted under R-DM-SINGLEBUF: the H image has no flip core.
+
+### What the log shows (read by the session)
+
+- One cold start, up to t = 210.
+- No FATAL and no WARNING.
+- `aw: fields=249/250`, the sign of 313-line fields.
+- Ratio 93-95 in the H image, as at R0564's H boot (94-97). The image hashes and has no flip core, and the Oracle does not need real time.
+
+### The board Oracle
+
+`tools/board_compare_exit.sh` with `build-r0565-cmp` (refexport id `e13c1f39`) was **REFUSED**:
+
+- The capture's medium id is `41be712b011ab944`. The card's `Wb13_1.adf` has sha256 `7bc14ac0…`.
+- No PC copy matches: neither `Wb13_1.adf` nor `Wb13_1_sd_2026-11-15.adf`. Workbench writes to its disk, so the card's file has changed since the last copy.
+- The session asked him to copy the card's file to `/home/francesco/Amiga_Floppy/Wb13_1_sd_2026-11-22.adf`.
