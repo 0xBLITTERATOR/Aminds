@@ -65,6 +65,24 @@
 #include <stdio.h>
 #include <string.h>
 
+/* R0565 (ADR-0011 Amendment A1, A1.2 item 6, RATIFIED 2026-11-22): amended where it lives. am_cpu_execute_instruction now writes
+ * cur_opcode immediately before dispatch - the stated deviation from the untouched-on-failure contract (the field is a transient
+ * description of the instruction now executing, as reset_line is) - so this suite's whole-CPU "untouched" comparisons exclude that one
+ * field; every other byte of am_cpu_t is still compared. trace_pending needs no exclusion: it is sampled at the top and cleared again on
+ * every failed return (ADR-0087 D1). Was: memcmp over the whole am_cpu_t. */
+static int r0565_cpu_cmp(const am_cpu_t *a, const am_cpu_t *b)
+{
+    am_cpu_t x;
+    am_cpu_t y;
+
+    memcpy(&x, a, sizeof(x));
+    memcpy(&y, b, sizeof(y));
+    x.cur_opcode = 0u;
+    y.cur_opcode = 0u;
+    return memcmp(&x, &y, sizeof(x));
+}
+
+
 static int g_failures = 0;
 
 #define CHECK(cond, message) \
@@ -787,7 +805,7 @@ static void test_a_failing_source_read_leaves_its_own_register_untouched(void)
     CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
           "the source read at the injected fault fails");
     memfault_reset();
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0,
+    CHECK(r0565_cpu_cmp(&before, &cpu) == 0,
           "*** a failure BEFORE the access leaves the register untouched: A3 was "
           "NOT incremented, and the cpu is byte-for-byte unchanged");
 }
@@ -1077,9 +1095,12 @@ static void test_odd_destination_raises_address_error_with_the_instructions_own_
           "the Address Error trap itself succeeds, so the instruction returns AM_OK");
     am_memory_read32(&memory, cpu.ssp + 10u, &pushed_pc);
     am_memory_read32(&memory, cpu.ssp + 2u, &fault_address);
-    CHECK(pushed_pc == PC_BASE,
-          "*** the Group-0 frame carries the INSTRUCTION'S OWN pc - pc is advanced "
-          "only after BOTH operands succeed, never between them");
+    /* R0565 ADR-0011 A1 (CC-47, RATIFIED 2026-11-22): amended where it lives. MOVE.L (A0)+,(A1) has no extension words, so the
+     * destination fault stacks X + 2. Was: the instruction's own address (+0). The pc itself still advances only after both operands
+     * succeed - the stacked value is computed from X and the executing opcode. */
+    CHECK(pushed_pc == PC_BASE + 2u,
+          "*** the Group-0 frame carries X + 2 + E (R0565 ADR-0011 A1, CC-47) - pc is advanced "
+          "only after BOTH operands succeed, never between them, so the frame is computed from X");
     CHECK(fault_address == 0x00003001u,
           "the frame's fault address is the odd destination address");
     CHECK(cpu.a[0] == SRC_ADDR + 4u,
@@ -1109,7 +1130,8 @@ static void test_odd_source_raises_address_error_before_any_side_effect(void)
     CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK,
           "the Address Error trap on the SOURCE succeeds");
     am_memory_read32(&memory, cpu.ssp + 10u, &pushed_pc);
-    CHECK(pushed_pc == PC_BASE, "the frame carries the instruction's own pc");
+    /* R0565 ADR-0011 A1 (CC-47): amended where it lives - a source fault of MOVE.L (A0)+,(A1) stacks X + 2. Was: +0. */
+    CHECK(pushed_pc == PC_BASE + 2u, "the frame carries X + 2 (R0565 ADR-0011 A1, CC-47; was the instruction's own pc)");
     CHECK(cpu.a[0] == 0x00002001u,
           "*** a trap BEFORE the access leaves the register untouched: A0 was NOT "
           "incremented");

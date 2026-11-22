@@ -24,7 +24,7 @@ def rw(p, f):
 strip = lambda s: re.sub(r'_Static_assert\((?:(?!_Static_assert)[\s\S])*?"R0532 A2\.D1[^"]*"\);\n', '', s)
 for h in ('include/aminds/am_denise.h', 'include/aminds/am_present.h', 'include/aminds/am_machine.h'):
     rw(T + '/' + h, strip)
-rw(T + '/src/hal/rpi4/main.c', lambda s: s.replace('sizeof(am_machine_t) == 1486080u', 'sizeof(am_machine_t) >= 1u'))   # R0563 (ADR-0023 A3): the OFF figure moved, was 1486096u; R0563 (ADR-0023 A2): was 1486048u; R0559 (ADR-0041 A1 D8 T6): was 1486032u
+rw(T + '/src/hal/rpi4/main.c', lambda s: s.replace('sizeof(am_machine_t) == 1486096u', 'sizeof(am_machine_t) >= 1u'))   # R0563 (ADR-0023 A3): the OFF figure moved, was 1486096u; R0563 (ADR-0023 A2): was 1486048u; R0559 (ADR-0041 A1 D8 T6): was 1486032u
 dn = T + '/include/aminds/am_denise.h'; pr = T + '/include/aminds/am_present.h'
 if L == 'A-1':   rw(dn, lambda s: re.sub(r'_Alignas\(16\) (uint16_t den_line|uint8_t  den_code|uint8_t  den_spr)', r'\1', s))
 if L == 'A-1b':  rw(dn, lambda s: re.sub(r'_Alignas\(16\) (uint16_t colour|uint8_t  code|uint8_t  spr)', r'\1', s))

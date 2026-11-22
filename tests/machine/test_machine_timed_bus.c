@@ -55,6 +55,24 @@
 #include <stdio.h>
 #include <string.h>
 
+/* R0565 (ADR-0011 Amendment A1, A1.2 item 6, RATIFIED 2026-11-22): amended where it lives. am_cpu_execute_instruction now writes
+ * cur_opcode immediately before dispatch - the stated deviation from the untouched-on-failure contract (the field is a transient
+ * description of the instruction now executing, as reset_line is) - so this suite's whole-CPU "untouched" comparisons exclude that one
+ * field; every other byte of am_cpu_t is still compared. trace_pending needs no exclusion: it is sampled at the top and cleared again on
+ * every failed return (ADR-0087 D1). Was: memcmp over the whole am_cpu_t. */
+static int r0565_cpu_cmp(const am_cpu_t *a, const am_cpu_t *b)
+{
+    am_cpu_t x;
+    am_cpu_t y;
+
+    memcpy(&x, a, sizeof(x));
+    memcpy(&y, b, sizeof(y));
+    x.cur_opcode = 0u;
+    y.cur_opcode = 0u;
+    return memcmp(&x, &y, sizeof(x));
+}
+
+
 static int g_failures = 0;
 
 #define CHECK(cond, message) \
@@ -642,7 +660,7 @@ static void test_a_failed_step_keeps_granted_time_and_is_deterministic(void)
           "the faulting operand read is refused before it grants. Nothing was granted, so "
           "nothing stays charged; the point the test preserves is that a failure is "
           "DETERMINISTIC (the retry below charges identically) and uncorrupting");
-    CHECK(memcmp(&cpu_before, &m.cpu, sizeof(cpu_before)) == 0,
+    CHECK(r0565_cpu_cmp(&cpu_before, &m.cpu) == 0,
           "the CPU is byte-for-byte untouched: the handlers' existing contract is unchanged "
           "by the bus path");
     CHECK(m.bus.cycle_cck_debt == 0u,
@@ -655,7 +673,7 @@ static void test_a_failed_step_keeps_granted_time_and_is_deterministic(void)
           "the retry charges exactly the same 0 CCK: the machine is deterministic on failure, "
           "which is why no poisoned flag is added (Decision 6). Still cold (a failed step "
           "leaves the prefetch invalid), so the retry re-reads and re-fails identically");
-    CHECK(memcmp(&cpu_before, &m.cpu, sizeof(cpu_before)) == 0,
+    CHECK(r0565_cpu_cmp(&cpu_before, &m.cpu) == 0,
           "the CPU is still untouched after the second failure");
     /*
      * DISCLOSED, and asserted nowhere because it cannot be: the machine
@@ -947,7 +965,9 @@ static void test_new_api_argument_validation(void)
           && am_memory_storage_write32(&uninitialized_memory, 0u, 0u)
               == AM_ERROR_NOT_INITIALIZED,
           "the storage path rejects an uninitialized memory, exactly as the timed path does");
-    CHECK(am_memory_storage_read8(&m.memory, 0x00080000u, &byte_value)
+    /* R0565 ADR-0016 A1 (CC-46): amended where it lives - $080000 is chip RAM (the repeat) for the storage path too (A1.2 item 2), so the
+     * unmapped probe moves to $C80000, still unmapped. Was: $080000. */
+    CHECK(am_memory_storage_read8(&m.memory, 0x00C80000u, &byte_value)
               == AM_ERROR_INVALID_ARGUMENT
           && am_memory_storage_read16(&m.memory, 0x00DFF000u, &word_value)
               == AM_ERROR_INVALID_ARGUMENT

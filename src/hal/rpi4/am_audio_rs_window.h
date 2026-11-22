@@ -48,7 +48,9 @@
 #include <stdint.h>
 
 /* A2.2(3): the from-5 s statistics start after this many fields, counted
- * in Amiga time by the per-field controller itself (no timer read). */
+ * in Amiga time by the per-field controller itself (no timer read).
+ * [R0565 (ADR-0040 A1): 250 fields are 5.008 s of 313-line fields rather
+ * than 4.992 s of 312; an instrument's settle, not a rule - unchanged.] */
 #define AM_AUDIO_RS_WINDOW_SETTLE_FIELDS 250u
 
 /* 55,441.5 pairs/s as an exact integer ratio of microseconds:

@@ -150,9 +150,18 @@ static am_status_t reference_execute_instruction(am_cpu_t *cpu, am_memory_t *mem
         return AM_ERROR_NOT_INITIALIZED;
     }
 
+    /* R0565 (ADR-0087 D1, ADR-0011 A1; RATIFIED 2026-11-22): amended where it lives - the mirror tracks execute's two new writes ahead
+     * of dispatch (T sampled into trace_pending at the top, cur_opcode stored before the handler) and their clears (a failed return, and
+     * D8's odd pc at a successful end), so the identity below still compares every byte of am_cpu_t. */
+    cpu->reset_line = 0;
+    cpu->trace_pending = (uint8_t)((cpu->sr & AM_CPU_SR_TRACE) != 0u);
     if ((cpu->pc & 1u) != 0u) {
         uint8_t function_code = ((cpu->sr & AM_CPU_SR_SUPERVISOR) != 0u) ? 6u : 2u;
-        return am_cpu_raise_address_error(cpu, memory, cpu->pc, function_code, 0u, 1u);
+        status = am_cpu_raise_address_error(cpu, memory, cpu->pc, function_code, 0u, 1u);
+        if (status != AM_OK) {
+            cpu->trace_pending = 0u;
+        }
+        return status;
     }
 
     /* R0425 (ADR-0035) level-1: mirror am_cpu_execute_instruction's
@@ -162,11 +171,13 @@ static am_status_t reference_execute_instruction(am_cpu_t *cpu, am_memory_t *mem
      * testing the wrong thing. */
     status = am_memory_prefetch_read16(memory, cpu->pc, &opcode);
     if (status != AM_OK) {
+        cpu->trace_pending = 0u;
         return status; /* cpu untouched */
     }
 
     for (i = 0; i < sizeof(k_opcode_table) / sizeof(k_opcode_table[0]); i++) {
         if ((uint16_t)(opcode & k_opcode_table[i].mask) == k_opcode_table[i].match) {
+            cpu->cur_opcode = opcode;
             status = k_opcode_table[i].handler(cpu, memory, opcode);
             if (status == AM_OK && k_opcode_table[i].publishes_timing == 0u) {
                 timing_publish(cpu, (uint16_t)AM_CPU_TIMING_KIND_UNAVAILABLE, 0u, 0u, 0u);
@@ -177,6 +188,12 @@ static am_status_t reference_execute_instruction(am_cpu_t *cpu, am_memory_t *mem
                 uint16_t ahead;
                 (void)am_memory_read16(memory, cpu->pc, &ahead);
             }
+            if (status == AM_OK && (cpu->pc & 1u) != 0u) {
+                cpu->trace_pending = 0u;
+            }
+            if (status != AM_OK) {
+                cpu->trace_pending = 0u;
+            }
             return status;
         }
     }
@@ -184,7 +201,12 @@ static am_status_t reference_execute_instruction(am_cpu_t *cpu, am_memory_t *mem
     /* R0402 / ADR-0021 Decision 7: the reference engine takes the same
      * fallback, so full-opcode-space identity between the two engines
      * is preserved rather than quietly redefined. */
-    return am_cpu_raise_exception(cpu, memory, 4u);
+    cpu->cur_opcode = opcode;
+    status = am_cpu_raise_exception(cpu, memory, 4u);
+    if (status != AM_OK) {
+        cpu->trace_pending = 0u;
+    }
+    return status;
 }
 
 /* ------------------------------------------------------------------ */

@@ -2578,6 +2578,21 @@ add_executable(test_ipl_write_latency_ref ${R0563_TESTS}/test_ipl_write_latency.
 target_compile_definitions(test_ipl_write_latency_ref PRIVATE R0563_TREE_REFERENCE)
 target_link_libraries(test_ipl_write_latency_ref PRIVATE aminds_reference)
 
+# R0565 (the games: seven model corrections A-G; ADR-0031 A3, ADR-0022 A2, ADR-0016 A1, ADR-0026 A3, ADR-0011 A1, ADR-0087, ADR-0040 A1 /
+# ADR-0025 A1, RATIFIED 2026-11-22; releases/R0565_Games_Corrections/specs/spec.md sections A-G). Each test is ONE SOURCE BUILT TWICE, against
+# aminds_machine and, as *_ref with R0565_TREE_REFERENCE, against aminds_reference. test_games_e_ae_pc reads T-E-PREMISE's record of the base
+# tree's frames (e_premise_base.txt). check_r0565_twins.sh holds the seven rules' text equal in both trees (spec J item 7);
+# check_reference_correction_r0565.sh is the eighth patch's guard. The mutants (mutate_games.sh), the goldens, the Oracle and the games are
+# Gate 3 runs outside ctest, in this release's own tests/host/.
+set(R0565_TESTS ${CMAKE_SOURCE_DIR}/releases/R0565_Games_Corrections/tests/host)
+foreach(r0565_t a_wordsync b_cia_output c_chip_repeat d_hires_d8 e_ae_pc f_trace g_vposw)
+    add_executable(test_games_${r0565_t} ${R0565_TESTS}/test_games_${r0565_t}.c)
+    target_link_libraries(test_games_${r0565_t} PRIVATE aminds_machine)
+    add_executable(test_games_${r0565_t}_ref ${R0565_TESTS}/test_games_${r0565_t}.c)
+    target_compile_definitions(test_games_${r0565_t}_ref PRIVATE R0565_TREE_REFERENCE)
+    target_link_libraries(test_games_${r0565_t}_ref PRIVATE aminds_reference)
+endforeach()
+
 # R0553 (ADR-0042 Amendment A1, RATIFIED 2026-11-08; docs/adr_0042_a1.md A1.5 items 2-4) - the machine's sprite predicate admits an
 # armed channel with both data words 0. test_denise_sprq is a SINGLE TU like R0443's: it #includes src/machine/am_denise.c with
 # AM_DENISE_SPRQ_SELFTEST (am_denise.c references nothing outside itself but memcpy/memset) and drives a gated instance and the
@@ -3698,6 +3713,15 @@ add_test(NAME ipl_write_latency_diff COMMAND bash ${R0563_TESTS}/run_ipl_diff.sh
 add_test(NAME ipl_write_latency_text COMMAND bash ${R0563_TESTS}/check_ipl_text.sh)
 # R0563 Gate 3 on ADR-0023 Amendment A3 (RATIFIED 2026-11-21; spec_delta 3.2): T-EQUIV, both builds' equiv mode.
 add_test(NAME ipl_write_latency_equiv COMMAND bash ${R0563_TESTS}/run_ipl_equiv.sh $<TARGET_FILE:test_ipl_write_latency> $<TARGET_FILE:test_ipl_write_latency_ref>)
+# R0565 (spec sections A-G, J item 7, I item 8)
+foreach(r0565_t a_wordsync b_cia_output c_chip_repeat d_hires_d8 f_trace g_vposw)
+    add_test(NAME games_${r0565_t} COMMAND test_games_${r0565_t})
+    add_test(NAME games_${r0565_t}_ref COMMAND test_games_${r0565_t}_ref)
+endforeach()
+add_test(NAME games_e_ae_pc COMMAND test_games_e_ae_pc ${R0565_TESTS}/e_premise_base.txt)
+add_test(NAME games_e_ae_pc_ref COMMAND test_games_e_ae_pc_ref ${R0565_TESTS}/e_premise_base.txt)
+add_test(NAME games_twins COMMAND bash ${R0565_TESTS}/check_r0565_twins.sh)
+add_test(NAME games_refguard COMMAND bash ${R0565_TESTS}/check_reference_correction_r0565.sh)
 add_test(NAME denise_sprq COMMAND test_denise_sprq)
 add_test(NAME blitter_line_usec COMMAND test_blitter_line_usec)
 add_test(NAME copper_skip_instant COMMAND test_copper_skip_instant)
@@ -4631,6 +4655,36 @@ add_custom_target(verify
     COMMAND bash ${R0563_TESTS}/check_ipl_text.sh
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0563 T-EQUIV - I1, N-3 and the mask equivalence after every step in the Reference, the new machine against a second one in lockstep, the reset corner, ADR-0023 A3..."
     COMMAND bash ${R0563_TESTS}/run_ipl_equiv.sh $<TARGET_FILE:test_ipl_write_latency> $<TARGET_FILE:test_ipl_write_latency_ref>
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0565 A the WORDSYNC gate closed by the starting DSKLEN write, CC-42, ADR-0031 A3, in the machine tree..."
+    COMMAND $<TARGET_FILE:test_games_a_wordsync>
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0565 a_wordsync - the same rule in the Frozen Reference tree..."
+    COMMAND $<TARGET_FILE:test_games_a_wordsync_ref>
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0565 B the CIA serial output, 16 Timer A underflows to SP, CC-43/44/45, ADR-0022 A2, in the machine tree..."
+    COMMAND $<TARGET_FILE:test_games_b_cia_output>
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0565 b_cia_output - the same rule in the Frozen Reference tree..."
+    COMMAND $<TARGET_FILE:test_games_b_cia_output_ref>
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0565 C chip RAM repeated through 1FFFFF, CC-46, ADR-0016 A1, in the machine tree..."
+    COMMAND $<TARGET_FILE:test_games_c_chip_repeat>
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0565 c_chip_repeat - the same rule in the Frozen Reference tree..."
+    COMMAND $<TARGET_FILE:test_games_c_chip_repeat_ref>
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0565 D the hires unit at a clamped DDFSTOP of D8, node0072's formula, the full-range sweep, ADR-0026 A3, in the machine tree..."
+    COMMAND $<TARGET_FILE:test_games_d_hires_d8>
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0565 d_hires_d8 - the same rule in the Frozen Reference tree..."
+    COMMAND $<TARGET_FILE:test_games_d_hires_d8_ref>
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0565 E the Address Error's stacked PC, CC-47, the decoder against every handler and the premise against the base's frames, ADR-0011 A1, in the machine tree..."
+    COMMAND $<TARGET_FILE:test_games_e_ae_pc> ${R0565_TESTS}/e_premise_base.txt
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0565 e_ae_pc - the same rule in the Frozen Reference tree..."
+    COMMAND $<TARGET_FILE:test_games_e_ae_pc_ref> ${R0565_TESTS}/e_premise_base.txt
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0565 F the trace exception, CC-48, ADR-0087, in the machine tree..."
+    COMMAND $<TARGET_FILE:test_games_f_trace>
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0565 f_trace - the same rule in the Frozen Reference tree..."
+    COMMAND $<TARGET_FILE:test_games_f_trace_ref>
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0565 G VPOSW bit 15 writes LOF, a non-interlaced wrap keeps it, C-IL3 and C-IL7, ADR-0040 A1 / ADR-0025 A1, in the machine tree..."
+    COMMAND $<TARGET_FILE:test_games_g_vposw>
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0565 g_vposw - the same rule in the Frozen Reference tree..."
+    COMMAND $<TARGET_FILE:test_games_g_vposw_ref>
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0565 the twin texts - the seven rules A-G statement for statement in both trees, spec J item 7..."
+    COMMAND bash ${R0565_TESTS}/check_r0565_twins.sh
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0553 sprite predicate - an armed channel with zero data counts as quiet, ADR-0042 A1, the machine against its comparator..."
     COMMAND $<TARGET_FILE:test_denise_sprq>
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0555 T-CLX - CLXDAT at the read: every value equal on the serial, deferred and cores schedules, the delay generator and a SWITCH run, ADR-0085 D2..."
@@ -4722,8 +4776,10 @@ add_custom_target(verify
     COMMAND bash ${R0556_TESTS}/check_reference_correction_r0556.sh
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0557 T-REFGUARD - check_reference_frozen.sh passes on the tree with six patches and fails on each tampered copy of the sixth, ADR-0028 A1..."
     COMMAND bash ${R0557_TESTS}/check_reference_correction_r0557.sh
-    COMMAND ${CMAKE_COMMAND} -E echo "Running R0563 T-REFGUARD - check_reference_frozen.sh passes on the tree with seven patches and fails on each tampered copy of the seventh, ADR-0023 A2..."
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0563 T-REFGUARD - check_reference_frozen.sh passes on the tree with eight patches (R0565: was seven) and fails on each tampered copy of the seventh, ADR-0023 A2..."
     COMMAND bash ${R0563_TESTS}/check_reference_correction_r0563.sh
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0565 T-REFGUARD - check_reference_frozen.sh passes on the tree with eight patches and fails on each tampered copy of the eighth, the thirteen files, the signatures, ADR-0031 A3 ADR-0022 A2 ADR-0016 A1 ADR-0026 A3 ADR-0011 A1 ADR-0087 ADR-0040 A1..."
+    COMMAND bash ${R0565_TESTS}/check_reference_correction_r0565.sh
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0528 T-FULL, T-SINKRESET, T-NOLOG - the presentation log: a 1,170-line step on the 1,024-row log drains inline, R0555 ADR-0085 D11, and loses nothing, the branch D4 calls unreachable raises the capacity flag, the slot discipline, every machine entry refuses from inside each callback and changes nothing, a machine without a log delivers in the clock, ADR-0072..."
     COMMAND $<TARGET_FILE:test_present_unit>
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0532 T-WIN - the presentation log copy range: the setter and its refusals, the windowed copy of the producer on a hand-built bus, the rows of a real machine against the unwindowed machine, the defaults, ADR-0072 Amendment A1..."
@@ -5143,7 +5199,7 @@ add_custom_target(verify
             test_audio_output
             test_disk_dma test_disk_fifo test_disk_fifo_full test_disk_sense
             test_disk_drive
-            test_blitter test_blitter_nasty_unit test_idle_claim test_idle_claim_ref test_scroll_delayed_load test_scroll_delayed_load_ref test_spooky_pictures test_spooky_pictures_ref test_sprite_ctrl_line test_sprite_ctrl_line_ref test_ipl_write_latency test_ipl_write_latency_ref test_denise_sprq test_blitter_line_usec test_copper_skip_instant test_refexport test_oracle_frames test_oracle_audio test_oracle_progress test_audio_output_filter test_blitter_line_kickstart
+            test_blitter test_blitter_nasty_unit test_idle_claim test_idle_claim_ref test_scroll_delayed_load test_scroll_delayed_load_ref test_spooky_pictures test_spooky_pictures_ref test_sprite_ctrl_line test_sprite_ctrl_line_ref test_ipl_write_latency test_ipl_write_latency_ref test_games_a_wordsync test_games_a_wordsync_ref test_games_b_cia_output test_games_b_cia_output_ref test_games_c_chip_repeat test_games_c_chip_repeat_ref test_games_d_hires_d8 test_games_d_hires_d8_ref test_games_e_ae_pc test_games_e_ae_pc_ref test_games_f_trace test_games_f_trace_ref test_games_g_vposw test_games_g_vposw_ref test_denise_sprq test_blitter_line_usec test_copper_skip_instant test_refexport test_oracle_frames test_oracle_audio test_oracle_progress test_audio_output_filter test_blitter_line_kickstart
             test_denise_playfield test_denise_sprites
             test_denise_collisions test_denise_quiescence
             test_interlace_timing

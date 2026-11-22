@@ -82,6 +82,10 @@ typedef struct {
  * is NTSC; at this project's PAL field period (AM_KS_FIELD_US = 19967 us)
  * the same arithmetic gives 128/200/0.019967 = 32.05 in/s, i.e. 6,411
  * transitions per second per axis and EXACTLY 128 per axis per field.
+ * [R0565 (ADR-0040 A1): 19967 us is the short field's; after Kickstart's
+ * VPOSW write the field is 20,031.6 us and the derived speed 31.95 in/s.
+ * The cap's meaning is per read, i.e. per field whatever its length, so
+ * it stays 128.]
  *
  * So 128 is not a chosen buffer size: above it the guest's own 8-bit
  * counter cannot distinguish the motion between two reads, which is why

@@ -162,6 +162,17 @@ am_status_t am_timing_tick(am_timing_t *timing)
      * return for a SEPARATE reason, stated rather than merged with the
      * first: at the wrap vpos is 0 and every field count is at least
      * 262, and away from the wrap `lof` never changes.
+     *
+     * [R0565 (ADR-0040 Amendment A1, RATIFIED 2026-11-22): that premise
+     * is gone - VPOSW bit 15 writes `lof` at any colour clock (G1,
+     * am_timing_set_field_long). So the field test is made AT THE LINE
+     * WRAP, as `vpos >= frame_line_count()` (C-IL7): a LOF change during
+     * a field decides that field's length, and a LOF clear during line
+     * 312 lets the line complete and ends the field after it (313 lines).
+     * Without a mid-field write the two spellings are identical: `vpos`
+     * changes only at a line wrap and `lof` only at the field wrap. The
+     * invariant vpos < frame_line_count() now holds on return at every
+     * colour clock except during that one line.]
      */
     timing->cck += 1u;
 
@@ -174,25 +185,35 @@ am_status_t am_timing_tick(am_timing_t *timing)
          * block at the top of this file states the convention). */
         timing->long_line = (uint8_t)(timing->long_line ^ 1u);
         timing->vpos = (uint16_t)(timing->vpos + 1u);
-    }
-
-    if (timing->vpos == frame_line_count(timing)) {
-        timing->vpos = 0u;
-        timing->frame += 1u;
-        /*
-         * THE FIELD FLOP, and this one line carries three conventions.
-         * C-IL1: `lace` is consulted HERE and nowhere else, so a
-         * BPLCON0 write mid-field cannot move a boundary the Copper and
-         * the sprites are already committed to. C-IL2: while LACE
-         * stands the flop TOGGLES, so the first field after the wrap
-         * that finds it set is the LONG one (node004D's own "312, then
-         * 313" order, anchored to the wrap by convention). C-IL3: a
-         * wrap that finds LACE clear FORCES the flop to 0 - the short
-         * field - rather than leaving it wherever it was, which is what
-         * makes a long field in progress complete and every field after
-         * it short.
-         */
-        timing->lof = (uint8_t)(timing->lace ? (timing->lof ^ 1u) : 0u);
+        if (timing->vpos >= frame_line_count(timing)) {   /* C-IL7 (R0565, ADR-0040 A1): at the line wrap, >= */
+            timing->vpos = 0u;
+            timing->frame += 1u;
+            /*
+             * THE FIELD FLOP, and this one line carries three conventions.
+             * C-IL1: `lace` is consulted HERE and nowhere else, so a
+             * BPLCON0 write mid-field cannot move a boundary the Copper and
+             * the sprites are already committed to. C-IL2: while LACE
+             * stands the flop TOGGLES, so the first field after the wrap
+             * that finds it set is the LONG one (node004D's own "312, then
+             * 313" order, anchored to the wrap by convention). C-IL3: a
+             * wrap that finds LACE clear FORCES the flop to 0 - the short
+             * field - rather than leaving it wherever it was, which is what
+             * makes a long field in progress complete and every field after
+             * it short.
+             *
+             * [R0565 (ADR-0040 Amendment A1, RATIFIED 2026-11-22, his Q3 a):
+             * C-IL3 IS RE-DECIDED - a wrap that finds LACE clear KEEPS the
+             * flop. "Auto toggle" belongs to LACE (node0045); nothing states
+             * that a non-interlaced wrap forces it, and VPOSW bit 15 writes it
+             * (G1): after Kickstart 1.3's write at field 105 every
+             * non-interlaced field is long, 313 lines. C-IL2's phase now
+             * follows the written flop: with LOF = 1 the first interlaced field
+             * is SHORT. Power-on and am_timing_reset still give 0 (G3).]
+             */
+            if (timing->lace) {
+                timing->lof = (uint8_t)(timing->lof ^ 1u);   /* C-IL2; C-IL3 re-decided: kept */
+            }
+        }
     }
 
     return AM_OK;
@@ -239,6 +260,26 @@ am_status_t am_timing_set_interlace(am_timing_t *timing, int enabled)
      * happens here: the value is consulted at the next field wrap
      * (C-IL1) and this function advances no clock. */
     timing->lace = (uint8_t)((enabled != 0) ? 1u : 0u);
+    return AM_OK;
+}
+
+/*
+ * R0565 (ADR-0040 Amendment A1 G1, RATIFIED 2026-11-22) - THE FRAME FLOP WRITTEN. VPOSW bit 15 (node0045: "VPOSW 02A W A
+ * Write vertical most significant bit (and frame flop)"; node015F: "Bit 15 LOF (Long-frame bit). Used to initialize
+ * interlaced displays.") reaches here through am_bus_field_flop_write. It stores `is_long != 0` and advances nothing: the
+ * current field's length follows it at the next line wrap (C-IL7), and VPOSR bit 15 reads it at once (ADR-0040 D4's
+ * composition). `frame_line_count`'s "nothing writes any other value" stays true: the stored value is 0 or 1. The shape of
+ * am_timing_set_interlace above.
+ */
+am_status_t am_timing_set_field_long(am_timing_t *timing, int is_long)
+{
+    if (timing == NULL) {
+        return AM_ERROR_INVALID_ARGUMENT;
+    }
+    if (!timing->initialized) {
+        return AM_ERROR_NOT_INITIALIZED;
+    }
+    timing->lof = (uint8_t)((is_long != 0) ? 1u : 0u);
     return AM_OK;
 }
 

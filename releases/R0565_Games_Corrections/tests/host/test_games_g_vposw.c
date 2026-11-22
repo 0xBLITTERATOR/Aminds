@@ -230,7 +230,7 @@ static void t_g8_g10_g11(void)
     printf("T-G8 (guard, CC-7): a byte write $80 to $DFF02A changes nothing\n");
     setup();
     (void)to_beam(40u, 20u);
-    CHECK(exec_at_x(pb, 4) && g_m->timing.lof == 0u, "T-G8: LOF unchanged by the byte write");
+    CHECK(exec_at_x(pb, 4) && g_m->timing.lof == 0u, "*** T-G8: LOF unchanged by the byte write");
     printf("T-G10 (guard): VPOSW $8001 at line 50 leaves vpos (V8 unclaimed); VHPOSW $FFFF moves nothing\n");
     (void)to_beam(50u, 20u);
     v = g_m->timing.vpos;

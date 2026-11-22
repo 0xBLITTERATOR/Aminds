@@ -1075,14 +1075,18 @@ baseblobs = {k: v for k, v in baseblobs.items() if k not in R0541_EXC}
 # re-derived from the merged tree's bytes before A3's change.]
 # [R0563 Gate 3 on ADR-0023 Amendment A3 (RATIFIED by Francesco 2026-11-21): A3 changes the new machine's am_chipset.c and am_chipset.h again
 # (the Reference does not change, his Q2 a); their two pins move, each previous value on its line. The Reference's pins are unchanged.]
+# [R0565 (ADR-0031 A3, ADR-0022 A2, ADR-0016 A1, ADR-0026 A3, ADR-0011 A1, ADR-0087, ADR-0040 A1 / ADR-0025 A1, RATIFIED by Francesco 2026-11-22);
+# amended where it lives because the eighth Reference correction, made in the machine too, changed src/machine, include/aminds and reference:
+# every changed file outside R0541's exceptions has its pin moved (the previous value on its line) or added; the eighth patch joins the
+# table. Every OFF-visible change of the machine's files is held by CS7 with R0565's declared hunks.]
 R0549_PINS = {
-    "src/machine/am_chipset.c": "1e4b9b616302597f73633a930622ae0777cd1706a862ef8ef009daa8dd656f66",   # R0563 Gate 3 on ADR-0023 A3's addendum D-A3.8 (derive_ipl keeps main's text; comments) (was R0563 Gate 3 on A3's 7474e9cc... (the sentinel, the clock read at the write, the attach), R0563 Gate 3's e4f2120b..., R0559 rework F1's f6d3fc1b..., R0559 rework P1's 35bf48e6..., R0559 Gate 3's a5f84b2f..., R0557 Gate 3's 7743b495..., R0556 Gate 3's 296634be..., R0549 Gate 5's 481004e0..., before it 18cbd3d4...)
-    "include/aminds/am_chipset.h": "4a8ad55d51d469e160a60dad8c4f259ec98548562d75555f2c405f6e1b86bc0a",   # R0563 Gate 3 on ADR-0023 A3 (ipl_clock_src, ipl_poll_cck gone, the attach declared) (was R0563 Gate 3's c410d704..., R0559 Gate 3's e4cb5b30..., R0549 Gate 5's 2ba456fa..., before it 3b152acc...)
-    "reference/src/machine/am_chipset.c": "38b7ca865267d348e93d6638aa3d4c60dcfa9c3f8b9c14be9170e84ab09ee2ad",   # R0563 Gate 3: the seventh correction (was R0557's c20e1b16..., R0556's 33a401ec..., R0551's fcbe9d9c..., R0549's 1c691ebc...)
-    "reference/MANIFEST.sha256": "f5dc9598e94a526bcf813d7918a391bbf979fb8a3770ca07fba15731f2cb9f9f",   # R0563 Gate 3: the seventh correction (was R0557's 01d8831e..., R0556's df5cc79a..., R0551's cd1b809b..., R0549's bd4ae119...)
-    "reference/README.md": "f9c25d98525995f64c88fc600a05dfd5f2ade7f366dcbe860ab8933241063e83",   # R0563 Gate 3: the seventh correction (was R0557's 06ff0285..., R0556's f035648a..., R0551's 654594d7..., R0549's 1691887f...)
+    "src/machine/am_chipset.c": "b32242072afef039d70e161992076611e31d74e5fa13455d4cc0cdaede12fbb3",   # R0565 Gate 3: the eighth correction (was 1e4b9b61...); R0563 Gate 3 on ADR-0023 A3's addendum D-A3.8 (derive_ipl keeps main's text; comments) (was R0563 Gate 3 on A3's 7474e9cc... (the sentinel, the clock read at the write, the attach), R0563 Gate 3's e4f2120b..., R0559 rework F1's f6d3fc1b..., R0559 rework P1's 35bf48e6..., R0559 Gate 3's a5f84b2f..., R0557 Gate 3's 7743b495..., R0556 Gate 3's 296634be..., R0549 Gate 5's 481004e0..., before it 18cbd3d4...)
+    "include/aminds/am_chipset.h": "65a2f3196953d2478e1afff94973d66c5e0325d8fcdf038f121c238fc8f95f10",   # R0565 Gate 3: the eighth correction (was 4a8ad55d...); R0563 Gate 3 on ADR-0023 A3 (ipl_clock_src, ipl_poll_cck gone, the attach declared) (was R0563 Gate 3's c410d704..., R0559 Gate 3's e4cb5b30..., R0549 Gate 5's 2ba456fa..., before it 3b152acc...)
+    "reference/src/machine/am_chipset.c": "cff4be8d49b26c6ce7cab020a748736ae2714ff74aac8996bbc7b0127dba342f",   # R0565 Gate 3: the eighth correction (was 38b7ca86...); R0563 Gate 3: the seventh correction (was R0557's c20e1b16..., R0556's 33a401ec..., R0551's fcbe9d9c..., R0549's 1c691ebc...)
+    "reference/MANIFEST.sha256": "792e7e9176220d4408ec81febfb80d35070f984cddb8154c7c25d8a2636287b2",   # R0565 Gate 3: the eighth correction (was f5dc9598...); R0563 Gate 3: the seventh correction (was R0557's 01d8831e..., R0556's df5cc79a..., R0551's cd1b809b..., R0549's bd4ae119...)
+    "reference/README.md": "8b3c936efb37f5ba321ad51e083d641a6ba6f4b99b0e31269fe4c55e86007ee4",   # R0565 Gate 3: the eighth correction (was f9c25d98...); R0563 Gate 3: the seventh correction (was R0557's 06ff0285..., R0556's f035648a..., R0551's 654594d7..., R0549's 1691887f...)
     "reference/corrections/R0549_blitter_idle.patch": "960cbd5d7949f80d2cf7819f7dbcf563167cd3658123cd4fe707e565624d3586",
-    "reference/include/aminds/am_chipset.h": "8990be3ea8394d9f45d3cc13862a96a483b621682bf44d73d8533997888048db",   # R0563 Gate 3 (ADR-0023 A2) (was R0551 Gate 3's 29a22d32..., new in R0551)
+    "reference/include/aminds/am_chipset.h": "975f4d830ac3287e159fca459bafb90aa6c31da8b947b380d121092e588ae912",   # R0565 Gate 3: the eighth correction (was 8990be3e...); R0563 Gate 3 (ADR-0023 A2) (was R0551 Gate 3's 29a22d32..., new in R0551)
     "reference/corrections/R0551_scroll_delayed_load.patch": "f827ead56927485bcefeefd70441ca4132d8ad75035d78c4420c1c4e5d08debb",   # R0551 Gate 3 (ADR-0037 A1): new in R0551
     "reference/corrections/R0556_spooky_pictures.patch": "7f06f2bcbb67183424bf877afab53fd5aa4b6b2fc264541ff6344e9ba1cbdfa9",   # R0556 Gate 3 (ADR-0036 A4, ADR-0026/0037 A2): new in R0556
     "reference/corrections/R0557_sprite_control_line.patch": "e58ffb3a45cf45228ff6d7f863f30fb082cfdd7027ee9b3805cd545e9ab5f90d",   # R0557 Gate 3 (ADR-0028 A1): new in R0557
@@ -1090,10 +1094,28 @@ R0549_PINS = {
     "include/aminds/am_input_bridge.h": "661ff4506fce0f7b482ed54c1ddf1a095738558a5f434b6bc8a64955adc2974d",   # R0564 Gate 3 (ADR-0086 D1.4): on_host, host, host_reserved (was the base's blob)
     "include/aminds/am_input_port.h": "0c7e31856bd2745e7a4c56c3e7b28635c56481406aef773199140713f6491a14",   # R0564 Gate 3 (ADR-0086 D2): release_held, key_down (was the base's blob)
     "reference/corrections/R0563_register_write_latency.patch": "6411b260a8b6c8cb825f1acb2d286aafc1be359076085d6aad5eca7ed77bbbf8",   # R0563 Gate 3 (ADR-0023 A2): new in R0563
-    "reference/src/machine/am_bus.c": "9670a26871201736925a42c13fdb45bae2b8d9e99ac62eb413e8595e819b117a",   # R0563 Gate 3 (ADR-0023 A2): first changed by R0563
-    "reference/include/aminds/am_bus.h": "de6b0ddcc0a7fe2f67e8fc0cc79c2431ff187d927f9a51b1f0e9b95793eaed52",   # R0563 Gate 3 (ADR-0023 A2): first changed by R0563
-    "reference/src/machine/am_machine.c": "56efabdfe8186a7184d5d6303c897b9019f8215f71d5cf7a09623fb78e9d1a8b",   # R0563 Gate 3 (ADR-0023 A2): first changed by R0563
+    "reference/src/machine/am_bus.c": "9d78e28d8bc180ae2fb7262d5bca1b7fac5afec0cde902c9fba375099f2ff1fc",   # R0565 Gate 3: the eighth correction (was 9670a268...); R0563 Gate 3 (ADR-0023 A2): first changed by R0563
+    "reference/include/aminds/am_bus.h": "b36d09b64dfb71d41f0c55853687e0f0a56d25b71bfec8e59cd74a492a93d1a2",   # R0565 Gate 3: the eighth correction (was de6b0ddc...); R0563 Gate 3 (ADR-0023 A2): first changed by R0563
+    "reference/src/machine/am_machine.c": "38144895291f79035d6961fad8c162988344a610b8ddcb6bb31a769127e6d57f",   # R0565 Gate 3: the eighth correction (was 56efabdf...); R0563 Gate 3 (ADR-0023 A2): first changed by R0563
     "reference/include/aminds/am_machine.h": "95802df0ae9b0c6fb9f5f7af1edacda5bb81750e4bdee46ee86b7004f01e16b1",   # R0563 Gate 3 (ADR-0023 A2): first changed by R0563
+    "include/aminds/am_cia.h": "eff645e945fa42e6384dbb6576fd9752fad529e91d924118dd68c03214361237",   # R0565 Gate 3 (the eighth correction): first changed by R0565
+    "include/aminds/am_cpu.h": "673b1010d17fd193b50b703245ac16f4a5ead2cf11ebf9830b8437605cf8faa4",   # R0565 Gate 3 (the eighth correction): first changed by R0565
+    "include/aminds/am_memory.h": "b645f5587b2ce0792141dcfd16898c4fbde57ef2b255f3a3530b0450d30c23d5",   # R0565 Gate 3 (the eighth correction): first changed by R0565
+    "include/aminds/am_pointing_model.h": "663a9330f8d92a4e06a3ba38f979406b191bd868423aadaf12a1f621a1b5263d",   # R0565 Gate 3 (the eighth correction): first changed by R0565
+    "include/aminds/am_timing.h": "dc6eadcf1d7846846592dc7436c727f708d00f38ef53f83227a6234988bda358",   # R0565 Gate 3 (the eighth correction): first changed by R0565
+    "reference/corrections/R0565_games_corrections.patch": "c4b45fe897af9955323fcd03e03308c4bf22bc30145e213f99c441f7c2feb7cf",   # R0565 Gate 3 (the eighth correction): first changed by R0565
+    "reference/include/aminds/am_cia.h": "eff645e945fa42e6384dbb6576fd9752fad529e91d924118dd68c03214361237",   # R0565 Gate 3 (the eighth correction): first changed by R0565
+    "reference/include/aminds/am_cpu.h": "673b1010d17fd193b50b703245ac16f4a5ead2cf11ebf9830b8437605cf8faa4",   # R0565 Gate 3 (the eighth correction): first changed by R0565
+    "reference/include/aminds/am_memory.h": "16e2b08047e554a663602f6a7e8dec0e524be55903b97fe26c4ff12a5d0d68e4",   # R0565 Gate 3 (the eighth correction): first changed by R0565
+    "reference/include/aminds/am_timing.h": "dc6eadcf1d7846846592dc7436c727f708d00f38ef53f83227a6234988bda358",   # R0565 Gate 3 (the eighth correction): first changed by R0565
+    "reference/src/machine/am_cia.c": "f333f636517be466d7f602af8203057ac89623d27946603150e428ab149f04bf",   # R0565 Gate 3 (the eighth correction): first changed by R0565
+    "reference/src/machine/am_cpu.c": "8edeeedaef4a1b422693fba87faeb013526d2ba43ac11fbd2f2489ab3e7f0702",   # R0565 Gate 3 (the eighth correction): first changed by R0565
+    "reference/src/machine/am_memory.c": "9871d1627333875dc18202c6e77f068a0ab53febe0d06100dad62bc4e282a405",   # R0565 Gate 3 (the eighth correction): first changed by R0565
+    "reference/src/machine/am_timing.c": "2e706d8ef9a8f18c892644a30b887cfe957e1f181994df9de4006b44fc72cc2a",   # R0565 Gate 3 (the eighth correction): first changed by R0565
+    "src/machine/am_cia.c": "f333f636517be466d7f602af8203057ac89623d27946603150e428ab149f04bf",   # R0565 Gate 3 (the eighth correction): first changed by R0565
+    "src/machine/am_cpu.c": "8edeeedaef4a1b422693fba87faeb013526d2ba43ac11fbd2f2489ab3e7f0702",   # R0565 Gate 3 (the eighth correction): first changed by R0565
+    "src/machine/am_memory.c": "0476e910964b4fc6491696da9b7774e7e3c9dd41b48e4b2582246d535618223f",   # R0565 Gate 3 (the eighth correction): first changed by R0565
+    "src/machine/am_timing.c": "2e706d8ef9a8f18c892644a30b887cfe957e1f181994df9de4006b44fc72cc2a",   # R0565 Gate 3 (the eighth correction): first changed by R0565
 }
 for _p, _h in sorted(R0549_PINS.items()):
     _f = os.path.join(ROOT, _p)

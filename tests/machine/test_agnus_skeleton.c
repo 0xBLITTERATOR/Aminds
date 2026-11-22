@@ -946,7 +946,8 @@ static void test_vertb_chain(void)
 }
 
 /* ------------------------------------------------------------------ */
-/* 4. VPOSW / VHPOSW - deliberately not claimed (ADR-0025 Decision 4) */
+/* 4. VPOSW / VHPOSW - deliberately not claimed (ADR-0025 Decision 4)   */
+/*    [R0565 ADR-0025 A1: except VPOSW bit 15, the frame flop]          */
 /* ------------------------------------------------------------------ */
 
 static void test_vposw_and_vhposw_are_not_claimed(void)
@@ -968,6 +969,13 @@ static void test_vposw_and_vhposw_are_not_claimed(void)
     CHECK(bus_write16(&m, REG_VPOSW, 0xFFFFu) == AM_OK,
           "a write to $DFF02A (VPOSW) is accepted by the window...");
     (void)am_bus_settle(&m.bus, &m.memory);
+    /* R0565 ADR-0025 A1 = ADR-0040 A1 (G1, RATIFIED 2026-11-22): amended where it
+     * lives, for bit 15. VPOSW's bit 15 IS claimed now - it writes the frame flop,
+     * which is not a counter; V8 and VHPOSW stay unclaimed, and the assertions
+     * below about the counters hold unchanged. Was: VPOSW unclaimed entirely. */
+    CHECK(m.timing.lof == 1u,
+          "*** R0565: the VPOSW write's bit 15 set the frame flop (LOF = 1, ADR-0040 A1 G1) - "
+          "the one bit of VPOSW that is claimed");
     CHECK(bus_write16(&m, REG_VHPOSW, 0xFFFFu) == AM_OK,
           "...and so is one to $DFF02C (VHPOSW)");
     (void)am_bus_settle(&m.bus, &m.memory);

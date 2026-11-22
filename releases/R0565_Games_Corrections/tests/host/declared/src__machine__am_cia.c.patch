@@ -1,0 +1,93 @@
+diff --git a/src/machine/am_cia.c b/src/machine/am_cia.c
+index f0b73a3..19355a4 100644
+--- a/src/machine/am_cia.c
++++ b/src/machine/am_cia.c
+@@ -164,12 +164,42 @@ am_status_t am_cia_e_tick(am_cia_t *cia)
+      * computer." (R0419 Gate 2, F-1.)
+      * The intra-chip SDR-output->CNT loop (node0140) is
+      * documented-but-deferred (ADR-0022 D5's list).
++     * [R0565 (ADR-0022 Amendment A2): output-mode SHIFTING is now
++     * modelled, just below - 16 Timer A underflows to SP. CNT as an
++     * OUTPUT is not, and stays on the deferral list.]
+      */
+     if ((cia->cra & AM_CIA_CR_START) != 0u
+             && (cia->cra & AM_CIA_CRA_INMODE) == 0u) {
+         ta_underflowed = timer_step(cia, &cia->ta, 0);
+     }
+ 
++    /*
++     * R0565 (ADR-0022 Amendment A2, RATIFIED 2026-11-22) - THE OUTPUT
++     * MODE'S COUNT. Each Timer A underflow of a running transmission
++     * counts one; at the 16th SP is raised through icr_raise (so DATA,
++     * IR and /IRQ follow the mask as for every source, node0142), and a
++     * pending byte starts the next 16 (node0140: "If the serial data
++     * register was reloaded with new information prior to this
++     * interrupt, the new data will automatically be loaded into the
++     * shift register and transmission will continue").
++     * `ta_underflowed` is set only when Timer A runs (START, INMODE 0):
++     * a stopped timer holds the count and a one-shot timer advances it
++     * once per restart (CC-43). NO SPMODE TEST HERE, deliberately: a
++     * transmission starts only from an SDR write with SPMODE = 1 (CC-45)
++     * and is abandoned on SPMODE 1 -> 0 (CC-44), so sdr_out_left != 0
++     * implies SPMODE = 1 (the spec's invariant, asserted by T-B10).
++     */
++    if (ta_underflowed && cia->sdr_out_left != 0u) {
++        cia->sdr_out_left--;
++        if (cia->sdr_out_left == 0u) {
++            icr_raise(cia, AM_CIA_ICR_SP);
++            if (cia->sdr_out_pending != 0u) {
++                cia->sdr_out_pending = 0u;
++                cia->sdr_out_left = AM_CIA_SDR_OUT_UNDERFLOWS;
++            }
++        }
++    }
++
+     /*
+      * Timer B (node0148): INMODE 00=E, 01=CNT edges, 10=Timer A
+      * underflows, 11="Timer A underflow pulses WHILE CNT pin is held
+@@ -664,8 +694,28 @@ am_status_t am_cia_write(am_cia_t *cia, uint8_t reg, uint8_t value)
+          * it needs Timer A as a baud generator and drives CNT as an
+          * output (node0140) - a separate mechanism with no consumer
+          * yet. A guest write to SDR therefore still only stores.
++         * [R0565 (ADR-0022 Amendment A2, RATIFIED 2026-11-22): no
++         * longer - Double Dragon and Shinobi are its consumers. A write
++         * with SPMODE = 1 starts a transmission when none is running,
++         * and otherwise marks the byte pending (node0140: "Transmission
++         * will start following a write to the serial data register").
++         * CC-45: the test is made on the CRA AT THE WRITE - a byte
++         * written with SPMODE = 0 is never transmitted by a later
++         * SPMODE 0->1. CC-43: START and RUNMODE are not tested - a
++         * stopped or one-shot Timer A arms all the same. The count
++         * begins with the first underflow AFTER the write: the E tick
++         * runs before any CPU transfer at its CCK (am_chipset_tick), so
++         * an underflow in the write's own colour clock preceded it.
++         * CNT as an output is still not modelled.]
+          */
+         cia->sdr = value;
++        if ((cia->cra & AM_CIA_CRA_SPMODE) != 0u) {
++            if (cia->sdr_out_left == 0u) {
++                cia->sdr_out_left = AM_CIA_SDR_OUT_UNDERFLOWS;
++            } else {
++                cia->sdr_out_pending = 1u;
++            }
++        }
+         return AM_OK;
+     case AM_CIA_REG_ICR:
+         /*
+@@ -685,6 +735,16 @@ am_status_t am_cia_write(am_cia_t *cia, uint8_t reg, uint8_t value)
+         }
+         return AM_OK;
+     case AM_CIA_REG_CRA:
++        /* R0565 (ADR-0022 Amendment A2, CC-44): a write that takes
++         * SPMODE from 1 to 0 abandons a running transmission and its
++         * pending byte; no SP is raised for it, and an SP already
++         * raised stays in ICR (the counters are abandoned, not the
++         * interrupt). The sources are silent; vAmiga's reading. Tested
++         * before `cra` is overwritten, below. */
++        if ((cia->cra & AM_CIA_CRA_SPMODE) != 0u && (value & AM_CIA_CRA_SPMODE) == 0u) {
++            cia->sdr_out_left = 0u;
++            cia->sdr_out_pending = 0u;
++        }
+         if ((value & AM_CIA_CR_LOAD) != 0u) {
+             /* strobe (node0146: "there is no data storage; bit 4 will
+              * always read back a zero and writing a 0 has no effect") */

@@ -440,6 +440,44 @@ static am_status_t machine_step(am_machine_t *machine)
     machine->bus.cpu_word_cycles = 0u;
 
     /*
+     * (1b) THE TRACE ENTRY, R0565 (ADR-0087 D4, RATIFIED 2026-11-22;
+     *      convention CC-48 (2)): when the instruction the previous step
+     *      executed began with SR.T set and was not dropped (D2, D8), THIS
+     *      STEP IS ITS TRACE - "After the execution of the instruction is
+     *      complete and before the start of the next instruction, exception
+     *      processing for a trace begins" (UM 6.3.8) - and it is taken
+     *      BEFORE the boundary poll below, because "Within group 1, trace
+     *      has priority over external interrupts" (UM 6.2.3): a pending
+     *      interrupt is taken at the next step's poll, its frame above the
+     *      trace frame, and its handler returns to the trace handler.
+     *      Placed immediately after clause (1)'s zeroing, so the trace step
+     *      never charges the previous step's word cycles to its own
+     *      boundary. The entry's vector read and pushes are timed bus cycles
+     *      (CC-41's next sample is its last, D5); the boundary charges the
+     *      published Trace 34(4/3) exactly as clause (ii) charges the
+     *      interrupt's cell; the step-end stamp follows (R0563 D-A2.2). A
+     *      failure follows clause (ii)'s contract: settle, return the
+     *      status; am_cpu_take_trace left the trace pending, so the next
+     *      step retries it. The flag is READ here and written nowhere in
+     *      this file: the CPU module is its only writer (Sec 15.6).
+     */
+    if (machine->cpu.trace_pending) {
+        status = am_cpu_take_trace(&machine->cpu, &machine->memory);
+        if (status != AM_OK) {
+            settle_status = am_bus_settle(&machine->bus, &machine->memory);
+            if (settle_status != AM_OK) {
+                return settle_status;
+            }
+            return status;
+        }
+        status = am_bus_instruction_boundary(&machine->bus,
+                                             machine->cpu.last_instruction_timing.n,
+                                             &machine->memory);
+        machine->bus.cpu_req_end = machine->timing.cck;   /* R0563 (ADR-0023 A2, D-A2.2): the step-end stamp */
+        return status;
+    }
+
+    /*
      * (2) THE BOUNDARY POLL, at the START of the step - the MC68000
      *     samples interrupts "between instruction executions" (User's
      *     Manual Sec 6.3.2); Figure 5-11 (UM p.5-10) places the sample
@@ -466,6 +504,10 @@ static am_status_t machine_step(am_machine_t *machine)
      *     boundary-pending source (trace, or an external reset) must
      *     implement Table 6-3's ordering at this point and must not
      *     assume this code already does.
+     *     [R0565 (ADR-0087 D4): DISCHARGED FOR TRACE - a pending trace is
+     *     the step's clause (1b) above, taken before this poll, so trace
+     *     precedes the interrupt as Table 6-3 and UM 6.2.3 order them. The
+     *     external reset stays named.]
      *
      *     R0407 CHECKED THAT TRIGGER AND DID NOT TRIP IT (ADR-0023 D7,
      *     finding F-19): Paula's arrival brings real interrupt SOURCES,
@@ -618,6 +660,9 @@ static am_status_t machine_step(am_machine_t *machine)
          *     Its two writers are handle_stop and
          *     am_cpu_request_autovector_interrupt, both inside the CPU
          *     module (Manifest Sec 15.6, ADR-0015 Decision 10).
+         *     [R0565 (ADR-0087 D6): a third, am_cpu_take_trace - a STOP
+         *     that began with T = 1 leaves the stopped state through
+         *     clause (1b)'s trace entry, not through clause (ii).]
          *
          *     R0410 (ADR-0026 D4): THIS SITE PASSES THE STORAGE VIEW
          *     LIKE THE OTHER SEVEN, and it is the one a reader would be
@@ -1279,6 +1324,7 @@ static void hash_cia(uint64_t *hp, const am_cia_t *x)
     LH(x->tod_running); LH(x->tod_latched); LH(x->sdr); LH(x->sdr_shift); LH(x->sdr_bits);
     LH(x->sp_ext); LH(x->cnt_ext); LH(x->sp_drive_low); LH(x->sp_pulse);
     LH(x->icr_data); LH(x->icr_mask); LH(x->irq_line); LH(x->port_a_input); LH(x->port_b_input);
+    LH(x->sdr_out_left); LH(x->sdr_out_pending);                        /* R0565 (ADR-0022 A2): the output-mode transmission */
 #undef LH
     *hp = h;
 }
@@ -1326,6 +1372,7 @@ static void line_barrier(am_machine_t *m, am_line_t *line, const am_den_closed_t
     h = AM_LINE_FNV_INIT;
     LH(c->last_instruction_timing.kind); LH(c->last_instruction_timing.n);
     LH(c->last_instruction_timing.r); LH(c->last_instruction_timing.w);
+    LH(c->cur_opcode); LH(c->trace_pending);                            /* R0565 (ADR-0011 A1, ADR-0087 D1) */
     g[2] = h;
     /* group 3 - the chipset's remaining value fields, the CIAs excluded */
     h = AM_LINE_FNV_INIT;

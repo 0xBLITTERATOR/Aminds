@@ -168,6 +168,11 @@ static void t_f6(void)
     prog(X, p, 3);
     chip_write(g_m, (uint8_t)AM_CHIPSET_CUSTOM_INTENA, 0xC020u);
     chip_write(g_m, (uint8_t)AM_CHIPSET_CUSTOM_INTREQ, 0x8020u);
+    /* "Beforehand" means before CC-41's window closes: the two writes are register writes, so their level is hidden from any sample
+     * earlier than their CCK + 3 (ADR-0023 A2). Without this wait the sample of step 2's poll (step 1's last bus cycle) still falls
+     * inside the window, the correct machine and F-M1 both take the interrupt at step 3, and F-M1 survives (Gate 3 test-authoring bug 4,
+     * found by the mutant run). */
+    CHECK(elapse(g_m, 20u), "twenty colour clocks pass: the window of the two writes is over");
     CHECK(step() == AM_OK && g_m->cpu.pc == 0x1004u && g_m->cpu.sr == 0xA000u, "step 1: level 3 not taken (mask 3); the MOVE executes");
     CHECK(step() == AM_OK && g_m->cpu.pc == 0x2000u && g_m->cpu.ssp == 0x3FFAu && fsr(0x3FFAu) == 0xA000u
               && fpc(0x3FFAu) == 0x1004u && g_m->cpu.sr == 0x2000u,
