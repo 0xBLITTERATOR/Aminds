@@ -13,7 +13,10 @@
 # config.txt with only kernel= changed, plus a first comment line naming the boot) and a SHA256SUMS; a top-level SHA256SUMS.
 # Each image's configure lines and banner tokens are checked and tools/check_rpi4_boot_image.sh is run on it.
 # Nothing is placed in /home/francesco/aminds-target-images/; nothing is sat. Bare-Metal Target Validation is Francesco's alone.
-# Usage: bash build_r0565_images.sh <commit> <out-dir>        (build directories in <out-dir>.build/)
+# Usage: bash build_r0565_images.sh <commit> <out-dir> [t7c]  (build directories in <out-dir>.build/)
+# [R0565 Gate 4, ADR-0026 A3 addendum D-A3.1 (A3.2), 2026-11-22: the optional third argument t7c names the second sitting's images,
+#  kernel8-r0565-c3-f-spooky (the one boot) and kernel8-r0565-c4-h-wb13 (a fallback row only), with their Italian boot lines; the recipe,
+#  the configurations and the checks are unchanged, and without the argument the output is the first sitting's, as before.]
 set -u
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO="$(git -C "${HERE}" rev-parse --show-toplevel)"
@@ -85,8 +88,13 @@ himg() {   # himg <folder> <dir> <disk> <boot line>
       && check H "$2" r0565-h "$3" "R0546 flip: OFF" "R0564 disk menu: ON" \
       && deliver "$1" "$4" "$2"
 }
+if [ "${3:-}" = t7c ]; then
+fimg kernel8-r0565-c3-f-spooky build-r0565-c3-f-spooky "${SPOOKY}" "R0565 seconda seduta, avvio unico: kernel8-r0565-c3-f-spooky.img, immagine F con la clausola D riscritta (D-A3.1), Spooky Town fino alla fine, menu chiuso; log r0565_c3_f_spooky.log"
+himg kernel8-r0565-c4-h-wb13 build-r0565-c4-h-wb13 "${WB13}" "R0565 seconda seduta, riserva: kernel8-r0565-c4-h-wb13.img, immagine H (hash della scheda, Oracolo), Workbench 1.3, solo se l'Oracolo di c2 fallisce; log r0565_c4_h_wb13.log"
+else
 fimg kernel8-r0565-c1-f-spooky build-r0565-c1-f-spooky "${SPOOKY}" "R0565 avvio 1: kernel8-r0565-c1-f-spooky.img, immagine F (configurazione consegnata, menu attivo), Spooky Town, poi Shinobi dal menu F12; log r0565_c1_f_spooky.log"
 himg kernel8-r0565-c2-h-wb13 build-r0565-c2-h-wb13 "${WB13}" "R0565 avvio 2: kernel8-r0565-c2-h-wb13.img, immagine H (hash della scheda, Oracolo), Workbench 1.3; log r0565_c2_h_wb13.log"
+fi
 fimg kernel8-r0565-shipped build-r0565-shipped "${WB13}" "R0565: kernel8-r0565-shipped.img, l'immagine consegnata (configurazione F), Workbench 1.3; non e' un avvio della seduta"
 # the comparison tools (the H rows' board_compare reads refexport_new at the same id); kept after the sitting
 D="${B}/build-r0565-cmp"; rm -rf "${D}"

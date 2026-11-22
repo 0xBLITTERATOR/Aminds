@@ -2582,6 +2582,8 @@ target_link_libraries(test_ipl_write_latency_ref PRIVATE aminds_reference)
 # ADR-0025 A1, RATIFIED 2026-11-22; releases/R0565_Games_Corrections/specs/spec.md sections A-G). Each test is ONE SOURCE BUILT TWICE, against
 # aminds_machine and, as *_ref with R0565_TREE_REFERENCE, against aminds_reference. test_games_e_ae_pc reads T-E-PREMISE's record of the base
 # tree's frames (e_premise_base.txt). check_r0565_twins.sh holds the seven rules' text equal in both trees (spec J item 7);
+# [R0565 Gate 4: D with one declared substitution, ADR-0026 A3 addendum D-A3.1 (A3.2); check_d_addendum_equiv.sh holds the two texts of D's
+# clause the same function over all 2,097,152 DDFSTRT/DDFSTOP inputs.]
 # check_reference_correction_r0565.sh is the eighth patch's guard. The mutants (mutate_games.py), the goldens, the Oracle and the games are
 # Gate 3 runs outside ctest, in this release's own tests/host/.
 set(R0565_TESTS ${CMAKE_SOURCE_DIR}/releases/R0565_Games_Corrections/tests/host)
@@ -3721,6 +3723,7 @@ endforeach()
 add_test(NAME games_e_ae_pc COMMAND test_games_e_ae_pc ${R0565_TESTS}/e_premise_base.txt)
 add_test(NAME games_e_ae_pc_ref COMMAND test_games_e_ae_pc_ref ${R0565_TESTS}/e_premise_base.txt)
 add_test(NAME games_twins COMMAND bash ${R0565_TESTS}/check_r0565_twins.sh)
+add_test(NAME games_d_addendum_equiv COMMAND bash ${R0565_TESTS}/check_d_addendum_equiv.sh)   # R0565 Gate 4, ADR-0026 A3 addendum D-A3.1 (A3.2)
 add_test(NAME games_refguard COMMAND bash ${R0565_TESTS}/check_reference_correction_r0565.sh)
 add_test(NAME denise_sprq COMMAND test_denise_sprq)
 add_test(NAME blitter_line_usec COMMAND test_blitter_line_usec)
@@ -4683,8 +4686,10 @@ add_custom_target(verify
     COMMAND $<TARGET_FILE:test_games_g_vposw>
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0565 g_vposw - the same rule in the Frozen Reference tree..."
     COMMAND $<TARGET_FILE:test_games_g_vposw_ref>
-    COMMAND ${CMAKE_COMMAND} -E echo "Running R0565 the twin texts - the seven rules A-G statement for statement in both trees, spec J item 7..."
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0565 the twin texts - the seven rules A-G statement for statement in both trees, D with its one declared substitution, spec J item 7..."
     COMMAND bash ${R0565_TESTS}/check_r0565_twins.sh
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0565 D-A3.1 A3.2 - the machine text of the D clause against the Reference text, all 2097152 DDFSTRT and DDFSTOP cases, ADR-0026 A3 addendum..."
+    COMMAND bash ${R0565_TESTS}/check_d_addendum_equiv.sh
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0553 sprite predicate - an armed channel with zero data counts as quiet, ADR-0042 A1, the machine against its comparator..."
     COMMAND $<TARGET_FILE:test_denise_sprq>
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0555 T-CLX - CLXDAT at the read: every value equal on the serial, deferred and cores schedules, the delay generator and a SWITCH run, ADR-0085 D2..."

@@ -4299,7 +4299,25 @@ static bpl_window_t bpl_ddf_window(const am_chipset_t *chipset, int hires)
      * formula; node0085 the dissent). There the rounding never moved the
      * stop ($D8 is on the grid, or the rounding would pass $D8), so
      * stop == clamped_stop == $D8 and last is $DC. */
-    if (hires && ((uint16_t)(stop + w.unit) <= AM_CHIPSET_DDF_MAX || clamped_stop == AM_CHIPSET_DDF_MAX)) {
+    /* ADR-0026 A3, addendum D-A3.1 (A3.2) (R0565 Gate 4; RATIFIED by
+     * Francesco 2026-11-22, "a: ratifico (Recommended)"): THE NEW MACHINE
+     * WRITES D's CLAUSE IN AN EQUIVALENT FORM, ON PURPOSE. The spec's
+     * "stop + unit <= $D8 || clamped_stop == $D8" is written here as
+     * "stop + unit <= $D8 + unit * (clamped_stop == $D8)". The two are the
+     * same function: stop is at most $D8 at this point, so with a clamped
+     * stop of $D8 both are true, and otherwise both read stop + unit <= $D8.
+     * Checked exhaustively: every DDFSTRT and DDFSTOP from 0 to 1023, in both
+     * modes, gives the same window (R0565 tests/host/check_d_addendum_equiv.sh,
+     * 0 of 2,097,152 differ). The reason is not behaviour. With the spec's
+     * text the board compiler (GCC 15.2.1, -O3, LTO) lays out the inlined
+     * per-colour-clock function (enter_one_cck.part.0) differently, the audio
+     * arcs placed behind cop_tick and spr_tick, and on Spooky Town rule L
+     * failed at t = 10 (-9,905 us, boot 1 of R0565's sitting); this text gives
+     * back R0563's sat layout there. That the layout costs the time is
+     * INFERRED, not established (R0565 docs/gate4/t10_investigation.md). The
+     * Frozen Reference keeps the spec's text; check_r0565_twins.sh declares
+     * this one substitution. */
+    if (hires && (uint16_t)(stop + w.unit) <= (uint16_t)(AM_CHIPSET_DDF_MAX + (uint16_t)((clamped_stop == AM_CHIPSET_DDF_MAX) * w.unit))) {
         last = (uint16_t)(stop + w.unit);
     }
     w.end = (uint16_t)(last + w.unit);

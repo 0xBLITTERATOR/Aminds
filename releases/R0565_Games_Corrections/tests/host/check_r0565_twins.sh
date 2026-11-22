@@ -5,7 +5,7 @@
 #   A  the DSKLEN starting write's clear (the start branch's `dsk_active = 1u;` and the line after it);
 #   B  the CIA output block: am_cia.c and am_cia.h, which are identical files in both trees (whole-file);
 #   C  the window table's CHIP row and resolve_cycle (the offset mask);
-#   D  bpl_ddf_window, the whole function;
+#   D  bpl_ddf_window, the whole function, with ONE declared substitution (ADR-0026 A3 addendum D-A3.1 (A3.2), below);
 #   E  ae_consumed_bytes, the whole function, and am_cpu.c/am_cpu.h whole-file (identical files in both trees);
 #   F  the machine step's clause (1b) and am_cpu_take_trace (inside am_cpu.c, checked whole-file under E);
 #   G  am_timing.c and am_timing.h whole-file (identical), and the BEAM_WRITE route in am_memory.c and am_bus_field_flop_write.
@@ -55,7 +55,46 @@ for f, sig in (("src/machine/am_cia.c", "cia->sdr_out_left = AM_CIA_SDR_OUT_UNDE
     both(f"whole file {f}", lambda t, f=f: rd(t + f), sig)
 both("C the CHIP row", lambda t: block(rd(t + "src/machine/am_memory.c"), "{ 0x000000u, 0x1FFFFFu,", "\n"), "AM_MEMORY_REGION_CHIP, AM_BUS_ACCESS_ARBITRATED")
 both("C resolve_cycle (the offset mask)", lambda t: func(rd(t + "src/machine/am_memory.c"), "resolve_cycle"), "r.offset &= (AM_MEMORY_CHIP_SIZE - 1u);")
-both("D bpl_ddf_window", lambda t: func(rd(t + "src/machine/am_chipset.c"), "bpl_ddf_window"), "clamped_stop == AM_CHIPSET_DDF_MAX")
+# D: ONE DECLARED, EXACT SUBSTITUTION (ADR-0026 A3, addendum D-A3.1 (A3.2), RATIFIED by Francesco 2026-11-22, "a: ratifico (Recommended)"):
+# the new machine writes D's clause in an equivalent form (held over every input by check_d_addendum_equiv.sh) with its reason comment
+# above it; the Frozen Reference keeps the spec's text. D_OLD must occur EXACTLY ONCE in the Reference's bpl_ddf_window and D_NEW EXACTLY
+# ONCE in the new machine's; with D_OLD replaced by D_NEW the Reference's function must equal the new machine's character for character, so
+# nothing else in the function can drift. [R0565 Gate 4, 2026-11-22. Was: both("D bpl_ddf_window", ...) with the two texts equal.]
+D_OLD = "    if (hires && ((uint16_t)(stop + w.unit) <= AM_CHIPSET_DDF_MAX || clamped_stop == AM_CHIPSET_DDF_MAX)) {\n"
+D_NEW = (
+    '    /* ADR-0026 A3, addendum D-A3.1 (A3.2) (R0565 Gate 4; RATIFIED by\n'
+    '     * Francesco 2026-11-22, "a: ratifico (Recommended)"): THE NEW MACHINE\n'
+    "     * WRITES D's CLAUSE IN AN EQUIVALENT FORM, ON PURPOSE. The spec's\n"
+    '     * "stop + unit <= $D8 || clamped_stop == $D8" is written here as\n'
+    '     * "stop + unit <= $D8 + unit * (clamped_stop == $D8)". The two are the\n'
+    '     * same function: stop is at most $D8 at this point, so with a clamped\n'
+    '     * stop of $D8 both are true, and otherwise both read stop + unit <= $D8.\n'
+    '     * Checked exhaustively: every DDFSTRT and DDFSTOP from 0 to 1023, in both\n'
+    '     * modes, gives the same window (R0565 tests/host/check_d_addendum_equiv.sh,\n'
+    "     * 0 of 2,097,152 differ). The reason is not behaviour. With the spec's\n"
+    '     * text the board compiler (GCC 15.2.1, -O3, LTO) lays out the inlined\n'
+    '     * per-colour-clock function (enter_one_cck.part.0) differently, the audio\n'
+    '     * arcs placed behind cop_tick and spr_tick, and on Spooky Town rule L\n'
+    "     * failed at t = 10 (-9,905 us, boot 1 of R0565's sitting); this text gives\n"
+    "     * back R0563's sat layout there. That the layout costs the time is\n"
+    '     * INFERRED, not established (R0565 docs/gate4/t10_investigation.md). The\n'
+    "     * Frozen Reference keeps the spec's text; check_r0565_twins.sh declares\n"
+    '     * this one substitution. */\n'
+    '    if (hires && (uint16_t)(stop + w.unit) <= (uint16_t)(AM_CHIPSET_DDF_MAX + (uint16_t)((clamped_stop == AM_CHIPSET_DDF_MAX) * w.unit))) {\n'
+)
+def d_declared():
+    a = func(rd(N + "src/machine/am_chipset.c"), "bpl_ddf_window"); b = func(rd(R + "src/machine/am_chipset.c"), "bpl_ddf_window")
+    if a is None or b is None:
+        bad(f"D bpl_ddf_window: not found in {'the new machine' if a is None else 'the Reference'}"); return
+    if "clamped_stop == AM_CHIPSET_DDF_MAX" not in a:
+        bad("D bpl_ddf_window: the signature 'clamped_stop == AM_CHIPSET_DDF_MAX' is missing"); return
+    if b.count(D_OLD) != 1 or a.count(D_NEW) != 1:
+        bad(f"D bpl_ddf_window: the declared substitution does not apply exactly once (the spec's clause {b.count(D_OLD)} time(s) in the Reference, the addendum's text {a.count(D_NEW)} time(s) in the new machine)"); return
+    if b.replace(D_OLD, D_NEW) == a:
+        ok(f"D bpl_ddf_window: equal in both trees but for the one declared substitution of D-A3.1 (A3.2) ({len(a.splitlines())} / {len(b.splitlines())} lines), signature present")
+    else:
+        bad("D bpl_ddf_window: the two trees DIFFER beyond the declared substitution")
+d_declared()
 both("E ae_consumed_bytes", lambda t: func(rd(t + "src/machine/am_cpu.c"), "ae_consumed_bytes"), "ea_extension_bytes")
 both("F am_cpu_take_trace", lambda t: func(rd(t + "src/machine/am_cpu.c"), "am_cpu_take_trace"), "am_cpu_raise_exception(cpu, memory, 9u)")
 both("F the machine step's trace clause (1b)", lambda t: block(rd(t + "src/machine/am_machine.c"), "    if (machine->cpu.trace_pending) {", "        return status;\n    }\n"),

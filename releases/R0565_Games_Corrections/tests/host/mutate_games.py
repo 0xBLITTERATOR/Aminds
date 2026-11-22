@@ -48,11 +48,21 @@ MUTANTS = [
                     "{ 0x000000u, 0x07FFFFu, AM_MEMORY_REGION_CHIP, AM_BUS_ACCESS_ARBITRATED }, { 0x080000u, 0x1FFFFFu, AM_MEMORY_REGION_CHIP, AM_BUS_ACCESS_UNCONDITIONED },")],
      "c_chip_repeat", "T-C2"),
     ("C-M4", MEM, None, "c_chip_repeat", "T-C3"),   # the overlay repeated: built below (resolve_timed_cycle's test)
-    ("D-M1", CH, [("if (hires && ((uint16_t)(stop + w.unit) <= AM_CHIPSET_DDF_MAX || clamped_stop == AM_CHIPSET_DDF_MAX)) {",
-                   "if (hires) { (void)clamped_stop;")], "d_hires_d8", "T-D ($38/$D4)"),
-    ("D-M2", CH, [("if (hires && ((uint16_t)(stop + w.unit) <= AM_CHIPSET_DDF_MAX || clamped_stop == AM_CHIPSET_DDF_MAX)) {",
-                   "if (hires && (uint16_t)(stop + w.unit) <= AM_CHIPSET_DDF_MAX) { (void)clamped_stop;")], "d_hires_d8", "T-D ($30/$D8)"),
-    ("D-M3", CH, [("|| clamped_stop == AM_CHIPSET_DDF_MAX)) {", "|| clamped_stop >= 0x00D4u)) {")], "d_hires_d8", "T-D ($38/$D4)"),
+    # [R0565 Gate 4, ADR-0026 A3 addendum D-A3.1 (A3.2), RATIFIED by Francesco 2026-11-22, "a: ratifico (Recommended)": the new machine writes
+    #  D's clause in an equivalent form and the Reference keeps the spec's, so D-M1..D-M3 carry one anchor per tree ("new" / "ref"), each the
+    #  same mutation of the same rule in that tree's text (the pairs shown equal over all 2,097,152 inputs, docs/gate4/t7c_record.txt).
+    #  Was: one anchor, the spec's text, applied to both trees.]
+    ("D-M1", CH, {"ref": [("if (hires && ((uint16_t)(stop + w.unit) <= AM_CHIPSET_DDF_MAX || clamped_stop == AM_CHIPSET_DDF_MAX)) {",
+                           "if (hires) { (void)clamped_stop;")],
+                  "new": [("if (hires && (uint16_t)(stop + w.unit) <= (uint16_t)(AM_CHIPSET_DDF_MAX + (uint16_t)((clamped_stop == AM_CHIPSET_DDF_MAX) * w.unit))) {",
+                           "if (hires) { (void)clamped_stop;")]}, "d_hires_d8", "T-D ($38/$D4)"),
+    ("D-M2", CH, {"ref": [("if (hires && ((uint16_t)(stop + w.unit) <= AM_CHIPSET_DDF_MAX || clamped_stop == AM_CHIPSET_DDF_MAX)) {",
+                           "if (hires && (uint16_t)(stop + w.unit) <= AM_CHIPSET_DDF_MAX) { (void)clamped_stop;")],
+                  "new": [("if (hires && (uint16_t)(stop + w.unit) <= (uint16_t)(AM_CHIPSET_DDF_MAX + (uint16_t)((clamped_stop == AM_CHIPSET_DDF_MAX) * w.unit))) {",
+                           "if (hires && (uint16_t)(stop + w.unit) <= AM_CHIPSET_DDF_MAX) { (void)clamped_stop;")]}, "d_hires_d8", "T-D ($30/$D8)"),
+    ("D-M3", CH, {"ref": [("|| clamped_stop == AM_CHIPSET_DDF_MAX)) {", "|| clamped_stop >= 0x00D4u)) {")],
+                  "new": [("(uint16_t)((clamped_stop == AM_CHIPSET_DDF_MAX) * w.unit))) {", "(uint16_t)((clamped_stop >= 0x00D4u) * w.unit))) {")]},
+     "d_hires_d8", "T-D ($38/$D4)"),
     ("E-M1", CPU, [("    pushed_pc = (is_instruction != 0u) ? cpu->pc : cpu->pc + ae_consumed_bytes(cpu->cur_opcode, is_write);",
                     "    pushed_pc = cpu->pc; (void)ae_consumed_bytes;")], "e_ae_pc", "T-E1"),
     ("E-M2", CPU, [("        if (is_write == 0u) {\n            return 2u + src;\n        }", "        (void)is_write;")], "e_ae_pc", "T-E7"),
@@ -153,7 +163,8 @@ def apply(mid, rel, edits):
         if edits is None:
             text = special(mid, text, tr)
         else:
-            for old, new in edits:
+            per_tree = edits[("ref" if tr.startswith("reference/") else "new")] if isinstance(edits, dict) else edits
+            for old, new in per_tree:
                 if text.count(old) != 1:
                     raise SystemExit(f"{mid}: anchor found {text.count(old)} times in {tr}: {old[:80]!r}")
                 text = text.replace(old, new)
