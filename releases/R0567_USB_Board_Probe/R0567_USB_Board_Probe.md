@@ -1,8 +1,8 @@
 R0567 - NATIVE USB INPUT, P2: THE BOARD PROBE (PCIe, the VL805's firmware, the xHCI)
 =====================================================================================
 
-Status (2026-11-23): DRAFT. Gate 0 DONE (docs/gate0_research.txt and docs/gate0/);
-one question for Francesco (D1, docs/gate0/domande.txt). Branch r0567-gate0 from
+Status (2026-11-23): DRAFT. Gate 0 DONE (docs/gate0_research.md and docs/gate0/);
+one question for Francesco (D1, docs/gate0/domande.md). Branch r0567-gate0 from
 origin/main 3e8e0856. No src/ change; nothing built; nothing on the board.
 
 Milestone. Native USB Input (NATIVE_USB_INPUT_MILESTONE_STATE.md), P2 of six
@@ -15,7 +15,7 @@ Gate 0 ran on Opus 5.5, the session in force: a recorded deviation (rule 14;
 CLAUDE.md, "Model changes are never a reason to stop").
 
 WHAT OPENS IT
-- Roadmap v2.3 §9B, P2's row (quoted in docs/gate0_research.txt §0), approved by
+- Roadmap v2.3 §9B, P2's row (quoted in docs/gate0_research.md §0), approved by
   him 2026-11-22 ("a: approvo (Recommended)"; N1-N7 "a: tutte raccomandate
   (Recommended)").
 - R0566 (P1) FROZEN 2026-11-23 on r0566-gate0 (4e878305): ADR-0088 (the source
@@ -31,7 +31,7 @@ SCOPE
    its Amends rows: ADR-0084 D3.5 (amended: the notify, an init-time caller on
    core 0 before the handover), ADR-0074 D4.5 (annotated: R-SMP-MAPCOUPLE's
    re-check), ADR-0034 A2.4 (annotated), ADR-0088 S3 (annotated: the mailbox wiki
-   pinned). Outline: docs/gate0_research.txt §4.
+   pinned). Outline: docs/gate0_research.md §4.
 2. The probe, behind AMINDS_USB_PROBE (OFF by default; default images byte-identical):
    - mmu.c: two Device descriptors in the probe image (the 2 MiB block holding the
      root complex's registers at 0xFD50_0000; the 1 GiB block at 0x6_0000_0000
@@ -50,13 +50,13 @@ SCOPE
      the machine's first stage); core 3 untouched (P3's);
    - every result printed to the UART, flushed before each risky access; ISR_EL1.A
      read at checkpoints, nothing unmasked.
-   Design: docs/gate0/probe_design.txt.
+   Design: docs/gate0/probe_design.md.
 3. Host proofs (Gate 3/4): the default images byte-identical (F, H, bootstrap), the
    refusals, the register and TRB encoders, the sequence against a scripted fake
    controller (every failure branch), the tables with the option on/off, the
-   structural checks (probe_design.txt §7), with tests/check_smp_release.sh R8 and
+   structural checks (probe_design.md §7), with tests/check_smp_release.sh R8 and
    tests/check_flip_mbox.sh M1/M2 amended where they live.
-4. Sitting S1: one boot of the probe image (docs/gate0/sitting_plan.txt).
+4. Sitting S1: one boot of the probe image (docs/gate0/sitting_plan.md).
 
 OUT OF SCOPE
 - Core 3's worker, the hub, the TT, any device enumeration (P3); the virtual wire,
@@ -68,7 +68,7 @@ OUT OF SCOPE
 - src/machine/, include/aminds/, reference/, the Oracle; moving MMU_DEVICE_BASE
   (R-MMU-LOWPERI records the pre-existing fact instead).
 
-DEPENDENCIES (docs/gate0_research.txt §3)
+DEPENDENCIES (docs/gate0_research.md §3)
 - Singleton (new architecture). Builds on main + R0566 frozen; Gate 3 starts after
   R0566's merge (rule 4). Declared regions listed; overlaps with R0566 (the syntax
   check, root CMakeLists.txt, the state file, CLAUDE.md) resolved by serial
@@ -77,7 +77,7 @@ DEPENDENCIES (docs/gate0_research.txt §3)
 
 GATES
 | Gate | state | model | record |
-| 0 research | DONE 2026-11-23 | Opus 5.5 (rule-14 deviation) | docs/gate0_research.txt, docs/gate0/ |
+| 0 research | DONE 2026-11-23 | Opus 5.5 (rule-14 deviation) | docs/gate0_research.md, docs/gate0/ |
 | 1 specification | next, after his D1 | Sonnet (Opus if it cannot be arranged: a deviation) | ADR-0089 draft, specs/usb_probe.txt, his Italian sheet |
 | 2 blind review, ratification | - | Opus (gate-architecture-review) | - |
 | 3 tests and implementation | after ratification and R0566's merge | Opus | - |
@@ -101,7 +101,7 @@ ACCEPTANCE (to be fixed at Gate 1; draft)
 - AT-9 S1 (his): "[USBP] RESULT PASS" (link up, the VL805 present, the controller
   alive, No Op and Enable Slot completed with Success), isr_a=0 throughout, and
   Workbench 1.3 at the desktop with the pointer moving. Every hypothesis line
-  recorded as confirmed or refuted (probe_design.txt §5).
+  recorded as confirmed or refuted (probe_design.md §5).
   A FAIL at S1 is not a failed release document: it is the probe's answer; the
   release records it and a corrective release follows (Roadmap §9B, Contingency).
 
@@ -128,6 +128,6 @@ NEXT
 2. When R0566 is merged: NATIVE_USB_INPUT_MILESTONE_STATE.md's P2 row becomes
    "R0567, Gate 0 done" (not edited on this branch: the row is adjacent to R0566's
    edited P1 row and would conflict), and CLAUDE.md item 1 likewise.
-3. Gate 1: ADR-0089 in full, specs/usb_probe.txt (the sequence of probe_design.txt
+3. Gate 1: ADR-0089 in full, specs/usb_probe.txt (the sequence of probe_design.md
    §3 register by register, the encoders' expected values, the fake controller's
    script, AT-1..AT-9), his Italian sheet.

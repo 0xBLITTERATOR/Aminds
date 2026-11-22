@@ -8,7 +8,7 @@ i passi sulla scheda sono tuoi. Io non ho collegato, caricato o avviato niente.
 UN SOLO AVVIO. Tutto quello che il PC non puo' decidere sta in questo avvio; tutto il
 resto (immagini di serie identiche byte per byte, valori dei registri calcolati, ogni
 ramo di errore della sonda contro un controller simulato) e' deciso sul PC prima
-(docs/gate0/probe_design.txt, sezione 7).
+(docs/gate0/probe_design.md, sezione 7).
 
   kernel                                      | nome log              | esito da verificare
   --------------------------------------------+-----------------------+-------------------------------------------------------------

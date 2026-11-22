@@ -1,9 +1,9 @@
-R0567 EV_EXTRACTS - short quoted extracts behind docs/gate0_research.txt
+R0567 EV_EXTRACTS - short quoted extracts behind docs/gate0_research.md
 =======================================================================
 
 The documents are their publishers'; only short attributed extracts are committed
 (ADR-0088 S7; ADR-0073 S4; R0460's practice). Local copies and their pins are in
-docs/gate0/sources_r0567.txt. Quotations are verbatim from the text layers (line
+docs/gate0/sources_r0567.md. Quotations are verbatim from the text layers (line
 breaks flattened, spacing normalised); "..." marks an omission. The xHCI page
 numbers are the printed ones (the text layer's PAGE markers equal them).
 

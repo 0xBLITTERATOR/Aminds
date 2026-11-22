@@ -17,13 +17,13 @@ board. Non-normative: the Manifest, the Roadmap, the ADRs and the active state
 file win (Manifest 11.1).
 
 Files of this Gate 0 (all in releases/R0567_USB_Board_Probe/):
-  docs/gate0_research.txt      this record (deliverables 1, 3, 4)
-  docs/gate0/probe_design.txt  what the probe does, prints and proves (deliverable 2)
-  docs/gate0/sitting_plan.txt  the one-boot sitting, in Italian (deliverable 5)
-  docs/gate0/domande.txt       the question for Francesco, in Italian (deliverable 7)
-  docs/gate0/sources_r0567.txt every source, its pin and its grade; the sweeps (A-i, A-ii)
+  docs/gate0_research.md      this record (deliverables 1, 3, 4)
+  docs/gate0/probe_design.md  what the probe does, prints and proves (deliverable 2)
+  docs/gate0/sitting_plan.md  the one-boot sitting, in Italian (deliverable 5)
+  docs/gate0/domande.md       the question for Francesco, in Italian (deliverable 7)
+  docs/gate0/sources_r0567.md every source, its pin and its grade; the sweeps (A-i, A-ii)
   docs/gate0/ev_extracts.txt   short quoted extracts with page or line (E-numbers below)
-  R0567_USB_Board_Probe.txt    the Release Document draft (deliverable 6)
+  R0567_USB_Board_Probe.md    the Release Document draft (deliverable 6)
 
 Tags (ADR-0088's grades, as ratified 2026-11-22):
   [PRIMARY]  xHCI 1.2c, USB 2.0, HID 1.11, HUT 1.7 (ADR-0088 S1); the BCM2711 ARM
@@ -175,7 +175,7 @@ Independence (protocol B-ii/B-iii; ADR-0088 S2): Circle's bridge "has been porte
 from the Linux driver" (research F1.2); U-Boot carries the same register names
 and order. The three are ONE witness. Where they differ (S3's RCB_64B, S6's ASPM
 and CLKREQ, S7's order), the difference is recorded and P2 picks one variant
-explicitly (probe_design.txt §3), each to be confirmed by its readback; no variant
+explicitly (probe_design.md §3), each to be confirmed by its readback; no variant
 is "settled" by agreement.
 
 What the board must show (the confirmation ADR-0088 S2 requires): every register
@@ -208,7 +208,7 @@ Linux on the tag, ADR-0088 S2's N-7 rule [INF from the two texts]):
 The weighing of the dissent (protocol B-ii; not a count):
 - The vendor's own document on the field's meaning: the mailbox property wiki's
   tag format gives the third word as "Request codes: b31 clear: request; b30-b0:
-  reserved" (Mailbox-property-interface.md:36-45, pinned in sources_r0567.txt;
+  reserved" (Mailbox-property-interface.md:36-45, pinned in sources_r0567.md;
   E1) [VENDOR]. A reserved field is written 0 (the convention this repository
   follows for every reserved field it writes, e.g. xHCI's RsvdZ, E20). So the
   wiki supports 0 for the request word, and gives no meaning to 4.
@@ -229,7 +229,7 @@ The weighing of the dissent (protocol B-ii; not a count):
 The official wiki is silent on the tag: it lists the VideoCore, hardware, config,
 shared-resource, power, clock, LED, voltage, temperature, memory, execute,
 Dispmanx, EDID, frame buffer and cursor tags (Mailbox-property-interface.md
-section headings :49-1105; sweep in sources_r0567.txt X5) and nothing named xHCI,
+section headings :49-1105; sweep in sources_r0567.md X5) and nothing named xHCI,
 VL805 or PCIe; neither does any other page of the wiki (X5) [VENDOR; protocol A-v].
 
 Does this board need it (research F1.4): a Pi 4B of revision 1.3 or earlier has a
@@ -252,7 +252,7 @@ When, in this repository (ESTABLISHED [REPO]):
 - So the notify is sent by core 0 during initialisation, long before fc_start.
   The probe sends it from kernel_main after mmu_enable and the secondary release
   (main.c:3549-3577: core 0's vectors :3549, mmu_enable :3551, the release :3577), before the machine's first stage (marker 5, :3597) [design,
-  probe_design.txt §2]. The order is "after link-up and the bridge's
+  probe_design.md §2]. The order is "after link-up and the bridge's
   configuration, before the VL805's memory space is enabled": Circle sends it after
   its bridge initialisation and before enabling the device
   (xhcidevice.cpp:137-156, bcmpciehostbridge.cpp:324-340); Linux after the PCI core
@@ -346,7 +346,7 @@ The controller's DMA memory (rings, contexts, the scratchpad):
         speculative allocation through the cacheable alias [INF; DDI 0487's
         mismatched-attribute rules, not extracted here].
   Recommended: (a). This is the one choice the sources and his decisions leave
-  open; it is put to him (domande.txt D1). Either way the probe's No-Op and Enable
+  open; it is put to him (domande.md D1). Either way the probe's No-Op and Enable
   Slot round trip is the board's test of it (U1).
 - Placement under (a): one static, 64 KiB-aligned block in .bss of the probe
   unit, one 4 KiB page per structure (DCBAA, scratchpad array, ERST, command ring,
@@ -367,7 +367,7 @@ The controller's DMA memory (rings, contexts, the scratchpad):
   0xF800_0000.. (Linux's own comment allows the overlap, :920-950; the probe does
   not need it) [INF; HYP encoding].
 
-Checks the MMU edit touches (protocol A-i; sweep X6 in sources_r0567.txt):
+Checks the MMU edit touches (protocol A-i; sweep X6 in sources_r0567.md):
 - tests/check_smp_release.sh R8 (:680-704) requires mmu.c, mmu.h, boot.S, link.ld,
   uart0.c and uart0.h to equal R0535's base after reverse-applying R0539's
   declared hunks: an option-gated mmu.c hunk FAILS R8 unless it is declared the
@@ -389,7 +389,7 @@ Checks the MMU edit touches (protocol A-i; sweep X6 in sources_r0567.txt):
   addresses; the scans run on images with the workers; the probe image contains
   both workers and the scans must still pass on it, a Gate 3 row).
 - tools/check_rpi4_boot_image.sh bounds .bss (:163-200): the probe's DMA block
-  (about 160 KiB, probe_design.txt §4) grows .bss in the probe image only; Gate 3
+  (about 160 KiB, probe_design.md §4) grows .bss in the probe image only; Gate 3
   reads the figure against the bound.
 
 
@@ -549,7 +549,7 @@ ESTABLISHED [REPO] facts the reporting rests on:
   does not fire, and research U11's question is answered by reading, not unmasking
   [INF from the primary text].
 
-The failure classes (probe_design.txt §6 gives the line for each):
+The failure classes (probe_design.md §6 gives the line for each):
   F1 a hang: no line after the last "[USBP] >" marker; the marker names the access
      (e.g. the first read of the root complex, the notify's reply, a config read).
   F2 a synchronous abort: the "[SMP] FATAL core 0" line right after a marker.
@@ -570,7 +570,7 @@ The failure classes (probe_design.txt §6 gives the line for each):
 2. WHAT THE PROBE PRINTS AND WHAT IT PROVES
 -------------------------------------------
 
-In docs/gate0/probe_design.txt. Summary:
+In docs/gate0/probe_design.md. Summary:
 - ONE boot answers everything the host cannot: the root complex before and after
   reset, link-up and its timing, the bridge and VL805 headers, the notify (form A,
   then B only if needed) with the firmware's own "tag recognised" bit, the firmware
@@ -692,7 +692,7 @@ mmu.c has no ADR (R0374); the PCIe path has none. So:
     D4 The controller's DMA memory: his D1 answer ((a) recommended: cacheable,
       static, page-per-structure, 64 KiB-aligned, maintained by dc cvac / dc civac
       with dsb sy at each hand-over; identity inbound mapping, 1 GB).
-    D5 The root complex's sequence S0-S13 as chosen (probe_design.txt §3), every
+    D5 The root complex's sequence S0-S13 as chosen (probe_design.md §3), every
       register fact [HYP] with its witness and its board readback; the variants not
       chosen recorded (Linux's CLKREQ/L1SS and ASPM, Linux's outbound-first order,
       MSI/INTR2 masking).
@@ -706,7 +706,7 @@ mmu.c has no ADR (R0374); the PCIe path has none. So:
     D8 Failure reporting: the flushed markers, core 0's FATAL path, ISR_EL1.A read
       without unmasking (R-SMP-ASYNC does not fire), the FAIL lines, the probe
       returning to the boot.
-    D9 The sitting S1 (one boot) and what each line decides (probe_design.txt §5).
+    D9 The sitting S1 (one boot) and what each line decides (probe_design.md §5).
     D10 What does not change: src/machine/, include/aminds/, reference/, the Oracle,
       the default images, cores 1-3, the RP2040 path, G-GIC (trigger-only).
     Amends / Annotates table (dated notes at ratification, the project's form):
@@ -773,7 +773,7 @@ before any code; the independent pass precedes the freeze.
 5. THE MINIMAL SITTING PLAN
 ---------------------------
 
-In docs/gate0/sitting_plan.txt (Italian, the table kernel / nome log / esito da
+In docs/gate0/sitting_plan.md (Italian, the table kernel / nome log / esito da
 verificare; one boot: the probe image; each printed line's meaning stated in
 advance). No other release's sitting is scheduled now (R0561 held, R0565 and R0566
 frozen), so S1 is not batched (Roadmap §9B, "Batched with other work").
@@ -782,13 +782,13 @@ frozen), so S1 is not batched (Roadmap §9B, "Batched with other work").
 6. RELEASE DOCUMENT
 -------------------
 
-releases/R0567_USB_Board_Probe/R0567_USB_Board_Probe.txt (draft).
+releases/R0567_USB_Board_Probe/R0567_USB_Board_Probe.md (draft).
 
 
 7. QUESTIONS FOR FRANCESCO
 --------------------------
 
-One: D1, the controller's DMA memory (docs/gate0/domande.txt, Italian, with the
+One: D1, the controller's DMA memory (docs/gate0/domande.md, Italian, with the
 recommendation (a)). Everything else is settled by the sources, his decisions or
 the repository's precedent, as recorded above.
 
@@ -796,13 +796,13 @@ the repository's precedent, as recorded above.
 8. PROTOCOL CHECKLISTS, AS APPLIED
 ----------------------------------
 
-A-i   Repository sweeps of the mechanism names at 3e8e0856 (sources_r0567.txt X1-X7):
+A-i   Repository sweeps of the mechanism names at 3e8e0856 (sources_r0567.md X1-X7):
       VL805, xHCI, PCIe, 0x00030058/NOTIFY_XHCI, MMU_DEVICE_BASE, 0xFD5../0x7D50..,
       0x6_0000_0000, ISR_EL1, daifclr/msr daif, g_level1/g_level2_top, 0xFC000000,
       plus the mailbox callers. External: the xHCI 1.2c text layer for each register
       named in 1.4 (page list in ev_extracts.txt E0); the wiki for xhci, vl805,
       pcie, 0x0003005 (X5); DDI 0487 by its outline for ISR_EL1.
-A-ii  Every hit dispositioned (sources_r0567.txt). On-topic and NOT READ: none
+A-ii  Every hit dispositioned (sources_r0567.md). On-topic and NOT READ: none
       left for P2. Not obtained (stated, not assumed absent): the PCI-SIG texts
       (ADR-0088 S4), include/linux/pci_ids.h at the pin (VIA's vendor ID value).
 A-iii No completeness claim about any external tree: files read are listed.

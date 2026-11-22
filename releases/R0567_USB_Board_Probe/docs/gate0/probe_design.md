@@ -2,7 +2,7 @@ R0567 GATE 0 - THE PROBE: WHAT IT DOES, WHAT IT PRINTS, WHAT IT PROVES
 ======================================================================
 
 Date 2026-11-23. A Gate 0 design for Gate 1 to specify and Gate 2 to review;
-nothing here is code. Citations as in docs/gate0_research.txt (section numbers
+nothing here is code. Citations as in docs/gate0_research.md (section numbers
 "R1.1".."R1.5" below refer to it); E-numbers to docs/gate0/ev_extracts.txt.
 
 Design rule, from his standing rule ("dobbiamo ridurre al minimo e all'essenziale

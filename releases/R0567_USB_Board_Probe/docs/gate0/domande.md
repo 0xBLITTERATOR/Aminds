@@ -5,7 +5,7 @@ Data: 2026-11-23. Una sola domanda: e' l'unica scelta che le fonti e le tue deci
 lasciano aperta (la Roadmap v2.3 dice "memoria non in cache oppure mantenuta a mano",
 senza scegliere). Tutto il resto del Gate 0 e' deciso dalle fonti ratificate (ADR-0088),
 dalle tue decisioni (Q1-Q10, N1-N7, D1 a e D2 a di R0566) o dai precedenti del progetto,
-ed e' scritto in docs/gate0_research.txt. La tua risposta entra nell'ADR-0089 che scrivo
+ed e' scritto in docs/gate0_research.md. La tua risposta entra nell'ADR-0089 che scrivo
 al Gate 1 e che poi ratifichi tu dopo la revisione cieca del Gate 2.
 
 D1 - Dove vive la memoria che il controller USB (il VL805) legge e scrive da solo
