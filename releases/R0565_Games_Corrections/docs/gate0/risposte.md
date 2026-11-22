@@ -42,3 +42,19 @@ The session bounds it as follows, and has told him so:
   - a ratified rule reopened beyond D;
   - a change of scope;
   - a Gate 2 BLOCKING finding whose fix changes a rule.
+
+## The five points outside the advance ratification, and the sitting (2026-11-22)
+
+His choices, as received, in the session's question dialog. The point
+numbers refer to `docs/gate1/ratifica.md`, DA DECIDERE.
+
+| Point | His choice, as received |
+|---|---|
+| 1. E-1: only this instruction's own words; WinUAE's prefetch adjustments recorded as dissent (R-AE-PREFETCH) | "a: solo questa istruzione (Recommended)" |
+| 3. G4: LOF is 0 at power-on only; the RESET instruction leaves it | "a: solo l'accensione (Recommended)" |
+| 2. CC-45, 4. the C-IL6 line-312 case, 5. CC-48 (1), asked together | "a: tutte raccomandate (Recommended)" |
+| The sitting: three rows (Q9 a) despite G changing every title's output | "a: tre righe (Recommended)" |
+
+With these answers, every Gate 1 text is ratified: the advance words cover
+the rest. The texts are pending only the Gate 2 corrections, which change
+no rule.
