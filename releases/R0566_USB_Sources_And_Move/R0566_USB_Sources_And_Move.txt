@@ -1,0 +1,68 @@
+# R0566 — Native USB Input, P1: the sources, the design, and the move of the portable units
+
+**Status (2026-11-22): Gate 0 DONE (DRAFT Release Document).** Branch `r0566-gate0`, from `roadmap-v2.3-draft` `832efd1f`. Awaiting his answers to `docs/gate0/domande.txt` (D1, D2). No ADR text is drafted beyond outlines; nothing is ratified; no `src/` change; no board step.
+
+**Milestone.** *Native USB Input* (`NATIVE_USB_INPUT_MILESTONE_STATE.md`), the milestone Roadmap v2.3 adds, opened 2026-11-22 beside SIMD Paths. This is its first release, P1. Release numbers are one sequence across both milestones (R0565 is SIMD Paths').
+
+**Model.** Gate 0 ran on Opus 5.5, the session in force: a recorded deviation (rule 14), since Gates 0, 1 and 5 are Sonnet's under rule 13. The decision for this release, made once (rules 10-13; his Q10 a): **Opus at Gates 2, 3 and 4**, Gate 2 blind through `gate-architecture-review`; Sonnet at Gates 1 and 5 if it can be arranged, otherwise recorded (`docs/gate0_research.txt` section 5).
+
+## What opens it
+
+- **His approval of Roadmap v2.3 (2026-11-22), as received:** "a: approvo (Recommended)"; to N1-N7, "a: tutte raccomandate (Recommended)".
+- **The Roadmap's P1** (§9B *Native USB Input*): "The source ruling, an ADR in ADR-0073's shape (Q3, Q4 a); ADR-0034 Amendment A2 drafted at Gate 1 and ratified at Gate 2 (Q2 a); the move of the portable units to the common HAL folder, the RP2040 build pointed at them (Q9 a)"; host only; 0 sittings; risk low.
+- **N2 a:** P1's only code is the move; the virtual wire is born in P4.
+- **The research it rests on:** `docs/research/usb_native/` (his "decisione b"; Q1-Q10 "tutte raccomandate").
+
+## Scope
+
+1. **The source ruling: ADR-0088** (proposed number; ADR-0087 is R0565's). Its outline is `docs/gate0_research.txt` section 6. Primary, hypothesis-grade and vendor sources as Q3 3a-3d decided, pinned; the terms read (N6 a); the PCI header's witnesses (question D2).
+2. **ADR-0034 Amendment A2, variant D.** Outline: `docs/gate0/adr0034_a2_outline.txt`. Settled at P1: D1's fourth variant, D2's path, D3's "virtual keyboard MCU", D4's two producers of one set of units, D5's and A1's side. Announced only, with their releases: the packet contract's sections 1 and 3 and ADR-0068 D4 (P4), the core-3 worker's texts (P3), the mailbox and memory-map texts (P2).
+3. **The move.** The ten portable units and their headers from `firmware/rp2040/` to `src/hal/usbhid/`; their four tests to `tests/hal/usbhid/` (layout: question D1); the RP2040 build pointed at them; `main.c` and `tusb_config.h` stay. Not one line of the units' code changes. Plan: `docs/gate0/move_plan.txt`.
+4. **The four owed sources** (R-USB-SRC), located, pinned and read at this Gate 0: `docs/gate0/sources_r0566.txt`.
+
+**Out of scope:** the virtual wire (P4, N2 a); any unit in a Pi image; any wording change about who produces the packets (P4); PCIe, xHCI, core 3 (P2, P3); any board step; the RP2040's removal (N3 a).
+
+## Gate 0 — done
+
+- **The sources:**
+  - USB 2.0, chapters 9 and 11, read, every section dispositioned, the two errata read (`docs/gate0/ev_usb2_ch9_ch11.txt`). For P3: the xHC makes the split transactions; the software owes the hub class driver and the Slot Context's hub and TT fields (two primary passages agree).
+  - HUT 1.7, the keyboard page, re-checked against `am_keymap.c`: 90 usages, no discrepancy (`docs/gate0/ev_hut_keyboard_recheck.txt`).
+  - PCI header: xHCI 1.2c section 5.2 (primary, the Type 0 header) and Intel 615212-003 (public, not admitted: D2) (`docs/gate0/ev_pci_header.txt`).
+  - Intel's xHCI adopter terms read: they bind nothing (`docs/gate0/ev_intel_xhci_adopters.txt`). Not a question, by N6 a.
+- **The firmware's baseline** (`docs/gate0/ev_fw_reproducibility.txt`): the RP2040 image rebuilds byte for byte and path-independent once `SOURCE_DATE_EPOCH` pins the build date. Pinned to 2026-11-18, it is cmp-identical to the firmware on his RP2040 (`d9753901…`). So P1 proves the move by hash, and the RP2040 is never reflashed. R-DM-FWHASH's probable cause is the build date.
+- **The dependency analysis** (rule 3): built on frozen main only. A singleton release (new architecture at Gate 2). The declared regions are pairwise disjoint from R0565's and R0561's (`docs/gate0_research.txt` section 4).
+- **The model decision** (`docs/gate0_research.txt` section 5).
+- **The repository sweep** for the move (section 3): no Pi source compiles or includes a unit. That is the premise of the byte-identity proof, re-checked by depfiles at Gate 3.
+
+## Acceptance (for Gate 3 and Gate 4; host only)
+
+1. **ADR-0034 A2 and ADR-0088 RATIFIED by him** after a blind Gate 2 on Opus, before any code.
+2. **The Pi images, differential** (`move_plan.txt` P-1). At the base B and at B+R0566, each of these is cmp-identical:
+   - the shipped recipe's F image;
+   - the board-hash H image;
+   - the bootstrap default.
+
+   The Pi build's depfiles name no moved file. The diff over them is the one comment line of `am_disk_menu.h:61`.
+3. **The RP2040 image, by hash** (P-2). Built at B and at B+R0566 with `SOURCE_DATE_EPOCH=1795003200`, `aminds_kbd.uf2` is cmp-identical, and equal to `d9753901…` while `firmware/` is unchanged by others.
+4. **The host** (P-3):
+   - the files show as renames;
+   - the five unit test targets and R0564's `test_dm_firmware` print the same `[PASS]` counts as at B;
+   - the full verify gives VERIFY_EXIT=0.
+5. **The structure** (P-4): `tests/host/check_usbhid_move.sh` rows M1-M7 PASS, and its mutants fail.
+6. **Board:** none. Zero sittings.
+
+## Rollback
+
+Revert R0566's merge. The images are unchanged by construction (acceptance 2 and 3), so nothing on the board or on the RP2040 changes either way.
+
+## Register
+
+- **R-USB-SRC** is discharged at this Gate 0 and closed at Gate 2 if the reviewer accepts the dispositions.
+- **R-DM-FWHASH** (SIMD Paths'): an annotation is proposed (`ev_fw_reproducibility.txt` F3), not applied from this branch.
+- No new row.
+
+## Questions for Francesco
+
+`docs/gate0/domande.txt`:
+- **D1** — the exact layout of the move;
+- **D2** — the Intel datasheet as a second witness for the PCI header.

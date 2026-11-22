@@ -1,0 +1,12 @@
+# R0566 Gate 0, build S (ev_fw_reproducibility.txt): run by the session on 2026-11-22, from clone_a (832efd1f):
+#   export TMPDIR=/home/francesco/aminds-build/tmp SOURCE_DATE_EPOCH=$(date -u -d 2026-11-18T12:00:00Z +%s)
+#   nice -n 19 cmake -B fw_sde -S clone_a/firmware/rp2040 -DPICO_SDK_PATH=/home/francesco/pico/pico-sdk
+#   nice -n 19 cmake --build fw_sde -j2
+#   cmp fw_sde/aminds_kbd.uf2 /home/francesco/aminds-target-images/rp2040-firmware/aminds_kbd-r0564.uf2
+rc=0
+d9753901b13fede4865413d4d14fc3426947167b326f2834d4f245cf0adf1e89  fw_sde/aminds_kbd.uf2
+IDENTICAL to delivered r0564 uf2
+SOURCE_DATE_EPOCH=1795003200
+# and the A-vs-delivered difference before it:
+#   cmp -l fw_a/aminds_kbd.uf2 aminds_kbd-r0564.uf2  ->  62217 62 61 / 62218 62 70  (2 bytes)
+#   strings: fw_a "Nov 22 2026", delivered "Nov 18 2026"

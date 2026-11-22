@@ -1,0 +1,7 @@
+681141d0ba410b00422e48a99d2628c41aeb779d8ca2d9452c63436de062270f  /home/francesco/aminds-build/r0566-g0/fw_a/aminds_kbd.uf2
+681141d0ba410b00422e48a99d2628c41aeb779d8ca2d9452c63436de062270f  /home/francesco/aminds-build/r0566-g0/fw_b/aminds_kbd.uf2
+f1929a5081e555c5ab4df8f7098cde206a72e3e1c81b11850a3ffb4ff97e19b0  /home/francesco/aminds-build/r0566-g0/fw_a/aminds_kbd.bin
+f1929a5081e555c5ab4df8f7098cde206a72e3e1c81b11850a3ffb4ff97e19b0  /home/francesco/aminds-build/r0566-g0/fw_b/aminds_kbd.bin
+d9753901b13fede4865413d4d14fc3426947167b326f2834d4f245cf0adf1e89  /home/francesco/aminds-target-images/rp2040-firmware/aminds_kbd-r0564.uf2
+A=B uf2 identical
+/home/francesco/aminds-build/r0566-g0/fw_a/aminds_kbd.uf2 /home/francesco/aminds-target-images/rp2040-firmware/aminds_kbd-r0564.uf2 differenza: byte 62217, riga 381
