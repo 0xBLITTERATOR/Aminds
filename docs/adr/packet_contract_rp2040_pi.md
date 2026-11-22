@@ -39,6 +39,8 @@ ADR-0034 D2).
 
 > **[Amended by ADR-0086 (R0564), RATIFIED by Francesco 2026-11-17 ("R0564: ratifico; tutte a»." as received; every question answered (a)).]** **The HOST row** (ADR-0086 D1.2, D1.7; Amends row 6): `TYPE` gains `0x0A`=HOST; for HOST, `ARG` is a host function code, MENU = `0x10`; codes `0x00..0x0F` are never assigned. The table text is edited at R0564's Gate 3.
 
+> **[Annotated by ADR-0034 A2 (R0566), RATIFIED by Francesco 2026-11-22 ("a: ratifico (Recommended)"); placed 2026-11-23.]** (ADR-0034 A2.2 (5); A2.8 row 9) In the ARG row, "keymap already applied on the RP2040" and "the CPI conversion runs on the RP2040, beside the keymap" read **in the virtual keyboard MCU** (the portable units of `src/hal/usbhid/`; the RP2040 is its only producer until P4). §1, §3 and §6 are not annotated here (A2.4, P4).
+
 ---
 
 ## 3. Semantics (how the Pi maps each packet to an Ordered Input Event)
