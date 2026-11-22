@@ -1,0 +1,219 @@
+R0565 Gate 3 (1): the new tests on the BASE trees (main at 09482676, before R0565), built with -DR0565_BASE against r0565-g3-base's
+libaminds_machine.a and libaminds_reference.a (host gcc 14, -O2). Every [FAIL] line and every summary, both trees.
+
+===== a_wordsync
+  [FAIL] *** T-A1: the four words admitted are D1..D4 (the first after the first post-start match)
+  [FAIL] *** T-A2: the four words admitted are D1..D4
+  [FAIL] *** T-A3: X1 is not admitted; D1..D4 follow the post-restart match (CC-42)
+test_games_a_wordsync (the machine tree (BASE, before R0565)): 7 checks, 3 failed
+===== a_wordsync_ref
+  [FAIL] *** T-A1: the four words admitted are D1..D4 (the first after the first post-start match)
+  [FAIL] *** T-A2: the four words admitted are D1..D4
+  [FAIL] *** T-A3: X1 is not admitted; D1..D4 follow the post-restart match (CC-42)
+test_games_a_wordsync (the FROZEN REFERENCE tree (BASE, before R0565)): 7 checks, 3 failed
+===== b_cia_output
+  [FAIL] *** T-B1: SP is first raised at underflow 16 (seen at 0, 0 raises)
+  [FAIL] *** T-B1: exactly one SP for one byte (no pending byte), 0 seen
+  [FAIL] *** T-B2: SP at underflows 16 and 32 (0 raises: 0, 0)
+  [FAIL] *** T-B2: a third SDR after 32 gives SP at 48 (0 raises, last 0)
+  [FAIL] *** T-B3: started, SP comes 16 underflows later (0 raises, at 0)
+  [FAIL] *** T-B4: SP at the 16th restart (seen at 0)
+  [FAIL] *** T-B7: at the 16th underflow SP is set and the /IRQ line (IR) asserted (icr_data $01, irq 0)
+  [FAIL] *** T-B7: the ICR read shows IR and SP ($01)
+  [FAIL] *** T-B12: ICR bit 3 (SP) reads set after SPMODE 1 -> 0 (read $01)
+  [FAIL] *** T-B7: PORTS is raised in INTREQ at the 16th underflow (at 0)
+  [FAIL] *** T-B11: SP is raised by the E tick at anchor + 16 x 5 (the clock reads 0, expected 110)
+test_games_b_cia_output (the machine tree (BASE, before R0565)): 45 checks, 11 failed
+===== b_cia_output_ref
+  [FAIL] *** T-B1: SP is first raised at underflow 16 (seen at 0, 0 raises)
+  [FAIL] *** T-B1: exactly one SP for one byte (no pending byte), 0 seen
+  [FAIL] *** T-B2: SP at underflows 16 and 32 (0 raises: 0, 0)
+  [FAIL] *** T-B2: a third SDR after 32 gives SP at 48 (0 raises, last 0)
+  [FAIL] *** T-B3: started, SP comes 16 underflows later (0 raises, at 0)
+  [FAIL] *** T-B4: SP at the 16th restart (seen at 0)
+  [FAIL] *** T-B7: at the 16th underflow SP is set and the /IRQ line (IR) asserted (icr_data $01, irq 0)
+  [FAIL] *** T-B7: the ICR read shows IR and SP ($01)
+  [FAIL] *** T-B12: ICR bit 3 (SP) reads set after SPMODE 1 -> 0 (read $01)
+  [FAIL] *** T-B7: PORTS is raised in INTREQ at the 16th underflow (at 0)
+  [FAIL] *** T-B11: SP is raised by the E tick at anchor + 16 x 5 (the clock reads 0, expected 110)
+test_games_b_cia_output (the FROZEN REFERENCE tree (BASE, before R0565)): 45 checks, 11 failed
+===== c_chip_repeat
+  [FAIL] *** T-C1: write16 $1234 at $080000 reads back at $000000 (read $0000)
+  [FAIL] *** T-C1: $ABCD at $0F0000 reads at $070000 ($0000)
+  [FAIL] *** T-C1: $5A5A at $100000 reads at $000000 ($0000)
+  [FAIL] *** T-C1: $C3C3 at $1FFFFE reads at $07FFFE ($0000)
+  [FAIL] *** T-C1: a long at $17FFFE splits across $07FFFE / $000000, each 16-bit cycle resolving alone (U1)
+  [FAIL] *** T-C1: and the same long reads back at $0FFFFE ($00000000)
+  [FAIL] *** T-C2: $0F0000 costs the same (2 CCK, steal 0) as $070000 (126, 124): class ARBITRATED
+  [FAIL] *** T-C3: $080000 reads chip[0] ($0000), not the ROM (the overlay is not repeated)
+  [FAIL] *** T-C4: a storage write at $0F0000 is accepted
+  [FAIL] *** T-C4: am_memory_read16 at $070000 sees it ($0000)
+  [FAIL] *** T-C4: the storage read at $0F0000 equals the CPU's read ($0000)
+test_games_c_chip_repeat (the machine tree (BASE, before R0565)): 14 checks, 11 failed
+===== c_chip_repeat_ref
+  [FAIL] *** T-C1: write16 $1234 at $080000 reads back at $000000 (read $0000)
+  [FAIL] *** T-C1: $ABCD at $0F0000 reads at $070000 ($0000)
+  [FAIL] *** T-C1: $5A5A at $100000 reads at $000000 ($0000)
+  [FAIL] *** T-C1: $C3C3 at $1FFFFE reads at $07FFFE ($0000)
+  [FAIL] *** T-C1: a long at $17FFFE splits across $07FFFE / $000000, each 16-bit cycle resolving alone (U1)
+  [FAIL] *** T-C1: and the same long reads back at $0FFFFE ($00000000)
+  [FAIL] *** T-C2: $0F0000 costs the same (2 CCK, steal 0) as $070000 (126, 124): class ARBITRATED
+  [FAIL] *** T-C3: $080000 reads chip[0] ($0000), not the ROM (the overlay is not repeated)
+  [FAIL] *** T-C4: a storage write at $0F0000 is accepted
+  [FAIL] *** T-C4: am_memory_read16 at $070000 sees it ($0000)
+  [FAIL] *** T-C4: the storage read at $0F0000 equals the CPU's read ($0000)
+test_games_c_chip_repeat (the FROZEN REFERENCE tree (BASE, before R0565)): 14 checks, 11 failed
+===== d_hires_d8
+  [FAIL] *** T-D: $30/$D8 = 44, last cell $DF (Lionheart; base 43, $DB) - measured 43 words, last $DB
+  [FAIL] *** T-D: $18/$D8 = 50, last cell $DF (base 49) - measured 49 words, last $DB
+  [FAIL] *** T-D: $1C/$D8 = 49, last cell $DF (base 48) - measured 48 words, last $DB
+  [FAIL] *** T-D: $3C/$D8 = 41, last cell $DF (base 40) - measured 40 words, last $DB
+  [FAIL] *** T-D: $30/$FF = 44 (the clamp), last cell $DF - measured 43 words, last $DB
+  [FAIL] *** T-D-LINE: exactly 44 words per plane are fetched (pointer advance 88 bytes on each of the four planes)
+  [FAIL] *** T-D-LINE: the CPU is denied through $DF (last bitplane claim $DB)
+  [FAIL] *** T-D-LINE: $DC, $DD, $DE and $DF are all bitplane cells (the fifth hires unit's four planes)
+  [FAIL] *** T-D-SWEEP: exactly 8,800 hires pairs differ from the base's rule (0)
+  [FAIL] *** T-D-SWEEP: every hires result at a clamped stop of $D8 equals (stop - start)/4 + 2 (8800 pairs, 8800 not)
+test_games_d_hires_d8 (the machine tree (BASE, before R0565)): 22 checks, 10 failed
+===== d_hires_d8_ref
+  [FAIL] *** T-D: $30/$D8 = 44, last cell $DF (Lionheart; base 43, $DB) - measured 43 words, last $DB
+  [FAIL] *** T-D: $18/$D8 = 50, last cell $DF (base 49) - measured 49 words, last $DB
+  [FAIL] *** T-D: $1C/$D8 = 49, last cell $DF (base 48) - measured 48 words, last $DB
+  [FAIL] *** T-D: $3C/$D8 = 41, last cell $DF (base 40) - measured 40 words, last $DB
+  [FAIL] *** T-D: $30/$FF = 44 (the clamp), last cell $DF - measured 43 words, last $DB
+  [FAIL] *** T-D-LINE: exactly 44 words per plane are fetched (pointer advance 88 bytes on each of the four planes)
+  [FAIL] *** T-D-LINE: the CPU is denied through $DF (last bitplane claim $DB)
+  [FAIL] *** T-D-LINE: $DC, $DD, $DE and $DF are all bitplane cells (the fifth hires unit's four planes)
+  [FAIL] *** T-D-SWEEP: exactly 8,800 hires pairs differ from the base's rule (0)
+  [FAIL] *** T-D-SWEEP: every hires result at a clamped stop of $D8 equals (stop - start)/4 + 2 (8800 pairs, 8800 not)
+test_games_d_hires_d8 (the FROZEN REFERENCE tree (BASE, before R0565)): 22 checks, 10 failed
+===== e_ae_pc
+  [FAIL] *** T-E1 TST.L $0001.W: stacked PC $001000 (expected $001004)
+  [FAIL] *** T-E2 TST.W $00001001.L: stacked PC $001000 (expected $001006)
+  [FAIL] *** T-E3 TST.W (A0): stacked PC $001000 (expected $001002)
+  [FAIL] *** T-E4 TST.W (d16,A0): stacked PC $001000 (expected $001004)
+  [FAIL] *** T-E5 TST.W (d8,A0,D0.W): stacked PC $001000 (expected $001004)
+  [FAIL] *** T-E6 CMP.W (d16,PC),D0: stacked PC $001000 (expected $001004)
+  [FAIL] *** T-E7 MOVE.L $00001001.L,(d16,A1) source fault: stacked PC $001000 (expected $001006)
+  [FAIL] *** T-E8 MOVE.L D0,(d16,A1): stacked PC $001000 (expected $001004)
+  [FAIL] *** T-E9 MOVE.L $00002000.L,$00001001.L dest fault (the 10-byte case): stacked PC $001000 (expected $00100A)
+  [FAIL] *** T-E10 MOVEM.L (d16,A0),D0-D7: stacked PC $001000 (expected $001006)
+  [FAIL] *** T-E11 JSR (A0), user mode, USP odd: stacked PC $001000 (expected $001002)
+  [FAIL] *** T-E11 RTS, user mode, USP odd: stacked PC $001000 (expected $001002)
+  [FAIL] *** T-E12 PEA (d16,A0), user mode, USP odd: stacked PC $001000 (expected $001004)
+  [FAIL] *** T-E12 LINK A6,#-4, user mode, USP odd: stacked PC $001000 (expected $001004)
+  [FAIL] *** T-E12 BSR.W, user mode, USP odd: stacked PC $001000 (expected $001004)
+  [FAIL] *** T-E13 CMPM.W (A0)+,(A1)+, A1 odd: stacked PC $001000 (expected $001002)
+  [FAIL] *** T-E13 ADDX.W -(A0),-(A1), A0 odd: stacked PC $001000 (expected $001002)
+  [FAIL] *** T-E16 ADDI.L #1,(A0), A0 odd (the immediates row's long case): stacked PC $001000 (expected $001006)
+  [FAIL] *** companion MOVE.L D0,-(A1), A1 = $1003 (R0382's +2 address rule unchanged): stacked PC $001000 (expected $001002)
+  [FAIL] *** T-E15: stacked PC $001000 (expected $001004: ORI.B's immediate word)
+  [FAIL] *** T-E-LEN: ae_consumed_bytes(op, 1) == the handler's pc advance, every non-flow opcode (20234 mismatches)
+  [FAIL] *** T-E-LEN: MOVE/MOVEA ae_consumed_bytes(op, 0) == 2 + the source's extension bytes (6532 mismatches)
+  [FAIL] *** T-E-LEN: flow-control opcodes against the table's explicit lengths (12918 mismatches)
+test_games_e_ae_pc (the machine tree (BASE, before R0565)): 103 checks, 23 failed
+===== e_ae_pc_ref
+  [FAIL] *** T-E1 TST.L $0001.W: stacked PC $001000 (expected $001004)
+  [FAIL] *** T-E2 TST.W $00001001.L: stacked PC $001000 (expected $001006)
+  [FAIL] *** T-E3 TST.W (A0): stacked PC $001000 (expected $001002)
+  [FAIL] *** T-E4 TST.W (d16,A0): stacked PC $001000 (expected $001004)
+  [FAIL] *** T-E5 TST.W (d8,A0,D0.W): stacked PC $001000 (expected $001004)
+  [FAIL] *** T-E6 CMP.W (d16,PC),D0: stacked PC $001000 (expected $001004)
+  [FAIL] *** T-E7 MOVE.L $00001001.L,(d16,A1) source fault: stacked PC $001000 (expected $001006)
+  [FAIL] *** T-E8 MOVE.L D0,(d16,A1): stacked PC $001000 (expected $001004)
+  [FAIL] *** T-E9 MOVE.L $00002000.L,$00001001.L dest fault (the 10-byte case): stacked PC $001000 (expected $00100A)
+  [FAIL] *** T-E10 MOVEM.L (d16,A0),D0-D7: stacked PC $001000 (expected $001006)
+  [FAIL] *** T-E11 JSR (A0), user mode, USP odd: stacked PC $001000 (expected $001002)
+  [FAIL] *** T-E11 RTS, user mode, USP odd: stacked PC $001000 (expected $001002)
+  [FAIL] *** T-E12 PEA (d16,A0), user mode, USP odd: stacked PC $001000 (expected $001004)
+  [FAIL] *** T-E12 LINK A6,#-4, user mode, USP odd: stacked PC $001000 (expected $001004)
+  [FAIL] *** T-E12 BSR.W, user mode, USP odd: stacked PC $001000 (expected $001004)
+  [FAIL] *** T-E13 CMPM.W (A0)+,(A1)+, A1 odd: stacked PC $001000 (expected $001002)
+  [FAIL] *** T-E13 ADDX.W -(A0),-(A1), A0 odd: stacked PC $001000 (expected $001002)
+  [FAIL] *** T-E16 ADDI.L #1,(A0), A0 odd (the immediates row's long case): stacked PC $001000 (expected $001006)
+  [FAIL] *** companion MOVE.L D0,-(A1), A1 = $1003 (R0382's +2 address rule unchanged): stacked PC $001000 (expected $001002)
+  [FAIL] *** T-E15: stacked PC $001000 (expected $001004: ORI.B's immediate word)
+  [FAIL] *** T-E-LEN: ae_consumed_bytes(op, 1) == the handler's pc advance, every non-flow opcode (20234 mismatches)
+  [FAIL] *** T-E-LEN: MOVE/MOVEA ae_consumed_bytes(op, 0) == 2 + the source's extension bytes (6532 mismatches)
+  [FAIL] *** T-E-LEN: flow-control opcodes against the table's explicit lengths (12918 mismatches)
+test_games_e_ae_pc (the FROZEN REFERENCE tree (BASE, before R0565)): 103 checks, 23 failed
+===== f_trace
+  [FAIL] *** T-F1: trace_pending is 1 after the traced instruction
+  [FAIL] *** T-F1: step 2 is the trace entry: PC $001004 SR $A000 SSP $004000 (expected $002000 $2000 $003FFA)
+  [FAIL] *** T-F1: the frame holds SR $0000 and PC $00000000 (expected $A000, $00001002)
+  [FAIL] *** T-F1: step 2 published Trace 34(4/3) EXACT (n 4 r 1 w 0 kind 2)
+  [FAIL] *** T-F1: the trace step took 17 CCK, 34 clocks (2)
+  [FAIL] the trace handler runs, untraced (T cleared by the entry)
+  [FAIL] *** T-F2: step 3 is the NOP's trace, stacking $001006 (pc $001008, stacked $00000000)
+  [FAIL] *** T-F3: step 2 is the trace: stacked SR $0000 PC $00000000 (expected $2000, $00001004), handler SR $2000
+  [FAIL] *** T-F4: step 2: the trace frame at $3FF4, SR $0000 PC $00000000 (expected $2000, $00003000); PC $003002
+  [FAIL] *** T-F6: step 2 is the trace entry (frame SR $0000 PC $00000000; SR $A000; pc $001006)
+  [FAIL] *** T-F6: step 3 is the interrupt, its frame above the trace frame (SR $0000 PC $00000000; pc $005000)
+  [FAIL] *** T-F6: the RTE at $5000 returns into the trace handler at $2000 (pc $001006)
+  [FAIL] *** T-F6b: step 2 is the trace entry (frame SR $0000 PC $00000000)
+  [FAIL] T-F11: the next poll's sample is the trace entry's last bus cycle (request $30 in the step [30, its last cycle 30])
+  [FAIL] *** T-F6b: the interrupt frame lands above the trace frame
+  [FAIL] *** T-F7: step 2: stopped 0, frame SR $0000 PC $00000000, pc $001004
+  [FAIL] *** T-F9: the instruction after the RTE is traced (stacked $00001010)
+  [FAIL] *** T-F9: the RTE itself is traced: stacked PC $00001010 SR $2000
+  [FAIL] *** T-F12 DIVU #0,D0: step 2 is the trace, stacking the handler $00000000 and SR $0000
+  [FAIL] *** T-F14 CHK D1,D0 (D0 negative): step 2 is the trace, stacking the handler $00000000 and SR $0000
+  [FAIL] *** T-F15 TRAPV with V set: step 2 is the trace, stacking the handler $00000000 and SR $0000
+  [FAIL] *** T-F13: the retried step executes the NOP and sets trace_pending
+  [FAIL] *** T-F13: the following step takes the trace
+test_games_f_trace (the machine tree (BASE, before R0565)): 52 checks, 23 failed
+===== f_trace_ref
+  [FAIL] *** T-F1: trace_pending is 1 after the traced instruction
+  [FAIL] *** T-F1: step 2 is the trace entry: PC $001004 SR $A000 SSP $004000 (expected $002000 $2000 $003FFA)
+  [FAIL] *** T-F1: the frame holds SR $0000 and PC $00000000 (expected $A000, $00001002)
+  [FAIL] *** T-F1: step 2 published Trace 34(4/3) EXACT (n 4 r 1 w 0 kind 2)
+  [FAIL] *** T-F1: the trace step took 17 CCK, 34 clocks (2)
+  [FAIL] the trace handler runs, untraced (T cleared by the entry)
+  [FAIL] *** T-F2: step 3 is the NOP's trace, stacking $001006 (pc $001008, stacked $00000000)
+  [FAIL] *** T-F3: step 2 is the trace: stacked SR $0000 PC $00000000 (expected $2000, $00001004), handler SR $2000
+  [FAIL] *** T-F4: step 2: the trace frame at $3FF4, SR $0000 PC $00000000 (expected $2000, $00003000); PC $003002
+  [FAIL] *** T-F6: step 2 is the trace entry (frame SR $0000 PC $00000000; SR $A000; pc $001006)
+  [FAIL] *** T-F6: step 3 is the interrupt, its frame above the trace frame (SR $0000 PC $00000000; pc $005000)
+  [FAIL] *** T-F6: the RTE at $5000 returns into the trace handler at $2000 (pc $001006)
+  [FAIL] *** T-F6b: step 2 is the trace entry (frame SR $0000 PC $00000000)
+  [FAIL] T-F11: the next poll's sample is the trace entry's last bus cycle (request $30 in the step [30, its last cycle 30])
+  [FAIL] *** T-F6b: the interrupt frame lands above the trace frame
+  [FAIL] *** T-F7: step 2: stopped 0, frame SR $0000 PC $00000000, pc $001004
+  [FAIL] *** T-F9: the instruction after the RTE is traced (stacked $00001010)
+  [FAIL] *** T-F9: the RTE itself is traced: stacked PC $00001010 SR $2000
+  [FAIL] *** T-F12 DIVU #0,D0: step 2 is the trace, stacking the handler $00000000 and SR $0000
+  [FAIL] *** T-F14 CHK D1,D0 (D0 negative): step 2 is the trace, stacking the handler $00000000 and SR $0000
+  [FAIL] *** T-F15 TRAPV with V set: step 2 is the trace, stacking the handler $00000000 and SR $0000
+  [FAIL] *** T-F13: the retried step executes the NOP and sets trace_pending
+  [FAIL] *** T-F13: the following step takes the trace
+test_games_f_trace (the FROZEN REFERENCE tree (BASE, before R0565)): 52 checks, 23 failed
+===== g_vposw
+  [FAIL] *** T-G1: VPOSR read by the next instruction has bit 15 = 1 ($0000)
+  [FAIL] *** T-G1: am_timing_lines_per_frame reads 313 after the write (312)
+  [FAIL] *** T-G1: field N wraps after line 312: 70824 CCK (expected 71,051)
+  [FAIL] *** T-G2: the ten following fields are 313 lines each (LACE 0: the flop is kept)
+  [FAIL] *** T-G3: LOF is 1 at the field's start
+  [FAIL] *** T-G4: the long field reaches line 312
+  [FAIL] VPOSW $0000 lands during line 312 (LOF now 0)
+  [FAIL] *** T-G4: the field had 313 lines (283296 CCK)
+  [FAIL] *** T-G5: 312, 313, 312, 313 (71051 70824 71051 70824)
+  [FAIL] *** T-G5: VPOSR bit 15 reads 0, 1, 0 in those fields
+  [FAIL] *** T-G6: LOF is 1 after the RESET instruction
+  [FAIL] *** T-G6: the following field is 313 lines (70824)
+  [FAIL] T-G10: vpos still 50 after VPOSW $8001 (LOF written)
+test_games_g_vposw (the machine tree (BASE, before R0565)): 28 checks, 13 failed
+===== g_vposw_ref
+  [FAIL] *** T-G1: VPOSR read by the next instruction has bit 15 = 1 ($0000)
+  [FAIL] *** T-G1: am_timing_lines_per_frame reads 313 after the write (312)
+  [FAIL] *** T-G1: field N wraps after line 312: 70824 CCK (expected 71,051)
+  [FAIL] *** T-G2: the ten following fields are 313 lines each (LACE 0: the flop is kept)
+  [FAIL] *** T-G3: LOF is 1 at the field's start
+  [FAIL] *** T-G4: the long field reaches line 312
+  [FAIL] VPOSW $0000 lands during line 312 (LOF now 0)
+  [FAIL] *** T-G4: the field had 313 lines (283296 CCK)
+  [FAIL] *** T-G5: 312, 313, 312, 313 (71051 70824 71051 70824)
+  [FAIL] *** T-G5: VPOSR bit 15 reads 0, 1, 0 in those fields
+  [FAIL] *** T-G6: LOF is 1 after the RESET instruction
+  [FAIL] *** T-G6: the following field is 313 lines (70824)
+  [FAIL] T-G10: vpos still 50 after VPOSW $8001 (LOF written)
+test_games_g_vposw (the FROZEN REFERENCE tree (BASE, before R0565)): 28 checks, 13 failed
