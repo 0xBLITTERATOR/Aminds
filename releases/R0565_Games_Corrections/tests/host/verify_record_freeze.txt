@@ -1,0 +1,24 @@
+R0565 freeze verify (2026-11-22): a clean clone (git clone --no-hardlinks of /home/francesco/projects/Aminds, detached at 836a7801, the freeze
+commit, main 41351761 merged in at 570ff9b9; status clean; the local Reference tags present) in /home/francesco/aminds-build/r0565-freeze-verify;
+cmake -B build-verify -S . -DCMAKE_BUILD_TYPE=Release; cmake --build build-verify -j3 --target verify under nice -n 19 and
+flock -x /home/francesco/aminds-build/.timing.lock; TMPDIR=/home/francesco/aminds-build/tmp. Each attempt started only when no other verify
+process was running (a ps wait loop); R0566's Gate 3 agent's verifies ran before attempt 1 (ended 20:09) and between the attempts (20:25-22:21).
+Logs not committed.
+
+VERIFY HAS NOT PASSED. THE FREEZE IS HELD: no merge to main, no tag push, no delivery.
+
+- Attempt 1 (20:09:19-20:25:19): VERIFY_EXIT=2 at R0541 T-WAKE-LAT (test_cores_wake_lat, ADR-0080 D12.4, threshold 550 ns, N-4):
+  "real p50 250 ns p90 625 ns", "[FAIL] real: p90 625 ns". 33,292 lines containing [PASS], 48,421 lines, no line beginning [FAIL] before it;
+  log sha256 prefix 262011c5e13c1eca. Load at the end 1.6; R0566's queued verify was waiting on the timing lock.
+- Re-run alone (22:21, ctest -R '^cores_wake_lat$' under the timing lock, the host quiet, load 1.5 falling): FAIL, real p50 334 ns p90 875 ns.
+- Attempt 2 (22:21:09-22:36:39), the same build tree: VERIFY_EXIT=2 at the same test, real p90 875 ns; 33,292 [PASS] lines, 47,481 lines;
+  log sha256 prefix c211a483cdac5668.
+- Three further runs alone of the freeze build's binary (22:37, load 0.9): p90 1,000, 958 and 875 ns: FAIL each time.
+- THE CONTROL: the freeze build's test_cores_wake_lat is cmp-identical to Gate 3's attempt-3 binary (/home/francesco/aminds-build/r0565-verify3/
+  build-verify/test_cores_wake_lat, e13c1f39), which PASSED in Gate 3's verify at p90 167 ns; that binary, run now, reads p90 1,000 and 1,042 ns
+  (FAIL). R0566's verify binary (/home/francesco/aminds-build/r0566-verify/), which passed at p90 166 ns, reads 708 and 666 ns now (FAIL).
+  R0566's later verify (r0566-verify-b, ending about 20:09) passed it at p90 500 ns. The variants' figures rose with it (ldar-arms-nothing p50
+  792 ns at Gate 3, 917-1,083 ns tonight). Reading: the host's wake latency has risen this evening, for a binary that is unchanged; the
+  failure is not R0565's code. That is a reading, not a pass: verify is not green, and the brief's rule (report a second failure) stops here.
+The identity at the freeze commit is recorded in tests/target/shipped_r0565/ (R0565 SHIPPED: ALL CHECKS PASS; c3 8d83b210 cmp-identical; shipped
+84efe43b).

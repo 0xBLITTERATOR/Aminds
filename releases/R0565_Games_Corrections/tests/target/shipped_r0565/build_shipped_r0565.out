@@ -1,0 +1,20 @@
+=== build_shipped_r0565.sh (R0565) from 836a7801fa16 (a clean clone outside every work tree); build directories in /home/francesco/aminds-build/r0565-shipped; aarch64-none-elf-gcc (Arm GNU Toolchain 15.2.Rel1 (Build arm-15.86)) 15.2.1 20251203 ===
+  [PASS] F build-c3-spooky: the F configuration; name r0565-f; disk=spooky_town_fixed.adf; disk-menu=on; no board-hash, no core0-probe
+  [PASS] F build-c3-spooky: tools/check_rpi4_boot_image.sh (41 PASS; .bss is 10248216 bytes (g_machine 5060736)
+  [PASS] IDENTITY: the c3 recipe's kernel8.img from 836a7801fa16 has the sat c3 sha256 8d83b2106298d5de9b0303cd377ee6da5415b5709d450de62fef33c20e38314a
+  [PASS] IDENTITY: cmp-identical to the sat file /home/francesco/aminds-build/r0565-images-t7c/kernel8-r0565-c3-f-spooky/kernel8-r0565-c3-f-spooky.img
+  [PASS] IDENTITY: cmp-identical to the sat file /home/francesco/aminds-target-images/kernel8-r0565-c3-f-spooky/kernel8-r0565-c3-f-spooky.img
+  [PASS] F build-shipped-wb13: the F configuration; name r0565-f; disk=Wb13_1.adf; disk-menu=on; no board-hash, no core0-probe
+  [PASS] F build-shipped-wb13: tools/check_rpi4_boot_image.sh (41 PASS; .bss is 10248224 bytes (g_machine 5060736)
+  [PASS] the shipped kernel8.img equals Gate 4's shipped configuration (84efe43b040ef9fc..., db70243a)
+  [INFO] sections build-c3-spooky: .text 0000000000080800 0009b8e0; .rodata 000000000011c0e0 0004d3f9; .data 00000000001694dc 00000008; .bss 000000000016a000 009c5500; 
+  [INFO] sections build-shipped-wb13: .text 0000000000080800 0009b8e0; .rodata 000000000011c0e0 0004d3f1; .data 00000000001694d4 00000008; .bss 000000000016a000 009c5500; 
+  [PASS] configure comparison (shipped vs c3): CMakeCache.txt and 1 flags.make files are equal once the diskette's name is one token; 2 of them differ without it: the power-on diskette is the one configure difference
+  [INFO] image_compare: base vs shipped: 1359 functions in common, 1358 identical normalised, 1 differ; 0 only in base, 0 only in shipped
+  [PASS] c3 vs shipped: no function but hang differs normalised; hang's differing words: < 001694e8 > 001694e0  (__bss_start c3 0x001694e8, shipped 0x001694e0)
+  [PASS] c3 vs shipped: every .bss object at the same address (nm without the linker label __bss_start); g_machine 0000000000649480 g_machine.lto_priv.0
+  [INFO] c3 vs shipped: cmp -l differing bytes: 3107 (sizes 955620 / 955612)
+C3 build-c3-spooky r0565-f "spooky_town_fixed.adf" 955620 8d83b2106298d5de9b0303cd377ee6da5415b5709d450de62fef33c20e38314a 1100528 cf3d89b70b4c24510d204f13e3acee60e4efe0398d7400b51e1297dddf90dfcc
+SHIPPED build-shipped-wb13 r0565-f "Wb13_1.adf" 955612 84efe43b040ef9fc4627933c229d4105a8854e501bd39f94c3ee4a0d2c97596d 1100520 7e767ea2299135066057992d26862445317eb0bbbb1027ed4bdfa863162cd8a5
+
+R0565 SHIPPED: ALL CHECKS PASS
