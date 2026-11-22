@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 326 240" width="326" height="240"><title>Aminds</title>
+<polygon points="116.75,80.00 162.75,103.00 208.75,80.00 208.75,73.00 162.75,96.00 116.75,73.00" fill="#FFBB55" stroke="#FFBB55" stroke-width="1.2" stroke-linejoin="round"/>
+<polygon points="116.75,70.00 162.75,93.00 208.75,70.00 208.75,63.00 162.75,86.00 116.75,63.00" fill="#FF8844" stroke="#FF8844" stroke-width="1.2" stroke-linejoin="round"/>
+<polygon points="116.75,60.00 162.75,83.00 208.75,60.00 208.75,53.00 162.75,76.00 116.75,53.00" fill="#EE4466" stroke="#EE4466" stroke-width="1.2" stroke-linejoin="round"/>
+<polygon points="116.75,50.00 162.75,73.00 208.75,50.00 208.75,43.00 162.75,66.00 116.75,43.00" fill="#BB44DD" stroke="#BB44DD" stroke-width="1.2" stroke-linejoin="round"/>
+<polygon points="162.75,17.00 208.75,40.00 162.75,63.00 116.75,40.00" fill="#7744FF" stroke="#7744FF" stroke-width="1.2" stroke-linejoin="round"/>
+<polygon points="162.75,35.00 172.75,40.00 162.75,45.00 152.75,40.00" fill="#22DDEE" stroke="#22DDEE" stroke-width="1.2" stroke-linejoin="round"/>
+<path d="M 55.50 201.00 A 20.50 20.50 0 1 1 14.50 201.00 A 20.50 20.50 0 1 1 55.50 201.00" stroke="#111133" stroke-width="9.00" fill="none"/>
+<path d="M 55.50 176.00 L 55.50 226.00" stroke="#111133" stroke-width="9.00" fill="none"/>
+<path d="M 77.50 176.00 L 77.50 226.00" stroke="#111133" stroke-width="9.00" fill="none"/>
+<path d="M 77.50 196.00 A 13.00 13.00 0 0 1 103.50 196.00" stroke="#111133" stroke-width="9.00" fill="none"/>
+<path d="M 103.50 196.00 L 103.50 226.00" stroke="#111133" stroke-width="9.00" fill="none"/>
+<path d="M 103.50 196.00 A 13.00 13.00 0 0 1 129.50 196.00" stroke="#111133" stroke-width="9.00" fill="none"/>
+<path d="M 129.50 196.00 L 129.50 226.00" stroke="#111133" stroke-width="9.00" fill="none"/>
+<path d="M 151.50 176.00 L 151.50 226.00" stroke="#111133" stroke-width="9.00" fill="none"/>
+<rect x="147.00" y="160.00" width="9.00" height="9.00" fill="#22DDEE"/>
+<path d="M 173.50 176.00 L 173.50 226.00" stroke="#111133" stroke-width="9.00" fill="none"/>
+<path d="M 173.50 196.00 A 16.00 16.00 0 0 1 205.50 196.00" stroke="#111133" stroke-width="9.00" fill="none"/>
+<path d="M 205.50 196.00 L 205.50 226.00" stroke="#111133" stroke-width="9.00" fill="none"/>
+<path d="M 268.50 201.00 A 20.50 20.50 0 1 1 227.50 201.00 A 20.50 20.50 0 1 1 268.50 201.00" stroke="#111133" stroke-width="9.00" fill="none"/>
+<path d="M 268.50 152.00 L 268.50 226.00" stroke="#111133" stroke-width="9.00" fill="none"/>
+<path d="M 300.75 201.00 A 10.25 10.25 0 1 1 309.63 185.62" stroke="#111133" stroke-width="9.00" fill="none"/>
+<path d="M 300.75 201.00 A 10.25 10.25 0 1 1 291.87 216.38" stroke="#111133" stroke-width="9.00" fill="none"/>
+</svg>

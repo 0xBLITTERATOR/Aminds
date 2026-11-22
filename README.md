@@ -1,3 +1,10 @@
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/brand/aminds-logo-orizzontale-su-scuro.svg">
+    <img alt="Aminds" src="docs/brand/aminds-logo-orizzontale-su-chiaro.svg" width="420">
+  </picture>
+</p>
+
 # Aminds
 
 A virtual Amiga platform for the ARM64 bare-metal family, with the
