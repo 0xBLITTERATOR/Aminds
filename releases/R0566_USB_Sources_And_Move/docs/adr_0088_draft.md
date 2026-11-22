@@ -5,7 +5,7 @@
     - *"ok prepara la ricerca di Gate 0, decisione b"* (2026-11-21): Circle is consulted at a pinned commit, never linked, never a code donor (`docs/research/usb_native/findings.md:42-44`).
     - *"tutte raccomandate"* (2026-11-21) to the research's Q3 and Q4 (`docs/research/usb_native/decisione.md:13-14`), read against their recommended answers: **Q3 3a** xHCI 1.2c, USB 2.0, HID 1.11 and HID Usage Tables 1.7 primary for the host-platform USB questions; **Q3 3b** Linux v6.12 and rpi-6.12.y, U-Boot v2026.10, Circle Step51.1.1 hypothesis-grade, only for the BCM2711 PCIe registers, tag `0x00030058` and the VL805 quirks, read and cited at a pinned commit, never copied, every fact confirmed on the board, counted as one witness on the PCIe; **Q3 3c** the Raspberry Pi documentation and rpi-eeprom vendor secondary (ADR-0060 S4 extended); **Q3 3d** the PCI configuration header a hypothesis confirmed on the board; **Q4 a** no Manifest amendment, the sources enter by ADR-0073 S0.
     - *"a: approvo (Recommended)"* and *"a: tutte raccomandate (Recommended)"* (2026-11-22): Roadmap v2.3 approved, with **N6 a**: Intel's xHCI adopter terms read at P1's Gate 0, back to him only if they bind.
-    - *"a: D1 a, D2 a (Recommended)"* (2026-11-22, R0566 Gate 0): **D2 a**, Intel 615212-003 admitted as vendor-secondary evidence for the positions of the standard PCI header fields only; Q3 3d stands (`releases/R0566_USB_Sources_And_Move/docs/gate0/risposte.txt`).
+    - *"a: D1 a, D2 a (Recommended)"* (2026-11-22, R0566 Gate 0): **D2 a**, Intel 615212-003 admitted as vendor-secondary evidence for the positions of the standard PCI header fields only; Q3 3d stands (`releases/R0566_USB_Sources_And_Move/docs/gate0/risposte.md`).
   - **What is the session's proposal**, marked **PROPOSED** below, for him to confirm or change: the pins (S7, from R0566's Gate 0), the subject boundaries as worded (S1-S4), the practice for extracts (S7), the one pin still owed (S3, the mailbox wiki), and one optional pointer paragraph in the Gate 0 protocol (Amends row 4; Question 2).
 - **Date:** 2026-11-22.
 - **Release:** R0566 (P1 of *Native USB Input*, `NATIVE_USB_INPUT_MILESTONE_STATE.md`). **Serves** the milestone's P1-P6.
@@ -153,7 +153,7 @@ Each row was checked against the text it cites (tree at `50b54669`). Applied inl
 ## Questions for Francesco
 
 1. **Ratify ADR-0088 as written**, S0-S7: the grades are his already (3a-3d, D2 a); what is new is the wording of each subject's boundary, the pins and the practice. **Recommended: yes.**
-2. **The pointer paragraph in the Gate 0 protocol** (Amends row 4; D3 of `releases/R0566_USB_Sources_And_Move/docs/gate1/ratifica.txt`): (a) add it, so that the protocol every Gate 0 is checked against names the native-USB grades beside WinUAE/vAmiga; (b) do not add it (ADR-0073's precedent; the ADR is enough). **Recommended: (a)**, because the grades bind five more releases' Gate 0 records and the protocol is where Gate 2 checks them.
+2. **The pointer paragraph in the Gate 0 protocol** (Amends row 4; D3 of `releases/R0566_USB_Sources_And_Move/docs/gate1/ratifica.md`): (a) add it, so that the protocol every Gate 0 is checked against names the native-USB grades beside WinUAE/vAmiga; (b) do not add it (ADR-0073's precedent; the ADR is enough). **Recommended: (a)**, because the grades bind five more releases' Gate 0 records and the protocol is where Gate 2 checks them.
 
 ## Revision log
 

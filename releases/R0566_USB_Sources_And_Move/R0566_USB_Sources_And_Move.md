@@ -1,6 +1,6 @@
 # R0566 — Native USB Input, P1: the sources, the design, and the move of the portable units
 
-**Status (2026-11-22): Gate 1 DONE.** The Release Document is final; ADR-0034 Amendment A2 and ADR-0088 are written in full (PROPOSED, not ratified); the specification is written. **Next: Gate 2, blind, on Opus** (`gate-architecture-review`), over the two ADR texts and the spec, then his ratification (`docs/gate1/ratifica.txt`). No code before it. No `src/` change; nothing on the board. Branch `r0566-gate0` (`origin/main` `41351761` merged in at `50b54669`). *(2026-11-22, Gate 1: this said Gate 0 was done and his answers to D1 and D2 awaited, true only until he gave them, "a: D1 a, D2 a (Recommended)". Fixed, not worked around.)*
+**Status (2026-11-22): Gate 1 DONE.** The Release Document is final; ADR-0034 Amendment A2 and ADR-0088 are written in full (PROPOSED, not ratified); the specification is written. **Next: Gate 2, blind, on Opus** (`gate-architecture-review`), over the two ADR texts and the spec, then his ratification (`docs/gate1/ratifica.md`). No code before it. No `src/` change; nothing on the board. Branch `r0566-gate0` (`origin/main` `41351761` merged in at `50b54669`). *(2026-11-22, Gate 1: this said Gate 0 was done and his answers to D1 and D2 awaited, true only until he gave them, "a: D1 a, D2 a (Recommended)". Fixed, not worked around.)*
 
 **Milestone.** *Native USB Input* (`NATIVE_USB_INPUT_MILESTONE_STATE.md`), the milestone Roadmap v2.3 adds, opened 2026-11-22 beside SIMD Paths. This is its first release, P1. Release numbers are one sequence across both milestones (R0565 is SIMD Paths').
 
@@ -12,15 +12,15 @@
 - **The Roadmap's P1** (§9B *Native USB Input*): "The source ruling, an ADR in ADR-0073's shape (Q3, Q4 a); ADR-0034 Amendment A2 drafted at Gate 1 and ratified at Gate 2 (Q2 a); the move of the portable units to the common HAL folder, the RP2040 build pointed at them (Q9 a)"; host only; 0 sittings; risk low.
 - **N2 a:** P1's only code is the move; the virtual wire is born in P4.
 - **The research it rests on:** `docs/research/usb_native/` (his "decisione b"; Q1-Q10 "tutte raccomandate").
-- **His answers to Gate 0** (2026-11-22), as received: **"a: D1 a, D2 a (Recommended)"** (`docs/gate0/risposte.txt`):
+- **His answers to Gate 0** (2026-11-22), as received: **"a: D1 a, D2 a (Recommended)"** (`docs/gate0/risposte.md`):
   - **D1 a:** the ten modules and their headers in `src/hal/usbhid/`, the four tests in `tests/hal/usbhid/`; the Pico keeps only `main.c` and `tusb_config.h`;
   - **D2 a:** Intel 615212-003 admitted as vendor-secondary evidence, only for the positions of the standard PCI header fields; Q3 3d stands.
 
 ## Scope
 
-1. **ADR-0088, the source ruling** (`docs/adr_0088_draft.txt`), in ADR-0073's shape. The repository's precedent was checked: a ruling that opens a new milestone's sources is a new ADR (ADR-0060, ADR-0073); a later widening is an addendum (ADR-0073 A1, A2). No Manifest amendment (Q4 a).
-2. **ADR-0034 Amendment A2, variant D** (`docs/adr_0034_a2_draft.txt`), scoped to what P1 needs: D1's fourth variant, adopted as the target with B the default until P6; D2's path; D3's "virtual keyboard MCU"; D4's two producers of one set of units, the packet contract binding both; D5's and A1's side; where the units live and three standing properties. **Named only, each decided at its own release** (A2.4): P2 the notify and the memory map; P3 core 3's worker; P4 the wire, the contract's §1 and §3, ADR-0068 D4, ADR-0086 D1.6, D2.5-D2.7 and D2.9, the Caps Lock LED; P6 the default switch.
-3. **The move** (`specs/usbhid_move.txt`): the ten units and their headers from `firmware/rp2040/` to `src/hal/usbhid/`, the four tests to `tests/hal/usbhid/`, the RP2040 build and the host tests pointed at them; not one line of the units' code changes.
+1. **ADR-0088, the source ruling** (`docs/adr_0088_draft.md`), in ADR-0073's shape. The repository's precedent was checked: a ruling that opens a new milestone's sources is a new ADR (ADR-0060, ADR-0073); a later widening is an addendum (ADR-0073 A1, A2). No Manifest amendment (Q4 a).
+2. **ADR-0034 Amendment A2, variant D** (`docs/adr_0034_a2_draft.md`), scoped to what P1 needs: D1's fourth variant, adopted as the target with B the default until P6; D2's path; D3's "virtual keyboard MCU"; D4's two producers of one set of units, the packet contract binding both; D5's and A1's side; where the units live and three standing properties. **Named only, each decided at its own release** (A2.4): P2 the notify and the memory map; P3 core 3's worker; P4 the wire, the contract's §1 and §3, ADR-0068 D4, ADR-0086 D1.6, D2.5-D2.7 and D2.9, the Caps Lock LED; P6 the default switch.
+3. **The move** (`specs/usbhid_move.md`): the ten units and their headers from `firmware/rp2040/` to `src/hal/usbhid/`, the four tests to `tests/hal/usbhid/`, the RP2040 build and the host tests pointed at them; not one line of the units' code changes.
 4. **The four owed sources** (R-USB-SRC): located, pinned and read at Gate 0 (`docs/gate0/sources_r0566.md`), dispositioned in ADR-0088 (S1, S4, S6).
 
 **Out of scope:** the virtual wire (P4, N2 a); any unit in a Pi image; PCIe, xHCI, core 3 (P2, P3); any wording about who produces the packets beyond A2's own clauses; any board step; the RP2040's removal (N3 a).
@@ -29,8 +29,8 @@
 
 | Gate | state | model | record |
 |---|---|---|---|
-| 0 — research | DONE 2026-11-22 (`e3db809a`); his answers to D1-D2 the same day | Opus 5.5 (rule-14 deviation) | `docs/gate0_research.md`, `docs/gate0/`, `docs/gate0/risposte.txt` |
-| 1 — specification | **DONE 2026-11-22** | Opus 5.5 (rule-14 deviation) | `docs/adr_0034_a2_draft.txt`, `docs/adr_0088_draft.txt`, `specs/usbhid_move.txt`, `docs/gate1/ratifica.txt`, this document |
+| 0 — research | DONE 2026-11-22 (`e3db809a`); his answers to D1-D2 the same day | Opus 5.5 (rule-14 deviation) | `docs/gate0_research.md`, `docs/gate0/`, `docs/gate0/risposte.md` |
+| 1 — specification | **DONE 2026-11-22** | Opus 5.5 (rule-14 deviation) | `docs/adr_0034_a2_draft.md`, `docs/adr_0088_draft.md`, `specs/usbhid_move.md`, `docs/gate1/ratifica.md`, this document |
 | 2 — review (blind) and ratification | next | Opus (`gate-architecture-review`) | — |
 | 3 — tests and implementation | after the ratification | Opus (his Q10 a) | — |
 | 4 — acceptance (host only; no sitting) | — | Opus | — |
@@ -79,4 +79,4 @@ Revert R0566's merge. The images are unchanged by construction (AT-2, AT-3), so 
 
 ## Questions for Francesco
 
-`docs/gate1/ratifica.txt` (in Italian), after Gate 2: ratify ADR-0034 A2; ratify ADR-0088; **D3** the pointer paragraph in the Gate 0 protocol (recommended a, add it; ADR-0088 Question 2); **D4** the two units added to the syntax check (recommended a, add them; spec §2.4 (3)).
+`docs/gate1/ratifica.md` (in Italian), after Gate 2: ratify ADR-0034 A2; ratify ADR-0088; **D3** the pointer paragraph in the Gate 0 protocol (recommended a, add it; ADR-0088 Question 2); **D4** the two units added to the syntax check (recommended a, add them; spec §2.4 (3)).

@@ -8,19 +8,19 @@ non si richiedono: "decisione b", Q1-Q10 "tutte raccomandate", la Roadmap v2.3
 "a: D1 a, D2 a (Recommended)".
 
 COSA RATIFICHI, UNA RIGA CIASCUNO
-1. ADR-0034 Amendment A2 (docs/adr_0034_a2_draft.txt): la variante D (il Pi
+1. ADR-0034 Amendment A2 (docs/adr_0034_a2_draft.md): la variante D (il Pi
    decodifica l'HID sul core 3 e manda lo stesso flusso di eventi per un
    collegamento in memoria) diventa l'obiettivo; il Pico (B) resta quello di
    default fino a P6; i dieci moduli sono la "MCU della tastiera virtuale",
    una sola copia in src/hal/usbhid/ usata da entrambi; il contratto dei
    pacchetti resta vincolante; il resto (il filo, il core 3, il mailbox, la
    mappa di memoria, il LED) e' solo nominato e si decide nella sua release.
-2. ADR-0088 (docs/adr_0088_draft.txt): le fonti e i loro gradi come hai gia'
+2. ADR-0088 (docs/adr_0088_draft.md): le fonti e i loro gradi come hai gia'
    deciso (USB 2.0, xHCI, HID, HUT primarie; Linux, U-Boot e Circle ipotesi,
    un solo testimone sul PCIe, mai copiati; la documentazione Raspberry Pi,
    rpi-eeprom e il datasheet Intel come fonti secondarie del fornitore),
    con le loro versioni fissate e i confini di ogni argomento.
-3. Lo spostamento (specs/usbhid_move.txt): 24 file spostati con git mv;
+3. Lo spostamento (specs/usbhid_move.md): 24 file spostati con git mv;
    cambiano solo due righe di commento che citano il vecchio percorso (una in
    un header spostato, una in am_disk_menu.h del Pi), nessuna riga di codice;
    nessun cambiamento alla build del Pi; la prova

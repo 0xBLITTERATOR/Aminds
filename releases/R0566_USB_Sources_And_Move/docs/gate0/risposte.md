@@ -22,8 +22,8 @@ D2 a - Il datasheet Intel 615212-003 e' ammesso come prova secondaria di un
        un'ipotesi confermata sulla scheda prima di costruirci sopra.
 
 Dove entrano:
-- D1 a: ADR-0034 Amendment A2, clausola A2.7 (docs/adr_0034_a2_draft.txt), e
-  la specifica dello spostamento (specs/usbhid_move.txt, sezione 1).
-- D2 a: ADR-0088, clausole S3 e S4 (docs/adr_0088_draft.txt).
+- D1 a: ADR-0034 Amendment A2, clausola A2.7 (docs/adr_0034_a2_draft.md), e
+  la specifica dello spostamento (specs/usbhid_move.md, sezione 1).
+- D2 a: ADR-0088, clausole S3 e S4 (docs/adr_0088_draft.md).
 
 Registrate al Gate 1, 2026-11-22. Nessuna delle due si richiede.

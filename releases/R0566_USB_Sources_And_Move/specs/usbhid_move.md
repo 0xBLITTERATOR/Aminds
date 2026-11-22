@@ -1,6 +1,6 @@
 # R0566 — Specification: the move of the portable units to `src/hal/usbhid/`, its byte-identity proof, its standing check
 
-**Status:** Gate 1, revision 1 (2026-11-22). PROPOSED with ADR-0034 Amendment A2 and ADR-0088 (`docs/adr_0034_a2_draft.txt`, `docs/adr_0088_draft.txt`); reviewed blind with them at Gate 2; executed at Gate 3 only after his ratification. Base of every file:line below: `50b54669` (branch `r0566-gate0`, `origin/main` `41351761` merged in; `src`, `include`, `firmware`, `tools`, `CMakeLists.txt`, `reference` and `tests` equal to `main`'s).
+**Status:** Gate 1, revision 1 (2026-11-22). PROPOSED with ADR-0034 Amendment A2 and ADR-0088 (`docs/adr_0034_a2_draft.md`, `docs/adr_0088_draft.md`); reviewed blind with them at Gate 2; executed at Gate 3 only after his ratification. Base of every file:line below: `50b54669` (branch `r0566-gate0`, `origin/main` `41351761` merged in; `src`, `include`, `firmware`, `tools`, `CMakeLists.txt`, `reference` and `tests` equal to `main`'s).
 
 **Authority.** It refines ADR-0034 A2.3 (where the units live; his D1 a) and A2.9 (the acceptance obligations), and must not contradict them. Where the ADR text leaves a name, a path or a procedure open, this spec fixes it. Source of the plan: `docs/gate0/move_plan.md` (Gate 0), with his D1 a applied.
 
@@ -107,7 +107,7 @@ The comment at `:3038` ("inside firmware/rp2040/src/main.c") stays: `main.c` sta
 
 1. `:120`, the `FW` flags: `-I $ROOT/firmware/rp2040/include` → `-I $ROOT/src/hal/usbhid`.
 2. `:121-141`, the eight echo-and-compile pairs: `firmware/rp2040/src/` → `src/hal/usbhid/`, in both the echo and the path.
-3. **PROPOSED, the two units the list misses today** (research `ev_repo_sweep` X2): two pairs added after `am_pad_report.c`'s, for `am_hostmap.c` and `am_pad_quirk.c`, in the same form. **Gate 1 ran them at the base**, with the same flags over their present paths: both compile freestanding with no diagnostic. Reason to add them: the folder's name claims ten portable units, and M3's rule (portable includes) is only half the claim without the compile. It is a two-line extension of an existing check, not a refactor; Gate 2 or he may strike it as incidental (Manifest §6.5; ratification sheet `docs/gate1/ratifica.txt`, D4), and then M7 checks eight.
+3. **PROPOSED, the two units the list misses today** (research `ev_repo_sweep` X2): two pairs added after `am_pad_report.c`'s, for `am_hostmap.c` and `am_pad_quirk.c`, in the same form. **Gate 1 ran them at the base**, with the same flags over their present paths: both compile freestanding with no diagnostic. Reason to add them: the folder's name claims ten portable units, and M3's rule (portable includes) is only half the claim without the compile. It is a two-line extension of an existing check, not a refactor; Gate 2 or he may strike it as incidental (Manifest §6.5; ratification sheet `docs/gate1/ratifica.md`, D4), and then M7 checks eight.
 4. The comments (`:131-135`: "firmware/rp2040/src/main.c needs TinyUSB") and the PASS line (`:142`) stay: both remain true.
 
 ### 2.5 `verify` (root `CMakeLists.txt`, the `verify` target at `:4319`)
