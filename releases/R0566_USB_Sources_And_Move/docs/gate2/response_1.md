@@ -32,7 +32,7 @@
   - Dated corrections ("Fixed, not worked around") were added where the Gate 0 records claimed disjointness: `docs/gate0_research.md:152`, `docs/gate0/move_plan.md:113`, and the Release Document `:45`.
   - Notes were added to `SIMD_PATHS_MILESTONE_STATE.md:88`, at the end of R0561's row as instructed, and to `NATIVE_USB_INPUT_MILESTONE_STATE.md:14`.
 - **(4) A Gate 3 step.**
-  - Spec §5's order of work (`:241`) now starts with a directory-sweep step after AT-1: every check `verify` runs that reads `src/`, `tests/` or `firmware/` by directory is listed by name in `docs/gate3/directory_sweeps.txt`, together with its sweeping line.
+  - Spec §5's order of work (`:241`) now starts with a directory-sweep step after AT-1: every check `verify` runs that reads `src/`, `tests/` or `firmware/` by directory is listed by name in `docs/gate3/directory_sweeps.md`, together with its sweeping line.
   - Each listed check is run on the moved tree before the code commit. One that fails is amended where it lives and joins §2.8 with a dated note.
 
 ### B-2: the H image cannot be cmp-identical under same-clone builds. APPLIED.

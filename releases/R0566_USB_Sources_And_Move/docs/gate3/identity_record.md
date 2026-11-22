@@ -40,7 +40,7 @@ Notes on the rows:
     test_am_keymap prints "All keymap tests passed." and no [PASS] line. All six exit 0; their standard output is identical at B and R.
   - P-3 (e): at B the check fails M1, M2, M4 and M7 (the folder does not exist; the RP2040 build and the syntax check name the old
     paths); M3, M5 and M6 hold at B (M3 vacuously: no file under src/hal/usbhid/).
-  - P-3 (d), the full verify, is docs/gate3/verify_record.txt.
+  - P-3 (d), the full verify, is docs/gate3/verify_record.md.
 
 The run's own output, verbatim:
 -----------------------------------------------------------------------------------------------------------------

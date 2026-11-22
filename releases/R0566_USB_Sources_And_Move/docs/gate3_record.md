@@ -24,8 +24,8 @@ and Gate 5 is a separate, explicit step.
   0e772274  THE CODE COMMIT (= R): the 24 renames, the two comment lines, the four build/check files, the row (d) amendment, the
             standing check, the identity script, the sweep record (section 2).
   5f063bbd  build_identity_r0566.sh: three test-authoring bugs fixed (section 6). No image, unit or check changes.
-  e48c6974  the records docs/gate3/identity_record.txt (the identity proof, PASS) and docs/gate3/check_usbhid_move_out.txt.
-  (next)    the records docs/gate3/verify_record.txt and this file, docs/gate3_record.txt.
+  e48c6974  the records docs/gate3/identity_record.md (the identity proof, PASS) and docs/gate3/check_usbhid_move_out.txt.
+  (next)    the records docs/gate3/verify_record.md and this file, docs/gate3_record.md.
 
 -----------------------------------------------------------------------------------------------------------------------------
 2. What changed (the code commit 0e772274; git diff -M --name-status 4e700201 0e772274)
@@ -58,7 +58,7 @@ Modified (5):
 Added (3), under releases/R0566_USB_Sources_And_Move/:
   tests/host/check_usbhid_move.sh   the standing check, M1-M7 (+ P0), --selftest with 13 mutants (spec 3)
   tests/host/build_identity_r0566.sh  the identity proof P-1..P-3 (spec 4)
-  docs/gate3/directory_sweeps.txt   the directory-sweep step (spec 5)
+  docs/gate3/directory_sweeps.md   the directory-sweep step (spec 5)
 Not changed: src/hal/rpi4/CMakeLists.txt, src/machine/, include/, reference/, tools/refexport/, tools/oracle/, any frozen
 release's file (test_pad_quirk.c, test_dm_firmware.c, the R0564 build scripts), any unit's code.
 
@@ -75,7 +75,7 @@ RATIFIED status before any code). Then the sweep step in this work tree with the
 (The identity run, which carries AT-2..AT-6, ran before the verify only because R0565's verify held the host's verify slot; the
 host-sharing rule, one verify at a time.)
 
-The sweep step (docs/gate3/directory_sweeps.txt): the verify target's commands were parsed, 154 scripts searched (107 named by
+The sweep step (docs/gate3/directory_sweeps.md): the verify target's commands were parsed, 154 scripts searched (107 named by
 verify, 47 named by those), every hit read; 31 existing checks sweep the work tree's src/, tests/ or firmware/ by directory
 (section A, with R0566's own check beside them), 16 more sweep something else (reference/, a fixed commit, their own scratch or
 build directories) and were run anyway (section B). ALL PASS on the moved tree with the same [PASS] counts as at B; the
@@ -112,12 +112,12 @@ is unchanged. The build-backed ones were run on the moved tree: mutate_cores 26/
              one R0536 T10 flake at B (attempt 1, dead=0x3), re-run alone (PASS), then verify once more (PASS). 33933 = 33910 + 23,
              the 23 lines of spec 2.5's four commands; the [PASS] lines otherwise equal but for row (d)'s text and R0562's four
              pointer-bearing FNV values (ASLR)
-             (docs/gate3/verify_record.txt).
+             (docs/gate3/verify_record.md).
  AT-9  none: zero sittings. Every Pi image R0566 could ship is cmp-identical to the image built without it, F's to the shipped
              image on his card; the RP2040 image is cmp-identical to the file already on his RP2040: nothing to boot, nothing to
              flash (spec 6). Bare-Metal Target Validation is not needed by this release, and none was attempted.
 
-Hashes (sha256), equal at B and R (docs/gate3/identity_record.txt):
+Hashes (sha256), equal at B and R (docs/gate3/identity_record.md):
   F    kernel8.img 93774960694a920bf92d698a6e2be00469f880597e66bbc9dcbefa050e38a831 (= kernel8-r0563-shipped.img on his card)
        aminds_rpi4_boot.elf 3ea1f023e8a80e04ea01cf54a95512a847eea3fdd09f1691e5377181e039cfff
   H    kernel8.img d367d7be248255850c52b462777e96f0e33e17b7b4e8d6bd5ce582f068295f81
@@ -163,7 +163,7 @@ every Pi image is cmp-identical); no board sitting.
       arbitrary "more than 100 paths" floor against a real 99-path union; P-3 (a)'s `| sort` bound to the second loop only; P-3
       (e)'s pattern *" M1 "*" M2 "* consuming the one space between M1 and M2. Every image was already cmp-identical in attempt 1.
       Fixed in 5f063bbd and the proof re-run whole: PASS. Attempt 1's log is kept outside the repository
-      (/home/francesco/aminds-build/r0566-identity-out/identity_run_attempt1.log); docs/gate3/identity_record.txt names it.
+      (/home/francesco/aminds-build/r0566-identity-out/identity_run_attempt1.log); docs/gate3/identity_record.md names it.
  T-4  My first sweep-runner wrapped `cd ... && bash ...` in `nice`, which cannot run the builtin cd (exit 127 on every line);
       fixed before any result was read. (A tool outside the repository; no record changed.)
 

@@ -18,7 +18,7 @@
 #        R0564's freeze; the ELF's allocated sections equal; the diagnostic build builds at R
 #   P-3  (a) the 24 renames, (b) the file set, (c) the six unit-test targets' output, (e) the
 #        standing check (FAIL at B, PASS at R, its selftest at R). (d), the full verify, is run
-#        separately on a clean clone (docs/gate3/verify_record.txt).
+#        separately on a clean clone (docs/gate3/verify_record.md).
 #
 # Environment: SOURCE_DATE_EPOCH=1795003200 (2026-11-18T12:00:00Z, Gate 0's value); nice -n 19;
 # -j2. Nothing is written to /home/francesco/aminds-target-images/; no ROM or ADF byte enters a

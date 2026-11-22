@@ -35,7 +35,7 @@ A. Checks that sweep src/, tests/ or firmware/ of the work tree by directory
 verify line numbers are the generated recipe's (B / moved). "B" and "moved" are the [PASS] counts (or
 the mutation script's own kill line); every run exited 0 with no line beginning [FAIL]. "-" at B: the
 build-backed checks (they copy the tree and build it, or need built targets) were run on the moved
-tree only, which is what the step requires; the full verify at R runs them again (verify_record.txt).
+tree only, which is what the step requires; the full verify at R runs them again (verify_record.md).
 
  check (verify line B/moved)                                   sweeping line(s), what it sweeps                                       B   moved
  releases/R0563_Eon_Interrupt_Sampling/tests/host/check_ipl_text.sh (313/313)
