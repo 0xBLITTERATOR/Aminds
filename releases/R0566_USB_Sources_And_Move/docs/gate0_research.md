@@ -149,6 +149,15 @@ unfrozen), R0561 (SIMD Paths, Gate 3 done, HELD by his decision, unmerged).
   tools/check_rpi4_boot_image.sh, include/aminds/*, src/machine/, reference/;
   R0561 include/aminds/am_chipset.h, am_cia.h and tests; R0566 none of
   these. PAIRWISE DISJOINT.
+  (2026-11-22, R0566 after Gate 2 attempt 1, B-1: NOT DISJOINT for one file.
+  The move brings src/hal/usbhid/am_keymap.c's two memsets into
+  tests/check_audio_lazy_structure.sh row (d)'s src/ sweep, which R0566 must
+  therefore amend; R0561 edits the same list and adds
+  tests/check_cia_lazy_structure.sh, whose row (d) sweeps src/ the same way.
+  The release that integrates second re-amends; R0561's rebase owes the two
+  rows in both lists if R0566 integrates first (specs/usbhid_move.md 2.6,
+  2.7). This record said the regions were pairwise disjoint. Fixed, not
+  worked around.)
 - Rule 2 (single milestone) does not apply as written: the Concurrent
   Release Extension was scoped to the CPU Architecture milestone and
   "expires with it"; running beside SIMD Paths is his decision (Q1 a), as

@@ -2,7 +2,7 @@
 
 *This text is appended to `docs/adr/0034-keyboard-serial-input-and-external-input-offload.md` after Amendment A1 once ratified; its dated notes go into the clauses the table of A2.8 names. Until then it lives here, in R0566's records.*
 
-**Status: PROPOSED, revision 1 (2026-11-22, R0566 Gate 1). Not ratified.** It goes next to a blind Gate 2 on Opus (`gate-architecture-review`, R0566's Gate 0 model decision), with ADR-0088 (the source ruling), and then to Francesco for ratification, **before any code** (Roadmap v2.3 §9B, *ADR-0034 Amendment A2*: "Drafted at P1's Gate 1, put to a blind Gate 2 and ratified by him before any code").
+**Status: PROPOSED, revision 2 (2026-11-22, after Gate 2 attempt 1). Not ratified.** Gate 2 attempt 1 (blind, Opus) returned BLOCKED (`releases/R0566_USB_Sources_And_Move/docs/gate2/blind_review_1.md`); revision 2 applies its findings that touch this text (C-1, C-2, C-3, N-9; `docs/gate2/response_1.txt`). It goes next to a narrow blind re-review on Opus (`gate-architecture-review`, R0566's Gate 0 model decision), with ADR-0088 (the source ruling), and then to Francesco for ratification, **before any code** (Roadmap v2.3 §9B, *ADR-0034 Amendment A2*: "Drafted at P1's Gate 1, put to a blind Gate 2 and ratified by him before any code").
 
 **His words, each a premise, not reopened here:**
 - *"tutte raccomandate"* (2026-11-21) to the research's Q1-Q10 (`docs/research/usb_native/decisione.md`). Of them, this text rests on:
@@ -43,9 +43,11 @@
 
 The Alternatives gain, after C:
 
-> **D — Pi-native HID decode** (Roadmap v2.3; his Q2 a). The Pi reads the USB devices itself, through the VIA VL805 xHCI controller behind the BCM2711's PCIe, and **a worker on core 3** decodes HID and emits **the same fixed-format event stream** — the same frames, from the same portable units — into an in-memory link that core 0 drains where it drains the UART today. *Pros:* no external MCU, no cable, no second power and flash path; the 434 µs a packet the UART costs is gone; the units are the ones B already runs. *Cons:* the largest platform work the project has taken on (PCIe, xHCI, the hub and its transaction translator), on a controller with no public datasheet, whose register facts rest on hypothesis-grade sources confirmed on the board (ADR-0088 S2, S4); a fourth core in use.
+> **D — Pi-native HID decode** (Roadmap v2.3; his Q2 a). The Pi reads the USB devices itself, through the VIA VL805 xHCI controller behind the BCM2711's PCIe, and **a worker on core 3** decodes HID and emits **the same fixed-format event stream** — the same frames, from the same portable units — into an in-memory link (his Q2 a: "over a memory link"). How core 0 reads that link, and every other shape of D's parts, is the Roadmap's plan (v2.3 §9B) and binds nothing here (A2.4). *Pros:* no external MCU, no cable, no second power and flash path; the 434 µs a packet the UART costs is gone; the units are the ones B already runs. *Cons:* the largest platform work the project has taken on (PCIe, xHCI, the hub and its transaction translator), on a controller with no public datasheet, whose register facts rest on hypothesis-grade sources confirmed on the board (ADR-0088 S2, S4); a fourth core in use.
 
 D is **weighed on D1's own criterion**: *indistinguishability is decided at the CIA-A model.* D feeds the model exactly as B does — the same packets, the same bridge, the same port, the same event boundary — so D1's argument for B over A and C holds for D unchanged, and D samples no wire. What D changes is **where the decode runs**, not what reaches the model. D1's argument is not re-weighed against B's own evidence (protocol B-iv): B stays ratified.
+
+D1's sentence *"B is the only candidate that natively solves USB"* (`0034:120-121`) is annotated: *true of the three variants D1 weighed, A, B and C; D, weighed by A2, also solves USB natively, on the Pi.* The sentence is not rewritten.
 
 D1 is annotated:
 
@@ -53,7 +55,7 @@ D1 is annotated:
 
 **2. D2's path, for D.** D2 (`0034:126-131`) is annotated:
 
-> Under D the path is: `USB device → [VL805 xHCI, PCIe] → [core 3: HID decode + keymap + packetizer, the virtual keyboard MCU] → in-memory link → Pi Platform Driver (core 0) → HAL → Ordered Input Event → Deterministic Event Boundary → Virtual CIA-A model`. **Everything from the Platform Driver on is B's path, unchanged.** The invariant *"No physical input driver directly changes CIA state"* holds for both paths, word for word: the core-3 worker produces packets only, and never calls the port, a model or a seam (research A2: "core 3 calling the input port's pushes" rejected).
+> Under D the path is: `USB device → [VL805 xHCI, PCIe] → [core 3: HID decode + keymap + packetizer, the virtual keyboard MCU] → in-memory link → Pi Platform Driver (core 0) → HAL → Ordered Input Event → Deterministic Event Boundary → Virtual CIA-A model`. **Everything from the Platform Driver on is B's path, unchanged.** The boxes before it name parts, not their shapes: how the worker runs, what the link is and how core 0 drains it are decided by the releases of A2.4. The invariant *"No physical input driver directly changes CIA state"* holds for both paths, word for word: the core-3 worker produces packets only, and never calls the port, a model or a seam (Roadmap v2.3 §9B, *Out of scope*: "core 3 calling the input port's pushes (A2, rejected)").
 
 **3. D3's placement principle names the virtual keyboard MCU.** The principle (`0034:256-262`) reads, after A2:
 
@@ -69,11 +71,20 @@ What the virtual keyboard MCU owns, **restated whole**, so that no item is left 
 - the pad mapping, the report-descriptor walk and the Competition Pro's stored descriptor (R0472, C-PAD3; `am_pad_report`, `am_hid_descriptor`, `am_pad_quirk`);
 - the packetizer (`am_packetizer`).
 
+**Duties of the virtual keyboard MCU that its producer's glue realises, not a unit** (Gate 2 C-1). They are the virtual keyboard MCU's all the same; under B the RP2040's `firmware/rp2040/src/main.c` carries them, under D the Pi's glue must (A2.4, P4 and P5):
+- `DEV_STATUS` attached re-sent once a second while a pointing device is attached (A1.2 (13), `0034:809-815`; `main.c`'s `ptr_service`, `:447-470`);
+- a pointing sample at least every 8 ms while a pointing device is attached (A1.2 (16), `0034:833-836`; the same function);
+- `DEV_STATUS` at a pointing or switch device's mount and unmount, and the unsupported-device signal (`main.c:96-124`, `:215`, `:336`, `:350`, `:369-373`);
+- `STATUS` attached when the keyboard mounts and detached when it goes (emitted by `am_kbd_state`, `am_kbd_state.c:27`, `:32`, at the moments the glue decides);
+- the Competition Pro's application driver, which claims its VID:PID and walks the stored descriptor (R0472 C-PAD3; `main.c:156-274`, the driver and its registration hook).
+
 D3.5's and D3.6's placements "keyboard-side (RP2040)" (`0034:212`, `:220`) read "keyboard-side (the virtual keyboard MCU)"; D3.5's "Tested in R-d (the RP2040 firmware)" (`:216`) is history and stays. **D3.1-D3.7's CIA-A side is unchanged.**
 
-**4. D4: two producers of one set of units, the packet contract binding both.** D4's first sentence (`0034:275-278`) reads, after A2:
+**4. D4: two producers of one set of units, the packet contract binding both.** This clause covers D4's heading too: *"Two-codebase boundary and a frozen packet contract"* (`0034:275`) is annotated, not rewritten, to read as the boundary between the producers and the consumer. D4's first sentence (`0034:275-278`) reads, after A2:
 
 > **The packet has two possible producers and one consumer.** The producers are the RP2040 firmware (B) and, from P4, the Pi's core-3 worker (D); each is **one set of portable units, `src/hal/usbhid/`, plus that producer's own glue** — for the RP2040 `firmware/rp2040/src/main.c` with TinyUSB and the Pico SDK; for the Pi the drivers P2-P4 add under `src/hal/rpi4/`. The consumer is the Pi's bridge. **The frozen packet contract binds both producers and the consumer.**
+
+D4's "(the keymap having run on the RP2040, D5)" (`0034:281-282`) reads "(the keymap having run in the virtual keyboard MCU, D5)". D4's "over UART (baseline) or SPI" (`:279`) names the link and is P4's (A2.4).
 
 Unchanged, and restated so that Gate 2 can check them: the fields `{ver, seq, type, arg, chk}`; the version nibble not spent (A1.6 (5), and ADR-0086 D1.6); **"ARG is a post-keymap value ... never a HID usage"**; "the boundary is an event packet, never a bit stream" (`:283-287`).
 
@@ -93,16 +104,17 @@ Unchanged, and restated so that Gate 2 can check them: the fields `{ver, seq, ty
 
 ### A2.4 — Named and not decided, with the release that decides each
 
-| text | what changes there | release |
+| text | what the Roadmap plans there (v2.3 §9B: a plan, binding nothing until that release's own text is ratified) | release |
 |---|---|---|
-| ADR-0084 D3.5 (`0084:132`), the mailbox's runtime callers | the VL805 notify (tag `0x00030058`), an initialisation-time mailbox call on core 0 before core 0 closes its mailbox | **P2** |
-| the memory map (`src/hal/rpi4/mmu.c`, R0374; no ADR) | the PCIe register block and the outbound window mapped Device; DMA memory for rings and contexts (a new ADR or an amendment of the first USB ADR, as P2's Gate 0 decides) | **P2** |
-| ADR-0079 D1.3 and its R0546 annotation (`0079:131`), ADR-0084 D1.1 (`0084:101`) and Amends row 1 (`0084:376`): "core 3 stays idle" | core 3 runs the USB worker, polled and paced; a third worker rule set (PCIe and xHCI MMIO yes, the mailbox no) | **P3** |
-| the packet contract §1 (link layer), its title and its preamble (`packet_contract_rp2040_pi.md:1`, `:9`, `:16-29`) | a third link: the in-memory single-producer single-consumer ring (the virtual wire) | **P4** |
+| ADR-0084 D3.5 (`0084:132`), the mailbox's runtime callers | the VL805 notify (tag `0x00030058`) | **P2** |
+| the memory map (`src/hal/rpi4/mmu.c`, R0374; no ADR) | the PCIe mappings and the controller's DMA memory (the form of the text, a new ADR or an amendment, is P2's Gate 0's) | **P2** |
+| ADR-0079 D1.3 and its R0546 annotation (`0079:131`), ADR-0084 D1.1 (`0084:101`) and Amends row 1 (`0084:376`): "core 3 stays idle" | core 3's USB worker and its worker rule set | **P3** |
+| the packet contract §1 (link layer), its title and its preamble (`packet_contract_rp2040_pi.md:1`, `:9`, `:16-29`) | a third link, the in-memory link (the virtual wire) | **P4** |
 | the packet contract §3 (`:44-76`), and its "The RP2040 sends STATUS attached ... (the RP2040 owns the lock)" (`:71-72`); §6's codec comment (`:120`) | who sends STATUS attached at link bring-up under D; the lock's owner named as the virtual keyboard MCU | **P4** |
-| ADR-0068 D4 (`0068:277`) and A1.D3 (`0068:876`) | the drain reading the ring instead of the PL011 at the same call sites | **P4** |
+| ADR-0068 D4 (`0068:277`) and A1.D3 (`0068:876`); ADR-0034 D4's "over UART (baseline) or SPI" (`0034:279`) | core 0's drain of the in-memory link | **P4** |
 | ADR-0086 D1.6 (the firmware/Pi compatibility table, `0086:95-104`), D2.5, D2.6, D2.7 (`0086:114-116`: "the RP2040's lock moved", "agrees with the RP2040's", "detected on the RP2040") and D2.9's property P2 (`0086:118`: "the guest's Caps Lock equal to the RP2040's") | under D the producer and the consumer are one image | **P4** |
 | the Caps Lock LED by SET_REPORT(Output) (his Q8 a) | new, host-facing only; the guest sees nothing new | **P4** |
+| A1.2 (13) and (16) (`0034:809-815`, `:833-836`: "The firmware repeats `DEV_STATUS` once ...", "The firmware sends a sample at least every 8 ms ...") and the other glue duties of A2.2 (3) | who carries them under D: the keyboard's `STATUS` with the keyboard, the pointing and switch duties with the mouse and the joystick | **P4** (the keyboard), **P5** (the rest; P4 if P5 merges into it) |
 | the checks that pin the drain's shape: `tests/check_component_observation.sh`, `tests/check_input_integration.sh`, `tests/check_uart_overrun.sh` | amended where they live, with the wire | **P4** |
 | R0566's check row M6 ("no Pi image links a unit") | amended by name when the units enter the Pi build behind the option | **P4** |
 | the default input source (D1's annotation above) | D the default, B the rollback | **P6** |
@@ -143,16 +155,18 @@ Each row was checked against the text it cites, at `50b54669`. Applied inline at
 | 4 | ADR-0034 D3.5, D3.6 placements (`0034:212`, `:220`) | annotation | "keyboard-side (the virtual keyboard MCU)" (A2.2 (3)) |
 | 5 | ADR-0034 *Placement principle* (`0034:256-262`) | amendment | "lives in the virtual keyboard MCU"; the list restated whole (A2.2 (3)) |
 | 6 | ADR-0034 R0471's annotation of D4 (`0034:270`): "converted on the RP2040 beside the keymap" | annotation | "in the virtual keyboard MCU, beside the keymap" (A2.2 (5)) |
-| 7 | ADR-0034 D4 (`0034:275-287`) | amendment | two producers of one set of units; the contract binds both; fields and invariants unchanged (A2.2 (4)) |
+| 7 | ADR-0034 D4 (`0034:275-287`), its heading (`:275`) and its "the keymap having run on the RP2040" (`:281-282`) | amendment | two producers of one set of units; the contract binds both; the heading read as the producers-consumer boundary; fields and invariants unchanged (A2.2 (4)); `:279`'s link is P4's (A2.4) |
+| 7a | ADR-0034 D1's "B is the only candidate that natively solves USB" (`0034:120-121`) | annotation | true of A, B and C; D also solves USB natively (A2.2 (1)) |
+| 7b | ADR-0034 *Consequences* (`0034:509-511`): "the two codebases evolve independently behind a frozen, versioned packet ... a second firmware codebase to maintain and validate" | annotation | after A2 the units are one set in `src/hal/usbhid/`; the second codebase is the RP2040's glue (`firmware/rp2040/`), until the RP2040 path is removed (R-USB-RP2040-OUT) (A2.2 (4)) |
 | 8 | ADR-0034 D5 (`0034:291-301`) and ADR-0086's annotation of it (`0034:303`) | annotation | "in the virtual keyboard MCU" (A2.2 (5)); the host table lives in `src/hal/usbhid/am_hostmap.c` |
 | 9 | packet contract §2, the ARG row (`packet_contract_rp2040_pi.md:37`): "keymap already applied on the RP2040" and "the CPI conversion runs on the RP2040, beside the keymap" | annotation | "in the virtual keyboard MCU" (A2.2 (5)); §1, §3 and §6 **not here** (A2.4, P4) |
 | 10 | ADR-0086 D1.1 (`0086:90`): "The usage-to-meaning table is the RP2040's" | annotation | it is the virtual keyboard MCU's, in `src/hal/usbhid/am_hostmap.c`; under B on the RP2040 (A2.2 (3)). D1.6, D2.5-D2.7, D2.9: **not here** (A2.4, P4) |
 | 11 | `ANNEX_Reactivity_Mechanisms.md:137-141` | annotation | A2.5 |
-| 12 | ADR-0034 status line (`0034:8`), D3.5's "Tested in R-d" (`:216`), D7's R-d (`:324`), ADR-0086's D8 amendment (`0034:490`), the revision history (`:596`) | unchanged | history: true of their date |
+| 12 | ADR-0034 status line (`0034:8`), Alternative B's "UART/SPI" and "second firmware codebase" (`:97`, `:103`), D3.5's "Tested in R-d" (`:216`), D7's R-c and R-d (`:322`, `:324`), ADR-0086's D8 amendment (`0034:490`), the revision history (`:596`) | unchanged | history: true of their date |
 | 13 | ADR-0008 | unchanged, stated | A2.6 |
 | 14 | the Manifest | unchanged | Q4 a |
 
-**The sweep behind the table**, for Gate 2 to re-run: every line naming "RP2040" in `docs/adr/0034-keyboard-serial-input-and-external-input-offload.md` (22 lines) and `docs/adr/packet_contract_rp2040_pi.md` (7 lines), and every line naming it in ADR-0086's Decision section (`0086:84-233`: `:90`, `:114`, `:115`, `:116`, `:118`; `:220-221` are D8.5's firmware rollback, history), is dispositioned by a row above or by A2.4. Command: `grep -n RP2040 <file>` at `50b54669`.
+**The sweep behind the table**, for Gate 2 to re-run. **Revision 2 re-ran it with "firmware" and "UART" as well** (C-1, C-2): in ADR-0034 the new hits are `:97`, `:103`, `:279`, `:322`, `:509-511` (rows 7, 7b, 12; A2.4) and A1.2's `:813`, `:834` (A2.4); in the packet contract `:9` and `:18` (A2.4); in ADR-0086's Decision section `:93` and `:124` cite the old paths (history, A2.3 (4)), `:130-171` name the console UART, not the input link (unchanged), `:217` is true of both producers (unchanged). Revision 1's sweep: every line naming "RP2040" in `docs/adr/0034-keyboard-serial-input-and-external-input-offload.md` (22 lines) and `docs/adr/packet_contract_rp2040_pi.md` (7 lines), and every line naming it in ADR-0086's Decision section (`0086:84-233`: `:90`, `:114`, `:115`, `:116`, `:118`; `:220-221` are D8.5's firmware rollback, history), is dispositioned by a row above or by A2.4. Command: `grep -n RP2040 <file>` at `50b54669`.
 
 ### A2.9 — Acceptance obligations (P1's; the spec fixes them)
 
@@ -173,4 +187,5 @@ No new row. R-DM-FWHASH (SIMD Paths' register) gains the annotation R0566's Gate
 
 ### A2.12 — Revision log
 
+- **Revision 2 (2026-11-22, after Gate 2 attempt 1, BLOCKED):** C-1 (the glue's duties named as the virtual keyboard MCU's, A1.2 (13) and (16) in A2.4); C-2 (`0034:279`, `:281-282`, `:509-511` and D4's heading dispositioned; the sweep re-run with "firmware" and "UART"); C-3 (A2.4's column labelled the Roadmap's plan, binding nothing, and reduced to names; Alternative D and D2's path no longer state P2-P4 shapes); N-9 (`0034:120-121` annotated). Dispositions: `docs/gate2/response_1.txt`.
 - **Revision 1 (2026-11-22, R0566 Gate 1):** drafted from R0566's Gate 0 outline (`docs/gate0/adr0034_a2_outline.md`), with his D1 a applied (A2.3) and every line naming the RP2040 in ADR-0034, the packet contract and ADR-0086's Decision section dispositioned (A2.8). Changes from the outline: the outline's A2.7 (where the units live) is A2.3 here and states three standing properties; ADR-0086 D1.6, D2.6, D2.7 and D2.9 join D2.5 in P4's row (the sweep found them); the packet contract's title, preamble and §6 comment are named for P4 (the sweep found them); the Caps Lock LED is named, not decided (P4).

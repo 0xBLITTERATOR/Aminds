@@ -1,10 +1,10 @@
 # R0566 — Native USB Input, P1: the sources, the design, and the move of the portable units
 
-**Status (2026-11-22): Gate 1 DONE.** The Release Document is final; ADR-0034 Amendment A2 and ADR-0088 are written in full (PROPOSED, not ratified); the specification is written. **Next: Gate 2, blind, on Opus** (`gate-architecture-review`), over the two ADR texts and the spec, then his ratification (`docs/gate1/ratifica.md`). No code before it. No `src/` change; nothing on the board. Branch `r0566-gate0` (`origin/main` `41351761` merged in at `50b54669`). *(2026-11-22, Gate 1: this said Gate 0 was done and his answers to D1 and D2 awaited, true only until he gave them, "a: D1 a, D2 a (Recommended)". Fixed, not worked around.)*
+**Status (2026-11-22): Gate 2 attempt 1 BLOCKED; revision 2 written.** The blind review (`docs/gate2/blind_review_1.md`) found the design sound and blocked on three text fixes (B-1 the audio-lazy check's memset list, B-2 the H image's build identity, B-3 an ADR-0088 citation), with conditions C-1..C-8 and notes N-1..N-9. **All are applied** in ADR-0034 A2 revision 2, ADR-0088 revision 2 and the spec revision 2; each disposition with file:line in `docs/gate2/response_1.txt`. None changes his decisions. **Next: a narrow blind re-review of revision 2 on Opus, then his ratification** (`docs/gate1/ratifica.md`). *(2026-11-22, after Gate 2 attempt 1: this said "Gate 1 DONE ... Next: Gate 2, blind", true only until attempt 1 returned. Fixed, not worked around.)* Before it: **Gate 1 DONE.** The Release Document is final; ADR-0034 Amendment A2 and ADR-0088 are written in full (PROPOSED, not ratified); the specification is written. No code before it. No `src/` change; nothing on the board. Branch `r0566-gate0` (`origin/main` `41351761` merged in at `50b54669`). *(2026-11-22, Gate 1: this said Gate 0 was done and his answers to D1 and D2 awaited, true only until he gave them, "a: D1 a, D2 a (Recommended)". Fixed, not worked around.)*
 
 **Milestone.** *Native USB Input* (`NATIVE_USB_INPUT_MILESTONE_STATE.md`), the milestone Roadmap v2.3 adds, opened 2026-11-22 beside SIMD Paths. This is its first release, P1. Release numbers are one sequence across both milestones (R0565 is SIMD Paths').
 
-**Model.** Decided once at Gate 0 (rules 10-13; his Q10 a): **Opus at Gates 2, 3 and 4**, Gate 2 blind through `gate-architecture-review`; Sonnet at Gates 0, 1 and 5. **Gates 0 and 1 ran on Opus 5.5**, the session in force: recorded deviations (rule 14; CLAUDE.md, "Model changes are never a reason to stop"). Gate 5 likewise unless Sonnet can be arranged through the channels CLAUDE.md names.
+**Model.** Decided once at Gate 0: **Opus at Gates 2 and 3** by his Q10 a, **and at Gate 4** by rule 13 (Gates 2-4 for an escalated release; Q10 a names Gates 2-3 only), Gate 2 blind through `gate-architecture-review`; Sonnet at Gates 0, 1 and 5. **Gates 0 and 1 ran on Opus 5.5**, the session in force: recorded deviations (rule 14; CLAUDE.md, "Model changes are never a reason to stop"). Gate 5 likewise unless Sonnet can be arranged through the channels CLAUDE.md names.
 
 ## What opens it
 
@@ -31,7 +31,7 @@
 |---|---|---|---|
 | 0 — research | DONE 2026-11-22 (`e3db809a`); his answers to D1-D2 the same day | Opus 5.5 (rule-14 deviation) | `docs/gate0_research.md`, `docs/gate0/`, `docs/gate0/risposte.md` |
 | 1 — specification | **DONE 2026-11-22** | Opus 5.5 (rule-14 deviation) | `docs/adr_0034_a2_draft.md`, `docs/adr_0088_draft.md`, `specs/usbhid_move.md`, `docs/gate1/ratifica.md`, this document |
-| 2 — review (blind) and ratification | next | Opus (`gate-architecture-review`) | — |
+| 2 — review (blind) and ratification | **attempt 1 BLOCKED** (B-1..B-3, C-1..C-8, N-1..N-9), all applied in revision 2; narrow re-review next | Opus (`gate-architecture-review`) | `docs/gate2/blind_review_1.md`, `docs/gate2/response_1.txt` |
 | 3 — tests and implementation | after the ratification | Opus (his Q10 a) | — |
 | 4 — acceptance (host only; no sitting) | — | Opus | — |
 | 5 — freeze | — | Sonnet if it can be arranged | — |
@@ -42,7 +42,7 @@
 
 - **The sources:** USB 2.0 chapters 9 and 11 and both errata read; HUT 1.7's keyboard page re-checked against `am_keymap.c`, 90 usages, no discrepancy; the PCI header's witnesses (xHCI 1.2c §5.2, primary; Intel 615212-003, admitted by D2 a); Intel's xHCI adopter terms read: they bind nothing (N6 a).
 - **The firmware's baseline:** the RP2040 image rebuilds byte for byte and path-independent once `SOURCE_DATE_EPOCH` pins the build date; at 2026-11-18 it is cmp-identical to the firmware on his RP2040 (`d9753901…`). So the move is proved by hash and the RP2040 is never reflashed. R-DM-FWHASH's probable cause is the build date.
-- **Dependency analysis** (rule 3): built on frozen `main` only; a singleton release (new architecture at Gate 2); its declared regions pairwise disjoint from R0565's and R0561's.
+- **Dependency analysis** (rule 3): built on frozen `main` only; a singleton release (new architecture at Gate 2); its declared regions pairwise disjoint from R0565's and R0561's. **Corrected after Gate 2 attempt 1 (B-1): not disjoint from R0561's for `tests/check_audio_lazy_structure.sh`**, whose row (d) the move obliges R0566 to amend (two `am_keymap.c` rows) and whose list R0561 also edits, as it sweeps `src/` again in its own `check_cia_lazy_structure.sh`; the release that integrates second re-amends (spec §2.6-§2.7; the note is in both state files). Disjoint from R0565's.
 - **The repository sweep:** no Pi source compiles or includes a unit.
 
 ## Gate 1 — done (2026-11-22)
@@ -73,7 +73,7 @@ Revert R0566's merge. The images are unchanged by construction (AT-2, AT-3), so 
 
 ## Register
 
-- **R-USB-SRC:** discharged at Gate 0, recorded in ADR-0088; closes at Gate 2 if the reviewer accepts the dispositions.
+- **R-USB-SRC:** discharged at Gate 0, recorded in ADR-0088; closes at Gate 2 if the reviewer accepts the dispositions, **with one residual moved to P3** (Gate 2 C-5): four USB 2.0 package files on chapter 9/11 subjects (the LPM ECN and its errata, the IAD ECN, the TEST_MODE ECN), owed before P3's Gate 2 (ADR-0088 S1).
 - **R-DM-FWHASH** (SIMD Paths'): the annotation Gate 0 proposed is the coordinator's to apply.
 - **No new row.** ADR-0088's register lists two board hypotheses for P2 (`HCIVERSION`, the header layout) and the mailbox wiki's pin; they are the ADR's rows, owned by P2 and his sittings, not new milestone rows.
 

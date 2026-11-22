@@ -110,6 +110,10 @@ adjacent. R0565 touches tools/check_rpi4_boot_image.sh, src/hal/rpi4/main.c,
 mmu.h, am_audio_rs_window.h; R0566 touches none of them. Neither touches
 firmware/, src/hal/usbhid/, tests/hal/ or check_rpi4_driver_syntax.sh.
 DISJOINT. Re-checked at integration (rule 4), against whatever has frozen.
+(2026-11-22, after Gate 2 attempt 1, B-1: not disjoint for
+tests/check_audio_lazy_structure.sh, which the move obliges R0566 to amend and
+R0561 also edits; see gate0_research.md section 4's note and
+specs/usbhid_move.md 2.6-2.7. Fixed, not worked around.)
 
 -------------------------------------------------------------------------------
 3. THE PROOF: "the default images stay byte-identical" (Roadmap section 9B;

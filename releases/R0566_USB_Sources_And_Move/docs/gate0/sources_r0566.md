@@ -151,9 +151,20 @@ Status:   READ (owed item 4 discharged).
 - xHCI 1.2c sections 4.3.7 (p.81) and 4.5.2 (p.85) (the Slot Context's hub and TT fields):
   read as the cross-check of chapter 11 (B-i), ev_usb2 E-U8.
 - The other 34 files of the USB 2.0 package (ECNs, errata, OTG, Micro-USB,
-  HSIC, LPM): listed (unzip -Z1), not read; none is on chapter 9 or 11's
-  subject except possibly "2002_05_28_errata.pdf" and
-  "errata-092800-1207001.pdf", which ARE READ (ev_usb2_ch9_ch11.md, "The two
+  HSIC, LPM): listed (unzip -Z1), not read. FOUR OF THEM ARE ON CHAPTER 9
+  OR 11'S SUBJECTS and are owed before P3's Gate 2 (ADR-0088 S1's USB 2.0
+  row): "USB2_LinkPowerMangement_ECN[final].pdf" (sha256 9774dc93323695b44c77
+  81d2bc18bdd4dddefb936c185eea9fa792d92a3bd75d), "USB2-LPM-Errata-final.pdf"
+  (824c06e7cc05cc189a8e0039d3c8dc39f82caf32f603c63363cb24a6efe205f7),
+  "InterfaceAssociationDescriptor_ecn.pdf" (494239252b46aed214ef4a22828c0a62
+  3b0ec0dac812ef249dc49a1d995c08a7), "ECN for Core Spec TEST_MODE selector
+  values.pdf" (12fe237ad69f8d217892f4b48a7f64d022f2f73e71fce8996e8638b5058cc
+  68b); hashes taken from the package's members, 2026-11-22. P1 builds
+  nothing from chapter 9 or 11. (2026-11-22, R0566 after Gate 2 attempt 1,
+  C-5: this said "none is on chapter 9 or 11's subject except possibly" the
+  two errata, which was false for these four. Fixed, not worked around.)
+  The two errata "2002_05_28_errata.pdf" and
+  "errata-092800-1207001.pdf" ARE READ (ev_usb2_ch9_ch11.md, "The two
   errata in the package (A-ii; both READ)", with their sha256): neither
   touches a fact P1 decides on (P1 builds nothing from them; they bind P3).
   (2026-11-22, R0566 Gate 1: this said the two errata were "NOT READ and are a
