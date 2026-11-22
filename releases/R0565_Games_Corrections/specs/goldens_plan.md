@@ -1,5 +1,5 @@
 R0565 - GATE 1 SPECIFICATION, SECTION H: THE GOLDENS, REGENERATED AND COMPARED
-2026-11-22. Opus 5.5. Status: RATIFIED 2026-11-22 by his advance words (risposte.md); text at commit eb8c6adf.
+2026-11-22. Opus 5.5. Status: RATIFIED 2026-11-22 by his advance words (risposte.md); text at commit <TBD2> (the Gate 2 rework of attempt 1; first ratified text eb8c6adf).
 His Q3 a accepted it, as received: "a: accetto (Recommended)", against the warning "I golden si rigenerano tutti".
 
 0. WHAT golden/ HOLDS AND WHAT CHANGES
@@ -45,9 +45,20 @@ His Q3 a accepted it, as received: "a: accetto (Recommended)", against the warni
       (d) From 105 on, every F line has lines = 313, and the samples sequence is the long field's.
     (a)-(c) prove that the differences from 105 on are G's alone. The machine-side counterpart is K's Oracle
     (the new machine equals the corrected Reference).
-(2) THE VPOSW WRITE. The exporter's run, with the v7 probe's counter or the R0565 test hook (Gate 3 picks one
-    and records it), shows exactly one VPOSW write in fields 0-104 on each title, in field 105, value bit 15 = 1,
-    from PC $FCAF90. This is the same write Gate 0 logged (evidence/vposw_writes.txt).
+(2) THE VPOSW WRITES (rewritten by the Gate 2 rework: finding 2, note N6). The exporter's run, with a write hook
+    in the word-write path that records value and writer (Gate 3 records which instrument it used), must show
+    on each title:
+      - NO VPOSW write in fields 0-104;
+      - exactly TWO VPOSW word writes in field 105, at lines 273 and 274 (colour clocks 7,498,569 and
+        7,498,784 on the base machine; Gate 3 records them on the corrected one);
+      - both from PC $FCAF90, MOVE.W D0,42(A1), both of value $8001 (bit 15 = 1; V8 = 1, unclaimed);
+      - no other VPOSW write to the end of the run.
+    This is what the Gate 2 rework measured on the base machine, 400 fields of each title
+    (docs/gate2/evidence/vposw_values.txt), and what Gate 0 logged as two address-only cycles
+    (docs/gate0/evidence/vposw_writes.txt). Under G the second write leaves LOF as the first set it, so field 105
+    is the first 313-line field. Any other count, value or writer stops Gate 3.
+    [Gate 1's text at eb8c6adf said "exactly one VPOSW write in fields 0-104 ... in field 105", which was both
+    wrong (there are two) and self-contradictory (N6). Fixed, not worked around.]
 (3) THE PICTURE ON THE COMMON ROWS. For every stage field and for fields 1500, 3000 and 4500 of each title,
     compare the corrected run's frame with R-noG's frame row by row on rows 0-311 (scratch PPMs, never
     committed). Gate 0 found:

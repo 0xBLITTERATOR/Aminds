@@ -1,0 +1,34 @@
+# R0565 Gate 2 rework (2026-11-22): ADR-0026 A1's I-8 dissent A and dissent B windows (A1.7), counted on the masked hires grid under today's rule and under A3. Run: python3 -I ddf_dissent.py
+MIN,MAX=0x18,0xD8
+def parts(s,e):
+    s=max(s,MIN); e=min(e,MAX); clamped=e
+    if e<s: return None
+    r=s+(((e-s)+7)&0xFFF8); rounded_applied = r<=MAX
+    if rounded_applied: e=r
+    return s,e,clamped,rounded_applied
+def words(s,e,rule):
+    p=parts(s,e)
+    if p is None: return 0
+    s,e,cl,ra=p; last=e
+    if rule=='old':
+        if e+4<=MAX: last=e+4
+    else:
+        if e+4<=MAX or cl==MAX: last=e+4
+    return (last+4-s)//4
+grid=range(0x18,0xDC,4)
+A_old=A_new=B_old=B_new=0; A_resolved=[]
+for s in grid:
+  for e in grid:
+    p=parts(s,e)
+    if p is None: continue
+    ss,ee,cl,ra=p
+    if ra and ee==MAX:          # dissent A: rounded stop lands on $D8
+        A_old+=1
+        if words(s,e,'new')==words(s,e,'old'): A_new+=1
+        else: A_resolved.append((s,e))
+    if (not ra) and cl==MAX:    # dissent B: rounding suppressed by the guard
+        B_old+=1; B_new+=1
+print("dissent A windows (masked hires grid):",A_old,"; still one word short of the emulators under A3:",A_new,"; resolved by A3 (now = emulators):",len(A_resolved))
+print("  resolved:",' '.join('$%02X/$%02X'%t for t in A_resolved[:6]),'...' if len(A_resolved)>6 else '')
+print("dissent B windows:",B_old,"; under A3 each gains one word, so the gap to the emulators' reading shrinks from two words to one")
+print("examples: $38/$D4 old",words(0x38,0xD4,'old'),"A3",words(0x38,0xD4,'new'),"; $3C/$D8 old",words(0x3C,0xD8,'old'),"A3",words(0x3C,0xD8,'new'),"; $18/$D8 old",words(0x18,0xD8,'old'),"A3",words(0x18,0xD8,'new'))

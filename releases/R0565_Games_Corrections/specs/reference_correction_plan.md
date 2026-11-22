@@ -1,5 +1,5 @@
 R0565 - GATE 1 SPECIFICATION, SECTION I: THE REFERENCE CORRECTION PLAN (ONE BASE-PLUS-PATCH, AFTER R0563's)
-2026-11-22. Opus 5.5. Status: RATIFIED 2026-11-22 by his advance words (risposte.md); text at commit eb8c6adf.
+2026-11-22. Opus 5.5. Status: RATIFIED 2026-11-22 by his advance words (risposte.md); text at commit <TBD2> (the Gate 2 rework of attempt 1; first ratified text eb8c6adf).
 His Q1 a, within the bundled answer "a: tutte raccomandate (Recommended)": one Reference correction patch for the
 release (R0556's precedent, R4 a). Procedure: ADR-0023 Amendment A1; reference/README.md "The procedure", steps 1-6.
 Gate 1 writes NOTHING under reference/. This is the plan Gate 3 executes.
@@ -30,9 +30,10 @@ Gate 1 writes NOTHING under reference/. This is the plan Gate 3 executes.
     include/aminds/am_chipset.h A (dsk_synced's text); G (the class)
     include/aminds/am_memory.h  C (the map text); G (the VPOSW sentence)
   Thirteen files. The hunk count is recorded at Gate 3.
-- The five DA DECIDERE points (docs/gate1/ratifica.md) are cut with their recommended readings. If he answers
-  otherwise before Gate 3's step 2, the patch is cut with his answer. If he answers after the freeze, it is a
-  new correction, a new patch: an existing patch is never edited (step 1).
+- The five DA DECIDERE points are decided by his answers, as received (docs/gate0/risposte.md, 2026-11-22):
+  E-1 "a: solo questa istruzione (Recommended)"; G4 "a: solo l'accensione (Recommended)"; CC-45, the C-IL7
+  line-312 case and CC-48 (1) "a: tutte raccomandate (Recommended)". The patch is cut with those readings.
+  The patch's README row quotes them.
 
 2. HOW IT IS MADE (Gate 3, step 2)
 (1) Write the change in the Reference tree's working copy (reference/src/machine, reference/include/aminds),
@@ -48,11 +49,11 @@ Gate 1 writes NOTHING under reference/. This is the plan Gate 3 executes.
       `corrections/R0565_games_corrections.patch` | <sha256> |
       R0565 (ADR-0031 A3, ADR-0022 A2, ADR-0016 A1, ADR-0026 A3, ADR-0011 A1, ADR-0087, ADR-0040 A1 / ADR-0025
       A1, RATIFIED by Francesco 2026-11-22, "ok ratifico a priori tutto quello che avrai da richiedermi al
-      punto 2", within his Q1-Q11, and his answers to the DA DECIDERE points as received; seven corrections in
+      punto 2", within his Q1-Q11, and his answers of 2026-11-22 to the five points outside it, as received; seven corrections in
       one patch, his Q1 a): the WORDSYNC gate closed by the starting write (CC-42); CIA serial output, 16 Timer A
       underflows to SP (CC-43/44/45); chip RAM repeated to $1FFFFF (CC-46); the hires unit at a clamped DDFSTOP
       of $D8 (node0072); the Address Error's stacked PC (CC-47); the trace exception (ADR-0087, CC-48); VPOSW bit
-      15 writes LOF, a non-interlaced wrap keeps it (C-IL3, C-IL6). New state: am_cia_t sdr_out_left /
+      15 writes LOF, a non-interlaced wrap keeps it (C-IL3, C-IL7). New state: am_cia_t sdr_out_left /
       sdr_out_pending, am_cpu_t cur_opcode / trace_pending. Thirteen files, N hunks; cut against the named
       commit plus R0530, R0531, R0549, R0551, R0556, R0557 and R0563 |
       `frozen-reference-r0565`
