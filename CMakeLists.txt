@@ -4776,7 +4776,7 @@ add_custom_target(verify
     COMMAND bash ${R0556_TESTS}/check_reference_correction_r0556.sh
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0557 T-REFGUARD - check_reference_frozen.sh passes on the tree with six patches and fails on each tampered copy of the sixth, ADR-0028 A1..."
     COMMAND bash ${R0557_TESTS}/check_reference_correction_r0557.sh
-    COMMAND ${CMAKE_COMMAND} -E echo "Running R0563 T-REFGUARD - check_reference_frozen.sh passes on the tree with eight patches (R0565: was seven) and fails on each tampered copy of the seventh, ADR-0023 A2..."
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0563 T-REFGUARD - check_reference_frozen.sh passes on the tree with eight patches - R0565, was seven - and fails on each tampered copy of the seventh, ADR-0023 A2..."
     COMMAND bash ${R0563_TESTS}/check_reference_correction_r0563.sh
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0565 T-REFGUARD - check_reference_frozen.sh passes on the tree with eight patches and fails on each tampered copy of the eighth, the thirteen files, the signatures, ADR-0031 A3 ADR-0022 A2 ADR-0016 A1 ADR-0026 A3 ADR-0011 A1 ADR-0087 ADR-0040 A1..."
     COMMAND bash ${R0565_TESTS}/check_reference_correction_r0565.sh
