@@ -76,3 +76,11 @@ This is R0564's existing name limit, not an R0565 defect.
 - **The result:** `tools/board_compare_exit.sh` with `build-r0565-cmp` gives **"PASS over 10720 fields (script 0 events, host 10722 fields)"**, EXIT 0; "BF: 10720 lines equal, 1 not compared" (the power-off tail).
 - **Row 2 PASSES:** the board equals the PC with 313-line fields.
 
+
+## His answer on the c2 board Oracle for the t7c machine (2026-11-22; Gate 2 of D-A3.1, C-3)
+
+The session asked, as written: "R0565: l'Oracolo sulla board del secondo avvio (immagine vecchia, PASS su 10.720 campi) vale anche per la macchina corretta? Sul PC i risultati sono identici, ma il codice nuovo non è mai girato sotto l'Oracolo sulla board, e il Manifesto §17.8 dice "si misura, non si argomenta"."
+
+The question stated both differences from D-A3.8 item 9. It also named the cost of the alternative: one more boot, c4, Workbench 1.3 to t ≥ 200.
+
+**His answer, as received:** "a: vale, un solo avvio (Recommended)". The c2 board Oracle PASS therefore stands for the t7c machine, and the sitting is one boot, c3. Image c4 stays built and is not booted.

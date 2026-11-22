@@ -7,7 +7,7 @@ Status: RATIFIED by Francesco 2026-11-22, on the approach, before this text was 
    una seduta di 2 avvii (Spooky Town per la regola L, Workbench 1.3 per l'Oracolo)."
 His answer, as received: "a: ratifico (Recommended)".
 Blind Gate 2, attempt 1 (docs/gate4/gate2_d_a3_1_blind_review_1.md): BLOCKED on B-1 (two text claims), conditions C-1 to C-4, notes
-N-1 to N-5; this revision 2 answers it point by point (docs/gate4/gate2_d_a3_1_response_1.txt). No src/ change, no new image. Where this text and the question differ, the
+N-1 to N-5; this revision 2 answers it point by point (docs/gate4/gate2_d_a3_1_response_1.md). No src/ change, no new image. Where this text and the question differ, the
 question is what he ratified; one difference is declared in item 9 (the sitting: one boot, not two, by the coordinator's plan after boot
 2 was already run; it is his to confirm).
 

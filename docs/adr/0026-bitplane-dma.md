@@ -1298,7 +1298,7 @@ This text: node0072's formula at a clamped hires stop of $D8, with node0085 reco
 
 *Reproduced verbatim from `releases/R0565_Games_Corrections/docs/gate4/adr0026_a3_addendum.md`, revision 2 (revision 1 was written in at c0980f98), written into this ADR at R0565's Gate 4 rework (branch `r0565-gate3`), 2026-11-22. Its decision is numbered D-A3.1 in A3.2's sequence; other texts cite it as "D-A3.1 (A3.2)", so that it is read neither as section A3.1 above nor as ADR-0023's D-A3.1. Relative paths in it are under `releases/R0565_Games_Corrections/`.*
 
-**Status: RATIFIED by Francesco 2026-11-22**, on the approach, as received: **"a: ratifico (Recommended)"**. Blind Gate 2 attempt 1: BLOCKED on B-1 with conditions C-1..C-4 (`releases/R0565_Games_Corrections/docs/gate4/gate2_d_a3_1_blind_review_1.md`); revision 2 answers it (`gate2_d_a3_1_response_1.txt`). Not frozen.
+**Status: RATIFIED by Francesco 2026-11-22**, on the approach, as received: **"a: ratifico (Recommended)"**. Blind Gate 2 attempt 1: BLOCKED on B-1 with conditions C-1..C-4 (`releases/R0565_Games_Corrections/docs/gate4/gate2_d_a3_1_blind_review_1.md`); revision 2 answers it (`gate2_d_a3_1_response_1.md`). Not frozen.
 
 ```text
 ADR-0026 Amendment A3 - ADDENDUM D-A3.1 (A3.2), REVISION 2 (RATIFIED 2026-11-22)
@@ -1310,7 +1310,7 @@ Status: RATIFIED by Francesco 2026-11-22, on the approach, before this text was 
    una seduta di 2 avvii (Spooky Town per la regola L, Workbench 1.3 per l'Oracolo)."
 His answer, as received: "a: ratifico (Recommended)".
 Blind Gate 2, attempt 1 (docs/gate4/gate2_d_a3_1_blind_review_1.md): BLOCKED on B-1 (two text claims), conditions C-1 to C-4, notes
-N-1 to N-5; this revision 2 answers it point by point (docs/gate4/gate2_d_a3_1_response_1.txt). No src/ change, no new image. Where this text and the question differ, the
+N-1 to N-5; this revision 2 answers it point by point (docs/gate4/gate2_d_a3_1_response_1.md). No src/ change, no new image. Where this text and the question differ, the
 question is what he ratified; one difference is declared in item 9 (the sitting: one boot, not two, by the coordinator's plan after boot
 2 was already run; it is his to confirm).
 

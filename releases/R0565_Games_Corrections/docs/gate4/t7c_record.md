@@ -246,7 +246,7 @@ For the owner / the main session:
   structural check's base may move only by D-A3.8 item 4 (g) (ii), if the c3 row holds.
 
 
-13. THE BLIND GATE 2 REWORK, ATTEMPT 1 (docs/gate4/gate2_d_a3_1_blind_review_1.md; the response docs/gate4/gate2_d_a3_1_response_1.txt)
+13. THE BLIND GATE 2 REWORK, ATTEMPT 1 (docs/gate4/gate2_d_a3_1_blind_review_1.md; the response docs/gate4/gate2_d_a3_1_response_1.md)
 ----------------------------------------------------------------------------------------------------------------------------------
 - B-1 (a) and (b), C-1, C-2, C-4 option (a), N-1 to N-5 applied to the addendum (revision 2; ADR-0026's copy regenerated from it and
   compared equal), t10_investigation.md, run_sheet_2.md and this record. C-3 is the coordinator's question to him; the texts state the
