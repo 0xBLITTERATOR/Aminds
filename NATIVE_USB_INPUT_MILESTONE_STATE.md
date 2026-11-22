@@ -1,0 +1,98 @@
+# NATIVE USB INPUT MILESTONE — Persistent State
+
+**Read this file first** when working on Native USB Input. It is the resumption point for this milestone. It is not normative: where this file and the Manifest, the Roadmap or an ADR disagree, **they win** (§11.1), and this file is the one to fix.
+
+**OPENED 2026-11-22 at Gate 0.** It is the milestone that Roadmap v2.3 adds (§7, §8, §9B *Native USB Input*). Francesco approved v2.3 the same day, in the session's question dialog. His words, as received:
+- to "Roadmap v2.3, milestone \"Native USB Input\" … La approvi?": *"a: approvo (Recommended)"*;
+- to the bundled question on N1-N7 (the recommended choices N1 a, N2 a, N3 a, N4 a, N5 a, N6 a, N7 b): *"a: tutte raccomandate (Recommended)"*.
+
+It opens **beside SIMD Paths**, with its own state file, by his Q1 a of the research (*"tutte raccomandate"*, 2026-11-21: "a new milestone ... beside SIMD Paths, with its own state file, as Disk Menu"), and N1 a names this file.
+- **SIMD Paths stays open:** `SIMD_PATHS_MILESTONE_STATE.md` is still active (R0561 held; R0565, the games, at the end of its Gate 3 on branch `r0565-gate3`, 2026-11-22).
+- **Release numbers** continue in one sequence across both milestones. P1 is **R0566** (R0565 is SIMD Paths').
+- **Integration** into `main` is serialized under `docs/guides/CONCURRENT_RELEASE_PROTOCOL.md`, rule 4. Francesco does the merges to `main` himself.
+
+**Where it stands (2026-11-22):** the milestone is open; **R0566 (P1: sources, design and the move) is at Gate 0**, on branch `r0566-gate0`. Nothing has been built, and nothing has run on the board.
+
+## How to resume
+
+1. Read this file, then `SIMD_PATHS_MILESTONE_STATE.md`'s ledger head (the other active file), so that a sitting or an integration of the two milestones is not planned blind.
+2. Find the current release in the ledger below and open its Release Document (`releases/RXXXX_*/`). Its Gate notes say what is next.
+3. Before any board step: the sitting is Francesco's alone. Prepare its boots, log names and expected outcomes as a table (his rule, "dobbiamo ridurre al minimo e all'essenziale i run sulla board"), and stop there.
+
+## What to read, and in what order
+
+1. `Aminds_Strategic_Roadmap_v2.3.md` §9B *Native USB Input*, and `docs/roadmap_v2_3_covering_note.md`: the decisions (Q1-Q10, N1-N7) and why.
+2. The research, `docs/research/usb_native/`:
+   - `findings.md` (F, A, P, U items), `sources.md` (the S-names, pins and licences), `ev_spec_extracts.md` (E-numbers), `ev_repo_sweep.md` (X-numbers);
+   - `domande.md` and `decisione.md` (Q1-Q10, his "tutte raccomandate"), `roadmap_v2_3_domande.md` (N1-N7).
+3. `Aminds_Development_Manifest_v2.2.md`:
+   - §4.3.1 (the sources' route; ADR-0073 S0 used it), §6.3 (HAL boundaries and repository structure are Francesco's), §6.5;
+   - §4.4 (scanline determinism), §13.2 (the Pi 4's "official, freely available datasheet" premise, which the VL805 does not meet: recorded, not changed), §13.5, §17.3.
+4. **The ADRs this milestone touches** (findings A8; ev_repo_sweep X2):
+   - ADR-0034 (variant B; D1-D5; A1) and `docs/adr/packet_contract_rp2040_pi.md`: **Amendment A2, variant D**, drafted at P1;
+   - ADR-0068 (D3 step 2, D4, A1.D1, A1.D3), ADR-0070 (the record is transport-blind), ADR-0086 (D1.1, D2.5, D8);
+   - ADR-0073 (S0, S5) and ADR-0060 (S3, S4): the source ruling extends them;
+   - ADR-0079 (D1.3, D2.3, D3) and ADR-0084 (D1.1, D2, D3.5, row 1): the worker on core 3 and the mailbox;
+   - ADR-0085 A4 (the core-0 probe); ADR-0008 (no amendment needed, A8); ADR-0002 (the Pi 5's PCIe argument, F3.1).
+5. The code the milestone starts from: `firmware/rp2040/` (the portable units, F3.3), `src/hal/am_input_bridge.c`, `src/hal/rpi4/kbd_input.c`, `src/hal/rpi4/mmu.c` (R0374, no ADR), `src/hal/rpi4/smp_entry.S`, `tools/check_rpi4_driver_syntax.sh`, `CMakeLists.txt`'s firmware-unit tests.
+6. `docs/guides/GATE0_RESEARCH_PROTOCOL.md` and `docs/guides/CONCURRENT_RELEASE_PROTOCOL.md`; `docs/research/usb_native/` is Circle-consult-only territory (his "decisione b"): no line of Circle, Linux or U-Boot is copied, translated or paraphrased line by line.
+
+## The objective, from the Roadmap
+
+*"The board reads the keyboard, the mouse and the joystick through its own USB-A sockets, with no RP2040, and the guest receives the same events, in the same order and through the same boundary, as it does from the RP2040 today (A2, A6)."* (`Aminds_Strategic_Roadmap_v2.3.md` §9B *Native USB Input*, **Objective**.)
+
+His decisions, each a premise (Roadmap v2.3 §9B):
+- **Circle consult-only** ("decisione b", 2026-11-21);
+- **Q1-Q10 as recommended** ("tutte raccomandate", 2026-11-21): ADR-0034 A2 variant D (Q2 a); the source grades (Q3); no Manifest amendment (Q4 a); the RP2040 chosen at build time (Q5 a); the same devices as today (Q6 a); core 3 to the USB stack (Q7 a); the Caps Lock LED by SET_REPORT (Q8 a); the shared modules in a common HAL folder, a small release of its own (Q9 a); six releases, Opus at Gates 2-3 of P1-P3 (Q10 a);
+- **N1-N7 as recommended** ("a: tutte raccomandate (Recommended)", 2026-11-22): N1 a the name; **N2 a: P1's only code is the move, the virtual wire is born in P4**; N3 a the rollback until the closure of the first milestone opened after P6's freeze; **N4 a: the acceptance requires the joystick too**; N5 a the board Oracle on *Workbench 1.3* alone; **N6 a: Intel's adopter terms read at P1's Gate 0, back to him only if they bind**; N7 b §9B's governing line corrected.
+
+## The acceptance, as the Roadmap states it
+
+*"Read at S3 on the image P6 ships, with USB the input and the RP2040 not used:* in *Workbench 1.3*, the keyboard types, Caps Lock locks and its LED follows, the reset combo resets, F12 opens the disk menu and a swap is made from it; the mouse moves the pointer and clicks; a joystick moves and fires in a title that reads it (R-DM-JOY's trigger, *Pang* among R0565's games); unplugging a device releases its keys; the **board Oracle PASSES** on *Workbench 1.3*'s board-hash form with typed input, the `[BI]` record replayed on the host (A7; ADR-0070); **rule L holds** on *Spooky Town* with USB on and a keyboard and a mouse attached (A1, U9); **core 0's drain cost** is measured by the core-0 probe (ADR-0085 A4; A1); the RP2040 image still builds from the moved units, the rollback (Q5 a); until P6, the default images are byte-identical to the images before the milestone (U8)."*
+
+## Standing constraints
+
+- **No machine code, no device added** (Roadmap v2.3 §12). Drivers under `src/hal/rpi4/`, portable units under `src/hal/`; nothing enters `src/machine/`. The Frozen Reference and the Oracle are not touched.
+- **Architecture before implementation.** ADR-0034 A2 and each companion text (Roadmap v2.3 §9B, the ADR-0034 A2 paragraph) is drafted at the release that first needs it, put to a blind Gate 2, and ratified by him before code (§6.3).
+- **Default images byte-identical until P6** (U8; the ADR-0086 D8 precedent): every USB addition, the MMU changes included, behind a build option that is off by default.
+- **One input source per image** (A5): UART0 (the RP2040) or the virtual wire (USB), chosen at build time.
+- **The RP2040 is never reflashed in this milestone** [INF: the move changes no behaviour]; its firmware is shown unchanged by the host tests and the compiled objects, not by hash (R-DM-FWHASH).
+- **Circle, Linux, U-Boot: read and cited at the pin, never copied**; the implementation is written from the primary specifications.
+- **Bare-Metal Target Validation is Francesco's alone.** Three sittings planned (S1 probe, S2 enumeration, S3 the rest with the acceptance), four to six with contingency.
+- **Core 3 to the USB worker, polled, paced, no interrupt** (Q7 a; A1): G-GIC stays trigger-only.
+
+## The model policy (Q10 a)
+
+Opus at Gates 2 and 3 of P1, P2 and P3; Sonnet for P4-P6 unless their own Gate 0 finds new architecture or state (`CONCURRENT_RELEASE_PROTOCOL.md` rules 10-14). Each release records the decision at its Gate 0. A model that cannot be arranged is a recorded deviation, never a stop.
+
+## Release ledger
+
+| | release | scope (Roadmap v2.3 §9B) | state |
+|---|---|---|---|
+| P1 | **R0566** | Sources, design and the move: the source ruling (an ADR in ADR-0073's shape), ADR-0034 A2 drafted at Gate 1 and ratified at Gate 2, the portable units moved to a common HAL folder with the RP2040 build pointed at them; host only, 0 sittings | **OPENED 2026-11-22 at Gate 0** (branch `r0566-gate0`, from `roadmap-v2.3-draft`) |
+| P2 | not opened | The board probe (research option, off by default): MMU additions, PCIe bring-up, the VL805's identity and firmware, the notify, one command round trip; sitting S1 | — |
+| P3 | not opened | Enumeration on core 3: the worker, the internal hub and its TT, the devices behind it, plug and unplug; sitting S2 | — |
+| P4 | not opened | The keyboard end to end: boot protocol, the portable units on core 3, **the virtual wire** (N2 a), F12, the Caps Lock LED, hot-plug | — |
+| P5 | not opened | Mouse and joystick; may merge into P4 (his decision at P4's Gate 0) | — |
+| P6 | not opened | The default switch and the acceptance; sitting S3 (frozen without a boot only by his decision at P6's freeze) | — |
+
+Release numbers for P2-P6 are assigned when each opens, in the one sequence.
+
+## Register
+
+| row | what | owner | trigger |
+|---|---|---|---|
+| **R-USB-NATIVE** *(re-homed from SIMD Paths' register 2026-11-22, Roadmap v2.3 approved: "a: approvo (Recommended)")* | USB input on the Pi 4's own controller in place of the RP2040: the research (`docs/research/usb_native/`), his "decisione b" and "tutte raccomandate" (Q1-Q10), his trigger of 2026-11-22 ("appena la soluzione è consolidata avvia in parallelo la release per portare tutto sull'USB dell'RPi4"; "a: a fine Gate 3 (Recommended)"), met when R0565's Gate 3 was done. **CLOSED INTO THE MILESTONE 2026-11-22**: its content is this milestone's objective; the work is tracked by the ledger above, not by this row. | closed | closed (the milestone opened) |
+| **R-USB-SRC** (new) | the four sources owed before P1's Gate 2 (Roadmap v2.3 §9B, "Owed before P1's Gate 2"; findings F7 A-ii, F1.7): USB 2.0 chapters 9 and 11 read; HUT 1.7's keyboard page re-checked; a public source for the PCI configuration header sought; Intel's xHCI adopter terms read (N6 a) | R0566 | R0566's Gate 2: the record must show all four dispositioned |
+| **R-USB-REINIT** (new) | re-initialising the VL805 at runtime after a controller error needs the mailbox after core 2 owns it (U3, F3.7); out of scope (Roadmap v2.3 §9B), recorded, not scheduled | the milestone | a controller error seen on the board that only a re-initialisation clears |
+| **R-USB-INTXHCI** (new) | the BCM2711's own xHCI on the USB-C socket: the fallback if the PCIe path fails (A9, U4); no better documented, and the socket is the board's power input | Francesco | P2's probe fails in a way no corrective release can retire |
+| **R-USB-DATASHEET** (new) | Manifest §13.2 chose the Pi 4 partly for peripherals "documented in an official, freely available datasheet"; the VL805 behind PCIe is the first peripheral that premise does not cover (A8). Recorded, not changed (Q4 a) | Francesco | a Manifest revision, or his word |
+| **R-USB-RP2040-OUT** (new) | removing the RP2040 path after the rollback period (Q5 a, N3 a): proposed to him at the closure of the first milestone opened after P6's freeze; a release outside this milestone | Francesco | that closure |
+
+**Rows read from SIMD Paths' register, not re-homed** (they stay where their triggers are; this list is a pointer, not a copy):
+- **R-DM-JOY** (the joystick untested on R0564's RP2040 firmware): its trigger is R0565's sitting on the RP2040. By N4 a this milestone's acceptance requires the joystick on the Pi's USB; R0565's reading is the "today" against which "the same devices" is judged.
+- **R-DM-FWHASH** (the RP2040 firmware build not reproducible against its last recorded hash): why P1 shows the firmware unchanged by host tests and compiled objects, not by hash (A3).
+- **R-KBD-SOTA** (a 16-byte receive FIFO against the drain's gaps): a USB image removes that bound by construction (A2); the row's trigger is unchanged.
+- **R-PRES-CORE3** (the presentation worker on core 3): **HELD**, annotated 2026-11-22 in SIMD Paths' register: core 3 is this milestone's (Q7 a); if its trigger fires, the presentation worker looks elsewhere.
+- **G-GIC** and **R-SMP-ASYNC**: the worker is polled and nothing is unmasked; if P2's Gate 0 chooses to unmask SError for the probe (U11), R-SMP-ASYNC's trigger fires there.
+- **R-DM-PROBE-L** (no rule-L criterion on a probe image): binds S3's three boots (rule L on the candidate image, never on the core-0 probe image).
