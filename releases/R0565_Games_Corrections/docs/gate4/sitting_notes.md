@@ -68,3 +68,11 @@ This is R0564's existing name limit, not an R0565 defect.
 - The capture's medium id is `41be712b011ab944`. The card's `Wb13_1.adf` has sha256 `7bc14ac0…`.
 - No PC copy matches: neither `Wb13_1.adf` nor `Wb13_1_sd_2026-11-15.adf`. Workbench writes to its disk, so the card's file has changed since the last copy.
 - The session asked him to copy the card's file to `/home/francesco/Amiga_Floppy/Wb13_1_sd_2026-11-22.adf`.
+
+### The board Oracle, read (2026-11-22)
+
+- **His words, as received:** "ok copiato". He copied the card's file to `/home/francesco/Amiga_Floppy/Wb13_1_sd_2026-11-22.adf`.
+- **The copy matches the capture:** sha256 `7bc14ac0…`, `oracle fnv` `41be712b011ab944` (the capture's [BM] medium id).
+- **The result:** `tools/board_compare_exit.sh` with `build-r0565-cmp` gives **"PASS over 10720 fields (script 0 events, host 10722 fields)"**, EXIT 0; "BF: 10720 lines equal, 1 not compared" (the power-off tail).
+- **Row 2 PASSES:** the board equals the PC with 313-line fields.
+
