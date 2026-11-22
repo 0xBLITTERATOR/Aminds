@@ -130,14 +130,14 @@ Row (d) lists every `memcmp`, `memcpy`, `fwrite` and `memset` in `src/` and `too
    src/hal/usbhid/am_keymap.c am_keymap_validate 1 Z
    ```
    `O`: `am_keymap_build` fills the caller's 256-byte keymap with `AM_KEY_NONE` (`am_keymap.c:125`), a HAL table, not a chipset or a machine, and not a zeroing; `Z`: `am_keymap_validate` zeroes its own local `seen` before it reads anything (`am_keymap.c:151`);
-2. the count in the `expect` text, "57 rows since R0564" → "59 rows since R0566 (the usbhid keymap's fill (O) and its validation's clear (Z), moved from `firmware/`, which the sweep did not read)";
+2. the count in the `expect` text, "57 rows since R0564" → "59 rows since R0566 (the usbhid keymap's fill (O) and its validation's clear (Z), moved from firmware/, which the sweep did not read)" [no backticks: the text goes inside a double-quoted bash string; Gate 2 attempt 2, C2-1];
 3. a bracketed note above `got_d=`, in the file's own form: `# [R0566 (ADR-0034 A2, RATIFIED ...): the portable units moved into src/hal/usbhid/, so am_keymap.c's two memsets enter the sweep; two rows, amended where they live.]`
 
 Its third sweep (`tests/` and `releases/*/tests/`, `:376-418`) will read the four moved tests in `tests/hal/usbhid/`; they compare or copy no chipset or machine, so no row is owed there (Gate 2's simulation; re-checked at Gate 3).
 
 ### 2.7 The overlap with R0561, declared (rule 3; Gate 2 B-1)
 
-**R0566's declared region is not disjoint from R0561's.** R0561 (held, `r0561-gate3`) also edits `tests/check_audio_lazy_structure.sh` (row (d)'s list) and adds `tests/check_cia_lazy_structure.sh`, whose row (d) sweeps `src/` and `tools/` the same way (its `:430-436` on `r0561-gate3`). *(Gate 0 §4 said the regions were pairwise disjoint; that was wrong for this file, and `docs/gate0_research.md` §4 carries the dated correction.)* The rule, recorded in both state files:
+**R0566's declared region is not disjoint from R0561's.** (If R0561 integrates first, §2.8 also lists `tests/check_cia_lazy_structure.sh` among the files R0566 amends; Gate 2 attempt 2, N2-3.) R0561 (held, `r0561-gate3`) also edits `tests/check_audio_lazy_structure.sh` (row (d)'s list) and adds `tests/check_cia_lazy_structure.sh`, whose row (d) sweeps `src/` and `tools/` the same way (its `:430-436` on `r0561-gate3`). *(Gate 0 §4 said the regions were pairwise disjoint; that was wrong for this file, and `docs/gate0_research.md` §4 carries the dated correction.)* The rule, recorded in both state files:
 - **the release that integrates second re-amends** the list where it lives;
 - if R0566 integrates first, **R0561's rebase owes the two `am_keymap.c` rows in both lists** (`check_audio_lazy_structure.sh` and its own `check_cia_lazy_structure.sh`); if R0561 integrates first, R0566's Gate 3 adds them to both;
 - R0565 (`r0565-gate3`) touches neither file.
@@ -182,7 +182,7 @@ POSIX `sh` (CMake may run it under `/bin/sh`, as `check_rpi4_driver_syntax.sh` n
 
 ### 4.1 P-1: the Pi images
 
-Three configurations, each built at B and at R (`cmake -B <dir> -S <clone>/src/hal/rpi4 -DCMAKE_TOOLCHAIN_FILE=<clone>/tools/rpi4-baremetal.toolchain.cmake ...`):
+Three configurations, each built at B and at R (`cmake -B <dir> -S <T>/src/hal/rpi4 -DCMAKE_TOOLCHAIN_FILE=<T>/tools/rpi4-baremetal.toolchain.cmake ...`):
 
 | image | options after the toolchain | its precedent |
 |---|---|---|
@@ -199,7 +199,7 @@ Three configurations, each built at B and at R (`cmake -B <dir> -S <clone>/src/h
 
 ### 4.2 P-2: the RP2040 image
 
-Built at B and at R: `cmake -B <dir> -S <clone>/firmware/rp2040 -DPICO_SDK_PATH=/home/francesco/pico/pico-sdk`, then `cmake --build <dir>`.
+Built at B and at R: `cmake -B <dir> -S <T>/firmware/rp2040 -DPICO_SDK_PATH=/home/francesco/pico/pico-sdk`, then `cmake --build <dir>`.
 
 **Pass:**
 - (a) `aminds_kbd.uf2` and `aminds_kbd.bin` at R are **cmp-identical** to B's; sha256 recorded;
@@ -238,7 +238,7 @@ Built at B and at R: `cmake -B <dir> -S <clone>/firmware/rp2040 -DPICO_SDK_PATH=
 | AT-8 | the full verify (P-3 (d)) | VERIFY_EXIT=0, no `[FAIL]` line | `gate3/verify_record.txt` |
 | AT-9 | the board | **none**: zero sittings | — |
 
-**Order at Gate 3:** AT-1 first (no code before it); **then the directory-sweep step** (Gate 2 B-1): every check `verify` runs that reads `src/`, `tests/` or `firmware/` by directory (a recursive `grep -r`, `find`, `os.walk`, or a glob over a directory, rather than named files) is listed by name, with the line that sweeps, in `docs/gate3/directory_sweeps.txt`, and each is run on the moved tree before the code commit; one that fails is amended where it lives, as §2.6 is, and joins §2.8's file set with a dated note (Gate 2 attempt 1 ran every such check on a simulated move and found only §2.6's row); then the code commit; then AT-4, AT-6, AT-5, AT-7/AT-8, AT-2, AT-3 (the cheap rows first). The builds run under `nice -n 19` and the verify under the timing lock, because another session builds and verifies R0565 on the same host.
+**Order at Gate 3:** AT-1 first (no code before it); **then the directory-sweep step** (Gate 2 B-1): every check `verify` runs that reads `src/`, `tests/` or `firmware/` by directory (a recursive `grep -r`, `find`, `os.walk`, `git ls-files`, `git grep`, or a glob over a directory, rather than named files; run in a work tree with the renames staged, never in a `git archive` export, which has no index for `git ls-files` to read: Gate 2 attempt 2, C2-2) is listed by name, with the line that sweeps, in `docs/gate3/directory_sweeps.txt`, and each is run on the moved tree before the code commit; one that fails is amended where it lives, as §2.6 is, and joins §2.8's file set with a dated note (Gate 2 attempt 1 ran the find/grep-based checks on a simulated move and found only §2.6's row; the `git ls-files` checks, `tests/check_denise_process_structure.sh` and `tests/check_denise_structure.sh`, swept nothing in an export, and attempt 2 ran them in real work trees: both pass at base and at move. Gate 2 attempt 2, C2-2); then the code commit; then AT-4, AT-6, AT-5, AT-7/AT-8, AT-2, AT-3 (the cheap rows first). The builds run under `nice -n 19` and the verify under the timing lock, because another session builds and verifies R0565 on the same host.
 
 **A failed row stops Gate 3.** An image that differs is a finding, never repaired by editing a unit (N2 a): the move is undone or narrowed, and the reason found first.
 

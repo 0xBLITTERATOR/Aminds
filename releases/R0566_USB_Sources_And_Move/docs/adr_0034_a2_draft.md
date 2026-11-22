@@ -72,7 +72,7 @@ What the virtual keyboard MCU owns, **restated whole**, so that no item is left 
 - the packetizer (`am_packetizer`).
 
 **Duties of the virtual keyboard MCU that its producer's glue realises, not a unit** (Gate 2 C-1). They are the virtual keyboard MCU's all the same; under B the RP2040's `firmware/rp2040/src/main.c` carries them, under D the Pi's glue must (A2.4, P4 and P5):
-- `DEV_STATUS` attached re-sent once a second while a pointing device is attached (A1.2 (13), `0034:809-815`; `main.c`'s `ptr_service`, `:447-470`);
+- `DEV_STATUS` attached re-sent once a second while a pointing device is attached (A1.2 (13), `0034:809-815`; `main.c`'s `ptr_service`, `:447-476`);
 - a pointing sample at least every 8 ms while a pointing device is attached (A1.2 (16), `0034:833-836`; the same function);
 - `DEV_STATUS` at a pointing or switch device's mount and unmount, and the unsupported-device signal (`main.c:96-124`, `:215`, `:336`, `:350`, `:369-373`);
 - `STATUS` attached when the keyboard mounts and detached when it goes (emitted by `am_kbd_state`, `am_kbd_state.c:27`, `:32`, at the moments the glue decides);
@@ -172,7 +172,7 @@ Each row was checked against the text it cites, at `50b54669`. Applied inline at
 
 1. ADR-0034 A2 and ADR-0088 **RATIFIED** by him after a blind Gate 2, before any code.
 2. The move as A2.3 (1) lays it out, every file by `git mv`, not one line of a unit's code changed (comment lines naming a path excepted, each listed in the spec).
-3. The RP2040 image byte-identical across the move and equal to the firmware on his RP2040 (`d9753901…`) while `firmware/` is otherwise unchanged; the default, board-hash and bootstrap Pi images byte-identical.
+3. The RP2040 image byte-identical across the move and equal to the firmware on his RP2040 (`d9753901…`) while `firmware/` and `include/aminds/am_packet.h` are otherwise unchanged (Gate 2 attempt 2, C2-4); the default, board-hash and bootstrap Pi images byte-identical.
 4. The units' host tests and R0564's firmware test give the same output; the full verify passes.
 5. The standing check of A2.3 (2) passes, and each of its mutants fails it.
 6. **No board sitting** (Roadmap v2.3 §9B, P1: "host only ... 0 sittings").

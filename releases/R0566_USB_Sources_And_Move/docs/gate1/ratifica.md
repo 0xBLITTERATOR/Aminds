@@ -46,7 +46,9 @@ COSA RATIFICHI, UNA RIGA CIASCUNO
    cambiano solo due righe di commento che citano il vecchio percorso (una in
    un header spostato, una in am_disk_menu.h del Pi), nessuna riga di codice;
    nessun cambiamento alla build del Pi; un controllo esistente (l'elenco dei
-   memset del lazy audio) riceve due righe per am_keymap.c. La prova: le
+   memset del lazy audio) riceve due righe per am_keymap.c; un controllo nuovo
+   in verify (check_usbhid_move.sh) tiene i moduli fuori dalla macchina, e P4
+   dovra' aggiornarlo per nome quando collega i moduli al Pi. La prova: le
    immagini del Pi e quella del Pico restano identiche byte per byte.
    Nessuna seduta sulla scheda: nessuna immagine cambia e il Pico ha gia' il
    firmware giusto, quindi non c'e' niente da avviare ne' da riprogrammare.
