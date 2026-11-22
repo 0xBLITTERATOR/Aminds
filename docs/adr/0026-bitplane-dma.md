@@ -174,6 +174,8 @@ BPLxDAT latches as inspectable state.
    nothing, and leaves pointers where they stand. Deterministic,
    per-CCK, and the only reading the per-CCK tick can honestly give.
 
+   *[R0565, ADR-0026 Amendment A3, RATIFIED 2026-11-22 (his Q4 a): the bound now reads **$DF in either mode, both short of the 227/228-CCK line** - at a masked-clamped hires DDFSTOP of $D8 the unit after the stop is fetched and the window ends at $E0. The backstop stays defensive and unreachable.]*
+
 3. **The slot map — Figures 6-11/6-12 as the pattern, R0356's
    parity as the floor.** Within the DDF window the fetch unit
    repeats every 8 CCK (lores) / 4 CCK (hires), phase-anchored at
@@ -234,6 +236,8 @@ BPLxDAT latches as inspectable state.
    half (24 bytes kept); `waits` keeps meaning mis-phase — H-3's
    observable preserved, the R0408 e_wait precedent followed. H-2/H-3 acquire their first real competitor;
    their rows update.
+
+   *[R0565, ADR-0026 Amendment A3, RATIFIED 2026-11-22 (his Q4 a): "suppressed past the $D8 clamp" gains "**except at a clamped stop of $D8**, where it is fetched" (node0072's formula, 44 at $30/$D8, 50 at $18/$D8); node0085's "only one word ... at this limit" is the dissent, R-DDF-D8.]*
 
 4. **The threaded storage path — this release's A5.** The fetch
    must READ chip storage from inside the per-CCK tick, and the
@@ -572,6 +576,8 @@ shortfall is the shear.
 > rule against SEVEN cases including hires `$3C/$D0` = **40** and the AHRM's
 > hires scroll `$38/$D4` = 41.
 
+> *[R0565, ADR-0026 Amendment A3, RATIFIED 2026-11-22 (his Q4 a): the same exception - at a clamped stop of $D8 the further unit is fetched. A stop of $D4-$D7 that this rounding lands on $D8 keeps the suppression ($38/$D4 = 41).]*
+
 **The equivalence, SHOWN rather than asserted** (Gate 2 attempt 1, C-6).
 Revision 1 claimed the session had compared the two spellings "over every legal
 window" but committed a checker that implements only the block form, and only
@@ -639,6 +645,8 @@ rightmost limit remains ($D8) and only one word is fetched at this limit."*
 already not the mechanism — the manual corrects it in prose. Extending it to a
 pair the manual never prints is an extrapolation, not a transcription.
 
+*[R0565, ADR-0026 Amendment A3, RATIFIED 2026-11-22 (his Q4 a): this point's premise is **set aside at $D8**: A3 follows node0072 there (50 at $18/$D8) and node0085's 49 is the dissent. A1's rule for $3C/$D0 = 40 is not re-decided; its surviving grounds are A1.1 and A1.3.7 (Kickstart's unsheared Workbench, 40 words per line measured), A1.3.1 (the pair is never printed), A1.3.4 (node02CD's arithmetic), A1.3.6 (the emulators, hypothesis grade) and §7.2's rejection of a special case.]*
+
 > **Revision 1 also appealed to this ADR's own history here — *"the rule
 > 'failing its own hires anchor (39≠40)' was a blocker the first time the
 > numbers were in tension"* — and that appeal is withdrawn** (Gate 2 attempt 1,
@@ -662,7 +670,7 @@ with the arithmetic shortcut is itself evidence. Result
 | lores `$38/$D0` (node0072, printed) | 20 | 20 | 20 |
 | hires `$3C/$D4` (node0072 + node02CD, printed) | 40 | 40 | 40 |
 | lores `$18/$D8` (node0085, printed) | 25 | 25 | 25 |
-| hires `$18/$D8` (node0085, printed) | 49 | 49 | 49 |
+| hires `$18/$D8` (node0085, printed) | 49 | 49 | 49 *[R0565 A3: AHRM 49 (node0085, the dissent since A3) / 49 / **50**]* |
 | lores `$30/$D0` (node0089, **register printed, count DERIVED**) | 21 | 21 | 21 |
 | hires `$38/$D4` scroll (node008C, **neither register nor count printed — both DERIVED**) | 41 | 41 | 41 |
 | **hires `$3C/$D0`** — **never printed** | 39, *by relation only* | 39 | **40** |
@@ -687,6 +695,8 @@ lengths and the anchor.
 
 NF-1's **first** argument — node0072's relation taken as exact — is
 contradicted, and point 2 above is why.
+
+*[R0565, ADR-0026 Amendment A3, RATIFIED 2026-11-22 (his Q4 a): point 2's premise is set aside at $D8 by A3; NF-1's first argument is now answered by A1's surviving grounds, not by node0085.]*
 
 **NF-1's second argument is a real tension with the primary source, it is not
 removable, and revision 1 of this amendment misstated it.** NF-1 wrote about
@@ -788,6 +798,8 @@ rather than discovered later**: it is the price of the `$D8` guard that keeps
 Decision 2's `$DB` bound true (A1.7). Neither class propagates into the rule; a
 literal emulator reading is a hypothesis-grade cross-check, not authority.
 
+*[R0565, ADR-0026 Amendment A3, RATIFIED 2026-11-22 (his Q4 a): the guard still keeps a ROUNDED stop at or below $D8, but A3's extra unit ends a clamped-$D8 window at $E0, so Decision 2's bound now reads $DF in either mode.]*
+
 **7. Admitted secondary evidence** (Francesco's class of 2026-09-10, **gross
 outcome only**): Kickstart 1.3 v34.5 on an A500 draws an unsheared 640-pixel
 Workbench. The artifacts are pinned by hash, both **read in place and never
@@ -813,6 +825,8 @@ observed gross outcome at once.
 slots on a hires `$3C/$D0` line. **Owner:** Platform Output.
 **If it fires against the rule**, the repair is D3's sentence again and the
 seven-case table, and it is a release of its own under §28.3.
+
+*[R0565, ADR-0026 Amendment A3, RATIFIED 2026-11-22 (his Q4 a): "is falsified by the same manual at `$18/$D8`": not since A3 - at $D8 node0072 governs and node0085's 49 is the dissent; I-8 rests on A1's surviving grounds. "All six AHRM figures" becomes five: the sixth, node0085's hires 49, is set aside by A3.]*
 
 `AM_CHIPSET_BPLCON0_LACE` and interlace are **not** involved in this defect,
 and neither is the Copper: two claims to the contrary, written when R0465 was
@@ -881,7 +895,7 @@ bit**. Untouched twice over.
 |---|---|---|
 | A | **Keep 39; the defect is elsewhere** (Denise, Copper, HAL sink, modulo) | Refuted by measurement, not by argument: the pointer advance is **+78 in the model's own per-line state**, before any display code; the host instrument assembles the frame itself; the Copper's MOVEs all land; modulo 0 is added once per line. Changing the stop alone makes the whole screen correct |
 | B | **Special-case Kickstart's `$3C/$D0`** | A compatibility hack of exactly the kind §7.2 forbids. Rejected outright |
-| C | **Adopt node0072's relation literally everywhere** (`(stop−strt)/4 + 2`) | Gives **50** at `$18/$D8`, contradicting node0085's printed **49** and the AHRM's own prose. It is the relation's falsification that opens this question; adopting it wholesale would close it the wrong way |
+| C | **Adopt node0072's relation literally everywhere** (`(stop−strt)/4 + 2`) | Gives **50** at `$18/$D8`, contradicting node0085's printed **49** and the AHRM's own prose. It is the relation's falsification that opens this question; adopting it wholesale would close it the wrong way *[R0565 A3: at $D8 A3 now adopts exactly that 50. Alternative C stays rejected everywhere else, on the surviving reason: the relation taken literally gives 39 at $3C/$D0, which shears Kickstart's Workbench (A1.1, A1.3.7)]* |
 | D | **Round the stop *down* to the block grid** (the rule R0410's NF-1 rejected) | Gives **38** for `$3C/$D0` and **40** for the AHRM scroll case that must be **41**. NF-1 was right; this is why the amendment rounds up and says so |
 | E | **Re-phrase D3 wholesale as an 8-CCK block rule** (Gate 0's first form) | Arithmetically identical — verified over every legal window — but restates the 4-CCK unit, the even anchor, the cell tables and the parity argument for no behavioural gain. Rejected under §6.5, smallest correct change |
 | F | **Treat it as a display-path convention** rather than a fetch change | The quantity that is wrong is a **fetch** quantity — the pointer advance — and it is wrong in the model's state. A display convention could hide the symptom without correcting the fetch, and would be Magic under §7.2 |
@@ -912,9 +926,9 @@ Added at Gate 2 attempt 1's m-3: revision 1 carried no such element.
 
 | id | what | trigger | owner |
 |---|---|---|---|
-| **I-8** (fetch stop on unprinted windows) | open; the rounding rule is an interpretation — no primary source states a stop mechanism, and node0072's relation is falsified by node0085 | a Visual-derived or logic-analyser trace of BPL1DAT slots on a hires `$3C/$D0` line contradicting 40 words | Platform Output |
-| **I-8 dissent A** (rounded stop lands on `$D8`) | recorded, not open: **49 hires windows**, where F-BP9's half-block clause — **untouched by this amendment** — fetches one word and a literal emulator reading fetches two. Includes `$18/$D8` (model 49, AHRM 49, emulators 50) and the scroll `$38/$D4` (41 / 41 / 42) | a Visual-derived or logic-analyser trace of BPL1DAT slots on any window whose rounded stop lands on `$D8` | Platform Output |
-| **I-8 dissent B** (rounding suppressed by the `$D8` guard) | recorded, not open, and **new with this amendment**: **24 hires windows**, every `$xx/$D8` whose masked start sits at a non-multiple-of-8 offset — including **`$3C/$D8`** (model 40, emulators 42) — where this amendment's own *"stands unrounded"* guard keeps two words fewer. The guard is what keeps Decision 2's `$DB` bound true, so the divergence is its declared price | the same trace, on `$3C/$D8` against `$3C/$D4` | Platform Output |
+| **I-8** (fetch stop on unprinted windows) | open; the rounding rule is an interpretation — no primary source states a stop mechanism, and node0072's relation is falsified by node0085 | a Visual-derived or logic-analyser trace of BPL1DAT slots on a hires `$3C/$D0` line contradicting 40 words | Platform Output *[R0565 A3: "node0072's relation is falsified by node0085": not since A3 - at $D8 node0072 governs and node0085's 49 is the dissent; I-8 rests on A1's surviving grounds]* |
+| **I-8 dissent A** (rounded stop lands on `$D8`) | recorded, not open: **49 hires windows**, where F-BP9's half-block clause — **untouched by this amendment** — fetches one word and a literal emulator reading fetches two. Includes `$18/$D8` (model 49, AHRM 49, emulators 50) and the scroll `$38/$D4` (41 / 41 / 42) | a Visual-derived or logic-analyser trace of BPL1DAT slots on any window whose rounded stop lands on `$D8` | Platform Output *[R0565 A3: 25 of the 49 are resolved by A3 (every window whose clamped stop is $D8 itself, $18/$D8 among them: 50, now equal to the emulators); 24 remain one word short of the emulators (stops $D4-$D7 rounded to $D8, e.g. $38/$D4: 41 / 41 / 42), outside Q4's scope]* |
+| **I-8 dissent B** (rounding suppressed by the `$D8` guard) | recorded, not open, and **new with this amendment**: **24 hires windows**, every `$xx/$D8` whose masked start sits at a non-multiple-of-8 offset — including **`$3C/$D8`** (model 40, emulators 42) — where this amendment's own *"stands unrounded"* guard keeps two words fewer. The guard is what keeps Decision 2's `$DB` bound true, so the divergence is its declared price | the same trace, on `$3C/$D8` against `$3C/$D4` | Platform Output *[R0565 A3: survives at one word - $3C/$D8 is 41 under A3 (node0072's figure) against the emulators' 42]* |
 | **I-8 narrowing** (DDFSTOP's H3 at DDFSTRT `$3C`) | open; node0092 prints the H3 clause for DDFSTOP as well as DDFSTRT, and under this rule DDFSTOP's H3 stops changing the word count at `$3C`. The narrowing taken is *respected in the mask* ≠ *changes the count* (A1.3.5), and it is not removable: `$3C/$D4` = 40 is printed, so keeping H3 operative at `$3C` forces `$3C/$D0` ≠ 40 | the same trace, comparing hires `$3C/$D0` against `$3C/$D4` | Platform Output |
 
 **Where these rows go:** the **active** milestone register —
@@ -931,6 +945,8 @@ would pass `$D8`, `last ≤ $D8` and therefore `end = last + 4 ≤ $DC` always �
 Decision 2's bound, that the `$D8` clamp ends every window by `$DB` in hires,
 and its defensive line-wrap backstop both stay true. Without that guard the
 window would reach `$E0` and D2's bound would silently become false.
+
+*[R0565, ADR-0026 Amendment A3, RATIFIED 2026-11-22 (his Q4 a): the guard still keeps a rounded stop at or below $D8; A3's own extra unit at a clamped stop of $D8 now ends that window at $E0 by decision, and D2's bound is restated as $DF in either mode.]*
 
 ### A1.8 — What Francesco is asked to ratify
 
@@ -957,6 +973,8 @@ window would reach `$E0` and D2's bound would silently become false.
    Decision 2's `$DB` bound true. Both are hypothesis-grade cross-checks, not
    authority. *(Revision 3 disclosed one class, with the other's mechanism and
    the wrong size; Gate 2 attempt 3, B3-1.)*
+
+   *[R0565, ADR-0026 Amendment A3, RATIFIED 2026-11-22 (his Q4 a): class (a): 25 of the 49 are resolved (the clamped-$D8 windows), 24 remain; class (b): survives at one word ($3C/$D8: 41 against 42).]*
 5. **The reopening of a prior blocking review**: R0410's attempt-2 NF-1
    rejected a *round-down* block rule and was right to; this amendment rounds
    up, keeps every printed figure, and says so in the open.
@@ -969,6 +987,8 @@ source's own self-correction, an admitted gross outcome, and two
 non-independent emulators. If that trade is not one Francesco wants made on
 this evidence, the alternative is to leave the shear open until the hardware
 trace in I-8's trigger exists.
+
+*[R0565, ADR-0026 Amendment A3, RATIFIED 2026-11-22 (his Q4 a): since A3 the self-correction leg is gone; the trade stands on the gross outcome, the emulators, and the arguments of A1.3.1/A1.3.4; the rule is unchanged.]*
 
 ## Amendment A2 (R0556) — BPU = 7 in lores: Agnus fetches four planes, Denise decodes six (CC-14 and C-DN3 re-decided)
 
@@ -1125,3 +1145,146 @@ The register rows (`CUSTOM_CHIPSET_MILESTONE_STATE.md:596`, `:656`, `:682`) and 
 - A lores four-plane fetch uses the slots of a BPU = 4 fetch, so the DMA pattern equals a BPU = 4 screen's.
 - No new state, and the barrier hash's fields are unchanged (`am_machine.c:1318`).
 - On *Spooky Town*, the stretches stop being quiet (`den_pf_quiet` held while nothing was fetched). That is a cost (Denise's work), not a determinism change [G2 C12].
+
+## Amendment A3 (R0565) — in hires, with DDFSTOP at the $D8 limit, the unit after the stop is fetched: node0072's formula (44 words for $30/$D8, 50 for $18/$D8); node0085's "only one word ... at this limit" recorded as dissent (bug D, *Lionheart*)
+
+**Status: RATIFIED 2026-11-22** by his advance words, as received, *"ok ratifico a priori tutto quello che avrai da richiedermi al punto 2"*, within his Q1-Q11, and by his answers of 2026-11-22 to the five points outside them, as received (`releases/R0565_Games_Corrections/docs/gate0/risposte.md`). The ratified text is `releases/R0565_Games_Corrections/docs/gate1/adr_0026_a3.md` at commit `242f8c21` (the Gate 2 rework of attempts 1 and 2; the first ratified text is `eb8c6adf`), reproduced below with its headings demoted one level and nothing else changed. Appended at R0565's Gate 3 (2026-11-22, Opus 5.5). **Paths:** in this text `docs/...` and `specs/...` are under `releases/R0565_Games_Corrections/` unless they name `docs/adr/`.
+
+**Status: RATIFIED 2026-11-22 by his advance words (risposte.md); text at commit 242f8c21.** This is the Gate 2 rework of attempts 1 and 2 (`docs/gate2/blind_review_2.md` C-1; `docs/gate2/response_2.md`); attempt 1 (`docs/gate2/blind_review_1.md`, condition 3; `docs/gate2/response_1.md`), which changes no rule. It completes the annotation list and states which of A1's dissents survive. The first ratified text is `eb8c6adf`. Model: Opus 5.5.
+
+- **His answer, as received (2026-11-22, `docs/gate0/risposte.md`):** Q4 *"a: la formula, 44 (Recommended)"*. As asked (`docs/gate0/domande.md`, Q4): *"a) Seguire la formula anche a $D8 (44/50); la frase di node0085 resta registrata come dissenso, con trigger hardware."* This re-opens a ratified rule (R0410, ADR-0026 D3), which is why it was his decision.
+- **Letter, checked.** `grep -n "^## Amendment" docs/adr/0026-bitplane-dma.md` lists A1 (R0465, `:496`) and A2 (R0556, `:973`), so this is **A3**.
+
+### A3.0 - GATE 1 CORRECTS GATE 0's DRAFT, and the correction is the scope of his answer
+
+Gate 0's draft (`docs/gate0/t4_adr_drafts.md`, draft 4) and its scratch patch read *"in hires the unit after the stop is always fetched ... Word counts follow node0072's formula everywhere"*, and it predicted the group-5 case *"$38/$D4 = 41 (unchanged)"*. **Both are wrong**, and Gate 1 measured it (a sweep of all 65,536 raw register pairs in hires, under today's rule, Gate 0's patch and this rule, each compared with node0072's formula: `specs/tools/ddf_sweep.py.txt`, its output `specs/tools/ddf_sweep_output.txt`):
+- **The scratch's "always" changes 9,280 raw pairs, of which 480 do not have DDFSTOP at the $D8 limit.** Those are the hires stops of $D4-$D7 whose block rounding (A1, R0465) lands on $D8. Among them is **the AHRM's own hires scroll $38/$D4, which goes from 41 to 42**, along with $30/$D4 (43 -> 44) and $18/$D4 (49 -> 50). In every one of the 480 the result disagrees with node0072's formula, which gives 41, 43 and 49. In fairness to the scratch: on those windows the emulators read one word more as well (ADR-0026 A1.7's "I-8 dissent A", `docs/adr/0026-bitplane-dma.md:916`, $38/$D4 "41 / 41 / 42"). So the scratch followed the emulators there and not the manual, and his Q4 asked for the manual's formula at $D8 only.
+- **"The formula everywhere" is not today's rule, and not this one.** A1 (ratified 2026-09-17) already rounds a hires span of 4 mod 8 up to the 8-CCK block, so `$3C/$D0` = **40**, where the formula gives 39 (A1.2, `docs/adr/0026-bitplane-dma.md:550-575`). A3 does not touch A1.
+
+**The rule below is the one Q4 asked:** the formula **at $D8**. It changes **8,800 raw pairs, exactly those whose masked-clamped DDFSTOP is $D8**. Every one gains exactly one word, and on every one the result equals node0072's formula (0 exceptions). Every other pair keeps today's count: A1's rounding, $38/$D4 = 41 and $3C/$D0 = 40. Under the scratch's broader rule *Lionheart* ($30/$D8) and the acceptance set give the same results as under this one: the set has no hires line in either rule's domain (Gate 0 t3: 0 F lines under D), and $30/$D8 is in both.
+
+### A3.1 - Why
+
+*Lionheart*'s trainer lays out 88-byte hires rows (DDFSTRT $30, DDFSTOP $D8, modulo 0): 44 words. The model fetches 43, by D3's "fact 4", *"plus - IN HIRES ONLY - one further unit, suppressed when it would start past the $D8 clamp"* (`reference/src/machine/am_chipset.c:4163-4168`, new `src/machine/am_chipset.c:4187-4192`; ADR-0026 D3 `:199-202`, as amended by A1 `:550-575`). So each row starts one word early and the text is garbled (Gate 0 `t1_titles.md` section 4).
+
+### A3.2 - The decision (Decision 3, as amended by A1, amended by one clause)
+
+> ... The last unit then starts at that rounded stop, **plus one further unit in hires only. That unit is suppressed when it would start past the $D8 clamp, except when the masked-clamped DDFSTOP itself is $D8: then it is fetched.** It starts at $DC, the window ends at $E0, and the hires word count is node0072's `(DDFSTOP - DDFSTRT)/4 + 2` (44 for $30/$D8, 50 for $18/$D8). In lores nothing changes.
+
+Consequences, stated:
+- **The suppression still applies after A1's rounding.** A stop of $D4-$D7 whose rounded stop is $D8 keeps the suppression, so $38/$D4 = 41 and $30/$D4 = 43, as today and as the formula gives.
+- **The window's last claimed cell moves from $DB to $DF** for a clamped hires stop of $D8. This bound is **ADR-0026 Decision 2's own text**: *"the $D8 clamp ends every window by **$DB in hires (4-CCK unit) and $DF in lores (8-CCK unit), both short of the 227/228-CCK line**"* (`docs/adr/0026-bitplane-dma.md:167-169`). A1 keeps it as "Decision 2's `$DB` bound" (`:788`, `:917`, `:929-933`, `:951-957`). It is restated here as "$DF in either mode, both short of the 227/228-CCK line", and the line-wrap backstop stays defensive and unreachable. [Gate 1's Release Document said this bound lived only in a code comment. That was wrong (Gate 2 condition 3).] A hires unit claims four cells (planes 4, 2, 3, 1 at most), and the line is 227 CCK ($00-$E2), so the cells exist.
+- **The 68000's guaranteed slots are untouched.** The denial-loop bound, *"a clamped window always ends by $DF (lores) or $DB (hires), so hpos $00-$17's twelve even slots are CPU-eligible on every line"* (`reference/src/machine/am_chipset.c:4072-4076`, new `:4096-4100`), becomes "ends by $DF in either mode". The argument holds as written: $DF < $E2, and hpos $00-$17 are not reached.
+- **The sprite region is unaffected.** Bitplane cells at $DC-$DF are past every sprite slot.
+
+### A3.3 - Sources and weighing (his decision, Q4 a)
+
+**[established] Primary (AHRM), two passages that disagree at the limit only:**
+- node0072: *"The relationship between data-fetch start and stop is DDFSTRT = DDFSTOP - (8 * (word count - 1)) for low resolution / DDFSTRT = DDFSTOP - (4 * (word count - 2)) for high resolution"*. This is a general rule between the two registers. At $30/$D8 it gives 44 and at $18/$D8 it gives 50.
+- node0085: *"Strictly speaking, the hardware sets a rightmost limit to DDFSTOP of ($D8) and a leftmost limit to DDFSTRT of ($18). This gives a maximum of 25 words fetched in low resolution mode. In high resolution mode the maximum here is 49 words, because the rightmost limit remains ($D8) and only one word is fetched at this limit."* Its Table 3-14 gives hires "max words fetched 49". **The dissent, recorded with its trigger (A3.4).** D3's fact 4 followed it (R0410).
+- The two agree everywhere except a hires stop of $D8. The standard hires window $3C/$D4 gives 40 under both.
+
+**Original software (ADR-0036 A1's class, on its terms).** *Lionheart*'s trainer, a released cracktro whose whole content is one hires text screen at $30/$D8, needs 44 words to be readable. Its failure mode, stated: a program can be wrong. But every user would have seen this one screen garbled.
+
+**[hypothesis grade] Cross-check.**
+- WinUAE 975a167c `custom.cpp`: HARD_DDF_STOP $D8 (`:1864`); the OCS hard stop at hpos $D7 (`:10325-10335`); the current fetch unit finishes and one more full unit follows (`:4830-4838`, `:2093-2127`). That gives 44 and 50.
+- vAmiga 7ae95310 `SequencerBpl.cpp`: the hard stop at $D8 (`:32`), and one last full unit after the stop request (`:208-224`, `:640-647`). That gives 44 and 50.
+
+Neither comments on node0085. The emulators are corroboration only and do not vote (B-iii).
+
+**A1's two recorded dissents under A3** (B-iv; `specs/tools/ddf_dissent_output.txt`, which reproduces A1.7's own counts of 49 and 24):
+- **I-8 dissent A** (A1.7, `:916`: the 49 hires windows whose rounded stop lands on $D8, where "a literal emulator reading fetches two"):
+  - **25 are resolved by A3**: every window whose clamped stop is $D8 itself, $18/$D8 among them (49 -> 50, now equal to the emulators);
+  - **24 remain one word short of the emulators**: the stops of $D4-$D7 that round up to $D8, e.g. $38/$D4 (model 41, AHRM-derived 41, emulators 42). They are not in Q4's scope.
+- **I-8 dissent B** (A1.7, `:917`: the 24 hires windows `$xx/$D8` with a start at a non-multiple-of-8 offset, "model 40, emulators 42" at $3C/$D8, where A1's own guard keeps the stop unrounded): **it survives at one word**. Under A3, $3C/$D8 is 41, node0072's figure, against the emulators' 42 (Gate 2 condition 3).
+
+Both rows are annotated with these figures. Neither is re-decided: A1's rounding stands ratified, and his Q4 reopened only the $D8 clause.
+
+**Weighing (B-ii, B-iv).** The formula is the manual's stated relationship, and node0085's exception is one narrative sentence against it, against the program and against both emulators. The exception was a recorded resolution (R0410), so re-deciding it needed new evidence explicitly, and *Lionheart* is that evidence. The decision is his: Q4 a.
+
+### A3.4 - Dissent, recorded (not a convention: a primary passage set aside)
+
+| id | the passage set aside | trigger |
+|---|---|---|
+| **R-DDF-D8** | node0085's "In high resolution mode the maximum here is 49 words ... only one word is fetched at this limit" and Table 3-14's hires 49 | an original-hardware observation of a hires line at DDFSTRT $18 / DDFSTOP $D8 (49 or 50 words), or of $30/$D8 (43 or 44) |
+
+### A3.5 - What changes, and the texts annotated
+
+- **Code (both trees, `bpl_ddf_window`, Ref `:4188-4245`, new `:4212-4269`).** The function keeps the clamped stop before rounding (a local), and the extra-unit condition becomes "`hires && (stop + unit <= $D8 || clamped_stop == $D8)`". `am_ep_bpl_class` and the second caller (Ref `:10345`) follow by calling it, with no edit of their own.
+- **Comments annotated in both trees:**
+  - fact 4 (Ref `:4163-4168`);
+  - the A1 block's "Fact 4 above then runs on that stop, unchanged" (Ref `:4217-4219`);
+  - the denial-loop bound "$DB (hires)" (Ref `:4073`, new `:4097`);
+  - the group-5 case list "$38/$D4 = 41" (stays true);
+  - **(Gate 2 condition 3, the rest of the list)**:
+    - the line-wrap backstop's "$DB in hires (4-CCK unit) and $DF in lores" (Ref `:4331`, new `:4354`);
+    - "to at most 49 - the run is flushed and the landing" (Ref `:4452`, new `:4475`), which becomes 50;
+    - the landing cap's "carries at most (220 - 24)/4 = 49 landings (lores 25)" (`reference/include/aminds/am_chipset.h:2888`, `include/aminds/am_chipset.h:2901`), which becomes 50 hires landings for $18/$D8, ending at $E0;
+    - `include/aminds/am_denise.h:21`, `AM_DEN_LAND_CAP 64u /* the fetch-cell bound (49 in a hires line) */`, which becomes 50. **The cap of 64 still covers 50**: no value changes.
+- **ADR-0026 annotated in place:**
+  - **D2 `:167-169`** (the $DB bound, now "$DF in either mode"); D3 `:199-202` ("suppressed past the $D8 clamp" gains "except at a clamped stop of $D8, A3"); A1.2's replacement sentence `:566-567` (the same).
+  - **A1's sections whose argument or register rests on the old 49 at $18/$D8** (B-iv; Gate 2 condition 3), each annotated "A3 (R0565) sets node0085's 49 aside at a clamped stop of $D8 (his Q4 a); A1's rule is not re-decided":
+    - A1.3.2 (`:629-640`), which argued from node0085's 49 that node0072 "is already not the mechanism" on its printed extreme. That argument's premise is set aside at $D8. The rounding rule for $3C/$D0 = 40 stands ratified, and **its surviving grounds are named** (Gate 2 attempt 2, C-1):
+      - A1.1 and A1.3.7: Kickstart 1.3 draws an unsheared Workbench, and a line consumes 40 words (the measured +78 against +80 advance);
+      - A1.3.1: the AHRM never prints the pair $3C/$D0;
+      - A1.3.4: node02CD's 80-byte arithmetic;
+      - A1.3.6: the two emulators (hypothesis grade);
+      - §7.2's rejection of a special case.
+      What falls is the manual's self-correction, one of the four legs of the trade A1.8 ratified (`:966-969`). The position that remains is coherent: the model follows the program and the emulators where they agree, at $D8 and at $3C/$D0 alike. But it is a different justification from the one ratified, and A1.8 is annotated to say so;
+    - the A1.3.3 table (`:660-668`), whose row hires $18/$D8 reads "49 / 49 / 49" and becomes "AHRM 49 (node0085, the dissent since A3) / 49 / **50**";
+    - A1.4's "keeps all six AHRM figures" (`:805-812`), which becomes five, the sixth set aside by A3;
+    - A1.7's I-8, dissent A and dissent B rows (`:915-917`), annotated with A3.3's figures;
+    - the "property of D2 the $D8 guard keeps true" paragraph (`:929-933`) and `:788`: the guard still keeps a **rounded** stop at or below $D8, but A3's extra unit ends a clamped-$D8 window at $E0, so D2's bound reads "$DF" (above);
+    - A1.8 (`:951-957`), the two classes' figures;
+    - `:637`, the node0085 quotation: "the dissent since A3";
+    - **(Gate 2 attempt 2, C-1)**:
+      - A1.3.5 `:689` ("NF-1's first argument - node0072's relation taken as exact - is contradicted, and point 2 above is why"): point 2's premise is set aside at $D8 by A3. NF-1's first argument is now answered by A1's surviving grounds, not by node0085;
+      - A1.6 alternative C `:884` ("Gives 50 at $18/$D8, contradicting node0085's printed 49"): at $D8 A3 now adopts exactly that 50. Alternative C stays rejected everywhere else, on the surviving reason: the relation taken literally gives 39 at $3C/$D0, which shears Kickstart's Workbench (A1.1, A1.3.7);
+      - the two "falsified" sentences, explicitly: A1.4 `:809` ("is falsified by the same manual at $18/$D8") and A1.7's I-8 row `:915` ("node0072's relation is falsified by node0085"). Each is annotated "not since A3 (R0565): at $D8 node0072 governs and node0085's 49 is the dissent; I-8 rests on A1's surviving grounds";
+      - A1.8 `:966-969` (the trade: "a primary-source relation is set aside ... on the strength of that source's own self-correction, an admitted gross outcome, and two non-independent emulators"): annotated "since A3 the self-correction leg is gone; the trade stands on the gross outcome, the emulators, and the arguments of A1.3.1/A1.3.4; the rule is unchanged".
+- **State:** none.
+
+### A3.6 - Acceptance
+
+1. *Lionheart*'s trainer text reads cleanly (host, Oracle epsilon = 0). Described in words in the record; no ADF-derived pixels are committed.
+2. Host tests (spec section D), hires word counts:
+
+   | window | count |
+   |---|---|
+   | $3C/$D4 | 40 |
+   | $38/$D4 | 41 (Gate 0's patch gave 42: a regression guard) |
+   | $3C/$D0 | 40 (A1) |
+   | $30/$D4 | 43 |
+   | $18/$D4 | 49 |
+   | $30/$D8 | **44** (was 43) |
+   | $18/$D8 | **50** (was 49) |
+   | $1C/$D8 | **49** (was 48) |
+   | $3C/$D8 | **41** (was 40) |
+   | $30/$FF | **44** (the clamp) |
+
+   Lores is unchanged: $18/$D8 = 25, $38/$D0 = 20.
+
+   The full-range sweep (R0465's `rule_equivalence_full_range.py` precedent) shows 8,800 raw hires pairs differing from today, every one at a clamped stop of $D8, every one by +1 word, equal to node0072's formula, with 0 lores differences. The last claimed cell is $DF for $18/$D8.
+3. The existing assertions of the old rule are amended where they live, each annotated "R0565 ADR-0026 A3" (Gate 2 condition 3 completes the list):
+   - `tests/machine/test_bitplane_dma.c:1017` (hires $18/$D8 = 49, "the +1 unit at $DC, SUPPRESSED"), which becomes 50;
+   - `:1556` (`last == 0x00DBu` and 49 x 4 claims), which becomes $DF and 50 x 4;
+   - **the test's own oracle `ddf_units`** (`:304-324`), whose extra-unit test gains A3's clause, so that the oracle and the engine carry the same rule (and `ddf_end`, its companion, likewise);
+   - `:1308` (`last == (mode ? 0x00DBu : 0x00DFu)` for the extreme $0000/$FFFF windows, "cannot push the window past $DB"), which becomes $DF in both modes;
+   - `:1642-1652` (the "$D8 GUARD" check on hires $3C/$D8: 40 words, `last == 0x00DBu`, the oracle's end $DC, "never $E0"), which becomes 41 words, last $DF and end $E0. The guard itself (A1's rounding suppressed at $D8) is still asserted: the stop stays $D8, unrounded.
+4. The acceptance set: **0 F lines differ under D** (Gate 0 t3; re-measured with this rule at Gate 3).
+
+### A3.7 - Alternatives
+
+- **Gate 0's "always fetch the unit after the stop".** Rejected (A3.0): it changes 480 windows his Q4 did not ask about, and breaks the AHRM's own $38/$D4 case.
+- **Keep 43/49.** Rejected by his Q4 a.
+
+### A3.8 - Register
+
+- R-DDF-D8 is rowed at the freeze (the dissent and its trigger).
+- R-DM-GAMES gains "D corrected".
+
+### A3.9 - What his advance words ratify
+
+His words, as received (2026-11-22, `docs/gate0/risposte.md`, "Advance ratification"): *"ok ratifico a priori tutto quello che avrai da richiedermi al punto 2"*. Within their bounds they ratify the following.
+
+This text: node0072's formula at a clamped hires stop of $D8, with node0085 recorded as dissent with its trigger (his Q4 a, *"a: la formula, 44 (Recommended)"*). It is narrower than Gate 0's draft, which he saw, and is exactly the scope Q4 asked (A3.0). It reopens the ratified rule only where Q4 allows, within the bounds' "beyond D".

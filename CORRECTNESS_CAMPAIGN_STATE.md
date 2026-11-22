@@ -391,7 +391,7 @@ All open, each with its trigger.
 | ID | Convention in force | Discharge trigger |
 |---|---|---|
 | **H-M1** | unmapped space behaves as the documented `UNMAPPED` class | an owner claims that window |
-| **H-M2** | **no mirrors are modelled** — documented windows respond, everything else follows H-M1 | schematics admitted as a source by Francesco, hardware probing on the target, or Historical Validation |
+| **H-M2** | **no mirrors are modelled** — documented windows respond, everything else follows H-M1 | schematics admitted as a source by Francesco, hardware probing on the target, or Historical Validation *[R0565: re-decided for $080000-$1FFFFF by ADR-0016 A1, CC-46 (RATIFIED 2026-11-22, his Q2 a): chip RAM repeats there at address AND $7FFFF; every other window keeps H-M2]* |
 | **H-M3** | the `DEVICE` placeholder convention | an owner claims that window |
 | **H-M4** | the CIA pages are `UNCONDITIONED` | **the E clock — the CIA release** |
 | **H-M5** | a write to ROM is silently ignored | a primary source showing otherwise |
@@ -461,6 +461,8 @@ was found; deliberately left open rather than papered over.
 scope on documentary grounds** — the manual calls the stacked PC
 *"unpredictable"*. The frame's **defined SSW bits and access address
 are both at 47,389/47,389 = 100%**.
+
+*[R0565: the stacked PC is in scope since R0565 (UM 6.3.9.1's 2-10 bytes), ADR-0011 A1 (CC-47, RATIFIED 2026-11-22): a data-access Address Error stacks X + 2 + E; the instruction-fetch case keeps the odd fetch address (R-AE-FETCHPC).]*
 
 ---
 
