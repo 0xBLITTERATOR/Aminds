@@ -1,6 +1,8 @@
 # Roadmap v2.3: covering note
 
-**Status:** DRAFT, proposed 2026-11-22. **Not yet approved.** His words, as received: «[PLACEHOLDER: his approval words, as received, and the date]».
+**Status:** proposed and **APPROVED by Francesco 2026-11-22**. His words, as received, in the session's question dialog, the same day:
+- to "Roadmap v2.3, milestone \"Native USB Input\" … La approvi?": **"a: approvo (Recommended)"**;
+- to the bundled question on N1-N7 (the recommended choices N1 a, N2 a, N3 a, N4 a, N5 a, N6 a and N7 b): **"a: tutte raccomandate (Recommended)"**.
 
 ## What happened
 
@@ -25,6 +27,22 @@ Ten questions were put to him (`domande.md`). His answer, as received, on 2026-1
 
 **The trigger.** On 2026-11-22 he said, as received: "appena la soluzione è consolidata avvia in parallelo la release per portare tutto sull'USB dell'RPi4". Asked what "consolidata" meant, he answered "a: a fine Gate 3 (Recommended)" (`SIMD_PATHS_MILESTONE_STATE.md`, row R-USB-NATIVE). The condition is met: R0565's Gate 3 is done (`releases/R0565_Games_Corrections/docs/gate3_record.md`, branch `r0565-gate3`, 2026-11-22). The row puts this draft before the work: "with the Roadmap v2.3 draft for his approval first".
 
+## The decision record of N1-N7 (2026-11-22)
+
+The draft left seven points that `decisione.md` does not settle, each put to him with a recommended answer (`docs/research/usb_native/roadmap_v2_3_domande.md`, part B). They were put to him bundled, the recommended choices listed (N1 a, N2 a, N3 a, N4 a, N5 a, N6 a, N7 b). His answer, as received: **"a: tutte raccomandate (Recommended)"**. Read against the sheet, that is:
+
+| point | decided | what it means |
+|---|---|---|
+| N1, the milestone's name | a | **Native USB Input**; the state file `NATIVE_USB_INPUT_MILESTONE_STATE.md` |
+| N2, where the virtual wire goes | a | P1's only code is the move of the portable units; the wire is born in P4 with its first producer (the keyboard), proved first on the host; still six releases, no extra sitting |
+| N3, how long the RP2040 rollback lasts | a | the RP2040 path stays buildable until the closure of the first milestone opened after P6's freeze; the release that removes it is then proposed to him |
+| N4, the joystick in the acceptance | a | the acceptance requires keyboard, mouse **and** joystick; if the joystick does not work on the Pi's USB, a corrective release comes before the default switch |
+| N5, the board Oracle | a | one title on the board: *Workbench 1.3*'s board-hash image with typed input, the `[BI]` lines replayed on the host; *State of the Art* and *Capricorn One* decided on the host |
+| N6, Intel's xHCI adopter terms | a | read by the session at P1's Gate 0; back to him only if they bind something |
+| N7, §9B's "Manifest v2.1 governs" | b | corrected in v2.3 to "Manifest v2.2 governs", declared in the revision entry as a correction |
+
+The Roadmap text already used (a) for N1, N2, N4 and N5. On approval: N3 a and N6 a are written into §9B *Native USB Input*; N7 b is applied to §9B's opening line and declared in the v2.3 revision entry.
+
 **His standing rule on the board**, as received: "dobbiamo ridurre al minimo e all'essenziale i run sulla board". The milestone's sitting plan is built on it (below).
 
 ## Why a milestone
@@ -45,12 +63,12 @@ Rows that only the board can decide are all kept (`findings.md` section 5, "What
 
 ## What v2.3 changes, and what it does not
 
-- **Changes:** the banner and version lines, the revision entry, §7's diagram (one branch), §8's table (one row), §9B (one milestone description, *Native USB Input*, placed after *Disk Menu*), and §12 (one clause: no device added).
-- **Unchanged:** every other milestone, the Reference's rule, §10's policies and §14's completion criteria. *Disk Menu*'s text is kept as written: its statements about the RP2040 (the F12 packet type, the firmware shipping with the image) describe the transport of its time; ADR-0086 D1.1 and D2.5's wording change through this milestone's amendments (`findings.md` A8), not through the Roadmap. §9B's opening line still says "Manifest v2.1 governs" although Manifest v2.2 is in force since 2026-11-09: seen while drafting and left as it is, because fixing it is not required by adding the milestone. It is his to have it fixed.
+- **Changes:** the banner and version lines, the revision entry, §7's diagram (one branch), §8's table (one row), §9B (one milestone description, *Native USB Input*, placed after *Disk Menu*; and, by N7 b, its opening line's Manifest version), and §12 (one clause: no device added).
+- **Unchanged:** every other milestone, the Reference's rule, §10's policies and §14's completion criteria. *Disk Menu*'s text is kept as written: its statements about the RP2040 (the F12 packet type, the firmware shipping with the image) describe the transport of its time; ADR-0086 D1.1 and D2.5's wording change through this milestone's amendments (`findings.md` A8), not through the Roadmap. §9B's opening line said "Manifest v2.1 governs" although Manifest v2.2 is in force since 2026-11-09. The draft left it as it was, because fixing it is not required by adding the milestone, and put it to him (N7). By his N7 b it is corrected to "Manifest v2.2 governs", declared in the v2.3 revision entry as a correction.
 - **Not included:** removing the RP2040 path. It is a release after the rollback period (Q5 a), outside this milestone.
 
 ## Open questions for Francesco
 
-1. **Approval of v2.3** (not yet answered).
-2. **The points the decisions do not settle**, each with a recommendation, in Italian: `docs/research/usb_native/roadmap_v2_3_domande.md`.
-3. **The active state file.** Q1 a gives the milestone its own state file beside `SIMD_PATHS_MILESTONE_STATE.md`, as Disk Menu had (`DISK_MENU_MILESTONE_STATE.md`, "OPENED 2026-11-16 at Gate 0"). Release numbers continue in one sequence across both; integration into `main` is serialized under `docs/guides/CONCURRENT_RELEASE_PROTOCOL.md`, rule 4. CLAUDE.md item 1 would then name two active files again. Its file name follows the milestone's name (question N1 of the Italian sheet).
+1. ~~Approval of v2.3~~: approved 2026-11-22 ("a: approvo (Recommended)").
+2. ~~The points the decisions do not settle (N1-N7)~~: answered 2026-11-22 ("a: tutte raccomandate (Recommended)"); the record is above.
+3. ~~The active state file~~: settled by Q1 a and N1 a. The milestone opens at Gate 0 on 2026-11-22 **beside** `SIMD_PATHS_MILESTONE_STATE.md`, with its own state file `NATIVE_USB_INPUT_MILESTONE_STATE.md`, as Disk Menu had (`DISK_MENU_MILESTONE_STATE.md`, "OPENED 2026-11-16 at Gate 0"). Release numbers continue in one sequence across both (P1 is **R0566**; R0565 is in use); integration into `main` is serialized under `docs/guides/CONCURRENT_RELEASE_PROTOCOL.md`, rule 4. CLAUDE.md item 1 names two active files again.

@@ -1,6 +1,13 @@
 ROADMAP v2.3 - COSA APPROVI E COSA RESTA DA DECIDERE (2026-11-22)
 ==================================================================
 
+RISPOSTA (2026-11-22, nella finestra delle domande della sessione), come
+ricevuta: alla domanda sull'approvazione "a: approvo (Recommended)"; alla
+domanda unica su N1-N7 (raccomandate N1 a, N2 a, N3 a, N4 a, N5 a, N6 a,
+N7 b) "a: tutte raccomandate (Recommended)". Il registro della decisione e'
+in docs/roadmap_v2_3_covering_note.md. Il testo qui sotto e' la bozza come
+ti e' stata posta, lasciato com'era.
+
 Base: Aminds_Strategic_Roadmap_v2.3.md (sezione 9B "Native USB Input") e
 docs/roadmap_v2_3_covering_note.md. Le tue decisioni gia' prese: "decisione b"
 (Circle solo da consultare), "tutte raccomandate" a Q1-Q10 (decisione.md), e
