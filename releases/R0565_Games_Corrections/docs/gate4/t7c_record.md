@@ -22,7 +22,9 @@ R0565 - GATE 4 REWORK RECORD (2026-11-22): ADR-0026 A3 addendum D-A3.1 (A3.2), D
             (D-M1..D-M3 per tree); B12's pin; CS7's re-cut R0565 am_chipset.c hunk; build_r0565_images.sh's optional t7c argument.
   c0980f98  documents: the addendum (revision 1) appended to ADR-0026, its annotations (A3's status, A3.5, spec D, spec J item 7), the run
             sheet.
-  (this)    this record, the evidence, item 9 of the addendum and the run sheet brought up to date with c2's board Oracle PASS (41fbbe16).
+  d4010980  this record, the evidence, item 9 of the addendum and the run sheet brought up to date with c2's board Oracle PASS (41fbbe16).
+  (rework)  the blind Gate 2 attempt 1 rework (section 13): the addendum's revision 2 (both copies), t10_investigation.md, run_sheet_2.md,
+            this record, the investigation's evidence (evidence/investigation/), the register row R-CCK-TEXT-STEER, the response.
   The proofs below are of db70243a; the later commits change documents only (no build input).
 
 
@@ -157,8 +159,12 @@ build-research-spooky/, the image 3eb38e99... sat at R0563 boot x1) as the base:
     t7c  aud_arc +0x468, cop_tick +0x738, spr_tick +0x7c8      (x1's order)
     c1   cop_tick +0x480, spr_tick +0x510, aud_arc +0x720      (the sat image: the audio arcs behind the Copper and the sprites)
   The 50 regions where t7c's tick differs from x1's (295 / 299 instructions by attribution) are mostly blt_step, blt_line_pixel,
-  apply_clock_bits, word_boundary (B's CIA code) and memset; bpl_ddf_window itself 10 / 16. (553 is the check's count of the same regions:
-  each region counted at its longer side.)
+  apply_clock_bits, word_boundary and memset; bpl_ddf_window itself 10 / 16. (553 is the check's count of the same regions: each region
+  counted at its longer side.) They are t7c's own reshape of the tick, not B's: base plus B alone (img-pB) and R0565 minus D (imgg-nod)
+  read 24 against x1 (evidence/investigation/variants_sc1_vs_x1.txt). [Rework, B-1 (b): this paragraph labelled apply_clock_bits and
+  word_boundary "B's CIA code", an attribution nothing measured. Fixed, not worked around.]
+- The other texts (evidence/investigation/): three of them (t7, t7b, t7d) also give x1's block order back; t7c was chosen as the one
+  with the smallest SC1 distance from x1 (553; t7b 604, t7 = t7d 713; the other texts 1,280 to 1,828; the noinline 2,589).
 
 
 9. check_cck_structure.sh's VERDICT (D-A3.8 item 4)
@@ -206,17 +212,24 @@ By the coordinator's instruction after boot 2 had been run: ONE boot, with one f
                                  |                        |   throttled 0; "aw: fields=" 249/250; his word on slowdowns and crackle
   kernel8-r0565-c4-h-wb13.img    | r0565_c4_h_wb13.log    | fallback only: Workbench 1.3 to t >= 200, menu closed, board_compare PASS
                                  |                        |   (id db70243a); used only if he does not accept that c2's PASS counts
-- Declared before the boot: rule L in every window CONFIRMS the fix (for comparison: c1 -9,905 us at t = 10, x1 -2,545 us). t = 10 (or
-  any window) below -5,000 us again REFUTES the inferred cause for t7c: R0565 does not freeze on that reading; the next suspects are the
-  CPU-path reshapes (G's bus functions, C's accessors, the E and F step loop) or a one-off; a repeat of c1 or c3 is what separates the two.
+- Declared before the boot (the addendum's item 9 and the run sheet, completed by the rework, C-2): an INVALID boot (banner, card sha,
+  FATAL, menu opened, truncated log, "aw: fields=" not 249/250) is repeated, not read; rule L in every window with throttled 0 AND his
+  word of no slowdown and no crackle CONFIRMS the fix (for comparison: c1 -9,905 us at t = 10, x1 -2,545 us); rule L holding with
+  throttled not 0 or a slowdown or crackle reported is NOT a confirmation, his to decide; t = 10 holding with another window failing
+  supports the cause at t = 10 and reports a new failure (no freeze on it); t = 10 failing again REFUTES the inferred cause for t7c, the
+  suspects then t7c's own residual reshape, the CPU-path reshapes (G, C, E and F) or a one-off, the controls a repeat of c1 or c3 and a
+  research boot of imgg-nod (SC1 24).
 - The board Oracle row: c2 (the Gate 3 code) read PASS over 10,720 fields (41fbbe16). It counts for t7c by D-A3.8 item 9's ARGUMENT (the
   host output identical, section 6), recorded as an argument, not a board measurement of the new code: his "2 avvii" becomes one, and that
-  is his to confirm.
+  is his to confirm. Two differences from D-A3.8 item 9, stated to him beside c4's cost of one boot (C-3, the coordinator asks him): t7c's
+  code has never run under a board Oracle, where D-A3.8's restored text had passed it in every release up to R0564; and Manifest section
+  17.8 reads "Correctness under v2.x is measured, not argued", the board compared with "the same build".
 
 
 12. DEVIATIONS, AND WHAT NEEDS THE OWNER
 ---------------------------------------
-1. The addendum's text was written after his ratification of the approach, and has no blind Gate 2 yet. The coordinating session owes it.
+1. The addendum's text was written after his ratification of the approach. Its blind Gate 2 attempt 1 BLOCKED on B-1; revision 2 answers
+   it (section 13). A second attempt, if the coordinator runs one, reads revision 2.
 2. The sitting is one boot, not the two his question named (section 11); the argument that c2's Oracle counts for t7c is his to accept.
 3. The test-authoring bug of section 3 (the macros' file), fixed before the commit.
 4. The R0536 flake and the re-runs (section 10): one re-run under another session's load (failed), one alone (passed), then verify
@@ -226,7 +239,33 @@ By the coordinator's instruction after boot 2 had been run: ONE boot, with one f
 6. The c4 config.txt's comment line predates c2's PASS (section 7); not rebuilt, since a rebuild at a new commit would change the H image's
    embedded id and its hash.
 For the owner / the main session:
-- The blind Gate 2 on docs/gate4/adr0026_a3_addendum.md (revision 1).
+- The blind Gate 2 on docs/gate4/adr0026_a3_addendum.md, revision 2.
+- C-3: his answer on c2's Oracle counting for t7c, or c4's one boot, recorded before the freeze.
 - The one boot (run sheet). Nothing was delivered to /home/francesco/aminds-target-images/.
 - At the freeze: the identity cmp again (the addendum's item 7), on the freeze commit and on the commit that lands on main; the
   structural check's base may move only by D-A3.8 item 4 (g) (ii), if the c3 row holds.
+
+
+13. THE BLIND GATE 2 REWORK, ATTEMPT 1 (docs/gate4/gate2_d_a3_1_blind_review_1.md; the response docs/gate4/gate2_d_a3_1_response_1.txt)
+----------------------------------------------------------------------------------------------------------------------------------
+- B-1 (a) and (b), C-1, C-2, C-4 option (a), N-1 to N-5 applied to the addendum (revision 2; ADR-0026's copy regenerated from it and
+  compared equal), t10_investigation.md, run_sheet_2.md and this record. C-3 is the coordinator's question to him; the texts state the
+  two differences from D-A3.8 beside c4's cost.
+- No src/ change: the image stays 8d83b210, the comment as written (C-4 (a): the addendum's item 5 says that "there" means the block
+  order).
+- New measurements for the rework (host only, from the investigation's ELFs and binary, nothing rebuilt):
+  - check_cck_structure.sh strict, every variant ELF against x1's ELF (2ccb5582...): evidence/investigation/variants_sc1_vs_x1.txt. The
+    reviewer's figures reproduce: pB 24, nod 24, pD 1,813, vall 1,827, t7c 553, t7b 604, t7 = t7d 713, t5 (noinline) 2,589; A, C, E+F, G
+    alone 0. The investigation's "21, B's only" was one side of its DWARF count (regattr.py nod: 14 regions, 17 / 21), not the check's.
+  - The block order of every variant from its attr-* file: evidence/investigation/block_order_vs_x1.txt.
+  - N-3: wc-t7c (work_count with the t7c library) over all 18,500 fields of Spooky Town (76 s; its first 1,000 fields equal
+    wc-t7c.out): at field ends an enabled audio channel has AUDxPER < 100 only in fields 313-391 (DMA switched off during 392); elsewhere
+    the smallest enabled period is 113. evidence/investigation/wc-t7c-18500.audio.txt (the audio columns; the full output's sha256
+    2c942595..., not committed). AUDxPER is already 1 from field 109, with the channels' DMA off at every field end until 312.
+- C-1: the investigation's evidence, 53 small text files plus README.txt and SHA256SUMS, in evidence/investigation/: the attr-* files,
+  wc-base/new/t7c.out, the thirteen edit-*.py (t7c, the ten other texts, the noinline probe t5 and the nod control), the tools, work_count.c, ddf_equiv.c. No image,
+  ELF, *.dis listing, DWARF line table, ROM or ADF byte. variant.sh and dvar.sh are marked in README.txt: they call the deleted
+  /home/francesco/aminds-build/r0563-a3-invest/sdiff.py and cannot be re-run as written (their SC1 reading is reproduced by the check).
+- N-5: the row R-CCK-TEXT-STEER added beside R-IPL-STAMPS in SIMD_PATHS_MILESTONE_STATE.md.
+- N-4: the c4 config.txt comment line is declared (section 12 item 6, and the run sheet).
+- Nothing was done on the board; /home/francesco/aminds-target-images/ was not touched (he may be booting c3).
