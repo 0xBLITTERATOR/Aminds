@@ -84,3 +84,40 @@ The session asked, as written: "R0565: l'Oracolo sulla board del secondo avvio (
 The question stated both differences from D-A3.8 item 9. It also named the cost of the alternative: one more boot, c4, Workbench 1.3 to t ≥ 200.
 
 **His answer, as received:** "a: vale, un solo avvio (Recommended)". The c2 board Oracle PASS therefore stands for the t7c machine, and the sitting is one boot, c3. Image c4 stays built and is not booted.
+
+## Boot 3 (2026-11-22): the one boot of the second sitting
+
+- **Image:** `kernel8-r0565-c3-f-spooky.img` (`8d83b210…`), the t7c F image.
+- **Log:** `logs/r0565_c3_f_spooky.log`.
+
+### What he said, as received
+
+- His report of the boot: "run 3 completato".
+- Asked whether he noticed any slowdown or crackle anywhere in the demo: "nessuno".
+
+### What the log shows
+
+Read by the session with `rule_l_reader.py`:
+
+- **The boot is valid:**
+  - one cold start, banner `r0565-f`;
+  - no FATAL and no WARNING;
+  - the menu was never opened;
+  - `throttled=0x00000000` in all 79 windows;
+  - `aw: fields=249/250`.
+- **Rule L HOLDS in all 79 windows, t = 5 to 395:**
+  - 0 fails;
+  - **t = 10: +186 µs, 0 late fields.** On c1 it was -9,905 µs, and on x1 -2,545 µs.
+  - The worst window is t = 110 at -2,385 µs. t = 120 is at -1,585 µs.
+
+### The outcome declared before the boot
+
+**CONFIRMS** (run sheet 2): rule L holds in every window, throttled is 0, and he noticed no slowdown and no crackle. The inferred cause (the layout of the per-colour-clock function) is supported. Row 1 (Spooky Town, rule L) **PASSES** on the t7c machine.
+
+### The sitting, all rows
+
+| Row | Result |
+|---|---|
+| 1. Spooky Town rule L | PASS (boot 3) |
+| 2. Workbench 1.3 board Oracle | PASS (boot 2, 10,720 fields). It stands for t7c by his "a: vale, un solo avvio (Recommended)". |
+| 3. Shinobi with the real keyboard and joystick | PASS (boot 1, "tutto ok") |
