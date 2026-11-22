@@ -4,7 +4,7 @@ CONDITIONS C-1..C-7, "no further blind attempt is needed". Every condition and n
 
 NO RULE A-G CHANGES. C-1 annotates and names grounds; C-2..C-7 correct tests, mutants and one ADR test line;
 N-1..N-4 are labels and statements. Nothing goes back to Francesco under docs/gate0/risposte.md's bounds.
-Status lines read "text at commit <TBD3>" for the coordinator to stamp.
+Status lines read "text at commit 242f8c21" for the coordinator to stamp.
 
 Paths are relative to releases/R0565_Games_Corrections/; line numbers are those of the files as committed with
 this response.
@@ -85,6 +85,6 @@ N-4. APPLIED.
 
 Also updated:
 - the Release Document's status (Gate 2 passed with conditions, applied; Gate 3 next);
-- every status line, set to <TBD3>. ADR-0026 A3, ADR-0011 A1, ADR-0087, ADR-0040/0025 A1 and the spec name
+- every status line, set to 242f8c21. ADR-0026 A3, ADR-0011 A1, ADR-0087, ADR-0040/0025 A1 and the spec name
   attempt 2; the others are marked unchanged and restamped.
 No src/ or reference/ change, nothing on the board, nothing run.
