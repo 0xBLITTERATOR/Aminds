@@ -27,3 +27,14 @@ Dove entrano:
 - D2 a: ADR-0088, clausole S3 e S4 (docs/adr_0088_draft.md).
 
 Registrate al Gate 1, 2026-11-22. Nessuna delle due si richiede.
+
+## Ratification (2026-11-22, after Gate 2 attempt 2)
+
+His words, as received, in answer to the session's question dialog:
+
+- **ADR-0034 A2, ADR-0088 and the move spec:** "a: ratifico (Recommended)".
+- **D3 and D4:** "a: D3 a, D4 a (Recommended)".
+  - D3 a: a one-line pointer to ADR-0088 in the Gate 0 protocol.
+  - D4 a: `am_hostmap.c` and `am_pad_quirk.c` are added to the freestanding syntax check.
+
+The texts were ratified at commit `463b4ec4`. That covers ADR-0088's items marked PROPOSED (the session's), which were listed in the ratification sheet he was shown.
