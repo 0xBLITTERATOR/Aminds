@@ -1,0 +1,6 @@
+8d83b2106298d5de9b0303cd377ee6da5415b5709d450de62fef33c20e38314a  kernel8-r0565-c3-f-spooky/kernel8-r0565-c3-f-spooky.img
+499216d0f94608e0e137588741e9c95a27415e232dd653568e0f3471d96d0184  kernel8-r0565-c4-h-wb13/kernel8-r0565-c4-h-wb13.img
+84efe43b040ef9fc4627933c229d4105a8854e501bd39f94c3ee4a0d2c97596d  kernel8-r0565-shipped/kernel8-r0565-shipped.img
+312cde0558e4fb511a9334fba72b82e12da53a2af2c2b5ea0968d57236e4f96e  kernel8-r0565-c3-f-spooky/config.txt
+4f05a8350ed1ee2b2fdfd53fe0b4448f4b188beba41c14e14d9ecb0da1941b34  kernel8-r0565-c4-h-wb13/config.txt
+3a4a5ddf2fde39a55f488e94f41a3c5df6dc6400dc5a277f9705db9060ee4b4b  kernel8-r0565-shipped/config.txt

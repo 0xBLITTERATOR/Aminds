@@ -9,12 +9,12 @@ macchina (identica su tutti i 2.097.152 casi). E' l'aggiunta D-A3.1 (A3.2) all'A
 Che sia proprio la disposizione del codice a costare i 7,4 ms e' DEDOTTO, non dimostrato: solo la scheda puo' dirlo, ed e' lo scopo di
 questo avvio.
 
-L'avvio 2 della prima seduta (kernel8-r0565-c2-h-wb13.img, Workbench 1.3) l'hai gia' fatto: il confronto dell'Oracolo aspetta solo la
-copia sul PC del Wb13_1.adf della scheda, che e' cambiato. Per questo la seduta e' di UN solo avvio, non di due come diceva la domanda che
-hai ratificato. Se l'Oracolo di c2 passa, la proposta e' che valga anche per la macchina nuova: su PC la sua uscita e' identica a quella
-della Gate 3 (stesso flusso delle barriere su cinque titoli, Oracolo a epsilon = 0), e la modifica cambia solo come il compilatore dispone
-il codice. E' un ARGOMENTO, come la voce 9 di D-A3.8, non una misura sulla scheda del codice nuovo: sta a te confermarlo.
-L'immagine H nuova (c4) e' pronta ma si usa SOLO se l'Oracolo di c2 fallisce, o se preferisci leggere l'Oracolo sul codice nuovo.
+L'avvio 2 della prima seduta (kernel8-r0565-c2-h-wb13.img, Workbench 1.3) l'hai gia' fatto, e il suo Oracolo sulla scheda e' PASSATO:
+"PASS over 10720 fields" (board_compare sulla tua copia del Wb13_1.adf della scheda, "ok copiato"). Per questo la seduta e' di UN solo
+avvio, non di due come diceva la domanda che hai ratificato. La proposta e' che quel PASS valga anche per la macchina nuova: su PC la sua
+uscita e' identica a quella della Gate 3 (stesso flusso delle barriere su cinque titoli, Oracolo a epsilon = 0), e la modifica cambia solo
+come il compilatore dispone il codice. E' un ARGOMENTO, come la voce 9 di D-A3.8, non una misura sulla scheda del codice nuovo: sta a te
+confermarlo. L'immagine H nuova (c4) e' pronta ma si usa SOLO se non accetti l'argomento e vuoi l'Oracolo letto sul codice nuovo.
 
 Le immagini (costruite, non consegnate; nulla e' stato messo in /home/francesco/aminds-target-images/):
   /home/francesco/aminds-build/r0565-images-t7c/
@@ -34,10 +34,12 @@ Le immagini (costruite, non consegnate; nulla e' stato messo in /home/francesco/
                                       |                        | - "aw: fields=" 249 o 250 dopo t = 5 (i campi da 313 righe);
                                       |                        | - da te: rallentamenti o crepitii, e a che t.
   ------------------------------------+------------------------+----------------------------------------------------------------------
-  kernel8-r0565-c4-h-wb13.img         | r0565_c4_h_wb13.log    | RISERVA, SOLO se l'Oracolo di c2 fallisce (o se vuoi l'Oracolo sul
-  (immagine H, hash della scheda,     |                        | codice nuovo). Workbench 1.3 in DF0, fino ad almeno t = 200, menu
-  Oracolo)                            |                        | chiuso. board_compare contro l'esecuzione su PC dello stesso id
-                                      |                        | (db70243a): PASS su ogni campo; immagine stabile, suono continuo.
+  kernel8-r0565-c4-h-wb13.img         | r0565_c4_h_wb13.log    | RISERVA, SOLO se non accetti che il PASS di c2 valga anche per il
+  (immagine H, hash della scheda,     |                        | codice nuovo. Workbench 1.3 in DF0, fino ad almeno t = 200, menu
+  Oracolo)                            |                        | chiuso. (La riga di commento del suo config.txt, scritta prima del
+                                      |                        | PASS di c2, dice "solo se l'Oracolo di c2 fallisce".)
+                                      |                        | board_compare contro l'esecuzione su PC dello stesso id (db70243a):
+                                      |                        | PASS su ogni campo; immagine stabile, suono continuo.
 
 
 DETTO PRIMA DELL'AVVIO: che cosa conferma la correzione, e che cosa succede se t = 10 cade di nuovo

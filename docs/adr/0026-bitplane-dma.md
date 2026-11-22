@@ -1477,13 +1477,16 @@ D-A3.1 (A3.2): In the new machine, D's clause is written in an equivalent form.
      and F step loop) or a one-off stall; a repeat boot of c1 or c3 is what tells a one-off from a systematic cost. Whether to keep t7c then
      (it costs nothing on the host and changes no behaviour) is a separate question for him.
    - THE BOARD ORACLE ROW. His question named two boots, the second Workbench 1.3 for the Oracle. Boot 2 of the first sitting (the c2 H
-     image, the Gate 3 code, log r0565_c2_h_wb13.log) has already been run; its board_compare waits only on the card's changed
-     Wb13_1.adf, which he will copy to the PC. If it passes, the coordinator's plan counts it for the t7c machine too, by D-A3.8 item 9's
-     ARGUMENT (recorded as an argument, not as a board measurement of the new code): the host output of the t7c machine equals the Gate 3
-     machine's (the same barrier stream on five titles, the Oracle at epsilon = 0; the record), the change is a C text with the same meaning
-     that changes only how the compiler lays out the code, and the board Oracle compares the board's output with the host's, which has not
-     changed. This turns his "2 avvii" into one: it is his to confirm. The c4 H image (built, not booted) is the fallback row, used only
-     if c2's board Oracle fails or if he wants the Oracle read on the t7c code.
+     image, 950a944d..., the Gate 3 code, log r0565_c2_h_wb13.log) had already been run, and its board Oracle has since been read:
+     tools/board_compare_exit.sh with build-r0565-cmp, "PASS over 10720 fields (script 0 events, host 10722 fields)", EXIT 0, on his copy
+     of the card's Wb13_1.adf ("ok copiato"; docs/gate4/sitting_notes.md, 41fbbe16). The coordinator's plan counts that row for the t7c
+     machine too, by D-A3.8 item 9's ARGUMENT (recorded as an argument, not as a board measurement of the new code): the host output of the
+     t7c machine equals the Gate 3 machine's (the same barrier stream on five titles, the Oracle at epsilon = 0; the record), the change is
+     a C text with the same meaning that changes only how the compiler lays out the code, and the board Oracle compares the board's output
+     with the host's, which has not changed. This turns his "2 avvii" into one: it is his to confirm. The c4 H image (built, not booted)
+     is the fallback row, used only if he does not accept the argument and wants the Oracle read on the t7c code.
+     [2026-11-22, after c0980f98: this paragraph said c2's board_compare was waiting on the card's ADF, true only until 41fbbe16. Fixed,
+     not worked around.]
 
 10. Alternatives (Manifest section 7.5).
    (A) Accept the c1 reading (t = 10 -9,905 us). Rule L would not hold on the shipped machine.
