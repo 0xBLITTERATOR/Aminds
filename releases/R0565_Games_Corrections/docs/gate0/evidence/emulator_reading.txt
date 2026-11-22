@@ -1,0 +1,204 @@
+WinUAE / vAmiga SOURCE READING (hypothesis grade, ADR-0060 terms), 2026-11-21, by a read-only subagent of the Gate 0 session.
+Pins: WinUAE 975a167c7636d563db1c8b3292f690b6f30e71d2 (5.0.0); vAmiga 7ae9531039c54669eb821e748220652a3854d34b.
+Sources were fetched to scratch (/home/francesco/aminds-build/r0565-scratch/emusrc/), read, never copied into Aminds (GPL / MPL-2.0).
+The subagent's reports follow verbatim (Q1 chip mirror, Q2 hires DDF, Q3 CIA serial output, Q4 WORDSYNC, Q5 address-error PC, Q6 PAL frame length, Q7 trace).
+
+I answered all four questions by reading the source at both pinned commits. Nothing was run, and the only files written are the downloads in `/home/francesco/aminds-build/r0565-scratch/emusrc/` (`winuae_*.cpp`, `vamiga_*.cpp/.h`, `vtree.json`). The word counts in Q2 and the cycle counts in Q3 are my own arithmetic from the code, not measured.
+
+**Pinned SHAs**
+- WinUAE `975a167c7636d563db1c8b3292f690b6f30e71d2`: `custom.cpp`, `disk.cpp`, `cia.cpp`, `memory.cpp` at the repo root.
+- vAmiga `7ae9531039c54669eb821e748220652a3854d34b`: the sources are under `Core/Components/...`, not `Emulator/Components/...` as the brief said. Also read `Core/Infrastructure/ChangeRecorder.h` and `Core/Peripherals/Keyboard/Keyboard.cpp`.
+
+---
+
+## Q1: Chip RAM mirror at $080000-$1FFFFF
+
+**WinUAE (memory.cpp).** On a plain OCS A500 with 512K chip and 512K slow RAM, chip RAM is mirrored four times across $000000-$1FFFFF.
+- **The mapping.** `map_overlay(1)` maps 32 banks of 64 KB with a real size of 512 KB, at 2693-2696:
+  `int mapsize = 32; ... map_banks(cb, 0, mapsize, chipmem_bank.allocated_size);`
+- **How it repeats.** `map_banks2` restarts the real block every `realsize >> 16` banks (3408-3409, 3452-3462: `real_left = realsize >> 16;`).
+- **The CPU accessors** mask the address, e.g. 581: `addr &= chipmem_bank.mask;`. The mask comes from 2404: `chipmem_full_mask = chipmem_bank.mask = chipmem_bank.reserved_size - 1;`.
+- **Agnus's DMA mask** is separate: 2428-2430 gives OCS `chipmem_full_mask = 0x80000 - 1;` (ECS: `0x100000 - 1` when chip < 1M).
+
+**When the result changes (all options):**
+- ECS Agnus with no slow RAM takes the branch at 2679-2680, `map_banks(cb, 0, size, chipmem_bank.allocated_size);`. That is still a mirror unless `cs_1mchipjumper` is set; then 2683-2686 map `chipmem_dummy_bank` (random reads, ignored writes, 762-765) at $080000-$0FFFFF and $180000-$1FFFFF.
+- ECS Agnus with 0.5+0.5 (2336-2337, "emulate 0.5M+0.5M with 1M Agnus chip ram aliasing") changes only Agnus's mask (`chipmem_full_mask = bogomem_bank.reserved_size * 2 - 1`).
+- OCS with `cs_1mchipjumper` (2368) maps slow RAM at $080000 (3000: `map_banks (&bogomem_bank, 0x08, t, 0);`).
+- `cs_agnussize` (2424-2439) overrides the Agnus mask.
+
+**vAmiga (Memory.cpp).** The mirror is unconditional: no Agnus or chipset option affects the CPU table.
+- 864-870, `updateCpuMemSrcTable()`:
+  ```
+  for (isize i = 0x00; i < chipRamPages; i++) cpuMemSrc[i] = MemSrc::CHIP;
+  for (isize i = chipRamPages; i <= 0x1F; i++) cpuMemSrc[i] = MemSrc::CHIP_MIRROR;
+  ```
+- `CHIP_MIRROR` is served by the CHIP accessor (1491: `case MemSrc::CHIP_MIRROR: return peek16 <Accessor::CPU, MemSrc::CHIP> (addr);`), which masks. Memory.h:54 `READ_CHIP_16(x) R16BE(chip + ((x) & chipMask))`, and Memory.cpp:602 `mask = bytes ? u32(bytes - 1) : 0;`.
+- The Agnus side (948-967) maps chip banks only. Slow RAM appears at $080000-$0FFFFF for DMA only on ECS (`slowRamIsMirroredIn`, 980: `if (config.slowRamMirror && agnus.isECS())`; the comment says "OCS Agnus does not have this feature").
+
+**Summary:** both emulators mirror 512K chip RAM through $1FFFFF for the CPU on an OCS A500. In WinUAE the mirror depends on chipset and jumper options; in vAmiga it is fixed.
+
+---
+
+## Q2: Hires fetch with DDFSTOP = $D8 (OCS)
+
+**WinUAE (custom.cpp).**
+- **Hard stop.** 1864: `#define HARD_DDF_STOP 0xd8`. In the OCS branch of `decide_line` (10325-10335): `if (hpos == (0xd7 + 0)) { if (bprun && !ddf_stopping) { ... ddf_stopping = 1;`. DDFSTOP itself triggers at `hpos == plfstop` (10313-10318). OCS masks `plfstop &= 0x00fc` (7495-7497).
+- **Last-block rule** (`one_fetch_cycle_0`, 4830-4838): at the last cycle of the current fetch unit, `if (ddf_stopping == 2) bpl_dma_normal_stop(hpos); if (ddf_stopping == 1) ddf_stopping = 2;`.
+- **Fetch unit is 8 cycles in hires.** 1761: `fetchunits[] = { 8,8,8,0, ...}`. 2383: `bpl_sequence_4[32] = { 4, 2, 3, 1 }`, stepped every 4 cycles, so each plane is fetched twice per unit.
+- **`estimate_last_fetch_cycle`** (2093-2127) gives the same answer. For OCS: `stop = adjusted_plfstop <= hpos || adjusted_plfstop > hard_ddf_stop ? hard_ddf_stop : adjusted_plfstop;`, then `starting_last_block_at = (fetch_cycle_at_stop + fetchunit - 1) & ~(fetchunit - 1); estimated_cycle_count = (starting_last_block_at - fetch_cycle) + lastfetchunit;`.
+- **Counts (my arithmetic):**
+  - $30-$D8: 168 + 8 = 176 cycles = 22 units = **44 words**.
+  - $18-$D8: 192 + 8 = 200 cycles = 25 units = **50 words**.
+- **Rule:** the stop condition (DDFSTOP, or the hard stop at $D7) lets the current 8-cycle unit finish, then one more full unit is fetched.
+- **OCS vs ECS difference** (2114-2119): ECS "stop wins if start == stop", OCS "start wins".
+
+**vAmiga (SequencerBpl.cpp).**
+- **Hard stop is a signal.** 32: `sigRecorder.insert(0xD8, SIG_RHW);`. OCS `processSignal`: `case SIG_RHW: state.rhw |= state.bprun; state.stopreq |= state.bprun;` (299-302); BPHSTOP also sets `stopreq` (328-333).
+- **Signals at the same position are OR'ed together** (ChangeRecorder.h:113-117).
+- **Last-unit rule** (208-224, `computeBplEvents`): at `counter == 0`, `if (state.lastFu) { state.bprun = false; ...}` then `if (state.stopreq) { state.stopreq = false; state.lastFu = true; }`.
+- **The OCS hires last unit is a full 8 slots** (computeHiresFetchUnit, 640-647): slots 0-3 normal, then `fetch[1][4] = ... BPL_H4_MOD` and so on, i.e. both words per plane, with the modulo added on the second.
+- **Counts (my arithmetic):** the stop request lands on a unit boundary at $D8, the last unit is $D8-$DF and the stop happens at $E0. That gives (0xE0-0x30)/8 = 22 units = **44 words**, and for $18 25 units = **50 words**.
+
+**HRM "49 words" sentence:** neither emulator comments on it. I searched for "49", "one word" and "rightmost" in both and found nothing relevant.
+
+**Summary:** both fetch 44 words for $30-$D8 and 50 for $18-$D8 in OCS hires. Neither implements the HRM's 49-word limit.
+
+---
+
+## Q3: CIA serial output (SDR with SPMODE = 1)
+
+**WinUAE (cia.cpp).**
+- **SDR write** (1634-1643):
+  `c->sdr = val; if ((c->t[0].cr & (CR_INMODE1 | CR_START)) == (CR_INMODE1 | CR_START)) { c->sdr_load = 1; if (c->sdr_cnt == 0) { c->sdr_cnt = 8 * 2; c->sdr_load = 0; c->sdr_buf = c->sdr; } }`
+  `CR_INMODE1` is 0x40, the same value as `CR_SPMODE` (74-75). So the byte is accepted only if SPMODE and START are both set.
+- **Timer A underflow** (550-561):
+  `if ((c->t[0].cr & (CR_SPMODE | CR_RUNMODE)) == CR_SPMODE && c->sdr_cnt > 0) { c->sdr_cnt--; if (c->sdr_cnt == 0) { sp = 1; if (c->sdr_load) { c->sdr_load = 0; c->sdr_buf = c->sdr; c->sdr_cnt = 8 * 2; } } }`
+  SP is raised in the same step as the underflow (620-623: `c->icr2 |= ICR_SP;`). In cycle-accurate mode `icr2` moves to `icr1` at the next CIA step (498-499), the same pipeline Timer A's flag uses.
+- **Number of underflows:** SP is set at the **16th** underflow.
+- **Timer stopped at the SDR write:** nothing is latched; the write is dropped.
+- **One-shot mode:** the count is loaded but never decremented, because the decrement requires RUNMODE = 0. No SP interrupt follows.
+- **Double buffering:** a write during a shift sets `sdr_load`. The next byte reloads at the 16th underflow with no gap; that underflow raises SP for the first byte.
+- **Shifted bits:** never shifted out (`sdr_buf` is not shifted in output mode); the code comments "data sent can be ignored if CIA-A".
+- **CIA-B only:** port A reads expose `sdr_cnt & 1` as the clock and `sdr_buf & 0x80` as a constant data bit (1816-1821, in `ReadCIAB`, `c = &cia[1]`).
+- **Keyboard handshake:** detected only from CRA bit 6 transitions in `WriteCIAA` case 14 (1975-1996: "handshake start" / "handshake end", `kblostsynccnt = 0;`).
+
+**vAmiga (CIA.cpp, CIARegs.cpp).**
+- **SDR write** (CIARegs.cpp:358-363): `sdr = value; delay |= CIASdrToSsr0; feed |= CIASdrToSsr0;`. The `feed` bit keeps the pending flag set until it is consumed, which is how double buffering works here.
+- **On a Timer A underflow** (CIA.cpp:493-529):
+  - with `serCounter` > 0: `feed ^= CIASerClk0`;
+  - with `serCounter` = 0 and a pending byte: `ssr = sdr; ... serCounter = 8;` and toggle;
+  - then: `if (serCounter == 1) delay |= CIASerInt0;` on the positive edge, and `serCounter--` on the negative edge.
+- **Interrupt** (661-665): `if (delay & CIASerInt2) { icr |= 0x08; ...`.
+- **Number of underflows (my reading of the delay line, 690: `delay = ((delay << 1) & CIADelayMask) | feed;`):** two underflows per bit, and the interrupt is requested on the 8th rising edge. That is the **15th** underflow, not the 16th. ICR bit 3 appears about 4 CIA cycles after it.
+- **No RUNMODE check:** in one-shot mode the single underflow toggles the clock once and the shift stalls.
+- **Timer stopped at the SDR write:** the byte stays pending and transmission starts at the first underflow after the timer is started.
+- **Back-to-back bytes:** a byte written before the interrupt loads at the first underflow after `serCounter` reaches 0, i.e. the 17th.
+- **SP pin:** `ssr` is never shifted in output mode, and no SP level is driven from the bits.
+- **Keyboard:** only the CRA bit 6 change reaches it (CIARegs.cpp:450-465): `if (isCIAA()) keyboard.setSPLine(!(value & 0x40), clock); serCounter = 0;` plus clearing the serial delay bits. Keyboard.cpp:252-280 measures the low time and accepts the handshake if the line was low for 1 µs or more (`diff >= 1`).
+
+**Summary:**
+- WinUAE raises SP on the 16th underflow and requires continuous mode with the timer running at the write.
+- vAmiga raises SP on the 15th underflow, plus about 4 cycles, and needs neither.
+- Neither drives the keyboard data line from the shifted bits; both detect the keyboard handshake only from CRA's SPMODE toggling.
+
+---
+
+## Q4: Disk WORDSYNC re-arm
+
+**WinUAE (disk.cpp).**
+- **Start only on the second write.** `DSKLEN` calls `DISK_start` only when bit 15 is set on two writes in a row (4699-4706: `if ((v & 0x8000) && (prevlen & 0x8000)) { ... dskdmaen = DSKDMA_READ; DISK_start (); }`).
+- **Re-arm confirmed.** `DISK_start` (4511-4517): `dma_enable = (adkcon & 0x400) ? 0 : 1; ... if (word == dsksync) { wordsync_detected(true); }`.
+- **Detection confirmed.** `wordsync_detected` (4181-4206): `if (dskdmaen != DSKDMA_OFF) { ... if (!startup) dma_enable = 1; ...}`. It is called with `false` from the bit loops (4271 `disk_doupdate_read_nothing`, 4376 `disk_doupdate_read`).
+- **A sync seen while DMA is off is not remembered:** it only raises the interrupt (`dsksync_on`), and the re-arm clears `dma_enable`.
+- **A sync word sitting in `word` at the instant of the start** gets the interrupt, but not the enable (`startup = true`).
+
+**vAmiga (DiskControllerRegs.cpp, DiskController.cpp).**
+- **No `syncFlag` exists** at this commit.
+- **Start** (`setDSKLEN`, Regs 35-106): on the double bit-15 write, with WORDSYNC set (`GET_BIT(paula.adkcon, 10)`), it calls `setState(DriveDmaState::WAIT); clearFifo();` unconditionally.
+- **Sync detection** (`readBit`, 296-326): it runs in every state, OFF included (`transferByte`, 258-265). A match records `syncCycle`, which only drives DSKBYTR WORDEQUAL for 2 µs (Regs 139-140), and raises DSKSYN. It moves to READ only if the state is already WAIT (318: `if (state == DriveDmaState::WAIT) { dataRegCount = 0; clearFifo(); setState(DriveDmaState::READ); }`).
+- **Not remembered:** a sync seen before the start is forgotten; the controller waits for the next one. `dataReg` is not cleared at the start.
+
+**Summary:** both re-arm the sync wait on the DSKLEN start, and neither remembers a sync word seen while DMA was off.
+
+====================================================================================================
+
+I've answered the follow-up question (Q5) from the agent that asked for it, by reading WinUAE `975a167c` and vAmiga/Moira `7ae9531` only; nothing was run. It asked which program counter value a plain MC68000 stacks when a data read hits an odd address. My answers to Q1 to Q4 are in my previous report.
+
+**Q5 result:** for `TST.L $0001.W` at address X, both emulators stack **X+4**. That is the address after the extension word, which has already been read when the odd-address read fails.
+
+- **WinUAE rule:** the stacked PC is the instruction address plus the instruction words fetched before the failing access. That count is fixed when the CPU code is generated.
+  - Each opcode starts at offset 2 (`gencpu.cpp:5430`), and the `$xxxx.W` mode adds 2 (`gencpu.cpp:3595`), giving 4.
+  - The generated code advances the PC by that amount before the error handler runs (`gencpu.cpp:3267-3270`).
+  - The handler then records the current PC (`newcpu.cpp:7587-7588`), and the frame builder writes it at offset 10 (`newcpu_common.cpp:1666`).
+  - TST gets no extra adjustment: only SUBX, SBCD, ADDX, ABCD, CMPM, MOVE from SR and MOVE writes have one.
+- **WinUAE caveat:** this check is generated only for the prefetch and cycle-exact 68000 cores (`gencpu.cpp:3178`). I did not trace the fast cores.
+- **Moira rule:** the stacked PC is the PC at the moment of the failing read, with a fixed adjustment per addressing mode.
+  - The PC is advanced by 2 before the instruction handler runs (`Moira.cpp:313`) and by 2 more when the extension word is read (`MoiraDataflow_cpp.h:906`).
+  - The frame takes that PC (`MoiraDataflow_cpp.h:860-862`). The per-mode table (`MoiraExec_cpp.h:25-30`) changes nothing for `$xxxx.W`; it subtracts 2 for the indexed and displacement modes and adds 2 for byte/word predecrement.
+  - Address errors are switched on and the Musashi-compatibility mode is off in its config (`MoiraConfig.h:44`, `:88`).
+- **The manual's "2-10 bytes" sentence:** neither emulator comments on it, and neither cites cputester or tests on real hardware. The only nearby comments are in WinUAE: `gencpu.cpp:1463` ("stacked PC is oldpc + 2", bus-error context) and `gencpu.cpp:3256` (MOVE write adjustment).
+
+The agent has been sent the full answer with the verbatim quotes and line numbers. The downloaded source files are in `/home/francesco/aminds-build/r0565-scratch/emusrc/`.
+
+====================================================================================================
+
+I've answered the agent's two new questions (Q6 and Q7) by reading the source only, at the same pinned commits; nothing was run. The main finding is that the two emulators disagree on Q6, the PAL frame length.
+
+**Q6, non-interlaced PAL frame length:**
+- **WinUAE:** a frame is 312 lines plus the long-frame bit. That bit flips at the end of a frame only when interlace is on, and a hard reset clears it. From power-on a non-interlaced PAL frame is therefore **312 lines (vpos 0 to 311)**, and the frame rate it computes is **50.08 Hz** (my arithmetic: 3,546,895 / (312 × 227)); a 313-line frame would give 49.92 Hz.
+  - vpos 312 never appears in a non-interlaced frame from power-on. It appears only if software writes the long-frame bit through VPOSW, or if interlace was switched off during a long frame, which leaves the bit stuck at 1.
+  - The bit is cleared at `custom.cpp:14222` and flipped at `custom.cpp:12050-12052`.
+- **vAmiga:** reset deliberately starts with a long frame (`Agnus.cpp:114-115`, "Start with a long frame"), and the bit flips only when interlace is on. So a non-interlaced PAL frame is **313 lines (vpos 0 to 312)** every frame, unless software writes the bit to 0.
+  - A program waiting for vpos $138 (312) would see it every frame on vAmiga and never on WinUAE from power-on.
+  - I found no frame-rate constant in vAmiga.
+
+**Q7, 68000 trace exception:** both emulators implement the same rules.
+- **T sampled:** at the start of each instruction.
+- **Exception taken:** after that instruction completes, with the address of the next instruction stacked.
+- **Instruction that sets T** (MOVE/ORI to SR, RTE): not traced itself; the following instruction is.
+- **Instruction that clears T:** still traced.
+- **TRAP, TRAPV, CHK and divide-by-zero:** the trace stays pending and is taken right after that exception's entry.
+- **Illegal, privilege, line-A/F, address error and bus error:** the pending trace is dropped.
+- **Interrupt at the same boundary:** the trace exception is taken first, and the interrupt handler then runs before the trace handler's first instruction.
+- **Traced STOP:** the trace exception ends the stop and stacks the address after STOP.
+- **Cycle cost:** neither states a total. WinUAE charges 4 cycles before stacking and Moira the same; the only "34" I found is Moira's cycle count for a privilege violation.
+
+The agent has the full answer with the verbatim quotes and line numbers. The downloaded source files are in `/home/francesco/aminds-build/r0565-scratch/emusrc/`.
+
+====================================================================================================
+
+THE SUBAGENT'S DETAILED MESSAGES ON Q5-Q7 (sent to the Gate 0 session; transcribed here)
+-------------------------------------------------------------------------------------------
+Q5 (address-error stacked PC; TST.L $0001.W at X): both stack X+4.
+WinUAE: gencpu.cpp:5430 `m68k_pc_offset = 2;`; 3352 `int pc_68000_offset = m68k_pc_offset;`; 3592-3595
+  absw `pc_68000_offset_fetch += 2;`; 3721-3729 `exception_pc_offset = pc_68000_offset; ... exception_pc_
+  offset += pc_68000_offset_fetch;`; 3267-3270 check_address_error `incpc(...)` before 3325
+  `exception3_read_access(...)`; exception_pc_offset_extra_000 non-zero only for SUBX, SBCD, ADDX, ABCD,
+  CMPM, MOVE from SR (5676, 5750, 5892, 5966, 6314, 6752); pcextra only for MOVE writes (3256-3264);
+  newcpu.cpp:7587-7588 `last_addr_for_exception_3 = m68k_getpc();`; newcpu_common.cpp:1657-1666
+  `x_put_long(m68k_areg(regs, 7) + 10, pc);`. Caveat: generated only for the prefetch/CE 68000 cores
+  (gencpu.cpp:3178).
+Moira (vAmiga): Moira.cpp:313-316 `reg.pc += 2;` before the handler; MoiraDataflow_cpp.h:134-140 ABS.W
+  readExt; 902-907 `reg.pc += 2; queue.irc = readInstr<C>(reg.pc);`; 600-602 `throw AddressError(makeFrame
+  <F>(addr));`; 860-862 frame PC = reg.pc; 836-842 AE_INC_PC/AE_DEC_PC; MoiraExec_cpp.h:25-30 STD_AE_FRAME:
+  +2 for byte/word -(An), -2 for (d16,An), (d8,An,Xn), (d16,PC), (d8,PC,Xn), 0 otherwise.
+Neither comments on the UM's "2-10 bytes" sentence; neither cites tests on real hardware.
+
+Q6 (non-interlaced PAL frame length): WinUAE: custom.h:133 MAXVPOS_PAL 312; custom.cpp:12569-12574 wrap at
+  maxvpos + lof_store; 12050-12052 `if (bplcon0 & 4) { lof_store = lof_store ? 0 : 1; }`; 14222 hard reset
+  `lof_store = lof_display = 0;`; 7768-7770 VPOSW writes lof_store; 7030-7032 vblank_hz_shf (312 lines,
+  50.080 Hz) and vblank_hz_lof (313 lines, 49.920 Hz), selected at 6785-6789. vAmiga: Beam.h:84-86
+  vMaxPal/vCntPal = lof ? 312/313 : 311/312; Beam.cpp:278 `if (lofToggle) lof = !lof;`; AgnusRegs.cpp:357
+  lofToggle = BPLCON0 bit 2; Agnus.cpp:114-115 `// Start with a long frame  pos.lof = true;`;
+  AgnusRegs.cpp:282-296 VPOSW writes lof. They disagree at power-on; both honour a VPOSW LOF write.
+
+Q7 (trace): WinUAE newcpu.cpp:4723-4747 do_specialties (DOTRACE -> Exception(9) first, then arm the next,
+  then interrupts); 2502-2514 MakeFromSR_x ("If this SR modification set Tx bit, no trace until next
+  instruction ... Always trace if Tx bits were already set, even if this SR modification cleared them");
+  2535-2549 exception_check_trace (trace stays pending after div-by-zero, CHK, TRAPV, TRAP #n - vectors
+  5, 6, 7, 32-47 - and is dropped after the others); gencpu.cpp:6944-6954 traced STOP; newcpu.cpp:7894-7896
+  resume after STOP. Moira: Moira.cpp:327-344 (pending trace taken as its own step, armed when T is set
+  at an instruction's start and not stopped); MoiraExceptions_cpp.h:445-458 (TRACE: clear STOPPED, 3-word
+  frame with reg.pc); 381-387, 399-405, 429-434, 460-465, 278, 315 (illegal, line A/F, BKPT, privilege,
+  format, address and bus error clear the pending trace); 417-427 (TRAP etc. keep it); 538-539
+  (execInterrupt clears a just-armed trace). Neither writes a total of 34 cycles for the trace.

@@ -52,6 +52,24 @@
 #include <string.h>
 #include <stdio.h>
 
+/* R0565 (ADR-0011 Amendment A1, A1.2 item 6, RATIFIED 2026-11-22): amended where it lives. am_cpu_execute_instruction now writes
+ * cur_opcode immediately before dispatch - the stated deviation from the untouched-on-failure contract (the field is a transient
+ * description of the instruction now executing, as reset_line is) - so this suite's whole-CPU "untouched" comparisons exclude that one
+ * field; every other byte of am_cpu_t is still compared. trace_pending needs no exclusion: it is sampled at the top and cleared again on
+ * every failed return (ADR-0087 D1). Was: memcmp over the whole am_cpu_t. */
+static int r0565_cpu_cmp(const am_cpu_t *a, const am_cpu_t *b)
+{
+    am_cpu_t x;
+    am_cpu_t y;
+
+    memcpy(&x, a, sizeof(x));
+    memcpy(&y, b, sizeof(y));
+    x.cur_opcode = 0u;
+    y.cur_opcode = 0u;
+    return memcmp(&x, &y, sizeof(x));
+}
+
+
 static int g_failures = 0;
 
 #define CHECK(cond, message) \
@@ -1884,7 +1902,7 @@ static void test_cmp_l_ai_read_failure_leaves_cpu_completely_unchanged(void)
 
     CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
           "the source read fails when A0 is the injected fault's target (R0355)");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(r0565_cpu_cmp(&before, &cpu) == 0, "cpu state is completely unchanged");
     memfault_reset();
 }
 
@@ -2344,7 +2362,7 @@ static void test_cmp_b_ai_dn_read_failure_leaves_cpu_completely_unchanged(void)
 
     CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
           "the source read fails when A0 is the injected fault's target (R0355)");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(r0565_cpu_cmp(&before, &cpu) == 0, "cpu state is completely unchanged");
     memfault_reset();
 }
 
@@ -2796,7 +2814,7 @@ static void test_cmp_w_ai_dn_read_failure_leaves_cpu_completely_unchanged(void)
 
     CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
           "the source read fails when A0 is the injected fault's target (R0355)");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(r0565_cpu_cmp(&before, &cpu) == 0, "cpu state is completely unchanged");
     memfault_reset();
 }
 
@@ -3295,7 +3313,7 @@ static void test_cmp_l_pi_dn_read_failure_leaves_cpu_completely_unchanged(void)
 
     CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
           "the read fails when A0 is the injected fault's target (R0355)");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0,
+    CHECK(r0565_cpu_cmp(&before, &cpu) == 0,
           "cpu state is completely unchanged - A0 is NOT incremented when the read fails");
     memfault_reset();
 }
@@ -3769,7 +3787,7 @@ static void test_cmp_b_pi_dn_read_failure_leaves_cpu_completely_unchanged(void)
 
     CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
           "the read fails when A0 is the injected fault's target (R0355)");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0,
+    CHECK(r0565_cpu_cmp(&before, &cpu) == 0,
           "cpu state is completely unchanged - A0 is NOT incremented when the read fails");
     memfault_reset();
 }
@@ -4201,7 +4219,7 @@ static void test_cmp_w_pi_dn_read_failure_leaves_cpu_completely_unchanged(void)
 
     CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
           "the read fails when A0 is the injected fault's target (R0355)");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0,
+    CHECK(r0565_cpu_cmp(&before, &cpu) == 0,
           "cpu state is completely unchanged - A0 is NOT incremented when the read fails");
     memfault_reset();
 }
@@ -4708,7 +4726,7 @@ static void test_cmp_l_pd_dn_read_failure_leaves_cpu_completely_unchanged(void)
 
     CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
           "the read fails when the decremented address is the injected fault's target (R0355)");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0,
+    CHECK(r0565_cpu_cmp(&before, &cpu) == 0,
           "cpu state is completely unchanged - A0 is NOT decremented when the read fails");
     memfault_reset();
 }
@@ -5181,7 +5199,7 @@ static void test_cmp_b_pd_dn_read_failure_leaves_cpu_completely_unchanged(void)
 
     CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
           "the read fails when the decremented address is the injected fault's target (R0355)");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0,
+    CHECK(r0565_cpu_cmp(&before, &cpu) == 0,
           "cpu state is completely unchanged - A0 is NOT decremented when the read fails");
     memfault_reset();
 }
@@ -5613,7 +5631,7 @@ static void test_cmp_w_pd_dn_read_failure_leaves_cpu_completely_unchanged(void)
 
     CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
           "the read fails when the decremented address is the injected fault's target (R0355)");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0,
+    CHECK(r0565_cpu_cmp(&before, &cpu) == 0,
           "cpu state is completely unchanged - A0 is NOT decremented when the read fails");
     memfault_reset();
 }
@@ -6157,7 +6175,7 @@ static void test_cmp_l_di_dn_extension_word_read_failure_leaves_cpu_completely_u
     CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
           "*** FIRST FALLIBLE READ: the extension-word read itself (at pc+2) fails when "
           "pc+2 is the injected fault's target (R0355)");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0,
+    CHECK(r0565_cpu_cmp(&before, &cpu) == 0,
           "cpu state is completely unchanged - neither D1 nor pc was touched before the "
           "first read even completed");
     memfault_reset();
@@ -6184,7 +6202,7 @@ static void test_cmp_l_di_dn_effective_address_read_failure_leaves_cpu_completel
           "*** SECOND FALLIBLE READ: the extension-word read SUCCEEDS but the subsequent "
           "effective-address read fails - the first two-sequential-fallible-read handler in "
           "CMP's own history");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0,
+    CHECK(r0565_cpu_cmp(&before, &cpu) == 0,
           "cpu state is completely unchanged - pc is NOT advanced even though the "
           "extension word was already successfully read; nothing commits until BOTH reads "
           "succeed");
@@ -6655,7 +6673,7 @@ static void test_cmp_b_di_dn_extension_word_read_failure_leaves_cpu_completely_u
 
     CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
           "the extension-word read itself (at pc+2) fails when pc+2 is the injected fault's target (R0355)");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(r0565_cpu_cmp(&before, &cpu) == 0, "cpu state is completely unchanged");
     memfault_reset();
 }
 
@@ -6678,7 +6696,7 @@ static void test_cmp_b_di_dn_effective_address_read_failure_leaves_cpu_completel
 
     CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
           "the extension-word read SUCCEEDS but the subsequent effective-address read fails");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0,
+    CHECK(r0565_cpu_cmp(&before, &cpu) == 0,
           "cpu state is completely unchanged - nothing commits until BOTH reads succeed");
     memfault_reset();
 }
@@ -7081,7 +7099,7 @@ static void test_cmp_w_di_dn_extension_word_read_failure_leaves_cpu_completely_u
 
     CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
           "the extension-word read itself (at pc+2) fails when pc+2 is the injected fault's target (R0355)");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(r0565_cpu_cmp(&before, &cpu) == 0, "cpu state is completely unchanged");
     memfault_reset();
 }
 
@@ -7104,7 +7122,7 @@ static void test_cmp_w_di_dn_effective_address_read_failure_leaves_cpu_completel
 
     CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
           "the extension-word read SUCCEEDS but the subsequent effective-address read fails");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0,
+    CHECK(r0565_cpu_cmp(&before, &cpu) == 0,
           "cpu state is completely unchanged - nothing commits until BOTH reads succeed");
     memfault_reset();
 }
@@ -7613,7 +7631,7 @@ static void test_cmp_l_ix_dn_extension_word_read_failure_leaves_cpu_completely_u
 
     CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
           "the extension-word read itself fails when pc+2 is the injected fault's target (R0355)");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(r0565_cpu_cmp(&before, &cpu) == 0, "cpu state is completely unchanged");
     memfault_reset();
 }
 
@@ -7637,7 +7655,7 @@ static void test_cmp_l_ix_dn_effective_address_read_failure_leaves_cpu_completel
 
     CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
           "the extension-word read SUCCEEDS but the subsequent effective-address read fails");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0,
+    CHECK(r0565_cpu_cmp(&before, &cpu) == 0,
           "cpu state is completely unchanged - nothing commits until BOTH reads succeed");
     memfault_reset();
 }
@@ -8051,7 +8069,7 @@ static void test_cmp_b_ix_dn_extension_word_read_failure_leaves_cpu_completely_u
 
     CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
           "the extension-word read itself fails when pc+2 is the injected fault's target (R0355)");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(r0565_cpu_cmp(&before, &cpu) == 0, "cpu state is completely unchanged");
     memfault_reset();
 }
 
@@ -8075,7 +8093,7 @@ static void test_cmp_b_ix_dn_effective_address_read_failure_leaves_cpu_completel
 
     CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
           "the extension-word read SUCCEEDS but the subsequent effective-address read fails");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0,
+    CHECK(r0565_cpu_cmp(&before, &cpu) == 0,
           "cpu state is completely unchanged - nothing commits until BOTH reads succeed");
     memfault_reset();
 }
@@ -8449,7 +8467,7 @@ static void test_cmp_w_ix_dn_extension_word_read_failure_leaves_cpu_completely_u
 
     CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
           "the extension-word read itself fails when pc+2 is the injected fault's target (R0355)");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(r0565_cpu_cmp(&before, &cpu) == 0, "cpu state is completely unchanged");
     memfault_reset();
 }
 
@@ -8473,7 +8491,7 @@ static void test_cmp_w_ix_dn_effective_address_read_failure_leaves_cpu_completel
 
     CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
           "the extension-word read SUCCEEDS but the subsequent effective-address read fails");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0,
+    CHECK(r0565_cpu_cmp(&before, &cpu) == 0,
           "cpu state is completely unchanged - nothing commits until BOTH reads succeed");
     memfault_reset();
 }
@@ -8681,7 +8699,7 @@ static void test_cmp_l_aw_dn_sign_extends_high_addresses(void)
           "extension word with its own top bit set (0x8000) sign-extends to a HIGH 32-bit "
           "address (0xFFFF8000), not a low one - proven via a directed failure, since "
           "0xFFFF8000 is proven by the fault injected at the sign-extended, 24-bit-masked address - an address without the sign extension would never trip it (R0355, ADR-0016)");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(r0565_cpu_cmp(&before, &cpu) == 0, "cpu state is completely unchanged");
     memfault_reset();
 }
 
@@ -8833,7 +8851,7 @@ static void test_cmp_l_aw_dn_extension_word_read_failure_leaves_cpu_completely_u
 
     CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
           "the extension-word read itself fails when pc+2 is the injected fault's target (R0355)");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(r0565_cpu_cmp(&before, &cpu) == 0, "cpu state is completely unchanged");
     memfault_reset();
 }
 
@@ -8855,7 +8873,7 @@ static void test_cmp_l_aw_dn_effective_address_read_failure_leaves_cpu_completel
 
     CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
           "the extension-word read SUCCEEDS but the subsequent effective-address read fails");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0,
+    CHECK(r0565_cpu_cmp(&before, &cpu) == 0,
           "cpu state is completely unchanged - nothing commits until BOTH reads succeed");
     memfault_reset();
 }
@@ -9076,7 +9094,7 @@ static void test_cmp_b_aw_dn_sign_extends_high_addresses(void)
           "*** SIGN-EXTENSION at byte width: an extension word with its own top bit set "
           "(0x8000) sign-extends to a HIGH 32-bit address (0xFFFF8000), provably outside "
           "the interim Memory's own range");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(r0565_cpu_cmp(&before, &cpu) == 0, "cpu state is completely unchanged");
     memfault_reset();
 }
 
@@ -9209,7 +9227,7 @@ static void test_cmp_b_aw_dn_extension_word_read_failure_leaves_cpu_completely_u
 
     CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
           "the extension-word read itself fails when pc+2 is the injected fault's target (R0355)");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(r0565_cpu_cmp(&before, &cpu) == 0, "cpu state is completely unchanged");
     memfault_reset();
 }
 
@@ -9231,7 +9249,7 @@ static void test_cmp_b_aw_dn_effective_address_read_failure_leaves_cpu_completel
 
     CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
           "the extension-word read SUCCEEDS but the subsequent effective-address read fails");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0,
+    CHECK(r0565_cpu_cmp(&before, &cpu) == 0,
           "cpu state is completely unchanged - nothing commits until BOTH reads succeed");
     memfault_reset();
 }
@@ -9406,7 +9424,7 @@ static void test_cmp_w_aw_dn_sign_extends_high_addresses(void)
           "*** SIGN-EXTENSION at word width: an extension word with its own top bit set "
           "(0x8000) sign-extends to a HIGH 32-bit address (0xFFFF8000), provably outside "
           "the interim Memory's own range");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(r0565_cpu_cmp(&before, &cpu) == 0, "cpu state is completely unchanged");
     memfault_reset();
 }
 
@@ -9539,7 +9557,7 @@ static void test_cmp_w_aw_dn_extension_word_read_failure_leaves_cpu_completely_u
 
     CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
           "the extension-word read itself fails when pc+2 is the injected fault's target (R0355)");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(r0565_cpu_cmp(&before, &cpu) == 0, "cpu state is completely unchanged");
     memfault_reset();
 }
 
@@ -9561,7 +9579,7 @@ static void test_cmp_w_aw_dn_effective_address_read_failure_leaves_cpu_completel
 
     CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
           "the extension-word read SUCCEEDS but the subsequent effective-address read fails");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0,
+    CHECK(r0565_cpu_cmp(&before, &cpu) == 0,
           "cpu state is completely unchanged - nothing commits until BOTH reads succeed");
     memfault_reset();
 }
@@ -9907,7 +9925,7 @@ static void test_cmp_l_al_dn_address_word_read_failure_leaves_cpu_completely_unc
     CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
           "*** FIRST FALLIBLE READ: the address-word read itself (at pc+2, 4 bytes) fails "
           "when it runs past Memory's own range");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(r0565_cpu_cmp(&before, &cpu) == 0, "cpu state is completely unchanged");
     memfault_reset();
 }
 
@@ -9930,7 +9948,7 @@ static void test_cmp_l_al_dn_effective_address_read_failure_leaves_cpu_completel
     CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
           "*** SECOND FALLIBLE READ: the address word succeeds but the effective-address "
           "read fails");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0,
+    CHECK(r0565_cpu_cmp(&before, &cpu) == 0,
           "cpu state is completely unchanged - pc is NOT advanced even though the address "
           "word was already read");
     memfault_reset();
@@ -10281,7 +10299,7 @@ static void test_cmp_b_al_dn_address_word_read_failure_leaves_cpu_completely_unc
 
     CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
           "the address-word read itself fails when it runs past Memory's own range");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(r0565_cpu_cmp(&before, &cpu) == 0, "cpu state is completely unchanged");
     memfault_reset();
 }
 
@@ -10303,7 +10321,7 @@ static void test_cmp_b_al_dn_effective_address_read_failure_leaves_cpu_completel
 
     CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
           "the address word succeeds but the effective-address read fails");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0,
+    CHECK(r0565_cpu_cmp(&before, &cpu) == 0,
           "cpu state is completely unchanged - nothing commits until BOTH reads succeed");
     memfault_reset();
 }
@@ -10608,7 +10626,7 @@ static void test_cmp_w_al_dn_address_word_read_failure_leaves_cpu_completely_unc
 
     CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
           "the address-word read itself fails when it runs past Memory's own range");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(r0565_cpu_cmp(&before, &cpu) == 0, "cpu state is completely unchanged");
     memfault_reset();
 }
 
@@ -10630,7 +10648,7 @@ static void test_cmp_w_al_dn_effective_address_read_failure_leaves_cpu_completel
 
     CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
           "the address word succeeds but the effective-address read fails");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0,
+    CHECK(r0565_cpu_cmp(&before, &cpu) == 0,
           "cpu state is completely unchanged - nothing commits until BOTH reads succeed");
     memfault_reset();
 }
@@ -10981,7 +10999,7 @@ static void test_cmp_l_pcdi_dn_extension_word_read_failure_leaves_cpu_completely
 
     CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
           "the extension-word read itself fails when pc+2 is the injected fault's target (R0355)");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(r0565_cpu_cmp(&before, &cpu) == 0, "cpu state is completely unchanged");
     memfault_reset();
 }
 
@@ -11003,7 +11021,7 @@ static void test_cmp_l_pcdi_dn_effective_address_read_failure_leaves_cpu_complet
 
     CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
           "the extension-word read SUCCEEDS but the subsequent effective-address read fails");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0,
+    CHECK(r0565_cpu_cmp(&before, &cpu) == 0,
           "cpu state is completely unchanged - nothing commits until BOTH reads succeed");
     memfault_reset();
 }
@@ -11378,7 +11396,7 @@ static void test_cmp_b_pcdi_dn_extension_word_read_failure_leaves_cpu_completely
 
     CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
           "the extension-word read itself fails when pc+2 is the injected fault's target (R0355)");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(r0565_cpu_cmp(&before, &cpu) == 0, "cpu state is completely unchanged");
     memfault_reset();
 }
 
@@ -11400,7 +11418,7 @@ static void test_cmp_b_pcdi_dn_effective_address_read_failure_leaves_cpu_complet
 
     CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
           "the extension-word read SUCCEEDS but the subsequent effective-address read fails");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0,
+    CHECK(r0565_cpu_cmp(&before, &cpu) == 0,
           "cpu state is completely unchanged - nothing commits until BOTH reads succeed");
     memfault_reset();
 }
@@ -11729,7 +11747,7 @@ static void test_cmp_w_pcdi_dn_extension_word_read_failure_leaves_cpu_completely
 
     CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
           "the extension-word read itself fails when pc+2 is the injected fault's target (R0355)");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(r0565_cpu_cmp(&before, &cpu) == 0, "cpu state is completely unchanged");
     memfault_reset();
 }
 
@@ -11751,7 +11769,7 @@ static void test_cmp_w_pcdi_dn_effective_address_read_failure_leaves_cpu_complet
 
     CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
           "the extension-word read SUCCEEDS but the subsequent effective-address read fails");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0,
+    CHECK(r0565_cpu_cmp(&before, &cpu) == 0,
           "cpu state is completely unchanged - nothing commits until BOTH reads succeed");
     memfault_reset();
 }
@@ -12154,7 +12172,7 @@ static void test_cmp_l_pcix_dn_extension_word_read_failure_leaves_cpu_completely
 
     CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
           "the extension-word read itself fails when pc+2 is the injected fault's target (R0355)");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(r0565_cpu_cmp(&before, &cpu) == 0, "cpu state is completely unchanged");
     memfault_reset();
 }
 
@@ -12177,7 +12195,7 @@ static void test_cmp_l_pcix_dn_effective_address_read_failure_leaves_cpu_complet
 
     CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
           "the extension-word read SUCCEEDS but the subsequent effective-address read fails");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0,
+    CHECK(r0565_cpu_cmp(&before, &cpu) == 0,
           "cpu state is completely unchanged - nothing commits until BOTH reads succeed");
     memfault_reset();
 }
@@ -12581,7 +12599,7 @@ static void test_cmp_b_pcix_dn_extension_word_read_failure_leaves_cpu_completely
 
     CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
           "the extension-word read itself fails when pc+2 is the injected fault's target (R0355)");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(r0565_cpu_cmp(&before, &cpu) == 0, "cpu state is completely unchanged");
     memfault_reset();
 }
 
@@ -12604,7 +12622,7 @@ static void test_cmp_b_pcix_dn_effective_address_read_failure_leaves_cpu_complet
 
     CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
           "the extension-word read SUCCEEDS but the subsequent effective-address read fails");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0,
+    CHECK(r0565_cpu_cmp(&before, &cpu) == 0,
           "cpu state is completely unchanged - nothing commits until BOTH reads succeed");
     memfault_reset();
 }
@@ -12966,7 +12984,7 @@ static void test_cmp_w_pcix_dn_extension_word_read_failure_leaves_cpu_completely
 
     CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
           "the extension-word read itself fails when pc+2 is the injected fault's target (R0355)");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(r0565_cpu_cmp(&before, &cpu) == 0, "cpu state is completely unchanged");
     memfault_reset();
 }
 
@@ -12989,7 +13007,7 @@ static void test_cmp_w_pcix_dn_effective_address_read_failure_leaves_cpu_complet
 
     CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
           "the extension-word read SUCCEEDS but the subsequent effective-address read fails");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0,
+    CHECK(r0565_cpu_cmp(&before, &cpu) == 0,
           "cpu state is completely unchanged - nothing commits until BOTH reads succeed");
     memfault_reset();
 }
@@ -13296,7 +13314,7 @@ static void test_cmp_l_imm_dn_immediate_read_failure_leaves_cpu_completely_uncha
     CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
           "*** ONLY ONE FALLIBLE OPERATION: the immediate read itself is the sole point of "
           "failure - there is no separate effective-address read at this mechanism");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(r0565_cpu_cmp(&before, &cpu) == 0, "cpu state is completely unchanged");
     memfault_reset();
 }
 
@@ -13680,7 +13698,7 @@ static void test_cmp_b_imm_dn_immediate_read_failure_leaves_cpu_completely_uncha
 
     CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
           "the immediate read itself fails when pc+2 is the injected fault's target (R0355)");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(r0565_cpu_cmp(&before, &cpu) == 0, "cpu state is completely unchanged");
     memfault_reset();
 }
 
@@ -13974,7 +13992,7 @@ static void test_cmp_w_imm_dn_immediate_read_failure_leaves_cpu_completely_uncha
 
     CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
           "the immediate read itself fails when pc+2 is the injected fault's target (R0355)");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(r0565_cpu_cmp(&before, &cpu) == 0, "cpu state is completely unchanged");
     memfault_reset();
 }
 
@@ -14178,7 +14196,7 @@ static void test_cmpi_l_immediate_read_failure_leaves_cpu_completely_unchanged(v
 
     CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
           "the immediate read fails when it runs past Memory's own range");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(r0565_cpu_cmp(&before, &cpu) == 0, "cpu state is completely unchanged");
     memfault_reset();
 }
 

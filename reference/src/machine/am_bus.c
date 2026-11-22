@@ -964,6 +964,18 @@ am_status_t am_bus_drive_pins_event(am_bus_t *bus)
     return am_drive_pins_event(bus->drive, bus->chipset, bus->timing->cck);
 }
 
+/* R0565 (ADR-0040 Amendment A1 G1): the frame flop's write, memory -> bus -> clock. The contract is at the declaration. */
+am_status_t am_bus_field_flop_write(am_bus_t *bus, int is_long)
+{
+    if (bus == NULL) {
+        return AM_ERROR_INVALID_ARGUMENT;
+    }
+    if (!bus->initialized) {
+        return AM_ERROR_NOT_INITIALIZED;
+    }
+    return am_timing_set_field_long(bus->timing, is_long);
+}
+
 am_status_t am_bus_trace_compare(const am_bus_trace_t *a,
                                  const am_bus_trace_t *b,
                                  am_bus_trace_divergence_t *out)

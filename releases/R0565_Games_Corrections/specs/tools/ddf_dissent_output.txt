@@ -1,0 +1,5 @@
+# R0565 Gate 2 rework, 2026-11-22: output of ddf_dissent.py.txt. A1.7's own counts (49, 24) are reproduced.
+dissent A windows (masked hires grid): 49 ; still one word short of the emulators under A3: 24 ; resolved by A3 (now = emulators): 25
+  resolved: $18/$D8 $20/$D8 $28/$D8 $30/$D8 $38/$D8 $40/$D8 ...
+dissent B windows: 24 ; under A3 each gains one word, so the gap to the emulators' reading shrinks from two words to one
+examples: $38/$D4 old 41 A3 41 ; $3C/$D8 old 40 A3 41 ; $18/$D8 old 49 A3 50

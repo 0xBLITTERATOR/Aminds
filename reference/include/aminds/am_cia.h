@@ -195,7 +195,28 @@ typedef struct am_cia {
      */
     uint8_t port_a_input;
     uint8_t port_b_input;
+    /*
+     * R0565 (ADR-0022 Amendment A2, RATIFIED 2026-11-22; CC-43, CC-44, CC-45) - THE OUTPUT-MODE TRANSMISSION. node0140: "In
+     * the output mode, Timer A is used as the baud rate generator. Data is shifted out on the SP pin at 1/2 the underflow
+     * rate of Timer A ... After eight CNT pulses, an interrupt is generated". Eight CNT pulses at half the underflow rate are
+     * AM_CIA_SDR_OUT_UNDERFLOWS (16) Timer A underflows [inferred, the product of node0140's two figures; vAmiga's 15 is the
+     * recorded dissent].
+     *   sdr_out_left    - Timer A underflows still to go in a running transmission; 0 = idle. Set to 16 by an SDR write
+     *                     made with SPMODE = 1 when idle (CC-45); decremented by each Timer A underflow (am_cia_e_tick);
+     *                     zeroed by CRA SPMODE 1 -> 0 (CC-44). A running transmission implies SPMODE = 1 (the invariant
+     *                     that replaces a test in the tick, spec B rule 2).
+     *   sdr_out_pending - 1 = SDR was rewritten during a transmission: at the 16th underflow the next byte starts.
+     * Both are zeroed by am_cia_init's memset (and so by am_cia_reset), as the chip's other internal state is (node0153).
+     * The SP PIN is not driven from the data: CC-37 stands (SPMODE = 1 pulls it low whatever SDR holds), and CNT as an output
+     * is not modelled (no consumer on the A500's CIA-A; ADR-0022's deferral list keeps that one item).
+     */
+    uint8_t sdr_out_left;
+    uint8_t sdr_out_pending;
 } am_cia_t;
+
+/* R0565 (ADR-0022 A2): Timer A underflows per output-mode byte - node0140's "eight CNT pulses" at "1/2 the underflow rate of
+ * Timer A" [inferred: their product]; WinUAE counts 16, vAmiga raises SP at 15 (the dissent). */
+#define AM_CIA_SDR_OUT_UNDERFLOWS 16u
 
 am_status_t am_cia_init(am_cia_t *cia);
 am_status_t am_cia_reset(am_cia_t *cia);

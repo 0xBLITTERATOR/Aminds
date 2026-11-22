@@ -1,0 +1,57 @@
+diff --git a/src/hal/rpi4/main.c b/src/hal/rpi4/main.c
+index 06a13e0..dd0576a 100644
+--- a/src/hal/rpi4/main.c
++++ b/src/hal/rpi4/main.c
+@@ -241,6 +241,8 @@ void kernel_main(uint64_t entry_exception_level);
+  *
+  * R0563 (ADR-0023 Amendment A3, RATIFIED by Francesco 2026-11-21, Gate 3 on A3) moved it to 1,486,080 (-16): am_chipset_t's uint64_t ipl_clock becomes the wiring pointer ipl_clock_src in the same place and ipl_poll_cck is deleted (600 -> 592, -8; ipl_clock_src at 560, ipl_hold_until at 568, the masks at 576, aud_lazy_debt at 584), and the machine moves by -16 with the alignment of the member that follows the chipset; the cores machine (AM_CORES, 5,060,736) does NOT move; am_bus_t is unchanged (216 / 544): the compiler's figures (host gcc 14.2, both configurations; the board compiler's are the image build's own assertions).
+  *
++ * R0565 (the games: ADR-0011 A1 and ADR-0087, RATIFIED by Francesco 2026-11-22, Gate 3) moved it to 1,486,096 (+16): am_cpu_t gains cur_opcode (uint16_t) and trace_pending (uint8_t) after reset_line (96 -> 100), and the machine moves by +16 with the alignment of the member that follows the CPU; am_cia_t gains sdr_out_left and sdr_out_pending (ADR-0022 A2) inside its tail padding (52 -> 52), so am_chipset_t (592) and the disk-block offsets asserted below do not move; am_bus_t is unchanged (216 / 544); the cores machine (AM_CORES, 5,060,736) does NOT move: the compiler's figures (host gcc 14.2, both configurations; the board compiler's are the image build's own assertions).
++ *
+  * The bound that actually matters is the second one: whatever the
+  * struct's size, it must not fit the reserved stack, or ADR-0016 C10's
+  * rule would be advice rather than arithmetic.
+@@ -252,7 +254,7 @@ void kernel_main(uint64_t entry_exception_level);
+ _Static_assert(sizeof(am_machine_t) == 5060736u,
+                "am_machine_t (AM_CORES) changed size: update the figure here, in mmu.h and in R0541's ON pins");
+ #else
+-_Static_assert(sizeof(am_machine_t) == 1486080u,   /* R0563 ADR-0023 A3: was 1,486,096 (R0563 ADR-0023 A2: was 1,486,048; R0559 ADR-0041 A1 D2: was 1,486,032; R0532 A2.D1: was 1,486,008) */
++_Static_assert(sizeof(am_machine_t) == 1486096u,   /* R0565 (ADR-0011 A1, ADR-0087): was 1,486,080 (R0563 ADR-0023 A3: was 1,486,096 (R0563 ADR-0023 A2: was 1,486,048; R0559 ADR-0041 A1 D2: was 1,486,032; R0532 A2.D1: was 1,486,008) */
+                "am_machine_t changed size: update the figure in this comment "
+                "and in mmu.h, both of which state it (R0398/F-3)");
+ #endif
+@@ -1164,6 +1166,9 @@ static struct {
+  * arithmetic is untouched, and a field that completes while another is
+  * still pending replaces it (one field in ~600 when the PAL field and the
+  * 50.0 Hz scan-out beat; counted, disclosed - ADR-0052 M1's remnant).
++ * [R0565 (ADR-0040 A1): with 313-line fields (49.92 Hz) the beat reverses -
++ * a field is repeated about once per 12.6 s instead of one skipped per
++ * 12.4 s (specs/pacing_313.md); no code changes.]
+  * Everything here is HAL-side static state (ADR-0016 C10). If the tag is
+  * refused at the prime the image falls back to the immediate flip, and the
+  * status line says so.
+@@ -1713,6 +1718,12 @@ static int g_ks_d8_printed;
+  * pulse cannot be missed by a slow tick, and byte transport is event-driven.
+  * What this interval bounds is the model's only time constant, the 143 ms
+  * resync (AM_KBD_HANDSHAKE_TIMEOUT_US) - and 19967 us is 7.16x finer.
++ *
++ * [R0565 (ADR-0040 Amendment A1, RATIFIED 2026-11-22; register row R-KS-FIELD-US): the derivation is the SHORT field's. After Kickstart
++ * 1.3's VPOSW write at field 105 every non-interlaced field is long (313 lines, 71,051 CCK = 20,031.6 us), so this interval runs 0.32 %
++ * slow against Amiga time and the 143 ms resync fires at about 143.5 ms - on host and board alike (refexport's RX_FIELD_US is the same
++ * figure), so the Oracle and two-run determinism are untouched. Kept by the smallest correct change; the re-anchor thresholds that also use
++ * it are wall-time "about a field" bounds, and 64 us is immaterial to them (specs/pacing_313.md section 1 (a)).]
+  */
+ #define AM_KS_FIELD_US 19967u
+ _Static_assert(AM_KS_WRITEBACK_FIRST_SECONDS > AM_KS_D8_RUN_END_SECONDS,
+@@ -2782,7 +2793,10 @@ static void ks_on_status(void *ctx, uint64_t seconds)
+  * field's.
+  *
+  * kbd_input_poll had ONE call site, ks_field, so UART0 was drained 50.08
+- * times a second - ample for a keyboard, and not for a mouse. Francesco's
++ * times a second - ample for a keyboard, and not for a mouse. [R0565
++ * (ADR-0040 A1): history of R0474 - 50.08 was the short field's rate;
++ * since R0565 the non-interlaced field is long after Kickstart's VPOSW
++ * write (49.92 Hz), and the drain runs at the audio producer's cadence.] Francesco's
+  * sitting of 2026-09-20 lost 229 bytes while moving one: the firmware's
+  * 8 ms floor is ~12.5 bytes per field drain, but a moving mouse sends up
+  * to three packets per report at 125 reports/s, ~37 bytes per field,

@@ -184,6 +184,8 @@ else
     # point, +48, the measured figure), and the constant below moves with it; the cores machine did not move.]
     # [R0563 / ADR-0023 Amendment A3, RATIFIED 2026-11-21: the OFF machine is 1,486,080 since A3 (ipl_clock becomes the pointer ipl_clock_src,
     # ipl_poll_cck goes, -16, the measured figure), and the constant below moves with it; the cores machine did not move.]
+    # [R0565 / ADR-0011 A1 and ADR-0087, RATIFIED 2026-11-22: the OFF machine is 1,486,096 since R0565 (am_cpu_t's cur_opcode and
+    # trace_pending, +16 with alignment, the measured figure), and the constant below moves with it; the cores machine did not move.]
     # old 1,400,000 and g_machine's size (g_machine is in .bss, so a .bss smaller than it is a linking surprise).
     GM_SIZE=$("${NM}" -S "${ELF}" 2>/dev/null | awk '$4 ~ /^g_machine(\.|$)/ { print $2; exit }')
     if [ -z "${GM_SIZE}" ]; then
@@ -192,7 +194,7 @@ else
     else
         GM_SIZE=$(( 0x${GM_SIZE} ))
         BSS_MIN=1400000; [ "${GM_SIZE}" -gt "${BSS_MIN}" ] && BSS_MIN="${GM_SIZE}"
-        BSS_MAX=$(( 8388608 + GM_SIZE - 1486080 ))
+        BSS_MAX=$(( 8388608 + GM_SIZE - 1486096 ))
         if [ "${BSS_SIZE}" -ge "${BSS_MIN}" ] && [ "${BSS_SIZE}" -lt "${BSS_MAX}" ]; then
             echo "  [PASS] .bss is ${BSS_SIZE} bytes (g_machine ${GM_SIZE}; bound [${BSS_MIN}, ${BSS_MAX}) ) - the machine instance and the dispatch index are linked"
         else

@@ -15,6 +15,12 @@
  *     256 KB System ROM at $FC0000-$FFFFFF (AHRM Appendix D, node00D3,
  *     research record F-M1). The interim store and its range check are
  *     RETIRED - AM_MEMORY_INTERIM_SIZE has no successor alias.
+ *     [R0565 (ADR-0016 Amendment A1, RATIFIED 2026-11-22; CC-46): the
+ *     chip window is decoded through $1FFFFF - $080000-$1FFFFF repeats
+ *     the 512 KB at address AND $7FFFF, class ARBITRATED, for the CPU
+ *     and the untimed storage helpers alike; the reset overlay stays at
+ *     $000000-$03FFFF. H-M2 ("no mirrors") is re-decided for that range
+ *     only.]
  *   - DEVICE WINDOWS AS NAMED PLACEHOLDERS: the CIA pages, the custom
  *     chip register block, the RTC and auto-config spaces decode to
  *     their documented windows, read as $0000 and ignore writes until
@@ -417,6 +423,11 @@ am_status_t am_memory_attach_chipset(am_memory_t *memory,
  *     narrowed it (ADR-0025 D4 as amended by ADR-0040 D4): the
  *     interlace work arrived and needed neither register, because the
  *     field mechanism never writes the counters.
+ *     [R0565 (ADR-0025 Amendment A1 = ADR-0040 Amendment A1, RATIFIED
+ *     2026-11-22): VPOSW's BIT 15 IS CLAIMED - the frame flop is not a
+ *     counter. A word write with the bus and the clock attached sets
+ *     LOF to bit 15 (class BEAM_WRITE, routed to am_bus_field_flop_write);
+ *     V8 and VHPOSW stay unclaimed, for the reason above.]
  *
  * The window's own row is untouched - still DEVICE, still ARBITRATED by
  * inference H-M7, which the beam registers make consequential in a new

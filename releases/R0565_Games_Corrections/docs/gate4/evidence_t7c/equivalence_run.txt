@@ -1,0 +1,6 @@
+=== R0565 D-A3.1 (A3.2): the new machine's D clause against the Reference's, exhaustively (cc (Debian 14.2.0-19) 14.2.0) ===
+  [PASS] the texts: the new machine's bpl_ddf_window holds the addendum's clause once, the Reference's the spec's clause once
+  [PASS] bpl_window_t equal in both trees; AM_CHIPSET_DDF_MIN 0x0018u, AM_CHIPSET_DDF_MAX 0x00D8u in both; the function reads ddfstrt and ddfstop only
+  cases 2097152; the new machine against the Reference: 0 differ; the control (D removed) against the Reference: 140800 differ
+  [PASS] 2,097,152 cases (DDFSTRT and DDFSTOP 0-1023, both modes): 0 differ between the trees; the control differs on 140,800 (D's own effect)
+check_d_addendum_equiv: PASS

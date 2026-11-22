@@ -1,0 +1,68 @@
+0	am_chipset_interlace_enabled	3265	ldp	x2, x3, [x0, #8]
+4	am_chipset_interlace_enabled	3265	ldr	w3, [x3, #12]
+8	enter_one_cck	100	ldrb	w4, [x2, #24]
+c	am_timing_set_interlace	232	ldr	w5, [x2]
+10	am_timing_set_interlace	232	ubfx	x3, x3, #2, #1
+14	enter_one_cck	100	cmp	w4, w3
+18	enter_one_cck	100	b.eq	T
+1c	am_timing_set_interlace	232	cbz	w5, T
+20	am_timing_set_interlace	241	strb	w3, [x2, #24]
+24	am_timing_set_interlace	242	ldrh	w3, [x2, #16]
+28	am_timing_tick	166	ldr	x4, [x2, #8]
+2c	current_line_length	57	ldr	w6, [x2, #4]
+30	am_timing_tick	168	add	w3, w3, #0x1
+34	am_timing_tick	168	and	w3, w3, #0xffff
+38	am_timing_tick	179	ldrh	w5, [x2, #18]
+3c	am_timing_tick	166	add	x4, x4, #0x1
+40	am_timing_tick	168	strh	w3, [x2, #16]
+44	am_timing_tick	166	str	x4, [x2, #8]
+48	am_timing_tick	169	cmp	w6, #0x1
+4c	am_timing_tick	169	b.eq	T
+50	am_timing_tick	169	cmp	w3, #0xe3
+54	am_timing_tick	169	b.eq	T
+58	frame_line_count	76	mov	w3, #0x138
+5c	frame_line_count	80	ldrb	w4, [x2, #25]
+60	am_timing_tick	179	add	w3, w4, w3
+64	am_timing_tick	179	cmp	w3, w5
+68	am_timing_tick	179	b.eq	T
+6c	am_timing_tick	179	b	T
+70	am_timing_tick	145	cbnz	w5, T
+74	enter_one_cck	311	mov	w0, #0x2
+78	enter_one_cck	311	ret
+7c	am_timing_tick	181	ldr	w5, [x2, #20]
+80	am_timing_tick	195	eor	w4, w4, #0x1
+84	am_timing_tick	180	strh	wzr, [x2, #18]
+88	am_timing_tick	195	ldrb	w3, [x2, #24]
+8c	am_timing_tick	181	add	w5, w5, #0x1
+90	am_timing_tick	195	cmp	w3, #0x0
+94	am_timing_tick	195	csel	w3, w4, w3, ne
+98	am_timing_tick	181	str	w5, [x2, #20]
+9c	am_timing_tick	195	strb	w3, [x2, #25]
+a0	am_timing_tick	195	b	T
+a4	current_line_length	57	ldrb	w4, [x2, #26]
+a8	current_line_length	57	cbnz	w4, T
+ac	am_timing_tick	169	cmp	w3, #0xe3
+b0	am_timing_tick	169	b.eq	T
+b4	frame_line_count	76	mov	w3, #0x106
+b8	frame_line_count	76	b	T
+bc	am_timing_tick	169	cmp	w3, #0xe4
+c0	am_timing_tick	169	b.ne	T
+c4	am_timing_tick	176	add	w5, w5, #0x1
+c8	am_timing_tick	175	eor	w4, w4, #0x1
+cc	am_timing_tick	170	strh	wzr, [x2, #16]
+d0	am_timing_tick	176	and	w5, w5, #0xffff
+d4	frame_line_count	76	mov	w3, #0x106
+d8	am_timing_tick	175	strb	w4, [x2, #26]
+dc	am_timing_tick	176	strh	w5, [x2, #18]
+e0	am_timing_tick	179	b	T
+e4	am_timing_tick	175	ldrb	w4, [x2, #26]
+e8	am_timing_tick	176	add	w5, w5, #0x1
+ec	frame_line_count	76	mov	w3, #0x138
+f0	am_timing_tick	176	and	w5, w5, #0xffff
+f4	am_timing_tick	170	strh	wzr, [x2, #16]
+f8	am_timing_tick	176	strh	w5, [x2, #18]
+fc	am_timing_tick	175	eor	w4, w4, #0x1
+100	am_timing_tick	175	strb	w4, [x2, #26]
+104	am_timing_tick	179	b	T
+108	am_timing_tick	179	nop
+10c	am_timing_tick	179	nop

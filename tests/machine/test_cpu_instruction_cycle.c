@@ -382,7 +382,9 @@ static void test_memory_read16_write16_accept_every_address_on_the_map(void)
           "write16 at the old interim edge (1023) is ordinary chip RAM (ADR-0016)");
     CHECK(am_memory_read16(&memory, 1023u, &value) == AM_OK && value == 0x55AAu,
           "read16 at the old interim edge round-trips");
-    CHECK(am_memory_read16(&memory, 0x00080000u, &value) == AM_OK && value == 0x0000u,
+    /* R0565 ADR-0016 A1 (CC-46): amended where it lives - $080000 is chip RAM now (the repeat; it read 0 here only because chip[0] is 0),
+     * so the unmapped-gap probe moves to $C80000. Was: $080000. */
+    CHECK(am_memory_read16(&memory, 0x00C80000u, &value) == AM_OK && value == 0x0000u,
           "read16 in the unmapped gap follows the convention: $0000, AM_OK (H-M1)");
 }
 

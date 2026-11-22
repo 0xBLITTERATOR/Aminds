@@ -1,0 +1,51 @@
+# R0565 Gate 4 (D-A3.1): the tick's layout against R0563's sat x1 image, from the investigation's -g builds (DWARF line attribution, attr.py;
+# imgg-t7c is the -g build of the research tree whose plain build is 8d83b210..., the c3 image byte for byte; x1 = R0563 boot x1's code).
+## first offset of each inlined block in enter_one_cck.part.0 (audio, Copper, sprites)
+x1   468 aud_arc 738 cop_tick 7c8 spr_tick 
+t7c  468 aud_arc 738 cop_tick 7c8 spr_tick 
+r65  480 cop_tick 510 spr_tick 720 aud_arc 
+## regattr.py t7c enter_one_cck.part.0 x1 (regions differing from x1, instructions by inlined function)
+differing regions: 50; instructions in them: base 295, other 299
+   blt_step                     base   55   other   57
+   blt_line_pixel               base   49   other   49
+   apply_clock_bits             base   30   other   31
+   word_boundary                base   25   other   20
+   memset                       base   21   other   22
+   am_chipset_tick              base   13   other   16
+   bpl_ddf_window               base   10   other   16
+   am_cia_tod_tick              base   12   other   11
+   icr_raise                    base   11   other   10
+   cop_execute                  base    8   other    8
+   am_chipset_disk_input        base    6   other    8
+   aud_tick                     base    7   other    7
+   dsk_tick                     base    7   other    6
+   bpl_tick                     base    7   other    1
+   ser_rx                       base    4   other    4
+   enter_one_cck                base    4   other    4
+   is_sync_position             base    4   other    3
+   am_drive_word_boundary       base    2   other    5
+   blt_modulo                   base    3   other    3
+   dsk_serializer_boundary      base    3   other    3
+   aud_deliver                  base    2   other    2
+   spr_tick                     base    2   other    2
+   ser_tick                     base    1   other    3
+   ser_tx                       base    2   other    2
+   derive_ipl                   base    1   other    2
+   cop_tick                     base    2   other    0
+   gap_words                    base    1   other    1
+   blt_tick                     base    1   other    1
+   ser_requiet_rx               base    0   other    2
+   am_den_record_append         base    2   other    0
+## regattr.py r65 enter_one_cck.part.0 x1 (the sat c1 image's code)
+differing regions: 377; instructions in them: base 1224, other 1196
+   bpl_tick                     base  132   other  115
+   memset                       base   89   other   87
+   dsk_tick                     base   83   other   82
+   dsk_serializer_boundary      base   69   other   69
+   blt_step                     base   67   other   56
+   spr_tick                     base   64   other   58
+   aud_arc                      base   60   other   59
+   cop_tick                     base   52   other   54
+   xor_longs                    base   49   other   49
+   enter_one_cck                base   43   other   45
+   bpl_ddf_window               base   35   other   49

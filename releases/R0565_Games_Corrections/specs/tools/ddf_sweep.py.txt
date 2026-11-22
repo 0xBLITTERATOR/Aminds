@@ -1,0 +1,38 @@
+# R0565 Gate 1 (2026-11-22): the hires DDF word-count sweep. Rules: old = today (D3 + A1), g0 = Gate 0 scratch, q4 = ADR-0026 A3 (this release). formula = node0072.
+# hires only (lores untouched by all rules: unit 8, no extra unit)
+MIN,MAX=0x18,0xD8
+def win(strt,stop,rule):
+    s=strt&0xFC; e=stop&0xFC
+    s=max(s,MIN); e=min(e,MAX); clamped=e
+    if e<s: return 0
+    r=s+(((e-s)+7)&0xFFF8)
+    if r<=MAX: e=r
+    last=e
+    if rule=='old':
+        if e+4<=MAX: last=e+4
+    elif rule=='g0':
+        last=e+4
+    elif rule=='q4':
+        if e+4<=MAX or clamped==MAX: last=e+4
+    return ((last+4)-s)//4
+def formula(strt,stop):
+    s=max(strt&0xFC,MIN); e=min(stop&0xFC,MAX)
+    return 0 if e<s else (e-s)//4+2
+cases=[(0x3C,0xD4),(0x38,0xD4),(0x3C,0xD0),(0x30,0xD8),(0x18,0xD8),(0x1C,0xD8),(0x3C,0xD8),(0x30,0xD4),(0x18,0xD4),(0x30,0xFF)]
+print("case      old g0 q4 formula")
+for a,b in cases: print("$%02X/$%02X  %3d %2d %2d %3d"%(a,b,win(a,b,'old'),win(a,b,'g0'),win(a,b,'q4'),formula(a,b)))
+import itertools
+d_g0=d_q4=g0_not_q4=0; q4_vs_formula_at_d8=0; old_vs_formula=0
+for a,b in itertools.product(range(256),range(256)):
+    o,g,q=win(a,b,'old'),win(a,b,'g0'),win(a,b,'q4')
+    d_g0+= (g!=o); d_q4+=(q!=o); g0_not_q4+=(g!=q)
+    if min(b&0xFC,MAX)==MAX and max(a&0xFC,MIN)<=MAX and q!=formula(a,b): q4_vs_formula_at_d8+=1
+print("raw pairs where g0 differs from today:",d_g0)
+print("raw pairs where q4 differs from today:",d_q4)
+print("raw pairs where g0 and q4 differ:",g0_not_q4)
+print("pairs with clamped stop $D8 where q4 != node0072 formula:",q4_vs_formula_at_d8)
+bad=0
+for a,b in itertools.product(range(256),range(256)):
+    o,q=win(a,b,'old'),win(a,b,'q4')
+    if q!=o and not (q==o+1 and min(b&0xFC,MAX)==MAX): bad+=1
+print("q4 changes that are not +1 word at clamped stop $D8:",bad)

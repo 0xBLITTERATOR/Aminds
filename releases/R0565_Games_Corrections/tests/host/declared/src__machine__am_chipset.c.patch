@@ -1,0 +1,159 @@
+diff --git a/src/machine/am_chipset.c b/src/machine/am_chipset.c
+index 006dc64..aa5dfff 100644
+--- a/src/machine/am_chipset.c
++++ b/src/machine/am_chipset.c
+@@ -2206,12 +2206,23 @@ am_status_t am_chipset_custom_write(am_chipset_t *chipset, uint8_t reg, uint16_t
+          * write has not been through the manual's sequence, and
+          * inventing a clear for it would answer a question no source
+          * asks.
++         * [R0565 (ADR-0031 Amendment A3, RATIFIED 2026-11-22; CC-42):
++         * the arming write still clears nothing, but the STARTING
++         * write - bit 15 now and before, node0192 step 4, "This
++         * actually starts the DMA" - clears `dsk_synced` too, a start
++         * written over a running transfer included (CC-42). The match
++         * that starts a WORDSYNC read (node0194, node0195) belongs to a
++         * started DMA: one seen while disarmed or only armed opens
++         * nothing that survives the start (Pang). DSKSYN in INTREQ is
++         * unchanged (set at every match), and the gate still survives a
++         * DMACON suspend.]
+          */
+         if ((value & AM_CHIPSET_DSKLEN_DMAEN) != 0u) {
+             if ((chipset->dsk_len & AM_CHIPSET_DSKLEN_DMAEN) != 0u) {
+                 uint16_t length = (uint16_t)(value & AM_CHIPSET_DSKLEN_LENGTH);
+ 
+                 chipset->dsk_active = 1u;
++                chipset->dsk_synced = 0u;   /* R0565 (ADR-0031 A3, CC-42): the starting write closes the WORDSYNC gate */
+                 /*
+                  * R0464 (A1.2 item 5) - LENGTH 0 KEEPS ITS RATIFIED
+                  * MEANING, and keeps it by arithmetic rather than by a
+@@ -2238,6 +2249,9 @@ am_status_t am_chipset_custom_write(am_chipset_t *chipset, uint8_t reg, uint16_t
+                  * words are discarded and never reach RAM or the disk.
+                  *
+                  * NOT CLEARED HERE: `dsk_synced` (ratified, below), and
++                 * [R0565 (ADR-0031 A3): `dsk_synced` IS cleared by this
++                 * starting write, just above - CC-42; still not by the
++                 * arming write]
+                  * a word ALREADY PRESENTED by the serializer - dsk_wout,
+                  * dsk_wout_valid and the clock. That word is on the
+                  * wire and finishes its period; re-phasing the clock
+@@ -2977,6 +2991,7 @@ am_status_t am_chipset_custom_decode(uint16_t offset, uint8_t *out_select,
+     case 0x0020u: select = AM_CHIPSET_CUSTOM_DSKPTH;    cls = AM_CHIPSET_CUSTOM_CLASS_WRITE; break;
+     case 0x0022u: select = AM_CHIPSET_CUSTOM_DSKPTL;    cls = AM_CHIPSET_CUSTOM_CLASS_WRITE; break;
+     case 0x0024u: select = AM_CHIPSET_CUSTOM_DSKLEN;    cls = AM_CHIPSET_CUSTOM_CLASS_WRITE; break;
++    case 0x002Au: select = AM_CHIPSET_CUSTOM_VPOSW;     cls = AM_CHIPSET_CUSTOM_CLASS_BEAM_WRITE; break;   /* R0565 (ADR-0040 A1 G1): bit 15 only, routed by memory */
+     case 0x0026u: select = AM_CHIPSET_CUSTOM_DSKDAT;    cls = AM_CHIPSET_CUSTOM_CLASS_WRITE; break;
+     case 0x007Eu: select = AM_CHIPSET_CUSTOM_DSKSYNC;   cls = AM_CHIPSET_CUSTOM_CLASS_WRITE; break;
+     /*
+@@ -3481,7 +3496,9 @@ am_status_t am_chipset_disk_input(am_chipset_t *chipset, uint16_t word)
+          * dsk_synced is set at EVERY match, whatever WORDSYNC says -
+          * ADR-0031 D1's own wording ("set at the sync match") - and
+          * being uniform costs nothing, because nothing reads the field
+-         * unless WORDSYNC is on.
++         * unless WORDSYNC is on. [R0565 (ADR-0031 A3, CC-42): a match
++         * seen before the transfer STARTS no longer opens the gate for
++         * it - the starting DSKLEN write clears `dsk_synced`.]
+          *
+          * DSKSYN IS INDEPENDENT OF WORDSYNC, and that is the whole of
+          * F-DK4: "In addition, the DSKSYNC bit in INTREQ is set when
+@@ -4095,6 +4112,10 @@ am_status_t am_chipset_beam_read(const am_chipset_t *chipset,
+  *
+  * It is not only fidelity. The clamp is what BOUNDS THE BUS'S DENIAL
+  * LOOP: a clamped window always ends by $DF (lores) or $DB (hires), so
++ * [R0565 (ADR-0026 Amendment A3): "ends by $DF in either mode" - at a
++ * clamped hires stop of $D8 the unit after the stop is fetched and the
++ * window ends at $E0; $DF < $E2 and hpos $00-$17 are not reached, so
++ * the argument holds as written]
+  * hpos $00-$17's twelve even slots are CPU-eligible on every line no
+  * matter what a program writes into the two registers. Without it a
+  * pathological DDF pair could deny the 68000 an entire line, and the
+@@ -4190,6 +4211,14 @@ typedef struct bpl_window {
+  *     fetched at this limit" MECHANICAL rather than a named exception:
+  *     at stop $D8 the pair's second unit would start at $DC, so it does
+  *     not happen; at stop $D4 it starts at $D8 and does.
++ *     [R0565 (ADR-0026 Amendment A3, RATIFIED 2026-11-22, his Q4 a):
++ *     EXCEPT WHEN THE MASKED-CLAMPED DDFSTOP ITSELF IS $D8 - then the
++ *     further unit IS fetched, at $DC, and the window ends at $E0:
++ *     node0072's "DDFSTRT = DDFSTOP - (4 * (word count - 2)) for high
++ *     resolution", 44 words at $30/$D8 (Lionheart) and 50 at $18/$D8.
++ *     node0085's "only one word is fetched at this limit" is the
++ *     recorded dissent, R-DDF-D8. A stop of $D4-$D7 that A1's rounding
++ *     lands on $D8 keeps the suppression ($38/$D4 = 41).]
+  *
+  * TWO PROPERTIES THIS COMPUTATION HAS, both load-bearing elsewhere:
+  *
+@@ -4215,6 +4244,7 @@ static bpl_window_t bpl_ddf_window(const am_chipset_t *chipset, int hires)
+     uint16_t mask = hires ? 0x00FCu : 0x00F8u;
+     uint16_t start = (uint16_t)(chipset->ddfstrt & mask & 0x00FFu);
+     uint16_t stop = (uint16_t)(chipset->ddfstop & mask & 0x00FFu);
++    uint16_t clamped_stop;
+     uint16_t last;
+ 
+     w.unit = hires ? 4u : 8u;
+@@ -4224,6 +4254,7 @@ static bpl_window_t bpl_ddf_window(const am_chipset_t *chipset, int hires)
+     if (stop > AM_CHIPSET_DDF_MAX) {
+         stop = AM_CHIPSET_DDF_MAX;
+     }
++    clamped_stop = stop;   /* R0565 (ADR-0026 A3): the masked-clamped stop, before A1's rounding */
+     w.start = start;
+     if (stop < start) {
+         /* CONVENTION CC-15, re-scoped to the genuine residue: a window
+@@ -4238,6 +4269,9 @@ static bpl_window_t bpl_ddf_window(const am_chipset_t *chipset, int hires)
+      * FIRST ROUNDED UP TO THE DDFSTRT-ANCHORED 8-CCK BLOCK GRID, unless
+      * the rounded stop would pass the $D8 clamp, in which case it
+      * stands unrounded. Fact 4 above then runs on that stop, unchanged.
++     * [R0565 (ADR-0026 A3): fact 4 runs on it with A3's one clause - the
++     * further hires unit is also fetched when the CLAMPED stop (kept
++     * below as clamped_stop, before this rounding) is $D8.]
+      *
+      * IT IS PLACED HERE, AFTER CC-15's RETURN, AND THE ORDER IS THE
+      * RULE: an INVERTED window is never rounded, because rounding one
+@@ -4260,7 +4294,30 @@ static bpl_window_t bpl_ddf_window(const am_chipset_t *chipset, int hires)
+         }
+     }
+     last = stop;
+-    if (hires && (uint16_t)(stop + w.unit) <= AM_CHIPSET_DDF_MAX) {
++    /* R0565 (ADR-0026 A3): the further hires unit, suppressed past the $D8
++     * clamp except at a masked-clamped stop of $D8 itself (node0072's
++     * formula; node0085 the dissent). There the rounding never moved the
++     * stop ($D8 is on the grid, or the rounding would pass $D8), so
++     * stop == clamped_stop == $D8 and last is $DC. */
++    /* ADR-0026 A3, addendum D-A3.1 (A3.2) (R0565 Gate 4; RATIFIED by
++     * Francesco 2026-11-22, "a: ratifico (Recommended)"): THE NEW MACHINE
++     * WRITES D's CLAUSE IN AN EQUIVALENT FORM, ON PURPOSE. The spec's
++     * "stop + unit <= $D8 || clamped_stop == $D8" is written here as
++     * "stop + unit <= $D8 + unit * (clamped_stop == $D8)". The two are the
++     * same function: stop is at most $D8 at this point, so with a clamped
++     * stop of $D8 both are true, and otherwise both read stop + unit <= $D8.
++     * Checked exhaustively: every DDFSTRT and DDFSTOP from 0 to 1023, in both
++     * modes, gives the same window (R0565 tests/host/check_d_addendum_equiv.sh,
++     * 0 of 2,097,152 differ). The reason is not behaviour. With the spec's
++     * text the board compiler (GCC 15.2.1, -O3, LTO) lays out the inlined
++     * per-colour-clock function (enter_one_cck.part.0) differently, the audio
++     * arcs placed behind cop_tick and spr_tick, and on Spooky Town rule L
++     * failed at t = 10 (-9,905 us, boot 1 of R0565's sitting); this text gives
++     * back R0563's sat layout there. That the layout costs the time is
++     * INFERRED, not established (R0565 docs/gate4/t10_investigation.md). The
++     * Frozen Reference keeps the spec's text; check_r0565_twins.sh declares
++     * this one substitution. */
++    if (hires && (uint16_t)(stop + w.unit) <= (uint16_t)(AM_CHIPSET_DDF_MAX + (uint16_t)((clamped_stop == AM_CHIPSET_DDF_MAX) * w.unit))) {
+         last = (uint16_t)(stop + w.unit);
+     }
+     w.end = (uint16_t)(last + w.unit);
+@@ -4352,6 +4409,8 @@ static int bpl_vertical_open(const am_chipset_t *chipset, uint16_t vpos)
+  *   DEFENSIVE AND UNREACHABLE. Proof, both modes: the $D8 clamp puts
+  *   the last unit's start at $D8 at the latest, so the window ends by
+  *   $DB in hires (4-CCK unit) and $DF in lores (8-CCK unit) - both
++ *   [R0565 (ADR-0026 A3): "$DF in either mode" - a clamped hires stop
++ *   of $D8 fetches its further unit at $DC and the window ends at $E0]
+  *   short of the 227/228-CCK line, so the ordinary clause above has
+  *   always fired long before hpos reaches 0 again. It is kept as
+  *   defence and NAMED as unreachable (Manifest Sec 7.2), not presented
+@@ -4473,6 +4532,8 @@ static void bpl_tick(am_chipset_t *chipset, const struct am_timing *timing,
+                  *
+                  * ON OVERFLOW - the 50th landing of a line the DDF clamps
+                  * to at most 49 - the run is flushed and the landing
++                 * [R0565 (ADR-0026 A3): at most 50 - $18/$D8 hires
++                 * lands 50 times, ending at $E0; 64 still covers it]
+                  * loads directly. Still exact; see the header for why 64
+                  * is not a load-bearing constant.
+                  */

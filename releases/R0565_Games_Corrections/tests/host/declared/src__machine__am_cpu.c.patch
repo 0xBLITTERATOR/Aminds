@@ -1,0 +1,330 @@
+diff --git a/src/machine/am_cpu.c b/src/machine/am_cpu.c
+index e48ef3c..4da6f1e 100644
+--- a/src/machine/am_cpu.c
++++ b/src/machine/am_cpu.c
+@@ -1728,7 +1728,9 @@ static void timing_publish_movem(am_cpu_t *cpu, uint16_t kind,
+  *   - 0-3: reset and bus error - not instruction-originated, or not
+  *     modelled (vector 3, Address Error, has its own primitive and its
+  *     own convention, below);
+- *   - 9 (Trace): no code generates it yet;
++ *   - 9 (Trace): no code generates it yet; [R0565 (ADR-0087, RATIFIED
++ *     2026-11-22): it does now - am_cpu_take_trace - and vector 9 has
++ *     its Table 8-14 row, Trace 34(4/3), below]
+  *   - 10/11 (A-line/F-line): Table 8-14 has NO row for them, so
+  *     publishing anything would fabricate (Manifest Sec 6.4);
+  *   - 24-31 (interrupt entry): excluded, because the entry path
+@@ -1757,6 +1759,10 @@ static void timing_publish_movem(am_cpu_t *cpu, uint16_t kind,
+  */
+ static int timing_exception_entry_cell(uint8_t vector_number, am_cpu_timing_cell_t *out_cell)
+ {
++    if (vector_number == 9u) {
++        out_cell->n = 34u; out_cell->r = 4u; out_cell->w = 3u; /* Trace, Table 8-14 (R0565, ADR-0087 D4) */
++        return 1;
++    }
+     if (vector_number >= 32u && vector_number <= 47u) {
+         out_cell->n = 34u; out_cell->r = 4u; out_cell->w = 3u; /* TRAP Instruction */
+         return 1;
+@@ -1863,6 +1869,12 @@ am_status_t am_cpu_reset(am_cpu_t *cpu, am_memory_t *memory)
+      * and zeroed here for exactly the same reason am_cpu_init needs no
+      * such line - its memset already covers it. */
+     cpu->reset_line = 0;
++    /* R0565 (ADR-0011 A1, ADR-0087 D1): no instruction is executing and no
++     * trace is pending after a reset (the reset exception drops a trace,
++     * UM 6.3.8). In the commit block for `stopped`'s reason; am_cpu_init's
++     * memset covers both. */
++    cpu->cur_opcode = 0u;
++    cpu->trace_pending = 0u;
+     /* R0326: the field belongs to the commit block, so the failure
+      * paths above still leave cpu completely untouched. Cleared, not
+      * published: the RESET SEQUENCE's own documented cost (Table 8-14,
+@@ -1918,9 +1930,153 @@ am_status_t am_cpu_raise_exception(am_cpu_t *cpu, am_memory_t *memory, uint8_t v
+     if (timing_exception_entry_cell(vector_number, &entry_cell)) {
+         timing_publish_cell(cpu, (uint16_t)AM_CPU_TIMING_KIND_EXACT, &entry_cell);
+     }
++    /* R0565 (ADR-0087 D2): an illegal (4), privileged (8) or line A/F (10,
++     * 11) instruction is not traced - "If the instruction is not executed
++     * because ... the instruction is illegal or privileged, the trace
++     * exception does not occur" (UM 6.3.8; line A/F by UM 6.3.6's
++     * "Illegal and Unimplemented Instructions" [inferred]). TRAP, TRAPV,
++     * CHK and divide by zero keep it (D3). On success only. */
++    if (vector_number == 4u || vector_number == 8u || vector_number == 10u || vector_number == 11u) {
++        cpu->trace_pending = 0u;
++    }
++    return AM_OK;
++}
++
++/*
++ * R0565 (ADR-0087 D4, RATIFIED 2026-11-22) - the trace entry; the contract is at its declaration in am_cpu.h. The CPU
++ * module stays the only writer of CPU state (Manifest Sec 15.6): the machine reads trace_pending and calls this.
++ */
++am_status_t am_cpu_take_trace(am_cpu_t *cpu, am_memory_t *memory)
++{
++    am_status_t status;
++
++    if (cpu == NULL) {
++        return AM_ERROR_INVALID_ARGUMENT;
++    }
++    if (!cpu->initialized) {
++        return AM_ERROR_NOT_INITIALIZED;
++    }
++    if (cpu->trace_pending == 0u) {
++        return AM_ERROR_INVALID_ARGUMENT;
++    }
++    status = am_cpu_raise_exception(cpu, memory, 9u);
++    if (status != AM_OK) {
++        return status;   /* trace_pending and stopped untouched: the next step retries the entry */
++    }
++    cpu->trace_pending = 0u;
++    cpu->stopped = 0;    /* D6: a traced STOP resumes through its trace (PRM STOP, the family text) */
+     return AM_OK;
+ }
+ 
++/*
++ * R0565 (ADR-0011 Amendment A1, RATIFIED 2026-11-22; convention CC-47) - THE BYTES OF THE INSTRUCTION CONSUMED BEFORE A
++ * DATA ACCESS FAULTED: 2 (the opcode word) + the extension words read before the faulting access, so that a data-access
++ * Address Error stacks X + ae_consumed_bytes (UM 6.3.9.1: "advanced 2-10 bytes beyond the address of the first word of the
++ * instruction that made the reference causing the bus error"; 6.3.10: the same for an address error). Extension words are
++ * consumed in instruction-stream order, each operand's immediately before its first access, so for every instruction but
++ * MOVE this is the instruction's length, and for MOVE a source fault excludes the destination's words. This instruction's
++ * own words only (his E-1 a): WinUAE's prefetch adjustments are not followed (R-AE-PREFETCH).
++ *
++ * Decoded from cpu->cur_opcode, the opcode word am_cpu_execute_instruction stored before dispatch; it reads no memory and
++ * costs nothing on the hot path. THE TABLE, in this order (spec section E item 3):
++ *   MOVE/MOVEA (lines 1-3)                         2 + src (read) / 2 + src + dst (write); sizes in BYTES (1, 2, 4)
++ *   0000 1000 xx eeeeee  static bit ops            2 + 2 + ea
++ *   0000 ddd1 xx 001 aaa MOVEP                     2 + 2
++ *   0000 ddd1 xx eeeeee  dynamic bit ops           2 + ea
++ *   ORI/ANDI/EORI to CCR and SR                    4
++ *   0000 xxx0 ss eeeeee  the other immediates      2 + (ss == 10 ? 4 : 2) + ea
++ *   0100 1x00 1s eeeeee, mode >= 2  MOVEM          2 + 2 + ea
++ *   0100 1110 0101 0rrr  LINK                      4
++ *   0100 1110 0111 0010  STOP                      4
++ *   0100 1110 01xx xxxx  every other (TRAP, UNLK, MOVE USP, RESET, NOP, RTE, RTS, TRAPV, RTR)   2
++ *   0110 cccc dddddddd   Bcc/BSR                   d8 == 0 ? 4 : 2
++ *   0101 cccc 11 001 rrr DBcc                      4
++ *   1110 xxxx ss xxxxxx, ss != 11  register shifts 2 (bits 5-3 are a count/register and a type, not a mode)
++ *   1110 0xxx 11 eeeeee  memory shifts             2 + ea
++ *   every other <ea> form (lines 4, 5, 8, 9, B, C, D)   2 + ea, the size from the size field where the <ea> may be #imm
++ *   register-only forms (the <ea> mode 0 or 1, the register-pair forms)   2 (ea is 0 for modes 0 and 1)
++ * Two lines and one opcode carry no <ea> in bits 5-0 and the table names no row for them; they are given the opcode word
++ * alone, 2, so the function has no undefined input: line 7 (MOVEQ, register-only), lines A/F (unimplemented, vector 10/11)
++ * and ILLEGAL $4AFC (whose bits 5-0 would otherwise decode as TAS #imm; found by T-E-LEN at Gate 3). None of them,
++ * nor the register-only forms, the CCR/SR immediates or the register shifts, can reach this function at a data fault.
++ */
++static uint32_t ea_extension_bytes(uint8_t mode, uint8_t reg, uint8_t size);
++
++static uint32_t ae_consumed_bytes(uint16_t op, uint8_t is_write)
++{
++    uint8_t mode = (uint8_t)((op >> 3) & 7u);
++    uint8_t reg = (uint8_t)(op & 7u);
++
++    switch (op >> 12) {
++    case 0x1u: case 0x2u: case 0x3u: {
++        /* MOVE/MOVEA: MOVE's size code 1 = byte, 3 = word, 2 = long, converted to BYTES (ea_extension_bytes tests 4) */
++        uint8_t nb = (uint8_t)(((op >> 12) == 1u) ? 1u : (((op >> 12) == 3u) ? 2u : 4u));
++        uint32_t src = ea_extension_bytes(mode, reg, nb);
++
++        if (is_write == 0u) {
++            return 2u + src;
++        }
++        return 2u + src + ea_extension_bytes((uint8_t)((op >> 6) & 7u), (uint8_t)((op >> 9) & 7u), nb);
++    }
++    case 0x0u: {
++        uint8_t ss = (uint8_t)((op >> 6) & 3u);
++
++        if ((op & 0xFF00u) == 0x0800u) {
++            return 2u + 2u + ea_extension_bytes(mode, reg, 1u);           /* static bit ops: the bit-number word */
++        }
++        if ((op & 0x0138u) == 0x0108u) {
++            return 2u + 2u;                                                /* MOVEP: its displacement word */
++        }
++        if ((op & 0x0100u) != 0u) {
++            return 2u + ea_extension_bytes(mode, reg, 1u);                 /* dynamic bit ops */
++        }
++        if (op == 0x003Cu || op == 0x007Cu || op == 0x023Cu || op == 0x027Cu || op == 0x0A3Cu || op == 0x0A7Cu) {
++            return 4u;                                                     /* ORI/ANDI/EORI to CCR and to SR */
++        }
++        return 2u + ((ss == 2u) ? 4u : 2u)
++                  + ea_extension_bytes(mode, reg, (uint8_t)((ss == 0u) ? 1u : ((ss == 1u) ? 2u : 4u)));   /* the immediates */
++    }
++    case 0x4u:
++        if ((op & 0xFB80u) == 0x4880u && mode >= 2u) {
++            return 2u + 2u + ea_extension_bytes(mode, reg, 2u);           /* MOVEM: the register mask word */
++        }
++        if ((op & 0xFFF8u) == 0x4E50u) {
++            return 2u + 2u;                                                /* LINK: its displacement word */
++        }
++        if (op == 0x4E72u) {
++            return 2u + 2u;                                                /* STOP: its immediate */
++        }
++        if ((op & 0xFFC0u) == 0x4E40u) {
++            return 2u;                                                     /* TRAP, UNLK, MOVE USP, RESET, NOP, RTE, RTS, TRAPV, RTR */
++        }
++        if (op == 0x4AFCu) {
++            return 2u;   /* ILLEGAL: no <ea> (its bits 5-0 are not an operand); vector 4, never a data fault */
++        }
++        return 2u + ea_extension_bytes(mode, reg, 2u);                     /* no line-4 form has a long #imm on a 68000 */
++    case 0x5u:
++        if ((op & 0x00F8u) == 0x00C8u) {
++            return 4u;                                                     /* DBcc: its displacement word */
++        }
++        return 2u + ea_extension_bytes(mode, reg, 2u);                     /* ADDQ, SUBQ, Scc */
++    case 0x6u:
++        return ((op & 0x00FFu) == 0u) ? 4u : 2u;                           /* Bcc/BSR: a 16-bit displacement word or none */
++    case 0x8u: case 0x9u: case 0xBu: case 0xCu: case 0xDu: {
++        uint8_t opmode = (uint8_t)((op >> 6) & 7u);
++        uint8_t line = (uint8_t)(op >> 12);
++        uint8_t nb = (uint8_t)((opmode == 2u || (opmode == 7u && (line == 0x9u || line == 0xBu || line == 0xDu))) ? 4u : 2u);
++
++        return 2u + ea_extension_bytes(mode, reg, nb);                     /* .L, or ADDA/SUBA/CMPA .L: a long #imm */
++    }
++    case 0xEu:
++        if (((op >> 6) & 3u) != 3u) {
++            return 2u;                                                     /* register shifts and rotates */
++        }
++        return 2u + ea_extension_bytes(mode, reg, 2u);                     /* memory shifts */
++    default:
++        return 2u;                                                         /* line 7 (MOVEQ), lines A and F */
++    }
++}
++
+ am_status_t am_cpu_raise_address_error(am_cpu_t *cpu, am_memory_t *memory,
+                                         uint32_t fault_address, uint8_t function_code,
+                                         uint8_t is_write, uint8_t is_instruction)
+@@ -1928,6 +2084,7 @@ am_status_t am_cpu_raise_address_error(am_cpu_t *cpu, am_memory_t *memory,
+     am_status_t status;
+     uint32_t handler_address;
+     uint32_t new_ssp;
++    uint32_t pushed_pc;
+     uint16_t old_sr;
+     uint16_t status_word;
+ 
+@@ -1953,8 +2110,15 @@ am_status_t am_cpu_raise_address_error(am_cpu_t *cpu, am_memory_t *memory,
+     /* Real hardware push order: pc first (highest address, new_ssp+10), sr second
+      * (new_ssp+8), ir third (new_ssp+6, disclosed placeholder - see am_cpu_raise_
+      * address_error's own doc comment), fault_address fourth (new_ssp+2), status
+-     * word last (new_ssp+0, the new top of stack). */
+-    status = am_memory_write32(memory, new_ssp + 10u, cpu->pc);
++     * word last (new_ssp+0, the new top of stack). [R0565 (ADR-0011 A1): the
++     * pc pushed for a DATA access is X + 2 + E, CC-47, below.] */
++    /* R0565 (ADR-0011 Amendment A1, CC-47): a DATA access stacks X + 2 + the
++     * extension bytes consumed before it (ae_consumed_bytes, from the
++     * executing opcode; cpu->pc is still X - handlers never advance pc
++     * before their accesses succeed). The instruction-fetch case keeps the
++     * odd fetch address, out of R0565's scope (R-AE-FETCHPC). */
++    pushed_pc = (is_instruction != 0u) ? cpu->pc : cpu->pc + ae_consumed_bytes(cpu->cur_opcode, is_write);
++    status = am_memory_write32(memory, new_ssp + 10u, pushed_pc);
+     if (status != AM_OK) {
+         return status; /* cpu AND memory both completely untouched: the pc push failed first */
+     }
+@@ -1988,6 +2152,10 @@ am_status_t am_cpu_raise_address_error(am_cpu_t *cpu, am_memory_t *memory,
+      * wrapper or call-site edit at all. */
+     timing_publish_cell(cpu, (uint16_t)AM_CPU_TIMING_KIND_CONVENTION,
+                         &k_timing_address_error_entry);
++    /* R0565 (ADR-0087 D2): an instruction aborted by an address error is not
++     * traced (UM 6.3.8) - every caller: the data wrappers and the odd-pc
++     * fetch check (whose trace D8 has already dropped). On success only. */
++    cpu->trace_pending = 0u;
+     return AM_OK;
+ }
+ 
+@@ -2260,6 +2428,12 @@ static void write_address_register(am_cpu_t *cpu, uint8_t reg, uint32_t value)
+  *
+  * Only a first representative slice of handlers is converted so far -
+  * see ADR-0011's own Consequences for the tracked rollout campaign.
++ *
++ * [R0565 (ADR-0011 Amendment A1, RATIFIED 2026-11-22; CC-47): the frame
++ * these wrappers raise no longer stacks the faulting instruction's own
++ * address - am_cpu_raise_address_error stacks X + 2 + the extension
++ * bytes consumed before the access (ae_consumed_bytes). The wrappers
++ * themselves are unchanged.]
+  */
+ static uint8_t data_access_function_code(const am_cpu_t *cpu)
+ {
+@@ -55910,6 +56084,19 @@ am_status_t am_cpu_execute_instruction(am_cpu_t *cpu, am_memory_t *memory)
+      * across a failed execution would let one RESET be consumed twice.
+      */
+     cpu->reset_line = 0;
++    /*
++     * R0565 (ADR-0087 D1, RATIFIED 2026-11-22) - T IS SAMPLED AT THE
++     * INSTRUCTION'S START: "If the T bit is set (on) at the beginning of
++     * the execution of an instruction, a trace exception is generated
++     * after the instruction is completed" (UM 6.3.8). Beside reset_line,
++     * before the odd-pc check (so a fetch Address Error drops it through
++     * the primitive, D2) and before dispatch (so an SR write inside the
++     * instruction moves nothing it began with, D7). The same stated
++     * deviation from untouched-on-failure as reset_line: a transient report
++     * about the instruction now executing. On ANY failed return it is
++     * cleared again below (ADR-0015 D6's retry samples T at its own top).
++     */
++    cpu->trace_pending = (uint8_t)((cpu->sr & AM_CPU_SR_TRACE) != 0u);
+ 
+     if ((cpu->pc & 1u) != 0u) {
+         /* R0310/ADR-0010: instruction-fetch Address Error - checked BEFORE the opcode
+@@ -55917,7 +56104,11 @@ am_status_t am_cpu_execute_instruction(am_cpu_t *cpu, am_memory_t *memory)
+          * 6=supervisor program, 2=user program (standard MC68000 function-code
+          * encoding); is_write=0 (a read); is_instruction=1. */
+         uint8_t function_code = ((cpu->sr & AM_CPU_SR_SUPERVISOR) != 0u) ? 6u : 2u;
+-        return am_cpu_raise_address_error(cpu, memory, cpu->pc, function_code, 0u, 1u);
++        status = am_cpu_raise_address_error(cpu, memory, cpu->pc, function_code, 0u, 1u);
++        if (status != AM_OK) {
++            cpu->trace_pending = 0u;   /* R0565 (ADR-0087 D1): a failed execution leaves no trace pending */
++        }
++        return status;
+     }
+ 
+     /*
+@@ -55936,6 +56127,7 @@ am_status_t am_cpu_execute_instruction(am_cpu_t *cpu, am_memory_t *memory)
+      */
+     status = am_memory_prefetch_read16(memory, cpu->pc, &opcode);
+     if (status != AM_OK) {
++        cpu->trace_pending = 0u;   /* R0565 (ADR-0087 D1): as it was before this call - the sample is undone */
+         return status; /* cpu untouched */
+     }
+ 
+@@ -56005,10 +56197,21 @@ am_status_t am_cpu_execute_instruction(am_cpu_t *cpu, am_memory_t *memory)
+          * moves to the instruments, which is why R0402 repairs all four
+          * of them rather than deferring them.
+          */
+-        return am_cpu_raise_exception(cpu, memory, 4u);
++        cpu->cur_opcode = opcode;   /* R0565 (ADR-0011 A1): the field always names the opcode being executed */
++        status = am_cpu_raise_exception(cpu, memory, 4u);
++        if (status != AM_OK) {
++            cpu->trace_pending = 0u;   /* R0565 (ADR-0087 D1) */
++        }
++        return status;
+     }
+ 
+     entry = &k_opcode_table[row - 1u];
++    /* R0565 (ADR-0011 Amendment A1, CC-47): the executing opcode, read by
++     * am_cpu_raise_address_error's ae_consumed_bytes if a data access of
++     * this instruction faults. Immediately before dispatch; nothing else
++     * writes it (A1.2 item 6: the second write ahead of dispatch, after
++     * reset_line, on the same argument). */
++    cpu->cur_opcode = opcode;
+     status = entry->handler(cpu, memory, opcode);
+     /* R0326/ADR-0014 Decision 3 - the freshness backstop. A row
+      * whose timing data is not attached yet reports a disclosed
+@@ -56042,5 +56245,22 @@ am_status_t am_cpu_execute_instruction(am_cpu_t *cpu, am_memory_t *memory)
+         uint16_t ahead;
+         (void)am_memory_read16(memory, cpu->pc, &ahead);
+     }
++    /*
++     * R0565 (ADR-0087 D8, CC-48 (1), decided by his answer within "a: tutte
++     * raccomandate (Recommended)"): an instruction that completes with an
++     * odd pc is not traced - the Address Error of the next fetch, raised as
++     * today at the next execution's top, belongs to this instruction (UM
++     * 6.3.8's "aborted by ... address error" [inferred]). Next to the
++     * fetch-ahead's own pc test so the compiler shares it.
++     */
++    if (status == AM_OK && (cpu->pc & 1u) != 0u) {
++        cpu->trace_pending = 0u;
++    }
++    /* R0565 (ADR-0087 D1, Gate 2 condition 7): a failed execution is retried
++     * as the same work (ADR-0015 D6), and the retry samples T at its own
++     * top; a flag left set would make the next step take a trace instead. */
++    if (status != AM_OK) {
++        cpu->trace_pending = 0u;
++    }
+     return status;
+ }

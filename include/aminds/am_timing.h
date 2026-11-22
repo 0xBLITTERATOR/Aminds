@@ -229,6 +229,11 @@ am_status_t am_timing_reset(am_timing_t *timing);
  */
 am_status_t am_timing_tick(am_timing_t *timing);
 
+/* R0565 (ADR-0040 Amendment A1 G1): writes the frame flop (VPOSW bit 15) - stores is_long != 0, advances nothing; the
+ * current field's length follows it (C-IL7). Rejects NULL (AM_ERROR_INVALID_ARGUMENT) and an uninitialized clock
+ * (AM_ERROR_NOT_INITIALIZED). Its one caller is am_bus_field_flop_write, the bus owning the clock's only non-const pointer. */
+am_status_t am_timing_set_field_long(am_timing_t *timing, int is_long);
+
 /*
  * R0431 (ADR-0040 D3) - THE LACE INPUT, and the only way it ever enters
  * this clock. Stores BPLCON0 bit 2 as the interlace request; any

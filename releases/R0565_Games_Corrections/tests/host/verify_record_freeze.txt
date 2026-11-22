@@ -1,0 +1,36 @@
+R0565 freeze verify (2026-11-22): a clean clone (git clone --no-hardlinks of /home/francesco/projects/Aminds, detached at 836a7801, the freeze
+commit, main 41351761 merged in at 570ff9b9; status clean; the local Reference tags present) in /home/francesco/aminds-build/r0565-freeze-verify;
+cmake -B build-verify -S . -DCMAKE_BUILD_TYPE=Release; cmake --build build-verify -j3 --target verify under nice -n 19 and
+flock -x /home/francesco/aminds-build/.timing.lock; TMPDIR=/home/francesco/aminds-build/tmp. Each attempt started only when no other verify
+process was running (a ps wait loop); R0566's Gate 3 agent's verifies ran before attempt 1 (ended 20:09) and between the attempts (20:25-22:21).
+Logs not committed.
+
+[2026-11-22, 23:55: the line below was true after attempt 2 only, until attempt 3 passed (at the end). Fixed, not worked around.]
+VERIFY HAS NOT PASSED. THE FREEZE IS HELD: no merge to main, no tag push, no delivery.
+
+- Attempt 1 (20:09:19-20:25:19): VERIFY_EXIT=2 at R0541 T-WAKE-LAT (test_cores_wake_lat, ADR-0080 D12.4, threshold 550 ns, N-4):
+  "real p50 250 ns p90 625 ns", "[FAIL] real: p90 625 ns". 33,292 lines containing [PASS], 48,421 lines, no line beginning [FAIL] before it;
+  log sha256 prefix 262011c5e13c1eca. Load at the end 1.6; R0566's queued verify was waiting on the timing lock.
+- Re-run alone (22:21, ctest -R '^cores_wake_lat$' under the timing lock, the host quiet, load 1.5 falling): FAIL, real p50 334 ns p90 875 ns.
+- Attempt 2 (22:21:09-22:36:39), the same build tree: VERIFY_EXIT=2 at the same test, real p90 875 ns; 33,292 [PASS] lines, 47,481 lines;
+  log sha256 prefix c211a483cdac5668.
+- Three further runs alone of the freeze build's binary (22:37, load 0.9): p90 1,000, 958 and 875 ns: FAIL each time.
+- THE CONTROL: the freeze build's test_cores_wake_lat is cmp-identical to Gate 3's attempt-3 binary (/home/francesco/aminds-build/r0565-verify3/
+  build-verify/test_cores_wake_lat, e13c1f39), which PASSED in Gate 3's verify at p90 167 ns; that binary, run now, reads p90 1,000 and 1,042 ns
+  (FAIL). R0566's verify binary (/home/francesco/aminds-build/r0566-verify/), which passed at p90 166 ns, reads 708 and 666 ns now (FAIL).
+  R0566's later verify (r0566-verify-b, ending about 20:09) passed it at p90 500 ns. The variants' figures rose with it (ldar-arms-nothing p50
+  792 ns at Gate 3, 917-1,083 ns tonight). Reading: the host's wake latency has risen this evening, for a binary that is unchanged; the
+  failure is not R0565's code. That is a reading, not a pass: verify is not green, and the brief's rule (report a second failure) stops here.
+The identity at the freeze commit is recorded in tests/target/shipped_r0565/ (R0565 SHIPPED: ALL CHECKS PASS; c3 8d83b210 cmp-identical; shipped
+84efe43b).
+
+His answer, as received, to "Il congelamento di R0565 è fermo su un solo test, R0541 T-WAKE-LAT … Come procedo?": "a: riprova quando è calmo
+(Recommended)"; then "il mac era sotto sforzo, adesso dovrebbe essere libero" (his statement, not a measurement: the VM's macOS host had been
+under load). The coordinator's watch loop (/home/francesco/aminds-build/r0565-wakelat-watch.log, not committed) re-ran test_cores_wake_lat alone
+from attempt 1's build tree: 583 ns FAIL at 22:48, then PASS three times in a row, p90 334, 125 and 542 ns (22:49-22:51).
+- Attempt 3 (22:52:06-23:54:59), a fresh clean clone of 836a7801 (/home/francesco/aminds-build/r0565-freeze-verify-c3, status clean, nine
+  frozen-reference tags present), alone, load 0.35 at the start: VERIFY_EXIT=0. 34,495 lines containing [PASS] (the t7c record's count, the
+  same method), 50,390 lines, no line beginning [FAIL]; log sha256 prefix f0a90036dd50d3c8. R0541 T-WAKE-LAT real p50 84 ns p90 125 ns PASS;
+  R0536 T10 and T11 PASS; check_r0565_twins PASS; check_d_addendum_equiv PASS; check_reference_frozen "8aa205e5 plus 8 correction(s)";
+  check_cck_structure --verify DIFFERS, report-only (SC1 enter_one_cck.part.0 2,796 -> 2,800, 553 in changed regions), as at Gate 4.
+  The freeze proceeds on attempt 3.

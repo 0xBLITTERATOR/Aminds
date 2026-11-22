@@ -660,7 +660,8 @@ enum {
      * Copper-writable, outside CDANG's gate.
      */
     AM_CHIPSET_CUSTOM_CLXCON  = 185,   /* $DFF098, write - Denise (R0429) */
-    AM_CHIPSET_CUSTOM_CLXDAT  = 186    /* $DFF00E, READ EFFECT   (R0429) */
+    AM_CHIPSET_CUSTOM_CLXDAT  = 186,   /* $DFF00E, READ EFFECT   (R0429) */
+    AM_CHIPSET_CUSTOM_VPOSW   = 187    /* $DFF02A, BEAM WRITE: bit 15, the frame flop (R0565, ADR-0040 A1 G1) */
 };
 
 /*
@@ -713,7 +714,22 @@ enum {
      * on the R0411 COPJMP precedent: `memory->chipset` is a non-const
      * pointer and nothing is laundered.
      */
-    AM_CHIPSET_CUSTOM_CLASS_READ_EFFECT /* am_chipset_custom_read_effect - READS */
+    AM_CHIPSET_CUSTOM_CLASS_READ_EFFECT, /* am_chipset_custom_read_effect - READS */
+    /*
+     * R0565 (ADR-0040 Amendment A1 / ADR-0025 Amendment A1, G1,
+     * RATIFIED 2026-11-22) - THE BEAM-WRITE CLASS, for VPOSW $02A
+     * alone: its bit 15 writes the frame flop, which belongs to the
+     * clock, not to the chipset. A WORD WRITE only, and only when the
+     * memory has both the bus and the clock attached (else the
+     * window's placeholder, the bench posture); memory routes it to
+     * am_bus_field_flop_write (memory -> bus -> clock, R0467's shape)
+     * and am_chipset_custom_write never receives it. V8 and VHPOSW stay
+     * unclaimed: a write that rewrote the counters would let a memory
+     * access move machine time backwards (ADR-0025 D4); the flop moves
+     * no counter. A byte write stays ignored (CC-7); the Copper cannot
+     * write it ($02A is below $40, node0052, cop_move_allowed).
+     */
+    AM_CHIPSET_CUSTOM_CLASS_BEAM_WRITE  /* am_bus_field_flop_write via memory - WORD WRITES */
 };
 
 /*
@@ -2039,7 +2055,8 @@ typedef struct am_chipset {
      *               node0192's "must be turned on twice" means as state.
      * dsk_synced  - WORDSYNC state, a DIFFERENT LIFETIME: set at every
      *               DSKSYNC match, cleared WITH dsk_active and at no
-     *               other time - so it SURVIVES a DMACON suspend and a
+     *               other time [R0565: and by a starting DSKLEN write
+     *               (ADR-0031 A3, CC-42)] - so it SURVIVES a DMACON suspend and a
      *               resumed transfer continues mid-stream without
      *               re-syncing (ADR-0031 D3 / M-11, a stated choice no
      *               source makes; part of CC-26's row).
@@ -2886,6 +2903,8 @@ typedef struct am_chipset {
      * fetch window is clamped to DDF $18..$D8 (AM_CHIPSET_DDF_MIN/MAX)
      * and plane 1 lands once per hires unit of 4 colour clocks, so a line
      * carries at most (220 - 24)/4 = 49 landings (lores 25). 64 is the
+     * [R0565 (ADR-0026 A3): 50 hires landings for $18/$D8, the last
+     * unit at $DC and the window ending at $E0; still under 64]
      * next power of two; on overflow the run flushes and the landing
      * loads directly, which is still exact.
      */

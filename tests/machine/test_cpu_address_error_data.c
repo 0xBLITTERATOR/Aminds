@@ -205,7 +205,10 @@ static void test_data_trap_pushes_the_faulting_instructions_own_pc(void)
     am_cpu_execute_instruction(&cpu, &memory);
 
     am_memory_read32(&memory, cpu.ssp + 10u, &pushed_pc);
-    CHECK(pushed_pc == 0x00000070u, "*** the pushed pc is the faulting instruction's OWN address (deterministic - handlers never advance pc before their accesses succeed), disclosed as cleaner than real hardware's own less-deterministic mid-instruction value");
+    /* R0565 ADR-0011 A1 (CC-47, RATIFIED 2026-11-22): amended where it lives. The pushed pc of a DATA-access Address Error is X + 2 +
+     * the extension bytes consumed before the access: MOVE.W (A0),D1 has none, so $72. Was: the faulting instruction's own address,
+     * $70 ("disclosed as cleaner than real hardware's own ... value"; UM 6.3.9.1 bounds it to 2-10 bytes beyond, so +0 was outside). */
+    CHECK(pushed_pc == 0x00000072u, "*** the pushed pc is X + 2 + E (R0565 ADR-0011 A1, CC-47): the first instruction word not yet consumed, $72 - handlers never advance pc before their accesses succeed, so the frame is computed from X and the executing opcode");
 }
 
 static void test_data_trap_is_deterministic_across_instances(void)

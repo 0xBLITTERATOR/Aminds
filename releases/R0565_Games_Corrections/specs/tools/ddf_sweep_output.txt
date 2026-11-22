@@ -1,0 +1,17 @@
+# R0565 Gate 1, 2026-11-22: output of ddf_sweep.py.txt (python3 -I ddf_sweep.py). Hires only; lores is identical under every rule.
+case      old g0 q4 formula
+$3C/$D4   40 40 40  40
+$38/$D4   41 42 41  41
+$3C/$D0   40 40 40  39
+$30/$D8   43 44 44  44
+$18/$D8   49 50 50  50
+$1C/$D8   48 49 49  49
+$3C/$D8   40 41 41  41
+$30/$D4   43 44 43  43
+$18/$D4   49 50 49  49
+$30/$FF   43 44 44  44
+raw pairs where g0 differs from today: 9280
+raw pairs where q4 differs from today: 8800
+raw pairs where g0 and q4 differ: 480
+pairs with clamped stop $D8 where q4 != node0072 formula: 0
+q4 changes that are not +1 word at clamped stop $D8: 0

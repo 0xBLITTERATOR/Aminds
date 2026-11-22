@@ -1,0 +1,16 @@
+# R0565 Gate 4 (D-A3.1): the complete AMBAR2 barrier stream (refexport_new --barriers FIFO --barrier-groups, serial, R0563 C-7's method; oracle_r0565.sh's stages and field counts) into sha256sum, with the END line.
+# Gate 3 code: clean clone of 294e90d0 (src/ include/ = df21fe79's), refexport_new id=294e90d0...
+spooky rc=0 d111fd1f92d245dd63c02c59114cd443cf863ecc13ae1b152382d0a460f71709 END fields 18500 total c60bf732935af992
+eon rc=0 d45a1f37a62cf1fc2e29f552755ca7aa1c6c8998980a6b707cbb0c23647ac216 END fields 5700 total 16292de04da1065f
+workbench_13 rc=0 4418c6fbe981e6541a1d516c3147645b1efc45790c53660d5a25184633269cc1 END fields 6000 total 9df3d9665b2b2e92
+capricorn_one rc=0 926ee315d585ca78755d311b9e67973e6df890465f0a57eaef7cdb05443fa286 END fields 12000 total 77d72ec8c0a8a87f
+state_of_the_art rc=0 35605aead3d3aa1e1def0bd8a7de14c25e9a36f8c44e6a4ec749c89adee2637c END fields 12800 total 09a5e6c63064033b
+done
+# t7c: clean clone of db70243a, refexport_new id=db70243a...
+spooky rc=0 d111fd1f92d245dd63c02c59114cd443cf863ecc13ae1b152382d0a460f71709 END fields 18500 total c60bf732935af992
+eon rc=0 d45a1f37a62cf1fc2e29f552755ca7aa1c6c8998980a6b707cbb0c23647ac216 END fields 5700 total 16292de04da1065f
+workbench_13 rc=0 4418c6fbe981e6541a1d516c3147645b1efc45790c53660d5a25184633269cc1 END fields 6000 total 9df3d9665b2b2e92
+capricorn_one rc=0 926ee315d585ca78755d311b9e67973e6df890465f0a57eaef7cdb05443fa286 END fields 12000 total 77d72ec8c0a8a87f
+state_of_the_art rc=0 35605aead3d3aa1e1def0bd8a7de14c25e9a36f8c44e6a4ec749c89adee2637c END fields 12800 total 09a5e6c63064033b
+done
+# diff of the two logs: 0 lines; the five manifests (F/S/END) cmp-identical: spooky eon workbench_13 capricorn_one state_of_the_art 

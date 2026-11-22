@@ -429,6 +429,9 @@ relationships), 6.4, 6.5, 7.2, 7.3.
     can be simultaneously pending. Until R0353, R0352's step executes
     STOP without halting (today's behaviour), disclosed as interim.
 
+
+    > *[R0565, ADR-0087 D4, RATIFIED 2026-11-22: a pending trace is taken as the step's FIRST clause, before the poll (immediately after clause (1)'s `cpu_word_cycles = 0`); `stopped` gains a third writer, `am_cpu_take_trace` (D6).]*
+
     > **Annotation, 2026-09-11 — ADR-0024 A1 (R0451, ratified 2026-09-11). X-C7 DISCHARGED:**
     > Table 8-14's cell is published EXACT, its footnote's condition now
     > modelled (40 + L) — the entry performs the autovectored acknowledge

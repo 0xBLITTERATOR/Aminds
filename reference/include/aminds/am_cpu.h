@@ -18602,7 +18602,11 @@
  * is correct - a primitive that executes exactly one instruction has
  * nowhere to express "and now execute nothing". Still not modelled,
  * disclosed: the TRACE exception's own path out of the stopped state,
- * since trace is not modelled at all.
+ * since trace is not modelled at all. [R0565 (ADR-0087 D6, RATIFIED
+ * 2026-11-22): it is now - a STOP that began with T = 1 leaves
+ * trace_pending set, and the next machine step's am_cpu_take_trace
+ * clears `stopped`. The carrier of that rule is the PRM's STOP page
+ * (family text), not the UM, which is silent.]
  *
  * No adjacency hazard: both are fixed single-word opcodes distinct
  * from every other already-implemented opcode in this codebase -
@@ -19328,6 +19332,9 @@ typedef struct am_cpu {
      * NOT modelled here, disclosed: the TRACE exception's own path out
      * of the stopped state (trace is not modelled at all), and the
      * external RESET/HALT lines.
+     * [R0565 (ADR-0087 D6): the trace's path out IS modelled - a third
+     * writer, am_cpu_take_trace, clears `stopped` when it takes a
+     * pending trace; the RESET/HALT lines are still not.]
      */
     int stopped;
 
@@ -19365,6 +19372,15 @@ typedef struct am_cpu {
      * covers the harnesses' direct am_memory_set_overlay calls.
      */
     int reset_line;
+
+    /* The opcode word of the instruction being executed (ADR-0011 A1, R0565). Written by am_cpu_execute_instruction
+     * immediately before dispatch, read only by am_cpu_raise_address_error's ae_consumed_bytes. 0 after init and reset. */
+    uint16_t cur_opcode;
+
+    /* 1 when the instruction now executing began with SR.T set and has not been dropped (ADR-0087 D1-D3, D8);
+     * the next machine step takes the trace. Writers: am_cpu_execute_instruction, am_cpu_raise_exception (4, 8, 10, 11),
+     * am_cpu_raise_address_error, am_cpu_take_trace, am_cpu_init/reset. The machine loop only reads it. */
+    uint8_t trace_pending;
 } am_cpu_t;
 
 /*
@@ -19590,6 +19606,19 @@ am_status_t am_cpu_raise_exception(am_cpu_t *cpu, am_memory_t *memory, uint8_t v
 am_status_t am_cpu_raise_address_error(am_cpu_t *cpu, am_memory_t *memory,
                                         uint32_t fault_address, uint8_t function_code,
                                         uint8_t is_write, uint8_t is_instruction);
+
+/*
+ * R0565 (ADR-0087 D4, RATIFIED 2026-11-22) - THE TRACE ENTRY. Takes the trace exception the instruction just executed left
+ * pending (cpu->trace_pending, sampled from SR.T at that instruction's start, UM 6.3.8: "If the T bit is set (on) at the
+ * beginning of the execution of an instruction, a trace exception is generated after the instruction is completed").
+ * Rejects NULL (AM_ERROR_INVALID_ARGUMENT), an uninitialized cpu (AM_ERROR_NOT_INITIALIZED) and an absent pending trace
+ * (AM_ERROR_INVALID_ARGUMENT). Then am_cpu_raise_exception(cpu, memory, 9): the short frame (the PC of the next instruction,
+ * the SR copy), S set, T cleared, vector 9, Table 8-14's Trace 34(4/3) published EXACT. ONLY ON SUCCESS it clears
+ * trace_pending and `stopped` (a traced STOP ends here, D6); on failure it changes neither, so the next step retries the
+ * trace entry (the untouched-on-failure contract). The machine calls it as the step's first clause, before the boundary
+ * poll (ADR-0087 D4; ADR-0015 D10 as annotated).
+ */
+am_status_t am_cpu_take_trace(am_cpu_t *cpu, am_memory_t *memory);
 
 /*
  * Presents an autovectored interrupt request at `interrupt_level` to

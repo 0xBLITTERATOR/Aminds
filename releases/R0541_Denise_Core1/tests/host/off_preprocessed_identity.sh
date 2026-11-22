@@ -126,9 +126,18 @@ done
 # input headers) are the ninth layer and R0563's (the six machine files) the tenth, applied strictly last. The files are disjoint, so neither set
 # depends on the other's order. R0563's "Was:" list, written on its own base, did not name R0564's hunks; on main the list is 09558f1d plus
 # R0549's ... R0562's and R0564's declared hunks. The method is the stack's (stack-r0563-r0564, 85780abe), the order is reversed.]
+# [R0565 (ADR-0031 A3, ADR-0022 A2, ADR-0016 A1, ADR-0026 A3, ADR-0011 A1, ADR-0087, ADR-0040 A1 / ADR-0025 A1, RATIFIED by Francesco 2026-11-22):
+# the seven games corrections, made in the machine as in the Reference, changed fourteen files OFF-visibly (seven units of src/machine and seven
+# headers). Amended where it lives: R0565's declared hunks (releases/R0565_Games_Corrections/tests/host/declared/), cut against 09558f1d's text
+# plus every earlier declared hunk by applying the release's own edit script to that sequence and taking git diff --no-index (R0563's method),
+# are applied strictly last - every other byte is still held, and a later change still fails here until it is declared. Was: 09558f1d plus
+# R0549's ... R0562's, R0564's and R0563's declared hunks.]
+for R0565_DECL in "${ROOT}"/releases/R0565_Games_Corrections/tests/host/declared/src__machine__*.patch "${ROOT}"/releases/R0565_Games_Corrections/tests/host/declared/include__aminds__*.patch; do
+    ( cd "${X}/base" && git apply "${R0565_DECL}" ) || { echo "  [FAIL] R0565's declared hunk ${R0565_DECL##*/} does not apply to ${BASE}"; exit 1; }
+done
 ( cd "${ROOT}" && tar -c src/machine include ) | tar -x -C "${X}/new"
 pp() { "${CC}" -std=c17 -E -P -I "$1/include" "$2" 2>/dev/null | grep -v '^[[:space:]]*$'; }
-echo "=== R0541 7.2 (a): the OFF preprocessed identity against ${BASE} plus R0549's, R0551's, R0553's, R0556's, R0555's, R0557's, R0559's, R0562's, R0564's and R0563's declared hunks (${CC} $(${CC} -dumpfullversion 2>/dev/null)) ==="
+echo "=== R0541 7.2 (a): the OFF preprocessed identity against ${BASE} plus R0549's, R0551's, R0553's, R0556's, R0555's, R0557's, R0559's, R0562's, R0564's, R0563's and R0565's declared hunks (${CC} $(${CC} -dumpfullversion 2>/dev/null)) ==="
 for f in "${X}"/new/src/machine/*.c; do
     b="${f##*/}"; N=$((N + 1))
     if [ -f "${X}/base/src/machine/${b}" ]; then

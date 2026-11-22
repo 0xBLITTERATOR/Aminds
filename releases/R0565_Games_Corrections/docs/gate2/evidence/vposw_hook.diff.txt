@@ -1,0 +1,21 @@
+--- /home/francesco/aminds-build/r0565-gate0-wt/src/machine/am_memory.c	2026-11-21 22:31:12.854384134 +0100
++++ /home/francesco/aminds-build/r0565-scratch/vw/am_memory.c	2026-11-22 07:52:15.727871525 +0100
+@@ -807,6 +807,7 @@
+ {
+     uint8_t reg = 0u;
+     uint8_t cls = 0u;
++    { extern void r0565_vposw_hook(uint32_t a, uint16_t v, int timed); if ((address & 0x00FFFFFEu) == 0x00DFF02Au) r0565_vposw_hook(address, value, timed); } /* R0565 GATE 2 REWORK SCRATCH PROBE */
+ 
+     /*
+      * R0407, CLAUSE (1)'s write half - THE REASON THE CLAUSE EXISTS AT
+--- /home/francesco/aminds-build/r0565-scratch/probe/probe_v7.c	2026-11-21 23:07:55.256461322 +0100
++++ /home/francesco/aminds-build/r0565-scratch/vw/probe_vw.c	2026-11-22 07:52:15.727871525 +0100
+@@ -350,6 +350,8 @@
+ static am_present_log_t g_plog;
+ #endif
+ static rx_state_t g_state;
++void r0565_vposw_hook(uint32_t a, uint16_t v, int timed){ const am_machine_t *m=&g_state.m; uint32_t pc=m->cpu.pc; unsigned op=0; if(pc>=0xfc0000u){ /* ROM word at pc via the memory's rom image */ op=(unsigned)((m->memory.rom[(pc-0xfc0000u)&0x3ffffu]<<8)|m->memory.rom[(pc-0xfc0000u+1u)&0x3ffffu]); }
++  fprintf(stderr,"VPOSW field %u vpos %u hpos %u cck %llu addr %06x value %04x timed %d pc %06x op %04x d0 %08x a1 %08x sr %04x lof_before %u lace %u\n",(unsigned)g_state.field,(unsigned)m->timing.vpos,(unsigned)m->timing.hpos,(unsigned long long)m->timing.cck,(unsigned)a,(unsigned)v,timed,(unsigned)pc,op,(unsigned)m->cpu.d[0],(unsigned)m->cpu.a[1],(unsigned)m->cpu.sr,(unsigned)m->timing.lof,(unsigned)m->timing.lace); }
+ /* SURVEY PROBE (scratch only, read-only): per field, PC range sampled per line, drive state */
+ static FILE *g_pf; static uint32_t g_pcmin=0xffffffffu, g_pcmax=0, g_pclast=0; static unsigned g_motor_lines=0, g_stopped_lines=0, g_cylchg=0; static int g_lastcyl=-1;
+ static am_bus_trace_t g_tr; static am_bus_trace_record_t g_trs[16384]; static int g_tr_on;

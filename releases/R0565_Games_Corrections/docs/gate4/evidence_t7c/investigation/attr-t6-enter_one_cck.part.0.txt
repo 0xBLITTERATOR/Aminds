@@ -1,0 +1,2768 @@
+0	enter_one_cck	114	stp	x29, x30, [sp, #-176]!
+4	enter_one_cck	114	mov	x29, sp
+8	enter_one_cck	114	stp	x19, x20, [sp, #16]
+c	enter_one_cck	114	mov	x19, x0
+10	enter_one_cck	114	stp	x23, x24, [sp, #48]
+14	enter_one_cck	114	mov	x23, x1
+18	enter_one_cck	114	ldr	x20, [x0, #8]
+1c	enter_one_cck	114	ldrh	w0, [x20, #16]
+20	enter_one_cck	114	cbnz	w0, T
+24	enter_one_cck	114	ldr	x0, [x19, #80]
+28	enter_one_cck	114	cbz	x0, T
+2c	enter_one_cck	123	ldr	x0, [x19, #88]
+30	enter_one_cck	123	mov	w3, #0x1a18
+34	enter_one_cck	123	ldr	w1, [x19, #100]
+38	enter_one_cck	122	ldrh	w2, [x20, #18]
+3c	enter_one_cck	123	umaddl	x0, w1, w3, x0
+40	enter_one_cck	122	cbz	w2, T
+44	bus_den_close	1393	ldrb	w1, [x19, #185]
+48	bus_den_close	1393	cbz	w1, T
+4c	bus_rec_close	1383	bl	T
+50	bus_rec_close	1384	bl	T
+54	bus_den_close	1399	strb	wzr, [x0, #17]
+58	bus_den_close	1405	mov	x1, x0
+5c	bus_den_close	1405	mov	x0, x19
+60	bus_den_close	1405	bl	T
+64	bus_den_close	1405	mov	x0, x19
+68	bus_den_close	1405	mov	w1, #0x0
+6c	bus_den_close	1405	bl	T
+70	enter_one_cck	130	ldr	x20, [x19, #8]
+74	enter_one_cck	130	ldr	x4, [x19, #16]
+78	am_chipset_tick	8188	cmp	x4, #0x0
+7c	am_chipset_tick	8188	ccmp	x20, #0x0, #0x4, ne
+80	am_chipset_tick	8188	cset	w24, eq
+84	am_chipset_tick	8188	b.eq	T
+88	am_chipset_tick	8191	ldr	w0, [x4]
+8c	am_chipset_tick	8191	cbz	w0, T
+90	am_chipset_tick	8191	stp	x21, x22, [sp, #32]
+94	am_chipset_tick	8199	mov	w0, #0x1
+98	am_chipset_tick	8220	mov	x3, #0xcccccccccccccccc
+9c	am_chipset_tick	8220	movk	x3, #0xcccd
+a0	am_chipset_tick	8239	mov	x2, #0x3333333333333333
+a4	am_chipset_tick	8198	ldrh	w1, [x20, #16]
+a8	am_chipset_tick	8220	strb	wzr, [x4, #537]
+ac	am_chipset_tick	8199	strb	w0, [x4, #553]
+b0	am_chipset_tick	8198	strb	w1, [x4, #552]
+b4	am_chipset_tick	8239	ldr	x0, [x20, #8]
+b8	am_chipset_tick	8239	mul	x0, x0, x3
+bc	am_chipset_tick	8239	cmp	x0, x2
+c0	am_chipset_tick	8239	b.ls	T
+c4	am_chipset_tick	8254	cbz	w1, T
+c8	am_chipset_tick	8441	ldrb	w0, [x4, #272]
+cc	am_chipset_tick	8441	mov	w7, #0x0
+d0	aud_tick	6148	cmp	w0, #0xf
+d4	aud_tick	6148	b.eq	T
+d8	aud_tick	6151	ldr	w2, [x4, #588]
+dc	aud_tick	6151	cbnz	w2, T
+e0	aud_tick	6158	ldr	w1, [x4, #584]
+e4	aud_lazy_pay	6012	cbz	w1, T
+e8	aud_lazy_pay	6016	tbnz	w0, #0, T
+ec	aud_lazy_pay	6017	ldrh	w2, [x4, #232]
+f0	aud_lazy_pay	6017	sub	w2, w2, w1
+f4	aud_lazy_pay	6017	strh	w2, [x4, #232]
+f8	aud_lazy_pay	6016	tbnz	w0, #1, T
+fc	aud_lazy_pay	6017	ldrh	w2, [x4, #234]
+100	aud_lazy_pay	6017	sub	w2, w2, w1
+104	aud_lazy_pay	6017	strh	w2, [x4, #234]
+108	aud_lazy_pay	6016	tbnz	w0, #2, T
+10c	aud_lazy_pay	6017	ldrh	w2, [x4, #236]
+110	aud_lazy_pay	6017	sub	w2, w2, w1
+114	aud_lazy_pay	6017	strh	w2, [x4, #236]
+118	aud_lazy_pay	6016	tbz	w0, #3, T
+11c	aud_lazy_pay	6020	str	wzr, [x4, #584]
+120	aud_tick	6159	add	x5, x4, #0xb0
+124	aud_tick	6159	add	x6, x4, #0xf8
+128	aud_tick	6159	add	x9, x4, #0xa0
+12c	aud_tick	6159	mov	w10, #0x62
+130	aud_tick	6159	mov	w3, #0x0
+134	aud_tick	6160	mov	w12, #0x1
+138	aud_tick	6160	lsl	w1, w12, w3
+13c	aud_tick	6160	mov	w11, w3
+140	aud_tick	6160	and	w13, w1, #0xff
+144	aud_attach	5557	add	w3, w3, #0x1
+148	aud_tick	6160	tst	w1, w0
+14c	aud_tick	6160	b.ne	T
+150	aud_tick	6163	ubfiz	w0, w3, #1, #15
+154	aud_tick	6163	ldrh	w1, [x20, #16]
+158	aud_tick	6163	add	w0, w0, #0xb
+15c	aud_tick	6163	cmp	w1, w0, uxth
+160	aud_tick	6163	b.eq	T
+164	aud_tick	6207	ldrb	w15, [x6]
+168	aud_tick	6211	ldrh	w2, [x5, #56]
+16c	aud_tick	6210	sub	w0, w15, #0x2
+170	aud_tick	6209	and	w0, w0, #0xff
+174	aud_tick	6209	cmp	w0, #0x1
+178	aud_tick	6209	b.hi	T
+17c	aud_tick	6211	cmp	w2, #0x1
+180	aud_tick	6211	b.eq	T
+184	aud_tick	6212	sub	w2, w2, #0x1
+188	aud_tick	6212	strh	w2, [x5, #56]
+18c	aud_tick	6213	ldrb	w0, [x4, #272]
+190	aud_tick	6213	add	x5, x5, #0x2
+194	aud_tick	6213	add	x6, x6, #0x1
+198	aud_tick	6213	add	x9, x9, #0x4
+19c	aud_tick	6213	add	w10, w10, #0x6
+1a0	aud_tick	6213	cmp	w3, #0x4
+1a4	aud_tick	6213	b.ne	T
+1a8	aud_tick	6229	tbnz	w0, #0, T
+1ac	aud_tick	6233	ldrb	w1, [x4, #248]
+1b0	aud_tick	6233	sub	w1, w1, #0x2
+1b4	aud_tick	6233	and	w1, w1, #0xff
+1b8	aud_tick	6233	cmp	w1, #0x1
+1bc	aud_tick	6233	b.hi	T
+1c0	aud_tick	6234	ldrh	w2, [x4, #232]
+1c4	aud_tick	6234	cbz	w2, T
+1c8	aud_tick	6240	subs	w2, w2, #0x1
+1cc	aud_tick	6240	b.eq	T
+1d0	aud_tick	6229	tbnz	w0, #1, T
+1d4	aud_tick	6233	ldrb	w1, [x4, #249]
+1d8	aud_tick	6233	sub	w1, w1, #0x2
+1dc	aud_tick	6233	and	w1, w1, #0xff
+1e0	aud_tick	6233	cmp	w1, #0x1
+1e4	aud_tick	6233	b.hi	T
+1e8	aud_tick	6234	ldrh	w1, [x4, #234]
+1ec	aud_tick	6234	cbz	w1, T
+1f0	aud_tick	6238	sub	w1, w1, #0x1
+1f4	aud_tick	6238	cmp	w1, w2
+1f8	aud_tick	6238	b.cc	T
+1fc	aud_tick	6238	tbnz	w0, #2, T
+200	aud_tick	6233	ldrb	w1, [x4, #250]
+204	aud_tick	6233	sub	w1, w1, #0x2
+208	aud_tick	6233	and	w1, w1, #0xff
+20c	aud_tick	6233	cmp	w1, #0x1
+210	aud_tick	6233	b.hi	T
+214	aud_tick	6234	ldrh	w1, [x4, #236]
+218	aud_tick	6234	cbz	w1, T
+21c	aud_tick	6238	sub	w1, w1, #0x1
+220	aud_tick	6238	cmp	w1, w2
+224	aud_tick	6238	b.cs	T
+228	aud_tick	6240	cbz	w1, T
+22c	aud_tick	6239	mov	w2, w1
+230	aud_tick	6239	tbnz	w0, #3, T
+234	aud_tick	6233	ldrb	w0, [x4, #251]
+238	aud_tick	6233	sub	w0, w0, #0x2
+23c	aud_tick	6233	and	w0, w0, #0xff
+240	aud_tick	6233	cmp	w0, #0x1
+244	aud_tick	6233	b.hi	T
+248	aud_tick	6234	ldrh	w1, [x4, #238]
+24c	aud_tick	6234	cbz	w1, T
+250	aud_tick	6238	sub	w1, w1, #0x1
+254	aud_tick	6238	cmp	w1, w2
+258	aud_tick	6238	csel	w1, w1, w2, ls
+25c	aud_tick	6263	str	w1, [x4, #588]
+260	am_chipset_tick	8478	ldrh	w0, [x4, #280]
+264	dsk_tick	6462	mov	w21, #0x210
+268	dsk_tick	6462	ldrh	w6, [x4, #10]
+26c	dsk_tick	6462	ldrh	w3, [x20, #16]
+270	dsk_tick	6462	and	w0, w0, #0x4000
+274	dsk_tick	6462	and	w2, w6, w21
+278	dsk_tick	6462	cmp	w3, #0xb
+27c	dsk_tick	6462	b.hi	T
+280	dsk_tick	6462	mov	x1, #0xa80
+284	dsk_tick	6462	lsr	x1, x1, x3
+288	dsk_tick	6462	tbz	w1, #0, T
+28c	dsk_tick	6468	strh	wzr, [sp, #174]
+290	dsk_tick	6477	ldrb	w1, [x4, #292]
+294	dsk_tick	6477	cbz	w1, T
+298	dsk_tick	6477	cmp	w2, #0x210
+29c	dsk_tick	6477	ccmp	x23, #0x0, #0x4, eq
+2a0	dsk_tick	6477	b.eq	T
+2a4	dsk_tick	6478	cbz	w0, T
+2a8	dsk_tick	6495	ldr	w8, [x4, #288]
+2ac	dsk_tick	6495	cbz	w8, T
+2b0	dsk_tick	6495	ldrb	w5, [x4, #302]
+2b4	dsk_tick	6495	cmp	w5, #0x2
+2b8	dsk_tick	6495	b.ls	T
+2bc	dsk_tick	6524	ldrb	w0, [x4, #303]
+2c0	dsk_tick	6525	mov	w2, w21
+2c4	dsk_tick	6528	ldrb	w1, [x4, #305]
+2c8	dsk_tick	6524	cbnz	w0, T
+2cc	dsk_tick	6525	mov	w0, #0x4000
+2d0	dsk_tick	6525	cmp	w5, #0x3
+2d4	dsk_tick	6525	b.ne	T
+2d8	dsk_tick	6527	mov	w0, #0x1
+2dc	dsk_tick	6527	strb	w0, [x4, #303]
+2e0	dsk_tick	6528	cbnz	w1, T
+2e4	dsk_tick	6530	mov	w0, #0x100
+2e8	dsk_tick	6530	strh	w0, [x4, #304]
+2ec	dsk_serializer_boundary	6383	ldrb	w1, [x4, #304]
+2f0	dsk_serializer_boundary	6383	cbnz	w1, T
+2f4	dsk_serializer_boundary	6390	ldrb	w0, [x4, #303]
+2f8	dsk_serializer_boundary	6388	strb	wzr, [x4, #308]
+2fc	dsk_serializer_boundary	6390	cbz	w0, T
+300	dsk_serializer_boundary	6391	cbnz	w5, T
+304	dsk_serializer_boundary	6376	mov	w2, #0x210
+308	dsk_serializer_boundary	6391	cbz	w8, T
+30c	dsk_serializer_boundary	6412	cmp	w2, #0x210
+310	dsk_serializer_boundary	6412	b.ne	T
+314	dsk_serializer_boundary	6429	ldrh	w0, [x4, #312]
+318	dsk_serializer_boundary	6429	mov	w1, #0xffff
+31c	dsk_serializer_boundary	6429	cmp	w0, w1
+320	dsk_serializer_boundary	6429	b.eq	T
+324	dsk_serializer_boundary	6436	add	w0, w0, #0x1
+328	dsk_serializer_boundary	6436	strh	w0, [x4, #312]
+32c	dsk_serializer_boundary	6436	nop
+330	dsk_serializer_boundary	6449	mov	w1, #0x0
+334	dsk_serializer_boundary	6449	b	T
+338	dsk_tick	6533	ldrb	w1, [x4, #302]
+33c	dsk_tick	6533	cbnz	w1, T
+340	dsk_tick	6528	mov	w2, w21
+344	dsk_tick	6528	nop
+348	dsk_tick	6528	ldrb	w1, [x4, #305]
+34c	dsk_serializer_boundary	6379	cbz	w1, T
+350	dsk_serializer_boundary	6383	ldrb	w1, [x4, #304]
+354	dsk_serializer_boundary	6390	ldrb	w5, [x4, #292]
+358	dsk_serializer_boundary	6383	cbz	w1, T
+35c	dsk_serializer_boundary	6449	cmp	w0, #0x0
+360	dsk_serializer_boundary	6449	ccmp	w5, #0x0, #0x4, ne
+364	dsk_serializer_boundary	6449	b.ne	T
+368	dsk_serializer_boundary	6449	ldrb	w0, [x4, #308]
+36c	dsk_serializer_boundary	6449	cbz	w0, T
+370	dsk_serializer_boundary	6451	add	w1, w1, #0x1
+374	dsk_serializer_boundary	6451	mov	w2, #0x4926
+378	dsk_serializer_boundary	6451	movk	w2, #0x2492, lsl #16
+37c	dsk_serializer_boundary	6451	lsr	w0, w1, #4
+380	dsk_serializer_boundary	6451	umull	x0, w0, w2
+384	dsk_serializer_boundary	6451	lsr	x0, x0, #32
+388	dsk_serializer_boundary	6451	lsl	w2, w0, #3
+38c	dsk_serializer_boundary	6451	sub	w0, w2, w0
+390	dsk_serializer_boundary	6451	sub	w0, w1, w0, lsl #4
+394	dsk_serializer_boundary	6451	strb	w0, [x4, #304]
+398	am_chipset_tick	8516	ldrb	w0, [x4, #555]
+39c	ser_tick	6970	cmp	w0, #0x3
+3a0	ser_tick	6970	b.eq	T
+3a4	ser_tick	6973	tbz	w0, #0, T
+3a8	ser_tick	6977	tbz	w0, #1, T
+3ac	am_chipset_tick	8561	ldrb	w1, [x4, #399]
+3b0	am_chipset_tick	8561	cbz	w1, T
+3b4	am_chipset_tick	8561	ldrh	w0, [x4, #8]
+3b8	am_chipset_tick	8561	tbz	w0, #3, T
+3bc	am_chipset_tick	8567	ldrb	w0, [x4, #451]
+3c0	am_chipset_tick	8565	strb	w1, [x4, #456]
+3c4	am_chipset_tick	8567	cbz	w0, T
+3c8	am_chipset_tick	8567	ldrh	w1, [x4, #8]
+3cc	am_chipset_tick	8567	tbz	w1, #13, T
+3d0	am_chipset_tick	8571	ldrh	w5, [x4, #12]
+3d4	am_chipset_tick	8571	and	w1, w6, #0x300
+3d8	bpl_tick	4421	strb	wzr, [x4, #65]
+3dc	am_chipset_tick	8571	strb	w0, [x4, #457]
+3e0	am_chipset_tick	8593	sxth	w6, w5
+3e4	bpl_tick	4408	ubfx	x5, x5, #12, #3
+3e8	bpl_tick	4418	cmp	w6, #0x0
+3ec	bpl_tick	4418	ccmp	w5, #0x7, #0x0, ge
+3f0	bpl_tick	4418	b.ne	T
+3f4	bpl_tick	4426	cmp	w1, #0x300
+3f8	bpl_tick	4426	b.eq	T
+3fc	bpl_tick	4435	ldrb	w0, [x4, #64]
+400	bpl_tick	4435	cbz	w0, T
+404	bpl_tick	4439	ldrh	w0, [x4, #44]
+408	bpl_tick	4419	mov	w5, #0x4
+40c	bpl_tick	4426	mov	w9, #0x0
+410	bpl_tick	4426	ldrh	w1, [x4, #46]
+414	bpl_ddf_window	4251	and	w2, w0, #0xf8
+418	bpl_ddf_window	4246	and	w8, w1, #0xf8
+41c	bpl_ddf_window	4251	cmp	w2, #0x18
+420	bpl_ddf_window	4251	mov	w1, #0x18
+424	bpl_ddf_window	4251	csel	w0, w2, w1, cs
+428	bpl_ddf_window	4254	mov	w2, #0xd8
+42c	bpl_ddf_window	4254	cmp	w8, #0xd8
+430	bpl_ddf_window	4254	csel	w2, w8, w2, ls
+434	bpl_ddf_window	4251	and	w0, w0, #0xffff
+438	bpl_ddf_window	4254	and	w2, w2, #0xffff
+43c	bpl_ddf_window	4250	mov	w10, #0x8
+440	bpl_ddf_window	4259	cmp	w0, w2
+444	bpl_ddf_window	4259	b.hi	T
+448	bpl_ddf_window	4290	add	w1, w2, #0x7
+44c	bpl_ddf_window	4290	sub	w1, w1, w0
+450	bpl_ddf_window	4290	and	w1, w1, #0xfffffff8
+454	bpl_ddf_window	4290	add	w1, w0, w1
+458	bpl_ddf_window	4290	and	w1, w1, #0xffff
+45c	bpl_ddf_window	4292	cmp	w1, #0xd9
+460	bpl_ddf_window	4292	csel	w1, w1, w2, cc
+464	bpl_ddf_window	4302	tbz	w6, #31, T
+468	bpl_tick	4440	cmp	w0, w3
+46c	bpl_tick	4440	b.ls	T
+470	bpl_tick	4531	ldrb	w0, [x4, #64]
+474	bpl_tick	4531	cbz	w0, T
+478	bpl_tick	4537	cbnz	w5, T
+47c	bpl_tick	4549	strb	wzr, [x4, #64]
+480	cop_tick	4843	ldrh	w3, [x20, #16]
+484	am_chipset_tick	8613	strh	wzr, [sp, #174]
+488	cop_tick	4841	mov	w0, #0x280
+48c	cop_tick	4841	ldrh	w1, [x4, #10]
+490	cop_tick	4841	strb	wzr, [x4, #87]
+494	cop_tick	4843	and	w0, w0, w1
+498	cop_tick	4843	cbnz	w3, T
+49c	cop_tick	4843	ldrh	w2, [x20, #18]
+4a0	cop_tick	4843	cbnz	w2, T
+4a4	cop_tick	4844	ldr	w1, [x4, #72]
+4a8	cop_tick	4845	strb	wzr, [x4, #86]
+4ac	cop_tick	4844	and	w1, w1, #0x7fffe
+4b0	cop_tick	4844	str	w1, [x4, #68]
+4b4	cop_tick	4848	cmp	w0, #0x280
+4b8	cop_tick	4848	b.ne	T
+4bc	cop_tick	4873	ldrb	w0, [x4, #65]
+4c0	cop_tick	4873	cbnz	w0, T
+4c4	cop_tick	4902	mov	x0, x23
+4c8	cop_tick	4902	cbz	x23, T
+4cc	cop_tick	4906	ldr	w1, [x4, #68]
+4d0	cop_tick	4906	add	x2, sp, #0xae
+4d4	cop_tick	4906	str	x4, [sp, #88]
+4d8	cop_tick	4906	str	w7, [sp, #96]
+4dc	cop_tick	4906	bl	T
+4e0	cop_tick	4907	ldr	x4, [sp, #88]
+4e4	cop_tick	4908	mov	w1, #0x1
+4e8	cop_tick	4909	ldr	w7, [sp, #96]
+4ec	cop_tick	4907	ldr	w0, [x4, #68]
+4f0	cop_tick	4908	strb	w1, [x4, #87]
+4f4	cop_tick	4909	ldrb	w3, [x4, #86]
+4f8	cop_tick	4910	ldrh	w2, [sp, #174]
+4fc	cop_tick	4907	add	w0, w0, #0x2
+500	cop_tick	4907	and	w0, w0, #0x7fffe
+504	cop_tick	4907	str	w0, [x4, #68]
+508	cop_tick	4909	cbnz	w3, T
+50c	cop_tick	4911	strb	w1, [x4, #86]
+510	spr_tick	5219	ldrh	w3, [x20, #16]
+514	cop_tick	4910	strh	w2, [x4, #82]
+518	am_chipset_tick	8643	cbz	w3, T
+51c	spr_tick	5219	ldrh	w1, [x4, #10]
+520	spr_tick	5229	mov	w0, #0x220
+524	spr_tick	5229	and	w0, w0, w1
+528	spr_tick	5229	cmp	w0, #0x220
+52c	spr_tick	5229	b.ne	T
+530	spr_tick	5234	sub	w3, w3, #0x15
+534	spr_tick	5234	and	w3, w3, #0xffff
+538	spr_slot_owner	5003	cmp	w3, #0x1e
+53c	spr_slot_owner	5003	b.hi	T
+540	spr_slot_owner	5007	tbnz	w3, #0, T
+544	spr_tick	5241	ldr	w5, [x20, #4]
+548	spr_tick	5241	mov	w0, #0x14
+54c	spr_tick	5241	mov	w2, #0x19
+550	spr_tick	5240	ldrh	w1, [x20, #18]
+554	spr_tick	5241	cmp	w5, #0x0
+558	spr_tick	5241	csel	w0, w0, w2, ne
+55c	spr_tick	5240	cmp	w1, w0
+560	spr_tick	5240	b.cc	T
+564	spr_tick	5255	ldrb	w2, [x4, #65]
+568	spr_tick	5257	ubfx	x22, x3, #2, #14
+56c	spr_slot_owner	5010	lsr	w5, w3, #2
+570	spr_tick	5257	add	x0, x4, x22
+574	spr_tick	5257	ubfx	x21, x3, #1, #1
+578	spr_tick	5257	ldrb	w0, [x0, #152]
+57c	spr_tick	5255	cmp	w2, #0x0
+580	spr_tick	5255	ccmp	x23, #0x0, #0x4, eq
+584	spr_tick	5255	b.ne	T
+588	spr_tick	5259	cmp	w0, #0x1
+58c	spr_tick	5259	b.eq	T
+590	spr_tick	5296	cmp	w0, #0x2
+594	spr_tick	5296	b.eq	T
+598	spr_tick	5327	cbz	w21, T
+59c	spr_tick	5328	add	x22, x4, x22
+5a0	spr_tick	5328	mov	w0, #0x1
+5a4	spr_tick	5328	strb	w0, [x22, #152]
+5a8	am_chipset_tick	8649	ldrb	w0, [x4, #530]
+5ac	blt_tick	7925	strh	wzr, [x4, #532]
+5b0	blt_tick	7927	strb	wzr, [x4, #536]
+5b4	am_chipset_tick	8649	strb	wzr, [x4, #553]
+5b8	am_chipset_tick	8651	cbz	w0, T
+5bc	blt_tick	7943	ldrb	w0, [x4, #534]
+5c0	blt_tick	7943	cbnz	w0, T
+5c4	blt_tick	7948	strb	wzr, [x4, #535]
+5c8	blt_tick	7952	ldrh	w2, [x4, #10]
+5cc	blt_tick	7952	mov	w1, #0x240
+5d0	blt_tick	7950	strb	wzr, [x4, #534]
+5d4	blt_tick	7952	and	w1, w2, w1
+5d8	blt_tick	7952	cmp	w1, #0x240
+5dc	blt_tick	7952	b.ne	T
+5e0	blt_tick	7963	ldrh	w1, [x20, #16]
+5e4	am_chipset_slot_class	137	cmp	w1, #0x5
+5e8	am_chipset_slot_class	137	cset	w3, ls
+5ec	am_chipset_slot_class	137	and	w20, w1, w3
+5f0	am_chipset_slot_class	137	tst	w1, w3
+5f4	am_chipset_slot_class	137	b.ne	T
+5f8	blt_tick	7967	ldrb	w1, [x4, #537]
+5fc	blt_tick	7967	cbnz	w1, T
+600	blt_tick	7970	ldrb	w1, [x4, #65]
+604	blt_tick	7970	cbnz	w1, T
+608	blt_tick	7970	ldrb	w1, [x4, #87]
+60c	blt_tick	7970	cbnz	w1, T
+610	blt_tick	7984	tbnz	w2, #10, T
+614	blt_tick	7985	cmp	w0, #0x2
+618	blt_tick	7985	b.hi	T
+61c	blt_tick	7993	cbz	x23, T
+620	blt_tick	8014	ldrh	w11, [x4, #460]
+624	blt_step	7706	ldrh	w10, [x4, #458]
+628	blt_tick	8014	ldrb	w21, [x4, #528]
+62c	blt_tick	8014	mov	w22, w11
+630	blt_tick	8014	and	w1, w10, #0xe00
+634	blt_tick	8014	tbz	w11, #0, T
+638	blt_tick	8014	cmp	w21, #0x3
+63c	blt_tick	8014	b.eq	T
+640	blt_tick	8016	add	x0, x4, w21, uxtw
+644	blt_tick	8016	ldrb	w0, [x0, #522]
+648	blt_step	7732	strb	w0, [x4, #533]
+64c	blt_step	7735	cmp	w0, #0x3
+650	blt_step	7715	cbnz	w1, T
+654	blt_step	7735	b.eq	T
+658	blt_tick	8017	ldrb	w0, [x4, #533]
+65c	blt_step	7754	add	w21, w21, #0x1
+660	blt_step	7754	strb	w21, [x4, #528]
+664	blt_tick	8018	cmp	w20, #0x0
+668	blt_tick	8018	ccmp	w0, #0x5, #0x0, eq
+66c	blt_tick	8018	cset	w0, ne
+670	blt_tick	8017	strb	w0, [x4, #532]
+674	blt_tick	8017	nop
+678	am_chipset_tick	8653	cbnz	w7, T
+67c	am_chipset_tick	8653	ldr	x6, [x19, #16]
+680	enter_one_cck	132	ldrb	w0, [x6, #554]
+684	enter_one_cck	132	cbnz	w0, T
+688	enter_one_cck	176	ldr	x1, [x19, #8]
+68c	enter_one_cck	176	ldr	x20, [x19, #72]
+690	am_drive_next_boundary_cck	438	ldr	x7, [x1, #8]
+694	am_drive_next_boundary_cck	438	cbz	x20, T
+698	am_drive_next_boundary_cck	438	ldr	x0, [x20, #12832]
+69c	am_drive_next_boundary_cck	438	cmp	x7, x0
+6a0	am_drive_next_boundary_cck	438	b.eq	T
+6a4	enter_one_cck	211	ldrh	w0, [x1, #16]
+6a8	enter_one_cck	211	cbnz	w0, T
+6ac	am_bus_deliver_samples	2126	ldr	x0, [x19, #168]
+6b0	am_bus_deliver_samples	2126	cbz	x0, T
+6b4	am_bus_deliver_samples	2126	mov	x0, x19
+6b8	am_bus_deliver_samples	2126	bl	T
+6bc	am_bus_deliver_samples	2126	mov	x0, x19
+6c0	am_bus_deliver_samples	2126	bl	T
+6c4	enter_one_cck	289	ldr	x1, [x19, #8]
+6c8	enter_one_cck	289	ldr	x0, [x1, #8]
+6cc	enter_one_cck	289	tst	x0, #0x3f
+6d0	enter_one_cck	289	b.eq	T
+6d4	enter_one_cck	307	ldrh	w0, [x1, #16]
+6d8	enter_one_cck	307	cbnz	w0, T
+6dc	enter_one_cck	307	ldr	x0, [x19, #168]
+6e0	enter_one_cck	307	cbz	x0, T
+6e4	enter_one_cck	307	ldrb	w0, [x0, #304]
+6e8	enter_one_cck	307	cbnz	w0, T
+6ec	enter_one_cck	307	ldp	x21, x22, [sp, #32]
+6f0	enter_one_cck	310	mov	w0, #0x0
+6f4	enter_one_cck	311	ldp	x19, x20, [sp, #16]
+6f8	enter_one_cck	311	ldp	x23, x24, [sp, #48]
+6fc	enter_one_cck	311	ldp	x29, x30, [sp], #176
+700	enter_one_cck	311	ret
+704	aud_tick	6216	ldrh	w1, [x4, #274]
+708	aud_on	5384	lsl	w0, w12, w11
+70c	aud_on	5383	orr	w14, w0, #0x200
+710	aud_on	5386	ldrh	w18, [x4, #10]
+714	aud_on	5383	and	w14, w14, #0xffff
+718	aud_napnav	5427	ands	w0, w0, w1
+71c	aud_on	5386	and	w18, w14, w18
+720	aud_arc	5725	b.ne	T
+724	aud_arc	5726	ldrh	w22, [x5, #48]
+728	aud_ap	5422	mov	w16, #0x10
+72c	aud_ap	5422	lsl	w16, w16, w11
+730	aud_arc	5728	ldrb	w17, [x6, #16]
+734	aud_napnav	5427	tst	w1, w16
+738	aud_napnav	5427	cset	w21, eq
+73c	aud_napnav	5427	mov	w8, w21
+740	aud_arc	5730	cmp	w15, #0x2
+744	aud_arc	5730	b.hi	T
+748	aud_arc	5730	cbz	w15, T
+74c	aud_arc	5749	cmp	w18, w14
+750	aud_arc	5749	b.eq	T
+754	aud_arc	5775	strb	wzr, [x6]
+758	aud_tick	6217	ldrh	w1, [x5, #56]
+75c	aud_tick	6217	ldrh	w0, [x5, #8]
+760	aud_tick	6217	cmp	w1, w0
+764	aud_tick	6217	b.eq	T
+768	aud_requiet	5991	ldrb	w1, [x4, #272]
+76c	aud_requiet	5991	bic	w1, w1, w13
+770	aud_requiet	5991	and	w0, w1, #0xff
+774	aud_requiet	5991	strb	w1, [x4, #272]
+778	aud_requiet	5991	b	T
+77c	aud_requiet	5991	ldrb	w0, [x4, #554]
+780	aud_requiet	5991	cbnz	w0, T
+784	enter_one_cck	311	ldp	x19, x20, [sp, #16]
+788	enter_one_cck	141	mov	w0, #0x1
+78c	enter_one_cck	311	ldp	x23, x24, [sp, #48]
+790	enter_one_cck	311	ldp	x29, x30, [sp], #176
+794	enter_one_cck	311	ret
+798	derive_ipl	273	strb	wzr, [x4, #4]
+79c	derive_ipl	274	ldr	x6, [x19, #16]
+7a0	enter_one_cck	132	ldrb	w0, [x6, #554]
+7a4	enter_one_cck	132	cbz	w0, T
+7a8	enter_one_cck	132	ldp	x21, x22, [sp, #32]
+7ac	enter_one_cck	133	mov	w0, #0x5
+7b0	enter_one_cck	311	ldp	x19, x20, [sp, #16]
+7b4	enter_one_cck	311	ldp	x23, x24, [sp, #48]
+7b8	enter_one_cck	311	ldp	x29, x30, [sp], #176
+7bc	enter_one_cck	311	ret
+7c0	aud_tick	6216	ldrh	w1, [x4, #274]
+7c4	aud_on	5384	lsl	w0, w2, w11
+7c8	aud_on	5383	orr	w14, w0, #0x200
+7cc	aud_on	5386	ldrh	w18, [x4, #10]
+7d0	aud_on	5383	and	w14, w14, #0xffff
+7d4	aud_arc	5726	ldrh	w22, [x5, #48]
+7d8	aud_napnav	5427	ands	w0, w0, w1
+7dc	aud_on	5386	and	w18, w14, w18
+7e0	aud_arc	5725	b.ne	T
+7e4	aud_arc	5730	cmp	w15, #0x2
+7e8	aud_arc	5730	b.eq	T
+7ec	aud_arc	5728	ldrb	w17, [x6, #16]
+7f0	aud_ap	5422	mov	w16, #0x10
+7f4	aud_ap	5422	lsl	w16, w16, w11
+7f8	aud_napnav	5427	tst	w1, w16
+7fc	aud_napnav	5427	cset	w21, eq
+800	aud_napnav	5427	mov	w8, w21
+804	aud_arc	5730	cmp	w15, #0x5
+808	aud_arc	5730	b.ne	T
+80c	aud_arc	5773	cmp	w18, w14
+810	aud_arc	5773	b.ne	T
+814	aud_arc	5776	cbz	w17, T
+818	aud_arc	5802	ldrh	w2, [x5, #24]
+81c	aud_attach	5545	mov	w1, #0xfffffff8
+820	aud_attach	5554	cmp	w0, #0x0
+824	aud_attach	5545	asr	w0, w1, w11
+828	aud_arc	5802	ldrh	w11, [x5, #8]
+82c	aud_attach	5554	cset	w1, eq
+830	aud_attach	5545	and	w0, w0, #0x1
+834	aud_attach	5554	orr	w0, w1, w0
+838	aud_pbufld1	5586	lsr	w1, w2, #8
+83c	aud_pbufld1	5573	strh	w2, [x5, #64]
+840	aud_arc	5802	strh	w11, [x5, #56]
+844	aud_arc	5803	strb	w1, [x6, #20]
+848	aud_pbufld1	5587	cbz	w0, T
+84c	aud_arc	5804	cmp	w22, #0x1
+850	aud_arc	5804	b.eq	T
+854	aud_arc	5805	ldrh	w0, [x5, #48]
+858	aud_arc	5805	sub	w0, w0, #0x1
+85c	aud_arc	5805	strh	w0, [x5, #48]
+860	aud_arc	5807	cbz	w8, T
+864	aud_arc	5808	mov	w0, #0x1
+868	aud_arc	5808	strb	w0, [x6, #4]
+86c	aud_arc	5811	mov	w0, #0x2
+870	aud_arc	5810	strb	wzr, [x6, #16]
+874	aud_arc	5811	strb	w0, [x6]
+878	aud_arc	5811	b	T
+87c	aud_arc	5811	cmp	w1, #0x300
+880	aud_arc	5811	b.eq	T
+884	bpl_tick	4435	ldrb	w0, [x4, #64]
+888	bpl_tick	4426	mov	w9, #0x0
+88c	bpl_tick	4435	cbz	w0, T
+890	bpl_tick	4439	ldrh	w0, [x4, #44]
+894	bpl_tick	4439	ldrh	w1, [x4, #46]
+898	bpl_ddf_window	4244	tbz	w6, #31, T
+89c	bpl_ddf_window	4251	and	w2, w0, #0xfc
+8a0	bpl_ddf_window	4246	and	w8, w1, #0xfc
+8a4	bpl_ddf_window	4251	cmp	w2, #0x18
+8a8	bpl_ddf_window	4251	mov	w1, #0x18
+8ac	bpl_ddf_window	4251	csel	w0, w2, w1, cs
+8b0	bpl_ddf_window	4254	mov	w2, #0xd8
+8b4	bpl_ddf_window	4254	cmp	w8, #0xd8
+8b8	bpl_ddf_window	4254	csel	w2, w8, w2, ls
+8bc	bpl_ddf_window	4251	and	w0, w0, #0xffff
+8c0	bpl_ddf_window	4254	and	w2, w2, #0xffff
+8c4	bpl_ddf_window	4250	mov	w10, #0x4
+8c8	bpl_ddf_window	4259	cmp	w0, w2
+8cc	bpl_ddf_window	4259	b.hi	T
+8d0	bpl_ddf_window	4290	add	w1, w2, #0x7
+8d4	bpl_ddf_window	4290	sub	w1, w1, w0
+8d8	bpl_ddf_window	4290	and	w1, w1, #0xfffffff8
+8dc	bpl_ddf_window	4290	add	w1, w0, w1
+8e0	bpl_ddf_window	4290	and	w1, w1, #0xffff
+8e4	bpl_ddf_window	4292	cmp	w1, #0xd9
+8e8	bpl_ddf_window	4292	csel	w1, w1, w2, cc
+8ec	bpl_ddf_window	4302	tbnz	w6, #31, T
+8f0	bpl_tick	4440	cmp	w0, w3
+8f4	bpl_tick	4440	b.ls	T
+8f8	bpl_tick	4531	ldrb	w0, [x4, #64]
+8fc	bpl_tick	4531	cbz	w0, T
+900	bpl_tick	4531	cbz	w5, T
+904	bpl_tick	4531	cmp	w5, #0x4
+908	bpl_tick	4531	b.ls	T
+90c	bpl_tick	4546	ldp	w6, w8, [x4, #16]
+910	bpl_tick	4546	ldp	w2, w3, [x4, #24]
+914	bpl_tick	4546	ldrsh	w0, [x4, #40]
+918	bpl_tick	4546	ldrsh	w1, [x4, #42]
+91c	bpl_tick	4546	ldr	w9, [x4, #32]
+920	bpl_tick	4546	add	w6, w0, w6
+924	bpl_tick	4546	add	w2, w0, w2
+928	bpl_tick	4547	and	w6, w6, #0x7fffe
+92c	bpl_tick	4547	and	w2, w2, #0x7fffe
+930	bpl_tick	4546	add	w8, w1, w8
+934	bpl_tick	4546	add	w3, w1, w3
+938	bpl_tick	4547	and	w8, w8, #0x7fffe
+93c	bpl_tick	4547	and	w3, w3, #0x7fffe
+940	bpl_tick	4546	add	w0, w0, w9
+944	bpl_tick	4547	and	w0, w0, #0x7fffe
+948	bpl_tick	4545	stp	w6, w8, [x4, #16]
+94c	bpl_tick	4545	stp	w2, w3, [x4, #24]
+950	bpl_tick	4545	str	w0, [x4, #32]
+954	bpl_tick	4537	cmp	w5, #0x5
+958	bpl_tick	4537	b.eq	T
+95c	bpl_tick	4546	ldr	w0, [x4, #36]
+960	bpl_tick	4549	strb	wzr, [x4, #64]
+964	bpl_tick	4546	add	w0, w1, w0
+968	bpl_tick	4547	and	w0, w0, #0x7fffe
+96c	bpl_tick	4545	str	w0, [x4, #36]
+970	bpl_tick	4549	b	T
+974	cop_tick	4848	cmp	w0, #0x280
+978	cop_tick	4848	b.ne	T
+97c	cop_tick	4856	ldrb	w0, [x4, #86]
+980	cop_tick	4856	cmp	w0, #0x4
+984	cop_tick	4856	b.eq	T
+988	cop_tick	4860	cmp	w0, #0x2
+98c	cop_tick	4860	b.ne	T
+990	cop_tick	4864	ldrh	w2, [x20, #18]
+994	cop_tick	4864	and	w0, w3, #0xfe
+998	cop_condition_met	4604	ldrh	w5, [x4, #84]
+99c	cop_tick	4864	ldrh	w6, [x4, #82]
+9a0	cop_condition_met	4606	ubfiz	w2, w2, #8, #8
+9a4	cop_condition_met	4606	orr	w0, w0, w2
+9a8	cop_condition_met	4605	and	w2, w5, #0x7ffe
+9ac	cop_condition_met	4603	orr	w2, w2, #0xffff8000
+9b0	cop_condition_met	4611	and	w0, w2, w0
+9b4	cop_tick	4864	and	w2, w2, w6
+9b8	cop_tick	4864	and	w0, w0, #0xffff
+9bc	cop_tick	4864	and	w2, w2, #0xffff
+9c0	cop_tick	4864	cmp	w0, w2
+9c4	cop_tick	4864	b.cc	T
+9c8	cop_blitter_gate	4639	tbnz	w5, #15, T
+9cc	cop_blitter_gate	4639	ldrb	w0, [x4, #530]
+9d0	cop_blitter_gate	4639	cbnz	w0, T
+9d4	cop_tick	4867	mov	w0, #0x3
+9d8	cop_tick	4867	strb	w0, [x4, #86]
+9dc	cop_tick	4873	tbnz	w3, #0, T
+9e0	cop_tick	4873	ldrb	w0, [x4, #65]
+9e4	cop_tick	4873	cbnz	w0, T
+9e8	cop_tick	4879	mov	w0, #0x100
+9ec	cop_tick	4879	strh	w0, [x4, #86]
+9f0	am_chipset_tick	8643	cbnz	w3, T
+9f4	am_chipset_tick	8643	nop
+9f8	spr_tick	5219	ldrh	w0, [x20, #18]
+9fc	spr_tick	5219	cmp	w0, #0x1
+a00	spr_tick	5219	b.ne	T
+a04	spr_tick	5223	str	xzr, [x4, #152]
+a08	spr_tick	5234	b	T
+a0c	aud_arc	5728	mov	w21, #0x1
+a10	aud_arc	5726	ldrh	w22, [x5, #48]
+a14	aud_arc	5728	mov	w8, w21
+a18	aud_arc	5728	ldrb	w17, [x6, #16]
+a1c	aud_arc	5730	b	T
+a20	aud_arc	5730	ldrh	w2, [x0, #18]
+a24	bus_rec_reset_at_last_clock	1277	nop
+a28	bus_rec_reset_at_last_clock	1278	cbz	w2, T
+a2c	bus_rec_reset_at_last_clock	1277	sub	w2, w2, #0x1
+a30	bus_rec_reset_at_last_clock	1277	add	x3, x0, w2, uxtw #3
+a34	bus_rec_reset_at_last_clock	1277	ldrb	w1, [x3, #48]
+a38	bus_rec_reset_at_last_clock	1277	cmp	w1, #0xe2
+a3c	bus_rec_reset_at_last_clock	1277	b.ne	T
+a40	bus_rec_reset_at_last_clock	1278	ldrb	w1, [x3, #50]
+a44	bus_rec_reset_at_last_clock	1278	cmp	w1, #0x2
+a48	bus_rec_reset_at_last_clock	1278	b.ne	T
+a4c	bus_den_close	1393	ldrb	w1, [x19, #185]
+a50	bus_den_close	1393	cbz	w1, T
+a54	bus_rec_close	1383	bl	T
+a58	bus_rec_close	1384	bl	T
+a5c	bus_den_close	1400	ldrb	w4, [x20, #24]
+a60	bus_den_close	1400	mov	w2, #0x3
+a64	bus_den_close	1402	mov	w3, #0x1
+a68	bus_den_close	1400	ldrb	w1, [x20, #25]
+a6c	bus_den_close	1400	cmp	w4, #0x0
+a70	bus_den_close	1400	csinc	w2, w2, wzr, ne
+a74	bus_den_close	1400	cmp	w1, #0x0
+a78	bus_den_close	1400	cset	w1, ne
+a7c	bus_den_close	1399	orr	w1, w2, w1, lsl #2
+a80	bus_den_close	1399	strb	w1, [x0, #17]
+a84	bus_den_close	1402	strb	w3, [x19, #248]
+a88	bus_den_close	1402	b	T
+a8c	am_chipset_tick	8250	add	x0, x4, #0x160
+a90	am_chipset_tick	8250	str	x4, [sp, #88]
+a94	am_chipset_tick	8250	bl	T
+a98	am_chipset_tick	8251	ldr	x4, [sp, #88]
+a9c	am_chipset_tick	8251	add	x0, x4, #0x194
+aa0	am_chipset_tick	8251	bl	T
+aa4	am_chipset_tick	8254	ldrh	w1, [x20, #16]
+aa8	am_chipset_tick	8254	ldr	x4, [sp, #88]
+aac	am_chipset_tick	8254	cbnz	w1, T
+ab0	am_cia_tod_tick	234	ldr	w1, [x4, #404]
+ab4	am_cia_tod_tick	234	cbz	w1, T
+ab8	am_cia_tod_tick	237	ldrb	w1, [x4, #440]
+abc	am_cia_tod_tick	237	cbz	w1, T
+ac0	am_cia_tod_tick	241	ldr	w1, [x4, #428]
+ac4	am_cia_tod_tick	247	ldr	w2, [x4, #436]
+ac8	am_cia_tod_tick	241	add	w1, w1, #0x1
+acc	am_cia_tod_tick	241	and	w1, w1, #0xffffff
+ad0	am_cia_tod_tick	247	and	w2, w2, #0xffffff
+ad4	am_cia_tod_tick	241	str	w1, [x4, #428]
+ad8	am_cia_tod_tick	247	cmp	w1, w2
+adc	am_cia_tod_tick	247	b.eq	T
+ae0	am_cia_tod_tick	247	ldrh	w0, [x20, #18]
+ae4	am_chipset_tick	8184	mov	w7, #0x0
+ae8	am_chipset_tick	8258	cbz	w0, T
+aec	am_chipset_tick	8307	ldrh	w0, [x4, #344]
+af0	am_chipset_tick	8307	tbz	w0, #0, T
+af4	am_chipset_tick	8352	tst	x0, #0x200
+af8	am_chipset_tick	8352	mov	w2, #0xe
+afc	am_chipset_tick	8352	mov	w1, #0xf
+b00	am_chipset_tick	8352	csel	w1, w1, w2, eq
+b04	am_chipset_tick	8350	str	wzr, [x4, #332]
+b08	am_chipset_tick	8354	strb	w1, [x4, #341]
+b0c	am_chipset_tick	8354	tbz	w0, #11, T
+b10	am_chipset_tick	8356	and	w1, w1, #0xfffffffd
+b14	am_chipset_tick	8355	strb	w1, [x4, #341]
+b18	am_chipset_tick	8354	tbz	w0, #13, T
+b1c	am_chipset_tick	8356	ldrb	w1, [x4, #341]
+b20	am_chipset_tick	8356	and	w1, w1, #0xfffffffb
+b24	am_chipset_tick	8355	strb	w1, [x4, #341]
+b28	am_chipset_tick	8354	cmp	wzr, w0, lsr #15
+b2c	am_chipset_tick	8354	b.ne	T
+b30	am_chipset_tick	8360	ldr	w1, [x20, #4]
+b34	am_chipset_tick	8361	and	w0, w0, #0xfffffffe
+b38	am_chipset_tick	8361	strh	w0, [x4, #344]
+b3c	am_chipset_tick	8360	cmp	w1, #0x1
+b40	am_chipset_tick	8360	cset	w1, ne
+b44	am_chipset_tick	8360	add	w1, w1, #0x6
+b48	am_chipset_tick	8382	ldrb	w0, [x4, #272]
+b4c	am_chipset_tick	8382	strb	w1, [x4, #342]
+b50	am_chipset_tick	8441	cmp	w0, #0xf
+b54	am_chipset_tick	8441	b.eq	T
+b58	aud_tick	6151	ldr	w2, [x4, #588]
+b5c	aud_tick	6151	cbz	w2, T
+b60	aud_tick	6155	ldr	w0, [x4, #584]
+b64	aud_tick	6154	sub	w2, w2, #0x1
+b68	aud_tick	6154	str	w2, [x4, #588]
+b6c	aud_tick	6156	add	w0, w0, #0x1
+b70	aud_tick	6156	str	w0, [x4, #584]
+b74	aud_tick	6156	b	T
+b78	blt_tick	7944	ldrb	w0, [x4, #535]
+b7c	blt_tick	7944	cmp	w0, #0x2
+b80	blt_tick	7944	b.hi	T
+b84	blt_tick	7945	add	w0, w0, #0x1
+b88	blt_tick	7945	and	w0, w0, #0xff
+b8c	blt_tick	7945	strb	w0, [x4, #535]
+b90	blt_tick	7945	b	T
+b94	blt_tick	7945	strb	wzr, [x4, #308]
+b98	dsk_serializer_boundary	6390	cbz	w5, T
+b9c	dsk_serializer_boundary	6390	cbnz	w0, T
+ba0	dsk_serializer_boundary	6454	strh	wzr, [x4, #304]
+ba4	dsk_serializer_boundary	6454	b	T
+ba8	dsk_serializer_boundary	6454	sub	w1, w1, #0xd
+bac	aud_tick	6152	cmp	w1, #0x6
+bb0	aud_tick	6152	b.ls	T
+bb4	aud_tick	6152	b	T
+bb8	aud_arc	5730	cmp	w15, #0x2
+bbc	aud_arc	5730	b.eq	T
+bc0	aud_arc	5730	str	x25, [sp, #64]
+bc4	aud_napnav	5427	mov	w8, w2
+bc8	aud_arc	5728	mov	w21, w2
+bcc	aud_arc	5728	ldrb	w17, [x6, #16]
+bd0	aud_arc	5881	cmp	w18, w14
+bd4	aud_arc	5881	b.eq	T
+bd8	aud_ip	5401	ldrh	w2, [x4, #8]
+bdc	aud_ip	5401	mov	w1, #0x80
+be0	aud_ip	5401	lsl	w1, w1, w11
+be4	aud_ip	5401	and	w1, w1, w2
+be8	aud_arc	5881	tst	w1, #0xffff
+bec	aud_arc	5881	b.ne	T
+bf0	aud_arc	5933	ldrb	w1, [x6, #12]
+bf4	aud_on	5386	mov	w15, w24
+bf8	aud_arc	5935	strb	wzr, [x6, #12]
+bfc	aud_arc	5933	mov	w25, w1
+c00	aud_arc	5945	ldrh	w2, [x5, #24]
+c04	aud_attach	5545	mov	w1, #0xfffffff8
+c08	aud_attach	5554	cmp	w0, #0x0
+c0c	aud_attach	5545	asr	w0, w1, w11
+c10	aud_attach	5545	and	w0, w0, #0x1
+c14	aud_attach	5554	cset	w1, eq
+c18	aud_attach	5554	orr	w0, w1, w0
+c1c	aud_pbufld1	5586	lsr	w1, w2, #8
+c20	aud_pbufld1	5573	strh	w2, [x5, #64]
+c24	aud_pbufld1	5586	strb	w1, [x6, #20]
+c28	aud_pbufld1	5587	cbz	w0, T
+c2c	aud_arc	5950	cmp	w25, #0x0
+c30	aud_arc	5950	ccmp	w15, #0x0, #0x4, ne
+c34	aud_arc	5950	cset	w0, ne
+c38	aud_arc	5946	cmp	w15, #0x0
+c3c	aud_arc	5946	ccmp	w21, #0x0, #0x4, ne
+c40	aud_arc	5946	b.eq	T
+c44	aud_arc	5947	mov	w1, #0x1
+c48	aud_arc	5947	strb	w1, [x6, #4]
+c4c	aud_raise_dr	5466	cmp	w22, #0x1
+c50	aud_raise_dr	5466	b.ne	T
+c54	aud_raise_dr	5467	strb	w22, [x6, #8]
+c58	aud_arc	5949	ldrh	w1, [x5, #8]
+c5c	aud_arc	5949	strh	w1, [x5, #56]
+c60	aud_arc	5950	cbz	w0, T
+c64	aud_arc	5954	ldrh	w1, [x4, #8]
+c68	aud_ir	5443	mov	w0, #0x80
+c6c	aud_ir	5444	mov	w7, #0x1
+c70	aud_ir	5443	lsl	w0, w0, w11
+c74	aud_ir	5443	orr	w0, w0, w1
+c78	aud_ir	5444	strh	w0, [x4, #8]
+c7c	aud_arc	5956	mov	w0, #0x2
+c80	aud_arc	5956	strb	w0, [x6]
+c84	aud_arc	5958	ldr	x25, [sp, #64]
+c88	aud_arc	5958	b	T
+c8c	ser_tick	6974	ldrh	w1, [x4, #320]
+c90	ser_tx	6738	ldrh	w2, [x4, #318]
+c94	ser_tx	6730	cmp	w1, #0x1
+c98	ser_tx	6730	b.hi	T
+c9c	ser_tx	6738	cmp	w2, #0x1
+ca0	ser_tx	6738	b.ne	T
+ca4	ser_tx	6743	ldrh	w1, [x4, #316]
+ca8	ser_tx	6743	cbz	w1, T
+cac	ser_tx	6747	ldrh	w5, [x4, #314]
+cb0	ser_tx	6751	mov	w7, w2
+cb4	ser_tx	6747	ubfiz	w1, w1, #1, #15
+cb8	ser_tx	6748	strh	wzr, [x4, #316]
+cbc	ser_tx	6750	ldrh	w2, [x4, #8]
+cc0	ser_tx	6747	strh	w1, [x4, #318]
+cc4	ser_tx	6749	and	w1, w5, #0x7fff
+cc8	ser_bit_interval	6653	add	w1, w1, #0x1
+ccc	ser_tx	6750	orr	w2, w2, #0x1
+cd0	ser_tx	6749	strh	w1, [x4, #320]
+cd4	ser_tx	6750	strh	w2, [x4, #8]
+cd8	ser_tick	6977	tbnz	w0, #1, T
+cdc	ser_tick	6977	nop
+ce0	ser_tick	6978	ldrh	w1, [x4, #314]
+ce4	ser_rx	6815	ldrb	w8, [x4, #329]
+ce8	ser_rx	6820	ldrh	w2, [x4, #324]
+cec	ser_bit_interval	6653	and	w5, w1, #0x7fff
+cf0	ser_rx	6817	lsr	w1, w1, #15
+cf4	ser_bit_interval	6653	add	w5, w5, #0x1
+cf8	ser_rx	6817	add	w1, w1, #0x8
+cfc	ser_rx	6815	cmp	w8, #0x0
+d00	ser_bit_interval	6653	and	w5, w5, #0xffff
+d04	ser_rx	6815	cset	w9, ne
+d08	ser_rx	6820	cbz	w2, T
+d0c	ser_rx	6832	sub	w2, w2, #0x1
+d10	ser_rx	6832	and	w2, w2, #0xffff
+d14	ser_rx	6832	strh	w2, [x4, #324]
+d18	ser_rx	6833	cbnz	w2, T
+d1c	ser_rx	6841	ldrb	w2, [x4, #328]
+d20	ser_rx	6839	cbz	w8, T
+d24	ser_rx	6841	mov	w10, #0x1
+d28	ser_rx	6840	ldrh	w11, [x4, #322]
+d2c	ser_rx	6841	lsl	w10, w10, w2
+d30	ser_rx	6840	orr	w10, w10, w11
+d34	ser_rx	6840	strh	w10, [x4, #322]
+d38	ser_rx	6843	cmp	w1, w2
+d3c	ser_rx	6843	b.hi	T
+d40	ser_rx	6856	ldrh	w1, [x4, #8]
+d44	ser_rx	6856	tbz	w1, #11, T
+d48	ser_rx	6857	mov	w2, #0x1
+d4c	ser_rx	6857	strb	w2, [x4, #331]
+d50	ser_rx	6859	ldrh	w5, [x4, #322]
+d54	ser_rx	6860	add	x2, x4, #0x200
+d58	ser_rx	6864	orr	w1, w1, #0x800
+d5c	ser_rx	6865	mov	w7, #0x1
+d60	ser_rx	6861	strb	wzr, [x4, #328]
+d64	ser_rx	6859	and	w5, w5, #0x3ff
+d68	ser_rx	6859	strh	w5, [x4, #326]
+d6c	ser_rx	6862	stur	wzr, [x2, #-190]
+d70	ser_rx	6864	strh	w1, [x4, #8]
+d74	ser_rx	6863	strb	w9, [x4, #330]
+d78	ser_tick	6979	cmp	w8, #0x1
+d7c	ser_tick	6979	b.hi	T
+d80	ser_requiet_rx	6916	orr	w0, w0, #0x2
+d84	ser_requiet_rx	6916	strb	w0, [x4, #555]
+d88	ser_requiet_rx	6916	b	T
+d8c	am_chipset_tick	8568	orr	w1, w1, #0x2000
+d90	am_chipset_tick	8569	mov	w7, #0x1
+d94	am_chipset_tick	8568	strh	w1, [x4, #8]
+d98	am_chipset_tick	8569	b	T
+d9c	am_chipset_tick	8562	orr	w0, w0, #0x8
+da0	am_chipset_tick	8563	mov	w7, #0x1
+da4	am_chipset_tick	8562	strh	w0, [x4, #8]
+da8	am_chipset_tick	8563	b	T
+dac	aud_lazy_pay	6017	ldrh	w2, [x4, #238]
+db0	aud_lazy_pay	6017	sub	w1, w2, w1
+db4	aud_lazy_pay	6017	strh	w1, [x4, #238]
+db8	aud_lazy_pay	6017	b	T
+dbc	aud_tick	6240	cbz	w1, T
+dc0	aud_tick	6239	mov	w2, w1
+dc4	aud_tick	6229	tbz	w0, #2, T
+dc8	aud_tick	6229	tbz	w0, #3, T
+dcc	aud_tick	6263	str	w1, [x4, #588]
+dd0	aud_tick	6263	b	T
+dd4	aud_tick	6263	mov	x0, #0x81
+dd8	aud_tick	6263	lsr	x0, x0, x5
+ddc	bpl_tick	4425	tbnz	w0, #0, T
+de0	bpl_tick	4425	b	T
+de4	bpl_tick	4419	mov	w5, #0x4
+de8	bpl_vertical_open	4329	ldrh	w0, [x4, #50]
+dec	bpl_tick	4426	ldrh	w2, [x20, #18]
+df0	am_den_vertical_open	262	ldrb	w8, [x4, #49]
+df4	am_den_vertical_open	261	mvn	w1, w0, lsr #15
+df8	am_den_vertical_open	261	ubfiz	w1, w1, #8, #1
+dfc	am_den_vertical_open	262	orr	w0, w1, w0, lsr #8
+e00	am_den_vertical_open	262	cmp	w2, w0
+e04	bpl_tick	4426	ccmp	w2, w8, #0x0, cc
+e08	bpl_tick	4426	b.cc	T
+e0c	bpl_tick	4426	mov	w9, #0x1
+e10	bpl_tick	4426	b	T
+e14	bpl_tick	4426	ldr	x0, [x1, #8]
+e18	enter_one_cck	289	tst	x0, #0x3f
+e1c	enter_one_cck	289	b.ne	T
+e20	enter_one_cck	290	ldr	x0, [x19, #168]
+e24	enter_one_cck	290	cbz	x0, T
+e28	enter_one_cck	294	ldr	x2, [x19, #16]
+e2c	am_chipset_audio_inputs	8102	cbz	x2, T
+e30	am_chipset_audio_inputs	8105	ldr	w3, [x2]
+e34	am_chipset_audio_inputs	8105	cbz	w3, T
+e38	am_chipset_audio_inputs	8110	ldr	w4, [x19, #100]
+e3c	enter_one_cck	295	mov	w5, #0x1a18
+e40	enter_one_cck	295	ldr	x3, [x19, #88]
+e44	enter_one_cck	295	umull	x4, w4, w5
+e48	am_pa_record_append	434	adds	x3, x3, x4
+e4c	am_pa_record_append	434	b.eq	T
+e50	am_pa_record_append	434	ldrb	w4, [x3, #15]
+e54	am_pa_record_append	434	cbnz	w4, T
+e58	am_pa_record_append	443	ldrh	w5, [x3, #6448]
+e5c	am_pa_record_append	443	cmp	w5, #0xf
+e60	am_pa_record_append	443	b.hi	T
+e64	enter_one_cck	296	ldrh	w4, [x1, #16]
+e68	am_pa_record_append	447	ubfiz	x1, x5, #3, #16
+e6c	am_pa_record_append	447	sub	x1, x1, w5, uxtw
+e70	am_pa_record_append	447	add	x1, x3, x1, lsl #1
+e74	am_pa_record_append	447	mov	w9, #0x1
+e78	am_pa_record_append	453	add	w5, w5, #0x1
+e7c	am_pa_record_append	453	ldr	x8, [x2, #192]
+e80	am_pa_record_append	447	add	x6, x1, #0x1, lsl #12
+e84	am_chipset_audio_inputs	8109	ldr	w7, [x2, #268]
+e88	am_pa_record_append	447	strb	w9, [x6, #2354]
+e8c	am_pa_record_append	448	strb	w4, [x6, #2355]
+e90	am_pa_record_append	451	str	x8, [x1, #6456]
+e94	am_pa_record_append	450	str	w7, [x1, #6452]
+e98	am_pa_record_append	453	strh	w5, [x3, #6448]
+e9c	am_pa_record_append	454	ldrb	w1, [x2, #554]
+ea0	am_pa_record_append	454	cbnz	w1, T
+ea4	enter_one_cck	307	cbnz	w4, T
+ea8	enter_one_cck	307	b	T
+eac	aud_service	5674	ldrb	w21, [x6]
+eb0	aud_tick	6165	strh	wzr, [sp, #174]
+eb4	aud_service	5668	ldrb	w0, [x6, #4]
+eb8	aud_service	5668	cbz	w0, T
+ebc	aud_on	5386	ldrh	w1, [x4, #10]
+ec0	aud_on	5384	lsl	w0, w12, w11
+ec4	aud_service	5671	cmp	x23, #0x0
+ec8	aud_on	5383	orr	w0, w0, #0x200
+ecc	aud_on	5383	and	w0, w0, #0xffff
+ed0	aud_service	5671	and	w1, w0, w1
+ed4	aud_service	5671	ccmp	w1, w0, #0x0, ne
+ed8	aud_service	5671	b.ne	T
+edc	aud_service	5675	ldrb	w0, [x6, #8]
+ee0	aud_service	5675	cbnz	w0, T
+ee4	aud_service	5679	ldr	w1, [x9, #48]
+ee8	aud_service	5679	add	x2, sp, #0xae
+eec	aud_service	5679	mov	x0, x23
+ef0	aud_service	5679	stp	x4, x9, [sp, #88]
+ef4	aud_service	5679	str	w10, [sp, #104]
+ef8	aud_service	5679	str	w13, [sp, #120]
+efc	aud_service	5679	str	x6, [sp, #128]
+f00	aud_service	5679	str	w7, [sp, #140]
+f04	aud_service	5679	str	x5, [sp, #144]
+f08	aud_service	5679	stp	w3, w11, [sp, #152]
+f0c	aud_service	5679	bl	T
+f10	aud_service	5695	ldp	x4, x9, [sp, #88]
+f14	aud_service	5693	mov	w0, #0x1
+f18	aud_service	5698	cmp	w21, #0x1
+f1c	aud_service	5698	cset	w14, eq
+f20	aud_deliver	5493	mov	w12, #0x1
+f24	aud_service	5698	ldr	x6, [sp, #128]
+f28	aud_service	5693	strb	w0, [x4, #537]
+f2c	aud_service	5694	mov	x0, x4
+f30	aud_service	5695	ldr	w2, [x9, #48]
+f34	aud_deliver	5490	ldr	w10, [sp, #104]
+f38	aud_service	5697	str	x6, [sp, #88]
+f3c	aud_deliver	5493	str	x4, [sp, #104]
+f40	aud_service	5695	add	w2, w2, #0x2
+f44	aud_service	5695	and	w2, w2, #0x7fffe
+f48	aud_deliver	5490	sub	w1, w10, #0x5
+f4c	aud_deliver	5490	str	w10, [sp, #112]
+f50	aud_service	5694	str	w2, [x9, #48]
+f54	aud_service	5702	strb	w14, [x6, #4]
+f58	aud_service	5697	strb	wzr, [x6, #8]
+f5c	aud_deliver	5493	ldrh	w2, [sp, #174]
+f60	aud_deliver	5493	bl	T
+f64	aud_deliver	5493	ldr	x4, [sp, #104]
+f68	aud_deliver	5493	ldp	x6, x9, [sp, #88]
+f6c	aud_deliver	5493	ldr	x5, [sp, #144]
+f70	aud_deliver	5493	ldr	w10, [sp, #112]
+f74	aud_deliver	5493	ldr	w13, [sp, #120]
+f78	aud_deliver	5493	ldr	w7, [sp, #140]
+f7c	aud_deliver	5493	ldp	w3, w11, [sp, #152]
+f80	aud_deliver	5493	b	T
+f84	blt_tick	7931	strh	wzr, [x4, #534]
+f88	am_chipset_tick	8653	cbz	w7, T
+f8c	am_chipset_tick	8654	ldrh	w1, [x4, #6]
+f90	derive_ipl	270	tbz	w1, #14, T
+f94	derive_ipl	276	ldrh	w0, [x4, #8]
+f98	derive_ipl	280	mov	w7, #0x2
+f9c	derive_ipl	280	mov	w3, #0x3
+fa0	derive_ipl	280	mov	w2, #0x4
+fa4	derive_ipl	280	mov	w5, #0x5
+fa8	derive_ipl	280	mov	w6, #0x6
+fac	derive_ipl	276	and	w1, w1, w0
+fb0	derive_ipl	278	ubfx	x8, x1, #1, #1
+fb4	derive_ipl	278	and	w0, w1, #0x1
+fb8	derive_ipl	280	tst	x1, #0x8
+fbc	derive_ipl	278	orr	w0, w0, w8
+fc0	derive_ipl	278	ubfx	x8, x1, #2, #1
+fc4	derive_ipl	278	orr	w0, w0, w8
+fc8	derive_ipl	280	and	w0, w0, #0xff
+fcc	derive_ipl	280	csel	w0, w0, w7, eq
+fd0	derive_ipl	280	tst	x1, #0x10
+fd4	derive_ipl	280	csel	w0, w0, w3, eq
+fd8	derive_ipl	280	tst	x1, #0x20
+fdc	derive_ipl	280	csel	w0, w0, w3, eq
+fe0	derive_ipl	280	tst	x1, #0x40
+fe4	derive_ipl	280	csel	w0, w0, w3, eq
+fe8	derive_ipl	280	tst	x1, #0x80
+fec	derive_ipl	280	csel	w0, w0, w2, eq
+ff0	derive_ipl	280	tst	x1, #0x100
+ff4	derive_ipl	280	csel	w0, w0, w2, eq
+ff8	derive_ipl	280	tst	x1, #0x200
+ffc	derive_ipl	280	csel	w0, w0, w2, eq
+1000	derive_ipl	280	tst	x1, #0x400
+1004	derive_ipl	280	csel	w0, w0, w2, eq
+1008	derive_ipl	280	tst	x1, #0x800
+100c	derive_ipl	280	csel	w0, w0, w5, eq
+1010	derive_ipl	280	tst	x1, #0x1000
+1014	derive_ipl	280	csel	w0, w0, w5, eq
+1018	derive_ipl	280	tst	x1, #0x2000
+101c	derive_ipl	280	csel	w0, w0, w6, eq
+1020	derive_ipl	283	strb	w0, [x4, #4]
+1024	derive_ipl	283	b	T
+1028	derive_ipl	283	ldrb	w0, [x4, #554]
+102c	derive_ipl	283	cbnz	w0, T
+1030	enter_one_cck	141	mov	w0, #0x2
+1034	enter_one_cck	311	ldp	x19, x20, [sp, #16]
+1038	enter_one_cck	311	ldp	x23, x24, [sp, #48]
+103c	enter_one_cck	311	ldp	x29, x30, [sp], #176
+1040	enter_one_cck	311	ret
+1044	aud_arc	5876	cmp	w2, #0x1
+1048	aud_arc	5876	b.eq	T
+104c	aud_arc	5878	sub	w2, w2, #0x1
+1050	aud_arc	5878	strh	w2, [x5, #56]
+1054	aud_arc	5879	b	T
+1058	aud_arc	5732	cmp	w18, w14
+105c	aud_arc	5732	b.eq	T
+1060	aud_arc	5744	ldrh	w0, [x5, #8]
+1064	aud_arc	5744	strh	w0, [x5, #56]
+1068	aud_arc	5744	b	T
+106c	aud_tick	6225	mov	w2, #0xffffffff
+1070	aud_tick	6229	tbz	w0, #1, T
+1074	aud_tick	6229	tbz	w0, #2, T
+1078	aud_tick	6229	tbz	w0, #3, T
+107c	aud_tick	6263	cmn	w2, #0x1
+1080	aud_tick	6263	csel	w1, wzr, w2, eq
+1084	aud_tick	6263	str	w1, [x4, #588]
+1088	aud_tick	6263	b	T
+108c	aud_tick	6263	cmn	x7, #0x1
+1090	aud_tick	6263	b.ne	T
+1094	aud_tick	6263	ldp	x21, x22, [sp, #32]
+1098	aud_tick	6263	b	T
+109c	enter_one_cck	124	ldr	x1, [x19, #200]
+10a0	enter_one_cck	124	add	x1, x1, #0x1
+10a4	enter_one_cck	124	str	x1, [x19, #200]
+10a8	enter_one_cck	124	b	T
+10ac	am_den_record_seal	2093	mov	w1, #0x1
+10b0	am_den_record_seal	2093	strb	w1, [x0, #15]
+10b4	am_den_record_seal	2094	b	T
+10b8	am_den_record_seal	2094	mov	w1, #0x1
+10bc	am_den_record_seal	2094	strb	w1, [x0, #15]
+10c0	am_den_record_seal	2093	b	T
+10c4	am_chipset_tick	8381	ldrb	w1, [x4, #342]
+10c8	am_chipset_tick	8381	cbnz	w1, T
+10cc	am_chipset_tick	8393	ldrb	w0, [x4, #341]
+10d0	am_chipset_tick	8393	tbz	w0, #0, T
+10d4	am_chipset_tick	8396	ldrb	w2, [x4, #340]
+10d8	am_chipset_tick	8397	ldrb	w1, [x4, #332]
+10dc	am_chipset_tick	8396	tbnz	w2, #0, T
+10e0	am_chipset_tick	8398	ldrb	w2, [x4, #336]
+10e4	am_chipset_tick	8398	cmp	w2, w1
+10e8	am_chipset_tick	8398	b.hi	T
+10ec	am_chipset_tick	8402	and	w0, w0, #0xfffffffe
+10f0	am_chipset_tick	8401	strb	w0, [x4, #341]
+10f4	am_chipset_tick	8401	nop
+10f8	am_chipset_tick	8393	tbz	w0, #1, T
+10fc	am_chipset_tick	8396	ldrb	w2, [x4, #340]
+1100	am_chipset_tick	8397	ldrb	w1, [x4, #333]
+1104	am_chipset_tick	8396	tbnz	w2, #1, T
+1108	am_chipset_tick	8398	ldrb	w2, [x4, #337]
+110c	am_chipset_tick	8398	cmp	w2, w1
+1110	am_chipset_tick	8398	b.hi	T
+1114	am_chipset_tick	8402	and	w0, w0, #0xfffffffd
+1118	am_chipset_tick	8401	strb	w0, [x4, #341]
+111c	am_chipset_tick	8401	nop
+1120	am_chipset_tick	8393	tbz	w0, #2, T
+1124	am_chipset_tick	8396	ldrb	w2, [x4, #340]
+1128	am_chipset_tick	8397	ldrb	w1, [x4, #334]
+112c	am_chipset_tick	8396	tbnz	w2, #2, T
+1130	am_chipset_tick	8398	ldrb	w2, [x4, #338]
+1134	am_chipset_tick	8398	cmp	w2, w1
+1138	am_chipset_tick	8398	b.hi	T
+113c	am_chipset_tick	8402	and	w0, w0, #0xfffffffb
+1140	am_chipset_tick	8401	strb	w0, [x4, #341]
+1144	am_chipset_tick	8401	nop
+1148	am_chipset_tick	8393	tbz	w0, #3, T
+114c	am_chipset_tick	8396	ldrb	w2, [x4, #340]
+1150	am_chipset_tick	8397	ldrb	w1, [x4, #335]
+1154	am_chipset_tick	8396	tbnz	w2, #3, T
+1158	am_chipset_tick	8398	ldrb	w2, [x4, #339]
+115c	am_chipset_tick	8398	cmp	w2, w1
+1160	am_chipset_tick	8398	b.hi	T
+1164	am_chipset_tick	8402	and	w0, w0, #0xfffffff7
+1168	am_chipset_tick	8401	strb	w0, [x4, #341]
+116c	am_chipset_tick	8401	nop
+1170	am_chipset_tick	8441	ldrb	w0, [x4, #272]
+1174	aud_tick	6148	cmp	w0, #0xf
+1178	aud_tick	6148	b.ne	T
+117c	aud_tick	6148	b	T
+1180	am_drive_word_boundary	915	add	x10, x20, #0x2, lsl #12
+1184	am_drive_word_boundary	916	mov	w4, #0x18be
+1188	am_drive_word_boundary	915	ldrh	w2, [x10, #4636]
+118c	am_drive_word_boundary	916	mov	w3, #0x18f8
+1190	am_drive_word_boundary	916	cmp	w2, w4
+1194	am_drive_word_boundary	915	ccmp	w2, w3, #0x4, ne
+1198	am_drive_word_boundary	915	b.ne	T
+119c	am_drive_word_boundary	929	ldrb	w3, [x20, #10]
+11a0	am_drive_word_boundary	929	cbz	w3, T
+11a4	am_drive_word_boundary	952	ldrb	w3, [x20, #12]
+11a8	am_drive_word_boundary	952	tbnz	w3, #3, T
+11ac	am_drive_word_boundary	952	ldr	x3, [x20]
+11b0	am_drive_word_boundary	952	cbz	x3, T
+11b4	am_drive_word_boundary	953	add	x1, x20, #0x3, lsl #12
+11b8	word_boundary	513	ldrb	w0, [x1, #514]
+11bc	word_boundary	513	mov	x23, x1
+11c0	word_boundary	513	cbz	w0, T
+11c4	word_boundary	514	ldrb	w1, [x1, #512]
+11c8	word_boundary	514	ldrb	w0, [x20, #8]
+11cc	word_boundary	514	cmp	w1, w0
+11d0	word_boundary	514	b.eq	T
+11d4	word_boundary	516	ldrb	w0, [x23, #522]
+11d8	word_boundary	516	cbz	w0, T
+11dc	end_run	486	mov	x0, x20
+11e0	end_run	485	strb	wzr, [x23, #522]
+11e4	end_run	485	stp	x7, x6, [sp, #88]
+11e8	end_run	486	str	x10, [sp, #104]
+11ec	end_run	486	bl	T
+11f0	end_run	487	ldr	x10, [sp, #104]
+11f4	end_run	487	ldp	x7, x6, [sp, #88]
+11f8	gap_words	128	ldrh	w2, [x10, #4636]
+11fc	end_run	487	strh	wzr, [x10, #4614]
+1200	word_boundary	517	mov	w3, #0xffffe8a0
+1204	synth_track	273	add	x17, x20, #0x10
+1208	gap_words	128	add	w2, w2, w3
+120c	gap_words	128	mov	x13, x17
+1210	gap_words	128	and	w8, w2, #0xffff
+1214	memset	39	mov	x1, x17
+1218	memset	43	mov	x0, #0x0
+121c	memset	46	mov	x2, #0x31f0
+1220	memset	46	tst	x1, #0x7
+1224	memset	46	b.eq	T
+1228	memset	48	add	x0, x0, #0x1
+122c	memset	47	strb	wzr, [x1], #1
+1230	memset	46	cmp	x0, x2
+1234	memset	46	b.ne	T
+1238	memset	60	mov	w9, #0x0
+123c	medium_offset	60	mov	w12, #0xb
+1240	synth_sector	170	mov	w16, #0x44890000
+1244	synth_sector	172	mov	w15, #0x4489
+1248	put_block	86	mov	w4, #0x55
+124c	put_block	86	mov	w11, #0x5500
+1250	synth_track	275	ldrb	w0, [x20, #8]
+1254	synth_sector	177	sub	w1, w12, w9, uxtb
+1258	put_block	86	and	w30, w4, w9, lsr #1
+125c	put_block	86	and	w2, w4, w1, lsr #1
+1260	synth_sector	169	sxtw	x5, w8
+1264	synth_sector	160	add	w3, w8, #0x8
+1268	synth_sector	167	ldrb	w21, [x20, #9]
+126c	synth_sector	169	add	x5, x5, #0x8
+1270	put_block	87	and	w1, w1, w4
+1274	put_block	86	orr	w30, w2, w30, lsl #8
+1278	synth_sector	160	ubfiz	x3, x3, #1, #17
+127c	synth_sector	167	ldr	x22, [x20]
+1280	synth_sector	160	add	x3, x20, x3
+1284	synth_sector	169	strh	wzr, [x20, x5, lsl #1]
+1288	synth_sector	170	stur	w16, [x3, #2]
+128c	medium_offset	58	add	w2, w21, w0, lsl #1
+1290	put_block	87	and	w21, w9, w4
+1294	synth_sector	172	strh	w15, [x3, #6]
+1298	put_block	87	orr	w21, w1, w21, lsl #8
+129c	put_block	86	strh	w30, [x3, #10]
+12a0	put_block	86	and	w0, w4, w2, lsr #1
+12a4	put_block	87	and	w5, w2, w4
+12a8	medium_offset	60	madd	w2, w2, w12, w9
+12ac	put_block	87	orr	w5, w5, w11
+12b0	put_block	86	orr	w1, w0, w11
+12b4	put_block	87	strh	w21, [x3, #14]
+12b8	put_block	87	strh	w5, [x3, #12]
+12bc	synth_sector	167	lsl	w0, w2, #9
+12c0	synth_sector	167	add	x2, x3, #0x10
+12c4	put_block	86	strh	w1, [x3, #8]
+12c8	synth_sector	167	add	x14, x22, x0
+12cc	memset	43	mov	x1, #0x0
+12d0	memset	43	mov	x0, x2
+12d4	memset	43	nop
+12d8	memset	46	tst	x0, #0x7
+12dc	memset	46	b.eq	T
+12e0	memset	48	add	x1, x1, #0x1
+12e4	memset	47	strb	wzr, [x0], #1
+12e8	memset	46	cmp	x1, #0x20
+12ec	memset	46	b.ne	T
+12f0	memset	46	add	x30, x3, #0x40
+12f4	synth_sector	181	mov	x21, #0x0
+12f8	synth_sector	181	add	x22, x14, #0x1
+12fc	synth_sector	181	nop
+1300	put_block	81	ldrb	w1, [x14, x21]
+1304	put_block	87	lsr	w0, w21, #1
+1308	put_block	87	add	w0, w0, #0x100
+130c	put_block	82	ldrb	w2, [x22, x21]
+1310	put_block	86	and	w5, w4, w1, lsr #1
+1314	put_block	87	and	w1, w1, w4
+1318	put_block	86	and	w18, w4, w2, lsr #1
+131c	put_block	87	and	w2, w2, w4
+1320	put_block	87	orr	w1, w2, w1, lsl #8
+1324	put_block	86	orr	w2, w18, w5, lsl #8
+1328	put_block	86	strh	w2, [x30, x21]
+132c	put_block	87	add	x21, x21, #0x2
+1330	put_block	87	strh	w1, [x30, x0, lsl #1]
+1334	put_block	80	cmp	x21, #0x200
+1338	put_block	80	b.ne	T
+133c	xor_longs	103	ldrh	w1, [x3, #18]
+1340	xor_longs	103	mov	x0, x30
+1344	xor_longs	103	add	x22, x3, #0x440
+1348	xor_longs	103	ldrh	w5, [x3, #22]
+134c	xor_longs	103	ldrh	w21, [x3, #16]
+1350	xor_longs	103	ldrh	w2, [x3, #20]
+1354	xor_longs	103	ldrh	w30, [x3, #10]
+1358	xor_longs	103	orr	w21, w1, w21, lsl #16
+135c	xor_longs	103	ldrh	w1, [x3, #8]
+1360	xor_longs	103	orr	w2, w5, w2, lsl #16
+1364	xor_longs	103	ldrh	w5, [x3, #28]
+1368	xor_longs	103	eor	w21, w21, w2
+136c	xor_longs	103	ldrh	w2, [x3, #30]
+1370	xor_longs	103	orr	w1, w30, w1, lsl #16
+1374	xor_longs	103	ldrh	w14, [x3, #14]
+1378	xor_longs	103	ldrh	w30, [x3, #12]
+137c	xor_longs	103	orr	w5, w2, w5, lsl #16
+1380	xor_longs	103	ldrh	w18, [x3, #38]
+1384	xor_longs	103	eor	w21, w21, w5
+1388	xor_longs	103	ldrh	w2, [x3, #36]
+138c	xor_longs	103	orr	w30, w14, w30, lsl #16
+1390	xor_longs	103	ldrh	w5, [x3, #24]
+1394	xor_longs	103	eor	w1, w1, w30
+1398	xor_longs	103	ldrh	w14, [x3, #26]
+139c	xor_longs	103	orr	w2, w18, w2, lsl #16
+13a0	xor_longs	103	ldrh	w30, [x3, #44]
+13a4	xor_longs	103	eor	w21, w21, w2
+13a8	xor_longs	103	ldrh	w18, [x3, #46]
+13ac	xor_longs	103	orr	w5, w14, w5, lsl #16
+13b0	xor_longs	103	ldrh	w2, [x3, #32]
+13b4	xor_longs	103	eor	w1, w1, w5
+13b8	xor_longs	103	ldrh	w14, [x3, #34]
+13bc	xor_longs	103	orr	w30, w18, w30, lsl #16
+13c0	xor_longs	103	ldrh	w5, [x3, #40]
+13c4	xor_longs	103	eor	w21, w21, w30
+13c8	xor_longs	103	ldrh	w30, [x3, #42]
+13cc	xor_longs	103	orr	w2, w14, w2, lsl #16
+13d0	xor_longs	103	eor	w1, w1, w2
+13d4	xor_longs	99	mov	w2, #0x0
+13d8	xor_longs	103	orr	w5, w30, w5, lsl #16
+13dc	xor_longs	103	eor	w1, w1, w5
+13e0	xor_longs	103	eor	w21, w21, w1
+13e4	xor_longs	103	and	w21, w21, #0x55555555
+13e8	xor_longs	103	ldrh	w1, [x0]
+13ec	xor_longs	102	add	x0, x0, #0x4
+13f0	xor_longs	103	ldurh	w5, [x0, #-2]
+13f4	xor_longs	103	orr	w1, w5, w1, lsl #16
+13f8	xor_longs	103	and	w1, w1, #0x55555555
+13fc	xor_longs	103	eor	w2, w2, w1
+1400	xor_longs	102	cmp	x0, x22
+1404	xor_longs	102	b.ne	T
+1408	synth_sector	190	lsr	w1, w21, #16
+140c	synth_sector	186	lsr	w0, w21, #24
+1410	put_block	86	str	wzr, [x3, #48]
+1414	put_block	87	and	w1, w1, #0xff
+1418	synth_track	274	add	w8, w8, #0x220
+141c	put_block	87	strh	w21, [x3, #54]
+1420	put_block	87	orr	w0, w1, w0, lsl #8
+1424	put_block	87	lsr	w1, w2, #16
+1428	synth_track	274	add	w9, w9, #0x1
+142c	put_block	86	str	wzr, [x3, #56]
+1430	synth_track	274	and	w8, w8, #0xffff
+1434	put_block	87	strh	w1, [x3, #60]
+1438	put_block	87	strh	w0, [x3, #52]
+143c	synth_sector	196	strh	w2, [x3, #62]
+1440	synth_track	274	cmp	w9, #0xb
+1444	synth_track	274	b.ne	T
+1448	synth_track	277	ldrh	w2, [x10, #4636]
+144c	apply_clock_bits	235	cbz	w2, T
+1450	gap_words	128	mov	w0, #0xffffe8a0
+1454	gap_words	128	mov	w5, #0x0
+1458	gap_words	128	add	w4, w2, w0
+145c	apply_clock_bits	244	mov	x1, #0x175f
+1460	apply_clock_bits	244	ands	w4, w4, #0xffff
+1464	apply_clock_bits	244	b.ne	T
+1468	apply_clock_bits	246	add	x1, x1, #0x8
+146c	apply_clock_bits	246	ldrh	w3, [x13]
+1470	apply_clock_bits	246	mov	w0, #0x5555
+1474	apply_clock_bits	244	ldrh	w8, [x20, x1, lsl #1]
+1478	apply_clock_bits	246	and	w1, w0, w3
+147c	apply_clock_bits	248	and	w0, w0, w8
+1480	apply_clock_bits	247	orr	w0, w1, w0, lsl #16
+1484	apply_clock_bits	248	eor	w0, w0, #0x55555555
+1488	apply_clock_bits	249	lsr	w3, w0, #1
+148c	apply_clock_bits	249	and	w0, w3, w0, lsl #1
+1490	apply_clock_bits	249	orr	w1, w1, w0
+1494	apply_clock_bits	249	strh	w1, [x13]
+1498	apply_clock_bits	249	add	w5, w5, #0x1
+149c	is_sync_position	207	mov	w0, #0xf0f1
+14a0	is_sync_position	207	movk	w0, #0xf0f0, lsl #16
+14a4	apply_clock_bits	235	add	w1, w4, #0x1
+14a8	apply_clock_bits	235	add	x13, x13, #0x2
+14ac	apply_clock_bits	235	and	w4, w1, #0xffff
+14b0	apply_clock_bits	241	umull	x0, w5, w0
+14b4	apply_clock_bits	235	cmp	w2, w1, uxth
+14b8	apply_clock_bits	235	b.ls	T
+14bc	is_sync_position	207	lsr	x0, x0, #41
+14c0	is_sync_position	207	add	w0, w0, w0, lsl #4
+14c4	is_sync_position	207	sub	w0, w5, w0, lsl #5
+14c8	is_sync_position	208	sub	w0, w0, #0x2
+14cc	apply_clock_bits	241	and	w0, w0, #0xffff
+14d0	apply_clock_bits	241	cmp	w0, #0x1
+14d4	apply_clock_bits	241	b.ls	T
+14d8	apply_clock_bits	245	sub	w1, w4, #0x1
+14dc	apply_clock_bits	245	and	x1, x1, #0xffff
+14e0	apply_clock_bits	245	b	T
+14e4	apply_clock_bits	245	ldrb	w1, [x4, #272]
+14e8	apply_clock_bits	245	orr	w1, w13, w1
+14ec	apply_clock_bits	245	and	w0, w1, #0xff
+14f0	apply_clock_bits	245	strb	w1, [x4, #272]
+14f4	apply_clock_bits	245	b	T
+14f8	aud_requiet	5989	tbnz	w3, #0, T
+14fc	cop_tick	4873	ldrb	w1, [x4, #65]
+1500	cop_tick	4873	cbnz	w1, T
+1504	cop_tick	4877	cmp	w0, #0x3
+1508	cop_tick	4877	b.eq	T
+150c	cop_tick	4886	cmp	w0, #0x5
+1510	cop_tick	4886	b.eq	T
+1514	cop_tick	4890	cmp	w0, #0x6
+1518	cop_tick	4890	b.ne	T
+151c	cop_tick	4891	mov	w0, #0x7
+1520	cop_tick	4891	strb	w0, [x4, #86]
+1524	cop_tick	4892	b	T
+1528	cop_tick	4892	str	x25, [sp, #64]
+152c	cop_tick	4892	b	T
+1530	aud_arc	5844	mov	w0, #0x10
+1534	aud_arc	5844	lsl	w0, w0, w11
+1538	aud_arc	5844	tst	w1, w0
+153c	aud_arc	5844	b.ne	T
+1540	aud_arc	5862	ldrh	w1, [x5, #64]
+1544	aud_arc	5864	mov	w0, #0x3
+1548	aud_arc	5862	strb	w1, [x6, #20]
+154c	aud_arc	5863	ldrh	w1, [x5, #8]
+1550	aud_arc	5863	strh	w1, [x5, #56]
+1554	aud_arc	5864	strb	w0, [x6]
+1558	aud_arc	5865	b	T
+155c	aud_arc	5865	ldrh	w4, [x1, #16]
+1560	enter_one_cck	307	cbnz	w4, T
+1564	enter_one_cck	307	b	T
+1568	ser_tx	6731	sub	w1, w1, #0x1
+156c	ser_tx	6732	strh	w1, [x4, #320]
+1570	ser_tick	6975	b	T
+1574	am_cia_tod_tick	234	ldr	w1, [x4, #352]
+1578	am_cia_tod_tick	234	cbz	w1, T
+157c	am_cia_tod_tick	237	ldrb	w1, [x4, #388]
+1580	am_cia_tod_tick	237	cbz	w1, T
+1584	am_cia_tod_tick	241	ldr	w1, [x4, #376]
+1588	am_cia_tod_tick	247	ldr	w2, [x4, #384]
+158c	am_cia_tod_tick	241	add	w1, w1, #0x1
+1590	am_cia_tod_tick	241	and	w1, w1, #0xffffff
+1594	am_cia_tod_tick	247	and	w2, w2, #0xffffff
+1598	am_cia_tod_tick	241	str	w1, [x4, #376]
+159c	am_cia_tod_tick	247	cmp	w1, w2
+15a0	am_cia_tod_tick	247	b.ne	T
+15a4	icr_raise	79	ldrb	w1, [x4, #397]
+15a8	icr_raise	80	ldrb	w2, [x4, #398]
+15ac	icr_raise	79	orr	w1, w1, #0x4
+15b0	icr_raise	80	and	w2, w1, w2
+15b4	icr_raise	79	strb	w1, [x4, #397]
+15b8	icr_raise	80	tst	x2, #0x1f
+15bc	icr_raise	80	b.eq	T
+15c0	icr_raise	81	mov	w1, #0x1
+15c4	icr_raise	81	strb	w1, [x4, #399]
+15c8	icr_raise	81	ldrh	w0, [x4, #8]
+15cc	am_chipset_tick	8289	mov	w7, #0x1
+15d0	am_chipset_tick	8288	orr	w0, w0, #0x20
+15d4	am_chipset_tick	8288	strh	w0, [x4, #8]
+15d8	am_chipset_tick	8289	b	T
+15dc	ser_rx	6844	add	w2, w2, #0x1
+15e0	ser_rx	6845	strh	w5, [x4, #324]
+15e4	ser_rx	6844	strb	w2, [x4, #328]
+15e8	ser_rx	6847	strb	w9, [x4, #330]
+15ec	ser_tick	6979	b	T
+15f0	ser_requiet_rx	6914	add	w2, w1, w10
+15f4	bpl_ddf_window	4302	mov	w11, #0xd7
+15f8	bpl_ddf_window	4302	and	w2, w2, #0xffff
+15fc	bpl_ddf_window	4302	cmp	w2, #0xd8
+1600	bpl_ddf_window	4302	ccmp	w8, w11, #0x2, hi
+1604	bpl_ddf_window	4302	cset	w2, hi
+1608	bpl_ddf_window	4302	neg	w2, w2
+160c	bpl_ddf_window	4302	and	w2, w2, w10
+1610	bpl_ddf_window	4305	add	w1, w1, w2
+1614	bpl_ddf_window	4305	add	w1, w10, w1
+1618	bpl_tick	4440	cmp	w3, w1, uxth
+161c	bpl_tick	4440	b.cs	T
+1620	bpl_tick	4442	cmp	x23, #0x0
+1624	bpl_tick	4442	cset	w1, ne
+1628	bpl_tick	4442	tst	w1, w9
+162c	bpl_tick	4442	b.eq	T
+1630	bpl_tick	4444	sub	w0, w3, w0
+1634	bpl_tick	4443	sub	w10, w10, #0x1
+1638	bpl_tick	4444	and	w0, w0, w10
+163c	bpl_tick	4444	adrp	x1, T
+1640	bpl_tick	4444	add	x1, x1, #0x48
+1644	bpl_tick	4444	add	x0, x1, w0, uxth
+1648	bpl_tick	4444	tbnz	w6, #31, T
+164c	bpl_tick	4444	ldrb	w22, [x0, #296]
+1650	bpl_tick	4447	sub	w21, w22, #0x1
+1654	bpl_tick	4447	cmp	w5, w21, uxtb
+1658	bpl_tick	4447	b.ls	T
+165c	bpl_tick	4448	add	x3, x4, w21, uxtw #2
+1660	bpl_tick	4468	mov	x0, x23
+1664	bpl_tick	4468	add	x2, sp, #0xae
+1668	bpl_tick	4448	strh	wzr, [sp, #174]
+166c	bpl_tick	4468	ldr	w1, [x3, #16]
+1670	bpl_tick	4468	stp	x3, x4, [sp, #88]
+1674	bpl_tick	4468	str	w7, [sp, #104]
+1678	bpl_tick	4468	bl	T
+167c	bpl_tick	4469	ldrh	w0, [sp, #174]
+1680	bpl_tick	4470	cmp	w22, #0x1
+1684	bpl_tick	4469	ldp	x3, x4, [sp, #88]
+1688	bpl_tick	4469	add	x21, x4, w21, uxtw #1
+168c	bpl_tick	4469	strh	w0, [x21, #52]
+1690	bpl_tick	4470	ldr	w7, [sp, #104]
+1694	bpl_tick	4470	b.eq	T
+1698	bpl_tick	4526	mov	w1, #0x101
+169c	bpl_tick	4525	ldr	w0, [x3, #16]
+16a0	bpl_tick	4525	add	w0, w0, #0x2
+16a4	bpl_tick	4525	and	w0, w0, #0x7fffe
+16a8	bpl_tick	4524	str	w0, [x3, #16]
+16ac	bpl_tick	4527	strh	w1, [x4, #64]
+16b0	cop_tick	4843	ldrh	w3, [x20, #16]
+16b4	cop_tick	4843	b	T
+16b8	aud_arc	5752	cbz	w17, T
+16bc	aud_arc	5763	ldrh	w1, [x4, #8]
+16c0	aud_ir	5443	mov	w0, #0x80
+16c4	aud_ir	5443	lsl	w0, w0, w11
+16c8	aud_ir	5443	orr	w0, w0, w1
+16cc	aud_ir	5442	strh	w0, [x4, #8]
+16d0	aud_arc	5764	cmp	w22, #0x1
+16d4	aud_arc	5764	b.eq	T
+16d8	aud_arc	5765	sub	w22, w22, #0x1
+16dc	aud_arc	5765	strh	w22, [x5, #48]
+16e0	aud_arc	5768	mov	w0, #0x5
+16e4	aud_ir	5444	mov	w7, #0x1
+16e8	aud_arc	5767	strb	wzr, [x6, #16]
+16ec	aud_arc	5768	strb	w0, [x6]
+16f0	aud_arc	5768	b	T
+16f4	am_chipset_tick	8356	ldrb	w1, [x4, #341]
+16f8	am_chipset_tick	8356	and	w1, w1, #0xfffffff7
+16fc	am_chipset_tick	8355	strb	w1, [x4, #341]
+1700	am_chipset_tick	8355	b	T
+1704	am_chipset_tick	8355	ldrb	w0, [x4, #303]
+1708	dsk_serializer_boundary	6390	cbz	w0, T
+170c	dsk_serializer_boundary	6391	ldrb	w5, [x4, #302]
+1710	dsk_serializer_boundary	6391	cbnz	w5, T
+1714	dsk_serializer_boundary	6391	ldr	w8, [x4, #288]
+1718	dsk_serializer_boundary	6391	b	T
+171c	ser_tx	6739	ldrh	w1, [x4, #314]
+1720	ser_tx	6739	lsr	w2, w2, #1
+1724	ser_tx	6739	strh	w2, [x4, #318]
+1728	ser_tx	6740	and	w1, w1, #0x7fff
+172c	ser_bit_interval	6653	add	w1, w1, #0x1
+1730	ser_tx	6741	strh	w1, [x4, #320]
+1734	ser_tick	6975	b	T
+1738	am_chipset_tick	8399	add	w1, w1, #0x1
+173c	am_chipset_tick	8399	strb	w1, [x4, #332]
+1740	am_chipset_tick	8399	b	T
+1744	am_chipset_tick	8399	add	w1, w1, #0x1
+1748	am_chipset_tick	8399	strb	w1, [x4, #335]
+174c	am_chipset_tick	8399	b	T
+1750	am_chipset_tick	8399	add	w1, w1, #0x1
+1754	am_chipset_tick	8399	strb	w1, [x4, #334]
+1758	am_chipset_tick	8399	b	T
+175c	am_chipset_tick	8399	add	w1, w1, #0x1
+1760	am_chipset_tick	8399	strb	w1, [x4, #333]
+1764	am_chipset_tick	8399	b	T
+1768	am_chipset_tick	8399	cmp	w0, #0x1
+176c	am_chipset_tick	8399	b.eq	T
+1770	spr_tick	5293	mov	w2, #0x1
+1774	spr_tick	5293	strb	w2, [x4, #537]
+1778	spr_tick	5296	cmp	w0, #0x2
+177c	spr_tick	5296	b.eq	T
+1780	spr_tick	5320	add	x3, x4, x22, lsl #2
+1784	spr_tick	5322	add	x2, sp, #0xae
+1788	spr_tick	5322	mov	x0, x23
+178c	spr_tick	5320	strh	wzr, [sp, #174]
+1790	spr_tick	5322	ldr	w1, [x3, #88]
+1794	spr_tick	5322	stp	x4, x3, [sp, #88]
+1798	spr_tick	5322	str	w5, [sp, #104]
+179c	spr_tick	5322	str	w7, [sp, #112]
+17a0	spr_tick	5322	bl	T
+17a4	spr_tick	5323	ldr	w5, [sp, #104]
+17a8	spr_deliver	5073	ldr	x0, [sp, #88]
+17ac	spr_deliver	5073	ldrh	w2, [sp, #174]
+17b0	spr_deliver	5071	add	w1, w5, #0xe
+17b4	spr_deliver	5070	add	w1, w21, w1, lsl #2
+17b8	spr_deliver	5073	bl	T
+17bc	spr_tick	5325	ldp	x4, x3, [sp, #88]
+17c0	spr_tick	5325	ldr	w7, [sp, #112]
+17c4	spr_tick	5325	ldr	w0, [x3, #88]
+17c8	spr_tick	5325	add	w0, w0, #0x2
+17cc	spr_tick	5325	and	w0, w0, #0x7fffe
+17d0	spr_tick	5324	str	w0, [x3, #88]
+17d4	spr_tick	5324	b	T
+17d8	icr_raise	79	ldrb	w1, [x4, #449]
+17dc	icr_raise	80	ldrb	w2, [x4, #450]
+17e0	icr_raise	79	orr	w1, w1, #0x4
+17e4	icr_raise	80	and	w2, w1, w2
+17e8	icr_raise	79	strb	w1, [x4, #449]
+17ec	icr_raise	80	tst	x2, #0x1f
+17f0	icr_raise	80	b.eq	T
+17f4	icr_raise	81	mov	w1, #0x1
+17f8	icr_raise	81	strb	w1, [x4, #451]
+17fc	icr_raise	81	b	T
+1800	icr_raise	81	ldrb	w1, [x6, #12]
+1804	aud_arc	5935	strb	wzr, [x6, #12]
+1808	aud_arc	5933	mov	w25, w1
+180c	aud_arc	5936	cbz	w17, T
+1810	aud_arc	5941	sub	w1, w22, #0x1
+1814	aud_arc	5941	and	w1, w1, #0xffff
+1818	aud_arc	5937	cmp	w22, #0x1
+181c	aud_arc	5937	b.ne	T
+1820	aud_arc	5938	ldrh	w1, [x5]
+1824	aud_arc	5939	strb	w22, [x6, #12]
+1828	aud_arc	5939	strh	w1, [x5, #48]
+182c	aud_arc	5943	strb	wzr, [x6, #16]
+1830	aud_arc	5728	mov	w15, #0x1
+1834	aud_arc	5728	b	T
+1838	aud_arc	5845	mov	w0, #0x7
+183c	aud_arc	5845	lsr	w0, w0, w11
+1840	aud_attach	5545	tbz	w0, #0, T
+1844	aud_attach	5552	ldrh	w2, [x5, #24]
+1848	aud_deliver	5490	sub	w1, w10, #0x1
+184c	aud_deliver	5493	mov	x0, x4
+1850	aud_deliver	5493	stp	x4, x5, [sp, #88]
+1854	aud_deliver	5490	str	w10, [sp, #104]
+1858	aud_deliver	5490	stp	x9, x6, [sp, #112]
+185c	aud_deliver	5490	str	w7, [sp, #128]
+1860	aud_deliver	5490	str	w3, [sp, #140]
+1864	aud_deliver	5493	bl	T
+1868	aud_deliver	5493	ldr	w10, [sp, #104]
+186c	aud_deliver	5493	ldp	x4, x5, [sp, #88]
+1870	aud_deliver	5493	ldp	x9, x6, [sp, #112]
+1874	aud_deliver	5493	ldr	w7, [sp, #128]
+1878	aud_deliver	5493	ldr	w3, [sp, #140]
+187c	aud_arc	5846	cmp	w14, w18
+1880	aud_arc	5846	b.ne	T
+1884	aud_arc	5847	mov	w0, #0x1
+1888	aud_arc	5847	strb	w0, [x6, #4]
+188c	aud_raise_dr	5466	cmp	w22, #0x1
+1890	aud_raise_dr	5466	b.ne	T
+1894	aud_raise_dr	5467	strb	w22, [x6, #8]
+1898	aud_arc	5848	ldrh	w2, [x4, #8]
+189c	aud_ir	5443	mov	w0, #0x80
+18a0	aud_ir	5443	lsl	w0, w0, w11
+18a4	aud_arc	5848	ldrb	w1, [x6, #12]
+18a8	aud_ir	5443	orr	w0, w0, w2
+18ac	aud_arc	5848	cbz	w1, T
+18b0	aud_arc	5849	strb	wzr, [x6, #12]
+18b4	aud_arc	5852	mov	w7, #0x1
+18b8	aud_ir	5442	strh	w0, [x4, #8]
+18bc	aud_ir	5445	b	T
+18c0	aud_ir	5445	ldr	w0, [x4, #16]
+18c4	bpl_tick	4546	ldrsh	w1, [x4, #40]
+18c8	bpl_tick	4546	add	w0, w1, w0
+18cc	bpl_tick	4547	and	w0, w0, #0x7fffe
+18d0	bpl_tick	4545	str	w0, [x4, #16]
+18d4	bpl_tick	4537	cmp	w5, #0x1
+18d8	bpl_tick	4537	b.eq	T
+18dc	bpl_tick	4546	ldr	w0, [x4, #20]
+18e0	bpl_tick	4546	ldrsh	w2, [x4, #42]
+18e4	bpl_tick	4546	add	w0, w2, w0
+18e8	bpl_tick	4547	and	w0, w0, #0x7fffe
+18ec	bpl_tick	4545	str	w0, [x4, #20]
+18f0	bpl_tick	4537	cmp	w5, #0x2
+18f4	bpl_tick	4537	b.eq	T
+18f8	bpl_tick	4546	ldr	w0, [x4, #24]
+18fc	bpl_tick	4546	nop
+1900	bpl_tick	4546	add	w0, w0, w1
+1904	bpl_tick	4547	and	w0, w0, #0x7fffe
+1908	bpl_tick	4545	str	w0, [x4, #24]
+190c	bpl_tick	4537	cmp	w5, #0x3
+1910	bpl_tick	4537	b.eq	T
+1914	bpl_tick	4546	ldr	w0, [x4, #28]
+1918	bpl_tick	4549	strb	wzr, [x4, #64]
+191c	bpl_tick	4546	add	w0, w2, w0
+1920	bpl_tick	4547	and	w0, w0, #0x7fffe
+1924	bpl_tick	4545	str	w0, [x4, #28]
+1928	bpl_tick	4549	b	T
+192c	bpl_tick	4549	ldp	x21, x22, [sp, #32]
+1930	enter_one_cck	141	mov	w0, #0x2
+1934	enter_one_cck	141	b	T
+1938	enter_one_cck	297	mov	w0, #0x1
+193c	enter_one_cck	297	strb	w0, [x2, #554]
+1940	enter_one_cck	300	mov	w0, #0x5
+1944	enter_one_cck	133	ldp	x21, x22, [sp, #32]
+1948	enter_one_cck	133	b	T
+194c	spr_vstop	5044	add	x0, x4, x22, lsl #1
+1950	spr_vstop	5044	ldrh	w0, [x0, #136]
+1954	spr_vstop	5044	lsr	w2, w0, #1
+1958	spr_vstop	5044	ubfiz	w2, w2, #8, #1
+195c	spr_tick	5297	orr	w0, w2, w0, lsr #8
+1960	spr_tick	5297	cmp	w1, w0
+1964	spr_tick	5297	b.ne	T
+1968	spr_tick	5297	b	T
+196c	aud_tick	6235	mov	w1, #0x0
+1970	aud_tick	6263	str	w1, [x4, #588]
+1974	aud_tick	6263	b	T
+1978	blt_tick	7987	add	x0, x4, #0x200
+197c	blt_tick	7987	mov	w1, #0x100
+1980	blt_tick	7987	sturh	w1, [x0, #23]
+1984	blt_tick	7991	b	T
+1988	blt_tick	7991	ldr	w1, [x4, #16]
+198c	bpl_tick	4546	ldrsh	w0, [x4, #40]
+1990	bpl_tick	4546	add	w1, w0, w1
+1994	bpl_tick	4547	and	w1, w1, #0x7fffe
+1998	bpl_tick	4545	str	w1, [x4, #16]
+199c	bpl_tick	4537	cmp	w5, #0x1
+19a0	bpl_tick	4537	b.eq	T
+19a4	bpl_tick	4546	ldr	w1, [x4, #20]
+19a8	bpl_tick	4546	ldrsh	w2, [x4, #42]
+19ac	bpl_tick	4546	add	w1, w2, w1
+19b0	bpl_tick	4547	and	w1, w1, #0x7fffe
+19b4	bpl_tick	4545	str	w1, [x4, #20]
+19b8	bpl_tick	4537	cmp	w5, #0x2
+19bc	bpl_tick	4537	b.eq	T
+19c0	bpl_tick	4546	ldr	w1, [x4, #24]
+19c4	bpl_tick	4546	b	T
+19c8	blt_step	7735	b.ne	T
+19cc	blt_step	7736	ldr	w1, [x4, #476]
+19d0	blt_step	7736	add	x2, x4, #0x1f0
+19d4	blt_step	7736	mov	x0, x23
+19d8	blt_step	7736	str	x4, [sp, #88]
+19dc	blt_step	7736	str	w7, [sp, #96]
+19e0	blt_step	7736	bl	T
+19e4	blt_step	7738	ldr	x4, [sp, #88]
+19e8	blt_step	7738	ldr	w7, [sp, #96]
+19ec	blt_step	7738	ldrb	w21, [x4, #528]
+19f0	blt_step	7738	cmp	w21, #0x3
+19f4	blt_step	7738	b.ne	T
+19f8	blt_step	7738	ldrh	w11, [x4, #460]
+19fc	blt_step	7738	ldrh	w10, [x4, #458]
+1a00	blt_line_pixel	7482	mov	w22, w11
+1a04	blt_step	7739	ldrh	w3, [x4, #462]
+1a08	blt_line_pixel	7486	mov	w0, w10
+1a0c	blt_step	7739	str	x4, [sp, #88]
+1a10	blt_line_pixel	7483	ldrh	w1, [x4, #498]
+1a14	blt_line_pixel	7483	str	w7, [sp, #96]
+1a18	blt_line_pixel	7483	ldrh	w2, [x4, #464]
+1a1c	blt_line_pixel	7484	ldrh	w12, [x4, #500]
+1a20	blt_line_pixel	7483	and	w1, w1, w3
+1a24	blt_line_pixel	7486	ldrh	w3, [x4, #496]
+1a28	blt_line_pixel	7486	and	w1, w1, w2
+1a2c	blt_step	7739	ldrb	w2, [x4, #529]
+1a30	blt_step	7739	mov	w24, w2
+1a34	blt_step	7741	sbfx	x2, x12, #0, #1
+1a38	blt_step	7741	bl	T
+1a3c	blt_line_pixel	7495	ands	w0, w0, #0xffff
+1a40	blt_line_pixel	7495	ldr	x4, [sp, #88]
+1a44	blt_line_pixel	7495	and	w6, w11, #0x10
+1a48	blt_line_pixel	7488	and	w3, w11, #0x4
+1a4c	blt_line_pixel	7495	ldr	w7, [sp, #96]
+1a50	blt_line_pixel	7495	b.eq	T
+1a54	blt_line_pixel	7495	strb	wzr, [x4, #531]
+1a58	blt_line_pixel	7509	tbz	w10, #9, T
+1a5c	blt_line_pixel	7510	tst	x11, #0x2
+1a60	blt_line_pixel	7510	ccmp	w24, #0x0, #0x4, ne
+1a64	blt_line_pixel	7510	b.ne	T
+1a68	blt_line_pixel	7511	ldr	w1, [x4, #480]
+1a6c	blt_line_pixel	7511	mov	w2, w0
+1a70	blt_line_pixel	7511	mov	x0, x23
+1a74	blt_line_pixel	7511	str	x4, [sp, #88]
+1a78	blt_line_pixel	7511	str	w6, [sp, #96]
+1a7c	blt_line_pixel	7511	str	w3, [sp, #104]
+1a80	blt_line_pixel	7511	str	w7, [sp, #112]
+1a84	blt_line_pixel	7511	bl	T
+1a88	blt_line_pixel	7512	ldr	x4, [sp, #88]
+1a8c	blt_line_pixel	7512	mov	w0, #0x1
+1a90	blt_line_pixel	7512	ldr	w6, [sp, #96]
+1a94	blt_line_pixel	7512	ldr	w3, [sp, #104]
+1a98	blt_line_pixel	7512	strb	w0, [x4, #529]
+1a9c	blt_line_pixel	7512	ldr	w7, [sp, #112]
+1aa0	blt_line_pixel	7512	ldrh	w12, [x4, #500]
+1aa4	blt_line_pixel	7512	ldrh	w11, [x4, #460]
+1aa8	blt_line_pixel	7531	ldr	w1, [x4, #468]
+1aac	blt_line_pixel	7529	tbnz	w22, #6, T
+1ab0	blt_line_pixel	7529	and	w5, w22, #0x8
+1ab4	blt_line_pixel	7530	ldrsh	w0, [x4, #484]
+1ab8	blt_modulo	7104	and	w0, w0, #0xfffffffe
+1abc	blt_line_pixel	7532	add	w0, w0, w1
+1ac0	blt_line_pixel	7531	and	w0, w0, #0x7fffe
+1ac4	blt_line_pixel	7530	str	w0, [x4, #468]
+1ac8	blt_line_pixel	7547	cbnz	w6, T
+1acc	blt_line_pixel	7559	ldrh	w1, [x4, #498]
+1ad0	blt_line_pixel	7558	cbnz	w5, T
+1ad4	blt_line_pixel	7559	lsr	w1, w1, #1
+1ad8	blt_line_pixel	7560	cbnz	w1, T
+1adc	blt_line_pixel	7562	ldr	w0, [x4, #476]
+1ae0	blt_line_pixel	7561	mov	w1, #0xffff8000
+1ae4	blt_line_pixel	7561	strh	w1, [x4, #498]
+1ae8	blt_line_pixel	7562	add	w0, w0, #0x2
+1aec	blt_line_pixel	7562	and	w0, w0, #0x7fffe
+1af0	blt_line_pixel	7562	str	w0, [x4, #476]
+1af4	blt_line_pixel	7600	ldrsh	w1, [x4, #488]
+1af8	blt_line_pixel	7602	cmp	w3, #0x0
+1afc	blt_line_pixel	7607	strb	wzr, [x4, #529]
+1b00	blt_modulo	7104	and	w1, w1, #0xfffffffe
+1b04	blt_line_pixel	7602	cneg	w1, w1, ne
+1b08	blt_line_pixel	7603	add	w0, w1, w0
+1b0c	blt_line_pixel	7603	and	w0, w0, #0x7fffe
+1b10	blt_line_pixel	7603	str	w0, [x4, #476]
+1b14	blt_line_pixel	7616	ldrsh	w3, [x4, #468]
+1b18	blt_line_pixel	7624	ubfx	x2, x12, #15, #1
+1b1c	blt_line_pixel	7624	ubfiz	w12, w12, #1, #15
+1b20	blt_line_pixel	7624	add	w2, w2, w12
+1b24	blt_line_pixel	7619	and	w1, w11, #0xffffffbf
+1b28	blt_line_pixel	7647	str	w0, [x4, #480]
+1b2c	blt_line_pixel	7619	and	w1, w1, #0xffff
+1b30	blt_line_pixel	7619	orr	w0, w11, #0x40
+1b34	blt_line_pixel	7624	strh	w2, [x4, #500]
+1b38	blt_line_pixel	7619	cmp	w3, #0x0
+1b3c	blt_line_pixel	7619	csel	w0, w0, w1, lt
+1b40	blt_line_pixel	7619	strh	w0, [x4, #460]
+1b44	blt_step	7742	cmp	w21, #0x4
+1b48	blt_step	7742	b.eq	T
+1b4c	blt_step	7746	ldrh	w0, [x4, #518]
+1b50	blt_step	7747	ldrh	w1, [x4, #514]
+1b54	blt_step	7746	add	w0, w0, #0x1
+1b58	blt_step	7746	and	w0, w0, #0xffff
+1b5c	blt_step	7746	strh	w0, [x4, #518]
+1b60	blt_step	7747	cmp	w1, w0
+1b64	blt_step	7747	b.hi	T
+1b68	blt_step	7748	ldrh	w0, [x4, #8]
+1b6c	blt_tick	8018	cmp	w20, #0x0
+1b70	blt_finish	7665	strb	wzr, [x4, #530]
+1b74	blt_tick	8018	ldrb	w1, [x4, #533]
+1b78	blt_finish	7666	orr	w0, w0, #0x40
+1b7c	blt_tick	8018	ccmp	w1, #0x5, #0x0, eq
+1b80	blt_tick	8018	cset	w1, ne
+1b84	blt_finish	7666	strh	w0, [x4, #8]
+1b88	blt_tick	8017	strb	w1, [x4, #532]
+1b8c	am_chipset_tick	8653	b	T
+1b90	bpl_tick	4444	ldrb	w22, [x0, #288]
+1b94	bpl_tick	4444	b	T
+1b98	ser_rx	6823	ldrb	w1, [x4, #330]
+1b9c	ser_rx	6823	cmp	w1, #0x0
+1ba0	ser_rx	6823	ccmp	w8, #0x0, #0x0, ne
+1ba4	ser_rx	6823	b.ne	T
+1ba8	ser_rx	6826	add	w5, w5, w5, lsl #1
+1bac	ser_rx	6824	strh	wzr, [x4, #322]
+1bb0	ser_rx	6825	strb	wzr, [x4, #328]
+1bb4	ser_rx	6826	lsr	w0, w5, #1
+1bb8	ser_rx	6828	strb	wzr, [x4, #330]
+1bbc	ser_rx	6826	strh	w0, [x4, #324]
+1bc0	ser_tick	6979	b	T
+1bc4	ser_requiet_rx	6914	add	w1, w1, w10
+1bc8	bpl_tick	4440	cmp	w3, w1, uxth
+1bcc	bpl_tick	4440	b.cc	T
+1bd0	bpl_tick	4440	b	T
+1bd4	aud_arc	5737	ldrh	w1, [x5]
+1bd8	aud_arc	5738	mov	w0, #0x1
+1bdc	aud_arc	5737	strh	w1, [x5, #48]
+1be0	aud_arc	5738	strb	w0, [x6, #4]
+1be4	aud_arc	5739	strb	w0, [x6, #8]
+1be8	aud_arc	5740	ldrh	w1, [x5, #8]
+1bec	aud_arc	5740	strh	w1, [x5, #56]
+1bf0	aud_arc	5741	strb	w0, [x6]
+1bf4	aud_arc	5741	b	T
+1bf8	aud_tick	6229	mov	w1, w2
+1bfc	aud_tick	6229	tbnz	w0, #3, T
+1c00	aud_tick	6229	b	T
+1c04	memset	53	sub	x0, x1, #0x19
+1c08	memset	53	cmp	x0, #0x7
+1c0c	memset	53	b.ls	T
+1c10	memset	53	sub	x0, x1, #0x11
+1c14	memset	62	str	xzr, [x2, x1]
+1c18	memset	60	add	x5, x2, x1
+1c1c	memset	60	cmp	x0, #0x7
+1c20	memset	60	mov	x0, #0x18
+1c24	memset	60	cset	w22, hi
+1c28	memset	60	sub	x0, x0, x1
+1c2c	memset	61	b.hi	T
+1c30	memset	61	add	x1, x1, #0x8
+1c34	memset	61	and	x0, x0, #0xfffffffffffffff8
+1c38	memset	61	cmp	w22, #0x0
+1c3c	memset	61	csel	x0, x0, xzr, ne
+1c40	memset	61	add	x1, x0, x1
+1c44	memset	67	cmp	x1, #0x20
+1c48	memset	67	b.eq	T
+1c4c	memset	68	strb	wzr, [x2, x1]
+1c50	memset	69	add	x0, x1, #0x1
+1c54	memset	67	cmp	x1, #0x1f
+1c58	memset	67	b.eq	T
+1c5c	memset	68	strb	wzr, [x2, x0]
+1c60	memset	69	add	x0, x1, #0x2
+1c64	memset	67	cmp	x1, #0x1e
+1c68	memset	67	b.eq	T
+1c6c	memset	68	strb	wzr, [x2, x0]
+1c70	memset	69	add	x0, x1, #0x3
+1c74	memset	67	cmp	x1, #0x1d
+1c78	memset	67	b.eq	T
+1c7c	memset	68	strb	wzr, [x2, x0]
+1c80	memset	69	add	x0, x1, #0x4
+1c84	memset	67	cmp	x1, #0x1c
+1c88	memset	67	b.eq	T
+1c8c	memset	68	strb	wzr, [x2, x0]
+1c90	memset	69	add	x0, x1, #0x5
+1c94	memset	67	cmp	x1, #0x1b
+1c98	memset	67	b.eq	T
+1c9c	memset	68	strb	wzr, [x2, x0]
+1ca0	memset	67	cmp	x1, #0x19
+1ca4	memset	67	b.ne	T
+1ca8	memset	68	strb	wzr, [x3, #47]
+1cac	memset	68	b	T
+1cb0	memset	68	ldrh	w0, [x20, #8]
+1cb4	synth_track	281	mov	w1, #0x1
+1cb8	synth_track	281	strh	w1, [x10, #4610]
+1cbc	synth_track	279	strh	w0, [x10, #4608]
+1cc0	word_boundary	520	ldr	w0, [x6]
+1cc4	word_boundary	520	cbz	w0, T
+1cc8	am_chipset_disk_write_state	3601	ldrb	w0, [x6, #292]
+1ccc	am_chipset_disk_write_state	3601	cbz	w0, T
+1cd0	am_chipset_disk_write_state	3600	ldrh	w0, [x6, #280]
+1cd4	am_chipset_disk_write_state	3600	tbz	w0, #14, T
+1cd8	word_boundary	533	ldrb	w0, [x6, #308]
+1cdc	end_run	482	ldrb	w4, [x23, #522]
+1ce0	am_chipset_disk_output	3561	cbnz	w0, T
+1ce4	word_boundary	565	cbz	w4, T
+1ce8	end_run	486	mov	x0, x20
+1cec	end_run	485	strb	wzr, [x23, #522]
+1cf0	end_run	486	stp	x6, x10, [sp, #88]
+1cf4	end_run	486	bl	T
+1cf8	end_run	487	ldp	x6, x10, [sp, #88]
+1cfc	word_boundary	581	ldrh	w3, [x20, #14]
+1d00	end_run	487	strh	wzr, [x10, #4614]
+1d04	word_boundary	581	cbnz	w3, T
+1d08	word_boundary	592	ldr	w0, [x6]
+1d0c	word_boundary	592	cbz	w0, T
+1d10	am_cia_flag_input	507	ldr	w0, [x6, #404]
+1d14	am_cia_flag_input	507	add	x6, x6, #0x194
+1d18	am_cia_flag_input	507	cbz	w0, T
+1d1c	am_cia_flag_input	510	ldrb	w0, [x6, #45]
+1d20	icr_raise	80	ldrb	w1, [x6, #46]
+1d24	icr_raise	79	orr	w0, w0, #0x10
+1d28	icr_raise	80	and	w1, w0, w1
+1d2c	icr_raise	79	strb	w0, [x6, #45]
+1d30	icr_raise	80	tst	x1, #0x1f
+1d34	icr_raise	80	b.eq	T
+1d38	icr_raise	81	mov	w0, #0x1
+1d3c	icr_raise	81	strb	w0, [x6, #47]
+1d40	word_boundary	593	ldr	x1, [x19, #8]
+1d44	am_drive_word_boundary	973	ldr	x0, [x20, #12832]
+1d48	am_drive_word_boundary	972	ldrh	w2, [x10, #4636]
+1d4c	am_drive_word_boundary	972	nop
+1d50	am_drive_word_boundary	972	ldrh	w3, [x20, #14]
+1d54	am_drive_word_boundary	972	add	w3, w3, #0x1
+1d58	am_drive_word_boundary	973	add	x0, x0, #0x70
+1d5c	am_drive_word_boundary	972	udiv	w4, w3, w2
+1d60	am_drive_word_boundary	973	str	x0, [x20, #12832]
+1d64	am_drive_word_boundary	972	msub	w0, w4, w2, w3
+1d68	am_drive_word_boundary	972	strh	w0, [x20, #14]
+1d6c	am_drive_word_boundary	974	b	T
+1d70	spr_tick	5255	mov	w0, #0x0
+1d74	spr_tick	5260	cbnz	w21, T
+1d78	spr_tick	5263	add	x3, x4, x22, lsl #1
+1d7c	spr_vstart	5038	ldrh	w2, [x3, #136]
+1d80	spr_vstart	5039	ldrb	w3, [x3, #121]
+1d84	spr_vstart	5038	lsr	w2, w2, #2
+1d88	spr_vstart	5038	ubfiz	w2, w2, #8, #1
+1d8c	spr_tick	5263	orr	w2, w2, w3
+1d90	spr_tick	5263	cmp	w1, w2
+1d94	spr_tick	5263	b.ne	T
+1d98	spr_tick	5269	add	x2, x4, x22
+1d9c	spr_tick	5269	mov	w3, #0x2
+1da0	spr_tick	5269	strb	w3, [x2, #152]
+1da4	spr_tick	5292	cbz	w0, T
+1da8	spr_tick	5293	mov	w0, #0x1
+1dac	spr_tick	5293	strb	w0, [x4, #537]
+1db0	spr_tick	5296	add	x0, x4, x22, lsl #1
+1db4	spr_tick	5296	ldrh	w0, [x0, #136]
+1db8	spr_vstop	5044	lsr	w2, w0, #1
+1dbc	spr_vstop	5044	ubfiz	w2, w2, #8, #1
+1dc0	spr_tick	5297	orr	w0, w2, w0, lsr #8
+1dc4	spr_tick	5297	cmp	w1, w0
+1dc8	spr_tick	5297	b.eq	T
+1dcc	spr_tick	5301	add	x22, x4, x22, lsl #2
+1dd0	spr_tick	5303	add	x2, sp, #0xae
+1dd4	spr_tick	5303	mov	x0, x23
+1dd8	spr_tick	5301	strh	wzr, [sp, #174]
+1ddc	spr_tick	5303	ldr	w1, [x22, #88]
+1de0	spr_tick	5303	str	x4, [sp, #88]
+1de4	spr_tick	5303	str	w5, [sp, #96]
+1de8	spr_tick	5303	str	w7, [sp, #104]
+1dec	spr_tick	5303	bl	T
+1df0	spr_tick	5304	ldr	w5, [sp, #96]
+1df4	spr_deliver	5073	ldr	x0, [sp, #88]
+1df8	spr_deliver	5073	ldrh	w2, [sp, #174]
+1dfc	spr_deliver	5070	add	w1, w21, w5, lsl #2
+1e00	spr_deliver	5070	add	w1, w1, #0x3a
+1e04	spr_deliver	5073	bl	T
+1e08	spr_tick	5306	ldr	w0, [x22, #88]
+1e0c	spr_tick	5306	ldr	x4, [sp, #88]
+1e10	spr_tick	5306	ldr	w7, [sp, #104]
+1e14	spr_tick	5306	add	w0, w0, #0x2
+1e18	spr_tick	5306	and	w0, w0, #0x7fffe
+1e1c	spr_tick	5305	str	w0, [x22, #88]
+1e20	spr_tick	5305	b	T
+1e24	aud_arc	5949	ldrh	w1, [x5, #8]
+1e28	aud_arc	5949	strh	w1, [x5, #56]
+1e2c	aud_arc	5950	cbz	w0, T
+1e30	aud_arc	5950	cbz	w8, T
+1e34	aud_arc	5950	b	T
+1e38	aud_arc	5953	cmp	w21, #0x0
+1e3c	aud_arc	5953	ccmp	w18, w14, #0x4, ne
+1e40	aud_arc	5953	b.ne	T
+1e44	aud_arc	5953	b	T
+1e48	aud_arc	5953	ldr	w1, [x9]
+1e4c	aud_arc	5953	and	w1, w1, #0x7fffe
+1e50	aud_service	5677	str	w1, [x9, #48]
+1e54	aud_service	5677	b	T
+1e58	dsk_tick	6524	ldrb	w0, [x4, #303]
+1e5c	dsk_tick	6528	ldrb	w1, [x4, #305]
+1e60	dsk_tick	6524	cbnz	w0, T
+1e64	dsk_tick	6525	ldrb	w5, [x4, #302]
+1e68	dsk_tick	6525	cmp	w5, #0x3
+1e6c	dsk_tick	6525	b.eq	T
+1e70	dsk_tick	6526	cbz	w5, T
+1e74	dsk_tick	6527	mov	w0, #0x1
+1e78	dsk_tick	6527	strb	w0, [x4, #303]
+1e7c	dsk_tick	6528	cbnz	w1, T
+1e80	dsk_tick	6528	b	T
+1e84	dsk_tick	6524	mov	w2, w21
+1e88	dsk_tick	6524	mov	w0, #0x4000
+1e8c	dsk_tick	6524	b	T
+1e90	dsk_tick	6524	mov	w1, w10
+1e94	dsk_tick	6524	mov	x0, x4
+1e98	dsk_tick	6524	str	x4, [sp, #88]
+1e9c	dsk_tick	6524	str	w10, [sp, #96]
+1ea0	dsk_tick	6524	stp	x9, x6, [sp, #104]
+1ea4	aud_attach	5557	str	w7, [sp, #120]
+1ea8	aud_attach	5557	str	x5, [sp, #128]
+1eac	aud_attach	5557	stp	w3, w8, [sp, #140]
+1eb0	aud_deliver	5493	bl	T
+1eb4	aud_deliver	5493	ldr	x4, [sp, #88]
+1eb8	aud_deliver	5493	ldp	x9, x6, [sp, #104]
+1ebc	aud_deliver	5493	ldr	x5, [sp, #128]
+1ec0	aud_deliver	5493	ldr	w10, [sp, #96]
+1ec4	aud_deliver	5493	ldr	w7, [sp, #120]
+1ec8	aud_deliver	5493	ldp	w3, w8, [sp, #140]
+1ecc	aud_deliver	5494	b	T
+1ed0	dsk_tick	6550	ldrh	w2, [x4, #296]
+1ed4	dsk_tick	6550	mov	x0, x23
+1ed8	dsk_tick	6550	str	x4, [sp, #88]
+1edc	dsk_tick	6550	ldr	w1, [x4, #276]
+1ee0	dsk_tick	6550	str	w7, [sp, #96]
+1ee4	dsk_tick	6550	bl	T
+1ee8	dsk_tick	6563	ldr	x4, [sp, #88]
+1eec	dsk_tick	6565	ldr	w7, [sp, #96]
+1ef0	dsk_tick	6554	ldrb	w0, [x4, #302]
+1ef4	dsk_tick	6563	ldr	w1, [x4, #276]
+1ef8	dsk_tick	6552	ldrh	w3, [x4, #298]
+1efc	dsk_tick	6554	sub	w0, w0, #0x1
+1f00	dsk_tick	6553	ldrh	w2, [x4, #300]
+1f04	dsk_tick	6554	and	w0, w0, #0xff
+1f08	dsk_tick	6563	add	w1, w1, #0x2
+1f0c	dsk_tick	6563	and	w1, w1, #0x7fffe
+1f10	dsk_tick	6554	strb	w0, [x4, #302]
+1f14	dsk_tick	6552	strh	w3, [x4, #296]
+1f18	dsk_tick	6562	str	w1, [x4, #276]
+1f1c	dsk_tick	6553	strh	w2, [x4, #298]
+1f20	dsk_tick	6565	cbnz	w0, T
+1f24	dsk_tick	6565	ldr	w8, [x4, #288]
+1f28	dsk_tick	6565	cbnz	w8, T
+1f2c	dsk_tick	6588	ldrh	w1, [x4, #8]
+1f30	dsk_tick	6591	mov	w7, #0x1
+1f34	dsk_tick	6589	strh	wzr, [x4, #292]
+1f38	dsk_tick	6589	ldrh	w0, [x4, #280]
+1f3c	dsk_serializer_boundary	6376	ldrh	w6, [x4, #10]
+1f40	dsk_tick	6588	orr	w1, w1, #0x2
+1f44	bpl_tick	4409	ldrh	w3, [x20, #16]
+1f48	dsk_tick	6588	strh	w1, [x4, #8]
+1f4c	dsk_tick	6588	and	w0, w0, #0x4000
+1f50	dsk_serializer_boundary	6379	ldrb	w1, [x4, #305]
+1f54	dsk_serializer_boundary	6376	and	w2, w6, w21
+1f58	dsk_tick	6606	mov	w5, #0x1
+1f5c	dsk_tick	6606	strb	w5, [x4, #537]
+1f60	dsk_tick	6606	b	T
+1f64	dsk_tick	6606	strb	wzr, [x6]
+1f68	aud_arc	5899	ldr	x25, [sp, #64]
+1f6c	aud_arc	5899	b	T
+1f70	ser_requiet_tx	6908	orr	w0, w0, #0x1
+1f74	ser_tx	6744	strh	wzr, [x4, #320]
+1f78	ser_tick	6975	strb	w0, [x4, #555]
+1f7c	ser_tick	6975	b	T
+1f80	ser_requiet_tx	6908	mov	w0, #0x6
+1f84	ser_requiet_tx	6908	strb	w0, [x4, #86]
+1f88	cop_tick	4888	b	T
+1f8c	cop_tick	4888	ldrh	w0, [x4, #280]
+1f90	dsk_serializer_boundary	6376	ldrh	w6, [x4, #10]
+1f94	dsk_serializer_boundary	6379	ldrb	w1, [x4, #305]
+1f98	dsk_serializer_boundary	6379	and	w0, w0, #0x4000
+1f9c	bpl_tick	4409	ldrh	w3, [x20, #16]
+1fa0	dsk_serializer_boundary	6376	and	w2, w6, w21
+1fa4	dsk_serializer_boundary	6376	b	T
+1fa8	blt_tick	8016	ldrb	w3, [x4, #527]
+1fac	blt_step	7704	add	x0, x4, w21, uxtw
+1fb0	blt_step	7715	cmp	w1, #0x0
+1fb4	blt_step	7715	ubfx	x10, x10, #8, #1
+1fb8	blt_step	7715	csel	w24, wzr, w10, ne
+1fbc	blt_step	7704	ldrb	w0, [x0, #522]
+1fc0	blt_step	7758	sub	w3, w3, #0x1
+1fc4	blt_step	7758	and	w22, w3, #0xff
+1fc8	blt_step	7732	strb	w0, [x4, #533]
+1fcc	blt_step	7760	cmp	w0, #0x3
+1fd0	blt_step	7760	b.eq	T
+1fd4	blt_step	7760	b.hi	T
+1fd8	blt_step	7760	cmp	w0, #0x1
+1fdc	blt_step	7760	b.eq	T
+1fe0	blt_step	7760	cmp	w0, #0x2
+1fe4	blt_step	7760	b.ne	T
+1fe8	blt_step	7765	ldr	w1, [x4, #472]
+1fec	blt_step	7765	add	x2, x4, #0x1ee
+1ff0	blt_step	7765	mov	x0, x23
+1ff4	blt_step	7765	str	x4, [sp, #88]
+1ff8	blt_step	7765	str	w7, [sp, #96]
+1ffc	blt_step	7765	bl	T
+2000	blt_step	7766	ldr	x4, [sp, #88]
+2004	blt_step	7766	ldr	w7, [sp, #96]
+2008	blt_step	7788	cmp	w22, w21
+200c	blt_step	7788	b.eq	T
+2010	blt_step	7789	ldrb	w1, [x4, #528]
+2014	blt_tick	8017	ldrb	w0, [x4, #533]
+2018	blt_step	7789	add	w1, w1, #0x1
+201c	blt_step	7789	strb	w1, [x4, #528]
+2020	blt_step	7790	b	T
+2024	blt_step	7790	cmp	w2, #0x210
+2028	blt_step	7790	b.ne	T
+202c	dsk_serializer_boundary	6424	ldrh	w1, [x4, #298]
+2030	dsk_serializer_boundary	6426	sub	w5, w5, #0x1
+2034	dsk_serializer_boundary	6427	mov	w2, #0x1
+2038	dsk_serializer_boundary	6423	ldrh	w8, [x4, #296]
+203c	dsk_serializer_boundary	6426	strb	w5, [x4, #302]
+2040	dsk_serializer_boundary	6425	ldrh	w0, [x4, #300]
+2044	dsk_serializer_boundary	6424	strh	w1, [x4, #296]
+2048	dsk_serializer_boundary	6376	mov	w1, #0x0
+204c	dsk_serializer_boundary	6427	strb	w2, [x4, #308]
+2050	dsk_serializer_boundary	6423	strh	w8, [x4, #306]
+2054	dsk_serializer_boundary	6425	strh	w0, [x4, #298]
+2058	dsk_serializer_boundary	6449	b	T
+205c	dsk_serializer_boundary	6449	ldrh	w0, [x4, #82]
+2060	cop_tick	4914	strh	w2, [x4, #84]
+2064	cop_tick	4915	tbnz	w0, #0, T
+2068	cop_execute	4712	and	w0, w0, #0x1fe
+206c	cop_move_allowed	4665	cmp	w0, #0x7f
+2070	cop_move_allowed	4665	b.hi	T
+2074	cop_move_allowed	4668	cmp	w0, #0x3f
+2078	cop_move_allowed	4668	b.hi	T
+207c	cop_execute	4715	mov	w0, #0x4
+2080	cop_execute	4715	strb	w0, [x4, #86]
+2084	spr_tick	5219	ldrh	w3, [x20, #16]
+2088	spr_tick	5219	b	T
+208c	aud_tick	6229	mov	w1, w2
+2090	aud_tick	6263	str	w1, [x4, #588]
+2094	aud_tick	6263	b	T
+2098	aud_tick	6263	ldr	x0, [x4, #544]
+209c	den_record_landing	43	cbz	x0, T
+20a0	am_den_record_append	2049	ldrb	w1, [x0, #15]
+20a4	am_den_record_append	2049	cbnz	w1, T
+20a8	am_den_record_append	2050	ldrh	w8, [x0, #22]
+20ac	am_den_record_append	2050	cmp	w8, #0x3f
+20b0	am_den_record_append	2050	b.hi	T
+20b4	am_den_record_append	2052	ldrh	w2, [x0, #18]
+20b8	am_den_record_append	2052	cmp	w2, #0x13f
+20bc	am_den_record_append	2052	b.hi	T
+20c0	am_den_record_append	2054	ldrb	w1, [x4, #552]
+20c4	am_den_record_append	2054	mov	w6, #0xffff0000
+20c8	am_den_record_append	2054	add	x5, x0, w2, uxth #3
+20cc	am_den_record_append	2054	strb	wzr, [x5, #49]
+20d0	am_den_record_append	2054	strh	w22, [x5, #50]
+20d4	am_den_record_append	2054	str	w6, [x5, #52]
+20d8	am_den_record_append	2054	strb	w1, [x5, #48]
+20dc	am_den_record_append	2057	ldrh	w6, [x0, #24]
+20e0	am_den_record_append	2057	cmp	w6, #0x13f
+20e4	am_den_record_append	2057	b.hi	T
+20e8	am_den_record_append	2057	mov	x1, #0xa30
+20ec	am_den_record_append	2057	mov	w9, #0xc
+20f0	den_record_landing	45	add	x11, x4, #0x34
+20f4	den_record_landing	45	umaddl	x9, w6, w9, x1
+20f8	den_record_landing	45	add	x10, x0, x9
+20fc	den_record_landing	45	orr	x12, x10, x11
+2100	den_record_landing	45	sub	x1, x10, x4
+2104	den_record_landing	45	tst	x12, #0x7
+2108	den_record_landing	45	sub	x1, x1, #0x36
+210c	den_record_landing	45	ccmp	x1, #0x4, #0x0, eq
+2110	den_record_landing	45	b.ls	T
+2114	am_den_record_append	2058	ldur	x10, [x4, #52]
+2118	am_den_record_append	2058	sxtw	x1, w6
+211c	am_den_record_append	2058	mov	x11, #0xc
+2120	am_den_record_append	2058	madd	x1, x1, x11, x0
+2124	am_den_record_append	2058	str	x10, [x0, x9]
+2128	am_den_record_append	2058	ldrh	w9, [x4, #60]
+212c	am_den_record_append	2058	strh	w9, [x1, #2616]
+2130	am_den_record_append	2058	ldrh	w9, [x4, #62]
+2134	am_den_record_append	2058	strh	w9, [x1, #2618]
+2138	am_den_record_append	2059	add	w1, w6, #0x1
+213c	am_den_record_append	2061	add	w8, w8, #0x1
+2140	am_den_record_append	2062	add	w2, w2, #0x1
+2144	am_den_record_append	2059	strh	w1, [x0, #24]
+2148	am_den_record_append	2059	strh	w6, [x5, #54]
+214c	am_den_record_append	2062	strh	w2, [x0, #18]
+2150	am_den_record_append	2061	strh	w8, [x0, #22]
+2154	am_den_record_append	2063	b	T
+2158	cop_tick	4894	cmp	w0, #0x7
+215c	cop_tick	4894	b.ne	T
+2160	cop_tick	4895	ldrh	w1, [x20, #18]
+2164	cop_tick	4895	and	w0, w3, #0xfe
+2168	cop_condition_met	4604	ldrh	w2, [x4, #84]
+216c	cop_tick	4895	ldrh	w5, [x4, #82]
+2170	cop_condition_met	4606	ubfiz	w1, w1, #8, #8
+2174	cop_condition_met	4606	orr	w0, w0, w1
+2178	cop_condition_met	4605	and	w1, w2, #0x7ffe
+217c	cop_condition_met	4603	orr	w1, w1, #0xffff8000
+2180	cop_condition_met	4611	and	w0, w1, w0
+2184	cop_tick	4895	and	w1, w1, w5
+2188	cop_tick	4895	and	w0, w0, #0xffff
+218c	cop_tick	4895	and	w1, w1, #0xffff
+2190	cop_tick	4895	cmp	w0, w1
+2194	cop_tick	4895	b.cc	T
+2198	cop_blitter_gate	4639	tbnz	w2, #15, T
+219c	cop_blitter_gate	4639	ldrb	w0, [x4, #530]
+21a0	cop_blitter_gate	4639	cbnz	w0, T
+21a4	cop_tick	4896	ldr	w0, [x4, #68]
+21a8	cop_tick	4896	add	w0, w0, #0x4
+21ac	cop_tick	4896	and	w0, w0, #0x7fffe
+21b0	cop_tick	4896	str	w0, [x4, #68]
+21b4	cop_tick	4898	strb	wzr, [x4, #86]
+21b8	cop_tick	4899	b	T
+21bc	dsk_tick	6496	ldr	w1, [x4, #276]
+21c0	dsk_tick	6496	add	x2, sp, #0xae
+21c4	dsk_tick	6496	mov	x0, x23
+21c8	dsk_tick	6496	str	x4, [sp, #88]
+21cc	dsk_tick	6496	str	w7, [sp, #96]
+21d0	dsk_tick	6496	bl	T
+21d4	dsk_tick	6501	ldr	x4, [sp, #88]
+21d8	dsk_tick	6497	ldrh	w3, [sp, #174]
+21dc	dsk_tick	6524	ldr	w7, [sp, #96]
+21e0	dsk_tick	6498	ldrb	w0, [x4, #302]
+21e4	dsk_tick	6498	add	x5, x4, w0, uxtb #1
+21e8	dsk_tick	6497	strh	w3, [x4, #284]
+21ec	dsk_tick	6501	ldr	w1, [x4, #276]
+21f0	dsk_tick	6502	ldr	w8, [x4, #288]
+21f4	dsk_tick	6499	add	w0, w0, #0x1
+21f8	dsk_tick	6498	strh	w3, [x5, #296]
+21fc	dsk_tick	6499	and	w2, w0, #0xff
+2200	dsk_tick	6524	ldrb	w0, [x4, #303]
+2204	dsk_tick	6501	add	w1, w1, #0x2
+2208	dsk_tick	6501	and	w1, w1, #0x7fffe
+220c	dsk_tick	6499	strb	w2, [x4, #302]
+2210	dsk_tick	6502	sub	w8, w8, #0x1
+2214	dsk_tick	6500	str	w1, [x4, #276]
+2218	dsk_tick	6502	str	w8, [x4, #288]
+221c	dsk_tick	6528	ldrb	w1, [x4, #305]
+2220	dsk_tick	6524	cbz	w0, T
+2224	dsk_tick	6524	ldrh	w0, [x4, #280]
+2228	dsk_serializer_boundary	6376	ldrh	w6, [x4, #10]
+222c	bpl_tick	4409	ldrh	w3, [x20, #16]
+2230	bpl_tick	4409	and	w0, w0, #0x4000
+2234	dsk_serializer_boundary	6376	and	w2, w6, w21
+2238	dsk_serializer_boundary	6376	b	T
+223c	blt_step	7800	ldrh	w21, [x4, #518]
+2240	blt_step	7800	ldrh	w1, [x4, #514]
+2244	blt_step	7800	cmp	w21, w1
+2248	blt_step	7800	b.cs	T
+224c	blt_step	7805	cbz	w24, T
+2250	blt_step	7809	ldrh	w0, [x4, #516]
+2254	blt_step	7810	ldrh	w2, [x4, #512]
+2258	blt_step	7809	add	w0, w0, #0x1
+225c	blt_step	7809	and	w0, w0, #0xffff
+2260	blt_step	7809	strh	w0, [x4, #516]
+2264	blt_step	7810	cmp	w2, w0
+2268	blt_step	7810	b.hi	T
+226c	blt_step	7812	add	w0, w21, #0x1
+2270	blt_step	7811	strh	wzr, [x4, #516]
+2274	blt_step	7812	and	w0, w0, #0xffff
+2278	blt_step	7812	strh	w0, [x4, #518]
+227c	blt_step	7814	cmp	w1, w0
+2280	blt_step	7814	b.hi	T
+2284	blt_step	7815	ldrb	w0, [x4, #520]
+2288	blt_step	7815	cbz	w0, T
+228c	blt_step	7816	mov	w2, #0x4
+2290	blt_step	7817	add	x0, x4, #0x200
+2294	blt_step	7817	mov	w1, #0x1
+2298	blt_step	7816	strb	w2, [x4, #522]
+229c	blt_step	7818	sturh	w1, [x0, #15]
+22a0	blt_tick	8017	ldrb	w0, [x4, #533]
+22a4	blt_step	7819	b	T
+22a8	blt_step	7819	ldrh	w0, [x4, #8]
+22ac	dsk_serializer_boundary	6411	mov	w7, #0x1
+22b0	dsk_serializer_boundary	6409	strh	wzr, [x4, #292]
+22b4	dsk_serializer_boundary	6454	strh	wzr, [x4, #304]
+22b8	dsk_serializer_boundary	6408	orr	w0, w0, #0x2
+22bc	dsk_serializer_boundary	6408	strh	w0, [x4, #8]
+22c0	dsk_serializer_boundary	6454	b	T
+22c4	dsk_serializer_boundary	6454	cbz	w8, T
+22c8	aud_arc	5808	strb	w22, [x6, #4]
+22cc	aud_raise_dr	5467	strb	w22, [x6, #8]
+22d0	aud_raise_dr	5467	b	T
+22d4	aud_raise_dr	5467	tst	x2, #0x1
+22d8	aud_raise_dr	5467	mov	w1, #0x5
+22dc	aud_raise_dr	5467	mov	w0, #0x2
+22e0	aud_raise_dr	5467	csel	w0, w0, w1, eq
+22e4	aud_raise_dr	5467	strb	w0, [x4, #86]
+22e8	spr_tick	5219	ldrh	w3, [x20, #16]
+22ec	spr_tick	5219	b	T
+22f0	aud_deliver	5493	mov	w1, w10
+22f4	aud_deliver	5493	mov	x0, x4
+22f8	aud_deliver	5493	str	x4, [sp, #88]
+22fc	aud_deliver	5493	str	w10, [sp, #96]
+2300	aud_deliver	5493	stp	x9, x6, [sp, #104]
+2304	aud_attach	5557	str	w7, [sp, #120]
+2308	aud_attach	5557	str	x5, [sp, #128]
+230c	aud_attach	5557	stp	w3, w8, [sp, #140]
+2310	aud_deliver	5493	bl	T
+2314	aud_deliver	5493	ldr	x4, [sp, #88]
+2318	aud_deliver	5493	ldp	x9, x6, [sp, #104]
+231c	aud_deliver	5493	ldr	x5, [sp, #128]
+2320	aud_deliver	5493	ldr	w10, [sp, #96]
+2324	aud_deliver	5493	ldr	w7, [sp, #120]
+2328	aud_deliver	5493	ldp	w3, w8, [sp, #140]
+232c	aud_deliver	5494	b	T
+2330	aud_deliver	5494	ldrh	w0, [x4, #280]
+2334	dsk_tick	6525	cmp	w2, #0x3
+2338	dsk_tick	6525	b.eq	T
+233c	dsk_tick	6526	cmp	w8, #0x0
+2340	dsk_tick	6526	and	w0, w0, #0x4000
+2344	dsk_serializer_boundary	6376	ldrh	w6, [x4, #10]
+2348	dsk_tick	6526	ccmp	w2, #0x0, #0x4, eq
+234c	bpl_tick	4409	ldrh	w3, [x20, #16]
+2350	dsk_serializer_boundary	6376	and	w2, w6, w21
+2354	dsk_tick	6526	b.eq	T
+2358	dsk_tick	6527	mov	w5, #0x1
+235c	dsk_tick	6527	strb	w5, [x4, #303]
+2360	dsk_tick	6528	cbnz	w1, T
+2364	dsk_tick	6530	mov	w5, #0x100
+2368	dsk_tick	6530	mov	w1, #0x1
+236c	dsk_tick	6530	strh	w5, [x4, #304]
+2370	dsk_tick	6530	b	T
+2374	blt_tick	8016	ldrb	w21, [x4, #525]
+2378	blt_step	7732	strb	w21, [x4, #533]
+237c	blt_step	7715	cbnz	w1, T
+2380	blt_step	7735	cmp	w21, #0x3
+2384	blt_step	7735	b.eq	T
+2388	blt_step	7735	mov	w20, #0x1
+238c	blt_step	7735	b	T
+2390	blt_step	7760	cmp	w0, #0x4
+2394	blt_step	7760	b.ne	T
+2398	blt_step	7773	cbz	w24, T
+239c	blt_step	7773	ldrh	w1, [x4, #518]
+23a0	blt_step	7773	ldrh	w0, [x4, #514]
+23a4	blt_step	7773	cmp	w1, w0
+23a8	blt_step	7773	b.cc	T
+23ac	blt_step	7776	ldrb	w0, [x4, #520]
+23b0	blt_step	7776	cbnz	w0, T
+23b4	blt_step	7780	mov	w0, #0x5
+23b8	blt_step	7780	strb	w0, [x4, #533]
+23bc	blt_step	7780	b	T
+23c0	blt_step	7780	ldrb	w1, [x4, #304]
+23c4	dsk_serializer_boundary	6383	cbnz	w1, T
+23c8	dsk_serializer_boundary	6390	ldrb	w0, [x4, #303]
+23cc	dsk_serializer_boundary	6391	add	w5, w1, #0x3
+23d0	dsk_serializer_boundary	6388	strb	wzr, [x4, #308]
+23d4	dsk_serializer_boundary	6390	cbnz	w0, T
+23d8	dsk_serializer_boundary	6449	mov	w1, #0x0
+23dc	dsk_serializer_boundary	6449	b	T
+23e0	blt_step	7821	ldrh	w0, [x4, #8]
+23e4	blt_finish	7665	strb	wzr, [x4, #530]
+23e8	blt_tick	8017	ldrb	w1, [x4, #533]
+23ec	blt_finish	7666	orr	w0, w0, #0x40
+23f0	blt_tick	8017	cmp	w1, #0x5
+23f4	blt_tick	8017	cset	w1, ne
+23f8	blt_finish	7666	strh	w0, [x4, #8]
+23fc	blt_tick	8017	strb	w1, [x4, #532]
+2400	am_chipset_tick	8653	b	T
+2404	blt_step	7824	mov	x0, x4
+2408	blt_step	7824	str	x4, [sp, #88]
+240c	blt_step	7824	bl	T
+2410	blt_tick	8017	ldr	x4, [sp, #88]
+2414	blt_tick	8017	ldrb	w0, [x4, #533]
+2418	blt_tick	8017	b	T
+241c	blt_tick	8017	mov	w0, #0x1
+2420	blt_tick	8017	strb	w0, [x4, #554]
+2424	blt_tick	8017	b	T
+2428	memset	53	mov	x2, #0xffffffffffffce17
+242c	memset	53	add	x1, x0, x2
+2430	memset	53	cmp	x1, #0x7
+2434	memset	53	b.ls	T
+2438	memset	53	mov	x30, #0xffffffffffffce1f
+243c	memset	53	mov	x4, #0x31e8
+2440	memset	53	add	x1, x0, x30
+2444	memset	53	sub	x4, x4, x0
+2448	memset	53	cmp	x1, #0x7
+244c	memset	53	mov	x1, #0xffffffffffffce77
+2450	memset	53	cset	w9, hi
+2454	memset	53	add	x1, x0, x1
+2458	memset	60	add	x3, x17, x0
+245c	memset	60	cmp	x1, #0x5f
+2460	memset	60	b.ls	T
+2464	memset	60	cmp	w9, #0x0
+2468	memset	60	lsr	x2, x4, #3
+246c	memset	60	add	x5, x20, x0
+2470	memset	60	add	x2, x2, #0x1
+2474	memset	60	csinc	x2, x2, xzr, ne
+2478	memset	60	ubfx	x1, x5, #3, #1
+247c	memset	60	tbz	w5, #3, T
+2480	memset	64	add	x5, x0, #0x8
+2484	memset	63	add	x3, x3, #0x8
+2488	memset	62	str	xzr, [x17, x0]
+248c	memset	64	mov	x11, x5
+2490	memset	64	sub	x2, x2, x1
+2494	memset	64	add	x1, x1, #0x2
+2498	memset	64	add	x0, x0, w1, uxtw #3
+249c	memset	64	lsr	x1, x2, #1
+24a0	memset	64	add	x0, x20, x0
+24a4	memset	64	add	x1, x0, w1, uxtw #4
+24a8	memset	62	stp	xzr, xzr, [x0], #16
+24ac	memset	62	cmp	x0, x1
+24b0	memset	62	b.ne	T
+24b4	memset	62	tbz	w2, #0, T
+24b8	memset	62	and	x1, x2, #0xfffffffe
+24bc	memset	62	lsl	x1, x1, #3
+24c0	memset	62	add	x0, x1, x11
+24c4	memset	62	add	x3, x3, x1
+24c8	memset	61	mov	x24, #0xffffffffffffce1f
+24cc	memset	62	str	xzr, [x3]
+24d0	memset	61	add	x1, x0, x24
+24d4	memset	61	cmp	x1, #0x7
+24d8	memset	61	b.ls	T
+24dc	memset	61	mov	x22, #0xffffffffffffce27
+24e0	memset	62	str	xzr, [x3, #8]
+24e4	memset	61	add	x1, x0, x22
+24e8	memset	61	cmp	x1, #0x7
+24ec	memset	61	b.ls	T
+24f0	memset	61	mov	x21, #0xffffffffffffce2f
+24f4	memset	62	str	xzr, [x3, #16]
+24f8	memset	61	add	x1, x0, x21
+24fc	memset	61	cmp	x1, #0x7
+2500	memset	61	b.ls	T
+2504	memset	61	mov	x18, #0xffffffffffffce37
+2508	memset	62	str	xzr, [x3, #24]
+250c	memset	61	add	x1, x0, x18
+2510	memset	61	cmp	x1, #0x7
+2514	memset	61	b.ls	T
+2518	memset	61	mov	x16, #0xffffffffffffce3f
+251c	memset	62	str	xzr, [x3, #32]
+2520	memset	61	add	x1, x0, x16
+2524	memset	61	cmp	x1, #0x7
+2528	memset	61	b.ls	T
+252c	memset	61	mov	x15, #0xffffffffffffce47
+2530	memset	62	str	xzr, [x3, #40]
+2534	memset	61	add	x1, x0, x15
+2538	memset	61	cmp	x1, #0x7
+253c	memset	61	b.ls	T
+2540	memset	61	mov	x14, #0xffffffffffffce4f
+2544	memset	62	str	xzr, [x3, #48]
+2548	memset	61	add	x1, x0, x14
+254c	memset	61	cmp	x1, #0x7
+2550	memset	61	b.ls	T
+2554	memset	61	mov	x12, #0xffffffffffffce57
+2558	memset	62	str	xzr, [x3, #56]
+255c	memset	61	add	x1, x0, x12
+2560	memset	61	cmp	x1, #0x7
+2564	memset	61	b.ls	T
+2568	memset	61	mov	x11, #0xffffffffffffce5f
+256c	memset	62	str	xzr, [x3, #64]
+2570	memset	61	add	x1, x0, x11
+2574	memset	61	cmp	x1, #0x7
+2578	memset	61	b.ls	T
+257c	memset	61	mov	x2, #0xffffffffffffce67
+2580	memset	62	str	xzr, [x3, #72]
+2584	memset	61	add	x1, x0, x2
+2588	memset	61	cmp	x1, #0x7
+258c	memset	61	b.ls	T
+2590	memset	61	mov	x1, #0xffffffffffffce6f
+2594	memset	62	str	xzr, [x3, #80]
+2598	memset	61	add	x0, x0, x1
+259c	memset	61	cmp	x0, #0x7
+25a0	memset	61	b.ls	T
+25a4	memset	62	str	xzr, [x3, #88]
+25a8	memset	62	and	x0, x4, #0xfffffffffffffff8
+25ac	memset	62	cmp	w9, #0x0
+25b0	memset	62	csel	x0, x0, xzr, ne
+25b4	memset	67	mov	x1, #0x31f0
+25b8	memset	67	add	x0, x0, x5
+25bc	memset	67	cmp	x0, x1
+25c0	memset	67	b.eq	T
+25c4	memset	69	add	x3, x0, #0x1
+25c8	memset	67	mov	x1, #0x31f0
+25cc	memset	68	strb	wzr, [x17, x0]
+25d0	memset	67	cmp	x3, x1
+25d4	memset	67	b.eq	T
+25d8	memset	69	add	x2, x0, #0x2
+25dc	memset	68	strb	wzr, [x17, x3]
+25e0	memset	67	cmp	x2, x1
+25e4	memset	67	b.eq	T
+25e8	memset	69	add	x3, x0, #0x3
+25ec	memset	68	strb	wzr, [x17, x2]
+25f0	memset	67	cmp	x3, x1
+25f4	memset	67	b.eq	T
+25f8	memset	69	add	x4, x0, #0x4
+25fc	memset	68	strb	wzr, [x17, x3]
+2600	memset	67	cmp	x4, x1
+2604	memset	67	b.eq	T
+2608	memset	69	add	x2, x0, #0x5
+260c	memset	68	strb	wzr, [x17, x4]
+2610	memset	67	cmp	x2, x1
+2614	memset	67	b.eq	T
+2618	memset	67	mov	x1, #0x31e9
+261c	memset	68	strb	wzr, [x17, x2]
+2620	memset	67	cmp	x0, x1
+2624	memset	67	b.ne	T
+2628	memset	68	strb	wzr, [x23, #511]
+262c	memset	68	b	T
+2630	memset	68	ldr	w1, [x4, #468]
+2634	memset	68	add	x2, x4, #0x1ec
+2638	memset	68	mov	x0, x23
+263c	blt_step	7762	str	x4, [sp, #88]
+2640	blt_step	7762	str	w7, [sp, #96]
+2644	blt_step	7762	bl	T
+2648	blt_step	7763	ldr	x4, [sp, #88]
+264c	blt_step	7763	ldr	w7, [sp, #96]
+2650	blt_step	7763	b	T
+2654	blt_step	7768	ldr	w1, [x4, #476]
+2658	blt_step	7768	add	x2, x4, #0x1f0
+265c	blt_step	7768	mov	x0, x23
+2660	blt_step	7768	str	x4, [sp, #88]
+2664	blt_step	7768	str	w7, [sp, #96]
+2668	blt_step	7768	bl	T
+266c	blt_step	7769	ldr	x4, [sp, #88]
+2670	blt_step	7769	ldr	w7, [sp, #96]
+2674	blt_step	7769	b	T
+2678	blt_step	7769	ldrh	w1, [x4, #80]
+267c	blt_step	7769	tbz	w1, #1, T
+2680	cop_execute	4719	mov	w1, w0
+2684	cop_execute	4719	mov	x0, x4
+2688	cop_execute	4718	strb	wzr, [x4, #86]
+268c	cop_execute	4719	str	x4, [sp, #88]
+2690	cop_execute	4719	str	w7, [sp, #96]
+2694	cop_execute	4719	bl	T
+2698	cop_execute	4720	ldr	x4, [sp, #88]
+269c	cop_execute	4720	ldr	w7, [sp, #96]
+26a0	spr_tick	5219	ldrh	w3, [x20, #16]
+26a4	spr_tick	5219	b	T
+26a8	word_boundary	538	ldrh	w0, [x20, #14]
+26ac	word_boundary	542	mov	w3, #0x1
+26b0	word_boundary	542	ldrh	w5, [x6, #306]
+26b4	word_boundary	538	ldrh	w1, [x20, #14]
+26b8	word_boundary	538	add	x0, x0, #0x8
+26bc	word_boundary	538	strh	w5, [x20, x0, lsl #1]
+26c0	word_boundary	542	strb	w3, [x23, #515]
+26c4	word_boundary	543	cbnz	w4, T
+26c8	word_boundary	546	mov	w0, #0x1
+26cc	word_boundary	544	strb	w3, [x23, #522]
+26d0	word_boundary	545	strh	w1, [x10, #4612]
+26d4	word_boundary	546	strh	w0, [x10, #4614]
+26d8	word_boundary	550	strh	w1, [x10, #4616]
+26dc	word_boundary	551	str	x7, [x20, #12816]
+26e0	word_boundary	581	ldrh	w3, [x20, #14]
+26e4	word_boundary	581	cbz	w3, T
+26e8	word_boundary	581	ldr	x1, [x19, #8]
+26ec	am_drive_word_boundary	973	ldr	x0, [x20, #12832]
+26f0	am_drive_word_boundary	972	ldrh	w2, [x10, #4636]
+26f4	am_drive_word_boundary	972	b	T
+26f8	am_drive_word_boundary	972	ldrb	w0, [x6, #308]
+26fc	am_drive_word_boundary	972	cbnz	w0, T
+2700	word_boundary	574	ldrb	w0, [x23, #522]
+2704	word_boundary	574	cbz	w0, T
+2708	end_run	486	mov	x0, x20
+270c	end_run	485	strb	wzr, [x23, #522]
+2710	end_run	486	stp	x6, x10, [sp, #88]
+2714	end_run	486	bl	T
+2718	end_run	487	ldp	x6, x10, [sp, #88]
+271c	am_chipset_disk_input	3394	ldr	w0, [x6]
+2720	end_run	487	strh	wzr, [x10, #4614]
+2724	word_boundary	575	cbz	w0, T
+2728	word_boundary	575	ldrh	w0, [x20, #14]
+272c	am_chipset_disk_input	3430	ldrh	w2, [x6, #274]
+2730	am_chipset_disk_input	3429	ldrh	w3, [x6, #282]
+2734	word_boundary	575	add	x0, x0, #0x8
+2738	word_boundary	575	ldrh	w0, [x20, x0, lsl #1]
+273c	am_chipset_disk_input	3430	tbnz	w2, #10, T
+2740	am_chipset_disk_input	3447	mov	w2, #0x1
+2744	am_chipset_disk_input	3446	strh	w0, [x6, #284]
+2748	am_chipset_disk_input	3448	strb	w0, [x6, #295]
+274c	am_chipset_disk_input	3447	strb	w2, [x6, #294]
+2750	am_chipset_disk_input	3474	ldrb	w1, [x6, #292]
+2754	am_chipset_disk_input	3474	cbz	w1, T
+2758	am_chipset_disk_input	3475	ldrh	w1, [x6, #280]
+275c	am_chipset_disk_input	3475	tbnz	w1, #14, T
+2760	am_chipset_disk_input	3476	ldrh	w2, [x6, #10]
+2764	am_chipset_disk_input	3476	mov	w1, #0x210
+2768	am_chipset_disk_input	3476	and	w1, w1, w2
+276c	am_chipset_disk_input	3476	cmp	w1, #0x210
+2770	am_chipset_disk_input	3476	b.eq	T
+2774	am_chipset_disk_input	3494	cmp	w0, w3
+2778	am_chipset_disk_input	3494	b.ne	T
+277c	am_chipset_disk_input	3518	ldrh	w1, [x6, #8]
+2780	am_chipset_disk_input	3517	mov	w2, #0x1
+2784	derive_ipl	270	ldrh	w0, [x6, #6]
+2788	am_chipset_disk_input	3517	strb	w2, [x6, #293]
+278c	am_chipset_disk_input	3518	orr	w1, w1, #0x1000
+2790	am_chipset_disk_input	3518	strh	w1, [x6, #8]
+2794	am_chipset_disk_input	3519	tbz	w0, #14, T
+2798	derive_ipl	276	and	w1, w1, w0
+279c	derive_ipl	280	mov	w3, #0x2
+27a0	derive_ipl	278	ubfx	x2, x1, #1, #1
+27a4	derive_ipl	278	and	w0, w1, #0x1
+27a8	derive_ipl	280	tst	x1, #0x8
+27ac	derive_ipl	278	orr	w0, w0, w2
+27b0	derive_ipl	278	ubfx	x2, x1, #2, #1
+27b4	derive_ipl	278	orr	w0, w0, w2
+27b8	derive_ipl	280	mov	w2, #0x3
+27bc	derive_ipl	278	and	w0, w0, #0xff
+27c0	derive_ipl	280	csel	w0, w0, w3, eq
+27c4	derive_ipl	280	tst	x1, #0x10
+27c8	derive_ipl	280	csel	w0, w0, w2, eq
+27cc	derive_ipl	280	tst	x1, #0x20
+27d0	derive_ipl	280	csel	w0, w0, w2, eq
+27d4	derive_ipl	280	tst	x1, #0x40
+27d8	derive_ipl	280	csel	w0, w0, w2, eq
+27dc	derive_ipl	280	mov	w2, #0x4
+27e0	derive_ipl	280	tst	x1, #0x80
+27e4	derive_ipl	280	csel	w0, w0, w2, eq
+27e8	derive_ipl	280	mov	w3, #0x5
+27ec	derive_ipl	280	tst	x1, #0x100
+27f0	derive_ipl	280	csel	w0, w0, w2, eq
+27f4	derive_ipl	280	mov	w4, #0x6
+27f8	derive_ipl	280	tst	x1, #0x200
+27fc	derive_ipl	280	csel	w0, w0, w2, eq
+2800	derive_ipl	280	tst	x1, #0x400
+2804	derive_ipl	280	csel	w0, w0, w2, eq
+2808	derive_ipl	280	tst	x1, #0x800
+280c	derive_ipl	280	csel	w0, w0, w3, eq
+2810	derive_ipl	280	tst	x1, #0x1000
+2814	derive_ipl	280	csel	w0, w0, w3, eq
+2818	derive_ipl	280	tst	x1, #0x2000
+281c	derive_ipl	280	csel	w0, w0, w4, eq
+2820	derive_ipl	283	strb	w0, [x6, #4]
+2824	word_boundary	576	b	T
+2828	word_boundary	576	mov	w20, #0x1
+282c	word_boundary	576	cmp	w21, #0x3
+2830	word_boundary	576	b.ne	T
+2834	blt_step	7735	mov	w20, #0x1
+2838	blt_step	7735	b	T
+283c	apply_clock_bits	244	sub	w11, w2, #0x1
+2840	apply_clock_bits	244	cmp	w4, w2
+2844	apply_clock_bits	244	csel	w9, w4, w2, cc
+2848	apply_clock_bits	244	and	w11, w11, #0xffff
+284c	apply_clock_bits	244	and	w9, w9, #0xffff
+2850	gap_words	128	mov	x1, #0x0
+2854	apply_clock_bits	246	mov	w5, #0x5555
+2858	apply_clock_bits	244	sub	w0, w1, #0x1
+285c	apply_clock_bits	244	cmp	x1, #0x0
+2860	apply_clock_bits	246	ldrh	w3, [x17, x1, lsl #1]
+2864	apply_clock_bits	244	and	w0, w0, #0xffff
+2868	apply_clock_bits	246	csel	w0, w0, w11, ne
+286c	apply_clock_bits	244	add	x0, x0, #0x8
+2870	apply_clock_bits	244	ldrh	w0, [x20, x0, lsl #1]
+2874	apply_clock_bits	246	and	w3, w5, w3
+2878	apply_clock_bits	248	and	w0, w5, w0
+287c	apply_clock_bits	247	orr	w0, w3, w0, lsl #16
+2880	apply_clock_bits	248	eor	w0, w0, #0x55555555
+2884	apply_clock_bits	249	ubfiz	w8, w0, #1, #15
+2888	apply_clock_bits	249	and	w0, w8, w0, lsr #1
+288c	apply_clock_bits	249	orr	w3, w3, w0
+2890	apply_clock_bits	249	strh	w3, [x17, x1, lsl #1]
+2894	apply_clock_bits	249	add	x1, x1, #0x1
+2898	apply_clock_bits	235	cmp	w9, w1, uxth
+289c	apply_clock_bits	235	b.hi	T
+28a0	apply_clock_bits	235	cmp	w2, w4
+28a4	apply_clock_bits	235	b.ls	T
+28a8	apply_clock_bits	235	sub	w5, w9, w4
+28ac	is_sync_position	207	mov	w0, #0xf0f1
+28b0	is_sync_position	207	movk	w0, #0xf0f0, lsl #16
+28b4	apply_clock_bits	241	mov	w4, w9
+28b8	apply_clock_bits	241	add	x13, x17, w9, uxtw #1
+28bc	apply_clock_bits	241	umull	x0, w5, w0
+28c0	apply_clock_bits	241	b	T
+28c4	is_sync_position	207	ldrh	w6, [x4, #10]
+28c8	dsk_tick	6527	mov	w2, #0x1
+28cc	dsk_tick	6527	and	w0, w0, #0x4000
+28d0	dsk_tick	6527	strb	w2, [x4, #303]
+28d4	bpl_tick	4409	ldrh	w3, [x20, #16]
+28d8	dsk_serializer_boundary	6376	and	w2, w6, w21
+28dc	dsk_tick	6528	cbz	w1, T
+28e0	dsk_tick	6606	mov	w1, #0x1
+28e4	dsk_tick	6606	strb	w1, [x4, #537]
+28e8	dsk_serializer_boundary	6379	b	T
+28ec	blt_step	7743	tst	x0, #0x2
+28f0	blt_step	7743	ccmp	w24, #0x0, #0x4, ne
+28f4	blt_step	7743	b.eq	T
+28f8	blt_step	7744	mov	w0, #0x5
+28fc	blt_step	7744	strb	w0, [x4, #533]
+2900	blt_step	7744	b	T
+2904	blt_line_pixel	7535	ldrsh	w0, [x4, #486]
+2908	blt_modulo	7104	and	w0, w0, #0xfffffffe
+290c	blt_line_pixel	7537	add	w0, w0, w1
+2910	blt_line_pixel	7536	and	w0, w0, #0x7fffe
+2914	blt_line_pixel	7535	str	w0, [x4, #468]
+2918	blt_line_pixel	7547	ldr	w0, [x4, #476]
+291c	blt_line_pixel	7547	cbz	w6, T
+2920	blt_line_pixel	7559	ldrh	w1, [x4, #498]
+2924	blt_line_pixel	7558	cbnz	w3, T
+2928	blt_line_pixel	7559	lsr	w1, w1, #1
+292c	blt_line_pixel	7560	cbnz	w1, T
+2930	blt_line_pixel	7562	add	w0, w0, #0x2
+2934	blt_line_pixel	7561	mov	w1, #0xffff8000
+2938	blt_line_pixel	7562	and	w0, w0, #0x7fffe
+293c	blt_line_pixel	7561	strh	w1, [x4, #498]
+2940	blt_line_pixel	7562	str	w0, [x4, #476]
+2944	blt_line_pixel	7564	b	T
+2948	blt_line_pixel	7603	ldr	w0, [x4, #476]
+294c	blt_line_pixel	7602	cmp	w5, #0x0
+2950	blt_line_pixel	7607	strb	wzr, [x4, #529]
+2954	blt_modulo	7104	ldrsh	w1, [x4, #488]
+2958	blt_modulo	7104	and	w1, w1, #0xfffffffe
+295c	blt_line_pixel	7602	cneg	w1, w1, ne
+2960	blt_line_pixel	7603	add	w0, w1, w0
+2964	blt_line_pixel	7603	and	w0, w0, #0x7fffe
+2968	blt_line_pixel	7603	str	w0, [x4, #476]
+296c	blt_line_pixel	7607	b	T
+2970	blt_step	7806	mov	x0, x4
+2974	blt_step	7806	str	x4, [sp, #88]
+2978	blt_step	7806	str	w1, [sp, #96]
+297c	blt_step	7806	str	w7, [sp, #104]
+2980	blt_step	7806	bl	T
+2984	blt_step	7806	ldr	x4, [sp, #88]
+2988	blt_step	7806	ldr	w1, [sp, #96]
+298c	blt_step	7806	ldr	w7, [sp, #104]
+2990	blt_step	7806	b	T
+2994	word_boundary	515	ldrb	w1, [x23, #513]
+2998	word_boundary	515	ldrb	w0, [x20, #9]
+299c	word_boundary	515	cmp	w1, w0
+29a0	word_boundary	515	b.ne	T
+29a4	word_boundary	515	b	T
+29a8	am_chipset_disk_input	3447	mov	w4, #0x1
+29ac	am_chipset_disk_input	3435	ldrb	w2, [x6, #293]
+29b0	am_chipset_disk_input	3446	strh	w0, [x6, #284]
+29b4	am_chipset_disk_input	3447	strb	w4, [x6, #294]
+29b8	am_chipset_disk_input	3448	strb	w0, [x6, #295]
+29bc	am_chipset_disk_input	3473	cbz	w2, T
+29c0	am_chipset_disk_input	3473	b	T
+29c4	blt_line_pixel	7568	strh	w1, [x4, #498]
+29c8	blt_line_pixel	7568	b	T
+29cc	blt_line_pixel	7568	ubfiz	w1, w1, #1, #15
+29d0	blt_line_pixel	7569	cbnz	w1, T
+29d4	blt_line_pixel	7571	sub	w0, w0, #0x2
+29d8	blt_line_pixel	7570	mov	w1, #0x1
+29dc	blt_line_pixel	7571	and	w0, w0, #0x7fffe
+29e0	blt_line_pixel	7570	strh	w1, [x4, #498]
+29e4	blt_line_pixel	7571	str	w0, [x4, #476]
+29e8	blt_line_pixel	7573	b	T
+29ec	memset	60	mov	x11, x0
+29f0	memset	60	add	x5, x0, #0x8
+29f4	memset	60	b	T
+29f8	memset	60	ldr	w0, [x4, #476]
+29fc	blt_line_pixel	7559	strh	w1, [x4, #498]
+2a00	blt_line_pixel	7559	b	T
+2a04	blt_line_pixel	7568	ubfiz	w1, w1, #1, #15
+2a08	blt_line_pixel	7569	cbnz	w1, T
+2a0c	blt_line_pixel	7571	ldr	w0, [x4, #476]
+2a10	blt_line_pixel	7570	mov	w1, #0x1
+2a14	blt_line_pixel	7570	strh	w1, [x4, #498]
+2a18	blt_line_pixel	7571	sub	w0, w0, #0x2
+2a1c	blt_line_pixel	7571	and	w0, w0, #0x7fffe
+2a20	blt_line_pixel	7571	str	w0, [x4, #476]
+2a24	blt_line_pixel	7573	b	T
+2a28	blt_step	7777	ldrh	w2, [x4, #506]
+2a2c	blt_step	7777	mov	x0, x23
+2a30	blt_step	7777	str	x4, [sp, #88]
+2a34	blt_step	7777	ldr	w1, [x4, #508]
+2a38	blt_step	7777	str	w7, [sp, #96]
+2a3c	blt_step	7777	bl	T
+2a40	blt_step	7778	ldr	x4, [sp, #88]
+2a44	blt_step	7778	ldr	w7, [sp, #96]
+2a48	blt_step	7778	strb	wzr, [x4, #520]
+2a4c	blt_step	7778	b	T
+2a50	memset	61	sub	x21, x1, #0x9
+2a54	memset	62	str	xzr, [x5, #8]
+2a58	memset	61	cmp	x21, #0x7
+2a5c	memset	61	b.ls	T
+2a60	memset	61	sub	x21, x1, #0x1
+2a64	memset	62	str	xzr, [x5, #16]
+2a68	memset	61	cmp	x21, #0x7
+2a6c	memset	61	b.ls	T
+2a70	memset	62	str	xzr, [x5, #24]
+2a74	memset	61	cbz	x1, T
+2a78	memset	62	stp	xzr, xzr, [x5, #32]
+2a7c	memset	62	stp	xzr, xzr, [x5, #48]
+2a80	memset	62	stp	xzr, xzr, [x5, #64]
+2a84	memset	62	stp	xzr, xzr, [x5, #80]
+2a88	memset	62	b	T
+2a8c	memset	62	mov	x0, x4
+2a90	memset	62	str	x4, [sp, #88]
+2a94	memset	62	str	w7, [sp, #96]
+2a98	blt_step	7774	bl	T
+2a9c	blt_step	7774	ldr	x4, [sp, #88]
+2aa0	blt_step	7774	ldr	w7, [sp, #96]
+2aa4	blt_step	7774	b	T
+2aa8	blt_step	7774	add	x5, x0, #0x8
+2aac	blt_step	7774	b	T
+2ab0	blt_step	7774	mov	x1, #0x0
+2ab4	am_den_record_append	2058	ldrh	w9, [x11, x1]
+2ab8	am_den_record_append	2058	strh	w9, [x10, x1]
+2abc	am_den_record_append	2058	add	x1, x1, #0x2
+2ac0	am_den_record_append	2058	cmp	x1, #0xc
+2ac4	am_den_record_append	2058	b.ne	T
+2ac8	am_den_record_append	2058	b	T
+2acc	am_den_record_append	2058	strb	wzr, [x6, #4]
+2ad0	word_boundary	576	b	T
+2ad4	word_boundary	547	ldrh	w0, [x10, #4614]
+2ad8	word_boundary	547	cmp	w0, w2
+2adc	word_boundary	547	b.cs	T
+2ae0	word_boundary	548	add	w0, w0, #0x1
+2ae4	word_boundary	548	strh	w0, [x10, #4614]
+2ae8	word_boundary	548	b	T
+2aec	am_chipset_disk_input	3479	ldr	w2, [x6, #288]
+2af0	am_chipset_disk_input	3479	cbz	w2, T
+2af4	am_chipset_disk_input	3480	ldrb	w1, [x6, #302]
+2af8	am_chipset_disk_input	3480	cmp	w1, #0x2
+2afc	am_chipset_disk_input	3480	b.hi	T
+2b00	am_chipset_disk_input	3482	add	w4, w1, #0x1
+2b04	am_chipset_disk_input	3483	sub	w2, w2, #0x1
+2b08	am_chipset_disk_input	3481	add	x1, x6, w1, uxtb #1
+2b0c	am_chipset_disk_input	3481	strh	w0, [x1, #296]
+2b10	am_chipset_disk_input	3483	str	w2, [x6, #288]
+2b14	am_chipset_disk_input	3482	strb	w4, [x6, #302]
+2b18	am_chipset_disk_input	3483	b	T
+2b1c	am_chipset_tick	8382	sub	w1, w1, #0x1
+2b20	am_chipset_tick	8382	b	T
+2b24	am_chipset_tick	8382	ldrh	w1, [x6, #310]
+2b28	am_chipset_disk_input	3484	mov	w2, #0xffff
+2b2c	am_chipset_disk_input	3484	cmp	w1, w2
+2b30	am_chipset_disk_input	3484	b.eq	T
+2b34	am_chipset_disk_input	3491	add	w1, w1, #0x1
+2b38	am_chipset_disk_input	3491	strh	w1, [x6, #310]
+2b3c	am_chipset_disk_input	3491	b	T

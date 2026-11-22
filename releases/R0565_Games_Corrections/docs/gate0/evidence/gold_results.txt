@@ -1,0 +1,40 @@
+all capricorn_one: F lines differing 11896 of 12000, first at field 57
+all eon: F lines differing 8896 of 9000, first at field 57
+all spooky_town: F lines differing 17396 of 17500, first at field 57
+all state_of_the_art: F lines differing 12696 of 12800, first at field 57
+all workbench_13: F lines differing 5896 of 6000, first at field 57
+vA capricorn_one: F lines differing 0 of 12000
+vA eon: F lines differing 0 of 9000
+vA spooky_town: F lines differing 0 of 17500
+vA state_of_the_art: F lines differing 0 of 12800
+vA workbench_13: F lines differing 0 of 6000
+vB capricorn_one: F lines differing 0 of 12000
+vB eon: F lines differing 0 of 9000
+vB spooky_town: F lines differing 0 of 17500
+vB state_of_the_art: F lines differing 0 of 12800
+vB workbench_13: F lines differing 0 of 6000
+vC capricorn_one: F lines differing 1 of 12000, first at field 57
+vC eon: F lines differing 1 of 9000, first at field 57
+vC spooky_town: F lines differing 1 of 17500, first at field 57
+vC state_of_the_art: F lines differing 1 of 12800, first at field 57
+vC workbench_13: F lines differing 1 of 6000, first at field 57
+vD capricorn_one: F lines differing 0 of 12000
+vD eon: F lines differing 0 of 9000
+vD spooky_town: F lines differing 0 of 17500
+vD state_of_the_art: F lines differing 0 of 12800
+vD workbench_13: F lines differing 0 of 6000
+vE capricorn_one: F lines differing 0 of 12000
+vE eon: F lines differing 0 of 9000
+vE spooky_town: F lines differing 0 of 17500
+vE state_of_the_art: F lines differing 0 of 12800
+vE workbench_13: F lines differing 0 of 6000
+vF capricorn_one: F lines differing 0 of 12000
+vF eon: F lines differing 0 of 9000
+vF spooky_town: F lines differing 0 of 17500
+vF state_of_the_art: F lines differing 0 of 12800
+vF workbench_13: F lines differing 0 of 6000
+vG2 capricorn_one: F lines differing 11895 of 12000, first at field 105
+vG2 eon: F lines differing 8895 of 9000, first at field 105
+vG2 spooky_town: F lines differing 17395 of 17500, first at field 105
+vG2 state_of_the_art: F lines differing 12695 of 12800, first at field 105
+vG2 workbench_13: F lines differing 5895 of 6000, first at field 105

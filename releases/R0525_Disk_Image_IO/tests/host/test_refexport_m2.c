@@ -214,7 +214,11 @@ static void t_m2_processes(void)
             (void)b_one;
             fd = first_diff_barrier(b_shf, b_shh, &li, &fr, &vp);
             CK(fd >= 0 && li > 0u, "T-M2a: the HEAD copy's barriers differ from the fixed exporter's (the machine diverged silently)");
-            CK(fr == 191u && vp == 109u, "T-M2a: and the first differing barrier is where Kickstart first reads the corrupted boot block (frame 191, vpos 109, as Gate 0 X4 found)");
+            /* R0565 (ADR-0040 A1 / ADR-0025 A1, RATIFIED 2026-11-22): amended where it lives. From field 105 on every non-interlaced field is
+             * 313 lines (Kickstart's VPOSW write), so every frame boundary after it moves by one line per long field: the boot block's
+             * read is now first seen at vpos 25 of frame 191 (measured at R0565's Gate 3, 84 lines earlier in the frame; the run's own
+             * timing moved too, so this is a measured value, not 109 minus a computed count). Was: frame 191, vpos 109 (Gate 0 X4). */
+            CK(fr == 191u && vp == 25u, "T-M2a: and the first differing barrier is where Kickstart first reads the corrupted boot block (frame 191, vpos 25 since R0565's 313-line fields; was vpos 109, Gate 0 X4)");
             printf("    (new build, HEAD copy vs fixed: the first differing barrier is record %ld, line index %llu, frame %u, vpos %u)\n", fd, (unsigned long long)li, fr, vp);
         }
         group_end(k == 0 ? "T-M2a the short-read script, the new-machine build" : "T-M2a the short-read script, the Reference build");

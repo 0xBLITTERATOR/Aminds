@@ -1,0 +1,36 @@
+# R0565 Gate 4 (D-A3.1) verify, a clean clone of db70243a (/home/francesco/aminds-build/r0565-t7c-verify), cmake -DCMAKE_BUILD_TYPE=Release; flock -x /home/francesco/aminds-build/.timing.lock nice -n 19 cmake --build build-verify -j3 --target verify; TMPDIR=/home/francesco/aminds-build/tmp
+START 16:34:23
+END 16:47:21
+START2 17:00:30
+END2 18:03:55
+# attempt 1 (16:34-16:47): VERIFY_EXIT=2 at R0536's unit tests, T10 and T11 FAIL:
+    T10 window at field 64: to=0/2 dead=0x7 ms/rd 1=0/2474 3=0/2170 rl=48176/4644 BAD
+    T10 FAIL: Part A 18 lines chk=0 to=0; 1 window(s) checked; dead=0x7 at the end
+  [FAIL] T10 (rc 1)
+    T11 (iii) period-4, real bar_shadow: worker dead at 36834
+    T11 (iii) 1000000 inconsistent (want 0)
+    T11 FAIL
+  [FAIL] T11 (rc 1)
+# R0536 alone (ctest -R ^smp_barrier_unit$, the host quiet, load 0.29, 17:00): 1/1 Test #203: smp_barrier_unit .................   Passed    7.82 sec 100% tests passed, 0 tests failed out of 1 
+# attempt 2 (17:00-18:04), same build tree: VERIFY_EXIT=0; [PASS] lines 34495; lines 49450; lines beginning [FAIL] 0; log sha256 0a92fbc4c6bf7537 (not committed)
+19 rule(s) checked, 0 failed
+check_cck_structure: DIFFERS (REPORT ONLY, D-A3.8 (A3.3) item 4 as ratified with his Q2 b: verify does not fail on it. A release whose F image reads DIFFERS must put a Spooky Town rule-L row in its sitting plan, and its run sheet must say s
+check_cck_structure selftest: PASS
+check_d_addendum_equiv: PASS
+check_r0565_twins: PASS
+check_reference_frozen: reference/ equals commit 8aa205e5 plus 8 correction(s) (corrections/R0530_level_latch.patch corrections/R0531_last_sector.patch corrections/R0549_blitter_idle.patch corrections/R0551_scroll_delayed_load.patch correct
+  [PASS] CS7: [PASS] CS7: the 14 units of src/machine and the 25 headers of include/aminds preprocess, with AM_CORES undefined, to 09558f1d's text (new files to nothing)
+  [PASS] CS7: the 14 units of src/machine and the 25 headers of include/aminds preprocess, with AM_CORES undefined, to 09558f1d's text (new files to nothing)
+  [PASS] the guard passes on the tree as it is (check_reference_frozen: reference/ equals commit 8aa205e5 plus 8 correction(s) (corrections/R0530_level_latch.)
+  [PASS] the guard passes on the tree as it is, eight patches (check_reference_frozen: reference/ equals commit 8aa205e5 plus 8 correction(s) (corrections/R0530_level_latch.patch corr)
+  [PASS] the guard passes on the tree as it is, eight patches (R0565: was seven) (check_reference_frozen: reference/ equals commit 8aa205e5 plus 8 correction(s) (corrections/R0530_level_latch.patch corrections/R0531_last_sector.patc)
+  [PASS] the guard passes on the tree as it is, eight patches (R0565: was seven; R0563: was six) (check_reference_frozen: reference/ equals commit 8aa205e5 plus 8 correction(s) (corrections/R0530_level_latch.patch corrections/R0531_last_sec
+  [PASS] the guard passes on the tree as it is, five patches (check_reference_frozen: reference/ equals commit 8aa205e5 plus 8 correction(s) (corrections/R0530_level_latch.patch corrections/R0531_last_sector.patc)
+  [PASS] the guard passes on the tree as it is, four patches (check_reference_frozen: reference/ equals commit 8aa205e5 plus 8 correction(s) (corrections/R0530_level_latch.patch corrections/R0531_last_sector.patc)
+  [PASS] the guard passes on the tree as it is, the patches (check_reference_frozen: reference/ equals commit 8aa205e5 plus 8 correction(s) (corrections/R0530_level_latch.patch corrections/R0531_last_sector.patc)
+  [PASS] the guard passes on the tree as it is, three patches (check_reference_frozen: reference/ equals commit 8aa205e5 plus 8 correction(s) (corrections/R0530_level_latch.patch corrections/R0531_last_sector.patc)
+R0559 LOOP-SPLIT CHECK: PASS (F S1)
+R0559 LOOP-SPLIT SELFTEST: PASS
+=== R0565 D-A3.1 (A3.2): the new machine's D clause against the Reference's, exhaustively (cc (Debian 14.2.0-19) 14.2.0) ===
+Running R0565 D-A3.1 A3.2 - the machine text of the D clause against the Reference text, all 2097152 DDFSTRT and DDFSTOP cases, ADR-0026 A3 addendum...
+UNIT TESTS PASS

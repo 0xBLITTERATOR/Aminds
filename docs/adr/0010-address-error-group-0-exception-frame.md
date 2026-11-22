@@ -33,6 +33,8 @@ own existing callers (ILLEGAL, TRAP, CHK's bounds trap, TRAPV, DIVU's/
 DIVS's zero-divide trap) for no reason connected to their own,
 already-correct 6-byte frame.
 
+*[R0565, ADR-0011 Amendment A1, RATIFIED 2026-11-22: the frame's PC field, for a DATA-access Address Error, is X + 2 + E (CC-47); for the instruction fetch it stays the odd fetch address (R-AE-FETCHPC). IR stays the disclosed placeholder $0000.]*
+
 A second, narrower question: real hardware's own Group-0 frame
 includes the "instruction register" (IR) — the opcode word that was
 current when the fault occurred. This codebase's own execution model

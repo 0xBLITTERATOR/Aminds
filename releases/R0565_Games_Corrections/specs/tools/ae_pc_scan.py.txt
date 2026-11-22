@@ -1,0 +1,28 @@
+# R0565 Gate 1 (2026-11-22): structural scan, ADR-0011 A1 premise - no function that reaches a fault-raising access assigns cpu->pc before it. Run: python3 -I ae_pc_scan.py reference/src/machine/am_cpu.c (and src/machine/am_cpu.c).
+import re,sys
+src=open(sys.argv[1]).read()
+parts=re.split(r'\n(?=(?:static )?(?:inline )?am_status_t \w+\()',src)
+funcs={}
+for f in parts:
+    m=re.match(r'(?:static )?(?:inline )?am_status_t (\w+)\(',f)
+    if m: funcs[m.group(1)]=f
+base=re.compile(r'\b(data_(read|write)(16|32)(_program|_low_word_first)?|am_cpu_raise_address_error)\s*\(')
+S={k for k,f in funcs.items() if base.search(f.split('{',1)[1] if '{' in f else '')}
+S-= {'am_cpu_raise_address_error'}
+changed=True
+while changed:
+    changed=False
+    pat=re.compile(r'\b('+'|'.join(map(re.escape,S))+r')\s*\(')
+    for k,f in funcs.items():
+        if k in S: continue
+        body=f.split('{',1)[1] if '{' in f else ''
+        if pat.search(body): S.add(k); changed=True
+pat=re.compile(r'\b('+'|'.join(map(re.escape,S|{'am_cpu_raise_address_error'}))+r')\s*\(')
+pcset=re.compile(r'cpu->pc\s*(\+=|-=|=[^=])')
+bad=[]
+for k in S:
+    body=funcs[k].split('{',1)[1]
+    w=pat.search(body); p=pcset.search(body)
+    if w and p and p.start()<w.start(): bad.append(k)
+print("functions reaching a fault-raising access (transitively):",len(S))
+print("pc assigned before the first such call:",len(bad)); print("\n".join(sorted(bad)[:60]))

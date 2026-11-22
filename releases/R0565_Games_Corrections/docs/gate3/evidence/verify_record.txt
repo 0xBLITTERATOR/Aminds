@@ -1,0 +1,67 @@
+# R0565 Gate 3 verify, attempt 3: a clean clone (git clone --no-hardlinks) of e13c1f39 at /home/francesco/aminds-build/r0565-verify3,
+# cmake -DCMAKE_BUILD_TYPE=Release; flock -x /home/francesco/aminds-build/.timing.lock nice -n 19 cmake --build build-verify -j3 --target verify;
+# alone on the host. 11:15:37 -> 12:18:40 CET. VERIFY_EXIT=0.
+# [PASS] lines: 34492; lines: 50382; lines beginning [FAIL]: 0.
+# Attempts 1 (31f27148) and 2 (f366bc9d) stopped on MY shell-quoting bugs in verify echo lines (an apostrophe, then parentheses):
+# fixed by f366bc9d and e13c1f39; neither was a test failure. The R0536 T10/T11 host-timing flake did not occur.
+# Selected lines:
+check_reference_frozen: reference/ equals commit 8aa205e5 plus 8 correction(s) (corrections/R0530_level_latch.patch corrections/R0531_last_sector.patch corrections/R0549_blitter_idle.patch corrections/R0551_scroll_delaye
+test_games_a_wordsync (the machine tree): 7 checks, 0 failed
+test_games_a_wordsync (the FROZEN REFERENCE tree (corrected)): 7 checks, 0 failed
+test_games_b_cia_output (the machine tree): 41 checks, 0 failed
+test_games_b_cia_output (the FROZEN REFERENCE tree (corrected)): 41 checks, 0 failed
+test_games_c_chip_repeat (the machine tree): 14 checks, 0 failed
+test_games_c_chip_repeat (the FROZEN REFERENCE tree (corrected)): 14 checks, 0 failed
+test_games_d_hires_d8 (the machine tree): 22 checks, 0 failed
+test_games_d_hires_d8 (the FROZEN REFERENCE tree (corrected)): 22 checks, 0 failed
+test_games_e_ae_pc (the machine tree): 103 checks, 0 failed
+test_games_e_ae_pc (the FROZEN REFERENCE tree (corrected)): 103 checks, 0 failed
+test_games_f_trace (the machine tree): 53 checks, 0 failed
+test_games_f_trace (the FROZEN REFERENCE tree (corrected)): 53 checks, 0 failed
+test_games_g_vposw (the machine tree): 28 checks, 0 failed
+test_games_g_vposw (the FROZEN REFERENCE tree (corrected)): 28 checks, 0 failed
+check_r0565_twins: PASS
+Running R0530 reference-correction check - check_reference_frozen.sh passes on the tree and fails on each tampered copy, ADR-0023 Amendment A1.D5...
+  [PASS] the guard passes on the tree as it is (check_reference_frozen: reference/ equals commit 8aa205e5 plus 8 correction(s) (corrections/R0530_level_latch.)
+  [PASS] an extra file under reference/src: the guard fails (check_reference_frozen: MANIFEST.sha256 does not list exactly the files under reference/corrections,)
+  [PASS] the README's correction list: a hash changed: the guard fails (check_reference_frozen: the correction list in reference/README.md differs from reference/correction)
+  [PASS] the README's correction list: an entry removed: the guard fails (check_reference_frozen: the correction list in reference/README.md differs from reference/correction)
+  [PASS] the README's correction list: a stale entry added: the guard fails (check_reference_frozen: the correction list in reference/README.md differs from reference/correction)
+  [PASS] a second patch added without a README entry (manifest regenerated): the guard fails (check_reference_frozen: the correction list in reference/README.md differs from reference/correction)
+  [PASS] the patch, the manifest and reference/ changed together and consistently (README untouched): the guard fails (check_reference_frozen: the correction list in reference/README.md differs from reference/correction)
+Running R0531 T-REFGUARD - check_reference_frozen.sh passes on the tree with two patches and fails on each tampered copy, ADR-0061 Amendment A2.D3...
+  [PASS] the guard passes on the tree as it is, the patches (check_reference_frozen: reference/ equals commit 8aa205e5 plus 8 correction(s) (corrections/R0530_level_latch.patch corrections/R0531_last_sector.patc)
+  [PASS] an extra file under reference/src: the guard fails (check_reference_frozen: MANIFEST.sha256 does not list exactly the files under reference/corrections,)
+  [PASS] the README's row for the second patch: its hash changed: the guard fails (check_reference_frozen: the correction list in reference/README.md differs from reference/correction)
+  [PASS] the README's row for the second patch removed: the guard fails (check_reference_frozen: the correction list in reference/README.md differs from reference/correction)
+  [PASS] a stale README row added: the guard fails (check_reference_frozen: the correction list in reference/README.md differs from reference/correction)
+  [PASS] a third patch added without a README row (manifest regenerated): the guard fails (check_reference_frozen: the correction list in reference/README.md differs from reference/correction)
+  [PASS] the second patch, the manifest and reference/ changed together and consistently (README untouched): the guard fails (check_reference_frozen: the correction list in reference/README.md differs from reference/corr
+Running R0549 T-REFGUARD - check_reference_frozen.sh passes on the tree with three patches and fails on each tampered copy of the third, ADR-0036 Amendment A3...
+  [PASS] the guard passes on the tree as it is, three patches (check_reference_frozen: reference/ equals commit 8aa205e5 plus 8 correction(s) (corrections/R0530_level_latch.patch corrections/R0531_last_sector.patc)
+  [PASS] an extra file under reference/src: the guard fails (check_reference_frozen: MANIFEST.sha256 does not list exactly the files under reference/corrections,)
+  [PASS] the README's row for the third patch: its hash changed: the guard fails (check_reference_frozen: the correction list in reference/README.md differs from reference/correction)
+  [PASS] the README's row for the third patch removed: the guard fails (check_reference_frozen: the correction list in reference/README.md differs from reference/correction)
+  [PASS] a stale README row added: the guard fails (check_reference_frozen: the correction list in reference/README.md differs from reference/correction)
+  [PASS] a fourth patch added without a README row (manifest regenerated): the guard fails (check_reference_frozen: the correction list in reference/README.md differs from reference/correction)
+  [PASS] the third patch, the manifest and reference/ changed together and consistently (README untouched): the guard fails (check_reference_frozen: the correction list in reference/README.md differs from reference/corre
+Running R0551 T-REFGUARD - check_reference_frozen.sh passes on the tree with four patches and fails on each tampered copy of the fourth, ADR-0037 Amendment A1...
+  [PASS] the guard passes on the tree as it is, four patches (check_reference_frozen: reference/ equals commit 8aa205e5 plus 8 correction(s) (corrections/R0530_level_latch.patch corrections/R0531_last_sector.patc)
+  [PASS] an extra file under reference/src: the guard fails (check_reference_frozen: MANIFEST.sha256 does not list exactly the files under reference/corrections,)
+  [PASS] the README's row for the fourth patch: its hash changed: the guard fails (check_reference_frozen: the correction list in reference/README.md differs from reference/correction)
+  [PASS] the README's row for the fourth patch removed: the guard fails (check_reference_frozen: the correction list in reference/README.md differs from reference/correction)
+  [PASS] a stale README row added: the guard fails (check_reference_frozen: the correction list in reference/README.md differs from reference/correction)
+  [PASS] a fifth patch added without a README row (manifest regenerated): the guard fails (check_reference_frozen: the correction list in reference/README.md differs from reference/correction)
+  [PASS] the fourth patch, the manifest and reference/ changed together and consistently (README untouched): the guard fails (check_reference_frozen: the correction list in reference/README.md differs from reference/corr
+Running R0556 T-REFGUARD - check_reference_frozen.sh passes on the tree with five patches and fails on each tampered copy of the fifth, ADR-0036 A4 and ADR-0026 and ADR-0037 A2...
+  [PASS] the guard passes on the tree as it is, five patches (check_reference_frozen: reference/ equals commit 8aa205e5 plus 8 correction(s) (corrections/R0530_level_latch.patch corrections/R0531_last_sector.patc)
+  [PASS] an extra file under reference/src: the guard fails (check_reference_frozen: MANIFEST.sha256 does not list exactly the files under reference/corrections,)
+  [PASS] the README's row for the fifth patch: its hash changed: the guard fails (check_reference_frozen: the correction list in reference/README.md differs from reference/correction)
+  [PASS] the README's row for the fifth patch removed: the guard fails (check_reference_frozen: the correction list in reference/README.md differs from reference/correction)
+  [PASS] a stale README row added: the guard fails (check_reference_frozen: the correction list in reference/README.md differs from reference/correction)
+  [PASS] a sixth patch added without a README row (manifest regenerated): the guard fails (check_reference_frozen: the correction list in reference/README.md differs from reference/correction)
+  [PASS] the fifth patch, the manifest and reference/ changed together and consistently (README untouched): the guard fails (check_reference_frozen: the correction list in reference/README.md differs from reference/corre
+Running R0557 T-REFGUARD - check_reference_frozen.sh passes on the tree with six patches and fails on each tampered copy of the sixth, ADR-0028 A1...
+  [PASS] the guard passes on the tree as it is, eight patches (R0565: was seven; R0563: was six) (check_reference_frozen: reference/ equals commit 8aa205e5 plus 8 correction(s) (corrections/R0530_level_latch.patch correc
+  [PASS] an extra file under reference/src: the guard fails (check_reference_frozen: MANIFEST.sha256 does not list exactly the files under reference/corrections,)
+  [PASS] the README's row for the sixth patch: its hash changed: the guard fails (check_reference_frozen: the correction list in reference/README.md differs from reference/correction)

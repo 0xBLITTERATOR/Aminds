@@ -1,0 +1,18 @@
+R0565 Gate 2 rework (2026-11-22, Opus 5.5): every CPU word write to $DFF02A (VPOSW) in the first 400 fields, its value and its writer's PC.
+Instrument: a scratch hook at the top of path_word_write (a copy of src/machine/am_memory.c at 71a71467), called for $DFF02A/$DFF02B,
+printing the machine state at the write: cpu.pc is the writing instruction's own address (handlers never advance pc before the
+access; ADR-0011), op is the ROM word there. Built with the Gate 0 probe (probe_v7.c, the new machine, no Reference); run on the host,
+two jobs, nice 19; the ROM and the ADFs read in place. The hook diff is vposw_hook.diff.txt beside this file. Scratch only, never committed as code.
+
+Workbench 1.3 (Wb13_1.adf, no script):
+VPOSW field 105 vpos 273 hpos 78 cck 7498569 addr dff02a value 8001 timed 1 pc fcaf90 op 3340 d0 00008001 a1 00dff000 sr 0010 lof_before 0 lace 0
+VPOSW field 105 vpos 274 hpos 66 cck 7498784 addr dff02a value 8001 timed 1 pc fcaf90 op 3340 d0 00008001 a1 00dff000 sr 0010 lof_before 0 lace 0
+
+Shinobi (Shinobi (1989)(Sales Curve)[cr PNA].adf, no script):
+VPOSW field 105 vpos 273 hpos 78 cck 7498569 addr dff02a value 8001 timed 1 pc fcaf90 op 3340 d0 00008001 a1 00dff000 sr 0010 lof_before 0 lace 0
+VPOSW field 105 vpos 274 hpos 66 cck 7498784 addr dff02a value 8001 timed 1 pc fcaf90 op 3340 d0 00008001 a1 00dff000 sr 0010 lof_before 0 lace 0
+
+Reading: two write cycles in field 105, lines 273 and 274, on both titles, and no other write in fields 0-399. Both are the same
+instruction, $FCAF90 MOVE.W D0,42(A1) (op $3340, A1 = $DFF000), executed twice; both values $8001: bit 15 (LOF) = 1, and bit 0 (V8) = 1
+because VPOSR was read past line 255. LOF was 0 before the first. Gate 0's "$FC16D8" was the PC sampled at the line start, not a writer.
+The F lines of this base machine (no G) read 312 lines in fields 103-107 on both titles: the writes are dropped today, as expected.
