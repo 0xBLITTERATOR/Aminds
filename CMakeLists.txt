@@ -2582,7 +2582,7 @@ target_link_libraries(test_ipl_write_latency_ref PRIVATE aminds_reference)
 # ADR-0025 A1, RATIFIED 2026-11-22; releases/R0565_Games_Corrections/specs/spec.md sections A-G). Each test is ONE SOURCE BUILT TWICE, against
 # aminds_machine and, as *_ref with R0565_TREE_REFERENCE, against aminds_reference. test_games_e_ae_pc reads T-E-PREMISE's record of the base
 # tree's frames (e_premise_base.txt). check_r0565_twins.sh holds the seven rules' text equal in both trees (spec J item 7);
-# check_reference_correction_r0565.sh is the eighth patch's guard. The mutants (mutate_games.sh), the goldens, the Oracle and the games are
+# check_reference_correction_r0565.sh is the eighth patch's guard. The mutants (mutate_games.py), the goldens, the Oracle and the games are
 # Gate 3 runs outside ctest, in this release's own tests/host/.
 set(R0565_TESTS ${CMAKE_SOURCE_DIR}/releases/R0565_Games_Corrections/tests/host)
 foreach(r0565_t a_wordsync b_cia_output c_chip_repeat d_hires_d8 e_ae_pc f_trace g_vposw)
@@ -4667,11 +4667,11 @@ add_custom_target(verify
     COMMAND $<TARGET_FILE:test_games_c_chip_repeat>
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0565 c_chip_repeat - the same rule in the Frozen Reference tree..."
     COMMAND $<TARGET_FILE:test_games_c_chip_repeat_ref>
-    COMMAND ${CMAKE_COMMAND} -E echo "Running R0565 D the hires unit at a clamped DDFSTOP of D8, node0072's formula, the full-range sweep, ADR-0026 A3, in the machine tree..."
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0565 D the hires unit at a clamped DDFSTOP of D8, the node0072 formula, the full-range sweep, ADR-0026 A3, in the machine tree..."
     COMMAND $<TARGET_FILE:test_games_d_hires_d8>
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0565 d_hires_d8 - the same rule in the Frozen Reference tree..."
     COMMAND $<TARGET_FILE:test_games_d_hires_d8_ref>
-    COMMAND ${CMAKE_COMMAND} -E echo "Running R0565 E the Address Error's stacked PC, CC-47, the decoder against every handler and the premise against the base's frames, ADR-0011 A1, in the machine tree..."
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0565 E the Address Error stacked PC, CC-47, the decoder against every handler and the premise against the base frames, ADR-0011 A1, in the machine tree..."
     COMMAND $<TARGET_FILE:test_games_e_ae_pc> ${R0565_TESTS}/e_premise_base.txt
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0565 e_ae_pc - the same rule in the Frozen Reference tree..."
     COMMAND $<TARGET_FILE:test_games_e_ae_pc_ref> ${R0565_TESTS}/e_premise_base.txt
