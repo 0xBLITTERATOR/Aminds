@@ -51,7 +51,7 @@ LE IMMAGINI (in /home/francesco/aminds-build/r0565-images/, dal commit e13c1f39;
   kernel8-r0565-c2-h-wb13.img    950a944db1882691b563b94b4d67a752c14dc7e6f4b3a8707c6b835ca0cc9cac  (config.txt 8b65111d...)
   kernel8-r0565-shipped.img      62080c2b2f6f235ec114714e42d8bf708df23f51cac003711f53e6e19f308208  (non si avvia in questa seduta)
 check_cck_structure.sh sull'immagine consegnata (e sulla F di Spooky Town, stesso codice): DIFFERS, quindi la riga della regola L su
-Spooky Town e' obbligatoria (D-A3.8). Dettagli nel record (docs/gate3_record.txt, sezioni 10 e 12).
+Spooky Town e' obbligatoria (D-A3.8). Dettagli nel record (docs/gate3_record.md, sezioni 10 e 12).
 Rientro: kernel8-r0563-shipped.img con il config.txt di serie.
 
 Tutti i passi sulla scheda sono tuoi. Io non ho collegato, caricato o avviato niente.

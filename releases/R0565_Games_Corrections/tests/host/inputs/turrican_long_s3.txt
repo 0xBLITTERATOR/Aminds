@@ -1,5 +1,5 @@
 # R0565 Gate 3: games-survey inputs/turrican_long.txt with every event from field 1000 on moved 3 fields later (the original timing makes the
-# trackloader's DSKBLK coincide with the level-3 handler's INTREQR read at field 3383; see docs/gate3_record.txt, Turrican)
+# trackloader's DSKBLK coincide with the level-3 handler's INTREQR read at field 3383; see docs/gate3_record.md, Turrican)
 1003 joy sw 0x10
 1013 joy sw 0
 1203 mouse btn 1

@@ -314,7 +314,7 @@ His Q9 a gives three rows (spec M): (1) Spooky Town rule L on the F image; (2) t
 real keyboard and joystick. None of them can be decided by the PC: (1) is the board's timing, mandatory by D-A3.8 since the cck check
 reads DIFFERS; (2) is the board against the host; (3) is the RP2040 keyboard path and the real joystick. None is dropped.
 
-PROPOSAL: TWO BOOTS instead of three (docs/gate3/run_sheet.txt, in Italian, is the sheet for him):
+PROPOSAL: TWO BOOTS instead of three (docs/gate3/run_sheet.md, in Italian, is the sheet for him):
 
   kernel                                        | nome log              | esito da verificare
   ----------------------------------------------+-----------------------+---------------------------------------------------------------
@@ -370,7 +370,7 @@ Deviations (none changes a rule A-G):
 7. rsync was not available; tar was used to copy trees in the goldens recipe.
 
 For the owner / the main session:
-- The sitting (section 12): two boots or three, his choice; the run sheet is ready (docs/gate3/run_sheet.txt). The images are in
+- The sitting (section 12): two boots or three, his choice; the run sheet is ready (docs/gate3/run_sheet.md). The images are in
   /home/francesco/aminds-build/r0565-images/, not delivered.
 - Turrican's race (item 2): a register row or not.
 - check_cck_structure's base moves only at a freeze (D-A3.8 item 4 (h)): R0565 read DIFFERS, so the base may move to R0565's F Spooky
