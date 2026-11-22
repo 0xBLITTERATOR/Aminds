@@ -69,7 +69,7 @@ Before any release work on this repository:
    without a further boot (the freeze commit rebuilds c3's image byte for
    byte), merged to `main`, tag `frozen-reference-r0565`, the shipped image
    `kernel8-r0565-shipped.img`
-   (`releases/R0565_Games_Corrections/docs/gate5_freeze.txt`))
+   (`releases/R0565_Games_Corrections/docs/gate5_freeze.md`))
    *(2026-11-22: this parenthesis ended at R0563, and R0565 was named nowhere
    in this item, true only until R0565's freeze. Fixed, not worked around.)*
    *(2026-11-21: this said Gate 3 on Opus was next, on `main` after R0564's
