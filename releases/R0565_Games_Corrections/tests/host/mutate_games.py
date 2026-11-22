@@ -50,7 +50,7 @@ MUTANTS = [
     ("C-M4", MEM, None, "c_chip_repeat", "T-C3"),   # the overlay repeated: built below (resolve_timed_cycle's test)
     # [R0565 Gate 4, ADR-0026 A3 addendum D-A3.1 (A3.2), RATIFIED by Francesco 2026-11-22, "a: ratifico (Recommended)": the new machine writes
     #  D's clause in an equivalent form and the Reference keeps the spec's, so D-M1..D-M3 carry one anchor per tree ("new" / "ref"), each the
-    #  same mutation of the same rule in that tree's text (the pairs shown equal over all 2,097,152 inputs, docs/gate4/t7c_record.txt).
+    #  same mutation of the same rule in that tree's text (the pairs shown equal over all 2,097,152 inputs, docs/gate4/t7c_record.md).
     #  Was: one anchor, the spec's text, applied to both trees.]
     ("D-M1", CH, {"ref": [("if (hires && ((uint16_t)(stop + w.unit) <= AM_CHIPSET_DDF_MAX || clamped_stop == AM_CHIPSET_DDF_MAX)) {",
                            "if (hires) { (void)clamped_stop;")],

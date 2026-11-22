@@ -4,7 +4,7 @@ R0565 - GATE 4 REWORK RECORD (2026-11-22): ADR-0026 A3 addendum D-A3.1 (A3.2), D
 - Model in force: Opus 5.5 (claude-opus-5-5), run as the gate-new-mechanism-implementation subagent on the coordinator's brief. The
   repository's .claude/settings.json carries no model key. No fallback observed.
 - Bounds: his words, as received (2026-11-22), to the session's question ("R0565, Spooky Town t=10: ratifichi un'aggiunta in stile
-  D-A3.8? ..."): "a: ratifico (Recommended)". The addendum's text is docs/gate4/adr0026_a3_addendum.txt, revision 1, appended verbatim to
+  D-A3.8? ..."): "a: ratifico (Recommended)". The addendum's text is docs/gate4/adr0026_a3_addendum.md, revision 1, appended verbatim to
   docs/adr/0026-bitplane-dma.md. Its blind Gate 2 has NOT been run (his question names it as the next step).
 - Branch r0565-gate3, worktree /home/francesco/aminds-build/r0565-gate3-wt, from 83276559 (then 294e90d0 and 41fbbe16, the coordinator's
   sitting notes, pulled before committing). TMPDIR=/home/francesco/aminds-build/tmp, nice -n 19, at most two heavy jobs, verify alone. The
@@ -169,7 +169,7 @@ build-research-spooky/, the image 3eb38e99... sat at R0563 boot x1) as the base:
   2,800, 553 in changed regions; SC2 the same six [DIFFERS] and four PASS; "check_cck_structure: DIFFERS (REPORT ONLY, ...)"; its selftest
   PASS (the mutant now reads 619 instructions in changed regions at SC1; R0563 recorded 456 on its own tree).
 - Consequence (D-A3.8 item 4 (f)): the sitting MUST carry the Spooky Town rule-L row on the c3 F image. The run sheet does
-  (docs/gate4/run_sheet_2.txt). The check's base does not move now.
+  (docs/gate4/run_sheet_2.md). The check's base does not move now.
 
 
 10. VERIFY (a clean clone of db70243a, alone on the host)
@@ -196,7 +196,7 @@ tags present; cmake -DCMAKE_BUILD_TYPE=Release; flock -x /home/francesco/aminds-
   R0541; none begins a line.
 
 
-11. THE SITTING (docs/gate4/run_sheet_2.txt, in Italian)
+11. THE SITTING (docs/gate4/run_sheet_2.md, in Italian)
 -------------------------------------------------------
 By the coordinator's instruction after boot 2 had been run: ONE boot, with one fallback row.
   kernel                         | nome log               | esito da verificare
@@ -226,7 +226,7 @@ By the coordinator's instruction after boot 2 had been run: ONE boot, with one f
 6. The c4 config.txt's comment line predates c2's PASS (section 7); not rebuilt, since a rebuild at a new commit would change the H image's
    embedded id and its hash.
 For the owner / the main session:
-- The blind Gate 2 on docs/gate4/adr0026_a3_addendum.txt (revision 1).
+- The blind Gate 2 on docs/gate4/adr0026_a3_addendum.md (revision 1).
 - The one boot (run sheet). Nothing was delivered to /home/francesco/aminds-target-images/.
 - At the freeze: the identity cmp again (the addendum's item 7), on the freeze commit and on the commit that lands on main; the
   structural check's base may move only by D-A3.8 item 4 (g) (ii), if the c3 row holds.

@@ -83,7 +83,7 @@ D-A3.1 (A3.2): In the new machine, D's clause is written in an equivalent form.
    EXACTLY ONCE in the new machine's; with D_OLD replaced by D_NEW, the Reference's function must equal the new machine's character for
    character. So no other statement of the function, and not the comment either, can drift between the trees without failing verify. The
    signature check ("clamped_stop == AM_CHIPSET_DDF_MAX" present in the new machine's function) stays.
-   Shown to fail (scratch copies, docs/gate4/t7c_record.txt): with the spec's text back in the machine; with one other character of the
+   Shown to fail (scratch copies, docs/gate4/t7c_record.md): with the spec's text back in the machine; with one other character of the
    machine's function changed; with one word of the comment changed; and with a wrong clause in the addendum's shape (clamped_stop >= $D4).
    The mutants. mutate_games.py's D-M1 to D-M3 named the spec's text, which the new machine no longer holds. Each now carries one anchor per
    tree, the same mutation of the same rule in that tree's text:
@@ -111,7 +111,7 @@ D-A3.1 (A3.2): In the new machine, D's clause is written in an equivalent form.
      regions (1,827 instructions) for the sat image, and the audio path is x1's instruction for instruction apart from B's register
      renames (the investigation, DWARF attribution of -g builds);
    - the machine is unchanged by it: the exhaustive equivalence (item 4); work_count over 1,000 fields byte-identical (the investigation);
-     the barrier streams, the Oracles and the goldens (the record, docs/gate4/t7c_record.txt);
+     the barrier streams, the Oracles and the goldens (the record, docs/gate4/t7c_record.md);
    - the board image is the research image: the release's F Spooky image built from the commit by the Gate 3 recipe is cmp-identical to
      the investigation's 8d83b210... (item 7).
    NOT ESTABLISHED
@@ -196,5 +196,5 @@ D-A3.1 (A3.2): In the new machine, D's clause is written in an equivalent form.
        costs a boot. Not chosen: his answer a.
 
 
-What the host shows: docs/gate4/t7c_record.txt (the equivalence, the twins, the mutants, the Oracles serial and cores, the barrier streams
+What the host shows: docs/gate4/t7c_record.md (the equivalence, the twins, the mutants, the Oracles serial and cores, the barrier streams
 against R0565's Gate 3 code, the goldens, the layout against x1, check_cck_structure.sh, verify, the images).
