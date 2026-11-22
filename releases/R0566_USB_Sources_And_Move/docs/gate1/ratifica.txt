@@ -20,8 +20,10 @@ COSA RATIFICHI, UNA RIGA CIASCUNO
    un solo testimone sul PCIe, mai copiati; la documentazione Raspberry Pi,
    rpi-eeprom e il datasheet Intel come fonti secondarie del fornitore),
    con le loro versioni fissate e i confini di ogni argomento.
-3. Lo spostamento (specs/usbhid_move.txt): 24 file spostati con git mv, una
-   sola riga di commento cambiata dentro, nessuna riga di codice; la prova
+3. Lo spostamento (specs/usbhid_move.txt): 24 file spostati con git mv;
+   cambiano solo due righe di commento che citano il vecchio percorso (una in
+   un header spostato, una in am_disk_menu.h del Pi), nessuna riga di codice;
+   nessun cambiamento alla build del Pi; la prova
    che le immagini del Pi e quella del Pico restano identiche byte per byte.
    Nessuna seduta sulla scheda: nessuna immagine cambia e il Pico ha gia' il
    firmware giusto, quindi non c'e' niente da avviare ne' da riprogrammare.
