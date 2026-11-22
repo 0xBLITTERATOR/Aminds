@@ -5,6 +5,7 @@ flock -x /home/francesco/aminds-build/.timing.lock; TMPDIR=/home/francesco/amind
 process was running (a ps wait loop); R0566's Gate 3 agent's verifies ran before attempt 1 (ended 20:09) and between the attempts (20:25-22:21).
 Logs not committed.
 
+[2026-11-22, 23:55: the line below was true after attempt 2 only, until attempt 3 passed (at the end). Fixed, not worked around.]
 VERIFY HAS NOT PASSED. THE FREEZE IS HELD: no merge to main, no tag push, no delivery.
 
 - Attempt 1 (20:09:19-20:25:19): VERIFY_EXIT=2 at R0541 T-WAKE-LAT (test_cores_wake_lat, ADR-0080 D12.4, threshold 550 ns, N-4):
@@ -22,3 +23,14 @@ VERIFY HAS NOT PASSED. THE FREEZE IS HELD: no merge to main, no tag push, no del
   failure is not R0565's code. That is a reading, not a pass: verify is not green, and the brief's rule (report a second failure) stops here.
 The identity at the freeze commit is recorded in tests/target/shipped_r0565/ (R0565 SHIPPED: ALL CHECKS PASS; c3 8d83b210 cmp-identical; shipped
 84efe43b).
+
+His answer, as received, to "Il congelamento di R0565 è fermo su un solo test, R0541 T-WAKE-LAT … Come procedo?": "a: riprova quando è calmo
+(Recommended)"; then "il mac era sotto sforzo, adesso dovrebbe essere libero" (his statement, not a measurement: the VM's macOS host had been
+under load). The coordinator's watch loop (/home/francesco/aminds-build/r0565-wakelat-watch.log, not committed) re-ran test_cores_wake_lat alone
+from attempt 1's build tree: 583 ns FAIL at 22:48, then PASS three times in a row, p90 334, 125 and 542 ns (22:49-22:51).
+- Attempt 3 (22:52:06-23:54:59), a fresh clean clone of 836a7801 (/home/francesco/aminds-build/r0565-freeze-verify-c3, status clean, nine
+  frozen-reference tags present), alone, load 0.35 at the start: VERIFY_EXIT=0. 34,495 lines containing [PASS] (the t7c record's count, the
+  same method), 50,390 lines, no line beginning [FAIL]; log sha256 prefix f0a90036dd50d3c8. R0541 T-WAKE-LAT real p50 84 ns p90 125 ns PASS;
+  R0536 T10 and T11 PASS; check_r0565_twins PASS; check_d_addendum_equiv PASS; check_reference_frozen "8aa205e5 plus 8 correction(s)";
+  check_cck_structure --verify DIFFERS, report-only (SC1 enter_one_cck.part.0 2,796 -> 2,800, 553 in changed regions), as at Gate 4.
+  The freeze proceeds on attempt 3.
