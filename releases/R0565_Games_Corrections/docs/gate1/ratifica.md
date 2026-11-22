@@ -6,7 +6,7 @@ committati, finche' restano dentro le tue decisioni Q1-Q11. Sotto c'e' cosa copr
 i cinque punti che non coprono, ora decisi da te.
 
 (Aggiornato il 2026-11-22, dopo il Gate 2 cieco, tentativo 1: le correzioni del Gate 2 non cambiano nessuna regola
-e sono in docs/gate2/response_1.txt. La convenzione C-IL6 ora si chiama C-IL7, perche' il nome C-IL6 era gia'
+e sono in docs/gate2/response_1.md. La convenzione C-IL6 ora si chiama C-IL7, perche' il nome C-IL6 era gia'
 stato usato da R0431. Non resta nessun punto da decidere.)
 
 RATIFICATO DALLE TUE PAROLE

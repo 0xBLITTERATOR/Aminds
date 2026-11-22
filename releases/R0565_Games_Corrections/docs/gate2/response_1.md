@@ -7,7 +7,7 @@ DECIDERE points and the sitting are decided by his answers (risposte.md, 2026-11
 every text.
 
 Paths are relative to releases/R0565_Games_Corrections/. Line numbers are those of the reworked files.
-Status lines read "text at commit <TBD2>" for the coordinator to stamp.
+Status lines read "text at commit a9b279f2" for the coordinator to stamp.
 
 BLOCKING
 1. CC-47's instruction-fetch clause claimed a bound UM 6.3.9.1 does not give. RESOLVED (text and row).
