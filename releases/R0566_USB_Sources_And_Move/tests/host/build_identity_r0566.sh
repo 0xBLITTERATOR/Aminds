@@ -170,8 +170,10 @@ done
 sort -u "${OUT}/R/F/deps.txt" "${OUT}/R/H/deps.txt" "${OUT}/R/boot/deps.txt" > "${OUT}/R/pi_deps_union.txt"
 nd=$(wc -l < "${OUT}/R/pi_deps_union.txt")
 moved="$(grep -E '^(firmware/|src/hal/usbhid/|tests/hal/)' "${OUT}/R/pi_deps_union.txt" || true)"
-if [ "${nd}" -gt 100 ] && [ -z "${moved}" ]; then pass "P-1 (c) the union of R's Pi dependency files (${nd} paths) names no path under firmware/, src/hal/usbhid/ or tests/hal/"
-else fail "P-1 (c) the Pi dependency union (${nd} paths) names a moved path or is too small: ${moved}"; fi
+# the union must be a real one: it holds the files every Pi image compiles or includes (a guard against empty dependency files)
+known=0; for k in src/hal/rpi4/main.c src/hal/am_input_bridge.c src/machine/am_cpu.c include/aminds/am_packet.h; do grep -qxF "${k}" "${OUT}/R/pi_deps_union.txt" && known=$((known+1)); done
+if [ "${known}" -eq 4 ] && [ -z "${moved}" ]; then pass "P-1 (c) the union of R's Pi dependency files (${nd} paths, main.c, am_input_bridge.c, am_cpu.c and am_packet.h among them) names no path under firmware/, src/hal/usbhid/ or tests/hal/"
+else fail "P-1 (c) the Pi dependency union (${nd} paths, ${known} of 4 known files) names a moved path or is not a real union: ${moved}"; fi
 git -C "${REPO}" diff --name-only --no-renames "${BC}" "${RC}" | sort -u > "${OUT}/diff_names.txt"
 meet="$(comm -12 "${OUT}/diff_names.txt" "${OUT}/R/pi_deps_union.txt" | tr '\n' ' ' | sed 's/ $//')"
 [ "${meet}" = "src/hal/rpi4/am_disk_menu.h" ] && pass "P-1 (c) git diff B R meets the Pi dependency union in exactly {src/hal/rpi4/am_disk_menu.h}" \
@@ -204,9 +206,9 @@ nren=$(grep -c '^R' "${OUT}/name_status.txt"); n100=$(grep -c '^R100' "${OUT}/na
 other_ren="$(grep '^R' "${OUT}/name_status.txt" | grep -v '^R100' | awk '{print $1, $2, $3}')"
 [ "${nren}" -eq 24 ] && [ "${n100}" -eq 23 ] && [ "$(echo "${other_ren}" | awk '{print $3}')" = "src/hal/usbhid/am_hid_report.h" ] \
     && pass "P-3 (a) 24 renames, 23 at R100, the 24th ${other_ren}" || fail "P-3 (a) ${nren} renames, ${n100} at R100 (${other_ren})"
-want_ren="$(for u in am_hid_descriptor am_hid_mount am_hid_report am_hostmap am_kbd_state am_keymap am_mouse_report am_packetizer am_pad_quirk am_pad_report; do
+want_ren="$( { for u in am_hid_descriptor am_hid_mount am_hid_report am_hostmap am_kbd_state am_keymap am_mouse_report am_packetizer am_pad_quirk am_pad_report; do
     echo "firmware/rp2040/src/${u}.c src/hal/usbhid/${u}.c"; echo "firmware/rp2040/include/${u}.h src/hal/usbhid/${u}.h"; done
-    for t in test_rp2040_firmware test_am_keymap test_am_hid_report test_am_hid_mount; do echo "firmware/rp2040/tests/${t}.c tests/hal/usbhid/${t}.c"; done | sort)"
+    for t in test_rp2040_firmware test_am_keymap test_am_hid_report test_am_hid_mount; do echo "firmware/rp2040/tests/${t}.c tests/hal/usbhid/${t}.c"; done; } | sort)"
 got_ren="$(grep '^R' "${OUT}/name_status.txt" | awk '{print $2, $3}' | sort)"
 [ "${got_ren}" = "${want_ren}" ] && pass "P-3 (a) the renames are exactly the 24 moves of spec 1.1" || fail "P-3 (a) the renames are not spec 1.1's"
 hd="$(git -C "${REPO}" diff -M "${BC}" "${RC}" -- firmware/rp2040/include/am_hid_report.h src/hal/usbhid/am_hid_report.h | grep -E '^[-+][^-+]')"
@@ -227,7 +229,9 @@ for t in ${HOSTT}; do
     else fail "P-3 (c) ${t}: exit B $(cat "${a}.rc" 2>/dev/null) R $(cat "${r}.rc" 2>/dev/null), or the output differs"; fi
 done
 brc="$(cat "${OUT}/B/check_usbhid_move.rc")"; bf="$(sed -n 's/^  \[FAIL\] \(M[0-9]\) .*/\1/p' "${OUT}/B/check_usbhid_move.out" | tr '\n' ' ' | sed 's/ $//')"
-case " ${bf} " in *" M1 "*" M2 "*) [ "${brc}" -ne 0 ] && pass "P-3 (e) check_usbhid_move.sh FAILS at B (exit ${brc}; failing rows: ${bf})" || fail "P-3 (e) at B exit ${brc}";; *) fail "P-3 (e) at B the failing rows are {${bf}}, not M1 and M2 at least";; esac
+case " ${bf} " in *" M1 "*) b1=1;; *) b1=0;; esac; case " ${bf} " in *" M2 "*) b2=1;; *) b2=0;; esac
+[ "${brc}" -ne 0 ] && [ "${b1}" -eq 1 ] && [ "${b2}" -eq 1 ] && pass "P-3 (e) check_usbhid_move.sh FAILS at B (exit ${brc}; failing rows: ${bf}; M1 and M2 among them)" \
+    || fail "P-3 (e) at B exit ${brc}, failing rows {${bf}}: not M1 and M2 at least"
 [ "$(cat "${OUT}/R/check_usbhid_move.rc")" = 0 ] && [ "$(grep -c '^  \[PASS\] M[1-7] ' "${OUT}/R/check_usbhid_move.out")" -eq 7 ] \
     && pass "P-3 (e) check_usbhid_move.sh PASSES at R: M1-M7 (and P0)" || fail "P-3 (e) check_usbhid_move.sh at R: exit $(cat "${OUT}/R/check_usbhid_move.rc")"
 [ "$(cat "${OUT}/R/check_usbhid_move_selftest.rc")" = 0 ] && [ "$(grep -c '^  \[PASS\] MU' "${OUT}/R/check_usbhid_move_selftest.out")" -eq 13 ] \
