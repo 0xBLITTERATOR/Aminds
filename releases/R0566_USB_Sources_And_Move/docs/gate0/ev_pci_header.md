@@ -57,7 +57,7 @@ presents (bus numbers, memory window).
 W2. Intel 615212-003, 10th Generation Intel Core Processor Datasheet, Vol. 2
 -------------------------------------------------------------------------------
 sha256 0b4936ca...c345, https://cdrdv2-public.intel.com/615212/615212-003.pdf
-(sources_r0566.txt item 3b). NOT YET ADMITTED (question D2).
+(sources_r0566.md item 3b). NOT YET ADMITTED (question D2).
 - Table 14-1, "Summary of Bus: 0, Device: 1, Function: 0 (CFG)", the processor's
   PCI Express controller, a PCI-to-PCI bridge (PDF p.336-337): "0h 2 Vendor
   Identification (VID)", "2h 2 Device Identification (DID)", "4h 2 PCI Command

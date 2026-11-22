@@ -1,7 +1,7 @@
 EV_USB2_CH9_CH11 - USB 2.0 chapters 9 and 11, read at R0566's Gate 0
 =====================================================================
 
-Source: usb_20.pdf of usb_20_20250603.zip (sources_r0566.txt item 1),
+Source: usb_20.pdf of usb_20_20250603.zip (sources_r0566.md item 1),
 sha256 d39698a3...1d89f61. Page numbers: "p.N" is the printed page, "PDF n" the
 file page (printed = PDF - 28 in both chapters). Quotations are verbatim from
 the text layer (line breaks flattened); "..." marks an omission. Short extracts

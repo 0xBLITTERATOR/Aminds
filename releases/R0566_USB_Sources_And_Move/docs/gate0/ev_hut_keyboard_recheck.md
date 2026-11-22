@@ -2,7 +2,7 @@ EV_HUT_KEYBOARD_RECHECK - HID Usage Tables 1.7, Keyboard/Keypad Page (0x07),
 against the keymap that moves (R0566 Gate 0)
 ==========================================================================
 
-Source: hut1_7.pdf, sha256 65e85bd8...8df5 (sources_r0566.txt item 2), section 10,
+Source: hut1_7.pdf, sha256 65e85bd8...8df5 (sources_r0566.md item 2), section 10,
 PDF pp.90-95 (printed 89-94). Unit checked: firmware/rp2040/src/am_keymap.c at
 832efd1f (the base of r0566-gate0), tables k_common and k_iso_only, and
 k_modifiers.

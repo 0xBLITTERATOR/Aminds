@@ -60,7 +60,7 @@ Why these places (each a convention, with its reason; the layout is his, D1):
   ones: CLAUDE.md's rule (a release's NEW tests in its own tests/) does not
   apply; R0566's new check lives in releases/R0566_.../tests/host/.
 - The name "usbhid": the units turn USB HID reports into the D4 packet; it is
-  the "virtual keyboard MCU" of ADR-0034 A2's D3 (adr0034_a2_outline.txt).
+  the "virtual keyboard MCU" of ADR-0034 A2's D3 (adr0034_a2_outline.md).
 
 What does NOT change: not one line of the ten units' code. Comments that name
 a path are updated in place, keeping the line count (section 3):
@@ -146,7 +146,7 @@ P-2 The RP2040 image. At B and at B+R0566, firmware/rp2040 built with
     SOURCE_DATE_EPOCH=1795003200: aminds_kbd.uf2 cmp-identical, and equal to
     d9753901... (aminds_kbd-r0564.uf2, the firmware on his RP2040) as long as
     no frozen release has changed firmware/ (none has since R0564).
-    ev_fw_reproducibility.txt shows the method works (built at Gate 0: S is
+    ev_fw_reproducibility.md shows the method works (built at Gate 0: S is
     cmp-identical to the delivered file). This is a HASH proof, stronger than
     the Roadmap's "host tests and compiled objects"; both are kept. Result:
     no reflash, ever, for the move.
@@ -186,7 +186,7 @@ M7 check_rpi4_driver_syntax.sh compiles all ten units freestanding.
   commit. Swept: releases/R0564_Disk_Menu/tests/target/build_r0564_images.sh
   and build_stack_r0563_r0564_images.sh build it from a clone of a given
   (older) commit; unaffected. No other script names the paths (sweep in
-  gate0_research.txt section 3).
+  gate0_research.md section 3).
 - Risk: documents that cite firmware/rp2040/src/*.c:line (ADR-0034, ADR-0060
   :66, ADR-0086, the closed state files, the Roadmaps, release records).
   They cite the tree at their date; they are not rewritten (ratified texts

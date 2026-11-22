@@ -22,7 +22,7 @@ clause:
 - SETTLED at P1 (the move needs them, and D1's variant needs saying once):
   D1's fourth variant; D3's placement rule restated; D4's "two codebases"
   restated as two producers of one set of portable units; D5's and A1's
-  "on the RP2040" sides; where the units live (src/hal/usbhid/, move_plan.txt).
+  "on the RP2040" sides; where the units live (src/hal/usbhid/, move_plan.md).
 - ANNOUNCED, decided at the release that first needs it (each its own text,
   blind Gate 2, his ratification before code, Manifest 6.3; Roadmap 9B lists
   them): the packet contract's section 1 (a third link, the in-memory ring)
@@ -47,7 +47,7 @@ clause:
   raccomandate", Roadmap v2.3 approved ("a: approvo (Recommended)"), N1-N7
   "a: tutte raccomandate (Recommended)".
 - The sources this text rests on: HID 1.11 (E5, E6), HUT 1.7 (re-checked,
-  ev_hut_keyboard_recheck.txt), USB 2.0 ch. 9 and 11 (ev_usb2_ch9_ch11.txt),
+  ev_hut_keyboard_recheck.md), USB 2.0 ch. 9 and 11 (ev_usb2_ch9_ch11.md),
   xHCI 1.2c; graded by the source ruling ADR-0088 (proposed, P1).
 - The facts that make D the same stream: F3.3 (the units are portable C, X3),
   F3.4 (the bridge and its sinks), A2, A6, A7 (the record is transport-blind,
@@ -106,7 +106,7 @@ A2.6  A1's side: the CPI conversion "on the RP2040, beside the keymap"
       (packet contract section 2, the PTR_DX row) becomes "in the virtual
       keyboard MCU, beside the keymap". No unit, no constant changes
       (AM_MOUSE_DEFAULT_CPI 1000, am_mouse_report.h:46-62).
-A2.7  Where the units live and how the move is proved: move_plan.txt sections
+A2.7  Where the units live and how the move is proved: move_plan.md sections
       1-4 by reference (src/hal/usbhid/, tests/hal/usbhid/, the differential
       byte-identity proof P-1..P-4, the check M1-M7). The repository-structure
       side is his Q9 a; the exact layout his question D1.

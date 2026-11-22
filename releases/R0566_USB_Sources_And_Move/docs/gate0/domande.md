@@ -1,14 +1,14 @@
 R0566 (P1 di Native USB Input) - GATE 0: DOMANDE PER FRANCESCO (2026-11-22)
 ==========================================================================
 
-Base: docs/gate0_research.txt e i file di docs/gate0/. Le tue decisioni gia'
+Base: docs/gate0_research.md e i file di docs/gate0/. Le tue decisioni gia'
 prese valgono e non si richiedono: "decisione b", Q1-Q10 "tutte raccomandate",
 "a: approvo (Recommended)" per la Roadmap v2.3, "a: tutte raccomandate
 (Recommended)" per N1-N7. Qui solo cio' che e' tuo e non e' ancora deciso.
 
 IN BREVE, COSA HA TROVATO IL GATE 0 (nessuna domanda qui)
 - Le quattro fonti dovute prima del Gate 2 di P1 sono trovate e fissate
-  (URL, data, sha256 in sources_r0566.txt): USB 2.0 capitoli 9 e 11 letti;
+  (URL, data, sha256 in sources_r0566.md): USB 2.0 capitoli 9 e 11 letti;
   la pagina tastiera di HUT 1.7 ricontrollata, nessuna differenza sui 90 tasti
   della keymap; per l'intestazione PCI una fonte pubblica parziale (vedi D2);
   le condizioni di Intel per xHCI lette per intero.

@@ -46,7 +46,7 @@ Terms:    "Copyright (C) 2000, Compaq ... All rights reserved." and the
           that has not signed.
 Ranges:   chapter 9 "USB Device Framework" PDF pp.267-302 (printed 239-274);
           chapter 11 "Hub Specification" PDF pp.325-466 (printed 297-438).
-Read:     ev_usb2_ch9_ch11.txt (section dispositions, A-ii; extracts).
+Read:     ev_usb2_ch9_ch11.md (section dispositions, A-ii; extracts).
 Status:   READ (owed item 1 discharged).
 
 ------------------------------------------------------------------------------
@@ -58,7 +58,7 @@ URL:      https://usb.org/sites/default/files/hut1_7.pdf (the research's copy,
           retrieved 2026-11-21; its sha256 re-verified 2026-11-22)
 Section:  10 "Keyboard/Keypad Page (0x07)", PDF pp.90-95 (printed 89-94),
           the usage table 0x00-0xE7 and its footnotes.
-Read:     ev_hut_keyboard_recheck.txt (all 90 usages am_keymap.c maps, each
+Read:     ev_hut_keyboard_recheck.md (all 90 usages am_keymap.c maps, each
           with its HUT 1.7 name; the four usages the firmware treats specially).
 Status:   RE-CHECKED, no discrepancy (owed item 2 discharged).
 
@@ -105,8 +105,8 @@ Status:   RE-CHECKED, no discrepancy (owed item 2 discharged).
             independent second witness beside the Linux/U-Boot/Circle
             lineage (which counts as one, F2.4); the header stays a
             hypothesis confirmed on the board (his Q3 3d, unchanged). His
-            decision: question D2 of domande.txt.
-Read:     ev_pci_header.txt.
+            decision: question D2 of domande.md.
+Read:     ev_pci_header.md.
 Status:   SOUGHT AND FOUND, PARTIAL: a primary source (3a) for the Type 0
           header layout, and a public vendor document (3b) for the Type 1
           layout and the Command and BAR bits; no public PCI-SIG text
@@ -134,12 +134,12 @@ URL:      https://www.intel.es/content/dam/www/public/us/en/documents/
           (found by a web search; intel.com and intel.es refused curl with
           HTTP 403; fetched through the session's WebFetch tool, 2026-11-22)
 sha256    dcde8199055aeedba0866734b0870ffe6c216ffc595fbbf1f228364e0c3d39ec
-Read:     cover to cover; ev_intel_xhci_adopters.txt.
+Read:     cover to cover; ev_intel_xhci_adopters.md.
 Finding:  it does NOT bind Aminds (no obligation on a party that has not
           signed it; reading and implementing the specification are not
           conditioned on it). By his N6 a it therefore does not go back to
           him. Recorded, with its one residual (no patent licence is received
-          without signing), in ev_intel_xhci_adopters.txt.
+          without signing), in ev_intel_xhci_adopters.md.
 Status:   READ (owed item 4 discharged).
 
 ------------------------------------------------------------------------------
@@ -153,8 +153,11 @@ Status:   READ (owed item 4 discharged).
 - The other 34 files of the USB 2.0 package (ECNs, errata, OTG, Micro-USB,
   HSIC, LPM): listed (unzip -Z1), not read; none is on chapter 9 or 11's
   subject except possibly "2002_05_28_errata.pdf" and
-  "errata-092800-1207001.pdf", which are NOT READ and are a Gate 2 item if
-  a chapter 9/11 fact P1 decides on is touched by an erratum (none is decided
-  at P1: P1 builds nothing from them; they bind P3).
+  "errata-092800-1207001.pdf", which ARE READ (ev_usb2_ch9_ch11.md, "The two
+  errata in the package (A-ii; both READ)", with their sha256): neither
+  touches a fact P1 decides on (P1 builds nothing from them; they bind P3).
+  (2026-11-22, R0566 Gate 1: this said the two errata were "NOT READ and are a
+  Gate 2 item", contradicting ev_usb2_ch9_ch11.md and gate0_research.md
+  section 2, which record them read. Fixed, not worked around.)
 - The U-Boot 2020 mailing-list thread (S-UBML): not re-tried; it is a pointer
   to a commit, not an owed source.

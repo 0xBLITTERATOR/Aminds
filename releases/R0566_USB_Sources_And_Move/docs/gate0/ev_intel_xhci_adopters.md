@@ -7,7 +7,7 @@ vincolano qualcosa." (docs/research/usb_native/roadmap_v2_3_domande.md, N6).
 
 Document: "EXTENSIBLE HOST CONTROLLER INTERFACE (xHCI) SPECIFICATION FOR
 UNIVERSAL SERIAL BUS - ADOPTERS AGREEMENT", footer "USB XHCI Adopter Agmt
-(12.08.08)", 7 pages, sha256 dcde8199...39ec (sources_r0566.txt item 4: where it
+(12.08.08)", 7 pages, sha256 dcde8199...39ec (sources_r0566.md item 4: where it
 was found, why Intel's own link is dead). Read cover to cover. Not legal
 advice: the session's reading, recorded so that it can be checked.
 
@@ -57,7 +57,7 @@ R3 The one residual, stated so that it is not hidden: a party that does not
    non-commercial preservation project is not something this session can
    assess. It is the same position as every unsigned implementer of a
    published standard, and the same as USB 2.0's own adopters agreement
-   (usb.org package, sources_r0566.txt item 1, sections 1.5 and 1.7 of that
+   (usb.org package, sources_r0566.md item 1, sections 1.5 and 1.7 of that
    agreement, identically shaped). It creates no obligation and no prohibition,
    so it is recorded here and not put to him as a question. If he ever
    distributes Aminds commercially, or wants the patent licence, signing is

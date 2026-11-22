@@ -16,19 +16,19 @@ release (rule 13, third bullet): THIS GATE 0 RAN ON OPUS, a recorded deviation,
 not a stop (CLAUDE.md, "Model changes are never a reason to stop"). Two web
 fetches went through the session's WebFetch tool (its small model summarised
 Intel's page; the agreement's text was then extracted locally and read in full
-by the session; ev_intel_xhci_adopters.txt).
+by the session; ev_intel_xhci_adopters.md).
 
 Files of this record (docs/gate0/ unless said):
-  ../gate0_research.txt   this file
-  sources_r0566.txt       the four owed sources: URL, date, sha256, status
-  ev_usb2_ch9_ch11.txt    USB 2.0 chapters 9 and 11: dispositions, extracts
-  ev_hut_keyboard_recheck.txt  HUT 1.7 page 0x07 against am_keymap.c
-  ev_pci_header.txt       the PCI configuration header's public witnesses
-  ev_intel_xhci_adopters.txt   Intel's xHCI adopter terms, read (N6 a)
-  ev_fw_reproducibility.txt    the RP2040 firmware's baseline builds
-  move_plan.txt           what moves, where, the proof, the new check
-  adr0034_a2_outline.txt  ADR-0034 Amendment A2, first-draft outline
-  domande.txt             his questions, in Italian
+  ../gate0_research.md   this file
+  sources_r0566.md       the four owed sources: URL, date, sha256, status
+  ev_usb2_ch9_ch11.md    USB 2.0 chapters 9 and 11: dispositions, extracts
+  ev_hut_keyboard_recheck.md  HUT 1.7 page 0x07 against am_keymap.c
+  ev_pci_header.md       the PCI configuration header's public witnesses
+  ev_intel_xhci_adopters.md   Intel's xHCI adopter terms, read (N6 a)
+  ev_fw_reproducibility.md    the RP2040 firmware's baseline builds
+  move_plan.md           what moves, where, the proof, the new check
+  adr0034_a2_outline.md  ADR-0034 Amendment A2, first-draft outline
+  domande.md             his questions, in Italian
   tools/                  the scripts that produced the evidence
 
 ------------------------------------------------------------------------------
@@ -42,8 +42,8 @@ compiled objects (A3); 0 sittings | low". By N2 a: "P1 ha come unico codice lo
 spostamento; il filo nasce in P4".
 
 So R0566 delivers: (1) the source ruling, proposed as ADR-0088 (section 6);
-(2) ADR-0034 A2 (outline: adr0034_a2_outline.txt); (3) the move (move_plan.txt);
-(4) the four owed sources read before its Gate 2 (sources_r0566.txt). It adds
+(2) ADR-0034 A2 (outline: adr0034_a2_outline.md); (3) the move (move_plan.md);
+(4) the four owed sources read before its Gate 2 (sources_r0566.md). It adds
 no behaviour, no Pi code, no board step.
 
 ADR number: ADR-0087 is taken by R0565 (docs/adr/0087-mc68000-trace-exception.md
@@ -53,7 +53,7 @@ here; ADR-0034 A2 is an amendment, no number.
 ------------------------------------------------------------------------------
 2. THE FOUR OWED SOURCES (R-USB-SRC) - results in one place
 ------------------------------------------------------------------------------
-1 USB 2.0 ch. 9 and 11: READ (ev_usb2_ch9_ch11.txt). Every numbered section
+1 USB 2.0 ch. 9 and 11: READ (ev_usb2_ch9_ch11.md). Every numbered section
   dispositioned, the package's two errata read. One reading for P3 (C1): the
   xHC generates the split transactions (USB 2.0 11.14.1.2 and xHCI 1.2c 4.3.7
   agree, two primary passages); the software owes the hub CLASS driver and
@@ -73,7 +73,7 @@ here; ADR-0034 A2 is an amendment, no number.
   the specification; nothing binds a party that has not signed it. By N6 a
   this does NOT go back to him as a question; it is reported, with its one
   residual stated (no patent licence is received without signing;
-  ev_intel_xhci_adopters.txt R3).
+  ev_intel_xhci_adopters.md R3).
 And one finding not owed, made while setting the baseline (ev_fw_
 reproducibility.txt): the RP2040 firmware rebuilds byte for byte, path-
 independent, once SOURCE_DATE_EPOCH pins the Pico SDK's build date; at
@@ -98,7 +98,7 @@ Commands (at 832efd1f; LC_ALL=C /bin/grep -a; file lists by bare -l):
      (19 hits); tests/check_smp_flip.sh:516 copies the "firmware" directory
      whole into a scratch tree (unaffected by a move inside it); no other.
 Dispositions:
-  CMakeLists.txt (root) ............ USED: R2 of move_plan.txt
+  CMakeLists.txt (root) ............ USED: R2 of move_plan.md
   firmware/rp2040/CMakeLists.txt ... USED: R1
   tools/check_rpi4_driver_syntax.sh  USED: R3
   src/hal/rpi4/am_disk_menu.h:61 ... USED: a path comment, R4
@@ -133,7 +133,7 @@ unfrozen), R0561 (SIMD Paths, Gate 3 done, HELD by his decision, unmerged).
   second bullet), never a batch member. Its CODE is a move and introduces no
   mechanism. Neither R0565 nor R0561 needs anything R0566 introduces, nor
   the reverse. PASS.
-- Touched regions, declared (move_plan.txt section 2): root CMakeLists.txt
+- Touched regions, declared (move_plan.md section 2): root CMakeLists.txt
   2980-3061 and 4127-4130; firmware/rp2040/ (CMakeLists.txt; the 24 files
   moved out); src/hal/usbhid/ (new); tests/hal/usbhid/ (new);
   tools/check_rpi4_driver_syntax.sh 120-141; src/hal/rpi4/am_disk_menu.h:61
@@ -216,14 +216,14 @@ S4 THE PCI CONFIGURATION HEADER (Q3 3d): a hypothesis confirmed on the board.
    Witnesses: xHCI 1.2c section 5.2 (primary, Type 0); the S2 lineage (one
    witness); and, if he admits it (question D2), Intel 615212-003
    (0b4936ca...) as vendor secondary for the layout and bit positions of
-   standard header fields only (ev_pci_header.txt).
+   standard header fields only (ev_pci_header.md).
 S5 NOT ADMITTED: TinyUSB as a source for the Pi stack; forums and mailing
    lists beyond a pointer to a commit; the unofficial VL805 datasheet copy;
    third-party copies of vendor datasheets.
 S6 TERMS READ AND RECORDED (N6 a): Intel's xHCI adopters agreement and the
    USB 2.0 adopters agreement bind nothing for a non-signatory; the
    specifications' own "no licence ... all rights reserved" govern;
-   ev_intel_xhci_adopters.txt.
+   ev_intel_xhci_adopters.md.
 S7 PRACTICE: local copies outside the tree, pinned by sha256; only short
    attributed extracts committed (R0460, ADR-0073 S4); no code taken from any
    S2 source (findings F2.2's discipline); Circle never linked.
@@ -284,6 +284,6 @@ Register (NATIVE_USB_INPUT_MILESTONE_STATE.md):
 ------------------------------------------------------------------------------
 9. WHAT IS NEXT
 ------------------------------------------------------------------------------
-His answers to domande.txt (D1 the layout, D2 the PCI witness). Then Gate 1:
-ADR-0034 A2 and ADR-0088 drafted, the move's spec written from move_plan.txt.
+His answers to domande.md (D1 the layout, D2 the PCI witness). Then Gate 1:
+ADR-0034 A2 and ADR-0088 drafted, the move's spec written from move_plan.md.
 Then Gate 2, blind, on Opus. No code before his ratification.
