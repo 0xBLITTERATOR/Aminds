@@ -194,7 +194,7 @@ ones.
 | **H-8** (pre-fault clocks) | open | bus-trace evidence |
 | **H-9** (CIA TOD wiring) | **limb 1 VERIFIED, limb 2 corrected at R0404** | residual: TICK's physical origin — A500 schematics |
 | **H-M1/M3** (unmapped/device conventions) | open | windows claimed as components arrive |
-| **H-M2** (no mirrors) | open; **disposition recorded in ADR-0022 Consequences**: don't-cares INSIDE the windows modelled, mirrors across the wider space not — a stated choice (window bounds belong to the map ADR), not an evidence difference | any widening belongs to a map ADR |
+| **H-M2** (no mirrors) | open; **disposition recorded in ADR-0022 Consequences**: don't-cares INSIDE the windows modelled, mirrors across the wider space not — a stated choice (window bounds belong to the map ADR), not an evidence difference | any widening belongs to a map ADR *[R0565: re-decided for $080000-$1FFFFF by ADR-0016 A1, CC-46 (RATIFIED 2026-11-22, his Q2 a): chip RAM repeats there at address AND $7FFFF; every other window keeps H-M2]* |
 | **H-M5/M6** (ROM write / overlay width) | open | Historical Boot |
 | **H-M7** (custom-reg ARBITRATED, has a failing observable) | open — **promoted at R0407** from unobservable inference to the live timing class of four registers (ADR-0023 D7's rider: interrupt suites assert ordering, never CCK totals resting on it) | Agnus work exercises the 3-CCK pin |
 | **DS-1** (prefetch) | decided: implement **before the Blitter** | its own release + ADR + Gate 2 |

@@ -4,11 +4,17 @@
 # R0549 (ADR-0036 Amendment A3, Francesco 2026-11-01): first_red_scene 9000 -> 8925 and end 11900 -> 11825, the
 # old S frame hash found again 75 fields earlier (specs/blitter_idle.md section 3); every other anchor shows
 # the same picture at the same field and is unchanged.
+# [R0565 (ADR-0040 A1 / ADR-0025 A1, Q3 a): re-anchored by the code-region rule of specs/goldens_plan.md section 3 - the R-noG anchor
+# (the corrected Reference without G, whose F lines equal golden's but field 57's) found again in the corrected run as the same
+# picture on the rows the two share (0-311, the exporter's per-line hashes) at the same position in its run of equal pictures, the
+# run chosen nearest the (f - 105)/313 expectation; every field from 105 on is 313 lines, so the same Amiga instant falls earlier.
+# Moved: dark 300 -> 299, picture 1000 -> 998, light_scene 2200 -> 2193, light_scene_end 3500 -> 3499, first_red_scene 8925 -> 8923,
+# second_red_scene 11400 -> 11398, end 11825 -> 11823. Was: 200 300 1000 2200 3500 8925 11400 11825.]
 title_light 200
-dark 300
-picture 1000
-light_scene 2200
-light_scene_end 3500
-first_red_scene 8925
-second_red_scene 11400
-end 11825
+dark 299
+picture 998
+light_scene 2193
+light_scene_end 3499
+first_red_scene 8923
+second_red_scene 11398
+end 11823

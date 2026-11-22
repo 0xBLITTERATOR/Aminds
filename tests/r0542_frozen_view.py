@@ -353,8 +353,38 @@ def undo_r0563(root, rel, data):
         subprocess.run(["rm", "-rf", d])
 
 
+R0565_DECLARED = {   # R0565 (ADR-0011 A1, ADR-0087, ADR-0040 A1; RATIFIED by Francesco 2026-11-22, "ok ratifico a priori tutto quello che avrai da richiedermi al punto 2"): rel path -> sha256 of releases/R0565_Games_Corrections/tests/host/declared/<rel with / as __>.patch
+    # [R0565 Gate 3: each patch is the whole of R0565's edit of the file, cut against main 09482676's text by git diff --abbrev=7: in main.c the OFF
+    #  size assertion re-stated at the measured figure (1,486,096, was 1,486,080) with its history paragraph, and the annotations ADR-0040 A1 asks
+    #  for (AM_KS_FIELD_US's derivation, the 50.08 drain sentence, the flip beat); in mmu.h the size statement annotated. The edits are not under an
+    #  AM_CORES conditional, so mechanism (1) cannot undo them: an ELEVENTH LAYER, the very first - R0565's patch comes off before R0563's, zero fuzz
+    #  at every step. It must be RE-CUT in any commit that edits either file, and the pin moves with it.]
+    "src/hal/rpi4/main.c": "4fc0d1725ee1ca948a402395cc1b1210250c43c24dcffe893ff46c2c67c18731",
+    "src/hal/rpi4/mmu.h": "7f75ff74b49503c56de6d8c4303ca53eab2e1bbdb0b5e734843b273e6cc08780",
+}
+
+
+def undo_r0565(root, rel, data):
+    """R0565's declared patch (the size re-statement and ADR-0040 A1's annotations in main.c, the annotation in mmu.h) reverse-applied with zero fuzz, or None."""
+    pf = os.path.join(root, "releases/R0565_Games_Corrections/tests/host/declared", rel.replace("/", "__") + ".patch")
+    if not os.path.exists(pf) or hashlib.sha256(open(pf, "rb").read()).hexdigest() != R0565_DECLARED[rel]:
+        return None
+    d = tempfile.mkdtemp(prefix="r0565_undo.")
+    try:
+        cur = os.path.join(d, "cur"); out = os.path.join(d, "out")
+        open(cur, "wb").write(data)
+        r = subprocess.run(["patch", "-R", "-F", "0", "-s", "-f", "-o", out, cur, pf], capture_output=True)
+        return open(out, "rb").read() if r.returncode == 0 else None
+    finally:
+        subprocess.run(["rm", "-rf", d])
+
+
 def pre_r0542(root, rel, data):
     """the file's bytes as they were before R0542 (bytes in, bytes or None out); [Annotated by ADR-0082 (R0543)] R0543's declared patch, where it has one, comes off first (the third layer). [Annotated by ADR-0084 (R0546)] R0546's, where it has one, comes off before it (the fourth layer)."""
+    if rel in R0565_DECLARED:   # [Annotated by R0565 (ADR-0011 A1, ADR-0087, ADR-0040 A1)] an ELEVENTH LAYER, the very first: R0565's declared patch of main.c and mmu.h comes off before R0563's
+        data = undo_r0565(root, rel, data)
+        if data is None:
+            return None
     if rel in R0563_DECLARED:   # [Annotated by ADR-0023 A2 (R0563)] a NINTH LAYER on its own base, the TENTH on main after R0564's freeze (2026-11-21), the very first: A2's (A3's) declared patch of main.c and mmu.h comes off before R0564's
         data = undo_r0563(root, rel, data)
         if data is None:

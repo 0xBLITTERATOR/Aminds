@@ -34,6 +34,10 @@
  * ipl_poll_cck goes (am_chipset_t 600 -> 592); the OFF machine is 1,486,080 bytes (-16), the cores machine is unchanged at 5,060,736, the
  * compiler's figures. .bss shrinks by 16 bytes in a non-cores image and does not move in a cores image; no mapped region's boundary
  * depends on either.]
+ * [Annotated by R0565 (ADR-0011 Amendment A1, ADR-0087), RATIFIED by Francesco 2026-11-22: am_cpu_t gains cur_opcode and trace_pending
+ * (96 -> 100); the OFF machine is 1,486,096 bytes (+16), the cores machine is unchanged at 5,060,736 (am_cia_t's two new fields sit in its
+ * padding), the compiler's figures. .bss grows by 16 bytes in a non-cores image and does not move in a cores image; no mapped region's
+ * boundary depends on either.]
  * am_machine_t is 1,486,032 bytes since R0532 (ADR-0072 A2.D1: Denise's line buffers and the row ring's arrays 16-byte aligned,
  * +24) - it was 1,486,008 bytes since R0528 (ADR-0072: the presentation log
  * pointer in am_bus_t and Denise's RESET latch and row flag, +24) - it was

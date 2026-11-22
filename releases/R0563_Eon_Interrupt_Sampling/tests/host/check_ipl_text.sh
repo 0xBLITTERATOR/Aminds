@@ -209,6 +209,11 @@ sys.exit(0 if m else 1)' && ok "(4) reference/ the poll: the sample of D-A2.2, t
     echo "$M" | python3 -I -c '
 import sys, re
 t = re.sub(r"\s+", " ", sys.stdin.read())
+# [R0565 (ADR-0087 D4, RATIFIED 2026-11-22): amended where it lives - the trace entry, clause (1b), now sits immediately after the
+#  zeroing and before the poll; it is removed (exactly once) before the shape of the poll is matched. Was: the poll directly after the zeroing.]
+t, ntr = re.subn(r"if \(machine->cpu.trace_pending\) \{ status = am_cpu_take_trace\(&machine->cpu, &machine->memory\); if \(status != AM_OK\) \{ settle_status = am_bus_settle\(&machine->bus, &machine->memory\); if \(settle_status != AM_OK\) \{ return settle_status; \} return status; \} status = am_bus_instruction_boundary\(&machine->bus, machine->cpu.last_instruction_timing.n, &machine->memory\); machine->bus.cpu_req_end = machine->timing.cck; return status; \} ", "", t)
+if ntr != 1:
+    sys.exit(1)
 m = re.search(r"machine->bus.cpu_word_cycles = 0u; if \(machine->chipset.ipl_hold_until == 0u\) \{ level = machine->chipset.ipl; \} else \{ sample = \(machine->bus.cpu_req_end == machine->timing.cck\) \? machine->bus.cpu_req_cck : machine->timing.cck; status = am_chipset_ipl_at\(&machine->chipset, sample, &level\); if \(status != AM_OK\) \{ return status; \} status = am_chipset_ipl_polled\(&machine->chipset, machine->timing.cck\); if \(status != AM_OK\) \{ return status; \} \}", t)
 sys.exit(0 if m else 1)' && ok "(4) machine the poll (D-A3.4): first after cpu_word_cycles = 0u, the test ipl_hold_until == 0u; the fast path is the eager level; the slow path is A2's sample, the READ, then the retire (M14)" || bad "(4) machine the poll is not A3's shape"
     fi
@@ -219,7 +224,7 @@ sys.exit(0 if m else 1)' && ok "(4) machine the poll (D-A3.4): first after cpu_w
 import sys, re
 t = re.sub(r"\s+", " ", sys.stdin.read())
 k = re.findall(r"status = am_bus_instruction_boundary\(&machine->bus, machine->cpu.last_instruction_timing.n, &machine->memory\); machine->bus.cpu_req_end = machine->timing.cck; return status;", t)
-sys.exit(0 if len(k) == 2 else 1)' && [ "$ns" = 2 ] && ok "(5)(6) ${T:-machine }am_machine.c: the stamp twice, each immediately after the boundary charge and immediately before the return (nothing between)" \
+sys.exit(0 if len(k) == 3 else 1)' && [ "$ns" = 3 ] && ok "(5)(6) ${T:-machine }am_machine.c: the stamp three times (R0565 ADR-0087 D4/D5 adds the trace step's; was twice), each immediately after the boundary charge and immediately before the return (nothing between)" \
       || bad "(5)(6) ${T}am_machine.c: the step-end stamps are not as specified ($ns)"
     ne=$(echo "$M" | grep -c 'am_bus_elapse(')
     echo "$M" | python3 -I -c '

@@ -1,0 +1,25 @@
+R0565 Gate 3 (3): mutate_games.py, run 2 (M0, the F mutants and G-M4, after the T-F6 fix and T-G8's *** marker).
+
+M0 (no mutation): PASS - every test passes in both trees
+F-M1: KILLED in both trees by T-F6 (spec names: T-F6)
+    new: rc 1, 3 failing checks; first: [FAIL] *** T-F6: step 2 is the trace entry (frame SR $A000 PC $00001004; SR $2300; pc $005000)
+    _ref: rc 1, 3 failing checks; first: [FAIL] *** T-F6: step 2 is the trace entry (frame SR $A000 PC $00001004; SR $2300; pc $005000)
+F-M2: KILLED in both trees by T-F12 T-F14 T-F15 T-F4 (spec names: T-F4 T-F12 T-F14 T-F15)
+    new: rc 1, 4 failing checks; first: [FAIL] *** T-F4: step 2: the trace frame at $3FF4, SR $0000 PC $00000000 (expected $2000, $00003000); PC $003002
+    _ref: rc 1, 4 failing checks; first: [FAIL] *** T-F4: step 2: the trace frame at $3FF4, SR $0000 PC $00000000 (expected $2000, $00003000); PC $003002
+F-M3: KILLED in both trees by T-F8 (spec names: T-F8)
+    new: rc 1, 2 failing checks; first: [FAIL] *** T-F8: no trace pending after an instruction that leaves an odd pc (D8)
+    _ref: rc 1, 2 failing checks; first: [FAIL] *** T-F8: no trace pending after an instruction that leaves an odd pc (D8)
+F-M4: KILLED in both trees by T-F12 T-F14 T-F15 T-F2 T-F3 T-F4 T-F9 (spec names: T-F2 T-F3)
+    new: rc 1, 10 failing checks; first: [FAIL] *** T-F2: step 2 executes the NOP (no trace after the MOVE) (pc $002000)
+    _ref: rc 1, 10 failing checks; first: [FAIL] *** T-F2: step 2 executes the NOP (no trace after the MOVE) (pc $002000)
+F-M5: KILLED in both trees by T-F7 (spec names: T-F7)
+    new: rc 1, 1 failing checks; first: [FAIL] *** T-F7: step 2: stopped 0, frame SR $A000 PC $00001004, pc $002000
+    _ref: rc 1, 1 failing checks; first: [FAIL] *** T-F7: step 2: stopped 0, frame SR $A000 PC $00001004, pc $002000
+F-M6: KILLED in both trees by T-F13 (spec names: T-F13)
+    new: rc 1, 3 failing checks; first: [FAIL] *** T-F13: after the failure trace_pending is 0 and the CPU untouched
+    _ref: rc 1, 3 failing checks; first: [FAIL] *** T-F13: after the failure trace_pending is 0 and the CPU untouched
+G-M4: KILLED in both trees by T-G8 (spec names: T-G8)
+    new: rc 1, 1 failing checks; first: [FAIL] *** T-G8: LOF unchanged by the byte write
+    _ref: rc 1, 1 failing checks; first: [FAIL] *** T-G8: LOF unchanged by the byte write
+R0565 MUTANTS: PASS (7 of 7 killed)

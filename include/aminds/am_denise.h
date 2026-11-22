@@ -18,7 +18,7 @@
 
 #define AM_DEN_PERIODS   912u
 #define AM_DEN_REG_CAP   256u    /* 227 slot-bound + 29 headroom (ADR-0066 D1, R-DN1) */
-#define AM_DEN_LAND_CAP  64u     /* the fetch-cell bound (49 in a hires line)       */
+#define AM_DEN_LAND_CAP  64u     /* the fetch-cell bound (49 in a hires line)       */  /* R0565 (ADR-0026 A3): 50 at hires $18/$D8; 64 still covers it */
 #define AM_DEN_ENTRY_CAP (AM_DEN_REG_CAP + AM_DEN_LAND_CAP)
 #define AM_DEN_WORDS_CAP (AM_DEN_REG_CAP + AM_DEN_LAND_CAP)
 #ifdef AM_CORES

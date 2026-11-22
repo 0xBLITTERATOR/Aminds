@@ -35,6 +35,7 @@ _Static_assert(AM_INREC_PAD_STATUS  == (unsigned)RX_EV_PAD_STATUS,  "R0522: kind
 #endif
 
 #define RX_FIELD_US 19967u      /* the HAL's own field period for the keyboard tick */
+/* [R0565 (ADR-0040 A1, R-KS-FIELD-US): the short field's period, as AM_KS_FIELD_US; kept equal to the HAL's so the Oracle holds.] */
 
 uint64_t rx_fnv1a64(uint64_t h, const void *data, size_t len)
 {

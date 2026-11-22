@@ -1,0 +1,27 @@
+=== R0565 build_r0565_images.sh from db70243a180c (a clean clone outside every work tree); aarch64-none-elf-gcc (Arm GNU Toolchain 15.2.Rel1 (Build arm-15.86)) 15.2.1 20251203 ===
+  [PASS] F build-r0565-c3-f-spooky: configure 'R0546 flip: ON, cut: ON, cal: OFF R0542 cores: ON R0564 disk menu: ON'; name r0565-f; disk=spooky_town_fixed.adf; disk-menu=on
+  [PASS] F build-r0565-c3-f-spooky: tools/check_rpi4_boot_image.sh (41 PASS; .bss is 10248216 bytes (g_machine 5060736)
+  [PASS] F build-r0565-c3-f-spooky: T-ID identity form against the shipped base (2 PASS lines)
+  [PASS] kernel8-r0565-c3-f-spooky/config.txt: src/hal/rpi4/config.txt with only kernel= changed (kernel=kernel8-r0565-c3-f-spooky.img), plus the first comment line
+  [PASS] H build-r0565-c4-h-wb13: configure 'R0546 flip: OFF R0564 disk menu: ON'; name r0565-h; disk=Wb13_1.adf; disk-menu=on; board-hash=on id=db70243a180c
+  [PASS] H build-r0565-c4-h-wb13: tools/check_rpi4_boot_image.sh (41 PASS; .bss is 10766848 bytes (g_machine 5060736)
+  [PASS] kernel8-r0565-c4-h-wb13/config.txt: src/hal/rpi4/config.txt with only kernel= changed (kernel=kernel8-r0565-c4-h-wb13.img), plus the first comment line
+  [PASS] F build-r0565-shipped: configure 'R0546 flip: ON, cut: ON, cal: OFF R0542 cores: ON R0564 disk menu: ON'; name r0565-f; disk=Wb13_1.adf; disk-menu=on
+  [PASS] F build-r0565-shipped: tools/check_rpi4_boot_image.sh (41 PASS; .bss is 10248224 bytes (g_machine 5060736)
+  [PASS] F build-r0565-shipped: T-ID identity form against the shipped base (2 PASS lines)
+  [PASS] kernel8-r0565-shipped/config.txt: src/hal/rpi4/config.txt with only kernel= changed (kernel=kernel8-r0565-shipped.img), plus the first comment line
+  [PASS] build-r0565-cmp: refexport_new --version is db70243a180c..., the H images' identity
+  [PASS] SHA256SUMS (relative paths): sha256sum -c OK
+# R0565 board images from db70243a180ca10082331e26e7a875072023727b (build_r0565_images.sh): arm dir name "disk" bytes sha256 elf elf-sha256
+F build-r0565-c3-f-spooky r0565-f "spooky_town_fixed.adf" 955620 8d83b2106298d5de9b0303cd377ee6da5415b5709d450de62fef33c20e38314a elf cf3d89b70b4c24510d204f13e3acee60e4efe0398d7400b51e1297dddf90dfcc
+H build-r0565-c4-h-wb13 r0565-h "Wb13_1.adf" 962240 499216d0f94608e0e137588741e9c95a27415e232dd653568e0f3471d96d0184 elf baf2f8d073b1303b64dc734e935e9a888672d545c557474eddad00f92dab64d4
+F build-r0565-shipped r0565-f "Wb13_1.adf" 955612 84efe43b040ef9fc4627933c229d4105a8854e501bd39f94c3ee4a0d2c97596d elf 7e767ea2299135066057992d26862445317eb0bbbb1027ed4bdfa863162cd8a5
+--- SHA256SUMS
+8d83b2106298d5de9b0303cd377ee6da5415b5709d450de62fef33c20e38314a  kernel8-r0565-c3-f-spooky/kernel8-r0565-c3-f-spooky.img
+499216d0f94608e0e137588741e9c95a27415e232dd653568e0f3471d96d0184  kernel8-r0565-c4-h-wb13/kernel8-r0565-c4-h-wb13.img
+84efe43b040ef9fc4627933c229d4105a8854e501bd39f94c3ee4a0d2c97596d  kernel8-r0565-shipped/kernel8-r0565-shipped.img
+312cde0558e4fb511a9334fba72b82e12da53a2af2c2b5ea0968d57236e4f96e  kernel8-r0565-c3-f-spooky/config.txt
+4f05a8350ed1ee2b2fdfd53fe0b4448f4b188beba41c14e14d9ecb0da1941b34  kernel8-r0565-c4-h-wb13/config.txt
+3a4a5ddf2fde39a55f488e94f41a3c5df6dc6400dc5a277f9705db9060ee4b4b  kernel8-r0565-shipped/config.txt
+R0565 IMAGES: ALL CHECKS PASS
+EXIT=0

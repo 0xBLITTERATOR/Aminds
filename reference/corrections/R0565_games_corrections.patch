@@ -1,0 +1,1040 @@
+diff -ruN a/include/aminds/am_bus.h b/include/aminds/am_bus.h
+--- a/include/aminds/am_bus.h
++++ b/include/aminds/am_bus.h
+@@ -932,4 +932,13 @@
+  */
+ am_status_t am_bus_drive_pins_event(am_bus_t *bus);
+ 
++/*
++ * R0565 (ADR-0040 Amendment A1 G1, RATIFIED 2026-11-22) - VPOSW bit 15, the frame flop, written by a CPU word write to
++ * $DFF02A. Memory calls it from its custom-register write branch (memory -> bus, the R0467 shape of
++ * am_bus_drive_pins_event); it calls am_timing_set_field_long(bus->timing, is_long), the bus owning the clock's only
++ * non-const pointer (ADR-0015 E3). Rejects NULL (AM_ERROR_INVALID_ARGUMENT) and an uninitialized bus
++ * (AM_ERROR_NOT_INITIALIZED), as every bus entry does; the clock's own status otherwise.
++ */
++am_status_t am_bus_field_flop_write(am_bus_t *bus, int is_long);
++
+ #endif /* AMINDS_AM_BUS_H */
+diff -ruN a/include/aminds/am_chipset.h b/include/aminds/am_chipset.h
+--- a/include/aminds/am_chipset.h
++++ b/include/aminds/am_chipset.h
+@@ -660,7 +660,8 @@
+      * Copper-writable, outside CDANG's gate.
+      */
+     AM_CHIPSET_CUSTOM_CLXCON  = 185,   /* $DFF098, write - Denise (R0429) */
+-    AM_CHIPSET_CUSTOM_CLXDAT  = 186    /* $DFF00E, READ EFFECT   (R0429) */
++    AM_CHIPSET_CUSTOM_CLXDAT  = 186,   /* $DFF00E, READ EFFECT   (R0429) */
++    AM_CHIPSET_CUSTOM_VPOSW   = 187    /* $DFF02A, BEAM WRITE: bit 15, the frame flop (R0565, ADR-0040 A1 G1) */
+ };
+ 
+ /*
+@@ -713,7 +714,22 @@
+      * on the R0411 COPJMP precedent: `memory->chipset` is a non-const
+      * pointer and nothing is laundered.
+      */
+-    AM_CHIPSET_CUSTOM_CLASS_READ_EFFECT /* am_chipset_custom_read_effect - READS */
++    AM_CHIPSET_CUSTOM_CLASS_READ_EFFECT, /* am_chipset_custom_read_effect - READS */
++    /*
++     * R0565 (ADR-0040 Amendment A1 / ADR-0025 Amendment A1, G1,
++     * RATIFIED 2026-11-22) - THE BEAM-WRITE CLASS, for VPOSW $02A
++     * alone: its bit 15 writes the frame flop, which belongs to the
++     * clock, not to the chipset. A WORD WRITE only, and only when the
++     * memory has both the bus and the clock attached (else the
++     * window's placeholder, the bench posture); memory routes it to
++     * am_bus_field_flop_write (memory -> bus -> clock, R0467's shape)
++     * and am_chipset_custom_write never receives it. V8 and VHPOSW stay
++     * unclaimed: a write that rewrote the counters would let a memory
++     * access move machine time backwards (ADR-0025 D4); the flop moves
++     * no counter. A byte write stays ignored (CC-7); the Copper cannot
++     * write it ($02A is below $40, node0052, cop_move_allowed).
++     */
++    AM_CHIPSET_CUSTOM_CLASS_BEAM_WRITE  /* am_bus_field_flop_write via memory - WORD WRITES */
+ };
+ 
+ /*
+@@ -2039,7 +2055,8 @@
+      *               node0192's "must be turned on twice" means as state.
+      * dsk_synced  - WORDSYNC state, a DIFFERENT LIFETIME: set at every
+      *               DSKSYNC match, cleared WITH dsk_active and at no
+-     *               other time - so it SURVIVES a DMACON suspend and a
++     *               other time [R0565: and by a starting DSKLEN write
++     *               (ADR-0031 A3, CC-42)] - so it SURVIVES a DMACON suspend and a
+      *               resumed transfer continues mid-stream without
+      *               re-syncing (ADR-0031 D3 / M-11, a stated choice no
+      *               source makes; part of CC-26's row).
+@@ -2886,6 +2903,8 @@
+      * fetch window is clamped to DDF $18..$D8 (AM_CHIPSET_DDF_MIN/MAX)
+      * and plane 1 lands once per hires unit of 4 colour clocks, so a line
+      * carries at most (220 - 24)/4 = 49 landings (lores 25). 64 is the
++     * [R0565 (ADR-0026 A3): 50 hires landings for $18/$D8, the last
++     * unit at $DC and the window ending at $E0; still under 64]
+      * next power of two; on overflow the run flushes and the landing
+      * loads directly, which is still exact.
+      */
+diff -ruN a/include/aminds/am_cia.h b/include/aminds/am_cia.h
+--- a/include/aminds/am_cia.h
++++ b/include/aminds/am_cia.h
+@@ -195,8 +195,29 @@
+      */
+     uint8_t port_a_input;
+     uint8_t port_b_input;
++    /*
++     * R0565 (ADR-0022 Amendment A2, RATIFIED 2026-11-22; CC-43, CC-44, CC-45) - THE OUTPUT-MODE TRANSMISSION. node0140: "In
++     * the output mode, Timer A is used as the baud rate generator. Data is shifted out on the SP pin at 1/2 the underflow
++     * rate of Timer A ... After eight CNT pulses, an interrupt is generated". Eight CNT pulses at half the underflow rate are
++     * AM_CIA_SDR_OUT_UNDERFLOWS (16) Timer A underflows [inferred, the product of node0140's two figures; vAmiga's 15 is the
++     * recorded dissent].
++     *   sdr_out_left    - Timer A underflows still to go in a running transmission; 0 = idle. Set to 16 by an SDR write
++     *                     made with SPMODE = 1 when idle (CC-45); decremented by each Timer A underflow (am_cia_e_tick);
++     *                     zeroed by CRA SPMODE 1 -> 0 (CC-44). A running transmission implies SPMODE = 1 (the invariant
++     *                     that replaces a test in the tick, spec B rule 2).
++     *   sdr_out_pending - 1 = SDR was rewritten during a transmission: at the 16th underflow the next byte starts.
++     * Both are zeroed by am_cia_init's memset (and so by am_cia_reset), as the chip's other internal state is (node0153).
++     * The SP PIN is not driven from the data: CC-37 stands (SPMODE = 1 pulls it low whatever SDR holds), and CNT as an output
++     * is not modelled (no consumer on the A500's CIA-A; ADR-0022's deferral list keeps that one item).
++     */
++    uint8_t sdr_out_left;
++    uint8_t sdr_out_pending;
+ } am_cia_t;
+ 
++/* R0565 (ADR-0022 A2): Timer A underflows per output-mode byte - node0140's "eight CNT pulses" at "1/2 the underflow rate of
++ * Timer A" [inferred: their product]; WinUAE counts 16, vAmiga raises SP at 15 (the dissent). */
++#define AM_CIA_SDR_OUT_UNDERFLOWS 16u
++
+ am_status_t am_cia_init(am_cia_t *cia);
+ am_status_t am_cia_reset(am_cia_t *cia);
+ 
+diff -ruN a/include/aminds/am_cpu.h b/include/aminds/am_cpu.h
+--- a/include/aminds/am_cpu.h
++++ b/include/aminds/am_cpu.h
+@@ -18602,7 +18602,11 @@
+  * is correct - a primitive that executes exactly one instruction has
+  * nowhere to express "and now execute nothing". Still not modelled,
+  * disclosed: the TRACE exception's own path out of the stopped state,
+- * since trace is not modelled at all.
++ * since trace is not modelled at all. [R0565 (ADR-0087 D6, RATIFIED
++ * 2026-11-22): it is now - a STOP that began with T = 1 leaves
++ * trace_pending set, and the next machine step's am_cpu_take_trace
++ * clears `stopped`. The carrier of that rule is the PRM's STOP page
++ * (family text), not the UM, which is silent.]
+  *
+  * No adjacency hazard: both are fixed single-word opcodes distinct
+  * from every other already-implemented opcode in this codebase -
+@@ -19328,6 +19332,9 @@
+      * NOT modelled here, disclosed: the TRACE exception's own path out
+      * of the stopped state (trace is not modelled at all), and the
+      * external RESET/HALT lines.
++     * [R0565 (ADR-0087 D6): the trace's path out IS modelled - a third
++     * writer, am_cpu_take_trace, clears `stopped` when it takes a
++     * pending trace; the RESET/HALT lines are still not.]
+      */
+     int stopped;
+ 
+@@ -19365,6 +19372,15 @@
+      * covers the harnesses' direct am_memory_set_overlay calls.
+      */
+     int reset_line;
++
++    /* The opcode word of the instruction being executed (ADR-0011 A1, R0565). Written by am_cpu_execute_instruction
++     * immediately before dispatch, read only by am_cpu_raise_address_error's ae_consumed_bytes. 0 after init and reset. */
++    uint16_t cur_opcode;
++
++    /* 1 when the instruction now executing began with SR.T set and has not been dropped (ADR-0087 D1-D3, D8);
++     * the next machine step takes the trace. Writers: am_cpu_execute_instruction, am_cpu_raise_exception (4, 8, 10, 11),
++     * am_cpu_raise_address_error, am_cpu_take_trace, am_cpu_init/reset. The machine loop only reads it. */
++    uint8_t trace_pending;
+ } am_cpu_t;
+ 
+ /*
+@@ -19592,6 +19608,19 @@
+                                         uint8_t is_write, uint8_t is_instruction);
+ 
+ /*
++ * R0565 (ADR-0087 D4, RATIFIED 2026-11-22) - THE TRACE ENTRY. Takes the trace exception the instruction just executed left
++ * pending (cpu->trace_pending, sampled from SR.T at that instruction's start, UM 6.3.8: "If the T bit is set (on) at the
++ * beginning of the execution of an instruction, a trace exception is generated after the instruction is completed").
++ * Rejects NULL (AM_ERROR_INVALID_ARGUMENT), an uninitialized cpu (AM_ERROR_NOT_INITIALIZED) and an absent pending trace
++ * (AM_ERROR_INVALID_ARGUMENT). Then am_cpu_raise_exception(cpu, memory, 9): the short frame (the PC of the next instruction,
++ * the SR copy), S set, T cleared, vector 9, Table 8-14's Trace 34(4/3) published EXACT. ONLY ON SUCCESS it clears
++ * trace_pending and `stopped` (a traced STOP ends here, D6); on failure it changes neither, so the next step retries the
++ * trace entry (the untouched-on-failure contract). The machine calls it as the step's first clause, before the boundary
++ * poll (ADR-0087 D4; ADR-0015 D10 as annotated).
++ */
++am_status_t am_cpu_take_trace(am_cpu_t *cpu, am_memory_t *memory);
++
++/*
+  * Presents an autovectored interrupt request at `interrupt_level` to
+  * the CPU and lets the CPU ITSELF decide whether to take it - R0324,
+  * ADR-0012. Ground truth: M68000 8-/16-/32-Bit Microprocessors User's
+diff -ruN a/include/aminds/am_memory.h b/include/aminds/am_memory.h
+--- a/include/aminds/am_memory.h
++++ b/include/aminds/am_memory.h
+@@ -15,6 +15,12 @@
+  *     256 KB System ROM at $FC0000-$FFFFFF (AHRM Appendix D, node00D3,
+  *     research record F-M1). The interim store and its range check are
+  *     RETIRED - AM_MEMORY_INTERIM_SIZE has no successor alias.
++ *     [R0565 (ADR-0016 Amendment A1, RATIFIED 2026-11-22; CC-46): the
++ *     chip window is decoded through $1FFFFF - $080000-$1FFFFF repeats
++ *     the 512 KB at address AND $7FFFF, class ARBITRATED, for the CPU
++ *     and the untimed storage helpers alike; the reset overlay stays at
++ *     $000000-$03FFFF. H-M2 ("no mirrors") is re-decided for that range
++ *     only.]
+  *   - DEVICE WINDOWS AS NAMED PLACEHOLDERS: the CIA pages, the custom
+  *     chip register block, the RTC and auto-config spaces decode to
+  *     their documented windows, read as $0000 and ignore writes until
+@@ -417,6 +423,11 @@
+  *     narrowed it (ADR-0025 D4 as amended by ADR-0040 D4): the
+  *     interlace work arrived and needed neither register, because the
+  *     field mechanism never writes the counters.
++ *     [R0565 (ADR-0025 Amendment A1 = ADR-0040 Amendment A1, RATIFIED
++ *     2026-11-22): VPOSW's BIT 15 IS CLAIMED - the frame flop is not a
++ *     counter. A word write with the bus and the clock attached sets
++ *     LOF to bit 15 (class BEAM_WRITE, routed to am_bus_field_flop_write);
++ *     V8 and VHPOSW stay unclaimed, for the reason above.]
+  *
+  * The window's own row is untouched - still DEVICE, still ARBITRATED by
+  * inference H-M7, which the beam registers make consequential in a new
+diff -ruN a/include/aminds/am_timing.h b/include/aminds/am_timing.h
+--- a/include/aminds/am_timing.h
++++ b/include/aminds/am_timing.h
+@@ -229,6 +229,11 @@
+  */
+ am_status_t am_timing_tick(am_timing_t *timing);
+ 
++/* R0565 (ADR-0040 Amendment A1 G1): writes the frame flop (VPOSW bit 15) - stores is_long != 0, advances nothing; the
++ * current field's length follows it (C-IL7). Rejects NULL (AM_ERROR_INVALID_ARGUMENT) and an uninitialized clock
++ * (AM_ERROR_NOT_INITIALIZED). Its one caller is am_bus_field_flop_write, the bus owning the clock's only non-const pointer. */
++am_status_t am_timing_set_field_long(am_timing_t *timing, int is_long);
++
+ /*
+  * R0431 (ADR-0040 D3) - THE LACE INPUT, and the only way it ever enters
+  * this clock. Stores BPLCON0 bit 2 as the interlace request; any
+diff -ruN a/src/machine/am_bus.c b/src/machine/am_bus.c
+--- a/src/machine/am_bus.c
++++ b/src/machine/am_bus.c
+@@ -964,6 +964,18 @@
+     return am_drive_pins_event(bus->drive, bus->chipset, bus->timing->cck);
+ }
+ 
++/* R0565 (ADR-0040 Amendment A1 G1): the frame flop's write, memory -> bus -> clock. The contract is at the declaration. */
++am_status_t am_bus_field_flop_write(am_bus_t *bus, int is_long)
++{
++    if (bus == NULL) {
++        return AM_ERROR_INVALID_ARGUMENT;
++    }
++    if (!bus->initialized) {
++        return AM_ERROR_NOT_INITIALIZED;
++    }
++    return am_timing_set_field_long(bus->timing, is_long);
++}
++
+ am_status_t am_bus_trace_compare(const am_bus_trace_t *a,
+                                  const am_bus_trace_t *b,
+                                  am_bus_trace_divergence_t *out)
+diff -ruN a/src/machine/am_chipset.c b/src/machine/am_chipset.c
+--- a/src/machine/am_chipset.c
++++ b/src/machine/am_chipset.c
+@@ -2189,12 +2189,23 @@
+          * write has not been through the manual's sequence, and
+          * inventing a clear for it would answer a question no source
+          * asks.
++         * [R0565 (ADR-0031 Amendment A3, RATIFIED 2026-11-22; CC-42):
++         * the arming write still clears nothing, but the STARTING
++         * write - bit 15 now and before, node0192 step 4, "This
++         * actually starts the DMA" - clears `dsk_synced` too, a start
++         * written over a running transfer included (CC-42). The match
++         * that starts a WORDSYNC read (node0194, node0195) belongs to a
++         * started DMA: one seen while disarmed or only armed opens
++         * nothing that survives the start (Pang). DSKSYN in INTREQ is
++         * unchanged (set at every match), and the gate still survives a
++         * DMACON suspend.]
+          */
+         if ((value & AM_CHIPSET_DSKLEN_DMAEN) != 0u) {
+             if ((chipset->dsk_len & AM_CHIPSET_DSKLEN_DMAEN) != 0u) {
+                 uint16_t length = (uint16_t)(value & AM_CHIPSET_DSKLEN_LENGTH);
+ 
+                 chipset->dsk_active = 1u;
++                chipset->dsk_synced = 0u;   /* R0565 (ADR-0031 A3, CC-42): the starting write closes the WORDSYNC gate */
+                 /*
+                  * R0464 (A1.2 item 5) - LENGTH 0 KEEPS ITS RATIFIED
+                  * MEANING, and keeps it by arithmetic rather than by a
+@@ -2221,6 +2232,9 @@
+                  * words are discarded and never reach RAM or the disk.
+                  *
+                  * NOT CLEARED HERE: `dsk_synced` (ratified, below), and
++                 * [R0565 (ADR-0031 A3): `dsk_synced` IS cleared by this
++                 * starting write, just above - CC-42; still not by the
++                 * arming write]
+                  * a word ALREADY PRESENTED by the serializer - dsk_wout,
+                  * dsk_wout_valid and the clock. That word is on the
+                  * wire and finishes its period; re-phasing the clock
+@@ -2952,6 +2966,7 @@
+     case 0x0020u: select = AM_CHIPSET_CUSTOM_DSKPTH;    cls = AM_CHIPSET_CUSTOM_CLASS_WRITE; break;
+     case 0x0022u: select = AM_CHIPSET_CUSTOM_DSKPTL;    cls = AM_CHIPSET_CUSTOM_CLASS_WRITE; break;
+     case 0x0024u: select = AM_CHIPSET_CUSTOM_DSKLEN;    cls = AM_CHIPSET_CUSTOM_CLASS_WRITE; break;
++    case 0x002Au: select = AM_CHIPSET_CUSTOM_VPOSW;     cls = AM_CHIPSET_CUSTOM_CLASS_BEAM_WRITE; break;   /* R0565 (ADR-0040 A1 G1): bit 15 only, routed by memory */
+     case 0x0026u: select = AM_CHIPSET_CUSTOM_DSKDAT;    cls = AM_CHIPSET_CUSTOM_CLASS_WRITE; break;
+     case 0x007Eu: select = AM_CHIPSET_CUSTOM_DSKSYNC;   cls = AM_CHIPSET_CUSTOM_CLASS_WRITE; break;
+     /*
+@@ -3457,7 +3472,9 @@
+          * dsk_synced is set at EVERY match, whatever WORDSYNC says -
+          * ADR-0031 D1's own wording ("set at the sync match") - and
+          * being uniform costs nothing, because nothing reads the field
+-         * unless WORDSYNC is on.
++         * unless WORDSYNC is on. [R0565 (ADR-0031 A3, CC-42): a match
++         * seen before the transfer STARTS no longer opens the gate for
++         * it - the starting DSKLEN write clears `dsk_synced`.]
+          *
+          * DSKSYN IS INDEPENDENT OF WORDSYNC, and that is the whole of
+          * F-DK4: "In addition, the DSKSYNC bit in INTREQ is set when
+@@ -4071,6 +4088,10 @@
+  *
+  * It is not only fidelity. The clamp is what BOUNDS THE BUS'S DENIAL
+  * LOOP: a clamped window always ends by $DF (lores) or $DB (hires), so
++ * [R0565 (ADR-0026 Amendment A3): "ends by $DF in either mode" - at a
++ * clamped hires stop of $D8 the unit after the stop is fetched and the
++ * window ends at $E0; $DF < $E2 and hpos $00-$17 are not reached, so
++ * the argument holds as written]
+  * hpos $00-$17's twelve even slots are CPU-eligible on every line no
+  * matter what a program writes into the two registers. Without it a
+  * pathological DDF pair could deny the 68000 an entire line, and the
+@@ -4166,6 +4187,14 @@
+  *     fetched at this limit" MECHANICAL rather than a named exception:
+  *     at stop $D8 the pair's second unit would start at $DC, so it does
+  *     not happen; at stop $D4 it starts at $D8 and does.
++ *     [R0565 (ADR-0026 Amendment A3, RATIFIED 2026-11-22, his Q4 a):
++ *     EXCEPT WHEN THE MASKED-CLAMPED DDFSTOP ITSELF IS $D8 - then the
++ *     further unit IS fetched, at $DC, and the window ends at $E0:
++ *     node0072's "DDFSTRT = DDFSTOP - (4 * (word count - 2)) for high
++ *     resolution", 44 words at $30/$D8 (Lionheart) and 50 at $18/$D8.
++ *     node0085's "only one word is fetched at this limit" is the
++ *     recorded dissent, R-DDF-D8. A stop of $D4-$D7 that A1's rounding
++ *     lands on $D8 keeps the suppression ($38/$D4 = 41).]
+  *
+  * TWO PROPERTIES THIS COMPUTATION HAS, both load-bearing elsewhere:
+  *
+@@ -4191,6 +4220,7 @@
+     uint16_t mask = hires ? 0x00FCu : 0x00F8u;
+     uint16_t start = (uint16_t)(chipset->ddfstrt & mask & 0x00FFu);
+     uint16_t stop = (uint16_t)(chipset->ddfstop & mask & 0x00FFu);
++    uint16_t clamped_stop;
+     uint16_t last;
+ 
+     w.unit = hires ? 4u : 8u;
+@@ -4200,6 +4230,7 @@
+     if (stop > AM_CHIPSET_DDF_MAX) {
+         stop = AM_CHIPSET_DDF_MAX;
+     }
++    clamped_stop = stop;   /* R0565 (ADR-0026 A3): the masked-clamped stop, before A1's rounding */
+     w.start = start;
+     if (stop < start) {
+         /* CONVENTION CC-15, re-scoped to the genuine residue: a window
+@@ -4214,6 +4245,9 @@
+      * FIRST ROUNDED UP TO THE DDFSTRT-ANCHORED 8-CCK BLOCK GRID, unless
+      * the rounded stop would pass the $D8 clamp, in which case it
+      * stands unrounded. Fact 4 above then runs on that stop, unchanged.
++     * [R0565 (ADR-0026 A3): fact 4 runs on it with A3's one clause - the
++     * further hires unit is also fetched when the CLAMPED stop (kept
++     * below as clamped_stop, before this rounding) is $D8.]
+      *
+      * IT IS PLACED HERE, AFTER CC-15's RETURN, AND THE ORDER IS THE
+      * RULE: an INVERTED window is never rounded, because rounding one
+@@ -4236,7 +4270,12 @@
+         }
+     }
+     last = stop;
+-    if (hires && (uint16_t)(stop + w.unit) <= AM_CHIPSET_DDF_MAX) {
++    /* R0565 (ADR-0026 A3): the further hires unit, suppressed past the $D8
++     * clamp except at a masked-clamped stop of $D8 itself (node0072's
++     * formula; node0085 the dissent). There the rounding never moved the
++     * stop ($D8 is on the grid, or the rounding would pass $D8), so
++     * stop == clamped_stop == $D8 and last is $DC. */
++    if (hires && ((uint16_t)(stop + w.unit) <= AM_CHIPSET_DDF_MAX || clamped_stop == AM_CHIPSET_DDF_MAX)) {
+         last = (uint16_t)(stop + w.unit);
+     }
+     w.end = (uint16_t)(last + w.unit);
+@@ -4329,6 +4368,8 @@
+  *   DEFENSIVE AND UNREACHABLE. Proof, both modes: the $D8 clamp puts
+  *   the last unit's start at $D8 at the latest, so the window ends by
+  *   $DB in hires (4-CCK unit) and $DF in lores (8-CCK unit) - both
++ *   [R0565 (ADR-0026 A3): "$DF in either mode" - a clamped hires stop
++ *   of $D8 fetches its further unit at $DC and the window ends at $E0]
+  *   short of the 227/228-CCK line, so the ordinary clause above has
+  *   always fired long before hpos reaches 0 again. It is kept as
+  *   defence and NAMED as unreachable (Manifest Sec 7.2), not presented
+@@ -4450,6 +4491,8 @@
+                  *
+                  * ON OVERFLOW - the 50th landing of a line the DDF clamps
+                  * to at most 49 - the run is flushed and the landing
++                 * [R0565 (ADR-0026 A3): at most 50 - $18/$D8 hires
++                 * lands 50 times, ending at $E0; 64 still covers it]
+                  * loads directly. Still exact; see the header for why 64
+                  * is not a load-bearing constant.
+                  */
+diff -ruN a/src/machine/am_cia.c b/src/machine/am_cia.c
+--- a/src/machine/am_cia.c
++++ b/src/machine/am_cia.c
+@@ -164,6 +164,9 @@
+      * computer." (R0419 Gate 2, F-1.)
+      * The intra-chip SDR-output->CNT loop (node0140) is
+      * documented-but-deferred (ADR-0022 D5's list).
++     * [R0565 (ADR-0022 Amendment A2): output-mode SHIFTING is now
++     * modelled, just below - 16 Timer A underflows to SP. CNT as an
++     * OUTPUT is not, and stays on the deferral list.]
+      */
+     if ((cia->cra & AM_CIA_CR_START) != 0u
+             && (cia->cra & AM_CIA_CRA_INMODE) == 0u) {
+@@ -171,6 +174,33 @@
+     }
+ 
+     /*
++     * R0565 (ADR-0022 Amendment A2, RATIFIED 2026-11-22) - THE OUTPUT
++     * MODE'S COUNT. Each Timer A underflow of a running transmission
++     * counts one; at the 16th SP is raised through icr_raise (so DATA,
++     * IR and /IRQ follow the mask as for every source, node0142), and a
++     * pending byte starts the next 16 (node0140: "If the serial data
++     * register was reloaded with new information prior to this
++     * interrupt, the new data will automatically be loaded into the
++     * shift register and transmission will continue").
++     * `ta_underflowed` is set only when Timer A runs (START, INMODE 0):
++     * a stopped timer holds the count and a one-shot timer advances it
++     * once per restart (CC-43). NO SPMODE TEST HERE, deliberately: a
++     * transmission starts only from an SDR write with SPMODE = 1 (CC-45)
++     * and is abandoned on SPMODE 1 -> 0 (CC-44), so sdr_out_left != 0
++     * implies SPMODE = 1 (the spec's invariant, asserted by T-B10).
++     */
++    if (ta_underflowed && cia->sdr_out_left != 0u) {
++        cia->sdr_out_left--;
++        if (cia->sdr_out_left == 0u) {
++            icr_raise(cia, AM_CIA_ICR_SP);
++            if (cia->sdr_out_pending != 0u) {
++                cia->sdr_out_pending = 0u;
++                cia->sdr_out_left = AM_CIA_SDR_OUT_UNDERFLOWS;
++            }
++        }
++    }
++
++    /*
+      * Timer B (node0148): INMODE 00=E, 01=CNT edges, 10=Timer A
+      * underflows, 11="Timer A underflow pulses WHILE CNT pin is held
+      * high". Mode 01 cannot fire (no CNT driver, no edges). Mode 11
+@@ -664,8 +694,28 @@
+          * it needs Timer A as a baud generator and drives CNT as an
+          * output (node0140) - a separate mechanism with no consumer
+          * yet. A guest write to SDR therefore still only stores.
++         * [R0565 (ADR-0022 Amendment A2, RATIFIED 2026-11-22): no
++         * longer - Double Dragon and Shinobi are its consumers. A write
++         * with SPMODE = 1 starts a transmission when none is running,
++         * and otherwise marks the byte pending (node0140: "Transmission
++         * will start following a write to the serial data register").
++         * CC-45: the test is made on the CRA AT THE WRITE - a byte
++         * written with SPMODE = 0 is never transmitted by a later
++         * SPMODE 0->1. CC-43: START and RUNMODE are not tested - a
++         * stopped or one-shot Timer A arms all the same. The count
++         * begins with the first underflow AFTER the write: the E tick
++         * runs before any CPU transfer at its CCK (am_chipset_tick), so
++         * an underflow in the write's own colour clock preceded it.
++         * CNT as an output is still not modelled.]
+          */
+         cia->sdr = value;
++        if ((cia->cra & AM_CIA_CRA_SPMODE) != 0u) {
++            if (cia->sdr_out_left == 0u) {
++                cia->sdr_out_left = AM_CIA_SDR_OUT_UNDERFLOWS;
++            } else {
++                cia->sdr_out_pending = 1u;
++            }
++        }
+         return AM_OK;
+     case AM_CIA_REG_ICR:
+         /*
+@@ -685,6 +735,16 @@
+         }
+         return AM_OK;
+     case AM_CIA_REG_CRA:
++        /* R0565 (ADR-0022 Amendment A2, CC-44): a write that takes
++         * SPMODE from 1 to 0 abandons a running transmission and its
++         * pending byte; no SP is raised for it, and an SP already
++         * raised stays in ICR (the counters are abandoned, not the
++         * interrupt). The sources are silent; vAmiga's reading. Tested
++         * before `cra` is overwritten, below. */
++        if ((cia->cra & AM_CIA_CRA_SPMODE) != 0u && (value & AM_CIA_CRA_SPMODE) == 0u) {
++            cia->sdr_out_left = 0u;
++            cia->sdr_out_pending = 0u;
++        }
+         if ((value & AM_CIA_CR_LOAD) != 0u) {
+             /* strobe (node0146: "there is no data storage; bit 4 will
+              * always read back a zero and writing a 0 has no effect") */
+diff -ruN a/src/machine/am_cpu.c b/src/machine/am_cpu.c
+--- a/src/machine/am_cpu.c
++++ b/src/machine/am_cpu.c
+@@ -1728,7 +1728,9 @@
+  *   - 0-3: reset and bus error - not instruction-originated, or not
+  *     modelled (vector 3, Address Error, has its own primitive and its
+  *     own convention, below);
+- *   - 9 (Trace): no code generates it yet;
++ *   - 9 (Trace): no code generates it yet; [R0565 (ADR-0087, RATIFIED
++ *     2026-11-22): it does now - am_cpu_take_trace - and vector 9 has
++ *     its Table 8-14 row, Trace 34(4/3), below]
+  *   - 10/11 (A-line/F-line): Table 8-14 has NO row for them, so
+  *     publishing anything would fabricate (Manifest Sec 6.4);
+  *   - 24-31 (interrupt entry): excluded, because the entry path
+@@ -1757,6 +1759,10 @@
+  */
+ static int timing_exception_entry_cell(uint8_t vector_number, am_cpu_timing_cell_t *out_cell)
+ {
++    if (vector_number == 9u) {
++        out_cell->n = 34u; out_cell->r = 4u; out_cell->w = 3u; /* Trace, Table 8-14 (R0565, ADR-0087 D4) */
++        return 1;
++    }
+     if (vector_number >= 32u && vector_number <= 47u) {
+         out_cell->n = 34u; out_cell->r = 4u; out_cell->w = 3u; /* TRAP Instruction */
+         return 1;
+@@ -1863,6 +1869,12 @@
+      * and zeroed here for exactly the same reason am_cpu_init needs no
+      * such line - its memset already covers it. */
+     cpu->reset_line = 0;
++    /* R0565 (ADR-0011 A1, ADR-0087 D1): no instruction is executing and no
++     * trace is pending after a reset (the reset exception drops a trace,
++     * UM 6.3.8). In the commit block for `stopped`'s reason; am_cpu_init's
++     * memset covers both. */
++    cpu->cur_opcode = 0u;
++    cpu->trace_pending = 0u;
+     /* R0326: the field belongs to the commit block, so the failure
+      * paths above still leave cpu completely untouched. Cleared, not
+      * published: the RESET SEQUENCE's own documented cost (Table 8-14,
+@@ -1918,9 +1930,153 @@
+     if (timing_exception_entry_cell(vector_number, &entry_cell)) {
+         timing_publish_cell(cpu, (uint16_t)AM_CPU_TIMING_KIND_EXACT, &entry_cell);
+     }
++    /* R0565 (ADR-0087 D2): an illegal (4), privileged (8) or line A/F (10,
++     * 11) instruction is not traced - "If the instruction is not executed
++     * because ... the instruction is illegal or privileged, the trace
++     * exception does not occur" (UM 6.3.8; line A/F by UM 6.3.6's
++     * "Illegal and Unimplemented Instructions" [inferred]). TRAP, TRAPV,
++     * CHK and divide by zero keep it (D3). On success only. */
++    if (vector_number == 4u || vector_number == 8u || vector_number == 10u || vector_number == 11u) {
++        cpu->trace_pending = 0u;
++    }
++    return AM_OK;
++}
++
++/*
++ * R0565 (ADR-0087 D4, RATIFIED 2026-11-22) - the trace entry; the contract is at its declaration in am_cpu.h. The CPU
++ * module stays the only writer of CPU state (Manifest Sec 15.6): the machine reads trace_pending and calls this.
++ */
++am_status_t am_cpu_take_trace(am_cpu_t *cpu, am_memory_t *memory)
++{
++    am_status_t status;
++
++    if (cpu == NULL) {
++        return AM_ERROR_INVALID_ARGUMENT;
++    }
++    if (!cpu->initialized) {
++        return AM_ERROR_NOT_INITIALIZED;
++    }
++    if (cpu->trace_pending == 0u) {
++        return AM_ERROR_INVALID_ARGUMENT;
++    }
++    status = am_cpu_raise_exception(cpu, memory, 9u);
++    if (status != AM_OK) {
++        return status;   /* trace_pending and stopped untouched: the next step retries the entry */
++    }
++    cpu->trace_pending = 0u;
++    cpu->stopped = 0;    /* D6: a traced STOP resumes through its trace (PRM STOP, the family text) */
+     return AM_OK;
+ }
+ 
++/*
++ * R0565 (ADR-0011 Amendment A1, RATIFIED 2026-11-22; convention CC-47) - THE BYTES OF THE INSTRUCTION CONSUMED BEFORE A
++ * DATA ACCESS FAULTED: 2 (the opcode word) + the extension words read before the faulting access, so that a data-access
++ * Address Error stacks X + ae_consumed_bytes (UM 6.3.9.1: "advanced 2-10 bytes beyond the address of the first word of the
++ * instruction that made the reference causing the bus error"; 6.3.10: the same for an address error). Extension words are
++ * consumed in instruction-stream order, each operand's immediately before its first access, so for every instruction but
++ * MOVE this is the instruction's length, and for MOVE a source fault excludes the destination's words. This instruction's
++ * own words only (his E-1 a): WinUAE's prefetch adjustments are not followed (R-AE-PREFETCH).
++ *
++ * Decoded from cpu->cur_opcode, the opcode word am_cpu_execute_instruction stored before dispatch; it reads no memory and
++ * costs nothing on the hot path. THE TABLE, in this order (spec section E item 3):
++ *   MOVE/MOVEA (lines 1-3)                         2 + src (read) / 2 + src + dst (write); sizes in BYTES (1, 2, 4)
++ *   0000 1000 xx eeeeee  static bit ops            2 + 2 + ea
++ *   0000 ddd1 xx 001 aaa MOVEP                     2 + 2
++ *   0000 ddd1 xx eeeeee  dynamic bit ops           2 + ea
++ *   ORI/ANDI/EORI to CCR and SR                    4
++ *   0000 xxx0 ss eeeeee  the other immediates      2 + (ss == 10 ? 4 : 2) + ea
++ *   0100 1x00 1s eeeeee, mode >= 2  MOVEM          2 + 2 + ea
++ *   0100 1110 0101 0rrr  LINK                      4
++ *   0100 1110 0111 0010  STOP                      4
++ *   0100 1110 01xx xxxx  every other (TRAP, UNLK, MOVE USP, RESET, NOP, RTE, RTS, TRAPV, RTR)   2
++ *   0110 cccc dddddddd   Bcc/BSR                   d8 == 0 ? 4 : 2
++ *   0101 cccc 11 001 rrr DBcc                      4
++ *   1110 xxxx ss xxxxxx, ss != 11  register shifts 2 (bits 5-3 are a count/register and a type, not a mode)
++ *   1110 0xxx 11 eeeeee  memory shifts             2 + ea
++ *   every other <ea> form (lines 4, 5, 8, 9, B, C, D)   2 + ea, the size from the size field where the <ea> may be #imm
++ *   register-only forms (the <ea> mode 0 or 1, the register-pair forms)   2 (ea is 0 for modes 0 and 1)
++ * Two lines and one opcode carry no <ea> in bits 5-0 and the table names no row for them; they are given the opcode word
++ * alone, 2, so the function has no undefined input: line 7 (MOVEQ, register-only), lines A/F (unimplemented, vector 10/11)
++ * and ILLEGAL $4AFC (whose bits 5-0 would otherwise decode as TAS #imm; found by T-E-LEN at Gate 3). None of them,
++ * nor the register-only forms, the CCR/SR immediates or the register shifts, can reach this function at a data fault.
++ */
++static uint32_t ea_extension_bytes(uint8_t mode, uint8_t reg, uint8_t size);
++
++static uint32_t ae_consumed_bytes(uint16_t op, uint8_t is_write)
++{
++    uint8_t mode = (uint8_t)((op >> 3) & 7u);
++    uint8_t reg = (uint8_t)(op & 7u);
++
++    switch (op >> 12) {
++    case 0x1u: case 0x2u: case 0x3u: {
++        /* MOVE/MOVEA: MOVE's size code 1 = byte, 3 = word, 2 = long, converted to BYTES (ea_extension_bytes tests 4) */
++        uint8_t nb = (uint8_t)(((op >> 12) == 1u) ? 1u : (((op >> 12) == 3u) ? 2u : 4u));
++        uint32_t src = ea_extension_bytes(mode, reg, nb);
++
++        if (is_write == 0u) {
++            return 2u + src;
++        }
++        return 2u + src + ea_extension_bytes((uint8_t)((op >> 6) & 7u), (uint8_t)((op >> 9) & 7u), nb);
++    }
++    case 0x0u: {
++        uint8_t ss = (uint8_t)((op >> 6) & 3u);
++
++        if ((op & 0xFF00u) == 0x0800u) {
++            return 2u + 2u + ea_extension_bytes(mode, reg, 1u);           /* static bit ops: the bit-number word */
++        }
++        if ((op & 0x0138u) == 0x0108u) {
++            return 2u + 2u;                                                /* MOVEP: its displacement word */
++        }
++        if ((op & 0x0100u) != 0u) {
++            return 2u + ea_extension_bytes(mode, reg, 1u);                 /* dynamic bit ops */
++        }
++        if (op == 0x003Cu || op == 0x007Cu || op == 0x023Cu || op == 0x027Cu || op == 0x0A3Cu || op == 0x0A7Cu) {
++            return 4u;                                                     /* ORI/ANDI/EORI to CCR and to SR */
++        }
++        return 2u + ((ss == 2u) ? 4u : 2u)
++                  + ea_extension_bytes(mode, reg, (uint8_t)((ss == 0u) ? 1u : ((ss == 1u) ? 2u : 4u)));   /* the immediates */
++    }
++    case 0x4u:
++        if ((op & 0xFB80u) == 0x4880u && mode >= 2u) {
++            return 2u + 2u + ea_extension_bytes(mode, reg, 2u);           /* MOVEM: the register mask word */
++        }
++        if ((op & 0xFFF8u) == 0x4E50u) {
++            return 2u + 2u;                                                /* LINK: its displacement word */
++        }
++        if (op == 0x4E72u) {
++            return 2u + 2u;                                                /* STOP: its immediate */
++        }
++        if ((op & 0xFFC0u) == 0x4E40u) {
++            return 2u;                                                     /* TRAP, UNLK, MOVE USP, RESET, NOP, RTE, RTS, TRAPV, RTR */
++        }
++        if (op == 0x4AFCu) {
++            return 2u;   /* ILLEGAL: no <ea> (its bits 5-0 are not an operand); vector 4, never a data fault */
++        }
++        return 2u + ea_extension_bytes(mode, reg, 2u);                     /* no line-4 form has a long #imm on a 68000 */
++    case 0x5u:
++        if ((op & 0x00F8u) == 0x00C8u) {
++            return 4u;                                                     /* DBcc: its displacement word */
++        }
++        return 2u + ea_extension_bytes(mode, reg, 2u);                     /* ADDQ, SUBQ, Scc */
++    case 0x6u:
++        return ((op & 0x00FFu) == 0u) ? 4u : 2u;                           /* Bcc/BSR: a 16-bit displacement word or none */
++    case 0x8u: case 0x9u: case 0xBu: case 0xCu: case 0xDu: {
++        uint8_t opmode = (uint8_t)((op >> 6) & 7u);
++        uint8_t line = (uint8_t)(op >> 12);
++        uint8_t nb = (uint8_t)((opmode == 2u || (opmode == 7u && (line == 0x9u || line == 0xBu || line == 0xDu))) ? 4u : 2u);
++
++        return 2u + ea_extension_bytes(mode, reg, nb);                     /* .L, or ADDA/SUBA/CMPA .L: a long #imm */
++    }
++    case 0xEu:
++        if (((op >> 6) & 3u) != 3u) {
++            return 2u;                                                     /* register shifts and rotates */
++        }
++        return 2u + ea_extension_bytes(mode, reg, 2u);                     /* memory shifts */
++    default:
++        return 2u;                                                         /* line 7 (MOVEQ), lines A and F */
++    }
++}
++
+ am_status_t am_cpu_raise_address_error(am_cpu_t *cpu, am_memory_t *memory,
+                                         uint32_t fault_address, uint8_t function_code,
+                                         uint8_t is_write, uint8_t is_instruction)
+@@ -1928,6 +2084,7 @@
+     am_status_t status;
+     uint32_t handler_address;
+     uint32_t new_ssp;
++    uint32_t pushed_pc;
+     uint16_t old_sr;
+     uint16_t status_word;
+ 
+@@ -1953,8 +2110,15 @@
+     /* Real hardware push order: pc first (highest address, new_ssp+10), sr second
+      * (new_ssp+8), ir third (new_ssp+6, disclosed placeholder - see am_cpu_raise_
+      * address_error's own doc comment), fault_address fourth (new_ssp+2), status
+-     * word last (new_ssp+0, the new top of stack). */
+-    status = am_memory_write32(memory, new_ssp + 10u, cpu->pc);
++     * word last (new_ssp+0, the new top of stack). [R0565 (ADR-0011 A1): the
++     * pc pushed for a DATA access is X + 2 + E, CC-47, below.] */
++    /* R0565 (ADR-0011 Amendment A1, CC-47): a DATA access stacks X + 2 + the
++     * extension bytes consumed before it (ae_consumed_bytes, from the
++     * executing opcode; cpu->pc is still X - handlers never advance pc
++     * before their accesses succeed). The instruction-fetch case keeps the
++     * odd fetch address, out of R0565's scope (R-AE-FETCHPC). */
++    pushed_pc = (is_instruction != 0u) ? cpu->pc : cpu->pc + ae_consumed_bytes(cpu->cur_opcode, is_write);
++    status = am_memory_write32(memory, new_ssp + 10u, pushed_pc);
+     if (status != AM_OK) {
+         return status; /* cpu AND memory both completely untouched: the pc push failed first */
+     }
+@@ -1988,6 +2152,10 @@
+      * wrapper or call-site edit at all. */
+     timing_publish_cell(cpu, (uint16_t)AM_CPU_TIMING_KIND_CONVENTION,
+                         &k_timing_address_error_entry);
++    /* R0565 (ADR-0087 D2): an instruction aborted by an address error is not
++     * traced (UM 6.3.8) - every caller: the data wrappers and the odd-pc
++     * fetch check (whose trace D8 has already dropped). On success only. */
++    cpu->trace_pending = 0u;
+     return AM_OK;
+ }
+ 
+@@ -2260,6 +2428,12 @@
+  *
+  * Only a first representative slice of handlers is converted so far -
+  * see ADR-0011's own Consequences for the tracked rollout campaign.
++ *
++ * [R0565 (ADR-0011 Amendment A1, RATIFIED 2026-11-22; CC-47): the frame
++ * these wrappers raise no longer stacks the faulting instruction's own
++ * address - am_cpu_raise_address_error stacks X + 2 + the extension
++ * bytes consumed before the access (ae_consumed_bytes). The wrappers
++ * themselves are unchanged.]
+  */
+ static uint8_t data_access_function_code(const am_cpu_t *cpu)
+ {
+@@ -55910,6 +56084,19 @@
+      * across a failed execution would let one RESET be consumed twice.
+      */
+     cpu->reset_line = 0;
++    /*
++     * R0565 (ADR-0087 D1, RATIFIED 2026-11-22) - T IS SAMPLED AT THE
++     * INSTRUCTION'S START: "If the T bit is set (on) at the beginning of
++     * the execution of an instruction, a trace exception is generated
++     * after the instruction is completed" (UM 6.3.8). Beside reset_line,
++     * before the odd-pc check (so a fetch Address Error drops it through
++     * the primitive, D2) and before dispatch (so an SR write inside the
++     * instruction moves nothing it began with, D7). The same stated
++     * deviation from untouched-on-failure as reset_line: a transient report
++     * about the instruction now executing. On ANY failed return it is
++     * cleared again below (ADR-0015 D6's retry samples T at its own top).
++     */
++    cpu->trace_pending = (uint8_t)((cpu->sr & AM_CPU_SR_TRACE) != 0u);
+ 
+     if ((cpu->pc & 1u) != 0u) {
+         /* R0310/ADR-0010: instruction-fetch Address Error - checked BEFORE the opcode
+@@ -55917,7 +56104,11 @@
+          * 6=supervisor program, 2=user program (standard MC68000 function-code
+          * encoding); is_write=0 (a read); is_instruction=1. */
+         uint8_t function_code = ((cpu->sr & AM_CPU_SR_SUPERVISOR) != 0u) ? 6u : 2u;
+-        return am_cpu_raise_address_error(cpu, memory, cpu->pc, function_code, 0u, 1u);
++        status = am_cpu_raise_address_error(cpu, memory, cpu->pc, function_code, 0u, 1u);
++        if (status != AM_OK) {
++            cpu->trace_pending = 0u;   /* R0565 (ADR-0087 D1): a failed execution leaves no trace pending */
++        }
++        return status;
+     }
+ 
+     /*
+@@ -55936,6 +56127,7 @@
+      */
+     status = am_memory_prefetch_read16(memory, cpu->pc, &opcode);
+     if (status != AM_OK) {
++        cpu->trace_pending = 0u;   /* R0565 (ADR-0087 D1): as it was before this call - the sample is undone */
+         return status; /* cpu untouched */
+     }
+ 
+@@ -56005,10 +56197,21 @@
+          * moves to the instruments, which is why R0402 repairs all four
+          * of them rather than deferring them.
+          */
+-        return am_cpu_raise_exception(cpu, memory, 4u);
++        cpu->cur_opcode = opcode;   /* R0565 (ADR-0011 A1): the field always names the opcode being executed */
++        status = am_cpu_raise_exception(cpu, memory, 4u);
++        if (status != AM_OK) {
++            cpu->trace_pending = 0u;   /* R0565 (ADR-0087 D1) */
++        }
++        return status;
+     }
+ 
+     entry = &k_opcode_table[row - 1u];
++    /* R0565 (ADR-0011 Amendment A1, CC-47): the executing opcode, read by
++     * am_cpu_raise_address_error's ae_consumed_bytes if a data access of
++     * this instruction faults. Immediately before dispatch; nothing else
++     * writes it (A1.2 item 6: the second write ahead of dispatch, after
++     * reset_line, on the same argument). */
++    cpu->cur_opcode = opcode;
+     status = entry->handler(cpu, memory, opcode);
+     /* R0326/ADR-0014 Decision 3 - the freshness backstop. A row
+      * whose timing data is not attached yet reports a disclosed
+@@ -56042,5 +56245,22 @@
+         uint16_t ahead;
+         (void)am_memory_read16(memory, cpu->pc, &ahead);
+     }
++    /*
++     * R0565 (ADR-0087 D8, CC-48 (1), decided by his answer within "a: tutte
++     * raccomandate (Recommended)"): an instruction that completes with an
++     * odd pc is not traced - the Address Error of the next fetch, raised as
++     * today at the next execution's top, belongs to this instruction (UM
++     * 6.3.8's "aborted by ... address error" [inferred]). Next to the
++     * fetch-ahead's own pc test so the compiler shares it.
++     */
++    if (status == AM_OK && (cpu->pc & 1u) != 0u) {
++        cpu->trace_pending = 0u;
++    }
++    /* R0565 (ADR-0087 D1, Gate 2 condition 7): a failed execution is retried
++     * as the same work (ADR-0015 D6), and the retry samples T at its own
++     * top; a flag left set would make the next step take a trace instead. */
++    if (status != AM_OK) {
++        cpu->trace_pending = 0u;
++    }
+     return status;
+ }
+diff -ruN a/src/machine/am_machine.c b/src/machine/am_machine.c
+--- a/src/machine/am_machine.c
++++ b/src/machine/am_machine.c
+@@ -251,6 +251,44 @@
+     machine->bus.cpu_word_cycles = 0u;
+ 
+     /*
++     * (1b) THE TRACE ENTRY, R0565 (ADR-0087 D4, RATIFIED 2026-11-22;
++     *      convention CC-48 (2)): when the instruction the previous step
++     *      executed began with SR.T set and was not dropped (D2, D8), THIS
++     *      STEP IS ITS TRACE - "After the execution of the instruction is
++     *      complete and before the start of the next instruction, exception
++     *      processing for a trace begins" (UM 6.3.8) - and it is taken
++     *      BEFORE the boundary poll below, because "Within group 1, trace
++     *      has priority over external interrupts" (UM 6.2.3): a pending
++     *      interrupt is taken at the next step's poll, its frame above the
++     *      trace frame, and its handler returns to the trace handler.
++     *      Placed immediately after clause (1)'s zeroing, so the trace step
++     *      never charges the previous step's word cycles to its own
++     *      boundary. The entry's vector read and pushes are timed bus cycles
++     *      (CC-41's next sample is its last, D5); the boundary charges the
++     *      published Trace 34(4/3) exactly as clause (ii) charges the
++     *      interrupt's cell; the step-end stamp follows (R0563 D-A2.2). A
++     *      failure follows clause (ii)'s contract: settle, return the
++     *      status; am_cpu_take_trace left the trace pending, so the next
++     *      step retries it. The flag is READ here and written nowhere in
++     *      this file: the CPU module is its only writer (Sec 15.6).
++     */
++    if (machine->cpu.trace_pending) {
++        status = am_cpu_take_trace(&machine->cpu, &machine->memory);
++        if (status != AM_OK) {
++            settle_status = am_bus_settle(&machine->bus, &machine->memory);
++            if (settle_status != AM_OK) {
++                return settle_status;
++            }
++            return status;
++        }
++        status = am_bus_instruction_boundary(&machine->bus,
++                                             machine->cpu.last_instruction_timing.n,
++                                             &machine->memory);
++        machine->bus.cpu_req_end = machine->timing.cck;   /* R0563 (ADR-0023 A2, D-A2.2): the step-end stamp */
++        return status;
++    }
++
++    /*
+      * (2) THE BOUNDARY POLL, at the START of the step - the MC68000
+      *     samples interrupts "between instruction executions" (User's
+      *     Manual Sec 6.3.2); Figure 5-11 (UM p.5-10) places the sample
+@@ -277,6 +315,10 @@
+      *     boundary-pending source (trace, or an external reset) must
+      *     implement Table 6-3's ordering at this point and must not
+      *     assume this code already does.
++     *     [R0565 (ADR-0087 D4): DISCHARGED FOR TRACE - a pending trace is
++     *     the step's clause (1b) above, taken before this poll, so trace
++     *     precedes the interrupt as Table 6-3 and UM 6.2.3 order them. The
++     *     external reset stays named.]
+      *
+      *     R0407 CHECKED THAT TRIGGER AND DID NOT TRIP IT (ADR-0023 D7,
+      *     finding F-19): Paula's arrival brings real interrupt SOURCES,
+@@ -416,6 +458,9 @@
+          *     Its two writers are handle_stop and
+          *     am_cpu_request_autovector_interrupt, both inside the CPU
+          *     module (Manifest Sec 15.6, ADR-0015 Decision 10).
++         *     [R0565 (ADR-0087 D6): a third, am_cpu_take_trace - a STOP
++         *     that began with T = 1 leaves the stopped state through
++         *     clause (1b)'s trace entry, not through clause (ii).]
+          *
+          *     R0410 (ADR-0026 D4): THIS SITE PASSES THE STORAGE VIEW
+          *     LIKE THE OTHER SEVEN, and it is the one a reader would be
+diff -ruN a/src/machine/am_memory.c b/src/machine/am_memory.c
+--- a/src/machine/am_memory.c
++++ b/src/machine/am_memory.c
+@@ -122,9 +122,19 @@
+ } region_row_t;
+ 
+ static const region_row_t k_window_table[] = {
+-    { 0x000000u, 0x07FFFFu, AM_MEMORY_REGION_CHIP, AM_BUS_ACCESS_ARBITRATED },       /* F-M1 rows 1-2: 512 KB chip (reference config) */
+-    /* $080000-$0FFFFF Extended chip: deliberately undecoded on the A500
+-     * reference configuration (ADR-0016 D1) -> UNMAPPED fall-through. */
++    { 0x000000u, 0x1FFFFFu, AM_MEMORY_REGION_CHIP, AM_BUS_ACCESS_ARBITRATED },       /* F-M1 rows 1-2: 512 KB chip repeated through $1FFFFF (ADR-0016 A1, CC-46) */
++    /* [R0565 (ADR-0016 Amendment A1, RATIFIED 2026-11-22; CC-46): the
++     * two lines that stood here read "$080000-$0FFFFF Extended chip:
++     * deliberately undecoded on the A500 reference configuration
++     * (ADR-0016 D1) -> UNMAPPED fall-through." H-M2 is re-decided for
++     * $080000-$1FFFFF only: with 512 KB of chip RAM a CPU access there
++     * (and an untimed storage access, A1.2 item 2) is chip RAM at
++     * address AND $7FFFF - node00D3 names the range chip RAM's ("08 0000
++     * - 0F FFFF 512K Extended chip RAM"; "10 0000 - 1F FFFF Reserved"),
++     * both emulators repeat it, Toki's trainer runs from $0F0000. The
++     * offset mask is resolve_cycle's, below; the reset overlay stays at
++     * $000000-$03FFFF only (resolve_timed_cycle, H-M6; WinUAE's dissent
++     * is R-CHIP-OVL).] */
+     { 0x200000u, 0x9FFFFFu, AM_MEMORY_REGION_DEVICE, AM_BUS_ACCESS_UNCONDITIONED },  /* F-M1: primary auto-config space (unclaimed placeholder) */
+     { 0xBFD000u, 0xBFDFFFu, AM_MEMORY_REGION_DEVICE, AM_BUS_ACCESS_ESYNC },         /* F-M1: 8520-B; full-page bound is a CONVENTION beyond the printed BFD000-BFDF00 (D1 note b); class ESYNC - H-M4 DISCHARGED, the E clock exists (R0408, ADR-0024 D1) */
+     { 0xBFE000u, 0xBFEFFFu, AM_MEMORY_REGION_DEVICE, AM_BUS_ACCESS_ESYNC },         /* F-M1: 8520-A; same bound convention (printed BFE001-BFEF01); class ESYNC, same discharge */
+@@ -163,6 +173,12 @@
+         if (masked >= k_window_table[i].base && masked <= k_window_table[i].limit) {
+             r.kind = k_window_table[i].kind;
+             r.offset = masked - k_window_table[i].base;
++            /* R0565 (ADR-0016 A1, CC-46): the CHIP row spans $000000-$1FFFFF and
++             * its 512 KB repeat - the offset is the address AND $7FFFF. One
++             * masking expression, so the table stays the one spelling of the map. */
++            if (r.kind == AM_MEMORY_REGION_CHIP) {
++                r.offset &= (AM_MEMORY_CHIP_SIZE - 1u);
++            }
+             r.cls = k_window_table[i].cls;
+             return r;
+         }
+@@ -384,6 +400,14 @@
+         break;
+     case AM_CHIPSET_CUSTOM_CLASS_STROBE:
+         break;          /* ANY access - ADR-0027 D1, F-CP12 */
++    case AM_CHIPSET_CUSTOM_CLASS_BEAM_WRITE:
++        /* R0565 (ADR-0040 A1 G1): VPOSW, WORD WRITES only, and only with the
++         * bus (the route) and the clock (the flop's owner) attached; the
++         * bench posture and every read keep the window's placeholder. */
++        if (!is_write || memory->bus == NULL || memory->timing == NULL) {
++            return 0;
++        }
++        break;
+     case AM_CHIPSET_CUSTOM_CLASS_READ_EFFECT:
+         /*
+          * R0416 (ADR-0031 D6): READS ONLY, exactly like CLASS_READ -
+@@ -807,6 +831,18 @@
+     if (timed && (address & 1u) == 0u
+             && custom_reg_for_cycle(memory, address & 0x00FFFFFFu, 1, &reg, &cls)) {
+         /*
++         * R0565 (ADR-0040 Amendment A1 G1, RATIFIED 2026-11-22): VPOSW's bit
++         * 15 writes the frame flop, in the colour clock of this transfer -
++         * memory -> bus -> clock (the bus owns the clock's only non-const
++         * pointer, ADR-0015 E3; R0467's am_bus_drive_pins_event route). The
++         * status is discarded on the structural argument above: the class
++         * is admitted only with the bus and the clock attached.
++         */
++        if (cls == (uint8_t)AM_CHIPSET_CUSTOM_CLASS_BEAM_WRITE) {
++            (void)am_bus_field_flop_write(memory->bus, (int)((value >> 15) & 1u));
++            return;
++        }
++        /*
+          * R0411 (ADR-0027 Decision 4a): the dispatch goes through the
+          * OFFSET entry point, which is the same one the Copper's MOVE
+          * uses - one write path for both writers, so a strobe address
+diff -ruN a/src/machine/am_timing.c b/src/machine/am_timing.c
+--- a/src/machine/am_timing.c
++++ b/src/machine/am_timing.c
+@@ -162,6 +162,17 @@
+      * return for a SEPARATE reason, stated rather than merged with the
+      * first: at the wrap vpos is 0 and every field count is at least
+      * 262, and away from the wrap `lof` never changes.
++     *
++     * [R0565 (ADR-0040 Amendment A1, RATIFIED 2026-11-22): that premise
++     * is gone - VPOSW bit 15 writes `lof` at any colour clock (G1,
++     * am_timing_set_field_long). So the field test is made AT THE LINE
++     * WRAP, as `vpos >= frame_line_count()` (C-IL7): a LOF change during
++     * a field decides that field's length, and a LOF clear during line
++     * 312 lets the line complete and ends the field after it (313 lines).
++     * Without a mid-field write the two spellings are identical: `vpos`
++     * changes only at a line wrap and `lof` only at the field wrap. The
++     * invariant vpos < frame_line_count() now holds on return at every
++     * colour clock except during that one line.]
+      */
+     timing->cck += 1u;
+ 
+@@ -174,25 +185,35 @@
+          * block at the top of this file states the convention). */
+         timing->long_line = (uint8_t)(timing->long_line ^ 1u);
+         timing->vpos = (uint16_t)(timing->vpos + 1u);
+-    }
+-
+-    if (timing->vpos == frame_line_count(timing)) {
+-        timing->vpos = 0u;
+-        timing->frame += 1u;
+-        /*
+-         * THE FIELD FLOP, and this one line carries three conventions.
+-         * C-IL1: `lace` is consulted HERE and nowhere else, so a
+-         * BPLCON0 write mid-field cannot move a boundary the Copper and
+-         * the sprites are already committed to. C-IL2: while LACE
+-         * stands the flop TOGGLES, so the first field after the wrap
+-         * that finds it set is the LONG one (node004D's own "312, then
+-         * 313" order, anchored to the wrap by convention). C-IL3: a
+-         * wrap that finds LACE clear FORCES the flop to 0 - the short
+-         * field - rather than leaving it wherever it was, which is what
+-         * makes a long field in progress complete and every field after
+-         * it short.
+-         */
+-        timing->lof = (uint8_t)(timing->lace ? (timing->lof ^ 1u) : 0u);
++        if (timing->vpos >= frame_line_count(timing)) {   /* C-IL7 (R0565, ADR-0040 A1): at the line wrap, >= */
++            timing->vpos = 0u;
++            timing->frame += 1u;
++            /*
++             * THE FIELD FLOP, and this one line carries three conventions.
++             * C-IL1: `lace` is consulted HERE and nowhere else, so a
++             * BPLCON0 write mid-field cannot move a boundary the Copper and
++             * the sprites are already committed to. C-IL2: while LACE
++             * stands the flop TOGGLES, so the first field after the wrap
++             * that finds it set is the LONG one (node004D's own "312, then
++             * 313" order, anchored to the wrap by convention). C-IL3: a
++             * wrap that finds LACE clear FORCES the flop to 0 - the short
++             * field - rather than leaving it wherever it was, which is what
++             * makes a long field in progress complete and every field after
++             * it short.
++             *
++             * [R0565 (ADR-0040 Amendment A1, RATIFIED 2026-11-22, his Q3 a):
++             * C-IL3 IS RE-DECIDED - a wrap that finds LACE clear KEEPS the
++             * flop. "Auto toggle" belongs to LACE (node0045); nothing states
++             * that a non-interlaced wrap forces it, and VPOSW bit 15 writes it
++             * (G1): after Kickstart 1.3's write at field 105 every
++             * non-interlaced field is long, 313 lines. C-IL2's phase now
++             * follows the written flop: with LOF = 1 the first interlaced field
++             * is SHORT. Power-on and am_timing_reset still give 0 (G3).]
++             */
++            if (timing->lace) {
++                timing->lof = (uint8_t)(timing->lof ^ 1u);   /* C-IL2; C-IL3 re-decided: kept */
++            }
++        }
+     }
+ 
+     return AM_OK;
+@@ -242,6 +263,26 @@
+     return AM_OK;
+ }
+ 
++/*
++ * R0565 (ADR-0040 Amendment A1 G1, RATIFIED 2026-11-22) - THE FRAME FLOP WRITTEN. VPOSW bit 15 (node0045: "VPOSW 02A W A
++ * Write vertical most significant bit (and frame flop)"; node015F: "Bit 15 LOF (Long-frame bit). Used to initialize
++ * interlaced displays.") reaches here through am_bus_field_flop_write. It stores `is_long != 0` and advances nothing: the
++ * current field's length follows it at the next line wrap (C-IL7), and VPOSR bit 15 reads it at once (ADR-0040 D4's
++ * composition). `frame_line_count`'s "nothing writes any other value" stays true: the stored value is 0 or 1. The shape of
++ * am_timing_set_interlace above.
++ */
++am_status_t am_timing_set_field_long(am_timing_t *timing, int is_long)
++{
++    if (timing == NULL) {
++        return AM_ERROR_INVALID_ARGUMENT;
++    }
++    if (!timing->initialized) {
++        return AM_ERROR_NOT_INITIALIZED;
++    }
++    timing->lof = (uint8_t)((is_long != 0) ? 1u : 0u);
++    return AM_OK;
++}
++
+ am_status_t am_timing_field_is_long(const am_timing_t *timing, int *out_long)
+ {
+     if (timing == NULL || out_long == NULL) {

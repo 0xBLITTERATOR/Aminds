@@ -1,0 +1,79 @@
+R0565 Gate 3 (2): the new tests on the corrected trees, the Gate 3 host build of df21fe79 (ctest's targets test_games_*, test_games_*_ref).
+===== test_games_a_wordsync
+      RAM: $1111 $2222 $3333 $4444 $EEEE $EEEE
+      RAM: $1111 $2222 $3333 $4444 $EEEE $EEEE
+      RAM: $A0A0 $B0B0 $1111 $2222 $3333 $4444
+      RAM: $1111 $2222 $EEEE $EEEE $EEEE $EEEE
+      RAM: $1111 $2222 $3333 $4444 $EEEE $EEEE
+test_games_a_wordsync (the machine tree): 7 checks, 0 failed
+===== test_games_a_wordsync_ref
+      RAM: $1111 $2222 $3333 $4444 $EEEE $EEEE
+      RAM: $1111 $2222 $3333 $4444 $EEEE $EEEE
+      RAM: $A0A0 $B0B0 $1111 $2222 $3333 $4444
+      RAM: $1111 $2222 $EEEE $EEEE $EEEE $EEEE
+      RAM: $1111 $2222 $3333 $4444 $EEEE $EEEE
+test_games_a_wordsync (the FROZEN REFERENCE tree (corrected)): 7 checks, 0 failed
+===== test_games_b_cia_output
+test_games_b_cia_output (the machine tree): 41 checks, 0 failed
+===== test_games_b_cia_output_ref
+test_games_b_cia_output (the FROZEN REFERENCE tree (corrected)): 41 checks, 0 failed
+===== test_games_c_chip_repeat
+test_games_c_chip_repeat (the machine tree): 14 checks, 0 failed
+===== test_games_c_chip_repeat_ref
+test_games_c_chip_repeat (the FROZEN REFERENCE tree (corrected)): 14 checks, 0 failed
+===== test_games_d_hires_d8
+test_games_d_hires_d8 (the machine tree): 22 checks, 0 failed
+===== test_games_d_hires_d8_ref
+test_games_d_hires_d8 (the FROZEN REFERENCE tree (corrected)): 22 checks, 0 failed
+===== test_games_e_ae_pc
+      the classes over all 65,536 opcodes (set members, decoded, in brackets):
+        register-only / no operand          13483  [0]
+        byte-only memory                    11741  [0]
+        MOVEP                                 256  [0]
+        CCR/SR immediate                        6  [0]
+        register shift                       3072  [0]
+        LEA (computed)                        512  [0]
+        word/long memory operand            23324  [20190]
+        implicit stack (PEA/LINK/UNLK)         64  [44]
+        flow control                        13078  [12918]
+        in the set but not decoded (vector 4): 3314
+      24421 cases run, 147 skipped (an odd SSP would be the double fault, or MOVE's source shares the register)
+test_games_e_ae_pc (the machine tree): 103 checks, 0 failed
+===== test_games_e_ae_pc_ref
+      the classes over all 65,536 opcodes (set members, decoded, in brackets):
+        register-only / no operand          13483  [0]
+        byte-only memory                    11741  [0]
+        MOVEP                                 256  [0]
+        CCR/SR immediate                        6  [0]
+        register shift                       3072  [0]
+        LEA (computed)                        512  [0]
+        word/long memory operand            23324  [20190]
+        implicit stack (PEA/LINK/UNLK)         64  [44]
+        flow control                        13078  [12918]
+        in the set but not decoded (vector 4): 3314
+      24421 cases run, 147 skipped (an odd SSP would be the double fault, or MOVE's source shares the register)
+test_games_e_ae_pc (the FROZEN REFERENCE tree (corrected)): 103 checks, 0 failed
+===== test_games_f_trace
+test_games_f_trace (the machine tree): 53 checks, 0 failed
+===== test_games_f_trace_ref
+test_games_f_trace (the FROZEN REFERENCE tree (corrected)): 53 checks, 0 failed
+===== test_games_g_vposw
+      PAL  LACE 0: 708240000 CCK, 0 mismatches
+      PAL  LACE 1: 709375000 CCK, 0 mismatches
+      PAL  LACE toggled every field: 709375000 CCK, 0 mismatches
+      PAL  LACE changed at random lines: 709359564 CCK, 0 mismatches
+      NTSC LACE 0: 596050000 CCK, 0 mismatches
+      NTSC LACE 1: 597187500 CCK, 0 mismatches
+      NTSC LACE toggled every field: 597187500 CCK, 0 mismatches
+      NTSC LACE changed at random lines: 597185680 CCK, 0 mismatches
+test_games_g_vposw (the machine tree): 28 checks, 0 failed
+===== test_games_g_vposw_ref
+      PAL  LACE 0: 708240000 CCK, 0 mismatches
+      PAL  LACE 1: 709375000 CCK, 0 mismatches
+      PAL  LACE toggled every field: 709375000 CCK, 0 mismatches
+      PAL  LACE changed at random lines: 709359564 CCK, 0 mismatches
+      NTSC LACE 0: 596050000 CCK, 0 mismatches
+      NTSC LACE 1: 597187500 CCK, 0 mismatches
+      NTSC LACE toggled every field: 597187500 CCK, 0 mismatches
+      NTSC LACE changed at random lines: 597185680 CCK, 0 mismatches
+test_games_g_vposw (the FROZEN REFERENCE tree (corrected)): 28 checks, 0 failed

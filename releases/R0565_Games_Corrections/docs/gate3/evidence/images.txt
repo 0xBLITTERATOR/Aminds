@@ -1,0 +1,10 @@
+# R0565 board images from e13c1f396528551924fad9c97d58a4e484f6285b (build_r0565_images.sh): arm dir name "disk" bytes sha256 elf elf-sha256
+F build-r0565-c1-f-spooky r0565-f "spooky_town_fixed.adf" 955620 eb4cfcf46d3fb0e70bc9a95151436349eed71ab2685ff4fb758cf14dcb5c4de7 elf 32f2455a9995a55d5c4fac7b37d8ed6210e27f1fc38f4fe5f34f05607c1635eb
+H build-r0565-c2-h-wb13 r0565-h "Wb13_1.adf" 962240 950a944db1882691b563b94b4d67a752c14dc7e6f4b3a8707c6b835ca0cc9cac elf a0ee112a6f3f77cd9da63ff041333333454edaba9bdb9e0dfda60332163e1c5c
+F build-r0565-shipped r0565-f "Wb13_1.adf" 955612 62080c2b2f6f235ec114714e42d8bf708df23f51cac003711f53e6e19f308208 elf 533e95828e294563c1c60b8ded7f7d07a07941ec6ee1e8b408fcc0c0df63f589
+eb4cfcf46d3fb0e70bc9a95151436349eed71ab2685ff4fb758cf14dcb5c4de7  kernel8-r0565-c1-f-spooky/kernel8-r0565-c1-f-spooky.img
+950a944db1882691b563b94b4d67a752c14dc7e6f4b3a8707c6b835ca0cc9cac  kernel8-r0565-c2-h-wb13/kernel8-r0565-c2-h-wb13.img
+62080c2b2f6f235ec114714e42d8bf708df23f51cac003711f53e6e19f308208  kernel8-r0565-shipped/kernel8-r0565-shipped.img
+293a089bb73dbc916f3a4900c5ba219c33198a8345e8ac5fb80f048ae2dd6667  kernel8-r0565-c1-f-spooky/config.txt
+8b65111dc639663753ab3bc30bcffb84ac4921a26c8b1db9d1a9dc616c0319ea  kernel8-r0565-c2-h-wb13/config.txt
+3a4a5ddf2fde39a55f488e94f41a3c5df6dc6400dc5a277f9705db9060ee4b4b  kernel8-r0565-shipped/config.txt

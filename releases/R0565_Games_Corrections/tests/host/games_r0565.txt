@@ -1,0 +1,22 @@
+# R0565 Gate 3 - the games (spec section K): NAME ADF FIELDS SCRIPT EVERY, run by run_game_r0565.sh from the survey's scratch directory
+# (/home/francesco/aminds-build/games-survey: links/ are links to the ADFs in "/home/francesco/Aminds game/", read in place; inputs/ are the
+# survey's input scripts; G0/ names this release's docs/gate0/tools/input_*.txt).
+pang          links/pang.adf             9000  inputs/pang_mfire.txt          250
+dd_keys       links/double_dragon.adf    6000  inputs/double_dragon.txt       250
+dd_joy        links/double_dragon.adf    6250  inputs/double_dragon_joy.txt   250
+shinobi_keys  links/shinobi.adf          7000  inputs/shinobi.txt             250
+toki          links/toki.adf             9000  inputs/toki_nokeys.txt         250
+lionheart     links/lionheart_a.adf      9500  inputs/lh_b2.txt               250
+ln3           links/last_ninja_3_1.adf  16000  G0/input_ln3_long.txt          500
+arkanoid      links/arkanoid.adf         7750  G0/input_ark_nospace.txt       250
+xenon         links/xenon.adf            4500  inputs/xenon.txt               250
+turrican      links/turrican.adf         7500  inputs/turrican.txt            250
+bomb_jack     links/bomb_jack.adf        6000  inputs/bomb_jack.txt           250
+bubble_bobble links/bubble_bobble.adf    6500  inputs/bubble_bobble.txt       250
+altered_beast links/altered_beast_1.adf  5100  inputs/ab_mouse.txt            250
+giana         links/giana_sisters.adf    7200  inputs/giana_left.txt          250
+samurai       links/samurai.adf          6500  inputs/samurai_5.txt           250
+fire_ice      links/fire_ice_1.adf      16000  G0/input_fi_long.txt           500
+dd2           links/double_dragon_2.adf  3000  -                              250
+pegasus       links/pegasus.adf          3000  -                              250
+tek_crapbox   links/tek_crapbox_25.adf   3000  -                              250

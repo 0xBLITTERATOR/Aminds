@@ -306,6 +306,7 @@ static uint16_t ddf_units(int hires, uint16_t ddfstrt, uint16_t ddfstop)
     uint16_t unit = hires ? 4u : 8u;
     uint16_t start = ddf_start(hires, ddfstrt);
     uint16_t stop = ddf_stop(hires, ddfstop);
+    uint16_t clamped_stop = stop;   /* R0565 ADR-0026 A3: the oracle keeps the clamped stop, as the engine does */
     uint16_t rounded;
     uint16_t n;
 
@@ -318,7 +319,11 @@ static uint16_t ddf_units(int hires, uint16_t ddfstrt, uint16_t ddfstop)
         stop = rounded;
     }
     n = (uint16_t)(((stop - start) / unit) + 1u);
-    if (hires && (uint16_t)(stop + unit) <= 0x00D8u) {
+    /* R0565 ADR-0026 A3 (RATIFIED 2026-11-22, his Q4 a): amended where it
+     * lives - the further hires unit is also fetched at a masked-clamped
+     * stop of $D8 (node0072's formula). Was: `<= 0x00D8u` alone. ddf_end
+     * follows, deriving from this count. */
+    if (hires && ((uint16_t)(stop + unit) <= 0x00D8u || clamped_stop == 0x00D8u)) {
         n = (uint16_t)(n + 1u);
     }
     return n;
@@ -1014,8 +1019,11 @@ static void test_group5_the_seven_cases(void)
         { 0, 0x0038u, 0x00D0u, 20u, "lores $38/$D0 = 20 (F-BP2's normal window)" },
         { 1, 0x003Cu, 0x00D4u, 40u, "hires $3C/$D4 = 40 (the +1 unit at $D8, allowed)" },
         { 0, 0x0018u, 0x00D8u, 25u, "lores $18/$D8 = 25 (F-BP9's lores maximum)" },
-        { 1, 0x0018u, 0x00D8u, 49u, "hires $18/$D8 = 49 (the +1 unit at $DC, SUPPRESSED "
-                                    "- F-BP9's 'only one word is fetched at this limit')" },
+        /* R0565 ADR-0026 A3: amended where it lives. Was 49 ("the +1 unit at $DC,
+         * SUPPRESSED - F-BP9's 'only one word is fetched at this limit'"). */
+        { 1, 0x0018u, 0x00D8u, 50u, "hires $18/$D8 = 50 (R0565 ADR-0026 A3: the +1 unit at $DC "
+                                    "IS fetched at a clamped stop of $D8 - node0072's formula; "
+                                    "node0085's 49 is the dissent R-DDF-D8)" },
         { 0, 0x0030u, 0x00D0u, 21u, "lores $30/$D0 = 21 (F-BP6's scroll window)" },
         { 1, 0x003Cu, 0x00D0u, 40u, "hires $3C/$D0 = 40 (I-8: the AHRM never prints this "
                                     "pair, and R0465 rounds the stop up to the "
@@ -1305,11 +1313,13 @@ static void test_group7_vertical_and_boundary(void)
                         }
                     }
                 }
-                CHECK(clean_before_start && last == (mode ? 0x00DBu : 0x00DFu),
+                /* R0565 ADR-0026 A3: amended where it lives - the clamped stop is $D8,
+                 * so the hires window ends at $DF too. Was: hires $DB. */
+                CHECK(clean_before_start && last == 0x00DFu,
                       mode ? "*** hires: even $0000/$FFFF cannot push the window past "
-                             "$DB - the $D8 clamp bounds it, and the line's remaining "
-                             "79 colour clocks are the hardware's own pointer-reload "
-                             "window"
+                             "$DF (R0565 ADR-0026 A3; was $DB) - the $D8 clamp bounds it, "
+                             "and the line's remaining colour clocks are the hardware's own "
+                             "pointer-reload window"
                            : "*** lores: even $0000/$FFFF cannot push the window past "
                              "$DF - so the line-wrap modulo add is DEFENSIVE AND "
                              "UNREACHABLE, proved rather than asserted");
@@ -1553,10 +1563,11 @@ static void test_group8_conventions_and_bounds(void)
                 last = h;
             }
         }
-        CHECK(last == 0x00DBu && count_claims(claims, len, -1) == (uint16_t)(49u * 4u),
-              "*** hires $18/$D8: the further unit that would start at $DC is "
-              "SUPPRESSED, so the window ends at $DB and 49 words per plane are "
-              "fetched - F-BP9's 'only one word is fetched at this limit', mechanical");
+        /* R0565 ADR-0026 A3: amended where it lives. Was: last $DB and 49 x 4. */
+        CHECK(last == 0x00DFu && count_claims(claims, len, -1) == (uint16_t)(50u * 4u),
+              "*** hires $18/$D8: the further unit at $DC IS fetched (R0565 ADR-0026 A3, "
+              "node0072's formula; was SUPPRESSED, F-BP9), so the window ends at $DF and "
+              "50 words per plane are fetched");
     }
 
     /* CC-15: a window inverted AFTER the clamp claims nothing. */
@@ -1639,17 +1650,20 @@ static void test_group8_conventions_and_bounds(void)
                 last = h;
             }
         }
-        CHECK(last == 0x00DBu && count_claims(claims, len, -1) == (uint16_t)(40u * 4u),
+        /* R0565 ADR-0026 A3: amended where it lives. The guard itself still holds -
+         * the round-up to $DC is suppressed, the stop stays $D8 unrounded - and A3's
+         * further unit at a clamped stop of $D8 is then fetched: 41 words, last $DF.
+         * Was: last $DB and 40 x 4. */
+        CHECK(last == 0x00DFu && count_claims(claims, len, -1) == (uint16_t)(41u * 4u),
               "*** the $D8 GUARD: on hires $3C/$D8 the round-up would reach $DC, so it "
-              "is SUPPRESSED - the window still ends at $DB (last <= $D8, end <= $DC) "
-              "and 40 words per plane are fetched, which is what keeps ADR-0026 D2's "
-              "$DB bound true after R0465");
+              "is SUPPRESSED - the stop stays $D8 - and A3's further unit at the clamped "
+              "stop $D8 is fetched: the window ends at $DF and 41 words per plane are "
+              "fetched (R0565 ADR-0026 A3; was $DB and 40)");
     }
-    CHECK(ddf_units(1, 0x003Cu, 0x00D8u) == 40u
-              && ddf_end(1, 0x003Cu, 0x00D8u) == 0x00DCu,
-          "...and the oracle agrees: 40 units and an end of $DC, never $E0 - without "
-          "that guard the window would reach $E0 and D2's bound would silently become "
-          "false");
+    CHECK(ddf_units(1, 0x003Cu, 0x00D8u) == 41u
+              && ddf_end(1, 0x003Cu, 0x00D8u) == 0x00E0u,
+          "...and the oracle agrees: 41 units and an end of $E0 (R0565 ADR-0026 A3; was "
+          "40 and $DC, 'never $E0' - D2's bound now reads $DF in either mode)");
 }
 
 /* ================================================================== *

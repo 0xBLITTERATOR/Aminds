@@ -92,11 +92,15 @@ static void test_window_decode_one_probe_per_normative_row(void)
     CHECK(am_memory_read16(&mem, 0x07FFFEu, &w) == AM_OK && w == 0x5678u,
           "row $000000 CHIP: timed read at $07FFFE returns the stored word");
 
-    /* $080000-$1FFFFF UNMAPPED (extended chip absent - D1) */
-    CHECK(am_memory_read16(&mem, 0x080000u, &w) == AM_OK && w == 0x0000u,
-          "row $080000 UNMAPPED: reads $0000 (H-M1)");
-    CHECK(am_memory_read16(&mem, 0x1FFFFEu, &w) == AM_OK && w == 0x0000u,
-          "row $080000 UNMAPPED: last word $1FFFFE reads $0000");
+    /* $080000-$1FFFFF UNMAPPED (extended chip absent - D1)
+     * [R0565 ADR-0016 A1 (CC-46, RATIFIED 2026-11-22): amended where it
+     * lives - the range is chip RAM repeated at address AND $7FFFF, so
+     * $080000 reads chip[0] ($1234, written above) and $1FFFFE reads
+     * $07FFFE ($5678). Was: both read $0000 (H-M1).] */
+    CHECK(am_memory_read16(&mem, 0x080000u, &w) == AM_OK && w == 0x1234u,
+          "row $080000 CHIP repeat (R0565 ADR-0016 A1): reads $000000's word");
+    CHECK(am_memory_read16(&mem, 0x1FFFFEu, &w) == AM_OK && w == 0x5678u,
+          "row $080000 CHIP repeat (R0565 ADR-0016 A1): last word $1FFFFE reads $07FFFE's word");
 
     /* $200000-$9FFFFF DEVICE (primary auto-config space - F-M1) */
     CHECK(am_memory_read16(&mem, 0x200000u, &w) == AM_OK && w == 0x0000u,
@@ -384,7 +388,11 @@ static void test_storage_sextet_host_api_and_zero_cost(void)
     CHECK(am_memory_storage_write16(&m.memory, 0xBFE000u, 0x0001u)
               == AM_ERROR_INVALID_ARGUMENT,
           "sextet write to a DEVICE window is reported");
-    CHECK(am_memory_storage_write16(&m.memory, 0x080000u, 0x0001u)
+    /* [R0565 ADR-0016 A1 (CC-46): amended where it lives - $080000 is now
+     * chip RAM for the storage helpers too (A1.2 item 2), so the UNMAPPED
+     * probe moves to $C80000, still unmapped. Was: a storage write at
+     * $080000 reported AM_ERROR_INVALID_ARGUMENT.] */
+    CHECK(am_memory_storage_write16(&m.memory, 0xC80000u, 0x0001u)
               == AM_ERROR_INVALID_ARGUMENT,
           "sextet write to an UNMAPPED window is reported");
     CHECK(am_memory_storage_read16(&m.memory, 0xBF0000u, &w)

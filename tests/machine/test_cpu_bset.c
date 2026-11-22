@@ -21,6 +21,24 @@
 #include <string.h>
 #include <stdio.h>
 
+/* R0565 (ADR-0011 Amendment A1, A1.2 item 6, RATIFIED 2026-11-22): amended where it lives. am_cpu_execute_instruction now writes
+ * cur_opcode immediately before dispatch - the stated deviation from the untouched-on-failure contract (the field is a transient
+ * description of the instruction now executing, as reset_line is) - so this suite's whole-CPU "untouched" comparisons exclude that one
+ * field; every other byte of am_cpu_t is still compared. trace_pending needs no exclusion: it is sampled at the top and cleared again on
+ * every failed return (ADR-0087 D1). Was: memcmp over the whole am_cpu_t. */
+static int r0565_cpu_cmp(const am_cpu_t *a, const am_cpu_t *b)
+{
+    am_cpu_t x;
+    am_cpu_t y;
+
+    memcpy(&x, a, sizeof(x));
+    memcpy(&y, b, sizeof(y));
+    x.cur_opcode = 0u;
+    y.cur_opcode = 0u;
+    return memcmp(&x, &y, sizeof(x));
+}
+
+
 static int g_failures = 0;
 
 #define CHECK(cond, message) \
@@ -357,7 +375,7 @@ static void test_bset_imm_extension_word_read_failure_leaves_cpu_completely_unch
     CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
           "*** the extension-word READ can fail - a genuinely new failure mode for this family, "
           "R0243's own register form never reads Memory at all");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(r0565_cpu_cmp(&before, &cpu) == 0, "cpu state is completely unchanged");
     memfault_reset();
 }
 
@@ -568,7 +586,7 @@ static void test_bset_ai_destination_operation_failure_leaves_cpu_completely_unc
     CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
           "*** the destination BYTE READ can fail before any write is attempted - a genuinely new failure "
           "mode for this family, R0243's own register form never touches Memory at all");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(r0565_cpu_cmp(&before, &cpu) == 0, "cpu state is completely unchanged");
     memfault_reset();
 }
 
@@ -697,7 +715,7 @@ static void test_bset_pi_operation_failure_leaves_cpu_and_a0_completely_unchange
 
     CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
           "the destination byte read fails for an invalid address");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "*** cpu state, including A0, is completely unchanged - "
+    CHECK(r0565_cpu_cmp(&before, &cpu) == 0, "*** cpu state, including A0, is completely unchanged - "
           "A0 is NOT incremented when the read fails");
     memfault_reset();
 }
@@ -744,7 +762,7 @@ static void test_bset_pd_operation_failure_leaves_cpu_and_a0_completely_unchange
 
     CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
           "the destination byte read fails after wraparound");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "*** cpu state, including A0, is completely unchanged - "
+    CHECK(r0565_cpu_cmp(&before, &cpu) == 0, "*** cpu state, including A0, is completely unchanged - "
           "A0 is NOT decremented when the read fails");
     memfault_reset();
 }
@@ -791,7 +809,7 @@ static void test_bset_di_extension_word_read_failure_leaves_cpu_completely_uncha
 
     CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
           "the displacement extension-word read fails");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(r0565_cpu_cmp(&before, &cpu) == 0, "cpu state is completely unchanged");
     memfault_reset();
 }
 
@@ -837,7 +855,7 @@ static void test_bset_ix_extension_word_read_failure_leaves_cpu_completely_uncha
 
     CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
           "the brief extension-word read fails");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(r0565_cpu_cmp(&before, &cpu) == 0, "cpu state is completely unchanged");
     memfault_reset();
 }
 
@@ -879,7 +897,7 @@ static void test_bset_aw_extension_word_read_failure_leaves_cpu_completely_uncha
 
     CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
           "the absolute-address extension-word read fails");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(r0565_cpu_cmp(&before, &cpu) == 0, "cpu state is completely unchanged");
     memfault_reset();
 }
 
@@ -1014,7 +1032,7 @@ static void test_bset_imm_ai_bit_number_extension_word_read_failure_leaves_cpu_c
 
     CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
           "*** the bit-number extension-word read fails FIRST, before the destination address is even used");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(r0565_cpu_cmp(&before, &cpu) == 0, "cpu state is completely unchanged");
     memfault_reset();
 }
 
@@ -1037,7 +1055,7 @@ static void test_bset_imm_ai_destination_operation_failure_leaves_cpu_completely
 
     CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
           "*** the destination byte read fails SEPARATELY, after the extension-word read already succeeded");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(r0565_cpu_cmp(&before, &cpu) == 0, "cpu state is completely unchanged");
     memfault_reset();
 }
 
@@ -1162,7 +1180,7 @@ static void test_bset_imm_pi_bit_number_extension_word_read_failure_leaves_cpu_c
 
     CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
           "the bit-number extension-word read fails first, before A0 is even used");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(r0565_cpu_cmp(&before, &cpu) == 0, "cpu state is completely unchanged");
     memfault_reset();
 }
 
@@ -1207,7 +1225,7 @@ static void test_bset_imm_pd_bit_number_extension_word_read_failure_leaves_cpu_c
 
     CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
           "the bit-number extension-word read fails first, before A0 is even used");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(r0565_cpu_cmp(&before, &cpu) == 0, "cpu state is completely unchanged");
     memfault_reset();
 }
 
@@ -1252,7 +1270,7 @@ static void test_bset_imm_di_bit_number_extension_word_read_failure_leaves_cpu_c
 
     CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
           "the bit-number extension-word read fails first, before the displacement word is even read");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(r0565_cpu_cmp(&before, &cpu) == 0, "cpu state is completely unchanged");
     memfault_reset();
 }
 
@@ -1298,7 +1316,7 @@ static void test_bset_imm_ix_bit_number_extension_word_read_failure_leaves_cpu_c
 
     CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
           "the bit-number extension-word read fails first, before the brief word is even read");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(r0565_cpu_cmp(&before, &cpu) == 0, "cpu state is completely unchanged");
     memfault_reset();
 }
 
@@ -1340,7 +1358,7 @@ static void test_bset_imm_aw_bit_number_extension_word_read_failure_leaves_cpu_c
 
     CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
           "the bit-number extension-word read fails first, before the absolute-address word is even read");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(r0565_cpu_cmp(&before, &cpu) == 0, "cpu state is completely unchanged");
     memfault_reset();
 }
 
@@ -1382,7 +1400,7 @@ static void test_bset_imm_al_bit_number_extension_word_read_failure_leaves_cpu_c
 
     CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
           "the bit-number extension-word read fails first, before the 32-bit absolute-address word is even read");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(r0565_cpu_cmp(&before, &cpu) == 0, "cpu state is completely unchanged");
     memfault_reset();
 }
 
@@ -1433,7 +1451,7 @@ static void test_bset_al_address_word_read_failure_leaves_cpu_completely_unchang
 
     CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
           "the 32-bit absolute-address read fails");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(r0565_cpu_cmp(&before, &cpu) == 0, "cpu state is completely unchanged");
     memfault_reset();
 }
 

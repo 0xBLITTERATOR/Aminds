@@ -1,0 +1,363 @@
+R0565 Gate 0 scratch experiments (never in the repository). Each: diff -u of the gate0 worktree's file (src/ = new machine, reference/ = Frozen Reference) against the scratch copy compiled into the variant.
+=== variant vA (new) am_chipset.c
+--- /home/francesco/aminds-build/r0565-gate0-wt/src/machine/am_chipset.c	2026-11-21 22:31:12.850384117 +0100
++++ /home/francesco/aminds-build/r0565-scratch/vA/new/am_chipset.c	2026-11-21 23:04:36.195749268 +0100
+@@ -2037,6 +2037,7 @@
+                 uint16_t length = (uint16_t)(value & AM_CHIPSET_DSKLEN_LENGTH);
+ 
+                 chipset->dsk_active = 1u;
++                chipset->dsk_synced = 0u; /* R0565 SCRATCH A */
+                 /*
+                  * R0464 (A1.2 item 5) - LENGTH 0 KEEPS ITS RATIFIED
+                  * MEANING, and keeps it by arithmetic rather than by a
+=== variant vA (ref) am_chipset.c
+--- /home/francesco/aminds-build/r0565-gate0-wt/reference/src/machine/am_chipset.c	2026-11-21 22:31:12.170381269 +0100
++++ /home/francesco/aminds-build/r0565-scratch/vA/ref/am_chipset.c	2026-11-21 23:04:36.203749297 +0100
+@@ -2083,6 +2083,7 @@
+                 uint16_t length = (uint16_t)(value & AM_CHIPSET_DSKLEN_LENGTH);
+ 
+                 chipset->dsk_active = 1u;
++                chipset->dsk_synced = 0u; /* R0565 SCRATCH A */
+                 /*
+                  * R0464 (A1.2 item 5) - LENGTH 0 KEEPS ITS RATIFIED
+                  * MEANING, and keeps it by arithmetic rather than by a
+=== variant vB (new) am_cia.c
+--- /home/francesco/aminds-build/r0565-gate0-wt/src/machine/am_cia.c	2026-11-21 22:31:12.850384117 +0100
++++ /home/francesco/aminds-build/r0565-scratch/vB/new/am_cia.c	2026-11-21 23:04:36.207749311 +0100
+@@ -169,6 +169,14 @@
+             && (cia->cra & AM_CIA_CRA_INMODE) == 0u) {
+         ta_underflowed = timer_step(cia, &cia->ta, 0);
+     }
++    /* R0565 SCRATCH: SDR output mode (node0140) - 8 CNT pulses = 16 Timer A underflows, then SP in ICR */
++    if (ta_underflowed && (cia->cra & AM_CIA_CRA_SPMODE) != 0u && cia->so_count != 0u) {
++        cia->so_count--;
++        if (cia->so_count == 0u) {
++            icr_raise(cia, AM_CIA_ICR_SP);
++            if (cia->so_pending) { cia->so_pending = 0u; cia->so_count = 16u; }
++        }
++    }
+ 
+     /*
+      * Timer B (node0148): INMODE 00=E, 01=CNT edges, 10=Timer A
+@@ -666,6 +674,7 @@
+          * yet. A guest write to SDR therefore still only stores.
+          */
+         cia->sdr = value;
++        if ((cia->cra & AM_CIA_CRA_SPMODE) != 0u) { if (cia->so_count == 0u) cia->so_count = 16u; else cia->so_pending = 1u; } /* R0565 SCRATCH */
+         return AM_OK;
+     case AM_CIA_REG_ICR:
+         /*
+=== variant vB (new) am_cia.h
+--- /home/francesco/aminds-build/r0565-gate0-wt/include/aminds/am_cia.h	2026-11-21 22:31:12.154381202 +0100
++++ /home/francesco/aminds-build/r0565-scratch/vB/new/aminds/am_cia.h	2026-11-21 23:04:36.207749311 +0100
+@@ -195,6 +195,8 @@
+      */
+     uint8_t port_a_input;
+     uint8_t port_b_input;
++    uint8_t so_count;   /* R0565 SCRATCH: Timer A underflows left in an output-mode transmission (0 = idle) */
++    uint8_t so_pending; /* R0565 SCRATCH: SDR rewritten during a transmission */
+ } am_cia_t;
+ 
+ am_status_t am_cia_init(am_cia_t *cia);
+=== variant vB (ref) am_cia.c
+--- /home/francesco/aminds-build/r0565-gate0-wt/reference/src/machine/am_cia.c	2026-11-21 22:31:12.170381269 +0100
++++ /home/francesco/aminds-build/r0565-scratch/vB/ref/am_cia.c	2026-11-21 23:04:36.207749311 +0100
+@@ -169,6 +169,14 @@
+             && (cia->cra & AM_CIA_CRA_INMODE) == 0u) {
+         ta_underflowed = timer_step(cia, &cia->ta, 0);
+     }
++    /* R0565 SCRATCH: SDR output mode (node0140) - 8 CNT pulses = 16 Timer A underflows, then SP in ICR */
++    if (ta_underflowed && (cia->cra & AM_CIA_CRA_SPMODE) != 0u && cia->so_count != 0u) {
++        cia->so_count--;
++        if (cia->so_count == 0u) {
++            icr_raise(cia, AM_CIA_ICR_SP);
++            if (cia->so_pending) { cia->so_pending = 0u; cia->so_count = 16u; }
++        }
++    }
+ 
+     /*
+      * Timer B (node0148): INMODE 00=E, 01=CNT edges, 10=Timer A
+@@ -666,6 +674,7 @@
+          * yet. A guest write to SDR therefore still only stores.
+          */
+         cia->sdr = value;
++        if ((cia->cra & AM_CIA_CRA_SPMODE) != 0u) { if (cia->so_count == 0u) cia->so_count = 16u; else cia->so_pending = 1u; } /* R0565 SCRATCH */
+         return AM_OK;
+     case AM_CIA_REG_ICR:
+         /*
+=== variant vB (ref) am_cia.h
+--- /home/francesco/aminds-build/r0565-gate0-wt/reference/include/aminds/am_cia.h	2026-11-21 22:31:12.162381235 +0100
++++ /home/francesco/aminds-build/r0565-scratch/vB/ref/aminds/am_cia.h	2026-11-21 23:04:36.207749311 +0100
+@@ -195,6 +195,8 @@
+      */
+     uint8_t port_a_input;
+     uint8_t port_b_input;
++    uint8_t so_count;   /* R0565 SCRATCH: Timer A underflows left in an output-mode transmission (0 = idle) */
++    uint8_t so_pending; /* R0565 SCRATCH: SDR rewritten during a transmission */
+ } am_cia_t;
+ 
+ am_status_t am_cia_init(am_cia_t *cia);
+=== variant vC (new) am_memory.c
+--- /home/francesco/aminds-build/r0565-gate0-wt/src/machine/am_memory.c	2026-11-21 22:31:12.854384134 +0100
++++ /home/francesco/aminds-build/r0565-scratch/vC/new/am_memory.c	2026-11-21 23:04:36.207749311 +0100
+@@ -159,6 +159,8 @@
+     uint32_t masked = address & 0x00FFFFFFu;
+     size_t i;
+ 
++    /* R0565 SCRATCH EXPERIMENT: chip RAM mirrored across $000000-$1FFFFF (8370/8371 Agnus, 512 KB) */
++    if (masked >= 0x080000u && masked <= 0x1FFFFFu) { r.kind = AM_MEMORY_REGION_CHIP; r.offset = masked & 0x7FFFFu; r.cls = AM_BUS_ACCESS_ARBITRATED; return r; }
+     for (i = 0u; i < sizeof(k_window_table) / sizeof(k_window_table[0]); i++) {
+         if (masked >= k_window_table[i].base && masked <= k_window_table[i].limit) {
+             r.kind = k_window_table[i].kind;
+=== variant vC (ref) am_memory.c
+--- /home/francesco/aminds-build/r0565-gate0-wt/reference/src/machine/am_memory.c	2026-11-21 22:31:12.174381285 +0100
++++ /home/francesco/aminds-build/r0565-scratch/vC/ref/am_memory.c	2026-11-21 23:04:36.211749325 +0100
+@@ -159,6 +159,8 @@
+     uint32_t masked = address & 0x00FFFFFFu;
+     size_t i;
+ 
++    /* R0565 SCRATCH EXPERIMENT: chip RAM mirrored across $000000-$1FFFFF (8370/8371 Agnus, 512 KB) */
++    if (masked >= 0x080000u && masked <= 0x1FFFFFu) { r.kind = AM_MEMORY_REGION_CHIP; r.offset = masked & 0x7FFFFu; r.cls = AM_BUS_ACCESS_ARBITRATED; return r; }
+     for (i = 0u; i < sizeof(k_window_table) / sizeof(k_window_table[0]); i++) {
+         if (masked >= k_window_table[i].base && masked <= k_window_table[i].limit) {
+             r.kind = k_window_table[i].kind;
+=== variant vD (new) am_chipset.c
+--- /home/francesco/aminds-build/r0565-gate0-wt/src/machine/am_chipset.c	2026-11-21 22:31:12.850384117 +0100
++++ /home/francesco/aminds-build/r0565-scratch/vD/new/am_chipset.c	2026-11-21 23:04:36.211749325 +0100
+@@ -4072,7 +4072,7 @@
+         }
+     }
+     last = stop;
+-    if (hires && (uint16_t)(stop + w.unit) <= AM_CHIPSET_DDF_MAX) {
++    if (hires) { /* R0565 SCRATCH: hires always fetches the last pair */
+         last = (uint16_t)(stop + w.unit);
+     }
+     w.end = (uint16_t)(last + w.unit);
+=== variant vD (ref) am_chipset.c
+--- /home/francesco/aminds-build/r0565-gate0-wt/reference/src/machine/am_chipset.c	2026-11-21 22:31:12.170381269 +0100
++++ /home/francesco/aminds-build/r0565-scratch/vD/ref/am_chipset.c	2026-11-21 23:04:36.211749325 +0100
+@@ -4111,7 +4111,7 @@
+         }
+     }
+     last = stop;
+-    if (hires && (uint16_t)(stop + w.unit) <= AM_CHIPSET_DDF_MAX) {
++    if (hires) { /* R0565 SCRATCH: hires always fetches the last pair */
+         last = (uint16_t)(stop + w.unit);
+     }
+     w.end = (uint16_t)(last + w.unit);
+=== variant vE (new) am_cpu.c
+--- /home/francesco/aminds-build/r0565-gate0-wt/src/machine/am_cpu.c	2026-11-21 22:31:12.854384134 +0100
++++ /home/francesco/aminds-build/r0565-scratch/vE/new/am_cpu.c	2026-11-21 23:04:36.215749339 +0100
+@@ -1954,7 +1954,7 @@
+      * (new_ssp+8), ir third (new_ssp+6, disclosed placeholder - see am_cpu_raise_
+      * address_error's own doc comment), fault_address fourth (new_ssp+2), status
+      * word last (new_ssp+0, the new top of stack). */
+-    status = am_memory_write32(memory, new_ssp + 10u, cpu->pc);
++    status = am_memory_write32(memory, new_ssp + 10u, cpu->pc + (is_instruction ? 0u : 4u)); /* R0565 SCRATCH: data-access AE pushes pc+4 */
+     if (status != AM_OK) {
+         return status; /* cpu AND memory both completely untouched: the pc push failed first */
+     }
+=== variant vE (ref) am_cpu.c
+--- /home/francesco/aminds-build/r0565-gate0-wt/reference/src/machine/am_cpu.c	2026-11-21 22:31:12.174381285 +0100
++++ /home/francesco/aminds-build/r0565-scratch/vE/ref/am_cpu.c	2026-11-21 23:04:36.215749339 +0100
+@@ -1954,7 +1954,7 @@
+      * (new_ssp+8), ir third (new_ssp+6, disclosed placeholder - see am_cpu_raise_
+      * address_error's own doc comment), fault_address fourth (new_ssp+2), status
+      * word last (new_ssp+0, the new top of stack). */
+-    status = am_memory_write32(memory, new_ssp + 10u, cpu->pc);
++    status = am_memory_write32(memory, new_ssp + 10u, cpu->pc + (is_instruction ? 0u : 4u)); /* R0565 SCRATCH: data-access AE pushes pc+4 */
+     if (status != AM_OK) {
+         return status; /* cpu AND memory both completely untouched: the pc push failed first */
+     }
+=== variant vF (new) am_cpu.c
+--- /home/francesco/aminds-build/r0565-gate0-wt/src/machine/am_cpu.c	2026-11-21 22:31:12.854384134 +0100
++++ /home/francesco/aminds-build/r0565-scratch/vF/new/am_cpu.c	2026-11-21 23:04:44.055777173 +0100
+@@ -1871,8 +1871,10 @@
+     return AM_OK;
+ }
+ 
++static unsigned g_r0565_exc; /* R0565 SCRATCH */
+ am_status_t am_cpu_raise_exception(am_cpu_t *cpu, am_memory_t *memory, uint8_t vector_number)
+ {
++    g_r0565_exc++;
+     am_status_t status;
+     uint32_t vector_address;
+     uint32_t handler_address;
+@@ -1925,6 +1927,7 @@
+                                         uint32_t fault_address, uint8_t function_code,
+                                         uint8_t is_write, uint8_t is_instruction)
+ {
++    g_r0565_exc++;
+     am_status_t status;
+     uint32_t handler_address;
+     uint32_t new_ssp;
+@@ -55910,6 +55913,7 @@
+      * across a failed execution would let one RESET be consumed twice.
+      */
+     cpu->reset_line = 0;
++    int r0565_traced = (cpu->sr & AM_CPU_SR_TRACE) != 0u; unsigned r0565_exc0 = g_r0565_exc; /* R0565 SCRATCH */
+ 
+     if ((cpu->pc & 1u) != 0u) {
+         /* R0310/ADR-0010: instruction-fetch Address Error - checked BEFORE the opcode
+@@ -56042,5 +56046,6 @@
+         uint16_t ahead;
+         (void)am_memory_read16(memory, cpu->pc, &ahead);
+     }
++    if (status == AM_OK && r0565_traced && g_r0565_exc == r0565_exc0) { status = am_cpu_raise_exception(cpu, memory, 9u); } /* R0565 SCRATCH: trace */
+     return status;
+ }
+=== variant vF (ref) am_cpu.c
+--- /home/francesco/aminds-build/r0565-gate0-wt/reference/src/machine/am_cpu.c	2026-11-21 22:31:12.174381285 +0100
++++ /home/francesco/aminds-build/r0565-scratch/vF/ref/am_cpu.c	2026-11-21 23:04:44.071777230 +0100
+@@ -1871,8 +1871,10 @@
+     return AM_OK;
+ }
+ 
++static unsigned g_r0565_exc; /* R0565 SCRATCH */
+ am_status_t am_cpu_raise_exception(am_cpu_t *cpu, am_memory_t *memory, uint8_t vector_number)
+ {
++    g_r0565_exc++;
+     am_status_t status;
+     uint32_t vector_address;
+     uint32_t handler_address;
+@@ -1925,6 +1927,7 @@
+                                         uint32_t fault_address, uint8_t function_code,
+                                         uint8_t is_write, uint8_t is_instruction)
+ {
++    g_r0565_exc++;
+     am_status_t status;
+     uint32_t handler_address;
+     uint32_t new_ssp;
+@@ -55910,6 +55913,7 @@
+      * across a failed execution would let one RESET be consumed twice.
+      */
+     cpu->reset_line = 0;
++    int r0565_traced = (cpu->sr & AM_CPU_SR_TRACE) != 0u; unsigned r0565_exc0 = g_r0565_exc; /* R0565 SCRATCH */
+ 
+     if ((cpu->pc & 1u) != 0u) {
+         /* R0310/ADR-0010: instruction-fetch Address Error - checked BEFORE the opcode
+@@ -56042,5 +56046,6 @@
+         uint16_t ahead;
+         (void)am_memory_read16(memory, cpu->pc, &ahead);
+     }
++    if (status == AM_OK && r0565_traced && g_r0565_exc == r0565_exc0) { status = am_cpu_raise_exception(cpu, memory, 9u); } /* R0565 SCRATCH: trace */
+     return status;
+ }
+=== variant vG (new) am_timing.c
+--- /home/francesco/aminds-build/r0565-gate0-wt/src/machine/am_timing.c	2026-11-21 22:31:12.854384134 +0100
++++ /home/francesco/aminds-build/r0565-scratch/vG/new/am_timing.c	2026-11-21 23:04:36.219749354 +0100
+@@ -192,7 +192,7 @@
+          * makes a long field in progress complete and every field after
+          * it short.
+          */
+-        timing->lof = (uint8_t)(timing->lace ? (timing->lof ^ 1u) : 0u);
++        timing->lof = (uint8_t)(timing->lace ? (timing->lof ^ 1u) : 1u); /* R0565 SCRATCH: non-interlaced field is LONG */
+     }
+ 
+     return AM_OK;
+=== variant vG (ref) am_timing.c
+--- /home/francesco/aminds-build/r0565-gate0-wt/reference/src/machine/am_timing.c	2026-11-21 22:31:12.174381285 +0100
++++ /home/francesco/aminds-build/r0565-scratch/vG/ref/am_timing.c	2026-11-21 23:04:36.219749354 +0100
+@@ -192,7 +192,7 @@
+          * makes a long field in progress complete and every field after
+          * it short.
+          */
+-        timing->lof = (uint8_t)(timing->lace ? (timing->lof ^ 1u) : 0u);
++        timing->lof = (uint8_t)(timing->lace ? (timing->lof ^ 1u) : 1u); /* R0565 SCRATCH: non-interlaced field is LONG */
+     }
+ 
+     return AM_OK;
+=== variant vG2 (new) am_memory.c
+--- /home/francesco/aminds-build/r0565-gate0-wt/src/machine/am_memory.c	2026-11-21 22:31:12.854384134 +0100
++++ /home/francesco/aminds-build/r0565-scratch/vG2/new/am_memory.c	2026-11-21 23:10:07.252938483 +0100
+@@ -802,6 +802,7 @@
+     return (uint16_t)(((uint16_t)high_byte << 8) | (uint16_t)low_byte);
+ }
+ 
++extern am_timing_t *g_r0565_timing; /* R0565 SCRATCH G2 */
+ static void path_word_write(am_memory_t *memory, uint32_t address, uint16_t value,
+                             int timed)
+ {
+@@ -825,6 +826,7 @@
+      * read's: the select and its direction both come from
+      * custom_reg_for_cycle, and an attached chipset is initialized.
+      */
++    if (timed && (address & 0x00FFFFFFu) == 0x00DFF02Au && g_r0565_timing != NULL) { g_r0565_timing->lof = (uint8_t)((value >> 15) & 1u); } /* R0565 SCRATCH G2: VPOSW bit 15 writes LOF */
+     if (timed && (address & 1u) == 0u
+             && custom_reg_for_cycle(memory, address & 0x00FFFFFFu, 1, &reg, &cls)) {
+         /*
+=== variant vG2 (new) am_timing.c
+--- /home/francesco/aminds-build/r0565-gate0-wt/src/machine/am_timing.c	2026-11-21 22:31:12.854384134 +0100
++++ /home/francesco/aminds-build/r0565-scratch/vG2/new/am_timing.c	2026-11-21 23:10:07.252938483 +0100
+@@ -101,6 +101,7 @@
+     return AM_OK;
+ }
+ 
++am_timing_t *g_r0565_timing; /* R0565 SCRATCH G2 */
+ am_status_t am_timing_reset(am_timing_t *timing)
+ {
+     if (timing == NULL) {
+@@ -131,6 +132,7 @@
+      * clock needs no special case here: the bus's step (0) compares the
+      * two before the next tick and publishes the difference.
+      */
++    g_r0565_timing = timing; /* R0565 SCRATCH G2 */
+     timing->lace = 0u;
+     timing->lof = 0u;
+     timing->long_line = 0u;
+@@ -192,7 +194,7 @@
+          * makes a long field in progress complete and every field after
+          * it short.
+          */
+-        timing->lof = (uint8_t)(timing->lace ? (timing->lof ^ 1u) : 0u);
++        timing->lof = (uint8_t)(timing->lace ? (timing->lof ^ 1u) : timing->lof); /* R0565 SCRATCH G2: a non-interlaced wrap keeps LOF */
+     }
+ 
+     return AM_OK;
+=== variant vG2 (ref) am_memory.c
+--- /home/francesco/aminds-build/r0565-gate0-wt/reference/src/machine/am_memory.c	2026-11-21 22:31:12.174381285 +0100
++++ /home/francesco/aminds-build/r0565-scratch/vG2/ref/am_memory.c	2026-11-21 23:10:07.264938526 +0100
+@@ -781,6 +781,7 @@
+     return (uint16_t)(((uint16_t)high_byte << 8) | (uint16_t)low_byte);
+ }
+ 
++extern am_timing_t *g_r0565_timing; /* R0565 SCRATCH G2 */
+ static void path_word_write(am_memory_t *memory, uint32_t address, uint16_t value,
+                             int timed)
+ {
+@@ -804,6 +805,7 @@
+      * read's: the select and its direction both come from
+      * custom_reg_for_cycle, and an attached chipset is initialized.
+      */
++    if (timed && (address & 0x00FFFFFFu) == 0x00DFF02Au && g_r0565_timing != NULL) { g_r0565_timing->lof = (uint8_t)((value >> 15) & 1u); } /* R0565 SCRATCH G2: VPOSW bit 15 writes LOF */
+     if (timed && (address & 1u) == 0u
+             && custom_reg_for_cycle(memory, address & 0x00FFFFFFu, 1, &reg, &cls)) {
+         /*
+=== variant vG2 (ref) am_timing.c
+--- /home/francesco/aminds-build/r0565-gate0-wt/reference/src/machine/am_timing.c	2026-11-21 22:31:12.174381285 +0100
++++ /home/francesco/aminds-build/r0565-scratch/vG2/ref/am_timing.c	2026-11-21 23:10:07.264938526 +0100
+@@ -101,6 +101,7 @@
+     return AM_OK;
+ }
+ 
++am_timing_t *g_r0565_timing; /* R0565 SCRATCH G2 */
+ am_status_t am_timing_reset(am_timing_t *timing)
+ {
+     if (timing == NULL) {
+@@ -131,6 +132,7 @@
+      * clock needs no special case here: the bus's step (0) compares the
+      * two before the next tick and publishes the difference.
+      */
++    g_r0565_timing = timing; /* R0565 SCRATCH G2 */
+     timing->lace = 0u;
+     timing->lof = 0u;
+     timing->long_line = 0u;
+@@ -192,7 +194,7 @@
+          * makes a long field in progress complete and every field after
+          * it short.
+          */
+-        timing->lof = (uint8_t)(timing->lace ? (timing->lof ^ 1u) : 0u);
++        timing->lof = (uint8_t)(timing->lace ? (timing->lof ^ 1u) : timing->lof); /* R0565 SCRATCH G2: a non-interlaced wrap keeps LOF */
+     }
+ 
+     return AM_OK;

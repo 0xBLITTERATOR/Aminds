@@ -1,0 +1,15 @@
+x1   468 aud_arc 738 cop_tick 7c8 spr_tick 
+r65  480 cop_tick 510 spr_tick 720 aud_arc 
+nod  468 aud_arc 738 cop_tick 7c8 spr_tick 
+t2   4a0 cop_tick 530 spr_tick 740 aud_arc 
+t3   4a0 cop_tick 530 spr_tick 740 aud_arc 
+t4   468 aud_arc 6c8 cop_tick 758 spr_tick 
+t5   4c4 cop_tick 54c spr_tick 7f8 aud_arc 
+t6   480 cop_tick 510 spr_tick 720 aud_arc 
+t7   468 aud_arc 738 cop_tick 7c8 spr_tick 
+t7b  468 aud_arc 738 cop_tick 7c8 spr_tick 
+t7c  468 aud_arc 738 cop_tick 7c8 spr_tick 
+t7d  468 aud_arc 738 cop_tick 7c8 spr_tick 
+t8   468 aud_arc 6c8 cop_tick 758 spr_tick 
+t9   480 cop_tick 510 spr_tick 720 aud_arc 
+t10  468 aud_arc 6c8 cop_tick 758 spr_tick 

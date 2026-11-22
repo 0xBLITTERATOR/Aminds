@@ -108,6 +108,8 @@ onto `ssp` EXPLICITLY (never through the current-mode-dependent
 user mode must still target `ssp`), sets Supervisor and clears Trace,
 and sets `pc` to the handler address.
 
+*[R0565, ADR-0087, RATIFIED 2026-11-22: the primitive gains a caller, `am_cpu_take_trace` (vector 9, the trace exception).]*
+
 Two real opcodes are wired in this same Release: `ILLEGAL` (`0x4AFC`,
 `handle_illegal` calls the primitive with `vector_number=4`) and `RTE`
 (`0x4E73`, `handle_rte` pops the 6-byte frame back off `ssp` and

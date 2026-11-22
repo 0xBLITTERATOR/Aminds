@@ -1,0 +1,15 @@
+#!/bin/bash
+# diag.sh NAME ADF FIELDS SCRIPT|- [EVERY]  -- probe build only (no Reference, no Oracle). Env AMLINES/AMTRACE/AMDUMP/AMWATCH passed through. PB=binary override.
+set -u
+export TMPDIR=/home/francesco/aminds-build/tmp
+S=/home/francesco/aminds-build/games-survey; X=/home/francesco/aminds-build/r0565-scratch; ROM=/home/francesco/Amiga_ROM/Kickstart_v1.3_Rev_34.005_A500.rom
+cd $S || exit 1
+cd $S || exit 1
+cd $S || exit 1
+n=$1; A=$2; N=$3; SC=$4; EV=${5:-0}; R=$X/runs/$n; mkdir -p $R
+sa=(); [ "$SC" != - ] && sa=(--script "$SC")
+fa=(); [ "$EV" != 0 ] && { mkdir -p $R/frames; fa=(--frames $R/frames --every $EV); }
+P=${PB:-$S/probe/probe_new}
+AMPROBE=$R/probe.txt nice -n 19 $P --rom $ROM --adf "$A" --fields $N "${sa[@]}" --title $n --out $R/new.manifest "${fa[@]}" 2> $R/new.err; echo $? > $R/new.rc
+[ "$EV" != 0 ] && python3 -I $S/scripts/frames2png.py $R/frames >/dev/null 2>&1
+echo done $n

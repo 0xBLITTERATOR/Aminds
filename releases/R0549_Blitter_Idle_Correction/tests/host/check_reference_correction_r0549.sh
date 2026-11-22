@@ -9,6 +9,8 @@
 # and strict application: the third patch against a base (the named commit plus R0530 and R0531) with one context line altered must be
 # REFUSED, and ACCEPTED against the unaltered base plus the first two (applied in file-name order).
 # Nothing in the repository is modified: every tamper is made in a mktemp -d copy and removed on exit.
+# [R0565 (ADR-0023 A1 procedure; spec I, the eighth correction): amended where it lives - the guard now counts eight
+#  corrections and every "base + patches" fact applies R0565_games_corrections.patch after R0563's.]
 set -u
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../../.." && pwd)"
 cd "$ROOT" || exit 2
@@ -34,7 +36,7 @@ if bash tests/check_reference_frozen.sh >"$S/pristine.log" 2>&1; then ok "the gu
 # [R0557 / ADR-0028 Amendment A1 (Francesco 2026-11-10): a sixth correction (R0557_sprite_control_line.patch) changes am_chipset.c after R0556's; amended where it lives. The count reads six, and the "base + patches" fact below (where there is one) applies the sixth too. Was: "plus 5 correction".]
 # [R0563 / ADR-0023 Amendment A2 (Francesco 2026-11-18): a seventh correction (R0563_register_write_latency.patch) changes six files
 # after R0557's; amended where it lives. The count reads seven, and the "base + patches" facts below apply the seventh too. Was: "plus 6 correction".]
-grep -q "plus 7 correction" "$S/pristine.log" && ok "the guard counted seven corrections (R0563: was six; R0557: was five; R0556: was four; R0551: was three)" || bad "the guard did not report seven corrections"
+grep -q "plus 8 correction" "$S/pristine.log" && ok "the guard counted eight corrections (R0565: was seven; R0563: was six; R0557: was five; R0556: was four; R0551: was three)" || bad "the guard did not report eight corrections"
 
 fresh() {                                           # a fresh scratch copy: $S/w/tests/check_reference_frozen.sh and $S/w/reference
     rm -rf "$S/w"; mkdir -p "$S/w/tests"
@@ -103,7 +105,7 @@ rm -rf "$S/strict2"; mkdir -p "$S/strict2"; git archive "$NAMED" src/machine inc
 # the third patch is cut against the named commit and applies after the first two with exact context - recorded here as a fact
 ( cd "$S/strict2" && env -u GIT_DIR git apply "$ROOT/$P3" && env -u GIT_DIR git apply "$ROOT/reference/corrections/R0551_scroll_delayed_load.patch" \
   && env -u GIT_DIR git apply "$ROOT/reference/corrections/R0556_spooky_pictures.patch" && env -u GIT_DIR git apply "$ROOT/reference/corrections/R0557_sprite_control_line.patch" \
-  && env -u GIT_DIR git apply "$ROOT/reference/corrections/R0563_register_write_latency.patch" \
+  && env -u GIT_DIR git apply "$ROOT/reference/corrections/R0563_register_write_latency.patch" && env -u GIT_DIR git apply "$ROOT/reference/corrections/R0565_games_corrections.patch" \
   && diff -q src/machine/am_chipset.c "$ROOT/reference/src/machine/am_chipset.c" ) >/dev/null 2>&1 \
     && ok "base + the three patches, then R0551's, R0556's, R0557's and R0563's, gives reference/src/machine/am_chipset.c exactly" || bad "base + the three patches, R0551's, R0556's, R0557's and R0563's differs from reference/src/machine/am_chipset.c"
 ( rm -rf "$S/alone" && mkdir -p "$S/alone" && git archive "$NAMED" src/machine include/aminds | tar -x -C "$S/alone" && cd "$S/alone" && env -u GIT_DIR git apply --check "$ROOT/$P3" ) >/dev/null 2>&1 \

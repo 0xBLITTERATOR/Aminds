@@ -683,8 +683,8 @@ static void test_group4_vposr(void)
           "enough), so the composition below is line 312's own");
     CHECK((vposr & VPOSR_LOF) != 0u,
           "*** VPOSR bit 15 reads 1: the FIELD FLOP, not a literal. Interpretation "
-          "I-6 is discharged - its value survives as the flop's reset and forced "
-          "value (ADR-0040 D4)");
+          "I-6 is discharged - its value survives as the flop's reset value "
+          "(ADR-0040 D4; R0565 ADR-0040 A1: no longer a forced value, C-IL3 keeps it)");
     CHECK((vposr & VPOSR_V8) != 0u,
           "*** VPOSR bit 0 reads 1: V8, the line counter's ninth bit, \"Allows PAL "
           "line counts (313) to appear in PAL versions of the Amiga\" (F-IL1, "
@@ -1098,16 +1098,22 @@ static void test_group7_mid_field(void)
     CHECK(run_field_from(&g_m, field_start, &cck, &max_vpos, &last_len)
               && cck == PAL_LONG_CCK && max_vpos == PAL_LONG_LINES - 1u,
           "...and completes at 313, its 312th line displayed like any other");
-    CHECK(g_m.timing.lof == 0u,
-          "*** at that wrap the flop is FORCED to 0, not toggled: `lof = lace ? !lof : "
-          "0` is one line of code and C-IL2 and C-IL3 are its two arms");
-    CHECK(run_field(&g_m, &cck, &max_vpos, &last_len) && cck == PAL_SHORT_CCK
-              && g_m.timing.lof == 0u,
-          "and every field after it is 312 with LOF = 0 - the non-interlaced machine, "
-          "restored by a register write");
-    CHECK(run_field(&g_m, &cck, &max_vpos, &last_len) && cck == PAL_SHORT_CCK
-              && g_m.timing.lof == 0u,
-          "...and the one after that too: the flop stays down while LACE is down");
+    /* R0565 ADR-0040 A1 (C-IL3 re-decided, RATIFIED 2026-11-22, his Q3 a):
+     * amended where it lives. A wrap that finds LACE clear now KEEPS the flop,
+     * so the long field's LOF = 1 survives and every non-interlaced field after
+     * it is 313. Was: the flop FORCED to 0 at that wrap (`lof = lace ? !lof : 0`)
+     * and every field after it 312 with LOF = 0. */
+    CHECK(g_m.timing.lof == 1u,
+          "*** at that wrap the flop is KEPT, not toggled and not forced: `lof = lace "
+          "? !lof : lof` (R0565 ADR-0040 A1, C-IL3 re-decided; was forced to 0)");
+    CHECK(run_field(&g_m, &cck, &max_vpos, &last_len) && cck == PAL_LONG_CCK
+              && g_m.timing.lof == 1u,
+          "and every field after it is 313 with LOF = 1 - the flop stays where the "
+          "last interlaced wrap left it (R0565; was 312 with LOF = 0)");
+    CHECK(run_field(&g_m, &cck, &max_vpos, &last_len) && cck == PAL_LONG_CCK
+              && g_m.timing.lof == 1u,
+          "...and the one after that too: with LACE down nothing moves the flop "
+          "(R0565 ADR-0040 A1)");
 
     /*
      * (c) THE BOUNDARY CASE ADR-0040 D3 STATES IN SO MANY WORDS, and
@@ -1123,6 +1129,9 @@ static void test_group7_mid_field(void)
     {
         uint32_t frame_before;
 
+        /* R0565 ADR-0040 A1 (C-IL3 re-decided): amended where it lives. (b) now leaves the flop at 1 (kept), so a SHORT field with LACE
+         * down is no longer what (b) ends on; a fresh machine at its first wrap is (power-on LOF 0, G3). Was: (c) ran on (b)'s machine. */
+        CHECK(compose(&g_m) == AM_OK && run_to_wrap(&g_m), "a fresh PAL machine at a boundary (R0565: LOF 0 from power-on)");
         CHECK(g_m.timing.lof == 0u && g_m.chipset.bplcon0 == 0u,
               "a short field with LACE down, and the beam driven to its very last "
               "colour clock");
@@ -1364,8 +1373,8 @@ static void test_group10_lace_zero_invariance(void)
     }
     CHECK(t.frame == 1u && t.cck == 70824u && t.lof == 0u && t.lace == 0u,
           "*** a PAL field with LACE = 0 is 70,824 CCK and ends with LOF = 0: 312 x "
-          "227, R0430's own number, and the flop was FORCED to 0 at the wrap rather "
-          "than left alone (C-IL3's arm)");
+          "227, R0430's own number, and the flop was KEPT at its power-on 0 at the "
+          "wrap (C-IL3's arm as re-decided by R0565 ADR-0040 A1; was 'FORCED to 0')");
     CHECK(am_timing_lines_per_frame(&t, &lines) == AM_OK && lines == PAL_SHORT_LINES,
           "...and the field length is the standard's base with nothing added: "
           "AM_TIMING_LINES_PER_FRAME_PAL is re-documented by this release as the "

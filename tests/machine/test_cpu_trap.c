@@ -16,6 +16,24 @@
 #include <string.h>
 #include <stdio.h>
 
+/* R0565 (ADR-0011 Amendment A1, A1.2 item 6, RATIFIED 2026-11-22): amended where it lives. am_cpu_execute_instruction now writes
+ * cur_opcode immediately before dispatch - the stated deviation from the untouched-on-failure contract (the field is a transient
+ * description of the instruction now executing, as reset_line is) - so this suite's whole-CPU "untouched" comparisons exclude that one
+ * field; every other byte of am_cpu_t is still compared. trace_pending needs no exclusion: it is sampled at the top and cleared again on
+ * every failed return (ADR-0087 D1). Was: memcmp over the whole am_cpu_t. */
+static int r0565_cpu_cmp(const am_cpu_t *a, const am_cpu_t *b)
+{
+    am_cpu_t x;
+    am_cpu_t y;
+
+    memcpy(&x, a, sizeof(x));
+    memcpy(&y, b, sizeof(y));
+    x.cur_opcode = 0u;
+    y.cur_opcode = 0u;
+    return memcmp(&x, &y, sizeof(x));
+}
+
+
 static int g_failures = 0;
 
 #define CHECK(cond, message) \
@@ -129,7 +147,7 @@ static void test_trap_vector_read_failure_leaves_cpu_completely_unchanged(void)
 
     CHECK(am_cpu_raise_exception(&cpu, &memory, 32u) == AM_ERROR_NOT_INITIALIZED,
           "the underlying raise_exception call fails when memory itself is not initialized");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0,
+    CHECK(r0565_cpu_cmp(&before, &cpu) == 0,
           "cpu state is completely unchanged");
 }
 
@@ -153,7 +171,7 @@ static void test_trap_via_dispatch_leaves_cpu_completely_unchanged_on_failure(vo
 
     CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
           "TRAP fails when the underlying push fails");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0,
+    CHECK(r0565_cpu_cmp(&before, &cpu) == 0,
           "*** cpu is completely unchanged, INCLUDING pc - the temporary pc+2 advance "
           "handle_trap applies before calling am_cpu_raise_exception is correctly rolled back "
           "on failure");

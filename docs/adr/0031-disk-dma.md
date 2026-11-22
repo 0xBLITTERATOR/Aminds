@@ -125,6 +125,8 @@ later without re-deciding anything.
    deliberately brief ("as little as two microseconds",
    node0193): guest code could poll it reliably against the model
    and fail on hardware; disclosed.**
+
+   *[R0565, ADR-0031 Amendment A3, RATIFIED 2026-11-22: `dsk_synced` is also cleared by a DSKLEN write that STARTS the transfer (bit 15 now and before), a start over a running transfer included (CC-42).]*
 2. **THE DRIVE BOUNDARY, named once (F-DK7):**
    `am_chipset_disk_input(chipset, word)` — "the next word arrives
    from the selected drive". Today its only caller is the bench
@@ -506,6 +508,8 @@ emulator (A1.4).
 - **Not cleared at either:** `dsk_synced` (as ratified), and a word **already
   presented** by the serializer (`dsk_wout`, `dsk_wout_valid`, the clock). It
   is on the wire, and it finishes its period (item 6).
+
+  *[R0565, ADR-0031 Amendment A3 (CC-42): the arming write still clears nothing new; the STARTING write (the second bit-15-set write) now clears `dsk_synced`.]*
 - **The emulators.** vAmiga clears at every arm and disarm
   (`DiskControllerRegs.cpp:52-91`), except that a zero-length arm raises
   DSKBLK and returns before `clearFifo()` (`:66-67`).
@@ -1176,6 +1180,8 @@ the amended branch at all. That is why the defect survived a booting machine.
    consequence grows with it: a gate left open by an idle match means a WORDSYNC
    read can begin un-framed, and the buffer then carries none of the alignment
    node0192 attributes to DSKSYNC. Rowed as **A2-R4**.
+
+   *[R0565, ADR-0031 Amendment A3 (CC-42): still true of the arming write; A3 adds the starting write, which clears it, so no match seen before the start opens the gate.]*
 2. **The word that opens the gate is not itself transferred**, because
    "DMA will start with the following word from the disk" — clause two.
    In the model this is not a special case: `dsk_synced` is still 0 when the
@@ -1259,3 +1265,88 @@ the gate**, so that under WORDSYNC the transfer begins with the word after the
 first match and thereafter carries every word, sync marks included — and that
 the two acceptance criteria which asserted the opposite are corrected rather
 than preserved.
+
+## Amendment A3 (R0565) — the DSKLEN write that starts the transfer closes the WORDSYNC gate (bug A, *Pang*; convention CC-42)
+
+**Status: IMPLEMENTED and FROZEN 2026-11-22 (R0565)**, by his choice, as received, *"a: congela e unisci (Recommended)"* (without a further boot; merged to `main`; the Frozen Reference corrected by `reference/corrections/R0565_games_corrections.patch`, tag `frozen-reference-r0565`; the shipped image `kernel8-r0565-shipped.img`; `releases/R0565_Games_Corrections/docs/gate5_freeze.txt`); no text of A3 changes at the freeze. **RATIFIED 2026-11-22** by his advance words, as received, *"ok ratifico a priori tutto quello che avrai da richiedermi al punto 2"*, within his Q1-Q11, and by his answers of 2026-11-22 to the five points outside them, as received (`releases/R0565_Games_Corrections/docs/gate0/risposte.md`). The ratified text is `releases/R0565_Games_Corrections/docs/gate1/adr_0031_a3.md` at commit `242f8c21` (the Gate 2 rework of attempts 1 and 2; the first ratified text is `eb8c6adf`), reproduced below with its headings demoted one level and nothing else changed. Appended at R0565's Gate 3 (2026-11-22, Opus 5.5). **Paths:** in this text `docs/...` and `specs/...` are under `releases/R0565_Games_Corrections/` unless they name `docs/adr/`.
+
+**Status: RATIFIED 2026-11-22 by his advance words (risposte.md); text at commit 242f8c21 (unchanged by Gate 2 attempt 2; restamped with the release's texts).** It is unchanged by the Gate 2 rework of attempt 1 (`docs/gate2/blind_review_1.md` has no finding on A; `docs/gate2/response_1.md`); the first ratified text is `eb8c6adf`, and the commit is restamped with the release's texts. Model: Opus 5.5.
+
+- **Release:** R0565 *The games*, a Reference-correcting release (Manifest §28.5, §31.4; `reference/README.md`, "The procedure"; ADR-0023 Amendment A1, base plus patch).
+- **His answers, as received (2026-11-22, `docs/gate0/risposte.md`):** Q7 within the bundled answer *"a: tutte raccomandate (Recommended)"*. As asked (`docs/gate0/domande.md`, Q7): *"a) la scrittura di DSKLEN che AVVIA il DMA chiude il cancello WORDSYNC (forma di WinUAE)."*
+- **Letter, checked:** `grep -n "^## Amendment" docs/adr/0031-disk-dma.md` lists A1 (`:397`) and A2 (`:1079`), so this is **A3**. **CC-42** is the next free convention number (the highest in `docs/adr/`, the state files, `src/` and `reference/` is CC-41, R0563; no branch carries CC-42; re-checked at ratification).
+
+### A3.1 - Why
+
+*Pang*'s loader writes DSKLEN $4000 (disarm), waits about 92 ms with the motor running, then arms and starts a WORDSYNC read (Gate 0, `docs/gate0/t1_titles.md`; the survey's findings 4.1). In the model `dsk_synced` is set at every sync match, whether the controller is armed or not (`reference/src/machine/am_chipset.c:3457-3476`, new machine `src/machine/am_chipset.c:3481-3500`). It is cleared by a disarming write and at completion, and deliberately NOT by the arming or the starting write (Ref `:2185-2191`, new `:2202-2208`: "inventing a clear for it would answer a question no source asks"). A sync mark that passes under the head during the wait therefore opens the gate before the transfer starts. The first word transferred is mid-sector, the track's last sector runs off the buffer, and the checksum fails.
+
+ADR-0031 A2 (R0476) made `dsk_synced` **the gate** ("the WORDSYNC gate opens ONCE; a later sync mark is data", `docs/adr/0031-disk-dma.md:1165-1192`). That leaves open when the gate is closed again. node0195's sentence below answers it.
+
+### A3.2 - The decision (Decision 6's WORDSYNC rule, A2's text, amended by one clause)
+
+> **A DSKLEN write that starts the transfer - bit 15 set in this write and in the previous one (node0192, step 4), including one written while a transfer is already running - clears `dsk_synced`.** With ADKCON WORDSYNC set, no word is admitted until a match seen **after** that write; the matching word itself is not admitted (A2's rule, unchanged); every later mark is data (A2, unchanged). A match seen while the controller is disarmed or only armed opens nothing that survives the start.
+
+Unchanged, and stated so that they are tested:
+- **DSKSYN in INTREQ** is set at every match, independent of WORDSYNC, of arming and of DMACON (node0195, F-DK4; Ref `:3457-3477`).
+- **`dsk_synced` still survives a DMACON suspend** inside a running transfer (ADR-0031 D3 / M-11, the header text at `reference/include/aminds/am_chipset.h:2040-2045`). Only a starting write, a disarming write or completion clears it.
+- **The arming write** (bit 15 set, previous bit 15 clear) clears nothing new. Arming alone does not start the DMA (node0192 step 3), and the start that follows clears the gate.
+- **WORDSYNC clear:** nothing changes, because `dsk_synced` is not read.
+
+### A3.3 - Sources and weighing
+
+**[established] Primary (AHRM):**
+- node0195 (DSKSYNC): *"If the WORDSYNC bit is enabled in ADKCON, no data is transferred until a word is found in the input stream that matches the word in the DSKSYNC register. On read, DMA will start with the following word from the disk."*
+- node0194 (ADKCON bit 10): *"WORDSYNC Value of 1 enables synchronizing and starting of DMA on disk read of a word."* (quoted in the node's own case; Gate 0 capitalised "STARTING OF DMA" without marking it, `docs/gate1/citation_check.md` A3.)
+- node0192 (DSKLEN): *"the DMAEN bit in the DSKLEN register must be turned on twice in order to actually enable the disk DMA hardware ... 4. Write this value again into the DSKLEN register. This actually starts the DMA."*
+
+**[inferred] The reading.** The match that "starts" the DMA (node0194, node0195) belongs to a DMA that has been started (node0192 step 4). No node says that a match seen before the start is remembered. What the nodes do say next to that silence (GATE0_RESEARCH_PROTOCOL A-v) is that one memory of a match does exist: the INTREQ flag, set by any match and independent of WORDSYNC (node0195). That is the interrupt flag, not the gate.
+
+**[hypothesis grade] Cross-check** (pinned commits; `docs/gate0/evidence/emulator_reading.txt`). WinUAE 975a167c, `disk.cpp:4699-4706` and `:4511-4517`: DISK_start re-arms `dma_enable = (adkcon & 0x400) ? 0 : 1` at every start, and `:4181-4206` sets it only while DMA is on. vAmiga 7ae95310, `DiskControllerRegs.cpp:35-106`: the start write enters WAIT, and `DiskController.cpp:318` leaves WAIT only on a match seen in WAIT. These are two independent state machines and they agree. They corroborate the reading; they decide nothing (B-i).
+
+**The shape** (CC-42, Q7 a). Two shapes are equal for every sequence that passes through a disarming write:
+- (A2-shape) the starting write clears the gate;
+- (A1-shape, Gate 0's experiment) the gate latches only while `dsk_active`.
+
+They differ only for a start written over a running transfer (bit 15 again while active). There the A2-shape re-arms the wait, as WinUAE's DISK_start does. His Q7 a chose the A2-shape.
+
+### A3.4 - Convention
+
+| id | convention | trigger |
+|---|---|---|
+| **CC-42** | A DSKLEN write with bit 15 set while the previous write's bit 15 was set clears `dsk_synced`, **also when a transfer is already running** (the restart re-arms the WORDSYNC wait); no source states the restart case | hardware evidence of a WORDSYNC read restarted over a running transfer |
+
+### A3.5 - What changes, and the texts annotated
+
+- **Code (both trees, one statement):** in `am_chipset_custom_write`'s DSKLEN start branch, `chipset->dsk_synced = 0u;` immediately after `chipset->dsk_active = 1u;` (Ref `:2197`, new `:2214`).
+- **Comments annotated in both trees, not rewritten:**
+  - the "`dsk_synced` CLEARS WITH `dsk_active` AND ONLY WITH IT ... deliberately NOT cleared on the arming write" block (Ref `:2185-2191`, new `:2202-2208`);
+  - "NOT CLEARED HERE: `dsk_synced` (ratified, below)" (Ref `:2223`);
+  - the word-feed comment (Ref `:3457-3460`, new `:3481-3484`);
+  - the `dsk_synced` header text (`include/aminds/am_chipset.h` and `reference/include/aminds/am_chipset.h:2040-2045`): "cleared WITH dsk_active and at no other time" gains "and by a starting DSKLEN write (ADR-0031 A3, CC-42)".
+- **ADR-0031 annotated in place:**
+  - `:108` (D1's `dsk_synced` sentence);
+  - `:506` (A1's "Not cleared at either: `dsk_synced` (as ratified)");
+  - `:1169` (A2's "deliberately NOT cleared at arming"). It stays true for the arming write, and A3 adds the starting write.
+- **State:** none new. `dsk_synced` exists.
+
+### A3.6 - Acceptance (Gate 3 defines and runs; Gate 4 reads)
+
+1. *Pang* reaches the city map and plays on the host, with the machine against the corrected Reference at epsilon = 0 (Gate 0 proved it with the A1-shape scratch; Gate 3 re-proves it with this shape).
+2. Host tests (spec section A): T-A1, a sync passes while disarmed, then arm and start, and the first admitted word is the one after the first post-start match; T-A2, a sync passes after the arming write and before the start, same expectation; T-A3, a start written over a running transfer re-arms the wait (CC-42); T-A4, DSKSYN in INTREQ is set by the pre-start match (unchanged); T-A5, a DMACON suspend and resume keeps the gate open (unchanged); T-A6, WORDSYNC clear admits from the first word after the start (unchanged).
+3. The acceptance set is regenerated and compared (Gate 0 t3: **0 F lines differ under A** on all five titles).
+
+### A3.7 - Alternatives
+
+- **The A1-shape** (latch only while active): equal for every observed sequence. Not chosen, by his Q7 a; its restart reading (keep the gate) is the recorded alternative to CC-42.
+- **Keep today's rule:** rejected. *Pang* cannot load, and node0195's "DMA will start with the following word" is false for the first word.
+
+### A3.8 - Register
+
+- R-DM-GAMES gains "A corrected (R0565)".
+- **CC-42** is rowed at the freeze, verbatim.
+
+### A3.9 - What his advance words ratify
+
+His words, as received (2026-11-22, `docs/gate0/risposte.md`, "Advance ratification"): *"ok ratifico a priori tutto quello che avrai da richiedermi al punto 2"*. Within their bounds they ratify the following.
+
+This text, with CC-42 (his Q7 a) and its trigger. Nothing in it lies outside his Q1-Q11 decisions.

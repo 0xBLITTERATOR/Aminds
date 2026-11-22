@@ -1,0 +1,8 @@
+# umpage.py TXT PHRASE... : the physical page (=== PAGE n) on which each phrase starts, whitespace-flattened
+import sys,re
+t=re.sub(r'\s+',' ',open(sys.argv[1],encoding='latin-1').read())
+for ph in sys.argv[2:]:
+    i=t.find(ph)
+    if i<0: print('NOT FOUND:',ph); continue
+    pages=[m for m in re.finditer(r'=== PAGE (\d+)',t[:i])]
+    print('phys p.%s : %s'%(pages[-1].group(1) if pages else '?', ph))

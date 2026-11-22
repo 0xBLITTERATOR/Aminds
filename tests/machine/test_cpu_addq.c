@@ -31,6 +31,24 @@
 #include <string.h>
 #include <stdio.h>
 
+/* R0565 (ADR-0011 Amendment A1, A1.2 item 6, RATIFIED 2026-11-22): amended where it lives. am_cpu_execute_instruction now writes
+ * cur_opcode immediately before dispatch - the stated deviation from the untouched-on-failure contract (the field is a transient
+ * description of the instruction now executing, as reset_line is) - so this suite's whole-CPU "untouched" comparisons exclude that one
+ * field; every other byte of am_cpu_t is still compared. trace_pending needs no exclusion: it is sampled at the top and cleared again on
+ * every failed return (ADR-0087 D1). Was: memcmp over the whole am_cpu_t. */
+static int r0565_cpu_cmp(const am_cpu_t *a, const am_cpu_t *b)
+{
+    am_cpu_t x;
+    am_cpu_t y;
+
+    memcpy(&x, a, sizeof(x));
+    memcpy(&y, b, sizeof(y));
+    x.cur_opcode = 0u;
+    y.cur_opcode = 0u;
+    return memcmp(&x, &y, sizeof(x));
+}
+
+
 static int g_failures = 0;
 
 #define CHECK(cond, message) \
@@ -1402,7 +1420,7 @@ static void test_addq_l_ai_read_failure_leaves_cpu_completely_unchanged(void)
 
     CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
           "the destination READ fails when A0 is the injected fault's target (R0355)");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(r0565_cpu_cmp(&before, &cpu) == 0, "cpu state is completely unchanged");
     memfault_reset();
 }
 
@@ -1430,7 +1448,7 @@ static void test_addq_l_ai_write_failure_leaves_cpu_and_memory_completely_unchan
     CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK,
           "with a shared address and bounds check, a successful destination read always "
           "implies a successful destination write");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) != 0, "cpu DID change (pc advanced) - not a failure case");
+    CHECK(r0565_cpu_cmp(&before, &cpu) != 0, "cpu DID change (pc advanced) - not a failure case");
     CHECK(memcmp(&memory_before, &memory, sizeof(memory)) != 0, "memory DID change - the ADDQ result was written");
 }
 
@@ -1786,7 +1804,7 @@ static void test_addq_b_ai_read_failure_leaves_cpu_completely_unchanged(void)
 
     CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
           "the destination READ fails when A0 is the injected fault's target (R0355)");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(r0565_cpu_cmp(&before, &cpu) == 0, "cpu state is completely unchanged");
     memfault_reset();
 }
 
@@ -2067,7 +2085,7 @@ static void test_addq_l_pi_read_failure_leaves_cpu_completely_unchanged(void)
 
     CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
           "the destination READ fails when A0 is the injected fault's target (R0355) - A0 is NOT incremented");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(r0565_cpu_cmp(&before, &cpu) == 0, "cpu state is completely unchanged");
     memfault_reset();
 }
 
@@ -2312,7 +2330,7 @@ static void test_addq_b_pi_read_failure_leaves_cpu_completely_unchanged(void)
 
     CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
           "the destination READ fails when A0 is the injected fault's target (R0355) - A0 is NOT incremented");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(r0565_cpu_cmp(&before, &cpu) == 0, "cpu state is completely unchanged");
     memfault_reset();
 }
 
@@ -2585,7 +2603,7 @@ static void test_addq_l_pd_read_failure_leaves_cpu_completely_unchanged(void)
     CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
           "the destination READ fails when the decremented address is out of Memory's own "
           "range - A0 is NOT decremented");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(r0565_cpu_cmp(&before, &cpu) == 0, "cpu state is completely unchanged");
     memfault_reset();
 }
 
@@ -2837,7 +2855,7 @@ static void test_addq_b_pd_read_failure_leaves_cpu_completely_unchanged(void)
     CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
           "the destination READ fails when the decremented address is out of Memory's own "
           "range - A0 is NOT decremented");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(r0565_cpu_cmp(&before, &cpu) == 0, "cpu state is completely unchanged");
     memfault_reset();
 }
 
@@ -3120,7 +3138,7 @@ static void test_addq_l_di_extension_word_read_failure_leaves_cpu_completely_unc
 
     CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
           "the extension-word READ fails first, before any destination access is attempted");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(r0565_cpu_cmp(&before, &cpu) == 0, "cpu state is completely unchanged");
     memfault_reset();
 }
 
@@ -3503,7 +3521,7 @@ static void test_addq_b_di_extension_word_read_failure_leaves_cpu_completely_unc
 
     CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
           "the extension-word READ fails first, before any destination access is attempted");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(r0565_cpu_cmp(&before, &cpu) == 0, "cpu state is completely unchanged");
     memfault_reset();
 }
 
@@ -3852,7 +3870,7 @@ static void test_addq_l_ix_extension_word_read_failure_leaves_cpu_completely_unc
 
     CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
           "the extension-word READ fails first, before any destination access is attempted");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(r0565_cpu_cmp(&before, &cpu) == 0, "cpu state is completely unchanged");
     memfault_reset();
 }
 
@@ -4296,7 +4314,7 @@ static void test_addq_b_ix_extension_word_read_failure_leaves_cpu_completely_unc
 
     CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
           "the extension-word READ fails first, before any destination access is attempted");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(r0565_cpu_cmp(&before, &cpu) == 0, "cpu state is completely unchanged");
     memfault_reset();
 }
 
@@ -4577,7 +4595,7 @@ static void test_addq_aw_extension_word_read_failure_leaves_cpu_completely_uncha
 
     CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
           "the absolute-address extension read fails first, before any destination access");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(r0565_cpu_cmp(&before, &cpu) == 0, "cpu state is completely unchanged");
     memfault_reset();
 }
 
@@ -4598,7 +4616,7 @@ static void test_addq_al_address_word_read_failure_leaves_cpu_completely_unchang
 
     CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
           "the 32-bit absolute-address read fails first, before any destination access");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(r0565_cpu_cmp(&before, &cpu) == 0, "cpu state is completely unchanged");
     memfault_reset();
 }
 

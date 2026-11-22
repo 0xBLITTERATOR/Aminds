@@ -1,0 +1,17 @@
+=== R0563 check_cck_structure: base 2ccb5582feb6f34f... /home/francesco/aminds-build/r0563-shipped/build-research-spooky/aminds_rpi4_boot.elf
+                                candidate 32f2455a9995a55d... /home/francesco/aminds-build/r0565-images.build/build-r0565-c1-f-spooky/aminds_rpi4_boot.elf
+  [FAIL] SC1 enter_one_cck.part.0: STRUCTURE DIFFERS; 2796 -> 2768 instructions, 1827 in changed regions
+  [FAIL] SC2 enter_one_cck.lto_priv.0: STRUCTURE DIFFERS; 68 -> 64 instructions, 52 in changed regions
+  [FAIL] SC2 enter_one_cck.constprop.0: STRUCTURE DIFFERS; 76 -> 72 instructions, 64 in changed regions
+  [PASS] SC2 am_bus_present: SAME STRUCTURE; 340 instructions, the same masked sequence, all 61 internal branch targets equal
+  [FAIL] SC2 am_bus_settle.constprop.0: STRUCTURE DIFFERS; 100 -> 100 instructions, 63 in changed regions
+  [FAIL] SC2 am_bus_instruction_boundary.constprop.0: STRUCTURE DIFFERS; 140 -> 144 instructions, 60 in changed regions
+  [PASS] SC2 am_bus_deliver_rows: SAME STRUCTURE; 260 instructions, the same masked sequence, all 39 internal branch targets equal
+  [PASS] SC2 cores_spin.lto_priv.0: SAME STRUCTURE; 208 instructions, the same masked sequence, all 35 internal branch targets equal
+  [PASS] SC2 bus_den_hand_over.lto_priv.0: SAME STRUCTURE; 228 instructions, the same masked sequence, all 16 internal branch targets equal
+  [FAIL] SC2 am_memory_read16: STRUCTURE DIFFERS; 144 -> 140 instructions, 35 in changed regions
+  [FAIL] SC2 am_memory_write16: STRUCTURE DIFFERS; 128 -> 128 instructions, 90 in changed regions
+  [info] SC3 guest_run_kickstart.constprop.0: 1920 -> 1988 instructions, 452 in changed regions
+  [info] SC3 am_bus_cpu_cycle: 208 -> 220 instructions, 81 in changed regions
+  [info] SC3 ks_field.lto_priv.0: 1728 -> 1796 instructions, 1065 in changed regions
+check_cck_structure: FAIL

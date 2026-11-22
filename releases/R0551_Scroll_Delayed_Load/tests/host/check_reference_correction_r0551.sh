@@ -11,6 +11,8 @@
 # and strict application: the fourth patch against a base (the named commit plus R0530, R0531 and R0549) with one context line altered must
 # be REFUSED, and ACCEPTED against the unaltered base plus the first three (applied in file-name order).
 # Nothing in the repository is modified: every tamper is made in a mktemp -d copy and removed on exit.
+# [R0565 (ADR-0023 A1 procedure; spec I, the eighth correction): amended where it lives - the guard now counts eight
+#  corrections and every "base + patches" fact applies R0565_games_corrections.patch after R0563's.]
 set -u
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../../.." && pwd)"
 cd "$ROOT" || exit 2
@@ -34,7 +36,7 @@ if bash tests/check_reference_frozen.sh >"$S/pristine.log" 2>&1; then ok "the gu
 # [R0557 / ADR-0028 Amendment A1 (Francesco 2026-11-10): a sixth correction (R0557_sprite_control_line.patch) changes am_chipset.c after R0556's; amended where it lives. The count reads six, and the "base + patches" fact below (where there is one) applies the sixth too. Was: "plus 5 correction".]
 # [R0563 / ADR-0023 Amendment A2 (Francesco 2026-11-18): a seventh correction (R0563_register_write_latency.patch) changes six files
 # after R0557's; amended where it lives. The count reads seven, and the "base + patches" facts below apply the seventh too. Was: "plus 6 correction".]
-grep -q "plus 7 correction" "$S/pristine.log" && ok "the guard counted seven corrections (R0563: was six; R0557: was five; R0556: was four)" || bad "the guard did not report seven corrections"
+grep -q "plus 8 correction" "$S/pristine.log" && ok "the guard counted eight corrections (R0565: was seven; R0563: was six; R0557: was five; R0556: was four)" || bad "the guard did not report eight corrections"
 
 fresh() {                                           # a fresh scratch copy: $S/w/tests/check_reference_frozen.sh and $S/w/reference
     rm -rf "$S/w"; mkdir -p "$S/w/tests"
@@ -104,7 +106,7 @@ rm -rf "$S/strict2"; mkdir -p "$S/strict2"; git archive "$NAMED" src/machine inc
 # R0530, R0549 and R0551 all touch am_chipset.c, in hunks that do not overlap (R0530 at the CIA level latch, R0549 at blt_tick, R0551 at
 # Denise's load, step, oracle, predicate and reset); R0551 is cut against the named commit plus the first three and applies after them with
 # exact context - recorded here as a fact
-( cd "$S/strict2" && env -u GIT_DIR git apply "$ROOT/$P4" && env -u GIT_DIR git apply "$ROOT/reference/corrections/R0556_spooky_pictures.patch" && env -u GIT_DIR git apply "$ROOT/reference/corrections/R0557_sprite_control_line.patch" && env -u GIT_DIR git apply "$ROOT/reference/corrections/R0563_register_write_latency.patch" \
+( cd "$S/strict2" && env -u GIT_DIR git apply "$ROOT/$P4" && env -u GIT_DIR git apply "$ROOT/reference/corrections/R0556_spooky_pictures.patch" && env -u GIT_DIR git apply "$ROOT/reference/corrections/R0557_sprite_control_line.patch" && env -u GIT_DIR git apply "$ROOT/reference/corrections/R0563_register_write_latency.patch" && env -u GIT_DIR git apply "$ROOT/reference/corrections/R0565_games_corrections.patch" \
   && diff -q src/machine/am_chipset.c "$ROOT/reference/src/machine/am_chipset.c" \
   && diff -q include/aminds/am_chipset.h "$ROOT/reference/include/aminds/am_chipset.h" ) >/dev/null 2>&1 \
     && ok "base + the four patches, then R0556's, R0557's and R0563's, gives reference/src/machine/am_chipset.c and reference/include/aminds/am_chipset.h exactly" || bad "base + the four patches, R0556's, R0557's and R0563's differs from the Reference's two files"

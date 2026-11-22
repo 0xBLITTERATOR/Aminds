@@ -1,0 +1,34 @@
+import re, sys, subprocess
+root=sys.argv[1]
+src=open(root+"/releases/R0565_Games_Corrections/tests/host/mutate_games.py").read()
+# take the MUTANTS list's D rows by evaluating the file's literal with CH defined
+i=src.index('    ("D-M1"'); j=src.index('    ("E-M1"')
+rows=eval("["+src[i:j]+"]",{"CH":"src/machine/am_chipset.c"})
+def rd(p): return open(root+"/"+p).read()
+def func(s):
+    m=re.search(r"^static bpl_window_t bpl_ddf_window\(const am_chipset_t \*chipset, int hires\)\n\{",s,re.M); d=0; k=s.index("{",m.start())
+    while True:
+        if s[k]=="{": d+=1
+        elif s[k]=="}":
+            d-=1
+            if d==0: return s[m.start():k+1]
+        k+=1
+N=func(rd("src/machine/am_chipset.c")); R=func(rd("reference/src/machine/am_chipset.c"))
+ns=rd("src/machine/am_chipset.c"); ty=ns[ns.index("typedef struct bpl_window {"):ns.index("} bpl_window_t;")+15]
+parts=["#include <stdio.h>\n#include <stdint.h>\ntypedef struct { uint16_t ddfstrt, ddfstop; } am_chipset_t;\n#define AM_CHIPSET_DDF_MIN 0x0018u\n#define AM_CHIPSET_DDF_MAX 0x00D8u\n"+ty]
+names=[]
+for mid,_,ed,_,_ in rows:
+    for tag,base in (("new",N),("ref",R)):
+        t=base
+        for o,n in ed[tag]:
+            assert t.count(o)==1,(mid,tag); t=t.replace(o,n)
+        nm=("%s_%s"%(mid,tag)).replace("-","_"); parts.append(t.replace("bpl_ddf_window(",nm+"(",1))
+    names.append(mid.replace("-","_"))
+parts.append("static int df(bpl_window_t a,bpl_window_t b){return a.start!=b.start||a.end!=b.end||a.unit!=b.unit||a.valid!=b.valid;}")
+parts.append(r"""static bpl_window_t ref(const am_chipset_t*c,int h);""")
+parts.append(R.replace("bpl_ddf_window(","ref(",1))
+body="int main(void){am_chipset_t c;int h;"+"".join("unsigned long d_%s=0,k_%s=0;"%(n,n) for n in names)+"for(unsigned s=0;s<1024;s++)for(unsigned e=0;e<1024;e++)for(h=0;h<2;h++){c.ddfstrt=s;c.ddfstop=e;bpl_window_t r=ref(&c,h);"
+for n in names: body+="{bpl_window_t a=%s_new(&c,h),b=%s_ref(&c,h);if(df(a,b))d_%s++;if(df(b,r))k_%s++;}"%(n,n,n,n)
+body+="}"+"".join('printf("%s: new-tree mutant vs Reference-tree mutant %%lu differ; the mutant vs the unmutated rule %%lu differ\\n",d_%s,k_%s);'%(n.replace("_","-"),n,n) for n in names)+"return 0;}"
+parts.append(body)
+open("mutpair.c","w").write("\n\n".join(parts))

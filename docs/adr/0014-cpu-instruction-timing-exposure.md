@@ -165,6 +165,8 @@ cell, never a derived one (Sec 6.4, 7.2).
    > itself, as it has since R0353. It now publishes it as **EXACT**
    > (A1.2.3; X-C7 discharged).
 
+   *[R0565, ADR-0087, RATIFIED 2026-11-22: the mapping gains vector 9, Trace 34(4/3), kind EXACT.]*
+
    field: the frozen "cpu untouched on failure" contract extends to it
    verbatim.
 3. **Freshness is structural, never inferred.** `am_cpu_opcode_entry_t`

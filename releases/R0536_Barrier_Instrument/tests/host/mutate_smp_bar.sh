@@ -71,7 +71,10 @@ def fresh():
                "releases/R0559_Lazy_Audio/tests/host/declared",
                # [Amended by ADR-0023 A2 (R0563), RATIFIED by Francesco 2026-11-18: R0563's declared directory is copied too (the ninth layer of the
                #  pre-R0542 view takes A2's patch of main.c and mmu.h off first; without it the unmutated copy fails B11 and B12). Nothing else changes.]
-               "releases/R0563_Eon_Interrupt_Sampling/tests/host/declared"):
+               "releases/R0563_Eon_Interrupt_Sampling/tests/host/declared",
+               # [Amended by R0565 (ADR-0011 A1, ADR-0087, ADR-0040 A1), RATIFIED by Francesco 2026-11-22: R0565's declared directory is copied
+               #  too (the eleventh layer of the pre-R0542 view takes R0565's patch of main.c and mmu.h off first). Nothing else changes.]
+               "releases/R0565_Games_Corrections/tests/host/declared"):
         shutil.copytree(os.path.join(ROOT, _d), os.path.join(T, _d))
 
 
