@@ -1,133 +1,111 @@
 R0567 - NATIVE USB INPUT, P2: THE BOARD PROBE (PCIe, the VL805's firmware, the xHCI)
 =====================================================================================
 
-Status (2026-11-23): DRAFT. Gate 0 DONE (docs/gate0_research.md and docs/gate0/);
-one question for Francesco (D1, docs/gate0/domande.md). Branch r0567-gate0 from
-origin/main 3e8e0856. No src/ change; nothing built; nothing on the board.
+Status (2026-11-23): Gate 1 DONE (specification). ADR-0089 revision 1 PROPOSED (docs/adr_0089_draft.txt), the
+spec revision 1 (specs/usb_probe.txt), the sitting plan final (docs/gate1/sitting_plan.txt), his Italian sheet
+(docs/gate1/ratifica.txt). Next: the blind Gate 2 on Opus, then his ratification, BEFORE ANY CODE. Branch
+r0567-gate0 from origin/main 3e8e0856. No src/ change; nothing built; nothing on the board.
+(2026-11-23: this status said "DRAFT. Gate 0 DONE ... one question for Francesco (D1)", true until Gate 1. D1 is
+answered (a) by the coordinating session under his "ok avvia automaticamente e non chiedermi conferma", recorded in
+ADR-0089 D4 as the session's choice that he ratifies with the ADR and may change. Fixed, not worked around.)
 
-Milestone. Native USB Input (NATIVE_USB_INPUT_MILESTONE_STATE.md), P2 of six
-(Roadmap v2.3 §9B). Release numbers are one sequence across Native USB Input and
-SIMD Paths; R0566 is P1.
+Milestone. Native USB Input (NATIVE_USB_INPUT_MILESTONE_STATE.md), P2 of six (Roadmap v2.3 §9B). Release numbers are
+one sequence across Native USB Input and SIMD Paths; R0566 is P1.
 
-Model. Decided once at Gate 0 (rule 10): Opus at Gates 2, 3 and 4 (his Q10 a; rule
-13), Gate 2 blind through gate-architecture-review; Sonnet at Gates 0, 1 and 5.
-Gate 0 ran on Opus 5.5, the session in force: a recorded deviation (rule 14;
-CLAUDE.md, "Model changes are never a reason to stop").
+Model. Decided once at Gate 0 (rule 10): Opus at Gates 2, 3 and 4 (his Q10 a; rule 13), Gate 2 blind through
+gate-architecture-review; Sonnet at Gates 0, 1 and 5. Gates 0 and 1 ran on Opus 5.5, the session in force: recorded
+deviations (rule 14; CLAUDE.md, "Model changes are never a reason to stop").
 
 WHAT OPENS IT
-- Roadmap v2.3 §9B, P2's row (quoted in docs/gate0_research.md §0), approved by
-  him 2026-11-22 ("a: approvo (Recommended)"; N1-N7 "a: tutte raccomandate
-  (Recommended)").
-- R0566 (P1) FROZEN 2026-11-23 on r0566-gate0 (4e878305): ADR-0088 (the source
-  ruling) and ADR-0034 A2 RATIFIED 2026-11-22; A2.4 names P2's two companion texts
-  (ADR-0084 D3.5, the notify; the memory map, "a new ADR or an amendment, is P2's
-  Gate 0's").
-- His instruction, verbatim: "ok avvia automaticamente e non chiedermi conferma".
-  Ratifications of new ADR text and the board sitting remain his.
+- Roadmap v2.3 §9B, P2's row (Aminds_Strategic_Roadmap_v2.3.md:398), approved by him 2026-11-22 ("a: approvo
+  (Recommended)"; N1-N7 "a: tutte raccomandate (Recommended)").
+- R0566 (P1) FROZEN 2026-11-23 on r0566-gate0 (4e878305), not yet merged to main: ADR-0088 (the source ruling) and
+  ADR-0034 A2 RATIFIED 2026-11-22; A2.4 names P2's two companion texts (ADR-0084 D3.5, the notify; the memory map, "a
+  new ADR or an amendment, is P2's Gate 0's"). Gate 0 chose a new ADR, ADR-0089.
+- His instruction, verbatim: "ok avvia automaticamente e non chiedermi conferma". Ratifications of new ADR text and
+  the board sitting remain his.
 
-SCOPE
-1. ADR-0089 (new; Gate 1 writes it, Gate 2 reviews it blind, he ratifies it before
-   any code): the PCIe path, the probe's memory map and the controller's memory;
-   its Amends rows: ADR-0084 D3.5 (amended: the notify, an init-time caller on
-   core 0 before the handover), ADR-0074 D4.5 (annotated: R-SMP-MAPCOUPLE's
-   re-check), ADR-0034 A2.4 (annotated), ADR-0088 S3 (annotated: the mailbox wiki
-   pinned). Outline: docs/gate0_research.md §4.
-2. The probe, behind AMINDS_USB_PROBE (OFF by default; default images byte-identical):
-   - mmu.c: two Device descriptors in the probe image (the 2 MiB block holding the
-     root complex's registers at 0xFD50_0000; the 1 GiB block at 0x6_0000_0000
-     holding the outbound window); the DMA memory per his D1 ((a) recommended:
-     cacheable, maintained);
-   - pcie_rpi4 (new HAL unit): the root complex read before it is touched, reset,
-     its windows, PERST# and link-up, the bridge, configuration access to bus 1;
-   - the notify through am_fb_rpi4.c's one transport (one new probe-only call),
-     form A (request word 0) then B (4) only if needed, the tag's "recognised" bit;
-   - usb_probe (new HAL unit, research): the VL805's identity and firmware word
-     before and after the notify, BAR0, the xHCI's capability, operational, port
-     and extended-capability registers, a controller reset, one command round trip
-     (No Op, then Enable Slot) through rings in the new memory, read by polling,
-     the ports after Run, the stop;
-   - on core 0, at initialisation (kernel_main after the secondary release, before
-     the machine's first stage); core 3 untouched (P3's);
-   - every result printed to the UART, flushed before each risky access; ISR_EL1.A
-     read at checkpoints, nothing unmasked.
-   Design: docs/gate0/probe_design.md.
-3. Host proofs (Gate 3/4): the default images byte-identical (F, H, bootstrap), the
-   refusals, the register and TRB encoders, the sequence against a scripted fake
-   controller (every failure branch), the tables with the option on/off, the
-   structural checks (probe_design.md §7), with tests/check_smp_release.sh R8 and
-   tests/check_flip_mbox.sh M1/M2 amended where they live.
-4. Sitting S1: one boot of the probe image (docs/gate0/sitting_plan.md).
+SCOPE (ADR-0089; specs/usb_probe.txt)
+1. ADR-0089: the PCIe path (D5), the HAL units (D1), the option (D2), the probe image's memory map (D3), the DMA memory
+   (D4: cacheable, explicitly maintained, the session's choice (a); (b) rejected with its reason), the notify and the
+   amendment of ADR-0084 D3.5 (D6), the xHCI reads and the round trip (D7), failure reporting (D8), the sitting (D9);
+   the hypothesis register H1-H17 with a board check each; the conventions table. Amends ADR-0084 D3.5; annotates
+   ADR-0074 D4.5 (R-SMP-MAPCOUPLE), ADR-0034 A2.4, ADR-0088 S3 and its Register; ADR-0008 and ADR-0057 not amended.
+2. The probe, behind AMINDS_USB_PROBE (OFF by default; needs AMINDS_FLIP_CORE and AMINDS_KICKSTART_ROM; refusals
+   R0567-1..5): mmu.c's two Device descriptors (g_level2_top[490], g_level1[24]) in the probe image only;
+   src/hal/rpi4/pcie_rpi4.{c,h}, usb_probe.{c,h}, usb_probe_hw.h (new); am_fb_rpi4_probe_property (one new mailbox
+   function); one call in kernel_main after the secondary release and before marker 5; the sequence S0-S13 (spec 6)
+   on core 0, printed as the [USBP] lines of spec 7; nothing unmasked; core 3 untouched (P3's).
+3. Host proofs: T-ENC, T-MBOX, T-SEQ (a scripted, non-coherent fake controller), T-MMU, T-READ, T-ID (the byte-identity
+   of the F, H and bootstrap images, R0566's method), T-REF, T-STRUCT, the frozen checks amended where they live (a
+   twelfth layer in tests/r0542_frozen_view.py for mmu.c, main.c and the board CMakeLists, through which
+   check_smp_release.sh R8 and check_smp_barrier.sh B12 read; check_cores_default.sh CD1; check_flip_mbox.sh M1, M2
+   and a new M9), the mutants K1-K20.
+4. Sitting S1: one boot of the probe image (docs/gate1/sitting_plan.txt); read by
+   tests/target/read_s1.py (spec 8).
 
 OUT OF SCOPE
-- Core 3's worker, the hub, the TT, any device enumeration (P3); the virtual wire,
-  HID, the LED (P4, P5); the default switch (P6).
-- Interrupts: USBCMD.INTE = 0, IMAN.IE = 0, no GIC, nothing unmasked (G-GIC stays
-  trigger-only; R-SMP-ASYNC does not fire).
-- Re-initialising the VL805 at runtime (R-USB-REINIT). The SoC's own xHCI on USB-C
-  (R-USB-INTXHCI).
-- src/machine/, include/aminds/, reference/, the Oracle; moving MMU_DEVICE_BASE
-  (R-MMU-LOWPERI records the pre-existing fact instead).
+- Core 3's worker, the hub, the TT, any device enumeration (P3); the virtual wire, HID, the LED (P4, P5); the default
+  switch (P6).
+- Interrupts: USBCMD.INTE = 0, IMAN.IE = 0, no GIC, nothing unmasked (G-GIC stays trigger-only; R-SMP-ASYNC does not
+  fire). Port power, port reset, the BIOS/OS handoff: read only.
+- Re-initialising the VL805 at runtime (R-USB-REINIT). The SoC's own xHCI on USB-C (R-USB-INTXHCI).
+- src/machine/, include/aminds/, reference/, the Oracle; moving MMU_DEVICE_BASE (R-MMU-LOWPERI records the
+  pre-existing fact instead); mmu.h, link.ld, boot.S, the smp_* files.
 
-DEPENDENCIES (docs/gate0_research.md §3)
-- Singleton (new architecture). Builds on main + R0566 frozen; Gate 3 starts after
-  R0566's merge (rule 4). Declared regions listed; overlaps with R0566 (the syntax
-  check, root CMakeLists.txt, the state file, CLAUDE.md) resolved by serial
-  integration; with R0561 (held) disjoint in every source region, the root
-  CMakeLists.txt's append-only insertion points and CLAUDE.md's status line aside.
+DEPENDENCIES (docs/gate0_research.md §3; spec 1)
+- Singleton (new architecture). Gate 3 starts on main AFTER R0566's merge (rule 4). Declared regions: spec 1. Overlaps
+  with R0566 (the syntax check, root CMakeLists.txt, the state file, CLAUDE.md) resolved by serial integration; with
+  R0561 (held) disjoint in every source region, the root CMakeLists.txt's append-only insertion points and CLAUDE.md's
+  status line aside. R0567 adds a twelfth layer to tests/r0542_frozen_view.py; R0561, if rebased after R0567, re-cuts
+  nothing there (it edits no src/hal/rpi4 file).
 
 GATES
 | Gate | state | model | record |
 | 0 research | DONE 2026-11-23 | Opus 5.5 (rule-14 deviation) | docs/gate0_research.md, docs/gate0/ |
-| 1 specification | next, after his D1 | Sonnet (Opus if it cannot be arranged: a deviation) | ADR-0089 draft, specs/usb_probe.txt, his Italian sheet |
-| 2 blind review, ratification | - | Opus (gate-architecture-review) | - |
+| 1 specification | DONE 2026-11-23 | Opus 5.5 (rule-14 deviation) | docs/adr_0089_draft.txt, specs/usb_probe.txt, docs/gate1/ |
+| 2 blind review, ratification | next | Opus (gate-architecture-review) | - |
 | 3 tests and implementation | after ratification and R0566's merge | Opus | - |
 | 4 acceptance (host + S1) | - | Opus; the sitting is his | - |
 | 5 freeze | - | Sonnet | - |
 
-ACCEPTANCE (to be fixed at Gate 1; draft)
-- AT-1 ADR-0089 RATIFIED after a blind Gate 2, before any code.
-- AT-2 with AMINDS_USB_PROBE=OFF, the F, H and bootstrap images are cmp-identical
-  to the base (kernel8.img and ELF).
-- AT-3 the probe image builds; every refusal fires with its message.
-- AT-4 the encoders' host test (values derived in the spec) passes.
-- AT-5 the sequence against the scripted fake controller: every branch prints its
-  designed line and stops or continues as designed.
-- AT-6 the tables with the option on and off differ in exactly two descriptors;
-  R-SMP-MAPCOUPLE's coupled entries unchanged.
-- AT-7 structural checks (check_smp_release.sh with its declared hunk,
-  check_flip_mbox.sh amended, the worker scans on the probe image, no probe symbol
-  in a default image).
-- AT-8 the full verify, VERIFY_EXIT=0.
-- AT-9 S1 (his): "[USBP] RESULT PASS" (link up, the VL805 present, the controller
-  alive, No Op and Enable Slot completed with Success), isr_a=0 throughout, and
-  Workbench 1.3 at the desktop with the pointer moving. Every hypothesis line
-  recorded as confirmed or refuted (probe_design.md §5).
-  A FAIL at S1 is not a failed release document: it is the probe's answer; the
-  release records it and a corrective release follows (Roadmap §9B, Contingency).
+ACCEPTANCE (final at Gate 1; spec 13)
+- AT-1 ADR-0089 RATIFIED after a blind Gate 2, before any code (D4's (a) or his change of it).
+- AT-2 With AMINDS_USB_PROBE=OFF, the F, H and bootstrap images are cmp-identical to the base (kernel8.img and ELF),
+  and no default ELF holds a probe symbol (T-ID).
+- AT-3 The probe image builds; R0567-1..R0567-5 fire with their messages (T-REF); the boot-image check and the two
+  worker scans pass on the probe ELF.
+- AT-4 T-ENC and T-MBOX pass.
+- AT-5 T-SEQ passes: every scenario prints its designed lines and stops or continues as designed; no protocol
+  violation recorded by the fake.
+- AT-6 T-MMU passes: the tables differ from the option-off build in exactly the two descriptors (0x0060_0000_FD40_0421,
+  0x0060_0006_0000_0421); R-SMP-MAPCOUPLE's entries unchanged.
+- AT-7 T-STRUCT; the amended frozen checks and the still-holding ones (spec 10); every mutant killed; T-READ.
+- AT-8 The full verify, VERIFY_EXIT=0, on a fresh clean clone of the code commit.
+- AT-9 S1 (his): read_s1.py prints "S1 VERDICT PASS" on r0567_s1_usbprobe.log, and his words: Workbench 1.3 at the
+  desktop, the pointer moving. Every hypothesis row recorded CONFIRMED, REFUTED or NOT-REACHED. A FAIL at S1 is not a
+  failed release document: it is the probe's answer; the release records it and a corrective release follows
+  (Roadmap §9B, Contingency).
 
 ROLLBACK
 Revert R0567's merge. The default images are unchanged by construction (AT-2).
 
 REGISTER
-- R-SMP-MAPCOUPLE (SIMD Paths'): FIRES (P2 edits mmu.c); re-checked, nothing it
-  protects moves under D1 (a); stays open for the next mmu.c edit.
-- R-MMU-LOWPERI (new): 0xFC00_0000..0xFDFF_FFFF, main peripherals in Low Peripheral
-  mode (BCM2711 §1.2.2), is mapped Normal cacheable in every image (mmu.c, R0374;
-  MMU_DEVICE_BASE 0xFE000000); no driver uses it today; P2 maps only the PCIe
-  block's 2 MiB Device in the probe image. Owner: P6 (the switch) or the first
-  release that uses another peripheral below 0xFE000000. Trigger: that release's
-  Gate 0.
-- ADR-0088's rows "HCIVERSION = 0x100 on the board's VL805" and "the PCI header
-  layout on the board": owned by S1 (L7, L8, L11).
-- ADR-0088's row "the mailbox wiki's pin": DISCHARGED at this Gate 0 (73641bb3,
-  blob 5b80b6a8, sha256 1197d7f5..., equal to R0440's copy).
+- R-SMP-MAPCOUPLE (SIMD Paths'): FIRES (P2 edits mmu.c); re-checked mechanically (T-MMU), nothing it protects moves
+  under D4 (a); stays open for the next mmu.c edit.
+- R-MMU-LOWPERI (new, ADR-0089 Register): 0xFC00_0000..0xFDFF_FFFF, main peripherals in Low Peripheral mode (BCM2711
+  §1.2.2), is mapped Normal cacheable in every image (mmu.c, R0374; MMU_DEVICE_BASE 0xFE000000); no driver uses it
+  today; P2 maps only the PCIe block's 2 MiB Device in the probe image. Owner: P6 or the first release that uses
+  another peripheral below 0xFE000000. Trigger: that release's Gate 0.
+- ADR-0089 H1-H17 and ADR-0088's two board rows (HCIVERSION; the header layout): owned by S1, closed by its reading.
+- ADR-0088's row "the mailbox wiki's pin": DISCHARGED at Gate 0 (73641bb3, blob 5b80b6a8, sha256 1197d7f5...,
+  equal to R0440's copy); the annotation is ADR-0089 Amends row 4.
 - R-USB-REINIT, R-USB-INTXHCI, R-USB-DATASHEET: unchanged.
 
 NEXT
-1. His answer to D1.
-2. When R0566 is merged: NATIVE_USB_INPUT_MILESTONE_STATE.md's P2 row becomes
-   "R0567, Gate 0 done" (not edited on this branch: the row is adjacent to R0566's
-   edited P1 row and would conflict), and CLAUDE.md item 1 likewise.
-3. Gate 1: ADR-0089 in full, specs/usb_probe.txt (the sequence of probe_design.md
-   §3 register by register, the encoders' expected values, the fake controller's
-   script, AT-1..AT-9), his Italian sheet.
+1. Gate 2, blind, on Opus (gate-architecture-review): ADR-0089 and the spec, with the Gate 0 record.
+2. His ratification (docs/gate1/ratifica.txt), updated first if Gate 2 changes a text.
+3. When R0566 is merged: NATIVE_USB_INPUT_MILESTONE_STATE.md's P2 row becomes "R0567" with its state (not edited on
+   this branch while R0566 is unmerged: the row is adjacent to R0566's edited P1 row and would conflict), and
+   CLAUDE.md item 1 likewise.
+4. Gate 3 on Opus, on main after R0566's merge (spec 14).
