@@ -8,7 +8,7 @@ non si richiedono: "decisione b", Q1-Q10 "tutte raccomandate", la Roadmap v2.3
 "a: D1 a, D2 a (Recommended)".
 
 Aggiornato dopo il primo Gate 2 cieco (BLOCCATO su tre correzioni di testo,
-tutte applicate nella revisione 2; docs/gate2/response_1.txt). Nessuna
+tutte applicate nella revisione 2; docs/gate2/response_1.md). Nessuna
 correzione cambia una tua decisione. Si fa ora una seconda revisione cieca,
 ristretta, prima che tu ratifichi.
 
