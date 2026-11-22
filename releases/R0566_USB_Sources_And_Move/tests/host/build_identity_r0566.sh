@@ -55,11 +55,18 @@ command -v arm-none-eabi-gcc >/dev/null || { echo "[FAIL] arm-none-eabi-gcc not 
 
 # The F configuration's name is the current shipped recipe's at B (spec 4.1): R0563's, unless a
 # later freeze has added its own shipped recipe to B.
-F_RECIPE="releases/R0563_Eon_Interrupt_Sampling/tests/target/build_shipped_r0563.sh"
+# [2026-11-23, Gate 4: R0565 FROZE into main (3e8e0856) before R0566's freeze, so B carries
+#  R0565's shipped recipe and this block refused, as written. Adapted the declared way (its refusal:
+#  "the F name must be re-read from it"; spec 4.1: "R0565's recipe if R0565 has frozen into B"):
+#  R0565's recipe is accepted as the current one and its name read from it; any recipe later than
+#  R0565's still refuses. Recorded in docs/gate4_record.txt.]
+F_RECIPE="releases/R0563_Eon_Interrupt_Sampling/tests/target/build_shipped_r0563.sh"; F_PAT="r0563a3-f"
 later="$(git -C "${REPO}" ls-tree -r --name-only "${BC}" -- releases | grep -E '/build_shipped_r05(6[4-9]|[7-9][0-9])\.sh$' | grep -v R0564_Disk_Menu || true)"
-[ -z "${later}" ] || { echo "[FAIL] B carries a later shipped recipe (${later}); the F name must be re-read from it"; exit 2; }
-F_NAME="$(git -C "${REPO}" show "${BC}:${F_RECIPE}" | sed -n 's/.*NAME="\(r0563a3-f\)".*/\1/p' | head -1)"
-[ "${F_NAME}" = "r0563a3-f" ] || { echo "[FAIL] cannot read the F name from ${F_RECIPE} at B"; exit 2; }
+if [ "${later}" = "releases/R0565_Games_Corrections/tests/target/build_shipped_r0565.sh" ]; then
+    F_RECIPE="${later}"; F_PAT="r0565-f"
+elif [ -n "${later}" ]; then echo "[FAIL] B carries a shipped recipe later than R0565's (${later}); the F name must be re-read from it"; exit 2; fi
+F_NAME="$(git -C "${REPO}" show "${BC}:${F_RECIPE}" | sed -n "s/.*NAME=\"\(${F_PAT}\)\".*/\1/p" | head -1)"
+[ "${F_NAME}" = "${F_PAT}" ] || { echo "[FAIL] cannot read the F name from ${F_RECIPE} at B"; exit 2; }
 H_NAME="r0566-h"
 
 clean() {   # removes <T> and the build directories, by explicit path
