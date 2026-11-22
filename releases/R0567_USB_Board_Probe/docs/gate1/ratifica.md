@@ -6,7 +6,7 @@ Le tue decisioni gia' prese valgono e non si richiedono: "decisione b", Q1-Q10 "
 e N1-N7, D1 a e D2 a di R0566, l'ADR-0088 e l'ADR-0034 A2, "ok avvia automaticamente e non chiedermi conferma".
 
 COSA RATIFICHI, UNA RIGA CIASCUNO
-1. ADR-0089 (docs/adr_0089_draft.txt): la sonda USB, un'immagine di ricerca spenta di serie (AMINDS_USB_PROBE), che
+1. ADR-0089 (docs/adr_0089_draft.md): la sonda USB, un'immagine di ricerca spenta di serie (AMINDS_USB_PROBE), che
    all'avvio, sul core 0, accende il PCIe del Pi, sveglia il VL805, legge il controller USB e gli fa fare due comandi,
    stampando tutto; poi Workbench parte come sempre, con l'input dal Pico.
 2. La mappa di memoria, solo nell'immagine della sonda: due voci in piu' nelle tabelle della MMU (i registri del PCIe
@@ -20,9 +20,9 @@ COSA RATIFICHI, UNA RIGA CIASCUNO
    dell'ADR-0084 D3.5 (l'elenco chiuso di chi usa il mailbox) e il suo controllo, solo nell'immagine della sonda.
 5. Le note datate negli altri ADR: ADR-0074 D4.5 (la riga R-SMP-MAPCOUPLE, ricontrollata: niente si sposta), ADR-0034
    A2.4 (le due voci di P2 decise qui), ADR-0088 S3 (la versione della wiki del mailbox fissata al Gate 0).
-6. La specifica (specs/usb_probe.txt): i passi S0-S13, le righe [USBP] e cosa vuol dire ciascuna, le prove sul PC, i
+6. La specifica (specs/usb_probe.md): i passi S0-S13, le righe [USBP] e cosa vuol dire ciascuna, le prove sul PC, i
    controlli esistenti modificati dove vivono, il programma che legge il log della seduta.
-7. La seduta S1 (docs/gate1/sitting_plan.txt): UN SOLO AVVIO, la tabella kernel / nome log / esito, gli esiti decisi
+7. La seduta S1 (docs/gate1/sitting_plan.md): UN SOLO AVVIO, la tabella kernel / nome log / esito, gli esiti decisi
    prima. Tu guardi solo: Workbench al desktop, il puntatore che si muove.
 
 DA DECIDERE: niente (oltre alla ratifica qui sopra; per il punto 3 la raccomandata e' (a), gia' scritta).

@@ -1,7 +1,7 @@
 SPEC - R0567 *The USB board probe* (P2 of Native USB Input): Gate 1's technical specification
 ============================================================================================
 
-Status: revision 1, 2026-11-23, R0567 Gate 1. PROPOSED with ADR-0089 revision 1 (docs/adr_0089_draft.txt). Input of
+Status: revision 1, 2026-11-23, R0567 Gate 1. PROPOSED with ADR-0089 revision 1 (docs/adr_0089_draft.md). Input of
 the blind Gate 2 (Opus, gate-architecture-review) and, once he ratifies ADR-0089, of Gate 3 (Opus). Model in force
 for this Gate 1: Opus 5.5, a recorded deviation (rule 14; the policy says Sonnet at Gate 1).
 
@@ -694,7 +694,7 @@ AT-9 S1 (his): read_s1.py on r0567_s1_usbprobe.log prints "S1 VERDICT PASS" (RES
 15. OPEN ITEMS
 --------------
 
-- None for him (docs/gate1/ratifica.txt: "DA DECIDERE: niente" beyond the ratification and D4's confirmation).
+- None for him (docs/gate1/ratifica.md: "DA DECIDERE: niente" beyond the ratification and D4's confirmation).
 - For Gate 2 to judge: 10.1's argument that R8 is amended through the view rather than in check_smp_release.sh's text
   (the brief of this Gate named "check_smp_release.sh R8 amended where it lives"); 10.3's placement of usbp_prop;
   the 128-page reserve (D7.5); the two-read event rule (D4.3).

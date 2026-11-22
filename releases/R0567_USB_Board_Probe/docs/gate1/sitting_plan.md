@@ -9,7 +9,7 @@ dell'immagine; nient'altro cambia. Tutti i passi sulla scheda sono tuoi: io non 
 UN SOLO AVVIO (la tua regola: "dobbiamo ridurre al minimo e all'essenziale i run sulla board"). Tutto quello che il
 PC puo' decidere e' deciso prima, sul PC: le immagini di serie identiche byte per byte, i valori dei registri
 calcolati, ogni ramo d'errore della sonda contro un controller simulato, il lettore del log provato su log simulati
-(specs/usb_probe.txt, sezioni 9, 11, 12). In questo avvio resta solo quello che solo la scheda sa dire.
+(specs/usb_probe.md, sezioni 9, 11, 12). In questo avvio resta solo quello che solo la scheda sa dire.
 
   kernel                                    | nome log              | esito da verificare
   ------------------------------------------+-----------------------+------------------------------------------------------
@@ -40,7 +40,7 @@ ESITO DELLA SEDUTA, DECISO PRIMA
 - Le ipotesi (i valori attesi dalle fonti Linux, U-Boot e Circle) NON decidono l'esito: ognuna esce CONFERMATA,
   SMENTITA o NON RAGGIUNTA, ed e' un'informazione per il progetto di P3.
 
-COSA VUOL DIRE OGNI RIGA (decisa prima; specs/usb_probe.txt sezione 7; "OK" = passa, "ERRORE" = la sonda si ferma
+COSA VUOL DIRE OGNI RIGA (decisa prima; specs/usb_probe.md sezione 7; "OK" = passa, "ERRORE" = la sonda si ferma
 li', "IPOTESI" = confermata o smentita, mai un errore)
 - [USBP] start .............. l'immagine giusta e' partita; dice dove sta la memoria del controller.
 - [USBP] board .............. la revisione della scheda: attesa 4B, 1 GB, revisione 1.5 (IPOTESI; nota: la tabella

@@ -2,7 +2,7 @@ ADR-0089 - Native USB Input's board probe: the BCM2711 PCIe path, the probe imag
 ==========================================================================================================================================
 
 Status: PROPOSED, revision 1 (2026-11-23, R0567 Gate 1). Not ratified. It goes next to a blind Gate 2 on Opus
-  (gate-architecture-review; R0567's Gate 0 model decision), together with specs/usb_probe.txt, and then to
+  (gate-architecture-review; R0567's Gate 0 model decision), together with specs/usb_probe.md, and then to
   Francesco for ratification, BEFORE ANY CODE (Roadmap v2.3 §9B; ADR-0034 A2.4: each companion text "drafted at the
   release that first needs it, put to a blind Gate 2 and ratified by him before code", Manifest §6.3). It is placed in
   docs/adr/0089-*.md at R0567's Gate 3 from this file, unchanged below its status line (R0566's practice for ADR-0088).
@@ -41,7 +41,7 @@ Manifest §6.3: the memory map, a new HAL device class and a new mailbox caller 
 
 Citation forms. "R1.n" = R0567's Gate 0 record, releases/R0567_USB_Board_Probe/docs/gate0_research.md §1.n. "E<n>" =
   releases/R0567_USB_Board_Probe/docs/gate0/ev_extracts.txt. "SPEC <n>" = releases/R0567_USB_Board_Probe/specs/
-  usb_probe.txt §<n>. Source pins are ADR-0088's (S1-S3, S7) and docs/gate0/sources_r0567.md's. Repository line
+  usb_probe.md §<n>. Source pins are ADR-0088's (S1-S3, S7) and docs/gate0/sources_r0567.md's. Repository line
   numbers are at main 3e8e0856 (R0567's Gate 0 base). Grades: [PRIMARY], [VENDOR], [HYP] (ADR-0088 S2: one witness on
   PCIe; read at the pin, never copied; every fact confirmed on the board before anything is built on it), [S4-HYP]
   (ADR-0088 S4), [REPO], [OBS] (a board observation already on record), [INF] (this text's inference), [CONV] (a
@@ -344,7 +344,7 @@ D8 - Failure reporting (PROPOSED)
 
 D9 - The sitting S1 (PROPOSED)
 
-ONE boot of the probe image (docs/gate1/sitting_plan.txt): the shipped configuration plus the option, Workbench 1.3 in
+ONE boot of the probe image (docs/gate1/sitting_plan.md): the shipped configuration plus the option, Workbench 1.3 in
 the drive, the keyboard, mouse and joystick on the RP2040 as today, nothing in the Pi's USB-A sockets. Francesco
 watches two things: Workbench reaches the desktop; the pointer moves. The capture r0567_s1_usbprobe.log is read by the
 reader of SPEC 8, which prints PASS or FAIL for each line with its meaning fixed in SPEC 7 before the sitting. A FAIL is
@@ -460,7 +460,7 @@ REGISTER
 | R-USB-REINIT, R-USB-INTXHCI, R-USB-DATASHEET | unchanged | as recorded | as recorded |
 
 
-QUESTIONS FOR FRANCESCO (in docs/gate1/ratifica.txt, in Italian)
+QUESTIONS FOR FRANCESCO (in docs/gate1/ratifica.md, in Italian)
 ----------------------------------------------------------------
 
 1. Ratify ADR-0089 as written, D1-D10. Recommended: yes.

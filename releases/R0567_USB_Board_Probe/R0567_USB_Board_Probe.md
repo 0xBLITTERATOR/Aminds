@@ -1,9 +1,9 @@
 R0567 - NATIVE USB INPUT, P2: THE BOARD PROBE (PCIe, the VL805's firmware, the xHCI)
 =====================================================================================
 
-Status (2026-11-23): Gate 1 DONE (specification). ADR-0089 revision 1 PROPOSED (docs/adr_0089_draft.txt), the
-spec revision 1 (specs/usb_probe.txt), the sitting plan final (docs/gate1/sitting_plan.txt), his Italian sheet
-(docs/gate1/ratifica.txt). Next: the blind Gate 2 on Opus, then his ratification, BEFORE ANY CODE. Branch
+Status (2026-11-23): Gate 1 DONE (specification). ADR-0089 revision 1 PROPOSED (docs/adr_0089_draft.md), the
+spec revision 1 (specs/usb_probe.md), the sitting plan final (docs/gate1/sitting_plan.md), his Italian sheet
+(docs/gate1/ratifica.md). Next: the blind Gate 2 on Opus, then his ratification, BEFORE ANY CODE. Branch
 r0567-gate0 from origin/main 3e8e0856. No src/ change; nothing built; nothing on the board.
 (2026-11-23: this status said "DRAFT. Gate 0 DONE ... one question for Francesco (D1)", true until Gate 1. D1 is
 answered (a) by the coordinating session under his "ok avvia automaticamente e non chiedermi conferma", recorded in
@@ -25,7 +25,7 @@ WHAT OPENS IT
 - His instruction, verbatim: "ok avvia automaticamente e non chiedermi conferma". Ratifications of new ADR text and
   the board sitting remain his.
 
-SCOPE (ADR-0089; specs/usb_probe.txt)
+SCOPE (ADR-0089; specs/usb_probe.md)
 1. ADR-0089: the PCIe path (D5), the HAL units (D1), the option (D2), the probe image's memory map (D3), the DMA memory
    (D4: cacheable, explicitly maintained, the session's choice (a); (b) rejected with its reason), the notify and the
    amendment of ADR-0084 D3.5 (D6), the xHCI reads and the round trip (D7), failure reporting (D8), the sitting (D9);
@@ -41,7 +41,7 @@ SCOPE (ADR-0089; specs/usb_probe.txt)
    twelfth layer in tests/r0542_frozen_view.py for mmu.c, main.c and the board CMakeLists, through which
    check_smp_release.sh R8 and check_smp_barrier.sh B12 read; check_cores_default.sh CD1; check_flip_mbox.sh M1, M2
    and a new M9), the mutants K1-K20.
-4. Sitting S1: one boot of the probe image (docs/gate1/sitting_plan.txt); read by
+4. Sitting S1: one boot of the probe image (docs/gate1/sitting_plan.md); read by
    tests/target/read_s1.py (spec 8).
 
 OUT OF SCOPE
@@ -63,7 +63,7 @@ DEPENDENCIES (docs/gate0_research.md §3; spec 1)
 GATES
 | Gate | state | model | record |
 | 0 research | DONE 2026-11-23 | Opus 5.5 (rule-14 deviation) | docs/gate0_research.md, docs/gate0/ |
-| 1 specification | DONE 2026-11-23 | Opus 5.5 (rule-14 deviation) | docs/adr_0089_draft.txt, specs/usb_probe.txt, docs/gate1/ |
+| 1 specification | DONE 2026-11-23 | Opus 5.5 (rule-14 deviation) | docs/adr_0089_draft.md, specs/usb_probe.md, docs/gate1/ |
 | 2 blind review, ratification | next | Opus (gate-architecture-review) | - |
 | 3 tests and implementation | after ratification and R0566's merge | Opus | - |
 | 4 acceptance (host + S1) | - | Opus; the sitting is his | - |
@@ -104,7 +104,7 @@ REGISTER
 
 NEXT
 1. Gate 2, blind, on Opus (gate-architecture-review): ADR-0089 and the spec, with the Gate 0 record.
-2. His ratification (docs/gate1/ratifica.txt), updated first if Gate 2 changes a text.
+2. His ratification (docs/gate1/ratifica.md), updated first if Gate 2 changes a text.
 3. When R0566 is merged: NATIVE_USB_INPUT_MILESTONE_STATE.md's P2 row becomes "R0567" with its state (not edited on
    this branch while R0566 is unmerged: the row is adjacent to R0566's edited P1 row and would conflict), and
    CLAUDE.md item 1 likewise.
