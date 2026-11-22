@@ -58,3 +58,10 @@ numbers refer to `docs/gate1/ratifica.md`, DA DECIDERE.
 With these answers, every Gate 1 text is ratified: the advance words cover
 the rest. The texts are pending only the Gate 2 corrections, which change
 no rule.
+
+## The sitting's form (2026-11-22)
+
+His choice, as received, on the Gate 3 run sheet's proposal (two boots,
+Shinobi from the F12 menu and a Ctrl-Amiga-Amiga reset in boot 1):
+"a: due avvii (Recommended)". If Shinobi fails only after the warm reset,
+its row is repeated in a boot of its own.
