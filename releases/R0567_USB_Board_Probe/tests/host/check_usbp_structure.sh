@@ -1,0 +1,209 @@
+#!/usr/bin/env bash
+#
+# check_usbp_structure.sh - R0567 Gate 3, T-STRUCT (spec 11; AT-7). Model in force: Opus 5.5.
+#   (a) every EDITED EXISTING file's added lines (blank lines aside) are under #ifdef AM_USB_PROBE (C: mmu.c, main.c, am_fb_rpi4.c, am_fb_rpi4.h) or inside an
+#       if(AMINDS_USB_PROBE ...) block (src/hal/rpi4/CMakeLists.txt; the option() line itself and comment lines excepted), and none of their
+#       lines is removed, against B (BASE below, main when Gate 3 began, R0566 merged): the current file with its AM_USB_PROBE blocks (and the
+#       option() line with its R0567 comment lines) taken out must equal B's text, compared without blank lines;
+#   (b) the probe's files (pcie_rpi4.c, pcie_rpi4.h, usb_probe.c, usb_probe.h) name no MMIO32, no uart0_, no asm and no mrs/msr: every
+#       hardware touch is usb_probe_hw.h's (the usbp_prop wrapper of usb_probe.c calls a C function, not hardware);
+#   (c) no "msr daif", daifclr, daifset, no msr to ISR_EL1 and no msr at all in the probe's files and usb_probe_hw.h; every value written
+#       to USBCMD is 0, USBP_CMD_RS or USBP_CMD_HCRST (INTE, bit 2, and HSEE written 0 by the Run rmw's mask), DISABLE's write only clears
+#       R/S, and IMAN is written 0 (IE, bit 1, clear);
+#   (d) no ldxr/stxr/ldaxr/stlxr/cas/ldadd/swp in the probe's objects: pcie_rpi4.c and usb_probe.c compiled with the board's flags (the
+#       cross compiler, -O3 -mcpu=cortex-a72 -mno-outline-atomics, without -flto so that the object holds code) and, with --elf <probe ELF>,
+#       in the probe image's functions usbp_*, pcie_rpi4_*, usb_probe_run and am_fb_rpi4_probe_property;
+#   (e) no memset/memcpy/memmove call in those objects (no such undefined symbol, no such call) and, with --elf, none in those functions;
+#   (f) every address of the path is spelled once (Gate 2 C-4, C-7, N-13): each of the seven PCIE_RPI4_* address constants is #defined
+#       exactly once in src/hal/rpi4, in pcie_rpi4.h; their values (0xFD500000, 0x9310, 0x600000000, 0xF8000000, 0x04000000, 0x100000000,
+#       0xC0000000, compared by value, comment-blind) appear as a literal in no other probe file (usb_probe.c, usb_probe.h, pcie_rpi4.c,
+#       usb_probe_hw.h) and, in mmu.c and am_fb_rpi4.c, in none of their #ifdef AM_USB_PROBE blocks (am_fb_rpi4.c's ARM_TO_VC_BUS spells
+#       0xC0000000u outside the option: the VideoCore bus alias, not an address of the path);
+#   (g) usb_probe.c calls no am_fb_rpi4_query_firmware_revision (Gate 2 B-2).
+# Usage: bash check_usbp_structure.sh [--root <tree>] [--base <commit>] [--elf <probe aminds_rpi4_boot.elf>]
+set -u
+HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"; ROOT="$(cd "${HERE}/../../../.." && pwd)"
+BASE=70ea5d1235aa639a02a6307f08e934c4040354e5   # B: R0567's AT-1 commit (docs only), whose code is main 09a66ad7's (R0566 merged)
+ELF=""
+while [ $# -gt 0 ]; do case "$1" in --root) ROOT="$2"; shift 2;; --base) BASE="$2"; shift 2;; --elf) ELF="$2"; shift 2;; *) echo "usage"; exit 2;; esac; done
+TCBIN="${RPI4_TOOLCHAIN_BIN:-${HOME}/.local/opt/arm-gnu-toolchain-15.2.rel1-aarch64-aarch64-none-elf/bin}"
+X="$(mktemp -d "${TMPDIR:-/tmp}/r0567_struct.XXXXXX")"; trap 'rm -rf "${X}"' EXIT
+FAIL=0
+row() { if [ "$2" = ok ]; then echo "  [PASS] $1: $3"; else echo "  [FAIL] $1: $3"; FAIL=1; fi; }
+echo "=== R0567 check_usbp_structure.sh: the probe's structure (spec 11, T-STRUCT) ==="
+
+# (a)
+out="$(cd "${ROOT}" && for f in src/hal/rpi4/mmu.c src/hal/rpi4/main.c src/hal/rpi4/am_fb_rpi4.c src/hal/rpi4/am_fb_rpi4.h src/hal/rpi4/CMakeLists.txt; do
+    git cat-file -e "${BASE}:${f}" 2>/dev/null || { echo "NOBASE ${f}"; continue; }
+    git show "${BASE}:${f}" > "${X}/base"; cp "${f}" "${X}/cur"
+    python3 -I -B - "${X}/base" "${X}/cur" "${f}" <<'PY'
+import sys, re
+b = open(sys.argv[1], encoding="utf-8").read().split("\n"); c = open(sys.argv[2], encoding="utf-8").read().split("\n"); f = sys.argv[3]
+# THE OPTION'S BLOCKS TAKEN OUT: what remains must be the base, byte for byte (every added line under the option, none removed)
+keep, n_out = [], 0
+if f.endswith("CMakeLists.txt"):
+    i = 0
+    while i < len(c):
+        s = c[i].strip()
+        if re.match(r"if\s*\(\s*AMINDS_USB_PROBE\b", s) or s.startswith("option(AMINDS_USB_PROBE "):
+            while keep and keep[-1].strip().startswith("#") and any("R0567" in x for x in keep[-6:]) and "R0567" in "".join(keep[-6:]):
+                if not keep[-1].strip().startswith("#"): break
+                keep.pop(); n_out += 1
+            if s.startswith("option("):
+                i += 1; n_out += 1; continue
+            depth = 0
+            while i < len(c):
+                t = c[i].strip()
+                if re.match(r"if\s*\(", t): depth += 1
+                elif re.match(r"endif\s*\(", t): depth -= 1
+                i += 1; n_out += 1
+                if depth == 0: break
+            continue
+        keep.append(c[i]); i += 1
+else:
+    i = 0
+    while i < len(c):
+        if re.match(r"^\s*#\s*ifdef\s+AM_USB_PROBE\b", c[i]):
+            depth = 0
+            while i < len(c):
+                m = re.match(r"^\s*#\s*(ifdef|ifndef|if|endif)\b", c[i])
+                if m and m.group(1) != "endif": depth += 1
+                elif m: depth -= 1
+                i += 1; n_out += 1
+                if depth == 0: break
+            continue
+        keep.append(c[i]); i += 1
+bad = []
+keep = [x for x in keep if x.strip()]; b = [x for x in b if x.strip()]   # blank lines carry no code: compared without them
+if keep != b:
+    k = next((n for n, (x, y) in enumerate(zip(keep, b)) if x != y), min(len(keep), len(b)))
+    bad.append("%s: without its AM_USB_PROBE blocks the file is not the base (first difference at base :%d: %r)" % (f, k + 1, (b[k] if k < len(b) else "<end>")[:60]))
+print("%s %d" % (f, n_out))
+for x in bad: print("BAD " + x)
+PY
+done)"
+nb="$(printf '%s\n' "${out}" | grep -c '^BAD\|^NOBASE')"
+row "(a)" "$([ "${nb}" = 0 ] && echo ok)" "$( [ "${nb}" = 0 ] && echo "the edited existing files' added lines are all under the option, none removed ($(printf '%s\n' "${out}" | grep -v '^BAD' | tr '\n' ';' | sed 's/;$//; s/;/; /g') added lines)" || printf '%s\n' "${out}" | grep '^BAD\|^NOBASE' | head -4 | tr '\n' ' ')"
+
+# strip comments and strings (comment-blind reading)
+strip() { python3 -I -B -c '
+import re, sys
+s = open(sys.argv[1], encoding="utf-8").read()
+s = re.sub(r"/\*.*?\*/", lambda m: re.sub(r"[^\n]", " ", m.group(0)), s, flags=re.S)
+s = re.sub(r"//[^\n]*", "", s)
+sys.stdout.write(re.sub(r"\"(\\.|[^\"\\\n])*\"", "\"\"", s))' "$1"; }
+P="${ROOT}/src/hal/rpi4"
+# (b)
+hits=""
+for f in pcie_rpi4.c pcie_rpi4.h usb_probe.c usb_probe.h; do
+    [ -f "${P}/${f}" ] || { hits="${hits} ${f}:missing"; continue; }
+    h="$(strip "${P}/${f}" | grep -nE '\bMMIO32\b|\buart0_|\b__asm__\b|\basm\b|\bmrs\b|\bmsr\b' | cut -c1-60)"
+    [ -n "${h}" ] && hits="${hits} ${f}:${h}"
+done
+row "(b)" "$([ -z "${hits}" ] && echo ok)" "$([ -z "${hits}" ] && echo "pcie_rpi4.{c,h} and usb_probe.{c,h} name no MMIO32, uart0_, asm, mrs or msr" || echo "${hits}" | cut -c1-200)"
+# (c)
+c_bad=""
+for f in pcie_rpi4.c pcie_rpi4.h usb_probe.c usb_probe.h usb_probe_hw.h; do
+    [ -f "${P}/${f}" ] || { c_bad="${c_bad} ${f}:missing"; continue; }
+    h="$(strip "${P}/${f}" | grep -niE 'daif|\bmsr\b|isr_el1[^)]*,|,\s*isr_el1' | grep -viE 'mrs %0, isr_el1' | cut -c1-60)"
+    [ -n "${h}" ] && c_bad="${c_bad} ${f}:${h}"
+done
+if [ -f "${P}/usb_probe.c" ]; then
+    c_bad="${c_bad}$(python3 -I -B - "${P}/usb_probe.c" <<'PY'
+import re, sys
+s = open(sys.argv[1], encoding="utf-8").read()
+bad = []
+calls = re.findall(r"x_(rmw|wr)\(\s*o \+ USBP_OP_USBCMD\s*,\s*([^,()]+(?:\([^()]*\))?)\s*(?:,\s*([^,()]+))?", s)
+if len(calls) != 4: bad.append(" the USBCMD rmw writes are %d, want 4 (S10 halt, S10 HCRST, S11 Run, S13 Stop)" % len(calls))
+for kind, a, b in calls:
+    val = b.strip() if kind == "rmw" else a.strip()
+    if val not in ("0u", "USBP_CMD_RS", "USBP_CMD_HCRST"): bad.append(" USBCMD written with %s" % val)
+if not re.search(r"w = \(usbp_hw_rd32\(USBP_XB \+ op \+ USBP_OP_USBCMD\) & ~USBP_CMD_RS\);", s): bad.append(" DISABLE's USBCMD write is not read & ~R/S")
+if len(re.findall(r"usbp_hw_wr32\(USBP_XB \+ op \+ USBP_OP_USBCMD, w\)", s)) != 1: bad.append(" DISABLE's USBCMD write not found once")
+im = re.findall(r"x_wr\(\s*ir0 \+ USBP_IR_IMAN\s*,\s*([^)]+)\)", s)
+if im != ["0u"]: bad.append(" IMAN written %s" % im)
+m = re.search(r"#define USBP_CMD_INTE\s+0x00000004u", s)
+if not m: bad.append(" USBP_CMD_INTE is not bit 2")
+sys.stdout.write("".join(bad))
+PY
+)"
+else c_bad="${c_bad} usb_probe.c is missing"   # [Gate 3 test-authoring fix: a missing file made this row PASS on B]
+fi
+row "(c)" "$([ -z "${c_bad}" ] && echo ok)" "$([ -z "${c_bad}" ] && echo "no DAIF or ISR_EL1 write, no msr; USBCMD written only 0, R/S or HCRST (INTE and HSEE 0), DISABLE only clears R/S, IMAN written 0" || echo "${c_bad}" | cut -c1-220)"
+# (d), (e): the objects with the board's flags
+CC="${TCBIN}/aarch64-none-elf-gcc"; OD="${TCBIN}/aarch64-none-elf-objdump"; NM="${TCBIN}/aarch64-none-elf-nm"
+EXCL='\b(ldx[rp]|ldxr[bh]|stxr[bh]?|stxp|ldax[rp]|ldaxr[bh]|stlx[rp]|stlxr[bh]|cas[a-z]*|ldadd[a-z]*|swp[a-z]*|ldclr[a-z]*|ldset[a-z]*|ldeor[a-z]*)\b'
+d_bad=""; e_bad=""; nobj=0
+if [ -x "${CC}" ]; then
+    for f in pcie_rpi4.c usb_probe.c; do
+        [ -f "${P}/${f}" ] || { d_bad="${d_bad} ${f}:missing"; continue; }
+        if "${CC}" -std=gnu17 -Wall -Wextra -Werror -ffreestanding -fno-builtin -mgeneral-regs-only -O3 -mcpu=cortex-a72 -mno-outline-atomics \
+             -DAM_USB_PROBE=1 -DAM_CORES=1 -DAM_CORES_FLIP=1 -DAM_CORES_FLIP_CUT=1 -I"${ROOT}/include" -I"${P}" -c "${P}/${f}" -o "${X}/${f}.o" 2> "${X}/${f}.err"; then
+            nobj=$((nobj+1))
+            h="$("${OD}" -d "${X}/${f}.o" | grep -ciE "${EXCL}")"; [ "${h}" != 0 ] && d_bad="${d_bad} ${f}: ${h} exclusive/LSE instruction(s)"
+            u="$("${NM}" -u "${X}/${f}.o" | grep -E '\b(memset|memcpy|memmove)\b')"; [ -n "${u}" ] && e_bad="${e_bad} ${f}: ${u}"
+        else d_bad="${d_bad} ${f}: does not compile ($(head -1 "${X}/${f}.err"))"; fi
+    done
+else d_bad=" the cross compiler ${CC} is missing"; fi
+if [ -n "${ELF}" ]; then
+    "${OD}" -d "${ELF}" | awk '/^[0-9a-f]+ <(usbp_|pcie_rpi4_|usb_probe_run|am_fb_rpi4_probe_property)/ {p=1; next} /^[0-9a-f]+ </ {p=0} p' > "${X}/elf.dis"
+    nf="$("${OD}" -d "${ELF}" | grep -cE '^[0-9a-f]+ <(usbp_|pcie_rpi4_|usb_probe_run|am_fb_rpi4_probe_property)')"
+    [ "${nf}" -ge 3 ] || d_bad="${d_bad} the ELF holds ${nf} probe function(s)"
+    h="$(grep -ciE "${EXCL}" "${X}/elf.dis")"; [ "${h}" != 0 ] && d_bad="${d_bad} ELF: ${h} exclusive/LSE instruction(s)"
+    h="$(grep -E '\bbl?\s+[0-9a-f]+ <(memset|memcpy|memmove)' "${X}/elf.dis" | head -2)"; [ -n "${h}" ] && e_bad="${e_bad} ELF: ${h}"
+    elfnote=" and the ELF's ${nf} probe functions"
+else elfnote=""; fi
+row "(d)" "$([ -z "${d_bad}" ] && [ "${nobj}" = 2 ] && echo ok)" "$([ -z "${d_bad}" ] && echo "no exclusive or LSE instruction in the ${nobj} objects${elfnote}" || echo "${d_bad}" | cut -c1-200)"
+row "(e)" "$([ -z "${e_bad}" ] && [ "${nobj}" = 2 ] && echo ok)" "$([ -z "${e_bad}" ] && echo "no memset, memcpy or memmove in the ${nobj} objects${elfnote}" || echo "${e_bad}" | cut -c1-200)"
+# (f)
+f_out="$(python3 -I -B - "${P}" <<'PY'
+import os, re, sys
+P = sys.argv[1]
+def strip(s):
+    s = re.sub(r"/\*.*?\*/", lambda m: re.sub(r"[^\n]", " ", m.group(0)), s, flags=re.S)
+    s = re.sub(r"//[^\n]*", "", s)
+    return re.sub(r'"(\\.|[^"\\\n])*"', '""', s)
+VALS = {0xFD500000, 0x9310, 0x600000000, 0xF8000000, 0x04000000, 0x100000000, 0xC0000000}
+NAMES = ["PCIE_RPI4_RC_BASE", "PCIE_RPI4_RC_SIZE", "PCIE_RPI4_OUT_CPU", "PCIE_RPI4_OUT_PCIE", "PCIE_RPI4_OUT_SIZE", "PCIE_RPI4_IN_SIZE", "PCIE_RPI4_DMA_LIMIT"]
+bad = []
+defs = {}
+for f in sorted(os.listdir(P)):
+    if f.endswith((".c", ".h", ".S")):
+        t = strip(open(os.path.join(P, f), encoding="utf-8", errors="replace").read())
+        for n in NAMES:
+            for _ in re.finditer(r"^\s*#\s*define\s+%s\b" % n, t, re.M): defs.setdefault(n, []).append(f)
+for n in NAMES:
+    if defs.get(n) != ["pcie_rpi4.h"]: bad.append("%s defined in %s" % (n, defs.get(n)))
+def lits(t):
+    return [(int(m.group(1), 16), m.group(0)) for m in re.finditer(r"\b0[xX]([0-9a-fA-F]+)[uUlL]*\b", t)]
+for f in ("usb_probe.c", "usb_probe.h", "pcie_rpi4.c", "usb_probe_hw.h"):
+    p = os.path.join(P, f)
+    if not os.path.exists(p): bad.append("%s missing" % f); continue
+    for v, s in lits(strip(open(p, encoding="utf-8").read())):
+        if v in VALS: bad.append("%s spells %s" % (f, s))
+def blocks(t):
+    out, st, keep = [], [], []
+    for l in t.split("\n"):
+        m = re.match(r"^\s*#\s*(ifdef|ifndef|if|elif|else|endif)\b\s*(\S*)", l)
+        if m and m.group(1) in ("ifdef", "ifndef", "if"): st.append(m.group(1) == "ifdef" and m.group(2) == "AM_USB_PROBE"); continue
+        if m and m.group(1) == "endif":
+            if st: st.pop()
+            continue
+        if any(st): out.append(l)
+    return "\n".join(out)
+nblk = 0
+for f in ("mmu.c", "am_fb_rpi4.c"):
+    b = blocks(strip(open(os.path.join(P, f), encoding="utf-8").read()))
+    nblk += bool(b.strip())
+    for v, s in lits(b):
+        if v in VALS: bad.append("%s's AM_USB_PROBE block spells %s" % (f, s))
+if nblk != 2: bad.append("mmu.c and am_fb_rpi4.c do not both hold an AM_USB_PROBE block")
+print("; ".join(bad))
+PY
+)"
+row "(f)" "$([ -z "${f_out}" ] && echo ok)" "$([ -z "${f_out}" ] && echo "the seven PCIE_RPI4_* addresses are #defined once, in pcie_rpi4.h; their values appear in no other probe file and in no AM_USB_PROBE block of mmu.c or am_fb_rpi4.c" || echo "${f_out}" | cut -c1-220)"
+# (g)
+g="$( [ -f "${P}/usb_probe.c" ] && strip "${P}/usb_probe.c" | grep -c '\bam_fb_rpi4_query_firmware_revision\s*(' )"
+row "(g)" "$([ "${g:-x}" = 0 ] && echo ok)" "$([ "${g:-x}" = 0 ] && echo "usb_probe.c calls no am_fb_rpi4_query_firmware_revision" || echo "usb_probe.c calls it ${g:-?} time(s) or is missing")"
+[ "${FAIL}" = 0 ] && echo "check_usbp_structure: PASS" || echo "check_usbp_structure: FAIL"
+exit "${FAIL}"

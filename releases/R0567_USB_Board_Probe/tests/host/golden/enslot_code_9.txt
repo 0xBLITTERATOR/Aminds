@@ -1,0 +1,49 @@
+[USBP] start r0567 rc=0x00000000fd500000 xb=0x0000000600000000 dma=0x0000000000200000 dma_len=544768 cntfrq=1000000 isr_a=0
+[USBP] board fw=0x6738a1b2 fw_code=0x80000000 fw_tag=0x80000004 rev=0x00a03115 rev_code=0x80000000 rev_tag=0x80000004
+[USBP] > S0 rc read
+[USBP] rc pre rev=0x00000304 status=0x000000b0 swinit=0x00000000 hdbg=0x08200002 miscctl=0x00000000 id=0x271114e4 class=0x06040010 hdr=0x00010000
+[USBP] > S1 reset
+[USBP] rc reset swinit=0x00000001 hdbg=0x00200002 ok=1
+[USBP] > S2 rc cfg
+[USBP] rc cfg miscctl=0x88003480/0x88003480 bar1=0x00000000/0x00000000 bar2=0x00000011/0x00000011 bar2hi=0x00000000/0x00000000 bar3=0x00000000/0x00000000 linkcap=0x00000000/0x00000000 idval3=0x00060400/0x00060400 win0lo=0xf8000000/0xf8000000 win0hi=0x00000000/0x00000000 bl=0x03f00000/0x03f00000 bh=0x00000006/0x00000006 lh=0x00000006/0x00000006 vreg1=0x00000000/0x00000000 status=0x00000080 mode=rc diff=none
+[USBP] > S3 perst release
+[USBP] link up=1 t_us=100003 status=0x000000b0 isr_a=0
+[USBP] > S4 ssc
+[USBP] ssc set=1 ssc=1 pll=1 lnksta=0x0012
+[USBP] > S5 bridge
+[USBP] bridge id=0x271114e4 class=0x06040010 hdr=0x00010000 bus=0x00010100/0x00010100 mem=0xfbf0f800/0xfbf0f800 cmd=0x00000006/0x00000006 diff=none
+[USBP] > S6 vl805 id
+[USBP] vl805 pre id=0x34831106 t_us=1 class=0x0c033001 hdr=0x00000010 bar0=0x00000004 bar1=0x00000000 cmd=0x00100000 w50=0x00000000 w60=0x00002030 pre=0 isr_a=0
+[USBP] > S7 notify A
+[USBP] notify form=A req=0 code=0x80000000 tag=0x80000004 val=0x00100000 rt_us=151 recognised=1 link=up t_down_us=none t_up_us=none status=0x000000b0 id=0x34831106 cmd=0x00100000 w50=0x000138c3 evidence=1 pre=0 isr_a=0
+[USBP] rc post form=A bar2=0x00000011 bar2hi=0x00000000 win0lo=0xf8000000 win0hi=0x00000000 bl=0x03f00000 bh=0x00000006 lh=0x00000006 miscctl=0x88003480 bus=0x00010100 mem=0xfbf0f800 cmd=0x00000006 diff=none
+[USBP] > S8 bar0
+[USBP] > S8 xhci alive
+[USBP] xhci form=A bar0_size=65536 bar0=0xf8000000/0xf8000004 bar1=0x00000000/0x00000000 cmd=0x00000006/0x00100006 caplen=0x20 hciver=0x0100 cnr_us=19059 alive=1
+[USBP] > S9 caps
+[USBP] caps hcs1=0x05000120 hcs2=0x200000f1 hcs3=0x00000000 hcc1=0x01400009 dboff=0x00000800 rtsoff=0x00000600 hcc2=0x00000000 slots=32 intrs=1 ports=5 ist=1 erstmax=15 spb=4 spr=0 ac64=1 csz=0 ppc=1 xecp=0x0140
+[USBP] op usbcmd=0x00000000 usbsts=0x00000001 pagesize=0x00000001 crcr=0x00000000 dcbaap=0x00000000 config=0x00000000
+[USBP] > S9 xcap
+[USBP] xcap n=1 id=1 off=0x0500 d0=0x00000401 d1=0x00000000 d2=0x00000000 d3=0x00000000
+[USBP] xcap n=2 id=2 off=0x0510 d0=0x02000402 d1=0x20425355 d2=0x00160101 d3=0x00000000 major=2 minor=0 name=USB  port=1 count=1 hso=1 ihi=1 hlc=0 blc=1 psic=0 slottype=0
+[USBP] xcap n=3 id=2 off=0x0520 d0=0x03000002 d1=0x20425355 d2=0x00000402 d3=0x00000000 major=3 minor=0 name=USB  port=2 count=4 hso=0 ihi=0 hlc=0 blc=0 psic=0 slottype=0
+[USBP] xcap end n=3 slottype_used=0
+[USBP] > S9 ports
+[USBP] ports pre n=5 p1=0x000002a0 p2=0x000002a0 p3=0x000002a0 p4=0x000002a0 p5=0x000002a0
+[USBP] > S10 hcrst
+[USBP] hcrst t_us=5011 usbcmd=0x00000000 usbsts=0x00000001
+[USBP] > S11 mem
+[USBP] mem dcbaa=0x0000000000200000 sparr=0x0000000000201000 sp=4 cr=0x0000000000203000 er=0x0000000000204000 erst=0x0000000000202000
+[USBP] mem readback dcbaa0=0x0000000000201000 sparr0=0x0000000000205000 erst0=0x00204000/0x00000000/0x00000040/0x00000000 link=0x00203000/0x00000000/0x00000000/0x00001802 diff=none
+[USBP] > S11 run
+[USBP] run t_us=2 usbsts=0x00000000 isr_a=0
+[USBP] > S12 noop
+[USBP] ev idx=0 type=33 d0=0x00203000 d1=0x00000000 d2=0x01000000 d3=0x00008401
+[USBP] noop code=1 slot=0 ptr=0x0000000000203000 t_us=1
+[USBP] > S12 enslot
+[USBP] ev idx=1 type=33 d0=0x00203010 d1=0x00000000 d2=0x09000000 d3=0x00008401
+[USBP] enslot code=9 slot=0 ptr=0x0000000000203010 t_us=1
+[USBP] FAIL S12 reason=enslot code t_us=3
+[USBP] disable rs=0 why=none hch=1 cmd=0x00000000/0x00100000 t_us=1004
+[USBP] RESULT FAIL step=S12 reason=enslot code isr_a=0 isr_base=0
+[USBP] end

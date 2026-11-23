@@ -3725,6 +3725,29 @@ add_test(NAME games_e_ae_pc_ref COMMAND test_games_e_ae_pc_ref ${R0565_TESTS}/e_
 add_test(NAME games_twins COMMAND bash ${R0565_TESTS}/check_r0565_twins.sh)
 add_test(NAME games_d_addendum_equiv COMMAND bash ${R0565_TESTS}/check_d_addendum_equiv.sh)   # R0565 Gate 4, ADR-0026 A3 addendum D-A3.1 (A3.2)
 add_test(NAME games_refguard COMMAND bash ${R0565_TESTS}/check_reference_correction_r0565.sh)
+# R0567 (ADR-0089, RATIFIED by Francesco 2026-11-23, "a: ratifico (D1 a) (Recommended)"; releases/R0567_USB_Board_Probe/specs/usb_probe.md 11, 12):
+# the USB board probe's host tests - T-ENC (the units' own encoders), T-SEQ (the sequence against the scripted, non-coherent fake controller, its
+# golden transcripts pinned), T-MBOX (the real am_fb_rpi4_probe_property through R0550's harness), T-MMU (the probe image's tables), T-READ (the
+# sitting's reader), T-REF (the refusals, configure only: the cross toolchain and the ROM read in place) and T-STRUCT. The identity proof (it builds
+# images) and the mutants are registered DISABLED and run by name, as R0566's identity and R0564's mutants are.
+set(R0567_TESTS ${CMAKE_SOURCE_DIR}/releases/R0567_USB_Board_Probe/tests/host)
+add_executable(test_usbp_encode ${R0567_TESTS}/test_usbp_encode.c src/hal/rpi4/pcie_rpi4.c ${R0567_TESTS}/fake_xhc.c)
+target_compile_definitions(test_usbp_encode PRIVATE USBP_HOST_FAKE=1)
+target_include_directories(test_usbp_encode PRIVATE src/hal/rpi4 ${R0567_TESTS})
+add_executable(test_usbp_seq ${R0567_TESTS}/test_usbp_seq.c src/hal/rpi4/usb_probe.c src/hal/rpi4/pcie_rpi4.c ${R0567_TESTS}/fake_xhc.c)
+target_compile_definitions(test_usbp_seq PRIVATE USBP_HOST_FAKE=1)
+target_include_directories(test_usbp_seq PRIVATE src/hal/rpi4 ${R0567_TESTS})
+add_test(NAME r0567_enc COMMAND test_usbp_encode)
+add_test(NAME r0567_seq COMMAND bash ${R0567_TESTS}/run_usbp_seq.sh $<TARGET_FILE:test_usbp_seq>)
+set_tests_properties(r0567_seq PROPERTIES TIMEOUT 60)
+add_test(NAME r0567_mbox COMMAND bash ${R0567_TESTS}/run_usbp_mbox.sh)
+add_test(NAME r0567_mmu COMMAND bash ${R0567_TESTS}/run_usbp_mmu.sh)
+add_test(NAME r0567_read COMMAND python3 -I -B ${R0567_TESTS}/../target/read_s1.py --selftest)
+add_test(NAME r0567_refusals COMMAND bash ${R0567_TESTS}/check_usbp_refusals.sh)
+add_test(NAME r0567_structure COMMAND bash ${R0567_TESTS}/check_usbp_structure.sh)
+add_test(NAME r0567_identity COMMAND bash ${R0567_TESTS}/build_identity_r0567.sh)
+add_test(NAME r0567_mutants COMMAND bash ${R0567_TESTS}/mutate_usbp.sh)
+set_tests_properties(r0567_identity r0567_mutants PROPERTIES DISABLED TRUE)
 add_test(NAME denise_sprq COMMAND test_denise_sprq)
 add_test(NAME blitter_line_usec COMMAND test_blitter_line_usec)
 add_test(NAME copper_skip_instant COMMAND test_copper_skip_instant)
@@ -4870,6 +4893,20 @@ add_custom_target(verify
     COMMAND sh ${CMAKE_SOURCE_DIR}/releases/R0566_USB_Sources_And_Move/tests/host/check_usbhid_move.sh
     COMMAND ${CMAKE_COMMAND} -E echo "Checking R0566 - the mutants of check_usbhid_move.sh each fail it..."
     COMMAND sh ${CMAKE_SOURCE_DIR}/releases/R0566_USB_Sources_And_Move/tests/host/check_usbhid_move.sh --selftest
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0567 T-ENC - the USB board probe: the values of spec 6 from the units own encoders, ADR-0089..."
+    COMMAND $<TARGET_FILE:test_usbp_encode>
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0567 T-SEQ - the probe against the scripted non-coherent fake controller, every scenario against its pinned golden..."
+    COMMAND bash ${R0567_TESTS}/run_usbp_seq.sh $<TARGET_FILE:test_usbp_seq>
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0567 T-MBOX - am_fb_rpi4_probe_property through the drivers one transport, R0550 harness..."
+    COMMAND bash ${R0567_TESTS}/run_usbp_mbox.sh
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0567 T-MMU - the probe image tables differ in exactly two Device descriptors, R-SMP-MAPCOUPLE re-checked..."
+    COMMAND bash ${R0567_TESTS}/run_usbp_mmu.sh
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0567 T-READ - the sitting reader on the T-SEQ transcripts and the hand-made captures..."
+    COMMAND python3 -I -B ${R0567_TESTS}/../target/read_s1.py --selftest
+    COMMAND ${CMAKE_COMMAND} -E echo "Checking R0567 T-REF - the refusals R0567-1 to R0567-5 at configure time..."
+    COMMAND bash ${R0567_TESTS}/check_usbp_refusals.sh
+    COMMAND ${CMAKE_COMMAND} -E echo "Checking R0567 T-STRUCT - the probe structure: under the option, the seam, no unmasking, one definition per address..."
+    COMMAND bash ${R0567_TESTS}/check_usbp_structure.sh
     COMMAND ${CMAKE_COMMAND} -E echo "Running Input - the RP2040 firmware, the R-d to R-c loop through the frozen contract - test suite..."
     COMMAND $<TARGET_FILE:test_rp2040_firmware>
     COMMAND ${CMAKE_COMMAND} -E echo "Running Input - R0472 C-PAD3, the Competition Pro quirk: one VID:PID, its stored descriptor through the common walk - test suite..."
@@ -5163,7 +5200,7 @@ add_custom_target(verify
     COMMAND ${CMAKE_COMMAND} -E echo "      tools/vecflat.py piped into build/am68k_vectors."
     WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
     COMMENT "Aminds acceptance checks: R0001 through the most recent frozen release. (R0401 replaced an enumeration of several hundred release identifiers that had stopped at R0355 and was wrong the moment any release froze - the exact defect class this release exists to eliminate. CORRECTNESS_CAMPAIGN_STATE.md is authoritative for what is frozen.)"
-    DEPENDS test_dm_packet test_dm_old test_dm_firmware test_dm_bridge test_dm_filter test_dm_menu test_dm_catalogue test_dm_swap test_dm_swap_hash test_bus_trace test_chipset_slot_grid test_display_sink test_audio_sink test_collision_lut test_denise_hoists test_denise_serializer_step test_colour_lut test_interlace_presentation test_pmu_arithmetic test_display_window test_sd_rpi4 test_sha256 test_storage_rpi4 test_storage_runs test_pwm_dma_chain test_audio_rs_window test_audio_status_window test_mcl68_suite test_machine_skeleton test_cpu_reset test_cpu_instruction_cycle
+    DEPENDS test_usbp_encode test_usbp_seq test_dm_packet test_dm_old test_dm_firmware test_dm_bridge test_dm_filter test_dm_menu test_dm_catalogue test_dm_swap test_dm_swap_hash test_bus_trace test_chipset_slot_grid test_display_sink test_audio_sink test_collision_lut test_denise_hoists test_denise_serializer_step test_colour_lut test_interlace_presentation test_pmu_arithmetic test_display_window test_sd_rpi4 test_sha256 test_storage_rpi4 test_storage_runs test_pwm_dma_chain test_audio_rs_window test_audio_status_window test_mcl68_suite test_machine_skeleton test_cpu_reset test_cpu_instruction_cycle
             test_cpu_moveq test_cpu_clr test_cpu_not test_cpu_swap test_cpu_ext
             test_cpu_move test_cpu_add test_cpu_sub test_cpu_cmp test_cpu_and
             test_cpu_or test_cpu_eor test_cpu_bra test_cpu_bcc test_cpu_bsr_rts

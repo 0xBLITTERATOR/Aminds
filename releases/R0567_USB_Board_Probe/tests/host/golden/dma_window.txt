@@ -1,0 +1,4 @@
+[USBP] start r0567 rc=0x00000000fd500000 xb=0x0000000600000000 dma=0x0000000000200000 dma_len=544768 cntfrq=1000000 isr_a=0
+[USBP] FAIL S0 reason=dma window t_us=1
+[USBP] RESULT FAIL step=S0 reason=dma window isr_a=0 isr_base=0
+[USBP] end

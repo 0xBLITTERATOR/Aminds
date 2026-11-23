@@ -1,0 +1,24 @@
+[USBP] start r0567 rc=0x00000000fd500000 xb=0x0000000600000000 dma=0x0000000000200000 dma_len=544768 cntfrq=1000000 isr_a=0
+[USBP] board fw=0x6738a1b2 fw_code=0x80000000 fw_tag=0x80000004 rev=0x00a03115 rev_code=0x80000000 rev_tag=0x80000004
+[USBP] > S0 rc read
+[USBP] rc pre rev=0x00000304 status=0x000000b0 swinit=0x00000000 hdbg=0x08200002 miscctl=0x00000000 id=0x271114e4 class=0x06040010 hdr=0x00010000
+[USBP] > S1 reset
+[USBP] rc reset swinit=0x00000001 hdbg=0x00200002 ok=1
+[USBP] > S2 rc cfg
+[USBP] rc cfg miscctl=0x88003480/0x88003480 bar1=0x00000000/0x00000000 bar2=0x00000011/0x00000011 bar2hi=0x00000000/0x00000000 bar3=0x00000000/0x00000000 linkcap=0x00000000/0x00000000 idval3=0x00060400/0x00060400 win0lo=0xf8000000/0xf8000000 win0hi=0x00000000/0x00000000 bl=0x03f00000/0x03f00000 bh=0x00000006/0x00000006 lh=0x00000006/0x00000006 vreg1=0x00000000/0x00000000 status=0x00000080 mode=rc diff=none
+[USBP] > S3 perst release
+[USBP] link up=1 t_us=100003 status=0x000000b0 isr_a=0
+[USBP] > S4 ssc
+[USBP] ssc set=1 ssc=1 pll=1 lnksta=0x0012
+[USBP] > S5 bridge
+[USBP] bridge id=0x271114e4 class=0x06040010 hdr=0x00010000 bus=0x00010100/0x00010100 mem=0xfbf0f800/0xfbf0f800 cmd=0x00000006/0x00000006 diff=none
+[USBP] > S6 vl805 id
+[USBP] vl805 pre id=0x34831106 t_us=1 class=0x0c033001 hdr=0x00000010 bar0=0x00000004 bar1=0x00000000 cmd=0x00100000 w50=0x00000000 w60=0x00002030 pre=0 isr_a=0
+[USBP] > S7 notify A
+[USBP] notify form=A req=0 code=0x80000000 tag=0x80000004 val=0x00100000 rt_us=151 recognised=1 link=up t_down_us=none t_up_us=none status=0x000000b0 id=0x34831106 cmd=0x00100000 w50=0x000138c3 evidence=1 pre=0 isr_a=0
+[USBP] rc post form=A bar2=0x00000011 bar2hi=0x00000000 win0lo=0xf8000000 win0hi=0x00000000 bl=0x03f00000 bh=0x00000006 lh=0x00000006 miscctl=0x88003480 bus=0x00010100 mem=0xfbf0f800 cmd=0x00000006 diff=none
+[USBP] > S8 bar0
+[USBP] FAIL S8 reason=link lost t_us=1
+[USBP] disable rs=skipped why=link hch=skipped cmd=link-lost t_us=1
+[USBP] RESULT FAIL step=S8 reason=link lost isr_a=0 isr_base=0
+[USBP] end
