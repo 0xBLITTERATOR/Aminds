@@ -9,7 +9,7 @@ tutte applicate nella revisione 2; docs/gate2/response_1.md). L'architettura e' 
 tua regola dell'ADR-0075); la 6 la toccava gia'.
 
 Aggiornato dopo il secondo Gate 2 cieco (BLOCCATO su due correzioni, B2-1 e B2-2, piu' sette condizioni e otto note,
-tutte applicate nella revisione 3; docs/gate2/response_2.txt). Il disegno non cambia. Cambiano le righe 8, 10, 13, 14,
+tutte applicate nella revisione 3; docs/gate2/response_2.md). Il disegno non cambia. Cambiano le righe 8, 10, 13, 14,
 15 e il "DA DECIDERE"; e' nuova la riga 18. La riga 13 ora elenca TUTTE le righe della tabella dell'ADR-0090 che
 modificano una tua regola gia' ratificata (non sono solo "note datate"). Si fa ora una terza verifica cieca, ristretta,
 prima che tu ratifichi.

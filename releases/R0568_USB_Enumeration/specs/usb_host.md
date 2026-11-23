@@ -2,7 +2,7 @@ SPEC - R0568 *USB enumeration on core 3* (P3 of Native USB Input): Gate 1's tech
 ===================================================================================================
 
 Status: revision 3, 2026-11-23, after Gate 2 attempt 2 (narrow; BLOCKED on B2-1 and B2-2, conditions C2-1..C2-7, notes
-N2-1..N2-8: docs/gate2/blind_review_2.md; every finding applied, docs/gate2/response_2.txt). Revision 2 followed attempt
+N2-1..N2-8: docs/gate2/blind_review_2.md; every finding applied, docs/gate2/response_2.md). Revision 2 followed attempt
 1 (BLOCKED on B-1 (a)-(d), conditions C-1..C-15, notes N-1..N-13:
 docs/gate2/blind_review_1.md; every finding applied, docs/gate2/response_1.md). PROPOSED with ADR-0090 revision 3
 (docs/adr_0090_draft.md) and ADR-0088 Addendum A1 (docs/adr_0088_a1_draft.md). Input of the third narrow blind re-review (Opus)
@@ -1083,7 +1083,7 @@ AT-12 Every [P2:Hn] of ADR-0090 re-read against S1's reading and recorded (ADR-0
 16. REVISION LOG
 ----------------
 
-- Revision 3 (2026-11-23, after Gate 2 attempt 2; docs/gate2/response_2.txt): B2-1 (ADR D15.5 only); B2-2 the per-packet
+- Revision 3 (2026-11-23, after Gate 2 attempt 2; docs/gate2/response_2.md): B2-1 (ADR D15.5 only); B2-2 the per-packet
   bounds (6.5, T-ENC-U); C2-1 (6.1 B9, 6.12, 7.1, T-BOOT, K48, K49); C2-2 (5.1, 6.1, 8 V, K51); C2-3 (2, U4, MU4c, AT-4,
   K46b-K46d); C2-4 (5.2, U2, U5, MU5c); C2-5 (6.6, the fake, N13, K47); C2-7 (6.11, N29, K50); N2-1 (H2, H9, N16); N2-2
   (4.3); N2-4 (5.2, T-ENC-U, K45, K45b); N2-5 (B9); N2-6 (6.4, K52); N2-8 (6.12, 7.1). Scenarios stay N1-N32 (the new

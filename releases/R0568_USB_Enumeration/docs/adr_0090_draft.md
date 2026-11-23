@@ -3,7 +3,7 @@ ADR-0090 - Native USB Input's host stack on core 3: the USB worker and its rule 
 
 Status: PROPOSED, revision 3 (2026-11-23, after Gate 2 attempt 2). Gate 2 attempt 2 (narrow, blind, Opus) returned
   BLOCKED on B2-1 and B2-2 with conditions C2-1..C2-7 and notes N2-1..N2-8, the design unchanged
-  (docs/gate2/blind_review_2.md); revision 3 applies every finding (docs/gate2/response_2.txt). Before it, Gate 2 attempt
+  (docs/gate2/blind_review_2.md); revision 3 applies every finding (docs/gate2/response_2.md). Before it, Gate 2 attempt
   1 (blind, Opus) returned BLOCKED on
   four citations, B-1 (a)-(d), with conditions C-1..C-15 and notes N-1..N-13, and found the architecture's shape sound
   (docs/gate2/blind_review_1.md); revision 2 applied every finding (docs/gate2/response_1.md). It goes next to a third
@@ -1031,7 +1031,7 @@ REVISION LOG
 ------------
 
 - Revision 3 (2026-11-23, after Gate 2 attempt 2, BLOCKED on B2-1 and B2-2; docs/gate2/blind_review_2.md, dispositions
-  in docs/gate2/response_2.txt): B2-1 the false RESULT-gate claim removed, the hypotheses do not gate RESULT (D15.5 (a));
+  in docs/gate2/response_2.md): B2-1 the false RESULT-gate claim removed, the hypotheses do not gate RESULT (D15.5 (a));
   B2-2 every control bound per data packet at the sources' figures (D13.5; choice (xix)); C2-1 the stall trigger only
   with start = 1, the torn read, the publication rate, the 4.2 s vs 10 s argument, (b) pending, the pending line on change
   (D13.7); C2-2 H17 dropped, INFO / NOT SEPARABLE / pre = 1 counted, VOID by part with P3's detail (D15.4, D15.5, the P2

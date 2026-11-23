@@ -1,7 +1,7 @@
 R0568 - PIANO DELLA SEDUTA S2 (l'enumerazione USB sul core 3) - FINALE (Gate 1)
 ==============================================================================
 
-Data: 2026-11-23, revisione 3 (dopo il secondo Gate 2 cieco: B2-1 e C2-2 entrano qui; docs/gate2/response_2.txt). La
+Data: 2026-11-23, revisione 3 (dopo il secondo Gate 2 cieco: B2-1 e C2-2 entrano qui; docs/gate2/response_2.md). La
 revisione 2 aveva preso C-10, C-11, C-12 del primo (docs/gate2/response_1.md).
 Piano finale del Gate 1: sostituisce la proposta del Gate 0 (docs/gate0/sitting_plan.md),
 di cui tiene l'impianto. NON E' DA AVVIARE: l'immagine si costruisce al Gate 3, dopo la tua ratifica dell'ADR-0090
