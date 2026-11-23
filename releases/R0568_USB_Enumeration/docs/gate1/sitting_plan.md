@@ -1,7 +1,8 @@
 R0568 - PIANO DELLA SEDUTA S2 (l'enumerazione USB sul core 3) - FINALE (Gate 1)
 ==============================================================================
 
-Data: 2026-11-23, revisione 2 (dopo il primo Gate 2 cieco: C-10, C-11, C-12 entrano qui; docs/gate2/response_1.md).
+Data: 2026-11-23, revisione 3 (dopo il secondo Gate 2 cieco: B2-1 e C2-2 entrano qui; docs/gate2/response_2.txt). La
+revisione 2 aveva preso C-10, C-11, C-12 del primo (docs/gate2/response_1.md).
 Piano finale del Gate 1: sostituisce la proposta del Gate 0 (docs/gate0/sitting_plan.md),
 di cui tiene l'impianto. NON E' DA AVVIARE: l'immagine si costruisce al Gate 3, dopo la tua ratifica dell'ADR-0090
 (dopo il Gate 2 cieco) e dopo che R0567 (P2) e' congelato e unito a main, cioe' dopo la tua seduta S1 e la sua lettura.
@@ -119,15 +120,17 @@ COME SI UNISCE AD ALTRE SEDUTE (la tua regola, e la tua risposta D2 "a: sì, una
   Il secondo avvio parte solo dopo un segno che vedi tu nella cattura, senza aspettare me. Se la correttiva cambia un
   fatto su cui P3 conta, il secondo avvio non c'e' in quella visita: P3 si ricostruisce prima, e te lo scrivo nella
   tabella della correttiva.
-  COME SI LEGGE IL SECONDO AVVIO (Gate 2 C-11): l'immagine di P3 si costruisce prima di sapere tutto quello che la S1
-  non e' arrivata a dire. Per questo read_s2.py legge anche la cattura (1) (--s1) e, se una regola della S2 fallisce
-  proprio su un'ipotesi che l'avvio (1) ha smentito o non ha raggiunto, il risultato e' VOID:
+  COME SI LEGGE IL SECONDO AVVIO (Gate 2 C-11, B2-1, C2-2): l'immagine di P3 si costruisce prima di sapere tutto quello
+  che la S1 non e' arrivata a dire. E "[USBP] RESULT PASS" sull'avvio (1) NON vuol dire che le ipotesi siano confermate:
+  le ipotesi non entrano nel RESULT della sonda (ADR-0089 D8.6). Per questo read_s2.py legge anche la cattura (1)
+  (--s1) e, se una regola della S2 fallisce proprio sul PEZZO di un'ipotesi che quella regola usa e che l'avvio (1) ha
+  smentito o non ha raggiunto, il risultato e' VOID (la riga VOID scrive anche il guasto di P3 di quella regola):
     quello che stampa read_s2.py              | che cosa e'                                  | dopo
     ------------------------------------------+----------------------------------------------+--------------------------
     S2 VERDICT VOID (la regola, l'ipotesi)    | NON E' UNA LETTURA di P3 (ne' passa ne'      | NON si ripete in quella
                                               |  fallisce): l'immagine era sbagliata per      |  visita; P3 si ricostruisce
                                               |  quella scheda, non la cattura                |  sulla lettura dell'avvio 1
-    S2 VERDICT FAIL con regole che poggiano   | NON PASSA                                    | release correttiva di P3
-     solo su ipotesi confermate dall'avvio (1)|                                              |
+    S2 VERDICT FAIL con regole i cui pezzi    | NON PASSA                                    | release correttiva di P3
+     sono confermati dall'avvio (1)           |                                              |
     S2 VERDICT PASS                           | PASSA, come sopra                            | come sopra
 - Non si unisce alla S3: la S3 ha bisogno del filo virtuale di P4, che parte dall'esito di questa.

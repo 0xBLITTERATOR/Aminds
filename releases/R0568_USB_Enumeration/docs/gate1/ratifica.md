@@ -6,7 +6,13 @@ Te lo porto dopo il Gate 2 cieco (Opus). Se il Gate 2 cambia un testo, questo fo
 Aggiornato dopo il primo Gate 2 cieco (BLOCCATO su quattro citazioni, B-1 a-d, piu' quindici condizioni e tredici note,
 tutte applicate nella revisione 2; docs/gate2/response_1.md). L'architettura e' giudicata sana. Cambiano le righe 4, 6,
 8, 9, 10, 13, 15; e' nuova la riga 17. Due righe toccano cose gia' tue: la 9 (un pezzo di P4 portato in P3) e la 17 (una
-tua regola dell'ADR-0075). Si fa ora un'ultima verifica cieca, ristretta, prima che tu ratifichi.
+tua regola dell'ADR-0075); la 6 la toccava gia'.
+
+Aggiornato dopo il secondo Gate 2 cieco (BLOCCATO su due correzioni, B2-1 e B2-2, piu' sette condizioni e otto note,
+tutte applicate nella revisione 3; docs/gate2/response_2.txt). Il disegno non cambia. Cambiano le righe 8, 10, 13, 14,
+15 e il "DA DECIDERE"; e' nuova la riga 18. La riga 13 ora elenca TUTTE le righe della tabella dell'ADR-0090 che
+modificano una tua regola gia' ratificata (non sono solo "note datate"). Si fa ora una terza verifica cieca, ristretta,
+prima che tu ratifichi.
 Le tue decisioni gia' prese valgono e non si richiedono: "decisione b", Q1-Q10 "tutte raccomandate", la Roadmap v2.3 e
 N1-N7, D1 a e D2 a di R0566, l'ADR-0088, l'ADR-0034 A2, l'ADR-0089 con D1 a, e per questa release D1 "A" e D2 "a: sì, una
 visita sola (Recommended)"; "ok avvia automaticamente e non chiedermi conferma", "Ok parallelizza tutto il possibile",
@@ -38,7 +44,8 @@ COSA RATIFICHI, UNA RIGA CIASCUNO (le righe "SCELTA DELLA SESSIONE" le puoi camb
    a ogni passaggio), estesa ai contesti e ai buffer dei dispositivi; 8 dispositivi al massimo (hub compresi), 724 KiB nell'immagine USB.
 8. SCELTA DELLA SESSIONE: l'ordine dei passi per un hub (prima lo si configura, poi si legge il suo descrittore, poi lo
    si dichiara al controller), l'unico ordine che rispetta insieme le due specifiche; se l'ultimo passo fallisce, all'hub
-   non si manda piu' niente e lo si lascia; e un solo TT per hub.
+   non si manda piu' niente e lo si lascia; un solo TT per hub; e dietro un hub con piu' di 14 porte non si enumera
+   niente (nessun hub di oggi ne ha piu' di 4: cosi' P3 e' d'accordo con la specifica xHCI comunque la si legga).
 9. SCELTA DELLA SESSIONE, e SPOSTA UN PEZZO DI P4 IN P3: la Roadmap v2.3 (che hai approvato) mette "interrupt IN" nella
    riga di P4. Qui P3 ne prende la meta' di trasporto: per ogni tastiera, mouse e joystick un trasferimento sempre in
    attesa, contato e non decodificato, che non arriva all'Amiga; la decodifica e il filo virtuale restano a P4. Il motivo:
@@ -49,28 +56,41 @@ COSA RATIFICHI, UNA RIGA CIASCUNO (le righe "SCELTA DELLA SESSIONE" le puoi camb
 10. SCELTA DELLA SESSIONE: gli errori e i distacchi: un nuovo tentativo per passo, poi il dispositivo si lascia e si
    scrive nel log; se il controller va in errore grave si ferma e il core 0 gli toglie l'accesso alla RAM; e il core 0 lo
    fa anche se il core 3 va in errore o smette di girare (non conta piu' i suoi giri per due finestre), perche' allora il
-   core 3 non puo' dirlo lui; se il collegamento PCIe e' giu', lo fa appena torna su. Nessun riavvio del controller
-   (R-USB-REINIT).
+   core 3 non puo' dirlo lui (solo se il core 3 e' davvero partito: se il controller non e' mai stato acceso non c'e'
+   niente da spegnere); se il collegamento PCIe e' giu', lo fa appena torna su (scritto: fra il ritorno del collegamento
+   e la riga di stato successiva, al massimo 5 secondi, il controller puo' ancora accedere alla RAM). Se un dispositivo
+   va lasciato mentre e' ancora all'indirizzo 0, prima si spegne la sua porta, poi si passa al successivo, cosi' non
+   restano mai due dispositivi all'indirizzo 0. Nessun riavvio del controller (R-USB-REINIT).
 11. SCELTA DELLA SESSIONE: il log. Il core 3 non stampa mai: scrive i suoi eventi in una coda, e il core 0 li stampa a
    ogni riga di stato, al massimo 512 byte ogni 5 secondi, senza mai riempire la UART.
 12. La regola L sul core 0 non si muove: il lavoro del core 0 per riga non cambia, e lo provo sul PC prima della seduta
    (l'immagine di serie identica, e la forma della funzione del core 0 confrontata con quella di base 8d83b210). Se la
    forma cambiasse nell'immagine USB, la regola L su Spooky Town in quello stesso avvio diventa un criterio, come hai
    deciso per D-A3.8: nessun avvio in piu'.
-13. Le note datate negli altri ADR (la tabella in fondo all'ADR-0090): ADR-0079 e ADR-0084 ("il core 3 resta fermo" non
-   vale piu' nelle immagini USB), ADR-0074 (C sul core 3, e l'event stream), ADR-0084 D3.5 (un chiamante del mailbox in
-   piu' all'avvio, solo il notify), ADR-0089 (pcie_rpi4 tenuto, la mappa, la memoria e lo spegnimento estesi), ADR-0034
-   A2.4, ADR-0088 (i quattro file USB 2.0 dovuti: letti, una sola regola nuova), e ADR-0075 D5, che e' la riga 17.
+13. La tabella in fondo all'ADR-0090. OTTO SUE RIGHE CAMBIANO TUE REGOLE GIA' RATIFICATE (sono modifiche, non note):
+   riga 1, ADR-0079 D1.3 ("i core 2 e 3 restano fermi": il core 3 lavora, nelle immagini USB);
+   riga 2, ADR-0084 D1.1 ("il core 3 resta fermo": lo stesso);
+   riga 4, ADR-0074 D8.1-D8.2 ("niente C su un core secondario": C sul core 3, nelle immagini USB);
+   riga 4a, ADR-0074 D3 passo 9 ("niente event stream": la riga 6 qui sopra);
+   riga 5, ADR-0084 D3.5 (l'elenco chiuso di chi usa il mailbox: un chiamante in piu' all'avvio, solo il notify);
+   riga 7, ADR-0089 D3 (le due voci della MMU "solo nell'immagine della sonda": anche nell'immagine USB);
+   riga 9, ADR-0089 D6.3 (la funzione del mailbox della sonda "solo con l'opzione della sonda": anche con quella USB);
+   riga 11, ADR-0075 D5 (le celle di due righe: la riga 17 qui sotto).
+   Le altre righe sono note datate e non cambiano regole: ADR-0079 D3 W1, ADR-0081 D2.2, ADR-0089 D1.2, D4 e D8.4,
+   ADR-0034 A2.4, ADR-0088 (i quattro file USB 2.0 dovuti: letti, una sola regola nuova), ADR-0074 D4.5, R-PRES-CORE3.
 14. La specifica (specs/usb_host.md): le sequenze passo per passo, le prove sul PC con un controller e un hub simulati
-   (27 scenari), i mutanti, la prova byte per byte, i controlli esistenti modificati dove vivono, il formato del log e il
+   (32 scenari), i mutanti, la prova byte per byte, i controlli esistenti modificati dove vivono, il formato del log e il
    programma che lo legge.
 15. La seduta S2 (docs/gate1/sitting_plan.md): UN SOLO AVVIO con Spooky Town; tastiera nella presa nera in alto, mouse
    nella blu in alto, joystick nella nera in basso, poi staccato e riattaccato nella blu in basso; tu dici solo "demo
    come sempre si/no". Se la S1 fallisce, la tua D2 (a): un secondo avvio nella visita della correttiva, solo dopo
    "[USBP] RESULT PASS"; e perche' quel caso funzioni davvero, una regola scritta prima: l'immagine si costruisce su
-   quello che la S1 ha confermato e su quello che la correttiva cambia, e se il secondo avvio fallisce proprio su
-   un'ipotesi che il primo avvio ha smentito, il risultato e' VOID (non e' una lettura di P3, non si ripete in quella
-   visita, P3 si ricostruisce).
+   quello che la S1 ha confermato e su quello che la correttiva cambia. Il segno "[USBP] RESULT PASS" del primo avvio NON
+   basta da solo: le ipotesi non entrano nel RESULT della sonda (si puo' avere RESULT PASS con un'ipotesi smentita).
+   Per questo il programma legge anche il primo avvio, e se il secondo fallisce proprio sul pezzo di un'ipotesi che il
+   primo ha smentito, il risultato e' VOID (non e' una lettura di P3, non si ripete in quella visita, P3 si ricostruisce;
+   la riga VOID scrive anche il guasto di P3, cosi' non si nasconde niente). Se fallisce su pezzi confermati, e' un FAIL
+   vero.
 16. L'ordine: il Gate 3 parte solo dopo che R0567 e' unito a main e la S1 e' letta; ogni scelta che poggia su
    un'ipotesi della S1 e' segnata [P2:Hn] e viene riletta li', prima di costruire l'immagine della S2.
 
@@ -79,9 +99,14 @@ COSA RATIFICHI, UNA RIGA CIASCUNO (le righe "SCELTA DELLA SESSIONE" le puoi camb
    cella, quella del core 2). Qui la cambia per quattro celle dell'USB: ctl (128 byte), stat (384), logw (8.320, la coda
    del log) e logr (128). Ognuna resta di una sola coppia scrittore/lettore, allineata a 128 byte, senza nient'altro
    dentro; sono solo piu' lunghe di due righe. Solo nelle immagini USB.
+18. SCELTA DELLA SESSIONE: i tempi d'attesa dei comandi USB sono quelli della specifica USB 2.0, contati per ogni
+   pacchetto di dati (50 ms per pacchetto verso un hub, 500 ms verso gli altri dispositivi, poi 50 ms per la conferma),
+   invece di un tempo unico per tutto il trasferimento, che con pacchetti piccoli sarebbe stato troppo corto.
 
-DA DECIDERE: niente (oltre alla ratifica qui sopra; le righe 3-11 e 17 sono scelte della sessione che puoi cambiare; tre
-cambiano cose gia' tue: la 6 una regola del 2026-10-09 (ADR-0074), la 9 la riga di P4 della Roadmap, la 17 l'ADR-0075 D5).
+DA DECIDERE: niente (oltre alla ratifica qui sopra; le righe 3-11, 17 e 18 sono scelte della sessione che puoi
+cambiare). Cambiano cose gia' tue: la riga 9 (la riga di P4 della Roadmap) e le otto righe della tabella elencate alla
+riga 13 (righe 1, 2, 4, 4a, 5, 7, 9 e 11 della tabella); due di esse sono spiegate qui a parte: la riga 4a e' la riga 6
+di questo foglio (ADR-0074, "niente event stream", 2026-10-09), la riga 11 e' la riga 17 (ADR-0075 D5, 2026-10-10).
 
 Per rispondere: "R0568: ratifico ADR-0090 e A1" (oppure nomina le righe che cambi, per esempio "6: spin"). Dopo: il
 Gate 3 su Opus, quando R0567 e' unito a main e la S1 e' letta; poi le prove sul PC; poi ti preparo l'immagine e la

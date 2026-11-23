@@ -1,7 +1,9 @@
 R0568 - NATIVE USB INPUT, P3: ENUMERATION ON CORE 3 (the worker, the xHCI host, the hub and its TT, plug and unplug)
 ====================================================================================================================
 
-Status (2026-11-23): Gate 2 attempt 1 (blind, Opus) BLOCKED on four citations (B-1 a-d), with conditions C-1..C-15 and
+Status (2026-11-23): Gate 2 attempt 2 (narrow, blind, Opus) BLOCKED on B2-1 and B2-2 with C2-1..C2-7 and N2-1..N2-8, the
+design unchanged (docs/gate2/blind_review_2.md); all applied in revision 3 (docs/gate2/response_2.txt); next a third
+narrow blind re-review, then his ratification. Before it: Gate 2 attempt 1 (blind, Opus) BLOCKED on four citations (B-1 a-d), with conditions C-1..C-15 and
 notes N-1..N-13, the architecture's shape judged sound (docs/gate2/blind_review_1.md); all applied in revision 2 of
 ADR-0090 and the spec, the sitting plan, his sheet and the state file (docs/gate2/response_1.md); next a narrow blind
 re-review, then his ratification, BEFORE ANY CODE. (2026-11-23: this status said "Gate 1 DONE ... Next: the blind Gate 2",
@@ -53,7 +55,7 @@ SCOPE (ADR-0090; specs/usb_host.md)
    smp_usb_worker.S, usb_worker.c, usb_xhci.c, usb_enum.c, usb_hub.c, usb_host.h, usb_host_hw.h (core 3); smp_entry.S's
    core-3 branch; main.c's four hunks; R0567's mmu.c and am_fb_rpi4 directives widened; the board CMakeLists.
 4. Host proofs: T-ENC-U, T-INTV, T-ENUM (a scripted, non-coherent fake xHCI with a hub model, its TT and the parent-hub
-   fields, the VL805 quirk models, the device models, 27 scenarios, golden transcripts), T-MMU-U, T-CELLS, T-BOOT,
+   fields, the VL805 quirk models, the device models, 32 scenarios, golden transcripts), T-MMU-U, T-CELLS, T-BOOT,
    T-WORKER, T-READ2, T-REF2, T-STRUCT-U, T-ID2 (the F, H, bootstrap and probe images byte-identical), the frozen checks
    amended where they live, the mutants K1-K37, rule L's structure check (spec 10.8).
 5. Sitting S2: one boot of the USB-host image (docs/gate1/sitting_plan.md), read by tests/target/read_s2.py (spec 8).
@@ -124,7 +126,7 @@ GATES
 | Gate | state | model | record |
 | 0 research | DONE 2026-11-23 | Opus 5.5 (rule-14 deviation) | docs/gate0_research.md, docs/gate0/ |
 | 1 specification | DONE 2026-11-23 | Opus 5.5 (rule-14 deviation) | docs/adr_0090_draft.md, docs/adr_0088_a1_draft.md, specs/usb_host.md, docs/gate1/ |
-| 2 blind review, ratification | attempt 1 BLOCKED, applied (revision 2); narrow re-review next | Opus (gate-architecture-review) | docs/gate2/ |
+| 2 blind review, ratification | attempts 1-2 BLOCKED, applied (revisions 2-3); third narrow re-review next | Opus (gate-architecture-review) | docs/gate2/ |
 | 3 tests and implementation | after ratification, R0567's merge and the S1 reading | Opus (gate-new-mechanism-implementation) | - |
 | 4 acceptance (host + S2) | - | Opus; the sitting is his | - |
 | 5 freeze | - | Sonnet | - |
