@@ -1,0 +1,249 @@
+R0567 - GATE 3 RECORD ON ADR-0089 AMENDMENT A1 (the corrective after sitting S1; spec revision 5)
+================================================================================================
+
+Date: 2026-11-23. Branch r0567-gate0, work tree /home/francesco/aminds-build/r0567-gate0-wt.
+Model in force: Opus 5.5 (claude-opus-5-5), the gate-new-mechanism-implementation subagent, by his Q10 a (Opus at Gates 2-3 of
+P1-P3). .claude/settings.json carries no model key; ~/.claude/settings.json sets effortLevel "high". No fallback observed. The
+reopened Gate 1 (the placement of the ratified texts) ran on the same model: a recorded deviation (CONCURRENT_RELEASE_PROTOCOL.md
+rule 14; the policy says Sonnet at Gate 1).
+Authority: ADR-0089 Amendment A1, RATIFIED by Francesco 2026-11-23 with A1.11 option (a) (D1 "a: ratifico (Recommended)"; D-B1 "a:
+spegni sempre (Recommended)"; D2 "a: no (Recommended)"; D3 "a: R0567 torna al Gate 1 (Recommended)"; docs/gate4/risposte.txt),
+placed in docs/adr/0089-native-usb-board-probe.md at 6cf7a836; the specification specs/usb_probe.md revision 5 (the same commit),
+the spec authority for every line, test, mutant and proof below.
+
+Status: GATE 3 ON THE CORRECTIVE DONE at the host layer. Every host acceptance row passes (section 4). Nothing was done on the
+board. The S1b probe image is built twice, cmp-identical, and placed OUTSIDE the delivery directory (section 7). The release is NOT
+frozen: sitting S1b is Francesco's alone (docs/gate1/sitting_plan.md, part S1b; docs/gate3/run_sheet_s1b.txt), then Gate 4 reads
+it; Gate 5 is a separate, explicit step.
+
+-----------------------------------------------------------------------------------------------------------------------------
+1. Commits (in order; all pushed to origin/r0567-gate0)
+-----------------------------------------------------------------------------------------------------------------------------
+  6cf7a836  GATE 1 REOPENED (step 1): docs/gate4/risposte.txt (his four answers verbatim, Italian summaries); ADR-0089 Amendment A1
+            appended to docs/adr/0089-native-usb-board-probe.md from draft 4 (dd1690fa), A1.11 (a) chosen with (a.1) and (a.2),
+            (b) kept only as the rejected alternative, R-USBP-NOTIFYBME not entered; the dated notes of A1's "Ratified text that
+            changes" table placed (status, D5.1, D5.2, new D5.5, D6.4, D8.1, D8.3, D8.4 both sentences, H1, H7, H15 (a corrected
+            row beside the ratified one), new H18, the ISR conventions row and five new rows, the Register (H1-H18, R-USBP-RCRESET),
+            the revision log); specs/usb_probe.md revision 5 (the delta's A0-A34, A36-A37 and B8; A35 is option (b)'s and was not
+            applied); docs/gate1/sitting_plan.md gains the S1b part (the delta's part C with (a) written as chosen), S1's sheet kept
+            as its record with five rows annotated "(S1b: ...)"; the Release Document (status, the gate table's "1 reopened by
+            ADR-0089 Amendment A1" row, AT-1b, AT-2's base, AT-9 for S1b); the state file (P2 row, R-USBP-RCRESET).
+  4356dd04  main (53266ccb, R0569 FROZEN) merged in (step 2). One conflict, NATIVE_USB_INPUT_MILESTONE_STATE.md's ledger: main's P1
+            row taken (R0566's freeze record path .txt -> .md, the only change main made there), this branch's P2 row kept. The
+            root CMakeLists.txt merged cleanly (R0569's test block after R0567's).
+  1b35b5ad  THE CODE COMMIT (step 3): tests and units together (the tests-first evidence is gate3_a1/tests_on_base.txt), the 51
+            regenerated goldens and their pin, mutants K29-K38, build_identity_r0567.sh's base (delta B9).
+  (this commit, the one after 1b35b5ad) the records: this file, docs/gate3_a1/*, docs/gate3/run_sheet_s1b.txt, the sitting plan's S1b image line, the Release
+            Document's status and gate table, the state file's P2 row.
+
+-----------------------------------------------------------------------------------------------------------------------------
+2. What changed in the code (1b35b5ad; spec revision 5 section 14, the corrective's order 3; anchors re-read at the merged base:
+   usb_probe.c, pcie_rpi4.c/h and usb_probe_hw.h are byte-identical to 8b2642d9, so every anchor of the delta held, no shift)
+-----------------------------------------------------------------------------------------------------------------------------
+  src/hal/rpi4/usb_probe.c (built only with AMINDS_USB_PROBE):
+    - S0 (A1.1, A4): marker "S0 rd swinit"; ONE read, SW_INIT_1; L2 "rc pre swinit= t_us= isr_a=" (t_us the read's own duration,
+      its second timestamp through usbp_hw_now_sync). No branch on the value.
+    - S1 (A1.3, A5): L3 "rc reset swinit= hdbg=<..|none> ok= isr_a="; when pcie_rpi4_reset reports the release did not take,
+      hdbg=none ok=0 and FAIL(1, "bridge reset"), no DISABLE.
+    - S1r (A1.4, A6): seven markers "S1 rd rev/status/hdbg/miscctl/id/class/hdr", one read each (the header dwords last), the
+      durations summed; L3r "rc released ... t_us= isr_a=". INFO only.
+    - isr_a on L1, L2, L3, L3r and L4 (A1.7).
+    - S5 (A1.5): the bridge's diff compares cmd on PCIE_RPI4_CMD_HALF; the full w/r is printed.
+    - The notify flag (A1.11 (a.1), A28): usbp_st.notified set after the "> S7 notify <form>" marker and before usbp_prop; usbp_fail
+      runs DISABLE iff notified (was cmd_written). DISABLE itself is unchanged: before S8's validity test its MMIO half is skipped
+      with why=caplen (link up) or why=link (link down, cmd=link-lost), by the guard order it already had.
+    - S8 (A1.11 (a.2), A36): after the "S8 bar0" marker, cfg_wr(0x04, 0) and its readback BEFORE the BAR reads; L11 gains
+      "cmd0=<w/r>" after form= (A37). The 0x6 write after BAR0 is unchanged.
+  src/hal/rpi4/pcie_rpi4.c: pcie_rpi4_reset tests the release rmw's readback before HARD_DEBUG; bit 1 still 1 -> released = 0,
+    return (no other root-complex access). pcie_rpi4.h: PCIE_RPI4_CMD_HALF given its citations (Intel 615212-003 Table 14-1 p.336
+    [VENDOR, ADR-0088 S3]; xHCI 1.2c Figure 5-1 p.340 [PRIMARY]); pcie_rpi4_reset_t gains `released`.
+  src/hal/rpi4/usb_probe_hw.h: usbp_hw_now_sync (board: "dsb sy; isb; mrs cntpct_el0", static inline; host: declared). Its DSB
+    citation is DDI 0487 M.d B2.6.9, printed p.B2-303, through R0535's extract (releases/R0535_Secondary_Release/docs/sources/
+    ddi0487_md_b2_6_9_dsb.txt:5-6) [PRIMARY]; that an ISB alone does not wait for an outstanding load is kept [INF], as A1.8 says.
+    (Deviation from the draft's wording, recorded: a first edit of this comment cited "DDI 0487 B2.3" from memory; it was replaced
+    before the commit by the extract the repository already holds - Manifest §6.4.)
+  Diff of the four files since 8b2642d9 (git diff --numstat): pcie_rpi4.c +10/-0, pcie_rpi4.h +10/-1, usb_probe.c +83/-23,
+    usb_probe_hw.h +13/-0. No other src/ file changed by R0567 (am_disk_menu.c and am_disk_select.h moved with R0569's merge only).
+  CPU-milestone conventions (MASK/MATCH, CCR formula, fallible-operation count, A7 aliasing, PC advancement): NOT APPLICABLE - no
+    68000 instruction or machine state is touched; R0567 is a HAL research probe built only under AMINDS_USB_PROBE.
+
+-----------------------------------------------------------------------------------------------------------------------------
+3. The tests (step 3; delta part B)
+-----------------------------------------------------------------------------------------------------------------------------
+  fake_xhc.c/.h (B1, A1.9): SW_INIT_1 = 0x00000003 at the start (script swinit0_zero for 0); PERST# from bit 0; the VIOLATION "a
+    root-complex access at 0x<off> with the bridge in reset" FIRST in the root complex's branches of usbp_hw_rd32 and usbp_hw_wr32
+    (before the alignment test and the STATUS, MDIO, EXT_CFG cases), a read returning 0 and setting the fake's sticky ISR_EL1.A;
+    the guard-read flag and the VIOLATION "SW_INIT_1 bit 1 set after the release"; bridge_stuck; RC+0x04's Status bit 20 read-only
+    1; g_cfg_cmd := 0x146 on a recognised notify; "BAR sized with memory decode on" in cfg1_wr's all-ones writes of 0x10/0x14;
+    port 1 0x400202E1 after Run; isr_at_mbox, isr_at_swinit; usbp_hw_now_sync advancing the clock as usbp_hw_now; the end rule of
+    (a) replacing the early return on !g_ever_cmd (R/S checked only if the probe's S8 write was made; Command = 0 unless the link is
+    down at the end).
+  test_usbp_seq.c (B2): 51 scenarios (47 + handover_swinit0, bridge_reset_stuck, serror_at_mailbox, serror_at_swinit); base() gives
+    every scenario one type 34 event for port 1 after Run (psc_events 1; the two scenarios that set psc_events keep their own count);
+    changed expectations: no_evidence_after_b, link_lost_after_notify, bar_type1, bar_128mb, bar_4gb (LD after the FAIL, no cmd0);
+    the nominal scenario's designed lines gain S0's marker and L2, the seven S1r markers and L3r, L7's cmd w/r with diff=none, L11's
+    cmd0 and L9's cmd 0x00100146. must[] widened to 12.
+  Goldens (B3): every transcript regenerated once into a scratch directory (51), 46 of the 47 old ones changed (dma_window did
+    not), 4 new; copied, re-pinned: golden/SHA256SUMS sha256 cca0ce9ec880b4c2bb011f8efde06b78ccca0bd63e85fc290d1d786eca7d327a (was
+    6e4cbb58..., 47 files), the pin in run_usbp_seq.sh with a dated comment.
+    THE NOMINAL TRANSCRIPT, REVIEWED LINE BY LINE against spec 7 revision 5 (B3's requirement):
+      L0  start ... isr_a=0                                   - unchanged form.
+      L1  board ... rev_tag=0x80000004 isr_a=0                - A12: isr_a added at the end.
+      M   > S0 rd swinit                                      - A4: S0's one marker.
+      L2  rc pre swinit=0x00000003 t_us=1 isr_a=0             - A13: the reset register alone (C2's handover value modelled); t_us
+                                                                one fake tick = 1 us.
+      M   > S1 reset
+      L3  rc reset swinit=0x00000001 hdbg=0x00200002 ok=1 isr_a=0  - A14: bridge released, PERST# asserted; SERDES_IDDQ clear.
+      M   > S1 rd rev / status / hdbg / miscctl / id / class / hdr  - A6, A20: seven markers in A1.4's order.
+      L3r rc released rev=0x00000304 status=0x00000080 hdbg=0x00200002 miscctl=0x00000000 id=0x271114e4 class=0x06040010
+          hdr=0x00010000 t_us=7 isr_a=0                       - A15: seven reads x 1 tick.
+      M   > S2 rc cfg;  L4 rc cfg ... diff=none isr_a=0      - A16.
+      M   > S3 perst release;  L5 link up=1 t_us=100003 status=0x000000b0 isr_a=0  - unchanged.
+      M   > S4 ssc;  L6 ssc set=1 ssc=1 pll=1 lnksta=0x0012  - unchanged.
+      M   > S5 bridge;  L7 bridge ... cmd=0x00000006/0x00100006 diff=none  - A17: the Status half's bit 20 read back and not
+                                                                compared (S1's D-2 reproduced in the model, now diff=none).
+      M   > S6 vl805 id;  L8 vl805 pre ... cmd=0x00100000 ... pre=0 isr_a=0  - unchanged.
+      M   > S7 notify A;  L9 notify form=A ... cmd=0x00100146 w50=0x000138c3 evidence=1 ...  - A32: the handler's 0x146.
+      L9b rc post form=A ... cmd=0x00100006 diff=none        - unchanged (whole-dword compare, A1.5's "Unchanged").
+      M   > S8 bar0;  M > S8 xhci alive
+      L11 xhci form=A cmd0=0x00000000/0x00100000 bar0_size=65536 ... cmd=0x00000006/0x00100006 ... alive=1  - A37: cmd0 after
+                                                                form=, bits 1-2 of the readback clear.
+      L12, L13, L14 x3, L14end, L15, L16, L17, L17r            - unchanged.
+      M   > S11 run;  L18 run ... isr_a=0                     - unchanged.
+      M   > S12 noop;  L19 ev idx=0 type=34 d0=0x01000000 d2=0x01000000  - A1.9: one port-1 event, code 1, before the CCE.
+      L19 ev idx=1 type=33 ...;  L20 noop code=1 slot=0 ptr=cr  - the CCE now at idx 1.
+      M   > S12 enslot;  L19 idx=2 type=33;  L21 enslot code=1 slot=1 ptr=cr+16
+      M   > S13 ports;  L22 ports post n=5 p1=0x400202e1 ...  - A18: CCS 1, PED 0, PR 0, PLS 7, PP 1, CSC, DR.
+      M   > S13 stop;  L23 stop ...;  LD disable rs=0 why=none hch=1 cmd=0x00000000/0x00100000;  L24 RESULT PASS isr_a=0 isr_base=0;
+      end                                                     - unchanged.
+    The other new and changed transcripts were read for their designed lines (the scenario table's must/mustnot rows assert them
+    independently of the goldens): bridge_reset_stuck ends L3 hdbg=none ok=0, LF S1 "bridge reset", L24, end (no LD, no S1r);
+    no_evidence_after_b ends LF, LD rs=skipped why=caplen hch=skipped cmd=0x00000000/0x00100000, L24; link_lost_after_notify
+    ends LF, LD rs=skipped why=link hch=skipped cmd=link-lost, L24; bar_128mb/bar_4gb/bar_type1 end LF, LD why=caplen, L24, no
+    cmd0; serror_at_swinit L1 isr_a=0, L2 isr_a=1, RESULT FAIL step=S0 reason=serror.
+  read_s1.py (B4): the revision-5 FORMS (L1 isr_a, L2, L3 hdbg|none and isr_a, L3r, L4 isr_a, L11 cmd0), SEQ (S0's marker, S1r's
+    seven, L3r), the LF -> LD rule keyed on "M7 notify A" (the revision-4 at_bar0 "LD?" case removed), rows L2/L3r/CMD0 INFO, H1
+    (L2 and L3r; a hang or FATAL at an rd marker names the register), H3 (bridge reset), H15 (the corrected rule, the speed and DR
+    printed), H18, SE "an SError pending by L<k>", E2 on L9/L10 ("not applicable" with cmd=none). Verdict rules unchanged. The
+    selftest: 51 T-SEQ transcripts + 32 hand-made captures, every one as expected (83); the hand-made ones include every case A22
+    names (the two hangs at rd markers, bridge reset, isr_a first on L1 and on L3r, L7's cmd with diff=none, L9's E2 11, no evidence
+    with and without LD, link lost with LD cmd=link-lost, cmd0 clear and set, bar size before L11, a revision-4 capture malformed).
+    The revision-4 reader (sha256 6ec2d925...) stays at 8b2642d9 (B5); the revision-5 reader is sha256 8811fbff....
+  mutate_usbp.sh (B6): K29-K38 added; K22's plant re-cut to the new condition.
+  build_identity_r0567.sh (B9; step 2's amendment, committed with the code): SHIPPED_SHA/FILE -> kernel8-r0569-shipped.img daf1645b...;
+    F_RECIPE/F_PAT -> R0569's recipe, r0569-f; the refusal regex -> build_shipped_r05(7[0-9]|[89][0-9]); I1's text; the header
+    comments (:13, :18 of the old file) and PROBE_NAME -> r0567-s1b-usbprobe with its comments; dated comments. R0566's script not
+    touched. Not changed (B7): T-ENC, T-MBOX, T-MMU, T-REF, T-STRUCT, the twelfth layer, CD1, check_flip_mbox.sh; no declared patch
+    re-cut (no declared file changed: mmu.c, main.c and the board CMakeLists are untouched by A1).
+
+-----------------------------------------------------------------------------------------------------------------------------
+4. Results (every one on 1b35b5ad unless stated)
+-----------------------------------------------------------------------------------------------------------------------------
+  AT-1b  ADR-0089 Amendment A1 RATIFIED after a blind Gate 2, before any code of the corrective: 6cf7a836 precedes 1b35b5ad. PASS.
+  Tests first (gate3_a1/tests_on_base.txt): the new T-SEQ on the pre-change units 50 of 51 FAIL (dma_window a guard by
+    construction); the new reader on the revision-4 goldens FAILS (46 rows, then an exception); on S1's real capture it reads
+    malformed (B5).
+  T-SEQ  51 scenarios, 0 failed; the 51 goldens match their pin (run_usbp_seq.sh).                             AT-5 PASS
+  T-ENC  73 checks, 0 failures.  T-MBOX run_usbp_mbox: PASS.                                                      AT-4 PASS
+  T-MMU  PASS (the two descriptors; R-SMP-MAPCOUPLE's entries).                                                   AT-6 PASS
+  T-READ read_s1 selftest: every case as expected (83).
+  T-STRUCT check_usbp_structure: PASS, (a)-(g) (base 70ea5d12 still holds after the merge, as B7 said).
+  T-REF  check_usbp_refusals: PASS (6 of 6).                                                                      AT-3 (part)
+  Frozen checks: check_flip_mbox.sh every row as declared (M9 PASS); check_smp_release.sh R8 PASS; check_smp_barrier.sh B12 PASS;
+    check_cores_default.sh every rule holds; tools/check_rpi4_driver_syntax.sh PASS.
+  Mutants: 43 of 43 killed (K1-K38 with K5b, K9a-K9e); gate3_a1/mutants_record.txt, with the new mutants' mechanisms confirmed.
+                                                                                                                   AT-7 PASS
+  AT-2 identity (gate3_a1/identity_record.txt): B = 53266ccb, R = 1b35b5ad: F, H and bootstrap kernel8.img and ELF cmp-identical
+    at B and R; F's kernel8.img = kernel8-r0569-shipped.img (daf1645b552206406cac621abf6eec9b7b48480a770aab1a3cf9dda6dfbb8c0a) and
+    cmp-identical to the delivered file (read only); no probe symbol in any default ELF; the probe image builds (I3): banner
+    " disk-menu=on usb-probe=on disk=Wb13_1.adf", usbp_dma 64 KiB-aligned, 544,768 bytes, below 0xC0000000;
+    tools/check_rpi4_boot_image.sh 41 PASS; check_flip_worker.sh PASS on the probe ELF; check_den_worker.sh: the probe ELF's rows
+    equal the shipped F ELF's (8 PASS, 1 FAIL on both: W9-4, the known pre-existing F-1, below). R0567 IDENTITY: PASS.  AT-2 PASS
+  check_cck_structure --verify (gate3_a1/cck_structure.txt): the line read by this Gate itself: "check_cck_structure: PASS"; the base
+    836a7801 rebuilt to its pinned 8d83b210; SC1 and every SC2 function SAME STRUCTURE. No Spooky Town row owed.         AT-2 PASS
+  The directory-sweep step (gate3_a1/directory_sweeps.txt): all 64 commands exit 0, no [FAIL].
+  The full verify (section 5).                                                                                    AT-8 PASS
+  AT-9 (S1b): the sitting, his alone; not performed, not simulated.
+
+  F-1 (pre-existing, carried, not R0567's): tests/check_den_worker.sh W9-4 fails on the SHIPPED F ELF itself ("am_denise_replay: bl to
+    den_load_words, outside the allow-list"), identically on the probe ELF; it was found at the first Gate 3 and is carried to the
+    coordinating session; R0567 adds no rejection (the probe ELF's rows equal the shipped ELF's, addresses masked).
+
+-----------------------------------------------------------------------------------------------------------------------------
+5. The full verify (AT-8)
+-----------------------------------------------------------------------------------------------------------------------------
+  On a clean clone of 1b35b5ad, ALONE, under flock -x /home/francesco/aminds-build/.timing.lock (gate3_a1/verify_record.txt):
+  START 2026-11-23 20:37:09, END 22:13:20, VERIFY_EXIT=0; 0 lines beginning [FAIL]; 34,772 [PASS] (= 34,529 at 53266ccb + 222 of
+  R0567's first Gate 3 + 4 T-SEQ + 17 T-READ, predicted before the run); 2 [SKIP] by design (R0536 B14, R0534 S1). The host-timing
+  tests (R0536 T10, T11; R0541 T-WAKE-LAT, real p90 125 ns) passed at the first run: no re-run, the watch pattern not needed.
+  One attempt; no repeated verify. Log /home/francesco/aminds-build/r0567-a1-verify1.log (50,757 lines, sha256 7ed6234e...).
+
+-----------------------------------------------------------------------------------------------------------------------------
+6. Deviations and findings (recorded, not silently corrected)
+-----------------------------------------------------------------------------------------------------------------------------
+  D-1  The dated notes of A1's "Ratified text that changes" were placed at the reopened Gate 1 (6cf7a836), before any code, as the
+       coordinating session directed; the drafts said "at the corrective's Gate 3". Same content; noted in the ADR's heading of that
+       table.
+  D-2  H15's ratified hypothesis row is kept and a corrected row "H15 [A1 ...] (replaces the row above)" placed beside it, rather
+       than the ratified row's text rewritten; H1's and H7's notes are appended inside their cells.
+  D-3  The usbp_hw_now_sync comment first cited "DDI 0487 B2.3" from memory; replaced before the commit by DDI 0487 M.d B2.6.9 via the
+       project's own extract (Manifest §6.4). No unread source is cited in the committed text.
+  D-4  The T-READ selftest, run on the revision-4 goldens (tests first), ends in a Python StopIteration after its T-SEQ rows rather
+       than a [FAIL] row (it builds hand-made captures from a nominal golden that lacks the new marker). Exit non-zero either way;
+       not changed (on the pinned set it reports row by row). A test-authoring observation.
+  D-5  Spec 12 names K33's killers "T-SEQ (golden), T-READ (G1)"; T-READ cannot see a probe mutation (it reads the pinned goldens),
+       so K33 is killed by T-SEQ alone. The table's wording, not a survivor; left for the spec's next revision.
+  D-6  K22's plant was re-cut to the revision-5 condition (a test-authoring consequence of A28, the condition's rename).
+  D-7  Spec 14 (the corrective's order 6) places the S1b image in /home/francesco/aminds-target-images/; by the coordinating
+       session's instruction ("Do NOT put it in /home/francesco/aminds-target-images (I deliver)") it is in
+       /home/francesco/aminds-build/r0567-images/, as the first Gate 3 did. The delivery is Francesco's/the coordinator's.
+  D-8  The full verify ran on the code commit 1b35b5ad; the records commit after it changes docs only (no src/, include/, tools/,
+       tests/ or CMake file), as the first Gate 3 did with 1654796f.
+  D-9  The fake's end rule checks R/S only when the probe's own S8 write (0x6) was made ("S8 was reached" read as that write), so
+       hch0_before_reset-style firmware-running controllers are not counted against FAILs before S8, which cannot write USBCMD (the
+       MMIO half's guard, why=caplen). Under (a) Command = 0 is required at the end of every scenario that sent a notify, unless the
+       link is down at the end.
+  D-10 The identity script's probe image (I3) and the S1b image are the same bytes, built from two different extract paths: the
+       image carries no path; recorded as a reproducibility observation, not relied on.
+
+-----------------------------------------------------------------------------------------------------------------------------
+7. The S1b probe image (step 4)
+-----------------------------------------------------------------------------------------------------------------------------
+  Built from 1b35b5ad by a git archive extracted into ONE fixed directory outside every work tree
+  (/home/francesco/aminds-build/tmp/r0567-s1b-build/t), TWICE into the same build-directory path (removed between), with
+  SOURCE_DATE_EPOCH=1795003200, nice -n 19, -j2, the toolchain aarch64-none-elf-gcc 15.2.rel1 from ~/.local/opt, the ROM read in place:
+    cmake -B <b> -S <t>/src/hal/rpi4 -DCMAKE_TOOLCHAIN_FILE=<t>/tools/rpi4-baremetal.toolchain.cmake -DAMINDS_IMAGE_NAME=r0567-s1b-usbprobe
+          -DAMINDS_KICKSTART_ROM=<the ROM> -DAMINDS_DISK_IMAGE=Wb13_1.adf -DAMINDS_USB_PROBE=ON
+  (= the F configuration of R0569's recipe plus the probe option; the configure logs carry the F witnesses).
+    kernel8.img           cmp-identical between the two builds  986,816 B  sha256 fb4d227e69185d7d41ea38828fac17257ac253f43131eb2819ecfec031e99520
+    aminds_rpi4_boot.elf  cmp-identical between the two builds  1,133,072 B sha256 aea7419daa398a0236009ba2a7cbf648e00615af2fc6ea8fffad1d6361570c2d
+  The same kernel8.img as the identity script's I3 probe image (a third build, from another extract path): cmp-identical.
+  Banner: "=== Aminds IMAGE: r0567-s1b-usbprobe [layout=default kickstart=yes music=on stages=off smp=on smp-cores=on flip-core=on
+  flip-cut=on disk-menu=on usb-probe=on disk=Wb13_1.adf] ===" (the name and the configuration string read from the image; main.c
+  joins them at boot).
+  Scans on build 1 (each with the extracted tree's own script):
+    tools/check_rpi4_boot_image.sh                  exit 0, 41 PASS, 0 FAIL (.bss is 10,954,304 bytes)
+    check_usbp_structure.sh --elf (T-STRUCT)        exit 0, 7 PASS ((d), (e) on the ELF's probe functions too)
+    tests/check_flip_worker.sh                      exit 0, 11 PASS
+    tests/check_den_worker.sh                       exit 1, 8 PASS, 1 FAIL: W9-4 (am_denise_replay: bl to den_load_words, outside
+                                                    the allow-list) - the KNOWN PRE-EXISTING F-1: the same row fails on the shipped F
+                                                    ELF itself (identity_record.txt, I3: the probe ELF's rows equal the F ELF's). Not
+                                                    R0567's; carried to the coordinating session as at the first Gate 3.
+  Placed (NOT in /home/francesco/aminds-target-images: the delivery is the coordinator's, D-7):
+    /home/francesco/aminds-build/r0567-images/kernel8-r0567-s1b-usbprobe/
+      kernel8-r0567-s1b-usbprobe.img  sha256 fb4d227e69185d7d41ea38828fac17257ac253f43131eb2819ecfec031e99520
+      config.txt                      sha256 560a796e2dd32e2fe50574788ca8b2d95fe3f1acde4ea3afd4a8f33d9ded4aa6 (= src/hal/rpi4/config.txt
+                                      at 1b35b5ad with only kernel=kernel8-r0567-s1b-usbprobe.img, plus an Italian first comment line;
+                                      diff shows the one line)
+      SHA256SUMS                      the two lines above; sha256sum -c OK
+  The run sheet: docs/gate3/run_sheet_s1b.txt (Italian; the table kernel / nome log / esito da verificare; the image sha256).
+  S1's image folder (kernel8-r0567-s1-usbprobe) is left as it was beside it.
+
+-----------------------------------------------------------------------------------------------------------------------------
+8. What Bare-Metal Target Validation S1b must still show (not performed: his alone)
+-----------------------------------------------------------------------------------------------------------------------------
+  One boot of kernel8-r0567-s1b-usbprobe.img, capture r0567_s1b_usbprobe.log started before power-on, at least 3 minutes before a
+  hang is declared, a COPY of Wb13_1.adf, rollback kernel8-r0569-shipped. It can show: the handover state again (L2, H18); whether
+  every read after the release returns and how fast (L3r, its markers); whether an SError is pending and by which checkpoint; the
+  notify's effect on the Command register (L8/L9, E2); the pre-sizing write's readback (L11 cmd0); H7 and H15 under their corrected
+  rules; the rest as S1 read it. It cannot confirm that the reads behind the reset caused S1's minute and SError (A1.10).

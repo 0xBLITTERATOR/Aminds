@@ -1,7 +1,18 @@
 R0567 - NATIVE USB INPUT, P2: THE BOARD PROBE (PCIe, the VL805's firmware, the xHCI)
 =====================================================================================
 
-Status (2026-11-23, after S1): GATE 1 REOPENED BY ADR-0089 AMENDMENT A1, as R0563 returned to Gate 1 with ADR-0023 A3.
+Status (2026-11-23, later): GATE 3 ON THE CORRECTIVE DONE at the host layer (Opus 5.5, the gate-new-mechanism-implementation
+subagent; docs/gate3_a1_record.txt, docs/gate3_a1/). main (53266ccb, R0569 FROZEN) merged in at 4356dd04; the code commit 1b35b5ad
+(S0 reads SW_INIT_1 alone, the release guarded, S1r after it, isr_a on L1-L4, S5's Command-half check, DISABLE from the first notify,
+S8's pre-sizing Command write, usbp_hw_now_sync; the fake, 51 T-SEQ scenarios, the reader, K29-K38). Every host row passes: tests first
+(failing on the pre-change units); T-SEQ 51, T-READ 83, T-ENC, T-MBOX, T-MMU, T-STRUCT, T-REF; 43 of 43 mutants killed; AT-2 identity
+PASS with F = kernel8-r0569-shipped.img (daf1645b); check_cck_structure: PASS; the 64 directory-sweep checks; the full verify on a
+clean clone of 1b35b5ad, VERIFY_EXIT=0, 34,772 PASS, at the first attempt. The S1b probe image kernel8-r0567-s1b-usbprobe.img (sha256
+fb4d227e...) is in /home/francesco/aminds-build/r0567-images/kernel8-r0567-s1b-usbprobe/ (not the delivery directory), the run sheet
+docs/gate3/run_sheet_s1b.txt. Next: sitting S1b, his alone; then Gate 4; then Gate 5, a separate step. The pre-existing F-1
+(tests/check_den_worker.sh W9-4 on the shipped image itself) is carried, unchanged. (2026-11-23: this status said Gate 3 on the
+corrective was next, true only until it ran. Fixed, not worked around.)
+Before it: Status (2026-11-23, after S1): GATE 1 REOPENED BY ADR-0089 AMENDMENT A1, as R0563 returned to Gate 1 with ADR-0023 A3.
 Sitting S1 FAILED (docs/gate4/s1_record.txt: S1 VERDICT FAIL, RESULT FAIL step=S3 reason=serror, SE). The corrective,
 ADR-0089 Amendment A1 (draft 4) and the spec's revision 5 (delta draft 4), passed the blind Gate 2 at attempt 3 with
 conditions, all applied (docs/gate4/a1_blind_review_1..3.md, a1_response_1..3.txt). His answers, as received
@@ -102,7 +113,7 @@ GATES
 | 3 tests and implementation | DONE 2026-11-23 (host layer; R = 0e509714) | Opus 5.5 (gate-new-mechanism-implementation) | docs/gate3_record.txt, docs/gate3/ |
 | 4 acceptance (host + S1) | S1 FAILED 2026-11-23 (RESULT FAIL step=S3 reason=serror) | Opus; the sitting is his | docs/gate4/s1_record.txt, s1_hang_investigation.txt |
 | 1 reopened by ADR-0089 Amendment A1 | DONE 2026-11-23: A1 drafted (drafts 1-4), blind Gate 2 attempts 1-3 (attempt 3 PASS WITH CONDITIONS, applied), RATIFIED 2026-11-23 (D1 a, D-B1 a, D2 a, D3 a); placed with the spec's revision 5 and the S1b sheet | Opus 5.5 (rule-14 deviation) | docs/adr_0089_a1_draft.txt, specs/usb_probe_rev5_delta.txt, docs/gate4/, docs/adr/0089-native-usb-board-probe.md (AMENDMENT A1) |
-| 3 on the corrective | - | Opus (gate-new-mechanism-implementation) | - |
+| 3 on the corrective | DONE 2026-11-23 (host layer; code 1b35b5ad on main 53266ccb merged at 4356dd04; verify VERIFY_EXIT=0) | Opus 5.5 (gate-new-mechanism-implementation) | docs/gate3_a1_record.txt, docs/gate3_a1/, docs/gate3/run_sheet_s1b.txt |
 | 4 acceptance (host + S1b) | - | Opus; the sitting is his | - |
 | 5 freeze | - | Sonnet | - |
 

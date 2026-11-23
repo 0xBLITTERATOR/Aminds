@@ -73,6 +73,12 @@ COSA QUESTO AVVIO NON PUO' DIRE: se le letture fatte col reset attivo erano davv
 asincrono di S1. La sonda corretta quelle letture non le fa piu'; se il minuto e l'errore spariscono, e' coerente con la
 causa, non una prova.
 
+L'IMMAGINE (Gate 3 sul correttivo, 2026-11-23; l'unica aggiunta a questa parte, come detto sopra):
+kernel8-r0567-s1b-usbprobe.img, 986.816 byte, sha256 fb4d227e69185d7d41ea38828fac17257ac253f43131eb2819ecfec031e99520,
+costruita dal commit 1b35b5ad (due volte, uguale byte per byte), in /home/francesco/aminds-build/r0567-images/
+kernel8-r0567-s1b-usbprobe/ col suo config.txt (sha256 560a796e...) e il suo SHA256SUMS. Il foglio della seduta con questi
+dati: docs/gate3/run_sheet_s1b.txt.
+
 Per tutto il resto (prima di accendere, i costi accettati, il significato delle altre righe) vale il foglio di S1 qui
 sotto, salvo le righe annotate "(S1b: ...)".
 
