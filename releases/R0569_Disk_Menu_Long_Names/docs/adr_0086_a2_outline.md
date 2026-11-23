@@ -6,7 +6,7 @@
 **Precedent for the form:** A1 in the same file, and ADR-0026 A3's addendum (R0565).
 **What this outline assumes:** D1 (a) and D2 (a). Another answer changes A2.1-A2.3 as the research record's section 3 says.
 
-## A2 Context (to be written from `gate0_research.txt` sections 1-2)
+## A2 Context (to be written from `gate0_research.md` sections 1-2)
 
 1. **The defect.** On R0565's boot 1 three of the 31 diskettes on his card never reach the catalogue, `(name too long)` (log lines 51, 54, 86): *Altered Beast* Disks 1 and 2 (71 characters each) and *Samurai* (64).
 2. **Where the limit lives.**
@@ -99,7 +99,7 @@ The research record's section 5.1 has the detail.
 
 ## A2 Questions for Francesco
 
-D1-D3 (`docs/gate0/domande.txt`).
+D1-D3 (`docs/gate0/domande.md`).
 
 ## A2 Model and review
 

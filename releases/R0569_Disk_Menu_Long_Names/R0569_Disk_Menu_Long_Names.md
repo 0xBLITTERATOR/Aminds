@@ -16,7 +16,7 @@
   - the same title's *(Disk 2 of 2)*
   - *Samurai - The Way of the Warrior (1992)(Impressions)[cr LSD].adf*
 
-## The cause (Gate 0, `docs/gate0_research.txt` section 2)
+## The cause (Gate 0, `docs/gate0_research.md` section 2)
 
 - The catalogue's name field is `AM_DISK_SELECT_NAME 64u` (`src/hal/rpi4/am_disk_select.h:66`). It holds at most 63 characters, and `am_disk_select_add` refuses a longer name without truncating it (`am_disk_select.c:59-69`).
 - FatFs is not the limit: `FF_LFN_BUF 255`, and the walk and the load take 255. The screen is not the limit either: a list row holds 78.
@@ -24,7 +24,7 @@
 
 ## Scope (assuming D1 (a), D2 (a))
 
-1. **ADR-0086 Amendment A2** (`docs/adr_0086_a2_outline.txt`):
+1. **ADR-0086 Amendment A2** (`docs/adr_0086_a2_outline.md`):
    - names up to 255 characters (`FF_LFN_BUF + 1`);
    - the list row cut at display by spec 6.1's existing rule;
    - D6.2's "refused, never truncated" unchanged;
@@ -51,7 +51,7 @@
 
 | Gate | state | model | record |
 |---|---|---|---|
-| 0 - research | **DONE 2026-11-23** | Opus 5.5 (rule-14 deviation) | `docs/gate0_research.txt`, `docs/gate0/domande.txt`, `docs/gate0/sitting_plan.txt` |
+| 0 - research | **DONE 2026-11-23** | Opus 5.5 (rule-14 deviation) | `docs/gate0_research.md`, `docs/gate0/domande.md`, `docs/gate0/sitting_plan.md` |
 | 1 - specification | after D1-D3 | Sonnet | A2's text, `specs/long_names.txt` |
 | 2 - review and ratification | review on the main session (no independent pass required); **his ratification of A2 before code** | Sonnet | `docs/gate2/` |
 | 3 - tests and implementation | | Sonnet | `docs/gate3_record` |
@@ -76,7 +76,7 @@
   - the `.bss` map recorded (`g_disk_select` `0x400c` to `0x1000c`, every later symbol at +`0xC000`);
   - `check_cck_structure.sh --verify`'s verdict recorded, deciding D3's branch;
   - `verify` VERIFY_EXIT=0 with the goldens unchanged.
-- **AT-7** the sitting's row (`docs/gate0/sitting_plan.txt`):
+- **AT-7** the sitting's row (`docs/gate0/sitting_plan.md`):
   - his "tre titoli si, Altered Beast parte si";
   - the log's `[R0564] catalogue 1..31` and no `not in the catalogue` line;
   - in variant (b), rule L in every window with the menu closed.

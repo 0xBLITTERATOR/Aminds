@@ -105,7 +105,7 @@ None of the candidates touches the machine, FatFs's configuration, the storage u
   - No reading in this project ties rule L to **data** placement. The known sensitivities are the **code** layout of the per-colour-clock function (R0563 D-A3.8, R0565's t7c) and of `aud_tick` (R0559 F1).
   - `check_cck_structure.sh` masks data addresses by design (*"Targets in other symbols (calls, adrp pages of data) may move: that is placement, not structure"*, `releases/R0563_Eon_Interrupt_Sampling/tests/target/check_cck_structure.sh:17-18`). Its verdict on R0569's F image is Gate 3's to read, and it decides the sitting (section 5).
   - Option B (below) would move the same data by about 3.8 KB, which is **not** a line multiple. That is one more reason to prefer A.
-- **Ratified text it changes** (an ADR-0086 amendment; outline in `docs/adr_0086_a2_outline.txt`):
+- **Ratified text it changes** (an ADR-0086 amendment; outline in `docs/adr_0086_a2_outline.md`):
   - D6.1's "names up to 63 characters (unchanged)" is annotated: up to 255, with the reason;
   - D6.5's "every accepted name fits on one row" is annotated: up to 78 whole, longer cut at display, the catalogue keeps the whole name;
   - D4.7's and Consequences' memory figure;
@@ -292,7 +292,7 @@ Otherwise R0569 has **one boot of its own**: its F image with *Spooky Town* in D
 
 A third option, zero boots (freeze on the host proof as R0566 did), is offered and not recommended. R0566 changed no image byte, and R0569 does.
 
-The sitting plan is `docs/gate0/sitting_plan.txt`.
+The sitting plan is `docs/gate0/sitting_plan.md`.
 
 ## 6. Dependencies (question 5)
 
@@ -318,7 +318,7 @@ The sitting plan is `docs/gate0/sitting_plan.txt`.
 
 ## 7. Questions for him
 
-They are in `docs/gate0/domande.txt`, in Italian:
+They are in `docs/gate0/domande.md`, in Italian:
 - **D1** the fix (A 255 / B 78 / 0 rename / E 8.3), recommended **A**;
 - **D2** the look of a name too long for its row, recommended **(a)** the hollow box at the end, as today;
 - **D3** the sitting, recommended **(a)** ride on R0567's S1 if conditions 1-2 hold, else one boot of its own.
