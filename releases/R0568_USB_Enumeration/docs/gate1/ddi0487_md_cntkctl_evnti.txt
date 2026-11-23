@@ -1,0 +1,28 @@
+# Arm Architecture Reference Manual for A-profile, DDI 0487 Issue M.d, file DDI0487M_d_a-profile_architecture_reference_manual.pdf,
+# sha256 80d589a4645feba6bdb9d77edfaf04d4394d5d5444a4c41f97cf4fdd20eee3d5 (the pin of R0535's and R0546's extracts), held OUTSIDE the
+# repository (/home/francesco/aminds-sources/ddi0487/, never committed). Extracted 2026-11-23 (R0568 Gate 1) with pypdf 5.4.0 under python3 -I
+# over PDF page indexes 11284-11287. SHORT verbatim excerpt only (the text layer has no spaces; spaces restored); the printed page number is
+# the PDF page index + 1, as in releases/R0535_Secondary_Release/docs/sources/ddi0487_md_event_stream_enables.txt (EVNTEN, bit [2], same pages).
+# D24.10 Generic Timer registers, CNTKCTL_EL1: the fields EVNTI and EVNTDIR (ADR-0090 D5's event stream on core 3).
+
+[PDF page index 11285] (printed page D24-11286)
+EVNTI, bits [7:4]
+Selects which bit of CNTVCT_EL0, as seen from EL1, is the trigger for the event stream generated from that counter when that stream is
+enabled.
+If FEAT_ECV is implemented, and CNTKCTL_EL1.EVNTIS is 1, this field selects a trigger bit in the range 8 to 23 of CNTVCT_EL0.
+Otherwise, this field selects a trigger bit in the range 0 to 15 of CNTVCT_EL0.
+The reset behavior of this field is:
+- On a Warm reset, this field resets to an architecturally UNKNOWN value.
+EVNTDIR, bit [3]
+Controls which transition of the CNTVCT_EL0 trigger bit, as seen from EL1 and defined by EVNTI, generates an event when the event stream
+is enabled.
+
+[PDF page index 11286] (printed page D24-11287)
+EVNTDIR Meaning
+0b0 A 0 to 1 transition of the trigger bit triggers an event.
+0b1 A 1 to 0 transition of the trigger bit triggers an event.
+The reset behavior of this field is:
+- On a Warm reset, this field resets to an architecturally UNKNOWN value.
+EVNTEN, bit [2]
+When FEAT_VHE is not implemented, or the Effective value of HCR_EL2.{E2H, TGE} is not {1, 1}, enables the generation of an event stream
+from CNTVCT_EL0 as seen from EL1.
