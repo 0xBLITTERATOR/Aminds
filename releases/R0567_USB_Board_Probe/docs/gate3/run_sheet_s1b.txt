@@ -98,3 +98,8 @@ byte per byte)
     SHA256SUMS                       i due sha256 qui sopra
   Il banner dell'immagine: "=== Aminds IMAGE: r0567-s1b-usbprobe [layout=default kickstart=yes music=on stages=off smp=on smp-cores=on flip-core=on flip-cut=on disk-menu=on usb-probe=on disk=Wb13_1.adf] ===".
   La cartella NON e' nella cartella di consegna (/home/francesco/aminds-target-images/): la consegna e' tua.
+
+CONSEGNA (2026-11-23, la sessione che coordina): la cartella copiata in /home/francesco/aminds-target-images/
+kernel8-r0567-s1b-usbprobe/ (sha256sum -c del suo SHA256SUMS: OK); la cartella kernel8-r0567-s1-usbprobe/ (S1, 99a2406b...)
+tolta; lo SHA256SUMS di livello alto riscritto e verificato (r0565-shipped, r0567-s1b-usbprobe, r0569-shipped,
+rp2040-firmware). Il rientro resta kernel8-r0569-shipped/.
