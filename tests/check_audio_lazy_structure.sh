@@ -307,6 +307,8 @@ src/hal/rpi4/am_disk_menu.c am_disk_menu_counters 1 O
 src/hal/rpi4/am_disk_menu.c am_disk_menu_filter_key 1 O
 src/hal/rpi4/am_disk_menu.c am_disk_menu_init 1 Z
 src/hal/rpi4/freestanding.c - 6 F
+src/hal/usbhid/am_keymap.c am_keymap_build 1 O
+src/hal/usbhid/am_keymap.c am_keymap_validate 1 Z
 src/machine/am_bus.c am_bus_cores_start 4 O
 src/machine/am_bus.c am_bus_init 1 Z
 src/machine/am_bus.c am_bus_present_start 1 O
@@ -353,13 +355,14 @@ tools/refexport/rx_cores.c rx_cores_start 1 Z
 tools/refexport/rx_cores.c rx_watchdog 1 Z'
 # [R0563 Gate 3 on ADR-0023 Amendment A3 (RATIFIED by Francesco 2026-11-21, D-A3.6): am_chipset_state_equal's third range is split around the
 #  wiring pointer ipl_clock_src, as it skips den_rec, so it holds 4 memcmp (was 3), each still an E row (the ranges O5 names). Amended where it lives.]
+# [R0566 (ADR-0034 A2, RATIFIED by Francesco 2026-11-22): the portable units moved into src/hal/usbhid/, so am_keymap.c's two memsets enter the sweep; two rows, amended where they live.]
 got_d=""
 while IFS= read -r f; do
     r=$(fcount "$f" '\b(?:memcmp|memcpy|fwrite|memset)\s*\(' | sed "s|^|$f |")
     [ -n "$r" ] && got_d="${got_d}${r}
 "
 done < <(grep -rlE 'memcmp|memcpy|fwrite|memset' src tools --include='*.c' --include='*.h' | sort)
-expect "(d) every memcmp/memcpy/fwrite/memset in src/ and tools/ is listed by file and function with its disposition (57 rows since R0564, ADR-0086: the disk menu's init (Z), its filter's clear of owned and its counters' NULL-path clear (O, a HAL object), the port's release_held clear of out_codes (O); a new hit fails)" \
+expect "(d) every memcmp/memcpy/fwrite/memset in src/ and tools/ is listed by file and function with its disposition (59 rows since R0566 (the usbhid keymap's fill (O) and its validation's clear (Z), moved from firmware/, which the sweep did not read); a new hit fails)" \
     "$(printf '%s' "${got_d}" | sort)" "$(printf '%s\n' "${want_d}" | awk '{print $1, $2, $3}' | sort)"
 want_s='src/hal/rpi4/main.c - 3
 src/machine/am_chipset.c - 1

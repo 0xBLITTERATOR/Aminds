@@ -234,6 +234,8 @@ speed (G2b), which no primary source consulted gives. Other drive
 mechanics (step, settle, motor timing, sense lines) stay AHRM questions and
 are not covered. Founding case: R0462.
 
+Native USB Input's sources (the USB, HID and xHCI specifications, the PCIe implementations, the vendor documents) are graded by ADR-0088 (Francesco's rulings of 2026-11-21 and 2026-11-22).
+
 **Third-party code in the image (Francesco's ruling, 2026-09-13,
 ratifying ADR-0060 S2/S3; the full reading of his ratification confirmed
 when asked: "Tutto ADR-0060, S6 = (a)").** This is not a source class. It is recorded

@@ -328,6 +328,8 @@ controller's address, supplies and access quirks only:
 **Their limits.** They describe how Linux drives the hardware, and they can
 lag or lead a board revision. None of them is a specification.
 
+> **[Annotated by ADR-0088 (R0566), RATIFIED by Francesco 2026-11-22 ("a: ratifico (Recommended)"); placed 2026-11-23.]** (ADR-0088 S3; its Amends row 1) The class is extended by ADR-0088 S3 beyond EMMC2 to the Raspberry Pi documentation, rpi-eeprom, the mailbox wiki and Intel 615212-003, each for its subject only, under these terms. The EMMC2 admission and its pin are unchanged.
+
 ### S5 — The partition table
 
 No partition-table constant enters Aminds' code, because discovery belongs

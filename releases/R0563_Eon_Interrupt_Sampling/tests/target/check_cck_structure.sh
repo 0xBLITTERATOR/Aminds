@@ -42,9 +42,12 @@
 # [2026-11-21, after the blind Gate 2 review of D-A3.8 (C-7): these lines cited run_sheet_v2a.txt and adr0023_a3_addendum_d_a3_8.txt,
 #  renamed .md, and evidence/cck_structure_check.txt, which never existed. Fixed, not worked around.]
 # --verify (D-A3.8 item 4, report-only):
-#   (a) THE BASE, pinned here: BASE_COMMIT (main when x1's control was built; R0564's freeze code), extracted by git archive from the
-#       repository (CCK_GIT, default this tree's) outside every work tree and built with R0564's control recipe (name r0564-f, disk
-#       spooky_town_fixed.adf, the F configuration). Its kernel8.img must be BASE_IMG, R0564's sat F Spooky image, and its ELF BASE_ELF, or
+#   (a) THE BASE, pinned here: BASE_COMMIT, extracted by git archive from the repository (CCK_GIT, default this tree's) outside every
+#       work tree and built with the base's F recipe (name BASE_NAME, disk spooky_town_fixed.adf, the F configuration). Its kernel8.img
+#       must be BASE_IMG, a sat F Spooky image whose rule-L reading held, and its ELF BASE_ELF, or
+#       [2026-11-23, R0566's freeze: this said "BASE_COMMIT (main when x1's control was built; R0564's freeze code) ... built with
+#        R0564's control recipe (name r0564-f ...). Its kernel8.img must be BASE_IMG, R0564's sat F Spooky image", true until this
+#        freeze moved the base (below, "THE MOVES MADE"). Fixed, not worked around.]
 #       exit 2 (with the pinned compiler; with another compiler see (c)). With CCK_BASE_CACHE set, a kernel8.img and ELF found there whose
 #       sha256 are BASE_IMG and BASE_ELF are used instead of a rebuild (they are then the base by their bytes); a fresh base is copied there.
 #   (b) THE CANDIDATE: the tree under test (CCK_ROOT, default this tree), built outside it with the release recipe's F image on Spooky Town
@@ -53,11 +56,20 @@
 #   (c) THE COMPILER: the first line of aarch64-none-elf-gcc --version must be BASE_GCC. If it is not, the structure (and the reading it
 #       stands for) is not the pinned compiler's: the result is DIFFERS whatever the comparison says (the comparison is still printed).
 #   (d) SC1 and SC2 as above (SC3 information; SC0 does not apply: no delivered image).
-#   THE BASE MOVES (D-A3.8 item 4 (h), as ratified with his Q2 b): BASE_COMMIT, BASE_IMG, BASE_ELF and, if it changed, BASE_GCC change
+#   THE BASE MOVES (D-A3.8 item 4 (g), as ratified with his Q2 b): BASE_COMMIT, BASE_IMG, BASE_ELF and, if it changed, BASE_GCC change
 #   together, by commit, only in a release's freeze commit, to that release's own F Spooky image built by its F recipe from the freeze
 #   commit; allowed when this check read PASS for that release, or when it read DIFFERS and that release's sitting carried the Spooky Town
 #   rule-L row on that image's code and rule L held. Never in any other commit, and never to turn a DIFFERS into a PASS for a release whose
 #   sitting carried no such row.
+#   [2026-11-23, R0566's freeze: this paragraph cited "D-A3.8 item 4 (h)", revision 2's numbering; the ratified revision 3 numbers it
+#    item 4 (g). Fixed, not worked around.]
+#   THE MOVES MADE: R0563's and R0565's freezes did not move it (R0564's sat F Spooky image 357b3311..., BASE_COMMIT 821139e1, name
+#   r0564-f). R0566's freeze commit (2026-11-23) moved it to R0565's sat c3 F Spooky image, 8d83b210... (R0565's Gate 4 boot 3, rule L
+#   held in all 79 windows), BASE_COMMIT 836a7801 (R0565's freeze commit), name r0565-f: the F recipe R0566 ships under, built from
+#   R0566's freeze commit, rebuilds those bytes (R0566 changes no image byte), so the base is R0566's own F Spooky image as (g) asks,
+#   and the code it pins is the code R0565's sitting read with rule L holding, as (g) (ii) asks. Authorised by Francesco's "ok avvia
+#   automaticamente e non chiedermi conferma" (2026-11-22) to the plan that named this move; releases/R0566_USB_Sources_And_Move/docs/
+#   gate5_freeze.txt.
 # Usage: bash check_cck_structure.sh [--img <candidate kernel8.img>] <shipped-base.elf> <candidate.elf>     (strict: exit 1 on a difference)
 #        bash check_cck_structure.sh --verify                                                                 (report-only, above)
 #        bash check_cck_structure.sh --selftest     (1) the comparator on synthetic listings; (2) the mutant: in a scratch copy of the tree,
@@ -70,9 +82,13 @@ TCB="${RPI4_TOOLCHAIN_BIN:-${HOME}/.local/opt/arm-gnu-toolchain-15.2.rel1-aarch6
 OBJDUMP="${TCB}/aarch64-none-elf-objdump"; OBJCOPY="${TCB}/aarch64-none-elf-objcopy"
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # The base, pinned (D-A3.8 item 4 (a)); moved only by the rule in the header.
-BASE_COMMIT=821139e15a58376e6f80f1e2c9b82de607e77de3   # main at x1's control build; its src/ include/ = R0564's freeze code (b44ecff7)
-BASE_IMG=357b3311471501661c41db39196e9075aea743d022f5c5d641c820b7c59b46f9      # R0564's sat F Spooky image (gate5_freeze.md: boots 1 and 4)
-BASE_ELF=fdeaf99e8e74ab8d1c3baf692f0b4cb6ddfd1e1f53c2ee50a1e4dcca3643b995      # its ELF (R0564's freeze control; R0563 x1's control)
+# [2026-11-23, R0566's freeze: these were 821139e15a58376e6f80f1e2c9b82de607e77de3 (main at x1's control build; R0564's freeze code),
+#  357b3311471501661c41db39196e9075aea743d022f5c5d641c820b7c59b46f9 (R0564's sat F Spooky image, boots 1 and 4),
+#  fdeaf99e8e74ab8d1c3baf692f0b4cb6ddfd1e1f53c2ee50a1e4dcca3643b995 (its ELF) and the name r0564-f. Moved by D-A3.8 item 4 (g) (header).]
+BASE_COMMIT=836a7801fa168f8320eaae2f4beeeb54d5712941   # R0565's freeze commit; its src/ include/ tools/ third_party/ = main's merge 0a02bfb0
+BASE_IMG=8d83b2106298d5de9b0303cd377ee6da5415b5709d450de62fef33c20e38314a      # R0565's sat c3 F Spooky image (its gate5_freeze.md: boot 3)
+BASE_ELF=cf3d89b70b4c24510d204f13e3acee60e4efe0398d7400b51e1297dddf90dfcc      # its ELF (R0565's build_shipped_r0565.sh, the c3 recipe)
+BASE_NAME=r0565-f                                                               # the base's F recipe's name (R0565's shipped recipe)
 BASE_GCC="aarch64-none-elf-gcc (Arm GNU Toolchain 15.2.Rel1 (Build arm-15.86)) 15.2.1 20251203"
 X="$(mktemp -d "${TMPDIR:-/tmp}/r0563_cck.XXXXXX")"; trap 'rm -rf "${X}"' EXIT
 
@@ -185,11 +201,11 @@ verify_mode() {
         mkdir -p "${X}/base-src"
         git -C "${GIT}" archive "${BASE_COMMIT}" -- src include tools third_party | tar -x -C "${X}/base-src" \
             || { echo "  [FAIL] cannot extract the base commit ${BASE_COMMIT} from ${GIT}"; return 2; }
-        cbuild "${X}/base-src" base r0564-f || return 2
+        cbuild "${X}/base-src" base "${BASE_NAME}" || return 2
         BE="${X}/base/aminds_rpi4_boot.elf"; BI="${X}/base/kernel8.img"
         ge="$(sha256sum < "${BE}" | cut -d' ' -f1)"; gi="$(sha256sum < "${BI}" | cut -d' ' -f1)"
         if [ "${gi}" = "${BASE_IMG}" ] && [ "${ge}" = "${BASE_ELF}" ]; then
-            echo "  [PASS] the base (${BASE_COMMIT:0:12}, name r0564-f, spooky_town_fixed.adf) rebuilds to the pinned bytes: kernel8.img ${BASE_IMG:0:16}... (R0564's sat F Spooky image), ELF ${BASE_ELF:0:16}..."
+            echo "  [PASS] the base (${BASE_COMMIT:0:12}, name ${BASE_NAME}, spooky_town_fixed.adf) rebuilds to the pinned bytes: kernel8.img ${BASE_IMG:0:16}... (R0565's sat c3 F Spooky image), ELF ${BASE_ELF:0:16}..."
             if [ -n "${CCK_BASE_CACHE:-}" ]; then mkdir -p "${CCK_BASE_CACHE}" && cp "${BE}" "${BI}" "${CCK_BASE_CACHE}/"; fi
         elif [ "${gok}" = 1 ]; then
             echo "  [FAIL] the base rebuilt by the pinned compiler is not the pinned bytes (kernel8.img ${gi:0:16}..., ELF ${ge:0:16}...; pinned ${BASE_IMG:0:16}..., ${BASE_ELF:0:16}...): an input is not the pinned one, so the comparison would not be against the sat image"
