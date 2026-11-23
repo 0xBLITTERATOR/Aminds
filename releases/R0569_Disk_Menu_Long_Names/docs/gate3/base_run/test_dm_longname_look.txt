@@ -1,0 +1,20 @@
+--- a. the pinned reference: R0564's text code, by hash
+--- b. IDENTITY: every name of 0..78 characters, every row, every state, equal to R0564's
+--- c. THE CUT: names of 79..255 characters, every list row
+  [FAIL] cell 79 is AM_DM_CELL_CUT (8673 bad)  (/home/francesco/aminds-build/r0569-gate0-wt/releases/R0569_Disk_Menu_Long_Names/tests/host/test_dm_longname_look.c:153)
+--- d. THE EDGE: 78 characters whole, 79 cut
+  [FAIL] 79 characters: the first 77 bytes, then the mark in cell 79  (/home/francesco/aminds-build/r0569-gate0-wt/releases/R0569_Disk_Menu_Long_Names/tests/host/test_dm_longname_look.c:167)
+  [FAIL] 255 characters: cut the same way, the name itself kept whole  (/home/francesco/aminds-build/r0569-gate0-wt/releases/R0569_Disk_Menu_Long_Names/tests/host/test_dm_longname_look.c:169)
+--- e. HIS CARD: the 31 names through the real catalogue; every page, every cursor, equal to R0564's; the record's rows
+  [FAIL] his card's 31 names are all in the catalogue (28)  (/home/francesco/aminds-build/r0569-gate0-wt/releases/R0569_Disk_Menu_Long_Names/tests/host/test_dm_longname_look.c:186)
+  [FAIL] row 3: entry 1, Altered Beast Disk 1, 71 characters, whole (73 cells)  (/home/francesco/aminds-build/r0569-gate0-wt/releases/R0569_Disk_Menu_Long_Names/tests/host/test_dm_longname_look.c:206)
+  [FAIL] row 4: entry 2, Altered Beast Disk 2, whole  (/home/francesco/aminds-build/r0569-gate0-wt/releases/R0569_Disk_Menu_Long_Names/tests/host/test_dm_longname_look.c:209)
+  [FAIL] the status row: Inserting + the name less its last two bytes, then the mark (R0564's cut, unchanged)  (/home/francesco/aminds-build/r0569-gate0-wt/releases/R0569_Disk_Menu_Long_Names/tests/host/test_dm_longname_look.c:211)
+  [FAIL] the busy drive row for Altered Beast: 13 + 48 + the mark + 18 = 80 cells (R-DM-CUTSAME's row)  (/home/francesco/aminds-build/r0569-gate0-wt/releases/R0569_Disk_Menu_Long_Names/tests/host/test_dm_longname_look.c:215)
+  [FAIL] Samurai is entry 23 (index 0)  (/home/francesco/aminds-build/r0569-gate0-wt/releases/R0569_Disk_Menu_Long_Names/tests/host/test_dm_longname_look.c:221)
+  [FAIL] Samurai's list row: 64 characters, whole  (/home/francesco/aminds-build/r0569-gate0-wt/releases/R0569_Disk_Menu_Long_Names/tests/host/test_dm_longname_look.c:224)
+  [FAIL] the drive row: whole (5 + 64 = 69)  (/home/francesco/aminds-build/r0569-gate0-wt/releases/R0569_Disk_Menu_Long_Names/tests/host/test_dm_longname_look.c:226)
+--- f. THE OTHER ROWS are unchanged for every length 0..255
+T-LN-LOOK: 24 checks, 13 PASS, 11 FAIL
+[FAIL] T-LN-LOOK
+exit=1

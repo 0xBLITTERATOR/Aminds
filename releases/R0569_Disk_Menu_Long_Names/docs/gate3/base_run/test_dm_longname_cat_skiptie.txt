@@ -1,0 +1,35 @@
+--- a. the bound is the card's: FF_LFN_BUF + 1 (compile-time, above), and the runtime values
+  [FAIL] AM_DISK_SELECT_NAME is 256, FF_LFN_BUF 255  (releases/R0569_Disk_Menu_Long_Names/tests/host/test_dm_longname_cat.c:44)
+  [FAIL] am_disk_select_t is 65,548 bytes (A2.4)  (releases/R0569_Disk_Menu_Long_Names/tests/host/test_dm_longname_cat.c:45)
+--- b. names: 255 accepted whole, 256 refused as LONG (never truncated); 63 and 64 accepted
+  [FAIL] 255 characters accepted  (releases/R0569_Disk_Menu_Long_Names/tests/host/test_dm_longname_cat.c:51)
+  [FAIL] stored whole, 255 characters and the NUL, every byte equal  (releases/R0569_Disk_Menu_Long_Names/tests/host/test_dm_longname_cat.c:52)
+  [FAIL] 256: refused, count unchanged  (releases/R0569_Disk_Menu_Long_Names/tests/host/test_dm_longname_cat.c:55)
+  [FAIL] 400: refused  (releases/R0569_Disk_Menu_Long_Names/tests/host/test_dm_longname_cat.c:57)
+  [FAIL] a refusal leaves the catalogue as it was (nothing truncated into it)  (releases/R0569_Disk_Menu_Long_Names/tests/host/test_dm_longname_cat.c:58)
+  [FAIL] 64 characters accepted whole (R0564 refused it)  (releases/R0569_Disk_Menu_Long_Names/tests/host/test_dm_longname_cat.c:63)
+  [FAIL] 71 characters accepted whole (Altered Beast's length)  (releases/R0569_Disk_Menu_Long_Names/tests/host/test_dm_longname_cat.c:65)
+--- c. HIS CARD: 31 names accepted, sorted, in the places the research record gives
+  [FAIL] all 31 accepted (28)  (releases/R0569_Disk_Menu_Long_Names/tests/host/test_dm_longname_cat.c:77)
+  [FAIL] entry 1: Altered Beast Disk 1  (releases/R0569_Disk_Menu_Long_Names/tests/host/test_dm_longname_cat.c:80)
+  [FAIL] entry 2: Altered Beast Disk 2  (releases/R0569_Disk_Menu_Long_Names/tests/host/test_dm_longname_cat.c:81)
+  [FAIL] entry 23: Samurai  (releases/R0569_Disk_Menu_Long_Names/tests/host/test_dm_longname_cat.c:82)
+  [FAIL] entry 24: Shinobi  (releases/R0569_Disk_Menu_Long_Names/tests/host/test_dm_longname_cat.c:83)
+  [FAIL] entries 30 and 31: Wb13_1.adf, XENON.ADF  (releases/R0569_Disk_Menu_Long_Names/tests/host/test_dm_longname_cat.c:84)
+  [FAIL] entry 3: ARKANOID.ADF  (releases/R0569_Disk_Menu_Long_Names/tests/host/test_dm_longname_cat.c:85)
+  [FAIL] set_current lands on the entry itself: Altered Beast (1989)(Activision)[cr QTX][t +1 Avenger](Disk 2 of 2).adf  (releases/R0569_Disk_Menu_Long_Names/tests/host/test_dm_longname_cat.c:90)
+  [FAIL] set_current lands on the entry itself: Altered Beast (1989)(Activision)[cr QTX][t +1 Avenger](Disk 1 of 2).adf  (releases/R0569_Disk_Menu_Long_Names/tests/host/test_dm_longname_cat.c:90)
+  [FAIL] set_current lands on the entry itself: Samurai - The Way of the Warrior (1992)(Impressions)[cr LSD].adf  (releases/R0569_Disk_Menu_Long_Names/tests/host/test_dm_longname_cat.c:90)
+  [FAIL] every one of the 31 is found by its whole name (28)  (releases/R0569_Disk_Menu_Long_Names/tests/host/test_dm_longname_cat.c:92)
+--- d. names equal over their first 100 (and 254) characters sort apart and are found apart
+  [FAIL] both accepted  (releases/R0569_Disk_Menu_Long_Names/tests/host/test_dm_longname_cat.c:102)
+  [FAIL] the sort orders them by the character at 101, case-insensitively ('a' before 'Z')  (releases/R0569_Disk_Menu_Long_Names/tests/host/test_dm_longname_cat.c:104)
+  [FAIL] set_current finds each apart  (releases/R0569_Disk_Menu_Long_Names/tests/host/test_dm_longname_cat.c:105)
+  [FAIL] two 255-character names equal over 254, both accepted  (releases/R0569_Disk_Menu_Long_Names/tests/host/test_dm_longname_cat.c:109)
+  [FAIL] ordered by character 255, case-insensitively ('a' before 'Z'), both whole  (releases/R0569_Disk_Menu_Long_Names/tests/host/test_dm_longname_cat.c:111)
+  [FAIL] each found by its whole 255 characters  (releases/R0569_Disk_Menu_Long_Names/tests/host/test_dm_longname_cat.c:112)
+  [FAIL] two 200-character names differing at the last character: the sort moves the first behind the second  (releases/R0569_Disk_Menu_Long_Names/tests/host/test_dm_longname_cat.c:117)
+--- e. the entry bound and FULL first (R0564's cases, kept)
+T-LN-CAT: 320 checks, 293 PASS, 27 FAIL
+[FAIL] T-LN-CAT
+exit=1

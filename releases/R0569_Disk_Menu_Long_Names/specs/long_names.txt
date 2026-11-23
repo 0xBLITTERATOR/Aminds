@@ -139,29 +139,32 @@ Their targets are in CMakeLists.txt's R0569 block and in verify's list; each is 
       busy-row cut test keeps its 63-character name (the rule, unchanged).
     R0479's test_disk_select.c scales itself with AM_DISK_SELECT_NAME + 8 and runs unchanged.
 
-6. MUTANTS (killed or the release does not pass; mutate_longname.sh, on a scratch copy; the repository is never changed)
-------------------------------------------------------------------------------------------------------------------------
+6. MUTANTS (killed or the release does not pass; tests/host/mutate_longname.sh, on a scratch copy of the three units; the repository is never changed)
+------------------------------------------------------------------------------------------------------------------------------------------------------
 
-The unmutated copy passes first. An anchor that does not match exactly once is an ERROR of the runner, not a pass.
-Each mutant must make the NAMED test fail.
+The unmutated copy passes first. An anchor that does not match exactly once is an ERROR of the runner, not a pass. Each mutant must make the NAMED
+test fail (a build error counts, and the runner says so). The runner builds T-LN-CAT and T-LN-LOOK directly with cc; T-LN-SWAP and T-LN-FAT need the
+machine library, the extracted driver and FatFs, so they run in ctest, and the Gate 3 record shows one hand-made mutant of each. The runner is
+DISABLED in ctest (run by name, as R0564's mutant runners are). M1-M3 run twice: once whole (the _Static_assert tie fails the build), once with
+-DR0569_SKIP_TIE (the tie compiled out, so the runtime assertions alone must fail: the tie is not the only killer).
 
-  M1  AM_DISK_SELECT_NAME 256 -> 255              T-LN-CAT (255 characters refused)
-  M2  AM_DISK_SELECT_NAME 256 -> 128              T-LN-CAT, T-LN-FAT, T-LN-SWAP
+  M1  AM_DISK_SELECT_NAME 256 -> 255              T-LN-CAT (255 characters refused; the tie)
+  M2  AM_DISK_SELECT_NAME 256 -> 128              T-LN-CAT (the tie; the runtime assertions)
   M3  AM_DISK_SELECT_NAME 256 -> 512              T-LN-CAT (256 accepted; the tie to FF_LFN_BUF + 1)
-  M4  add: the 64-byte copy limit back            T-LN-CAT (stored whole)
-  M5  add: truncates at 255 instead of refusing   T-LN-CAT (the 256-character name refused, not truncated)
-  M6  refusal(): the LONG bound off by one        T-LN-CAT
-  M7  sort: key[] fixed at 64 bytes               T-LN-CAT d (the sort over a long common prefix)
-  M8  order(): compare stops at 64 characters     T-LN-CAT d
+  M4  add: the 64-byte copy limit back            T-LN-CAT b (stored whole)
+  M5  add: stops at the bound, not refusing       T-LN-CAT b (the 256-character name refused, not truncated)
+  M6  refusal(): the LONG bound one too high      T-LN-CAT b
+  M7  sort: key[] fixed at 64 bytes               T-LN-CAT (a crash or a wrong order on names over 64 characters)
+  M8  order(): compare stops at 64 characters     T-LN-CAT d ('a' against 'Z' at character 101: only the case-insensitive pass orders it)
   M9  set_current: compares 64 characters         T-LN-CAT d
   M10 menu: the list row back to dm_put (no cut)  T-LN-LOOK c (cell 79 unmarked)
-  M11 menu: the mark one cell early               T-LN-LOOK b/c (identity at 78, cell 78)
-  M12 menu: the mark one cell late (cell 80)      T-LN-LOOK c
-  M13 menu: the cut starts at 78 (name of 78 cut) T-LN-LOOK b/d (identity at 78)
-  M14 menu: the mark byte 0x20 instead of 0x7F    T-LN-LOOK c
+  M11 menu: the mark one cell early               T-LN-LOOK b (identity at 78 characters)
+  M12 menu: a cut with no mark (cell 79 blank)    T-LN-LOOK b, c
+  M13 menu: the cut starts at 78 (78 cut)         T-LN-LOOK b, d (identity at 78)
+  M14 menu: the mark is a blank, not 0x7F         T-LN-LOOK b, c
   M15 menu: the margin 1 cell instead of 2        T-LN-LOOK b
-  M16 menu: a cut applied to the drive row too    T-LN-LOOK f
-  M17 the pinned copy's hash                      T-LN-LOOK (a one-byte change to the reference fails at start-up)
+  M16 menu: the drive row changed too             T-LN-LOOK b, f
+  M17 the pinned copy changed by one line         T-LN-LOOK a (the hash, at start-up)
 
 7. WHAT A PASS DOES NOT MEAN
 ---------------------------

@@ -1,0 +1,20 @@
+=== R0569 T-LN-SWAP (the F image's path, Francesco's long names) ===
+--- a. the card of the three titles' kind: Altered Beast Disk 1 and 2 are catalogue entries
+  [FAIL] four entries, both Altered Beast disks among them  (line 44)
+  [FAIL] no refusal print  (line 45)
+  [FAIL] sorted: Disk 1 before Disk 2  (line 46)
+  [FAIL] the sorted print carries the whole name (Disk 1 first)  (line 47)
+--- b. Return on Disk 1: the load is asked for the full name; Inserting is drawn cut as R0564 cuts it
+  [FAIL] the status row: Inserting + the name less its last two bytes + the mark (the 71-character name is two cells too wide)  (line 57)
+  [FAIL] the card's load was asked for the FULL 71-character name (got 'B.ADF')  (line 60)
+  [FAIL] the swap's own print carries the whole name  (line 61)
+  [FAIL] ARMED: the menu closed, current on Disk 1, CATALOGUED  (line 62)
+  [FAIL] the insert at +100: Disk 1 is in  (line 65)
+--- c. the drive row reads the whole name once it is in (5 + 71 = 76 cells)
+  [FAIL] DF0: + the 71-character name, whole  (line 71)
+--- d. the power-on diskette: 71 and 255 characters CATALOGUED, 256 FOREIGN with the print
+  [FAIL] a 71-character power-on name: CATALOGUED, current on it  (line 81)
+  [FAIL] a 255-character power-on name: CATALOGUED  (line 84)
+T-LN-SWAP: 20 checks, 12 FAIL
+[FAIL] T-LN-SWAP
+exit=1

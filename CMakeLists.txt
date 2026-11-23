@@ -4196,6 +4196,36 @@ add_test(NAME r0564_font COMMAND bash ${R0564_TESTS}/check_menu_font.sh)
 add_test(NAME r0564_filter_mutants COMMAND bash ${R0564_TESTS}/mutate_dm_filter.sh ${CMAKE_SOURCE_DIR})
 add_test(NAME r0564_observation_mutants COMMAND bash ${R0564_TESTS}/mutate_dm_observation.sh ${CMAKE_SOURCE_DIR})
 set_tests_properties(r0564_filter_mutants r0564_observation_mutants PROPERTIES DISABLED TRUE)
+
+# R0569 (ADR-0086 Amendment A2, RATIFIED by his answers 2026-11-23; specs/long_names.txt 5, 6): the Disk Menu's long file names. Each new test lives in
+# the release's own tests/host and reuses R0564's and R0463's harnesses by inclusion. T-LN-LOOK compares the new composer with R0564's text code
+# (ref/am_disk_menu_r0564.c, verbatim, pinned by sha256, compiled by ref_dm_wrap.c with its symbols renamed). The mutants (mutate_longname.sh,
+# scratch copies of the three units) are a Gate 3 run outside ctest, DISABLED here as R0564's and R0562's are.
+set(R0569_TESTS ${CMAKE_SOURCE_DIR}/releases/R0569_Disk_Menu_Long_Names/tests/host)
+add_executable(test_dm_longname_cat ${R0569_TESTS}/test_dm_longname_cat.c src/hal/rpi4/am_disk_select.c)
+target_include_directories(test_dm_longname_cat PRIVATE include src/hal/rpi4 third_party/fatfs ${R0564_TESTS})
+add_executable(test_dm_longname_look ${R0569_TESTS}/test_dm_longname_look.c ${R0569_TESTS}/ref_dm_wrap.c src/hal/rpi4/am_disk_menu.c src/hal/rpi4/am_disk_select.c src/hal/am_input_port.c src/hal/rpi4/am_sha256.c)
+target_include_directories(test_dm_longname_look PRIVATE include src/hal/rpi4 ${R0564_TESTS})
+target_link_libraries(test_dm_longname_look PRIVATE aminds_machine)
+target_compile_definitions(test_dm_longname_look PRIVATE R0569_TESTS_DIR="${R0569_TESTS}")
+add_executable(test_dm_longname_swap ${R0569_TESTS}/test_dm_longname_swap.c src/hal/rpi4/am_disk_select.c src/hal/rpi4/am_disk_menu.c src/hal/am_input_port.c)
+target_include_directories(test_dm_longname_swap PRIVATE src src/hal/rpi4 include ${CMAKE_SOURCE_DIR}/releases/R0462_Drive_And_Medium/docs/analysis ${CMAKE_BINARY_DIR})
+target_link_libraries(test_dm_longname_swap PRIVATE aminds_machine)
+target_compile_options(test_dm_longname_swap PRIVATE -Wno-unused-function -Wno-unused-variable)
+target_sources(test_dm_longname_swap PRIVATE ${R0564_MENU_INC})
+target_compile_definitions(test_dm_longname_swap PRIVATE AMINDS_DISK_MENU=1 MENU_DRIVER_INC="r0564_menu_driver.inc")
+add_executable(test_dm_longname_fat ${R0569_TESTS}/test_dm_longname_fat.c src/hal/rpi4/am_storage_rpi4.c src/hal/rpi4/am_sha256.c src/hal/rpi4/am_disk_select.c)
+target_sources(test_dm_longname_fat PRIVATE third_party/fatfs/ff.c third_party/fatfs/ffunicode.c)
+target_include_directories(test_dm_longname_fat PRIVATE src/hal/rpi4 third_party/fatfs include)
+target_compile_definitions(test_dm_longname_fat PRIVATE
+    AM_STORAGE_TEST_DIR="${CMAKE_BINARY_DIR}/r0569_longname_images"
+    AM_STORAGE_TEST_GENERATOR="${R0569_TESTS}/make_longname_images.sh")
+add_test(NAME r0569_cat COMMAND test_dm_longname_cat)
+add_test(NAME r0569_look COMMAND test_dm_longname_look)
+add_test(NAME r0569_swap COMMAND test_dm_longname_swap)
+add_test(NAME r0569_fat COMMAND test_dm_longname_fat)
+add_test(NAME r0569_mutants COMMAND bash ${R0569_TESTS}/mutate_longname.sh ${CMAKE_SOURCE_DIR})
+set_tests_properties(r0569_mutants PROPERTIES DISABLED TRUE)
 add_test(NAME r0542_cores_board_structure COMMAND bash ${CMAKE_SOURCE_DIR}/tests/check_cores_board_structure.sh)
 add_test(NAME r0542_cores_board_structure_selftest COMMAND bash ${CMAKE_SOURCE_DIR}/tests/check_cores_board_structure.sh --selftest)
 # R0543 (ADR-0082 D11; RATIFIED by Francesco 2026-10-13, "R0543: S1 a; S2 b; S3 sì; S4 MonkIsla_orig; S5 sì in blocco."): the cores default flip - the computed
@@ -5055,6 +5085,11 @@ add_custom_target(verify
     COMMAND bash ${R0564_TESTS}/run_panel_tests.sh
     COMMAND bash ${R0564_TESTS}/run_hash_dm.sh
     COMMAND bash ${R0564_TESTS}/check_menu_font.sh
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0569 the Disk Menu's long names - T-LN-CAT, T-LN-LOOK, T-LN-SWAP, T-LN-FAT - ADR-0086 Amendment A2..."
+    COMMAND $<TARGET_FILE:test_dm_longname_cat>
+    COMMAND $<TARGET_FILE:test_dm_longname_look>
+    COMMAND $<TARGET_FILE:test_dm_longname_swap>
+    COMMAND $<TARGET_FILE:test_dm_longname_fat>
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0542 Part B the cores board structure - the wiring, the loop prints, the image kinds, the token table, the pair noinline, ADR-0081 D10.6-D10.7, D17..."
     COMMAND bash ${CMAKE_SOURCE_DIR}/tests/check_cores_board_structure.sh
     COMMAND bash ${CMAKE_SOURCE_DIR}/tests/check_cores_board_structure.sh --selftest
