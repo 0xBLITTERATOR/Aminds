@@ -20,7 +20,7 @@ X="$(mktemp -d "${TMPDIR}/r0567_mut.XXXXXX")"; trap 'rm -rf "${X}"' EXIT
 d="${X}"; while [ "${d}" != / ]; do [ -e "${d}/.git" ] && { echo "[FAIL] the scratch directory is inside a work tree (${d})"; exit 2; }; d="$(dirname "${d}")"; done
 git clone -q --shared --no-checkout "${REPO}" "${X}/s" && git -C "${X}/s" checkout -q --detach "${C}" || { echo "[FAIL] cannot clone ${C}"; exit 2; }
 echo "=== R0567 mutate_usbp.sh: K1-K28 on ${C:0:12} (a shared clone in ${X}/s) ==="
-exec python3 -I -B - "${X}/s" "${X}" "$@" <<'PY'
+python3 -I -B - "${X}/s" "${X}" "$@" <<'PY'
 import os, re, subprocess, sys
 S, X, ONLY = sys.argv[1], sys.argv[2], sys.argv[3:]
 H = os.path.join(S, "releases/R0567_USB_Board_Probe/tests/host")
@@ -172,3 +172,5 @@ n = len([m for m in M if not ONLY or m[0] in ONLY])
 print("mutate_usbp: %d of %d mutant(s) killed%s" % (nk, n, "" if not bad else ", %d FAILURE(S)" % bad))
 sys.exit(1 if bad else 0)
 PY
+rc=$?   # [Gate 3 fix: the script once ended with `exec python3`, which replaced the shell and skipped the EXIT trap: the clone stayed in TMPDIR]
+exit "${rc}"
