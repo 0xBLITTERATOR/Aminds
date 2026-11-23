@@ -1,0 +1,74 @@
+R0566 GATE 3 - check_usbhid_move.sh, its outputs (AT-6; spec section 3 and P-3 (e))
+===================================================================================
+
+Model in force: Opus 5.5 (claude-opus-5-5), gate-new-mechanism-implementation (his Q10 a).
+The check: releases/R0566_USB_Sources_And_Move/tests/host/check_usbhid_move.sh (POSIX sh; run by /bin/sh = dash here).
+Rows M1-M7 as spec 3, plus P0 (Gate 3's guard, not a spec row: the include parser and the CMake readers on known lines first, so
+that an awk that errors fails the run; Gate 3's own first draft used `close`, an awk builtin, as a variable, and M3, M5 and M6
+passed on empty output before P0 existed). Mutants MU1, MU2a, MU2b, MU3a, MU3b, MU3c, MU4, MU5a, MU5b, MU6a, MU6b, MU6c, MU7: 13.
+Globs are expanded explicitly and an empty match is tolerated (Gate 2 N2-4); every mutant is first checked to have changed its file.
+
+Result: FAIL at B (exit 1; M1, M2, M4, M7), PASS at R (exit 0; P0 and M1-M7), --selftest at R exit 0: the unmutated copy passes and
+all 13 mutants are killed, each by its own row (and by that row alone).
+
+1. At B (4e700201, the git-archive extract), R's script with --root:
+   check_usbhid_move.sh over /home/francesco/aminds-build/tmp/r0566-identity/t
+     [PASS] P0 the include parser and the CMake readers give the known answers on known lines
+     [FAIL] M1 firmware/rp2040/ keeps only src/main.c and include/tusb_config.h; firmware/rp2040/tests/ is gone
+            firmware/rp2040/src: am_hid_descriptor.c am_hid_mount.c am_hid_report.c am_hostmap.c am_kbd_state.c am_keymap.c am_mouse_report.c am_packetizer.c am_pad_quirk.c am_pad_report.c main.c
+            firmware/rp2040/include: am_hid_descriptor.h am_hid_mount.h am_hid_report.h am_hostmap.h am_kbd_state.h am_keymap.h am_mouse_report.h am_packetizer.h am_pad_quirk.h am_pad_report.h tusb_config.h
+            firmware/rp2040/tests exists
+     [FAIL] M2 src/hal/usbhid/ holds exactly the ten units and their ten headers; tests/hal/usbhid/ exactly the four tests
+            src/hal/usbhid: <no directory>
+            tests/hal/usbhid: <no directory>
+     [PASS] M3 every #include in src/hal/usbhid/ parses and names <stdint.h>, <stdbool.h>, <stddef.h>, <string.h>, "aminds/am_packet.h" or a header of the folder
+     [FAIL] M4 the RP2040 build names src/main.c and the ten units as ${AMINDS_USBHID}/am_<unit>.c, AMINDS_USBHID is src/hal/usbhid, its includes are include, ${AMINDS_USBHID}, ../../include
+            add_executable(aminds_kbd): src/am_hid_descriptor.c src/am_hid_mount.c src/am_hid_report.c src/am_hostmap.c src/am_kbd_state.c src/am_keymap.c src/am_mouse_report.c src/am_packetizer.c src/am_pad_quirk.c src/am_pad_report.c src/main.c
+            set(AMINDS_USBHID): 
+            target_include_directories(aminds_kbd): PRIVATE include ${CMAKE_SOURCE_DIR}/../../include
+     [PASS] M5 HAL-only: no unit header or usbhid path included under src/machine/, include/, reference/; src/hal/usbhid in the root CMakeLists.txt only in the six unit-test targets
+     [PASS] M6 no Pi image links a unit: src/hal/rpi4/CMakeLists.txt names none and no usbhid; no src/hal/rpi4/*.{c,h,S} or src/hal/*.{c,h} includes a unit header or a usbhid path
+     [FAIL] M7 the freestanding syntax check reads src/hal/usbhid and compiles each of the ten units from it
+            FW does not carry -I $ROOT/src/hal/usbhid
+            FW still carries firmware/rp2040/include
+            no compile line for am_hid_descriptor.c
+            no compile line for am_hid_mount.c
+            no compile line for am_hid_report.c
+            no compile line for am_hostmap.c
+            no compile line for am_kbd_state.c
+            no compile line for am_keymap.c
+            no compile line for am_mouse_report.c
+            no compile line for am_packetizer.c
+            no compile line for am_pad_quirk.c
+            no compile line for am_pad_report.c
+   exit 1
+
+2. At R (0e772274, the git-archive extract):
+   check_usbhid_move.sh over /home/francesco/aminds-build/tmp/r0566-identity/t
+     [PASS] P0 the include parser and the CMake readers give the known answers on known lines
+     [PASS] M1 firmware/rp2040/ keeps only src/main.c and include/tusb_config.h; firmware/rp2040/tests/ is gone
+     [PASS] M2 src/hal/usbhid/ holds exactly the ten units and their ten headers; tests/hal/usbhid/ exactly the four tests
+     [PASS] M3 every #include in src/hal/usbhid/ parses and names <stdint.h>, <stdbool.h>, <stddef.h>, <string.h>, "aminds/am_packet.h" or a header of the folder
+     [PASS] M4 the RP2040 build names src/main.c and the ten units as ${AMINDS_USBHID}/am_<unit>.c, AMINDS_USBHID is src/hal/usbhid, its includes are include, ${AMINDS_USBHID}, ../../include
+     [PASS] M5 HAL-only: no unit header or usbhid path included under src/machine/, include/, reference/; src/hal/usbhid in the root CMakeLists.txt only in the six unit-test targets
+     [PASS] M6 no Pi image links a unit: src/hal/rpi4/CMakeLists.txt names none and no usbhid; no src/hal/rpi4/*.{c,h,S} or src/hal/*.{c,h} includes a unit header or a usbhid path
+     [PASS] M7 the freestanding syntax check reads src/hal/usbhid and compiles each of the ten units from it
+   exit 0
+
+3. --selftest at R:
+     [PASS] the unmutated copy passes every row
+     [PASS] MU1 killed by M1 (src/hal/usbhid/am_keymap.c copied into firmware/rp2040/src/; failing rows: M1)
+     [PASS] MU2a killed by M2 (src/hal/usbhid/am_pad_quirk.h removed; failing rows: M2)
+     [PASS] MU2b killed by M2 (src/hal/usbhid/am_extra.c added; failing rows: M2)
+     [PASS] MU3a killed by M3 (#include "tusb.h" appended to am_keymap.c; failing rows: M3)
+     [PASS] MU3b killed by M3 (#include <stdio.h> appended to am_hid_mount.c; failing rows: M3)
+     [PASS] MU3c killed by M3 (#include AM_EXTRA_HEADER appended to am_packetizer.c; failing rows: M3)
+     [PASS] MU4 killed by M4 (am_keymap.c's line of the RP2040 build rewritten to src/am_keymap.c; failing rows: M4)
+     [PASS] MU5a killed by M5 (#include "am_keymap.h" appended to src/machine/am_bus.c; failing rows: M5)
+     [PASS] MU5b killed by M5 (${CMAKE_SOURCE_DIR}/src/hal/usbhid added to target_include_directories(aminds_machine PUBLIC include); failing rows: M5)
+     [PASS] MU6a killed by M6 (${CMAKE_CURRENT_SOURCE_DIR}/../usbhid/am_keymap.c added to the first add_executable of src/hal/rpi4/CMakeLists.txt; failing rows: M6)
+     [PASS] MU6b killed by M6 (#include "am_keymap.h" appended to src/hal/rpi4/kbd_input.c; failing rows: M6)
+     [PASS] MU6c killed by M6 (#include "usbhid/am_hid_report.h" appended to src/hal/am_input_bridge.c; failing rows: M6)
+     [PASS] MU7 killed by M7 (am_keymap.c's compile line removed from the syntax check; failing rows: M7)
+     [PASS] check_usbhid_move.sh --selftest: the unmutated copy passes and all 13 mutants are killed, each by its own row
+   exit 0

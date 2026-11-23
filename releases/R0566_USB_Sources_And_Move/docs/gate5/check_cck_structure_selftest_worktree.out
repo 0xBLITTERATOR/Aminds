@@ -1,0 +1,9 @@
+=== R0563 check_cck_structure --selftest: (1) the comparator on synthetic listings; (2) the mutant, A3's wrapper back in derive_ipl ===
+  [PASS] selftest: equal but immediates, offsets and external targets -> SAME (5 instructions, the same masked sequence, all 1 internal branch targets equal)
+  [PASS] selftest: one instruction inserted -> DIFFERS (5 -> 6 instructions, 1 in changed regions)
+  [PASS] selftest: one register changed -> DIFFERS (5 -> 5 instructions, 1 in changed regions)
+  [PASS] selftest: an internal branch retargeted -> DIFFERS (5 instructions, the same masked sequence but 1 of 1 internal branches go elsewhere)
+  [PASS] selftest: the function absent -> ABSENT (ABSENT from the candidate ELF)
+  [PASS] selftest (2): the mutant (A3's wrapper in derive_ipl) reads DIFFERS at SC1, exit 0: [DIFFERS] SC1 enter_one_cck.part.0: STRUCTURE DIFFERS; 2800 -> 2800 instructions, 365 in changed regions
+check_cck_structure selftest: PASS
+rc=0

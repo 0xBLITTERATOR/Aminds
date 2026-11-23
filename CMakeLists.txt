@@ -3007,49 +3007,49 @@ target_include_directories(test_input_bridge PRIVATE ${CMAKE_SOURCE_DIR}/include
 # key, can never produce; the combo failed on the device with every host
 # test green.
 add_executable(test_rp2040_firmware
-    firmware/rp2040/tests/test_rp2040_firmware.c
-    firmware/rp2040/src/am_kbd_state.c
-    firmware/rp2040/src/am_packetizer.c
-    firmware/rp2040/src/am_hid_report.c
-    firmware/rp2040/src/am_keymap.c
-    firmware/rp2040/src/am_hostmap.c   # R0564 (ADR-0086 D1.1): usage -> host function
+    tests/hal/usbhid/test_rp2040_firmware.c
+    src/hal/usbhid/am_kbd_state.c
+    src/hal/usbhid/am_packetizer.c
+    src/hal/usbhid/am_hid_report.c
+    src/hal/usbhid/am_keymap.c
+    src/hal/usbhid/am_hostmap.c   # R0564 (ADR-0086 D1.1): usage -> host function
     # R0473: the pointing converter, and am_hid_mount.c - the latter was
     # NOT compiled into this target before, which is why the release's
     # central hazard had no host instrument. C8 needs it: a mouse
     # unplugged while a key is held must release nothing, and that is a
     # statement about two mount trackers.
-    firmware/rp2040/src/am_mouse_report.c
-    firmware/rp2040/src/am_hid_mount.c
+    src/hal/usbhid/am_mouse_report.c
+    src/hal/usbhid/am_hid_mount.c
     # R0472: the descriptor walk and the pad extractor. Both are pure
     # functions over byte arrays - bytes in, a field map or six switch
     # bits out - which is what makes the hardest firmware work in this
     # milestone fully testable without a gamepad.
-    firmware/rp2040/src/am_hid_descriptor.c
-    firmware/rp2040/src/am_pad_report.c
+    src/hal/usbhid/am_hid_descriptor.c
+    src/hal/usbhid/am_pad_report.c
     ${CMAKE_SOURCE_DIR}/src/hal/am_input_bridge.c)
 target_include_directories(test_rp2040_firmware PRIVATE
-    ${CMAKE_SOURCE_DIR}/include ${CMAKE_SOURCE_DIR}/firmware/rp2040/include)
+    ${CMAKE_SOURCE_DIR}/include ${CMAKE_SOURCE_DIR}/src/hal/usbhid)
 
 # R0472 (convention C-PAD3, 2026-10-03): the Competition Pro quirk - the
 # VID:PID match and the stored descriptor through the same walk and extractor
 # every pad uses. The release's own test, in its own directory.
 add_executable(test_pad_quirk
     releases/R0472_Joystick_Delivery_Path/tests/host/test_pad_quirk.c
-    firmware/rp2040/src/am_pad_quirk.c
-    firmware/rp2040/src/am_hid_descriptor.c
-    firmware/rp2040/src/am_pad_report.c)
+    src/hal/usbhid/am_pad_quirk.c
+    src/hal/usbhid/am_hid_descriptor.c
+    src/hal/usbhid/am_pad_report.c)
 target_include_directories(test_pad_quirk PRIVATE
-    ${CMAKE_SOURCE_DIR}/include ${CMAKE_SOURCE_DIR}/firmware/rp2040/include)
+    ${CMAKE_SOURCE_DIR}/include ${CMAKE_SOURCE_DIR}/src/hal/usbhid)
 
 # R0424 (R-d): the HID-usage -> Amiga-raw keymap, supplied by Francesco
 # and cross-checked against the AHRM raw-keycode tables (node019B: the
 # 40-5F codes, cursor keys and scattered numpad; node019C: the 60-67
 # qualifiers). Self-validating (no duplicate Amiga codes, all 7-bit).
 add_executable(test_am_keymap
-    firmware/rp2040/tests/test_am_keymap.c
-    firmware/rp2040/src/am_keymap.c)
+    tests/hal/usbhid/test_am_keymap.c
+    src/hal/usbhid/am_keymap.c)
 target_include_directories(test_am_keymap PRIVATE
-    ${CMAKE_SOURCE_DIR}/firmware/rp2040/include)
+    ${CMAKE_SOURCE_DIR}/src/hal/usbhid)
 
 # 2026-09-03: the HID boot report -> Amiga key EDGE conversion. R0424
 # shipped this logic as a COMMENT BLOCK inside firmware/rp2040/src/main.c,
@@ -3059,11 +3059,11 @@ target_include_directories(test_am_keymap PRIVATE
 # to validate R0424 on the device. The logic now lives in its own module
 # and is tested here, like the state machine and the packetizer.
 add_executable(test_am_hid_report
-    firmware/rp2040/tests/test_am_hid_report.c
-    firmware/rp2040/src/am_hid_report.c
-    firmware/rp2040/src/am_keymap.c)
+    tests/hal/usbhid/test_am_hid_report.c
+    src/hal/usbhid/am_hid_report.c
+    src/hal/usbhid/am_keymap.c)
 target_include_directories(test_am_hid_report PRIVATE
-    ${CMAKE_SOURCE_DIR}/firmware/rp2040/include)
+    ${CMAKE_SOURCE_DIR}/src/hal/usbhid)
 
 # 2026-09-03: HID interface mounts -> keyboard presence. TinyUSB's mount
 # callback fires once per INTERFACE and a keyboard presents several, so
@@ -3072,10 +3072,10 @@ target_include_directories(test_am_hid_report PRIVATE
 # the board, and consequential because every detach makes the Pi release
 # all held keys. Counted here instead, and tested here.
 add_executable(test_am_hid_mount
-    firmware/rp2040/tests/test_am_hid_mount.c
-    firmware/rp2040/src/am_hid_mount.c)
+    tests/hal/usbhid/test_am_hid_mount.c
+    src/hal/usbhid/am_hid_mount.c)
 target_include_directories(test_am_hid_mount PRIVATE
-    ${CMAKE_SOURCE_DIR}/firmware/rp2040/include)
+    ${CMAKE_SOURCE_DIR}/src/hal/usbhid)
 
 add_executable(test_kbd_cia_integration tests/machine/test_kbd_cia_integration.c)
 target_link_libraries(test_kbd_cia_integration PRIVATE aminds_machine)
@@ -4152,9 +4152,9 @@ target_include_directories(test_dm_old BEFORE PRIVATE ${R0564_TESTS}/ref)   # T-
 target_include_directories(test_dm_old PRIVATE include src/hal/rpi4 ${R0564_TESTS})
 target_compile_definitions(test_dm_old PRIVATE DM_SRC_ROOT="${CMAKE_SOURCE_DIR}")
 add_executable(test_dm_firmware ${R0564_TESTS}/test_dm_firmware.c
-    firmware/rp2040/src/am_hid_report.c firmware/rp2040/src/am_keymap.c firmware/rp2040/src/am_hostmap.c
-    firmware/rp2040/src/am_kbd_state.c firmware/rp2040/src/am_packetizer.c src/hal/am_input_bridge.c)
-target_include_directories(test_dm_firmware PRIVATE include firmware/rp2040/include ${R0564_TESTS})
+    src/hal/usbhid/am_hid_report.c src/hal/usbhid/am_keymap.c src/hal/usbhid/am_hostmap.c
+    src/hal/usbhid/am_kbd_state.c src/hal/usbhid/am_packetizer.c src/hal/am_input_bridge.c)
+target_include_directories(test_dm_firmware PRIVATE include src/hal/usbhid ${R0564_TESTS})
 add_executable(test_dm_filter ${R0564_TESTS}/test_dm_filter.c src/hal/rpi4/am_disk_menu.c src/hal/am_input_port.c)
 target_include_directories(test_dm_filter PRIVATE include src/hal/rpi4 ${R0564_TESTS})
 add_executable(test_dm_menu ${R0564_TESTS}/test_dm_menu.c src/hal/rpi4/am_disk_menu.c src/hal/am_input_port.c)
@@ -4866,6 +4866,10 @@ add_custom_target(verify
     COMMAND $<TARGET_FILE:test_input_bridge>
     COMMAND ${CMAKE_COMMAND} -E echo "Checking the RPi4 input driver compiles freestanding - it is in no host link..."
     COMMAND sh ${CMAKE_SOURCE_DIR}/tools/check_rpi4_driver_syntax.sh
+    COMMAND ${CMAKE_COMMAND} -E echo "Checking R0566 - the portable usbhid units: where they live, what they include, who builds them..."
+    COMMAND sh ${CMAKE_SOURCE_DIR}/releases/R0566_USB_Sources_And_Move/tests/host/check_usbhid_move.sh
+    COMMAND ${CMAKE_COMMAND} -E echo "Checking R0566 - the mutants of check_usbhid_move.sh each fail it..."
+    COMMAND sh ${CMAKE_SOURCE_DIR}/releases/R0566_USB_Sources_And_Move/tests/host/check_usbhid_move.sh --selftest
     COMMAND ${CMAKE_COMMAND} -E echo "Running Input - the RP2040 firmware, the R-d to R-c loop through the frozen contract - test suite..."
     COMMAND $<TARGET_FILE:test_rp2040_firmware>
     COMMAND ${CMAKE_COMMAND} -E echo "Running Input - R0472 C-PAD3, the Competition Pro quirk: one VID:PID, its stored descriptor through the common walk - test suite..."

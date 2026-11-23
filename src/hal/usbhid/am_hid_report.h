@@ -58,7 +58,7 @@ typedef void (*am_hid_key_fn)(void *ctx, uint8_t amiga_code, bool down);
  * the first-report-after-init rule by construction.
  *
  * AM_HOST_NONE lives HERE rather than in am_hostmap.h so that
- * am_hid_report.c needs no include beyond firmware/rp2040/include (the
+ * am_hid_report.c needs no include beyond src/hal/usbhid (the
  * include path of test_am_hid_report; spec C-7).
  */
 #define AM_HOST_NONE   0x00u   /* "no host function": never sent (ADR-0086 D1.2 keeps 0x00 unassigned) */

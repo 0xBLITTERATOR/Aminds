@@ -1,11 +1,12 @@
 # firmware/rp2040/CMakeLists.txt - R0424 (R-d), Solution B keyboard firmware.
 #
-# The SECOND codebase: a separate tree with its own provenance and
-# versioning (ADR-0034 D4). Built with the Raspberry Pi Pico SDK for the
-# RP2040, NOT part of the host `verify` - like src/hal/rpi4, it targets a
-# freestanding MCU. The host-testable LOGIC (am_kbd_state.c, am_packetizer.c)
-# is proven in the root build's test_rp2040_firmware; THIS file builds the
-# on-device image, which is Francesco's to flash and validate.
+# The RP2040 producer of the packet stream (ADR-0034 D4 as amended by A2,
+# R0566): its own glue (src/main.c: TinyUSB and the Pico SDK) and TinyUSB's
+# configuration (include/tusb_config.h). The portable units it runs - the
+# virtual keyboard MCU - live in src/hal/usbhid/ and are proven in the root
+# build's host tests (tests/hal/usbhid/). NOT part of the host `verify`: it
+# targets a freestanding MCU. THIS file builds the on-device image, which
+# is Francesco's to flash and validate.
 #
 #   cmake -B build-rp2040 -S firmware/rp2040 \
 #         -DPICO_SDK_PATH=/path/to/pico-sdk
@@ -23,21 +24,23 @@ if(AMINDS_TUSB_LOG)
 endif()
 pico_sdk_init()
 
+set(AMINDS_USBHID ${CMAKE_SOURCE_DIR}/../../src/hal/usbhid)   # R0566 (ADR-0034 A2.3): the portable units
 add_executable(aminds_kbd
     src/main.c                # USB HID host + wiring (SDK glue)
-    src/am_kbd_state.c        # the state machine (host-tested)
-    src/am_packetizer.c       # the packetizer (host-tested)
-    src/am_keymap.c           # HID usage -> Amiga raw position table
-    src/am_hostmap.c          # R0564: HID usage -> host function table (host-tested)
-    src/am_hid_report.c       # HID report SET -> key EDGES (host-tested)
-    src/am_hid_mount.c        # HID interfaces -> keyboard presence (host-tested)
-    src/am_mouse_report.c     # R0473: boot MOUSE report -> pointing events (host-tested)
-    src/am_hid_descriptor.c   # R0472: the HID report-descriptor walk (host-tested)
-    src/am_pad_report.c       # R0472: pad report -> SW_STATE (host-tested)
-    src/am_pad_quirk.c        # R0472 C-PAD3: the Competition Pro's stored descriptor (host-tested)
+    ${AMINDS_USBHID}/am_kbd_state.c       # the state machine (host-tested)
+    ${AMINDS_USBHID}/am_packetizer.c      # the packetizer (host-tested)
+    ${AMINDS_USBHID}/am_keymap.c          # HID usage -> Amiga raw position table
+    ${AMINDS_USBHID}/am_hostmap.c         # R0564: HID usage -> host function table (host-tested)
+    ${AMINDS_USBHID}/am_hid_report.c      # HID report SET -> key EDGES (host-tested)
+    ${AMINDS_USBHID}/am_hid_mount.c       # HID interfaces -> keyboard presence (host-tested)
+    ${AMINDS_USBHID}/am_mouse_report.c    # R0473: boot MOUSE report -> pointing events (host-tested)
+    ${AMINDS_USBHID}/am_hid_descriptor.c  # R0472: the HID report-descriptor walk (host-tested)
+    ${AMINDS_USBHID}/am_pad_report.c      # R0472: pad report -> SW_STATE (host-tested)
+    ${AMINDS_USBHID}/am_pad_quirk.c       # R0472 C-PAD3: the Competition Pro's stored descriptor (host-tested)
 )
 target_include_directories(aminds_kbd PRIVATE
     include
+    ${AMINDS_USBHID}                    # R0566: the units' headers, which src/main.c includes by name
     ${CMAKE_SOURCE_DIR}/../../include   # for aminds/am_packet.h, shared verbatim
 )
 target_link_libraries(aminds_kbd PRIVATE

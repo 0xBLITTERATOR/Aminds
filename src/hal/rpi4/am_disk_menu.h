@@ -58,7 +58,7 @@
 #define AM_DM_TAKE_BOUND_FIELDS  6u
 
 /* The menu's keys, as post-keymap Amiga raw codes (ADR-0086 D3.2;
- * firmware/rp2040/src/am_keymap.c, am_keymap.h AM_KEY_CAPSLOCK). */
+ * src/hal/usbhid/am_keymap.c, am_keymap.h AM_KEY_CAPSLOCK). */
 #define AM_DM_KEY_UP      0x4Cu
 #define AM_DM_KEY_DOWN    0x4Du
 #define AM_DM_KEY_RIGHT   0x4Eu

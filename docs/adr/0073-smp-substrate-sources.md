@@ -169,6 +169,8 @@ firmware's closed binaries, QEMU, and any Arm document other than those named,
 **each needs asking** (ADR-0060 S4 admitted Linux sources for EMMC2 only); and
 no Arm or Raspberry Pi source has any authority over Amiga behaviour.
 
+> **[Annotated by ADR-0088 (R0566), RATIFIED by Francesco 2026-11-22 ("a: ratifico (Recommended)"); placed 2026-11-23.]** (ADR-0088 S2; its Amends row 2) "Each needs asking" is answered by ADR-0088 S2 for Linux v6.12, `rpi-6.12.y`, U-Boot v2026.10 and Circle Step51.1.1, for three subjects only: the BCM2711 PCIe root complex's registers and bring-up order, the mailbox tag `0x00030058` (the VL805 notify) and its payload, and the VL805's quirks. Everything else this paragraph names still needs asking.
+
 ## Consequences
 
 - R0533 (SMP Substrate's Gate 0) may open. Its first steps include these pins,

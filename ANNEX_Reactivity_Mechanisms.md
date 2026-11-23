@@ -139,6 +139,9 @@ not overturn it. What the variant buys, honestly scoped:
   polling becomes a clean fixed-format SPI/UART stream that Core 0
   reads at the line boundary. This converts the budget table's worst
   controllable row into a deterministic one.
+
+  > **[Annotated by ADR-0034 A2 (R0566), RATIFIED by Francesco 2026-11-22 ("a: ratifico (Recommended)"); placed 2026-11-23.]** (A2.5; A2.8 row 11) The USB stack moving off the Pi was the RP2040 variant's gain. Roadmap v2.3's Native USB Input milestone brings it back onto the Pi, on core 3, as ADR-0034's variant D; the cost this paragraph names is the milestone's main risk (Roadmap v2.3 §9B).
+
 - **For GPIO-native peripherals: little over direct GPIO.** The PIO
   blocks decode quadrature with near-hardware precision, but direct
   GPIO polling already meets the budget; the variant adds robustness,
