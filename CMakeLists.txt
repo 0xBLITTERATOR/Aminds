@@ -5085,7 +5085,7 @@ add_custom_target(verify
     COMMAND bash ${R0564_TESTS}/run_panel_tests.sh
     COMMAND bash ${R0564_TESTS}/run_hash_dm.sh
     COMMAND bash ${R0564_TESTS}/check_menu_font.sh
-    COMMAND ${CMAKE_COMMAND} -E echo "Running R0569 the Disk Menu's long names - T-LN-CAT, T-LN-LOOK, T-LN-SWAP, T-LN-FAT - ADR-0086 Amendment A2..."
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0569 the Disk Menu long names - T-LN-CAT, T-LN-LOOK, T-LN-SWAP, T-LN-FAT - ADR-0086 Amendment A2..."
     COMMAND $<TARGET_FILE:test_dm_longname_cat>
     COMMAND $<TARGET_FILE:test_dm_longname_look>
     COMMAND $<TARGET_FILE:test_dm_longname_swap>
