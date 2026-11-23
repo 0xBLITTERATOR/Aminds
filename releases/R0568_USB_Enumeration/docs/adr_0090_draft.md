@@ -3,7 +3,7 @@ ADR-0090 - Native USB Input's host stack on core 3: the USB worker and its rule 
 
 Status: PROPOSED, revision 2 (2026-11-23, after Gate 2 attempt 1). Gate 2 attempt 1 (blind, Opus) returned BLOCKED on
   four citations, B-1 (a)-(d), with conditions C-1..C-15 and notes N-1..N-13, and found the architecture's shape sound
-  (docs/gate2/blind_review_1.md); revision 2 applies every finding (docs/gate2/response_1.txt). It goes next to a narrow
+  (docs/gate2/blind_review_1.md); revision 2 applies every finding (docs/gate2/response_1.md). It goes next to a narrow
   blind re-review on Opus (gate-architecture-review; his Q10 a), together with specs/usb_host.md, the sitting plan and
   the Release Document, and then to Francesco for ratification, BEFORE ANY CODE (Roadmap v2.3 §9B; ADR-0034 A2.4: each companion text
   "drafted at the release that first needs it, put to a blind Gate 2 and ratified by him before code", Manifest §6.3). It
@@ -941,7 +941,7 @@ REVISION LOG
 ------------
 
 - Revision 2 (2026-11-23, after Gate 2 attempt 1, BLOCKED on B-1 (a)-(d); docs/gate2/blind_review_1.md, dispositions in
-  docs/gate2/response_1.txt): B-1 (a) EVNTIS cleared (Context 6, D4 U5, D5.2; choice (xii)); B-1 (b) 50 ms per stage
+  docs/gate2/response_1.md): B-1 (a) EVNTIS cleared (Context 6, D4 U5, D5.2; choice (xii)); B-1 (b) 50 ms per stage
   (D13.5; choice (xiii)); B-1 (c) ports above 15 a convention, footnote 106 quoted for what it says (D8.4); B-1 (d) Amends
   row 11 an amendment naming the four cells (D6.4; choice (xiv)); C-1 ClearFeature after every TSP-0 reset of a
   non-control endpoint (D13.2, D13.4); C-2 the token from before the reset (D8.1, D8.2); C-3 no request after a failed

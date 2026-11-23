@@ -3,7 +3,7 @@ R0568 - NATIVE USB INPUT, P3: ENUMERATION ON CORE 3 (the worker, the xHCI host, 
 
 Status (2026-11-23): Gate 2 attempt 1 (blind, Opus) BLOCKED on four citations (B-1 a-d), with conditions C-1..C-15 and
 notes N-1..N-13, the architecture's shape judged sound (docs/gate2/blind_review_1.md); all applied in revision 2 of
-ADR-0090 and the spec, the sitting plan, his sheet and the state file (docs/gate2/response_1.txt); next a narrow blind
+ADR-0090 and the spec, the sitting plan, his sheet and the state file (docs/gate2/response_1.md); next a narrow blind
 re-review, then his ratification, BEFORE ANY CODE. (2026-11-23: this status said "Gate 1 DONE ... Next: the blind Gate 2",
 true until attempt 1. Fixed, not worked around.) Before it: Gate 1 DONE (texts only). ADR-0090 written in full, PROPOSED (docs/adr_0090_draft.md); ADR-0088
 Addendum A1 written, PROPOSED (docs/adr_0088_a1_draft.md, the one line his D1 "A" asks for); the spec (specs/usb_host.md);

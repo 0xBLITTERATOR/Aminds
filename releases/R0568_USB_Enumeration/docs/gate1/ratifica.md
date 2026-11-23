@@ -4,7 +4,7 @@ R0568 (P3 di Native USB Input, l'enumerazione USB sul core 3) - GATE 1: COSA RAT
 Te lo porto dopo il Gate 2 cieco (Opus). Se il Gate 2 cambia un testo, questo foglio si aggiorna prima che tu lo veda.
 
 Aggiornato dopo il primo Gate 2 cieco (BLOCCATO su quattro citazioni, B-1 a-d, piu' quindici condizioni e tredici note,
-tutte applicate nella revisione 2; docs/gate2/response_1.txt). L'architettura e' giudicata sana. Cambiano le righe 4, 6,
+tutte applicate nella revisione 2; docs/gate2/response_1.md). L'architettura e' giudicata sana. Cambiano le righe 4, 6,
 8, 9, 10, 13, 15; e' nuova la riga 17. Due righe toccano cose gia' tue: la 9 (un pezzo di P4 portato in P3) e la 17 (una
 tua regola dell'ADR-0075). Si fa ora un'ultima verifica cieca, ristretta, prima che tu ratifichi.
 Le tue decisioni gia' prese valgono e non si richiedono: "decisione b", Q1-Q10 "tutte raccomandate", la Roadmap v2.3 e

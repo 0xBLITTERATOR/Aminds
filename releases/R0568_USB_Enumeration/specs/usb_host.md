@@ -2,7 +2,7 @@ SPEC - R0568 *USB enumeration on core 3* (P3 of Native USB Input): Gate 1's tech
 ===================================================================================================
 
 Status: revision 2, 2026-11-23, after Gate 2 attempt 1 (BLOCKED on B-1 (a)-(d), conditions C-1..C-15, notes N-1..N-13:
-docs/gate2/blind_review_1.md; every finding applied, docs/gate2/response_1.txt). PROPOSED with ADR-0090 revision 2
+docs/gate2/blind_review_1.md; every finding applied, docs/gate2/response_1.md). PROPOSED with ADR-0090 revision 2
 (docs/adr_0090_draft.md) and ADR-0088 Addendum A1 (docs/adr_0088_a1_draft.md). Input of the narrow blind re-review (Opus)
 and, once he ratifies ADR-0090 and A1, of Gate 3 (Opus). Model in force for this Gate 1: Opus 5.5, a recorded deviation (rule 14; the policy says Sonnet at Gate 1).
 
@@ -1018,7 +1018,7 @@ AT-12 Every [P2:Hn] of ADR-0090 re-read against S1's reading and recorded (ADR-0
 16. REVISION LOG
 ----------------
 
-- Revision 2 (2026-11-23, after Gate 2 attempt 1; docs/gate2/response_1.txt): B-1 (a) EVNTIS (5.2, 5.3 U5, T-ENC-U, MU5c,
+- Revision 2 (2026-11-23, after Gate 2 attempt 1; docs/gate2/response_1.md): B-1 (a) EVNTIS (5.2, 5.3 U5, T-ENC-U, MU5c,
   K45); B-1 (b) 50 ms per stage (6.5); C-1 the pipe reset (6.11, the toggle model, N30, K44); C-2 the token (E1a, E3, H8,
   the fake, N32, K10); C-3 (H2, H3, the fake, N31, K18); C-4 ClearTTBuffer (H12, the busy-TT model, N29, K43, T-ENC-U);
   C-5 the double read (6.3, the torn model, N28, K38); C-6 (4.2, 9); C-7 (2, U4, U10, MU4b, MU10b, K46); C-8 (4.3, 5.2);
