@@ -223,7 +223,7 @@ a867917f. Invoked as python3 -I -B read_s1.py <capture> --desktop <d> --pointer 
   - L9: form A recognised (code 0x80000000, tag bit 31), rt_us=90184, link=up, w50 0 -> 0x000138c0, evidence=1;
     cmd after the notify 0x00100146 (L8, before it: 0x00100000): Memory Space (bit 1), Bus Master (bit 2) and bits 6
     and 8 of the device's Command register were set across the notify [OBS]; that the firmware's handler set them is
-    [INF] (D-6, section 7). L9b: diff=none. L10 absent (B not
+    [INF]: the probe made no other write between L8 and L9 (D-6, section 7). L9b: diff=none. L10 absent (B not
     sent).
   - L11: bar0_size 4096, bar0 0xf8000000/0xf8000004 (bit 2, the BAR's type bits, read back), cmd 0x00000006/0x00100006,
     caplen 0x20, hciver 0x0100, cnr_us=1, alive=1.
@@ -378,25 +378,32 @@ D-4 The reader's H1 rule ("L2 printed at all") reports CONFIRMED on a line whose
     registers' (section 6, H1 row). A weak rule, not a wrong verdict; A1 replaces it.
 D-5 The sitting plan's "(circa un minuto)" to the desktop (docs/gate1/sitting_plan.md:19) did not bound the wait before a
     hang may be declared; C1's two boots were powered off early. The S1b sheet says three minutes.
-D-6 THE NOTIFY ENABLES THE DEVICE ON THE BUS (a ratified premise refuted; added after the blind review of A1, B-1). L8
-    read the VL805's Command register 0x00100000 before the notify; L9 read 0x00100146 after it: Memory Space (bit 1),
-    Bus Master (bit 2), and bits 6 and 8 were set across the notify [OBS] - by the firmware's handler [INF: nothing else
-    ran on the bus between L8 and L9 but the mailbox call; consult-only corroboration that 0x146 is the usual "enable"
-    set: Circle's enable_device writes MEMORY|MASTER|PARITY|SERR, bcmpciehostbridge.cpp:795-800, pci_regs.h:43-50] (Parity Error Response and SERR# Enable by the
-    positions of Intel 615212-003 p.340 [VENDOR, positions only]) [OBS]. This refutes ADR-0089 D8.4's "Before S8 the
-    device cannot master the bus (its bus-master bit is still the reset value read in S6)" (docs/adr/0089-native-usb-
-    board-probe.md:454-455) and the spec's L9 expectation "bits 1-2 clear expected: the device cannot master the bus yet"
-    (usb_probe.md:543; :367-368). Consequence under the ratified text: a FAIL at S7 after a notify, or at S8 before the
-    Command write, returns without DISABLE and leaves the device bus-master enabled behind the 4 GiB inbound window; that
-    the controller is halted then is [INF] (C2's L13 read usbcmd=0 before S10). S8's write of 0x00000006 (L11: read
+D-6 THE NOTIFY ENABLES THE DEVICE ON THE BUS (a ratified premise refuted; added after the blind review of A1, B-1;
+    reworded after the third, N-1, N-8, C-1). L8 read the VL805's Command register 0x00100000 before the notify; L9 read
+    0x00100146 after it: bits 1 (Memory Space), 2 (Bus Master), 6 and 8 were set across the notify [OBS]. The bit
+    positions are Intel 615212-003 p.340's (bit 6 Parity Error Response, bit 8 SERR# Enable) [VENDOR, positions only;
+    their effect on this device not known]. That the firmware's handler set them is [INF]: between L8 and L9 the probe
+    made no other WRITE - only the mailbox call, the link watch's STATUS reads (usb_probe.c:675, :695) and the device's
+    configuration reads (:709). Consult-only corroboration that 0x146 is the usual "enable" set: Circle's enable_device
+    writes MEMORY|MASTER|PARITY|SERR (bcmpciehostbridge.cpp:795-800; values in pci_regs.h:43-50), unconditional.
+    This refutes ADR-0089 D8.4's "Before S8 the device cannot master the bus (its bus-master bit is still the reset value
+    read in S6)" (docs/adr/0089-native-usb-board-probe.md:454-455) and the spec's L9 expectation "bits 1-2 clear
+    expected: the device cannot master the bus yet" (usb_probe.md:543; :367-368). Consequence under the ratified text: a
+    FAIL at S7 after a notify, or at S8 before the Command write, returns without DISABLE and leaves the device
+    bus-master enabled behind the 4 GiB inbound window; that the controller is halted then is [INF] (C2's L13 read
+    usbcmd=0 before S10; spec :567 allows that it may still be running). S8's write of 0x00000006 (L11: read
     0x00100006) cleared bits 6 and 8 again; nothing in the probe depends on them. The first version of this record
     printed the value in 5.1 without acting on it: this Gate's omission, found by the review. The reader does not judge
     the value (spec 8 has no row for it); the fake keeps the device's Command at 0 until S8 (fake_xhc.c:105).
     A second consequence (added after the second blind review, C-3): S8 sized BAR0/BAR1 (0xFFFFFFFF written, read back,
     restored) while the Command register held 0x00100146, i.e. with memory decode on; ADR-0089 D6.4 (:366-368) placed
     the notify "before the VL805's memory space is enabled". No effect was seen (C2's S8 passed) and none is expected
-    [INF: no access to the device's memory during sizing; the bridge forwards only 0xF800_0000-0xFBFF_FFFF]; the PCI
-    practice of disabling decode while sizing was not read at any pin. Outcome: put to him in A1.11 (D-B1).
+    [INF: no access to the device's memory during sizing; the bridge forwards only 0xF800_0000-0xFBFF_FFFF]. The one
+    implementation read does otherwise (corrected after the third blind review, C-1; the second version said "not read
+    at any pin", wrongly: the object was in the local clone): Linux adc21867 drivers/pci/probe.c (blob f1615805, read
+    with git show, no fetch), __pci_read_base (:176) clears memory and I/O decode (PCI_COMMAND_DECODE_ENABLE, :165)
+    before sizing (:188-194) and restores the old Command after (:250-251) [S4-HYP]. Outcome: put to him in A1.11
+    (D-B1).
 No test-authoring bug was found in the reader or in the host tests beyond D-1's and D-2's modelling choices of the fake;
 the reader's grammar, its INVALID rule (ii) and its SError row behaved as specified on both captures.
 
@@ -407,7 +414,9 @@ the reader's grammar, its INVALID rule (ii) and its SError row behaved as specif
 - (Revised after the blind review of A1, docs/gate4/a1_blind_review_1.md: D-6 added; 5.2's citations completed (B-2,
   C-6); U10 qualified (C-8). The dispositions: docs/gate4/a1_response_1.txt. Revised again after the second,
   a1_blind_review_2.md: D-6's second consequence and the [INF] on its author; U-Boot :217-222; the datasheet's match
-  count. Dispositions: a1_response_2.txt. Every Circle line cited here was checked for its preprocessor branch.)
+  count. Dispositions: a1_response_2.txt. Every Circle line cited here was checked for its preprocessor branch. Revised
+  after the third, a1_blind_review_3.md: D-6 reworded (Linux probe.c read; "no other write"). Dispositions:
+  a1_response_3.txt.)
 - The corrective, as DRAFTS for his ratification after the coordinator's blind Gate 2:
   releases/R0567_USB_Board_Probe/docs/adr_0089_a1_draft.txt (ADR-0089 Amendment A1, PROPOSED) and
   releases/R0567_USB_Board_Probe/specs/usb_probe_rev5_delta.txt (the spec's revision 5 as a delta against revision 4 at

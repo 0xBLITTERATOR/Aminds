@@ -1,14 +1,15 @@
-SPEC R0567 usb_probe.md - REVISION 5 AS A DELTA (DRAFT 3) against revision 4
+SPEC R0567 usb_probe.md - REVISION 5 AS A DELTA (DRAFT 4) against revision 4
 ===========================================================================
 
-Status: PROPOSED, DRAFT 3 (2026-11-23), after the blind Gate 2 attempt 2 on draft 2 (BLOCKED on one citation:
-  docs/gate4/a1_blind_review_2.md; dispositions by id: docs/gate4/a1_response_2.txt). Draft 2 followed attempt 1
-  (docs/gate4/a1_blind_review_1.md, a1_response_1.txt). NOT RATIFIED. Companion of docs/adr_0089_a1_draft.txt
-  (ADR-0089 Amendment A1 draft 3, "A1.n" below); input of the next blind Gate 2, then of his
+Status: PROPOSED, DRAFT 4 (2026-11-23), after the blind Gate 2 attempt 3 on draft 3: PASS WITH CONDITIONS (C-1..C-5,
+  N-1..N-10: docs/gate4/a1_blind_review_3.md; dispositions by id: docs/gate4/a1_response_3.txt). Draft 3 followed
+  attempt 2 (BLOCKED on one citation: a1_blind_review_2.md, a1_response_2.txt), draft 2 attempt 1
+  (a1_blind_review_1.md, a1_response_1.txt). NOT RATIFIED. Companion of docs/adr_0089_a1_draft.txt
+  (ADR-0089 Amendment A1 draft 4, "A1.n" below); input of the next blind Gate 2, then of his
   ratification. usb_probe.md itself is not edited by this file: after ratification the delta is applied to it as
   revision 5.
 Base: releases/R0567_USB_Board_Probe/specs/usb_probe.md revision 4, the text ratified at 3d080566 (unchanged at 8b2642d9
-  and at 04a47c4f). Every anchor ":n" below is a line of that file. Code anchors, for Gate 3 only, are at 8b2642d9.
+  and at 11a2d0d6). Every anchor ":n" below is a line of that file. Code anchors, for Gate 3 only, are at 8b2642d9.
 Why: sitting S1 FAILED (docs/gate4/s1_record.txt): S0 read seven root-complex registers before the bridge reset was
   released (they read 0; the boot stalled about a minute by his watch; an SError was pending by L5); the notify set the
   VL805's Memory Space and Bus Master, refuting D8.4's premise (D-6); H7's comparison did not mask the Status half; H15's
@@ -29,7 +30,8 @@ A0  REPLACE :4-10 (Status) with:
       Status: revision 5, <date>, after sitting S1 FAILED (docs/gate4/s1_record.txt) and ADR-0089 Amendment A1
       (A1.1-A1.12): S0 reads SW_INIT_1 alone; the other root-complex reads move after the bridge's release (S1r), each
       behind its marker; no root-complex offset other than 0x9210 is accessed while SW_INIT_1 bit 1 may be set; the
-      device is taken off the bus after any FAIL once a notify was sent (A1.11 <a|b>); H7's comparison is the Command
+      device is taken off the bus after any FAIL once a notify was sent, and (a.2) its Command written 0 before S8
+      sizes its BAR (A1.11 <a|b>); H7's comparison is the Command
       half; H15 corrected; five isr_a checkpoints added. Revision 4 (2026-11-23, after Gate 2 attempt 3) is the text S1
       ran; its history follows unchanged: <revision 4's status paragraph, :4-10, kept verbatim>.
 
@@ -181,7 +183,11 @@ A22 AMEND :672-677 (--selftest's hand-made captures): "a hang after the S0 marke
       id" (FAIL, H1 REFUTED naming id)"; add: "FAIL S1 bridge reset (H3 REFUTED, H1 NOT-REACHED, no LD); isr_a=1 first on
       L1; isr_a=1 first on L3r; L7 with cmd w/r 0x00000006/0x00100006 and diff=none (H7 CONFIRMED); L9 cmd 0x00100146
       (E2 11); (a) FAIL S7 "no firmware evidence" followed by LD why=caplen (grammar PASS) and without LD (G1 FAIL); (a) FAIL S7
-      "link lost" followed by LD rs=skipped why=link hch=skipped cmd=link-lost (grammar PASS; REV attempt 2 C-1); a revision-4
+      "link lost" followed by LD rs=skipped why=link hch=skipped cmd=link-lost (grammar PASS; the LD row reads FAIL,
+      cmd=link-lost: the device could not be taken off the bus, read_s1.py:305, spec :608; REV attempt 3 N-5); (a) L11
+      with cmd0=0x00000000/0x00100000 (the cmd0 INFO row, bits 1-2 clear) and with cmd0=0x00000000/0x00100006 (the
+      INFO row shows bits 1-2 set; the verdict unchanged; REV attempt 3 C-3); (a) FAIL S8 "bar size" before L11, followed
+      by LD why=caplen and no cmd0 anywhere (grammar PASS; C-4); a revision-4
       capture (S1's grammar) read as malformed (B5)".
 
 A23 AMEND :795 (T-SEQ): the fake gains (A1.9), every value from S1's capture C2 [OBS]: SW_INIT_1 = 0x00000003 at the
@@ -199,8 +205,10 @@ A23 AMEND :795 (T-SEQ): the fake gains (A1.9), every value from S1's capture C2 
       device's 0x10/0x14 while its Command bit 1 is set. Scenarios changed under (a): "no evidence after B" now ends
       "FAIL S7, LD rs=skipped why=caplen hch=skipped cmd=0x00000000/0x00100000" (revision 4: "no DISABLE"); "link lost
       after the notify" (the link still down) ends "LD rs=skipped why=link hch=skipped cmd=link-lost" with no
-      configuration access; the BAR scenarios "type 1" and "size 128 MB" / "size >= 4 GB" gain LD; every scenario that
-      reaches S8 shows L11's cmd0=0x00000000/0x00100000 (the pre-sizing write).
+      configuration access; the BAR scenarios "type 1" and "size 128 MB" / "size >= 4 GB" end "FAIL S8, LD rs=skipped
+      why=caplen hch=skipped cmd=0x00000000/0x00100000" (they return before L11, usb_probe.c:961, :969, :974, so no
+      cmd0 is printed; REV attempt 3 C-4); every scenario that reaches L11 shows cmd0=0x00000000/0x00100000 (the
+      pre-sizing write and its readback, Status bit 20 modelled).
       The list of violations the test fails on gains both bridge-reset rules. Every golden is regenerated, reviewed by
       hand against section 7, re-pinned (golden/SHA256SUMS).
     AMEND :797 (T-READ): "the six hand-made captures" -> "the hand-made captures of section 8".
@@ -234,7 +242,9 @@ A26 REPLACE :872-882 (14, Gate 3's order of work) for the corrective with:
       1. Merge main (d8918716 or later, R0569 frozen) into the corrective's branch; re-read every anchor; 2. tests first:
       the fake's model (A23), the new scenarios and mutants, the reader (Part B), each failing on 8b2642d9's units or
       declared a guard; 3. the units: usb_probe.c's S0, S1r, L1-L4, DISABLE's scope under (a) (S0 at usb_probe.c:797-808,
-      S1's line :810-817, S2's line :825-832, S5's diff :875 and :883, usbp_fail's DISABLE condition), pcie_rpi4.c's
+      S1's line :810-817, S2's line :825-832, S5's diff :875 and :883, usbp_fail's DISABLE condition, the "notify sent"
+      flag between the marker :667 and usbp_prop :669, S8's pre-sizing write after the marker :950 and before the BAR
+      reads :951, L11's print :1012-1018), pcie_rpi4.c's
       reset (:176-188: the guard between the release rmw and HARD_DEBUG), pcie_rpi4.h's citation at PCIE_RPI4_CMD_HALF
       (:100), usb_probe_hw.h's usbp_hw_now_sync; 4. build_identity_r0567.sh amended where it lives (B9); the declared
       patches re-cut only if a declared file changes (none expected); 5. T-ID, the probe image, its scans, every mutant,
@@ -249,11 +259,12 @@ A28 (a) AMEND :241-242 (6.2, FAIL(n, reason)): "then, if S8 has written the VL80
       if a notify has been sent, DISABLE (A1.11 (a))", with: "a notify has been sent" = the flag set immediately BEFORE
       the first usbp_prop call of tag 0x00030058 (form A), after the "> S7 notify A" marker, matching G1's "past M(S7
       notify A)"; a refused or failed transport therefore also runs DISABLE (harmless: the link is checked first)
-      (REV attempt 2 C-4). Gate 3's site: usbp_fail's DISABLE condition (usb_probe.c:323-336) and usbp_notify (:655-667).
+      (REV attempt 2 C-4). Gate 3's site: usbp_fail's DISABLE condition (usb_probe.c:323-336) and usbp_notify, between the marker (:667) and usbp_prop (:669) (REV attempt 3 N-3).
 
 A29 (a) AMEND :256 (6.2, DISABLE (2)): "runs whenever S8 has written the Command register" -> "runs whenever a notify has
       been sent (the firmware's handler sets Memory Space and Bus Master: S1's L8 0x00100000, L9 0x00100146)". AMEND
-      :244-255 (DISABLE (1)): add "Before S8, with the link up, clause (ii) fails (no caplen has passed S8's validity
+      :244-255 (DISABLE (1)): add "Before S8's validity test (S7's FAILs, and S8's "link lost", "bar size", "bar type"),
+      with the link up, clause (ii) fails (no caplen has passed S8's validity
       test): rs=skipped why=caplen hch=skipped; with the link down, clause (i): rs=skipped why=link hch=skipped, and the
       configuration half prints cmd=link-lost."
 
@@ -269,7 +280,8 @@ A32 (both) AMEND :543 (L9's meaning): "(bits 1-2 clear expected: the device cann
       "(S1: 0x00100146, Memory Space and Bus Master set by the notify's handler, D-6; flagged E2, not judged)".
 
 A33 (a) AMEND :604 (LD's meaning): "After every FAIL from S8's Command write on" -> "After every FAIL from the first
-      notify on"; add "before S8: rs=skipped why=caplen hch=skipped with the link up; rs=skipped why=link hch=skipped
+      notify on"; add "before S8's validity test (S7's FAILs, and S8's "link lost", "bar size", "bar type"): rs=skipped
+      why=caplen hch=skipped with the link up; rs=skipped why=link hch=skipped
       cmd=link-lost with it down" (REV attempt 2 C-1).
 
 A34 AMEND :625 (section 8's usage): "(r0567_s1_usbprobe.log)" -> "(r0567_s1b_usbprobe.log; S1's r0567_s1_usbprobe.log
@@ -279,17 +291,22 @@ A35 (b) only: no change to :241-242, :256, :385-391, :557-558, :604 or G1's LD r
       (A1.11 (b)) is cited at S7 (after A30's text): "a FAIL from here to S8's Command write leaves the device bus-master
       enabled (R-USBP-NOTIFYBME, P3)", and at S8 (:385): "the BAR is sized with the device's memory decode as the
       notify left it (S1: on); no effect expected [INF: no access to the device's memory during sizing; the bridge
-      forwards only 0xF800_0000-0xFBFF_FFFF; S1's S8 passed]; the PCI practice of disabling decode while sizing was not
-      read at any pin".
+      forwards only 0xF800_0000-0xFBFF_FFFF; S1's S8 passed]; the one implementation read, Linux, clears memory and I/O
+      decode while sizing and restores it after (drivers/pci/probe.c at adc21867, blob f1615805, :165, :188-194,
+      :250-251) [S4-HYP], which (b) does not do" (REV attempt 3 C-1).
 
 A36 (a) AMEND :385 (S8, after "marker "S8 bar0";"): insert "wr32(CFG1 0x04, 0x00000000) and read it back (memory decode
       and bus master off while the BAR is sized; the link checked as for every bus-1 access; a readback with bits 1-2
       set is printed, not a FAIL; A1.11 (a.2))" before "c0 := CFG1 0x10". :390-391's later wr32(0x04, 0x00000006) is
-      unchanged.
+      unchanged. Its form [CONV], beyond Linux (REV attempt 3 C-1): Linux clears only memory and I/O decode while sizing,
+      keeps Bus Master and restores the old value (probe.c :188-194, :250-251, [S4-HYP]); this write clears the whole
+      dword (Bus Master and bits 6 and 8 too), and S8 later writes 0x00000006, not the old 0x146; reason A1.11 (a.1),
+      the device off the bus until the probe itself enables it.
 
 A37 (a) AMEND :557 (L11's form): insert " cmd0=<w/r>" after "form=<A|B>"; and its meaning (:559-562): "cmd0 = the
       pre-sizing Command write and its readback (A1.11 (a.2)); bits 1-2 of the readback expected clear [CONV: the write's
-      own readback, D5.2]".
+      own readback, D5.2]; INFO, not a verdict term: printed and recorded by the reader's cmd0 row (REV attempt 3 C-3).
+      Not printed when S8 FAILs before L11 ("link lost", "bar size", "bar type"; C-4)".
 
 
 PART B - THE HOST TESTS, THE READER, THE MUTANTS, THE SEAM, THE IDENTITY SCRIPT (DESIGN ONLY)
@@ -303,7 +320,11 @@ B1 fake_xhc.c (8b2642d9 anchors): fake_reset (:94-102) sets g_rc[SW_INIT_1/4] = 
    with bit 1 = 1 -> vio("SW_INIT_1 bit 1 set after the release"); SW_INIT_1's write path (:535-541) gains S.bridge_stuck
    (bit 1 kept 1); RC + 0x04's store keeps bits 31:16 = 0x0010 (:559; the VL805's 0x04 already reads bit 20, :462); on a
    recognised notify (:595-598) g_cfg_cmd := 0x146 (C2's L9); the port model gives port 1 0x400202E1 after Run and queues
-   one type 34 event for port 1 (code 1) in the nominal script; fake_end_check gains A23's rule under (a).
+   one type 34 event for port 1 (code 1) in the nominal script; fake_end_check gains A23's rule under (a), which
+   REPLACES its early return on !g_ever_cmd (fake_xhc.c:609): g_ever_cmd is set only by the probe's own writes with bits
+   1-2 (:482), while the notify model sets g_cfg_cmd directly, so without the replacement K35 would survive (REV attempt
+   3 N-4); under (a) the "BAR sized with memory decode on" violation sits in cfg1_wr's all-ones branches of 0x10/0x14
+   (:486-491).
 B2 test_usbp_seq.c: the scenarios of A23 with their expected lines; both bridge-reset violations in the list the test
    fails on.
 B3 Goldens (tests/host/golden/, 48 files with SHA256SUMS): every transcript changes (L1, L2, L3, L3r, L4, the eight
@@ -313,9 +334,13 @@ B3 Goldens (tests/host/golden/, 48 files with SHA256SUMS): every transcript chan
 B4 read_s1.py: FORMS - L1 gains isr_a; L2 "rc pre swinit=%s t_us=%s isr_a=%s"; L3 "rc reset swinit=%s hdbg=(%s|none)
    ok=%s isr_a=%s"; new "L3r" "rc released rev=%s status=%s hdbg=%s miscctl=%s id=%s class=%s hdr=%s t_us=%s isr_a=%s"
    (every form is anchored ^...$, so the shared prefix "rc re" with L3 is not ambiguous; REV N-3); L4's form ends
-   "diff=\S+ isr_a=%s". SEQ - A20's sequence; LF from L3 (reason "bridge reset") to L24 without LD; under (a) the LF ->
+   "diff=\S+ isr_a=%s"; under (a) L11's form (read_s1.py:58) gains " cmd0=%s" (WR) after "form=(A|B)", without
+   which every capture under (a) would be malformed (REV attempt 3 C-3); under (b) L11's form is unchanged. SEQ - A20's
+   sequence; LF from L3 (reason "bridge reset") to L24 without LD; under (a) the LF ->
    LD rule keyed on "M7 notify A" in seq[:state] instead of "M8 xhci alive" plus the at_bar0 case. Rows - L2 INFO
-   (swinit decoded: bridge, perst; t_us), L3r INFO (values, t_us), H1, H3, H15, H18 as A21; SE worded "pending by"; E2.
+   (swinit decoded: bridge, perst; t_us), L3r INFO (values, t_us), under (a) a cmd0 INFO row ("the pre-sizing Command
+   write read back <r>, bits 1-2 = <b><b>"; bits 1-2 only, as LD's rule reads them, :305; never a verdict term), H1,
+   H3, H15, H18 as A21; SE worded "pending by"; E2.
    The verdict rules are unchanged. hang0 ("HANG(0 rc read)") becomes "HANG(0 rd swinit)", and a hang at "1 rd <name>"
    names <name>.
 B5 The revision-4 reader, the one that read S1 (sha256 6ec2d925..., at 8b2642d9), is not kept as a second file: it stays
@@ -412,7 +437,7 @@ PART D - THE RATIFIED TEXTS THAT CHANGE (all at 3d080566 unless stated)
   H1, H3, H15, H18, SE, E2, the selftest), section 11 (T-SEQ, T-READ), section 12 (K29-K38), section 13 (AT-1b, AT-2,
   AT-9), section 14, section 15, section 16 (Part A).
 - docs/adr/0089-native-usb-board-probe.md (placed at 70ea5d12 from the ratified text): the status (:4-15), D5.1, D5.2's
-  note, a new D5.5, D8.1, D8.3, D8.4 (:438 under (a); :454-455 under both); the hypothesis register (H1's check, H7's
+  note, a new D5.5, D6.4's dated note (:366-368, both options; REV attempt 3 C-2), D8.1, D8.3, D8.4 (:438 under (a); :454-455 under both); the hypothesis register (H1's check, H7's
   note, H15, new H18); the conventions table (the ISR row, four new rows); the Register (H1-H18, R-USBP-RCRESET, and
   under (b) R-USBP-NOTIFYBME); the revision log - per docs/adr_0089_a1_draft.txt, "Ratified text that changes".
 - docs/gate1/sitting_plan.md (revision 4, plus the image line of Gate 3 at 3daf34d3): superseded for S1b by Part C; kept
