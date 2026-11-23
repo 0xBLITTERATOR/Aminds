@@ -87,6 +87,11 @@ The session ran Gates 4 and 5 on Sonnet 5.5 (claude-sonnet-5-5), a subagent of t
     3 consecutive passes", 17:36. The code under test (src/machine, the cores' wake protocol) is untouched by R0569, and the same code's
     Gate 3 verify (a291703b, attempt 4, VERIFY_EXIT=0) passed it. Read: a host-timing flake, not a defect; recorded as the R0565 freeze
     recorded it. A second full verify was not run: nothing but the timing of one test failed, and it passes alone when the host is calm.
+    [2026-11-23: this said a second full verify was not run, true until the coordinating session ran one, as R0565's freeze did. Fixed,
+    not worked around.] Attempt 2, by the coordinating session: a clean clone of main d8918716 (the merge 2ed778d4 plus the records'
+    .md conversion, no code change), `cmake -DCMAKE_BUILD_TYPE=Release`, `cmake --build build-verify -j3 --target verify` under nice -n 19
+    and flock -x /home/francesco/aminds-build/.timing.lock, 17:38:57-18:42:28: VERIFY_EXIT=0, 34,529 [PASS], no [FAIL] line, T-WAKE-LAT
+    included (log /home/francesco/aminds-build/r0569-verify2.log).
 
 7. The freeze commit's build inputs
   git diff b70ca1d0 a6b15315 -- src include firmware tools tests third_party reference CMakeLists.txt lists no file: the freeze commit
@@ -112,6 +117,6 @@ The session ran Gates 4 and 5 on Sonnet 5.5 (claude-sonnet-5-5), a subagent of t
   checked first: the image, config.txt, SHA256SUMS).
 
 10. Deviations
-  1. This record is .txt: the session cannot write .md files; the coordinating session converts it. References name the .txt until then.
+  1. This record was written as .txt (the session cannot write .md files) and converted by the coordinating session (604676b7, d8918716).
   2. The sitting read the stacked probe image, not the shipped bytes (section 3). By his D3 (a) and his freeze decision.
   3. check_cck_structure's base left unmoved (section 5), by the session's reading of item 4 (g).
