@@ -1,0 +1,26 @@
+R0567 + R0569 - THE S1 IMAGE, STACKED (2026-11-23)
+
+Why: R0569's D3 (a) (his "a: tutte raccomandate (Recommended)"): its check_cck_structure --verify read SAME, so its one board row
+rides on R0567's S1 boot, R0569 stacked into S1's image before that image is built. Its sitting row (R0569 AT-7): "tre titoli si,
+Altered Beast parte si"; the log's [R0564] catalogue 1..31 and no "not in the catalogue" line.
+
+Branch stack-r0567-r0569, commit a867917f = merge --no-ff of r0569-gate0 (6349f5a1) into r0567-gate0 (8b2642d9); no conflict (the two
+touch in CMakeLists.txt and SIMD_PATHS_MILESTONE_STATE.md only, in different regions).
+
+Built from a git archive of a867917f outside every work tree (/home/francesco/aminds-build/stack-s1/t), SOURCE_DATE_EPOCH=1795003200,
+aarch64-none-elf-gcc 15.2.rel1:
+  F     (r0565-f, Wb13_1.adf)                         kernel8.img b01d846d676605e2fe65b6cfbe3cb05a2a9f0bd78d8c7db4a7439527454e90df
+  probe (r0567-s1-usbprobe, Wb13_1.adf, USB_PROBE=ON) kernel8.img 99a2406b42cabe535e8d2e28bbd5e533833f6769c907fc2db136bc31ba43c589
+        built twice, cmp-identical; configure: usb-probe=on, flip ON cut ON, disk menu ON, cores ON.
+
+check_cck_structure --verify on the stacked tree (F): PASS (SC1 enter_one_cck.part.0 SAME STRUCTURE, 2800 instructions, 539 internal
+targets; all ten SC2 SAME). Report-only; no Spooky Town row owed.
+check_cck_structure strict, probe ELF against the base ELF cf3d89b7: SC0 PASS, SC1 SAME; SC2 am_bus_instruction_boundary.constprop.0
+(1 instruction in changed regions) and bus_den_hand_over.lto_priv.0 (20) differ. R0567's own probe ELF (0e509714, unstacked) reads the
+same two, identically: the probe option's, not the stack's. The probe image is a research image; S1 has no rule-L row (sitting plan).
+Probe ELF scans: check_rpi4_boot_image PASS, check_usbp_structure PASS, check_flip_worker PASS; check_den_worker FAILs W9-4 on the probe
+ELF and on the F ELF alike (R0567 Gate 3 finding F-1, pre-existing, outside scope).
+
+Delivered: /home/francesco/aminds-target-images/kernel8-r0567-s1-usbprobe/ (kernel8-r0567-s1-usbprobe.img 99a2406b..., config.txt
+36610662... = src/hal/rpi4/config.txt with only kernel= changed plus the Italian first line, SHA256SUMS); the top-level SHA256SUMS
+rewritten and checked. Rollback: kernel8-r0565-shipped/. This replaces, for the sitting, R0567's unstacked 175b3acc... (not delivered).
