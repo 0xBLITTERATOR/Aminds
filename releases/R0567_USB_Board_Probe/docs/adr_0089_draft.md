@@ -4,7 +4,7 @@ ADR-0089 - Native USB Input's board probe: the BCM2711 PCIe path, the probe imag
 Status: PROPOSED, revision 4 (2026-11-23, after Gate 2 attempt 3). Not ratified. Gate 2 attempt 3 (narrow delta,
   blind, Opus) found B-3 and B-4 resolved and returned BLOCKED only on one wording defect, B-5, with conditions
   C-16..C-21 and notes N-9..N-13 (docs/gate2/blind_review_3.md); revision 4 applies all of them, with no design
-  change (docs/gate2/response_3.txt); the reviewer: a mechanical check of those lines suffices, no further blind
+  change (docs/gate2/response_3.md); the reviewer: a mechanical check of those lines suffices, no further blind
   attempt. Gate 2 attempt 2 (targeted, blind, Opus) had returned BLOCKED on B-3 and B-4, both introduced by revision 2,
   with conditions C-7..C-15 and notes N-1..N-8 (docs/gate2/blind_review_2.md); revision 3 applied all of them
   (docs/gate2/response_2.md). Before it, attempt 1
@@ -597,7 +597,7 @@ REVISION LOG
 ------------
 
 - Revision 4 (2026-11-23, after Gate 2 attempt 3, BLOCKED on B-5 only; docs/gate2/blind_review_3.md, dispositions in
-  docs/gate2/response_3.txt): B-5 the alignment sentence reworded "may ... IMPLEMENTATION DEFINED ... not stated"
+  docs/gate2/response_3.md): B-5 the alignment sentence reworded "may ... IMPLEMENTATION DEFINED ... not stated"
   (conventions row; spec S8); C-16, C-17 DISABLE's guard reads USBSTS now and is evaluated in order (D8.4); C-18 an
   all-ones id or w50 after the notify is not evidence (D6.2); C-20 D6.2 (3) reworded, H9b NOT SEPARABLE; N-12 the
   threshold's citation split (:30 defines, :471-472 compare). C-19 in the sitting plan; C-21, N-9..N-11, N-13 in the

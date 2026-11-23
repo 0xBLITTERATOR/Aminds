@@ -2,7 +2,7 @@ SPEC - R0567 *The USB board probe* (P2 of Native USB Input): Gate 1's technical 
 ============================================================================================
 
 Status: revision 4, 2026-11-23, after Gate 2 attempt 3 (BLOCKED on the wording defect B-5 only:
-docs/gate2/blind_review_3.md; every finding applied, docs/gate2/response_3.txt; the reviewer: a mechanical check of the
+docs/gate2/blind_review_3.md; every finding applied, docs/gate2/response_3.md; the reviewer: a mechanical check of the
 changed lines suffices, no further blind attempt). Revision 3 followed attempt 2 (docs/gate2/blind_review_2.md,
 docs/gate2/response_2.md), revision 2 attempt 1 (docs/gate2/blind_review_1.md, docs/gate2/response_1.md). PROPOSED
 with ADR-0089 revision 4 (docs/adr_0089_draft.md). Input of the coordinator's mechanical check and, once he ratifies
@@ -901,7 +901,7 @@ AT-9 S1 (his): read_s1.py on r0567_s1_usbprobe.log, given his report (--desktop,
   order, two T-SEQ scenarios; C-18 all-ones id or w50 after the notify is not evidence, T-ENC pinned, a T-SEQ scenario;
   C-20 the reader's H9b rule (and L9's text); C-21 K9d's killer M9 (e) named in three places; N-9 the duplicated
   T-SEQ scenarios merged; N-10 M9 (e) over *.h; N-11 the reader's H9a INFO rule; N-13 usb_probe.h in T-STRUCT (f).
-  No design change. Dispositions: docs/gate2/response_3.txt.
+  No design change. Dispositions: docs/gate2/response_3.md.
 - Revision 3 (2026-11-23, after Gate 2 attempt 2, BLOCKED on B-3 and B-4): B-3 DISABLE's two guarded halves (6.2),
   LD's skipped/unreadable forms, T-SEQ's stuck-CNR/HCRST and all-ones cases, K26, K28; B-4 H9 split into H9a/H9b
   (S7, L8, L9, the reader); C-7 T-STRUCT (f) scoped; C-8 pre=1 on L8/L9, the reader's E1, a T-SEQ case, the softened
