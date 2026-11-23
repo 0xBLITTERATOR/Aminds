@@ -1,7 +1,7 @@
 R0569 - SPECIFICATION: the Disk Menu's long file names (revision 1)
 ====================================================================
 
-Status:   RATIFIED 2026-11-23 by his answers (risposte.md); text at commit TEXTCOMMIT.
+Status:   RATIFIED 2026-11-23 by his answers (risposte.md); text at commit 3716e09c.
           ("a: tutte raccomandate (Recommended)": D1 a names up to 255 characters, D2 a cut at the end with the empty
           square as today, D3 a the board check rides on R0567's S1 boot, or a boot of its own if R0569 is not ready.)
 Governs:  docs/adr/0086-disk-menu.md, Amendment A2 (the Decision, A2.1-A2.8, is the normative text; this file
