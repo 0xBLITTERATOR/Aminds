@@ -1,0 +1,181 @@
+R0569 - SPECIFICATION: the Disk Menu's long file names (revision 1)
+====================================================================
+
+Status:   RATIFIED 2026-11-23 by his answers (risposte.md); text at commit 3716e09c.
+          ("a: tutte raccomandate (Recommended)": D1 a names up to 255 characters, D2 a cut at the end with the empty
+          square as today, D3 a the board check rides on R0567's S1 boot, or a boot of its own if R0569 is not ready.)
+Governs:  docs/adr/0086-disk-menu.md, Amendment A2 (the Decision, A2.1-A2.8, is the normative text; this file
+          is the specification of what the code and the tests do under it). Where the two disagree, the ADR wins.
+Model:    Sonnet 5.5 (Gate Model Policy; no new architecture).
+Citations: every file:line below is re-grepped by specs/verify_citations_gate1.sh (output in docs/gate1/).
+Scope:    HAL only. src/hal/rpi4/am_disk_select.h, src/hal/rpi4/am_disk_menu.c, and their tests. The machine, the
+          Reference, the Oracle, FatFs, the storage unit, am_fb_rpi4.{c,h} and main.c are not edited.
+
+1. WHAT CHANGES (the code is exactly this)
+------------------------------------------
+
+1.1 src/hal/rpi4/am_disk_select.h
+    - `#define AM_DISK_SELECT_NAME 64u` becomes `256u`   (line 66; the one constant).
+    - The comments quoting the bound are rewritten: "64 is that bound's own order" (lines 54-56) gives A2.1's reason
+      (256 = FF_LFN_BUF + 1 = sizeof FILINFO.fname); "256 x 64 B = 16,384 B" (line 60) becomes 65,536 B;
+      AM_DS_REFUSE_LONG's comment (line 104) says "256 characters or more".
+    - No other line of the unit changes. The refusal, the add, the sort, set_current and the key buffer are written
+      against the constant (am_disk_select.c:14, :23, :65-67, :70, :91, :100, :115, :122, :150-152).
+
+1.2 src/hal/rpi4/am_disk_menu.c, function am_dm_row_text, default case (the list rows, line 534)
+    - `dm_put(out, AM_DM_NAME_COL, dm_entry(n, idx), AM_DM_COLS - AM_DM_NAME_COL);`
+      becomes
+      `dm_put3(out, "  ", dm_entry(n, idx), "");`
+    - A comment says: the two spaces are the cursor margin (AM_DM_NAME_COL = 2 cells); a name of up to 78
+      characters is drawn whole, a longer one is cut by spec 6.1's rule (ADR-0086 A2.3).
+    - No new function, no new member, no new state; the [pure] group's pinned function set is unchanged.
+
+1.3 Nothing else in src/, include/, tests/ (the repository's checks), tools/ or CMakeLists.txt's option list.
+    CMakeLists.txt gains R0569's test targets (new lines in the R0569 block only).
+
+2. THE LIST ROW (spec 6.1's rule applied to the one row that lacked it)
+-----------------------------------------------------------------------
+
+Let ln be the length of the entry's name (bytes up to its NUL) and lp = 2 (the margin), lq = 0.
+
+2.1 ln <= 78  (lp + ln + lq <= 80): cells 0-1 blank, cells 2 .. 2+ln-1 the name's bytes, the rest blank.
+              Identical, byte for byte, to R0564's row: R0564's dm_put drew `name` from cell 2 at most 78 cells.
+2.2 ln >= 79:  cells 0-1 blank, cells 2-78 the first 77 bytes of the name, cell 79 = AM_DM_CELL_CUT (0x7F).
+              (R0564 drew 78 bytes and no mark: the name looked complete.)
+2.3 The row's attribute is unchanged: AM_DM_ATTR_BAR when idx == cursor, else AM_DM_ATTR_TEXT. Rows 0-2, 13-15 and the
+    rows past the last entry are untouched. The title's "n/count" is untouched.
+2.4 Bytes of the name at or above 0x80 and bytes below 0x20 pass through as they do today (the renderer maps what is
+    outside 0x20..0x7E to the substitute glyph, am_disk_menu.h on am_dm_row_text). The cut mark is 0x7F, a byte
+    outside that range, so it is drawn as the substitute glyph like the drive and status rows' (R0564 spec 6.1).
+2.5 The drive row, the status row and every other row are not edited and are byte-identical to R0564's for every
+    input (they call dm_put3 already).
+
+3. THE CATALOGUE (the unit, with the constant at 256)
+-----------------------------------------------------
+
+3.1 am_disk_select_add accepts a name of 0..255 characters, storing it whole and NUL-terminated; it refuses 256 or
+    more (returns 0, count unchanged), never truncating. am_disk_select_refusal gives AM_DS_REFUSE_LONG for the same
+    names, after AM_DS_REFUSE_FULL (count >= AM_DISK_SELECT_MAX) is tested first, as add does.
+3.2 am_disk_select_sort orders the 256-byte names by D6.4's rule (case-insensitive ASCII, bytes unsigned, ties
+    byte-exact), over the whole name, however long the common prefix.
+3.3 am_disk_select_set_current finds a name by its whole 255 characters.
+3.4 ks_catalog_entry, ks_catalogue_boot and the boot's lookup (main.c:1889, :1927, :2092) are not edited; with the
+    bound at 256 a name of 64..255 characters is a catalogue entry and the lookup of a 64..255-character power-on
+    name gives CATALOGUED; a 256-character name gives FOREIGN with the print "[R0564] not in the catalogue: <name>
+    (name too long)".
+
+4. COST AND PLACEMENT (recorded, not a reason; A2.4, A2.5)
+----------------------------------------------------------
+
+4.1 sizeof(am_disk_select_t) = 12 + 256 x 256 = 65,548 (was 16,396). Every .bss object after g_disk_select moves by
+    0xC000. Gate 3 records the map before and after and the verdict of check_cck_structure.sh --verify on R0569's F
+    image (SAME or DIFFERS), which decides the sitting (A2.6).
+4.2 The boot's sort and print: A2.5's figures (about 8.4 MB of byte moves, at most about 28 ms under the stated
+    assumption; the catalogue print about 6.2 s of UART for 256 names of 255 characters, about 0.13 s on his card).
+    All before the machine starts.
+
+5. THE TESTS (R0569's own tests/host/; each states what it proves and what a pass cannot mean)
+----------------------------------------------------------------------------------------------
+
+Their targets are in CMakeLists.txt's R0569 block and in verify's list; each is a ctest and each runs in `verify`.
+
+5.1 T-LN-CAT  (test_dm_longname_cat.c, on am_disk_select.c alone)  -- ADR A2 Acceptance H1
+    a. _Static_assert(AM_DISK_SELECT_NAME == FF_LFN_BUF + 1u), compiled against third_party/fatfs/ffconf.h and the
+       unit's header (the tie A2.1 puts in a test), and sizeof(((FILINFO*)0)->fname) == AM_DISK_SELECT_NAME.
+    b. A name of 255 characters: refusal 0, add 1, strlen(stored) == 255, the stored bytes equal.
+       A name of 256: AM_DS_REFUSE_LONG, add 0, count unchanged. 63 and 64: both accepted whole.
+    c. His card: the 31 names in the log's directory order (data/card_31.inc, from logs/r0565_c1_f_spooky.log lines
+       listing "[R0463] storage: entry", the "._" forks and non-.adf names dropped as R0479's filter does), all 31
+       accepted, count == 31; after the sort Altered Beast Disk 1 is at index 0, Disk 2 at 1, Samurai at 22 (1-based
+       23), Shinobi at 23, Wb13_1.adf at 29, XENON.ADF at 30; sorted() holds; every name is found by
+       set_current and current lands on its own index; no name is lost.
+    d. Two names equal over their first 100 characters and differing at 101 (and two differing at character 255):
+       the sort orders them by the difference, set_current finds each one apart, neither is truncated.
+    e. FULL is still tested first for a long name (R0564's case, kept).
+
+5.2 T-LN-LOOK (test_dm_longname_look.c and ref_dm_wrap.c)  -- ADR A2 Acceptance H3
+    a. The pinned reference: ref/am_disk_menu_r0564.c is a verbatim copy of src/hal/rpi4/am_disk_menu.c at the base
+       commit (R0564's text code), its sha256 pinned in the test (a copy whose hash differs fails at start-up, the
+       pattern of R0564's T-OLD and dm_test.h's dm_file_sha256_is). Its twelve public symbols are renamed by macros in
+       ref_dm_wrap.c, so both composers link into one executable.
+    b. IDENTITY (exhaustive): for every name length 0..78 (names of distinct, index-dependent bytes), for count in
+       {0, 1, 9, 10, 11, 16, 25}, for every cursor/awaiting/place case, for every status 0..9, every answered
+       outcome 0..8, every drive value 0..2, busy 0/1, current/req_index over the cases, and every row 0..15: the
+       80 cells and the attribute byte of the new am_dm_row_text equal the reference's. (About 10^5 combinations x 16
+       rows.) The foreign name has the same length.
+    c. THE CUT: for every name length 79..255, every list row: cells 0-1 blank, cells 2-78 the first 77 bytes,
+       cell 79 == AM_DM_CELL_CUT, the attribute unchanged; and against the reference on the same input, cells 0-78
+       are equal and only cell 79 differs (the reference draws byte 78 there, with no mark).
+    d. THE EDGE: length 78 whole (no mark), 79 first cut.
+    e. His card, page 1 and page 3, the research record's section 4 rows exactly (the 71-character names whole, 73 cells;
+       Samurai whole; "Inserting ...(Disk 1 of 2).a" + mark; the busy drive rows cut), by comparison with strings
+       written in the test.
+    f. The drive and status rows are unchanged for every length 0..255: equal to the reference's.
+
+5.3 T-LN-SWAP (test_dm_longname_swap.c, including R0564's test_dm_swap.c as a harness)  -- ADR A2 Acceptance H2
+    a. A 64-character power-on name that is on the card is CATALOGUED, with current on it (R0564 had FOREIGN).
+    b. A 256-character name past the bound: FOREIGN and the print "(name too long)".
+    c. A card of Altered Beast Disk 1 and 2 (the exact 71-character names) and others: Return on Disk 1 reaches the
+       card's load with the full name (the fake card records the name it was asked for), the status row draws
+       "Inserting " + the name cut as R0564 draws it (the 71-character name is two cells too wide: the cut mark at
+       cell 79), and the drive then reads CATALOGUED with current on Disk 1.
+    The amended assertions of R0564's own test_dm_swap.c (the 64-character case) are amended where they live.
+
+5.4 T-LN-FAT (test_dm_longname_fat.c, make_longname_images.sh)  -- ADR A2 Acceptance H4
+    On a FAT32 image built by the pinned dosfstools 4.2 and mtools 4.0.48 (the R0463 recipe; never FatFs's f_mkfs) holding
+    the three exact names (Altered Beast Disk 1 and 2, Samurai) and one name of 255 characters, each a file of 901,120
+    synthetic bytes: am_storage_list_each lists each name whole; the callback feeds the real am_disk_select_add (the
+    filter of ks_catalog_entry transcribed: not a directory, not "._", ends .adf/.ADF), so the catalogue holds the four,
+    none refused; each is loaded BY ITS CATALOGUE NAME through am_storage_load and its 901,120 bytes equal the file's.
+    Proves on the host the one storage path the board has not run at these lengths (more LFN entries per name than
+    Shinobi's three; the 255-character name is the maximum).
+
+5.5 The amended assertions of R0564's tests (amended where they live, ADR A2.8 rows):
+    - test_dm_catalogue.c: "63 accepted, 64 refused" becomes "255 accepted, 256 refused"; the "full is tested first"
+      name of 70 characters stays valid.
+    - test_dm_swap.c: the 64-character case becomes a 256-character case (FOREIGN, "(name too long)"); the fake
+      card's load records the name it was asked for (a harness addition, T-LN-SWAP's input).
+    - test_dm_menu.c: "a list row holds a 63-character name whole" becomes "holds a 78-character name whole"; the
+      busy-row cut test keeps its 63-character name (the rule, unchanged).
+    R0479's test_disk_select.c scales itself with AM_DISK_SELECT_NAME + 8 and runs unchanged.
+
+6. MUTANTS (killed or the release does not pass; tests/host/mutate_longname.sh, on a scratch copy of the three units; the repository is never changed)
+------------------------------------------------------------------------------------------------------------------------------------------------------
+
+The unmutated copy passes first. An anchor that does not match exactly once is an ERROR of the runner, not a pass. Each mutant must make the NAMED
+test fail (a build error counts, and the runner says so). The runner builds T-LN-CAT and T-LN-LOOK directly with cc; T-LN-SWAP and T-LN-FAT need the
+machine library, the extracted driver and FatFs, so they run in ctest, and the Gate 3 record shows one hand-made mutant of each. The runner is
+DISABLED in ctest (run by name, as R0564's mutant runners are). M1-M3 run twice: once whole (the _Static_assert tie fails the build), once with
+-DR0569_SKIP_TIE (the tie compiled out, so the runtime assertions alone must fail: the tie is not the only killer).
+
+  M1  AM_DISK_SELECT_NAME 256 -> 255              T-LN-CAT (255 characters refused; the tie)
+  M2  AM_DISK_SELECT_NAME 256 -> 128              T-LN-CAT (the tie; the runtime assertions)
+  M3  AM_DISK_SELECT_NAME 256 -> 512              T-LN-CAT (256 accepted; the tie to FF_LFN_BUF + 1)
+  M4  add: the 64-byte copy limit back            T-LN-CAT b (stored whole)
+  M5  add: stops at the bound, not refusing       T-LN-CAT b (the 256-character name refused, not truncated)
+  M6  refusal(): the LONG bound one too high      T-LN-CAT b
+  M7  sort: key[] fixed at 64 bytes               T-LN-CAT (a crash or a wrong order on names over 64 characters)
+  M8  order(): compare stops at 64 characters     T-LN-CAT d ('a' against 'Z' at character 101: only the case-insensitive pass orders it)
+  M9  set_current: compares 64 characters         T-LN-CAT d
+  M10 menu: the list row back to dm_put (no cut)  T-LN-LOOK c (cell 79 unmarked)
+  M11 menu: the mark one cell early               T-LN-LOOK b (identity at 78 characters)
+  M12 menu: a cut with no mark (cell 79 blank)    T-LN-LOOK b, c
+  M13 menu: the cut starts at 78 (78 cut)         T-LN-LOOK b, d (identity at 78)
+  M14 menu: the mark is a blank, not 0x7F         T-LN-LOOK b, c
+  M15 menu: the margin 1 cell instead of 2        T-LN-LOOK b
+  M16 menu: the drive row changed too             T-LN-LOOK b, f
+  M17 the pinned copy changed by one line         T-LN-LOOK a (the hash, at start-up)
+
+7. WHAT A PASS DOES NOT MEAN
+---------------------------
+
+- Nothing here runs on the board. The image's data placement (4.1) and his eye on the panel are the sitting's (ADR A2.6).
+- The 31 names are the log's of 2026-11-22; a rename on the card changes them, not the tests.
+- T-LN-LOOK compares the composer's text, cell for cell; the glyph the renderer draws for 0x7F is R0564's T-PANEL's,
+  unchanged (am_fb_rpi4.c is not edited).
+
+8. ACCEPTANCE (the Release Document's AT-1 .. AT-8 map to this file's 5, 6 and the image checks)
+-------------------------------------------------------------------------------------------------
+
+Gate 3's record (docs/gate3_record.txt) states each test's result, the mutants' kill list, the .bss map, the
+check_cck_structure.sh --verify line read, the full verify and its identity checks.

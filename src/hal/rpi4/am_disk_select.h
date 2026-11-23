@@ -52,18 +52,23 @@
 #define AM_DISK_SELECT_LAMIGA  0x66u
 
 /* How many diskettes the catalogue can hold, and how long a name may be.
- * FatFs long names are bounded by FF_LFN_BUF; 64 is that bound's own order and
- * is checked at the call site rather than assumed here.
+ * R0569 (ADR-0086 Amendment A2.1, Francesco's D1 (a)): AM_DISK_SELECT_NAME is
+ * 256 = FF_LFN_BUF + 1 = sizeof the FILINFO.fname FatFs fills (third_party/fatfs
+ * ffconf.h:172, ff.h:271), so a name of up to 255 characters, the longest the
+ * boot's listing walk can hand over, fits and no file on the card is refused for
+ * its name. R0479's reason for 64 ("that bound's own order") did not hold. The
+ * tie to FF_LFN_BUF is a _Static_assert in R0569's T-LN-CAT, not an include here.
  *
  * R0564 (ADR-0086 D6.1, C-DM1 = 256, Francesco's Question 6 (a)): the bound was
  * 16 with no reason. The reason now: memory is not the limit (256 x 64 B =
- * 16,384 B against 6.9 MB of framebuffers); the boot's listing walk lists every
- * entry whatever the bound; the sorted print adds about 2.0 s of UART at 256
+ * 16,384 B against 6.9 MB of framebuffers - since R0569, 256 x 256 = 65,536 B,
+ * ADR-0086 A2.4); the boot's listing walk lists every
+ * entry whatever the bound; the sorted print adds about 2.0 s of UART at 256 (6.2 s for 256 names of 255 characters, A2.5)
  * entries (computed); the menu pages (10 rows a page, 26 pages); the card has
  * one directory, so the bound is set so that a collection, not one title,
  * fits. The number itself is a convention (C-DM1, owner Francesco). */
 #define AM_DISK_SELECT_MAX     256u
-#define AM_DISK_SELECT_NAME    64u
+#define AM_DISK_SELECT_NAME    256u
 
 typedef struct {
     /* The three modifiers, as the event stream last reported them. */
@@ -101,7 +106,8 @@ void am_disk_select_sort(am_disk_select_t *s);
 
 /* R0564 (ADR-0086 D6.2): why am_disk_select_add would refuse `name`: 0 if it
  * would be accepted, AM_DS_REFUSE_FULL if the catalogue is full (tested first,
- * as add does), AM_DS_REFUSE_LONG if the name is 64 characters or more. */
+ * as add does), AM_DS_REFUSE_LONG if the name is 256 characters or more
+ * (64 or more until R0569, ADR-0086 A2.1). */
 #define AM_DS_REFUSE_FULL  1
 #define AM_DS_REFUSE_LONG  2
 int am_disk_select_refusal(const am_disk_select_t *s, const char *name);

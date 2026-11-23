@@ -1,0 +1,7 @@
+releases/R0569_Disk_Menu_Long_Names/tests/host/test_dm_longname_cat.c:15:1: error: static assertion failed: "AM_DISK_SELECT_NAME is FF_LFN_BUF + 1 (ADR-0086 A2.1)"
+   15 | _Static_assert(AM_DISK_SELECT_NAME == FF_LFN_BUF + 1u, "AM_DISK_SELECT_NAME is FF_LFN_BUF + 1 (ADR-0086 A2.1)");
+      | ^~~~~~~~~~~~~~
+releases/R0569_Disk_Menu_Long_Names/tests/host/test_dm_longname_cat.c:16:1: error: static assertion failed: "AM_DISK_SELECT_NAME is sizeof FILINFO.fname (ADR-0086 A2.1)"
+   16 | _Static_assert(sizeof(((FILINFO *)0)->fname) == AM_DISK_SELECT_NAME, "AM_DISK_SELECT_NAME is sizeof FILINFO.fname (ADR-0086 A2.1)");
+      | ^~~~~~~~~~~~~~
+cc exit=1

@@ -1,0 +1,20 @@
+=== R0564 T-SWAP (the F image's path) ===
+--- the boot: the sort, the print, the lookup, the drive word (C-8)
+  [FAIL] a 64-character name is an entry (ADR-0086 A2.1): CATALOGUED, current on it, no refusal print  (line 276)
+--- ARMED from the menu: the publication wait, the take, the eject, the countdown, the insert; the menu closes
+--- SAME at first sight: Return on the diskette in the drive closes the menu with no swap, no Inserting drawn (C-1)
+--- SAME at the take (the re-check on the take's own facts)
+--- REFUSED_PENDING: a request seen while the interval runs is taken at once, refused, the menu stays open (C-1: no Inserting)
+--- REFUSED_EJECT: the eject refused, current back on prev, the drive word unchanged, the menu open
+--- REFUSED_KEPT: sectors outstanding, re-inserted, current back on prev
+--- EMPTY_LOAD: the load failed, DF0 EMPTY, current on the incoming; a request on the same entry then swaps (D5's recovery)
+--- EMPTY_ARM: am_disk_swap_begin refused (an unwired countdown), DF0 EMPTY
+--- the 6-field bound: no publication carries the row; dm_take_late counted; the bound counts g_dm_fields
+--- C-5 (b): a request still pending when RESET closed the menu is taken at first sight, swaps, dm_take_late stays 0
+--- both requesters reach ks_disk_swap; a gesture taken first in the same field overtakes the menu's request (REFUSED_PENDING)
+--- the restore rule for the gesture too (Question 15 a): a refused eject leaves current on the diskette in the drive
+--- FOREIGN: the drive row shows the power-on name; Return on entry 0 swaps (no SAME); a refused eject leaves FOREIGN
+--- the menu's prints: opened and closed at a field
+T-SWAP: 71 checks, 1 FAIL
+[FAIL] T-SWAP
+exit=1

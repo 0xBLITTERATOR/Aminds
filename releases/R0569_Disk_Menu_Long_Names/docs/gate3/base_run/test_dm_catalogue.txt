@@ -1,0 +1,10 @@
+--- the bound: 256 accepted, the 257th refused as FULL
+--- names: 255 characters accepted whole, 256 refused as LONG (never truncated); 63 and 64 both accepted (ADR-0086 A2.1; R0564 had 63 and 64)
+  [FAIL] 255 characters accepted whole  (/home/francesco/aminds-build/r0569-gate0-wt/releases/R0564_Disk_Menu/tests/host/test_dm_catalogue.c:45)
+  [FAIL] 256: AM_DS_REFUSE_LONG, refused  (/home/francesco/aminds-build/r0569-gate0-wt/releases/R0564_Disk_Menu/tests/host/test_dm_catalogue.c:47)
+  [FAIL] 64 characters accepted whole (R0564 refused it)  (/home/francesco/aminds-build/r0569-gate0-wt/releases/R0564_Disk_Menu/tests/host/test_dm_catalogue.c:52)
+--- the sort: case-insensitive ASCII, total, stable; a card order that is not alphabetical (Context 13)
+--- the gesture cycles the sorted order (am_disk_select_take unchanged)
+T-CAT: 279 checks, 276 PASS, 3 FAIL
+[FAIL] T-CAT
+exit=1

@@ -26,7 +26,7 @@ static int sorted(const am_disk_select_t *s)
 
 int main(void)
 {
-    char nm[80];
+    char nm[300];   /* R0569: was 80; names go to 256 characters (ADR-0086 A2.1) */
     unsigned i;
 
     SECTION("the bound: 256 accepted, the 257th refused as FULL");
@@ -39,12 +39,17 @@ int main(void)
     memset(nm, 'x', 70); nm[70] = '\0';
     CHECK(am_disk_select_refusal(&g_s, nm) == AM_DS_REFUSE_FULL, "full is tested first (as add does), even for a long name");
 
-    SECTION("names: 63 characters accepted, 64 refused as LONG (never truncated)");
+    SECTION("names: 255 characters accepted whole, 256 refused as LONG (never truncated); 63 and 64 both accepted (ADR-0086 A2.1; R0564 had 63 and 64)");
     am_disk_select_init(&g_s);
-    memset(nm, 'a', 63); nm[63] = '\0';
+    memset(nm, 'a', 255); nm[255] = '\0';
+    CHECK(am_disk_select_refusal(&g_s, nm) == 0 && am_disk_select_add(&g_s, nm) == 1 && strlen(g_s.name[0]) == 255u, "255 characters accepted whole");
+    memset(nm, 'b', 256); nm[256] = '\0';
+    CHECK(am_disk_select_refusal(&g_s, nm) == AM_DS_REFUSE_LONG && am_disk_select_add(&g_s, nm) == 0 && g_s.count == 1u, "256: AM_DS_REFUSE_LONG, refused");
+    am_disk_select_init(&g_s);
+    memset(nm, 'c', 63); nm[63] = '\0';
     CHECK(am_disk_select_refusal(&g_s, nm) == 0 && am_disk_select_add(&g_s, nm) == 1 && strlen(g_s.name[0]) == 63u, "63 characters accepted whole");
-    memset(nm, 'b', 64); nm[64] = '\0';
-    CHECK(am_disk_select_refusal(&g_s, nm) == AM_DS_REFUSE_LONG && am_disk_select_add(&g_s, nm) == 0 && g_s.count == 1u, "64: AM_DS_REFUSE_LONG, refused");
+    memset(nm, 'd', 64); nm[64] = '\0';
+    CHECK(am_disk_select_refusal(&g_s, nm) == 0 && am_disk_select_add(&g_s, nm) == 1 && strlen(g_s.name[1]) == 64u, "64 characters accepted whole (R0564 refused it)");
     CHECK(am_disk_select_refusal(&g_s, "ok.adf") == 0, "an ordinary name: 0");
 
     SECTION("the sort: case-insensitive ASCII, total, stable; a card order that is not alphabetical (Context 13)");
