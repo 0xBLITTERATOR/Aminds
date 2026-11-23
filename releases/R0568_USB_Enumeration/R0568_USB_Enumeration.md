@@ -1,8 +1,8 @@
 R0568 - NATIVE USB INPUT, P3: ENUMERATION ON CORE 3 (the worker, the xHCI host, the hub and its TT, plug and unplug)
 ====================================================================================================================
 
-Status (2026-11-23): DRAFT. Gate 0 DONE (docs/gate0_research.txt and docs/gate0/). Two questions for Francesco, D1 (the
-Route String's source) and D2 (S2 with a corrective S1), in docs/gate0/domande.txt. Next: Gate 1 (ADR-0090 in full,
+Status (2026-11-23): DRAFT. Gate 0 DONE (docs/gate0_research.md and docs/gate0/). Two questions for Francesco, D1 (the
+Route String's source) and D2 (S2 with a corrective S1), in docs/gate0/domande.md. Next: Gate 1 (ADR-0090 in full,
 ADR-0088 Addendum A1 if D1 a, the spec specs/usb_host.md, his Italian sheet), then the blind Gate 2 on Opus, then his
 ratification, BEFORE ANY CODE. Branch r0568-gate0 from origin/main 09a66ad7. No src/ change; nothing built; nothing on
 the board.
@@ -22,7 +22,7 @@ WHAT OPENS IT
 - His instructions, verbatim: "ok avvia automaticamente e non chiedermi conferma"; "Ok parallelizza tutto il
   possibile". Ratifications of new ADR text and the board sitting remain his.
 
-SCOPE (the proposal of docs/gate0_research.txt; ratified as ADR-0090)
+SCOPE (the proposal of docs/gate0_research.md; ratified as ADR-0090)
 1. The core-3 USB worker (sections 2.2-2.7): core 0 brings up PCIe and sends the notify at initialisation (ADR-0089's
    path) and hands the controller's address to core 3 by one release-store; core 3 owns the xHCI from CNR to power-off;
    paced by WFE on core 3's own event stream (EVNTI 11, about one poll every 76 us), no interrupt, no GIC; the third
@@ -79,12 +79,12 @@ ACCEPTANCE (draft; Gate 1 makes it final in the spec)
 - AT-7 R-SMP-MAPCOUPLE's mechanical re-check (T-MMU on the USB image).
 - AT-8 The behavioural mutants killed.
 - AT-9 verify VERIFY_EXIT=0 on a clean clone, alone under the timing lock.
-- AT-10 Sitting S2 (docs/gate0/sitting_plan.txt): read_s2.py's VERDICT PASS and his "demo come sempre si"; the
+- AT-10 Sitting S2 (docs/gate0/sitting_plan.md): read_s2.py's VERDICT PASS and his "demo come sempre si"; the
   hypotheses H18-H29 each CONFIRMED, REFUTED or NOT REACHED as information.
 - AT-11 ADR-0088's owed row (the four USB 2.0 package files) discharged, the Gate 2 reviewer accepting
-  docs/gate0/sources_r0568.txt §2.
+  docs/gate0/sources_r0568.md §2.
 
-SITTING. S2, one boot (docs/gate0/sitting_plan.txt): the USB-host image, Spooky Town, keyboard in a black socket and
+SITTING. S2, one boot (docs/gate0/sitting_plan.md): the USB-host image, Spooky Town, keyboard in a black socket and
 mouse in a blue socket, joystick replugged from a black to a blue socket. Batching: joins any visit already scheduled;
 with D2 (a), a corrective S1's visit.
 

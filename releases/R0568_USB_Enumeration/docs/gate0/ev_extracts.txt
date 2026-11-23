@@ -1,8 +1,8 @@
-R0568 GATE 0 - SHORT VERBATIM EXTRACTS (cited "X<n>" by docs/gate0_research.txt)
+R0568 GATE 0 - SHORT VERBATIM EXTRACTS (cited "X<n>" by docs/gate0_research.md)
 ================================================================================
 
 The documents are their publishers' and are not committed (R0460's practice; ADR-0088 S7). Local copies, with
-sha256, are in docs/gate0/sources_r0568.txt. Text layers extracted with pypdf 5.4.0 (R0566's script, run under
+sha256, are in docs/gate0/sources_r0568.md. Text layers extracted with pypdf 5.4.0 (R0566's script, run under
 python3 -I); quotations are verbatim from the text layer, line breaks flattened, "..." an omission. PDF page numbers
 ("p.n") are the text layer's page markers; for USB 2.0 the printed folio is the PDF page minus 28.
 

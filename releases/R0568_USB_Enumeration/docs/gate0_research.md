@@ -13,12 +13,12 @@ Standing: Gate 0 of a release (Manifest v2.2 §11; Roadmap v2.3 §9B, P3's row).
 Non-normative where it disagrees with the Manifest, the Roadmap, a ratified ADR or the active state file (§11.1).
 
 Files of this record (all under releases/R0568_USB_Enumeration/):
-  docs/gate0_research.txt      this record (cited "R0568 G0 n.m")
+  docs/gate0_research.md      this record (cited "R0568 G0 n.m")
   docs/gate0/ev_extracts.txt   short verbatim extracts with pages (cited "X<n>")
-  docs/gate0/sources_r0568.txt the sources read here, their pins, and the dispositions of the four USB 2.0 files
-  docs/gate0/sitting_plan.txt  the minimal plan for S2 (Italian, his table form)
-  docs/gate0/domande.txt       the questions for Francesco (Italian)
-  R0568_USB_Enumeration.txt    the Release Document draft
+  docs/gate0/sources_r0568.md the sources read here, their pins, and the dispositions of the four USB 2.0 files
+  docs/gate0/sitting_plan.md  the minimal plan for S2 (Italian, his table form)
+  docs/gate0/domande.md       the questions for Francesco (Italian)
+  R0568_USB_Enumeration.md    the Release Document draft
 
 Grades. [PRIMARY] a source ADR-0088 S1 makes primary, read at the cited page: an ESTABLISHED fact for the controller's
   or the bus's programming model. [PRIMARY-CAND] a primary-grade text not yet admitted (section 0.2). [VENDOR] ADR-0088
@@ -47,13 +47,13 @@ Grades. [PRIMARY] a source ADR-0088 S1 makes primary, read at the cited page: an
   all'essenziale i run sulla board"; "ok avvia automaticamente e non chiedermi conferma"; "Ok parallelizza tutto il
   possibile".
 
-0.2 The sources (pins in docs/gate0/sources_r0568.txt).
+0.2 The sources (pins in docs/gate0/sources_r0568.md).
   - xHCI 1.2c (Intel 868295) [PRIMARY], read with the VL805 an xHCI 1.0 controller (ADR-0088 S1: "a 1.1 or 1.2
     feature is used only behind the capability bit that announces it").
   - USB 2.0 (the usb.org package of 2025-06-03) chapters 7.1.7, 9 and 11 and both errata [PRIMARY]; R0566 read
     chapters 9 and 11; this record re-reads the parts P3 builds on, page by page.
   - The four package files ADR-0088 S1 owes before P3's Gate 2 (the LPM ECN and its errata, the IAD ECN, the
-    TEST_MODE ECN): READ COVER TO COVER here and dispositioned (sources_r0568.txt §2). None changes what P3 must do
+    TEST_MODE ECN): READ COVER TO COVER here and dispositioned (sources_r0568.md §2). None changes what P3 must do
     except one parser rule (IAD: skip type 0x0B by bLength). The owed row of ADR-0088's Register is DISCHARGED at this
     Gate 0, subject to Gate 2's acceptance.
   - HID 1.11 [PRIMARY]: two facts only (the class Get_Descriptor request, §7.1.1; the default idle rates, §7.2.4).
@@ -61,7 +61,7 @@ Grades. [PRIMARY] a source ADR-0088 S1 makes primary, read at the cited page: an
   - USB 3.2 Revision 1.1 (usb.org, June 2022), section 8.9 "Route String Field" [PRIMARY-CAND]: FETCHED AND PINNED,
     NOT ADMITTED. xHCI 1.2c defines the Slot Context's Route String only by reference: "The format of the Route String
     is defined in section 8.9 the USB3 specification" (p.408, X1). No admitted source carries the format. ADR-0088 S5:
-    every source not named "needs asking". Question D1 to Francesco (domande.txt).
+    every source not named "needs asking". Question D1 to Francesco (domande.md).
   - The S2 lineage [HYP] (rpi-6.12.y xhci-pci.c at dcc3a57b, through R0566's notes): the VL805 quirks only.
   - The Raspberry Pi documentation [VENDOR] at 97485d97: "The USB 2.0 lines on all four ports are connected to a
     single USB 2.0 hub within the VL805" (usb-bus-on-raspberry-pi.adoc:34, sha256 b5ee38f0...); "1200mA total across
@@ -112,7 +112,7 @@ Grades. [PRIMARY] a source ADR-0088 S1 makes primary, read at the cited page: an
         p.293-294); a descriptor shorter than its defined length "is invalid and should be rejected", a longer one is
         walked by "the length returned rather than the length expected" (§9.5, p.288-289): the parse walks by bLength
         and skips every type it does not know. ESTABLISHED. The IAD ECN adds type 0x0B, "ignored by system software" on
-        older hosts (sources_r0568.txt §2.3). ESTABLISHED.
+        older hosts (sources_r0568.md §2.3). ESTABLISHED.
 
   The controller view [PRIMARY, xHCI 1.2c]:
   E1.6  A USB2 root port at attach goes to Disabled with CCS = CSC = 1 (§4.3, p.71); "After an attach event, the PED
@@ -187,7 +187,7 @@ Grades. [PRIMARY] a source ADR-0088 S1 makes primary, read at the cited page: an
         ResetTT 0x23/9; selectors PORT_CONNECTION 0, PORT_ENABLE 1, PORT_SUSPEND 2, PORT_OVER_CURRENT 3, PORT_RESET 4,
         PORT_POWER 8, PORT_LOW_SPEED 9, C_PORT_CONNECTION 16, C_PORT_ENABLE 17, C_PORT_SUSPEND 18,
         C_PORT_OVER_CURRENT 19, C_PORT_RESET 20, PORT_TEST 21, PORT_INDICATOR 22. The LPM errata re-issues Table 11-16
-        with the same codes for these and 10, 11, 12 added (sources_r0568.txt §2.2). ESTABLISHED.
+        with the same codes for these and 10, 11, 12 added (sources_r0568.md §2.2). ESTABLISHED.
   E2.5  Port power (§11.11, p.363-364; §11.5.1.2, p.340): a non-zero SetConfiguration puts every port in Powered-off;
         "If a hub implements power switching, no power is provided to the downstream facing ports while the hub is not
         configured" (§11.13, p.368); in a gang, PORT_POWER on one port powers the gang but does not move the other
@@ -197,7 +197,7 @@ Grades. [PRIMARY] a source ADR-0088 S1 makes primary, read at the cited page: an
         3 over-current, 4 reset, 8 power, 9 low speed, 10 high speed ("Full- or High-speed Device Attached" by the
         erratum), 11 test, 12 indicator; wPortChange bits 0-4 the C_ bits. Speed: bit 9 = LS; else bit 10 = HS; else FS
         (§11.12.6, p.368). Bit 5 is PORT_L1 / C_PORT_L1 under the LPM ECN, reachable only after a
-        SetAndTestPortFeature(PORT_L1) the host never sends; P3 masks it (sources_r0568.txt §2.1). ESTABLISHED;
+        SetAndTestPortFeature(PORT_L1) the host never sends; P3 masks it (sources_r0568.md §2.1). ESTABLISHED;
         the speed is read after C_PORT_RESET [CONV: the two texts disagree on when the LS bit is meaningful, p.455 vs
         p.457; after reset both hold].
   E2.7  Reset (§11.5.1.5, p.341; §11.24.2.13, p.463-465): "When the reset signaling is complete, the hub sets the
@@ -635,7 +635,7 @@ Grades. [PRIMARY] a source ADR-0088 S1 makes primary, read at the cited page: an
   D11 Error recovery and DEAD (1.6), the no-reinit rule (R-USB-REINIT).
   D12 Reporting: the cells, the log ring, the status-line field, the bounded drain (2.6); the "[USBH]" record grammar
       fixed before the sitting; the sitting's reader on the host.
-  D13 The sitting S2 (sitting_plan.txt).
+  D13 The sitting S2 (sitting_plan.md).
   D14 What does not change: src/machine/, include/aminds/, reference/, the Oracle, the guest's input (UART0), the virtual
       wire (P4), cores 0-2's code paths except core 0's init call and status field, every default image.
   Hypothesis register H18-H29 (1.7) beside ADR-0089's H1-H17; conventions table.
@@ -647,7 +647,7 @@ Grades. [PRIMARY] a source ADR-0088 S1 makes primary, read at the cited page: an
     | ADR-0084 D3.5 as amended by ADR-0089 row 1 | amendment: the same init-time caller in a USB-host image |
     | ADR-0089 D3 ("probe image only"), D4 (the DMA structures), D1.2 (pcie_rpi4 kept) | amendment / annotation |
     | ADR-0034 A2.4, the P3 row (ADR-0079 D1.3, ADR-0084 row 1, the third rule set) | annotation: decided by ADR-0090 |
-    | ADR-0088 S1, the owed row (the four package files) | annotation: discharged at R0568 Gate 0 (sources_r0568.txt §2) |
+    | ADR-0088 S1, the owed row (the four package files) | annotation: discharged at R0568 Gate 0 (sources_r0568.md §2) |
     | ADR-0074 D4.5 / R-SMP-MAPCOUPLE | annotation: fires again, re-checked |
     | SIMD Paths' R-PRES-CORE3 | annotation: core 3 now runs the USB worker in USB-host images; the row stays HELD |
     | ADR-0008, ADR-0057 | not amended |
@@ -656,24 +656,24 @@ Grades. [PRIMARY] a source ADR-0088 S1 makes primary, read at the cited page: an
   check_usb_worker.sh with usb_worker_scan.py and --selftest.
 
 4.3 ADR-0088 Addendum A1 (only if D1 a): USB 3.2 Revision 1.1, section 8.9 only (8.9-8.9.3, the Route String's
-  format), PRIMARY for the xHCI Slot Context's Route String field and for nothing else; pinned (sources_r0568.txt
+  format), PRIMARY for the xHCI Slot Context's Route String field and for nothing else; pinned (sources_r0568.md
   §3); every other section of USB 3.2 stays "needs asking" (S5). A pointer in ADR-0088 S1's table.
 
 4.4 Not needed: a Manifest change (Q4 a stands); an ADR-0008 amendment; a new memory type (D1 a, ADR-0089 D4.7
   leaves (b) open only to a release that finds the maintenance costly on core 3).
 
 
-5. THE MINIMAL SITTING PLAN FOR S2: docs/gate0/sitting_plan.txt (Italian). One boot. Summary: the USB-host image;
+5. THE MINIMAL SITTING PLAN FOR S2: docs/gate0/sitting_plan.md (Italian). One boot. Summary: the USB-host image;
   Spooky Town in DF0 (it runs with no input, so the three devices can leave the Pico); keyboard in a black socket,
   mouse in a blue socket, joystick in the other black socket at power-on; one unplug-and-replug of the joystick into
   the free blue socket during the demo; he moves the mouse, presses keys, moves and fires the joystick; the reader
   reads the tree, the TT path, U7, the hot-plug, rule L as information, throttled and temperature.
 
 
-6. THE RELEASE DOCUMENT DRAFT: R0568_USB_Enumeration.txt.
+6. THE RELEASE DOCUMENT DRAFT: R0568_USB_Enumeration.md.
 
 
-7. QUESTIONS FOR FRANCESCO: docs/gate0/domande.txt (Italian): D1 the Route String's source; D2 batching S2 with a
+7. QUESTIONS FOR FRANCESCO: docs/gate0/domande.md (Italian): D1 the Route String's source; D2 batching S2 with a
   corrective S1 by a stacked build. Everything else is the session's under "ok avvia automaticamente e non chiedermi
   conferma", recorded as PROPOSED for his ratification with ADR-0090.
 
