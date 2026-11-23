@@ -3,7 +3,7 @@ R0567 - NATIVE USB INPUT, P2: THE BOARD PROBE (PCIe, the VL805's firmware, the x
 
 Status (2026-11-23): Gate 2 attempt 2 (targeted, blind, Opus) BLOCKED on B-3 and B-4 with C-7..C-15 and N-1..N-8
 (docs/gate2/blind_review_2.md); every finding applied in ADR-0089 revision 3 (docs/adr_0089_draft.md), the spec
-revision 3 (specs/usb_probe.md), the sitting plan and his sheet (docs/gate1/); dispositions docs/gate2/response_2.txt.
+revision 3 (specs/usb_probe.md), the sitting plan and his sheet (docs/gate1/); dispositions docs/gate2/response_2.md.
 Attempt 1 (BLOCKED on B-1, B-2) was applied in revision 2 (docs/gate2/response_1.md). Next: a narrow blind delta check
 on B-3 and B-4 on Opus, then his ratification, BEFORE ANY CODE.
 (2026-11-23: this status said attempt 1 was applied and a narrow re-review was next, true until attempt 2. Fixed, not

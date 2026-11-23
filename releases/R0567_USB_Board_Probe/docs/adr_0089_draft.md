@@ -3,7 +3,7 @@ ADR-0089 - Native USB Input's board probe: the BCM2711 PCIe path, the probe imag
 
 Status: PROPOSED, revision 3 (2026-11-23, after Gate 2 attempt 2). Not ratified. Gate 2 attempt 2 (targeted, blind,
   Opus) returned BLOCKED on B-3 and B-4, both introduced by revision 2, with conditions C-7..C-15 and notes N-1..N-8
-  (docs/gate2/blind_review_2.md); revision 3 applies all of them (docs/gate2/response_2.txt). Before it, attempt 1
+  (docs/gate2/blind_review_2.md); revision 3 applies all of them (docs/gate2/response_2.md). Before it, attempt 1
   returned BLOCKED on B-1 and B-2 with C-1..C-6 and N-1..N-10 (docs/gate2/blind_review_1.md), applied in revision 2
   (docs/gate2/response_1.md). It goes next to a narrow blind delta check on Opus
   (gate-architecture-review; R0567's Gate 0 model decision), together with specs/usb_probe.md, and then to
@@ -586,7 +586,7 @@ REVISION LOG
 ------------
 
 - Revision 3 (2026-11-23, after Gate 2 attempt 2, BLOCKED on B-3 and B-4; docs/gate2/blind_review_2.md, dispositions in
-  docs/gate2/response_2.txt): B-3 DISABLE's guard narrowed into two halves (D8.4; noted beside choice (iii) in the
+  docs/gate2/response_2.md): B-3 DISABLE's guard narrowed into two halves (D8.4; noted beside choice (iii) in the
   status); B-4 H9 split into H9a [HYP] and H9b [INF/CONV, board-checked] and D6.2 reworded (noted beside choice (ii));
   C-8 consequence (4), evidence pre-existing (D6.2, R-USBP-FWEVID); C-9 S8's validity test before the USBSTS read
   (conventions); C-13 Amends row 1 names the three tags and D8.3 carries the L0 baseline rule; N-5 :57-58; N-7 L0 at

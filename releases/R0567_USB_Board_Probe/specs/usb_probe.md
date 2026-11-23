@@ -2,7 +2,7 @@ SPEC - R0567 *The USB board probe* (P2 of Native USB Input): Gate 1's technical 
 ============================================================================================
 
 Status: revision 3, 2026-11-23, after Gate 2 attempt 2 (BLOCKED on B-3, B-4: docs/gate2/blind_review_2.md; every
-finding applied, docs/gate2/response_2.txt). Revision 2 followed attempt 1 (docs/gate2/blind_review_1.md,
+finding applied, docs/gate2/response_2.md). Revision 2 followed attempt 1 (docs/gate2/blind_review_1.md,
 docs/gate2/response_1.md). PROPOSED with ADR-0089 revision 3 (docs/adr_0089_draft.md). Input of the narrow blind
 re-review (Opus, gate-architecture-review) and, once he ratifies ADR-0089, of Gate 3 (Opus). Model in force
 for this Gate 1: Opus 5.5, a recorded deviation (rule 14; the policy says Sonnet at Gate 1).
@@ -886,7 +886,7 @@ AT-9 S1 (his): read_s1.py on r0567_s1_usbprobe.log, given his report (--desktop,
   wording in S7; C-9 S8's validity before the CNR poll, cnr_us=notpolled, K27; C-10 M9 scoped and its chain closed (e);
   C-11 the malformed capture is INVALID; C-12 one order (L9 then L9b; L17 then L17r); C-14 AT-2 in the Release
   Document; N-1 K9b/K9e sites; N-2 T-MBOX's firmware case; N-3 CFG1 0x04 after the notify; N-4 the none forms; N-6
-  :5076; N-8 S2's order cited; §10.5b's two refinements. Dispositions: docs/gate2/response_2.txt.
+  :5076; N-8 S2's order cited; §10.5b's two refinements. Dispositions: docs/gate2/response_2.md.
 - Revision 2 (2026-11-23, after Gate 2 attempt 1, BLOCKED): B-1 (S2's MISC_CTRL 0x88003480 and RC_BAR2_LO 0x11, T-ENC,
   K25); B-2 (5.1, 5.2, S0, 10.3 M2/M3/M9, K9d, K9e, T-STRUCT (g)); C-1 (6.2 DISABLE, S8, S11 READBACK, S13, LD, L17r,
   K22, K23; the sitting plan's ADF copy); C-2 (S7's LINK WATCH and RC POST, L9, L9b, K24); C-3 (S7's evidence rule, S8's

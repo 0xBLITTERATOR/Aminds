@@ -9,7 +9,7 @@ istruzione: sono i punti 8, 9, 10 e 11 qui sotto, e le ratifichi con l'ADR. (Anc
 sessione, ma del Gate 0: la domanda D1.)
 
 Aggiornato dopo il secondo Gate 2 cieco (BLOCCATO su due correzioni, B-3 e B-4, nate dalla revisione 2, piu' nove
-condizioni e otto note, tutte applicate nella revisione 3; docs/gate2/response_2.txt). Due scelte della sessione
+condizioni e otto note, tutte applicate nella revisione 3; docs/gate2/response_2.md). Due scelte della sessione
 diventano piu' strette: il punto 9 (cosa prova davvero la parola del firmware, e un caso in piu' scritto prima) e il
 punto 10 (quando la sonda puo' scrivere al controller per fermarlo). Nessuna correzione cambia una tua decisione. Si
 fa ora un'ultima verifica cieca, ristretta a queste due correzioni, prima che tu ratifichi.
