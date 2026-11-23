@@ -102,7 +102,14 @@ The session ran Gates 4 and 5 on Sonnet 5.5 (claude-sonnet-5-5), a subagent of t
   - Closed: R-DM-LONGNAME. Opened by A2 and carried: R-DM-CUTSAME. R0567 is not merged.
 
 9. The identity on the merge commit that lands on main
-  (filled below at the merge)
+  The merge commit 2ed778d4 (main 09a66ad7, which had not moved, plus r0569-gate0 at 24e77270; its tree equals the release branch's):
+  build_shipped_r0569.sh 2ed778d4 (output /home/francesco/aminds-build/r0569-ship-merge.out): "R0569 SHIPPED: ALL CHECKS PASS": shipped
+  kernel8.img daf1645b552206406cac621abf6eec9b7b48480a770aab1a3cf9dda6dfbb8c0a built twice cmp-identical, ELF a84c6bf7...; CONTROL
+  b01d846d... = the stacked F; shipped vs control one byte; check_rpi4_boot_image 41 PASS. The delivered file
+  /home/francesco/aminds-target-images/kernel8-r0569-shipped/kernel8-r0569-shipped.img is cmp-identical to it.
+  Delivery listing: kernel8-r0565-shipped/ (rollback), kernel8-r0567-s1-usbprobe/ (R0567's sitting folder), kernel8-r0569-shipped/,
+  rp2040-firmware/, fw-2026-10-06/, SHA256SUMS (relative paths, sha256sum -c: 7 OK). kernel8-r0563-shipped/ removed (its three files
+  checked first: the image, config.txt, SHA256SUMS).
 
 10. Deviations
   1. This record is .txt: the session cannot write .md files; the coordinating session converts it. References name the .txt until then.
