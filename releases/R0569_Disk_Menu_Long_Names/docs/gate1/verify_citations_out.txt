@@ -1,0 +1,35 @@
+[PASS] third_party/fatfs/ffconf.h:141-141  #define FF_MAX_LFN
+[PASS] third_party/fatfs/ffconf.h:172-172  #define FF_LFN_BUF
+[PASS] third_party/fatfs/ffconf.h:104-104  #define FF_CODE_PAGE
+[PASS] third_party/fatfs/ff.h:271-271  TCHAR	fname[FF_LFN_BUF + 1]
+[PASS] src/hal/rpi4/am_storage_rpi4.c:47-47  AM_STORAGE_PATH_MAX (sizeof(AM_STORAGE_DIR) + 1u + FF_MAX_LFN + 1u)
+[PASS] src/hal/rpi4/am_storage_rpi4.c:49-51  AM_STORAGE_LINE_MAX 512u
+[PASS] src/hal/rpi4/am_storage_rpi4.c:719-719  ln_strn(g.fno.fname, (size_t)FF_LFN_BUF)
+[PASS] src/hal/rpi4/am_storage_rpi4.c:731-731  entry(ctx, g.fno.fname
+[PASS] src/hal/rpi4/am_storage_rpi4.c:870-870  ln_strn(name, (size_t)FF_MAX_LFN)
+[PASS] src/hal/rpi4/am_disk_select.h:54-56  64 is that bound's own order
+[PASS] src/hal/rpi4/am_disk_select.h:60-60  16,384 B against 6.9 MB
+[PASS] src/hal/rpi4/am_disk_select.h:66-66  #define AM_DISK_SELECT_NAME    64u
+[PASS] src/hal/rpi4/am_disk_select.h:78-78  char     name[AM_DISK_SELECT_MAX][AM_DISK_SELECT_NAME]
+[PASS] src/hal/rpi4/am_disk_select.h:104-104  AM_DS_REFUSE_LONG if the name is 64 characters or more
+[PASS] src/hal/rpi4/am_disk_select.c:14-14  i < AM_DISK_SELECT_NAME
+[PASS] src/hal/rpi4/am_disk_select.c:65-67  i >= (AM_DISK_SELECT_NAME - 1u)
+[PASS] src/hal/rpi4/am_disk_select.c:122-122  char key[AM_DISK_SELECT_NAME]
+[PASS] src/hal/rpi4/am_disk_select.c:150-152  i >= (AM_DISK_SELECT_NAME - 1u)
+[PASS] src/hal/rpi4/am_disk_menu.c:409-409  static void dm_put3
+[PASS] src/hal/rpi4/am_disk_menu.c:534-534  dm_put(out, AM_DM_NAME_COL, dm_entry(n, idx), AM_DM_COLS - AM_DM_NAME_COL)
+[PASS] src/hal/rpi4/am_disk_menu.h:51-51  AM_DM_COLS               80u
+[PASS] src/hal/rpi4/am_disk_menu.h:54-54  AM_DM_NAME_COL           2u
+[PASS] src/hal/rpi4/am_disk_menu.h:167-167  AM_DM_CELL_CUT  0x7Fu
+[PASS] src/hal/rpi4/main.c:1889-1889  static void ks_catalog_entry
+[PASS] src/hal/rpi4/main.c:1915-1915  [R0564] not in the catalogue: 
+[PASS] src/hal/rpi4/main.c:1927-1927  static void ks_catalogue_boot(void)
+[PASS] src/hal/rpi4/main.c:2092-2092  ks_catalogue_boot();
+[PASS] releases/R0563_Eon_Interrupt_Sampling/tests/target/check_cck_structure.sh:17-18  that is placement, not structure
+[PASS] releases/R0564_Disk_Menu/specs/disk_menu_rev3.md:434-436  A list-row name never needs the cut (2 + 63 <= 80)
+[PASS] releases/R0564_Disk_Menu/specs/disk_menu_rev3.md:481-483  AM_DISK_SELECT_NAME` stays 64u
+[PASS] releases/R0564_Disk_Menu/specs/disk_menu_rev3.md:483-490  if the name is 64 or more characters
+[PASS] releases/R0564_Disk_Menu/tests/host/test_dm_catalogue.c:42-48  63 characters accepted whole
+[PASS] releases/R0564_Disk_Menu/tests/host/test_dm_menu.c:248-248  a 63-character name whole
+[PASS] docs/adr/0086-disk-menu.md:3-3  Amendment A2 (R0569
+citations: 34 PASS, 0 FAIL

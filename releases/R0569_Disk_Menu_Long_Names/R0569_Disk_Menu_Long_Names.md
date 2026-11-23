@@ -1,11 +1,11 @@
 # R0569 - The Disk Menu's long file names (R-DM-LONGNAME)
 
-**Status (2026-11-23): DRAFT. Gate 0 done; his answers to D1-D3 are awaited.** Branch `r0569-gate0`, from `origin/main` at `09a66ad7`.
+**Status (2026-11-23): Gates 1 and 2 done; Gate 3 (tests and implementation) per `docs/gate3_record.txt`. ADR-0086 Amendment A2 and `specs/long_names.txt` RATIFIED 2026-11-23 by his answers (`docs/gate0/risposte.md`: "a: tutte raccomandate (Recommended)", D1 a, D2 a, D3 a); text at commit TEXTCOMMIT.** Branch `r0569-gate0`, from `origin/main` at `09a66ad7`.
 
 **Milestone:** *SIMD Paths* (`SIMD_PATHS_MILESTONE_STATE.md`). R-DM-LONGNAME is a row of its register (`:298`), added at R0565's freeze. The defect is in Disk Menu's ADR-0086 (R0564), and that milestone closed 2026-11-21. Release numbers are one sequence across the open milestones.
 
 **Model:**
-- Sonnet at every Gate by the Gate Model Policy. Gate 0 found no new architecture, no new state and no new mechanism: one bound and its reason, and one ratified display rule extended to the one row that lacked it. Decided once, no escalation.
+- Sonnet at every Gate by the Gate Model Policy (Gates 1-3 ran on Sonnet 5.5, no deviation). Gate 0 found no new architecture, no new state and no new mechanism: one bound and its reason, and one ratified display rule extended to the one row that lacked it. Decided once, no escalation.
 - **Gate 0 ran on Opus 5.5**, the session in force: a recorded rule-14 deviation.
 
 ## What opens it
@@ -22,9 +22,9 @@
 - FatFs is not the limit: `FF_LFN_BUF 255`, and the walk and the load take 255. The screen is not the limit either: a list row holds 78.
 - ADR-0086 D6.1 kept the 63 "(unchanged)" with no reason. The header's reason ("64 is that bound's own order" of `FF_LFN_BUF`) does not hold, because `FF_LFN_BUF` is 255.
 
-## Scope (assuming D1 (a), D2 (a))
+## Scope (his D1 a, D2 a, D3 a)
 
-1. **ADR-0086 Amendment A2** (`docs/adr_0086_a2_outline.md`):
+1. **ADR-0086 Amendment A2** (final text in `docs/adr/0086-disk-menu.md`; the Gate 0 outline is `docs/adr_0086_a2_outline.md`):
    - names up to 255 characters (`FF_LFN_BUF + 1`);
    - the list row cut at display by spec 6.1's existing rule;
    - D6.2's "refused, never truncated" unchanged;
@@ -32,9 +32,9 @@
 2. **The code:**
    - `am_disk_select.h`: the constant and its comment;
    - `am_disk_menu.c`: one line in the list row's composition;
-   - a `_Static_assert` tying the bound to `FF_LFN_BUF`, its file Gate 1's.
+   - **no `_Static_assert` in `src/`**: the tie of the bound to `FF_LFN_BUF + 1` is a `_Static_assert` in the test (T-LN-CAT), so the code is one constant, one line and comments (Gate 1's disposition of the outline's open item).
 3. **The tests:**
-   - R0569's own `tests/host/`: the composer identity against a pinned copy, the cut, his card's 31 names, a FAT32 image with the three exact names;
+   - the spec is `specs/long_names.txt`; R0569's own `tests/host/`: the composer identity against a pinned copy, the cut, his card's 31 names, a FAT32 image with the three exact names;
    - R0564's `test_dm_catalogue.c`, `test_dm_swap.c` and `test_dm_menu.c`, amended where the assertions live (ratified rule changed);
    - `CMakeLists.txt`: new test targets.
 
@@ -52,15 +52,15 @@
 | Gate | state | model | record |
 |---|---|---|---|
 | 0 - research | **DONE 2026-11-23** | Opus 5.5 (rule-14 deviation) | `docs/gate0_research.md`, `docs/gate0/domande.md`, `docs/gate0/sitting_plan.md` |
-| 1 - specification | after D1-D3 | Sonnet | A2's text, `specs/long_names.txt` |
-| 2 - review and ratification | review on the main session (no independent pass required); **his ratification of A2 before code** | Sonnet | `docs/gate2/` |
-| 3 - tests and implementation | | Sonnet | `docs/gate3_record` |
+| 1 - specification | **DONE 2026-11-23** | Sonnet 5.5 | ADR-0086 A2, `specs/long_names.txt`, `specs/verify_citations_gate1.sh`, `docs/gate1/` |
+| 2 - review | **DONE 2026-11-23**: self-review on the main session (no independent pass required); ratification by his advance answers | Sonnet 5.5 | `docs/gate2_review.txt` |
+| 3 - tests and implementation | **DONE** (see the record) | Sonnet 5.5 | `docs/gate3_record.txt` |
 | 4 - acceptance | host H1-H6, then the sitting's one row (D3) | Sonnet; the sitting is his | `docs/gate4/` |
 | 5 - freeze | | Sonnet | `docs/gate5_freeze` |
 
-## Acceptance (draft)
+## Acceptance (Gate 1's; the tests are in `specs/long_names.txt` 5 and 6)
 
-- **AT-1** A2 RATIFIED by him before any code.
+- **AT-1** A2 RATIFIED before any code: by his answers of 2026-11-23 (`docs/gate0/risposte.md`), text at commit TEXTCOMMIT. Met.
 - **AT-2** H1 T-CAT:
   - 255 accepted whole, 256 refused LONG;
   - 63 and 64 accepted;
@@ -71,7 +71,7 @@
   - 79-255 cut with `AM_DM_CELL_CUT` in cell 79;
   - the research record's section 4 rows exactly.
 - **AT-5** H4: on a dosfstools/mtools FAT32 image, the three exact names and one of 255 are listed whole and loaded by name, with the bytes equal.
-- **AT-6** H6:
+- **AT-6** H5 (every mutant of `specs/long_names.txt` 6 killed) and H6:
   - T-ID and `check_component_observation.sh` hold unchanged;
   - the `.bss` map recorded (`g_disk_select` `0x400c` to `0x1000c`, every later symbol at +`0xC000`);
   - `check_cck_structure.sh --verify`'s verdict recorded, deciding D3's branch;
@@ -93,7 +93,7 @@
 ## Register
 
 - R-DM-LONGNAME is closed at the freeze by AT-7.
-- Proposed: **R-DM-CUTSAME**. Two names that differ only after a cut look the same on the row that cuts them, as the two *Altered Beast* disks do on the busy drive row. Trigger: his report.
+- Opened at Gate 1: **R-DM-CUTSAME** (`SIMD_PATHS_MILESTONE_STATE.md` register; owner Francesco, trigger his report). Two names that differ only after a cut look the same on the row that cuts them, as the two *Altered Beast* disks do on the busy drive row. Trigger: his report.
 
 ## Risks
 
