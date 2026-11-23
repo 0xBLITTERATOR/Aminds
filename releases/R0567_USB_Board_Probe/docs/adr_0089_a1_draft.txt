@@ -1,0 +1,261 @@
+ADR-0089 AMENDMENT A1 (DRAFT) - the root complex read only after its bridge reset is released; H7's comparison and
+H15's expectation corrected; the SError checkpoints localised
+=====================================================================================================================
+
+Status: PROPOSED, DRAFT 1 (2026-11-23). NOT RATIFIED. Input of the coordinating session's blind Gate 2, then of his
+  ratification. No code rests on it before then. Nothing in docs/adr/0089-native-usb-board-probe.md is changed by this
+  file; the dated notes listed in section "Ratified text that changes" are placed at the corrective's Gate 3, after his
+  ratification, in the project's form.
+  - What is his already (premises, not reopened): ADR-0089, RATIFIED 2026-11-23 ("a: ratifico (D1 a) (Recommended)",
+    text at 3d080566), and every premise its status line lists; ADR-0088 as ratified (S1-S7); his standing rule "dobbiamo
+    ridurre al minimo e all'essenziale i run sulla board".
+  - His instruction for this draft, as received (2026-11-23), to the question "Preparo la correzione? Nel primo passo si
+    legge solo il registro del reset, le altre letture vanno dopo il rilascio con un segnale per ognuna, e correggo le due
+    attese sbagliate (H7, H15). Poi te la porto da ratificare, con una nuova immagine e un solo avvio.": "a: prepara la
+    correzione (Recommended)". It instructs the preparation; it ratifies nothing.
+  - What is the session's proposal: everything below, marked PROPOSED.
+Date: 2026-11-23.
+Release: R0567 (P2 of Native USB Input), after sitting S1 FAILED (docs/gate4/s1_record.txt). Whether the corrective is
+  R0567 returned to Gate 1 or a new release number is his question D3 (docs/gate4/domande.txt); this text reads the same
+  either way, except its Release line.
+Form: an amendment of ADR-0089, in the shape of ADR-0023 Amendment A3 (R0563: a ratified decision corrected after its
+  sitting failed, the release returned to Gate 1). Not a new ADR: the subject (the PCIe path of the probe) is ADR-0089's.
+Model in force: Opus 5.5 (claude-opus-5-5), the gate-new-mechanism-implementation subagent at the coordinator's request;
+  .claude/settings.json carries no model key; ~/.claude/settings.json sets effortLevel "high". Drafting an amendment is
+  Gate 1 work: a recorded deviation (CONCURRENT_RELEASE_PROTOCOL.md rule 14).
+Manifest §6.3: the root complex's sequence is HAL architecture ratified in ADR-0089 D5; he ratifies its change.
+
+Citation forms are ADR-0089's. "S1R" = releases/R0567_USB_Board_Probe/docs/gate4/s1_record.txt §n. "INV" = docs/gate4/
+s1_hang_investigation.txt §n (its hypotheses are named I-H1..I-H5 here, apart from this ADR's H1-H18). "C2" = the capture
+r0567_s1_p2_usbprobe.log (sha256 66470278...), the valid boot of S1. Linux = pcie-brcmstb.c at adc21867 (blob 9321280f);
+U-Boot = pcie_brcmstb.c at 55084065 (blob 1b03b0a7); Circle = lib/bcmpciehostbridge.cpp at 7a81e1b4 (blob 49013d91,
+consult only); rpi = rpi-6.12.y dcc3a57b pcie-brcmstb.c (blob 59743e0a). Every line cited below was read at its pin by
+this Gate (S1R 5.2). Grades as ADR-0089's, plus [OBS] for an observation of C2.
+
+
+CONTEXT
+-------
+
+1. S1's reading (S1R). The probe image (stack a867917f, 99a2406b...) booted three times. Boots 1-2 (capture C1) ended on
+   the marker "> S0 rc read" and he powered off early ("non ho aspettato a abbastanza, la schermata con i quadrati
+   colorati dura almeno 1 minuto"): INVALID, two banners. Boot 3 (C2) ran to "[USBP] end" and to the desktop:
+   S1 VERDICT FAIL (RESULT FAIL step=S3 reason=serror, SE). Every step's own PASS rule held; the FAIL is the SError
+   criterion's: isr_a 0 on L0, 1 first on L5, the first checkpoint after L0.
+2. What C2 established [OBS]: SW_INIT_1 read 0x00000003 before the probe touched it (bridge reset bit 1 and PERST# bit 0
+   set); every other register S0 read (REVISION, STATUS, HARD_DEBUG, MISC_CTRL, RC+0x00, +0x08, +0x0C) read 0; after S1's
+   release the same block read back every write (L3, L4: STATUS 0x80, MISC_CTRL 0x88003480), the link came up, the VL805
+   answered, the notify worked, and No Op and Enable Slot completed with Success.
+3. What the lineage does [HYP, one witness; read at the pins]: its only access with the bridge possibly in reset is to
+   SW_INIT_1 (Linux :764-766 called from :1846 and :1039-1055; U-Boot :606-618 with :216-221; Circle :421-432); the first
+   other access follows the release (Linux :1059; U-Boot :621-622; Circle :434, REVISION at :438-439). Linux states the
+   dependency for HARD_DEBUG: "Take bridge out of reset so we can access the SERDES reg" (:1584, then :1588). The ratified
+   S0 (SPEC 6 S0, usb_probe.md:289; ADR-0089 D5.1 "read before touching (U10)") read seven other offsets first; the
+   Gate 0 design that chose it considered the link and not the bridge reset (gate0_research.md:109-114; S1R D-1).
+4. What is inferred, not established [INF] (S1R 5.3): that C2's zeros are the bus's answer to accesses behind the reset;
+   that the minute-long stall (his words; C1, C2) was spent in those accesses; that C2's SError came from them (the
+   capture places it only between L0's sample and L5's: the two mailbox calls of L1, S0, S1, S2, S3). The rpi :413-419
+   comment ("depending upon the bus fabric we may get a timeout (UBUS/GISB), or a hang (AXI)") is about BCM2712's RESCAL
+   block: an analogy, not a premise.
+5. Two expectations of this ADR were wrong and S1 showed it: H7's comparison (S5 compared the whole dword at RC+0x04,
+   Command and Status together, and the Status half's bit 4 read 1; S1R D-2); H15's "at high speed after Run", which
+   contradicts xHCI 1.2c for a USB2 protocol port (S1R section 6, D-3).
+6. Not a premise: the rpi-eeprom release notes on the bootloader leaving the RC in reset (rn2711.md:902-905, an item
+   headed "... on CM4"; :1198-1199). ADR-0088 S3 admits rpi-eeprom for another subject; widening it is his question D2.
+   The board's own L2 already says the bridge was in reset at handover.
+
+
+DECISIONS (all PROPOSED)
+------------------------
+
+A1.1 S0 reads SW_INIT_1 alone.
+   After L0 and L1 (unchanged but for L1's isr_a, A1.7), S0 prints the marker "> S0 rd swinit" (usbp_marker: the line,
+   then uart0_tx_flush, D8.1) and makes ONE read, SW_INIT_1 (RC+0x9210). Line L2 becomes
+     [USBP] rc pre swinit=0x<8> t_us=<dec> isr_a=<b>
+   ("rc pre" keeps its meaning: the root complex as the firmware leaves it; that is now the reset register only). Never a
+   FAIL. U10 ("the state the firmware leaves", findings.md:864-866) is answered by this value: C2 read 0x00000003.
+   No branch on the value: S1 asserts and releases the reset whatever L2 reads (A1.2 is unconditional).
+
+A1.2 THE RULE: no root-complex offset other than 0x9210 is accessed while SW_INIT_1 bit 1 may be set.
+   Precisely: from the probe's start until a read of SW_INIT_1 that FOLLOWS S1's own release write shows bit 1 = 0, the
+   probe makes no read and no write of any offset of the root complex's block (RC + 0x0000..0x930F) other than 0x9210;
+   and after that read it never writes bit 1 = 1 again (S2-S13 and DISABLE never touch SW_INIT_1 today; the rule makes
+   it a requirement).
+   Grade: [CONV], with the lineage's order as its reason, and what each citation carries stated (Manifest §6.4):
+     - Linux :1584-1588 carries it for HARD_DEBUG (0x4204) only: the release "so we can access the SERDES reg";
+     - Linux :764-766 / :1846, :1039-1059; U-Boot :606-622 with :216-221; Circle :421-439 carry the ORDER: in each, every
+       access made before the release is to SW_INIT_1, and the release precedes the first other access;
+     - C2 [OBS] is consistent with it (S0's seven other reads read 0, L2) and is not a proof of it (A1.10).
+   NOT CLAIMED: that every offset other than 0x9210 is inaccessible in reset. No source read names which offsets answer
+   with the bridge in reset (INV 4.4 (2)); the rule stays inside what the lineage is shown to do, which is the reason for
+   choosing it, not a fact about the BCM2711. Register row R-USBP-RCRESET (below).
+
+A1.3 S1's release, guarded by its own readback.
+   S1 as ratified (assert bits 1:0, wait 200 us, release bit 1, clear SERDES_IDDQ, wait 200 us), with one addition the
+   rule needs: the readback of the release rmw (SW_INIT_1, allowed) is tested BEFORE HARD_DEBUG is touched. If bit 1
+   still reads 1: L3 is printed with hdbg=none ok=0, then FAIL(1, "bridge reset") (no DISABLE: S8 has not run), and no
+   other root-complex access is made. Otherwise HARD_DEBUG's rmw and the wait, as ratified. L3 becomes
+     [USBP] rc reset swinit=0x<8> hdbg=<0x<8>|none> ok=<b> isr_a=<b>
+   ok as ratified (SW_INIT_1 & 0x3 == 0x1 and SERDES_IDDQ clear); with hdbg=none, ok=0.
+
+A1.4 S1r: the reads moved out of S0, after the release, each behind its own marker.
+   After L3 (so after S1's second 200 us wait) and before S2's marker, a reading part of S1 (named "S1r" in the text; its
+   markers carry step 1, so every "FAIL S<n>" and step number of SPEC 6 stays as ratified):
+     "> S1 rd rev"     REVISION   RC+0x406C   (after the release: Circle :438-439; Linux reads it later, :1884)
+     "> S1 rd status"  STATUS     RC+0x4068   (S2 already reads it before PERST# release, SPEC 6 S2; C2 L4 0x80 [OBS])
+     "> S1 rd hdbg"    HARD_DEBUG RC+0x4204   (Linux :1059, :1588; C2 L3 [OBS])
+     "> S1 rd miscctl" MISC_CTRL  RC+0x4008   (Linux :1086 readl in setup, before PERST# release; C2 L4's rmw [OBS])
+     "> S1 rd id"      RC+0x0000
+     "> S1 rd class"   RC+0x0008
+     "> S1 rd hdr"     RC+0x000C  (the root port's own header: root-bus configuration accesses are not guarded by link-up,
+                                   Linux :710-712; no lineage source reads them before link-up with PERST# asserted, so
+                                   these three are the least-witnessed reads of the probe and come last)
+   Each marker is printed and flushed before its read, so a stall names the register. Then ONE line:
+     [USBP] rc released rev=0x<8> status=0x<8> hdbg=0x<8> miscctl=0x<8> id=0x<8> class=0x<8> hdr=0x<8> t_us=<dec> isr_a=<b>
+   POST-RESET SEMANTICS: the values with the bridge released and PERST# asserted, before S2 configures anything. They are
+   NOT the firmware's handover state (that is L2's SW_INIT_1 alone) and are not compared with anything; INFO, never a
+   FAIL. Linux :1141-1143 says the RC's class shows "EP mode" until ID_VAL3 is written (S2), so class here is not expected
+   to read 0x060400 [HYP; INFO only, no row].
+   The line's keyword is "rc released", not the brief's "rc post": "rc post" is L9b's keyword (SPEC 7, usb_probe.md:547;
+   read_s1.py's L9b form "rc post form=..."), and the grammar keeps one keyword per line. (Open to Gate 2: L9b could be
+   renamed instead; that changes a ratified line that worked on the board.)
+
+A1.5 H7's comparison masks the Status half of the Command/Status dword.
+   S5's check of RC+0x04 compares the Command register only: (w & 0x0000FFFF) against (r & 0x0000FFFF). The full w/r
+   stays printed on L7 (cmd=<w/r>). The mask is the macro that already exists, PCIE_RPI4_CMD_HALF 0x0000FFFFu
+   (pcie_rpi4.h:100 at 8b2642d9, used by S5's write at pcie_rpi4.c:310; it carries no citation today, a gap against
+   SPEC 1's "with its citation beside it", closed by this change), its comment given these citations:
+     - the Type 1 header (the root port): "4h 2 PCI Command (PCICMD)", "6h 2 PCI Status (PCISTS)" - Intel 615212-003,
+       Table 14-1, PDF p.336 [VENDOR; ADR-0088 S3's subject: "only the offsets and bit positions of standard PCI
+       configuration-header fields"; and its guard, a field W1 also names: the Status field is named by xHCI Figure 5-1];
+     - the Type 0 header (the VL805, for the same layout): "Status | Command" at 04h - xHCI 1.2c §5.2.1, Figure 5-1,
+       p.340 [PRIMARY, ADR-0088 S1].
+   WHAT IS NOT USED: the access type of the Status bits. Intel p.341-342 describes them for its own device (CAPL bit 4 "RO
+   ... Hardwired to 1"; DPE, SSE, PMDPE RW1C), but access types are outside S3's subject wording (offsets and bit
+   positions), and the PCI-SIG text is unobtained (ADR-0088 S4). The mask needs no access-type claim: the probe compares
+   the register it wrote (Command, 15:0) and does not compare one it did not mean to set (Status, 31:16; written 0 by
+   SPEC 6 S5's own convention). C2 read Status bit 4 = 1 on the root port (L7) and on the VL805 (L8, L11, LD) [OBS].
+   No new source and no widening is needed. Unchanged: L9b's re-read of RC+0x04 is still compared whole against S5's
+   readback (a Status bit that changes across the notify stays a finding); the reader's H7 rule (hdr, class, diff=none).
+
+A1.6 H15's expectation corrected to what the board's topology implies.
+   Port 1 is the VL805's USB 2 protocol port (C2 L14: major 2, port 1, count 1, IHI 1 [OBS]), behind which sits the
+   VL805's internal hub ("The USB 2.0 lines on all four ports are connected to a single USB 2.0 hub within the VL805",
+   usb-bus-on-raspberry-pi.adoc:34 at 97485d97 [VENDOR], as gate0_research.md:466-469 records). The probe resets no port.
+   For a USB2 protocol port with a device connected and no port reset, xHCI 1.2c says [PRIMARY]: CCS is asserted on the
+   Disconnected-to-Disabled transition (p.371, footnote 81); in the Disabled state "software shall reset the port (PR =
+   '1') to transition PED to '1'" (p.372); "software shall write a '1' to this flag to transition a USB2 port from the
+   Polling state to the Enabled state" (PR, p.373); the Disabled state is shown as PLS Polling, "PP and CCS = '1', and PE
+   and PR = '0' for a USB2 port" (Table 5-28, p.380, footnote 99); the Port Speed "field is invalid on a USB2 protocol
+   port until after the port is reset" (p.376).
+   H15 becomes: "after Run, without a port reset, port 1 reports the connection of the internal hub: CCS 1, PED 0, PR 0,
+   PLS 7, PP 1, and a Port Status Change Event for port 1; the speed field is not judged (p.376)". Witness: the xHCI
+   rule [PRIMARY] for the state; the hub on port 1 [VENDOR]; the VL805's behaviour [HYP], observed on C2 (p1 0x400202e1,
+   a type 34 for port 1 code 1). Board check: L19, L22. High speed is read only after a port reset, which is P3's.
+
+A1.7 The SError criterion kept, its checkpoints localised.
+   The criterion stands as D8.3 states it (a 1 after L0's 0 makes the RESULT FAIL; L0 = 1 makes it UNREADABLE). isr_a is
+   added to L1 (after the DMA check and the two mailbox calls), L2 (after the SW_INIT_1 read), L3 (after S1), the new L2r
+   (after S1r) and L4 (after S2). With L5 as ratified, a first SError is placed in ONE of: the mailbox calls, the
+   SW_INIT_1 read, S1, S1r, S2, S3. The brief asked for S0 and the new step; L1, L3 and L4 are added because C2's window
+   spanned them all (S1R 5.1) and each costs one mrs (Gate 2 may strike them).
+   Limit, stated: ISR_EL1.A stays 1 once an SError is pending (DAIF.A masked; C2: L5 to L24 all read 1 [OBS]), so a boot
+   localises its FIRST SError only. The RESULT's step=S<n> is, as today, the step of the last marker before the first 1;
+   the reader's SE row names the line.
+
+A1.8 The reads' own durations printed (a convention).
+   L2's t_us is the SW_INIT_1 read's own duration; L2r's t_us is the sum of the seven reads' own durations, each from just
+   before its load to just after it (the markers' flushes excluded) [CONV: so that a read that is slow but returns, as
+   C2's are inferred to have been, is measured on the line instead of being inferred from his watch]. Beyond the brief;
+   Gate 2 may strike it.
+
+A1.9 The host proof.
+   The fake controller (tests/host/fake_xhc.c) models, from C2 [OBS]: SW_INIT_1 = 0x00000003 at the start (today it starts
+   at 0); the Status half's bit 20 read-only 1 at RC+0x04 and at the VL805's configuration 0x04; port 1 after Run
+   0x400202E1 with one type 34 event for port 1. It records a VIOLATION on any read or write of a root-complex offset
+   other than 0x9210 while its SW_INIT_1 bit 1 is set (such a read returns 0 and sets the fake's ISR_EL1.A: a model of
+   C2's association [INF], so the mutant's transcript also shows the SError FAIL; the KILL is the violation). New
+   scenarios: nominal (regenerated golden); the handover with SW_INIT_1 = 0 (no branch, the same lines but L2's value);
+   the bridge reset stuck (bit 1 ignores the clear: FAIL S1 "bridge reset", L3 hdbg=none, no violation); an SError at the
+   mailbox (first on L1); an SError at the SW_INIT_1 read (first on L2). Mutants: K29 the ratified S0 restored (the seven
+   reads before S1) - killed by the violation; K30 S1r placed before S1's release; K31 S1's release guard removed (the
+   stuck scenario touches HARD_DEBUG in reset); K32 H7's mask removed (the nominal golden reads diff=cmd); K33 one S1r
+   marker removed; K34 the reader's H15 rule restored to "speed 3" (T-READ). This proves the ORDER on every path of the
+   probe; it proves nothing about the BCM2711 (no host model of its bus exists).
+
+A1.10 Sitting S1b: one boot, what it can and cannot decide.
+   One boot of the corrected probe image (the sheet: specs/usb_probe_rev5_delta.txt, part C), capture
+   r0567_s1b_usbprobe.log, the UART capture started before power-on, one power-on, at least 3 minutes before a hang is
+   declared. It CANNOT confirm I-H1 (that accesses behind the reset stall and raise an SError): A1.2 forbids the access
+   that would show it, and a deliberate read behind the reset is not proposed (INV 6 (d): it costs a boot and decides
+   nothing the probe needs). It CAN show: the handover state again (L2, H18); whether every read made after the release
+   returns, and how fast (L2r's t_us; a stall names its register); whether the SError is gone, and if not, where it first
+   appears (A1.7); H7 and H15 under their corrected rules; the rest of the probe as C2 read it.
+
+
+WHAT DOES NOT CHANGE
+--------------------
+
+D1-D4, D6, D7, D9's one-boot form, D10; D5.2-D5.4; D8.2, D8.4-D8.6; S2-S13 of SPEC 6 except S5's comparison (A1.5) and
+L4's added isr_a; the memory map, the DMA block, the notify, the evidence rule, DISABLE; the build option and its
+refusals; the byte-identity of the default images (AMINDS_USB_PROBE stays OFF; A1 touches only files built under it, and
+the identity proof is re-run); ADR-0088 (unless his D2 is b); ADR-0084 D3.5's amendment (Amends row 1); the Manifest; the
+Roadmap (its P2 row's "the root complex's status read before it is touched (U10)" is met by SW_INIT_1's read; not
+edited).
+
+
+RATIFIED TEXT THAT CHANGES (dated notes placed at the corrective's Gate 3, after his ratification)
+------------------------------------------------------------------------------------------------
+
+ADR-0089 (docs/adr/0089-native-usb-board-probe.md, as at 3d080566 / placed at 70ea5d12):
+| where | ratified text | change |
+| status line :3-14 | "RATIFIED ... revision 4" | a dated note: "Amendment A1 RATIFIED <date> (<his words>)", text at <commit> |
+| D5.1 :260 | "read before touching (U10)" | "SW_INIT_1 alone read before touching (U10, A1.1); the root complex's other registers read after the bridge's release (S1r, A1.4); no other offset accessed while bit 1 may be set (A1.2)" |
+| D5 (new item 5) | - | A1.2's rule and its grade, and A1.3's guard |
+| D8.1 :425-427 | "Every step prints a marker ... BEFORE its first risky access" | "... and in S0 and S1r before EACH read (A1.1, A1.4)" |
+| D8.3 :429-435 | the checkpoints "at the checkpoints of SPEC 7" | the list gains L1, L2, L3, L2r, L4 (A1.7) and the first-SError limit |
+| hypothesis register H1 :484 | board check "L2 printed at all (no hang, no FATAL)" | "L2 printed (SW_INIT_1 answered) and L2r printed (the block answered after the release); REFUTED at a hang or FATAL at an S0/S1r marker, the register named" |
+| hypothesis register H7 :490 | fact and check unchanged | note: "L7's comparison is the Command half (A1.5)" |
+| hypothesis register H15 :499 | "the internal hub connects on port 1 at high speed after Run [INF] from H12" | A1.6's fact, witness and check |
+| hypothesis register (new) H18 | - | "the bridge reset and PERST# are asserted at handover after an SD boot (SW_INIT_1 bits 1:0 = 11)" - [OBS] C2 L2; board check L2; never steers control flow (A1.1) |
+| conventions table :530 | "ISR_EL1 checkpoints at the start of S0 (L0, the baseline, D8.3), after S3, S6, S7, S11, and in the RESULT line" | "... L0; L1, L2, L3, L2r, L4 (A1.7); after S3, S6, S7, S11; the RESULT line" |
+| conventions table (new rows) | - | the S1r order (header dwords last, A1.4); the reads' durations (A1.8); the per-read markers (A1.1, A1.4) |
+| REGISTER :582 | "H1-H17 above" | "H1-H18 above" |
+| REGISTER (new row) | - | R-USBP-RCRESET (below) |
+| REVISION LOG :595 | - | "Amendment A1 (<date>): A1.1-A1.10 after S1 FAILED (s1_record.txt)" |
+Also changed (texts of the same ratification at 3d080566): the spec (revision 4 -> 5: specs/usb_probe_rev5_delta.txt,
+parts A-B); the sitting plan (docs/gate1/sitting_plan.md is superseded for S1b by the delta's part C, the old sheet kept
+as S1's record); the Release Document (AT-9: the log name r0567_s1b_usbprobe.log and S1b; its status line).
+
+New register row:
+| R-USBP-RCRESET (new) | A1.2's rule rests on the lineage's order and on C2's association, not on a source that names which root-complex offsets answer with the bridge in reset; I-H1 is not confirmed and S1b does not test it (A1.10). P3's driver inherits the rule | P3 | P3's Gate 0, or a source found later that states the BCM2711's behaviour in reset |
+
+
+CONSEQUENCES
+------------
+
+- The next boot cannot read the seven registers in the firmware's state; that reading is given up (INV 6 (b): reading
+  them in S0 when bit 1 reads 0 would keep it for a USB-boot handover, which S1b is not, at the cost of a branch the
+  board would never run; not proposed).
+- The probe gains eight markers (about 2 ms of UART each at 115,200 baud [arithmetic]), one FAIL path (S1 "bridge
+  reset") and five isr_a samples; the worst case (SPEC 6, about 4.9 s) grows by under 0.05 s.
+- If S1b passes, P3 builds on A1.2 as a rule of its driver (R-USBP-RCRESET). If the SError recurs, A1.7 names where; if a
+  read stalls, its marker names it.
+
+
+QUESTIONS FOR FRANCESCO (docs/gate4/domande.txt, in Italian)
+------------------------------------------------------------
+D1 ratify A1 and the spec's revision 5 (and the S1b sheet). D2 the rpi-eeprom subject: widen ADR-0088 S3 or not. D3 the
+form of the corrective: R0567 back to Gate 1 or a new release number.
+
+
+FOR THE BLIND GATE 2 (the session's own points, so that none is silent)
+-----------------------------------------------------------------------
+- Departures from the coordinator's brief, each with its reason above: the line name "rc released" (A1.4); isr_a on L1,
+  L3 and L4 as well (A1.7); the t_us tokens (A1.8); S1's release guard and its FAIL path (A1.3, which the rule needs:
+  without it a stuck bit 1 would let HARD_DEBUG be touched in reset).
+- A1.4's three header reads before link-up with PERST# asserted are witnessed only by Linux :710-712's absence of a link
+  guard for root-bus accesses; they could be dropped (S5 reads the same three dwords after link-up) at the cost of the
+  post-reset values of the header. Kept because the brief moves all seven; placed last.
+- A1.5 relies on positions only; if the reviewer reads S3's subject as excluding the Status field's position too, the
+  Type 0 citation (xHCI Figure 5-1, primary) still carries the layout of the dword at 04h, and the root port's layout is
+  hypothesis-grade under ADR-0088 S4, confirmed on the board by C2 (Command half as written, Status half 0x0010).

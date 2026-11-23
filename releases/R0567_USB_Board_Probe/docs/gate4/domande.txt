@@ -1,0 +1,32 @@
+R0567 - DOMANDE PER FRANCESCO dopo la seduta S1 (2026-11-23)
+=============================================================
+
+Cosa e' successo (docs/gate4/s1_record.txt): il terzo avvio e' arrivato fino in fondo (collegamento PCIe, VL805, firmware,
+controller vivo, No Op ed Enable Slot riusciti, desktop e puntatore), ma l'esito e' FAIL per un errore asincrono comparso
+gia' alla riga del collegamento. La causa piu' probabile: il primo passo leggeva sette registri del PCIe mentre il PCIe era
+ancora in reset (hanno risposto tutti 0; la schermata coi quadrati colorati e' durata almeno un minuto, come hai
+visto). La correzione e' pronta come BOZZA; prima la rivede il Gate 2 cieco, poi la porto a te. Nessuna immagine nuova, nessun codice cambiato finora.
+
+D1. Ratifichi la correzione: ADR-0089 Amendment A1 (docs/adr_0089_a1_draft.txt) e la revisione 5 della specifica
+    (specs/usb_probe_rev5_delta.txt), col foglio della seduta S1b (un solo avvio, log r0567_s1b_usbprobe.log)?
+    a (consigliata): ratifico. Motivo: nel primo passo si legge solo il registro del reset; gli altri registri dopo il
+       rilascio, ognuno col suo segnale; nessun altro registro del PCIe si tocca col reset attivo; il confronto di H7 guarda
+       solo la meta' Command (in S1 il "diff=cmd" era un bit di stato che non si scrive); H15 si aspetta la porta 1
+       collegata ma non ancora abilitata, come dice la specifica xHCI per una porta USB 2; cinque punti in piu' dove si
+       guarda l'errore asincrono, cosi' il prossimo avvio dice in che tratto nasce. Il PC prova l'ordine; la scheda lo
+       conferma in un avvio.
+    b: chiedi modifiche (dimmi quali).
+
+D2. Le note di rilascio di rpi-eeprom dicono che il bootloader lascia il PCIe in reset. L'ADR-0088 S3 ammette rpi-eeprom
+    solo per la regola dell'EEPROM del VL805 e per le versioni del suo firmware. Allarghi l'ammissione anche allo stato del
+    PCIe che il bootloader lascia?
+    a (consigliata): no, non serve. Motivo: la scheda stessa in S1 ha letto il registro del reset a 0x00000003 (reset e
+       PERST# attivi); la correzione non dipende da quelle note, che restano fuori dal ragionamento. Una di quelle righe e'
+       anche sotto un titolo che parla del CM4.
+    b: si', allargala (una nota datata all'ADR-0088 S3, per questo solo argomento).
+
+D3. La correzione come release: il piano di S1 diceva "release correttiva".
+    a (consigliata): R0567 torna al Gate 1 con l'Amendment A1 e si congela solo dopo S1b (come R0563 con l'ADR-0023 A3).
+       Motivo: R0567 non e' congelata; congelarla ora metterebbe in main una sonda che sappiamo sbagliata, per correggerla
+       subito dopo; un solo numero di release, una sola seduta in piu'.
+    b: R0567 si congela registrando il FAIL, e la correzione diventa una release nuova col numero successivo.

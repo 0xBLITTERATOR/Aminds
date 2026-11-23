@@ -1,0 +1,300 @@
+SPEC R0567 usb_probe.md - REVISION 5 AS A DELTA (DRAFT) against revision 4
+=========================================================================
+
+Status: PROPOSED, DRAFT 1 (2026-11-23). NOT RATIFIED. Companion of docs/adr_0089_a1_draft.txt (ADR-0089 Amendment A1,
+  "A1.n" below); input of the coordinating session's blind Gate 2, then of his ratification. usb_probe.md itself is not
+  edited by this file: at the corrective's Gate 1 close (after ratification) the delta is applied to it as revision 5.
+Base: releases/R0567_USB_Board_Probe/specs/usb_probe.md revision 4, the text ratified at 3d080566 (unchanged at 8b2642d9:
+  git diff 3d080566 8b2642d9 on the file is empty). Every anchor ":n" below is a line of that file. Code anchors, for
+  Gate 3 only, are at 8b2642d9.
+Why: sitting S1 FAILED (docs/gate4/s1_record.txt): S0 read seven root-complex registers before the bridge reset was
+  released (they read 0; the boot stalled about a minute by his watch; an SError was pending by L5), H7's comparison did
+  not mask the Status half, H15's expectation contradicted xHCI for a USB2 port.
+Model in force: Opus 5.5 (claude-opus-5-5); a recorded deviation (Gate 1 work; rule 14).
+Forms: "REPLACE :a-b" = the lines a..b of revision 4 are replaced by the text given; "INSERT AFTER :n"; "AMEND :n" = the
+  named words change, the rest of the line stays. Quoted old text is abridged with "...".
+
+Parts: A the spec's text; B the host tests, the reader and the mutants (design); C the sitting sheet S1b (Italian);
+       D the ratified texts that change, listed.
+
+
+PART A - THE SPEC'S TEXT
+========================
+
+A0  REPLACE :4-10 (Status) with:
+      Status: revision 5, <date>, after sitting S1 FAILED (docs/gate4/s1_record.txt) and ADR-0089 Amendment A1
+      (docs/adr/0089-native-usb-board-probe.md, A1.1-A1.10): S0 reads SW_INIT_1 alone; the other root-complex reads move
+      after the bridge's release (S1r), each behind its marker; no root-complex offset other than 0x9210 is accessed
+      while SW_INIT_1 bit 1 may be set; H7's comparison is the Command half; H15 corrected; five isr_a checkpoints added.
+      Revision 4 (2026-11-23, after Gate 2 attempt 3) is the text S1 ran; its history follows unchanged: <revision 4's
+      status paragraph, :4-10, kept verbatim>.
+
+A1  AMEND :238-239 (6.2, "check(name)"): after "...when r != w." add:
+      " For the dword at RC + 0x04 (S5) and only there, check compares the Command half: (w & PCIE_RPI4_CMD_HALF) !=
+      (r & PCIE_RPI4_CMD_HALF), PCIE_RPI4_CMD_HALF = 0x0000FFFF (Command at 04h, 2 bytes; Status at 06h, 2 bytes: Intel
+      615212-003 Table 14-1, PDF p.336 [VENDOR, ADR-0088 S3: positions]; xHCI 1.2c Figure 5-1, p.340, for the Type 0
+      layout [PRIMARY]). The Status half is printed, not compared: the probe compares the register it wrote (ADR-0089
+      A1.5)."
+
+A2  AMEND :240 ("marker" = ...): after "before the step's first access." add:
+      " In S0 and in S1r a marker precedes EACH register read, so the last line of a stall names the register
+      (ADR-0089 A1.1, A1.4)."
+
+A3  INSERT AFTER :285 (the end of the root complex's register list):
+      THE BRIDGE-RESET RULE (ADR-0089 A1.2) [CONV]. From the probe's start until a read of SW_INIT_1 that follows S1's own
+      release write shows bit 1 = 0, no read and no write is made of any offset of RC + 0x0000..0x930F other than 0x9210;
+      after that read, bit 1 is never written 1 again. Reason: the lineage's order - Linux, U-Boot and Circle access only
+      SW_INIT_1 before the release (Linux :764-766 from :1846, :1039-1055; U-Boot :606-618, :216-221; Circle :421-432)
+      and Linux states it for HARD_DEBUG ("Take bridge out of reset so we can access the SERDES reg", :1584, then :1588)
+      [HYP, one witness]. Not claimed: which offsets answer with the bridge in reset (no source read names them). S1
+      read seven other offsets first and they read 0 (docs/gate4/s1_record.txt 5.1) [OBS].
+
+A4  REPLACE :286-290 (S0) with:
+      S0 - board facts, the DMA window, the reset register read before it is touched (U10)
+        - L0: start line (section 7). usbp_hw_dma_ok(pa(usbp_dma), sizeof usbp_dma) else FAIL(0, "dma window").
+        - L1: usbp_prop(0x00000001, 0, 0) (firmware revision); usbp_prop(0x00010002, 0, 0) (board revision). Never a
+          FAIL. L1 carries isr_a (after the DMA check and the two mailbox calls; ADR-0089 A1.7).
+        - marker "S0 rd swinit"; t := now; read SW_INIT_1 (RC + 0x9210) ALONE; t_us := us since t. L2 (with isr_a). No
+          other root-complex access in S0 (the bridge-reset rule, 6.2). No branch on the value: S1 asserts and releases
+          the reset whatever L2 reads. A stall or FATAL after this marker = the reset register itself does not answer.
+
+A5  REPLACE :292-299 (S1) with:
+      S1 - reset (R1.1 S1-S2)
+        - marker "S1 reset"; rmw(SW_INIT_1, 0x3, 0x3) (bridge reset and PERST# asserted; Linux asserts PERST# explicitly
+          on BCM2711 because "some bootloaders may deassert it", :1043-1050); wait 200 us.
+        - rmw(SW_INIT_1, 0x2, 0x0) (bridge reset released, PERST# still asserted). ITS READBACK r IS TESTED FIRST (ADR-0089
+          A1.3): if r & 0x2 != 0, print L3 with hdbg=none ok=0, then FAIL(1, "bridge reset"); no other root-complex access
+          is made (the rule of 6.2). Otherwise rmw(HARD_DEBUG, 0x08000000, 0); wait 200 us (Linux :1052-1066; U-Boot
+          :605-625).
+        - L3 (with isr_a): ok=1 iff SW_INIT_1 & 0x3 == 0x1 and HARD_DEBUG & 0x08000000 == 0. Not a FAIL except "bridge
+          reset" (a refuted bit is a finding; S3 decides whether the link comes up). HARD_DEBUG's CLKREQ bits (0x00200002,
+          Linux :129-135) are not written; their value is on L3 and L2r (Gate 2 N-1).
+
+A6  INSERT AFTER the new S1 (the reading part of S1; ADR-0089 A1.4):
+      S1r - the root complex read after its release (post-reset values; markers carry step 1)
+        - For each register, in this order: marker "S1 rd <name>", then t := now, one read, its duration added to t_us:
+            rev REVISION RC+0x406C; status STATUS RC+0x4068; hdbg HARD_DEBUG RC+0x4204; miscctl MISC_CTRL RC+0x4008;
+            id RC+0x00; class RC+0x08; hdr RC+0x0C   (the three header dwords last: the least witnessed before link-up,
+            Linux :710-712 being the only line on root-bus accesses without a link guard)
+        - L2r (with t_us, the sum of the seven reads' own durations, markers' flushes excluded [CONV, A1.8]; and isr_a).
+          INFO; never a FAIL; no value compared. These are NOT the firmware's handover state (that is L2): the bridge is
+          released, PERST# asserted, nothing configured. RC+0x08's class may read the "EP mode" default before S2 writes
+          ID_VAL3 (Linux :1141-1143) [HYP; no row].
+
+A7  AMEND :321-323 (S2, "L4 with every w/r pair, the status and the diff list"): "... the diff list and isr_a".
+
+A8  AMEND :346-348 (S5): after "r := rd32(RC+0x04)" and its parenthesis add:
+      " The check of cmd compares the Command half (6.2's rule for RC + 0x04); the full w/r is printed."
+
+A9  AMEND :482-486 (S13, L24's SError rule): add after "...a 0 at L0).":
+      " The checkpoints after L0 are L1, L2, L3, L2r, L4, L5, L8, L9 or L10, L18 and L24. ISR_EL1.A stays 1 once an
+      SError is pending (DAIF.A masked; S1's capture: L5 to L24 all 1), so only the FIRST SError is localised; the
+      RESULT's step is that of the last marker before it, and the reader's SE row names the line."
+
+A10 AMEND :488-489 (worst case): "about 4.9 s" -> "about 4.95 s (the eight markers of S0 and S1r add about 2 ms each)".
+
+A11 AMEND :496 (grammar): after "isr_a=<0|1> is ISR_EL1 bit 8 read when the line is printed" add "(on L2 and L2r, after
+      the line's last register read)".
+
+A12 REPLACE :504 (L1's form) with:
+      L1  [USBP] board fw=0x<8> fw_code=0x<8> fw_tag=0x<8> rev=0x<8> rev_code=0x<8> rev_tag=0x<8> isr_a=<b>
+    and add to its meaning (:505-509): "isr_a: the first checkpoint after L0's baseline (A1.7)."
+
+A13 REPLACE :510-513 (L2) with:
+      L2  [USBP] rc pre swinit=0x<8> t_us=<dec> isr_a=<b>
+            INFO. U10 answered: the reset register as the firmware leaves it (bit 1 the bridge reset, bit 0 PERST#; S1's
+            capture read 0x00000003). HYP H18: bits 1:0 = 11. t_us = the read's own duration. Its absence after the
+            "S0 rd swinit" marker = the reset register does not answer (a stall, or the FATAL line).
+
+A14 REPLACE :514-515 (L3) with:
+      L3  [USBP] rc reset swinit=0x<8> hdbg=<0x<8>|none> ok=<b> isr_a=<b>
+            HYP H3/H2: ok=1 = the reset bits read as written. hdbg=none = the release did not take (bit 1 still 1): FAIL S1
+            "bridge reset" follows, and nothing else of the block was touched.
+
+A15 INSERT AFTER the new L3:
+      L2r [USBP] rc released rev=0x<8> status=0x<8> hdbg=0x<8> miscctl=0x<8> id=0x<8> class=0x<8> hdr=0x<8> t_us=<dec>
+          isr_a=<b>
+            INFO: the block after its release, before S2. HYP H1 (with L2). A stall after a "> S1 rd <name>" marker names
+            that register. (The keyword is "rc released" because "rc post" is L9b's, :547.)
+
+A16 AMEND :516-517 (L4's form): after "diff=<names,|none>" add " isr_a=<b>".
+
+A17 AMEND :528-530 (L7's meaning): "diff=none confirm it" -> "diff=none (cmd compared on its Command half, 6.2)
+      confirm it".
+
+A18 AMEND :589 (L19's meaning) and REPLACE :597-599 (L22's meaning) with:
+      L19: "... HYP H15: a type 34 for port 1."  (unchanged words; H15's fact changes, below)
+      L22 INFO; HYP H15 (ADR-0089 A1.6): p1 CCS = 1, PED = 0, PR = 0, PLS = 7, PP = 1 - port 1, the USB 2 protocol port
+          (L14), shows the internal hub connected and the port Disabled awaiting a port reset, which the probe does not
+          make (xHCI 1.2c p.371 footnote 81, p.372, p.373, p.380 Table 5-28 footnote 99) [PRIMARY rule; the VL805's
+          behaviour HYP]; the speed field is NOT judged: "This field is invalid on a USB2 protocol port until after the
+          port is reset" (p.376). DR (bit 30) printed by the reader (p.379: '1' = non-removable), INFO. p2..p5 CCS = 0
+          (nothing in the sockets).
+
+A19 AMEND :614-617: LF's reasons gain "bridge reset" (S1). LM: "the LAST line of a log that stops here names the access
+      that hung" stays; add "(in S0 and S1r, the register)".
+
+A20 REPLACE :631-639 (G1's state sequence) with:
+      START -> L0 -> L1 -> M(S0 rd swinit) -> L2 -> M(S1 reset) -> L3 -> M(S1 rd rev) -> M(S1 rd status) -> M(S1 rd hdbg)
+      -> M(S1 rd miscctl) -> M(S1 rd id) -> M(S1 rd class) -> M(S1 rd hdr) -> L2r -> M(S2) -> L4 -> M(S3) -> L5 -> ...
+      (from M(S3) on, revision 4's sequence unchanged). From L3 a transition to LF (reason "bridge reset") -> L24(FAIL)
+      -> END is allowed (no LD: before S8). The other rules of :636-639 stand.
+
+A21 AMEND :641-649 (the hypothesis rows): "H1..H16" -> "H1..H16 and H18"; and:
+      H1 CONFIRMED iff L2 and L2r are printed; REFUTED with the register named if the capture ends in HANG at an
+         "S0 rd ..." or "S1 rd ..." marker, or a FATAL follows one; NOT-REACHED otherwise. (Revision 4's "L2 printed"
+         read CONFIRMED on S1's all-zero L2: docs/gate4/s1_record.txt D-4.)
+      H7 unchanged in its rule (hdr 0x01 and class 0x060400 and diff=none for the root port; class 0x0c0330, hdr 0x00 for
+         the device); diff is now the Command half's (A1, A17).
+      H15 CONFIRMED iff an L19 type 34 with port 1 (d0 31:24) exists and L22's p1 has CCS 1, PED 0, PR 0, PLS 7, PP 1;
+         REFUTED with the decoded fields otherwise; the speed is printed, never judged.
+      H18 CONFIRMED iff L2's swinit & 0x3 == 0x3; REFUTED with the value otherwise; never in the verdict, never steers
+         the probe.
+      The SE row names the first line after L0 whose isr_a is 1 (now possibly L1, L2, L3, L2r or L4).
+
+A22 AMEND :672-677 (--selftest's hand-made captures): "a hang after the S0 marker (with --desktop no: FAIL; with --desktop
+      yes: INVALID)" -> "a hang after the "S0 rd swinit" marker (no: FAIL, H1 REFUTED; yes: INVALID); a hang after "S1 rd
+      id" (FAIL, H1 REFUTED naming id)"; add: "FAIL S1 bridge reset; isr_a=1 first on L1; isr_a=1 first on L2r; L7 with
+      cmd w/r 0x00000006/0x00100006 and diff=none (H7 CONFIRMED); a revision-4 capture (S1's grammar) read as
+      malformed (B5)".
+
+A23 AMEND :795 (T-SEQ): the fake gains (ADR-0089 A1.9), every value from S1's capture C2 [OBS]: SW_INIT_1 = 0x00000003 at
+      the start; a VIOLATION "a root-complex access at 0x<off> with the bridge in reset" on any read or write of an offset
+      other than 0x9210 while its SW_INIT_1 bit 1 is set (a read then returns 0 and sets the fake's ISR_EL1.A, a model
+      of the association, not a fact); the Status half's bit 20 read-only 1 at RC + 0x04 and at the VL805's
+      configuration 0x04; port 1 after Run = 0x400202E1 and one type 34 event for port 1 (code 1). Scenarios added: the
+      handover with SW_INIT_1 = 0 (the same lines, L2's value 0); the bridge reset stuck (bit 1 ignores the clear: FAIL S1
+      "bridge reset", L3 hdbg=none ok=0, no violation, no DISABLE); an SError at the mailbox (first on L1, RESULT FAIL
+      step=S0 serror); an SError at the SW_INIT_1 read (first on L2). The list of violations the test fails on gains the
+      bridge-reset rule. Every golden is regenerated and re-reviewed by hand against section 7, then re-pinned
+      (golden/SHA256SUMS).
+    AMEND :797 (T-READ): "the six hand-made captures" -> "the hand-made captures of section 8".
+
+A24 INSERT AFTER :842 (the mutants):
+      | K29 | S0 as revision 4 (REVISION, STATUS, SW_INIT_1, HARD_DEBUG, MISC_CTRL, RC+0x00/08/0C before S1) | T-SEQ (the fake's bridge-reset violation, nominal) |
+      | K30 | S1r placed before S1's release write | T-SEQ (the violation) |
+      | K31 | S1's release-readback guard removed | T-SEQ (the stuck scenario: HARD_DEBUG touched in reset, the violation) |
+      | K32 | S5's Command-half mask removed | T-SEQ (the nominal golden: diff=cmd) |
+      | K33 | the "S1 rd id" marker removed | T-SEQ (golden), T-READ (G1) |
+      | K34 | the reader's H15 rule restored to "CCS 1 and speed 3" | T-READ (H15 REFUTED on the nominal transcript) |
+
+A25 REPLACE :862-869 (AT-9) with:
+      AT-9 S1b (his): read_s1.py on r0567_s1b_usbprobe.log, given his report (--desktop, --pointer), prints "S1 VERDICT
+           PASS" (as revision 4 lists, and L2 and L2r printed); and his words: Workbench 1.3 at the desktop, the pointer
+           moving with the mouse. An INVALID verdict is repeated once and is not a reading. Every hypothesis row recorded
+           CONFIRMED, REFUTED or NOT-REACHED. S1 (2026-11-23, r0567_s1_p2_usbprobe.log) read FAIL (docs/gate4/
+           s1_record.txt); that reading stands as S1's record. A FAIL at S1b is the probe's answer: it is recorded and
+           goes back to him (Roadmap v2.3 §9B, Contingency).
+    (The Release Document's AT-9, R0567_USB_Board_Probe.md:111-114, takes the same text.)
+
+A26 REPLACE :872-882 (14, Gate 3's order of work) for the corrective with:
+      1. Re-read every anchor at the base; 2. tests first: the fake's model (A23), the new scenarios and mutants, the
+      reader (Part B), each failing on 8b2642d9's units or declared a guard; 3. the units: usb_probe.c's S0, S1r, L1-L4
+      (S0 at usb_probe.c:797-808, S1's line :810-817, S2's line :825-832, S5's diff :875 and :883), pcie_rpi4.c's reset
+      (:176-188: the guard between the release rmw and HARD_DEBUG) and pcie_rpi4.h's citation at PCIE_RPI4_CMD_HALF
+      (:100); 4. the declared patches re-cut where a declared file changes (none expected: mmu.c, main.c and the CMake
+      files are not touched; T-STRUCT and the twelfth layer re-run); 5. T-ID (the default images cmp-identical at B and
+      R), the probe image, its scans, every mutant, the full verify on a clean clone; 6. the S1b image into
+      /home/francesco/aminds-target-images/kernel8-r0567-s1b-usbprobe/ (its config.txt with kernel= set, SHA256SUMS), the
+      sheet of Part C given the image's sha256, and STOP: the sitting is his.
+
+A27 AMEND :885-893 (15): add "The rpi-eeprom question (his D2) and the corrective's form (his D3) are his; nothing in A1
+      depends on D2." AMEND :896 (16): a revision-5 entry naming A0-A26.
+
+
+PART B - THE HOST TESTS, THE READER, THE MUTANTS (DESIGN ONLY)
+==============================================================
+
+B1 fake_xhc.c (8b2642d9 anchors): fake_reset (:94-102) sets g_rc[SW_INIT_1/4] = S.swinit0 (default 0x3, a new script field
+   swinit0_set/swinit0 so that 0 can be asked) and g_perst from bit 0; usbp_hw_rd32 and usbp_hw_wr32 (:499-560) test, for
+   every RC offset other than 0x9210, (g_rc[SW_INIT_1/4] & 2) and then vio("a root-complex access at 0x%x with the bridge
+   in reset"), a read returning 0 and setting the fake's ISR.A; SW_INIT_1's write path (:535-541) gains S.bridge_stuck
+   (bit 1 kept 1); RC + 0x04's store keeps bits 31:16 = 0x0010 (read-only model) and cfg1_wr of 0x04 likewise; the port
+   model gives port 1 0x400202E1 after Run and queues one type 34 event for port 1 (code 1) in the nominal script.
+B2 test_usbp_seq.c: the four scenarios of A23 with their expected lines; the bridge-reset violation in the list the test
+   fails on.
+B3 Goldens (tests/host/golden/, 48 files with SHA256SUMS): every transcript changes (L1, L2, L3, L2r, L4, the eight
+   markers; L7's diff on the nominal script; L22 and L19 where the port model applies). Regenerated once, reviewed by hand
+   against section 7, re-pinned; the review is recorded in the Gate 3 record, line by line for the nominal transcript.
+B4 read_s1.py: FORMS - L1 gains isr_a; L2 "rc pre swinit=%s t_us=%s isr_a=%s"; L3 "rc reset swinit=%s hdbg=(%s|none) ok=%s
+   isr_a=%s"; new "L2r" "rc released rev=%s status=%s hdbg=%s miscctl=%s id=%s class=%s hdr=%s t_us=%s isr_a=%s"
+   (classified before L9b's "rc post"); L4's form ends "diff=\S+ isr_a=%s". SEQ - A20's sequence; LF allowed from L3
+   (reason "bridge reset") to L24 without LD. Rows - L2 INFO (swinit decoded: bridge, perst; t_us), L2r INFO (values,
+   t_us), H1, H15, H18 as A21; the SE row unchanged in rule (the first late isr_a names its line). The verdict rules are
+   unchanged. hang0 ("HANG(0 rc read)") becomes "HANG(0 rd swinit)", and a hang at "1 rd <name>" names <name>.
+B5 The revision-4 reader, the one that read S1 (sha256 6ec2d925..., at 8b2642d9), is not kept as a second file: it stays
+   reachable in git at 8b2642d9 and its output is quoted in docs/gate4/s1_record.txt. The revision-5 reader does not
+   read revision-4 captures (their grammar differs): it reports them malformed, exit 2, which its selftest pins.
+B6 Mutants K29-K34 in mutate_usbp.sh, the R0562/R0564 pattern (DISABLED TRUE, run by name); each must be killed.
+B7 Not changed: T-ENC (no encoder changes; PCIE_RPI4_CMD_HALF's value is unchanged), T-MBOX, T-MMU, T-REF, T-STRUCT's rows
+   (they re-run), the twelfth layer, CD1, check_flip_mbox.sh (usbp_prop's world is unchanged).
+
+
+PART C - IL FOGLIO DELLA SEDUTA S1b (in italiano; l'immagine si costruisce solo dopo la tua ratifica)
+====================================================================================================
+
+UN SOLO AVVIO. La sonda corretta: legge per primo solo il registro del reset del PCIe, rilascia il reset, e solo dopo legge
+gli altri registri, ognuno preceduto dal suo segnale sulla UART. Tutto il resto della sonda e' quello di S1.
+
+  kernel                                      | nome log               | esito da verificare
+  --------------------------------------------+------------------------+-----------------------------------------------
+  kernel8-r0567-s1b-usbprobe/                 | r0567_s1b_usbprobe.log | Avvia la cattura UART PRIMA di accendere.
+  (la sonda corretta; la cartella ha il suo   |                        | Accendi UNA volta e lascia andare.
+   config.txt con kernel= e il suo            |                        | Aspetta ALMENO 3 MINUTI prima di dire che e'
+   SHA256SUMS; lo sha256 dell'immagine        |                        | bloccata (in S1 la schermata coi quadrati
+   arriva qui al Gate 3; Workbench 1.3 nel    |                        | colorati e' durata almeno 1 minuto).
+   drive, meglio una COPIA dell'ADF;          |                        | Guardi solo due cose: (1) Workbench 1.3 arriva
+   tastiera, mouse e joystick sul Pico come   |                        | al desktop; (2) il puntatore si muove col
+   sempre; niente nelle prese USB-A del Pi)   |                        | mouse. Poi spegni e mi dici "desktop si/no,
+                                              |                        | puntatore si/no". Le righe [USBP] le legge
+                                              |                        | read_s1.py.
+
+RIENTRO: la cartella kernel8-r0565-shipped (l'immagine consegnata), col suo config.txt.
+
+ESITO, DECISO PRIMA (come in S1; cambia solo il significato delle prime righe):
+  quello che stampa read_s1.py + quello che vedi tu           | che cosa e'                         | dopo
+  ------------------------------------------------------------+-------------------------------------+--------------------
+  PASS, desktop si, puntatore si                              | PASSA                               | la release va avanti
+  PASS ma desktop no o puntatore no                           | NON PASSA (la macchina disturbata)  | torno da te
+  FAIL step=S<n> (il log arriva a "[USBP] end")               | NON PASSA: la risposta della sonda  | torno da te
+  il log finisce su un segnale "> S0 rd swinit" o             | NON PASSA: quel registro non        | torno da te
+   "> S1 rd <nome>" e niente desktop dopo 3 minuti            |  risponde (il segnale dice quale)   |
+  "[SMP] FATAL core 0", niente desktop                        | NON PASSA: un'eccezione (far=)      | torno da te
+  FAIL S1 "bridge reset"                                      | NON PASSA: il reset non si e'       | torno da te
+                                                              |  rilasciato; niente altro toccato   |
+  INVALID (nessuna riga start; due banner; banner sbagliato;  | NON E' UNA LETTURA                  | si ripete UNA volta
+   il log finisce su un segnale ma tu hai visto il desktop;   |                                     |  lo stesso avvio
+   log a meta'; log illeggibile)                              |                                     |
+"torno da te" vuol dire: registro la lettura e ti propongo cosa fare; la seduta non si ripete da sola.
+
+COSA DIRANNO LE RIGHE NUOVE
+- [USBP] rc pre swinit=... .... lo stato del reset come lo lascia il firmware (in S1: 0x00000003, reset e PERST# attivi).
+- [USBP] rc reset ... isr_a ... il reset rilasciato; hdbg=none = non si e' rilasciato (ERRORE S1 "bridge reset").
+- [USBP] > S1 rd <nome> ....... il segnale prima di ogni lettura dopo il rilascio: se il log finisce li', quel registro.
+- [USBP] rc released ... ...... i registri letti dopo il rilascio (informazione); t_us dice quanto sono durate le letture.
+- isr_a su board, rc pre, rc reset, rc released, rc cfg: se compare 1, l'errore asincrono e' nato in quel tratto.
+- [USBP] bridge ... diff ...... ora confronta solo la meta' Command: in S1 la riga diceva diff=cmd per un bit di stato che
+                                 non si scrive (bit 4 dello Status), non per un errore.
+- [USBP] ports post ........... attesa: porta 1 collegata (l'hub interno) ma non ancora abilitata (PLS 7) e velocita' non
+                                 ancora nota: la velocita' si legge solo dopo un reset della porta, che la sonda non fa.
+
+COSA QUESTO AVVIO NON PUO' DIRE: se le letture fatte col reset attivo erano davvero la causa del minuto e dell'errore
+asincrono di S1. La sonda corretta quelle letture non le fa piu'; se il minuto e l'errore spariscono, e' coerente con la
+causa, non una prova.
+
+
+PART D - THE RATIFIED TEXTS THAT CHANGE (all at 3d080566 unless stated)
+=======================================================================
+
+- specs/usb_probe.md revision 4 -> 5: sections 6.2, S0, S1, the new S1r, S2 (L4's isr_a), S5, S13's SError rule, the worst
+  case, section 7 (L1, L2, L3, the new L2r, L4, L7, L22, LF/LM), section 8 (G1, H1, H15, H18, SE, the selftest), section 11
+  (T-SEQ, T-READ), section 12 (K29-K34), section 13 (AT-9), section 14, section 15, section 16 (Part A).
+- docs/adr/0089-native-usb-board-probe.md (placed at 70ea5d12 from the ratified text): D5.1, a new D5.5, D8.1, D8.3; the
+  hypothesis register (H1's check, H7's note, H15, new H18); the conventions table (the ISR row, three new rows); the
+  Register (H1-H18, the new row R-USBP-RCRESET); the status line and the revision log (dated notes) - per
+  docs/adr_0089_a1_draft.txt, "Ratified text that changes".
+- docs/gate1/sitting_plan.md (revision 4, plus the image line of Gate 3 at 3daf34d3): superseded for S1b by Part C; kept
+  as S1's sheet. Its rows "[USBP] rc pre" (:106-107), "[USBP] bridge" (:112) and "[USBP] ports post" (:138) are the
+  ones whose meaning changes.
+- releases/R0567_USB_Board_Probe/R0567_USB_Board_Probe.md: AT-9 (:111-114) and its status line.
+- Not changed: ADR-0088 (unless his D2 is b), ADR-0084 D3.5's amendment, the Manifest, the Roadmap.
