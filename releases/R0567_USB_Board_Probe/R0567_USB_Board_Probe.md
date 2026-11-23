@@ -7,7 +7,7 @@ subagent, by his Q10 a). ADR-0089 RATIFIED 2026-11-23 ("a: ratifico (D1 a) (Reco
 commit is 0e509714 (R); test-script fixes c8b312af. Every host acceptance row passes: the default F, H and bootstrap images
 cmp-identical at B and R, F = kernel8-r0565-shipped.img (84efe43b), check_cck_structure PASS against 8d83b210 (AT-2); the probe image
 builds and its scans pass, R0567-1..5 fire (AT-3); T-ENC, T-MBOX (AT-4); T-SEQ, 47 scenarios (AT-5); T-MMU (AT-6); T-STRUCT, the
-amended frozen checks, 33 of 33 mutants killed, T-READ (AT-7); the full verify on a clean clone (AT-8, docs/gate3/verify_record.txt).
+amended frozen checks, 33 of 33 mutants killed, T-READ (AT-7); the full verify on a clean clone of 1654796f, VERIFY_EXIT=0 (AT-8, docs/gate3/verify_record.txt).
 The probe image kernel8-r0567-s1-usbprobe.img (sha256 175b3acc...) is in /home/francesco/aminds-build/r0567-images/ (not the
 delivery directory) with its run sheet docs/gate3/run_sheet.txt. Next: Gate 4 (Opus) and sitting S1, his alone (AT-9). One
 pre-existing finding is carried to the coordinating session: tests/check_den_worker.sh W9-4 fails on the shipped image itself

@@ -25,8 +25,11 @@ frozen: Gate 4 (Opus, rule 13) reads this evidence and the sitting S1 is Frances
   0e509714  THE CODE COMMIT (= R): the probe, its tests, the frozen checks amended where they live, the sweep record (section 2).
   c8b312af  four test-authoring bugs fixed in mutate_usbp.sh, check_usbp_refusals.sh and build_identity_r0567.sh (section 6);
             no source, unit or image change (its src/ include/ tools/ third_party/ reference/ trees are R's).
-  (next)    the records: this file, docs/gate3/* (identity, mutants, cck, tests on the base, the run sheet, the verify record), the
+  3daf34d3  the records: this file, docs/gate3/* (identity, mutants, cck, tests on the base, the run sheet, the verify record), the
             sitting plan's one Gate 3 line (the image's sha256), the Release Document's status, the two state files' rows.
+  1654796f  R0567's declared directory added to the copy lists of R0543's mutate_default_flip.sh and R0536's mutate_smp_bar.sh (F-5);
+            mutate_usbp.sh's EXIT trap fixed (it ended with exec python3, which skipped the trap and left its clone in TMPDIR).
+  (last)    the verify record docs/gate3/verify_record.txt and AT-8 closed in this file.
 
 -----------------------------------------------------------------------------------------------------------------------------
 2. What changed (the code commit 0e509714; git diff --stat 70ea5d12 0e509714: 82 files, +7094 -9)
@@ -119,9 +122,11 @@ CPU, machine or chipset state (src/machine/ and include/aminds/ have no diff), a
              the still-holding checks of spec 10.5 PASS (R7, R13, R26; check_display_window_spelling (3b); check_audio_lazy_structure (d);
              check_component_observation; check_board_hash 13 PASS, its am_fb_rpi4.c scan included); mutate_usbp.sh: 33 of 33 mutants
              killed (docs/gate3/mutants_record.txt); T-READ 66 of 66 cases.
- AT-8  PENDING at this commit: the full verify is queued on a clean clone of c8b312af (/home/francesco/aminds-build/r0567-verify,
-             git status empty) behind the host's timing lock, which another session's verify holds; its result follows in
-             docs/gate3/verify_record.txt and this row.
+ AT-8  PASS  the full verify on a clean clone of 1654796f, alone under the timing lock: VERIFY_EXIT=0, no line beginning [FAIL],
+             34,747 lines containing [PASS] (= R0566's freeze count 34,525 + 217 of R0567's commands + 5 of check_flip_mbox.sh's
+             amendments), 2 [SKIP] by design; the host-timing tests passed at the first run. The first attempt (c8b312af) ended
+             VERIFY_EXIT=2 on a non-timing cause, R0543's mutate_default_flip.sh copying no R0567 declared directory (F-5), fixed in
+             1654796f (docs/gate3/verify_record.txt).
  AT-9  NOT PERFORMED HERE: sitting S1 is Francesco's alone (Bare-Metal Target Validation). The image, its folder and the run sheet are
              ready (section 7); nothing was flashed, copied to a card, or booted.
 
@@ -189,7 +194,8 @@ Deviations from the spec's text, each an implementation of it where the text is 
       forwards mbox_call to the fake and so bypasses mbox_call's own guard; on the board mbox_call's guard (and its one WARNING line)
       stands behind it unchanged.
  D-10 The root CMakeLists block is placed after R0565's block (the last frozen release's; R0566 added verify commands only).
- D-11 AT-8's verify ran on c8b312af (the code commit plus the test-script fixes), whose source trees are R's.
+ D-11 AT-8's verify ran on 1654796f (the code commit plus test-script fixes and the two copy-list amendments of F-5), whose
+      src/ include/ tools/ third_party/ reference/ trees are R's.
 Test-authoring bugs found and fixed (the project records these):
  B-1  T-ENC: a hand-made Supported Protocol word 0x001E0101 set BLC (bit 20) too; the intended word is 0x000E0101.
  B-2  T-SEQ: the "ID at 300 ms" expectation read t_us=30... where the design gives 298,895 us (the link came up in S3, before S6 began).
@@ -217,6 +223,9 @@ Findings:
       where it lives, with its reason (TERMS unchanged, as spec 2 says).
  F-3  K9c: spec 12 names T-ID beside M9; T-ID's nm test would not reliably see a function compiled outside the option and called by
       nobody (the LTO link may drop it). M9 (a) kills K9c.
+ F-5  R0543's mutate_default_flip.sh and R0536's mutate_smp_bar.sh copy a fixed list of declared/ directories into their scratch trees;
+      R0567's twelfth layer was missing there, so the first full verify stopped (the unmutated copy failed CD1). The directory sweep did not
+      reach them (they copy named directories and sweep none). Amended where they live in 1654796f; attempt 2 PASS.
  F-4  K13: the scenario spec 12 names (the link lost after the notify) makes no bus-1 access in this design (the link watch sees the
       link down first, the none forms, Gate 2 N-4); the mutant is killed by link_lost_after_s8.
 
@@ -234,6 +243,12 @@ Findings:
   The run sheet (Italian, the table "kernel / nome log / esito da verificare", every outcome declared in advance, a COPY of the
   Workbench ADF): docs/gate3/run_sheet.txt. The capture's reader: tests/target/read_s1.py <log> --desktop yes|no --pointer yes|no.
   Not in the delivery directory; nothing written there.
+
+-----------------------------------------------------------------------------------------------------------------------------
+7b. Delivery
+-----------------------------------------------------------------------------------------------------------------------------
+  NOT DELIVERED, by the coordinating session's instruction: it stacks the image with R0569 for the S1 boot if R0569's check_cck reads
+  SAME. Nothing was written to /home/francesco/aminds-target-images/.
 
 -----------------------------------------------------------------------------------------------------------------------------
 8. What Bare-Metal Target Validation this release needs (not performed: Francesco's alone)
