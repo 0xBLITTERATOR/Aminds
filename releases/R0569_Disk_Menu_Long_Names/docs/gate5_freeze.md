@@ -52,7 +52,7 @@ The session ran Gates 4 and 5 on Sonnet 5.5 (claude-sonnet-5-5), a subagent of t
 4. Acceptance (Release Document AT-1..AT-8)
   - AT-1 met at ratification. AT-2..AT-5 (T-LN-CAT 320/320, T-LN-LOOK 24/24, 24.6M rows equal to R0564's composer, T-LN-SWAP 20/20,
     T-LN-FAT 38/38; R0564's tests amended where their assertions live) and AT-6 (20 of 20 mutant runs killed; the full verify) per
-    docs/gate3_record.txt. AT-6's verify is repeated on the freeze commit (section 6). AT-7 per section 2.
+    docs/gate3_record.md. AT-6's verify is repeated on the freeze commit (section 6). AT-7 per section 2.
   - What changed in src/: am_disk_select.h AM_DISK_SELECT_NAME 64 -> 256; am_disk_menu.c one line (the list row through dm_put3). The
     machine is unchanged: no file under reference/, src/machine/ or include/ differs (git diff 09a66ad7 6349f5a1 -- reference src/machine
     include is empty), so no Reference correction and no tag.
