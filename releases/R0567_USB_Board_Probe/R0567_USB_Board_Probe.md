@@ -22,7 +22,7 @@ deviations (rule 14; CLAUDE.md, "Model changes are never a reason to stop").
 WHAT OPENS IT
 - Roadmap v2.3 §9B, P2's row (Aminds_Strategic_Roadmap_v2.3.md:398), approved by him 2026-11-22 ("a: approvo
   (Recommended)"; N1-N7 "a: tutte raccomandate (Recommended)").
-- R0566 (P1) FROZEN 2026-11-23 on r0566-gate0 (4e878305), not yet merged to main: ADR-0088 (the source ruling) and
+- R0566 (P1) FROZEN 2026-11-23 and merged to main (09a66ad7; merged into r0567-gate0 at revision 2): ADR-0088 (the source ruling) and
   ADR-0034 A2 RATIFIED 2026-11-22; A2.4 names P2's two companion texts (ADR-0084 D3.5, the notify; the memory map, "a
   new ADR or an amendment, is P2's Gate 0's"). Gate 0 chose a new ADR, ADR-0089.
 - His instruction, verbatim: "ok avvia automaticamente e non chiedermi conferma". Ratifications of new ADR text and
@@ -70,7 +70,7 @@ GATES
 | 0 research | DONE 2026-11-23 | Opus 5.5 (rule-14 deviation) | docs/gate0_research.md, docs/gate0/ |
 | 1 specification | DONE 2026-11-23 | Opus 5.5 (rule-14 deviation) | docs/adr_0089_draft.md, specs/usb_probe.md, docs/gate1/ |
 | 2 blind review, ratification | attempt 1 BLOCKED, applied; re-review next | Opus (gate-architecture-review) | docs/gate2/ |
-| 3 tests and implementation | after ratification and R0566's merge | Opus | - |
+| 3 tests and implementation | after ratification (R0566 merged, 09a66ad7) | Opus | - |
 | 4 acceptance (host + S1) | - | Opus; the sitting is his | - |
 | 5 freeze | - | Sonnet | - |
 
@@ -113,7 +113,7 @@ NEXT
 1. Gate 2's narrow blind re-review on Opus (gate-architecture-review): ADR-0089 revision 2 and the spec revision 2
    against blind_review_1.md and response_1.txt.
 2. His ratification (docs/gate1/ratifica.md), updated first if Gate 2 changes a text.
-3. When R0566 is merged: NATIVE_USB_INPUT_MILESTONE_STATE.md's P2 row becomes "R0567" with its state (not edited on
-   this branch while R0566 is unmerged: the row is adjacent to R0566's edited P1 row and would conflict), and
-   CLAUDE.md item 1 likewise.
-4. Gate 3 on Opus, on main after R0566's merge (spec 14).
+3. DONE 2026-11-23: R0566 merged (09a66ad7), merged into this branch; NATIVE_USB_INPUT_MILESTONE_STATE.md's P2 row
+   written. CLAUDE.md item 1 is left to the coordinating session (it names the active state file, not this release).
+4. Gate 3 on Opus, on main with R0566 merged (spec 14); the shipped image must read SAME STRUCTURE in
+   check_cck_structure.sh against R0565's sat c3 image 8d83b210 (spec 10.5b).

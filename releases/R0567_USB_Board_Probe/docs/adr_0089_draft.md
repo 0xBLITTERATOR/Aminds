@@ -31,7 +31,7 @@ Date: 2026-11-23.
 Release: R0567 (P2 of Native USB Input, NATIVE_USB_INPUT_MILESTONE_STATE.md). Serves P2; P3 builds on D1, D3, D4, D5
   and D6 by its own text.
 Satisfies: Roadmap v2.3 §9B, P2's row (Aminds_Strategic_Roadmap_v2.3.md:398) and "What the research established", the
-  memory map (:364); ADR-0034 A2.4's two P2 rows (ADR-0034, branch r0566-gate0, :1122-1123): "ADR-0084 D3.5 (0084:132),
+  memory map (:364); ADR-0034 A2.4's two P2 rows (docs/adr/0034-keyboard-serial-input-and-external-input-offload.md on main 09a66ad7, :1122-1123): "ADR-0084 D3.5 (0084:132),
   the mailbox's runtime callers | the VL805 notify (tag 0x00030058) | P2" and "the memory map (src/hal/rpi4/mmu.c,
   R0374; no ADR) | the PCIe mappings and the controller's DMA memory (the form of the text, a new ADR or an amendment,
   is P2's Gate 0's) | P2".
@@ -508,14 +508,14 @@ CONSEQUENCES
 
 AMENDS / ANNOTATES (dated notes applied at ratification, in the project's form, "> **[Amended by ADR-0089 (R0567),
 RATIFIED by Francesco <date> ("<his words>").]** ..." or "[Annotated by ...]"; each row checked against the text it
-cites at main 3e8e0856, and on branch r0566-gate0 at 4e878305 for ADR-0034 and ADR-0088)
+cites at main 3e8e0856, and for ADR-0034 and ADR-0088 at main 09a66ad7, R0566's freeze merged)
 ---------------------------------------------------------------------------------------------------------------------
 
 | # | text | kind | change |
 | 1 | ADR-0084 D3.5 (docs/adr/0084-flip-core.md:132), "the callers of the public mailbox API outside am_fb_rpi4.c are kernel_main, ks_storage_load (before the handover), print_health and print_pmu_reading ..." | AMENDMENT | in an image built with AMINDS_USB_PROBE the list gains one init-time caller on core 0 before the handover: usb_probe.c's property step (tags 0x00030058 and 0x00010002), reached only from kernel_main through usb_probe_run, after smp_rpi4_release_all and before marker 5, through the one new function of D6.3, called only from usbp_prop; the static check (tests/check_flip_mbox.sh) is amended where it lives: M1 ten functions, M2 gains usbp_prop, M3's BOOT gains usbp_prop, new row M9, a self-test mutant with a run-phase caller of usbp_prop (SPEC 10.3) |
 | 2 | ADR-0074 D4.5 (docs/adr/0074-secondary-core-release.md:109) and its register row R-SMP-MAPCOUPLE (:269; SIMD_PATHS_MILESTONE_STATE.md:117) | annotation | the first mmu.c edit since R0374 FIRES the row; re-checked (D3.4): nothing it protects moves; the row stays OPEN for the next mmu.c edit |
-| 3 | ADR-0034 A2.4, its two P2 rows (ADR-0034 on r0566-gate0, :1122-1123) | annotation | "decided by ADR-0089: the notify by D6 and Amends row 1; the memory map by D3, the DMA memory by D4" |
-| 4 | ADR-0088 S3, the mailbox wiki's row (ADR-0088 on r0566-gate0, :77), and its Register rows "The mailbox wiki's pin" (:149), "HCIVERSION = 0x100 on the board's VL805" (:150), "The PCI header layout on the board" (:151) | annotation | the pin recorded: "the mailbox wiki at 73641bb3 (blob 5b80b6a8), sha256 1197d7f5...60dd8b, equal to R0440's copy" (R0567 Gate 0 §4.2), the row DISCHARGED; the two board rows owned by S1 (L11; L7 and L8), closed by S1's reading whatever the values |
+| 3 | ADR-0034 A2.4, its two P2 rows (docs/adr/0034-keyboard-serial-input-and-external-input-offload.md:1122-1123) | annotation | "decided by ADR-0089: the notify by D6 and Amends row 1; the memory map by D3, the DMA memory by D4" |
+| 4 | ADR-0088 S3, the mailbox wiki's row (docs/adr/0088-native-usb-input-sources.md:77), and its Register rows "The mailbox wiki's pin" (:149), "HCIVERSION = 0x100 on the board's VL805" (:150), "The PCI header layout on the board" (:151) | annotation | the pin recorded: "the mailbox wiki at 73641bb3 (blob 5b80b6a8), sha256 1197d7f5...60dd8b, equal to R0440's copy" (R0567 Gate 0 §4.2), the row DISCHARGED; the two board rows owned by S1 (L11; L7 and L8), closed by S1's reading whatever the values |
 | 5 | src/hal/rpi4/mmu.c (R0374's file comment, :1-15) | code comment (Gate 3), inside the new #ifdef block only | the block's comment points to ADR-0089 D3; mmu.h is not edited; "two attribute types, and only two" (:20) stays true |
 | 6 | ADR-0008 | not amended | D1.3 |
 | 7 | ADR-0057 (the image layout) | not amended | no link.ld change (D4.2) |

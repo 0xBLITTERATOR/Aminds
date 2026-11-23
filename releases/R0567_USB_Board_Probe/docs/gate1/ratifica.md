@@ -46,4 +46,4 @@ DA DECIDERE: niente (oltre alla ratifica qui sopra; per i punti 3, 8, 9 e 10 le 
 le puoi cambiare: per il punto 3 la raccomandata resta (a)).
 
 Per rispondere: "R0567: ratifico ADR-0089 (D1 a)" (oppure "D1 b" se vuoi cambiare il punto 3). Dopo: il Gate 3 su
-Opus, su main dopo l'unione di R0566; poi le prove sul PC; poi ti preparo l'immagine e la tabella, e mi fermo.
+Opus, su main (R0566 e' gia' unito, 09a66ad7); poi le prove sul PC; poi ti preparo l'immagine e la tabella, e mi fermo.

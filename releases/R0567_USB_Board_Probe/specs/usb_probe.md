@@ -14,8 +14,9 @@ at 55084065, blob 1b03b0a7; Circle = lib/bcmpciehostbridge.cpp, lib/usb/xhcidevi
 by line ("decisione b"; ADR-0088 S2, S7): this spec states register facts (offset, bit, value) in its own words, each
 cited, and Gate 3 writes the code from them.
 
-Base. Gate 3 starts on main AFTER R0566's merge (CONCURRENT_RELEASE_PROTOCOL.md rule 4; R0566 < R0567). Line numbers
-below are at 3e8e0856; Gate 3 re-reads each against its base before editing and records any shift.
+Base. Gate 3 starts on main AFTER R0566's merge (CONCURRENT_RELEASE_PROTOCOL.md rule 4; R0566 < R0567): R0566 is
+FROZEN and merged at 09a66ad7, merged into r0567-gate0 at revision 2. ADR-0088 and ADR-0034 A2 are cited on main.
+Line numbers below are at 3e8e0856 for src/ and tests/ (R0566 changed none of the cited lines in them); Gate 3 re-reads each against its base before editing and records any shift.
 
 Contents
   1  Files and declared regions
@@ -704,6 +705,13 @@ R0567's script is a new file that cites R0566's by line for every step it takes 
   compiled in a hash image (R0567-3 refuses the combination), so (8)'s and (12)'s rules hold; re-run; check_den_worker.sh and
   check_flip_worker.sh ON THE PROBE ELF as well as the shipped ones (F5's peripheral-window rule, F7's whole-image
   census: the probe adds no exclusive or LSE instruction); tools/check_rpi4_boot_image.sh on the probe image.
+10.5b releases/R0563_Eon_Interrupt_Sampling/tests/target/check_cck_structure.sh (in verify as r0563_cck_structure,
+  CMakeLists.txt:4118-4119): its base moved at R0566's freeze to R0565's sat c3 F Spooky image (BASE_IMG 8d83b210...,
+  BASE_COMMIT 836a7801, name r0565-f; the script's :67-68, :88-89). Gate 3 compares R0567's shipped (F) image, built
+  with AMINDS_USB_PROBE OFF, against that base: it must read SAME STRUCTURE. It follows from AT-2 (the F image is
+  byte-identical to B's, and B's F reads SAME STRUCTURE since R0566's freeze), so a DIFFERENT reading means AT-2 has
+  failed and the release stops there. The probe image is not compared: it is a research image never shipped, and no
+  rule-L criterion applies to it (R-DM-PROBE-L). No Spooky Town row is owed.
 10.6 R-SMP-MAPCOUPLE's re-check (ADR-0089 D3.4), mechanical: T-MMU (section 11) asserts, with the option ON, that
   g_level1[0] == normal_block(0) (the spin line 0xC0's block, Normal Write-Back Inner Shareable), g_level1[64] == 0,
   and that the only differences from the option-OFF tables are g_level2_top[490] and g_level1[24]; VA_BITS == 39 and
@@ -770,7 +778,8 @@ R0567's script is a new file that cites R0566's by line for every step it takes 
 ------------------------------------------------------------------
 
 AT-1 ADR-0089 RATIFIED after a blind Gate 2, before any code (D4's (a) or his change of it).
-AT-2 With AMINDS_USB_PROBE=OFF, the F, H and bootstrap images are cmp-identical to B's (kernel8.img and ELF), and no
+AT-2 With AMINDS_USB_PROBE=OFF, the F, H and bootstrap images are cmp-identical to B's (kernel8.img and ELF); the F
+     image reads SAME STRUCTURE in check_cck_structure.sh against its base 8d83b210 (10.5b); and no
      default ELF holds a probe symbol (T-ID).
 AT-3 The probe image builds; R0567-1..R0567-5 each fire with their message (T-REF); tools/check_rpi4_boot_image.sh and
      the two worker scans pass on the probe ELF.

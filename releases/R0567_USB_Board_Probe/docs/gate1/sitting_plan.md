@@ -4,7 +4,7 @@ R0567 - PIANO DELLA SEDUTA S1 (la sonda USB) - FINALE (Gate 1)
 Data: 2026-11-23, revisione 2 (dopo il primo Gate 2 cieco: le sue condizioni C-1, C-3 e C-6 entrano qui). Piano
 finale del Gate 1: sostituisce la proposta del Gate 0 (docs/gate0/sitting_plan.md), di cui
 tiene l'impianto. NON E' ANCORA DA AVVIARE: l'immagine si costruisce al Gate 3, dopo la tua ratifica dell'ADR-0089
-(dopo il Gate 2 cieco) e dopo che R0566 e' unito a main. Al Gate 3 questo foglio riceve solo lo sha256
+(dopo il Gate 2 cieco) (R0566 e' gia' unito a main, 09a66ad7). Al Gate 3 questo foglio riceve solo lo sha256
 dell'immagine; nient'altro cambia. Tutti i passi sulla scheda sono tuoi: io non collego, non carico e non avvio niente.
 
 UN SOLO AVVIO (la tua regola: "dobbiamo ridurre al minimo e all'essenziale i run sulla board"). Tutto quello che il
