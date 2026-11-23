@@ -1,10 +1,14 @@
-ADR-0089 AMENDMENT A1 (DRAFT 2) - the root complex read only after its bridge reset is released; the VL805 taken off
+ADR-0089 AMENDMENT A1 (DRAFT 3) - the root complex read only after its bridge reset is released; the VL805 taken off
 the bus after any failure once the notify was sent; H7's comparison and H15's expectation corrected; the SError
 checkpoints placed
 =====================================================================================================================
 
-Status: PROPOSED, DRAFT 2 (2026-11-23), after the blind Gate 2 attempt 1 on draft 1 (BLOCKED on B-1 and B-2, with
-  C-1..C-9 and N-1..N-13: docs/gate4/a1_blind_review_1.md; every finding disposed by id in docs/gate4/a1_response_1.txt).
+Status: PROPOSED, DRAFT 3 (2026-11-23), after the blind Gate 2 attempt 2 on draft 2 (BLOCKED on B-1, a citation, with
+  C-1..C-4 and N-1..N-12: docs/gate4/a1_blind_review_2.md; disposed by id in docs/gate4/a1_response_2.txt). Draft 2
+  followed attempt 1 on draft 1 (BLOCKED on B-1 and B-2, with C-1..C-9 and N-1..N-13: docs/gate4/a1_blind_review_1.md;
+  docs/gate4/a1_response_1.txt). Every Circle line cited in this file, the spec delta and the S1 record was checked for
+  its preprocessor branch at the pin (a1_response_2.txt, B-1); only branches compiled for RASPPI == 4 are cited as a
+  BCM2711 witness.
   NOT RATIFIED. Input of the next blind Gate 2, then of his ratification. No code rests on it before then. Nothing in
   docs/adr/0089-native-usb-board-probe.md is changed by this file; the dated notes listed in "Ratified text that
   changes" are placed at the corrective's Gate 3, after his ratification, in the project's form.
@@ -58,14 +62,26 @@ CONTEXT
    (usb_probe.md:543; also :367-368). Consequence under the ratified text: a FAIL at S7 after a notify ("link lost", "no
    firmware evidence") or at S8 before the Command write ("bar size", "bar type") returns without DISABLE, leaving the
    VL805 bus-master enabled behind the 4 GiB inbound window S2 programmed. That the controller is halted then (C2's L13
-   read usbcmd=0 before S10) is [INF] for those paths. Draft 1 recorded the value (s1_record.txt, 5.1) without acting on
-   it; that was this Gate's omission.
+   read usbcmd=0 before S10) is [INF] for those paths, and spec :567 (L13) itself says "before S10 the controller may
+   still be running from the firmware, which S10 tolerates by halting it". Draft 1 recorded the value (s1_record.txt,
+   5.1) without acting on it; that was this Gate's omission.
+   A SECOND CONSEQUENCE (REV attempt 2 C-3): S8 sizes BAR0/BAR1 (writes 0xFFFFFFFF, reads back, restores) while the
+   Command register holds 0x00100146 (C2 L9, then L11), i.e. with Memory Space decode on; ADR-0089 D6.4 (:366-368)
+   placed the notify "before the VL805's memory space is enabled", which the handler made untrue. No effect is expected
+   [INF]: the probe makes no access to the device's memory during sizing, the bridge forwards only 0xF800_0000-
+   0xFBFF_FFFF downstream (S5), and C2's S8 passed. Not read at any pin: that PCI practice disables decode while sizing
+   (Linux drivers/pci/probe.c is not in the sparse tree). Its outcome is part of A1.11.
+   Who made the change: the change across the notify is [OBS]; that the VideoCore's handler made it is [INF] (nothing
+   else ran on the bus between L8 and L9 but the mailbox call). Consult-only corroboration that 0x146 is the usual
+   "enable" set: Circle's enable_device writes PCI_COMMAND_MEMORY | MASTER | PARITY | SERR (:795-800; values 0x2, 0x4,
+   0x40, 0x100 in include/circle/pci_regs.h:43-50) and the same set on the root port in enable_bridge (:728-731); both
+   unconditional (no preprocessor branch) [HYP, consult only].
 4. What the lineage does [HYP, one witness; read at the pins]. Before the bridge reset is released, every access each
    implementation makes is to SW_INIT_1 (0x9210):
    - Linux: the bridge function :764-766 (readl, writel of SW_INIT_1), called first from probe :1846 and in setup :1039;
      PERST# through perst_set (:1045), whose BCM2711 binding is brcm_pcie_perst_set_generic (bcm2711_cfg :1699-1705),
      a readl and writel of SW_INIT_1 only (:813-820); the release :1054-1055; the first other access :1059 (HARD_DEBUG).
-   - U-Boot: the bridge function :216-221 (setbits/clrbits of SW_INIT_1) called at :606 and :618; PERST# at :610 through
+   - U-Boot: the bridge function :217-222 (setbits/clrbits of SW_INIT_1) called at :606 and :618; PERST# at :610 through
      the BCM2711 binding (bcm2711_cfg :858-862) brcm_pcie_perst_set_generic :152-160 (SW_INIT_1 only); the first other
      access :621-622 (HARD_DEBUG).
    - Circle (RASPPI == 4 branches): pcie_bridge_sw_init_set :911-918 (wr_fld_rb on SW_INIT_1, :917) called at :422 and
@@ -75,8 +91,9 @@ CONTEXT
    :1588). The ratified S0 (usb_probe.md:289; ADR-0089 D5.1 "read before touching (U10)") read seven other offsets first;
    the Gate 0 design that chose it considered the link and not the bridge reset (gate0_research.md:109-114; S1R D-1).
 5. The primary source is silent (protocol A-i, A-v; REV C-6): the BCM2711 ARM Peripherals rel. 4 (sha256 d6e16ea0...;
-   its text layer bcm2711.txt) has 19 matches for "pcie", all in the address map (:565-608), DMA channel 11's PCIe access
-   (:5807) and the ETH_PCIe interrupt routing (§6.2.5, :8479-8940); it describes no root-complex register and no reset.
+   its text layer bcm2711.txt) has 19 lines matching "pcie" (case-insensitive): the table-of-contents line :279 and 18
+   in the address map (:565-608), DMA channel 11's PCIe access (:5807) and the ETH_PCIe interrupt routing (§6.2.5,
+   :8479-8940); it describes no root-complex register and no reset (REV attempt 2 N-1).
 6. What is inferred, not established [INF] (S1R 5.3): that C2's zeros are the bus's answer to accesses behind the reset;
    that the minute-long stall (his words; C1, C2) was spent in those accesses; that C2's SError came from them (the
    capture shows only that it was pending by L5; L0's sample preceded the two mailbox calls of L1, S0, S1, S2 and S3).
@@ -142,9 +159,14 @@ A1.4 S1r: the reads moved out of S0, after the release, each behind its own mark
      "> S1 rd hdr"     RC+0x000C  (the root port's own configuration header)
    The three header dwords come last. Their witnesses (REV N-1): root-bus configuration accesses are not guarded by
    link-up (Linux :710-712); offsets of the same RC_CFG region are read in setup before PERST# is released by Linux
-   (:1136 PRIV1_LINK_CAPABILITY, :1145 PRIV1_ID_VAL3, :1182 VENDOR_SPECIFIC_REG1) and Circle (:586, :598, :608) [HYP];
-   and C2's L4 read those three back with PERST# asserted (linkcap 0x04DC, idval3 0x043C, vreg1 0x0188) [OBS]. That
-   offsets 0x00, 0x08 and 0x0C of the same region answer likewise is [INF] (no source reads them before link-up).
+   (:1136 PRIV1_LINK_CAPABILITY, :1145 PRIV1_ID_VAL3, :1182 VENDOR_SPECIFIC_REG1; unconditional in brcm_pcie_setup,
+   before the link is started) [HYP]; Circle, in its RASPPI == 4 build, calls set_gen (:591, unconditional), whose body
+   (:1022-1032) reads the root port's capability registers at 0x00AC + PCI_EXP_LNKCAP (12) and 0x00AC +
+   PCI_EXP_LNKCTL2 (48) (BRCM_PCIE_CAP_REGS 0x00ac at :41; include/circle/pci_regs.h:520, :660), i.e. RC offsets 0xB8
+   (32-bit) and 0xDC (16-bit), before PERST# is released at :638 (unconditional) [HYP]; and C2's L4 read Linux's three
+   back with PERST# asserted (linkcap 0x04DC, idval3 0x043C, vreg1 0x0188) [OBS]. (Draft 2 cited Circle :586, :598,
+   :608: they lie inside "#if RASPPI >= 5" and run on the BCM2712 only; withdrawn, REV attempt 2 B-1.) That offsets
+   0x00, 0x08 and 0x0C of the same region answer likewise is [INF] (no source reads them before link-up).
    Each marker is printed and flushed before its read, so a stall names the register. Then ONE line, L3r:
      [USBP] rc released rev=0x<8> status=0x<8> hdbg=0x<8> miscctl=0x<8> id=0x<8> class=0x<8> hdr=0x<8> t_us=<dec> isr_a=<b>
    (named L3r after L3, as L17r follows L17; REV N-2. The keyword "rc released" is kept; L9b's ratified "rc post" is not
@@ -179,8 +201,8 @@ A1.6 H15's expectation corrected to what the board's topology implies.
    VL805's internal hub ("The USB 2.0 lines on all four ports are connected to a single USB 2.0 hub within the VL805",
    usb-bus-on-raspberry-pi.adoc:34 at 97485d97 [VENDOR], as gate0_research.md:466-469 records). The chain (REV C-9):
    - S10's HCRST resets PORTSC: the register "is only reset by platform hardware during a cold reset or in response to a
-     Host Controller Reset (HCRST)" (xHCI 1.2c p.371) [PRIMARY]. That is what moves port 1 from L15 (before S10: CCS 1,
-     PED 1, U0, speed 3, PRC 1 [OBS]) to the state L22 reads.
+     Host Controller Reset (HCRST)" (xHCI 1.2c p.371) [PRIMARY]. That this reset is what moved port 1 from L15 (before
+     S10: CCS 1, PED 1, U0, speed 3, PRC 1 [OBS]) to the state L22 reads is [INF] on p.371's rule (REV attempt 2 N-5).
    - For a USB2 protocol port with a device connected and no port reset [PRIMARY]: CCS is asserted on the
      Disconnected-to-Disabled transition (p.371, footnote 81); in the Disabled state "software shall reset the port (PR =
      '1') to transition PED to '1'" (p.372); "software shall write a '1' to this flag to transition a USB2 port from the
@@ -213,9 +235,11 @@ A1.8 The reads' own durations printed (a convention).
    just before its load to just after it (the markers' flushes excluded) [CONV: so that a read that is slow but returns,
    as C2's are inferred to have been, is measured on the line instead of being inferred from his watch].
    The second timestamp of each read is taken after a DSB SY (REV N-7): usbp_hw_now is "isb; mrs CNTPCT_EL0" with no DSB
-   (usb_probe_hw.h:58-62), and an ISB does not wait for an outstanding load, so without the barrier the timestamp may be
+   (usb_probe_hw.h:57-62), and an ISB does not wait for an outstanding load, so without the barrier the timestamp may be
    read before a stalled Device load completes [INF]. The seam gains one function, usbp_hw_now_sync (dsb sy; isb; mrs
-   CNTPCT_EL0), board-inline in usb_probe_hw.h and defined in the host fake; nothing else of the seam changes.
+   CNTPCT_EL0), board-inline in usb_probe_hw.h and defined in the host fake, where it advances the fake clock g_t as
+   usbp_hw_now does (fake_xhc.c:136), so the goldens' t_us are deterministic (REV attempt 2 N-3); nothing else of the
+   seam changes.
 
 A1.9 The host proof.
    The fake controller (tests/host/fake_xhc.c) models, from C2 [OBS]: SW_INIT_1 = 0x00000003 at the start (today it starts
@@ -228,59 +252,85 @@ A1.9 The host proof.
        [INF], so the transcript also shows the SError FAIL; the KILL is the violation;
      - on any write of SW_INIT_1 that sets bit 1 after the guard read (A1.2 (ii); REV C-1).
    Its end-of-scenario rule extends to A1.11's choice: under (a), Command = 0 at the end of every scenario that sent a
-   notify with the link up at the end.
+   notify with the link up at the end. Under (a) the fake also records a VIOLATION "BAR sized with memory decode on" on
+   any write of 0xFFFFFFFF to the device's 0x10 or 0x14 while its Command bit 1 is set (A1.11 (a), the pre-sizing
+   write).
    New scenarios: nominal (regenerated golden); the handover with SW_INIT_1 = 0 (no branch, the same lines but L2's
    value); the bridge reset stuck (FAIL S1 "bridge reset", L3 hdbg=none, no violation); an SError at the mailbox (pending
    by L1); an SError at the SW_INIT_1 read (pending by L2); under (a), FAIL S7 "no firmware evidence" with DISABLE's
-   configuration half (LD rs=skipped why=caplen, cmd 0x00000000 read back), and FAIL S7 "link lost" (LD cmd=link-lost,
-   no configuration access).
+   configuration half (LD rs=skipped why=caplen, cmd 0x00000000 read back), and FAIL S7 "link lost" with the link still
+   down (LD rs=skipped why=link hch=skipped cmd=link-lost, no configuration access; REV attempt 2 C-1); the nominal
+   script under (a) shows the pre-sizing write on L11.
    Mutants: K29 the ratified S0 restored (the seven reads before S1) - killed by the violation; K30 S1r placed before
    S1's release; K31 S1's release guard removed (the stuck scenario touches HARD_DEBUG in reset); K32 H7's mask removed
    (the nominal golden reads diff=cmd); K33 one S1r marker removed; K34 the reader's H15 rule restored to "speed 3"
    (T-READ); K35 (under (a)) DISABLE skipped on a FAIL after the notify and before S8 - killed by the end rule (Command
    0x146 left); K36 S3's release written rmw(SW_INIT_1, 0x3, 0x2) (bit 1 set again) - killed by the second-half
    violation; K37 only STATUS read moved before S1's release - killed by the violation, which the STATUS special case
-   would hide if the check did not come first.
+   would hide if the check did not come first; K38 (under (a)) the pre-sizing Command write skipped - killed by the
+   "BAR sized with memory decode on" violation (nominal script: the handler's 0x146 is set).
    This proves the ORDER and the scope of DISABLE on every path of the probe; it proves nothing about the BCM2711 (no
    host model of its bus exists).
 
 A1.10 Sitting S1b: one boot, what it can and cannot decide.
    One boot of the corrected probe image (the sheet: specs/usb_probe_rev5_delta.txt, part C), capture
    r0567_s1b_usbprobe.log, the UART capture started before power-on, one power-on, at least 3 minutes before a hang is
-   declared. The image is R0567 ALONE on main as it will be at Gate 3 (main d8918716 carries R0569, FROZEN 2026-11-23,
+   declared. Its banner name is r0567-s1b-usbprobe (build_identity_r0567.sh's PROBE_NAME, :42, and its comments :21,
+   :93, amended where they live; the reader checks " usb-probe=on" only; REV attempt 2 N-7). The image is R0567 ALONE on main as it will be at Gate 3 (main d8918716 carries R0569, FROZEN 2026-11-23,
    merge 2ed778d4), so it contains R0569's long names too; no stack (REV N-10). It CANNOT confirm I-H1 (that accesses
    behind the reset stall and raise an SError): A1.2 forbids the access that would show it, and a deliberate read behind
    the reset is not proposed (Alternatives). It CAN show: the handover state again (L2, H18); whether every read made
    after the release returns, and how fast (L3r's t_us; a stall names its register); whether an SError is pending, and
-   by which checkpoint (A1.7); the notify's effect on the Command register again (L8 against L9, E2); H7 and H15 under
+   by which checkpoint (A1.7); the notify's effect on the Command register again (L8 against L9, E2); under A1.11 (a),
+   the pre-sizing write's readback (L11); H7 and H15 under
    their corrected rules; the rest of the probe as C2 read it.
 
-A1.11 The VL805 taken off the bus after any FAIL once a notify was sent - TWO OPTIONS, HIS CHOICE (domande.txt D-B1).
-   The fact (Context 3, D-6 [OBS]): after the notify the device's Command register has Memory Space and Bus Master set,
-   by the firmware's handler; ratified D8.4 runs DISABLE only from S8's Command write on.
-   (a) RECOMMENDED: DISABLE runs on EVERY FAIL after the first notify was sent (S7 "link lost", S7 "no firmware evidence",
-       S8 "bar size" and "bar type", and every later FAIL as today), and at the end of S13 as today:
-       - its CONFIGURATION HALF (the device's Command register written 0: memory space and bus master off, the Status half
-         written 0; read back) runs with the link checked first; with the link down no configuration access is made and
-         LD prints cmd=link-lost (as ratified, 6.2 (2));
-       - its MMIO HALF runs only under the conditions D8.4 already gives, in their order; before S8 clause (ii) fails
-         (caplen has not passed S8's validity test: no BAR has been assigned and the controller's memory is not read
-         without evidence, D6.2), so LD prints rs=skipped why=caplen hch=skipped. No new LD token.
-       Reason: the firmware's handler, not the probe, enabled bus mastering, behind an inbound window that covers all
-       of RAM; one configuration write takes it away, the same write the ratified DISABLE already makes after S8. The
-       link check keeps the ratified rule that no bus-1 access is made without link (Linux :714-716).
-   (b) Keep D8.4's scope; correct only its premise, and carry the residual risk as a register row for P3
-       (R-USBP-NOTIFYBME: "after the notify the VL805 has Memory Space and Bus Master set [OBS C2]; a FAIL at S7 or at
-       S8 before the Command write leaves it so; P3's driver must clear it on its failure paths"). Reason: no code path
-       changes beyond A1.1-A1.10; C2 read usbcmd=0 (the controller not running) before S10, so a device with bus
-       mastering on but halted fetches nothing [INF, not shown for the FAIL paths]; the probe image is a research image
-       booted only at his sittings.
+A1.11 The VL805 taken off the bus after any FAIL once a notify was sent, and kept off it while its BAR is sized - TWO
+   OPTIONS, HIS CHOICE (domande.txt D-B1).
+   The facts (Context 3, D-6 [OBS]): after the notify the device's Command register has Memory Space (the device answers
+   accesses to its BAR's address range) and Bus Master (the device may itself read and write RAM) set, by the firmware's
+   handler [the change OBS, its author INF]; ratified D8.4 runs DISABLE only from S8's Command write on; S8 sizes the BAR
+   with that decode on.
+   THE "NOTIFY SENT" FLAG (REV attempt 2 C-4): set immediately BEFORE the first usbp_prop call of tag 0x00030058 (form A),
+   i.e. after the "> S7 notify A" marker and before the mailbox message, matching G1's "past M(S7 notify A)" in the
+   reader; so a refused or failed transport also runs DISABLE afterwards (harmless: the link is checked first).
+   (a) RECOMMENDED:
+     (a.1) DISABLE runs on EVERY FAIL after the flag is set (S7 "link lost", S7 "no firmware evidence", S8 "bar size"
+       and "bar type", and every later FAIL as today), and at the end of S13 as today:
+       - its CONFIGURATION HALF (the device's Command register written 0: memory decode and bus master off, the Status
+         half written 0; read back) runs with the link checked first; with the link down no configuration access is
+         made and LD prints cmd=link-lost (as ratified, 6.2 (2));
+       - its MMIO HALF runs only under the conditions D8.4 already gives, evaluated in their order (6.2 (1); usb_probe.c
+         :515-517). Before S8: with the link up, clause (ii) fails (no caplen has passed S8's validity test), LD prints
+         rs=skipped why=caplen hch=skipped; with the link down, clause (i) fails, LD prints rs=skipped why=link
+         hch=skipped cmd=link-lost (REV attempt 2 C-1). No new LD token.
+     (a.2) S8 writes the device's Command register 0 (with the link checked, read back) BEFORE it sizes BAR0/BAR1, so the
+       BAR is sized with memory decode and bus master off; S8's later write of 0x00000006 after BAR0 is placed is
+       unchanged. The readback is printed on L11 (a new token cmd0=<w/r>, before bar0_size); a readback with bits 1-2
+       not clear is printed, not a FAIL (sizing proceeds; the state is then (b)'s).
+     Reason: the firmware's handler, not the probe, enabled the device on the bus, behind an inbound window that covers
+     all of RAM; no new kind of access is added - the same configuration write, with the link checked first, that the
+     probe already makes after S8's Command write on every FAIL and at the end of S13 (on the S7 paths the link has just been seen unstable: the same
+     check-then-write race as every bus-1 access, Linux :714-716). (a.2) sizes the BAR in the state the ratified D6.4
+     assumed.
+   (b) Keep D8.4's scope and S8 as ratified; correct only the premise, and carry the residual risk as a register row for
+     P3 (R-USBP-NOTIFYBME: "after the notify the VL805 has Memory Space and Bus Master set [OBS C2]; a FAIL at S7 or at
+     S8 before the Command write leaves it so; S8 sizes its BAR with decode on; P3's driver must clear it on its failure
+     paths and before sizing"). Reason: no code path changes beyond A1.1-A1.10; the probe image is a research image
+     booted only at his sittings; and for the BAR sizing, no effect is expected [INF: no access to the device's memory
+     during sizing; the bridge forwards only 0xF800_0000-0xFBFF_FFFF downstream; C2's S8 passed]. What (b) does NOT
+     rest on (REV attempt 2 C-2): that the controller is halted on those paths. The spec's own premise is the opposite
+     possibility - "before S10 the controller may still be running from the firmware, which S10 tolerates by halting
+     it" (usb_probe.md:567, L13; the fake models it, hch0_before_reset, test_usbp_seq.c:130); C2 read usbcmd=0 before
+     S10 in one boot only. Under (a), a running controller is still cut off the bus, because the configuration half
+     runs even when the MMIO half is skipped; under (b), on those paths, it is not.
    Common to both: D8.4's sentence "Before S8 the device cannot master the bus (its bus-master bit is still the reset
-   value read in S6)" (:454-455) and the spec's L9 expectation (usb_probe.md:367-368, :543) are corrected by dated
-   notes to the observation: "after the notify the firmware's handler sets Memory Space and Bus Master (C2: 0x00100146)".
-   The reader gains a flag E2 on L9/L10: "the notify set the device's memory space / bus master (cmd bits 1-2 = <b><b>)",
-   INFO, not a verdict term. The fake models 0x146 after a recognised notify (A1.9).
-
+   value read in S6)" (:454-455), D6.4's "before the VL805's memory space is enabled" (:366-368) and the spec's L9
+   expectation (usb_probe.md:367-368, :543) are corrected by dated notes to the observation: "after the notify the
+   device's Memory Space and Bus Master are set (C2: 0x00100146), by the firmware's handler [INF]". The reader gains a
+   flag E2 on L9/L10: "the notify set the device's memory decode / bus master (cmd bits 1-2 = <b><b>)", INFO, not a
+   verdict term; when the line prints cmd=none (the link down, no bus-1 read) E2 reads "not applicable" (REV attempt 2
+   N-4). The fake models 0x146 after a recognised notify (A1.9).
 
 ALTERNATIVES CONSIDERED (Manifest §7.5; REV C-5)
 ------------------------------------------------
@@ -308,7 +358,8 @@ WHAT DOES NOT CHANGE
 --------------------
 
 D1-D4, D6, D7, D9's one-boot form, D10; D5.3-D5.4; D8.2, D8.5, D8.6; D8.4's guard order of the MMIO half; S2-S13 of
-SPEC 6 except S5's comparison (A1.5), L4's added isr_a, and (under A1.11 (a)) where DISABLE is run; the memory map, the
+SPEC 6 except S5's comparison (A1.5), L4's added isr_a, and (under A1.11 (a)) where DISABLE is run and S8's pre-sizing
+write; the memory map, the
 DMA block, the notify, the evidence rule; the build option and its refusals; the byte-identity of the default images
 (AMINDS_USB_PROBE stays OFF; A1 touches only files built under it, and the identity proof is re-run against the shipped
 image of the base, A1.12); ADR-0088 (unless his D2 is b); ADR-0084 D3.5's amendment (Amends row 1); the Manifest; the
@@ -320,7 +371,8 @@ A1.12 The base moves (a fact for Gate 3, REV N-10): main is at d8918716 with R05
    releases/R0569_Disk_Menu_Long_Names/tests/target/build_shipped_r0569.sh, F name r0569-f). Gate 3 merges main into the
    corrective before its code commit (not now). AT-2's identity then compares F against kernel8-r0569-shipped.img; R0567's
    build_identity_r0567.sh refuses any shipped recipe later than R0565's (:56-58) and pins R0565's image (:39-40, :141),
-   so it is amended where it lives (R0569's recipe and name, its sha256), with a dated comment. check_cck_structure.sh's
+   so it is amended where it lives (R0569's recipe and name, its sha256; its header comments :13 and :18, which name
+   R0565, by the same dated amendment; REV attempt 2 N-8), with a dated comment. check_cck_structure.sh's
    base did not move at R0569's freeze (its record, gate5_freeze.md section 5: "THE BASE IS NOT MOVED"; 8d83b210).
 
 
@@ -336,6 +388,7 @@ ADR-0089 (docs/adr/0089-native-usb-board-probe.md, as at 3d080566 / placed at 70
 | D8.1 :425-427 | "Every step prints a marker ... BEFORE its first risky access" | "... and in S0 and S1r before EACH read (A1.1, A1.4)" |
 | D8.3 :429-435 | the checkpoints "at the checkpoints of SPEC 7" | the list gains L1, L2, L3, L3r, L4 (A1.7), "pending by", and the first-SError limit |
 | D8.4 :438 | "on every FAIL after S8's write of the VL805's Command register" | (a): "on every FAIL after the first notify was sent (A1.11)"; (b): unchanged |
+| D6.4 :366-368 | "before the VL805's memory space is enabled" | both options: note "the notify's handler sets Memory Space (C2 L9); (a): S8 clears it before sizing (A1.11 (a.2)); (b): the BAR is sized with decode on, R-USBP-NOTIFYBME" |
 | D8.4 :454-455 | "Before S8 the device cannot master the bus (its bus-master bit is still the reset value read in S6)" | both options: "After the notify the firmware's handler sets Memory Space and Bus Master (C2 L9 0x00100146, A1.11)"; (a) adds "so DISABLE's configuration half runs from the notify on"; (b) adds "a residual risk, R-USBP-NOTIFYBME" |
 | hypothesis register H1 :484 | board check "L2 printed at all (no hang, no FATAL)" | "L2 printed (SW_INIT_1 answered) and L3r printed (the block answered after the release); REFUTED at a hang or FATAL at an S0/S1r marker, the register named" |
 | hypothesis register H7 :490 | fact and check unchanged | note: "L7's comparison is the Command half (A1.5)" |
@@ -353,7 +406,7 @@ name r0567_s1b_usbprobe.log and S1b; its status line).
 
 New register rows:
 | R-USBP-RCRESET (new) | A1.2's rule rests on the lineage's order and on C2's association, not on a source that names which root-complex offsets answer with the bridge in reset (the BCM2711 datasheet is silent, Context 5); I-H1 is not confirmed and S1b does not test it (A1.10). P3's driver inherits the rule | P3 | P3's Gate 0, or a source found later that states the BCM2711's behaviour in reset |
-| R-USBP-NOTIFYBME (new, ONLY under A1.11 (b)) | after the notify the VL805 has Memory Space and Bus Master set [OBS C2]; a FAIL at S7, or at S8 before the Command write, leaves it so behind the 4 GiB inbound window | P3 | P3's Gate 0 (its failure paths) |
+| R-USBP-NOTIFYBME (new, ONLY under A1.11 (b)) | after the notify the VL805 has Memory Space and Bus Master set [OBS C2]; a FAIL at S7, or at S8 before the Command write, leaves it so behind the 4 GiB inbound window; S8 sizes its BAR with memory decode on [no effect expected, INF] | P3 | P3's Gate 0 (its failure paths and its BAR sizing) |
 
 
 CONSEQUENCES
@@ -364,7 +417,8 @@ CONSEQUENCES
   its values are, by inference, not the registers' (S1R 5.3).
 - The probe gains eight markers (about 2 ms of UART each at 115,200 baud [arithmetic]), one FAIL path (S1 "bridge
   reset"), five isr_a samples and one seam function; the worst case (SPEC 6, about 4.9 s) grows by under 0.05 s. Under
-  A1.11 (a), DISABLE also runs on the post-notify FAILs before S8 (a configuration write and its readback).
+  A1.11 (a), DISABLE also runs on the post-notify FAILs before S8, and S8 makes one more configuration write and
+  readback before sizing (L11's cmd0 token).
 - If S1b passes, P3 builds on A1.2 as a rule of its driver (R-USBP-RCRESET). If an SError is pending, A1.7 says by
   which checkpoint; if a read stalls, its marker names it.
 
@@ -383,5 +437,9 @@ FOR THE NEXT BLIND GATE 2 (the session's own points, so that none is silent)
 - K36 departs from REV C-1's example ("S3's mask widened to 0x3"): rmw(SW_INIT_1, 0x3, 0) writes bit 1 as 0 and would
   not violate A1.2 (ii); the mutant must SET bit 1 to be killed by the rule's second half, so K36 writes 0x3/0x2.
 - U-Boot's BCM2711 binding is at :858-862 (REV B-2 gave :857-861; :857 is blank, the closing brace at :862).
-- A1.11 (a)'s LD before S8 reuses why=caplen for "no validated caplen yet"; a distinct token (e.g. why=nobar) would read
-  more plainly at the cost of a grammar change.
+- A1.11 (a)'s LD before S8 reuses why=caplen (literally clause (ii); REV attempt 2 C-1 concurs) or why=link (clause (i)).
+- A1.11 (a.2) adds one L11 token, cmd0=<w/r>, so that the pre-sizing write is read back like every other write (D5.2);
+  a readback with bits 1-2 set is printed, not a FAIL.
+- Circle: every line cited was checked for its preprocessor branch (a1_response_2.txt, B-1); the BCM2711 witnesses are
+  RASPPI == 4 or unconditional; :795-800 and :728-731 are consult-only corroboration, not BCM2711 witnesses of a fact
+  the probe builds on.

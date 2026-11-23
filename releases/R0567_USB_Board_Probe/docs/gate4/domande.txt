@@ -1,26 +1,29 @@
-R0567 - DOMANDE PER FRANCESCO dopo la seduta S1 (2026-11-23; seconda stesura, dopo la revisione cieca del Gate 2)
-=================================================================================================================
+R0567 - DOMANDE PER FRANCESCO dopo la seduta S1 (2026-11-23; terza stesura, dopo la seconda revisione cieca)
+==============================================================================================
 
 Cosa e' successo (docs/gate4/s1_record.txt): il terzo avvio e' arrivato fino in fondo (collegamento PCIe, VL805, firmware,
 controller vivo, No Op ed Enable Slot riusciti, desktop e puntatore), ma l'esito e' FAIL per un errore asincrono gia' in
 attesa alla riga del collegamento. La causa piu' probabile (non provata): il primo passo leggeva sette registri del PCIe
 mentre il PCIe era ancora in reset (hanno risposto tutti 0; la schermata coi quadrati colorati e' durata almeno un minuto,
-come hai visto). La revisione cieca ha trovato anche un fatto nuovo nel log: il messaggio alla VideoCore accende il
-controller USB sul bus (bus master), cosa che l'ADR-0089 escludeva. La correzione e' una BOZZA; dopo le tue risposte la
+come hai visto). La revisione cieca ha trovato anche un fatto nuovo nel log: dopo il messaggio alla VideoCore il
+controller USB risulta acceso sul bus (bus master), cosa che l'ADR-0089 escludeva. La correzione e' una BOZZA; dopo le tue risposte la
 rivede un altro Gate 2 cieco, poi te la porto da ratificare. Nessuna immagine nuova, nessun codice cambiato.
 
-D-B1. Dopo il messaggio alla VideoCore il controller USB del VL805 ha l'accesso alla memoria e il bus master accesi (in S1
-      il registro Command e' passato da 0x00100000 a 0x00100146). Oggi la sonda lo spegne solo se l'errore arriva dal
-      passo S8 in poi; un errore in S7 o all'inizio di S8 lo lascerebbe acceso, con una finestra su tutta la RAM.
-      a (consigliata): dopo ogni errore successivo al messaggio la sonda spegne il bus master del controller (una
-         scrittura di configurazione, la stessa che fa gia' dopo S8), controllando prima che il collegamento sia su
-         (senza collegamento non scrive niente); lo stop dei registri del controller resta solo nei casi gia' previsti.
-         Motivo: e' stato il firmware, non la sonda, ad accenderlo; una scrittura lo toglie; costa un caso in piu' nei
-         test e nessun rischio nuovo.
+D-B1. Dopo il messaggio alla VideoCore il registro Command del controller USB (VL805) e' passato da 0x00100000 a
+      0x00100146 (in S1): sono accesi due bit. Uno fa si' che il controller risponda agli accessi alla sua zona di
+      memoria (la BAR); l'altro, il bus master, gli permette di leggere e scrivere da solo la RAM. Oggi la sonda li spegne
+      solo se l'errore arriva dal passo S8 in poi; un errore in S7 o all'inizio di S8 li lascerebbe accesi, con una
+      finestra su tutta la RAM. E in S8 la sonda misura la BAR del controller con quei bit accesi.
+      a (consigliata): la sonda spegne bus master e memoria del controller a ogni errore dopo l'avviso, e prima di
+         misurare la sua BAR in S8 (dopo la misura li riaccende come oggi). Motivo: nessun tipo di accesso nuovo: la
+         stessa scrittura di configurazione, col collegamento controllato prima, che la sonda fa gia' dopo S8 e alla
+         fine di ogni avvio; cosi' un controller che stesse ancora girando col suo firmware resta comunque staccato dal
+         bus, e la BAR si misura nello stato che l'ADR-0089 dava per scontato.
       b: si lascia com'e'; si corregge solo la frase sbagliata dell'ADR e si annota il rischio per P3 (una riga nel
-         registro). Motivo: nessun cambiamento in piu' alla sonda; in S1 il controller era fermo prima di S10, quindi con
-         ogni probabilita' non avrebbe letto ne' scritto niente (e' una deduzione, non mostrata per quei casi); l'immagine
-         della sonda si avvia solo alle tue sedute.
+         registro). Motivo: nessun cambiamento in piu' alla sonda; l'immagine della sonda si avvia solo alle tue sedute;
+         per la misura della BAR non ci si aspetta nessun effetto (in S1 e' andata bene). Da sapere: la specifica stessa
+         dice che prima di S10 il controller "puo' essere ancora in funzione col firmware"; in S1 era fermo, ma e' un
+         solo avvio, e con (b) in quei casi resterebbe sul bus.
 
 D1. Ratifichi la correzione: ADR-0089 Amendment A1 (docs/adr_0089_a1_draft.txt) e la revisione 5 della specifica
     (specs/usb_probe_rev5_delta.txt), col foglio della seduta S1b (un solo avvio, log r0567_s1b_usbprobe.log)?

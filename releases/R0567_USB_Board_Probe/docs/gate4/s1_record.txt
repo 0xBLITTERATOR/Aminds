@@ -221,8 +221,9 @@ a867917f. Invoked as python3 -I -B read_s1.py <capture> --desktop <d> --pointer 
   - L8: the VL805: id=0x34831106 class=0x0c033001 hdr=0 bar0=0x00000004 (64-bit type) cmd=0x00100000 (its own Status
     half carries the same bit 20) w50=0 w60=0x00002030 pre=0.
   - L9: form A recognised (code 0x80000000, tag bit 31), rt_us=90184, link=up, w50 0 -> 0x000138c0, evidence=1;
-    cmd after the notify 0x00100146 (L8, before it: 0x00100000): the notify's handler set Memory Space (bit 1), Bus
-    Master (bit 2) and bits 6 and 8 of the device's Command register (D-6, section 7). L9b: diff=none. L10 absent (B not
+    cmd after the notify 0x00100146 (L8, before it: 0x00100000): Memory Space (bit 1), Bus Master (bit 2) and bits 6
+    and 8 of the device's Command register were set across the notify [OBS]; that the firmware's handler set them is
+    [INF] (D-6, section 7). L9b: diff=none. L10 absent (B not
     sent).
   - L11: bar0_size 4096, bar0 0xf8000000/0xf8000004 (bit 2, the BAR's type bits, read back), cmd 0x00000006/0x00100006,
     caplen 0x20, hciver 0x0100, cnr_us=1, alive=1.
@@ -254,7 +255,7 @@ a867917f. Invoked as python3 -I -B read_s1.py <capture> --desktop <d> --pointer 
               (:813-820): the PERST# assertion at :1045 touches SW_INIT_1 alone (added after the blind review, B-2).
   U-Boot v2026.10 55084065, drivers/pci/pcie_brcmstb.c, blob 1b03b0a7: :598 brcm_pcie_do_reset only for BCM2712; :606
     bridge reset set; :610 PERST#; :615 udelay(100); :618 the release; :621-622 HARD_DEBUG, the first other access;
-    :216-221 the bridge reset is SW_INIT_1 only; the PERST# call at :610 goes through bcm2711_cfg (:858-862) to
+    :217-222 the bridge reset is SW_INIT_1 only; the PERST# call at :610 goes through bcm2711_cfg (:858-862) to
     brcm_pcie_perst_set_generic :152-160, SW_INIT_1 only (added after the blind review, B-2).
   Circle Step51.1.1 7a81e1b4, lib/bcmpciehostbridge.cpp, blob 49013d91 (consult only, "decisione b"): :421-422 bridge
     reset, :425-426 PERST#, :429 wait, :431-432 release, :434 HARD_DEBUG, :438-439 "Grab the PCIe hw revision number",
@@ -270,9 +271,10 @@ a867917f. Invoked as python3 -I -B read_s1.py <capture> --desktop <d> --pointer 
   S0 as ratified (usb_probe.md:289) read seven other offsets first. That difference is established; that it caused C2's
   zeros, C1's long stall or C2's SError is not.
   The primary source is silent (added after the blind review, C-6): the BCM2711 ARM Peripherals rel. 4 (sha256
-  d6e16ea0...; its text layer /home/francesco/aminds-build/ref-notes-usb/web/specs/bcm2711.txt) has 19 matches for
-  "pcie", all in the address map (:565-608), DMA channel 11's PCIe access (:5807) and the ETH_PCIe interrupt routing
-  (§6.2.5, :8479-8940); it describes no root-complex register and no reset.
+  d6e16ea0...; its text layer /home/francesco/aminds-build/ref-notes-usb/web/specs/bcm2711.txt) has 19 lines matching
+  "pcie" (case-insensitive): the table-of-contents line :279, and 18 in the address map (:565-608), DMA channel 11's
+  PCIe access (:5807) and the ETH_PCIe interrupt routing (§6.2.5, :8479-8940); it describes no root-complex register
+  and no reset (corrected after the second blind review, N-1).
   Citation check of the investigation: every line of it re-read here (those above, and Linux :1492-1497) is exact and
   carries what it is cited for. NOT re-read: its rpi :2482-2486, :1379-1399, :2524 (the same order in the downstream
   tree); nothing in this record or in the draft rests on them. (This Gate first mis-counted rpi :413-419, Linux
@@ -377,8 +379,10 @@ D-4 The reader's H1 rule ("L2 printed at all") reports CONFIRMED on a line whose
 D-5 The sitting plan's "(circa un minuto)" to the desktop (docs/gate1/sitting_plan.md:19) did not bound the wait before a
     hang may be declared; C1's two boots were powered off early. The S1b sheet says three minutes.
 D-6 THE NOTIFY ENABLES THE DEVICE ON THE BUS (a ratified premise refuted; added after the blind review of A1, B-1). L8
-    read the VL805's Command register 0x00100000 before the notify; L9 read 0x00100146 after it: the firmware's handler
-    set Memory Space (bit 1), Bus Master (bit 2), and bits 6 and 8 (Parity Error Response and SERR# Enable by the
+    read the VL805's Command register 0x00100000 before the notify; L9 read 0x00100146 after it: Memory Space (bit 1),
+    Bus Master (bit 2), and bits 6 and 8 were set across the notify [OBS] - by the firmware's handler [INF: nothing else
+    ran on the bus between L8 and L9 but the mailbox call; consult-only corroboration that 0x146 is the usual "enable"
+    set: Circle's enable_device writes MEMORY|MASTER|PARITY|SERR, bcmpciehostbridge.cpp:795-800, pci_regs.h:43-50] (Parity Error Response and SERR# Enable by the
     positions of Intel 615212-003 p.340 [VENDOR, positions only]) [OBS]. This refutes ADR-0089 D8.4's "Before S8 the
     device cannot master the bus (its bus-master bit is still the reset value read in S6)" (docs/adr/0089-native-usb-
     board-probe.md:454-455) and the spec's L9 expectation "bits 1-2 clear expected: the device cannot master the bus yet"
@@ -388,6 +392,11 @@ D-6 THE NOTIFY ENABLES THE DEVICE ON THE BUS (a ratified premise refuted; added 
     0x00100006) cleared bits 6 and 8 again; nothing in the probe depends on them. The first version of this record
     printed the value in 5.1 without acting on it: this Gate's omission, found by the review. The reader does not judge
     the value (spec 8 has no row for it); the fake keeps the device's Command at 0 until S8 (fake_xhc.c:105).
+    A second consequence (added after the second blind review, C-3): S8 sized BAR0/BAR1 (0xFFFFFFFF written, read back,
+    restored) while the Command register held 0x00100146, i.e. with memory decode on; ADR-0089 D6.4 (:366-368) placed
+    the notify "before the VL805's memory space is enabled". No effect was seen (C2's S8 passed) and none is expected
+    [INF: no access to the device's memory during sizing; the bridge forwards only 0xF800_0000-0xFBFF_FFFF]; the PCI
+    practice of disabling decode while sizing was not read at any pin. Outcome: put to him in A1.11 (D-B1).
 No test-authoring bug was found in the reader or in the host tests beyond D-1's and D-2's modelling choices of the fake;
 the reader's grammar, its INVALID rule (ii) and its SError row behaved as specified on both captures.
 
@@ -396,7 +405,9 @@ the reader's grammar, its INVALID rule (ii) and its SError row behaved as specif
 ------------------------------------------------------------------
 
 - (Revised after the blind review of A1, docs/gate4/a1_blind_review_1.md: D-6 added; 5.2's citations completed (B-2,
-  C-6); U10 qualified (C-8). The dispositions: docs/gate4/a1_response_1.txt.)
+  C-6); U10 qualified (C-8). The dispositions: docs/gate4/a1_response_1.txt. Revised again after the second,
+  a1_blind_review_2.md: D-6's second consequence and the [INF] on its author; U-Boot :217-222; the datasheet's match
+  count. Dispositions: a1_response_2.txt. Every Circle line cited here was checked for its preprocessor branch.)
 - The corrective, as DRAFTS for his ratification after the coordinator's blind Gate 2:
   releases/R0567_USB_Board_Probe/docs/adr_0089_a1_draft.txt (ADR-0089 Amendment A1, PROPOSED) and
   releases/R0567_USB_Board_Probe/specs/usb_probe_rev5_delta.txt (the spec's revision 5 as a delta against revision 4 at
