@@ -69,7 +69,7 @@
 #   R0566's freeze commit, rebuilds those bytes (R0566 changes no image byte), so the base is R0566's own F Spooky image as (g) asks,
 #   and the code it pins is the code R0565's sitting read with rule L holding, as (g) (ii) asks. Authorised by Francesco's "ok avvia
 #   automaticamente e non chiedermi conferma" (2026-11-22) to the plan that named this move; releases/R0566_USB_Sources_And_Move/docs/
-#   gate5_freeze.txt.
+#   gate5_freeze.md.
 # Usage: bash check_cck_structure.sh [--img <candidate kernel8.img>] <shipped-base.elf> <candidate.elf>     (strict: exit 1 on a difference)
 #        bash check_cck_structure.sh --verify                                                                 (report-only, above)
 #        bash check_cck_structure.sh --selftest     (1) the comparator on synthetic listings; (2) the mutant: in a scratch copy of the tree,
