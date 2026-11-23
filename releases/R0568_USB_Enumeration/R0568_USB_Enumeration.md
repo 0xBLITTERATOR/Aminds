@@ -1,7 +1,11 @@
 R0568 - NATIVE USB INPUT, P3: ENUMERATION ON CORE 3 (the worker, the xHCI host, the hub and its TT, plug and unplug)
 ====================================================================================================================
 
-Status (2026-11-23): Gate 1 DONE (texts only). ADR-0090 written in full, PROPOSED (docs/adr_0090_draft.md); ADR-0088
+Status (2026-11-23): Gate 2 attempt 1 (blind, Opus) BLOCKED on four citations (B-1 a-d), with conditions C-1..C-15 and
+notes N-1..N-13, the architecture's shape judged sound (docs/gate2/blind_review_1.md); all applied in revision 2 of
+ADR-0090 and the spec, the sitting plan, his sheet and the state file (docs/gate2/response_1.txt); next a narrow blind
+re-review, then his ratification, BEFORE ANY CODE. (2026-11-23: this status said "Gate 1 DONE ... Next: the blind Gate 2",
+true until attempt 1. Fixed, not worked around.) Before it: Gate 1 DONE (texts only). ADR-0090 written in full, PROPOSED (docs/adr_0090_draft.md); ADR-0088
 Addendum A1 written, PROPOSED (docs/adr_0088_a1_draft.md, the one line his D1 "A" asks for); the spec (specs/usb_host.md);
 the S2 sitting plan, final (docs/gate1/sitting_plan.md); his Italian sheet (docs/gate1/ratifica.md, "DA DECIDERE:
 niente"). Next: the blind Gate 2 on Opus (gate-architecture-review), then his ratification, BEFORE ANY CODE; Gate 3 follows
@@ -91,7 +95,9 @@ ACCEPTANCE (final; spec 13)
         answer: the release records it and a corrective release follows (Roadmap §9B, Contingency).
 - AT-11 ADR-0088's owed row (the four USB 2.0 package files) discharged, the Gate 2 reviewer accepting
         docs/gate0/sources_r0568.md §2.
-- AT-12 Every [P2:Hn] of ADR-0090 re-read against S1's reading and recorded before the S2 image is built.
+- AT-12 Every [P2:Hn] of ADR-0090 re-read against S1's reading and recorded before the S2 image is built; in the
+        stacked case of his D2 (a), ADR-0090 D15.5's tolerance rule applied instead, and read_s2.py run with --s1 on boot
+        1's capture (a VOID verdict is not a reading of P3).
 
 SITTING. S2, one boot (docs/gate1/sitting_plan.md): the USB-host image, Spooky Town (a copy), the keyboard in the upper
 black socket, the mouse in the upper blue, the joystick in the lower black, replugged into the lower blue during the
@@ -118,7 +124,7 @@ GATES
 | Gate | state | model | record |
 | 0 research | DONE 2026-11-23 | Opus 5.5 (rule-14 deviation) | docs/gate0_research.md, docs/gate0/ |
 | 1 specification | DONE 2026-11-23 | Opus 5.5 (rule-14 deviation) | docs/adr_0090_draft.md, docs/adr_0088_a1_draft.md, specs/usb_host.md, docs/gate1/ |
-| 2 blind review, ratification | next | Opus (gate-architecture-review) | docs/gate2/ |
+| 2 blind review, ratification | attempt 1 BLOCKED, applied (revision 2); narrow re-review next | Opus (gate-architecture-review) | docs/gate2/ |
 | 3 tests and implementation | after ratification, R0567's merge and the S1 reading | Opus (gate-new-mechanism-implementation) | - |
 | 4 acceptance (host + S2) | - | Opus; the sitting is his | - |
 | 5 freeze | - | Sonnet | - |

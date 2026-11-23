@@ -1,7 +1,8 @@
 R0568 - PIANO DELLA SEDUTA S2 (l'enumerazione USB sul core 3) - FINALE (Gate 1)
 ==============================================================================
 
-Data: 2026-11-23, revisione 1. Piano finale del Gate 1: sostituisce la proposta del Gate 0 (docs/gate0/sitting_plan.md),
+Data: 2026-11-23, revisione 2 (dopo il primo Gate 2 cieco: C-10, C-11, C-12 entrano qui; docs/gate2/response_1.txt).
+Piano finale del Gate 1: sostituisce la proposta del Gate 0 (docs/gate0/sitting_plan.md),
 di cui tiene l'impianto. NON E' DA AVVIARE: l'immagine si costruisce al Gate 3, dopo la tua ratifica dell'ADR-0090
 (dopo il Gate 2 cieco) e dopo che R0567 (P2) e' congelato e unito a main, cioe' dopo la tua seduta S1 e la sua lettura.
 Al Gate 3 questo foglio riceve solo lo sha256 dell'immagine e la riga del controllo di struttura (sotto, "LA REGOLA L");
@@ -60,9 +61,11 @@ D-A3.8 ("b: avviso + riga Spooky"): nessun avvio in piu'. Al Gate 3 scrivo qui q
 ESITO DELLA SEDUTA, DECISO PRIMA (read_s2.py riceve anche la tua risposta: demo come sempre si/no)
 - "S2 VERDICT PASS" vuol dire: il collegamento PCIe e il firmware del VL805 come alla S1; il controller partito sul
   core 3 e mai fermo; l'hub dentro il VL805 enumerato per primo (classe 9, alta velocita', il numero di porte); la
-  tastiera, il mouse e il joystick enumerati dietro l'hub, ognuno con il suo indirizzo, la sua velocita', la sua porta
-  dell'hub e il suo VID:PID; i rapporti HID arrivati (contati, non decodificati) da tutti e tre, cioe' il TT dell'hub
-  funziona; lo stacco del joystick visto e il riattacco visto su un'altra porta, con i suoi rapporti dopo; nessun
+  tastiera, il mouse e il joystick enumerati dietro l'hub (tre dispositivi HID distinti; quale sia la tastiera, il mouse
+  e il joystick il lettore lo indovina e lo scrive come informazione), ognuno con il suo indirizzo, la sua velocita', la
+  sua porta dell'hub e il suo VID:PID; i rapporti HID arrivati (contati, non decodificati) da tutti e tre, cioe' il TT
+  dell'hub funziona; lo stacco del joystick visto e il riattacco visto, con i suoi rapporti dopo (su quale porta finisce
+  e' un'informazione, l'ipotesi H22, non una condizione); nessun
   dispositivo abbandonato; nessun "dead", nessun FATAL, nessun "WARNING flip-mbox"; lo stack del core 3 sotto 4 KiB; e tu
   hai visto la demo come sempre.
 
@@ -75,6 +78,8 @@ ESITO DELLA SEDUTA, DECISO PRIMA (read_s2.py riceve anche la tua risposta: demo 
    zero rapporti da un dispositivo usato, lo stacco o il         |  il nome della regola        |
    riattacco non visti, un dispositivo abbandonato, "dead",      |                              |
    FATAL, WARNING flip-mbox)                                     |                              |
+  il joystick riattaccato finisce sulla stessa porta di prima,   | PASSA; H22 SMENTITA          | e' un'informazione per P4
+   o le prese non corrispondono alle porte come previsto         |  (l'informazione)            |
   il joystick Competition Pro sparisce dopo la richiesta del     | PASSA, con la segnalazione   | e' l'informazione di U7:
    suo descrittore (come sul Pico) e torna senza piu' quella     |  "dropped after report"      |  P5 usa il descrittore
    richiesta                                                     |                              |  salvato, come oggi
@@ -91,6 +96,10 @@ ESITO DELLA SEDUTA, DECISO PRIMA (read_s2.py riceve anche la tua risposta: demo 
 
 - Per ogni avvio VALIDO non si ripete niente: il log dice dove si e' fermato, e ti propongo io la correzione con la sua
   seduta (Roadmap v2.3, "Contingency").
+- SICUREZZA (Gate 2 C-10): se il core 3 si blocca o va in errore, il core 0 se ne accorge alla riga di stato (il core 3
+  non conta piu' i suoi giri per due finestre, o il suo errore e' registrato) e toglie al controller USB l'accesso alla
+  RAM dalla configurazione PCI, come fa per un "dead". Nel log: "[USBH] boot disable ... why=fault" o "why=stalled". E'
+  un NON PASSA (FAIL in B1 o C1/C2), ma la macchina continua.
 - Le ipotesi (H18-H29 dell'ADR-0090: quante porte ha l'hub, quale presa e' quale porta, il TT, il Competition Pro, il
   firmware del VL805, la memoria del controller, l'alimentazione, ...) NON decidono l'esito: ognuna esce CONFERMATA,
   SMENTITA o NON RAGGIUNTA, ed e' un'informazione per P4 e P5.
@@ -110,4 +119,15 @@ COME SI UNISCE AD ALTRE SEDUTE (la tua regola, e la tua risposta D2 "a: sì, una
   Il secondo avvio parte solo dopo un segno che vedi tu nella cattura, senza aspettare me. Se la correttiva cambia un
   fatto su cui P3 conta, il secondo avvio non c'e' in quella visita: P3 si ricostruisce prima, e te lo scrivo nella
   tabella della correttiva.
+  COME SI LEGGE IL SECONDO AVVIO (Gate 2 C-11): l'immagine di P3 si costruisce prima di sapere tutto quello che la S1
+  non e' arrivata a dire. Per questo read_s2.py legge anche la cattura (1) (--s1) e, se una regola della S2 fallisce
+  proprio su un'ipotesi che l'avvio (1) ha smentito o non ha raggiunto, il risultato e' VOID:
+    quello che stampa read_s2.py              | che cosa e'                                  | dopo
+    ------------------------------------------+----------------------------------------------+--------------------------
+    S2 VERDICT VOID (la regola, l'ipotesi)    | NON E' UNA LETTURA di P3 (ne' passa ne'      | NON si ripete in quella
+                                              |  fallisce): l'immagine era sbagliata per      |  visita; P3 si ricostruisce
+                                              |  quella scheda, non la cattura                |  sulla lettura dell'avvio 1
+    S2 VERDICT FAIL con regole che poggiano   | NON PASSA                                    | release correttiva di P3
+     solo su ipotesi confermate dall'avvio (1)|                                              |
+    S2 VERDICT PASS                           | PASSA, come sopra                            | come sopra
 - Non si unisce alla S3: la S3 ha bisogno del filo virtuale di P4, che parte dall'esito di questa.

@@ -2,6 +2,11 @@ R0568 (P3 di Native USB Input, l'enumerazione USB sul core 3) - GATE 1: COSA RAT
 =================================================================================================
 
 Te lo porto dopo il Gate 2 cieco (Opus). Se il Gate 2 cambia un testo, questo foglio si aggiorna prima che tu lo veda.
+
+Aggiornato dopo il primo Gate 2 cieco (BLOCCATO su quattro citazioni, B-1 a-d, piu' quindici condizioni e tredici note,
+tutte applicate nella revisione 2; docs/gate2/response_1.txt). L'architettura e' giudicata sana. Cambiano le righe 4, 6,
+8, 9, 10, 13, 15; e' nuova la riga 17. Due righe toccano cose gia' tue: la 9 (un pezzo di P4 portato in P3) e la 17 (una
+tua regola dell'ADR-0075). Si fa ora un'ultima verifica cieca, ristretta, prima che tu ratifichi.
 Le tue decisioni gia' prese valgono e non si richiedono: "decisione b", Q1-Q10 "tutte raccomandate", la Roadmap v2.3 e
 N1-N7, D1 a e D2 a di R0566, l'ADR-0088, l'ADR-0034 A2, l'ADR-0089 con D1 a, e per questa release D1 "A" e D2 "a: sì, una
 visita sola (Recommended)"; "ok avvia automaticamente e non chiedermi conferma", "Ok parallelizza tutto il possibile",
@@ -18,25 +23,34 @@ COSA RATIFICHI, UNA RIGA CIASCUNO (le righe "SCELTA DELLA SESSIONE" le puoi camb
    di ricerca nella stessa immagine).
 4. SCELTA DELLA SESSIONE: la divisione del lavoro. Il core 0, all'avvio, accende il PCIe, sveglia il VL805 con la stessa
    regola della S1 e poi passa al core 3 l'indirizzo del controller con una sola scrittura; dal primo accesso in poi il
-   controller e' solo del core 3. Il core 0 non tocca mai il controller.
+   controller e' solo del core 3. Il core 0 non tocca mai i registri del controller; solo la configurazione PCIe, per
+   spegnerlo (riga 10).
 5. Le regole del core 3, U1-U12, controllate sul file dell'immagine con i loro mutanti, come quelle di Denise e del core
    2: un solo ingresso in assembly, solo codice suo, niente stampa, niente mailbox, niente indirizzi delle periferiche,
    lo stack sotto 4 KiB. SCELTA DELLA SESSIONE: l'elenco esatto.
 6. SCELTA DELLA SESSIONE, e cambia una regola del 2026-10-09 (ADR-0074, "niente event stream" sui core secondari): il
    core 3 dorme tra un giro e l'altro e si sveglia ogni 76 microsecondi con il timer del processore (un "event stream"
-   solo suo, solo nelle immagini USB; non e' un interrupt). L'alternativa, scritta nel testo, e' il core 3 che gira a
+   solo suo, solo nelle immagini USB; non e' un interrupt; la sessione azzera anche il bit che, su alcuni processori,
+   renderebbe la sveglia 256 volte piu' lenta, cosi' il ritmo e' quello giusto in ogni caso). L'alternativa, scritta nel testo, e' il core 3 che gira a
    vuoto guardando l'orologio, come gia' fa il core 2: consuma e scalda di piu'. Se preferisci l'alternativa, dimmelo:
    cambia solo il ritmo, niente altro.
 7. SCELTA DELLA SESSIONE: la memoria del controller resta come la tua D1 a di R0567 (memoria con la cache, pulita a mano
    a ogni passaggio), estesa ai contesti e ai buffer dei dispositivi; 8 dispositivi al massimo (hub compresi), 724 KiB nell'immagine USB.
 8. SCELTA DELLA SESSIONE: l'ordine dei passi per un hub (prima lo si configura, poi si legge il suo descrittore, poi lo
-   si dichiara al controller), l'unico ordine che rispetta insieme le due specifiche; e un solo TT per hub.
-9. SCELTA DELLA SESSIONE: per ogni tastiera, mouse e joystick un trasferimento sempre in attesa, contato e non
-   decodificato; e una sola richiesta del descrittore HID, per vedere sulla scheda se il Competition Pro sparisce come
-   sul Pico (se sparisce, non glielo si chiede piu').
+   si dichiara al controller), l'unico ordine che rispetta insieme le due specifiche; se l'ultimo passo fallisce, all'hub
+   non si manda piu' niente e lo si lascia; e un solo TT per hub.
+9. SCELTA DELLA SESSIONE, e SPOSTA UN PEZZO DI P4 IN P3: la Roadmap v2.3 (che hai approvato) mette "interrupt IN" nella
+   riga di P4. Qui P3 ne prende la meta' di trasporto: per ogni tastiera, mouse e joystick un trasferimento sempre in
+   attesa, contato e non decodificato, che non arriva all'Amiga; la decodifica e il filo virtuale restano a P4. Il motivo:
+   la S2 e' l'unica lettura sulla scheda prima di P4, ed e' l'unico modo di vedere se il TT dell'hub porta questi
+   messaggi prima di costruirci sopra la tastiera. Se non lo vuoi, dimmelo: in P3 restano solo gli hub, e la S2 non dice
+   niente del TT. Piu' una sola richiesta del descrittore HID, per vedere sulla scheda se il Competition Pro sparisce
+   come sul Pico (se sparisce, non glielo si chiede piu').
 10. SCELTA DELLA SESSIONE: gli errori e i distacchi: un nuovo tentativo per passo, poi il dispositivo si lascia e si
-   scrive nel log; se il controller va in errore grave si ferma e il core 0 gli toglie l'accesso alla RAM; nessun
-   riavvio del controller (R-USB-REINIT).
+   scrive nel log; se il controller va in errore grave si ferma e il core 0 gli toglie l'accesso alla RAM; e il core 0 lo
+   fa anche se il core 3 va in errore o smette di girare (non conta piu' i suoi giri per due finestre), perche' allora il
+   core 3 non puo' dirlo lui; se il collegamento PCIe e' giu', lo fa appena torna su. Nessun riavvio del controller
+   (R-USB-REINIT).
 11. SCELTA DELLA SESSIONE: il log. Il core 3 non stampa mai: scrive i suoi eventi in una coda, e il core 0 li stampa a
    ogni riga di stato, al massimo 512 byte ogni 5 secondi, senza mai riempire la UART.
 12. La regola L sul core 0 non si muove: il lavoro del core 0 per riga non cambia, e lo provo sul PC prima della seduta
@@ -45,20 +59,29 @@ COSA RATIFICHI, UNA RIGA CIASCUNO (le righe "SCELTA DELLA SESSIONE" le puoi camb
    deciso per D-A3.8: nessun avvio in piu'.
 13. Le note datate negli altri ADR (la tabella in fondo all'ADR-0090): ADR-0079 e ADR-0084 ("il core 3 resta fermo" non
    vale piu' nelle immagini USB), ADR-0074 (C sul core 3, e l'event stream), ADR-0084 D3.5 (un chiamante del mailbox in
-   piu' all'avvio, solo il notify), ADR-0089 (pcie_rpi4 tenuto, la mappa e la memoria estese), ADR-0034 A2.4, ADR-0088
-   (i quattro file USB 2.0 dovuti: letti, una sola regola nuova).
+   piu' all'avvio, solo il notify), ADR-0089 (pcie_rpi4 tenuto, la mappa, la memoria e lo spegnimento estesi), ADR-0034
+   A2.4, ADR-0088 (i quattro file USB 2.0 dovuti: letti, una sola regola nuova), e ADR-0075 D5, che e' la riga 17.
 14. La specifica (specs/usb_host.md): le sequenze passo per passo, le prove sul PC con un controller e un hub simulati
    (27 scenari), i mutanti, la prova byte per byte, i controlli esistenti modificati dove vivono, il formato del log e il
    programma che lo legge.
 15. La seduta S2 (docs/gate1/sitting_plan.md): UN SOLO AVVIO con Spooky Town; tastiera nella presa nera in alto, mouse
    nella blu in alto, joystick nella nera in basso, poi staccato e riattaccato nella blu in basso; tu dici solo "demo
    come sempre si/no". Se la S1 fallisce, la tua D2 (a): un secondo avvio nella visita della correttiva, solo dopo
-   "[USBP] RESULT PASS".
+   "[USBP] RESULT PASS"; e perche' quel caso funzioni davvero, una regola scritta prima: l'immagine si costruisce su
+   quello che la S1 ha confermato e su quello che la correttiva cambia, e se il secondo avvio fallisce proprio su
+   un'ipotesi che il primo avvio ha smentito, il risultato e' VOID (non e' una lettura di P3, non si ripete in quella
+   visita, P3 si ricostruisce).
 16. L'ordine: il Gate 3 parte solo dopo che R0567 e' unito a main e la S1 e' letta; ogni scelta che poggia su
    un'ipotesi della S1 e' segnata [P2:Hn] e viene riletta li', prima di costruire l'immagine della S2.
 
-DA DECIDERE: niente (oltre alla ratifica qui sopra; le righe 3-11 sono scelte della sessione che puoi cambiare, e la
-riga 6 e' quella che cambia una regola tua del 2026-10-09).
+17. SCELTA DELLA SESSIONE, e CAMBIA UNA TUA REGOLA GIA' RATIFICATA (ADR-0075 D5, 2026-10-10: "una cella sono due righe
+   da 64 byte, che appartengono a una sola coppia scrittore/lettore"; l'ADR-0084 l'aveva gia' cambiata per una sola
+   cella, quella del core 2). Qui la cambia per quattro celle dell'USB: ctl (128 byte), stat (384), logw (8.320, la coda
+   del log) e logr (128). Ognuna resta di una sola coppia scrittore/lettore, allineata a 128 byte, senza nient'altro
+   dentro; sono solo piu' lunghe di due righe. Solo nelle immagini USB.
+
+DA DECIDERE: niente (oltre alla ratifica qui sopra; le righe 3-11 e 17 sono scelte della sessione che puoi cambiare; tre
+cambiano cose gia' tue: la 6 una regola del 2026-10-09 (ADR-0074), la 9 la riga di P4 della Roadmap, la 17 l'ADR-0075 D5).
 
 Per rispondere: "R0568: ratifico ADR-0090 e A1" (oppure nomina le righe che cambi, per esempio "6: spin"). Dopo: il
 Gate 3 su Opus, quando R0567 e' unito a main e la S1 e' letta; poi le prove sul PC; poi ti preparo l'immagine e la

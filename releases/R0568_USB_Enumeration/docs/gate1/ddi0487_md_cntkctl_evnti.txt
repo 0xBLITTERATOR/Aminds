@@ -3,7 +3,22 @@
 # repository (/home/francesco/aminds-sources/ddi0487/, never committed). Extracted 2026-11-23 (R0568 Gate 1) with pypdf 5.4.0 under python3 -I
 # over PDF page indexes 11284-11287. SHORT verbatim excerpt only (the text layer has no spaces; spaces restored); the printed page number is
 # the PDF page index + 1, as in releases/R0535_Secondary_Release/docs/sources/ddi0487_md_event_stream_enables.txt (EVNTEN, bit [2], same pages).
-# D24.10 Generic Timer registers, CNTKCTL_EL1: the fields EVNTI and EVNTDIR (ADR-0090 D5's event stream on core 3).
+# D24.10 Generic Timer registers, D24.10.15 CNTKCTL_EL1: the fields EVNTIS, EVNTI and EVNTDIR (ADR-0090 D5's event stream on
+# core 3). [2026-11-23, R0568 Gate 2 attempt 1, B-1 (a): EVNTIS added, from PDF page index 11283, re-extracted the same way; this
+# header said EVNTI and EVNTDIR only.]
+
+[PDF page index 11283] (printed page D24-11284)
+EVNTIS, bit [17]
+When FEAT_ECV is implemented:
+Controls the scale of the generation of the event stream.
+EVNTIS Meaning
+0b0 The CNTKCTL_EL1.EVNTI field applies to CNTVCT_EL0[15:0].
+0b1 The CNTKCTL_EL1.EVNTI field applies to CNTVCT_EL0[23:8].
+This control applies regardless of the value of the CNTHCTL_EL2.ECV bit.
+The reset behavior of this field is:
+- On a Warm reset, this field resets to an architecturally UNKNOWN value.
+Otherwise:
+Reserved, RES0.
 
 [PDF page index 11285] (printed page D24-11286)
 EVNTI, bits [7:4]
