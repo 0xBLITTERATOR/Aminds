@@ -77,6 +77,8 @@ ADR-0060 S4's class (vendor-published description artifacts), **extended beyond 
 | the Raspberry Pi firmware wiki, *Mailbox property interface* — **admitted by the approved Roadmap, not by Q3 3c**: Roadmap v2.3 §9B lists it among the vendor-secondary sources (`Aminds_Strategic_Roadmap_v2.3.md:411`), approved by his "a: approvo (Recommended)"; his 3c named the documentation and rpi-eeprom only | **pin owed — PROPOSED:** the wiki's git revision, recorded at the first release that cites it for a fact built on (P2's Gate 0); until then cited by its last-edit date, 2023-12-07 | the mailbox tags it lists, and its silence on `NOTIFY_XHCI_RESET` |
 | **Intel 615212-003**, *10th Generation Intel Core Processor Datasheet, Volume 2 of 2*, May 2020 | sha256 `0b4936ca7eeed4fbcdfd741cdf4c0a138b70d07041cba73c8c1aab8af633c345`, from `https://cdrdv2-public.intel.com/615212/615212-003.pdf` (D2 a) | **only the offsets and bit positions of standard PCI configuration-header fields**: the Type 1 (bridge) header's fields (bus numbers, memory base and limit, capabilities pointer, bridge control), the Command register's enable bits (memory space, bus master), a memory BAR's type and prefetch bits (`ev_pci_header.md` W2) |
 
+> **[Annotated by ADR-0089 (R0567), RATIFIED by Francesco 2026-11-23 ("a: ratifico (D1 a) (Recommended)"); placed 2026-11-23.]** (ADR-0089 Amends row 4) The mailbox wiki's pin, owed above, is recorded by R0567's Gate 0 (its record, section 4.2): the mailbox wiki at `73641bb3` (blob `5b80b6a8`), sha256 `1197d7f5...60dd8b`, equal to R0440's copy. The pin owed is DISCHARGED; the row's subject is unchanged.
+
 **Terms**, ADR-0060 S4's (`:320-329`), for every row:
 - pinned (above); quoted, never copied; every file or section used is searched with a disposition;
 - **secondary**: each states how its vendor builds or describes its own product, not a specification. A board fact it states is a hypothesis until the board confirms it, before anything is built on it;
@@ -151,6 +153,8 @@ Each row was checked against the text it cites (tree at `50b54669`). *(2026-11-2
 | The PCI header layout on the board (S4) | hypothesis → observation | Francesco's sitting S1 | P2's first readings |
 | R-USB-DATASHEET (Manifest §13.2's premise) | recorded, not changed | Francesco | a Manifest revision, or his word |
 | A public PCI-SIG text found later (S4) | needs asking | Francesco | its discovery |
+
+> **[Annotated by ADR-0089 (R0567), RATIFIED by Francesco 2026-11-23 ("a: ratifico (D1 a) (Recommended)"); placed 2026-11-23.]** (ADR-0089 Amends row 4) "The mailbox wiki's pin (S3)": DISCHARGED at R0567's Gate 0 (`73641bb3`, blob `5b80b6a8`, sha256 `1197d7f5...60dd8b`, equal to R0440's copy). "`HCIVERSION` = `0x100` on the board's VL805" and "The PCI header layout on the board": owned by R0567's sitting S1, read on its lines L11 (HCIVERSION) and L7, L8 (the root port's Type 1 and the device's Type 0 halves), and closed by S1's reading whatever the values.
 
 ## Questions for Francesco
 
