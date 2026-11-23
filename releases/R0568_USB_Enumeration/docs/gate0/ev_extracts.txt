@@ -1,0 +1,100 @@
+R0568 GATE 0 - SHORT VERBATIM EXTRACTS (cited "X<n>" by docs/gate0_research.txt)
+================================================================================
+
+The documents are their publishers' and are not committed (R0460's practice; ADR-0088 S7). Local copies, with
+sha256, are in docs/gate0/sources_r0568.txt. Text layers extracted with pypdf 5.4.0 (R0566's script, run under
+python3 -I); quotations are verbatim from the text layer, line breaks flattened, "..." an omission. PDF page numbers
+("p.n") are the text layer's page markers; for USB 2.0 the printed folio is the PDF page minus 28.
+
+X0 SEARCH LOG (protocol A-i; page lists from the flattened text layers)
+  xHCI 1.2c (868295; 600 pages, 0 near-empty): "Route String" p.49, 75, 84, 85, 98, 101, 305, 408, 411;
+    "Transaction Translator|TT" p.66, 81, 85, 102, 116, 118, 408-410; "Integrated Hub|tier" p.328-332, 482, 488;
+    "preserve|read/modify/write" p.338, 358, 389, 397; "timeout|ms" p.94, 102, 118, 194, 359-362, 371;
+    "xHCI 1.1|1.2|Pre-1.1" p.119, 120, 185, 425, 488, 593-595; "MFINDEX" §5.5.1 p.390;
+    "base 2 multiple" p.235 region, p.420 (footnote 113).
+  USB 2.0 (usb_20.pdf; 650 pages): section heads 9.1.1 p.267, 9.1.2 p.271, 9.2.6.x p.273-275, 9.3 p.276, 9.4.x
+    p.278-288, 9.5 p.288-289, 9.6.1-9.6.6 p.289-301, 5.5.3 p.67, 5.7.3 p.76-77, 4.1.1 p.44, 7.1.7.3 p.177-179, 7.1.7.5
+    p.181-182, 11.5-11.24 p.337-465; "Hub addr", "Port field" p.230-231; "think time" p.401, 446; "Clear_TT_Buffer"
+    p.400, 451; "TATTDB" p.178, 216; "seven tiers" p.44.
+  Errata 2002_05_28 (read whole) and 12/07/2000 (chapters 9 and 11 whole; the other chapters' Background/Change
+    lines): every section cited in the record grepped in both.
+  The four package files: read whole (LPM ECN 29 pages, LPM errata 8, IAD ECN 5, TEST_MODE ECN 3; 0 near-empty).
+  HID 1.11: "Get_Descriptor Request" p.59; "idle rate" p.63.
+  DDI 0487 M.d, D12 (pypdf over page indexes 7930-7949): "Event streams" at index 7940-7941 (printed D12-7941).
+  USB 3.2 r1.1 (569 pages, 0 near-empty): "8.9" contents p.15, text p.279-280; "Route String Port" p.280.
+
+X1 xHCI 1.2c p.408, Table 6-4 (Slot Context, offset 00h):
+  "19:0 Route String. This field is used by hubs to route packets to the correct downstream port. The format of the
+  Route String is defined in section 8.9 the USB3 specification. As Input, this field shall be set for all USB
+  devices, irrespective of their speed, ..."
+
+X2 xHCI 1.2c p.66, section 3.4:
+  "Hub TT Split transactions are automatically managed by the xHC without software intervention."
+
+X3 xHCI 1.2c p.85, section 4.5.2 (Configure Endpoint usage; read whole by the session):
+  "For Configure Endpoint Command: ... If the device is a hub: o Hub = '1'. o Number of Ports = bNbrPorts from the USB
+  Hub Descriptor. o If the device Speed = High-Speed ('3'): TT Think Time (TTT) = Value of the TT Think Time sub-field
+  (USB2 spec, Table 11-13) in the Hub Descriptor:wHubCharacteristics field. Multi-TT (MTT) = '1' if the Multi-TT
+  Interface of the hub has been enabled with a Set Interface request, otherwise '0'." ... "the values of the Output Slot
+  Context hub related fields (Hub, TTT, MTT, and Number of Ports) shall be initialized by the xHC by the first
+  Configure Endpoint Command to transition the Slot from the Addressed to the Configured state. To change the Output
+  Slot Context hub related fields, a Slot must first be transitioned through the Enabled or Default state."
+
+X4 xHCI 1.2c p.305, implementation note "SSP Scheduling with Legacy Drivers" (in §4.19.9):
+  "Software is required to set the Hub bit in the Slot Context if a hub is controlled by the slot. Also the Slot
+  Context Route String field is required to be accurate for all devices, including USB 2 devices. These values allow
+  the xHC to know where hubs are in the topology."
+
+X5 USB 3.2 Revision 1.1 (June 2022) p.279-280, section 8.9 [PRIMARY-CAND: fetched and pinned, NOT ADMITTED; question
+  D1]:
+  "The Route String is a 20-bit field in downstream directed packets that the hub uses to route each packet to the
+  designated downstream port. It is composed of a concatenation of the downstream port numbers (4 bits per hub) for
+  each hub traversed to reach a device." Figure 8-32 (text layer): "Hub @ Tier5 ... Hub @ Tier4 Hub @ Tier3 Hub @ Tier2
+  Hub @ Tier1 ... A value of zero indicates that the target is the upstream port on the hub"; "In Figure 8-32, the
+  value in Hub@Tier1 field is the downstream port number of the hub connected directly to one of the root ports on
+  the host". 8.9.2: "The Route String Port field width is fixed at 4 bits, limiting the maximum number of ports a hub
+  may support to 15." 8.9.3: "The hub's downstream ports are addressed beginning with one and count up sequentially."
+  (The figure's bit-offset labels read 24..5 in the text layer, the packet's offsets; the field order, Tier5 high to
+  Tier1 low, is what the record uses.)
+
+X6 xHCI 1.2c p.420, Table 6-12 row and footnote 113:
+  "FS/LS Interrupt 1 - 255 1 - 255 ms. bInterval * 1ms.113 3-10"; "113For FS/LS Interrupt endpoints software shall round
+  the computed value of Endpoint Context Interval field down to the nearest base 2 multiple of bInterval * 8."
+
+X7 xHCI 1.2c p.77-78, section 4.3.5 (read whole by the session):
+  "Software shall successfully complete a SET_CONFIGURATION request ... and a Configure Endpoint Command for the slot
+  with the matching Endpoint Context configuration information"; "If the Configure Endpoint Command is not successful,
+  undefined behavior will result if software issues a SET_CONFIGURATION request to the device."
+
+X8 DDI 0487 M.d D12.2.3 "Event streams" (printed D12-7941 and the following page):
+  "An implementation that includes the Generic Timer can use the system counter to generate one or more event streams,
+  to generate periodic wakeup events as part of the mechanism described in Wait for Event." "The CNTKCTL_EL1.{EVNTEN,
+  EVNTDIR,EVNTI,EVNTIS} fields define an event stream that is generated from the virtual counter." "EVNTI selects the
+  counter bit that triggers the event." "EVNTDIR selects whether the event is generated on each 0 to 1 transition, or
+  each 1 to 0 transition, of the selected counter bit." (Text layer without spaces; spaces restored.)
+
+X9 USB 2.0 p.452 (printed 424), section 11.24.2.5 Get Hub Descriptor:
+  "If wLength is larger than the actual length of the descriptor, then only the actual length is returned." ... "If
+  the hub is not configured, the hub's response to this request is undefined."
+
+X10 USB 2.0 p.178, section 7.1.7.3:
+  "(TATTDB) This is a debounce interval with a minimum duration of 100 ms that is provided by the USB System Software.
+  ... The interval starts when the USB System Software is notified of a connection detection. The interval restarts
+  if there is a disconnect."
+
+X11 USB 2.0 errata of 12/07/2000, errata p.15:
+  "the bInterval value should be 0CH (i.e. 2(12-1) or 256ms). The current value of FFH in the specification is a
+  holdover from the USB 1.1 for full-speed and is an illegal value for high-speed." ... "compliance testing will accept
+  values in the range of 0CH to 10H (12-16) or FFH for some time with an eventual convergence on the value of 0CH".
+
+X12 HID 1.11 p.63, section 7.2.4:
+  "The recommended default idle rate (rate when the device is initialized) is 500 milliseconds for keyboards (delay
+  before first repeat rate) and infinity for joysticks and mice."
+
+X13 HID 1.11 p.59, section 7.1.1:
+  "bmRequestType ... HID Class Descriptor 10000001"; "If a HID class descriptor is being requested then the wIndex field
+  indicates the number of the HID Interface." Class descriptor types: "0x21 HID 0x22 Report 0x23 Physical descriptor".
+
+X14 raspberrypi/documentation at 97485d97, usb-bus-on-raspberry-pi.adoc:34 [VENDOR]:
+  "Raspberry Pi 4 offers two USB 3.0 ports and two USB 2.0 ports which are connected to a VL805 USB controller. The USB
+  2.0 lines on all four ports are connected to a single USB 2.0 hub within the VL805."
