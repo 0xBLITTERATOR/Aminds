@@ -4,7 +4,7 @@ R0567 (P2 di Native USB Input, la sonda sulla scheda) - GATE 1: COSA RATIFICHI (
 Te lo porto dopo il Gate 2 cieco (Opus). Se il Gate 2 cambia un testo, questo foglio si aggiorna prima che tu lo veda.
 
 Aggiornato dopo il primo Gate 2 cieco (BLOCCATO su due correzioni, B-1 e B-2, piu' sei condizioni e nove note, tutte
-applicate nella revisione 2; docs/gate2/response_1.txt). Nessuna correzione cambia una tua decisione. Quattro scelte
+applicate nella revisione 2; docs/gate2/response_1.md). Nessuna correzione cambia una tua decisione. Quattro scelte
 nuove le ha fatte la sessione sotto la tua istruzione: sono i punti 3, 8, 9 e 10 qui sotto, e le ratifichi con l'ADR.
 Si fa ora una seconda revisione cieca, ristretta, prima che tu ratifichi.
 Le tue decisioni gia' prese valgono e non si richiedono: "decisione b", Q1-Q10 "tutte raccomandate", la Roadmap v2.3

@@ -3,7 +3,7 @@ R0567 - NATIVE USB INPUT, P2: THE BOARD PROBE (PCIe, the VL805's firmware, the x
 
 Status (2026-11-23): Gate 2 attempt 1 (blind, Opus) BLOCKED on B-1 and B-2 with C-1..C-6 and N-1..N-10
 (docs/gate2/blind_review_1.md); every finding applied in ADR-0089 revision 2 (docs/adr_0089_draft.md), the spec
-revision 2 (specs/usb_probe.md), the sitting plan and his sheet (docs/gate1/); dispositions docs/gate2/response_1.txt.
+revision 2 (specs/usb_probe.md), the sitting plan and his sheet (docs/gate1/); dispositions docs/gate2/response_1.md.
 Next: a narrow blind re-review on Opus, then his ratification, BEFORE ANY CODE.
 (2026-11-23: this status said "Gate 1 DONE ... Next: the blind Gate 2", true until Gate 2 attempt 1. Fixed, not
 worked around.) Branch
@@ -111,7 +111,7 @@ REGISTER
 
 NEXT
 1. Gate 2's narrow blind re-review on Opus (gate-architecture-review): ADR-0089 revision 2 and the spec revision 2
-   against blind_review_1.md and response_1.txt.
+   against blind_review_1.md and response_1.md.
 2. His ratification (docs/gate1/ratifica.md), updated first if Gate 2 changes a text.
 3. DONE 2026-11-23: R0566 merged (09a66ad7), merged into this branch; NATIVE_USB_INPUT_MILESTONE_STATE.md's P2 row
    written. CLAUDE.md item 1 is left to the coordinating session (it names the active state file, not this release).

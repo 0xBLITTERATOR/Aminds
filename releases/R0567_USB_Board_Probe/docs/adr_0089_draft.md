@@ -3,7 +3,7 @@ ADR-0089 - Native USB Input's board probe: the BCM2711 PCIe path, the probe imag
 
 Status: PROPOSED, revision 2 (2026-11-23, after Gate 2 attempt 1). Not ratified. Gate 2 attempt 1 (blind, Opus)
   returned BLOCKED on B-1 and B-2 with conditions C-1..C-6 and notes N-1..N-10 (docs/gate2/blind_review_1.md);
-  revision 2 applies all of them (docs/gate2/response_1.txt). It goes next to a narrow blind re-review on Opus
+  revision 2 applies all of them (docs/gate2/response_1.md). It goes next to a narrow blind re-review on Opus
   (gate-architecture-review; R0567's Gate 0 model decision), together with specs/usb_probe.md, and then to
   Francesco for ratification, BEFORE ANY CODE (Roadmap v2.3 §9B; ADR-0034 A2.4: each companion text "drafted at the
   release that first needs it, put to a blind Gate 2 and ratified by him before code", Manifest §6.3). It is placed in
@@ -546,7 +546,7 @@ REVISION LOG
 ------------
 
 - Revision 2 (2026-11-23, after Gate 2 attempt 1, BLOCKED; docs/gate2/blind_review_1.md, dispositions in
-  docs/gate2/response_1.txt): B-1 the inbound window 4 GiB (D5.3, D4.4, H13, conventions), the session's choice; B-2 the
+  docs/gate2/response_1.md): B-1 the inbound window 4 GiB (D5.3, D4.4, H13, conventions), the session's choice; B-2 the
   firmware revision through the new function, usbp_prop the one caller, M3's BOOT (D6.3, D6.7, Amends row 1); C-1
   stop-and-disable and the structures' readback (D8.4, D4.3), the session's choice; C-2 the post-notify re-read and the
   link watch (D6.4); C-3 the firmware-evidence rule (D6.2, H9, R-USBP-FWEVID), the session's choice; C-4 one definition

@@ -2,7 +2,7 @@ SPEC - R0567 *The USB board probe* (P2 of Native USB Input): Gate 1's technical 
 ============================================================================================
 
 Status: revision 2, 2026-11-23, after Gate 2 attempt 1 (BLOCKED: docs/gate2/blind_review_1.md; every finding applied,
-docs/gate2/response_1.txt). PROPOSED with ADR-0089 revision 2 (docs/adr_0089_draft.md). Input of the narrow blind
+docs/gate2/response_1.md). PROPOSED with ADR-0089 revision 2 (docs/adr_0089_draft.md). Input of the narrow blind
 re-review (Opus, gate-architecture-review) and, once he ratifies ADR-0089, of Gate 3 (Opus). Model in force
 for this Gate 1: Opus 5.5, a recorded deviation (rule 14; the policy says Sonnet at Gate 1).
 
@@ -834,5 +834,5 @@ AT-9 S1 (his): read_s1.py on r0567_s1_usbprobe.log, given his report (--desktop,
   retry removed, L10, the fake's XB rule, K5b; the sitting plan's accepted cost); C-4 (section 3's one definition, 6.2,
   T-STRUCT (f)); C-5 (L13 INFO, L16 and L18 verdicts); C-6 (section 8's INVALID, the L0 SError rule, L24's isr_base,
   the sitting plan's table); N-1 (S1); N-2, N-3 (S4); N-5 (T-SEQ's rules, K21); N-6 (T-MMU); N-7 (one name, usbp_prop);
-  N-8 (10.5); N-9 (H17 INFO; G1's state machine). Dispositions: docs/gate2/response_1.txt.
+  N-8 (10.5); N-9 (H17 INFO; G1's state machine). Dispositions: docs/gate2/response_1.md.
 - Revision 1 (2026-11-23, Gate 1).
