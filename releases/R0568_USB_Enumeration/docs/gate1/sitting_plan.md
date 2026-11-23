@@ -8,7 +8,7 @@ Al Gate 3 questo foglio riceve solo lo sha256 dell'immagine e la riga del contro
 nient'altro cambia. Tutti i passi sulla scheda sono tuoi: io non collego, non carico e non avvio niente.
 
 UN SOLO AVVIO (la tua regola: "dobbiamo ridurre al minimo e all'essenziale i run sulla board"). Tutto quello che il PC
-puo' decidere e' deciso prima, sul PC (specs/usb_host.txt, sezioni 9-12): le immagini di serie identiche byte per byte
+puo' decidere e' deciso prima, sul PC (specs/usb_host.md, sezioni 9-12): le immagini di serie identiche byte per byte
 (anche l'immagine della sonda di R0567); la macchina a stati dell'enumerazione e il driver dell'hub provati contro un
 controller simulato, con l'hub e il suo TT, una tastiera, un mouse, il Competition Pro (che risponde o che sparisce), un
 hub esterno, gli stalli, gli errori, i distacchi a meta', i giri degli anelli; le regole del core 3 controllate sul
@@ -50,7 +50,7 @@ RIENTRO: la cartella dell'immagine consegnata (oggi kernel8-r0565-shipped). Ness
 un'immagine di serie fino a P6.
 
 LA REGOLA L (Spooky Town): il core 0, quello che fa girare l'Amiga, non riceve lavoro nuovo per riga. Lo provo sul PC
-prima della seduta in due modi (specs/usb_host.txt 10.8): l'immagine di serie resta identica byte per byte, e la
+prima della seduta in due modi (specs/usb_host.md 10.8): l'immagine di serie resta identica byte per byte, e la
 funzione che il core 0 esegue a ogni colpo di clock ha la stessa forma nell'immagine USB che nell'immagine di base
 (8d83b210). Se la forma risulta la stessa, in questo avvio la regola L e' solo un'informazione. Se risultasse diversa,
 la regola L su questo stesso avvio diventa un criterio (lead_min_us >= -5.000 us in ogni finestra), come hai deciso per

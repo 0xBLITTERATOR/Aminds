@@ -1,8 +1,8 @@
 SPEC - R0568 *USB enumeration on core 3* (P3 of Native USB Input): Gate 1's technical specification
 ===================================================================================================
 
-Status: revision 1, 2026-11-23 (R0568 Gate 1). PROPOSED with ADR-0090 revision 1 (docs/adr_0090_draft.txt) and ADR-0088
-Addendum A1 (docs/adr_0088_a1_draft.txt). Input of the blind Gate 2 (Opus) and, once he ratifies ADR-0090 and A1, of Gate 3
+Status: revision 1, 2026-11-23 (R0568 Gate 1). PROPOSED with ADR-0090 revision 1 (docs/adr_0090_draft.md) and ADR-0088
+Addendum A1 (docs/adr_0088_a1_draft.md). Input of the blind Gate 2 (Opus) and, once he ratifies ADR-0090 and A1, of Gate 3
 (Opus). Model in force for this Gate 1: Opus 5.5, a recorded deviation (rule 14; the policy says Sonnet at Gate 1).
 
 Authority (Manifest §11.1): ADR-0090, once ratified, governs this spec; where they disagree the ADR wins and this file is
@@ -885,7 +885,7 @@ AT-12 Every [P2:Hn] of ADR-0090 re-read against S1's reading and recorded (ADR-0
 15. OPEN ITEMS
 --------------
 
-- None for him (docs/gate1/ratifica.txt: "DA DECIDERE: niente" beyond the ratification, with the session's choices he may
+- None for him (docs/gate1/ratifica.md: "DA DECIDERE: niente" beyond the ratification, with the session's choices he may
   change).
 - For Gate 3, named here so they are not forgotten (each a re-read at a cited page, not a design question): the Slot ID
   range (p.96); the CRCR writable bits during a run (p.367-369) and the two abort codes (Table 6-90); the ring-management

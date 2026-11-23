@@ -8,10 +8,10 @@ visita sola (Recommended)"; "ok avvia automaticamente e non chiedermi conferma",
 "dobbiamo ridurre al minimo e all'essenziale i run sulla board".
 
 COSA RATIFICHI, UNA RIGA CIASCUNO (le righe "SCELTA DELLA SESSIONE" le puoi cambiare: il testo dice cosa cambierebbe)
-1. ADR-0090 (docs/adr_0090_draft.txt): il core 3 legge l'USB del Pi in un'immagine di ricerca spenta di serie: trova
+1. ADR-0090 (docs/adr_0090_draft.md): il core 3 legge l'USB del Pi in un'immagine di ricerca spenta di serie: trova
    l'hub dentro il VL805, poi tastiera, mouse e joystick dietro di lui, li vede attaccare e staccare, e conta i loro
    messaggi senza passarli ancora all'Amiga (il filo virtuale e' P4).
-2. ADR-0088 Addendum A1 (docs/adr_0088_a1_draft.txt): la riga che la tua D1 "A" chiede, la specifica USB 3.2 (rev. 1.1,
+2. ADR-0088 Addendum A1 (docs/adr_0088_a1_draft.md): la riga che la tua D1 "A" chiede, la specifica USB 3.2 (rev. 1.1,
    fissata per sha256) fonte primaria SOLO per la sezione 8.9, il formato del Route String.
 3. L'opzione AMINDS_USB_HOST, spenta di serie: le immagini di serie (e quella della sonda di R0567) restano identiche byte
    per byte. SCELTA DELLA SESSIONE: il nome, e i sei rifiuti (niente sonda, niente immagine hash, nessun altro strumento
@@ -47,10 +47,10 @@ COSA RATIFICHI, UNA RIGA CIASCUNO (le righe "SCELTA DELLA SESSIONE" le puoi camb
    vale piu' nelle immagini USB), ADR-0074 (C sul core 3, e l'event stream), ADR-0084 D3.5 (un chiamante del mailbox in
    piu' all'avvio, solo il notify), ADR-0089 (pcie_rpi4 tenuto, la mappa e la memoria estese), ADR-0034 A2.4, ADR-0088
    (i quattro file USB 2.0 dovuti: letti, una sola regola nuova).
-14. La specifica (specs/usb_host.txt): le sequenze passo per passo, le prove sul PC con un controller e un hub simulati
+14. La specifica (specs/usb_host.md): le sequenze passo per passo, le prove sul PC con un controller e un hub simulati
    (27 scenari), i mutanti, la prova byte per byte, i controlli esistenti modificati dove vivono, il formato del log e il
    programma che lo legge.
-15. La seduta S2 (docs/gate1/sitting_plan.txt): UN SOLO AVVIO con Spooky Town; tastiera nella presa nera in alto, mouse
+15. La seduta S2 (docs/gate1/sitting_plan.md): UN SOLO AVVIO con Spooky Town; tastiera nella presa nera in alto, mouse
    nella blu in alto, joystick nella nera in basso, poi staccato e riattaccato nella blu in basso; tu dici solo "demo
    come sempre si/no". Se la S1 fallisce, la tua D2 (a): un secondo avvio nella visita della correttiva, solo dopo
    "[USBP] RESULT PASS".

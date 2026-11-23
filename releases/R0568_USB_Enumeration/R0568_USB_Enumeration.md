@@ -1,9 +1,9 @@
 R0568 - NATIVE USB INPUT, P3: ENUMERATION ON CORE 3 (the worker, the xHCI host, the hub and its TT, plug and unplug)
 ====================================================================================================================
 
-Status (2026-11-23): Gate 1 DONE (texts only). ADR-0090 written in full, PROPOSED (docs/adr_0090_draft.txt); ADR-0088
-Addendum A1 written, PROPOSED (docs/adr_0088_a1_draft.txt, the one line his D1 "A" asks for); the spec (specs/usb_host.txt);
-the S2 sitting plan, final (docs/gate1/sitting_plan.txt); his Italian sheet (docs/gate1/ratifica.txt, "DA DECIDERE:
+Status (2026-11-23): Gate 1 DONE (texts only). ADR-0090 written in full, PROPOSED (docs/adr_0090_draft.md); ADR-0088
+Addendum A1 written, PROPOSED (docs/adr_0088_a1_draft.md, the one line his D1 "A" asks for); the spec (specs/usb_host.md);
+the S2 sitting plan, final (docs/gate1/sitting_plan.md); his Italian sheet (docs/gate1/ratifica.md, "DA DECIDERE:
 niente"). Next: the blind Gate 2 on Opus (gate-architecture-review), then his ratification, BEFORE ANY CODE; Gate 3 follows
 R0567's merge to main and the S1 reading (DEPENDENCIES). Branch r0568-gate0 from origin/main 09a66ad7. No src/ change;
 nothing built; nothing on the board.
@@ -30,7 +30,7 @@ WHAT OPENS IT
   "dobbiamo ridurre al minimo e all'essenziale i run sulla board". Ratifications of new ADR text and the board sitting
   remain his.
 
-SCOPE (ADR-0090; specs/usb_host.txt)
+SCOPE (ADR-0090; specs/usb_host.md)
 1. ADR-0090 (D1-D16): the units (D1); the option AMINDS_USB_HOST -> AM_CORES_USB, OFF by default, refusals R0568-1..6
    (D2); the split: core 0 keeps PCIe, the notify (ADR-0089 D6.2 unchanged) and BAR0 and hands the controller's address to
    core 3 by one release-store, core 3 owns the xHCI from CNR (D3); the core-3 worker and its rule set U1-U12 with an ELF
@@ -52,7 +52,7 @@ SCOPE (ADR-0090; specs/usb_host.txt)
    fields, the VL805 quirk models, the device models, 27 scenarios, golden transcripts), T-MMU-U, T-CELLS, T-BOOT,
    T-WORKER, T-READ2, T-REF2, T-STRUCT-U, T-ID2 (the F, H, bootstrap and probe images byte-identical), the frozen checks
    amended where they live, the mutants K1-K37, rule L's structure check (spec 10.8).
-5. Sitting S2: one boot of the USB-host image (docs/gate1/sitting_plan.txt), read by tests/target/read_s2.py (spec 8).
+5. Sitting S2: one boot of the USB-host image (docs/gate1/sitting_plan.md), read by tests/target/read_s2.py (spec 8).
 
 OUT OF SCOPE
 - The HID decode, SET_PROTOCOL, SET_IDLE, the Caps Lock LED, the portable units on core 3, the virtual wire (P4, P5; N2
@@ -93,7 +93,7 @@ ACCEPTANCE (final; spec 13)
         docs/gate0/sources_r0568.md §2.
 - AT-12 Every [P2:Hn] of ADR-0090 re-read against S1's reading and recorded before the S2 image is built.
 
-SITTING. S2, one boot (docs/gate1/sitting_plan.txt): the USB-host image, Spooky Town (a copy), the keyboard in the upper
+SITTING. S2, one boot (docs/gate1/sitting_plan.md): the USB-host image, Spooky Town (a copy), the keyboard in the upper
 black socket, the mouse in the upper blue, the joystick in the lower black, replugged into the lower blue during the
 demo; he reports "demo come sempre si/no". Batching: joins any visit already scheduled; if S1 fails, by his D2 (a), the
 corrective P2 release's visit, as its second boot, made only after "[USBP] RESULT PASS" on the first.
@@ -117,7 +117,7 @@ DEPENDENCIES (G0 3; ADR-0090 D15.4, the [P2:Hn] table)
 GATES
 | Gate | state | model | record |
 | 0 research | DONE 2026-11-23 | Opus 5.5 (rule-14 deviation) | docs/gate0_research.md, docs/gate0/ |
-| 1 specification | DONE 2026-11-23 | Opus 5.5 (rule-14 deviation) | docs/adr_0090_draft.txt, docs/adr_0088_a1_draft.txt, specs/usb_host.txt, docs/gate1/ |
+| 1 specification | DONE 2026-11-23 | Opus 5.5 (rule-14 deviation) | docs/adr_0090_draft.md, docs/adr_0088_a1_draft.md, specs/usb_host.md, docs/gate1/ |
 | 2 blind review, ratification | next | Opus (gate-architecture-review) | docs/gate2/ |
 | 3 tests and implementation | after ratification, R0567's merge and the S1 reading | Opus (gate-new-mechanism-implementation) | - |
 | 4 acceptance (host + S2) | - | Opus; the sitting is his | - |

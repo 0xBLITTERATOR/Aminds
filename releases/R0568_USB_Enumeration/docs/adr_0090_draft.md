@@ -2,7 +2,7 @@ ADR-0090 - Native USB Input's host stack on core 3: the USB worker and its rule 
 =====================================================================================================================================================================
 
 Status: PROPOSED, revision 1 (2026-11-23, R0568 Gate 1). Final text for ratification. It goes next to a blind Gate 2 on
-  Opus (gate-architecture-review; his Q10 a), together with specs/usb_host.txt, the sitting plan and the Release
+  Opus (gate-architecture-review; his Q10 a), together with specs/usb_host.md, the sitting plan and the Release
   Document, and then to Francesco for ratification, BEFORE ANY CODE (Roadmap v2.3 §9B; ADR-0034 A2.4: each companion text
   "drafted at the release that first needs it, put to a blind Gate 2 and ratified by him before code", Manifest §6.3). It
   is placed in docs/adr/0090-*.md at R0568's Gate 3 from this file, unchanged below its status line (R0566's practice for
@@ -59,7 +59,7 @@ Manifest §6.3: a new worker on a new core, a new HAL device class (an xHCI host
   boundary; he ratifies them.
 
 Citation forms. "G0 n.m" = R0568's Gate 0 record, releases/R0568_USB_Enumeration/docs/gate0_research.md §n.m; "E<n.m>" its
-  numbered facts; "X<n>" = docs/gate0/ev_extracts.txt; "SPEC <n>" = specs/usb_host.txt §<n>; "P2 SPEC <n>" = R0567's
+  numbered facts; "X<n>" = docs/gate0/ev_extracts.txt; "SPEC <n>" = specs/usb_host.md §<n>; "P2 SPEC <n>" = R0567's
   specs/usb_probe.md §<n> (branch r0567-gate0, revision 4). xHCI = Intel 868295 rev 1.2c (ADR-0088 S1), page numbers of
   the document (printed = PDF page for this file). USB 2.0 = the usb.org package of 2025-06-03 (ADR-0088 S1), PDF pages
   (printed folio = PDF page minus 28). USB3 §8.9 = USB 3.2 Revision 1.1 (June 2022) §8.9, admitted by ADR-0088 A1 for the
@@ -621,7 +621,7 @@ D14 - Reporting: the log, the status field, the bounded drain (THE SESSION'S CHO
    never fills it. A tree of ten records drains in about three status lines.
 4. Core 0 reads nothing of USB per line (D16.3).
 
-D15 - The sitting S2 (PROPOSED; docs/gate1/sitting_plan.txt)
+D15 - The sitting S2 (PROPOSED; docs/gate1/sitting_plan.md)
 
 1. ONE boot of the USB-host image (the F recipe plus -DAMINDS_USB_HOST=ON): Spooky Town in DF0 (a copy of the ADF); the
    keyboard in the upper black socket, the mouse in the upper blue socket, the joystick in the lower black socket at power
@@ -804,12 +804,12 @@ REGISTER
 | G-GIC, R-SMP-ASYNC | do not fire (nothing unmasked; an event stream is not an interrupt) | as recorded | as recorded |
 
 
-QUESTIONS FOR FRANCESCO (docs/gate1/ratifica.txt, in Italian)
+QUESTIONS FOR FRANCESCO (docs/gate1/ratifica.md, in Italian)
 -------------------------------------------------------------
 
 1. Ratify ADR-0090 as written, D1-D16, with the session's choices (i)-(xi) as they stand, or name the ones he changes.
    Recommended: yes.
-2. Ratify ADR-0088 Addendum A1 (docs/adr_0088_a1_draft.txt), the one line his D1 "A" asks for. Recommended: yes.
+2. Ratify ADR-0088 Addendum A1 (docs/adr_0088_a1_draft.md), the one line his D1 "A" asks for. Recommended: yes.
 Nothing else is his to decide in this release (DA DECIDERE: niente).
 
 
