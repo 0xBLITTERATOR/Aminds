@@ -23,6 +23,11 @@ calcolati, ogni ramo d'errore della sonda contro un controller simulato, il lett
    tastiera, mouse e joystick sul Pico      |                       | Le righe [USBP] le legge il programma read_s1.py, con
    come sempre)                             |                       | i significati scritti sotto, decisi prima.
 
+L'IMMAGINE (Gate 3, 2026-11-23; l'unica aggiunta a questo foglio, come detto sopra): kernel8-r0567-s1-usbprobe.img, 984.488 byte,
+sha256 175b3acc4928c525434ad94f30cc52cd809f3db80e5460415e69ff165bb79ec4, costruita dal commit 0e509714 (due volte, uguale byte per
+byte), in /home/francesco/aminds-build/r0567-images/kernel8-r0567-s1-usbprobe/ col suo config.txt (sha256 b4bdf994...) e il suo
+SHA256SUMS. Il foglio della seduta con questi dati: docs/gate3/run_sheet.txt.
+
 PRIMA DI ACCENDERE
 - Nelle quattro prese USB-A del Pi NON deve esserci niente (niente chiavette, niente hub). Tastiera, mouse e joystick
   restano sul Pico come oggi; il Pico resta alimentato dal pin 5 V del Pi come oggi: la sonda non tocca quel pin.

@@ -1,0 +1,30 @@
+R0567 GATE 3 - THE NEW TESTS ON THE BASE (spec 14 item 2: "each must fail or not build on the base, or be declared a guard")
+=========================================================================================================================
+
+Model in force: Opus 5.5 (claude-opus-5-5), the gate-new-mechanism-implementation subagent (his Q10 a).
+
+How it was shown. The order of work is recorded honestly: the tests were written in the same session as the code, each one before
+the code it checks was finished but not committed separately ahead of it (the AT-1 commit 70ea5d12 holds the ratified texts only).
+So their failure on the base was shown afterwards, directly: B (70ea5d12, whose code is main 09a66ad7's) was extracted by
+git archive into a scratch directory outside every work tree (/home/francesco/aminds-build/tmp/r0567_base.Hdvy), R0567's tests/
+directory copied into it, and each test run against B's src/ (the commands below). Every one fails or does not build:
+
+  T-ENC     cc ... test_usbp_encode.c src/hal/rpi4/pcie_rpi4.c fake_xhc.c        DOES NOT BUILD (no usb_probe.c, no pcie_rpi4.c)
+  T-SEQ     cc ... test_usbp_seq.c src/hal/rpi4/usb_probe.c ...                   DOES NOT BUILD ("usb_probe.h: No such file")
+  T-MBOX    run_usbp_mbox.sh with R0550_SRC/R0550_INC = B's tree                   DOES NOT BUILD (am_fb_rpi4_probe_property undeclared)
+  T-MMU     run_usbp_mmu.sh <B>                                                    FAIL ("[FAIL] T-MMU: build on": no pcie_rpi4.h; no descriptors)
+  T-REF     check_usbp_refusals.sh <B>                                             FAIL (the board CMakeLists holds 0 R0567 refusals)
+  T-STRUCT  check_usbp_structure.sh --root <B>                                     FAIL (a), (b), (c), (d), (e), (f), (g) - (c) after the
+                                                                                   fix below; before it, (c) read PASS on B
+  M1, M2, M9 the amended tests/check_flip_mbox.sh copied onto B                    FAIL M1 (nine, want ten), M2 (no usbp_prop), M9 (a)
+  R0567's twelfth layer, CD1/CD7                                                   not applicable on B (the declared patches cut against B
+                                                                                   reverse-apply to R's files only; on R they PASS)
+  T-READ    read_s1.py --selftest                                                  a GUARD, declared: the reader is a new tool with no
+                                                                                   base version; its selftest (66 cases) is its own test,
+                                                                                   and the mutants K17, K18 show it can fail
+  T-ID      build_identity_r0567.sh                                                a GUARD, declared: an identity proof passes on B = R by
+                                                                                   construction of the default images; its probe rows
+                                                                                   (I3) cannot run on B (no option)
+
+The one finding of this step: check_usbp_structure.sh's row (c) skipped its source rule when usb_probe.c was missing and so read PASS on
+B - a fail-open. Fixed before the code commit (a missing file now FAILS the row), and re-run on both trees: FAIL on B, PASS on R.

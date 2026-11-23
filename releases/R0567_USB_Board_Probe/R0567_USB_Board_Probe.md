@@ -1,8 +1,19 @@
 R0567 - NATIVE USB INPUT, P2: THE BOARD PROBE (PCIe, the VL805's firmware, the xHCI)
 =====================================================================================
 
-Status (2026-11-23): Gate 2 attempt 3 (narrow delta, blind, Opus) found B-3 and B-4 resolved and BLOCKED only on the
-wording defect B-5, with C-16..C-21 and N-9..N-13 (docs/gate2/blind_review_3.md); all applied in revision 4, no design
+Status (2026-11-23): GATE 3 DONE at the host layer (docs/gate3_record.txt; Opus 5.5, the gate-new-mechanism-implementation
+subagent, by his Q10 a). ADR-0089 RATIFIED 2026-11-23 ("a: ratifico (D1 a) (Recommended)"; docs/gate0/risposte.md; texts at
+3d080566) and placed at docs/adr/0089-native-usb-board-probe.md with the dated notes of its Amends table (AT-1, 70ea5d12). The code
+commit is 0e509714 (R); test-script fixes c8b312af. Every host acceptance row passes: the default F, H and bootstrap images
+cmp-identical at B and R, F = kernel8-r0565-shipped.img (84efe43b), check_cck_structure PASS against 8d83b210 (AT-2); the probe image
+builds and its scans pass, R0567-1..5 fire (AT-3); T-ENC, T-MBOX (AT-4); T-SEQ, 47 scenarios (AT-5); T-MMU (AT-6); T-STRUCT, the
+amended frozen checks, 33 of 33 mutants killed, T-READ (AT-7); the full verify on a clean clone (AT-8, docs/gate3/verify_record.txt).
+The probe image kernel8-r0567-s1-usbprobe.img (sha256 175b3acc...) is in /home/francesco/aminds-build/r0567-images/ (not the
+delivery directory) with its run sheet docs/gate3/run_sheet.txt. Next: Gate 4 (Opus) and sitting S1, his alone (AT-9). One
+pre-existing finding is carried to the coordinating session: tests/check_den_worker.sh W9-4 fails on the shipped image itself
+(docs/gate3/identity_record.txt). (2026-11-23: this status said Gate 2 attempt 3 was applied and the ratification was next, true
+until his ratification and Gate 3. Fixed, not worked around.) Before it: Gate 2 attempt 3 (narrow delta, blind, Opus) found B-3 and
+B-4 resolved and BLOCKED only on the wording defect B-5, with C-16..C-21 and N-9..N-13 (docs/gate2/blind_review_3.md); all applied in revision 4, no design
 change (docs/gate2/response_3.md); next the coordinator's mechanical check of the changed lines (no further blind
 attempt), then his ratification, BEFORE ANY CODE. (2026-11-23: this status said attempt 2 was applied and a delta check
 was next, true until attempt 3. Fixed, not worked around.) Before it: Gate 2 attempt 2 (targeted, blind, Opus) BLOCKED
@@ -77,8 +88,8 @@ GATES
 | Gate | state | model | record |
 | 0 research | DONE 2026-11-23 | Opus 5.5 (rule-14 deviation) | docs/gate0_research.md, docs/gate0/ |
 | 1 specification | DONE 2026-11-23 | Opus 5.5 (rule-14 deviation) | docs/adr_0089_draft.md, specs/usb_probe.md, docs/gate1/ |
-| 2 blind review, ratification | attempts 1-3 BLOCKED, applied (revision 4); mechanical check next | Opus (gate-architecture-review) | docs/gate2/ |
-| 3 tests and implementation | after ratification (R0566 merged, 09a66ad7) | Opus | - |
+| 2 blind review, ratification | PASSED at 3d080566 (three blind attempts, the mechanical check); RATIFIED 2026-11-23 | Opus (gate-architecture-review) | docs/gate2/, docs/gate0/risposte.md |
+| 3 tests and implementation | DONE 2026-11-23 (host layer; R = 0e509714) | Opus 5.5 (gate-new-mechanism-implementation) | docs/gate3_record.txt, docs/gate3/ |
 | 4 acceptance (host + S1) | - | Opus; the sitting is his | - |
 | 5 freeze | - | Sonnet | - |
 
@@ -119,7 +130,11 @@ REGISTER
   firmware; if w50 gives none, S1 ends at S7 (the accepted cost, declared in the sitting plan).
 - R-USB-REINIT, R-USB-INTXHCI, R-USB-DATASHEET: unchanged.
 
-NEXT
+NEXT (2026-11-23, after Gate 3)
+1. Gate 4 on Opus: read docs/gate3_record.txt and its evidence; then sitting S1, his alone, by docs/gate3/run_sheet.txt (one boot of
+   kernel8-r0567-s1-usbprobe.img, a COPY of the Workbench ADF in the drive), read by tests/target/read_s1.py with his two answers.
+2. Gate 5 (Sonnet), a separate step after S1.
+The list below is Gate 1's, kept as it was:
 1. Gate 2's narrow blind re-review on Opus (gate-architecture-review): ADR-0089 revision 2 and the spec revision 2
    against blind_review_1.md and response_1.md.
 2. His ratification (docs/gate1/ratifica.md), updated first if Gate 2 changes a text.
