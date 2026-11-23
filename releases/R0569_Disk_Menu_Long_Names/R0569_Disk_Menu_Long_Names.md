@@ -1,6 +1,6 @@
 # R0569 - The Disk Menu's long file names (R-DM-LONGNAME)
 
-**Status (2026-11-23): Gates 1 and 2 done; Gate 3 (tests and implementation) per `docs/gate3_record.txt`. ADR-0086 Amendment A2 and `specs/long_names.txt` RATIFIED 2026-11-23 by his answers (`docs/gate0/risposte.md`: "a: tutte raccomandate (Recommended)", D1 a, D2 a, D3 a); text at commit 3716e09c.** Branch `r0569-gate0`, from `origin/main` at `09a66ad7`.
+**Status (2026-11-23, freeze): FROZEN 2026-11-23**, by his choice, as received, *"a: congela e unisci (Recommended)"*; merged to `main`; the shipped image `kernel8-r0569-shipped.img` (`releases/R0569_Disk_Menu_Long_Names/docs/gate5_freeze.txt`). *(2026-11-23: this line said Gate 3 was the last gate done, true only until the freeze. Fixed, not worked around.)* Before it: **Status (2026-11-23): Gates 1 and 2 done; Gate 3 (tests and implementation) per `docs/gate3_record.txt`. ADR-0086 Amendment A2 and `specs/long_names.txt` RATIFIED 2026-11-23 by his answers (`docs/gate0/risposte.md`: "a: tutte raccomandate (Recommended)", D1 a, D2 a, D3 a); text at commit 3716e09c.** Branch `r0569-gate0`, from `origin/main` at `09a66ad7`.
 
 **Milestone:** *SIMD Paths* (`SIMD_PATHS_MILESTONE_STATE.md`). R-DM-LONGNAME is a row of its register (`:298`), added at R0565's freeze. The defect is in Disk Menu's ADR-0086 (R0564), and that milestone closed 2026-11-21. Release numbers are one sequence across the open milestones.
 
