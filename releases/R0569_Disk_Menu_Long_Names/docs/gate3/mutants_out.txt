@@ -1,0 +1,28 @@
+=== R0569: the long-name mutants (specs/long_names.txt 6) ===
+  as required  the unmutated copy passes T-LN-CAT
+  as required  the unmutated copy passes T-LN-LOOK
+--- the catalogue unit (the constant, the refusal, the sort, the lookup)
+  killed   M1  AM_DISK_SELECT_NAME 256 -> 255 [cat] build error: <scratch>/t/releases/R0569_Disk_Menu_Long_Names/tests/host/test_dm_lon
+  killed   M1  AM_DISK_SELECT_NAME 256 -> 255, the runtime assertions alone (tie compiled out) [cat]   [FAIL] AM_DISK_SELECT_NAME is 256, FF_LFN_BUF 255  (<scratch>/t/rele
+  killed   M2  AM_DISK_SELECT_NAME 256 -> 128 [cat] build error: <scratch>/t/releases/R0569_Disk_Menu_Long_Names/tests/host/test_dm_lon
+  killed   M2  AM_DISK_SELECT_NAME 256 -> 128, the runtime assertions alone (tie compiled out) [cat]   [FAIL] AM_DISK_SELECT_NAME is 256, FF_LFN_BUF 255  (<scratch>/t/rele
+  killed   M3  AM_DISK_SELECT_NAME 256 -> 512 (the tie to FF_LFN_BUF + 1) [cat] build error: <scratch>/t/releases/R0569_Disk_Menu_Long_Names/tests/host/test_dm_lon
+  killed   M3  AM_DISK_SELECT_NAME 256 -> 512, the runtime assertions alone (tie compiled out) [cat]   [FAIL] AM_DISK_SELECT_NAME is 256, FF_LFN_BUF 255  (<scratch>/t/rele
+  killed   M4  add: the 64-byte copy limit back (a name stored cut) [cat]   [FAIL] stored whole, 255 characters and the NUL, every byte equal  (/home/francesco/aminds-build/tmp/r0569_m
+  killed   M5  add: stops at the bound instead of refusing (a 256-character name accepted) [cat]   [FAIL] 256: refused, count unchanged  (<scratch>/t/releases/R0569_Di
+  killed   M6  refusal(): the LONG bound one too high [cat]   [FAIL] 256: AM_DS_REFUSE_LONG  (<scratch>/t/releases/R0569_Disk_Menu
+releases/R0569_Disk_Menu_Long_Names/tests/host/mutate_longname.sh: riga 37: 3137294 Errore di segmentazione ( "${WORK}/${k}" > "${WORK}/${k}.out" 2>&1 ) 2> /dev/null
+  killed   M7  sort: the key buffer fixed at 64 bytes [cat] exit non-zero (crash or abort)
+  killed   M8  order(): the case-insensitive compare stops at 64 characters [cat]   [FAIL] the sort orders them by the character at 101, case-insensitively ('a' before 'Z')  (/home/francesco/a
+  killed   M9  set_current: compares only 64 characters [cat]   [FAIL] set_current finds each apart  (<scratch>/t/releases/R0569_Dis
+--- the menu unit (the list row)
+  killed   M10 the list row back to dm_put (no cut, no mark) [look]   [FAIL] cell 79 is AM_DM_CELL_CUT (8673 bad)  (<scratch>/t/releases/R
+  killed   M11 the mark one cell early (a trailing cell reserved) [look]   [FAIL] every row of every state, names of 0..78 characters, equals R0564's (24572160 rows compared, 106920 d
+  killed   M12 a cut with no mark (77 bytes, cell 79 blank) [look]   [FAIL] every row of every state, names of 0..78 characters, equals R0564's (24572160 rows compared, 106920 d
+  killed   M13 the cut starts at 78 (a name of exactly 78 cut) [look]   [FAIL] every row of every state, names of 0..78 characters, equals R0564's (24572160 rows compared, 126648 d
+  killed   M14 the cut mark is a blank, not AM_DM_CELL_CUT [look]   [FAIL] every row of every state, names of 0..78 characters, equals R0564's (24572160 rows compared, 470808 d
+  killed   M15 the cursor margin one cell instead of two [look]   [FAIL] every row of every state, names of 0..78 characters, equals R0564's (24572160 rows compared, 8339760 
+  killed   M16 the drive row changed too (a trailing cell) [look]   [FAIL] every row of every state, names of 0..78 characters, equals R0564's (24572160 rows compared, 10368 di
+  killed   M17 the pinned reference copy changed by one line (its hash) [look]   [FAIL] the pinned copy <scratch>/t/releases/R0569_Disk_Menu_Long_Nam
+=== 20 of 20 mutants killed ===
+exit=0
