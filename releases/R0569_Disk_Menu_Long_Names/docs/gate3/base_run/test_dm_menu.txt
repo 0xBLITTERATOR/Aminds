@@ -1,0 +1,15 @@
+--- open, the first view, keys ignored before it (D3.2)
+--- Up/Down wrap; Left/Right page at 256 entries (26 pages of 10, the last of 6)
+--- Return: the request, consumed once (seq against taken), with every drive-word value (SAME is the driver's)
+--- the outcome word for each row of D7.2: ARMED and SAME close (from host_step, never from the driver group); refusals reopen
+--- inserting: every key but RESET ignored (F12 and Esc included), before and after the take
+--- C-5 (a): RESET closes an inserting menu with its request unanswered; F12 then Return posts nothing; the status reads Inserting
+--- RESET while open closes (D2.7); RESET while closed does nothing but return 1
+--- the host step's closed path; reserved host codes; counters
+--- the panel's text (6.1; revision 3, 14 items 6-8)
+--- C-1: an answered request never draws Inserting (SAME, REFUSED_PENDING, REFUSED_HASH at first sight; ARMED)
+--- N-8: the first render after an open draws view.place, not the stale cursor
+--- a name too wide for its row is cut, its last shown cell the substitute (6.1)
+T-MENU: 100 checks, 100 PASS, 0 FAIL
+[PASS] T-MENU
+exit=0

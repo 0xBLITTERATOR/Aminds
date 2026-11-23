@@ -531,7 +531,10 @@ unsigned am_dm_row_text(const am_dm_hostview_t *hv, const am_dm_view_t *v, am_dm
         if (row >= 3u && row <= 12u) {
             unsigned idx = (cursor / AM_DM_PAGE) * AM_DM_PAGE + (row - 3u);
             if (idx < count) {
-                (void)dm_put(out, AM_DM_NAME_COL, dm_entry(n, idx), AM_DM_COLS - AM_DM_NAME_COL);
+                /* R0569 (ADR-0086 A2.3): the two spaces are the cursor margin (AM_DM_NAME_COL cells). A name of up to 78 characters is
+                 * drawn whole, as before; a longer one (the catalogue holds names to 255) is cut by spec 6.1's rule, the substitute glyph
+                 * its last shown cell, as the drive and status rows are. */
+                dm_put3(out, "  ", dm_entry(n, idx), "");
                 return (idx == cursor) ? AM_DM_ATTR_BAR : AM_DM_ATTR_TEXT;
             }
         }

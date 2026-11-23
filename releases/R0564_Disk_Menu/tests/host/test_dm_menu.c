@@ -25,7 +25,7 @@ static void open_seen(uint16_t count, uint16_t place) { f12(); view(count, place
 static am_dm_hostview_t poll(int take) { am_dm_hostview_t hv; am_disk_menu_drv_poll(&g_m, &hv, take); return hv; }
 
 /* names for the composer */
-static char g_names[256][64];
+static char g_names[256][80];
 static const char *entry(void *ctx, unsigned i) { (void)ctx; return g_names[i]; }
 static void row(const am_dm_hostview_t *hv, const am_dm_view_t *v, am_dm_outcome_t ans, unsigned r, char out[81], unsigned *attr)
 {
@@ -239,6 +239,7 @@ int main(void)
         SECTION("a name too wide for its row is cut, its last shown cell the substitute (6.1)");
         h.awaiting = 0;
         memset(g_names[7], 'N', 63); g_names[7][63] = '\0';
+        memset(g_names[8], 'M', 78); g_names[8][78] = '\0';   /* R0569 (ADR-0086 A2.3): a list row holds 78 characters whole */
         v.busy = 1; v.current = 7;
         row(&h, &v, AM_DM_OUT_NONE, 1, out, &attr);
         CHECK(starts(out, "DF0: empty - NNN") && (unsigned char)out[61] == AM_DM_CELL_CUT && starts(out + 62, " is being inserted") && out[79] == 'd',
@@ -246,6 +247,9 @@ int main(void)
         h.cursor = 7; v.busy = 0;
         row(&h, &v, AM_DM_OUT_NONE, 10, out, &attr);
         CHECK(out[2] == 'N' && out[64] == 'N' && out[65] == ' ', "a list row holds a 63-character name whole (2 + 63 <= 80)");
+        h.cursor = 8;
+        row(&h, &v, AM_DM_OUT_NONE, 11, out, &attr);
+        CHECK(out[2] == 'M' && out[79] == 'M' && (unsigned char)out[79] != AM_DM_CELL_CUT, "a list row holds a 78-character name whole (ADR-0086 A2.3: 2 + 78 <= 80)");
     }
     return dm_done("T-MENU");
 }
