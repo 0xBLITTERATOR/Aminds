@@ -113,10 +113,12 @@ static int t_write_sectors(const am_storage_blockdev_t *bd, const am_storage_med
     memcpy(&card.file[card.cur][(size_t)first * SECT], v->bytes + (size_t)first * SECT, (size_t)count * SECT);
     return AM_STORAGE_OK;
 }
+static char g_last_load_name[300];   /* R0569: the name the card was last asked for (T-LN-SWAP: the full long name reaches the load) */
 static int t_load(const am_storage_blockdev_t *bd, const am_storage_env_t *env, const char *name, const am_storage_medium_view_t *v, uint64_t t)
 {
     int f = toupper((unsigned char)name[0]) - 'A';   /* FatFs's long-name match is case-insensitive (ADR-0086 Context 13) */
     (void)bd; (void)env; (void)t;
+    snprintf(g_last_load_name, sizeof g_last_load_name, "%s", name);
     g_n_loads++;
     g_now += 700000u;
     if (card.load_fail || f < 0 || f >= NFILES) {
@@ -257,19 +259,24 @@ int main(void)
             TCK(g_df0_drive == AM_DM_DRIVE_FOREIGN, "the power-on name %s is not an entry: FOREIGN", cases[k]);
         }
     }
-    {   /* past the bound, 64 characters, no .adf suffix: FOREIGN, and the refusal prints */
+    {   /* past the bound; a 256-character name (R0569: it was 64 characters at R0564, the bound of the day); the refusal prints */
         static char names[300][80];
+        static char longn[300];
         unsigned i;
         g_ndir = 0;
         for (i = 0; i < 257u; i++) { snprintf(names[i], sizeof names[i], "%c%03u.adf", 'A', i); g_dir[g_ndir++] = names[i]; }
         names[257][0] = 'A'; memset(names[257] + 1, 'L', 59); strcpy(names[257] + 60, ".adf"); g_dir[g_ndir++] = names[257];   /* 64 characters; 'A' so the fake card loads it */
+        longn[0] = 'A'; memset(longn + 1, 'L', 251); strcpy(longn + 252, ".adf");   /* 256 characters (R0569) */
         boot(names[256], 0, 100u);
         TCK(g_sel.count == 256u && g_df0_drive == AM_DM_DRIVE_FOREIGN, "the 257th in walk order is past the bound: FOREIGN");
         TCK(out_has("[R0564] not in the catalogue: A256.adf (full)\n"), "the bound's refusal prints (full)");
         TCK(out_has(" (full)\n"), "the long name past the bound reports full first");
         g_ndir = 0; g_dir[g_ndir++] = "A.ADF"; g_dir[g_ndir++] = names[257];
         boot(names[257], 0, 100u);
-        TCK(g_df0_drive == AM_DM_DRIVE_FOREIGN && out_has(" (name too long)\n"), "a 64-character name: refused (name too long), FOREIGN");
+        TCK(g_df0_drive == AM_DM_DRIVE_CATALOGUED && g_sel.count == 2u && current_is(names[257]) && !out_has("name too long"), "a 64-character name is an entry (ADR-0086 A2.1): CATALOGUED, current on it, no refusal print");
+        g_ndir = 0; g_dir[g_ndir++] = "A.ADF"; g_dir[g_ndir++] = longn;
+        boot(longn, 0, 100u);
+        TCK(g_df0_drive == AM_DM_DRIVE_FOREIGN && g_sel.count == 1u && out_has(" (name too long)\n"), "a 256-character name: refused (name too long), FOREIGN");
         g_ndir = 0; g_dir[g_ndir++] = "A.ADF"; g_dir[g_ndir++] = "B.IMG";
         boot("B.IMG", 0, 100u);
         TCK(g_df0_drive == AM_DM_DRIVE_FOREIGN && g_sel.count == 1u, "no .adf suffix: not an entry, FOREIGN");

@@ -1,0 +1,10 @@
+hand-made mutant M2 (AM_DISK_SELECT_NAME 128) against T-LN-SWAP and T-LN-FAT:
+  [FAIL] a 255-character power-on name: CATALOGUED  (line 85)
+T-LN-SWAP: 20 checks, 1 FAIL
+[FAIL] T-LN-SWAP
+  [FAIL] the catalogue holds the four diskettes (the ._ fork and readme.txt are not entries): got 3, want 4
+  [FAIL] none refused for its name (R0564 refused three of them: name too long): got 1, want 0
+  [FAIL] set_current finds each name
+  [FAIL] the diskette is a catalogue entry
+  [FAIL] a 256-character name is refused by the catalogue, never truncated
+  [FAIL] T-LN-FAT: 5 of 35 checks failed

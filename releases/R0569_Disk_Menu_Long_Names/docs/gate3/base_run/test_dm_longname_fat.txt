@@ -1,0 +1,18 @@
+make_longname_images.sh: longnames.img built (dosfstools 4.2, mtools 4.0.48), 4 diskettes of 71, 71, 64 and 255 characters, a ._ fork, a note
+--- the listing: every name whole, the walk and the filter into the real catalogue
+  [FAIL] the catalogue holds the four diskettes (the ._ fork and readme.txt are not entries): got 0, want 4
+  [FAIL] none refused for its name (R0564 refused three of them: name too long): got 4, want 0
+  [FAIL] sorted: Altered Beast Disk 1, Disk 2 first
+  [FAIL] set_current finds each name
+  [FAIL] set_current finds each name
+  [FAIL] set_current finds each name
+  [FAIL] set_current finds each name
+--- the load by catalogue name: the bytes that reach the medium equal the file's
+  [FAIL] the diskette is a catalogue entry
+  [FAIL] the diskette is a catalogue entry
+  [FAIL] the diskette is a catalogue entry
+  [FAIL] the diskette is a catalogue entry
+  [FAIL] a 256-character name is refused by the catalogue, never truncated
+=== 26 checks, 12 failures ===
+  [FAIL] T-LN-FAT: 12 of 26 checks failed
+exit=1
