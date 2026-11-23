@@ -61,6 +61,11 @@ static int g_torn_pending, g_torn_armed;
 static uint64_t g_torn_off;
 static int g_corrupt_done;
 static uint32_t g_mbox_n, g_mbox_tag[16], g_mbox_req[16];
+/* revision 5 (A1.9) */
+static int g_isr_a;                  /* the fake's ISR_EL1.A, sticky once set (C2: L5 to L24 all 1) */
+static int g_sw_cleared;             /* a write of SW_INIT_1 with bit 1 = 0 has been made (S1's release) */
+static int g_guard_read;             /* a read of SW_INIT_1 showed bit 1 = 0 after that write: A1.2 (ii) applies from here */
+static int g_swinit_read;            /* the first SW_INIT_1 read has been made (isr_at_swinit) */
 
 static void vio(const char *fmt, ...)
 {
@@ -92,6 +97,8 @@ void fake_reset(const fake_script_t *s)
     g_txn = 0u; g_tx[0] = '\0';
     g_vion = 0u; g_vio[0] = '\0';
     memset(g_rc, 0, sizeof g_rc);
+    g_rc[PCIE_RPI4_SW_INIT_1 / 4u] = S.swinit0_zero ? 0u : 0x00000003u;   /* C2's L2: bridge reset and PERST# asserted at handover */
+    g_isr_a = 0; g_sw_cleared = 0; g_guard_read = 0; g_swinit_read = 0;
     g_rc[0x0000u / 4u] = 0x271114E4u;            /* the root port's ID */
     g_rc[0x0004u / 4u] = 0x00100000u;
     g_rc[0x0008u / 4u] = 0x06040010u;
@@ -100,7 +107,7 @@ void fake_reset(const fake_script_t *s)
     g_rc[PCIE_RPI4_HARD_DEBUG / 4u] = 0x08200002u;
     g_rc[PCIE_RPI4_LNKSTA_DWORD / 4u] = 0x00120000u;
     g_rc[PCIE_RPI4_PRIV1_LINK_CAP / 4u] = 0x00000C00u;
-    g_perst = 0; g_perst_rel = 0u; g_link_dead = 0; g_bounce_from = g_bounce_to = 0u; g_link_up_at = 0u;
+    g_perst = (int)(g_rc[PCIE_RPI4_SW_INIT_1 / 4u] & 1u); g_perst_rel = 0u; g_link_dead = 0; g_bounce_from = g_bounce_to = 0u; g_link_up_at = 0u;
     g_mdio_addr = 0u; memset(g_mdio, 0, sizeof g_mdio); g_mdio[2] = 0x1234u;
     g_cfg_cmd = 0u; g_bar0 = S.bar_type == 2 ? 0x4u : (S.bar_type == 1 ? 0x2u : 0x0u); g_bar1 = 0u;
     g_bar0_sizing = g_bar1_sizing = 0u;
@@ -134,10 +141,11 @@ uint32_t fake_mbox_req(uint32_t i) { return g_mbox_req[i]; }
 
 /* ---- time, console, ISR ---------------------------------------------------------------------------------------------------- */
 uint64_t usbp_hw_now(void) { return g_t++; }
+uint64_t usbp_hw_now_sync(void) { return g_t++; }   /* revision 5 (A1.8): the fake clock advances exactly as usbp_hw_now's */
 uint64_t usbp_hw_freq(void) { return 1000000u; }
 uint32_t usbp_hw_isr(void)
 {
-    if (S.isr_at_l0) return 1u << 8;
+    if (S.isr_at_l0 || g_isr_a) return 1u << 8;
     if (S.isr_at_run && c_run_at != 0u) return 1u << 8;
     return 0u;
 }
@@ -403,7 +411,7 @@ static void xb_wr(uint32_t off, uint32_t v)
                 c_halted = 0;
                 c_run_at = g_t;
                 for (int k = 0; k < S.psc_events; k++) ev_post(1u << 24, 0u, 1u << 24, 34u << 10);
-                c_portsc[0] = 0x00020E03u;   /* CCS, PED, PP, high speed, CSC */
+                c_portsc[0] = 0x400202E1u;   /* C2's L22: CCS 1, PED 0, PLS 7 (Polling), PP 1, CSC, DR; no port reset */
             }
             return;
         }
@@ -483,6 +491,7 @@ static void cfg1_wr(uint32_t o, uint32_t v)
         if (S.link_lost_at_cmd && (v & 2u)) g_link_dead = 1;
         return;
     }
+    if ((o == 0x10u || o == 0x14u) && v == ONES && (g_cfg_cmd & 2u)) vio("BAR sized with memory decode on");   /* A1.11 (a.2) */
     if (o == 0x10u) {
         if (v == ONES) { g_bar0_sizing = 1; return; }
         g_bar0 = (v & ~(S.bar_size - 1u) & 0xFFFFFFF0u) | (g_bar0 & 0xFu);
@@ -500,7 +509,19 @@ uint32_t usbp_hw_rd32(uint64_t pa)
 {
     if (pa >= PCIE_RPI4_RC_BASE && pa < PCIE_RPI4_RC_BASE + PCIE_RPI4_RC_SIZE) {
         uint32_t off = (uint32_t)(pa - PCIE_RPI4_RC_BASE);
+        if (off != PCIE_RPI4_SW_INIT_1 && (g_rc[PCIE_RPI4_SW_INIT_1 / 4u] & 2u)) {   /* A1.2 (i), FIRST: before STATUS, MDIO, EXT_CFG */
+            vio("a root-complex access at 0x%x with the bridge in reset", off);
+            g_isr_a = 1;   /* a model of C2's association [INF], not a fact */
+            return 0u;
+        }
         if (off & 3u) { vio("an unaligned root-complex read 0x%x", off); return 0u; }
+        if (off == PCIE_RPI4_SW_INIT_1) {
+            uint32_t v = g_rc[off / 4u];
+            if (S.isr_at_swinit && !g_swinit_read) g_isr_a = 1;
+            g_swinit_read = 1;
+            if (g_sw_cleared && !(v & 2u)) g_guard_read = 1;
+            return v;
+        }
         if (off == PCIE_RPI4_STATUS) return (S.endpoint ? 0u : 0x80u) | (link_up() ? 0x30u : 0u);
         if (off == PCIE_RPI4_MDIO_WR) return S.mdio_timeout ? 0x80000000u : 0u;
         if (off == PCIE_RPI4_MDIO_RD) return (g_mdio_addr >> 20) == 1u ? (0x80000000u | g_mdio[g_mdio_addr & 0x1Fu]) : 0u;
@@ -530,10 +551,17 @@ void usbp_hw_wr32(uint64_t pa, uint32_t v)
 {
     if (pa >= PCIE_RPI4_RC_BASE && pa < PCIE_RPI4_RC_BASE + PCIE_RPI4_RC_SIZE) {
         uint32_t off = (uint32_t)(pa - PCIE_RPI4_RC_BASE);
+        if (off != PCIE_RPI4_SW_INIT_1 && (g_rc[PCIE_RPI4_SW_INIT_1 / 4u] & 2u)) {   /* A1.2 (i), FIRST */
+            vio("a root-complex access at 0x%x with the bridge in reset", off);
+            return;
+        }
         if (off & 3u) { vio("an unaligned root-complex write 0x%x", off); return; }
         if (off == PCIE_RPI4_STATUS) return;
         if (off == PCIE_RPI4_SW_INIT_1) {
             int was = g_perst;
+            if (g_guard_read && (v & 2u)) vio("SW_INIT_1 bit 1 set after the release");   /* A1.2 (ii) */
+            if (!(v & 2u)) g_sw_cleared = 1;
+            if (S.bridge_stuck && (g_rc[off / 4u] & 2u)) v |= 2u;   /* bit 1 ignores the clear */
             g_perst = (int)(v & 1u);
             if (was && !g_perst) g_perst_rel = g_t;
             if (!was && g_perst) g_link_up_at = 0u;
@@ -556,6 +584,7 @@ void usbp_hw_wr32(uint64_t pa, uint32_t v)
             return;
         }
         if (S.rc_stuck_off != 0u && off == S.rc_stuck_off) v = (v & ~S.rc_stuck_bits) | (g_rc[off / 4u] & S.rc_stuck_bits);
+        if (off == PCIE_RPI4_CFG_CMD) v = (v & 0x0000FFFFu) | 0x00100000u;   /* the Status half's bit 20 read-only 1 (C2 L7) */
         g_rc[off / 4u] = v;
         return;
     }
@@ -576,6 +605,7 @@ void usbp_hw_wr32(uint64_t pa, uint32_t v)
 /* ---- the VideoCore's property interface ------------------------------------------------------------------------------------ */
 int usbp_prop(uint32_t tag, uint32_t req_word, uint32_t value_in, uint32_t *code, uint32_t *tag_word, uint32_t *value_out)
 {
+    if (S.isr_at_mbox) g_isr_a = 1;   /* an SError pending by L1 */
     if (g_mbox_n < 16u) { g_mbox_tag[g_mbox_n] = tag; g_mbox_req[g_mbox_n] = req_word; }
     g_mbox_n++;
     g_t += 150u;   /* the VideoCore's reply takes time */
@@ -592,6 +622,7 @@ int usbp_prop(uint32_t tag, uint32_t req_word, uint32_t value_in, uint32_t *code
         *tag_word = rec ? (0x80000000u | 4u) : req_word;
         *value_out = value_in;
         if (rec && S.fw_form == form && !g_fw) { g_fw = 1; g_fw_at = g_t; }
+        if (rec) g_cfg_cmd = 0x146u;   /* the handler sets Memory Space, Bus Master, bits 6 and 8 (C2: L8 0x00100000, L9 0x00100146) */
         if (S.link_lost_after_notify) g_link_dead = 1;
         if (S.link_bounce && form == 'A') { g_bounce_from = g_t + 200u; g_bounce_to = g_t + 500u; }
         if (S.handler_base_limit && form == 'A') g_rc[PCIE_RPI4_BASE_LIMIT / 4u] ^= 0x00100000u;
@@ -603,12 +634,15 @@ int usbp_prop(uint32_t tag, uint32_t req_word, uint32_t value_in, uint32_t *code
     return 1;
 }
 
-/* ---- the end-of-scenario rule (spec 11): R/S = 0 and the device's Command = 0 in every scenario that reached S8's Command write ---- */
+/* ---- the end-of-scenario rule (spec 11, revision 5 under A1.11 (a)): R/S = 0 if S8 was reached (the probe's own Command write), and
+ * the device's Command = 0, at the end of every scenario that sent a notify, unless the link is down at the end. It REPLACES revision
+ * 4's early return on !g_ever_cmd: g_ever_cmd is set only by the probe's own writes with bits 1-2, while the notify model sets g_cfg_cmd
+ * directly, so the old return would let a FAIL before S8 leave the handler's 0x146 unseen (mutant K35; Gate 2 attempt 3 N-4). ---- */
 int fake_end_check(char *why, size_t n)
 {
-    if (!g_ever_cmd) return 1;
+    if (!g_notified) return 1;
     tick_state();
-    if (c_usbcmd & 1u) { snprintf(why, n, "R/S = 1 at the end"); return 0; }
-    if ((g_cfg_cmd & 6u) != 0u && !g_link_dead) { snprintf(why, n, "the device's Command = 0x%x at the end", g_cfg_cmd); return 0; }
+    if (g_ever_cmd && (c_usbcmd & 1u)) { snprintf(why, n, "R/S = 1 at the end"); return 0; }
+    if ((g_cfg_cmd & 6u) != 0u && link_up()) { snprintf(why, n, "the device's Command = 0x%x at the end", g_cfg_cmd); return 0; }
     return 1;
 }

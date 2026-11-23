@@ -8,6 +8,14 @@
 # malformed capture IS INVALID, Gate 2 C-11); 4 a usage error. His two observations are arguments (--desktop yes|no --pointer yes|no);
 # the reader does not invent them. The hypotheses never enter the verdict (ADR-0089 D8.6).
 #
+# Revision 5 (ADR-0089 Amendment A1, RATIFIED by Francesco 2026-11-23, A1.11 (a); spec revision 5 section 8; delta B4): the capture of
+# sitting S1b (r0567_s1b_usbprobe.log). FORMS: L1 gains isr_a; L2 is SW_INIT_1 alone with its t_us and isr_a; L3 hdbg=<..|none> and
+# isr_a; the new L3r (the block after its release); L4 gains isr_a; L11 gains cmd0 (the pre-sizing Command write). SEQ: S0's one marker
+# "S0 rd swinit", S1r's seven "S1 rd <name>" markers then L3r; LF -> LD only past "M7 notify A" (DISABLE from the first notify on, A1.11
+# (a)). Rows: L2, L3r and CMD0 INFO; H1, H3, H15, H18 as spec 8 revision 5; SE worded "an SError pending by L<k>"; E2 on L9/L10. The
+# verdict rules are unchanged. The revision-4 reader, the one that read S1, stays reachable in git at 8b2642d9 (sha256 6ec2d925...);
+# this reader reports a revision-4 capture malformed (exit 2), which its selftest pins (B5).
+#
 # Usage: python3 -I -B read_s1.py <capture> --desktop yes|no --pointer yes|no
 #        python3 -I -B read_s1.py --selftest [<golden-dir>]     (default: ../host/golden beside this file)
 import os, re, sys
@@ -39,12 +47,13 @@ D = r"[0-9]+"
 B = r"[01]"
 FORMS = [   # (kind, the line's exact form after "[USBP] ") - spec 7
     ("L0", r"start r0567 rc=0x00000000fd500000 xb=0x0000000600000000 dma=%s dma_len=%s cntfrq=%s isr_a=%s" % (H16, D, D, B)),
-    ("L1", r"board fw=%s fw_code=%s fw_tag=%s rev=%s rev_code=%s rev_tag=%s" % ((H8,) * 6)),
+    ("L1", r"board fw=%s fw_code=%s fw_tag=%s rev=%s rev_code=%s rev_tag=%s isr_a=%s" % ((H8,) * 6 + (B,))),
     ("M", r"> S([0-9]+) (.+)"),
-    ("L2", r"rc pre rev=%s status=%s swinit=%s hdbg=%s miscctl=%s id=%s class=%s hdr=%s" % ((H8,) * 8)),
-    ("L3", r"rc reset swinit=%s hdbg=%s ok=%s" % (H8, H8, B)),
+    ("L2", r"rc pre swinit=%s t_us=%s isr_a=%s" % (H8, D, B)),
+    ("L3", r"rc reset swinit=%s hdbg=(%s|none) ok=%s isr_a=%s" % (H8, H8, B, B)),
+    ("L3r", r"rc released rev=%s status=%s hdbg=%s miscctl=%s id=%s class=%s hdr=%s t_us=%s isr_a=%s" % ((H8,) * 7 + (D, B))),
     ("L4", r"rc cfg miscctl=%s bar1=%s bar2=%s bar2hi=%s bar3=%s linkcap=%s idval3=%s win0lo=%s win0hi=%s bl=%s bh=%s lh=%s vreg1=%s "
-           r"status=%s mode=(rc|ep) diff=\S+" % ((WR,) * 13 + (H8,))),
+           r"status=%s mode=(rc|ep) diff=\S+ isr_a=%s" % ((WR,) * 13 + (H8, B))),
     ("L5", r"link up=%s t_us=%s status=%s isr_a=%s" % (B, D, H8, B)),
     ("L6", r"ssc set=(1|0|err) ssc=%s pll=%s lnksta=0x[0-9a-f]{4}" % (B, B)),
     ("L7", r"bridge id=%s class=%s hdr=%s bus=%s mem=%s cmd=%s diff=\S+" % (H8, H8, H8, WR, WR, WR)),
@@ -55,8 +64,8 @@ FORMS = [   # (kind, the line's exact form after "[USBP] ") - spec 7
             r"t_down_us=(%s|none) t_up_us=(%s|none) status=%s id=(%s|none) cmd=(%s|none) w50=(%s|none) evidence=(%s|none) pre=%s isr_a=%s"
             % (H8, H8, H8, D, B, D, D, H8, H8, H8, H8, B, B, B)),
     ("L9b", r"rc post form=(A|B) bar2=%s bar2hi=%s win0lo=%s win0hi=%s bl=%s bh=%s lh=%s miscctl=%s bus=%s mem=%s cmd=%s diff=\S+" % ((H8,) * 11)),
-    ("L11", r"xhci form=(A|B) bar0_size=%s bar0=%s bar1=%s cmd=%s caplen=0x[0-9a-f]{2} hciver=0x[0-9a-f]{4} cnr_us=(%s|timeout|notpolled) alive=%s"
-            % (D, WR, WR, WR, D, B)),
+    ("L11", r"xhci form=(A|B) cmd0=%s bar0_size=%s bar0=%s bar1=%s cmd=%s caplen=0x[0-9a-f]{2} hciver=0x[0-9a-f]{4} cnr_us=(%s|timeout|notpolled) alive=%s"
+            % (WR, D, WR, WR, WR, D, B)),
     ("L12", r"caps hcs1=%s hcs2=%s hcs3=%s hcc1=%s dboff=%s rtsoff=%s hcc2=%s slots=%s intrs=%s ports=%s ist=%s erstmax=%s spb=%s spr=%s ac64=%s "
             r"csz=%s ppc=%s xecp=0x[0-9a-f]{4}" % ((H8,) * 7 + (D,) * 6 + (B,) * 4)),
     ("L13", r"op usbcmd=%s usbsts=%s pagesize=%s crcr=%s dcbaap=%s config=%s" % ((H8,) * 6)),
@@ -81,7 +90,8 @@ FORMS = [   # (kind, the line's exact form after "[USBP] ") - spec 7
 FORMS = [(k, re.compile(r"^" + f + r"$")) for k, f in FORMS]
 
 # the G1 state machine (spec 8): the expected sequence, with the optional form-B block and the repeating L14 / L19
-SEQ = ["L0", "L1", "M0 rc read", "L2", "M1 reset", "L3", "M2 rc cfg", "L4", "M3 perst release", "L5", "M4 ssc", "L6", "M5 bridge", "L7",
+S1R = ["M1 rd rev", "M1 rd status", "M1 rd hdbg", "M1 rd miscctl", "M1 rd id", "M1 rd class", "M1 rd hdr"]   # A1.4: one marker per read
+SEQ = ["L0", "L1", "M0 rd swinit", "L2", "M1 reset", "L3"] + S1R + ["L3r", "M2 rc cfg", "L4", "M3 perst release", "L5", "M4 ssc", "L6", "M5 bridge", "L7",
        "M6 vl805 id", "L8", "M7 notify A", "L9", "L9b", "M8 bar0", "M8 xhci alive", "L11", "M9 caps", "L12", "L13", "M9 xcap", "L14*",
        "L14end", "M9 ports", "L15", "M10 hcrst", "L16", "M11 mem", "L17", "L17r", "M11 run", "L18", "M12 noop", "L19*", "L20", "M12 enslot",
        "L19*", "L21", "M13 ports", "L19*", "L22", "M13 stop", "L23", "LD", "L24", "END"]
@@ -121,15 +131,10 @@ def grammar(probe):
                 raise Malformed(ln)
             continue
         if kind == "LF":
-            past_alive = "M8 xhci alive" in seq[:state]
-            at_bar0 = seq[state - 1] == "M8 bar0" if state > 0 else False
-            reason = parse_kv(text).get("reason", "")
-            if seq[state - 1] == "L0" if state > 0 else False:
-                after_lf = ["L24", "END"]
-            elif past_alive:
+            # revision 5 (A1.11 (a)): DISABLE runs on every FAIL once the first notify was sent, so LD follows iff the state is past
+            # M(S7 notify A); from L3 (FAIL S1 "bridge reset") and from L0 (FAIL S0 "dma window") no notify was sent: LF -> L24 -> END
+            if "M7 notify A" in seq[:state]:
                 after_lf = ["LD", "L24", "END"]
-            elif at_bar0 and reason not in ("bar size", "bar type"):
-                after_lf = ["LD?", "L24", "END"]   # a link lost inside S8 bar0: DISABLE only if the Command write was made
             else:
                 after_lf = ["L24", "END"]
             continue
@@ -220,10 +225,23 @@ def read(lines, desktop, pointer):
         "; FAIL S0 dma window: the block is not below 0xC0000000" if lf and lf.get("reason") == "dma window" else ""))
     l1 = one("L1")
     if l1:
-        row("L1", "INFO", "firmware 0x%s, board revision %s" % (l1["fw"][2:], l1["rev"]))
+        row("L1", "INFO", "firmware 0x%s, board revision %s, isr_a=%s" % (l1["fw"][2:], l1["rev"], l1["isr_a"]))
     else:
         nr("L1", "board facts")
-    for k, text in (("L2", "the root complex as the firmware left it"), ("L3", "the reset bits read back"), ("L6", "spread spectrum and link status"),
+    l2 = one("L2")
+    if l2:
+        sw = int(l2["swinit"], 16)
+        row("L2", "INFO", "SW_INIT_1 as the firmware left it (an SD-card handover): swinit=%s (bridge reset %d, PERST# %d); the read took %s us; isr_a=%s"
+            % (l2["swinit"], (sw >> 1) & 1, sw & 1, l2["t_us"], l2["isr_a"]))
+    else:
+        nr("L2", "the reset register before it is touched")
+    l3r = one("L3r")
+    if l3r:
+        row("L3r", "INFO", "the block after its release (PERST# asserted, nothing configured): %s; the seven reads took %s us; isr_a=%s"
+            % (" ".join("%s=%s" % (k, l3r[k]) for k in ("rev", "status", "hdbg", "miscctl", "id", "class", "hdr")), l3r["t_us"], l3r["isr_a"]))
+    else:
+        nr("L3r", "the block after its release")
+    for k, text in (("L3", "the reset bits read back"), ("L6", "spread spectrum and link status"),
                     ("L7", "the bridge header"), ("L12", "the capability registers"), ("L13", "the operational registers before S10"),
                     ("L15", "the ports before Run"), ("L17", "the addresses given to the controller"), ("L22", "the ports after Run"),
                     ("L23", "Stop")):
@@ -265,6 +283,11 @@ def read(lines, desktop, pointer):
         row("L11", "PASS" if l11["alive"] == "1" else "FAIL", "controller alive=%s hciver=%s caplen=%s cnr_us=%s" % (l11["alive"], l11["hciver"], l11["caplen"], l11["cnr_us"]))
     else:
         nr("L11", "the controller")
+    if l11:   # A1.11 (a.2): the pre-sizing Command write's readback, an INFO row, never a verdict term (Gate 2 attempt 3 C-3)
+        c0 = int(l11["cmd0"].split("/")[1], 16)
+        row("CMD0", "INFO", "the pre-sizing Command write read back 0x%08x, bits 1-2 = %d%d" % (c0, (c0 >> 1) & 1, (c0 >> 2) & 1))
+    else:
+        nr("CMD0", "the pre-sizing Command write")
     x14 = R.get("L14") or []
     row("L14", "INFO" if one("L14end") else "NOT-REACHED", "%d extended capabilities" % len(x14))
     l16 = one("L16")
@@ -321,10 +344,19 @@ def read(lines, desktop, pointer):
         row("SE", "INFO", "SError UNREADABLE (pending before the probe)")
     else:
         late = [k for k, a in isr[1:] if a == "1"]
-        row("SE", "FAIL" if late else "PASS", "every isr_a after L0 is 0" if not late else "isr_a=1 first on %s" % late[0])
+        row("SE", "FAIL" if late else "PASS", "every isr_a after L0 is 0" if not late else "an SError pending by %s" % late[0])   # A1.7
     # the hypotheses (they never enter the verdict)
     hyp(out, R, recs, end, fatal, l0)
     # E1, boot rows
+    for k in ("L9", "L10"):   # E2 (A1.11): the notify's effect on the device's Command register; INFO, never a verdict term
+        v = one(k)
+        if v is None:
+            continue
+        if v["cmd"] == "none":
+            out("E2 INFO %s: not applicable (cmd=none: the link down, nothing read on bus 1)" % k)
+        else:
+            c = int(v["cmd"], 16)
+            out("E2 INFO %s: the notify set the device's memory space / bus master (cmd bits 1-2 = %d%d; cmd=%s)" % (k, (c >> 1) & 1, (c >> 2) & 1, v["cmd"]))
     out("E1 %s" % ("INFO evidence pre-existing: the controller was read without a proven load (ADR-0089 D6.2 (4))" if l8 and l8["pre"] == "1"
                    else "INFO pre=0 (no flag)" if l8 else "NOT-REACHED"))
     row("B1", "FAIL" if fatal else "PASS", "no [SMP] FATAL line" if not fatal else fatal[0][:120])
@@ -352,12 +384,15 @@ def hyp(out, R, recs, end, fatal, l0):
     one = lambda k: (R.get(k) or [None])[0]
     st = lambda name, status, text: out("%s %s %s" % (name, status, text))
     l1, l2, l3, l4, l5, l6, l7, l8 = (one(k) for k in ("L1", "L2", "L3", "L4", "L5", "L6", "L7", "L8"))
+    l3r = one("L3r")
     l9, l10, l11, l12, l13, l20, l21, l22 = (one(k) for k in ("L9", "L10", "L11", "L12", "L13", "L20", "L21", "L22"))
-    hang0 = end == "HANG(0 rc read)"
-    if l2:
-        st("H1", "CONFIRMED", "the root complex's block at 0xFD50_0000 answered (L2 printed)")
-    elif hang0 or fatal:
-        st("H1", "REFUTED", "the block did not answer: %s" % (end if hang0 else fatal[0][:80]))
+    # H1 (revision 5, A1.4): L2 AND L3r printed; a hang or a FATAL at an "S0 rd ..." or "S1 rd ..." marker REFUTES it, naming the register
+    lastm = recs[-1][0] if recs and recs[-1][0].startswith("M") else None
+    rdm = re.match(r"M[01] rd (\S+)$", lastm) if lastm else None
+    if l2 and l3r:
+        st("H1", "CONFIRMED", "the root complex's block at 0xFD50_0000 answered: SW_INIT_1 before the release (L2) and the block after it (L3r)")
+    elif rdm and (end.startswith("HANG") or fatal):
+        st("H1", "REFUTED", "the read of %s did not answer: %s" % (rdm.group(1), end if end.startswith("HANG") else fatal[0][:80]))
     else:
         st("H1", "NOT-REACHED", "")
     if l4 and l3:
@@ -365,7 +400,9 @@ def hyp(out, R, recs, end, fatal, l0):
         st("H2", "CONFIRMED" if l3["ok"] == "1" and not bad else "REFUTED", "ok=%s diff=%s" % (l3["ok"], l4["diff"]))
     else:
         st("H2", "NOT-REACHED", "")
-    if l3 and l5:
+    if l3 and l3["hdbg"] == "none":   # FAIL S1 "bridge reset" (A1.3; Gate 2 N-11)
+        st("H3", "REFUTED", "bit 1 written 0 read back 1 (swinit=%s)" % l3["swinit"])
+    elif l3 and l5:
         st("H3", "CONFIRMED" if l3["ok"] == "1" and l5["up"] == "1" else "REFUTED", "reset readback ok=%s, link after the release up=%s" % (l3["ok"], l5["up"]))
     else:
         st("H3", "NOT-REACHED", "")
@@ -447,11 +484,15 @@ def hyp(out, R, recs, end, fatal, l0):
         st("H14", "REFUTED", "a command timed out")
     else:
         st("H14", "NOT-REACHED", "")
-    if l22:
+    if l22:   # H15 (revision 5, A1.6): connected and Disabled awaiting a port reset; the speed printed, never judged (xHCI p.376)
         p1 = int(l22.get("p1", "0x0"), 16)
         psc1 = any(e["type"] == "34" and int(e["d0"], 16) >> 24 == 1 for e in R.get("L19") or [])
-        okp = p1 & 1 == 1 and (p1 >> 10) & 0xF == 3
-        st("H15", "CONFIRMED" if psc1 and okp else "REFUTED", "a port-1 status change %s; p1=0x%08x CCS=%d speed=%d" % ("seen" if psc1 else "NOT seen", p1, p1 & 1, (p1 >> 10) & 0xF))
+        f = dict(ccs=p1 & 1, ped=(p1 >> 1) & 1, pr=(p1 >> 4) & 1, pls=(p1 >> 5) & 0xF, pp=(p1 >> 9) & 1)
+        okp = f == dict(ccs=1, ped=0, pr=0, pls=7, pp=1)
+        why = [h for h, bad in (("the port state", not okp), ("the port-1 event", not psc1)) if bad]
+        st("H15", "CONFIRMED" if psc1 and okp else "REFUTED", "p1=0x%08x CCS=%d PED=%d PR=%d PLS=%d PP=%d (want 1 0 0 7 1); a port-1 status change %s; speed %d (not judged); DR %d%s"
+           % (p1, f["ccs"], f["ped"], f["pr"], f["pls"], f["pp"], "seen" if psc1 else "NOT seen", (p1 >> 10) & 0xF, (p1 >> 30) & 1,
+              "" if not why else " (failed: %s)" % ", ".join(why)))
     else:
         st("H15", "NOT-REACHED", "")
     if l1:
@@ -462,6 +503,11 @@ def hyp(out, R, recs, end, fatal, l0):
            % (l1["rev"], *f))
     else:
         st("H16", "NOT-REACHED", "")
+    if l2:   # H18 (A1.1): the handover state after an SD-card boot; never in the verdict, never steers the probe
+        sw = int(l2["swinit"], 16)
+        st("H18", "CONFIRMED" if sw & 3 == 3 else "REFUTED", "swinit=%s: bits 1:0 = %d%d (want 11: bridge reset and PERST# asserted)" % (l2["swinit"], (sw >> 1) & 1, sw & 1))
+    else:
+        st("H18", "NOT-REACHED", "")
     if l6:
         v = int(l6["lnksta"], 16)
         st("H17", "INFO", "lnksta=%s: speed %d, width %d (UNCONFIRMED decode: the masks were not read at the pin)" % (l6["lnksta"], v & 0xF, (v >> 4) & 0x3F))
@@ -469,7 +515,7 @@ def hyp(out, R, recs, end, fatal, l0):
         st("H17", "NOT-REACHED", "")
 
 
-LORDER = ["G1", "L0", "L1", "L2", "L3", "L4", "L5", "L6", "L7", "L8", "L9", "L9b", "L10", "L11", "L12", "L13", "L14", "L15", "L16", "L17", "L17r",
+LORDER = ["G1", "L0", "L1", "L2", "L3", "L3r", "L4", "L5", "L6", "L7", "L8", "L9", "L9b", "L10", "L11", "CMD0", "L12", "L13", "L14", "L15", "L16", "L17", "L17r",
           "L18", "L19", "L20", "L21", "L22", "L23", "LD", "L24", "SE"]
 
 
@@ -493,7 +539,7 @@ def main_read(path, desktop, pointer):
 
 
 # ------------------------------------------------------------------------------------------------------------------------ selftest
-PRE = ["=== Aminds IMAGE: r0567-s1-usbprobe [layout=default kickstart=yes music=on stages=off smp=on smp-cores=on flip-core=on flip-cut=on "
+PRE = ["=== Aminds IMAGE: r0567-s1b-usbprobe [layout=default kickstart=yes music=on stages=off smp=on smp-cores=on flip-core=on flip-cut=on "
        "disk-menu=on usb-probe=on disk=Wb13_1.adf] ===",
        "[BOOT] 1-2 entry reached, .bss cleared; firmware entry EL=2, running at EL1",
        "[BOOT] 3 building translation tables, enabling MMU + D-cache + I-cache",
@@ -518,13 +564,22 @@ def selftest(gdir):
     # the T-SEQ transcripts with boot lines appended: (scenario, expected exit code, rows that must appear)
     pass_rows = ["G1 PASS", "L24 PASS", "LD PASS", "SE PASS", "B1 PASS", "B2 PASS", "B3 PASS"]
     EXP = {
-        "nominal": (0, pass_rows + ["H8 CONFIRMED", "H9a CONFIRMED", "H9b CONFIRMED", "H6 CONFIRMED", "E1 INFO pre=0"]),
+        "nominal": (0, pass_rows + ["H8 CONFIRMED", "H9a CONFIRMED", "H9b CONFIRMED", "H6 CONFIRMED", "E1 INFO pre=0", "H1 CONFIRMED", "H7 CONFIRMED",
+                                    "H15 CONFIRMED", "H18 CONFIRMED", "L2 INFO", "L3r INFO", "E2 INFO L9: the notify set the device's memory space / bus master (cmd bits 1-2 = 11; cmd=0x00100146)",
+                                    "CMD0 INFO the pre-sizing Command write read back 0x00100000, bits 1-2 = 00"]),
+        "handover_swinit0": (0, ["H18 REFUTED swinit=0x00000000", "L24 PASS", "S1 VERDICT PASS"]),
+        "bridge_reset_stuck": (1, ["G1 PASS", "H3 REFUTED bit 1 written 0 read back 1", "H1 NOT-REACHED", "LD NOT-REACHED",
+                                   "S1 VERDICT FAIL (RESULT FAIL step=S1 reason=bridge reset"]),
+        "serror_at_mailbox": (1, ["SE FAIL an SError pending by L1", "S1 VERDICT FAIL (RESULT FAIL step=S0 reason=serror"]),
+        "serror_at_swinit": (1, ["SE FAIL an SError pending by L2", "S1 VERDICT FAIL (RESULT FAIL step=S0 reason=serror"]),
+        "link_lost_after_notify": (1, ["G1 PASS", "LD FAIL disable rs=skipped why=link hch=skipped cmd=link-lost", "E2 INFO L9: not applicable"]),
+        "bar_128mb": (1, ["G1 PASS", "LD PASS disable rs=skipped why=caplen", "CMD0 NOT-REACHED"]),
         "serror_at_l0": (0, ["SE INFO SError UNREADABLE (pending before the probe)", "L24 PASS"]),
-        "serror_at_s11": (1, ["SE FAIL isr_a=1 first on L18", "S1 VERDICT FAIL (RESULT FAIL step=S11 reason=serror"]),
+        "serror_at_s11": (1, ["SE FAIL an SError pending by L18", "S1 VERDICT FAIL (RESULT FAIL step=S11 reason=serror"]),
         "evidence_pre_existing": (0, ["E1 INFO evidence pre-existing", "H9b NOT-REACHED pre=1"]),
         "a_no_evidence": (0, ["L10 INFO form B sent, reason=no-evidence", "B sent, need not shown", "H8 CONFIRMED"]),
         "a_unrecognised": (0, ["L10 INFO form B sent, reason=unrecognised", "H8 CONFIRMED the controller lives after form B; B was sent (A unrecognised)"]),
-        "no_evidence_after_b": (1, ["H8 INFO H8/H9b NOT SEPARABLE", "H9b INFO H8/H9b NOT SEPARABLE", "S1 VERDICT FAIL (RESULT FAIL step=S7 reason=no firmware evidence"]),
+        "no_evidence_after_b": (1, ["G1 PASS", "LD PASS disable rs=skipped why=caplen hch=skipped cmd=0x00000000/0x00100000", "H8 INFO H8/H9b NOT SEPARABLE", "H9b INFO H8/H9b NOT SEPARABLE", "S1 VERDICT FAIL (RESULT FAIL step=S7 reason=no firmware evidence"]),
         "stop_timeout": (1, ["LD FAIL disable rs=0 why=none hch=timeout", "L24 PASS", "S1 VERDICT FAIL (LD)"]),
         "disable_usbsts_unreadable": (1, ["LD FAIL disable rs=0 why=none hch=unreadable"]),
         "link_lost_after_s8": (1, ["LD FAIL", "S1 VERDICT FAIL (RESULT FAIL step=S8 reason=link lost"]),
@@ -547,11 +602,31 @@ def selftest(gdir):
     nom = G["nominal"]
     nl = [l for l in nom.split("\n") if l]
     cut = lambda k: "\n".join(nl[:k])
-    i0 = next(i for i, l in enumerate(nl) if l == "[USBP] > S0 rc read")
+    i0 = next(i for i, l in enumerate(nl) if l == "[USBP] > S0 rd swinit")
+    iid = next(i for i, l in enumerate(nl) if l == "[USBP] > S1 rd id")
+    i3r = next(i for i, l in enumerate(nl) if l.startswith("[USBP] rc released "))
+    nl3r = list(nl); nl3r[i3r] = nl3r[i3r].replace(" isr_a=0", " isr_a=1")
+    noev = [l for l in G["no_evidence_after_b"].split("\n") if l and not l.startswith("[USBP] disable ")]
+    rev4 = [nl[0], nl[1].replace(" isr_a=0", ""), "[USBP] > S0 rc read", "[USBP] rc pre rev=0x00000000 status=0x00000000 swinit=0x00000003 "
+            "hdbg=0x00000000 miscctl=0x00000000 id=0x00000000 class=0x00000000 hdr=0x00000000"]   # S1's grammar (its L1 and L2, s1_record.txt)
     i6 = next(i for i, l in enumerate(nl) if l == "[USBP] > S6 vl805 id")
     HAND = [   # (name, lines, desktop, pointer, expected exit, rows that must appear)
-        ("a hang after the S0 marker, no desktop", PRE + nl[:i0 + 1], "no", "no", 1, ["S1 VERDICT FAIL (HANG(0 rc read)", "H1 REFUTED"]),
-        ("a hang after the S0 marker, the desktop reported", PRE + nl[:i0 + 1], "yes", "yes", 3, ["S1 VERDICT INVALID (the capture ends in HANG(0 rc read)"]),
+        ("a hang after the S0 rd swinit marker, no desktop", PRE + nl[:i0 + 1], "no", "no", 1, ["S1 VERDICT FAIL (HANG(0 rd swinit)", "H1 REFUTED the read of swinit"]),
+        ("a hang after the S0 rd swinit marker, the desktop reported", PRE + nl[:i0 + 1], "yes", "yes", 3, ["S1 VERDICT INVALID (the capture ends in HANG(0 rd swinit)"]),
+        ("a hang after the S1 rd id marker", PRE + nl[:iid + 1], "no", "no", 1, ["S1 VERDICT FAIL (HANG(1 rd id)", "H1 REFUTED the read of id did not answer"]),
+        ("FAIL S1 bridge reset (no LD)", boot(G["bridge_reset_stuck"]), "yes", "yes", 1, ["G1 PASS", "H3 REFUTED", "H1 NOT-REACHED", "LD NOT-REACHED"]),
+        ("isr_a=1 first on L1", boot(G["serror_at_mailbox"]), "yes", "yes", 1, ["SE FAIL an SError pending by L1"]),
+        ("isr_a=1 first on L3r", boot("\n".join(nl3r)), "yes", "yes", 1, ["SE FAIL an SError pending by L3r", "S1 VERDICT FAIL (SE)"]),
+        ("L7 cmd 0x00000006/0x00100006 diff=none", boot(nom), "yes", "yes", 0, ["H7 CONFIRMED root port Type 1 as expected", "cmd=0x00000006/0x00100006"]),
+        ("L9 cmd 0x00100146 (E2 11)", boot(nom), "yes", "yes", 0, ["E2 INFO L9: the notify set the device's memory space / bus master (cmd bits 1-2 = 11"]),
+        ("FAIL S7 no firmware evidence followed by LD why=caplen", boot(G["no_evidence_after_b"]), "yes", "yes", 1, ["G1 PASS", "LD PASS disable rs=skipped why=caplen"]),
+        ("FAIL S7 no firmware evidence without LD", boot("\n".join(noev)), "yes", "yes", 2, ["G1 FAIL", "S1 VERDICT INVALID (malformed at line"]),
+        ("FAIL S7 link lost followed by LD why=link cmd=link-lost", boot(G["link_lost_after_notify"]), "yes", "yes", 1, ["G1 PASS", "LD FAIL disable rs=skipped why=link hch=skipped cmd=link-lost"]),
+        ("L11 cmd0 bits 1-2 clear", boot(nom), "yes", "yes", 0, ["CMD0 INFO the pre-sizing Command write read back 0x00100000, bits 1-2 = 00", "S1 VERDICT PASS"]),
+        ("L11 cmd0 bits 1-2 set (INFO only)", boot(nom.replace("cmd0=0x00000000/0x00100000", "cmd0=0x00000000/0x00100006")), "yes", "yes", 0,
+         ["CMD0 INFO the pre-sizing Command write read back 0x00100006, bits 1-2 = 11", "S1 VERDICT PASS"]),
+        ("FAIL S8 bar size before L11, LD why=caplen, no cmd0", boot(G["bar_128mb"]), "yes", "yes", 1, ["G1 PASS", "LD PASS disable rs=skipped why=caplen", "CMD0 NOT-REACHED"]),
+        ("a revision-4 capture (S1's grammar) is malformed", PRE + rev4, "yes", "yes", 2, ["S1 VERDICT INVALID (malformed at line"]),
         ("a FATAL after the S6 marker", PRE + nl[:i6 + 1] + ["[SMP] FATAL core 0 el=1 vec=4 esr=0x96000010 elr=0x00110a20 far=0x00000000fd508000 halted"],
          "no", "no", 1, ["B1 FAIL", "S1 VERDICT FAIL (FATAL"]),
         ("isr_a=1 on L18", boot(G["serror_at_s11"]), "yes", "yes", 1, ["SE FAIL"]),

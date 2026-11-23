@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 #
-# mutate_usbp.sh - R0567 Gate 3: THE MUTANTS K1-K28 of spec 12. Model in force: Opus 5.5.
+# mutate_usbp.sh - R0567 Gate 3: THE MUTANTS K1-K28 of spec 12, and K29-K38 of spec 12 revision 5 (ADR-0089 Amendment A1, RATIFIED by
+# Francesco 2026-11-23; added 2026-11-23 at R0567's Gate 3 on the corrective; A1.11 option (a), so K35 and K38 exist). Model in force: Opus 5.5.
 #
 # One scratch clone of the commit under test (git clone --shared: it reads this repository's objects, writes nothing in it), outside every
 # work tree. First every killer runs on the UNMUTATED clone and must pass (a kill on a tree that already fails means nothing). Then, for each
@@ -19,7 +20,7 @@ export TMPDIR="${TMPDIR:-/tmp}"
 X="$(mktemp -d "${TMPDIR}/r0567_mut.XXXXXX")"; trap 'rm -rf "${X}"' EXIT
 d="${X}"; while [ "${d}" != / ]; do [ -e "${d}/.git" ] && { echo "[FAIL] the scratch directory is inside a work tree (${d})"; exit 2; }; d="$(dirname "${d}")"; done
 git clone -q --shared --no-checkout "${REPO}" "${X}/s" && git -C "${X}/s" checkout -q --detach "${C}" || { echo "[FAIL] cannot clone ${C}"; exit 2; }
-echo "=== R0567 mutate_usbp.sh: K1-K28 on ${C:0:12} (a shared clone in ${X}/s) ==="
+echo "=== R0567 mutate_usbp.sh: K1-K38 on ${C:0:12} (a shared clone in ${X}/s) ==="
 python3 -I -B - "${X}/s" "${X}" "$@" <<'PY'
 import os, re, subprocess, sys
 S, X, ONLY = sys.argv[1], sys.argv[2], sys.argv[3:]
@@ -131,13 +132,31 @@ endif()
  ("K20", "R0567's declared mmu.c patch one line short (re-pinned)", k20, ["R8", "B12"]),
  ("K21", "the No Op TRB cleaned AFTER the doorbell write", lambda: (edit(UP, "    usbp_hw_clean(trb, 16u);                         /* CPU -> controller, BEFORE the doorbell (D4.3) */\n", ""),
      edit(UP, "        return -1;\n    }\n    t0 = usbp_hw_now();\n    first = t0;\n", "        return -1;\n    }\n    usbp_hw_clean(trb, 16u);\n    t0 = usbp_hw_now();\n    first = t0;\n")), ["T-SEQ"]),
- ("K22", "DISABLE skipped on FAIL", lambda: edit(UP, "    if (usbp_st.cmd_written) {\n        usbp_disable();", "    if (0) {\n        usbp_disable();"), ["T-SEQ"]),
+ ("K22", "DISABLE skipped on FAIL", lambda: edit(UP, "    if (usbp_st.notified) {\n        usbp_disable();", "    if (0) {\n        usbp_disable();"), ["T-SEQ"]),   # [revision 5: the condition is notified (A1.11 (a.1)); it read cmd_written]
  ("K23", "the S11 readback skipped", lambda: edit(UP, "    if ((rbr[0] | rbr[1] | rbr[2] | rbr[3]) != 0u) {", "    if (0) {"), ["T-SEQ"]),
  ("K24", "the post-notify RC re-read removed", lambda: edit(UP, "    /* RC POST (Gate 2 C-2 (a))", "    return 1;\n    /* RC POST (Gate 2 C-2 (a))"), ["T-SEQ"]),
  ("K25", "the inbound window back to 1 GiB (RC_BAR2_LO 0x0F, SCB0 15)", lambda: edit("src/hal/rpi4/pcie_rpi4.h", "#define PCIE_RPI4_IN_SIZE   0x100000000ull", "#define PCIE_RPI4_IN_SIZE   0x40000000ull"), ["T-ENC"]),
  ("K26", "DISABLE's MMIO half without its guard (USBCMD written with CNR stuck or HCRST set)", lambda: (edit(UP, '    } else if ((sts & USBP_STS_CNR) != 0u) {\n        why = "cnr";', '    } else if (0) {\n        why = "cnr";'),
      edit(UP, '    } else if ((cmd & USBP_CMD_HCRST) != 0u) {\n        why = "hcrst";', '    } else if (0) {\n        why = "hcrst";')), ["T-SEQ"]),
  ("K27", "S8's validity test after the CNR poll instead of before it", lambda: edit(UP, "    if (usbp_st.caplen_valid) {\n        pr = x_poll(", "    if (1) {\n        pr = x_poll("), ["T-SEQ"]),
+ # revision 5 (ADR-0089 Amendment A1, A1.9; spec 12's K29-K38)
+ ("K29", "S0 as revision 4 (the seven other root-complex reads before S1)", lambda: edit(UP, "    v = pcie_rpi4_rd(PCIE_RPI4_SW_INIT_1);\n",
+     "    v = pcie_rpi4_rd(PCIE_RPI4_SW_INIT_1);\n    (void)pcie_rpi4_rd(PCIE_RPI4_REVISION); (void)pcie_rpi4_rd(PCIE_RPI4_STATUS); (void)pcie_rpi4_rd(PCIE_RPI4_HARD_DEBUG);\n"
+     "    (void)pcie_rpi4_rd(PCIE_RPI4_MISC_CTRL); (void)pcie_rpi4_rd(PCIE_RPI4_CFG_ID); (void)pcie_rpi4_rd(PCIE_RPI4_CFG_CLASS); (void)pcie_rpi4_rd(PCIE_RPI4_CFG_HDR);\n"), ["T-SEQ"]),
+ ("K30", "S1r placed before S1's release write", lambda: edit(UP, "    pcie_rpi4_reset(&rs);\n    ln_begin(\"rc reset\");",
+     "    for (i = 0u; i < USBP_S1R_N; i++) {\n        s1r[i] = pcie_rpi4_rd(usbp_s1r_off[i]);\n    }\n    pcie_rpi4_reset(&rs);\n    ln_begin(\"rc reset\");"), ["T-SEQ"]),
+ ("K31", "S1's release-readback guard removed", lambda: edit(PC, "    o->released = (o->swinit & PCIE_RPI4_SW_INIT_BRIDGE) == 0u;", "    o->released = 1;"), ["T-SEQ"]),
+ ("K32", "S5's Command-half mask removed", lambda: edit(UP, "    bdw[2] &= PCIE_RPI4_CMD_HALF;\n    bdr[2] &= PCIE_RPI4_CMD_HALF;\n", ""), ["T-SEQ"]),
+ ("K33", "the S1 rd id marker removed", lambda: edit(UP, "        usbp_marker(1u, usbp_s1r_marker[i]);", "        if (i != 4u) {\n            usbp_marker(1u, usbp_s1r_marker[i]);\n        }"), ["T-SEQ", "T-READ"]),
+ ("K34", "the reader's H15 rule restored to CCS 1 and speed 3", lambda: edit(RD, "        okp = f == dict(ccs=1, ped=0, pr=0, pls=7, pp=1)", "        okp = p1 & 1 == 1 and (p1 >> 10) & 0xF == 3"), ["T-READ"]),
+ ("K35", "DISABLE skipped on a FAIL after the notify and before S8 (revision 4's condition)", lambda: edit(UP, "    if (usbp_st.notified) {\n        usbp_disable();",
+     "    if (usbp_st.cmd_written) {\n        usbp_disable();"), ["T-SEQ"]),
+ ("K36", "S3's release written rmw(SW_INIT_1, 0x3, 0x2) (bit 1 set again)", lambda: edit(PC, "    pcie_rpi4_rmw(PCIE_RPI4_SW_INIT_1, PCIE_RPI4_SW_INIT_PERST, 0u, &w, &r);",
+     "    pcie_rpi4_rmw(PCIE_RPI4_SW_INIT_1, PCIE_RPI4_SW_INIT_BRIDGE | PCIE_RPI4_SW_INIT_PERST, PCIE_RPI4_SW_INIT_BRIDGE, &w, &r);"), ["T-SEQ"]),
+ ("K37", "only the STATUS read moved before S1's release", lambda: edit(UP, "    v = pcie_rpi4_rd(PCIE_RPI4_SW_INIT_1);\n",
+     "    v = pcie_rpi4_rd(PCIE_RPI4_SW_INIT_1);\n    (void)pcie_rpi4_rd(PCIE_RPI4_STATUS);\n"), ["T-SEQ"]),
+ ("K38", "S8's pre-sizing Command write skipped", lambda: edit(UP, "    if (!cfg_wr(PCIE_RPI4_CFG_CMD, 0u) || !cfg_rd(PCIE_RPI4_CFG_CMD, &cmd0_r)) {",
+     "    if (!cfg_rd(PCIE_RPI4_CFG_CMD, &cmd0_r)) {"), ["T-SEQ"]),
  ("K28", "an all-ones USBSTS counted as HCH = 1 in DISABLE", lambda: edit(UP, "            if (sts != USBP_ALL_ONES && (sts & USBP_STS_HCH) != 0u) {\n                hch = \"1\";", "            if ((sts & USBP_STS_HCH) != 0u) {\n                hch = \"1\";"), ["T-SEQ"]),
 ]
 def reset():

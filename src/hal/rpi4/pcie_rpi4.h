@@ -97,7 +97,14 @@
 #define PCIE_RPI4_CFG_BUS_MASK    0x00FFFFFFu
 #define PCIE_RPI4_CFG_MEM         0x20u     /* Type 1: memory base 15:4, limit 31:20 (address bits 31:20) */
 #define PCIE_RPI4_CMD_MEM_MASTER  0x00000006u   /* memory space | bus master */
-#define PCIE_RPI4_CMD_HALF        0x0000FFFFu
+#define PCIE_RPI4_CMD_HALF        0x0000FFFFu   /* the Command register, bits 15:0 of the dword at 04h; bits 31:16 are Status.
+                                             * Type 1 (the root port): "4h 2 PCI Command (PCICMD)", "6h 2 PCI Status (PCISTS)" -
+                                             * Intel 615212-003 Table 14-1, PDF p.336 [VENDOR; ADR-0088 S3: offsets and bit positions
+                                             * of standard header fields]; Type 0 (the VL805, the same layout): "Status | Command" at
+                                             * 04h - xHCI 1.2c §5.2.1, Figure 5-1, p.340 [PRIMARY, ADR-0088 S1]. Used by S5's write
+                                             * (keep Command, write Status 0) and, from revision 5, by S5's check, which compares this
+                                             * half only (ADR-0089 Amendment A1, A1.5; the access types of the Status bits are not
+                                             * used) */
 #define PCIE_RPI4_ALL_ONES        0xFFFFFFFFu   /* an unsupported-request answer */
 
 /* ---- The encoders (spec 6, S2, S4, S5; T-ENC checks every value against the spec's hand-derived literal) --------------------- */
@@ -127,6 +134,8 @@ uint64_t pcie_rpi4_us_since(uint64_t t0);
 /* S1 .. S5's register work (the probe prints; spec 1: pcie_rpi4 holds S0-S5 and configuration access, no xHCI knowledge) */
 typedef struct {
     uint32_t swinit, hdbg;                              /* S1: the last readbacks */
+    int released;                                       /* revision 5 (A1.3): the release's readback showed bit 1 = 0; if 0,
+                                                         * HARD_DEBUG was not touched (hdbg is not meaningful) */
 } pcie_rpi4_reset_t;
 void pcie_rpi4_reset(pcie_rpi4_reset_t *o);              /* S1 */
 

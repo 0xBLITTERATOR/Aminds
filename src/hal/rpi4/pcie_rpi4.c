@@ -183,6 +183,16 @@ void pcie_rpi4_reset(pcie_rpi4_reset_t *o)
     pcie_rpi4_wait_us(PCIE_RPI4_RESET_WAIT_US);
     /* the bridge reset released, PERST# still asserted; SERDES_IDDQ cleared (Linux :1052-1066; U-Boot :605-625) */
     pcie_rpi4_rmw(PCIE_RPI4_SW_INIT_1, PCIE_RPI4_SW_INIT_BRIDGE, 0u, &w, &o->swinit);
+    /* revision 5 (ADR-0089 Amendment A1, A1.2, A1.3 [CONV]; RATIFIED by Francesco 2026-11-23): THE BRIDGE-RESET RULE - no root-complex
+     * offset other than SW_INIT_1 is accessed while its bit 1 may be set. The release's own readback is tested BEFORE HARD_DEBUG is
+     * touched: bit 1 still 1 = the release did not take, and nothing else of the block is accessed (the probe FAILs S1 "bridge reset").
+     * The rule's reason is the lineage's order (every access before the release is to SW_INIT_1; Linux :1584-1588 states it for
+     * HARD_DEBUG); no source read names which offsets answer in reset (R-USBP-RCRESET). */
+    o->released = (o->swinit & PCIE_RPI4_SW_INIT_BRIDGE) == 0u;
+    o->hdbg = 0u;
+    if (!o->released) {
+        return;
+    }
     pcie_rpi4_rmw(PCIE_RPI4_HARD_DEBUG, PCIE_RPI4_HARD_DEBUG_IDDQ, 0u, &w, &o->hdbg);
     pcie_rpi4_wait_us(PCIE_RPI4_RESET_WAIT_US);
 }

@@ -10,15 +10,18 @@
 #     :5-10, :141-147: equal paths keep debug information equal; outside a repository the hash image's AM_BUILD_ID reads "unknown-dirty");
 #   - SOURCE_DATE_EPOCH=1795003200 (R0566 :36), nice -n 19, -j2 (R0566 :45), the toolchain from ~/.local/opt (R0566 :38-39), the ROM read in
 #     place (R0566 :37), nothing written to /home/francesco/aminds-target-images/ (R0566 :34);
-#   - the F name read from the current shipped recipe at B (R0566 :57-68, as R0566's Gate 4 adapted it: R0565's recipe, name r0565-f; a
-#     later recipe at B refuses); H = the board-hash image, name r0567-h (R0566 :143-144's configuration); the bootstrap default (no ROM);
+#   - the F name read from the current shipped recipe at B (R0566 :57-68, as R0566's Gate 4 adapted it: R0569's recipe, name r0569-f; a
+#     later recipe at B refuses) [amended 2026-11-23, R0567's Gate 3 on ADR-0089 Amendment A1, A1.12 / spec revision 5 B9: it named
+#     R0565's recipe and name r0565-f until R0569's freeze moved the shipped image]; H = the board-hash image, name r0567-h (R0566 :143-144's configuration); the bootstrap default (no ROM);
 #   - P-1 (a) each of F, H and boot: kernel8.img and aminds_rpi4_boot.elf cmp-identical at B and R (R0566 :178-186); (b) F's configure
 #     witnesses (R0566 :187-191); H's banner and build identity (R0566 :192-195);
 # and R0567's own rows:
-#   - I1 F's kernel8.img equals the shipped image kernel8-r0565-shipped.img (sha256 84efe43b...; and, when present, cmp-identical to the file in
-#     the delivery directory, read only);
+#   - I1 F's kernel8.img equals the shipped image kernel8-r0569-shipped.img (sha256 daf1645b...; and, when present, cmp-identical to the file in
+#     the delivery directory, read only) [amended 2026-11-23, A1.12 / B9: it named kernel8-r0565-shipped.img, sha256 84efe43b..., until R0569's
+#     freeze];
 #   - I2 at R, nm of each default ELF holds no symbol matching usbp_|usb_probe|pcie_rpi4|am_fb_rpi4_probe_property;
-#   - I3 at R, the probe image (F's configuration plus -DAMINDS_USB_PROBE=ON, name r0567-s1-usbprobe, disk Wb13_1.adf) builds; its banner
+#   - I3 at R, the probe image (F's configuration plus -DAMINDS_USB_PROBE=ON, name r0567-s1b-usbprobe, disk Wb13_1.adf; amended 2026-11-23,
+#     A1.10 / B9: S1's image was named r0567-s1-usbprobe) builds; its banner
 #     holds " usb-probe=on"; nm shows usbp_dma 64 KiB-aligned with size 544,768; tools/check_rpi4_boot_image.sh passes on it (the .bss bound);
 #     tests/check_den_worker.sh and tests/check_flip_worker.sh pass on its ELF (spec 10.5: the probe adds no exclusive or LSE instruction and
 #     no secondary forms an address in either new block); T-STRUCT (d), (e) on its ELF; the image is copied out as probe/.
@@ -36,10 +39,13 @@ export SOURCE_DATE_EPOCH=1795003200
 ROM="${AMINDS_KICKSTART_ROM:-/home/francesco/Amiga_ROM/Kickstart_v1.3_Rev_34.005_A500.rom}"
 TCBIN="${RPI4_TOOLCHAIN_BIN:-${HOME}/.local/opt/arm-gnu-toolchain-15.2.rel1-aarch64-aarch64-none-elf/bin}"
 export PATH="${TCBIN}:${PATH}"
-SHIPPED_SHA="84efe43b040ef9fc4627933c229d4105a8854e501bd39f94c3ee4a0d2c97596d"   # kernel8-r0565-shipped.img (R0565's and R0566's freeze records)
-SHIPPED_FILE="/home/francesco/aminds-target-images/kernel8-r0565-shipped/kernel8-r0565-shipped.img"          # read only
+# [amended 2026-11-23, R0567's Gate 3 on ADR-0089 Amendment A1 (A1.12; spec revision 5, delta B9): the shipped image moved at R0569's
+#  freeze to kernel8-r0569-shipped.img (releases/R0569_Disk_Menu_Long_Names/docs/gate5_freeze.md); before it these two lines named
+#  kernel8-r0565-shipped.img, 84efe43b040ef9fc4627933c229d4105a8854e501bd39f94c3ee4a0d2c97596d; and the probe's name was r0567-s1-usbprobe.]
+SHIPPED_SHA="daf1645b552206406cac621abf6eec9b7b48480a770aab1a3cf9dda6dfbb8c0a"   # kernel8-r0569-shipped.img (R0569's freeze record)
+SHIPPED_FILE="/home/francesco/aminds-target-images/kernel8-r0569-shipped/kernel8-r0569-shipped.img"          # read only
 WB13="Wb13_1.adf"
-PROBE_NAME="r0567-s1-usbprobe"
+PROBE_NAME="r0567-s1b-usbprobe"
 J="${R0567_J:-2}"
 W="${TMPDIR:-/tmp}/r0567-identity"; T="${W}/t"
 FAIL=0
@@ -53,9 +59,10 @@ d="${W}"; while [ "${d}" != / ]; do [ -e "${d}/.git" ] && { echo "[FAIL] ${W} is
 command -v aarch64-none-elf-gcc >/dev/null || { echo "[FAIL] aarch64-none-elf-gcc not on PATH"; exit 2; }
 
 # the F configuration's name: the current shipped recipe's at B (R0566 :57-68, as adapted at its Gate 4)
-F_RECIPE="releases/R0565_Games_Corrections/tests/target/build_shipped_r0565.sh"; F_PAT="r0565-f"
-later="$(git -C "${REPO}" ls-tree -r --name-only "${BC}" -- releases | grep -E '/build_shipped_r05(6[6-9]|[7-9][0-9])\.sh$' || true)"
-[ -z "${later}" ] || { echo "[FAIL] B carries a shipped recipe later than R0565's (${later}); the F name must be re-read from it"; exit 2; }
+# [amended 2026-11-23, A1.12 / B9: R0565's recipe and r0565-f before R0569's freeze; the refusal regex was r05(6[6-9]|[7-9][0-9])]
+F_RECIPE="releases/R0569_Disk_Menu_Long_Names/tests/target/build_shipped_r0569.sh"; F_PAT="r0569-f"
+later="$(git -C "${REPO}" ls-tree -r --name-only "${BC}" -- releases | grep -E '/build_shipped_r05(7[0-9]|[89][0-9])\.sh$' || true)"
+[ -z "${later}" ] || { echo "[FAIL] B carries a shipped recipe later than R0569's (${later}); the F name must be re-read from it"; exit 2; }
 F_NAME="$(git -C "${REPO}" show "${BC}:${F_RECIPE}" | sed -n "s/.*NAME=\"\(${F_PAT}\)\".*/\1/p" | head -1)"
 [ "${F_NAME}" = "${F_PAT}" ] || { echo "[FAIL] cannot read the F name from ${F_RECIPE} at B"; exit 2; }
 H_NAME="r0567-h"
@@ -90,6 +97,7 @@ side() {   # side <B|R> <commit> (R0566 :128-147)
         -DAMINDS_VSYNC_PROBE=OFF -DAMINDS_VSYNC_ALIGN=OFF -DAMINDS_BOARD_HASH=ON -DAMINDS_SMP_CORES=ON
     pi "${s}" boot
     if [ "${s}" = R ]; then
+        # the probe image, named PROBE_NAME (r0567-s1b-usbprobe for S1b; S1's was r0567-s1-usbprobe; amended 2026-11-23, B9)
         pi "${s}" probe "-DAMINDS_IMAGE_NAME=${PROBE_NAME}" "-DAMINDS_KICKSTART_ROM=${ROM}" "-DAMINDS_DISK_IMAGE=${WB13}" -DAMINDS_USB_PROBE=ON
         # the scans need the tree's own scripts: run them while <T> exists
         for k in den flip; do
@@ -138,7 +146,7 @@ done
 
 echo "=== R0567's rows ==="
 got="$(sha256sum "${OUT}/R/F/kernel8.img" 2>/dev/null | cut -d' ' -f1)"
-[ "${got}" = "${SHIPPED_SHA}" ] && pass "I1 F's kernel8.img at R has the shipped image's sha256 ${SHIPPED_SHA} (kernel8-r0565-shipped.img)" \
+[ "${got}" = "${SHIPPED_SHA}" ] && pass "I1 F's kernel8.img at R has the shipped image's sha256 ${SHIPPED_SHA} (kernel8-r0569-shipped.img)" \
     || fail "I1 F's kernel8.img at R is ${got}, not the shipped ${SHIPPED_SHA}"
 if [ -f "${SHIPPED_FILE}" ]; then
     cmp -s "${OUT}/R/F/kernel8.img" "${SHIPPED_FILE}" && pass "I1 F's kernel8.img is cmp-identical to ${SHIPPED_FILE} (read only)" || fail "I1 F differs from ${SHIPPED_FILE}"

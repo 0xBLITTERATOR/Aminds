@@ -7,7 +7,7 @@
 # Usage: bash run_usbp_seq.sh <test_usbp_seq binary>
 set -u
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-SUMS_SHA=6e4cbb584458b0580f0aadce133e6d4e1e696feef0f2cd6d9ae90c8ed7d73359   # golden/SHA256SUMS, 47 transcripts, pinned at Gate 3
+SUMS_SHA=cca0ce9ec880b4c2bb011f8efde06b78ccca0bd63e85fc290d1d786eca7d327a   # golden/SHA256SUMS, 51 transcripts, re-pinned 2026-11-23 at R0567's Gate 3 on ADR-0089 Amendment A1 (spec revision 5, A1.9; every golden regenerated once, the nominal reviewed by hand line by line: docs/gate3_a1_record.txt). Before it: 6e4cbb584458b0580f0aadce133e6d4e1e696feef0f2cd6d9ae90c8ed7d73359, 47 transcripts, pinned at the first Gate 3
 BIN="${1:?usage: run_usbp_seq.sh <test_usbp_seq binary>}"
 got="$(sha256sum "${HERE}/golden/SHA256SUMS" | cut -d' ' -f1)"
 [ "${got}" = "${SUMS_SHA}" ] || { echo "[FAIL] T-SEQ: golden/SHA256SUMS is ${got}, not the pinned ${SUMS_SHA}"; exit 1; }

@@ -5,7 +5,9 @@
  *   (1) the scenario's DESIGNED outcome, asserted independently of any golden file: the lines it must print, the lines it must not,
  *       and the fake's own counters (no XB access, no DCBAAP write, no USBSTS/USBCMD read after the FAIL, the mailbox messages);
  *   (2) no protocol violation recorded by the fake (fake_xhc.h);
- *   (3) the end-of-scenario rule: R/S = 0 and the device's Command = 0 in every scenario that reached S8's Command write;
+ *   (3) the end-of-scenario rule: R/S = 0 and the device's Command = 0 in every scenario that reached S8's Command write; from
+ *       revision 5 (ADR-0089 Amendment A1, A1.11 (a)): R/S = 0 if S8 was reached, and Command = 0, at the end of every scenario that
+ *       sent a notify, unless the link is down at the end (fake_xhc.c, fake_end_check);
  *   (4) the transcript equals golden/<name>.txt byte for byte (generated once at Gate 3 with --write, the nominal one reviewed by hand
  *       against spec 7, then pinned: run_usbp_seq.sh checks golden/SHA256SUMS before this program reads them).
  * Usage: test_usbp_seq <golden-dir> [--write] [--only <name>]
@@ -20,7 +22,7 @@
 typedef struct {
     const char *name;
     void (*set)(fake_script_t *);
-    const char *must[8];
+    const char *must[12];
     const char *mustnot[4];
     int no_xb;              /* no XB access at all */
     int no_dcbaap;          /* DCBAAP never written */
@@ -34,6 +36,7 @@ static void base(fake_script_t *s)
     s->w50_pre = 0x00000000u;
     s->w50_post = 0x000138C3u;
     s->bar_type = 2;
+    s->psc_events = 1;   /* revision 5 (A1.9): one type 34 event for port 1 (code 1) after Run, as C2's L19 */
 }
 #define SET(n, body) static void n(fake_script_t *s) { base(s); body; }
 SET(s_nominal, (void)0)
@@ -83,10 +86,18 @@ SET(s_enslot9, s->enslot_code = 9u)
 SET(s_stoptime, s->stop_stuck = 1)
 SET(s_isr_run, s->isr_at_run = 1)
 SET(s_isr_l0, s->isr_at_l0 = 1)
+SET(s_swinit0, s->swinit0_zero = 1)          /* revision 5: the handover with SW_INIT_1 = 0 (no branch on L2's value, A1.1) */
+SET(s_bridge_stuck, s->bridge_stuck = 1)     /* revision 5: S1's release does not take (A1.3) */
+SET(s_isr_mbox, s->isr_at_mbox = 1)          /* revision 5: an SError pending by L1 (A1.7) */
+SET(s_isr_swinit, s->isr_at_swinit = 1)      /* revision 5: an SError pending by L2 (A1.7) */
 
 static const scen_t SC[] = {
     { "nominal", s_nominal, { "[USBP] RESULT PASS isr_a=0 isr_base=0", "[USBP] noop code=1 slot=0", "[USBP] enslot code=1 slot=1",
-      "[USBP] disable rs=0 why=none hch=1 cmd=0x00000000/", "[USBP] mem readback", "diff=none", "[USBP] end" }, { "notify form=B", "FAIL" }, 0, 0, 0 },
+      "[USBP] disable rs=0 why=none hch=1 cmd=0x00000000/", "[USBP] mem readback", "diff=none", "[USBP] end",
+      "[USBP] > S0 rd swinit\n[USBP] rc pre swinit=0x00000003 t_us=1 isr_a=0\n[USBP] > S1 reset\n",
+      "\n[USBP] > S1 rd rev\n[USBP] > S1 rd status\n[USBP] > S1 rd hdbg\n[USBP] > S1 rd miscctl\n[USBP] > S1 rd id\n[USBP] > S1 rd class\n[USBP] > S1 rd hdr\n[USBP] rc released ",
+      "cmd=0x00000006/0x00100006 diff=none\n", "[USBP] xhci form=A cmd0=0x00000000/0x00100000 ", "cmd=0x00100146 w50=" },
+      { "notify form=B", "FAIL" }, 0, 0, 0 },
     { "dma_window", s_dma, { "[USBP] FAIL S0 reason=dma window", "[USBP] RESULT FAIL step=S0 reason=dma window" }, { "[USBP] board", "disable" }, 1, 1, 0 },
     { "rc_readback_differs", s_rcdiff, { "linkcap=0x00000000/0x00000c00", "diff=linkcap", "RESULT PASS" }, { "FAIL" }, 0, 0, 0 },
     { "endpoint", s_endpoint, { "mode=ep", "[USBP] FAIL S2 reason=endpoint" }, { "> S3", "disable" }, 1, 1, 0 },
@@ -96,14 +107,15 @@ static const scen_t SC[] = {
     { "mdio_timeout", s_mdio, { "[USBP] ssc set=err ssc=0 pll=0", "RESULT PASS" }, { "FAIL" }, 0, 0, 0 },
     { "id_at_300ms", s_id300, { "[USBP] vl805 pre id=0x34831106 t_us=29", "RESULT PASS" }, { "FAIL" }, 0, 0, 0 },
     { "id_never", s_idnever, { "[USBP] vl805 pre id=0xffffffff", "[USBP] FAIL S6 reason=no device" }, { "notify", "disable" }, 1, 1, 0 },
-    { "link_lost_after_notify", s_lostnotify, { "link=down", "id=none cmd=none w50=none evidence=none", "[USBP] FAIL S7 reason=link lost" },
-      { "rc post", "disable" }, 1, 1, 0 },
+    { "link_lost_after_notify", s_lostnotify, { "link=down", "id=none cmd=none w50=none evidence=none", "[USBP] FAIL S7 reason=link lost",
+      "[USBP] disable rs=skipped why=link hch=skipped cmd=link-lost" }, { "rc post" }, 1, 1, 0 },
     { "link_bounce", s_bounce, { "link=bounced t_down_us=", "RESULT PASS" }, { "t_up_us=none", "FAIL" }, 0, 0, 0 },
     { "handler_base_limit", s_handler, { "[USBP] rc post form=A", "diff=bl\n", "RESULT PASS" }, { "FAIL" }, 0, 0, 0 },
     { "a_unrecognised", s_unrec, { "notify form=A req=0 code=0x80000000 tag=0x00000000", "notify form=B req=4 reason=unrecognised", "[USBP] xhci form=B",
       "RESULT PASS" }, { "FAIL" }, 0, 0, 0 },
     { "a_no_evidence", s_noevid_a, { "recognised=1", "notify form=B req=4 reason=no-evidence", "[USBP] xhci form=B", "alive=1", "RESULT PASS" }, { "FAIL" }, 0, 0, 0 },
-    { "no_evidence_after_b", s_noevid_b, { "reason=no-evidence", "[USBP] FAIL S7 reason=no firmware evidence" }, { "> S8", "disable" }, 1, 1, 0 },
+    { "no_evidence_after_b", s_noevid_b, { "reason=no-evidence", "[USBP] FAIL S7 reason=no firmware evidence",
+      "[USBP] disable rs=skipped why=caplen hch=skipped cmd=0x00000000/0x00100000" }, { "> S8" }, 1, 1, 0 },
     { "controller_silent", s_silent, { "cnr_us=timeout alive=0", "[USBP] FAIL S8 reason=controller silent", "[USBP] disable rs=skipped why=unreadable hch=skipped cmd=0x00000000/" },
       { "> S9" }, 0, 1, 0 },
     { "evidence_pre_existing", s_pre, { "w50=0x000138c0 w60=0x00002030 pre=1", "evidence=1 pre=1", "RESULT PASS" }, { "FAIL", "notify form=B" }, 0, 0, 0 },
@@ -118,9 +130,12 @@ static const scen_t SC[] = {
     { "disable_usbsts_unreadable", s_disable_ones, { "[USBP] FAIL S12 reason=noop timeout", "[USBP] disable rs=0 why=none hch=unreadable cmd=0x00000000/" },
       { "hch=1" }, 0, 0, 0 },
     { "bar_32bit", s_bar32, { "bar1=0x00000000/0x00000000", "RESULT PASS" }, { "FAIL" }, 0, 0, 0 },
-    { "bar_type1", s_bartype1, { "[USBP] FAIL S8 reason=bar type" }, { "disable", "> S8 xhci" }, 1, 1, 0 },
-    { "bar_128mb", s_bar128, { "[USBP] FAIL S8 reason=bar size" }, { "disable", "> S8 xhci" }, 1, 1, 0 },
-    { "bar_4gb", s_bar4g, { "[USBP] FAIL S8 reason=bar size" }, { "disable", "> S8 xhci" }, 1, 1, 0 },
+    { "bar_type1", s_bartype1, { "[USBP] FAIL S8 reason=bar type", "[USBP] disable rs=skipped why=caplen hch=skipped cmd=0x00000000/0x00100000" },
+      { "cmd0=", "> S8 xhci" }, 1, 1, 0 },
+    { "bar_128mb", s_bar128, { "[USBP] FAIL S8 reason=bar size", "[USBP] disable rs=skipped why=caplen hch=skipped cmd=0x00000000/0x00100000" },
+      { "cmd0=", "> S8 xhci" }, 1, 1, 0 },
+    { "bar_4gb", s_bar4g, { "[USBP] FAIL S8 reason=bar size", "[USBP] disable rs=skipped why=caplen hch=skipped cmd=0x00000000/0x00100000" },
+      { "cmd0=", "> S8 xhci" }, 1, 1, 0 },
     { "caplen_0x10", s_caplen10, { "caplen=0x10 hciver=0x0100 cnr_us=notpolled alive=0", "[USBP] disable rs=skipped why=caplen" }, { "> S9" }, 0, 1, 1 },
     { "pagesize_bit0", s_pagesize, { "pagesize=0x00000000", "[USBP] FAIL S9 reason=pagesize", "[USBP] disable rs=0 why=none" }, { "> S9 xcap" }, 0, 1, 0 },
     { "scratchpad_129", s_spb129, { "spb=129", "[USBP] FAIL S9 reason=scratchpad" }, { "> S9 xcap" }, 0, 1, 0 },
@@ -141,6 +156,15 @@ static const scen_t SC[] = {
     { "stop_timeout", s_stoptime, { "[USBP] stop t_us=timeout", "[USBP] disable rs=0 why=none hch=timeout", "RESULT PASS" }, { "FAIL" }, 0, 0, 0 },
     { "serror_at_s11", s_isr_run, { "[USBP] run t_us=", "isr_a=1\n", "[USBP] RESULT FAIL step=S11 reason=serror isr_a=1 isr_base=0" }, { "[USBP] FAIL" }, 0, 0, 0 },
     { "serror_at_l0", s_isr_l0, { "isr_a=1\n", "[USBP] RESULT PASS isr_a=1 isr_base=1" }, { "FAIL" }, 0, 0, 0 },
+    /* revision 5 (ADR-0089 Amendment A1, A1.9) */
+    { "handover_swinit0", s_swinit0, { "[USBP] rc pre swinit=0x00000000 t_us=1 isr_a=0\n", "[USBP] rc released ", "[USBP] RESULT PASS isr_a=0 isr_base=0" },
+      { "FAIL" }, 0, 0, 0 },
+    { "bridge_reset_stuck", s_bridge_stuck, { "[USBP] rc reset swinit=0x00000003 hdbg=none ok=0 isr_a=0\n[USBP] FAIL S1 reason=bridge reset t_us=",
+      "[USBP] RESULT FAIL step=S1 reason=bridge reset isr_a=0 isr_base=0\n[USBP] end\n" }, { "disable", "> S1 rd", "> S2" }, 1, 1, 0 },
+    { "serror_at_mailbox", s_isr_mbox, { "cntfrq=1000000 isr_a=0\n", "rev_tag=0x80000004 isr_a=1\n", "[USBP] RESULT FAIL step=S0 reason=serror isr_a=1 isr_base=0" },
+      { "[USBP] FAIL" }, 0, 0, 0 },
+    { "serror_at_swinit", s_isr_swinit, { "rev_tag=0x80000004 isr_a=0\n", "[USBP] rc pre swinit=0x00000003 t_us=1 isr_a=1\n",
+      "[USBP] RESULT FAIL step=S0 reason=serror isr_a=1 isr_base=0" }, { "[USBP] FAIL" }, 0, 0, 0 },
 };
 #define NSC (sizeof SC / sizeof SC[0])
 
@@ -158,7 +182,7 @@ static int run_one(const scen_t *c, const char *dir, int write)
     tx = fake_transcript();
     v = fake_violations();
 #define F(...) do { printf("  [FAIL] %s: ", c->name); printf(__VA_ARGS__); printf("\n"); bad = 1; } while (0)
-    for (i = 0; i < 8 && c->must[i]; i++) if (!strstr(tx, c->must[i])) F("the line '%s' is not printed", c->must[i]);
+    for (i = 0; i < 12 && c->must[i]; i++) if (!strstr(tx, c->must[i])) F("the line '%s' is not printed", c->must[i]);
     for (i = 0; i < 4 && c->mustnot[i]; i++) if (strstr(tx, c->mustnot[i])) F("'%s' is printed and must not be", c->mustnot[i]);
     if (strncmp(tx, "[USBP] start r0567 rc=0x00000000fd500000 xb=0x0000000600000000 dma=0x0000000000200000 dma_len=544768 cntfrq=1000000 isr_a=", 113) != 0)
         F("the transcript does not open with L0");

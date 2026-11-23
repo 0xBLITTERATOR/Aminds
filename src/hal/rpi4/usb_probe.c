@@ -16,6 +16,14 @@
  * 4 KiB pages in .bss, cacheable, maintained by hand - dc cvac before a structure is handed to the controller, dc civac before the
  * CPU reads what the controller may have written; read back after its clean and invalidate before the first hand-over.
  *
+ * Revision 5 (ADR-0089 Amendment A1, RATIFIED by Francesco 2026-11-23: "a: ratifico (Recommended)", A1.11 (a) by "a: spegni sempre
+ * (Recommended)"; spec revision 5), after sitting S1 FAILED: S0 reads SW_INIT_1 ALONE (A1.1); no root-complex offset other than SW_INIT_1
+ * is accessed while its bit 1 (the bridge reset) may be set (A1.2; pcie_rpi4.c's reset guards the release, A1.3); the other registers
+ * are read after the release (S1r), each behind its own marker, with their own durations (A1.4, A1.8); S5's check compares the Command
+ * half (A1.5); isr_a on L1, L2, L3, L3r, L4 (A1.7); DISABLE runs on every FAIL once a notify was sent, and S8 writes the device's
+ * Command register 0 before it sizes BAR0/BAR1 (A1.11 (a.1), (a.2)): the notify's handler sets Memory Space and Bus Master (S1: L8
+ * 0x00100000, L9 0x00100146).
+ *
  * The CPU-milestone documentation conventions do not apply here (no 68000 instruction, CCR formula, fallible-operation count, A7
  * aliasing or PC advancement is added: R0567 touches no machine state).
  */
@@ -128,7 +136,9 @@ typedef struct {
     uint32_t step;          /* the current step (the last marker) */
     uint64_t step_t0;       /* when it began */
     int done;               /* a FAIL has printed the RESULT */
-    int cmd_written;        /* S8 wrote the VL805's Command register: every FAIL from here runs DISABLE */
+    int cmd_written;        /* S8 wrote the VL805's Command register 0x6 */
+    int notified;           /* revision 5 (A1.11 (a.1)): set immediately BEFORE the first notify's usbp_prop; every FAIL from here
+                             * runs DISABLE (the handler sets the device's Memory Space and Bus Master) */
     int caplen_valid;       /* S8's validity test passed */
     uint32_t caplen, size, db, rt;
     char form;              /* 'A', or 'B' if S7 sent B */
@@ -319,7 +329,7 @@ static void usbp_result(int pass, uint32_t step, const char *reason)
 
 static void usbp_disable(void);
 
-/* FAIL(n, reason) (spec 6.2): LF; DISABLE if S8 has written the Command register; L24's FAIL form; end */
+/* FAIL(n, reason) (spec 6.2): LF; DISABLE if a notify has been sent (revision 5, A1.11 (a.1)); L24's FAIL form; end */
 static void usbp_fail(const char *reason)
 {
     uint64_t t = usbp_us_since(usbp_st.step_t0);
@@ -329,7 +339,7 @@ static void usbp_fail(const char *reason)
     ln_txt("reason", reason);
     ln_d("t_us", t);
     ln_end();
-    if (usbp_st.cmd_written) {
+    if (usbp_st.notified) {
         usbp_disable();
     }
     usbp_result(0, usbp_st.step, reason);
@@ -542,7 +552,8 @@ static void usbp_disable(void)
             usbp_wait_us(USBP_MS);
         }
     }
-    /* (2) THE CONFIGURATION HALF, whenever S8 has written the Command register: memory space and bus master off */
+    /* (2) THE CONFIGURATION HALF, whenever a notify has been sent (revision 5, A1.11 (a.1)): memory space and bus master off, the
+     * link checked first (pcie_rpi4_cfg1_wr); with the link down no configuration access is made and LD prints cmd=link-lost */
     w = 0u;
     if (pcie_rpi4_cfg1_wr(PCIE_RPI4_CFG_CMD, w) && pcie_rpi4_cfg1_rd(PCIE_RPI4_CFG_CMD, &r)) {
         cmd_ok = 1;
@@ -665,6 +676,7 @@ static int usbp_notify(char form, uint32_t req, const char *reason, uint32_t w50
 
     *evidence = 0;
     usbp_marker(7u, form == 'A' ? "notify A" : "notify B");
+    usbp_st.notified = 1;   /* revision 5 (A1.11 (a.1); Gate 2 attempt 2 C-4): BEFORE the message, matching G1's "past M(S7 notify A)" */
     t0 = usbp_hw_now();
     (void)usbp_prop(USBP_TAG_NOTIFY, req, pcie_rpi4_cfg_index(1u, 0u, 0u), &code, &tagw, &val);   /* the device address 0x0010_0000 */
     rt = usbp_us_since(t0);
@@ -758,15 +770,23 @@ static int usbp_notify(char form, uint32_t req, const char *reason, uint32_t w50
 static const char *const usbp_cfg_names[PCIE_RPI4_CFG_N] = { "miscctl", "bar1", "bar2", "bar2hi", "bar3", "linkcap", "idval3", "win0lo",
                                                              "win0hi", "bl", "bh", "lh", "vreg1" };
 
+/* S1r's reads, in A1.4's order (the root port's three header dwords last) */
+#define USBP_S1R_N 7u
+static const char *const usbp_s1r_marker[USBP_S1R_N] = { "rd rev", "rd status", "rd hdbg", "rd miscctl", "rd id", "rd class", "rd hdr" };
+static const char *const usbp_s1r_name[USBP_S1R_N] = { "rev", "status", "hdbg", "miscctl", "id", "class", "hdr" };
+static const uint32_t usbp_s1r_off[USBP_S1R_N] = { PCIE_RPI4_REVISION, PCIE_RPI4_STATUS, PCIE_RPI4_HARD_DEBUG, PCIE_RPI4_MISC_CTRL,
+                                                   PCIE_RPI4_CFG_ID, PCIE_RPI4_CFG_CLASS, PCIE_RPI4_CFG_HDR };
+
 static void usbp_s0_to_s5(void)
 {
-    uint32_t fw = 0u, fwc = 0u, fwt = 0u, rev = 0u, rvc = 0u, rvt = 0u, i;
+    uint32_t fw = 0u, fwc = 0u, fwt = 0u, rev = 0u, rvc = 0u, rvt = 0u, i, v, s1r[USBP_S1R_N];
+    uint64_t t0, d;
     pcie_rpi4_reset_t rs;
     pcie_rpi4_cfg_t cf;
     pcie_rpi4_link_t lk;
     pcie_rpi4_ssc_t ss;
     pcie_rpi4_bridge_t br;
-    uint32_t bw[3], brr[3];
+    uint32_t bw[3], brr[3], bdw[3], bdr[3];
     static const char *const bridge_names[3] = { "bus", "mem", "cmd" };
 
     /* S0 - board facts, the DMA window, the root complex read before it is touched (U10) */
@@ -793,27 +813,52 @@ static void usbp_s0_to_s5(void)
     ln_x8("rev", rev);
     ln_x8("rev_code", rvc);
     ln_x8("rev_tag", rvt);
+    ln_d("isr_a", usbp_isr_a());   /* revision 5 (A1.7): after the DMA check and the two mailbox calls */
     ln_end();
-    usbp_marker(0u, "rc read");
+    /* revision 5 (A1.1): SW_INIT_1 ALONE, read before it is touched (U10, for an SD-card handover); no branch on its value */
+    usbp_marker(0u, "rd swinit");
+    t0 = usbp_hw_now();
+    v = pcie_rpi4_rd(PCIE_RPI4_SW_INIT_1);
+    d = usbp_hw_now_sync() - t0;   /* the read's own duration, its second timestamp after a DSB (A1.8) */
     ln_begin("rc pre");
-    ln_x8("rev", pcie_rpi4_rd(PCIE_RPI4_REVISION));
-    ln_x8("status", pcie_rpi4_rd(PCIE_RPI4_STATUS));
-    ln_x8("swinit", pcie_rpi4_rd(PCIE_RPI4_SW_INIT_1));
-    ln_x8("hdbg", pcie_rpi4_rd(PCIE_RPI4_HARD_DEBUG));
-    ln_x8("miscctl", pcie_rpi4_rd(PCIE_RPI4_MISC_CTRL));
-    ln_x8("id", pcie_rpi4_rd(PCIE_RPI4_CFG_ID));
-    ln_x8("class", pcie_rpi4_rd(PCIE_RPI4_CFG_CLASS));
-    ln_x8("hdr", pcie_rpi4_rd(PCIE_RPI4_CFG_HDR));
+    ln_x8("swinit", v);
+    ln_d("t_us", d * USBP_US_PER_S / usbp_hw_freq());
+    ln_d("isr_a", usbp_isr_a());
     ln_end();
 
-    /* S1 - reset */
+    /* S1 - reset; the release guarded by its own readback (pcie_rpi4_reset, A1.3) */
     usbp_marker(1u, "reset");
     pcie_rpi4_reset(&rs);
     ln_begin("rc reset");
     ln_x8("swinit", rs.swinit);
-    ln_x8("hdbg", rs.hdbg);
-    ln_d("ok", (rs.swinit & (PCIE_RPI4_SW_INIT_BRIDGE | PCIE_RPI4_SW_INIT_PERST)) == PCIE_RPI4_SW_INIT_PERST
+    if (rs.released) {
+        ln_x8("hdbg", rs.hdbg);
+    } else {
+        ln_txt("hdbg", "none");   /* bit 1 still 1: HARD_DEBUG was not touched */
+    }
+    ln_d("ok", rs.released && (rs.swinit & (PCIE_RPI4_SW_INIT_BRIDGE | PCIE_RPI4_SW_INIT_PERST)) == PCIE_RPI4_SW_INIT_PERST
                && (rs.hdbg & PCIE_RPI4_HARD_DEBUG_IDDQ) == 0u);
+    ln_d("isr_a", usbp_isr_a());
+    ln_end();
+    if (!rs.released) {
+        usbp_fail("bridge reset");   /* no other root-complex access; no DISABLE (no notify has been sent) */
+        return;
+    }
+
+    /* S1r - the root complex read after its release (A1.4): each read behind its own marker, the header dwords last; INFO only */
+    d = 0u;
+    for (i = 0u; i < USBP_S1R_N; i++) {
+        usbp_marker(1u, usbp_s1r_marker[i]);
+        t0 = usbp_hw_now();
+        s1r[i] = pcie_rpi4_rd(usbp_s1r_off[i]);
+        d += usbp_hw_now_sync() - t0;
+    }
+    ln_begin("rc released");
+    for (i = 0u; i < USBP_S1R_N; i++) {
+        ln_x8(usbp_s1r_name[i], s1r[i]);
+    }
+    ln_d("t_us", d * USBP_US_PER_S / usbp_hw_freq());
+    ln_d("isr_a", usbp_isr_a());
     ln_end();
 
     /* S2 - the root complex's own block */
@@ -829,6 +874,7 @@ static void usbp_s0_to_s5(void)
     ln_x8("status", cf.status);
     ln_txt("mode", (cf.status & PCIE_RPI4_STATUS_PORT) != 0u ? "rc" : "ep");
     ln_diff(usbp_cfg_names, cf.w, cf.r, PCIE_RPI4_CFG_N);
+    ln_d("isr_a", usbp_isr_a());   /* revision 5 (A1.7) */
     ln_end();
     if ((cf.status & PCIE_RPI4_STATUS_PORT) == 0u) {
         usbp_fail("endpoint");
@@ -878,16 +924,22 @@ static void usbp_s0_to_s5(void)
     ln_x8("class", br.cls);
     ln_x8("hdr", br.hdr);
     for (i = 0u; i < 3u; i++) {
-        ln_wr(bridge_names[i], bw[i], brr[i]);
+        ln_wr(bridge_names[i], bw[i], brr[i]);   /* the full w/r printed */
+        bdw[i] = bw[i];
+        bdr[i] = brr[i];
     }
-    ln_diff(bridge_names, bw, brr, 3u);
+    /* revision 5 (A1.5): cmd is compared on its Command half only (PCIE_RPI4_CMD_HALF): the probe compares the register it wrote, not
+     * the Status half it did not mean to set (S1: Status bit 4 read 1) */
+    bdw[2] &= PCIE_RPI4_CMD_HALF;
+    bdr[2] &= PCIE_RPI4_CMD_HALF;
+    ln_diff(bridge_names, bdw, bdr, 3u);
     ln_end();
 }
 
 static void usbp_s6_to_s8(void)
 {
     uint32_t id = USBP_ALL_ONES, cls = 0u, hdr = 0u, b0 = 0u, b1 = 0u, cmd = 0u, w50_0 = 0u, w60 = 0u;
-    uint32_t c0 = 0u, c1 = 0u, r0 = 0u, r1 = 0u, type, size, d, sts, bar0_r = 0u, bar1_w, bar1_r = 0u, cmd_r = 0u;
+    uint32_t c0 = 0u, c1 = 0u, r0 = 0u, r1 = 0u, type, size, d, sts, bar0_r = 0u, bar1_w, bar1_r = 0u, cmd_r = 0u, cmd0_r = 0u;
     uint64_t t0, first, t_id = 0u, t_cnr = 0u;
     int recA = 0, evA = 0, recB = 0, evB = 0, ev, alive, pr;
 
@@ -948,6 +1000,12 @@ static void usbp_s6_to_s8(void)
 
     /* S8 - BAR0, the controller alive */
     usbp_marker(8u, "bar0");
+    /* revision 5 (A1.11 (a.2) [CONV], beyond Linux, which clears only memory and I/O decode while sizing and restores the old value):
+     * the device's Command register written 0 - memory decode and bus master off - and read back BEFORE the BAR is sized; a readback
+     * with bits 1-2 set is printed (cmd0 on L11), not a FAIL; the 0x6 write after BAR0 is placed is unchanged */
+    if (!cfg_wr(PCIE_RPI4_CFG_CMD, 0u) || !cfg_rd(PCIE_RPI4_CFG_CMD, &cmd0_r)) {
+        return;
+    }
     if (!cfg_rd(PCIE_RPI4_CFG_BAR0, &c0) || !cfg_rd(PCIE_RPI4_CFG_BAR1, &c1)) {
         return;
     }
@@ -987,7 +1045,7 @@ static void usbp_s6_to_s8(void)
     if (!cfg_wr(PCIE_RPI4_CFG_CMD, PCIE_RPI4_CMD_MEM_MASTER)) {   /* memory space, bus master (ADR-0089 D7.4) */
         return;
     }
-    usbp_st.cmd_written = 1;   /* FROM THIS WRITE ON, every FAIL runs DISABLE */
+    usbp_st.cmd_written = 1;
     if (!cfg_rd(PCIE_RPI4_CFG_BAR0, &bar0_r) || !cfg_rd(PCIE_RPI4_CFG_BAR1, &bar1_r) || !cfg_rd(PCIE_RPI4_CFG_CMD, &cmd_r)) {
         return;
     }
@@ -1012,6 +1070,7 @@ static void usbp_s6_to_s8(void)
     ln_begin("xhci");
     ln_key("form");
     ln_c(usbp_st.form);
+    ln_wr("cmd0", 0u, cmd0_r);   /* revision 5 (A1.11 (a.2)): the pre-sizing write and its readback */
     ln_d("bar0_size", size);
     ln_wr("bar0", (uint32_t)PCIE_RPI4_OUT_PCIE, bar0_r);
     ln_wr("bar1", bar1_w, bar1_r);
@@ -1456,6 +1515,7 @@ void usb_probe_run(void)
     usbp_st.step_t0 = usbp_hw_now();
     usbp_st.done = 0;
     usbp_st.cmd_written = 0;
+    usbp_st.notified = 0;
     usbp_st.caplen_valid = 0;
     usbp_st.caplen = 0u;
     usbp_st.size = 0u;

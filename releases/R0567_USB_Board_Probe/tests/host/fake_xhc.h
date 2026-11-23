@@ -8,6 +8,15 @@
  * and event rings, and a NON-COHERENT DMA model: the controller reads only what usbp_hw_clean or usbp_hw_civac pushed to its "DRAM"
  * image, and its writes reach the CPU only through usbp_hw_civac of the line. Every protocol rule the spec names is a recorded
  * VIOLATION (fake_violations), and the test fails on any.
+ *
+ * Revision 5 (ADR-0089 Amendment A1, RATIFIED by Francesco 2026-11-23; spec revision 5, A1.9 / T-SEQ), every value from S1's capture C2
+ * [OBS]: SW_INIT_1 = 0x00000003 at the start; a VIOLATION on any read or write of a root-complex offset other than SW_INIT_1 (0x9210)
+ * while its bit 1 (the bridge reset) is set, checked FIRST in the root complex's branches of usbp_hw_rd32 and usbp_hw_wr32 (before the
+ * STATUS, MDIO and EXT_CFG special cases), such a read returning 0 and setting the fake's ISR_EL1.A (a model of C2's association
+ * [INF], not a fact); a VIOLATION on any write of SW_INIT_1 that sets bit 1 after the guard read (a read showing bit 1 = 0 after a write
+ * clearing it; A1.2 (ii)); the Status half's bit 20 read-only 1 at RC + 0x04; the VL805's Command = 0x00000146 after a recognised
+ * notify; port 1 after Run 0x400202E1 with one type 34 event for port 1 (code 1); under A1.11 (a), a VIOLATION "BAR sized with memory
+ * decode on" on a write of all-ones to the device's 0x10/0x14 while its Command bit 1 is set; and the end-of-scenario rule of (a).
  */
 #ifndef R0567_FAKE_XHC_H
 #define R0567_FAKE_XHC_H
@@ -54,6 +63,11 @@ typedef struct {
     int stop_stuck;              /* HCH never sets after Stop */
     int sts_ones_after_stop;     /* USBSTS reads all-ones after any write clearing R/S while running */
     int isr_at_l0, isr_at_run;   /* ISR_EL1.A reads 1 from the start, or from the Run write */
+    /* revision 5 (ADR-0089 Amendment A1, A1.9; every default value from S1's capture C2 [OBS]) */
+    int swinit0_zero;            /* SW_INIT_1 reads 0 at the start (the default is C2's 0x00000003: bridge reset and PERST# asserted) */
+    int bridge_stuck;            /* SW_INIT_1 bit 1 ignores a write that clears it */
+    int isr_at_mbox;             /* ISR_EL1.A becomes 1 at the first mailbox call (an SError pending by L1) */
+    int isr_at_swinit;           /* ISR_EL1.A becomes 1 at the first SW_INIT_1 read (pending by L2) */
 } fake_script_t;
 
 void fake_reset(const fake_script_t *s);
