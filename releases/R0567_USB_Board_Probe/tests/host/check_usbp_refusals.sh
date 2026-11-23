@@ -32,8 +32,11 @@ import re, sys
 s = open(sys.argv[1], encoding="utf-8").read()
 rx = re.compile(r'^(\s*)message\(FATAL_ERROR "(R0(?!567)\d{3}:)', re.M)
 n = len(rx.findall(s))
-if n == 0 or s.count('message(FATAL_ERROR "R0567:') != 5:
-    sys.exit("demoted %d, R0567 refusals %d (want > 0 and 5)" % (n, s.count('message(FATAL_ERROR "R0567:')))
+if n == 0:
+    sys.exit("demoted %d (want > 0)" % n)
+k = s.count('message(FATAL_ERROR "R0567:')
+if k != 5:   # [Gate 3 fix: reported, not fatal, so that the row of the missing refusal (I1..I5) is the one that fails]
+    print("  [INFO] the file holds %d R0567 refusals, not 5" % k)
 open(sys.argv[2], "w", encoding="utf-8").write(rx.sub(r'\1message(STATUS "\2', s))
 print("  [INFO] the scratch copy: %d numbered refusals of other releases demoted to STATUS; R0567's five kept" % n)
 PY

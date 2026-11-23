@@ -52,7 +52,7 @@ def tmmu():
 def rowcheck(cmd, row, name):
     def f():
         rc, o = sh(cmd)
-        m = [l.strip() for l in o.split("\n") if re.search(r"\[(PASS|FAIL)\] %s\b" % re.escape(row), l)]
+        m = [l.strip() for l in o.split("\n") if re.search(r"\[(PASS|FAIL)\] %s(?![A-Za-z0-9_])" % re.escape(row), l)]   # [Gate 3 fix: \b after "(c)" never matched]
         if not m: return False, "%s row %s not printed (exit %d)" % (name, row, rc)
         return m[0].startswith("[PASS]"), m[0][:150]
     return f
@@ -97,7 +97,7 @@ M = [   # (id, what, mutation, killers)
  ("K4", "form B sent first (the two request words swapped)", lambda: (edit(UP, "#define USBP_REQ_A          0u ", "#define USBP_REQ_A          4u "),
      edit(UP, "#define USBP_REQ_B          4u ", "#define USBP_REQ_B          0u ")), ["T-SEQ", "T-ENC"]),
  ("K5", "form B never sent", lambda: edit(UP, "    if (!recA || !evA) {", "    if (0) {"), ["T-SEQ"]),
- ("K5b", "the evidence rule removed (XB read after form A whatever w50 says)", lambda: edit(UP, "        *evidence = usbp_evidence(w50_0, id, w50);", "        *evidence = 1;"), ["T-SEQ"]),
+ ("K5b", "the evidence rule removed (XB read after form A whatever w50 says)", lambda: edit(UP, "        *evidence = usbp_evidence(w50_0, id, w50);", "        *evidence = usbp_evidence(w50_0, id, w50) || 1;"), ["T-SEQ"]),
  ("K6", "the CNR poll removed (S8)", lambda: edit(UP, "        pr = x_poll(usbp_st.caplen + USBP_OP_USBSTS, USBP_STS_CNR, 0u, USBP_MS, USBP_CNR_MAX_US, &sts, usbp_hw_now(), &t_cnr);",
      "        pr = 1; (void)sts;"), ["T-SEQ"]),
  ("K7", "ERDP written after every poll pass", lambda: edit(UP, "    if (took != 0u) {   /* never two equal ERDP writes", "    if (1) {   /* never two equal ERDP writes"), ["T-SEQ"]),
@@ -130,7 +130,7 @@ endif()
 ''', ""), ["T-REF"]),
  ("K20", "R0567's declared mmu.c patch one line short (re-pinned)", k20, ["R8", "B12"]),
  ("K21", "the No Op TRB cleaned AFTER the doorbell write", lambda: (edit(UP, "    usbp_hw_clean(trb, 16u);                         /* CPU -> controller, BEFORE the doorbell (D4.3) */\n", ""),
-     edit(UP, "    t0 = usbp_hw_now();\n    first = t0;\n", "    usbp_hw_clean(trb, 16u);\n    t0 = usbp_hw_now();\n    first = t0;\n")), ["T-SEQ"]),
+     edit(UP, "        return -1;\n    }\n    t0 = usbp_hw_now();\n    first = t0;\n", "        return -1;\n    }\n    usbp_hw_clean(trb, 16u);\n    t0 = usbp_hw_now();\n    first = t0;\n")), ["T-SEQ"]),
  ("K22", "DISABLE skipped on FAIL", lambda: edit(UP, "    if (usbp_st.cmd_written) {\n        usbp_disable();", "    if (0) {\n        usbp_disable();"), ["T-SEQ"]),
  ("K23", "the S11 readback skipped", lambda: edit(UP, "    if ((rbr[0] | rbr[1] | rbr[2] | rbr[3]) != 0u) {", "    if (0) {"), ["T-SEQ"]),
  ("K24", "the post-notify RC re-read removed", lambda: edit(UP, "    /* RC POST (Gate 2 C-2 (a))", "    return 1;\n    /* RC POST (Gate 2 C-2 (a))"), ["T-SEQ"]),
