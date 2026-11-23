@@ -221,7 +221,9 @@ a867917f. Invoked as python3 -I -B read_s1.py <capture> --desktop <d> --pointer 
   - L8: the VL805: id=0x34831106 class=0x0c033001 hdr=0 bar0=0x00000004 (64-bit type) cmd=0x00100000 (its own Status
     half carries the same bit 20) w50=0 w60=0x00002030 pre=0.
   - L9: form A recognised (code 0x80000000, tag bit 31), rt_us=90184, link=up, w50 0 -> 0x000138c0, evidence=1;
-    cmd after the notify 0x00100146. L9b: diff=none. L10 absent (B not sent).
+    cmd after the notify 0x00100146 (L8, before it: 0x00100000): the notify's handler set Memory Space (bit 1), Bus
+    Master (bit 2) and bits 6 and 8 of the device's Command register (D-6, section 7). L9b: diff=none. L10 absent (B not
+    sent).
   - L11: bar0_size 4096, bar0 0xf8000000/0xf8000004 (bit 2, the BAR's type bits, read back), cmd 0x00000006/0x00100006,
     caplen 0x20, hciver 0x0100, cnr_us=1, alive=1.
   - L12-L14: 5 ports, 32 slots, csz 0, spb 31, ac64 1, ppc 1; Supported Protocol: USB 2.0 port 1 count 1 HSO 1 IHI 1;
@@ -248,20 +250,29 @@ a867917f. Invoked as python3 -I -B read_s1.py <capture> --desktop <d> --pointer 
     :1141-1143 "For config space accesses on the RC, show the right class for a PCIe-PCIe bridge (the default setting
               is to be EP mode)."
     :152, :155 PERST# mask 0x1, bridge reset mask 0x2; :1661 SW_INIT_1 = 0x9210; :1699-1705 bcm2711_cfg uses the generic
-              bridge_sw_init_set.
+              bridge_sw_init_set and brcm_pcie_perst_set_generic, which is a readl and writel of SW_INIT_1 only
+              (:813-820): the PERST# assertion at :1045 touches SW_INIT_1 alone (added after the blind review, B-2).
   U-Boot v2026.10 55084065, drivers/pci/pcie_brcmstb.c, blob 1b03b0a7: :598 brcm_pcie_do_reset only for BCM2712; :606
     bridge reset set; :610 PERST#; :615 udelay(100); :618 the release; :621-622 HARD_DEBUG, the first other access;
-    :216-221 the bridge reset is SW_INIT_1 only.
+    :216-221 the bridge reset is SW_INIT_1 only; the PERST# call at :610 goes through bcm2711_cfg (:858-862) to
+    brcm_pcie_perst_set_generic :152-160, SW_INIT_1 only (added after the blind review, B-2).
   Circle Step51.1.1 7a81e1b4, lib/bcmpciehostbridge.cpp, blob 49013d91 (consult only, "decisione b"): :421-422 bridge
     reset, :425-426 PERST#, :429 wait, :431-432 release, :434 HARD_DEBUG, :438-439 "Grab the PCIe hw revision number",
-    REVISION read after the release.
-  rpi-6.12.y dcc3a57b, the same file, plain copy blob 59743e0a: :413-419 (BCM2712's RESCAL block) "... turning off PCIe
+    REVISION read after the release; in the RASPPI == 4 branches pcie_bridge_sw_init_set (:911-918) and pcie_perst_set
+    (:926-931) each touch SW_INIT_1 only, through wr_fld_rb (a write and a discarded read-back, :1080-1084) (added after
+    the blind review, B-2).
+  rpi-6.12.y dcc3a57b, the same file, plain copy blob 59743e0a: :413-419 (a comment that names no chip; the quirk it
+    explains, CFG_QUIRK_AVOID_BRIDGE_SHUTDOWN, is set only in bcm2712_cfg, :2233-2239) "... turning off PCIe
     controller #1 prevents access to the RESCAL register blocks ... depending upon the bus fabric we may get a timeout
     (UBUS/GISB), or a hang (AXI)."; :2108 the same "Take bridge out of reset so we can access the SERDES reg".
   Established from these: no lineage source accesses any root-complex offset other than 0x9210 before the bridge reset
   is released [HYP, one witness]; and the lineage states for HARD_DEBUG that the release is what allows its access.
   S0 as ratified (usb_probe.md:289) read seven other offsets first. That difference is established; that it caused C2's
   zeros, C1's long stall or C2's SError is not.
+  The primary source is silent (added after the blind review, C-6): the BCM2711 ARM Peripherals rel. 4 (sha256
+  d6e16ea0...; its text layer /home/francesco/aminds-build/ref-notes-usb/web/specs/bcm2711.txt) has 19 matches for
+  "pcie", all in the address map (:565-608), DMA channel 11's PCIe access (:5807) and the ETH_PCIe interrupt routing
+  (§6.2.5, :8479-8940); it describes no root-complex register and no reset.
   Citation check of the investigation: every line of it re-read here (those above, and Linux :1492-1497) is exact and
   carries what it is cited for. NOT re-read: its rpi :2482-2486, :1379-1399, :2524 (the same order in the downstream
   tree); nothing in this record or in the draft rests on them. (This Gate first mis-counted rpi :413-419, Linux
@@ -339,10 +350,12 @@ ADR-0088's register rows owned by S1 (ADR-0089 Amends row 4): "HCIVERSION = 0x10
 0x0c0330, hdr 0x00) as expected (L7, L8). Both are observations of a valid boot; their closure is entered at R0567's
 freeze, not by this record.
 U10 ("the state the firmware leaves", docs/research/usb_native/findings.md:864-866): answered by L2's swinit=0x00000003,
-the bridge reset and PERST# asserted at handover [OBS]; the rest of L2 is not a reading of the handover state (5.3).
+the bridge reset and PERST# asserted at handover [OBS], for this SD-card boot only: a USB-boot handover is not covered,
+and that the link is down at bits 1:0 = 11 is inferred through H3 [HYP] (blind review C-8). The rest of L2 is not a
+reading of the handover state (5.3).
 
 
-7. DEFECTS FOUND BY THIS SITTING (recorded, not silently corrected)
+7. DEFECTS FOUND BY THIS SITTING (recorded, not silently corrected; D-6 added after the blind review of A1)
 ------------------------------------------------------------------
 
 D-1 S0's ORDER (design defect, Gate 0 onwards). gate0_research.md:109-114 designed S0 as "Read before touching (U10)"
@@ -363,6 +376,18 @@ D-4 The reader's H1 rule ("L2 printed at all") reports CONFIRMED on a line whose
     registers' (section 6, H1 row). A weak rule, not a wrong verdict; A1 replaces it.
 D-5 The sitting plan's "(circa un minuto)" to the desktop (docs/gate1/sitting_plan.md:19) did not bound the wait before a
     hang may be declared; C1's two boots were powered off early. The S1b sheet says three minutes.
+D-6 THE NOTIFY ENABLES THE DEVICE ON THE BUS (a ratified premise refuted; added after the blind review of A1, B-1). L8
+    read the VL805's Command register 0x00100000 before the notify; L9 read 0x00100146 after it: the firmware's handler
+    set Memory Space (bit 1), Bus Master (bit 2), and bits 6 and 8 (Parity Error Response and SERR# Enable by the
+    positions of Intel 615212-003 p.340 [VENDOR, positions only]) [OBS]. This refutes ADR-0089 D8.4's "Before S8 the
+    device cannot master the bus (its bus-master bit is still the reset value read in S6)" (docs/adr/0089-native-usb-
+    board-probe.md:454-455) and the spec's L9 expectation "bits 1-2 clear expected: the device cannot master the bus yet"
+    (usb_probe.md:543; :367-368). Consequence under the ratified text: a FAIL at S7 after a notify, or at S8 before the
+    Command write, returns without DISABLE and leaves the device bus-master enabled behind the 4 GiB inbound window; that
+    the controller is halted then is [INF] (C2's L13 read usbcmd=0 before S10). S8's write of 0x00000006 (L11: read
+    0x00100006) cleared bits 6 and 8 again; nothing in the probe depends on them. The first version of this record
+    printed the value in 5.1 without acting on it: this Gate's omission, found by the review. The reader does not judge
+    the value (spec 8 has no row for it); the fake keeps the device's Command at 0 until S8 (fake_xhc.c:105).
 No test-authoring bug was found in the reader or in the host tests beyond D-1's and D-2's modelling choices of the fake;
 the reader's grammar, its INVALID rule (ii) and its SError row behaved as specified on both captures.
 
@@ -370,6 +395,8 @@ the reader's grammar, its INVALID rule (ii) and its SError row behaved as specif
 8. WHAT FOLLOWS (nothing frozen, nothing ratified by this record)
 ------------------------------------------------------------------
 
+- (Revised after the blind review of A1, docs/gate4/a1_blind_review_1.md: D-6 added; 5.2's citations completed (B-2,
+  C-6); U10 qualified (C-8). The dispositions: docs/gate4/a1_response_1.txt.)
 - The corrective, as DRAFTS for his ratification after the coordinator's blind Gate 2:
   releases/R0567_USB_Board_Probe/docs/adr_0089_a1_draft.txt (ADR-0089 Amendment A1, PROPOSED) and
   releases/R0567_USB_Board_Probe/specs/usb_probe_rev5_delta.txt (the spec's revision 5 as a delta against revision 4 at
