@@ -1,0 +1,379 @@
+R0567 (Native USB Input P2, the board probe) - GATE 4 - THE RECORD OF SITTING S1
+=================================================================================
+
+Date: 2026-11-23. Gate 4 (recording only). Model in force: Opus 5.5 (claude-opus-5-5), as the subagent
+gate-new-mechanism-implementation; .claude/settings.json carries no model key, ~/.claude/settings.json sets effortLevel
+"high". Branch r0567-gate0 at 8b2642d9 (Gate 3 done) when this record was written. Nothing was built, booted or changed in
+src/; the captures were read in place and are not committed (they hold NUL bytes; read with tr -d '\r\000' and grep -a).
+Bare-Metal Target Validation is Francesco's alone: every boot below is his; this record only reads what he captured.
+
+VERDICT: S1 VERDICT FAIL (RESULT FAIL step=S3 reason=serror, SE), by the sitting plan's table
+(docs/gate1/sitting_plan.md:61-62): "FAIL step=S<n> (il log arriva a "[USBP] end"), qualunque cosa tu veda | NON PASSA:
+e' la risposta della sonda al passo n | release correttiva". Every step of the probe ran to S13 and every step's own PASS
+rule held; the RESULT is FAIL only by the SError criterion (ADR-0089 D8.3): isr_a, 0 on L0, read 1 first on L5.
+
+Marks used below: [EST] read in an artifact by this Gate; [OBS] a board observation of this sitting; [HYP] ADR-0088 S2
+(one witness); [VENDOR] ADR-0088 S3; [PRIMARY]; [INF] inference, never a premise of a verdict.
+
+
+1. THE IMAGE [EST]
+------------------
+
+Stack R0567 + R0569: branch stack-r0567-r0569, commit a867917f (merge --no-ff of r0569-gate0 6349f5a1 into r0567-gate0
+8b2642d9); its record stack_s1_r0569.txt on that branch at 7d5469db (worktree /home/francesco/aminds-build/r0567-r0569-trial).
+  kernel8-r0567-s1-usbprobe.img sha256 99a2406b42cabe535e8d2e28bbd5e533833f6769c907fc2db136bc31ba43c589, re-hashed by this
+  Gate on /home/francesco/aminds-target-images/kernel8-r0567-s1-usbprobe/ (equal).
+  The probe's sources in the stack equal r0567-gate0's: git diff 8b2642d9 a867917f over src/hal/rpi4/usb_probe.c,
+  pcie_rpi4.c, pcie_rpi4.h, usb_probe_hw.h, mmu.c, am_fb_rpi4.c is empty (this Gate). So the probe that ran is R0567's
+  Gate 3 probe (code commit 0e509714), with R0569's F12 change beside it.
+  The banner of every boot: "=== Aminds IMAGE: r0567-s1-usbprobe [... disk-menu=on usb-probe=on disk=Wb13_1.adf] ===".
+  This image replaced, for the sitting, R0567's unstacked 175b3acc... named in the sitting plan (:26-29), which was not
+  delivered (stack_s1_r0569.txt, last line).
+
+
+2. HIS WORDS (verbatim, as received; recorded, not interpreted)
+---------------------------------------------------------------
+
+About the boots, in order:
+  "Non va, non completa il boot si verma tutto su una schermata con 4 colori"
+  "aspetta ho sbagliato"
+  "voglio rieseguire il test"
+  "non ho aspettato a abbastanza, la schermata con i quadrati colorati dura almeno 1 minuto"
+  after the third boot: "desktop sì, puntatore sì, i tre titoli nella lista sì, Altered Beast parte sì."
+To the question "Preparo la correzione? Nel primo passo si legge solo il registro del reset, le altre letture vanno dopo il
+rilascio con un segnale per ognuna, e correggo le due attese sbagliate (H7, H15). Poi te la porto da ratificare, con una
+nuova immagine e un solo avvio." (2026-11-23):
+  "a: prepara la correzione (Recommended)"
+The words "i tre titoli nella lista sì, Altered Beast parte sì" answer R0569's row (R0569 AT-7, stack_s1_r0569.txt:3-5);
+they are R0569's reading and are recorded in R0569's own record, not judged here. For R0567 the reader receives
+"--desktop yes --pointer yes" from "desktop sì, puntatore sì".
+
+
+3. THE CAPTURES (read only, never committed)
+---------------------------------------------
+
+C1 /home/francesco/projects/Aminds/logs/r0567_s1_usbprobe.log
+   sha256 b22de8381c5ce57406047db2e7a700632dbd29a8e630b36656ecdab73d264265; 1,598 bytes, 2 NUL, 20 CR, 20 lines.
+   TWO boots (two image banners, lines 2 and 12 after CR/NUL removal). Each boot: the banner, [BOOT] 1-2..4, the [SMP]
+   arrival line, L0, L1, and last the marker "[USBP] > S0 rc read"; nothing after it, no "rc pre", no FATAL. In both:
+     [USBP] start r0567 rc=0x00000000fd500000 xb=0x0000000600000000 dma=0x0000000000b50000 dma_len=544768 cntfrq=54000000 isr_a=0
+     [USBP] board fw=0x6aa8097a fw_code=0x80000000 fw_tag=0x80000004 rev=0x00a03115 rev_code=0x80000000 rev_tag=0x80000004
+     [USBP] > S0 rc read
+   His words place these boots: he powered off before the screen left the coloured squares ("non ho aspettato a
+   abbastanza"); the two boots are not a reading of a hang.
+C2 /home/francesco/projects/Aminds/logs/r0567_s1_p2_usbprobe.log
+   sha256 66470278a5d5248ecfb436c10e01318a52687e1732d21092a45d50869a340474; 64,421 bytes, 2 NUL, 254 CR, 255 lines.
+   ONE boot (one banner), the probe from L0 to "[USBP] end" (54 probe lines), then the boot's usual lines, R0569's
+   catalogue ([R0564] catalogue 1..), and 44 Kickstart status lines (" fifo_empty_drains=") to t=100s. No "[SMP] FATAL",
+   no "WARNING flip-mbox".
+   Its 54 probe lines, verbatim:
+    [USBP] start r0567 rc=0x00000000fd500000 xb=0x0000000600000000 dma=0x0000000000b50000 dma_len=544768 cntfrq=54000000 isr_a=0
+    [USBP] board fw=0x6aa8097a fw_code=0x80000000 fw_tag=0x80000004 rev=0x00a03115 rev_code=0x80000000 rev_tag=0x80000004
+    [USBP] > S0 rc read
+    [USBP] rc pre rev=0x00000000 status=0x00000000 swinit=0x00000003 hdbg=0x00000000 miscctl=0x00000000 id=0x00000000 class=0x00000000 hdr=0x00000000
+    [USBP] > S1 reset
+    [USBP] rc reset swinit=0x00000001 hdbg=0x00200000 ok=1
+    [USBP] > S2 rc cfg
+    [USBP] rc cfg miscctl=0x88003480/0x88003480 bar1=0x00000000/0x00000000 bar2=0x00000011/0x00000011 bar2hi=0x00000000/0x00000000 bar3=0x00000000/0x00000000 linkcap=0x00315212/0x00315212 idval3=0x20060400/0x20060400 win0lo=0xf8000000/0xf8000000 win0hi=0x00000000/0x00000000 bl=0x03f00000/0x03f00000 bh=0x00000006/0x00000006 lh=0x00000006/0x00000006 vreg1=0x00000000/0x00000000 status=0x00000080 mode=rc diff=none
+    [USBP] > S3 perst release
+    [USBP] link up=1 t_us=100000 status=0x000000b0 isr_a=1
+    [USBP] > S4 ssc
+    [USBP] ssc set=1 ssc=1 pll=1 lnksta=0x9012
+    [USBP] > S5 bridge
+    [USBP] bridge id=0x271114e4 class=0x06040020 hdr=0x00010000 bus=0x00010100/0x00010100 mem=0xfbf0f800/0xfbf0f800 cmd=0x00000006/0x00100006 diff=cmd
+    [USBP] > S6 vl805 id
+    [USBP] vl805 pre id=0x34831106 t_us=29 class=0x0c033001 hdr=0x00000000 bar0=0x00000004 bar1=0x00000000 cmd=0x00100000 w50=0x00000000 w60=0x00002030 pre=0 isr_a=1
+    [USBP] > S7 notify A
+    [USBP] notify form=A req=0 code=0x80000000 tag=0x80000004 val=0x00000000 rt_us=90184 recognised=1 link=up t_down_us=none t_up_us=none status=0x000000b0 id=0x34831106 cmd=0x00100146 w50=0x000138c0 evidence=1 pre=0 isr_a=1
+    [USBP] rc post form=A bar2=0x00000011 bar2hi=0x00000000 win0lo=0xf8000000 win0hi=0x00000000 bl=0x03f00000 bh=0x00000006 lh=0x00000006 miscctl=0x88003480 bus=0x00010100 mem=0xfbf0f800 cmd=0x00100006 diff=none
+    [USBP] > S8 bar0
+    [USBP] > S8 xhci alive
+    [USBP] xhci form=A bar0_size=4096 bar0=0xf8000000/0xf8000004 bar1=0x00000000/0x00000000 cmd=0x00000006/0x00100006 caplen=0x20 hciver=0x0100 cnr_us=1 alive=1
+    [USBP] > S9 caps
+    [USBP] caps hcs1=0x05000420 hcs2=0xfc000031 hcs3=0x00e70004 hcc1=0x002841eb dboff=0x00000100 rtsoff=0x00000200 hcc2=0x00000000 slots=32 intrs=4 ports=5 ist=1 erstmax=3 spb=31 spr=1 ac64=1 csz=0 ppc=1 xecp=0x0028
+    [USBP] op usbcmd=0x00000000 usbsts=0x00000001 pagesize=0x00000001 crcr=0x00000000 dcbaap=0x00000000 config=0x00000000
+    [USBP] > S9 xcap
+    [USBP] xcap n=1 id=1 off=0x00a0 d0=0x00000401 d1=0xc0000000 d2=0x00000000 d3=0x00000000
+    [USBP] xcap n=2 id=2 off=0x00b0 d0=0x02000802 d1=0x20425355 d2=0x10060101 d3=0x00000000 major=2 minor=0 name=USB  port=1 count=1 hso=1 ihi=1 hlc=0 blc=0 psic=1 slottype=0
+    [USBP] xcap n=3 id=2 off=0x00d0 d0=0x03008c02 d1=0x20425355 d2=0x10000402 d3=0x00000000 major=3 minor=0 name=USB  port=2 count=4 hso=0 ihi=0 hlc=0 blc=0 psic=1 slottype=0
+    [USBP] xcap n=4 id=10 off=0x0300 d0=0x0001000a d1=0x00000000 d2=0x00000000 d3=0x00000000
+    [USBP] xcap end n=4 slottype_used=0
+    [USBP] > S9 ports
+    [USBP] ports pre n=5 p1=0x40200e03 p2=0x000002a0 p3=0x000002a0 p4=0x000002a0 p5=0x000002a0
+    [USBP] > S10 hcrst
+    [USBP] hcrst t_us=1031 usbcmd=0x00000000 usbsts=0x00000011
+    [USBP] > S11 mem
+    [USBP] mem dcbaa=0x0000000000b50000 sparr=0x0000000000b51000 sp=31 cr=0x0000000000b53000 er=0x0000000000b54000 erst=0x0000000000b52000
+    [USBP] mem readback dcbaa0=0x0000000000b51000 sparr0=0x0000000000b55000 erst0=0x00b54000/0x00000000/0x00000040/0x00000000 link=0x00b53000/0x00000000/0x00000000/0x00001802 diff=none
+    [USBP] > S11 run
+    [USBP] run t_us=0 usbsts=0x00000010 isr_a=1
+    [USBP] > S12 noop
+    [USBP] ev idx=0 type=34 d0=0x01000000 d1=0x00000000 d2=0x01000000 d3=0x00008801
+    [USBP] ev idx=1 type=33 d0=0x00b53000 d1=0x00000000 d2=0x01000000 d3=0x00008401
+    [USBP] noop code=1 slot=0 ptr=0x0000000000b53000 t_us=72
+    [USBP] > S12 enslot
+    [USBP] ev idx=2 type=33 d0=0x00b53010 d1=0x00000000 d2=0x01000000 d3=0x01008401
+    [USBP] enslot code=1 slot=1 ptr=0x0000000000b53010 t_us=61
+    [USBP] > S13 ports
+    [USBP] ports post n=5 p1=0x400202e1 p2=0x000002a0 p3=0x000002a0 p4=0x000002a0 p5=0x000002a0
+    [USBP] > S13 stop
+    [USBP] stop t_us=1030 usbsts=0x00000011
+    [USBP] disable rs=0 why=none hch=1 cmd=0x00000000/0x00100000 t_us=8
+    [USBP] RESULT FAIL step=S3 reason=serror isr_a=1 isr_base=0
+    [USBP] end
+
+
+4. THE READER ON BOTH CAPTURES (run by this Gate)
+-------------------------------------------------
+
+The reader: releases/R0567_USB_Board_Probe/tests/target/read_s1.py, sha256
+6ec2d925b85e7a5a1a856cce9f576f8df15a02f4fa82181fb0f447c785583950, identical (cmp) on r0567-gate0 8b2642d9 and on the stack
+a867917f. Invoked as python3 -I -B read_s1.py <capture> --desktop <d> --pointer <p>.
+
+4.1 C1, with --desktop no --pointer no (his words for those boots: "non completa il boot"); run with --desktop yes
+    --pointer yes as well, the same line: the banner count is checked before his report is used (spec 8, INVALID (ii)):
+    S1 VERDICT INVALID (2 image banners (want exactly one))
+    exit=3
+    Reading: INVALID (ii), "two = a reboot inside the capture" (spec 8, usb_probe.md:657-662). By the sitting plan
+    (:74-80) an INVALID boot is repeated ONCE; the repeat is C2. C1 is not a reading. (Exit code 3 = INVALID.)
+
+4.2 C2, with --desktop yes --pointer yes (his "desktop sì, puntatore sì"):
+    G1 PASS the probe's lines follow spec 8's grammar (54 lines, end state END)
+    L0 PASS the probe image booted; dma=0x0000000000b50000 dma_len=544768; isr_a=0 (the baseline)
+    L1 INFO firmware 0x6aa8097a, board revision 0x00a03115
+    L2 INFO the root complex as the firmware left it: rev=0x00000000 status=0x00000000 swinit=0x00000003 hdbg=0x00000000 miscctl=0x00000000 id=0x00000000 class=0x00000000 hdr=0x00000000
+    L3 INFO the reset bits read back: swinit=0x00000001 hdbg=0x00200000 ok=1
+    L4 PASS mode=rc diff=none
+    L5 PASS link up=1 after 100000 us (within 200 ms)
+    L6 INFO spread spectrum and link status: set=1 ssc=1 pll=1 lnksta=0x9012
+    L7 INFO the bridge header: id=0x271114e4 class=0x06040020 hdr=0x00010000 bus=0x00010100/0x00010100 mem=0xfbf0f800/0xfbf0f800 cmd=0x00000006/0x00100006 diff=cmd
+    L8 PASS the VL805 id=0x34831106, w50 before the notify 0x00000000, pre=0
+    L9 INFO form A recognised=1 link=up evidence=1 w50=0x000138c0
+    L9b INFO form A diff=none
+    L10 INFO absent: form B was not sent
+    L11 PASS controller alive=1 hciver=0x0100 caplen=0x20 cnr_us=1
+    L12 INFO the capability registers: hcs1=0x05000420 hcs2=0xfc000031 hcs3=0x00e70004 hcc1=0x002841eb dboff=0x00000100 rtsoff=0x00000200 hcc2=0x00000000 slots=32 intrs=4 ports=5 ist=1 erstmax=3
+    L13 INFO the operational registers before S10: usbcmd=0x00000000 usbsts=0x00000001 pagesize=0x00000001 crcr=0x00000000 dcbaap=0x00000000 config=0x00000000
+    L14 INFO 4 extended capabilities
+    L15 INFO the ports before Run: n=5 p1=0x40200e03 p2=0x000002a0 p3=0x000002a0 p4=0x000002a0 p5=0x000002a0
+    L16 PASS after HCRST usbsts=0x00000011 (HCH=1, HSE=0, HCE=0, CNR=0 wanted)
+    L17 INFO the addresses given to the controller: dcbaa=0x0000000000b50000 sparr=0x0000000000b51000 sp=31 cr=0x0000000000b53000 er=0x0000000000b54000 erst=0x0000000000b52000
+    L17r PASS the structures read back, diff=none
+    L18 PASS after Run usbsts=0x00000010 isr_a=1
+    L19 INFO 3 events; type 34 port 1 code 1
+    L20 PASS No Op code=1 slot=0 ptr=0x0000000000b53000 (want 1, 0, cr)
+    L21 PASS Enable Slot code=1 slot=1 ptr=0x0000000000b53010 (want 1, 1, cr + 16)
+    L22 INFO the ports after Run: n=5 p1=0x400202e1 p2=0x000002a0 p3=0x000002a0 p4=0x000002a0 p5=0x000002a0
+    L23 INFO Stop: t_us=1030 usbsts=0x00000011
+    LD PASS disable rs=0 why=none hch=1 cmd=0x00000000/0x00100000
+    L24 FAIL RESULT FAIL step=S3 reason=serror isr_a=1 isr_base=0
+    SE FAIL isr_a=1 first on L5
+    H1 CONFIRMED the root complex's block at 0xFD50_0000 answered (L2 printed)
+    H2 CONFIRMED ok=1 diff=none
+    H3 CONFIRMED reset readback ok=1, link after the release up=1
+    H4 CONFIRMED STATUS=0x000000b0 mode=rc
+    H5 CONFIRMED bus-1 configuration read id=0x34831106
+    H6 CONFIRMED id=0x34831106 (want 0x34831106)
+    H7 REFUTED root port Type 1 NOT as expected (hdr=0x00010000 class=0x06040020 diff=cmd); device Type 0 as expected (class=0x0c033001 hdr=0x00000000)
+    H8 CONFIRMED the controller lives after form A; A suffices
+    H9a CONFIRMED evidence met, the controller alive, w50=0x000138c0 >= 0x000138c0
+    H9b CONFIRMED w50 0x00000000 before, 0x000138c0 after, and the controller lives
+    H10 CONFIRMED HCIVERSION=0x0100 (want 0x0100)
+    H11 CONFIRMED ports=5 slots=32 csz=0 spb=31 pagesize=0x00000001
+    H12 CONFIRMED 2 Supported Protocol capabilities: USB 2 port 1 IHI found, USB 3 ports 2-5 found, slot type 0 yes
+    H13 CONFIRMED the No Op completed, code=1
+    H14 CONFIRMED No Op code=1, Enable Slot code=1
+    H15 REFUTED a port-1 status change seen; p1=0x400202e1 CCS=1 speed=0
+    H16 CONFIRMED rev=0x00a03115: new-style 1, memory 2 (2 = 1 GB), manufacturer 0, processor 3 (3 = BCM2711), type 0x11 (0x11 = 4B), revision 5
+    H17 INFO lnksta=0x9012: speed 2, width 1 (UNCONFIRMED decode: the masks were not read at the pin)
+    E1 INFO pre=0 (no flag)
+    B1 PASS no [SMP] FATAL line
+    B2 PASS no WARNING flip-mbox line
+    B3 PASS 44 Kickstart status lines after [USBP] end (at least 3 wanted)
+    B4 PASS the banner carries usb-probe=on
+    D1 PASS his report: Workbench 1.3 at the desktop: yes
+    D2 PASS his report: the pointer moves with the mouse: yes
+    S1 VERDICT FAIL (RESULT FAIL step=S3 reason=serror, SE)
+    exit=1
+    Exit code 1 = FAIL. G1 PASS: the capture is well formed, the grammar's end state END (no hang, no truncation).
+
+
+5. WHAT C2 SHOWS - ESTABLISHED AND INFERRED KEPT APART
+-------------------------------------------------------
+
+5.1 Established by the capture [OBS], line by line where it matters
+  - L0 isr_a=0: no SError pending when the probe began. L1: firmware 0x6aa8097a, board revision 0x00a03115.
+  - L2 (S0, all eight reads made BEFORE S1 touched anything): rev=0 status=0 swinit=0x00000003 hdbg=0 miscctl=0 id=0
+    class=0 hdr=0. SW_INIT_1 read 0x3: bit 1 (the bridge reset, Linux :155) and bit 0 (PERST#, Linux :152) both set when
+    the probe arrived. Every other register of S0 read 0.
+  - L3: after S1, swinit=0x00000001 (bridge released, PERST# asserted), hdbg=0x00200000 (SERDES_IDDQ clear) ok=1.
+  - L4: every S2 write read back equal (diff=none); status=0x00000080 (RC mode, bit 7), mode=rc. The same STATUS register
+    read 0 on L2 and 0x80 on L4; MISC_CTRL read 0 on L2 and its rmw readback on L4 is 0x88003480.
+  - L5: link up=1 at t_us=100000 (the first poll after the 100 ms wait), status=0xb0, isr_a=1. L5 is the FIRST isr_a
+    sample after L0 (L1-L4 carry none: spec 7, ADR-0089 conventions row "ISR_EL1 checkpoints at the start of S0, after
+    S3, S6, S7, S11"). So an SError became pending somewhere between L0's sample and L5's: that window holds the DMA
+    check, the two mailbox property calls of L1, S0's eight reads, S1, S2 and S3. The capture does not say where.
+  - Every later isr_a reads 1 (L8, L9, L18, L24): once pending, it stayed pending (DAIF.A masked, nothing takes it).
+  - L7: the root port: id=0x271114e4 class=0x06040020 hdr=0x00010000 (Type 1, 0x01 in 23:16; class 0x060400 in 31:8);
+    bus and mem read back equal; cmd written 0x00000006, read 0x00100006, so diff=cmd. Bit 20 of the dword at 0x04 is
+    bit 4 of the Status register at 06h (Intel 615212-003 Table 14-1, PDF p.336: "4h 2 PCI Command", "6h 2 PCI Status")
+    [VENDOR, positions only]; the Command half (15:0) read back exactly as written.
+  - L8: the VL805: id=0x34831106 class=0x0c033001 hdr=0 bar0=0x00000004 (64-bit type) cmd=0x00100000 (its own Status
+    half carries the same bit 20) w50=0 w60=0x00002030 pre=0.
+  - L9: form A recognised (code 0x80000000, tag bit 31), rt_us=90184, link=up, w50 0 -> 0x000138c0, evidence=1;
+    cmd after the notify 0x00100146. L9b: diff=none. L10 absent (B not sent).
+  - L11: bar0_size 4096, bar0 0xf8000000/0xf8000004 (bit 2, the BAR's type bits, read back), cmd 0x00000006/0x00100006,
+    caplen 0x20, hciver 0x0100, cnr_us=1, alive=1.
+  - L12-L14: 5 ports, 32 slots, csz 0, spb 31, ac64 1, ppc 1; Supported Protocol: USB 2.0 port 1 count 1 HSO 1 IHI 1;
+    USB 3.0 ports 2-5; slot type 0; IDs 1 (Legacy) and 10 also present.
+  - L15 (before HCRST): p1=0x40200e03: CCS 1, PED 1, PLS 0 (U0), PP 1, speed 3, PRC 1, DR 1; p2-p5 0x2a0 (PP, RxDetect).
+  - L16-L21: HCRST done (usbsts 0x11: HCH 1, bit 4 PCD), structures read back (diff=none), Run (usbsts 0x10), events:
+    type 34 for port 1 code 1, then No Op CCE code 1 slot 0 ptr = cr, Enable Slot CCE code 1 slot 1 ptr = cr + 16.
+  - L22 (after Run): p1=0x400202e1: CCS 1, PED 0, PR 0, PLS 7, PP 1, speed 0, CSC 1, DR 1; p2-p5 unchanged.
+  - L23: stop in 1030 us, usbsts 0x11. LD: rs=0 hch=1 cmd 0x00000000/0x00100000 (bits 1-2 clear). L24: RESULT FAIL
+    step=S3 reason=serror isr_a=1 isr_base=0; "[USBP] end"; then 44 Kickstart status lines; his "desktop sì, puntatore sì".
+
+5.2 Established by this Gate in the sources, each line read at its pin (Manifest §6.4)
+  Linux v6.12 adc21867, drivers/pci/controller/pcie-brcmstb.c, blob 9321280f (re-hashed with git hash-object):
+    :764-766  brcm_pcie_bridge_sw_init_set_generic: a readl and a writel of PCIE_RGR1_SW_INIT_1 only.
+    :1842-1846 probe: clk_prepare_enable, then bridge_sw_init_set(pcie, 0): the driver's first register access.
+    :1038-1059 setup: bridge reset asserted (:1039), PERST# asserted on BCM2711 (:1043-1045), usleep_range(100, 200)
+              (:1052), "Take the bridge out of reset" (:1054-1055), and only then readl(HARD_DEBUG) (:1059).
+    :1584-1588 resume: "/* Take bridge out of reset so we can access the SERDES reg */" (:1584), bridge_sw_init_set(0)
+              (:1585), then readl(HARD_DEBUG) (:1588). This comment CARRIES the claim for HARD_DEBUG (the SERDES reg,
+              0x4204) only: its access follows the bridge's release, by the authors' own statement.
+    :1884     REVISION read after brcm_pcie_setup returned (:1880).
+    :710-712  "Accesses to the RC go right to the RC registers if !devfn": root-bus configuration accesses are not
+              guarded by link-up (only a non-root bus is, :714-716).
+    :1141-1143 "For config space accesses on the RC, show the right class for a PCIe-PCIe bridge (the default setting
+              is to be EP mode)."
+    :152, :155 PERST# mask 0x1, bridge reset mask 0x2; :1661 SW_INIT_1 = 0x9210; :1699-1705 bcm2711_cfg uses the generic
+              bridge_sw_init_set.
+  U-Boot v2026.10 55084065, drivers/pci/pcie_brcmstb.c, blob 1b03b0a7: :598 brcm_pcie_do_reset only for BCM2712; :606
+    bridge reset set; :610 PERST#; :615 udelay(100); :618 the release; :621-622 HARD_DEBUG, the first other access;
+    :216-221 the bridge reset is SW_INIT_1 only.
+  Circle Step51.1.1 7a81e1b4, lib/bcmpciehostbridge.cpp, blob 49013d91 (consult only, "decisione b"): :421-422 bridge
+    reset, :425-426 PERST#, :429 wait, :431-432 release, :434 HARD_DEBUG, :438-439 "Grab the PCIe hw revision number",
+    REVISION read after the release.
+  rpi-6.12.y dcc3a57b, the same file, plain copy blob 59743e0a: :413-419 (BCM2712's RESCAL block) "... turning off PCIe
+    controller #1 prevents access to the RESCAL register blocks ... depending upon the bus fabric we may get a timeout
+    (UBUS/GISB), or a hang (AXI)."; :2108 the same "Take bridge out of reset so we can access the SERDES reg".
+  Established from these: no lineage source accesses any root-complex offset other than 0x9210 before the bridge reset
+  is released [HYP, one witness]; and the lineage states for HARD_DEBUG that the release is what allows its access.
+  S0 as ratified (usb_probe.md:289) read seven other offsets first. That difference is established; that it caused C2's
+  zeros, C1's long stall or C2's SError is not.
+  Citation check of the investigation: every line of it re-read here (those above, and Linux :1492-1497) is exact and
+  carries what it is cited for. NOT re-read: its rpi :2482-2486, :1379-1399, :2524 (the same order in the downstream
+  tree); nothing in this record or in the draft rests on them. (This Gate first mis-counted rpi :413-419, Linux
+  :710-712 and :1141-1143 by one line in its own reading, and corrected them before committing; recorded, not hidden.)
+
+5.3 Inferred, NOT established [INF]
+  - That the zeros on L2 are not the registers' contents but the bus's answer to accesses made while the bridge was in
+    reset. Supporting: STATUS 0 on L2 and 0x80 on L4 (bit 7 is no value S1 or S2 writes); MISC_CTRL 0 then 0x88003480
+    (that one S2 writes); SW_INIT_1, the one register the lineage touches in reset, read a plausible 0x3.
+  - That the stall of C1's boots and C2's "at least 1 minute" (his words) was spent in S0's reads. Supporting: the
+    probe's only unbounded waits are S0's register loads and mbox_call (L9's rt_us=90184 shows a fast mailbox); the
+    designed worst case of every bounded wait is about 4.9 s (usb_probe.md:488). Nothing in either capture times S0.
+  - That C2's SError was raised by S0's reads. The capture places it only in the window of 5.1 (L1's mailbox calls,
+    S0, S1, S2, S3). The rpi :413-419 analogy (another chip, another block) says only that in this driver family an
+    access behind a bridge in reset can time out; that BCM2711 raises an SError on it is not stated by any source read.
+  - That C1's two boots would have gone on as C2 did had he waited. Supporting: C2 is the same image and reached
+    "[USBP] end"; his words.
+  NOT USED AS A PREMISE: the rpi-eeprom release notes (439fc2e9; local copy rn2711.md sha256 ed2e1557...) :902-905 ("Leave
+  PCIe RC in reset state when loading start.elf except for USB-MSD mode", an item headed "## 2021-06-17 - Avoid
+  unnecessary PCIe probe on CM4 - BETA") and :1198-1199 (headed "## 2020-06-12 Improve support for powered USB SATA devices
+  - BETA"). ADR-0088 S3 admits rpi-eeprom for "the dedicated VL805 EEPROM rule, the VL805 firmware versions in the release
+  notes"; the bootloader's PCIe handover state is another subject. Widening it is his (docs/gate4/domande.txt, D2). The
+  corrective does not need it: the board itself read SW_INIT_1 = 0x3 on L2 [OBS], i.e. the bridge in reset when the probe
+  arrived.
+
+5.4 The investigation (gate-deep-investigation on Fable, host only)
+  docs/gate4/s1_hang_investigation.txt, committed here byte for byte from the trial worktree (sha256
+  a0723c5f0de1ac7c75dfd47fd29e53148b92b45a85bf5ad993134522ae8d6fbc; the trial worktree's copy left in place, uncommitted
+  there). Written when only C1 existed. Its ranked hypotheses are named I-H1..I-H5 here, to keep them apart from ADR-0089's
+  H1-H17. Its I-H1 (the RC in reset at handover; reads behind the reset do not complete normally) is now joined by C2: the
+  reads returned 0 after a long time and an SError was pending by L5, a slow path rather than a permanent hang [INF]. Its
+  corrective (its section 6) is the basis of the draft amendment (docs/adr_0089_a1_draft.txt). Its section 6 (d)'s
+  discrimination table assumed a boot still reading S0 in reset; with A1 no read is made behind the reset, so the next boot
+  cannot confirm I-H1 directly; it can only show whether the slow path and the SError are gone when the reads are moved
+  (stated in the draft, A1.10).
+
+
+6. EVERY HYPOTHESIS ROW (the reader's state; this Gate's note where the state's ground is weak)
+-------------------------------------------------------------------------------------------
+
+| row | reader | the value | note |
+| H1  | CONFIRMED | L2 printed | by its ratified rule ("L2 printed at all", ADR-0089:484). Weak ground: seven of L2's eight values are the zeros of 5.3. The block's answering is better shown by L3/L4's readbacks. A1 changes the rule. |
+| H2  | CONFIRMED | ok=1 diff=none | |
+| H3  | CONFIRMED | ok=1, link after release | |
+| H4  | CONFIRMED | STATUS 0xb0, rc | |
+| H5  | CONFIRMED | id 0x34831106 | |
+| H6  | CONFIRMED | 0x34831106 | |
+| H7  | REFUTED | root port hdr 0x01, class 0x060400, diff=cmd; device as expected | refuted by the COMPARISON, not by the layout: S5's check compared the whole dword at 0x04 (usb_probe.md:238-239, :346-348), Command and Status together, and the Status half's bit 4 (dword bit 20) read 1 after a write of 0. The Command half read back as written. A spec defect (section 7, D-2). |
+| H8  | CONFIRMED | form A suffices | |
+| H9a | CONFIRMED | evidence, alive, w50 0x000138c0 | |
+| H9b | CONFIRMED | w50 0 -> 0x000138c0, alive | |
+| H10 | CONFIRMED | HCIVERSION 0x0100 | |
+| H11 | CONFIRMED | ports 5, slots 32, csz 0, spb 31, pagesize 1 | |
+| H12 | CONFIRMED | USB 2 port 1 IHI 1; USB 3 ports 2-5; slot type 0 | |
+| H13 | CONFIRMED | No Op code 1 | |
+| H14 | CONFIRMED | No Op 1, Enable Slot 1 | |
+| H15 | REFUTED | p1 0x400202e1: CCS 1, speed 0 | the EXPECTATION was wrong, not the board: "at high speed after Run" (ADR-0089:499; spec :598) contradicts xHCI 1.2c on a USB2 protocol port, which port 1 is (L14): the Port Speed "field is invalid on a USB2 protocol port until after the port is reset" (p.376); "software shall write a '1' to this flag to transition a USB2 port from the Polling state to the Enabled state" (PR, p.373); Table 5-28 maps the USB2 Disabled state to PLS Polling, "PP and CCS = '1', and PE and PR = '0' for a USB2 port" (p.380, footnote 99) [PRIMARY]. The probe resets no port. What the board read (CCS 1, PED 0, PLS 7, PP 1, speed 0, a type 34 for port 1) is the state the primary rule predicts. A spec defect (section 7, D-3). |
+| H16 | CONFIRMED | 0x00a03115 | |
+| H17 | INFO | lnksta 0x9012 (speed 2, width 1, decode unconfirmed) | |
+| E1  | INFO | pre=0 | R-USBP-FWEVID does not fire (no FAIL S7, pre=0). |
+| SE  | FAIL | isr_a=1 first on L5 | the verdict's row. |
+The hypotheses never enter the verdict (ADR-0089 D8.6). H15 and the Gate 0 record: the Gate 0 research placed the hub on
+the USB 2.0 side (gate0_research.md:466-469, quoting usb-bus-on-raspberry-pi.adoc:34 [VENDOR], "The USB 2.0 lines on all
+four ports are connected to a single USB 2.0 hub within the VL805"; re-read here at sha256 b5ee38f0...) and said only that
+Port Status Change Events "may precede them (the internal hub on port 1) [INF]" (:516-517). It stated no speed. H15's
+"at high speed" entered at Gate 1 as [INF] from H12 (ADR-0089:499) and L22's "p1 CCS = 1 at speed 3 (high speed: the
+internal hub) [INF]" (spec :598). So H15 did NOT contradict the Gate 0 record's topology; it contradicted the xHCI rule
+for a USB2 protocol port, which no Gate cited for it. The topology the Gate 0 record states is what the board shows:
+port 1 is the USB 2 port (L14 major 2, port 1, count 1, IHI 1), connected (CCS 1), non-removable (DR 1, p.379).
+Recorded, not judged: L15 shows port 1 ENABLED at high speed (PED 1, U0, speed 3, PRC 1) BEFORE the probe's HCRST, i.e.
+someone reset that port before the probe arrived; who is not known (not inferred).
+
+ADR-0088's register rows owned by S1 (ADR-0089 Amends row 4): "HCIVERSION = 0x100 on the board's VL805": read 0x0100 (L11).
+"The PCI header layout on the board": the root port Type 1 (hdr 0x01, class 0x060400) and the device Type 0 (class
+0x0c0330, hdr 0x00) as expected (L7, L8). Both are observations of a valid boot; their closure is entered at R0567's
+freeze, not by this record.
+U10 ("the state the firmware leaves", docs/research/usb_native/findings.md:864-866): answered by L2's swinit=0x00000003,
+the bridge reset and PERST# asserted at handover [OBS]; the rest of L2 is not a reading of the handover state (5.3).
+
+
+7. DEFECTS FOUND BY THIS SITTING (recorded, not silently corrected)
+------------------------------------------------------------------
+
+D-1 S0's ORDER (design defect, Gate 0 onwards). gate0_research.md:109-114 designed S0 as "Read before touching (U10)"
+    of SW_INIT_1, STATUS, REVISION, HARD_DEBUG, MISC_CTRL and the root port's header, with the rule "Reading the RC's own
+    block needs no link (only bus >= 1 aborts without link, Linux :714-716) [HYP]". The link was considered; the bridge
+    reset was not, though the same lineage releases it before every such access (5.2). Carried unchanged through Gate 1
+    (usb_probe.md:286-290), three blind Gate 2 attempts and Gate 3. The host could not see it: the fake controller starts
+    with SW_INIT_1 = 0 (fake_xhc.c:94, memset of g_rc) and answers every RC offset at any time, a modelling choice that
+    diverged from the board.
+D-2 H7's COMPARISON (spec defect). §6.2's check() compares the written and read dwords (usb_probe.md:238-239); S5 writes
+    the dword at RC+0x04 "the Status half written 0 so that no status bit is cleared whatever its kind [CONV]" (:346-347)
+    and then compares the whole dword, so any Status bit that reads 1 refutes H7 though the Command half is as written. The
+    fake modelled RC+0x04 as a plain 32-bit store (fake_xhc.c:96, :559), so the host's nominal golden read diff=none where
+    the board reads diff=cmd. The VL805's Command readback (L11) shows the same bit; it is printed, not compared, so it
+    refuted nothing.
+D-3 H15's EXPECTATION (spec defect). Section 6, H15 row. An [INF] built without reading the primary rule that governs it.
+D-4 The reader's H1 rule ("L2 printed at all") reports CONFIRMED on a line whose values are, by inference, not the
+    registers' (section 6, H1 row). A weak rule, not a wrong verdict; A1 replaces it.
+D-5 The sitting plan's "(circa un minuto)" to the desktop (docs/gate1/sitting_plan.md:19) did not bound the wait before a
+    hang may be declared; C1's two boots were powered off early. The S1b sheet says three minutes.
+No test-authoring bug was found in the reader or in the host tests beyond D-1's and D-2's modelling choices of the fake;
+the reader's grammar, its INVALID rule (ii) and its SError row behaved as specified on both captures.
+
+
+8. WHAT FOLLOWS (nothing frozen, nothing ratified by this record)
+------------------------------------------------------------------
+
+- The corrective, as DRAFTS for his ratification after the coordinator's blind Gate 2:
+  releases/R0567_USB_Board_Probe/docs/adr_0089_a1_draft.txt (ADR-0089 Amendment A1, PROPOSED) and
+  releases/R0567_USB_Board_Probe/specs/usb_probe_rev5_delta.txt (the spec's revision 5 as a delta against revision 4 at
+  3d080566, with the S1b sitting sheet). No src/ change, no image, no ratified status written.
+- His questions: releases/R0567_USB_Board_Probe/docs/gate4/domande.txt (Italian).
+- AT-9 is FAILED on this reading; the release is not frozen (Gate 5 is a separate step). Bare-Metal Target Validation of
+  the corrective (sitting S1b, one boot) is his alone.
