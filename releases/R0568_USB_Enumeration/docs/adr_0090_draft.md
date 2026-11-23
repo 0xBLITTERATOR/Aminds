@@ -3,7 +3,7 @@ ADR-0090 - Native USB Input's host stack on core 3: the USB worker and its rule 
 
 Status: PROPOSED, revision 4 (2026-11-23, after Gate 2 attempt 3). Gate 2 attempt 3 (narrow, blind, Opus) returned
   BLOCKED on B3-1 with conditions C3-1..C3-6 and notes N3-1..N3-6 (docs/gate2/blind_review_3.md); revision 4 applies every
-  fix exactly as the review specifies it (docs/gate2/response_3.txt); the review: a mechanical check of exactly those
+  fix exactly as the review specifies it (docs/gate2/response_3.md); the review: a mechanical check of exactly those
   lines then suffices. Before it, Gate 2 attempt 2 (narrow, blind, Opus) returned
   BLOCKED on B2-1 and B2-2 with conditions C2-1..C2-7 and notes N2-1..N2-8, the design unchanged
   (docs/gate2/blind_review_2.md); revision 3 applied every finding (docs/gate2/response_2.md). Before it, Gate 2 attempt
@@ -1073,7 +1073,7 @@ REVISION LOG
 ------------
 
 - Revision 4 (2026-11-23, after Gate 2 attempt 3, BLOCKED on B3-1; docs/gate2/blind_review_3.md, dispositions in
-  docs/gate2/response_3.txt; every fix as the review specifies it): B3-1 the VOID table closed over consequences (D15.5
+  docs/gate2/response_3.md; every fix as the review specifies it): B3-1 the VOID table closed over consequences (D15.5
   (a), (c)); C3-1 §9.2.6.1 quoted, the reading [INF], the worst case, the 10 s cap, the clock (D13.5, conventions);
   C3-2 U5 the whole seven-instruction block, U2's file-wide counts (U2, U5); C3-3 U5 against fixed literals (U5); C3-4
   the P2 table's H8/H9 row aligned with D15.4, the H9a.w50-is-version part (P2 table); C3-5 the failed disable (D8.1,

@@ -15,7 +15,7 @@ modificano una tua regola gia' ratificata (non sono solo "note datate"). Si fa o
 prima che tu ratifichi.
 
 Aggiornato dopo il terzo Gate 2 cieco (BLOCCATO su una correzione, B3-1, piu' sei condizioni e sei note, tutte applicate
-esattamente come le chiede la revisione; docs/gate2/response_3.txt). Cambiano le righe 13, 15, 18 e il "DA DECIDERE":
+esattamente come le chiede la revisione; docs/gate2/response_3.md). Cambiano le righe 13, 15, 18 e il "DA DECIDERE":
 la riga 13 conta ora NOVE righe della tabella che cambiano tue regole (si aggiunge la 4b). Basta un controllo meccanico
 di quelle righe prima che tu ratifichi.
 Le tue decisioni gia' prese valgono e non si richiedono: "decisione b", Q1-Q10 "tutte raccomandate", la Roadmap v2.3 e

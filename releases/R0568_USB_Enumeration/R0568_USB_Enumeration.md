@@ -2,7 +2,7 @@ R0568 - NATIVE USB INPUT, P3: ENUMERATION ON CORE 3 (the worker, the xHCI host, 
 ====================================================================================================================
 
 Status (2026-11-23): Gate 2 attempt 3 (narrow, blind, Opus) BLOCKED on B3-1 with C3-1..C3-6 and N3-1..N3-6
-(docs/gate2/blind_review_3.md); every fix applied exactly as the review specifies it (docs/gate2/response_3.txt); next
+(docs/gate2/blind_review_3.md); every fix applied exactly as the review specifies it (docs/gate2/response_3.md); next
 the coordinator's mechanical check of those lines, then his ratification. Before it: Gate 2 attempt 2 (narrow, blind,
 Opus) BLOCKED on B2-1 and B2-2 with C2-1..C2-7 and N2-1..N2-8, the
 design unchanged (docs/gate2/blind_review_2.md); all applied in revision 3 (docs/gate2/response_2.md); next a third

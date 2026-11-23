@@ -2,7 +2,7 @@ SPEC - R0568 *USB enumeration on core 3* (P3 of Native USB Input): Gate 1's tech
 ===================================================================================================
 
 Status: revision 4, 2026-11-23, after Gate 2 attempt 3 (narrow; BLOCKED on B3-1, conditions C3-1..C3-6, notes N3-1..N3-6:
-docs/gate2/blind_review_3.md; every fix applied exactly as the review specifies it, docs/gate2/response_3.txt). Revision 3
+docs/gate2/blind_review_3.md; every fix applied exactly as the review specifies it, docs/gate2/response_3.md). Revision 3
 followed attempt 2 (narrow; BLOCKED on B2-1 and B2-2, conditions C2-1..C2-7, notes
 N2-1..N2-8: docs/gate2/blind_review_2.md; every finding applied, docs/gate2/response_2.md). Revision 2 followed attempt
 1 (BLOCKED on B-1 (a)-(d), conditions C-1..C-15, notes N-1..N-13:
@@ -707,8 +707,11 @@ IS INVALID, R0567's C-11 form).
       THE CLOSURE RULE (revision 4, Gate 2 B3-1): a row that needs the controller running uses C1's parts, and a row that
       needs the hub uses T1's, because a refuted controller part makes the controller DEAD (polls stop, nothing is
       enumerated) and every such row then fails as a consequence; the table above is that rule applied.
-      H9a.w50-is-version counts as standing when H9a is CONFIRMED or INFO (its printed w50 then decides the quirk exactly as
-      the image decides it), and as not standing when REFUTED or NOT-REACHED.
+      H9a.w50-is-version counts as standing ONLY when H9a is CONFIRMED; INFO, REFUTED and NOT-REACHED count as not standing.
+      (Coordinating session's correction at the mechanical check, 2026-11-23: INFO is R0567's reading "one boot cannot tell an
+      older firmware from a word that is not the version", so whether the TT-quirk selection matches this VL805 is not
+      established; a T2/T3/T5 failure then rests on a P2 fact, which is what Gate 2 C3-4 asked the table to void. The VOID
+      line still prints P3's own failure detail, so a real P3 fault in the full-speed path is shown, not hidden.)
       How a reading counts for a part: CONFIRMED -> stands; INFO -> its printed value, standing if it meets the part's
       condition, REFUTED for P3 if not; REFUTED -> refuted only if the printed value fails the part's condition (H11
       refuted by MaxPorts = 4 leaves H11.MaxSlots>=8 standing); NOT-REACHED -> not standing; for P1, the RESULT line
@@ -1123,7 +1126,7 @@ AT-12 Every [P2:Hn] of ADR-0090 re-read against S1's reading and recorded (ADR-0
 16. REVISION LOG
 ----------------
 
-- Revision 4 (2026-11-23, after Gate 2 attempt 3; docs/gate2/response_3.txt; every fix as the review specifies it): B3-1
+- Revision 4 (2026-11-23, after Gate 2 attempt 3; docs/gate2/response_3.md; every fix as the review specifies it): B3-1
   (8 C2, V's table and closure rule, T-READ2 (e), K53); C3-1 (6.5); C3-2 (U2, U5, U6, MU5d); C3-3 (U5, K45); C3-4 (8 V);
   C3-5 (6.6, 6.12, N13, K54); C3-6 (6.12, 7.1); N3-1 (U4); N3-2 (6.12); N3-4 (N29); N3-5 (8's VOID header, the selftest's
   mutant list, N24's typo); N3-6 (U5).
