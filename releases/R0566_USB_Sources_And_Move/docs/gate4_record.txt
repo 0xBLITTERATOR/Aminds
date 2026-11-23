@@ -11,8 +11,9 @@ His standing instruction, verbatim, to the session's plan (merge main, redo the 
 check_cck_structure.sh's base to R0565's board-validated image so that R0566 needs no Spooky Town boot, then freeze and merge without
 a board sitting): "ok avvia automaticamente e non chiedermi conferma".
 
-Status: GATE 4 PASSED for AT-1..AT-6 and AT-9 on the new base; AT-7 and AT-8 are read at the freeze verify (section 3), whose
-result docs/gate5_freeze.txt records. Nothing was done on the board, and nothing was prepared for it.
+Status: GATE 4 PASSED, AT-1..AT-9: AT-1..AT-6 and AT-9 on the new base; AT-7 and AT-8 at the freeze verify (section 3), VERIFY_EXIT=0
+(docs/gate5_freeze.txt). [2026-11-23: this said AT-7 and AT-8 were still to be read, true until the freeze verify. Fixed, not worked
+around.] Nothing was done on the board, and nothing was prepared for it.
 
 -----------------------------------------------------------------------------------------------------------------------------
 1. What changed since Gate 3: main moved
@@ -50,9 +51,11 @@ its name, r0565-f, read from it; anything later still refuses. Dated note in the
              test_pad_quirk 9, test_am_keymap "All keymap tests passed.", test_am_hid_report 28, test_am_hid_mount 26,
              test_dm_firmware 1): the same counts as at Gate 3.
  AT-6  PASS  P-3 (e): check_usbhid_move.sh FAILS at B (M1 M2 M4 M7), passes P0 and M1-M7 at R; --selftest 13/13 mutants killed.
- AT-7  at the freeze verify: the ten units compile freestanding inside verify (tools/check_rpi4_driver_syntax.sh). Gate 3 read it
-             PASS on the old base; the script and the units are unchanged by the merge.
- AT-8  at the freeze verify: a clean clone of the freeze commit, alone, under the timing lock (docs/gate5_freeze.txt).
+ AT-7  PASS at the freeze verify: the ten units compile freestanding from src/hal/usbhid/ inside verify, then "[PASS] the input
+             driver and RP2040 firmware logic compile freestanding" (docs/gate5/verify_record_freeze.txt). [2026-11-23: this row said
+             "at the freeze verify", true until it ran. Fixed, not worked around.]
+ AT-8  PASS at the freeze verify: a clean clone of the freeze commit 4e878305, alone, under the timing lock: VERIFY_EXIT=0 at attempt
+             1, 34,525 [PASS] lines, no line beginning [FAIL] (docs/gate5_freeze.txt section 2). [2026-11-23: as AT-7.]
  AT-9  none: zero sittings (spec 6). Every Pi image is cmp-identical with and without R0566, and the F image is the shipped image
              already on his card; the RP2040 image is the file already on his RP2040. Nothing to boot, nothing to flash.
 
