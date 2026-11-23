@@ -1,9 +1,12 @@
 ADR-0090 - Native USB Input's host stack on core 3: the USB worker and its rule set, the event stream, the xHCI host, the hub driver, enumeration, hot-plug and error recovery
 =====================================================================================================================================================================
 
-Status: PROPOSED, revision 3 (2026-11-23, after Gate 2 attempt 2). Gate 2 attempt 2 (narrow, blind, Opus) returned
+Status: PROPOSED, revision 4 (2026-11-23, after Gate 2 attempt 3). Gate 2 attempt 3 (narrow, blind, Opus) returned
+  BLOCKED on B3-1 with conditions C3-1..C3-6 and notes N3-1..N3-6 (docs/gate2/blind_review_3.md); revision 4 applies every
+  fix exactly as the review specifies it (docs/gate2/response_3.txt); the review: a mechanical check of exactly those
+  lines then suffices. Before it, Gate 2 attempt 2 (narrow, blind, Opus) returned
   BLOCKED on B2-1 and B2-2 with conditions C2-1..C2-7 and notes N2-1..N2-8, the design unchanged
-  (docs/gate2/blind_review_2.md); revision 3 applies every finding (docs/gate2/response_2.md). Before it, Gate 2 attempt
+  (docs/gate2/blind_review_2.md); revision 3 applied every finding (docs/gate2/response_2.md). Before it, Gate 2 attempt
   1 (blind, Opus) returned BLOCKED on
   four citations, B-1 (a)-(d), with conditions C-1..C-15 and notes N-1..N-13, and found the architecture's shape sound
   (docs/gate2/blind_review_1.md); revision 2 applied every finding (docs/gate2/response_1.md). It goes next to a third
@@ -79,9 +82,10 @@ Satisfies: Roadmap v2.3 §9B, P3's row ("The worker on core 3; port power, reset
   (0084:376): 'core 3 stays idle' | core 3's USB worker and its worker rule set | P3"; ADR-0088's Register row "the four
   USB 2.0 package files on chapter 9/11 subjects ... owed ... P3's Gate 2" (0088:148).
 Amends (the AMENDMENT rows of the table at the end; revision 3, Gate 2 N2-3: revision 2 listed annotations here too):
-  ADR-0079 D1.3 (row 1), ADR-0084 D1.1 (row 2), ADR-0074 D8.1-D8.2 (row 4) and D3 step 9 (row 4a), ADR-0084 D3.5 as
-  amended by ADR-0089 row 1 (row 5), ADR-0089 D3 (row 7) and D6.3 (row 9), ADR-0075 D5 as amended by ADR-0084 row 3a
-  (row 11). Annotates: ADR-0084 Amends row 1 (row 2), ADR-0079 D3 W1 (row 3), ADR-0081 D2.2 and D10.7 (row 4b), ADR-0089
+  ADR-0079 D1.3 (row 1), ADR-0084 D1.1 (row 2), ADR-0074 D8.1-D8.2 (row 4), D3 step 9 and D8.3's wake-source list (row
+  4a), ADR-0081 D2.2 (row 4b; revision 4, Gate 2 N3-3), ADR-0084 D3.5 as amended by ADR-0089 row 1 (row 5), ADR-0089 D3
+  (row 7) and D6.3 (row 9), ADR-0075 D5 as amended by ADR-0084 row 3a (row 11). Annotates: ADR-0084 Amends row 1 (row 2),
+  ADR-0079 D3 W1 (row 3), ADR-0081 D10.7 (row 4b), ADR-0089
   D1.2 (row 6), D4 (row 8) and D8.4 (row 9a), ADR-0034 A2.4 (P3 row, row 10), ADR-0088 S1 and its Register (row 12),
   ADR-0074 D4.5
   (R-SMP-MAPCOUPLE), SIMD Paths' R-PRES-CORE3. Not amended: ADR-0008, ADR-0057, ADR-0068, ADR-0070.
@@ -195,7 +199,12 @@ D1 - The HAL units (PROPOSED)
    with a non-zero constant initialiser and no zero-initialised automatic aggregate above 16 bytes [CONV: the 16 is a
    bound written down, not GCC's documented threshold; such objects are filled field by field or by a volatile loop],
    and the proof is mechanical, not argued: U4 requires every .rodata* section of the four objects to be of size 0
-   (objdump -h), U3 forbids memset and memcpy, and Gate 3 shows both on the real units (SPEC 13, AT-4). So the linked ELF shows their call graph and the LTO input set of the image gains only the main.c
+   (objdump -h), U3 forbids memset and memcpy, and Gate 3 shows both on the real units (SPEC 13, AT-4). The units are
+   built as the image is, at -O3 -mcpu=cortex-a72 (src/hal/rpi4/CMakeLists.txt:76), and attempt 3's probe at those flags
+   (docs/gate2/blind_review_3.md, N3-1) named three more sources, all caught by U4's objdump clause, U10 or U3: a
+   never-written NON-const `static uint8_t tab[8] = {...}` promoted to .rodata; a compound-literal store `*p = (struct
+   ctx){1, ..., 8}` emitted as a .rodata blob; and `(struct s){0}` of 64 bytes as a memset call. The source clause of U4 is
+   therefore a GUARD, and the object and ELF checks are the proof (revision 4, N3-1). So the linked ELF shows their call graph and the LTO input set of the image gains only the main.c
    hunks of D3.2 [CONV: the per-colour-clock function's layout, which LTO decides, is the thing check_cck_structure guards,
    D16.3].
 2. Kept: pcie_rpi4.c/.h (ADR-0089 D1.2), called from usb_boot.c only, unchanged. NOT built in a P3 image: usb_probe.c/.h and
@@ -278,8 +287,10 @@ plus smp_usb_worker.S. One fixed list, one line per rule, [PASS]/[FAIL]; exit 1 
       at go: start != 1 -> uw_idle; then the event-stream set-up of D5 (one mrs, TWO masking instructions - bic of bits
       [7:2] and bic of bit 17 - the value, one orr, one msr cntkctl_el1, one isb; revision 3, Gate 2 C2-4); then uw_loop: "mov x0, x19; bl usbh_worker_step; cbnz w0, uw_idle; wfe; b uw_loop"; uw_idle: "wfe; b
       uw_idle". Exactly one bl, to usbh_worker_step; wfe only at uw_loop and uw_idle; every other branch target a label of
-      the file. U2 checks the CONTROL-FLOW SKELETON only (the labels, the wait, the start test, the loop, the idle); the
-      instructions between uw_go's b.ne and uw_loop are U5's alone, so a mutant there fails U5 and not U2 (C2-4).
+      the file. U2 checks the CONTROL-FLOW SKELETON (the labels, the wait, the start test, the loop, the idle); the
+      instructions between uw_go's b.ne and uw_loop are U5's alone, so a mutant there fails U5 and not U2 (C2-4). U2's
+      FILE-WIDE counts - exactly one bl, to usbh_worker_step, and every branch target a label of the file - apply to the
+      WHOLE file, that block included (revision 4, Gate 2 C3-2).
   U3  CLOSED CALL GRAPH. Every direct branch target that leaves its function, in the range, is a function whose name begins
       usbh_ and which is defined in one of the four worker units; no memset, memcpy or compiler helper is reached (zeroing
       and copies are volatile 32-bit loops, as R0567's units do; tests/check_audio_lazy_structure.sh (d) lists every
@@ -296,8 +307,12 @@ plus smp_usb_worker.S. One fixed list, one line per rule, [PASS]/[FAIL]; exit 1 
       EVNTI = 11, EVNTDIR = 0, EVNTEN = 1 and bit 17 (EVNTIS) cleared (D5.2), and no other mrs/msr. The check reads the
       DISASSEMBLY, where each bic of an immediate prints as an and of its complement (`and x0, x0, #0xffffffffffffff03`,
       `and x0, x0, #0xfffffffffffdffff`, the reviewer's assembly of the sequence, Gate 2 C2-4); the two masks and the value
-      0xb4 come from usb_cells.h's shared constants (N2-4). (Under the fallback of D5.5: no mrs or msr at all in
-      the assembly.)
+      0xb4 come from usb_cells.h's shared constants (N2-4). U5 reads the WHOLE block from uw_go's b.ne to the uw_loop
+      label as EXACTLY SEVEN instructions - mrs, and, and, mov, orr, msr, isb - nothing before the mrs, nothing after the
+      isb (revision 4, Gate 2 C3-2: a deleted isb, an inserted bl or branch, or a wfe there then fails U5); it compares
+      against FIXED LITERALS written in the check, not against the header (C3-3), tolerating objdump's trailing comment
+      such as `// #180` (N3-6). (Under the fallback of D5.5: no mrs or msr at all in the assembly, and the block is
+      EMPTY.)
   U6  NO TRAPS, NO SIGNALLING. No svc, hvc, smc, sev, sevl, wfi in the range or the assembly; no wfe in the range; wfe in the
       assembly only at uw_loop and uw_idle; no br and no blr in the range (the reachable set is closed).
   U7  CACHE MAINTENANCE. In the range: dc cvac and dc civac only, and only inside the two maintenance helpers
@@ -493,7 +508,12 @@ D8 - Enumeration (USB 2.0 ch. 9; xHCI §4.3) (PROPOSED)
    (xxiii), Gate 2 C2-5): a root port by PORTSC PED written 1 ("A port may be disabled by software writing a '1' to this
    flag", xHCI p.372) under D12.2's PRESERVE rule; a hub port by ClearPortFeature(PORT_ENABLE) ("Clearing the
    PORT_ENABLE feature causes the port to be placed in the Disabled state", USB 2.0 §11.24.2.2, p.451) [PRIMARY]. The
-   port stays disabled until its next connection change.
+   port stays disabled until its next connection change. IF THE DISABLE ITSELF FAILS (revision 4, Gate 2 C3-5): for a
+   hub port - ClearPortFeature(PORT_ENABLE) failing after its one retry, or a hub abandoned while a child of it holds the
+   token - the hub and its whole subtree are abandoned and the HUB'S OWN UPSTREAM PORT is disabled by the same rule,
+   recursively up the path, ending at most at a root port's PED write; only then is the token released. For a root port,
+   PED is read back after the write: if it stays 1 the controller is DEAD (why "ped"), so the token is never released
+   with a device left at address 0 on an enabled port, and the queue never deadlocks.
 2. The sequence, each step bounded (D13.5) and its source in G0 1.1:
    port: (root) PP only if HCCPARAMS1.PPC = 1 and PP = 0, then 20 ms (p.371) [P2: S1's PORTSC after Run]; debounce at
    least 100 ms after the connection, restarted by a disconnect (TATTDB, USB 2.0 §7.1.7.3, p.178, X10); reset (root: PR =
@@ -724,8 +744,19 @@ D13 - Error recovery and DEAD (THE SESSION'S CHOICE (vii); PROPOSED)
      500 ms of successful completion of the transmission of the previous packet"), then the Status TRB 50 ms ("within 50
      ms after returning the last data packet") (§9.2.6.4, p.274) [PRIMARY].
    Each bound is the source's own figure, not shorter; a short packet ends the data stage early and the clock moves to
-   the Status bound. E.g. a 9-byte configuration header from an FS hub with an 8-byte EP0: n = 2, 100 ms, then 50 ms. A
-   timed-out transfer: Stop Endpoint, Set TR Dequeue Pointer, the
+   the Status bound. E.g. a 9-byte configuration header from an FS hub with an 8-byte EP0: n = 2, 100 ms, then 50 ms.
+   THE 5 s LIMIT, READ (revision 4, Gate 2 C3-1): §9.2.6.1 (p.274) says "USB sets an upper limit of 5 seconds as the
+   upper limit for any command to be processed. This limit is not applicable in all instances. The limitations are
+   described in the following sections." [PRIMARY]; P3 reads §9.2.6.4's per-packet figures for IN data as among those
+   "following sections" that replace it, and its "the 5-second limit applies" for data to the device as the case where
+   it is kept [INF: a reading, not a statement of the text]. THE WORST CASE, disclosed: a 2,048-byte configuration at an
+   8-byte EP0 is n = 256, so 128 s by the per-packet figure, doubled by D13.3's one retry, while D8.1's queue is served in
+   order. THEREFORE A CAP [CONV] (revision 4, C3-1): each control transfer's bound is the LOWER of the per-packet figure
+   above (50 ms x n to a hub, 500 ms x n to any other device, each then + 50 ms for the Status TRB) and 10 s. The cap's
+   reason: 10 s is twice §9.2.6.1's 5 s, so a device meeting the 5 s general limit is never cut by it, while a stuck
+   device holds the queue at most 10 s a try, 20 s with the retry. The clock of every bound starts at the transfer's
+   doorbell, and the host's own scheduling (the xHC's service of the ring, the TT's splits, any Interval) falls inside
+   the bound. A timed-out transfer: Stop Endpoint, Set TR Dequeue Pointer, the
    step's retry of (3).
 6. DEAD: any 0xFFFFFFFF from an MMIO read; USBSTS read once a second with HSE (bit 2) or HCE (bit 12) set, or HCH (bit 0)
    set while running (p.363-365) [PRIMARY for the bits]; a command abort that does not complete; the runtime guard of D4;
@@ -742,8 +773,10 @@ D13 - Error recovery and DEAD (THE SESSION'S CHOICE (vii); PROPOSED)
        and records it in core 3's late area, which core 0 already reads for the " smp=" field, ADR-0074 D10);
    (d) ONLY WHEN ctl.start == 1 (Gate 2 C2-1: with start = 2 core 3 never polls, and (b) already covers it): at the
        status line where stat.polls has not changed over two consecutive status windows while stat.state is not DEAD
-       (core 3 stopped polling: a hang, or a fault the late area did not record) [CONV]. Core 3 publishes stat.polls at
-       least once a second (each second's USBSTS read, D13.6, and at each state change). A torn stat read (" usb: torn")
+       (core 3 stopped polling: a hang, or a fault the late area did not record) [CONV]. Core 3 publishes stat.polls
+       once a second in RUN (with each second's USBSTS read, D13.6) and at each state change; during START it publishes
+       at START's entry and at its end only, START being one step of up to about 4.2 s (W0-W14) (revision 4, Gate 2 N3-2:
+       revision 3 said "at least once a second", which START is not). A torn stat read (" usb: torn")
        counts as neither equal nor different: the comparison skips that status line. Why two windows is safe: core 3's
        longest legitimate step is START, about 4.2 s at its bounds (W2's 2,000 ms + W3's 2,100 ms + W11's 100 ms), and every
        later wait (the 5 s CRR wait included) is timer-driven inside polls, which keep counting; two windows are 10 s of
@@ -756,9 +789,11 @@ D13 - Error recovery and DEAD (THE SESSION'S CHOICE (vii); PROPOSED)
    status line that finds it up [CONV], printing the pending line only when the pending state changes (entered, or the
    link's reading changes), not at every status line (C2-1). Once written, never again. EXPOSURE, disclosed (Gate 2
    N2-7): if the link comes back up, the device can master the bus from that moment until core 0's next status line
-   writes Command = 0, up to one status window (5 s of Amiga time). Each status-line configuration access is preceded by
-   a marker "[USBH] > D disable" and uart0_tx_flush (ADR-0089 D8.1's form, N2-8), so a hang there is named by the log's
-   last line; that flush is synchronous, and happens only on this rare path. The DEAD handover itself is already ordered
+   writes Command = 0, up to one status window (5 s of Amiga time). The marker "[USBH] > D disable" and uart0_tx_flush
+   (ADR-0089 D8.1's form, N2-8) are placed AFTER the link reads up and IMMEDIATELY BEFORE the Command write (revision 4,
+   Gate 2 C3-6: not at every pending status line, so no per-line print and no flush every 5 s while the link is down),
+   so a hang at the write is named by the log's last line; that flush is synchronous, and happens once, on this rare
+   path. The DEAD handover itself is already ordered
    (the review's own reading): core 3 writes R/S = 0 and polls HCH before its stat stores; core 0 acts after the
    seqlock's acquire.
 8. Event Ring Full (code 21 in a Host Controller Event, p.167-169): counted and logged; the next ERDP write empties it.
@@ -826,7 +861,8 @@ D15 - The sitting S2 (PROPOSED; docs/gate1/sitting_plan.md)
        unchanged by C. The hypotheses DO NOT GATE "[USBP] RESULT PASS": R0567's RESULT rests on its own steps only and
        its reader states that the hypotheses do not enter the verdict (ADR-0089 D8.6) (revision 3, Gate 2 B2-1: revision
        2 said a refutation at boot 1 stops boot 2 by the RESULT gate, which is false). A part refuted or not reached at
-       boot 1 is therefore caught by (c)'s VOID, not by the RESULT gate;
+       boot 1 is therefore caught by (c)'s VOID, not by the RESULT gate - which (c)'s closure rule makes true also when
+       the refuted part makes the controller DEAD (revision 4, Gate 2 B3-1);
    (b) boot 2 runs only after boot 1's "[USBP] RESULT PASS" (his D2 (a));
    (c) read_s2.py --s1 <boot 1's capture> runs C's read_s1.py on boot 1 and maps every S2 row to the [P2:Hn] it rests on
        (SPEC 8's table, BY PART); an S2 row that FAILS is VOID only if a part it USES is REFUTED or NOT-REACHED at boot 1
@@ -834,7 +870,11 @@ D15 - The sitting S2 (PROPOSED; docs/gate1/sitting_plan.md)
        Gate 2 C2-2); every failing row VOID makes the verdict VOID - not a reading of P3, neither PASS nor FAIL - and P3 is
        rebuilt on that reading before another visit; a failing row that uses only standing parts stays a FAIL of P3. The
        VOID line also prints P3's failure detail (the row's own FAIL text), so a P3 fault under a VOID is not hidden;
-       Gate 3 records, per row, the parts it uses;
+       Gate 3 records, per row, the parts it uses. THE TABLE IS CLOSED OVER CONSEQUENCES (revision 4, Gate 2 B3-1: with
+       MaxSlots = 4 the controller goes DEAD, polls stop and nothing is enumerated, so rows resting on "none" or on
+       standing parts would fail and turn a P2 fact into a P3 FAIL): A ROW THAT NEEDS THE CONTROLLER RUNNING USES C1's
+       PARTS, AND A ROW THAT NEEDS THE HUB USES T1's. So C2 counts only while st=run and uses C1's parts; T1 uses C1's
+       parts plus its own; T2-T6 use T1's parts plus their own (SPEC 8 V);
    (d) a VOID boot is not repeated in that visit (the image is wrong for the board, not the capture).
 
 D16 - What does not change; rule L on core 0 (PROPOSED)
@@ -888,7 +928,7 @@ hypothesis-grade until S1 is read, D15.4):
 | H1-H5, H7, H13 (the root complex, its windows, configuration access, the inbound reach) | all of D3.1 (core 0's part is R0567's path), resting on "S1 RESULT PASS with P2's code unchanged" (D15.4) | fixed in P2's corrective release, not in P3; P3 stacks on it (D15.3) |
 | H17 (link speed and width) | NOTHING: P3 prints it only (revision 3, Gate 2 C2-2) | - |
 | H6 (1106:3483) | D3.1's identity check before start | as above |
-| H8, H9a, H9b (the notify's form, the w50 evidence) | D3.1's notify rule, unchanged; H9a also selects the TT quirk (D7.6, H27) | the corrective release; if S1 ends "H8/H9b NOT SEPARABLE" or FAIL S7, P3 waits for it |
+| H8, H9a, H9b (the notify's form, the w50 evidence) | D3.1's notify rule, unchanged, resting on "S1 RESULT PASS with P2's code unchanged" (D15.4); H9a also selects the TT quirk (D7.6, H27), a part "H9a.w50-is-version" used by T2, T3 and T5 (SPEC 8 V; revision 4, Gate 2 C3-4) | if S1 ends FAIL S7, the corrective release, and P3 waits for it; "H8/H9b NOT SEPARABLE", H9a INFO and H9b NOT-REACHED with pre = 1 do NOT block the B steps (D15.4; revision 4, C3-4: revision 3 said P3 waits on NOT SEPARABLE) |
 | H10 (HCIVERSION 0x0100) | D7.1: written to 1.0, nothing of 1.1+ used | another value is logged, not refused |
 | H11 (MaxPorts, MaxSlots, CSZ, scratchpad count, PAGESIZE), BY PART: MaxSlots >= 8, spb <= 128, PAGESIZE bit 0 used; CSZ and MaxPorts any value | MaxSlotsEn 8 (MaxSlots >= 8), both context sizes, the 128-page reserve, the 4 KiB page layout | a value outside them: a value change inside a convention (Gate 3), or a text change back to him (D15.4) |
 | H12 (USB 2 root port 1, IHI, HSO; USB 3 ports 2-5; slot type 0; PSIC), BY PART: a USB 2 protocol present and PSIC = 0 used; the port numbers and the slot type any value | Root Hub Port Number (D10.3), the topology of D10.5, the slot type (D8.2), the speed IDs (D10.4), D12.6 | the values change, not the design (the code is generic over USB 2 root ports); a PSIC != 0 adds S1's PSI mapping (D10.4) |
@@ -918,7 +958,9 @@ CONVENTIONS DECLARED (Manifest §7.2: chosen values, each with its reason)
 | -fno-tree-switch-conversion; no constant-initialised automatic aggregate; no zero-initialised one above 16 bytes; .rodata* empty | D1.1, U4 | C2-3 |
 | an abandoned device's port disabled before the token is released | D8.1 | C2-5 |
 | ClearTTBuffer after every control-pipe halt behind a TT, STALL included | D9.7 | C2-7 |
-| core 0's stall trigger only with start = 1; a torn read skipped; polls published at least once a second | D13.7 | C2-1 |
+| core 0's stall trigger only with start = 1; a torn read skipped; polls published once a second in RUN and at each state change (START: at its entry and end) | D13.7 | C2-1, N3-2 |
+| each control transfer capped at the lower of its per-packet bound and 10 s; the clock from the doorbell | D13.5 | C3-1: twice §9.2.6.1's 5 s |
+| a failed hub-port disable abandons the hub and disables its upstream port, recursively; a root port's PED read back, DEAD "ped" if it stays 1 | D8.1 | C3-5 |
 | the hub order SET_CONFIGURATION, GetHubDescriptor, Configure Endpoint | D9.3 | the one order that obeys xHCI p.85, p.78 and USB 2.0 p.452 |
 | FFh read as 0Ch for a HS hub's status endpoint | D9.2 | the erratum's transition rule |
 | hub reset bounded 500 ms | D9.5 | above the hub's own 10-20 ms |
@@ -983,7 +1025,7 @@ cites at Gate 3's base, which is main after R0567's merge; the line numbers here
 | 3 | ADR-0079 D3 W1 as annotated by ADR-0084 ("One worker per secondary core") and D3's lead "any other C on a secondary needs its own amendment" | annotation | met by ADR-0090 D4: the USB worker on core 3 has its own rule set U1-U12 and checker; W1-W9 and F1-F10 unchanged; the Denise and flip scans pass unchanged on an image holding all three workers |
 | 4 | ADR-0074 D8.1-D8.2 (docs/adr/0074-secondary-core-release.md:152, :162) "No C, no bl ... on a secondary", "never print, never call uart0_*" (as amended by ADR-0079 and ADR-0084) | AMENDMENT, for the USB worker as ADR-0079 and ADR-0084 did for theirs | C on core 3 in AM_CORES_USB images; D8.2 stands for it whole (it never prints, never calls uart0_* or am_pmu_rpi4_*, never clears .bss, never runs mmu_enable, never sev); its exception is xHCI MMIO through the outbound window, never the mailbox |
 | 4a | ADR-0074 D3 step 9 (:91) "CNTHCTL_EL2 \|= EL1PCTEN\|EL1PCEN and EVNTEN cleared; CNTVOFF_EL2 <- 0; CNTKCTL_EL1.EVNTEN cleared", and D8.3's wake-source list (:163) | AMENDMENT, core 3 in USB-host images only | step 9 is unchanged and still runs on every secondary; in AM_CORES_USB images core 3's worker then enables CNTKCTL_EL1's event stream, EVNTI 11, EVNTDIR 0 (ADR-0090 D5.2); "no event streams" holds for cores 1 and 2 and for core 3 in every other image; D8.3's list gains core 3's own stream as its worker's intended wake source |
-| 4b | ADR-0081 D2.2 (docs/adr/0081-...:60) "smp_den_worker.S ... the only wfe outside the existing park, halt and idle routines" and D10.7 (:171) as checked by tests/check_cores_board_structure.sh S1 | annotation (D2.2) / the check amended where it lives (S1) | in AM_CORES_USB images smp_usb_worker.S's uw_loop and uw_idle hold wfe too (core 3's, entered only from smp_entry.S); S1's WFE_OK gains the two labels; "no wfe on core 0 in a counted interval" is unchanged |
+| 4b | ADR-0081 D2.2 (docs/adr/0081-...:60) "smp_den_worker.S ... the only wfe outside the existing park, halt and idle routines" and D10.7 (:171) as checked by tests/check_cores_board_structure.sh S1 | AMENDMENT of D2.2 (revision 4, Gate 2 N3-3: its "only wfe outside ..." becomes untrue in USB images; revision 3 called it an annotation) / D10.7 annotated, its check amended where it lives (S1) | in AM_CORES_USB images smp_usb_worker.S's uw_loop and uw_idle hold wfe too (core 3's, entered only from smp_entry.S); S1's WFE_OK gains the two labels; "no wfe on core 0 in a counted interval" is unchanged |
 | 5 | ADR-0084 D3.5 (:132) as amended by ADR-0089 row 1 | AMENDMENT | in an image built with AMINDS_USB_HOST the list gains one init-time caller on core 0 before the handover: usb_boot.c's usb0_prop (tag 0x00030058 only), reached only from kernel_main through usb_boot_run, after smp_rpi4_release_all and before marker 5, through am_fb_rpi4_probe_property; tests/check_flip_mbox.sh amended where it lives: M2's callers and M3's BOOT gain usb0_prop, M9's clauses read for both images (SPEC 10.3) |
 | 6 | ADR-0089 D1.2 "P3 may keep pcie_rpi4 by its own ratified text; usb_probe is research and P3 decides whether to keep, change or remove it" | annotation | decided: pcie_rpi4 kept unchanged, called from usb_boot.c; usb_probe kept unchanged, not built in a USB-host image (ADR-0090 D1.2) |
 | 7 | ADR-0089 D3 "The memory map, probe image only" (its two descriptors) | AMENDMENT | the two descriptors are also built in USB-host images (mmu.c's condition widened to AM_USB_PROBE or AM_CORES_USB); nothing else of mmu.c changes |
@@ -1029,6 +1071,16 @@ Nothing else is his to decide in this release (DA DECIDERE: niente).
 
 REVISION LOG
 ------------
+
+- Revision 4 (2026-11-23, after Gate 2 attempt 3, BLOCKED on B3-1; docs/gate2/blind_review_3.md, dispositions in
+  docs/gate2/response_3.txt; every fix as the review specifies it): B3-1 the VOID table closed over consequences (D15.5
+  (a), (c)); C3-1 §9.2.6.1 quoted, the reading [INF], the worst case, the 10 s cap, the clock (D13.5, conventions);
+  C3-2 U5 the whole seven-instruction block, U2's file-wide counts (U2, U5); C3-3 U5 against fixed literals (U5); C3-4
+  the P2 table's H8/H9 row aligned with D15.4, the H9a.w50-is-version part (P2 table); C3-5 the failed disable (D8.1,
+  conventions); C3-6 the marker before the Command write (D13.7); N3-1 the -O3 sources, the source clause a guard (D1.1);
+  N3-2 the publication rate during START (D13.7 (d), conventions); N3-3 row 4b an amendment, row 4a's D8.3 named (the
+  Amends header, row 4b); N3-6 the objdump comment (U5); C3-1's sheet clause, N3-4, N3-5 in the spec, the sheet and the
+  Release Document.
 
 - Revision 3 (2026-11-23, after Gate 2 attempt 2, BLOCKED on B2-1 and B2-2; docs/gate2/blind_review_2.md, dispositions
   in docs/gate2/response_2.md): B2-1 the false RESULT-gate claim removed, the hypotheses do not gate RESULT (D15.5 (a));

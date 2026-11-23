@@ -13,6 +13,11 @@ tutte applicate nella revisione 3; docs/gate2/response_2.md). Il disegno non cam
 15 e il "DA DECIDERE"; e' nuova la riga 18. La riga 13 ora elenca TUTTE le righe della tabella dell'ADR-0090 che
 modificano una tua regola gia' ratificata (non sono solo "note datate"). Si fa ora una terza verifica cieca, ristretta,
 prima che tu ratifichi.
+
+Aggiornato dopo il terzo Gate 2 cieco (BLOCCATO su una correzione, B3-1, piu' sei condizioni e sei note, tutte applicate
+esattamente come le chiede la revisione; docs/gate2/response_3.txt). Cambiano le righe 13, 15, 18 e il "DA DECIDERE":
+la riga 13 conta ora NOVE righe della tabella che cambiano tue regole (si aggiunge la 4b). Basta un controllo meccanico
+di quelle righe prima che tu ratifichi.
 Le tue decisioni gia' prese valgono e non si richiedono: "decisione b", Q1-Q10 "tutte raccomandate", la Roadmap v2.3 e
 N1-N7, D1 a e D2 a di R0566, l'ADR-0088, l'ADR-0034 A2, l'ADR-0089 con D1 a, e per questa release D1 "A" e D2 "a: sì, una
 visita sola (Recommended)"; "ok avvia automaticamente e non chiedermi conferma", "Ok parallelizza tutto il possibile",
@@ -67,16 +72,19 @@ COSA RATIFICHI, UNA RIGA CIASCUNO (le righe "SCELTA DELLA SESSIONE" le puoi camb
    (l'immagine di serie identica, e la forma della funzione del core 0 confrontata con quella di base 8d83b210). Se la
    forma cambiasse nell'immagine USB, la regola L su Spooky Town in quello stesso avvio diventa un criterio, come hai
    deciso per D-A3.8: nessun avvio in piu'.
-13. La tabella in fondo all'ADR-0090. OTTO SUE RIGHE CAMBIANO TUE REGOLE GIA' RATIFICATE (sono modifiche, non note):
+13. La tabella in fondo all'ADR-0090. NOVE SUE RIGHE CAMBIANO TUE REGOLE GIA' RATIFICATE (sono modifiche, non note):
    riga 1, ADR-0079 D1.3 ("i core 2 e 3 restano fermi": il core 3 lavora, nelle immagini USB);
    riga 2, ADR-0084 D1.1 ("il core 3 resta fermo": lo stesso);
    riga 4, ADR-0074 D8.1-D8.2 ("niente C su un core secondario": C sul core 3, nelle immagini USB);
-   riga 4a, ADR-0074 D3 passo 9 ("niente event stream": la riga 6 qui sopra);
+   riga 4a, ADR-0074 D3 passo 9 ("niente event stream": la riga 6 qui sopra) e D8.3 (l'elenco di cio' che sveglia un
+   core secondario: si aggiunge l'event stream del core 3);
+   riga 4b, ADR-0081 D2.2 ("l'unico wfe fuori dalle routine di attesa e' quello del worker di Denise": nelle immagini
+   USB ce ne sono anche due del core 3);
    riga 5, ADR-0084 D3.5 (l'elenco chiuso di chi usa il mailbox: un chiamante in piu' all'avvio, solo il notify);
    riga 7, ADR-0089 D3 (le due voci della MMU "solo nell'immagine della sonda": anche nell'immagine USB);
    riga 9, ADR-0089 D6.3 (la funzione del mailbox della sonda "solo con l'opzione della sonda": anche con quella USB);
    riga 11, ADR-0075 D5 (le celle di due righe: la riga 17 qui sotto).
-   Le altre righe sono note datate e non cambiano regole: ADR-0079 D3 W1, ADR-0081 D2.2, ADR-0089 D1.2, D4 e D8.4,
+   Le altre righe sono note datate e non cambiano regole: ADR-0079 D3 W1, ADR-0081 D10.7, ADR-0089 D1.2, D4 e D8.4,
    ADR-0034 A2.4, ADR-0088 (i quattro file USB 2.0 dovuti: letti, una sola regola nuova), ADR-0074 D4.5, R-PRES-CORE3.
 14. La specifica (specs/usb_host.md): le sequenze passo per passo, le prove sul PC con un controller e un hub simulati
    (32 scenari), i mutanti, la prova byte per byte, i controlli esistenti modificati dove vivono, il formato del log e il
@@ -90,7 +98,9 @@ COSA RATIFICHI, UNA RIGA CIASCUNO (le righe "SCELTA DELLA SESSIONE" le puoi camb
    Per questo il programma legge anche il primo avvio, e se il secondo fallisce proprio sul pezzo di un'ipotesi che il
    primo ha smentito, il risultato e' VOID (non e' una lettura di P3, non si ripete in quella visita, P3 si ricostruisce;
    la riga VOID scrive anche il guasto di P3, cosi' non si nasconde niente). Se fallisce su pezzi confermati, e' un FAIL
-   vero.
+   vero. E vale anche per le conseguenze: se l'ipotesi smentita spegne il controller (per esempio troppo pochi posti per i
+   dispositivi), anche le regole che hanno bisogno del controller acceso o dell'hub (il core 3 che gira, l'hub, i tre
+   dispositivi, lo stacco e il riattacco) diventano VOID, non FAIL.
 16. L'ordine: il Gate 3 parte solo dopo che R0567 e' unito a main e la S1 e' letta; ogni scelta che poggia su
    un'ipotesi della S1 e' segnata [P2:Hn] e viene riletta li', prima di costruire l'immagine della S2.
 
@@ -101,11 +111,13 @@ COSA RATIFICHI, UNA RIGA CIASCUNO (le righe "SCELTA DELLA SESSIONE" le puoi camb
    dentro; sono solo piu' lunghe di due righe. Solo nelle immagini USB.
 18. SCELTA DELLA SESSIONE: i tempi d'attesa dei comandi USB sono quelli della specifica USB 2.0, contati per ogni
    pacchetto di dati (50 ms per pacchetto verso un hub, 500 ms verso gli altri dispositivi, poi 50 ms per la conferma),
-   invece di un tempo unico per tutto il trasferimento, che con pacchetti piccoli sarebbe stato troppo corto.
+   invece di un tempo unico per tutto il trasferimento, che con pacchetti piccoli sarebbe stato troppo corto; e con un
+   tetto di 10 secondi per trasferimento (il doppio dei 5 secondi che la specifica da' come limite generale), perche' nel
+   caso peggiore il conto per pacchetto arriverebbe a oltre due minuti e bloccherebbe la coda dei dispositivi.
 
 DA DECIDERE: niente (oltre alla ratifica qui sopra; le righe 3-11, 17 e 18 sono scelte della sessione che puoi
-cambiare). Cambiano cose gia' tue: la riga 9 (la riga di P4 della Roadmap) e le otto righe della tabella elencate alla
-riga 13 (righe 1, 2, 4, 4a, 5, 7, 9 e 11 della tabella); due di esse sono spiegate qui a parte: la riga 4a e' la riga 6
+cambiare). Cambiano cose gia' tue: la riga 9 (la riga di P4 della Roadmap) e le nove righe della tabella elencate alla
+riga 13 (righe 1, 2, 4, 4a, 4b, 5, 7, 9 e 11 della tabella); due di esse sono spiegate qui a parte: la riga 4a e' la riga 6
 di questo foglio (ADR-0074, "niente event stream", 2026-10-09), la riga 11 e' la riga 17 (ADR-0075 D5, 2026-10-10).
 
 Per rispondere: "R0568: ratifico ADR-0090 e A1" (oppure nomina le righe che cambi, per esempio "6: spin"). Dopo: il

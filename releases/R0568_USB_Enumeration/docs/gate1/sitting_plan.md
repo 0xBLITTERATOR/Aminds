@@ -124,7 +124,10 @@ COME SI UNISCE AD ALTRE SEDUTE (la tua regola, e la tua risposta D2 "a: sì, una
   che la S1 non e' arrivata a dire. E "[USBP] RESULT PASS" sull'avvio (1) NON vuol dire che le ipotesi siano confermate:
   le ipotesi non entrano nel RESULT della sonda (ADR-0089 D8.6). Per questo read_s2.py legge anche la cattura (1)
   (--s1) e, se una regola della S2 fallisce proprio sul PEZZO di un'ipotesi che quella regola usa e che l'avvio (1) ha
-  smentito o non ha raggiunto, il risultato e' VOID (la riga VOID scrive anche il guasto di P3 di quella regola):
+  smentito o non ha raggiunto, il risultato e' VOID (la riga VOID scrive anche il guasto di P3 di quella regola). Vale
+  anche per le conseguenze (Gate 2 B3-1): se il pezzo smentito spegne il controller, anche le regole che hanno bisogno
+  del controller acceso (il core 3 che gira) o dell'hub (l'hub, i tre dispositivi, lo stacco, il riattacco) usano quel
+  pezzo, e diventano VOID, non FAIL:
     quello che stampa read_s2.py              | che cosa e'                                  | dopo
     ------------------------------------------+----------------------------------------------+--------------------------
     S2 VERDICT VOID (la regola, l'ipotesi)    | NON E' UNA LETTURA di P3 (ne' passa ne'      | NON si ripete in quella

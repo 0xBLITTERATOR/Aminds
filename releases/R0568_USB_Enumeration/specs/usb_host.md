@@ -1,7 +1,9 @@
 SPEC - R0568 *USB enumeration on core 3* (P3 of Native USB Input): Gate 1's technical specification
 ===================================================================================================
 
-Status: revision 3, 2026-11-23, after Gate 2 attempt 2 (narrow; BLOCKED on B2-1 and B2-2, conditions C2-1..C2-7, notes
+Status: revision 4, 2026-11-23, after Gate 2 attempt 3 (narrow; BLOCKED on B3-1, conditions C3-1..C3-6, notes N3-1..N3-6:
+docs/gate2/blind_review_3.md; every fix applied exactly as the review specifies it, docs/gate2/response_3.txt). Revision 3
+followed attempt 2 (narrow; BLOCKED on B2-1 and B2-2, conditions C2-1..C2-7, notes
 N2-1..N2-8: docs/gate2/blind_review_2.md; every finding applied, docs/gate2/response_2.md). Revision 2 followed attempt
 1 (BLOCKED on B-1 (a)-(d), conditions C-1..C-15, notes N-1..N-13:
 docs/gate2/blind_review_1.md; every finding applied, docs/gate2/response_1.md). PROPOSED with ADR-0090 revision 3
@@ -279,22 +281,30 @@ Declared regions shared with other releases (rule 4, serialised integration, the
         mechanism (1) gives it) - and in the ELF, smp_idle branches to smp_usb_worker exactly once.
     U2  the assembly's CONTROL-FLOW SKELETON matches 5.2 (the paint loop's form read as smp_den_worker.S's; the wait; the
         start test; the loop; the idle), one bl, to usbh_worker_step; wfe only at uw_loop and uw_idle; every branch target
-        a label of the file. The instructions between uw_go's b.ne and the uw_loop label are NOT read by U2 (they are
-        U5's), so MU5b and MU5c fail U5 alone (Gate 2 C2-4).
+        a label of the file. The instructions between uw_go's b.ne and the uw_loop label are NOT read by U2's skeleton
+        match (they are U5's), so MU5b, MU5c and MU5d fail U5 alone (Gate 2 C2-4); U2's FILE-WIDE COUNTS - exactly one
+        bl, to usbh_worker_step, and every branch target a label of the file - are counted over the WHOLE file, that
+        block included (revision 4, Gate 2 C3-2).
     U3  every branch target leaving its function is a symbol beginning usbh_ defined in usb_worker.c, usb_xhci.c,
         usb_enum.c or usb_hub.c (the map from the four objects' nm in the build directory, given with --objs); no memset,
         memcpy, __aarch64_* in the range.
     U4  (sources) the four units' #include lines are exactly within the set of D4 U4; none names a forbidden prefix; none
         defines a const-qualified object of static storage duration, holds a string literal, an automatic aggregate with a
         non-zero constant initialiser, or a zero-initialised (`= {0}` / `= {}`) automatic aggregate above 16 bytes (Gate 2
-        C-7, C2-3; the source clause is a guard, not the proof); and (objects) `objdump -h` of each of the four objects
-        lists every section whose name begins .rodata with size 0 (revision 3, C2-3: nm sees symbols, not the anonymous
-        .LC blobs a constant-initialised array produces).
-    U5  the range: every mrs reads cntpct_el0 or cntfrq_el0; no msr. The assembly, AS DISASSEMBLED (Gate 2 C2-4): one mrs
-        cntkctl_el1 into xN, then exactly `and xN, xN, #0xffffffffffffff03`, `and xN, xN, #0xfffffffffffdffff`, `mov xM,
-        #0xb4`, `orr xN, xN, xM`, then one msr cntkctl_el1 of xN (EVNTIS cleared: Gate 2 B-1 (a)); no other system
-        register.
-    U6  no svc, hvc, smc, sev, sevl, wfi in the range or the assembly; no wfe in the range; no br, blr in the range.
+        C-7, C2-3; the source clause is a GUARD, not the proof: at -O3 -mcpu=cortex-a72, the units' real flags, a
+        never-written non-const `static uint8_t tab[8] = {...}` and a compound-literal store `*p = (struct ctx){1..8}`
+        also land in .rodata, and `(struct s){0}` of 64 bytes calls memset - all caught below or by U3, U10: Gate 2
+        N3-1); and (objects) `objdump -h` of each of the four objects lists every section whose name begins .rodata with
+        size 0 (revision 3, C2-3: nm sees symbols, not the anonymous .LC blobs a constant-initialised array produces).
+    U5  the range: every mrs reads cntpct_el0 or cntfrq_el0; no msr. The assembly, AS DISASSEMBLED (Gate 2 C2-4): the
+        block from uw_go's b.ne to the uw_loop label is EXACTLY SEVEN instructions, in this order - `mrs xN,
+        cntkctl_el1`, `and xN, xN, #0xffffffffffffff03`, `and xN, xN, #0xfffffffffffdffff`, `mov xM, #0xb4`, `orr xN, xN,
+        xM`, `msr cntkctl_el1, xN`, `isb` - with nothing before the mrs and nothing after the isb (revision 4, Gate 2
+        C3-2); EMPTY under ADR-0090 D5.5's fallback; no other system register anywhere in the assembly. The literals are
+        FIXED IN THE CHECK, not read from usb_cells.h (C3-3), and the matcher strips objdump's trailing comment, e.g.
+        `mov x1, #0xb4 // #180` (N3-6). (EVNTIS cleared: Gate 2 B-1 (a).)
+    U6  no svc, hvc, smc, sev, sevl, wfi in the range or the assembly; no wfe in the range; wfe in the assembly only at
+        uw_loop and uw_idle (ADR-0090 D4 U6's clause; revision 4, Gate 2 C3-2); no br, blr in the range.
     U7  every dc in the range is cvac or civac and lies in usbh_hw_clean or usbh_hw_civac; no ic, tlbi, at.
     U8  no ldxr/stxr/ldaxr/stlxr/ldxp/stxp/cas*/ldadd*/swp*/ldclr*/ldset*/ldeor* (and the byte, half-word and pair forms) in
         the range or the assembly.
@@ -317,7 +327,8 @@ Declared regions shared with other releases (rule 4, serialised integration, the
     MU11 a bl uart0_putc (named set {U3, U11});  MU12 a frame of 5,000 bytes;  MU4b a `static const uint8_t t[4]` in
     usb_enum.c (U4);  MU4c an objdump -h listing of usb_enum.c.obj with .rodata.cst16 of size 0x30 (U4);  MU5c the
     `and x0, x0, #0xfffffffffffdffff` line removed from the disassembled assembly (U5 alone, U2 not reading that block:
-    C2-4);  MU10b an adrp of a .rodata symbol (U10).
+    C2-4);  MU5d the `isb` after the msr cntkctl_el1 removed (U5 alone: revision 4, Gate 2 C3-2);  MU10b an adrp of a
+    .rodata symbol (U10).
     MU9's page 0xfe201000 lies in U9's window, so U10 does not judge it (C-9): MU9 fails U9 alone.
   Run on the USB-host ELF at Gate 3 and Gate 4; in verify on a fixture: the self-test always; the ELF rules when
   USBH_ELF names an image (the build scripts set it), else SKIP, stated (the den scan's form).
@@ -437,7 +448,14 @@ the controller is up).
   Packet Size and n = ceil(wLength / MPS): to a hub, standard or class, no data stage 50 ms, else the Data TRB 50 ms x n
   then the Status TRB 50 ms (USB 2.0 §11.24.1 p.447); to any other device, no data stage 50 ms, else the Data TRB 500 ms
   x n then the Status TRB 50 ms (§9.2.6.4 p.274); a Short Packet event on the Data TRB starts the Status bound at once.
-  Each is the source's own figure (no 5 s overall bound: §9.2.6.4 gives it only for data sent to the device);
+  Each is the source's own figure (no 5 s overall bound: §9.2.6.4 gives it only for data sent to the device - a reading
+  [INF] of §9.2.6.1, p.274, "USB sets an upper limit of 5 seconds as the upper limit for any command to be processed.
+  This limit is not applicable in all instances. The limitations are described in the following sections."), AND EACH
+  IS CAPPED [CONV] (revision 4, Gate 2 C3-1): the bound used is the LOWER of the per-packet figure (50 ms x n to a hub,
+  500 ms x n to any other device, each + 50 ms for the Status TRB) and 10 s - twice §9.2.6.1's 5 s, so a device meeting
+  that limit is never cut, while a stuck one holds D8.1's queue at most 10 s a try, 20 s with the retry. Worst case
+  disclosed: 2,048 bytes at an 8-byte EP0, n = 256, would be 128 s uncapped. Every bound's clock starts at the
+  transfer's doorbell write; the host's own scheduling (the xHC's ring service, the TT's splits) falls inside it;
   on timeout: Stop Endpoint (DCI 1), Set TR Dequeue Pointer to the TRB after the Status TRB (past a Link TRB, cycle from
   the ring's own state: D7.6), the step's retry. The TT quirk (D7.6) runs before the doorbell when ctl.w50 < 0x0138C0, the
   device is full speed and its route is a single non-zero field: read RT + 0 (MFINDEX), wait in-step while bits 2:0 == 0,
@@ -485,7 +503,11 @@ the controller is up).
   E7; any E1a-E8 failure): its port is DISABLED FIRST - a root port by PORTSC PED written 1 (xHCI p.372, under 6.10's
   PRESERVE rule), a hub port by ClearPortFeature(PORT_ENABLE) (23h, 1, 1, port, 0; USB 2.0 p.451) - and only then is the
   token released, so no device is left at address 0 on an enabled port (ADR-0090 D8.1; Gate 2 C2-5). The disabled port
-  is re-enumerated only on its next connection change.
+  is re-enumerated only on its next connection change. IF THE DISABLE FAILS (revision 4, Gate 2 C3-5): a hub port whose
+  ClearPortFeature(PORT_ENABLE) fails after its one retry, or a hub abandoned while one of its children holds the token
+  -> the hub and its whole subtree are abandoned (6.10's removal) and the hub's OWN upstream port is disabled by this
+  same rule, recursively up the path, ending at most at a root port's PED write; then the token is released. A root
+  port: after PED is written 1, PORTSC is read back; PED still 1 -> DEAD [ped] (6.12), the token never released.
 
 6.7 The hub (usb_hub.c; ADR-0090 D9):
   H1  bDeviceClass 9 or an interface of class 9: SET_CONFIGURATION(1) with the slot Addressed and EP0 alone (D9.3 (1)).
@@ -558,7 +580,7 @@ the controller is up).
   - Event Ring Full (a Host Controller Event, type 37, code 21): a note erf; nothing else (6.3's ERDP write empties it).
 
 6.12 DEAD (D13.6, D13.7): the why is one of: dma, caplen, bar, cnr, unreadable, hch, hcrst, pagesize, slots, spb, xecp,
-  usb2, psic, mem, run, cmd, hse, hce, halted, guard. The worker: R/S = 0 only if, in this order, caplen passed W1, USBSTS
+  usb2, psic, mem, run, cmd, hse, hce, halted, guard, ped (C3-5). The worker: R/S = 0 only if, in this order, caplen passed W1, USBSTS
   read now != 0xFFFFFFFF with CNR = 0, USBCMD read now != 0xFFFFFFFF with HCRST = 0; then HCH bounded 100 ms (an all-ones
   read is "unreadable", never HCH = 1); stat.dead_why, stat.state = DEAD; a dead record {why, rs=done|skipped,
   hch=0|1|unreadable}; returns 1 for ever.
@@ -568,10 +590,12 @@ the controller is up).
   the status line carries on below: Gate 2 C2-1); (c) core 3's fault latched in its smp late area (the same word core 0
   reads for " smp=", ADR-0074 D10; core 0 already reads it at this status line); (d) ONLY WITH ctl.start == 1 (C2-1):
   stat.polls equal at three consecutive status lines whose stat reads were not torn (a torn read is neither equal nor
-  different; that line is skipped in the count) while stat.state != DEAD. Core 3 publishes stat (polls included) at
-  least once a second - with its once-a-second USBSTS read - and at every state change. While disable_due and not done:
-  the marker "[USBH] > D disable" and uart0_tx_flush (Gate 2 N2-8; synchronous, on this rare path only); read the link
-  (STATUS & 0x30 == 0x30, through pcie_rpi4); up -> Command = 0 through configuration space, read back, done = 1, the line
+  different; that line is skipped in the count) while stat.state != DEAD. Core 3 publishes stat (polls included) once a
+  second in RUN - with its once-a-second USBSTS read - and at every state change; during START only at START's entry and
+  end, START being one step of up to about 4.2 s (revision 4, Gate 2 N3-2). While disable_due and not done: read the
+  link (STATUS & 0x30 == 0x30, through pcie_rpi4); up -> the marker "[USBH] > D disable" and uart0_tx_flush, IMMEDIATELY
+  BEFORE the Command write (Gate 2 N2-8; placed after the link reads up, as ADR-0090 D13.7 says: revision 4, C3-6; so no
+  marker and no flush at a pending status line), then Command = 0 through configuration space, read back, done = 1, the line
   "[USBH] boot disable cmd=0x%08x why=<dead|start2|fault|stalled>"; down -> "[USBH] boot disable pending why=<...>
   link=down", printed only when the pending state is entered or its link reading changes (C2-1), and try again at the
   next status line. With start = 2 before B7's Command write there is nothing to disable and the flag is never set. Core 0 never touches the xHCI's registers in any
@@ -592,7 +616,7 @@ the controller is up).
     [USBH] boot FAIL B<n> reason=<...> t_us=<n>  (before start=2, only on a FAIL)
     [USBH] boot disable cmd=0x%08x why=<dead|start2|fault|stalled>   (after a FAIL past B7, or at a status line, 6.12)
     [USBH] boot disable pending why=<...> link=down                   (6.12, on entering the pending state or a change)
-    [USBH] > D disable                                                (6.12's marker before each status-line access)
+    [USBH] > D disable                                                (6.12's marker, after the link reads up, just before the Command write: C3-6)
 7.2 The records, printed by core 0 from logw as "[USBH] <type> t=<ms> <fields>" (t = ms since core 3's start; 32-byte
   packing in brackets: a = u16, b..f = u32):
     up    hciver=0x%04x slots=<n> ports=<n> csz=<0|1> spb=<n> ppc=<0|1> usb2=<first>-<last> stype=<n> psic=<n> iman=0x%08x usbsts=0x%08x w50=0x%08x dma=0x%08x
@@ -625,8 +649,8 @@ Usage: python3 -I -B read_s2.py <capture> --demo si|no [--s1 <S1 capture, or the
        [--s1-reader <that release's read_s1.py>] [--cck SAME|DIFFERS] [--selftest].
 Reads the capture (r0568_s2_usbhost.log), strips CR, and prints one line per row:
     <row> <PASS|FAIL|CONFIRMED|REFUTED|NOT-REACHED|INFO> <meaning, with the values>
-then "S2 VERDICT PASS", "S2 VERDICT FAIL (<rows>)", "S2 VERDICT INVALID (<reason>)" or "S2 VERDICT VOID (<rows> rest on
-<Hn> <REFUTED|NOT-REACHED> at boot 1)". Exit codes 0 PASS, 1 FAIL, 3 INVALID, 4 VOID, 2 a malformed capture (with "S2 VERDICT INVALID (malformed at line <n>)" printed first: for the sitting a malformed capture
+then "S2 VERDICT PASS", "S2 VERDICT FAIL (<rows>)", "S2 VERDICT INVALID (<reason>)" or "S2 VERDICT VOID (<row>: <its FAIL
+detail> | rests on <part> <REFUTED|NOT-REACHED> at boot 1[; ...])" (revision 4, Gate 2 N3-5: parts, not hypotheses). Exit codes 0 PASS, 1 FAIL, 3 INVALID, 4 VOID, 2 a malformed capture (with "S2 VERDICT INVALID (malformed at line <n>)" printed first: for the sitting a malformed capture
 IS INVALID, R0567's C-11 form).
   INVALID when: no "[USBH] boot start=" line; two "=== Aminds IMAGE" lines (a reboot); the banner lacks " usb-host=on" or
     " flip-core=on" (the wrong image); the capture ends before 120 s of Amiga time with no FATAL and no marker as its last
@@ -640,7 +664,8 @@ IS INVALID, R0567's C-11 form).
   P1  the PCIe path and the VL805's firmware as at S1: link=up, id=0x34831106, evidence=1, start=1; with --s1, w50 and the
       notify form equal to S1's (else INFO "differs from S1: <...>").                                       PASS rule
   C1  the controller: an up record; st=run from the first status line after it to the last; no dead record.  PASS rule
-  C2  the worker alive: polls grows in every status window (INFO: polls per Amiga second, against 13,184 expected).  PASS rule
+  C2  the worker alive: polls grows in every status window IN WHICH st=run (a window with st=dead or start is not
+      counted: revision 4, Gate 2 B3-1) (INFO: polls per Amiga second, against 13,184 expected).               PASS rule
   C3  stk <= 4,096 at the last status line (U12).                                                            PASS rule
   T1  the internal hub: a dev record with cls 9/*/* on a root port at hs, and its hub record with ce_cc=1.   PASS rule
   T2  the three devices: THREE DISTINCT HID DEVICES (distinct slots alive at once, each with at least one if record of
@@ -673,9 +698,17 @@ IS INVALID, R0567's C-11 form).
       (the table is fixed here; ADR-0090 D15.4-D15.5; Gate 3 re-records it against the real reader's row names):
         P1      -> "RESULT PASS with P2's code unchanged" (the B steps rest on that alone, not on H1-H9b, H13 row by row);
         C1      -> H11.MaxSlots>=8, H11.spb<=128, H11.PAGESIZE-4K, H12.USB2-protocol-present, H12.PSIC=0, H14;
-        T1      -> H12.USB2-protocol-present, H15;
-        T2-T6   -> H14, H15;
-        B1, B2, C2, C3, D, L -> none.
+        C2      -> C1's parts;
+        T1      -> C1's parts + H12.USB2-protocol-present, H15;
+        T2, T3, T5 -> T1's parts + H14, H15, H9a.w50-is-version (the TT quirk's selector, ADR-0090 D7.6, H27: revision
+                   4, Gate 2 C3-4);
+        T4, T6  -> T1's parts + H14, H15;
+        B1, B2, C3, D, L -> none.
+      THE CLOSURE RULE (revision 4, Gate 2 B3-1): a row that needs the controller running uses C1's parts, and a row that
+      needs the hub uses T1's, because a refuted controller part makes the controller DEAD (polls stop, nothing is
+      enumerated) and every such row then fails as a consequence; the table above is that rule applied.
+      H9a.w50-is-version counts as standing when H9a is CONFIRMED or INFO (its printed w50 then decides the quirk exactly as
+      the image decides it), and as not standing when REFUTED or NOT-REACHED.
       How a reading counts for a part: CONFIRMED -> stands; INFO -> its printed value, standing if it meets the part's
       condition, REFUTED for P3 if not; REFUTED -> refuted only if the printed value fails the part's condition (H11
       refuted by MaxPorts = 4 leaves H11.MaxSlots>=8 standing); NOT-REACHED -> not standing; for P1, the RESULT line
@@ -688,7 +721,8 @@ IS INVALID, R0567's C-11 form).
       "unstacked" and changes nothing.
   E   INFO: the tree, printed indented by parent (slot, address, speed, port, route, VID:PID, class, reports); the
       ttq/late/err/lost counts; the hub's wHubCharacteristics and bPwrOn2PwrGood.
-  --selftest: section 11's T-READ2 captures; each named row's expected outcome; the reader's mutants K30-K33 (section 12).
+  --selftest: section 11's T-READ2 captures; each named row's expected outcome; the reader's mutants K30-K33, K42, K51
+  and K53 (section 12; revision 4, Gate 2 N3-5).
 
 
 9. THE BYTE-IDENTITY PROOF OF THE DEFAULT IMAGES
@@ -884,7 +918,7 @@ build_identity_*.sh, cited by line for every step it takes over; a new file, sin
 | T-CELLS | test_usbh_cells.c | usb_cells.h's offsets and sizes (ctl 0/128, stat 128/384, logw 512/8,320, logr 8,832/128, total 8,960); every cell 128-aligned; the log ring's SPSC protocol under an interleaving harness (producer/consumer steps alternated in every order up to 3 records, the ring full, the wrap of head mod 2^32 at 0xFFFFFFF0); lost counted; the seqlock reader rejects a torn read in every interleaving of a writer's six stores | 0 failures |
 | T-BOOT | test_usb0_boot.c + R0567's T-SEQ fake for the PCIe path (and, revision 2, the status-line harness of 11.1 for core 0's disable: the five scenarios there, each ending with Command = 0 written exactly once and only with the link up; Gate 2 C-10) (by inclusion, with usb0_prop bound to its mailbox fake) | B1-B9 on R0567's scenarios that end before S8 (link never up, id never present, no evidence after B, BAR too big) each end with start=2 and the right FAIL line and DISABLE where due; the nominal run ends start=1 with ctl filled and NO access to XB by core 0 (the fake fails any) | every scenario as expected |
 | T-WORKER | check_usb_worker.sh --selftest, and on U's ELF at Gate 3/4 | section 5.3 | every rule PASS; every mutant fails its rule alone |
-| T-READ2 | read_s2.py --selftest | (a) the T-ENUM nominal transcript wrapped in a synthetic capture (banner, boot lines, status lines with ratio and the usb field) -> PASS with --demo si, FAIL with --demo no; (b) hand-made captures: the joystick never reporting (T3 FAIL), no replug (T5 FAIL), a replug with zero reports after it (T5 FAIL), a replug on the same port (T5 PASS, H22 REFUTED: Gate 2 C-12), a mouse that is not a boot mouse (T2 PASS, its name INFO), a dead record (C1 FAIL), "[SMP] FATAL" (B1 FAIL), "WARNING flip-mbox" (B1 FAIL), two banners (INVALID), no " usb-host=on" (INVALID), a truncated capture at 60 s (INVALID), a record seq gap with no lost line (G1, exit 2), rd=dropped (U7 INFO, PASS), --cck DIFFERS with a window at -6,000 us (L FAIL) and without the flag (L INFO, PASS); (c) H-rows on the nominal capture; (e) the stacked case (Gate 2 C-11, C2-2): a boot-1 capture ending RESULT PASS with H11 REFUTED by MaxSlots = 4 and a boot-2 capture failing C1 (dead why=slots) -> VOID (exit 4), the VOID line carrying C1's own FAIL detail; the same boot 1 but H11 REFUTED only by MaxPorts = 4 and boot 2 failing C1 -> FAIL (the part C1 uses stands); boot 2 failing T3 for the mouse only, H14 and H15 CONFIRMED -> FAIL; a boot 1 with H9a INFO, "H8/H9b NOT SEPARABLE" or pre = 1 and RESULT PASS, boot 2 failing P1 -> FAIL (P1 rests on RESULT alone); no --s1 -> never VOID; (d) rule_l_reader.py and every status-line key=value reader read a status line carrying " usb:" unchanged | every expected row |
+| T-READ2 | read_s2.py --selftest | (a) the T-ENUM nominal transcript wrapped in a synthetic capture (banner, boot lines, status lines with ratio and the usb field) -> PASS with --demo si, FAIL with --demo no; (b) hand-made captures: the joystick never reporting (T3 FAIL), no replug (T5 FAIL), a replug with zero reports after it (T5 FAIL), a replug on the same port (T5 PASS, H22 REFUTED: Gate 2 C-12), a mouse that is not a boot mouse (T2 PASS, its name INFO), a dead record (C1 FAIL), "[SMP] FATAL" (B1 FAIL), "WARNING flip-mbox" (B1 FAIL), two banners (INVALID), no " usb-host=on" (INVALID), a truncated capture at 60 s (INVALID), a record seq gap with no lost line (G1, exit 2), rd=dropped (U7 INFO, PASS), --cck DIFFERS with a window at -6,000 us (L FAIL) and without the flag (L INFO, PASS); (c) H-rows on the nominal capture; (e) the stacked case (Gate 2 C-11, C2-2, B3-1): a boot-1 capture ending RESULT PASS with H11 REFUTED by MaxSlots = 4, and a boot-2 capture BUILT FROM T-ENUM N23's MaxSlots-4 TRANSCRIPT (dead why=slots at start, polls frozen from then, nothing enumerated), so C1, C2, T1, T2, T3, T4, T5 and T6 all fail -> every one VOID by the closure rule, the verdict VOID (exit 4), the VOID line carrying each row's own FAIL detail (revision 4: revision 3's synthetic capture failed C1 alone); the same boot 1 but H11 REFUTED only by MaxPorts = 4 and boot 2 failing C1 -> FAIL (the part C1 uses stands); boot 2 failing T3 for the mouse only, H14 and H15 CONFIRMED -> FAIL; a boot 1 with H9a INFO, "H8/H9b NOT SEPARABLE" or pre = 1 and RESULT PASS, boot 2 failing P1 -> FAIL (P1 rests on RESULT alone); no --s1 -> never VOID; (d) rule_l_reader.py and every status-line key=value reader read a status line carrying " usb:" unchanged | every expected row |
 | T-REF2 | check_usbh_refusals.sh | R0568-1..6 each fire at configure time with their message; the U configuration configures | 7 of 7 |
 | T-STRUCT-U | check_usbh_structure.sh | (a) every edited existing file's added lines are under #ifdef AM_CORES_USB / if(AMINDS_USB_HOST), the two widened directives of section 3 excepted and named, none removed (diff against B); (b) the four worker units name no MMIO, asm or mrs/msr outside usb_host_hw.h and the two noinline helpers; usb_boot.c touches the hardware only through pcie_rpi4's functions and usb0_prop; (c) no msr daif, daifclr, daifset, ISR_EL1 write, or interrupt-unmasking msr in any new file; USBCMD's written constants have INTE (bit 2) and HSEE (bit 3) clear, IMAN's IE (bit 1) clear; (d) no exclusive or LSE instruction in the new units' objects; (e) no memset/memcpy call in them; (f) no literal of the PCIe path (0xFD500000, 0x9310, 0x600000000, 0xF8000000, 0x04000000, 0x100000000, 0xC0000000) in any new file (they come from pcie_rpi4.h or ctl); (g) section 10.8 (c)'s ELF row on U | every row PASS |
 | T-ID2 | build_identity_r0568.sh (section 9) | the four images cmp-identical; no USB symbol in them; U builds and passes its scans | every row PASS (Gate 3 and Gate 4; not in verify) |
@@ -911,7 +945,10 @@ build_identity_*.sh, cited by line for every step it takes over; a new file, sin
   N12 a transaction error on an interrupt IN: reset, re-armed, counted; four in 10 s: disarmed.
   N13 Address Device failing once (code 4): Disable, Enable, retry, success; failing twice: abandoned WITH ITS PORT
       DISABLED BEFORE THE TOKEN IS RELEASED (C2-5), on a hub port (ClearPortFeature(PORT_ENABLE)) and, in a variant, on a
-      root port (PED written 1), and the next queued device then enumerates with no two-at-address-0 violation.
+      root port (PED written 1), and the next queued device then enumerates with no two-at-address-0 violation; and the
+      disable failing (C3-5): a hub port's ClearPortFeature(PORT_ENABLE) STALLing twice -> the hub and its subtree
+      abandoned, the hub's upstream root port disabled (PED 1), then the token released; a root port whose PED reads back
+      1 after the write -> DEAD why=ped, the token never released.
   N14 FS bMaxPacketSize0 64 (Evaluate Context A1), and 7 (abandoned).
   N15 descriptors: an IAD and unknown types skipped; a short interface descriptor (abandoned); a configuration of 3,000
       bytes (abandoned, cfglong note); a third HID interface (if3 note, not armed).
@@ -928,7 +965,7 @@ build_identity_*.sh, cited by line for every step it takes over; a new file, sin
       unaligned access), CNR stuck, HCH 0 then stuck, HCRST stuck, PAGESIZE without bit 0, MaxSlots 4, spb 129, xECP of 33,
       no USB 2 protocol, PSIC 2, DMA readback differs, Run stuck.
   N24 run-time DEAD: an all-ones MMIO read; USBSTS.HSE; a command timeout with CRR stuck (abort, 5 s, DEAD); the guard
-      (a maintenance call outside usbh_dma, planted by the harness).; and an abort RACE (N2-6): the command's own Success completion
+      (a maintenance call outside usbh_dma, planted by the harness); and an abort RACE (N2-6): the command's own Success completion
       arrives after CA is written - the waiter is resolved Success, the ring restarted, no DEAD
   N25 start = 2: the worker never touches XB (the fake fails any access) and returns 1.
   N26 the log ring full (300 records with core 0 not draining): 256 kept, lost 44, the transcript's first 256 equal N1's
@@ -936,8 +973,9 @@ build_identity_*.sh, cited by line for every step it takes over; a new file, sin
   N28 the torn event (C-5): the event of 11.1's torn model is accepted only with its final contents; never a stale one.
   N29 ClearTTBuffer (C-4): a control split to the LS keyboard fails once at its IN data stage (transaction error): Reset
       Endpoint, ClearTTBuffer with wValue 0x8000 | addr << 4 to the internal hub, Set TR Dequeue, the retry succeeds and
-      the mouse's next control transfer through the same TT succeeds; a variant with a STALL (code 6) on a class request:
-      ClearTTBuffer sent too (the busy-TT model treats it as a no-operation), the caller told "stall" (C2-7).
+      the mouse's next control transfer through the same TT succeeds; a variant with a STALL (code 6) on the LS keyboard's
+      GET_DESCRIPTOR(HID report), N11's case (revision 4, Gate 2 N3-4: a class request to it was not reachable as
+      written): ClearTTBuffer sent too (the busy-TT model treats it as a no-operation), rd=stall logged (C2-7).
   N30 the toggle (C-1): a transaction error on the keyboard's interrupt IN: the pipe reset with ClearFeature; the next
       reports arrive and are counted.
   N31 a failed hub Configure Endpoint (C-3): Disable Slot, abandoned, no request to the hub after the failure.
@@ -997,7 +1035,7 @@ build_identity_*.sh, cited by line for every step it takes over; a new file, sin
 | K42 | the reader never returning VOID (a stacked FAIL resting on a refuted H11 read as FAIL), and its twin, always VOID | T-READ2 (Gate 2 C-11) |
 | K43 | ClearTTBuffer removed from the control pipe reset | T-ENUM N29 (the TT stays busy; Gate 2 C-4) |
 | K44 | ClearFeature(ENDPOINT_HALT) sent only after a Stall (revision 1's rule) | T-ENUM N30 (the toggle model; Gate 2 C-1) |
-| K45 | USB_CNTKCTL_CLR_EVNTIS set to 0 in usb_cells.h (EVNTIS kept) | T-ENC-U (the header's value), check_usb_worker.sh U5 on the rebuilt ELF (Gate 2 B-1 (a), N2-4) |
+| K45 | USB_CNTKCTL_CLR_EVNTIS set to 0x10000 in usb_cells.h (revision 4, Gate 2 C3-3: 0 does not assemble, "immediate out of range"; 0x10000 assembles as `and x0, x0, #0xfffffffffffeffff`) | T-ENC-U (the header's value), check_usb_worker.sh U5 on the rebuilt ELF (U5 compares against its fixed literal `#0xfffffffffffdffff`, not the header) (Gate 2 B-1 (a), N2-4, C3-3) |
 | K45b | the bic of USB_CNTKCTL_CLR_EVNTIS deleted from smp_usb_worker.S | check_usb_worker.sh U5 on the rebuilt ELF (T-ENC-U cannot see the .S: N2-4) |
 | K46 | -fno-jump-tables removed from one unit holding a dense switch | check_usb_worker.sh U6 (br) or U10 (.rodata adrp) on the rebuilt ELF (Gate 2 C-7) |
 | K46b | -fno-tree-switch-conversion removed from a unit holding a value-returning switch | check_usb_worker.sh U4 (.rodata* size > 0: CSWTCH) on the rebuilt objects (Gate 2 C2-3) |
@@ -1009,6 +1047,8 @@ build_identity_*.sh, cited by line for every step it takes over; a new file, sin
 | K50 | ClearTTBuffer skipped on a control STALL | T-ENUM N29's STALL variant (Gate 2 C2-7) |
 | K51 | the reader VOIDing on a whole hypothesis (H11 refuted by MaxPorts voids C1) | T-READ2 (C2-2) |
 | K52 | the waiter of an aborted command failed although its own Success completion arrived | T-ENUM N24's abort variant (Gate 2 N2-6) |
+| K53 | the V table not closed (revision 3's table: C2 on "none", T1-T6 without C1's / T1's parts) | T-READ2 (e) (the N23 MaxSlots-4 boot 2 reads FAIL, not VOID; Gate 2 B3-1) |
+| K54 | a failed hub-port disable releasing the token anyway, and its twin, a root port's PED not read back | T-ENUM N13's C3-5 variants (two at address 0; no DEAD ped) (Gate 2 C3-5) |
 
 
 13. ACCEPTANCE (final; the Release Document carries the same list)
@@ -1083,6 +1123,10 @@ AT-12 Every [P2:Hn] of ADR-0090 re-read against S1's reading and recorded (ADR-0
 16. REVISION LOG
 ----------------
 
+- Revision 4 (2026-11-23, after Gate 2 attempt 3; docs/gate2/response_3.txt; every fix as the review specifies it): B3-1
+  (8 C2, V's table and closure rule, T-READ2 (e), K53); C3-1 (6.5); C3-2 (U2, U5, U6, MU5d); C3-3 (U5, K45); C3-4 (8 V);
+  C3-5 (6.6, 6.12, N13, K54); C3-6 (6.12, 7.1); N3-1 (U4); N3-2 (6.12); N3-4 (N29); N3-5 (8's VOID header, the selftest's
+  mutant list, N24's typo); N3-6 (U5).
 - Revision 3 (2026-11-23, after Gate 2 attempt 2; docs/gate2/response_2.md): B2-1 (ADR D15.5 only); B2-2 the per-packet
   bounds (6.5, T-ENC-U); C2-1 (6.1 B9, 6.12, 7.1, T-BOOT, K48, K49); C2-2 (5.1, 6.1, 8 V, K51); C2-3 (2, U4, MU4c, AT-4,
   K46b-K46d); C2-4 (5.2, U2, U5, MU5c); C2-5 (6.6, the fake, N13, K47); C2-7 (6.11, N29, K50); N2-1 (H2, H9, N16); N2-2
