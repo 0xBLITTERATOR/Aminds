@@ -1,8 +1,8 @@
 R0567 - PIANO DELLA SEDUTA S1 (la sonda USB) - FINALE (Gate 1)
 ================================================================
 
-Data: 2026-11-23, revisione 3 (dopo il secondo Gate 2 cieco: B-3, B-4, C-8, C-11 entrano qui; la revisione 2 aveva
-preso C-1, C-3 e C-6 del primo). Piano
+Data: 2026-11-23, revisione 4 (dopo il terzo Gate 2 cieco: C-19 e C-20 entrano qui; la revisione 3 aveva preso B-3,
+B-4, C-8, C-11 del secondo, la revisione 2 C-1, C-3 e C-6 del primo). Piano
 finale del Gate 1: sostituisce la proposta del Gate 0 (docs/gate0/sitting_plan.md), di cui
 tiene l'impianto. NON E' ANCORA DA AVVIARE: l'immagine si costruisce al Gate 3, dopo la tua ratifica dell'ADR-0089
 (dopo il Gate 2 cieco) (R0566 e' gia' unito a main, 09a66ad7). Al Gate 3 questo foglio riceve solo lo sha256
@@ -37,8 +37,9 @@ RIENTRO: la cartella kernel8-r0565-shipped (l'immagine consegnata oggi, col suo 
 cambiano nessuna immagine di serie.
 
 ESITO DELLA SEDUTA, DECISO PRIMA (read_s1.py riceve anche le tue due risposte: desktop si/no, puntatore si/no)
-- "S1 VERDICT PASS" vuol dire: il collegamento PCIe e' su, il VL805 risponde, la configurazione del VL805 mostra che il
-  suo firmware e' stato caricato, il controller USB e' vivo, il primo comando (No Op) e il secondo (Enable Slot) hanno
+- "S1 VERDICT PASS" vuol dire: il collegamento PCIe e' su, il VL805 risponde, la configurazione del VL805 ha dato il
+  segno previsto (w50; un'ipotesi e una nostra regola: non e' la prova che il firmware sia stato caricato, Gate 2 C-19),
+  il controller USB e' vivo, il primo comando (No Op) e il secondo (Enable Slot) hanno
   fatto il giro completo con "Success", la memoria data al controller e' stata riletta uguale, alla fine il controller
   e' stato fermato e spento, nessun errore asincrono, nessun FATAL, nessun "WARNING flip-mbox", la macchina e' partita
   dopo la sonda, e tu hai visto desktop e puntatore.
@@ -82,8 +83,10 @@ ESITO DELLA SEDUTA, DECISO PRIMA (read_s1.py riceve anche le tue due risposte: d
   seconda forma del messaggio (B); se manca ancora, si ferma con FAIL S7 "no firmware evidence" senza toccare il
   controller, e Workbench parte come sempre. Tre conseguenze, accettate: (1) la forma B puo' essere mandata anche
   quando la A bastava (le fonti non dicono cosa fa un secondo messaggio; se la VideoCore non rispondesse, il log
-  finirebbe sul segnale "> S7 notify B", e sarebbe una lettura valida); (2) se su questa scheda w50 non dice niente del
-  firmware, la seduta finisce a S7 senza aver letto il controller: costa una release correttiva e la sua seduta; (3) se
+  finirebbe sul segnale "> S7 notify B", e sarebbe una lettura valida); (2) se su questa scheda w50 non da' il segno,
+  la seduta finisce a S7 senza aver letto il controller: costa una release correttiva e la sua seduta; e da questo
+  avvio non si sapra' se il firmware non si e' caricato o se w50 non si muove col caricamento (il programma scrive
+  "H8/H9b NOT SEPARABLE": non smentisce la nostra regola, Gate 2 C-20); (3) se
   w50 mostra gia' una versione PRIMA del messaggio (pre=1), la sonda legge il controller senza la prova che il firmware
   sia stato caricato adesso: se la scheda si bloccasse li', il log finirebbe sul segnale "> S8 xhci alive" (lettura
   valida, release correttiva).
@@ -108,8 +111,10 @@ li', "IPOTESI" = confermata o smentita, mai un errore)
                                recognised=1 = la VideoCore l'ha riconosciuto. link= dice se il collegamento PCIe e'
                                rimasto su durante il messaggio (bounced = e' caduto ed e' tornato: un'informazione;
                                down = ERRORE, e allora id, cmd, w50, evidence valgono "none": non si e' letto
-                               niente). w50 e evidence= dicono se il firmware risulta caricato (un'ipotesi e una nostra
-                               regola, controllate qui).
+                               niente). w50 e evidence= dicono se c'e' il segno previsto del firmware
+                               (un'ipotesi e una nostra regola; il segno non e' la prova del caricamento: la nostra
+                               regola e' CONFERMATA solo se w50 cambia e poi il controller vive; un w50 tutto a 1
+                               non e' mai un segno).
 - [USBP] rc post ............ i registri del PCIe riletti dopo il messaggio: diff=none = la VideoCore non li ha toccati.
 - [USBP] notify form=B ...... compare SOLO se la forma A non e' stata riconosciuta o non ha lasciato traccia del
                                firmware. Se non compare: "basta A". Se compare e il controller vive: "B mandata", che

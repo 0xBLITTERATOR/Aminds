@@ -1,7 +1,12 @@
 R0567 - NATIVE USB INPUT, P2: THE BOARD PROBE (PCIe, the VL805's firmware, the xHCI)
 =====================================================================================
 
-Status (2026-11-23): Gate 2 attempt 2 (targeted, blind, Opus) BLOCKED on B-3 and B-4 with C-7..C-15 and N-1..N-8
+Status (2026-11-23): Gate 2 attempt 3 (narrow delta, blind, Opus) found B-3 and B-4 resolved and BLOCKED only on the
+wording defect B-5, with C-16..C-21 and N-9..N-13 (docs/gate2/blind_review_3.md); all applied in revision 4, no design
+change (docs/gate2/response_3.txt); next the coordinator's mechanical check of the changed lines (no further blind
+attempt), then his ratification, BEFORE ANY CODE. (2026-11-23: this status said attempt 2 was applied and a delta check
+was next, true until attempt 3. Fixed, not worked around.) Before it: Gate 2 attempt 2 (targeted, blind, Opus) BLOCKED
+on B-3 and B-4 with C-7..C-15 and N-1..N-8
 (docs/gate2/blind_review_2.md); every finding applied in ADR-0089 revision 3 (docs/adr_0089_draft.md), the spec
 revision 3 (specs/usb_probe.md), the sitting plan and his sheet (docs/gate1/); dispositions docs/gate2/response_2.md.
 Attempt 1 (BLOCKED on B-1, B-2) was applied in revision 2 (docs/gate2/response_1.md). Next: a narrow blind delta check
@@ -72,7 +77,7 @@ GATES
 | Gate | state | model | record |
 | 0 research | DONE 2026-11-23 | Opus 5.5 (rule-14 deviation) | docs/gate0_research.md, docs/gate0/ |
 | 1 specification | DONE 2026-11-23 | Opus 5.5 (rule-14 deviation) | docs/adr_0089_draft.md, specs/usb_probe.md, docs/gate1/ |
-| 2 blind review, ratification | attempts 1 and 2 BLOCKED, applied; delta check next | Opus (gate-architecture-review) | docs/gate2/ |
+| 2 blind review, ratification | attempts 1-3 BLOCKED, applied (revision 4); mechanical check next | Opus (gate-architecture-review) | docs/gate2/ |
 | 3 tests and implementation | after ratification (R0566 merged, 09a66ad7) | Opus | - |
 | 4 acceptance (host + S1) | - | Opus; the sitting is his | - |
 | 5 freeze | - | Sonnet | - |

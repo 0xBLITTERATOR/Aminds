@@ -1,12 +1,16 @@
 ADR-0089 - Native USB Input's board probe: the BCM2711 PCIe path, the probe image's memory map, the controller's DMA memory, the VL805 notify
 ==========================================================================================================================================
 
-Status: PROPOSED, revision 3 (2026-11-23, after Gate 2 attempt 2). Not ratified. Gate 2 attempt 2 (targeted, blind,
-  Opus) returned BLOCKED on B-3 and B-4, both introduced by revision 2, with conditions C-7..C-15 and notes N-1..N-8
-  (docs/gate2/blind_review_2.md); revision 3 applies all of them (docs/gate2/response_2.md). Before it, attempt 1
+Status: PROPOSED, revision 4 (2026-11-23, after Gate 2 attempt 3). Not ratified. Gate 2 attempt 3 (narrow delta,
+  blind, Opus) found B-3 and B-4 resolved and returned BLOCKED only on one wording defect, B-5, with conditions
+  C-16..C-21 and notes N-9..N-13 (docs/gate2/blind_review_3.md); revision 4 applies all of them, with no design
+  change (docs/gate2/response_3.txt); the reviewer: a mechanical check of those lines suffices, no further blind
+  attempt. Gate 2 attempt 2 (targeted, blind, Opus) had returned BLOCKED on B-3 and B-4, both introduced by revision 2,
+  with conditions C-7..C-15 and notes N-1..N-8 (docs/gate2/blind_review_2.md); revision 3 applied all of them
+  (docs/gate2/response_2.md). Before it, attempt 1
   returned BLOCKED on B-1 and B-2 with C-1..C-6 and N-1..N-10 (docs/gate2/blind_review_1.md), applied in revision 2
-  (docs/gate2/response_1.md). It goes next to a narrow blind delta check on Opus
-  (gate-architecture-review; R0567's Gate 0 model decision), together with specs/usb_probe.md, and then to
+  (docs/gate2/response_1.md). It goes next to the coordinator's mechanical check of revision 4's changed lines,
+  together with specs/usb_probe.md (attempt 3's recommendation: no further blind attempt), and then to
   Francesco for ratification, BEFORE ANY CODE (Roadmap v2.3 §9B; ADR-0034 A2.4: each companion text "drafted at the
   release that first needs it, put to a blind Gate 2 and ratified by him before code", Manifest §6.3). It is placed in
   docs/adr/0089-*.md at R0567's Gate 3 from this file, unchanged below its status line (R0566's practice for ADR-0088).
@@ -316,13 +320,15 @@ D6 - The notify (PROPOSED); the amendment of ADR-0084 D3.5
    absent; an abort or a stall there would end the boot at the read, before form B could be tried. So the decision on
    form B, and on reading the controller at all, is taken from configuration space alone, before the first read
    through the outbound window:
-     evidence := (w50 after the notify != w50 read in S6, before any notify) OR (w50 after >= 0x000138C0 and
-                 != 0xFFFFFFFF),
+     evidence := (id and w50 after the notify both != 0xFFFFFFFF) AND ((w50 after != w50 read in S6, before any
+                 notify) OR (w50 after >= 0x000138C0)),
+   an all-ones id or w50 after the notify being an unsupported-request answer, never evidence (revision 4, Gate 2
+   C-18: revision 3's difference clause let an all-ones word count),
    w50 being the VL805's word at configuration offset 0x50. WHAT CARRIES THE RULE (revision 3, Gate 2 B-4; Manifest
    §6.4), in two parts:
      H9a [HYP]: 0x50 is the VL805's firmware version word - rpi-6.12.y xhci-pci.c:257-265 reads it as the firmware
-       version, :30 and :471-472 compare it with 0x0138C0, the quirk threshold; the rpi-eeprom release notes name the
-       VL805 firmware versions in that form (research F1.4). That is ALL the witness says: it is read after the driver
+       version, :30 defines the quirk threshold 0x0138C0 and :471-472 compare the word against it (revision 4, Gate 2
+       N-12); the rpi-eeprom release notes name the VL805 firmware versions in that form (research F1.4). That is ALL the witness says: it is read after the driver
        has the controller, and nothing in it says what the word holds before the firmware is loaded.
      H9b [INF/CONV, NO SOURCE]: the word differs before and after the load, or reaches the threshold only once the
        firmware is loaded. This ADR's inference, chosen as the decision's convention; no source carries it, and Gate 0
@@ -336,9 +342,12 @@ D6 - The notify (PROPOSED); the amendment of ADR-0084 D3.5
    after a PCI reset (reset-raspberrypi.c:35-41), and says nothing of a second call; U-Boot sends it at most once per
    boot through a done flag (msg.c:220-223) and states no reason; Circle sends it once (xhcidevice.cpp:146-150). A
    second notify is therefore an unsourced action: if the VideoCore never replies to it, the boot stops at the "S7
-   notify B" marker (mbox_call has no time-out, D8.4), localised by the log; (3) if w50 gives no usable evidence on
-   this board (H9a or H9b refuted), S1 ends at S7 with FAIL "no firmware evidence" without reading the controller: the
-   accepted cost is one corrective release and its sitting, declared in the sitting plan; (4) EVIDENCE PRE-EXISTING
+   notify B" marker (mbox_call has no time-out, D8.4), localised by the log; (3) if w50 gives no evidence on this
+   board, S1 ends at S7 with FAIL "no firmware evidence" without reading the controller: the accepted cost is one
+   corrective release and its sitting, declared in the sitting plan. That outcome does NOT refute H9b: with pre=0 and
+   no change, one boot cannot tell a firmware that did not load (H8) from a word that does not move with the load
+   (H9b); the reader prints "H8/H9b NOT SEPARABLE", and H9b is CONFIRMED only with pre=0, a change, and the
+   controller then alive (revision 4, Gate 2 C-20); (4) EVIDENCE PRE-EXISTING
    (revision 3, Gate 2 C-8): if w50 already meets the threshold before any notify (printed pre=1 on L8 and L9), the
    rule is met without any change, and the controller's memory is read WITHOUT A PROVEN LOAD - by H9a such a word
    would mean a loaded firmware, but that reading is itself the hypothesis; the reader flags it, and the sitting
@@ -429,9 +438,11 @@ D8 - Failure reporting (PROPOSED)
    returns; the boot goes on to Workbench. STOP AND DISABLE (revision 2, Gate 2 C-1; the session's choice under his
    instruction): on every FAIL after S8's write of the VL805's Command register (memory space and bus master on), and
    at the end of S13 whatever the result, the probe runs two halves and prints "[USBP] disable ...":
-     - the MMIO half, USBCMD.R/S = 0 and a bounded wait (100 ms) for HCH = 1, ONLY IF the link is up, caplen passed
-       S8's validity test, CNR = 0 was observed, and USBCMD reads neither 0xFFFFFFFF nor with HCRST (bit 1) set;
-       otherwise it is skipped and the line says why. An all-ones USBSTS is "unreadable", never HCH = 1. THIS GUARD
+     - the MMIO half, USBCMD.R/S = 0 and a bounded wait (100 ms) for HCH = 1, ONLY IF, evaluated in this order with
+       no later access once one fails (revision 4, Gate 2 C-17): the link is up; caplen passed S8's validity test;
+       USBSTS, READ NOW, is not 0xFFFFFFFF and has CNR = 0 (a present reading, since S10's HCRST can re-assert CNR;
+       revision 4, Gate 2 C-16); and USBCMD, read now, is neither 0xFFFFFFFF nor with HCRST (bit 1) set; otherwise it
+       is skipped and the line names the first clause that failed. An all-ones USBSTS is "unreadable", never HCH = 1. THIS GUARD
        NARROWS revision 2's ("if the operational base is known") - Gate 2 attempt 2 B-3, recorded beside the choice:
        xHCI forbids every Operational write while CNR = 1 ("Software shall not write any Doorbell or Operational
        register of the xHC, other than the USBSTS register, until CNR = '0'", p.365, E18) and while HCRST = 1 (p.360,
@@ -518,7 +529,7 @@ CONVENTIONS DECLARED (Manifest §7.2: chosen values, each with its reason)
 | an event accepted after two equal reads | S12 | D4.3 |
 | 32-bit accesses only | all | D5.3, D7.3 |
 | ISR_EL1 checkpoints at the start of S0 (L0, the baseline, D8.3), after S3, S6, S7, S11, and in the RESULT line | SPEC 7 | one per phase, so a pending SError is localised to a phase (Gate 2 attempt 2 N-7: L0 is at the start of S0, not after it) |
-| S8's validity test before any USBSTS read: caplen >= 0x20, caplen % 4 == 0, hciver not 0x0000/0xFFFF | S8 | Gate 2 C-9: an all-ones dword gives caplen 0xFF, and XB + 0xFF + 4 is an unaligned access to Device memory, an alignment fault by DDI 0487 M.d B2.8.2 (R0535's extract, releases/R0535_Secondary_Release/docs/sources/ddi0487_md_b2_8_alignment_device.txt:5-11) - a FATAL where a FAIL is designed |
+| S8's validity test before any USBSTS read: caplen >= 0x20, caplen % 4 == 0, hciver not 0x0000/0xFFFF | S8 | Gate 2 C-9: an all-ones dword gives caplen 0xFF, and XB + 0xFF + 4 is an unaligned access to Device memory, which by DDI 0487 M.d B2.8.2 MAY be an Alignment fault: always if the location cannot support unaligned accesses, IMPLEMENTATION DEFINED otherwise (R0535's extract, releases/R0535_Secondary_Release/docs/sources/ddi0487_md_b2_8_alignment_device.txt:5-11); which case applies to the outbound window is not stated by any source read: a possible FATAL where a FAIL is designed (revision 4, Gate 2 B-5) |
 
 
 ALTERNATIVES CONSIDERED
@@ -584,6 +595,13 @@ QUESTIONS FOR FRANCESCO (in docs/gate1/ratifica.md, in Italian)
 
 REVISION LOG
 ------------
+
+- Revision 4 (2026-11-23, after Gate 2 attempt 3, BLOCKED on B-5 only; docs/gate2/blind_review_3.md, dispositions in
+  docs/gate2/response_3.txt): B-5 the alignment sentence reworded "may ... IMPLEMENTATION DEFINED ... not stated"
+  (conventions row; spec S8); C-16, C-17 DISABLE's guard reads USBSTS now and is evaluated in order (D8.4); C-18 an
+  all-ones id or w50 after the notify is not evidence (D6.2); C-20 D6.2 (3) reworded, H9b NOT SEPARABLE; N-12 the
+  threshold's citation split (:30 defines, :471-472 compare). C-19 in the sitting plan; C-21, N-9..N-11, N-13 in the
+  spec. No design change.
 
 - Revision 3 (2026-11-23, after Gate 2 attempt 2, BLOCKED on B-3 and B-4; docs/gate2/blind_review_2.md, dispositions in
   docs/gate2/response_2.md): B-3 DISABLE's guard narrowed into two halves (D8.4; noted beside choice (iii) in the
