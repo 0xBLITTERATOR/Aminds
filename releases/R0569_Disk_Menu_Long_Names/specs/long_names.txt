@@ -177,5 +177,5 @@ DISABLED in ctest (run by name, as R0564's mutant runners are). M1-M3 run twice:
 8. ACCEPTANCE (the Release Document's AT-1 .. AT-8 map to this file's 5, 6 and the image checks)
 -------------------------------------------------------------------------------------------------
 
-Gate 3's record (docs/gate3_record.txt) states each test's result, the mutants' kill list, the .bss map, the
+Gate 3's record (docs/gate3_record.md) states each test's result, the mutants' kill list, the .bss map, the
 check_cck_structure.sh --verify line read, the full verify and its identity checks.
