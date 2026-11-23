@@ -1,5 +1,84 @@
-R0567 - PIANO DELLA SEDUTA S1 (la sonda USB) - FINALE (Gate 1)
-================================================================
+R0567 - PIANO DELLE SEDUTE: S1b (la sonda corretta, revisione 5) e S1 (la sonda di revisione 4, come record)
+=============================================================================================================
+
+PARTE S1b - IL FOGLIO DELLA SEDUTA S1b (revisione 5, Gate 1 riaperto, 2026-11-23)
+---------------------------------------------------------------------------------
+
+Data: 2026-11-23. Ratificato con l'ADR-0089 Amendment A1 e la revisione 5 della specifica (le tue risposte, come
+ricevute: D1 "a: ratifico (Recommended)", D-B1 "a: spegni sempre (Recommended)", D3 "a: R0567 torna al Gate 1
+(Recommended)"; docs/gate4/risposte.txt). Il testo e' la parte C di specs/usb_probe_rev5_delta.txt (bozza 4), con la
+scelta (a) di D-B1 scritta come fatta. Sostituisce, per S1b, il foglio di S1 qui sotto, che resta come record della
+seduta S1 (FALLITA: docs/gate4/s1_record.txt). L'immagine si costruisce al Gate 3; al Gate 3 questo foglio riceve
+solo lo sha256 dell'immagine (nel foglio docs/gate3/run_sheet_s1b.txt). Tutti i passi sulla scheda sono tuoi.
+
+UN SOLO AVVIO. La sonda corretta: legge per primo solo il registro del reset del PCIe, rilascia il reset, e solo dopo
+legge gli altri registri, ognuno preceduto dal suo segnale sulla UART. Con D-B1 (a), la tua scelta, la sonda spegne
+bus master e memoria del controller USB a ogni errore dopo l'avviso alla VideoCore, e prima di misurare la sua BAR in
+S8. Il resto della sonda e' quello di S1. Il nome nel banner dell'immagine e' r0567-s1b-usbprobe.
+L'immagine contiene SOLO R0567, costruita su main com'e' oggi: main contiene gia' R0569 (congelata oggi), quindi
+l'immagine ha anche i nomi lunghi del menu F12. Nessuna immagine combinata.
+
+  kernel                                      | nome log               | esito da verificare
+  --------------------------------------------+------------------------+-----------------------------------------------
+  kernel8-r0567-s1b-usbprobe/                 | r0567_s1b_usbprobe.log | Avvia la cattura UART PRIMA di accendere.
+  (R0567 corretta su main con R0569; la       |                        | Accendi UNA volta e lascia andare.
+   cartella ha il suo config.txt con kernel=  |                        | Aspetta ALMENO 3 MINUTI prima di dire che e'
+   e il suo SHA256SUMS; lo sha256             |                        | bloccata (in S1 la schermata coi quadrati
+   dell'immagine arriva qui al Gate 3;        |                        | colorati e' durata almeno 1 minuto).
+   Workbench 1.3 nel drive, meglio una COPIA  |                        | Guardi solo due cose: (1) Workbench 1.3 arriva
+   dell'ADF; tastiera, mouse e joystick sul   |                        | al desktop; (2) il puntatore si muove col
+   Pico come sempre; niente nelle prese USB-A |                        | mouse. Poi spegni e mi dici "desktop si/no,
+   del Pi)                                    |                        | puntatore si/no". Le righe [USBP] le legge
+                                              |                        | read_s1.py.
+
+RIENTRO: la cartella kernel8-r0569-shipped (l'immagine consegnata oggi), col suo config.txt.
+
+ESITO, DECISO PRIMA (come in S1; cambia solo il significato delle prime righe):
+  quello che stampa read_s1.py + quello che vedi tu           | che cosa e'                         | dopo
+  ------------------------------------------------------------+-------------------------------------+--------------------
+  PASS, desktop si, puntatore si                              | PASSA                               | la release va avanti
+  PASS ma desktop no o puntatore no                           | NON PASSA (la macchina disturbata)  | torno da te
+  FAIL step=S<n> (il log arriva a "[USBP] end")               | NON PASSA: la risposta della sonda  | torno da te
+  il log finisce su un segnale "> S0 rd swinit" o             | NON PASSA: quel registro non        | torno da te
+   "> S1 rd <nome>" e niente desktop dopo 3 minuti            |  risponde (il segnale dice quale)   |
+  "[SMP] FATAL core 0", niente desktop                        | NON PASSA: un'eccezione (far=)      | torno da te
+  FAIL S1 "bridge reset"                                      | NON PASSA: il reset non si e'       | torno da te
+                                                              |  rilasciato; niente altro toccato   |
+  INVALID (nessuna riga start; due banner; banner sbagliato;  | NON E' UNA LETTURA                  | si ripete UNA volta
+   il log finisce su un segnale ma tu hai visto il desktop;   |                                     |  lo stesso avvio
+   log a meta'; log illeggibile)                              |                                     |
+"torno da te" vuol dire: registro la lettura e ti propongo cosa fare; la seduta non si ripete da sola.
+
+COSA DIRANNO LE RIGHE NUOVE
+- [USBP] rc pre swinit=... .... lo stato del reset come lo lascia il firmware dopo un avvio da scheda SD (in S1:
+                                 0x00000003, reset e PERST# attivi).
+- [USBP] rc reset ... isr_a ... il reset rilasciato; hdbg=none = non si e' rilasciato (ERRORE S1 "bridge reset").
+- [USBP] > S1 rd <nome> ....... il segnale prima di ogni lettura dopo il rilascio: se il log finisce li', quel registro.
+- [USBP] rc released ... ...... i registri letti dopo il rilascio (informazione); t_us dice quanto sono durate le letture.
+- isr_a su board, rc pre, rc reset, rc released, rc cfg: se compare 1, un errore asincrono era gia' in attesa a quel
+                                 punto (nato prima, non per forza nel tratto appena precedente).
+- [USBP] notify ... cmd ....... il registro Command del VL805 dopo il messaggio: in S1 il firmware ha acceso due bit
+                                 (0x00100146): uno fa si' che il controller risponda agli accessi alla sua zona di
+                                 memoria (la BAR), l'altro (bus master) gli permette di leggere e scrivere da solo la
+                                 RAM. Il programma lo segnala (E2), non e' un errore.
+- [USBP] xhci ... cmd0= ....... (D-B1 a) la scrittura che spegne quei due bit prima di misurare la BAR.
+- [USBP] bridge ... diff ...... ora confronta solo la meta' Command: in S1 la riga diceva diff=cmd per un bit di stato che
+                                 non si scrive (bit 4 dello Status), non per un errore.
+- [USBP] ports post ........... attesa: porta 1 collegata (l'hub interno) ma non ancora abilitata (PLS 7) e velocita' non
+                                 ancora nota: la velocita' si legge solo dopo un reset della porta, che la sonda non fa.
+- [USBP] disable .............. (D-B1 a) ora anche dopo ogni errore dal messaggio alla VideoCore in poi (S7), non solo
+                                 dal passo S8.
+
+COSA QUESTO AVVIO NON PUO' DIRE: se le letture fatte col reset attivo erano davvero la causa del minuto e dell'errore
+asincrono di S1. La sonda corretta quelle letture non le fa piu'; se il minuto e l'errore spariscono, e' coerente con la
+causa, non una prova.
+
+Per tutto il resto (prima di accendere, i costi accettati, il significato delle altre righe) vale il foglio di S1 qui
+sotto, salvo le righe annotate "(S1b: ...)".
+
+
+PARTE S1 - IL FOGLIO DELLA SEDUTA S1 (revisione 4), TENUTO COME RECORD DI S1
+============================================================================
 
 Data: 2026-11-23, revisione 4 (dopo il terzo Gate 2 cieco: C-19 e C-20 entrano qui; la revisione 3 aveva preso B-3,
 B-4, C-8, C-11 del secondo, la revisione 2 C-1, C-3 e C-6 del primo). Piano
@@ -39,7 +118,7 @@ PRIMA DI ACCENDERE
   provare, una copia mette al sicuro il disco vero. Costo: nessuno.
 
 RIENTRO: la cartella kernel8-r0565-shipped (l'immagine consegnata oggi, col suo config.txt). R0566 e R0567 non
-cambiano nessuna immagine di serie.
+cambiano nessuna immagine di serie. (S1b: il rientro e' kernel8-r0569-shipped, vedi la parte S1b.)
 
 ESITO DELLA SEDUTA, DECISO PRIMA (read_s1.py riceve anche le tue due risposte: desktop si/no, puntatore si/no)
 - "S1 VERDICT PASS" vuol dire: il collegamento PCIe e' su, il VL805 risponde, la configurazione del VL805 ha dato il
@@ -105,11 +184,13 @@ li', "IPOTESI" = confermata o smentita, mai un errore)
                                ufficiale non elenca il codice di una 4B da 1 GB rev 1.5, lo si legge campo per campo).
 - [USBP] rc pre ............. lo stato del PCIe come lo lascia il firmware, solo letto.
                                Se il log finisce sul segnale "> S0 rc read": il blocco PCIe non risponde (ERRORE).
+                               (S1b: ora solo il registro del reset, swinit; gli altri dopo il rilascio, "rc released".)
 - [USBP] rc reset / rc cfg .. ogni registro riletto uguale a come e' stato scritto (diff=none) = IPOTESI confermata;
                                un nome in diff = quel fatto delle fonti SMENTITO. mode=ep = ERRORE.
 - [USBP] link up=1 .......... il collegamento PCIe col VL805 e' su = OK (atteso entro 200 ms; piu' tardi e'
                                un'informazione). up=0 = ERRORE.
 - [USBP] ssc / bridge ....... velocita' del collegamento e il ponte PCIe: informazioni e riletture.
+                               (S1b: in "bridge" il confronto di cmd e' solo la meta' Command.)
 - [USBP] vl805 pre .......... il VL805 risponde = OK; atteso id=0x34831106 (IPOTESI). id=0xffffffff = ERRORE.
                                pre=1 = w50 mostra gia' una versione del firmware prima del messaggio (segnalato).
 - [USBP] notify form=A ...... il messaggio alla VideoCore che carica il firmware del VL805.
@@ -119,7 +200,8 @@ li', "IPOTESI" = confermata o smentita, mai un errore)
                                niente). w50 e evidence= dicono se c'e' il segno previsto del firmware
                                (un'ipotesi e una nostra regola; il segno non e' la prova del caricamento: la nostra
                                regola e' CONFERMATA solo se w50 cambia e poi il controller vive; un w50 tutto a 1
-                               non e' mai un segno).
+                               non e' mai un segno). (S1b: cmd qui e' il Command del VL805 dopo il messaggio; in S1
+                               0x00100146, memoria e bus master accesi dal firmware: segnalato E2, non un errore.)
 - [USBP] rc post ............ i registri del PCIe riletti dopo il messaggio: diff=none = la VideoCore non li ha toccati.
 - [USBP] notify form=B ...... compare SOLO se la forma A non e' stata riconosciuta o non ha lasciato traccia del
                                firmware. Se non compare: "basta A". Se compare e il controller vive: "B mandata", che
@@ -136,9 +218,11 @@ li', "IPOTESI" = confermata o smentita, mai un errore)
                                Timeout o altro codice = ERRORE.
 - [USBP] enslot code=1 ...... il controller ha dato uno "slot" = OK. Altro codice = ERRORE.
 - [USBP] ports post ......... attesa: porta 1 collegata ad alta velocita' (l'hub interno), 2-5 vuote (IPOTESI).
+                               (S1b: attesa corretta, porta 1 collegata ma non abilitata, PLS 7, velocita' non
+                               giudicata; vedi la parte S1b.)
 - [USBP] stop ............... il controller si ferma (se non si ferma e' un'informazione, non un errore).
 - [USBP] disable ............ il controller viene spento (niente piu' accessi alla RAM): dopo ogni errore dal passo S8
-                               in poi, e sempre alla fine. rs=skipped = la sonda non ha potuto fermarlo dai suoi
+                               in poi, e sempre alla fine. (S1b: dal messaggio alla VideoCore in poi, D-B1 a.) rs=skipped = la sonda non ha potuto fermarlo dai suoi
                                registri perche' le regole del controller lo vietano in quel momento o non risponde;
                                l'accesso alla RAM gli e' tolto comunque (cmd=...).
 - [USBP] RESULT PASS ........ la sonda e' riuscita. RESULT FAIL step=S<n> = si e' fermata al passo n.

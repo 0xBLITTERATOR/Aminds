@@ -1,7 +1,17 @@
 R0567 - NATIVE USB INPUT, P2: THE BOARD PROBE (PCIe, the VL805's firmware, the xHCI)
 =====================================================================================
 
-Status (2026-11-23): GATE 3 DONE at the host layer (docs/gate3_record.txt; Opus 5.5, the gate-new-mechanism-implementation
+Status (2026-11-23, after S1): GATE 1 REOPENED BY ADR-0089 AMENDMENT A1, as R0563 returned to Gate 1 with ADR-0023 A3.
+Sitting S1 FAILED (docs/gate4/s1_record.txt: S1 VERDICT FAIL, RESULT FAIL step=S3 reason=serror, SE). The corrective,
+ADR-0089 Amendment A1 (draft 4) and the spec's revision 5 (delta draft 4), passed the blind Gate 2 at attempt 3 with
+conditions, all applied (docs/gate4/a1_blind_review_1..3.md, a1_response_1..3.txt). His answers, as received
+(docs/gate4/risposte.txt, to docs/gate4/domande.txt): D-B1 "a: spegni sempre (Recommended)"; D1 "a: ratifico
+(Recommended)"; D2 "a: no (Recommended)"; D3 "a: R0567 torna al Gate 1 (Recommended)". So Amendment A1 is RATIFIED
+2026-11-23 with A1.11 option (a), placed in docs/adr/0089-native-usb-board-probe.md with its dated notes; the spec is at
+revision 5 (specs/usb_probe.md); the sitting plan carries the S1b sheet (docs/gate1/sitting_plan.md, part S1b: one
+boot, log r0567_s1b_usbprobe.log, rollback kernel8-r0569-shipped). R0567 stays one release (D3 a) and freezes only after
+S1b. Next: Gate 3 on the corrective (Opus), on main with R0569 frozen merged in, then S1b, his alone.
+Before it: Status (2026-11-23): GATE 3 DONE at the host layer (docs/gate3_record.txt; Opus 5.5, the gate-new-mechanism-implementation
 subagent, by his Q10 a). ADR-0089 RATIFIED 2026-11-23 ("a: ratifico (D1 a) (Recommended)"; docs/gate0/risposte.md; texts at
 3d080566) and placed at docs/adr/0089-native-usb-board-probe.md with the dated notes of its Amends table (AT-1, 70ea5d12). The code
 commit is 0e509714 (R); test-script fixes c8b312af. Every host acceptance row passes: the default F, H and bootstrap images
@@ -90,12 +100,19 @@ GATES
 | 1 specification | DONE 2026-11-23 | Opus 5.5 (rule-14 deviation) | docs/adr_0089_draft.md, specs/usb_probe.md, docs/gate1/ |
 | 2 blind review, ratification | PASSED at 3d080566 (three blind attempts, the mechanical check); RATIFIED 2026-11-23 | Opus (gate-architecture-review) | docs/gate2/, docs/gate0/risposte.md |
 | 3 tests and implementation | DONE 2026-11-23 (host layer; R = 0e509714) | Opus 5.5 (gate-new-mechanism-implementation) | docs/gate3_record.txt, docs/gate3/ |
-| 4 acceptance (host + S1) | - | Opus; the sitting is his | - |
+| 4 acceptance (host + S1) | S1 FAILED 2026-11-23 (RESULT FAIL step=S3 reason=serror) | Opus; the sitting is his | docs/gate4/s1_record.txt, s1_hang_investigation.txt |
+| 1 reopened by ADR-0089 Amendment A1 | DONE 2026-11-23: A1 drafted (drafts 1-4), blind Gate 2 attempts 1-3 (attempt 3 PASS WITH CONDITIONS, applied), RATIFIED 2026-11-23 (D1 a, D-B1 a, D2 a, D3 a); placed with the spec's revision 5 and the S1b sheet | Opus 5.5 (rule-14 deviation) | docs/adr_0089_a1_draft.txt, specs/usb_probe_rev5_delta.txt, docs/gate4/, docs/adr/0089-native-usb-board-probe.md (AMENDMENT A1) |
+| 3 on the corrective | - | Opus (gate-new-mechanism-implementation) | - |
+| 4 acceptance (host + S1b) | - | Opus; the sitting is his | - |
 | 5 freeze | - | Sonnet | - |
 
 ACCEPTANCE (final at Gate 1; spec 13)
 - AT-1 ADR-0089 RATIFIED after a blind Gate 2, before any code (D4's (a) or his change of it).
+- AT-1b ADR-0089 Amendment A1 RATIFIED after a blind Gate 2, before any code of the corrective (spec revision 5, A25;
+  met 2026-11-23: docs/gate4/risposte.txt).
 - AT-2 With AMINDS_USB_PROBE=OFF, the F, H and bootstrap images are cmp-identical to the base (kernel8.img and ELF);
+  for the corrective (revision 5, A1.12) B is main with R0569 merged (d8918716 or later) and F's kernel8.img equals
+  kernel8-r0569-shipped.img (sha256 daf1645b...) built by R0569's recipe (name r0569-f);
   the F image reads SAME STRUCTURE in check_cck_structure.sh against its base 8d83b210 (836a7801), implied by AT-2's
   construction, Gate 3 reading the line "check_cck_structure: PASS" itself (--verify is report-only; spec 10.5b);
   and no default ELF holds a probe symbol (T-ID). (Gate 2 attempt 2 C-14.)
@@ -108,7 +125,13 @@ ACCEPTANCE (final at Gate 1; spec 13)
   0x0060_0006_0000_0421); R-SMP-MAPCOUPLE's entries unchanged.
 - AT-7 T-STRUCT; the amended frozen checks and the still-holding ones (spec 10); every mutant killed; T-READ.
 - AT-8 The full verify, VERIFY_EXIT=0, on a fresh clean clone of the code commit.
-- AT-9 S1 (his): read_s1.py, given his report, prints "S1 VERDICT PASS" on r0567_s1_usbprobe.log, and his words:
+- AT-9 (revision 5) S1b (his): read_s1.py on r0567_s1b_usbprobe.log, given his report (--desktop, --pointer), prints
+  "S1 VERDICT PASS" (as revision 4 lists, and L2 and L3r printed); and his words: Workbench 1.3 at the desktop, the
+  pointer moving with the mouse. An INVALID verdict is repeated once and is not a reading. Every hypothesis row
+  recorded CONFIRMED, REFUTED or NOT-REACHED. S1 (2026-11-23, r0567_s1_p2_usbprobe.log) read FAIL
+  (docs/gate4/s1_record.txt); that reading stands as S1's record. A FAIL at S1b is the probe's answer: it is recorded
+  and goes back to him (Roadmap v2.3 §9B, Contingency). Revision 4's AT-9, the text S1 ran, follows:
+- AT-9 (revision 4) S1 (his): read_s1.py, given his report, prints "S1 VERDICT PASS" on r0567_s1_usbprobe.log, and his words:
   Workbench 1.3 at the desktop, the pointer moving. An INVALID boot (spec 8) is repeated once and is not a reading. Every hypothesis row recorded CONFIRMED, REFUTED or NOT-REACHED. A FAIL at S1 is not a
   failed release document: it is the probe's answer; the release records it and a corrective release follows
   (Roadmap §9B, Contingency).
@@ -130,7 +153,12 @@ REGISTER
   firmware; if w50 gives none, S1 ends at S7 (the accepted cost, declared in the sitting plan).
 - R-USB-REINIT, R-USB-INTXHCI, R-USB-DATASHEET: unchanged.
 
-NEXT (2026-11-23, after Gate 3)
+NEXT (2026-11-23, Gate 1 reopened by A1)
+1. Gate 3 on the corrective (Opus; spec 14, the corrective's order): merge main (R0569 FROZEN, 53266ccb or later);
+   tests first; the units; build_identity_r0567.sh amended (F = kernel8-r0569-shipped.img); the full verify on a clean
+   clone; the S1b probe image (banner r0567-s1b-usbprobe) and its run sheet docs/gate3/run_sheet_s1b.txt.
+2. S1b, his alone (docs/gate1/sitting_plan.md, part S1b). Then Gate 5 (a separate step).
+NEXT (2026-11-23, after Gate 3), kept as it was
 1. Gate 4 on Opus: read docs/gate3_record.txt and its evidence; then sitting S1, his alone, by docs/gate3/run_sheet.txt (one boot of
    kernel8-r0567-s1-usbprobe.img, a COPY of the Workbench ADF in the drive), read by tests/target/read_s1.py with his two answers.
 2. Gate 5 (Sonnet), a separate step after S1.

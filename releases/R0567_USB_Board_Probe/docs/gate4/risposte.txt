@@ -1,0 +1,37 @@
+R0567 - LE RISPOSTE DI FRANCESCO ALLE DOMANDE DOPO LA SEDUTA S1 (2026-11-23)
+==========================================================================
+
+Le domande: docs/gate4/domande.txt (versione finale, dopo la terza revisione cieca), D-B1, D1, D2, D3.
+Le risposte sono SUE, date nel dialogo delle domande della sessione, il 2026-11-23. Qui sotto, per ogni domanda, un
+riassunto in italiano della domanda e la sua risposta parola per parola, come ricevuta.
+
+D-B1. Dopo il messaggio alla VideoCore il registro Command del VL805 passa da 0x00100000 a 0x00100146 (memoria e bus
+      master accesi). (a) la sonda spegne bus master e memoria del controller a ogni errore dopo l'avviso, e prima di
+      misurare la sua BAR in S8 (dopo la misura li riaccende come oggi); (b) si lascia com'e', si corregge solo la frase
+      sbagliata dell'ADR e si annota il rischio per P3.
+      Risposta: "a: spegni sempre (Recommended)"
+      Cosa sceglie: ADR-0089 Amendment A1, A1.11 opzione (a), con le sue due parti (a.1) e (a.2); l'opzione (b) resta
+      scritta solo come alternativa scartata; la riga di registro R-USBP-NOTIFYBME non entra.
+
+D1.   Ratifichi la correzione: ADR-0089 Amendment A1 (docs/adr_0089_a1_draft.txt, bozza 4) e la revisione 5 della
+      specifica (specs/usb_probe_rev5_delta.txt, bozza 4), col foglio della seduta S1b (un solo avvio, log
+      r0567_s1b_usbprobe.log)? (a) ratifico; (b) chiedi modifiche.
+      Risposta: "a: ratifico (Recommended)"
+      Cosa ratifica: l'Amendment A1 (A1.1-A1.12) con A1.11 (a) come da D-B1, la revisione 5 della specifica (le righe
+      "(a)" del delta; A35 non si applica), il foglio di S1b (parte C del delta), con cio' che si lascia (i sette
+      registri non si leggono piu' come li lascia il firmware).
+
+D2.   Le note di rilascio di rpi-eeprom dicono che il bootloader lascia il PCIe in reset "tranne in modalita' USB-MSD".
+      Allarghi l'ammissione di rpi-eeprom in ADR-0088 S3 anche allo stato del PCIe che il bootloader lascia?
+      (a) no; (b) si'.
+      Risposta: "a: no (Recommended)"
+      Cosa vuol dire: ADR-0088 non cambia; le note di rpi-eeprom restano fuori dalle premesse (ADR-0089 A1, Context 8).
+
+D3.   La correzione come release: (a) R0567 torna al Gate 1 con l'Amendment A1 e si congela solo dopo S1b (come R0563
+      con l'ADR-0023 A3); (b) R0567 si congela registrando il FAIL e la correzione diventa una release nuova.
+      Risposta: "a: R0567 torna al Gate 1 (Recommended)"
+      Cosa vuol dire: stesso numero di release, R0567; il Gate 1 si riapre con l'Amendment A1, poi il Gate 3, poi la
+      seduta S1b; il congelamento solo dopo S1b. Il testo di A1 porta "Release: R0567".
+
+Registrate il 2026-11-23, all'inizio del Gate 1 riaperto. Il testo ratificato e' quello del commit che colloca
+l'Amendment A1 in docs/adr/0089-native-usb-board-probe.md e applica la revisione 5 alla specifica.
