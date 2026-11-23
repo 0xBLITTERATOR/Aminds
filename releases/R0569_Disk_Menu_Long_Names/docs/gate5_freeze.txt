@@ -73,11 +73,25 @@ The session ran Gates 4 and 5 on Sonnet 5.5 (claude-sonnet-5-5), a subagent of t
     checked; if he wants the base moved to R0569's F Spooky image, it is a later freeze's commit (item 4 (g)) or his word.
     BASE_COMMIT 836a7801, BASE_IMG 8d83b210, BASE_ELF cf3d89b7 stand.
 
-6. The verify
-  See section 9 (filled in the record commit after the run on the freeze commit).
+6. The verify (AT-6 repeated at the freeze)
+  - A clean clone of the freeze commit a6b15315 (/home/francesco/aminds-build/r0569-freeze-verify, cloned from /home/francesco/projects/Aminds,
+    git status empty), cmake -DCMAKE_BUILD_TYPE=Release, `cmake --build build-verify -j3 --target verify` under nice -n 19 and
+    flock -x /home/francesco/aminds-build/.timing.lock, alone on the host (nothing else of mine running; the machine idle). Log
+    /home/francesco/aminds-build/r0569-freeze-verify1.log (outside the repository), 48,470 lines.
+  - Attempt 1: VERIFY_EXIT=2, and ONLY at the last step, R0541 T-WAKE-LAT ("[FAIL] real: p90 625 ns", threshold 550 ns; "T-WAKE-LAT: 1
+    failure(s)"). Every step before it ran to its end: 33,315 "[PASS]" lines, and the only other lines holding "FAIL" are PASS lines
+    that name a failure on purpose (mutants and negative controls). No other test failed, R0536 T10/T11 included; goldens unchanged.
+  - T-WAKE-LAT is a host-timing test (the same flake as R0565's freeze). Re-run alone under the lock on the same binary: three runs
+    p90 584, 875, 667 ns (fail), then the watch (/home/francesco/aminds-build/r0569-wakelat-watch.sh, log r0569-wakelat-watch.log, 40
+    tries cap): tries 1-3 fail (667, 2,750, 584), try 4 PASS (375), 5-7 fail (584, 666, 792), tries 8-10 PASS (125, 166, 125 ns): "CALM:
+    3 consecutive passes", 17:36. The code under test (src/machine, the cores' wake protocol) is untouched by R0569, and the same code's
+    Gate 3 verify (a291703b, attempt 4, VERIFY_EXIT=0) passed it. Read: a host-timing flake, not a defect; recorded as the R0565 freeze
+    recorded it. A second full verify was not run: nothing but the timing of one test failed, and it passes alone when the host is calm.
 
 7. The freeze commit's build inputs
-  See section 9.
+  git diff b70ca1d0 a6b15315 -- src include firmware tools tests third_party reference CMakeLists.txt lists no file: the freeze commit
+  adds documents only, so section 3's identity (run on b70ca1d0) is the identity at the freeze commit; the recipe is run again on the merge
+  commit (section 9).
 
 8. Tag, merge, delivery
   - No Reference correction, no tag. Branch r0569-gate0 (main 09a66ad7 already contained). The merge into main: --no-ff, citing his words.
@@ -87,8 +101,8 @@ The session ran Gates 4 and 5 on Sonnet 5.5 (claude-sonnet-5-5), a subagent of t
     The RP2040 firmware is not touched.
   - Closed: R-DM-LONGNAME. Opened by A2 and carried: R-DM-CUTSAME. R0567 is not merged.
 
-9. Results of the freeze run (filled after the runs)
-  (pending)
+9. The identity on the merge commit that lands on main
+  (filled below at the merge)
 
 10. Deviations
   1. This record is .txt: the session cannot write .md files; the coordinating session converts it. References name the .txt until then.
