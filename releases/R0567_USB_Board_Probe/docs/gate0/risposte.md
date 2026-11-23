@@ -17,3 +17,17 @@ cio' che cambierebbe se lui la scegliesse. Il foglio di ratifica (docs/gate1/rat
 come scelta che puo' cambiare.
 
 Registrata al Gate 1, 2026-11-23.
+
+## Ratification (2026-11-23, after Gate 2 passed)
+
+Gate 2 passed at commit `3d080566`, after three blind attempts and the session's mechanical check. The session then asked:
+
+> R0567 (la sonda USB): ratifichi ADR-0089 con le scelte della sessione (memoria con cache pulita a mano, finestra di 4 GB, controller letto solo con un segno del firmware, spegnimento sicuro, un solo chiamante della mailbox)?
+
+His answer, as received: **"a: ratifico (D1 a) (Recommended)"**.
+
+That answer ratifies:
+
+- ADR-0089, revision 4;
+- the specification, the sitting plan and the Release Document at `3d080566`;
+- the session's choices, items 3 and 8-11 of `docs/gate1/ratifica.md`, with D1 (a).
