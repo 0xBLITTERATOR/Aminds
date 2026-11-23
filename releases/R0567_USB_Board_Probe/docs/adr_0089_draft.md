@@ -1,7 +1,9 @@
 ADR-0089 - Native USB Input's board probe: the BCM2711 PCIe path, the probe image's memory map, the controller's DMA memory, the VL805 notify
 ==========================================================================================================================================
 
-Status: PROPOSED, revision 1 (2026-11-23, R0567 Gate 1). Not ratified. It goes next to a blind Gate 2 on Opus
+Status: PROPOSED, revision 2 (2026-11-23, after Gate 2 attempt 1). Not ratified. Gate 2 attempt 1 (blind, Opus)
+  returned BLOCKED on B-1 and B-2 with conditions C-1..C-6 and notes N-1..N-10 (docs/gate2/blind_review_1.md);
+  revision 2 applies all of them (docs/gate2/response_1.txt). It goes next to a narrow blind re-review on Opus
   (gate-architecture-review; R0567's Gate 0 model decision), together with specs/usb_probe.md, and then to
   Francesco for ratification, BEFORE ANY CODE (Roadmap v2.3 §9B; ADR-0034 A2.4: each companion text "drafted at the
   release that first needs it, put to a blind Gate 2 and ratified by him before code", Manifest §6.3). It is placed in
@@ -16,6 +18,13 @@ Status: PROPOSED, revision 1 (2026-11-23, R0567 Gate 1). Not ratified. It goes n
   - What the session chose under that instruction, FOR HIM TO CONFIRM OR CHANGE WITH THIS RATIFICATION: R0567
     Gate 0's one open question, D1 (where the controller's DMA memory lives), answered (a) by the coordinating session
     (D4 below). He may change it to (b) at ratification; the text of D4 says what then changes.
+  - What the session ALSO chose under the same instruction at revision 2, each recorded where it stands and
+    ratified with this ADR (he may change any): (i) B-1, the inbound window 4 GiB at PCIe 0 -> CPU 0, the lineage's
+    value on this board's device tree (D5.3); (ii) C-3, form B decided from configuration-space evidence before the
+    controller's memory is read, and no read of the controller's memory without that evidence (D6.2); (iii) C-1, the
+    stop-and-disable on every FAIL after the device's bus mastering is enabled and at the end, and the structures'
+    readback before they are handed over (D4.3, D8.4); (iv) B-2 and N-7, the firmware revision read through the one
+    new mailbox function, so the probe's single mailbox caller is usbp_prop, the one name of the binding (D6.3, D6.7).
   - What is the session's proposal, marked PROPOSED below: everything else in D1-D10, the hypothesis register and the
     conventions table.
 Date: 2026-11-23.
@@ -117,9 +126,15 @@ D1 - The HAL units (PROPOSED)
      round trip of D7, the reporting of D8), its DMA block (D4), its one entry point usb_probe_run(void).
    - usb_probe_hw.h: the ONE seam between the two units above and the hardware: 32-bit MMIO read and write, the
      counter and its frequency (CNTPCT_EL0, CNTFRQ_EL0), the two cache-maintenance forms of D4, the ISR_EL1 read, the
-     property call of D6.3, the console (uart0_puts, uart0_tx_flush), the DMA-window test. On the board each is a
-     static inline function on the real register or call; on the host (SPEC 11, T-SEQ) the same names are bound to a
-     scripted fake controller, so the sequence that runs on the board is the sequence the host proves.
+     property call of D6.3 (usbp_prop: ONE name, declared in this header; on the board defined in usb_probe.c, because
+     the closed-world check of D6.7 reads calls in .c files; on the host defined by the fake), the console
+     (uart0_puts, uart0_tx_flush), the DMA-window test. On the board each other name is a static inline function on
+     the real register or call; on the host (SPEC 11, T-SEQ) the same names are bound to a scripted fake controller, so
+     the sequence that runs on the board is the sequence the host proves.
+   - pcie_rpi4.h also holds the ONE definition of every address of the path (revision 2, Gate 2 C-4; Manifest §16.3,
+     §7.2): the root complex's base 0xFD50_0000 and size 0x9310, the outbound window's CPU base 0x6_0000_0000, PCIe
+     base 0xF800_0000 and size 64 MB, the inbound window's size 4 GiB. mmu.c's two block addresses, the controller's
+     CPU address XB and the window registers' values are derived from them, tied by _Static_assert (SPEC 3, 6.2).
 2. Status at P2: all three are built ONLY with the option of D2. P3 may keep pcie_rpi4 by its own ratified text; usb_probe
    is research and P3 decides whether to keep, change or remove it. Nothing here binds P3.
 3. ADR-0008 is not amended (research A8; ADR-0034 A2 already says the drivers live under src/hal/rpi4/). The abstract
@@ -196,6 +211,10 @@ D4 - The controller's DMA memory: CACHEABLE, EXPLICITLY MAINTAINED (option (a)) 
 3. The hand-over rules (the convention; each a primary rule's application):
    - CPU -> controller: the CPU writes the structure, then "dc cvac" over every 64-byte line it wrote, then "dsb sy",
      then the MMIO write that hands it over (the doorbell, or the register that names it). DDI 0487 B2.11 (Context 6).
+     Before the first hand-over (DCBAAP), the structures are read back from memory after their clean and invalidate
+     (DCBAA[0], the first scratchpad-array entry, ERST[0], the command ring's Link TRB) and compared with what was
+     written; a difference is a FAIL "mem readback", and nothing is handed over (revision 2, Gate 2 C-1; the session's
+     choice under his instruction).
    - controller -> CPU: before every read of a line the controller may have written (the event ring), "dc civac" over
      that line, then "dsb sy", then the load. The CPU never writes a line the controller writes, so the civac never
      writes stale data over the controller's (the line is clean when it is invalidated) [INF]. An event is accepted
@@ -206,10 +225,12 @@ D4 - The controller's DMA memory: CACHEABLE, EXPLICITLY MAINTAINED (option (a)) 
    - The maintenance stride is 64 bytes, the Cortex-A72's line as every existing sweep of the repository takes it
      (am_fb_rpi4.c:128, "64-byte cache line, Cortex-A72") [REPO; OBS: those sweeps work on every board boot]; every
      structure is a whole number of 64-byte lines and 64-byte aligned, so no stride straddles a structure's edge.
-4. The addresses. The inbound window maps PCIe address 0 to CPU physical address 0, 1 GiB (D5, S2), and the map is the
-   identity (Context 3), so the address written into the controller is the structure's own address. The probe FAILs
-   before any hand-over if the block does not lie wholly below 0x4000_0000 (the window) [CONV: the check makes the
-   premise visible; the kernel's .bss is linked low, link.ld].
+4. The addresses. The inbound window maps PCIe address 0 to CPU physical address 0, 4 GiB (D5.3, S2), and the map is
+   the identity (Context 3), so the address written into the controller is the structure's own address. The probe
+   FAILs before any hand-over if the block does not lie wholly below 0xC000_0000: the device tree's DMA range, 3 GB
+   ("The wrapper around the PCIe block has a bug preventing it from accessing beyond the first 3GB of memory",
+   bcm2711.dtsi:579-585: the comment :580-582, the range :584-585) [HYP]; on this 1 GB board the kernel's .bss is linked low (link.ld) [CONV: the check makes the
+   premise visible].
 5. Not coherent is the assumption, not a finding: if S1 shows the round trip completing, (a) is confirmed for the
    probe's structures (U1's first half); a coherent controller would also complete it, and nothing is lost.
 6. (b), REJECTED, with its reason: a reserved 2 MiB-aligned region mapped Normal Non-cacheable through a third MAIR
@@ -229,7 +250,7 @@ D5 - The root complex's sequence (PROPOSED; every register fact [HYP], ADR-0088 
 
 1. The sequence is SPEC 6's S0-S6 (the root complex part of the probe's fourteen steps): read before touching (U10);
    assert the bridge reset and PERST#, wait; release the bridge reset, clear SERDES_IDDQ, wait; MISC_CTRL; the inbound
-   windows (RC_BAR1 off, RC_BAR2 = PCIe 0 -> CPU 0, 1 GiB, RC_BAR3 off) and SCB0_SIZE; root-complex mode; ASPM
+   windows (RC_BAR1 off, RC_BAR2 = PCIe 0 -> CPU 0, 4 GiB, RC_BAR3 off) and SCB0_SIZE 17; root-complex mode; ASPM
    unadvertised; the class as PCI-to-PCI bridge; the outbound window 0 (CPU 0x6_0000_0000 -> PCIe 0xF800_0000, 64 MB);
    inbound endian little; release PERST#, wait 100 ms, poll for link-up; spread spectrum (non-fatal); the link status;
    the bridge header (buses 0/1/1, memory window, Command); configuration access to bus 1 through EXT_CFG_INDEX/DATA.
@@ -242,14 +263,26 @@ D5 - The root complex's sequence (PROPOSED; every register fact [HYP], ADR-0088 
      boundary is the A72's line; either is consistent; the readback shows which the hardware keeps].
    - ASPM: unadvertised (U-Boot :778-786), not Linux's L1/L0s advertisement and CLKREQ/L1SS programming (:1133-1139,
      :1209-1265) [CONV: a polled probe needs no link power state, and each Linux write is one more unconfirmed fact];
-     HARD_DEBUG's CLKREQ bits left clear ("safe" in Linux's terms, :1259-1264).
+     HARD_DEBUG's CLKREQ bits (mask 0x00200002, Linux :129-135) are NOT written: S1 clears SERDES_IDDQ alone by
+     read-modify-write, and the register is printed before and after, so whatever the firmware left there is recorded
+     (revision 2, Gate 2 N-1; the wording "left clear" of revision 1 claimed a state the probe does not set).
    - Order: the windows before PERST# is released (Linux :1151-1179), the bridge header after link-up (Circle :705-733)
      [INF: the windows are the root complex's own registers and need no link].
    - MSI/INTR2 masking (U-Boot :698-702): not done; nothing is routed to the ARM (no GIC, DAIF masked, Context 7).
-   - The inbound window's size: 1 GiB at 0 (U-Boot sizes it from the firmware's DMA range, "e.g. 1GB -> 15",
-     :653-664), not Linux's 4 GiB (its "educated guess" rounds the upstream DT's 3 GB DMA range up, :895-910) [CONV:
-     the board's RAM is 1 GB (his report, aminds_rpi4_hardware_available); 1 GiB leaves no overlap with the outbound
-     PCIe range at 0xF800_0000; SCB0_SIZE is set to the same 15].
+   - The inbound window's size: 4 GiB at PCIe 0 -> CPU 0, SCB0_SIZE 17 (RC_BAR2_LO 0x11, MISC_CTRL 0x88003480) -
+     THE SESSION'S CHOICE UNDER HIS INSTRUCTION at revision 2 (Gate 2 B-1). Every witness programs this on this
+     board's device tree, so it gives the one boot its best chance: the DT's dma-ranges is PCIe 0 -> CPU 0, 3 GB
+     (bcm2711.dtsi:584-585); Linux rounds the sum of the memory-controller sizes up to a power of two (:905-910;
+     memc_size from the same range when "brcm,scb-sizes" is absent, :895-903) and sets cpu_addr 0 (:912-916), giving
+     4 GiB, and SCB0_SIZE = ilog2(4 GiB) - 15 = 17 (:1106-1110); U-Boot rounds the DMA region to a power of two for
+     RC_BAR2 (:541-551, brcm_ibar_round_size at :546) and for SCB0 (:653-664, whose "1GB -> 15" is an example of the formula,
+     not this board's value); Circle's range is 4 GiB (include/circle/memorymap64.h:100-103, the RASPPI == 4 branch). The overlap with the
+     outbound PCIe range at 0xF800_0000 is the lineage's own: "If a portion of the viewport does not represent system
+     memory -- e.g. 3GB of memory requires a 4GB viewport -- we can map the outbound memory in or after 3GB and even
+     though the viewport will overlap the outbound memory the controller will know to send outbound memory downstream
+     and everything else upstream." (Linux :933-938) [HYP, one witness]. REJECTED, recorded: 1 GiB (encoding 15),
+     revision 1's choice, sized to the board's RAM; no witness programs it on this board, and revision 1's citation of
+     U-Boot for it did not carry the claim (Gate 2 B-1).
    - Configuration accesses are 32-bit only, read-modify-write where a field shares a dword (Circle writes bytes and
      half-words, :705-733) [CONV: no source states the sub-word behaviour of the BCM2711's configuration path].
 4. Hypothesis-grade throughout: nothing of D5 is "established" until S1's readbacks; SPEC 8's reader marks each.
@@ -266,19 +299,46 @@ D6 - The notify (PROPOSED); the amendment of ADR-0084 D3.5
    the wiki gives the word as "Request codes: b31 clear: request; b30-b0: reserved" (E1) [VENDOR] and this repository
    writes 0 there in every tag it posts, answered on every boot [OBS] (am_fb_rpi4.c:1597 and its siblings). Form B is
    sent only if form A leaves the tag unrecognised (bit 31 of the tag's third word clear after the call: "Unknown tags
-   are ignored (the response bit will not be set)", E2 [VENDOR]) or the controller silent (SPEC 6, S7-S8). Which form
-   the firmware wants stays [HYP] until the board answers (U2).
+   are ignored (the response bit will not be set)", E2 [VENDOR]) or leaves NO EVIDENCE IN CONFIGURATION SPACE that the
+   firmware loaded. Which form the firmware wants stays [HYP] until the board answers (U2).
+   THE DECISION RULE - THE SESSION'S CHOICE UNDER HIS INSTRUCTION at revision 2 (Gate 2 C-3: "choose the option that
+   cannot hang the boot"). No source says that a read of the controller's memory space completes while its firmware is
+   absent; an abort or a stall there would end the boot at the read, before form B could be tried. So the decision on
+   form B, and on reading the controller at all, is taken from configuration space alone, before the first read
+   through the outbound window:
+     evidence := (w50 after the notify != w50 read in S6, before any notify) OR (w50 after >= 0x000138C0 and
+                 != 0xFFFFFFFF),
+   w50 being the VL805's firmware word at configuration offset 0x50 (rpi-6.12.y xhci-pci.c:257-265 reads it as the
+   loaded firmware's version; 0x0138C0 its quirk threshold, :30, :471-472) [HYP, H9]. After form A: not recognised,
+   or no evidence -> form B. After form B: no evidence -> FAIL "no firmware evidence", and the controller's memory is
+   never read. Consequences, recorded: (1) form B may be sent when form A had in fact sufficed (if w50 is not the
+   loaded firmware's version on this firmware, or does not change); (2) what the sources say about an extra notify:
+   NOTHING about its effect. Linux's comment says the call "triggers the aforementioned process", the firmware load
+   after a PCI reset (reset-raspberrypi.c:35-41), and says nothing of a second call; U-Boot sends it at most once per
+   boot through a done flag (msg.c:220-223) and states no reason; Circle sends it once (xhcidevice.cpp:146-150). A
+   second notify is therefore an unsourced action: if the VideoCore never replies to it, the boot stops at the "S7
+   notify B" marker (mbox_call has no time-out, D8.4), localised by the log; (3) if w50 gives no usable evidence on
+   this board (H9 refuted), S1 ends at S7 with FAIL "no firmware evidence" without reading the controller: the
+   accepted cost is one corrective release and its sitting, declared in the sitting plan.
 3. The transport: through am_fb_rpi4.c's one transport (Context 5), by ONE new function compiled only with the option:
    a generic one-word property call - tag, request word, one u32 in - returning whether the transport ran, the overall
    response code, the tag's third word and the u32 back, whatever the codes say (mbox_post returns only success or
    failure, am_fb_rpi4.c:363-368, which would hide the bit the probe must print). The probe uses it for the notify
-   (both forms) and for "get board revision" (0x00010002, E3). The public mailbox API grows by one function.
+   (both forms), for "get board revision" (0x00010002, E3) and for "get firmware revision" (0x00000001, the same
+   request-length-0 shape, am_fb_rpi4.c:1569-1570, :1589-1605), always from ONE function of usb_probe.c, usbp_prop
+   (revision 2, Gate 2 B-2: the existing am_fb_rpi4_query_firmware_revision is no longer called by the probe, so there
+   is one new caller, inside the seam, seen by the host fake). The public mailbox API grows by one function.
 4. When: once per form, on core 0, from usb_probe_run, which kernel_main calls once, after smp_rpi4_release_all() and
    before marker 5 (main.c:3577, :3597), i.e. before am_machine_init and long before the Kickstart stage's fc_start
    closes core 0's mailbox (main.c:2193-2240, the flag at :2230). Within the probe: after link-up and the bridge's
    configuration, before the VL805's memory space is enabled (Circle sends it after its bridge initialisation and
    before enabling the device, xhcidevice.cpp:137-156; Linux before usb_hcd_pci_probe enables it, xhci-pci.c:590-609)
-   [HYP, one witness; INF for the common point].
+   [HYP, one witness; INF for the common point]. BAR0 is programmed AFTER the notify (Circle's order: its EnableDevice,
+   which places the BAR, follows the notify, xhcidevice.cpp:146-152). The variant not chosen, recorded (Gate 2 N-4):
+   in Linux the PCI core assigns the BARs at enumeration, before the driver's probe sends the notify, so there the BAR
+   is in place when the firmware loads [INF from the Linux driver structure; HYP].
+   After each notify the root complex's window and bridge registers are read again and compared with their S2/S5
+   values before any outbound access, and the link is watched through the delay (Gate 2 C-2; SPEC 6, S7).
 5. The delay after it: 1 ms [CONV: above Linux's 200-1000 us, reset-raspberrypi.c:56-57, and U-Boot's 200 us,
    msg.c:246; Circle waits none]; then the controller is polled for readiness (D7), so the delay is a floor, not the
    wait.
@@ -287,9 +347,13 @@ D6 - The notify (PROPOSED); the amendment of ADR-0084 D3.5
    notify is needed after every PERST# [INF], [HYP] until the probe sees the controller answer only after it.
 7. ADR-0084 D3.5 AMENDED (Amends row 1): its closed-world list of callers gains, in a probe image only, one init-time
    caller on core 0 before the handover - usb_probe.c's property step, reached from kernel_main through usb_probe_run -
-   through the one new function of item 3. D3.5's static check is amended where it lives (tests/check_flip_mbox.sh:
-   M1's list of nine becomes ten with the new function named; M2's caller list gains the probe's caller; a new row M9
-   holds the order and the confinement: SPEC 10). This is the "ADR-0084 D3.5" companion text ADR-0034 A2.4 names for P2.
+   through the one new function of item 3, from the one caller usbp_prop. D3.5's static check is amended where it
+   lives (tests/check_flip_mbox.sh, SPEC 10.3): M1's list of nine becomes ten with am_fb_rpi4_probe_property named;
+   M2's caller list gains usbp_prop; M3's BOOT set gains usbp_prop (revision 2, Gate 2 B-2: M3's views resolve only
+   AM_CORES* and AMINDS_VSYNC_ALIGN, check_flip_mbox.sh:46-51, :165-178, so without it usbp_prop reads as a run-phase
+   caller and M3 fails); a new row M9 holds the order and the confinement; the self-test gains a mutant in which a
+   run-phase function calls usbp_prop (M9 must fail it). This is the "ADR-0084 D3.5" companion text ADR-0034 A2.4 names
+   for P2.
    Re-sending the notify at runtime after a controller error stays out of scope (R-USB-REINIT, U3).
 
 D7 - The xHCI reads and the round trip (PROPOSED)
@@ -333,8 +397,14 @@ D8 - Failure reporting (PROPOSED)
    makes the RESULT FAIL ("serror after step n") even if every step passed. Nothing is unmasked, so R-SMP-ASYNC does
    not fire; research U11 is answered by reading.
 4. A timeout or a refused value: "[USBP] FAIL S<n> <reason> t_us=<waited>"; the probe stops its sequence there and
-   returns (PERST#, the windows and the controller are left as they are; nothing in the machine uses them); the boot
-   goes on to Workbench. Every wait is bounded (SPEC 6); the one unbounded wait is mbox_call's own (no time-out,
+   returns; the boot goes on to Workbench. STOP AND DISABLE (revision 2, Gate 2 C-1; the session's choice under his
+   instruction): on every FAIL after S8's write of the VL805's Command register (memory space and bus master on), and
+   at the end of S13 whatever the result, the probe writes USBCMD.R/S = 0 and waits for HCH = 1 (bounded, 100 ms) if
+   the operational base is known, then writes the VL805's Command register 0 through configuration space (memory space
+   and bus master off), and prints "[USBP] disable ...". The reason: the inbound window covers all of RAM, and a
+   controller left running could, if the maintenance of D4 were refuted, fetch from a zeroed pointer (physical address
+   0) and write through it. Before S8 the device cannot master the bus (its bus-master bit is still the reset value
+   read in S6) and PERST#, the windows and the bridge are left as they are; nothing in the machine uses them. Every wait is bounded (SPEC 6); the one unbounded wait is mbox_call's own (no time-out,
    ADR-0084 D3.8's last row): a VideoCore that never answers shows as a hang at the notify's marker.
 5. The probe never retries beyond the one designed retry (form B). The last probe line is "[USBP] RESULT PASS" or
    "[USBP] RESULT FAIL step=S<n> reason=<...>", then "[USBP] end".
@@ -371,15 +441,15 @@ HYPOTHESIS REGISTER (every hypothesis-grade fact this ADR builds on, and its boa
 | H6 | the VL805 is 1:0.0, IDs 1106:3483 | Linux xhci-pci.c:429; rpi-6.12.y :43; Circle xhciconfig.h:31-36 | L8 |
 | H7 | the PCI header layout (Type 1 root port, Type 0 device) | ADR-0088 S4 witnesses | L7, L8 (ADR-0088's register row) |
 | H8 | tag 0x00030058, value 0x0010_0000, form A or B | D6.1-D6.2 | L9, L10, L11 |
-| H9 | firmware word at config 0x50, >= 0x0138C0 after the notify | rpi-6.12.y xhci-pci.c:30, :257-265, :471-472 | L8, L9 |
+| H9 | firmware word at config 0x50 is the loaded firmware's version: it changes with the notify or reads >= 0x0138C0 after it; STEERS CONTROL FLOW (D6.2) | rpi-6.12.y xhci-pci.c:30, :257-265, :471-472 | L8, L9, L10 |
 | H10 | HCIVERSION 0x0100 | Circle xhciconfig.h:49, xhcidevice.cpp:171-179 | L11 (ADR-0088's register row) |
 | H11 | MaxPorts 5, MaxSlots >= 32, CSZ 0, scratchpad count > 0, PAGESIZE bit 0 | Circle xhciconfig.h:50-52, xhcidevice.cpp:186-245 | L12, L13 |
 | H12 | Supported Protocol: USB 2.0 port 1 IHI=1 HSO=1; USB 3.x ports 2-5; slot type 0 | Circle xhciconfig.h:74-79; usb-bus-on-raspberry-pi.adoc:34 [VENDOR] | L14 |
-| H13 | PCIe DMA reaches RAM through RC_BAR2 at PCIe 0 -> CPU 0, 1 GiB | U-Boot :653-664, :691-697 | L20 |
+| H13 | PCIe DMA reaches RAM through RC_BAR2 at PCIe 0 -> CPU 0, 4 GiB, overlapping the outbound range | DT bcm2711.dtsi:584-585; Linux :895-916, :933-938, :1106-1110; U-Boot :494-556 (rounding :546), :653-664; Circle memorymap64.h:100-103 | L20 |
 | H14 | the probe's maintenance (D4) suffices | Context 6 (not a source fact: the design) | L20, L21 |
 | H15 | the internal hub connects on port 1 at high speed after Run | [INF] from H12 | L19, L22 |
 | H16 | the board revision code decodes to 4B, 1 GB, revision 5 | revision-codes.adoc:135-371 (the bit layout) [VENDOR]; his report | L1 |
-| H17 | link speed and width (Link Status at RC cap 0xAC + 0x12) | Linux :38, :1314-1320; the capability's layout is PCI-SIG's, not obtained | L6, printed only |
+| H17 | link speed and width (Link Status at RC cap 0xAC + 0x12) | Linux :38, :1316-1318; U-Boot :764-766; the field masks are in pci_regs.h, not read at the pin | L6: INFO or NOT-REACHED only, never CONFIRMED or REFUTED (Gate 2 N-9) |
 
 Recorded with H16: the vendor's table of revision codes (revision-codes.adoc:540-602 at 97485d97) lists no 1 GB Pi 4B
 code after revision 1.1 (a03111); a 1 GB revision 1.5 board's code is therefore not in the table, and L1 is decoded by
@@ -394,13 +464,16 @@ CONVENTIONS DECLARED (Manifest §7.2: chosen values, each with its reason)
 | 100 ms after PERST# release, then 1 ms polls up to 1,000 ms more | S3 | Linux's and U-Boot's 100 ms ("PCIe CEM ... 2.2, PCIe r5.0, 6.6.1", Linux :1280-1288, U-Boot :710-716; the PCI-SIG text not obtained, ADR-0088 S4); the lineage stops at 100 ms more, the probe looks ten times longer and prints when, so a slow link is a finding, not a FAIL |
 | MDIO: 100 us per transaction; SSC failure non-fatal | S4 | the lineage's own bound and posture (Linux :367-401, :1306-1312; U-Boot :376-411, :756-762) |
 | device ID: 1 ms polls, up to 1,000 ms | S6 | none stated by any source; a device that answers all-ones for a second after link-up is a finding |
-| 1 ms after each notify | S7 | D6.5 |
-| CNR: 1 ms polls, up to 2,000 ms per form | S8 | none stated for the VL805's firmware load; 2 s per form bounds S1's worst case |
+| 1 ms after each notify, with STATUS polled every 10 us through it (link drops printed with t_us), and up to 100 ms more if the link is down at its end | S7 | D6.5; Gate 2 C-2 (b) |
+| the firmware-evidence rule on w50 | S7 | D6.2 |
+| CNR: 1 ms polls, up to 2,000 ms | S8 | none stated for the VL805's firmware load; 2 s bounds S1's worst case |
 | HCRST: 1 ms polls, up to 1,000 ms | S10 | xHCI states no bound; 1 s |
 | Run, each command, Stop: 100 ms each; event polls every 10 us | S11-S13 | Stop's 16 ms is xHCI's ("The xHC shall halt within 16 ms. after software clears the Run/Stop bit", p.359; again p.362) [PRIMARY]; 100 ms covers it six times |
 | ports after Run: 100 ms of event polling | S13 | to let a connection on port 1 report; no source |
 | outbound window 64 MB, CPU 0x6_0000_0000 -> PCIe 0xF800_0000 | S2 | the upstream DT's window (bcm2711.dtsi:577-578) [HYP] |
-| inbound 1 GiB at PCIe 0 -> CPU 0; SCB0_SIZE 15 | S2 | D5.3 |
+| inbound 4 GiB at PCIe 0 -> CPU 0; SCB0_SIZE 17 | S2 | D5.3 (the lineage's value on this board) |
+| the DMA block below 0xC000_0000 | S0 | D4.4 (the DT's 3 GB DMA range) |
+| stop-and-disable: R/S = 0, HCH = 1 within 100 ms, then Command = 0 | after S8, S13 | D8.4 |
 | BAR0 refused above 64 MB | S8 | the outbound window's size |
 | rings 16 and 64 TRBs; MaxSlotsEn 1; scratchpad reserve 128 pages | S11 | D7.5 |
 | an event accepted after two equal reads | S12 | D4.3 |
@@ -439,7 +512,7 @@ cites at main 3e8e0856, and on branch r0566-gate0 at 4e878305 for ADR-0034 and A
 ---------------------------------------------------------------------------------------------------------------------
 
 | # | text | kind | change |
-| 1 | ADR-0084 D3.5 (docs/adr/0084-flip-core.md:132), "the callers of the public mailbox API outside am_fb_rpi4.c are kernel_main, ks_storage_load (before the handover), print_health and print_pmu_reading ..." | AMENDMENT | in an image built with AMINDS_USB_PROBE the list gains one init-time caller on core 0 before the handover: usb_probe.c's property step (tags 0x00030058 and 0x00010002), reached only from kernel_main through usb_probe_run, after smp_rpi4_release_all and before marker 5, through the one new function of D6.3; the static check (tests/check_flip_mbox.sh) is amended where it lives: M1 ten functions, M2 the new caller, new row M9 (SPEC 10) |
+| 1 | ADR-0084 D3.5 (docs/adr/0084-flip-core.md:132), "the callers of the public mailbox API outside am_fb_rpi4.c are kernel_main, ks_storage_load (before the handover), print_health and print_pmu_reading ..." | AMENDMENT | in an image built with AMINDS_USB_PROBE the list gains one init-time caller on core 0 before the handover: usb_probe.c's property step (tags 0x00030058 and 0x00010002), reached only from kernel_main through usb_probe_run, after smp_rpi4_release_all and before marker 5, through the one new function of D6.3, called only from usbp_prop; the static check (tests/check_flip_mbox.sh) is amended where it lives: M1 ten functions, M2 gains usbp_prop, M3's BOOT gains usbp_prop, new row M9, a self-test mutant with a run-phase caller of usbp_prop (SPEC 10.3) |
 | 2 | ADR-0074 D4.5 (docs/adr/0074-secondary-core-release.md:109) and its register row R-SMP-MAPCOUPLE (:269; SIMD_PATHS_MILESTONE_STATE.md:117) | annotation | the first mmu.c edit since R0374 FIRES the row; re-checked (D3.4): nothing it protects moves; the row stays OPEN for the next mmu.c edit |
 | 3 | ADR-0034 A2.4, its two P2 rows (ADR-0034 on r0566-gate0, :1122-1123) | annotation | "decided by ADR-0089: the notify by D6 and Amends row 1; the memory map by D3, the DMA memory by D4" |
 | 4 | ADR-0088 S3, the mailbox wiki's row (ADR-0088 on r0566-gate0, :77), and its Register rows "The mailbox wiki's pin" (:149), "HCIVERSION = 0x100 on the board's VL805" (:150), "The PCI header layout on the board" (:151) | annotation | the pin recorded: "the mailbox wiki at 73641bb3 (blob 5b80b6a8), sha256 1197d7f5...60dd8b, equal to R0440's copy" (R0567 Gate 0 §4.2), the row DISCHARGED; the two board rows owned by S1 (L11; L7 and L8), closed by S1's reading whatever the values |
@@ -457,6 +530,7 @@ REGISTER
 | R-SMP-MAPCOUPLE | FIRES at R0567, re-checked (D3.4), stays OPEN | any release that edits mmu.c | the next mmu.c edit |
 | ADR-0088's "HCIVERSION = 0x100" and "the PCI header layout on the board" | hypothesis -> observation | S1 | S1's reading (L7, L8, L11) |
 | H1-H17 above | hypothesis -> observation | S1 | S1's reading (SPEC 8) |
+| R-USBP-FWEVID (new, revision 2) | the probe reads the controller's memory only with configuration-space evidence of its firmware (D6.2, H9); if w50 gives none on this board, S1 ends at S7 without reading the controller | P2's corrective release, if any | S1 shows FAIL S7 "no firmware evidence" |
 | R-USB-REINIT, R-USB-INTXHCI, R-USB-DATASHEET | unchanged | as recorded | as recorded |
 
 
@@ -470,6 +544,14 @@ QUESTIONS FOR FRANCESCO (in docs/gate1/ratifica.md, in Italian)
 
 REVISION LOG
 ------------
+
+- Revision 2 (2026-11-23, after Gate 2 attempt 1, BLOCKED; docs/gate2/blind_review_1.md, dispositions in
+  docs/gate2/response_1.txt): B-1 the inbound window 4 GiB (D5.3, D4.4, H13, conventions), the session's choice; B-2 the
+  firmware revision through the new function, usbp_prop the one caller, M3's BOOT (D6.3, D6.7, Amends row 1); C-1
+  stop-and-disable and the structures' readback (D8.4, D4.3), the session's choice; C-2 the post-notify re-read and the
+  link watch (D6.4); C-3 the firmware-evidence rule (D6.2, H9, R-USBP-FWEVID), the session's choice; C-4 one definition
+  per address (D1.1); C-5, C-6 in the spec and the sitting plan; N-1 CLKREQ not written (D5.3); N-4 the BAR-at-notify
+  variant (D6.4); N-7 one name, usbp_prop (D1.1); N-9 H17 INFO only; N-2, N-3, N-5, N-6, N-8 in the spec.
 
 - Revision 1 (2026-11-23, R0567 Gate 1): drafted from R0567 Gate 0's outline (docs/gate0_research.md §4.1 (A)) with
   D1 (a) as the session's choice (D4); Gate 1's changes to Gate 0's design: the probe image also needs AMINDS_FLIP_CORE

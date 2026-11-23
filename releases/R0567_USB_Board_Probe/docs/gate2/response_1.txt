@@ -1,0 +1,112 @@
+R0567 - GATE 2 ATTEMPT 1: THE RESPONSE (revision 2 of ADR-0089 and of the spec)
+================================================================================
+
+Date 2026-11-23. Model in force: Opus 5.5 (the release's rule-14 deviation at Gates 0-1; Gate 2's own reviewer was
+Opus, as decided). Input: docs/gate2/blind_review_1.md (BLOCKED: B-1, B-2; C-1..C-6; N-1..N-10), read in full.
+Every finding is applied; none changes a rule of his (his rules checked: "decisione b", Q1-Q10, N1-N7, R0566 D1 a /
+D2 a, ADR-0088, ADR-0034 A2, the one-boot rule, his instruction). Four choices the review left open were made by the
+coordinating session under his instruction "ok avvia automaticamente e non chiedermi conferma" and are recorded in
+ADR-0089 as the session's, ratified with it (ADR-0089 status, docs/adr_0089_draft.md:21-27): B-1's 4 GiB, C-3's
+evidence rule, C-1's stop-and-disable and readback, B-2/N-7's single name.
+
+Paths: A = docs/adr_0089_draft.md, S = specs/usb_probe.md, P = docs/gate1/sitting_plan.md, R = docs/gate1/ratifica.md,
+RD = R0567_USB_Board_Probe.md (all under releases/R0567_USB_Board_Probe/). Line numbers at this commit.
+
+
+B-1 (inbound window citation) - APPLIED, 4 GiB adopted (the session's choice)
+  - The citations re-read at the pins before writing: DT dma-ranges PCIe 0 -> CPU 0, 0xC0000000
+    (bcm2711.dtsi:584-585, the wrapper comment :580-582); Linux memc_size from the range when "brcm,scb-sizes" is
+    absent (:895-903), the sum rounded to a power of two (:905-910), cpu_addr 0 (:912-916), the overlap paragraph
+    (:933-938), SCB0 = ilog2 - 15 (:1106-1110); U-Boot RC_BAR2 at :494-556, rounded by brcm_ibar_round_size (:546),
+    SCB0 from the same rounded size (:653-664: "1GB -> 15" is the formula's example); Circle MEM_PCIE_DMA_RANGE_SIZE
+    0x100000000 in the RASPPI == 4 branch (include/circle/memorymap64.h:100-103). The reviewer's reading is right:
+    every witness programs 4 GiB on this DT, and revision 1's U-Boot citation did not carry 1 GiB.
+  - A:272-285 (D5.3): 4 GiB, SCB0 17, RC_BAR2_LO 0x11, MISC_CTRL 0x88003480, the overlap quote; 1 GiB recorded as the
+    rejected alternative. A:228-233 (D4.4): the window 4 GiB; the DMA block below the DT's 3 GB range (0xC000_0000).
+    A:448 (H13) re-cited; A:474-476 (conventions). A:21-27 (status: the session's choice).
+  - S:283-299 (S2: MISC_CTRL 0x88003480; RC_BAR2_LO 0x00000011 with :305-317 and :895-916); S:110-131 (section 3:
+    PCIE_RPI4_IN_SIZE, PCIE_RPI4_DMA_LIMIT); S:140-148 (section 4's DMA check); S:720 (T-ENC: 0x88003480, 0x11);
+    S:766 (K25: 1 GiB mutant).
+  - Not split into H13a/H13b: with the lineage's value adopted, H13 is one hypothesis again.
+
+B-2 (check_flip_mbox.sh M3, and the second caller) - APPLIED
+  - The firmware revision is read through am_fb_rpi4_probe_property (tag 0x00000001), so usbp_prop is the probe's
+    only mailbox caller and the host fake sees every message: A:323-330 (D6.3), S:196-209 (5.2), S:268-273 (S0),
+    S:469-471 (L1's tokens).
+  - Amends row 1 (A:515) and D6.7 (A:348-357): M1 ten; M2 gains usbp_prop; M3's BOOT gains usbp_prop, with the reason
+    (views F/M/CAL resolve only AM_CORES* and AMINDS_VSYNC_ALIGN, check_flip_mbox.sh:46-51, :165-178); M9 as drafted.
+  - S:672-697 (10.3): M1 (:48-49), M2, M3 (BOOT at :51; header :17-21 annotated), M9 (b) tightened to keep BOOT's new
+    member init-only; the self-test mutant K9d (a run-phase ks_on_status calling usbp_prop, killed by M9 (b)), and K9e
+    (the old direct call returning, killed by M2 and T-STRUCT (g)): S:749-750; T-STRUCT (g) at S:727.
+
+C-1 (a FAIL after bus-master enable leaves a running controller) - APPLIED (the session's choice for the form)
+  - DISABLE defined once, S:239-243 (6.2): R/S = 0, HCH = 1 within 100 ms if the operational base is known, then the
+    VL805's Command = 0 through configuration space, printed LD (S:559-562). Run after every FAIL from S8's Command
+    write on (S:364-366, the FAIL definition S:236-238) and at the end of S13 whatever the result (S:446-447).
+    ADR text: A:400-407 (D8.4) with the reason (the window covers all of RAM; a zeroed DCBAA[0] would be fetched).
+  - The readback before DCBAAP: S:405-409 (S11 READBACK), L17r (S:539-542), FAIL S11 "mem readback"; A:214-218 (D4.3).
+  - The ADF copy: P:30-33 (CONSIGLIATO); R item 7.
+  - Tests: T-SEQ's readback and end-of-scenario R/S/Command checks (S:722); K22, K23 (S:763-764).
+
+C-2 (post-notify attribution and link drop) - APPLIED
+  - (a) RC POST after each notify, before any outbound access: S:345-348, line L9b (S:506-510); a difference is a
+    printed finding, not repaired, not a FAIL. A:340-341 (D6.4).
+  - (b) LINK WATCH: STATUS every 10 us through the 1 ms, then up to 100 ms more if down; link=up|bounced|down with
+    t_down_us/t_up_us on L9 (S:341-344, S:501-505); conventions A:467-468.
+  - Tests: T-SEQ scenarios (link bouncing; BASE_LIMIT changed by the handler), S:722; K24 (S:765).
+
+C-3 (form B reachable only if MMIO reads on a silent controller complete) - APPLIED: form B decided from
+     configuration-space evidence before the first outbound read (the session's choice: the option that cannot hang
+     the boot at that read)
+  - The rule, A:304-322 (D6.2) and S:337-355 (S7): evidence := w50 changed by the notify, or w50 >= 0x0138C0 and not
+    all-ones (rpi-6.12.y xhci-pci.c:30, :257-265, :471-472; H9, now marked as steering control flow, A:444). After A:
+    unrecognised or no evidence -> B. After the last form: no evidence -> FAIL S7 "no firmware evidence", the
+    controller's memory never read. S8's silent-controller retry of revision 1 removed (S:360-370).
+  - Recorded, as asked: (1) B may be sent when A sufficed; (2) what the sources say of an extra notify: NOTHING about
+    its effect - Linux's comment (reset-raspberrypi.c:35-41) speaks of one load after a PCI reset; U-Boot sends it at
+    most once per boot through a done flag and gives no reason (msg.c:220-223); Circle sends it once
+    (xhcidevice.cpp:146-150); a VideoCore that never replies to B leaves the log at the "S7 notify B" marker (A:313-319).
+  - Config space may give no usable evidence (H9 is a hypothesis): the accepted risk and its cost are declared in the
+    sitting plan (P:69-77) and as register row R-USBP-FWEVID (A:533; RD Register). The reader's "B sent, need not
+    shown" (S:511-516).
+  - Tests: the fake fails any read of XB before evidence (S:722); K5b (S:742).
+
+C-4 (one definition per address) - APPLIED
+  - pcie_rpi4.h holds every number of the path once (S:110-118; A:134-138); mmu.c's USBP_RC_BLOCK_PA and
+    USBP_WIN_BLOCK_PA are derived by rounding down, XB is PCIE_RPI4_OUT_CPU, the window and bridge values come from
+    the encoders (S:119-131, S:232-233), with _Static_asserts (S:124-127). T-STRUCT (f) extended to every literal of the
+    path (S:727); T-ENC checks the derived values (S:720).
+
+C-5 (L13 against S10's tolerance) - APPLIED
+  - L13 INFO (S:523-526); the HCH/HSE/HCE verdicts moved to L16 (after the reset, CNR too, S:534-536) and L18 (after
+    Run, S:543-544); the reader's PASS rule names L16, L17r, L18 (S:605-610).
+
+C-6 (the sitting's outcomes) - APPLIED
+  - The INVALID class with exit code 3, repeated once: no L0; not exactly one banner; no " usb-probe=on"; a log ending
+    on a marker while he reports the desktop; a capture cut short (S:575-577, S:599-604). The reader takes his report
+    as arguments.
+  - L0 isr_a = 1: the SError criterion UNREADABLE for the boot (S:466-468, S:445-451 the RESULT's isr_base, S:563-565,
+    S:607-609).
+  - The partial combinations tabulated, Italian, with "non si ripete niente" stated for every VALID boot (P:36-67).
+
+N-1 HARD_DEBUG CLKREQ: reworded "not written, printed" (A:266-268; S:279-281).
+N-2 SSC_CNTL write masked to 16 bits, citing the u16 wrdata (Linux :347-348): S:313-314; T-ENC case (S:720).
+N-3 usleep_range at :390, not :384: S:315.
+N-4 the BAR-at-notify variant recorded (Linux's PCI core places BARs before the driver's notify; the probe follows
+    Circle, xhcidevice.cpp:146-152): A:336-339.
+N-5 a mutant cleaning after the doorbell (the fake samples at the doorbell), K21 (S:762); the fake's rules for HCRST
+    while HCH = 0 (xHCI p.360, E18) and ERSTBA while HCH = 0 (p.394, quoted): S:722.
+N-6 T-MMU's harness includes pcie_rpi4.h (and mmu.h): S:723.
+N-7 one name for the binding, usbp_prop, declared in usb_probe_hw.h, defined on the board in usb_probe.c and on the
+    host in fake_xhc.c; usbp_hw_prop no longer exists: S:60-63, S:183-190; A:129-133.
+N-8 check_board_hash.sh scans am_fb_rpi4.c too: listed in 10.5 with why its rules hold (S:702-704).
+N-9 H17 INFO or NOT-REACHED only (A:452; S:584-586); G1 an explicit state machine (S:578-590).
+N-10 the five judgments recorded as sound (S:808-811).
+
+Also changed for consistency: the worst-case duration (S:455-456, 4.9 s); AT-7 and AT-9 (S:782-790; RD Acceptance);
+the sitting plan's line meanings for notify, rc post, mem readback, disable and isr_base (P); his sheet (R: items 7-10,
+"DA DECIDERE: niente" kept, since every new choice is the session's under his instruction and stated as changeable);
+the Release Document's status, scope and register (RD); both revision logs (A:545-553, S:819-829).
+
+Not applied, nothing: every finding is applied. Nothing in the review required changing a rule of his.
+Next: a narrow blind re-review on Opus against blind_review_1.md and this file.

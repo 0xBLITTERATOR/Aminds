@@ -1,8 +1,9 @@
 SPEC - R0567 *The USB board probe* (P2 of Native USB Input): Gate 1's technical specification
 ============================================================================================
 
-Status: revision 1, 2026-11-23, R0567 Gate 1. PROPOSED with ADR-0089 revision 1 (docs/adr_0089_draft.md). Input of
-the blind Gate 2 (Opus, gate-architecture-review) and, once he ratifies ADR-0089, of Gate 3 (Opus). Model in force
+Status: revision 2, 2026-11-23, after Gate 2 attempt 1 (BLOCKED: docs/gate2/blind_review_1.md; every finding applied,
+docs/gate2/response_1.txt). PROPOSED with ADR-0089 revision 2 (docs/adr_0089_draft.md). Input of the narrow blind
+re-review (Opus, gate-architecture-review) and, once he ratifies ADR-0089, of Gate 3 (Opus). Model in force
 for this Gate 1: Opus 5.5, a recorded deviation (rule 14; the policy says Sonnet at Gate 1).
 
 Authority (Manifest §11.1): ADR-0089, once ratified, governs this spec; where they disagree the ADR wins and this file
@@ -57,7 +58,9 @@ Not touched: src/machine/, include/aminds/, reference/, firmware/, src/hal/usbhi
   uart0.*, config.txt, every other src/hal/rpi4 file.
 
 Naming (spelled once each): the probe's C identifiers begin usbp_ (usb_probe.c) or pcie_rpi4_ (pcie_rpi4.c); macros
-USBP_ and PCIE_RPI4_; the one exported mailbox function am_fb_rpi4_probe_property. Every register offset and bit is a
+USBP_ and PCIE_RPI4_; the one exported mailbox function am_fb_rpi4_probe_property; its one caller, the seam's mailbox
+binding, usbp_prop (ONE name, Gate 2 N-7: declared in usb_probe_hw.h, defined on the board in usb_probe.c and on the
+host in fake_xhc.c). Every register offset and bit is a
 named macro in pcie_rpi4.h or usb_probe.c with its citation beside it (No Magic). No decimal literal 242, 672, 913,
 914 or 666 appears (tests/check_display_window_spelling.sh (3b) scans src/hal/rpi4). No memset/memcpy call
 (tests/check_audio_lazy_structure.sh (d) lists every one in src/): zeroing is a loop of volatile 32-bit stores, which
@@ -103,15 +106,29 @@ After `g_level1[3] = (uint64_t)(uintptr_t)g_level2_top | DESC_TYPE_TABLE;` (:125
         g_level1[USBP_L1_WIN_INDEX]    = device_block(USBP_WIN_BLOCK_PA);  /* 24:  0x600000000 */
     #endif
 
-with, in mmu.c under the same #ifdef above build_tables:
-    USBP_RC_BLOCK_PA  0xFD400000ull                     (0xFD500000 rounded down to 2 MiB)
-    USBP_L2_RC_INDEX  ((USBP_RC_BLOCK_PA - 3ull * GB) / (2ull * MB))   = 490
-    USBP_WIN_BLOCK_PA 0x600000000ull                    (BCM2711 Figure 1: PCIe at 0x6_0000_0000 in the ARM's view)
-    USBP_L1_WIN_INDEX (USBP_WIN_BLOCK_PA / GB)          = 24
-and two _Static_assert lines: USBP_L2_RC_INDEX == 490 && the RC block's end 0xFD509310 < USBP_RC_BLOCK_PA + 2 MiB;
-USBP_L1_WIN_INDEX < ENTRIES && USBP_L1_WIN_INDEX != 64 (R-SMP-MAPCOUPLE: entry 64 is the fault test's and stays
-invalid). The root complex's base 0xFD500000 and size 0x9310 are defined once, in pcie_rpi4.h; mmu.c includes
-pcie_rpi4.h under the #ifdef (the one new include of mmu.c, under the option).
+with, in mmu.c under the same #ifdef above build_tables, every value DERIVED from pcie_rpi4.h's one definition of
+each address (Gate 2 C-4; Manifest §16.3, §7.2):
+  pcie_rpi4.h (the only place a number of the path is spelled):
+    PCIE_RPI4_RC_BASE   0xFD500000ull   (H1: Linux bcm2711.dtsi:555-557 through §1.2.4's rule)
+    PCIE_RPI4_RC_SIZE   0x9310ull       (the same DT reg)
+    PCIE_RPI4_OUT_CPU   0x600000000ull  (BCM2711 Figure 1; the DT ranges, bcm2711.dtsi:577-578)
+    PCIE_RPI4_OUT_PCIE  0xF8000000ull   (the DT ranges)
+    PCIE_RPI4_OUT_SIZE  0x04000000ull   (64 MB, the DT ranges)
+    PCIE_RPI4_IN_SIZE   0x100000000ull  (4 GiB, ADR-0089 D5.3)
+    PCIE_RPI4_DMA_LIMIT 0xC0000000ull   (the DT dma-ranges, 3 GB, bcm2711.dtsi:584-585; ADR-0089 D4.4)
+  mmu.c:
+    USBP_RC_BLOCK_PA  (PCIE_RPI4_RC_BASE & ~(2ull * MB - 1ull))      = 0xFD400000
+    USBP_L2_RC_INDEX  ((USBP_RC_BLOCK_PA - 3ull * GB) / (2ull * MB)) = 490
+    USBP_WIN_BLOCK_PA (PCIE_RPI4_OUT_CPU & ~(GB - 1ull))             = 0x600000000
+    USBP_L1_WIN_INDEX (USBP_WIN_BLOCK_PA / GB)                       = 24
+  _Static_assert lines: USBP_L2_RC_INDEX == 490; PCIE_RPI4_RC_BASE + PCIE_RPI4_RC_SIZE <= USBP_RC_BLOCK_PA + 2 MiB;
+  USBP_RC_BLOCK_PA >= 3 GB and < MMU_DEVICE_BASE (so the entry is one the loop above set Normal);
+  PCIE_RPI4_OUT_CPU + PCIE_RPI4_OUT_SIZE <= USBP_WIN_BLOCK_PA + GB; USBP_L1_WIN_INDEX < ENTRIES and != 64
+  (R-SMP-MAPCOUPLE: entry 64 is the fault test's and stays invalid) and >= 4 (beyond the RAM and the top gigabyte).
+mmu.c includes pcie_rpi4.h under the #ifdef (the one new include of mmu.c, under the option). The probe's XB (6.2) is
+PCIE_RPI4_OUT_CPU, the window registers' values (S2) are computed from OUT_CPU, OUT_PCIE and OUT_SIZE by pcie_rpi4.c's
+encoders, and the bridge's memory window (S5) from OUT_PCIE and OUT_SIZE; T-ENC checks every derived value against
+the hand-derived literals of section 6.
 
 Resulting descriptors (DDI 0487 stage-1 block; mmu.c:34-45's fields): device_block(pa) = pa | 0x1 (block) | AttrIndx 0
 << 2 | AP 0 << 6 | SH 0 << 8 | AF 1 << 10 | NS 1 << 5 | PXN 1 << 53 | UXN 1 << 54, so
@@ -137,8 +154,9 @@ Resulting descriptors (DDI 0487 stage-1 block; mmu.c:34-45's fields): device_blo
 | 5..132 | scratchpad buffers (the first `count` of them handed over) | 4 KiB each | page-aligned |
 
 The block is 64 KiB-aligned, so pages 0-4 lie in one 64 KB region. Its address (an identity address, ADR-0089 D4.4) is
-printed on L0 and L17. S0 FAILs ("dma window") if &usbp_dma[0] + sizeof usbp_dma > 0x40000000 (the inbound window's
-end, section 6 S2) - checked through usbp_hw_dma_ok() (section 5) so the host fake can test both outcomes.
+printed on L0 and L17. S0 FAILs ("dma window") if &usbp_dma[0] + sizeof usbp_dma > PCIE_RPI4_DMA_LIMIT (the DT's
+3 GB DMA range, inside the 4 GiB inbound window of S2) - checked through usbp_hw_dma_ok() (section 5) so the host fake
+can test both outcomes.
 
 Maintenance (ADR-0089 D4.3), through two seam functions, each over [p, p + n) rounded out to 64-byte lines:
     usbp_hw_clean(p, n):     for each line: dc cvac; then dsb sy.          (CPU wrote -> the controller reads)
@@ -160,13 +178,16 @@ Where each is called is section 6's S11 and S12.
     void     usbp_hw_clean(const volatile void *p, uint32_t n);
     void     usbp_hw_civac(const volatile void *p, uint32_t n);
     int      usbp_hw_dma_ok(uint64_t pa, uint64_t len);
-    int      usbp_hw_prop(uint32_t tag, uint32_t req_word, uint32_t value_in, uint32_t *code, uint32_t *tag_word,
-                          uint32_t *value_out);
+    int      usbp_prop(uint32_t tag, uint32_t req_word, uint32_t value_in, uint32_t *code, uint32_t *tag_word,
+                       uint32_t *value_out);      /* the one mailbox binding; see below */
     void     usbp_hw_puts(const char *s);             /* uart0_puts */
     void     usbp_hw_flush(void);                     /* uart0_tx_flush */
     uint64_t usbp_hw_pa(const volatile void *p);      /* the identity: (uint64_t)(uintptr_t)p */
 
-On the board (no USBP_HOST_FAKE defined) each is a static inline function on the register, instruction or call named.
+On the board (no USBP_HOST_FAKE defined) each is a static inline function on the register, instruction or call named,
+EXCEPT usbp_prop, which the header only declares: it is defined in usb_probe.c's board branch as a call of
+am_fb_rpi4_probe_property, because tests/check_flip_mbox.sh M2/M3 read calls in .c files (section 10.3), and on the
+host in fake_xhc.c. One name in both (Gate 2 N-7).
 Microseconds are (usbp_hw_now() - t0) * 1,000,000 / usbp_hw_freq() (no frequency constant; the repository reads
 CNTFRQ_EL0 the same way, main.c ks_on_status, am_audio_rpi4.c:299). A wait of W us is a loop on usbp_hw_now(); a poll
 "every P up to B" reads the register, then waits P, until the condition or B has elapsed since the first read.
@@ -182,8 +203,10 @@ With -DUSBP_HOST_FAKE the header only declares them (extern), and section 11's f
   success, copies g_mbox[1] (the overall code), g_mbox[4] (the tag's third word) and g_mbox[5] (the value) out.
   Returns 0 only if the transport refused (the flip core's guard, g_fb_mbox_closed: never at the probe's point, M9),
   else 1. Uses for the probe: (0x00010002, 0, 0) "get board revision" (E3: request length 0, response 4); (0x00030058, 0,
-  0x00100000) form A; (0x00030058, 4, 0x00100000) form B. The existing query_firmware_revision is used unchanged for the
-  firmware revision. usbp_hw_prop is this function on the board.
+  0x00100000) form A; (0x00030058, 4, 0x00100000) form B; (0x00000001, 0, 0) "get firmware revision" (the existing
+  query's tag and shape, am_fb_rpi4.c:1569-1570, :1589-1605). The probe does NOT call am_fb_rpi4_query_firmware_revision
+  (Gate 2 B-2): every mailbox message of the probe goes through usbp_prop, so the closed world gains one caller and the
+  host fake sees every message.
 
 
 6. THE SEQUENCE S0-S13
@@ -206,12 +229,17 @@ S6 = P8; S7 = P9 (and P11's form-B retry when the tag is unrecognised); S8 = P10
 S11 = P17+P18; S12 = P19+P20; S13 = P21-P23. R1.1's root-complex labels (S0-S13 of the Gate 0 record) are cited below
 as "R1.1 S<n>".
 
-6.2 Symbols. RC = 0xFD50_0000 (H1). XB = 0x6_0000_0000 (the CPU address of PCIe 0xF800_0000). "rmw(a, mask, val)" =
+6.2 Symbols. RC = PCIE_RPI4_RC_BASE = 0xFD50_0000 (H1). XB = PCIE_RPI4_OUT_CPU = 0x6_0000_0000, the CPU address of
+PCIe PCIE_RPI4_OUT_PCIE = 0xF800_0000, where BAR0 is placed (S8). "rmw(a, mask, val)" =
 w := (rd32(a) & ~mask) | (val & mask); wr32(a, w); r := rd32(a); print w and r. "check(name)" adds name to the line's
 diff list when r != w. Every value printed in hex is 0x and 8 lowercase digits (16 for addresses); decimals plain.
 "marker" = usbp_hw_puts("[USBP] > S<n> <text>\n") then usbp_hw_flush(), before the step's first access.
-"FAIL(n, reason)" = print "[USBP] FAIL S<n> reason=<reason> t_us=<us since the step began>", then L24's FAIL form,
-then "[USBP] end", and return.
+"FAIL(n, reason)" = print "[USBP] FAIL S<n> reason=<reason> t_us=<us since the step began>"; then, if S8 has written
+the VL805's Command register, DISABLE (below); then L24's FAIL form, then "[USBP] end", and return.
+"DISABLE" (ADR-0089 D8.4; Gate 2 C-1) = if the operational base is known (caplen read in S8): rmw(USBCMD, 0x1, 0) and
+poll USBSTS.HCH = 1 every 1 ms up to 100 ms; then, the link checked as for every bus-1 access, wr32(CFG1 0x04,
+0x00000000) (memory space and bus master off; the Status half written 0) and read it back; print LD. A timeout or a
+lost link is printed on LD and does not stop the rest of DISABLE.
 
 The root complex's registers (offsets from RC; every one [HYP], H2; Linux line of the definition):
   REVISION 0x406C (:109)   STATUS 0x4068 (:103-107: PORT bit 7, DL_ACTIVE bit 5, PHYLINKUP bit 4)
@@ -239,7 +267,7 @@ The root complex's registers (offsets from RC; every one [HYP], H2; Linux line o
 
 S0 - board facts, the DMA window, the root complex read before it is touched (U10)
   - L0: start line (section 7). usbp_hw_dma_ok(pa(usbp_dma), sizeof usbp_dma) else FAIL(0, "dma window").
-  - L1: am_fb_rpi4_query_firmware_revision; usbp_hw_prop(0x00010002, 0, 0). Never a FAIL.
+  - L1: usbp_prop(0x00000001, 0, 0) (firmware revision); usbp_prop(0x00010002, 0, 0) (board revision). Never a FAIL.
   - marker "S0 rc read"; read REVISION, STATUS, SW_INIT_1, HARD_DEBUG, MISC_CTRL, RC+0x00, RC+0x08, RC+0x0C (no write).
     L2. A hang or FATAL after this marker = F1/F2 at the first access to the block.
 
@@ -249,14 +277,17 @@ S1 - reset (R1.1 S1-S2)
   - rmw(SW_INIT_1, 0x2, 0x0) (bridge reset released, PERST# still asserted); rmw(HARD_DEBUG, 0x08000000, 0);
     wait 200 us (Linux :1052-1066; U-Boot :605-625).
   - L3: ok=1 iff SW_INIT_1 & 0x3 == 0x1 and HARD_DEBUG & 0x08000000 == 0. Not a FAIL (a refuted bit is a finding; S3
-    decides whether the link comes up).
+    decides whether the link comes up). HARD_DEBUG's CLKREQ bits (0x00200002, Linux :129-135) are not written; their
+    value is on L2 and L3 (Gate 2 N-1).
 
 S2 - configuration of the root complex's own block, no link needed (R1.1 S3-S8)
   - marker "S2 rc cfg";
-  - rmw(MISC_CTRL, 0xF8303480, 0x78003480)   (SCB_ACCESS_EN | CFG_READ_UR_MODE | RCB_MPS | RCB_64B set, MAX_BURST 0,
-                                               SCB0_SIZE 15 = 1 GiB: 15 << 27 = 0x78000000; Linux :1085-1114)
+  - rmw(MISC_CTRL, 0xF8303480, 0x88003480)   (SCB_ACCESS_EN | CFG_READ_UR_MODE | RCB_MPS | RCB_64B set, MAX_BURST 0,
+                                               SCB0_SIZE 17 = ilog2(4 GiB) - 15: 17 << 27 = 0x88000000; Linux
+                                               :1085-1114; ADR-0089 D5.3, Gate 2 B-1)
   - rmw(RC_BAR1_LO, 0x1F, 0)                  (disabled; U-Boot :691-693)
-  - wr32(RC_BAR2_LO, 0x0000000F); wr32(RC_BAR2_HI, 0)   (PCIe offset 0, size encoding 30 - 15 = 15; Linux
+  - wr32(RC_BAR2_LO, 0x00000011); wr32(RC_BAR2_HI, 0)   (PCIe offset 0, size 4 GiB, encoding 32 - 15 = 17 = 0x11,
+                                               :305-317; the 4 GiB from the DT's 3 GB rounded up, :895-916; Linux
                                                set_inbound_win_registers :987-1006; printed as w/r)
   - rmw(RC_BAR3_LO, 0x1F, 0)                  (disabled; U-Boot :695-697)
   - rmw(PRIV1_LINK_CAPABILITY, 0xC00, 0)      (ASPM unadvertised; U-Boot :778-786; ADR-0089 D5.3)
@@ -279,8 +310,9 @@ S4 - spread spectrum (non-fatal) and the link status (R1.1 S10-S11)
   - marker "S4 ssc"; MDIO write (regad 0x1F, data 0x1100): wr32(MDIO_ADDR, 0x0000001F); rd32(MDIO_ADDR);
     wr32(MDIO_WR, 0x80001100); poll MDIO_WR every 10 us up to 100 us until bit 31 = 0.
     MDIO read (regad 0x2): wr32(MDIO_ADDR, 0x00100002); rd32(MDIO_ADDR); poll MDIO_RD every 10 us up to 100 us until bit
-    31 = 1; c := MDIO_RD & 0x7FFFFFFF. MDIO write (regad 0x2, data c | 0xC000) as above. Wait 2 ms (the top of Linux's
-    usleep_range(1000, 2000), :384). MDIO read (regad 0x1) -> s; ssc = s bit 10, pll = s bit 11 (Linux :184-191,
+    31 = 1; c := MDIO_RD & 0x7FFFFFFF. MDIO write (regad 0x2, data (c | 0xC000) & 0xFFFF: the write takes a 16-bit
+    value, brcm_pcie_mdio_write's u16 wrdata, Linux :347-348; Gate 2 N-2) as above. Wait 2 ms (the top of Linux's
+    usleep_range(1000, 2000), :390). MDIO read (regad 0x1) -> s; ssc = s bit 10, pll = s bit 11 (Linux :184-191,
     :367-401; U-Boot :376-411). Any MDIO timeout: set=err, the step goes on.
   - read RC + 0x00BC; lnksta = bits 31:16 (printed raw; decoded only by the reader, H17).
   - L6. Never a FAIL. The board's DT asks for SSC ("brcm,enable-ssc", bcm2711.dtsi:586) [HYP].
@@ -302,12 +334,24 @@ S6 - the VL805 before the notify
     [PRIMARY]; 0x50 the vendor's firmware word [HYP, H9]; 0x60 SBRN in 7:0, FLADJ in 15:8 [PRIMARY layout]).
   - L8; ISR checkpoint.
 
-S7 - the notify (ADR-0089 D6)
-  - marker "S7 notify A"; t0 := now; usbp_hw_prop(0x00030058, 0, 0x00100000, &code, &tagw, &val); rt := us since t0;
-    recognised := (code == 0x80000000) && (tagw & 0x80000000); wait 1 ms; read STATUS; read CFG1 0x50 (if the link is
-    still up). L9 with isr_a. Link down: FAIL(7, "link lost").
-  - If recognised == 0: marker "S7 notify B"; the same with req_word 4; L10 with reason=unrecognised; then S8.
-    (If form B is also unrecognised, S8 still runs: the controller's answer decides.)
+S7 - the notify (ADR-0089 D6). w50_0 := S6's CFG1 0x50 (before any notify).
+  NOTIFY(form, req) =
+    - marker "S7 notify <form>"; t0 := now; usbp_prop(0x00030058, req, 0x00100000, &code, &tagw, &val); rt := us since
+      t0; recognised := (code == 0x80000000) && (tagw & 0x80000000);
+    - LINK WATCH (Gate 2 C-2 (b)): from the reply, read STATUS every 10 us for 1 ms; record t_down (the first read with
+      STATUS & 0x30 != 0x30, in us from the reply, or none) and whether it was up again at the 1 ms mark; if down at
+      the 1 ms mark, keep polling every 1 ms up to 100 ms more for it to come back (t_up). link := up | bounced | down.
+      link = down: print L9/L10, then FAIL(7, "link lost").
+    - RC POST (Gate 2 C-2 (a)): re-read RC_BAR2_LO/HI, WIN0_LO/HI, BASE_LIMIT, BASE_HI, LIMIT_HI, MISC_CTRL and the
+      bridge dwords RC+0x18, RC+0x20, RC+0x04; compare each with its S2/S5 readback; print L9b with the diff list. A
+      difference is a FINDING (the notify's handler touched the root complex), printed, not repaired, not a FAIL.
+    - read CFG1 0x00 and 0x50 (w50); evidence := (w50 != w50_0) || (w50 >= 0x000138C0 && w50 != 0xFFFFFFFF)
+      (ADR-0089 D6.2, H9). L9 (form A) or L10 (form B), with isr_a.
+  - NOTIFY(A, 0). If recognised == 0 or evidence == 0: NOTIFY(B, 4), L10's reason=unrecognised or no-evidence.
+  - After the last notify sent: evidence == 0 -> FAIL(7, "no firmware evidence"). NO READ OF THE CONTROLLER'S MEMORY
+    SPACE HAS BEEN MADE before this decision, and none is made without evidence (Gate 2 C-3: the option that cannot
+    hang the boot at a read of a controller without firmware). The accepted cost if w50 gives no usable evidence on
+    this board is declared in the sitting plan (ADR-0089 R-USBP-FWEVID).
 
 S8 - BAR0, the controller alive
   - marker "S8 bar0"; c0 := CFG1 0x10, c1 := CFG1 0x14; type := (c0 >> 1) & 3.
@@ -315,17 +359,16 @@ S8 - BAR0, the controller alive
     FAIL(8, "bar size") (4 GB or more). size := (~(r0 & 0xFFFFFFF0) + 1) mod 2^32.
     type 0 (32-bit): the same on 0x10 alone. type 1 or 3: FAIL(8, "bar type").
     size > 0x04000000 (64 MB): FAIL(8, "bar size").
-    wr32(0x10, 0xF8000000); if type 2, wr32(0x14, 0); wr32(0x04, 0x00000006) (memory space, bus master; ADR-0089 D7.4);
-    read each back.
+    wr32(0x10, PCIE_RPI4_OUT_PCIE) (0xF8000000); if type 2, wr32(0x14, 0); wr32(0x04, 0x00000006) (memory space, bus
+    master; ADR-0089 D7.4); read each back. FROM THIS WRITE ON, every FAIL runs DISABLE (6.2).
   - marker "S8 xhci alive"; d := rd32(XB + 0x00); caplen := d & 0xFF; hciver := d >> 16; t0 := now; poll
     rd32(XB + caplen + 0x04) (USBSTS) every 1 ms up to 2,000 ms until bit 11 (CNR) = 0 (xHCI p.365, E18).
     alive := hciver not in {0x0000, 0xFFFF} and CNR cleared and caplen >= 0x20 [CONV: the capability block is 0x20 bytes,
     Table 5-9 p.348, so a smaller length is not a live controller].
-  - L11 (form = A, or B if S7 sent B).
-  - Not alive after form A and form B not yet sent: marker "S8 notify B"; form B as in S7 (L10, reason=silent); then
-    the CNR poll and L11 once more with form=B. Not alive after form B: FAIL(8, "controller silent").
-    (A controller that may lack its firmware is never written before CNR = 0, and its BAR is read only through
-    XB + 0x00 and USBSTS.)
+  - L11 (form = A, or B if S7 sent B). Not alive: FAIL(8, "controller silent") (with DISABLE: the Command register
+    is written by then). There is no form-B retry here any more: S7 decided it from configuration space (revision 2,
+    Gate 2 C-3). A controller is never written before CNR = 0, and before CNR = 0 its BAR is read only through
+    XB + 0x00 and USBSTS.
 
 S9 - the dumps, and the refusals before any controller write
   - marker "S9 caps"; read XB + 0x04 (HCSPARAMS1), 0x08 (HCSPARAMS2), 0x0C (HCSPARAMS3), 0x10 (HCCPARAMS1),
@@ -359,6 +402,10 @@ S11 - the structures, the registers, Run
       ERST[0] := { pa(page 4) lo, hi, 64, 0 }                       (Table 6-94/6-95 p.474);
     usbp_hw_civac over all 133 pages (clean AND invalidate: from here the CPU holds no line of the block; the
     scratchpad pages are never touched again).
+  - READBACK (ADR-0089 D4.3; Gate 2 C-1): read DCBAA[0] (two dwords), SPARR[0] (if spb > 0), ERST[0] (four dwords)
+    and the command ring's TRB 15 (four dwords) - each load refills from memory after the civac - and compare with
+    what was written. A difference: print L17r with the names, then FAIL(11, "mem readback") (with DISABLE), before
+    any of the writes below. Otherwise L17r with diff=none.
   - write (no Operational write before CNR = 0 holds: S10 ended on CNR = 0):
       rmw(OP + 0x38 CONFIG, 0xFF, 1)                   MaxSlotsEn 1 (p.370)
       wr32(OP + 0x30, pa(page 0) lo); wr32(OP + 0x34, hi)   DCBAAP, low dword first (p.337, E14)
@@ -396,11 +443,16 @@ S13 - the ports after Run, Stop, the verdict
   - marker "S13 stop"; rmw(USBCMD, 0x1, 0); poll HCH = 1 every 1 ms up to 100 ms (xHCI: within 16 ms, p.359). L23 (a
     timeout is printed t_us=timeout and is NOT a FAIL: the controller's DMA can reach only the probe's block, which
     nothing reuses). PERST# is not re-asserted.
-  - L24: RESULT PASS iff S3, S6, S8, S12 passed (every step ran to S13) and every isr_a printed was 0; else RESULT FAIL
-    step=S<the first failing step> (or "serror" with the first checkpoint that read 1). Then "[USBP] end". Return.
+  - DISABLE (6.2): R/S is already 0; the Command register is written 0, bus mastering off at the end of every run.
+    LD.
+  - L24: RESULT PASS iff S3, S6, S7 (evidence), S8, S12 passed (every step ran to S13) and every isr_a printed after
+    L0 was 0. If L0's isr_a was 1 (an SError pending before the probe touched anything, Gate 2 C-6), the SError
+    criterion is UNREADABLE for this boot: the RESULT does not use it and says isr_base=1. Otherwise RESULT FAIL
+    step=S<the first failing step> (or "serror" with the first checkpoint that read 1 after a 0 at L0). Then
+    "[USBP] end". Return.
 
-Worst case on the board: about 6.6 s (S3 1.1 s, S6 1 s, S8 2 x 2 s, S10 1.1 s, the rest under 0.5 s); typical
-about 0.3 s [arithmetic of the bounds].
+Worst case on the board: about 4.9 s (S3 1.1 s, S6 1 s, S7 2 x 0.1 s, S8 2 s, S10 1.1 s, DISABLE 0.1 s, the rest
+under 0.5 s); typical about 0.3 s [arithmetic of the bounds]. The unbounded waits are mbox_call's (each notify).
 
 
 7. THE [USBP] OUTPUT, LINE BY LINE
@@ -412,9 +464,11 @@ the line is printed. Each line below: its exact form, then what it means (PASS =
 stops there; INFO = recorded; HYP = judged by the reader, section 8).
 
 L0  [USBP] start r0567 rc=0x00000000fd500000 xb=0x0000000600000000 dma=0x<16> dma_len=<dec> cntfrq=<dec> isr_a=<b>
-      The probe image is the one booted; dma is the block's address. isr_a here is the baseline (a 1 means an SError
-      pending before the probe touched anything). FAIL S0 "dma window" follows if the block is not below 1 GiB.
-L1  [USBP] board fw=0x<8> fw_ok=<b> rev=0x<8> rev_code=0x<8> rev_tag=0x<8>
+      The probe image is the one booted; dma is the block's address. isr_a here is the baseline: a 1 means an SError
+      pending before the probe touched anything, and then the SError criterion is UNREADABLE for this boot (Gate 2
+      C-6; section 8). FAIL S0 "dma window" follows if the block is not below 0xC000_0000 (PCIE_RPI4_DMA_LIMIT).
+L1  [USBP] board fw=0x<8> fw_code=0x<8> fw_tag=0x<8> rev=0x<8> rev_code=0x<8> rev_tag=0x<8>
+      (both read through usbp_prop: tags 0x00000001 and 0x00010002; Gate 2 B-2)
       INFO; HYP H16 (the reader decodes rev by the field layout of revision-codes.adoc:135-371: bit 23 new-style,
       memory 22:20 (2 = 1 GB), manufacturer 19:16, processor 15:12 (3 = BCM2711), type 11:4 (0x11 = 4B), revision
       3:0 (5)). Expected 0x00a03115 if the manufacturer field is 0; no 1 GB 1.5 code is in the vendor's table
@@ -444,23 +498,31 @@ L8  [USBP] vl805 pre id=0x<8> t_us=<dec> class=0x<8> hdr=0x<8> bar0=0x<8> bar1=0
     w60=0x<8> isr_a=<b>
       PASS iff id != 0xffffffff. HYP H6 id = 0x34831106; H7 (Type 0 half): class 31:8 = 0x0c0330 (xHCI §5.2.2: what an
       xHC "shall" implement), hdr 23:16 = 0x00. w50 before the notify: INFO (no expectation). id all-ones = FAIL S6.
-L9  [USBP] notify form=A req=0 code=0x<8> tag=0x<8> val=0x<8> rt_us=<dec> recognised=<b> status=0x<8> w50=0x<8>
-    isr_a=<b>
-      recognised=1 = the firmware set the tag's response bit (E2). HYP H8 (form A suffices: judged with L10-L11);
-      H9: w50 >= 0x000138c0 after it. status must keep 0x30: else FAIL S7 "link lost".
-L10 [USBP] notify form=B req=4 reason=<unrecognised|silent> code=... (the rest as L9)
-      Printed only if needed. Its presence = form A was not enough for this firmware (F2.4's dissent settled "B
-      needed"); its absence with L11 alive=1 = "A suffices".
+L9  [USBP] notify form=A req=0 code=0x<8> tag=0x<8> val=0x<8> rt_us=<dec> recognised=<b> link=<up|bounced|down>
+    t_down_us=<dec|none> t_up_us=<dec|none> status=0x<8> id=0x<8> w50=0x<8> evidence=<b> isr_a=<b>
+      recognised=1 = the firmware set the tag's response bit (E2). link: the 10-us watch of S7 (Gate 2 C-2 (b));
+      bounced = it dropped and came back (a finding: the VideoCore's load touches the link); down = FAIL S7 "link
+      lost". evidence: the rule of ADR-0089 D6.2 on w50 (H9). HYP H8 (form A suffices: judged with L10-L11).
+L9b [USBP] rc post form=<A|B> bar2=0x<8> bar2hi=0x<8> win0lo=0x<8> win0hi=0x<8> bl=0x<8> bh=0x<8> lh=0x<8>
+    miscctl=0x<8> bus=0x<8> mem=0x<8> cmd=0x<8> diff=<names,|none>
+      After each notify, before any outbound access (Gate 2 C-2 (a)): diff=none = the notify's handler left the root
+      complex as S2/S5 set it; a name in diff = it changed that register (a FINDING for P3 and for the attribution of
+      any later failure; not a FAIL, not repaired).
+L10 [USBP] notify form=B req=4 reason=<unrecognised|no-evidence> code=... (the rest as L9), then its L9b
+      Printed only if form A was unrecognised or left no configuration-space evidence. Its absence with L11 alive=1 =
+      "A suffices". Its presence with L11 alive=1 = "B was sent and the controller lives" - which does NOT prove that
+      B was needed (ADR-0089 D6.2 (1)); the reader records "B sent, need not shown" when reason=no-evidence and form
+      A's recognised=1. Then evidence=0 on L10 = FAIL S7 "no firmware evidence", the controller never read.
 L11 [USBP] xhci form=<A|B> bar0_size=<dec> bar0=<w/r> bar1=<w/r> cmd=<w/r> caplen=0x<2> hciver=0x<4>
     cnr_us=<dec|timeout> alive=<b>
       PASS iff alive=1: U2 retired (the firmware loaded, the controller answers). HYP H10 hciver = 0x0100 (ADR-0088's
-      row closed either way, its value recorded). FAIL S8 "controller silent" after form B; "bar size"/"bar type".
+      row closed either way, its value recorded). FAIL S8 "controller silent"; "bar size"/"bar type". Printed once.
 L12 [USBP] caps hcs1=0x<8> hcs2=0x<8> hcs3=0x<8> hcc1=0x<8> dboff=0x<8> rtsoff=0x<8> hcc2=0x<8> slots=<d> intrs=<d>
     ports=<d> ist=<d> erstmax=<d> spb=<d> spr=<b> ac64=<b> csz=<b> ppc=<b> xecp=0x<4>
       HYP H11: ports=5, slots>=32, csz=0, spb>0. INFO for the rest (P3's facts: ac64, ppc, spb).
 L13 [USBP] op usbcmd=0x<8> usbsts=0x<8> pagesize=0x<8> crcr=0x<8> dcbaap=0x<8> config=0x<8>
-      PASS (the reader): usbsts bit 0 (HCH) = 1, bits 2 (HSE) and 12 (HCE) = 0; HYP H11 pagesize bit 0. The refusals of
-      S9 follow it as FAIL S9 lines.
+      INFO (revision 2, Gate 2 C-5: before S10 the controller may still be running from the firmware, which S10
+      tolerates by halting it; so no verdict here). HYP H11 pagesize bit 0. The refusals of S9 follow it as FAIL S9.
 L14 [USBP] xcap n=<d> id=<d> off=0x<4> d0=0x<8> d1=0x<8> d2=0x<8> d3=0x<8> [major=<d> minor=<d> name=<4 chars>
     port=<d> count=<d> hso=<b> ihi=<b> hlc=<b> blc=<b> psic=<d> slottype=<d>]   (the bracket only for id=2)
     [USBP] xcap end n=<d> slottype_used=<d>
@@ -470,11 +532,16 @@ L14 [USBP] xcap n=<d> id=<d> off=0x<4> d0=0x<8> d1=0x<8> d2=0x<8> d3=0x<8> [majo
 L15 [USBP] ports pre n=<d> p1=0x<8> ... pN=0x<8>
       INFO (the reader decodes CCS 0, PED 1, OCA 3, PR 4, PLS 8:5, PP 9, speed 13:10; xHCI p.371-376).
 L16 [USBP] hcrst t_us=<dec> usbcmd=0x<8> usbsts=0x<8>
-      PASS; "reset"/"halt" = FAIL S10.
+      PASS (the reader, Gate 2 C-5): usbsts HCH (bit 0) = 1, HSE (bit 2) = 0, HCE (bit 12) = 0, CNR (bit 11) = 0;
+      "reset"/"halt" = FAIL S10.
 L17 [USBP] mem dcbaa=0x<16> sparr=0x<16> sp=<d> cr=0x<16> er=0x<16> erst=0x<16>
       INFO: the physical addresses given to the controller.
+L17r [USBP] mem readback dcbaa0=0x<16> sparr0=0x<16> erst0=0x<8>/0x<8>/0x<8>/0x<8> link=0x<8>/0x<8>/0x<8>/0x<8>
+     diff=<names,|none>
+      PASS iff diff=none (Gate 2 C-1): what the controller will fetch is what was written. Else FAIL S11 "mem
+      readback", nothing handed over.
 L18 [USBP] run t_us=<dec> usbsts=0x<8> isr_a=<b>
-      PASS; "run" = FAIL S11.
+      PASS (the reader, Gate 2 C-5): HCH = 0, HSE = 0, HCE = 0; "run" = FAIL S11.
 L19 [USBP] ev idx=<d> type=<d> d0=0x<8> d1=0x<8> d2=0x<8> d3=0x<8>          (zero or more, after L18)
       INFO; for type 34 the reader prints the port (d0 31:24) and code (d2 31:24). HYP H15: a type 34 for port 1.
 L20 [USBP] noop code=<d> slot=<d> ptr=0x<16> t_us=<dec>
@@ -489,9 +556,13 @@ L22 [USBP] ports post n=<d> p1=0x<8> ... pN=0x<8>
       sockets).
 L23 [USBP] stop t_us=<dec|timeout> usbsts=0x<8>
       INFO (a timeout is a finding for P3, not a FAIL).
-L24 [USBP] RESULT PASS isr_a=0      or      [USBP] RESULT FAIL step=S<n> reason=<r> isr_a=<b>
+LD  [USBP] disable rs=<0|1|unknown> hch=<b|timeout|unknown> cmd=<w/r|link-lost> t_us=<dec>
+      After every FAIL from S8's Command write on, and at the end of S13 (Gate 2 C-1): PASS iff hch=1 (or unknown
+      before caplen) and cmd's readback has bits 1 and 2 clear. A failed DISABLE is a FINDING (the controller may still
+      master the bus); it does not change the RESULT, which the step decided.
+L24 [USBP] RESULT PASS isr_a=0 isr_base=<b>      or      [USBP] RESULT FAIL step=S<n> reason=<r> isr_a=<b> isr_base=<b>
     [USBP] end
-      The probe's verdict.
+      The probe's verdict. isr_base = L0's isr_a; with isr_base=1 the SError criterion was not used (UNREADABLE).
 LF  [USBP] FAIL S<n> reason=<r> t_us=<dec>
       Immediately before a RESULT FAIL.
 LM  [USBP] > S<n> <text>
@@ -506,23 +577,46 @@ Outside the probe: "[SMP] FATAL core 0 ... far=<addr> ..." = a synchronous abort
 Usage: python3 -I -B read_s1.py <capture> [--selftest]. Reads the capture (r0567_s1_usbprobe.log), strips CR, ignores
 lines that are not the probe's except the four boot rows below, and prints one line per row:
     <row> <PASS|FAIL|CONFIRMED|REFUTED|NOT-REACHED|INFO> <the meaning fixed in section 7, with the values>
-then "S1 VERDICT PASS" or "S1 VERDICT FAIL (<rows>)". Exit 0 iff the verdict line was printed (a malformed capture
-exits 2 with the line number). The rows:
-  - G1 grammar: every "[USBP] " line matches one of section 7's forms, in an order section 6 allows.
+then "S1 VERDICT PASS", "S1 VERDICT FAIL (<rows>)" or "S1 VERDICT INVALID (<reason>)". Exit codes: 0 PASS, 1 FAIL,
+3 INVALID, 2 a malformed capture (with the line number; also INVALID for the sitting). The rows:
+  - G1 grammar, an EXPLICIT STATE MACHINE (Gate 2 N-9). States, in order: START -> L0 -> L1 -> M(S0) -> L2 -> M(S1)
+    -> L3 -> M(S2) -> L4 -> M(S3) -> L5 -> M(S4) -> L6 -> M(S5) -> L7 -> M(S6) -> L8 -> M(S7 notify A) -> L9 -> L9b
+    -> [M(S7 notify B) -> L10 -> L9b] -> M(S8 bar0) -> M(S8 xhci alive) -> L11 -> M(S9 caps) -> L12 -> L13 ->
+    M(S9 xcap) -> L14* -> L14end -> M(S9 ports) -> L15 -> M(S10) -> L16 -> M(S11 mem) -> L17 -> L17r -> M(S11 run)
+    -> L18 -> M(S12 noop) -> L19* -> L20 -> M(S12 enslot) -> L19* -> L21 -> M(S13 ports) -> L19* -> L22 ->
+    M(S13 stop) -> L23 -> LD -> L24 -> END. From any state a transition to LF -> [LD, only if past S8's Command
+    write] -> L24(FAIL) -> END is allowed; L0's FAIL S0 "dma window" goes LF -> L24 directly. L14 and L19 may repeat
+    (L14 at most 32). Any other line or order: G1 FAIL, the capture malformed (exit 2). A capture whose last probe
+    line is a marker M(...) ends in state HANG(<marker>).
   - L0..L24 as section 7: PASS/FAIL for the PASS rules, INFO otherwise.
-  - H1..H17 (ADR-0089's hypothesis register): CONFIRMED, REFUTED (with the value read) or NOT-REACHED (the probe
-    stopped before the line).
+  - H1..H16 (ADR-0089's hypothesis register): CONFIRMED, REFUTED (with the value read) or NOT-REACHED (the probe
+    stopped before the line). H17 is INFO or NOT-REACHED only (its decode rests on masks not read at the pin; Gate 2
+    N-9).
   - B1 no "[SMP] FATAL" line; B2 no "WARNING flip-mbox" line (the handover still works after the probe: U3);
     B3 at least three Kickstart status lines (containing " fifo_empty_drains=", ks_on_status, main.c) after
     "[USBP] end" (the machine ran after the probe: U8); B4 the image banner ("=== Aminds IMAGE: ") contains
     " usb-probe=on".
-  - S1 VERDICT PASS iff L24 is RESULT PASS, the reader's own PASS rules of L13, L20, L21 hold, and B1-B4 PASS.
-    The hypotheses do not enter the verdict (a refuted hypothesis is a finding for P3, ADR-0089 D8.6).
+  - S1 VERDICT INVALID (Gate 2 C-6) - the boot is not a reading of the probe, and is repeated ONCE (the sitting
+    plan): (i) no L0 line; (ii) not exactly one image banner ("=== Aminds IMAGE: "; two = a reboot inside the
+    capture); (iii) the banner lacks " usb-probe=on" (the wrong image); (iv) the capture ends in HANG(<marker>) while
+    he reports the Workbench desktop (the capture lost lines; a hang at a marker cannot reach the desktop); (v) the
+    capture ends with no "[USBP] end", no marker last and no FATAL (cut short). The reader takes his report as an
+    argument (--desktop yes|no --pointer yes|no) for (iv) and for the verdict below.
+  - S1 VERDICT PASS iff not INVALID, L24 is RESULT PASS, the reader's own PASS rules of L16, L17r, L18, L20, L21 and
+    LD hold, B1-B4 PASS, and he reports the desktop and the pointer (U8). The SError rows: if L0's isr_a = 1 the row
+    reads "SError UNREADABLE (pending before the probe)" and does not enter the verdict; otherwise every isr_a after
+    L0 must be 0. The hypotheses do not enter the verdict (a refuted hypothesis is a finding for P3, ADR-0089 D8.6).
+  - S1 VERDICT FAIL otherwise, naming the first failing row: RESULT FAIL step=S<n> (the probe's answer), HANG(<marker>)
+    with no desktop (a stall at that access), FATAL (a synchronous abort, far= printed), or B1-B4 / his report with
+    RESULT PASS (the machine disturbed). Every FAIL is a valid reading: nothing is repeated.
 His two observations (Workbench at the desktop; the pointer moving) are recorded from his words in the Gate 4 record
 beside the reader's output; the reader does not invent them.
---selftest runs the reader on the transcripts of T-SEQ (section 11) with boot lines appended, and on six hand-made
-captures (a hang after the S0 marker; a FATAL after the S6 marker; isr_a=1 on L18; a missing status line; a WARNING
-flip-mbox; a grammar error), each with its expected rows; any difference fails.
+--selftest runs the reader on the transcripts of T-SEQ (section 11) with boot lines appended, and on hand-made
+captures, each with its expected rows and exit code: a hang after the S0 marker (with --desktop no: FAIL; with
+--desktop yes: INVALID); a FATAL after the S6 marker; isr_a=1 on L18; isr_a=1 on L0 (SError UNREADABLE, the rest
+PASS); a missing status line; a WARNING flip-mbox; a grammar error; no L0; two banners; no " usb-probe=on"; a capture
+cut short; FAIL S7 "no firmware evidence"; B sent with reason=no-evidence and the controller alive ("need not
+shown"); any difference fails.
 
 
 9. THE BYTE-IDENTITY PROOF OF THE DEFAULT IMAGES
@@ -576,18 +670,26 @@ R0567's script is a new file that cites R0566's by line for every step it takes 
   first, before R0564's (:82-95's form: the patch's sha256 read from R0567_DECLARED, reverse-applied with zero fuzz),
   with its dated annotation. TERMS unchanged (section 2).
 10.3 tests/check_flip_mbox.sh (ADR-0084 D3.5's check; ADR-0089 Amends row 1):
-  - M1: P2_API gains "am_fb_rpi4_probe_property" (ten); the title "is P2's nine" becomes "is P2's nine and R0567's
+  - M1: P2_API (:48-49) gains "am_fb_rpi4_probe_property" (ten); the title "is P2's nine" becomes "is P2's nine and R0567's
     probe call"; the header comment (:14) annotated.
-  - M2: P2_CALLERS gains "usbp_prop", the one function that calls am_fb_rpi4_probe_property. M2 scans function
-    bodies in src/hal/rpi4/*.c (:158-164), so the call must stand in a .c file: usbp_prop is defined IN usb_probe.c,
-    in its board branch (#ifndef USBP_HOST_FAKE), and is the board's usbp_hw_prop; usb_probe_hw.h only declares
-    usbp_hw_prop for the host branch. The seam stays one set of names (section 5); only this one is defined in the .c.
+  - M2: P2_CALLERS gains "usbp_prop", the one function that calls am_fb_rpi4_probe_property (and, after B-2, the
+    probe's only mailbox caller: the firmware revision goes through it too, section 5.2). M2 scans function bodies in
+    src/hal/rpi4/*.c (:158-164), so the call stands in a .c file: usbp_prop is defined IN usb_probe.c, in its board
+    branch (#ifndef USBP_HOST_FAKE); usb_probe_hw.h declares it; one name (Gate 2 N-7).
+  - M3 (Gate 2 B-2): BOOT (:51) gains "usbp_prop". Reason: the views F, M and CAL resolve only AM_CORES* and
+    AMINDS_VSYNC_ALIGN (:46-51, :165-178), so usbp_prop is visible in them and, outside BOOT and the two named run-phase
+    functions, M3 would report it as a run-phase caller. It is an init-time caller (M9 (c)-(d) prove it), which is
+    what BOOT means. The row's header comment (:17-21) annotated.
   - M9 (new): (a) am_fb_rpi4_probe_property's definition and declaration each lie inside #ifdef AM_USB_PROBE; (b) its
     only caller anywhere is usb_probe.c's usbp_prop; (c) usb_probe_run is called exactly once in the tree, from
     kernel_main, under #ifdef AM_USB_PROBE, after `smp_rpi4_release_all();` and before `marker("5`; (d) kernel_main's
     call to usb_probe_run precedes am_machine_init and therefore every Kickstart-stage call (fc_start is reached only
     from ks_on_start, M4).
-  - --selftest gains three mutants (section 12: K9a-K9c), each failing M9 (and M2 where named).
+  - --selftest gains four mutants (section 12: K9a-K9d), each failing M9 (and M2 where named); K9d: a run-phase
+    function (ks_on_status) calls usbp_prop - M9 (b)/(c) must fail it (M3 no longer can, since usbp_prop is in BOOT;
+    M9 is what keeps BOOT's new member init-only).
+  - M9 (b) reads: am_fb_rpi4_probe_property's only caller is usbp_prop, and usbp_prop's only callers are functions of
+    usb_probe.c reached from usb_probe_run (no function outside usb_probe.c names usbp_prop).
   - Its callers (releases/R0546_Flip_Core/tests/host/check_publish_clean.sh, run_flip_cut_tests.sh, the root
     CMakeLists' r0546_flip_mbox test and verify's COMMAND, :4222, :5072) are re-run; Gate 3 sweeps the tree for every
     reference to the file and to its row names before editing.
@@ -597,7 +699,9 @@ R0567's script is a new file that cites R0566's by line for every step it takes 
 10.5 Still holding, re-run, amended only if one rejects (each a Gate 3 row): check_smp_release.sh R7 (kernel_main's
   six keys, once each, in order: the probe call adds none of them), R13 and R26 (SCTLR fields untouched);
   check_display_window_spelling.sh (3b); check_audio_lazy_structure.sh (d) (no memset/memcpy added);
-  check_component_observation.sh and check_board_hash.sh (on main.c's edit); check_den_worker.sh and
+  check_component_observation.sh (on main.c's edit); check_board_hash.sh, which scans main.c AND am_fb_rpi4.c
+  (:61, :274, :336; Gate 2 N-8): the new function is outside every AMINDS_BOARD_HASH conditional and is never
+  compiled in a hash image (R0567-3 refuses the combination), so (8)'s and (12)'s rules hold; re-run; check_den_worker.sh and
   check_flip_worker.sh ON THE PROBE ELF as well as the shipped ones (F5's peripheral-window rule, F7's whole-image
   census: the probe adds no exclusive or LSE instruction); tools/check_rpi4_boot_image.sh on the probe image.
 10.6 R-SMP-MAPCOUPLE's re-check (ADR-0089 D3.4), mechanical: T-MMU (section 11) asserts, with the option ON, that
@@ -613,14 +717,14 @@ R0567's script is a new file that cites R0566's by line for every step it takes 
 ---------------------------------------------------------------------------------------------------------------------
 
 | name | file | what it asserts | pass rule |
-| T-ENC | test_usbp_encode.c (links usb_probe.c and pcie_rpi4.c with -DUSBP_HOST_FAKE) | the values of section 6 computed by the units' own encoders, against literals derived by hand in this spec: MISC_CTRL mask/value 0xF8303480/0x78003480; RC_BAR2_LO 0x0000000F; WIN0_LO 0xF8000000; BASE_LIMIT field 0x03F00000; BASE_HI/LIMIT_HI 6/6; the config index 0x00100000; the bridge dwords 0x00010100, 0xFBF0F800; the MDIO packets 0x0000001F, 0x00100002, 0x00100001 and write data 0x80001100; TRBs No Op {0,0,0,0x00005C01}, Enable Slot {0,0,0,0x00002401 | st << 16} for st 0 and 3, Link {lo,hi,0,0x00001802}; ERST {lo,hi,64,0}; CRCR low |1; ERDP low |8; the decoders of HCSPARAMS1/2, HCCPARAMS1, the Supported Protocol dwords and the CCE fields on hand-made words | 0 failures |
+| T-ENC | test_usbp_encode.c (links usb_probe.c and pcie_rpi4.c with -DUSBP_HOST_FAKE) | the values of section 6 computed by the units' own encoders, against literals derived by hand in this spec: MISC_CTRL mask/value 0xF8303480/0x88003480 (SCB0 17); RC_BAR2_LO 0x00000011 (4 GiB; Gate 2 B-1); WIN0_LO 0xF8000000; the bridge memory dword and BASE_LIMIT/BASE_HI/LIMIT_HI computed by the encoders from pcie_rpi4.h's OUT_CPU/OUT_PCIE/OUT_SIZE (Gate 2 C-4); BASE_LIMIT field 0x03F00000; BASE_HI/LIMIT_HI 6/6; the config index 0x00100000; the bridge dwords 0x00010100, 0xFBF0F800; the MDIO packets 0x0000001F, 0x00100002, 0x00100001 and write data 0x80001100; the SSC_CNTL write data (c | 0xC000) & 0xFFFF for c = 0x7FFF0000 | 0x1234 (gives 0xD234; Gate 2 N-2); the firmware-evidence rule of S7 on (w50_0, w50) = (0, 0), (0, 0x138C0), (5, 5), (0x138C0, 0x138C0), (0, 0xFFFFFFFF); TRBs No Op {0,0,0,0x00005C01}, Enable Slot {0,0,0,0x00002401 | st << 16} for st 0 and 3, Link {lo,hi,0,0x00001802}; ERST {lo,hi,64,0}; CRCR low |1; ERDP low |8; the decoders of HCSPARAMS1/2, HCCPARAMS1, the Supported Protocol dwords and the CCE fields on hand-made words | 0 failures |
 | T-MBOX | test_usbp_mbox.c + run_usbp_mbox.sh (R0550's harness by inclusion: releases/R0550_Presented_Area/tests/host/common.sh build_driver, the scratch copy of am_fb_rpi4.c with mbox_call forwarded to am_test_mbox, :17-27; built with -DAM_USB_PROBE; aarch64 host, as R0550's) | am_fb_rpi4_probe_property posts exactly {0x0000001C, 0, tag, 4, req_word, value_in, 0} (seven words: mbox_begin's two, the tag's four, the end tag; size 28 bytes, am_fb_rpi4.c:356-368) for (0x00010002, 0, 0), (0x00030058, 0, 0x00100000) and (0x00030058, 4, 0x00100000); it copies out words 1, 4 and 5 both when the fake firmware answers 0x80000000 and when it answers 0x80000001 or leaves the tag's bit 31 clear; it returns 0 and posts nothing when g_fb_mbox_closed is set (built with -DAM_CORES_FLIP) | 0 failures |
-| T-SEQ | test_usbp_seq.c + fake_xhc.c (the seam of section 5 bound to a scripted fake: an RC register file with per-register write masks, a link that comes up after a scripted delay, a bus-1 config space, a VideoCore that answers or ignores each form, a VL805 whose BAR answers only after a recognised notify, and a NON-COHERENT DMA model: the fake controller reads only what usbp_hw_clean or usbp_hw_civac has pushed to its "DRAM" image and its writes become visible to the CPU only after usbp_hw_civac of the line) | the whole of section 6 runs to RESULT PASS on the nominal script, printing exactly section 7's lines in order (a golden transcript, generated once at Gate 3 and reviewed by hand against section 7, then pinned by sha256); and each branch: dma window refused; rc block readback differing (diff list, the run continues); endpoint; link never up (FAIL S3 after 1,100 ms of fake time); link up at 150 ms and at 900 ms (PASS, t_us printed); MDIO timeout (set=err, continues); id all-ones then present at 300 ms; id never present; link lost after the notify; tag unrecognised in A -> B sent at once; A recognised but the controller silent -> B, alive; silent after B; BAR 64-bit, 32-bit, type 1, size 128 MB, size >= 4 GB; CNR stuck; caplen 0x10; pagesize without bit 0; spb 129; slots 0; DBOFF past the BAR; an xECP chain of 33 entries; HCH 0 before reset; HCRST stuck; Run stuck; Port Status Change Events before the CCE; an event ring wrap (the fake emits 70 events before the CCE); a torn event (two reads differ once); No Op timeout; No Op code 5; Enable Slot code 9; Stop timeout (INFO, RESULT PASS); isr_a = 1 at S11 (RESULT FAIL serror); and the round trip FAILS when any usbp_hw_clean of S11-S12 or usbp_hw_civac of S12 is removed (the non-coherent model's point: run as the mutants K1-K3) | every scenario's transcript equals its expected lines; no scenario writes an Operational register before CNR = 0 or while HCRST = 1, and none writes a doorbell before Run (the fake records violations and the test fails on any) |
-| T-MMU | test_usbp_mmu.c + extract_mmu_tables.sh (R0529's extraction method, releases/R0529_Disk_Swap_Amiga_Time/tests/host/extract_swap_driver.sh: mmu.c's text from its MAIR block (:20) through build_tables' closing brace (:126) extracted verbatim at build time, so no asm is compiled on the host), built twice, -DAM_USB_PROBE and without | section 3's two values; every other entry of g_level1 and g_level2_top equal between the two builds; g_level1[0] = normal_block(0); g_level1[64] = 0 (section 10.6) | 0 failures |
+| T-SEQ | test_usbp_seq.c + fake_xhc.c (the seam of section 5 bound to a scripted fake: an RC register file with per-register write masks, a link that comes up after a scripted delay, a bus-1 config space, a VideoCore that answers or ignores each form, a VL805 whose w50 changes only after a recognised notify of a scripted form and whose memory space ABORTS the test (the fake's rd32 on XB fails the scenario) if read before a notify with evidence (Gate 2 C-3), and a NON-COHERENT DMA model: the fake controller reads only what usbp_hw_clean or usbp_hw_civac has pushed to its "DRAM" image and its writes become visible to the CPU only after usbp_hw_civac of the line) | the whole of section 6 runs to RESULT PASS on the nominal script, printing exactly section 7's lines in order (a golden transcript, generated once at Gate 3 and reviewed by hand against section 7, then pinned by sha256); and each branch: dma window refused; rc block readback differing (diff list, the run continues); endpoint; link never up (FAIL S3 after 1,100 ms of fake time); link up at 150 ms and at 900 ms (PASS, t_us printed); MDIO timeout (set=err, continues); id all-ones then present at 300 ms; id never present; link lost after the notify (down through the 100 ms); link bouncing during the 1 ms watch (link=bounced, continues); the notify's handler changing BASE_LIMIT (L9b diff, continues); tag unrecognised in A -> B sent at once; A recognised but w50 unchanged -> B (reason=no-evidence), w50 changes, alive; no evidence after B (FAIL S7 "no firmware evidence", no XB read, no DISABLE); evidence but the controller silent (FAIL S8 "controller silent" with DISABLE); BAR 64-bit, 32-bit, type 1, size 128 MB, size >= 4 GB; CNR stuck; caplen 0x10; pagesize without bit 0; spb 129; slots 0; DBOFF past the BAR; an xECP chain of 33 entries; HCH 0 before reset; HCRST stuck; Run stuck; Port Status Change Events before the CCE; an event ring wrap (the fake emits 70 events before the CCE); a torn event (two reads differ once); a DMA-structure readback differing (FAIL S11 "mem readback", no DCBAAP write, DISABLE); No Op timeout; No Op code 5; Enable Slot code 9; Stop timeout (INFO, RESULT PASS); isr_a = 1 at S11 (RESULT FAIL serror); isr_a = 1 at L0 (isr_base=1, RESULT PASS without the SError criterion); DISABLE after every FAIL from S8 on and at the end (the fake checks R/S = 0 and Command = 0 at the end of every scenario that reached S8); and the round trip FAILS when any usbp_hw_clean of S11-S12 or usbp_hw_civac of S12 is removed (the non-coherent model's point: run as the mutants K1-K3) | every scenario's transcript equals its expected lines; the fake records as a violation, and the test fails on any: an Operational register written before CNR = 0 or while HCRST = 1; HCRST set while HCH = 0 (xHCI p.360, E18: "Software shall not set this bit to '1' when the HCHalted (HCH) bit ... is a '0'"); ERSTBA written while HCH = 0 (p.394: "For the Primary Interrupter: This field shall not be modified if HCHalted (HCH) = '0'"); a doorbell before Run; a read of XB before evidence; a bus-1 access without link (Gate 2 N-5). The fake samples a ring's memory AT THE DOORBELL write, so a clean made after the doorbell is not seen (K21) |
+| T-MMU | test_usbp_mmu.c + extract_mmu_tables.sh (R0529's extraction method, releases/R0529_Disk_Swap_Amiga_Time/tests/host/extract_swap_driver.sh: mmu.c's text from its MAIR block (:20) through build_tables' closing brace (:126) extracted verbatim at build time, so no asm is compiled on the host), built twice, -DAM_USB_PROBE and without; the harness includes src/hal/rpi4/pcie_rpi4.h (and mmu.h) before the extracted text, as mmu.c does under the option (Gate 2 N-6) | section 3's two values; every other entry of g_level1 and g_level2_top equal between the two builds; g_level1[0] = normal_block(0); g_level1[64] = 0 (section 10.6) | 0 failures |
 | T-READ | read_s1.py --selftest (section 8) | the reader's rows on T-SEQ's transcripts and the six hand-made captures | every expected row |
 | T-ID | build_identity_r0567.sh (section 9) | the three default images cmp-identical; no probe symbol; the probe image builds | every row PASS (Gate 3 and Gate 4; not in verify: it builds images, as R0566's) |
 | T-REF | check_usbp_refusals.sh | each of R0567-1..R0567-5 fires at configure time with its message (a scratch configure per refusal, no build), and the probe configuration configures | 6 of 6 |
-| T-STRUCT | check_usbp_structure.sh | (a) every edited existing file's added lines are under #ifdef AM_USB_PROBE / if(AMINDS_USB_PROBE), none removed (diff against B); (b) the three new files name no MMIO32, uart0_, asm or mrs/msr outside usb_probe_hw.h (and the usbp_prop wrapper of 10.3); (c) no "msr daif", "daifclr", "daifset", no write to ISR_EL1 or any interrupt-unmasking msr, anywhere in the three files; the constants written to USBCMD and IMAN have INTE (bit 2) and IE (bit 1) clear; (d) no ldxr/stxr/ldaxr/stlxr/cas/ldadd/swp in the three files' objects (objdump of the probe image's symbols usbp_*, pcie_rpi4_*); (e) no memset/memcpy call in the three files' objects; (f) the macros of section 3 and the RC's base and size are each defined once | every row PASS |
+| T-STRUCT | check_usbp_structure.sh | (a) every edited existing file's added lines are under #ifdef AM_USB_PROBE / if(AMINDS_USB_PROBE), none removed (diff against B); (b) the three new files name no MMIO32, uart0_, asm or mrs/msr outside usb_probe_hw.h (and the usbp_prop wrapper of 10.3); (c) no "msr daif", "daifclr", "daifset", no write to ISR_EL1 or any interrupt-unmasking msr, anywhere in the three files; the constants written to USBCMD and IMAN have INTE (bit 2) and IE (bit 1) clear; (d) no ldxr/stxr/ldaxr/stlxr/cas/ldadd/swp in the three files' objects (objdump of the probe image's symbols usbp_*, pcie_rpi4_*); (e) no memset/memcpy call in the three files' objects; (f) every address of the path is spelled once (Gate 2 C-4): each PCIE_RPI4_* constant of section 3 is #defined exactly once, in pcie_rpi4.h; the literals 0xFD500000, 0x9310, 0x600000000, 0xF8000000, 0x04000000, 0x100000000 and 0xC0000000 appear in no other file of the probe's (mmu.c, usb_probe.c, pcie_rpi4.c, usb_probe_hw.h, am_fb_rpi4.c) - comment-blind, as check_display_window_spelling.sh (3b) reads; mmu.c's USBP_* are derived (section 3); (g) no call of am_fb_rpi4_query_firmware_revision in usb_probe.c (Gate 2 B-2) | every row PASS |
 | T-FROZEN | the existing checks of section 10, run as verify runs them | as section 10 | every row PASS |
 
 
@@ -634,13 +738,16 @@ R0567's script is a new file that cites R0566's by line for every step it takes 
 | K2 | usbp_hw_civac before the event reads removed | T-SEQ (the CCE never seen) |
 | K3 | the S11 civac of the structures removed | T-SEQ (the controller reads stale DCBAA/ERST) |
 | K4 | form B sent first | T-SEQ (nominal transcript differs), T-ENC |
-| K5 | form B never sent | T-SEQ (unrecognised and silent scenarios) |
+| K5 | form B never sent | T-SEQ (unrecognised and no-evidence scenarios) |
+| K5b | the evidence rule removed (XB read after form A whatever w50 says) | T-SEQ (the fake fails a read of XB before evidence) |
 | K6 | the CNR poll removed (S8) | T-SEQ (fake records an Operational write before CNR = 0) |
 | K7 | ERDP written after every poll pass | T-SEQ (fake records two equal ERDP writes) |
 | K8 | CCS not toggled at the wrap | T-SEQ (wrap scenario) |
 | K9a | usb_probe_run called after marker 5 | check_flip_mbox.sh M9 |
 | K9b | a second caller of am_fb_rpi4_probe_property (in main.c) | M2, M9 |
 | K9c | am_fb_rpi4_probe_property outside #ifdef AM_USB_PROBE | M9, T-ID (a probe symbol in a default ELF) |
+| K9d | a run-phase function (ks_on_status) calls usbp_prop | M9 (b) (Gate 2 B-2's mutant; M3 cannot, usbp_prop being in BOOT) |
+| K9e | usb_probe.c calls am_fb_rpi4_query_firmware_revision | M2, T-STRUCT (g) |
 | K10 | device_block -> normal_block for entry 490 | T-MMU |
 | K11 | entry 24 written as 64 | T-MMU, the _Static_assert |
 | K12 | the link poll's bound removed (unbounded) | T-SEQ (a per-test time limit in ctest, 60 s, ends it as a fail) |
@@ -652,6 +759,11 @@ R0567's script is a new file that cites R0566's by line for every step it takes 
 | K18 | the reader ignoring a WARNING flip-mbox | T-READ |
 | K19 | the probe option's refusal R0567-3 removed | T-REF |
 | K20 | R0567's declared mmu.c patch one line short | R8 and B12 (the view cannot be made) |
+| K21 | the No Op TRB cleaned AFTER the doorbell write | T-SEQ (the fake samples at the doorbell: noop timeout; Gate 2 N-5) |
+| K22 | DISABLE skipped on FAIL | T-SEQ (the end-of-scenario check: R/S and Command) |
+| K23 | the S11 readback skipped | T-SEQ (the readback-differs scenario reaches DCBAAP) |
+| K24 | the post-notify RC re-read removed | T-SEQ (the BASE_LIMIT scenario's L9b missing; G1 of the reader) |
+| K25 | the inbound window back to 1 GiB (RC_BAR2_LO 0x0F, SCB0 15) | T-ENC |
 
 
 13. ACCEPTANCE (final; the Release Document carries the same list)
@@ -668,12 +780,14 @@ AT-5 T-SEQ passes: every scenario prints its designed lines and stops or continu
 AT-6 T-MMU passes: the tables differ from the option-off build in exactly the two descriptors of section 3, with the
      values of section 3; R-SMP-MAPCOUPLE's entries unchanged.
 AT-7 The structural and frozen checks: T-STRUCT; section 10's amended checks (the twelfth layer, CD1, check_flip_mbox.sh
-     M1/M2/M9 with its selftest) and the still-holding ones; every mutant of section 12 killed; T-READ.
+     M1/M2/M3/M9 with its selftest) and the still-holding ones; every mutant of section 12 killed; T-READ.
 AT-8 The full verify, VERIFY_EXIT=0, on a fresh clean clone of the code commit (the R0566 freeze form).
-AT-9 S1 (his): read_s1.py on r0567_s1_usbprobe.log prints "S1 VERDICT PASS" (RESULT PASS: link up, the VL805 present,
-     the controller alive, No Op and Enable Slot completed with Success and the right slot and pointer; isr_a = 0
-     throughout; no FATAL; no WARNING flip-mbox; the machine ran after the probe), and his words: Workbench 1.3 at the
-     desktop, the pointer moving with the mouse. Every hypothesis row recorded CONFIRMED, REFUTED or NOT-REACHED.
+AT-9 S1 (his): read_s1.py on r0567_s1_usbprobe.log, given his report (--desktop, --pointer), prints "S1 VERDICT PASS"
+     (RESULT PASS: link up, the VL805 present, firmware evidence, the controller alive, No Op and Enable Slot completed
+     with Success and the right slot and pointer, the structures read back, DISABLE done; isr_a = 0 after L0, or the
+     SError criterion UNREADABLE when L0 read 1; no FATAL; no WARNING flip-mbox; the machine ran after the probe), and
+     his words: Workbench 1.3 at the desktop, the pointer moving with the mouse. An INVALID verdict (section 8) is
+     repeated once and is not a reading. Every hypothesis row recorded CONFIRMED, REFUTED or NOT-REACHED.
      A FAIL at S1 is the probe's answer: the release records it and a corrective release follows (Roadmap v2.3 §9B,
      Contingency).
 
@@ -695,8 +809,21 @@ AT-9 S1 (his): read_s1.py on r0567_s1_usbprobe.log prints "S1 VERDICT PASS" (RES
 --------------
 
 - None for him (docs/gate1/ratifica.md: "DA DECIDERE: niente" beyond the ratification and D4's confirmation).
-- For Gate 2 to judge: 10.1's argument that R8 is amended through the view rather than in check_smp_release.sh's text
-  (the brief of this Gate named "check_smp_release.sh R8 amended where it lives"); 10.3's placement of usbp_prop;
-  the 128-page reserve (D7.5); the two-read event rule (D4.3).
+- Gate 2 attempt 1 judged sound (N-10): the twelfth layer (10.1), the placement of usbp_prop, the 128-page reserve,
+  the two-read event rule, R-MMU-LOWPERI. For the re-review: the four choices the session made under his instruction
+  at revision 2 (ADR-0089 status: B-1's 4 GiB, C-3's evidence rule, C-1's DISABLE and readback, B-2/N-7's usbp_prop).
 - A correction made here to the brief: check_smp_barrier.sh B12 also compares mmu.c (and mmu.h) with the base
   (:971-998); the twelfth layer serves it as it serves R8. Gate 0's sweep X6 named R8 and R26 only.
+
+
+16. REVISION LOG
+----------------
+
+- Revision 2 (2026-11-23, after Gate 2 attempt 1, BLOCKED): B-1 (S2's MISC_CTRL 0x88003480 and RC_BAR2_LO 0x11, T-ENC,
+  K25); B-2 (5.1, 5.2, S0, 10.3 M2/M3/M9, K9d, K9e, T-STRUCT (g)); C-1 (6.2 DISABLE, S8, S11 READBACK, S13, LD, L17r,
+  K22, K23; the sitting plan's ADF copy); C-2 (S7's LINK WATCH and RC POST, L9, L9b, K24); C-3 (S7's evidence rule, S8's
+  retry removed, L10, the fake's XB rule, K5b; the sitting plan's accepted cost); C-4 (section 3's one definition, 6.2,
+  T-STRUCT (f)); C-5 (L13 INFO, L16 and L18 verdicts); C-6 (section 8's INVALID, the L0 SError rule, L24's isr_base,
+  the sitting plan's table); N-1 (S1); N-2, N-3 (S4); N-5 (T-SEQ's rules, K21); N-6 (T-MMU); N-7 (one name, usbp_prop);
+  N-8 (10.5); N-9 (H17 INFO; G1's state machine). Dispositions: docs/gate2/response_1.txt.
+- Revision 1 (2026-11-23, Gate 1).
