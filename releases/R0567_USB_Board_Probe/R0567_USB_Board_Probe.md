@@ -1,10 +1,13 @@
 R0567 - NATIVE USB INPUT, P2: THE BOARD PROBE (PCIe, the VL805's firmware, the xHCI)
 =====================================================================================
 
-Status (2026-11-23): Gate 2 attempt 1 (blind, Opus) BLOCKED on B-1 and B-2 with C-1..C-6 and N-1..N-10
-(docs/gate2/blind_review_1.md); every finding applied in ADR-0089 revision 2 (docs/adr_0089_draft.md), the spec
-revision 2 (specs/usb_probe.md), the sitting plan and his sheet (docs/gate1/); dispositions docs/gate2/response_1.md.
-Next: a narrow blind re-review on Opus, then his ratification, BEFORE ANY CODE.
+Status (2026-11-23): Gate 2 attempt 2 (targeted, blind, Opus) BLOCKED on B-3 and B-4 with C-7..C-15 and N-1..N-8
+(docs/gate2/blind_review_2.md); every finding applied in ADR-0089 revision 3 (docs/adr_0089_draft.md), the spec
+revision 3 (specs/usb_probe.md), the sitting plan and his sheet (docs/gate1/); dispositions docs/gate2/response_2.txt.
+Attempt 1 (BLOCKED on B-1, B-2) was applied in revision 2 (docs/gate2/response_1.md). Next: a narrow blind delta check
+on B-3 and B-4 on Opus, then his ratification, BEFORE ANY CODE.
+(2026-11-23: this status said attempt 1 was applied and a narrow re-review was next, true until attempt 2. Fixed, not
+worked around.)
 (2026-11-23: this status said "Gate 1 DONE ... Next: the blind Gate 2", true until Gate 2 attempt 1. Fixed, not
 worked around.) Branch
 r0567-gate0 from origin/main 3e8e0856. No src/ change; nothing built; nothing on the board.
@@ -45,7 +48,7 @@ SCOPE (ADR-0089; specs/usb_probe.md)
    of the F, H and bootstrap images, R0566's method), T-REF, T-STRUCT, the frozen checks amended where they live (a
    twelfth layer in tests/r0542_frozen_view.py for mmu.c, main.c and the board CMakeLists, through which
    check_smp_release.sh R8 and check_smp_barrier.sh B12 read; check_cores_default.sh CD1; check_flip_mbox.sh M1, M2, M3
-   and a new M9), the mutants K1-K25.
+   and a new M9), the mutants K1-K28.
 4. Sitting S1: one boot of the probe image (docs/gate1/sitting_plan.md); read by
    tests/target/read_s1.py (spec 8).
 
@@ -69,15 +72,17 @@ GATES
 | Gate | state | model | record |
 | 0 research | DONE 2026-11-23 | Opus 5.5 (rule-14 deviation) | docs/gate0_research.md, docs/gate0/ |
 | 1 specification | DONE 2026-11-23 | Opus 5.5 (rule-14 deviation) | docs/adr_0089_draft.md, specs/usb_probe.md, docs/gate1/ |
-| 2 blind review, ratification | attempt 1 BLOCKED, applied; re-review next | Opus (gate-architecture-review) | docs/gate2/ |
+| 2 blind review, ratification | attempts 1 and 2 BLOCKED, applied; delta check next | Opus (gate-architecture-review) | docs/gate2/ |
 | 3 tests and implementation | after ratification (R0566 merged, 09a66ad7) | Opus | - |
 | 4 acceptance (host + S1) | - | Opus; the sitting is his | - |
 | 5 freeze | - | Sonnet | - |
 
 ACCEPTANCE (final at Gate 1; spec 13)
 - AT-1 ADR-0089 RATIFIED after a blind Gate 2, before any code (D4's (a) or his change of it).
-- AT-2 With AMINDS_USB_PROBE=OFF, the F, H and bootstrap images are cmp-identical to the base (kernel8.img and ELF),
-  and no default ELF holds a probe symbol (T-ID).
+- AT-2 With AMINDS_USB_PROBE=OFF, the F, H and bootstrap images are cmp-identical to the base (kernel8.img and ELF);
+  the F image reads SAME STRUCTURE in check_cck_structure.sh against its base 8d83b210 (836a7801), implied by AT-2's
+  construction, Gate 3 reading the line "check_cck_structure: PASS" itself (--verify is report-only; spec 10.5b);
+  and no default ELF holds a probe symbol (T-ID). (Gate 2 attempt 2 C-14.)
 - AT-3 The probe image builds; R0567-1..R0567-5 fire with their messages (T-REF); the boot-image check and the two
   worker scans pass on the probe ELF.
 - AT-4 T-ENC and T-MBOX pass.

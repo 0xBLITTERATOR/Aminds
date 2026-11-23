@@ -1,7 +1,8 @@
 R0567 - PIANO DELLA SEDUTA S1 (la sonda USB) - FINALE (Gate 1)
 ================================================================
 
-Data: 2026-11-23, revisione 2 (dopo il primo Gate 2 cieco: le sue condizioni C-1, C-3 e C-6 entrano qui). Piano
+Data: 2026-11-23, revisione 3 (dopo il secondo Gate 2 cieco: B-3, B-4, C-8, C-11 entrano qui; la revisione 2 aveva
+preso C-1, C-3 e C-6 del primo). Piano
 finale del Gate 1: sostituisce la proposta del Gate 0 (docs/gate0/sitting_plan.md), di cui
 tiene l'impianto. NON E' ANCORA DA AVVIARE: l'immagine si costruisce al Gate 3, dopo la tua ratifica dell'ADR-0089
 (dopo il Gate 2 cieco) (R0566 e' gia' unito a main, 09a66ad7). Al Gate 3 questo foglio riceve solo lo sha256
@@ -47,6 +48,10 @@ ESITO DELLA SEDUTA, DECISO PRIMA (read_s1.py riceve anche le tue due risposte: d
   PASS, desktop si, puntatore si                                 | PASSA                        | la release va avanti
   PASS ma desktop no o puntatore no                              | NON PASSA (la sonda ha       | release correttiva
                                                                  |  disturbato la macchina)     |
+  RESULT PASS nel log, ma read_s1.py trova FAIL in una sua regola| NON PASSA: VERDICT FAIL con  | release correttiva
+   (B1-B4: FATAL, WARNING flip-mbox, la macchina non e' partita, |  il nome della regola        |
+   il banner; LD: il controller non spento; L16, L18: lo stato   |                              |
+   del controller; L20, L21: slot o indirizzo sbagliati)         |                              |
   FAIL step=S<n> (il log arriva a "[USBP] end"), qualunque cosa  | NON PASSA: e' la risposta    | release correttiva
    tu veda                                                       |  della sonda al passo n      |
   il log finisce su un segnale "> S<n> ..." e niente desktop     | NON PASSA: la scheda si e'   | release correttiva
@@ -55,6 +60,8 @@ ESITO DELLA SEDUTA, DECISO PRIMA (read_s1.py riceve anche le tue due risposte: d
                                                                  |  far= dice l'indirizzo       |
   FAIL S7 "no firmware evidence"                                 | NON PASSA: costo accettato   | release correttiva
                                                                  |  prima (vedi sotto)          |
+  PASS con pre=1 (w50 mostrava gia' un firmware prima del       | PASSA, con la segnalazione   | la release va avanti; il
+   messaggio)                                                    |  "evidence pre-existing"     |  fatto e' un'informazione
   PASS con isr_a=1 gia' sulla riga [USBP] start                  | PASSA, ma il criterio degli  | la release va avanti; il
                                                                  |  errori asincroni non si puo'|  fatto e' un'informazione
                                                                  |  leggere in questo avvio     |
@@ -62,18 +69,24 @@ ESITO DELLA SEDUTA, DECISO PRIMA (read_s1.py riceve anche le tue due risposte: d
    IMAGE" (la scheda si e' riavviata); manca " usb-probe=on"     |  l'immagine sono sbagliati)  |  stesso avvio; se e' di
    (l'immagine sbagliata); il log finisce su un segnale ma tu    |                              |  nuovo INVALID mi fermo e
    hai visto il desktop (il log ha perso righe); il log finisce  |                              |  ti scrivo
-   a meta' senza segnale e senza FATAL                           |                              |
+   a meta' senza segnale e senza FATAL; il log e' illeggibile    |                              |
+   (read_s1.py esce con codice 2: righe [USBP] fuori ordine o    |                              |
+   rovinate)                                                     |                              |
 
 - Per ogni avvio VALIDO (tutte le righe tranne l'ultima) NON SI RIPETE NIENTE: il log da solo dice dove si e' fermata
   la sonda, e ti propongo io una release correttiva con la sua seduta (Roadmap v2.3, "Contingency").
-- COSTO ACCETTATO PRIMA (Gate 2 C-3). Per non rischiare che la scheda si blocchi leggendo un controller senza
-  firmware, la sonda legge il controller SOLO se la configurazione del VL805 (la parola w50) mostra che il firmware e'
-  stato caricato. Se manca, manda la seconda forma del messaggio (B); se manca ancora, si ferma con FAIL S7 "no firmware
-  evidence" senza toccare il controller, e Workbench parte come sempre. Due conseguenze, accettate: (1) la forma B
-  puo' essere mandata anche quando la A bastava (le fonti non dicono cosa fa un secondo messaggio; se la VideoCore non
-  rispondesse, il log finirebbe sul segnale "> S7 notify B", e sarebbe una lettura valida); (2) se su questa scheda la
-  parola w50 non dice niente del firmware, la seduta finisce a S7 senza aver letto il controller: costa una release
-  correttiva e la sua seduta.
+- COSTI ACCETTATI PRIMA (Gate 2 C-3, C-8, B-4). Per non leggere un controller senza un segno del suo firmware, la
+  sonda lo legge SOLO se la parola w50 della configurazione del VL805 cambia col messaggio o mostra una versione del
+  firmware. Che w50 sia la versione del firmware lo dice una fonte (un'ipotesi); che cambi quando il firmware si carica
+  non lo dice nessuna fonte: e' una nostra regola, che questa seduta controlla. Se il segno manca, la sonda manda la
+  seconda forma del messaggio (B); se manca ancora, si ferma con FAIL S7 "no firmware evidence" senza toccare il
+  controller, e Workbench parte come sempre. Tre conseguenze, accettate: (1) la forma B puo' essere mandata anche
+  quando la A bastava (le fonti non dicono cosa fa un secondo messaggio; se la VideoCore non rispondesse, il log
+  finirebbe sul segnale "> S7 notify B", e sarebbe una lettura valida); (2) se su questa scheda w50 non dice niente del
+  firmware, la seduta finisce a S7 senza aver letto il controller: costa una release correttiva e la sua seduta; (3) se
+  w50 mostra gia' una versione PRIMA del messaggio (pre=1), la sonda legge il controller senza la prova che il firmware
+  sia stato caricato adesso: se la scheda si bloccasse li', il log finirebbe sul segnale "> S8 xhci alive" (lettura
+  valida, release correttiva).
 - Le ipotesi (i valori attesi dalle fonti Linux, U-Boot e Circle) NON decidono l'esito: ognuna esce CONFERMATA,
   SMENTITA o NON RAGGIUNTA, ed e' un'informazione per il progetto di P3.
 
@@ -90,10 +103,13 @@ li', "IPOTESI" = confermata o smentita, mai un errore)
                                un'informazione). up=0 = ERRORE.
 - [USBP] ssc / bridge ....... velocita' del collegamento e il ponte PCIe: informazioni e riletture.
 - [USBP] vl805 pre .......... il VL805 risponde = OK; atteso id=0x34831106 (IPOTESI). id=0xffffffff = ERRORE.
+                               pre=1 = w50 mostra gia' una versione del firmware prima del messaggio (segnalato).
 - [USBP] notify form=A ...... il messaggio alla VideoCore che carica il firmware del VL805.
                                recognised=1 = la VideoCore l'ha riconosciuto. link= dice se il collegamento PCIe e'
                                rimasto su durante il messaggio (bounced = e' caduto ed e' tornato: un'informazione;
-                               down = ERRORE). w50 e evidence= dicono se il firmware risulta caricato (IPOTESI).
+                               down = ERRORE, e allora id, cmd, w50, evidence valgono "none": non si e' letto
+                               niente). w50 e evidence= dicono se il firmware risulta caricato (un'ipotesi e una nostra
+                               regola, controllate qui).
 - [USBP] rc post ............ i registri del PCIe riletti dopo il messaggio: diff=none = la VideoCore non li ha toccati.
 - [USBP] notify form=B ...... compare SOLO se la forma A non e' stata riconosciuta o non ha lasciato traccia del
                                firmware. Se non compare: "basta A". Se compare e il controller vive: "B mandata", che
@@ -111,8 +127,10 @@ li', "IPOTESI" = confermata o smentita, mai un errore)
 - [USBP] enslot code=1 ...... il controller ha dato uno "slot" = OK. Altro codice = ERRORE.
 - [USBP] ports post ......... attesa: porta 1 collegata ad alta velocita' (l'hub interno), 2-5 vuote (IPOTESI).
 - [USBP] stop ............... il controller si ferma (se non si ferma e' un'informazione, non un errore).
-- [USBP] disable ............ il controller viene fermato e spento (niente piu' accessi alla RAM): dopo ogni errore
-                               dal passo S8 in poi, e sempre alla fine.
+- [USBP] disable ............ il controller viene spento (niente piu' accessi alla RAM): dopo ogni errore dal passo S8
+                               in poi, e sempre alla fine. rs=skipped = la sonda non ha potuto fermarlo dai suoi
+                               registri perche' le regole del controller lo vietano in quel momento o non risponde;
+                               l'accesso alla RAM gli e' tolto comunque (cmd=...).
 - [USBP] RESULT PASS ........ la sonda e' riuscita. RESULT FAIL step=S<n> = si e' fermata al passo n.
 - isr_a=1 su una riga ....... un errore asincrono del bus: RESULT FAIL anche se il resto passa. Eccezione: se isr_a=1
                                e' gia' sulla riga [USBP] start, l'errore c'era prima della sonda, e in questo avvio
