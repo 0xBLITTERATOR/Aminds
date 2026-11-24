@@ -1,55 +1,57 @@
-R0571 - Foglio di ratifica (Gate 1, bozza revisione 1, 2026-11-24)
+R0571 - Foglio di ratifica (bozza revisione 2, 2026-11-24, dopo la revisione cieca del Gate 2, tentativo 1)
 
-Da leggere DOPO la revisione cieca del Gate 2: il testo che ti chiederò di ratificare sarà quello uscito dalla revisione, con le sue
-correzioni. Questo foglio dice cosa contiene la bozza e quali punti restano aperti. Documenti: docs/adr_0092_draft.txt (l'ADR),
-specs/external_drives_board.txt (la specifica), R0571_External_Drives_Board.md (il documento di release).
+Testi: docs/adr_0092_draft.txt (l'ADR, revisione 2), specs/external_drives_board.txt (la specifica, revisione 2), docs/gate2/response_1.txt
+(come è stato risolto ogni rilievo della revisione). Quattro domande.
 
-1. COSA RATIFICHERESTI (in breve)
+DOMANDA 1 - W1 DA RICONFERMARE: il costo che ti avevo scritto era sbagliato
 
-ADR-0092, "I drive esterni sulla board". Un ADR nuovo, non un emendamento dell'ADR-0091: il 0091 riguarda la macchina e dice che fuori
-dalla macchina si tocca solo l'opzione di compilazione; questa release invece è tutta lato scheda (SD, ordine di avvio, cambio disco,
-registro hash).
+Ti avevo scritto "una pausa di circa 70 ms". Era la misura di un vecchio modo di scrivere sulla SD, sostituito a settembre (ADR-0059 A3).
+Le misure sulla board con il modo attuale (seduta R0482 del 22 e 23 settembre): una scrittura normale costa circa 2,7 ms; la PRIMA
+scrittura dopo che la scheda è rimasta ferma a lungo costa 181-333 ms. Non sappiamo se quella prima pausa lunga dipende dalla scheda
+(una sola volta, qualunque file) o da ogni file (una volta per file): nessuna misura le distingue.
 
-- Il file /aminds/drives.txt (la tua B1 a). Righe "external N" (N da 0 a 3) e "dfK NOME" (il dischetto di DFK all'accensione, la tua
-  B2 b; DF0 resta com'è). Regola severa: una riga sbagliata fa scartare tutto il file, la macchina parte con il solo DF0 e una riga nel
-  log dice perché. Niente blocchi all'avvio.
-- L'ordine d'avvio: l'accensione della SD e la lettura del file avvengono prima che la macchina venga composta; tutto il resto
-  (catalogo, caricamenti, inserimenti) resta dove è oggi. La macchina si compone in guest.c:858 con il profilo scelto.
-- Per ogni drive collegato: il suo dischetto in memoria, la sua copia e la sua scrittura sulla SD. Nuovo, trovato al Gate 1: oggi il
-  modulo della SD ricorda un solo file caricato, e scrive sempre negli ultimi settori caricati; con due drive scriverebbe nel file
-  sbagliato. La bozza dà a ogni drive il suo "registro" del file.
-- "Stessa immagine" vuol dire stesso file sulla scheda, riconosciuto dal suo primo cluster, non dal nome (FatFs non distingue
-  maiuscole e minuscole).
-- Un cambio disco alla volta per tutta la macchina (la tua S1 a); il gesto di DF0 rifiuta un dischetto già in un altro drive, con una
-  riga nel log, e DF0 resta com'era (la tua S2 a); due drive scritti nello stesso campo vanno entrambi sulla SD entro quel campo, circa
-  70 ms di pausa (la tua W1 a).
-- Il log e il registro hash dicono il numero del drive; le righe di DF0 restano identiche a oggi.
-- La soglia di controllo della memoria (.bss) viene riscritta per l'immagine con i drive (circa 8,2 MB in più); l'immagine con i drive
-  viene compilata e il costo del ciclo caldo viene solo annotato (la tua H1 a; la misura vera resta di P3).
-- Tutto dietro l'opzione spenta: le immagini di serie restano identiche byte per byte; con l'opzione spenta un drives.txt sulla scheda
-  viene ignorato in silenzio fino a P3.
-- Correzioni datate ai testi di R0570 (dove si compone la macchina).
-- Ordine con R0568: R0568 entra per prima; condividono due righe di un controllo (check_flip_mbox.sh) e una lista dell'ADR-0084.
+  a) Tutti i drive scritti nello stesso campo vanno sulla SD entro quel campo (quello che avevi scelto). Costo: due scritture normali
+     insieme circa 5,4 ms, assorbite senza rallentare; se due drive scrivono per la prima volta dopo una lunga pausa della scheda,
+     181-333 ms se il ritardo è della scheda, fino a circa il doppio se è di ogni file.
+  b) Un drive per campo, a turno. Costo: la scrittura del secondo drive arriva sulla SD un campo dopo (con quattro drive scritti insieme,
+     l'ultimo fino a tre campi dopo, circa 60 ms), e la regola "entro un campo" vale solo per il primo; nel caso raro delle due prime scritture lente, le due pause
+     cadono in campi diversi ma non si accorciano.
+  (a) è la Raccomandata: il costo normale è ora trascurabile, e la regola "entro un campo" resta per ogni drive.
 
-2. PUNTO APERTO X1 - il menu F12 nell'immagine con i drive, prima di P3
+DOMANDA 2 - C-3: se il dischetto di DF0 all'accensione non si carica
 
-Il menu di oggi lavora solo su DF0. In un'immagine con i drive, il menu potrebbe mettere in DF0 un dischetto che DF1 ha già. Per dirlo
-sullo schermo servirebbe una nuova riga di esito nel menu, e quella tabella appartiene all'ADR-0086, che si emenda in P3.
+Oggi, se il file di DF0 manca o non si carica, l'avvio non carica altro e la macchina parte senza dischetto. Con DF1-DF3 nominati in
+drives.txt:
+  a) DF1-DF3 si caricano comunque, e ogni errore viene scritto nel log (Raccomandata). Motivo: ogni drive ha il suo dischetto; un file di
+     DF0 sbagliato non dice nulla su quello di DF1. Se è la scheda a non partire, l'avvio si ferma già prima di ogni caricamento.
+     Costo: la macchina può partire con DF0 vuoto e DF1 pieno.
+  b) DF1-DF3 restano vuoti, con una riga nel log che dice perché. Costo: un errore sul solo file di DF0 svuota anche gli altri drive.
 
-  a) Fino a P3 l'immagine con i drive non contiene il menu: chi la compila con il menu acceso riceve un errore che dice cosa scrivere.
-     Motivo: l'ADR-0086 resta intatto e nessun messaggio dice una cosa falsa. Costo: in P2 l'immagine con i drive (che non ti viene
-     consegnata) è senza menu; il confronto del ciclo caldo di H1 si fa senza menu.
-  b) Lo stesso controllo anche nel menu, usando uno degli esiti che esistono già. Motivo: il menu resta. Costo: il menu mostrerebbe un
-     testo non vero (per esempio "espulsione rifiutata"), contro la regola "No Magic".
-  c) Si emenda l'ADR-0086 già in P2 con un esito nuovo. Motivo: il menu resta e dice il vero. Costo: si anticipa una parte di P3,
-     contro la divisione delle release che hai scelto (R4 b), e l'ADR-0086 verrebbe emendato due volte.
+DOMANDA 3 - X1: il menu F12 nell'immagine con i drive, prima di P3
 
-La bozza propone (a).
+Il menu di oggi lavora solo su DF0 e potrebbe mettere in DF0 un dischetto che DF1 ha già; per dirlo servirebbe una riga nuova nella
+tabella degli esiti del menu (ADR-0086), che si emenda in P3.
+  a) Fino a P3 l'immagine con i drive non contiene il menu: compilarla con il menu acceso dà un errore che dice cosa scrivere
+     (Raccomandata). Motivo: l'ADR-0086 resta intatto e nessun messaggio dice il falso. Costo: in P2 l'immagine con i drive, che non ti
+     viene consegnata, è senza menu.
+  b) Lo stesso controllo nel menu, con un esito che esiste già. Costo: il menu mostrerebbe un testo non vero ("espulsione rifiutata").
+  c) Emendare l'ADR-0086 già in P2. Costo: anticipa una parte di P3, contro la divisione in tre release che hai scelto.
 
-3. ALTRE COSE DA SAPERE (non sono domande)
+DOMANDA 4 - LA RATIFICA
 
-- Il nome nel drives.txt deve essere scritto esattamente come nel catalogo (stesse maiuscole), come oggi per il dischetto di DF0. Un
-  nome scritto in modo diverso lascia quel drive vuoto, con una riga nel log.
-- In P2 sulla board nessuno può ancora cambiare il disco di DF1-DF3 (il gesto resta di DF0, le schede del menu sono di P3): il cambio
-  per drive si prova solo sul PC.
-- Nessuna seduta in P2. La prima prova sulla board dell'ordine d'avvio nuovo sarà la seduta di P3.
+Ratifichi l'ADR-0092 e la specifica (revisione 2), con le risposte date alle domande 1-3? Ratificheresti in particolare:
+- l'ADR-0092 (nuovo) e questi emendamenti: ADR-0059 A4 (la scheda letta prima di comporre la macchina, un registro del file per drive,
+  il secondo percorso /aminds/drives.txt); ADR-0070 A2 (il registro hash con il profilo e un [BM] per drive); ADR-0071 A1 (un cambio
+  alla volta con il drive di destinazione; mai la stessa immagine in due drive); ADR-0084 D3.5 (un chiamante in più della mailbox
+  all'avvio, solo nell'immagine con i drive);
+- le annotazioni di ADR-0020, ADR-0068 A2, ADR-0091 D2.4 e D3.4 (l'ADR-0086 non si tocca);
+- le righe nuove del registro, ciascuna col suo responsabile: R-XD-BSS (P2 e P3), R-XD-SAMEFILE (tu: il file riconosciuto dal primo
+  cluster, che una scheda danneggiata può ingannare), R-XD-CFGOFF (P3), R-XD-FATFS (P2), R-XD-BOOTTIME (P3: fino a circa 2,5 s in più
+  all'avvio con tre dischetti nominati), R-XD-NOREQ (P3), R-XD-STORREC (P2), R-XD-MENUXD (P3), R-XD-USBXD (P3);
+- che nell'immagine con i drive le righe della SD e la riga [XD] compaiono PRIMA del banner di Kickstart;
+- che i nomi in drives.txt sono solo ASCII (un nome con lettere accentate non si può scrivere);
+- il costo corretto di W1 (domanda 1).
+Costi delle alternative già scelte, una riga ciascuna:
+- S2 (saltare il dischetto invece di rifiutarlo): toccherebbe l'ADR-0086, che è di P3.
+- W1: vedi la domanda 1.
+- H1 (nessun confronto del ciclo caldo fino a P3): un eventuale cambiamento lo si scoprirebbe una release dopo.

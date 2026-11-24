@@ -1,6 +1,6 @@
 # R0571 - External drives on the board: the configuration on the card, a drive's medium, mirror and card record, one swap at a time (External Drives P2)
 
-**Status (2026-11-24): Gate 1 drafts written for a blind Gate 2. NOT ratified; no src/ change; nothing on the board; nothing delivered.** The shipped image stays `kernel8-r0569-shipped.img`.
+**Status (2026-11-24): Gate 2 attempt 1 BLOCKED (B-1, B-2; C-1..C-10; N-1..N-12; `docs/gate2/blind_review_1.md`); draft 2 written, every finding disposed (`docs/gate2/response_1.txt`); his ratification sheet rewritten (`docs/gate1/ratifica.txt`: the ratification, W1 re-confirmed with its corrected cost, X1, C-3). NOT ratified; no src/ change; nothing on the board; nothing delivered.** *(2026-11-24: this said the Gate 1 drafts were written for a blind Gate 2, true only until its verdict. Fixed, not worked around.)* The shipped image stays `kernel8-r0569-shipped.img`.
 
 **Milestone:** *External Drives* (`EXTERNAL_DRIVES_MILESTONE_STATE.md`), Roadmap v2.4 §9B. P2 of three. It runs beside SIMD Paths and Native USB Input (his R3, "a: in parallelo ora (Recommended)"). Release numbers are one sequence across the open milestones.
 
@@ -34,7 +34,8 @@
   - /aminds/drives.txt (`external N`, `dfK NAME`), read once at a new card stop before the composition, with a strict grammar and printed refusals that fall back to DF0 only;
   - the profile set through a guest.c setter, with guest.c:858 composing with it;
   - one storage load record per drive, and a file's identity taken as its first data cluster;
-  - a medium, a mirror, a card record and write-through per connected drive, with every drive persisted in the field it was written in (W1 a);
+  - a medium, a mirror, a card record and write-through per connected drive, with every drive persisted in the field it was written in (W1 a, re-presented to him with its corrected cost: about 5.4 ms for two commits, 181-333 ms for a first commit after idle, Gate 2 B-1);
+  - DF0's menu state never written by a swap aimed at DF1-DF3 (Gate 2 C-1); DF1-DF3's power-on loads when DF0's fails (C-3, his to answer);
   - the power-on diskettes for DF1-DF3 (B2 b);
   - one swap countdown for the machine (S1 a);
   - the one-image rule, enforced at power-on and on the DF0 gesture's refusal (S2 a);
@@ -58,7 +59,7 @@
 |---|---|---|---|
 | 0 | research, his answers, the model decision | Opus (deviation) | DONE 2026-11-24 (`docs/gate0_research.md`, `docs/gate0/risposte.md`) |
 | 1 | this document, the ADR-0092 draft, the specification, the ratification sheet | Opus (deviation) | **drafts written 2026-11-24** (`docs/adr_0092_draft.txt`, `specs/external_drives_board.txt`, `docs/gate1/ratifica.txt`) |
-| 2 | a blind architecture review of ADR-0092 and the specification, the boot order read as its own item (his R4 b, "reviewed alone"); then his ratification and X1 | Opus (rule 13) | - |
+| 2 | a blind architecture review of ADR-0092 and the specification, the boot order read as its own item (his R4 b, "reviewed alone"); then his ratification, W1's confirmation, X1 and C-3 | Opus (rule 13) | attempt 1 **BLOCKED 2026-11-24** (`docs/gate2/blind_review_1.md`); draft 2 (`docs/gate2/response_1.txt`); next: a narrow attempt 2 or his ratification, the coordinating session's call |
 | 3 | the tests of spec section 13, then the code, on the host; cut on main after R0568's freeze-merge | Opus (rule 13) | - |
 | 4 | the acceptance on the host (no sitting) | Sonnet | - |
 | 5 | the freeze; merged to `main` under rule 4 | Sonnet | - |
@@ -91,15 +92,15 @@ There is no sitting (host only), and no ROM or ADF byte in committed evidence.
 
 ## Register (spec section 14)
 
-- **New:** R-XD-BSS, R-XD-SAMEFILE, R-XD-CFGOFF, R-XD-FATFS, R-XD-BOOTTIME, R-XD-NOREQ, R-XD-STORREC, R-XD-MENUXD.
+- **New:** R-XD-BSS, R-XD-SAMEFILE, R-XD-CFGOFF, R-XD-FATFS, R-XD-BOOTTIME, R-XD-NOREQ, R-XD-STORREC, R-XD-MENUXD, R-XD-USBXD (Gate 2 N-12).
 - **Restated:** R-XD-BOOTORDER (the composition at guest.c:858), R-XD-PERSIST (owner P3).
-- **Read:** R-0070-SWAP, R-XD-HOTPLUG, R-XD-HOTLOOP (P3's; H1 a only records), A2-W4.
+- **Read:** R-0070-SWAP, R-XD-HOTPLUG, R-XD-HOTLOOP (P3's; H1 a only records), A2-W4 (its 35 ms is the pre-A3 path; the current figures are ADR-0092 Context 10's).
 
 ## Risks
 
 - K1: the boot order touches the board's most fragile code (SD, mailbox, cores release). The PC cannot run the EMMC2, so its board half is read at P3's first boot.
 - K2: text-reading checks see both #ifdef branches, so the cost is in amending them (spec section 11).
-- K3: a two-drive commit in one field stops the machine for about 70 ms (W1 a; R-XD-PERSIST).
+- K3: a two-drive write in one field: about 5.4 ms after recent commits, absorbed; 181-333 ms for a first commit after idle, the card's or each file's (unsourced), up to about twice that if each file's (W1; R-XD-PERSIST). *(2026-11-24: this said "about 70 ms", the pre-A3 figure, Gate 2 B-1. Fixed, not worked around.)*
 - K4: the .bss grows by about 8.2 MB in an XD image, and data placement moves (rule L at P3).
 - K5: the integration with R0568 on check_flip_mbox.sh's lines.
 

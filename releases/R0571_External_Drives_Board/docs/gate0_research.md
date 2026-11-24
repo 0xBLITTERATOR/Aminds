@@ -303,6 +303,7 @@ R0570 Gate 0 §6.2 and the register row R-XD-BOOTORDER say: "The board composes 
   With two drives committed in the same field the stops add (about 70 ms, ks_persist re-anchors the governor when a stop exceeds one
   field, main.c:2864) [ARITH; INF]. How often two drives commit in one field is unmeasured (a DiskCopy reads one drive and writes another;
   two writes in one field need two writers) [INF]. Question W1.
+  *(DATED CORRECTION 2026-11-24, R0571 Gate 2 attempt 1, B-1: the 35 ms and "about 70 ms" above are ADR-0059 A2-W4's pre-A3 figures. After ADR-0059 A3 (one commit = one block write by LBA, A3.2 (1)) the board read every later commit at 2,677-2,727 us and the FIRST commit after the card has been idle at 333,018 us and 181,042 us, wt_long_stops=4 (PLATFORM_INPUT_MILESTONE_STATE.md:296-297). So two commits in one field cost about 5.4 ms, inside one field; the risk is the long first stop after idle, 181-333 ms, which is the card's or each file's: UNSOURCED which. W1 is re-presented to him with this cost (docs/gate1/ratifica.txt). Fixed, not worked around.)*
 
 5.6 What the host proves for 5.2-5.5 (no sitting):
   - am_disk_io with a unit: R0525's harness pattern (a fake card), four instances, G1-G9 per drive, the lend per drive, DF0's behaviour
@@ -337,6 +338,7 @@ R0570 Gate 0 §6.2 and the register row R-XD-BOOTORDER say: "The board composes 
   - board_compare.sh: a capture with an `[XD]` line is replayed by refexport_xd with --machine-profile and one ADF per drive that held
     one at power-on, each checked against its `[BM]` line; a capture without one is read exactly as today (the R0542 precedent: "every
     earlier capture takes no new step and prints exactly what it printed", board_compare.sh:31-33).
+    *(DATED CORRECTION 2026-11-24, R0571 Gate 2 attempt 1, B-2: the sentence is at board_compare.sh:35-38, not :31-33. Fixed, not worked around.)*
   - With B2 a the XD hash image carries no DF1 [BM] and refexport_xd needs no new option.
 
 6.3 The host proof that stands in for the board: R0522's T3 method (releases/R0522_Board_Hash/tests/host/test_board_method.c: a harness
@@ -453,6 +455,7 @@ R0570 Gate 0 §6.2 and the register row R-XD-BOOTORDER say: "The board composes 
                  the host only until P3. Owner P3. Trigger: P3's Gate 3.
   Rows read, not re-homed: R-0070-SWAP (ADR-0070; the hash image refuses swaps on every drive), R-XD-HOTPLUG (stands: the configuration
   takes a reboot), R-XD-HOTLOOP (P3's; H1 asks only what P2 records), R-DM-WPROT (unaffected), A2-W4 (ADR-0059; the 35 ms commit).
+  *(DATED CORRECTION 2026-11-24, Gate 2 B-1: A2-W4's 35 ms is the pre-A3 path; the current figures are those of the note in 5.5. Fixed, not worked around.)*
 
 ======================================================================
 11. GENUINELY NEW ARCHITECTURE? (for the model-policy decision, rule 13)
@@ -573,6 +576,7 @@ S2  The DF0 gesture (Ctrl + Left-Amiga + Left-Alt) meeting, in its cycle, a disk
 W1  The write-back when two drives are written in the same field (section 5.5).
     a) Every drive, every field, in unit order: ADR-0059 A2's "within one field" holds for each drive (Recommended). Reason: his
        persistence rule ("come una vera Amiga"). Cost: two commits in one field stop the machine about 70 ms, past the 41 ms audio queue.
+       *(DATED CORRECTION 2026-11-24, Gate 2 B-1: this cost was misstated; corrected in the note in 5.5 and re-presented to him. Fixed, not worked around.)*
     b) One drive per field, in turn. Reason: a stop is never longer than one commit. Cost: a drive's write may wait one or more fields
        before reaching the card; the ratified "within one field" becomes "within n fields".
     Why (a): it keeps a guarantee he ratified; the case is rare and its cost is measured at P3 (R-XD-PERSIST).

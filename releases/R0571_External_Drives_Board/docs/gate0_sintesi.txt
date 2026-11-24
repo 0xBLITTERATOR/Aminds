@@ -1,3 +1,5 @@
+NOTA DATATA 2026-11-24 (R0571 Gate 2, N-9): questa sintesi è SUPERATA. Le domande come gli sono state poste e le sue risposte sono in docs/gate0/risposte.md, che è il documento vincolante. Il costo di W1 scritto qui (circa 70 ms) è sbagliato: vedi docs/gate2/response_1.txt, B-1.
+
 R0571 - External Drives P2: i drive sulla board e la configurazione sulla scheda SD (Gate 0, 2026-11-24) - sintesi
 
 Cosa fa P2: legge all'avvio un file sulla scheda che dice quanti drive esterni sono collegati (DF1-DF3), sceglie il profilo di macchina
