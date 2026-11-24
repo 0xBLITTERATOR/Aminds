@@ -162,6 +162,8 @@ steps the machine get the merge where the line loop gets it.
   depends on it; it is named so that no reader takes `am_bus_elapse` for a
   driver.
 
+> **[Annotation to ADR-0068 D1 by ADR-0091 D6.3 (R0570), RATIFIED by Francesco 2026-11-24 ("a: sì, ratifico (Recommended)").]** Under AM_EXT_DRIVES two new process-wide unit taps (the medium's sector write tap and the track-write tap with a unit) are installed by `am_line_attach` and removed by `am_line_detach`, under the same one-line-per-process rule (R-SK12).
+
 ### D2 — The line call in two phases, so the barrier hashes the image after the HAL-side steps
 
 `am_machine_line` is split into two public phases:

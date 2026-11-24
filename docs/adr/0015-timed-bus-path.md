@@ -383,6 +383,8 @@ relationships), 6.4, 6.5, 7.2, 7.3.
    Consequence is altered.** Same-instance snapshot comparisons (48
    suites) are unaffected.
 
+   > **[Annotation to ADR-0015 D8 by ADR-0091 (R0570), RATIFIED by Francesco 2026-11-24 ("a: sì, ratifico (Recommended)").]** Wiring stays set once, at init: under AM_EXT_DRIVES the bus's `ext[3]` pointers to DF1-DF3 are made only by `am_bus_drive_attach_unit` inside `am_machine_init_with_profile`, and never written again; the merged word `drv_next` is state (hashed with the attached units, ADR-0069 A1), not wiring.
+
 9. **Reset** (obligation (i), Alt D2): `am_machine_reset` order becomes
    **timing → chipset → memory → bus bookkeeping → cpu** — the bus's
    `cpu_word_cycles` is zeroed before `am_cpu_reset`'s fetches, since

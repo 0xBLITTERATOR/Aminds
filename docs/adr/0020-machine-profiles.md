@@ -5,7 +5,7 @@
   PASS WITH CONDITIONS, after all nine conditions were applied (R0398),
   and after he chose the stricter of the two available repairs for
   condition 1 — *"togli name e ratifica"* — which removed the exception
-  rather than documenting it (R0399). **ANNOTATED by ADR-0045 Amendment A1 (R0498), RATIFIED 2026-09-24:** the §15.2 element table's chipset row now records the reference machine's BOARD REVISION — an early Amiga 500, on which node00EE's audio-filter bypass bit does not exist — because A1 made it load-bearing in `src/machine/`; residual R-AU1 carries a later-A500 or A2000 profile.
+  rather than documenting it (R0399). **ANNOTATED by ADR-0045 Amendment A1 (R0498), RATIFIED 2026-09-24:** the §15.2 element table's chipset row now records the reference machine's BOARD REVISION — an early Amiga 500, on which node00EE's audio-filter bypass bit does not exist — because A1 made it load-bearing in `src/machine/`; residual R-AU1 carries a later-A500 or A2000 profile. **AMENDED by Amendment A1 (ADR-0091 D2, R0570), RATIFIED by Francesco 2026-11-24 ("a: sì, ratifico (Recommended)"):** under the build option AM_EXT_DRIVES the profile carries a second controlled element, `ext_drives` (0..3), and four PAL objects carry it (0, 1, 2, 3); the NTSC object keeps 0. Without the option the text below stands; the dated notes are at D2, D3 and the §15.2 table.
 - **Date:** 2026-08-26
 - **Release:** R0394
 - **Amends:** **ADR-0013 Decision 4** — corrected at R0398, review
@@ -77,9 +77,13 @@ it — the shape §15.2 exists to prevent.
 
    Today the controlled set is the video standard alone.
 
+> **[Amendment A1 to ADR-0020 (ADR-0091 D2, R0570), RATIFIED by Francesco 2026-11-24 ("a: sì, ratifico (Recommended)").]** In a build with AM_EXT_DRIVES the controlled set is the video standard and `ext_drives` (0..3, consumed by `am_machine_init_with_profile`, which wires DF1..DF(ext_drives) and refuses a value above 3 before touching the machine). The rule of this Decision stands: the new member controls the wiring, it is not a setting; no setter exists (ADR-0091 D2.1, D2.4). Without AM_EXT_DRIVES the sentence stands as written.
+
 3. **Two profiles ship**, `am_machine_profile_a500_pal` and
    `am_machine_profile_a500_ntsc`, because the clock already implements
    both and a profile mechanism with one profile proves nothing.
+
+> **[Amendment A1 to ADR-0020 (ADR-0091 D2, R0570), RATIFIED by Francesco 2026-11-24 ("a: sì, ratifico (Recommended)").]** Under AM_EXT_DRIVES five objects ship: `am_machine_profile_a500_pal` (ext_drives 0, the acceptance set's profile, ADR-0091 D1.2), `am_machine_profile_a500_pal_df1` (1), `am_machine_profile_a500_pal_df1_df2` (2), `am_machine_profile_a500_pal_df1_df3` (3), each answering Manifest §15.3 as "an Amiga 500 with n external Amiga-standard 3.5-inch drives", and `am_machine_profile_a500_ntsc` (0) (his M3 a: PAL only, four; ADR-0091 D2.2-D2.3). D4 (am_machine_init means the reference machine) holds.
 
 4. **`am_machine_init` keeps its signature and means "the reference
    machine".** It delegates to `am_machine_init_with_profile(machine,
@@ -125,7 +129,7 @@ characteristics.** Of the seven:
 | CPU model | invariant by construction — Roadmap §12 scopes this project to the MC68000 |
 | chipset generation | invariant — OCS only; ECS is explicitly out of scope until a Roadmap revision *[ADR-0045 Amendment A1 (R0498), RATIFIED 2026-09-24: the BOARD REVISION is now load-bearing and is recorded here — the reference machine is an **early Amiga 500**, on which node00EE's audio-filter bypass control bit does not exist, so the low-pass network is always in circuit and CIA-A PA1 drives only the power LED. It is invariant for the same reason as the generation: a later-A500 or A2000 profile would restore the bit and is residual R-AU1's, owner Custom Chipset, trigger a Roadmap revision admitting another profile.]* |
 | ROM configuration | invariant — Kickstart 1.3 is the ratified Historical Boot target, and no ROM mechanism exists yet |
-| storage devices | none modelled yet |
+| storage devices | none modelled yet *[Amendment A1 to ADR-0020 (ADR-0091 D2, R0570), RATIFIED by Francesco 2026-11-24 ("a: sì, ratifico (Recommended)"): carried in a build with AM_EXT_DRIVES — the number of external Amiga-standard drives, 0-3 (ADR-0091 D2.5); DF0 is always present (ADR-0055 D1).]* |
 | peripheral configuration | none modelled yet |
 
 So the profile carries the only element that can vary today, defers one

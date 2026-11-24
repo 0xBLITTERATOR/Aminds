@@ -1,6 +1,6 @@
 # ADR-0061 — The drive and the medium: DF0 with a diskette
 
-- **Status:** **RATIFIED by Francesco, 2026-09-16 ("Ratifico ADR-0061 rev 8"), revision 8.** Gate 2 attempt 6 (blind, Opus) returned PASS WITH CONDITIONS and its conditions are applied; the reviewer judged a seventh attempt unwarranted.
+- **Status:** **RATIFIED by Francesco, 2026-09-16 ("Ratifico ADR-0061 rev 8"), revision 8.** **AMENDED by Amendment A3 (ADR-0091, R0570), RATIFIED by Francesco 2026-11-24 ("a: sì, ratifico (Recommended)"):** in a build with AM_EXT_DRIVES, DF1-DF3 are three more drives of the same code (D3.1, D3.4-D3.6, D4.4, D6 noted in place), A1's closure row P7 is restated and E-DT1 / CONV-DT1 are widened to PB0-PB5 with PB6 and PB7 read live. Gate 2 attempt 6 (blind, Opus) returned PASS WITH CONDITIONS and its conditions are applied; the reviewer judged a seventh attempt unwarranted.
   - **Review history:** `releases/R0462_Drive_And_Medium/docs/adr_history.md`
     (eight revisions, six blind Gate 2 attempts, every disposition, and the
     session's own errors).
@@ -346,6 +346,8 @@ Francesco's constraints:
 
 > **[Amendment by ADR-0069 (R0521), RATIFIED by Francesco 2026-10-03.]** D3.1: `am_drive_t` gains `medium_id` (a 64-bit FNV-1a of the inserted medium's bytes, appended at the struct's end). D3.2: `medium_id` is 0 at init, kept by `am_machine_reset` and by the RESET instruction (`am_drive_dresb`), zeroed by eject (ADR-0069 D4).
 
+> **[Amendment A3 to ADR-0061 (ADR-0091 D4, D5, D6, R0570), RATIFIED by Francesco 2026-11-24 ("a: sì, ratifico (Recommended)").]** D3.1: under AM_EXT_DRIVES `am_machine_t` also carries `am_drive_t ext[3]` (DF1-DF3) immediately after `drive`; every unit is initialised (`am_drive_init_unit`, its select bit $10/$20/$40, `external` 1, `unit` 1..3, identity fields kept by both resets) and the units the profile attaches are wired by `am_bus_drive_attach_unit`, at the one wiring site. D3.4: every test of SEL0* tests the drive's own select bit; a unit's stored pins are $87 plus its select bit (DF0's $8F unchanged). D3.5: an external drive answers RDY* LOW while its motor latch is off (the Amiga-standard identification, [INF]); with the motor on, as DF0; DF0 keeps C-DK2. D3.6: the sense value is composed by the bus as the AND of the selected attached drives' answers (ADR-0055 A2) (ADR-0091 D4.1-D4.4).
+
 ### D4 — The drive tick, the word boundary, the index and the boundary entries
 
 1. **The drive tick.**
@@ -525,6 +527,8 @@ Francesco's constraints:
    - Synthesis and decode (about 6,334 words) run only at a word boundary
      with the drive selected, the motor on and a medium present.
 
+> **[Amendment A3 to ADR-0061 (ADR-0091 D4, D5, D6, R0570), RATIFIED by Francesco 2026-11-24 ("a: sì, ratifico (Recommended)").]** D4.4: under AM_EXT_DRIVES the bus calls each attached drive at its own word boundary from ONE merged earliest-boundary word (`drv_next`, the minimum over the attached drives at every colour clock; a stale word refused loudly, ADR-0091 D4.7), through a new entry `am_drive_word_boundary_ex(drive, chipset, now, deliver, live_sel)` (`deliver` 0 suppresses the read word and the index, the two-selected convention decided in the bus, D5; `live_sel` DF3's live SEL3*, D4.6); `am_drive_word_boundary` keeps its signature and means deliver 1, live_sel -1. The drive still calls no am_bus_* function and reaches the chip only through the named chipset entries.
+
 ### D5 — The write path, the decoder, and writes-quiet
 
 1. **Recording.** A **written run** is the contiguous sequence of word
@@ -629,6 +633,8 @@ Francesco's constraints:
 > **[Amendment A2 to ADR-0068 (R0525), RATIFIED by Francesco 2026-10-04.]** The rule stands; two statements are added. **A host exception, in writing, for both drivers:** a driver may write a medium buffer only while no drive holds a pointer to it (the board's load between its eject and its insert; the exporter's load into the buffer it does not hold). **The write-back no longer reads `bytes`:** the host half writes the card from the published mirror, and only the machine half reads the medium (A2.D1, D2, D7).
 
 > **[Amendment by ADR-0069 (R0521), RATIFIED by Francesco 2026-10-03.]** Insert computes `medium_id`; eject zeroes it; a driver reads it through `am_machine_medium_id()` (ADR-0069 D4).
+
+> **[Amendment A3 to ADR-0061 (ADR-0091 D4, D5, D6, R0570), RATIFIED by Francesco 2026-11-24 ("a: sì, ratifico (Recommended)").]** D6: under AM_EXT_DRIVES the machine's entries take a unit (`am_machine_disk_insert_unit`, `_eject_unit`, `_writes_quiet_unit`, `am_machine_medium_id_unit`; a unit above the profile's `ext_drives` is AM_ERROR_INVALID_ARGUMENT); the unit-less entries mean DF0; insert and eject end with the merged word's recompute (ADR-0091 D6.1, D4.7).
 
 ### D7 — Acceptance
 
@@ -801,6 +807,8 @@ Francesco's constraints:
 
 - **External drives DF1–DF3** need more `am_drive_t` instances and the
   identification shift register (node0111), which reopens C-DK2.
+
+> **[Amendment A3 to ADR-0061 (ADR-0091 D4, D5, D6, R0570), RATIFIED by Francesco 2026-11-24 ("a: sì, ratifico (Recommended)").]** Realised for Amiga-standard drives by ADR-0091 (R0570), behind AM_EXT_DRIVES: three more `am_drive_t` instances, no shift register (the $FFFF FFFF identification is constant, [INF]); DF0 keeps C-DK2; other units need the shift register (R-XD-525).
 - **A swap command** on the board (ADR-0059's directory holds several
   images) uses D6's eject → load → insert.
 - **Save-states** must cover machine + medium (D1.4).
@@ -1158,6 +1166,8 @@ and the timer-B output state.
 | P7 | CRA with PBON, timer-A underflow | **PB6 only** (SEL3\*, never read) | irrelevant |
 | P8 | `port_b_input` | none — constant `$FF`, no setter | closed |
 
+> **[Amendment A3 to ADR-0061 (ADR-0091 D4, D5, D6, R0570), RATIFIED by Francesco 2026-11-24 ("a: sì, ratifico (Recommended)").]** Row P7 is restated: "P7 (P7a-P7d): PB6 moved by timer A (a CIA-B CRA write that sets or clears PBON, changes OUTMODE or sets START; a TAHI write in one-shot; a timer-A underflow; the pulse's fall): not an event, by convention [CONV], R-XD-PBON; DF3's work gate reads SEL3* live" (his D-PBON, "b: convenzione dichiarata (Recommended)", confirmed "b: confermo la convenzione (Recommended)"; ADR-0091 D4.6). With DF3 unattached the row reads as before. PB4 and PB5 (SEL1*, SEL2*) move only through P1-P3.
+
 **Closure, by repository sweep at `b5bcd539` and re-verified at `52895636`,
 not by recall:** `prb` and `ddrb` are written only inside `am_cia.c`;
 `port_b_input` is written once, to `$FF`, in `am_cia_init`, and **has no setter
@@ -1355,6 +1365,8 @@ structure check (item 9) rather than by memory.
   reader must read those in their place. **Everything else in R0462's
   specification stands unchanged and governs R0467 too.**
 
+> **[Amendment A3 to ADR-0061 (ADR-0091 D4, D5, D6, R0570), RATIFIED by Francesco 2026-11-24 ("a: sì, ratifico (Recommended)").]** Item 8 (CONV-DT1): the licence becomes PB0-PB5 through P1-P3 (no timer moves PB4 or PB5); PB6 is read live at DF3's own word boundaries (ADR-0091 D4.6: one pins read per DF3 boundary while DF3 spins; with SEL3* high the drive ends its run first) and PB7 live at the latch, as before.
+
 ### A1.3 — Why these rules, source by source
 
 **The primary sources, and what each licenses.**
@@ -1445,6 +1457,8 @@ newly doubted.)*
   `prev_pins`, not from a fresh query; **licensed for PB0–PB3 only**, with PB7
   always read live at the latch. **Trigger:** any new path that can move
   PB0–PB3, or E-DT1's own trigger firing. **Owner:** Platform Input.
+
+> **[Amendment A3 to ADR-0061 (ADR-0091 D4, D5, D6, R0570), RATIFIED by Francesco 2026-11-24 ("a: sì, ratifico (Recommended)").]** E-DT1 becomes: PB0-PB5 move only through P1-P3; PB6 additionally through the timer-A PBON paths (P7a-P7d, not events by convention, read live at DF3's boundaries), PB7 additionally through the timer-B PBON paths, consumed only at a select edge. CONV-DT1 becomes: a drive's boundary reads its select from `prev_pins`, licensed for PB0-PB5; DF3's SEL3* is read live; PB7 always live. tests/check_drive_event_closure.sh's header is updated to match (ADR-0091 Amends, review C2-7).
 
 ### A1.5 — Acceptance
 
@@ -1571,6 +1585,8 @@ and it retired it.*
 
 **Where these rows go:** the **active** milestone register,
 `PLATFORM_INPUT_MILESTONE_STATE.md`, at R0467's Gate 5.
+
+> **[Amendment A3 to ADR-0061 (ADR-0091 D4, D5, D6, R0570), RATIFIED by Francesco 2026-11-24 ("a: sì, ratifico (Recommended)").]** The rows E-DT1 and CONV-DT1 above read as the notes of A1.4 restate them (PB0-PB5 through P1-P3; PB6 and PB7 read live); their owner and triggers stand, and R-XD-PBON is the trigger of P7's convention.
 
 ### A1.8 — What Francesco is asked to ratify
 
