@@ -4973,14 +4973,14 @@ add_custom_target(verify
     COMMAND bash ${R0567_TESTS}/check_usbp_refusals.sh
     COMMAND ${CMAKE_COMMAND} -E echo "Checking R0567 T-STRUCT - the probe structure: under the option, the seam, no unmasking, one definition per address..."
     COMMAND bash ${R0567_TESTS}/check_usbp_structure.sh
-    COMMAND ${CMAKE_COMMAND} -E echo "Running R0568 T-ENC-U and T-INTV - the USB host's encoders and the Interval against hand-derived literals, ADR-0090..."
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0568 T-ENC-U and T-INTV - the USB host encoders and the Interval against hand-derived literals, ADR-0090..."
     COMMAND $<TARGET_FILE:test_usbh_encode>
     COMMAND $<TARGET_FILE:test_usbh_interval>
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0568 T-ENUM - the four worker units against the non-coherent fake xHCI, its hub and devices, every scenario against its pinned golden..."
     COMMAND bash ${R0568_TESTS}/run_usbh_golden.sh $<TARGET_FILE:test_usbh_enum> ${R0568_TESTS}/golden
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0568 T-CELLS - the shared cells, the log ring, the drain bounds, the stat seqlock..."
     COMMAND $<TARGET_FILE:test_usbh_cells>
-    COMMAND ${CMAKE_COMMAND} -E echo "Running R0568 T-BOOT - core 0's boot and its status-line disable against R0567's fake, every scenario against its pinned golden..."
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0568 T-BOOT - the core-0 boot and its status-line disable against the R0567 fake, every scenario against its pinned golden..."
     COMMAND bash ${R0568_TESTS}/run_usbh_golden.sh $<TARGET_FILE:test_usb0_boot> ${R0568_TESTS}/golden_boot
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0568 T-MMU-U - the USB-host tables equal the probe tables, R-SMP-MAPCOUPLE re-checked..."
     COMMAND bash ${R0568_TESTS}/run_usbh_mmu.sh
