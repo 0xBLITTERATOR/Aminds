@@ -13,11 +13,13 @@ COMMITS
   d305de85  Gate 1 placement: ADR-0091 placed (docs/adr/0091-external-drives-profile.txt, to be renamed .md, referenced as .md), RATIFIED;
             the dated notes and amendments of its table in ADR-0020 (A1), ADR-0055 (A2), ADR-0061 (A3), ADR-0069 (A1), and annotations in
             ADR-0022, ADR-0063, ADR-0015, ADR-0080, ADR-0068; the Release Document and the state file.
-  c856156b  Gate 3, THE CODE COMMIT (R of the identity proof; the commit the full verify ran on).
+  c856156b  Gate 3, THE CODE COMMIT (R of the first identity proof; the commit the FIRST full verify ran on).
   81650c8d  oracle_r0570.sh made disk-frugal (a test runner only).
   0651f076  the guards found by the first full verify and its pre-scan, amended where they live (R0567's check_usbp_structure.sh (a),
             R0543's and R0536's mutation runners); the (D) criterion corrected; cores_end_r0570.sh. No src/, include/, tools/ or
             CMakeLists.txt change since c856156b (git diff --stat empty): the identity's R and the verified tree build the same images.
+  a2fecd8c  verify's three R0570 echo lines without an apostrophe or parentheses (the second full verify stopped at the first one);
+            THE COMMIT THE FINAL FULL VERIFY RAN ON; the identity proof rerun with R = a2fecd8c: PASS, 29 of 29 rows.
   (this record's commit)  the records, docs/gate3/*.txt, the Release Document, the state file, the spec's ratification note.
 
 ==================================================================================================================================
@@ -147,7 +149,8 @@ COMMITS
   machine objects and refexport / refexport_new identical after objcopy --strip-debug -R .note.gnu.build-id (raw, the objects whose
   text or included headers gained comments differ by their DWARF, and the binaries by the DWARF and the build-id: D3.2's [INF]
   settled); I2 no __LINE__, __FILE__ or assert( at R. R0569's recipe from c856156b: the shipped image twice, reproducible, its
-  CONTROL equal to the stacked F. check_cck_structure --verify: PASS (its base 836a7801 / 8d83b210 unmoved; SC1 and every SC2 of the
+  CONTROL equal to the stacked F. The proof rerun with R = a2fecd8c (the final verify's commit): PASS, every row the same.
+  check_cck_structure --verify: PASS (its base 836a7801 / 8d83b210 unmoved; SC1 and every SC2 of the
   base's structure).  VERDICT: IDENTICAL.
 
 ==================================================================================================================================
@@ -205,7 +208,14 @@ COMMITS
 ==================================================================================================================================
 10. THE FULL VERIFY (docs/gate3/verify_record.txt)
 ==================================================================================================================================
-  VERIFY_PLACEHOLDER
+  Attempt 3, on a clean clone of a2fecd8c under the lock, alone: VERIFY_EXIT=0, 34,923 [PASS] lines, 0 [FAIL], 2 [SKIP] by design (R0536
+  B14, R0534 S1), 2026-11-24 14:03:01 - 15:42:15; the host-timing tests R0536 T10/T11 and R0541 T-WAKE-LAT passed at the first run (p90
+  417 ns below 550 ns). 34,923 = 34,772 (R0567's Gate 3) + 128 (test_xd_units) + 5 (the layouts) + 15 (check_xd_hunks.sh) + 1
+  (check_disk_sense_structure (5)) + 2 (check_drive_event_closure (6), (7)), measured section by section; predicted before the run.
+  Log /home/francesco/aminds-build/r0570-verify3.log, sha256 b18b7106238e1300a2a195819d0c4b23abe67c7ce0c8516f90309876952452c7.
+  Attempts 1 (c856156b, V17: R0567's check_usbp_structure (a)) and 2 (0651f076, T9: this Gate's echo line) stopped for two DIFFERENT
+  non-timing causes, each fixed in the tree; none repeated. In the letter of the brief's rule ("anything else fails twice") this is two
+  non-timing failures, recorded for the orchestrating session's judgement; attempt 3 on the fixed commit is the verdict, PASS.
 
 ==================================================================================================================================
 11. DEVIATIONS, DECISIONS WITHIN THE STATED BOUNDS, FINDINGS (each recorded, none worked around silently)
@@ -262,7 +272,8 @@ COMMITS
       (the pre-scan): one more failed, R0543's mutate_default_flip.sh, whose scratch copy lacked R0570's declared directory (exactly R0567's
       own first-verify finding). Both amended where they live by the declared-layer mechanism (R0567's (a) reverse-applies R0570's pinned
       patch first; R0543's runner copies the directory, then 76 of 76 killed), and R0536's runner, which verify does not run but which
-      copies the same list, likewise. Commit 0651f076; the second full verify ran on its clean clone (section 10).
+      copies the same list, likewise. Commit 0651f076; the second full verify ran on its clean clone and stopped at T9 below; the
+      third, on a2fecd8c, PASSED (section 10).
   V16 THE TIMED RE-MEASURE: the evidence build is CMake's default Debug (-O0); the 2026-11-16 base was -O2. The series is reported on both,
       the -O2 one (RelWithDebInfo) being the method's. At -O2 the XD DF0 profile reads +0.61 % on the host (above the base's 0.04 % spread)
       and DF1-DF3 attached +2.31 %: a host figure, recorded; the board's is unmeasured (12.9 open, rule L read at P3).
@@ -286,6 +297,10 @@ COMMITS
       FAILED it (the first rows are kept in oracle_record.txt). They differ only by one trailing barrier and the footer line, and so do the
       DEFAULT libraries' (cores_end_r0570.sh): the cores exporter ends one line advance later. Corrected to the prefix criterion, (D) rerun
       whole, PASS. The new runner releases/R0570_External_Drives_Profile/tests/host/cores_end_r0570.sh is the measurement.
+  T9  my three verify echo lines in CMakeLists.txt held an apostrophe ("D-PBON's") and parentheses: the generated shell command broke
+      ("/bin/sh: 1: Syntax error: Unterminated quoted string") and the SECOND full verify (0651f076) stopped there, after 34,116 [PASS]
+      lines and no [FAIL] - every command before it, R0567's amended check and the whole stretch the first verify never reached among
+      them, had passed. The other releases' echo lines carry neither character; mine now carry neither (a2fecd8c).
 
 ==================================================================================================================================
 12. WHAT REMAINS (Gate 3 is NOT complete while 12.9 is open)
