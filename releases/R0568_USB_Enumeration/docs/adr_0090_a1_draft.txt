@@ -3,9 +3,11 @@ BAR is sized; the USB 2 Speed IDs under PSIC != 0 (the PSI dwords read and logge
 hub by a declared convention); AT-4's reading; the class (i) items of Gate 3's impact record
 =====================================================================================================================
 
-Status: PROPOSED, draft 2 (2026-11-24, after the blind Gate 2 attempt 1). NOT RATIFIED. Attempt 1 (Opus) returned
-  BLOCKED on B-1 and B-2 with C-1..C-7 and N-1..N-12 (docs/gate3/a1_blind_review_1.md); draft 2 disposes every one by id
-  (docs/gate3/a1_response_1.md). Next: a narrow blind re-review (the coordinator's), then Francesco's ratification,
+Status: PROPOSED, draft 3 (2026-11-24, after the narrow blind Gate 2 attempt 2). NOT RATIFIED. Attempt 2 (Opus) returned
+  BLOCKED on B-3 alone (textual; fixed by the coordinating session at 80c8f687) with C-1..C-5 and N-1..N-7
+  (docs/gate3/a1_blind_review_2.md); draft 3 disposes every one by id (docs/gate3/a1_response_2.txt). Attempt 1 returned
+  BLOCKED on B-1 and B-2 with C-1..C-7 and N-1..N-12 (docs/gate3/a1_blind_review_1.md); draft 2 disposed them
+  (docs/gate3/a1_response_1.md). Next: the coordinator's mechanical check of draft 3's lines, then Francesco's ratification,
   BEFORE ANY CODE (ADR-0090's own rule; Manifest §6.3). Placed, once ratified, at the end of docs/adr/0090-*.md as the
   section "AMENDMENT A1", below ADR-0090's text, which is placed unchanged (ADR-0089 A1's form).
   Companions: specs/usb_host_rev5_delta.txt (the spec's revision 5 as a delta, "SPEC5 Ann" below); docs/adr_0088_a2_draft.txt
@@ -14,7 +16,9 @@ Status: PROPOSED, draft 2 (2026-11-24, after the blind Gate 2 attempt 1). NOT RA
   - What is his already (premises, not reopened): ADR-0090 and ADR-0088 Addendum A1 RATIFIED 2026-11-23 ("a: ratifico
     (Recommended)", texts at 48c9159a); ADR-0089 and its Amendment A1 RATIFIED 2026-11-23 (A1.11 (a), "a: spegni sempre
     (Recommended)"); every premise ADR-0090's status lists. His answers, as received (docs/gate3/risposte_a1_impact.md,
-    where each question and its options are recorded verbatim, with two defects of the X-3 question):
+    where each question and its options are recorded verbatim: those of the impact record as put, and those of the
+    attempt-1 follow-up - B-2, C-4, N-9, C-1 - in Italian as put, at 80c8f687; with two defects of the X-3 question and
+    two of the N-9 question recorded there):
       to Gate 3's impact record (2026-11-24): X-1 and X-2 "a: sì, come in R0567 (Recommended)"; F-1 (AT-4's reading) "a:
         sì, come R0567 (Recommended)"; X-3 "a: convenzione dichiarata (Recommended)" - at start R0568 reads and logs the
         controller's speed description and checks that high speed is in it; behind the hub it uses 1 and 2, written in
@@ -42,7 +46,7 @@ Model in force: Opus 5.5 (claude-opus-5-5), the gate-new-mechanism-implementatio
   (gate-deep-investigation), recorded in docs/gate3/x3_psic_investigation.md.
 
 Citation forms are ADR-0090's. "IMP" = docs/gate3/a1_impact.md (its items X-n, I-n, F-1). "INV" = docs/gate3/
-x3_psic_investigation.md (its numbered items). "REV" = docs/gate3/a1_blind_review_1.md. "S1b" = releases/
+x3_psic_investigation.md (its numbered items). "REV" = docs/gate3/a1_blind_review_1.md; "REV2" = docs/gate3/a1_blind_review_2.md. "S1b" = releases/
 R0567_USB_Board_Probe/docs/gate4/s1b_reader_output.txt and the capture logs/r0567_s1b_usbprobe.log, sha256 8f1f3473...
 over its recorded 59,748 bytes (IMP, the note on its growth). "89A1" = ADR-0089 AMENDMENT A1 (docs/adr/0089-native-usb-
 board-probe.md:681-1162). "P2 SPEC5" = R0567's specs/usb_probe.md revision 5. xHCI = Intel 868295 rev 1.2c, document
@@ -86,15 +90,17 @@ CONTEXT
      High-Speed ('3')", the only literal Speed left in the normative body;
    - p.597 (Appendix I.4.8, the changes in 1.2, removed text struck through): the pre-1.2 MTT text read "Low-/Full-speed
      device (Speed = '1' or '2', and Hub = '0')", and nothing stands in its place in 1.2 for a hub-attached device. That
-     the text existed and is marked removed is [PRIMARY, read from the PDF's geometry, INV item 10: the strikethrough is
-     rectangles at y 533, 523 and 512, not a rendered page]; that the xHCI 1.0 text the VL805 reports (HCIVERSION
-     0x0100) carried it is [INF];
-   - WHERE THE PSI DWORDS SIT: Figure 7-1 (p.480) places the first PSI dword at "13-10H" and the last at "(PSIC*4)+10H",
-     and Table 7-10's title says "Offset 10h to (PSIC*4)+10h" [PRIMARY, two statements]; p.481's "immediately follow the
-     Dword at offset 10h" and the p.483 note's "at offset 0Ch" disagree with them. On this board 0Ch holds the Protocol
-     Slot Type dword, 0x00000000 [OBS], which no PSI with PSIV 3 can be (PSIV 0 is reserved): the note's 0Ch is excluded.
+     the text existed is [PRIMARY]; that it is MARKED REMOVED is [INF], read from the PDF's geometry (INV item 10: the
+     strikethrough is rectangles at y 533, 523 and 512), not from a rendered page; that the xHCI 1.0 text the VL805
+     reports (HCIVERSION 0x0100) carried it is [INF] (REV2 C-1);
+   - WHERE THE PSI DWORDS SIT - THE TEXT IS CONTESTED (REV2 N-7): Figure 7-1 (p.480) labels its first PSI row "13-10H"
+     (a start at 10h) but its last row "(PSIC*4)+10H", which, with p.481's "immediately follow the Dword at offset 10h",
+     agrees with a start at 14h; Table 7-10's title "Offset 10h to (PSIC*4)+10h" covers either; the p.483 note says
+     "at offset 0Ch". On this board 0Ch holds the Protocol Slot Type dword, 0x00000000 [OBS], which no PSI with PSIV 3 can
+     be (PSIV 0 is reserved): the note's 0Ch is excluded. 10h vs 14h is not settled by the text.
    CONCLUSION (INV, Answer): NO PRIMARY SOURCE STATES THE SLOT CONTEXT SPEED FOR A LOW- OR FULL-SPEED DEVICE BEHIND A
-   HIGH-SPEED HUB WHEN THE USB 2 CAPABILITY HAS PSIC = 1 AND DEFINES ONLY PSIV 3. xHCI 1.2c leaves it unspecified. No xHCI
+   HIGH-SPEED HUB WHEN THE USB 2 CAPABILITY HAS PSIC = 1 AND DEFINES ONLY PSIV 3. xHCI 1.2c leaves it unspecified in the
+   parts read (INV) [INF over the parts read, REV2 N-4]. No xHCI
    errata document is held, and none was searched for (INV, Sources).
 5. What the lineage does [HYP; admitted for this subject by 88A2, at ADR-0088 S2's pins and terms; not independent
    witnesses]: Linux v6.12 adc21867 writes the slot speed from the USB core's device speed alone, fixed 3/1/2 for
@@ -152,9 +158,10 @@ A1.2 X-2: B7 writes Command 0 before it sizes BAR0 (his "a: sì, come in R0567 (
 
 A1.3 X-3: the USB 2 Speed IDs, the PSI dwords read and logged (his "a: convenzione dichiarata (Recommended)").
    1. PSIC = 0 for the USB 2 capability: Table 7-13's default IDs, FS 1, LS 2, HS 3, as ratified [PRIMARY, p.485].
-   2. PSIC != 0: W5 reads the USB 2 capability's PSI dwords - PSIC of them, from offset 10h STRICTLY (his N-9 "a: fermare
-      il controller (Recommended)"; Figure 7-1 and Table 7-10's title [PRIMARY]; Linux xhci-mem.c:2043-2074 [HYP]; the
-      p.483 note's 0Ch excluded by the board [OBS]) - before any other use of the capability, and logs them in a new
+   2. PSIC != 0: W5 reads the USB 2 capability's PSI dwords - PSIC of them, from offset 10h STRICTLY - a [CONV] on
+      contested text (Context 4; REV2 N-7): Figure 7-1's first row [PRIMARY for that row only], the lineage (Linux
+      xhci-mem.c:2043-2074) [HYP], and his N-9 "a: fermare il controller (Recommended)"; p.481 and Figure 7-1's last row
+      read 14h, which the witness below keeps observable; the p.483 note's 0Ch excluded by the board [OBS] - before any other use of the capability, and logs them in a new
       record "psi" (A1.5) WRITTEN BEFORE W5's checks, so a DEAD "psic" carries them. THE SESSION'S CHOICE (A1-iii): when
       the capability's Next pointer (d0 15:8, in dwords; 8 for the VL805's USB 2 capability, so 32 bytes) is non-zero,
       the read is bounded by it - PSIC dwords crossing it are a DEAD "xecp" (the capability is malformed) - and the record
@@ -170,6 +177,9 @@ A1.3 X-3: the USB 2 Speed IDs, the PSI dwords read and logged (his "a: convenzio
       defines LS or FS itself, p.481 says those dwords are the speeds, and the convention would contradict them; P3 does
       not build that general mapping (Smallest Correct Change; S1b's PSIC is 1). IF HE REFUSES (iii): such a controller's
       LS/FS PSIVs would be used instead of the convention, a mapping built and host-tested at Gate 3, never sat.
+      THE ACCEPTED COST of (ii) and (iii), stated (REV2 N-5): a controller whose PSIs state exactly Table 7-13's values
+      (FS PSIV 1 at 12 Mb/s, LS PSIV 2 at 1.5 Mb/s) is DEAD "psic", although the convention would agree with it; this
+      board is not such a controller (S1b: PSIC 1, one PSI).
    4. HS on the root port. A device on a USB 2 root port is the integrated hub on this board (IHI 1). After its port
       reset (E2) the PORTSC speed field must equal the HS PSIV. THE SESSION'S CHOICE (A1-v): otherwise the device is
       abandoned by ADR-0090 D8.1's rule (its port disabled first, PED written 1, as it still holds the default-address
@@ -178,9 +188,10 @@ A1.3 X-3: the USB 2 Speed IDs, the PSI dwords read and logged (his "a: convenzio
       holds (any of 1, 2, 3).
    5. FS AND LS BEHIND THE HUB - THE CONVENTION [CONV]. A full-speed device behind the hub takes Slot Context Speed 1, a
       low-speed device 2, when PSIC != 0 and no PSI defines them (item 3's guards). STATED IN WORDS: xHCI 1.2c DOES NOT
-      DEFINE THESE VALUES WHEN PSIC IS NON-ZERO (Context 4: p.481 forbids implied mappings, the p.482-483 note defines only
-      PSIV 3, Table 6-4 refers to PSIVs, and 1.2's Appendix I.4.8 marks the literal "Speed = '1' or '2'" as removed
-      [PRIMARY that the text existed; read from the PDF's geometry; INF that the VL805's 1.0 carried it]). The
+      DEFINE THESE VALUES WHEN PSIC IS NON-ZERO, in the parts read [INF over the parts read] (Context 4: p.481 forbids
+      implied mappings, the p.482-483 note defines only PSIV 3, Table 6-4 refers to PSIVs, and 1.2's Appendix I.4.8 shows
+      the literal "Speed = '1' or '2'" [PRIMARY that the text existed] as removed [INF: read from the PDF's geometry];
+      that the VL805's 1.0 carried it [INF]). The
       convention's grounds are two, and neither is a statement of 1.2c: that pre-1.2 text, and the lineage - Linux
       v6.12, rpi-6.12.y, U-Boot and Circle write 1 and 2 unconditionally (Context 5) [HYP, admitted for this subject by
       88A2 (his B-2 "a: aggiunta all'ADR-0088 (Recommended)"), counted as ONE witness]. S2 is its confirmation (H31).
@@ -190,11 +201,11 @@ A1.3 X-3: the USB 2 Speed IDs, the PSI dwords read and logged (his "a: convenzio
       Unaffected [PRIMARY, INV item 12]: Parent Hub Slot ID, Parent Port Number, MTT, Route String (D10.2, D10.5, D10.6).
    6. ADR-0090 D10.4 becomes: "Speed: 'Defined by downstream facing port attached to the device' (§4.5.2, p.84): with the
       USB 2 capability's PSIC = 0, the IDs 1 FS, 2 LS, 3 HS (Table 7-13, p.485) [PRIMARY]; with PSIC != 0, HS = the PSIV
-      of the one symmetric 480 Mb/s PSI dword at 10h onwards (p.480-482) [PRIMARY], and FS 1, LS 2 for devices behind the
+      of the one symmetric 480 Mb/s PSI dword (p.481-482) [PRIMARY], read from 10h onwards [CONV on contested text, A1.3.2], and FS 1, LS 2 for devices behind the
       hub by A1.3.5's convention [CONV; xHCI 1.2c does not define them; the pre-1.2 text and the lineage its grounds,
       88A2], H31." W5's DEAD list keeps "psic" with A1.3.3's meaning; R-USB-PSIC closes (Register).
-   Grade: [PRIMARY] for the PSI fields, their offset and the HS rule; [CONV] for the bound, the witness, the guards and
-   LS/FS; [OBS] for PSIC 1, d3 0; [HYP] the lineage.
+   Grade: [PRIMARY] for the PSI fields and the HS rule; [CONV] for the 10h offset (on contested text), the bound, the
+   witness, the guards and LS/FS; [OBS] for PSIC 1, d3 0; [HYP] the lineage.
 
 A1.4 The reading of AT-4 (his F-1 "a: sì, come R0567 (Recommended)").
    For tests/check_den_worker.sh ONLY: AT-4's "the den ... scan(s) ... pass on U's ELF" and spec 10.7's "check_den_worker.sh
@@ -387,7 +398,7 @@ CONSEQUENCES
 - Core 3's start gains at most PSIC + 1 MMIO reads of the capability space (2 on this board) and one record; each device
   one addr record.
 - The host proof grows: T-BOOT's disable scenarios on the notify boundary (the two-unrecognised-forms case included), the
-  pre-sizing violation and the bar0 line on B7's FAILs, T-ENUM's PSI scenarios (N33 (a)-(i)), the root-port speed check
+  pre-sizing violation and the bar0 line on B7's FAILs, T-ENUM's PSI scenarios (N33 (a)-(j), each with fixed literals), the root-port speed check
   (N34), the convention's fake model (N35), T-ENC-U's PSI decoder, T-READ2's signatures and N2's CONFIRMED case, and the
   mutants K55-K70 (SPEC5 B7).
 - If S2 reads "H20/H31 NOT SEPARABLE", that is the board's answer, not a P3 bug to be guessed around: a corrective release
@@ -407,6 +418,11 @@ them.
 REVISION LOG
 ------------
 
+- Draft 3 (2026-11-24, after the narrow blind Gate 2 attempt 2, BLOCKED on B-3, fixed at 80c8f687; docs/gate3/
+  a1_blind_review_2.md, dispositions in docs/gate3/a1_response_2.txt): B-3 the status's verbatim claim; C-1 the p.597
+  grades (Context 4, A1.3.5); N-1 the Consequences' N33 range; N-4 "in the parts read"; N-5 A1.3.3's accepted cost; N-7
+  the 10h basis regraded (Context 4, A1.3.2, A1.3.6); C-2 in 88A2; C-3, C-5, N-1, N-6 in the delta; C-4, N-2, N-3 in the
+  sheets.
 - Draft 2 (2026-11-24, after the blind Gate 2 attempt 1, BLOCKED; docs/gate3/a1_blind_review_1.md, dispositions in
   docs/gate3/a1_response_1.md): B-1 his answers cited (status); B-2 88A2, the grounds of A1.3.5, Context 5, H30's
   witness, Amends; C-1 NOT SEPARABLE (A1.6, Register); C-2 the addr record (A1.5, A1.6); C-3 in the sheet; C-4 A1.3.3

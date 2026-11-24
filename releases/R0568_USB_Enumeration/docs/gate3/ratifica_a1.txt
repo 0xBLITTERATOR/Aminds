@@ -1,8 +1,8 @@
 R0568 - DA RATIFICARE: L'EMENDAMENTO A1 DELL'ADR-0090 E L'AGGIUNTA A2 DELL'ADR-0088 (dopo il Gate 2 cieco)
 =====================================================================================================
 
-Data: 2026-11-24, bozza 2 (dopo il primo Gate 2 cieco: docs/gate3/a1_blind_review_1.md; le risposte punto per punto in
-docs/gate3/a1_response_1.md). Testi:
+Data: 2026-11-24, bozza 3 (dopo il secondo Gate 2 cieco: docs/gate3/a1_blind_review_2.md, le risposte punto per punto in
+docs/gate3/a1_response_2.txt; prima, docs/gate3/a1_blind_review_1.md e docs/gate3/a1_response_1.md). Testi:
 - docs/adr_0090_a1_draft.txt, l'emendamento A1 dell'ADR-0090;
 - docs/adr_0088_a2_draft.txt, l'aggiunta A2 dell'ADR-0088 (le fonti);
 - specs/usb_host_rev5_delta.txt, la revisione 5 della specifica;
@@ -14,7 +14,8 @@ ragione.
 
 PERCHE' C'E'. Al Gate 3 di R0568 ho letto le correzioni di R0567 (l'emendamento A1 dell'ADR-0089) e le sedute S1 e S1b
 contro l'ADR-0090 che hai ratificato il 23. Le tue risposte, come ricevute (docs/gate3/risposte_a1_impact.md, con le
-domande e le opzioni parola per parola):
+domande e le opzioni parola per parola, in italiano come ti sono state poste: quelle dopo il primo Gate 2 aggiunte al
+commit 80c8f687):
 - X-1 e X-2: "a: sì, come in R0567 (Recommended)";
 - F-1 (la lettura di AT-4): "a: sì, come R0567 (Recommended)";
 - X-3: "a: convenzione dichiarata (Recommended)";
@@ -23,7 +24,10 @@ domande e le opzioni parola per parola):
   (check_flip_worker.sh) resta come ratificato: deve passare.
 Due difetti della domanda X-3 come ti era stata posta sono registrati li': diceva come un fatto che la revisione 1.2 ha
 tolto i valori 1 e 2 (e' [DEDOTTO]: il testo barrato e' letto dalla geometria del PDF, non da una pagina resa); e diceva
-che un Address Device fallito smentisce la convenzione (non da solo: vedi il punto 3).
+che un Address Device fallito smentisce la convenzione (non da solo: vedi il punto 3). Due difetti anche nella domanda
+N-9: diceva che "il testo principale e Linux dicono da 10h", ma la specifica e' contraddittoria (una figura e una frase
+indicano 14h); e diceva che "la riga di avvio mostra la parola a 14h", ma nel progetto quella parola sta nella riga del
+registro "[USBH] psi", vedi il punto 2.
 
 CHE COSA DICONO I TESTI
 1. Il controller USB viene staccato dal bus (Command = 0 dalla configurazione PCI, controllato il collegamento prima) a ogni
@@ -35,11 +39,17 @@ CHE COSA DICONO I TESTI
    sonda non ha mai letto. Il core 3 la legge a 10h (e solo li'), la scrive nel log (la riga psi, con la parola dopo come
    testimone) e ne prende il valore dell'alta velocita'. Si ferma ("dead why=psic") se non c'e' una sola parola simmetrica
    a 480 Mb/s, o se una parola usa i valori 1 o 2, o se il controller definisce da se' la bassa o la piena velocita'.
+   NOTA (la tua N-9): la tua risposta diceva che "la riga di avvio mostra la parola a 14h". Nel progetto la parola
+   testimone non sta in una riga di avvio: sta nella riga "[USBH] psi", scritta dal core 3 e stampata dal core 0 alla riga
+   di stato successiva, nello stesso log. Il core 3 non stampa righe di avvio, e quelle del core 0 finiscono prima che il
+   core 3 parta. La lettura a 10h e' una [CONVENZIONE] su un testo contraddittorio: la figura 7-1 nella sua prima riga
+   [PRIMARIA], Linux [IPOTESI] e la tua risposta.
    Per la tastiera e il mouse (bassa velocita') e il joystick (piena velocita') dietro l'hub usa 2 e 1: una
-   [CONVENZIONE] dichiarata. La specifica xHCI 1.2c non definisce questi valori quando PSIC non e' zero [PRIMARIA]. La
-   convenzione poggia su due cose, nessuna delle quali e' la 1.2c:
-   - il testo di prima della 1.2, che la sua appendice I.4.8 mostra tolto [PRIMARIA che il testo c'era; letto dalla
-     geometria del PDF; [DEDOTTO] che la versione 1.0 del VL805 lo avesse];
+   [CONVENZIONE] dichiarata. La specifica xHCI 1.2c non definisce questi valori quando PSIC non e' zero [DEDOTTO, nelle
+   parti lette]. La convenzione poggia su due cose, nessuna delle quali e' la 1.2c:
+   - il testo di prima della 1.2 [PRIMARIA che il testo c'e'], che la sua appendice I.4.8 mostra tolto [DEDOTTO: il
+     barrato e' letto dalla geometria del PDF, non da una pagina resa], e [DEDOTTO] che la versione 1.0 del VL805 lo
+     avesse;
    - Linux, U-Boot e Circle, che scrivono sempre 1 e 2 [IPOTESI, contati come un solo testimone].
    L'aggiunta A2 dell'ADR-0088 ammette proprio quelle implementazioni per questo solo argomento, alle versioni gia'
    fissate. Per ogni dispositivo il log scrive una riga "addr" quando ha il suo indirizzo, col valore usato.

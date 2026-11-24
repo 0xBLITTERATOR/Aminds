@@ -1,8 +1,9 @@
-ADR-0088 ADDENDUM A2 - PROPOSED TEXT, draft 1 (R0568 Gate 3, 2026-11-24). NOT RATIFIED. Placed, once ratified, at R0568's
+ADR-0088 ADDENDUM A2 - PROPOSED TEXT, draft 2 (R0568 Gate 3, 2026-11-24; after ADR-0090 A1's narrow blind Gate 2 attempt 2,
+C-1 and C-2: docs/gate3/a1_blind_review_2.md, docs/gate3/a1_response_2.txt). NOT RATIFIED. Placed, once ratified, at R0568's
 Gate 3 in docs/adr/0088-native-usb-input-sources.md as its own section after Addendum A1 (itself placed after "## Register"
 and before "## Questions for Francesco", ADR-0073's form for its addenda), with a pointer in S2's subject list and in S5,
 everything below the rule unchanged. Companion of ADR-0090 Amendment A1 (docs/adr_0090_a1_draft.txt, A1.3.5), which needs
-it; goes with it to the coordinator's narrow blind re-review and to his ratification.
+it; goes with it to the coordinator's mechanical check and to his ratification.
 ==============================================================================================================
 
 ## Addendum A2 — one more S2 subject: the Slot Context Speed a driver writes for a low- or full-speed device behind a high-speed hub (2026-11-24)
@@ -33,10 +34,10 @@ addendum admits the one ground that is not S1.
 
 **The primary text cited beside it (S1, no admission needed).** xHCI 1.2c's own Appendix I.4.8 (p.597), the record of the
 changes in revision 1.2 ("removed text is marked with strikethrough", p.596), shows the pre-1.2 Slot Context MTT text "Low-
-/Full-speed device (Speed = '1' or '2', and Hub = '0')" as removed. Grades: that the text existed and is marked removed,
-[PRIMARY] (xHCI 1.2c is S1), READ FROM THE PDF'S GEOMETRY (pdfminer rectangles through the lines at y 533, 523 and 512),
-not from a rendered page (`x3_psic_investigation.md` item 10); that the xHCI 1.0 text the VL805 reports (HCIVERSION
-0x0100) carried the same values, [INF]. The removal is not read as forbidding the values; it is read only as the specification
+/Full-speed device (Speed = '1' or '2', and Hub = '0')" as removed. Grades: that the text EXISTED, [PRIMARY] (xHCI 1.2c is
+S1, and the words are in it); that it is MARKED REMOVED, [INF], because the strikethrough is read from the PDF's geometry
+(pdfminer rectangles through the lines at y 533, 523 and 512), not from a rendered page (`x3_psic_investigation.md` item
+10); that the xHCI 1.0 text the VL805 reports (HCIVERSION 0x0100) carried the same values, [INF]. The removal is not read as forbidding the values; it is read only as the specification
 having given them once and giving nothing now.
 
 **Terms: S2's, unchanged, for this subject too.**
@@ -49,8 +50,17 @@ having given them once and giving nothing now.
 - **counted as ONE witness**: Circle's and U-Boot's xHCI drivers follow the same model as Linux, and the rpi tree is Linux;
   their agreement on 1/2 is not corroboration (S2's PCIe rule, applied here; the emulator-source admission's independence
   rule, `GATE0_RESEARCH_PROTOCOL.md:214-216`, not met in writing);
-- **every fact confirmed on the board before anything is built on it beyond the sitting that reads it**: ADR-0090 A1's H31 is
-  that reading (sitting S2); until it is read the convention is [CONV] and its witness [HYP]. The board check is stated in
+- S2's term, VERBATIM (ADR-0088:65): "**every fact is confirmed on the board before anything is built on it** (his 3b;
+  §4.3.1's rule that an assumption not supported by primary documentation or hardware is marked as a hypothesis). Once
+  observed on the board, the fact is a validated observation for this card and firmware, as ADR-0073 S3's park-and-release
+  protocol became at R0535". THE READING APPLIED HERE IS THE TERM'S ESTABLISHED APPLICATION, not a change of it: the image
+  whose sitting READS a fact may carry the code that rests on it, the fact [HYP] until read; nothing beyond that image is
+  built on it. Precedents, both ratified: ADR-0089's probe image carried the PCIe bring-up resting on S2 facts (its H1,
+  "Linux bcm2711.dtsi:552-557", and H3, "Linux :152, :155", docs/adr/0089-native-usb-board-probe.md:521, :523), read at
+  S1; ADR-0090's S2 image carries the VLI_HUB_TT_QUIRK at [HYP] (its H27, "[HYP] rpi-6.12.y xhci-pci.c:30, :471-472,
+  xhci-ring.c:3696-3736", adr_0090_draft.md:920), read at S2. So here: the S2 image carries the convention, ADR-0090
+  A1's H31 is the reading, and nothing beyond S2 (P4 included) is built on it before that reading; until it is read the
+  convention is [CONV] and its witness [HYP]. The board check is stated in
   ADR-0090 A1.6, with the limit the review found: an Address Device failure of every LS/FS device behind the hub is "H20/H31
   NOT SEPARABLE", not a refutation of this subject's fact alone;
 - the licences stay as recorded in `docs/research/usb_native/sources.md`; nothing of them enters the tree but short
