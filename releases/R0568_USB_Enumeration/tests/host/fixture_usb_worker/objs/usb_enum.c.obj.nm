@@ -27,6 +27,7 @@
                  U usbh_hw_civac
                  U usbh_hw_clean
                  U usbh_ival
+                 U usbh_job_purge
                  U usbh_job_push
                  U usbh_job_queued
                  U usbh_log

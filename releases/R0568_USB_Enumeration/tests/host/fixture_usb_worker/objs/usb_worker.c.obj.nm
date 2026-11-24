@@ -2,14 +2,15 @@
                  U usbh_enum_run
                  U usbh_enum_timers
                  U usbh_hub_timers
+0000000000000340 T usbh_job_purge
 00000000000002a0 T usbh_job_push
-0000000000000340 T usbh_job_queued
+0000000000000430 T usbh_job_queued
 0000000000000060 T usbh_log
 0000000000000000 T usbh_ms
 0000000000000110 T usbh_publish
 0000000000000000 B usbh_state
 0000000000000030 T usbh_us
-00000000000003d0 T usbh_worker_step
+00000000000004c0 T usbh_worker_step
                  U usbh_xhci_dead_rs
                  U usbh_xhci_events
                  U usbh_xhci_second

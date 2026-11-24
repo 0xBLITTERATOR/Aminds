@@ -211,6 +211,7 @@ static int run_one(const char *dir, const char *name, int gen)
     }
     if (!strcmp(name, "N26") && usbh_state.lost_seen == 0u) { printf("[FAIL] N26: the ring never filled (lost 0)\n"); ok = 0; }
     if ((!strcmp(name, "N29") || !strcmp(name, "N29stall")) && fu_ctt_count() == 0) { printf("[FAIL] %s: no ClearTTBuffer sent (C-4, C2-7)\n", name); ok = 0; }
+    if (!strcmp(name, "N28") && !fu_torn_done()) { printf("[FAIL] N28: the torn event was never read across its write\n"); ok = 0; }
     if (!strcmp(name, "N20") && usbh_state.late == 0u) { printf("[FAIL] N20: no late event counted\n"); ok = 0; }
     if (!strcmp(name, "N8") && usbh_state.ttq != 0u) { printf("[FAIL] N8: %u TT-quirk waits reached the bound\n", usbh_state.ttq); ok = 0; }
     if (ok) printf("[PASS] %s\n", name);

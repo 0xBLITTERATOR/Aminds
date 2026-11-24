@@ -177,8 +177,11 @@ int fu_dev_report(int d, int ep, uint8_t *buf, uint32_t mps, uint32_t *len)
     if (ms < (uint64_t)fu_devs[d].next_report_ms) return 0;
     fu_devs[d].next_report_ms = (int)ms + period;
     if (fu_sc->int_err_kind == fu_devs[d].kind && fu_devs[d].int_errs < fu_sc->int_err_n && ms >= (uint64_t)fu_sc->int_err_ms) {
-        fu_devs[d].int_errs++;                        /* N12, N30: a Transaction Error on this interrupt IN; the device's toggle advanced */
-        fu_devs[d].toggle[ep] ^= 1;
+        fu_devs[d].int_errs++;                        /* N12, N30: a Transaction Error on this interrupt IN, the device left at DATA1 (the
+                                                       * fake's own convention, spec 11.1 C-1: only a ClearFeature(ENDPOINT_HALT) brings it back
+                                                       * to DATA0, beside the host's Reset Endpoint) [Gate 3 fix, found by K44 surviving: the
+                                                       * toggle used to flip, so a mismatch depended on the count of reports before the error] */
+        fu_devs[d].toggle[ep] = 1;
         return -1;
     }
     if (fu_devs[d].host_reset[ep]) {                  /* the host's toggle reset by Reset Endpoint (TSP 0) */

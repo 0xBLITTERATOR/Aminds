@@ -38,6 +38,9 @@ static char vio_buf[16384];
 static size_t vio_n;
 static uint8_t g_dram[DMA], g_shadow[DMA], g_cw[DMA / 64u];   /* g_cw: the controller wrote the line since the CPU last took it */
 static uint64_t g_mmio_reads;
+static int torn_armed;                  /* 0 none, 1 the next event torn, 2 written torn, 3 done (once a scenario) */
+static uint64_t torn_pa;
+static uint32_t torn_final[3];
 
 void fu_vio(const char *fmt, ...)
 {
@@ -121,6 +124,11 @@ void usbh_hw_civac(const volatile void *p, uint32_t n)
         memcpy((void *)(cpu() + a), g_dram + a, 64);
         memcpy(g_shadow + a, g_dram + a, 64);
         g_cw[a / 64u] = 0u;
+        if (torn_armed == 2 && ((torn_pa - FU_PA) & ~63ull) == a) {   /* C-5: the torn event's other dwords land now */
+            memcpy(g_dram + (torn_pa - FU_PA), torn_final, 12);
+            g_cw[a / 64u] = 1u;
+            torn_armed = 3;
+        }
     }
 }
 
@@ -178,7 +186,6 @@ static uint64_t pend_cmd_pa;
 static int pend_cmd_set;
 static int next_addr = 1;
 static int addr_fails_left;
-static int torn_armed;
 static uint64_t cmd_abort_t;
 static int race_done;
 static uint32_t late_slot;
@@ -232,13 +239,17 @@ static void ev_write(const uint32_t t[4])
     uint64_t pa = er_base + 16ull * er_enq;
     uint32_t d3 = (t[3] & ~1u) | (uint32_t)er_pcs;
 
-    if (torn_armed) {                     /* the torn model (C-5): the cycle dword first, the rest after the next poll */
+    if (torn_armed == 1) {                /* the torn model (C-5): the cycle dword first, over stale dwords; the other three land just after
+                                           * the worker's FIRST civac of the line (usbh_hw_civac), so its first read straddles the write.
+                                           * [Gate 3 fix, found by K38 surviving: the rest used to land after the poll and was then never
+                                           * written (ctl_tick cleared the state first), so N28 had pinned a stale event's acceptance] */
         dw32(pa + 12u, d3);
         dw32(pa + 0u, 0xDEADBEEFu);
         dw32(pa + 4u, 0xDEADBEEFu);
         dw32(pa + 8u, 0xDEADBEEFu);
         torn_armed = 2;
-        memcpy(backlog[1023], t, 16);
+        torn_pa = pa;
+        torn_final[0] = t[0]; torn_final[1] = t[1]; torn_final[2] = t[2];
     } else {
         dw32(pa + 0u, t[0]);
         dw32(pa + 4u, t[1]);
@@ -729,9 +740,6 @@ static void ctl_tick(void)
         if (!SC->crr_stuck) crr = 0;
         abort_pending = 0;
     }
-    if (torn_armed == 2 && fu_t > cmd_abort_t) {
-        torn_armed = 0;
-    }
     if (SC->hse_at_ms && fu_now_ms() >= (uint64_t)SC->hse_at_ms) usbsts |= STS_HSE;
     {   /* Gate 3's second batch: the timed root-port mechanisms */
         static int done_ss, done_erf, done_hd, done_hr;
@@ -963,11 +971,6 @@ void fu_run(const fu_scenario_t *sc, char *out, size_t cap)
         }
         r = usbh_worker_step(&cells);
         if (usbh_state.events == e0 && fu_now_ms() >= 4000u && usbh_state.phase == USB_ST_RUN) g_idle_mmio += g_mmio_reads - m0;
-        if (torn_armed == 2) {                        /* the torn event's other three dwords land after this poll */
-            uint64_t pa = er_base + 16ull * ((er_enq + er_size - 1u) % er_size);
-            dw32(pa + 0u, backlog[1023][0]); dw32(pa + 4u, backlog[1023][1]); dw32(pa + 8u, backlog[1023][2]);
-            torn_armed = 0;
-        }
         if (sc->torn && ran && torn_armed == 0 && fu_now_ms() > 500u && fu_now_ms() < 520u) torn_armed = 1;
         if (!sc->no_drain && fu_t >= next_drain) { drain(out, cap, &n); next_drain = fu_t + FU_MS(100); }
         if (r == 1u && sc->start2) break;
@@ -977,6 +980,7 @@ void fu_run(const fu_scenario_t *sc, char *out, size_t cap)
     g_polls_per_s = (uint64_t)usbh_state.polls * 1000u / (uint64_t)(sc->run_ms ? sc->run_ms : 8000);
 }
 uint64_t fu_idle_mmio(void) { return g_idle_mmio; }
+int fu_torn_done(void) { return torn_armed == 3; }
 uint64_t fu_polls_per_s(void) { return g_polls_per_s; }
 
 uint64_t fu_mmio_reads(void) { return g_mmio_reads; }

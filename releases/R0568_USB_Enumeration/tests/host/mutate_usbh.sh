@@ -188,7 +188,11 @@ M = [   # (id, what, mutation, killers)
  ("K45", "USB_CNTKCTL_CLR_EVNTIS set to 0x10000 in usb_cells.h", edits((CL, "#define USB_CNTKCTL_CLR_EVNTIS 0x20000", "#define USB_CNTKCTL_CLR_EVNTIS 0x10000")), ["T-ENC-U", "U-ELF"]),
  ("K45b", "the bic of USB_CNTKCTL_CLR_EVNTIS deleted from smp_usb_worker.S", edits((D + "smp_usb_worker.S", "    bic     x0, x0, #USB_CNTKCTL_CLR_EVNTIS\n", "")), ["U-ELF"]),
  ("K46", "-fno-jump-tables removed from the four units' flags", edits((CM, '        COMPILE_OPTIONS "-fno-lto;-mno-outline-atomics;-fno-jump-tables;-fno-tree-switch-conversion")', '        COMPILE_OPTIONS "-fno-lto;-mno-outline-atomics;-fno-tree-switch-conversion")')), ["U-ELF"]),
- ("K46b", "-fno-tree-switch-conversion removed from the four units' flags", edits((CM, '        COMPILE_OPTIONS "-fno-lto;-mno-outline-atomics;-fno-jump-tables;-fno-tree-switch-conversion")', '        COMPILE_OPTIONS "-fno-lto;-mno-outline-atomics;-fno-jump-tables")')), ["U-ELF"]),
+ # [K46b: the units hold no value-returning switch today, so the flag's removal alone changes no object (found when K46b survived its first
+ #  run); the mutant therefore also gives usb_xhci.c the value-returning switch the spec's row presupposes, which the flag exists to keep
+ #  out of .rodata]
+ ("K46b", "-fno-tree-switch-conversion removed from a unit holding a value-returning switch", edits((CM, '        COMPILE_OPTIONS "-fno-lto;-mno-outline-atomics;-fno-jump-tables;-fno-tree-switch-conversion")', '        COMPILE_OPTIONS "-fno-lto;-mno-outline-atomics;-fno-jump-tables")'),
+     (XH, "int usbh_mfindex_ok(uint32_t mfindex)", "uint32_t usbh_k46b(uint32_t x);\nuint32_t usbh_k46b(uint32_t x)\n{\n    switch (x) {\n    case 0u: return 7u;\n    case 1u: return 19u;\n    case 2u: return 23u;\n    case 3u: return 41u;\n    case 4u: return 53u;\n    case 5u: return 61u;\n    case 6u: return 83u;\n    case 7u: return 97u;\n    default: return 0u;\n    }\n}\n\nint usbh_mfindex_ok(uint32_t mfindex)")), ["U-ELF"]),
  ("K46c", "a local uint32_t t[12] = {...} added to usb_enum.c", edits((EN, "static uint32_t usbh_buf16(uint32_t ws, uint32_t off)\n{",
      "static uint32_t usbh_buf16(uint32_t ws, uint32_t off)\n{\n    uint32_t t[12] = { 3u, 1u, 4u, 1u, 5u, 9u, 2u, 6u, 5u, 3u, 5u, 8u };\n    if (off > 4000u) return t[off % 12u];")), ["U-SRC", "U-ELF"]),
  ("K46d", "a local struct of 64 bytes = {0} added to usb_hub.c", edits((HU, "static void usbh_hub_abandon_tree(uint32_t ws, uint32_t step, uint32_t cc)\n{",
@@ -199,7 +203,8 @@ M = [   # (id, what, mutation, killers)
  ("K49", "a torn stat read counted as equal", edits((UB, '            usbp_hw_puts(" usb: torn");', '            usbp_hw_puts(" usb: torn");\n            usb0.polls_same++;')), ["T-BOOT"]),
  ("K50", "ClearTTBuffer skipped on a control STALL", edits((EN, "                if (i == 0u && d->tt_id != 0u) {", "                if (i == 0u && d->tt_id != 0u && o->code != CC_STALL) {")), ["T-ENUM N29stall"]),
  ("K51", "the reader VOIDing on a whole hypothesis (H11 refuted by MaxPorts voids C1)", edits((RD, '        if cond == "MaxSlots>=8": v = val("H11", "slots"); return v is not None and int(v) >= 8', '        if cond == "MaxSlots>=8": return s == "CONFIRMED"')), ["T-READ2"]),
- ("K52", "the waiter of an aborted command failed although its own Success completion arrived", edits((XH, "            usbh_enum_cce(cc, EV_SLOT(t[3]), pa);", "            usbh_enum_cce(S.abort_on ? CC_CMD_ABORTED : cc, EV_SLOT(t[3]), pa);")), ["T-ENUM N24race"]),
+ ("K52", "the waiter of an aborted command failed although its own Success completion arrived", edits((XH, "        if (S.cmd_busy && pa == S.cmd_pa) {\n            S.cmd_busy = 0u;", "        if (S.cmd_busy && pa == S.cmd_pa) {\n            uint32_t k52 = S.abort_on;\n            S.cmd_busy = 0u;"),
+     (XH, "            usbh_enum_cce(cc, EV_SLOT(t[3]), pa);", "            usbh_enum_cce(k52 ? CC_CMD_ABORTED : cc, EV_SLOT(t[3]), pa);")), ["T-ENUM N24race"]),
  ("K53", "the V table not closed (C2 on none, T1 without C1's parts)", edits((RD, '"C2": ["C1"], "T1": ["C1", "H12.USB2-protocol-present", "H15"]', '"C2": [], "T1": ["H12.USB2-protocol-present", "H15"]')), ["T-READ2"]),
  ("K54", "a failed hub-port disable releasing the token anyway", edits((HU, "        /* the disable failed after its retry: the hub and its subtree abandoned, the hub's own upstream port disabled */\n        hw = o->ws;",
      "        /* the disable failed after its retry: the hub and its subtree abandoned, the hub's own upstream port disabled */\n        usbh_enum_finish();\n        return 1;\n        hw = o->ws;")), ["T-ENUM N13hubdis"]),
@@ -231,6 +236,11 @@ M = [   # (id, what, mutation, killers)
  ("K75", "the withdrawn narrowing: a 10h set that trips (ii) or (iii) is DEAD before 14h is tried", edits((XH, "    if (!next_nonzero || psic > 3u || !haspast) {", "    for (i = 0u; i < psic; i++) {\n        if (usbh_psi_guard_bad(d10[i])) {\n            return;\n        }\n    }\n    if (!next_nonzero || psic > 3u || !haspast) {")), ["T-ENUM N33n"]),
  ("K76", "guard (iii) alone not applied to the 14h reading", edits((XH, "    for (i = 0u; i < n; i++) {\n        if (usbh_psi_guard_bad(r14[i])) {", "    for (i = 0u; i < n; i++) {\n        if (PSI_PSIV(r14[i]) == SPD_ID_FS || PSI_PSIV(r14[i]) == SPD_ID_LS) {")), ["T-ENUM N33o"]),
 ]
+# EQUIVALENT MUTANTS, argued in docs/gate3_record.md (section 6): their survival is printed [EQUIV] and is not a failure; a kill is fine too
+EQUIV = {"K4": "the CPU never stores to an IN buffer between its zeroing (civac'd) and its transfer, and every read after a completion is "
+               "preceded by its own civac: no dirty or stale line can reach the read, with or without the pre-doorbell civac",
+         "K10": "the worker runs ONE job at a time (spec 6.6's 'one device past E3 at a time', the record's [CONV]): no second port is reset "
+                "before the first job ends or passes E8, wherever the token is taken"}
 def reset():
     subprocess.run(["git", "-C", S, "reset", "-q", "--hard"], check=True)
     subprocess.run(["git", "-C", S, "clean", "-fdq"], check=True)
@@ -244,7 +254,7 @@ for k in need:
     bad += not ok
 if bad:
     print("mutate_usbh: %d killer(s) fail on the unmutated clone: no reading" % bad); sys.exit(2)
-nk = 0
+nk = 0; neq = 0
 for mid, what, mut, ks in M:
     if ONLY and mid not in ONLY: continue
     reset()
@@ -260,12 +270,15 @@ for mid, what, mut, ks in M:
     if killers:
         nk += 1
         print("  [PASS] %s KILLED (%s): %s" % (mid, what, "; ".join("%s: %s" % kw for kw in killers)))
+    elif mid in EQUIV:
+        print("  [EQUIV] %s survived, an equivalent mutant (%s): %s" % (mid, what, EQUIV[mid]))
+        neq += 1
     else:
         print("  [FAIL] %s SURVIVED (%s): %s" % (mid, what, "; ".join(k for k in ks)))
         bad += 1
 reset()
 n = len([m for m in M if not ONLY or m[0] in ONLY])
-print("mutate_usbh: %d of %d mutant(s) killed%s" % (nk, n, "" if not bad else ", %d SURVIVED" % bad))
+print("mutate_usbh: %d of %d mutant(s) killed, %d equivalent (argued)%s" % (nk, n, neq, "" if not bad else ", %d SURVIVED" % bad))
 sys.exit(1 if bad else 0)
 PY
 rc=$?
