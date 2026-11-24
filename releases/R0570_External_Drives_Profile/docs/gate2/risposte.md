@@ -37,7 +37,7 @@ DEFECTS OF THE QUESTION, RECORDED (they do not change his answer; they are why i
      or lost (if the timer raises the line again first), nor that a timer-made deselect during a write
      ends DF3's run at DF3's next word boundary.
   Both are put to him for confirmation, in the full neutral form, on the ratification sheet
-  docs/gate2/ratifica.txt.
+  docs/gate2/ratifica.md.
 
 APPLIED (2026-11-24): ADR-0091 D4.6 (decided (b); its consequences declared at revision 3; option (a)
 under Alternatives, designed and rejected for now, reopened by R-XD-PBON); spec 5.5 (5.5b decided, the

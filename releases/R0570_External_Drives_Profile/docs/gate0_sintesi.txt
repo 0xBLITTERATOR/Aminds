@@ -1,6 +1,6 @@
 R0570 - Gate 0: sintesi (2026-11-24, revisione 2)
 
-Stato al 2026-11-24, sera (aggiunto): il Gate 2 cieco ha bloccato due volte; la revisione 3 applica tutti i rilievi (docs/gate2/response_1.md, docs/gate2/response_2.txt). L'ADR è ora ADR-0091 (ADR-0090 è di R0568). Hai risposto a G1, M1, M3, M4 e a D-PBON (b); la ratifica di ADR-0091 e la conferma di D-PBON con le sue conseguenze sono nel foglio docs/gate2/ratifica.txt. Il testo qui sotto è quello di Gate 0, lasciato com'era.
+Stato al 2026-11-24, sera (aggiunto): il Gate 2 cieco ha bloccato due volte; la revisione 3 applica tutti i rilievi (docs/gate2/response_1.md, docs/gate2/response_2.md). L'ADR è ora ADR-0091 (ADR-0090 è di R0568). Hai risposto a G1, M1, M3, M4 e a D-PBON (b); la ratifica di ADR-0091 e la conferma di D-PBON con le sue conseguenze sono nel foglio docs/gate2/ratifica.md. Il testo qui sotto è quello di Gate 0, lasciato com'era.
 
 Dove siamo
 - Le tue risposte alle domande della Roadmap (R1-R6) sono registrate parola per parola in docs/roadmap/risposte_roadmap.md e applicate alle bozze: milestone nuovo "External Drives" con il suo file di stato, accanto a SIMD Paths e Native USB Input; in parallelo con Native USB da subito; tre release; fino a tre drive esterni (DF1-DF3); l'accettazione con quattro boot in una sola seduta.

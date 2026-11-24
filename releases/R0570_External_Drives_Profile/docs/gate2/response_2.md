@@ -4,7 +4,7 @@ Date: 2026-11-24. Branch r0570-gate0 at 882a61c1.
 Model: Opus 5.5 (the session in force; Gate 1 rework, a recorded rule-14 deviation, as revisions 1-2).
 Revised to revision 3: docs/adr_0091_draft.txt, specs/external_drives_machine.txt, R0570_External_Drives_Profile.md,
 docs/gate0_research.md, docs/gate0_sintesi.txt (the sheet); docs/gate2/risposte.md edited in place; docs/gate2/response_1.md
-annotated (N2-5). New: docs/gate2/ratifica.txt (the Italian ratification sheet).
+annotated (N2-5). New: docs/gate2/ratifica.md (the Italian ratification sheet).
 No src/ change. No build, no host run (the texts needed none).
 
 ======================================================================
@@ -90,7 +90,7 @@ C2-9  The D-PBON record and the questions.                                  APPL
   - ADR-0091: "he chose (b)" and "the evidence on which he chose" restated as "he answered (b) on the question
     recorded in risposte.md" and "the evidence shown to him ... scoped too broadly"; "None open" replaced by the
     ratification of ADR-0091 and the confirmation of D-PBON (b) as restated.
-  - docs/gate2/ratifica.txt (new, Italian): asks him to ratify ADR-0091 and re-presents D-PBON in full neutral form,
+  - docs/gate2/ratifica.md (new, Italian): asks him to ratify ADR-0091 and re-presents D-PBON in full neutral form,
     both options with their costs, (b)'s restated consequences, the claims scoped to the runs.
 
 ======================================================================

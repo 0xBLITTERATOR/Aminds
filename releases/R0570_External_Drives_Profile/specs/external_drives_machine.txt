@@ -1,6 +1,6 @@
 R0570 - SPECIFICATION (Gate 1 draft, revision 2, 2026-11-24): the external drives DF1-DF3 in the machine, behind AM_EXT_DRIVES
 
-Status: DRAFT, revision 3 (2026-11-24), after the blind Gate 2 attempt 2 (narrow; BLOCKED: B2-1, B2-2, C2-1..C2-9, N2-1..N2-12; docs/gate2/blind_review_2.md; dispositions docs/gate2/response_2.txt). Not ratified. It specifies ADR-0091 revision 3 (../docs/adr_0091_draft.txt) at the code level. Where it and the ADR disagree, the ADR wins and this file is fixed. Section 5.5 implements D-PBON as he answered it, (b), with its consequences restated (B2-2); option (a), designed at revision 2 and rejected for now, is kept in Annex A, reopened by register row R-XD-PBON.
+Status: DRAFT, revision 3 (2026-11-24), after the blind Gate 2 attempt 2 (narrow; BLOCKED: B2-1, B2-2, C2-1..C2-9, N2-1..N2-12; docs/gate2/blind_review_2.md; dispositions docs/gate2/response_2.md). Not ratified. It specifies ADR-0091 revision 3 (../docs/adr_0091_draft.txt) at the code level. Where it and the ADR disagree, the ADR wins and this file is fixed. Section 5.5 implements D-PBON as he answered it, (b), with its consequences restated (B2-2); option (a), designed at revision 2 and rejected for now, is kept in Annex A, reopened by register row R-XD-PBON.
 Tree: every file:line is at main 2b1a3c27.
 Grades: [SRC] Authorized source sentence; [MODEL] software on the model; [HOST-T] host wall time; [INF] inference; [CONV] convention; [REPO] repository fact; [DECIDE-G3] a detail Gate 3 fixes within the stated bound, recorded in its Gate 3 record.
 

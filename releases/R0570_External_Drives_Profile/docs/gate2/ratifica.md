@@ -2,7 +2,7 @@ R0570 - Foglio di ratifica (2026-11-24)
 
 Che cosa ti chiedo: (1) di ratificare ADR-0091, revisione 3; (2) di confermare la tua risposta a D-PBON, ora che le sue conseguenze sono scritte per intero. Più sotto, i punti ancora aperti.
 
-Stato: la revisione cieca del Gate 2 ha bloccato due volte (tentativo 1: docs/gate2/blind_review_1.md; tentativo 2, ristretto: docs/gate2/blind_review_2.md). Ogni rilievo è stato applicato (docs/gate2/response_1.md, docs/gate2/response_2.txt). Il secondo revisore ha scritto che dopo queste correzioni "a mechanical check of the changed lines should then suffice".
+Stato: la revisione cieca del Gate 2 ha bloccato due volte (tentativo 1: docs/gate2/blind_review_1.md; tentativo 2, ristretto: docs/gate2/blind_review_2.md). Ogni rilievo è stato applicato (docs/gate2/response_1.md, docs/gate2/response_2.md). Il secondo revisore ha scritto che dopo queste correzioni "a mechanical check of the changed lines should then suffice".
 
 ======================================================================
 1. ADR-0091 - i drive esterni DF1-DF3 come profili di macchina (docs/adr_0091_draft.txt, revisione 3)
