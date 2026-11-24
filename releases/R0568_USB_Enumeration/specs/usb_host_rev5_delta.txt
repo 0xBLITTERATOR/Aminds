@@ -99,7 +99,8 @@ A7  REPLACE :385-388 (W5) with:
               "13-10H" [PRIMARY for that row only], the lineage [HYP] and his N-9 "a: fermare il controller
               (Recommended)"; p.481 and Figure 7-1's last row read 14h, which the witness keeps observable), and, when fewer than four are logged and the Next pointer is non-zero and the
               dword lies inside the extent, the one dword after them (the witness, never used); with Next = 0 NO
-              witness is read (REV N-7); the "psi" record (7.2) WRITTEN NOW, before the checks; then:
+              witness is read (REV N-7); then the rules below, the "psi" record (7.2) written after the selection, before
+              DEAD is declared (the N-9 change's check N-10):
               - exactly one dword with PLT (7:6) = 0, PSIV (3:0) != 0 and PSIM (31:16) x 1000^PSIE (5:4) = 480,000,000
                 b/s, else [psic]; HS := its PSIV [PRIMARY, p.481-482];
               - no dword (any PLT) with PSIV 1 or 2, else [psic] (A1.3.3 (ii), his C-4 "a: fermare il controller
@@ -110,11 +111,14 @@ A7  REPLACE :385-388 (W5) with:
                 0; grounded on the pre-1.2 text of Appendix I.4.8 and the lineage, HYP by ADR-0088 Addendum A2; H31];
                 a HS device behind a hub takes the HS PSIV [CONV, REV N-4].
           DATED CHANGE, 2026-11-24, his N-9 "b: tollerare 14h (Recommended)" (A1.3.2): the rules above are applied
-          first to the PSIC dwords from 10h; if they hold NO symmetric 480 Mb/s dword (none, not "more than one") and
-          neither (ii) nor (iii) fires on them, the SAME rules are applied to the 14h reading - the PSIC dwords from
-          14h - provided its dwords lie inside the extent (Next != 0) and PSIC <= 3 (so all are in the psi record: the
-          10h set plus the witness); if the 14h reading gives the HS PSIV, it is used, the psi record carries at=14
-          and a note what=psi14 n=<the PSIV> is logged; otherwise [psic]. No MMIO read is added: the 14h reading is the
+          first to the PSIC dwords from 10h for the SELECTION (the first rule above): exactly one symmetric 480 Mb/s
+          dword -> the 10h reading is used; more than one -> [psic]; NONE -> the 14h reading is tried - the PSIC dwords
+          from 14h - provided its dwords lie inside the extent (Next != 0) and PSIC <= 3 (so all are in the psi record:
+          the 10h set plus the witness), and if it holds exactly one symmetric 480 Mb/s dword it is used, the psi record
+          carries at=14 and a note what=psi14 n=<the PSIV> is logged. The guards (ii) and (iii) then judge ONLY THE
+          READING USED; a guard that fires, or no reading selected, is [psic]. (Second dated change, 2026-11-24: C-7 fix
+          (a) of the N-9 change's mechanical check - the 10h set's guards no longer stop the 14h reading; his two
+          readings confirmed, "a: confermo le due letture (Recommended)".) No MMIO read is added: the 14h reading is the
           10h set's dwords after the first, plus the witness, all read already.
           The rate is computed by a loop of at most three multiplications by 1,000 in 64 bits (no table, no division: U4,
           U3). The Speed IDs are kept in usbh_state; the up record's psic= is unchanged.
@@ -160,7 +164,7 @@ A17 AMEND :617: "(after a FAIL past B7, or at a status line, 6.12)" -> "(after a
 A18 INSERT AFTER :623 (the up record's packing line):
       psi   psic=<n> d=<0x%08x[,0x%08x...]> past=<0x%08x|-> hs=<n|-> fs=<n|-> ls=<n|-> at=<10|14|->
             [a psic | nlogged << 4 | haspast << 7 | hs << 8 | fs << 12; b..e the logged PSI dwords (at most four), then
-            past; f ls | at14 << 4 (at=: the reading the HS PSIV came from, his N-9 b)] (only when the USB 2 capability's PSIC != 0; written at W5 BEFORE its checks, so it precedes a
+            past; f ls | at14 << 4 (at=: the reading the HS PSIV came from, his N-9 b)] (only when the USB 2 capability's PSIC != 0; written at W5 after the selection, before DEAD is declared (N-10), so it precedes a
             "dead why=psic"; past only when fewer than four dwords are logged and it lies inside the extent; "-" for a
             value not found; A1.5)
 
@@ -246,7 +250,10 @@ A30 AMEND 11.3: N1 (:933) "nominal" now under the fake's PSIC 1 (A27): the trans
           = 0 with PSIC 1 at 10h -> RUN, the psi record with past=- (no witness read: REV N-7). DATED CHANGE, his N-9 b:
           (k) PSIC 1, 10h = 0x00000000 and 14h = 0x00000000 -> DEAD psic (neither reading); (l) Next = 0, PSIC 1, 10h =
           0x00000000, 14h = 0x01E00023 -> DEAD psic (no 14h reading where the extent is unknown; the fake fails any read
-          of 14h in this case); (m) PSIC 1, 10h = 0x00000000, 14h = 0x01E00021 (PSIV 1) -> DEAD psic (the guards apply to
+          of 14h in this case); (n) PSIC 1, 10h = 0x00050031 (PSIV 1, 5 Gb/s: not 480, so no selection at 10h) and 14h =
+          0x01E00023 -> RUN via 14h, at=14 (C-7 fix (a): the 10h set's guard does not stop the 14h reading); (o) PSIC 2,
+          10h = 0x00000000, 14h = 0x01E00023, 18h = 0x000C0026 (12 Mb/s, PSIV 6) -> DEAD psic (guard (iii) on the 14h
+          reading; the check's N-9); (m) PSIC 1, 10h = 0x00000000, 14h = 0x01E00021 (PSIV 1) -> DEAD psic (the guards apply to
           the 14h reading too).
       N34 the root-port speed check (A1.3.4): PSIC 1, the internal hub's port reporting speed 1 after its reset ->
           abandoned, PED written 1 BEFORE the token is released, err step=E2 cc=0 act=abandon, note what=speed; the same
@@ -265,8 +272,8 @@ A32 AMEND 13 (:1060-1085):
         U's ELF (its per-rule results equal B's F ELF's; F-1, W9-4 on the shipped ELF, recorded separately; A1.4), the
         flip scan passes on it ...".
       AMEND AT-5 (:1071): "T-ENC-U, T-INTV, T-CELLS, T-BOOT pass" -> "... pass, with revision 5's scenarios (B4, B5)".
-      AMEND AT-6 (:1072): "T-ENUM passes" -> "T-ENUM passes, N1-N35 (N33 (a)-(m))".
-      AMEND AT-8 (:1074-1075): "every mutant of section 12 killed" -> "every mutant of section 12, K1-K74, killed".
+      AMEND AT-6 (:1072): "T-ENUM passes" -> "T-ENUM passes, N1-N35 (N33 (a)-(o))".
+      AMEND AT-8 (:1074-1075): "every mutant of section 12 killed" -> "every mutant of section 12, K1-K76, killed".
       AMEND AT-10 (:1078-1080): "every H18-H29 row" -> "every H18-H31 row".
       AMEND AT-12 (:1083-1085): add "Done at Gate 3 step 1 against S1b (docs/gate3/a1_impact.md §4): every [P2:Hn]
         stands but [P2:H12]'s part 'PSIC = 0', replaced by A1.3; D15.5's stacked rule does not apply (A1.7 I-6)."
@@ -376,6 +383,8 @@ B7 The mutants (mutate_usbh.sh, the R0562/R0564/R0567 pattern; each must be kill
    | K72 | the 14h reading taken with Next = 0 | T-ENUM N33 (l) (the fake's 14h-read failure; DEAD psic expected) |
    | K73 | the guards (ii), (iii) not applied to the 14h reading | T-ENUM N33 (m) (DEAD psic expected) |
    | K74 | the reader reading H30 CONFIRMED on at=14 | T-READ2 (l) |
+   | K75 | the withdrawn narrowing restored: a 10h set that trips (ii) or (iii) is DEAD before 14h is tried | T-ENUM N33 (n) (RUN expected) |
+   | K76 | guard (iii) alone not applied to the 14h reading | T-ENUM N33 (o) (DEAD psic expected) |
    Not a mutant: the notify flag set unconditionally AFTER usb0_prop returns (no scenario distinguishes it from before:
    every path after the call reaches the flag; an equivalent mutant, recorded). Its conditional variant is K69.
 B8 Not changed: T-INTV, T-CELLS, T-MMU-U, T-WORKER and its self-test (no new instruction class: the PSI read is

@@ -56,7 +56,8 @@ CHE COSA CAMBIA CON L'EMENDAMENTO A1 (le tue risposte del 2026-11-24)
   memoria e bus master spenti (come in R0567: "a: sì, come in R0567"). Nel log: "cmd=" sulla riga del messaggio (S1 e S1b:
   0x00100146) e "cmd0=" sulla riga della BAR (atteso 0x00000000/0x00100000). Sono informazioni, non condizioni.
 - Le velocita' USB 2 (la tua "a: convenzione dichiarata"): il core 3 legge e scrive nel log la parola PSI del
-  controller (la riga "[USBH] psi ...", prima a 10h e, se li' non c'e', a 14h: la tua "b: tollerare 14h"), prende da li' il valore
+  controller (la riga "[USBH] psi ...", prima a 10h e, se li' non c'e' nessuna parola simmetrica a 480 Mb/s, a 14h: la tua "b:
+  tollerare 14h"), prende da li' il valore
   dell'alta velocita' (l'hub dentro il VL805), e per la tastiera e il mouse (bassa velocita') e il joystick (piena
   velocita') dietro l'hub usa 2 e 1, una convenzione dichiarata. La specifica xHCI 1.2c non li definisce in questo caso
   [DEDOTTO, nelle parti lette]; la sua appendice I.4.8 riporta quei valori [PRIMARIA che il testo c'e'] come testo tolto
