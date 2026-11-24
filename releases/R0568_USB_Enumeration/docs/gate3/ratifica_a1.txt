@@ -1,0 +1,51 @@
+R0568 - DA RATIFICARE: L'EMENDAMENTO A1 DELL'ADR-0090 (dopo il Gate 2 cieco)
+==========================================================================
+
+Data: 2026-11-24. Testi: docs/adr_0090_a1_draft.txt (l'emendamento), specs/usb_host_rev5_delta.txt (la revisione 5 della
+specifica), docs/gate3/sitting_plan_a1.txt (il foglio della seduta S2). Nessun codice e' scritto prima della tua ratifica.
+
+PERCHE' C'E'. Al Gate 3 di R0568 ho letto le correzioni di R0567 (l'emendamento A1 dell'ADR-0089) e le sedute S1 e S1b
+contro l'ADR-0090 che hai ratificato il 23. Tre punti cambiavano una regola ratificata e te li ho portati; le tue risposte
+del 2026-11-24, come ricevute:
+- X-1 e X-2: "a: sì, come in R0567 (Recommended)";
+- F-1 (la lettura di AT-4): "a: sì, come R0567 (Recommended)";
+- X-3: "a: convenzione dichiarata (Recommended)".
+L'emendamento le scrive nel testo dell'ADR-0090, con le fonti, e raccoglie anche le sedici correzioni meccaniche
+(i nomi, l'immagine di serie kernel8-r0569-shipped, la sonda di R0567 alla revisione 5, la seduta non impilata, ...).
+
+CHE COSA DICE, IN BREVE
+1. Il controller USB viene staccato dal bus (Command = 0 dalla configurazione PCI, controllato il collegamento prima) a
+   ogni errore dell'avvio DOPO il messaggio alla VideoCore, non solo dopo la scrittura del passo B7: S1 e S1b hanno
+   mostrato che e' il messaggio stesso ad accendere memoria e bus master (0x00100146). Prima di misurare la BAR si
+   scrive Command 0 e si rilegge (cmd0= nel log). E' la regola che hai scelto per R0567.
+2. Le velocita' USB 2. Il controller dice PSIC = 1 (S1b): la velocita' alta e' definita da una parola PSI che la sonda
+   non ha mai letto. Il core 3 la legge e la scrive nel log (la riga psi), prende da li' il valore dell'alta velocita' e,
+   se non c'e' una parola simmetrica a 480 Mb/s, si ferma ("dead why=psic"). Per la tastiera e il mouse (bassa velocita')
+   e il joystick (piena velocita') dietro l'hub usa 2 e 1: e' una CONVENZIONE DICHIARATA, perche' la specifica xHCI 1.2c
+   non definisce questi valori quando PSIC non e' zero (la revisione 1.2 ha tolto proprio quei valori); Linux, U-Boot e
+   Circle usano 1 e 2. La S2 e' la conferma; la smentita e' scritta prima della seduta (tutti i dispositivi lenti
+   lasciati al passo dell'indirizzo, mentre l'hub c'e'). Nessun avvio in piu'.
+3. AT-4: per il controllo check_den_worker.sh vale "R0568 non aggiunge nessun nuovo rifiuto"; il difetto vecchio W9-4
+   resta scritto a parte (F-1).
+4. La seduta S2 resta UN SOLO AVVIO, da sola (non impilata), col rientro su kernel8-r0569-shipped.
+
+LE SCELTE DELLA SESSIONE DENTRO LE TUE RISPOSTE (le puoi cambiare ratificando; l'emendamento dice cosa cambia)
+- (A1-i) il segno "messaggio inviato" si alza subito PRIMA del messaggio, come in R0567;
+- (A1-ii) la riga del messaggio scrive anche cmd= (cosi' la S2 rivede da sola cio' che S1 e S1b hanno visto);
+- (A1-iii) la lettura delle parole PSI non esce dalla struttura del controller, e scrive nel log anche la parola dopo
+  l'ultima (se la parola PSI fosse a 14h invece che a 10h, la S2 lo mostra);
+- (A1-iv) se il controller definisse da se' la bassa o la piena velocita', il core 3 si ferma invece di usare la
+  convenzione (non e' il caso di questa scheda);
+- (A1-v) un dispositivo su una porta del controller con una velocita' diversa da quella alta viene lasciato, non ferma
+  tutto il controller (variante: fermarlo, "dead why=psic");
+- (A1-vi) come il lettore decide H31 (confermata, smentita, "mixed");
+- (A1-vii) il core 0 non ripete i campioni dell'errore asincrono che la sonda di R0567 faceva (isr_a).
+
+LA DOMANDA
+D1. Ratifichi l'emendamento A1 dell'ADR-0090 come scritto, con la revisione 5 della specifica e il foglio della S2, e con
+    le scelte (A1-i)-(A1-vii) come sono? (Consigliato: si'.)
+      a: ratifico (Recommended)
+      b: ratifico, ma cambio una o piu' scelte (dimmi quali)
+      c: no, ne parliamo
+
+DA DECIDERE: niente altro. X-1, X-2, X-3 e F-1 sono gia' le tue risposte; le scelte sopra stanno dentro di esse.

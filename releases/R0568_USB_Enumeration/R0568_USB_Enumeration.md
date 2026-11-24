@@ -1,6 +1,16 @@
 R0568 - NATIVE USB INPUT, P3: ENUMERATION ON CORE 3 (the worker, the xHCI host, the hub and its TT, plug and unplug)
 ====================================================================================================================
 
+Status (2026-11-24, later): ADR-0090 AMENDMENT A1 DRAFTED, texts only, no code (docs/adr_0090_a1_draft.txt; the spec's
+revision 5 as a delta, specs/usb_host_rev5_delta.txt; the S2 sheet revised, docs/gate3/sitting_plan_a1.txt; his sheet
+docs/gate3/ratifica_a1.txt, one question). It carries his answers of 2026-11-24 (docs/gate3/risposte_a1_impact.md): X-1
+and X-2 "a: sì, come in R0567 (Recommended)" (the disable on every FAIL after the notify; Command 0 before BAR0 is
+sized), F-1 "a: sì, come R0567 (Recommended)" (AT-4: no new rejection), X-3 "a: convenzione dichiarata (Recommended)"
+(the PSI dwords read and logged, HS from them, FS 1 and LS 2 behind the hub as a declared convention; H30, H31 read at
+S2, their refutation signatures named before the sitting; docs/gate3/x3_psic_investigation.md), and the sixteen class
+(i) items of docs/gate3/a1_impact.md. Next: the coordinator's blind Gate 2, then his ratification, then Gate 3 step 2.
+(2026-11-24: the status below said Gate 3 stopped with three items with him, true only until his answers. Fixed, not
+worked around.)
 Status (2026-11-24): GATE 3 STOPPED AT ITS STEP 1 (the impact of ADR-0089 Amendment A1 and of S1/S1b;
 docs/gate3/a1_impact.md). main (405589f7: R0569 and R0567 FROZEN) merged in at 13b013fe. Three items are changes to
 ratified text, his to decide: X-1 core 0's disable after a start = 2 is latched at B7's Command write, but the notify
@@ -109,11 +119,16 @@ ACCEPTANCE (final; spec 13)
         answer: the release records it and a corrective release follows (Roadmap §9B, Contingency).
 - AT-11 ADR-0088's owed row (the four USB 2.0 package files) discharged, the Gate 2 reviewer accepting
         docs/gate0/sources_r0568.md §2.
+- AT-1b (ADR-0090 A1, draft) ADR-0090 Amendment A1 RATIFIED after a blind Gate 2, before any code of A1's. AT-4 read by A1.4:
+        the den and flip scans add no new rejection on U's ELF (F-1, W9-4 on the shipped ELF, recorded separately). AT-10's
+        rows run to H31 (A1.6).
 - AT-12 Every [P2:Hn] of ADR-0090 re-read against S1's reading and recorded before the S2 image is built; in the
         stacked case of his D2 (a), ADR-0090 D15.5's tolerance rule applied instead, and read_s2.py run with --s1 on boot
         1's capture (a VOID verdict is not a reading of P3).
 
-SITTING. S2, one boot (docs/gate1/sitting_plan.md): the USB-host image, Spooky Town (a copy), the keyboard in the upper
+SITTING. (2026-11-24, ADR-0090 A1 draft: one boot of its own, not stacked - S1b passed and R0567 froze before P3; the
+sheet is docs/gate3/sitting_plan_a1.txt, rollback kernel8-r0569-shipped; the text below is the ratified Gate 1 form.)
+S2, one boot (docs/gate1/sitting_plan.md): the USB-host image, Spooky Town (a copy), the keyboard in the upper
 black socket, the mouse in the upper blue, the joystick in the lower black, replugged into the lower blue during the
 demo; he reports "demo come sempre si/no". Batching: joins any visit already scheduled; if S1 fails, by his D2 (a), the
 corrective P2 release's visit, as its second boot, made only after "[USBP] RESULT PASS" on the first.
@@ -139,7 +154,7 @@ GATES
 | 0 research | DONE 2026-11-23 | Opus 5.5 (rule-14 deviation) | docs/gate0_research.md, docs/gate0/ |
 | 1 specification | DONE 2026-11-23 | Opus 5.5 (rule-14 deviation) | docs/adr_0090_draft.md, docs/adr_0088_a1_draft.md, specs/usb_host.md, docs/gate1/ |
 | 2 blind review, ratification | PASSED (attempts 1-3 BLOCKED, applied, revisions 2-4; the mechanical check of attempt 3's lines); RATIFIED 2026-11-23 | Opus (gate-architecture-review) | docs/gate2/, docs/gate0/risposte.md |
-| 3 tests and implementation | STOPPED AT STEP 1, 2026-11-24: X-1, X-2, X-3 with him | Opus (gate-new-mechanism-implementation) | docs/gate3/a1_impact.md |
+| 3 tests and implementation | STOPPED AT STEP 1, 2026-11-24; his answers received; ADR-0090 A1 drafted, to a blind Gate 2 and his ratification before step 2 | Opus (gate-new-mechanism-implementation) | docs/gate3/a1_impact.md, docs/adr_0090_a1_draft.txt |
 | 4 acceptance (host + S2) | - | Opus; the sitting is his | - |
 | 5 freeze | - | Sonnet | - |
 
