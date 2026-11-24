@@ -4307,7 +4307,7 @@ target_link_libraries(r0570_bus_trace_xd PRIVATE aminds_machine_xd_check)
 add_test(NAME r0570_units COMMAND test_xd_units)
 add_test(NAME r0570_layout COMMAND test_xd_layout)
 add_test(NAME r0570_cores_layout COMMAND test_cores_xd_layout)
-add_test(NAME r0570_hunks COMMAND bash ${R0570_TESTS}/check_xd_hunks.sh)
+# r0570_hunks (check_xd_hunks.sh) RETIRED at R0570's freeze, 2026-11-24 (spec 12.10): it guarded the release's diff, not the tree.
 add_test(NAME r0570_mutants COMMAND bash ${R0570_TESTS}/mutate_r0570.sh ${CMAKE_SOURCE_DIR})
 add_test(NAME r0570_identity COMMAND bash ${R0570_TESTS}/build_identity_r0570.sh)
 add_test(NAME r0570_kickstart COMMAND bash ${R0570_TESTS}/kickstart_r0570.sh ${CMAKE_BINARY_DIR})
@@ -5197,8 +5197,6 @@ add_custom_target(verify
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0570 the XD layouts - the offset of Denise in the XD and the XD+cores machines, ADR-0091 D4.1, ADR-0080 D3.3..."
     COMMAND $<TARGET_FILE:test_xd_layout>
     COMMAND $<TARGET_FILE:test_cores_xd_layout>
-    COMMAND ${CMAKE_COMMAND} -E echo "Checking R0570 the release-local hunk check - every XD hunk under AM_EXT_DRIVES, retired at the freeze..."
-    COMMAND bash ${R0570_TESTS}/check_xd_hunks.sh
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0542 Part B the cores board structure - the wiring, the loop prints, the image kinds, the token table, the pair noinline, ADR-0081 D10.6-D10.7, D17..."
     COMMAND bash ${CMAKE_SOURCE_DIR}/tests/check_cores_board_structure.sh
     COMMAND bash ${CMAKE_SOURCE_DIR}/tests/check_cores_board_structure.sh --selftest
