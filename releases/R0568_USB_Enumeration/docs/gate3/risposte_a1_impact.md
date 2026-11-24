@@ -79,3 +79,24 @@ His answer: **"a: fermare il controller (Recommended)"**
 His answer: **"a: no, si scrive NON SEPARABILE (Recommended)"**
 
 **C-5**, the flip scan, was not put to him. The coordinating session keeps the flip scan's ratified "passes", so his F-1 answer is not extended beyond `check_den_worker.sh`.
+
+### The same four questions, verbatim as put (Italian), 2026-11-24
+
+*(Added after A1's blind Gate 2 attempt 2, B-3. The section above renders the questions and options in English; the texts below are the ones he saw. The coordinating session adds them from its own record of the questions. Fixed, not worked around.)*
+
+**B-2.** Question: "R0568, B-2. La convenzione 1 e 2 poggia sui driver Linux, U-Boot e Circle, ma l'ADR-0088 li ammette solo per tre argomenti: il PCIe, il messaggio alla VideoCore e i difetti noti del VL805. Come la fondiamo?"
+- Option "a: aggiunta all'ADR-0088 (Recommended)": "Un'aggiunta all'ADR-0088 ammette un quarto argomento, solo come ipotesi e alle versioni già fissate: il valore di velocità che un driver scrive per un dispositivo lento dietro un hub veloce. Si cita anche il vecchio testo della specifica (Appendice I.4.8, "Speed = '1' or '2'"). È la base vera della convenzione, detta per intero. Costo: un'aggiunta da ratificare."
+- Option "b: solo la specifica": "La convenzione si appoggia solo al vecchio testo della specifica stessa (Appendice I.4.8) e alla tabella 7-13, e la frase sui tre driver si toglie. Le fonti ammesse restano quelle di oggi. Costo: la base è più debole, perché che quel testo valga per l'xHCI 1.0 del VL805 è solo una deduzione."
+
+**C-4.** Question: "R0568, C-4. Se il controller definisse lui stesso un valore 1 o 2 per qualche velocità, la nostra convenzione 1/2 diventerebbe ambigua. Cosa facciamo in quel caso?"
+- Option "a: fermare il controller (Recommended)": "Il controller viene dichiarato morto (DEAD "psic") con il motivo scritto, invece di usare valori ambigui. Sul VL805 non succede: S1b legge un solo valore, 3. Costo: un caso di test e un mutante in più."
+- Option "b: usare comunque la convenzione": "Si va avanti con 1 e 2. Costo: su un controller fatto così il valore scritto potrebbe voler dire un'altra velocità."
+
+**N-9.** Question: "R0568, N-9. La specifica è incoerente su dove sta la descrizione della velocità: il testo principale e Linux dicono da 10h, una nota dice 0Ch (su S1b vale 0). Se sulla scheda fosse invece a 14h, cosa facciamo?"
+- Option "a: fermare il controller (Recommended)": "Si segue la specifica e Linux (10h). Se a 10h non c'è l'alta velocità, il controller è DEAD "psic", e la riga di avvio mostra la parola a 14h. Costo: in quel caso S2 non legge niente dell'enumerazione e serve un altro avvio."
+- Option "b: tollerare 14h": "Se a 10h non c'è ma a 14h c'è l'alta velocità a 480 Mb/s, si va avanti usando quella, e lo si registra come osservazione. Risparmia un avvio in quel caso. Costo: legge un indirizzo che la specifica non indica per quel dato."
+- Defect of the question, recorded: "il testo principale ... dicono da 10h" is contested by the reviewer (N-7 of attempt 2: Figure 7-1's last row agrees with 14h). "la riga di avvio" is in the design the `[USBH] psi` record line printed by core 0's drain (the N-9 deviation of `a1_response_1.md`).
+
+**C-1.** Question: "R0568, C-1. Se l'Address Device fallisce su tastiera, mouse o joystick, la causa può essere la convenzione 1/2, ma anche l'hub o i campi del traduttore (TT): da S2 non si distinguono. Aggiungiamo un tentativo che provi a separarle?"
+- Option "a: no, si scrive NON SEPARABILE (Recommended)": "Il lettore stampa "H20/H31 NOT SEPARABLE", come si è già fatto in R0567, e se succede si decide dopo. Nessun codice in più."
+- Option "b: sì, un secondo tentativo": "Si aggiunge un secondo tentativo di Address Device con un'altra modalità (BSR = 1). Costo: più codice, e non è provato che distingua davvero le cause."
