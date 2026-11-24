@@ -34,6 +34,10 @@
 #ifdef AM_USB_PROBE
 #include "usb_probe.h"     /* R0567 (ADR-0089 D6.4) - the USB board probe: AMINDS_USB_PROBE images only */
 #endif
+#ifdef AM_CORES_USB
+#include "usb_boot.h"      /* R0568 (ADR-0090 D3, D13.7, D14) - the USB host's core-0 part: AMINDS_USB_HOST images only */
+#include "smp_usb_ctx.h"   /* R0568 (ADR-0090 D3.2, D6.4) - core 3's descriptor and the shared cells */
+#endif
 #include "am_sd_rpi4.h"    /* R0463 (ADR-0059 D2/D3) - the EMMC2 block device */
 #include "am_storage_rpi4.h" /* R0463 (ADR-0059 D4/D5/D6) - the storage file  */
 #include "aminds/am_disk_medium.h" /* R0462 (ADR-0061 D1) - the diskette      */
@@ -2499,6 +2503,9 @@ static void ks_on_status(void *ctx, uint64_t seconds)
     put_dec((g_audio.max_drain_gap * 1000000u) / freq);
 #ifdef AM_CORES_FLIP
     fc_status();            /* R0546 (ADR-0084 D7.1): the flip block in the place of " vs: off", in flip images only */
+#ifdef AM_CORES_USB
+    usb0_status_field();    /* R0568 (ADR-0090 D14.3; spec 3.3 (d) as corrected by G3-F1 a): " usb: ..." only; its whole lines after the newline */
+#endif
 #else
     vs_status();            /* R0510-B */
 #endif
@@ -3568,6 +3575,11 @@ void kernel_main(uint64_t entry_exception_level)
      * calibration image alike; core 2 reloads it in its wait */
     g_flip_ctx.shared = (uint64_t)(uintptr_t)&g_flip_shared;
 #endif
+#ifdef AM_CORES_USB
+    /* R0568 (ADR-0090 D3.2; spec 3.3 (b)): the USB worker's descriptor, after the flip core's and, as it, before the release by an
+     * address-of expression only (smp_flip_ctx.h's form; only the other descriptor fills lie between it and the release) */
+    g_usb_ctx.cells = (uint64_t)(uintptr_t)&g_usb_cells;
+#endif
 #ifdef AM_CORES
     /* R0542 (ADR-0081 D2.4): the worker's descriptor, filled IMMEDIATELY before the release by address-of expressions only - no machine state
      * is read (am_machine_init has not run). Core 1 reads it after the release (core 0's dsb sy and sev in the release order these stores);
@@ -3598,6 +3610,9 @@ void kernel_main(uint64_t entry_exception_level)
 #endif
 #ifdef AM_USB_PROBE
     usb_probe_run();    /* R0567 (ADR-0089 D6.4): core 0, before the machine's first stage and the mailbox's handover */
+#endif
+#ifdef AM_CORES_USB
+    usb_boot_run();     /* R0568 (ADR-0090 D3.1; spec 3.3 (c)): core 0's B0-B9 at R0567's point - PCIe, the VL805, BAR0, the start word */
 #endif
 
     marker("5 C environment live, machine model linked");

@@ -328,6 +328,10 @@ option(AMINDS_DISK_MENU "R0564 (ADR-0086): the F12 disk menu - the menu unit and
 # by any computed default; with it OFF every image is what it was, byte for byte (releases/R0567_USB_Board_Probe/tests/host/build_identity_r0567.sh).
 # Refusals R0567-1..5 are below R0564's.
 option(AMINDS_USB_PROBE "R0567 (ADR-0089): the USB board probe - on core 0 at initialisation, the BCM2711 PCIe root complex, the VL805 notify, the xHCI registers and one command round trip, every result printed as [USBP] lines; research only (needs AMINDS_FLIP_CORE and AMINDS_KICKSTART_ROM; OFF = byte-identical images)" OFF)
+# R0568 (ADR-0090 D2 with Amendment A1, RATIFIED by Francesco 2026-11-23 and 2026-11-24, "a: ratifico (Recommended)"; spec revision 5, 2): the USB host
+# on core 3. OFF by default and never set ON by any computed default; with it OFF every image is what it was, byte for byte
+# (releases/R0568_USB_Enumeration/tests/host/build_identity_r0568.sh). Refusals R0568-1..6 are below R0567's.
+option(AMINDS_USB_HOST "R0568 (ADR-0090): the USB host on core 3 - core 0 brings up PCIe and the VL805 at initialisation, core 3 runs the xHCI, the internal hub and enumeration, polled on its own event stream; no device is passed to the guest (P4); research only (needs AMINDS_FLIP_CORE and AMINDS_KICKSTART_ROM; OFF = byte-identical images)" OFF)
 option(AMINDS_FLIP_CAL "R0546 (ADR-0084 D9): the calibration image of sitting (a) - no machine (AM_CORES_FLIP_CAL; needs AMINDS_FLIP_CORE; refused with AMINDS_KICKSTART_ROM, AMINDS_SMP_CORES, AMINDS_BOARD_HASH)" OFF)
 
 # R0510-B: the vblank-aligned deferred flip. WITHDRAWN AS DEFAULT after the
@@ -439,6 +443,9 @@ if(AMINDS_SMP)
     endif()
     if(AMINDS_USB_PROBE)
         string(APPEND _img_cfg " usb-probe=on")     # R0567 (ADR-0089 D2.4): after disk-menu=on, before disk=
+    endif()
+    if(AMINDS_USB_HOST)
+        string(APPEND _img_cfg " usb-host=on")      # R0568 (spec 2): at R0567's place, after disk-menu=on, before disk=
     endif()
 endif()
 if(NOT AMINDS_IMAGE_NAME)
@@ -832,6 +839,29 @@ endif()
 if(AMINDS_USB_PROBE)
     add_compile_definitions(AM_USB_PROBE=1)   # R0567: every edit of an existing file is under #ifdef AM_USB_PROBE
 endif()
+# R0568 (ADR-0090 D2.2; spec 2): the USB host's refusals, each saying what to type, then its one definition and the configure witness
+if(AMINDS_USB_HOST AND AMINDS_USB_PROBE)                                             # R0568-1
+    message(FATAL_ERROR "R0568: AMINDS_USB_HOST=ON with AMINDS_USB_PROBE=ON is refused - one USB instrument per image; both take the init slot after the secondary release (ADR-0090 D2.2). Type -DAMINDS_USB_PROBE=OFF.")
+endif()
+if(AMINDS_USB_HOST AND NOT AMINDS_FLIP_CORE)                                         # R0568-2
+    message(FATAL_ERROR "R0568: AMINDS_USB_HOST=ON needs AMINDS_FLIP_CORE=ON - the image is the shipped configuration plus the host, and core 3's branch follows core 2's (ADR-0090 D2.2, D4 U1). Type -DAMINDS_FLIP_CORE=ON (or leave it out).")
+endif()
+if(AMINDS_USB_HOST AND NOT AMINDS_KICKSTART_ROM)                                     # R0568-3
+    message(FATAL_ERROR "R0568: AMINDS_USB_HOST=ON needs AMINDS_KICKSTART_ROM - the machine runs beside the host, so the same boot reads it undisturbed (ADR-0090 D2.2). Type -DAMINDS_KICKSTART_ROM=<the ROM's absolute path>.")
+endif()
+if(AMINDS_USB_HOST AND AMINDS_BOARD_HASH)                                            # R0568-4
+    message(FATAL_ERROR "R0568: AMINDS_USB_HOST=ON with AMINDS_BOARD_HASH=ON is refused - the hash image must not be perturbed (ADR-0090 D2.2). Type -DAMINDS_BOARD_HASH=OFF.")
+endif()
+if(AMINDS_USB_HOST AND AMINDS_CORES_K)                                               # R0568-5
+    message(FATAL_ERROR "R0568: AMINDS_USB_HOST=ON with AMINDS_CORES_K=ON is refused - one research instrument per image (ADR-0090 D2.2). Type -DAMINDS_CORES_K=OFF.")
+endif()
+if(AMINDS_USB_HOST AND AMINDS_CORE0_PROBE)                                           # R0568-6
+    message(FATAL_ERROR "R0568: AMINDS_USB_HOST=ON with AMINDS_CORE0_PROBE=ON is refused - one research instrument per image (ADR-0090 D2.2). Type -DAMINDS_CORE0_PROBE=OFF.")
+endif()
+if(AMINDS_USB_HOST)
+    add_compile_definitions(AM_CORES_USB=1)   # R0568: every edit of an existing C or assembly file is under #ifdef AM_CORES_USB
+    message(STATUS "R0568 usb host: ON")      # the build scripts' witness (R-CORES-STALEDIR's form)
+endif()
 if(AMINDS_DISK_MENU)
     add_compile_definitions(AMINDS_DISK_MENU=1)
 endif()
@@ -980,6 +1010,15 @@ endif()
 # them. By R0479's lesson above their host target is the release's own tests (root CMakeLists.txt, R0567's block).
 if(AMINDS_USB_PROBE)
     target_sources(aminds_rpi4_boot PRIVATE pcie_rpi4.c usb_probe.c)
+endif()
+# R0568 (ADR-0090 D1.1; spec 2): the USB host's units, beside the probe's - under the option. The four worker units carry the flip worker's
+# flags (ADR-0084 D1.2) plus -fno-jump-tables and -fno-tree-switch-conversion (no .rodata reachable from core 3: Gate 2 C-7, C2-3); core 0's
+# unit and the cells -fno-lto. By R0479's lesson their host targets are the release's own tests (root CMakeLists.txt, R0568's block).
+if(AMINDS_USB_HOST)
+    target_sources(aminds_rpi4_boot PRIVATE pcie_rpi4.c usb_boot.c smp_usb_ctx.c smp_usb_worker.S usb_worker.c usb_xhci.c usb_enum.c usb_hub.c)
+    set_source_files_properties(usb_worker.c usb_xhci.c usb_enum.c usb_hub.c PROPERTIES
+        COMPILE_OPTIONS "-fno-lto;-mno-outline-atomics;-fno-jump-tables;-fno-tree-switch-conversion")
+    set_source_files_properties(usb_boot.c smp_usb_ctx.c PROPERTIES COMPILE_OPTIONS "-fno-lto")
 endif()
 
 if(AMINDS_SUBSTRATE_PROBE)

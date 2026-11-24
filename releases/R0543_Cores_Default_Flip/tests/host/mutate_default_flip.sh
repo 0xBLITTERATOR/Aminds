@@ -95,7 +95,11 @@ def fresh():
               # [Amended by ADR-0089 (R0567), RATIFIED by Francesco 2026-11-23 ("a: ratifico (D1 a) (Recommended)"): R0567's declared directory is copied
               #  too (the twelfth layer of the pre-R0542 view, and CD1, take R0567's patches of mmu.c, main.c and the board CMakeLists off first).
               #  Found by R0567 Gate 3's first full verify (the unmutated copy failed CD1). Nothing else changes.]
-              "releases/R0567_USB_Board_Probe/tests/host/declared"):
+              "releases/R0567_USB_Board_Probe/tests/host/declared",
+              # [Amended by ADR-0090 (R0568), RATIFIED by Francesco 2026-11-23 ("a: ratifico (Recommended)"): R0568's declared directory is copied
+              #  too (the thirteenth layer of the pre-R0542 view, and CD1, take R0568's patches of mmu.c, main.c, the board CMakeLists and
+              #  check_smp_release.sh off first). Nothing else changes.]
+              "releases/R0568_USB_Enumeration/tests/host/declared"):
         shutil.copytree(os.path.join(ROOT, d), os.path.join(T, d))
     os.makedirs(os.path.join(T, "releases/R0542_Denise_Core1_Board/tests/host"), exist_ok=True)
     shutil.copy(os.path.join(ROOT, "releases/R0542_Denise_Core1_Board/tests/host/cores_sitting_rule.py"), os.path.join(T, "releases/R0542_Denise_Core1_Board/tests/host/cores_sitting_rule.py"))
