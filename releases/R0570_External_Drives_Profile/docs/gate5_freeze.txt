@@ -86,8 +86,22 @@ deviation, the model the subagent was given. Gate 3 ran on Opus (rule 13), Gate 
   - No delivery: the shipped image is unchanged.
   - Next: P2 (the drives on the board and the configuration), at Gate 0.
 
-9. After the merge
-  Recorded below by the follow-up commit on main (the merge commit, the verify on a clean clone of it, the shipped-image rebuild and cmp).
+9. After the merge (recorded 2026-11-24 by the follow-up commit on main)
+  - The merge commit 4f87ec40 (main 74e5a65c, which had not moved, plus r0570-gate0 at 401f42e1, the freeze commit; --no-ff; its tree equals
+    the branch's: git diff 401f42e1 4f87ec40 lists nothing). Pushed: main and r0570-gate0.
+  - The full verify on a clean clone of 4f87ec40 (/home/francesco/aminds-build/r0570-freeze-verify, cloned from /home/francesco/projects/Aminds,
+    git status empty), `cmake -B build-verify`, `TMPDIR=/home/francesco/aminds-build/tmp nice -n 19 cmake --build build-verify -j3 --target
+    verify` under flock -x /home/francesco/aminds-build/.timing.lock, alone: QUEUED and START 20:46:19, END 22:24:29. VERIFY_EXIT=0,
+    34,908 [PASS], 0 [FAIL], 2 [SKIP] (by design, as at Gate 3). 34,908 = 34,923 - 15, the 15 lines of the retired check_xd_hunks.sh: the
+    count predicted in section 5, exact. R0536 T10 and T11 and R0541 T-WAKE-LAT passed at the first run; no rerun. Log
+    /home/francesco/aminds-build/r0570-freeze-verify1.log (50,954 lines, sha256 4f2e85433ff80eb84c72bd09c57185a8f105bd71d85402470ba31b6184bcd42b).
+    The clone was removed afterwards.
+  - The shipped image rebuilt from 4f87ec40 by releases/R0569_Disk_Menu_Long_Names/tests/target/build_shipped_r0569.sh, from a git archive outside
+    every work tree (output /home/francesco/aminds-build/r0570-ship-merge.out): "R0569 SHIPPED: ALL CHECKS PASS": kernel8.img
+    daf1645b552206406cac621abf6eec9b7b48480a770aab1a3cf9dda6dfbb8c0a built twice cmp-identical, ELF a84c6bf7...; CONTROL b01d846d... = the
+    stacked F; shipped vs control one byte; check_rpi4_boot_image 41 PASS. `cmp` of it against
+    /home/francesco/aminds-target-images/kernel8-r0569-shipped/kernel8-r0569-shipped.img: IDENTICAL (no output, exit 0). The delivery
+    directory was not touched.
 
 10. Deviations
   1. Gate 5 ran on Opus 5.5, not Sonnet (the model the subagent was given): a recorded rule-14 deviation.
