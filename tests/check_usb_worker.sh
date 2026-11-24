@@ -41,10 +41,12 @@ else
 fi
 echo "=== R0568 check_usb_worker.sh: U1-U12 on ${WHAT}$([ "${SELF}" -eq 1 ] && echo ', selftest') ==="
 if [ "${SELF}" -eq 1 ]; then
-    exec python3 -I -B "${ROOT}/tests/usb_worker_scan.py" "${IN[@]}" --selftest
+    python3 -I -B "${ROOT}/tests/usb_worker_scan.py" "${IN[@]}" --selftest
+    exit $?   # [not exec: exec replaced the shell and skipped the EXIT trap, leaving its scratch directory behind (R0567's lesson)]
 fi
 if [ -z "${ELF}" ]; then
     echo "  [SKIP] U1-U12 on an ELF: no USB-host image given (USBH_ELF unset; the build scripts set it, spec 5.3)"
     exit 0
 fi
-exec python3 -I -B "${ROOT}/tests/usb_worker_scan.py" "${IN[@]}"
+python3 -I -B "${ROOT}/tests/usb_worker_scan.py" "${IN[@]}"
+exit $?
