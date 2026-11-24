@@ -1,25 +1,37 @@
-R0570 - Gate 0: sintesi (2026-11-24)
+R0570 - Gate 0: sintesi (2026-11-24, revisione 2)
 
-Cosa propongo
-- Una Roadmap v2.4 con un milestone nuovo, "External Drives" (nome da scegliere): DF1-DF3 come profili di macchina dell'A500, DF0 da solo per default, il menu F12 con quattro schede (F1-F4) e una spia per drive. Bozza: docs/roadmap/roadmap_v2_4_delta_draft.txt e la nota roadmap_v2_4_covering_note_draft.txt.
-- Due release: P1 = R0570, i drive nella macchina dietro il profilo (solo PC, nessuna seduta); P2, la board (file di configurazione, un'immagine per drive, scambio per drive), le schede e le spie, una sola seduta.
+Dove siamo
+- Le tue risposte alle domande della Roadmap (R1-R6) sono registrate parola per parola in docs/roadmap/risposte_roadmap.txt e applicate alle bozze: milestone nuovo "External Drives" con il suo file di stato, accanto a SIMD Paths e Native USB Input; in parallelo con Native USB da subito; tre release; fino a tre drive esterni (DF1-DF3); l'accettazione con quattro boot in una sola seduta.
+- Le tre release: P1 = R0570, i drive nella macchina dietro il profilo (solo PC); P2, i drive sulla board e il file di configurazione, provati sul PC (il cambio dell'ordine di avvio rivisto da solo); P3, le schede F1-F4, le spie e l'unica seduta.
+- Resta una sola domanda di Roadmap: la tua approvazione del testo v2.4 (docs/roadmap/roadmap_v2_4_delta_draft.txt). Se a G1 rispondi (b), tre punti del testo cambiano (la riga "Companion To", il paragrafo "No Manifest change", una frase della revisione): conviene rispondere a G1 prima di approvare.
+- Le domande di release stanno con la loro release: G1, M1-M4 con R0570 (ora); B1-B2 con P2; I1-I5 con P3. S1 è già decisa dalla tua R5 a (quattro boot).
 
-Cosa dicono le fonti
-- La spia del drive segue il motore: AHRM node018F, "DSKMOTOR* also controls the activity light on the front of the disk drive"; il connettore interno J10 ha il piedino 4 "MTR0D*(led)". Che ogni drive accenda la sua spia secondo il proprio motore memorizzato è una mia lettura, non una frase. Il colore della spia e il cablaggio del LED sul case dell'A500 non sono in nessuna fonte ammessa.
-- Il lampeggio in scrittura non esiste sull'hardware: è una nostra aggiunta, dichiarata. La scrittura si legge per drive dalle parole che il drive stesso memorizza; il bit WRITE di DSKLEN da solo non basta (resta a 1 a riposo, $4000, node0192) e DSKBYTR non dice quale drive (node0193).
-- Il Manifest prevede già i profili con dispositivi collegati (§2.4, §15.2) e non serve modificarlo per costruirli. Però per DF1-DF3 non dà un criterio di correttezza (§4.3 lo definisce solo con l'Oracolo): per loro vale "test sul PC contro l'AHRM, determinismo, board uguale al PC". Va scritto da qualche parte (domanda G1).
+Cosa dicono le fonti (invariato)
+- La spia del drive segue il motore: AHRM node018F, "DSKMOTOR* also controls the activity light on the front of the disk drive"; J10 piedino 4 "MTR0D*(led)" (node0114). Che ogni drive segua il proprio motore memorizzato è una mia lettura. Colore e cablaggio del LED sul case: nessuna fonte.
+- Il lampeggio in scrittura è una nostra aggiunta. La scrittura si legge per drive dalle parole che il drive memorizza: il bit WRITE di DSKLEN resta a 1 a riposo ($4000, node0192) e DSKBYTR non dice quale drive (node0193).
+- La SD oggi si legge dopo che la macchina è composta: per scegliere il profilo dalla scheda va letta prima (P2).
+- I numeri del 16/11 (+0,3 % sul PC, memoria libera, Oracolo) sono di prima di R0563 e R0565: li rimisuro al Gate 3. La board non è mai stata misurata; il rischio principale è la regola L su Spooky Town (margine 2.615 us).
 
-Cosa ho trovato oggi sul codice
-- Il drive (am_drive.c) non è cambiato dal 16/11; la patch di prova si applica ancora tranne un pezzo, solo per contesto (R0565 ha aggiunto una funzione nello stesso punto).
-- La scheda SD oggi si legge DOPO che la macchina è composta: per scegliere il profilo dalla scheda bisogna leggerla prima (un cambio dell'ordine di avvio, in P2).
-- I numeri del 16/11 (costo +0,3 % sul PC, memoria libera, Oracolo) sono di prima di R0563 e R0565: li rimisuro al Gate 3. La board non è mai stata misurata.
+Le domande di R0570 (neutrali; [consigliata] indica la mia raccomandazione)
 
-Costi e rischi
-- Il rischio principale è la regola L su Spooky Town (margine 2.615 us al caso peggiore): la legge la board.
-- Ogni drive collegato toglie al Workbench circa 23 KB di memoria (come sull'A500 vero, secondo il ROM sul modello).
+G1 - Il Manifest e i profili che il Reference non può eseguire.
+  a) [consigliata] Nessuna modifica: la Roadmap e l'ADR-0090 scrivono che DF1-DF3 si verificano con test sul PC contro l'AHRM, Kickstart sul modello, determinismo e board uguale al PC. Perché: §2.4 e §15.2 prevedono già i profili, l'Oracolo resta su DF0. Costo: la regola vive in un ADR, il prossimo profilo la ridiscute.
+  b) Un emendamento del Manifest (§4.3, §17.8). Perché: la regola diventa costituzionale per ogni profilo futuro. Costo: una revisione del Manifest con revisione cieca e tua ratifica prima del Gate 1; tre punti della Roadmap v2.4 cambiano.
 
-Le domande per te (dettagli e costi nei due file)
-- Roadmap: R1 milestone nuovo o dentro SIMD Paths; R2 il nome; R3 l'ordine rispetto a Native USB (in parallelo ora, dopo P4, o dopo P6); R4 due o tre release; R5 i boot dell'accettazione; R6 subito tre drive esterni o solo DF1.
-- R0570: G1 il Manifest (nessuna modifica o un emendamento); M1 il codice nuovo sempre presente o dietro un'opzione spenta (immagini identiche fino a P2); M2 Opus ai Gate 2-3; M3 solo PAL o anche NTSC; M4 due drive selezionati insieme; B1 dove sta la configurazione; B2 un dischetto all'accensione per drive; S1 i boot per DF1; I1-I5 tasti, ritmo del lampeggio, legenda, "not connected" o "non collegato", uno scambio alla volta o per drive.
+M1 - Come entra il codice nuovo nella macchina.
+  a) Sempre presente (quattro posti drive). Perché: un solo codice, nessun #ifdef nella macchina. Costo: le immagini di default cambiano già con P1, senza seduta fino a P3.
+  b) [consigliata] Dietro un'opzione di build spenta per default fino a P3. Perché: immagini di default identiche byte per byte fino a P3 (come R0541 e Native USB); l'unica seduta legge tutto. Costo: per un po' due forme del confronto del drive in src/machine.
 
-Nessun file src/ toccato, nessun ADR posato, nessuna Roadmap resa corrente, niente sulla board.
+M2 - Il modello per R0570.
+  a) [consigliata] Opus ai Gate 2 e 3 (regola 13: stato nuovo della macchina, il ciclo del bus cambia). Costo: tempo del modello.
+  b) Sonnet ovunque, Opus solo se lo chiede un risultato del Gate 4. Perché: lo schema è stato provato il 16/11. Costo: le parti mai provate (hash, numero di drive nelle API, PBON su SEL3*) restano a Sonnet.
+
+M3 - Quali profili.
+  a) [consigliata] Solo PAL: DF0, +DF1, +DF1-DF2, +DF1-DF3. Perché: la board è PAL. Costo: una macchina NTSC con drive esterni richiederebbe un'altra release.
+  b) PAL e NTSC, otto profili. Perché: simmetria con i due standard di ADR-0020. Costo: quattro profili che nessuna immagine usa, ciascuno da testare.
+
+M4 - Due drive selezionati insieme (nessuna fonte dice cosa succede).
+  a) [consigliata] Una convenzione: dati e indice dal drive di numero più basso, linee di stato in AND, un contatore dei casi. Perché: deterministico e osservabile. Costo: è una convenzione, non l'hardware.
+  b) Tutti i drive selezionati consegnano e il controller vede l'AND dei flussi. Perché: più vicino al filo a collettore aperto (mia lettura). Costo: più lavoro, comunque senza fonte, un flusso inutilizzabile.
+
+Nessun file src/ toccato, nessun ADR posato, nessuna Roadmap resa corrente, niente sulla board, nessuna build.

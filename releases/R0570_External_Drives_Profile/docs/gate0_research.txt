@@ -6,12 +6,14 @@ Tree read: every file:line below was opened at 2b1a3c27.
 Model in force: Opus 5.5 (claude-opus-5-5), the session in force. The Gate Model Policy default for Gate 0 is Sonnet (docs/guides/CONCURRENT_RELEASE_PROTOCOL.md rules 11, 13), so this is a recorded rule-14 deviation (CLAUDE.md, "Model changes are never a reason to stop"), as R0566 and R0569 recorded theirs. Effort: not observable from this session.
 Host use: reading only (git, grep, sed, sha256sum, and one `patch --dry-run` that writes nothing). No build, no host experiment: the Mac's full verify held the timing lock (/home/francesco/aminds-build/.timing.lock, HELD at 07:22). Every host figure below is the 2026-11-16 research's, measured at main 47e73207, and is cited as such.
 No src/ change. No ADR placed. No Roadmap file made current. No board action. The ROM and the ADFs were not opened.
+Revision 2 (2026-11-24): his answers to the Roadmap questions R1-R6 applied (docs/roadmap/risposte_roadmap.txt): a milestone of its own, "External Drives"; in parallel with Native USB Input now; THREE releases - P1 = R0570 the drives in the machine, P2 the drives on the board and the configuration (proved on the PC), P3 the F1-F4 tabs, the lights and the one sitting; up to three external drives; the four-boot acceptance. Where this record said "P2" for the menu, the tabs, the lights, the shipped image's switch or the sitting, it now says P3.
 Status: a proposal for Francesco. Architectural Authority (Manifest §6.3): every decision below is his; where this record says "proposed" it means proposed.
 
 Companion files (this folder):
   docs/gate0/sources_r0570.txt                         - the sweep and the new extracts (node018F, node0114, node0192, node0193, node01AA)
   docs/roadmap/roadmap_v2_4_delta_draft.txt             - the Roadmap v2.4 draft, as a delta against v2.3
-  docs/roadmap/roadmap_v2_4_covering_note_draft.txt     - its covering note, with the milestone-level questions
+  docs/roadmap/roadmap_v2_4_covering_note_draft.txt     - its covering note: R1-R6 answered, his approval of the text open
+  docs/roadmap/risposte_roadmap.txt                     - his answers to R1-R6, as received
   docs/gate0_sintesi.txt                                - the Italian summary
 
 ======================================================================
@@ -169,7 +171,7 @@ docs/research/osd_drives/sources_ground_truth.txt, sections A1-A6, holds the ver
   - ADR-0061: D3.1 (wire the internal drive), D3.4-D3.6, D4.4, D6 (the three entries), A1's closure row P7, the "Future implications" line on DF1-DF3. Amendment A3 (A1, A2 exist).
   - ADR-0069 (the hash groups, D3, D4) and ADR-0063 D2(e) (the medium's write tap): amendments; their letters at Gate 1.
   - ADR-0031 (disk DMA): only if M5's convention lands in the controller rather than in the bus; else untouched.
-  - P2's, listed so nothing is missed: ADR-0059 D6 ("/aminds/disks/ ... spelled once") and D4's call list (a configuration read); ADR-0070 (the board hash: the record names the profile; the "disk insert" grammar has no drive number); ADR-0071 (the swap: D3, D6, D11 per drive; the new rule that one image is never in two drives); ADR-0086 (D3.2 keys, D3.3 rows, D3.4 the view, D7 the swap and the drive word, D8): Amendment A3.
+  - P2's and P3's, listed so nothing is missed. P2's: ADR-0059 D6 ("/aminds/disks/ ... spelled once") and D4's call list (a configuration read); ADR-0070 (the board hash: the record names the profile; the "disk insert" grammar has no drive number); ADR-0071 (the swap: D3, D6, D11 per drive; the new rule that one image is never in two drives). P3's: ADR-0086 (D3.2 keys, D3.3 rows, D3.4 the view, D7 the swap and the drive word, D8): Amendment A3.
   A new ADR is proposed for the decision itself, ADR-0090 "External drives as machine profiles" (number free: docs/adr/ ends at 0089), carrying P-a..P-d, the profile objects, the Oracle rule and the amendment list, as ADR-0086 did for the Disk Menu.
 
 ======================================================================
@@ -191,12 +193,12 @@ docs/research/osd_drives/sources_ground_truth.txt, sections A1-A6, holds the ver
 
 6.3 The default and what DF1-DF3 hold at power-on.
   - Default (P-b): no file -> the DF0-only profile, which is today's object (am_machine_profile_a500_pal, its new member 0); the shipped image then composes today's machine (the same drives, the same wiring; its output proved equal by section 8.1, not by cmp).
-  - With a file connecting DF1-DFn: the drives are connected and EMPTY at power-on; the menu inserts into them (P2). Kickstart 1.3 mounts an empty standard drive, polls it and steps it to test its change latch (2026-11-16 experiment 2.2, 47e73207), and it costs about 19.1 KB of chip RAM and 4 KB of other RAM per mounted drive (experiment 2.4; Workbench 1.3's free memory 887,200 -> 864,056 bytes with one). This is the real A500's behaviour as far as the ROM on the model shows it; he will see less free memory with drives connected [model evidence].
+  - With a file connecting DF1-DFn: the drives are connected and EMPTY at power-on; the menu inserts into them (P3). Kickstart 1.3 mounts an empty standard drive, polls it and steps it to test its change latch (2026-11-16 experiment 2.2, 47e73207), and it costs about 19.1 KB of chip RAM and 4 KB of other RAM per mounted drive (experiment 2.4; Workbench 1.3's free memory 887,200 -> 864,056 bytes with one). This is the real A500's behaviour as far as the ROM on the model shows it; he will see less free memory with drives connected [model evidence].
   - A power-on diskette per drive (question B2): useful for the board's DF1 determinism row, because the board-hash images refuse a swap (ADR-0070 D1; ADR-0086 D8.3), so in a hash image DF1 can hold a diskette only if it is there at power-on.
   - Changing the file takes a reboot (the profile is fixed for the machine's life). The real hardware's "connect a drive with the power on" is not proposed and not sourced.
 
 ======================================================================
-7. THE MENU'S TABS AND THE ICON (P2's; outline so the milestone's scope is honest)
+7. THE MENU'S TABS AND THE ICON (P3's, with T4-T5 P2's; outline so the milestone's scope is honest)
 ======================================================================
 
 Read at 2b1a3c27: src/hal/rpi4/am_disk_menu.h, src/hal/rpi4/main.c ks_menu_step (:3181-3272), ADR-0086 D2-D8 and A1, A2.
@@ -219,8 +221,8 @@ Read at 2b1a3c27: src/hal/rpi4/am_disk_menu.h, src/hal/rpi4/main.c ks_menu_step 
 
 8.2 The images. Two ways, his choice (question M1):
   (a) The machine always carries the four slots; the DF0 profile is proved by 8.1. The default images CHANGE at P1 (the struct, the bus's compare, the code): not byte-identical, so rule L on Spooky Town must be read on the board in the release that ships it, and the claim "the shipped image's behaviour is unchanged" rests on 8.1, not on cmp.
-  (b) The change sits behind a build option, off by default (in src/machine like AM_CORES, the precedent of R0541: "the cores schedule built behind AM_CORES (default images byte-identical)", CLAUDE.md item 1), until the release that switches it on with the board's half (P2). Until then the default images are cmp-identical to 2b1a3c27's (provable at Gate 3 by building both and comparing, as R0567 did: "the default images cmp-identical at B and R", git log 2b1a3c27). The host builds the option ON for its tests and its Oracle runs. Cost: two shapes of the bus's drive compare for one or two releases, and #ifdef in am_bus.c, am_drive.c, am_machine.c, am_chipset.c.
-  Either way, once the shipped image carries the capability (P2), it is not byte-identical to today's: P-b's "the shipped image stays as today" can only mean "the same machine, the same free memory, the same Oracle verdict when no drive is configured", shown by 8.1 and by the board rows of section 13, not by cmp. This is stated plainly so the claim is not over-read.
+  (b) The change sits behind a build option, off by default (in src/machine like AM_CORES, the precedent of R0541: "the cores schedule built behind AM_CORES (default images byte-identical)", CLAUDE.md item 1), until the release that switches it on in the shipped image (P3; P2's board images under test build it on). Until then the default images are cmp-identical to 2b1a3c27's (provable at Gate 3 by building both and comparing, as R0567 did: "the default images cmp-identical at B and R", git log 2b1a3c27). The host builds the option ON for its tests and its Oracle runs. Cost: two shapes of the bus's drive compare for one or two releases, and #ifdef in am_bus.c, am_drive.c, am_machine.c, am_chipset.c.
+  Either way, once the shipped image carries the capability (P3), it is not byte-identical to today's: P-b's "the shipped image stays as today" can only mean "the same machine, the same free memory, the same Oracle verdict when no drive is configured", shown by 8.1 and by the board rows of section 13, not by cmp. This is stated plainly so the claim is not over-read.
 
 8.3 The DF1-DF3 profiles.
   - They fail the Oracle against the Reference by construction (2026-11-16: Workbench 1.3 3,056 frame fields differ, the demos one row of field 105; experiment 3) and are not run against it (P-a).
@@ -235,7 +237,7 @@ Read at 2b1a3c27: src/hal/rpi4/am_disk_menu.h, src/hal/rpi4/main.c ks_menu_step 
   - Machine memory: +38,608 B in am_machine_t (three drives, measured 47e73207), +24 B in am_bus_t (pointers; the merged word adds 8).
   - Board memory (P2): about 2.7 MB per external drive (medium, mirror, card image), 8.1 MB for three; .bss today 10,248,224 B (R0565 gate5_freeze.md:26) on a 1 GB board.
   - Guest memory: only with drives connected, about 23 KB per mounted drive (6.3).
-  - The menu (P2): with the menu closed, zero (P-d); open, one row render per icon toggle (7, T7).
+  - The menu (P3): with the menu closed, zero (P-d); open, one row render per icon toggle (7, T7).
 
 ======================================================================
 10. RISKS
@@ -270,7 +272,8 @@ Read at 2b1a3c27: src/hal/rpi4/am_disk_menu.h, src/hal/rpi4/main.c ks_menu_step 
 ======================================================================
 
   - P1 (R0570): YES, in the rule's sense. It adds machine state (three drive instances, the selects PB4-PB6, the sense AND, the identification answer), a new element carried by the profile (ADR-0020's first since its ratification), a change of the bus process's per-colour-clock schedule (the merged compare), and new taps' arguments. It is a singleton release (rule 3). Proposed: Gates 2 and 3 on Opus (rule 13), Gates 0, 1, 5 on Sonnet; Gate 2 a blind review, as ADR-0086's and ADR-0089's were.
-  - P2: the board's per-drive HAL, the configuration read before composition (6.2), the menu's tabs and icon: extends established patterns (ADR-0086, ADR-0071, ADR-0059), but the boot-order change touches initialisation. Proposed: its own Gate 0 decides; the default is Sonnet, Opus if that Gate 0 finds the boot order to be new architecture.
+  - P2: the board's per-drive HAL and the configuration read before composition (6.2): extends established patterns (ADR-0071, ADR-0059), but the boot-order change touches initialisation. Proposed: its own Gate 0 decides; the default is Sonnet, Opus if that Gate 0 finds the boot order to be new architecture.
+  - P3: the menu's tabs and lights (ADR-0086 A3): an established pattern; Sonnet unless its own Gate 0 finds otherwise.
   - The decision is his to confirm (question M2).
 
 ======================================================================
@@ -284,18 +287,25 @@ What the host proves (R0570, Gate 3; no sitting):
   - Kickstart 1.3 on the model with each profile: the burst, the mount, the polling, the free memory, a DF1 volume for a diskette (counts and hashes only, no pixel, no ROM or ADF byte, as 2026-11-16 did);
   - determinism: two host runs with the DF1-DF3 profile equal at every barrier.
 
-What only the board can say (P2's one sitting; a table of kernel / log / outcome will lead the run sheet, his rule):
+What only the board can say (P3's one sitting, the milestone's only one, his R5 a; a table of kernel / log / outcome will lead the run sheet, his rule):
   boot 1  the candidate shipped image, no configuration file, Spooky Town: rule L in every window, menu closed and opened once (the merged compare's cost, K1).
   boot 2  the board-hash image, DF0 profile, Workbench 1.3: the board Oracle PASS (the DF0 profile unchanged on the board).
   boot 3  the same kernel as boot 1, the configuration file connecting DF1, Workbench 1.3: his eyes - tab F2 shows DF1, F3-F4 "not connected"; a diskette inserted into DF1 from the menu; Workbench shows its volume; the F2 icon lit while DF1 spins and off after; a write to DF1 (a copy onto a disposable ADF of his choice) blinks it; the card file updated.
   boot 4  a board-hash image with the DF1 profile (an empty DF1, or a power-on diskette if B2 allows): the board against the host, the only check P-a gives DF1.
-  Boots 3 and 4 could be cut to one if he accepts the board-hash row alone for DF1 and the eyes row on the host's frame dumps; his choice (question S1).
+  All four boots stand: his R5 a chose the four-boot acceptance (S1 settled).
 
 ======================================================================
 14. QUESTIONS FOR HIM (neutral; each option with its reason and its cost)
 ======================================================================
 
-The milestone-level questions (the name, the place beside Native USB Input and SIMD Paths, the order against Native USB's P3-P6, the split) are in docs/roadmap/roadmap_v2_4_covering_note_draft.txt, questions R1-R6. This release's:
+The milestone-level questions R1-R6 are ANSWERED (docs/roadmap/risposte_roadmap.txt); the Roadmap's one open question is his approval of the v2.4 text. G1 bears on that text: answered (b), three places of it change (the delta draft's section "G1 and this text").
+
+The questions below now sit with their owner release:
+  - R0570 (P1), to be put to him now: G1, M1, M2, M3, M4;
+  - P2, put at P2's Gate 0: B1, B2 (kept here, researched now);
+  - P3, put at P3's Gate 0: I1-I5 (kept here, researched now); S1 is settled by his R5 a (the four boots).
+
+--- R0570 (P1) ---
 
 G1  The Manifest and the profiles the Reference cannot run (section 1, point 5).
     a) No Manifest change; the Roadmap v2.4 text and ADR-0090 state that DF1-DF3 are checked by host tests, Kickstart on the model, determinism and board-against-host, not by the Oracle. Reason: §2.4 and §15.2 already provide for the profile; §17.8 binds the acceptance set, which stays on DF0. Cost: the weaker claim lives in an ADR and a non-normative Roadmap, so the next profile (memory, for instance) argues it again.
@@ -303,7 +313,7 @@ G1  The Manifest and the profiles the Reference cannot run (section 1, point 5).
 
 M1  How the machine change enters (section 8.2).
     a) The machine always carries the four slots; the DF0 profile proved by the host Oracle, the bus trace and the board rows. Reason: one code shape, no #ifdef in the machine. Cost: the default images change at P1, so rule L must be read on the board before P1 ships, or P1 is merged unshipped.
-    b) Behind a build option, off by default until P2 switches it on. Reason: the default images stay cmp-identical through P1, as R0541 (AM_CORES) and Native USB (U8) did; one sitting at P2 reads everything. Cost: two shapes of the drive's compare in src/machine for a while, and the option's own structure checks.
+    b) Behind a build option, off by default until P3 switches it on in the shipped image. Reason: the default images stay cmp-identical through P1 and P2, as R0541 (AM_CORES) and Native USB (U8) did; the one sitting at P3 reads everything. Cost: two shapes of the drive's compare in src/machine for a while, and the option's own structure checks.
 
 M2  The model for P1 (section 12).
     a) Opus at Gates 2 and 3 of P1, by rule 13 (new machine state, a schedule change in the bus process). Reason: the rule's own trigger. Cost: model time.
@@ -317,6 +327,8 @@ M4  Two drives selected at once (M5).
     a) A convention: the lowest-numbered selected unit delivers read data and index; the sense lines are the AND; a counter records how often it happens. Reason: deterministic, simple, and observable. Cost: a convention, not hardware; register row R-XD-TWOSEL.
     b) Every selected unit delivers and the controller sees the AND of the streams. Reason: closer to an open-collector wire [INF]. Cost: more work per boundary, still unsourced, and a stream no software can use.
 
+--- P2 (asked at P2's Gate 0) ---
+
 B1  Where the configuration lives (section 6.1).
     a) A text file in the project's folder, for example /aminds/drives.txt, read once at boot. Reason: Aminds owns its grammar; only calls ADR-0059 already lists. Cost: a parser and a second spelled path (ADR-0059 D6).
     b) Directories as markers (/aminds/df1/ ...). Reason: no parser. Cost: says only "connected", nothing more later; an empty directory left by mistake connects a drive.
@@ -326,11 +338,13 @@ B2  Whether the configuration may also name a power-on diskette per drive.
     a) No: DF1-DF3 start empty; the menu fills them. Reason: the smallest change. Cost: the board-hash row for DF1 runs with an empty DF1 (the polling and stepping only, no reads).
     b) Yes: a name per drive, looked up in the catalogue. Reason: the DF1 board-hash row then exercises reads and a mount; Workbench boots with DF1 already in. Cost: a lookup at boot and its refusals; the same-image rule (T4) applied at boot too.
 
-S1  The board rows for DF1 (section 13).
+--- P3 (asked at P3's Gate 0) ---
+
+S1  The board rows for DF1 (section 13). SETTLED by his R5 a ("a: sì, come proposto (Recommended)": the four-boot acceptance in one sitting), i.e. option (a) below; kept for the record, not to be put again.
     a) Boots 3 and 4 both: his eyes on the tabs and the icon, and the board-hash row for DF1. Reason: the eyes row is the request itself; the hash row is the only check P-a gives DF1. Cost: four boots in the sitting.
     b) Boot 4 only, the eyes row read on the host's frame dumps. Reason: one boot less. Cost: the icon, the blink and the swap into DF1 are never seen on his screen before the freeze.
 
-I1  (P2's, asked now so P2 can be planned) the keys: F1-F4 select the tab; arrows, Return, Esc, F12 as today.
+I1  The keys: F1-F4 select the tab; arrows, Return, Esc, F12 as today.
     a) Yes. Reason: his request. Cost: none.
     b) Also Tab / Shift-Tab to cycle. Reason: one key for all. Cost: one more key to teach; Tab is a key some guests use, withheld anyway while the menu is open.
 

@@ -1,12 +1,15 @@
 ROADMAP v2.4 - DRAFT, as a delta against Aminds_Strategic_Roadmap_v2.3.md (2b1a3c27)
 
-STATUS: DRAFT for Francesco's approval. NOT in force. No Roadmap file is created or changed
-by this draft; v2.3 stays current. On his approval the session writes
-Aminds_Strategic_Roadmap_v2.4.md as v2.3 plus exactly the changes below, and
+STATUS: DRAFT, revision 2 (2026-11-24), for Francesco's approval. NOT in force. No Roadmap
+file is created or changed by this draft; v2.3 stays current. On his approval the session
+writes Aminds_Strategic_Roadmap_v2.4.md as v2.3 plus exactly the changes below, and
 docs/roadmap_v2_4_covering_note.md from the covering-note draft beside this file.
-Where this draft offers a choice, it is marked [Rn] and listed in the covering note's
-questions; the text below is written with option (a) of each, for readability only:
-(a) is not a recommendation.
+Revision 2 applies his answers of 2026-11-24 to the questions R1-R6 of revision 1
+(recorded verbatim in risposte_roadmap.txt beside this file): R1 a (a new milestone with
+its own state file), R2 a ("External Drives"), R3 a ("in parallelo ora"), R4 b (three
+releases), R5 a (the four-boot acceptance in one sitting), R6 a (up to three, DF1-DF3).
+The one Roadmap question left open is his approval of this text. One release question
+bears on it: R0570's G1 (section "G1 and this text" at the end).
 
 Every change is listed. Nothing else in v2.3 changes.
 
@@ -14,7 +17,7 @@ Every change is listed. Nothing else in v2.3 changes.
 CHANGE 1 - the banner (top of the file, a new first paragraph of the quoted block)
 ======================================================================
 
-> **v2.4 — proposed 2026-11-24 on Francesco's request ("nel frattempo pensa pure a creare nel panello F12: 1. la gestione di almento 4 floppy (pensavo ad un sistema tipo tab, selezionalbili con F1, F2, F3, F4). 2. accoanto al titolo del tab un piccolla icona a forma di  floppy che indica in qualche modo (es. lampeggio intemittente?)  se Aminds sta leggendo/scrivendo sul floppy.", as received) and his four answers of the same day ("a: profilo di macchina (Recommended)"; "a: solo DF0, gli altri a scelta (Recommended)"; "a: motore, più segno di scrittura (Recommended)"; "a: solo nel menu, per ora (Recommended)"), and APPROVED by him <date> ("<his words>"); in force. v2.3 is history from <date>.** It adds one milestone, **External Drives** [R2]: the external drives DF1–DF3 as machine profiles of the Amiga 500, DF0 alone by default, connected by a configuration on the card, and the F12 menu with a tab and a drive light for each drive. Nothing else changes. Why, the decisions it carries and the questions still open are in `docs/roadmap_v2_4_covering_note.md`.
+> **v2.4 — proposed 2026-11-24 on Francesco's request ("nel frattempo pensa pure a creare nel panello F12: 1. la gestione di almento 4 floppy (pensavo ad un sistema tipo tab, selezionalbili con F1, F2, F3, F4). 2. accoanto al titolo del tab un piccolla icona a forma di  floppy che indica in qualche modo (es. lampeggio intemittente?)  se Aminds sta leggendo/scrivendo sul floppy.", as received) and his four answers of the same day ("a: profilo di macchina (Recommended)"; "a: solo DF0, gli altri a scelta (Recommended)"; "a: motore, più segno di scrittura (Recommended)"; "a: solo nel menu, per ora (Recommended)"), and APPROVED by him <date> ("<his words>"); in force. v2.3 is history from <date>.** It adds one milestone, **External Drives**: the external drives DF1–DF3 as machine profiles of the Amiga 500, DF0 alone by default, connected by a configuration on the card, and the F12 menu with a tab and a drive light for each drive. Nothing else changes. Why, the decisions it carries and the questions still open are in `docs/roadmap_v2_4_covering_note.md`.
 
 ======================================================================
 CHANGE 2 - the version lines
@@ -28,7 +31,7 @@ CHANGE 2 - the version lines
 CHANGE 3 - §Revision History, one entry appended after v2.3's
 ======================================================================
 
-- **v2.4** — Proposed 2026-11-24 on Francesco's request for at least four floppy drives in the F12 menu, chosen by tabs on F1–F4, each with a small floppy icon showing the drive's activity, and his four answers of the same day (`docs/roadmap_v2_4_covering_note.md`); his approval, as received: "<his words>". Adds the **External Drives** milestone [R2], a branch beside SIMD Paths and Native USB Input: the external drives DF1–DF3 of the Amiga 500 (AHRM node0003, node00FB, node0112) as **machine profiles** (Manifest §2.4, §15.2), the default profile DF0 alone and unchanged, a profile with external drives chosen by a configuration on the SD card; the Oracle stays on the DF0 profile and the Frozen Reference is not touched (Manifest §2.3.1); for DF1–DF3 the board is checked against the host, not against the Reference (his "a: profilo di macchina"). The F12 menu gains four tabs on F1–F4 and, beside each tab's name, a drive light: lit while that drive's motor runs, as the A500's activity light (AHRM node018F), blinking while the Amiga writes to it, the blink an Aminds addition declared as such; shown only with the menu open. It **adds devices to the machine** — the first v2.x milestone that does — so §12 gains one clause. It reverses, for this milestone only, v2.2's "DF0 only" (§9B *Disk Menu*, whose text is kept as written) and the v1.5 Platform Input exclusion of external drives (§9A, kept as written). Changed: the banner and version lines, this entry, §7's diagram (one branch), §8's table (one row), §9B (one milestone description, placed after *Native USB Input*) and §12 (one clause).
+- **v2.4** — Proposed 2026-11-24 on Francesco's request for at least four floppy drives in the F12 menu, chosen by tabs on F1–F4, each with a small floppy icon showing the drive's activity, his four answers of the same day and his answers to the draft's questions R1–R6 (`docs/roadmap_v2_4_covering_note.md`); his approval, as received: "<his words>". Adds the **External Drives** milestone, a branch beside SIMD Paths and Native USB Input: the external drives DF1–DF3 of the Amiga 500 (AHRM node0003, node00FB, node0112) as **machine profiles** (Manifest §2.4, §15.2), the default profile DF0 alone and unchanged, a profile with external drives chosen by a configuration on the SD card; the Oracle stays on the DF0 profile and the Frozen Reference is not touched (Manifest §2.3.1); for DF1–DF3 the board is checked against the host, not against the Reference (his "a: profilo di macchina"). The F12 menu gains four tabs on F1–F4 and, beside each tab's name, a drive light: lit while that drive's motor runs, as the A500's activity light (AHRM node018F), blinking while the Amiga writes to it, the blink an Aminds addition declared as such; shown only with the menu open. It **adds devices to the machine** — the first v2.x milestone that does — so §12 gains one clause. It reverses, for this milestone only, v2.2's "DF0 only" (§9B *Disk Menu*, whose text is kept as written) and the v1.5 Platform Input exclusion of external drives (§9A, kept as written). Changed: the banner and version lines, this entry, §7's diagram (one branch), §8's table (one row), §9B (one milestone description, placed after *Native USB Input*) and §12 (one clause).
 
 ======================================================================
 CHANGE 4 - §7, the v2.0 diagram: one branch, after Native USB Input's line
@@ -62,6 +65,7 @@ Its decisions, Francesco's (2026-11-24, as received), each a premise of the mile
 - **"a: motore, più segno di scrittura (Recommended)"**: the drive light is lit while that drive's motor runs, as the A500's ("DSKMOTOR* also controls the activity light on the front of the disk drive", node018F); it blinks while the Amiga writes to that drive; the motor part is faithful to the hardware, the blink is an Aminds addition, declared as such.
 - **"a: solo nel menu, per ora (Recommended)"**: the light is drawn only while the menu is open; with the menu closed the picture and the board checks stay as they are. An always-visible indicator is a later, separate step.
 - **Board runs** (his standing rule, as received): "dobbiamo ridurre al minimo e all'essenziale i run sulla board".
+- **The milestone's shape** (2026-11-24, his answers to the draft's questions, as received; `docs/roadmap_v2_4_covering_note.md`): to R1, R2 and R5 together, **"a: sì, come proposto (Recommended)"** (a milestone of its own with its own state file; the name *External Drives*; the four-boot acceptance in one sitting); to R3, **"a: in parallelo ora (Recommended)"** (beside Native USB Input's P3–P6, P1 at once); to R4, **"b: tre (Recommended)"** (three releases, one sitting); to R6, **"a: fino a tre, DF1-DF3 (Recommended)"**.
 
 **Objective.** On the board, with a configuration on the card connecting DF1 (and up to DF3), Kickstart 1.3 and Workbench 1.3 see each connected drive as the A500 does and use its diskette; the F12 menu chooses the diskette of any connected drive from its tab, and each tab's light shows that drive's motor and its writes; with no configuration, the machine, its output and its checks are those of today.
 
@@ -88,24 +92,25 @@ What the research established, stated so it binds:
 - **The drive light follows the motor** (node018F; node0114's J10 pin 4, "MTR0D*(led)"); that each drive's light follows its own latched motor is a reading [INF]; the A500 case's LED wiring and the light's colour are unsourced. **The write blink has no hardware basis** and is declared an addition. A write is observed per drive from the drive's own stored words (the controller's DSKLEN WRITE bit is set while idle, node0192; DSKBYTR's DMAON and DISKWRITE name no drive, node0193; "Data is written only to selected drives", node01AA).
 - **No Manifest change is needed to build and ship the profiles** if DF1–DF3 are checked by host tests against the AHRM, Kickstart on the model, determinism (§4.4) and the board against the host, and that weaker claim is written where it binds; Manifest §4.3 defines correctness only through the Oracle on the acceptance set, so for DF1–DF3 it gives no criterion of its own [R0570's question G1].
 
-**The releases.** Two, numbered in the one release sequence the project keeps across its milestones [R4]; P1 is **R0570**.
+**The releases.** Three (his R4 b, "tre"), numbered in the one release sequence the project keeps across its milestones; P1 is **R0570**. Each builds on the previous one frozen (§10, *Freeze Before Progress*). One sitting in all, at P3.
 
 | | release | what it does | where it is proved | risk |
 |---|---|---|---|---|
-| **P1** | The machine's drives, behind the profile | ADR-0090 (external drives as machine profiles) and the amendments of ADR-0020, ADR-0055, ADR-0061, ADR-0069, ADR-0063 D2(e); DF1–DF3 in `src/machine/`, the profile objects, the API with a drive number, the hashes, the exporter's profile argument | host only: the host Oracle at ε = 0 on the three titles with the DF0 profile, the per-cycle bus trace equal, the board-hash host runs unchanged, each AHRM fact a test, Kickstart on the model with each profile, determinism; 0 sittings | medium: the bus process's hot loop (rule L) |
-| **P2** | The board's drives and the menu | the configuration read before the composition (ADR-0059 amended), the mirror and the swap per drive (ADR-0071 amended; one image never in two drives), the board-hash record naming the profile (ADR-0070 amended), the menu's tabs and drive lights (ADR-0086 Amendment A3), the light's glyph and his approval of it; the shipped image switched | host: the units, the menu's composer, the swap rules; the board: one sitting | medium: the boot order, core 0's margin |
+| **P1** (R0570) | The drives in the machine, behind the profile | ADR-0090 (external drives as machine profiles) and the amendments of ADR-0020, ADR-0055, ADR-0061, ADR-0069, ADR-0063 D2(e); DF1–DF3 in `src/machine/`, the four profile objects (DF0 alone, +DF1, +DF1–DF2, +DF1–DF3), the API with a drive number, the hashes, the exporter's profile argument | host only: the host Oracle at ε = 0 on the three titles with the DF0 profile, the per-cycle bus trace equal, the board-hash host runs unchanged, each AHRM fact a test, Kickstart on the model with each profile, determinism; 0 sittings | medium: the bus process's hot loop (rule L, read at P3) |
+| **P2** | The drives on the board and the configuration | the configuration file read before the machine is composed, the boot-order change reviewed alone (ADR-0059 amended); the diskette mirror and its write-back per connected drive; the swap in Amiga time per drive (ADR-0071 amended; one image never in two drives); the board-hash record naming the profile (ADR-0070 amended) | on the PC: the configuration parser, the per-drive I/O and swap units, the boot order's structure checks, the board-hash record replayed on the host; 0 sittings | medium: the boot order |
+| **P3** | The F1–F4 tabs, the drive lights and the sitting | the menu's four tabs and the light per tab (ADR-0086 Amendment A3), the light's glyph drawn by the project and approved by him; the shipped image switched; the milestone's one sitting and its acceptance | host: the menu's composer and its rules; the board: the sitting below | medium: core 0's margin, the second of ADR-0086's amendments to land (see below) |
 
-**The board plan.** One sitting, at P2, its boots and log names tabled beforehand: (1) the candidate shipped image with no configuration, *Spooky Town*: rule L in every window, the menu closed and opened once; (2) the board-hash image, DF0 profile, *Workbench 1.3*: the board Oracle PASS; (3) the image of boot 1 with the configuration connecting DF1, *Workbench 1.3*: his eyes on the tabs, a diskette inserted in DF1 from tab F2, its volume on the Workbench, the light lit while DF1 spins, blinking while it is written, F3–F4 "not connected"; (4) a board-hash image with the DF1 profile: equal to its host run. A repeat only if a row fails. When this milestone's sitting and another milestone's fall together, the boots join one visit, as R0562's probe joined R0559's (`SIMD_PATHS_MILESTONE_STATE.md`) [R3].
+**The board plan.** One sitting, at P3, its boots and log names tabled beforehand: (1) the candidate shipped image with no configuration, *Spooky Town*: rule L in every window, the menu closed and opened once; (2) the board-hash image, DF0 profile, *Workbench 1.3*: the board Oracle PASS; (3) the image of boot 1 with the configuration connecting DF1, *Workbench 1.3*: his eyes on the tabs, a diskette inserted in DF1 from tab F2, its volume on the Workbench, the light lit while DF1 spins, blinking while it is written, F3–F4 "not connected"; (4) a board-hash image with the DF1 profile: equal to its host run. A repeat only if a row fails. When this milestone's sitting and another milestone's fall together, the boots join one visit, as R0562's probe joined R0559's (`SIMD_PATHS_MILESTONE_STATE.md`).
 
-**Acceptance.** Read at P2's sitting on the image P2 ships:
+**Acceptance** (his R5 a). Read at P3's sitting on the image P3 ships:
 - with no configuration on the card: **rule L holds** on *Spooky Town* in every window, the menu closed and opened; the **board Oracle PASSES** on *Workbench 1.3*'s board-hash form; and on the host, the Oracle passes at ε = 0 on the three titles with the DF0 profile;
 - with DF1 connected: on *Workbench 1.3*, a diskette chosen from tab F2 appears as a volume; tab F2's light is lit while DF1's motor runs and blinks while DF1 is written; tabs F3 and F4 read "not connected"; the written diskette is on the card after the write-back;
 - the board-hash image with the DF1 profile **equals its host run**;
 - on the host: every AHRM fact the drives rest on is a test; two runs of a DF1–DF3 profile are identical at every barrier.
 
-**The model policy.** P1 adds machine state and changes the bus process's schedule: Opus at Gates 2 and 3 (`docs/guides/CONCURRENT_RELEASE_PROTOCOL.md`, rule 13), decided at its Gate 0 [R0570's question M2]. P2 runs Sonnet unless its own Gate 0 finds new architecture (the boot order is the candidate).
+**The model policy.** P1 adds machine state and changes the bus process's schedule: Opus at Gates 2 and 3 (`docs/guides/CONCURRENT_RELEASE_PROTOCOL.md`, rule 13), decided at its Gate 0 [R0570's question M2]. P2 and P3 run Sonnet unless their own Gate 0 finds new architecture (P2's boot order is the candidate).
 
-**Beside Native USB Input and SIMD Paths.** The milestone has its own state file and runs beside the two open ones; release numbers continue in one sequence; integration into `main` is serialized (`CONCURRENT_RELEASE_PROTOCOL.md`, rule 4). P1 touches only `src/machine/`, the machine's headers and the host exporter, which Native USB Input never touches (its §12 clause: no machine code). P2 touches `src/hal/rpi4/main.c`, the menu unit and ADR-0086, which Native USB's P4 also amends (D1.1, D2.5 wording, the F12 path): the two are merged in order, and the later release reads rule L on an image carrying both [R3].
+**Beside Native USB Input and SIMD Paths** (his R1 a and R3 a, "in parallelo ora"). The milestone has its own state file, `EXTERNAL_DRIVES_MILESTONE_STATE.md`, and runs beside the two open ones **now, in parallel with Native USB Input's P3–P6**; release numbers continue in one sequence; integration into `main` is serialized (`CONCURRENT_RELEASE_PROTOCOL.md`, rule 4). P1 starts at once: it touches only `src/machine/`, the machine's headers and the host exporter, which Native USB Input never touches (its §12 clause: no machine code). P2 and P3 touch `src/hal/rpi4/main.c`, and P3 amends ADR-0086, which Native USB's P4 also amends (D1.1, D2.5 wording, the F12 path): they are merged in order, and **the second to land re-reads rule L on an image carrying both**. Core 0's two new costs (the merged compare, the USB drain) are then read together; telling them apart would need a probe image.
 
 ======================================================================
 CHANGE 7 - §12 Scope, one clause appended to the bold sentence
@@ -120,5 +125,24 @@ NOT CHANGED (stated so the delta is complete)
 - §9B *Disk Menu*'s "DF0 only (his Q2 a)" (Aminds_Strategic_Roadmap_v2.3.md:333) and §9A *Platform Input*'s "external drives and their device I.D. sequence, which ADR-0055 D1 puts out of scope" (:778): kept as written, the decisions of their time; the v2.4 revision entry records that External Drives reverses them for its own scope.
 - Every other milestone, the Reference's rule, §10's policies, §13 and §14.
 
-The questions for him are at the end of roadmap_v2_4_covering_note_draft.txt (R1-R6) and of
-releases/R0570_External_Drives_Profile/docs/gate0_research.txt section 14 (G1, M1-M4, B1-B2, S1, I1-I5).
+======================================================================
+G1 AND THIS TEXT (checked, revision 2)
+======================================================================
+R0570's question G1 asks whether the rule for profiles the Reference cannot run goes into the
+Manifest. Answered (a) (no Manifest change), this text stands as written. Answered (b) (a
+Manifest amendment of §4.3 and §17.8), three places of this text change:
+  1. the "Companion To" line (CHANGE 2): the amended Manifest's version and ratification date
+     in place of "v2.2 (ratified 2026-11-09)", if it is ratified before v2.4 is approved;
+  2. the §9B bullet "No Manifest change is needed to build and ship the profiles ..."
+     (CHANGE 6, "What the research established"): rewritten to cite the amended clause;
+  3. the v2.4 revision entry (CHANGE 3): one sentence naming the Manifest revision it
+     accompanies, as v2.0 and v2.1 named theirs.
+Nothing else changes. So G1 is best answered before he approves this text; if he approves
+it first and later answers (b), the three places are amended by a v2.4.1 correction.
+
+======================================================================
+OPEN QUESTIONS
+======================================================================
+The Roadmap's: one, his approval of this text (covering note, "Open question").
+The releases' (not Roadmap questions; each with its owner, releases/R0570_External_Drives_Profile/docs/gate0_research.txt section 14):
+  P1 (R0570): G1, M1, M2, M3, M4;  P2: B1, B2;  P3: I1-I5 (S1 settled by his R5 a).
