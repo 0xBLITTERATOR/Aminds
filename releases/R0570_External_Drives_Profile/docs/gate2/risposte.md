@@ -32,11 +32,17 @@ DEFECTS OF THE QUESTION, RECORDED (they do not change his answer; they are why i
   1. Scope too broad (review N2-5): "nessuno accende PBON ... Kickstart all'avvio non scrive mai quel
      registro" holds IN THOSE RUNS only: DF0 only (trackdisk's paths for an attached DF1-DF3 are not
      exercised), no input, the fields of docs/gate2/response_1.md's table; no static proof over the ROM.
-  2. Consequences not stated (review B2-2): option (b) did not say that DF3's motor latch on a
-     timer-made select edge is late (taken at the next PRB/DDRB/RESET event, on MTRXD* as it is then)
-     or lost (if the timer raises the line again first), nor that a timer-made deselect during a write
-     ends DF3's run at DF3's next word boundary.
-  Both are put to him for confirmation, in the full neutral form, on the ratification sheet
+  2. Consequences not stated (review B2-2; worded by the mechanical check's N3-3): option (b) did not
+     say that DF3's motor latch on a timer-made select fall is late - latched at the next PRB/DDRB
+     write, on MTRXD* as it is then, only if the select stored at the last event is high and the live
+     select low then - or otherwise lost (a fall pending at a RESET; a fall following a timer-made rise),
+     nor that a timer-made deselect during a write ends DF3's run at DF3's next word boundary.
+  3. Unbalanced on R0561 (mechanical check C3-3): option (b) was given "nessun legame con R0561" and
+     option (a) the R0561 obligation as its own cost. Under (b) too, DF3's live select read is one of
+     the two new per-run callers whose exact-copy cost the release landing second must measure, and
+     PB4-PB6 are owed to R0561's version of the pins read under either option (ADR-0091, the ADR-0022
+     row; spec 5.2). The fair statement: (b) a smaller obligation with R0561, (a) an obligation more.
+  All three are put to him for confirmation, in the full neutral form, on the ratification sheet
   docs/gate2/ratifica.md.
 
 APPLIED (2026-11-24): ADR-0091 D4.6 (decided (b); its consequences declared at revision 3; option (a)
