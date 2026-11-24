@@ -25,5 +25,5 @@ Command (the work tree at c856156b, git status clean), under the lock:
   [info] SC3 ks_field.lto_priv.0: 1796 -> 1800 instructions, 665 in changed regions
 check_cck_structure: PASS (report-only mode: the candidate's per-colour-clock function and SC2's functions have the base's structure)
 
-READING: R0570 adds nothing to a default image (identity_record.txt), so SC1 and every SC2 function are of the base's structure; SC3's
+READING: R0570 adds nothing to a default image (identity_record.md), so SC1 and every SC2 function are of the base's structure; SC3's
 ks_field 1796 -> 1800 is the same figure R0567's record shows (R0569's merge), not R0570's. No Spooky Town row is owed.

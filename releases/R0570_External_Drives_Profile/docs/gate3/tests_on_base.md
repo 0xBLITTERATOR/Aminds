@@ -8,7 +8,7 @@ THE ORDER, AS IT HAPPENED (a recorded deviation from spec 12's "tests first"): t
 tools/refexport was DRAFTED before the test files were written. Mitigation, in this order: every test source was written before any of the
 new code was compiled or run (so no expectation was tuned to an observed value: the expectations are transcribed from the AHRM nodes, the
 ratified text and arithmetic, R0467's oracle rule); each new test source was compiled against the BASE and fails there (below); the 21
-mutants of mutants_record.txt show the tests discriminate.
+mutants of mutants_record.md show the tests discriminate.
 
 The base: d305de85 (R0570's Gate 1 placement commit, main 74e5a65c plus documents; no src/, include/, tools/ change). Each source was
 compiled with the XD definition against the base's headers, from a git archive outside the work tree:
@@ -41,5 +41,5 @@ units' selects, the identification, the merged word, D-PBON (b)'s convention, th
 The shell runners (oracle_r0570.sh, kickstart_r0570.sh, mutate_r0570.sh, build_identity_r0570.sh, hotloop_r0570.sh) need refexport_xd,
 r0570_kickstart_probe and the XD libraries, which the base does not build; check_xd_hunks.sh on the base reports "no file under
 src/machine, include/aminds or tools/refexport differs" (H1 FAIL) by construction.
-The amended structure checks were each shown to FAIL on a planted defect (mutants_record.txt, S1-S6) and to PASS on the base's own text
-where their old clauses apply (structure_checks.txt).
+The amended structure checks were each shown to FAIL on a planted defect (mutants_record.md, S1-S6) and to PASS on the base's own text
+where their old clauses apply (structure_checks.md).

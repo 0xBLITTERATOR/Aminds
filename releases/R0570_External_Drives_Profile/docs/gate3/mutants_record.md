@@ -16,7 +16,7 @@ M1-M3 are spec 12.6's three (the recompute dropped after a pins event, after an 
 DRESB is a bus entry testable alone (deviation V8 of the record: in the composed machine site B's recompute follows it).
 
 History (recorded): the first run (stopped by PID) found test T1's unbounded loop (M15 hung to the timeout) and M8 not compiling; both
-fixed (docs/gate3_record.txt T1, T4); this is the second complete run, on the final code.
+fixed (docs/gate3_record.md T1, T4); this is the second complete run, on the final code.
 
 The output, verbatim:
   === R0570 mutate_r0570.sh (/home/francesco/aminds-build/r0570-gate0-wt; scratch /home/francesco/aminds-build/tmp/r0570_mutate) ===

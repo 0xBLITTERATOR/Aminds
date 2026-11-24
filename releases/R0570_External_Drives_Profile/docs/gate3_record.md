@@ -10,7 +10,7 @@ Ratified text: ADR-0091 revision 3.1 and the specification revision 3.1 at 2c0a9
 (Recommended)"); D-PBON (b) confirmed ("b: confermo la convenzione (Recommended)"); recorded at 6d5e8475 (docs/gate2/risposte.md).
 
 COMMITS
-  d305de85  Gate 1 placement: ADR-0091 placed (docs/adr/0091-external-drives-profile.txt, to be renamed .md, referenced as .md), RATIFIED;
+  d305de85  Gate 1 placement: ADR-0091 placed (docs/adr/0091-external-drives-profile.md, to be renamed .md, referenced as .md), RATIFIED;
             the dated notes and amendments of its table in ADR-0020 (A1), ADR-0055 (A2), ADR-0061 (A3), ADR-0069 (A1), and annotations in
             ADR-0022, ADR-0063, ADR-0015, ADR-0080, ADR-0068; the Release Document and the state file.
   c856156b  Gate 3, THE CODE COMMIT (R of the first identity proof; the commit the FIRST full verify ran on).
@@ -82,13 +82,13 @@ COMMITS
     NULL test (the default build's reads bus->drive, then its next_boundary_cck through the NULL-testing accessor).
 
 ==================================================================================================================================
-2. TESTS FIRST, AND THE ORDER AS IT HAPPENED (docs/gate3/tests_on_base.txt)
+2. TESTS FIRST, AND THE ORDER AS IT HAPPENED (docs/gate3/tests_on_base.md)
 ==================================================================================================================================
   The code was DRAFTED before the test files were written (deviation V1). The tests were then written before any new code was compiled
   or run, from the sources, the ratified text and arithmetic, never from an observed value; each was compiled against the base
   (d305de85) and FAILS there (149, 1, 15 and 1 compile errors); the mutants show they discriminate.
 
-  test_xd_units (aminds_machine_xd): 128 checks, 0 failed (docs/gate3/units_record.txt) - groups (a) the profile and the wiring, (b)
+  test_xd_units (aminds_machine_xd): 128 checks, 0 failed (docs/gate3/units_record.md) - groups (a) the profile and the wiring, (b)
   each drive's motor latch at its own select's fall, the deselected memory, the step, (c) the sense composition (none, one, two
   selected; unattached lines; the bench bus's $38/$3C), (d) node01AB's 32-iteration identification decoded with node0111's inversion
   ($FFFF FFFF attached, $0000 0000 absent, DF0 C-DK2), (e) am_machine_reset and the RESET instruction stop every drive; the units'
@@ -105,7 +105,7 @@ COMMITS
   denise 1,363,584 (128-aligned; the assert kept). Default, for comparison: 1,486,096 and 5,060,736 (main.c's figures).
 
 ==================================================================================================================================
-3. THE MUTANTS (spec 12.6; docs/gate3/mutants_record.txt)
+3. THE MUTANTS (spec 12.6; docs/gate3/mutants_record.md)
 ==================================================================================================================================
   mutate_r0570.sh on the final code: the unmutated copy PASSES (128 checks); 20 of 20 non-equivalent mutants KILLED - M1, M2, M3 the
   three spec 12.6 names (the recompute dropped after a pins event, an insert, DRESB), M4-M6 (after an eject, after the units' reset, site
@@ -117,7 +117,7 @@ COMMITS
   twice, check_hash_coverage, check_disk_sense_structure, check_component_observation, check_bus_discipline), each CAUGHT.
 
 ==================================================================================================================================
-4. THE CHECKS (spec 12.10; docs/gate3/structure_checks.txt)
+4. THE CHECKS (spec 12.10; docs/gate3/structure_checks.md)
 ==================================================================================================================================
   Amended where they live, as the spec names: check_bus_discipline.sh (8)(c) (the pattern widened to am_drive_word_boundary(_ex)?\(,
   the XD order recognised by the merged word's compare); check_hash_coverage.sh (4) (the unit track tap's one call inside track_taps,
@@ -141,7 +141,7 @@ COMMITS
   The release-local check_xd_hunks.sh (H1-H3) PASSES; it is RETIRED at the freeze.
 
 ==================================================================================================================================
-5. THE IDENTITY (spec 12.1; docs/gate3/identity_record.txt, shipped_record.txt, cck_structure.txt)
+5. THE IDENTITY (spec 12.1; docs/gate3/identity_record.md, shipped_record.md, cck_structure.md)
 ==================================================================================================================================
   R0566/R0567's differential method by citation, B = 74e5a65c, R = c856156b, git archives outside every repository into the same paths,
   SOURCE_DATE_EPOCH 1795003200: F, H and boot kernel8.img and ELFs cmp-identical at B and R; F = kernel8-r0569-shipped.img (sha256
@@ -154,9 +154,9 @@ COMMITS
   base's structure).  VERDICT: IDENTICAL.
 
 ==================================================================================================================================
-6. THE DF0 PROFILE IN THE XD BUILD (spec 12.2-12.4; docs/gate3/oracle_record.txt)
+6. THE DF0 PROFILE IN THE XD BUILD (spec 12.2-12.4; docs/gate3/oracle_record.md)
 ==================================================================================================================================
-  The XD build's DF0 profile against the default machine and the Reference, the three titles (docs/gate3/oracle_record.txt):
+  The XD build's DF0 profile against the default machine and the Reference, the three titles (docs/gate3/oracle_record.md):
   (G) every F line and END equal golden/ - State of the Art 12,800, Capricorn One 12,000, Workbench 1.3 6,000;
   (O) oracle frames and oracle audio against the Frozen Reference: VERDICT PASS, epsilon 0, every field exact;
   (M) refexport_xd --machine-profile a500_pal's manifest equals refexport_new's byte for byte (spec 10.3);
@@ -167,9 +167,9 @@ COMMITS
       invariant held at every colour clock's entry (AM_EXT_DRIVES_CHECK aborts otherwise); DF0-alone equal after every step (0 violations).
 
 ==================================================================================================================================
-7. KICKSTART 1.3 WITH THE FOUR PROFILES, THE COUNTERS, THE HOST COST (spec 12.7; R-XD-NUMBERS; docs/gate3/kickstart_record.txt)
+7. KICKSTART 1.3 WITH THE FOUR PROFILES, THE COUNTERS, THE HOST COST (spec 12.7; R-XD-NUMBERS; docs/gate3/kickstart_record.md)
 ==================================================================================================================================
-  (docs/gate3/kickstart_record.txt) Workbench 1.3 in DF0, 6,000 fields, the four profiles, DF1 empty or with *Eon (The Black Lotus)* disk
+  (docs/gate3/kickstart_record.md) Workbench 1.3 in DF0, 6,000 fields, the four profiles, DF1 empty or with *Eon (The Black Lotus)* disk
   B, read in place: every pass condition of D1.3 (b) HOLDS on all six runs - one identification burst per external line, attached or not,
   at field 104 (34 select falls); an unattached line selected only in that burst; every attached unit polled after it (150 falls, 50 steps
   for an empty unit); with Eon B in DF1, CHNG* cleared at field 486 and one track read (above zero). Free memory: 887,224 (DF0 profile),
@@ -183,9 +183,9 @@ COMMITS
   asserted; the XD DF0 profile's host cost is now MEASURABLE (beyond the base's spread), unlike 2026-11-16's +0.3 % (V16).
 
 ==================================================================================================================================
-8. DETERMINISM (spec 12.8; docs/gate3/oracle_record.txt (D))
+8. DETERMINISM (spec 12.8; docs/gate3/oracle_record.md (D))
 ==================================================================================================================================
-  (docs/gate3/oracle_record.txt (D)) Workbench 1.3, 6,000 fields: a500_pal_df1 and a500_pal_df1_df3 with Eon B in DF1 (the script, a
+  (docs/gate3/oracle_record.md (D)) Workbench 1.3, 6,000 fields: a500_pal_df1 and a500_pal_df1_df3 with Eon B in DF1 (the script, a
   symbolic link: V11), a500_pal_df1_df2 empty: two refexport_xd runs cmp-identical at every barrier (1,877,895) and in manifest, their
   sha256s equal in two separate invocations; the cores schedule (aminds_machine_cores_xd, test_cores_xd_export) equal to the serial one at
   every barrier the serial run has, the manifests identical but for the footer line - after the criterion's correction (T8): the cores
@@ -193,7 +193,7 @@ COMMITS
   refexport_cores, 1,877,895 of 1,877,896 barriers equal, the serial stream a byte prefix), not of R0570. PASS.
 
 ==================================================================================================================================
-9. 12.9, THE HOT LOOP: NOT DISCHARGED - STOPPED AND REPORTED (docs/gate3/hotloop_record.txt)
+9. 12.9, THE HOT LOOP: NOT DISCHARGED - STOPPED AND REPORTED (docs/gate3/hotloop_record.md)
 ==================================================================================================================================
   The XD board build of spec 1.3 (F's configuration with -DAMINDS_EXT_DRIVES=ON) fails to compile: src/hal/rpi4/main.c:257,
   "static assertion failed: am_machine_t (AM_CORES) changed size" - main.c pins sizeof(am_machine_t) by figure (5,060,736 with AM_CORES,
@@ -206,7 +206,7 @@ COMMITS
   default image; or 12.9 moves to P3, whose shipped switch must edit main.c anyway. Until then 12.9 is OPEN.
 
 ==================================================================================================================================
-10. THE FULL VERIFY (docs/gate3/verify_record.txt)
+10. THE FULL VERIFY (docs/gate3/verify_record.md)
 ==================================================================================================================================
   Attempt 3, on a clean clone of a2fecd8c under the lock, alone: VERIFY_EXIT=0, 34,923 [PASS] lines, 0 [FAIL], 2 [SKIP] by design (R0536
   B14, R0534 S1), 2026-11-24 14:03:01 - 15:42:15; the host-timing tests R0536 T10/T11 and R0541 T-WAKE-LAT passed at the first run (p90
@@ -259,7 +259,7 @@ COMMITS
       the declared patch - the established mechanism for any edit of the files they hold; no rule's meaning changed.
   V14 THE PLACED ADR's line 7 reads "revision 3 (review N3-1)" although response_3.md says N3-1 made it 3.1: the ratified text at
       2c0a9073 is placed unchanged below the status line; the discrepancy is recorded, not corrected.
-  V15 PROCEDURE: the structure-check sweep of docs/gate3/structure_checks.txt ran without the timing lock while the chain's identity step
+  V15 PROCEDURE: the structure-check sweep of docs/gate3/structure_checks.md ran without the timing lock while the chain's identity step
       held it (no timing measurement was running); a typo (flock on /home/francesco/aminds-build.timing.lock) created an empty stray file
       in /home/francesco, removed at once; the first evidence chain's Oracle step was stopped by PID when the host's disk (2.4 GB free)
       could not hold its barrier files, and rerun with the disk-frugal runner (81650c8d); the first mutation run was stopped by PID after
@@ -294,7 +294,7 @@ COMMITS
   T7  the first rebalancing splice of am_drive.c dropped the default branch's two opening lines (the old XD block's #endif sat after its
       #else); caught reading the result, restored from the base text (H1 would also have caught it).
   T8  oracle_r0570.sh (D), first form, demanded the cores run's barrier file and manifest equal to the serial run's WHOLE; the cores runs
-      FAILED it (the first rows are kept in oracle_record.txt). They differ only by one trailing barrier and the footer line, and so do the
+      FAILED it (the first rows are kept in oracle_record.md). They differ only by one trailing barrier and the footer line, and so do the
       DEFAULT libraries' (cores_end_r0570.sh): the cores exporter ends one line advance later. Corrected to the prefix criterion, (D) rerun
       whole, PASS. The new runner releases/R0570_External_Drives_Profile/tests/host/cores_end_r0570.sh is the measurement.
   T9  my three verify echo lines in CMakeLists.txt held an apostrophe ("D-PBON's") and parentheses: the generated shell command broke

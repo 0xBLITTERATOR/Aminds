@@ -2,8 +2,8 @@ R0570 GATE 3 - THE FULL VERIFY
 ==============================
 
 Model in force: Opus 5.5 (claude-opus-5-5), the gate-new-mechanism-implementation subagent; effort as configured (~/.claude/settings.json
-modelSettings claude-opus-5-5 effortLevel "high"; the repository's .claude/settings.json carries no model pin), as gate3_record.txt states.
-Recipe (R0566's and R0567's, releases/R0567_USB_Board_Probe/docs/gate3_a1/verify_record.txt), on a clean clone outside the work tree,
+modelSettings claude-opus-5-5 effortLevel "high"; the repository's .claude/settings.json carries no model pin), as gate3_record.md states.
+Recipe (R0566's and R0567's, releases/R0567_USB_Board_Probe/docs/gate3_a1/verify_record.md), on a clean clone outside the work tree,
 ALONE, under the host's timing lock:
   flock -x /home/francesco/aminds-build/.timing.lock, then
   git clone -q --no-checkout /home/francesco/aminds-build/r0570-gate0-wt /home/francesco/aminds-build/r0570-verify<N>
@@ -22,7 +22,7 @@ ATTEMPT 1 - c856156b, /home/francesco/aminds-build/r0570-verify1
   the cause: a check of a frozen release that the Gate 3 structure sweep (tests/check_*.sh) had not covered. Amended where it lives by
     the declared-layer mechanism (it reverse-applies R0570's pinned declared patch first); the 83 script commands verify runs after it
     pre-scanned in the work tree under the lock: one more failure, R0543's mutate_default_flip.sh (its scratch copy lacked R0570's
-    declared directory), amended, 76 of 76 killed; R0536's runner likewise. Commit 0651f076. (gate3_record.txt V17.)
+    declared directory), amended, 76 of 76 killed; R0536's runner likewise. Commit 0651f076. (gate3_record.md V17.)
 
 ATTEMPT 2 - 0651f076, /home/francesco/aminds-build/r0570-verify2
   QUEUED 2026-11-24 12:42:32; START 12:42:32; END 14:00:57; VERIFY_EXIT=2
@@ -30,9 +30,9 @@ ATTEMPT 2 - 0651f076, /home/francesco/aminds-build/r0570-verify2
     apostrophe ("D-PBON's") and parentheses. 34,116 [PASS] lines, NO [FAIL] line: every command before it had passed, among them R0567's
     amended check and the whole stretch attempt 1 never reached.
   log: /home/francesco/aminds-build/r0570-verify2.log (49,810 lines, sha256 549cd3b0d0b7e41497f244547624efba626dee329253df6b1d083468e81e9574)
-  the cause: a test-authoring bug of this Gate (gate3_record.txt T9), a different cause from attempt 1's. The three R0570 echo lines now
+  the cause: a test-authoring bug of this Gate (gate3_record.md T9), a different cause from attempt 1's. The three R0570 echo lines now
     carry neither character, as no other release's does. Commit a2fecd8c. The identity proof was rerun on a2fecd8c first (PASS, 29 of
-    29; identity_record.txt, second run), then attempt 3.
+    29; identity_record.md, second run), then attempt 3.
 
 ATTEMPT 3 - a2fecd8c, /home/francesco/aminds-build/r0570-verify3     THE VERDICT
   clone HEAD a2fecd8c0b457a48ea45634fd739cebba9dd09f1; git status --porcelain: 0 lines
@@ -61,4 +61,4 @@ Verify failed twice for a non-timing reason: YES in the letter (attempts 1 and 2
 fixed in the tree (attempt 1 a frozen release's check not covered by the sweep, attempt 2 this Gate's own echo line); no failure
 repeated. Attempt 3, on the fixed commit, is the verdict: PASS. Recorded for the orchestrating session's judgement rather than hidden.
 The disabled tests r0570_mutants, r0570_identity, r0570_kickstart, r0570_oracle and r0570_hotloop are NOT part of verify (heavy or
-reading the ROM); their runs are in mutants_record.txt, identity_record.txt, kickstart_record.txt, oracle_record.txt, hotloop_record.txt.
+reading the ROM); their runs are in mutants_record.md, identity_record.md, kickstart_record.md, oracle_record.md, hotloop_record.md.
