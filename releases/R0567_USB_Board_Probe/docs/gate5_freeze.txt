@@ -79,7 +79,28 @@ Stated only as far as S1b's evidence carries:
   kernel8-r0567-s1b-usbprobe/ is his, left as it is). The RP2040 firmware is not touched.
 - The merge commit's identity, the full verify on it and the shipped-image cmp: sections 7-9, added in the commit after the merge.
 
-7-9. (added after the merge, in the follow-up commit)
+7. The merge commit's identity
+------------------------------
+The merge commit 2b1a3c27c01d813ca8c90e8e39281f4b204f5eff (main 53266ccb, which had not moved, plus r0567-gate0 at 02436b64; pushed with the branch).
+git diff 1b35b5ad 2b1a3c27 over src, include, firmware, tools, tests, third_party, reference and CMakeLists.txt lists no file (the build inputs
+equal the code commit's); git diff 53266ccb 2b1a3c27 over reference, src/machine and include lists no file.
+
+8. The full verify on the merge commit (alone, under the lock)
+--------------------------------------------------------------
+A clean clone of 2b1a3c27 (/home/francesco/aminds-build/r0567-freeze-verify, cloned from /home/francesco/projects/Aminds, git status empty),
+cmake -B build-verify (as Gate 3's verify), TMPDIR=/home/francesco/aminds-build/tmp nice -n 19 cmake --build build-verify -j3 --target verify under
+flock -x /home/francesco/aminds-build/.timing.lock, alone on the host. 2026-11-24 06:38:04-08:15:26: VERIFY_EXIT=0 at the first attempt;
+34,772 lines containing [PASS] (the same count as Gate 3's verify on 1b35b5ad: the merge adds documents only); 0 lines beginning [FAIL];
+2 [SKIP] by design. The host-timing tests passed at the first run (R0536 T10 and T11 PASS; R0541 T-WAKE-LAT: 0 failure(s)); no rerun.
+Log /home/francesco/aminds-build/r0567-freeze-verify.log (50,760 lines, sha256 prefix 8e64affd3dda76ec), outside the repository.
+
+9. The shipped image, rebuilt from the merge commit
+---------------------------------------------------
+releases/R0569_Disk_Menu_Long_Names/tests/target/build_shipped_r0569.sh 2b1a3c27 (a git archive extracted outside every work tree; SOURCE_DATE_EPOCH
+1795003200; output /home/francesco/aminds-build/r0567-ship-merge.out): "R0569 SHIPPED: ALL CHECKS PASS", rc 0. kernel8.img sha256
+daf1645b552206406cac621abf6eec9b7b48480a770aab1a3cf9dda6dfbb8c0a (955,620 bytes), built twice cmp-identical; ELF a84c6bf7c1cd680d71c5646df09233d13352fffd07ba75b9aefd0ab4705287f3;
+CONTROL (name r0565-f) b01d846d... = the stacked tree's F, one byte from the shipped (the name's digit). cmp against
+/home/francesco/aminds-target-images/kernel8-r0569-shipped/kernel8-r0569-shipped.img (read only): IDENTICAL. The shipped image is unchanged by R0567.
 
 10. Deviations
 --------------
