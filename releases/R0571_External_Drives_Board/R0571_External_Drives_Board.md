@@ -1,6 +1,6 @@
 # R0571 - External drives on the board: the configuration on the card, a drive's medium, mirror and card record, one swap at a time (External Drives P2)
 
-**Status (2026-11-24): Gate 2 attempt 1 BLOCKED (B-1, B-2; C-1..C-10; N-1..N-12; `docs/gate2/blind_review_1.md`); draft 2 written, every finding disposed (`docs/gate2/response_1.txt`); his ratification sheet rewritten (`docs/gate1/ratifica.txt`: the ratification, W1 re-confirmed with its corrected cost, X1, C-3). NOT ratified; no src/ change; nothing on the board; nothing delivered.** *(2026-11-24: this said the Gate 1 drafts were written for a blind Gate 2, true only until its verdict. Fixed, not worked around.)* The shipped image stays `kernel8-r0569-shipped.img`.
+**Status (2026-11-24): Gate 2 attempt 1 BLOCKED (B-1, B-2; C-1..C-10; N-1..N-12; `docs/gate2/blind_review_1.md`); draft 2 written, every finding disposed (`docs/gate2/response_1.md`); his ratification sheet rewritten (`docs/gate1/ratifica.txt`: the ratification, W1 re-confirmed with its corrected cost, X1, C-3). NOT ratified; no src/ change; nothing on the board; nothing delivered.** *(2026-11-24: this said the Gate 1 drafts were written for a blind Gate 2, true only until its verdict. Fixed, not worked around.)* The shipped image stays `kernel8-r0569-shipped.img`.
 
 **Milestone:** *External Drives* (`EXTERNAL_DRIVES_MILESTONE_STATE.md`), Roadmap v2.4 §9B. P2 of three. It runs beside SIMD Paths and Native USB Input (his R3, "a: in parallelo ora (Recommended)"). Release numbers are one sequence across the open milestones.
 
@@ -59,7 +59,7 @@
 |---|---|---|---|
 | 0 | research, his answers, the model decision | Opus (deviation) | DONE 2026-11-24 (`docs/gate0_research.md`, `docs/gate0/risposte.md`) |
 | 1 | this document, the ADR-0092 draft, the specification, the ratification sheet | Opus (deviation) | **drafts written 2026-11-24** (`docs/adr_0092_draft.txt`, `specs/external_drives_board.txt`, `docs/gate1/ratifica.txt`) |
-| 2 | a blind architecture review of ADR-0092 and the specification, the boot order read as its own item (his R4 b, "reviewed alone"); then his ratification, W1's confirmation, X1 and C-3 | Opus (rule 13) | attempt 1 **BLOCKED 2026-11-24** (`docs/gate2/blind_review_1.md`); draft 2 (`docs/gate2/response_1.txt`); next: a narrow attempt 2 or his ratification, the coordinating session's call |
+| 2 | a blind architecture review of ADR-0092 and the specification, the boot order read as its own item (his R4 b, "reviewed alone"); then his ratification, W1's confirmation, X1 and C-3 | Opus (rule 13) | attempt 1 **BLOCKED 2026-11-24** (`docs/gate2/blind_review_1.md`); draft 2 (`docs/gate2/response_1.md`); next: a narrow attempt 2 or his ratification, the coordinating session's call |
 | 3 | the tests of spec section 13, then the code, on the host; cut on main after R0568's freeze-merge | Opus (rule 13) | - |
 | 4 | the acceptance on the host (no sitting) | Sonnet | - |
 | 5 | the freeze; merged to `main` under rule 4 | Sonnet | - |

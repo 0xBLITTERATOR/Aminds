@@ -43,7 +43,7 @@ His answers to the questions put to him as AskUserQuestion selections, recorded 
 
 **His answer:** **"a: sì, tutte e tre (Recommended)"**
 
-> **Dated note, 2026-11-24 (R0571 Gate 2 attempt 1, finding B-1; `docs/gate2/blind_review_1.md`, `docs/gate2/response_1.txt`).** The W1 part of the question and of option "a" above MISSTATED THE COST: "con una pausa di circa 70 ms" came from ADR-0059 A2-W4's 35 ms per commit, measured on the write path that ADR-0059 A3 replaced. On the current path the board read every later commit at 2,677-2,727 us and the first commit after the card has been idle at 181-333 ms (`PLATFORM_INPUT_MILESTONE_STATE.md:296-297`); whether that long stop is the card's or each file's is unsourced. His answer above is kept verbatim; W1 is re-presented to him for confirmation with the corrected cost (`docs/gate1/ratifica.txt`).
+> **Dated note, 2026-11-24 (R0571 Gate 2 attempt 1, finding B-1; `docs/gate2/blind_review_1.md`, `docs/gate2/response_1.md`).** The W1 part of the question and of option "a" above MISSTATED THE COST: "con una pausa di circa 70 ms" came from ADR-0059 A2-W4's 35 ms per commit, measured on the write path that ADR-0059 A3 replaced. On the current path the board read every later commit at 2,677-2,727 us and the first commit after the card has been idle at 181-333 ms (`PLATFORM_INPUT_MILESTONE_STATE.md:296-297`); whether that long stop is the card's or each file's is unsourced. His answer above is kept verbatim; W1 is re-presented to him for confirmation with the corrected cost (`docs/gate1/ratifica.txt`).
 
 ## Not put to him
 
