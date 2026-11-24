@@ -3,7 +3,7 @@ R0567 - GATE 4: THE ACCEPTANCE RECORD, 2026-11-24
 
 Model in force: Sonnet 5.5 (claude-sonnet-5-5), a subagent of the coordinating session (the project's .claude/settings.json carries
 no model key). The Gate Model Policy names Opus for Gate 4 of this release (his Q10 a; rule 13); Sonnet was the model in force for
-this record: a rule-14 deviation (deviation 1 of docs/gate5_freeze.txt). The Gate 4 work that needed judgement (the first Gate 4,
+this record: a rule-14 deviation (deviation 1 of docs/gate5_freeze.md). The Gate 4 work that needed judgement (the first Gate 4,
 S1's reading, the hang investigation, the corrective's blind Gate 2) ran on Opus, and the host evidence below was produced at
 Gate 3 on Opus; this record only collates it and the sitting's reading. Nothing was run on the board by this record.
 
@@ -11,7 +11,7 @@ What this record is: each acceptance test of the Release Document (AT-1 .. AT-9,
 its verdict. Every host row was produced at the corrective's Gate 3 on the code commit 1b35b5ad (docs/gate3_a1_record.txt, section 4,
 and docs/gate3_a1/*); the branch's later commits (df35be49, 8da50ab0, cbc4d73b) add documents only (git diff 1b35b5ad HEAD over
 src, include, firmware, tools, tests, third_party, reference and CMakeLists.txt lists no file: checked at the freeze, section 2 of
-docs/gate5_freeze.txt).
+docs/gate5_freeze.md).
 
 -----------------------------------------------------------------------------------------------------------------------------
 1. The acceptance tests
