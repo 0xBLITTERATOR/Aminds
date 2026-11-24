@@ -2,7 +2,7 @@ R0568 - PIANO DELLA SEDUTA S2 (l'enumerazione USB sul core 3) - REVISIONE 4, CON
 ================================================================================================
 
 Data: 2026-11-24, bozza 2 (dopo il primo Gate 2 cieco dell'emendamento: docs/gate3/a1_blind_review_1.md, le risposte in
-docs/gate3/a1_response_1.txt). BOZZA: va col testo dell'emendamento A1 dell'ADR-0090 (docs/adr_0090_a1_draft.txt), con la
+docs/gate3/a1_response_1.md). BOZZA: va col testo dell'emendamento A1 dell'ADR-0090 (docs/adr_0090_a1_draft.txt), con la
 revisione 5 della specifica (specs/usb_host_rev5_delta.txt) e con l'aggiunta A2 dell'ADR-0088 (docs/adr_0088_a2_draft.txt),
 prima al Gate 2 cieco e poi alla tua ratifica. Sostituisce per la S2 il
 piano del Gate 1 (docs/gate1/sitting_plan.md), di cui tiene tutto quello che non e' scritto diverso qui.

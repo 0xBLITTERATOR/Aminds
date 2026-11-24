@@ -2,7 +2,7 @@ SPEC R0568 usb_host.md - REVISION 5 AS A DELTA (DRAFT 2) against revision 4
 ==========================================================================
 
 Status: PROPOSED, DRAFT 2 (2026-11-24), after the blind Gate 2 attempt 1 on draft 1: BLOCKED (B-1, B-2, C-1..C-7,
-  N-1..N-12: docs/gate3/a1_blind_review_1.md; dispositions by id: docs/gate3/a1_response_1.txt). NOT RATIFIED. Companion
+  N-1..N-12: docs/gate3/a1_blind_review_1.md; dispositions by id: docs/gate3/a1_response_1.md). NOT RATIFIED. Companion
   of docs/adr_0090_a1_draft.txt (ADR-0090 Amendment A1 draft 2, "A1.n" below) and docs/adr_0088_a2_draft.txt (ADR-0088
   Addendum A2); input of the coordinator's narrow blind re-review, then of his ratification. usb_host.md itself is not
   edited by this file: after ratification the delta is applied to it as revision 5.
@@ -268,7 +268,7 @@ A36 AMEND 15 (:1116-1120, Gate 3's re-reads): add "the Supported Protocol capabi
 A37 AMEND 16 (:1129): a revision-5 entry: "Revision 5 (<date>, ADR-0090 A1 ratified): A0-A37 of
       specs/usb_host_rev5_delta.txt; X-1 (A4, A6, A12, A13, A17), X-2 (A5, A16), X-3 (A7, A8, A10, A11, A18-A23, A27,
       A30), F-1 (A26, A32), the class (i) items (A1-A3, A14, A25, A33-A35); draft 2's dispositions of the blind Gate 2
-      attempt 1 (docs/gate3/a1_response_1.txt)."
+      attempt 1 (docs/gate3/a1_response_1.md)."
 
 
 PART B - THE HOST TESTS, THE FAKE, THE READER, THE MUTANTS (DESIGN ONLY)

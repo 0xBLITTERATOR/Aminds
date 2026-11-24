@@ -3,7 +3,7 @@ R0568 - NATIVE USB INPUT, P3: ENUMERATION ON CORE 3 (the worker, the xHCI host, 
 
 Status (2026-11-24, after A1's Gate 2 attempt 1): ADR-0090 AMENDMENT A1 AT DRAFT 2, with ADR-0088 ADDENDUM A2 (draft 1),
 texts only, no code. The blind Gate 2 attempt 1 on draft 1 returned BLOCKED (B-1, B-2, C-1..C-7, N-1..N-12;
-docs/gate3/a1_blind_review_1.md); every finding disposed by id (docs/gate3/a1_response_1.txt), with his answers B-2 "a:
+docs/gate3/a1_blind_review_1.md); every finding disposed by id (docs/gate3/a1_response_1.md), with his answers B-2 "a:
 aggiunta all'ADR-0088 (Recommended)", C-4 and N-9 "a: fermare il controller (Recommended)", C-1 "a: no, si scrive NON
 SEPARABILE (Recommended)", C-5 kept as ratified (docs/gate3/risposte_a1_impact.md). Revised: the A1 draft, the spec delta
 (draft 2), the S2 sheet, his sheet (one question, neutral). Next: the coordinator's narrow blind re-review, then his

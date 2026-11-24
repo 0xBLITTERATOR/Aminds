@@ -5,7 +5,7 @@ hub by a declared convention); AT-4's reading; the class (i) items of Gate 3's i
 
 Status: PROPOSED, draft 2 (2026-11-24, after the blind Gate 2 attempt 1). NOT RATIFIED. Attempt 1 (Opus) returned
   BLOCKED on B-1 and B-2 with C-1..C-7 and N-1..N-12 (docs/gate3/a1_blind_review_1.md); draft 2 disposes every one by id
-  (docs/gate3/a1_response_1.txt). Next: a narrow blind re-review (the coordinator's), then Francesco's ratification,
+  (docs/gate3/a1_response_1.md). Next: a narrow blind re-review (the coordinator's), then Francesco's ratification,
   BEFORE ANY CODE (ADR-0090's own rule; Manifest §6.3). Placed, once ratified, at the end of docs/adr/0090-*.md as the
   section "AMENDMENT A1", below ADR-0090's text, which is placed unchanged (ADR-0089 A1's form).
   Companions: specs/usb_host_rev5_delta.txt (the spec's revision 5 as a delta, "SPEC5 Ann" below); docs/adr_0088_a2_draft.txt
@@ -408,7 +408,7 @@ REVISION LOG
 ------------
 
 - Draft 2 (2026-11-24, after the blind Gate 2 attempt 1, BLOCKED; docs/gate3/a1_blind_review_1.md, dispositions in
-  docs/gate3/a1_response_1.txt): B-1 his answers cited (status); B-2 88A2, the grounds of A1.3.5, Context 5, H30's
+  docs/gate3/a1_response_1.md): B-1 his answers cited (status); B-2 88A2, the grounds of A1.3.5, Context 5, H30's
   witness, Amends; C-1 NOT SEPARABLE (A1.6, Register); C-2 the addr record (A1.5, A1.6); C-3 in the sheet; C-4 A1.3.3
   (ii); C-5 A1.4; C-6 A1.1; C-7 A1.1, A1.2; N-1, N-2 Context 4, A1.3.2; N-3 Context 5; N-4, N-9 A1.3.2, A1.3.5; N-5
   A1.1; N-6 A1.7 I-6; N-7 A1.3.2; N-8, N-12 in the delta; N-10, N-11 in his sheet.

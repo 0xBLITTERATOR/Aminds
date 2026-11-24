@@ -2,7 +2,7 @@ R0568 - DA RATIFICARE: L'EMENDAMENTO A1 DELL'ADR-0090 E L'AGGIUNTA A2 DELL'ADR-0
 =====================================================================================================
 
 Data: 2026-11-24, bozza 2 (dopo il primo Gate 2 cieco: docs/gate3/a1_blind_review_1.md; le risposte punto per punto in
-docs/gate3/a1_response_1.txt). Testi:
+docs/gate3/a1_response_1.md). Testi:
 - docs/adr_0090_a1_draft.txt, l'emendamento A1 dell'ADR-0090;
 - docs/adr_0088_a2_draft.txt, l'aggiunta A2 dell'ADR-0088 (le fonti);
 - specs/usb_host_rev5_delta.txt, la revisione 5 della specifica;
