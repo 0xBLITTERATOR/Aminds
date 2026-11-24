@@ -1,0 +1,79 @@
+Roadmap v2.4: covering note - DRAFT
+
+Status: DRAFT, proposed 2026-11-24 for Francesco's approval; not approved; v2.3 stays in force.
+On approval this text becomes docs/roadmap_v2_4_covering_note.md, with his words entered as
+received, as docs/roadmap_v2_3_covering_note.md records his.
+
+== What happened ==
+
+On 2026-11-24 Francesco asked, as received:
+  "nel frattempo pensa pure a creare nel panello F12: 1. la gestione di almento 4 floppy (pensavo ad un sistema tipo tab, selezionalbili con F1, F2, F3, F4). 2. accoanto al titolo del tab un piccolla icona a forma di  floppy che indica in qualche modo (es. lampeggio intemittente?)  se Aminds sta leggendo/scrivendo sul floppy."
+
+Four questions were put to him the same day; his answers, as received, each the first option:
+
+| question | his answer | meaning |
+|---|---|---|
+| How DF1-DF3 enter the project's rules | "a: profilo di macchina (Recommended)" | machine profiles (Manifest §2.4, §15.2); the Oracle stays on the DF0-only profile; the drive code is the same for all four; for DF1-DF3 only board against host is checked, not correctness against the Reference |
+| How many drives are connected by default | "a: solo DF0, gli altri a scelta (Recommended)" | the shipped image as today (same free memory, Oracle intact); DF1-DF3 connected by a configuration on the SD card; tabs F2-F4 "not connected" until then |
+| What the icon beside the tab's name shows | "a: motore, più segno di scrittura (Recommended)" | lit while that drive's motor runs, like the A500's light; blinking while the Amiga writes; the motor part faithful, the blink an addition, declared |
+| Whether the icon shows only with the menu open | "a: solo nel menu, per ora (Recommended)" | menu only; with the menu closed the picture and the board checks as today; an always-visible light a later step |
+
+The research it rests on:
+  - docs/research/osd_drives/ (2026-11-16, commit 5873ec17): the AHRM ground truth for DF1-DF3, Kickstart 1.3 on a scratch-patched host model, the Oracle and the governance options A-D. He chose A then (DF0 only; Roadmap v2.2 §9B Disk Menu); his first answer above is its option B.
+  - releases/R0570_External_Drives_Profile/docs/gate0_research.txt (2026-11-24): the same outline re-checked against main 2b1a3c27, the drive light's sources (AHRM node018F, node0114), the write's observation (node0192, node0193, node01AA), the profile mechanism (ADR-0020), the card configuration, the costs, the risks, the register rows. No host experiment was run on 2026-11-24 (the host was held by a full verify); every host number is 2026-11-16's.
+
+== Why a milestone ==
+
+- No milestone of v2.3 covers it. Disk Menu is closed (2026-11-21) and was "DF0 only" (v2.3 §9B, :333). SIMD Paths' objective is NEON. Native USB Input changes the input transport and, by its §12 clause, touches no machine code.
+- It is the first v2.x work that ADDS DEVICES TO THE MACHINE: three drives in src/machine/, a new element in the machine profile (ADR-0020's table still reads "storage devices | none modelled yet"), a change of the bus process's per-colour-clock schedule. That is a scope statement §12 should make, not a release-level detail.
+- It has an acceptance of its own on the board (rule L with the new schedule; the board against the host for a DF1 profile; his eyes on the tabs and the lights).
+
+== The Manifest position ==
+
+- The Manifest provides for profiles with connected devices (§2.4, Aminds_Development_Manifest_v2.2.md:445-458, "connected devices"; §15.2, :1728-1750, "storage devices"); an A500 with external standard drives is a real configuration (AHRM node0003, node00FB, node0112). §15.3's question is answered by the profile object ("an Amiga 500 with n external Amiga-standard 3.5-inch drives").
+- §2.3.1 (:437) forbids giving the Reference the drives: it is not a correction. So DF1-DF3 cannot be Oracle-measured.
+- §4.3 (:696) defines correctness under v2.x only through the Oracle on the acceptance set. For DF1-DF3 the Manifest gives no criterion of its own. The text does not forbid shipping them on a weaker claim (host tests against the AHRM, Kickstart on the model, determinism under §4.4, the board against the host), and does not say it is enough. Whether to write that rule into the Manifest is R0570's question G1; this draft is written for G1 (a), no Manifest change, the rule stated in the Roadmap text and in ADR-0090.
+
+== What v2.4 changes, and what it does not ==
+
+- Changes: the banner and version lines, the revision entry, §7's diagram (one branch), §8's table (one row), §9B (one milestone description, External Drives, placed after Native USB Input), §12 (one clause: devices added, as profiles).
+- Unchanged: every other milestone; the Reference's rule; §10's policies; §13; §14. §9B Disk Menu's "DF0 only" and §9A Platform Input's exclusion of external drives are kept as written: they were right for their scope; the revision entry records that External Drives reverses them for its own.
+- Not included: an always-visible drive light (his "per ora"); 5.25-inch or other non-standard drives; connecting a drive while the machine runs; write protection per diskette (R-DM-WPROT stays where it is).
+
+== Register ==
+
+- R-DM-DRIVES (SIMD_PATHS_MILESTONE_STATE.md:309, re-homed there from Disk Menu at its closure) closes INTO the milestone when it opens: its content becomes the milestone's objective, as R-USB-NATIVE did for Native USB Input.
+- The new rows are R0570's (gate0_research.txt section 11): R-XD-PROFILE, R-XD-TWOSEL, R-XD-LIGHT, R-XD-BLINK, R-XD-NUMBERS, R-XD-BOOTORDER, R-XD-525, R-XD-HOTPLUG, R-XD-PERSIST.
+
+== Questions for Francesco (neutral; each option with its reason and its cost) ==
+
+R1  Where the work sits.
+    a) A new milestone in this Roadmap revision, beside SIMD Paths and Native USB Input, with its own state file (EXTERNAL_DRIVES_MILESTONE_STATE.md), as Disk Menu and Native USB Input had. Reason: it adds devices to the machine (a §12 statement) and has its own board acceptance. Cost: a third active state file; CLAUDE.md item 1 names three.
+    b) Releases inside SIMD Paths, with only §12's clause changed in a smaller v2.4. Reason: no new state file. Cost: SIMD Paths' objective (NEON) does not describe it; its register and ledger mix two subjects, which the Disk Menu precedent avoided.
+
+R2  The milestone's name.
+    a) "External Drives". Reason: names what is added to the machine. Cost: the menu's tabs and lights are not in the name.
+    b) "Four Drives" ("Quattro drive"). Reason: his "almeno 4 floppy". Cost: DF0 is not new; the name counts what was already there.
+    c) "Drives and Lights". Reason: both halves of his request. Cost: longer; "lights" can be read as the always-visible light that is out of scope.
+
+R3  The order against Native USB Input's P3-P6 (P3, R0568, at its Gate 3; P4-P6 and sittings S2-S3 to come).
+    a) In parallel now: P1 (src/machine/, host only) at once; P2 integrated after it, serially with whatever USB release lands first; P2's sitting joins a USB sitting when they fall together. Reason: P1 and USB touch disjoint code (USB has no machine code); nothing waits. Cost: P2 and USB's P4 both amend ADR-0086 and both touch main.c, so the second to merge re-reads its rule-L row on an image carrying both; core 0's two new costs (the merged compare, the USB drain) are read together, which is honest but cannot tell them apart without a probe image.
+    b) P1 now; P2 after USB's P4 has frozen (the F12 path and ADR-0086's wording settled). Reason: one ADR-0086 amendment at a time, P2 built on the final input path. Cost: P2 waits for P3 and P4 and their sittings.
+    c) The whole milestone after USB's P6. Reason: no overlap at all, one active milestone less. Cost: the longest wait; P1, which could be done now, waits too.
+
+R4  The release split.
+    a) Two: P1 the machine's drives behind the profile (host, 0 sittings); P2 the board (configuration, per-drive mirror and swap, board-hash record), the menu's tabs and lights, the shipped image switched (one sitting). Reason: one sitting for the whole milestone. Cost: P2 is large (boot order, HAL, menu, font glyph), so its Gate 2 and Gate 3 are long.
+    b) Three: P1 as (a); P2 the board's drives and the configuration (host-proved, no sitting); P3 the menu's tabs and lights and the sitting. Reason: smaller reviews; the boot-order change reviewed alone. Cost: one more release cycle; the shipped image switch waits for P3.
+    c) One release for everything. Reason: one freeze. Cost: a machine change, a board change and a menu change in one Gate 2; against Smallest Correct Change (Manifest §6.5).
+
+R5  The milestone's acceptance.
+    a) As drafted: the four boots (rule L; board Oracle on the DF0 profile; his eyes with DF1 connected; the DF1 board-hash row) and the host rows. Reason: each row is one only the board can decide. Cost: four boots in one sitting.
+    b) Without the DF1 eyes boot (read on host frame dumps instead). Reason: one boot fewer. Cost: the tabs, the lights and a swap into DF1 never seen on his screen before the freeze.
+
+R6  How many external drives the first profiles carry.
+    a) Up to three (DF1-DF3), four profile objects per video standard. Reason: his "almeno 4"; the interface's maximum (node0112). Cost: four objects to test, PBON's path to SEL3* (node0135) needed for DF3.
+    b) DF1 only first, DF2-DF3 a later release. Reason: smaller P1, no PBON path. Cost: the menu's F3-F4 tabs read "not connected" always until then; a second machine release later.
+
+Consequence of R1 (a), not a separate question: EXTERNAL_DRIVES_MILESTONE_STATE.md (named after R2's answer) opens at his approval of v2.4, with R0570 as P1 and this Gate 0 as its first ledger entry; CLAUDE.md item 1 then names three active files; R-DM-DRIVES closes into it.
+
+The release's own questions (G1 the Manifest; M1-M4 the machine; B1-B2 the card; S1 the board rows; I1-I5 the menu) are in releases/R0570_External_Drives_Profile/docs/gate0_research.txt section 14. G1 bears on this Roadmap's text: if he answers G1 (b), the Companion To line and the §9B paragraph on the Manifest change with the Manifest revision.
