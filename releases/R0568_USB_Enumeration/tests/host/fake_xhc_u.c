@@ -1,0 +1,921 @@
+/*
+ * fake_xhc_u.c - R0568 Gate 3 (spec revision 5, 11.1, 11.1a B1-B2): the xHCI controller the worker's T-ENUM runs against, behind
+ * usb_host_hw.h's seam (-DUSBH_HOST_FAKE). Model in force: Opus 5.5. It models, from the spec's statements: the capability, operational
+ * and runtime registers with the CNR/HCRST/HCH rules (xHCI p.360, p.365), the xECP chain with the USB 2 capability's PSI dwords per
+ * scenario (A27, N33), root port 1 after Run 0x400202E1 with one Port Status Change Event (S1b L22, L19 [OBS]), the command ring
+ * and its abort, the transfer rings sampled AT THE DOORBELL, the event ring, the NON-COHERENT DMA (the controller reads only what
+ * usbh_hw_clean / usbh_hw_civac pushed, its writes reach the CPU only through usbh_hw_civac), and the VL805 quirks the spec names
+ * (TRB_OVERFETCH, EP_CTX_BROKEN_DCS, AVOID_DQ_ON_LINK, VLI_HUB_TT_QUIRK), and B2's convention model in Address Device.
+ */
+#include "fake_u.h"
+#include "usb_host.h"
+#include "usb_host_hw.h"
+#include "usb_cells.h"
+#include "usb_boot.h"
+
+#include <stdio.h>
+#include <string.h>
+#include <stdarg.h>
+
+#define DMA     USBH_DMA_BYTES
+#define ONES    0xFFFFFFFFu
+#define OPB     0x20u          /* caplen */
+#define DBB     0x800u
+#define RTB     0x600u
+#define IRB     (RTB + 0x20u)
+#define XECP_B  0x500u
+
+uint64_t fu_t;
+static const fu_scenario_t *SC;
+static char vio_buf[16384];
+static size_t vio_n;
+static uint8_t g_dram[DMA], g_shadow[DMA], g_cw[DMA / 64u];   /* g_cw: the controller wrote the line since the CPU last took it */
+static uint64_t g_mmio_reads;
+
+void fu_vio(const char *fmt, ...)
+{
+    va_list ap;
+    char line[256];
+
+    va_start(ap, fmt);
+    vsnprintf(line, sizeof line, fmt, ap);
+    va_end(ap);
+    if (vio_n + strlen(line) + 2u < sizeof vio_buf && strstr(vio_buf, line) == NULL) {
+        vio_n += (size_t)snprintf(vio_buf + vio_n, sizeof vio_buf - vio_n, "%s\n", line);
+    }
+}
+
+const char *fu_violations(void) { return vio_buf; }
+uint64_t fu_now_ms(void) { return fu_t / 54000u; }
+
+/* ---- the seam: time ------------------------------------------------------------------------------------------------------ */
+uint64_t usbh_hw_now(void) { return fu_t++; }
+uint64_t usbh_hw_freq(void) { return FU_TICK_HZ; }
+int usbh_hw_dma_ok(uint64_t pa, uint64_t len) { return pa == FU_PA && len == DMA; }
+
+/* ---- the seam: DMA ----------------------------------------------------------------------------------------------------------- */
+static volatile uint8_t *cpu(void) { return (volatile uint8_t *)&usbh_dma[0]; }
+
+uint64_t usbh_hw_pa(const volatile void *p)
+{
+    const volatile uint8_t *q = p;
+
+    if (q < cpu() || q >= cpu() + DMA) {
+        fu_vio("pa() of an address outside usbh_dma");
+        return 0u;
+    }
+    return FU_PA + (uint64_t)(q - cpu());
+}
+
+static int in_dma(const volatile void *p, uint32_t n)
+{
+    const volatile uint8_t *q = p;
+    return q >= cpu() && q + n <= cpu() + DMA;
+}
+
+static void line_wb(uint64_t a)        /* a dirty CPU line written back to DRAM */
+{
+    if (memcmp((const void *)(cpu() + a), g_shadow + a, 64) != 0) {
+        if (g_cw[a / 64u]) {
+            fu_vio("a dirty-line write-back over controller data (line 0x%llx)", (unsigned long long)a);
+        }
+        memcpy(g_dram + a, (const void *)(cpu() + a), 64);
+        memcpy(g_shadow + a, (const void *)(cpu() + a), 64);
+    }
+}
+
+void usbh_hw_clean(const volatile void *p, uint32_t n)
+{
+    uint64_t a, e;
+
+    if (!in_dma(p, n)) {
+        usbh_state.guard = 1u;        /* the board's guard, as usb_xhci.c's helper sets it */
+        return;
+    }
+    a = (uint64_t)((const volatile uint8_t *)p - cpu()) & ~63ull;
+    e = (uint64_t)((const volatile uint8_t *)p - cpu()) + n;
+    for (; a < e; a += 64u) {
+        line_wb(a);
+    }
+}
+
+void usbh_hw_civac(const volatile void *p, uint32_t n)
+{
+    uint64_t a, e;
+
+    if (!in_dma(p, n)) {
+        usbh_state.guard = 1u;
+        return;
+    }
+    a = (uint64_t)((const volatile uint8_t *)p - cpu()) & ~63ull;
+    e = (uint64_t)((const volatile uint8_t *)p - cpu()) + n;
+    for (; a < e; a += 64u) {
+        line_wb(a);
+        memcpy((void *)(cpu() + a), g_dram + a, 64);
+        memcpy(g_shadow + a, g_dram + a, 64);
+        g_cw[a / 64u] = 0u;
+    }
+}
+
+static uint32_t d32(uint64_t pa)
+{
+    uint32_t v;
+    if (pa < FU_PA || pa + 4u > FU_PA + DMA) { fu_vio("a controller access outside usbh_dma (0x%llx)", (unsigned long long)pa); return 0u; }
+    memcpy(&v, g_dram + (pa - FU_PA), 4);
+    return v;
+}
+
+static void dw32(uint64_t pa, uint32_t v)
+{
+    if (pa < FU_PA || pa + 4u > FU_PA + DMA) { fu_vio("a controller access outside usbh_dma (0x%llx)", (unsigned long long)pa); return; }
+    memcpy(g_dram + (pa - FU_PA), &v, 4);
+    g_cw[(pa - FU_PA) / 64u] = 1u;
+}
+
+static void dwbuf(uint64_t pa, const uint8_t *b, uint32_t n)
+{
+    uint32_t i;
+    if (pa < FU_PA || pa + n > FU_PA + DMA) { fu_vio("a controller write outside usbh_dma"); return; }
+    for (i = 0u; i < n; i++) {
+        g_dram[pa - FU_PA + i] = b[i];
+        g_cw[(pa - FU_PA + i) / 64u] = 1u;
+    }
+}
+
+/* ---- the controller's state -------------------------------------------------------------------------------------------- */
+typedef struct { int state; uint32_t type, mps, ival; uint64_t deq; int dcs; uint64_t td; int td_set; uint64_t td_due; } fu_ep_t;
+typedef struct {
+    int used, state, dev;                 /* state: 1 enabled (default), 2 addressed, 3 configured */
+    uint32_t sc[4];                       /* the slot context as taken */
+    int hub_taken;
+    fu_ep_t ep[32];
+    int cfg_failed;
+} fu_slot_t;
+
+static fu_slot_t sl[9];
+static uint32_t usbcmd, usbsts, config, crcr_lo, dcbaap_lo, dcbaap_hi, iman, erstsz, erstba_lo, erdp_lo, erdp_hi;
+static int halted, cnr, in_reset, ran, crr, abort_pending, abort_at_set;
+static uint64_t reset_end, cr_deq;
+static int cr_rcs;
+static uint64_t er_base;
+static uint32_t er_size, er_enq, er_deq;
+static int er_pcs, er_ok;
+static uint32_t portsc[6];
+static uint64_t pr_end[6];
+static uint64_t erdp_prev;
+static int erdp_prev_set;
+static uint32_t backlog[1024][4];
+static int nback;
+static uint32_t pend_cmd[4];
+static uint64_t pend_cmd_pa;
+static int pend_cmd_set;
+static int next_addr = 1;
+static int addr_fails_left;
+static int torn_armed;
+static uint64_t cmd_abort_t;
+
+static uint32_t cap_reg(uint32_t off)
+{
+    uint32_t p2;
+
+    if (off == 0x00u) return SC->cap0 ? SC->cap0 : 0x01000020u;
+    if (off == 0x04u) return 0x05000100u | (SC->slots4 ? 4u : 32u);          /* MaxPorts 5, MaxIntrs 1 */
+    if (off == 0x08u) return SC->spb129 ? ((129u >> 5) << 21 | (129u & 31u) << 27) : 0u;
+    if (off == 0x10u) return (XECP_B / 4u) << 16 | (SC->csz ? 4u : 0u) | (SC->ppc ? 8u : 0u) | 1u;
+    if (off == 0x14u) return DBB;
+    if (off == 0x18u) return RTB;
+    /* the xECP chain: Legacy at 0x500 (Next 8 dwords), USB 2 at 0x520, USB 3 at 0x540; with next_dw 0 the USB 2 one is last */
+    if (SC->xecp33) {
+        if (off >= XECP_B && off < XECP_B + 0x200u && (off & 0xFu) == 0u) return 1u | 4u << 8;   /* an endless chain of 16-byte steps */
+        return 0u;
+    }
+    if (off == XECP_B) return 1u | 8u << 8;
+    if (SC->next_dw == 0 && !SC->no_usb2) {
+        /* N33 (j), (l): USB 3 at 0x520 (Next 8), USB 2 at 0x540 (Next 0, the last) */
+        if (off == XECP_B + 0x20u) return 3u << 24 | 8u << 8 | 2u;
+        if (off == XECP_B + 0x28u) return 2u | 4u << 8;
+        if (off == XECP_B + 0x40u) return 2u << 24 | 0u << 8 | 2u;
+        if (off == XECP_B + 0x48u) return 1u | 1u << 8 | (uint32_t)SC->psic << 28;
+        if (off == XECP_B + 0x4Cu) return 0u;
+        if (off >= XECP_B + 0x50u && off < XECP_B + 0x70u) {
+            if (SC->fail_14h_read && off == XECP_B + 0x54u) fu_vio("a read of the USB 2 capability's 14h with Next = 0 (N33 (l))");
+            return SC->psi[(off - (XECP_B + 0x50u)) / 4u];
+        }
+        return 0u;
+    }
+    if (off == XECP_B + 0x20u) return SC->no_usb2 ? (3u << 24 | 8u << 8 | 2u) : (2u << 24 | (uint32_t)SC->next_dw << 8 | 2u);
+    if (off == XECP_B + 0x28u) return SC->no_usb2 ? (2u | 4u << 8) : (1u | 1u << 8 | (uint32_t)SC->psic << 28);
+    if (off == XECP_B + 0x2Cu) return 0u;
+    if (off >= XECP_B + 0x30u && off < XECP_B + 0x40u) return SC->no_usb2 ? 0u : SC->psi[(off - (XECP_B + 0x30u)) / 4u];
+    if (off == XECP_B + 0x40u) return SC->no_usb2 ? 0u : (3u << 24 | 0u << 8 | 2u);
+    if (off == XECP_B + 0x48u) return SC->no_usb2 ? 0u : (2u | 4u << 8);
+    p2 = 0u;
+    return p2;
+}
+
+/* ---- events ------------------------------------------------------------------------------------------------------------ */
+static void ev_write(const uint32_t t[4])
+{
+    uint64_t pa = er_base + 16ull * er_enq;
+    uint32_t d3 = (t[3] & ~1u) | (uint32_t)er_pcs;
+
+    if (torn_armed) {                     /* the torn model (C-5): the cycle dword first, the rest after the next poll */
+        dw32(pa + 12u, d3);
+        dw32(pa + 0u, 0xDEADBEEFu);
+        dw32(pa + 4u, 0xDEADBEEFu);
+        dw32(pa + 8u, 0xDEADBEEFu);
+        torn_armed = 2;
+        memcpy(backlog[1023], t, 16);
+    } else {
+        dw32(pa + 0u, t[0]);
+        dw32(pa + 4u, t[1]);
+        dw32(pa + 8u, t[2]);
+        dw32(pa + 12u, d3);
+    }
+    er_enq++;
+    if (er_enq == er_size) {
+        er_enq = 0u;
+        er_pcs ^= 1;
+    }
+}
+
+static void ev_flush(void)
+{
+    int i;
+
+    while (nback > 0 && er_ok) {
+        if ((er_enq + 1u) % er_size == er_deq) {
+            if ((er_enq + 2u) % er_size != er_deq) return;
+            return;
+        }
+        if ((er_enq + 2u) % er_size == er_deq) {      /* one slot left: Event Ring Full (a Host Controller Event, code 21) */
+            uint32_t e[4] = { 0u, 0u, CC_EVENT_RING_FULL << 24, T_EV_HC << 10 };
+            ev_write(e);
+            return;
+        }
+        ev_write(backlog[0]);
+        for (i = 1; i < nback; i++) memcpy(backlog[i - 1], backlog[i], 16);
+        nback--;
+    }
+}
+
+static void ev_post(uint32_t d0, uint32_t d1, uint32_t d2, uint32_t d3)
+{
+    if (nback >= 1000) { fu_vio("event backlog overflow"); return; }
+    backlog[nback][0] = d0; backlog[nback][1] = d1; backlog[nback][2] = d2; backlog[nback][3] = d3;
+    nback++;
+    ev_flush();
+}
+
+static void ev_cce(uint64_t pa, uint32_t cc, uint32_t slot)
+{
+    ev_post((uint32_t)pa, (uint32_t)(pa >> 32), cc << 24, T_EV_CCE << 10 | slot << 24);
+}
+
+static void ev_xfer(uint64_t pa, uint32_t cc, uint32_t resid, uint32_t slot, uint32_t dci)
+{
+    ev_post((uint32_t)pa, (uint32_t)(pa >> 32), cc << 24 | (resid & 0xFFFFFFu), T_EV_XFER << 10 | slot << 24 | dci << 16);
+}
+
+static void ev_psc(uint32_t port)
+{
+    ev_post(port << 24, 0u, CC_SUCCESS << 24, T_EV_PSC << 10);
+}
+
+/* ---- rings: a TRB read from DRAM (the controller's view), the Link followed ------------------------------------------------ */
+static void overfetch_check(uint64_t trb_pa)
+{
+    uint64_t page = (trb_pa - FU_PA) & ~4095ull;
+    uint32_t i;
+    for (i = 2048u; i < 4096u; i++) {
+        if (g_dram[page + i] != 0u) { fu_vio("TRB_OVERFETCH: the upper half of a ring page is non-zero"); return; }
+    }
+}
+
+static int trb_at(uint64_t *pa, int *cyc, uint32_t t[4])   /* 1 a TRB produced at *pa (after Links) */
+{
+    int k;
+    for (k = 0; k < 3; k++) {
+        t[0] = d32(*pa); t[1] = d32(*pa + 4u); t[2] = d32(*pa + 8u); t[3] = d32(*pa + 12u);
+        overfetch_check(*pa);
+        if ((int)(t[3] & 1u) != *cyc) return 0;
+        if (TRB_TYPE(t[3]) == T_LINK) {
+            *pa = ((uint64_t)t[1] << 32 | t[0]) & ~15ull;
+            if (t[3] & TRB_TC) *cyc ^= 1;
+            continue;
+        }
+        return 1;
+    }
+    return 0;
+}
+
+static uint64_t trb_next(uint64_t pa) { return pa + 16u; }
+
+/* ---- the topology: the device a slot context names --------------------------------------------------------------------- */
+static int dev_of_ctx(const uint32_t *scx)
+{
+    uint32_t route = scx[0] & 0xFFFFFu, root = (scx[1] >> 16) & 0xFFu, i;
+    int d = fu_dev_find(-1, (int)root), p;
+
+    for (i = 0u; i < 5u && d >= 0; i++) {
+        p = (int)((route >> (4u * i)) & 0xFu);
+        if (p == 0) break;
+        if (fu_devs[d].hubi < 0) return -1;
+        d = fu_dev_find(fu_devs[d].hubi, p);
+    }
+    return d;
+}
+
+static int slot_of_dev(int d)
+{
+    int i;
+    for (i = 1; i <= 8; i++) if (sl[i].used && sl[i].dev == d && sl[i].state >= 2) return i;
+    return 0;
+}
+
+/* the TT path (spec 11.1): a LS/FS device behind the HS hub is reached only with the right parent fields */
+static int tt_path_ok(int s)
+{
+    int d = sl[s].dev, par, hs;
+    uint32_t want_route, psl, pport;
+
+    if (d < 0 || fu_devs[d].speed == SPD_HS) return 1;
+    par = fu_devs[d].parent;
+    if (par < 0) return 1;                       /* a root-port device */
+    /* the HS hub isolating it: walk up while the parent hub is not HS */
+    hs = d;
+    while (fu_devs[hs].parent >= 0 && fu_devs[fu_hub_dev(fu_devs[hs].parent)].speed != SPD_HS) hs = fu_hub_dev(fu_devs[hs].parent);
+    if (fu_devs[hs].parent < 0) return 1;
+    psl = (uint32_t)slot_of_dev(fu_hub_dev(fu_devs[hs].parent));
+    pport = (uint32_t)fu_devs[hs].port;
+    want_route = 0u;
+    (void)want_route;
+    if ((sl[s].sc[2] & 0xFFu) != psl || ((sl[s].sc[2] >> 8) & 0xFFu) != pport || (sl[s].sc[0] & SC_MTT) != 0u) return 0;
+    if (psl == 0u || !(sl[psl].sc[0] & SC_HUB) || !sl[psl].hub_taken) return 0;
+    if (((sl[psl].sc[1] >> 24) & 0xFFu) != (uint32_t)fu_hub_nports(fu_devs[fu_hub_dev(fu_devs[hs].parent)].hubi)) return 0;
+    return 1;
+}
+
+/* ---- commands ------------------------------------------------------------------------------------------------------------ */
+static void ctx_read(uint64_t pa, uint32_t *w, uint32_t n) { uint32_t i; for (i = 0u; i < n; i++) w[i] = d32(pa + 4u * i); }
+
+static uint64_t out_ctx(int s) { return (uint64_t)d32(FU_PA + 8u * (uint32_t)s) | (uint64_t)d32(FU_PA + 8u * (uint32_t)s + 4u) << 32; }
+
+static void out_write_slot(int s)
+{
+    uint64_t o = out_ctx(s);
+    uint32_t i;
+    if (o == 0u) { fu_vio("an Output Device Context pointer of 0 for slot %d", s); return; }
+    for (i = 0u; i < 3u; i++) dw32(o + 4u * i, sl[s].sc[i]);
+    dw32(o + 12u, (uint32_t)sl[s].state << 27 | (uint32_t)(fu_devs[sl[s].dev].addr & 0xFF));
+}
+
+static void out_write_ep(int s, int dci)
+{
+    uint64_t o = out_ctx(s) + 32u * (uint32_t)dci;
+    fu_ep_t *e = &sl[s].ep[dci];
+    dw32(o + 0u, (uint32_t)e->state | e->ival << 16);
+    dw32(o + 4u, e->type << 3 | e->mps << 16 | 6u);
+    dw32(o + 8u, ((uint32_t)e->deq & ~15u) | (uint32_t)(e->dcs ^ 1));   /* EP_CTX_BROKEN_DCS: the DCS written back inverted */
+    dw32(o + 12u, (uint32_t)(e->deq >> 32));
+}
+
+static void cmd_exec(const uint32_t t[4], uint64_t pa)
+{
+    uint32_t type = TRB_TYPE(t[3]), s = t[3] >> 24, dci = (t[3] >> 16) & 0x1Fu, icc[2], scx[4], ec[5], i, add;
+    uint64_t ip = ((uint64_t)t[1] << 32 | t[0]) & ~15ull;
+    int d;
+
+    if (type == T_NOOP) { ev_cce(pa, CC_SUCCESS, 0u); return; }
+    if (type == T_ENSLOT) {
+        for (i = 1u; i <= 8u; i++) if (!sl[i].used) break;
+        if (i > 8u) { ev_cce(pa, 9u, 0u); return; }
+        memset(&sl[i], 0, sizeof sl[i]);
+        sl[i].used = 1; sl[i].state = 1; sl[i].dev = -1;
+        ev_cce(pa, CC_SUCCESS, i);
+        return;
+    }
+    if (s == 0u || s > 8u || !sl[s].used) { fu_vio("a slot command (type %u) for slot %u before its Enable Slot completed", type, s); ev_cce(pa, 11u, s); return; }
+    if (type == T_DISSLOT) {
+        for (i = 2u; i < 32u; i++) if (sl[s].ep[i].td_set && sl[s].ep[i].state == 1) fu_vio("Disable Slot with endpoint %u running a TD (slot %u)", i, s);
+        d = sl[s].dev;
+        if (d >= 0 && fu_devs[d].addr != 0) { fu_devs[d].addr = 0; fu_devs[d].cfg = 0; }
+        sl[s].used = 0;
+        ev_cce(pa, CC_SUCCESS, s);
+        return;
+    }
+    if (type == T_ADDRDEV) {
+        ctx_read(ip, icc, 2u);
+        ctx_read(ip + 32u, scx, 4u);
+        ctx_read(ip + 64u, ec, 5u);
+        if ((icc[1] & 3u) != 3u) { ev_cce(pa, CC_PARAMETER, s); return; }
+        d = dev_of_ctx(scx);
+        if (d < 0 || !fu_devs[d].connected || !fu_devs[d].enabled || !fu_devs[d].at0) { ev_cce(pa, CC_TRANSACTION, s); return; }
+        /* B2: the convention model - behind a HS hub (Parent Hub Slot ID != 0) LS takes 2, FS 1; a HS device 3 */
+        if (fu_devs[d].speed != SPD_HS && (scx[2] & 0xFFu) != 0u) {
+            uint32_t want = fu_devs[d].speed == SPD_LS ? 2u : 1u;
+            if (SC->lsfs_refuse || ((scx[0] >> 20) & 0xFu) != want) { ev_cce(pa, CC_PARAMETER, s); return; }
+        }
+        if (fu_devs[d].speed == SPD_HS && ((scx[0] >> 20) & 0xFu) != 3u) { ev_cce(pa, CC_PARAMETER, s); return; }
+        if (fu_devs[d].speed != SPD_HS && addr_fails_left > 0) { addr_fails_left--; ev_cce(pa, CC_TRANSACTION, s); return; }
+        memcpy(sl[s].sc, scx, sizeof scx);
+        sl[s].dev = d;
+        if (!tt_path_ok((int)s)) { ev_cce(pa, CC_SPLIT, s); return; }
+        fu_devs[d].addr = next_addr++;
+        if (next_addr > 127) next_addr = 1;
+        fu_devs[d].at0 = 0;
+        sl[s].state = 2;
+        sl[s].ep[1].state = 1;
+        sl[s].ep[1].type = 4u;
+        sl[s].ep[1].mps = ec[1] >> 16;
+        sl[s].ep[1].deq = ((uint64_t)ec[3] << 32 | ec[2]) & ~15ull;
+        sl[s].ep[1].dcs = (int)(ec[2] & 1u);
+        out_write_slot((int)s);
+        out_write_ep((int)s, 1);
+        ev_cce(pa, CC_SUCCESS, s);
+        return;
+    }
+    if (type == T_EVALCTX) {
+        ctx_read(ip, icc, 2u);
+        ctx_read(ip + 64u, ec, 5u);
+        if (icc[1] & 2u) sl[s].ep[1].mps = ec[1] >> 16;
+        ev_cce(pa, CC_SUCCESS, s);
+        return;
+    }
+    if (type == T_CFGEP) {
+        ctx_read(ip, icc, 2u);
+        ctx_read(ip + 32u, scx, 4u);
+        add = icc[1];
+        d = sl[s].dev;
+        if (d >= 0 && fu_devs[d].hubi >= 0 && SC->hub_cfg_fail && d == 0) { sl[s].cfg_failed = 1; ev_cce(pa, CC_PARAMETER, s); return; }
+        if (sl[s].hub_taken && ((scx[0] & (SC_HUB | SC_MTT)) != (sl[s].sc[0] & (SC_HUB | SC_MTT)) || (scx[1] >> 24) != (sl[s].sc[1] >> 24)
+                                || ((scx[2] >> 16) & 3u) != ((sl[s].sc[2] >> 16) & 3u))) {
+            fu_vio("a hub-field change after configuration (slot %u)", s);
+            ev_cce(pa, CC_PARAMETER, s);
+            return;
+        }
+        if (!sl[s].hub_taken) {
+            sl[s].sc[0] = (sl[s].sc[0] & ~(SC_HUB | SC_MTT | 0xF8000000u)) | (scx[0] & (SC_HUB | SC_MTT | 0xF8000000u));
+            sl[s].sc[1] = (sl[s].sc[1] & 0x00FFFFFFu) | (scx[1] & 0xFF000000u);
+            sl[s].sc[2] = (sl[s].sc[2] & ~0x30000u) | (scx[2] & 0x30000u);
+            sl[s].hub_taken = 1;
+            if (d >= 0 && fu_devs[d].hubi >= 0 && (scx[0] & SC_HUB) &&
+                ((scx[1] >> 24) != (uint32_t)fu_hub_nports(fu_devs[d].hubi))) {
+                fu_vio("the hub's Number of Ports differs from its descriptor (slot %u)", s);
+            }
+        }
+        for (i = 2u; i < 32u; i++) {
+            if (add & (1u << i)) {
+                ctx_read(ip + 32u * (i + 1u), ec, 5u);
+                sl[s].ep[i].state = 1;
+                sl[s].ep[i].type = (ec[1] >> 3) & 7u;
+                sl[s].ep[i].mps = ec[1] >> 16;
+                sl[s].ep[i].ival = (ec[0] >> 16) & 0xFFu;
+                sl[s].ep[i].deq = ((uint64_t)ec[3] << 32 | ec[2]) & ~15ull;
+                sl[s].ep[i].dcs = (int)(ec[2] & 1u);
+                sl[s].ep[i].td_set = 0;
+                if (sl[s].ep[i].mps == 0u) fu_vio("an interrupt endpoint with MPS 0");
+            }
+        }
+        sl[s].state = 3;
+        out_write_slot((int)s);
+        ev_cce(pa, CC_SUCCESS, s);
+        return;
+    }
+    if (type == T_RESETEP) {
+        if (sl[s].ep[dci].state != 2) { ev_cce(pa, CC_CTX_STATE, s); return; }
+        sl[s].ep[dci].state = 3;
+        sl[s].ep[dci].td_set = 0;
+        if (sl[s].dev >= 0) fu_devs[sl[s].dev].host_reset[dci / 2u] = 1;
+        ev_cce(pa, CC_SUCCESS, s);
+        return;
+    }
+    if (type == T_STOPEP) {
+        if (sl[s].ep[dci].td_set) { ev_xfer(sl[s].ep[dci].td, CC_STOPPED, 0u, s, dci); sl[s].ep[dci].td_set = 0; }
+        if (sl[s].ep[dci].state == 1) sl[s].ep[dci].state = 3;
+        ev_cce(pa, CC_SUCCESS, s);
+        return;
+    }
+    if (type == T_SETTRDQ) {
+        uint64_t q = ip;
+        uint32_t c = t[0] & 1u, tt[4];
+        if (sl[s].ep[dci].state != 3 && sl[s].ep[dci].state != 2) { ev_cce(pa, CC_CTX_STATE, s); return; }
+        tt[3] = d32(q + 12u);
+        if (TRB_TYPE(tt[3]) == T_LINK) fu_vio("AVOID_DQ_ON_LINK: a dequeue pointer on a Link TRB");
+        if ((tt[3] & 1u) == c) fu_vio("a Set TR Dequeue DCS different from the ring's true cycle");
+        sl[s].ep[dci].deq = q;
+        sl[s].ep[dci].dcs = (int)c;
+        sl[s].ep[dci].state = 3;
+        ev_cce(pa, CC_SUCCESS, s);
+        return;
+    }
+    ev_cce(pa, 5u, s);
+}
+
+static void cmd_doorbell(void)
+{
+    uint32_t t[4];
+    uint64_t pa;
+    int cyc;
+
+    if (halted) { fu_vio("a doorbell before Run"); return; }
+    for (;;) {
+        pa = cr_deq;
+        cyc = cr_rcs;
+        if (!trb_at(&pa, &cyc, t)) { cr_deq = pa; cr_rcs = cyc; return; }
+        cr_deq = trb_next(pa);
+        cr_rcs = cyc;
+        if (pend_cmd_set) fu_vio("two commands pending");
+        if (SC->cmd_ignore_at_ms && fu_now_ms() >= (uint64_t)SC->cmd_ignore_at_ms) {
+            memcpy(pend_cmd, t, 16);
+            pend_cmd_pa = pa;
+            pend_cmd_set = 1;
+            crr = 1;
+            return;
+        }
+        cmd_exec(t, pa);
+    }
+}
+
+/* ---- transfers ------------------------------------------------------------------------------------------------------- */
+static void td_control(int s, int dci)
+{
+    fu_ep_t *e = &sl[s].ep[dci];
+    uint32_t st[4], dt[4], ss[4], len = 0u, wlen, got;
+    uint64_t pa = e->deq, spa, dpa = 0u, sspa;
+    int cyc = e->dcs, stall = 0, d = sl[s].dev, has_data, busy = 0, r;
+    uint8_t buf[4096];
+
+    if (!trb_at(&pa, &cyc, st)) return;
+    if (TRB_TYPE(st[3]) != T_SETUP) { fu_vio("a control TD not starting with a Setup TRB"); return; }
+    spa = pa;
+    pa = trb_next(pa);
+    if (!trb_at(&pa, &cyc, dt)) { fu_vio("a partial control TD (no Status TRB)"); return; }
+    has_data = TRB_TYPE(dt[3]) == T_DATA;
+    if (has_data) {
+        dpa = pa;
+        if (!(dt[3] & TRB_DIR_IN)) fu_vio("an OUT data stage");
+        pa = trb_next(pa);
+        if (!trb_at(&pa, &cyc, ss)) { fu_vio("a partial control TD (no Status TRB)"); return; }
+    } else {
+        memcpy(ss, dt, 16);
+    }
+    if (TRB_TYPE(ss[3]) != T_STATUS) { fu_vio("a control TD without its Status TRB"); return; }
+    sspa = pa;
+    e->deq = trb_next(pa);
+    e->dcs = cyc;
+    wlen = st[1] >> 16;
+    if (d < 0 || !fu_devs[d].connected || !fu_devs[d].enabled) {
+        e->state = 2;
+        ev_xfer(spa, CC_TRANSACTION, 8u, (uint32_t)s, (uint32_t)dci);
+        return;
+    }
+    if (sl[s].cfg_failed) fu_vio("a request to a hub after its failed Configure Endpoint");
+    if (!tt_path_ok(s)) { e->state = 2; ev_xfer(spa, CC_SPLIT, 8u, (uint32_t)s, (uint32_t)dci); return; }
+    if (fu_devs[d].speed != SPD_HS && !fu_hub_tt_ok(d, sl[s].sc, &busy)) {
+        e->state = 2;
+        ev_xfer(spa, CC_SPLIT, 8u, (uint32_t)s, (uint32_t)dci);
+        return;
+    }
+    /* VLI_HUB_TT_QUIRK: a FS device on an internal-hub port, w50 < 0x0138C0, rung while MFINDEX & 7 == 0 -> Babble */
+    if (SC->w50 != 0 && (uint32_t)SC->w50 < 0x000138C0u && fu_devs[d].speed == SPD_FS && fu_devs[d].parent == 0
+        && ((fu_t / 6750u) & 7u) == 0u) {
+        e->state = 2;
+        ev_xfer(has_data ? dpa : spa, CC_BABBLE, 0u, (uint32_t)s, (uint32_t)dci);
+        return;
+    }
+    len = sizeof buf;
+    if (fu_devs[d].hubi >= 0) r = fu_hub_control(d, st[0], st[1], buf, &len, &stall);
+    else r = fu_dev_control(d, st[0], st[1], buf, &len, &stall);
+    if (r < 0) {                                       /* the TT failed the transaction at the IN data stage (N29) */
+        e->state = 2;
+        fu_hub_tt_fail(d, st[0], 1);
+        ev_xfer(has_data ? dpa : spa, CC_TRANSACTION, wlen, (uint32_t)s, (uint32_t)dci);
+        return;
+    }
+    if (r == 0) {                                      /* the device does not answer: the TD stays pending; a detach ends it with a
+                                                        * Transaction Error (ctl_tick), else the worker's own bound */
+        e->td = has_data ? dpa : spa;
+        e->td_set = 1;
+        return;
+    }
+    if (stall) {
+        e->state = 2;
+        ev_xfer(has_data ? dpa : sspa, CC_STALL, has_data ? wlen : 0u, (uint32_t)s, (uint32_t)dci);
+        return;
+    }
+    got = len < wlen ? len : wlen;
+    if (has_data) {
+        dwbuf((uint64_t)dt[1] << 32 | dt[0], buf, got);
+        if (got < wlen) ev_xfer(dpa, CC_SHORT, wlen - got, (uint32_t)s, (uint32_t)dci);
+    }
+    ev_xfer(sspa, CC_SUCCESS, 0u, (uint32_t)s, (uint32_t)dci);
+}
+
+static void td_int_arm(int s, int dci)
+{
+    fu_ep_t *e = &sl[s].ep[dci];
+    uint32_t t[4];
+    uint64_t pa = e->deq;
+    int cyc = e->dcs;
+
+    if (e->td_set) return;
+    if (!trb_at(&pa, &cyc, t)) return;
+    if (TRB_TYPE(t[3]) != T_NORMAL) { fu_vio("an interrupt TD that is not a Normal TRB"); return; }
+    e->td = pa;
+    e->td_set = 1;
+    e->deq = trb_next(pa);
+    e->dcs = cyc;
+}
+
+static void db_write(uint32_t target_slot, uint32_t v)
+{
+    int s = (int)target_slot, dci = (int)(v & 0xFFu);
+
+    if (s == 0) { cmd_doorbell(); return; }
+    if (halted) { fu_vio("a doorbell before Run"); return; }
+    if (s > 8 || !sl[s].used) { fu_vio("a doorbell to slot %d not enabled", s); return; }
+    if (dci < 1 || sl[s].ep[dci].state == 0) { fu_vio("a doorbell to an endpoint not enabled (slot %d dci %d)", s, dci); return; }
+    if (pend_cmd_set) { /* a command pending on it is allowed only for other slots; recorded loosely */ }
+    if (sl[s].ep[dci].state == 2) return;            /* halted: the doorbell is ignored until the reset */
+    sl[s].ep[dci].state = 1;
+    if (dci == 1) td_control(s, dci);
+    else td_int_arm(s, dci);
+}
+
+/* every tick: interrupt reports, root-port resets, the abort, the hub and device models' timers */
+static void ctl_tick(void)
+{
+    int s, dci, d;
+    uint32_t len;
+    uint8_t buf[1024];
+    fu_ep_t *e;
+    uint32_t p;
+
+    for (p = 1u; p <= 5u; p++) {
+        if (pr_end[p] != 0u && fu_t >= pr_end[p]) {
+            pr_end[p] = 0u;
+            portsc[p] = (portsc[p] & ~(PS_PR | PS_PLS_MASK | 0x3C00u)) | PS_PED | PS_PRC | ((uint32_t)(SC->root_speed ? SC->root_speed : 3) << 10);
+            d = fu_dev_find(-1, (int)p);
+            if (d >= 0) { fu_devs[d].enabled = 1; fu_devs[d].at0 = 1; }
+            ev_psc(p);
+        }
+    }
+    for (s = 1; s <= 8; s++) {
+        if (!sl[s].used || sl[s].dev < 0) continue;
+        e = &sl[s].ep[1];
+        if (e->td_set && (!fu_devs[sl[s].dev].connected || !fu_devs[sl[s].dev].enabled)) {
+            e->td_set = 0;
+            e->state = 2;
+            ev_xfer(e->td, CC_TRANSACTION, 0u, (uint32_t)s, 1u);
+        }
+        for (dci = 2; dci < 32; dci++) {
+            e = &sl[s].ep[dci];
+            if (!e->td_set || e->state != 1) continue;
+            d = sl[s].dev;
+            if (!fu_devs[d].connected || !fu_devs[d].enabled) {
+                if (fu_t >= e->td_due) {
+                    e->state = 2; e->td_set = 0;
+                    ev_xfer(e->td, CC_TRANSACTION, e->mps, (uint32_t)s, (uint32_t)dci);
+                }
+                continue;
+            }
+            len = 0u;
+            if (fu_devs[d].hubi >= 0) {
+                if (!fu_hub_bitmap(d, buf, &len)) continue;
+            } else {
+                int r = fu_dev_report(d, dci / 2, buf, e->mps, &len);
+                if (r == 0) continue;
+                if (r < 0) { e->state = 2; e->td_set = 0; ev_xfer(e->td, CC_TRANSACTION, e->mps, (uint32_t)s, (uint32_t)dci); continue; }
+            }
+            {
+                uint32_t t2 = d32(e->td + 8u) & 0x1FFFFu;
+                uint64_t b = (uint64_t)d32(e->td + 4u) << 32 | d32(e->td);
+                if (len > t2) len = t2;
+                dwbuf(b, buf, len);
+                e->td_set = 0;
+                ev_xfer(e->td, len < t2 ? CC_SHORT : CC_SUCCESS, t2 - len, (uint32_t)s, (uint32_t)dci);
+            }
+        }
+    }
+    if (abort_pending) {
+        if (SC->abort_race && pend_cmd_set) {             /* the command's own Success completion after CA (N2-6) */
+            pend_cmd_set = 0;
+            cmd_exec(pend_cmd, pend_cmd_pa);
+        } else if (pend_cmd_set) {
+            pend_cmd_set = 0;
+            ev_cce(pend_cmd_pa, CC_CMD_STOPPED, 0u);        /* it never executed (the p.94 note) */
+        }
+        if (!SC->crr_stuck) crr = 0;
+        abort_pending = 0;
+    }
+    if (torn_armed == 2 && fu_t > cmd_abort_t) {
+        torn_armed = 0;
+    }
+    if (SC->hse_at_ms && fu_now_ms() >= (uint64_t)SC->hse_at_ms) usbsts |= STS_HSE;
+}
+
+/* ---- MMIO -------------------------------------------------------------------------------------------------------------- */
+uint32_t usbh_hw_rd32(uint64_t pa)
+{
+    uint32_t off, v, p;
+
+    if (pa < FU_XB || pa + 4u > FU_XB + FU_BAR || (pa & 3u) != 0u) { usbh_state.guard = 1u; return ONES; }
+    if (usbh_state.cells != NULL && usbh_state.cells->ctl.start != 1u) fu_vio("a worker access to XB with start = 2");
+    off = (uint32_t)(pa - FU_XB);
+    g_mmio_reads++;
+    if (in_reset && fu_t >= reset_end && !SC->hcrst_stuck) { in_reset = 0; usbcmd &= ~CMD_HCRST; cnr = SC->cnr_stuck ? 1 : 0; }
+    if (SC->ones_after_ms && fu_now_ms() >= (uint64_t)SC->ones_after_ms) return ONES;
+    if (off < OPB || off >= XECP_B) return cap_reg(off);
+    if (off == OPB + XO_USBCMD) return usbcmd;
+    if (off == OPB + XO_USBSTS) {
+        v = (halted ? STS_HCH : 0u) | (cnr ? STS_CNR : 0u) | (usbsts & STS_HSE);
+        return v;
+    }
+    if (off == OPB + XO_PAGESIZE) return SC->pagesize_bad ? 2u : 1u;
+    if (off == OPB + XO_CRCR_LO) return crr ? CRCR_CRR : 0u;
+    if (off == OPB + XO_CONFIG) return config;
+    if (off >= OPB + XO_PORTSC && off < OPB + XO_PORTSC + 5u * 16u && (off & 0xFu) == 0u) {
+        p = (off - (OPB + XO_PORTSC)) / 16u + 1u;
+        return portsc[p];
+    }
+    if (off == RTB + XR_MFINDEX) return (uint32_t)(fu_t / 6750u) & 0x3FFFu;   /* 125 us at 54 MHz */
+    if (off == IRB + XI_IMAN) return iman;
+    if (off == IRB + XI_ERDP_LO) return erdp_lo;
+    return 0u;
+}
+
+static void port_write(uint32_t p, uint32_t w)
+{
+    uint32_t cur = portsc[p];
+    int d;
+
+    if ((w & PS_PRESERVE) != (cur & PS_PRESERVE) && !((w & PS_PP) && !(cur & PS_PP))) fu_vio("a PORTSC write that changes the RWS fields (port %u)", p);
+    if ((w & PS_PED) && (w & (PS_CHANGES | PS_PR))) fu_vio("a PORTSC write that clears a change bit or PED the worker did not intend (port %u)", p);
+    if ((w & PS_CHANGES) & ~cur) { /* clearing a clear bit: harmless */ }
+    portsc[p] &= ~(w & PS_CHANGES);
+    if (w & PS_PP) portsc[p] |= PS_PP;
+    if ((w & PS_PED) && (cur & PS_PED)) {
+        if (!SC->ped_stuck) portsc[p] &= ~PS_PED;
+        d = fu_dev_find(-1, (int)p);
+        if (d >= 0 && !SC->ped_stuck) { fu_devs[d].enabled = 0; fu_devs[d].at0 = 0; }
+    }
+    if (w & PS_PR) {
+        portsc[p] |= PS_PR;
+        portsc[p] &= ~PS_PED;
+        pr_end[p] = fu_t + FU_MS(10);
+        d = fu_dev_find(-1, (int)p);
+        if (d >= 0) fu_devs[d].enabled = 0;
+    }
+}
+
+void usbh_hw_wr32(uint64_t pa, uint32_t v)
+{
+    uint32_t off, p;
+
+    if (pa < FU_XB || pa + 4u > FU_XB + FU_BAR || (pa & 3u) != 0u) { usbh_state.guard = 1u; return; }
+    if (usbh_state.cells != NULL && usbh_state.cells->ctl.start != 1u) fu_vio("a worker access to XB with start = 2");
+    off = (uint32_t)(pa - FU_XB);
+    if (off >= OPB && off < RTB && (cnr || in_reset) && off != OPB + XO_USBSTS && !(off == OPB + XO_USBCMD && (v & CMD_HCRST) == 0u && in_reset)) {
+        fu_vio("an Operational write before CNR = 0 or while HCRST = 1 (0x%x)", off);
+    }
+    if (off == OPB + XO_USBCMD) {
+        if ((v & CMD_HCRST) && !halted) fu_vio("HCRST with HCH = 0");
+        if (v & (CMD_INTE | CMD_HSEE)) fu_vio("USBCMD written with INTE or HSEE");
+        if (v & CMD_HCRST) {
+            in_reset = 1; cnr = 1; reset_end = fu_t + FU_MS(2);
+            usbcmd = CMD_HCRST;
+            memset(portsc, 0, sizeof portsc);
+            return;
+        }
+        usbcmd = v;
+        if ((v & CMD_RS) && halted) {
+            if (!SC->run_stuck) halted = 0;
+            ran = 1;
+            /* S1b L22, L19 [OBS]: port 1 after Run, without a port reset: CCS 1, PED 0, PLS 7, PP 1, CSC 1; one PSC event */
+            if (fu_dev_find(-1, 1) >= 0 && fu_devs[fu_dev_find(-1, 1)].connected) {
+                portsc[1] = SC->pp0 ? (0x400202E1u & ~PS_PP & ~1u & ~PS_CSC) : 0x400202E1u;
+                if (!SC->pp0) ev_psc(1u);
+            } else {
+                portsc[1] = SC->pp0 ? 0u : PS_PP;
+            }
+            for (p = 2u; p <= 5u; p++) portsc[p] = PS_PP;
+        }
+        if (!(v & CMD_RS) && !SC->hch_stuck) halted = 1;
+        return;
+    }
+    if (off == OPB + XO_CONFIG) { config = v; return; }
+    if (off == OPB + XO_CRCR_LO) {
+        if (v & CRCR_CA) { abort_pending = 1; cmd_abort_t = fu_t; return; }
+        crcr_lo = v; cr_deq = FU_PA + 0u; cr_deq = (uint64_t)(v & ~63u); cr_rcs = (int)(v & 1u);
+        return;
+    }
+    if (off == OPB + XO_CRCR_HI) { if (!abort_pending) cr_deq |= (uint64_t)v << 32; return; }
+    if (off == OPB + XO_DCBAAP_LO) { dcbaap_lo = v; return; }
+    if (off == OPB + XO_DCBAAP_HI) { dcbaap_hi = v; return; }
+    if (off >= OPB + XO_PORTSC && off < OPB + XO_PORTSC + 5u * 16u && (off & 0xFu) == 0u) {
+        port_write((off - (OPB + XO_PORTSC)) / 16u + 1u, v);
+        return;
+    }
+    if (off == IRB + XI_IMAN) { if (v & IMAN_IE) fu_vio("IMAN.IE set"); iman = v & ~1u; return; }
+    if (off == IRB + XI_ERSTSZ) { erstsz = v; return; }
+    if (off == IRB + XI_ERSTBA_LO) {
+        uint64_t e;
+        if (!halted) fu_vio("ERSTBA written with HCH = 0");
+        erstba_lo = v;
+        e = FU_PA + 0u;
+        e = (uint64_t)v;
+        er_base = (uint64_t)d32(e) | (uint64_t)d32(e + 4u) << 32;
+        er_size = d32(e + 8u) & 0xFFFFu;
+        er_ok = (erstsz == 1u) && er_size >= 16u && er_size <= 4096u;
+        er_enq = 0u; er_deq = 0u; er_pcs = 1;
+        if (SC->mem_bad) dw32(e + 8u, 64u);
+        return;
+    }
+    if (off == IRB + XI_ERSTBA_HI) return;
+    if (off == IRB + XI_ERDP_LO) {
+        uint64_t now = ((uint64_t)erdp_hi << 32) | v;
+        if (erdp_prev_set && (now & ~15ull) == (erdp_prev & ~15ull) && ran && er_ok) fu_vio("two equal ERDP writes in a row (p.166)");
+        erdp_prev = now; erdp_prev_set = 1;
+        erdp_lo = v;
+        if (er_ok) { er_deq = (uint32_t)(((now & ~15ull) - er_base) / 16u) % er_size; ev_flush(); }
+        return;
+    }
+    if (off == IRB + XI_ERDP_HI) { erdp_hi = v; return; }
+    if (off >= DBB && off < DBB + 4u * 256u) { db_write((off - DBB) / 4u, v); return; }
+}
+
+/* ---- the harness ---------------------------------------------------------------------------------------------------------- */
+static usb_cells_t cells;
+
+static void drain(char *out, size_t cap, size_t *n)
+{
+    char line[256];
+    uint32_t h = cells.logw.head, t = cells.logr.tail, k;
+
+    while (t != h) {
+        k = usb0_format_rec(&cells.logw.rec[t % USB_LOG_N], line, sizeof line);
+        if (*n + k + 1u < cap) { memcpy(out + *n, line, k + 1u); *n += k; }
+        t++;
+    }
+    cells.logr.tail = t;
+}
+
+void fu_run(const fu_scenario_t *sc, char *out, size_t cap)
+{
+    size_t n = 0u;
+    uint64_t end, next_drain;
+    uint32_t r;
+    int planted = 0;
+
+    SC = sc;
+    memset(vio_buf, 0, sizeof vio_buf); vio_n = 0u;
+    memset(&usbh_state, 0, sizeof usbh_state);
+    memset((void *)usbh_dma, 0x5A, DMA);              /* garbage the worker must overwrite */
+    memcpy(g_shadow, (const void *)usbh_dma, DMA);
+    memset(g_dram, 0, DMA);
+    memset(g_cw, 0, sizeof g_cw);
+    memset(sl, 0, sizeof sl);
+    memset(&cells, 0, sizeof cells);
+    usbcmd = 0u; usbsts = 0u; config = 0u; crcr_lo = 0u; iman = 0u; erstsz = 0u; erdp_lo = erdp_hi = 0u;
+    halted = !sc->hch0; cnr = 1; in_reset = 0; ran = 0; crr = 0; abort_pending = 0; abort_at_set = 0;
+    reset_end = 0u; cr_deq = 0u; cr_rcs = 1; er_ok = 0; nback = 0; pend_cmd_set = 0; next_addr = 1;
+    erdp_prev_set = 0; addr_fails_left = sc->addr_fail; torn_armed = 0;
+    memset(portsc, 0, sizeof portsc); memset(pr_end, 0, sizeof pr_end);
+    g_mmio_reads = 0u;
+    fu_t = 1000u;
+    cnr = 0;                                          /* CNR clears within a few ms of the notify (the fake: at once) */
+    if (sc->cnr_stuck) cnr = 1;
+    fu_hub_reset_models(sc);
+    cells.ctl.w50 = sc->w50 ? (uint32_t)sc->w50 : 0x000138C0u;
+    cells.ctl.form = 1u;
+    cells.ctl.xhci_cpu_base = FU_XB;
+    cells.ctl.bar_size = FU_BAR;
+    cells.ctl.start = sc->start2 ? 2u : 1u;
+    end = fu_t + FU_MS(sc->run_ms ? sc->run_ms : 8000);
+    next_drain = fu_t + FU_MS(100);
+    while (fu_t < end) {
+        fu_t += FU_WAKE;
+        fu_hub_tick();
+        fu_dev_tick();
+        ctl_tick();
+        if (sc->plant_guard_ms && !planted && fu_now_ms() >= (uint64_t)sc->plant_guard_ms) {
+            static volatile uint32_t outside[16];
+            usbh_hw_clean(outside, 64u);              /* N24: a maintenance call outside usbh_dma */
+            planted = 1;
+        }
+        r = usbh_worker_step(&cells);
+        if (torn_armed == 2) {                        /* the torn event's other three dwords land after this poll */
+            uint64_t pa = er_base + 16ull * ((er_enq + er_size - 1u) % er_size);
+            dw32(pa + 0u, backlog[1023][0]); dw32(pa + 4u, backlog[1023][1]); dw32(pa + 8u, backlog[1023][2]);
+            torn_armed = 0;
+        }
+        if (sc->torn && ran && torn_armed == 0 && fu_now_ms() > 500u && fu_now_ms() < 520u) torn_armed = 1;
+        if (!sc->no_drain && fu_t >= next_drain) { drain(out, cap, &n); next_drain = fu_t + FU_MS(100); }
+        if (r == 1u && sc->start2) break;
+    }
+    drain(out, cap, &n);
+    out[n] = '\0';
+}
+
+uint64_t fu_mmio_reads(void) { return g_mmio_reads; }

@@ -1,0 +1,2 @@
+[USBH] psi t=2 psic=2 d=0x00000000,0x000c0026 past=0x01e00023 hs=- fs=- ls=- at=- #1
+[USBH] dead t=2 why=psic rs=done hch=1 #2
