@@ -2,7 +2,7 @@ R0571 - Foglio di ratifica (Gate 1, bozza revisione 1, 2026-11-24)
 
 Da leggere DOPO la revisione cieca del Gate 2: il testo che ti chiederò di ratificare sarà quello uscito dalla revisione, con le sue
 correzioni. Questo foglio dice cosa contiene la bozza e quali punti restano aperti. Documenti: docs/adr_0092_draft.txt (l'ADR),
-specs/external_drives_board.txt (la specifica), R0571_External_Drives_Board.txt (il documento di release).
+specs/external_drives_board.txt (la specifica), R0571_External_Drives_Board.md (il documento di release).
 
 1. COSA RATIFICHERESTI (in breve)
 
