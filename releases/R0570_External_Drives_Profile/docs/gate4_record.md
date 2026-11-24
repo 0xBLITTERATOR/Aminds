@@ -19,7 +19,7 @@ EXTERNAL_DRIVES_MILESTONE_STATE.md, docs/adr/0091-external-drives-profile.md, th
 (external_drives_machine.txt), docs/gate3_record.md and docs/gate3/*.md (the renames .txt -> .md and the Gate 3 records). The edits of
 this Gate (the dated corrections, below) are documents too. The evidence of Gate 3 therefore stands for the tree at the freeze.
 
-HIS ANSWERS OF 2026-11-24 TO GATE 3'S FINDINGS (verbatim, with the questions and options: docs/gate3/risposte_gate3.txt):
+HIS ANSWERS OF 2026-11-24 TO GATE 3'S FINDINGS (verbatim, with the questions and options: docs/gate3/risposte_gate3.md):
   12.9 (R-XD-HOTLOOP): "b: spostarlo a P3 (Recommended)".
   V2 (R-XD-HASHEXT):   "a: approvo la correzione (Recommended)".
   the verify's rule:   "a: sì, va bene (Recommended)" ("due volte" read as twice for the same cause).
