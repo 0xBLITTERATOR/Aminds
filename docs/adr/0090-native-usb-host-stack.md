@@ -844,6 +844,14 @@ D14 - Reporting: the log, the status field, the bounded drain (THE SESSION'S CHO
    never fills it. A tree of ten records drains in about three status lines. Core 0's cost is bounded per status line
    (Gate 2 N-5): at most 16 records formatted, at most 512 bytes queued into the UART's ring (never a synchronous drain,
    because of the room check), and one seqlock read of at most 8 tries; no loop of core 0's waits on core 3.
+   > [Dated correction (R0568 Gate 3), 2026-11-24, by Francesco's answer as received to Gate 3 finding G3-F1: "a: subito dopo la
+   > riga di stato (Recommended)" - "Un nuovo punto di chiamata appena dopo l'a capo della riga di stato (in guest.c). Lì si fanno
+   > sia la scrittura nel log delle righe USB sia lo spegnimento del controller, con il segnale "> D disable" stampato prima della
+   > scrittura, come richiede C3-6. Stessa cadenza, nessuna riga spezzata." (releases/R0568_USB_Enumeration/docs/gate3/
+   > risposte_a1_impact.md).] At the status line core 0 prints only the " usb:" field and latches D13.7's triggers; the log drain
+   > ("then drains logw ...", above), the lost line and D13.7's disable (its "> D disable" marker flushed before the Command write,
+   > its lines) run in a second call, usb0_after_status, in guest.c just after the status line's newline - inside the line they
+   > would split it (ADR-0059 D3). The bounds above are unchanged. Spec revision 5, 3.3 (d), (e). The text above is not removed.
 4. Core 0 reads nothing of USB per line (D16.3).
 
 D15 - The sitting S2 (PROPOSED; docs/gate1/sitting_plan.md)

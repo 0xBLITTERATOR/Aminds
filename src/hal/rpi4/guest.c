@@ -29,6 +29,9 @@
 #ifdef AMINDS_SMP_BARRIER
 #include "smp_bar.h"        /* R0536 (ADR-0075): the barrier instrument - Kickstart bench images with AMINDS_SMP_BARRIER only */
 #endif
+#ifdef AM_CORES_USB
+#include "usb_boot.h"       /* R0568 (ADR-0090 D14.3 as corrected by his G3-F1 a): usb0_after_status, AMINDS_USB_HOST only */
+#endif
 
 #include "aminds/am_machine.h"
 #include "aminds/am_memory.h"
@@ -1366,6 +1369,12 @@ int guest_run_kickstart(am_machine_t *m,
             }
 #else
             uart0_puts("\n");
+#endif
+#ifdef AM_CORES_USB
+            /* R0568 (spec revision 5, 3.3 (e); ADR-0090 D14.3 as corrected by his G3-F1 "a: subito dopo la riga di stato
+             * (Recommended)"): just after the status line's newline, the USB host's whole lines - the lost line, core 0's disable
+             * ("> D disable" flushed before the Command write) and the bounded log drain - so the line itself is never split */
+            usb0_after_status();
 #endif
 #ifdef AM_CORES_C0P
             c0p_window_print(next_status / (uint64_t)AM_TIMING_CCK_HZ_PAL);   /* R0562 (specs/core0_probe.md section 5): the W and S lines, labelled with the t the line above printed (R0454) */

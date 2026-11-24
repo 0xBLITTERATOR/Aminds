@@ -8,10 +8,13 @@
  *     written 0 BEFORE BAR0 is sized (A1.2; 89A1.11 (a.2)), BAR0 placed, memory space and bus master on, ctl filled, start = 1 - or,
  *     on any FAIL, the configuration half of ADR-0089 D8.4 once the notify was sent (why=start2) and start = 2. Core 0 NEVER reads the
  *     xHCI's memory space (XB).
- *   usb0_status_field: " usb: ..." under the stat seqlock, the lost line, CORE 0's DISABLE (6.12: DEAD, start 2 after the notify, a
- *     latched core-3 fault, a stalled poll counter; pending while the link is down).
- *   usb0_drain: the log drain of 7.3 (at most 512 bytes and 16 records, only with 1,024 bytes of UART room to spare).
- *   usb0_format_rec: the record lines of 7.2 (also the host tests' formatter).
+ *   usb0_status_field (inside the status line, from ks_on_status): " usb: ..." under the stat seqlock, and the triggers of CORE 0's
+ *     DISABLE latched (6.12: DEAD, start 2 after the notify, a latched core-3 fault, a stalled poll counter). It prints no whole line.
+ *   usb0_after_status (just after the status line's newline, from guest.c; spec 3.3 (e), his G3-F1 "a: subito dopo la riga di stato
+ *     (Recommended)"): the lost line, CORE 0's DISABLE ("> D disable" flushed before the Command write; pending while the link is
+ *     down), then the log drain of 7.3 (at most 512 bytes and 16 records, only with 1,024 bytes of UART room to spare).
+ *   usb0_format_rec (static): the record lines of 7.2 - also the host tests' formatter: by his G3-F3 "a: i test includono usb_boot.c
+ *     (Recommended)" the tests #include this file (the formatter alone under USB0_FMT_ONLY), so nothing here is public for them.
  * Printing and time go through R0567's seam (usb_probe_hw.h: usbp_hw_puts, usbp_hw_flush, usbp_hw_now, usbp_hw_freq), the hardware
  * through pcie_rpi4's functions and usb0_prop only (T-STRUCT-U (b)).
  * The CPU-milestone documentation conventions do not apply (no 68000 instruction, CCR, fallible-operation count, A7 aliasing or PC
@@ -203,7 +206,7 @@ static const char *act_name(uint32_t a)
     }
 }
 
-uint32_t usb0_format_rec(const usb_rec_t *r, char *out, uint32_t cap)
+static uint32_t usb0_format_rec(const usb_rec_t *r, char *out, uint32_t cap)
 {
     usb0_buf_t b;
     uint32_t i, n;
@@ -483,7 +486,6 @@ int usb0_prop(uint32_t tag, uint32_t req_word, uint32_t value_in, uint32_t *code
 #define USB0_SEQ_TRIES      8u
 #define USB0_STALL_LINES    3u            /* stat.polls equal at three consecutive status lines (6.12 (d)) */
 #define USB0_LINE_CAP       224u
-#define USB0_QUEUE          1024u         /* the status-time lines awaiting usb0_drain */
 
 /* ---- core 0's state (core 0 only) ------------------------------------------------------------------------------------- */
 typedef struct {
@@ -496,9 +498,8 @@ typedef struct {
     uint32_t polls_last, polls_same, lost_last;
     uint32_t rc_r[PCIE_RPI4_CFG_N];
     uint32_t bus_r, mem_r, bcmd_r;
-    int in_status;           /* inside usb0_status_field: whole lines are queued for usb0_drain (OPEN ITEM, gate3_record) */
-    uint32_t qn;
-    char q[USB0_QUEUE + 1u];   /* the queued lines */
+    int lost_due;            /* stat.lost grew: the lost line, printed by usb0_after_status */
+    uint32_t lost_n;
 } usb0_state_t;
 static usb0_state_t usb0;
 
@@ -507,16 +508,8 @@ static uint32_t usb0_ln_n;
 
 static void ln_flush(void)
 {
-    uint32_t i;
-
     usb0_ln[usb0_ln_n] = '\0';
-    if (usb0.in_status) {
-        for (i = 0u; i < usb0_ln_n && usb0.qn + 1u < USB0_QUEUE; i++) {
-            usb0.q[usb0.qn++] = usb0_ln[i];
-        }
-    } else {
-        usbp_hw_puts(usb0_ln);
-    }
+    usbp_hw_puts(usb0_ln);
     usb0_ln_n = 0u;
 }
 
@@ -1109,7 +1102,6 @@ void usb0_status_field(void)
     uint32_t start = __atomic_load_n(&g_usb_cells.ctl.start, __ATOMIC_ACQUIRE), i, k;
     int ok;
 
-    usb0.in_status = 1;
     if (start != 1u) {
         usbp_hw_puts(" usb: st=none dev=0 hub=0 ev=0 cmd=0 err=0 lost=0 late=0 polls=0 ttq=0 stk=0 x=-");
     } else {
@@ -1163,11 +1155,10 @@ void usb0_status_field(void)
                     usb0.why = "stalled";
                 }
             }
-            if (st.lost != usb0.lost_last) {
+            if (st.lost != usb0.lost_last) {             /* its line after the newline (usb0_after_status) */
                 usb0.lost_last = st.lost;
-                ln_s("[USBH] lost");
-                ln_d("n", st.lost);
-                ln_end();                                /* queued (in_status) */
+                usb0.lost_due = 1;
+                usb0.lost_n = st.lost;
             }
         }
         if (!usb0.disable_due && usb0_hw_core3_fault()) {   /* (c) */
@@ -1175,31 +1166,17 @@ void usb0_status_field(void)
             usb0.why = "fault";
         }
     }
-    if (usb0.disable_due && !usb0.disable_done) {
-        usb0_disable_try();
-    }
-    usb0.in_status = 0;
 }
 
 /* the log drain (spec 7.3; ADR-0090 D14.3): whole record lines only while 1,024 bytes of UART room stay free, at most 512 bytes and
  * 16 records a call; then stlr tail */
-void usb0_drain(void)
+static void usb0_drain(void)
 {
     char line[USB0_LINE_CAP];
     uint32_t head = __atomic_load_n(&g_usb_cells.logw.head, __ATOMIC_ACQUIRE), tail = g_usb_cells.logr.tail, n, spent = 0u, recs = 0u;
     usb_rec_t r;
     const usb_rec_t *s;
-    uint32_t i;
 
-    if (usb0.qn != 0u && usb0_hw_tx_room() >= USB0_ROOM_RESERVE + usb0.qn) {   /* the queued status-time lines first */
-        usb0.q[usb0.qn] = '\0';
-        usbp_hw_puts(usb0.q);
-        spent = usb0.qn;
-        for (i = 0u; i < usb0.qn; i++) {
-            usb0.q[i] = '\0';
-        }
-        usb0.qn = 0u;
-    }
     while (tail != head && recs < USB0_DRAIN_RECS) {
         s = &g_usb_cells.logw.rec[tail % USB_LOG_N];
         r.seq = s->seq; r.t_ms = s->t_ms; r.type = s->type; r.slot = s->slot; r.a = s->a;
@@ -1214,6 +1191,23 @@ void usb0_drain(void)
         tail++;
     }
     __atomic_store_n(&g_usb_cells.logr.tail, tail, __ATOMIC_RELEASE);
+}
+
+/* just after the status line's newline (guest.c; spec 3.3 (e), his G3-F1 a): the lost line, CORE 0's DISABLE when due and not done
+ * (usb0_disable_try: "> D disable" and the flush after the link reads up, BEFORE the Command write, C3-6; else the pending line),
+ * then the drain. Whole lines only here, so the status line is never split (ADR-0059 D3). */
+void usb0_after_status(void)
+{
+    if (usb0.lost_due) {
+        usb0.lost_due = 0;
+        ln_begin("lost");
+        ln_d("n", usb0.lost_n);
+        ln_end();
+    }
+    if (usb0.disable_due && !usb0.disable_done) {
+        usb0_disable_try();
+    }
+    usb0_drain();
 }
 
 #endif /* USB0_FMT_ONLY */

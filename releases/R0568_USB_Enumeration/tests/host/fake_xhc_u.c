@@ -11,7 +11,10 @@
 #include "usb_host.h"
 #include "usb_host_hw.h"
 #include "usb_cells.h"
-#include "usb_boot.h"
+/* the record formatter of spec 7.2, static in usb_boot.c: included (his G3-F3 "a: i test includono usb_boot.c (Recommended)"), the
+ * formatter alone (USB0_FMT_ONLY) */
+#define USB0_FMT_ONLY 1
+#include "usb_boot.c"
 
 #include <stdio.h>
 #include <string.h>

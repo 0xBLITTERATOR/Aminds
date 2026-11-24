@@ -55,6 +55,7 @@ Contents
 New (all built only with AMINDS_USB_HOST=ON; ADR-0090 D1.1):
   src/hal/rpi4/usb_boot.c, usb_boot.h        core 0: B0-B9 (section 6.1), the status field and the log drain (7.3),
                                               DEAD's configuration half (6.12); usb_boot_run(void), usb0_status_field(void)
+                                              [DATED CORRECTION, 2026-11-24, G3-F1 a (3.3 (e)): and usb0_after_status(void)]
   src/hal/rpi4/smp_usb_ctx.c, smp_usb_ctx.h  g_usb_ctx (one 8-byte word) and g_usb_cells (section 4.3)
   src/hal/rpi4/usb_cells.h                   the shared block's layout, _Static_assert'ed
   src/hal/rpi4/smp_usb_worker.S              core 3's entry (section 5.2, U2)
@@ -72,6 +73,9 @@ directive lines of section 3 (R0567's, widened), no line removed:
   src/hal/rpi4/mmu.c           R0567's two #ifdef AM_USB_PROBE directives widened (section 3.1)
   src/hal/rpi4/am_fb_rpi4.c,.h am_fb_rpi4_probe_property's #ifdef widened (section 3.2)
   src/hal/rpi4/CMakeLists.txt  the option, its refusals, banner token, definition, sources and their flags (section 2)
+  src/hal/rpi4/guest.c         [DATED CORRECTION, 2026-11-24, G3-F1 a] the include of usb_boot.h and one call, usb0_after_status(),
+                               just after the status line's newline (section 3.3 (e)); guest.c leaves "every other src/hal/rpi4 file"
+                               of the list below. The text above is not removed.
 Tests and tools (sections 10, 11):
   tests/check_usb_worker.sh and tests/usb_worker_scan.py (new, in verify), tests/r0542_frozen_view.py (a layer),
   tests/check_cores_default.sh (CD1's chain), tests/check_flip_mbox.sh (M2, M3, M9), tests/check_smp_release.sh (R13,
@@ -155,6 +159,20 @@ Declared regions shared with other releases (rule 4, serialised integration, the
       always has the flip core, R0568-2): `usb0_status_field();` under #ifdef AM_CORES_USB. Nothing else in ks_on_status
       moves.
   Every other line of main.c is unchanged; no per-line function of the field loop gains a call (10.8 (c)).
+  DATED CORRECTION, 2026-11-24, his answer as received to Gate 3 finding G3-F1 (docs/gate3_record.md section 4; docs/gate3/risposte_a1_impact.md): "a: subito dopo la riga di stato (Recommended)" - "Un nuovo punto di chiamata appena dopo l'a capo della riga di stato (in guest.c). Lì si fanno sia la scrittura nel log delle righe USB sia lo spegnimento del controller, con il segnale "> D disable" stampato prima della scrittura, come richiede C3-6. Stessa cadenza, nessuna riga spezzata.". Gate 3 found that (d) as written splits
+  the status line: ks_on_status runs in the MIDDLE of the line (guest.c prints its newline after on_status returns, and the
+  aw: block and the fields after it follow the usb field), so every "[USBH] ..." line printed there - the drained records,
+  6.12's "> D disable" marker and its "boot disable ..." / "boot disable pending ..." lines, 7.2's lost line - would cut the
+  line (ADR-0059 D3: the status line is not split). Hence, by his answer:
+  (d) as corrected: usb0_status_field() prints the " usb:" field ONLY (7.3) and evaluates 6.12's triggers (a), (c), (d) from
+      the stat it has just read; it prints no whole line.
+  (e) new: src/hal/rpi4/guest.c, guest_run_kickstart, IMMEDIATELY AFTER THE STATUS LINE'S NEWLINE - after the #endif that closes
+      the newline's two forms (the cores: block's and the plain one) and before #ifdef AM_CORES_C0P (R0568-6 refuses the probe with
+      this option) - under #ifdef AM_CORES_USB: `usb0_after_status();`, which runs, in this order, (1) 7.2's lost line when stat.lost
+      has grown, (2) CORE 0's DISABLE of 6.12 when it is due and not done: the link read; up -> "[USBH] > D disable" and
+      uart0_tx_flush, then the Command write, read back, its "boot disable" line; down -> the pending line by 6.12's rule - so the
+      marker is printed and flushed BEFORE the write (C3-6), and (3) the log drain of 7.3. guest.c includes usb_boot.h under
+      #ifdef AM_CORES_USB. The same cadence (once per status line); no line split. The text above is not removed.
 3.4 smp_entry.S, smp_idle (smp_entry.S:241-262), after the #ifdef AM_CORES_FLIP block and before #ifdef
   AMINDS_SMP_BARRIER:
       #ifdef AM_CORES_USB
@@ -639,6 +657,8 @@ the controller is up).
   read is "unreadable", never HCH = 1); stat.dead_why, stat.state = DEAD; a dead record {why, rs=done|skipped,
   hch=0|1|unreadable}; returns 1 for ever.
   CORE 0's DISABLE (ADR-0090 D13.7; Gate 2 C-10), usb0_status_field at each status line, one latched flag
+  [DATED CORRECTION, 2026-11-24, G3-F1 a (3.3 (d), (e)): the triggers below are latched in usb0_status_field; the link read, the
+  marker, the Command write and every line of this paragraph run in usb0_after_status, just after the status line's newline]
   disable_due set by the first of: (a) stat.state == DEAD (read under the seqlock); (b) start = 2 with the notify-sent flag set (B6, A1.1)
   (set in usb_boot_run, which writes Command = 0 at once if the link is up; if the link is down, the flag stays and
   the status line carries on below: Gate 2 C2-1); (c) core 3's fault latched in its smp late area (the same word core 0
@@ -708,6 +728,8 @@ the controller is up).
 7.3 The status field (after fc_status's flip block, ADR-0090 D14.3):
     " usb: st=<start|run|dead|none> dev=<n> hub=<n> ev=<n> cmd=<n> err=<n> lost=<n> late=<n> polls=<n> ttq=<n> stk=<n> x=<s>:<n>[,<s>:<n>...]|x=-"
   "none" when ctl.start = 2; " usb: torn" when the seqlock read exhausts its 8 tries. Then the drain: while records remain,
+  [DATED CORRECTION, 2026-11-24, G3-F1 a (3.3 (e)): "then" = in usb0_after_status, just after the status line's newline, after
+  the lost line and 6.12's disable; the text above is not removed]
   the 512-byte budget is not spent, and uart0_tx_room() >= 1,024 + the next line's length, one record line.
   rule_l_reader.py (releases/R0558_Spooky_Core0/tests/target/) and every key=value reader are run on a synthetic status
   line carrying the field at Gate 3 and must read it unchanged (T-READ2 (d)).
@@ -878,6 +900,11 @@ build_identity_*.sh, cited by line for every step it takes over; a new file, sin
     function of usb_boot.c other than usb_boot_run, usb0_prop and usb0_status_field is static, and usb0_prop is named in no
     file of the set other than usb_boot.c and its declaration (usb_boot.h), so the only way to it is through usb_boot_run;
     usb0_status_field reaches no mailbox function (its call graph in the source names none) [the new clause (f)].
+    [GATE 3 READING, 2026-11-24, FOR HIS CONFIRMATION (finding G3-F5, docs/gate3_record.md): G3-F1 a's new call site in guest.c
+    needs one more non-static function of usb_boot.c, usb0_after_status (3.3 (e)); (e)'s list as written cannot hold it. Read as:
+    (e)'s exceptions are usb_boot_run, usb0_prop, usb0_status_field and usb0_after_status, and (f) holds for usb0_after_status too
+    (it reaches no mailbox function). His G3-F3 a is applied as written: usb0_format_rec and usb0_drain are static. The text
+    above is not removed.]
   - --selftest gains K9f (a run-phase function calls usb0_prop: M9 (e)), K9g (usb0_status_field calls
     am_fb_rpi4_probe_property: M9 (f) and M2), K9h (usb_boot_run called after marker 5: M9 (c)).
   - Its callers (check_publish_clean.sh, run_flip_cut_tests.sh, ctest r0546_flip_mbox, verify) re-run; Gate 3 sweeps the
@@ -1337,6 +1364,10 @@ AT-12 Every [P2:Hn] of ADR-0090 re-read against S1's reading and recorded (ADR-0
 16. REVISION LOG
 ----------------
 
+- Revision 5, dated corrections at Gate 3 (2026-11-24): G3-F1, his "a: subito dopo la riga di stato (Recommended)" - sections
+  1, 3.3 (d) and (e) (new), 6.12, 7.3; G3-F5, the Gate 3 reading of 10.3 M9 (e) it implies, for his confirmation. G3-F3, his "a:
+  i test includono usb_boot.c (Recommended)", changes no text (the host tests #include usb_boot.c; usb0_format_rec and usb0_drain
+  static).
 - Revision 5 (2026-11-24, ADR-0090 A1 ratified 2026-11-24, "a: ratifico (Recommended)"): A0-A37 of specs/usb_host_rev5_delta.txt; X-1 (A4, A6,
   A12, A13, A17), X-2 (A5, A16), X-3 (A7, A8, A10, A11, A18-A23, A27, A30), F-1 (A26, A32), the class (i) items (A1-A3,
   A14, A25, A33-A35); draft 2's dispositions of the blind Gate 2 attempt 1 (docs/gate3/a1_response_1.md); Part B carried
