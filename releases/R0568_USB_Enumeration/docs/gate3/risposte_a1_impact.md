@@ -49,3 +49,33 @@ Two defects of the question as put, recorded:
 **Consequence**
 
 X-1, X-2, X-3 and the AT-4 reading go into one ADR-0090 amendment, drafted after X-3's investigation. It goes through a blind Gate 2, then to his ratification. No code is written before then.
+
+## After the blind Gate 2 of A1, attempt 1 (2026-11-24): his answers, as received
+
+The questions were put as AskUserQuestion selections, in Italian; each answer is the option's label as he selected it.
+
+**B-2** "La convenzione 1 e 2 poggia sui driver Linux, U-Boot e Circle, ma l'ADR-0088 li ammette solo per tre argomenti: il PCIe, il messaggio alla VideoCore e i difetti noti del VL805. Come la fondiamo?"
+- (a) an addendum to ADR-0088 admitting a fourth S2 subject, hypothesis grade at the pinned versions: the Slot Context Speed a driver writes for an LS/FS device behind a HS hub. xHCI 1.2c Appendix I.4.8's pre-1.2 text "Speed = '1' or '2'" is cited too.
+- (b) the specification alone (Appendix I.4.8 and Table 7-13), the lineage sentence removed.
+
+His answer: **"a: aggiunta all'ADR-0088 (Recommended)"**
+
+**C-4** If the controller itself defines PSIV 1 or 2:
+- (a) DEAD "psic", with the reason written;
+- (b) use the convention anyway.
+
+His answer: **"a: fermare il controller (Recommended)"**
+
+**N-9** If the PSI dword sits at 14h instead of 10h:
+- (a) follow the specification and Linux (10h): DEAD "psic", with the witness dword at 14h shown on the boot line;
+- (b) tolerate 14h.
+
+His answer: **"a: fermare il controller (Recommended)"**
+
+**C-1** Whether to add a separator for H31 against H20, H23 and the TT fields:
+- (a) no: the reader prints "H20/H31 NOT SEPARABLE", as R0567 did;
+- (b) a BSR = 1 retry.
+
+His answer: **"a: no, si scrive NON SEPARABILE (Recommended)"**
+
+**C-5**, the flip scan, was not put to him. The coordinating session keeps the flip scan's ratified "passes", so his F-1 answer is not extended beyond `check_den_worker.sh`.
