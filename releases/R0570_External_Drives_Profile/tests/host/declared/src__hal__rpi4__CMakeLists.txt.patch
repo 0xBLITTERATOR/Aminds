@@ -1,0 +1,18 @@
+diff --git a/src/hal/rpi4/CMakeLists.txt b/src/hal/rpi4/CMakeLists.txt
+index 3d2a28a..c400d21 100644
+--- a/src/hal/rpi4/CMakeLists.txt
++++ b/src/hal/rpi4/CMakeLists.txt
+@@ -832,6 +832,13 @@ endif()
+ if(AMINDS_USB_PROBE)
+     add_compile_definitions(AM_USB_PROBE=1)   # R0567: every edit of an existing file is under #ifdef AM_USB_PROBE
+ endif()
++# R0570 (ADR-0091 D3.4, RATIFIED by Francesco 2026-11-24, "a: sì, ratifico (Recommended)"; spec 1.3): the external drives DF1-DF3 in the
++# machine, behind AM_EXT_DRIVES, defined on EVERY unit of the image (machine and HAL: am_machine_t, am_bus_t, am_drive_t and
++# am_machine_profile_t change layout under it), as AM_CORES is. OFF by default; no delivered image turns it on before P3.
++option(AMINDS_EXT_DRIVES "R0570 (ADR-0091 D3.4): DF1-DF3 as machine profiles in the machine (AM_EXT_DRIVES on every unit); OFF = byte-identical images" OFF)
++if(AMINDS_EXT_DRIVES)
++    add_compile_definitions(AM_EXT_DRIVES=1)
++endif()
+ if(AMINDS_DISK_MENU)
+     add_compile_definitions(AMINDS_DISK_MENU=1)
+ endif()

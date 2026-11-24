@@ -26,12 +26,31 @@
  * R0394 / ADR-0020. The two profiles that ship. Both describe machines
  * that existed; neither is a settings object a caller assembles.
  */
+#ifdef AM_EXT_DRIVES
+/* R0570 (ADR-0020 Amendment A1 = ADR-0091 D2.2; his M3 a): the four PAL objects and NTSC, each with its external drives */
+const am_machine_profile_t am_machine_profile_a500_pal = {
+    AM_TIMING_STANDARD_PAL, 0u
+};
+const am_machine_profile_t am_machine_profile_a500_ntsc = {
+    AM_TIMING_STANDARD_NTSC, 0u
+};
+const am_machine_profile_t am_machine_profile_a500_pal_df1 = {
+    AM_TIMING_STANDARD_PAL, 1u
+};
+const am_machine_profile_t am_machine_profile_a500_pal_df1_df2 = {
+    AM_TIMING_STANDARD_PAL, 2u
+};
+const am_machine_profile_t am_machine_profile_a500_pal_df1_df3 = {
+    AM_TIMING_STANDARD_PAL, 3u
+};
+#else
 const am_machine_profile_t am_machine_profile_a500_pal = {
     AM_TIMING_STANDARD_PAL
 };
 const am_machine_profile_t am_machine_profile_a500_ntsc = {
     AM_TIMING_STANDARD_NTSC
 };
+#endif
 
 am_status_t am_machine_init(am_machine_t *machine)
 {
@@ -47,6 +66,11 @@ am_status_t am_machine_init_with_profile(am_machine_t *machine,
     if (machine == NULL || profile == NULL) {
         return AM_ERROR_INVALID_ARGUMENT;
     }
+#ifdef AM_EXT_DRIVES
+    if (profile->ext_drives > 3u) {
+        return AM_ERROR_INVALID_ARGUMENT;   /* R0570 (spec 2.3): refused before the machine is touched */
+    }
+#endif
     if (machine->initialized) {
         return AM_ERROR_ALREADY_INITIALIZED;
     }
@@ -147,6 +171,31 @@ am_status_t am_machine_init_with_profile(am_machine_t *machine,
     if (status != AM_OK) {
         return status;
     }
+#ifdef AM_EXT_DRIVES
+    /*
+     * R0570 (ADR-0091 D2.1, D4.1-D4.2; spec 3.2) - DF1-DF3, at the same single
+     * wiring site, after DF0: every unit initialised as itself (a defined,
+     * idle drive on its own select line, whether or not it is attached), and
+     * DF1..DF(ext_drives) wired - consecutive from DF1 [INF: node0110's
+     * daisy chain]. Wiring only here (ADR-0015 D8).
+     */
+    {
+        unsigned u;
+
+        for (u = 1u; u <= 3u; u++) {
+            status = am_drive_init_unit(&machine->ext[u - 1u], u);
+            if (status != AM_OK) {
+                return status;
+            }
+        }
+        for (u = 1u; u <= (unsigned)profile->ext_drives; u++) {
+            status = am_bus_drive_attach_unit(&machine->bus, u, &machine->ext[u - 1u]);
+            if (status != AM_OK) {
+                return status;
+            }
+        }
+    }
+#endif
 
     /* Recorded LAST, alongside `initialized`: a machine that failed to
      * compose must not look like one that knows what it is. */
@@ -257,7 +306,11 @@ static am_status_t machine_reset(am_machine_t *machine)
      * a drive left armed at a colour clock that no longer exists, cannot
      * arise here.
      */
+#ifdef AM_EXT_DRIVES
+    status = am_bus_drive_units_reset(&machine->bus);   /* R0570 (ADR-0091 D4.8): every attached drive, DF0 first; then the recompute */
+#else
     status = am_drive_reset(&machine->drive);
+#endif
     if (status != AM_OK) {
         return status;
     }
@@ -801,7 +854,11 @@ static am_status_t machine_step(am_machine_t *machine)
              * the new one cannot fail on a composed machine: am_drive_dresb
              * rejects only a NULL drive.
              */
+#ifdef AM_EXT_DRIVES
+            status = am_bus_drive_units_dresb(&machine->bus, machine->timing.cck);   /* R0570 (ADR-0091 D4.8): every attached drive; the recompute */
+#else
             status = am_drive_dresb(&machine->drive, machine->timing.cck);
+#endif
         }
         if (status == AM_OK) {
             /*
@@ -898,6 +955,15 @@ am_status_t am_machine_shutdown(am_machine_t *machine)
      * a caller's next act is usually to write the image back.
      */
     (void)am_drive_flush(&machine->drive);
+#ifdef AM_EXT_DRIVES
+    {   /* R0570 (ADR-0091 D4: four drives of one code): every attached external drive is flushed as DF0 is */
+        unsigned u;
+
+        for (u = 1u; u <= (unsigned)machine->profile->ext_drives; u++) {
+            (void)am_drive_flush(&machine->ext[u - 1u]);
+        }
+    }
+#endif
 
     machine->initialized = 0;
     return AM_OK;
@@ -984,7 +1050,11 @@ am_status_t am_machine_disk_insert(am_machine_t *machine,
     if (!machine->initialized) {
         return AM_ERROR_NOT_INITIALIZED;
     }
+#ifdef AM_EXT_DRIVES
+    return am_machine_disk_insert_unit(machine, 0u, medium);   /* R0570 (spec 9.1): the unit-less entry is unit 0's */
+#else
     return am_drive_insert(&machine->drive, medium);
+#endif
 }
 
 am_status_t am_machine_disk_eject(am_machine_t *machine)
@@ -995,7 +1065,11 @@ am_status_t am_machine_disk_eject(am_machine_t *machine)
     if (!machine->initialized) {
         return AM_ERROR_NOT_INITIALIZED;
     }
+#ifdef AM_EXT_DRIVES
+    return am_machine_disk_eject_unit(machine, 0u);   /* R0570 (spec 9.1) */
+#else
     return am_drive_eject(&machine->drive);
+#endif
 }
 
 /* R0521 (ADR-0069 D4): the inserted medium's identity (am_machine.h) */
@@ -1067,6 +1141,103 @@ am_status_t am_machine_disk_writes_quiet(const am_machine_t *machine,
                                  out_last_write_cck, out_generation);
 }
 
+#ifdef AM_EXT_DRIVES
+/* R0570 (ADR-0091 D6.1; spec 9.1): the entries with a unit. The drive of unit u, or NULL above the profile's ext_drives. */
+static am_drive_t *machine_unit(am_machine_t *machine, unsigned unit)
+{
+    if (unit == 0u) {
+        return &machine->drive;
+    }
+    if (unit > (unsigned)machine->profile->ext_drives) {
+        return NULL;
+    }
+    return &machine->ext[unit - 1u];
+}
+
+am_status_t am_machine_disk_insert_unit(am_machine_t *machine, unsigned unit,
+                                        am_disk_medium_t *medium)
+{
+    am_drive_t *d;
+    am_status_t status;
+
+    if (machine == NULL) {
+        return AM_ERROR_INVALID_ARGUMENT;
+    }
+    if (!machine->initialized) {
+        return AM_ERROR_NOT_INITIALIZED;
+    }
+    d = machine_unit(machine, unit);
+    if (d == NULL) {
+        return AM_ERROR_INVALID_ARGUMENT;
+    }
+    status = am_drive_insert(d, medium);
+    if (status != AM_OK) {
+        return status;
+    }
+    return am_bus_drive_recompute(&machine->bus);   /* ADR-0091 D4.7: after an insert */
+}
+
+am_status_t am_machine_disk_eject_unit(am_machine_t *machine, unsigned unit)
+{
+    am_drive_t *d;
+    am_status_t status;
+
+    if (machine == NULL) {
+        return AM_ERROR_INVALID_ARGUMENT;
+    }
+    if (!machine->initialized) {
+        return AM_ERROR_NOT_INITIALIZED;
+    }
+    d = machine_unit(machine, unit);
+    if (d == NULL) {
+        return AM_ERROR_INVALID_ARGUMENT;
+    }
+    status = am_drive_eject(d);
+    if (status != AM_OK) {
+        return status;
+    }
+    return am_bus_drive_recompute(&machine->bus);   /* ADR-0091 D4.7: after an eject */
+}
+
+am_status_t am_machine_disk_writes_quiet_unit(const am_machine_t *machine, unsigned unit,
+                                              int *out_quiet,
+                                              uint64_t *out_last_write_cck,
+                                              uint32_t *out_generation)
+{
+    am_status_t status;
+    int writing = 0;
+    int pending = 0;
+    const am_drive_t *d;
+
+    if (machine == NULL) {
+        return AM_ERROR_INVALID_ARGUMENT;
+    }
+    if (!machine->initialized) {
+        return AM_ERROR_NOT_INITIALIZED;
+    }
+    d = machine_unit((am_machine_t *)machine, unit);
+    if (d == NULL) {
+        return AM_ERROR_INVALID_ARGUMENT;
+    }
+    status = am_chipset_disk_write_state(&machine->chipset, &writing, &pending);
+    if (status != AM_OK) {
+        return status;
+    }
+    return am_drive_writes_quiet(d, pending, out_quiet, out_last_write_cck, out_generation);
+}
+
+uint64_t am_machine_medium_id_unit(const am_machine_t *machine, unsigned unit)
+{
+    const am_drive_t *d;
+
+    if (machine == NULL || !machine->initialized) {
+        return 0u;
+    }
+    d = machine_unit((am_machine_t *)machine, unit);
+    return (d == NULL) ? 0u : d->medium_id;
+}
+#endif
+
 
 /* ------------------------------------------------------------------------
  * R0517 - the line loop and its barrier (am_machine.h: the contract).
@@ -1119,6 +1290,30 @@ static void line_trk_tap(void *ctx, uint16_t word, uint16_t value)
     line->trk_writes++;
 }
 
+#ifdef AM_EXT_DRIVES
+/* R0570 (ADR-0091 D6.3, ADR-0069 Amendment A1; spec 8.3): the unit taps. Unit 0 folds exactly as line_drive_tap and
+ * line_trk_tap; units 1..3 fold their unit FIRST, as one byte, into the same stream. */
+static void line_drive_tap_unit(void *ctx, unsigned unit, uint32_t medium_offset, const uint8_t *bytes, uint32_t len)
+{
+    am_line_t *line = (am_line_t *)ctx;
+    if (unit != 0u) {
+        uint8_t u8 = (uint8_t)unit;
+        line->stream_hash = am_line_fnv1a64(line->stream_hash, &u8, sizeof u8);
+    }
+    line_drive_tap(ctx, medium_offset, bytes, len);
+}
+
+static void line_trk_tap_unit(void *ctx, unsigned unit, uint16_t word, uint16_t value)
+{
+    am_line_t *line = (am_line_t *)ctx;
+    if (unit != 0u) {
+        uint8_t u8 = (uint8_t)unit;
+        line->trk_stream = am_line_fnv1a64(line->trk_stream, &u8, sizeof u8);
+    }
+    line_trk_tap(ctx, word, value);
+}
+#endif
+
 am_status_t am_line_attach(am_machine_t *machine, am_line_t *line)
 {
     if (machine == NULL || line == NULL) {
@@ -1149,8 +1344,13 @@ am_status_t am_line_attach(am_machine_t *machine, am_line_t *line)
     line->trk_writes = 0u;
     g_line_attached = line;
     am_memory_set_write_tap(line_mem_tap, line);
+#ifdef AM_EXT_DRIVES
+    am_drive_set_write_tap_unit(line_drive_tap_unit, line);   /* R0570 (ADR-0091 D6.3): every drive, with its unit */
+    am_drive_set_track_tap_unit(line_trk_tap_unit, line);
+#else
     am_drive_set_write_tap(line_drive_tap, line);
     am_drive_set_track_tap(line_trk_tap, line);
+#endif
     /* R0520 (ADR-0068 D1): attached - the bus retains closed records from
      * here; and, by definition, nothing an earlier attachment left is hashed
      * by this one: the FIFO (records left by a detach between the two phases,
@@ -1171,8 +1371,13 @@ am_status_t am_line_detach(am_machine_t *machine, am_line_t *line)
         return AM_ERROR_INVALID_ARGUMENT;
     }
     am_memory_set_write_tap(NULL, NULL);
+#ifdef AM_EXT_DRIVES
+    am_drive_set_write_tap_unit(NULL, NULL);
+    am_drive_set_track_tap_unit(NULL, NULL);
+#else
     am_drive_set_write_tap(NULL, NULL);
     am_drive_set_track_tap(NULL, NULL);
+#endif
     g_line_attached = NULL;
     if (machine != NULL) {
         machine->line_attached = 0u;
@@ -1226,6 +1431,7 @@ static int line_is_attached(const am_machine_t *machine, const am_line_t *line)
  *   am_bus_t.display - host pointer (the display sink)
  *   am_bus_t.audio - host pointer (the audio sink)
  *   am_bus_t.drive - host pointer (wiring)
+ *   am_bus_t.ext - host pointers (wiring, R0570 ADR-0091 D4.1): the units they wire are hashed by content at the end of group 5 (D7.2)
  *   am_bus_t.denise - host pointer (wiring)
  *   am_bus_t.den_recs - host pointer (the record pool)
  *   am_bus_t.den_closed - host pointer (the closed-record FIFO)
@@ -1419,6 +1625,28 @@ static void line_barrier(am_machine_t *m, am_line_t *line, const am_den_closed_t
     LH(d->last_write_cck); LH(d->bad_sectors); LH(d->trk_len); LH(d->next_boundary_cck);
     LHW(d->medium != NULL); LH(d->medium_id);
     LH(line->trk_stream);
+#ifdef AM_EXT_DRIVES
+    /*
+     * R0570 (ADR-0091 D7.2, ADR-0069 Amendment A1; spec 8.2): every ATTACHED
+     * external drive, DF1 first - exactly DF0's group-0 drive word, exactly
+     * the list above, then its identity - and, after them, the bus's three
+     * words. With none attached nothing is added: the DF0 profile's hash is
+     * byte for byte the default build's (D7.1).
+     */
+    if (m->profile->ext_drives != 0u) {
+        for (i = 1u; i <= (unsigned)m->profile->ext_drives; i++) {
+            const am_drive_t *e = &m->ext[i - 1u];
+            LHW(((uint32_t)e->cyl << 24) | ((uint32_t)e->side << 16) | ((uint32_t)e->motor << 8) | (uint32_t)e->trk_dirty);
+            LH(e->chng); LH(e->prev_pins); LH(e->rot_hold); LH(e->word);
+            LH(e->trk_cyl); LH(e->trk_side); LH(e->trk_valid);
+            LH(e->wspan_first); LH(e->wspan_len); LH(e->wspan_last); LH(e->recording);
+            LH(e->last_write_cck); LH(e->bad_sectors); LH(e->trk_len); LH(e->next_boundary_cck);
+            LHW(e->medium != NULL); LH(e->medium_id);
+            LH(e->sel_pin); LH(e->external); LH(e->unit);
+        }
+        LH(b->twosel); LH(b->drv_next); LH(b->pbon_sel3);
+    }
+#endif
     g[5] = h;
     /* group 6 - the memory overlay */
     h = AM_LINE_FNV_INIT;

@@ -73,6 +73,15 @@ typedef struct am_machine_profile {
      * component asks which profile, not what its name says.
      */
     am_timing_standard_t video_standard; /* consumed by am_timing_init */
+#ifdef AM_EXT_DRIVES
+    /*
+     * R0570 (ADR-0020 Amendment A1 = ADR-0091 D2; RATIFIED by Francesco
+     * 2026-11-24, "a: sì, ratifico (Recommended)"; spec 2.1): the number of
+     * external Amiga-standard 3.5-inch drives, DF1..DF(ext_drives),
+     * consecutive from DF1. It CONTROLS the wiring - it is not a setting.
+     */
+    uint8_t ext_drives; /* 0..3, consumed by am_machine_init_with_profile */
+#endif
 } am_machine_profile_t;
 
 /*
@@ -88,6 +97,18 @@ extern const am_machine_profile_t am_machine_profile_a500_pal;
  * and a profile mechanism with a single profile proves nothing.
  */
 extern const am_machine_profile_t am_machine_profile_a500_ntsc;
+
+#ifdef AM_EXT_DRIVES
+/*
+ * R0570 (ADR-0091 D2.2-D2.3, his M3 a "solo PAL, quattro"): an Amiga 500 with
+ * one, two or three external Amiga-standard 3.5-inch drives. With
+ * am_machine_profile_a500_pal (ext_drives 0, the acceptance set's profile)
+ * they are the four PAL objects; am_machine_profile_a500_ntsc keeps 0.
+ */
+extern const am_machine_profile_t am_machine_profile_a500_pal_df1;
+extern const am_machine_profile_t am_machine_profile_a500_pal_df1_df2;
+extern const am_machine_profile_t am_machine_profile_a500_pal_df1_df3;
+#endif
 
 /* R0519 (ADR-0067 D4): the reset-only digest list's bound - 64 reset-closed
  * records between two barriers, two digests each (R-PA3: chosen, not derived) */
@@ -123,6 +144,15 @@ typedef struct am_machine {
      * am_drive_t::medium, so a snapshot is MACHINE + MEDIUM.
      */
     am_drive_t drive;
+#ifdef AM_EXT_DRIVES
+    /*
+     * R0570 (ADR-0091 D4.1; spec 3.1): DF1-DF3, immediately after `drive` and
+     * before the padding to Denise (ADR-0080 D3.3's assert below is kept).
+     * Each is ALWAYS initialised as its unit (an idle drive with its select
+     * bit), and wired to the bus only when the profile attaches it.
+     */
+    am_drive_t ext[3];
+#endif
     /*
      * R0394 - which profile composed this machine. A pointer, not a
      * copy (ADR-0020 Decision 5): a component that needs to know
@@ -716,6 +746,24 @@ am_status_t am_machine_disk_writes_quiet(const am_machine_t *machine,
  * struct - the exporter records a disk insert by it.
  */
 uint64_t am_machine_medium_id(const am_machine_t *machine);
+
+#ifdef AM_EXT_DRIVES
+/*
+ * R0570 (ADR-0091 D6.1; spec 9.1) - THE DISKETTE'S ENTRIES WITH A UNIT, 0..3
+ * (0 = DF0). A unit above the profile's ext_drives is AM_ERROR_INVALID_ARGUMENT
+ * (am_machine_medium_id_unit: 0). The unit-less entries above are unit 0.
+ * Insert and eject end with the merged word's recompute, whose refusal is
+ * returned (AM_ERROR_NOT_INITIALIZED). Same legality as above: between steps.
+ */
+am_status_t am_machine_disk_insert_unit(am_machine_t *machine, unsigned unit,
+                                        am_disk_medium_t *medium);
+am_status_t am_machine_disk_eject_unit(am_machine_t *machine, unsigned unit);
+am_status_t am_machine_disk_writes_quiet_unit(const am_machine_t *machine, unsigned unit,
+                                              int *out_quiet,
+                                              uint64_t *out_last_write_cck,
+                                              uint32_t *out_generation);
+uint64_t am_machine_medium_id_unit(const am_machine_t *machine, unsigned unit);
+#endif
 
 /*
  * R0528 (ADR-0072 D1) - give the machine a caller-owned presentation log

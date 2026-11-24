@@ -628,6 +628,37 @@ typedef struct am_bus {
      * the bus holds the wire.
      */
     struct am_drive *drive;
+#ifdef AM_EXT_DRIVES
+    /*
+     * R0570 (ADR-0091 D4.1, D4.5-D4.7, D5.3; RATIFIED by Francesco 2026-11-24,
+     * "a: sì, ratifico (Recommended)"; spec 3.3, 6, 7.2, 5.5b.3).
+     *   ext[0..2] - the wires to DF1..DF3, WIRING like `drive` (ADR-0015 D8):
+     *       set by am_bus_drive_attach_unit at am_machine_init_with_profile for
+     *       the units the profile attaches, NULL for the others, never written
+     *       again; host pointers, excluded from the barrier hash by name (the
+     *       units they wire are hashed by content, ADR-0091 D7.2).
+     *   drv_next - THE MERGED EARLIEST-BOUNDARY WORD. Invariant: the minimum of
+     *       next_boundary_cck over the attached drives (DF0 included),
+     *       UINT64_MAX with none, at every colour clock; recomputed after a
+     *       match, a pins event, a reset or DRESB of the units, an attach, an
+     *       insert or an eject; a recompute or a match REFUSES
+     *       (AM_ERROR_NOT_INITIALIZED) an attached drive whose boundary is
+     *       below the current colour clock. UINT64_MAX at am_bus_init.
+     *   twosel - boundaries at which a SERVING unit was called with deliver 0
+     *       (two drives selected at once, M4 a's convention); saturating;
+     *       zeroed by am_bus_reset.
+     *   pbon_sel3 - CIA-B CRA writes with PBON set while DF3 is attached
+     *       (D-PBON (b)'s alarm, R-XD-PBON); saturating; zeroed only by
+     *       am_bus_init [spec silent on resets; the alarm keeps its count
+     *       across a machine reset, as fields_closed does].
+     * drv_next, twosel and pbon_sel3 are hashed when an external drive is
+     * attached (ADR-0091 D7.2).
+     */
+    struct am_drive *ext[3];
+    uint64_t drv_next;
+    uint32_t twosel;
+    uint32_t pbon_sel3;
+#endif
     /*
      * R0518 (ADR-0066 D1, D3, D4): the bus-side Denise state - pointers to
      * the process and to the records (the machine's two, used in turn), the
@@ -1153,6 +1184,31 @@ am_status_t am_bus_trace_compare(const am_bus_trace_t *a,
  * AM_ERROR_NOT_INITIALIZED for an uninitialized bus.
  */
 am_status_t am_bus_drive_attach(am_bus_t *bus, struct am_drive *drive);
+#ifdef AM_EXT_DRIVES
+/*
+ * R0570 (ADR-0091 D4; spec 3.4, 6.2, 5.5b.3) - THE EXTERNAL DRIVES' WIRES AND
+ * THE MERGED WORD.
+ *
+ * am_bus_drive_attach_unit: wire DF(unit), unit 1..3, at the one wiring site:
+ *   the video standard (as am_bus_drive_attach), the wire, then the
+ *   recompute. AM_ERROR_INVALID_ARGUMENT for a NULL bus or drive or a unit
+ *   outside 1..3; AM_ERROR_NOT_INITIALIZED for an uninitialized bus.
+ * am_bus_drive_recompute: drv_next := the minimum over the attached drives;
+ *   AM_ERROR_NOT_INITIALIZED if an attached drive's boundary is below the
+ *   current colour clock (it could never be served again). The machine calls
+ *   it after an insert or an eject.
+ * am_bus_drive_units_reset / am_bus_drive_units_dresb: am_drive_reset /
+ *   am_drive_dresb on every attached drive, DF0 first, then the recompute
+ *   (am_machine_reset; the RESET instruction's clause).
+ * am_bus_drive_cra_pbon: hook site A's count of a CIA-B CRA write with PBON
+ *   set; counts only while DF3 is attached; total.
+ */
+am_status_t am_bus_drive_attach_unit(am_bus_t *bus, unsigned unit, struct am_drive *drive);
+am_status_t am_bus_drive_recompute(am_bus_t *bus);
+am_status_t am_bus_drive_units_reset(am_bus_t *bus);
+am_status_t am_bus_drive_units_dresb(am_bus_t *bus, uint64_t now);
+void am_bus_drive_cra_pbon(am_bus_t *bus);
+#endif
 
 /*
  * R0462 (ADR-0061 D3.6) - the four disk sense lines as a VALUE, for
@@ -1165,6 +1221,12 @@ am_status_t am_bus_drive_attach(am_bus_t *bus, struct am_drive *drive);
  * DF0-selected row, the constant the chipset passed itself until this
  * release - so a bench bus behaves exactly as before. Total: a NULL or
  * uninitialized bus answers the same $38.
+ *
+ * R0570 (ADR-0091 D4.4; spec 5.2), AM_EXT_DRIVES: the bus APPLIES THE
+ * SELECTS: $3C, ANDed with the answer of every attached drive whose own
+ * select is low on am_chipset_disk_drive_pins [two selected: INF]; with no
+ * drive attached, $38 if SEL0* is low and $3C otherwise (the value the
+ * chipset composed itself before); a NULL or uninitialized bus answers $38.
  */
 uint8_t am_bus_drive_sense_bits(const am_bus_t *bus);
 
@@ -1188,6 +1250,13 @@ uint8_t am_bus_drive_sense_bits(const am_bus_t *bus);
  * writes CIA-B PRB through such a bus. Total: a NULL or uninitialized bus
  * answers AM_OK too. A drive that is present and refuses propagates its
  * status.
+ *
+ * R0570 (ADR-0091 D4.5, D4.7; spec 5.4, 6.2), AM_EXT_DRIVES: every attached
+ * drive is told, DF0 first, even after one refuses; the first refusal is
+ * returned; then the recompute. A REFUSING RECOMPUTE SETS drv_next TO
+ * cck + 1 before returning, so the next enter_one_cck matches and its
+ * match-time check refuses within one colour clock (hook site A discards
+ * this status; site B propagates it).
  */
 am_status_t am_bus_drive_pins_event(am_bus_t *bus);
 

@@ -116,6 +116,22 @@ if(AMINDS_MACHINE_CORES)
 endif()
 message(STATUS "R0541 cores libraries: ${R0541_ATOMICS_FLAG}; aminds_machine with AM_CORES: ${AMINDS_MACHINE_CORES}")
 
+# --- R0570 (ADR-0091 D3.3, RATIFIED by Francesco 2026-11-24, "a: sì, ratifico (Recommended)"; specs/external_drives_machine.txt 1.2) - THE
+# XD LIBRARIES: the same sources as aminds_machine and aminds_machine_cores, compiled with AM_EXT_DRIVES (DF1-DF3 as machine profiles; the
+# default library and every default image never define it, D3.1). Each -D set PUBLIC, as the cores libraries' are, so no consumer is compiled
+# with another layout. aminds_machine_xd_check adds AM_EXT_DRIVES_CHECK (test-only, as AM_CORES_CHECK): the merged word's invariant asserted at
+# every colour clock's entry (spec 6.3). No existing target changes.
+add_library(aminds_machine_xd STATIC ${R0541_MACHINE_SOURCES})
+target_include_directories(aminds_machine_xd PUBLIC include)
+target_compile_definitions(aminds_machine_xd PUBLIC AM_EXT_DRIVES)
+add_library(aminds_machine_xd_check STATIC ${R0541_MACHINE_SOURCES})
+target_include_directories(aminds_machine_xd_check PUBLIC include)
+target_compile_definitions(aminds_machine_xd_check PUBLIC AM_EXT_DRIVES AM_EXT_DRIVES_CHECK)
+add_library(aminds_machine_cores_xd STATIC ${R0541_MACHINE_SOURCES} src/machine/am_cores.c)
+target_include_directories(aminds_machine_cores_xd PUBLIC include)
+target_compile_definitions(aminds_machine_cores_xd PUBLIC AM_CORES AM_EXT_DRIVES)
+target_compile_options(aminds_machine_cores_xd PRIVATE ${R0541_ATOMICS_FLAG})
+
 # --- R0103 CPU Memory API const Correctness -----------------------------
 # am_cpu_execute_instruction and every opcode handler's own `memory`
 # parameter changed from `const am_memory_t *` to `am_memory_t *`,
@@ -4249,6 +4265,55 @@ add_test(NAME r0569_swap COMMAND test_dm_longname_swap)
 add_test(NAME r0569_fat COMMAND test_dm_longname_fat)
 add_test(NAME r0569_mutants COMMAND bash ${R0569_TESTS}/mutate_longname.sh ${CMAKE_SOURCE_DIR})
 set_tests_properties(r0569_mutants PROPERTIES DISABLED TRUE)
+# R0570 (ADR-0091, RATIFIED by Francesco 2026-11-24, "a: sì, ratifico (Recommended)"; D-PBON "b: confermo la convenzione (Recommended)";
+# releases/R0570_External_Drives_Profile/specs/external_drives_machine.txt section 12) - DF1-DF3 as machine profiles, behind AM_EXT_DRIVES.
+# The exporter of the XD build (refexport_xd: --machine-profile, the unit on the script's disk insert, the xd footer line), its cores twin for
+# 12.8 (test_cores_xd_export, the replay wraps as every cores executable), the release's bench suite (test_xd_units: 12.5, 12.6, the hash's
+# perturbation), the layout pins (12.1's offsetof records), the bus-trace instrument (12.3, built against both libraries), the release-local
+# hunk check (retired at the freeze). The Kickstart, Oracle, trace, hash, determinism, identity and timing runs read the ROM and the ADFs in
+# place: Gate 3 runs outside ctest, registered DISABLED and run by name, as R0565's and R0567's are.
+set(R0570_TESTS ${CMAKE_SOURCE_DIR}/releases/R0570_External_Drives_Profile/tests/host)
+add_library(refexport_core_xd STATIC tools/refexport/refexport.c src/hal/am_input_record.c)
+target_include_directories(refexport_core_xd PUBLIC tools/refexport)
+target_link_libraries(refexport_core_xd PUBLIC aminds_machine_xd)
+target_compile_definitions(refexport_core_xd PRIVATE RX_NEW_MACHINE=1)
+add_executable(refexport_xd tools/refexport/refexport_main.c)
+target_link_libraries(refexport_xd PRIVATE refexport_core_xd)
+target_include_directories(refexport_xd PRIVATE ${AMINDS_BUILD_IDENTITY_DIR})
+add_dependencies(refexport_xd aminds_build_identity)
+add_library(refexport_core_cores_xd STATIC tools/refexport/refexport.c src/hal/am_input_record.c tools/refexport/rx_cores.c)
+target_include_directories(refexport_core_cores_xd PUBLIC tools/refexport)
+target_link_libraries(refexport_core_cores_xd PUBLIC aminds_machine_cores_xd Threads::Threads)
+target_compile_definitions(refexport_core_cores_xd PRIVATE RX_NEW_MACHINE=1 RX_CORES=1 "R0541_LIB_FLAGS=\"aminds_machine_cores_xd: AM_CORES AM_EXT_DRIVES\"")
+add_executable(test_cores_xd_export tools/refexport/refexport_main.c)
+target_compile_definitions(test_cores_xd_export PRIVATE RX_CORES=1)
+target_link_libraries(test_cores_xd_export PRIVATE refexport_core_cores_xd)
+target_link_options(test_cores_xd_export PRIVATE ${R0541_WRAP})
+target_include_directories(test_cores_xd_export PRIVATE ${AMINDS_BUILD_IDENTITY_DIR})
+add_dependencies(test_cores_xd_export aminds_build_identity)
+add_executable(test_xd_units ${R0570_TESTS}/test_xd_units.c)
+target_include_directories(test_xd_units PRIVATE ${CMAKE_SOURCE_DIR}/releases/R0462_Drive_And_Medium/docs/analysis)
+target_link_libraries(test_xd_units PRIVATE aminds_machine_xd)
+add_executable(test_xd_layout ${R0570_TESTS}/test_xd_layout.c)
+target_link_libraries(test_xd_layout PRIVATE aminds_machine_xd)
+add_executable(test_cores_xd_layout ${R0570_TESTS}/test_xd_layout.c)
+target_link_libraries(test_cores_xd_layout PRIVATE aminds_machine_cores_xd)
+add_executable(r0570_kickstart_probe ${R0570_TESTS}/kickstart_r0570.c)
+target_link_libraries(r0570_kickstart_probe PRIVATE aminds_machine_xd)
+add_executable(r0570_bus_trace_default ${R0570_TESTS}/bus_trace_r0570.c)
+target_link_libraries(r0570_bus_trace_default PRIVATE aminds_machine)
+add_executable(r0570_bus_trace_xd ${R0570_TESTS}/bus_trace_r0570.c)
+target_link_libraries(r0570_bus_trace_xd PRIVATE aminds_machine_xd_check)
+add_test(NAME r0570_units COMMAND test_xd_units)
+add_test(NAME r0570_layout COMMAND test_xd_layout)
+add_test(NAME r0570_cores_layout COMMAND test_cores_xd_layout)
+add_test(NAME r0570_hunks COMMAND bash ${R0570_TESTS}/check_xd_hunks.sh)
+add_test(NAME r0570_mutants COMMAND bash ${R0570_TESTS}/mutate_r0570.sh ${CMAKE_SOURCE_DIR})
+add_test(NAME r0570_identity COMMAND bash ${R0570_TESTS}/build_identity_r0570.sh)
+add_test(NAME r0570_kickstart COMMAND bash ${R0570_TESTS}/kickstart_r0570.sh ${CMAKE_BINARY_DIR})
+add_test(NAME r0570_oracle COMMAND bash ${R0570_TESTS}/oracle_r0570.sh ${CMAKE_BINARY_DIR})
+add_test(NAME r0570_hotloop COMMAND bash ${R0570_TESTS}/hotloop_r0570.sh)
+set_tests_properties(r0570_mutants r0570_identity r0570_kickstart r0570_oracle r0570_hotloop PROPERTIES DISABLED TRUE)
 add_test(NAME r0542_cores_board_structure COMMAND bash ${CMAKE_SOURCE_DIR}/tests/check_cores_board_structure.sh)
 add_test(NAME r0542_cores_board_structure_selftest COMMAND bash ${CMAKE_SOURCE_DIR}/tests/check_cores_board_structure.sh --selftest)
 # R0543 (ADR-0082 D11; RATIFIED by Francesco 2026-10-13, "R0543: S1 a; S2 b; S3 sì; S4 MonkIsla_orig; S5 sì in blocco."): the cores default flip - the computed
@@ -5127,6 +5192,13 @@ add_custom_target(verify
     COMMAND $<TARGET_FILE:test_dm_longname_look>
     COMMAND $<TARGET_FILE:test_dm_longname_swap>
     COMMAND $<TARGET_FILE:test_dm_longname_fat>
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0570 DF1-DF3 as machine profiles - the unit facts, the merged word, D-PBON's convention, the hash, ADR-0091..."
+    COMMAND $<TARGET_FILE:test_xd_units>
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0570 the XD layouts - offsetof(denise) in the XD and the XD+cores machines, ADR-0091 D4.1, ADR-0080 D3.3..."
+    COMMAND $<TARGET_FILE:test_xd_layout>
+    COMMAND $<TARGET_FILE:test_cores_xd_layout>
+    COMMAND ${CMAKE_COMMAND} -E echo "Checking R0570 the release-local hunk check - every XD hunk under AM_EXT_DRIVES (retired at the freeze)..."
+    COMMAND bash ${R0570_TESTS}/check_xd_hunks.sh
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0542 Part B the cores board structure - the wiring, the loop prints, the image kinds, the token table, the pair noinline, ADR-0081 D10.6-D10.7, D17..."
     COMMAND bash ${CMAKE_SOURCE_DIR}/tests/check_cores_board_structure.sh
     COMMAND bash ${CMAKE_SOURCE_DIR}/tests/check_cores_board_structure.sh --selftest
@@ -5235,7 +5307,7 @@ add_custom_target(verify
     COMMAND ${CMAKE_COMMAND} -E echo "      tools/vecflat.py piped into build/am68k_vectors."
     WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
     COMMENT "Aminds acceptance checks: R0001 through the most recent frozen release. (R0401 replaced an enumeration of several hundred release identifiers that had stopped at R0355 and was wrong the moment any release froze - the exact defect class this release exists to eliminate. CORRECTNESS_CAMPAIGN_STATE.md is authoritative for what is frozen.)"
-    DEPENDS test_usbp_encode test_usbp_seq test_dm_packet test_dm_old test_dm_firmware test_dm_bridge test_dm_filter test_dm_menu test_dm_catalogue test_dm_swap test_dm_swap_hash test_bus_trace test_chipset_slot_grid test_display_sink test_audio_sink test_collision_lut test_denise_hoists test_denise_serializer_step test_colour_lut test_interlace_presentation test_pmu_arithmetic test_display_window test_sd_rpi4 test_sha256 test_storage_rpi4 test_storage_runs test_pwm_dma_chain test_audio_rs_window test_audio_status_window test_mcl68_suite test_machine_skeleton test_cpu_reset test_cpu_instruction_cycle
+    DEPENDS test_xd_units test_xd_layout test_cores_xd_layout test_usbp_encode test_usbp_seq test_dm_packet test_dm_old test_dm_firmware test_dm_bridge test_dm_filter test_dm_menu test_dm_catalogue test_dm_swap test_dm_swap_hash test_bus_trace test_chipset_slot_grid test_display_sink test_audio_sink test_collision_lut test_denise_hoists test_denise_serializer_step test_colour_lut test_interlace_presentation test_pmu_arithmetic test_display_window test_sd_rpi4 test_sha256 test_storage_rpi4 test_storage_runs test_pwm_dma_chain test_audio_rs_window test_audio_status_window test_mcl68_suite test_machine_skeleton test_cpu_reset test_cpu_instruction_cycle
             test_cpu_moveq test_cpu_clr test_cpu_not test_cpu_swap test_cpu_ext
             test_cpu_move test_cpu_add test_cpu_sub test_cpu_cmp test_cpu_and
             test_cpu_or test_cpu_eor test_cpu_bra test_cpu_bcc test_cpu_bsr_rts

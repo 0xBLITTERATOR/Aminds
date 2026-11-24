@@ -433,10 +433,17 @@ else
         echo "  [FAIL] (b) aud_flt_* appears in code in [$flt_tus] (want am_paula.c am_paula.h only)"
         FAIL=1; CHECK8_FAIL=1
     fi
+    # [R0570 (ADR-0091 D4.7, RATIFIED by Francesco 2026-11-24, "a: sì, ratifico (Recommended)"; spec 12.10, review N2-6), amended where it
+    #  lives: the drive's pattern is widened to am_drive_word_boundary(_ex)?\( so the XD build's call at the merged word's match (under
+    #  AM_EXT_DRIVES, its #else the default call) is seen; both branches sit between the chipset tick and the hpos-0 delivery, so the
+    #  order string carries the drive twice in a tree that has the XD branch, once otherwise. Was: am_drive_word_boundary\( alone.]
     order=$(printf '%s\n' "$bus_code" | sed -n '/^static am_status_t enter_one_cck(/,/^}/p' \
-        | grep -noE 'am_chipset_tick\(|am_drive_word_boundary\(|am_bus_deliver_samples\(|am_bus_deliver_rows\(|AM_CHIPSET_AUD_OUTPUT_CADENCE_CCK\) == 0u|am_chipset_audio_inputs\(|am_pa_record_append\(' \
+        | grep -noE 'am_chipset_tick\(|am_drive_word_boundary(_ex)?\(|am_bus_deliver_samples\(|am_bus_deliver_rows\(|AM_CHIPSET_AUD_OUTPUT_CADENCE_CCK\) == 0u|am_chipset_audio_inputs\(|am_pa_record_append\(' \
         | sed -E 's/^[0-9]+://' | tr '\n' ' ')
     want='am_chipset_tick( am_drive_word_boundary( am_bus_deliver_samples( am_bus_deliver_rows( AM_CHIPSET_AUD_OUTPUT_CADENCE_CCK) == 0u am_chipset_audio_inputs( am_pa_record_append( '
+    # the XD form is recognised by the merged word's compare in enter_one_cck, not by the call itself, so a deleted XD call fails
+    printf '%s\n' "$bus_code" | sed -n '/^static am_status_t enter_one_cck(/,/^}/p' | grep -q 'bus->timing->cck == bus->drv_next' \
+        && want='am_chipset_tick( am_drive_word_boundary_ex( am_drive_word_boundary( am_bus_deliver_samples( am_bus_deliver_rows( AM_CHIPSET_AUD_OUTPUT_CADENCE_CCK) == 0u am_chipset_audio_inputs( am_pa_record_append( '
     if [ "$order" = "$want" ]; then
         echo "  [PASS] (c) the TAP append sits in enter_one_cck after the chipset tick, the"
         echo "         drive and the hpos-0 delivery (samples, then rows), under the cadence"

@@ -98,6 +98,10 @@ typedef struct {
     am_disk_medium_t  medium2;     /* a diskette inserted by the script     */
     am_disk_medium_t *inserted;    /* R0525 (ADR-0068 A2.D7, R-0069-M2): the buffer the machine holds -
                                     * NULL, &medium or &medium2; a script insert loads ONLY into the other */
+#ifdef AM_EXT_DRIVES
+    am_disk_medium_t  xmedium[3][2]; /* R0570 (ADR-0091 D8.2): DF1-DF3, each its own pair of buffers and its `inserted`, */
+    am_disk_medium_t *xinserted[3];  /* R0525's exclusive-writer rule applied per unit                                   */
+#endif
     am_kbd_model_t    kbd;
     am_pointing_model_t ptr;
     uint64_t frame_hash;           /* running over the current field        */
@@ -239,6 +243,20 @@ int rx_parse_event(const char *line, rx_event_t *ev)
         if (!strcmp(a, "mouse") && !strcmp(b, "dy"))  { ev->kind = RX_EV_MOUSE_DY;  ev->arg = atoi(c); return 1; }
         if (!strcmp(a, "mouse") && !strcmp(b, "btn")) { ev->kind = RX_EV_MOUSE_BTN; ev->arg = (int)strtol(c, 0, 0); return 1; }
         if (!strcmp(a, "joy") && !strcmp(b, "sw"))    { ev->kind = RX_EV_JOY;       ev->arg = (int)strtol(c, 0, 0); return 1; }
+#ifdef AM_EXT_DRIVES
+        /* R0570 (ADR-0091 D8.2): "F[:L] disk insert [dfN] PATH" - an optional unit df0..df3 before the path, DF0 when absent */
+        if (!strcmp(a, "disk") && !strcmp(b, "insert") && c[0] == 'd' && c[1] == 'f' && c[2] >= '0' && c[2] <= '3' && c[3] == 0) {
+            char pth[300]; const char *r = p; int k;
+            for (k = 0; k < 4; k++) { while (*r && *r != ' ' && *r != '\t') r++; while (*r == ' ' || *r == '\t') r++; }   /* past F[:L], disk, insert, dfN */
+            if (sscanf(r, "%299s", pth) != 1 || strlen(pth) >= sizeof ev->path) return -1;
+            { size_t i_; for (i_ = 0u; pth[i_] != 0; i_++) { ev->path[i_] = pth[i_]; } ev->path[i_] = 0; }   /* strlen < 256, checked above */
+            ev->kind = RX_EV_DISK_INSERT; ev->unit = (unsigned)(c[2] - '0'); return 1;
+        }
+        /* "F[:L] disk eject dfN" */
+        if (!strcmp(a, "disk") && !strcmp(b, "eject") && c[0] == 'd' && c[1] == 'f' && c[2] >= '0' && c[2] <= '3' && c[3] == 0) {
+            ev->kind = RX_EV_DISK_EJECT; ev->unit = (unsigned)(c[2] - '0'); return 1;
+        }
+#endif
         if (!strcmp(a, "disk") && !strcmp(b, "insert")) { if (strlen(c) >= sizeof ev->path) return -1; ev->kind = RX_EV_DISK_INSERT; memcpy(ev->path, c, strlen(c) + 1u); return 1; }
         /* R0521 (ADR-0069 D9) */
         if (!strcmp(a, "key") && !strcmp(b, "status")) { ev->kind = RX_EV_KEY_STATUS; return rx_num(c, 0, 1, &ev->arg) ? 1 : -1; }
@@ -253,8 +271,43 @@ int rx_parse_event(const char *line, rx_event_t *ev)
     return -1;
 }
 
+#ifdef AM_EXT_DRIVES
+/*
+ * R0570 (ADR-0091 D8.2; spec 10.2) - a disk insert or eject on DF1-DF3. Each unit has its own pair of buffers and its own `xinserted`, and
+ * R0525's exclusive-writer rule (ADR-0068 A2.D7) applies per unit, in the insert block's order: load into the buffer the unit does not
+ * hold, eject, insert that one. A unit not in the machine profile is a script error. The log line names the unit.
+ */
+static int apply_unit_event(rx_state_t *s, const rx_event_t *ev, FILE *log)
+{
+    unsigned x = ev->unit - 1u;
+    if (ev->unit > (unsigned)s->m.profile->ext_drives) {
+        if (log) fprintf(log, "disk %s: df%u is not in the machine profile\n", ev->kind == RX_EV_DISK_EJECT ? "eject" : "insert", ev->unit);
+        return -1;
+    }
+    if (ev->kind == RX_EV_DISK_EJECT) {
+        if (am_machine_disk_eject_unit(&s->m, ev->unit) != AM_OK) return -1;
+        s->xinserted[x] = NULL;
+        return 0;
+    }
+    {
+        size_t got; char sha[65];
+        am_disk_medium_t *xspare = (s->xinserted[x] == &s->xmedium[x][1]) ? &s->xmedium[x][0] : &s->xmedium[x][1];
+        if (load_file(ev->path, xspare->bytes, sizeof xspare->bytes, &got, sha) != 0 || got != AM_DISK_MEDIUM_BYTES) { if (log) fprintf(log, "disk insert df%u: cannot read %s\n", ev->unit, ev->path); return -1; }
+        (void)am_machine_disk_eject_unit(&s->m, ev->unit); s->xinserted[x] = NULL;
+        { int r = am_machine_disk_insert_unit(&s->m, ev->unit, xspare) == AM_OK ? 0 : -1; if (r == 0) s->xinserted[x] = xspare;
+          if (log) { if (r == 0) fprintf(log, "disk insert df%u %s sha256=%s medium_id=%016llx\n", ev->unit, ev->path, sha, (unsigned long long)am_machine_medium_id_unit(&s->m, ev->unit)); else fprintf(log, "disk insert df%u %s sha256=%s REFUSED\n", ev->unit, ev->path, sha); }
+          return r; }
+    }
+}
+#endif
+
 static int apply_event(rx_state_t *s, const rx_event_t *ev, FILE *log)
 {
+#ifdef AM_EXT_DRIVES
+    if ((ev->kind == RX_EV_DISK_INSERT || ev->kind == RX_EV_DISK_EJECT) && ev->unit != 0u) {
+        return apply_unit_event(s, ev, log);   /* R0570: DF1-DF3; DF0's events go on as before */
+    }
+#endif
     switch (ev->kind) {
     case RX_EV_KEY_MAKE:  return am_kbd_post_event(&s->kbd, (am_kbd_event_t){ AM_KBD_EV_MAKE,  (uint8_t)ev->arg }) ? 0 : -1;
     case RX_EV_KEY_BREAK: return am_kbd_post_event(&s->kbd, (am_kbd_event_t){ AM_KBD_EV_BREAK, (uint8_t)ev->arg }) ? 0 : -1;
@@ -324,7 +377,11 @@ static void rx_pub_fold(rx_state_t *s, const rx_event_t *ev, int r)
     case RX_EV_MOUSE_BTN:  rec.a = (uint32_t)AM_PTR_EV_BTN; rec.b = (uint8_t)ev->arg; break;
     case RX_EV_JOY:        rec.a = (uint32_t)AM_PTR_EV_SW;  rec.b = (uint8_t)ev->arg; break;
     case RX_EV_PAD_STATUS: rec.a = (uint32_t)AM_PTR_EV_DEV_STATUS; rec.b = (uint8_t)ev->arg; break;
+#ifdef AM_EXT_DRIVES
+    case RX_EV_DISK_INSERT: id = r == 0 ? am_machine_medium_id_unit(&s->m, ev->unit) : 0u; rec.a = (uint32_t)id; rec.b = (uint32_t)(id >> 32); break;   /* R0570: the unit's medium */
+#else
     case RX_EV_DISK_INSERT: id = r == 0 ? am_machine_medium_id(&s->m) : 0u; rec.a = (uint32_t)id; rec.b = (uint32_t)(id >> 32); break;
+#endif
     case RX_EV_KEY_RESET: case RX_EV_DISK_EJECT: break;
     }
     s->line.pub_digest = am_inrec_fold(s->line.pub_digest, &rec);
@@ -401,7 +458,26 @@ int rx_run(const rx_options_t *opt, FILE *out, FILE *log)
         st_sum = (double *)calloc(nst ? nst : 1, sizeof *st_sum); st_max = (double *)calloc(nst ? nst : 1, sizeof *st_max); st_n = (uint32_t *)calloc(nst ? nst : 1, sizeof *st_n);
     }
 
+#ifdef AM_EXT_DRIVES
+    {   /* R0570 (ADR-0091 D8.1): --machine-profile, default a500_pal */
+        const am_machine_profile_t *mp = &am_machine_profile_a500_pal;
+        const char *mpn = opt->machine_profile ? opt->machine_profile : "a500_pal";
+        if (!strcmp(mpn, "a500_pal")) mp = &am_machine_profile_a500_pal;
+        else if (!strcmp(mpn, "a500_pal_df1")) mp = &am_machine_profile_a500_pal_df1;
+        else if (!strcmp(mpn, "a500_pal_df1_df2")) mp = &am_machine_profile_a500_pal_df1_df2;
+        else if (!strcmp(mpn, "a500_pal_df1_df3")) mp = &am_machine_profile_a500_pal_df1_df3;
+        else { if (log) fprintf(log, "machine profile: unknown %s (a500_pal | a500_pal_df1 | a500_pal_df1_df2 | a500_pal_df1_df3)\n", mpn); free(events); return 2; }
+        for (i = 0; i < nev; i++) {   /* spec 10.2: a unit not in the profile is a script error */
+            if ((events[i].kind == RX_EV_DISK_INSERT || events[i].kind == RX_EV_DISK_EJECT) && events[i].unit > (unsigned)mp->ext_drives) {
+                if (log) fprintf(log, "script: event %u names df%u, which the machine profile %s does not have\n", i, events[i].unit, mpn);
+                free(events); return 2;
+            }
+        }
+        if (am_machine_init_with_profile(&s->m, mp) != AM_OK) return 3;
+    }
+#else
     if (am_machine_init(&s->m) != AM_OK) return 3;
+#endif
     if (opt->rom_path) { if (load_file(opt->rom_path, g_rom, sizeof g_rom, &rom_len, rom_sha) != 0) { if (log) fprintf(log, "rom: cannot read %s\n", opt->rom_path); return 2; } if (am_memory_load_rom(&s->m.memory, g_rom, (uint32_t)rom_len) != AM_OK) return 3; }
 #ifdef RX_NEW_MACHINE
     /* R0517: the barrier's hash per line - AMBAR1: 8-byte magic, then records
@@ -606,6 +682,11 @@ rx_read_field:
     if (s->barriers_f) fclose(s->barriers_f);
     (void)am_line_detach(&s->m, &s->line);
     fprintf(out, "barriers %llu writes %llu\n", (unsigned long long)s->line.barriers, (unsigned long long)s->line.writes);
+#endif
+#ifdef AM_EXT_DRIVES
+    /* R0570 (ADR-0091 D4.6, D5.3; spec 10.4): the counters' host reader, the end-of-run summary on the log stream - never in the manifest,
+     * which must equal refexport_new's byte for byte on the DF0 profile (spec 10.3; R0541's cores counters' precedent) */
+    if (log) fprintf(log, "xd: twosel=%u pbon_sel3=%u\n", (unsigned)s->m.bus.twosel, (unsigned)s->m.bus.pbon_sel3);
 #endif
     /* R0519 (ADR-0067 R-PA2): detach BEFORE closing the audio file - the new
      * machine's detach delivers any pending sample to the current sink first

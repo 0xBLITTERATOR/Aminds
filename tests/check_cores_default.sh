@@ -84,6 +84,22 @@ TERMS = ["AMINDS_SMP", "AMINDS_KICKSTART_ROM", 'AMINDS_LAYOUT STREQUAL "default"
 #  pinned declared patch (the AMINDS_USB_PROBE option, its banner token, its refusals R0567-1..5, its define and its sources) comes off first of all,
 #  before R0564's, zero fuzz, its pin read from tests/r0542_frozen_view.py's R0567_DECLARED. TERMS unchanged: the probe image keeps the cores and the
 #  flip core.]
+# [Amended by ADR-0091 (R0570), RATIFIED by Francesco 2026-11-24 ("a: sì, ratifico (Recommended)"); spec 1.3: an eleventh layer - R0570's
+#  pinned declared patch (the AMINDS_EXT_DRIVES option and its definition block, OFF by default) comes off first of all, before R0567's, zero
+#  fuzz, its pin read from tests/r0542_frozen_view.py's R0570_DECLARED. TERMS unchanged: the option is not a term of the cores default (CD7
+#  exempts it).]
+pf70 = os.path.join(root, "releases/R0570_External_Drives_Profile/tests/host/declared/src__hal__rpi4__CMakeLists.txt.patch")
+mod70 = open(os.path.join(root, "tests/r0542_frozen_view.py"), encoding="utf-8").read()
+m70 = re.search(r'R0570_DECLARED\s*=\s*\{[^}]*"src/hal/rpi4/CMakeLists.txt":\s*"([0-9a-f]{64})"', mod70)
+if not os.path.exists(pf70) or not m70 or m70.group(1) != hashlib.sha256(open(pf70, "rb").read()).hexdigest():
+    bad.append("R0570's declared patch is missing or differs from R0570_DECLARED's pin")
+else:
+    t70 = tempfile.mkdtemp(prefix="cd1r0570.")
+    p70 = os.path.join(t70, "pre_r0570")
+    if subprocess.run(["patch", "-R", "-F", "0", "-s", "-f", "-o", p70, p, pf70], capture_output=True).returncode != 0:
+        bad.append("R0570's declared patch does not reverse-apply (patch -R -F 0) to src/hal/rpi4/CMakeLists.txt")
+    else:
+        p = p70
 pf67 = os.path.join(root, "releases/R0567_USB_Board_Probe/tests/host/declared/src__hal__rpi4__CMakeLists.txt.patch")
 mod67 = open(os.path.join(root, "tests/r0542_frozen_view.py"), encoding="utf-8").read()
 m67 = re.search(r'R0567_DECLARED\s*=\s*\{[^}]*"src/hal/rpi4/CMakeLists.txt":\s*"([0-9a-f]{64})"', mod67)
@@ -432,6 +448,8 @@ EXEMPT = {
     "AMINDS_CORES_K_ALLP": "dependent option: it needs AMINDS_CORES_K, a deny term, so it cannot be on in the shipped configuration (R0555, ADR-0085 D8.2)",
     "AMINDS_DISK_MENU": "a feature OF the shipped configuration, not a deny term: ON by default in every Kickstart-ROM image but the calibration one, the shipped flip-core image included (R0564, ADR-0086 D8; refused without the ROM and with AMINDS_FLIP_CAL); the condition does not read it, so it cannot turn the cores default on or off",   # [Amended by ADR-0086 (R0564), RATIFIED by Francesco 2026-11-17]
     "AMINDS_USB_PROBE": "an instrument ADDED to the shipped configuration, not a deny term: the probe image is the shipped flip-core image plus the probe (OFF by default; refused without AMINDS_FLIP_CORE or the ROM, and with the hash, K and core-0 probe images, R0567-1..5); the condition does not read it, so it cannot turn the cores default on or off (spec 2: TERMS unchanged)",   # [Amended by ADR-0089 (R0567), RATIFIED by Francesco 2026-11-23]
+    # [Amended by ADR-0091 (R0570), RATIFIED by Francesco 2026-11-24 ("a: sì, ratifico (Recommended)"), D3.4]
+    "AMINDS_EXT_DRIVES": "a machine option, not a deny term: DF1-DF3 in the machine behind AM_EXT_DRIVES, OFF by default, no delivered image turns it on before P3 (R0570, ADR-0091 D3.4); it changes the machine's layout, not whether the cores are on",
 }
 inputs = set()
 inputs |= set(re.findall(r"^\s*option\((AMINDS_[A-Z0-9_]+)\b", txt, re.M))

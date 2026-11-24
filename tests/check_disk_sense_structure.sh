@@ -35,6 +35,16 @@
 #       CIA-A's sense bits through the pin accessor, where they would be
 #       as stale as the last PRA read (C-1).
 #
+#   (5) [R0570 (ADR-0091 D4.4, ADR-0055 Amendment A2; RATIFIED by Francesco
+#       2026-11-24, "a: sì, ratifico (Recommended)"; spec 5.3), amended
+#       where it lives] am_chipset_disk_sense's two value forms, in their
+#       one shape: under `#ifdef AM_EXT_DRIVES` the value is the bus's
+#       composition taken as it comes, `value = sense_bits;`; in its `#else`
+#       the select applied here, `value = sel0 ? (uint8_t)0x3Cu :
+#       sense_bits;`; then the ONE call of clause (2), on its own line, with
+#       the literal mask, after both. A tree without the XD branch is read
+#       as before (the #else form alone).
+#
 # SCOPE: every .c and .h under src/ (D5, m-5: the HAL includes am_cia.h,
 # and a future fire-button driver would write PA6/PA7) AND include/. The
 # second tree is scanned deliberately and the reason is recorded here and
@@ -296,6 +306,36 @@ if [ -z "$bad" ]; then
 else
     echo "  [FAIL] am_cia_port_a_pin:$bad"
     echo "         ADR-0055 D5: literal bits only, and no CIA-A bit 2-5 in src/"
+    FAIL=1
+fi
+
+# --- (5) R0570: am_chipset_disk_sense's XD branch and its default ------
+ds=$(printf '%s\n' "$stream" | awk -F"$US" '$1 == "src/machine/am_chipset.c" && $2 == "am_chipset_disk_sense" { print $3 }' | grep -v '^[[:space:]]*$')
+l_if=$(printf '%s\n' "$ds" | grep -nE '^#ifdef AM_EXT_DRIVES$' | head -1 | cut -d: -f1)
+l_xd=$(printf '%s\n' "$ds" | grep -nE '^[[:space:]]*value = sense_bits;$' | head -1 | cut -d: -f1)
+l_el=$(printf '%s\n' "$ds" | grep -nE '^#else$' | tail -1 | cut -d: -f1)
+l_df=$(printf '%s\n' "$ds" | grep -nE '^[[:space:]]*value = sel0 \? \(uint8_t\)0x3Cu : sense_bits;$' | head -1 | cut -d: -f1)
+l_en=$(printf '%s\n' "$ds" | grep -nE '^#endif$' | tail -1 | cut -d: -f1)
+l_call=$(printf '%s\n' "$ds" | grep -nE '^[[:space:]]*return am_cia_port_a_input_bits\(&chipset->cia_a, 0x3Cu, value\);$' | head -1 | cut -d: -f1)
+n_call=$(printf '%s\n' "$ds" | grep -cE 'am_cia_port_a_input_bits\(' || true)
+n_xd=$(printf '%s\n' "$ds" | grep -cE 'value = sense_bits;' || true)
+n_df=$(printf '%s\n' "$ds" | grep -cE 'value = sel0 \?' || true)
+if [ -z "$l_if" ] && [ "$n_xd" -eq 0 ]; then
+    if [ "$n_df" -eq 1 ] && [ "$n_call" -eq 1 ] && [ -n "$l_df" ] && [ -n "$l_call" ] && [ "$l_df" -lt "$l_call" ]; then
+        echo "  [PASS] (5) am_chipset_disk_sense: the default form alone (no XD branch in this tree), the select applied, one call"
+    else
+        echo "  [FAIL] (5) am_chipset_disk_sense: the default form is not 'value = sel0 ? (uint8_t)0x3Cu : sense_bits;' before the one call"
+        FAIL=1
+    fi
+elif [ -n "$l_if" ] && [ -n "$l_xd" ] && [ -n "$l_el" ] && [ -n "$l_df" ] && [ -n "$l_en" ] && [ -n "$l_call" ] \
+        && [ "$l_if" -lt "$l_xd" ] && [ "$l_xd" -lt "$l_el" ] && [ "$l_el" -lt "$l_df" ] && [ "$l_df" -lt "$l_en" ] && [ "$l_en" -lt "$l_call" ] \
+        && [ "$n_call" -eq 1 ] && [ "$n_xd" -eq 1 ] && [ "$n_df" -eq 1 ]; then
+    echo "  [PASS] (5) am_chipset_disk_sense: under #ifdef AM_EXT_DRIVES the bus's composition taken as it comes"
+    echo "         (value = sense_bits;), in its #else the select applied as before, then the ONE call with the"
+    echo "         literal mask 0x3Cu (R0570, ADR-0091 D4.4, ADR-0055 A2)"
+else
+    echo "  [FAIL] (5) am_chipset_disk_sense's XD branch: #ifdef at '$l_if', value = sense_bits at '$l_xd' ($n_xd), #else at"
+    echo "         '$l_el', the default form at '$l_df' ($n_df), #endif at '$l_en', the call at '$l_call' ($n_call) - want that order, one each"
     FAIL=1
 fi
 

@@ -3914,6 +3914,10 @@ am_status_t am_chipset_disk_sense(am_chipset_t *chipset, uint8_t sense_bits);
  *   TOTAL, in am_cia_port_b_pin's own defensive shape: a NULL or
  *   uninitialized chipset reads $8F, every line at its pull-up (nothing
  *   selected, motor off, no step edge).
+ *   R0570 (ADR-0091 D4.5; spec 5.1), AM_EXT_DRIVES: PB4-PB6 (SEL1*-SEL3*,
+ *   $10/$20/$40) are returned too, PB6 with PBON's override; the floating
+ *   read is then $FF. Its callers are the drives (through the bus) and the
+ *   bus (the sense composition, DF3's live select).
  *
  * am_chipset_disk_index - a negative edge on CIA-B's FLAG, which is
  *   where DSKINDEX* is wired (Table 8-5: "Can be used to create a level

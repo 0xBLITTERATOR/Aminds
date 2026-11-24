@@ -29,6 +29,37 @@ static unsigned bus_chk_rows_depth;   /* R0555 (ADR-0085 D11, T-PFULL): am_bus_d
  * defined (the build-rpi4-pmu research build only), leaving this
  * translation unit byte-identical. See that header. */
 #include "aminds/am_engine_profile.h"
+#ifdef AM_EXT_DRIVES
+static am_status_t bus_drv_recompute(am_bus_t *bus);   /* R0570 (ADR-0091 D4.7): the merged word's one recompute */
+#ifdef AM_EXT_DRIVES_CHECK
+#include <stdio.h>
+#include <stdlib.h>
+/*
+ * R0570 (spec 6.3; test-only, as AM_CORES_CHECK): THE INVARIANT ASSERTED. At the entry of every colour clock the merged word equals the
+ * minimum of the attached drives' next boundaries (with DF0 alone: DF0's own), unless that minimum is already below the clock - the
+ * refusal's case, which the match then reports. A recompute dropped anywhere fails here at the next colour clock.
+ */
+static void bus_xd_check(const am_bus_t *bus)
+{
+    uint64_t earliest = UINT64_MAX;
+    unsigned u;
+
+    for (u = 0u; u < 4u; u++) {
+        const am_drive_t *d = (u == 0u) ? bus->drive : bus->ext[u - 1u];
+
+        if (d != NULL && am_drive_next_boundary_cck(d) < earliest) {
+            earliest = am_drive_next_boundary_cck(d);
+        }
+    }
+    if (earliest >= bus->timing->cck && bus->drv_next != earliest) {
+        fprintf(stderr, "AM_EXT_DRIVES_CHECK FAILED: at cck %llu drv_next %llu, the attached drives' earliest boundary %llu\n",
+                (unsigned long long)bus->timing->cck, (unsigned long long)bus->drv_next, (unsigned long long)earliest);
+        fflush(stderr);
+        abort();
+    }
+}
+#endif
+#endif
 
 /*
  * One granted word bus cycle is four 68000 clock periods (research
@@ -97,6 +128,11 @@ static am_status_t enter_one_cck(am_bus_t *bus, struct am_memory *storage)
 {
     am_status_t status;
 
+#ifdef AM_EXT_DRIVES
+#ifdef AM_EXT_DRIVES_CHECK
+    bus_xd_check(bus);   /* R0570 (spec 6.3): test-only */
+#endif
+#endif
     if (am_chipset_interlace_enabled(bus->chipset) != bus->timing->lace) {
         status = am_timing_set_interlace(bus->timing,
                                          am_chipset_interlace_enabled(bus->chipset));
@@ -173,6 +209,64 @@ static am_status_t enter_one_cck(am_bus_t *bus, struct am_memory *storage)
      * must keep propagating out of enter_one_cck exactly as it did when
      * the per-CCK tick refused.
      */
+#ifdef AM_EXT_DRIVES
+    /*
+     * R0570 (ADR-0091 D4.7, D5, D4.6; RATIFIED by Francesco 2026-11-24, "a: sì,
+     * ratifico (Recommended)"; spec 6.1, 7, 5.5b.2) - FOUR DRIVES, ONE MERGED
+     * WORD. The always-paid cost is still ONE LOAD AND ONE COMPARE (ADR-0061
+     * A1): drv_next is the minimum of the attached drives' next boundaries,
+     * the equality of I-4 unchanged. At a match, in unit order, every drive
+     * whose boundary is now is entered, with the bus's two decisions:
+     *   deliver - no attached lower-numbered drive is SERVING (selected,
+     *       spinning, loaded): the lowest-numbered serving drive alone
+     *       delivers its word and its index (M4 a's convention [CONV]); a
+     *       serving drive called with deliver 0 counts in twosel;
+     *   live_sel - for DF3, SEL3* read LIVE here, once per DF3 boundary (timer
+     *       A can move PB6 with no event: D-PBON (b)); -1 for DF0-DF2, whose
+     *       selects prev_pins holds exactly (CONV-DT1 as amended, PB0-PB5).
+     * A drive whose boundary is BELOW now is a stale merged word: refused, as
+     * the drive's own refusal (I-1) propagates; every status propagates.
+     * Then the recompute.
+     */
+    if (bus->timing->cck == bus->drv_next) {
+        uint64_t now = bus->timing->cck;
+        int lower_serving = 0;
+        unsigned u;
+
+        for (u = 0u; u < 4u; u++) {
+            am_drive_t *d = (u == 0u) ? bus->drive : bus->ext[u - 1u];
+            int live = -1;
+
+            if (d == NULL) {
+                continue;
+            }
+            if (am_drive_next_boundary_cck(d) < now) {
+                return AM_ERROR_NOT_INITIALIZED;
+            }
+            if (am_drive_next_boundary_cck(d) == now) {
+                int deliver = !lower_serving;
+
+                if (u == 3u) {
+                    live = ((am_chipset_disk_drive_pins(bus->chipset) & am_drive_select_bit(d)) == 0u) ? 1 : 0;
+                }
+                if (!deliver && am_drive_serving(d, live) && bus->twosel < UINT32_MAX) {
+                    bus->twosel++;
+                }
+                status = am_drive_word_boundary_ex(d, bus->chipset, now, deliver, live);
+                if (status != AM_OK) {
+                    return status;
+                }
+            }
+            if (am_drive_serving(d, live)) {
+                lower_serving = 1;
+            }
+        }
+        status = bus_drv_recompute(bus);
+        if (status != AM_OK) {
+            return status;
+        }
+    }
+#else
     if (bus->timing->cck == am_drive_next_boundary_cck(bus->drive)) {
         status = am_drive_word_boundary(bus->drive, bus->chipset,
                                         bus->timing->cck);
@@ -180,6 +274,7 @@ static am_status_t enter_one_cck(am_bus_t *bus, struct am_memory *storage)
             return status;
         }
     }
+#endif
 
     /*
      * R0436 (ADR-0044 D2) - THE DISPLAY SINK HOOK, the R0396 trace hook's
@@ -501,6 +596,9 @@ am_status_t am_bus_init(am_bus_t *bus, struct am_timing *timing,
     memset(bus, 0, sizeof(*bus));
     bus->timing = timing;
     bus->chipset = chipset;
+#ifdef AM_EXT_DRIVES
+    bus->drv_next = UINT64_MAX;   /* R0570 (ADR-0091 D4.7): no drive attached, nothing scheduled - zero is a real colour clock */
+#endif
     bus->initialized = 1;
     return AM_OK;
 }
@@ -549,6 +647,9 @@ am_status_t am_bus_reset(am_bus_t *bus)
      * first poll after it samples at its own CCK. */
     bus->cpu_req_cck = 0u;
     bus->cpu_req_end = 0u;
+#ifdef AM_EXT_DRIVES
+    bus->twosel = 0u;   /* R0570 (spec 7.2): reset by am_bus_reset. drv_next is recomputed by the units' reset; pbon_sel3 is kept */
+#endif
     return AM_OK;
 }
 
@@ -1034,7 +1135,11 @@ am_status_t am_bus_drive_attach(am_bus_t *bus, struct am_drive *drive)
                           * track length would drop a word per revolution */
     }
     bus->drive = drive;
+#ifdef AM_EXT_DRIVES
+    return bus_drv_recompute(bus);   /* R0570 (ADR-0091 D4.7): after an attach */
+#else
     return AM_OK;
+#endif
 }
 
 /*
@@ -1045,6 +1150,36 @@ am_status_t am_bus_drive_attach(am_bus_t *bus, struct am_drive *drive)
  * is what makes every bench bus - and every one of the eighteen suites
  * that compose a chipset without a machine - behave exactly as before.
  */
+#ifdef AM_EXT_DRIVES
+/* R0570 (ADR-0091 D4.4; ADR-0055 Amendment A2; spec 5.2): the selects applied here, the AND of the selected attached drives */
+uint8_t am_bus_drive_sense_bits(const am_bus_t *bus)
+{
+    uint8_t pins;
+    uint8_t value = 0x3Cu;
+    int attached = 0;
+    unsigned u;
+
+    if (bus == NULL || !bus->initialized) {
+        return 0x38u;
+    }
+    pins = am_chipset_disk_drive_pins(bus->chipset);
+    for (u = 0u; u < 4u; u++) {
+        const am_drive_t *d = (u == 0u) ? bus->drive : bus->ext[u - 1u];
+
+        if (d == NULL) {
+            continue;
+        }
+        attached = 1;
+        if ((pins & am_drive_select_bit(d)) == 0u) {
+            value = (uint8_t)(value & am_drive_sense_bits(d));
+        }
+    }
+    if (!attached) {
+        return ((pins & 0x08u) == 0u) ? (uint8_t)0x38u : (uint8_t)0x3Cu;   /* the bench bus: ADR-0055 D2's two rows */
+    }
+    return value;
+}
+#else
 uint8_t am_bus_drive_sense_bits(const am_bus_t *bus)
 {
     if (bus == NULL || !bus->initialized || bus->drive == NULL) {
@@ -1052,6 +1187,7 @@ uint8_t am_bus_drive_sense_bits(const am_bus_t *bus)
     }
     return am_drive_sense_bits(bus->drive);
 }
+#endif
 
 /*
  * R0467 (ADR-0061 Amendment A1) - RAISE THE DRIVE'S PIN EVENT.
@@ -1069,6 +1205,157 @@ uint8_t am_bus_drive_sense_bits(const am_bus_t *bus)
  * would change behaviour in eighteen suites that have nothing to do with
  * this release. A drive that is present but refuses still propagates.
  */
+#ifdef AM_EXT_DRIVES
+/* R0570 (ADR-0091 D4.5, D4.7; spec 5.4, 6.2): every attached drive told, the first refusal returned, then the recompute;
+ * a refusing recompute arms the next colour clock, so the match-time check refuses within one clock even from site A */
+am_status_t am_bus_drive_pins_event(am_bus_t *bus)
+{
+    am_status_t first = AM_OK;
+    am_status_t status;
+    unsigned u;
+
+    if (bus == NULL || !bus->initialized) {
+        return AM_OK;               /* the bench posture, not an error */
+    }
+    for (u = 0u; u < 4u; u++) {
+        am_drive_t *d = (u == 0u) ? bus->drive : bus->ext[u - 1u];
+
+        if (d == NULL) {
+            continue;
+        }
+        status = am_drive_pins_event(d, bus->chipset, bus->timing->cck);
+        if (status != AM_OK && first == AM_OK) {
+            first = status;
+        }
+    }
+    status = bus_drv_recompute(bus);
+    if (status != AM_OK) {
+        bus->drv_next = bus->timing->cck + 1u;   /* site A's loud path (ADR-0091 D4.7, review B2-1) */
+        if (first == AM_OK) {
+            first = status;
+        }
+    }
+    return first;
+}
+
+/* R0570 (ADR-0091 D4.7; spec 6.2): THE ONE RECOMPUTE of the merged word, and its refusal */
+static am_status_t bus_drv_recompute(am_bus_t *bus)
+{
+    uint64_t now = bus->timing->cck;
+    uint64_t earliest = UINT64_MAX;
+    am_status_t status = AM_OK;
+    unsigned u;
+
+    for (u = 0u; u < 4u; u++) {
+        const am_drive_t *d = (u == 0u) ? bus->drive : bus->ext[u - 1u];
+        uint64_t next;
+
+        if (d == NULL) {
+            continue;
+        }
+        next = am_drive_next_boundary_cck(d);
+        if (next < now) {
+            status = AM_ERROR_NOT_INITIALIZED;   /* a boundary that can never be served again */
+        }
+        if (next < earliest) {
+            earliest = next;
+        }
+    }
+    bus->drv_next = earliest;
+    return status;
+}
+
+am_status_t am_bus_drive_recompute(am_bus_t *bus)
+{
+    if (bus == NULL) {
+        return AM_ERROR_INVALID_ARGUMENT;
+    }
+    if (!bus->initialized) {
+        return AM_ERROR_NOT_INITIALIZED;
+    }
+    return bus_drv_recompute(bus);
+}
+
+am_status_t am_bus_drive_attach_unit(am_bus_t *bus, unsigned unit, struct am_drive *drive)
+{
+    am_status_t status;
+
+    if (bus == NULL || drive == NULL || unit < 1u || unit > 3u) {
+        return AM_ERROR_INVALID_ARGUMENT;
+    }
+    if (!bus->initialized) {
+        return AM_ERROR_NOT_INITIALIZED;
+    }
+    status = am_drive_set_video_standard(drive, bus->timing->standard);
+    if (status != AM_OK) {
+        return status;   /* the wire is NOT made, as am_bus_drive_attach */
+    }
+    bus->ext[unit - 1u] = drive;
+    return bus_drv_recompute(bus);
+}
+
+/* R0570 (ADR-0091 D4.8): every attached drive takes the reset DF0 takes, DF0 first; then the recompute */
+am_status_t am_bus_drive_units_reset(am_bus_t *bus)
+{
+    am_status_t status;
+    unsigned u;
+
+    if (bus == NULL) {
+        return AM_ERROR_INVALID_ARGUMENT;
+    }
+    if (!bus->initialized) {
+        return AM_ERROR_NOT_INITIALIZED;
+    }
+    for (u = 0u; u < 4u; u++) {
+        am_drive_t *d = (u == 0u) ? bus->drive : bus->ext[u - 1u];
+
+        if (d == NULL) {
+            continue;
+        }
+        status = am_drive_reset(d);
+        if (status != AM_OK) {
+            return status;
+        }
+    }
+    return bus_drv_recompute(bus);
+}
+
+am_status_t am_bus_drive_units_dresb(am_bus_t *bus, uint64_t now)
+{
+    am_status_t status;
+    unsigned u;
+
+    if (bus == NULL) {
+        return AM_ERROR_INVALID_ARGUMENT;
+    }
+    if (!bus->initialized) {
+        return AM_ERROR_NOT_INITIALIZED;
+    }
+    for (u = 0u; u < 4u; u++) {
+        am_drive_t *d = (u == 0u) ? bus->drive : bus->ext[u - 1u];
+
+        if (d == NULL) {
+            continue;
+        }
+        status = am_drive_dresb(d, now);
+        if (status != AM_OK) {
+            return status;
+        }
+    }
+    return bus_drv_recompute(bus);
+}
+
+/* R0570 (ADR-0091 D4.6, his D-PBON (b); spec 5.5b.3): R-XD-PBON's alarm, one test per CIA-B CRA write with PBON set */
+void am_bus_drive_cra_pbon(am_bus_t *bus)
+{
+    if (bus == NULL || !bus->initialized || bus->ext[2] == NULL) {
+        return;
+    }
+    if (bus->pbon_sel3 < UINT32_MAX) {
+        bus->pbon_sel3++;
+    }
+}
+#else
 am_status_t am_bus_drive_pins_event(am_bus_t *bus)
 {
     if (bus == NULL || !bus->initialized || bus->drive == NULL) {
@@ -1076,6 +1363,7 @@ am_status_t am_bus_drive_pins_event(am_bus_t *bus)
     }
     return am_drive_pins_event(bus->drive, bus->chipset, bus->timing->cck);
 }
+#endif
 
 /* R0565 (ADR-0040 Amendment A1 G1): the frame flop's write, memory -> bus -> clock. The contract is at the declaration. */
 am_status_t am_bus_field_flop_write(am_bus_t *bus, int is_long)

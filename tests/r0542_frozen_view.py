@@ -34,6 +34,11 @@
 # now takes R0567's declared patch off first for mmu.c, main.c and src/hal/rpi4/CMakeLists.txt (R0567_DECLARED below). It is how the
 # comparisons of tests/check_smp_release.sh R8 and tests/check_smp_barrier.sh B12 (mmu.c with the base, through unflip) and of
 # check_smp_flip.sh F3 (the board CMakeLists) read the probe-carrying tree; no caller changes. The text above is not removed.]
+#
+# [Annotated by ADR-0091 (R0570), RATIFIED by Francesco 2026-11-24 ("a: sì, ratifico (Recommended)"); spec 1.3: a THIRTEENTH LAYER.
+# pre_r0542 now takes R0570's declared patch off first for src/hal/rpi4/CMakeLists.txt (R0570_DECLARED below: the AMINDS_EXT_DRIVES option
+# and its definition block, ADR-0091 D3.4, the release's only src/hal/ change). It is how check_smp_flip.sh F3 and check_smp_barrier.sh B11
+# read the tree that carries it; no caller changes. The text above is not removed.]
 import hashlib, os, re, subprocess, tempfile
 
 DECLARED = {   # rel path -> sha256 of releases/R0542_Denise_Core1_Board/tests/host/declared/<rel with / as __>.patch
@@ -416,8 +421,36 @@ def undo_r0567(root, rel, data):
         subprocess.run(["rm", "-rf", d])
 
 
+R0570_DECLARED = {   # [ADR-0091 (R0570), RATIFIED by Francesco 2026-11-24 ("a: sì, ratifico (Recommended)"); releases/R0570_External_Drives_Profile/specs/external_drives_machine.txt 1.3] rel path -> sha256 of releases/R0570_External_Drives_Profile/tests/host/declared/<rel with / as __>.patch
+    # [R0570 Gate 3: the patch is the whole of R0570's edit of the file, cut by git diff --abbrev=7 against B's text (74e5a65c, main at
+    #  R0570's Gate 3), R0567's method: the option AMINDS_EXT_DRIVES (OFF) and `if(AMINDS_EXT_DRIVES) add_compile_definitions(AM_EXT_DRIVES=1)
+    #  endif()` with their comments, after R0567's AM_USB_PROBE block. A THIRTEENTH LAYER, the very first - R0570's patch comes off before
+    #  R0567's, zero fuzz. It must be RE-CUT in any commit that edits the file, and the pin moves with it.]
+    "src/hal/rpi4/CMakeLists.txt": "4f197d2581963b1863d65a488e5f2159d36c7eda8b92dbc155510665724ca672",
+}
+
+
+def undo_r0570(root, rel, data):
+    """R0570's declared patch (the AMINDS_EXT_DRIVES option and its definition block in the board CMakeLists) reverse-applied with zero fuzz, or None."""
+    pf = os.path.join(root, "releases/R0570_External_Drives_Profile/tests/host/declared", rel.replace("/", "__") + ".patch")
+    if not os.path.exists(pf) or hashlib.sha256(open(pf, "rb").read()).hexdigest() != R0570_DECLARED[rel]:
+        return None
+    d = tempfile.mkdtemp(prefix="r0570_undo.")
+    try:
+        cur = os.path.join(d, "cur"); out = os.path.join(d, "out")
+        open(cur, "wb").write(data)
+        r = subprocess.run(["patch", "-R", "-F", "0", "-s", "-f", "-o", out, cur, pf], capture_output=True)
+        return open(out, "rb").read() if r.returncode == 0 else None
+    finally:
+        subprocess.run(["rm", "-rf", d])
+
+
 def pre_r0542(root, rel, data):
     """the file's bytes as they were before R0542 (bytes in, bytes or None out); [Annotated by ADR-0082 (R0543)] R0543's declared patch, where it has one, comes off first (the third layer). [Annotated by ADR-0084 (R0546)] R0546's, where it has one, comes off before it (the fourth layer)."""
+    if rel in R0570_DECLARED:   # [Annotated by ADR-0091 (R0570), RATIFIED by Francesco 2026-11-24] a THIRTEENTH LAYER, the very first: the AMINDS_EXT_DRIVES option block comes off before R0567's
+        data = undo_r0570(root, rel, data)
+        if data is None:
+            return None
     if rel in R0567_DECLARED:   # [Annotated by ADR-0089 (R0567), RATIFIED by Francesco 2026-11-23] a TWELFTH LAYER, the very first: the USB board probe's declared patch of mmu.c, main.c and the board CMakeLists comes off before R0565's (the layer R8 and B12 read mmu.c through)
         data = undo_r0567(root, rel, data)
         if data is None:

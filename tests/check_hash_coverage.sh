@@ -36,6 +36,15 @@
 #       am_drive.c's write branch right after the guest's store into trk[];
 #       am_drive_set_track_tap is called only by am_line_attach and
 #       am_line_detach; the tap does not count `writes`.
+#       [R0570 (ADR-0091 D6.3 and D7.3, ADR-0069 Amendment A1; RATIFIED by
+#       Francesco 2026-11-24, "a: sì, ratifico (Recommended)"; spec 8.4),
+#       amended where it lives: in a tree with the XD build's unit taps the
+#       store is followed, under AM_EXT_DRIVES, by the one call of the
+#       helper track_taps(drive, out_word) and, in the #else branch, by the
+#       default call as before; g_track_tap is then called twice in src/ -
+#       the default site and once inside track_taps - and g_track_tap_unit
+#       ONCE, inside track_taps; am_drive_set_track_tap_unit is called only
+#       by am_line_attach (with line_trk_tap_unit) and am_line_detach.]
 #   (5) fields_closed (D6): incremented once in src/, in enter_one_cck's
 #       line-close block, guarded by the wrap (vpos 0) and the RESET_INSTR
 #       predicate, before bus_den_close; assigned nowhere else.
@@ -269,18 +278,25 @@ fi
 
 # --- (4) the track-write tap ----------------------------------------------------
 n_tap=0; bad4=""
+n_utap=0
 for f in "${ROOT}"/src/machine/*.c "${ROOT}"/src/hal/*.c "${ROOT}"/src/hal/rpi4/*.c; do
     [ -f "$f" ] || continue
     t=$(strip "$f")
     c=$(printf '%s\n' "$t" | grep -cE '(^|[^a-z_])g_track_tap\(' || true)
     n_tap=$((n_tap + c))
+    c=$(printf '%s\n' "$t" | grep -cE '(^|[^a-z_])g_track_tap_unit\(' || true)
+    n_utap=$((n_utap + c))
     if [ "$f" != "${MC}" ]; then
         c2=$(printf '%s\n' "$t" | grep -cE '(^|[^a-z_])am_drive_set_track_tap\(' || true)
         [ "$f" = "${DRV}" ] && c2=$((c2 - 1))   # its definition
         [ "$c2" -ne 0 ] && bad4="${bad4} ${f#${ROOT}/}"
+        c3=$(printf '%s\n' "$t" | grep -cE '(^|[^a-z_])am_drive_set_track_tap_unit\(' || true)
+        [ "$f" = "${DRV}" ] && c3=$((c3 - 1))   # R0570: its definition
+        [ "$c3" -ne 0 ] && bad4="${bad4} ${f#${ROOT}/}(unit)"
     fi
 done
-WB=$(printf '%s\n' "${DRVS}" | awk '/drive->trk\[drive->word\] = out_word;/ {on=1} on {print; n++} n == 4 {exit}')
+# [R0570: the window after the store is 8 lines (was 4): the XD branch, its #else and the default call fit in it]
+WB=$(printf '%s\n' "${DRVS}" | awk '/drive->trk\[drive->word\] = out_word;/ {on=1} on {print; n++} n == 8 {exit}')
 l_store=$(lnum "${WB}" 'drive->trk\[drive->word\] = out_word;')
 l_tap=$(lnum "${WB}" 'g_track_tap\(g_track_tap_ctx, drive->word, out_word\);')
 n_store=$(printf '%s\n' "${DRVS}" | grep -c 'drive->trk\[drive->word\] = out_word;' || true)
@@ -292,11 +308,32 @@ d_set=$(printf '%s\n' "${DET}" | grep -c 'am_drive_set_track_tap(NULL, NULL);' |
 TT=$(fbody "${MCS}" '^static void line_trk_tap\(')
 tt_w=$(printf '%s\n' "${TT}" | grep -c 'writes' || true)
 tt_n=$(printf '%s\n' "${TT}" | grep -c 'line->trk_writes++;' || true)
-if [ "${n_tap}" -eq 1 ] && [ -n "${l_store}" ] && [ -n "${l_tap}" ] && [ "${l_store}" -lt "${l_tap}" ] && [ "${n_store}" -eq 1 ] && [ -z "${bad4}" ] \
-   && [ "${n_set_m}" -eq 2 ] && [ "${a_set}" -eq 1 ] && [ "${d_set}" -eq 1 ] && [ -n "${TT}" ] && [ "${tt_n}" -eq 1 ] && [ "${tt_w}" -eq 1 ]; then
-    pass "(4) the track-write tap is called once, in am_drive.c right after the guest's store into trk[]; am_line_attach installs it and am_line_detach removes it, nobody else; it counts trk_writes, never writes"
+# [R0570: the XD form - track_taps right after the store (before the #else's default call), the two calls inside track_taps, the unit setter]
+l_xd=$(lnum "${WB}" 'track_taps\(drive, out_word\);')
+TTX=$(fbody "${DRVS}" '^static void track_taps\(')
+n_tap_x=$(printf '%s\n' "${TTX}" | grep -cE '(^|[^a-z_])g_track_tap\(' || true)
+n_utap_x=$(printf '%s\n' "${TTX}" | grep -cE '(^|[^a-z_])g_track_tap_unit\(' || true)
+n_tt_calls=$(printf '%s\n' "${DRVS}" | grep -cE '(^|[^a-z_])track_taps\(drive, ' || true)
+n_uset_m=$(printf '%s\n' "${MCS}" | grep -cE 'am_drive_set_track_tap_unit\(' || true)
+a_uset=$(printf '%s\n' "${ATT}" | grep -c 'am_drive_set_track_tap_unit(line_trk_tap_unit, line);' || true)
+d_uset=$(printf '%s\n' "${DET}" | grep -c 'am_drive_set_track_tap_unit(NULL, NULL);' || true)
+ok4=0; form4="default"
+if [ -z "${TTX}" ] && [ "${n_utap}" -eq 0 ] && [ "${n_uset_m}" -eq 0 ]; then
+    [ "${n_tap}" -eq 1 ] && ok4=1
 else
-    fail "(4) the track tap: calls in src=${n_tap} (want 1) store='${l_store}' tap='${l_tap}' stores=${n_store}; setters outside am_machine.c:${bad4:- none}; in am_machine.c ${n_set_m} (want 2: attach ${a_set}, detach ${d_set}); line_trk_tap: trk_writes++ ${tt_n}, mentions of writes ${tt_w} (want 1)"
+    form4="XD"
+    [ "${n_tap}" -eq 2 ] && [ "${n_tap_x}" -eq 1 ] && [ "${n_utap}" -eq 1 ] && [ "${n_utap_x}" -eq 1 ] && [ "${n_tt_calls}" -eq 1 ] && [ -n "${l_xd}" ] \
+        && [ -n "${l_store}" ] && [ "${l_store}" -lt "${l_xd}" ] && [ "${n_uset_m}" -eq 2 ] && [ "${a_uset}" -eq 1 ] && [ "${d_uset}" -eq 1 ] && ok4=1
+fi
+if [ "${ok4}" -eq 1 ] && [ -n "${l_store}" ] && [ -n "${l_tap}" ] && [ "${l_store}" -lt "${l_tap}" ] && [ "${n_store}" -eq 1 ] && [ -z "${bad4}" ] \
+   && [ "${n_set_m}" -eq 2 ] && [ "${a_set}" -eq 1 ] && [ "${d_set}" -eq 1 ] && [ -n "${TT}" ] && [ "${tt_n}" -eq 1 ] && [ "${tt_w}" -eq 1 ]; then
+    if [ "${form4}" = "XD" ]; then
+        pass "(4) the track-write tap: in am_drive.c right after the guest's store into trk[] the XD branch's one track_taps call (g_track_tap for DF0 and g_track_tap_unit once, inside it) and the default branch's call; am_line_attach installs the taps (the unit tap under AM_EXT_DRIVES) and am_line_detach removes them, nobody else; line_trk_tap counts trk_writes, never writes (R0570, ADR-0091 D6.3)"
+    else
+        pass "(4) the track-write tap is called once, in am_drive.c right after the guest's store into trk[]; am_line_attach installs it and am_line_detach removes it, nobody else; it counts trk_writes, never writes"
+    fi
+else
+    fail "(4) the track tap (${form4} form): calls in src=${n_tap} store='${l_store}' tap='${l_tap}' xd='${l_xd}' stores=${n_store}; inside track_taps g_track_tap ${n_tap_x}, g_track_tap_unit ${n_utap_x} (src ${n_utap}), track_taps calls ${n_tt_calls}; setters outside am_machine.c:${bad4:- none}; in am_machine.c ${n_set_m} (want 2: attach ${a_set}, detach ${d_set}), unit ${n_uset_m} (attach ${a_uset}, detach ${d_uset}); line_trk_tap: trk_writes++ ${tt_n}, mentions of writes ${tt_w} (want 1)"
 fi
 
 # --- (5) fields_closed ----------------------------------------------------------

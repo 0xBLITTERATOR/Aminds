@@ -2390,7 +2390,31 @@ my %DM_GROUP = (
                 push @dests, [$dst, $s0];
             }
             my %seen; $seen{$_->[0]}++ for @dests;
-            my @unlisted = sort grep { $_ ne 'spare->bytes' && $_ ne 'g_rom' && $_ ne 's->medium.bytes' } keys %seen;
+            # [R0570 (ADR-0091 D8.2, RATIFIED by Francesco 2026-11-24, "a: sì, ratifico (Recommended)"; spec 10.2), amended where it lives: the
+            #  XD exporter's DF1-DF3 insert (apply_unit_event, under AM_EXT_DRIVES) loads into ITS unit's spare, xspare->bytes - R0525's rule per
+            #  unit. Admitted once, inside apply_unit_event, in the insert block's order (load, eject, insert), the unit's xinserted cleared after
+            #  the eject and set to xspare only after a successful insert, xspare the buffer the unit does not hold. Was: three destinations.]
+            my @unlisted = sort grep { $_ ne 'spare->bytes' && $_ ne 'g_rom' && $_ ne 's->medium.bytes' && $_ ne 'xspare->bytes' } keys %seen;
+            {
+                my $ue = $fn{apply_unit_event};
+                my $nx = $seen{'xspare->bytes'} // 0;
+                if (!$ue) {
+                    push @x, "R9 (R0570): load_file( into xspare->bytes outside apply_unit_event" if $nx != 0;
+                } else {
+                    my $b = $ue->{body};
+                    (my $nb = $b) =~ s/\s+/ /g;
+                    my $in = $cnt->($b, qr/\bload_file\s*\(\s*[^,]*,\s*xspare->bytes\b/);
+                    push @x, "R9 (R0570): load_file( into xspare->bytes occurs $nx time(s) in the file, $in in apply_unit_event (want 1, 1)" if $nx != 1 || $in != 1;
+                    my @q;
+                    for my $re (qr/\bload_file\s*\(/, qr/\bam_machine_disk_eject_unit\s*\([^)]*\)\s*;\s*s->xinserted\[x\]\s*=\s*NULL\s*;/, qr/\bam_machine_disk_insert_unit\s*\(\s*&s->m\s*,\s*ev->unit\s*,\s*xspare\s*\)/, qr/if\s*\(\s*r\s*==\s*0\s*\)\s*s->xinserted\[x\]\s*=\s*xspare\s*;/) {
+                        if ($b =~ $re) { push @q, $-[0]; } else { push @q, undef; }
+                    }
+                    push @x, "R9 (R0570): apply_unit_event's insert is not load_file, the unit's eject with xinserted cleared, the unit's insert of xspare, xinserted = xspare on success, in that order"
+                        if (grep { !defined $_ } @q) || !($q[0] < $q[1] && $q[1] < $q[2] && $q[2] < $q[3]);
+                    push @x, "R9 (R0570): xspare is not the buffer the unit does not hold"
+                        if $nb !~ /xspare = \(s->xinserted\[x\] == &s->xmedium\[x\]\[1\]\) \? &s->xmedium\[x\]\[0\] : &s->xmedium\[x\]\[1\];/;
+                }
+            }
             push @x, "R9: load_file( into an unlisted destination: " . join(", ", @unlisted) if @unlisted;
             for my $want (qw(spare->bytes g_rom s->medium.bytes)) {
                 push @x, "R9: load_file( into $want occurs " . ($seen{$want} // 0) . " time(s) (want 1)" if ($seen{$want} // 0) != 1;
