@@ -1,5 +1,5 @@
 ADR-0088 ADDENDUM A2 - PROPOSED TEXT, draft 2 (R0568 Gate 3, 2026-11-24; after ADR-0090 A1's narrow blind Gate 2 attempt 2,
-C-1 and C-2: docs/gate3/a1_blind_review_2.md, docs/gate3/a1_response_2.txt). NOT RATIFIED. Placed, once ratified, at R0568's
+C-1 and C-2: docs/gate3/a1_blind_review_2.md, docs/gate3/a1_response_2.md). NOT RATIFIED. Placed, once ratified, at R0568's
 Gate 3 in docs/adr/0088-native-usb-input-sources.md as its own section after Addendum A1 (itself placed after "## Register"
 and before "## Questions for Francesco", ADR-0073's form for its addenda), with a pointer in S2's subject list and in S5,
 everything below the rule unchanged. Companion of ADR-0090 Amendment A1 (docs/adr_0090_a1_draft.txt, A1.3.5), which needs

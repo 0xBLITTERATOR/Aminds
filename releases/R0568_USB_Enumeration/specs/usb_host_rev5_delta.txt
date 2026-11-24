@@ -2,7 +2,7 @@ SPEC R0568 usb_host.md - REVISION 5 AS A DELTA (DRAFT 3) against revision 4
 ==========================================================================
 
 Status: PROPOSED, DRAFT 3 (2026-11-24), after the narrow blind Gate 2 attempt 2 on draft 2: BLOCKED on B-3 alone (fixed
-  at 80c8f687), C-1..C-5, N-1..N-7 (docs/gate3/a1_blind_review_2.md; dispositions by id: docs/gate3/a1_response_2.txt).
+  at 80c8f687), C-1..C-5, N-1..N-7 (docs/gate3/a1_blind_review_2.md; dispositions by id: docs/gate3/a1_response_2.md).
   Draft 2 followed attempt 1 on draft 1: BLOCKED (B-1, B-2, C-1..C-7,
   N-1..N-12: docs/gate3/a1_blind_review_1.md; dispositions by id: docs/gate3/a1_response_1.md). NOT RATIFIED. Companion
   of docs/adr_0090_a1_draft.txt (ADR-0090 Amendment A1 draft 3, "A1.n" below) and docs/adr_0088_a2_draft.txt (ADR-0088

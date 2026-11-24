@@ -4,7 +4,7 @@ R0568 - NATIVE USB INPUT, P3: ENUMERATION ON CORE 3 (the worker, the xHCI host, 
 Status (2026-11-24, after A1's Gate 2 attempt 2): ADR-0090 A1 AT DRAFT 3, ADR-0088 A2 AT DRAFT 2, the spec delta at draft 3,
 texts only. The narrow blind attempt 2 returned BLOCKED on B-3 alone (textual; the questions recorded verbatim in
 Italian by the coordinating session at 80c8f687) with C-1..C-5 and N-1..N-7 (docs/gate3/a1_blind_review_2.md), every
-one disposed (docs/gate3/a1_response_2.txt). Next: the coordinator's mechanical check, then his ratification.
+one disposed (docs/gate3/a1_response_2.md). Next: the coordinator's mechanical check, then his ratification.
 (2026-11-24: the status below said a narrow re-review was next, true only until attempt 2. Fixed, not worked around.)
 Status (2026-11-24, after A1's Gate 2 attempt 1): ADR-0090 AMENDMENT A1 AT DRAFT 2, with ADR-0088 ADDENDUM A2 (draft 1),
 texts only, no code. The blind Gate 2 attempt 1 on draft 1 returned BLOCKED (B-1, B-2, C-1..C-7, N-1..N-12;

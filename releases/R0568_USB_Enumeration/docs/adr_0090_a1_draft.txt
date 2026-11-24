@@ -5,7 +5,7 @@ hub by a declared convention); AT-4's reading; the class (i) items of Gate 3's i
 
 Status: PROPOSED, draft 3 (2026-11-24, after the narrow blind Gate 2 attempt 2). NOT RATIFIED. Attempt 2 (Opus) returned
   BLOCKED on B-3 alone (textual; fixed by the coordinating session at 80c8f687) with C-1..C-5 and N-1..N-7
-  (docs/gate3/a1_blind_review_2.md); draft 3 disposes every one by id (docs/gate3/a1_response_2.txt). Attempt 1 returned
+  (docs/gate3/a1_blind_review_2.md); draft 3 disposes every one by id (docs/gate3/a1_response_2.md). Attempt 1 returned
   BLOCKED on B-1 and B-2 with C-1..C-7 and N-1..N-12 (docs/gate3/a1_blind_review_1.md); draft 2 disposed them
   (docs/gate3/a1_response_1.md). Next: the coordinator's mechanical check of draft 3's lines, then Francesco's ratification,
   BEFORE ANY CODE (ADR-0090's own rule; Manifest §6.3). Placed, once ratified, at the end of docs/adr/0090-*.md as the
@@ -419,7 +419,7 @@ REVISION LOG
 ------------
 
 - Draft 3 (2026-11-24, after the narrow blind Gate 2 attempt 2, BLOCKED on B-3, fixed at 80c8f687; docs/gate3/
-  a1_blind_review_2.md, dispositions in docs/gate3/a1_response_2.txt): B-3 the status's verbatim claim; C-1 the p.597
+  a1_blind_review_2.md, dispositions in docs/gate3/a1_response_2.md): B-3 the status's verbatim claim; C-1 the p.597
   grades (Context 4, A1.3.5); N-1 the Consequences' N33 range; N-4 "in the parts read"; N-5 A1.3.3's accepted cost; N-7
   the 10h basis regraded (Context 4, A1.3.2, A1.3.6); C-2 in 88A2; C-3, C-5, N-1, N-6 in the delta; C-4, N-2, N-3 in the
   sheets.
