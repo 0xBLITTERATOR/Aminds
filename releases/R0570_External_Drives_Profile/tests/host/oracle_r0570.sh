@@ -101,9 +101,14 @@ for cfg in "a500_pal_df1 df1_eonb" "a500_pal_df1_df2 -" "a500_pal_df1_df3 df1_eo
     cmp -s "$W/det1.$p.bar" "$W/det2.$p.bar" && cmp -s "$W/det1.$p.manifest" "$W/det2.$p.manifest" \
         && ok "(D) $p (DF1 ${s}): two runs identical at every barrier ($nb barriers, sha256 $(sha256sum "$W/det1.$p.bar" | cut -d' ' -f1)) and in manifest; $(grep '^xd: ' "$W/det1.$p.err")" \
         || bad "(D) $p: two runs differ ($(cmp "$W/det1.$p.bar" "$W/det2.$p.bar" | head -1))"
-    cmp -s "$W/det1.$p.bar" "$W/core.$p.bar" && cmp -s "$W/det1.$p.manifest" "$W/core.$p.manifest" \
-        && ok "(D) $p: the cores schedule (aminds_machine_cores_xd) equals the serial one at every barrier and in manifest" \
-        || bad "(D) $p: the cores run differs from the serial one ($(cmp "$W/det1.$p.bar" "$W/core.$p.bar" | head -1))"
+    # [Gate 3 correction (docs/gate3_record.txt T8): the cores exporter ends its run ONE line advance after the serial one (the field end is
+    #  delivered behind Denise, ADR-0085), so its barrier file has more records at the end and its footer line "barriers N writes M"
+    #  differs; shown on the DEFAULT libraries by cores_end_r0570.sh. "Equal at every barrier" is therefore read as: the serial barrier
+    #  stream is a BYTE PREFIX of the cores one, and the manifests are identical but for the footer line. Was: whole-file equality.]
+    nc=$(( ($(stat -c %s "$W/core.$p.bar") - 32) / 24 ))
+    cmp -s -n "$(stat -c %s "$W/det1.$p.bar")" "$W/det1.$p.bar" "$W/core.$p.bar" && diff <(grep -v '^barriers ' "$W/det1.$p.manifest") <(grep -v '^barriers ' "$W/core.$p.manifest") > /dev/null \
+        && ok "(D) $p: the cores schedule (aminds_machine_cores_xd) equals the serial one at every barrier the serial run has ($nb of the cores run's $nc; the cores run's end one line later, as the default libraries' is) and in manifest but for the footer line" \
+        || bad "(D) $p: the cores run differs from the serial one inside the serial stream or outside the footer line ($(cmp -n "$(stat -c %s "$W/det1.$p.bar")" "$W/det1.$p.bar" "$W/core.$p.bar" 2>&1 | head -1))"
     grep -q '^xd: ' "$W/core.$p.err" || bad "(D) $p: the cores run printed no footer"
     rm -f "$W/det1.$p.bar" "$W/det2.$p.bar" "$W/core.$p.bar"
 done

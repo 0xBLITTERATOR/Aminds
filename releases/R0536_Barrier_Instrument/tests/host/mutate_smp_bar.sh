@@ -78,7 +78,11 @@ def fresh():
                # [Amended by ADR-0089 (R0567), RATIFIED by Francesco 2026-11-23 ("a: ratifico (D1 a) (Recommended)"): R0567's declared directory is copied
                #  too (the twelfth layer of the pre-R0542 view, and CD1, take R0567's patches of mmu.c, main.c and the board CMakeLists off first).
                #  Found by R0567 Gate 3's first full verify (the unmutated copy failed CD1). Nothing else changes.]
-               "releases/R0567_USB_Board_Probe/tests/host/declared"):
+               "releases/R0567_USB_Board_Probe/tests/host/declared",
+               # [Amended by ADR-0091 (R0570), RATIFIED by Francesco 2026-11-24 ("a: sì, ratifico (Recommended)"): R0570's declared directory is
+               #  copied too (the thirteenth layer of the pre-R0542 view takes R0570's patch of the board CMakeLists off first; without it the
+               #  unmutated copy fails B11). Found by R0570 Gate 3 reading every runner that copies R0567's directory. Nothing else changes.]
+               "releases/R0570_External_Drives_Profile/tests/host/declared"):
         shutil.copytree(os.path.join(ROOT, _d), os.path.join(T, _d))
 
 
