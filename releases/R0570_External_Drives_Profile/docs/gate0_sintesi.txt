@@ -1,0 +1,25 @@
+R0570 - Gate 0: sintesi (2026-11-24)
+
+Cosa propongo
+- Una Roadmap v2.4 con un milestone nuovo, "External Drives" (nome da scegliere): DF1-DF3 come profili di macchina dell'A500, DF0 da solo per default, il menu F12 con quattro schede (F1-F4) e una spia per drive. Bozza: docs/roadmap/roadmap_v2_4_delta_draft.txt e la nota roadmap_v2_4_covering_note_draft.txt.
+- Due release: P1 = R0570, i drive nella macchina dietro il profilo (solo PC, nessuna seduta); P2, la board (file di configurazione, un'immagine per drive, scambio per drive), le schede e le spie, una sola seduta.
+
+Cosa dicono le fonti
+- La spia del drive segue il motore: AHRM node018F, "DSKMOTOR* also controls the activity light on the front of the disk drive"; il connettore interno J10 ha il piedino 4 "MTR0D*(led)". Che ogni drive accenda la sua spia secondo il proprio motore memorizzato è una mia lettura, non una frase. Il colore della spia e il cablaggio del LED sul case dell'A500 non sono in nessuna fonte ammessa.
+- Il lampeggio in scrittura non esiste sull'hardware: è una nostra aggiunta, dichiarata. La scrittura si legge per drive dalle parole che il drive stesso memorizza; il bit WRITE di DSKLEN da solo non basta (resta a 1 a riposo, $4000, node0192) e DSKBYTR non dice quale drive (node0193).
+- Il Manifest prevede già i profili con dispositivi collegati (§2.4, §15.2) e non serve modificarlo per costruirli. Però per DF1-DF3 non dà un criterio di correttezza (§4.3 lo definisce solo con l'Oracolo): per loro vale "test sul PC contro l'AHRM, determinismo, board uguale al PC". Va scritto da qualche parte (domanda G1).
+
+Cosa ho trovato oggi sul codice
+- Il drive (am_drive.c) non è cambiato dal 16/11; la patch di prova si applica ancora tranne un pezzo, solo per contesto (R0565 ha aggiunto una funzione nello stesso punto).
+- La scheda SD oggi si legge DOPO che la macchina è composta: per scegliere il profilo dalla scheda bisogna leggerla prima (un cambio dell'ordine di avvio, in P2).
+- I numeri del 16/11 (costo +0,3 % sul PC, memoria libera, Oracolo) sono di prima di R0563 e R0565: li rimisuro al Gate 3. La board non è mai stata misurata.
+
+Costi e rischi
+- Il rischio principale è la regola L su Spooky Town (margine 2.615 us al caso peggiore): la legge la board.
+- Ogni drive collegato toglie al Workbench circa 23 KB di memoria (come sull'A500 vero, secondo il ROM sul modello).
+
+Le domande per te (dettagli e costi nei due file)
+- Roadmap: R1 milestone nuovo o dentro SIMD Paths; R2 il nome; R3 l'ordine rispetto a Native USB (in parallelo ora, dopo P4, o dopo P6); R4 due o tre release; R5 i boot dell'accettazione; R6 subito tre drive esterni o solo DF1.
+- R0570: G1 il Manifest (nessuna modifica o un emendamento); M1 il codice nuovo sempre presente o dietro un'opzione spenta (immagini identiche fino a P2); M2 Opus ai Gate 2-3; M3 solo PAL o anche NTSC; M4 due drive selezionati insieme; B1 dove sta la configurazione; B2 un dischetto all'accensione per drive; S1 i boot per DF1; I1-I5 tasti, ritmo del lampeggio, legenda, "not connected" o "non collegato", uno scambio alla volta o per drive.
+
+Nessun file src/ toccato, nessun ADR posato, nessuna Roadmap resa corrente, niente sulla board.
