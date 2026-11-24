@@ -100,3 +100,31 @@ His answer: **"a: no, si scrive NON SEPARABILE (Recommended)"**
 **C-1.** Question: "R0568, C-1. Se l'Address Device fallisce su tastiera, mouse o joystick, la causa può essere la convenzione 1/2, ma anche l'hub o i campi del traduttore (TT): da S2 non si distinguono. Aggiungiamo un tentativo che provi a separarle?"
 - Option "a: no, si scrive NON SEPARABILE (Recommended)": "Il lettore stampa "H20/H31 NOT SEPARABLE", come si è già fatto in R0567, e se succede si decide dopo. Nessun codice in più."
 - Option "b: sì, un secondo tentativo": "Si aggiunge un secondo tentativo di Address Device con un'altra modalità (BSR = 1). Costo: più codice, e non è provato che distingua davvero le cause."
+
+## The ratification, 2026-11-24 (his answers, as received)
+
+**N-9, the third defect** (from the mechanical check, C-6). The cost of option (b), "Costo: legge un indirizzo che la specifica non indica per quel dato", was also wrong: the specification's own Figure 7-1 (last row) and p.481 point to 14h. N-9 was therefore put to him again at the ratification.
+
+**D1.**
+- Question: "D1. Ratifichi l'emendamento A1 dell'ADR-0090, con la revisione 5 della specifica, il foglio della seduta S2 e l'aggiunta A2 dell'ADR-0088, con le sette scelte della sessione come sono?"
+- The sheet's points 1-6 were summarised in Italian above the question.
+- Options:
+  - "a: ratifico (Recommended)": "Due revisioni alla cieca e un controllo riga per riga, tutto applicato. Poi il Gate 3 di R0568: prima i test, poi il codice, la verifica completa e l'immagine S2."
+  - "b: ratifico, ma cambio delle scelte": "Mi dici quali."
+  - "c: no, ne parliamo": "Mi dici cosa non va."
+- His answer: **"a: ratifico (Recommended)"**.
+
+**N-9, revisited.**
+- Question: "N-9, rivista. Su dove sta la descrizione dell'alta velocità la specifica è contraddittoria: la prima riga di una figura dice 10h, l'ultima riga della stessa figura e una frase del testo dicono 14h. Linux legge a 10h. Cosa facciamo se a 10h non c'è?"
+- Options:
+  - "b: tollerare 14h (Recommended)": "Se a 10h non c'è ma a 14h c'è l'alta velocità a 480 Mb/s, si va avanti con quella e lo si registra come osservazione. La lettura a 14h ha lo stesso appoggio nella specifica di quella a 10h, e così si risparmia un avvio in quel caso. Costo: un po' di codice in più, un caso di test e un mutante."
+  - "a: confermo, fermare il controller": "Si segue Linux: a 10h. Se lì non c'è, DEAD "psic", e la riga "[USBH] psi" mostra la parola a 14h. Costo: in quel caso S2 non legge niente dell'enumerazione e serve un altro avvio."
+- His answer: **"b: tollerare 14h (Recommended)"**. This replaces his earlier N-9 "a: fermare il controller (Recommended)", which was given on the defective premise.
+
+**The consequence.**
+- ADR-0090 Amendment A1 (draft 3, text at `1aeed184`) is **RATIFIED 2026-11-24**, together with the spec's revision 5, the S2 sheet and ADR-0088 Addendum A2.
+- Rule A1.3.2 is changed by his N-9 b:
+  - The PSI dwords are read from 10h.
+  - If 10h holds no single symmetric 480 Mb/s dword but 14h does, the worker uses 14h's PSIV as the HS PSIV and logs the case as an observation.
+  - Otherwise it is DEAD "psic".
+- Gate 3 applies this change, with its test case and its mutant, before any code is written. A mechanical check follows the change.
