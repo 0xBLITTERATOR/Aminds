@@ -14,7 +14,7 @@ b) Una convenzione dichiarata, con un contatore che fa da allarme.
    Perché: costo zero nel ciclo caldo; meno codice; nessun legame con R0561.
    Costo: è una convenzione, non l'hardware: un software che accendesse il motore di DF3 con il timer vedrebbe una differenza; la vedremmo solo dal contatore.
 
-Cosa ho misurato prima di scegliere (sul PC, la macchina nuova, Kickstart 1.3; docs/gate2/response_1.txt, B-1):
+Cosa ho misurato prima di scegliere (sul PC, la macchina nuova, Kickstart 1.3; docs/gate2/response_1.md, B-1):
 - in Workbench 1.3 (6.000 field), State of the Art (12.800), Capricorn One (12.000) ed Eon A (6.000) nessuna scrittura di CRA o CRB, su nessuno dei due CIA, accende PBON; l'avvio di Kickstart fino al Workbench non scrive mai CRA del CIA-B;
 - limiti: solo i percorsi che queste prove eseguono (senza input, solo DF0); la ricerca nei byte del ROM non basta a dimostrarlo per tutto il ROM; i giochi di R0565 non sono stati provati (due di essi, Double Dragon e Shinobi, accendono PBON ma sul CIA-A, la porta parallela, non su SEL3*).
 

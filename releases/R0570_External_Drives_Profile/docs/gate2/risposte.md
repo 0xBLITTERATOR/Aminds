@@ -4,11 +4,11 @@ Source: the coordinating session's message of 2026-11-24, relaying his selection
 question dialog (AskUserQuestion), verbatim as relayed.
 
 THE QUESTION AS PUT
-  The question in docs/gate2/domande.txt (commit 1a460dc7) was shortened by the coordinating session
+  The question in docs/gate2/domande.md (commit 1a460dc7) was shortened by the coordinating session
   into a single Italian question about the four titles' runs (the PBON probe: Workbench 1.3, State of
-  the Art, Capricorn One, Eon A; docs/gate2/response_1.txt, B-1 evidence). Its exact wording was not
+  the Art, Capricorn One, Eon A; docs/gate2/response_1.md, B-1 evidence). Its exact wording was not
   relayed to this session; what was relayed is the text of the option he chose, below. The full,
-  neutral form with both options, reasons and costs is domande.txt.
+  neutral form with both options, reasons and costs is domande.md.
 
 THE OPTION HE CHOSE, ITS TEXT AS RELAYED
   "Il caso non si modella: DF3 legge la sua linea di selezione quando serve. Un contatore registra ogni

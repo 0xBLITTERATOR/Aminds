@@ -299,7 +299,7 @@ What only the board can say (P3's one sitting, the milestone's only one, his R5 
 14. QUESTIONS FOR HIM (neutral; each option with its reason and its cost)
 ======================================================================
 
-GATE 2 ATTEMPT 1 (2026-11-24, BLOCKED; docs/gate2/blind_review_1.md, response docs/gate2/response_1.txt): one new question for him, D-PBON (PBON's path to SEL3*, ADR-0091 D4.6), asked in Italian in docs/gate2/domande.txt. His R6 a ("fino a tre, DF1-DF3") made a DF3 real, and with it the route; it did not choose one. ANSWERED 2026-11-24, as received: "b: convenzione dichiarata (Recommended)" (docs/gate2/risposte.txt): a declared convention with a trigger (register row R-XD-PBON); option (a), the PB6 watch, kept as designed under ADR-0091's Alternatives.
+GATE 2 ATTEMPT 1 (2026-11-24, BLOCKED; docs/gate2/blind_review_1.md, response docs/gate2/response_1.md): one new question for him, D-PBON (PBON's path to SEL3*, ADR-0091 D4.6), asked in Italian in docs/gate2/domande.md. His R6 a ("fino a tre, DF1-DF3") made a DF3 real, and with it the route; it did not choose one. ANSWERED 2026-11-24, as received: "b: convenzione dichiarata (Recommended)" (docs/gate2/risposte.md): a declared convention with a trigger (register row R-XD-PBON); option (a), the PB6 watch, kept as designed under ADR-0091's Alternatives.
 
 The milestone-level questions R1-R6 are ANSWERED (docs/roadmap/risposte_roadmap.md); the Roadmap's one open question is his approval of the v2.4 text. G1 bears on that text: answered (b), three places of it change (the delta draft's section "G1 and this text").
 

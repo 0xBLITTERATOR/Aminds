@@ -2,7 +2,7 @@ R0570 Gate 2 - RESPONSE to the blind review, attempt 1 (BLOCKED), docs/gate2/bli
 
 Date: 2026-11-24. Branch r0570-gate0 at e5b46df5 + 1488958a (the .md renames and the review record).
 Model: Opus 5.5 (the session in force; Gate 1 rework, a recorded rule-14 deviation, as revision 1).
-Revised to revision 2: docs/adr_0091_draft.txt, specs/external_drives_machine.txt, R0570_External_Drives_Profile.md, docs/gate0_research.md, docs/gate0/sources_r0570.md. New: docs/gate2/domande.txt (the one question, D-PBON).
+Revised to revision 2: docs/adr_0091_draft.txt, specs/external_drives_machine.txt, R0570_External_Drives_Profile.md, docs/gate0_research.md, docs/gate0/sources_r0570.md. New: docs/gate2/domande.md (the one question, D-PBON).
 No src/ change. One host run, under the timing lock (B-1 evidence, below), in a scratch copy outside the repository.
 
 ======================================================================
@@ -44,7 +44,7 @@ B-1  PBON's path to SEL3*.                                          DESIGNED BOT
       one pins read per DF3 boundary while DF3 spins.
   - Rejected and recorded in the Alternatives: a per-colour-clock PB6 poll (breaks D4.7), a CIA callback
     into the bus (check_bus_discipline.sh).
-  - The question to him: docs/gate2/domande.txt (Italian, neutral, the recommendation marked).
+  - The question to him: docs/gate2/domande.md (Italian, neutral, the recommendation marked).
   EVIDENCE: DOES SOFTWARE SET CIA-B CRA PBON? (asked before grading either cost)
   - Static: the ROM (read in place) carries no absolute reference to $BFDE00 (CIA-B CRA); it reaches
     CIA-B through a base register (four `lea $BFD000,An`-shaped references) and register offsets, so a
@@ -133,7 +133,7 @@ C-8  Pass conditions for 12.6 and D1.3 (b).                         APPLIED
   the 2026-11-16 run's); nothing written to a card or a committed file but counts and hashes.
 
 C-9  Questions for Francesco.                                       APPLIED
-  ADR-0091 "Questions": D-PBON; docs/gate2/domande.txt.
+  ADR-0091 "Questions": D-PBON; docs/gate2/domande.md.
 
 ======================================================================
 NOTES
