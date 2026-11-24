@@ -281,6 +281,23 @@ typedef struct am_drive {
      * A driver reads it through am_machine_medium_id (am_machine.h).
      */
     uint64_t medium_id;
+#ifdef AM_EXT_DRIVES
+    /*
+     * R0570 (ADR-0091 D4.2, D6.3; RATIFIED by Francesco 2026-11-24, "a: sì,
+     * ratifico (Recommended)"; spec 4.1) - THE UNIT'S IDENTITY, not state, like
+     * trk_len: which CIA-B select line is this drive's (PB3 SEL0* $08 for DF0,
+     * PB4-PB6 SEL1*-SEL3* $10/$20/$40 for DF1-DF3), whether it is an external
+     * drive (it answers the Amiga-standard identification, D4.3), and its unit
+     * number 0..3 (what it passes to the unit taps). Set by am_drive_init /
+     * am_drive_init_unit; kept by am_drive_reset and am_drive_dresb. Appended
+     * at the struct's end, inside the cyl-to-end range the drive comparisons
+     * compare (ADR-0061 D7.1(e)) [DECIDE-G3 4.1: the position]. Hashed for
+     * an attached external unit (ADR-0091 D7.2).
+     */
+    uint8_t  sel_pin;
+    uint8_t  external;
+    uint8_t  unit;
+#endif
 } am_drive_t;
 
 /* R0517 (ADR-0063 D2 (e)): the medium's write tap - called once per sector the
@@ -292,6 +309,14 @@ void am_drive_set_write_tap(void (*tap)(void *ctx, uint32_t medium_offset, const
  * the synthesis, the memset or the clock fixup, which are functions of hashed
  * state. Process-wide, like the medium write tap; NULL removes it. */
 void am_drive_set_track_tap(void (*tap)(void *ctx, uint16_t word, uint16_t value), void *ctx);
+#ifdef AM_EXT_DRIVES
+/* R0570 (ADR-0091 D6.3; spec 9.2): the two taps with the drive's unit. When a
+ * unit tap is set it receives EVERY drive's events, with the drive's `unit`;
+ * the unit-less taps above keep receiving DF0's events only (bench users).
+ * Process-wide, like the taps above; NULL removes it. */
+void am_drive_set_write_tap_unit(void (*tap)(void *ctx, unsigned unit, uint32_t medium_offset, const uint8_t *bytes, uint32_t len), void *ctx);
+void am_drive_set_track_tap_unit(void (*tap)(void *ctx, unsigned unit, uint16_t word, uint16_t value), void *ctx);
+#endif
 
 /* ------------------------------------------------------------------ *
  * THE ENTRIES
@@ -336,6 +361,16 @@ void am_drive_set_track_tap(void (*tap)(void *ctx, uint16_t word, uint16_t value
  * fallible).
  */
 am_status_t am_drive_init(am_drive_t *drive);
+#ifdef AM_EXT_DRIVES
+/*
+ * R0570 (ADR-0091 D4.2; spec 3.2, 4.1): am_drive_init, then the unit's
+ * identity: unit 0 is DF0 (sel_pin $08, external 0, exactly am_drive_init);
+ * unit u = 1..3 is DF(u), sel_pin = $08 << u ($10/$20/$40), external 1, and
+ * its stored pins at their reset level, $87 | sel_pin. AM_ERROR_INVALID_ARGUMENT
+ * for a NULL drive or a unit above 3.
+ */
+am_status_t am_drive_init_unit(am_drive_t *drive, unsigned unit);
+#endif
 am_status_t am_drive_reset(am_drive_t *drive);
 am_status_t am_drive_dresb(am_drive_t *drive, uint64_t now);
 am_status_t am_drive_flush(am_drive_t *drive);
@@ -392,6 +427,24 @@ am_status_t am_drive_flush(am_drive_t *drive);
  */
 am_status_t am_drive_word_boundary(am_drive_t *drive, struct am_chipset *chipset,
                                    uint64_t now);
+#ifdef AM_EXT_DRIVES
+/*
+ * R0570 (ADR-0091 D4.6, D5.2; spec 4.4) - THE BOUNDARY WITH THE BUS'S TWO
+ * DECISIONS. `deliver` 0: the boundary does everything but its two
+ * deliveries, the read word (am_chipset_disk_input) and the index
+ * (am_chipset_disk_index) - the two-selected convention, decided in the bus
+ * (D5). `live_sel` -1: the work gate takes the drive's own select from
+ * `prev_pins` (CONV-DT1, as amended: PB0-PB5); 0 or 1: the bus read the
+ * select LIVE (DF3's SEL3*, which timer A can move with no event: D4.6) and
+ * passes 1 for selected, 0 for deselected - and with 0 the drive ends its
+ * written run FIRST, so a deselect inside a write never leaves a gap inside
+ * one run. The guards and the schedule are am_drive_word_boundary's.
+ * am_drive_word_boundary(d, c, now) is exactly this with deliver 1 and
+ * live_sel -1. The drive calls no am_bus_* function.
+ */
+am_status_t am_drive_word_boundary_ex(am_drive_t *drive, struct am_chipset *chipset,
+                                      uint64_t now, int deliver, int live_sel);
+#endif
 
 /*
  * THE PINS EVENT (D3.3 as A1.2 item 4 replaces it). Called at each
@@ -437,6 +490,30 @@ static inline uint64_t am_drive_next_boundary_cck(const am_drive_t *drive)
 {
     return (drive == NULL) ? UINT64_MAX : drive->next_boundary_cck;
 }
+#ifdef AM_EXT_DRIVES
+/*
+ * R0570 (ADR-0091 D4.4, D5.2; spec 7.1, [DECIDE-G3]: the accessors, static
+ * inline, so am_bus.c reads no new drive field directly). The drive's own
+ * select bit in CIA-B PRB's positions ($08..$40), and whether the drive is
+ * SERVING - selected, motor latch on, a diskette in: the state in which it
+ * delivers words. `live_sel` is the boundary's: -1 takes the select from
+ * `prev_pins`, 0/1 is the bus's live read (DF3). A NULL drive is neither.
+ */
+static inline uint8_t am_drive_select_bit(const am_drive_t *drive)
+{
+    return (drive == NULL) ? (uint8_t)0u : drive->sel_pin;
+}
+static inline int am_drive_serving(const am_drive_t *drive, int live_sel)
+{
+    int sel;
+
+    if (drive == NULL) {
+        return 0;
+    }
+    sel = (live_sel < 0) ? ((drive->prev_pins & drive->sel_pin) == 0u) : (live_sel != 0);
+    return sel && drive->motor != 0u && drive->medium != NULL;
+}
+#endif
 
 /*
  * THE FOUR SENSE LINES AS A VALUE (D3.6), for a SELECTED DF0 - applying
@@ -451,6 +528,12 @@ static inline uint64_t am_drive_next_boundary_cck(const am_drive_t *drive)
  *   WPRO* always high (I-DM2, ADR-0059 D5: the medium is writable).
  *
  * Total: a NULL drive reads $3C, every line undriven.
+ *
+ * R0570 (ADR-0091 D4.3; spec 4.3), AM_EXT_DRIVES: an EXTERNAL drive pulls
+ * RDY* LOW while its motor latch is OFF - the Amiga-standard identification,
+ * $FFFF FFFF after node0111's inversion, constant over node01AB's 32
+ * iterations, so no shift register is needed for it [INF] - and with the
+ * motor on answers as DF0 (low iff a diskette is in). DF0 keeps C-DK2.
  */
 uint8_t am_drive_sense_bits(const am_drive_t *drive);
 

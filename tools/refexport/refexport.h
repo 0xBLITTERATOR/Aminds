@@ -36,6 +36,9 @@ typedef struct {
     rx_event_kind_t kind;
     int             arg;        /* key code, delta, mask, STATUS code (R0521) */
     char            path[256];  /* RX_EV_DISK_INSERT                        */
+#ifdef AM_EXT_DRIVES
+    unsigned        unit;       /* R0570 (ADR-0091 D8.2): the drive of a disk insert or eject, 0..3 (df0..df3; absent = 0) */
+#endif
 } rx_event_t;
 
 /* R0522 (ADR-0070 D5): RX_MAX_EVENTS (4096) is gone - the script list grows
@@ -59,6 +62,9 @@ typedef struct {
                                 /* R0521 (ADR-0069 D8): AMBAR2 - an 8-byte magic, a 24-byte header
                                  * record, then little-endian records written field by field */
     int         barrier_groups; /* R0521: --barrier-groups, the eight group hashes after each record (88-byte records) */
+#ifdef AM_EXT_DRIVES
+    const char *machine_profile; /* R0570 (ADR-0091 D8.1): --machine-profile, refexport_xd only; NULL = a500_pal */
+#endif
 } rx_options_t;
 
 /* Parses one script line into *ev. Returns 1 on an event, 0 on a blank or

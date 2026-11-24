@@ -1,6 +1,6 @@
 # ADR-0069 — The complete barrier hash and the exporter's record
 
-- **Status:** **RATIFIED by Francesco 2026-10-03** ("ratifico ADR-0069"; revision 7) — Scanline Skeleton milestone, R0521, decision 7 of R0516's seven. Six blind Gate 2 reviews preceded ratification; their history is in `releases/R0521_Exporter_Record/docs/adr_history.md`, not here. The ratification covers the choices named in §Decisions — the field boundary on the bus's wrap predicate with C-0069-FLD, the Reference build of the exporter changed, the barrier-hash baseline moved with group 0 carrying the old one — and Decision 2's recommendation (R-0069-M2 left to its own release). **This ADR amends ratified ADR-0061 (D3.1, D3.2, D6, D7.1(b)), ADR-0063 (D1's opening paragraph, D2 (e), D5 and its ADR-0068 inline note), ADR-0066 (D1, D3, D6) and ADR-0068 (D2, D4, D5, D6, D7), annotated inline in the ratification commit, and supersedes or extends, by declaration and never by edit (Manifest §36.2), the clauses §Amends lists in the frozen specifications of R0508, R0517, R0518 and R0520.** Implements ADR-0063 D2 (e) and D5 on the host, and ADR-0066 D3's field boundary ("the bus process's beam wrap").
+- **Status:** **RATIFIED by Francesco 2026-10-03** ("ratifico ADR-0069"; revision 7) **[AMENDED by Amendment A1 (ADR-0091 D6.3, D7, R0570), RATIFIED by Francesco 2026-11-24 ("a: sì, ratifico (Recommended)"): with no external drive attached every group is computed exactly as below, in a build with AM_EXT_DRIVES too; each attached external drive is hashed at the end of group 5; the track-write and sector taps carry a unit. Notes at D3, D4 and D10.]** — Scanline Skeleton milestone, R0521, decision 7 of R0516's seven. Six blind Gate 2 reviews preceded ratification; their history is in `releases/R0521_Exporter_Record/docs/adr_history.md`, not here. The ratification covers the choices named in §Decisions — the field boundary on the bus's wrap predicate with C-0069-FLD, the Reference build of the exporter changed, the barrier-hash baseline moved with group 0 carrying the old one — and Decision 2's recommendation (R-0069-M2 left to its own release). **This ADR amends ratified ADR-0061 (D3.1, D3.2, D6, D7.1(b)), ADR-0063 (D1's opening paragraph, D2 (e), D5 and its ADR-0068 inline note), ADR-0066 (D1, D3, D6) and ADR-0068 (D2, D4, D5, D6, D7), annotated inline in the ratification commit, and supersedes or extends, by declaration and never by edit (Manifest §36.2), the clauses §Amends lists in the frozen specifications of R0508, R0517, R0518 and R0520.** Implements ADR-0063 D2 (e) and D5 on the host, and ADR-0066 D3's field boundary ("the bus process's beam wrap").
 - **Scope:** the barrier hash (`src/machine/am_machine.c`), the models' field-by-name hashing (`src/machine/am_kbd_model.c`, `am_pointing_model.c`), the drive's track-write tap and the medium's identity (`src/machine/am_drive.c`), the bus's field counter (`src/machine/am_bus.c`), the exporter's record and script grammar (`tools/refexport/`), `oracle barriers` (`tools/oracle/`). **The board's barrier hash and its comparison with the host run are not here**: once this ADR is ratified they are R0522's (R-0068-BOARD), on this hash. The Frozen Reference is untouched.
 
 ## Context
@@ -148,6 +148,8 @@ shows at the barrier of the write that caused it. The track-write tap is
 **not** counted in `line->writes`, so the exporter's `barriers N writes M`
 footer keeps its meaning; `trk_writes` does not enter the manifest.
 
+> **[Amendment A1 to ADR-0069 (ADR-0091 D6.3, D7, R0570), RATIFIED by Francesco 2026-11-24 ("a: sì, ratifico (Recommended)").]** Under AM_EXT_DRIVES the line attaches unit taps for both streams (the medium's sector write tap and the track-write tap), whose callbacks take the unit; DF0's fold is unchanged (two 16-bit FNV inputs for the track tap; the record and the bytes for the sector tap); for units 1..3 the unit is folded FIRST, as one byte, into the same stream. The unit-less setters keep receiving DF0's events (ADR-0091 D6.3).
+
 ### D4 — The medium's presence and identity
 
 `am_drive_insert` computes a 64-bit FNV-1a over the medium's bytes (901,120
@@ -166,6 +168,8 @@ decode (R-0069-M2, pre-existing, not corrected here). No SHA-256 enters the
 machine.
 
 > **[Amendment A2 to ADR-0068 (R0525), RATIFIED by Francesco 2026-10-04.]** Corrected by A2.D7 in both exporter builds: a script insert loads into the buffer the machine does not hold; a refused read changes nothing the machine sees.
+
+> **[Amendment A1 to ADR-0069 (ADR-0091 D6.3, D7, R0570), RATIFIED by Francesco 2026-11-24 ("a: sì, ratifico (Recommended)").]** For each attached external drive, DF1 first, at the end of group 5 (after the track-write stream): exactly DF0's group-0 drive word, then exactly this group's list (chng, prev_pins, rot_hold, word, trk_cyl, trk_side, trk_valid, wspan_first, wspan_len, wspan_last, recording, last_write_cck, bad_sectors, trk_len, next_boundary_cck, the medium's presence, medium_id), then its identity sel_pin, external, unit; after the units, the bus's `twosel`, `drv_next` and `pbon_sel3`. With none attached nothing is added, so the DF0 profile's barrier hash is byte-identical (ADR-0091 D7.1-D7.2).
 
 ### D5 — The driver's terms: data, not a callback
 
@@ -334,6 +338,8 @@ needs per-line attribution inside a k-line boundary.
   form. This brings the parser into line with R0508's frozen grammar, which
   already admits `<field>[:<line>] disk eject` (`export_format.md:67`), so it
   is a correction to an existing spec, not a new behaviour.
+
+> **[Amendment A1 to ADR-0069 (ADR-0091 D6.3, D7, R0570), RATIFIED by Francesco 2026-11-24 ("a: sì, ratifico (Recommended)").]** tests/check_hash_coverage.sh's coverage gains am_machine_t.ext, am_bus_t's drv_next, twosel, pbon_sel3 and am_drive_t's sel_pin, external, unit, hashed; clause (4) counts the unit track tap's one call; a perturbation test on ext[0] (ADR-0091 D7.3).
 
 ### D10 — Checks, tests, acceptance
 

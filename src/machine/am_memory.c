@@ -751,11 +751,34 @@ static void timed_byte_write(am_memory_t *memory, uint32_t address, uint8_t valu
          * shape this clause already uses for am_memory_set_overlay, and
          * for the same structural reason: on a composed machine the entry
          * is total, and on a bench bus with no drive it returns AM_OK.
+         *
+         * [R0570 (ADR-0091 D4.7, review B2-1; RATIFIED by Francesco
+         * 2026-11-24), amended where it lives: in a build with
+         * AM_EXT_DRIVES the entry is total EXCEPT for the merged word's
+         * refusal (an attached drive whose boundary is below the current
+         * colour clock), and that refusal is not lost here: the entry sets
+         * the merged word to the next colour clock, whose match refuses
+         * within one colour clock, out of enter_one_cck.]
          */
         if (cia == &memory->chipset->cia_b
                 && (reg == AM_CIA_REG_PRB || reg == AM_CIA_REG_DDRB)) {
             (void)am_bus_drive_pins_event(memory->bus);
         }
+#ifdef AM_EXT_DRIVES
+        /*
+         * R0570 (ADR-0091 D4.6, his D-PBON (b), "b: confermo la convenzione
+         * (Recommended)"; spec 5.5b.3) - R-XD-PBON'S ALARM. A SEL3* edge
+         * made by CIA-B timer A alone is NOT a drive event, by declared
+         * convention; every successful CIA-B CRA write with PBON set is
+         * counted (the bus counts it only while DF3 is attached), through
+         * the bus, so this file reads no bus field. One test per CIA-B CRA
+         * write; nothing per colour clock.
+         */
+        if (cia == &memory->chipset->cia_b && reg == AM_CIA_REG_CRA
+                && (value & AM_CIA_CR_PBON) != 0u) {
+            am_bus_drive_cra_pbon(memory->bus);
+        }
+#endif
         return;
     }
     storage_byte_write(memory, resolve_timed_cycle(memory, address), value);

@@ -20,6 +20,16 @@
 #   PB7 is never read from `prev_pins` and is always read LIVE at the
 #   SEL0*-falling latch (CONV-DT1).
 #
+#   [R0570 (ADR-0091 D4.6 and its Amends row ADR-0061 A3, RATIFIED by
+#   Francesco 2026-11-24, "a: sì, ratifico (Recommended)"; D-PBON (b), "b:
+#   confermo la convenzione (Recommended)"; review C2-7), as amended:
+#   PB0-PB5 (PB4-PB6 are SEL1*-SEL3*) move ONLY through those three paths
+#   (P1-P3), so a drive's select is licensed from `prev_pins` for PB0-PB5;
+#   PB6 (SEL3*) can also move through the timer-A PBON paths (P7a-P7d),
+#   NOT events by convention [CONV] (R-XD-PBON), and is read LIVE at DF3's
+#   own word boundaries; PB7 is read live at the latch, as before. Clauses
+#   (6) and (7) below pin the two new places.]
+#
 # That claim is a property of WHERE CODE SITS, not of what the machine
 # does. No test that runs the model can assert it: a second writer of
 # `prb`, or a second caller of `am_cia_write`, would be silent,
@@ -272,6 +282,78 @@ else
     echo "         pull-ups with NO PRB or DDRB write (node0153), so a memory-side hook"
     echo "         alone would miss it and D5.2's run end on SEL0* rising would fire late"
     FAIL=1
+fi
+
+# --- (6) R0570 (spec 5.5b.4): DF3's live select at its boundary; pbon_sel3's one writer -----
+#
+# Only in a tree that has the XD build's merged word (bus->drv_next). (a) In
+# enter_one_cck, inside the unit loop, the select of unit 3 is read LIVE
+# through am_chipset_disk_drive_pins, once, and passed as the boundary's
+# live_sel; (b) `pbon_sel3` is ASSIGNED only in am_bus.c's
+# am_bus_drive_cra_pbon; (c) am_bus_drive_cra_pbon( is called from src/ at
+# exactly ONE site, am_memory.c's timed_byte_write (hook site A, a CIA-B CRA
+# write with PBON set).
+if printf '%s\n' "$stream" | grep -q 'bus->drv_next'; then
+    eoc=$(printf '%s\n' "$stream" | awk -F"$US" '$1 == "src/machine/am_bus.c" && $2 == "enter_one_cck" { print $3 }')
+    n_live=$(printf '%s\n' "$eoc" | grep -cE 'live = \(\(am_chipset_disk_drive_pins\(bus->chipset\) & am_drive_select_bit\(d\)\) == 0u\) \? 1 : 0;' || true)
+    n_u3=$(printf '%s\n' "$eoc" | grep -cE 'if \(u == 3u\) \{' || true)
+    n_pass=$(printf '%s\n' "$eoc" | grep -cE 'am_drive_word_boundary_ex\(d, bus->chipset, now, deliver, live\);' || true)
+    n_pins=$(printf '%s\n' "$eoc" | grep -cE 'am_chipset_disk_drive_pins\(' || true)
+    w=$(assigns pbon_sel3)
+    wbad=$(printf '%s\n' "$w" | awk -F"$US" 'NF && ($1 != "src/machine/am_bus.c" || $2 != "am_bus_drive_cra_pbon") { print "           " $1 " in " $2 "()" }')
+    nw=$(printf '%s' "$w" | grep -c . || true)
+    r=$(refs am_bus_drive_cra_pbon)
+    sites=$(printf '%s\n' "$r" | awk -F"$US" -v US="$US" 'NF { print $1 US $2 }' | sort -u)
+    nsites=$(printf '%s' "$sites" | grep -c . || true)
+    swrong=$(printf '%s\n' "$sites" | awk -F"$US" 'NF && ($1 != "src/machine/am_memory.c" || $2 != "timed_byte_write") { print $1 }')
+    if [ "$n_live" -eq 1 ] && [ "$n_u3" -eq 1 ] && [ "$n_pass" -eq 1 ] && [ "$n_pins" -eq 1 ] && [ "$nw" -ge 1 ] && [ -z "$wbad" ] \
+            && [ "$nsites" -eq 1 ] && [ -z "$swrong" ]; then
+        echo "  [PASS] (6) R0570: DF3's SEL3* is read LIVE once in enter_one_cck's unit loop (unit 3 only) and"
+        echo "         passed as the boundary's live_sel; pbon_sel3 is assigned only in am_bus_drive_cra_pbon"
+        echo "         ($nw assignment(s)), whose one caller is am_memory.c's timed_byte_write (hook site A)"
+        echo "         (ADR-0091 D4.6, D-PBON (b): a timer-made SEL3* edge is not an event)"
+    else
+        echo "  [FAIL] (6) R0570: the live SEL3* read in enter_one_cck: read $n_live, unit-3 guard $n_u3, passed"
+        echo "         $n_pass, pins reads $n_pins (want 1 each); pbon_sel3 writers outside am_bus_drive_cra_pbon:"
+        printf '%s\n' "${wbad:-           none}"
+        echo "         am_bus_drive_cra_pbon call sites: $nsites (want 1, am_memory.c's timed_byte_write) $swrong"
+        FAIL=1
+    fi
+
+    # --- (7) R0570 (spec 6.2): every writer of a drive's schedule is followed by the merged word's recompute -----
+    #
+    # (a) next_boundary_cck is ASSIGNED in src/ only in am_drive.c, in the
+    # drive's own entries (am_drive_init, am_drive_reset, am_drive_dresb,
+    # am_drive_pins_event, the word boundary); (b) every call of
+    # am_drive_pins_event / am_drive_reset / am_drive_dresb in am_bus.c sits in
+    # a function that then calls bus_drv_recompute (am_bus_drive_pins_event,
+    # am_bus_drive_units_reset, am_bus_drive_units_dresb), and the boundary's
+    # call sits in enter_one_cck before its bus_drv_recompute; (c) the machine's
+    # insert and eject with a unit end with am_bus_drive_recompute.
+    w=$(assigns next_boundary_cck)
+    nbad=$(printf '%s\n' "$w" | awk -F"$US" 'NF && !($1 == "src/machine/am_drive.c" && ($2 == "am_drive_init" || $2 == "am_drive_reset" || $2 == "am_drive_dresb" || $2 == "am_drive_pins_event" || $2 == "am_drive_word_boundary" || $2 == "am_drive_word_boundary_ex")) { print "           " $1 " in " $2 "()" }')
+    rbad=""
+    for fn in am_bus_drive_pins_event am_bus_drive_units_reset am_bus_drive_units_dresb enter_one_cck; do
+        body=$(printf '%s\n' "$stream" | awk -F"$US" -v F="$fn" '$1 == "src/machine/am_bus.c" && $2 == F { print $3 }')
+        # the FIRST drive call against the LAST recompute: the default (#else) bodies of the same name follow the XD ones in the text
+        lc=$(printf '%s\n' "$body" | grep -nE 'am_drive_(pins_event|reset|dresb|word_boundary_ex)\(' | head -1 | cut -d: -f1)
+        lr=$(printf '%s\n' "$body" | grep -nE 'bus_drv_recompute\(bus\)' | tail -1 | cut -d: -f1)
+        if [ -z "$lc" ] || [ -z "$lr" ] || [ "$lc" -ge "$lr" ]; then rbad="$rbad $fn"; fi
+    done
+    for fn in am_machine_disk_insert_unit am_machine_disk_eject_unit; do
+        body=$(printf '%s\n' "$stream" | awk -F"$US" -v F="$fn" '$1 == "src/machine/am_machine.c" && $2 == F { print $3 }')
+        printf '%s\n' "$body" | grep -qE 'return am_bus_drive_recompute\(&machine->bus\);' || rbad="$rbad $fn"
+    done
+    if [ -z "$nbad" ] && [ -z "$rbad" ]; then
+        echo "  [PASS] (7) R0570: next_boundary_cck is assigned only in am_drive.c's own entries; every"
+        echo "         bus entry that calls a drive entry able to move a schedule ends with the merged word's"
+        echo "         recompute, and so do the machine's insert and eject with a unit (ADR-0091 D4.7)"
+    else
+        echo "  [FAIL] (7) R0570: next_boundary_cck assigned outside the drive's entries:"
+        printf '%s\n' "${nbad:-           none}"
+        echo "         functions without a recompute after their drive call:${rbad:- none}"
+        FAIL=1
+    fi
 fi
 
 if [ "$FAIL" -eq 0 ]; then

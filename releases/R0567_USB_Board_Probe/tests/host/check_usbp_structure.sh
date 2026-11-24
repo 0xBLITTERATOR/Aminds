@@ -36,6 +36,18 @@ echo "=== R0567 check_usbp_structure.sh: the probe's structure (spec 11, T-STRUC
 out="$(cd "${ROOT}" && for f in src/hal/rpi4/mmu.c src/hal/rpi4/main.c src/hal/rpi4/am_fb_rpi4.c src/hal/rpi4/am_fb_rpi4.h src/hal/rpi4/CMakeLists.txt; do
     git cat-file -e "${BASE}:${f}" 2>/dev/null || { echo "NOBASE ${f}"; continue; }
     git show "${BASE}:${f}" > "${X}/base"; cp "${f}" "${X}/cur"
+    # [Amended by ADR-0091 (R0570), RATIFIED by Francesco 2026-11-24 ("a: sì, ratifico (Recommended)"), D3.4: the board CMakeLists carries
+    #  R0570's option block (AMINDS_EXT_DRIVES, OFF) after this release's; R0570's pinned declared patch (tests/r0542_frozen_view.py's
+    #  R0570_DECLARED) is reverse-applied first, zero fuzz, so that (a) compares R0567's own blocks with B as before. A missing patch, a
+    #  wrong pin or a failed reverse-apply is reported as BAD.]
+    if [ "${f}" = src/hal/rpi4/CMakeLists.txt ]; then
+        pf70="releases/R0570_External_Drives_Profile/tests/host/declared/src__hal__rpi4__CMakeLists.txt.patch"
+        if [ -f "${pf70}" ] && [ "$(sha256sum "${pf70}" | cut -d' ' -f1)" = "$(grep -A8 '^R0570_DECLARED' tests/r0542_frozen_view.py | sed -n 's/.*"src\/hal\/rpi4\/CMakeLists.txt": "\([0-9a-f]\{64\}\)".*/\1/p' | head -1)" ]; then
+            patch -R -F 0 -s -f -o "${X}/cur70" "${X}/cur" "${pf70}" > /dev/null 2>&1 && mv "${X}/cur70" "${X}/cur" || { echo "BAD ${f}: R0570's declared patch does not reverse-apply"; continue; }
+        elif grep -q 'AMINDS_EXT_DRIVES' "${X}/cur"; then
+            echo "BAD ${f}: R0570's declared patch is missing or differs from R0570_DECLARED's pin"; continue
+        fi
+    fi
     python3 -I -B - "${X}/base" "${X}/cur" "${f}" <<'PY'
 import sys, re
 b = open(sys.argv[1], encoding="utf-8").read().split("\n"); c = open(sys.argv[2], encoding="utf-8").read().split("\n"); f = sys.argv[3]

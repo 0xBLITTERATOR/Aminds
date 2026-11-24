@@ -3649,7 +3649,9 @@ am_status_t am_chipset_disk_write_state(const am_chipset_t *chipset,
  */
 am_status_t am_chipset_disk_sense(am_chipset_t *chipset, uint8_t sense_bits)
 {
+#ifndef AM_EXT_DRIVES
     int sel0;
+#endif
     uint8_t value;
 
     if (chipset == NULL) {
@@ -3658,6 +3660,16 @@ am_status_t am_chipset_disk_sense(am_chipset_t *chipset, uint8_t sense_bits)
     if (!chipset->initialized) {
         return AM_ERROR_NOT_INITIALIZED;
     }
+#ifdef AM_EXT_DRIVES
+    /*
+     * R0570 (ADR-0091 D4.4; ADR-0055 Amendment A2; spec 5.3): the select is
+     * applied by the BUS, which composes the value from every attached drive
+     * whose own select is low ($3C with none, $38/$3C with no drive attached),
+     * so the value is taken as it comes. The one call below is unchanged
+     * (tests/check_disk_sense_structure.sh (2) and (5)).
+     */
+    value = sense_bits;
+#else
     sel0 = am_cia_port_b_pin(&chipset->cia_b, 3u);
     /*
      * Composed into a local rather than inline in the call, and that is
@@ -3666,6 +3678,7 @@ am_status_t am_chipset_disk_sense(am_chipset_t *chipset, uint8_t sense_bits)
      * parenthesis. The literal mask it pins stays literal.
      */
     value = sel0 ? (uint8_t)0x3Cu : sense_bits;
+#endif
     return am_cia_port_a_input_bits(&chipset->cia_a, 0x3Cu, value);
 }
 
@@ -3692,7 +3705,11 @@ uint8_t am_chipset_disk_drive_pins(const am_chipset_t *chipset)
     uint8_t pins = 0u;
 
     if (chipset == NULL || !chipset->initialized) {
+#ifdef AM_EXT_DRIVES
+        return 0xFFu;   /* R0570 (spec 5.1): every line at its pull-up, PB4-PB6 included - a floating read */
+#else
         return 0x8Fu;   /* every line at its pull-up - a floating read */
+#endif
     }
     if (am_cia_port_b_pin(&chipset->cia_b, 0u)) {
         pins = (uint8_t)(pins | 0x01u);     /* PB0 DSKSTEP*  */
@@ -3706,6 +3723,19 @@ uint8_t am_chipset_disk_drive_pins(const am_chipset_t *chipset)
     if (am_cia_port_b_pin(&chipset->cia_b, 3u)) {
         pins = (uint8_t)(pins | 0x08u);     /* PB3 DSKSEL0*  */
     }
+#ifdef AM_EXT_DRIVES
+    /* R0570 (ADR-0091 D4.5; spec 5.1): PB4-PB6, SEL1*-SEL3* (node0117: "select external 1st/2nd/3rd drive"), through the
+     * same spelling - PB6 with node0135's PBON override, so DF3's live read sees what timer A drives */
+    if (am_cia_port_b_pin(&chipset->cia_b, 4u)) {
+        pins = (uint8_t)(pins | 0x10u);     /* PB4 DSKSEL1*  */
+    }
+    if (am_cia_port_b_pin(&chipset->cia_b, 5u)) {
+        pins = (uint8_t)(pins | 0x20u);     /* PB5 DSKSEL2*  */
+    }
+    if (am_cia_port_b_pin(&chipset->cia_b, 6u)) {
+        pins = (uint8_t)(pins | 0x40u);     /* PB6 DSKSEL3*  */
+    }
+#endif
     if (am_cia_port_b_pin(&chipset->cia_b, 7u)) {
         pins = (uint8_t)(pins | 0x80u);     /* PB7 DSKMOTOR* */
     }

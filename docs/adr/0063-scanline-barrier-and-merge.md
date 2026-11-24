@@ -123,6 +123,8 @@ lag arises there.
 
 > **[Amendment A1 to ADR-0066 (R0526), RATIFIED by Francesco 2026-10-05.]** Read-only **from the close**, which is stricter and is what ADR-0066 D1 (3) already says; the writers are named in A1.D1.
 
+> **[Annotation to ADR-0063 D2 (e) by ADR-0091 D6.3 (R0570), RATIFIED by Francesco 2026-11-24 ("a: sì, ratifico (Recommended)").]** The medium's write tap gains a unit form under AM_EXT_DRIVES: the drive passes its `unit` to the callback, units 1..3 fold the unit first; DF0's stream is unchanged.
+
 ### D3 — Ownership: one writer of the machine's state
 
 Chip RAM, slow RAM, the custom register file, the CIAs, the drive and its medium, and the interrupt state are **owned by the bus process**; disk-image I/O reads the medium for write-back at a barrier, from the published medium write stream; no other process writes

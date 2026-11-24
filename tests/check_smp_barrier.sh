@@ -1014,7 +1014,10 @@ for f in ("boot.S", "mmu.c", "mmu.h", "link.ld", "uart0.c", "uart0.h", "config.t
 # the two record digests (Denise's and the popped copy's paula_digest) by function and count. The pin moves with the file (the history above is kept). Was R0558's a04a07e542062d9ab78f8637f64ad50d9fdb05e9662757789717648103262be2.]
 # [Amended by ADR-0086 and its Amendment A1 (R0564), RATIFIED by Francesco 2026-11-17 and 2026-11-18 ("a: ratifico (Recommended)"), spec revision 3 10.3: the groups %GROUP_PORT and
 # %GROUP_DRV, R3's g_disk_menu, row (13)'s clauses (p)-(r), the new row (18) (the menu unit) and R16 (g) (iii) (the Kickstart sink's writers). The pin moves with the file (the history above is kept). Was R0562 A's 664100ea04e10e62f7fc214b84fcb55f671ea8884dec5b395a1cecdc92a0534d.]
-R0541_CCO_PIN = "d2ecd3a888dcf2e7f56768c3b3ad55b38838dfff18d3e93da56e5ec82699b605"
+# [Amended by ADR-0091 (R0570), RATIFIED by Francesco 2026-11-24 ("a: sì, ratifico (Recommended)"), D8.2 / spec 10.2: row (14) R9 admits the
+# XD exporter's DF1-DF3 insert (apply_unit_event, under AM_EXT_DRIVES: its own spare xspare->bytes, in the insert block's order). The pin moves
+# with the file (the history above is kept). Was d2ecd3a888dcf2e7f56768c3b3ad55b38838dfff18d3e93da56e5ec82699b605.]
+R0541_CCO_PIN = "dd899a3d6f713bd003687867f4267768847d35c9e7326a05ede2d6b4b95a784a"
 _cco = os.path.join(ROOT, "tests/check_component_observation.sh")
 if not os.path.exists(_cco) or hashlib.sha256(open(_cco, "rb").read()).hexdigest() != R0541_CCO_PIN:
     bad.append("tests/check_component_observation.sh is not R0541's pinned text (sha256 %s...)" % R0541_CCO_PIN[:16])
@@ -1082,9 +1085,14 @@ baseblobs = {k: v for k, v in baseblobs.items() if k not in R0541_EXC}
 # [R0565 Gate 4 (ADR-0026 A3 addendum D-A3.1 (A3.2), RATIFIED by Francesco 2026-11-22, "a: ratifico (Recommended)"): the new machine's
 # am_chipset.c only (D's clause in an equivalent text, with its reason comment; the Reference unchanged): its pin moves, the previous value
 # on its line; R0565's declared am_chipset.c hunk is re-cut for CS7.]
+# [R0570 (ADR-0091, RATIFIED by Francesco 2026-11-24, "a: sì, ratifico (Recommended)"); amended where it lives because a ratified decision changed
+# src/machine and include/aminds (not reference/): every change is under #ifdef AM_EXT_DRIVES, which no board image defines; am_chipset.c,
+# am_chipset.h and am_memory.c have their pins moved (the previous value on each line) and am_drive.c and am_drive.h join the table (first
+# changed by R0570); their OFF-visible text, and that of R0541's exceptions R0570 also edits (am_bus.c, am_bus.h, am_machine.c,
+# am_machine.h), is held by CS7 with no declared hunk (they preprocess, AM_EXT_DRIVES undefined, to the base's text).]
 R0549_PINS = {
-    "src/machine/am_chipset.c": "53277fbf8ca481b988e6a4e380f7d8fd6924e8d16b5a40313888e0de92c052cd",   # R0565 Gate 4: ADR-0026 A3 addendum D-A3.1 (A3.2), D's clause in its equivalent form, machine only (was b3224207...); R0565 Gate 3: the eighth correction (was 1e4b9b61...); R0563 Gate 3 on ADR-0023 A3's addendum D-A3.8 (derive_ipl keeps main's text; comments) (was R0563 Gate 3 on A3's 7474e9cc... (the sentinel, the clock read at the write, the attach), R0563 Gate 3's e4f2120b..., R0559 rework F1's f6d3fc1b..., R0559 rework P1's 35bf48e6..., R0559 Gate 3's a5f84b2f..., R0557 Gate 3's 7743b495..., R0556 Gate 3's 296634be..., R0549 Gate 5's 481004e0..., before it 18cbd3d4...)
-    "include/aminds/am_chipset.h": "65a2f3196953d2478e1afff94973d66c5e0325d8fcdf038f121c238fc8f95f10",   # R0565 Gate 3: the eighth correction (was 4a8ad55d...); R0563 Gate 3 on ADR-0023 A3 (ipl_clock_src, ipl_poll_cck gone, the attach declared) (was R0563 Gate 3's c410d704..., R0559 Gate 3's e4cb5b30..., R0549 Gate 5's 2ba456fa..., before it 3b152acc...)
+    "src/machine/am_chipset.c": "149e16bff0c80bfddf35698fd6300b71b751a4c4b6fecd67503673e0803153fd",   # R0570 Gate 3 (ADR-0091, behind AM_EXT_DRIVES: PB4-PB6 in am_chipset_disk_drive_pins, the sense value as the bus composes it; the OFF-visible text held by CS7) (was 53277fbf...); R0565 Gate 4: ADR-0026 A3 addendum D-A3.1 (A3.2), D's clause in its equivalent form, machine only (was b3224207...); R0565 Gate 3: the eighth correction (was 1e4b9b61...); R0563 Gate 3 on ADR-0023 A3's addendum D-A3.8 (derive_ipl keeps main's text; comments) (was R0563 Gate 3 on A3's 7474e9cc... (the sentinel, the clock read at the write, the attach), R0563 Gate 3's e4f2120b..., R0559 rework F1's f6d3fc1b..., R0559 rework P1's 35bf48e6..., R0559 Gate 3's a5f84b2f..., R0557 Gate 3's 7743b495..., R0556 Gate 3's 296634be..., R0549 Gate 5's 481004e0..., before it 18cbd3d4...)
+    "include/aminds/am_chipset.h": "6c93cfc3e97ea5155edee018485f78f4d55c45e4a66010d4de2bb385eebd9987",   # R0570 Gate 3 (ADR-0091, behind AM_EXT_DRIVES: the pins contract's XD sentence (a comment); the OFF-visible text held by CS7) (was 65a2f319...); R0565 Gate 3: the eighth correction (was 4a8ad55d...); R0563 Gate 3 on ADR-0023 A3 (ipl_clock_src, ipl_poll_cck gone, the attach declared) (was R0563 Gate 3's c410d704..., R0559 Gate 3's e4cb5b30..., R0549 Gate 5's 2ba456fa..., before it 3b152acc...)
     "reference/src/machine/am_chipset.c": "cff4be8d49b26c6ce7cab020a748736ae2714ff74aac8996bbc7b0127dba342f",   # R0565 Gate 3: the eighth correction (was 38b7ca86...); R0563 Gate 3: the seventh correction (was R0557's c20e1b16..., R0556's 33a401ec..., R0551's fcbe9d9c..., R0549's 1c691ebc...)
     "reference/MANIFEST.sha256": "792e7e9176220d4408ec81febfb80d35070f984cddb8154c7c25d8a2636287b2",   # R0565 Gate 3: the eighth correction (was f5dc9598...); R0563 Gate 3: the seventh correction (was R0557's 01d8831e..., R0556's df5cc79a..., R0551's cd1b809b..., R0549's bd4ae119...)
     "reference/README.md": "8b3c936efb37f5ba321ad51e083d641a6ba6f4b99b0e31269fe4c55e86007ee4",   # R0565 Gate 3: the eighth correction (was f9c25d98...); R0563 Gate 3: the seventh correction (was R0557's 06ff0285..., R0556's f035648a..., R0551's 654594d7..., R0549's 1691887f...)
@@ -1117,8 +1125,10 @@ R0549_PINS = {
     "reference/src/machine/am_timing.c": "2e706d8ef9a8f18c892644a30b887cfe957e1f181994df9de4006b44fc72cc2a",   # R0565 Gate 3 (the eighth correction): first changed by R0565
     "src/machine/am_cia.c": "f333f636517be466d7f602af8203057ac89623d27946603150e428ab149f04bf",   # R0565 Gate 3 (the eighth correction): first changed by R0565
     "src/machine/am_cpu.c": "8edeeedaef4a1b422693fba87faeb013526d2ba43ac11fbd2f2489ab3e7f0702",   # R0565 Gate 3 (the eighth correction): first changed by R0565
-    "src/machine/am_memory.c": "0476e910964b4fc6491696da9b7774e7e3c9dd41b48e4b2582246d535618223f",   # R0565 Gate 3 (the eighth correction): first changed by R0565
+    "src/machine/am_memory.c": "cb4c922a2cfc3510e9fba653e3f66aa578954b05513b42a421e4b4a912dc4cea",   # R0570 Gate 3 (ADR-0091, behind AM_EXT_DRIVES: site A's pbon_sel3 count, its comment amended where it lives; the OFF-visible text held by CS7) (was 0476e910...); R0565 Gate 3 (the eighth correction): first changed by R0565
     "src/machine/am_timing.c": "2e706d8ef9a8f18c892644a30b887cfe957e1f181994df9de4006b44fc72cc2a",   # R0565 Gate 3 (the eighth correction): first changed by R0565
+    "src/machine/am_drive.c": "92f86abc2572a28d3d8faf5177d7f0ae1cc9c9db620b92607cc0e23174d85cf2",   # R0570 Gate 3 (ADR-0091 D4, D5.2, D6.3, behind AM_EXT_DRIVES; the OFF-visible text held by CS7): first changed by R0570 (was the base's blob)
+    "include/aminds/am_drive.h": "b6d3f885cbf41c02a4032749f37693010d79bea047177293f0aad573319199a4",   # R0570 Gate 3 (ADR-0091 D4, D6.3, behind AM_EXT_DRIVES; the OFF-visible text held by CS7): first changed by R0570 (was the base's blob)
 }
 for _p, _h in sorted(R0549_PINS.items()):
     _f = os.path.join(ROOT, _p)

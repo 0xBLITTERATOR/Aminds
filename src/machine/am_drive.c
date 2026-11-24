@@ -355,6 +355,58 @@ void am_drive_set_track_tap(void (*tap)(void *ctx, uint16_t word, uint16_t value
     g_track_tap_ctx = ctx;
 }
 
+#ifdef AM_EXT_DRIVES
+/*
+ * R0570 (ADR-0091 D6.3; spec 8.3, 9.2) - THE UNIT TAPS, process-wide like the
+ * two above. A unit tap receives every drive's events with the drive's own
+ * `unit`; the unit-less taps keep receiving DF0's (unit 0's) only. The two
+ * helpers are the ONE call site of each pair, in the places the unit-less
+ * calls stand in the default build (tests/check_hash_coverage.sh (4)).
+ */
+static void (*g_drive_tap_unit)(void *ctx, unsigned unit, uint32_t medium_offset, const uint8_t *bytes, uint32_t len);
+static void *g_drive_tap_unit_ctx;
+static void (*g_track_tap_unit)(void *ctx, unsigned unit, uint16_t word, uint16_t value);
+static void *g_track_tap_unit_ctx;
+
+void am_drive_set_write_tap_unit(void (*tap)(void *ctx, unsigned unit, uint32_t medium_offset, const uint8_t *bytes, uint32_t len), void *ctx)
+{
+    g_drive_tap_unit = tap;
+    g_drive_tap_unit_ctx = ctx;
+}
+
+void am_drive_set_track_tap_unit(void (*tap)(void *ctx, unsigned unit, uint16_t word, uint16_t value), void *ctx)
+{
+    g_track_tap_unit = tap;
+    g_track_tap_unit_ctx = ctx;
+}
+
+static void sector_taps(const am_drive_t *drive, uint32_t offset, const uint8_t *bytes)
+{
+    if (g_drive_tap != NULL && drive->unit == 0u) {
+        g_drive_tap(g_drive_tap_ctx, offset, bytes, 512u);
+    }
+    if (g_drive_tap_unit != NULL) {
+        g_drive_tap_unit(g_drive_tap_unit_ctx, (unsigned)drive->unit, offset, bytes, 512u);
+    }
+}
+
+static void track_taps(const am_drive_t *drive, uint16_t value)
+{
+    if (g_track_tap != NULL && drive->unit == 0u) {
+        g_track_tap(g_track_tap_ctx, drive->word, value);   /* R0521 (ADR-0069 D3) */
+    }
+    if (g_track_tap_unit != NULL) {
+        g_track_tap_unit(g_track_tap_unit_ctx, (unsigned)drive->unit, drive->word, value);   /* R0570 (ADR-0091 D6.3) */
+    }
+}
+
+/* A unit's own pins, in CIA-B PRB's positions: PB0-PB2, PB7 and its select (DF0: $8F, unchanged; DF1-DF3: $97/$A7/$C7). */
+static uint8_t unit_pin_mask(const am_drive_t *drive)
+{
+    return (uint8_t)(((unsigned)AM_DRIVE_PIN_MASK & ~(unsigned)AM_DRIVE_PIN_SEL0) | (unsigned)drive->sel_pin);
+}
+#endif
+
 static int decode_sector(am_drive_t *drive, uint32_t sync, int *out_valid)
 {
     uint32_t info;
@@ -413,9 +465,15 @@ static int decode_sector(am_drive_t *drive, uint32_t sync, int *out_valid)
             }
         }
     }
+#ifdef AM_EXT_DRIVES
+    if (changed) {
+        sector_taps(drive, medium_offset(drive->trk_cyl, drive->trk_side, sector), dst);   /* R0570 (ADR-0091 D6.3) */
+    }
+#else
     if (changed && g_drive_tap != NULL) {
         g_drive_tap(g_drive_tap_ctx, medium_offset(drive->trk_cyl, drive->trk_side, sector), dst, 512u);
     }
+#endif
     return changed;
 }
 
@@ -501,8 +559,14 @@ static void end_run(am_drive_t *drive)
  * and the propagation exists for the bench caller that passes a bare
  * chipset.
  */
+#ifdef AM_EXT_DRIVES
+/* R0570 (ADR-0091 D5.2): `deliver` 0 suppresses the read word and the index, nothing else */
+static am_status_t word_boundary(am_drive_t *drive, struct am_chipset *chipset,
+                                 uint64_t now, int deliver)
+#else
 static am_status_t word_boundary(am_drive_t *drive, struct am_chipset *chipset,
                                  uint64_t now)
+#endif
 {
     am_status_t status;
     int writing = 0;
@@ -536,9 +600,13 @@ static am_status_t word_boundary(am_drive_t *drive, struct am_chipset *chipset,
         }
         if (present) {
             drive->trk[drive->word] = out_word;
+#ifdef AM_EXT_DRIVES
+            track_taps(drive, out_word);   /* R0570 (ADR-0091 D6.3): DF0's to the unit-less tap, every unit's to the unit tap */
+#else
             if (g_track_tap != NULL) {
                 g_track_tap(g_track_tap_ctx, drive->word, out_word);   /* R0521 (ADR-0069 D3) */
             }
+#endif
             drive->trk_dirty = 1u;
             if (drive->recording == 0u) {
                 drive->recording = 1u;
@@ -572,12 +640,26 @@ static am_status_t word_boundary(am_drive_t *drive, struct am_chipset *chipset,
          * this line."
          */
         end_run(drive);
+#ifdef AM_EXT_DRIVES
+        if (deliver) {   /* R0570 (ADR-0091 D5.2): the lowest-numbered serving drive alone delivers */
+            status = am_chipset_disk_input(chipset, drive->trk[drive->word]);
+            if (status != AM_OK) {
+                return status;
+            }
+        }
+#else
         status = am_chipset_disk_input(chipset, drive->trk[drive->word]);
         if (status != AM_OK) {
             return status;
         }
+#endif
     }
 
+#ifdef AM_EXT_DRIVES
+    if (!deliver) {
+        return AM_OK;   /* R0570 (ADR-0091 D5.2): nor its index pulse - the one delivery left below */
+    }
+#endif
     if (drive->word == 0u) {
         /*
          * THE INDEX (I-DM4): word 0 is the start of the gap, and the pulse
@@ -626,6 +708,11 @@ am_status_t am_drive_init(am_drive_t *drive)
     drive->chng = 1u;
     drive->prev_pins = (uint8_t)AM_DRIVE_PINS_AT_RESET;
     drive->trk_len = (uint16_t)AM_DRIVE_TRACK_WORDS_PAL;
+#ifdef AM_EXT_DRIVES
+    drive->sel_pin = (uint8_t)AM_DRIVE_PIN_SEL0;   /* R0570 (ADR-0091 D4.2): DF0, unit 0, the internal drive */
+    drive->external = 0u;
+    drive->unit = 0u;
+#endif
     /*
      * DISARMED, and it must be written EXPLICITLY (R0467, I-1): the
      * memset above makes every field zero, and zero is a perfectly good
@@ -638,6 +725,30 @@ am_status_t am_drive_init(am_drive_t *drive)
     drive->next_boundary_cck = UINT64_MAX;
     return AM_OK;
 }
+
+#ifdef AM_EXT_DRIVES
+am_status_t am_drive_init_unit(am_drive_t *drive, unsigned unit)
+{
+    am_status_t status;
+
+    if (drive == NULL || unit > 3u) {
+        return AM_ERROR_INVALID_ARGUMENT;   /* refused before the drive is touched */
+    }
+    status = am_drive_init(drive);
+    if (status != AM_OK) {
+        return status;
+    }
+    if (unit != 0u) {
+        /* R0570 (ADR-0091 D4.2, spec 3.2): DF(unit) on SEL(unit)*, PB(3 + unit) - node0117/Table 8-5 - an external drive,
+         * its pins at their reset level ($87 | its select): a reset CIA-B has DDRB = 0, every line at its pull-up (node0153) */
+        drive->sel_pin = (uint8_t)(AM_DRIVE_PIN_SEL0 << unit);
+        drive->external = 1u;
+        drive->unit = (uint8_t)unit;
+        drive->prev_pins = unit_pin_mask(drive);
+    }
+    return AM_OK;
+}
+#endif
 
 am_status_t am_drive_reset(am_drive_t *drive)
 {
@@ -662,7 +773,11 @@ am_status_t am_drive_reset(am_drive_t *drive)
     drive->motor = 0u;
     drive->cyl = 0u;
     drive->side = 0u;
+#ifdef AM_EXT_DRIVES
+    drive->prev_pins = unit_pin_mask(drive);   /* R0570: the unit's reset level ($8F for DF0, unchanged) */
+#else
     drive->prev_pins = (uint8_t)AM_DRIVE_PINS_AT_RESET;
+#endif
     drive->rot_hold = 0u;
     drive->word = 0u;
     drive->trk_valid = 0u;
@@ -791,8 +906,13 @@ am_status_t am_drive_pins_event(am_drive_t *drive, struct am_chipset *chipset,
      */
     pins = am_chipset_disk_drive_pins(chipset);
     prev = drive->prev_pins;
+#ifdef AM_EXT_DRIVES
+    sel0_now = ((pins & drive->sel_pin) == 0u);   /* R0570 (ADR-0091 D4.2): the drive's OWN select */
+    sel0_prev = ((prev & drive->sel_pin) == 0u);
+#else
     sel0_now = ((pins & AM_DRIVE_PIN_SEL0) == 0u);
     sel0_prev = ((prev & AM_DRIVE_PIN_SEL0) == 0u);
+#endif
     motor_was_on = (drive->motor != 0u);
 
     /*
@@ -863,7 +983,11 @@ am_status_t am_drive_pins_event(am_drive_t *drive, struct am_chipset *chipset,
      * 1, high for side 0" (node01AA). This assumes PB2 reaches SIDEB*
      * without inversion, which is a Register row. */
     drive->side = (uint8_t)(((pins & AM_DRIVE_PIN_SIDE) == 0u) ? 1u : 0u);
+#ifdef AM_EXT_DRIVES
+    drive->prev_pins = (uint8_t)(pins & unit_pin_mask(drive));   /* R0570: DF0's $8F unchanged */
+#else
     drive->prev_pins = (uint8_t)(pins & AM_DRIVE_PIN_MASK);
+#endif
 
     /* D5.2's two pin-driven run ends. Both are real events on the wire:
      * a deselected drive stops recording what the bus presents, and a
@@ -906,8 +1030,19 @@ am_status_t am_drive_pins_event(am_drive_t *drive, struct am_chipset *chipset,
     return AM_OK;
 }
 
+#ifdef AM_EXT_DRIVES
 am_status_t am_drive_word_boundary(am_drive_t *drive, struct am_chipset *chipset,
                                    uint64_t now)
+{
+    return am_drive_word_boundary_ex(drive, chipset, now, 1, -1);   /* R0570 (ADR-0091 D5.2, spec 4.4) */
+}
+
+am_status_t am_drive_word_boundary_ex(am_drive_t *drive, struct am_chipset *chipset,
+                                      uint64_t now, int deliver, int live_sel)
+#else
+am_status_t am_drive_word_boundary(am_drive_t *drive, struct am_chipset *chipset,
+                                   uint64_t now)
+#endif
 {
     if (drive == NULL || chipset == NULL) {
         return AM_ERROR_INVALID_ARGUMENT;
@@ -949,6 +1084,30 @@ am_status_t am_drive_word_boundary(am_drive_t *drive, struct am_chipset *chipset
      * without raising an event, so between two events `prev_pins` IS the
      * live level of those four pins. No PB7 is read here.
      */
+#ifdef AM_EXT_DRIVES
+    /*
+     * R0570 (ADR-0091 D4.6, his D-PBON (b); spec 5.5b.2): DF3's select read
+     * LIVE by the bus. Deselected at its own boundary (a SEL3* rise made by
+     * timer A, which is not a drive event by convention), the written run
+     * ends HERE, first, as a select rise ends it in the pins event - so a
+     * deselect and reselect inside one write make two runs, never one run
+     * with an unwritten gap that decode_run would treat as written. The gate
+     * is the default build's below with the drive's own select (CONV-DT1 as
+     * amended: PB0-PB5 from prev_pins) or the bus's live one, and the
+     * delivery decision of the bus (D5).
+     */
+    if (live_sel == 0) {
+        end_run(drive);
+    }
+    if (((live_sel < 0) ? ((drive->prev_pins & drive->sel_pin) == 0u) : (live_sel != 0))
+            && drive->medium != NULL) {
+        am_status_t status = word_boundary(drive, chipset, now, deliver);
+
+        if (status != AM_OK) {
+            return status;   /* the schedule is not advanced on a failure, as below */
+        }
+    }
+#else
     if ((drive->prev_pins & AM_DRIVE_PIN_SEL0) == 0u && drive->medium != NULL) {
         am_status_t status = word_boundary(drive, chipset, now);
 
@@ -962,6 +1121,7 @@ am_status_t am_drive_word_boundary(am_drive_t *drive, struct am_chipset *chipset
             return status;
         }
     }
+#endif
 
     /*
      * AFTER the work, never before: the store, the read and the index all
@@ -998,6 +1158,14 @@ uint8_t am_drive_sense_bits(const am_drive_t *drive)
     if (drive->motor != 0u && drive->medium != NULL) {
         value = (uint8_t)(value & (uint8_t)~(uint8_t)AM_DRIVE_SENSE_RDY);
     }
+#ifdef AM_EXT_DRIVES
+    /* R0570 (ADR-0091 D4.3 [INF]; spec 4.3): an external Amiga-standard drive answers the identification with its motor
+     * latch OFF - $FFFF FFFF after node0111's inversion ("The serial input data is active low and must therefore be
+     * inverted"), i.e. RDY* low on all 32 iterations of node01AB's sequence, whatever the shift position. DF0: C-DK2. */
+    if (drive->external != 0u && drive->motor == 0u) {
+        value = (uint8_t)(value & (uint8_t)~(uint8_t)AM_DRIVE_SENSE_RDY);
+    }
+#endif
     /* WPRO* (PA3) stays high: the medium is writable (ADR-0059 D5), and
      * the "write-protect flip-flops" the reset nodes describe are an
      * internal inhibit rather than this line (I-DM2). */

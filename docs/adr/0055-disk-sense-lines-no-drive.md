@@ -1,6 +1,6 @@
 # ADR-0055 — The internal drive, present and empty: the disk sense lines on CIA-A PA2–PA5, derived from CIA-B's SEL0* before every guest read
 
-- **Status:** **RATIFIED by Francesco 2026-09-10 ("ratifico") — including D1's machine configuration: DF0 present and empty, no external drives. SHIPPED by R0452 (merged 2026-09-10).** The Gate 2 history (three blind Opus attempts) is in `releases/R0452_Disk_Sense_Lines/docs/adr_history.md`.
+- **Status:** **RATIFIED by Francesco 2026-09-10 ("ratifico") — including D1's machine configuration: DF0 present and empty, no external drives. SHIPPED by R0452 (merged 2026-09-10).** The Gate 2 history (three blind Opus attempts) is in `releases/R0452_Disk_Sense_Lines/docs/adr_history.md`. **AMENDED by Amendment A2 (ADR-0091, R0570), RATIFIED by Francesco 2026-11-24 ("a: sì, ratifico (Recommended)"):** D1's configuration gains the external drives as machine profiles (option (iii) in scope for Amiga-standard drives only); in a build with AM_EXT_DRIVES the select's application moves from the chipset to the bus (D2's row "not DF0", D3); SRC-DK1 becomes load-bearing and is resolved for node0111. Dated notes at D1 (iii), D2, D3 and the register rows.
 - **Owner release:** R0452 (split from R0449 on 2026-09-10 under Manifest §28.3; the Gate 0–2 records remain in R0449's folder).
 - **Amends in place (the complete surface):** ADR-0031 Context (`docs/adr/0031-*.md:68-71`, "No drive, no medium" → "the internal drive present, no medium"); ADR-0031 D2's absent-drive posture sentence (`:132-134` — STANDS unchanged: "no calls → read DMA waits indefinitely, DSKBYTR stays empty (faithful: no medium, no data)"); ADR-0031 D9's CIABPRB deferral (`:313-314` — **partially discharged**: the SELECT bits' meaning for the sense lines; step, side and motor stay deferred to the drive layer); ADR-0022 D1's wiring-data decision and the field comment `include/aminds/am_cia.h:177-186` (`port_a_input` bits 2–5 become derived wiring); `am_cia_port_a_pin`'s header comment (`am_cia.h:214-222` — for CIA-A bits 2–5 the value is as of the last PRA read, C-1); ADR-0022 D5's FLAG/INDEX deferral (unchanged, named).
 - **Ground truth:** AHRM node0003 and node0006 (the built-in drive; up to three additional drives), node01AA (signals when driving a disk), node01AB (device I.D., Appendix H), node01A9 (summary table: the sense pins' 1 kΩ pull-ups), node0110 (J7 pin assignment), node0111 (identification mode, Appendix E), node0112 (limitations), node0114 (the internal drive's J10 connector), node00FB (external disk connector), node018F (Table 8-5), node018E (disk subsystem timing, Chinon), node0117/node014A (CIA port maps), node0135 (PBON); R0449 Gate 0 F-KS3 (`docs/research_gate0.md`, both sweeps' complete hit lists from their output); the host evidence of this ADR (D6: the gated runs, the PRB log). The ROM's behaviour on the host model is evidence about model + ROM, never a hardware source (milestone rule 2).
@@ -107,6 +107,8 @@ The configuration alternatives, in one place (m-7):
 - **(iii) DF0 plus one or more external drives.** Out of scope: an
   external drive answers node01AB's identification sequence with its
   device I.D., which needs the drive layer's shift register.
+
+> **[Amendment A2 to ADR-0055 (ADR-0091 D1.4, D4.3, D4.4, R0570), RATIFIED by Francesco 2026-11-24 ("a: sì, ratifico (Recommended)").]** Option (iii) is IN SCOPE as machine profiles (his "a: profilo di macchina (Recommended)"), for Amiga-standard 3.5-inch external drives only: their identification, $FFFF FFFF after node0111's inversion, is RDY* LOW on all 32 iterations, so no shift register is needed for it [INF, ADR-0091 D4.3]; other units need the shift register and stay out of scope (R-XD-525). The reference profile (`am_machine_profile_a500_pal`) is still (i): DF0 alone (ADR-0091 D1.2).
 - **(iv) DF0 with a medium (an ADF).** Out of scope for R0449: the ADF
   layer is release 2 (D4); it is the configuration that boots Workbench.
 
@@ -122,6 +124,8 @@ Let `sel0` be CIA-B PB3's **pin** level (D3).
 Bit order spelled out: PA2 is bit 2 … PA5 is bit 5 of CIA-A's port A;
 with DF0 selected, PA5..PA2 read `1 1 1 0` (`port_a_input & $3C =
 $38`); otherwise `$3C`.
+
+> **[Amendment A2 to ADR-0055 (ADR-0091 D1.4, D4.3, D4.4, R0570), RATIFIED by Francesco 2026-11-24 ("a: sì, ratifico (Recommended)").]** In a build with AM_EXT_DRIVES the row "not DF0 (`sel0` = 1)" holds only while no attached external drive is selected: the bus composes the value as the AND of the answers of every attached drive whose own select (SEL0*-SEL3*, PB3-PB6) is low, `$3C` with none selected [the AND of two: INF]; with no drive attached it returns this table's values ($38 with SEL0* low, $3C otherwise). On the DF0 profile the values are this table's (ADR-0091 D4.4; spec 5.2).
 
 **The identification protocol on the unpopulated external selects —
 evidence, a source conflict, and a register row (B-1).** A program that
@@ -188,6 +192,8 @@ underflow or RESET can reach the guest stale. Readers OUTSIDE the guest
 `am_chipset_disk_sense` first — the rule ADR-0054 D4 set for
 `am_chipset_denise_sync` — and `am_cia_port_a_pin`'s header comment says
 so for CIA-A bits 2–5.
+
+> **[Amendment A2 to ADR-0055 (ADR-0091 D1.4, D4.3, D4.4, R0570), RATIFIED by Francesco 2026-11-24 ("a: sì, ratifico (Recommended)").]** In a build with AM_EXT_DRIVES the chipset no longer applies SEL0* itself: `am_chipset_disk_sense` takes the value as the bus composes it (D2's note above), and the bus reads the selects through `am_chipset_disk_drive_pins`, which then also returns PB4-PB6 (SEL1*-SEL3*). The refresh's site and timing (before every guest read of CIA-A PRA, from the pins) are unchanged (ADR-0091 D4.4; spec 5.1, 5.3).
 
 - **The pin, not the register:** a new public CIA entry
   `int am_cia_port_b_pin(const am_cia_t *cia, uint8_t bit)` — PB `bit`'s
@@ -373,6 +379,8 @@ selected (verified at Gate 4, not assumed).
 - **External drives** (configuration (iii)) need node01AB's I.D. shift
   register on RDY*, clocked by the select cycles; SRC-DK1's label
   conflict does not affect that model.
+
+> **[Amendment A2 to ADR-0055 (ADR-0091 D1.4, D4.3, D4.4, R0570), RATIFIED by Francesco 2026-11-24 ("a: sì, ratifico (Recommended)").]** Done for the Amiga-standard drive without the shift register (D1 (iii)'s note); SRC-DK1 is load-bearing from ADR-0091 (its Context 3).
 - **Other ROMs** read the same lines; the decision is the wiring.
 
 ## Register rows (entered as PROPOSED in `HISTORICAL_BOOT_MILESTONE_STATE.md` with this revision — m-9)
@@ -381,8 +389,8 @@ selected (verified at Gate 4, not assumed).
 |---|---|---|
 | **C-DK1** TK0* = 1 on DF0 (no head position modelled) | convention, PROPOSED (R0449) | a program that steps outward waiting for TK0*, or hardware evidence of a head-less answer; owner: the drive layer (Historical Boot release 2) |
 | **C-DK2** RDY* = 1 on DF0 with the motor off — the internal drive's ID answer is not in the corpus (node0111 "from an external device"); Kickstart 1.3 does not identify DF0 (host PRB log, 450 frames) | convention, PROPOSED (R0449) | a program that runs the identification sequence on SEL0*, or evidence of what an internal drive answers; owner: the drive layer |
-| **SRC-DK1** the `$0000 0000` I.D. label: "no drive present" (node0111) vs "Reserved" (node01AB); node0111 alone states the inversion; node01AB read literally (no inversion) would decode the pull-up all-ones as "Amiga standard 3.25" — the rejected reading | source conflict, no model impact, PROPOSED (R0449) | an authorized source that settles the label (the RKRM *Devices* manual, when available); owner: R0449 / the drive layer |
-| **D1's configuration** DF0 present and empty, no external drives | configuration, RATIFIED 2026-09-10 | Francesco adding a drive or a medium; owner: Francesco |
+| **SRC-DK1** the `$0000 0000` I.D. label: "no drive present" (node0111) vs "Reserved" (node01AB); node0111 alone states the inversion; node01AB read literally (no inversion) would decode the pull-up all-ones as "Amiga standard 3.25" — the rejected reading | source conflict, no model impact, PROPOSED (R0449) | an authorized source that settles the label (the RKRM *Devices* manual, when available); owner: R0449 / the drive layer *[Amendment A2 to ADR-0055 (ADR-0091 D1.4, D4.3, D4.4, R0570), RATIFIED by Francesco 2026-11-24 ("a: sì, ratifico (Recommended)"): "source conflict, no model impact, PROPOSED" becomes "load-bearing from ADR-0091; resolved for node0111 by GATE0_RESEARCH_PROTOCOL rule B-ii": node0111 is the only node that speaks to the polarity of the bits on the wire, node01AB abstains; RKRM `resources/disk.h` (V37) agrees with node0111 after its inversion for the $0000/$FFFF pair only (ADR-0091 Context 3).]* |
+| **D1's configuration** DF0 present and empty, no external drives | configuration, RATIFIED 2026-09-10 | Francesco adding a drive or a medium; owner: Francesco *[Amendment A2 to ADR-0055 (ADR-0091 D1.4, D4.3, D4.4, R0570), RATIFIED by Francesco 2026-11-24 ("a: sì, ratifico (Recommended)"): the trigger FIRED for the drives: Francesco added DF1-DF3 as machine profiles (Roadmap v2.4, "a: approvo (Recommended)"; his "a: profilo di macchina (Recommended)"); the reference profile keeps DF0 alone.]* |
 
 ## Amendment A1 (R0471, RATIFIED 2026-09-19, revision 2) — the fire-button seam D5 anticipated: a second named caller, with its own literal mask
 
