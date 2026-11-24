@@ -36,8 +36,12 @@ d963011e  The first mutant run's survivors answered (two fake defects, K46b and 
           THE CODE COMMIT: src/ is 386c38fa's; the identity, the mutants, the verify and the S2 image are read on d963011e.
 aed77d0c  verify's R0568 echo strings without apostrophes (attempt 1 of the verify failed on one); THE VERIFIED COMMIT: attempt 2
           passed on it; src/ unchanged (386c38fa's); the S2 image is built from it.
-(this)    The records: this file, docs/gate3/verify_record.txt, identity_record_d963011e.txt, mutants_d963011e.txt, cck_strict_s2.txt,
+5a9ff586  The records: this file, docs/gate3/verify_record.txt, identity_record_d963011e.txt, mutants_d963011e.txt, cck_strict_s2.txt,
           s2_image.txt, run_sheet_s2.txt; sitting_plan_a1.txt finalised; tests/target/build_s2_r0568.sh.
+c6c05e48  tests/check_usb_worker.sh no longer execs python (its EXIT trap never ran: one scratch directory left per run, 20 so far, in
+          /home/francesco/aminds-build/tmp/r0568_uw.*, left for the coordinator); output and exit codes unchanged; not re-verified
+          (the script's two ctest entries re-run: PASS, no directory left).
+(this)    This list brought up to date.
 
 
 2. RE-READS AT GATE 3 (spec 15 and A36)
