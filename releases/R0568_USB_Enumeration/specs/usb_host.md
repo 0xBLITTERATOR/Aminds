@@ -634,9 +634,7 @@ the controller is up).
   - Event Ring Full (a Host Controller Event, type 37, code 21): a note erf; nothing else (6.3's ERDP write empties it).
 
 6.12 DEAD (D13.6, D13.7): the why is one of: dma, caplen, bar, cnr, unreadable, hch, hcrst, pagesize, slots, spb, xecp,
-  usb2, psic, mem, run, cmd, hse, hce, halted, guard, ped (C3-5). The worker: R/S = 0 only if, in this order, caplen passed W1, USBSTS
-  (Revision 5, A11: psic now means A1.3.3's failures (no single symmetric 480 Mb/s PSI, or a PSI defining LS or FS);
-  xecp also the PSI dwords crossing the capability's extent.)
+  usb2, psic, mem, run, cmd, hse, hce, halted, guard, ped (C3-5). (Revision 5, A11: psic now means A1.3.3's failures (no single symmetric 480 Mb/s PSI, or a PSI defining LS or FS); xecp also the PSI dwords crossing the capability's extent.) The worker: R/S = 0 only if, in this order, caplen passed W1, USBSTS
   read now != 0xFFFFFFFF with CNR = 0, USBCMD read now != 0xFFFFFFFF with HCRST = 0; then HCH bounded 100 ms (an all-ones
   read is "unreadable", never HCH = 1); stat.dead_why, stat.state = DEAD; a dead record {why, rs=done|skipped,
   hch=0|1|unreadable}; returns 1 for ever.
