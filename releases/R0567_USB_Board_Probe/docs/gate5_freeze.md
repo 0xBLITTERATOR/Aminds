@@ -4,7 +4,7 @@ R0567, Gate 5: the freeze, 2026-11-24
 The session ran this freeze on Sonnet 5.5 (claude-sonnet-5-5), a subagent of the coordinating session (the project's .claude/settings.json
 carries no model key). The Gate Model Policy names Sonnet for Gate 5 (rule 13): no deviation here. Gates 0 and 1 ran on Opus 5.5 (recorded
 rule-14 deviations), the three blind Gate 2 passes of ADR-0089 and the three of its Amendment A1 on Opus (gate-architecture-review), Gate 3
-(both) on Opus 5.5 (gate-new-mechanism-implementation, his Q10 a), Gate 4 (docs/gate4_record.txt) collated on Sonnet 5.5 (deviation 1).
+(both) on Opus 5.5 (gate-new-mechanism-implementation, his Q10 a), Gate 4 (docs/gate4_record.md) collated on Sonnet 5.5 (deviation 1).
 
 1. His words, verbatim
 ----------------------
@@ -26,7 +26,7 @@ rule-14 deviations), the three blind Gate 2 passes of ADR-0089 and the three of 
 - Gate 3 on the corrective (docs/gate3_a1_record.txt): the code commit 1b35b5ad on main 53266ccb (R0569 FROZEN, merged in at 4356dd04); the
   records df35be49; the delivery note 8da50ab0. The full verify on a clean clone of 1b35b5ad: VERIFY_EXIT=0, 34,772 [PASS], 0 [FAIL], 2 [SKIP]
   by design (docs/gate3_a1/verify_record.txt).
-- Gate 4 (docs/gate4_record.txt): AT-1 .. AT-9 all met; AT-9 by sitting S1b, S1 VERDICT PASS on logs/r0567_s1b_usbprobe.log with his words.
+- Gate 4 (docs/gate4_record.md): AT-1 .. AT-9 all met; AT-9 by sitting S1b, S1 VERDICT PASS on logs/r0567_s1b_usbprobe.log with his words.
 - The freeze commit's build inputs equal the code commit's: git diff 1b35b5ad <this record's commit> -- src include firmware tools tests
   third_party reference CMakeLists.txt lists no file (the commits after 1b35b5ad add documents only; checked in the record's own commit
   message and re-run on the merge commit, section 5).
@@ -40,7 +40,7 @@ rule-14 deviations), the three blind Gate 2 passes of ADR-0089 and the three of 
   not reached. The probe's chain, with the release guarded and the root-complex registers read only after it: the link came up, the VL805
   answered (id 0x34831106), the notify (form A) gave w50 0x000138c0, the controller was alive (HCIVERSION 0x0100), HCRST, Run, a No Op and an
   Enable Slot both code 1, a disable; Workbench 1.3 reached the desktop and the pointer moved with the mouse (his words).
-  Full reading: docs/gate4/s1b_record.txt, s1b_reader_output.txt, docs/gate4_record.txt section 2.
+  Full reading: docs/gate4/s1b_record.txt, s1b_reader_output.txt, docs/gate4_record.md section 2.
 - The limit A1.10 declared stands: S1b does not prove that the root-complex reads with the bridge in reset caused S1's minute and its
   asynchronous error; it shows that without those reads neither occurs.
 
