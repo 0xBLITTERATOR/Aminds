@@ -3,7 +3,7 @@ R0568 - NATIVE USB INPUT, P3: ENUMERATION ON CORE 3 (the worker, the xHCI host, 
 
 Status (2026-11-24, placement begun): the N-9 change's mechanical check applied as a second dated change (1091acc2: C-7
 fix (a), C-8, N-9, N-10; his "a: confermo le due letture (Recommended)"). Gate 1 placement, PART DONE: ADR-0090 with
-Amendment A1 placed as RATIFIED (docs/adr/0090-native-usb-host-stack.txt, to be converted to .md); ADR-0088 Addenda A1
+Amendment A1 placed as RATIFIED (docs/adr/0090-native-usb-host-stack.md, to be converted to .md); ADR-0088 Addenda A1
 and A2 appended as RATIFIED. NOT YET DONE: the dated notes of ADR-0090's Amends table and of A1's table in the other
 ADRs and state files; spec revision 5 applied to specs/usb_host.md; then Gate 3 proper (tests, code, mutants, identity,
 verify, the S2 image, the run sheet). (2026-11-24: the status below said placement was next, true only until it began.
