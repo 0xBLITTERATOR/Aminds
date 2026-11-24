@@ -1,6 +1,14 @@
 R0568 - NATIVE USB INPUT, P3: ENUMERATION ON CORE 3 (the worker, the xHCI host, the hub and its TT, plug and unplug)
 ====================================================================================================================
 
+Status (2026-11-24, after A1's Gate 2 attempt 1): ADR-0090 AMENDMENT A1 AT DRAFT 2, with ADR-0088 ADDENDUM A2 (draft 1),
+texts only, no code. The blind Gate 2 attempt 1 on draft 1 returned BLOCKED (B-1, B-2, C-1..C-7, N-1..N-12;
+docs/gate3/a1_blind_review_1.md); every finding disposed by id (docs/gate3/a1_response_1.txt), with his answers B-2 "a:
+aggiunta all'ADR-0088 (Recommended)", C-4 and N-9 "a: fermare il controller (Recommended)", C-1 "a: no, si scrive NON
+SEPARABILE (Recommended)", C-5 kept as ratified (docs/gate3/risposte_a1_impact.md). Revised: the A1 draft, the spec delta
+(draft 2), the S2 sheet, his sheet (one question, neutral). Next: the coordinator's narrow blind re-review, then his
+ratification. (2026-11-24: the status below said draft 1 was next to a blind Gate 2, true only until attempt 1. Fixed,
+not worked around.)
 Status (2026-11-24, later): ADR-0090 AMENDMENT A1 DRAFTED, texts only, no code (docs/adr_0090_a1_draft.txt; the spec's
 revision 5 as a delta, specs/usb_host_rev5_delta.txt; the S2 sheet revised, docs/gate3/sitting_plan_a1.txt; his sheet
 docs/gate3/ratifica_a1.txt, one question). It carries his answers of 2026-11-24 (docs/gate3/risposte_a1_impact.md): X-1
@@ -119,8 +127,9 @@ ACCEPTANCE (final; spec 13)
         answer: the release records it and a corrective release follows (Roadmap §9B, Contingency).
 - AT-11 ADR-0088's owed row (the four USB 2.0 package files) discharged, the Gate 2 reviewer accepting
         docs/gate0/sources_r0568.md §2.
-- AT-1b (ADR-0090 A1, draft) ADR-0090 Amendment A1 RATIFIED after a blind Gate 2, before any code of A1's. AT-4 read by A1.4:
-        the den and flip scans add no new rejection on U's ELF (F-1, W9-4 on the shipped ELF, recorded separately). AT-10's
+- AT-1b (ADR-0090 A1, draft 2) ADR-0090 Amendment A1 and ADR-0088 Addendum A2 RATIFIED after a blind Gate 2, before any code
+        of A1's. AT-4 read by A1.4: the den scan adds no new rejection on U's ELF (F-1, W9-4 on the shipped ELF,
+        recorded separately); the flip scan passes, as ratified. AT-10's
         rows run to H31 (A1.6).
 - AT-12 Every [P2:Hn] of ADR-0090 re-read against S1's reading and recorded before the S2 image is built; in the
         stacked case of his D2 (a), ADR-0090 D15.5's tolerance rule applied instead, and read_s2.py run with --s1 on boot
@@ -154,7 +163,7 @@ GATES
 | 0 research | DONE 2026-11-23 | Opus 5.5 (rule-14 deviation) | docs/gate0_research.md, docs/gate0/ |
 | 1 specification | DONE 2026-11-23 | Opus 5.5 (rule-14 deviation) | docs/adr_0090_draft.md, docs/adr_0088_a1_draft.md, specs/usb_host.md, docs/gate1/ |
 | 2 blind review, ratification | PASSED (attempts 1-3 BLOCKED, applied, revisions 2-4; the mechanical check of attempt 3's lines); RATIFIED 2026-11-23 | Opus (gate-architecture-review) | docs/gate2/, docs/gate0/risposte.md |
-| 3 tests and implementation | STOPPED AT STEP 1, 2026-11-24; his answers received; ADR-0090 A1 drafted, to a blind Gate 2 and his ratification before step 2 | Opus (gate-new-mechanism-implementation) | docs/gate3/a1_impact.md, docs/adr_0090_a1_draft.txt |
+| 3 tests and implementation | STOPPED AT STEP 1, 2026-11-24; ADR-0090 A1 at draft 2 and ADR-0088 A2 drafted after A1's Gate 2 attempt 1 (BLOCKED, disposed); a narrow re-review and his ratification before step 2 | Opus (gate-new-mechanism-implementation) | docs/gate3/a1_impact.md, docs/adr_0090_a1_draft.txt |
 | 4 acceptance (host + S2) | - | Opus; the sitting is his | - |
 | 5 freeze | - | Sonnet | - |
 

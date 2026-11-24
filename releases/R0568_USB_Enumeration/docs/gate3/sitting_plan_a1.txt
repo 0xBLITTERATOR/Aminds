@@ -1,8 +1,10 @@
 R0568 - PIANO DELLA SEDUTA S2 (l'enumerazione USB sul core 3) - REVISIONE 4, CON L'EMENDAMENTO A1
 ================================================================================================
 
-Data: 2026-11-24. BOZZA: va col testo dell'emendamento A1 dell'ADR-0090 (docs/adr_0090_a1_draft.txt) e con la revisione 5
-della specifica (specs/usb_host_rev5_delta.txt), prima al Gate 2 cieco e poi alla tua ratifica. Sostituisce per la S2 il
+Data: 2026-11-24, bozza 2 (dopo il primo Gate 2 cieco dell'emendamento: docs/gate3/a1_blind_review_1.md, le risposte in
+docs/gate3/a1_response_1.txt). BOZZA: va col testo dell'emendamento A1 dell'ADR-0090 (docs/adr_0090_a1_draft.txt), con la
+revisione 5 della specifica (specs/usb_host_rev5_delta.txt) e con l'aggiunta A2 dell'ADR-0088 (docs/adr_0088_a2_draft.txt),
+prima al Gate 2 cieco e poi alla tua ratifica. Sostituisce per la S2 il
 piano del Gate 1 (docs/gate1/sitting_plan.md), di cui tiene tutto quello che non e' scritto diverso qui.
 NON E' DA AVVIARE: l'immagine si costruisce al Gate 3 solo dopo la tua ratifica dell'emendamento A1. Tutti i passi sulla
 scheda sono tuoi: io non collego, non carico e non avvio niente.
@@ -54,28 +56,37 @@ CHE COSA CAMBIA CON L'EMENDAMENTO A1 (le tue risposte del 2026-11-24)
   memoria e bus master spenti (come in R0567: "a: sì, come in R0567"). Nel log: "cmd=" sulla riga del messaggio (S1 e S1b:
   0x00100146) e "cmd0=" sulla riga della BAR (atteso 0x00000000/0x00100000). Sono informazioni, non condizioni.
 - Le velocita' USB 2 (la tua "a: convenzione dichiarata"): il core 3 legge e scrive nel log la parola PSI del
-  controller (la riga "[USBH] psi ..."), prende da li' il valore dell'alta velocita' (l'hub dentro il VL805), e per la
-  tastiera e il mouse (bassa velocita') e il joystick (piena velocita') dietro l'hub usa 2 e 1, una convenzione dichiarata:
-  la specifica xHCI 1.2c non li definisce in questo caso; Linux, U-Boot e Circle usano questi valori. La S2 e' la
-  conferma.
+  controller (la riga "[USBH] psi ...", a 10h e solo li': la tua "a: fermare il controller"), prende da li' il valore
+  dell'alta velocita' (l'hub dentro il VL805), e per la tastiera e il mouse (bassa velocita') e il joystick (piena
+  velocita') dietro l'hub usa 2 e 1, una convenzione dichiarata. La specifica xHCI 1.2c non li definisce in questo caso
+  [PRIMARIA]; la sua appendice I.4.8 li mostra come testo tolto nella 1.2 [PRIMARIA, letta dalla geometria del PDF, non da
+  una pagina resa]; Linux, U-Boot e Circle li usano [IPOTESI, ammessi dall'aggiunta A2 dell'ADR-0088, la tua "a:
+  aggiunta all'ADR-0088"]. Per ogni dispositivo il log scrive una riga "[USBH] addr ..." quando ha avuto il suo indirizzo,
+  col valore usato (sctx=). La S2 e' la conferma.
 
-LE DUE SMENTITE, SCRITTE PRIMA DELLA SEDUTA (ipotesi H30 e H31 dell'emendamento A1)
+LE DUE ATTESE E I LORO SEGNI, SCRITTI PRIMA DELLA SEDUTA (ipotesi H30 e H31 dell'emendamento A1)
 - H30, la parola PSI. Atteso: "[USBH] psi ... psic=1 d=<la parola a 10h> ... hs=3", parola simmetrica a 480 Mb/s.
   SMENTITA se la riga psi e' seguita da "[USBH] dead why=psic" all'avvio del controller: allora non si enumera niente
   (C1 FAIL). La riga psi dice dove sta la parola: con d=0x00000000 e past=0x01E00023 la parola e' a 14h e non a 10h.
-- H31, la convenzione per bassa e piena velocita'. Attesa: tastiera, mouse e joystick ognuno con la sua riga "dev ...
-  sctx=2" (tastiera e mouse) o "sctx=1" (joystick). SMENTITA se TUTTI i dispositivi a bassa o piena velocita' dietro
-  l'hub sono lasciati al passo E6 (righe "err ... step=E6 ... try=2 act=abandon" e "gone ... reason=abandon") mentre
-  l'hub stesso c'e' (le sue righe dev e hub): allora T2 FAIL ("meno di tre dispositivi"). Se solo alcuni sono lasciati e
-  altri no, il lettore scrive "mixed" con la lista: e' un'informazione da capire, non una smentita.
-- In entrambi i casi l'avvio e' VALIDO e NON si ripete: e' la risposta della scheda, e segue una release correttiva.
+- H31, la convenzione per bassa e piena velocita'. Atteso: tastiera, mouse e joystick ognuno con la sua riga "[USBH] addr
+  ... sctx=2" (bassa velocita') o "sctx=1" (piena velocita'). Se NESSUNO dei dispositivi lenti dietro l'hub ha la sua riga
+  addr, almeno uno e' lasciato al passo E6 (righe "err ... step=E6 ... try=2 act=abandon" e "gone ... reason=abandon") e
+  l'hub stesso c'e' (le sue righe addr e hub), il lettore scrive "H20/H31 NOT SEPARABLE" (NON SEPARABILE, la tua "a: no, si
+  scrive NON SEPARABILE"): la causa puo' essere la convenzione (H31), il VL805 che non instrada per la Route String (H20),
+  il TT dell'hub (H23) o i campi del genitore nel contesto; da questa lettura non si distinguono, e T2 e' FAIL ("meno di tre
+  dispositivi"). Se solo alcuni hanno la riga addr e altri no, il lettore scrive "mixed" con la lista: un'informazione.
+- H30 e H31 sono ATTESE, non condizioni: non entrano nel verdetto da sole. Quello che le smentirebbe fa pero' fallire una
+  regola (C1 per H30, T2 per H31), e allora l'avvio e' VALIDO, NON si ripete, e segue una release correttiva (per H31, il
+  suo primo passo e' separare le cause).
 
 ESITO DELLA SEDUTA, DECISO PRIMA (read_s2.py riceve anche la tua risposta: demo come sempre si/no)
 - "S2 VERDICT PASS" vuol dire quello che diceva il piano del Gate 1 (il PCIe e il firmware del VL805 come alla S1b; il
   controller partito sul core 3 e mai fermo; l'hub dentro il VL805 enumerato per primo; tastiera, mouse e joystick
   enumerati dietro l'hub, ognuno con indirizzo, velocita', porta e VID:PID; i rapporti HID arrivati da tutti e tre; lo
   stacco e il riattacco del joystick visti, con i rapporti dopo; nessun dispositivo abbandonato; nessun "dead", FATAL o
-  "WARNING flip-mbox"; lo stack del core 3 sotto 4 KiB; la demo come sempre), e in piu' H30 e H31 confermate.
+  "WARNING flip-mbox"; lo stack del core 3 sotto 4 KiB; la demo come sempre). H30 e H31 non sono condizioni (sopra):
+  attese "CONFIRMED", possono uscire diverse accanto a un PASS (per esempio H30 smentita da un campo che non serve, o H31
+  "mixed").
 
   quello che stampa read_s2.py + quello che vedi tu              | che cosa e'                  | dopo
   ---------------------------------------------------------------+------------------------------+---------------------------
@@ -84,8 +95,9 @@ ESITO DELLA SEDUTA, DECISO PRIMA (read_s2.py riceve anche la tua risposta: demo 
                                                                  |  disturbato la macchina)     |
   FAIL C1 con "dead why=psic" e la riga psi prima                | NON PASSA; H30 SMENTITA      | release correttiva (la
                                                                  |  (la parola PSI)             |  riga psi dice perche')
-  FAIL T2 con tutti i dispositivi lenti lasciati al passo E6     | NON PASSA; H31 SMENTITA      | release correttiva (la
-   e l'hub presente                                              |  (la convenzione 1/2)        |  convenzione e' sbagliata)
+  FAIL T2 con tutti i dispositivi lenti lasciati al passo E6     | NON PASSA; "H20/H31 NOT      | release correttiva: per
+   e l'hub presente                                              |  SEPARABLE" (una di quattro  |  prima separa le cause
+                                                                 |  cause, non si sa quale)     |
   FAIL in un'altra regola (l'hub non c'e', zero rapporti da un   | NON PASSA: VERDICT FAIL con  | release correttiva
    dispositivo usato, lo stacco o il riattacco non visti, un     |  il nome della regola        |
    dispositivo abbandonato, "dead", FATAL, WARNING flip-mbox)    |                              |
