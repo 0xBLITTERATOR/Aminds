@@ -1,7 +1,11 @@
 R0567 - NATIVE USB INPUT, P2: THE BOARD PROBE (PCIe, the VL805's firmware, the xHCI)
 =====================================================================================
 
-Status (2026-11-23, later): GATE 3 ON THE CORRECTIVE DONE at the host layer (Opus 5.5, the gate-new-mechanism-implementation
+Status (2026-11-24): FROZEN 2026-11-24. Sitting S1b PASSED (S1 VERDICT PASS on r0567_s1b_usbprobe.log; his words "desktop sì; puntatore sì"; docs/gate4/s1b_record.txt),
+Gate 4 read AT-1..AT-9 all met (docs/gate4_record.txt), and Francesco decided the freeze: "a: congela e unisci (Recommended)" (docs/gate5_freeze.txt, with
+the identity, the register and what is not read on the board). Merged to main; the shipped image stays kernel8-r0569-shipped.img; no tag, no Reference change.
+Next: P3, R0568. (2026-11-24: the status below said sitting S1b was next, true only until it sat. Fixed, not worked around.)
+Before it: Status (2026-11-23, later): GATE 3 ON THE CORRECTIVE DONE at the host layer (Opus 5.5, the gate-new-mechanism-implementation
 subagent; docs/gate3_a1_record.txt, docs/gate3_a1/). main (53266ccb, R0569 FROZEN) merged in at 4356dd04; the code commit 1b35b5ad
 (S0 reads SW_INIT_1 alone, the release guarded, S1r after it, isr_a on L1-L4, S5's Command-half check, DISABLE from the first notify,
 S8's pre-sizing Command write, usbp_hw_now_sync; the fake, 51 T-SEQ scenarios, the reader, K29-K38). Every host row passes: tests first
@@ -114,8 +118,8 @@ GATES
 | 4 acceptance (host + S1) | S1 FAILED 2026-11-23 (RESULT FAIL step=S3 reason=serror) | Opus; the sitting is his | docs/gate4/s1_record.txt, s1_hang_investigation.txt |
 | 1 reopened by ADR-0089 Amendment A1 | DONE 2026-11-23: A1 drafted (drafts 1-4), blind Gate 2 attempts 1-3 (attempt 3 PASS WITH CONDITIONS, applied), RATIFIED 2026-11-23 (D1 a, D-B1 a, D2 a, D3 a); placed with the spec's revision 5 and the S1b sheet | Opus 5.5 (rule-14 deviation) | docs/adr_0089_a1_draft.txt, specs/usb_probe_rev5_delta.txt, docs/gate4/, docs/adr/0089-native-usb-board-probe.md (AMENDMENT A1) |
 | 3 on the corrective | DONE 2026-11-23 (host layer; code 1b35b5ad on main 53266ccb merged at 4356dd04; verify VERIFY_EXIT=0) | Opus 5.5 (gate-new-mechanism-implementation) | docs/gate3_a1_record.txt, docs/gate3_a1/, docs/gate3/run_sheet_s1b.txt |
-| 4 acceptance (host + S1b) | - | Opus; the sitting is his | - |
-| 5 freeze | - | Sonnet | - |
+| 4 acceptance (host + S1b) | DONE 2026-11-24: S1b PASS ("desktop sì; puntatore sì"), AT-1..AT-9 met | Sonnet 5.5 collated (rule-14 deviation); the sitting his | docs/gate4_record.txt, docs/gate4/s1b_record.txt, s1b_reader_output.txt |
+| 5 freeze | FROZEN 2026-11-24 ("a: congela e unisci (Recommended)") | Sonnet 5.5 | docs/gate5_freeze.txt |
 
 ACCEPTANCE (final at Gate 1; spec 13)
 - AT-1 ADR-0089 RATIFIED after a blind Gate 2, before any code (D4's (a) or his change of it).
