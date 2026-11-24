@@ -5192,12 +5192,12 @@ add_custom_target(verify
     COMMAND $<TARGET_FILE:test_dm_longname_look>
     COMMAND $<TARGET_FILE:test_dm_longname_swap>
     COMMAND $<TARGET_FILE:test_dm_longname_fat>
-    COMMAND ${CMAKE_COMMAND} -E echo "Running R0570 DF1-DF3 as machine profiles - the unit facts, the merged word, D-PBON's convention, the hash, ADR-0091..."
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0570 DF1-DF3 as machine profiles - the unit facts, the merged word, the D-PBON convention, the hash, ADR-0091..."
     COMMAND $<TARGET_FILE:test_xd_units>
-    COMMAND ${CMAKE_COMMAND} -E echo "Running R0570 the XD layouts - offsetof(denise) in the XD and the XD+cores machines, ADR-0091 D4.1, ADR-0080 D3.3..."
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0570 the XD layouts - the offset of Denise in the XD and the XD+cores machines, ADR-0091 D4.1, ADR-0080 D3.3..."
     COMMAND $<TARGET_FILE:test_xd_layout>
     COMMAND $<TARGET_FILE:test_cores_xd_layout>
-    COMMAND ${CMAKE_COMMAND} -E echo "Checking R0570 the release-local hunk check - every XD hunk under AM_EXT_DRIVES (retired at the freeze)..."
+    COMMAND ${CMAKE_COMMAND} -E echo "Checking R0570 the release-local hunk check - every XD hunk under AM_EXT_DRIVES, retired at the freeze..."
     COMMAND bash ${R0570_TESTS}/check_xd_hunks.sh
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0542 Part B the cores board structure - the wiring, the loop prints, the image kinds, the token table, the pair noinline, ADR-0081 D10.6-D10.7, D17..."
     COMMAND bash ${CMAKE_SOURCE_DIR}/tests/check_cores_board_structure.sh
