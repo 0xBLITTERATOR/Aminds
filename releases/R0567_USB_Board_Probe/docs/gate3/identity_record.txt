@@ -1,0 +1,71 @@
+R0567 GATE 3 - THE IDENTITY PROOF (T-ID; spec 9; AT-2, AT-3)
+==============================================================
+
+Model in force: Opus 5.5 (claude-opus-5-5), the gate-new-mechanism-implementation subagent (his Q10 a).
+Command (from the work tree, the script of commit c8b312af):
+  TMPDIR=/home/francesco/aminds-build/tmp bash releases/R0567_USB_Board_Probe/tests/host/build_identity_r0567.sh 70ea5d12 0e509714 \
+      /home/francesco/aminds-build/r0567-identity-out2
+B = 70ea5d12 (AT-1, docs only; its code is main 09a66ad7's, R0566 merged). R = 0e509714 (the code commit).
+Run twice. The first run (out-dir r0567-identity-out, the script of 0e509714) read P-1, I1, I2 PASS and FAILED two rows of its own:
+I3's banner row (the script looked for the configuration string with brackets, which the image does not hold) and the
+check_den_worker.sh rows (a pre-existing W9-4 failure on the SHIPPED F image itself, below). Both are recorded as test-authoring and
+finding items in docs/gate3_record.txt (section 6); the script was fixed in c8b312af and run again. The probe image of the two runs is
+cmp-identical (sha256 175b3acc...): the build is reproducible.
+
+THE FINDING CARRIED BY THE den-worker ROWS. tests/check_den_worker.sh (R0541's W1-W9 scan of the cores worker; not in verify, it needs
+a board ELF) FAILS on the shipped F ELF at R, and so at B, the F ELF being cmp-identical at B and R (sha256 7e767ea2...): row W9-4,
+"every branch target in the fixed allow-list: am_denise_replay: bl to den_load_words, outside the allow-list". den_load_words is a
+static function of src/machine/am_denise.c (since R0446/R0518) that the compiler now emits out of line. This predates R0567 and is
+outside its declared regions; it is NOT amended here. R0567's claim is narrower and holds: the probe ELF's scan prints exactly the
+shipped F ELF's rows (8 PASS, W9-4 FAIL on both, addresses masked): the probe adds no rejection. check_flip_worker.sh passes on both.
+For the coordinating session: when the den-worker scan last passed, and whether its allow-list or the build is to change, is a
+question for a release of its own.
+
+The record as the script wrote it (identity_record.txt):
+  === build_identity_r0567.sh: B 70ea5d1235aa, R 0e509714cd2b; SOURCE_DATE_EPOCH=1795003200; -j2; T=/home/francesco/aminds-build/tmp/r0567-identity/t ===
+    toolchain: aarch64-none-elf-gcc (Arm GNU Toolchain 15.2.Rel1 (Build arm-15.86)) 15.2.1 20251203 (/home/francesco/.local/opt/arm-gnu-toolchain-15.2.rel1-aarch64-aarch64-none-elf/bin)
+    cmake:     cmake version 3.31.6
+    F name r0565-f (from releases/R0565_Games_Corrections/tests/target/build_shipped_r0565.sh at B), H name r0567-h, probe name r0567-s1-usbprobe; ROM and diskette by name only
+  === B = 70ea5d1235aa639a02a6307f08e934c4040354e5 extracted into /home/francesco/aminds-build/tmp/r0567-identity/t ===
+    [INFO] B F: built
+    [INFO] B H: built
+    [INFO] B boot: built
+  === R = 0e509714cd2b9aac861ab6cc5051728244e30520 extracted into /home/francesco/aminds-build/tmp/r0567-identity/t ===
+    [INFO] R F: built
+    [INFO] R H: built
+    [INFO] R boot: built
+    [INFO] R probe: built
+  === P-1: the default images (R0566's P-1) ===
+    [PASS] P-1 (a) F kernel8.img cmp-identical at B and R, 955612 B, sha256 84efe43b040ef9fc4627933c229d4105a8854e501bd39f94c3ee4a0d2c97596d
+    [PASS] P-1 (a) F aminds_rpi4_boot.elf cmp-identical at B and R, 1100520 B, sha256 7e767ea2299135066057992d26862445317eb0bbbb1027ed4bdfa863162cd8a5
+    [PASS] P-1 (a) H kernel8.img cmp-identical at B and R, 962208 B, sha256 4bc61db6f81697810ba8e2a7feb2237abad89e47a20f81907647c268e381bc4f
+    [PASS] P-1 (a) H aminds_rpi4_boot.elf cmp-identical at B and R, 1107040 B, sha256 4e10dfc97ea53582abea7902ccf5f61bf662c68785850cfb34d4895740e5e762
+    [PASS] P-1 (a) boot kernel8.img cmp-identical at B and R, 641620 B, sha256 046301c10dbd67003d0aad60e851448c2ae494b3cf1dd016ae38cf52dab46347
+    [PASS] P-1 (a) boot aminds_rpi4_boot.elf cmp-identical at B and R, 781360 B, sha256 f31116ac062db2b1845706fb22e60392738cb1739b0860dd67f6b0ae52f24ce0
+    [PASS] P-1 (b) B F's configure log carries 'R0546 flip: ON, cut: ON, cal: OFF', 'R0542 cores: ON', 'R0564 disk menu: ON'
+    [PASS] P-1 (b) B F's banner has no usb-probe=on
+    [PASS] P-1 (b) R F's configure log carries 'R0546 flip: ON, cut: ON, cal: OFF', 'R0542 cores: ON', 'R0564 disk menu: ON'
+    [PASS] P-1 (b) R F's banner has no usb-probe=on
+    [PASS] P-1 B H carries board-hash=on
+    [PASS] P-1 B H's build identity reads unknown-dirty (an extract, not a repository)
+    [PASS] P-1 R H carries board-hash=on
+    [PASS] P-1 R H's build identity reads unknown-dirty (an extract, not a repository)
+  === R0567's rows ===
+    [PASS] I1 F's kernel8.img at R has the shipped image's sha256 84efe43b040ef9fc4627933c229d4105a8854e501bd39f94c3ee4a0d2c97596d (kernel8-r0565-shipped.img)
+    [PASS] I1 F's kernel8.img is cmp-identical to /home/francesco/aminds-target-images/kernel8-r0565-shipped/kernel8-r0565-shipped.img (read only)
+    [PASS] I2 R F: none of the ELF's 1553 symbols matches usbp_|usb_probe|pcie_rpi4|am_fb_rpi4_probe_property
+    [PASS] I2 R H: none of the ELF's 1561 symbols matches usbp_|usb_probe|pcie_rpi4|am_fb_rpi4_probe_property
+    [PASS] I2 R boot: none of the ELF's 1447 symbols matches usbp_|usb_probe|pcie_rpi4|am_fb_rpi4_probe_property
+    [PASS] I3 the probe image builds at R: kernel8.img 984488 B, sha256 175b3acc4928c525434ad94f30cc52cd809f3db80e5460415e69ff165bb79ec4; ELF sha256 ba11ea15a9f30438d00fadcc296ef9175553231b2ea8de4171db3a0685015b0b
+    [PASS] I3 its banner configuration: layout=default kickstart=yes music=on stages=off smp=on smp-cores=on flip-core=on flip-cut=on disk-menu=on usb-probe=on disk=Wb13_1.adf
+    [PASS] I3 usbp_dma at 0x0000000000b50000, 64 KiB-aligned, 0000000000085000 = 544,768 bytes, below 0xC0000000: yes
+    [PASS] I3 tools/check_rpi4_boot_image.sh passes on the probe image (41 PASS; .bss is 10956632 bytes)
+    [INFO] I3 tests/check_den_worker.sh on the probe ELF: exit 1, 8 PASS, 1 FAIL: [FAIL] W9-4 every branch target in the fixed allow-list: am_denise_replay: bl to den_load_words, outside the allow-lis
+    [INFO] I3 tests/check_den_worker.sh on the F ELF: exit 1, 8 PASS, 1 FAIL: [FAIL] W9-4 every branch target in the fixed allow-list: am_denise_replay: bl to den_load_words, outside the allow-lis
+    [PASS] I3 tests/check_den_worker.sh: the probe ELF's rows equal the shipped F ELF's (8 PASS, 1 FAIL on both): the probe adds no rejection
+    [INFO] I3 tests/check_flip_worker.sh on the probe ELF: exit 0, 11 PASS, 0 FAIL
+    [INFO] I3 tests/check_flip_worker.sh on the F ELF: exit 0, 11 PASS, 0 FAIL
+    [PASS] I3 tests/check_flip_worker.sh: the probe ELF's rows equal the shipped F ELF's (11 PASS, 0 FAIL on both): the probe adds no rejection
+    [PASS] I3 tests/check_flip_worker.sh passes on the probe ELF (F5's peripheral window, F7's whole-image census)
+    [PASS] I3 T-STRUCT with --elf on the probe ELF: [PASS] (d): no exclusive or LSE instruction in the 2 objects and the ELF's 7 probe functions [PASS] (e): no memset, memcpy or memmove in the 2 objects and the ELF's 7 probe functions 
+  R0567 IDENTITY: PASS

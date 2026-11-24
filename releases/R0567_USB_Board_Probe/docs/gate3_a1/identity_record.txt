@@ -1,0 +1,55 @@
+R0567 GATE 3 ON ADR-0089 AMENDMENT A1 - THE IDENTITY PROOF (AT-2, AT-3; spec 9; delta B9)
+==========================================================================================
+
+Command (work tree /home/francesco/aminds-build/r0567-gate0-wt, the script at 1b35b5ad):
+  TMPDIR=/home/francesco/aminds-build/tmp nice -n 19 bash releases/R0567_USB_Board_Probe/tests/host/build_identity_r0567.sh 53266ccb 1b35b5ad <out>
+B = 53266ccb (main, R0569 FROZEN); R = 1b35b5ad (the code commit on the corrective). Exit 0. The output, verbatim:
+
+  === build_identity_r0567.sh: B 53266ccbafc3, R 1b35b5ad717c; SOURCE_DATE_EPOCH=1795003200; -j2; T=/home/francesco/aminds-build/tmp/r0567-identity/t ===
+    toolchain: aarch64-none-elf-gcc (Arm GNU Toolchain 15.2.Rel1 (Build arm-15.86)) 15.2.1 20251203 (/home/francesco/.local/opt/arm-gnu-toolchain-15.2.rel1-aarch64-aarch64-none-elf/bin)
+    cmake:     cmake version 3.31.6
+    F name r0569-f (from releases/R0569_Disk_Menu_Long_Names/tests/target/build_shipped_r0569.sh at B), H name r0567-h, probe name r0567-s1b-usbprobe; ROM and diskette by name only
+  === B = 53266ccbafc30ed2b477627f1c29eabe2ffb0c8d extracted into /home/francesco/aminds-build/tmp/r0567-identity/t ===
+    [INFO] B F: built
+    [INFO] B H: built
+    [INFO] B boot: built
+  === R = 1b35b5ad717c6c36386e54a6b4f0a53fd3898730 extracted into /home/francesco/aminds-build/tmp/r0567-identity/t ===
+    [INFO] R F: built
+    [INFO] R H: built
+    [INFO] R boot: built
+    [INFO] R probe: built
+  === P-1: the default images (R0566's P-1) ===
+    [PASS] P-1 (a) F kernel8.img cmp-identical at B and R, 955620 B, sha256 daf1645b552206406cac621abf6eec9b7b48480a770aab1a3cf9dda6dfbb8c0a
+    [PASS] P-1 (a) F aminds_rpi4_boot.elf cmp-identical at B and R, 1100528 B, sha256 a84c6bf7c1cd680d71c5646df09233d13352fffd07ba75b9aefd0ab4705287f3
+    [PASS] P-1 (a) H kernel8.img cmp-identical at B and R, 964264 B, sha256 6e94b78f3d6a825f23026f376179a5df8844aeadd1db9b396d08825e2de31e62
+    [PASS] P-1 (a) H aminds_rpi4_boot.elf cmp-identical at B and R, 1109096 B, sha256 28b4c653ce720545d0eb1c3cab391dfa7a8927325fa09e52263c6c759c111edb
+    [PASS] P-1 (a) boot kernel8.img cmp-identical at B and R, 641620 B, sha256 046301c10dbd67003d0aad60e851448c2ae494b3cf1dd016ae38cf52dab46347
+    [PASS] P-1 (a) boot aminds_rpi4_boot.elf cmp-identical at B and R, 781360 B, sha256 f31116ac062db2b1845706fb22e60392738cb1739b0860dd67f6b0ae52f24ce0
+    [PASS] P-1 (b) B F's configure log carries 'R0546 flip: ON, cut: ON, cal: OFF', 'R0542 cores: ON', 'R0564 disk menu: ON'
+    [PASS] P-1 (b) B F's banner has no usb-probe=on
+    [PASS] P-1 (b) R F's configure log carries 'R0546 flip: ON, cut: ON, cal: OFF', 'R0542 cores: ON', 'R0564 disk menu: ON'
+    [PASS] P-1 (b) R F's banner has no usb-probe=on
+    [PASS] P-1 B H carries board-hash=on
+    [PASS] P-1 B H's build identity reads unknown-dirty (an extract, not a repository)
+    [PASS] P-1 R H carries board-hash=on
+    [PASS] P-1 R H's build identity reads unknown-dirty (an extract, not a repository)
+  === R0567's rows ===
+    [PASS] I1 F's kernel8.img at R has the shipped image's sha256 daf1645b552206406cac621abf6eec9b7b48480a770aab1a3cf9dda6dfbb8c0a (kernel8-r0569-shipped.img)
+    [PASS] I1 F's kernel8.img is cmp-identical to /home/francesco/aminds-target-images/kernel8-r0569-shipped/kernel8-r0569-shipped.img (read only)
+    [PASS] I2 R F: none of the ELF's 1553 symbols matches usbp_|usb_probe|pcie_rpi4|am_fb_rpi4_probe_property
+    [PASS] I2 R H: none of the ELF's 1561 symbols matches usbp_|usb_probe|pcie_rpi4|am_fb_rpi4_probe_property
+    [PASS] I2 R boot: none of the ELF's 1447 symbols matches usbp_|usb_probe|pcie_rpi4|am_fb_rpi4_probe_property
+    [PASS] I3 the probe image builds at R: kernel8.img 986816 B, sha256 fb4d227e69185d7d41ea38828fac17257ac253f43131eb2819ecfec031e99520; ELF sha256 aea7419daa398a0236009ba2a7cbf648e00615af2fc6ea8fffad1d6361570c2d
+    [PASS] I3 its banner configuration: layout=default kickstart=yes music=on stages=off smp=on smp-cores=on flip-core=on flip-cut=on disk-menu=on usb-probe=on disk=Wb13_1.adf
+    [PASS] I3 usbp_dma at 0x0000000000b50000, 64 KiB-aligned, 0000000000085000 = 544,768 bytes, below 0xC0000000: yes
+    [PASS] I3 tools/check_rpi4_boot_image.sh passes on the probe image (41 PASS; .bss is 10954304 bytes)
+    [INFO] I3 tests/check_den_worker.sh on the probe ELF: exit 1, 8 PASS, 1 FAIL: [FAIL] W9-4 every branch target in the fixed allow-list: am_denise_replay: bl to den_load_words, outside the allow-lis
+    [INFO] I3 tests/check_den_worker.sh on the F ELF: exit 1, 8 PASS, 1 FAIL: [FAIL] W9-4 every branch target in the fixed allow-list: am_denise_replay: bl to den_load_words, outside the allow-lis
+    [PASS] I3 tests/check_den_worker.sh: the probe ELF's rows equal the shipped F ELF's (8 PASS, 1 FAIL on both): the probe adds no rejection
+    [INFO] I3 tests/check_flip_worker.sh on the probe ELF: exit 0, 11 PASS, 0 FAIL
+    [INFO] I3 tests/check_flip_worker.sh on the F ELF: exit 0, 11 PASS, 0 FAIL
+    [PASS] I3 tests/check_flip_worker.sh: the probe ELF's rows equal the shipped F ELF's (11 PASS, 0 FAIL on both): the probe adds no rejection
+    [PASS] I3 tests/check_flip_worker.sh passes on the probe ELF (F5's peripheral window, F7's whole-image census)
+    [PASS] I3 T-STRUCT with --elf on the probe ELF: [PASS] (d): no exclusive or LSE instruction in the 2 objects and the ELF's 8 probe functions [PASS] (e): no memset, memcpy or memmove in the 2 objects and the ELF's 8 probe functions 
+  R0567 IDENTITY: PASS
+  rc=0

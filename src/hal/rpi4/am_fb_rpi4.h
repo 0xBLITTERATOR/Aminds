@@ -481,6 +481,17 @@ int am_fb_rpi4_query_firmware_revision(uint32_t *out_revision);
 int am_fb_rpi4_query_power_state(uint32_t device_id, uint32_t *out_state);
 int am_fb_rpi4_query_clock_rate(uint32_t clock_id, uint32_t *out_hz);
 int am_fb_rpi4_query_clock_rate_measured(uint32_t clock_id, uint32_t *out_hz);
+#ifdef AM_USB_PROBE
+/*
+ * R0567 (ADR-0089 D6.3, D6.7; RATIFIED by Francesco 2026-11-23, "a: ratifico (D1 a) (Recommended)"; spec 5.2): the USB board probe's
+ * one-word property call - tag, request word, one u32 in - through this driver's one transport. Posts [tag, 4, req_word, value_in] and
+ * the end tag; copies the overall code (word 1), the tag's third word (word 4) and the value (word 5) out WHETHER OR NOT the firmware
+ * reported success. Returns 0 only if the transport refused (the flip core's guard), else 1. Its one caller is usb_probe.c's usbp_prop
+ * (tests/check_flip_mbox.sh M2, M9). Compiled only in the probe image.
+ */
+int am_fb_rpi4_probe_property(uint32_t tag, uint32_t req_word, uint32_t value_in,
+                              uint32_t *out_code, uint32_t *out_tag_word, uint32_t *out_value);
+#endif
 
 #ifdef AM_CORES_FLIP
 /*

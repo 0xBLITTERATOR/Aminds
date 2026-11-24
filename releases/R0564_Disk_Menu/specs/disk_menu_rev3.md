@@ -433,6 +433,8 @@ The panel never shows emulator state (Q1 a): no field count, ratio, temperature,
 
 **A name too wide for its row** (the drive row and the status row add words around a name of up to 63 characters; ADR D6.5 covers the list row only): the name is cut so that the whole row is 80 cells, its last shown cell replaced by the substitute glyph (a hollow box, D5.1); the catalogue keeps the whole name. A list-row name never needs the cut (2 + 63 <= 80).
 
+> **[Amended by ADR-0086 A2 (R0569), RATIFIED 2026-11-23 by his answers (risposte.md); text at commit 3716e09c.]** The name bound is now 255 characters (A2.1), so a list-row name of 79 to 255 characters **does** need the cut: its first 77 bytes in cells 2-78 and the substitute glyph in cell 79 (A2.3, `releases/R0569_Disk_Menu_Long_Names/specs/long_names.txt` 2.2); a name of up to 78 characters is drawn as before, byte for byte.
+
 ### 6.2 `am_fb_rpi4.{c,h}`: constants, state, the panel line function, the switch (revision 3: ADR-0086 A1)
 
 **Constants:** unchanged from revision 2 (`AM_FB_PANEL_*` spelled once in `am_fb_rpi4.h`), plus `AM_FB_PANEL_SHOWN_X 0x80000000u` (already at `c04efd0b`).
@@ -479,8 +481,10 @@ static void fb_on_line_panel(void *ctx, const am_display_line_t *line)
 ### 6.3 `am_disk_select.{c,h}`: the bound, the sort, the prints
 
 - `AM_DISK_SELECT_MAX` becomes `256u` (the header's comment gives D6.1's reason). `AM_DISK_SELECT_NAME` stays 64u. `am_disk_select_t` grows to about 16.4 KB (it is the file-scope `g_disk_select`, `kbd_input.c:54`, in .bss).
+  > **[Amended by ADR-0086 A2 (R0569), RATIFIED 2026-11-23 by his answers (risposte.md); text at commit 3716e09c.]** `AM_DISK_SELECT_NAME` is `256u` (A2.1: `FF_LFN_BUF + 1`) and `am_disk_select_t` is about 65.5 KB (65,548 B), not 16.4 KB (A2.4).
 - `void am_disk_select_sort(am_disk_select_t *s)`: an in-place **insertion sort** by `strcasecmp`-style ASCII order (bytes compared as unsigned; only `A-Z` folded to `a-z`; no locale), ties broken by byte-exact comparison so the order is total and stable; leaves `current` at 0 and `pending` untouched. **It is a separate function, not folded into `am_disk_select_add`**, so R0479's tests, which add names and expect directory order (`releases/R0479_Runtime_Disk_Change/tests/test_disk_select.c`), are unchanged. At most 32,640 comparisons at 256 entries (ADR D6.4, computed).
 - `int am_disk_select_refusal(const am_disk_select_t *s, const char *name)`: 0 if `name` would be accepted, `AM_DS_REFUSE_FULL` (1) if `count >= MAX` (checked first, as `am_disk_select_add` does, `am_disk_select.c:56`), `AM_DS_REFUSE_LONG` (2) if the name is 64 or more characters. `ks_catalog_entry` (`main.c:1851-1875`) calls it when `am_disk_select_add` returns 0 and prints `[R0564] not in the catalogue: <name> (full)` or `(name too long)` (ADR D6.2); a name is still refused, never truncated.
+  > **[Amended by ADR-0086 A2 (R0569), RATIFIED 2026-11-23 by his answers (risposte.md); text at commit 3716e09c.]** `AM_DS_REFUSE_LONG` is given for a name of **256** or more characters (A2.2); a name of 64 to 255 characters is accepted.
 - In the boot (`main.c:2017-2020`): `am_disk_select_init`, the walk, **`am_disk_select_sort(kbd_input_disk_select())`, then the print loop `[R0564] catalogue <i>: <name>` (i = 1..N, G1-8)**, then the boot load (`:2020`); the lookup at `:2033` therefore finds a sorted index. The sort precedes the lookup because `current` is an index (ADR D6.4, R2-1).
 - The gesture (`am_disk_select_take`, `am_disk_select.c:152-170`) is unchanged and cycles the sorted order.
 

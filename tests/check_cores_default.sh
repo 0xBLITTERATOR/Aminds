@@ -80,6 +80,22 @@ TERMS = ["AMINDS_SMP", "AMINDS_KICKSTART_ROM", 'AMINDS_LAYOUT STREQUAL "default"
 #  its pin read from tests/r0542_frozen_view.py's R0562_DECLARED]
 # [Amended by ADR-0086 and its Amendment A1 (R0564), RATIFIED by Francesco 2026-11-17 and 2026-11-18 ("a: ratifico (Recommended)"): a ninth layer - the Disk Menu's pinned declared patch
 #  (the AMINDS_DISK_MENU option, its refusals, banner token, define and sources) comes off first of all, before R0562's, zero fuzz, its pin read from tests/r0542_frozen_view.py's R0564_DECLARED]
+# [Amended by ADR-0089 (R0567), RATIFIED by Francesco 2026-11-23 ("a: ratifico (D1 a) (Recommended)"); spec 10.2: a tenth layer - the USB board probe's
+#  pinned declared patch (the AMINDS_USB_PROBE option, its banner token, its refusals R0567-1..5, its define and its sources) comes off first of all,
+#  before R0564's, zero fuzz, its pin read from tests/r0542_frozen_view.py's R0567_DECLARED. TERMS unchanged: the probe image keeps the cores and the
+#  flip core.]
+pf67 = os.path.join(root, "releases/R0567_USB_Board_Probe/tests/host/declared/src__hal__rpi4__CMakeLists.txt.patch")
+mod67 = open(os.path.join(root, "tests/r0542_frozen_view.py"), encoding="utf-8").read()
+m67 = re.search(r'R0567_DECLARED\s*=\s*\{[^}]*"src/hal/rpi4/CMakeLists.txt":\s*"([0-9a-f]{64})"', mod67)
+if not os.path.exists(pf67) or not m67 or m67.group(1) != hashlib.sha256(open(pf67, "rb").read()).hexdigest():
+    bad.append("R0567's declared patch is missing or differs from R0567_DECLARED's pin")
+else:
+    t67 = tempfile.mkdtemp(prefix="cd1r0567.")
+    p67 = os.path.join(t67, "pre_r0567")
+    if subprocess.run(["patch", "-R", "-F", "0", "-s", "-f", "-o", p67, p, pf67], capture_output=True).returncode != 0:
+        bad.append("R0567's declared patch does not reverse-apply (patch -R -F 0) to src/hal/rpi4/CMakeLists.txt")
+    else:
+        p = p67
 pf64 = os.path.join(root, "releases/R0564_Disk_Menu/tests/host/declared/src__hal__rpi4__CMakeLists.txt.patch")
 mod64 = open(os.path.join(root, "tests/r0542_frozen_view.py"), encoding="utf-8").read()
 m64 = re.search(r'R0564_DECLARED\s*=\s*\{[^}]*"src/hal/rpi4/CMakeLists.txt":\s*"([0-9a-f]{64})"', mod64)
@@ -415,6 +431,7 @@ EXEMPT = {
     "AMINDS_CORE0_PROBE": "an instrument ADDED to the shipped configuration, not a deny term: the image it measures is the shipped flip-core image plus the probe (OFF by default; refused without AMINDS_FLIP_CORE, AMINDS_FLIP_CUT or the ROM, and with the hash and K images); it cannot turn the cores default on or off (R0562, ADR-0085 A4 PROPOSED, CD7 classification pending his ratification)",   # [Amended by ADR-0085 A4 (R0562), PROPOSED]
     "AMINDS_CORES_K_ALLP": "dependent option: it needs AMINDS_CORES_K, a deny term, so it cannot be on in the shipped configuration (R0555, ADR-0085 D8.2)",
     "AMINDS_DISK_MENU": "a feature OF the shipped configuration, not a deny term: ON by default in every Kickstart-ROM image but the calibration one, the shipped flip-core image included (R0564, ADR-0086 D8; refused without the ROM and with AMINDS_FLIP_CAL); the condition does not read it, so it cannot turn the cores default on or off",   # [Amended by ADR-0086 (R0564), RATIFIED by Francesco 2026-11-17]
+    "AMINDS_USB_PROBE": "an instrument ADDED to the shipped configuration, not a deny term: the probe image is the shipped flip-core image plus the probe (OFF by default; refused without AMINDS_FLIP_CORE or the ROM, and with the hash, K and core-0 probe images, R0567-1..5); the condition does not read it, so it cannot turn the cores default on or off (spec 2: TERMS unchanged)",   # [Amended by ADR-0089 (R0567), RATIFIED by Francesco 2026-11-23]
 }
 inputs = set()
 inputs |= set(re.findall(r"^\s*option\((AMINDS_[A-Z0-9_]+)\b", txt, re.M))

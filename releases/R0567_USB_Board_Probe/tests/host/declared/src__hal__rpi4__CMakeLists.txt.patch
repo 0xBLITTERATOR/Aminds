@@ -1,0 +1,63 @@
+diff --git a/src/hal/rpi4/CMakeLists.txt b/src/hal/rpi4/CMakeLists.txt
+index f959dcd..3d2a28a 100644
+--- a/src/hal/rpi4/CMakeLists.txt
++++ b/src/hal/rpi4/CMakeLists.txt
+@@ -324,6 +324,10 @@ if(AMINDS_KICKSTART_ROM AND NOT AMINDS_FLIP_CAL)
+     set(_aminds_menu_default ON)
+ endif()
+ option(AMINDS_DISK_MENU "R0564 (ADR-0086): the F12 disk menu - the menu unit and its calls from kbd_input.c, the font, the panel, the sink switch at the latch (ADR-0086 A1), the driver's request take; ON by default for every Kickstart-ROM image except the calibration image; OFF is NOT byte-identical to the base image (ADR-0086 D8.2)" ${_aminds_menu_default})
++# R0567 (ADR-0089 D2, RATIFIED by Francesco 2026-11-23, "a: ratifico (D1 a) (Recommended)"; spec 2): the USB board probe. OFF by default and never set ON
++# by any computed default; with it OFF every image is what it was, byte for byte (releases/R0567_USB_Board_Probe/tests/host/build_identity_r0567.sh).
++# Refusals R0567-1..5 are below R0564's.
++option(AMINDS_USB_PROBE "R0567 (ADR-0089): the USB board probe - on core 0 at initialisation, the BCM2711 PCIe root complex, the VL805 notify, the xHCI registers and one command round trip, every result printed as [USBP] lines; research only (needs AMINDS_FLIP_CORE and AMINDS_KICKSTART_ROM; OFF = byte-identical images)" OFF)
+ option(AMINDS_FLIP_CAL "R0546 (ADR-0084 D9): the calibration image of sitting (a) - no machine (AM_CORES_FLIP_CAL; needs AMINDS_FLIP_CORE; refused with AMINDS_KICKSTART_ROM, AMINDS_SMP_CORES, AMINDS_BOARD_HASH)" OFF)
+ 
+ # R0510-B: the vblank-aligned deferred flip. WITHDRAWN AS DEFAULT after the
+@@ -433,6 +437,9 @@ if(AMINDS_SMP)
+     if(AMINDS_DISK_MENU)
+         string(APPEND _img_cfg " disk-menu=on")     # R0564 (spec 9, G1-9): after core0-probe=on, before disk=
+     endif()
++    if(AMINDS_USB_PROBE)
++        string(APPEND _img_cfg " usb-probe=on")     # R0567 (ADR-0089 D2.4): after disk-menu=on, before disk=
++    endif()
+ endif()
+ if(NOT AMINDS_IMAGE_NAME)
+     set(AMINDS_IMAGE_NAME "unnamed-build")
+@@ -806,6 +813,25 @@ endif()
+ if(AMINDS_DISK_MENU AND AMINDS_FLIP_CAL)                                             # R0564-2
+     message(FATAL_ERROR "R0564: AMINDS_DISK_MENU=ON with AMINDS_FLIP_CAL=ON is refused - the calibration image has no menu (ADR-0086 D8.4). Type -DAMINDS_DISK_MENU=OFF.")
+ endif()
++# R0567 (ADR-0089 D2.2; spec 2): the probe's refusals, each saying what to type, then its one definition
++if(AMINDS_USB_PROBE AND NOT AMINDS_FLIP_CORE)                                        # R0567-1
++    message(FATAL_ERROR "R0567: AMINDS_USB_PROBE=ON needs AMINDS_FLIP_CORE=ON - the probe image is the shipped configuration plus the probe (ADR-0089 D2.2). Type -DAMINDS_FLIP_CORE=ON (or leave it out: it defaults to ON in the shipped configuration).")
++endif()
++if(AMINDS_USB_PROBE AND NOT AMINDS_KICKSTART_ROM)                                    # R0567-2
++    message(FATAL_ERROR "R0567: AMINDS_USB_PROBE=ON needs AMINDS_KICKSTART_ROM - the Kickstart stage runs after the probe, so the same boot shows the machine undisturbed (ADR-0089 D2.2). Type -DAMINDS_KICKSTART_ROM=<the ROM's absolute path>.")
++endif()
++if(AMINDS_USB_PROBE AND AMINDS_BOARD_HASH)                                           # R0567-3
++    message(FATAL_ERROR "R0567: AMINDS_USB_PROBE=ON with AMINDS_BOARD_HASH=ON is refused - the hash image must not be perturbed (ADR-0089 D2.2). Type -DAMINDS_BOARD_HASH=OFF.")
++endif()
++if(AMINDS_USB_PROBE AND AMINDS_CORES_K)                                              # R0567-4
++    message(FATAL_ERROR "R0567: AMINDS_USB_PROBE=ON with AMINDS_CORES_K=ON is refused - one research instrument per image (ADR-0089 D2.2). Type -DAMINDS_CORES_K=OFF.")
++endif()
++if(AMINDS_USB_PROBE AND AMINDS_CORE0_PROBE)                                          # R0567-5
++    message(FATAL_ERROR "R0567: AMINDS_USB_PROBE=ON with AMINDS_CORE0_PROBE=ON is refused - one research instrument per image (ADR-0089 D2.2). Type -DAMINDS_CORE0_PROBE=OFF.")
++endif()
++if(AMINDS_USB_PROBE)
++    add_compile_definitions(AM_USB_PROBE=1)   # R0567: every edit of an existing file is under #ifdef AM_USB_PROBE
++endif()
+ if(AMINDS_DISK_MENU)
+     add_compile_definitions(AMINDS_DISK_MENU=1)
+ endif()
+@@ -950,6 +976,11 @@ add_executable(aminds_rpi4_boot
+ if(AMINDS_DISK_MENU)
+     target_sources(aminds_rpi4_boot PRIVATE am_disk_menu.c am_menu_font.c)
+ endif()
++# R0567 (ADR-0089 D1, D2.1; spec 2): the probe's two units, beside the menu's - under the option, so an image without the probe does not carry
++# them. By R0479's lesson above their host target is the release's own tests (root CMakeLists.txt, R0567's block).
++if(AMINDS_USB_PROBE)
++    target_sources(aminds_rpi4_boot PRIVATE pcie_rpi4.c usb_probe.c)
++endif()
+ 
+ if(AMINDS_SUBSTRATE_PROBE)
+     # R0534 (spec 2.4): the probe unit, compiled WITHOUT LTO. Under the project's

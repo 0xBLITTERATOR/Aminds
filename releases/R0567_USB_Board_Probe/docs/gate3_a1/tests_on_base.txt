@@ -1,0 +1,39 @@
+R0567 GATE 3 ON ADR-0089 AMENDMENT A1 - TESTS FIRST: THE NEW TESTS ON THE PRE-CHANGE UNITS (spec 14, the corrective's order 2)
+================================================================================================================================
+
+1. T-SEQ. The revision-5 fake (fake_xhc.c/.h) and scenarios (test_usbp_seq.c) were written first and built against the units as
+   they stood after the merge of main (usb_probe.c, pcie_rpi4.c, usb_probe_hw.h unchanged since 8b2642d9):
+     cc -std=c17 -O2 -Wall -Wextra -Werror -DUSBP_HOST_FAKE -I src/hal/rpi4 -I <host> -o tseq_pre test_usbp_seq.c usb_probe.c pcie_rpi4.c fake_xhc.c
+     timeout 60 tseq_pre <host>/golden      -> exit 1, "T-SEQ: 51 scenario(s), 50 failed"
+   The one scenario that passes, dma_window, is a GUARD by construction: it FAILs S0 before any root-complex access, so its
+   transcript is the same under both revisions (its golden is the one file unchanged by the regeneration).
+   The bridge-reset violation fires on the old S0 in every scenario that reaches it (counts of the distinct offsets recorded):
+            49 a root-complex access at 0xc with the bridge in reset
+            49 a root-complex access at 0x8 with the bridge in reset
+            49 a root-complex access at 0x4204 with the bridge in reset
+            49 a root-complex access at 0x406c with the bridge in reset
+            49 a root-complex access at 0x4068 with the bridge in reset
+            49 a root-complex access at 0x4008 with the bridge in reset
+            49 a root-complex access at 0x0 with the bridge in reset
+             1 a root-complex access at 0x4dc with the bridge in reset
+   and the new designed lines are absent (first nominal failures):
+         [FAIL] nominal: the line '[USBP] RESULT PASS isr_a=0 isr_base=0' is not printed
+         [FAIL] nominal: the line '[USBP] > S0 rd swinit
+         [FAIL] nominal: the line '
+         [FAIL] nominal: the line 'cmd=0x00000006/0x00100006 diff=none
+         [FAIL] nominal: the line '[USBP] xhci form=A cmd0=0x00000000/0x00100000 ' is not printed
+         [FAIL] nominal: 'FAIL' is printed and must not be
+
+2. T-READ. The revision-5 reader (read_s1.py) was written before the units changed and run on the revision-4 goldens:
+     python3 -I -B read_s1.py --selftest   -> exit 1; 46 [FAIL] rows (every T-SEQ transcript but one read malformed: L1 lacks isr_a), then
+     an uncaught StopIteration while building the hand-made captures (the nominal golden has no "> S0 rd swinit" marker).
+   Recorded, not changed: on a pre-change golden set the selftest ends in a Python exception rather than a [FAIL] row; its exit
+   code is non-zero either way, and on the pinned revision-5 set it reports row by row. (A test-authoring observation.)
+   The same reader on S1's real capture (read only: /home/francesco/projects/Aminds/logs/r0567_s1_p2_usbprobe.log, sha256
+   66470278...) prints "G1 FAIL ... at line 10", "S1 VERDICT INVALID (malformed at line 10)", exit 2: B5's rule (a revision-4
+   capture is malformed for the revision-5 reader) holds on the board's own capture.
+
+3. After the units changed (1b35b5ad): T-SEQ 51 of 51 with every designed line, no violation and the end rule holding BEFORE the
+   goldens were regenerated (only the golden comparison and the four missing goldens failed); the goldens were then written once
+   to a scratch directory, reviewed (gate3_a1_record.txt section 3), copied, re-pinned (SHA256SUMS cca0ce9e...); T-SEQ 51 of 51,
+   T-READ 83 of 83.

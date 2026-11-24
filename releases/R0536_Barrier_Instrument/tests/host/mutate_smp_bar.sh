@@ -74,7 +74,11 @@ def fresh():
                "releases/R0563_Eon_Interrupt_Sampling/tests/host/declared",
                # [Amended by R0565 (ADR-0011 A1, ADR-0087, ADR-0040 A1), RATIFIED by Francesco 2026-11-22: R0565's declared directory is copied
                #  too (the eleventh layer of the pre-R0542 view takes R0565's patch of main.c and mmu.h off first). Nothing else changes.]
-               "releases/R0565_Games_Corrections/tests/host/declared"):
+               "releases/R0565_Games_Corrections/tests/host/declared",
+               # [Amended by ADR-0089 (R0567), RATIFIED by Francesco 2026-11-23 ("a: ratifico (D1 a) (Recommended)"): R0567's declared directory is copied
+               #  too (the twelfth layer of the pre-R0542 view, and CD1, take R0567's patches of mmu.c, main.c and the board CMakeLists off first).
+               #  Found by R0567 Gate 3's first full verify (the unmutated copy failed CD1). Nothing else changes.]
+               "releases/R0567_USB_Board_Probe/tests/host/declared"):
         shutil.copytree(os.path.join(ROOT, _d), os.path.join(T, _d))
 
 

@@ -1,0 +1,90 @@
+R0567 - RESPONSE TO THE BLIND GATE 2 REVIEW OF ADR-0089 AMENDMENT A1, ATTEMPT 2
+================================================================================
+
+Date: 2026-11-23. Review: docs/gate4/a1_blind_review_2.md (committed at 04a47c4f; input 1a7a6d37; BLOCKED on B-1, a
+citation; C-1..C-4; N-1..N-12). Model in force: Opus 5.5 (claude-opus-5-5), the gate-new-mechanism-implementation
+subagent. Drafts revised: docs/adr_0089_a1_draft.txt (DRAFT 3), specs/usb_probe_rev5_delta.txt (DRAFT 3),
+docs/gate4/s1_record.txt, docs/gate4/domande.txt (third version). Still drafts: no src/ change, no image, nothing
+ratified. Coordinator's directions applied: B-1 (Circle's three lines dropped, set_gen added after reading it at the
+pin, every Circle line's branch checked); C-3 made part of D-B1's option (a); C-1, C-2 with the review's neutral
+wording; C-4 and the notes as asked.
+
+BLOCKING
+--------
+
+B-1 APPLIED. Circle :586, :598, :608 dropped at all three places: A1.4 (adr_0089_a1_draft.txt), delta A6
+  (usb_probe_rev5_delta.txt), and named as withdrawn in A1.4's text (a1_response_1.txt is a dated record and is left as
+  written; this response supersedes its N-1 for Circle). Read at the pin (Circle 7a81e1b4, blob 49013d91): :586 lies
+  inside "#if RASPPI >= 5" (:582-589), :598 and :608 inside "#if RASPPI >= 5" (:593-612): BCM2712 only, as the review
+  says. Added instead, read at the pin: :591 set_gen(m_base, PCIE_GEN), unconditional; its body :1022-1032,
+  unconditional, reads base + BRCM_PCIE_CAP_REGS + PCI_EXP_LNKCAP (32-bit, :1024) and + PCI_EXP_LNKCTL2 (16-bit, :1025)
+  and writes both back (:1028, :1031); BRCM_PCIE_CAP_REGS = 0x00ac (:41) and PCIE_GEN = 2 (:38), unconditional (no
+  directive before :45); PCI_EXP_LNKCAP 12 and PCI_EXP_LNKCTL2 48 (include/circle/pci_regs.h:520, :660; that header's
+  only directive is its include guard, :23); so RC offsets 0xB8 and 0xDC, read before PERST# is released at :638
+  (unconditional). The claim now rests on Linux :1136, :1145, :1182, Circle :591/:1022-1032, and C2's L4 [OBS]; that
+  0x00/0x08/0x0C answer likewise stays [INF].
+  THE PREPROCESSOR CHECK, AS DIRECTED: every Circle line cited anywhere in A1 draft 3, the delta draft 3 and the S1
+  record was checked for its branch by a scan of the file's #if/#else/#endif nesting at the pin (a script that tracks
+  the directive stack; its output kept in this session's scratch, not committed). Result, line by line:
+    unconditional: :421-422, :429, :431-432, :434, :438-439 (the bridge reset, wait, release, HARD_DEBUG, REVISION),
+      :591, :638, :728-731, :795-800, :911 and :926 (function heads), :1022-1032, :1080-1084, :38, :41;
+    inside "#if RASPPI == 4": :425-426 (PERST# asserted), :913-917 (bridge, wr_fld_rb on SW_INIT_1), :928-930 (PERST#,
+      wr_fld_rb on SW_INIT_1);
+    inside "#if RASPPI >= 5": :586, :598, :608 - no longer cited as witnesses.
+  :728-731 and :795-800 (N-6) are cited as consult-only corroboration of the value 0x146, not as a BCM2711 witness of
+  a fact the probe builds on. The investigation's own Circle citations (s1_hang_investigation.txt) are its record,
+  unchanged; the lines of it this Gate relies on (:421-439) are in the list above.
+
+CONDITIONS
+----------
+
+C-1 APPLIED. A1.11 (a.1), delta A29 and A33: "before S8, with the link up, clause (ii) fails: why=caplen; with the link
+  down, clause (i): why=link" (hch=skipped, cmd=link-lost). A23's "link lost after the notify" expected line gives
+  "LD rs=skipped why=link hch=skipped cmd=link-lost"; A1.9 the same. why=caplen kept, no new token. A22 gains the
+  selftest capture "(a) FAIL S7 link lost followed by LD rs=skipped why=link hch=skipped cmd=link-lost".
+C-2 APPLIED. (b)'s reason in A1.11 and in domande.txt states the spec's premise, usb_probe.md:567 (L13): "before S10 the
+  controller may still be running from the firmware, which S10 tolerates by halting it", the fake's hch0_before_reset
+  (test_usbp_seq.c:130), C2 being one boot; and that under (a) a running controller is still cut off the bus because
+  the configuration half runs when the MMIO half is skipped, under (b) not. "con ogni probabilita' non avrebbe letto ne'
+  scritto niente" removed. (a)'s reason: "nessun tipo di accesso nuovo: la stessa scrittura di configurazione, col
+  collegamento controllato prima, che la sonda fa gia' ..." (the review's wording; "gia' dopo S8 e alla fine di ogni
+  avvio", since the ratified DISABLE also runs after S8 on every FAIL); A1 notes the check-then-write race on the S7
+  paths. Memory Space rendered "risponde agli accessi alla sua zona di memoria (BAR)" and Bus Master "gli permette di
+  leggere e scrivere da solo la RAM" in domande.txt and in Part C (delta).
+C-3 APPLIED, as the coordinator directs: part of D-B1's option (a), not a separate question. Recorded in A1 Context 3
+  ("A second consequence") and s1_record.txt D-6. Under (a): (a.2) S8 writes the device's Command register 0 (link
+  checked, read back, printed as L11's new cmd0=<w/r>) before sizing BAR0/BAR1; S8's later 0x00000006 unchanged (delta
+  A36, A37). The fake records "BAR sized with memory decode on" on a 0xFFFFFFFF write to 0x10/0x14 with Command bit 1
+  set (A1.9, delta A23); mutant K38 skips the pre-sizing write and dies on it (the nominal script has the handler's
+  0x146). Under (b): the stated non-change, with its [INF] reason and the unread PCI practice (A1.11 (b), delta A35,
+  R-USBP-NOTIFYBME widened). ADR-0089 D6.4 (:366-368) gets a dated note under both options. D-B1's (a) reads: "la sonda
+  spegne bus master e memoria del controller a ogni errore dopo l'avviso, e prima di misurare la sua BAR in S8".
+C-4 APPLIED. A1.11 and delta A28: the "notify sent" flag is set immediately before the first usbp_prop call of tag
+  0x00030058 (form A), after the "> S7 notify A" marker, matching G1's "past M(S7 notify A)"; a refused transport also
+  runs DISABLE (harmless with the link checked). Gate 3's sites named: usbp_fail (usb_probe.c:323-336), usbp_notify
+  (:655-667).
+
+NOTES
+-----
+
+N-1 APPLIED. "19 lines matching 'pcie' (case-insensitive): the table-of-contents line :279, and 18 in ..." (A1 Context
+  5; record 5.2). Re-counted: grep -c -i pcie = 19; :279 is "6.2.5. ETH_PCIe interrupts" in the contents.
+N-2 APPLIED. usb_probe_hw.h:57-62 (A1.8, delta B8).
+N-3 APPLIED. The fake's usbp_hw_now_sync advances g_t as usbp_hw_now does (fake_xhc.c:136) (A1.8, B8).
+N-4 APPLIED. E2 reads "not applicable" when L9/L10 print cmd=none (A1.11, delta A21).
+N-5 APPLIED. A1.6: that HCRST's PORTSC reset moved port 1 from L15 to L22 is [INF] on p.371's rule.
+N-6 APPLIED. The change across the notify [OBS], its author [INF] (A1 Context 3, A1.11, record 5.1 and D-6); Circle
+  :795-800 and :728-731 cited as consult-only corroboration of the set 0x146 (values at pci_regs.h:43-50), both
+  unconditional.
+N-7 APPLIED. The S1b image's banner name is r0567-s1b-usbprobe: build_identity_r0567.sh's PROBE_NAME (:42) and comments
+  (:21, :93) amended where they live (A1.10, delta A26, B9, Part C). The reader keeps checking " usb-probe=on" only.
+N-8 APPLIED. B9 and A1.12 name the header comments :13 and :18 for the same dated amendment as :141.
+N-9 APPLIED. U-Boot's bridge-function body is :217-222 (A1 Context 4, delta A3, record 5.2; :216 is blank).
+N-10 APPLIED. Delta A9: "L9 and, if sent, L10".
+N-11 APPLIED. Delta B7: T-STRUCT (a)'s base 70ea5d12 holds after Gate 3 merges main; in src/ R0569 changed only
+  src/hal/rpi4/am_disk_menu.c and am_disk_select.h (git diff 2ed778d4^1 2ed778d4 -- src/, read here).
+N-12 APPLIED. Done for this draft (B-1 above); the instruction is recorded in A1's last section for the next brief.
+
+Not changed: A1.1-A1.10's core and A1.11 (a.1)'s design, which the review judges sound; the domande D1, D2, D3 beyond
+the summary paragraph's neutral wording. Open for the next blind Gate 2 (A1's last section): L11's new cmd0 token
+under (a); why=caplen/why=link before S8; the departures kept from the first brief.

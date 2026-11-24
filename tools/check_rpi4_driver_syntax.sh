@@ -143,4 +143,13 @@ echo "  freestanding syntax check: src/hal/usbhid/am_hostmap.c"
 $CC $FW "$ROOT/src/hal/usbhid/am_hostmap.c"
 echo "  freestanding syntax check: src/hal/usbhid/am_pad_quirk.c"
 $CC $FW "$ROOT/src/hal/usbhid/am_pad_quirk.c"
+# R0567 (ADR-0089 D1, D2; specs/usb_probe.md 10.4): the USB board probe lives behind AMINDS_USB_PROBE, OFF in every shipped image, so nothing
+# else in `verify` compiles it; the R0534 form - its two units with the option's definition, and am_fb_rpi4.c with it (its new function,
+# am_fb_rpi4_probe_property, is otherwise compiled only in the probe image).
+echo "  freestanding syntax check: src/hal/rpi4/pcie_rpi4.c (AM_USB_PROBE)"
+$CC $FLAGS -DAM_USB_PROBE=1 "$ROOT/src/hal/rpi4/pcie_rpi4.c"
+echo "  freestanding syntax check: src/hal/rpi4/usb_probe.c (AM_USB_PROBE)"
+$CC $FLAGS -DAM_USB_PROBE=1 "$ROOT/src/hal/rpi4/usb_probe.c"
+echo "  freestanding syntax check: src/hal/rpi4/am_fb_rpi4.c (AM_USB_PROBE: am_fb_rpi4_probe_property)"
+$CC $FLAGS -DAM_USB_PROBE=1 "$ROOT/src/hal/rpi4/am_fb_rpi4.c"
 echo "  [PASS] the input driver and RP2040 firmware logic compile freestanding"

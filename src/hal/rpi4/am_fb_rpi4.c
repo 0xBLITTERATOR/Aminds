@@ -1605,6 +1605,43 @@ int am_fb_rpi4_query_firmware_revision(uint32_t *out_revision)
     }
     return 1;
 }
+#ifdef AM_USB_PROBE
+/*
+ * R0567 (ADR-0089 D6.3, D6.7; RATIFIED by Francesco 2026-11-23, "a: ratifico (D1 a) (Recommended)"; spec 5.2): THE PROBE'S PROPERTY CALL.
+ * One tag with a 4-byte value buffer, built from mbox_begin() and posted with mbox_post's framing (g_mbox[0] = size, the end tag):
+ * [0x1C, 0, tag, 4, req_word, value_in, 0]. mbox_post reports only success or failure, which would hide the bit the probe must print
+ * (the tag's response bit, E2), so words 1, 4 and 5 are copied out whatever mbox_call reported. The transport's refusal after the
+ * handover is tested here first (in the flip image mbox_call refuses too, with its one WARNING line): 0 = refused, nothing posted. The
+ * probe runs before the handover (tests/check_flip_mbox.sh M9 (c), (d)), so it is never refused there.
+ */
+int am_fb_rpi4_probe_property(uint32_t tag, uint32_t req_word, uint32_t value_in,
+                              uint32_t *out_code, uint32_t *out_tag_word, uint32_t *out_value)
+{
+    uint32_t i;
+
+#ifdef AM_CORES_FLIP
+    if (g_fb_mbox_closed) {
+        return 0;
+    }
+#endif
+    i = mbox_begin();
+    g_mbox[i++] = tag;
+    g_mbox[i++] = 4u;          /* the value buffer: one u32 */
+    g_mbox[i++] = req_word;    /* the tag's third word: 0 (form A, every request of this file) or 4 (form B, ADR-0089 D6.2) */
+    g_mbox[i++] = value_in;
+    (void)mbox_post(i);
+    if (out_code != NULL) {
+        *out_code = g_mbox[1];
+    }
+    if (out_tag_word != NULL) {
+        *out_tag_word = g_mbox[4];
+    }
+    if (out_value != NULL) {
+        *out_value = g_mbox[5];
+    }
+    return 1;
+}
+#endif
 
 /* The three "id in, id and value out" tags above share one shape. */
 static int fb_query_id_value(uint32_t tag, uint32_t id, uint32_t *out_value)

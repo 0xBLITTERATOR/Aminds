@@ -1,0 +1,261 @@
+R0567 (Native USB Input P2, the board probe) - Gate 4 - sitting S1 FAILED (F1)
+THE S0 HANG: A HOST-ONLY INVESTIGATION
+===============================================================================
+Date: 2026-11-23. Agent: gate-deep-investigation. Model actually in force:
+Fable 5.2 (claude-fable-5-2), the frontmatter model; no fallback occurred. Effort:
+not observable from inside the invocation (not asserted).
+Host only. No board run, no src/ change, no commit. Read-only on every branch.
+Scratch: /home/francesco/aminds-build/r0567-s1-invest/probe.dis (objdump -d of the
+probe ELF, nothing else). The UART capture was read in place, not copied.
+
+Marks: [EST] established by an artifact read in this investigation;
+[HYP] hypothesis-grade (ADR-0088 S2: Linux / U-Boot / Circle, ONE witness);
+[VEND] vendor secondary (ADR-0088 S3); [INF] the session's inference.
+
+0. THE ANSWER IN FOUR LINES
+---------------------------
+- The first S0 read is REVISION (RC+0x406C), and it is the most probable hang:
+  the bootloader leaves the PCIe root complex IN RESET on a non-USB boot [VEND],
+  and the lineage's own text says the registers behind the bridge reset cannot
+  be accessed until it is released [HYP]. S0 as specified reads seven such
+  registers BEFORE the release; no lineage source does that.
+- The only register the lineage ever accesses with the bridge in reset is
+  SW_INIT_1 (RC+0x9210) [HYP]. S0 must read that one first and nothing else
+  until bit 1 is clear.
+- The mapping, the TLB, the core, and the instructions are not the cause [EST].
+- pciex4_reset is a Raspberry Pi 5 option and does not apply to this board [VEND].
+None of this can be proven on the PC: the host has no model of the BCM2711's
+bus. One boot of the corrective in section 6 decides it.
+
+1. WHAT THE CAPTURE SHOWS [EST]
+-------------------------------
+/home/francesco/projects/Aminds/logs/r0567_s1_usbprobe.log: two boots, the same
+lines, each ending at "[USBP] > S0 rc read". L0: rc=0xfd500000, isr_a=0. L1:
+fw=0x6aa8097a (as a Unix time, 2026-09-14), rev=0x00a03115. No "rc pre" line,
+no FATAL line. The image is r0567-s1-usbprobe, kernel8.img sha256 99a2406b...,
+equal to /home/francesco/aminds-build/stack-s1/build-probe/kernel8.img (computed
+here) and to gate3/stack_s1_r0569.txt:13; the ELF read below is that build's
+(sha256 054316a6...).
+The line "rc pre" is buffered: it is printed by ln_end() after all eight reads
+(usb_probe.c:798-808). The capture therefore says only "one of the eight did
+not return"; it does not say which.
+
+2. THE EXACT INSTRUCTIONS OF S0 [EST]
+-------------------------------------
+usbp_s0_to_s5 (0x119b90), after bl usbp_marker at 0x119d9c. x19 = x20 =
+0xFD50406C (0x119d68-6c, 0x119d84).
+  #  address   instruction                 register read
+  1  119db0    ldr  w21, [x19], #-4        REVISION   0xFD50406C (post-index; x19 := ..4068)
+  2  119dc0    ldur w20, [x20, #-4]        STATUS     0xFD504068
+  3  119de4    ldr  w21, [x20]             SW_INIT_1  0xFD509210 (x20 set at 119dd8-dc)
+  4  119e00    ldr  w23, [x19, #412]       HARD_DEBUG 0xFD504204
+  5  119e14    ldur w19, [x19, #-96]       MISC_CTRL  0xFD504008
+  6  119e38    ldr  w19, [x1]              RC+0x00    0xFD500000
+  7  119e54    ldr  w19, [x1]              RC+0x08    0xFD500008
+  8  119e78    ldr  w19, [x1]              RC+0x0C    0xFD50000C
+Between them only ln_key / ln_hex calls into a RAM buffer (no UART output).
+Every access is one 32-bit load at a 4-byte-aligned address. No ldp, no 64-bit
+load, no unaligned access, no store. The source order (usb_probe.c:799-806) is
+kept by the compiler. Read 1 is a post-indexed load (base writeback): legal on
+Device memory at EL1 with no stage 2; it matters only under a hypervisor that
+must emulate the access, and there is none (boot.S:79-81 leaves EL2 with
+HCR_EL2 |= RW and drops to EL1).
+
+3. THE MAPPING, THE TLB, THE CORE [EST]
+---------------------------------------
+- kernel_main, 0x9339c-0x933fc (mmu_enable inlined): the fourth gigabyte's loop
+  writes Normal blocks below 0xFE000000 and Device blocks above; then
+  x0 = 0x0060_0000_FD40_0421 is stored at [g_level2_top + 3920] = entry 490
+  (0x933d8-dc, e8, f8); g_level1[3] = g_level2_top | 3 (0x933f4);
+  g_level1[24] = 0x0060_0006_0000_0421 (0x933fc). Entry 490 of the level-2
+  table under level-1 entry 3 covers 0xC0000000 + 490 * 2 MiB = 0xFD400000. The
+  descriptor is the one the spec names: block, AttrIndx 0 (MAIR 0xff00, byte 0
+  = 0x00, Device-nGnRnE, 0x934bc-c0), AF, NS, PXN, UXN.
+- The stores precede dsb ishst, the cache clean, tlbi vmalle1 and the write of
+  SCTLR_EL1.M (0x93400-0x934e8). The tables are never written again. No stale
+  TLB entry can exist for a mapping that was in the tables before the MMU was
+  first enabled.
+- The read is on core 0: usb_probe_run is called from kernel_main
+  (main.c:3599-3600) after mmu_enable (:3554); "[BOOT] 4" and both [USBP] lines
+  came through this mapping regime.
+- Had the entry been missing or wrong in kind, the result would be a
+  synchronous abort at EL1 and the FATAL line (vectors installed at main.c:3552
+  before mmu_enable). There is none.
+- The address: the UART at 0xFE201000 answers, so the low-peripheral map is in
+  force; 0x7D500000 -> 0xFD500000 by the same rule. Circle uses the same
+  address (include/circle/bcm2711.h:67 at 7a81e1b4) [HYP, same lineage].
+- Why a hang and not a line: PSTATE.A is masked at EL1 (boot.S:136-138,
+  SPSR 0x3C5). An asynchronous abort would stay pending and the reads would
+  return; the "rc pre" line would have printed. A synchronous external abort at
+  EL1 would print FATAL. Neither happened: the load did not complete. [INF]
+  (One alternative cannot be told apart on the UART: section 5, H3.)
+
+4. WHAT THE SOURCES SAY
+-----------------------
+4.1 The state the bootloader hands over [VEND]
+rpi-eeprom firmware-2711/release-notes.md at pin 439fc2e9 (local copy
+/home/francesco/aminds-build/ref-notes-usb/web/rn2711.md, sha256 ed2e1557...;
+its :641-642 equal the lines the research already cites):
+  :902-905  "2021-06-17 - Avoid unnecessary PCIe probe on CM4 - BETA ...
+            Leave PCIe RC in reset state when loading start.elf except for
+            USB-MSD mode."
+  :1198-1199 "Assert PCIe fundamental reset if the final bootmode was not
+            USB-MSD because the OS might not do this before starting XHCI."
+S1 booted from the SD card, so by these two lines the RC is in reset and PERST#
+asserted at handover. LIMITS, stated: (i) the notes do not name the register
+bit; "RC in reset" = SW_INIT_1 bit 1 is [INF]; (ii) the bootloader version on
+this board was not printed, so "at or after 2021-06-17" is [INF] (a Rev 1.5
+board); (iii) what start4.elf does to the RC afterwards is not documented;
+(iv) ADR-0088 S3 admits rpi-eeprom for "the dedicated VL805 EEPROM rule, the
+VL805 firmware versions in the release notes". The bootloader's PCIe handover
+state is a different subject of the same pinned file. Using it here is a
+widening of S3's subject: it is offered as a hypothesis for the board to
+decide, and the widening is Francesco's to accept (ADR-0073 S5, "each needs
+asking").
+bootflow-eeprom.adoc (documentation 97485d97) has no statement on it (already
+recorded, sources_r0567.md S-RPDOC).
+
+4.2 pciex4_reset [VEND, web]
+Raspberry Pi documentation, config.txt, rendered page
+https://www.raspberrypi.com/documentation/computers/config_txt.html, read
+2026-11-23 (no pinned local copy of config_txt; characters 0-100,000 of the
+page read): pciex4_reset is "Raspberry Pi 5 only. By default, the PCIe x4
+controller used by RP1 is reset before starting the operating system. If this
+parameter is set to 0 then the reset is disabled ..." Default 1. No PCIe option
+is documented there for the Pi 4 in the part read. It is not a remedy for this
+board (BCM2711, one x1 controller, no RP1) and must not enter config.txt.
+
+4.3 What the lineage does before its first read behind the bridge [HYP]
+Linux mainline v6.12 adc21867, drivers/pci/controller/pcie-brcmstb.c (blob
+9321280f, re-verified):
+  :1842-1846 probe: clk_prepare_enable (no clock in the BCM2711 node), then
+             bridge_sw_init_set(pcie, 0): the FIRST register access of the
+             driver, and it is
+  :745-769   a readl / writel of RGR1_SW_INIT_1 only (:764-766).
+  :1038-1055 setup: bridge reset asserted (:1039), PERST# asserted on BCM2711
+             (:1043-1045), usleep 100-200 us (:1052), "Take the bridge out of
+             reset" (:1054-1055).
+  :1059      only then the first read of another register: HARD_DEBUG.
+  :1884      REVISION is read after brcm_pcie_setup has returned.
+  :1584-1588 resume: "Take bridge out of reset so we can access the SERDES reg"
+             then readl(HARD_DEBUG). THIS LINE CARRIES THE CLAIM: a register of
+             the MISC group (0x4204) is not accessible with the bridge in reset.
+  :1492-1497 turn-off: SERDES_IDDQ is written BEFORE "Shutdown PCIe bridge",
+             the same dependency in the other direction.
+bcm2711.dtsi:555-586 (blob e4e42af2): the pcie node has no clocks, no resets,
+no power-domains property. Nothing outside the block is switched by Linux.
+rpi-6.12.y dcc3a57b, the same file (local plain copy, blob 59743e0a, equal to
+the research's record): the same order at :2482-2486, :1379-1399, :2524; the
+same comment at :2108-2112; and
+  :413-419   (of BCM2712's RESCAL block, behind controller 1's bridge)
+             "turning off PCIe controller #1 prevents access to the RESCAL
+             register blocks ... depending upon the bus fabric we may get a
+             timeout (UBUS/GISB), or a hang (AXI)."
+             This is about another chip and another block. It carries only
+             this: in this driver family, an access behind a bridge held in
+             reset can be a HANG rather than an abort. That BCM2711 behaves so
+             is [INF].
+U-Boot v2026.10 55084065, drivers/pci/pcie_brcmstb.c (blob 1b03b0a7):
+  :601-618   probe: bridge reset set, PERST# set, udelay(100), "Take the bridge
+             out of reset" (SW_INIT_1 accesses only, :218-221);
+  :621-622   then the first other access, HARD_DEBUG. No read precedes :606.
+Circle Step51.1.1 7a81e1b4, lib/bcmpciehostbridge.cpp (blob 49013d91; consult
+only):
+  :421-432   bridge reset, PERST#, wait, release (SW_INIT_1 only, :911-931);
+  :434       HARD_DEBUG; :439 "Grab the PCIe hw revision number" AFTER it.
+All three (one witness) agree: SW_INIT_1 first and alone; the bridge released;
+then everything else. None reads REVISION, STATUS, MISC_CTRL or the root port's
+header while the bridge may be in reset.
+
+4.4 The questions as asked
+(1) Readable at all after handover? By 4.1 and 4.3: SW_INIT_1 yes [HYP, Linux
+    :764 is the driver's first access on every boot]; the rest only after bit 1
+    is cleared. No clock, power domain or config.txt option is involved [HYP,
+    the DT node]. The precondition is one write: SW_INIT_1 bit 1 := 0.
+(2) "Does RC+0x0000.. hang while the MISC registers answer?" The sources do not
+    support the split. Linux :1584 puts a MISC register (HARD_DEBUG) behind the
+    bridge reset too. No source says which offsets other than 0x9210 answer in
+    reset; that is unknown, and the corrective does not need it.
+(3) Mapping, width, instruction: excluded, sections 2 and 3.
+
+5. THE HYPOTHESES, RANKED
+-------------------------
+H1 (most probable). The RC is in reset at handover; read 1 (REVISION,
+   0xFD50406C) never completes. Evidence: 4.1 [VEND], 4.3 Linux :1584 [HYP],
+   rpi :413-419 [HYP, by analogy]; S0 is the only code known to read behind the
+   reset before releasing it. Established: S0's order differs from all three
+   sources. Inferred: that this is what hung.
+   Discriminates and fixes: section 6 (SW_INIT_1 read first, alone, printed).
+   PC: the ORDER can be proven on the host; the hardware fact cannot.
+H2 (low). The block answers, and a later read hangs (4-8). Nothing supports it:
+   with the bridge out of reset Linux reads all of these. The per-read markers
+   of section 6 name it in the same boot.
+H3 (low, not separable from H1 on the UART). The read raises an external abort
+   routed above EL1 (EL3's stub) and the board stops there; no EL1 line. Same
+   cause, same corrective. Only a JTAG probe would tell them apart; not needed.
+H4 (low). The block does not answer at all, SW_INIT_1 included (wrong address,
+   or a gate the lineage does not show). Against it: 4.3's DT node, Circle's
+   address. The corrective's first marker names it: the last line would be
+   "> S0 rd swinit".
+H5 (excluded, [EST]). Mapping, TLB, core, access width, instruction form.
+
+6. THE PROPOSED CORRECTIVE (a design; nothing implemented)
+----------------------------------------------------------
+It changes ratified text (spec S0 and line L2, usb_probe.md:286-289, :510-513,
+and ADR-0089's S0 wording), so it is a spec amendment for Francesco's
+ratification at Gate 1 level, then Gate 3; it is not an inline Gate 4 fix. It
+adds no mechanism, no address, no mapping: not a Gate 2 matter in my reading.
+
+(a) One marker per read. Before EACH S0 register read: a line through the
+    existing usbp_marker path (print + uart flush, D8.1), naming the register:
+      [USBP] > S0 rd swinit        then, after the read returns, its own line:
+      [USBP] rc pre swinit=0x<8>
+    and likewise "rd rev", "rd status", "rd hdbg", "rd miscctl", "rd id",
+    "rd class", "rd hdr", each value printed and flushed on its own line (or
+    appended to one final "rc pre" line, the reader's choice; the marker before
+    the read is what names a hang). The last marker on the wire is the register
+    that did not answer.
+(b) The order and the precondition.
+    S0': read SW_INIT_1 ONLY (Linux :745-769 as called from :1846: the
+         lineage's first access; U-Boot :606 / :218; Circle :422 / :916).
+         Print it. Record bridge_in_reset = bit 1 (Linux :155, already H3).
+         No other RC access in S0. U10 is retired by this value: "what the
+         firmware leaves" is the reset bits.
+    S1 : unchanged. It touches SW_INIT_1 alone until the bridge is released
+         (pcie_rpi4.c reset(): rmw 0x3, wait, rmw bit 1 := 0), then HARD_DEBUG:
+         already the lineage's order (Linux :1039-1064; U-Boot :606-622).
+    S1': NEW, after S1's release and HARD_DEBUG write: the seven reads moved
+         out of S0, each behind its marker: REVISION (Linux :1884; Circle
+         :439, both after the release), STATUS, HARD_DEBUG, MISC_CTRL, RC+0x00,
+         RC+0x08, RC+0x0C. Line "rc post ...". These are post-reset values, not
+         the firmware's; the spec must say so (L2's meaning changes).
+    The precondition, as a rule for the spec: NO access to any RC offset other
+    than 0x9210 while SW_INIT_1 bit 1 may be set (Linux :1584, "Take bridge out
+    of reset so we can access the SERDES reg").
+    Not proposed: reading the seven registers in S0 when bit 1 reads 0. It
+    would keep U10's wider reading for a USB-boot handover, but S1 has no such
+    boot and it adds a branch the board would never run.
+(c) What the PC can prove. The fake controller (tests/host/fake_xhc.c) can
+    model SW_INIT_1 with bit 1 set at start [HYP value] and record a violation
+    on any access to another RC offset while it is set. That proves the ORDER
+    for every path of the probe, and a mutant restoring today's S0 must fail
+    it. It proves nothing about the BCM2711.
+(d) What one boot then reads.
+    last line "> S0 rd swinit"            -> H4: the block does not answer.
+    swinit bit 1 = 1, probe continues     -> H1 confirmed to the precision "a
+                                             read behind the reset hung" (S1's
+                                             capture plus this one).
+    swinit bit 1 = 0, a later marker last -> H2, the register named.
+    A deliberate read behind the reset to see the hang itself is NOT proposed:
+    it costs a boot and decides nothing the probe needs.
+
+7. OPEN, FOR THE GATE OWNER
+---------------------------
+- ADR-0088 S3's subject for rpi-eeprom does not cover "the PCIe state the
+  bootloader hands over" (4.1 iv). Either Francesco widens it, or the line is
+  dropped from the argument; H1 then rests on 4.3 alone and stays first.
+- config_txt was read on the web, unpinned (4.2). It is used only to REMOVE an
+  option from consideration.
+- ref-linux is a partial clone: a git cat-file on an absent object tried the
+  remote once during this work (refused, "not our ref"; nothing fetched, nothing
+  sent but the public commit id). Use plain file reads there.
