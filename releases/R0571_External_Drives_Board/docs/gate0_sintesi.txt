@@ -1,0 +1,35 @@
+R0571 - External Drives P2: i drive sulla board e la configurazione sulla scheda SD (Gate 0, 2026-11-24) - sintesi
+
+Cosa fa P2: legge all'avvio un file sulla scheda che dice quanti drive esterni sono collegati (DF1-DF3), sceglie il profilo di macchina
+corrispondente prima di comporre la macchina, dà a ogni drive il suo specchio e la sua scrittura sulla scheda, prepara lo scambio di
+dischetto per drive (mai la stessa immagine in due drive) e fa sì che il registro dell'immagine hash dica il profilo. Tutto dietro
+l'opzione spenta: le immagini di serie restano identiche byte per byte; nessuna seduta; tutto provato sul PC. Il menu (schede F1-F4,
+spie) resta a P3.
+
+Cose trovate:
+- La macchina di Kickstart si compone in guest.c:858, non in main.c:3605 (quello è l'autotest d'avvio, poi spento): la correzione va
+  nel testo di R0570 e nella riga R-XD-BOOTORDER.
+- Proposta per l'ordine d'avvio: solo l'accensione della SD e la lettura del file si spostano prima della composizione; catalogo,
+  caricamenti e inserimenti restano dove sono. Le chiamate alla mailbox restano nella stessa funzione, così il controllo
+  check_flip_mbox.sh (che R0568 sta modificando) non cambia.
+- Memoria: circa 2,72 MB per drive (8,15 MB per tre). L'immagine con i drive supera il limite di controllo del .bss in
+  check_rpi4_boot_image.sh: P2 deve riscriverlo.
+- "Stessa immagine" non vuol dire "stesso nome": FatFs confronta i nomi senza badare a maiuscole e minuscole. Propongo di usare il
+  primo cluster del file.
+- In P2 nessuno può ancora scambiare il disco di DF1-DF3 sulla board (il gesto resta di DF0, il menu è di P3): lo scambio per drive si
+  prova solo sul PC.
+- Con R0568: stessi file (main.c, guest.c, i CMakeLists), regioni separate; R0568 entra per prima, P2 ricontrolla le regioni sul suo
+  testo finale. Modello: architettura nuova in un solo punto (il profilo scelto all'avvio da un file): Opus ai Gate 2 e 3, decide la
+  sessione di coordinamento.
+
+Domande:
+B1 Dove sta la configurazione: a) /aminds/drives.txt (Raccomandata: resta anche quando copi un nuovo kernel); b) cartelle segnaposto;
+   c) il config.txt del firmware (ogni nuovo kernel lo sovrascrive).
+B2 Un dischetto per drive all'accensione: a) no, partono vuoti; b) sì, per DF1-DF3 (Raccomandata: il confronto board-PC di DF1 vede
+   anche le letture); c) sì, anche DF0.
+S1 Scambi tra drive: a) uno alla volta per tutta la macchina (Raccomandata); b) uno per drive, anche insieme.
+S2 Il gesto di DF0 incontra un disco che è in un altro drive: a) rifiutato con una riga stampata (Raccomandata); b) saltato.
+W1 Due drive scritti nello stesso quadro: a) tutti e due sulla scheda entro il quadro (Raccomandata: la tua regola "come una vera
+   Amiga"); b) uno per quadro, a turno.
+H1 L'obbligo del ciclo caldo (12.9, spostato a P3): a) P2 compila l'immagine con i drive e registra il confronto come informazione,
+   l'obbligo resta a P3 (Raccomandata); b) nessun confronto fino a P3.
