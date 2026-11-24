@@ -1,6 +1,8 @@
 SPEC R0568 usb_host.md - REVISION 5 AS A DELTA (DRAFT 3) against revision 4
 ==========================================================================
 
+Applied (2026-11-24, Gate 3): this delta is now part of specs/usb_host.md, revision 5 (its section 16); this file is kept
+  as the ratified record of the change.
 Status: RATIFIED by Francesco 2026-11-24 with ADR-0090 A1 ("a: ratifico (Recommended)"; draft 3 at 1aeed184), then ONE
   DATED CHANGE, his N-9 "b: tollerare 14h (Recommended)" (A7, A18, A20, A23, A30, B5's N-8, B6 (l), B7 K71-K74; to the
   reviewer's mechanical check before anything is placed or coded). Before it: PROPOSED, DRAFT 3 (2026-11-24), after the narrow blind Gate 2 attempt 2 on draft 2: BLOCKED on B-3 alone (fixed

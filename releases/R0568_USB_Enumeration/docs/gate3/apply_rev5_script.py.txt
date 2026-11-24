@@ -1,0 +1,250 @@
+#!/usr/bin/env python3
+"""Apply specs/usb_host_rev5_delta.txt (A0-A37, with Part B's design carried as 11.1a/11.2a and Part B7's mutants
+into section 12) to specs/usb_host.md revision 4. Every edit is anchored on revision 4's line number AND a text check;
+applied bottom-up. A mismatch aborts before anything is written."""
+import re, sys
+spec_p, delta_p = sys.argv[1], sys.argv[2]
+S = open(spec_p, encoding='utf-8').read().split('\n')
+D = open(delta_p, encoding='utf-8').read().split('\n')
+REV4 = list(S)
+
+def item(id_):
+    """the delta's lines of item id_ (its header line included) up to the next item or part header"""
+    start = None
+    for i, l in enumerate(D):
+        if re.match(r'^%s\s' % re.escape(id_), l):
+            start = i; break
+    assert start is not None, id_
+    end = start + 1
+    while end < len(D) and not re.match(r'^(A\d+b?|B\d|PART)\s', D[end]) and not D[end].startswith('====='):
+        end += 1
+    while D[end - 1].strip() == '': end -= 1
+    return D[start:end]
+
+def body_after(id_, marker, dedent=6, indent=''):
+    L = item(id_)
+    for k, l in enumerate(L):
+        if marker in l:
+            out = L[k + 1:]
+            res = []
+            for x in out:
+                if x.strip() == '': res.append(''); continue
+                assert x.startswith(' ' * dedent) or dedent == 0, (id_, x)
+                res.append(indent + x[dedent:])
+            return res
+    raise AssertionError((id_, marker))
+
+ops = []  # (line_1based_start, line_end_inclusive or None for insert-after, check, new_lines, kind)
+def REPLACE(a, b, check, new): ops.append((a, b, check, new, 'R'))
+def INSERT_AFTER(n, check, new): ops.append((n, None, check, new, 'I'))
+def AMEND(n, old, new): ops.append((n, n, old, new, 'A'))
+
+DATE = '2026-11-24'
+WORDS = '"a: ratifico (Recommended)"'
+# A0 Status
+status = ['Status: revision 5, %s, after Gate 3 step 1 (docs/gate3/a1_impact.md) and ADR-0090 Amendment A1, RATIFIED by' % DATE,
+          'Francesco %s (%s; draft 3 at 1aeed184, with the two dated changes after it: his N-9 "b: tollerare 14h' % (DATE, WORDS),
+          '(Recommended)" and the N-9 change\'s check C-7 fix (a), C-8, with his "a: confermo le due letture (Recommended)");',
+          'revision 5 = revision 4 plus specs/usb_host_rev5_delta.txt (A0-A37), applied here at Gate 3 (%s). Revision 4 was' % DATE,
+          'the text ratified with ADR-0090 on 2026-11-23 ("a: ratifico (Recommended)", 48c9159a); its history follows.',
+          'Revision 4\'s status, as its history:']
+REPLACE(4, 11, 'Status: revision 4, 2026-11-23', status + ['  ' + x for x in REV4[3:11]])
+# A1
+AMEND(15, 'branch r0567-gate0;', 'branch r0567-gate0, EXCEPT in 6.1 B1-B4 and 7.1\'s boot rc lines, where it is revision 5 as merged to main '
+      '(ADR-0089 A1; ADR-0090 A1.7 I-1); "89A1" = ADR-0089 Amendment A1; "A1.n" = ADR-0090 Amendment A1;')
+# A2 Base :20-24
+REPLACE(20, 24, 'Base. Gate 3 starts on main AFTER', body_after('A2', 'with:', 6))
+# A3 B1-B4 :348-352
+REPLACE(348, 352, '  B1-B4 pcie_rpi4', body_after('A3', 'with:', 4))
+# A4 B6 :354-358
+REPLACE(354, 358, '  B6 the notify', body_after('A4', 'with:', 4))
+# A5 B7 :359-360
+REPLACE(359, 360, '  B7 BAR0 sized', body_after('A5', 'with:', 4))
+# A6 B9 :364-367
+AMEND(364, "if B7's Command write was made, the", 'if THE NOTIFY-SENT FLAG is set (B6; A1.1), the')
+AMEND(365, 'configuration half of ADR-0089 D8.4 (Command = 0 through configuration space, the link checked first)',
+      'configuration half of ADR-0089 D8.4 as amended by 89A1.11 (a.1) (Command = 0 through configuration space, the link '
+      'checked first, read back; why=start2)')
+INSERT_AFTER(367, '     usb_boot_run returns in every case', [
+    '     The FAILs it then covers include B6\'s "no firmware evidence" (two unrecognised forms included) and B7\'s "bar size"',
+    '     and "bar type" (before B7\'s memory-and-bus-master write: REV C-7); a FAIL of B1-B5 (B1\'s "bridge reset" included)',
+    '     writes nothing (revision 5, A6).'])
+# A7 W5 :385-388
+REPLACE(385, 388, '  W5  the extended capabilities', body_after('A7', 'with:', 4))
+# A8 E2 :471-472
+AMEND(472, 'speed = PORTSC 13:10.', 'speed = PORTSC 13:10. With the USB 2 capability\'s PSIC != 0, that value must equal W5\'s HS '
+      'PSIV, else the device is abandoned (its port disabled first, the token being held; an err record step=E2 cc=0 '
+      'act=abandon and a note what=speed; A1.3.4, THE SESSION\'S CHOICE (A1-v)); with PSIC = 0 any of 1, 2, 3 as before. The '
+      'Slot Context Speed (E5) of a root-port device is that PSIV.')
+# A10 E5
+INSERT_AFTER(479, '      Output Device Context, cleaned.', [
+    '      Speed = the Speed ID of the device\'s class by W5: a root-port device W5\'s HS (PSIC != 0) or its PORTSC value',
+    '      (PSIC = 0); a hub-port device HS, FS or LS from the hub\'s wPortStatus (H8: bit 9 LS, else bit 10 HS, else FS; USB',
+    '      2.0 Table 11-21) mapped to W5\'s HS, FS, LS (revision 5, A10).'])
+# A18b's E7 amend
+AMEND(482, 'else abandoned [H26].', 'else abandoned [H26]; then the addr record (7.2, revision 5 A18b).')
+# A11 6.12 why list :582-583
+INSERT_AFTER(583, '  usb2, psic, mem,', [
+    '  (Revision 5, A11: psic now means A1.3.3\'s failures (no single symmetric 480 Mb/s PSI, or a PSI defining LS or FS);',
+    '  xecp also the PSI dwords crossing the capability\'s extent.)'])
+# A12 6.12 (b)
+AMEND(588, '(b) start = 2 after B7\'s Command', '(b) start = 2 with the notify-sent flag set (B6, A1.1)')
+AMEND(589, '  write (set in usb_boot_run,', '  (set in usb_boot_run,')
+# A13
+AMEND(601, 'With start = 2 before B7\'s Command write there is nothing to disable and the flag is never set.',
+      'With start = 2 before the notify-sent flag is set (a FAIL of B1-B5) there is nothing to disable and disable_due is '
+      'never set: no notify, so no handler has touched the device [INF from D-6].')
+# A14 :610
+REPLACE(610, 610, '    [USBH] boot rc <the readbacks of B1-B4', [
+    '    [USBH] boot rc pre swinit=0x%08x t_us=<n>                       (S0: P2 SPEC5 L2\'s keys, no isr_a)',
+    '    [USBH] boot rc reset swinit=0x%08x hdbg=<0x%08x|none> ok=<0|1>  (S1: L3\'s keys; hdbg=none ok=0 before FAIL B1)',
+    '    [USBH] boot rc released rev=0x%08x status=0x%08x hdbg=0x%08x miscctl=0x%08x id=0x%08x class=0x%08x hdr=0x%08x t_us=<n>   (S1r: L3r\'s keys)',
+    '    [USBH] boot rc <the readbacks of S2-S5: the names and values P2 SPEC5\'s L4-L7 print, same keys>'])
+# A15 :613
+AMEND(613, 'w50=0x%08x evidence', 'w50=0x%08x cmd=<0x%08x|none> evidence')
+# A16 :614
+REPLACE(614, 614, '    [USBH] boot bar0 pcie=', [
+    '    [USBH] boot bar0 cmd0=0x%08x/0x%08x pcie=<0x%08x|-> size=<0x%08x|-> cmd=<0x%08x|->',
+    '          (cmd0 = the pre-sizing write and its readback, 6.1 B7. Printed once the pre-sizing write is made, after B7',
+    '          ends or FAILs; every value not reached "-" (e.g. "bar size": "boot bar0 cmd0=0x00000000/0x00100000 pcie=-',
+    '          size=<the sized value> cmd=-", then "boot FAIL B7 reason=bar size"); not printed at all on B7\'s "link lost"',
+    '          before that write (REV C-7). Revision 5, A16.)'])
+# A17 :617
+AMEND(617, '(after a FAIL past B7, or at a status line, 6.12)', '(after a FAIL past the notify, or at a status line, 6.12; A1.1)')
+# A18, A18b after :623
+INSERT_AFTER(623, '          [a hciver; b slots', body_after('A18', 'INSERT AFTER :623', 2) + body_after('A18b', 'INSERT AFTER A18', 2)[:5])
+# A20 :633
+AMEND(633, 'what=<ttq|debounce|late|erf|ss|psic|deep|port16|cfglong|if3>', 'what=<ttq|debounce|late|erf|ss|psic|deep|port16|cfglong|if3|speed|psi14>')
+# A21 G1 :658-660
+INSERT_AFTER(660, '      first carries " usb:".', [
+    '      Revision 5 (A21): the boot lines of 7.1 (the bar0 line\'s "-" values included), and "boot disable ... why=start2"',
+    '      between "boot FAIL" and "boot start=2" (A1.1); the psi record before the up record or before "dead why=psic"; an',
+    '      addr record before its device\'s dev record, if any; every record of 7.2 as revision 5 gives it.'])
+# A22 after :691
+INSERT_AFTER(691, '  D   his report:', body_after('A22', 'INSERT AFTER :691', 6, '  '))
+# A23 :692-695
+AMEND(692, '  H18-H29 each CONFIRMED / REFUTED / NOT-REACHED', '  H18-H31 each CONFIRMED / REFUTED / NOT-REACHED (or NOT SEPARABLE: H20, H31; INFO "mixed": H31)')
+a23 = item('A23')
+k = [i for i, l in enumerate(a23) if l.strip().startswith('"H30:')][0]
+h3031 = []
+for x in a23[k:]:
+    x = x[6:] if x.startswith('      ') else x.lstrip()
+    h3031.append('      ' + x)
+h3031[0] = h3031[0].replace('"H30:', 'H30:', 1)
+h3031[-1] = h3031[-1].rstrip('"')
+h3031 = [l.replace(' (A1.6)."', ' (A1.6).') for l in h3031]
+INSERT_AFTER(695, '      REFUTED otherwise, with the ports printed.', h3031)
+# A23b :700
+AMEND(700, 'H12.PSIC=0, H14;', 'H12.PSIC=0, H14; (dated note, 2026-11-24: not applied: V is the stacked case\'s, which did not arise '
+      'at R0568 (A1.7 I-6); A1.3 replaces the part; REV N-6)')
+# A24 :727-728
+AMEND(727, 'the reader\'s mutants K30-K33, K42, K51', 'the reader\'s mutants K30-K33, K42, K51, K53, K64, K65, K70 and K74')
+AMEND(728, '  and K53 (section 12; revision 4, Gate 2 N3-5).', '  (section 12; revision 4, Gate 2 N3-5; revision 5, A24).')
+# A25 :743-745
+AMEND(744, 'read from the newest build_shipped_r*.sh at B, as R0566\'s Gate 4 adaptation does);',
+      'read from the newest build_shipped_r*.sh at B, as R0566\'s Gate 4 adaptation does - at 13b013fe '
+      'releases/R0569_Disk_Menu_Long_Names/tests/target/build_shipped_r0569.sh, F name r0569-f - and F\'s kernel8.img is also '
+      'cmp-equal to the delivered /home/francesco/aminds-target-images/kernel8-r0569-shipped/kernel8-r0569-shipped.img (sha256 '
+      'daf1645b552206406cac621abf6eec9b7b48480a770aab1a3cf9dda6dfbb8c0a; read only; A1.7 I-8; Gate 3 reads the delivered '
+      'file\'s exact path at its base and records it);')
+# A26 :815-816
+AMEND(815, '  check_den_worker.sh and check_flip_worker.sh on U\'s ELF (unchanged: their ranges do not reach the USB worker; their',
+      '  check_den_worker.sh on U\'s ELF: R0568 ADDS NO NEW REJECTION - each rule\'s result on U equals its result on B\'s F ELF '
+      '(today 8 PASS and 1 FAIL, W9-4, on both: F-1, carried, not R0568\'s; A1.4); check_flip_worker.sh on U\'s ELF passes '
+      '(unchanged, as ratified; REV C-5) (their ranges do not reach the USB worker; their')
+# A27 :849
+AMEND(849, 'a USB 2 protocol on port 1 and a USB 3 one on ports 2-5, PSIC 0)',
+      'a USB 2 protocol on port 1 and a USB 3 one on ports 2-5, PSIC 1 with one PSI dword at 10h, 0x01E00023 (PSIV 3, PLT 0, '
+      'PFD 0, PSIE 2, PSIM 480: the p.482-483 note\'s form), 0Ch = 0x00000000, 14h = 0x00000000, Next 8 dwords (S1b L14\'s '
+      'capability 0xB0 [OBS]; the PSI dword itself [HYP H30]); PSIC per scenario (N33); revision 5, A27)')
+# A28: 11.1 by B1-B3, inserted after 11.1's last line (:913)
+b13 = ['', '11.1a Revision 5\'s fake (A28; the delta\'s B1-B3, carried here as written):']
+for bid in ('B1', 'B2', 'B3'):
+    b13 += ['  ' + x if x.strip() else '' for x in item(bid)]
+INSERT_AFTER(913, '    is non-zero; a dirty-line write-back', b13)
+# A29: 11.2's rows -> 11.2a after the table (:928)
+AMEND(917, '| T-ENC-U | test_usbh_encode.c |', '| T-ENC-U | test_usbh_encode.c | (revision 5: and 11.2a B4)')
+AMEND(922, '| T-BOOT | test_usb0_boot.c +', '| T-BOOT | (revision 5: as 11.2a B5) test_usb0_boot.c +')
+AMEND(924, '| T-READ2 | read_s2.py --selftest |', '| T-READ2 | read_s2.py --selftest | (revision 5: and 11.2a B6)')
+b46 = ['', '11.2a Revision 5\'s rows (A29; the delta\'s B4-B6 and B8, carried here as written):']
+for bid in ('B4', 'B5', 'B6', 'B8'):
+    b46 += ['  ' + x if x.strip() else '' for x in item(bid)]
+INSERT_AFTER(928, '| T-FROZEN |', b46)
+# A30: N1 :933, N23 :967-969, N33-N35 after N32 (:986)
+AMEND(933, 'no err.', 'no err. Revision 5 (A30): under the fake\'s PSIC 1 (A27) the transcript gains the psi record (psic=1 '
+      'd=0x01E00023 past=0x00000000 hs=3 fs=1 ls=2) before up, and an addr record per device (the hub sctx=3, the keyboard '
+      'and mouse sctx=2, the joystick sctx=1).')
+AMEND(969, 'no USB 2 protocol, PSIC 2,', 'no USB 2 protocol, (the PSI failures are N33),')
+a30 = item('A30')
+k = [i for i, l in enumerate(a30) if l.strip().startswith('N33 the PSI')][0]
+INSERT_AFTER(986, '      first\'s E8.', ['  ' + x[6:] if x.startswith('      ') else x for x in a30[k:]])
+# A31: K48 :1048; K55-K76 after K54 (:1054)
+AMEND(1048, 'T-BOOT (start 2 before B7 writes or prints pending;', 'T-BOOT (start 2 before the notify writes or prints pending;')
+b7 = item('B7')
+rows = [l for l in b7 if l.startswith('   | K')]
+merged = []
+for l in b7[1:]:
+    if l.startswith('   | K'): merged.append(l[3:])
+    elif l.startswith('     ') and merged and not merged[-1].rstrip().endswith('|'): merged[-1] += ' ' + l.strip()
+    elif l.startswith('   Not a mutant') or l.startswith('   every path') or (merged and l.startswith('   ') and not l.startswith('   |')):
+        merged.append(l[3:])
+INSERT_AFTER(1054, '| K54 |', merged)
+# A32: section 13
+INSERT_AFTER(1061, '      their status lines.', [
+    'AT-1b ADR-0090 Amendment A1 and ADR-0088 Addendum A2 RATIFIED after a blind Gate 2, before any code of A1\'s; placed at',
+    '      Gate 3 below ADR-0090\'s text and after ADR-0088\'s Addendum A1.'])
+AMEND(1067, 'check_usb_worker.sh, the den and flip scans and the', 'check_usb_worker.sh, the den scan adding no new rejection on U\'s ELF '
+      '(its per-rule results equal B\'s F ELF\'s; F-1, W9-4 on the shipped ELF, recorded separately; A1.4), the flip scan and the')
+AMEND(1071, 'AT-5  T-ENC-U, T-INTV, T-CELLS, T-BOOT pass.', 'AT-5  T-ENC-U, T-INTV, T-CELLS, T-BOOT pass, with revision 5\'s scenarios (B4, B5).')
+AMEND(1072, 'AT-6  T-ENUM passes:', 'AT-6  T-ENUM passes, N1-N35 (N33 (a)-(o)):')
+AMEND(1074, 'every mutant of section 12', 'every mutant of section 12, K1-K76,')
+AMEND(1078, 'every H18-H29 row', 'every H18-H31 row')
+INSERT_AFTER(1085, '      read_s2.py run with --s1', [
+    '      Done at Gate 3 step 1 against S1b (docs/gate3/a1_impact.md §4): every [P2:Hn] stands but [P2:H12]\'s part',
+    '      "PSIC = 0", replaced by A1.3; D15.5\'s stacked rule does not apply (A1.7 I-6). (Revision 5, A32.)'])
+# A33 :1091-1095
+REPLACE(1091, 1095, '0. Preconditions: ADR-0090 and A1 ratified;', body_after('A33', 'with:', 6))
+# A34 :1098-1099
+REPLACE(1098, 1099, '2. AT-12: the [P2:Hn] table', [
+    '2. AT-12: done at step 1 (docs/gate3/a1_impact.md §4), against S1b\'s read_s1.py output; Gate 3 re-checks it unchanged',
+    '   (revision 5, A34).'])
+# A35 :1107-1108
+REPLACE(1107, 1108, '7. The S2 image into', [
+    '7. The S2 image into /home/francesco/aminds-build/r0568-images/kernel8-r0568-s2-usbhost/ (the coordinator delivers it;',
+    '   A1.7 I-15), built twice from a git archive of the code commit, the two cmp-identical; config.txt =',
+    '   src/hal/rpi4/config.txt with only kernel= changed and a first comment line in Italian naming the image and the log;',
+    '   SHA256SUMS; docs/gate3/sitting_plan_a1.txt finalised with the image\'s sha256 and 10.8 (b)\'s reading, and STOP: the',
+    '   sitting is his (revision 5, A35).'])
+# A36 :1116-1120
+AMEND(1120, '  and the change is recorded (Manifest §11.1); if it contradicts ADR-0090, it goes back to him.',
+      '  and the change is recorded (Manifest §11.1); if it contradicts ADR-0090, it goes back to him. Revision 5 (A36): the '
+      'Supported Protocol capability\'s Next pointer unit (dwords, xHCI §7, the extended capability header) and PLT\'s values '
+      '(Table 7-10, p.482), before W5\'s code; A1.3.')
+# A37 :1129
+INSERT_AFTER(1128, '', [
+    '- Revision 5 (%s, ADR-0090 A1 ratified %s, %s): A0-A37 of specs/usb_host_rev5_delta.txt; X-1 (A4, A6,' % (DATE, DATE, WORDS),
+    '  A12, A13, A17), X-2 (A5, A16), X-3 (A7, A8, A10, A11, A18-A23, A27, A30), F-1 (A26, A32), the class (i) items (A1-A3,',
+    '  A14, A25, A33-A35); draft 2\'s dispositions of the blind Gate 2 attempt 1 (docs/gate3/a1_response_1.md); Part B carried',
+    '  as 11.1a (B1-B3), 11.2a (B4-B6, B8) and section 12\'s K55-K76 (B7). Applied at Gate 3 by a script, every anchor checked',
+    '  against revision 4\'s line and text (A9 and A19 withdrawn in the delta itself).'])
+
+# ---- apply
+bad = False
+for a, b, check, new, kind in ops:
+    line = REV4[a - 1]
+    if kind == 'A':
+        if check not in line: print('AMEND anchor not found', a, repr(check[:60]), '|', repr(line[:100])); bad = True
+    elif check and not line.startswith(check):
+        print(kind, 'anchor mismatch', a, repr(check[:50]), '|', repr(line[:80])); bad = True
+starts = sorted([(a, b if b else a) for a, b, c, n, k in ops if k == 'R'])
+for i in range(1, len(starts)):
+    if starts[i][0] <= starts[i - 1][1]: print('overlap', starts[i - 1], starts[i]); bad = True
+if bad: sys.exit(1)
+# AMENDs first on the line content (several may hit one line), then structural edits bottom-up
+for a, b, old, new, kind in ops:
+    if kind == 'A': S[a - 1] = S[a - 1].replace(old, new, 1)
+for a, b, check, new, kind in sorted([o for o in ops if o[4] != 'A'], key=lambda o: -o[0]):
+    if kind == 'R': S[a - 1:b] = new
+    else: S[a:a] = new
+open(spec_p, 'w', encoding='utf-8').write('\n'.join(S))
+print('applied', len(ops), 'edits;', len(REV4), '->', len(S), 'lines')

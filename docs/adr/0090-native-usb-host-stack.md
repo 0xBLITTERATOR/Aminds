@@ -121,6 +121,8 @@ Citation forms. "G0 n.m" = R0568's Gate 0 record, releases/R0568_USB_Enumeration
   [INF] (this text's inference), [CONV] (a convention this text declares, Manifest §7.2: a chosen value with its reason,
   not a fact). New here: [P2:Hn] marks a P3 choice that rests on ADR-0089's hypothesis Hn, NOT YET READ AT S1 (S1 has not
   run): if S1 refutes Hn, the choice is revisited before the S2 image is built (D15.4).
+  > [Amendment A1 (R0568), RATIFIED by Francesco 2026-11-24 ("a: ratifico (Recommended)"); placed 2026-11-24.] (A1.7
+  > I-1) For B1-B4, "P2 SPEC <n>" is revision 5 as merged to main. The text above is not removed.
 
 
 CONTEXT
@@ -256,6 +258,9 @@ D3 - The split of work between core 0 and core 3, and the handover (THE SESSION'
    the xHCI's memory space in a P3 image (no CNR poll, no capability read): the first access through the outbound window is
    core 3's. Every step is bounded as ADR-0089's conventions bound it, and printed by core 0 as "[USBH] boot ..." lines
    (D14.2).
+   > [Amendment A1 (R0568), RATIFIED by Francesco 2026-11-24 ("a: ratifico (Recommended)"); placed 2026-11-24.] (A1.1,
+   > A1.2) The notify-sent flag is set before the first usb0_prop (A1.1); cmd= on the notify line (A1.2); the Command
+   > register written 0 before BAR0 is sized, cmd0= on the bar0 line (A1.2). The text above is not removed.
 2. The handover [CONV, ADR-0084 D1.2's shape]: one descriptor word g_usb_ctx, the address of g_usb_cells, filled by core 0
    IMMEDIATELY before smp_rpi4_release_all by an address-of expression only (ADR-0081 D2.4's rule); core 3's assembly
    reloads it on every pass of its wait and never dereferences zero; it then waits, with yield, for ctl.start (ldar). Core 0
@@ -462,6 +467,8 @@ D7 - The controller in steady state (PROPOSED)
    interrupter's ERSTSZ = 1, ERDP, ERSTBA (P2 SPEC 6 S11's order); IMAN.IE = 0; USBCMD R/S = 1 with INTE = 0; HCH = 0 within
    100 ms. Any failure: DEAD with its why (D13.6). HCIVERSION other than 0x0100 is logged, not refused [P2:H10]; nothing of
    1.1 or 1.2 is used.
+   > [Amendment A1 (R0568), RATIFIED by Francesco 2026-11-24 ("a: ratifico (Recommended)"); placed 2026-11-24.] (A1.3)
+   > And, with PSIC != 0, the USB 2 capability's PSI dwords read and logged (A1.3). The text above is not removed.
 2. Commands: ONE AT A TIME [CONV], each with its own timeout (D13.5); the command doorbell is DB 0 target 0 (§4.6.1, p.92;
    Table 5-43, p.396); "The xHC shall generate a Command Completion Event for every command"; "Software shall be
    responsible for all command timeouts"; "Software shall not ring the doorbell of an endpoint that has a state modifying
@@ -568,6 +575,8 @@ D9 - The hub driver (USB 2.0 ch. 11) (PROPOSED)
 
 1. Identity: bDeviceClass 09h; bDeviceProtocol 0 FS hub, 1 HS single TT, 2 HS multiple TT (§11.23.1, p.435-443) [PRIMARY].
    The internal hub [P2:H15; H18]: on the first USB 2 root port, high speed.
+   > [Amendment A1 (R0568), RATIFIED by Francesco 2026-11-24 ("a: ratifico (Recommended)"); placed 2026-11-24.] (A1.7
+   > I-4) High speed after P3's port reset (89A1.6). The text above is not removed.
 2. The status change endpoint: the configuration's one interrupt-IN endpoint (p.445); its bInterval FFh for a high-speed
    hub is read as 0Ch, the 12/07/2000 erratum's value ("compliance testing will accept values in the range of 0CH to 10H
    ... or FFH for some time", errata p.15, X11; FFh is illegal at high speed by §9.6.6) [CONV from the erratum's own rule];
@@ -643,6 +652,8 @@ D10 - The Slot Context fields (xHCI §6.2.2, p.408-413) (PROPOSED)
    hub port's LS/HS bits; the IDs 1 FS, 2 LS, 3 HS when the USB 2 protocol's PSIC = 0 (Table 7-13, p.485) [PRIMARY]
    [P2:H12: if S1 shows PSIC != 0 for the USB 2 protocol, Gate 3 maps the speeds from S1's PSI values before the S2 image is
    built, D15.4].
+   > [Amendment A1 (R0568), RATIFIED by Francesco 2026-11-24 ("a: ratifico (Recommended)"); placed 2026-11-24.]
+   > (A1.3.6) D10.4 is REPLACED by A1.3.6's text. The text above is not removed.
 5. Parent Hub Slot ID and Parent Port Number (p.409-410, footnote 108): for a LS/FS device behind a HS hub, the slot of
    "the hub whose downstream facing port isolates the High-speed signaling environment from the Low-/Full-speed signaling
    environment" and that hub's port; 0 and 0 for a HS device and for a device on a root port. On this board every LS/FS
@@ -780,6 +791,10 @@ D13 - Error recovery and DEAD (THE SESSION'S CHOICE (vii); PROPOSED)
    before it can publish DEAD, so DEAD alone does not cover it):
    (a) at its next status line after it reads stat.state = DEAD;
    (b) on start = 2 after B7's Command write: at once in usb_boot_run if the link is up, else pending as below (C2-1);
+       > [Amendment A1 (R0568), RATIFIED by Francesco 2026-11-24 ("a: ratifico (Recommended)"); placed 2026-11-24.]
+       > (A1.1) The lead's "ALWAYS once S8 has written it" reads as amended by 89A1.11 (a.1): on every FAIL after the
+       > first notify was sent; (b) reads "on start = 2 after the notify was sent (A1.1)". The text above is not
+       > removed.
    (c) at its next status line after core 3's fault is latched in the smp status (ADR-0074 D6: a fault halts core 3 only
        and records it in core 3's late area, which core 0 already reads for the " smp=" field, ADR-0074 D10);
    (d) ONLY WHEN ctl.start == 1 (Gate 2 C2-1: with start = 2 core 3 never polls, and (b) already covers it): at the
@@ -887,6 +902,9 @@ D15 - The sitting S2 (PROPOSED; docs/gate1/sitting_plan.md)
        PARTS, AND A ROW THAT NEEDS THE HUB USES T1's. So C2 counts only while st=run and uses C1's parts; T1 uses C1's
        parts plus its own; T2-T6 use T1's parts plus their own (SPEC 8 V);
    (d) a VOID boot is not repeated in that visit (the image is wrong for the board, not the capture).
+   > [Amendment A1 (R0568), RATIFIED by Francesco 2026-11-24 ("a: ratifico (Recommended)"); placed 2026-11-24.] (A1.7
+   > I-6) D15.3's stacked case and D15.5 did not arise at R0568: S1 FAILED, the corrective was R0567 itself returned
+   > to Gate 1, S1b sat and PASSED before P3 is built; S2 is one boot of its own. The text above is not removed.
 
 D16 - What does not change; rule L on core 0 (PROPOSED)
 
@@ -894,6 +912,8 @@ D16 - What does not change; rule L on core 0 (PROPOSED)
    the virtual wire (P4); the RP2040 and its firmware; src/hal/usbhid/ (no Pi image links a unit before P4, ADR-0034
    A2.3); cores 1 and 2's code; core 0's code outside D3.1, D3.2's descriptor fill, the status-field call and the log
    drain; every default image (D2.3); the shipped image (kernel8-r0565-shipped.img); G-GIC; the Manifest and the Roadmap.
+   > [Amendment A1 (R0568), RATIFIED by Francesco 2026-11-24 ("a: ratifico (Recommended)"); placed 2026-11-24.] (A1.7
+   > I-8) The shipped image is kernel8-r0569-shipped.img since R0569's freeze. The text above is not removed.
 2. Shared state: core 3 reads no machine state and publishes nothing at the barrier (Roadmap A7); it touches no cell of
    Denise's or the flip's.
 3. RULE L ON CORE 0 MUST NOT MOVE, and how it is shown [CONV for the method; the check is ADR-0023 A3's D-A3.8]: core 0's
@@ -931,6 +951,9 @@ the verdict by itself except where SPEC 8 says so)
 | H27 | VLI_HUB_TT_QUIRK is needed iff w50 < 0x0138C0 | [HYP] rpi-6.12.y xhci-pci.c:30, :471-472, xhci-ring.c:3696-3736; [VENDOR] rpi-eeprom notes | w50 printed at boot; babble (cc 3) and split-error (cc 36) counts; the quirk's waits counted | H9a |
 | H28 | events arrive with IMAN.IE = 0 and USBCMD.INTE = 0, and IP/EINT latch harmlessly | xHCI p.69 note 7 [PRIMARY]; the latching [INF] from §4.17.5 | the up record's IMAN and USBSTS, printed once | H14 |
 | H29 | power: three HID devices within the board's 1,200 mA budget across the ports | [VENDOR] usb-bus-on-raspberry-pi.adoc, the power table | no over-current change on any port | - |
+> [Amendment A1 (R0568), RATIFIED by Francesco 2026-11-24 ("a: ratifico (Recommended)"); placed 2026-11-24.] (A1.6)
+> The register continues with H30 and H31 (A1.6); ADR-0089 A1's own H18 is written [P2:H18] in this ADR (A1.7 I-7).
+> The table above is not changed.
 
 The P2 hypotheses P3 rests on (ADR-0089's H1-H17; S1 has NOT run, so each P3 choice marked [P2:Hn] above is
 hypothesis-grade until S1 is read, D15.4):
@@ -947,6 +970,11 @@ hypothesis-grade until S1 is read, D15.4):
 | H15 (the internal hub on port 1 at high speed after Run) | P3's first enumeration | the values change |
 | H16 (board revision) | nothing | - |
 | S1's PORTSC after Run (PP, HCCPARAMS1.PPC) | whether D8.2 writes PP | either branch is built and host-tested |
+> [Amendment A1 (R0568), RATIFIED by Francesco 2026-11-24 ("a: ratifico (Recommended)"); placed 2026-11-24.] (A1.7
+> I-4, I-5) H12: S1b read PSIC = 1 on the USB 2 protocol, the PSI dwords unread; A1.3 replaces H12's part "PSIC = 0".
+> H15: after Run, without a port reset, port 1 reports the internal hub's connection: CCS 1, PED 0, PR 0, PLS 7, PP 1
+> (89A1.6); P3 resets the port before it reads the speed (E2). The last row: S1b read PPC 1, PP 1 on port 1. The table
+> above is not changed.
 
 
 CONVENTIONS DECLARED (Manifest §7.2: chosen values, each with its reason)
@@ -996,6 +1024,10 @@ CONVENTIONS DECLARED (Manifest §7.2: chosen values, each with its reason)
 | drain at most 512 bytes a status line, 1,024 bytes of UART room reserved | D14.3 | uart0's synchronous drain when full |
 | stack chain and high-water mark at most 4,096 bytes | D4 U12 | a quarter of SMP_STACK_SIZE |
 | the worker's units -fno-lto | D1.1 | the LTO input set changes by main.c's hunks only |
+> [Amendment A1 (R0568), RATIFIED by Francesco 2026-11-24 ("a: ratifico (Recommended)"); placed 2026-11-24.] New
+> conventions (A1): the notify-sent flag (A1.1); the pre-sizing Command write and the bar0 line (A1.2); the PSI bound
+> and witness (A1.3.2); the 480 Mb/s requirement and its guards (A1.3.3); the root-port speed check (A1.3.4); FS 1 /
+> LS 2, and HS behind a hub, under PSIC != 0 (A1.3.5); the addr record (A1.5). The table above is not changed.
 
 
 ALTERNATIVES CONSIDERED
@@ -1050,6 +1082,9 @@ cites at Gate 3's base, which is main after R0567's merge; the line numbers here
 | 14 | SIMD Paths' R-PRES-CORE3 | annotation | core 3 runs the USB worker in USB-host images from R0568; the row stays HELD (Q7 a) |
 | 15 | ADR-0008, ADR-0057, ADR-0068, ADR-0070 | not amended | D1.3; no link.ld change; the guest's input unchanged |
 | - | Manifest, Roadmap | not edited | |
+> [Amendment A1 (R0568), RATIFIED by Francesco 2026-11-24 ("a: ratifico (Recommended)"); placed 2026-11-24.] Row 9a
+> reads "... the configuration half on core 0 on DEAD, start 2 after the notify (A1.1), ..."; a new row 12a: "ADR-0088
+> Addendum A2 (88A2): one S2 subject added, for A1.3.5". The table above is not changed.
 
 
 REGISTER
@@ -1068,6 +1103,9 @@ REGISTER
 | R-MMU-LOWPERI (ADR-0089) | carried: P3 maps the same one block | as recorded | as recorded |
 | R-SMP-MAPCOUPLE | FIRES at R0568, re-checked, stays OPEN | any release that edits mmu.c | the next mmu.c edit |
 | G-GIC, R-SMP-ASYNC | do not fire (nothing unmasked; an event stream is not an interrupt). Disclosed (Gate 2 N-11): an SError pending on core 3 is invisible - DAIF masks it, and U5 forbids core 3 the ISR_EL1 read the probe made on core 0 (ADR-0089 D8.3); R-SMP-ASYNC's text is unchanged; a fault that IS taken is caught by D13.7 (c) | as recorded | as recorded |
+> [Amendment A1 (R0568), RATIFIED by Francesco 2026-11-24 ("a: ratifico (Recommended)"); placed 2026-11-24.] (A1's
+> Register) R-USB-PSIC is CLOSED by A1.3 (the PSI dwords read and the speeds mapped at W5); R-USB-LSFS-SPEED and
+> R-USB-XHCI-ERRATA are new (A1's REGISTER). The table above is not changed.
 
 
 QUESTIONS FOR FRANCESCO (docs/gate1/ratifica.md, in Italian)

@@ -1,6 +1,12 @@
 R0568 - NATIVE USB INPUT, P3: ENUMERATION ON CORE 3 (the worker, the xHCI host, the hub and its TT, plug and unplug)
 ====================================================================================================================
 
+Status (2026-11-24, placement done): Gate 1 placement DONE. The dated notes of ADR-0090's Amends table (rows 1-14)
+and of A1's tables placed in ADR-0074, 0075, 0079, 0081, 0084, 0088, 0089, 0034, in ADR-0090's own lines (A1's "RATIFIED
+TEXT THAT CHANGES") and in SIMD_PATHS_MILESTONE_STATE.md's R-SMP-MAPCOUPLE and R-PRES-CORE3 rows; spec revision 5 applied
+to specs/usb_host.md (A0-A37, Part B carried as 11.1a, 11.2a and section 12's K55-K76; the scripts, every anchor checked:
+docs/gate3/apply_rev5_script.py.txt, docs/gate3/place_notes_script.py.txt). Next: Gate 3 proper (spec 14 steps 3-7).
+(2026-11-24: the status below said placement was part done, true only until this commit. Fixed, not worked around.)
 Status (2026-11-24, placement begun): the N-9 change's mechanical check applied as a second dated change (1091acc2: C-7
 fix (a), C-8, N-9, N-10; his "a: confermo le due letture (Recommended)"). Gate 1 placement, PART DONE: ADR-0090 with
 Amendment A1 placed as RATIFIED (docs/adr/0090-native-usb-host-stack.md, to be converted to .md); ADR-0088 Addenda A1

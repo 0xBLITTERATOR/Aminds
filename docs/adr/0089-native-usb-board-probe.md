@@ -154,6 +154,9 @@ D1 - The HAL units (PROPOSED)
      CPU address XB and the window registers' values are derived from them, tied by _Static_assert (SPEC 3, 6.2).
 2. Status at P2: all three are built ONLY with the option of D2. P3 may keep pcie_rpi4 by its own ratified text; usb_probe
    is research and P3 decides whether to keep, change or remove it. Nothing here binds P3.
+   > [Annotated by ADR-0090 (R0568), RATIFIED by Francesco 2026-11-23 ("a: ratifico (Recommended)"); placed
+   > 2026-11-24.] (ADR-0090 D1.2; its Amends row 6) Decided: pcie_rpi4 is kept unchanged and called from usb_boot.c;
+   > usb_probe is kept unchanged and not built in a USB-host image. The text above is not removed.
 3. ADR-0008 is not amended (research A8; ADR-0034 A2 already says the drivers live under src/hal/rpi4/). The abstract
    HAL interface it defers is still deferred: the seam of item 1 is internal to two research units, not a HAL interface.
 
@@ -204,6 +207,10 @@ D3 - The memory map, probe image only (PROPOSED)
    The row stays open for the next mmu.c edit. The check is mechanical at Gate 3 (SPEC 11, T-MMU).
 5. mmu.c becomes the subject of a decision record for the first time: Context 3 states R0374's map as it is; this ADR
    records it, it does not re-decide it.
+   > [Amended by ADR-0090 (R0568), RATIFIED by Francesco 2026-11-23 ("a: ratifico (Recommended)"); placed 2026-11-24.]
+   > (ADR-0090 Amends row 7) The two descriptors of D3.1 are also built in USB-host images: mmu.c's condition is
+   > widened to AM_USB_PROBE or AM_CORES_USB; nothing else of mmu.c changes (R-SMP-MAPCOUPLE fires again, re-checked
+   > at R0568's Gate 3, spec 10.7). The text above is not removed.
 
 D4 - The controller's DMA memory: CACHEABLE, EXPLICITLY MAINTAINED (option (a)) - THE SESSION'S CHOICE UNDER HIS
      INSTRUCTION, RATIFIED WITH THIS ADR
@@ -262,6 +269,10 @@ D4 - The controller's DMA memory: CACHEABLE, EXPLICITLY MAINTAINED (option (a)) 
    items 2-4 lose their maintenance rules, S1 gains a rule-L reading on Spooky Town (a second boot), and the spec is
    revised before Gate 2.
 7. If a later release finds the maintenance costly on core 3 (P3-P5), (b) stays open to a release of its own.
+   > [Annotated by ADR-0090 (R0568), RATIFIED by Francesco 2026-11-23 ("a: ratifico (Recommended)"); placed
+   > 2026-11-24.] (ADR-0090 D6.2, H26; its Amends row 8) D4 and D4.3's hand-over rules are carried to core 3 and
+   > extended to Output Device Contexts, Input Contexts, transfer rings and IN buffers; D4.4's 0xC000_0000 check is
+   > kept for usbh_dma; D4.7's opening for (b) is unchanged. The text above is not removed.
 
 D5 - The root complex's sequence (PROPOSED; every register fact [HYP], ADR-0088 S2)
 
@@ -381,6 +392,9 @@ D6 - The notify (PROPOSED); the amendment of ADR-0084 D3.5
    request-length-0 shape, am_fb_rpi4.c:1569-1570, :1589-1605), always from ONE function of usb_probe.c, usbp_prop
    (revision 2, Gate 2 B-2: the existing am_fb_rpi4_query_firmware_revision is no longer called by the probe, so there
    is one new caller, inside the seam, seen by the host fake). The public mailbox API grows by one function.
+   > [Amended by ADR-0090 (R0568), RATIFIED by Francesco 2026-11-23 ("a: ratifico (Recommended)"); placed 2026-11-24.]
+   > (ADR-0090 Amends row 9) am_fb_rpi4_probe_property is compiled with AMINDS_USB_PROBE or AMINDS_USB_HOST (never
+   > both: refusal R0568-1). The text above is not removed.
 4. When: once per form, on core 0, from usb_probe_run, which kernel_main calls once, after smp_rpi4_release_all() and
    before marker 5 (main.c:3577, :3597), i.e. before am_machine_init and long before the Kickstart stage's fc_start
    closes core 0's mailbox (main.c:2193-2240, the flag at :2230). Within the probe: after link-up and the bridge's
@@ -491,6 +505,13 @@ D8 - Failure reporting (PROPOSED)
    > the link down). (ii) "Before S8 the device cannot master the bus (its bus-master bit is still the reset value read
    > in S6)" was REFUTED by S1: after the notify the firmware's handler sets Memory Space and Bus Master (C2 L9
    > 0x00100146, A1.11), so DISABLE's configuration half runs from the notify on.*
+   > [Annotated by ADR-0090 (R0568) and its Amendment A1, RATIFIED by Francesco 2026-11-23 and 2026-11-24 ("a:
+   > ratifico (Recommended)", both); placed 2026-11-24.] (ADR-0090 D13.6-D13.7, A1.1, A1.2; its Amends row 9a as A1
+   > restates it) D8.4 as amended by A1.11 (a.1) and (a.2) is carried to the USB-host image by ADR-0090 A1.1 and A1.2:
+   > the MMIO half on core 3 under the same guard; the configuration half on core 0 on DEAD, on start = 2 after the
+   > notify (the notify-sent flag set before the first usb0_prop call), on a latched core-3 fault or a stalled poll
+   > counter, pending while the link is down; the device's Command register written 0 before BAR0 is sized. The text
+   > above is not removed.
 5. The probe never retries beyond the one designed retry (form B). The last probe line is "[USBP] RESULT PASS" or
    "[USBP] RESULT FAIL step=S<n> reason=<...>", then "[USBP] end".
 6. The probe prints raw values and its own control-flow verdicts only; every HYPOTHESIS judgement (confirmed, refuted,
@@ -629,6 +650,10 @@ REGISTER
 | R-USBP-RCRESET (new, A1, RATIFIED 2026-11-23) | A1.2's rule rests on the lineage's order and on S1's association, not on a source that names which root-complex offsets answer with the bridge in reset (the BCM2711 datasheet is silent, A1 Context 5); I-H1 is not confirmed and S1b does not test it (A1.10). P3's driver inherits the rule | P3 | P3's Gate 0, or a source found later that states the BCM2711's behaviour in reset |
 | R-USBP-FWEVID (new, revision 2; widened at revision 3) | the probe reads the controller's memory only with configuration-space evidence of its firmware (D6.2, H9a and H9b); if w50 gives none on this board, S1 ends at S7 without reading the controller; if w50 meets the threshold before any notify (pre=1), the read is made without a proven load (D6.2 (4)) | P2's corrective release, if any | S1 shows FAIL S7 "no firmware evidence", or pre=1 |
 | R-USB-REINIT, R-USB-INTXHCI, R-USB-DATASHEET | unchanged | as recorded | as recorded |
+> [Annotated by ADR-0090 (R0568) and its Amendment A1, RATIFIED by Francesco 2026-11-23 and 2026-11-24 ("a: ratifico
+> (Recommended)", both); placed 2026-11-24.] (ADR-0090 A1.7 I-1) R-USBP-RCRESET is inherited by R0568's B1:
+> usb_boot_run accesses no root-complex offset other than 0x9210 until a SW_INIT_1 read after S1's release write shows
+> bit 1 = 0 (R0568 spec 6.1 B1-B4, revision 5). The row stays open; owner P3.
 
 
 QUESTIONS FOR FRANCESCO (in docs/gate1/ratifica.md, in Italian)

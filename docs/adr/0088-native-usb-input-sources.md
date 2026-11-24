@@ -42,6 +42,8 @@ Every source below enters under Manifest §4.3.1's "additional information sourc
 | **HID 1.11** — *Device Class Definition for HID, Firmware Specification, Version 1.11* | `206272dacaf01ff34beda038b8ed59abbb02f028394896345c393bc026795d36` | the HID class: the boot protocol (Appendix B), the boot keyboard (Appendix F), the class requests (SET_PROTOCOL, SET_IDLE, SET_REPORT) |
 | **HUT 1.7** — *HID Usage Tables, Version 1.7* (2026-01-27) | `65e85bd8cb146a7ee5c905bf5ab0a12a6d6925d1c866bad609a772fbdfeb8df5` | usage codes: the keyboard page `0x07`, the generic desktop page for pads |
 
+> **[Annotated by ADR-0090 (R0568) and its Amendment A1, RATIFIED by Francesco 2026-11-23 and 2026-11-24 ("a: ratifico (Recommended)", both); placed 2026-11-24.]** (ADR-0090 Amends row 12) The USB 2.0 row's residual (the four USB 2.0 package files on chapter 9/11 subjects, owed before P3's Gate 2) is discharged at R0568's Gate 0 (`releases/R0568_USB_Enumeration/docs/gate0/sources_r0568.md` §2) and accepted by R0568's Gate 2 (attempt 1, N-13: "AT-11 Accepted", `docs/gate2/blind_review_1.md`); the dispositions: one parser rule (IAD), nothing else. Row 12a (ADR-0090 A1): Addendum A2 below adds one S2 subject, for A1.3.5. The table above is not changed.
+
 **Reading limits — PROPOSED wording of his 3a:**
 - Each is primary **for its own subject only**, the subjects in the table. A question outside them (the BCM2711's PCIe controller, the VL805's own registers, the mailbox) is not answered by them.
 - **The VL805 is an xHCI 1.0 controller** [HYP: its `HCIVERSION` reads `0x100` in the implementations; confirmed on the board at P2]. xHCI 1.2c is read accordingly: a 1.1 or 1.2 feature is used only behind the capability bit that announces it (research F1.6). Revision 1.0 itself was not located.
@@ -153,6 +155,8 @@ Each row was checked against the text it cites (tree at `50b54669`). *(2026-11-2
 | The PCI header layout on the board (S4) | hypothesis → observation | Francesco's sitting S1 | P2's first readings |
 | R-USB-DATASHEET (Manifest §13.2's premise) | recorded, not changed | Francesco | a Manifest revision, or his word |
 | A public PCI-SIG text found later (S4) | needs asking | Francesco | its discovery |
+
+> **[Annotated by ADR-0090 (R0568), RATIFIED by Francesco 2026-11-23 ("a: ratifico (Recommended)"); placed 2026-11-24.]** (ADR-0090 Amends row 12) The row "the four USB 2.0 package files on chapter 9/11 subjects" is discharged at R0568's Gate 0 and accepted by its Gate 2 (attempt 1, N-13); CLOSED. The table above is not changed.
 
 > **[Annotated by ADR-0089 (R0567), RATIFIED by Francesco 2026-11-23 ("a: ratifico (D1 a) (Recommended)"); placed 2026-11-23.]** (ADR-0089 Amends row 4) "The mailbox wiki's pin (S3)": DISCHARGED at R0567's Gate 0 (`73641bb3`, blob `5b80b6a8`, sha256 `1197d7f5...60dd8b`, equal to R0440's copy). "`HCIVERSION` = `0x100` on the board's VL805" and "The PCI header layout on the board": owned by R0567's sitting S1, read on its lines L11 (HCIVERSION) and L7, L8 (the root port's Type 1 and the device's Type 0 halves), and closed by S1's reading whatever the values.
 
