@@ -1,7 +1,7 @@
 R0571 - Foglio di ratifica (bozza revisione 2.1, 2026-11-24, dopo la revisione cieca del Gate 2: tentativo 1 bloccato, tentativo 2 PASS
 WITH CONDITIONS, condizioni applicate)
 
-Testi: docs/adr_0092_draft.txt (l'ADR), specs/external_drives_board.txt (la specifica), docs/gate2/response_1.md e response_2.txt (come è
+Testi: docs/adr_0092_draft.txt (l'ADR), specs/external_drives_board.txt (la specifica), docs/gate2/response_1.md e response_2.md (come è
 stato risolto ogni rilievo). Quattro domande.
 
 DOMANDA 1 - W1 da riconfermare: il costo che ti avevo scritto era sbagliato

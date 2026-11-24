@@ -1,7 +1,7 @@
 R0571 SPECIFICATION - External drives on the board: /aminds/drives.txt, the card's first stop before the composition, a medium, a mirror and a card record per drive, one swap at a time, one image never in two drives (ADR-0092, draft revision 2.1)
 
 Revision 2.1, 2026-11-24: the narrow attempt 2's conditions applied (PASS WITH CONDITIONS; docs/gate2/blind_review_2.md; dispositions
-docs/gate2/response_2.txt) on revision 2, the Gate 1 rework after the blind Gate 2 attempt 1 (BLOCKED; docs/gate2/blind_review_1.md; dispositions docs/gate2/response_1.md). NOT ratified. Lines cited at main f7e2a83e unless stated.
+docs/gate2/response_2.md) on revision 2, the Gate 1 rework after the blind Gate 2 attempt 1 (BLOCKED; docs/gate2/blind_review_1.md; dispositions docs/gate2/response_1.md). NOT ratified. Lines cited at main f7e2a83e unless stated.
 Each item names the ADR-0092 clause it implements. [DECIDE-G3] marks a spelling or a placement left to Gate 3 within the clause.
 
 ======================================================================
