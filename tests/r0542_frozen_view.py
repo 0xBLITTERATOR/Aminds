@@ -29,6 +29,11 @@
 # R0546's patch off -> R0543's patch off -> R0542's patch off -> (the callers' own R0539 steps). R0546's C, header and assembly edits are all
 # under AM_CORES_FLIP* conditionals, which mechanism (1) already resolves OFF (the AM_CORES\w* pattern; PROTO P3b). No caller changes. The text
 # above is not removed.]
+#
+# [Annotated by ADR-0089 (R0567), RATIFIED by Francesco 2026-11-23 ("a: ratifico (D1 a) (Recommended)"); spec 10.1: a TWELFTH LAYER. pre_r0542
+# now takes R0567's declared patch off first for mmu.c, main.c and src/hal/rpi4/CMakeLists.txt (R0567_DECLARED below). It is how the
+# comparisons of tests/check_smp_release.sh R8 and tests/check_smp_barrier.sh B12 (mmu.c with the base, through unflip) and of
+# check_smp_flip.sh F3 (the board CMakeLists) read the probe-carrying tree; no caller changes. The text above is not removed.]
 import hashlib, os, re, subprocess, tempfile
 
 DECLARED = {   # rel path -> sha256 of releases/R0542_Denise_Core1_Board/tests/host/declared/<rel with / as __>.patch
@@ -379,8 +384,44 @@ def undo_r0565(root, rel, data):
         subprocess.run(["rm", "-rf", d])
 
 
+R0567_DECLARED = {   # [ADR-0089 (R0567), RATIFIED by Francesco 2026-11-23 ("a: ratifico (D1 a) (Recommended)"); releases/R0567_USB_Board_Probe/specs/usb_probe.md 10.1] rel path -> sha256 of releases/R0567_USB_Board_Probe/tests/host/declared/<rel with / as __>.patch
+    # [R0567 Gate 3: each patch is the whole of R0567's edit of the file, cut by git diff --abbrev=7 against B's text (70ea5d12, R0567's AT-1
+    #  commit, whose code is main 09a66ad7's, R0566 merged), R0563's method: in mmu.c the probe image's two Device descriptors and their derived
+    #  constants, under #ifdef AM_USB_PROBE, with pcie_rpi4.h's include (ADR-0089 D3); in main.c usb_probe.h's include and the one call of
+    #  usb_probe_run in kernel_main (D6.4); in the board CMakeLists the AMINDS_USB_PROBE option, its banner token, its refusals R0567-1..5, its
+    #  define and its sources (D2). The edits are under AM_USB_PROBE, which mechanism (1) does not resolve (it resolves AM_CORES*): a TWELFTH
+    #  LAYER, the very first - R0567's patch comes off before R0565's (main.c), R0564's (main.c, the CMakeLists) and, for mmu.c, before
+    #  anything else, zero fuzz at every step. THIS IS WHERE check_smp_release.sh R8 (mmu.c with R0535's base) and check_smp_barrier.sh B12
+    #  (mmu.c and mmu.h with the base) read their comparison through, and why their texts are not edited (spec 10.1): R8 reads PASS on the
+    #  probe-carrying tree because this layer takes R0567's declared mmu.c hunk off. It must be RE-CUT in any commit that edits one of the
+    #  three files, and the pin moves with it.]
+    "src/hal/rpi4/mmu.c": "61fc21fd108f2b70eb70eca0835f8d3f65eed4cb16f89f188bf81baae3e5fe46",
+    "src/hal/rpi4/main.c": "70c63e3ed15d5bf70c6b4c22d11010110dcb289095aeb7b182c07e8513238b81",
+    "src/hal/rpi4/CMakeLists.txt": "4939a439c7e6cf85862a225f4a42b2f4883eed54071fdb313d02bd9a489235db",
+}
+
+
+def undo_r0567(root, rel, data):
+    """R0567's declared patch (the USB board probe's edits of mmu.c, main.c and the board CMakeLists) reverse-applied with zero fuzz, or None."""
+    pf = os.path.join(root, "releases/R0567_USB_Board_Probe/tests/host/declared", rel.replace("/", "__") + ".patch")
+    if not os.path.exists(pf) or hashlib.sha256(open(pf, "rb").read()).hexdigest() != R0567_DECLARED[rel]:
+        return None
+    d = tempfile.mkdtemp(prefix="r0567_undo.")
+    try:
+        cur = os.path.join(d, "cur"); out = os.path.join(d, "out")
+        open(cur, "wb").write(data)
+        r = subprocess.run(["patch", "-R", "-F", "0", "-s", "-f", "-o", out, cur, pf], capture_output=True)
+        return open(out, "rb").read() if r.returncode == 0 else None
+    finally:
+        subprocess.run(["rm", "-rf", d])
+
+
 def pre_r0542(root, rel, data):
     """the file's bytes as they were before R0542 (bytes in, bytes or None out); [Annotated by ADR-0082 (R0543)] R0543's declared patch, where it has one, comes off first (the third layer). [Annotated by ADR-0084 (R0546)] R0546's, where it has one, comes off before it (the fourth layer)."""
+    if rel in R0567_DECLARED:   # [Annotated by ADR-0089 (R0567), RATIFIED by Francesco 2026-11-23] a TWELFTH LAYER, the very first: the USB board probe's declared patch of mmu.c, main.c and the board CMakeLists comes off before R0565's (the layer R8 and B12 read mmu.c through)
+        data = undo_r0567(root, rel, data)
+        if data is None:
+            return None
     if rel in R0565_DECLARED:   # [Annotated by R0565 (ADR-0011 A1, ADR-0087, ADR-0040 A1)] an ELEVENTH LAYER, the very first: R0565's declared patch of main.c and mmu.h comes off before R0563's
         data = undo_r0565(root, rel, data)
         if data is None:

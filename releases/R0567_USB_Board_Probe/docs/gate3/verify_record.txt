@@ -1,0 +1,37 @@
+R0567 GATE 3 - THE FULL VERIFY (AT-8)
+=====================================
+
+Model in force: Opus 5.5 (claude-opus-5-5), the gate-new-mechanism-implementation subagent (his Q10 a).
+Recipe (R0566's, docs/gate3/verify_record.md of R0566), each on a clean clone outside the work tree, alone, under the host's timing lock
+(flock -x /home/francesco/aminds-build/.timing.lock; R0569's verify used the same lock, so each run waited its turn):
+  git clone --no-checkout /home/francesco/aminds-build/r0567-gate0-wt <clone>; git -C <clone> checkout --detach <commit>  (status empty)
+  cd <clone> && cmake -B build-verify
+  TMPDIR=/home/francesco/aminds-build/tmp nice -n 19 cmake --build build-verify -j3 --target verify
+
+ATTEMPT 1 - c8b312af (the code commit 0e509714 plus test-script fixes; source trees R's), /home/francesco/aminds-build/r0567-verify
+  START 2026-11-23 08:23:20, END 09:41:59, VERIFY_EXIT=2 - a NON-TIMING failure.
+  It stopped at R0543's mutate_default_flip.sh: "ERROR: the unmutated copy fails check_cores_default.sh: ['CD1']". The runner copies a
+  fixed list of declared/ directories into its scratch tree (every layer from R0546 to R0565 added its own); R0567's twelfth layer
+  was missing, so CD1 could not find R0567's declared patch in the copy. The directory-sweep step had not reached it (it copies named
+  directories, it sweeps none). Up to the stop: 34,125 lines containing [PASS], no line beginning [FAIL], 2 [SKIP] by design; R0567's
+  seven commands all passed; the host-timing tests passed (R0536 T10, T11; R0541 T-WAKE-LAT 0 failures).
+  log: /home/francesco/aminds-build/r0567-verify.log (49,737 lines, sha256 68b6816d29ab9797a3fecc750c78258d0763242028d7641b562b04ea6fd404d9)
+  Fix (1654796f): R0567's declared directory added to mutate_default_flip.sh's copy list and to R0536's mutate_smp_bar.sh's (the same
+  list; run by name), each with a dated note. Test scripts only; source trees still R's.
+  Before attempt 2, under the same lock, the 29 verify commands from mutate_default_flip.sh onward that need no prebuilt binary were run
+  on the work tree (= 1654796f): all 29 exit 0 (13:31:30-13:48:11). (The VM rebooted between the two attempts, 12:29; the queued job
+  was re-queued; the work tree, the probe image and the records were intact.)
+
+ATTEMPT 2 - 1654796f, /home/francesco/aminds-build/r0567-verify2 (git status empty)
+  START 2026-11-23 13:48:12, END 15:24:36
+  VERIFY_EXIT=0
+  lines beginning [FAIL] (with or without indentation): 0
+  lines containing [PASS]: 34,747
+  [SKIP] lines: 2, both by design and the same as R0566's: R0536's B14 (BAR_KSMP_BUILD_DIR not set) and R0534's S1 (no ELF given)
+  the host-timing tests passed at the first run: R0536 T10 ("Part A 18 lines chk=0 to=0 ... dead=0x0") and T11; R0541 T-WAKE-LAT
+  "0 failure(s)": no re-run, the watch pattern not needed
+  log: /home/francesco/aminds-build/r0567-verify2.log (50,682 lines, sha256 375927ee02356b95b6eed09035118d10520b41fad80517d9eaef2d0dae524be7)
+
+THE COUNT: 34,747 = R0566's freeze count 34,525 (its freeze commit 4e878305) + 217 [PASS] lines of R0567's seven verify commands
+(T-ENC to T-STRUCT) + 5 of check_flip_mbox.sh's amendments (M9 and the four mutants K9a-K9d). Nothing else moved in number.
+Verify fails twice for a non-timing reason: NO (one non-timing failure, fixed, then PASS).

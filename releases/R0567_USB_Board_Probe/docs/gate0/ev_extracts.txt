@@ -1,0 +1,127 @@
+R0567 EV_EXTRACTS - short quoted extracts behind docs/gate0_research.md
+=======================================================================
+
+The documents are their publishers'; only short attributed extracts are committed
+(ADR-0088 S7; ADR-0073 S4; R0460's practice). Local copies and their pins are in
+docs/gate0/sources_r0567.md. Quotations are verbatim from the text layers (line
+breaks flattened, spacing normalised); "..." marks an omission. The xHCI page
+numbers are the printed ones (the text layer's PAGE markers equal them).
+
+E0 SEARCH LOG (protocol A-i; xHCI 1.2c text layer
+   /home/francesco/aminds-build/ref-notes-usb/spectxt/868295.txt)
+  "Table 5-9" p.348; "Table 5-10" p.349; "Table 5-12" p.351; "Table 5-13" p.352;
+  "Table 5-18" p.358; "Table 5-20" p.359; "Table 5-21" p.363; "Controller Not Ready
+  (CNR)" p.69, 365; "Host Controller Reset (HCRST)" p.360, 371, 381, 387; "Max Device
+  Slots Enabled" p.69, 370; "Doorbell Offset" p.353-354; "Runtime Register Space
+  Offset" p.354; "Table 5-35" p.389; "Interrupter Management Register (IMAN)" p.391;
+  "ERSTSZ" p.393; "ERSTBA" p.393-394; "ERDP" p.394-395; "Doorbell Register" p.395-396;
+  "4.9.4 Event Ring Management" p.162; "Table 6-1" p.403-404; "6.4.4.1 Link TRB"
+  p.463; "No Op Command" p.449; "Enable Slot Command" p.449-450; "Command Completion
+  Event" p.441-442; "Table 6-90" p.466; "Table 6-91" p.470-472; "Event Ring Segment
+  Table Entry" p.474; "7.1 USB Legacy Support" p.477; "7.2 xHCI Supported Protocol"
+  p.480; "Integrated Hub Implemented" p.329, 488; "5.1 Register Conventions" p.337.
+  DDI 0487 M.d: the PDF outline entry "D24.2.117 ISR_EL1, Interrupt Status Register"
+  -> PDF page index 9415 (extracted pages 9415-9416 with pdfminer, python3 -I).
+  Mailbox wiki at 73641bb3: LC_ALL=C grep -a -n -i
+  "xhci|0x0003005|notify|vl805|pcie" over every .md page: no match (X5).
+
+E1 Raspberry Pi firmware wiki, Mailbox-property-interface.md (blob 5b80b6a8), :36-45
+  "Tag format: * u32: tag identifier * u32: value buffer size in bytes * u32:
+  * Request codes: * b31 clear: request * b30-b0: reserved * Response codes: * b31
+  set: response * b30-b0: value length in bytes * u8...: value buffer * u8...:
+  padding to align the tag to 32 bits."
+
+E2 same page, :5
+  "* Unknown tags are ignored (the response bit will not be set)."
+
+E3 same page, :71-79 (the "Get board revision" tag)
+  "#### Get board revision * Tag: 0x00010002 * Request: * Length: 0 * Response:
+  * Length: 4 * Value: * u32: board revision"
+
+E10 BCM2711 ARM Peripherals rel. 4, §1.2.2 (PDF p.5)
+  "If the VPU enables "Low Peripheral" mode then the ARM (only) has Main peripherals
+  available from 0x0_FC00_0000 to 0x0_FF7F_FFFF and ARM Local peripherals available
+  from 0x0_FF80_0000 to 0x0_FFFF_FFFF."
+
+E11 same, §1.2.4 (PDF p.7; also R0534's
+  docs/sources/bcm2711_1.2.4_low_peripheral_fe.txt)
+  "So a peripheral described in this document as being at legacy address
+  0x7Enn_nnnn is available in the 35-bit address space at 0x4_7Enn_nnnn, and visible
+  to the ARM at 0x0_FEnn_nnnn if Low Peripheral mode is enabled."
+
+E12 same, §1.2.3 (PDF p.5)
+  "The VideoCore section of the RAM is mapped in from 0x0_4000_0000 downwards."
+
+E13 xHCI 1.2c p.403-404, Table 6-1 (rows used)
+  "Device Context Base Address Array 2048 PAGESIZE 64 6.1" ... "Command Ring
+  segments 64K 64KB 64 4.9.3" "Event Ring segments 64K 64KB 64 4.9.4" "Event Ring
+  Segment Table 512K None 64 6.5" "Scratchpad Buffer Array 248 PAGESIZE 64 6.6"
+  "Scratchpad Buffers PAGESIZE PAGESIZE Page 4.20"; p.403: "Note: Whenever possible,
+  software should read and write xHCI data structures as "cache line" operations."
+
+E14 xHCI 1.2c p.337, 5.1
+  "If a system is incapable of issuing Qword accesses, then writes to the 64-bit
+  address fields shall be performed using 2 Dword accesses; low Dword-first,
+  high-Dword second."
+
+E15 xHCI 1.2c p.389, 5.5
+  "Unless otherwise stated, all registers should be accessed with Dword references on
+  reads, with an appropriate software mask if needed. A software read/modify/write
+  mechanism should be invoked for partial writes."
+
+E16 xHCI 1.2c p.396, 5.6
+  "All registers are 32 bits in length. Software should read and write these
+  registers using only Dword accesses."
+
+E17 xHCI 1.2c p.348, Table 5-9
+  "00h 1 CAPLENGTH Capability Register Length 5.3.1 01h 1 Rsvd 02h 2 HCIVERSION
+  Interface Version Number 5.3.2 04h 4 HCSPARAMS1 ... 08h 4 HCSPARAMS2 ... 0Ch 4
+  HCSPARAMS3 ... 10h 4 HCCPARAMS1 ... 14h 4 DBOFF ... 18h 4 RTSOFF ... 1Ch 4
+  HCCPARAMS2"; p.349: "0100h corresponds to xHCI version 1.0.0"
+
+E18 xHCI 1.2c p.365, USBSTS bit 11
+  "Controller Not Ready (CNR) - RO. Default = '1'. '0' = Ready and '1' = Not Ready.
+  Software shall not write any Doorbell or Operational register of the xHC, other
+  than the USBSTS register, until CNR = '0'."
+  p.360, USBCMD bit 1: "Software cannot terminate the reset process early by writing
+  a '0' to this bit and shall not write any xHC Operational or Runtime registers
+  until while HCRST is '1'." ... "Software shall not set this bit to '1' when the
+  HCHalted (HCH) bit in the USBSTS register is a '0'."
+
+E19 xHCI 1.2c p.162-163, 4.9.4
+  "Software maintains an Event Ring Consumer Cycle State (CCS) bit, initializing it to
+  '1' and toggling it every time the Event Ring Dequeue Pointer wraps back to the
+  beginning of the Event Ring." ... "Note: The detection of a Cycle bit mismatch in an
+  Event TRB processed by software indicates the location of the xHC Event Ring
+  Enqueue Pointer and that the Event Ring is empty. Software shall write the ERDP
+  with the address of this TRB to indicate that it has processed all Events in the
+  ring."; p.164: "software shall not write the same value to the ERDP register on two
+  consecutive write operations."
+
+E20 xHCI 1.2c p.338, Table 5-3
+  "RsvdZ Reserved and Zero: Reserved for future RW1C implementations. Software shall
+  use '0' for writes to these bits."
+
+E21 Arm Architecture Reference Manual for A-profile, DDI 0487 M.d, D24.2.117 ISR_EL1
+  (PDF page index 9415-9416, printed D24-9416)
+  "Purpose Shows the pending status of IRQ and FIQ interrupts and SError exceptions."
+  ... "A, bit [8] SError exception pending bit. Indicates whether an SError exception
+  is pending. ... 0b1 An SError exception is pending. If all of the following apply,
+  then this field shows the pending status of virtual SError exceptions: EL2 is
+  implemented and enabled in the current Security state. Any of the following apply:
+  HCR_EL2.AMO is 1. ... The PE is executing at EL1." ... "Otherwise, this field shows
+  the pending status of physical SError exceptions."
+  (c) 2013-2026 Arm Limited or its affiliates. All rights reserved. Non-Confidential.
+
+E22 xHCI 1.2c p.442, Table 6-42 (Command Completion Event, Slot ID)
+  "- The Slot ID shall be cleared to '0' for No Op, Set Latency Tolerance Value, Get
+  Port Bandwidth, and Force Event Commands. - The Slot ID shall be set to the ID of
+  the newly allocated Device Slot for the Enable Slot Command."
+
+E23 xHCI 1.2c p.481, footnote 117
+  "Note that for compatibility reasons, the Protocol Slot Type value of '0' is the
+  exception to this rule and reserved for the USB Protocol Device Slot type."
+
+E24 xHCI 1.2c p.391, 5.5.2
+  "Note: All registers of the Primary Interrupter shall be initialized before setting
+  the Run/Stop (RS) flag in the USBCMD register to '1'."

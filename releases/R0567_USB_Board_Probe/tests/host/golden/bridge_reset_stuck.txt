@@ -1,0 +1,9 @@
+[USBP] start r0567 rc=0x00000000fd500000 xb=0x0000000600000000 dma=0x0000000000200000 dma_len=544768 cntfrq=1000000 isr_a=0
+[USBP] board fw=0x6738a1b2 fw_code=0x80000000 fw_tag=0x80000004 rev=0x00a03115 rev_code=0x80000000 rev_tag=0x80000004 isr_a=0
+[USBP] > S0 rd swinit
+[USBP] rc pre swinit=0x00000003 t_us=1 isr_a=0
+[USBP] > S1 reset
+[USBP] rc reset swinit=0x00000003 hdbg=none ok=0 isr_a=0
+[USBP] FAIL S1 reason=bridge reset t_us=202
+[USBP] RESULT FAIL step=S1 reason=bridge reset isr_a=0 isr_base=0
+[USBP] end

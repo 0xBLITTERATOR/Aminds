@@ -1,0 +1,32 @@
+R0567 GATE 3 ON ADR-0089 AMENDMENT A1 - THE FULL VERIFY (AT-8)
+==============================================================
+
+Model in force: Opus 5.5 (claude-opus-5-5), the gate-new-mechanism-implementation subagent (his Q10 a).
+Recipe (R0566's and the first Gate 3's), on a clean clone outside the work tree, ALONE, under the host's timing lock:
+  flock -x /home/francesco/aminds-build/.timing.lock, then
+  git clone -q --no-checkout /home/francesco/aminds-build/r0567-gate0-wt /home/francesco/aminds-build/r0567-a1-verify1
+  git -C <clone> checkout -q --detach 1b35b5ad     (git status --porcelain: 0 lines)
+  cd <clone> && cmake -B build-verify
+  TMPDIR=/home/francesco/aminds-build/tmp nice -n 19 cmake --build build-verify -j3 --target verify
+Nothing else heavy ran on the host meanwhile (the sweep, the mutants, the identity proof and check_cck_structure had finished; the
+S1b image was built only after the verify ended).
+
+ATTEMPT 1 - 1b35b5ad (the code commit on the corrective), /home/francesco/aminds-build/r0567-a1-verify1
+  QUEUED 2026-11-23 20:37:07; CLONE status=[0] 1b35b5ad717c6c36386e54a6b4f0a53fd3898730
+  START 2026-11-23 20:37:09, END 2026-11-23 22:13:20
+  VERIFY_EXIT=0
+  lines beginning [FAIL] (with or without indentation): 0
+  lines containing [PASS]: 34,772
+  [SKIP] lines: 2, both by design and the same as R0566's and the first Gate 3's: R0536's B14 (BAR_KSMP_BUILD_DIR not set) and
+    R0534's S1 (no ELF given)
+  the host-timing tests passed at the first run: R0536 T10 ("T10 PASS: Part A 18 lines chk=0 to=0; 1 window(s) checked; dead=0x0
+    at the end") and T11 ("T11 PASS"); R0541 T-WAKE-LAT ("real: p90 125 ns below 550 ns", "T-WAKE-LAT: 0 failure(s)"): no re-run,
+    the watch pattern (/home/francesco/aminds-build/r0569-wakelat-watch.sh) not needed
+  log: /home/francesco/aminds-build/r0567-a1-verify1.log (50,757 lines, sha256 7ed6234e658e11c5b3386bc169dd53bba66442ca8e7554fd8971f67e44c2e401)
+
+THE COUNT: 34,772 = main's count at 53266ccb, 34,529 (R0569's second full verify on main d8918716, its freeze record)
+  + 222 (R0567's first Gate 3: its seven verify commands' 217 [PASS] lines and check_flip_mbox.sh's 5)
+  + 4 (T-SEQ: 51 scenarios, was 47)
+  + 17 (T-READ: 83 selftest cases, was 66).
+Predicted before the run from those three terms; nothing else moved in number.
+Verify failed twice for a non-timing reason: NO (one attempt, PASS). No repeated verify.

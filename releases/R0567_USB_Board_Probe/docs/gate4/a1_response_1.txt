@@ -1,0 +1,97 @@
+R0567 - RESPONSE TO THE BLIND GATE 2 REVIEW OF ADR-0089 AMENDMENT A1, ATTEMPT 1
+================================================================================
+
+Date: 2026-11-23. Review: docs/gate4/a1_blind_review_1.md (committed at edd644d8; input 25eb63ab; BLOCKED on B-1, B-2;
+C-1..C-9; N-1..N-13). Model in force: Opus 5.5 (claude-opus-5-5), the gate-new-mechanism-implementation subagent.
+Drafts revised: docs/adr_0089_a1_draft.txt (DRAFT 2), specs/usb_probe_rev5_delta.txt (DRAFT 2), docs/gate4/
+s1_record.txt (D-6 and three additions), docs/gate4/domande.txt (second version). Still drafts: no src/ change, no
+image, nothing ratified. Every new citation below was read by this Gate at its pin before being written.
+Coordinator's directions applied: B-1 with option (a) recommended and (b) as the alternative, put to him as D-B1; N-10 as
+stated (the S1b image is R0567 alone on main, which carries R0569); C-7 neutral questions.
+
+BLOCKING
+--------
+
+B-1 APPLIED.
+  (1) D-6 recorded: s1_record.txt section 7 (D-6), 5.1's L9 bullet, and A1 Context 3 [OBS: L8 0x00100000, L9 0x00100146:
+      Memory Space bit 1, Bus Master bit 2, bits 6 and 8 by Intel 615212-003 p.340's positions]. The first record
+      printed the value without acting on it: recorded there as this Gate's omission.
+  (2) D8.4's sentence (:454-455) and the spec's :367-368 and :543 corrected by dated notes (A1 "Ratified text that
+      changes"; delta A30, A32), under both options.
+  (3) The decision proposed as A1.11 with (a) DISABLE's configuration half on every FAIL after the first notify, the
+      link checked first, the MMIO half only under D8.4's conditions (before S8: rs=skipped why=caplen) - RECOMMENDED;
+      (b) the scope kept, R-USBP-NOTIFYBME for P3. Spec items marked (a) (A28, A29, A31, A33, G1's LD rule in A20) and
+      (b) (A35).
+  (4) The fake models 0x146 after a recognised notify (A1.9; delta B1); the reader flags L9/L10 cmd bits 1-2 as E2
+      (INFO, both options; A21); mutant K35 (under (a)) skips DISABLE on a post-notify FAIL before S8 and dies on the
+      end rule; the "no evidence after B", "link lost after the notify" and BAR scenarios' expected lines change (A23).
+  (5) Put to him: domande.txt D-B1.
+
+B-2 APPLIED. Added and read at the pins: Linux :813-820 (brcm_pcie_perst_set_generic: readl/writel of SW_INIT_1) and
+  :1699-1705 (bcm2711_cfg); U-Boot :152-160 (perst_set_generic, SW_INIT_1 only) and the BCM2711 binding at :858-862 (the
+  review's :857-861 is one line early: :857 is blank, the struct opens at :858 and closes at :862; recorded in A1's last
+  section); Circle :911-918 and :926-931 (the RASPPI == 4 branches, wr_fld_rb on SW_INIT_1 at :917 and :929-930). In A1
+  Context 4, A1.2, delta A3, and s1_record.txt 5.2. rpi :413-419 no longer called "BCM2712's RESCAL block": "a comment
+  that names no chip", with the binding rpi :2233-2239 (CFG_QUIRK_AVOID_BRIDGE_SHUTDOWN in bcm2712_cfg, :2239) (A1
+  Context 6; record 5.2).
+
+CONDITIONS
+----------
+
+C-1 APPLIED, with one departure. A1.2 reworded into (i) and (ii); S3's rmw(SW_INIT_1, 0x1, 0) (pcie_rpi4.c:220,
+  spec :326) named as complying; draft 1's false parenthetical recorded as such. The fake models (ii): a violation on any
+  SW_INIT_1 write setting bit 1 after the guard read (A1.9, B1). Mutant K36: S3 written rmw(SW_INIT_1, 0x3, 0x2). The
+  review's example, "S3's mask widened to 0x3", would write bit 1 as 0 and not violate (ii); the mutant must SET bit 1.
+C-2 APPLIED. The fake's check comes first in the RC branches of rd32/wr32, before STATUS, MDIO and EXT_CFG (A1.9, B1);
+  mutant K37 moves only the STATUS read before the release.
+C-3 APPLIED. "Localised" replaced by "pending by checkpoint k" in A1.7, delta A9, the reader's SE wording (A21) and
+  Part C (Italian: "era gia' in attesa a quel punto (nato prima, non per forza nel tratto appena precedente)"). The
+  first-SError-only limit stays.
+C-4 APPLIED. Delta A18 replaces :598-599 only; the form line :597 stays.
+C-5 APPLIED. A1 gains "ALTERNATIVES CONSIDERED": the seven reads when bit 1 reads 0; a deliberate read behind the
+  reset; dropping S1r; dropping the three header reads; renaming L9b; no readback guard; A1.11 (b).
+C-6 APPLIED. The BCM2711 ARM Peripherals' silence recorded (A1 Context 5; record 5.2): 19 matches for "pcie" in its text
+  layer, all in the address map (:565-608), DMA channel 11 (:5807) and interrupt routing (§6.2.5, :8479-8940).
+C-7 APPLIED. domande.txt rewritten: each option with its reason; D1 states what is given up (the seven registers'
+  firmware-state values, for good) and replaces "la scheda lo conferma" with A1.10's limit; D2 (b)'s reason (the notes'
+  "except for USB-MSD mode" is the only source on the USB-boot case); D3 (b)'s reason (AT-9 :868-869 and Roadmap v2.3
+  §9B :429, "adds a corrective release"; a freeze changes no default image); B-1's question added as D-B1, first.
+  Recommendations are kept, marked, as the coordinator directs.
+C-8 APPLIED. A1.1, delta A4/A13 and the record's U10 paragraph: answered for an SD-card handover; the link down at bits
+  1:0 = 11 inferred through H3 [HYP]; a USB-boot handover not covered. H18's wording says "after an SD-card boot".
+C-9 APPLIED. A1.6's chain: HCRST resets PORTSC (p.371, "only reset by ... a cold reset or in response to a Host
+  Controller Reset (HCRST)"), which moves port 1 from L15 to L22; CSC on any connection change and the Port Status Change
+  Event (§4.19.2, p.292) [PRIMARY]; "Port Status Change Events cannot be generated if the xHC is stopped" (p.371); the
+  generation condition (PSCEG, Table A-2) not read, so the event at Run is graded [HYP]. Delta A18 and A21 follow.
+
+NOTES
+-----
+
+N-1 APPLIED. A1.4 and delta A6 cite Linux :1136, :1145, :1182 and Circle :586, :598, :608 (RC_CFG offsets read in setup
+  before PERST# release) and C2's L4 readbacks of linkcap, idval3 and vreg1 [OBS]; that 0x00/0x08/0x0C answer likewise is
+  stated as [INF] (same region, not the same offsets).
+N-2 APPLIED. "rc released" kept, L9b not renamed; the line is L3r (after L3, as L17r after L17), everywhere.
+N-3 APPLIED. B4's remark replaced: every reader form is anchored ^...$, so "rc re" shared with L3 is unambiguous.
+N-4 APPLIED. B1 no longer claims a change to cfg1's 0x04 (fake_xhc.c:462 already reads bit 20); the RC+0x04 store is
+  the fix.
+N-5 APPLIED. Delta A34 (spec :625's log name) and A25 (AT-1b: A1 ratified after a blind Gate 2 before any code).
+N-6 APPLIED. A1.3 graded [CONV]; Circle's wr_fld_rb reads back and discards (:1080-1084, used at :917, :929-930).
+N-7 APPLIED. A1.8 and delta A4/A6/B8: the second timestamp of each read after a DSB SY, through one new seam function
+  usbp_hw_now_sync (dsb sy; isb; mrs CNTPCT_EL0) in usb_probe_hw.h, defined in the fake on the host. Reason given: an
+  ISB does not wait for an outstanding load, so without it a stalled load could be timed near 0 [INF].
+N-8 APPLIED. The status anchor is :4-15.
+N-9 APPLIED. A dated note at D5.2 (:267) (A1.5; the ratified-text table).
+N-10 APPLIED, as the coordinator states it: the S1b image is R0567 alone on main, which carries R0569 (FROZEN
+  2026-11-23, merge 2ed778d4, main d8918716; shipped kernel8-r0569-shipped.img daf1645b..., verified on disk by this
+  Gate), so it contains R0569's long names; no stack. AT-2's identity compares F against kernel8-r0569-shipped.img
+  (R0569's recipe build_shipped_r0569.sh, F name r0569-f); build_identity_r0567.sh (:39-40, :56-58, :141) is amended
+  where it lives (A1.12, delta A25, A26, B9). Not rebased now: Gate 3 merges main. check_cck_structure.sh's base did not
+  move at R0569's freeze (8d83b210, its gate5_freeze.md section 5). Part C names the image and the rollback folder
+  kernel8-r0569-shipped.
+N-11 APPLIED. H3 on FAIL S1 "bridge reset": REFUTED with L3's swinit; H1 NOT-REACHED there (delta A21, A22).
+N-12 APPLIED. A1.5 says the Command field's size alone, 2 bytes at 4h, carries that bits 31:16 are not Command.
+N-13 NOTED, no change (the review finds the hedging and Part C's limit consistent).
+
+Not changed by this response: the core of the corrective (A1.1-A1.4), which the review judges sound.
+Open for the next blind Gate 2 (A1's last section): the departures kept from the first brief; K36's form; U-Boot's
+binding line; why=caplen reused for "no validated caplen yet" under A1.11 (a).

@@ -1,0 +1,79 @@
+R0567 GATE 3 ON ADR-0089 AMENDMENT A1 - THE MUTANTS K1-K38 (spec 12, revision 5; AT-7)
+======================================================================================
+
+Command: TMPDIR=/home/francesco/aminds-build/tmp nice -n 19 bash releases/R0567_USB_Board_Probe/tests/host/mutate_usbp.sh 1b35b5ad
+Result: 43 of 43 mutants killed (K1-K28 with K5b and K9a-K9e, and the new K29-K38); every killer passed on the unmutated clone.
+The script prints each mutant's FIRST failing line. The designed killing mechanism of the new mutants was confirmed separately
+(scratch copies of the two units, T-SEQ run, the fake's violation list and end rule read):
+  K29 the bridge-reset violation ("a root-complex access at 0x406c with the bridge in reset", ...), 49 of 51 scenarios fail
+  K30 the same violation, 49 fail
+  K35 the end rule ("the device's Command = 0x146 at the end"), 5 fail (the post-notify FAILs before S8)
+  K36 "SW_INIT_1 bit 1 set after the release" (and the access violation that follows), 48 fail
+  K37 "a root-complex access at 0x4068 with the bridge in reset" (STATUS: the check precedes its special case), 49 fail
+  K38 "BAR sized with memory decode on", 43 fail
+Recorded: spec 12 names K33's killers "T-SEQ (golden), T-READ (G1)"; T-READ reads the PINNED goldens, which a probe mutation does
+not change, so only T-SEQ can kill K33 (it does: the nominal golden and the must-line of the seven markers). A wording point of the
+spec's table, not a survivor.
+Recorded: K22's plant ("DISABLE skipped on FAIL") was re-cut to the revision-5 condition (usbp_st.notified; it read cmd_written).
+
+The output, verbatim:
+  === R0567 mutate_usbp.sh: K1-K38 on 1b35b5ad717c (a shared clone in /home/francesco/aminds-build/tmp/r0567_mut.tDpgLr/s) ===
+  --- the killers on the unmutated clone (each must pass)
+    [PASS] baseline B12: passes
+    [PASS] baseline M2: passes
+    [PASS] baseline M9: passes
+    [PASS] baseline R8: passes
+    [PASS] baseline T-ENC: passes
+    [PASS] baseline T-MMU: passes
+    [PASS] baseline T-READ: passes
+    [PASS] baseline T-REF: passes
+    [PASS] baseline T-SEQ: passes
+    [PASS] baseline T-STRUCT (c): passes
+    [PASS] baseline T-STRUCT (e): passes
+    [PASS] baseline T-STRUCT (g): passes
+    [PASS] baseline audio_lazy (d): passes
+    [PASS] K1 KILLED (usbp_hw_clean of the No Op TRB removed): T-SEQ: [FAIL] nominal: the line '[USBP] RESULT PASS isr_a=0 isr_base=0' is not printed
+    [PASS] K2 KILLED (usbp_hw_civac before the event reads removed): T-SEQ: [FAIL] nominal: the line '[USBP] RESULT PASS isr_a=0 isr_base=0' is not printed
+    [PASS] K3 KILLED (the S11 civac of the structures removed): T-SEQ: [FAIL] nominal: the line '[USBP] RESULT PASS isr_a=0 isr_base=0' is not printed
+    [PASS] K4 KILLED (form B sent first (the two request words swapped)): T-SEQ: [FAIL] nominal: the line '[USBP] xhci form=A cmd0=0x00000000/0x00100000 ' is not printed; T-ENC: [FAIL] form A request word = 0x4, want 0x0
+    [PASS] K5 KILLED (form B never sent): T-SEQ: [FAIL] a_unrecognised: the line 'notify form=B req=4 reason=unrecognised' is not printed
+    [PASS] K5b KILLED (the evidence rule removed (XB read after form A whatever w50 says)): T-SEQ: [FAIL] a_unrecognised: the transcript differs from the golden at byte 1840
+    [PASS] K6 KILLED (the CNR poll removed (S8)): T-SEQ: [FAIL] nominal: protocol violations: an Operational write before CNR = 0 (offset 0x0);
+    [PASS] K7 KILLED (ERDP written after every poll pass): T-SEQ: [FAIL] nominal: protocol violations: two equal ERDP writes in a row;
+    [PASS] K8 KILLED (CCS not toggled at the wrap): T-SEQ: [FAIL] event_ring_wrap: the line '[USBP] ev idx=5 type=34 d0=0x01000000 d1=0x00000000 d2=0x01000000 d3=0x00008800' is not printed
+    [PASS] K9a KILLED (usb_probe_run called after marker 5): M9: [FAIL] M9 R0567's probe: am_fb_rpi4_probe_property under AM_USB_PROBE, called only by usbp_prop; usb_probe_run once, in kernel_main, before marker 5 a
+    [PASS] K9b KILLED (a second caller of am_fb_rpi4_probe_property: a new main.c function zz_probe_caller): M2: [FAIL] M2 its callers outside am_fb_rpi4.c are P2's list: the callers of the mailbox API outside am_fb_rpi4.c are ['gov_present_gated', 'kernel_main',; M9: [FAIL] M9 R0567's probe: am_fb_rpi4_probe_property under AM_USB_PROBE, called only by usbp_prop; usb_probe_run once, in kernel_main, before marker 5 a
+    [PASS] K9c KILLED (am_fb_rpi4_probe_property outside #ifdef AM_USB_PROBE): M9: [FAIL] M9 R0567's probe: am_fb_rpi4_probe_property under AM_USB_PROBE, called only by usbp_prop; usb_probe_run once, in kernel_main, before marker 5 a
+    [PASS] K9d KILLED (a run-phase function (ks_on_status) calls usbp_prop): M9: [FAIL] M9 R0567's probe: am_fb_rpi4_probe_property under AM_USB_PROBE, called only by usbp_prop; usb_probe_run once, in kernel_main, before marker 5 a
+    [PASS] K9e KILLED (usb_probe_run calls am_fb_rpi4_query_firmware_revision): M2: [FAIL] M2 its callers outside am_fb_rpi4.c are P2's list: the callers of the mailbox API outside am_fb_rpi4.c are ['gov_present_gated', 'kernel_main',; T-STRUCT (g): [FAIL] (g): usb_probe.c calls it 1 time(s) or is missing
+    [PASS] K10 KILLED (device_block -> normal_block for entry 490): T-MMU: [FAIL] T-MMU: a build's own assertions
+    [PASS] K11 KILLED (entry 24 written as 64): T-MMU: [FAIL] T-MMU: build on
+    [PASS] K12 KILLED (the link poll's bound removed (unbounded)): T-SEQ: T-SEQ ran past its 60 s bound
+    [PASS] K13 KILLED (the bus-1 link check removed (configuration reads)): T-SEQ: [FAIL] link_lost_after_s8: '> S8 xhci' is printed and must not be
+    [PASS] K14 KILLED (BAR size not refused above 64 MB): T-SEQ: [FAIL] bar_128mb: the line '[USBP] FAIL S8 reason=bar size' is not printed
+    [PASS] K15 KILLED (USBCMD written with INTE set at Run): T-STRUCT (c): [FAIL] (c):  USBCMD written with USBP_CMD_RS | USBP_CMD_INTE; T-SEQ: [FAIL] nominal: protocol violations: USBCMD written with INTE set;
+    [PASS] K16 KILLED (a memset in usbp's zeroing): T-STRUCT (e): [FAIL] (e):  usb_probe.c:                  U memset; audio_lazy (d): [FAIL] (d) every memcmp/memcpy/fwrite/memset in src/ and tools/ is listed by file and function with its disposition (59 rows since R0566 (the usbhid k
+    [PASS] K17 KILLED (the reader judging a RESULT FAIL capture as S1 PASS): T-READ: [FAIL] selftest T-SEQ bar_128mb: S1 VERDICT PASS (exit 0)
+    [PASS] K18 KILLED (the reader ignoring a WARNING flip-mbox): T-READ: [FAIL] selftest a WARNING flip-mbox: S1 VERDICT PASS (exit 0) missing rows: ['B2 FAIL', 'S1 VERDICT FAIL (B2)']
+    [PASS] K19 KILLED (the probe option's refusal R0567-3 removed): T-REF: [FAIL] I3 R0567-3 does not fire with its message (got: CMake Error at CMakeLists.txt:877 (add_executable): Cannot find source file: boot.S -- CMake Er
+    [PASS] K20 KILLED (R0567's declared mmu.c patch one line short (re-pinned)): R8: [FAIL] R8: mmu.c: R0539's declared hunks do not reverse-apply; B12: [FAIL] B12: src/hal/rpi4/mmu.c differs from the base
+    [PASS] K21 KILLED (the No Op TRB cleaned AFTER the doorbell write): T-SEQ: [FAIL] nominal: the line '[USBP] RESULT PASS isr_a=0 isr_base=0' is not printed
+    [PASS] K22 KILLED (DISABLE skipped on FAIL): T-SEQ: [FAIL] link_lost_after_notify: the line '[USBP] disable rs=skipped why=link hch=skipped cmd=link-lost' is not printed
+    [PASS] K23 KILLED (the S11 readback skipped): T-SEQ: [FAIL] mem_readback_differs: the line '[USBP] FAIL S11 reason=mem readback' is not printed
+    [PASS] K24 KILLED (the post-notify RC re-read removed): T-SEQ: [FAIL] nominal: the transcript differs from the golden at byte 1863
+    [PASS] K25 KILLED (the inbound window back to 1 GiB (RC_BAR2_LO 0x0F, SCB0 15)): T-ENC: [FAIL] MISC_CTRL value (SCB0_SIZE 17) = 0x78003480, want 0x88003480
+    [PASS] K26 KILLED (DISABLE's MMIO half without its guard (USBCMD written with CNR stuck or HCRST set)): T-SEQ: [FAIL] cnr_stuck: the line '[USBP] disable rs=skipped why=cnr hch=skipped cmd=0x00000000/' is not printed
+    [PASS] K27 KILLED (S8's validity test after the CNR poll instead of before it): T-SEQ: [FAIL] xb_all_ones: protocol violations: an unaligned XB access (0x103);
+    [PASS] K29 KILLED (S0 as revision 4 (the seven other root-complex reads before S1)): T-SEQ: [FAIL] nominal: the line '[USBP] RESULT PASS isr_a=0 isr_base=0' is not printed
+    [PASS] K30 KILLED (S1r placed before S1's release write): T-SEQ: [FAIL] nominal: the line '[USBP] RESULT PASS isr_a=0 isr_base=0' is not printed
+    [PASS] K31 KILLED (S1's release-readback guard removed): T-SEQ: [FAIL] bridge_reset_stuck: the line '[USBP] rc reset swinit=0x00000003 hdbg=none ok=0 isr_a=0
+    [PASS] K32 KILLED (S5's Command-half mask removed): T-SEQ: [FAIL] nominal: the line 'cmd=0x00000006/0x00100006 diff=none
+    [PASS] K33 KILLED (the S1 rd id marker removed): T-SEQ: [FAIL] nominal: the line '
+    [PASS] K34 KILLED (the reader's H15 rule restored to CCS 1 and speed 3): T-READ: [FAIL] selftest T-SEQ nominal: S1 VERDICT PASS (exit 0) missing rows: ['H15 CONFIRMED']
+    [PASS] K35 KILLED (DISABLE skipped on a FAIL after the notify and before S8 (revision 4's condition)): T-SEQ: [FAIL] link_lost_after_notify: the line '[USBP] disable rs=skipped why=link hch=skipped cmd=link-lost' is not printed
+    [PASS] K36 KILLED (S3's release written rmw(SW_INIT_1, 0x3, 0x2) (bit 1 set again)): T-SEQ: [FAIL] nominal: the line '[USBP] RESULT PASS isr_a=0 isr_base=0' is not printed
+    [PASS] K37 KILLED (only the STATUS read moved before S1's release): T-SEQ: [FAIL] nominal: the line '[USBP] RESULT PASS isr_a=0 isr_base=0' is not printed
+    [PASS] K38 KILLED (S8's pre-sizing Command write skipped): T-SEQ: [FAIL] nominal: the line '[USBP] xhci form=A cmd0=0x00000000/0x00100000 ' is not printed
+    [PASS] K28 KILLED (an all-ones USBSTS counted as HCH = 1 in DISABLE): T-SEQ: [FAIL] disable_usbsts_unreadable: the line '[USBP] disable rs=0 why=none hch=unreadable cmd=0x00000000/' is not printed
+  mutate_usbp: 43 of 43 mutant(s) killed
+  rc=0

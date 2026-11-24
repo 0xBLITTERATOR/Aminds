@@ -1,0 +1,27 @@
+[USBP] start r0567 rc=0x00000000fd500000 xb=0x0000000600000000 dma=0x0000000000200000 dma_len=544768 cntfrq=1000000 isr_a=0
+[USBP] board fw=0x6738a1b2 fw_code=0x80000000 fw_tag=0x80000004 rev=0x00a03115 rev_code=0x80000000 rev_tag=0x80000004 isr_a=0
+[USBP] > S0 rd swinit
+[USBP] rc pre swinit=0x00000003 t_us=1 isr_a=0
+[USBP] > S1 reset
+[USBP] rc reset swinit=0x00000001 hdbg=0x00200002 ok=1 isr_a=0
+[USBP] > S1 rd rev
+[USBP] > S1 rd status
+[USBP] > S1 rd hdbg
+[USBP] > S1 rd miscctl
+[USBP] > S1 rd id
+[USBP] > S1 rd class
+[USBP] > S1 rd hdr
+[USBP] rc released rev=0x00000304 status=0x00000080 hdbg=0x00200002 miscctl=0x00000000 id=0x271114e4 class=0x06040010 hdr=0x00010000 t_us=7 isr_a=0
+[USBP] > S2 rc cfg
+[USBP] rc cfg miscctl=0x88003480/0x88003480 bar1=0x00000000/0x00000000 bar2=0x00000011/0x00000011 bar2hi=0x00000000/0x00000000 bar3=0x00000000/0x00000000 linkcap=0x00000000/0x00000000 idval3=0x00060400/0x00060400 win0lo=0xf8000000/0xf8000000 win0hi=0x00000000/0x00000000 bl=0x03f00000/0x03f00000 bh=0x00000006/0x00000006 lh=0x00000006/0x00000006 vreg1=0x00000000/0x00000000 status=0x00000080 mode=rc diff=none isr_a=0
+[USBP] > S3 perst release
+[USBP] link up=1 t_us=100003 status=0x000000b0 isr_a=0
+[USBP] > S4 ssc
+[USBP] ssc set=1 ssc=1 pll=1 lnksta=0x0012
+[USBP] > S5 bridge
+[USBP] bridge id=0x271114e4 class=0x06040010 hdr=0x00010000 bus=0x00010100/0x00010100 mem=0xfbf0f800/0xfbf0f800 cmd=0x00000006/0x00100006 diff=none
+[USBP] > S6 vl805 id
+[USBP] vl805 pre id=0xffffffff t_us=1000995 class=0x0c033001 hdr=0x00000010 bar0=0x00000004 bar1=0x00000000 cmd=0x00100000 w50=0x00000000 w60=0x00002030 pre=0 isr_a=0
+[USBP] FAIL S6 reason=no device t_us=1000998
+[USBP] RESULT FAIL step=S6 reason=no device isr_a=0 isr_base=0
+[USBP] end

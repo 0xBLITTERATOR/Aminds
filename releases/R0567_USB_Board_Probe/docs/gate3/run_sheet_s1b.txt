@@ -1,0 +1,105 @@
+R0567 - FOGLIO DELLA SEDUTA S1b (la sonda corretta, revisione 5) - Gate 3 sul correttivo, 2026-11-23
+====================================================================================================
+
+Questo foglio e' la parte S1b del piano delle sedute (docs/gate1/sitting_plan.md, ratificata il 2026-11-23 con l'ADR-0089
+Amendment A1 e la revisione 5 della specifica: le tue risposte D1 "a: ratifico (Recommended)", D-B1 "a: spegni sempre
+(Recommended)", D3 "a: R0567 torna al Gate 1 (Recommended)"; docs/gate4/risposte.txt), con l'immagine costruita al Gate 3 e
+il suo sha256. Niente altro cambia. Tutti i passi sulla scheda sono tuoi: io non collego, non carico, non avvio e non copio
+niente sulla scheda. L'immagine e' in /home/francesco/aminds-build/r0567-images/kernel8-r0567-s1b-usbprobe/ (NON nella
+cartella di consegna /home/francesco/aminds-target-images/: la consegni tu).
+
+UN SOLO AVVIO (la tua regola: "dobbiamo ridurre al minimo e all'essenziale i run sulla board").
+
+  kernel                                      | nome log               | esito da verificare
+  --------------------------------------------+------------------------+-----------------------------------------------
+  kernel8-r0567-s1b-usbprobe/                 | r0567_s1b_usbprobe.log | Avvia la cattura UART PRIMA di accendere.
+  kernel8-r0567-s1b-usbprobe.img              |                        | Accendi UNA volta e lascia andare.
+  sha256 fb4d227e69185d7d...                  |                        | Aspetta ALMENO 3 MINUTI prima di dire che e'
+  (R0567 corretta su main con R0569; la       |                        | bloccata (in S1 la schermata coi quadrati
+   cartella ha il suo config.txt con kernel=  |                        | colorati e' durata almeno 1 minuto).
+   e il suo SHA256SUMS; Workbench 1.3 nel     |                        | Guardi solo due cose: (1) Workbench 1.3 arriva
+   drive, una COPIA dell'ADF (Wb13_1.adf),    |                        | al desktop; (2) il puntatore si muove col
+   non l'originale; tastiera, mouse e         |                        | mouse. Poi spegni e mi dici "desktop si/no,
+   joystick sul Pico come sempre; niente      |                        | puntatore si/no". Le righe [USBP] le legge
+   nelle prese USB-A del Pi)                  |                        | read_s1.py.
+
+PRIMA DI ACCENDERE
+- Avvia la cattura della UART PRIMA di accendere, col nome r0567_s1b_usbprobe.log. Accendi UNA sola volta (in S1 i primi due
+  avvii finirono nello stesso log: due banner, lettura non valida).
+- Nel drive metti una COPIA del file ADF di Workbench 1.3 (Wb13_1.adf), NON l'originale. Costo: nessuno.
+- Nelle quattro prese USB-A del Pi NON deve esserci niente (niente chiavette, niente hub). Tastiera, mouse e joystick restano
+  sul Pico come oggi; il Pico resta alimentato dal pin 5 V del Pi come oggi; il Pico non si tocca e non si riprogramma.
+- Aspetta ALMENO 3 MINUTI prima di dire che la scheda e' bloccata.
+
+RIENTRO: la cartella kernel8-r0569-shipped (l'immagine consegnata oggi, col suo config.txt, sha256 daf1645b...). R0567 non
+cambia nessuna immagine di serie: lo dimostra il confronto byte per byte del Gate 3 (l'immagine di serie costruita con R0567
+e' identica a kernel8-r0569-shipped.img).
+
+COSA C'E' DI NUOVO NELLA SONDA (rispetto a S1)
+- Legge per primo SOLO il registro del reset del PCIe (SW_INIT_1), rilascia il reset, e solo dopo legge gli altri registri,
+  ognuno preceduto dal suo segnale sulla UART.
+- D-B1 (a), la tua scelta: spegne bus master e memoria del controller USB a ogni errore dopo l'avviso alla VideoCore, e prima
+  di misurare la sua BAR in S8 (dopo la misura li riaccende come prima).
+- Il resto della sonda e' quello di S1. L'immagine contiene SOLO R0567, costruita su main com'e' oggi (main contiene gia'
+  R0569, congelata oggi, quindi l'immagine ha anche i nomi lunghi del menu F12). Nessuna immagine combinata.
+
+ESITO, DECISO PRIMA (come in S1; cambia solo il significato delle prime righe)
+  quello che stampa read_s1.py + quello che vedi tu           | che cosa e'                         | dopo
+  ------------------------------------------------------------+-------------------------------------+--------------------
+  PASS, desktop si, puntatore si                              | PASSA                               | la release va avanti
+  PASS ma desktop no o puntatore no                           | NON PASSA (la macchina disturbata)  | torno da te
+  FAIL step=S<n> (il log arriva a "[USBP] end")               | NON PASSA: la risposta della sonda  | torno da te
+  il log finisce su un segnale "> S0 rd swinit" o             | NON PASSA: quel registro non        | torno da te
+   "> S1 rd <nome>" e niente desktop dopo 3 minuti            |  risponde (il segnale dice quale)   |
+  "[SMP] FATAL core 0", niente desktop                        | NON PASSA: un'eccezione (far=)      | torno da te
+  FAIL S1 "bridge reset"                                      | NON PASSA: il reset non si e'       | torno da te
+                                                              |  rilasciato; niente altro toccato   |
+  INVALID (nessuna riga start; due banner; banner sbagliato;  | NON E' UNA LETTURA                  | si ripete UNA volta
+   il log finisce su un segnale ma tu hai visto il desktop;   |                                     |  lo stesso avvio
+   log a meta'; log illeggibile)                              |                                     |
+"torno da te" vuol dire: registro la lettura e ti propongo cosa fare; la seduta non si ripete da sola.
+
+COSA DIRANNO LE RIGHE NUOVE
+- [USBP] rc pre swinit=... .... lo stato del reset come lo lascia il firmware dopo un avvio da scheda SD (in S1:
+                                 0x00000003, reset e PERST# attivi).
+- [USBP] rc reset ... isr_a ... il reset rilasciato; hdbg=none = non si e' rilasciato (ERRORE S1 "bridge reset").
+- [USBP] > S1 rd <nome> ....... il segnale prima di ogni lettura dopo il rilascio: se il log finisce li', quel registro.
+- [USBP] rc released ... ...... i registri letti dopo il rilascio (informazione); t_us dice quanto sono durate le letture.
+- isr_a su board, rc pre, rc reset, rc released, rc cfg: se compare 1, un errore asincrono era gia' in attesa a quel
+                                 punto (nato prima, non per forza nel tratto appena precedente).
+- [USBP] notify ... cmd ....... il registro Command del VL805 dopo il messaggio: in S1 il firmware ha acceso due bit
+                                 (0x00100146): uno fa si' che il controller risponda agli accessi alla sua zona di
+                                 memoria (la BAR), l'altro (bus master) gli permette di leggere e scrivere da solo la
+                                 RAM. Il programma lo segnala (E2), non e' un errore.
+- [USBP] xhci ... cmd0= ....... (D-B1 a) la scrittura che spegne quei due bit prima di misurare la BAR.
+- [USBP] bridge ... diff ...... ora confronta solo la meta' Command: in S1 la riga diceva diff=cmd per un bit di stato che
+                                 non si scrive (bit 4 dello Status), non per un errore.
+- [USBP] ports post ........... attesa: porta 1 collegata (l'hub interno) ma non ancora abilitata (PLS 7) e velocita' non
+                                 ancora nota: la velocita' si legge solo dopo un reset della porta, che la sonda non fa.
+- [USBP] disable .............. (D-B1 a) ora anche dopo ogni errore dal messaggio alla VideoCore in poi (S7).
+Per il significato delle altre righe vale il foglio di S1 (docs/gate1/sitting_plan.md, parte S1).
+
+COSA QUESTO AVVIO NON PUO' DIRE: se le letture fatte col reset attivo erano davvero la causa del minuto e dell'errore
+asincrono di S1. La sonda corretta quelle letture non le fa piu'; se il minuto e l'errore spariscono, e' coerente con la
+causa, non una prova.
+
+COME LEGGO IL LOG (io, sul PC, dopo che me lo dai)
+  python3 -I -B releases/R0567_USB_Board_Probe/tests/target/read_s1.py r0567_s1b_usbprobe.log --desktop yes --pointer yes
+  (--desktop e --pointer valgono yes o no: sono le tue due risposte). Il programma e' provato sul PC su 51 log simulati
+  della sonda e su 32 log fatti a mano: ognuno da' l'esito deciso prima. Un log della revisione 4 (come quello di S1) lo
+  dichiara illeggibile: non e' il suo formato.
+
+L'IMMAGINE (costruita al Gate 3 dal commit 1b35b5ad, due volte da un git archive fuori da ogni cartella di lavoro, uguale
+byte per byte)
+  /home/francesco/aminds-build/r0567-images/kernel8-r0567-s1b-usbprobe/
+    kernel8-r0567-s1b-usbprobe.img   986.816 byte   sha256 fb4d227e69185d7d41ea38828fac17257ac253f43131eb2819ecfec031e99520
+    config.txt                       = src/hal/rpi4/config.txt con solo kernel=kernel8-r0567-s1b-usbprobe.img, piu' la prima
+                                       riga di commento in italiano   sha256 560a796e2dd32e2fe50574788ca8b2d95fe3f1acde4ea3afd4a8f33d9ded4aa6
+    SHA256SUMS                       i due sha256 qui sopra
+  Il banner dell'immagine: "=== Aminds IMAGE: r0567-s1b-usbprobe [layout=default kickstart=yes music=on stages=off smp=on smp-cores=on flip-core=on flip-cut=on disk-menu=on usb-probe=on disk=Wb13_1.adf] ===".
+  La cartella NON e' nella cartella di consegna (/home/francesco/aminds-target-images/): la consegna e' tua.
+
+CONSEGNA (2026-11-23, la sessione che coordina): la cartella copiata in /home/francesco/aminds-target-images/
+kernel8-r0567-s1b-usbprobe/ (sha256sum -c del suo SHA256SUMS: OK); la cartella kernel8-r0567-s1-usbprobe/ (S1, 99a2406b...)
+tolta; lo SHA256SUMS di livello alto riscritto e verificato (r0565-shipped, r0567-s1b-usbprobe, r0569-shipped,
+rp2040-firmware). Il rientro resta kernel8-r0569-shipped/.

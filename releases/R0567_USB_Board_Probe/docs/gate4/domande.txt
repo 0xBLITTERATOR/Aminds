@@ -1,0 +1,86 @@
+R0567 - DOMANDE PER FRANCESCO dopo la seduta S1 (2026-11-23; versione finale, dopo la terza revisione cieca)
+==========================================================================================================
+
+Cosa e' successo (docs/gate4/s1_record.txt): il terzo avvio e' arrivato fino in fondo (collegamento PCIe, VL805, firmware,
+controller vivo, No Op ed Enable Slot riusciti, desktop e puntatore), ma l'esito e' FAIL per un errore asincrono gia' in
+attesa alla riga del collegamento. La causa piu' probabile (non provata): il primo passo leggeva sette registri del PCIe
+mentre il PCIe era ancora in reset (hanno risposto tutti 0; la schermata coi quadrati colorati e' durata almeno un minuto,
+come hai visto). Le revisioni cieche hanno trovato anche un fatto nuovo nel log: dopo il messaggio alla VideoCore il
+controller USB risulta acceso sul bus, cosa che l'ADR-0089 escludeva. La correzione e' una BOZZA che ha passato la
+revisione cieca con condizioni, tutte applicate. Nessuna immagine nuova, nessun codice cambiato.
+Per ogni domanda: una scelta consigliata, e per ogni scelta i motivi e i costi.
+
+D-B1. Dopo il messaggio alla VideoCore il registro Command del controller USB (VL805) e' passato da 0x00100000 a
+      0x00100146 (in S1): sono accesi due bit. Uno fa si' che il controller risponda agli accessi alla sua zona di
+      memoria (la BAR); l'altro, il bus master, gli permette di leggere e scrivere da solo la RAM. Oggi la sonda li spegne
+      solo se l'errore arriva dal passo S8 in poi; un errore in S7 o all'inizio di S8 li lascerebbe accesi, con una
+      finestra su tutta la RAM. E in S8 la sonda misura la BAR del controller con quei bit accesi.
+      a (consigliata): la sonda spegne bus master e memoria del controller a ogni errore dopo l'avviso, e prima di
+         misurare la sua BAR in S8 (dopo la misura li riaccende come oggi).
+         Motivi: nessun tipo di accesso nuovo: la stessa scrittura di configurazione, col collegamento controllato
+         prima, che la sonda fa gia' dopo S8 e alla fine di ogni avvio; cosi' un controller che stesse ancora girando
+         col suo firmware resta comunque staccato dal bus; e la BAR si misura nello stato che l'ADR-0089 dava per
+         scontato. Linux, l'unica implementazione letta su questo punto, spegne anch'essa la memoria mentre misura una
+         BAR.
+         Costi: negli errori di S7 il collegamento si e' appena mostrato instabile, e la scrittura ha lo stesso rischio
+         di ogni accesso al bus (il collegamento puo' cadere tra il controllo e la scrittura); una scrittura e una
+         rilettura in piu' in S8 e un campo nuovo (cmd0) nella riga "xhci"; nei test, una regola nuova del controller
+         simulato, scenari cambiati e due mutanti in piu'. E prima della misura la sonda va oltre Linux: Linux spegne
+         solo la memoria e poi rimette il valore di prima, la sonda spegne anche il bus master (e i bit 6 e 8) e poi
+         scrive il suo valore (0x6); e' una nostra convenzione.
+      b: si lascia com'e'; si corregge solo la frase sbagliata dell'ADR e si annota il rischio per P3 (una riga nel
+         registro).
+         Motivi: nessun cambiamento in piu' alla sonda; l'immagine della sonda si avvia solo alle tue sedute; per la
+         misura della BAR non ci si aspetta nessun effetto (in S1 e' andata bene).
+         Costi: la specifica stessa dice che prima di S10 il controller "puo' essere ancora in funzione col firmware";
+         in S1 era fermo, ma e' un solo avvio, e con (b) in quei casi di errore resterebbe sul bus con accesso a tutta
+         la RAM; e la BAR si misura con la memoria accesa, cosa che Linux evita.
+      Nota: le due parti di (a) (spegnere dopo un errore; spegnere prima della misura) sono proposte insieme; se ne vuoi
+      una sola, dillo con D1 b.
+
+D1. Ratifichi la correzione: ADR-0089 Amendment A1 (docs/adr_0089_a1_draft.txt) e la revisione 5 della specifica
+    (specs/usb_probe_rev5_delta.txt), col foglio della seduta S1b (un solo avvio, log r0567_s1b_usbprobe.log)?
+    a (consigliata): ratifico.
+       Motivi: nel primo passo si legge solo il registro del reset; gli altri registri dopo il rilascio, ognuno col suo
+       segnale; nessun altro registro del PCIe si tocca col reset attivo, come fanno Linux, U-Boot e Circle; il confronto
+       di H7 guarda solo la meta' Command; H15 si aspetta la porta 1 collegata ma non abilitata, come dice la specifica
+       xHCI per una porta USB 2; cinque punti in piu' dove si guarda se un errore asincrono e' gia' in attesa. Il PC
+       prova l'ordine; un avvio mostra se il problema sparisce.
+       Costi (cosa si lascia): i sette registri (REVISION, STATUS, HARD_DEBUG, MISC_CTRL e l'intestazione della porta)
+       non si leggono piu' come li lascia il firmware, per sempre; si leggono solo dopo il rilascio del reset. S1b non
+       potra' dire se le letture col reset attivo erano davvero la causa: potra' solo mostrare se il minuto e l'errore
+       asincrono spariscono quando non le si fa piu' (coerente con la causa, non una prova). Le tre letture
+       dell'intestazione dopo il rilascio sono le meno documentate (nessuna fonte le fa prima del collegamento). Serve
+       una nuova immagine e un avvio (S1b).
+    b: chiedi modifiche (dimmi quali).
+       Motivi: tenere la lettura dei sette registri come li lascia il firmware (per esempio leggerli solo quando il
+       reset risulta gia' rilasciato), togliere le tre letture dell'intestazione, o separare le due parti di D-B1 (a).
+       Costi: un'altra stesura e un'altra revisione cieca prima dell'immagine; la lettura "solo se gia' rilasciato" e'
+       un ramo che negli avvii da scheda SD non si esegue mai, quindi non verrebbe provato sulla scheda.
+
+D2. Le note di rilascio di rpi-eeprom dicono che il bootloader lascia il PCIe in reset "tranne in modalita' USB-MSD".
+    L'ADR-0088 S3 ammette rpi-eeprom solo per la regola dell'EEPROM del VL805 e per le versioni del suo firmware.
+    Allarghi l'ammissione anche allo stato del PCIe che il bootloader lascia?
+    a (consigliata): no.
+       Motivi: per l'avvio da scheda SD lo ha gia' letto la scheda stessa in S1 (0x00000003, reset e PERST# attivi); la
+       correzione non dipende da quelle note. Una delle due righe e' sotto un titolo che parla del CM4.
+       Costi: per l'avvio da USB (che S1 e S1b non coprono) resta solo un'ipotesi senza fonte ammessa; se un giorno P3
+       ne avra' bisogno, la domanda tornera'.
+    b: si'.
+       Motivi: quelle note sono l'unica fonte che parla anche dell'avvio da USB ("tranne in modalita' USB-MSD"), il caso
+       che S1 e S1b non coprono; servirebbe a P3 se un giorno si avvia da USB.
+       Costi: una nota datata all'ADR-0088 S3, che e' congelato; e la fonte resta secondaria (del fornitore), da
+       confermare sulla scheda prima di costruirci sopra.
+
+D3. La correzione come release: il piano di S1 diceva "release correttiva".
+    a (consigliata): R0567 torna al Gate 1 con l'Amendment A1 e si congela solo dopo S1b (come R0563 con l'ADR-0023 A3).
+       Motivi: R0567 non e' congelata; congelarla ora metterebbe in main una sonda che sappiamo sbagliata, per correggerla
+       subito dopo; un solo numero di release.
+       Costi: si legge il testo ratificato ("a corrective release follows") come "la stessa release corretta", non alla
+       lettera; R0567 resta aperta fino a S1b, e cio' che si basa su di essa (P3) aspetta comunque.
+    b: R0567 si congela registrando il FAIL, e la correzione diventa una release nuova col numero successivo.
+       Motivi: e' la lettura letterale dei testi ratificati ("A FAIL at S1 is the probe's answer: the release records it
+       and a corrective release follows", AT-9; la Roadmap v2.3 §9B: una sonda che fallisce "adds a corrective
+       release"); congelarla non cambia nessuna immagine di serie (la sonda e' spenta per default).
+       Costi: in main entra una sonda che sappiamo sbagliata (spenta per default, ma presente); un congelamento e una
+       release in piu' da documentare; l'ADR-0089 con l'Amendment A1 passa alla release nuova.

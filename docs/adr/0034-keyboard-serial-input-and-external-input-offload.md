@@ -1132,6 +1132,8 @@ Unchanged, and restated so that Gate 2 can check them: the fields `{ver, seq, ty
 | R0566's check row M6 ("no Pi image links a unit") | amended by name when the units enter the Pi build behind the option | **P4** |
 | the default input source (D1's annotation above) | D the default, B the rollback | **P6** |
 
+> **[Annotated by ADR-0089 (R0567), RATIFIED by Francesco 2026-11-23 ("a: ratifico (D1 a) (Recommended)"); placed 2026-11-23.]** (ADR-0089 Amends row 3) The two **P2** rows above are decided by ADR-0089: the notify by D6 and its Amends row 1 (ADR-0084 D3.5 amended in place); the memory map by D3, the controller's DMA memory by D4. The form P2's Gate 0 chose is a new ADR. The other rows are unchanged.
+
 **A2 decides none of these.** Until each is ratified, the text it names stays true as written: in P1 the RP2040 is the only producer, UART0 the only link, core 3 idle.
 
 ### A2.5 — The annex

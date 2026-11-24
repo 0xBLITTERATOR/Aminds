@@ -12,6 +12,11 @@
 #   (AMINDS_VSYNC_ALIGN is undefined in F, M and CAL: refusal (16))
 # Rows:
 #   M1 the functions of am_fb_rpi4.c that reach mbox_call, as a public API, are exactly PROTO P2's nine (the flip core's accessors reach none)
+#      [Amended by ADR-0089 (R0567), RATIFIED by Francesco 2026-11-23 ("a: ratifico (D1 a) (Recommended)"), D6.7 and its Amends row 1 (ADR-0084 D3.5);
+#       releases/R0567_USB_Board_Probe/specs/usb_probe.md 10.3: TEN - P2's nine and R0567's am_fb_rpi4_probe_property, compiled only with
+#       AM_USB_PROBE, which no view resolves (it is visible in every view, as every other probe line is). M2's list gains usbp_prop, its one
+#       caller (usb_probe.c's board branch); M3's BOOT gains usbp_prop, an init-time caller (M9 (c)-(d) prove it); a new row M9 holds the order
+#       and the confinement; the self-test gains four mutants (K9a-K9d). The text of the rows below is not removed.]
 #   M2 outside am_fb_rpi4.c their callers are exactly P2's: gov_present_gated, kernel_main, ks_on_status, ks_storage_load, print_health,
 #      print_pmu_reading, vs_calibrate, vs_flip_now, vs_poll (an added caller fails)
 #   M3 in F, M and CAL: the run-phase callers (all but kernel_main, ks_storage_load, print_health, print_pmu_reading) are among gov_present_gated
@@ -19,12 +24,22 @@
 #      `if (!g_fc_active) {` and the vsync tag (am_fb_rpi4_set_vsync_once) is called from none of them; vs_flip_now's and vs_poll's definitions and
 #      their call sites (gov_field_at, ks_drain) are absent from the view, and in the source each sits under #ifndef AM_CORES_FLIP; vs_calibrate
 #      is inside #ifdef AMINDS_VSYNC_ALIGN; src/hal/rpi4/CMakeLists.txt's global compile options hold -Wall -Wextra -Werror
+#      [Amended by ADR-0089 (R0567), RATIFIED by Francesco 2026-11-23, Gate 2 B-2: BOOT gains usbp_prop. The views F, M and CAL resolve only AM_CORES*
+#       and AMINDS_VSYNC_ALIGN, so the probe's usbp_prop is visible in them and, outside BOOT, would read as a run-phase caller; it is an
+#       init-time caller, which M9 (c)-(d) prove.]
 #   M4 in F and M: ks_on_start calls fc_start after ks_storage_load and after every other call that reaches the mailbox, in the #else branch of
 #      #ifdef AMINDS_VSYNC_ALIGN where vs_calibrate stood
 #   M5 in F, M and CAL: mbox_call's first statement tests g_fb_mbox_closed
 #   M6 in M and CAL: kernel_main assigns g_flip_ctx.shared exactly once, `g_flip_ctx.shared = (uint64_t)(uintptr_t)&g_flip_shared;`, before its
 #      one smp_rpi4_release_all() (the Kickstart path and the calibration path share that site)
 #   M7 in F and M: in fc_start, `g_fc_active = 1;` precedes `g_fb_mbox_closed = 1;`, which precedes the release-store of ctl.start
+#   M9 [R0567, ADR-0089 D6.7; spec 10.3, Gate 2 C-10, C-21, N-10] over src/hal/rpi4/*.c AND *.h (the set this check reads; the host tests
+#      under releases/R0567_USB_Board_Probe/tests/host/ are outside it): (a) am_fb_rpi4_probe_property's definition and declaration each lie
+#      inside #ifdef AM_USB_PROBE; (b) its only caller is usb_probe.c's usbp_prop; (c) usb_probe_run is called exactly once, from kernel_main,
+#      under #ifdef AM_USB_PROBE, after `smp_rpi4_release_all();` and before `marker("5`; (d) that call precedes am_machine_init (and so every
+#      Kickstart-stage call: fc_start is reached only from ks_on_start, M4); (e) THE CHAIN CLOSED: every function defined in usb_probe.c other
+#      than usb_probe_run and usbp_prop is static, and usbp_prop is named in no file of the set but usb_probe.c and its one declaration in
+#      usb_probe_hw.h - so the only way into usbp_prop from the image is through usb_probe_run
 #   M8 (C-B4) in F: am_fb_rpi4_set_cut_hook has exactly one call site, in fc_start, after `g_fc_active = 1;` (never where g_fb_sink is made), and
 #      ks_cut begins `if (!g_fc_active) return;`; in M and CAL: no call site and no ks_cut. GATE 3 PART A: while src/hal/rpi4/CMakeLists.txt
 #      refuses AMINDS_FLIP_CUT ("is refused in Gate 3 part A") the cut is not built and F's expected count is ZERO (said on the line, PENDING);
@@ -34,7 +49,9 @@
 #   --selftest   the mutants of SPEC 4.4, each in a scratch copy of the sources: the cut hook installed where g_fb_sink is made; a new caller; M4's
 #                order swapped; the guard removed; vs_poll left under the flip; the descriptor filled after the release; the flip called without
 #                the g_fc_active test; g_fb_mbox_closed set first; the hook's call removed from fc_start; ks_cut without its guard (part B);
-#                each must fail its own row
+#                each must fail its own row; [R0567] K9a usb_probe_run called after marker 5 (M9), K9b a new main.c function zz_probe_caller calling
+#                am_fb_rpi4_probe_property (M2, M9 (b)), K9c am_fb_rpi4_probe_property outside #ifdef AM_USB_PROBE (M9), K9d the run-phase
+#                ks_on_status calling usbp_prop (M9 (e) alone: M3 cannot, usbp_prop being in BOOT)
 #                (other rows it also fails are named).
 # Usage: bash tests/check_flip_mbox.sh [--selftest]     exit 0 iff every row (and, with --selftest, every mutant) behaves. Not in `verify`. [R0546 Gate 5: --selftest registered in `verify` at the freeze.]
 set -u
@@ -46,9 +63,11 @@ ROOT, SELF = sys.argv[1], sys.argv[2] == "1"
 VIEWS = {"F": {"AM_CORES", "AM_CORES_FLIP", "AM_CORES_FLIP_CUT"}, "M": {"AM_CORES", "AM_CORES_FLIP"}, "CAL": {"AM_CORES_FLIP", "AM_CORES_FLIP_CAL"}}
 RESOLVED = re.compile(r"(?:^|[^A-Za-z0-9_])(AM_CORES\w*|AMINDS_VSYNC_ALIGN)\b")
 P2_API = ["am_fb_rpi4_flip", "am_fb_rpi4_init", "am_fb_rpi4_query_clock_rate", "am_fb_rpi4_query_clock_rate_measured", "am_fb_rpi4_query_dma_mask",
-          "am_fb_rpi4_query_firmware_revision", "am_fb_rpi4_query_health", "am_fb_rpi4_query_power_state", "am_fb_rpi4_set_vsync_once"]
-P2_CALLERS = ["gov_present_gated", "kernel_main", "ks_on_status", "ks_storage_load", "print_health", "print_pmu_reading", "vs_calibrate", "vs_flip_now", "vs_poll"]
-BOOT = {"kernel_main", "ks_storage_load", "print_health", "print_pmu_reading"}
+          "am_fb_rpi4_query_firmware_revision", "am_fb_rpi4_query_health", "am_fb_rpi4_query_power_state", "am_fb_rpi4_set_vsync_once",
+          "am_fb_rpi4_probe_property"]   # [R0567, ADR-0089 D6.7: the tenth, the probe's one-word property call]
+P2_CALLERS = ["gov_present_gated", "kernel_main", "ks_on_status", "ks_storage_load", "print_health", "print_pmu_reading", "vs_calibrate", "vs_flip_now", "vs_poll",
+              "usbp_prop"]   # [R0567: the probe's one mailbox binding, usb_probe.c's board branch]
+BOOT = {"kernel_main", "ks_storage_load", "print_health", "print_pmu_reading", "usbp_prop"}   # [R0567, Gate 2 B-2: usbp_prop is an init-time caller, M9]
 
 class Die(Exception): pass
 
@@ -142,7 +161,7 @@ def rows(root):
     try:
         V = {v: load(root, v) for v in ("U", "F", "M", "CAL")}
     except Die as e:
-        return {k: ["the view evaluator died: %s" % e] for k in ("M1", "M2", "M3", "M4", "M5", "M6", "M7", "M8")}
+        return {k: ["the view evaluator died: %s" % e] for k in ("M1", "M2", "M3", "M4", "M5", "M6", "M7", "M8", "M9")}
     main_raw = open(os.path.join(root, "src/hal/rpi4/main.c"), encoding="utf-8", errors="replace").read()
     cml = open(os.path.join(root, "src/hal/rpi4/CMakeLists.txt"), encoding="utf-8", errors="replace").read()
     # M1 (in F: every flip accessor visible)
@@ -154,7 +173,7 @@ def rows(root):
         for n, b in allf.items():
             if n not in reach and any(calls(b, r) for r in reach): reach.add(n); ch = True
     pub = sorted(n for n in reach if n.startswith("am_fb_rpi4_"))
-    R["M1"] = [] if pub == sorted(P2_API) else ["the public mailbox API is %s, want P2's nine %s" % (pub, sorted(P2_API))]
+    R["M1"] = [] if pub == sorted(P2_API) else ["the public mailbox API is %s, want P2's nine and R0567's %s" % (pub, sorted(P2_API))]
     # M2 (the union)
     callers = set()
     for f, fs in V["U"].items():
@@ -256,14 +275,84 @@ def rows(root):
         if s2 or V[v]["main.c"].get("ks_cut"): bad.append("%s: a cut hook call site or ks_cut in a cut-off view" % v)
     if parta and not bad: note = "PENDING part B: the cut is refused at configure, so F holds no call site and no ks_cut (the expected count while the placeholder stands; exactly one after it)"
     R["M8"] = bad; R["M8note"] = note
+    R["M9"] = m9(root)
     return R
+
+
+def m9(root):
+    """[R0567, ADR-0089 D6.7; spec 10.3] the probe's call chain, over src/hal/rpi4/*.c and *.h (the union: nothing resolved)"""
+    bad = []
+    d = os.path.join(root, "src/hal/rpi4")
+    raw = {f: open(os.path.join(d, f), encoding="utf-8", errors="replace").read() for f in sorted(os.listdir(d)) if f.endswith((".c", ".h"))}
+    st = {f: strip(t) for f, t in raw.items()}
+    fn = {f: funcs(t) for f, t in st.items()}
+    def guards(text, pos):
+        """the stack of conditionals open at offset pos of the raw text"""
+        stk = []
+        for l in text[:pos].split("\n"):
+            mm = re.match(r"^\s*#\s*(ifdef|ifndef|if|elif|else|endif)\b(.*)$", l)
+            if not mm: continue
+            if mm.group(1) in ("if", "ifdef", "ifndef"): stk.append((mm.group(1), mm.group(2).split("/*")[0].strip()))
+            elif mm.group(1) == "endif" and stk: stk.pop()
+            elif mm.group(1) in ("else", "elif") and stk: stk[-1] = (mm.group(1), stk[-1][1])
+        return stk
+    # (a)
+    for f, rx in (("am_fb_rpi4.c", r"^int am_fb_rpi4_probe_property\("), ("am_fb_rpi4.h", r"^int am_fb_rpi4_probe_property\(")):
+        m = re.search(rx, raw.get(f, ""), re.M)
+        if not m: bad.append("(a) am_fb_rpi4_probe_property is not %s in %s" % ("defined" if f.endswith(".c") else "declared", f)); continue
+        if ("ifdef", "AM_USB_PROBE") not in guards(raw[f], m.start()): bad.append("(a) %s's am_fb_rpi4_probe_property is not inside #ifdef AM_USB_PROBE" % f)
+    # (b)
+    callers = sorted({(f, n) for f, fs in fn.items() for n, bs in fs.items() for b in bs if calls(b, "am_fb_rpi4_probe_property") and n != "am_fb_rpi4_probe_property"})
+    if callers != [("usb_probe.c", "usbp_prop")]: bad.append("(b) the callers of am_fb_rpi4_probe_property are %s, want usb_probe.c's usbp_prop alone" % callers)
+    # (c), (d)
+    sites = [(f, n) for f, fs in fn.items() for n, bs in fs.items() for b in bs for _ in calls(b, "usb_probe_run")]
+    if sites != [("main.c", "kernel_main")]: bad.append("(c) usb_probe_run is called at %s, want once, from kernel_main" % sites)
+    km = raw.get("main.c", "")
+    ks = km.find("void kernel_main(")
+    cs = [m.start() for m in re.finditer(r"^\s*usb_probe_run\(\);", km, re.M)]
+    if len(cs) != 1 or ks < 0 or cs[0] < ks: bad.append("(c) kernel_main does not hold one `usb_probe_run();` line")
+    else:
+        c = cs[0]
+        rel, mk, ami = km.rfind("smp_rpi4_release_all();", ks, c), km.find('marker("5', c), km.find("am_machine_init(", c)
+        if ("ifdef", "AM_USB_PROBE") not in guards(km, c): bad.append("(c) the call is not under #ifdef AM_USB_PROBE")
+        if rel < 0 or km.find('marker("5', ks, c) >= 0: bad.append("(c) the call is not after smp_rpi4_release_all(); and before marker(\"5")
+        if mk < 0: bad.append("(c) no marker(\"5 after the call")
+        if ami < 0 or (mk >= 0 and ami < mk) or km.find("am_machine_init(", ks, c) >= 0: bad.append("(d) the call does not precede am_machine_init")
+    # (e)
+    up = st.get("usb_probe.c", "")
+    depth = 0; last = 0
+    for m in re.finditer(r"[{};]", up):
+        ch = m.group()
+        if ch == "{":
+            if depth == 0:
+                head = up[last:m.start()]
+                nm = re.findall(r"([A-Za-z_]\w*)\s*\(", head)
+                if nm and "=" not in head and not re.match(r"\s*(typedef|struct|union|enum)\b", head) and nm[-1] not in ("if", "for", "while", "switch"):
+                    if nm[-1] not in ("usb_probe_run", "usbp_prop") and not re.match(r"\s*static\b", head):
+                        bad.append("(e) usb_probe.c's %s is not static" % nm[-1])
+            depth += 1
+        elif ch == "}":
+            depth -= 1
+            if depth == 0: last = m.end()
+        elif depth == 0:
+            last = m.end()
+    if not up: bad.append("(e) usb_probe.c is missing")
+    for f, t in st.items():
+        k = len(re.findall(r"\busbp_prop\b", t))
+        if f == "usb_probe.c": continue
+        if f == "usb_probe_hw.h":
+            if k != 1: bad.append("(e) usb_probe_hw.h names usbp_prop %d times, want its one declaration" % k)
+        elif k: bad.append("(e) %s names usbp_prop" % f)
+    return bad
 
 TITLE = {"M1": "am_fb_rpi4.c's public mailbox API is P2's nine", "M2": "its callers outside am_fb_rpi4.c are P2's list",
          "M3": "flip views: run-phase callers, the flip and the health query under if (!g_fc_active), no vsync tag, vs_poll/vs_flip_now out, -Werror",
          "M4": "fc_start in ks_on_start's #else, after ks_storage_load and every mailbox call", "M5": "mbox_call tests g_fb_mbox_closed first",
          "M6": "the descriptor assigned once, address-of, before the release", "M7": "g_fc_active, then g_fb_mbox_closed, then ctl.start",
-         "M8": "the cut hook (C-B4, view F): one site in fc_start after g_fc_active, ks_cut guarded; none in M and CAL"}
-ORDER = ["M1", "M2", "M3", "M4", "M5", "M6", "M7", "M8"]
+         "M8": "the cut hook (C-B4, view F): one site in fc_start after g_fc_active, ks_cut guarded; none in M and CAL",
+         "M9": "R0567's probe: am_fb_rpi4_probe_property under AM_USB_PROBE, called only by usbp_prop; usb_probe_run once, in kernel_main, before marker 5 and am_machine_init; the chain closed"}
+TITLE["M1"] = "am_fb_rpi4.c's public mailbox API is P2's nine and R0567's probe call"
+ORDER = ["M1", "M2", "M3", "M4", "M5", "M6", "M7", "M8", "M9"]
 R = rows(ROOT); bad = 0
 print("=== R0546 check_flip_mbox.sh: the mailbox's one owner after the handover (ADR-0084 D3; SPEC 4.4) ===")
 for k in ORDER:
@@ -290,6 +379,15 @@ if SELF:
         ("the hook's call removed from fc_start (part B: exactly one site is required)", "M8",
             lambda t: edit(t, "main.c", "    am_fb_rpi4_set_cut_hook(&g_fb, ks_cut, &g_fb);", "    /* mutant: no hook */")),
         ("ks_cut without its guard (part B)", "M8", lambda t: edit(t, "main.c", "    if (!g_fc_active) return;\n    am_fb_rpi4_t *fb = (am_fb_rpi4_t *)ctx;", "    am_fb_rpi4_t *fb = (am_fb_rpi4_t *)ctx;")),
+        # [R0567, spec 12: K9a-K9d]
+        ("K9a usb_probe_run called after marker 5", "M9", lambda t: (edit(t, "main.c", "#ifdef AM_USB_PROBE\n    usb_probe_run();    /* R0567", "#ifdef AM_USB_PROBE\n    /* moved */    /* R0567"),
+            edit(t, "main.c", '    marker("5 C environment live, machine model linked");\n', '    marker("5 C environment live, machine model linked");\n#ifdef AM_USB_PROBE\n    usb_probe_run();\n#endif\n'))),
+        ("K9b a new main.c function zz_probe_caller calls am_fb_rpi4_probe_property", "M2", lambda t: edit(t, "main.c", "static void ks_kbrst_prime(void *ctx)\n{",
+            "static void zz_probe_caller(void) { uint32_t a, b, c; (void)am_fb_rpi4_probe_property(1u, 0u, 0u, &a, &b, &c); }\nstatic void ks_kbrst_prime(void *ctx)\n{")),
+        ("K9c am_fb_rpi4_probe_property outside #ifdef AM_USB_PROBE", "M9", lambda t: edit(t, "am_fb_rpi4.c", "#ifdef AM_USB_PROBE\n/*\n * R0567 (ADR-0089 D6.3, D6.7; RATIFIED by Francesco 2026-11-23, \"a: ratifico (D1 a) (Recommended)\"; spec 5.2): THE PROBE'S PROPERTY CALL.",
+            "#if 1\n/*\n * R0567 (ADR-0089 D6.3, D6.7; RATIFIED by Francesco 2026-11-23, \"a: ratifico (D1 a) (Recommended)\"; spec 5.2): THE PROBE'S PROPERTY CALL.")),
+        ("K9d the run-phase ks_on_status calls usbp_prop", "M9", lambda t: edit(t, "main.c", "static void ks_on_status(void *ctx, uint64_t seconds)\n{",
+            "static void ks_on_status(void *ctx, uint64_t seconds)\n{\n    { uint32_t a, b, c; (void)usbp_prop(1u, 0u, 0u, &a, &b, &c); }")),
     ]
     for name, row, mut in MUT:
         t = tempfile.mkdtemp(prefix="r0546_mbox.")

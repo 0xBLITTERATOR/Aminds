@@ -1,0 +1,60 @@
+G1 PASS the probe's lines follow spec 8's grammar (62 lines, end state END)
+L0 PASS the probe image booted; dma=0x0000000000b50000 dma_len=544768; isr_a=0 (the baseline)
+L1 INFO firmware 0x6aa8097a, board revision 0x00a03115, isr_a=0
+L2 INFO SW_INIT_1 as the firmware left it (an SD-card handover): swinit=0x00000003 (bridge reset 1, PERST# 1); the read took 0 us; isr_a=0
+L3 INFO the reset bits read back: swinit=0x00000001 hdbg=0x00200000 ok=1 isr_a=0
+L3r INFO the block after its release (PERST# asserted, nothing configured): rev=0x00000304 status=0x00000080 hdbg=0x00200000 miscctl=0x00000000 id=0x271114e4 class=0x06040020 hdr=0x00010000; the seven reads took 1 us; isr_a=0
+L4 PASS mode=rc diff=none
+L5 PASS link up=1 after 100000 us (within 200 ms)
+L6 INFO spread spectrum and link status: set=1 ssc=1 pll=1 lnksta=0x9012
+L7 INFO the bridge header: id=0x271114e4 class=0x06040020 hdr=0x00010000 bus=0x00010100/0x00010100 mem=0xfbf0f800/0xfbf0f800 cmd=0x00000006/0x00100006 diff=none
+L8 PASS the VL805 id=0x34831106, w50 before the notify 0x00000000, pre=0
+L9 INFO form A recognised=1 link=up evidence=1 w50=0x000138c0
+L9b INFO form A diff=none
+L10 INFO absent: form B was not sent
+L11 PASS controller alive=1 hciver=0x0100 caplen=0x20 cnr_us=1
+CMD0 INFO the pre-sizing Command write read back 0x00100000, bits 1-2 = 00
+L12 INFO the capability registers: hcs1=0x05000420 hcs2=0xfc000031 hcs3=0x00e70004 hcc1=0x002841eb dboff=0x00000100 rtsoff=0x00000200 hcc2=0x00000000 slots=32 intrs=4 ports=5 ist=1 erstmax=3
+L13 INFO the operational registers before S10: usbcmd=0x00000000 usbsts=0x00000001 pagesize=0x00000001 crcr=0x00000000 dcbaap=0x00000000 config=0x00000000
+L14 INFO 4 extended capabilities
+L15 INFO the ports before Run: n=5 p1=0x40200e03 p2=0x000002a0 p3=0x000002a0 p4=0x000002a0 p5=0x000002a0
+L16 PASS after HCRST usbsts=0x00000011 (HCH=1, HSE=0, HCE=0, CNR=0 wanted)
+L17 INFO the addresses given to the controller: dcbaa=0x0000000000b50000 sparr=0x0000000000b51000 sp=31 cr=0x0000000000b53000 er=0x0000000000b54000 erst=0x0000000000b52000
+L17r PASS the structures read back, diff=none
+L18 PASS after Run usbsts=0x00000010 isr_a=0
+L19 INFO 3 events; type 34 port 1 code 1
+L20 PASS No Op code=1 slot=0 ptr=0x0000000000b53000 (want 1, 0, cr)
+L21 PASS Enable Slot code=1 slot=1 ptr=0x0000000000b53010 (want 1, 1, cr + 16)
+L22 INFO the ports after Run: n=5 p1=0x400202e1 p2=0x000002a0 p3=0x000002a0 p4=0x000002a0 p5=0x000002a0
+L23 INFO Stop: t_us=1030 usbsts=0x00000011
+LD PASS disable rs=0 why=none hch=1 cmd=0x00000000/0x00100000
+L24 PASS RESULT PASS isr_a=0 isr_base=0
+SE PASS every isr_a after L0 is 0
+H1 CONFIRMED the root complex's block at 0xFD50_0000 answered: SW_INIT_1 before the release (L2) and the block after it (L3r)
+H2 CONFIRMED ok=1 diff=none
+H3 CONFIRMED reset readback ok=1, link after the release up=1
+H4 CONFIRMED STATUS=0x000000b0 mode=rc
+H5 CONFIRMED bus-1 configuration read id=0x34831106
+H6 CONFIRMED id=0x34831106 (want 0x34831106)
+H7 CONFIRMED root port Type 1 as expected (hdr=0x00010000 class=0x06040020 diff=none); device Type 0 as expected (class=0x0c033001 hdr=0x00000000)
+H8 CONFIRMED the controller lives after form A; A suffices
+H9a CONFIRMED evidence met, the controller alive, w50=0x000138c0 >= 0x000138c0
+H9b CONFIRMED w50 0x00000000 before, 0x000138c0 after, and the controller lives
+H10 CONFIRMED HCIVERSION=0x0100 (want 0x0100)
+H11 CONFIRMED ports=5 slots=32 csz=0 spb=31 pagesize=0x00000001
+H12 CONFIRMED 2 Supported Protocol capabilities: USB 2 port 1 IHI found, USB 3 ports 2-5 found, slot type 0 yes
+H13 CONFIRMED the No Op completed, code=1
+H14 CONFIRMED No Op code=1, Enable Slot code=1
+H15 CONFIRMED p1=0x400202e1 CCS=1 PED=0 PR=0 PLS=7 PP=1 (want 1 0 0 7 1); a port-1 status change seen; speed 0 (not judged); DR 1
+H16 CONFIRMED rev=0x00a03115: new-style 1, memory 2 (2 = 1 GB), manufacturer 0, processor 3 (3 = BCM2711), type 0x11 (0x11 = 4B), revision 5
+H18 CONFIRMED swinit=0x00000003: bits 1:0 = 11 (want 11: bridge reset and PERST# asserted)
+H17 INFO lnksta=0x9012: speed 2, width 1 (UNCONFIRMED decode: the masks were not read at the pin)
+E2 INFO L9: the notify set the device's memory space / bus master (cmd bits 1-2 = 11; cmd=0x00100146)
+E1 INFO pre=0 (no flag)
+B1 PASS no [SMP] FATAL line
+B2 PASS no WARNING flip-mbox line
+B3 PASS 42 Kickstart status lines after [USBP] end (at least 3 wanted)
+B4 PASS the banner carries usb-probe=on
+D1 PASS his report: Workbench 1.3 at the desktop: yes
+D2 PASS his report: the pointer moves with the mouse: yes
+S1 VERDICT PASS

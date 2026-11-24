@@ -1,0 +1,259 @@
+R0567 - GATE 3 RECORD: TESTS AND IMPLEMENTATION (P2 of Native USB Input: the USB board probe)
+==============================================================================================
+
+Date: 2026-11-23. Branch r0567-gate0, work tree /home/francesco/aminds-build/r0567-gate0-wt.
+Model in force: Opus 5.5 (claude-opus-5-5), the gate-new-mechanism-implementation subagent, by his Q10 a (Opus at Gates 2-3 of
+P1-P3), the Release Document's model decision, decided once at Gate 0. No fallback observed.
+Authority: ADR-0089 revision 4, RATIFIED by Francesco 2026-11-23 ("a: ratifico (D1 a) (Recommended)"; docs/gate0/risposte.md,
+Ratification; texts at 3d080566), and the specification specs/usb_probe.md revision 4 at 3d080566, the spec authority for every
+step, line, test, mutant and proof.
+Base: origin/main (09a66ad7, R0566 frozen and merged) was already merged into r0567-gate0 at 52689f0d ("Already up to date" at
+Gate 3's start). B = 70ea5d12 (AT-1, docs only), whose src/, include/, tools/, third_party/ and reference/ are 09a66ad7's.
+
+Status: GATE 3 DONE at the host layer. Every acceptance row Gate 3 produces evidence for passes (section 4). Nothing was done
+on the board. The probe image for sitting S1 is built and placed outside the delivery directory (section 7). The release is NOT
+frozen: Gate 4 (Opus, rule 13) reads this evidence and the sitting S1 is Francesco's alone; Gate 5 is a separate, explicit step.
+
+-----------------------------------------------------------------------------------------------------------------------------
+1. Commits (in order; all pushed to origin/r0567-gate0)
+-----------------------------------------------------------------------------------------------------------------------------
+  70ea5d12  AT-1: the ratified texts placed, before any code. docs/adr/0089-native-usb-board-probe.md (new, RATIFIED 2026-11-23,
+            revision 4, citing docs/gate0/risposte.md and 3d080566; the text below its status line is docs/adr_0089_draft.md's,
+            unchanged: checked by diff); the dated notes of ADR-0089's Amends table, each "placed 2026-11-23": row 1 ADR-0084 D3.5
+            (amendment, inside list item 5), row 2 ADR-0074 D4.5 and its register row R-SMP-MAPCOUPLE, row 3 ADR-0034 A2.4's two P2
+            rows, row 4 ADR-0088 S3's mailbox wiki row and its Register rows (annotations). No code. This commit is B.
+  0e509714  THE CODE COMMIT (= R): the probe, its tests, the frozen checks amended where they live, the sweep record (section 2).
+  c8b312af  four test-authoring bugs fixed in mutate_usbp.sh, check_usbp_refusals.sh and build_identity_r0567.sh (section 6);
+            no source, unit or image change (its src/ include/ tools/ third_party/ reference/ trees are R's).
+  3daf34d3  the records: this file, docs/gate3/* (identity, mutants, cck, tests on the base, the run sheet, the verify record), the
+            sitting plan's one Gate 3 line (the image's sha256), the Release Document's status, the two state files' rows.
+  1654796f  R0567's declared directory added to the copy lists of R0543's mutate_default_flip.sh and R0536's mutate_smp_bar.sh (F-5);
+            mutate_usbp.sh's EXIT trap fixed (it ended with exec python3, which skipped the trap and left its clone in TMPDIR).
+  (last)    the verify record docs/gate3/verify_record.txt and AT-8 closed in this file.
+
+-----------------------------------------------------------------------------------------------------------------------------
+2. What changed (the code commit 0e509714; git diff --stat 70ea5d12 0e509714: 82 files, +7094 -9)
+-----------------------------------------------------------------------------------------------------------------------------
+New, built only with AMINDS_USB_PROBE=ON (spec 1):
+  src/hal/rpi4/pcie_rpi4.h        the ONE definition of the seven addresses of the path (PCIE_RPI4_RC_BASE 0xFD500000, _RC_SIZE 0x9310,
+                                  _OUT_CPU 0x600000000, _OUT_PCIE 0xF8000000, _OUT_SIZE 64 MB, _IN_SIZE 4 GiB, _DMA_LIMIT 0xC0000000),
+                                  every register offset and bit of spec 6.2 as a named macro with its citation, the encoders, the API
+  src/hal/rpi4/pcie_rpi4.c        S1-S5 (reset, root-complex configuration, PERST# release and link poll, SSC by MDIO, the bridge
+                                  header) and bus-1 configuration access with the link checked before every access; no printing
+  src/hal/rpi4/usb_probe.h        usb_probe_run(void)
+  src/hal/rpi4/usb_probe.c        S0, S6-S13, the DMA block (static volatile uint32_t usbp_dma[133 * 4096 / 4], aligned 65536), the
+                                  [USBP] line builder (spec 7), FAIL and DISABLE (spec 6.2), the event-ring pass with the two-read rule,
+                                  the encoders and decoders (static; T-ENC includes the file), usbp_prop in its board branch
+  src/hal/rpi4/usb_probe_hw.h     the seam: static inline on the board (volatile MMIO, isb; mrs cntpct_el0, mrs cntfrq_el0, mrs isr_el1,
+                                  dc cvac / dc civac by 64-byte line with dsb sy, the DMA-window test, uart0_puts, uart0_tx_flush, the
+                                  identity pa); declarations only with -DUSBP_HOST_FAKE; usbp_prop declared in both
+Edited, every added line under #ifdef AM_USB_PROBE (C) or if(AMINDS_USB_PROBE) (CMake), none removed (T-STRUCT (a)):
+  src/hal/rpi4/mmu.c              pcie_rpi4.h's include; USBP_RC_BLOCK_PA, USBP_L2_RC_INDEX, USBP_WIN_BLOCK_PA, USBP_L1_WIN_INDEX derived
+                                  from pcie_rpi4.h, five _Static_asserts (spec 3); in build_tables, after every existing assignment,
+                                  g_level2_top[490] = device_block(0xFD400000) and g_level1[24] = device_block(0x600000000)
+  src/hal/rpi4/am_fb_rpi4.{c,h}   am_fb_rpi4_probe_property (spec 5.2): refusal first if g_fb_mbox_closed (flip images), then
+                                  [tag, 4, req_word, value_in] from mbox_begin, mbox_post, words 1, 4, 5 copied out whatever the code
+  src/hal/rpi4/main.c             #include "usb_probe.h"; usb_probe_run() after the AMINDS_SMP_BARRIER block, before marker 5
+  src/hal/rpi4/CMakeLists.txt     option AMINDS_USB_PROBE (OFF) after AMINDS_DISK_MENU's; " usb-probe=on" after " disk-menu=on";
+                                  refusals R0567-1..5 after R0564's; AM_USB_PROBE=1; pcie_rpi4.c usb_probe.c beside the menu's sources
+Tests and checks (spec 10, 11, 12):
+  CMakeLists.txt (root)           R0567's block after R0565's: test_usbp_encode, test_usbp_seq (USBP_HOST_FAKE), ctests r0567_enc,
+                                  _seq (TIMEOUT 60), _mbox, _mmu, _read, _refusals, _structure; _identity and _mutants DISABLED; seven
+                                  verify COMMANDs with their echo lines after R0566's, the two targets in DEPENDS
+  tests/r0542_frozen_view.py      the TWELFTH LAYER: R0567_DECLARED (mmu.c 61fc21fd..., main.c 70c63e3e..., CMakeLists 4939a439...),
+                                  undo_r0567, first in pre_r0542; header and dict annotated (spec 10.1). R8, B12, F3 unedited.
+  tests/check_cores_default.sh    CD1: R0567's layer first, before R0564's (spec 10.2); CD7: AMINDS_USB_PROBE exempt with its reason
+                                  (a sweep finding, section 6)
+  tests/check_flip_mbox.sh        M1 ten (P2_API gains am_fb_rpi4_probe_property; the title "P2's nine and R0567's probe call"); M2's
+                                  P2_CALLERS and M3's BOOT gain usbp_prop; M9 (a)-(e) new, over src/hal/rpi4/*.c and *.h; --selftest
+                                  gains K9a-K9d; header comments annotated (spec 10.3)
+  tools/check_rpi4_driver_syntax.sh  three passes with -DAM_USB_PROBE=1: pcie_rpi4.c, usb_probe.c, am_fb_rpi4.c (spec 10.4)
+  releases/R0567_USB_Board_Probe/tests/host/: fake_xhc.{c,h}, test_usbp_seq.c, golden/ (47 transcripts + SHA256SUMS), run_usbp_seq.sh,
+    test_usbp_encode.c, test_usbp_mbox.c, run_usbp_mbox.sh, test_usbp_mmu.c, extract_mmu_tables.sh, run_usbp_mmu.sh,
+    check_usbp_refusals.sh, check_usbp_structure.sh, build_identity_r0567.sh, mutate_usbp.sh, declared/ (three patches)
+  releases/R0567_USB_Board_Probe/tests/target/read_s1.py
+  releases/R0567_USB_Board_Probe/docs/gate3/directory_sweeps.txt
+Not touched (spec 1): src/machine/, include/aminds/, reference/, firmware/, src/hal/usbhid/, link.ld, boot.S, smp_*, uart0.*,
+config.txt, mmu.h, every other src/hal/rpi4 file.
+
+The project's CPU-milestone documentation conventions, stated for this release: no 68000 instruction is added, so there is no
+MASK/MATCH derivation, no CCR formula, no fallible-operation count, no A7 aliasing and no PC advancement to state - R0567 touches no
+CPU, machine or chipset state (src/machine/ and include/aminds/ have no diff), and no byte of any default image (AT-2). The probe's own
+"formulas" - the window and register encodings - are derived in spec 6 and checked against its hand-derived literals by T-ENC
+(section 5). Test and check counts: section 5.
+
+-----------------------------------------------------------------------------------------------------------------------------
+3. Order followed (spec 14), and the cited lines re-read
+-----------------------------------------------------------------------------------------------------------------------------
+1. origin/main merged into r0567-gate0 (already up to date: 09a66ad7 was merged at revision 2). AT-1 committed first (70ea5d12).
+2. Every line the spec cites re-read at B: mmu.c :99-126 (build_tables) and :125; main.c :3577 (smp_rpi4_release_all), :3579-3595
+   (the AMINDS_SMP_BARRIER block), :3597 (marker 5); am_fb_rpi4.c :356-368 (mbox_begin, mbox_post), :1589-1605 (the firmware query);
+   src/hal/rpi4/CMakeLists.txt :326, :434, :469, :803-808; tests/check_flip_mbox.sh :14, :17-21, :46-51, :158-164; the root
+   CMakeLists :4222, :5076 (the check's callers). NO SHIFT: each is at the spec's number at B (R0566 changed none of them).
+3. Tests and code in this session; their failure on B shown directly (docs/gate3/tests_on_base.txt).
+4. The frozen checks amended, the declared patches cut by git diff --abbrev=7 70ea5d12 and checked to reverse-apply to B's text
+   byte for byte; the syntax check.
+5. The directory-sweep step on the staged tree (64 checks, docs/gate3/directory_sweeps.txt); the code commit; check_cck_structure;
+   the identity; the mutants; the full verify on a clean clone.
+6. The S1 image placed in /home/francesco/aminds-build/r0567-images/kernel8-r0567-s1-usbprobe/ (section 7), the sitting plan given
+   its sha256, the run sheet written; STOP: the sitting is his.
+
+-----------------------------------------------------------------------------------------------------------------------------
+4. Acceptance evidence (spec 13; Gate 4 reads it)
+-----------------------------------------------------------------------------------------------------------------------------
+ AT-1  PASS  ADR-0089 RATIFIED 2026-11-23 after a blind Gate 2 (three attempts and the mechanical check, PASSED at 3d080566), before
+             any code: the ratification at 52689f0d, the texts placed at 70ea5d12, the code at 0e509714. D4 (a) stands (his "D1 a").
+ AT-2  PASS  F, H and bootstrap kernel8.img and aminds_rpi4_boot.elf cmp-identical at B and R (hashes below); F = kernel8-r0565-shipped.img
+             (84efe43b) and cmp-identical to the delivered file (read only); no symbol usbp_|usb_probe|pcie_rpi4|am_fb_rpi4_probe_property
+             in any default ELF (1553, 1561, 1447 symbols); check_cck_structure --verify read "check_cck_structure: PASS" against its base
+             8d83b210 (836a7801), SC1 and the ten SC2 functions SAME STRUCTURE (docs/gate3/cck_structure.txt).
+ AT-3  PASS  the probe image builds (984,488 B, sha256 175b3acc..., reproducible over two runs); its banner "... disk-menu=on usb-probe=on
+             disk=Wb13_1.adf"; usbp_dma at 0xb50000, 64 KiB-aligned, 544,768 bytes, below 0xC0000000; tools/check_rpi4_boot_image.sh
+             41 PASS (.bss 10,956,632 bytes, in the bound); check_flip_worker.sh 11 PASS on the probe ELF and on F; check_den_worker.sh:
+             the probe ELF's rows equal the shipped F ELF's (8 PASS, the pre-existing W9-4 FAIL on both: section 6, F-1); T-REF 6 of 6.
+ AT-4  PASS  T-ENC 73 checks, 0 failures; T-MBOX 24 + 26 checks (without and with AM_CORES_FLIP), 0 failures.
+ AT-5  PASS  T-SEQ: 47 scenarios, 0 failed; no protocol violation; the end-of-scenario rule holds in every scenario; every transcript
+             equals its pinned golden (golden/SHA256SUMS 6e4cbb58...).
+ AT-6  PASS  T-MMU: g_level2_top[490] = 0x0060_0000_FD40_0421, g_level1[24] = 0x0060_0006_0000_0421; the option-on tables differ from
+             the option-off tables in exactly those two of 1,024 entries; g_level1[0] = normal_block(0) (Normal, Inner Shareable),
+             g_level1[64] = 0; VA_BITS and TCR_VALUE equal as text in both views. R-SMP-MAPCOUPLE re-checked: nothing moves.
+ AT-7  PASS  T-STRUCT (a)-(g) PASS (and (d), (e) on the probe ELF's seven probe functions); the amended frozen checks: R8 and B12 PASS
+             through the twelfth layer, CD1 and CD7 PASS, check_flip_mbox.sh M1-M9 and its 14 mutants (K9a-K9d among them) as declared;
+             the still-holding checks of spec 10.5 PASS (R7, R13, R26; check_display_window_spelling (3b); check_audio_lazy_structure (d);
+             check_component_observation; check_board_hash 13 PASS, its am_fb_rpi4.c scan included); mutate_usbp.sh: 33 of 33 mutants
+             killed (docs/gate3/mutants_record.txt); T-READ 66 of 66 cases.
+ AT-8  PASS  the full verify on a clean clone of 1654796f, alone under the timing lock: VERIFY_EXIT=0, no line beginning [FAIL],
+             34,747 lines containing [PASS] (= R0566's freeze count 34,525 + 217 of R0567's commands + 5 of check_flip_mbox.sh's
+             amendments), 2 [SKIP] by design; the host-timing tests passed at the first run. The first attempt (c8b312af) ended
+             VERIFY_EXIT=2 on a non-timing cause, R0543's mutate_default_flip.sh copying no R0567 declared directory (F-5), fixed in
+             1654796f (docs/gate3/verify_record.txt).
+ AT-9  NOT PERFORMED HERE: sitting S1 is Francesco's alone (Bare-Metal Target Validation). The image, its folder and the run sheet are
+             ready (section 7); nothing was flashed, copied to a card, or booted.
+
+Hashes (sha256), equal at B and R (docs/gate3/identity_record.txt):
+  F    kernel8.img 84efe43b040ef9fc4627933c229d4105a8854e501bd39f94c3ee4a0d2c97596d (= kernel8-r0565-shipped.img)
+       aminds_rpi4_boot.elf 7e767ea2299135066057992d26862445317eb0bbbb1027ed4bdfa863162cd8a5
+  H    kernel8.img 4bc61db6f81697810ba8e2a7feb2237abad89e47a20f81907647c268e381bc4f
+       aminds_rpi4_boot.elf 4e10dfc97ea53582abea7902ccf5f61bf662c68785850cfb34d4895740e5e762
+  boot kernel8.img 046301c10dbd67003d0aad60e851448c2ae494b3cf1dd016ae38cf52dab46347
+       aminds_rpi4_boot.elf f31116ac062db2b1845706fb22e60392738cb1739b0860dd67f6b0ae52f24ce0
+  probe (R only) kernel8.img 175b3acc4928c525434ad94f30cc52cd809f3db80e5460415e69ff165bb79ec4
+                 aminds_rpi4_boot.elf ba11ea15a9f30438d00fadcc296ef9175553231b2ea8de4171db3a0685015b0b
+
+-----------------------------------------------------------------------------------------------------------------------------
+5. Test and check counts
+-----------------------------------------------------------------------------------------------------------------------------
+  T-ENC     73 checks: MISC_CTRL 0xF8303480/0x88003480, RC_BAR2_LO 0x11, WIN0, BASE_LIMIT 0x03F00000, BASE_HI/LIMIT_HI 6/6, the bridge
+            dwords 0x00010100 and 0xFBF0F800, the index 0x00100000, the MDIO packets and data, SSC 0xD234, the evidence rule's six cases
+            (all-ones pinned), pre, the request words of forms A and B, the TRBs, CRCR |1, ERDP |8, the decoders on hand-made words
+  T-SEQ     47 scenarios (spec 11's list: the nominal run and every branch it names); per scenario its designed lines (must / must not),
+            no violation, the end rule, the golden; the fake's violations: an Operational write before CNR = 0 or while HCRST = 1,
+            HCRST set while HCH = 0, ERSTBA written while HCH = 0, a doorbell before Run, an XB access before evidence, unaligned,
+            beyond the BAR or without the link, a bus-1 access without link, INTE or IE set, two equal ERDP writes
+  T-MBOX    2 builds, 50 checks
+  T-MMU     2 builds, 4 rows
+  T-READ    66 cases: the 47 transcripts with boot lines appended and 19 hand-made captures
+  T-REF     6 rows (T0, I1-I5), and R1-R5 informational
+  T-STRUCT  7 rows
+  T-ID      the identity record's rows: 27 PASS, 11 INFO (seven builds, four worker-scan readings: two of them quote the pre-existing
+            W9-4 FAIL of F-1), 0 FAIL rows
+  mutants   33 of 33 killed, after a 13-killer baseline
+  frozen    check_flip_mbox.sh 9 rows + 14 mutants (23 [PASS]); check_smp_release.sh 30 rules; check_smp_barrier.sh 19 (B14 SKIP as in
+            verify); check_cores_default.sh 7 rules
+  sweep     64 checks of verify run on the staged tree, all PASS
+
+-----------------------------------------------------------------------------------------------------------------------------
+6. Deviations, test-authoring bugs, findings (none changes a ratified rule)
+-----------------------------------------------------------------------------------------------------------------------------
+Deviations from the spec's text, each an implementation of it where the text is silent or cannot be met literally:
+ D-1  T-REF: in the real board CMakeLists R0567-2, -3 and -4 are SHADOWED by earlier refusals (R0542 "AMINDS_SMP_CORES=ON needs
+      AMINDS_KICKSTART_ROM"; R0535/R0546 for the hash image; R0542 (6) and R0546 (16) for K), as spec 2 itself notes of -3 and -4; CMake
+      stops at the first FATAL_ERROR, so "each fires with its message" cannot be shown on the real file for those three. T-REF shows
+      both facts: on the real file every one of the five combinations is refused (by whichever message), and on a scratch copy in
+      which only the other releases' single-line numbered refusals are demoted to STATUS, each R0567-n fires with its own message
+      (6 of 6). The refusals are as ratified (D2.2); no refusal was moved.
+ D-2  The S1 image is placed in /home/francesco/aminds-build/r0567-images/kernel8-r0567-s1-usbprobe/ (the coordinating session's
+      instruction), not in /home/francesco/aminds-target-images/ as spec 14 item 6 says: the delivery is the coordinator's.
+ D-3  Spec 7's L24 PASS form shows "isr_a=0"; with isr_base=1 (an SError pending before the probe, which stays pending while masked)
+      the line prints the isr_a actually read (1), as the line's own definition ("ISR_EL1 bit 8 read when the line is printed")
+      requires; the RESULT does not use the criterion then (spec 6 S13). T-SEQ serror_at_l0 and T-READ pin it.
+ D-4  A RESULT FAIL for an SError (spec 6 S13: "or serror with the first checkpoint that read 1") prints step=S<that checkpoint's step>
+      reason=serror and no LF line: no step FAILed, the probe ran to S13 and DISABLE (LF is FAIL(n, reason)'s first line). The reader
+      accepts L24 FAIL after LD on the normal path.
+ D-5  The ssc line's set= (spec 7 L6: <1|0|err>): err on any MDIO timeout (the step goes on to the link status); otherwise 1 iff both the
+      SSC and PLL status bits read 1 (the lineage's own success test, Linux :367-401), else 0.
+ D-6  L11's bar1 w/r for a 32-bit BAR: w is the value left in the register (the restored original), r its readback; for a 64-bit BAR w
+      is 0, written (spec 6 S8).
+ D-7  The XB accesses are link-checked like the configuration accesses ("BEFORE EVERY bus-1 access"; T-SEQ's "a bus-1 access without
+      link" violation applies to both); DISABLE's MMIO half checks the link once, as its guard's clause (i), and makes no FAIL.
+ D-8  T-STRUCT (a) is an exact equivalence rather than a line diff: R0567's option blocks (and the option() line with its R0567 comment
+      lines) taken out of the current file must leave B's text, compared without blank lines. A difflib diff mis-aligned an inserted
+      "#ifdef ... #endif" placed right after an existing "#endif" (a false FAIL); the equivalence states the same rule without alignment.
+      One blank line added after mmu.c's block is outside the #ifdef; blank lines carry no code.
+ D-9  T-MBOX: the transport's refusal is tested in am_fb_rpi4_probe_property itself (return 0, nothing posted), because R0550's harness
+      forwards mbox_call to the fake and so bypasses mbox_call's own guard; on the board mbox_call's guard (and its one WARNING line)
+      stands behind it unchanged.
+ D-10 The root CMakeLists block is placed after R0565's block (the last frozen release's; R0566 added verify commands only).
+ D-11 AT-8's verify ran on 1654796f (the code commit plus test-script fixes and the two copy-list amendments of F-5), whose
+      src/ include/ tools/ third_party/ reference/ trees are R's.
+Test-authoring bugs found and fixed (the project records these):
+ B-1  T-ENC: a hand-made Supported Protocol word 0x001E0101 set BLC (bit 20) too; the intended word is 0x000E0101.
+ B-2  T-SEQ: the "ID at 300 ms" expectation read t_us=30... where the design gives 298,895 us (the link came up in S3, before S6 began).
+ B-3  the fake's 33-entry xECP chain overlapped its own runtime registers at 0x600 (the scenario now moves them clear).
+ B-4  the fake's "running before reset" state had HCH = 0 with R/S = 0, which no xHC does; R/S = 1 now, and the scenario's expected L13
+      followed.
+ B-5  read_s1.py's "cut short" capture ended on a marker, which is a HANG by definition; it now ends on L8.
+ B-6  check_usbp_structure.sh named a BASE hash I had not read (only "70ea5d12" was known); now the real 70ea5d1235aa...; and it counted
+      five USBCMD rmw writes where the probe makes four (S10 halt, S10 HCRST, S11 Run, S13 Stop).
+ B-7  check_usbp_structure.sh (c) skipped its source rule when usb_probe.c was missing and read PASS on B (fail-open); a missing file
+      now fails the row.
+ B-8  check_flip_mbox.sh's K9d mutant anchored on a guessed signature of ks_on_status; the real one is (void *ctx, uint64_t seconds).
+ B-9  mutate_usbp.sh: a row matcher with \b after "(c)" never matched (the baseline guard refused to judge); K5b's mutation made T-SEQ
+      fail to build (a vacuous kill); K21's anchor occurred twice; T-REF's five-refusal precondition was fatal, so K19's kill came from
+      the precondition rather than its own row I3. All fixed in c8b312af; the run of record kills all 33 behaviourally.
+ B-10 build_identity_r0567.sh: the banner row looked for the configuration string with brackets, which the image does not hold.
+ B-11 I had added a message(STATUS "R0567 usb probe: ...") line to the board CMakeLists outside any if(AMINDS_USB_PROBE); the spec does not
+      ask for it and T-STRUCT (a) forbids it; removed before the code commit.
+Findings:
+ F-1  tests/check_den_worker.sh (not in verify) FAILS on the SHIPPED F image itself, identically at B and R: W9-4, am_denise_replay's
+      bl to the static den_load_words, outside the scan's fixed allow-list. Pre-existing, outside R0567's declared regions, not amended.
+      R0567 shows only that the probe adds no rejection (the probe ELF's rows equal F's). For the coordinating session: when the scan
+      last passed and whether its allow-list or the build is to change is a question for a release of its own.
+ F-2  CD7 (check_cores_default.sh's closed-world rule) needed the new option on its exemption list; spec 10.2 named CD1 only. Amended
+      where it lives, with its reason (TERMS unchanged, as spec 2 says).
+ F-3  K9c: spec 12 names T-ID beside M9; T-ID's nm test would not reliably see a function compiled outside the option and called by
+      nobody (the LTO link may drop it). M9 (a) kills K9c.
+ F-5  R0543's mutate_default_flip.sh and R0536's mutate_smp_bar.sh copy a fixed list of declared/ directories into their scratch trees;
+      R0567's twelfth layer was missing there, so the first full verify stopped (the unmutated copy failed CD1). The directory sweep did not
+      reach them (they copy named directories and sweep none). Amended where they live in 1654796f; attempt 2 PASS.
+ F-4  K13: the scenario spec 12 names (the link lost after the notify) makes no bus-1 access in this design (the link watch sees the
+      link down first, the none forms, Gate 2 N-4); the mutant is killed by link_lost_after_s8.
+
+-----------------------------------------------------------------------------------------------------------------------------
+7. The probe image for sitting S1 (built here; the sitting is his)
+-----------------------------------------------------------------------------------------------------------------------------
+  /home/francesco/aminds-build/r0567-images/kernel8-r0567-s1-usbprobe/
+    kernel8-r0567-s1-usbprobe.img  984,488 B  sha256 175b3acc4928c525434ad94f30cc52cd809f3db80e5460415e69ff165bb79ec4
+    config.txt                     src/hal/rpi4/config.txt with only kernel=kernel8-r0567-s1-usbprobe.img, plus an Italian first comment
+                                   line naming the boot (the delivery folders' form)   sha256 b4bdf99479c5aa08bcb8fa94faf605e7b062e2bc35a243ac5b524772cc847c46
+    SHA256SUMS                     both
+  Recipe: the F (shipped) configuration of R0565's recipe plus -DAMINDS_USB_PROBE=ON, name r0567-s1-usbprobe, disk Wb13_1.adf, built from a
+  git archive of 0e509714 by build_identity_r0567.sh (twice; cmp-identical). Banner: "=== Aminds IMAGE: r0567-s1-usbprobe [layout=default
+  kickstart=yes music=on stages=off smp=on smp-cores=on flip-core=on flip-cut=on disk-menu=on usb-probe=on disk=Wb13_1.adf] ===".
+  The run sheet (Italian, the table "kernel / nome log / esito da verificare", every outcome declared in advance, a COPY of the
+  Workbench ADF): docs/gate3/run_sheet.txt. The capture's reader: tests/target/read_s1.py <log> --desktop yes|no --pointer yes|no.
+  Not in the delivery directory; nothing written there.
+
+-----------------------------------------------------------------------------------------------------------------------------
+7b. Delivery
+-----------------------------------------------------------------------------------------------------------------------------
+  NOT DELIVERED, by the coordinating session's instruction: it stacks the image with R0569 for the S1 boot if R0569's check_cck reads
+  SAME. Nothing was written to /home/francesco/aminds-target-images/.
+
+-----------------------------------------------------------------------------------------------------------------------------
+8. What Bare-Metal Target Validation this release needs (not performed: Francesco's alone)
+-----------------------------------------------------------------------------------------------------------------------------
+  One boot, S1 (docs/gate1/sitting_plan.md, docs/gate3/run_sheet.txt): the probe image, Workbench 1.3 (a copy), the RP2040 input as
+  today, nothing in the USB-A sockets; the capture r0567_s1_usbprobe.log and his two answers (desktop, pointer). AT-9 is read from them
+  by read_s1.py. An INVALID verdict is repeated once; every valid FAIL is the probe's answer and leads to a corrective release.
+

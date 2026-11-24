@@ -1,0 +1,80 @@
+R0567 - RESPONSE TO THE BLIND GATE 2 REVIEW OF ADR-0089 AMENDMENT A1, ATTEMPT 3
+================================================================================
+
+Date: 2026-11-23. Review: docs/gate4/a1_blind_review_3.md (committed at 11a2d0d6; input 7f185988; PASS WITH CONDITIONS,
+C-1..C-5, N-1..N-10; no blocking finding). Model in force: Opus 5.5 (claude-opus-5-5), the
+gate-new-mechanism-implementation subagent. Drafts revised: docs/adr_0089_a1_draft.txt (DRAFT 4),
+specs/usb_probe_rev5_delta.txt (DRAFT 4), docs/gate4/s1_record.txt (D-6), docs/gate4/domande.txt (final). Still drafts:
+no src/ change, no image, nothing ratified. Coordinator's directions applied: probe.c read as a plain object; cmd0 INFO
+in the reader with a selftest capture; (a.2) kept as the whole-dword 0, marked [CONV] beyond Linux; domande.txt final,
+each option with reasons and costs.
+
+THE SOURCE READ FOR C-1. Linux adc21867:drivers/pci/probe.c, read with
+  GIT_NO_LAZY_FETCH=1 git -C /home/francesco/aminds-build/ref-linux show adc21867:drivers/pci/probe.c
+  (exit 0, no remote contacted: the object is present in the partial clone; the variable forbids a lazy fetch). Object
+  f1615805f5b078b4e1238a4f825bed23ac1fe3ea, 3,389 lines, equal to the review's blob f1615805. Read: :165
+  PCI_COMMAND_DECODE_ENABLE = PCI_COMMAND_MEMORY | PCI_COMMAND_IO; :176 __pci_read_base; :188-194 if not mmio_always_on,
+  Command read and, if decode is on, written back with decode cleared (a 16-bit config write, Bus Master untouched);
+  :198-201 the all-ones sizing of the BAR; :240-243 the upper dword of a 64-bit BAR; :250-251 the old Command restored if
+  decode had been on. No preprocessor directive in :1-256 (scanned). Grade [S4-HYP]: ADR-0088 S2's three Linux subjects do
+  not name generic BAR sizing, but S4 admits "the S2 lineage ... the fields the bring-up uses" as a hypothesis-grade
+  witness of the configuration header, and Command and the BAR are such fields; one witness. (If the next reader holds
+  that S4 does not reach drivers/pci/probe.c, the citation falls back to "consulted, not a premise": nothing in A1
+  rests on it as a premise; it is the comparison that (a.2) states it goes beyond, and a fact in (b)'s costs.)
+
+CONDITIONS
+----------
+
+C-1 APPLIED. Recorded in A1 Context 3 (the source, its lines, its grade; draft 3's "not read" called wrong: the object
+  was in the local clone), A1.11 (a.2) ("BEYOND LINUX, stated [CONV]": Linux clears memory and I/O decode only, keeps
+  Bus Master, restores the old value; (a.2) writes the whole dword 0, clearing Bus Master and bits 6 and 8, and S8 later
+  writes 0x6; reason (a.1)'s), A1.11 (b) (Linux does disable decode while sizing; among (b)'s costs), delta A35 and A36,
+  s1_record.txt D-6, and the R-USBP-NOTIFYBME row ("which Linux avoids"). domande.txt D-B1 carries the fact in both
+  options.
+C-2 APPLIED. A1 "WHAT DOES NOT CHANGE": "D6 except D6.4's dated note (A1.11)". Delta Part D lists D6.4's dated note
+  (:366-368, both options).
+C-3 APPLIED. Delta B4: under (a) L11's form (read_s1.py:58) gains " cmd0=%s" (a w/r pair) after "form=(A|B)"; under (b)
+  unchanged. The reader's cmd0 row is INFO (the readback and its bits 1-2, read as LD's rule reads them, :305), never a
+  verdict term (A1.11 (a.2); A37). A22 gains two selftest captures: L11 with cmd0=0x00000000/0x00100000 and with
+  cmd0=0x00000000/0x00100006 (the INFO row shows bits 1-2 set; the verdict unchanged). A26 names the sites: the flag
+  between :667 and :669, S8's pre-sizing write after the marker :950 and before the BAR reads :951, L11's print
+  :1012-1018.
+C-4 APPLIED. A23: the BAR scenarios ("type 1", "size 128 MB", "size >= 4 GB") end "FAIL S8, LD rs=skipped why=caplen
+  hch=skipped cmd=0x00000000/0x00100000"; they return before L11 (usb_probe.c:961, :969, :974), so cmd0 is not printed
+  (stated in A1.11 (a.2) and A37); "every scenario that reaches L11 shows cmd0". A1.11 (a.1), A29 and A33 read "before
+  S8's validity test (S7's FAILs, and S8's 'link lost', 'bar size', 'bar type')". A22 gains "(a) FAIL S8 bar size before
+  L11, LD why=caplen, no cmd0".
+C-5 APPLIED. domande.txt rewritten as the final version: every option of D-B1, D1, D2 and D3 has "Motivi" and "Costi".
+  D-B1 (a)'s costs: the configuration write on the S7 paths with the link just seen unstable (the check-then-write
+  race); one more write and readback in S8 and the new L11 token; the fake's new rule, changed scenarios, two mutants;
+  and (a.2) going beyond Linux (Linux clears only memory decode and restores; the probe also clears bus master).
+  D-B1 (b)'s costs: the spec's own "may still be running" premise, one boot only; the BAR sized with decode on, which
+  Linux avoids. (a)'s reasons gain "Linux, the only implementation read on this point, also turns memory off while
+  sizing a BAR".
+
+NOTES
+-----
+
+N-1 APPLIED. A1 Context 3 and s1_record.txt (5.1, D-6): "between L8 and L9 the probe made no other WRITE: only the
+  mailbox call, the link watch's STATUS reads (usb_probe.c:675, :695) and the device's configuration reads (:709)"; the
+  [INF] on the handler stands.
+N-2 APPLIED. A1.11 (a)'s costs: the race is [INF]; Linux :714-716 carries only the check and "An access to our HW w/o
+  link-up will cause a CPU Abort".
+N-3 APPLIED. Delta A28: the flag between the marker (:667) and usbp_prop (:669).
+N-4 APPLIED. Delta B1: A23's end rule REPLACES fake_end_check's early return on !g_ever_cmd (fake_xhc.c:609), since
+  g_ever_cmd is set only by the probe's own writes with bits 1-2 (:482) and the notify model sets g_cfg_cmd directly;
+  without it K35 would survive. The "BAR sized with memory decode on" violation sits in cfg1_wr's all-ones branches of
+  0x10/0x14 (:486-491, read here).
+N-5 APPLIED. Delta A22: the "(a) FAIL S7 link lost" capture gives the LD row's outcome, FAIL (cmd=link-lost: the device
+  could not be taken off the bus; read_s1.py:305, spec :608), beside "grammar PASS".
+N-6 APPLIED. A1.11 (a.2): a firmware rewrite of Command after cmd0's readback and before S8's 0x6 write would go
+  undetected; C2's L11 0x00100006 is consistent with none (one boot) [OBS].
+N-7 APPLIED. A1.11 (b): Circle's enable_device writes BAR0/BAR1 directly without sizing (:757-759, read here,
+  unconditional; consult only): no witness either way.
+N-8 APPLIED. s1_record.txt D-6 rewritten: the bit positions graded [VENDOR, positions only] in their own sentence, the
+  change across the notify [OBS] in its own, the handler [INF].
+N-9 APPLIED. domande.txt D-B1 ends: the two parts of (a) are proposed together; "se ne vuoi una sola, dillo con D1 b";
+  D1 b's reasons name it; A1's last section records it.
+N-10 APPLIED. Delta A0's status summary names (a.2).
+
+Not changed: the rest of A1 and the delta, which the review passes; A1.11 (a.2)'s design (the review: sound).

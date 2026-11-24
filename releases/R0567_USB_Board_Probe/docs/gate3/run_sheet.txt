@@ -1,0 +1,160 @@
+R0567 - FOGLIO DELLA SEDUTA S1 (la sonda USB) - Gate 3, 2026-11-23
+=================================================================
+
+Questo foglio e' il piano della seduta del Gate 1 (docs/gate1/sitting_plan.md, revisione 4, ratificato con l'ADR-0089 il
+2026-11-23: "a: ratifico (D1 a) (Recommended)") con l'immagine costruita al Gate 3 e il suo sha256. Niente altro cambia.
+Tutti i passi sulla scheda sono tuoi: io non collego, non carico, non avvio e non copio niente sulla scheda. L'immagine e'
+in /home/francesco/aminds-build/r0567-images/kernel8-r0567-s1-usbprobe/ (non nella cartella di consegna: la consegni tu).
+
+UN SOLO AVVIO (la tua regola: "dobbiamo ridurre al minimo e all'essenziale i run sulla board").
+
+  kernel                                    | nome log              | esito da verificare
+  ------------------------------------------+-----------------------+------------------------------------------------------
+  kernel8-r0567-s1-usbprobe/                | r0567_s1_usbprobe.log | Accendi e lascia andare fino al desktop di Workbench 1.3
+  kernel8-r0567-s1-usbprobe.img             |                       | (circa un minuto). Tu guardi solo due cose:
+  sha256 175b3acc4928c525...                |                       |  (1) Workbench 1.3 arriva al desktop come sempre;
+  (l'immagine consegnata oggi + la sonda,   |                       |  (2) il puntatore si muove col mouse (quello sul Pico).
+   -DAMINDS_USB_PROBE=ON; la cartella ha    |                       | Poi spegni. Mi dici "desktop si/no, puntatore si/no".
+   il suo config.txt con kernel= e il suo   |                       | Le righe [USBP] le legge il programma read_s1.py, con
+   SHA256SUMS; Workbench 1.3 nel drive -    |                       | i significati scritti sotto, decisi prima.
+   UNA COPIA del file ADF, vedi sotto;      |                       |
+   tastiera, mouse e joystick sul Pico      |                       |
+   come sempre)                             |                       |
+
+PRIMA DI ACCENDERE
+- Nel drive metti una COPIA del file ADF di Workbench 1.3 (Wb13_1.adf), NON l'originale (Gate 2 C-1). La sonda e' scritta
+  perche' il controller USB non scriva mai fuori dalla sua memoria, e lo ferma e lo spegne a ogni errore; ma il controller
+  puo' scrivere in tutta la RAM, e se un'ipotesi fosse sbagliata in un modo che il PC non puo' provare, una copia mette al
+  sicuro il disco vero. Costo: nessuno.
+- Nelle quattro prese USB-A del Pi NON deve esserci niente (niente chiavette, niente hub). Tastiera, mouse e joystick
+  restano sul Pico come oggi; il Pico resta alimentato dal pin 5 V del Pi come oggi: la sonda non tocca quel pin.
+- Il Pico non si tocca e non si riprogramma.
+- La cattura della UART come al solito, salvata col nome r0567_s1_usbprobe.log.
+
+RIENTRO: la cartella kernel8-r0565-shipped (l'immagine consegnata oggi, col suo config.txt, sha256 84efe43b...). R0566 e
+R0567 non cambiano nessuna immagine di serie: lo dimostra il confronto byte per byte del Gate 3 (l'immagine di serie
+costruita con R0567 e' identica a kernel8-r0565-shipped.img).
+
+ESITO DELLA SEDUTA, DECISO PRIMA (read_s1.py riceve anche le tue due risposte: desktop si/no, puntatore si/no)
+- "S1 VERDICT PASS" vuol dire: il collegamento PCIe e' su, il VL805 risponde, la configurazione del VL805 ha dato il
+  segno previsto (w50; un'ipotesi e una nostra regola: non e' la prova che il firmware sia stato caricato, Gate 2 C-19),
+  il controller USB e' vivo, il primo comando (No Op) e il secondo (Enable Slot) hanno fatto il giro completo con
+  "Success", la memoria data al controller e' stata riletta uguale, alla fine il controller e' stato fermato e spento,
+  nessun errore asincrono, nessun FATAL, nessun "WARNING flip-mbox", la macchina e' partita dopo la sonda, e tu hai
+  visto desktop e puntatore.
+
+  quello che stampa read_s1.py + quello che vedi tu              | che cosa e'                  | dopo
+  ---------------------------------------------------------------+------------------------------+---------------------------
+  PASS, desktop si, puntatore si                                 | PASSA                        | la release va avanti
+  PASS ma desktop no o puntatore no                              | NON PASSA (la sonda ha       | release correttiva
+                                                                 |  disturbato la macchina)     |
+  RESULT PASS nel log, ma read_s1.py trova FAIL in una sua regola| NON PASSA: VERDICT FAIL con  | release correttiva
+   (B1-B4: FATAL, WARNING flip-mbox, la macchina non e' partita, |  il nome della regola        |
+   il banner; LD: il controller non spento; L16, L18: lo stato   |                              |
+   del controller; L20, L21: slot o indirizzo sbagliati)         |                              |
+  FAIL step=S<n> (il log arriva a "[USBP] end"), qualunque cosa  | NON PASSA: e' la risposta    | release correttiva
+   tu veda                                                       |  della sonda al passo n      |
+  il log finisce su un segnale "> S<n> ..." e niente desktop     | NON PASSA: la scheda si e'   | release correttiva
+                                                                 |  bloccata a quell'accesso    |
+  "[SMP] FATAL core 0", niente desktop                           | NON PASSA: un'eccezione,     | release correttiva
+                                                                 |  far= dice l'indirizzo       |
+  FAIL S7 "no firmware evidence"                                 | NON PASSA: costo accettato   | release correttiva
+                                                                 |  prima (vedi sotto)          |
+  PASS con pre=1 (w50 mostrava gia' un firmware prima del        | PASSA, con la segnalazione   | la release va avanti; il
+   messaggio)                                                    |  "evidence pre-existing"     |  fatto e' un'informazione
+  PASS con isr_a=1 gia' sulla riga [USBP] start                  | PASSA, ma il criterio degli  | la release va avanti; il
+                                                                 |  errori asincroni non si puo'|  fatto e' un'informazione
+                                                                 |  leggere in questo avvio     |
+  INVALID: nessuna riga [USBP] start; due righe "=== Aminds      | NON E' UNA LETTURA (il log o | si RIPETE UNA VOLTA lo
+   IMAGE" (la scheda si e' riavviata); manca " usb-probe=on"     |  l'immagine sono sbagliati)  |  stesso avvio; se e' di
+   (l'immagine sbagliata); il log finisce su un segnale ma tu    |                              |  nuovo INVALID mi fermo e
+   hai visto il desktop (il log ha perso righe); il log finisce  |                              |  ti scrivo
+   a meta' senza segnale e senza FATAL; il log e' illeggibile    |                              |
+   (read_s1.py esce con codice 2: righe [USBP] fuori ordine o    |                              |
+   rovinate)                                                     |                              |
+
+- Per ogni avvio VALIDO (tutte le righe tranne l'ultima) NON SI RIPETE NIENTE: il log da solo dice dove si e' fermata
+  la sonda, e ti propongo io una release correttiva con la sua seduta (Roadmap v2.3, "Contingency").
+- COSTI ACCETTATI PRIMA (Gate 2 C-3, C-8, B-4). Per non leggere un controller senza un segno del suo firmware, la
+  sonda lo legge SOLO se la parola w50 della configurazione del VL805 cambia col messaggio o mostra una versione del
+  firmware. Che w50 sia la versione del firmware lo dice una fonte (un'ipotesi); che cambi quando il firmware si carica
+  non lo dice nessuna fonte: e' una nostra regola, che questa seduta controlla. Se il segno manca, la sonda manda la
+  seconda forma del messaggio (B); se manca ancora, si ferma con FAIL S7 "no firmware evidence" senza toccare il
+  controller, e Workbench parte come sempre. Tre conseguenze, accettate: (1) la forma B puo' essere mandata anche
+  quando la A bastava (le fonti non dicono cosa fa un secondo messaggio; se la VideoCore non rispondesse, il log
+  finirebbe sul segnale "> S7 notify B", e sarebbe una lettura valida); (2) se su questa scheda w50 non da' il segno,
+  la seduta finisce a S7 senza aver letto il controller: costa una release correttiva e la sua seduta; e da questo
+  avvio non si sapra' se il firmware non si e' caricato o se w50 non si muove col caricamento (il programma scrive
+  "H8/H9b NOT SEPARABLE": non smentisce la nostra regola, Gate 2 C-20); (3) se w50 mostra gia' una versione PRIMA
+  del messaggio (pre=1), la sonda legge il controller senza la prova che il firmware sia stato caricato adesso: se la
+  scheda si bloccasse li', il log finirebbe sul segnale "> S8 xhci alive" (lettura valida, release correttiva).
+- Le ipotesi (i valori attesi dalle fonti Linux, U-Boot e Circle) NON decidono l'esito: ognuna esce CONFERMATA,
+  SMENTITA o NON RAGGIUNTA, ed e' un'informazione per il progetto di P3.
+
+COSA VUOL DIRE OGNI RIGA (decisa prima; specs/usb_probe.md sezione 7; "OK" = passa, "ERRORE" = la sonda si ferma
+li', "IPOTESI" = confermata o smentita, mai un errore)
+- [USBP] start .............. l'immagine giusta e' partita; dice dove sta la memoria del controller.
+- [USBP] board .............. la revisione della scheda: attesa 4B, 1 GB, revisione 1.5 (IPOTESI; nota: la tabella
+                               ufficiale non elenca il codice di una 4B da 1 GB rev 1.5, lo si legge campo per campo).
+- [USBP] rc pre ............. lo stato del PCIe come lo lascia il firmware, solo letto.
+                               Se il log finisce sul segnale "> S0 rc read": il blocco PCIe non risponde (ERRORE).
+- [USBP] rc reset / rc cfg .. ogni registro riletto uguale a come e' stato scritto (diff=none) = IPOTESI confermata;
+                               un nome in diff = quel fatto delle fonti SMENTITO. mode=ep = ERRORE.
+- [USBP] link up=1 .......... il collegamento PCIe col VL805 e' su = OK (atteso entro 200 ms; piu' tardi e'
+                               un'informazione). up=0 = ERRORE.
+- [USBP] ssc / bridge ....... velocita' del collegamento e il ponte PCIe: informazioni e riletture.
+- [USBP] vl805 pre .......... il VL805 risponde = OK; atteso id=0x34831106 (IPOTESI). id=0xffffffff = ERRORE.
+                               pre=1 = w50 mostra gia' una versione del firmware prima del messaggio (segnalato).
+- [USBP] notify form=A ...... il messaggio alla VideoCore che carica il firmware del VL805.
+                               recognised=1 = la VideoCore l'ha riconosciuto. link= dice se il collegamento PCIe e'
+                               rimasto su durante il messaggio (bounced = e' caduto ed e' tornato: un'informazione;
+                               down = ERRORE, e allora id, cmd, w50, evidence valgono "none": non si e' letto
+                               niente). w50 e evidence= dicono se c'e' il segno previsto del firmware
+                               (un'ipotesi e una nostra regola; il segno non e' la prova del caricamento: la nostra
+                               regola e' CONFERMATA solo se w50 cambia e poi il controller vive; un w50 tutto a 1
+                               non e' mai un segno).
+- [USBP] rc post ............ i registri del PCIe riletti dopo il messaggio: diff=none = la VideoCore non li ha toccati.
+- [USBP] notify form=B ...... compare SOLO se la forma A non e' stata riconosciuta o non ha lasciato traccia del
+                               firmware. Se non compare: "basta A". Se compare e il controller vive: "B mandata", che
+                               non dimostra che servisse.
+- [USBP] xhci ... alive=1 ... il controller USB e' vivo = OK. Atteso hciver=0x0100 (IPOTESI).
+                               "controller silent" = ERRORE.
+- [USBP] caps / op / xcap ... come e' fatto il controller: attese 5 porte, la porta 1 USB 2 con l'hub interno
+                               (ihi=1), le porte 2-5 USB 3 (IPOTESI).
+- [USBP] hcrst / mem / run .. reset del controller, memoria preparata e riletta (mem readback diff=none), controller
+                               avviato = OK. "mem readback" con differenze = ERRORE, e il controller non riceve niente.
+- [USBP] ev type=34 ......... (zero o piu') una porta che segnala un collegamento: attesa la 1 (IPOTESI).
+- [USBP] noop code=1 ........ PRIMO GIRO COMPLETO: il controller ha letto il nostro comando e scritto la risposta
+                               nella nostra memoria = OK (e' il punto dove U-Boot si bloccava nel 2020).
+                               Timeout o altro codice = ERRORE.
+- [USBP] enslot code=1 ...... il controller ha dato uno "slot" = OK. Altro codice = ERRORE.
+- [USBP] ports post ......... attesa: porta 1 collegata ad alta velocita' (l'hub interno), 2-5 vuote (IPOTESI).
+- [USBP] stop ............... il controller si ferma (se non si ferma e' un'informazione, non un errore).
+- [USBP] disable ............ il controller viene spento (niente piu' accessi alla RAM): dopo ogni errore dal passo S8
+                               in poi, e sempre alla fine. rs=skipped = la sonda non ha potuto fermarlo dai suoi
+                               registri perche' le regole del controller lo vietano in quel momento o non risponde;
+                               l'accesso alla RAM gli e' tolto comunque (cmd=...).
+- [USBP] RESULT PASS ........ la sonda e' riuscita. RESULT FAIL step=S<n> = si e' fermata al passo n.
+- isr_a=1 su una riga ....... un errore asincrono del bus: RESULT FAIL anche se il resto passa. Eccezione: se isr_a=1
+                               e' gia' sulla riga [USBP] start, l'errore c'era prima della sonda, e in questo avvio
+                               il criterio non si puo' leggere (isr_base=1 sulla riga RESULT).
+- [SMP] FATAL core 0 ........ un accesso ha fatto un'eccezione: la scheda si ferma, niente Workbench; far= dice
+                               quale indirizzo.
+- "WARNING flip-mbox" ....... non deve comparire: vorrebbe dire che la sonda ha disturbato il passaggio del mailbox
+                               al core 2.
+
+COME LEGGO IL LOG (io, sul PC, dopo che me lo dai)
+  python3 -I -B releases/R0567_USB_Board_Probe/tests/target/read_s1.py r0567_s1_usbprobe.log --desktop yes --pointer yes
+  (--desktop e --pointer valgono yes o no: sono le tue due risposte, "desktop si/no, puntatore si/no"). Il programma e' provato sul PC su 47 log
+  simulati della sonda e su 19 log fatti a mano (il blocco a S0, un FATAL, due banner, un log tagliato, un WARNING
+  flip-mbox, e cosi' via): ognuno da' l'esito deciso prima.
+
+L'IMMAGINE (costruita al Gate 3 dal commit 0e509714, due volte, uguale byte per byte)
+  /home/francesco/aminds-build/r0567-images/kernel8-r0567-s1-usbprobe/
+    kernel8-r0567-s1-usbprobe.img   984.488 byte   sha256 175b3acc4928c525434ad94f30cc52cd809f3db80e5460415e69ff165bb79ec4
+    config.txt                      = src/hal/rpi4/config.txt con solo kernel=kernel8-r0567-s1-usbprobe.img, piu' la prima riga
+                                      di commento in italiano      sha256 b4bdf99479c5aa08bcb8fa94faf605e7b062e2bc35a243ac5b524772cc847c46
+    SHA256SUMS                      i due sha256 qui sopra
+  Il banner dell'immagine: "=== Aminds IMAGE: r0567-s1-usbprobe [layout=default kickstart=yes music=on stages=off smp=on smp-cores=on
+  flip-core=on flip-cut=on disk-menu=on usb-probe=on disk=Wb13_1.adf] ===".
+  La cartella NON e' nella cartella di consegna (/home/francesco/aminds-target-images/): la consegna e' tua.

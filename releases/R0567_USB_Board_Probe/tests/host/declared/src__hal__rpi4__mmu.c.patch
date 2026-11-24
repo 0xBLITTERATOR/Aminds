@@ -1,0 +1,55 @@
+diff --git a/src/hal/rpi4/mmu.c b/src/hal/rpi4/mmu.c
+index 6ba0744..460e09c 100644
+--- a/src/hal/rpi4/mmu.c
++++ b/src/hal/rpi4/mmu.c
+@@ -16,6 +16,9 @@
+ #include "mmu.h"
+ #include <stdint.h>
+ #include <stddef.h>
++#ifdef AM_USB_PROBE
++#include "pcie_rpi4.h"   /* R0567 (ADR-0089 D3): the one definition of the PCIe path's addresses */
++#endif
+ 
+ /* ---- MAIR_EL1: two attribute types, and only two ------------------ */
+ 
+@@ -96,6 +99,27 @@ static uint64_t device_block(uint64_t pa)
+               | DESC_PXN | DESC_UXN;
+ }
+ 
++#ifdef AM_USB_PROBE
++/*
++ * R0567 (ADR-0089 D3, RATIFIED by Francesco 2026-11-23, "a: ratifico (D1 a) (Recommended)"; its Amends row 5): THE PROBE IMAGE'S TWO
++ * DEVICE BLOCKS, every value derived from pcie_rpi4.h's one definition of each address (Gate 2 C-4). Nothing else of this file changes:
++ * no new MAIR attribute (the two types above stay the only two), TCR_VALUE, VA_BITS, SCTLR and the enable sequence unchanged; the
++ * tables are still built with the MMU off before mmu_enable and never modified after (ADR-0074 D4.5; R-SMP-MAPCOUPLE re-checked,
++ * ADR-0089 D3.4). Default images do not define AM_USB_PROBE.
++ */
++#define USBP_RC_BLOCK_PA  (PCIE_RPI4_RC_BASE & ~(2ull * MB - 1ull))       /* 0xFD400000 */
++#define USBP_L2_RC_INDEX  ((USBP_RC_BLOCK_PA - 3ull * GB) / (2ull * MB))  /* 490 */
++#define USBP_WIN_BLOCK_PA (PCIE_RPI4_OUT_CPU & ~(GB - 1ull))              /* 0x600000000 */
++#define USBP_L1_WIN_INDEX (USBP_WIN_BLOCK_PA / GB)                        /* 24 */
++_Static_assert(USBP_L2_RC_INDEX == 490u, "R0567: the root complex's block is g_level2_top[490]");
++_Static_assert(PCIE_RPI4_RC_BASE + PCIE_RPI4_RC_SIZE <= USBP_RC_BLOCK_PA + 2ull * MB, "R0567: the root complex's 0x9310 bytes lie in one 2 MiB block");
++_Static_assert(USBP_RC_BLOCK_PA >= 3ull * GB && USBP_RC_BLOCK_PA < (uint64_t)MMU_DEVICE_BASE,
++               "R0567: the entry is one of the fourth gigabyte's that the loop below sets Normal");
++_Static_assert(PCIE_RPI4_OUT_CPU + PCIE_RPI4_OUT_SIZE <= USBP_WIN_BLOCK_PA + GB, "R0567: the outbound window lies in one 1 GiB block");
++_Static_assert(USBP_L1_WIN_INDEX < ENTRIES && USBP_L1_WIN_INDEX != 64u && USBP_L1_WIN_INDEX >= 4u,
++               "R0567: entry 24, beyond the RAM and the top gigabyte; entry 64 is the fault test's and stays invalid (R-SMP-MAPCOUPLE)");
++#endif
++
+ static void build_tables(void)
+ {
+     unsigned i;
+@@ -123,6 +147,12 @@ static void build_tables(void)
+                               : device_block(pa);
+     }
+     g_level1[3] = (uint64_t)(uintptr_t)g_level2_top | DESC_TYPE_TABLE;
++#ifdef AM_USB_PROBE
++    /* R0567 (ADR-0089 D3): the probe image only - the PCIe root complex's 2 MiB block and the 1 GiB block
++     * holding the outbound window, Device-nGnRnE like every peripheral */
++    g_level2_top[USBP_L2_RC_INDEX] = device_block(USBP_RC_BLOCK_PA);   /* 490: 0xFD400000 */
++    g_level1[USBP_L1_WIN_INDEX]    = device_block(USBP_WIN_BLOCK_PA);  /* 24:  0x600000000 */
++#endif
+ }
+ 
+ /*

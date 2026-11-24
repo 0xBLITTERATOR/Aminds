@@ -31,6 +31,9 @@
 #ifdef AMINDS_SMP_BARRIER
 #include "smp_bar.h"       /* R0536 (ADR-0075) - the barrier instrument: AMINDS_SMP_BARRIER images only */
 #endif
+#ifdef AM_USB_PROBE
+#include "usb_probe.h"     /* R0567 (ADR-0089 D6.4) - the USB board probe: AMINDS_USB_PROBE images only */
+#endif
 #include "am_sd_rpi4.h"    /* R0463 (ADR-0059 D2/D3) - the EMMC2 block device */
 #include "am_storage_rpi4.h" /* R0463 (ADR-0059 D4/D5/D6) - the storage file  */
 #include "aminds/am_disk_medium.h" /* R0462 (ADR-0061 D1) - the diskette      */
@@ -3592,6 +3595,9 @@ void kernel_main(uint64_t entry_exception_level)
         _Static_assert(sizeof g_machine.den_rec[0].n == 2u && sizeof g_machine.den_rec[0].n_words == 2u, "R0536: the worker loads n and n_words with ldrh");
         smp_bar_register_ring(&ring);
     }
+#endif
+#ifdef AM_USB_PROBE
+    usb_probe_run();    /* R0567 (ADR-0089 D6.4): core 0, before the machine's first stage and the mailbox's handover */
 #endif
 
     marker("5 C environment live, machine model linked");

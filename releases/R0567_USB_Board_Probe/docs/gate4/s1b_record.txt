@@ -1,0 +1,27 @@
+R0567 - SEDUTA S1b (la sonda corretta, revisione 5; ADR-0089 Amendment A1): PASS
+=================================================================================
+
+Data: 2026-11-24. Seduta di Francesco, un solo avvio (un solo banner nel log). Registrato dalla sessione che coordina.
+
+Immagine: /home/francesco/aminds-target-images/kernel8-r0567-s1b-usbprobe/kernel8-r0567-s1b-usbprobe.img,
+  sha256 fb4d227e69185d7d41ea38828fac17257ac253f43131eb2819ecfec031e99520 (costruita da 1b35b5ad; banner r0567-s1b-usbprobe).
+Log: logs/r0567_s1b_usbprobe.log (gitignored, di root, sola lettura), 59.748 byte,
+  sha256 8f1f34736ad9593230af1ca46f2eb4826a3fbe6331ee0cd79bda7159fa21a342.
+Le sue parole, come ricevute: "desktop sì; puntatore sì".
+
+Lettura: tests/target/read_s1.py <log> --desktop yes --pointer yes, uscita 0, "S1 VERDICT PASS"; l'uscita intera e'
+docs/gate4/s1b_reader_output.txt.
+
+Che cosa dice, in breve [OBS, un avvio]:
+- L2: SW_INIT_1 come lo lascia il firmware (avvio da SD) 0x00000003, letto in 0 us, isr_a=0 (H18 CONFIRMED).
+- L3: il rilascio letto indietro, swinit=0x00000001, ok=1, isr_a=0.
+- L3r: i sette registri dopo il rilascio letti in 1 us (in S1, letti col reset attivo, erano 0 e lenti), isr_a=0.
+- SE: ogni isr_a dopo L0 e' 0: nessun errore asincrono in attesa a nessun punto di controllo (in S1 c'era).
+- CMD0: la scrittura prima della misura della BAR letta indietro 0x00100000, bit 1-2 = 00 (D-B1 a).
+- E2 (INFO): il messaggio alla VideoCore ha di nuovo acceso memoria e bus master (cmd=0x00100146), come in S1 (D-6).
+- H15 CONFIRMED con la riga corretta da A1 (porta 1 collegata, non abilitata, PLS 7).
+- LD PASS: disable rs=0 why=none hch=1 cmd=0x00000000/0x00100000.
+- B1-B4 PASS (nessun FATAL, 42 righe di Kickstart dopo "[USBP] end"); D1, D2 PASS dalle sue parole.
+
+Limite (A1.10, detto prima): questo avvio non prova che le letture col reset attivo fossero la causa del minuto e
+dell'errore asincrono di S1; dice che senza quelle letture il minuto e l'errore non ci sono. Coerente con la causa.
