@@ -490,6 +490,7 @@ static void usbh_ws_free(uint32_t ws, uint32_t reason)
     }
     S.idmap[d->id] = USBH_NONE8;
     d->used = 0u;
+    usbh_job_purge(ws);                                  /* G3-F7: no queued job outlives the slot it names */
 }
 
 /* ---- the job engine ---------------------------------------------------------------------------------------------------- */

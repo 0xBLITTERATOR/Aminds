@@ -115,6 +115,33 @@ void usbh_job_push(uint32_t kind, uint32_t ws, uint32_t pref, uint32_t aux)
     S.qn++;
 }
 
+/* the queue purged of the jobs that name a slot being freed - its hub ports' enumerations, its status changes, its pipe resets -
+ * which would otherwise act on a slot that no longer exists, or on the next device to take it (Gate 3 finding G3-F7, T-ENUM
+ * N13hubdis: a hub abandoned with its subtree left its queued port jobs behind) */
+void usbh_job_purge(uint32_t ws)
+{
+    uint32_t i, k = 0u, n = S.qn, b;
+    volatile uint8_t *src, *dst;
+    const usbh_job_t *j;
+
+    for (i = 0u; i < n; i++) {
+        j = &S.q[(S.qh + i) % USBH_JOBS];
+        if ((j->kind == J_ENUM && (j->pref & USBH_PREF_HUB) != 0u && ((j->pref >> 8) & 0x7Fu) == ws)
+            || ((j->kind == J_HUBCHG || j->kind == J_EPRESET) && j->ws == ws)) {
+            continue;
+        }
+        if (k != i) {
+            src = (volatile uint8_t *)&S.q[(S.qh + i) % USBH_JOBS];
+            dst = (volatile uint8_t *)&S.q[(S.qh + k) % USBH_JOBS];
+            for (b = 0u; b < sizeof(usbh_job_t); b++) {
+                dst[b] = src[b];
+            }
+        }
+        k++;
+    }
+    S.qn = k;
+}
+
 int usbh_job_queued(uint32_t kind, uint32_t ws, uint32_t pref)
 {
     uint32_t i;
@@ -184,7 +211,9 @@ uint32_t usbh_worker_step(usb_cells_t *c)
     if (S.phase != USB_ST_DEAD) {
         usbh_enum_timers();
         usbh_hub_timers();
-        usbh_enum_run();
+        if (S.abort_on != 1u) {
+            usbh_enum_run();                          /* no job advances (so no next command) while an abort's CRR = 0 is awaited (G3-F8) */
+        }
     }
     if (S.phase != USB_ST_DEAD && S.guard != 0u) {
         usbh_dead(USBH_WHY_GUARD);

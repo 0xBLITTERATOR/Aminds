@@ -467,6 +467,7 @@ uint64_t usbh_ms(uint32_t ms);                               /* counter ticks of
 uint64_t usbh_us(uint32_t us);
 void     usbh_job_push(uint32_t kind, uint32_t ws, uint32_t pref, uint32_t aux);
 int      usbh_job_queued(uint32_t kind, uint32_t ws, uint32_t pref);
+void     usbh_job_purge(uint32_t ws);                       /* the queue's jobs naming a slot being freed dropped (G3-F7) */
 
 /* usb_xhci.c: the controller */
 int      usbh_xhci_start(void);                              /* W0-W14; 0 = DEAD declared */

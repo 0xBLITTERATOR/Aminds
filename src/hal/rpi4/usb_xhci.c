@@ -463,12 +463,15 @@ void usbh_doorbell(uint32_t slot_id, uint32_t target)
     usbh_wr(S.db + 4u * (uint64_t)slot_id, target);
 }
 
-/* the command timeout (spec 6.4): CA = 1 (RW1S), the other bits kept as written (RCS); CRR = 0 bounded 5 s across steps */
+/* the command timeout (spec 6.4): CA = 1 (RW1S), the other bits kept as written (RCS); CRR = 0 bounded 5 s across steps, WHETHER OR
+ * NOT the aborted command's own completion (or a Command Ring Stopped naming it) has resolved its waiter first: abort_on 1 = CA
+ * written, CRR not yet seen 0 (the job engine waits: no next command before the ring stopped, p.93); 2 = CRR seen 0, the waiter not yet
+ * resolved. [Gate 3 finding G3-F8, T-ENUM N24cmd: the waiter's resolution cleared the abort, so a CRR stuck at 1 never reached DEAD.] */
 static void usbh_cmd_abort_check(void)
 {
     uint32_t v;
 
-    if (!S.cmd_busy) {
+    if (!S.cmd_busy && S.abort_on != 1u) {
         return;
     }
     if (!S.abort_on) {
@@ -481,9 +484,12 @@ static void usbh_cmd_abort_check(void)
         usbh_wr(S.op + XO_CRCR_HI, 0u);
         return;
     }
+    if (S.abort_on == 2u) {
+        return;                                                  /* stopped: the waiter is resolved by its own event (N2-6) */
+    }
     v = usbh_rd(S.op + XO_CRCR_LO);
     if (v != 0xFFFFFFFFu && (v & CRCR_CRR) == 0u) {
-        S.abort_on = 2u;                                         /* stopped: the waiter is resolved by its own event (N2-6) */
+        S.abort_on = S.cmd_busy ? 2u : 0u;                       /* stopped; with its waiter already resolved, the abort is over */
         return;
     }
     if (S.now - S.abort_t >= usbh_ms(USBH_CRR_MS)) {
@@ -820,13 +826,17 @@ static void usbh_ev_dispatch(const uint32_t t[4])
     if (type == T_EV_CCE) {
         if (S.cmd_busy && pa == S.cmd_pa) {
             S.cmd_busy = 0u;
-            S.abort_on = 0u;
+            if (S.abort_on == 2u) {
+                S.abort_on = 0u;                                 /* CRR already 0: the abort is over (G3-F8: 1 keeps waiting for it) */
+            }
             usbh_enum_cce(cc, EV_SLOT(t[3]), pa);
         } else if (S.cmd_busy && cc == CC_CMD_STOPPED && S.abort_on != 0u) {
             /* a Command Ring Stopped event: if it names the pending TRB and no completion of its own has come, it never executed */
             if (pa == S.cmd_pa) {
                 S.cmd_busy = 0u;
-                S.abort_on = 0u;
+                if (S.abort_on == 2u) {
+                    S.abort_on = 0u;
+                }
                 usbh_enum_cce(CC_CMD_ABORTED, 0u, pa);
             }
         }

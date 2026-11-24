@@ -138,6 +138,7 @@ int fu_dev_std(int d, uint32_t s0, uint32_t s1, uint8_t *buf, uint32_t *len, int
         return 1;
     }
     if (rt == RT_D2H_STD_IF && rq == RQ_GET_DESCRIPTOR && (wv >> 8) == DT_HID_REPORT) {
+        if (fu_sc->rd_stall_kind == kind) { *stall = 1; return 1; }   /* N11, N29: the report descriptor STALLs */
         if (kind == DK_PRO && fu_devs[d].pending_drop == -1) {
             fu_devs[d].pending_drop = (int)fu_now_ms() + 2;   /* variant D: off the bus 2 ms after the request, unanswered */
             return 0;
@@ -151,8 +152,16 @@ int fu_dev_std(int d, uint32_t s0, uint32_t s1, uint8_t *buf, uint32_t *len, int
     return 1;
 }
 
+static int tt_failed_once;
+void fu_dev_reset_once(void) { tt_failed_once = 0; }
 int fu_dev_control(int d, uint32_t s0, uint32_t s1, uint8_t *buf, uint32_t *len, int *stall)
 {
+    /* N29: the first GET_DESCRIPTOR(configuration) of this kind fails at its IN data stage, through the TT (the caller marks the TT busy) */
+    if (fu_sc->tt_fail_kind == fu_devs[d].kind && !tt_failed_once && (s0 & 0xFFFFu) == ((uint32_t)RQ_GET_DESCRIPTOR << 8 | RT_D2H_STD_DEV)
+        && (s0 >> 24) == DT_CONFIG) {
+        tt_failed_once = 1;
+        return -1;
+    }
     return fu_dev_std(d, s0, s1, buf, len, stall);
 }
 
@@ -167,6 +176,11 @@ int fu_dev_report(int d, int ep, uint8_t *buf, uint32_t mps, uint32_t *len)
     if (fu_devs[d].next_report_ms == 0) fu_devs[d].next_report_ms = (int)ms + period;
     if (ms < (uint64_t)fu_devs[d].next_report_ms) return 0;
     fu_devs[d].next_report_ms = (int)ms + period;
+    if (fu_sc->int_err_kind == fu_devs[d].kind && fu_devs[d].int_errs < fu_sc->int_err_n && ms >= (uint64_t)fu_sc->int_err_ms) {
+        fu_devs[d].int_errs++;                        /* N12, N30: a Transaction Error on this interrupt IN; the device's toggle advanced */
+        fu_devs[d].toggle[ep] ^= 1;
+        return -1;
+    }
     if (fu_devs[d].host_reset[ep]) {                  /* the host's toggle reset by Reset Endpoint (TSP 0) */
         fu_devs[d].host_reset[ep] = 0;
         if (fu_devs[d].toggle[ep] != 0) { fu_vio("a toggle mismatch (device %d ep %d)", d, ep); fu_devs[d].toggle[ep] = 0; return 0; }

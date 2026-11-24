@@ -31,6 +31,7 @@ typedef struct {
     int detach_ms;       /* detach at this time (0 never) */
     int pro_variant_d;   /* the Competition Pro drops off at its report request */
     int reconnect_ms;    /* re-connect this long after a drop (0 never) */
+    int cycle_ms;        /* plugged for this long, then unplugged for 100 ms, for ever (N19's command-ring wrap, N26) */
 } fu_devspec_t;
 
 typedef struct {
@@ -71,6 +72,15 @@ typedef struct {
     int ndev;
     fu_devspec_t dev[FU_MAXDEV];
     int run_ms;                     /* the scenario's length */
+    /* Gate 3's second batch (spec 11.3 N4-N32), each a mechanism of 11.1 */
+    int rd_stall_kind;              /* N11, N29: this kind's GET_DESCRIPTOR(HID report) STALLs */
+    int tt_fail_kind;               /* N29: this kind's first GET_DESCRIPTOR(configuration) fails through the TT at its IN data stage */
+    int int_err_kind, int_err_n, int_err_ms;   /* N12, N30: this kind's interrupt IN ends with a Transaction Error n times from int_err_ms */
+    int oc_ms, oc_port;             /* N17: over-current on the internal hub's port at this time */
+    int hub_detach_ms, hub_reattach_ms;        /* N21: the internal hub leaves root port 1, and returns */
+    int ss_ms;                      /* N22: a USB 3 root port (port 2) connects */
+    int late_ev;                    /* N20: a Transfer Event naming a slot just disabled */
+    int wake_ticks;                 /* K23: the harness calls the step this often (spurious wakes; default FU_WAKE) */
 } fu_scenario_t;
 
 /* the harness */
@@ -91,6 +101,7 @@ typedef struct {
     int next_report_ms;
     int cfg;
     int hubi;                               /* its hub model, for a hub */
+    int int_errs;                           /* N12, N30: Transaction Errors given so far */
     uint64_t gone_at;
 } fu_dev_t;
 
@@ -108,5 +119,8 @@ void fu_hub_tt_fail(int d, uint32_t setup0, int dir_in);
 int  fu_hub_dev(int h);
 int  fu_hub_nports(int h);
 uint64_t fu_mmio_reads(void);
+extern const fu_scenario_t *fu_sc;          /* the running scenario (the device and hub models read their fields) */
+uint64_t fu_idle_mmio(void);               /* MMIO reads made in polls that consumed no event, from 4 s on (K24) */
+uint64_t fu_polls_per_s(void);             /* the worker's polls per fake second over the run (K23) */
 
 #endif

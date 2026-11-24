@@ -28,10 +28,26 @@ typedef struct {
 
 static fu_hub_t hubs[FU_MAXHUB];
 static int nhubs;
+static int oc_done;
 static fu_devspec_t spec[FU_MAXDEV];
 static int spec_dev[FU_MAXDEV];
 
 int fu_hub_dev(int h) { return hubs[h].dev; }
+/* N21: the internal hub leaves (its ports unpowered, unconfigured, every child gone) and comes back as from power-on */
+void fu_hub_detach(int h)
+{
+    int p, d;
+    hubs[h].configured = 0;
+    hubs[h].tt_busy = 0;
+    for (p = 0; p < 16; p++) memset(&hubs[h].p[p], 0, sizeof hubs[h].p[p]);
+    for (d = 0; d < ndevs; d++) {
+        if (fu_devs[d].used && fu_devs[d].parent == h) {
+            fu_devs[d].connected = 0; fu_devs[d].enabled = 0; fu_devs[d].at0 = 0; fu_devs[d].addr = 0; fu_devs[d].cfg = 0;
+        }
+    }
+    fu_devs[hubs[h].dev].connected = 0; fu_devs[hubs[h].dev].enabled = 0; fu_devs[hubs[h].dev].at0 = 0; fu_devs[hubs[h].dev].addr = 0;
+    fu_devs[hubs[h].dev].cfg = 0;
+}
 int fu_hub_nports(int h) { return hubs[h].nports; }
 int fu_hub_proto(int h) { return hubs[h].proto; }
 int fu_hub_bint(int h) { return hubs[h].bint; }
@@ -65,6 +81,7 @@ void fu_hub_reset_models(const fu_scenario_t *sc)
     int i, d;
 
     SC = sc;
+    oc_done = 0;
     memset(fu_devs, 0, sizeof fu_devs);
     ndevs = 0;
     nhubs = 0;
@@ -140,8 +157,18 @@ void fu_hub_tick(void)
             if (spec[i].reconnect_ms) spec[i].at_ms = (int)(ms + (uint64_t)spec[i].reconnect_ms);
             if (spec[i].detach_ms && ms >= (uint64_t)spec[i].detach_ms) spec[i].detach_ms = 0;
             if (spec[i].reconnect_ms) { fu_devs[d].gone_at = 0u; spec[i].reconnect_ms = 0; }
+            if (spec[i].cycle_ms) {                      /* N19, N26: back in 100 ms, out again cycle_ms later */
+                spec[i].at_ms = (int)(ms + 100u);
+                spec[i].detach_ms = (int)(ms + 100u + (uint64_t)spec[i].cycle_ms);
+                fu_devs[d].gone_at = 0u;
+            }
             if (spec[i].pro_variant_d) spec[i].pro_variant_d = 0;
         }
+    }
+    if (SC->oc_ms && ms >= (uint64_t)SC->oc_ms && SC->oc_port > 0 && nhubs > 0 && !hubs[0].p[SC->oc_port].c_oc && !oc_done) {
+        oc_done = 1;                                    /* N17: over-current on the internal hub's port: power lost, the change bit set */
+        hubs[0].p[SC->oc_port].c_oc = 1;
+        hubs[0].p[SC->oc_port].pw = 0;
     }
     for (h = 0; h < nhubs; h++) {
         for (p = 1; p <= hubs[h].nports && p < 16; p++) {
@@ -154,6 +181,11 @@ void fu_hub_tick(void)
                     q->en = 1;
                     fu_devs[d].enabled = 1;
                     fu_devs[d].at0 = 1;
+                    /* a bus reset re-initialises the device's data toggles (USB 2.0 9.1.1.4, the Default state; Gate 3 fix: a re-plugged
+                     * device kept its old toggles) */
+                    memset(fu_devs[d].toggle, 0, sizeof fu_devs[d].toggle);
+                    memset(fu_devs[d].host_reset, 0, sizeof fu_devs[d].host_reset);
+                    fu_devs[d].next_report_ms = 0;
                     at0_check();
                 }
             }
@@ -248,6 +280,7 @@ int fu_hub_control(int d, uint32_t s0, uint32_t s1, uint8_t *buf, uint32_t *len,
     q = &hubs[h].p[p < 16 ? p : 0];
     if (rt == RT_D2H_CLS_OTH && rq == RQ_GET_STATUS) {
         uint32_t st = (uint32_t)(q->conn ? WPS_CONNECTION : 0u) | (q->en ? WPS_ENABLE : 0u) | (q->rst ? WPS_RESET : 0u)
+                      | (q->c_oc && !q->pw ? WPS_OVER_CURRENT : 0u)
                       | (q->pw ? WPS_POWER : 0u);
         uint32_t ch = (uint32_t)(q->c_conn ? WPC_CONNECTION : 0u) | (q->c_en ? WPC_ENABLE : 0u) | (q->c_rst ? WPC_RESET : 0u)
                       | (q->c_oc ? WPC_OVER_CURRENT : 0u);

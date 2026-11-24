@@ -30,6 +30,10 @@
 
 uint64_t fu_t;
 static const fu_scenario_t *SC;
+const fu_scenario_t *fu_sc;
+static uint64_t g_idle_mmio, g_polls_per_s;
+void fu_hub_detach(int h);
+void fu_dev_reset_once(void);
 static char vio_buf[16384];
 static size_t vio_n;
 static uint8_t g_dram[DMA], g_shadow[DMA], g_cw[DMA / 64u];   /* g_cw: the controller wrote the line since the CPU last took it */
@@ -176,6 +180,9 @@ static int next_addr = 1;
 static int addr_fails_left;
 static int torn_armed;
 static uint64_t cmd_abort_t;
+static int race_done;
+static uint32_t late_slot;
+static uint64_t late_due;
 
 static uint32_t cap_reg(uint32_t off)
 {
@@ -189,7 +196,9 @@ static uint32_t cap_reg(uint32_t off)
     if (off == 0x18u) return RTB;
     /* the xECP chain: Legacy at 0x500 (Next 8 dwords), USB 2 at 0x520, USB 3 at 0x540; with next_dw 0 the USB 2 one is last */
     if (SC->xecp33) {
-        if (off >= XECP_B && off < XECP_B + 0x200u && (off & 0xFu) == 0u) return 1u | 4u << 8;   /* an endless chain of 16-byte steps */
+        if (off >= XECP_B && off < RTB) return 1u | 1u << 8;   /* an endless chain of 4-byte steps (64 entries below the runtime
+                                                                 * registers; [Gate 3 fix: 16-byte steps ran into 0x600 once the
+                                                                 * runtime registers stopped reading as capability space]) */
         return 0u;
     }
     if (off == XECP_B) return 1u | 8u << 8;
@@ -405,6 +414,7 @@ static void cmd_exec(const uint32_t t[4], uint64_t pa)
         if (d >= 0 && fu_devs[d].addr != 0) { fu_devs[d].addr = 0; fu_devs[d].cfg = 0; }
         sl[s].used = 0;
         ev_cce(pa, CC_SUCCESS, s);
+        if (SC->late_ev) { late_slot = s; late_due = fu_t + FU_MS(2); }   /* N20: a Transfer Event naming the slot just disabled, 2 ms on */
         return;
     }
     if (type == T_ADDRDEV) {
@@ -529,7 +539,7 @@ static void cmd_doorbell(void)
         cr_deq = trb_next(pa);
         cr_rcs = cyc;
         if (pend_cmd_set) fu_vio("two commands pending");
-        if (SC->cmd_ignore_at_ms && fu_now_ms() >= (uint64_t)SC->cmd_ignore_at_ms) {
+        if (SC->cmd_ignore_at_ms && fu_now_ms() >= (uint64_t)SC->cmd_ignore_at_ms && !(SC->abort_race && race_done++)) {   /* the race: once */
             memcpy(pend_cmd, t, 16);
             pend_cmd_pa = pa;
             pend_cmd_set = 1;
@@ -655,6 +665,7 @@ static void ctl_tick(void)
     fu_ep_t *e;
     uint32_t p;
 
+    if (late_slot != 0u && fu_t >= late_due) { ev_xfer(FU_PA, CC_SUCCESS, 0u, late_slot, 3u); late_slot = 0u; }
     for (p = 1u; p <= 5u; p++) {
         if (pr_end[p] != 0u && fu_t >= pr_end[p]) {
             pr_end[p] = 0u;
@@ -716,6 +727,31 @@ static void ctl_tick(void)
         torn_armed = 0;
     }
     if (SC->hse_at_ms && fu_now_ms() >= (uint64_t)SC->hse_at_ms) usbsts |= STS_HSE;
+    {   /* Gate 3's second batch: the timed root-port mechanisms */
+        static int done_ss, done_erf, done_hd, done_hr;
+        uint64_t ms = fu_now_ms();
+        if (ms < 50u) { done_ss = done_erf = done_hd = done_hr = 0; }
+        if (SC->ss_ms && !done_ss && ms >= (uint64_t)SC->ss_ms) {          /* N22: a USB 3 root port connects */
+            done_ss = 1; portsc[2] |= 1u | PS_CSC; ev_psc(2u);
+        }
+        if (SC->erf_burst_ms && !done_erf && ms >= (uint64_t)SC->erf_burst_ms) {   /* N18: 140 events between two polls */
+            int k;
+            done_erf = 1;
+            for (k = 0; k < 140; k++) ev_psc(3u);
+        }
+        if (SC->hub_detach_ms && !done_hd && ms >= (uint64_t)SC->hub_detach_ms) {  /* N21: the internal hub leaves root port 1 */
+            done_hd = 1;
+            fu_hub_detach(0);
+            portsc[1] = (portsc[1] & ~(1u | PS_PED | 0x3C00u)) | PS_CSC | PS_PP;
+            ev_psc(1u);
+        }
+        if (SC->hub_reattach_ms && done_hd && !done_hr && ms >= (uint64_t)SC->hub_reattach_ms) {   /* and returns */
+            done_hr = 1;
+            fu_devs[0].connected = 1;
+            portsc[1] = (portsc[1] & ~0x3C00u) | 1u | PS_CSC | PS_PP;
+            ev_psc(1u);
+        }
+    }
 }
 
 /* ---- MMIO -------------------------------------------------------------------------------------------------------------- */
@@ -729,7 +765,10 @@ uint32_t usbh_hw_rd32(uint64_t pa)
     g_mmio_reads++;
     if (in_reset && fu_t >= reset_end && !SC->hcrst_stuck) { in_reset = 0; usbcmd &= ~CMD_HCRST; cnr = SC->cnr_stuck ? 1 : 0; }
     if (SC->ones_after_ms && fu_now_ms() >= (uint64_t)SC->ones_after_ms) return ONES;
-    if (off < OPB || off >= XECP_B) return cap_reg(off);
+    if (off < OPB || (off >= XECP_B && off < RTB)) return cap_reg(off);   /* [Gate 3 fix: was `off >= XECP_B`, which sent the runtime
+                                                                            * registers (0x600: MFINDEX, IMAN, ERDP) to the capability
+                                                                            * model, so MFINDEX read 0 and the TT quirk's wait never ended
+                                                                            * before its bound: a test-authoring bug, found in N8] */
     if (off == OPB + XO_USBCMD) return usbcmd;
     if (off == OPB + XO_USBSTS) {
         v = (halted ? STS_HCH : 0u) | (cnr ? STS_CNR : 0u) | (usbsts & STS_HSE);
@@ -758,6 +797,11 @@ static void port_write(uint32_t p, uint32_t w)
     if ((w & PS_CHANGES) & ~cur) { /* clearing a clear bit: harmless */ }
     portsc[p] &= ~(w & PS_CHANGES);
     if (w & PS_PP) portsc[p] |= PS_PP;
+    if ((w & PS_PP) && !(cur & PS_PP)) {             /* N7: the port powered: with PPC = 0 a violation; a device present connects */
+        if (!SC->ppc) fu_vio("a PP write with PPC = 0 (port %u)", p);
+        d = fu_dev_find(-1, (int)p);
+        if (d >= 0 && fu_devs[d].connected) { portsc[p] |= 1u | PS_CSC; ev_psc(p); }
+    }
     if ((w & PS_PED) && (cur & PS_PED)) {
         if (!SC->ped_stuck) portsc[p] &= ~PS_PED;
         d = fu_dev_find(-1, (int)p);
@@ -872,6 +916,9 @@ void fu_run(const fu_scenario_t *sc, char *out, size_t cap)
     int planted = 0;
 
     SC = sc;
+    fu_sc = sc;
+    g_idle_mmio = 0u;
+    fu_dev_reset_once();
     memset(vio_buf, 0, sizeof vio_buf); vio_n = 0u;
     memset(&usbh_state, 0, sizeof usbh_state);
     memset((void *)usbh_dma, 0x5A, DMA);              /* garbage the worker must overwrite */
@@ -883,7 +930,7 @@ void fu_run(const fu_scenario_t *sc, char *out, size_t cap)
     usbcmd = 0u; usbsts = 0u; config = 0u; crcr_lo = 0u; iman = 0u; erstsz = 0u; erdp_lo = erdp_hi = 0u;
     halted = !sc->hch0; cnr = 1; in_reset = 0; ran = 0; crr = 0; abort_pending = 0; abort_at_set = 0;
     reset_end = 0u; cr_deq = 0u; cr_rcs = 1; er_ok = 0; nback = 0; pend_cmd_set = 0; next_addr = 1;
-    erdp_prev_set = 0; addr_fails_left = sc->addr_fail; torn_armed = 0;
+    erdp_prev_set = 0; addr_fails_left = sc->addr_fail; torn_armed = 0; race_done = 0; late_slot = 0u;
     memset(portsc, 0, sizeof portsc); memset(pr_end, 0, sizeof pr_end);
     g_mmio_reads = 0u;
     fu_t = 1000u;
@@ -898,7 +945,8 @@ void fu_run(const fu_scenario_t *sc, char *out, size_t cap)
     end = fu_t + FU_MS(sc->run_ms ? sc->run_ms : 8000);
     next_drain = fu_t + FU_MS(100);
     while (fu_t < end) {
-        fu_t += FU_WAKE;
+        uint64_t m0 = g_mmio_reads; uint32_t e0 = usbh_state.events;
+        fu_t += sc->wake_ticks ? (uint64_t)sc->wake_ticks : FU_WAKE;
         fu_hub_tick();
         fu_dev_tick();
         ctl_tick();
@@ -908,6 +956,7 @@ void fu_run(const fu_scenario_t *sc, char *out, size_t cap)
             planted = 1;
         }
         r = usbh_worker_step(&cells);
+        if (usbh_state.events == e0 && fu_now_ms() >= 4000u && usbh_state.phase == USB_ST_RUN) g_idle_mmio += g_mmio_reads - m0;
         if (torn_armed == 2) {                        /* the torn event's other three dwords land after this poll */
             uint64_t pa = er_base + 16ull * ((er_enq + er_size - 1u) % er_size);
             dw32(pa + 0u, backlog[1023][0]); dw32(pa + 4u, backlog[1023][1]); dw32(pa + 8u, backlog[1023][2]);
@@ -919,6 +968,9 @@ void fu_run(const fu_scenario_t *sc, char *out, size_t cap)
     }
     drain(out, cap, &n);
     out[n] = '\0';
+    g_polls_per_s = (uint64_t)usbh_state.polls * 1000u / (uint64_t)(sc->run_ms ? sc->run_ms : 8000);
 }
+uint64_t fu_idle_mmio(void) { return g_idle_mmio; }
+uint64_t fu_polls_per_s(void) { return g_polls_per_s; }
 
 uint64_t fu_mmio_reads(void) { return g_mmio_reads; }
