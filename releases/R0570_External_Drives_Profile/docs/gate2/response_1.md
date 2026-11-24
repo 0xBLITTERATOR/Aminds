@@ -56,7 +56,10 @@ B-1  PBON's path to SEL3*.                                          DESIGNED BOT
     one ADF in DF0 (read in place), counting every CRA/CRB write per CIA and those with bit 1 (PBON) set.
     PBON is stored only in CRA/CRB and written only by a CRA/CRB write (am_cia.c), so the count is
     complete for the paths each run executes. Run 2026-11-24 08:16 under
-    `flock -x /home/francesco/aminds-build/.timing.lock nice -n 19` (pbon_probe/run.sh.txt), output
+    `flock -x /home/francesco/aminds-build/.timing.lock nice -n 19` (the lock and nice were on the invoking
+    command, `TMPDIR=/home/francesco/aminds-build/tmp flock -x /home/francesco/aminds-build/.timing.lock nice -n 19
+    ./run.sh`; pbon_probe/run.sh.txt is the script it ran, which holds no flock itself; the counts do not
+    depend on timing. Note of 2026-11-24, Gate 2 attempt 2 N2-5), output
     pbon_probe/pbon_probe_out.txt:
       title (fields)              CIA-B CRA writes  with PBON   CIA-B CRB writes  with PBON   CIA-A CRA/CRB with PBON
       Workbench 1.3 (6,000)       0                 0           11,789            0           0 / 0

@@ -1,25 +1,45 @@
 R0570 Gate 2 - HIS ANSWER TO D-PBON (2026-11-24)
 
-Source: the coordinating session's message of 2026-11-24, relaying his selection in the session's
-question dialog (AskUserQuestion), verbatim as relayed.
+Source: the coordinating session's messages of 2026-11-24, relaying the question exactly as it was
+shown to him in the session's question dialog (AskUserQuestion) and his selection, verbatim as relayed.
+*(Revision of 2026-11-24, Gate 2 attempt 2, C2-9: this record said the question's exact wording "was
+not relayed to this session"; the coordinating session has since relayed it, and it is recorded below.
+Fixed, not worked around.)*
 
-THE QUESTION AS PUT
-  The question in docs/gate2/domande.md (commit 1a460dc7) was shortened by the coordinating session
-  into a single Italian question about the four titles' runs (the PBON probe: Workbench 1.3, State of
-  the Art, Capricorn One, Eon A; docs/gate2/response_1.md, B-1 evidence). Its exact wording was not
-  relayed to this session; what was relayed is the text of the option he chose, below. The full,
-  neutral form with both options, reasons and costs is domande.md.
-
-THE OPTION HE CHOSE, ITS TEXT AS RELAYED
-  "Il caso non si modella: DF3 legge la sua linea di selezione quando serve. Un contatore registra ogni
-  volta che un programma accende PBON sulla CIA-B e fa scattare la riga di registro R-XD-PBON, e a quel
-  punto si riprende (a), che resta progettata. Costo zero nel ciclo più caldo della macchina ... Costo:
-  è una convenzione, non l'hardware."
-  (the "..." is the relayed text's own elision)
+THE QUESTION AS SHOWN TO HIM (verbatim)
+  Header: "DF3 e timer"
+  Question:
+    "R0570, D-PBON. Con DF3 collegato, sull'Amiga vero un timer della CIA-B (con l'opzione PBON accesa)
+    può muovere da solo la linea che seleziona DF3, senza che il programma scriva niente. Ho fatto girare
+    Workbench 1.3, State of the Art, Capricorn One ed Eon sul modello: nessuno accende PBON sulla CIA-B,
+    e Kickstart all'avvio non scrive mai quel registro. Come trattiamo questo caso?"
+  Option 1, label "b: convenzione dichiarata (Recommended)", description:
+    "Il caso non si modella: DF3 legge la sua linea di selezione quando serve. Un contatore registra ogni
+    volta che un programma accende PBON sulla CIA-B e fa scattare la riga di registro R-XD-PBON, e a quel
+    punto si riprende (a), che resta progettata. Costo zero nel ciclo più caldo della macchina, dove
+    Spooky Town ha 2.615 µs di margine e piccoli cambi l'hanno già spostato (R0559, R0563, R0565). Costo:
+    è una convenzione, non l'hardware."
+  Option 2, label "a: modellarlo (sorveglianza di PB6)", description:
+    "Le scritture sui registri del timer diventano eventi del drive, e con PBON acceso la macchina
+    controlla la linea ogni 5 cicli colore. Costo: zero senza DF3, o con PBON spento; un controllo in più
+    ogni 5 cicli quando è acceso; più codice e più controlli; e un obbligo con R0561 (la CIA \"pigra\"):
+    quella che arriva seconda deve rendere esatta la lettura."
 
 HIS ANSWER, AS RECEIVED
   "b: convenzione dichiarata (Recommended)"
 
-APPLIED (2026-11-24): ADR-0091 D4.6 (decided (b); option (a) under Alternatives, designed and rejected
-for now, reopened by R-XD-PBON); spec 5.5 (5.5b decided; 5.5a moved to Annex A); the Release Document;
-gate0_research.md (section 14 and register row R-XD-PBON); EXTERNAL_DRIVES_MILESTONE_STATE.md.
+DEFECTS OF THE QUESTION, RECORDED (they do not change his answer; they are why it is re-presented)
+  1. Scope too broad (review N2-5): "nessuno accende PBON ... Kickstart all'avvio non scrive mai quel
+     registro" holds IN THOSE RUNS only: DF0 only (trackdisk's paths for an attached DF1-DF3 are not
+     exercised), no input, the fields of docs/gate2/response_1.md's table; no static proof over the ROM.
+  2. Consequences not stated (review B2-2): option (b) did not say that DF3's motor latch on a
+     timer-made select edge is late (taken at the next PRB/DDRB/RESET event, on MTRXD* as it is then)
+     or lost (if the timer raises the line again first), nor that a timer-made deselect during a write
+     ends DF3's run at DF3's next word boundary.
+  Both are put to him for confirmation, in the full neutral form, on the ratification sheet
+  docs/gate2/ratifica.txt.
+
+APPLIED (2026-11-24): ADR-0091 D4.6 (decided (b); its consequences declared at revision 3; option (a)
+under Alternatives, designed and rejected for now, reopened by R-XD-PBON); spec 5.5 (5.5b decided, the
+end_run at a DF3 boundary with SEL3* high; 5.5a in Annex A); the Release Document; gate0_research.md
+(section 14 and register row R-XD-PBON); EXTERNAL_DRIVES_MILESTONE_STATE.md.
