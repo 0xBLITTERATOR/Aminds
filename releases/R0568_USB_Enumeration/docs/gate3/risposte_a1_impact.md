@@ -128,3 +128,15 @@ His answer: **"a: no, si scrive NON SEPARABILE (Recommended)"**
   - If 10h holds no single symmetric 480 Mb/s dword but 14h does, the worker uses 14h's PSIV as the HS PSIV and logs the case as an observation.
   - Otherwise it is DEAD "psic".
 - Gate 3 applies this change, with its test case and its mutant, before any code is written. A mechanical check follows the change.
+
+## The session's readings of N-9 b, put to him (2026-11-24, after the mechanical check's C-8)
+
+**The question, verbatim:** "R0568, N-9 "tollerare 14h": due letture della sessione, aggiunte dopo la tua ratifica. (1) A 14h si leggono tutte le descrizioni di velocità da lì in poi, con gli stessi controlli di 10h: si ferma se una vale 1 o 2, o se il controller definisce da sé la bassa o la piena velocità. (2) Si guarda a 14h solo quando tutte le parole usate sono già lette e registrate (struttura successiva presente, al massimo 3 descrizioni), altrimenti DEAD "psic". Su questa scheda (1 descrizione, struttura successiva presente) è esattamente la parola a 14h. Le confermi?"
+
+**The options:**
+- "a: confermo le due letture (Recommended)": "Stessi controlli a 10h e a 14h, e nessuna lettura in più dal controller: tutto ciò che si usa è anche nel log. Su questa scheda non cambia niente rispetto alla tua scelta. Costo: su un controller con 4 o più descrizioni, o senza struttura successiva, la tolleranza non si applica."
+- "b: no, tolleranza più larga": "A 14h si legge anche oltre quanto già registrato. Costo: letture in più dal controller, che il log non mostra per intero."
+
+**His answer:** **"a: confermo le due letture (Recommended)"**
+
+**C-7's third reading** (DEAD at once when a 10h set with no 480 dword trips a guard) is not put to him. The coordinating session withdraws it: 14h is tried whenever 10h holds no symmetric 480 Mb/s dword, which is literal to his words.

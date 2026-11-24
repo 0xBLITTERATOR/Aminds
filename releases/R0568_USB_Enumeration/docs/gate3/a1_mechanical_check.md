@@ -37,3 +37,34 @@ T-BOOT's "no firmware evidence" scenario relies on `S.w50_still` (`fake_xhc.h:40
 - Whether the Italian texts at `80c8f687` are the ones shown to him. They are the coordinating session's own record.
 - Any code.
 - The board.
+
+## The N-9 change, checked (input `af99d56d..6ef6d5a6`), 2026-11-24
+
+**Recommendation: PASS WITH CONDITIONS (C-7, C-8).**
+
+**C-7.** "DEAD at once" goes beyond his words when the 10h set has no 480 Mb/s dword but trips guard (ii) or (iii). Its stated reason also contradicts N33 (a).
+- His words: "Se a 10h non c'è ma a 14h c'è l'alta velocità a 480 Mb/s, si va avanti con quella".
+- Fix (a): try 14h whenever the 10h set has no symmetric 480 dword, so that guards (ii) and (iii) judge only the reading that is used. This is literal to his words.
+- In either case, add an N33 case and a mutant.
+- *(The coordinating session chose fix (a), which is literal to his words, 2026-11-24. "More than one 480 at 10h → DEAD" stays, because there his condition is not met.)*
+
+**C-8.** His sheet misstates the trigger ("una sola" includes "more than one"). It also omits the session's readings of his rule:
+- the whole PSI set from 14h, with the guards applied to it;
+- only with Next ≠ 0 and PSIC ≤ 3;
+- C-7's DEAD at once.
+
+Fix: reword the trigger to "nessuna parola simmetrica a 480 Mb/s", list the readings as the session's, and obtain his acknowledgement.
+- *(Done 2026-11-24: C-7's reading is withdrawn by fix (a); the two remaining readings were put to him, see `risposte_a1_impact.md`.)*
+
+**N-9.** K73 removes both guards, but N33 (m) exercises only (ii), so a mutant removing (iii) alone would survive. Add a case: PSIC 2, 10h = 0, 14h = `0x01E00023`, 18h = `0x000C0026`, expecting DEAD psic.
+
+**N-10.** "Written BEFORE W5's checks" is wrong. Reword to "after the selection, before DEAD is declared".
+
+**Passed:**
+- his answer is recorded verbatim;
+- no MMIO read is added;
+- the N33 cases (a), (b), (c), (k), (l) and (m) hold;
+- K71-K74 are killed, and K58's restated kill holds;
+- H30's two signatures and the sheet's new row are consistent;
+- N-8's value is correct;
+- the bookkeeping is consistent.
