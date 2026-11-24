@@ -44,6 +44,11 @@ CHE COSA DICONO I TESTI
    di stato successiva, nello stesso log. Il core 3 non stampa righe di avvio, e quelle del core 0 finiscono prima che il
    core 3 parta. La lettura a 10h e' una [CONVENZIONE] su un testo contraddittorio: la figura 7-1 nella sua prima riga
    [PRIMARIA], Linux [IPOTESI] e la tua risposta.
+   CAMBIATO IL 2026-11-24, DOPO LA RATIFICA: hai rivisto N-9 sulla premessa corretta (anche il costo dell'opzione b era
+   sbagliato: la figura 7-1 nell'ultima riga e una frase del testo indicano 14h) e hai scelto "b: tollerare 14h
+   (Recommended)". Ora: si legge prima a 10h; se li' non c'e' una sola parola simmetrica a 480 Mb/s ma a 14h si', si usa
+   quella di 14h e lo si registra (at=14 nella riga psi, e una riga "note what=psi14"); altrimenti "dead why=psic".
+   Sostituisce la tua prima risposta, "a: fermare il controller (Recommended)".
    Per la tastiera e il mouse (bassa velocita') e il joystick (piena velocita') dietro l'hub usa 2 e 1: una
    [CONVENZIONE] dichiarata. La specifica xHCI 1.2c non definisce questi valori quando PSIC non e' zero [DEDOTTO, nelle
    parti lette]. La convenzione poggia su due cose, nessuna delle quali e' la 1.2c:

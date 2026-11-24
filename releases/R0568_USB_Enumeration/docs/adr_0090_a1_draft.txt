@@ -3,7 +3,13 @@ BAR is sized; the USB 2 Speed IDs under PSIC != 0 (the PSI dwords read and logge
 hub by a declared convention); AT-4's reading; the class (i) items of Gate 3's impact record
 =====================================================================================================================
 
-Status: PROPOSED, draft 3 (2026-11-24, after the narrow blind Gate 2 attempt 2). NOT RATIFIED. Attempt 2 (Opus) returned
+Status: RATIFIED by Francesco 2026-11-24, his answer as received to D1 "a: ratifico (Recommended)" (docs/gate3/
+  risposte_a1_impact.md, "The ratification"), the text ratified being draft 3 at 1aeed184, together with the spec's
+  revision 5, the S2 sheet and ADR-0088 Addendum A2; after the mechanical check (PASS WITH CONDITIONS, C-6, N-8;
+  docs/gate3/a1_mechanical_check.md). ONE DATED CHANGE SINCE, HIS: N-9 revisited at the ratification on a corrected
+  premise, "b: tollerare 14h (Recommended)", replacing his earlier "a: fermare il controller (Recommended)" (A1.3.2's
+  dated change below; it goes to the reviewer's mechanical check before anything is placed or coded). Before it:
+  PROPOSED, draft 3 (2026-11-24, after the narrow blind Gate 2 attempt 2). Attempt 2 (Opus) returned
   BLOCKED on B-3 alone (textual; fixed by the coordinating session at 80c8f687) with C-1..C-5 and N-1..N-7
   (docs/gate3/a1_blind_review_2.md); draft 3 disposes every one by id (docs/gate3/a1_response_2.md). Attempt 1 returned
   BLOCKED on B-1 and B-2 with C-1..C-7 and N-1..N-12 (docs/gate3/a1_blind_review_1.md); draft 2 disposed them
@@ -26,7 +32,9 @@ Status: PROPOSED, draft 3 (2026-11-24, after the narrow blind Gate 2 attempt 2).
         S2 confirms it; no extra boot;
       to the blind Gate 2 attempt 1 (2026-11-24): B-2 "a: aggiunta all'ADR-0088 (Recommended)" (88A2); C-4 "a: fermare
         il controller (Recommended)" (DEAD "psic" when a PSI defines PSIV 1 or 2); N-9 "a: fermare il controller
-        (Recommended)" (the PSIs at 10h, strictly); C-1 "a: no, si scrive NON SEPARABILE (Recommended)" (no separator for
+        (Recommended)" (the PSIs at 10h, strictly) - REPLACED at the ratification by his N-9 "b: tollerare 14h
+        (Recommended)", given on the corrected premise (the option's cost, "legge un indirizzo che la specifica non indica
+        per quel dato", was the question's third defect, the mechanical check's C-6); C-1 "a: no, si scrive NON SEPARABILE (Recommended)" (no separator for
         H31). C-5 was not put to him: the flip scan keeps its ratified "passes".
   - What the session chose inside those answers, each marked THE SESSION'S CHOICE where it stands, ratified with this
     amendment and changeable by him (the text says what changes): (A1-i) the notify flag's exact place (A1.1); (A1-ii)
@@ -169,6 +177,22 @@ A1.3 X-3: the USB 2 Speed IDs, the PSI dwords read and logged (his "a: convenzio
       only, never used: a 480 Mb/s PSI at 14h with none at 10h is DEAD "psic" (his N-9 a), and the psi record shows it.
       With Next = 0 the extent is unknown: the PSIC dwords are read as the field gives them, and NO witness is read (REV
       N-7). IF HE REFUSES the witness: one record field less; a PSI at 14h then shows only as "no 480 Mb/s PSI at 10h".
+      DATED CHANGE, 2026-11-24, HIS N-9 "b: tollerare 14h (Recommended)" (risposte_a1_impact.md, "N-9, revisited"; the
+      option as put: "Se a 10h non c'è ma a 14h c'è l'alta velocità a 480 Mb/s, si va avanti con quella e lo si registra
+      come osservazione. La lettura a 14h ha lo stesso appoggio nella specifica di quella a 10h"). It REPLACES the
+      sentence "a 480 Mb/s PSI at 14h with none at 10h is DEAD "psic" (his N-9 a)" above. The rule:
+      (a) the PSIC dwords from 10h are judged first, by item 3 ((i)-(iii)); if they give the HS PSIV, that is used;
+      (b) if they hold NO symmetric 480 Mb/s dword (item 3 (i) fails on "none"), the 14h READING is judged: the PSIC
+          dwords from 14h, by the same item 3 ((i)-(iii)); if it gives the HS PSIV, that PSIV is used, the psi record says
+          at=14 and a note what=psi14 is logged - the observation his option names;
+      (c) otherwise DEAD "psic" (and a 10h set that fails (ii) or (iii), or holds more than one 480 Mb/s dword, is DEAD
+          "psic" at once: its dwords define speeds by p.481, so it is not "no PSI at 10h").
+      THE SESSION'S READING OF HIS RULE, stated so he can change it: "14h" is the 14h reading of the whole PSI set
+      (dwords 14h .. 10h + 4 x PSIC), so (ii) and (iii) apply to it as to the 10h set; for PSIC 1, as on this board, it is
+      the one dword at 14h. The 14h reading is judged ONLY where it is fully observed: when its dwords lie inside the
+      extent (Next != 0) and all are logged in the psi record (PSIC <= 3, the record holding four dwords: the 10h set
+      plus the witness). With Next = 0, or PSIC >= 4, there is no 14h reading and (c) applies. Grade: [CONV] on
+      contested text (Context 4), his N-9 b. On this board (PSIC 1, Next 8) the reading is possible.
    3. The requirement: among the PSI dwords, exactly one is symmetric (PLT 0) with a bit rate of 480 Mb/s (PSIM x
       1000^PSIE = 480,000,000 b/s), its PSIV not 0; that PSIV is the HS Speed ID ("HS = that PSIV"). DEAD "psic" when:
       (i) none, or more than one; (ii) HIS C-4 "a: fermare il controller (Recommended)": any PSI dword defines PSIV 1 or 2
@@ -216,13 +240,14 @@ A1.4 The reading of AT-4 (his F-1 "a: sì, come R0567 (Recommended)").
 
 A1.5 The S2 log grammar and the reader (SPEC5 A14-A23).
    New records, written by core 3:
-     psi   psic=<n> d=<0x%08x[,0x%08x...]> past=<0x%08x|-> hs=<n|-> fs=<n|-> ls=<n|->
+     psi   psic=<n> d=<0x%08x[,0x%08x...]> past=<0x%08x|-> hs=<n|-> fs=<n|-> ls=<n|-> at=<10|14|->
        at W5 when the USB 2 capability's PSIC != 0, before W5's checks. d: the PSI dwords from 10h, at most four logged,
        the rest counted by psic; past: the witness of A1.3.2, logged only when fewer than four PSI dwords are (it takes the
        next field) and it lies inside the extent, else "-"; hs: the HS PSIV found, "-" when none; fs, ls: 1 and 2 by the
        convention, "-" when a guard of A1.3.3 fires. Packing: a psic | nlogged << 4 | haspast << 7 | hs << 8 | fs << 12;
-       b..e the logged dwords, then past; f ls. On this board, expected: psic=1 d=<the dword at 10h> past=<the dword at
-       14h>.
+       b..e the logged dwords, then past; f ls | at14 << 4. On this board, expected: psic=1 d=<the dword at 10h>
+       past=<the dword at 14h> at=10. (Dated change, his N-9 b: the record gains at=<10|14>, the reading the HS PSIV
+       came from, "-" when none; and the note's what= gains "psi14", written when at=14.)
      addr  slot=<s> addr=<n> speed=<ls|fs|hs> sctx=<n> port=<root=<p>|hub=<s>.<p>>
        at E7, when the Output Slot Context reads Addressed with a non-zero USB Device Address (THE SESSION'S CHOICE
        (A1-vi), REV C-2: the dev record comes only at E16, after configuration, and a device that is addressed and then
@@ -240,10 +265,12 @@ A1.6 The hypotheses read at S2 (P3's register continues after H29; ADR-0089 A1's
        480). Witness: xHCI p.482-483's note ("may define") [PRIMARY for the form, not for this controller]. S2 check (row
        H30): the psi record: CONFIRMED when psic=1 and the dword at 10h is symmetric (PLT 0), 480 Mb/s, PSIV 3, so hs=3
        (the note's dword would read 0x01E00023; other fields, e.g. PFD, printed, not judged); REFUTED otherwise, the
-       values printed. ITS REFUTATION SIGNATURE, NAMED BEFORE THE SITTING: "[USBH] dead why=psic" at start with a psi
-       record before it; then C1 FAILS and nothing is enumerated; the record's d= and past= show where a 480 Mb/s PSI
-       sits, if anywhere (past=0x01E00023 with d=0x00000000: p.481's literal reading). Rests on [P2:H12] (the USB 2
-       protocol present).
+       values printed. TWO SIGNATURES, NAMED BEFORE THE SITTING (the first by the dated change, his N-9 b):
+       - REFUTED, TOLERATED: the psi record with at=14 and a note what=psi14 (the PSI found at 14h, not 10h: p.481's
+         reading); the controller runs, C1 is judged as usual, and the row prints "REFUTED (at 14h, tolerated by N-9 b)";
+       - REFUTED, DEAD: "[USBH] dead why=psic" at start with a psi record before it (no usable PSI at 10h nor at 14h);
+         then C1 FAILS and nothing is enumerated; the record's d= and past= show the dwords read.
+       Rests on [P2:H12] (the USB 2 protocol present).
    H31 THE LS/FS SPEED CONVENTION. Fact: the VL805 accepts Slot Context Speed 1 for a full-speed and 2 for a low-speed
        device behind its integrated hub, with PSIC = 1 (A1.3.5). Witness: the pre-1.2 text [PRIMARY that it existed,
        INF for the VL805] and the lineage [HYP, 88A2]; xHCI 1.2c silent. S2 check (row H31; the rule fixed here, THE
@@ -313,7 +340,10 @@ ALTERNATIVES CONSIDERED (Manifest §7.5)
 - B-2 (b), ground the convention on xHCI alone (Appendix I.4.8 and Table 7-13), the lineage sentence removed: refused by
   his B-2 a; the pre-1.2 text is cited beside the lineage instead.
 - C-4 (b), use the convention even when a PSI defines PSIV 1 or 2: refused by his C-4 a.
-- N-9 (b), tolerate a PSI at 14h (p.481 read literally): refused by his N-9 a; the witness keeps it observable.
+- N-9 (a), DEAD "psic" whenever 10h holds no HS PSI, the 14h dword shown only: his first answer, REPLACED at the
+  ratification by his N-9 "b: tollerare 14h (Recommended)" (the earlier option (b)'s stated cost was the question's
+  defect, C-6 of the mechanical check). Its cost, stated in the revisited question: in that case S2 reads nothing of
+  the enumeration and another boot is needed.
 - C-1 (b), a separator for H31 (a BSR = 1 retry at E6): refused by his C-1 a; whether it would separate the causes was
   unproven (REV C-1).
 - A general PSI mapping (LS and FS from PSI dwords when a controller defines them): not built (A1.3.3 (iii)).
@@ -398,9 +428,9 @@ CONSEQUENCES
 - Core 3's start gains at most PSIC + 1 MMIO reads of the capability space (2 on this board) and one record; each device
   one addr record.
 - The host proof grows: T-BOOT's disable scenarios on the notify boundary (the two-unrecognised-forms case included), the
-  pre-sizing violation and the bar0 line on B7's FAILs, T-ENUM's PSI scenarios (N33 (a)-(j), each with fixed literals), the root-port speed check
+  pre-sizing violation and the bar0 line on B7's FAILs, T-ENUM's PSI scenarios (N33 (a)-(m), each with fixed literals), the root-port speed check
   (N34), the convention's fake model (N35), T-ENC-U's PSI decoder, T-READ2's signatures and N2's CONFIRMED case, and the
-  mutants K55-K70 (SPEC5 B7).
+  mutants K55-K74 (SPEC5 B7).
 - If S2 reads "H20/H31 NOT SEPARABLE", that is the board's answer, not a P3 bug to be guessed around: a corrective release
   that separates the causes first, with a source if one is found (R-USB-XHCI-ERRATA), his to decide.
 
@@ -418,6 +448,10 @@ them.
 REVISION LOG
 ------------
 
+- RATIFIED 2026-11-24 (draft 3 at 1aeed184), then ONE DATED CHANGE, his N-9 "b: tollerare 14h (Recommended)": A1.3.2's
+  dated change, the psi record's at= and the note psi14 (A1.5), H30's two signatures (A1.6), Alternatives; the spec delta
+  A7, A18, A20, A23, A30 (N33 (a), (b), (c), (k)-(m)), B6 (l), B7 (K71-K74); the S2 sheet and his sheet. N-8 of the mechanical
+  check: the delta's B5 states w50_pre.
 - Draft 3 (2026-11-24, after the narrow blind Gate 2 attempt 2, BLOCKED on B-3, fixed at 80c8f687; docs/gate3/
   a1_blind_review_2.md, dispositions in docs/gate3/a1_response_2.md): B-3 the status's verbatim claim; C-1 the p.597
   grades (Context 4, A1.3.5); N-1 the Consequences' N33 range; N-4 "in the parts read"; N-5 A1.3.3's accepted cost; N-7

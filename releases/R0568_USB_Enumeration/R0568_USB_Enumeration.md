@@ -1,6 +1,13 @@
 R0568 - NATIVE USB INPUT, P3: ENUMERATION ON CORE 3 (the worker, the xHCI host, the hub and its TT, plug and unplug)
 ====================================================================================================================
 
+Status (2026-11-24, ratified): ADR-0090 AMENDMENT A1, the spec's revision 5, the S2 sheet and ADR-0088 ADDENDUM A2
+RATIFIED by Francesco 2026-11-24, "a: ratifico (Recommended)" (A1 draft 3 at 1aeed184; the mechanical check PASS WITH
+CONDITIONS, C-6, N-8: docs/gate3/a1_mechanical_check.md). N-9 revisited on the corrected premise: "b: tollerare 14h
+(Recommended)", replacing his earlier (a); applied as one dated change (the 14h reading, at=14 and note psi14, N33 (c)
+and (k)-(m), K71-K74) with N-8 (w50_pre stated), texts only; next the reviewer's mechanical check of that change, then
+placement and Gate 3 step 2. (2026-11-24: the status below said a mechanical check and his ratification were next, true
+only until them. Fixed, not worked around.)
 Status (2026-11-24, after A1's Gate 2 attempt 2): ADR-0090 A1 AT DRAFT 3, ADR-0088 A2 AT DRAFT 2, the spec delta at draft 3,
 texts only. The narrow blind attempt 2 returned BLOCKED on B-3 alone (textual; the questions recorded verbatim in
 Italian by the coordinating session at 80c8f687) with C-1..C-5 and N-1..N-7 (docs/gate3/a1_blind_review_2.md), every

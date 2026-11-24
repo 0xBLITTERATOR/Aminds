@@ -56,7 +56,7 @@ CHE COSA CAMBIA CON L'EMENDAMENTO A1 (le tue risposte del 2026-11-24)
   memoria e bus master spenti (come in R0567: "a: sì, come in R0567"). Nel log: "cmd=" sulla riga del messaggio (S1 e S1b:
   0x00100146) e "cmd0=" sulla riga della BAR (atteso 0x00000000/0x00100000). Sono informazioni, non condizioni.
 - Le velocita' USB 2 (la tua "a: convenzione dichiarata"): il core 3 legge e scrive nel log la parola PSI del
-  controller (la riga "[USBH] psi ...", a 10h e solo li': la tua "a: fermare il controller"), prende da li' il valore
+  controller (la riga "[USBH] psi ...", prima a 10h e, se li' non c'e', a 14h: la tua "b: tollerare 14h"), prende da li' il valore
   dell'alta velocita' (l'hub dentro il VL805), e per la tastiera e il mouse (bassa velocita') e il joystick (piena
   velocita') dietro l'hub usa 2 e 1, una convenzione dichiarata. La specifica xHCI 1.2c non li definisce in questo caso
   [DEDOTTO, nelle parti lette]; la sua appendice I.4.8 riporta quei valori [PRIMARIA che il testo c'e'] come testo tolto
@@ -65,9 +65,13 @@ CHE COSA CAMBIA CON L'EMENDAMENTO A1 (le tue risposte del 2026-11-24)
   col valore usato (sctx=). La S2 e' la conferma.
 
 LE DUE ATTESE E I LORO SEGNI, SCRITTI PRIMA DELLA SEDUTA (ipotesi H30 e H31 dell'emendamento A1)
-- H30, la parola PSI. Atteso: "[USBH] psi ... psic=1 d=<la parola a 10h> ... hs=3", parola simmetrica a 480 Mb/s.
-  SMENTITA se la riga psi e' seguita da "[USBH] dead why=psic" all'avvio del controller: allora non si enumera niente
-  (C1 FAIL). La riga psi dice dove sta la parola: con d=0x00000000 e past=0x01E00023 la parola e' a 14h e non a 10h.
+- H30, la parola PSI. Atteso: "[USBH] psi ... psic=1 d=<la parola a 10h> ... hs=3 ... at=10", parola simmetrica a
+  480 Mb/s. (Cambiato il 2026-11-24 dopo la ratifica, la tua N-9 rivista: "b: tollerare 14h (Recommended)".) Due modi
+  di smentirla:
+  - SMENTITA MA TOLLERATA: la riga psi dice at=14 e c'e' una riga "[USBH] note what=psi14": la parola sta a 14h e non a
+    10h; il controller parte lo stesso con quella, e la seduta va avanti normalmente;
+  - SMENTITA, CONTROLLER FERMO: la riga psi e' seguita da "[USBH] dead why=psic": a 10h e a 14h non c'e' una parola
+    usabile; non si enumera niente (C1 FAIL). La riga psi mostra le parole lette.
 - H31, la convenzione per bassa e piena velocita'. Atteso: tastiera, mouse e joystick ognuno con la sua riga "[USBH] addr
   ... sctx=2" (bassa velocita') o "sctx=1" (piena velocita'). Se NESSUNO dei dispositivi lenti dietro l'hub ha la sua riga
   addr, almeno uno e' lasciato al passo E6 (righe "err ... step=E6 ... try=2 act=abandon" e "gone ... reason=abandon") e
@@ -93,8 +97,10 @@ ESITO DELLA SEDUTA, DECISO PRIMA (read_s2.py riceve anche la tua risposta: demo 
   PASS, demo si                                                  | PASSA                        | la release va avanti (P4)
   PASS, demo no                                                  | NON PASSA (il core 3 ha      | release correttiva
                                                                  |  disturbato la macchina)     |
-  FAIL C1 con "dead why=psic" e la riga psi prima                | NON PASSA; H30 SMENTITA      | release correttiva (la
-                                                                 |  (la parola PSI)             |  riga psi dice perche')
+  FAIL C1 con "dead why=psic" e la riga psi prima (ne' a 10h ne' | NON PASSA; H30 SMENTITA      | release correttiva (la
+   a 14h una parola usabile)                                     |  (la parola PSI)             |  riga psi dice perche')
+  la riga psi con at=14 e "note what=psi14"                      | PASSA (se il resto passa);   | un'informazione: la
+                                                                 |  H30 SMENTITA MA TOLLERATA   |  parola sta a 14h
   FAIL T2: nessun dispositivo lento ha la riga addr, almeno uno  | NON PASSA; "H20/H31 NOT      | release correttiva: per
    e' lasciato al passo E6, e l'hub c'e'                         |  SEPARABLE" (una di quattro  |  prima separa le cause
                                                                  |  cause, non si sa quale)     |
