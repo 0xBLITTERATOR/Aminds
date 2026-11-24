@@ -28,7 +28,23 @@ His answer: **"a: sì, come R0567 (Recommended)"**
 
 **X-3** (PSIC = 1 on the USB 2 protocol)
 
-Not yet put to him. A primary-source investigation of the Slot Context Speed for LS/FS devices behind the integrated hub under PSIC = 1 runs first (`gate-deep-investigation`, 2026-11-24).
+Not yet put to him. A primary-source investigation of the Slot Context Speed for LS/FS devices behind the integrated hub under PSIC = 1 runs first (`gate-deep-investigation`, 2026-11-24). *(2026-11-24: that was true only until the investigation (`x3_psic_investigation.md`) and his answer below; the coordinating session failed to record the answer when it was given, which the blind Gate 2 of A1 found as B-1. Fixed, not worked around.)*
+
+Put to him on 2026-11-24, after the investigation. The question, verbatim:
+
+> "R0568, X-3. La specifica xHCI non dice quale valore di velocità scrivere per tastiera e mouse (bassa velocità) e joystick (velocità piena) dietro l'hub interno del VL805. Anzi, la revisione 1.2 ha tolto i valori 1 e 2 che c'erano nella 1.1. Linux, U-Boot e Circle (che gira proprio su questo controller) scrivono sempre 1 per la velocità piena e 2 per la bassa: è un'ipotesi, ma coerente. Come procediamo?"
+
+The options, verbatim:
+
+- (1) "a: convenzione dichiarata (Recommended)": "All'avvio R0568 legge e registra la descrizione delle velocità del controller, e controlla che l'alta velocità ci sia. Per i dispositivi dietro l'hub usa 1 e 2, scritti nell'ADR come nostra convenzione presa dai tre driver, perché la specifica non li dà. S2 la conferma: se l'Address Device fallisce su tastiera, mouse o joystick, la convenzione è smentita, e lo scriviamo prima della seduta. Nessun avvio in più."
+- (2) "c: prima un avvio di sola lettura": "Un avvio in più per leggere la descrizione delle velocità prima di costruire R0568. Costo: una seduta in più, e secondo la specifica quella descrizione contiene solo l'alta velocità, quindi non risponderebbe alla domanda."
+
+His answer: **"a: convenzione dichiarata (Recommended)"**
+
+Two defects of the question as put, recorded:
+
+1. "la revisione 1.2 ha tolto i valori 1 e 2 che c'erano nella 1.1" states an [INF] as fact. The strikethrough on p.597 was read from the PDF's geometry, not from a rendered page.
+2. "se l'Address Device fallisce ... la convenzione è smentita" overstates the refutation. The same failure would also follow from H20, H23 or the TT parent fields (blind Gate 2 of A1, C-1).
 
 **Consequence**
 
