@@ -1,0 +1,55 @@
+R0571 - Foglio di ratifica (Gate 1, bozza revisione 1, 2026-11-24)
+
+Da leggere DOPO la revisione cieca del Gate 2: il testo che ti chiederò di ratificare sarà quello uscito dalla revisione, con le sue
+correzioni. Questo foglio dice cosa contiene la bozza e quali punti restano aperti. Documenti: docs/adr_0092_draft.txt (l'ADR),
+specs/external_drives_board.txt (la specifica), R0571_External_Drives_Board.txt (il documento di release).
+
+1. COSA RATIFICHERESTI (in breve)
+
+ADR-0092, "I drive esterni sulla board". Un ADR nuovo, non un emendamento dell'ADR-0091: il 0091 riguarda la macchina e dice che fuori
+dalla macchina si tocca solo l'opzione di compilazione; questa release invece è tutta lato scheda (SD, ordine di avvio, cambio disco,
+registro hash).
+
+- Il file /aminds/drives.txt (la tua B1 a). Righe "external N" (N da 0 a 3) e "dfK NOME" (il dischetto di DFK all'accensione, la tua
+  B2 b; DF0 resta com'è). Regola severa: una riga sbagliata fa scartare tutto il file, la macchina parte con il solo DF0 e una riga nel
+  log dice perché. Niente blocchi all'avvio.
+- L'ordine d'avvio: l'accensione della SD e la lettura del file avvengono prima che la macchina venga composta; tutto il resto
+  (catalogo, caricamenti, inserimenti) resta dove è oggi. La macchina si compone in guest.c:858 con il profilo scelto.
+- Per ogni drive collegato: il suo dischetto in memoria, la sua copia e la sua scrittura sulla SD. Nuovo, trovato al Gate 1: oggi il
+  modulo della SD ricorda un solo file caricato, e scrive sempre negli ultimi settori caricati; con due drive scriverebbe nel file
+  sbagliato. La bozza dà a ogni drive il suo "registro" del file.
+- "Stessa immagine" vuol dire stesso file sulla scheda, riconosciuto dal suo primo cluster, non dal nome (FatFs non distingue
+  maiuscole e minuscole).
+- Un cambio disco alla volta per tutta la macchina (la tua S1 a); il gesto di DF0 rifiuta un dischetto già in un altro drive, con una
+  riga nel log, e DF0 resta com'era (la tua S2 a); due drive scritti nello stesso campo vanno entrambi sulla SD entro quel campo, circa
+  70 ms di pausa (la tua W1 a).
+- Il log e il registro hash dicono il numero del drive; le righe di DF0 restano identiche a oggi.
+- La soglia di controllo della memoria (.bss) viene riscritta per l'immagine con i drive (circa 8,2 MB in più); l'immagine con i drive
+  viene compilata e il costo del ciclo caldo viene solo annotato (la tua H1 a; la misura vera resta di P3).
+- Tutto dietro l'opzione spenta: le immagini di serie restano identiche byte per byte; con l'opzione spenta un drives.txt sulla scheda
+  viene ignorato in silenzio fino a P3.
+- Correzioni datate ai testi di R0570 (dove si compone la macchina).
+- Ordine con R0568: R0568 entra per prima; condividono due righe di un controllo (check_flip_mbox.sh) e una lista dell'ADR-0084.
+
+2. PUNTO APERTO X1 - il menu F12 nell'immagine con i drive, prima di P3
+
+Il menu di oggi lavora solo su DF0. In un'immagine con i drive, il menu potrebbe mettere in DF0 un dischetto che DF1 ha già. Per dirlo
+sullo schermo servirebbe una nuova riga di esito nel menu, e quella tabella appartiene all'ADR-0086, che si emenda in P3.
+
+  a) Fino a P3 l'immagine con i drive non contiene il menu: chi la compila con il menu acceso riceve un errore che dice cosa scrivere.
+     Motivo: l'ADR-0086 resta intatto e nessun messaggio dice una cosa falsa. Costo: in P2 l'immagine con i drive (che non ti viene
+     consegnata) è senza menu; il confronto del ciclo caldo di H1 si fa senza menu.
+  b) Lo stesso controllo anche nel menu, usando uno degli esiti che esistono già. Motivo: il menu resta. Costo: il menu mostrerebbe un
+     testo non vero (per esempio "espulsione rifiutata"), contro la regola "No Magic".
+  c) Si emenda l'ADR-0086 già in P2 con un esito nuovo. Motivo: il menu resta e dice il vero. Costo: si anticipa una parte di P3,
+     contro la divisione delle release che hai scelto (R4 b), e l'ADR-0086 verrebbe emendato due volte.
+
+La bozza propone (a).
+
+3. ALTRE COSE DA SAPERE (non sono domande)
+
+- Il nome nel drives.txt deve essere scritto esattamente come nel catalogo (stesse maiuscole), come oggi per il dischetto di DF0. Un
+  nome scritto in modo diverso lascia quel drive vuoto, con una riga nel log.
+- In P2 sulla board nessuno può ancora cambiare il disco di DF1-DF3 (il gesto resta di DF0, le schede del menu sono di P3): il cambio
+  per drive si prova solo sul PC.
+- Nessuna seduta in P2. La prima prova sulla board dell'ordine d'avvio nuovo sarà la seduta di P3.
