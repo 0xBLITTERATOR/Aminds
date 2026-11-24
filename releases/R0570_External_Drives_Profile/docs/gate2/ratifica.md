@@ -2,7 +2,7 @@ R0570 - Foglio di ratifica (2026-11-24)
 
 Ti chiedo due cose: ratificare ADR-0091 e confermare D-PBON con le sue conseguenze scritte per intero.
 
-Stato: la revisione cieca ha bloccato due volte; ogni rilievo è stato applicato (docs/gate2/response_1.md, response_2.md, response_3.txt). Il controllo meccanico della revisione 3 è PASS WITH CONDITIONS, e le sue condizioni sono applicate (docs/gate2/mechanical_check_3.md).
+Stato: la revisione cieca ha bloccato due volte; ogni rilievo è stato applicato (docs/gate2/response_1.md, response_2.md, response_3.md). Il controllo meccanico della revisione 3 è PASS WITH CONDITIONS, e le sue condizioni sono applicate (docs/gate2/mechanical_check_3.md).
 
 ======================================================================
 1. ADR-0091: i drive esterni DF1-DF3 come profili di macchina (docs/adr_0091_draft.txt)
