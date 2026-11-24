@@ -33,6 +33,9 @@
 #   M6 in M and CAL: kernel_main assigns g_flip_ctx.shared exactly once, `g_flip_ctx.shared = (uint64_t)(uintptr_t)&g_flip_shared;`, before its
 #      one smp_rpi4_release_all() (the Kickstart path and the calibration path share that site)
 #   M7 in F and M: in fc_start, `g_fc_active = 1;` precedes `g_fb_mbox_closed = 1;`, which precedes the release-store of ctl.start
+#   [Amended by R0568 (ADR-0090 Amends row 5, RATIFIED by Francesco 2026-11-23; spec revision 5, 10.3), 2026-11-24, PART 1: M2's list and M3's
+#    BOOT gain usb0_prop (usb_boot.c, the USB host's one binding, an init-time caller); M9 (b) reads both callers. M9 (a), (c)-(f) for the
+#    USB-host image and the selftest's K9f-K9h follow with main.c's and am_fb_rpi4's hunks (R0568 Gate 3, next step).]
 #   M9 [R0567, ADR-0089 D6.7; spec 10.3, Gate 2 C-10, C-21, N-10] over src/hal/rpi4/*.c AND *.h (the set this check reads; the host tests
 #      under releases/R0567_USB_Board_Probe/tests/host/ are outside it): (a) am_fb_rpi4_probe_property's definition and declaration each lie
 #      inside #ifdef AM_USB_PROBE; (b) its only caller is usb_probe.c's usbp_prop; (c) usb_probe_run is called exactly once, from kernel_main,
@@ -66,8 +69,10 @@ P2_API = ["am_fb_rpi4_flip", "am_fb_rpi4_init", "am_fb_rpi4_query_clock_rate", "
           "am_fb_rpi4_query_firmware_revision", "am_fb_rpi4_query_health", "am_fb_rpi4_query_power_state", "am_fb_rpi4_set_vsync_once",
           "am_fb_rpi4_probe_property"]   # [R0567, ADR-0089 D6.7: the tenth, the probe's one-word property call]
 P2_CALLERS = ["gov_present_gated", "kernel_main", "ks_on_status", "ks_storage_load", "print_health", "print_pmu_reading", "vs_calibrate", "vs_flip_now", "vs_poll",
-              "usbp_prop"]   # [R0567: the probe's one mailbox binding, usb_probe.c's board branch]
-BOOT = {"kernel_main", "ks_storage_load", "print_health", "print_pmu_reading", "usbp_prop"}   # [R0567, Gate 2 B-2: usbp_prop is an init-time caller, M9]
+              "usbp_prop",   # [R0567: the probe's one mailbox binding, usb_probe.c's board branch]
+              "usb0_prop"]   # [R0568, ADR-0090 Amends row 5, spec 10.3: the USB host's one binding, usb_boot.c's board branch]
+BOOT = {"kernel_main", "ks_storage_load", "print_health", "print_pmu_reading", "usbp_prop",   # [R0567, Gate 2 B-2: usbp_prop is an init-time caller, M9]
+        "usb0_prop"}   # [R0568, spec 10.3: usb0_prop is an init-time caller (usb_boot_run's B6), as usbp_prop is]
 
 class Die(Exception): pass
 
@@ -303,7 +308,8 @@ def m9(root):
         if ("ifdef", "AM_USB_PROBE") not in guards(raw[f], m.start()): bad.append("(a) %s's am_fb_rpi4_probe_property is not inside #ifdef AM_USB_PROBE" % f)
     # (b)
     callers = sorted({(f, n) for f, fs in fn.items() for n, bs in fs.items() for b in bs if calls(b, "am_fb_rpi4_probe_property") and n != "am_fb_rpi4_probe_property"})
-    if callers != [("usb_probe.c", "usbp_prop")]: bad.append("(b) the callers of am_fb_rpi4_probe_property are %s, want usb_probe.c's usbp_prop alone" % callers)
+    # [R0568, ADR-0090 Amends row 5, spec 10.3 (b): the callers are usb_probe.c's usbp_prop and usb_boot.c's usb0_prop (one per image, R0568-1)]
+    if callers != [("usb_boot.c", "usb0_prop"), ("usb_probe.c", "usbp_prop")]: bad.append("(b) the callers of am_fb_rpi4_probe_property are %s, want usb_probe.c's usbp_prop and usb_boot.c's usb0_prop" % callers)
     # (c), (d)
     sites = [(f, n) for f, fs in fn.items() for n, bs in fs.items() for b in bs for _ in calls(b, "usb_probe_run")]
     if sites != [("main.c", "kernel_main")]: bad.append("(c) usb_probe_run is called at %s, want once, from kernel_main" % sites)
