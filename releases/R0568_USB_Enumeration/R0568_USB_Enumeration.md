@@ -1,6 +1,13 @@
 R0568 - NATIVE USB INPUT, P3: ENUMERATION ON CORE 3 (the worker, the xHCI host, the hub and its TT, plug and unplug)
 ====================================================================================================================
 
+Status (2026-11-24, placement begun): the N-9 change's mechanical check applied as a second dated change (1091acc2: C-7
+fix (a), C-8, N-9, N-10; his "a: confermo le due letture (Recommended)"). Gate 1 placement, PART DONE: ADR-0090 with
+Amendment A1 placed as RATIFIED (docs/adr/0090-native-usb-host-stack.txt, to be converted to .md); ADR-0088 Addenda A1
+and A2 appended as RATIFIED. NOT YET DONE: the dated notes of ADR-0090's Amends table and of A1's table in the other
+ADRs and state files; spec revision 5 applied to specs/usb_host.md; then Gate 3 proper (tests, code, mutants, identity,
+verify, the S2 image, the run sheet). (2026-11-24: the status below said placement was next, true only until it began.
+Fixed, not worked around.)
 Status (2026-11-24, ratified): ADR-0090 AMENDMENT A1, the spec's revision 5, the S2 sheet and ADR-0088 ADDENDUM A2
 RATIFIED by Francesco 2026-11-24, "a: ratifico (Recommended)" (A1 draft 3 at 1aeed184; the mechanical check PASS WITH
 CONDITIONS, C-6, N-8: docs/gate3/a1_mechanical_check.md). N-9 revisited on the corrected premise: "b: tollerare 14h
