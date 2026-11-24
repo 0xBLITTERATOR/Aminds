@@ -1,150 +1,182 @@
 ADR-0090 - External drives DF1-DF3 as machine profiles of the Amiga 500: the drives in the machine, behind a build option, the DF0 profile untouched
 
-- Status: DRAFT, revision 1 (2026-11-24), R0570 Gate 1, for a blind Gate 2. NOT ratified. Nothing in it binds until Francesco ratifies it (Manifest §6.3).
+- Status: DRAFT, revision 2 (2026-11-24), R0570 Gate 1 rework after the blind Gate 2 attempt 1 (BLOCKED; docs/gate2/blind_review_1.md; every finding disposed in docs/gate2/response_1.txt). NOT ratified. Nothing in it binds until Francesco ratifies it (Manifest §6.3). One clause is HIS DECISION, D-PBON (D4.6), with both options written in full; the question is docs/gate2/domande.txt.
 - Release: R0570 (External Drives P1; EXTERNAL_DRIVES_MILESTONE_STATE.md).
-- Premises (his decisions, as received, 2026-11-24; releases/R0570_External_Drives_Profile/docs/roadmap/risposte_roadmap.md): "a: profilo di macchina (Recommended)"; "a: solo DF0, gli altri a scelta (Recommended)"; "a: motore, più segno di scrittura (Recommended)"; "a: solo nel menu, per ora (Recommended)"; Roadmap v2.4 "a: approvo (Recommended)", with R4 "b: tre (Recommended)" and R6 "a: fino a tre, DF1-DF3 (Recommended)"; R0570's G1 "a: nessuna modifica (Recommended)", M1 "b: dietro un'opzione spenta (Recommended)", M3 "a: solo PAL, quattro (Recommended)", M4 "a: una convenzione dichiarata (Recommended)".
-- Model: Gate 2 and Gate 3 on Opus, decided by the coordinating session under docs/guides/CONCURRENT_RELEASE_PROTOCOL.md rule 13 (P1 adds machine state). This draft was written on Opus 5.5 at Gate 1 (rule 13 says Sonnet for Gate 1): a recorded rule-14 deviation.
-- Specification: releases/R0570_External_Drives_Profile/specs/external_drives_machine.txt (the code-level contract this ADR decides).
-- Research: releases/R0570_External_Drives_Profile/docs/gate0_research.md (cited "G0 n"), docs/gate0/sources_r0570.md, docs/research/osd_drives/ (2026-11-16).
+- Premises (his decisions, as received, 2026-11-24; releases/R0570_External_Drives_Profile/docs/roadmap/risposte_roadmap.md): "a: profilo di macchina (Recommended)"; "a: solo DF0, gli altri a scelta (Recommended)"; "a: motore, più segno di scrittura (Recommended)"; "a: solo nel menu, per ora (Recommended)"; Roadmap v2.4 "a: approvo (Recommended)", with R4 "b: tre (Recommended)" and R6 "a: fino a tre, DF1-DF3 (Recommended)"; R0570's G1 "a: nessuna modifica (Recommended)", M1 "b: dietro un'opzione spenta (Recommended)", M3 "a: solo PAL, quattro (Recommended)", M4 "a: una convenzione dichiarata (Recommended)". His R6 a accepted that "PBON's path to SEL3*" is needed; it did not choose a route (review B-1, C-9): D-PBON.
+- Model: Gates 2 and 3 on Opus, decided by the coordinating session under docs/guides/CONCURRENT_RELEASE_PROTOCOL.md rule 13 (P1 adds machine state). Rule 13's heading says "applied across Gates 2-4" while its bullets name Gates 2 and 3 only and its last bullet keeps Gates 0, 1, 5 on Sonnet; this release reads the bullets as the rule, so Gate 4 (the host acceptance, a mechanical run of section 12's tests) runs on Sonnet unless a Gate 3 or Gate 4 finding escalates (rule 13 second bullet) (review N-10). This draft was written on Opus 5.5 at Gate 1: a recorded rule-14 deviation.
+- Specification: releases/R0570_External_Drives_Profile/specs/external_drives_machine.txt, revision 2.
+- Research: releases/R0570_External_Drives_Profile/docs/gate0_research.md ("G0 n"), docs/gate0/sources_r0570.md, docs/research/osd_drives/ (2026-11-16), and the Gate 2 response's PBON probe (docs/gate2/response_1.txt, section B-1 evidence).
 
-Grades used below: [SRC] an Authorized Technical Ground Truth sentence (Manifest §4.3.1), cited by node and line; [MODEL] Kickstart 1.3 on this project's model, evidence about the model and the ROM, not about the hardware; [INF] an inference, stated as one; [CONV] a convention, no source; [REPO] a fact of this repository at 2b1a3c27.
+Grades: [SRC] an Authorized Technical Ground Truth sentence (Manifest §4.3.1), cited by node and line; [MODEL] Kickstart 1.3 or a title run on this project's model, evidence about the model and the software, not the hardware; [HOST-T] a host wall-time measurement of a scratch build; [INF] an inference, stated as one; [CONV] a convention, no source; [REPO] a fact of this repository at 2b1a3c27.
 
 ## Scope
 
-Touched by Gate 3 (after ratification), all under the build option of D3 except where said:
-- src/machine/am_drive.c, include/aminds/am_drive.h (a unit's own select line; the identification answer);
-- src/machine/am_bus.c, include/aminds/am_bus.h (three more wirings; the merged schedule; the sense AND; the pins event to every unit);
-- src/machine/am_chipset.c (the pins PB4-PB6; the sense value taken as the bus gives it; PBON's path to SEL3*);
-- src/machine/am_machine.c, include/aminds/am_machine.h (the profile's new member and four objects; three drives; the API with a unit; the hash);
-- tools/refexport/refexport.c (a profile argument and a unit on the script's disk insert, the new machine's build only);
-- CMakeLists.txt (the option's library and exporter variants, as aminds_machine_cores is built, CMakeLists.txt:75-99);
+Touched by Gate 3 (after ratification), all under the build option of D3:
+- src/machine/am_drive.c, include/aminds/am_drive.h (a unit's own select line; the external identification answer);
+- src/machine/am_bus.c, include/aminds/am_bus.h (three more wirings; the merged schedule and its invariant; the sense composition; the pins event to every unit; the two-selected decision; D-PBON (a)'s watch, if chosen);
+- src/machine/am_chipset.c (the pins PB4-PB6; the sense value taken as the bus composes it; D-PBON (a)'s query, if chosen);
+- src/machine/am_memory.c (hook site A extended for D-PBON (a), if chosen; for (b), a counter);
+- src/machine/am_machine.c, include/aminds/am_machine.h (the profile member and objects; three drives; the entries with a unit; the hash; the line's unit taps);
+- tools/refexport/refexport.c, tools/refexport/refexport_main.c, tools/refexport/refexport.h (a machine-profile option and a unit on the script's disk insert, in the XD exporter only);
+- CMakeLists.txt (the XD libraries and exporter, as aminds_machine_cores is built, CMakeLists.txt:75-99);
+- **src/hal/rpi4/CMakeLists.txt, one line**: the board option AMINDS_EXT_DRIVES, OFF by default, passing AM_EXT_DRIVES to the machine's sources only. It is the ONLY src/hal/ change of this release, and it changes no default image (review C-6);
 - the tests and structure checks of the specification's section 12, each amended where it lives.
-Not touched: reference/ (the Frozen Reference), golden/, src/hal/ and src/hal/rpi4/ (P2 and P3), the firmware, the Oracle tool.
+Not touched: reference/, golden/, tools/oracle/, every other file of src/hal/ and src/hal/rpi4/, the firmware.
 
 ## Context
 
-1. The A500 takes up to three external drives on its external port [SRC: node0003 lines 36-38; node00FB "For A1000, A500, A2000 and A3000"; node0112 "A maximum of 3 external devices"]. They are selected by CIA-B PB4-PB6 = SEL1*-SEL3* [SRC: node0117, node014A, node018F Table 8-5, node012E line 57]. Each drive latches MTRXD* at the falling edge of its own select [SRC: node018F lines 48-59; node01AA MTRXD-]. The sense lines, the read data and the index are driven only by a selected drive [SRC: node01AA lines 27, 41, 47, 71; node01A9 "1k pullup"]. An Amiga-standard external drive answers the identification with $FFFF FFFF after inversion, i.e. RDY* low on every one of the 32 reads made with the motor off; an absent port reads its pull-ups, "no drive present" [SRC: node0111; node01AB; RKRM disk.h DRT_AMIGA/DRT_EMPTY at V37 grade]. CIA-B timer A's PBON drives PB6 with no PRB write [SRC: node0135]. (Extracts: docs/research/osd_drives/sources_ground_truth.txt A1-A6.)
-2. The machine has DF0 alone, by ADR-0055 D1's ratified configuration ("DF0 present and empty, no external drives", RATIFIED 2026-09-10) [REPO: docs/adr/0055-disk-sense-lines-no-drive.md:3]. The chipset applies SEL0* to the drive's answer itself and reads no other select (am_chipset.c:3620-3646, :3650-3668; am_chipset_disk_drive_pins leaves PB4-PB6 0, :3684-3712) [REPO].
-3. The machine profile is a const descriptor with one member, the video standard; two objects; "storage devices | none modelled yet" (ADR-0020 D1-D3 and its §15.2 table, docs/adr/0020-machine-profiles.md:52-82, :121-129; include/aminds/am_machine.h:54-79) [REPO].
-4. On the host model (2026-11-16, main 47e73207, a scratch patch): Kickstart 1.3 identifies each external line once at boot; a drive that does not answer is never selected again and the machine is byte-identical to having none; a standard drive is mounted, polled and, with a diskette, shown by Workbench; each costs about 23 KB of guest RAM; with one attached the new machine FAILS the Oracle against today's Reference on all three titles; with none attached it is byte-inert on the goldens [MODEL; docs/research/osd_drives/experiment_results.txt sections 2-3]. These figures predate R0563 and R0565 (R-XD-NUMBERS).
-5. Cost on the bus process (host, same date): a per-drive compare loop +2.8 % with nothing attached; one merged earliest-boundary word +0.3 %, and -0.1 % with DF1-DF3 attached and idle [MODEL; experiment_results.txt section 4]. The board was not measured.
-6. The Manifest: a profile with connected storage devices is provided for (Manifest v2.2 §2.4 :445-458, §15.2 :1728-1750); the Reference is touched only to correct (§2.3.1 :437); correctness under v2.x is the Oracle's verdict on the acceptance set (§4.3 :696); determinism is given the profile and the configuration (§4.4 :729-738). He chose no Manifest change (G1 a) [G0 1].
+1. The A500 takes up to three external drives on its external port [SRC: node0003:36-38; node00FB "For A1000, A500, A2000 and A3000"; node0112:19 "A maximum of 3 external devices may reside on this interface, but specific implementations may support fewer external devices"]. node00FB also says "Not all select lines may be implemented" (:35); that all three reach the A500's DB23 is therefore [INF] from the pin table's lack of an A500 exception (review N-2). They are selected by CIA-B PB4-PB6 = SEL1*-SEL3* [SRC: node0117, node014A, node018F Table 8-5, node012E:57]. Each drive latches MTRXD* at the falling edge of its own select [SRC: node018F:48-59; node01AA MTRXD-].
+2. The shared lines are driven by a SELECTED drive: TK0- (node01AA:27), WPRO- (:41), INDEX- (:47), DKRD- (:71), CHNG- (:89), and RDY- "indicates the selected disk is installed and rotating at speed" with the motor on (:33-35) [SRC]; the lines are bidirectional with a 1 kOhm pull-up (node01A9). That an UNSELECTED drive drives none of them ("only") is ADR-0055 D2's ratified reading of those sentences, not a sentence itself (review N-3).
+3. **The identification** (review B-2). The sequence is 32 select/read-RDY/deselect iterations with the motor off, most significant bit first [SRC: node01AB:20-32; node0111:17-30]. The value: node0111 gives "$0000 0000 - no drive present", "$FFFF FFFF - Amiga standard 3.25 diskette" and "The serial input data is active low and must therefore be inverted to be consistent with the above table" (:33-39) [SRC]; node01AB's table gives "Reserved ($0000 0000)" and "Amiga standard 3.25($FFFF FFFF)" (:45-51) and states no inversion. That is **SRC-DK1** (ADR-0055 :384, PROPOSED at R0449, "source conflict, no model impact"). Resolved here by GATE0_RESEARCH_PROTOCOL rule B-ii (weigh each source on the specific claim): node0111 is the only node that speaks to the polarity of the bits on the wire, and node01AB's silence on polarity is an abstention, not a vote; the RKRM's `resources/disk.h` (V37 edition, Release 2 includes; docs/research/osd_drives/sources_ground_truth.txt B) defines DRT_AMIGA 0x00000000 and DRT_EMPTY 0xFFFFFFFF, which are the RAW bits and agree with node0111's table after its inversion; node01AB read literally (no inversion) would decode an absent port's pull-ups as "Amiga standard", the reading ADR-0055 already rejected; and [MODEL] Kickstart 1.3 mounts a drive that pulls RDY* low on every bit and ignores one that leaves it high (docs/research/osd_drives/experiment_results.txt 2.2). SRC-DK1 is therefore load-bearing from this ADR, resolved for node0111, and its row is restated (Amends, ADR-0055 A2).
+4. CIA-B timer A with CRA bit 1, "PBON 1 = Timer A output on PB6" (node0146:23), drives PB6 with no PRB write [SRC: node0135:18-19, node0147:18-21]; in pulse mode the output is one cycle high after an underflow, in toggle mode it flips at every underflow and "is set high whenever the timer is started" [SRC: node0136]. PB6 is SEL3*.
+5. The machine has DF0 alone, by ADR-0055 D1's ratified configuration [REPO: docs/adr/0055-disk-sense-lines-no-drive.md:3]. The chipset applies SEL0* to DF0's answer and reads no other select (am_chipset.c:3620-3668, :3684-3712; ADR-0055 D2 row "SEL0* = 1" and D3) [REPO]. The drive is told of its pins only at PRB/DDRB writes (hook site A, am_memory.c:755-757) and at the RESET clause (site B, am_machine.c:829); PB7's timer paths have no hook because PB7 is read live at SEL0*'s fall (ADR-0061 A1 closure rows P5, P6, docs/adr/0061-drive-and-medium.md:1156-1157); PB6 is "irrelevant" (row P7, :1158) [REPO].
+6. The machine profile is a const descriptor with one member; "storage devices | none modelled yet" (ADR-0020 D1-D3, docs/adr/0020-machine-profiles.md:52-82, :121-129) [REPO].
+7. On the host model (2026-11-16, main 47e73207, a scratch patch): one identification burst per external line at boot; a non-answering drive never selected again and the run byte-identical to none; a standard drive mounted, polled and, with a diskette, shown by Workbench; about 23 KB of guest RAM a drive; with one attached the new machine FAILS the Oracle against today's Reference on all three titles; with none attached it is byte-inert on the goldens [MODEL; experiment_results.txt 2-3]. These predate R0563 and R0565 (R-XD-NUMBERS).
+8. Cost (2026-11-16): a per-drive compare loop +2.8 % host wall time with nothing attached; one merged earliest-boundary word +0.3 %, and -0.1 % with DF1-DF3 attached and idle [HOST-T: refexport, State of the Art 3,000 fields, three runs each; the base runs spread 16,886-16,933 ms, i.e. 0.28 %, so +0.3 % is WITHIN the base's own spread and is read as "not measurable", not as a cost] (review N-4). The board was not measured.
+9. PBON in software [MODEL] (docs/gate2/response_1.txt, B-1 evidence; docs/gate2/pbon_probe/): in runs of the new machine from power-on with Kickstart 1.3, no CRA or CRB write of either CIA sets PBON - Workbench 1.3 6,000 fields (Kickstart's boot writes CIA-B CRA never), State of the Art 12,800, Capricorn One 12,000, Eon disk A 6,000. Only the paths those runs execute are covered (no input; DF0-only profile; no static proof over the ROM). Games do program PBON on CIA-A (Double Dragon and Shinobi, CRA = $57, ADR-0022 A2.1), which is the parallel port's PB6, not SEL3*.
 
 ## Decision
 
 ### D1 - External drives are machine profiles; the Reference and the Oracle stay on DF0
 
 1. DF1-DF3 are added to the new machine as machine profiles (Manifest §2.4, §15.2). The Frozen Reference gains nothing (§2.3.1).
-2. The profile with no external drive is the acceptance set's profile. The Oracle runs on it, at epsilon = 0, and its output must be byte-identical to the machine's before this ADR (D9).
-3. **The criterion for a profile with external drives** (G1 a, no Manifest change): it is accepted when (a) every Authorized fact of Context 1 is a host test that passes, (b) Kickstart 1.3 on the model with that profile does what Context 4 records, re-measured at this release's commit, (c) two host runs are identical at every barrier (§4.4), and, at P3, (d) the board's hash stream equals its host run (ADR-0070). It is NOT claimed correct against the Reference; register row R-XD-PROFILE.
-4. Only Amiga-standard 3.5-inch external drives ($FFFF FFFF) are modelled. A $5555 5555 or other identification needs the shift register (node0111) and is out of scope (R-XD-525).
+2. The profile with no external drive is the acceptance set's profile. The Oracle runs on it at epsilon = 0, and its output is byte-identical to the machine's before this ADR (D9).
+3. **The criterion for a profile with external drives** (G1 a; no Manifest change). It is accepted when:
+   (a) every Authorized fact of Context 1-4 is a host test that passes;
+   (b) Kickstart 1.3 on the model with that profile shows each of these, at this release's commit (review C-8): one identification burst per attached external line; a unit that does not answer is never selected again and its run is barrier-identical to the profile without it; a unit that answers is mounted and polled; with a medium in it, its CHNG* is cleared and its track reads are above zero. The figures (fields, counts, free memory) are RECORDED, not asserted; the DF1 medium is named in the record (2026-11-16 used *Eon (The Black Lotus)* disk B); nothing is written to a card or to a committed file but counts and hashes;
+   (c) two host runs are identical at every barrier (§4.4);
+   (d) at P3, the board's hash stream equals its host run (ADR-0070).
+   It is NOT claimed correct against the Reference (R-XD-PROFILE).
+4. Only Amiga-standard 3.5-inch external drives (identification $FFFF FFFF after node0111's inversion) are modelled; others need the shift register (node0111) and are out of scope (R-XD-525).
 
 ### D2 - The profile carries the number of external drives (ADR-0020 Amendment A1)
 
-1. am_machine_profile_t gains one member, `ext_drives` (0..3), which CONTROLS the wiring of DF1..DF(ext_drives) at am_machine_init_with_profile. ADR-0020 D2 ("carries exactly what it controls") holds.
-2. **Four PAL objects** (M3 a): am_machine_profile_a500_pal (ext_drives 0: today's object, the new member 0), am_machine_profile_a500_pal_df1 (1), am_machine_profile_a500_pal_df1_df2 (2), am_machine_profile_a500_pal_df1_df3 (3). am_machine_profile_a500_ntsc keeps ext_drives 0; no NTSC object with drives.
-3. Each object answers Manifest §15.3 by what it is: "an Amiga 500 with n external Amiga-standard 3.5-inch drives". The drives are consecutive from DF1 [INF: node0110's "the drive select lines are shifted as they pass through a string of daisy chained devices" read as: the first external drive in a chain is always DF1].
-4. am_machine_init keeps its meaning, the reference machine (ADR-0020 D4). No setter; the profile is fixed for the machine's life (ADR-0020 D1, D5). How a board image chooses an object is P2's (the card configuration; G0 6).
-5. ADR-0020's §15.2 table row "storage devices" becomes "carried: the number of external Amiga-standard drives, 0-3 (ADR-0090 D2)". "peripheral configuration" stays "none modelled yet".
+1. am_machine_profile_t gains `ext_drives` (0..3), which CONTROLS the wiring of DF1..DF(ext_drives) at am_machine_init_with_profile (ADR-0020 D2 holds).
+2. **Four PAL objects** (M3 a): am_machine_profile_a500_pal (0; the new member 0), am_machine_profile_a500_pal_df1 (1), am_machine_profile_a500_pal_df1_df2 (2), am_machine_profile_a500_pal_df1_df3 (3). am_machine_profile_a500_ntsc keeps 0.
+3. Each answers Manifest §15.3: "an Amiga 500 with n external Amiga-standard 3.5-inch drives". The drives are consecutive from DF1 [INF: node0110's "the drive select lines are shifted as they pass through a string of daisy chained devices"].
+4. am_machine_init keeps its meaning (ADR-0020 D4); no setter (D1, D5). How a board image chooses an object is P2's.
+5. ADR-0020's §15.2 row "storage devices" becomes "carried: the number of external Amiga-standard drives, 0-3 (ADR-0090 D2)".
 
 ### D3 - Behind a build option, off by default (M1 b)
 
-1. Every change of this ADR in src/machine/ and include/aminds/ is compiled only with the macro AM_EXT_DRIVES, as R0541's schedule was with AM_CORES (CMakeLists.txt:75-99). The profile's new member and the three new objects exist only with it.
-2. Without AM_EXT_DRIVES the tree compiles exactly today's code: every default image (board and host) is cmp-identical to 2b1a3c27's build of the same recipe. Gate 3 proves it by building both and comparing, as R0567 did.
-3. The host builds the variant libraries aminds_machine_xd (AM_EXT_DRIVES) and, with AM_CORES, aminds_machine_cores_xd, and the exporter refexport_xd; the release's tests and its Oracle runs use them. The default library and every frozen suite are unchanged.
-4. The board option AMINDS_EXT_DRIVES (default OFF) passes AM_EXT_DRIVES to the machine's compile; it is switched ON in the shipped image at P3, not before. With the option ON and no profile chosen (P2 not yet built), the board composes am_machine_profile_a500_pal, the DF0 profile.
+1. Every change of this ADR in src/machine/ and include/aminds/ is compiled only with AM_EXT_DRIVES, as R0541's schedule was with AM_CORES (CMakeLists.txt:75-99).
+2. Without AM_EXT_DRIVES the machine's code is today's. **The identity is proved on what can be identical** (review C-4): the board images (shipped recipe, board-hash image) are cmp-identical to 2b1a3c27's builds of the same recipe, compared as `objcopy -O binary` images (src/machine and include/aminds use no __LINE__ or __FILE__ [REPO: grep at 2b1a3c27, none; Gate 3 re-greps at its commit]); on the host, whose default build type is Debug (CMakeLists.txt:12-13) so that DWARF line numbers shift with every inserted #ifdef line, the machine objects are compared after `objcopy --strip-debug`, and the stripped `refexport` and `refexport_new` binaries are compared too. Text identity (`cpp -E`) is not claimed.
+3. The host builds aminds_machine_xd (AM_EXT_DRIVES), aminds_machine_cores_xd (AM_CORES AM_EXT_DRIVES) and refexport_xd; the release's tests and its Oracle runs use them.
+4. The board option AMINDS_EXT_DRIVES (default OFF) is one line in src/hal/rpi4/CMakeLists.txt (Scope); no delivered image turns it on before P3. A board build with it ON and no P2 composes am_machine_profile_a500_pal.
 
-### D4 - Four drives of one code (ADR-0061 Amendment A3; ADR-0055 Amendment A2)
+### D4 - Four drives of one code (ADR-0061 Amendment A3; ADR-0055 Amendment A2; ADR-0022 annotated)
 
-1. am_machine_t carries `drive` (DF0, unchanged in place) and `ext[3]` (DF1-DF3) after it, before the padding to Denise; R0541's placement assert (am_machine.h:178-179) is kept, its message unchanged.
-2. Each drive has a select bit fixed at attach: DF0 PB3 ($08), DF1 PB4 ($10), DF2 PB5 ($20), DF3 PB6 ($40). Everywhere am_drive.c tests SEL0* today (am_drive.c:794-795, :952; the latch, the step, the run end, the boundary's work gate), it tests the drive's own bit. DF0's behaviour and its stored pins (prev_pins under AM_DRIVE_PIN_MASK $8F) are unchanged; a unit's stored mask is $87 plus its own bit.
-3. **The identification** (ADR-0055 D1 (iii), now in scope): an external drive answers RDY* LOW while its motor latch is off, the Amiga-standard identification [SRC: node0111, node01AA RDY-]; with the motor on, RDY* low exactly when a diskette is in, as DF0 [SRC: node0110 pin 1]. DF0 keeps C-DK2 (no identification answer; Kickstart 1.3 never asks it [MODEL]).
-4. **The sense lines**: the bus composes the value from every attached drive whose select line is low: the AND of their answers; $3C with none selected [SRC for "a selected drive pulls"; INF for the AND of two]. The chipset then takes the bus's value as it is, instead of applying SEL0* itself.
-5. **The pins**: am_chipset_disk_drive_pins also returns PB4-PB6; am_bus_drive_pins_event tells every attached drive, DF0 first, then DF1..DF3.
-6. **PBON's path to SEL3*** (ADR-0061 A1's closure row P7): with DF3 attached, an underflow of CIA-B timer A with CRA's PBON set raises the drive pins event, as E-DT1 does for PB7 (node0135). With no DF3 the row stays "irrelevant".
-7. **The schedule**: the bus keeps ONE word, the earliest next_boundary_cck over the attached drives, recomputed only where a schedule can move (after a boundary, after every pins event, after a reset or DRESB); per colour clock the bus makes today's one load and one compare against it; at a match each attached drive is compared and served, DF0 first. ADR-0061 A1's "the always-paid cost here is ONE LOAD AND ONE COMPARE" holds.
-8. **Reset and DRESB**: every attached drive takes am_drive_reset and am_drive_dresb as DF0 does ("All drive motors turn off after system reset", node018F; node01AA DRESB-). The external drives' "write protecting themselves" at DRESB is not modelled, as C-DM14 already states for DF0 (am_drive.c:708).
+1. am_machine_t carries `drive` (DF0, unchanged in place) and `ext[3]` after it, before the padding to Denise; R0541's assert (am_machine.h:178-179) is kept.
+2. Each drive has a select bit, `sel_pin`, fixed when the drive is initialised as a unit (am_drive_init sets $08; the unit initialiser sets $10/$20/$40 for DF1/DF2/DF3 whether or not the unit is attached) (review N-6). Every test of SEL0* in am_drive.c (:794-795, :952) tests the drive's own bit. DF0's stored pins mask stays AM_DRIVE_PIN_MASK $8F; a unit's is $87 | sel_pin, its reset value likewise.
+3. **The external identification** (ADR-0055 D1 (iii) in scope): an external drive answers RDY* LOW while its motor latch is off. **[INF]** (review B-2): it is the reading of node0111's "$FFFF FFFF - Amiga standard" after its inversion, constant over the 32 iterations, so no shift register is needed for this one identification. With the motor on, RDY* low exactly when a diskette is in, as DF0 [SRC: node0110 pin 1; node01AA RDY- :33-35]. DF0 keeps C-DK2.
+4. **The sense lines are composed in the bus** (review C-7): the bus reads the pins, ANDs the answers of every attached drive whose select is low, $3C with none selected [the AND of two: INF]; with no drive attached it returns today's composed result ($38 with SEL0* low, $3C otherwise). The chipset takes the value as the bus composes it; ADR-0055 D2's row "SEL0* = 1" and D3 (the chipset applies SEL0*) and ADR-0022 D2 (CIA-A's port A input) are amended/annotated in the XD build: the select's application moves from the chipset to the bus, the values on the DF0 profile unchanged.
+5. **The pins**: am_chipset_disk_drive_pins also returns PB4-PB6; am_bus_drive_pins_event tells every attached drive, DF0 first, every unit told even if one refuses, the first refusal returned.
+6. **PBON's path to SEL3* - [his decision, D-PBON]** (review B-1). PB6 = SEL3* moves without a PRB/DDRB write on four paths (the closure rows of ADR-0061 A1, rewritten): P7a a CIA-B CRA write that sets or clears PBON, changes OUTMODE, or sets START (starting drives the toggle high, am_cia.c:753-756); P7b a TAHI write in one-shot mode (load and start, am_cia.c:610-628); P7c a timer-A underflow (toggle flips, pulse rises, am_cia.c:99-123); P7d the pulse's fall at the next E period (am_cia.c:138-139). P7c and P7d happen inside am_chipset_tick's E tick (am_chipset.c:8268-8269), before the drive compare (am_bus.c:130 then :176); the chipset and the CIA may not call the bus (check_bus_discipline.sh; ADR-0061 D3.6). Two options, his choice:
+   **(a) The PB6 watch.**
+   - Origin and arming: hook site A (am_memory.c, after a successful CIA-B write) is extended, under XD and only when DF3 is attached, to the registers CRA and TAHI: after such a write the bus is told (am_bus_drive_pbon_write), which raises the pins event at once (P7a, P7b: the output moved with the write, the event anchors at now + 1 exactly as a PRB write's does, am_drive.c:878-884) and sets `pb6_watch = (DF3 attached) && (CIA-B CRA has PBON)` through a chipset query (am_chipset_pb6_timer_driven), so the bus reads no CIA field. Site B (the RESET clause) and attach recompute it too (a reset clears CRA). ADR-0022 is annotated: CIA-B's CRA/TAHI writes are drive events when DF3 is attached.
+   - Consumption: while pb6_watch is set, the merged word drv_next also carries the next E tick (the next colour clock with cck % AM_TIMING_E_PERIOD_CCK == 0), `pb6_next`. At a match the bus FIRST serves every due drive boundary at `now`, THEN, if now == pb6_next, reads the pins once, and if PB6 differs from DF3's stored select bit raises am_bus_drive_pins_event, then advances pb6_next by 5 and recomputes drv_next. P7c and P7d are covered because each happens at an E tick and the watch reads after that tick's am_chipset_tick.
+   - Anchor arithmetic: the event is raised after every drive boundary at `now` has been served and after the E tick at `now` has run, so the premise of am_drive_pins_event (am_drive.c:878-884: "enter_one_cck has ALREADY COMPLETED for colour clock `now`" for everything the drive reads) holds; a boundary due at `now` has moved its next_boundary_cck past `now`, so rot_hold = next_boundary_cck - (now + 1) is in 0..111 (I-2 holds; the reviewer's 255 cannot arise). The difference to the hardware is the one ADR-0061 A1's H-DT1 already records for PB7: the drive sees the edge at now + 1, not inside `now` (hypothesis H-XD1).
+   - Cost: DF3 unattached: ZERO per colour clock (pb6_watch is never set; drv_next's formula is the units' minimum alone; site A tests `bus->ext[2] != NULL` only on a CIA-B CRA/TAHI write). DF3 attached, PBON clear: zero per colour clock. DF3 attached, PBON set: one extra match every 5 colour clocks (a pins read and one compare), for as long as PBON stays set. Under R0561 (held), the pins read is made on the exact CIA-B copy (am_chipset_cia_exact, r0561-gate3 am_chipset.c:3505-3513), which advances a copy by the deferred E ticks at each poll; that cost is unmeasured.
+   - The closure table rows P7a (site A, CRA), P7b (site A, TAHI), P7c and P7d (the watch) replace P7; check_drive_event_closure.sh's field set is extended: clause (1) gains `cra`, `ta.pb_toggle`, `ta.pb_pulse` (assigned only in am_cia.c); clause (5) gains the bus's watch site and am_bus_drive_pbon_write's one caller in am_memory.c (exactly two new sites); a new clause (6) pins the writers of pb6_watch (site A's entry, site B, attach).
+   - R0561's rebase obligation: whichever of R0570 and R0561 lands second makes the watch's pins read exact under the lazy CIA, either by R0561's horizon returning 1 for CIA-B while pb6_watch is set (every E tick evaluated) or by the exact copy as R0561 already reads the pins; the choice is measured and recorded by that release's Gate 3, and R0561's register row is annotated.
+   **(b) A declared convention, with a trigger.**
+   - The convention [CONV]: a SEL3* edge made by timer A alone (P7a-P7d) is not a drive event. DF3's motor latch and step are taken only at the PRB/DDRB/RESET events, from the pins read live at that moment (which include PBON's output then). DF3's work gate at its own word boundaries reads SEL3* LIVE (one pins read per DF3 boundary while DF3 spins), so a SEL3* held low by PBON still selects DF3 for reading and writing; only the motor latch on a PBON-made falling edge is not modelled.
+   - The trigger: software that drives SEL3* with PBON while DF3 is attached. The bus counts, at site A, every CIA-B CRA write with PBON set while DF3 is attached (`pbon_sel3`, saturating, hashed); a non-zero count on any run he makes, or a source showing such software, fires register row R-XD-PBON.
+   - Cost: zero per colour clock in every profile; one pins read per DF3 word boundary while DF3 spins (one per 112 colour clocks); one test at site A per CIA-B CRA write.
+   - The closure table's P7 becomes "P7 (P7a-P7d): PB6 moved by timer A: not an event, by convention [CONV], R-XD-PBON; DF3's work gate reads SEL3* live"; check_drive_event_closure.sh gains a clause pinning that DF3's boundary reads the pins live and that pbon_sel3 is written at site A only.
+   The evidence on whether software sets CIA-B PBON is in Context 9 and docs/gate2/response_1.txt (B-1).
+7. **The schedule** (review C-3): the bus keeps one word, `drv_next`. **The invariant: drv_next is the minimum of next_boundary_cck over the attached drives (and of pb6_next while a D-PBON (a) watch is armed), at every colour clock.** It is recomputed exactly after a match, after every pins event, after a reset or DRESB of any unit, after an attach, and after an insert or eject. Every match and every recompute REFUSES (AM_ERROR_NOT_INITIALIZED, propagated out of enter_one_cck as I-4's refusal is today, am_bus.c:163-166) an attached drive whose next_boundary_cck is below the current colour clock: a stale merged word fails loudly instead of starving a unit. Per colour clock the bus makes one load and one compare (ADR-0061 A1).
+8. **Reset and DRESB**: every attached drive takes am_drive_reset and am_drive_dresb as DF0 does [SRC: node018F "All drive motors turn off after system reset"; node01AA DRESB-]. The external drives' "write protecting themselves" at DRESB is not modelled, as C-DM14 states for DF0 (am_drive.c:708).
 
-### D5 - Two drives selected at once: a declared convention (M4 a)
+### D5 - Two drives selected at once: a declared convention, decided in the bus (M4 a; review C-1)
 
-1. No source says what DKRD and INDEX carry with two drives selected [G0 2, G4]. The model's convention [CONV]: **the lowest-numbered selected, spinning, loaded drive delivers its read word and its index pulse to the controller; the others deliver nothing.** The sense lines follow D4.4.
-2. A counter in the bus, `twosel`, counts the word boundaries at which a second selected, spinning, loaded drive was suppressed. It is hashed (group 5, D7) so that two runs agree on it; it is printed by the exporter's summary. Register row R-XD-TWOSEL.
-3. Writes follow node01AA ("Data is written only to selected drives") without convention: every selected, spinning, loaded drive stores the presented word.
+1. No source says what DKRD and INDEX carry with two drives selected [G0 2, G4]. The model's convention [CONV]: **the lowest-numbered serving drive (selected, spinning, loaded) delivers its read word and its index pulse; the others deliver nothing.**
+2. **The bus decides**, in its dispatch at a match (D4.7), not the drive: the drive gains no bus pointer and calls no am_bus_* function (check_bus_discipline.sh; ADR-0061 D4.4). For each due unit the bus computes `deliver` = no lower-numbered attached unit is serving, and calls the drive's boundary entry with it (a flag argument of a new entry am_drive_word_boundary_ex; the unit-less am_drive_word_boundary keeps its signature and means deliver = 1). With deliver = 0 the drive does everything but the two deliveries (am_drive.c:575, :592).
+3. `twosel` (bus, uint32_t, SATURATING at UINT32_MAX as bad_sectors saturates, am_drive.c:465 (review N-7)) counts the boundaries the bus called with deliver = 0. A boundary of a suppressed unit COUNTS whether or not it is in the write branch: suppression is about reads, writes follow node01AA's "Data is written only to selected drives" (every serving drive stores the presented word) [SRC].
+4. M4 b's cost as stated at Gate 0 ("a stream no software can use") was an unflagged inference (review N-11); it is [INF].
 
 ### D6 - The machine's entries take a drive (ADR-0061 D6; ADR-0063 D2(e); ADR-0069 D3)
 
-1. New entries with a unit argument (0..3): insert, eject, writes-quiet, medium identity, and a read of the drive's light state (motor latch, last_write_cck) for P3's menu. Unit 0 is DF0; a unit above the profile's ext_drives is AM_ERROR_INVALID_ARGUMENT. Today's unit-less entries stay and mean DF0, so every caller and test is unchanged (the ADR-0020 D4 pattern).
-2. The medium's write tap and the track-write tap gain the unit in their callback; the unit-less setters stay and receive DF0's events only.
+1. New entries with a unit (0..3): insert, eject, writes-quiet, medium identity. A unit above ext_drives is AM_ERROR_INVALID_ARGUMENT. The unit-less entries mean DF0.
+2. The read of a drive's light state (motor latch, last_write_cck) is DEFERRED to P3, its consumer (review N-8).
+3. The taps: under XD the line (am_line_attach, am_machine.c:1152-1153) attaches unit taps for BOTH streams - the medium's sector write tap and the track-write tap - whose callbacks take the unit; for units 1..3 the unit is folded FIRST, as a one-byte FNV input, before the fields DF0's fold carries; DF0's fold is unchanged (two 16-bit FNV inputs for the track tap, :1117-1118; the record and bytes for the sector tap, :1100-1107). The unit-less setters keep receiving DF0's events (review C-2).
 
-### D7 - The hash (ADR-0069 amendment)
+### D7 - The hash (ADR-0069 amendment; review C-2)
 
-1. With no external drive attached, every group hash is computed exactly as today, so the DF0 profile's barrier hash stream is byte-identical (D9).
-2. For each attached external drive, its fields (the group-0 word and group-5 scalars DF0 has, in DF0's order) are folded at the END of group 5, DF1 first, followed by the twosel counter; the track-write stream carries the unit in each folded word. Nothing is folded for an unattached drive.
+1. With no external drive attached, every group is computed exactly as today, in the XD build too.
+2. For each attached external drive, DF1 first, at the end of group 5: exactly DF0's group-0 drive word (am_machine.c:1362) followed by exactly DF0's group-5 list (am_machine.c:1416-1420: chng, prev_pins, rot_hold, word, trk_cyl, trk_side, trk_valid, wspan_first, wspan_len, wspan_last, recording, last_write_cck, bad_sectors, trk_len, next_boundary_cck, medium present, medium_id); then `twosel`, `drv_next`, and (D-PBON) `pb6_next` and `pb6_watch` or `pbon_sel3`. The drives' sel_pin is identity and is hashed once per attached unit after its list. Their streams reach group 5 through D6.3.
+3. check_hash_coverage.sh: its coverage table gains entries for am_machine_t.ext, am_bus_t.ext, drv_next, twosel, the D-PBON fields, am_drive_t.sel_pin; clause (4) (the track-write tap called once in src/) is amended to the unit tap's one call; a per-member perturbation test on ext[0] (each member changed alone changes the barrier hash) is added.
 
-### D8 - The exporter (refexport, the new machine's build)
+### D8 - The exporter (refexport_xd; review C-5)
 
-1. A profile argument (`--profile a500_pal | a500_pal_df1 | a500_pal_df1_df2 | a500_pal_df1_df3`), default a500_pal. The Reference build refuses any other value.
-2. The script's `disk insert` takes an optional unit (`df0`..`df3`), DF0 when absent, so every existing script and golden reads as today; its log line names the unit only when it is not DF0.
+1. `--profile` is R0512's (per-field host time, refexport_main.c:12, :30; refexport.h:56; refexport.c:592) and is not reused. The machine profile is chosen by a new option, `--machine-profile a500_pal | a500_pal_df1 | a500_pal_df1_df2 | a500_pal_df1_df3`, which exists only in refexport_xd (refexport_main.c in scope); default a500_pal.
+2. The script's `disk insert` takes an optional unit `df0`..`df3`, DF0 when absent. The exporter's state keeps, per attached unit, its own pair of medium buffers and its `inserted` pointer, with R0525's exclusive-writer rule applied per unit (refexport.c:97-99, :270-288). The log line is today's for DF0 and names the unit otherwise; a unit not in the profile is a script error.
 
 ### D9 - What does not change
 
-- The Frozen Reference (reference/), its golden output, the Oracle tool and its epsilon = 0.
-- The DF0 profile's output: frames, audio, progress, the per-cycle bus trace and the barrier hash stream are byte-identical to the pre-ADR machine's with AM_EXT_DRIVES on; with it off, the images are cmp-identical.
-- src/hal/ and the board: nothing in R0570 (P2, P3).
-- ADR-0031's controller: unchanged (D5 is in the bus, not the controller).
+- The Frozen Reference, its golden output, the Oracle tool and its epsilon = 0.
+- The DF0 profile's output: frames, audio, progress, the per-cycle bus trace and the barrier hash stream are identical to the pre-ADR machine's in the XD build; without the option, the images are identical as D3.2 states.
+- src/hal/: nothing but the one option line of D3.4.
+- ADR-0031's controller: unchanged.
 
 ## Amends / Annotates (dated notes at ratification)
 
 | ADR | clause | how |
 |---|---|---|
-| ADR-0020 | D2 "Today the controlled set is the video standard alone" (:78); D3 "Two profiles ship" (:80); §15.2 table row "storage devices" (:128) | Amendment A1: D2 here |
-| ADR-0055 | D1's configuration (status line :3; option (iii) "Out of scope"); register row "D1's configuration" (:385) | Amendment A2: the configuration is the profile's; (iii) in scope for standard drives; the row's trigger fired |
-| ADR-0061 | D3.1 (the internal drive's wiring), D3.4-D3.6 (pins and sense), D4.4, D6 (the three entries), A1 closure row P7 (:1158), "Future implications" on DF1-DF3 | Amendment A3: D4-D6 here |
-| ADR-0069 | the hash groups (D3, D4) | an amendment: D7 here |
-| ADR-0063 | D2(e), the medium's write tap | annotated: D6.2 here |
-| ADR-0015 | D8, wiring set once at init | annotated: the three wirings are made at init, by the profile |
+| ADR-0020 | D2 "Today the controlled set is the video standard alone" (:78); D3 "Two profiles ship" (:80); §15.2 row "storage devices" (:128) | Amendment A1: D2 here |
+| ADR-0055 | D1's configuration (:3) and option (iii); **D2 row "SEL0* = 1" and D3** (the chipset applies the select); **SRC-DK1** (:384): "source conflict, no model impact, PROPOSED" becomes "load-bearing from ADR-0090; resolved for node0111 by rule B-ii (Context 3)"; register row "D1's configuration" (:385), trigger fired | Amendment A2 |
+| ADR-0061 | D3.1, D3.4-D3.6, D4.4, D6; A1's closure table (P7 replaced by P7a-P7d under D-PBON); "Future implications" on DF1-DF3 | Amendment A3 |
+| ADR-0022 | D2 (CIA-A port A input composed by the chipset); under D-PBON (a), CIA-B's CRA/TAHI writes as drive events; its Amendment A1 (R0561, held): the rebase obligation of D4.6 (a) | annotated |
+| ADR-0069 | the groups (D3, D4), check (4) | an amendment: D7 here |
+| ADR-0063 | D2(e), the medium's write tap | annotated: D6.3 |
+| ADR-0015 | D8, wiring set once at init | annotated |
 
-## Alternatives considered
+## Alternatives considered (Manifest §7.5; review C-7)
 
-- A Reference extension (2026-11-16 option C): needs a ruling creating a "Reference extension" release kind (Manifest §2.3.1); not chosen ("a: profilo di macchina").
-- The drives always compiled in (M1 a): one code shape; rejected by his M1 b (default images would change at P1).
-- A per-drive compare loop: +2.8 % host with nothing attached; rejected (Context 5).
-- NTSC objects too (M3 b): four objects no image uses; rejected by M3 a.
-- Every selected drive delivers, the AND of the streams (M4 b): still unsourced, more work, an unusable stream; rejected by M4 a.
-- A settings field set from the card instead of profile objects: contradicts ADR-0020 D1; rejected.
+- **Where the drives' variance lives**: a Reference extension (option C of 2026-11-16, needs a Manifest ruling) - not chosen ("a: profilo di macchina"); always compiled (M1 a) - rejected by M1 b.
+- **Where the sense value is composed**: (i) in the chipset, which would need the chipset to read the bus's drives (forbidden direction, ADR-0061 D3.6); (ii) in the bus (chosen): the bus already owns the wiring and composes for a bench bus; (iii) in each drive, ANDing into a shared word (a drive reading another's output; rejected).
+- **Where the hash of the externals goes**: (i) new groups 8-10 (would change the chain's length and so the DF0 profile's barrier hash; rejected); (ii) appended to group 5 only when attached (chosen: DF0 unchanged).
+- **The PBON route**: (a) the watch, (b) a convention with a trigger (D-PBON, his); (c) a per-colour-clock PB6 poll (rejected: violates D4.7's one load and one compare); (d) a CIA callback into the bus (rejected: check_bus_discipline.sh).
+- **Where the two-selected suppression lives**: (i) in the drive, reading another drive (rejected, C-1); (ii) in the bus's dispatch with a flag (chosen); (iii) in the chipset, ignoring a second delivery in the same CCK (rejected: the chipset cannot tell units apart and the boundaries of two units need not coincide).
+- **The schedule**: per-unit compare loop (+2.8 % [HOST-T]; rejected).
+- **NTSC objects** (M3 b), **every selected drive delivers** (M4 b), **a settings field** (contradicts ADR-0020 D1): rejected.
 
 ## Consequences
 
-- The DF0 profile is proved byte-identical on the host; the new code is off in every default image until P3.
-- A machine with external drives has less guest RAM, as Kickstart mounts each drive [MODEL].
-- The board's cost of D4.7 is unmeasured until P3's sitting (rule L on Spooky Town).
+- The DF0 profile is proved identical on the host; the new code is off in every default image until P3.
+- A machine with external drives has less guest RAM [MODEL].
+- The board cost of D4.7 (and of D-PBON (a)'s watch if chosen and armed) is unmeasured until P3's sitting.
 
-## Acceptance obligations (host; the specification's section 12 lists the tests)
+## Acceptance obligations (host; the specification's section 12)
 
-1. Default images and libraries cmp-identical to 2b1a3c27's without AM_EXT_DRIVES.
-2. With AM_EXT_DRIVES and the DF0 profile: the host Oracle at epsilon = 0 on the three titles; the per-cycle bus trace equal to the default library's; the barrier hash streams equal to the default library's.
-3. Each Authorized fact of Context 1 a host test; D5's convention and counter a host test.
-4. Kickstart 1.3 with each of the four profiles: Context 4's facts re-measured (counts and hashes only; no ROM or ADF byte, no pixel).
-5. Two runs of each external-drive profile identical at every barrier.
-6. The object code of the bus's per-colour-clock function compared with the default build's (the hot-loop layout risk, G0 K2).
+1. The identity of D3.2.
+2. In the XD build with the DF0 profile: the host Oracle at epsilon = 0 on the three titles; the per-cycle bus trace and the barrier hash streams equal to the default library's.
+3. Every Authorized fact of Context 1-4 a host test; D5's convention and counter; D4.7's invariant and its refusals, with mutants (the recompute dropped after a pins event, after an insert, after DRESB) that must fail; D-PBON's chosen option's own tests.
+4. D1.3 (b)'s facts at this commit.
+5. Two runs of each external-drive profile identical at every barrier; the cores variant equal to the single-core one.
+6. An OBLIGATION, not a test (review N-9): the object code of the per-colour-clock function in the XD board build is compared with the default build's and the difference explained in the Gate 3 record.
 
 ## Register rows it opens
 
-R-XD-PROFILE, R-XD-TWOSEL, R-XD-LIGHT, R-XD-BLINK, R-XD-NUMBERS, R-XD-525, R-XD-HOTPLUG (EXTERNAL_DRIVES_MILESTONE_STATE.md, Register). R-XD-BOOTORDER and R-XD-PERSIST are P2's.
+R-XD-PROFILE, R-XD-TWOSEL, R-XD-LIGHT, R-XD-BLINK, R-XD-NUMBERS, R-XD-525, R-XD-HOTPLUG, and **R-XD-PBON** if D-PBON is (b), **H-XD1** (the watch's now + 1, as H-DT1) if (a). SRC-DK1 is restated (ADR-0055 A2).
 
 ## Gaps (unsourced, stated)
 
-- The value of a sense line with two drives selected (INF: the AND).
-- What DKRD and INDEX carry with two selected (CONV, D5).
-- Whether DRESB clears an external drive's change latch (kept, as DF0's).
-- An identification stream after the 32nd bit (moot for $FFFF FFFF).
-- That the first external drive is always DF1 (INF from node0110).
-- The real polling rate of trackdisk (the model's only).
+- The sense lines' value with two drives selected [INF: AND].
+- DKRD and INDEX with two selected [CONV, D5].
+- Whether DRESB clears an external drive's change latch.
+- The identification stream after bit 32 (moot for $FFFF FFFF).
+- That all three selects reach the A500's DB23 [INF; node00FB "Not all select lines may be implemented"].
+- That the first external drive is always DF1 [INF from node0110].
+- The real polling rate of trackdisk.
+- What Kickstart 1.3 does with two drives selected.
+- The board's cost.
 
 ## Questions for Francesco
 
-None open at Gate 1: his answers G1, M1, M3, M4 are this text's premises; M2 is the session's. Ratification after the blind Gate 2.
+- **D-PBON** (D4.6): option (a) or (b). The question, in Italian, neutral, with the recommendation marked: docs/gate2/domande.txt. G1, M1, M3, M4 are this text's premises; M2 is the session's.
 
 ## Revision log
 
 - revision 1, 2026-11-24: drafted at R0570's Gate 1 from the Gate 0 record and his answers.
+- revision 2, 2026-11-24: Gate 2 attempt 1 (BLOCKED) reworked: B-1 (D4.6 both options, his decision), B-2 (Context 3, D4.3 [INF], SRC-DK1), C-1 (D5.2-D5.3), C-2 (D6.3, D7), C-3 (D4.7), C-4 (D3.2), C-5 (D8), C-6 (Scope, D3.4, D9), C-7 (D4.4, Amends, Alternatives), C-8 (D1.3 (b)), C-9 (Questions), N-2, N-3, N-4, N-6, N-7, N-8, N-9, N-10, N-11 (docs/gate2/response_1.txt).

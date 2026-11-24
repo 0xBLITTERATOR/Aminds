@@ -1,8 +1,8 @@
-R0570 - SPECIFICATION (Gate 1 draft, revision 1, 2026-11-24): the external drives DF1-DF3 in the machine, behind AM_EXT_DRIVES
+R0570 - SPECIFICATION (Gate 1 draft, revision 2, 2026-11-24): the external drives DF1-DF3 in the machine, behind AM_EXT_DRIVES
 
-Status: DRAFT for a blind Gate 2. Not ratified. It specifies ADR-0090 (draft: ../docs/adr_0090_draft.txt) at the code level. Where it and the ADR disagree, the ADR wins and this file is fixed.
+Status: DRAFT for the second blind Gate 2 (attempt 1 BLOCKED; docs/gate2/blind_review_1.md; dispositions docs/gate2/response_1.txt). Not ratified. It specifies ADR-0090 revision 2 (../docs/adr_0090_draft.txt) at the code level. Where it and the ADR disagree, the ADR wins and this file is fixed. Section 5.5 carries BOTH options of D-PBON, [his decision, D-PBON]; Gate 3 implements the one he chooses and deletes the other.
 Tree: every file:line is at main 2b1a3c27.
-Grades: [SRC] Authorized source sentence; [MODEL] the ROM on the model; [INF] inference; [CONV] convention; [REPO] repository fact; [DECIDE-G3] a detail Gate 3 fixes within the stated bound.
+Grades: [SRC] Authorized source sentence; [MODEL] software on the model; [HOST-T] host wall time; [INF] inference; [CONV] convention; [REPO] repository fact; [DECIDE-G3] a detail Gate 3 fixes within the stated bound, recorded in its Gate 3 record.
 
 ======================================================================
 0. TERMS
@@ -10,102 +10,120 @@ Grades: [SRC] Authorized source sentence; [MODEL] the ROM on the model; [INF] in
   unit           0..3; 0 is DF0 (the internal drive), 1..3 are DF1..DF3.
   attached       a unit the profile wires: unit 0 always; unit u (1..3) iff u <= profile->ext_drives.
   selected       a unit whose own select line reads low on am_chipset_disk_drive_pins.
-  serving        selected, motor latch on, medium present (the state in which today's DF0 delivers words, am_drive.c:942-952).
+  serving        selected, motor latch on, medium present (the state in which DF0 delivers words today, am_drive.c:942-952).
   XD build       a compile with AM_EXT_DRIVES defined. The DEFAULT build has it undefined.
 
 ======================================================================
 1. THE BUILD OPTION (ADR-0090 D3)
 ======================================================================
-1.1 Every change below is inside #ifdef AM_EXT_DRIVES (or its #else keeping today's text). Without the macro, the preprocessed text of every machine translation unit equals 2b1a3c27's [checked by 12.1].
-1.2 Host (CMakeLists.txt): new libraries aminds_machine_xd (AM_EXT_DRIVES) and aminds_machine_cores_xd (AM_CORES AM_EXT_DRIVES), built from the same sources as aminds_machine and aminds_machine_cores (CMakeLists.txt:75-99, the precedent); refexport_core_xd and the executable refexport_xd linked against aminds_machine_xd with RX_NEW_MACHINE=1 (as refexport_core_new, CMakeLists.txt:2208). No existing target changes.
-1.3 Board (src/hal/rpi4/CMakeLists.txt): option AMINDS_EXT_DRIVES, default OFF, passes AM_EXT_DRIVES to the machine sources only. R0570 adds the option and nothing else on the board; it is not turned on in any delivered image (P3 does that).
+1.1 Every change in src/machine/ and include/aminds/ is inside #ifdef AM_EXT_DRIVES (with #else keeping today's text where a line is replaced).
+1.2 Host (CMakeLists.txt): new libraries aminds_machine_xd (AM_EXT_DRIVES) and aminds_machine_cores_xd (AM_CORES AM_EXT_DRIVES) from the same sources as aminds_machine and aminds_machine_cores (CMakeLists.txt:75-99, the precedent); refexport_core_xd and the executable refexport_xd linked against aminds_machine_xd with RX_NEW_MACHINE=1 (as refexport_core_new, CMakeLists.txt:2208). No existing target changes.
+1.3 Board: ONE line in src/hal/rpi4/CMakeLists.txt, option(AMINDS_EXT_DRIVES ... OFF), which adds AM_EXT_DRIVES to the machine sources' compile definitions only. It is the only src/hal/ change; no delivered image turns it on before P3. The 12.8 obligation's board build uses it ON.
 
 ======================================================================
 2. THE PROFILE (ADR-0090 D2; ADR-0020 Amendment A1)
 ======================================================================
-2.1 include/aminds/am_machine.h, am_machine_profile_t (:54-79): under AM_EXT_DRIVES, a second member `uint8_t ext_drives; /* 0..3, consumed by am_machine_init_with_profile */`.
-2.2 Objects (src/machine/am_machine.c, beside the two existing): under AM_EXT_DRIVES, am_machine_profile_a500_pal and _ntsc carry ext_drives 0; new const objects am_machine_profile_a500_pal_df1 (1), am_machine_profile_a500_pal_df1_df2 (2), am_machine_profile_a500_pal_df1_df3 (3), all PAL.
-2.3 am_machine_init_with_profile (am_machine.h:242) refuses a profile with ext_drives > 3 (AM_ERROR_INVALID_ARGUMENT) before touching the machine.
-2.4 am_machine_init unchanged: it means am_machine_profile_a500_pal.
+2.1 am_machine_profile_t (am_machine.h:54-79), XD: a second member `uint8_t ext_drives; /* 0..3, consumed by am_machine_init_with_profile */`.
+2.2 Objects (am_machine.c), XD: am_machine_profile_a500_pal and _ntsc with ext_drives 0; new am_machine_profile_a500_pal_df1 (1), _pal_df1_df2 (2), _pal_df1_df3 (3).
+2.3 am_machine_init_with_profile (am_machine.h:242) refuses ext_drives > 3 (AM_ERROR_INVALID_ARGUMENT) before touching the machine.
+2.4 am_machine_init unchanged in meaning.
 
 ======================================================================
-3. THE MACHINE STRUCT AND ITS WIRING (ADR-0090 D4.1)
+3. THE STRUCT AND THE WIRING (ADR-0090 D4.1, D4.2)
 ======================================================================
-3.1 am_machine_t (am_machine.h:125): under AM_EXT_DRIVES, `am_drive_t ext[3];` immediately after `drive`. The padding before Denise and the assert at am_machine.h:178-179 stay; Gate 3 records the new offsetof(am_machine_t, denise) in both the XD and the XD+cores builds.
-3.2 am_machine_init_with_profile: for u = 1..3, am_drive_init(&ext[u-1]) always (so an unattached unit is a defined, idle drive); for u <= ext_drives, am_bus_drive_attach_unit(&bus, u, &ext[u-1]) after DF0's attach (am_machine.c:142-146).
-3.3 am_bus_t (include/aminds/am_bus.h): under AM_EXT_DRIVES, `struct am_drive *ext[3];` (NULL = unattached) and `uint64_t drv_next;` (section 6).
-3.4 am_bus_drive_attach_unit(bus, unit 1..3, drive): sets the unit's select bit (section 4.1), the video standard (as am_bus_drive_attach does, am_bus.c:1021-1040), the wiring, then recomputes drv_next. Wiring is made only at init (ADR-0015 D8).
+3.1 am_machine_t (am_machine.h:125), XD: `am_drive_t ext[3];` immediately after `drive`; the padding before Denise and the assert at am_machine.h:178-179 stay; Gate 3 records offsetof(am_machine_t, denise) in the XD and XD+cores builds.
+3.2 am_machine_init_with_profile, XD: for u = 1..3, am_drive_init_unit(&ext[u-1], u) ALWAYS (each unit a defined, idle drive with sel_pin = $08 << u, external = 1); for u <= ext_drives, am_bus_drive_attach_unit(&bus, u, &ext[u-1]) after DF0's attach (am_machine.c:142-146).
+3.3 am_bus_t (am_bus.h), XD: `struct am_drive *ext[3];` (NULL = unattached), `uint64_t drv_next;`, `uint32_t twosel;`, and D-PBON's fields (5.5).
+3.4 am_bus_drive_attach_unit(bus, unit 1..3, drive): the video standard (as am_bus_drive_attach, am_bus.c:1021-1040), the wiring, then the recompute of 6.2. Wiring only at init (ADR-0015 D8).
 
 ======================================================================
 4. THE DRIVE (ADR-0090 D4.2, D4.3)
 ======================================================================
-4.1 am_drive_t gains (under AM_EXT_DRIVES) `uint8_t sel_pin;` - $08 for DF0 (set by am_drive_init), $10/$20/$40 for DF1/DF2/DF3 (set at attach) - and `uint8_t external;` (0 for DF0, 1 otherwise). Both are IDENTITY (like trk_len, am_drive.h:236-246), not state: am_drive_reset keeps them. They are placed so that the cross-instance comparison range (ADR-0061 D7.1(e), "cyl-to-end") still covers every state field [DECIDE-G3: the exact position, with the comparison test amended where it lives].
-4.2 am_drive.c: every test of AM_DRIVE_PIN_SEL0 (:794, :795, :952) becomes a test of drive->sel_pin. The stored pins (prev_pins, :866; the reset value AM_DRIVE_PINS_AT_RESET, :627, :665, becomes the unit's mask too) are masked with (AM_DRIVE_PIN_MASK & ~AM_DRIVE_PIN_SEL0) | sel_pin, which is $8F for DF0 (unchanged).
-4.3 am_drive_sense_bits (:977-1006), for an EXTERNAL drive only: RDY* (PA5) low when the motor latch is OFF (the Amiga-standard identification, $FFFF FFFF after node0111's inversion) [SRC node0111, node01AA RDY-]; with the motor on, as DF0 (low iff a medium is present) [SRC node0110 pin 1]. CHNG*, TK0*, WPRO* as DF0's. DF0 unchanged (C-DK2).
-4.4 Nothing else in the drive changes: the motor latch at its own select's falling edge, the step, the change latch, the track synthesis, the write branch, the decode, the boundary arithmetic (am_drive.c:500-960) are the same code for every unit [SRC node018F, node01AA: "the system can control all four motors using only one signal"].
+4.1 am_drive_t, XD: `uint8_t sel_pin;` ($08 by am_drive_init; $10/$20/$40 by am_drive_init_unit) and `uint8_t external;` (0 / 1). IDENTITY, not state, like trk_len (am_drive.h:240-249): am_drive_reset and am_drive_dresb keep them. Placed inside the "cyl-to-end" range the cross-instance comparison covers (ADR-0061 D7.1(e)) [DECIDE-G3: the position; the comparison test amended where it lives].
+4.2 am_drive.c: every test of AM_DRIVE_PIN_SEL0 (:794, :795, :952) tests drive->sel_pin. The stored pins (prev_pins, :866) are masked with (AM_DRIVE_PIN_MASK & ~AM_DRIVE_PIN_SEL0) | sel_pin, i.e. $8F for DF0 (unchanged); the reset value AM_DRIVE_PINS_AT_RESET (:627, :665) likewise per unit.
+4.3 am_drive_sense_bits (:977-1006), for an EXTERNAL drive only: RDY* (PA5) low when the motor latch is OFF [INF: the Amiga-standard identification $FFFF FFFF after node0111's inversion, constant over the 32 iterations of node01AB:20-32; SRC-DK1 resolved for node0111, ADR-0090 Context 3]; with the motor on, as DF0 (low iff a medium is present) [SRC node0110 pin 1; node01AA:33-35]. CHNG*, TK0*, WPRO* as DF0's. DF0 unchanged (C-DK2).
+4.4 New entry am_drive_word_boundary_ex(drive, chipset, now, int deliver): the boundary of today (am_drive.c:500-600) with the calls am_chipset_disk_input (:575) and am_chipset_disk_index (:592) made only when deliver != 0. am_drive_word_boundary(drive, chipset, now) = _ex(..., 1). am_drive.c gains no bus pointer and calls no am_bus_* function.
+4.5 Nothing else in the drive changes (the motor latch at its own select's fall, the step, the change latch, the synthesis, the write branch, the decode) [SRC node018F; node01AA "the system can control all four motors using only one signal"].
 
 ======================================================================
-5. THE CHIPSET AND THE BUS: PINS, SENSE, PBON (ADR-0090 D4.4-D4.6)
+5. PINS, SENSE, PBON (ADR-0090 D4.4-D4.6)
 ======================================================================
-5.1 am_chipset_disk_drive_pins (am_chipset.c:3690-3712): under AM_EXT_DRIVES also reads PB4, PB5, PB6 through am_cia_port_b_pin (PBON included, as its comment says, :3684-3687), bits $10/$20/$40. Its floating value stays $8F without XD; with XD the floating value is $FF [DECIDE-G3: confirm no caller depends on $8F's upper bits; the only callers are the drives, am_drive.c:792].
-5.2 am_bus_drive_sense_bits (am_bus.c:1048-1054) under XD: let p = am_chipset_disk_drive_pins(bus->chipset); value = $3C; for each attached unit u with (p & sel_pin_u) == 0: value &= am_drive_sense_bits(unit u). With NO drive attached (a bench bus): $38 when (p & $08) == 0, else $3C - exactly today's composed result (am_chipset.c:3636-3646 with the $38 constant) [REPO].
-5.3 am_chipset_disk_sense (am_chipset.c:3650-3668) under XD: value = sense_bits (the bus has applied the selects); tests/check_disk_sense_structure.sh is amended where it lives to pin the XD branch too.
-5.4 am_bus_drive_pins_event (am_bus.c:1072-1078) under XD: calls am_drive_pins_event for DF0, then each attached external unit in order; the first failing status is returned after every unit has been told [DECIDE-G3: or stop at the first; both are deterministic; record the choice]. Then drv_next is recomputed (6.2).
-5.5 PBON on PB6 (ADR-0061 A1 row P7, :1158): under XD and only with DF3 attached, the CIA-B timer-A underflow path that toggles or pulses PB6 under CRA PBON raises am_bus_drive_pins_event at the colour clock of the change, by the same route E-DT1 uses for PB7 (ADR-0061 A1; tests/check_drive_event_closure.sh is amended where it lives to add the row) [SRC node0135].
+5.1 am_chipset_disk_drive_pins (am_chipset.c:3690-3712), XD: also PB4, PB5, PB6 through am_cia_port_b_pin (PBON included, its comment, :3684-3687), bits $10/$20/$40. Its floating value is $FF in XD [REPO: its only callers are the drives through the bus, am_drive.c:792, and, XD, the bus; Gate 3 re-greps].
+5.2 am_bus_drive_sense_bits (am_bus.c:1048-1054), XD: p = am_chipset_disk_drive_pins(bus->chipset); with NO drive attached (a bench bus): $38 if (p & $08) == 0, else $3C (today's composed result, am_chipset.c:3636-3668) [REPO]; otherwise value = $3C, and for each attached unit u with (p & sel_pin_u) == 0, value &= am_drive_sense_bits(u).
+5.3 am_chipset_disk_sense (am_chipset.c:3650-3668), XD: value = sense_bits (the select applied by the bus). tests/check_disk_sense_structure.sh amended where it lives to pin the XD branch (its literal $3C mask and the call's one-line form).
+5.4 am_bus_drive_pins_event (am_bus.c:1072-1078), XD: am_drive_pins_event for DF0, then each attached unit in order; every unit is told even after a refusal; the first refusal is returned; then 6.2's recompute.
+5.5 PB6 = SEL3* moved by timer A: [his decision, D-PBON]. The paths: P7a CIA-B CRA write (PBON set/cleared, OUTMODE changed, or START set: toggle high, am_cia.c:753-756); P7b CIA-B TAHI write in one-shot (load and start, am_cia.c:610-628); P7c timer-A underflow (am_cia.c:99-123); P7d the pulse's fall at the next E tick (am_cia.c:138-139). P7c-P7d run in am_chipset_tick's E tick (am_chipset.c:8268-8269), before the drive compare (am_bus.c:130, :176).
+   (a) THE PB6 WATCH.
+     5.5a.1 Fields (am_bus_t, XD): uint8_t pb6_watch; uint64_t pb6_next (UINT64_MAX while not watching).
+     5.5a.2 Chipset query (XD): int am_chipset_pb6_timer_driven(const am_chipset_t *) = (cia_b.cra & AM_CIA_CR_PBON) != 0. The bus reads no CIA field.
+     5.5a.3 Site A (am_memory.c:755-757), XD: after a successful CIA-B write to AM_CIA_REG_CRA or AM_CIA_REG_TAHI, if memory->bus is attached: am_bus_drive_pbon_write(bus). That entry, only if ext[2] != NULL: raises am_bus_drive_pins_event (P7a, P7b), then sets pb6_watch = am_chipset_pb6_timer_driven(chipset), pb6_next = pb6_watch ? next E tick strictly after now : UINT64_MAX, then 6.2. With ext[2] == NULL it returns at once.
+     5.5a.4 Site B (the RESET clause, am_machine.c:829) and am_bus_drive_attach_unit(…, 3, …) recompute pb6_watch and pb6_next likewise.
+     5.5a.5 The watch (in 6.1's dispatch, AFTER every due boundary at `now` has been served): if now == pb6_next: p = am_chipset_disk_drive_pins; if (p & $40) != (ext[2]->prev_pins & $40), am_bus_drive_pins_event; pb6_next += AM_TIMING_E_PERIOD_CCK; recompute 6.2. (P7c, P7d.)
+     5.5a.6 Anchor: the event is raised after the E tick at `now` and after every boundary at `now`, so every attached drive's next_boundary_cck > now and am_drive_pins_event's rot_hold = next_boundary_cck - (now + 1) lies in 0..111 (I-2) [REPO: am_drive.c:878-904]. H-XD1: the drive sees the timer's edge at now + 1, as H-DT1 for PB7.
+     5.5a.7 Cost: ext[2] NULL: zero per colour clock (pb6_next stays UINT64_MAX; 6.2's minimum is the units'); ext[2] set, PBON clear: zero; PBON set: one extra match every 5 colour clocks while it stays set.
+     5.5a.8 R0561 (ADR-0022 A1, held): its am_chipset_disk_drive_pins reads an exact copy of CIA-B (r0561-gate3 am_chipset.c:3505-3513); the release that lands second makes 5.5a.5's read exact either through that copy or by R0561's horizon (am_cia_horizon, r0561-gate3 am_cia.c:260-285) returning 1 for CIA-B while pb6_watch is set, measured and recorded at its Gate 3; R0561's register row is annotated at this release's freeze.
+     5.5a.9 Closure: ADR-0061 A1's row P7 is replaced by P7a, P7b (site A, CRA/TAHI), P7c, P7d (the watch). tests/check_drive_event_closure.sh: clause (1) gains `cra`, `ta.pb_toggle`, `ta.pb_pulse` (assigned only in am_cia.c); clause (5) gains exactly two sites (the watch in am_bus.c; am_bus_drive_pbon_write's call in am_memory.c); new clause (6): pb6_watch and pb6_next are assigned only in am_bus_drive_pbon_write, the site-B recompute, attach and the watch.
+   (b) A DECLARED CONVENTION WITH A TRIGGER.
+     5.5b.1 [CONV] A SEL3* edge made by timer A alone (P7a-P7d) is not a drive event: DF3's motor latch and step are taken at the PRB/DDRB/RESET events only, from the pins read live then (PBON's output included).
+     5.5b.2 DF3's work gate: at each of DF3's word boundaries the bus passes DF3's live SEL3* (from am_chipset_disk_drive_pins) in place of prev_pins' bit, through am_drive_word_boundary_ex's argument set [DECIDE-G3: a second flag or a pins argument]; DF0-DF2 unchanged. Cost: one pins read per DF3 boundary while DF3 spins (one per 112 colour clocks); zero otherwise.
+     5.5b.3 The trigger counter: am_bus_t.pbon_sel3 (uint32_t, saturating, hashed), incremented at site A for every successful CIA-B CRA write with PBON set while ext[2] != NULL (through a bus entry, am_memory.c reads no bus field). Non-zero on a run, or a source showing such software: register row R-XD-PBON fires.
+     5.5b.4 Closure: P7 reads "P7a-P7d: PB6 moved by timer A: not an event [CONV], R-XD-PBON; DF3's work gate reads SEL3* live"; tests/check_drive_event_closure.sh gains a clause pinning DF3's live read at its boundary and pbon_sel3's one writer.
 
 ======================================================================
 6. THE SCHEDULE (ADR-0090 D4.7)
 ======================================================================
-6.1 enter_one_cck (am_bus.c:176) under XD: `if (bus->timing->cck == bus->drv_next)` replaces the DF0 compare. At a match: for DF0 then DF1..DF3 (attached), if cck == am_drive_next_boundary_cck(unit) the unit's am_drive_word_boundary runs (status propagated as today, :177-182). Then drv_next is recomputed.
-6.2 drv_next = the minimum of am_drive_next_boundary_cck over the attached units (UINT64_MAX when none spins). Recomputed at exactly: after a match (6.1), after am_bus_drive_pins_event (5.4), after am_drive_reset / am_drive_dresb of any unit (am_machine.c:260, :804), after an attach (3.4), after insert and eject. No other site can move a unit's next_boundary_cck [REPO: next_boundary_cck is written only in am_drive.c's arm/disarm paths, which those entries reach; Gate 3 lists every writer and checks it in tests/check_drive_event_closure.sh].
-6.3 With only DF0 attached, drv_next == DF0's next_boundary_cck at every colour clock, so the per-cycle behaviour and the bus trace are DF0's of today [checked by 12.3].
+6.1 enter_one_cck (am_bus.c:176), XD: `if (bus->timing->cck == bus->drv_next)` replaces DF0's compare. At a match, for u = 0..3 attached, in order: if cck == am_drive_next_boundary_cck(u): deliver_u = no attached unit v < u is serving (section 7); call am_drive_word_boundary_ex(u, chipset, cck, deliver_u), propagating its status as today (:177-182). Then (D-PBON (a)) the watch 5.5a.5. Then 6.2.
+6.2 THE INVARIANT: drv_next = min over attached units of next_boundary_cck (and pb6_next under D-PBON (a)), UINT64_MAX when none. The recompute is made at exactly: after a match (6.1), after am_bus_drive_pins_event (5.4), after any unit's am_drive_reset / am_drive_dresb (am_machine.c:260, :804), after an attach (3.4), after an insert or an eject (9.1), and (D-PBON (a)) at 5.5a.3-5.5a.5. THE REFUSAL: the recompute and the match return AM_ERROR_NOT_INITIALIZED if an attached unit has next_boundary_cck < cck (it could never be served again), propagated out of enter_one_cck as I-4's refusal is (am_bus.c:163-166). Gate 3 lists every writer of next_boundary_cck (am_drive.c's arm and disarm paths) and checks that each is reached only through an entry followed by a recompute (tests/check_drive_event_closure.sh, a new clause).
+6.3 With DF0 alone attached, drv_next == DF0's next_boundary_cck at every colour clock (12.3).
 
 ======================================================================
 7. TWO DRIVES SELECTED AT ONCE (ADR-0090 D5, M4 a)
 ======================================================================
-7.1 At a unit's word boundary, if a LOWER-numbered attached unit is serving, the unit does not call am_chipset_disk_input or am_chipset_disk_index (am_drive.c:575, :592) and bus->twosel is incremented once for that boundary. Everything else at the boundary runs (rotation, the change of word, the write branch).
-7.2 The check is made through a bus query the drive calls (am_bus_drive_lower_serving(bus, unit)), not by the drive reading another drive [DECIDE-G3: the drive reaches the bus through the chipset today; the route is chosen to keep am_drive.c free of another unit's fields, as am_machine.c:1053-1056 keeps it free of the chipset's].
-7.3 bus->twosel is a uint32_t, reset by am_bus_reset, hashed (8.2).
+7.1 The bus computes, at each due unit's boundary, deliver = (no attached unit with a lower number is serving), reading the units it owns (bus->drive, bus->ext[]) through am_drive.h's existing const accessors or their fields as the bus already reads next_boundary_cck [DECIDE-G3: an accessor am_drive_serving(const am_drive_t *) in am_drive.h, static inline, so am_bus.c reads no new drive field directly].
+7.2 bus->twosel: uint32_t, reset by am_bus_reset, SATURATING at UINT32_MAX, incremented once per boundary called with deliver = 0, whether or not that boundary is in the write branch (writes are not suppressed: every serving unit stores the presented word, node01AA:76-78).
 
 ======================================================================
 8. THE HASH (ADR-0090 D7)
 ======================================================================
-8.1 am_machine.c's barrier hash (:1195-1215, group 0 DF0 word :1362, group 5 :1413-1421): unchanged when ext_drives == 0, in the XD build too.
-8.2 ext_drives >= 1: at the end of group 5, for u = 1..ext_drives in order: the unit's group-0 word (cyl, side, motor, trk_dirty, packed as DF0's, am_machine.c:1362), then the unit's group-5 scalars in DF0's order and widths (trk_cyl, trk_side, trk_valid, last_write_cck, bad_sectors, trk_len, next_boundary_cck, medium present, medium_id); then twosel.
-8.3 The track-write stream (line->trk_stream, ADR-0069 D3): each folded word carries its unit in bits 63-62 of the folded 64-bit value for units 1..3; DF0's fold unchanged [DECIDE-G3: the packing, provided DF0's fold is byte-identical].
+8.1 am_machine.c's barrier hash (group 0 drive word :1362; group 5 :1413-1421): unchanged when ext_drives == 0, XD included.
+8.2 ext_drives >= 1: at the end of group 5 (after LH(line->trk_stream)), for u = 1..ext_drives: the drive word packed exactly as :1362; LH of exactly :1416-1420's list, in order; LH(sel_pin). Then LH(bus.twosel), LH(bus.drv_next), and D-PBON's fields (a: pb6_watch, pb6_next; b: pbon_sel3).
+8.3 Streams: XD am_line_attach (:1152-1153) attaches am_drive_set_write_tap_unit and am_drive_set_track_tap_unit; their callbacks receive the unit; for unit 0 they fold exactly as line_drive_tap (:1099-1107) and line_trk_tap (:1114-1120) do; for units 1..3 they first fold the unit as one byte (am_line_fnv1a64 over a uint8_t), then the same fields. The unit-less setters keep receiving DF0's events only (bench users).
+8.4 tests/check_hash_coverage.sh: the coverage table gains am_machine_t.ext, am_bus_t.ext / drv_next / twosel / D-PBON's fields, am_drive_t.sel_pin / external; clause (4) amended to the unit track tap's one call in src/; a new perturbation test: each member of ext[0] (and each new bus field) changed alone changes the barrier hash.
 
 ======================================================================
 9. THE ENTRIES AND THE TAPS (ADR-0090 D6)
 ======================================================================
-9.1 New, under XD, in am_machine.h beside :705-718: am_machine_disk_insert_unit(m, unit, medium), am_machine_disk_eject_unit(m, unit), am_machine_disk_writes_quiet_unit(m, unit, ...), am_machine_medium_id_unit(m, unit), and am_machine_drive_light(m, unit, int *motor, uint64_t *last_write_cck) (read-only, for P3). A unit > ext_drives -> AM_ERROR_INVALID_ARGUMENT (medium_id: 0). The unit-less entries forward to unit 0.
-9.2 am_drive_set_write_tap / am_drive_set_track_tap (am_drive.h:289, :294): XD adds am_drive_set_write_tap_unit / _track_tap_unit whose callback takes the unit first; the unit-less taps keep receiving DF0's events only.
+9.1 XD, am_machine.h beside :705-718: am_machine_disk_insert_unit(m, unit, medium), am_machine_disk_eject_unit(m, unit), am_machine_disk_writes_quiet_unit(m, unit, ...), am_machine_medium_id_unit(m, unit). A unit > ext_drives: AM_ERROR_INVALID_ARGUMENT (medium_id: 0). The unit-less entries forward to unit 0. Insert and eject end with 6.2's recompute.
+9.2 am_drive_set_write_tap_unit / am_drive_set_track_tap_unit (beside am_drive.h:289, :294): callback (void *ctx, unsigned unit, ...).
+9.3 The light read (motor, last_write_cck) is NOT in R0570: it is P3's, with its consumer.
 
 ======================================================================
 10. THE EXPORTER (ADR-0090 D8)
 ======================================================================
-10.1 tools/refexport/refexport.c: `--profile` (a500_pal default; the three DF profiles only in refexport_xd; the Reference build and refexport_new refuse any other value with a message and a non-zero exit).
-10.2 The script's disk insert (refexport.c:277-286) takes an optional unit `df0`..`df3`; absent = df0; the log line is today's for df0 and names the unit otherwise; a unit not in the profile is a script error.
-10.3 Every golden manifest and every existing script reproduces byte for byte with refexport_new and with refexport_xd --profile a500_pal [checked by 12.2].
+10.1 refexport_main.c, XD exporter only: `--machine-profile a500_pal | a500_pal_df1 | a500_pal_df1_df2 | a500_pal_df1_df3` (default a500_pal); R0512's `--profile FILE` (refexport_main.c:12, :30; refexport.h:56; refexport.c:592) is untouched. refexport and refexport_new do not have the new option.
+10.2 refexport.c, XD: the state (:97-99) holds, per attached unit, its own `medium`, `medium2` and `inserted`; the script's disk insert and eject take an optional unit `df0`..`df3` (absent = df0) and apply R0525's exclusive-writer rule (:270-288) to that unit's pair; the log line is today's for df0 and names the unit otherwise; a unit not in the profile is a script error.
+10.3 Every golden manifest and every existing script reproduces byte for byte with refexport_new and with refexport_xd --machine-profile a500_pal (12.2).
 
 ======================================================================
 11. WHAT DOES NOT CHANGE
 ======================================================================
-reference/; golden/; tools/oracle/; src/hal/ and src/hal/rpi4/ except the option of 1.3; the default library, every default image, every frozen suite.
+reference/; golden/; tools/oracle/; src/hal/ except 1.3's one line; the default library, every default image, every frozen suite.
 
 ======================================================================
 12. TESTS AND CHECKS (Gate 3 writes them in releases/R0570_External_Drives_Profile/tests/)
 ======================================================================
-12.1 IDENTITY: the default host library and the default board images (the shipped recipe, the board-hash image) built at the release commit are cmp-identical to 2b1a3c27's; the machine translation units' preprocessed text without AM_EXT_DRIVES equals 2b1a3c27's.
-12.2 DF0 PROFILE, XD build: the host Oracle at epsilon = 0 on workbench_13, state_of_the_art, capricorn_one against golden/ (regenerated at R0565, commit 33757fb1); refexport_xd --profile a500_pal F lines equal the goldens'.
-12.3 BUS TRACE: the per-cycle bus trace (ADR-0064 D5) of the XD DF0 profile equals the default library's over a stated window of each title [DECIDE-G3: the window, at least the boot to Workbench's quiescence].
-12.4 HASH: the barrier hash stream of the XD DF0 profile equals the default library's at every barrier of the three titles.
-12.5 UNIT FACTS (bench, the XD library): selects PB4-PB6 latch each unit's motor at its own falling edge only; a deselected unit keeps its motor state; the sense AND with one, two, none selected; the standard ID answer over a node01AB 32-cycle sequence reads $FFFF FFFF after inversion; an unattached port reads "no drive present"; PBON on PB6 moves DF3's select and latches its motor; reset and DRESB stop every unit; D5's suppression and counter.
-12.6 KICKSTART (the XD library, each of the four profiles, Workbench 1.3's ADF read in place): the identification burst per external line (field, count); a non-answering unit inert; DF1 mounted, polled; with a diskette in DF1 (an ADF read in place) a mount and track reads; exec's free memory; logged as counts and hashes only, no ROM or ADF byte, no pixel (R-XD-NUMBERS closes here).
-12.7 DETERMINISM: two runs of each external-drive profile identical at every barrier; the cores variant (aminds_machine_cores_xd) equal to the single-core XD library at every barrier.
-12.8 HOT LOOP: the object code of enter_one_cck (or the function GCC inlines it into) in the XD board build compared with the default build's; the difference listed and explained (the rule-L risk is read at P3).
-12.9 STRUCTURE: tests/check_disk_sense_structure.sh, tests/check_drive_event_closure.sh and any check that pins am_drive.c's SEL0* spelling amended where they live for the XD branch; a new check that every XD hunk is inside #ifdef AM_EXT_DRIVES.
+12.1 IDENTITY (default build, no AM_EXT_DRIVES): the board images of the shipped recipe and of the board-hash recipe, `objcopy -O binary`, cmp-identical to 2b1a3c27's; on the host, every machine object after `objcopy --strip-debug` identical to 2b1a3c27's, and the stripped refexport and refexport_new binaries identical. (No cpp -E text identity: the inserted #ifdef lines move the line markers.)
+12.2 DF0 PROFILE, XD: the host Oracle at epsilon = 0 on workbench_13, state_of_the_art, capricorn_one against golden/ (regenerated at R0565, 33757fb1); refexport_xd --machine-profile a500_pal F lines equal the goldens'.
+12.3 BUS TRACE: the per-cycle bus trace (ADR-0064 D5) of the XD DF0 profile equals the default library's, from power-on to Workbench 1.3's quiescence and over the first 3,000 fields of each demo.
+12.4 HASH: the XD DF0 profile's barrier hash stream equals the default library's at every barrier of the three titles.
+12.5 UNIT FACTS (bench, XD): per-unit motor latch at its own select's fall only; a deselected unit keeps its motor state; the sense composition with none, one, two selected, and the bench-bus $38/$3C; the standard identification over node01AB's 32-iteration sequence decodes to $FFFF FFFF after node0111's inversion, an unattached port to $0000 0000; reset and DRESB stop every unit; D5's deliver flag, the counter, its saturation, writes not suppressed; D-PBON's chosen option: (a) every P7a-P7d path raises the event with DF3 attached and none without, the watch disarms when PBON clears, rot_hold in 0..111 at an event raised in the same colour clock as a boundary; or (b) a PBON-made SEL3* fall does not latch DF3's motor, DF3's work gate follows a PBON-held SEL3*, pbon_sel3 counts.
+12.6 THE MERGED WORD (C-3): mutants that drop the recompute after a pins event, after an insert, after DRESB each FAIL a test (the refusal or a lost boundary detected); the unmutated tree passes.
+12.7 KICKSTART (XD, the four profiles, Workbench 1.3's ADF read in place): ADR-0090 D1.3 (b)'s facts, each with its pass condition; the figures recorded (fields, counts, free memory), not asserted; DF1's medium *Eon (The Black Lotus)* disk B read in place; counts and hashes only, no ROM or ADF byte, no pixel, nothing written to a card or an ADF. R-XD-NUMBERS closes here.
+12.8 DETERMINISM: two runs of each external-drive profile identical at every barrier; aminds_machine_cores_xd equal to aminds_machine_xd at every barrier.
+12.9 OBLIGATION, not a test: the object code of enter_one_cck (or the function GCC inlines it into) in the XD board build (1.3) compared with the default build's; the difference listed and explained in the Gate 3 record.
+12.10 STRUCTURE: check_disk_sense_structure.sh, check_drive_event_closure.sh (5.5a.9 or 5.5b.4, and 6.2's clause), check_hash_coverage.sh (8.4), check_bus_discipline.sh (am_drive.c still calls no am_bus_*), each amended where it lives. A release-local check that every XD hunk is inside #ifdef AM_EXT_DRIVES, RETIRED at the freeze (it guards the release's diff, not the tree).
 
 ======================================================================
 13. GAPS (carried from ADR-0090)
 ======================================================================
-Two drives selected: sense lines [INF], DKRD/INDEX [CONV]; DRESB and an external change latch; the ID stream after bit 32 (moot); DF1 first in a chain [INF]; the real polling rate; the board cost (P3).
+Two drives selected: sense lines [INF], DKRD/INDEX [CONV]; DRESB and an external change latch; the ID stream after bit 32 (moot); all three selects on the A500's DB23 [INF; node00FB:35]; DF1 first in a chain [INF]; the real polling rate; Kickstart with two selected; the board cost (P3).

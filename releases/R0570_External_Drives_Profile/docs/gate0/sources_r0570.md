@@ -50,6 +50,36 @@ repeated; only what this release adds is below.
                                                                               summaries and indexes
   'light' (other)    only non-drive senses (colour names, light pen, ring indicator); none bears
 
+  RE-RUN (revision 2, 2026-11-24, Gate 2 N-1) with the protocol's own form (A-iv-bis):
+  `LC_ALL=C /bin/grep -a -l -i -E <pattern> txt/*.txt` in /home/francesco/ahrm_adcd21/. The six
+  patterns above give the SAME node lists. The P1 mechanisms the first sweep had no table for:
+  pattern           hits (node)                                         disposition
+  'PBON'            0146 0147 0148 0149                                 0146:23 "PBON 1 = Timer A output on PB6"
+                                                                        and 0147:18-21 (CRA's bit table) USED
+                                                                        (ADR-0090 Context 4); 0148, 0149 the
+                                                                        same for CRB / PB7 (not P1's)
+                    (node0135, which carries the PB6 override, says "CRx1", not "PBON"; it is in
+                    sources_ground_truth.txt A6; node0136, toggle/pulse, USED, sha256 below)
+  'identification'  000C 0042 0060 00A2 00AB 00AD 010F 0110 0111 018B   0110, 0111 USED (2026-11-16 A5); 010F the
+                    0261 02C8                                           interface's index; the rest are not the
+                                                                        disk ID (chip ID, Zorro, index pages)
+  'daisy'           0110 0112 029B 02B1                                 0110, 0112 USED; 029B, 02B1 Zorro/A3000
+  'DRESB'           00FB 0110 01A9 01AA                                 all four read (2026-11-16 A4; 01AA DRESB-)
+  'INDEX'           00FB 0110 0114 0117 014A 018F 01A9 01AA (the signal) 01AA:45-48 USED; 00FB, 0110, 0114, 01A9 pin
+                                                                        tables; 0117, 014A, 018F the CIA-B FLAG/
+                                                                        index bit; also 0000 (contents), 001E
+                                                                        (BLTxDAT, the word "index"), 0196 (disk
+                                                                        interrupts, read: the index pulse to
+                                                                        CIA-B FLAG, nothing per drive), 019A-019C
+                                                                        (an HTML INDEX= attribute) and the
+                                                                        alphabetic index pages 0240-028A
+  'DKRD'            00FB 0110 0114 01A9 01AA 023D                       01AA:69-71 USED; 023D a glossary line
+  These P1 mechanisms also rest on the sweeps ADR-0055 (R0449) and ADR-0061 (R0462, R0467)
+  recorded for the same signals (releases/R0462_Drive_And_Medium/docs/sources/ahrm_disk_nodes.txt).
+  New pins: node0146 txt sha256 66924b0b5b650da9d2a4fb7a98aaf5c52d898995895c937757fd780aa0da797a;
+  node0147 03b698f77e405420661b699456f6abaaaae08f235d5399e0ce89bc003fe57bdc;
+  node0136 99211b1c2370e513f5960cf2b347d969be5bb0a742e4ad5b08c02f7d7d528701.
+
   Figures (rule A-iv-quater): the outbound links of every node USED here (018F, 0114,
   0110, 01AA, 0192, 0193, 0111, 01AB, 0112, 018E, 018D) were extracted from their HTML;
   none links a Hard_Pics figure node. The ADCD rendering carries this chapter's timing

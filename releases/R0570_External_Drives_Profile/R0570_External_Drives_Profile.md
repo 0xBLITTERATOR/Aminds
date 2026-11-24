@@ -1,6 +1,6 @@
 # R0570 - The external drives DF1-DF3 in the machine, behind the profile and a build option (External Drives P1)
 
-**Status (2026-11-24): Gate 0 DONE; Gate 1 drafts written** (this document, `docs/adr_0090_draft.txt`, `specs/external_drives_machine.txt`), for a blind Gate 2. Nothing ratified. No `src/` change. Nothing on the board.
+**Status (2026-11-24): Gate 2 attempt 1 BLOCKED** (`docs/gate2/blind_review_1.md`: B-1, B-2, C-1..C-9, N-1..N-11); **Gate 1 drafts revised to revision 2** (this document, `docs/adr_0090_draft.txt`, `specs/external_drives_machine.txt`; every finding disposed in `docs/gate2/response_1.txt`). **One decision is his, D-PBON** (PBON's path to SEL3*, ADR-0090 D4.6; the question `docs/gate2/domande.txt`); then a second blind Gate 2. Nothing ratified. No `src/` change. Nothing on the board. *(2026-11-24: this line said the Gate 1 drafts were written for a blind Gate 2, true only until attempt 1's verdict. Fixed, not worked around.)*
 
 **Milestone:** *External Drives* (`EXTERNAL_DRIVES_MILESTONE_STATE.md`), Roadmap v2.4 §9B, APPROVED by Francesco 2026-11-24 ("a: approvo (Recommended)"; `docs/roadmap_v2_4_covering_note.md`). P1 of three. It runs beside SIMD Paths and Native USB Input (his R3, "a: in parallelo ora (Recommended)"). Release numbers are one sequence across the open milestones.
 
@@ -25,7 +25,9 @@
 ## Scope (ADR-0090; his G1 a, M1 b, M3 a, M4 a)
 
 - **In:** DF1-DF3 in `src/machine/` as three more drives of the same code; each drive's own select (PB3-PB6); the Amiga-standard identification answer for the external drives; the sense lines as the AND of the selected drives; the pins event to every drive; PBON's path to SEL3*; one merged earliest-boundary word in the bus; the two-selected convention and its counter; the profile's `ext_drives` and four PAL objects; the machine's entries and taps with a unit; the hash for attached units; the exporter's `--profile` and the script's unit; the host libraries and exporter of the XD build; the board build option AMINDS_EXT_DRIVES, OFF.
-- **All of it behind AM_EXT_DRIVES** (M1 b): the default images and libraries cmp-identical to 2b1a3c27's.
+- **All of it behind AM_EXT_DRIVES** (M1 b): the default board images cmp-identical to 2b1a3c27's (as `objcopy -O binary` images), the host's machine objects identical after `--strip-debug` (the host builds Debug, so DWARF line numbers move; review C-4).
+- **One src/hal/ line**: the board option AMINDS_EXT_DRIVES (OFF) in `src/hal/rpi4/CMakeLists.txt`, nothing else under src/hal/ (review C-6).
+- **PBON's path to SEL3*** (D-PBON): his choice between (a) the PB6 watch and (b) a declared convention with a trigger; both specified (`specs/external_drives_machine.txt` 5.5).
 - **Out:** the board's configuration, mirrors, swaps and boot order (P2); the menu's tabs and lights, the shipped image's switch and the sitting (P3); the Frozen Reference and the goldens; NTSC objects with drives (M3 a); 5.25-inch drives (R-XD-525); hot-plug (R-XD-HOTPLUG).
 
 ## Gates
@@ -34,31 +36,31 @@
 |---|---|---|---|
 | 0 | research, his answers, the model decision | Opus (deviation) | DONE 2026-11-24 (`docs/gate0_research.md`, `docs/gate0/sources_r0570.md`) |
 | 1 | this document, ADR-0090 draft, the specification | Opus (deviation) | drafts written 2026-11-24 |
-| 2 | a blind architecture review of ADR-0090 and the specification; then his ratification | Opus (rule 13) | next (the coordinating session launches it) |
+| 2 | a blind architecture review of ADR-0090 and the specification; then his ratification | Opus (rule 13) | attempt 1 BLOCKED 2026-11-24; revision 2 written; D-PBON to him; attempt 2 next |
 | 3 | the tests of `specs/external_drives_machine.txt` section 12, then the code, on the host | Opus (rule 13) | - |
-| 4 | the acceptance on the host (no sitting) | Sonnet | - |
+| 4 | the acceptance on the host (no sitting) | Sonnet (rule 13's bullets name Gates 2-3; its heading's "Gates 2-4" read as the bullets; review N-10) | - |
 | 5 | the freeze; merged to `main` under rule 4 | Sonnet | - |
 
 ## Acceptance (Gate 1's; the tests are in `specs/external_drives_machine.txt` section 12)
 
-1. **Identity:** without AM_EXT_DRIVES, the default host library and the default board images (the shipped recipe and the board-hash image) are cmp-identical to 2b1a3c27's (12.1).
+1. **Identity:** without AM_EXT_DRIVES, the default board images (the shipped recipe and the board-hash image) are cmp-identical to 2b1a3c27's as binary images; the host machine objects identical after `--strip-debug`; the stripped `refexport` and `refexport_new` identical (12.1).
 2. **The DF0 profile with AM_EXT_DRIVES:** the host Oracle PASSES at epsilon = 0 on *Workbench 1.3*, *State of the Art*, *Capricorn One*; the F lines equal the goldens; the per-cycle bus trace and the barrier hash streams equal the default library's (12.2-12.4).
-3. **The facts:** every AHRM fact ADR-0090 rests on is a passing bench test; the two-selected convention and its counter are tested (12.5).
-4. **Kickstart 1.3** with each of the four profiles: the identification, the mount, the polling, the free memory, a DF1 diskette read, re-measured at the release commit (12.6); R-XD-NUMBERS closes.
-5. **Determinism:** two runs of each external-drive profile identical at every barrier; the cores variant equal to the single-core one (12.7).
-6. **The hot loop:** the per-colour-clock function's object code in the XD board build compared with the default build's, the difference explained (12.8). Rule L itself is read at P3's sitting.
-7. **Structure:** the amended checks pass; every XD hunk is under the macro (12.9).
+3. **The facts:** every AHRM fact ADR-0090 rests on is a passing bench test; the two-selected convention (decided in the bus) and its saturating counter; D-PBON's chosen option (12.5); the merged word's invariant with its mutants (12.6).
+4. **Kickstart 1.3** with each of the four profiles, each fact with its pass condition (ADR-0090 D1.3 (b)): one burst per external line; a non-answering unit never selected again and its run barrier-identical to the profile without it; an answering unit mounted and polled; with *Eon (The Black Lotus)* disk B in DF1, CHNG* cleared and track reads above zero; the figures recorded, not asserted (12.7); R-XD-NUMBERS closes.
+5. **Determinism:** two runs of each external-drive profile identical at every barrier; the cores variant equal to the single-core one (12.8).
+6. **The hot loop (an obligation, not a test):** the per-colour-clock function's object code in the XD board build compared with the default build's, the difference explained in the Gate 3 record (12.9). Rule L itself is read at P3's sitting.
+7. **Structure:** the amended checks pass (12.10); the release-local hunk check passes and is retired at the freeze.
 No sitting (host only). No ROM or ADF byte, no ADF-derived pixel in any committed evidence.
 
 ## Dependencies
 
-- **Native USB Input:** none in code (its §12 clause: no machine code; this release touches no `src/hal/`). Integration into `main` serialized (rule 4). Its P3 (R0568) is at Gate 3.
-- **SIMD Paths:** R0561 is held and rebases later; it touches CIA code (ADR-0022 A1), not the drive. If R0561 merges first, Gate 3 re-checks the PBON path of `specs/external_drives_machine.txt` 5.5 against it.
+- **Native USB Input:** none in code (its §12 clause: no machine code). This release touches one line of `src/hal/rpi4/CMakeLists.txt` (the option), which Native USB's releases also edit (their own options): a textual merge, serialized under rule 4. Its P3 (R0568) is at Gate 3.
+- **SIMD Paths:** R0561 (ADR-0022 A1, the lazy CIA, held) is a DESIGN dependency, not an integration check (review B-1 (4)): under D-PBON (a) the release that lands second makes the watch's pins read exact under the lazy CIA (`specs/external_drives_machine.txt` 5.5a.8) and R0561's register row is annotated; under (b) no CIA timing is read by the drives beyond today's live pins (DF3's live SEL3* read is the pins read R0561 already makes exact).
 - **The host:** every build and host run under `flock -x /home/francesco/aminds-build/.timing.lock nice -n 19`, TMPDIR=/home/francesco/aminds-build/tmp, build trees under /home/francesco/aminds-build/.
 
 ## Register
 
-R-XD-PROFILE, R-XD-TWOSEL, R-XD-LIGHT, R-XD-BLINK, R-XD-NUMBERS (this release closes it at Gate 3), R-XD-525, R-XD-HOTPLUG; P2's R-XD-BOOTORDER and R-XD-PERSIST (`EXTERNAL_DRIVES_MILESTONE_STATE.md`, Register).
+R-XD-PROFILE, R-XD-TWOSEL, R-XD-LIGHT, R-XD-BLINK, R-XD-NUMBERS (this release closes it at Gate 3), R-XD-525, R-XD-HOTPLUG; by D-PBON, R-XD-PBON (option b) or H-XD1 (option a); SRC-DK1 restated (ADR-0055 A2); P2's R-XD-BOOTORDER and R-XD-PERSIST (`EXTERNAL_DRIVES_MILESTONE_STATE.md`, Register).
 
 ## Risks (`docs/gate0_research.md` section 10)
 
