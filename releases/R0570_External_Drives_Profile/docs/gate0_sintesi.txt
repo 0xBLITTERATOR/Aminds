@@ -15,7 +15,7 @@ Cosa dicono le fonti (invariato)
 Le domande di R0570 (neutrali; [consigliata] indica la mia raccomandazione)
 
 G1 - Il Manifest e i profili che il Reference non può eseguire.
-  a) [consigliata] Nessuna modifica: la Roadmap e l'ADR-0090 scrivono che DF1-DF3 si verificano con test sul PC contro l'AHRM, Kickstart sul modello, determinismo e board uguale al PC. Perché: §2.4 e §15.2 prevedono già i profili, l'Oracolo resta su DF0. Costo: la regola vive in un ADR, il prossimo profilo la ridiscute.
+  a) [consigliata] Nessuna modifica: la Roadmap e l'ADR-0091 scrivono che DF1-DF3 si verificano con test sul PC contro l'AHRM, Kickstart sul modello, determinismo e board uguale al PC. Perché: §2.4 e §15.2 prevedono già i profili, l'Oracolo resta su DF0. Costo: la regola vive in un ADR, il prossimo profilo la ridiscute.
   b) Un emendamento del Manifest (§4.3, §17.8). Perché: la regola diventa costituzionale per ogni profilo futuro. Costo: una revisione del Manifest con revisione cieca e tua ratifica prima del Gate 1; tre punti della Roadmap v2.4 cambiano.
 
 M1 - Come entra il codice nuovo nella macchina.

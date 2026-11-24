@@ -86,7 +86,7 @@ docs/research/osd_drives/sources_ground_truth.txt, sections A1-A6, holds the ver
   G2 selects: CIA-B PB4-PB6 = SEL1*-SEL3* (node0117, node014A, node018F; node012E line 57).
   G3 each unit latches MTRXD* on the falling edge of its own select (node018F PB7; node01AA MTRXD-); "All drive motors turn off after system reset" (node018F).
   G4 the sense lines, DKRD and INDEX are shared; only a SELECTED unit drives them (node01AA lines 27, 41, 47, 71; node01A9's "1k pullup"). What two units selected at once put on a line: [INF] the AND (open collector), no sentence says it.
-  G5 identification: 32 select/read RDY*/deselect cycles with the motor off; "$FFFF FFFF - Amiga standard"; "The serial input data is active low" (node0111); an absent port reads its pull-ups, "no drive present" (node0111 after inversion; RKRM disk.h DRT_EMPTY, V37 edition). A standard drive therefore needs no shift register: motor off, RDY* low. A $5555 5555 (5.25") unit would need one; it is out of scope (proposed). *(Revision 2, 2026-11-24, Gate 2 B-2: node01AB carries the 32-iteration sequence only (:20-32); its table reads "Reserved ($0000 0000)" (:45-51) and states no inversion, so the two ID nodes conflict on the label: SRC-DK1 (ADR-0055 :384). Resolved for node0111 by rule B-ii in ADR-0090 Context 3 (node0111 alone states the polarity; RKRM disk.h's raw bits agree with it at V37 grade; node01AB read literally decodes an absent port as "Amiga standard"; [MODEL] Kickstart mounts a drive whose RDY* is low on every bit). "A standard drive needs no shift register: motor off, RDY* low" is a reading of the all-ones identification, [INF], not [SRC]. Fixed, not worked around.)*
+  G5 identification: 32 select/read RDY*/deselect cycles with the motor off; "$FFFF FFFF - Amiga standard"; "The serial input data is active low" (node0111); an absent port reads its pull-ups, "no drive present" (node0111 after inversion; RKRM disk.h DRT_EMPTY, V37 edition). A standard drive therefore needs no shift register: motor off, RDY* low. A $5555 5555 (5.25") unit would need one; it is out of scope (proposed). *(Revision 2, 2026-11-24, Gate 2 B-2: node01AB carries the 32-iteration sequence only (:20-32); its table reads "Reserved ($0000 0000)" (:45-51) and states no inversion, so the two ID nodes conflict on the label: SRC-DK1 (ADR-0055 :384). Resolved for node0111 by rule B-ii in ADR-0091 Context 3 (node0111 alone states the polarity; RKRM disk.h's raw bits agree with it at V37 grade; node01AB read literally decodes an absent port as "Amiga standard"; [MODEL] Kickstart mounts a drive whose RDY* is low on every bit). "A standard drive needs no shift register: motor off, RDY* low" is a reading of the all-ones identification, [INF], not [SRC]. Fixed, not worked around.)*
   G6 PBON on CIA-B timer A drives PB6 = SEL3* with no PRB write (node0135), so ADR-0061 A1's closure row P7 ("PB6 only (SEL3*, never read) | irrelevant", docs/adr/0061-drive-and-medium.md:1158) stops being irrelevant once a DF3 exists.
   G7 "Data is written only to selected drives" and the write gate starts "a selected drive" writing (node01AA lines 76-84).
 
@@ -172,7 +172,7 @@ docs/research/osd_drives/sources_ground_truth.txt, sections A1-A6, holds the ver
   - ADR-0069 (the hash groups, D3, D4) and ADR-0063 D2(e) (the medium's write tap): amendments; their letters at Gate 1.
   - ADR-0031 (disk DMA): only if M5's convention lands in the controller rather than in the bus; else untouched.
   - P2's and P3's, listed so nothing is missed. P2's: ADR-0059 D6 ("/aminds/disks/ ... spelled once") and D4's call list (a configuration read); ADR-0070 (the board hash: the record names the profile; the "disk insert" grammar has no drive number); ADR-0071 (the swap: D3, D6, D11 per drive; the new rule that one image is never in two drives). P3's: ADR-0086 (D3.2 keys, D3.3 rows, D3.4 the view, D7 the swap and the drive word, D8): Amendment A3.
-  A new ADR is proposed for the decision itself, ADR-0090 "External drives as machine profiles" (number free: docs/adr/ ends at 0089), carrying P-a..P-d, the profile objects, the Oracle rule and the amendment list, as ADR-0086 did for the Disk Menu.
+  A new ADR is proposed for the decision itself, ADR-0091 "External drives as machine profiles" (ADR-0090 is R0568's, RATIFIED 2026-11-23; revision 1 of this record said ADR-0090 with "docs/adr/ ends at 0089", true only on main at 2b1a3c27, which did not yet carry R0568's number. Fixed, not worked around.), carrying P-a..P-d, the profile objects, the Oracle rule and the amendment list, as ADR-0086 did for the Disk Menu.
 
 ======================================================================
 6. THE PROFILE MECHANISM ON THE BOARD (P2's; researched now because P-b fixes it)
@@ -298,7 +298,7 @@ What only the board can say (P3's one sitting, the milestone's only one, his R5 
 14. QUESTIONS FOR HIM (neutral; each option with its reason and its cost)
 ======================================================================
 
-GATE 2 ATTEMPT 1 (2026-11-24, BLOCKED; docs/gate2/blind_review_1.md, response docs/gate2/response_1.txt): one new question for him, D-PBON (PBON's path to SEL3*, ADR-0090 D4.6), asked in Italian in docs/gate2/domande.txt. His R6 a ("fino a tre, DF1-DF3") made a DF3 real, and with it the route; it did not choose one.
+GATE 2 ATTEMPT 1 (2026-11-24, BLOCKED; docs/gate2/blind_review_1.md, response docs/gate2/response_1.txt): one new question for him, D-PBON (PBON's path to SEL3*, ADR-0091 D4.6), asked in Italian in docs/gate2/domande.txt. His R6 a ("fino a tre, DF1-DF3") made a DF3 real, and with it the route; it did not choose one.
 
 The milestone-level questions R1-R6 are ANSWERED (docs/roadmap/risposte_roadmap.md); the Roadmap's one open question is his approval of the v2.4 text. G1 bears on that text: answered (b), three places of it change (the delta draft's section "G1 and this text").
 
@@ -310,7 +310,7 @@ The questions below now sit with their owner release:
 --- R0570 (P1) ---
 
 ANSWERED 2026-11-24 (dated note; docs/roadmap/risposte_roadmap.md, "ADDED 2026-11-24"), his selections as received:
-  G1 -> "a: nessuna modifica (Recommended)"         : no Manifest change; the DF1-DF3 criterion lives in Roadmap v2.4 §9B and ADR-0090.
+  G1 -> "a: nessuna modifica (Recommended)"         : no Manifest change; the DF1-DF3 criterion lives in Roadmap v2.4 §9B and ADR-0091.
   M1 -> "b: dietro un'opzione spenta (Recommended)"  : the machine change behind a build option off by default until P3; default images cmp-identical through P1 and P2.
   M3 -> "a: solo PAL, quattro (Recommended)"         : four PAL profile objects (DF0, +DF1, +DF1-DF2, +DF1-DF3).
   M4 -> "a: una convenzione dichiarata (Recommended)": the lowest-numbered selected drive delivers read data and index; the sense lines are the AND; a counter records the cases.
@@ -320,7 +320,7 @@ The options below are kept as put, for the record.
 
 
 G1  The Manifest and the profiles the Reference cannot run (section 1, point 5).
-    a) No Manifest change; the Roadmap v2.4 text and ADR-0090 state that DF1-DF3 are checked by host tests, Kickstart on the model, determinism and board-against-host, not by the Oracle. Reason: §2.4 and §15.2 already provide for the profile; §17.8 binds the acceptance set, which stays on DF0. Cost: the weaker claim lives in an ADR and a non-normative Roadmap, so the next profile (memory, for instance) argues it again.
+    a) No Manifest change; the Roadmap v2.4 text and ADR-0091 state that DF1-DF3 are checked by host tests, Kickstart on the model, determinism and board-against-host, not by the Oracle. Reason: §2.4 and §15.2 already provide for the profile; §17.8 binds the acceptance set, which stays on DF0. Cost: the weaker claim lives in an ADR and a non-normative Roadmap, so the next profile (memory, for instance) argues it again.
     b) A Manifest amendment (§4.3 and §17.8) stating how a profile without a Reference run is validated. Reason: the rule becomes constitutional for every later profile. Cost: a Manifest revision with its blind review and ratification before R0570's Gate 1.
 
 M1  How the machine change enters (section 8.2).

@@ -35,7 +35,7 @@ The research it rests on:
 
 - The Manifest provides for profiles with connected devices (§2.4, Aminds_Development_Manifest_v2.2.md:445-458, "connected devices"; §15.2, :1728-1750, "storage devices"); an A500 with external standard drives is a real configuration (AHRM node0003, node00FB, node0112). §15.3's question is answered by the profile object ("an Amiga 500 with n external Amiga-standard 3.5-inch drives").
 - §2.3.1 (:437) forbids giving the Reference the drives: it is not a correction. So DF1-DF3 cannot be Oracle-measured.
-- §4.3 (:696) defines correctness under v2.x only through the Oracle on the acceptance set. For DF1-DF3 the Manifest gives no criterion of its own. The text does not forbid shipping them on a weaker claim (host tests against the AHRM, Kickstart on the model, determinism under §4.4, the board against the host), and does not say it is enough. Whether to write that rule into the Manifest is R0570's question G1; this draft is written for G1 (a), no Manifest change, the rule stated in the Roadmap text and in ADR-0090.
+- §4.3 (:696) defines correctness under v2.x only through the Oracle on the acceptance set. For DF1-DF3 the Manifest gives no criterion of its own. The text does not forbid shipping them on a weaker claim (host tests against the AHRM, Kickstart on the model, determinism under §4.4, the board against the host), and does not say it is enough. Whether to write that rule into the Manifest is R0570's question G1; this draft is written for G1 (a), no Manifest change, the rule stated in the Roadmap text and in ADR-0091.
 
 == What v2.4 changes, and what it does not ==
 

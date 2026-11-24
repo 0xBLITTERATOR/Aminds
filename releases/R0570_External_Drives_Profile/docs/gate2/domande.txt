@@ -2,7 +2,7 @@ R0570 - Gate 2, tentativo 1 (BLOCCATO): una domanda per Francesco (2026-11-24)
 
 D-PBON - Quando il timer A del CIA-B muove da solo la linea di selezione di DF3 (PB6 = SEL3*, con il bit PBON di CRA acceso), come lo tratta la macchina?
 
-Il contesto in breve. Con DF3 collegato (la tua R6 a, "fino a tre"), la linea che seleziona DF3 può essere mossa non solo da una scrittura del programma, ma anche dal timer A del CIA-B, se il programma accende PBON (AHRM node0135, node0146). Oggi la macchina non lo vede: per DF0 non serviva (ADR-0061, riga P7 "irrilevante"). La revisione cieca ha bloccato la bozza perché la strada citata non esisteva. Le due strade, entrambe scritte per intero in ADR-0090 D4.6 e nella spec 5.5:
+Il contesto in breve. Con DF3 collegato (la tua R6 a, "fino a tre"), la linea che seleziona DF3 può essere mossa non solo da una scrittura del programma, ma anche dal timer A del CIA-B, se il programma accende PBON (AHRM node0135, node0146). Oggi la macchina non lo vede: per DF0 non serviva (ADR-0061, riga P7 "irrilevante"). La revisione cieca ha bloccato la bozza perché la strada citata non esisteva. Le due strade, entrambe scritte per intero in ADR-0091 D4.6 e nella spec 5.5:
 
 a) Il "guardiano" di PB6.
    Ogni scrittura di CRA o TAHI del CIA-B con DF3 collegato diventa un evento per i drive; mentre PBON è acceso, il bus controlla PB6 a ogni periodo E (ogni 5 colour clock) e, se è cambiato, avvisa i drive. Ogni fronte di SEL3* fatto dal timer accende o spegne il motore di DF3 come sull'hardware.

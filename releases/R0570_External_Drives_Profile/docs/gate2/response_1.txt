@@ -2,7 +2,7 @@ R0570 Gate 2 - RESPONSE to the blind review, attempt 1 (BLOCKED), docs/gate2/bli
 
 Date: 2026-11-24. Branch r0570-gate0 at e5b46df5 + 1488958a (the .md renames and the review record).
 Model: Opus 5.5 (the session in force; Gate 1 rework, a recorded rule-14 deviation, as revision 1).
-Revised to revision 2: docs/adr_0090_draft.txt, specs/external_drives_machine.txt, R0570_External_Drives_Profile.md, docs/gate0_research.md, docs/gate0/sources_r0570.md. New: docs/gate2/domande.txt (the one question, D-PBON).
+Revised to revision 2: docs/adr_0091_draft.txt, specs/external_drives_machine.txt, R0570_External_Drives_Profile.md, docs/gate0_research.md, docs/gate0/sources_r0570.md. New: docs/gate2/domande.txt (the one question, D-PBON).
 No src/ change. One host run, under the timing lock (B-1 evidence, below), in a scratch copy outside the repository.
 
 ======================================================================
@@ -16,7 +16,7 @@ B-1  PBON's path to SEL3*.                                          DESIGNED BOT
   am_chipset_tick's E tick before the drive compare; the CIA and the chipset may not call the bus; and
   R0561 (ADR-0022 A1) is a design dependency.
   Applied:
-  - ADR-0090 D4.6 now carries both options in full, marked [his decision, D-PBON]; spec 5.5 specifies
+  - ADR-0091 D4.6 now carries both options in full, marked [his decision, D-PBON]; spec 5.5 specifies
     both at code level (5.5a.1-5.5a.9 and 5.5b.1-5.5b.4).
   - (a) THE PB6 WATCH, exactly the items B-1 (a) asks for:
       origin: hook site A (am_memory.c:755-757) extended to CIA-B CRA and TAHI writes, only with DF3
@@ -72,12 +72,12 @@ B-1  PBON's path to SEL3*.                                          DESIGNED BOT
     it shows that games do program PBON, on the other CIA.
 
 B-2  The identification citation and SRC-DK1.                      APPLIED
-  - ADR-0090 Context 3: node01AB cited only for the 32-iteration sequence (:20-32); node0111 for the
+  - ADR-0091 Context 3: node01AB cited only for the 32-iteration sequence (:20-32); node0111 for the
     labels and the inversion (:33-39); SRC-DK1 (ADR-0055 :384) NAMED and resolved by rule B-ii, item by
     item as the review lists (node0111 alone states the polarity; RKRM disk.h's raw bits at V37 grade;
     node01AB literal decodes an absent port as "Amiga standard"; [MODEL] Kickstart mounts).
   - D4.3 and spec 4.3 regraded: "RDY* low whenever the motor latch is off" is [INF].
-  - The Amends table: ADR-0055 A2 restates SRC-DK1's row ("load-bearing from ADR-0090; resolved for
+  - The Amends table: ADR-0055 A2 restates SRC-DK1's row ("load-bearing from ADR-0091; resolved for
     node0111").
   - gate0_research.md G5 and M3 annotated in place (dated, "Fixed, not worked around.").
 
@@ -86,14 +86,14 @@ CONDITIONS
 ======================================================================
 
 C-1  The two-selected decision through the bus.                     APPLIED
-  ADR-0090 D5.2-D5.3; spec 4.4, 6.1, 7. The bus decides `deliver` in its dispatch and calls a new
+  ADR-0091 D5.2-D5.3; spec 4.4, 6.1, 7. The bus decides `deliver` in its dispatch and calls a new
   am_drive_word_boundary_ex(…, deliver); the drive gains no bus pointer and calls no am_bus_*; the bus
   increments twosel; the [DECIDE-G3] on the route is removed (one remains, on whether the serving test
   is an inline accessor, spec 7.1, which does not change the route); a suppressed unit's boundary COUNTS
   whether or not it is in the write branch, because writes are never suppressed (node01AA:76-78).
 
 C-2  Hash coverage.                                                 APPLIED
-  ADR-0090 D6.3, D7; spec 8.2-8.4. The external fold is exactly DF0's group-0 word (am_machine.c:1362)
+  ADR-0091 D6.3, D7; spec 8.2-8.4. The external fold is exactly DF0's group-0 word (am_machine.c:1362)
   plus exactly its group-5 list (:1416-1420: chng, prev_pins, rot_hold, word, ..., recording, ...);
   under XD the line attaches unit taps for BOTH streams (the sector write and the track write), the unit
   folded first as one byte for units 1-3, DF0's fold unchanged; revision 1's "bits 63-62" removed (the
@@ -102,22 +102,22 @@ C-2  Hash coverage.                                                 APPLIED
   ext[0].
 
 C-3  A stale merged word fails loudly.                              APPLIED
-  ADR-0090 D4.7; spec 6.2, 12.6. The invariant stated; every match and every recompute refuses an
+  ADR-0091 D4.7; spec 6.2, 12.6. The invariant stated; every match and every recompute refuses an
   attached unit with next_boundary_cck < cck (AM_ERROR_NOT_INITIALIZED, propagated as I-4's refusal,
   am_bus.c:163-166); mutants dropping the recompute after a pins event, after an insert and after DRESB
   must fail.
 
 C-4  Identity 12.1.                                                 APPLIED
-  ADR-0090 D3.2; spec 12.1. Board images compared as objcopy -O binary images (src/machine and
+  ADR-0091 D3.2; spec 12.1. Board images compared as objcopy -O binary images (src/machine and
   include/aminds use no __LINE__ or __FILE__: grep at 2b1a3c27, none); host machine objects after
   objcopy --strip-debug; the stripped refexport and refexport_new binaries added; no cpp -E text claim.
 
 C-5  The exporter's --profile is taken.                             APPLIED
-  ADR-0090 D8; spec 10. A new option, --machine-profile, in refexport_xd only; refexport_main.c and
+  ADR-0091 D8; spec 10. A new option, --machine-profile, in refexport_xd only; refexport_main.c and
   refexport.h added to the scope; per-unit medium pairs and `inserted` with R0525's rule per unit.
 
 C-6  src/hal/.                                                      APPLIED (the first fix)
-  The one file named everywhere: ADR-0090 Scope and D3.4 and D9, spec 1.3 and 11, the Release Document's
+  The one file named everywhere: ADR-0091 Scope and D3.4 and D9, spec 1.3 and 11, the Release Document's
   Scope and Native USB dependency line (one line of src/hal/rpi4/CMakeLists.txt, a textual merge with
   Native USB's own options).
 
@@ -128,12 +128,12 @@ C-7  Amends and alternatives.                                       APPLIED
   profile's variance).
 
 C-8  Pass conditions for 12.6 and D1.3 (b).                         APPLIED
-  ADR-0090 D1.3 (b); spec 12.7 (renumbered); Release Document acceptance 4: the four pass facts as the
+  ADR-0091 D1.3 (b); spec 12.7 (renumbered); Release Document acceptance 4: the four pass facts as the
   review lists them; figures recorded, not asserted; the DF1 medium named (Eon (The Black Lotus) disk B,
   the 2026-11-16 run's); nothing written to a card or a committed file but counts and hashes.
 
 C-9  Questions for Francesco.                                       APPLIED
-  ADR-0090 "Questions": D-PBON; docs/gate2/domande.txt.
+  ADR-0091 "Questions": D-PBON; docs/gate2/domande.txt.
 
 ======================================================================
 NOTES
@@ -142,22 +142,36 @@ NOTES
 N-1  APPLIED. sources_r0570.md: the sweep re-run as LC_ALL=C /bin/grep -a (same lists), and tables for
      PBON, identification, daisy, DRESB, INDEX, DKRD; the P1 mechanisms also rest on ADR-0055's and
      ADR-0061's sweeps, said so.
-N-2  APPLIED. gate0_research.md G1 and ADR-0090 Context 1: [INF], with node00FB's "Not all select lines
+N-2  APPLIED. gate0_research.md G1 and ADR-0091 Context 1: [INF], with node00FB's "Not all select lines
      may be implemented" (:35) quoted.
-N-3  APPLIED. ADR-0090 Context 2 cites RDY- (:33-35) and CHNG- (:89), and says "only" is ADR-0055 D2's
+N-3  APPLIED. ADR-0091 Context 2 cites RDY- (:33-35) and CHNG- (:89), and says "only" is ADR-0055 D2's
      ratified reading.
 N-4  APPLIED. Context 8 and gate0_research.md section 9: [HOST-T], and +0.3 % within the base's 0.28 %
      spread, read as "not measurable".
 N-5  APPLIED. Spec 4.1 cites am_drive.h:240-249.
 N-6  APPLIED. sel_pin set per unit by am_drive_init_unit for every unit, attached or not (spec 3.2, 4.1;
-     ADR-0090 D4.2).
-N-7  APPLIED. twosel (and pbon_sel3) saturate (ADR-0090 D5.3; spec 7.2, 5.5b.3).
-N-8  APPLIED. The light read deferred to P3 (ADR-0090 D6.2; spec 9.3).
-N-9  APPLIED. 12.9 is an obligation (spec 12.9; ADR-0090 acceptance 6); the hunk check release-local,
+     ADR-0091 D4.2).
+N-7  APPLIED. twosel (and pbon_sel3) saturate (ADR-0091 D5.3; spec 7.2, 5.5b.3).
+N-8  APPLIED. The light read deferred to P3 (ADR-0091 D6.2; spec 9.3).
+N-9  APPLIED. 12.9 is an obligation (spec 12.9; ADR-0091 acceptance 6); the hunk check release-local,
      retired at the freeze (spec 12.10).
-N-10 APPLIED. ADR-0090's Model line and the Release Document's Gate 4 row record the reading: rule 13's
+N-10 APPLIED. ADR-0091's Model line and the Release Document's Gate 4 row record the reading: rule 13's
      bullets are the rule; Gate 4 on Sonnet unless a finding escalates.
-N-11 APPLIED. ADR-0090 D5.4: M4 b's cost is [INF].
+N-11 APPLIED. ADR-0091 D5.4: M4 b's cost is [INF].
+
+======================================================================
+RENUMBERING (a finding of the COORDINATING SESSION, not of the review)
+======================================================================
+R0570's ADR is ADR-0091, not ADR-0090. ADR-0090 is R0568's (Native USB Input P3, the enumeration),
+RATIFIED 2026-11-23 (releases/R0568_USB_Enumeration/docs/adr_0090_draft.md on r0568-gate0; CLAUDE.md
+item 1 on main). Revision 1 took the number from docs/adr/ at 2b1a3c27, which did not carry R0568's.
+Applied in this revision: docs/adr_0090_draft.txt renamed by git mv to docs/adr_0091_draft.txt; every
+"ADR-0090" meaning R0570's ADR changed to "ADR-0091" in the R0570 files, Aminds_Strategic_Roadmap_v2.4.md,
+docs/roadmap_v2_4_covering_note.md, EXTERNAL_DRIVES_MILESTONE_STATE.md and CLAUDE.md; every reference
+meaning R0568's ADR-0090 left as it is (CLAUDE.md item 1's "ADR-0090 RATIFIED 2026-11-23";
+NATIVE_USB_INPUT_MILESTONE_STATE.md). The review record docs/gate2/blind_review_1.md is kept as received:
+its "ADR-0090" and "adr_0090_draft.txt" name the file reviewed, which is now docs/adr_0091_draft.txt. In
+this response, the review's file:line citations of "adr_0090_draft.txt" read as adr_0091_draft.txt.
 
 ======================================================================
 NOT CHANGED

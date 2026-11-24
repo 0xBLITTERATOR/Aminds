@@ -1,4 +1,4 @@
-ADR-0090 - External drives DF1-DF3 as machine profiles of the Amiga 500: the drives in the machine, behind a build option, the DF0 profile untouched
+ADR-0091 - External drives DF1-DF3 as machine profiles of the Amiga 500: the drives in the machine, behind a build option, the DF0 profile untouched
 
 - Status: DRAFT, revision 2 (2026-11-24), R0570 Gate 1 rework after the blind Gate 2 attempt 1 (BLOCKED; docs/gate2/blind_review_1.md; every finding disposed in docs/gate2/response_1.txt). NOT ratified. Nothing in it binds until Francesco ratifies it (Manifest §6.3). One clause is HIS DECISION, D-PBON (D4.6), with both options written in full; the question is docs/gate2/domande.txt.
 - Release: R0570 (External Drives P1; EXTERNAL_DRIVES_MILESTONE_STATE.md).
@@ -55,7 +55,7 @@ Not touched: reference/, golden/, tools/oracle/, every other file of src/hal/ an
 2. **Four PAL objects** (M3 a): am_machine_profile_a500_pal (0; the new member 0), am_machine_profile_a500_pal_df1 (1), am_machine_profile_a500_pal_df1_df2 (2), am_machine_profile_a500_pal_df1_df3 (3). am_machine_profile_a500_ntsc keeps 0.
 3. Each answers Manifest §15.3: "an Amiga 500 with n external Amiga-standard 3.5-inch drives". The drives are consecutive from DF1 [INF: node0110's "the drive select lines are shifted as they pass through a string of daisy chained devices"].
 4. am_machine_init keeps its meaning (ADR-0020 D4); no setter (D1, D5). How a board image chooses an object is P2's.
-5. ADR-0020's §15.2 row "storage devices" becomes "carried: the number of external Amiga-standard drives, 0-3 (ADR-0090 D2)".
+5. ADR-0020's §15.2 row "storage devices" becomes "carried: the number of external Amiga-standard drives, 0-3 (ADR-0091 D2)".
 
 ### D3 - Behind a build option, off by default (M1 b)
 
@@ -124,7 +124,7 @@ Not touched: reference/, golden/, tools/oracle/, every other file of src/hal/ an
 | ADR | clause | how |
 |---|---|---|
 | ADR-0020 | D2 "Today the controlled set is the video standard alone" (:78); D3 "Two profiles ship" (:80); §15.2 row "storage devices" (:128) | Amendment A1: D2 here |
-| ADR-0055 | D1's configuration (:3) and option (iii); **D2 row "SEL0* = 1" and D3** (the chipset applies the select); **SRC-DK1** (:384): "source conflict, no model impact, PROPOSED" becomes "load-bearing from ADR-0090; resolved for node0111 by rule B-ii (Context 3)"; register row "D1's configuration" (:385), trigger fired | Amendment A2 |
+| ADR-0055 | D1's configuration (:3) and option (iii); **D2 row "SEL0* = 1" and D3** (the chipset applies the select); **SRC-DK1** (:384): "source conflict, no model impact, PROPOSED" becomes "load-bearing from ADR-0091; resolved for node0111 by rule B-ii (Context 3)"; register row "D1's configuration" (:385), trigger fired | Amendment A2 |
 | ADR-0061 | D3.1, D3.4-D3.6, D4.4, D6; A1's closure table (P7 replaced by P7a-P7d under D-PBON); "Future implications" on DF1-DF3 | Amendment A3 |
 | ADR-0022 | D2 (CIA-A port A input composed by the chipset); under D-PBON (a), CIA-B's CRA/TAHI writes as drive events; its Amendment A1 (R0561, held): the rebase obligation of D4.6 (a) | annotated |
 | ADR-0069 | the groups (D3, D4), check (4) | an amendment: D7 here |
@@ -179,4 +179,4 @@ R-XD-PROFILE, R-XD-TWOSEL, R-XD-LIGHT, R-XD-BLINK, R-XD-NUMBERS, R-XD-525, R-XD-
 ## Revision log
 
 - revision 1, 2026-11-24: drafted at R0570's Gate 1 from the Gate 0 record and his answers.
-- revision 2, 2026-11-24: Gate 2 attempt 1 (BLOCKED) reworked: B-1 (D4.6 both options, his decision), B-2 (Context 3, D4.3 [INF], SRC-DK1), C-1 (D5.2-D5.3), C-2 (D6.3, D7), C-3 (D4.7), C-4 (D3.2), C-5 (D8), C-6 (Scope, D3.4, D9), C-7 (D4.4, Amends, Alternatives), C-8 (D1.3 (b)), C-9 (Questions), N-2, N-3, N-4, N-6, N-7, N-8, N-9, N-10, N-11 (docs/gate2/response_1.txt).
+- revision 2, 2026-11-24: RENUMBERED from ADR-0090 to ADR-0091 (ADR-0090 is R0568's, RATIFIED 2026-11-23; the coordinating session's finding; file renamed from adr_0090_draft.txt). Gate 2 attempt 1 (BLOCKED) reworked: B-1 (D4.6 both options, his decision), B-2 (Context 3, D4.3 [INF], SRC-DK1), C-1 (D5.2-D5.3), C-2 (D6.3, D7), C-3 (D4.7), C-4 (D3.2), C-5 (D8), C-6 (Scope, D3.4, D9), C-7 (D4.4, Amends, Alternatives), C-8 (D1.3 (b)), C-9 (Questions), N-2, N-3, N-4, N-6, N-7, N-8, N-9, N-10, N-11 (docs/gate2/response_1.txt).

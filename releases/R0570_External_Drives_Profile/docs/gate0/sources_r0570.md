@@ -56,7 +56,7 @@ repeated; only what this release adds is below.
   pattern           hits (node)                                         disposition
   'PBON'            0146 0147 0148 0149                                 0146:23 "PBON 1 = Timer A output on PB6"
                                                                         and 0147:18-21 (CRA's bit table) USED
-                                                                        (ADR-0090 Context 4); 0148, 0149 the
+                                                                        (ADR-0091 Context 4); 0148, 0149 the
                                                                         same for CRB / PB7 (not P1's)
                     (node0135, which carries the PB6 override, says "CRx1", not "PBON"; it is in
                     sources_ground_truth.txt A6; node0136, toggle/pulse, USED, sha256 below)
