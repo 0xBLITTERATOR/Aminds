@@ -2,7 +2,7 @@ R0568 - NATIVE USB INPUT, P3: ENUMERATION ON CORE 3 (the worker, the xHCI host, 
 ====================================================================================================================
 
 Status (2026-11-24): GATE 3 STOPPED AT ITS STEP 1 (the impact of ADR-0089 Amendment A1 and of S1/S1b;
-docs/gate3/a1_impact.txt). main (405589f7: R0569 and R0567 FROZEN) merged in at 13b013fe. Three items are changes to
+docs/gate3/a1_impact.md). main (405589f7: R0569 and R0567 FROZEN) merged in at 13b013fe. Three items are changes to
 ratified text, his to decide: X-1 core 0's disable after a start = 2 is latched at B7's Command write, but the notify
 itself sets the VL805's bus master (D-6, S1 and S1b; A1.11 (a.1)); X-2 B7 sizes BAR0 with decode on (A1.11 (a.2)); X-3
 S1b reads PSIC = 1 on the USB 2 protocol, which W5 makes DEAD, and the PSI dwords were never read (R-USB-PSIC). No test,
@@ -139,7 +139,7 @@ GATES
 | 0 research | DONE 2026-11-23 | Opus 5.5 (rule-14 deviation) | docs/gate0_research.md, docs/gate0/ |
 | 1 specification | DONE 2026-11-23 | Opus 5.5 (rule-14 deviation) | docs/adr_0090_draft.md, docs/adr_0088_a1_draft.md, specs/usb_host.md, docs/gate1/ |
 | 2 blind review, ratification | PASSED (attempts 1-3 BLOCKED, applied, revisions 2-4; the mechanical check of attempt 3's lines); RATIFIED 2026-11-23 | Opus (gate-architecture-review) | docs/gate2/, docs/gate0/risposte.md |
-| 3 tests and implementation | STOPPED AT STEP 1, 2026-11-24: X-1, X-2, X-3 with him | Opus (gate-new-mechanism-implementation) | docs/gate3/a1_impact.txt |
+| 3 tests and implementation | STOPPED AT STEP 1, 2026-11-24: X-1, X-2, X-3 with him | Opus (gate-new-mechanism-implementation) | docs/gate3/a1_impact.md |
 | 4 acceptance (host + S2) | - | Opus; the sitting is his | - |
 | 5 freeze | - | Sonnet | - |
 
