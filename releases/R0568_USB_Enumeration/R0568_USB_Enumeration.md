@@ -3,7 +3,7 @@ R0568 - NATIVE USB INPUT, P3: ENUMERATION ON CORE 3 (the worker, the xHCI host, 
 
 Status (2026-11-24, Gate 3 part done): the worker, core 0's unit, the fake and T-ENUM (32 of 32), T-ENC-U, T-INTV committed
 (b32cfabc), not built by any image yet; check_flip_mbox.sh amended (part 1). Finding G3-F1 blocks the S2 image and is his (the log
-drain inside the status line); G3-F2 and G3-F3 recorded. What remains is listed in docs/gate3_record.txt section 5. (2026-11-24: the
+drain inside the status line); G3-F2 and G3-F3 recorded. What remains is listed in docs/gate3_record.md section 5. (2026-11-24: the
 status below said Gate 3 proper was next, true only until it began. Fixed, not worked around.)
 Status (2026-11-24, placement done): Gate 1 placement DONE. The dated notes of ADR-0090's Amends table (rows 1-14)
 and of A1's tables placed in ADR-0074, 0075, 0079, 0081, 0084, 0088, 0089, 0034, in ADR-0090's own lines (A1's "RATIFIED

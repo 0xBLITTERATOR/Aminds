@@ -69,7 +69,7 @@ static int make(const char *name, fu_scenario_t *s)
     /* N33 (o): the spec's literal vector (14h = 0x01E00023, 18h = 0x000C0026) puts the HS dword INSIDE the PSIC-2 set from 10h, so
      * A1.3.2's rule selects it at 10h (RUN, at=10) and the case cannot reach its stated purpose ("guard (iii) on the 14h reading",
      * K76); the two dwords are placed so that the 10h set {0, 0x000C0026} has no HS and the 14h reading {0x000C0026, 0x01E00023}
-     * has one, with a 12 Mb/s dword: DEAD psic as the spec expects. Gate 3 finding G3-F2 (docs/gate3_record.txt). */
+     * has one, with a 12 Mb/s dword: DEAD psic as the spec expects. Gate 3 finding G3-F2 (docs/gate3_record.md). */
     if (!strcmp(name, "N33o")) { s->psic = 2; s->psi[0] = 0u; s->psi[1] = 0x000C0026u; s->psi[2] = 0x01E00023u; return 1; }
     /* N34 the root-port speed check (A1.3.4) */
     if (!strcmp(name, "N34")) { s->root_speed = 1; return 1; }
