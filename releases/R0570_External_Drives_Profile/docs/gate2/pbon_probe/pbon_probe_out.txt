@@ -1,0 +1,24 @@
+title workbench_13: 6000 fields
+  CIA-A CRA writes 4 (START set 0), PBON set 0
+  CIA-A CRB writes 2231 (START set 1), PBON set 0
+  CIA-B CRA writes 0 (START set 0), PBON set 0
+  CIA-B CRB writes 11789 (START set 0), PBON set 0
+  final CIA-B cra 00 crb 80
+title state_of_the_art: 12800 fields
+  CIA-A CRA writes 4 (START set 0), PBON set 0
+  CIA-A CRB writes 8 (START set 1), PBON set 0
+  CIA-B CRA writes 1628 (START set 1627), PBON set 0
+  CIA-B CRB writes 201 (START set 0), PBON set 0
+  final CIA-B cra 01 crb 80
+title capricorn_one: 12000 fields
+  CIA-A CRA writes 5 (START set 0), PBON set 0
+  CIA-A CRB writes 9 (START set 1), PBON set 0
+  CIA-B CRA writes 5506 (START set 5505), PBON set 0
+  CIA-B CRB writes 227 (START set 0), PBON set 0
+  final CIA-B cra 08 crb 80
+title eon_a: 6000 fields
+  CIA-A CRA writes 5 (START set 0), PBON set 0
+  CIA-A CRB writes 13 (START set 1), PBON set 0
+  CIA-B CRA writes 3 (START set 1), PBON set 0
+  CIA-B CRB writes 4085 (START set 3826), PBON set 0
+  final CIA-B cra 01 crb 08

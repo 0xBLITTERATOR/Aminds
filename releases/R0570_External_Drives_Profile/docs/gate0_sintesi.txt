@@ -1,0 +1,39 @@
+R0570 - Gate 0: sintesi (2026-11-24, revisione 2)
+
+Stato al 2026-11-24, sera (aggiunto): il Gate 2 cieco ha bloccato due volte; la revisione 3 applica tutti i rilievi (docs/gate2/response_1.md, docs/gate2/response_2.md). L'ADR è ora ADR-0091 (ADR-0090 è di R0568). Hai risposto a G1, M1, M3, M4 e a D-PBON (b); la ratifica di ADR-0091 e la conferma di D-PBON con le sue conseguenze sono nel foglio docs/gate2/ratifica.md. Il testo qui sotto è quello di Gate 0, lasciato com'era.
+
+Dove siamo
+- Le tue risposte alle domande della Roadmap (R1-R6) sono registrate parola per parola in docs/roadmap/risposte_roadmap.md e applicate alle bozze: milestone nuovo "External Drives" con il suo file di stato, accanto a SIMD Paths e Native USB Input; in parallelo con Native USB da subito; tre release; fino a tre drive esterni (DF1-DF3); l'accettazione con quattro boot in una sola seduta.
+- Le tre release: P1 = R0570, i drive nella macchina dietro il profilo (solo PC); P2, i drive sulla board e il file di configurazione, provati sul PC (il cambio dell'ordine di avvio rivisto da solo); P3, le schede F1-F4, le spie e l'unica seduta.
+- Resta una sola domanda di Roadmap: la tua approvazione del testo v2.4 (docs/roadmap/roadmap_v2_4_delta_draft.txt). Se a G1 rispondi (b), tre punti del testo cambiano (la riga "Companion To", il paragrafo "No Manifest change", una frase della revisione): conviene rispondere a G1 prima di approvare.
+- Le domande di release stanno con la loro release: G1, M1-M4 con R0570 (ora); B1-B2 con P2; I1-I5 con P3. S1 è già decisa dalla tua R5 a (quattro boot).
+
+Cosa dicono le fonti (invariato)
+- La spia del drive segue il motore: AHRM node018F, "DSKMOTOR* also controls the activity light on the front of the disk drive"; J10 piedino 4 "MTR0D*(led)" (node0114). Che ogni drive segua il proprio motore memorizzato è una mia lettura. Colore e cablaggio del LED sul case: nessuna fonte.
+- Il lampeggio in scrittura è una nostra aggiunta. La scrittura si legge per drive dalle parole che il drive memorizza: il bit WRITE di DSKLEN resta a 1 a riposo ($4000, node0192) e DSKBYTR non dice quale drive (node0193).
+- La SD oggi si legge dopo che la macchina è composta: per scegliere il profilo dalla scheda va letta prima (P2).
+- I numeri del 16/11 (+0,3 % sul PC, memoria libera, Oracolo) sono di prima di R0563 e R0565: li rimisuro al Gate 3. La board non è mai stata misurata; il rischio principale è la regola L su Spooky Town (margine 2.615 us).
+
+Le domande di R0570 (neutrali; [consigliata] indica la mia raccomandazione)
+
+G1 - Il Manifest e i profili che il Reference non può eseguire.
+  a) [consigliata] Nessuna modifica: la Roadmap e l'ADR-0090 scrivono che DF1-DF3 si verificano con test sul PC contro l'AHRM, Kickstart sul modello, determinismo e board uguale al PC. Perché: §2.4 e §15.2 prevedono già i profili, l'Oracolo resta su DF0. Costo: la regola vive in un ADR, il prossimo profilo la ridiscute. (Nota del 2026-11-24, revisione Gate 2 N2-8: l'opzione resta come ti è stata mostrata, con ADR-0090; quell'ADR è stato poi rinumerato ADR-0091, perché ADR-0090 è di R0568.)
+  b) Un emendamento del Manifest (§4.3, §17.8). Perché: la regola diventa costituzionale per ogni profilo futuro. Costo: una revisione del Manifest con revisione cieca e tua ratifica prima del Gate 1; tre punti della Roadmap v2.4 cambiano.
+
+M1 - Come entra il codice nuovo nella macchina.
+  a) Sempre presente (quattro posti drive). Perché: un solo codice, nessun #ifdef nella macchina. Costo: le immagini di default cambiano già con P1, senza seduta fino a P3.
+  b) [consigliata] Dietro un'opzione di build spenta per default fino a P3. Perché: immagini di default identiche byte per byte fino a P3 (come R0541 e Native USB); l'unica seduta legge tutto. Costo: per un po' due forme del confronto del drive in src/machine.
+
+M2 - Il modello per R0570.
+  a) [consigliata] Opus ai Gate 2 e 3 (regola 13: stato nuovo della macchina, il ciclo del bus cambia). Costo: tempo del modello.
+  b) Sonnet ovunque, Opus solo se lo chiede un risultato del Gate 4. Perché: lo schema è stato provato il 16/11. Costo: le parti mai provate (hash, numero di drive nelle API, PBON su SEL3*) restano a Sonnet.
+
+M3 - Quali profili.
+  a) [consigliata] Solo PAL: DF0, +DF1, +DF1-DF2, +DF1-DF3. Perché: la board è PAL. Costo: una macchina NTSC con drive esterni richiederebbe un'altra release.
+  b) PAL e NTSC, otto profili. Perché: simmetria con i due standard di ADR-0020. Costo: quattro profili che nessuna immagine usa, ciascuno da testare.
+
+M4 - Due drive selezionati insieme (nessuna fonte dice cosa succede).
+  a) [consigliata] Una convenzione: dati e indice dal drive di numero più basso, linee di stato in AND, un contatore dei casi. Perché: deterministico e osservabile. Costo: è una convenzione, non l'hardware.
+  b) Tutti i drive selezionati consegnano e il controller vede l'AND dei flussi. Perché: più vicino al filo a collettore aperto (mia lettura). Costo: più lavoro, comunque senza fonte, un flusso inutilizzabile.
+
+Nessun file src/ toccato, nessun ADR posato, nessuna Roadmap resa corrente, niente sulla board, nessuna build.

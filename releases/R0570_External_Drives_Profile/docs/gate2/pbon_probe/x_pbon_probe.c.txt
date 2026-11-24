@@ -1,0 +1,58 @@
+/*
+ * x_pbon_probe.c - R0570 Gate 2 response (scratch, NOT a test, NOT tree code; outside the repository).
+ * Steps the new machine (a copy of src/machine at r0570-gate0 1488958a, with one probe hook added to
+ * am_cia_write's CRA and CRB cases) for N fields from power-on with Kickstart 1.3 and one ADF in DF0
+ * (both read in place), and counts every CRA/CRB write per CIA, and those with PBON (bit 1) set.
+ * PBON lives only in CRA/CRB and is written only by a CRA/CRB write (am_cia.c), so the count is complete
+ * for the paths the run executes. Prints counts and field numbers only.
+ */
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include "aminds/am_machine.h"
+#include "aminds/am_disk_medium.h"
+#include "aminds/am_cia.h"
+
+extern void (*g_r0570_cr_probe)(const am_cia_t *cia, uint8_t reg, uint8_t value);
+static am_machine_t m;
+static am_disk_medium_t med;
+static uint8_t rom[262144];
+static unsigned n_wr[2][2], n_pbon[2][2], n_start[2][2];
+static uint32_t pbon_first[2][2], pbon_last[2][2];
+static void probe(const am_cia_t *cia, uint8_t reg, uint8_t value)
+{
+    int b = (cia == &m.chipset.cia_b) ? 1 : 0;
+    int r = (reg == AM_CIA_REG_CRB) ? 1 : 0;
+    n_wr[b][r]++;
+    if (value & AM_CIA_CR_START) n_start[b][r]++;
+    if (value & AM_CIA_CR_PBON) {
+        if (!n_pbon[b][r]) pbon_first[b][r] = m.timing.frame;
+        pbon_last[b][r] = m.timing.frame;
+        n_pbon[b][r]++;
+    }
+}
+int main(int argc, char **argv)
+{
+    FILE *f; size_t got; uint32_t fields; int b, r;
+    if (argc < 5) { fprintf(stderr, "usage: %s rom adf fields tag\n", argv[0]); return 2; }
+    fields = (uint32_t)strtoul(argv[3], 0, 10);
+    f = fopen(argv[1], "rb"); if (!f) return 3; got = fread(rom, 1, sizeof rom, f); fclose(f); if (got != sizeof rom) return 3;
+    f = fopen(argv[2], "rb"); if (!f) return 3; got = fread(med.bytes, 1, sizeof med.bytes, f); fclose(f); if (got != sizeof med.bytes) return 3;
+    memset(&m, 0, sizeof m);
+    if (am_machine_init(&m) != AM_OK) return 4;
+    if (am_memory_load_rom(&m.memory, rom, (uint32_t)sizeof rom) != AM_OK) return 4;
+    if (am_machine_reset(&m) != AM_OK) return 4;
+    if (am_machine_disk_insert(&m, &med) != AM_OK) return 4;
+    g_r0570_cr_probe = probe;
+    while (m.timing.frame < fields) {
+        if (am_machine_step(&m) != AM_OK) { printf("step failed at field %u\n", (unsigned)m.timing.frame); return 5; }
+    }
+    printf("title %s: %u fields\n", argv[4], (unsigned)m.timing.frame);
+    for (b = 0; b < 2; b++) for (r = 0; r < 2; r++)
+        printf("  CIA-%c %s writes %u (START set %u), PBON set %u%s",
+               b ? 'B' : 'A', r ? "CRB" : "CRA", n_wr[b][r], n_start[b][r], n_pbon[b][r],
+               n_pbon[b][r] ? "" : "\n"),
+        (n_pbon[b][r] ? printf(" (first field %u, last %u)\n", (unsigned)pbon_first[b][r], (unsigned)pbon_last[b][r]) : 0);
+    printf("  final CIA-B cra %02x crb %02x\n", m.chipset.cia_b.cra, m.chipset.cia_b.crb);
+    return 0;
+}
