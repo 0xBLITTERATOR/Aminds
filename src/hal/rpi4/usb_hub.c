@@ -14,10 +14,10 @@
 #define S usbh_state
 #define C (usbh_state.cur)
 
-static uint32_t hub_ws(void) { return (C.pref >> 8) & 0x7Fu; }
-static uint32_t hub_port(void) { return C.pref & 0xFFu; }
+static uint32_t usbh_hub_ws(void) { return (C.pref >> 8) & 0x7Fu; }
+static uint32_t usbh_hub_port(void) { return C.pref & 0xFFu; }
 
-static void hreq(uint32_t ws, uint32_t step, uint32_t bmrt, uint32_t breq, uint32_t wval, uint32_t widx, uint32_t wlen)
+static void usbh_hreq(uint32_t ws, uint32_t step, uint32_t bmrt, uint32_t breq, uint32_t wval, uint32_t widx, uint32_t wlen)
 {
     C.step = (uint8_t)step;
     C.rq_rt = (uint8_t)bmrt;
@@ -29,7 +29,7 @@ static void hreq(uint32_t ws, uint32_t step, uint32_t bmrt, uint32_t breq, uint3
 }
 
 /* H14: a hub request that fails (a STALL included) is retried once; 1 success, 0 retried, -1 the hub is to be abandoned */
-static int hub_result(void)
+static int usbh_hub_result(void)
 {
     usbh_op_t *o = &S.o[0];
 
@@ -48,7 +48,7 @@ static int hub_result(void)
     return -1;
 }
 
-static void hub_abandon_tree(uint32_t ws, uint32_t step, uint32_t cc)
+static void usbh_hub_abandon_tree(uint32_t ws, uint32_t step, uint32_t cc)
 {
     S.errors++;
     usbh_log(USBH_REC_ERR, ws, USBH_STEP_H | step, cc, 2u, USBH_ACT_ABANDON, 0u, 0u);
@@ -63,7 +63,7 @@ static void hub_abandon_tree(uint32_t ws, uint32_t step, uint32_t cc)
     S.o[0].kind = OP_NONE;
 }
 
-static void hub_wait_bit(uint32_t hw, uint32_t port, uint64_t deadline)
+static void usbh_hub_wait_bit(uint32_t hw, uint32_t port, uint64_t deadline)
 {
     usbh_op_t *o = &S.o[0];
 
@@ -81,7 +81,7 @@ static void hub_wait_bit(uint32_t hw, uint32_t port, uint64_t deadline)
 }
 
 /* after a job took its own bit: the rest is J_HUBCHG's; with nothing left the status endpoint is re-armed */
-static void hub_rest(uint32_t hw)
+static void usbh_hub_rest(uint32_t hw)
 {
     if (S.s[hw].pend != 0u) {
         if (!usbh_job_queued(J_HUBCHG, hw, 0u)) {
@@ -139,17 +139,17 @@ void usbh_hub_timers(void)
     }
 }
 
-static uint32_t stat_wps(uint32_t hw)
+static uint32_t usbh_stat_wps(uint32_t hw)
 {
     return usbh_buf8(hw, 0u) | usbh_buf8(hw, 1u) << 8;
 }
 
-static uint32_t stat_wpc(uint32_t hw)
+static uint32_t usbh_stat_wpc(uint32_t hw)
 {
     return (usbh_buf8(hw, 2u) | usbh_buf8(hw, 3u) << 8) & WPC_MASK;   /* bit 5 masked (H7) */
 }
 
-static uint32_t lowbit(uint32_t v)
+static uint32_t usbh_lowbit(uint32_t v)
 {
     uint32_t i;
 
@@ -162,7 +162,7 @@ static uint32_t lowbit(uint32_t v)
 }
 
 /* J_HUBCHG (H7, H9-H11) */
-static int hubchg_run(void)
+static int usbh_hubchg_run(void)
 {
     uint32_t hw = C.ws, b, k, r;
     usbh_slot_t *h = &S.s[hw];
@@ -173,7 +173,7 @@ static int hubchg_run(void)
     }
     switch (C.phase) {
     case HC_NEXT:
-        b = lowbit(h->pend);
+        b = usbh_lowbit(h->pend);
         if (b == 16u) {
             C.kind = J_NONE;
             usbh_pipe_arm(hw, 0u);                       /* ring A re-armed after the clears (H7) */
@@ -183,22 +183,22 @@ static int hubchg_run(void)
         C.try_ = 0u;
         C.phase = HC_GS;
         if (b == 0u) {
-            hreq(hw, 7u, RT_D2H_CLS_DEV, RQ_GET_STATUS, 0u, 0u, 4u);           /* GetHubStatus */
+            usbh_hreq(hw, 7u, RT_D2H_CLS_DEV, RQ_GET_STATUS, 0u, 0u, 4u);           /* GetHubStatus */
         } else {
-            hreq(hw, 7u, RT_D2H_CLS_OTH, RQ_GET_STATUS, 0u, b, 4u);            /* GetPortStatus(n) */
+            usbh_hreq(hw, 7u, RT_D2H_CLS_OTH, RQ_GET_STATUS, 0u, b, 4u);            /* GetPortStatus(n) */
         }
         return 1;
     case HC_GS:
-        r = (uint32_t)hub_result();
+        r = (uint32_t)usbh_hub_result();
         if ((int)r == 0) {
             return 1;
         }
         if ((int)r < 0) {
-            hub_abandon_tree(hw, 7u, S.o[0].code);
+            usbh_hub_abandon_tree(hw, 7u, S.o[0].code);
             return 1;
         }
-        C.wps = (uint16_t)stat_wps(hw);
-        C.wpc = (uint16_t)stat_wpc(hw);
+        C.wps = (uint16_t)usbh_stat_wps(hw);
+        C.wpc = (uint16_t)usbh_stat_wpc(hw);
         if (C.bit == 0u) {
             C.wpc &= (uint16_t)3u;                       /* C_HUB_LOCAL_POWER, C_HUB_OVER_CURRENT */
         }
@@ -209,24 +209,24 @@ static int hubchg_run(void)
         /* FALLTHROUGH */
     case HC_CLR:
         if (C.phase == HC_CLR && S.o[0].kind == OP_XFER && S.o[0].done) {
-            r = (uint32_t)hub_result();
+            r = (uint32_t)usbh_hub_result();
             if ((int)r == 0) {
                 return 1;
             }
             if ((int)r < 0) {
-                hub_abandon_tree(hw, 7u, S.o[0].code);
+                usbh_hub_abandon_tree(hw, 7u, S.o[0].code);
                 return 1;
             }
             C.wpc &= (uint16_t)~(1u << C.hcf);
             S.o[0].kind = OP_NONE;
         }
-        k = lowbit(C.wpc & (C.bit == 0u ? 3u : WPC_MASK));
+        k = usbh_lowbit(C.wpc & (C.bit == 0u ? 3u : WPC_MASK));
         if (k != 16u && (C.wpc & (1u << k)) != 0u) {
             C.hcf = (uint8_t)k;
             if (C.bit == 0u) {
-                hreq(hw, 7u, RT_H2D_CLS_DEV, RQ_CLEAR_FEATURE, HF_C_LOCAL_POWER + k, 0u, 0u);
+                usbh_hreq(hw, 7u, RT_H2D_CLS_DEV, RQ_CLEAR_FEATURE, HF_C_LOCAL_POWER + k, 0u, 0u);
             } else {
-                hreq(hw, 7u, RT_H2D_CLS_OTH, RQ_CLEAR_FEATURE, PF_C_CONNECTION + k, C.bit, 0u);
+                usbh_hreq(hw, 7u, RT_H2D_CLS_OTH, RQ_CLEAR_FEATURE, PF_C_CONNECTION + k, C.bit, 0u);
             }
             return 1;
         }
@@ -251,7 +251,7 @@ static int hubchg_run(void)
 }
 
 /* ---- J_ENUM's hub phases ------------------------------------------------------------------------------------------------ */
-static void dev_speed_from_wps(uint32_t wps)          /* H8: bit 9 LS, else bit 10 HS, else FS (Table 11-21) -> W5's IDs (A10) */
+static void usbh_dev_speed_from_wps(uint32_t wps)          /* H8: bit 9 LS, else bit 10 HS, else FS (Table 11-21) -> W5's IDs (A10) */
 {
     if ((wps & WPS_LOW_SPEED) != 0u) {
         usbh_enum_after_reset(USBH_SPD_LS, S.spd_ls);
@@ -262,7 +262,7 @@ static void dev_speed_from_wps(uint32_t wps)          /* H8: bit 9 LS, else bit 
     }
 }
 
-static int enum_hub_phases(void)
+static int usbh_enum_hub_phases(void)
 {
     usbh_op_t *o = &S.o[0];
     uint32_t ws = C.ws, hw, port, v, r;
@@ -271,19 +271,19 @@ static int enum_hub_phases(void)
     switch (C.phase) {
     /* H8, the reset of a hub port (the token of E1a taken first, by the caller) */
     case HR_SET:
-        hw = hub_ws();
-        port = hub_port();
+        hw = usbh_hub_ws();
+        port = usbh_hub_port();
         C.try_ = 0u;
         C.t_ref = usbh_hw_now();
         C.phase = HR_WAIT;
         usbh_pipe_arm(hw, 0u);
-        hreq(hw, 8u, RT_H2D_CLS_OTH, RQ_SET_FEATURE, PF_RESET, port, 0u);
+        usbh_hreq(hw, 8u, RT_H2D_CLS_OTH, RQ_SET_FEATURE, PF_RESET, port, 0u);
         return 1;
     case HR_WAIT:
-        hw = hub_ws();
-        port = hub_port();
+        hw = usbh_hub_ws();
+        port = usbh_hub_port();
         if (o->kind == OP_XFER) {                         /* SetPortFeature(PORT_RESET) answered */
-            r = (uint32_t)hub_result();
+            r = (uint32_t)usbh_hub_result();
             if ((int)r == 0) {
                 return 1;
             }
@@ -291,7 +291,7 @@ static int enum_hub_phases(void)
                 usbh_abandon(USBH_STEP_H | 8u, o->code, 2u);
                 return 1;
             }
-            hub_wait_bit(hw, port, C.t_ref + usbh_ms(USBH_RESET_MS));
+            usbh_hub_wait_bit(hw, port, C.t_ref + usbh_ms(USBH_RESET_MS));
             return 1;
         }
         if (o->code == CC_TIMEOUT) {
@@ -300,12 +300,12 @@ static int enum_hub_phases(void)
         }
         C.phase = HR_GPS;
         C.try_ = 0u;
-        hreq(hw, 8u, RT_D2H_CLS_OTH, RQ_GET_STATUS, 0u, port, 4u);
+        usbh_hreq(hw, 8u, RT_D2H_CLS_OTH, RQ_GET_STATUS, 0u, port, 4u);
         return 1;
     case HR_GPS:
-        hw = hub_ws();
-        port = hub_port();
-        r = (uint32_t)hub_result();
+        hw = usbh_hub_ws();
+        port = usbh_hub_port();
+        r = (uint32_t)usbh_hub_result();
         if ((int)r == 0) {
             return 1;
         }
@@ -313,30 +313,30 @@ static int enum_hub_phases(void)
             usbh_abandon(USBH_STEP_H | 8u, o->code, 2u);
             return 1;
         }
-        C.wps = (uint16_t)stat_wps(hw);
-        C.wpc = (uint16_t)stat_wpc(hw);
+        C.wps = (uint16_t)usbh_stat_wps(hw);
+        C.wpc = (uint16_t)usbh_stat_wpc(hw);
         S.s[hw].pend &= (uint16_t)~(1u << port);
         if ((C.wpc & WPC_RESET) == 0u) {                 /* another change: wait again for C_PORT_RESET */
             C.phase = HR_WAIT;
             o->kind = OP_NONE;
-            hub_wait_bit(hw, port, C.t_ref + usbh_ms(USBH_RESET_MS));
+            usbh_hub_wait_bit(hw, port, C.t_ref + usbh_ms(USBH_RESET_MS));
             return 1;
         }
         C.phase = HR_CLR;
-        hreq(hw, 8u, RT_H2D_CLS_OTH, RQ_CLEAR_FEATURE, PF_C_RESET, port, 0u);
+        usbh_hreq(hw, 8u, RT_H2D_CLS_OTH, RQ_CLEAR_FEATURE, PF_C_RESET, port, 0u);
         return 1;
     case HR_CLR:
-        hw = hub_ws();
-        r = (uint32_t)hub_result();
+        hw = usbh_hub_ws();
+        r = (uint32_t)usbh_hub_result();
         if ((int)r == 0) {
             return 1;
         }
-        hub_rest(hw);
+        usbh_hub_rest(hw);
         if ((int)r < 0 || (C.wps & WPS_ENABLE) == 0u) {
             usbh_abandon(USBH_STEP_H | 8u, o->code, 1u);  /* PORT_ENABLE must read 1 */
             return 1;
         }
-        dev_speed_from_wps(C.wps);
+        usbh_dev_speed_from_wps(C.wps);
         return 1;
 
     /* H1-H6, the hub's configuration (D9.3's order) */
@@ -348,28 +348,28 @@ static int enum_hub_phases(void)
         }
         C.try_ = 0u;
         C.phase = HB_H2;
-        hreq(ws, 1u, RT_H2D_STD_DEV, RQ_SET_CONFIGURATION, d->cfgval, 0u, 0u);   /* slot Addressed, EP0 alone (D9.3 (1)) */
+        usbh_hreq(ws, 1u, RT_H2D_STD_DEV, RQ_SET_CONFIGURATION, d->cfgval, 0u, 0u);   /* slot Addressed, EP0 alone (D9.3 (1)) */
         return 1;
     case HB_H2:
-        r = (uint32_t)hub_result();
+        r = (uint32_t)usbh_hub_result();
         if ((int)r == 0) {
             return 1;
         }
         if ((int)r < 0) {
-            hub_abandon_tree(ws, 1u, o->code);
+            usbh_hub_abandon_tree(ws, 1u, o->code);
             return 1;
         }
         d->hcfg_cc = o->code;
         C.phase = HB_H3;
-        hreq(ws, 2u, RT_D2H_CLS_DEV, RQ_GET_DESCRIPTOR, DT_HUB << 8, 0u, HUB_DESC_LEN);   /* GetHubDescriptor */
+        usbh_hreq(ws, 2u, RT_D2H_CLS_DEV, RQ_GET_DESCRIPTOR, DT_HUB << 8, 0u, HUB_DESC_LEN);   /* GetHubDescriptor */
         return 1;
     case HB_H3:
-        r = (uint32_t)hub_result();
+        r = (uint32_t)usbh_hub_result();
         if ((int)r == 0) {
             return 1;
         }
         if ((int)r < 0 || usbh_buf8(ws, 0u) < 9u || usbh_buf8(ws, 1u) != DT_HUB) {
-            hub_abandon_tree(ws, 2u, o->code);           /* no further request; Disable Slot by the removal */
+            usbh_hub_abandon_tree(ws, 2u, o->code);           /* no further request; Disable Slot by the removal */
             return 1;
         }
         d->nports = (uint8_t)usbh_buf8(ws, 2u);
@@ -378,7 +378,7 @@ static int enum_hub_phases(void)
         d->ttt = (uint8_t)(d->cls == USBH_SPD_HS ? (d->chars >> 5) & 3u : 0u);
         d->proto = d->dclass[2];
         if (d->nports == 0u) {
-            hub_abandon_tree(ws, 2u, 0u);
+            usbh_hub_abandon_tree(ws, 2u, 0u);
             return 1;
         }
         if (d->nports > USBH_MAX_PORTS_HUB) {
@@ -393,7 +393,7 @@ static int enum_hub_phases(void)
             d->hce_cc = o->code;
             if (o->code != CC_SUCCESS) {                 /* no request of any kind to the hub (D9.3 (4); C-3) */
                 d->cfg_failed = 1u;
-                hub_abandon_tree(ws, 3u, o->code);
+                usbh_hub_abandon_tree(ws, 3u, o->code);
                 return 1;
             }
             d->configured = 1u;
@@ -403,18 +403,18 @@ static int enum_hub_phases(void)
                      d->proto | (uint32_t)d->p[0].ival << 8, d->hcfg_cc | (uint32_t)d->hce_cc << 8, 0u);
             C.try_ = 0u;
         } else {
-            r = (uint32_t)hub_result();
+            r = (uint32_t)usbh_hub_result();
             if ((int)r == 0) {
                 return 1;
             }
             if ((int)r < 0) {
-                hub_abandon_tree(ws, 5u, o->code);
+                usbh_hub_abandon_tree(ws, 5u, o->code);
                 return 1;
             }
         }
         if (d->nports <= USBH_MAX_PORTS_HUB && C.bit < d->nports) {
             C.bit++;                                     /* H5: SetPortFeature(PORT_POWER) to every port */
-            hreq(ws, 5u, RT_H2D_CLS_OTH, RQ_SET_FEATURE, PF_POWER, C.bit, 0u);
+            usbh_hreq(ws, 5u, RT_H2D_CLS_OTH, RQ_SET_FEATURE, PF_POWER, C.bit, 0u);
             return 1;
         }
         C.phase = HB_H5T;
@@ -430,10 +430,10 @@ static int enum_hub_phases(void)
 
     /* E15's wait for the disconnect, on a hub port (U7) */
     case EN_E15W:
-        hw = hub_ws();
-        port = hub_port();
+        hw = usbh_hub_ws();
+        port = usbh_hub_port();
         if (o->kind == OP_XFER || o->kind == OP_NONE) {
-            hub_wait_bit(hw, port, d->rd_t + usbh_ms(USBH_DROP_MS));
+            usbh_hub_wait_bit(hw, port, d->rd_t + usbh_ms(USBH_DROP_MS));
             return 1;
         }
         if (o->code == CC_TIMEOUT) {
@@ -442,45 +442,45 @@ static int enum_hub_phases(void)
         }
         C.phase = HB_W_GPS;
         C.try_ = 0u;
-        hreq(hw, 8u, RT_D2H_CLS_OTH, RQ_GET_STATUS, 0u, port, 4u);
+        usbh_hreq(hw, 8u, RT_D2H_CLS_OTH, RQ_GET_STATUS, 0u, port, 4u);
         return 1;
     case HB_W_GPS:
-        hw = hub_ws();
-        port = hub_port();
-        r = (uint32_t)hub_result();
+        hw = usbh_hub_ws();
+        port = usbh_hub_port();
+        r = (uint32_t)usbh_hub_result();
         if ((int)r == 0) {
             return 1;
         }
-        C.wps = (uint16_t)stat_wps(hw);
-        C.wpc = (uint16_t)stat_wpc(hw);
+        C.wps = (uint16_t)usbh_stat_wps(hw);
+        C.wpc = (uint16_t)usbh_stat_wpc(hw);
         S.s[hw].pend &= (uint16_t)~(1u << port);
         C.phase = HB_W_CLR;
         if ((C.wpc & WPC_CONNECTION) != 0u) {
-            hreq(hw, 8u, RT_H2D_CLS_OTH, RQ_CLEAR_FEATURE, PF_C_CONNECTION, port, 0u);
+            usbh_hreq(hw, 8u, RT_H2D_CLS_OTH, RQ_CLEAR_FEATURE, PF_C_CONNECTION, port, 0u);
             return 1;
         }
         o->kind = OP_NONE;
-        return enum_hub_phases();
+        return usbh_enum_hub_phases();
     case HB_W_CLR:
-        hw = hub_ws();
-        hub_rest(hw);
+        hw = usbh_hub_ws();
+        usbh_hub_rest(hw);
         v = C.wps;
         if ((v & WPS_CONNECTION) == 0u) {
-            usbh_port_change(C.pref, 0u, C.wps, C.wpc);  /* sets the abort: rd=dropped (enum_run's E15W) */
+            usbh_port_change(C.pref, 0u, C.wps, C.wpc);  /* sets the abort: rd=usbh_dropped (enum_run's E15W) */
             C.phase = EN_E15W;
             o->kind = OP_NONE;
             return 0;
         }
         C.phase = EN_E15W;
         o->kind = OP_NONE;
-        return enum_hub_phases();
+        return usbh_enum_hub_phases();
 
     /* the abandonment's hub-port disable (spec 6.6, C2-5) and its escalation (C3-5) */
     case AB_DIS:
         if (o->code == CC_SUCCESS) {
             if (C.ab_up) {                               /* the escalated disable done: the token released, the hub tree removed */
                 S.token = 0u;
-                hub_abandon_tree(C.aux2, 3u, 0u);
+                usbh_hub_abandon_tree(C.aux2, 3u, 0u);
                 return 1;
             }
             usbh_enum_finish();
@@ -503,7 +503,7 @@ static int enum_hub_phases(void)
                 return 1;
             }
             S.token = 0u;
-            hub_abandon_tree(hw, 3u, 0u);
+            usbh_hub_abandon_tree(hw, 3u, 0u);
             return 1;
         }
         C.rq_idx = S.s[hw].pport;
@@ -519,7 +519,7 @@ static int enum_hub_phases(void)
 int usbh_hub_run(void)
 {
     if (C.kind == J_HUBCHG) {
-        return hubchg_run();
+        return usbh_hubchg_run();
     }
-    return enum_hub_phases();
+    return usbh_enum_hub_phases();
 }

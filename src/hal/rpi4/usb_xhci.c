@@ -298,12 +298,12 @@ uint64_t usbh_psi_rate(uint32_t dw)
     return r;
 }
 
-static int psi_is_hs(uint32_t d)           /* symmetric, PSIV != 0, 480,000,000 b/s (p.481-482) */
+static int usbh_psi_is_hs(uint32_t d)           /* symmetric, PSIV != 0, 480,000,000 b/s (p.481-482) */
 {
     return PSI_PLT(d) == 0u && PSI_PSIV(d) != 0u && usbh_psi_rate(d) == PSI_HS_RATE;
 }
 
-static int psi_guard_bad(uint32_t d)       /* guards (ii) and (iii), any PLT: PSIV 1 or 2; a 12 or 1.5 Mb/s rate */
+static int usbh_psi_guard_bad(uint32_t d)       /* guards (ii) and (iii), any PLT: PSIV 1 or 2; a 12 or 1.5 Mb/s rate */
 {
     uint64_t r = usbh_psi_rate(d);
 
@@ -329,7 +329,7 @@ void usbh_psi_select(uint32_t psic, const uint32_t *d10, uint32_t haspast, uint3
     }
     nh = 0u;
     for (i = 0u; i < psic; i++) {
-        if (psi_is_hs(d10[i])) {
+        if (usbh_psi_is_hs(d10[i])) {
             nh++;
             hs = i;
         }
@@ -339,7 +339,7 @@ void usbh_psi_select(uint32_t psic, const uint32_t *d10, uint32_t haspast, uint3
     }
     if (nh == 1u) {
         for (i = 0u; i < psic; i++) {
-            if (psi_guard_bad(d10[i])) {
+            if (usbh_psi_guard_bad(d10[i])) {
                 return;
             }
         }
@@ -359,7 +359,7 @@ void usbh_psi_select(uint32_t psic, const uint32_t *d10, uint32_t haspast, uint3
     nh = 0u;
     k = 0u;
     for (i = 0u; i < n; i++) {
-        if (psi_is_hs(r14[i])) {
+        if (usbh_psi_is_hs(r14[i])) {
             nh++;
             k = i;
         }
@@ -368,7 +368,7 @@ void usbh_psi_select(uint32_t psic, const uint32_t *d10, uint32_t haspast, uint3
         return;
     }
     for (i = 0u; i < n; i++) {
-        if (psi_guard_bad(r14[i])) {
+        if (usbh_psi_guard_bad(r14[i])) {
             return;
         }
     }

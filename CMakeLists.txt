@@ -3748,6 +3748,42 @@ add_test(NAME r0567_structure COMMAND bash ${R0567_TESTS}/check_usbp_structure.s
 add_test(NAME r0567_identity COMMAND bash ${R0567_TESTS}/build_identity_r0567.sh)
 add_test(NAME r0567_mutants COMMAND bash ${R0567_TESTS}/mutate_usbp.sh)
 set_tests_properties(r0567_identity r0567_mutants PROPERTIES DISABLED TRUE)
+# R0568 (ADR-0090 with Amendment A1, RATIFIED by Francesco 2026-11-23 and 2026-11-24, "a: ratifico (Recommended)"; releases/R0568_USB_Enumeration/
+# specs/usb_host.md revision 5, 11, 12): the USB host's host tests - T-ENC-U and T-INTV (the encoders and the Interval against hand-derived literals),
+# T-ENUM (the four worker units against the non-coherent fake xHCI, its hub and devices, every scenario against its pinned golden), T-CELLS (the cells,
+# the log ring, the drain's bounds, the seqlock), T-BOOT (core 0's boot and status-line disable against R0567's fake, by inclusion), T-MMU-U, T-READ2
+# (the sitting's reader), T-REF2 (configure only), T-STRUCT-U and T-WORKER (tests/check_usb_worker.sh: its self-test on the fixture always, the ELF
+# rules when USBH_ELF names an image). The identity proof (it builds images) and the mutants are registered DISABLED and run by name (R0567's form).
+set(R0568_TESTS ${CMAKE_SOURCE_DIR}/releases/R0568_USB_Enumeration/tests/host)
+set(R0568_UNITS src/hal/rpi4/usb_worker.c src/hal/rpi4/usb_xhci.c src/hal/rpi4/usb_enum.c src/hal/rpi4/usb_hub.c)
+set(R0568_FAKE ${R0568_TESTS}/fake_xhc_u.c ${R0568_TESTS}/fake_hub_u.c ${R0568_TESTS}/fake_dev_u.c)
+foreach(r0568_t encode interval enum)
+    add_executable(test_usbh_${r0568_t} ${R0568_TESTS}/test_usbh_${r0568_t}.c ${R0568_FAKE} ${R0568_UNITS})
+    target_compile_definitions(test_usbh_${r0568_t} PRIVATE USBH_HOST_FAKE=1)
+    target_include_directories(test_usbh_${r0568_t} PRIVATE src/hal/rpi4 ${R0568_TESTS})
+endforeach()
+add_executable(test_usbh_cells ${R0568_TESTS}/test_usbh_cells.c src/hal/rpi4/pcie_rpi4.c ${R0568_UNITS})
+target_compile_definitions(test_usbh_cells PRIVATE USBH_HOST_FAKE=1 USBP_HOST_FAKE=1)
+target_include_directories(test_usbh_cells PRIVATE src/hal/rpi4 ${R0568_TESTS})
+add_executable(test_usb0_boot ${R0568_TESTS}/test_usb0_boot.c src/hal/rpi4/pcie_rpi4.c)
+target_compile_definitions(test_usb0_boot PRIVATE USBH_HOST_FAKE=1 USBP_HOST_FAKE=1)
+target_compile_options(test_usb0_boot PRIVATE -Wno-unused-function)
+target_include_directories(test_usb0_boot PRIVATE src/hal/rpi4 ${R0568_TESTS} ${R0567_TESTS})
+add_test(NAME r0568_enc COMMAND test_usbh_encode)
+add_test(NAME r0568_intv COMMAND test_usbh_interval)
+add_test(NAME r0568_enum COMMAND bash ${R0568_TESTS}/run_usbh_golden.sh $<TARGET_FILE:test_usbh_enum> ${R0568_TESTS}/golden)
+set_tests_properties(r0568_enum PROPERTIES TIMEOUT 600)
+add_test(NAME r0568_cells COMMAND test_usbh_cells)
+add_test(NAME r0568_boot COMMAND bash ${R0568_TESTS}/run_usbh_golden.sh $<TARGET_FILE:test_usb0_boot> ${R0568_TESTS}/golden_boot)
+add_test(NAME r0568_mmu COMMAND bash ${R0568_TESTS}/run_usbh_mmu.sh)
+add_test(NAME r0568_read COMMAND python3 -I -B ${R0568_TESTS}/../target/read_s2.py --selftest)
+add_test(NAME r0568_refusals COMMAND bash ${R0568_TESTS}/check_usbh_refusals.sh)
+add_test(NAME r0568_structure COMMAND bash ${R0568_TESTS}/check_usbh_structure.sh)
+add_test(NAME r0568_usb_worker COMMAND bash ${CMAKE_SOURCE_DIR}/tests/check_usb_worker.sh)
+add_test(NAME r0568_usb_worker_selftest COMMAND bash ${CMAKE_SOURCE_DIR}/tests/check_usb_worker.sh --selftest)
+add_test(NAME r0568_identity COMMAND bash ${R0568_TESTS}/build_identity_r0568.sh)
+add_test(NAME r0568_mutants COMMAND bash ${R0568_TESTS}/mutate_usbh.sh)
+set_tests_properties(r0568_identity r0568_mutants PROPERTIES DISABLED TRUE)
 add_test(NAME denise_sprq COMMAND test_denise_sprq)
 add_test(NAME blitter_line_usec COMMAND test_blitter_line_usec)
 add_test(NAME copper_skip_instant COMMAND test_copper_skip_instant)
@@ -4937,6 +4973,26 @@ add_custom_target(verify
     COMMAND bash ${R0567_TESTS}/check_usbp_refusals.sh
     COMMAND ${CMAKE_COMMAND} -E echo "Checking R0567 T-STRUCT - the probe structure: under the option, the seam, no unmasking, one definition per address..."
     COMMAND bash ${R0567_TESTS}/check_usbp_structure.sh
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0568 T-ENC-U and T-INTV - the USB host's encoders and the Interval against hand-derived literals, ADR-0090..."
+    COMMAND $<TARGET_FILE:test_usbh_encode>
+    COMMAND $<TARGET_FILE:test_usbh_interval>
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0568 T-ENUM - the four worker units against the non-coherent fake xHCI, its hub and devices, every scenario against its pinned golden..."
+    COMMAND bash ${R0568_TESTS}/run_usbh_golden.sh $<TARGET_FILE:test_usbh_enum> ${R0568_TESTS}/golden
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0568 T-CELLS - the shared cells, the log ring, the drain bounds, the stat seqlock..."
+    COMMAND $<TARGET_FILE:test_usbh_cells>
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0568 T-BOOT - core 0's boot and its status-line disable against R0567's fake, every scenario against its pinned golden..."
+    COMMAND bash ${R0568_TESTS}/run_usbh_golden.sh $<TARGET_FILE:test_usb0_boot> ${R0568_TESTS}/golden_boot
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0568 T-MMU-U - the USB-host tables equal the probe tables, R-SMP-MAPCOUPLE re-checked..."
+    COMMAND bash ${R0568_TESTS}/run_usbh_mmu.sh
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0568 T-READ2 - the sitting reader on its synthetic captures..."
+    COMMAND python3 -I -B ${R0568_TESTS}/../target/read_s2.py --selftest
+    COMMAND ${CMAKE_COMMAND} -E echo "Checking R0568 T-REF2 - the refusals R0568-1 to R0568-6 at configure time..."
+    COMMAND bash ${R0568_TESTS}/check_usbh_refusals.sh
+    COMMAND ${CMAKE_COMMAND} -E echo "Checking R0568 T-STRUCT-U - the USB host structure: under the option, the seam, no unmasking, no PCIe literal..."
+    COMMAND bash ${R0568_TESTS}/check_usbh_structure.sh
+    COMMAND ${CMAKE_COMMAND} -E echo "Checking R0568 T-WORKER - check_usb_worker.sh U1-U12 and its self-test on the fixture..."
+    COMMAND bash ${CMAKE_SOURCE_DIR}/tests/check_usb_worker.sh
+    COMMAND bash ${CMAKE_SOURCE_DIR}/tests/check_usb_worker.sh --selftest
     COMMAND ${CMAKE_COMMAND} -E echo "Running Input - the RP2040 firmware, the R-d to R-c loop through the frozen contract - test suite..."
     COMMAND $<TARGET_FILE:test_rp2040_firmware>
     COMMAND ${CMAKE_COMMAND} -E echo "Running Input - R0472 C-PAD3, the Competition Pro quirk: one VID:PID, its stored descriptor through the common walk - test suite..."
@@ -5235,7 +5291,7 @@ add_custom_target(verify
     COMMAND ${CMAKE_COMMAND} -E echo "      tools/vecflat.py piped into build/am68k_vectors."
     WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
     COMMENT "Aminds acceptance checks: R0001 through the most recent frozen release. (R0401 replaced an enumeration of several hundred release identifiers that had stopped at R0355 and was wrong the moment any release froze - the exact defect class this release exists to eliminate. CORRECTNESS_CAMPAIGN_STATE.md is authoritative for what is frozen.)"
-    DEPENDS test_usbp_encode test_usbp_seq test_dm_packet test_dm_old test_dm_firmware test_dm_bridge test_dm_filter test_dm_menu test_dm_catalogue test_dm_swap test_dm_swap_hash test_bus_trace test_chipset_slot_grid test_display_sink test_audio_sink test_collision_lut test_denise_hoists test_denise_serializer_step test_colour_lut test_interlace_presentation test_pmu_arithmetic test_display_window test_sd_rpi4 test_sha256 test_storage_rpi4 test_storage_runs test_pwm_dma_chain test_audio_rs_window test_audio_status_window test_mcl68_suite test_machine_skeleton test_cpu_reset test_cpu_instruction_cycle
+    DEPENDS test_usbp_encode test_usbp_seq test_usbh_encode test_usbh_interval test_usbh_enum test_usbh_cells test_usb0_boot test_dm_packet test_dm_old test_dm_firmware test_dm_bridge test_dm_filter test_dm_menu test_dm_catalogue test_dm_swap test_dm_swap_hash test_bus_trace test_chipset_slot_grid test_display_sink test_audio_sink test_collision_lut test_denise_hoists test_denise_serializer_step test_colour_lut test_interlace_presentation test_pmu_arithmetic test_display_window test_sd_rpi4 test_sha256 test_storage_rpi4 test_storage_runs test_pwm_dma_chain test_audio_rs_window test_audio_status_window test_mcl68_suite test_machine_skeleton test_cpu_reset test_cpu_instruction_cycle
             test_cpu_moveq test_cpu_clr test_cpu_not test_cpu_swap test_cpu_ext
             test_cpu_move test_cpu_add test_cpu_sub test_cpu_cmp test_cpu_and
             test_cpu_or test_cpu_eor test_cpu_bra test_cpu_bcc test_cpu_bsr_rts

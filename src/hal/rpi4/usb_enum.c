@@ -20,14 +20,14 @@
 
 static usbh_slot_t *slot(uint32_t ws) { return &S.s[ws]; }
 
-static uint32_t spg(uint32_t ws, uint32_t k) { return USBH_PG_SLOT0 + ws * USBH_SLOT_PAGES + k; }
+static uint32_t usbh_spg(uint32_t ws, uint32_t k) { return USBH_PG_SLOT0 + ws * USBH_SLOT_PAGES + k; }
 
 uint32_t usbh_buf8(uint32_t ws, uint32_t off)
 {
-    return ((volatile uint8_t *)usbh_pg(spg(ws, USBH_SPG_BUF)))[off];
+    return ((volatile uint8_t *)usbh_pg(usbh_spg(ws, USBH_SPG_BUF)))[off];
 }
 
-static uint32_t buf16(uint32_t ws, uint32_t off)
+static uint32_t usbh_buf16(uint32_t ws, uint32_t off)
 {
     return usbh_buf8(ws, off) | usbh_buf8(ws, off + 1u) << 8;
 }
@@ -51,7 +51,7 @@ void usbh_op_timer(uint32_t i, uint32_t ms)
     S.o[i].deadline = usbh_hw_now() + usbh_ms(ms);
 }
 
-static void xfer_cmd(uint32_t i, uint32_t type, uint64_t pa, uint32_t dci, uint32_t phase)
+static void usbh_xfer_cmd(uint32_t i, uint32_t type, uint64_t pa, uint32_t dci, uint32_t phase)
 {
     usbh_op_t *o = &S.o[i];
     uint32_t t[4];
@@ -62,11 +62,11 @@ static void xfer_cmd(uint32_t i, uint32_t type, uint64_t pa, uint32_t dci, uint3
     (void)usbh_cmd_issue(t);
 }
 
-static void xfer_setdq(uint32_t i)                  /* Set TR Dequeue to the next free TRB, the ring's own cycle (D7.6) */
+static void usbh_xfer_setdq(uint32_t i)                  /* Set TR Dequeue to the next free TRB, the ring's own cycle (D7.6) */
 {
     usbh_slot_t *d = slot(S.o[i].ws);
 
-    xfer_cmd(i, T_SETTRDQ, usbh_ring_enq_pa(&d->ep0) | d->ep0.cyc, 1u, X_SETDQ);
+    usbh_xfer_cmd(i, T_SETTRDQ, usbh_ring_enq_pa(&d->ep0) | d->ep0.cyc, 1u, X_SETDQ);
 }
 
 /* the TT quirk (D7.6): before the doorbell of a control TD to a FS device on an internal-hub port, when w50 < 0x0138C0 */
@@ -102,7 +102,7 @@ void usbh_ctl_begin(uint32_t i, uint32_t ws, uint32_t bmrt, uint32_t breq, uint3
     usbh_op_t *o = &S.o[i];
     usbh_slot_t *d = slot(ws);
     uint32_t t[4], defer;
-    uint64_t buf = usbh_pg_pa(spg(ws, USBH_SPG_BUF)) + USBH_BUF_CTL;
+    uint64_t buf = usbh_pg_pa(usbh_spg(ws, USBH_SPG_BUF)) + USBH_BUF_CTL;
 
     o->kind = OP_XFER;
     o->phase = X_RUN;
@@ -123,7 +123,7 @@ void usbh_ctl_begin(uint32_t i, uint32_t ws, uint32_t bmrt, uint32_t breq, uint3
     usbh_trb_status(t, wlen != 0u, 0u);
     o->status_pa = usbh_ring_put(&d->ep0, t, 0, NULL);
     if (wlen != 0u) {
-        usbh_hw_civac(usbh_pg(spg(ws, USBH_SPG_BUF)) + USBH_BUF_CTL / 4u, wlen);   /* the IN buffer civac'd BEFORE the doorbell */
+        usbh_hw_civac(usbh_pg(usbh_spg(ws, USBH_SPG_BUF)) + USBH_BUF_CTL / 4u, wlen);   /* the IN buffer civac'd BEFORE the doorbell */
     }
     usbh_ring_commit(&d->ep0, defer);
     tt_quirk(d);
@@ -157,10 +157,10 @@ void usbh_enum_cce(uint32_t cc, uint32_t slot_id, uint64_t trb_pa)
                     usbh_ctl_begin(1u, d->tt_ws, RT_H2D_CLS_OTH, RQ_CLEAR_TT_BUFFER,
                                    usbh_ctt_wvalue(0u, d->addr, 0u, o->fail_dir), 1u, 0u);
                 } else {
-                    xfer_setdq(i);
+                    usbh_xfer_setdq(i);
                 }
             } else if (o->phase == X_STOP) {
-                xfer_setdq(i);
+                usbh_xfer_setdq(i);
             } else if (o->phase == X_SETDQ) {
                 o->done = 1u;
             }
@@ -169,12 +169,12 @@ void usbh_enum_cce(uint32_t cc, uint32_t slot_id, uint64_t trb_pa)
     }
 }
 
-static int halting(uint32_t cc)
+static int usbh_halting(uint32_t cc)
 {
     return cc == CC_STALL || cc == CC_TRANSACTION || cc == CC_SPLIT || cc == CC_BABBLE || cc == CC_TRB || cc == CC_DATA_BUF;
 }
 
-static void pipe_event(uint32_t ws, uint32_t pi, uint32_t cc, uint32_t resid)
+static void usbh_pipe_event(uint32_t ws, uint32_t pi, uint32_t cc, uint32_t resid)
 {
     usbh_slot_t *d = slot(ws);
     usbh_pipe_t *p = &d->p[pi];
@@ -187,7 +187,7 @@ static void pipe_event(uint32_t ws, uint32_t pi, uint32_t cc, uint32_t resid)
     if (cc == CC_SUCCESS || cc == CC_SHORT) {
         d->xfer++;
         p->len = p->mps > resid ? p->mps - resid : 0u;
-        usbh_hw_civac(usbh_pg(spg(ws, USBH_SPG_BUF)) + (pi == 0u ? USBH_BUF_A : USBH_BUF_B) / 4u, p->mps);
+        usbh_hw_civac(usbh_pg(usbh_spg(ws, USBH_SPG_BUF)) + (pi == 0u ? USBH_BUF_A : USBH_BUF_B) / 4u, p->mps);
         if (d->is_hub && pi == 0u) {
             bm = usbh_buf8(ws, USBH_BUF_A) | (p->len > 1u ? usbh_buf8(ws, USBH_BUF_A + 1u) << 8 : 0u);
             usbh_hub_int(ws, bm);
@@ -218,7 +218,7 @@ void usbh_enum_xfer_event(uint32_t ws, uint32_t dci, uint32_t cc, uint32_t resid
     if (dci != 1u) {
         for (k = 0u; k < 2u; k++) {
             if (d->p[k].dci == dci) {
-                pipe_event(ws, k, cc, resid);
+                usbh_pipe_event(ws, k, cc, resid);
                 return;
             }
         }
@@ -235,7 +235,7 @@ void usbh_enum_xfer_event(uint32_t ws, uint32_t dci, uint32_t cc, uint32_t resid
             o->code = CC_SUCCESS;
             o->done = 1u;
             if (o->wlen != 0u) {                         /* the buffer civac'd, then read (spec 6.5) */
-                usbh_hw_civac(usbh_pg(spg(ws, USBH_SPG_BUF)) + USBH_BUF_CTL / 4u, o->wlen);
+                usbh_hw_civac(usbh_pg(usbh_spg(ws, USBH_SPG_BUF)) + USBH_BUF_CTL / 4u, o->wlen);
             }
         } else if (cc == CC_SHORT && trb_pa == o->data_pa) {
             o->dresid = resid;                           /* the Status bound starts at once */
@@ -243,10 +243,10 @@ void usbh_enum_xfer_event(uint32_t ws, uint32_t dci, uint32_t cc, uint32_t resid
         } else if (cc != CC_SUCCESS && cc != CC_SHORT) {
             o->code = (uint8_t)cc;
             o->fail_dir = (uint8_t)(trb_pa == o->data_pa ? 1u : (trb_pa == o->status_pa ? (o->has_data ? 0u : 1u) : 0u));
-            if (halting(cc)) {
-                xfer_cmd(i, T_RESETEP, 0u, 1u, X_RESETEP);
+            if (usbh_halting(cc)) {
+                usbh_xfer_cmd(i, T_RESETEP, 0u, 1u, X_RESETEP);
             } else {
-                xfer_cmd(i, T_STOPEP, 0u, 1u, X_STOP);
+                usbh_xfer_cmd(i, T_STOPEP, 0u, 1u, X_STOP);
             }
         }
         return;
@@ -270,7 +270,7 @@ void usbh_enum_timers(void)
         }
         if (o->kind == OP_XFER && o->phase == X_RUN && now >= o->deadline) {
             o->code = CC_TIMEOUT;
-            xfer_cmd(i, T_STOPEP, 0u, 1u, X_STOP);       /* Stop Endpoint, Set TR Dequeue past the Status TRB, the step's retry */
+            usbh_xfer_cmd(i, T_STOPEP, 0u, 1u, X_STOP);       /* Stop Endpoint, Set TR Dequeue past the Status TRB, the step's retry */
         } else if ((o->kind == OP_TIMER || o->kind == OP_RRESET || o->kind == OP_HUBBIT) && now >= o->deadline) {
             o->code = CC_TIMEOUT;
             o->done = 1u;
@@ -279,7 +279,7 @@ void usbh_enum_timers(void)
     if (S.o[0].kind == OP_XFER && S.o[0].phase == X_CTT && S.o[1].done) {
         S.o[1].kind = OP_NONE;
         S.o[1].done = 0u;
-        xfer_setdq(0u);
+        usbh_xfer_setdq(0u);
     }
     for (p = 1u; p <= USBH_RPORTS; p++) {
         if (S.rp[p].deb && now >= S.rp[p].deb_end) {
@@ -336,18 +336,18 @@ void usbh_pipe_arm(uint32_t ws, uint32_t pi)
     if (p->dci == 0u || p->disarmed || p->armed || !d->used || d->removing) {
         return;
     }
-    usbh_trb_normal(t, usbh_pg_pa(spg(ws, USBH_SPG_BUF)) + off, p->mps, 0u);
+    usbh_trb_normal(t, usbh_pg_pa(usbh_spg(ws, USBH_SPG_BUF)) + off, p->mps, 0u);
     (void)usbh_ring_put(&p->r, t, 0, NULL);
     usbh_hw_clean(usbh_pg(p->r.pg), USBH_RING_TRBS * USBH_TRB_BYTES);
-    usbh_hw_civac(usbh_pg(spg(ws, USBH_SPG_BUF)) + off / 4u, p->mps);
+    usbh_hw_civac(usbh_pg(usbh_spg(ws, USBH_SPG_BUF)) + off / 4u, p->mps);
     p->armed = 1u;
     usbh_doorbell(d->id, p->dci);
 }
 
 /* ---- the contexts (D10; spec 6.6 E5, E9, E13) ------------------------------------------------------------------------- */
-static void ctx_clear_in(uint32_t ws)
+static void usbh_ctx_clear_in(uint32_t ws)
 {
-    volatile uint32_t *p = usbh_pg(spg(ws, USBH_SPG_IN));
+    volatile uint32_t *p = usbh_pg(usbh_spg(ws, USBH_SPG_IN));
     uint32_t i;
 
     for (i = 0u; i < USBH_PW; i++) {
@@ -355,7 +355,7 @@ static void ctx_clear_in(uint32_t ws)
     }
 }
 
-static void ctx_slot(uint32_t ws, uint32_t entries, uint32_t hubf)
+static void usbh_ctx_slot(uint32_t ws, uint32_t entries, uint32_t hubf)
 {
     usbh_slot_t *d = slot(ws);
     volatile uint32_t *sc = usbh_ctx(ws, 1u, 0u);
@@ -377,40 +377,40 @@ static void ctx_ep(uint32_t ws, uint32_t dci, uint32_t type, uint32_t mps, uint3
     }
 }
 
-static void ctx_icc(uint32_t ws, uint32_t add)
+static void usbh_ctx_icc(uint32_t ws, uint32_t add)
 {
-    volatile uint32_t *icc = usbh_pg(spg(ws, USBH_SPG_IN));
+    volatile uint32_t *icc = usbh_pg(usbh_spg(ws, USBH_SPG_IN));
 
     icc[0] = 0u;
     icc[1] = add;
 }
 
-static void ctx_clean_in(uint32_t ws)
+static void usbh_ctx_clean_in(uint32_t ws)
 {
-    usbh_hw_clean(usbh_pg(spg(ws, USBH_SPG_IN)), 33u * S.ctxsz);
+    usbh_hw_clean(usbh_pg(usbh_spg(ws, USBH_SPG_IN)), 33u * S.ctxsz);
 }
 
 /* E5: the slot's pages zeroed and civac'd; the Input Context A0 = A1 = 1; DCBAA[slot id] = the Output Device Context */
-static void enum_e5(uint32_t ws)
+static void usbh_enum_e5(uint32_t ws)
 {
     usbh_slot_t *d = slot(ws);
     volatile uint32_t *dc = usbh_pg(USBH_PG_DCBAA);
-    uint64_t out = usbh_pg_pa(spg(ws, USBH_SPG_OUT));
+    uint64_t out = usbh_pg_pa(usbh_spg(ws, USBH_SPG_OUT));
 
-    usbh_zero_pages(spg(ws, 0u), USBH_SLOT_PAGES);
-    usbh_ring_init(&d->ep0, spg(ws, USBH_SPG_EP0));
-    ctx_clear_in(ws);
-    ctx_icc(ws, ICC_A0 | ICC_A1);
-    ctx_slot(ws, 1u, 0u);
+    usbh_zero_pages(usbh_spg(ws, 0u), USBH_SLOT_PAGES);
+    usbh_ring_init(&d->ep0, usbh_spg(ws, USBH_SPG_EP0));
+    usbh_ctx_clear_in(ws);
+    usbh_ctx_icc(ws, ICC_A0 | ICC_A1);
+    usbh_ctx_slot(ws, 1u, 0u);
     ctx_ep(ws, 1u, EP_TYPE_CTRL, d->mps0, 0u, &d->ep0, 8u);
-    ctx_clean_in(ws);
+    usbh_ctx_clean_in(ws);
     dc[2u * d->id] = (uint32_t)out;
     dc[2u * d->id + 1u] = (uint32_t)(out >> 32);
     usbh_hw_clean(dc + 2u * d->id, 8u);
 }
 
 /* ---- records -------------------------------------------------------------------------------------------------------- */
-static void err_rec(uint32_t ws, uint32_t step, uint32_t cc, uint32_t try_, uint32_t act)
+static void usbh_err_rec(uint32_t ws, uint32_t step, uint32_t cc, uint32_t try_, uint32_t act)
 {
     S.errors++;
     usbh_log(USBH_REC_ERR, ws, step, cc, try_, act, 0u, 0u);
@@ -437,7 +437,7 @@ void usbh_dev_records(uint32_t ws)
 }
 
 /* ---- the slot map ------------------------------------------------------------------------------------------------------ */
-static uint32_t ws_alloc(uint32_t id)
+static uint32_t usbh_ws_alloc(uint32_t id)
 {
     uint32_t i, k;
     volatile uint8_t *z;
@@ -464,7 +464,7 @@ static uint32_t ws_alloc(uint32_t id)
     return USBH_NONE8;
 }
 
-static void ws_free(uint32_t ws, uint32_t reason)
+static void usbh_ws_free(uint32_t ws, uint32_t reason)
 {
     usbh_slot_t *d = slot(ws);
     volatile uint32_t *dc = usbh_pg(USBH_PG_DCBAA);
@@ -472,7 +472,7 @@ static void ws_free(uint32_t ws, uint32_t reason)
     dc[2u * d->id] = 0u;
     dc[2u * d->id + 1u] = 0u;
     usbh_hw_clean(dc + 2u * d->id, 8u);
-    usbh_zero_pages(spg(ws, 0u), USBH_SLOT_PAGES);
+    usbh_zero_pages(usbh_spg(ws, 0u), USBH_SLOT_PAGES);
     usbh_log(USBH_REC_GONE, ws, reason, d->xfer, 0u, 0u, 0u, 0u);
     if (d->counted) {
         if (d->is_hub) {
@@ -493,7 +493,7 @@ static void ws_free(uint32_t ws, uint32_t reason)
 }
 
 /* ---- the job engine ---------------------------------------------------------------------------------------------------- */
-static void job_end(void)
+static void usbh_job_end(void)
 {
     if (C.kind == J_ENUM) {
         usbh_hport(C.pref)->queued = 0u;
@@ -503,7 +503,7 @@ static void job_end(void)
     S.token = 0u;
 }
 
-static void job_to_remove(uint32_t ws, uint32_t reason)
+static void usbh_job_to_remove(uint32_t ws, uint32_t reason)
 {
     if (C.kind == J_ENUM) {
         usbh_hport(C.pref)->queued = 0u;
@@ -520,7 +520,7 @@ void usbh_abandon(uint32_t step, uint32_t cc, uint32_t try_)
 {
     uint32_t v;
 
-    err_rec(C.ws, step, cc, try_, USBH_ACT_ABANDON);
+    usbh_err_rec(C.ws, step, cc, try_, USBH_ACT_ABANDON);
     if (S.token) {
         if ((C.pref & USBH_PREF_HUB) == 0u) {
             usbh_portsc_write(C.pref, PS_PED);           /* a root port: PED written 1 (p.372), then read back */
@@ -547,9 +547,9 @@ void usbh_enum_finish(void)
 {
     S.token = 0u;
     if (C.ws != USBH_NONE8 && S.s[C.ws].used) {
-        job_to_remove(C.ws, USBH_GONE_ABANDON);
+        usbh_job_to_remove(C.ws, USBH_GONE_ABANDON);
     } else {
-        job_end();
+        usbh_job_end();
     }
 }
 
@@ -564,14 +564,14 @@ int usbh_ctl_result_retry(uint32_t step)
     }
     if (cc != CC_STALL && C.try_ == 0u) {
         C.try_ = 1u;
-        err_rec(C.ws, step, cc, 1u, USBH_ACT_RETRY);
+        usbh_err_rec(C.ws, step, cc, 1u, USBH_ACT_RETRY);
         usbh_ctl_begin(0u, o->ws, C.rq_rt, C.rq_req, C.rq_val, C.rq_idx, C.rq_len);
         return 0;
     }
     return -1;
 }
 
-static void ctl_req(uint32_t ws, uint32_t step, uint32_t bmrt, uint32_t breq, uint32_t wval, uint32_t widx, uint32_t wlen)
+static void usbh_ctl_req(uint32_t ws, uint32_t step, uint32_t bmrt, uint32_t breq, uint32_t wval, uint32_t widx, uint32_t wlen)
 {
     C.step = (uint8_t)step;
     C.try_ = 0u;
@@ -583,12 +583,12 @@ static void ctl_req(uint32_t ws, uint32_t step, uint32_t bmrt, uint32_t breq, ui
     usbh_ctl_begin(0u, ws, bmrt, breq, wval, widx, wlen);
 }
 
-static uint32_t got_len(void)
+static uint32_t usbh_got_len(void)
 {
     return S.o[0].wlen > S.o[0].dresid ? S.o[0].wlen - S.o[0].dresid : 0u;
 }
 
-static void cmd_simple(uint32_t type, uint64_t pa, uint32_t id, uint32_t dci, uint32_t extra)
+static void usbh_cmd_simple(uint32_t type, uint64_t pa, uint32_t id, uint32_t dci, uint32_t extra)
 {
     uint32_t t[4];
 
@@ -606,7 +606,7 @@ void usbh_enum_after_reset(uint32_t cls, uint32_t sctx)
     usbh_op_timer(0u, USBH_TRSTRCY_MS);
 }
 
-static void enum_slot_fill(uint32_t ws)
+static void usbh_enum_slot_fill(uint32_t ws)
 {
     usbh_slot_t *d = slot(ws), *h;
     uint32_t pref = C.pref;
@@ -645,7 +645,7 @@ static void enum_slot_fill(uint32_t ws)
 }
 
 /* E12: the configuration's walk (D8.3) - alternate 0 only; the first two HID interfaces with an interrupt IN; a hub's one IN */
-static int enum_walk(uint32_t ws, uint32_t len)
+static int usbh_enum_walk(uint32_t ws, uint32_t len)
 {
     usbh_slot_t *d = slot(ws);
     uint32_t off = 0u, bl, ty, cur_cls = 0u, alt = 0u, nhid = 0u, taken = 0u, cur_if = 0u, k;
@@ -694,7 +694,7 @@ static int enum_walk(uint32_t ws, uint32_t len)
             if (in_hid && !ep_done && (usbh_buf8(ws, off + 2u) & EPA_IN) != 0u && EPATTR_TYPE(usbh_buf8(ws, off + 3u)) == EPATTR_INT) {
                 usbh_pipe_t *p = &d->p[taken];
                 p->epaddr = (uint8_t)usbh_buf8(ws, off + 2u);
-                p->mps = (uint16_t)(buf16(ws, off + 4u) & 0x7FFu);
+                p->mps = (uint16_t)(usbh_buf16(ws, off + 4u) & 0x7FFu);
                 p->bint = (uint8_t)usbh_buf8(ws, off + 6u);
                 p->dci = (uint8_t)(2u * EPA_NUM(p->epaddr) + 1u);
                 ep_done = 1;
@@ -702,7 +702,7 @@ static int enum_walk(uint32_t ws, uint32_t len)
                 in_hid = 0;
             }
         } else if (ty == DT_HID && bl >= 9u && in_hid && usbh_buf8(ws, off + 6u) == DT_HID_REPORT) {
-            d->p[taken].rdlen = (uint16_t)buf16(ws, off + 7u);
+            d->p[taken].rdlen = (uint16_t)usbh_buf16(ws, off + 7u);
         }
         off += bl;
     }
@@ -721,13 +721,13 @@ void usbh_cfg_ep(uint32_t ws, uint32_t hubf)
     usbh_slot_t *d = slot(ws);
     uint32_t k, add = ICC_A0, maxdci = 1u;
 
-    ctx_clear_in(ws);
+    usbh_ctx_clear_in(ws);
     for (k = 0u; k < 2u; k++) {
         usbh_pipe_t *p = &d->p[k];
         if (p->dci == 0u) {
             continue;
         }
-        usbh_ring_init(&p->r, spg(ws, k == 0u ? USBH_SPG_RA : USBH_SPG_RB));
+        usbh_ring_init(&p->r, usbh_spg(ws, k == 0u ? USBH_SPG_RA : USBH_SPG_RB));
         p->ival = (uint8_t)usbh_ival(d->cls, p->bint, d->is_hub);
         ctx_ep(ws, p->dci, EP_TYPE_INT_IN, p->mps, p->ival, &p->r, p->mps);
         add |= 1u << p->dci;
@@ -735,13 +735,13 @@ void usbh_cfg_ep(uint32_t ws, uint32_t hubf)
             maxdci = p->dci;
         }
     }
-    ctx_icc(ws, add);
-    ctx_slot(ws, maxdci, hubf);
-    ctx_clean_in(ws);
-    cmd_simple(T_CFGEP, usbh_pg_pa(spg(ws, USBH_SPG_IN)), d->id, 0u, 0u);
+    usbh_ctx_icc(ws, add);
+    usbh_ctx_slot(ws, maxdci, hubf);
+    usbh_ctx_clean_in(ws);
+    usbh_cmd_simple(T_CFGEP, usbh_pg_pa(usbh_spg(ws, USBH_SPG_IN)), d->id, 0u, 0u);
 }
 
-static int dropped(uint32_t vidpid)
+static int usbh_dropped(uint32_t vidpid)
 {
     uint32_t i;
 
@@ -753,15 +753,15 @@ static int dropped(uint32_t vidpid)
     return 0;
 }
 
-static void drop_add(uint32_t vidpid)
+static void usbh_drop_add(uint32_t vidpid)
 {
-    if (!dropped(vidpid) && S.ndrop < USBH_DROPPED) {
+    if (!usbh_dropped(vidpid) && S.ndrop < USBH_DROPPED) {
         S.dropped[S.ndrop++] = vidpid;
     }
 }
 
 /* E15: the next armed HID interface's report descriptor, or E16 */
-static void enum_e15_next(uint32_t ws)
+static void usbh_enum_e15_next(uint32_t ws)
 {
     usbh_slot_t *d = slot(ws);
     usbh_pipe_t *p;
@@ -773,7 +773,7 @@ static void enum_e15_next(uint32_t ws)
             C.ifi++;
             continue;
         }
-        if (dropped((uint32_t)d->vid << 16 | d->pid)) {
+        if (usbh_dropped((uint32_t)d->vid << 16 | d->pid)) {
             usbh_log(USBH_REC_HID, ws, p->ifn, USBH_HID_SKIP, 0u, 0u, 0u, 0u);
             C.ifi++;
             continue;
@@ -781,13 +781,13 @@ static void enum_e15_next(uint32_t ws)
         len = p->rdlen < USBH_BUF_CTL_LEN ? p->rdlen : USBH_BUF_CTL_LEN;
         d->rd_t = usbh_hw_now();
         C.phase = EN_E15;
-        ctl_req(ws, 15u, RT_D2H_STD_IF, RQ_GET_DESCRIPTOR, DT_HID_REPORT << 8, p->ifn, len);
+        usbh_ctl_req(ws, 15u, RT_D2H_STD_IF, RQ_GET_DESCRIPTOR, DT_HID_REPORT << 8, p->ifn, len);
         return;
     }
     C.phase = EN_E16;
 }
 
-static void enum_e16(uint32_t ws)
+static void usbh_enum_e16(uint32_t ws)
 {
     usbh_slot_t *d = slot(ws);
     uint32_t k;
@@ -799,10 +799,10 @@ static void enum_e16(uint32_t ws)
     d->counted = 1u;
     S.ndev++;
     usbh_dev_records(ws);
-    job_end();
+    usbh_job_end();
 }
 
-static void enum_run(void)
+static void usbh_in_enum_run(void)
 {
     usbh_op_t *o = &S.o[0];
     uint32_t ws = C.ws, v, dw0, dw3, k, sum, len;
@@ -813,9 +813,9 @@ static void enum_run(void)
         /* the port disconnected (spec 6.10; N9): the token released, the slot removed, the next port proceeds */
         S.token = 0u;
         if (ws != USBH_NONE8 && d->used) {
-            job_to_remove(ws, USBH_GONE_DETACH);
+            usbh_job_to_remove(ws, USBH_GONE_DETACH);
         } else {
-            job_end();
+            usbh_job_end();
         }
         return;
     }
@@ -869,20 +869,20 @@ static void enum_run(void)
         return;
     case EN_E3:                                          /* E4: Enable Slot */
         C.phase = EN_E4;
-        cmd_simple(T_ENSLOT, 0u, 0u, S.stype, 0u);
+        usbh_cmd_simple(T_ENSLOT, 0u, 0u, S.stype, 0u);
         return;
     case EN_E4:
     case EN_E6E:
-        if (o->code != CC_SUCCESS || (C.ws = (uint8_t)ws_alloc(o->slot_ret)) == USBH_NONE8) {
+        if (o->code != CC_SUCCESS || (C.ws = (uint8_t)usbh_ws_alloc(o->slot_ret)) == USBH_NONE8) {
             C.ws = USBH_NONE8;
             usbh_abandon(4u, o->code, 1u);
             return;
         }
         ws = C.ws;
-        enum_slot_fill(ws);
-        enum_e5(ws);
+        usbh_enum_slot_fill(ws);
+        usbh_enum_e5(ws);
         C.phase = EN_E6;
-        cmd_simple(T_ADDRDEV, usbh_pg_pa(spg(ws, USBH_SPG_IN)), slot(ws)->id, 0u, 0u);   /* BSR 0 */
+        usbh_cmd_simple(T_ADDRDEV, usbh_pg_pa(usbh_spg(ws, USBH_SPG_IN)), slot(ws)->id, 0u, 0u);   /* BSR 0 */
         return;
     case EN_E6:
         if (o->code == CC_SUCCESS) {
@@ -892,9 +892,9 @@ static void enum_run(void)
         }
         if (C.ntries == 0u) {                            /* Disable Slot, Enable Slot, E5 again, one retry (p.102) */
             C.ntries = 1u;
-            err_rec(ws, 6u, o->code, 1u, USBH_ACT_RETRY);
+            usbh_err_rec(ws, 6u, o->code, 1u, USBH_ACT_RETRY);
             C.phase = EN_E6D;
-            cmd_simple(T_DISSLOT, 0u, d->id, 0u, 0u);
+            usbh_cmd_simple(T_DISSLOT, 0u, d->id, 0u, 0u);
             return;
         }
         usbh_abandon(6u, o->code, 2u);                   /* err step=E6 try=2 act=abandon, then gone reason=abandon */
@@ -912,7 +912,7 @@ static void enum_run(void)
         }
         C.ws = USBH_NONE8;
         C.phase = EN_E6E;
-        cmd_simple(T_ENSLOT, 0u, 0u, S.stype, 0u);
+        usbh_cmd_simple(T_ENSLOT, 0u, 0u, S.stype, 0u);
         return;
     case EN_E7:                                          /* E7: Addressed with a non-zero address, else abandoned [H26] */
         usbh_slot_ctx_out(ws, &dw0, &dw3);
@@ -925,7 +925,7 @@ static void enum_run(void)
                  d->parent == USBH_NONE8 ? d->root : (USBH_PREF_HUB | (uint32_t)d->parent << 8 | d->pport), 0u, 0u, 0u);
         S.token = 0u;                                    /* E8 */
         C.phase = EN_E9;
-        ctl_req(ws, 9u, RT_D2H_STD_DEV, RQ_GET_DESCRIPTOR, DT_DEVICE << 8, 0u, 8u);
+        usbh_ctl_req(ws, 9u, RT_D2H_STD_DEV, RQ_GET_DESCRIPTOR, DT_DEVICE << 8, 0u, 8u);
         return;
     case EN_E9:
         r = usbh_ctl_result_retry(9u);
@@ -943,18 +943,18 @@ static void enum_run(void)
         }
         if (d->cls == USBH_SPD_FS && v != 8u) {          /* Evaluate Context: A0 = 0, A1 = 1 */
             d->mps0 = (uint8_t)v;
-            ctx_clear_in(ws);
-            ctx_icc(ws, ICC_A1);
-            ctx_slot(ws, 1u, 0u);
+            usbh_ctx_clear_in(ws);
+            usbh_ctx_icc(ws, ICC_A1);
+            usbh_ctx_slot(ws, 1u, 0u);
             ctx_ep(ws, 1u, EP_TYPE_CTRL, v, 0u, &d->ep0, 8u);
-            ctx_clean_in(ws);
+            usbh_ctx_clean_in(ws);
             C.phase = EN_E9E;
-            cmd_simple(T_EVALCTX, usbh_pg_pa(spg(ws, USBH_SPG_IN)), d->id, 0u, 0u);
+            usbh_cmd_simple(T_EVALCTX, usbh_pg_pa(usbh_spg(ws, USBH_SPG_IN)), d->id, 0u, 0u);
             return;
         }
         d->mps0 = (uint8_t)v;
         C.phase = EN_E10;
-        ctl_req(ws, 10u, RT_D2H_STD_DEV, RQ_GET_DESCRIPTOR, DT_DEVICE << 8, 0u, 18u);
+        usbh_ctl_req(ws, 10u, RT_D2H_STD_DEV, RQ_GET_DESCRIPTOR, DT_DEVICE << 8, 0u, 18u);
         return;
     case EN_E9E:
         if (o->code != CC_SUCCESS) {
@@ -962,39 +962,39 @@ static void enum_run(void)
             return;
         }
         C.phase = EN_E10;
-        ctl_req(ws, 10u, RT_D2H_STD_DEV, RQ_GET_DESCRIPTOR, DT_DEVICE << 8, 0u, 18u);
+        usbh_ctl_req(ws, 10u, RT_D2H_STD_DEV, RQ_GET_DESCRIPTOR, DT_DEVICE << 8, 0u, 18u);
         return;
     case EN_E10:
         r = usbh_ctl_result_retry(10u);
         if (r == 0) {
             return;
         }
-        if (r < 0 || got_len() < 18u || usbh_buf8(ws, 0u) != 18u || usbh_buf8(ws, 1u) != DT_DEVICE) {
+        if (r < 0 || usbh_got_len() < 18u || usbh_buf8(ws, 0u) != 18u || usbh_buf8(ws, 1u) != DT_DEVICE) {
             usbh_abandon(10u, o->code, r < 0 ? 2u : 1u);
             return;
         }
-        d->bcd = (uint16_t)buf16(ws, 2u);
+        d->bcd = (uint16_t)usbh_buf16(ws, 2u);
         d->dclass[0] = (uint8_t)usbh_buf8(ws, 4u);
         d->dclass[1] = (uint8_t)usbh_buf8(ws, 5u);
         d->dclass[2] = (uint8_t)usbh_buf8(ws, 6u);
-        d->vid = (uint16_t)buf16(ws, 8u);
-        d->pid = (uint16_t)buf16(ws, 10u);
+        d->vid = (uint16_t)usbh_buf16(ws, 8u);
+        d->pid = (uint16_t)usbh_buf16(ws, 10u);
         if (d->dclass[0] == HUB_CLASS) {
             d->is_hub = 1u;
         }
         C.phase = EN_E11A;
-        ctl_req(ws, 11u, RT_D2H_STD_DEV, RQ_GET_DESCRIPTOR, DT_CONFIG << 8, 0u, 9u);
+        usbh_ctl_req(ws, 11u, RT_D2H_STD_DEV, RQ_GET_DESCRIPTOR, DT_CONFIG << 8, 0u, 9u);
         return;
     case EN_E11A:
         r = usbh_ctl_result_retry(11u);
         if (r == 0) {
             return;
         }
-        if (r < 0 || got_len() < 9u) {
+        if (r < 0 || usbh_got_len() < 9u) {
             usbh_abandon(11u, o->code, r < 0 ? 2u : 1u);
             return;
         }
-        len = buf16(ws, 2u);
+        len = usbh_buf16(ws, 2u);
         if (len > USBH_BUF_CTL_LEN) {
             usbh_log(USBH_REC_NOTE, ws, USBH_NOTE_CFGLONG, len, 0u, 0u, 0u, 0u);
         }
@@ -1004,14 +1004,14 @@ static void enum_run(void)
         }
         d->cfglen = (uint16_t)len;
         C.phase = EN_E11B;
-        ctl_req(ws, 11u, RT_D2H_STD_DEV, RQ_GET_DESCRIPTOR, DT_CONFIG << 8, 0u, len);
+        usbh_ctl_req(ws, 11u, RT_D2H_STD_DEV, RQ_GET_DESCRIPTOR, DT_CONFIG << 8, 0u, len);
         return;
     case EN_E11B:
         r = usbh_ctl_result_retry(11u);
         if (r == 0) {
             return;
         }
-        if (r < 0 || got_len() < d->cfglen || !enum_walk(ws, d->cfglen)) {
+        if (r < 0 || usbh_got_len() < d->cfglen || !usbh_enum_walk(ws, d->cfglen)) {
             usbh_abandon(12u, o->code, r < 0 ? 2u : 1u);
             return;
         }
@@ -1025,7 +1025,7 @@ static void enum_run(void)
         }
         if (v == 0u) {
             C.phase = EN_E14;
-            ctl_req(ws, 14u, RT_H2D_STD_DEV, RQ_SET_CONFIGURATION, d->cfgval, 0u, 0u);
+            usbh_ctl_req(ws, 14u, RT_H2D_STD_DEV, RQ_SET_CONFIGURATION, d->cfgval, 0u, 0u);
             return;
         }
         C.phase = EN_E13;
@@ -1038,7 +1038,7 @@ static void enum_run(void)
             return;
         }
         C.phase = EN_E14;
-        ctl_req(ws, 14u, RT_H2D_STD_DEV, RQ_SET_CONFIGURATION, d->cfgval, 0u, 0u);
+        usbh_ctl_req(ws, 14u, RT_H2D_STD_DEV, RQ_SET_CONFIGURATION, d->cfgval, 0u, 0u);
         return;
     case EN_E14:
         r = usbh_ctl_result_retry(14u);
@@ -1050,9 +1050,9 @@ static void enum_run(void)
             return;
         }
         C.ifi = 0u;
-        enum_e15_next(ws);
+        usbh_enum_e15_next(ws);
         if (C.phase == EN_E16) {
-            enum_e16(ws);
+            usbh_enum_e16(ws);
         }
         return;
     case EN_E15:
@@ -1064,16 +1064,16 @@ static void enum_run(void)
         }
         if (C.abort) {
             usbh_log(USBH_REC_HID, ws, d->p[C.ifi].ifn, USBH_HID_DROPPED, 0u, 0u, 0u, 0u);
-            drop_add((uint32_t)d->vid << 16 | d->pid);
-            job_to_remove(ws, USBH_GONE_DETACH);
+            usbh_drop_add((uint32_t)d->vid << 16 | d->pid);
+            usbh_job_to_remove(ws, USBH_GONE_DETACH);
             return;
         }
         if (o->code == CC_STALL) {
             usbh_log(USBH_REC_HID, ws, d->p[C.ifi].ifn, USBH_HID_STALL, 0u, 0u, 0u, 0u);
             C.ifi++;
-            enum_e15_next(ws);
+            usbh_enum_e15_next(ws);
             if (C.phase == EN_E16) {
-                enum_e16(ws);
+                usbh_enum_e16(ws);
             }
             return;
         }
@@ -1089,23 +1089,23 @@ static void enum_run(void)
             }
             return;
         }
-        len = got_len();
-        usbh_hw_civac(usbh_pg(spg(ws, USBH_SPG_BUF)), len != 0u ? len : 1u);
+        len = usbh_got_len();
+        usbh_hw_civac(usbh_pg(usbh_spg(ws, USBH_SPG_BUF)), len != 0u ? len : 1u);
         for (k = 0u, sum = 0u; k < len; k++) {
             sum += usbh_buf8(ws, k);
         }
         usbh_log(USBH_REC_HID, ws, d->p[C.ifi].ifn, USBH_HID_LEN, len, sum, 0u, 0u);
         C.ifi++;
-        enum_e15_next(ws);
+        usbh_enum_e15_next(ws);
         if (C.phase == EN_E16) {
-            enum_e16(ws);
+            usbh_enum_e16(ws);
         }
         return;
     case EN_E15W:
         if (C.abort) {
             usbh_log(USBH_REC_HID, ws, d->p[C.ifi].ifn, USBH_HID_DROPPED, 0u, 0u, 0u, 0u);
-            drop_add((uint32_t)d->vid << 16 | d->pid);
-            job_to_remove(ws, USBH_GONE_DETACH);
+            usbh_drop_add((uint32_t)d->vid << 16 | d->pid);
+            usbh_job_to_remove(ws, USBH_GONE_DETACH);
             return;
         }
         if (C.pref & USBH_PREF_HUB) {
@@ -1121,7 +1121,7 @@ static void enum_run(void)
 }
 
 /* ---- J_REMOVE (spec 6.10): children first, deepest first; each armed endpoint stopped; Disable Slot; freed ---------------- */
-static uint32_t rm_target(uint32_t top)
+static uint32_t usbh_rm_target(uint32_t top)
 {
     uint32_t t = top, i, found;
 
@@ -1140,17 +1140,17 @@ static uint32_t rm_target(uint32_t top)
     }
 }
 
-static void remove_run(void)
+static void usbh_remove_run(void)
 {
     usbh_op_t *o = &S.o[0];
     uint32_t t, k;
     usbh_slot_t *d;
 
     if (!S.s[C.ws].used) {
-        job_end();
+        usbh_job_end();
         return;
     }
-    t = rm_target(C.ws);
+    t = usbh_rm_target(C.ws);
     d = slot(t);
     d->removing = 1u;
     if (C.phase == RM_PICK || C.phase == RM_STOP) {
@@ -1161,24 +1161,24 @@ static void remove_run(void)
             if (d->p[k].dci != 0u && d->p[k].armed) {
                 C.phase = RM_STOP;
                 C.pipe = (uint8_t)k;
-                cmd_simple(T_STOPEP, 0u, d->id, d->p[k].dci, 0u);   /* code 1 or 19 accepted */
+                usbh_cmd_simple(T_STOPEP, 0u, d->id, d->p[k].dci, 0u);   /* code 1 or 19 accepted */
                 return;
             }
         }
         C.phase = RM_DIS;
-        cmd_simple(T_DISSLOT, 0u, d->id, 0u, 0u);
+        usbh_cmd_simple(T_DISSLOT, 0u, d->id, 0u, 0u);
         return;
     }
-    ws_free(t, t == C.ws ? C.reason : USBH_GONE_PARENT);
+    usbh_ws_free(t, t == C.ws ? C.reason : USBH_GONE_PARENT);
     if (t == C.ws) {
-        job_end();
+        usbh_job_end();
         return;
     }
     C.phase = RM_PICK;
 }
 
 /* ---- J_EPRESET (spec 6.11): an interrupt IN's pipe reset, whatever the code (C-1) ---------------------------------------- */
-static void epreset_run(void)
+static void usbh_epreset_run(void)
 {
     uint32_t ws = C.ws, i, n;
     usbh_slot_t *d = slot(ws);
@@ -1186,7 +1186,7 @@ static void epreset_run(void)
     uint64_t now = usbh_hw_now();
 
     if (!d->used || d->removing || p->dci == 0u) {
-        job_end();
+        usbh_job_end();
         return;
     }
     switch (C.phase) {
@@ -1196,26 +1196,26 @@ static void epreset_run(void)
         }
         if (n >= USBH_RESET_MAX) {                       /* more than 3 resets of one endpoint in 10 s: disarmed */
             p->disarmed = 1u;
-            err_rec(ws, USBH_STEP_X, C.aux, 1u, USBH_ACT_DISARM);
-            job_end();
+            usbh_err_rec(ws, USBH_STEP_X, C.aux, 1u, USBH_ACT_DISARM);
+            usbh_job_end();
             return;
         }
         p->reset_t[p->nreset % USBH_RESET_MAX] = now;
         p->nreset++;
-        err_rec(ws, USBH_STEP_X, C.aux, 1u, USBH_ACT_RESET);
+        usbh_err_rec(ws, USBH_STEP_X, C.aux, 1u, USBH_ACT_RESET);
         C.phase = EP_RESET;
-        cmd_simple(T_RESETEP, 0u, d->id, p->dci, 0u);    /* TSP 0 */
+        usbh_cmd_simple(T_RESETEP, 0u, d->id, p->dci, 0u);    /* TSP 0 */
         return;
     case EP_RESET:                                       /* ClearFeature(ENDPOINT_HALT) to the device: its toggle (C-1) */
         C.phase = EP_CF;
-        ctl_req(ws, USBH_STEP_X, RT_H2D_STD_EP, RQ_CLEAR_FEATURE, FS_ENDPOINT_HALT, p->epaddr, 0u);
+        usbh_ctl_req(ws, USBH_STEP_X, RT_H2D_STD_EP, RQ_CLEAR_FEATURE, FS_ENDPOINT_HALT, p->epaddr, 0u);
         return;
     case EP_CF:
         C.phase = EP_DQ;
-        cmd_simple(T_SETTRDQ, usbh_ring_enq_pa(&p->r) | p->r.cyc, d->id, p->dci, 0u);
+        usbh_cmd_simple(T_SETTRDQ, usbh_ring_enq_pa(&p->r) | p->r.cyc, d->id, p->dci, 0u);
         return;
     default:
-        job_end();
+        usbh_job_end();
         usbh_pipe_arm(ws, C.pref & 1u);
         return;
     }
@@ -1252,11 +1252,11 @@ void usbh_enum_run(void)
             return;                                      /* the job waits on its one operation */
         }
         if (C.kind == J_ENUM) {
-            enum_run();
+            usbh_in_enum_run();
         } else if (C.kind == J_REMOVE) {
-            remove_run();
+            usbh_remove_run();
         } else if (C.kind == J_EPRESET) {
-            epreset_run();
+            usbh_epreset_run();
         } else if (C.kind == J_HUBCHG) {
             (void)usbh_hub_run();
         } else {

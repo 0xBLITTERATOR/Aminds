@@ -1,0 +1,12 @@
+== T-MMU-U on the base:
+  [PASS] T-MMU-U: g_level1[0] = normal_block(0) and g_level1[64] = 0 in all three builds (R-SMP-MAPCOUPLE)
+T-MMU-U: FAIL
+== T-REF2 on the base:
+  [FAIL] I6 R0568-6 does not fire with its message (got: CMake Error at CMakeLists.txt:880 (add_executable): Cannot find source file: boot.S -- CMake Error at CMakeLists.txt:880 (add_executable): No SOURCES given to t)
+check_usbh_refusals: FAIL
+== T-STRUCT-U on the base:
+3
+== T-WORKER self-test on the base (scanner absent):
+ls: impossibile accedere a '/home/francesco/aminds-build/tmp/r0568g3/basetree/tests/usb_worker_scan.py': File o directory non esistente
+== the units on the base:
+ls: impossibile accedere a '/home/francesco/aminds-build/tmp/r0568g3/basetree/src/hal/rpi4/usb_worker.c': File o directory non esistente
