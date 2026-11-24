@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+set -eu
+S=/home/francesco/aminds-build/r0570-pbon; cd "$S"
+export TMPDIR=/home/francesco/aminds-build/tmp
+CF="-std=c17 -O2 -Wall -Wextra -Iinclude -Igen"
+OBJS=""
+for s in src/machine/am_cpu.c src/machine/am_memory.c src/machine/am_timing.c src/machine/am_chipset.c src/machine/am_denise.c src/machine/am_paula.c src/machine/am_cia.c src/machine/am_kbd_model.c src/machine/am_pointing_model.c src/machine/am_drive.c src/machine/am_bus.c src/machine/am_machine.c; do
+  o="obj/$(basename "$s" .c).o"; gcc $CF -c "$s" -o "$o"; OBJS="$OBJS $o"; done
+rm -f obj/libm.a; ar rcs obj/libm.a $OBJS
+gcc $CF x_pbon_probe.c obj/libm.a -o x_pbon_probe -lm -lpthread
+ROM=/home/francesco/Amiga_ROM/Kickstart_v1.3_Rev_34.005_A500.rom; F=/home/francesco/Amiga_Floppy
+./x_pbon_probe "$ROM" "$F/Wb13_1.adf" 6000 workbench_13 > out_wb.txt 2>&1 &
+./x_pbon_probe "$ROM" "$F/State of the Art (Spaceballs).adf" 12800 state_of_the_art > out_sota.txt 2>&1 &
+./x_pbon_probe "$ROM" "$F/Capricorn One (Cydonia).adf" 12000 capricorn_one > out_capri.txt 2>&1 &
+./x_pbon_probe "$ROM" "$F/Eon (The Black Lotus) A.adf" 6000 eon_a > out_eon.txt 2>&1 &
+wait
+cat out_wb.txt out_sota.txt out_capri.txt out_eon.txt
