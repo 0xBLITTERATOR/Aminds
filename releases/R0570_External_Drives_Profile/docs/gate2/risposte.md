@@ -49,3 +49,16 @@ APPLIED (2026-11-24): ADR-0091 D4.6 (decided (b); its consequences declared at r
 under Alternatives, designed and rejected for now, reopened by R-XD-PBON); spec 5.5 (5.5b decided, the
 end_run at a DF3 boundary with SEL3* high; 5.5a in Annex A); the Release Document; gate0_research.md
 (section 14 and register row R-XD-PBON); EXTERNAL_DRIVES_MILESTONE_STATE.md.
+
+## The ratification, 2026-11-24 (his answers, as received)
+
+The two questions of `ratifica.md` were put to him as AskUserQuestion selections, with the sheet's context in Italian above them. He answered:
+
+- **Domanda 1.** "Ratifichi l'ADR-0091 (drive esterni DF1-DF3 come profili di macchina, revisione 3.1)?"
+  - His answer: **"a: sì, ratifico (Recommended)"**.
+- **Domanda 2.** "Come trattiamo il timer che muove da solo la linea di DF3 (PBON)?"
+  - His answer: **"b: confermo la convenzione (Recommended)"**.
+  - The option's text: "Con le conseguenze (1) e (2) e il contatore come allarme. Nessun costo nel ciclo più caldo, dove Spooky Town ha 2.615 µs di margine; una lettura delle linee ogni 112 cicli colore mentre DF3 gira; un obbligo più piccolo con R0561. Costo: è una convenzione, non l'hardware."
+  - Consequences (1) and (2) were stated in full above the question, as `ratifica.md` gives them, with the evidence scoped to the four runs (DF0 only, no input).
+
+ADR-0091 revision 3.1 (text at `2c0a9073`) and the spec revision 3.1 are therefore **RATIFIED 2026-11-24**. D-PBON (b) is confirmed with its stated consequences.
