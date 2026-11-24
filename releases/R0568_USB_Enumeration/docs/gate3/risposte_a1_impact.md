@@ -140,3 +140,33 @@ His answer: **"a: no, si scrive NON SEPARABILE (Recommended)"**
 **His answer:** **"a: confermo le due letture (Recommended)"**
 
 **C-7's third reading** (DEAD at once when a 10h set with no 480 dword trips a guard) is not put to him. The coordinating session withdraws it: 14h is tried whenever 10h holds no symmetric 480 Mb/s dword, which is literal to his words.
+
+## Gate 3 findings G3-F1 and G3-F3: his answers, 2026-11-24, as received
+
+**G3-F1**
+
+The question:
+
+> "R0568, G3-F1. La specifica ratificata fa scrivere al core 0 le righe USB (e lo spegnimento del controller fatto alla riga di stato) in mezzo alla riga di stato, che si spezzerebbe. Dove le mettiamo?"
+
+The options:
+- "a: subito dopo la riga di stato (Recommended)": "Un nuovo punto di chiamata appena dopo l'a capo della riga di stato (in guest.c). Lì si fanno sia la scrittura nel log delle righe USB sia lo spegnimento del controller, con il segnale "> D disable" stampato prima della scrittura, come richiede C3-6. Stessa cadenza, nessuna riga spezzata. Costo: si cambia il testo della specifica (§1, §3.3) e dell'ADR-0090 D14.3, e si tocca un file in più (guest.c)."
+- "b: solo il log dopo, lo spegnimento resta": "Lo spegnimento resta dov'è nella specifica, e solo le righe di log vanno dopo l'a capo. Costo: il segnale "> D disable" arriva dopo la scrittura, quindi se la scrittura bloccasse la scheda il log non direbbe dove."
+
+His answer: **"a: subito dopo la riga di stato (Recommended)"**
+
+**G3-F3**
+
+The question:
+
+> "R0568, G3-F3. Un controllo ratificato vuole statiche quasi tutte le funzioni di usb_boot.c, ma due servono ai test sul PC. Come facciamo?"
+
+The options:
+- "a: i test includono usb_boot.c (Recommended)": "I test sul PC includono direttamente il file .c, e le due funzioni tornano statiche. Il controllo ratificato resta com'è. Costo: i test dipendono dalla struttura interna del file."
+- "b: si allarga la lista del controllo": "Le due funzioni restano pubbliche, e la lista delle eccezioni del controllo M9 (e) si allarga. Costo: si cambia il testo di un controllo ratificato."
+
+His answer: **"a: i test includono usb_boot.c (Recommended)"**
+
+**Consequences:**
+- G3-F1 a is a dated correction of spec §1 and §3.3 and of ADR-0090 D14.3, carrying his words. It adds one call site after the status line's newline in `guest.c`. The drain and the status-time disable both run there, with "> D disable" printed before the Command write.
+- G3-F3 a changes no text: the tests include `usb_boot.c`, and the two functions return to static.
