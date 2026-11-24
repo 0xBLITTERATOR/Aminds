@@ -1,3 +1,5 @@
+SUPERSEDED 2026-11-24: Roadmap v2.4 was APPROVED by Francesco the same day ("a: approvo (Recommended)"); the text in force is Aminds_Strategic_Roadmap_v2.4.md and docs/roadmap_v2_4_covering_note.md. This draft (revision 2) is kept as history.
+
 Roadmap v2.4: covering note - DRAFT
 
 Status: DRAFT, revision 2 (2026-11-24), for Francesco's approval; not approved; v2.3 stays in force.

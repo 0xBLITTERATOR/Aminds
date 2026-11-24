@@ -307,6 +307,16 @@ The questions below now sit with their owner release:
 
 --- R0570 (P1) ---
 
+ANSWERED 2026-11-24 (dated note; docs/roadmap/risposte_roadmap.txt, "ADDED 2026-11-24"), his selections as received:
+  G1 -> "a: nessuna modifica (Recommended)"         : no Manifest change; the DF1-DF3 criterion lives in Roadmap v2.4 §9B and ADR-0090.
+  M1 -> "b: dietro un'opzione spenta (Recommended)"  : the machine change behind a build option off by default until P3; default images cmp-identical through P1 and P2.
+  M3 -> "a: solo PAL, quattro (Recommended)"         : four PAL profile objects (DF0, +DF1, +DF1-DF2, +DF1-DF3).
+  M4 -> "a: una convenzione dichiarata (Recommended)": the lowest-numbered selected drive delivers read data and index; the sense lines are the AND; a counter records the cases.
+  M2 was not put to him: the coordinating session decided Opus at Gates 2 and 3 under rule 13 (new machine state). The session's decision, not his.
+  Roadmap v2.4 APPROVED the same day: "a: approvo (Recommended)".
+The options below are kept as put, for the record.
+
+
 G1  The Manifest and the profiles the Reference cannot run (section 1, point 5).
     a) No Manifest change; the Roadmap v2.4 text and ADR-0090 state that DF1-DF3 are checked by host tests, Kickstart on the model, determinism and board-against-host, not by the Oracle. Reason: §2.4 and §15.2 already provide for the profile; §17.8 binds the acceptance set, which stays on DF0. Cost: the weaker claim lives in an ADR and a non-normative Roadmap, so the next profile (memory, for instance) argues it again.
     b) A Manifest amendment (§4.3 and §17.8) stating how a profile without a Reference run is validated. Reason: the rule becomes constitutional for every later profile. Cost: a Manifest revision with its blind review and ratification before R0570's Gate 1.

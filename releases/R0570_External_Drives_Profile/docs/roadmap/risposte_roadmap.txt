@@ -67,3 +67,36 @@ R6  How many external drives the first profiles carry.
     a) Up to three (DF1-DF3), four profile objects per video standard. Reason: his "almeno 4"; the interface's maximum (node0112). Cost: four objects to test, PBON's path to SEL3* (node0135) needed for DF3.
     b) DF1 only first, DF2-DF3 a later release. Reason: smaller P1, no PBON path. Cost: the menu's F3-F4 tabs read "not connected" always until then; a second machine release later.
 
+
+======================================================================
+ADDED 2026-11-24 (later the same day): HIS ANSWERS TO R0570'S QUESTIONS, AND HIS APPROVAL OF v2.4
+======================================================================
+Source: the coordinating session's message of 2026-11-24, relaying his selections in the
+session's question dialog (AskUserQuestion), verbatim as relayed. The question texts are those of
+releases/R0570_External_Drives_Profile/docs/gate0_research.txt section 14 (commit 98611b49) and
+the Italian summary gate0_sintesi.txt; the dialog's own wording was the coordinating session's.
+
+R0570 (P1):
+  G1 (the Manifest and the profiles the Reference cannot run)  -> "a: nessuna modifica (Recommended)"
+  M1 (how the machine change enters)                           -> "b: dietro un'opzione spenta (Recommended)"
+  M3 (which profile objects ship)                              -> "a: solo PAL, quattro (Recommended)"
+  M4 (two drives selected at once)                             -> "a: una convenzione dichiarata (Recommended)"
+  M2 (the model for P1): NOT put to him. It is the Gate Model Policy's call
+     (docs/guides/CONCURRENT_RELEASE_PROTOCOL.md rule 13): the COORDINATING SESSION decided
+     Opus at Gates 2 and 3 (P1 adds new machine state). Recorded as the session's decision,
+     not his.
+
+Roadmap v2.4 (approval of the text, the one Roadmap question left after R1-R6)
+  answer: "a: approvo (Recommended)"
+  the question's summary of the text, as relayed: v2.3 plus the milestone External Drives,
+  beside SIMD Paths and Native USB Input with its own state file, in parallel now; DF1-DF3 as
+  PAL machine profiles, DF0 alone by default, the others connected by a configuration on the
+  SD card; the F12 menu with four tabs on F1-F4, beside each a floppy icon lit with that
+  drive's motor that blinks while the Amiga writes (the blink our addition), menu-only;
+  P1 = R0570 the drives in the machine behind an option off by default, host only; P2 the
+  drives on the board and the configuration, proved on the PC; P3 the tabs, the icons, the
+  shipped image switch and the one four-boot sitting; criterion for DF1-DF3 host tests
+  against the AHRM, determinism, board equal to host; no Manifest change; an always-visible
+  light excluded for now.
+  Consequence of G1 a: the three places of the text that G1 (b) would have changed stay as
+  drafted.
