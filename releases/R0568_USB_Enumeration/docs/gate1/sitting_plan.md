@@ -48,8 +48,10 @@ PRIMA DI ACCENDERE
   scrive in memoria da solo; la release e' scritta perche' non scriva mai fuori dalla sua, ma una copia non costa
   niente).
 
-RIENTRO: la cartella dell'immagine consegnata (oggi kernel8-r0565-shipped). Nessuna release di questo milestone cambia
+RIENTRO: la cartella dell'immagine consegnata (oggi kernel8-r0569-shipped). Nessuna release di questo milestone cambia
 un'immagine di serie fino a P6.
+(2026-11-24, Gate 3 passo 1: qui c'era "oggi kernel8-r0565-shipped", vero solo fino al congelamento di R0569, che ha
+consegnato kernel8-r0569-shipped; docs/gate3/a1_impact.txt I-9. Corretto, non aggirato.)
 
 LA REGOLA L (Spooky Town): il core 0, quello che fa girare l'Amiga, non riceve lavoro nuovo per riga. Lo provo sul PC
 prima della seduta in due modi (specs/usb_host.md 10.8): l'immagine di serie resta identica byte per byte, e la
