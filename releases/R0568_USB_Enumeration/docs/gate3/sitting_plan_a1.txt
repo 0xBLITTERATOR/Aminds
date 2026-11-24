@@ -21,7 +21,7 @@ e' congelata e unita a main prima di P3. Quindi la S2 e' un avvio da solo (o ent
    -DAMINDS_USB_HOST=ON; la cartella ha il  |                       | basso resta LIBERA. Nel drive una COPIA di Spooky Town.
    suo config.txt con kernel= e il suo      |                       | Accendi. Quando parte la demo (circa un minuto): muovi
    SHA256SUMS; sha256 dell'immagine:        |                       | il mouse, premi qualche tasto, muovi il joystick e
-   <al Gate 3>)                             |                       | premi il fuoco, per una decina di secondi. Poi STACCA
+   a60f5041...6ab8, al Gate 3)              |                       | premi il fuoco, per una decina di secondi. Poi STACCA
                                             |                       | il joystick, conta fino a dieci, e RIATTACCALO nella
                                             |                       | presa BLU in basso; muovilo e premi il fuoco ancora
                                             |                       | qualche secondo. Poi lascia andare Spooky Town come
@@ -47,7 +47,8 @@ PERCHE' SPOOKY TOWN E NON WORKBENCH: in P3 il Pi legge i dispositivi ma non li p
 sola, e lo stesso avvio da' anche la regola L sul titolo piu' pesante con il core 3 al lavoro.
 
 LA REGOLA L (Spooky Town): come nel piano del Gate 1. Al Gate 3 scrivo qui quale dei due casi vale:
-  controllo di struttura sull'immagine USB: <SAME | DIFFERS, al Gate 3>
+  controllo di struttura sull'immagine USB: SAME (Gate 3, 2026-11-25: check_cck_structure.sh in modo stretto, l'ELF F della base
+  contro l'ELF della S2 e contro quello di U: SC1 e SC2 SAME STRUCTURE; docs/gate3/cck_strict_s2.txt)
 Con SAME la regola L e' un'informazione; con DIFFERS diventa un criterio (lead_min_us >= -5.000 us in ogni finestra),
 come hai deciso per D-A3.8 ("b: avviso + riga Spooky"). Nessun avvio in piu' in nessuno dei due casi.
 
@@ -128,3 +129,10 @@ ESITO DELLA SEDUTA, DECISO PRIMA (read_s2.py riceve anche la tua risposta: demo 
   P4 e P5.
 
 Non si unisce alla S3: la S3 ha bisogno del filo virtuale di P4, che parte dall'esito di questa.
+
+[Gate 3, 2026-11-25 (R0568's second Gate 3 session): finalised as spec 14.7 asks - the image's sha256 (in full:
+ a60f5041f6b2127b5b48489531fc634f5718dde57cbdc262d3478141af866ab8, kernel8-r0568-s2-usbhost.img, 1,038,124 byte, costruita due volte da
+ un git archive di aed77d0c, i due file identici) and 10.8 (b)'s reading (SAME); the image's folder is
+ /home/francesco/aminds-build/r0568-images/kernel8-r0568-s2-usbhost/ (the coordinator delivers it, A1.7 I-15); the run sheet is
+ docs/gate3/run_sheet_s2.txt. Il disco nel drive: spooky_town_fixed.adf (il nome dei dischi di Spooky Town delle immagini F). Before
+ the sitting: his answer to G3-F5 (docs/gate3_record.md section 4) and Gate 4. The text above is not otherwise changed.]
