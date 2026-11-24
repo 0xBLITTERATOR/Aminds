@@ -81,6 +81,7 @@ typedef struct {
     int ss_ms;                      /* N22: a USB 3 root port (port 2) connects */
     int late_ev;                    /* N20: a Transfer Event naming a slot just disabled */
     int wake_ticks;                 /* K23: the harness calls the step this often (spurious wakes; default FU_WAKE) */
+    int int_err_idx;                /* K14: a Transaction Error on the TD at this index of a ring page (126: the TRB before the Link) */
 } fu_scenario_t;
 
 /* the harness */
@@ -122,5 +123,6 @@ uint64_t fu_mmio_reads(void);
 extern const fu_scenario_t *fu_sc;          /* the running scenario (the device and hub models read their fields) */
 uint64_t fu_idle_mmio(void);               /* MMIO reads made in polls that consumed no event, from 4 s on (K24) */
 uint64_t fu_polls_per_s(void);             /* the worker's polls per fake second over the run (K23) */
+int fu_ctt_count(void);                    /* ClearTTBuffer requests the hubs received (K43, K50) */
 
 #endif

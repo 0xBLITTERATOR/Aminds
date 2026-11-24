@@ -183,6 +183,7 @@ static uint64_t cmd_abort_t;
 static int race_done;
 static uint32_t late_slot;
 static uint64_t late_due;
+static uint8_t int_err_done[9][32];
 
 static uint32_t cap_reg(uint32_t off)
 {
@@ -695,6 +696,11 @@ static void ctl_tick(void)
                 continue;
             }
             len = 0u;
+            if (SC->int_err_idx && fu_devs[d].hubi < 0 && ((e->td - FU_PA) & 4095u) / 16u == (uint64_t)SC->int_err_idx && !int_err_done[s][dci]) {
+                int_err_done[s][dci] = 1;            /* K14: the TD before the Link fails; the reset's Set TR Dequeue must not name the Link */
+                e->state = 2; e->td_set = 0; ev_xfer(e->td, CC_TRANSACTION, e->mps, (uint32_t)s, (uint32_t)dci);
+                continue;
+            }
             if (fu_devs[d].hubi >= 0) {
                 if (!fu_hub_bitmap(d, buf, &len)) continue;
             } else {
@@ -930,7 +936,7 @@ void fu_run(const fu_scenario_t *sc, char *out, size_t cap)
     usbcmd = 0u; usbsts = 0u; config = 0u; crcr_lo = 0u; iman = 0u; erstsz = 0u; erdp_lo = erdp_hi = 0u;
     halted = !sc->hch0; cnr = 1; in_reset = 0; ran = 0; crr = 0; abort_pending = 0; abort_at_set = 0;
     reset_end = 0u; cr_deq = 0u; cr_rcs = 1; er_ok = 0; nback = 0; pend_cmd_set = 0; next_addr = 1;
-    erdp_prev_set = 0; addr_fails_left = sc->addr_fail; torn_armed = 0; race_done = 0; late_slot = 0u;
+    erdp_prev_set = 0; addr_fails_left = sc->addr_fail; torn_armed = 0; race_done = 0; late_slot = 0u; memset(int_err_done, 0, sizeof int_err_done);
     memset(portsc, 0, sizeof portsc); memset(pr_end, 0, sizeof pr_end);
     g_mmio_reads = 0u;
     fu_t = 1000u;

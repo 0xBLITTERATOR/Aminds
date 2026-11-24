@@ -28,7 +28,8 @@ typedef struct {
 
 static fu_hub_t hubs[FU_MAXHUB];
 static int nhubs;
-static int oc_done;
+static int oc_done, ctt_n;
+int fu_ctt_count(void) { return ctt_n; }
 static fu_devspec_t spec[FU_MAXDEV];
 static int spec_dev[FU_MAXDEV];
 
@@ -81,7 +82,7 @@ void fu_hub_reset_models(const fu_scenario_t *sc)
     int i, d;
 
     SC = sc;
-    oc_done = 0;
+    oc_done = 0; ctt_n = 0;
     memset(fu_devs, 0, sizeof fu_devs);
     ndevs = 0;
     nhubs = 0;
@@ -323,6 +324,7 @@ int fu_hub_control(int d, uint32_t s0, uint32_t s1, uint8_t *buf, uint32_t *len,
     }
     if (rt == RT_H2D_CLS_OTH && rq == RQ_CLEAR_TT_BUFFER) {
         *len = 0u;
+        ctt_n++;
         if (wi != 1u) fu_vio("ClearTTBuffer with wIndex %u", wi);
         if (hubs[h].tt_busy && wv != hubs[h].tt_wvalue) fu_vio("a ClearTTBuffer with a wValue not of the failed transaction (0x%x, want 0x%x)", wv, hubs[h].tt_wvalue);
         hubs[h].tt_busy = 0;

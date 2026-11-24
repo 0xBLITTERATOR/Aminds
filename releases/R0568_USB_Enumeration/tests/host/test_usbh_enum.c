@@ -137,6 +137,7 @@ static int make(const char *name, fu_scenario_t *s)
     if (!strcmp(name, "N31")) { s->hub_cfg_fail = 1; return 1; }
     if (!strcmp(name, "N32")) { s->ndev = 2; s->dev[0] = (fu_devspec_t){ DK_MOUSE, 0, 2, 300, 0, 0, 0, 0 }; s->dev[1] = (fu_devspec_t){ DK_PRO, 0, 3, 300, 0, 0, 0, 0 }; return 1; }
     if (!strcmp(name, "N1wake")) { s->wake_ticks = 1000; return 1; }          /* K23: spurious wakes, the 64 us floor holds the pace */
+    if (!strcmp(name, "N19dq")) { s->int_err_idx = 126; s->run_ms = 30000; return 1; }   /* K14: N12's error at the wrap (spec 12) */
     return 0;
 }
 
@@ -146,7 +147,7 @@ static const char *const ALL[] = {
     "N33n", "N33o", "N34", "N34psic0", "N35",
     "N3", "N4", "N5ff", "N5x10", "N6", "N7", "N7ppc0", "N8", "N9", "N10", "N11hub", "N11retry", "N11rd", "N12", "N13once", "N13twice",
     "N13root", "N13hubdis", "N13ped", "N14", "N15", "N16deep", "N16p15", "N17", "N18", "N19", "N20", "N21", "N22", "N24ones", "N24hse",
-    "N24cmd", "N24guard", "N24race", "N26", "N28", "N29", "N29stall", "N30", "N31", "N32", "N1wake", NULL
+    "N24cmd", "N24guard", "N24race", "N26", "N28", "N29", "N29stall", "N30", "N31", "N32", "N1wake", "N19dq", NULL
 };
 
 static int tree_expected(const char *n)
@@ -209,6 +210,7 @@ static int run_one(const char *dir, const char *name, int gen)
         if (fu_idle_mmio() > 4u) { printf("[FAIL] %s: %llu MMIO reads in idle polls from 4 s on (want the once-a-second USBSTS only)\n", name, (unsigned long long)fu_idle_mmio()); ok = 0; }
     }
     if (!strcmp(name, "N26") && usbh_state.lost_seen == 0u) { printf("[FAIL] N26: the ring never filled (lost 0)\n"); ok = 0; }
+    if ((!strcmp(name, "N29") || !strcmp(name, "N29stall")) && fu_ctt_count() == 0) { printf("[FAIL] %s: no ClearTTBuffer sent (C-4, C2-7)\n", name); ok = 0; }
     if (!strcmp(name, "N20") && usbh_state.late == 0u) { printf("[FAIL] N20: no late event counted\n"); ok = 0; }
     if (!strcmp(name, "N8") && usbh_state.ttq != 0u) { printf("[FAIL] N8: %u TT-quirk waits reached the bound\n", usbh_state.ttq); ok = 0; }
     if (ok) printf("[PASS] %s\n", name);
