@@ -1,6 +1,6 @@
 # R0571 - External drives on the board: the configuration on the card, a drive's medium, mirror and card record, one swap at a time (External Drives P2)
 
-**Status (2026-11-24): Gate 2 attempt 1 BLOCKED (B-1, B-2; C-1..C-10; N-1..N-12; `docs/gate2/blind_review_1.md`); draft 2 written, every finding disposed (`docs/gate2/response_1.md`); his ratification sheet rewritten (`docs/gate1/ratifica.txt`: the ratification, W1 re-confirmed with its corrected cost, X1, C-3). NOT ratified; no src/ change; nothing on the board; nothing delivered.** *(2026-11-24: this said the Gate 1 drafts were written for a blind Gate 2, true only until its verdict. Fixed, not worked around.)* The shipped image stays `kernel8-r0569-shipped.img`.
+**Status (2026-11-24): Gate 2 attempt 1 BLOCKED (B-1, B-2; C-1..C-10; N-1..N-12; `docs/gate2/blind_review_1.md`); draft 2 written, every finding disposed (`docs/gate2/response_1.md`); his ratification sheet rewritten (`docs/gate1/ratifica.txt`: the ratification, W1 re-confirmed with its corrected cost, X1, C-3). **Narrow attempt 2: PASS WITH CONDITIONS** (C2-1..C2-6, N2-1..N2-7; `docs/gate2/blind_review_2.md`); all applied, revision 2.1 (`docs/gate2/response_2.txt`); ADR-0086 D7.2/D7.6 now ANNOTATED for XD images (C2-1). **Next: his four answers.** NOT ratified; no src/ change; nothing on the board; nothing delivered.** *(2026-11-24: this said the Gate 1 drafts were written for a blind Gate 2, true only until its verdict. Fixed, not worked around.)* The shipped image stays `kernel8-r0569-shipped.img`.
 
 **Milestone:** *External Drives* (`EXTERNAL_DRIVES_MILESTONE_STATE.md`), Roadmap v2.4 §9B. P2 of three. It runs beside SIMD Paths and Native USB Input (his R3, "a: in parallelo ora (Recommended)"). Release numbers are one sequence across the open milestones.
 
@@ -28,7 +28,7 @@
 - **The menu in an XD image**: DF0's menu could put into DF0 a diskette that DF1 holds, and ADR-0086's outcome table has no row to say so. That table is P3's to amend. This is open point X1 for him (`docs/gate1/ratifica.txt`).
 - **The ADR's form**: a new ADR-0092 rather than ADR-0091 A1. ADR-0091 is the machine's ADR (its D9: "src/hal/: nothing but the one option"); this release is HAL throughout, and its runtime profile choice is a decision of its own. Gate 0 had proposed "amendments only".
 
-## Scope (ADR-0092, draft revision 1)
+## Scope (ADR-0092, draft revision 2.1)
 
 - **In:**
   - /aminds/drives.txt (`external N`, `dfK NAME`), read once at a new card stop before the composition, with a strict grammar and printed refusals that fall back to DF0 only;

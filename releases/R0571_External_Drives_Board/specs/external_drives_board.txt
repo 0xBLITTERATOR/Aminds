@@ -1,6 +1,7 @@
-R0571 SPECIFICATION - External drives on the board: /aminds/drives.txt, the card's first stop before the composition, a medium, a mirror and a card record per drive, one swap at a time, one image never in two drives (ADR-0092, draft revision 1)
+R0571 SPECIFICATION - External drives on the board: /aminds/drives.txt, the card's first stop before the composition, a medium, a mirror and a card record per drive, one swap at a time, one image never in two drives (ADR-0092, draft revision 2.1)
 
-Revision 2, 2026-11-24, Gate 1 rework after the blind Gate 2 attempt 1 (BLOCKED; docs/gate2/blind_review_1.md; dispositions docs/gate2/response_1.md). NOT ratified. Lines cited at main f7e2a83e unless stated.
+Revision 2.1, 2026-11-24: the narrow attempt 2's conditions applied (PASS WITH CONDITIONS; docs/gate2/blind_review_2.md; dispositions
+docs/gate2/response_2.txt) on revision 2, the Gate 1 rework after the blind Gate 2 attempt 1 (BLOCKED; docs/gate2/blind_review_1.md; dispositions docs/gate2/response_1.md). NOT ratified. Lines cited at main f7e2a83e unless stated.
 Each item names the ADR-0092 clause it implements. [DECIDE-G3] marks a spelling or a placement left to Gate 3 within the clause.
 
 ======================================================================
@@ -72,7 +73,8 @@ B: the main commit R0571's Gate 3 is built on (after R0568's merge, D13.3). R: R
     med_lo/med_hi, the walk buffer, the FatFs objects, the run, the line, the CONV-SD8 words. Default: today's fields.
 4.2 Entries under AM_EXT_DRIVES (settled, review C-8): am_storage_load_rec(bd, env, rec, name, medium, t0) and
     am_storage_write_sectors_rec(bd, rec, medium, first, count); rec 0..3, outside -> AM_STORAGE_ERR_ARGUMENT. The unit-less entries are
-    rec 0. A load into rec u resets rec u only; the CONV-SD8 words are reset only by a load into rec 0. No record variant of
+    rec 0. A load into rec u resets rec u only; the CONV-SD8 words (g.mark and g.has_mark among them, set by a successful load,
+    am_storage_rpi4.c:863-864) are set and reset only by a load into rec 0 (review N2-3). No record variant of
     am_storage_writeback or _span (unreached from the Kickstart image, main.c:2745-2756; they stay rec 0's, host-tested).
 4.3 am_storage_identify(bd, env, name, *out_cluster): mount; the path in AM_STORAGE_DIR; open_read(); size != AM_STORAGE_DD_BYTES ->
     AM_STORAGE_ERR_SIZE; out = (uint32_t)g.fil.obj.sclust; 0 -> refused; close_file(). Reads no data; touches no record.
@@ -92,10 +94,11 @@ B: the main commit R0571's Gate 3 is built on (after R0568's merge, D13.3). R: R
 6. THE POWER-ON DISKETTES (ADR-0092 D5.2, D5.3, D7.3)
 ======================================================================
 6.1 After DF0's power-on path, whatever its outcome (C-3, drafted (a): DF0's load failure at :2096-2102 and insert refusal at
-    :2134-2139 jump here instead of returning, under AM_EXT_DRIVES; if he answers (b), each named DFK prints `[XD] df<K> power-on:
+    :2134-2138 jump here instead of returning, under AM_EXT_DRIVES; if he answers (b), each named DFK prints `[XD] df<K> power-on:
     skipped - DF0's power-on failed` instead), for K = 1..N with name[K] non-empty, in order:
-    (a) the catalogue holds name[K] by exact bytes (a loop in main.c over s->count and s->name[], read as ks_dm_entry reads them,
-        main.c:3123; `current` not moved; am_disk_select unchanged, review C-2) else
+    (a) the catalogue holds name[K] by exact bytes (a loop in main.c reading s->count and s->name[] directly; ks_dm_entry, main.c:3123,
+        is the pattern only and is NOT called: it is compiled only with AMINDS_DISK_MENU, review N2-6; `current` not moved; am_disk_select
+        unchanged, review C-2) else
         `[XD] df<K> power-on: <name> not in the catalogue`, next K;
     (b) am_storage_identify; failure -> `... cannot identify`, next K;
     (c) the identity equals g_xd_ident[j] for some j < K or DF0's identity (rec 0's) -> `... in DF<j>`, next K;
@@ -109,13 +112,13 @@ B: the main commit R0571's Gate 3 is built on (after R0568's merge, D13.3). R: R
 ======================================================================
 7.1 ks_field's tail (:3380-3381) under AM_EXT_DRIVES: for u = 0..N: am_disk_io_publish(io_u, m); persist(io_u) (ks_persist's body per
     instance, the governor re-anchored when a stop >= AM_KS_FIELD_US). Order: unit order, every field (W1 a, to be confirmed by him).
-    The cost (review B-1; ADR-0092 Context 10): about 2.7 ms a commit after a recent one, so two in a field about 5.4 ms, absorbed;
+    The cost (review B-1; ADR-0092 Context 10, the reference for every figure, review N2-2): about 2.7 ms a commit after a recent one, so two in a field about 5.4 ms, absorbed;
     the first commit after idle 181-333 ms, the card's or each file's (unsourced). If he answers W1 b: one drive persisted per field,
     in turn, starting after the last drive persisted [then T-W1 and X15 follow the answer].
 7.2 The swap: g_swap unchanged; `static uint8_t g_swap_unit; /* [driver] */` set before am_disk_swap_begin; ks_disk_swap and
     ks_swap_boundary take a unit (DF0 callers pass 0; their DF0 prints unchanged); a request while am_disk_swap_busy is refused for any
     unit (ADR-0071 D6's text, naming the drive for K >= 1).
-7.2a DF0's menu state (review C-1): for a target unit >= 1, ks_swap_boundary does not call am_disk_select_set_current (:3029) nor
+7.2a DF0's menu state (review C-1; the ADR-0086 D7.2/D7.6 reading it makes, annotated for XD images, review C2-1): for a target unit >= 1, ks_swap_boundary does not call am_disk_select_set_current (:3029) nor
     write g_df0_drive (:3026, :3030); the arm and every refusal leave both untouched; the outcome is never passed to ks_dm_apply.
     ks_disk_swap's busy branch makes its restore (:2921) only when g_swap_unit == 0; when g_swap_unit >= 1 a DF0 request returns
     REFUSED_PENDING without it, and the gesture's block restores `current` to s->name[prev] (prev < s->count).
@@ -125,7 +128,8 @@ B: the main commit R0571's Gate 3 is built on (after R0568's merge, D13.3). R: R
     ks_disk_swap: am_storage_identify(want); failure -> `[R0571] disk change NOT taken: <want> - cannot identify`; identity equal to
     g_xd_ident[k] for some k != 0 -> `[R0571] disk change NOT taken: <want> is in DF<k>`; in both cases am_disk_select_set_current(s,
     s->name[prev]) if prev < s->count, and ks_disk_swap is not called. The identify's stop re-anchors the governor if >= one field.
-    It is a card stop that can fall in the [prime, t = 60 s] window and is not counted by g_d8_window_swaps (review N-10).
+    It is a card stop that can fall in the [prime, t = 60 s] window and is not counted by g_d8_window_swaps, which counts taken requests
+    (ADR-0071 "What does not change", 0071:88, annotated by ADR-0086 row 14a, 0071:90, 0086:265) (reviews N-10, C2-5).
 7.5 Lines for DF1-DF3, the tag then `df<K> `: every print of ks_disk_swap and ks_swap_boundary; `sd: inserted df<K>`; `[XD] ...`.
 7.6 The hash image (AMINDS_BOARD_HASH with AM_EXT_DRIVES): after 6.1 (e)'s success, `[BM] df<K> medium_id=<16 hex> insert_us=<n>`
     formatted by am_inrec_bm_format's rule with the unit's medium id (am_machine_medium_id_unit) [DECIDE-G3: a sibling formatter in
@@ -145,7 +149,8 @@ B: the main commit R0571's Gate 3 is built on (after R0568's merge, D13.3). R: R
     it); the profile from the line; the `[BM] df<K>` lines in K order; their count equal to the extra ADFs given, each `oracle fnv`
     equal; the replay passes --machine-profile and one --adf-df<K> per line. Any mismatch: REFUSED with its reason. Without an `[XD]`
     line: today's path exactly, and extra ADF arguments REFUSED.
-8.3 --selftest gains: an XD synthetic capture accepted, in each of the two `[XD]` forms; a profile mismatch, a missing `[BM] df1`, a wrong DF1 ADF REFUSED; a non-XD
+8.3 --selftest gains: an XD synthetic capture accepted, in each of the two `[XD]` forms; an XD capture with no DF0 `[BM]` line (DF0's
+    power-on load failed under C-3 a) REFUSED by the existing :359 check (review N2-7); a profile mismatch, a missing `[BM] df1`, a wrong DF1 ADF REFUSED; a non-XD
     capture byte-for-byte today's output.
 
 ======================================================================
@@ -181,7 +186,9 @@ path; the packet contract and the firmware; every default image (13.1).
      and write-route clauses (:442-485; want am_storage_load( 1/1 in ks_card_load, am_disk_io_load( 2/1 in ks_disk_swap,
      am_storage_write_sectors( 1/1 in ks_card_write, am_disk_io_persist( 1): in the XD view they name ks_card_load_u, ks_card_write_u,
      the power-on loop's am_disk_io_load and the per-unit persist, and in BOTH views they count the `_rec` spellings with the unit-less
-     ones, so a `_rec` call outside the adapters fails; the default view's counts unchanged (review C-4).
+     ones, so a `_rec` call outside the adapters fails; in the XD view am_storage_read_config is called exactly once, in the boot stop,
+     and am_storage_identify at exactly two sites, the power-on loop and the gesture block (review C2-2); the default view's counts
+     unchanged (review C-4).
 11.5a tools/check_r0463_line_spelling.sh: its 25 storage code spellings and its fragment counts gain the codes and fragments of
      am_storage_read_config and am_storage_identify (2.2, 4.3), amended where it lives (review C-4).
 11.6 tests/check_cores_default.sh CD4: 9.2.
@@ -210,10 +217,15 @@ All decidable on the host. No sitting.
 13.2 T-CFG (am_xd_config, host): every accepted form (external 0-3; df lines; CRLF; blanks; comments; no final LF; names with blanks and
      with '#' inside); every refusal of 2.4 with its code and line; the 4,096 boundary (4,096 accepted, 4,097 R-LONG); each refusal gives
      a500_pal; the parse is a pure function (two calls, equal results).
-13.3a T-LIFE (aminds_machine_xd, host; review C-6): am_machine_init (a500_pal), am_machine_shutdown, then am_machine_init_with_profile
-     with each of the four PAL objects: the machine's hashed state (every barrier group) and ext[0..2] byte for byte equal to a fresh
-     init_with_profile of that object into zeroed storage (am_machine.c:61-74, :935-967); the board's sequence (main.c:3605, :3706,
-     guest.c:858) is this one.
+13.3a T-LIFE (aminds_machine_xd, host, the Kickstart ROM read in place; reviews C-6, C2-4). The board's sequence (main.c:3605-3632,
+     :3706; guest.c:858-884): (i) FORWARD: am_machine_init (a500_pal), the synthetic boot ROM loaded and am_machine_reset (as the
+     self-test, main.c:3618-3632), am_machine_shutdown, then am_machine_init_with_profile with each of the four PAL objects, the Kickstart
+     ROM loaded, am_machine_reset, 200 fields stepped (past the identification burst at field 104, R0570 kickstart_record.md); every
+     barrier hash equal to the same run from a fresh composition in zeroed storage; (ii) REVERSE: init_with_profile a500_pal_df1_df3,
+     Kickstart ROM, reset, 200 fields (the external units carry state), shutdown, am_machine_init (a500_pal), Kickstart ROM, reset, 200
+     fields; every barrier hash equal to a fresh a500_pal run. Why (ii): am_machine_shutdown unwires nothing (am_machine.c:935-970), so
+     only am_bus_init's whole-bus zeroing (am_bus.c:596) and the unconditional re-initialisation of the three units (am_machine.c:185-190)
+     stand between a df1_df3 lifetime and the a500_pal one; the forward order alone cannot see a stale wire, since a500_pal wires none.
 13.3 T-BOOT (check_xd_boot.sh, source structure, XD and default views): the boot stop is called once, from kernel_main's KICKSTART block,
      after am_fb_rpi4_init and before guest_run_kickstart; it makes the read-backs before the dump before am_sd_rpi4_init before the
      configuration read; guest_set_machine_profile precedes guest_run_kickstart; guest.c's composition uses the set profile in the XD view
@@ -228,6 +240,10 @@ All decidable on the host. No sitting.
      -> DF1 empty with its line; DF1 named with DF0's image (exact) and with a case variant of it -> refused `in DF0`; DF2 named with
      DF1's image -> refused `in DF1`; DF0's load failing and DF0's insert refused -> DF1 still loaded (C-3 a) [or skipped with its line,
      C-3 b]; the profile unchanged in every case; DF0's path and lines byte-identical to the default text's.
+13.5a K-DF1ONLY (review C2-3; recorded, not asserted; R0570's Kickstart method, kickstart_r0570.sh, [MODEL]): profile a500_pal_df1, no
+     DF0 diskette, a diskette in DF1 at power-on, 6,000 fields: DF1's identification, polls, CHNG* and track reads; whether the guest
+     boots from DF1 or stays at its insert-a-disk screen (from the drives' counters and the frame hash's stability, no pixel); the free
+     memory. Counts and hashes only in committed evidence. It settles the unknown in C-3 (a)'s cost.
 13.6 T-SWAP-XD (R0529's T-SEQ method, the driver text extracted, aminds_machine_xd, profile a500_pal_df1 with DF1 holding X): one
      countdown: a request for any unit while it runs refused with its line, nothing ejected; the DF0 gesture landing on X -> refused
      `is in DF1`, DF0 unchanged, `current` restored to the entry before the take, ks_disk_swap not called, g_df0_drive unchanged; the
@@ -263,7 +279,12 @@ All decidable on the host. No sitting.
      outcome passed to ks_dm_apply (T-SWAP-XD); X27 the power-on loop skipped after a DF0 failure (T-PON, under C-3 a); X28 a second
      read route to the card (check_rpi4_boot_image.sh's read clause, amended); X29 a `_rec` write outside ks_card_write_u
      (check_rpi4_boot_image.sh's write clause, amended); X30 a storage code re-spelled (check_r0463_line_spelling.sh, amended); X31 a
-     shutdown that leaves ext[] wired (T-LIFE).
+     scratch copy of am_bus.c without am_bus_init's memset (am_bus.c:596), so the df1_df3 lifetime's ext[] wires and drv_next survive
+     into the a500_pal one (T-LIFE (ii): the stale DF1 answers the identification burst at field 104 and the barrier hashes diverge [INF;
+     if Gate 3 finds it survives, it is declared equivalent with that run as the argument]; review C2-4: revision 2's "a shutdown that
+     leaves ext[] wired" had no effect, shutdown unwiring nothing); X27b (under C-3 b) DF1 loaded although DF0's power-on failed (T-PON's
+     (b) case); X28 also covers a third am_storage_identify call site or a second am_storage_read_config call (check_rpi4_boot_image.sh,
+     amended, review C2-2).
 13.12 THE FULL VERIFY on a clean clone of R, `cmake -B build-verify`, `cmake --build build-verify -j3 --target verify` under the lock, alone:
      VERIFY_EXIT=0, 0 [FAIL], the [SKIP] lines by design only; the count recorded against main's (34,908 at R0570's freeze plus R0568's
      and this release's lines, each named).
