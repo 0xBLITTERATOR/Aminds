@@ -73,7 +73,7 @@ ADDED 2026-11-24 (later the same day): HIS ANSWERS TO R0570'S QUESTIONS, AND HIS
 ======================================================================
 Source: the coordinating session's message of 2026-11-24, relaying his selections in the
 session's question dialog (AskUserQuestion), verbatim as relayed. The question texts are those of
-releases/R0570_External_Drives_Profile/docs/gate0_research.txt section 14 (commit 98611b49) and
+releases/R0570_External_Drives_Profile/docs/gate0_research.md section 14 (commit 98611b49) and
 the Italian summary gate0_sintesi.txt; the dialog's own wording was the coordinating session's.
 
 R0570 (P1):

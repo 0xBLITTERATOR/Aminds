@@ -121,7 +121,7 @@ repeated; only what this release adds is below.
     addition, not a hardware claim.
   - The Amiga 500 owner's manual / Commodore service manual: not in the Authorized
     Technical Ground Truth (Manifest §4.3.1) nor in the repository. What the A500 CASE's
-    front-panel drive light is wired to is therefore UNSOURCED here (gate0_research.txt
+    front-panel drive light is wired to is therefore UNSOURCED here (gate0_research.md
     section 3.3).
   - The RKRM Devices manual on trackdisk's write unit (a whole track per write): not
     re-fetched; only node00DF's "Each disk drive on the system has its own buffer which

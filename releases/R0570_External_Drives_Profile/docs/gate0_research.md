@@ -6,14 +6,14 @@ Tree read: every file:line below was opened at 2b1a3c27.
 Model in force: Opus 5.5 (claude-opus-5-5), the session in force. The Gate Model Policy default for Gate 0 is Sonnet (docs/guides/CONCURRENT_RELEASE_PROTOCOL.md rules 11, 13), so this is a recorded rule-14 deviation (CLAUDE.md, "Model changes are never a reason to stop"), as R0566 and R0569 recorded theirs. Effort: not observable from this session.
 Host use: reading only (git, grep, sed, sha256sum, and one `patch --dry-run` that writes nothing). No build, no host experiment: the Mac's full verify held the timing lock (/home/francesco/aminds-build/.timing.lock, HELD at 07:22). Every host figure below is the 2026-11-16 research's, measured at main 47e73207, and is cited as such.
 No src/ change. No ADR placed. No Roadmap file made current. No board action. The ROM and the ADFs were not opened.
-Revision 2 (2026-11-24): his answers to the Roadmap questions R1-R6 applied (docs/roadmap/risposte_roadmap.txt): a milestone of its own, "External Drives"; in parallel with Native USB Input now; THREE releases - P1 = R0570 the drives in the machine, P2 the drives on the board and the configuration (proved on the PC), P3 the F1-F4 tabs, the lights and the one sitting; up to three external drives; the four-boot acceptance. Where this record said "P2" for the menu, the tabs, the lights, the shipped image's switch or the sitting, it now says P3.
+Revision 2 (2026-11-24): his answers to the Roadmap questions R1-R6 applied (docs/roadmap/risposte_roadmap.md): a milestone of its own, "External Drives"; in parallel with Native USB Input now; THREE releases - P1 = R0570 the drives in the machine, P2 the drives on the board and the configuration (proved on the PC), P3 the F1-F4 tabs, the lights and the one sitting; up to three external drives; the four-boot acceptance. Where this record said "P2" for the menu, the tabs, the lights, the shipped image's switch or the sitting, it now says P3.
 Status: a proposal for Francesco. Architectural Authority (Manifest §6.3): every decision below is his; where this record says "proposed" it means proposed.
 
 Companion files (this folder):
-  docs/gate0/sources_r0570.txt                         - the sweep and the new extracts (node018F, node0114, node0192, node0193, node01AA)
+  docs/gate0/sources_r0570.md                         - the sweep and the new extracts (node018F, node0114, node0192, node0193, node01AA)
   docs/roadmap/roadmap_v2_4_delta_draft.txt             - the Roadmap v2.4 draft, as a delta against v2.3
   docs/roadmap/roadmap_v2_4_covering_note_draft.txt     - its covering note: R1-R6 answered, his approval of the text open
-  docs/roadmap/risposte_roadmap.txt                     - his answers to R1-R6, as received
+  docs/roadmap/risposte_roadmap.md                     - his answers to R1-R6, as received
   docs/gate0_sintesi.txt                                - the Italian summary
 
 ======================================================================
@@ -95,8 +95,8 @@ docs/research/osd_drives/sources_ground_truth.txt, sections A1-A6, holds the ver
 ======================================================================
 
 3.1 Sourced (Authorized Technical Ground Truth, Manifest §4.3.1).
-  - node018F (Table 8-5), PB7 DSKMOTOR*, lines 48-53: "Each drive will latch the motor signal at the time its select signal turns on. The disk drive motor will stay in this state until the next time select turns on. DSKMOTOR* also controls the activity light on the front of the disk drive." (sources_r0570.txt 2.1; also releases/R0462_Drive_And_Medium/docs/sources/ahrm_disk_nodes.txt:312-317.)
-  - node0114 (the internal drive's J10), lines 23 and 35: "4   MTR0D*(led)" and "16  MTR0D*": the internal connector carries the drive-0 motor line twice, once labelled for the LED (sources_r0570.txt 2.2).
+  - node018F (Table 8-5), PB7 DSKMOTOR*, lines 48-53: "Each drive will latch the motor signal at the time its select signal turns on. The disk drive motor will stay in this state until the next time select turns on. DSKMOTOR* also controls the activity light on the front of the disk drive." (sources_r0570.md 2.1; also releases/R0462_Drive_And_Medium/docs/sources/ahrm_disk_nodes.txt:312-317.)
+  - node0114 (the internal drive's J10), lines 23 and 35: "4   MTR0D*(led)" and "16  MTR0D*": the internal connector carries the drive-0 motor line twice, once labelled for the LED (sources_r0570.md 2.2).
   - node01AA, MTRXD-: "All external drives must have logic equivalent to a D flip-flop, whose D input is the MTRXD- signal ... Thus, the system can control all four motors using only one signal on the cable" (sources_ground_truth.txt A4).
   So: the drive's light is controlled by the motor signal. That is a sentence, and it is the whole of what the Authorized sources say about the light.
 
@@ -117,7 +117,7 @@ docs/research/osd_drives/sources_ground_truth.txt, sections A1-A6, holds the ver
 4. HOW THE WRITE ACTIVITY CAN BE OBSERVED IN THE MODEL
 ======================================================================
 
-4.1 What the hardware defines (sources_r0570.txt 2.4-2.6).
+4.1 What the hardware defines (sources_r0570.md 2.4-2.6).
   - DSKLEN bit 14 WRITE "Disk write (RAM -> disk if 1)", bit 15 DMAEN (node0192 lines 26-27).
   - The idle value is $4000: "set the DSKLEN register back to $4000, to prevent accidental writes to the disk" (node0192 lines 44-45). So THE WRITE BIT ALONE IS SET WHILE THE CONTROLLER IS IDLE, and cannot be the indicator.
   - DSKBYTR bit 14 DMAON "Indicates when DMA is actually enabled. All the various DMA bits must be true. This means the DMAEN bit in DSKLEN, and the DSKEN & DMAEN bits in DMACON"; bit 13 DISKWRITE "The disk write bit (in DSKLEN) is enabled" (node0193 lines 35-40). So "the controller is writing" = DMAON and DISKWRITE, an Authorized definition.
@@ -298,7 +298,7 @@ What only the board can say (P3's one sitting, the milestone's only one, his R5 
 14. QUESTIONS FOR HIM (neutral; each option with its reason and its cost)
 ======================================================================
 
-The milestone-level questions R1-R6 are ANSWERED (docs/roadmap/risposte_roadmap.txt); the Roadmap's one open question is his approval of the v2.4 text. G1 bears on that text: answered (b), three places of it change (the delta draft's section "G1 and this text").
+The milestone-level questions R1-R6 are ANSWERED (docs/roadmap/risposte_roadmap.md); the Roadmap's one open question is his approval of the v2.4 text. G1 bears on that text: answered (b), three places of it change (the delta draft's section "G1 and this text").
 
 The questions below now sit with their owner release:
   - R0570 (P1), to be put to him now: G1, M1, M2, M3, M4;
@@ -307,7 +307,7 @@ The questions below now sit with their owner release:
 
 --- R0570 (P1) ---
 
-ANSWERED 2026-11-24 (dated note; docs/roadmap/risposte_roadmap.txt, "ADDED 2026-11-24"), his selections as received:
+ANSWERED 2026-11-24 (dated note; docs/roadmap/risposte_roadmap.md, "ADDED 2026-11-24"), his selections as received:
   G1 -> "a: nessuna modifica (Recommended)"         : no Manifest change; the DF1-DF3 criterion lives in Roadmap v2.4 §9B and ADR-0090.
   M1 -> "b: dietro un'opzione spenta (Recommended)"  : the machine change behind a build option off by default until P3; default images cmp-identical through P1 and P2.
   M3 -> "a: solo PAL, quattro (Recommended)"         : four PAL profile objects (DF0, +DF1, +DF1-DF2, +DF1-DF3).
@@ -381,4 +381,4 @@ I5  Swaps across drives (T4).
   - No host experiment was run (the timing lock was held by the Mac's verify). Every host number is 47e73207's (2026-11-16) and predates R0563 and R0565 (R-XD-NUMBERS).
   - No release document (RXXXX_ShortName.md) is written: the Roadmap revision and the release's opening are his first. The release's short name "External_Drives_Profile" is a proposal.
   - Unsourced, stated: the A500 case's LED wiring and the light's colour (3.3); the light following the LATCHED state per external drive [INF] (3.2); two units selected at once (G4, M5); whether DRESB clears an external change latch; what an ID stream does after bit 32 (moot for $FFFF FFFF); the real polling rate (the model's only); that a user cannot connect DF2 without DF1 [INF from node0110]; that trackdisk's write lasts at least a revolution [INF]; whether FAT long names can hold bytes below 0x20 (T6, not checked).
-  - WinUAE and vAmiga were not consulted (sources_r0570.txt section 3).
+  - WinUAE and vAmiga were not consulted (sources_r0570.md section 3).

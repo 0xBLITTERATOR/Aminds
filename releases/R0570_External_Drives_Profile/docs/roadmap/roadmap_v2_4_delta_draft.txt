@@ -7,7 +7,7 @@ file is created or changed by this draft; v2.3 stays current. On his approval th
 writes Aminds_Strategic_Roadmap_v2.4.md as v2.3 plus exactly the changes below, and
 docs/roadmap_v2_4_covering_note.md from the covering-note draft beside this file.
 Revision 2 applies his answers of 2026-11-24 to the questions R1-R6 of revision 1
-(recorded verbatim in risposte_roadmap.txt beside this file): R1 a (a new milestone with
+(recorded verbatim in risposte_roadmap.md beside this file): R1 a (a new milestone with
 its own state file), R2 a ("External Drives"), R3 a ("in parallelo ora"), R4 b (three
 releases), R5 a (the four-boot acceptance in one sitting), R6 a (up to three, DF1-DF3).
 The one Roadmap question left open is his approval of this text. One release question
@@ -59,7 +59,7 @@ CHANGE 6 - §9B, one milestone description, placed after "Native USB Input (v2.3
 
 **Up to three external drives beside DF0, as the Amiga 500 had them, and a menu that shows all four.** The A500 has an external disk port; the interface takes "A maximum of 3 external devices" (AHRM node0112), selected by CIA-B PB4–PB6, SEL1*–SEL3* (node0117, node018F). Today the machine has DF0 alone, by ADR-0055 D1's ratified configuration ("DF0 present and empty, no external drives"), and the F12 menu (§9B *Disk Menu*) chooses DF0's diskette only. This milestone adds DF1–DF3 to the machine as machine profiles and gives the menu a tab for each drive.
 
-*Citations in this section: section numbers and G-, M-, T-items are of `releases/R0570_External_Drives_Profile/docs/gate0_research.txt` (R0570's Gate 0, 2026-11-24); the 2026-11-16 research is `docs/research/osd_drives/findings.md`, its evidence `experiment_results.txt` and `sources_ground_truth.txt` beside it. Facts marked [INF] are inferences, not sourced facts.*
+*Citations in this section: section numbers and G-, M-, T-items are of `releases/R0570_External_Drives_Profile/docs/gate0_research.md` (R0570's Gate 0, 2026-11-24); the 2026-11-16 research is `docs/research/osd_drives/findings.md`, its evidence `experiment_results.txt` and `sources_ground_truth.txt` beside it. Facts marked [INF] are inferences, not sourced facts.*
 
 Its decisions, Francesco's (2026-11-24, as received), each a premise of the milestone's Gate 0:
 - **"a: profilo di macchina (Recommended)"**: DF1–DF3 enter as machine profiles (Manifest §2.4, §15.2); the Oracle stays on the DF0-only profile; the drive code is the same for all four drives; for DF1–DF3 only the board's equality with the host run is checked, not correctness against the Reference.
@@ -146,5 +146,5 @@ it first and later answers (b), the three places are amended by a v2.4.1 correct
 OPEN QUESTIONS
 ======================================================================
 The Roadmap's: one, his approval of this text (covering note, "Open question").
-The releases' (not Roadmap questions; each with its owner, releases/R0570_External_Drives_Profile/docs/gate0_research.txt section 14):
+The releases' (not Roadmap questions; each with its owner, releases/R0570_External_Drives_Profile/docs/gate0_research.md section 14):
   P1 (R0570): G1, M1, M2, M3, M4;  P2: B1, B2;  P3: I1-I5 (S1 settled by his R5 a).

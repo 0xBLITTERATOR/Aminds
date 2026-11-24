@@ -45,7 +45,7 @@ The research it rests on:
 == Register ==
 
 - R-DM-DRIVES (SIMD_PATHS_MILESTONE_STATE.md:309, re-homed there from Disk Menu at its closure) closes INTO the milestone when it opens: its content becomes the milestone's objective, as R-USB-NATIVE did for Native USB Input.
-- The new rows are R0570's (gate0_research.txt section 11): R-XD-PROFILE, R-XD-TWOSEL, R-XD-LIGHT, R-XD-BLINK, R-XD-NUMBERS, R-XD-BOOTORDER, R-XD-525, R-XD-HOTPLUG, R-XD-PERSIST.
+- The new rows are R0570's (gate0_research.md section 11): R-XD-PROFILE, R-XD-TWOSEL, R-XD-LIGHT, R-XD-BLINK, R-XD-NUMBERS, R-XD-BOOTORDER, R-XD-525, R-XD-HOTPLUG, R-XD-PERSIST.
 
 == The decision record of R1-R6 (2026-11-24) ==
 

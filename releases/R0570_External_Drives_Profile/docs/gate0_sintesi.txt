@@ -1,7 +1,7 @@
 R0570 - Gate 0: sintesi (2026-11-24, revisione 2)
 
 Dove siamo
-- Le tue risposte alle domande della Roadmap (R1-R6) sono registrate parola per parola in docs/roadmap/risposte_roadmap.txt e applicate alle bozze: milestone nuovo "External Drives" con il suo file di stato, accanto a SIMD Paths e Native USB Input; in parallelo con Native USB da subito; tre release; fino a tre drive esterni (DF1-DF3); l'accettazione con quattro boot in una sola seduta.
+- Le tue risposte alle domande della Roadmap (R1-R6) sono registrate parola per parola in docs/roadmap/risposte_roadmap.md e applicate alle bozze: milestone nuovo "External Drives" con il suo file di stato, accanto a SIMD Paths e Native USB Input; in parallelo con Native USB da subito; tre release; fino a tre drive esterni (DF1-DF3); l'accettazione con quattro boot in una sola seduta.
 - Le tre release: P1 = R0570, i drive nella macchina dietro il profilo (solo PC); P2, i drive sulla board e il file di configurazione, provati sul PC (il cambio dell'ordine di avvio rivisto da solo); P3, le schede F1-F4, le spie e l'unica seduta.
 - Resta una sola domanda di Roadmap: la tua approvazione del testo v2.4 (docs/roadmap/roadmap_v2_4_delta_draft.txt). Se a G1 rispondi (b), tre punti del testo cambiano (la riga "Companion To", il paragrafo "No Manifest change", una frase della revisione): conviene rispondere a G1 prima di approvare.
 - Le domande di release stanno con la loro release: G1, M1-M4 con R0570 (ora); B1-B2 con P2; I1-I5 con P3. S1 è già decisa dalla tua R5 a (quattro boot).
