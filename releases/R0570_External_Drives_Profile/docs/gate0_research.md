@@ -258,6 +258,7 @@ Read at 2b1a3c27: src/hal/rpi4/am_disk_menu.h, src/hal/rpi4/main.c ks_menu_step 
 
   R-XD-PROFILE  (new) DF1-DF3 are validated by host tests against the AHRM, Kickstart on the model, determinism and the board against the host, not by the Oracle against the Reference (P-a; §4.3 :696 has no criterion for a profile the Reference cannot run). Owner: Francesco. Trigger: a Manifest revision, or a Reference-extension ruling (2026-11-16 option C).
   R-XD-TWOSEL   (new) two units selected at once: the wire's value is an [INF] AND for the sense lines and a convention for DKRD/INDEX (M5). Owner: the milestone. Trigger: a title that selects two drives, or a source.
+  R-XD-PBON     (new, Gate 2 attempt 1, his D-PBON (b), 2026-11-24) a SEL3* edge made by CIA-B timer A alone (PBON) is not a drive event, by convention; DF3 reads its select live at its boundaries. Owner: Francesco. Trigger: the saturating counter pbon_sel3 non-zero on a run, or a source showing software that drives SEL3* with PBON; it reopens option (a), designed (ADR-0091 Alternatives; spec Annex A).
   R-XD-LIGHT    (new) the drive light follows the motor (node018F) and the LATCHED state per drive [INF]; the A500 case's LED wiring and the light's colour are unsourced (3.3). Owner: Francesco. Trigger: an admitted source on the A500 case.
   R-XD-BLINK    (new) the write blink is an Aminds addition, not hardware (P-c). Owner: Francesco. Trigger: his word.
   R-XD-NUMBERS  (new) the 2026-11-16 figures (field 104, the Oracle rows, free memory, host cost) are 47e73207's; Gate 3 re-measures at its commit (5.1). Owner: R0570. Trigger: R0570's Gate 3; closes there.
@@ -298,7 +299,7 @@ What only the board can say (P3's one sitting, the milestone's only one, his R5 
 14. QUESTIONS FOR HIM (neutral; each option with its reason and its cost)
 ======================================================================
 
-GATE 2 ATTEMPT 1 (2026-11-24, BLOCKED; docs/gate2/blind_review_1.md, response docs/gate2/response_1.txt): one new question for him, D-PBON (PBON's path to SEL3*, ADR-0091 D4.6), asked in Italian in docs/gate2/domande.txt. His R6 a ("fino a tre, DF1-DF3") made a DF3 real, and with it the route; it did not choose one.
+GATE 2 ATTEMPT 1 (2026-11-24, BLOCKED; docs/gate2/blind_review_1.md, response docs/gate2/response_1.txt): one new question for him, D-PBON (PBON's path to SEL3*, ADR-0091 D4.6), asked in Italian in docs/gate2/domande.txt. His R6 a ("fino a tre, DF1-DF3") made a DF3 real, and with it the route; it did not choose one. ANSWERED 2026-11-24, as received: "b: convenzione dichiarata (Recommended)" (docs/gate2/risposte.txt): a declared convention with a trigger (register row R-XD-PBON); option (a), the PB6 watch, kept as designed under ADR-0091's Alternatives.
 
 The milestone-level questions R1-R6 are ANSWERED (docs/roadmap/risposte_roadmap.md); the Roadmap's one open question is his approval of the v2.4 text. G1 bears on that text: answered (b), three places of it change (the delta draft's section "G1 and this text").
 
