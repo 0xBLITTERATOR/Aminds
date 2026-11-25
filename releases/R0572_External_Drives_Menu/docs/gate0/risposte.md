@@ -92,3 +92,25 @@ Put to him with the PC-rendered preview `docs/gate1/preview_tabs.png` (commit `e
 **His answer:** **"b: due caselle, più larga (Recommended)"**
 
 The statement "la forma scrittura si distingue poco da acceso" was the coordinating session's own reading of the preview, not a measurement.
+
+## The write light's colour, 2026-11-25
+
+His words, as received, after the preview: **"La scrittura deve essere lampeggiante arancione"**. This changes his Domanda 1 answer ("a: scheda scelta in negativo, spia solo come forma (Recommended)") for the write form only: the write form now has a colour. The selected tab in inverse stays. Two points his sentence did not cover were put to him:
+
+**Question:** "R0572, la spia in scrittura arancione lampeggiante (la tua frase "La scrittura deve essere lampeggiante arancione"). Durante una scrittura, la spia alterna l'arancione con che cosa?"
+
+**Options:**
+- "a: arancione e acceso normale (Recommended)": "Alterna il floppy arancione con il floppy acceso nei colori della riga (il motore gira comunque mentre si scrive): la spia non sembra mai spenta durante la scrittura. Ritmo come la tua domanda 2: ogni 4 quadri, per 8 quadri dopo l'ultima scrittura."
+- "b: arancione e spento": "Alterna il floppy arancione con il floppy spento: il lampeggio si nota di più. Costo: per metà del tempo la spia sembra spenta anche se il motore gira."
+
+**His answer:** **"a: arancione e acceso normale (Recommended)"**
+
+**Question:** "R0572, la scheda scelta è in negativo e il suo sfondo è arancione (il colore della barra del cursore, vedi l'anteprima): un floppy arancione lì sopra non si vedrebbe. Come si vede la scrittura sulla scheda scelta?"
+
+**Options:**
+- "a: in blu sulla scheda scelta (Recommended)": "Sulla scheda scelta il floppy in scrittura lampeggia nel blu dello sfondo del pannello (il colore del testo in negativo), sulle altre in arancione. Costo: la stessa scrittura ha due colori a seconda della scheda."
+- "b: la scheda scelta non più arancione": "La scheda scelta si mostra in un altro modo (per esempio in bianco con il testo blu), così l'arancione resta solo della spia e della barra del cursore. Costo: cambia la tua risposta 1 sul negativo, e la scheda scelta somiglia meno alla barra del cursore."
+
+**His answer:** **"a: in blu sulla scheda scelta (Recommended)"**
+
+Note (the session's, for Gate 1): the write form is drawn in the selected tab's inverse text colour, so "in blu" holds as long as the inverse text is the panel's blue; Option a's "Ritmo come la tua domanda 2" is his D2 a.
