@@ -170,3 +170,15 @@ His answer: **"a: i test includono usb_boot.c (Recommended)"**
 **Consequences:**
 - G3-F1 a is a dated correction of spec §1 and §3.3 and of ADR-0090 D14.3, carrying his words. It adds one call site after the status line's newline in `guest.c`. The drain and the status-time disable both run there, with "> D disable" printed before the Command write.
 - G3-F3 a changes no text: the tests include `usb_boot.c`, and the two functions return to static.
+
+## G3-F5 (2026-11-25): his answer, as received
+
+The question, verbatim: "R0568, G3-F5. La tua scelta G3-F1 (le righe USB subito dopo la riga di stato) richiede una funzione pubblica in più in usb_boot.c, usb0_after_status, chiamata da guest.c. Il controllo ratificato M9 (e) ha una lista chiusa di funzioni pubbliche. La aggiungiamo alla lista?"
+
+The options:
+- "a: sì, si aggiunge alla lista (Recommended)": "La lista di M9 (e) prende quel solo nome, e anche la clausola (f) vale per lui. È già così nell'immagine S2 pronta, che non cambia. Costo: una correzione datata al testo del controllo."
+- "b: no, chiamata indiretta": "Si usa un puntatore a funzione, così la lista resta com'è. Costo: la chiamata non si vede più nei controlli del sorgente, l'immagine cambia e S2 va ricostruita (un'altra verifica completa)."
+
+His answer: **"a: sì, si aggiunge alla lista (Recommended)"**
+
+The reading already written in spec 10.3 is confirmed: M9 (e)'s exception list gains `usb0_after_status`, and clause (f) applies to it. Nothing in the image changes.
