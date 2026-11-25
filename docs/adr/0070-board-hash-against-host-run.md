@@ -1,6 +1,6 @@
 # ADR-0070 — The board's barrier hash against the host run
 
-- **Status:** **RATIFIED by Francesco 2026-10-04** ("ratifico ADR-0070"; revision 6) — Scanline Skeleton milestone, R0522. Five blind Gate 2 reviews preceded ratification; their history is in `releases/R0522_Board_Hash/docs/adr_history.md`, not here. The ratification covers the choices named in §Decisions (a)–(f). **This ADR amends ratified ADR-0068 (D3, D4, D5, D8 check (6), C-0068-Q) and ADR-0069 (D5, Consequences), annotated inline in the ratification commit, and supersedes by declaration, never by edit (Manifest §36.2), R0520's frozen `specs/hal_boundary.md` §2 (all images) and §3 (the hash image).** Implements Manifest v2.1 §17.8's board clause and ADR-0063 D5's ("The board hashes the same state against the host run of the same build").
+- **Status:** **RATIFIED by Francesco 2026-10-04** ("ratifico ADR-0070"; revision 6) — Scanline Skeleton milestone, R0522. Five blind Gate 2 reviews preceded ratification; their history is in `releases/R0522_Board_Hash/docs/adr_history.md`, not here. The ratification covers the choices named in §Decisions (a)–(f). **This ADR amends ratified ADR-0068 (D3, D4, D5, D8 check (6), C-0068-Q) and ADR-0069 (D5, Consequences), annotated inline in the ratification commit, and supersedes by declaration, never by edit (Manifest §36.2), R0520's frozen `specs/hal_boundary.md` §2 (all images) and §3 (the hash image).** Implements Manifest v2.1 §17.8's board clause and ADR-0063 D5's ("The board hashes the same state against the host run of the same build"). **AMENDED by Amendment A2 (ADR-0092 D8, R0571), RATIFIED by Francesco 2026-11-24 ("a: ratifico (Recommended)"):** in an image built with AMINDS_EXT_DRIVES the hash image refuses every swap on every drive (D1), prints the `[XD] drives.txt:` line naming the profile and one `[BM] df<K> medium_id=<16 hex> insert_us=<n>` per drive that received a power-on diskette (D4), and board_compare.sh replays such a capture with refexport_xd (D6). Dated notes at D1, D4 and D6.
 - **Scope:** a diagnostic board image (`src/hal/rpi4/`, CMake option `AMINDS_BOARD_HASH`, OFF by default); the input port's record sink (`src/hal/am_input_port.c`); a shared, host-compilable record unit (`src/hal/am_input_record.c`, `include/aminds/am_input_record.h`); the exporter's script intake (`tools/refexport/`); `oracle` helpers and a comparison tool (`tools/`). The machine (`src/machine`) is unchanged. The bench images' behaviour is unchanged. The Frozen Reference is untouched.
 
 ## Context
@@ -47,6 +47,8 @@ Eight facts fix this ADR's shape (R0522 Gate 0,
 ## Decision
 
 ### D1 — The first comparison: keyboard, joystick and /KBRST; no disk swap, no mouse
+
+> **[ADR-0092 (R0571), RATIFIED by Francesco 2026-11-24 ("a: ratifico (Recommended)"); placed 2026-11-25.]** Amendment A2 (ADR-0092 D7.6, D8). Every drive: in an XD hash image the power-on diskettes of DF0-DF3 are the only media and every swap on every drive is refused (R-0070-SWAP unchanged).
 
 The hash image refuses the disk-swap gesture and prints that it did, from `ks_field` after `am_disk_select_take`, outside the port's boundary. The power-on disk is the only medium. The image records mouse events like any other, but the first sitting does not compare them (D7, R-0070-MOUSE). Disk swaps — their media's provenance, the
 place of the board's disk change against /KBRST, which ADR-0069 D5 handed to
@@ -96,6 +98,8 @@ The kind codes are numerically equal to the exporter's `RX_EV_*`, pinned by a st
 
 ### D4 — What the board prints
 
+> **[ADR-0092 (R0571), RATIFIED by Francesco 2026-11-24 ("a: ratifico (Recommended)"); placed 2026-11-25.]** Amendment A2 (ADR-0092 D8.3). In an XD hash image, after DF0's unchanged `[BM] medium_id=` line, one `[BM] df<K> medium_id=<16 hex> insert_us=<n>` line per drive K that received a power-on diskette, in K order, printed only after its insert succeeded (am_inrec_bm_format's rule); the `[XD] drives.txt:` line, before the banner, is the record naming the profile. DF0's `[BM]` match (`^\[BM\] medium_id=`) does not match the new lines.
+
 - **`[BH] <index> <frame> <first serial> <barriers> <bi_count> <bi_digest> <bk_count> <drops> <fold> <check>`**,
   one line per field: a field is a maximal run of consecutive barriers whose
   record stamp has the same `frame` (the stamp `on_barrier` receives, ADR-0069
@@ -135,6 +139,8 @@ The kind codes are numerically equal to the exporter's `RX_EV_*`, pinned by a st
 In both builds the script is read into a list that grows as needed (each event about 280 B with its path field, about 190 MB for a 30-minute session with a moving mouse); a malformed line stays an error; the silent 4,096 cap is gone. The Reference build's parser changes again (a decision, §Decisions). Nothing else in the exporter's loop or event key changes (D3 moves its fold into the shared unit, D6 adds `--version`): the event key stays `s->field`, which equals the board's field count up to the first step that crosses two field wraps, where D4's `[BK]` stops the comparison (fact 5).
 
 ### D6 — The host comparison
+
+> **[ADR-0092 (R0571), RATIFIED by Francesco 2026-11-24 ("a: ratifico (Recommended)"); placed 2026-11-25.]** Amendment A2 (ADR-0092 D8.4). `board_compare.sh CAPTURE ROM ADF [DF1_ADF [DF2_ADF [DF3_ADF]]]`: a capture with an `[XD] drives.txt:` line (either form) is replayed by refexport_xd with `--machine-profile <the line's profile>` and one `--adf-df<K>` per `[BM] df<K>` line, each ADF's `oracle fnv` equal to its line's medium_id and the count of extra ADFs equal to the count of those lines; otherwise REFUSED. A capture with no `[XD]` line is read exactly as before, and extra ADF arguments are then REFUSED.
 
 - **`oracle barriers --fold-fields IN`** prints D4's `<index> <frame> <first
   serial> <barriers> <fold>` from an AMBAR2 file, with the shared unit's fold.
