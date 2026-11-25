@@ -1,0 +1,69 @@
+R0568 freeze question: question check (fresh checker, did not write the draft), 2026-11-25
+Draft: docs/gate4/domanda_freeze.md. Sources read: s2b_reader_output_rev7.txt, s2b_record.md, risposte_s2b.md, ratifica_rev7.md,
+gate3_rev7_record.md; trial worktree r0568-trial-wt (tip c8f4e43f = main ff74892c + the branch tip); docs/gate5/integration_trial.txt;
+r0568-integ-checks/*.log; the two images (sha256 computed here); CMakeLists.txt of the trial; R0571 gate5_freeze.md; ADR-0092 D13.3;
+Roadmap v2.4 section 9B; the state files.
+
+A. PREMISES
+
+A1  S2 VERDICT PASS under revision 7 .......................................... CONFIRMED (s2b_reader_output_rev7.txt last line)
+A2  joystick = chain {0738:2217, 0079:181C}, 57,801 reports ...................... CONFIRMED (T2/T3; 14,354 + 43,447 = 57,801)
+A3  unplug at 119 s ............................................................... CONFIRMED (T4: t=119293 ms, disconnect #47)
+A4  replug on socket 2 (hub port 2) ............................................... CONFIRMED (H22; his "blu in basso" = hub port 2)
+A5  keyboard 138 reports, mouse 802 ............................................... CONFIRMED (T3, H23)
+A6  demo "come sempre" ............................................................ CONFIRMED (D PASS; risposte_s2b.md "sì, sì, blu in basso, stesso joystick")
+A7  the FAIL read under revision 6 stays in the record ............................ CONFIRMED (s2b_record.md, last line)
+A8  R0571 already in main, so R0568 goes after (ADR-0092 D13.3) ................... CONFIRMED (main = ff74892c; D13.3 point 3: R0568 "rebases" if R0571 is first)
+A9  8 conflicts ................................................................... CONFIRMED (integration_trial.txt section 1 lists 8)
+A10 "tutte nelle liste che le due release toccano insieme" ......................... OVERSTATED. Of the 8, two are not lists: src/hal/rpi4/CMakeLists.txt (R0568's six refusals and its definition,
+    appended after R0570's and R0571's blocks) and tests/r0542_frozen_view.py (layer notes, declared tables, undo chain). Italian: "Ci sono 8 conflitti, tutti nei
+    punti che le due release toccano insieme (liste, blocchi di CMake, la catena dei livelli). Risolti tenendo le voci di entrambe, prima quelle di R0571."
+A11 "Le correzioni fuori dall'unione ... sono due" ................................. WRONG as a count; three kinds (integration_trial.txt section 2):
+    (1) R0568's declared patch for src/hal/rpi4/CMakeLists.txt re-cut, with its pin in tests/r0542_frozen_view.py changed (old 4aae5799... -> new 23dd81da...);
+    (2) R0568's layer number: the thirteenth at its base, now the fifteenth and the first to come off (notes in r0542_frozen_view.py and check_cores_default.sh);
+    (3) two structure rows changed (check_usbp_structure.sh +8 lines, check_usbh_structure.sh +20 lines).
+    I diffed the old and new patch: the added and removed lines are identical; the index line and the context/offsets of hunks 3 and 4 change, so "cambiano solo i numeri di riga" is
+    slightly short ("il contesto e i numeri di riga"). "Nessuna asserzione è cambiata": CONFIRMED (the two structure files only gain peel code and comments; record: "No row text or count changes").
+A12 "Due controlli di struttura ora tolgono prima le modifiche di R0570 e R0571" ....... OVERSTATED / half wrong. Only R0568's check_usbh_structure.sh peels R0571's and R0570's edits
+    (its base precedes them). R0567's check_usbp_structure.sh peels R0568's patch first (R0571's cannot reverse past R0568's block). Italian: "Due controlli di struttura tolgono
+    ora prima le modifiche che stanno sopra la loro base: quello di R0568 le modifiche di R0571 e R0570, quello di R0567 la toppa di R0568; nessuna asserzione è cambiata."
+A13 shipped image rebuilt from the merged tree is byte-identical to kernel8-r0569-shipped.img ... CONFIRMED. sha256 of the delivered file computed here:
+    daf1645b552206406cac621abf6eec9b7b48480a770aab1a3cf9dda6dfbb8c0a = the trial's built kernel8.img (and R0571's freeze record). Caveat (not wrong): it was built from aad91b9a,
+    the resolution commit; the trial tip c8f4e43f adds only docs, tests and the reader on top (git diff aad91b9a c8f4e43f -- src CMakeLists.txt tools is empty), so the image is the same.
+A14 S2b image rebuilt from the merged tree identical to the one he tried .......... CONFIRMED. Delivered file sha256 980692262de115446b43b8c519691e05a483642b7bcf0ffa19518dccc97dde3b
+    = the trial's build (also = s2b_record.md's image). Same caveat as A13.
+A15 "I controlli rapidi passano" .................................................. OVERSTATED as written. The record says so, but the logs in r0568-integ-checks/ do not all show it:
+    usbp_structure.log and usbh_structure.log end "FAIL" (21:08, the runs that found the clash); the passing re-runs after the fix (630f434b, 21:15) were not kept as logs. The quick
+    checks of 21:07-21:08 (flip_mbox, cores_default, smp_*, cores_board, r0558, driver_syntax, refusals, worker) ran on the tree before the rev7 files and the fix were merged.
+    The full verify now running (tree c8f4e43f, started 21:21:57) covers all of them. Italian: "I controlli rapidi passano (due dei due controlli di struttura dopo la correzione; li
+    rilegge anche la verifica completa)".
+A16 mutants 103/106 (3 equivalent), 43/43, 76/76 .................................. CONFIRMED (usbh_mut2.log: "103 of 106 mutant(s) killed, 3 equivalent (argued)"; usbp_mut.log "43 of 43"; mutate_default_flip.log "76 mutant(s): 76 killed, 0 survived").
+    Note: the 106 are A2's K1-K100 set; the new reader mutants K102-K113 are not in this count (see MISSING 1).
+A17 only mutate_smp_bar.sh (R0536) fails ........................................... CONFIRMED (bg_summary: rc=2; 19 rules checked, 1 failed: B11).
+A18 it fails identically on main today ............................................. CONFIRMED. mainref_mutate_smp_bar.log (scratch worktree at ff74892c) vs mutate_smp_bar.log differ in one line only, the random scratch directory name.
+A19 the full verify does not run it ............................................... CONFIRMED. CMakeLists.txt of the trial has no add_test or verify entry for mutate_smp_bar.sh (grep: only tests/check_smp_barrier.sh and R0536's run_unit_tests.sh).
+    Consistent with R0571's verify on main being VERIFY_EXIT=0, 34,941 PASS.
+A20 "la sua lista è rimasta indietro da R0562" .................................... CONFIRMED but incomplete: the record says it lacks R0562 AND R0564 (the script's declared-directory list goes R0559, R0563, R0565, ...; R0562_Core0_HAL
+    and R0564_Disk_Menu both have a declared/ directory, absent from the list). Italian: "la sua lista è rimasta indietro da R0562 (mancano R0562 e R0564)". I did not rerun it; the claim that
+    those two are what B11 needs for main.c and CMakeLists.txt is the record's.
+A21 full verify "in corso" ........................................................ CONFIRMED (process tree live: flock .timing.lock -> r0568-g5-run.sh, clone r0568-g5-verify at c8f4e43f, clean, START 21:21:57).
+A22 duration "circa un'ora e mezza" ............................................... CONFIRMED, slightly low. R0571 gate5_freeze.md: START 16:05:55, END 17:42:42 = 1 h 37 min. R0568's tree adds tests; say "circa un'ora e tre quarti al massimo" or keep "un'ora e mezza, forse un po' di più".
+A23 two-failures rule wording ...................................................... CONFIRMED against the owner's rule (memory: "stop only if the same non-timing cause fails twice; different causes fixed in turn may proceed"). CLAUDE.md item 1 does not restate it.
+A24 "Dopo: R0572 parte dal suo Gate 3 su main" ..................................... CONFIRMED (CLAUDE.md item 1 and EXTERNAL_DRIVES_MILESTONE_STATE.md: R0572 Gate 3 after R0568's merge, branch r0572-gate0).
+A25 "unisco a main" vs the trial ................................................... NOT WRONG, but D13.3 point 3 says "R0568 rebases"; the trial used a --no-ff merge of the branch into main. The draft says "unisco", which is what will be done; no change needed.
+
+B. MISSING (what he should know)
+
+1. Revision 7's own Gate 3 is not in the summary: the reader was rewritten by lineages (read_s2.py), 14 new self-test cases (t1-t14), 12 new reader mutants K102-K113 ALL KILLED
+   (gate3_rev7_record.md, section 3; they run in docs/gate3_rev7/mutate_rev7.py.txt, not in mutate_usbh.sh, so they are not in the 103/106), S2 re-read unchanged in verdict (FAIL T3, T5 as under revision 6;
+   two rows differ only in text). This is the record the "S2b PASS" rests on. Suggested line: "Il lettore corretto (revisione 7) ha 14 casi nuovi e 12 mutanti nuovi (K102-K113), tutti uccisi; il log di S2 riletto dà lo stesso FAIL di prima."
+2. The PASS is a re-reading of the same log under a rule changed after seeing the result (his "a: correggo regola e rileggo", then "a: ratifico"). It is stated ("riletta con la revisione 7 ratificata"); adding "stesso log, nessuna nuova seduta" would be honest and costs six words.
+3. Rule L: it does NOT bind R0568. ADR-0092 D13.3 point 3: "No rule-L reading is owed at P2 ... the Roadmap's 'the second to land re-reads rule L' binds the ADR-0086 amenders (P3, Native USB P4)"; the Roadmap v2.4 (sect. 9B)
+   says the same of External Drives P3 (R0572) and Native USB P4. R0568 is Native USB P3 and does not amend ADR-0086. S2b read rule L as INFO in 99 windows (information, R-USB-RULEL-S2). No board run is owed at this merge:
+   the shipped image is unchanged byte for byte, and the sitting (S2b) is done. It is worth one sentence so he does not wonder: "Nessuna lettura della regola L e nessuna seduta sono dovute a questa unione; la regola L tocca R0572 e P4."
+   (Rule L on the USB-on image is a Native USB P6/S3 criterion, R-DM-PROBE-L.)
+4. The structure checks' PASS after the fix is not in the saved logs (see A15); the full verify is the first run of the merged tree that settles them. If the verify fails there, the cause may be in the two peel changes: say so in the "fallisce" branch if he asks.
+5. The mutate_smp_bar.sh defect also now carries R0568's directory in its list (the conflict resolution added it), so R0568's merge touches a script known broken; the draft says the fix is "a parte". Fine, but "dove" is unstated: propose a number or "nella prossima release che tocca quella lista", otherwise it is a loose end (R0572 will have to add its own directory to it too).
+6. The verify runs on the clone of the trial tip c8f4e43f, not on main after the merge; the plan ("unisco, ricontrollo l'immagine di serie") then verifies the image on main, but the full verify is not repeated on main. If he expects the R0571 pattern (verify on main after the merge), say it.
+
+C. NOTHING else found wrong: the figures in the Italian summary (57,801; 119 s; 138; 802; socket 2; 103/106; 43/43; 76/76; 8 conflicts; the two sha256) all recompute.
