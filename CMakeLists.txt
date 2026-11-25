@@ -4400,6 +4400,39 @@ add_test(NAME r0571_life COMMAND r0571_xd_life life ${AMINDS_R0521_ROM} 200)
 add_test(NAME r0571_hash COMMAND test_xd_hash ${AMINDS_R0521_ROM} ${AMINDS_R0521_FLOPPY_DIR}/Wb13_1.adf
     "${AMINDS_R0521_FLOPPY_DIR}/Eon (The Black Lotus) B.adf" "${AMINDS_R0521_FLOPPY_DIR}/State of the Art (Spaceballs).adf")
 set_tests_properties(r0571_life r0571_hash PROPERTIES DISABLED TRUE)
+# R0572 (ADR-0086 Amendment A3 and ADR-0091 Amendment A1, RATIFIED by Francesco 2026-11-25, "a: ratifico (Recommended)"; releases/R0572_External_Drives_Menu/
+# specs/external_drives_menu.txt section 14) - the F12 menu's four tabs on F1-F4, the drive light, the shipped image switched. The host tests: the menu unit's keys,
+# rows and identity with R0569's composer (T-XD-KEYS, T-XD-ROWS, T-XD-IDENT), the light entry and the form function (T-XD-LIGHT (a), (b)), the board's own menu driver
+# text extracted at build time (T-XD-TAKE, T-XD-LIGHT (d)), the font and the panel's render on the real driver (T-XD-FONT, T-XD-PANEL), the computed default
+# (T-DEFAULT). The runs that build board images, read the ROM or the ADFs in place, the hot loop, the identity and the mutants are Gate 3 runs outside ctest,
+# registered DISABLED and run by name, as R0570's and R0571's are. Appended after R0571's block, not adjacent to R0568's (spec 13.7).
+set(R0572_TESTS ${CMAKE_SOURCE_DIR}/releases/R0572_External_Drives_Menu/tests/host)
+add_executable(test_xd_menu ${R0572_TESTS}/test_xd_menu.c ${R0572_TESTS}/ref_xd_wrap.c src/hal/rpi4/am_disk_menu.c src/hal/am_input_port.c src/hal/rpi4/am_sha256.c)
+target_include_directories(test_xd_menu PRIVATE include src/hal/rpi4 ${R0564_TESTS} ${R0572_TESTS})
+target_link_libraries(test_xd_menu PRIVATE aminds_machine_xd)
+target_compile_definitions(test_xd_menu PRIVATE R0572_TESTS_DIR="${R0572_TESTS}")
+add_executable(test_xd_light ${R0572_TESTS}/test_xd_light.c src/hal/rpi4/am_disk_menu.c src/hal/am_input_port.c)
+target_include_directories(test_xd_light PRIVATE include src/hal/rpi4 ${CMAKE_SOURCE_DIR}/releases/R0462_Drive_And_Medium/docs/analysis)
+target_link_libraries(test_xd_light PRIVATE aminds_machine_xd)
+target_compile_options(test_xd_light PRIVATE -Wno-unused-variable)
+set(R0572_XD_INC ${CMAKE_BINARY_DIR}/r0572_xd_menu.inc)
+add_custom_command(OUTPUT ${R0572_XD_INC}
+    COMMAND bash ${R0572_TESTS}/extract_xd_menu.sh ${CMAKE_SOURCE_DIR}/src/hal/rpi4/main.c ${R0572_XD_INC}
+    DEPENDS ${CMAKE_SOURCE_DIR}/src/hal/rpi4/main.c ${R0572_TESTS}/extract_xd_menu.sh ${R0571_TESTS}/extract_xd_driver.sh)
+add_executable(test_xd_take ${R0572_TESTS}/test_xd_take.c src/hal/rpi4/am_disk_select.c src/hal/rpi4/am_disk_menu.c src/hal/am_input_port.c ${R0572_XD_INC} ${R0571_XD_LOAD_INC})
+target_include_directories(test_xd_take PRIVATE src src/hal/rpi4 include ${R0572_TESTS} ${CMAKE_SOURCE_DIR}/releases/R0462_Drive_And_Medium/docs/analysis ${CMAKE_BINARY_DIR})
+target_link_libraries(test_xd_take PRIVATE aminds_machine_xd)
+target_compile_options(test_xd_take PRIVATE -Wno-unused-function -Wno-unused-variable)
+target_compile_definitions(test_xd_take PRIVATE AMINDS_DISK_MENU=1 XD_DRIVER_INC="r0572_xd_menu.inc" XD_LOAD_INC="r0571_xd_load.inc")
+add_test(NAME r0572_menu COMMAND test_xd_menu)
+add_test(NAME r0572_light COMMAND test_xd_light)
+add_test(NAME r0572_take COMMAND test_xd_take)
+add_test(NAME r0572_panel COMMAND bash ${R0572_TESTS}/run_xd_panel_tests.sh)
+add_test(NAME r0572_default COMMAND bash ${R0572_TESTS}/check_ext_drives_default.sh)
+add_test(NAME r0572_mutants COMMAND bash ${R0572_TESTS}/mutate_r0572.sh ${CMAKE_SOURCE_DIR})
+add_test(NAME r0572_identity COMMAND bash ${R0572_TESTS}/build_identity_r0572.sh)
+add_test(NAME r0572_hotloop COMMAND bash ${R0572_TESTS}/hotloop_r0572.sh)
+set_tests_properties(r0572_mutants r0572_identity r0572_hotloop PROPERTIES DISABLED TRUE)
 add_test(NAME r0542_cores_board_structure COMMAND bash ${CMAKE_SOURCE_DIR}/tests/check_cores_board_structure.sh)
 add_test(NAME r0542_cores_board_structure_selftest COMMAND bash ${CMAKE_SOURCE_DIR}/tests/check_cores_board_structure.sh --selftest)
 # R0543 (ADR-0082 D11; RATIFIED by Francesco 2026-10-13, "R0543: S1 a; S2 b; S3 sì; S4 MonkIsla_orig; S5 sì in blocco."): the cores default flip - the computed
@@ -5310,6 +5343,16 @@ add_custom_target(verify
     COMMAND $<TARGET_FILE:test_xd_driver>
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0571 the boot order O1 in two views - the card before the composition, ADR-0092 D3..."
     COMMAND bash ${R0571_TESTS}/check_xd_boot.sh
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0572 the menu's tabs - T-XD-KEYS, T-XD-ROWS, T-XD-IDENT: F1-F4, the tab row, the marks, the statuses, R0569's composer cell for cell, ADR-0086 A3..."
+    COMMAND $<TARGET_FILE:test_xd_menu>
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0572 the drive light - T-XD-LIGHT (a), (b): the machine's read-only entry and the form function, ADR-0091 A1.1, ADR-0086 A3.8-A3.10..."
+    COMMAND $<TARGET_FILE:test_xd_light>
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0572 the board's menu driver text with DF1-DF3 - T-XD-TAKE, T-XD-LIGHT (d): the per-drive take, the refusals, the words, the light read, ADR-0086 A3.7..."
+    COMMAND $<TARGET_FILE:test_xd_take>
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0572 the font and the panel - T-XD-FONT, T-XD-PANEL: six glyphs, the span, the write form's colour, the preview equals the code's, ADR-0086 A3.5, A3.9..."
+    COMMAND bash ${R0572_TESTS}/run_xd_panel_tests.sh
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0572 the computed default of AMINDS_EXT_DRIVES - T-DEFAULT: the deny terms, the refusal, the banner token, the declaration above the freeze, ADR-0091 A1.2..."
+    COMMAND bash ${R0572_TESTS}/check_ext_drives_default.sh
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0542 Part B the cores board structure - the wiring, the loop prints, the image kinds, the token table, the pair noinline, ADR-0081 D10.6-D10.7, D17..."
     COMMAND bash ${CMAKE_SOURCE_DIR}/tests/check_cores_board_structure.sh
     COMMAND bash ${CMAKE_SOURCE_DIR}/tests/check_cores_board_structure.sh --selftest
@@ -5418,7 +5461,7 @@ add_custom_target(verify
     COMMAND ${CMAKE_COMMAND} -E echo "      tools/vecflat.py piped into build/am68k_vectors."
     WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
     COMMENT "Aminds acceptance checks: R0001 through the most recent frozen release. (R0401 replaced an enumeration of several hundred release identifiers that had stopped at R0355 and was wrong the moment any release froze - the exact defect class this release exists to eliminate. CORRECTNESS_CAMPAIGN_STATE.md is authoritative for what is frozen.)"
-    DEPENDS test_xd_units test_xd_layout test_cores_xd_layout test_usbp_encode test_usbp_seq test_usbh_encode test_usbh_interval test_usbh_enum test_usbh_cells test_usb0_boot test_dm_packet test_dm_old test_dm_firmware test_dm_bridge test_dm_filter test_dm_menu test_dm_catalogue test_dm_swap test_dm_swap_hash test_bus_trace test_chipset_slot_grid test_display_sink test_audio_sink test_collision_lut test_denise_hoists test_denise_serializer_step test_colour_lut test_interlace_presentation test_pmu_arithmetic test_display_window test_sd_rpi4 test_sha256 test_storage_rpi4 test_storage_runs test_pwm_dma_chain test_audio_rs_window test_audio_status_window test_mcl68_suite test_machine_skeleton test_cpu_reset test_cpu_instruction_cycle
+    DEPENDS test_xd_menu test_xd_light test_xd_take test_xd_units test_xd_layout test_cores_xd_layout test_usbp_encode test_usbp_seq test_usbh_encode test_usbh_interval test_usbh_enum test_usbh_cells test_usb0_boot test_dm_packet test_dm_old test_dm_firmware test_dm_bridge test_dm_filter test_dm_menu test_dm_catalogue test_dm_swap test_dm_swap_hash test_bus_trace test_chipset_slot_grid test_display_sink test_audio_sink test_collision_lut test_denise_hoists test_denise_serializer_step test_colour_lut test_interlace_presentation test_pmu_arithmetic test_display_window test_sd_rpi4 test_sha256 test_storage_rpi4 test_storage_runs test_pwm_dma_chain test_audio_rs_window test_audio_status_window test_mcl68_suite test_machine_skeleton test_cpu_reset test_cpu_instruction_cycle
             test_cpu_moveq test_cpu_clr test_cpu_not test_cpu_swap test_cpu_ext
             test_cpu_move test_cpu_add test_cpu_sub test_cpu_cmp test_cpu_and
             test_cpu_or test_cpu_eor test_cpu_bra test_cpu_bcc test_cpu_bsr_rts

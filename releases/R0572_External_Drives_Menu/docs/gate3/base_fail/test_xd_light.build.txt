@@ -1,0 +1,104 @@
+[100%] Built target aminds_machine_xd
+[100%] Building C object CMakeFiles/test_xd_light.dir/releases/R0572_External_Drives_Menu/tests/host/test_xd_light.c.o
+/home/francesco/aminds-build/r0572-base/releases/R0572_External_Drives_Menu/tests/host/test_xd_light.c: In function ‘main’:
+/home/francesco/aminds-build/r0572-base/releases/R0572_External_Drives_Menu/tests/host/test_xd_light.c:29:5: error: unknown type name ‘am_drive_light_t’; did you mean ‘am_drive_t’?
+   29 |     am_drive_light_t L;
+      |     ^~~~~~~~~~~~~~~~
+      |     am_drive_t
+/home/francesco/aminds-build/r0572-base/releases/R0572_External_Drives_Menu/tests/host/test_xd_light.c:40:15: error: implicit declaration of function ‘am_machine_drive_light_unit’; did you mean ‘am_machine_disk_eject_unit’? [-Wimplicit-function-declaration]
+   40 |         CHECK(am_machine_drive_light_unit(m, u, &L) == AM_OK, "unit entry returns AM_OK");
+      |               ^~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/francesco/aminds-build/r0572-base/releases/R0572_External_Drives_Menu/tests/host/test_xd_light.c:14:46: note: in definition of macro ‘CHECK’
+   14 | #define CHECK(c, ...) do { g_checks++; if (!(c)) { g_failures++; printf("  [FAIL] "); printf(__VA_ARGS__); printf("  (line %d)\n", __LINE__); } } while (0)
+      |                                              ^
+/home/francesco/aminds-build/r0572-base/releases/R0572_External_Drives_Menu/tests/host/test_xd_light.c:41:16: error: request for member ‘motor’ in something not a structure or union
+   41 |         CHECK(L.motor == (u & 1u) && L.last_write_cck == 1000u + 7u * u && L.now_cck == 5000000u + u,
+      |                ^
+/home/francesco/aminds-build/r0572-base/releases/R0572_External_Drives_Menu/tests/host/test_xd_light.c:14:46: note: in definition of macro ‘CHECK’
+   14 | #define CHECK(c, ...) do { g_checks++; if (!(c)) { g_failures++; printf("  [FAIL] "); printf(__VA_ARGS__); printf("  (line %d)\n", __LINE__); } } while (0)
+      |                                              ^
+/home/francesco/aminds-build/r0572-base/releases/R0572_External_Drives_Menu/tests/host/test_xd_light.c:41:39: error: request for member ‘last_write_cck’ in something not a structure or union
+   41 |         CHECK(L.motor == (u & 1u) && L.last_write_cck == 1000u + 7u * u && L.now_cck == 5000000u + u,
+      |                                       ^
+/home/francesco/aminds-build/r0572-base/releases/R0572_External_Drives_Menu/tests/host/test_xd_light.c:14:46: note: in definition of macro ‘CHECK’
+   14 | #define CHECK(c, ...) do { g_checks++; if (!(c)) { g_failures++; printf("  [FAIL] "); printf(__VA_ARGS__); printf("  (line %d)\n", __LINE__); } } while (0)
+      |                                              ^
+/home/francesco/aminds-build/r0572-base/releases/R0572_External_Drives_Menu/tests/host/test_xd_light.c:41:77: error: request for member ‘now_cck’ in something not a structure or union
+   41 |         CHECK(L.motor == (u & 1u) && L.last_write_cck == 1000u + 7u * u && L.now_cck == 5000000u + u,
+      |                                                                             ^
+/home/francesco/aminds-build/r0572-base/releases/R0572_External_Drives_Menu/tests/host/test_xd_light.c:14:46: note: in definition of macro ‘CHECK’
+   14 | #define CHECK(c, ...) do { g_checks++; if (!(c)) { g_failures++; printf("  [FAIL] "); printf(__VA_ARGS__); printf("  (line %d)\n", __LINE__); } } while (0)
+      |                                              ^
+/home/francesco/aminds-build/r0572-base/releases/R0572_External_Drives_Menu/tests/host/test_xd_light.c:46:63: error: request for member ‘motor’ in something not a structure or union
+   46 |     CHECK(am_machine_drive_light_unit(m, 2u, &L) == AM_OK && L.motor == 1u, "DF2's motor is DF2's own, not DF1's");
+      |                                                               ^
+/home/francesco/aminds-build/r0572-base/releases/R0572_External_Drives_Menu/tests/host/test_xd_light.c:14:46: note: in definition of macro ‘CHECK’
+   14 | #define CHECK(c, ...) do { g_checks++; if (!(c)) { g_failures++; printf("  [FAIL] "); printf(__VA_ARGS__); printf("  (line %d)\n", __LINE__); } } while (0)
+      |                                              ^
+/home/francesco/aminds-build/r0572-base/releases/R0572_External_Drives_Menu/tests/host/test_xd_light.c:47:63: error: request for member ‘motor’ in something not a structure or union
+   47 |     CHECK(am_machine_drive_light_unit(m, 1u, &L) == AM_OK && L.motor == 0u, "DF1's is DF1's own");
+      |                                                               ^
+/home/francesco/aminds-build/r0572-base/releases/R0572_External_Drives_Menu/tests/host/test_xd_light.c:14:46: note: in definition of macro ‘CHECK’
+   14 | #define CHECK(c, ...) do { g_checks++; if (!(c)) { g_failures++; printf("  [FAIL] "); printf(__VA_ARGS__); printf("  (line %d)\n", __LINE__); } } while (0)
+      |                                              ^
+/home/francesco/aminds-build/r0572-base/releases/R0572_External_Drives_Menu/tests/host/test_xd_light.c:70:60: error: request for member ‘now_cck’ in something not a structure or union
+   70 |         (void)am_machine_drive_light_unit(m, 1u, &L); a = L.now_cck ^ L.last_write_cck ^ L.motor;
+      |                                                            ^
+/home/francesco/aminds-build/r0572-base/releases/R0572_External_Drives_Menu/tests/host/test_xd_light.c:70:72: error: request for member ‘last_write_cck’ in something not a structure or union
+   70 |         (void)am_machine_drive_light_unit(m, 1u, &L); a = L.now_cck ^ L.last_write_cck ^ L.motor;
+      |                                                                        ^
+/home/francesco/aminds-build/r0572-base/releases/R0572_External_Drives_Menu/tests/host/test_xd_light.c:70:91: error: request for member ‘motor’ in something not a structure or union
+   70 |         (void)am_machine_drive_light_unit(m, 1u, &L); a = L.now_cck ^ L.last_write_cck ^ L.motor;
+      |                                                                                           ^
+/home/francesco/aminds-build/r0572-base/releases/R0572_External_Drives_Menu/tests/host/test_xd_light.c:71:60: error: request for member ‘now_cck’ in something not a structure or union
+   71 |         (void)am_machine_drive_light_unit(m, 1u, &L); b = L.now_cck ^ L.last_write_cck ^ L.motor;
+      |                                                            ^
+/home/francesco/aminds-build/r0572-base/releases/R0572_External_Drives_Menu/tests/host/test_xd_light.c:71:72: error: request for member ‘last_write_cck’ in something not a structure or union
+   71 |         (void)am_machine_drive_light_unit(m, 1u, &L); b = L.now_cck ^ L.last_write_cck ^ L.motor;
+      |                                                                        ^
+/home/francesco/aminds-build/r0572-base/releases/R0572_External_Drives_Menu/tests/host/test_xd_light.c:71:91: error: request for member ‘motor’ in something not a structure or union
+   71 |         (void)am_machine_drive_light_unit(m, 1u, &L); b = L.now_cck ^ L.last_write_cck ^ L.motor;
+      |                                                                                           ^
+/home/francesco/aminds-build/r0572-base/releases/R0572_External_Drives_Menu/tests/host/test_xd_light.c:79:113: error: request for member ‘last_write_cck’ in something not a structure or union
+   79 |         CHECK(am_machine_disk_eject_unit(m, 1u) == AM_OK && am_machine_drive_light_unit(m, 1u, &L) == AM_OK && L.last_write_cck == 777u,
+      |                                                                                                                 ^
+/home/francesco/aminds-build/r0572-base/releases/R0572_External_Drives_Menu/tests/host/test_xd_light.c:14:46: note: in definition of macro ‘CHECK’
+   14 | #define CHECK(c, ...) do { g_checks++; if (!(c)) { g_failures++; printf("  [FAIL] "); printf(__VA_ARGS__); printf("  (line %d)\n", __LINE__); } } while (0)
+      |                                              ^
+/home/francesco/aminds-build/r0572-base/releases/R0572_External_Drives_Menu/tests/host/test_xd_light.c:84:11: error: ‘AM_DM_LIGHT_OFF’ undeclared (first use in this function)
+   84 |     CHECK(AM_DM_LIGHT_OFF == 0 && AM_DM_LIGHT_LIT == 1 && AM_DM_LIGHT_WRITE == 2, "the forms are 0, 1, 2");
+      |           ^~~~~~~~~~~~~~~
+/home/francesco/aminds-build/r0572-base/releases/R0572_External_Drives_Menu/tests/host/test_xd_light.c:14:46: note: in definition of macro ‘CHECK’
+   14 | #define CHECK(c, ...) do { g_checks++; if (!(c)) { g_failures++; printf("  [FAIL] "); printf(__VA_ARGS__); printf("  (line %d)\n", __LINE__); } } while (0)
+      |                                              ^
+/home/francesco/aminds-build/r0572-base/releases/R0572_External_Drives_Menu/tests/host/test_xd_light.c:84:11: note: each undeclared identifier is reported only once for each function it appears in
+   84 |     CHECK(AM_DM_LIGHT_OFF == 0 && AM_DM_LIGHT_LIT == 1 && AM_DM_LIGHT_WRITE == 2, "the forms are 0, 1, 2");
+      |           ^~~~~~~~~~~~~~~
+/home/francesco/aminds-build/r0572-base/releases/R0572_External_Drives_Menu/tests/host/test_xd_light.c:14:46: note: in definition of macro ‘CHECK’
+   14 | #define CHECK(c, ...) do { g_checks++; if (!(c)) { g_failures++; printf("  [FAIL] "); printf(__VA_ARGS__); printf("  (line %d)\n", __LINE__); } } while (0)
+      |                                              ^
+/home/francesco/aminds-build/r0572-base/releases/R0572_External_Drives_Menu/tests/host/test_xd_light.c:84:35: error: ‘AM_DM_LIGHT_LIT’ undeclared (first use in this function)
+   84 |     CHECK(AM_DM_LIGHT_OFF == 0 && AM_DM_LIGHT_LIT == 1 && AM_DM_LIGHT_WRITE == 2, "the forms are 0, 1, 2");
+      |                                   ^~~~~~~~~~~~~~~
+/home/francesco/aminds-build/r0572-base/releases/R0572_External_Drives_Menu/tests/host/test_xd_light.c:14:46: note: in definition of macro ‘CHECK’
+   14 | #define CHECK(c, ...) do { g_checks++; if (!(c)) { g_failures++; printf("  [FAIL] "); printf(__VA_ARGS__); printf("  (line %d)\n", __LINE__); } } while (0)
+      |                                              ^
+/home/francesco/aminds-build/r0572-base/releases/R0572_External_Drives_Menu/tests/host/test_xd_light.c:84:59: error: ‘AM_DM_LIGHT_WRITE’ undeclared (first use in this function)
+   84 |     CHECK(AM_DM_LIGHT_OFF == 0 && AM_DM_LIGHT_LIT == 1 && AM_DM_LIGHT_WRITE == 2, "the forms are 0, 1, 2");
+      |                                                           ^~~~~~~~~~~~~~~~~
+/home/francesco/aminds-build/r0572-base/releases/R0572_External_Drives_Menu/tests/host/test_xd_light.c:14:46: note: in definition of macro ‘CHECK’
+   14 | #define CHECK(c, ...) do { g_checks++; if (!(c)) { g_failures++; printf("  [FAIL] "); printf(__VA_ARGS__); printf("  (line %d)\n", __LINE__); } } while (0)
+      |                                              ^
+/home/francesco/aminds-build/r0572-base/releases/R0572_External_Drives_Menu/tests/host/test_xd_light.c:85:11: error: ‘AM_DM_LIGHT_WINDOW_CCK’ undeclared (first use in this function)
+   85 |     CHECK(AM_DM_LIGHT_WINDOW_CCK == W_CCK, "W = 8 x 71,051 = 568,408 colour clocks");
+      |           ^~~~~~~~~~~~~~~~~~~~~~
+/home/francesco/aminds-build/r0572-base/releases/R0572_External_Drives_Menu/tests/host/test_xd_light.c:14:46: note: in definition of macro ‘CHECK’
+   14 | #define CHECK(c, ...) do { g_checks++; if (!(c)) { g_failures++; printf("  [FAIL] "); printf(__VA_ARGS__); printf("  (line %d)\n", __LINE__); } } while (0)
+      |                                              ^
+/home/francesco/aminds-build/r0572-base/releases/R0572_External_Drives_Menu/tests/host/test_xd_light.c:88:24: error: implicit declaration of function ‘am_dm_light_form’ [-Wimplicit-function-declaration]
+   88 |         unsigned off = am_dm_light_form(0u, 0u, 100u, f);
+      |                        ^~~~~~~~~~~~~~~~
+gmake[3]: *** [CMakeFiles/test_xd_light.dir/build.make:79: CMakeFiles/test_xd_light.dir/releases/R0572_External_Drives_Menu/tests/host/test_xd_light.c.o] Error 1
+gmake[2]: *** [CMakeFiles/Makefile2:13287: CMakeFiles/test_xd_light.dir/all] Error 2
+gmake[1]: *** [CMakeFiles/Makefile2:13294: CMakeFiles/test_xd_light.dir/rule] Error 2
+gmake: *** [Makefile:5009: test_xd_light] Error 2

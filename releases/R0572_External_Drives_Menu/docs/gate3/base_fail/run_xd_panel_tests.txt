@@ -1,0 +1,12 @@
+[PASS] the base driver and composer copies are pinned (sha256 of f53ce3b4's am_fb_rpi4.{c,h} and am_disk_menu.c)
+[FAIL] build (xd)
+/home/francesco/aminds-build/r0572-base/releases/R0572_External_Drives_Menu/tests/host/test_xd_panel.c: In function ‘compose_set’:
+/home/francesco/aminds-build/r0572-base/releases/R0572_External_Drives_Menu/tests/host/test_xd_panel.c:49:5: error: unknown type name ‘am_dm_span_t’; did you mean ‘am_dm_view_t’?
+   49 |     am_dm_span_t sp; unsigned a;
+      |     ^~~~~~~~~~~~
+      |     am_dm_view_t
+/home/francesco/aminds-build/r0572-base/releases/R0572_External_Drives_Menu/tests/host/test_xd_panel.c:50:40: error: passing argument 5 of ‘am_dm_row_text’ makes integer from pointer without a cast [-Wint-conversion]
+   50 |     a = am_dm_row_text(hv, v, ans, 0u, &g_n, row, out, &sp);
+      |                                        ^~~~
+gen_menu_font: rules PASS (96 glyphs, 8x8, column 7 empty, row 7 only g j p q y); src/hal/rpi4/am_menu_font.c and src/hal/rpi4/am_menu_font.h match src/hal/rpi4/am_menu_font.txt (sha256 bfbf52a2791c2fc5af7e8fb39b7e7fdb5a74cfb097ff80fbb3fbe060747e7c0a)
+run_xd_panel_tests: FAIL
