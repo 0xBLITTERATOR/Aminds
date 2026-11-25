@@ -39,8 +39,8 @@ Before any release work on this repository:
 
    | State file | Milestone (Roadmap) | Where it stands |
    |---|---|---|
-   | `EXTERNAL_DRIVES_MILESTONE_STATE.md` | External Drives (v2.4) | P1 **R0570** FROZEN. P2 **R0571** (DF1-DF3 on the board, `/aminds/drives.txt`; ADR-0092 RATIFIED): Gate 3, branch `r0571-gate0`. P3 **R0572** (the F12 tabs F1-F4, the drive lights, the shipped image switched; ADR-0086 A3 and ADR-0091 A1 RATIFIED 2026-11-25): Gate 3 after R0568's and R0571's merges, branch `r0572-gate0`. |
-   | `NATIVE_USB_INPUT_MILESTONE_STATE.md` | Native USB Input (v2.3) | P1 R0566 and P2 R0567 FROZEN. P3 **R0568** (the enumeration on core 3; ADR-0090 with A1 and A2 RATIFIED): Gate 3 on A2 done, the S2b image delivered, **sitting S2b is Francesco's**, then Gate 4; branch `r0568-gate0`. |
+   | `EXTERNAL_DRIVES_MILESTONE_STATE.md` | External Drives (v2.4) | P1 **R0570** FROZEN. P2 **R0571** (DF1-DF3 on the board, `/aminds/drives.txt`; ADR-0092 RATIFIED) FROZEN 2026-11-25, merged to `main`; the shipped image unchanged, `kernel8-r0569-shipped.img`. P3 **R0572** (the F12 tabs F1-F4, the drive lights, the shipped image switched; ADR-0086 A3 and ADR-0091 A1 RATIFIED 2026-11-25): Gate 3 after R0568's merge (R0571 is in `main`), branch `r0572-gate0`. |
+   | `NATIVE_USB_INPUT_MILESTONE_STATE.md` | Native USB Input (v2.3) | P1 R0566 and P2 R0567 FROZEN. P3 **R0568** (the enumeration on core 3; ADR-0090 with A1 and A2 RATIFIED): Gate 3 on A2 done, the S2b image delivered, **sitting S2b is Francesco's**, then Gate 4; branch `r0568-gate0`; R0568 rebases onto `main` at its own merge (R0571 entered first, ADR-0092 D13.3 inverted). |
    | `SIMD_PATHS_MILESTONE_STATE.md` | SIMD Paths (v2.1 §9B) | **R0561** (the lazy CIA, ADR-0022 A1) held by his decision, not merged, needs a rebase onto `main`. |
 
    - **The shipped image** is `kernel8-r0569-shipped.img`; `kernel8-r0565-shipped.img` is the rollback. The Frozen Reference is corrected eight times; the latest tag is `frozen-reference-r0565`. `check_cck_structure.sh`'s base is unmoved since R0566.
