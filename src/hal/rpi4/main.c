@@ -3693,6 +3693,7 @@ static int ks_dm_busy(void)
  * ks_dm_apply_unit: the words of DF1-DF3 after an outcome (ARMED -> CATALOGUED, the requested index; EMPTY_LOAD and EMPTY_ARM -> EMPTY; every
  * refusal leaves them); it never writes `current` or g_df0_drive (ADR-0092 D7.1a; spec 7.2a).
  */
+#ifndef AMINDS_BOARD_HASH   /* the hash image refuses every swap at once (REFUSED_HASH): no holder test, no identity check, no per-drive apply */
 static int ks_dm_holder(uint8_t unit, uint32_t idx)
 {
     uint8_t k;
@@ -3712,7 +3713,6 @@ static int ks_dm_holder(uint8_t unit, uint32_t idx)
     return -1;
 }
 
-#ifndef AMINDS_BOARD_HASH
 static am_dm_outcome_t ks_dm_ident_check(uint8_t unit, uint32_t idx)
 {
     const am_disk_select_t *s = kbd_input_disk_select();
@@ -3753,7 +3753,6 @@ static am_dm_outcome_t ks_dm_ident_check(uint8_t unit, uint32_t idx)
     g_dm_aux = (uint8_t)other;
     return AM_DM_OUT_REFUSED_INDRIVE;
 }
-#endif /* !AMINDS_BOARD_HASH */
 
 static void ks_dm_apply_unit(uint8_t unit, uint32_t idx, am_dm_outcome_t o)
 {
@@ -3770,6 +3769,7 @@ static void ks_dm_apply_unit(uint8_t unit, uint32_t idx, am_dm_outcome_t o)
         break;
     }
 }
+#endif /* !AMINDS_BOARD_HASH */
 
 /* spec 4.3, 6.4: the view's per-unit block, once a field while the menu is not closed - the light is read here, for the connected drives only */
 static void ks_dm_fill_units(am_machine_t *m, am_dm_view_t *v)
