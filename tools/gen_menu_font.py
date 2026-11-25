@@ -12,6 +12,12 @@ It enforces the rules mechanically, exactly as the spec's section 7 lists:
   - row 7 empty except for the glyphs g j p q y (the descender row).
 Nothing else is mechanical (stroke widths, legibility: his eye at boot 4).
 
+[Amended by R0572 (ADR-0086 Amendment A3.9, RATIFIED by Francesco 2026-11-25; spec 8.6): the drawing holds SIX more glyphs after '@sub', the two-cell
+drive light: '@01' .. '@06' (OFF left and right, LIT left and right, WRITE left and right). The rules grow to 102 glyphs in order ('@20'..'@7E', '@sub',
+'@01'..'@06'); column 7 is empty in every glyph EXCEPT the left halves 01, 03 and 05 (a declared exception: the two cells are one picture); row 7 is empty
+in all six. The generated table carries the six rows, and the header AM_MENU_FONT_COUNT 102, UNDER `#ifdef AM_EXT_DRIVES`: without the option the table
+is today's 96 glyphs and the preprocessed output holds no #ifdef text.]
+
 A header is '@XX name' (XX two upper-case hex digits) or '@sub name'; for a
 letter the name must be that letter, so a glyph drawn under the
 wrong header is caught. Blank lines and ';' lines are allowed between glyphs
@@ -37,6 +43,10 @@ GEN_LINE = 'python3 -I tools/gen_menu_font.py'
 FIRST, LAST = 0x20, 0x7E
 COUNT = LAST - FIRST + 2          # 95 printable + the substitute = 96
 SUB = COUNT - 1                   # index 95
+LIGHT = ['01', '02', '03', '04', '05', '06']   # R0572: the two-cell light, left half of form f = 0x01 + 2f, right half 0x02 + 2f
+LIGHT_NAMES = ['light_off_left', 'light_off_right', 'light_lit_left', 'light_lit_right', 'light_write_left', 'light_write_right']
+LIGHT_LEFT = {'01', '03', '05'}   # the declared exception: a left half may use column 7
+TOTAL = COUNT + len(LIGHT)        # 102
 DESCENDERS = set('gjpqy')         # ADR-0086 D5.3 (2): the only users of row 7
 W = H = 8
 GUTTER_COL = 7
@@ -48,8 +58,8 @@ class DrawingError(Exception):
 
 
 def expected_headers():
-    """The 96 header codes, in order: '20'..'7E', then 'sub'."""
-    return ['%02X' % c for c in range(FIRST, LAST + 1)] + ['sub']
+    """The 102 header codes, in order: '20'..'7E', then 'sub', then '01'..'06' (R0572)."""
+    return ['%02X' % c for c in range(FIRST, LAST + 1)] + ['sub'] + LIGHT
 
 
 def parse(text):
@@ -83,17 +93,19 @@ def check(glyphs):
     """The mechanical rules of spec section 7. Raises DrawingError."""
     want = expected_headers()
     got = [g[0] for g in glyphs]
-    if len(glyphs) != COUNT:
-        raise DrawingError('%s: %d glyphs, not %d' % (DRAWING, len(glyphs), COUNT))
+    if len(glyphs) != TOTAL:
+        raise DrawingError('%s: %d glyphs, not %d' % (DRAWING, len(glyphs), TOTAL))
     for i, (code, name, rows) in enumerate(glyphs):
         if code != want[i]:
             raise DrawingError('%s: glyph %d has header @%s, expected @%s (96 glyphs in order)'
                                % (DRAWING, i, code, want[i]))
+        if i > SUB and name != LIGHT_NAMES[i - COUNT]:
+            raise DrawingError('%s: glyph @%s is named %r, expected %r' % (DRAWING, code, name, LIGHT_NAMES[i - COUNT]))
         ch = chr(FIRST + i) if i < SUB else None
         if ch is not None and ch.isalpha() and name != ch:
             raise DrawingError('%s: glyph @%s is named %r, expected %r' % (DRAWING, code, name, ch))
         for r, row in enumerate(rows):
-            if row[GUTTER_COL] != '.':
+            if row[GUTTER_COL] != '.' and code not in LIGHT_LEFT:
                 raise DrawingError('%s: glyph @%s %s: column 7 (the horizontal gutter) has ink in row %d'
                                    % (DRAWING, code, name, r))
         if '#' in rows[DESCENDER_ROW] and (ch is None or ch not in DESCENDERS):
@@ -143,13 +155,21 @@ def render(glyphs, digest):
 
 #define AM_MENU_FONT_FIRST  0x%02Xu   /* the first printable code drawn */
 #define AM_MENU_FONT_LAST   0x%02Xu   /* the last printable code drawn */
+#ifdef AM_EXT_DRIVES
+#define AM_MENU_FONT_COUNT  %du      /* 95 printable glyphs + the substitute + the six light glyphs (R0572, ADR-0086 A3.9) */
+#else
 #define AM_MENU_FONT_COUNT  %du       /* 95 printable glyphs + the substitute */
+#endif
 #define AM_MENU_FONT_SUB    %du       /* the substitute's index (a hollow box) */
+#ifdef AM_EXT_DRIVES
+#define AM_MENU_FONT_LIGHT  0x01u      /* R0572: the six light glyphs are the codes 0x01-0x06, table indexes SUB + 1 .. SUB + 6 */
+#endif
 #define AM_MENU_FONT_H      8u        /* rows of a glyph; row 7 the descender row */
 
 /*
  * One glyph is 8 bytes, row 0 first; bit 7 of a byte is the leftmost column.
- * Index ch - 0x20 for 0x20..0x7E; index 95 is the substitute.
+ * Index ch - 0x20 for 0x20..0x7E; index 95 is the substitute; with AM_EXT_DRIVES
+ * index 95 + ch for the codes 0x01..0x06 (the drive light, R0572).
  */
 extern const uint8_t am_menu_font[AM_MENU_FONT_COUNT][AM_MENU_FONT_H];
 
@@ -158,15 +178,21 @@ extern const uint8_t am_menu_font[AM_MENU_FONT_COUNT][AM_MENU_FONT_H];
 const uint8_t *am_menu_font_glyph(uint8_t ch);
 
 #endif /* AMINDS_AM_MENU_FONT_H */
-''' % (FIRST, LAST, COUNT, SUB)
+''' % (FIRST, LAST, TOTAL, COUNT, SUB)
 
     body = []
     for i, (code, name, rows) in enumerate(glyphs):
         bs = to_bytes(rows)
-        body.append('    /* %s */\n' % glyph_label(i, name))
+        if i == COUNT:
+            body.append('#ifdef AM_EXT_DRIVES\n')   # R0572: the six light glyphs exist only with the option
+        if i >= COUNT:
+            body.append('    /* 0x%s %s */\n' % (code, name))
+        else:
+            body.append('    /* %s */\n' % glyph_label(i, name))
         body.append('    { ' + ', '.join('0x%02Xu' % b for b in bs) + ' },\n')
         for row in rows:
             body.append('    /*   %s */\n' % row)
+    body.append('#endif /* AM_EXT_DRIVES */\n')
 
     c = (head % 'am_menu_font.c') + '''#include "am_menu_font.h"
 
@@ -178,6 +204,11 @@ const uint8_t *am_menu_font_glyph(uint8_t ch)
     if (ch >= AM_MENU_FONT_FIRST && ch <= AM_MENU_FONT_LAST) {
         return am_menu_font[ch - AM_MENU_FONT_FIRST];
     }
+#ifdef AM_EXT_DRIVES
+    if (ch >= 0x01u && ch <= 0x06u) {
+        return am_menu_font[AM_MENU_FONT_SUB + ch];
+    }
+#endif
     return am_menu_font[AM_MENU_FONT_SUB];
 }
 '''
@@ -210,7 +241,7 @@ def main(argv):
                 sys.stderr.write('gen_menu_font: %s differs from the drawing (regenerate)\n' % path)
                 bad = 1
         if not bad:
-            print('gen_menu_font: rules PASS (96 glyphs, 8x8, column 7 empty, row 7 only g j p q y); '
+            print('gen_menu_font: rules PASS (102 glyphs: 96 + the six light glyphs under AM_EXT_DRIVES; 8x8, column 7 empty but for the light\'s left halves 01 03 05, row 7 only g j p q y); '
                   '%s and %s match %s (sha256 %s)' % (OUT_C, OUT_H, DRAWING, digest))
         return bad
     for path, text in outs:

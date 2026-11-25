@@ -34,6 +34,12 @@ typedef enum {
     AM_DM_OUT_EMPTY_LOAD,       /* ADR-0071 D5 row 3: the load failed, DF0 empty */
     AM_DM_OUT_EMPTY_ARM,        /* ADR-0071 D5 row 4: am_disk_swap_begin refused, DF0 empty */
     AM_DM_OUT_REFUSED_HASH      /* ADR-0070 D1: the hash image keeps its diskette */
+#ifdef AM_EXT_DRIVES
+    ,
+    /* R0572 (ADR-0086 Amendment A3.7, RATIFIED by Francesco 2026-11-25; spec 5.3): appended after REFUSED_HASH, the existing values do not move */
+    AM_DM_OUT_REFUSED_INDRIVE,  /* 9: the diskette asked for is in another drive (aux = that drive) */
+    AM_DM_OUT_REFUSED_IDENT     /* 10: the wanted diskette's identity could not be read from the card */
+#endif
 } am_dm_outcome_t;
 
 #endif /* AMINDS_AM_DISK_OUTCOME_H */

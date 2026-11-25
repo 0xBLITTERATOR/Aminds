@@ -763,6 +763,23 @@ am_status_t am_machine_disk_writes_quiet_unit(const am_machine_t *machine, unsig
                                               uint64_t *out_last_write_cck,
                                               uint32_t *out_generation);
 uint64_t am_machine_medium_id_unit(const am_machine_t *machine, unsigned unit);
+
+/*
+ * R0572 (ADR-0091 Amendment A1.1, RATIFIED by Francesco 2026-11-25; spec 6.2) - THE DRIVE LIGHT'S READ, one read-only entry beside
+ * am_machine_disk_writes_quiet_unit: the unit's motor latch (am_drive_t.motor, 0 or 1), the colour clock at which the drive last stored a word
+ * (kept by an eject, zero after DRESB) and the machine's clock (timing.cck, the value the drive's own `now` is). A unit above the profile's
+ * ext_drives, a NULL machine or a NULL out are AM_ERROR_INVALID_ARGUMENT; a machine not initialised AM_ERROR_NOT_INITIALIZED. It writes nothing
+ * and calls nothing; legal between steps only, as every unit entry. A driver reads it here, never from the struct.
+ */
+typedef struct { uint8_t motor; uint64_t last_write_cck; uint64_t now_cck; } am_drive_light_t;
+am_status_t am_machine_drive_light_unit(const am_machine_t *machine, unsigned unit, am_drive_light_t *out);
+
+/*
+ * R0572 (ADR-0091 A1.1, extended by a dated note in the same amendment; spec 9.4): the bus's two diagnostic counters, read for the status line
+ * (R0570's C2-4): `twosel` (boundaries at which a serving unit was called with deliver 0) and `pbon_sel3` (CIA-B CRA writes with PBON set while DF3
+ * is attached). Read-only; NULL arguments are INVALID_ARGUMENT.
+ */
+am_status_t am_machine_xd_counters(const am_machine_t *machine, uint32_t *out_twosel, uint32_t *out_pbon_sel3);
 #endif
 
 /*

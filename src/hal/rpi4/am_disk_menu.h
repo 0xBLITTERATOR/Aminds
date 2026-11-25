@@ -66,6 +66,13 @@
 #define AM_DM_KEY_RETURN  0x44u
 #define AM_DM_KEY_ESC     0x45u
 #define AM_DM_KEY_CAPS    0x62u
+#ifdef AM_EXT_DRIVES
+/* R0572 (ADR-0086 Amendment A3.2; spec 3.1): F1-F4, the Amiga raw codes 0x50-0x53 (AHRM node019B), select the tab of DF0-DF3 */
+#define AM_DM_KEY_F1      0x50u
+#define AM_DM_KEY_F2      0x51u
+#define AM_DM_KEY_F3      0x52u
+#define AM_DM_KEY_F4      0x53u
+#endif
 
 /* States (ADR-0086 D3.1). */
 #define AM_DM_CLOSED      0u
@@ -83,6 +90,11 @@ enum {
     AM_DM_ST_EMPTY_LOAD,
     AM_DM_ST_EMPTY_ARM,
     AM_DM_ST_REFUSED_HASH
+#ifdef AM_EXT_DRIVES
+    ,
+    AM_DM_ST_REFUSED_INDRIVE,   /* R0572 (A3.7) */
+    AM_DM_ST_REFUSED_IDENT
+#endif
 };
 
 /* caps_pending (ADR-0086 D2.2). */
@@ -96,12 +108,27 @@ enum {
  * names nothing in the drive); `place` is where the cursor goes at the first
  * view (current when CATALOGUED, else 0); `drive` an am_dm_drive_t; `busy`
  * am_disk_swap_busy. */
+#ifdef AM_EXT_DRIVES
+/* R0572 (ADR-0086 Amendment A3.6; spec 4.1): the per-unit block of the view, [driver]. conn: the tab is connected; drive: am_dm_drive_t (FOREIGN
+ * only for unit 0); idx: the catalogue index of the diskette the drive holds or, during its interval, the incoming one (meaningful with CATALOGUED);
+ * place: idx when CATALOGUED else 0; light: the form (AM_DM_LIGHT_*; 0 when not connected). The members above stay for unit 0 and keep today's meaning. */
+typedef struct {
+    uint16_t count; uint16_t place; uint16_t current; uint8_t drive; uint8_t busy;
+    uint8_t  pend_unit;                       /* the unit whose ADR-0071 interval runs, or 0xFF none */
+    struct { uint8_t conn; uint8_t drive; uint8_t light; uint8_t pad; uint16_t idx; uint16_t place; } u[4];
+} am_dm_view_t;
+#else
 typedef struct { uint16_t count; uint16_t place; uint16_t current; uint8_t drive; uint8_t busy; } am_dm_view_t;
+#endif
 
 /* The driver's copy of the host half, from am_disk_menu_drv_poll. awaiting: no
  * view written after the open has been read yet. */
 typedef struct { uint8_t state; uint8_t status; uint8_t awaiting; uint16_t cursor; uint16_t req_seq;
-                 uint16_t req_index_plus1; uint8_t pending; } am_dm_hostview_t;
+                 uint16_t req_index_plus1; uint8_t pending;
+#ifdef AM_EXT_DRIVES
+                 uint8_t tab; uint8_t req_unit;   /* R0572 (A3.6): the selected tab; the unit of the request word (bits 14-15) */
+#endif
+               } am_dm_hostview_t;
 
 /* The filter's counters (ADR-0086 D2.10), for the status line. */
 typedef struct { uint32_t opens, withheld, released, dropped, orphan; } am_dm_counters_t;
@@ -112,6 +139,9 @@ typedef struct am_disk_menu {
     uint32_t          view_seq_at_open;  /* [host] the view's view_seq as read at the open */
     uint16_t          cursor;            /* [host] 0-based entry index; the page is cursor / AM_DM_PAGE */
     uint8_t           status;            /* [host] the status row's AM_DM_ST_* value */
+#ifdef AM_EXT_DRIVES
+    uint8_t           tab;               /* [host] R0572 (A3.6): 0..3, the selected tab; the open sets it to 0 */
+#endif
     uint8_t           owned[16];         /* [host] raw codes whose later BREAK the guest must not get (128 bits) */
     uint8_t           caps_pending;      /* [host] AM_DM_CAPS_NONE / _MAKE / _BREAK: the RP2040's lock moved while open */
     uint8_t           btn_wire;          /* [host] the last BTN word seen on the wire */
@@ -121,7 +151,7 @@ typedef struct am_disk_menu {
     uint32_t          released;          /* [host] D2.10: BREAKs attempted at open */
     uint32_t          dropped;           /* [host] D2.10: owned BREAKs dropped while closed */
     uint32_t          orphan;            /* [host] D2.10: BREAKs forwarded for a code the guest does not hold */
-    volatile uint32_t req;               /* [host] THE REQUEST WORD: (seq << 16) | (index + 1), one store */
+    volatile uint32_t req;               /* [host] THE REQUEST WORD: (seq << 16) | (index + 1), one store (AM_EXT_DRIVES: | (unit << 14), A3.6) */
     uint16_t          seen;              /* [host] the seq of the last outcome the host group consumed */
     volatile uint32_t taken;             /* [driver] the seq of the last request the driver consumed */
     volatile uint32_t out;               /* [driver] THE OUTCOME WORD: (seq << 16) | am_dm_outcome_t, one store */
@@ -153,9 +183,17 @@ void am_disk_menu_drv_poll(am_disk_menu_t *m, am_dm_hostview_t *out, int take);
 /* Writes the view, then view_seq++ (last). */
 void am_disk_menu_drv_view(am_disk_menu_t *m, const am_dm_view_t *v);
 /* One store of the outcome word. */
+#ifdef AM_EXT_DRIVES
+/* R0572 (A3.6; spec 3.2): the outcome word is (seq << 16) | (aux << 8) | outcome, one store; aux is the other unit of REFUSED_PENDING and of
+ * REFUSED_INDRIVE, else 0. With aux 0 the word is R0564's. */
+void am_disk_menu_drv_outcome(am_disk_menu_t *m, uint16_t req_seq, am_dm_outcome_t o, unsigned aux);
+/* The outcome that answers request `req_seq` (and its aux in *aux, NULL allowed), or AM_DM_OUT_NONE (aux 0) if the outcome word's seq differs (C-1). */
+am_dm_outcome_t am_disk_menu_drv_answered(const am_disk_menu_t *m, uint16_t req_seq, unsigned *aux);
+#else
 void am_disk_menu_drv_outcome(am_disk_menu_t *m, uint16_t req_seq, am_dm_outcome_t o);
 /* The outcome that answers request `req_seq`, or AM_DM_OUT_NONE if the outcome word's seq differs (C-1). */
 am_dm_outcome_t am_disk_menu_drv_answered(const am_disk_menu_t *m, uint16_t req_seq);
+#endif
 
 /* --- [pure] group: the panel's text ---------------------------------------- */
 typedef struct { const char *(*entry)(void *ctx, unsigned index); void *ctx; const char *foreign; } am_dm_names_t;
@@ -171,7 +209,23 @@ typedef struct { const char *(*entry)(void *ctx, unsigned index); void *ctx; con
  * answers the posted request (am_disk_menu_drv_answered), or AM_DM_OUT_NONE. When it is not NONE it OVERRIDES hv->status
  * for the status row (blank for ARMED and SAME), so `Inserting` is never drawn for a request already answered. The cursor
  * drawn is hv->awaiting ? clamp(v->place) : hv->cursor (N-8). Pure: no state. */
+#ifdef AM_EXT_DRIVES
+/* R0572 (ADR-0086 Amendment A3.3-A3.5; spec 2): the composer gains `aux` (the outcome's) and a span output - cells [c0, c1) of the row drawn in the
+ * cursor bar's colours - and composes the tab row, the drive row of the selected tab, the marks and the per-drive statuses. */
+typedef struct { uint8_t c0; uint8_t c1; } am_dm_span_t;
+unsigned am_dm_row_text(const am_dm_hostview_t *hv, const am_dm_view_t *v, am_dm_outcome_t answered, unsigned aux,
+                        const am_dm_names_t *n, unsigned row, char out[80], am_dm_span_t *span);
+/* The light's forms (A3.8-A3.10; spec 6.3, 6.4) and THE FORM FUNCTION, in the [pure] group (reads no member, calls nothing): OFF when the motor latch is
+ * 0; LIT when it is 1 and the drive was not written within W = 8 x 71,051 colour clocks (a stamp of 0 or of the future is not written); WRITE when it was,
+ * at phase (fields >> 2) & 1 == 1, else LIT. */
+#define AM_DM_LIGHT_OFF        0u
+#define AM_DM_LIGHT_LIT        1u
+#define AM_DM_LIGHT_WRITE      2u
+#define AM_DM_LIGHT_WINDOW_CCK 568408ull
+unsigned am_dm_light_form(unsigned motor, uint64_t last_write_cck, uint64_t now_cck, uint32_t fields);
+#else
 unsigned am_dm_row_text(const am_dm_hostview_t *hv, const am_dm_view_t *v, am_dm_outcome_t answered,
                         const am_dm_names_t *n, unsigned row, char out[80]);
+#endif
 
 #endif /* AMINDS_AM_DISK_MENU_H */

@@ -6,6 +6,7 @@ import importlib.util
 import importlib.machinery
 import sys
 
+sys.dont_write_bytecode = True   # the renderer is loaded by path: leave no __pycache__ beside it
 dump, rp = sys.argv[1], sys.argv[2]
 loader = importlib.machinery.SourceFileLoader('render_preview', rp)
 spec = importlib.util.spec_from_loader('render_preview', loader)

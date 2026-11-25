@@ -1242,6 +1242,19 @@ am_status_t am_drive_eject(am_drive_t *drive)
     return AM_OK;
 }
 
+#ifdef AM_EXT_DRIVES
+/* R0572 (ADR-0091 A1.1; spec 6.2): the light's read - the motor latch (am_drive.h motor) and the kept stamp, nothing written */
+am_status_t am_drive_light(const am_drive_t *drive, uint8_t *out_motor, uint64_t *out_last_write_cck)
+{
+    if (drive == NULL || out_motor == NULL || out_last_write_cck == NULL) {
+        return AM_ERROR_INVALID_ARGUMENT;
+    }
+    *out_motor = (uint8_t)(drive->motor != 0u);
+    *out_last_write_cck = drive->last_write_cck;
+    return AM_OK;
+}
+#endif
+
 am_status_t am_drive_writes_quiet(const am_drive_t *drive, int controller_pending,
                                   int *out_quiet, uint64_t *out_last_write_cck,
                                   uint32_t *out_generation)
