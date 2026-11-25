@@ -54,6 +54,14 @@ out="$(cd "${ROOT}" && for f in src/hal/rpi4/mmu.c src/hal/rpi4/main.c src/hal/r
         python3 -I -B -c 'import sys; sys.path.insert(0, "tests"); import r0542_frozen_view as v; d = v.off_r0571(open(sys.argv[1], "rb").read()); sys.exit(1) if d is None else open(sys.argv[1], "wb").write(d)' "${X}/cur" \
             || { echo "BAD ${f}: R0571's AM_EXT_DRIVES OFF view cannot be made"; continue; }
     fi
+    # [Amended at R0568's integration after R0571 (ADR-0092 D13.3, the order inverted; releases/R0568_USB_Enumeration/docs/gate5/integration_trial.txt):
+    #  R0568's block sits after R0571's in the board CMakeLists, so R0568's pinned declared patch (tests/r0542_frozen_view.py's undo_r0568) comes off
+    #  FIRST, zero fuzz, before R0571's and R0570's, which need their own text at the end of the file's block. The python below still removes any
+    #  R0568 addition it finds, none after this.]
+    if [ "${f}" = src/hal/rpi4/CMakeLists.txt ]; then
+        python3 -I -B -c 'import sys; sys.path.insert(0, "tests"); import r0542_frozen_view as v; d = v.undo_r0568(".", "src/hal/rpi4/CMakeLists.txt", open(sys.argv[1], "rb").read()); sys.exit(1) if d is None else open(sys.argv[1], "wb").write(d)' "${X}/cur" \
+            || { echo "BAD ${f}: R0568's declared patch does not reverse-apply"; continue; }
+    fi
     if [ "${f}" = src/hal/rpi4/CMakeLists.txt ]; then
         pf71="releases/R0571_External_Drives_Board/tests/host/declared/src__hal__rpi4__CMakeLists.txt.patch"
         if [ -f "${pf71}" ] && [ "$(sha256sum "${pf71}" | cut -d' ' -f1)" = "$(grep -A8 '^R0571_DECLARED' tests/r0542_frozen_view.py | sed -n 's/.*"src\/hal\/rpi4\/CMakeLists.txt": "\([0-9a-f]\{64\}\)".*/\1/p' | head -1)" ]; then

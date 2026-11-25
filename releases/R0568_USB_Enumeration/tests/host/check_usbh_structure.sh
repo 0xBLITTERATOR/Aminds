@@ -48,6 +48,25 @@ WIDE = {"src/hal/rpi4/mmu.c": "#if defined(AM_USB_PROBE) || defined(AM_CORES_USB
         "src/hal/rpi4/am_fb_rpi4.h": "#if defined(AM_USB_PROBE) || defined(AM_CORES_USB)    /* R0568 (ADR-0090 Amends row 9): the probe or the USB host (usb0_prop) */"}
 NWIDE = {"src/hal/rpi4/mmu.c": 3, "src/hal/rpi4/am_fb_rpi4.c": 1, "src/hal/rpi4/am_fb_rpi4.h": 1}
 keep, n_out, bad, nw = [], 0, [], 0
+# [Amended at R0568's integration after R0571 (ADR-0092 D13.3, the order inverted; releases/R0568_USB_Enumeration/docs/gate5/integration_trial.txt): B is
+#  R0568's Gate 3 base, which R0570 and R0571 precede in main. (a) therefore takes THEIR edits off the current text first - R0571's AM_EXT_DRIVES OFF
+#  view for the C and header files it names (tests/r0542_frozen_view.py's off_r0571, before R0568's blocks come out) and, for the board CMakeLists,
+#  R0571's and then R0570's pinned declared patches (undo_r0571, undo_r0570, zero fuzz) AFTER R0568's own blocks have come out, which is the
+#  order they were cut in. Nothing else about the row changes; a failed peel is reported as BAD.]
+sys.path.insert(0, "tests")
+import r0542_frozen_view as V
+if f in V.R0571_OFF:
+    _o = V.off_r0571("\n".join(c).encode("utf-8"))
+    if _o is None: bad.append("%s: R0571's AM_EXT_DRIVES OFF view cannot be made" % f); _o = "\n".join(c).encode("utf-8")
+    c = _o.decode("utf-8").split("\n")
+def peel_older(keep):
+    t = "\n".join(keep).encode("utf-8")
+    for nm, tab, fn in (("R0571", V.R0571_DECLARED, V.undo_r0571), ("R0570", V.R0570_DECLARED, V.undo_r0570)):
+        if f in tab:
+            t2 = fn(".", f, t)
+            if t2 is None: bad.append("%s: %s's declared patch is missing, differs from its pin or does not reverse-apply" % (f, nm)); return keep
+            t = t2
+    return t.decode("utf-8").split("\n")
 def pop_comments():
     global n_out
     j = len(keep)
@@ -86,6 +105,7 @@ else:
         if f in WIDE and c[i] == WIDE[f]:
             keep.append("#ifdef AM_USB_PROBE"); nw += 1; i += 1; continue   # the widened directive stands where B's was
         keep.append(c[i]); i += 1
+if f.endswith("CMakeLists.txt"): keep = peel_older(keep)
 if f in NWIDE and nw != NWIDE[f]: bad.append("%s: %d widened directive(s), want %d" % (f, nw, NWIDE[f]))
 keep = [x for x in keep if x.strip()]; b = [x for x in b if x.strip()]
 if keep != b:
