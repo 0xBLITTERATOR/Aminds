@@ -4346,9 +4346,7 @@ add_test(NAME r0571_config COMMAND test_xd_config)
 add_test(NAME r0571_storage COMMAND test_xd_storage)
 add_test(NAME r0571_driver COMMAND test_xd_driver)
 add_test(NAME r0571_boot COMMAND bash ${R0571_TESTS}/check_xd_boot.sh)
-add_test(NAME r0571_off_view COMMAND python3 -I ${R0571_TESTS}/xd_off_view.py --check f7e2a83e src/hal/rpi4/main.c src/hal/rpi4/guest.c src/hal/rpi4/guest.h
-    src/hal/rpi4/am_storage_rpi4.c src/hal/rpi4/am_storage_rpi4.h src/hal/am_disk_io.c include/aminds/am_disk_io.h src/hal/am_input_record.c
-    include/aminds/am_input_record.h tools/refexport/refexport.c tools/refexport/refexport.h tools/refexport/refexport_main.c WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})
+# r0571_off_view (xd_off_view.py --check f7e2a83e) RETIRED at R0571's freeze, 2026-11-25 (spec 1.1): it guards the release's diff against B (f7e2a83e), not the tree; xd_off_view.py stays, the mutation runner uses it.
 add_executable(r0571_xd_life ${R0571_TESTS}/xd_life_r0571.c)
 target_link_libraries(r0571_xd_life PRIVATE aminds_machine_xd)
 add_executable(test_xd_hash ${R0571_TESTS}/test_xd_hash.c src/hal/am_input_port.c src/hal/am_input_record.c src/hal/rpi4/board_hash.c)

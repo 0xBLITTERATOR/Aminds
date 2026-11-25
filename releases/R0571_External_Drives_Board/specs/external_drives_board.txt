@@ -16,6 +16,7 @@ B: the main commit R0571's Gate 3 is built on (after R0568's merge, D13.3). R: R
 1. BUILD, PLACEMENT, REGIONS (ADR-0092 Scope, D10, D13)
 ======================================================================
 1.1 Every src/hal/ line added or changed is inside #ifdef AM_EXT_DRIVES, with #else keeping today's text where a line is replaced.
+    (2026-11-25, Gate 5: ctest r0571_off_view, which checks this against B (f7e2a83e), is RETIRED at the freeze: it guards the release's diff, not the tree, as R0570's spec 12.10 said of check_xd_hunks.sh. xd_off_view.py stays; mutate_r0571.sh uses it.)
 1.2 New files: src/hal/am_xd_config.c, include/aminds/am_xd_config.h (portable: no FatFs, no UART, no board header, no allocation; host
     and board). Board: listed in src/hal/rpi4/CMakeLists.txt inside the existing if(AMINDS_EXT_DRIVES) block (:839-841 on main).
 1.3 src/hal/rpi4/CMakeLists.txt, beside that block: `if(AMINDS_EXT_DRIVES AND AMINDS_DISK_MENU) message(FATAL_ERROR "R0571:
