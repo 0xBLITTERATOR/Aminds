@@ -4,9 +4,11 @@ interface armed up to four; two diagnostic records; the wireless receiver; FS pe
 by S2 and read at S2b; sitting S2b
 ===================================================================================================================
 
-Status: PROPOSED, draft 2 (2026-11-25), texts only, no code. Draft 1 (ee453a7f, with 079af466's dated correction) was
+Status: PROPOSED, draft 3 (2026-11-25), texts only, no code. Draft 1 (ee453a7f, with 079af466's dated correction) was
   BLOCKED by its blind Gate 2, attempt 1 (docs/gate4/a2_blind_review_1.md, c417f4fa); every finding is disposed by id in
-  docs/gate4/a2_response_1.md and applied here. Next: a narrow re-review, then Francesco's ratification
+  docs/gate4/a2_response_1.md and applied in draft 2 (0d5abbd3). The narrow attempt 2 (docs/gate4/a2_blind_review_2.md,
+  d6ac8d6f) read draft 2 PASS WITH CONDITIONS; its C-1..C-5 and N-1..N-8 are disposed in docs/gate4/a2_response_2.txt
+  and applied here. Next: Francesco's ratification
   (docs/gate4/ratifica_a2.txt, in Italian), BEFORE ANY CODE (ADR-0090's own rule; Manifest §6.3). Placed, once ratified,
   at the end of docs/adr/0090-*.md as the section "AMENDMENT A2", below Amendment A1 (A1's form).
   Companions: specs/usb_host_rev6_delta.txt (the spec's revision 6 as a delta, "SPEC6 Bn" below); docs/gate4/
@@ -116,7 +118,8 @@ What the investigation read (INV; nothing built), with this amendment's grades:
   and graded the receiver's silence as the NAK of an idle or unpaired keyboard. Fixed, not worked around.] The facts:
   - no FS interrupt pipe delivered at S2: the joystick's gave cc 36 four times, the receiver's two gave nothing for 545 s;
     the one periodic pipe that delivered through the TT is the LS mouse's [OBS];
-  - the receiver's if0 is 3/1/1, a boot keyboard (#24). HID 1.11 Appendix F.3 (PDF p.84): "The Boot Keyboard shall send
+  - the receiver's if0 is 3/1/1, a boot keyboard (#24). HID 1.11 Appendix F.3 (PDF p.84), which opens "In order to be a USB Boot Keyboard, a keyboard should meet the
+    following requirements" (review attempt 2 N-5): "The Boot Keyboard shall send
     data reports when the interrupt in pipe is polled, even when there are no new key events. The Set_Idle request shall
     override this behavior"; and §7.2.4 (PDF p.63): "The recommended default idle rate (rate when the device is
     initialized) is 500 milliseconds for keyboards" [PRIMARY]. P3 sends no Set_Idle (A2.6). So a conforming boot
@@ -170,9 +173,16 @@ A2.1 THE TWO ENUMERATION RULES (INV 2's fix 1 and 2; his "a").
      the rule-1 case; the root ports' Port Status Change path (usb_xhci.c:745, :876).
    - THE ENUMERATION AFTER THE REMOVAL (review C-1): the debounce's end is one-shot (usb_enum.c:284-291, usb_hub.c:129-137),
      and a slot's free (usbh_ws_free, usb_enum.c:466-494) clears the port's child without queuing the port again. So: at
-     a slot's free, a port with connection 1, its debounce over, not queued and now without a child gets its J_ENUM
-     queued (as the debounce's end would). Without it, a removal that runs after the 100 ms debounce (behind a J_ENUM that
-     waits 1 s under U7, for instance) would leave the re-attached device never enumerated.
+     the free of a slot WHOSE REMOVAL RULE 1 QUEUED (reason detach, set by rule 1), a port with connection 1, its debounce
+     over, not queued and now without a child gets its J_ENUM queued (as the debounce's end would). Without it, a removal
+     that runs after the 100 ms debounce (behind a J_ENUM that waits 1 s under U7, for instance) would leave the
+     re-attached device never enumerated. ONLY RULE 1's REMOVAL (review attempt 2, C-1): an abandoned slot reaches the same
+     port state - usbh_abandon -> usbh_enum_finish -> usbh_job_to_remove(ws, GONE_ABANDON) (usb_enum.c:520-555), the
+     port's conn left 1 (:311, :316), queued cleared (:509) - and re-enumerating it at its free would abandon it again
+     without end, against T6 and the ratified meaning of "abandoned" (the port left as it is until its next connection
+     change); an abandon's, a parent's or a disconnect's removal therefore queues nothing (scenario N49, mutant K100).
+     [DATED CORRECTION, 2026-11-25, draft 3, review attempt 2 C-1: draft 2 queued the J_ENUM at any slot's free. Fixed,
+     not worked around.]
    - IDEMPOTENCE (review C-1): the guard at usb_enum.c:323 (no second J_REMOVE queued for a child) is extended to the
      running job: no J_REMOVE is queued for a child whose J_REMOVE is the job running.
    RULE 2 (D11.4, spec E15): BEHIND A TT, A STALL ON GET_DESCRIPTOR(HID REPORT) TAKES THE WAIT-FOR-DISCONNECT PATH. When the
@@ -198,8 +208,10 @@ A2.1 THE TWO ENUMERATION RULES (INV 2's fix 1 and 2; his "a").
    would give rd=stall, the pipe armed, cc 36 and its resets, then a rule-1 removal and a re-enumeration that asks the
    request again - a cycle. So: a rule-1 detach of a device whose enumeration ended with rd=stall on some interface and
    whose pipes counted zero reports puts its VID:PID on the dropped list (the "late drop"), so the re-enumeration skips
-   the request (rd=skip). Its cost: a device that genuinely STALLs and is later unplugged and replugged by hand within the
-   same boot is re-enumerated without the request, which P3 only logs (length and sum, D11.4). The alternative, a
+   the request (rd=skip). Its cost: a device that genuinely STALLs and is later unplugged and replugged by hand within ONE
+   hub status period (256 ms; a slower replug reads as a disconnect, H10, not rule 1, and puts nothing on the list) is
+   re-enumerated without the request, which P3 only logs (length and sum, D11.4). [DATED CORRECTION, 2026-11-25, draft 3,
+   review attempt 2 N-2: draft 2 said any replug by hand within the boot. Fixed, not worked around.] The alternative, a
    per-port limit on re-enumerations, offered inside (A2-vii): it needs a counter and a window to choose, for no case S2
    shows.
 
@@ -267,14 +279,17 @@ A2.4 TWO DIAGNOSTIC RECORDS (his "due righe di log in più per capire la tastier
        > 0 names the interface that delivers. Core 3 only: no MMIO read (the context is DMA memory), no per-line cost on
        core 0 beyond the drain.
    THE DRAIN (review C-7): D14.3 drains at most 512 bytes and 16 records per status line (usb_boot.c:483-484, :1185). An
-   epst line is about 73 bytes ("[USBH] epst t=60000 slot=2 dci=3 st=1 deq=0x00b7f010 enq=1 n=0 cc=0 #61", CR LF) and 96 at
+   epst line is about 73 bytes ("[USBH] epst t=60000 slot=2 dci=3 st=1 enq=1 n=0 cc=0 deq=0x00b7f010 #61", CR LF, in 7.2's
+   order: review attempt 2 N-1) and 96 at
    most, so 5 to 7 fit a status line and the byte budget, not the record count, binds: a snapshot of 32 records takes 5 to
    7 status lines; S2b's six pipes (the hub's status endpoint, the mouse's one, the receiver's three, the joystick's one)
    take one, two at most [INF, arithmetic]. [DATED CORRECTION, 2026-11-25, draft 2, review C-7: draft 1 said 32 records
    drain "in two status lines". Fixed, not worked around.] The worst case against the 256-record ring (usb_cells.h:32):
    S2's whole tree enumeration wrote 30 records (#1-#30); for a full tree of 8 slots whose devices have at most 8
    interfaces each, at most 8 x (3 port/addr + 4 hid + 1 dev + 8 if/ifx + 2 notes) = 144 records, plus one snapshot's 32,
-   is 176 < 256 even with nothing drained in between [INF, arithmetic]. Beyond it (a device with more interfaces), the
+   is 176, and with the boot's global and hub records (psi, up, up2 and the hub's own port, addr, hub, dev and if
+   records: 9 at S2, #1-#9; about 11 at most) about 187 < 256 even with nothing drained in between [INF, arithmetic;
+   review attempt 2 N-8: draft 2 left them out]. Beyond it (a device with more interfaces), the
    ring's loss is counted (stat.lost; 7.2's lost line; G1 explains the gap): no record is lost unrecorded.
 
 A2.5 THE WIRELESS RECEIVER (his answer).
@@ -319,9 +334,14 @@ A2.6 NO HID CLASS REQUEST IS ADDED IN THIS TEXT (A2-vi; A GENUINELY OPEN POINT, 
        further boot.
    (b) SET_PROTOCOL(report) NOW: to every armed boot-subclass HID interface after E15 (bmRequestType 21h, bRequest 0Bh,
        wValue 1, wIndex the interface), its STALL accepted and logged, no SET_IDLE (the device's default rate applies,
-       D11.4's note); spec E15a, one scenario, one mutant. Benefit: §7.2.6's SHOULD is followed, and if the receiver waits
-       for the request [HYP], the keyboard could pass at S2b without a further boot. Cost: a second change in the path S2b
-       reads; H35's "NAK" signature then no longer includes "a class request it waits for".
+       D11.4's note); spec E15a, one scenario, one mutant. THE MOUSE IS INCLUDED (review attempt 2 C-5): its interface is
+       3/1/2, boot subclass, and §7.2.6 says the request "is supported by devices in the boot subclass" and that the host
+       "should set the desired protocol whenever initializing a device" (PDF p.64) [PRIMARY], with no distinction between
+       keyboards and mice; excluding it would follow the SHOULD for one boot device and not the other. Benefit: §7.2.6's
+       SHOULD is followed, and if the receiver waits for the request [HYP], the keyboard could pass at S2b without a
+       further boot. Cost: a second change in the path S2b reads; the request also reaches the mouse, the only device that
+       delivered at S2, so a mouse that answered it badly could fail S2b on a device that passed [HYP]; H35's "no TD
+       completed" signature then no longer includes "a class request it waits for".
    Under candidate (c) (an FS periodic fault), neither option changes S2b's FS pipes [INF].
 
 A2.7 THE HYPOTHESES (P3's register continues after H31), each with its S2b signature written before the sitting.
@@ -335,12 +355,16 @@ A2.7 THE HYPOTHESES (P3's register continues after H31), each with its S2b signa
        #28/#35 [OBS, one boot; the timing INF]. S2b check (review C-3, C-2): CONFIRMED when 0079:181C's first enumeration
        logs "hid ... rd=dropped cc=6" within 1 s of its request, then its gone reason=detach, a reset of the same port and
        an enumeration with "rd=skip"; INFO "drop not as STALL" when rd=dropped carries another cc (revision 5's path);
-       REFUTED "genuine STALL" when rd=stall cc=6 is logged and no connection change on its port follows within 10 s (the
-       device kept); REFUTED "late drop" when rd=stall cc=6 is followed by a rule-1 detach on its port (then A2-vii's
-       dropped-list entry and the re-enumeration with rd=skip); NOT-REACHED without a Competition Pro.
-   H33 THE FOLDED CHANGE IS A DETACH AND AN ATTACH. Fact: a hub port's C_PORT_CONNECTION with PORT_CONNECTION 1 and
-       PORT_ENABLE 0 on a port whose child is live means the device left and came back. Witness: §11.24.2.7.2.1 and
-       §11.24.2.7.1.2 (PDF p.459, p.456) [PRIMARY]; #35 [OBS]. S2b check (review C-3): CONFIRMED when such a port record is
+       REFUTED "late drop" when rd=stall cc=6 is followed, within 10 s of the request, by a rule-1 detach on its port
+       (then A2-vii's dropped-list entry and the re-enumeration with rd=skip); REFUTED "genuine STALL" when rd=stall cc=6
+       is logged and no connection change on its port follows within 10 s of the request (the device kept); the two
+       branches are exclusive by the one window (review attempt 2 N-3): a change after 10 s is read by H33, not H32;
+       NOT-REACHED without a Competition Pro.
+   H33 THE FOLDED CHANGE IS A DETACH AND AN ATTACH, AND RULE 1 ACTS ON IT. Fact: a hub port's C_PORT_CONNECTION with
+       PORT_CONNECTION 1 and PORT_ENABLE 0 on a port whose child is live means the device left and came back. Witness:
+       §11.24.2.7.2.1 and §11.24.2.7.1.2 (PDF p.459, p.456) [PRIMARY]; #35 [OBS]. That the device left and came back rests
+       on those texts and on PORT_ENABLE 0, not on S2b: S2b's check reads the RULE's effect (review attempt 2 N-4).
+       S2b check (review C-3): CONFIRMED when such a port record is
        followed by the child's gone reason=detach, a reset of the same port, a NEW addr record and then a dev record with
        the same VID:PID on the same port; REFUTED when, after it, the reset or the address fails (an err record at H8 or
        E3-E7 on that port, or no addr record); INFO "not seen" when no such change occurs; INFO "enabled, kept" for a
@@ -352,11 +376,19 @@ A2.7 THE HYPOTHESES (P3's register continues after H31), each with its S2b signa
        and of the keyboard's state: (W1) the joystick's pipe after a correct enumeration (rd=skip after rule 2, or rd=stall
        with the device kept), present (no connection change on its port for 10 s after its arming); (W2) the receiver's
        if0, a boot keyboard that under HID 1.11 F.3 reports when polled. S2b check: CONFIRMED when any FS pipe behind the
-       TT (the receiver's or the joystick's) counts n > 0 with no cc 36; REFUTED - pointing to (c) - when W1 and W2 both
-       count zero while the LS mouse counts > 0, with the joystick's pipe either giving cc 36 with no connection change
-       on its port within the following second, or showing epst EP State 1 with n = 0, and the receiver's pipes showing
-       EP State 1 with n = 0 in two successive snapshots; NOT SEPARABLE when only one witness is reached (W1 not reached:
-       no correct joystick enumeration; W2: an epst state 2 or above on if0) - read with H32 and H35.
+       TT (the receiver's or the joystick's) counts n > 0 with no cc 36; REFUTED - pointing to (c) [INF] - ONLY FROM THE
+       cc 36 BRANCH: W1's pipe gives cc 36 at least twice, each with no connection change on its port within the
+       following second, AND W2's pipes show EP State 1 with n = 0 in two successive snapshots, while the LS mouse counts
+       > 0 (that both at zero point to (c) is an inference [INF], not an observation of a fault); NOT SEPARABLE when W1's
+       pipe shows EP State 1 with n = 0 and no cc 36: HID 1.11 §7.2.4 (PDF p.63) recommends a default idle rate of
+       "infinity for joysticks and mice", so a correctly enumerated joystick that was not moved legitimately sends nothing,
+       and the reader cannot see whether he moved it; NOT SEPARABLE also when only one witness is reached (W1 not
+       reached: no correct joystick enumeration; W2: an epst state 2 or above on if0) - read with H32 and H35.
+       THE COORDINATING SESSION'S CHOICE (review attempt 2 C-4, its first option): REFUTED from the cc 36 branch only,
+       rather than a new after-question "joystick mosso dopo il riattacco si/no", because it adds no question for him and
+       no board row. Its cost: an FS fault that shows only as silence on the joystick (no cc 36) reads NOT SEPARABLE at
+       S2b, not REFUTED. [DATED CORRECTION, 2026-11-25, draft 3, review attempt 2 C-4: draft 2 also took EP State 1 with
+       n = 0 on the joystick as REFUTED. Fixed, not worked around.]
        WHAT FOLLOWS IF H34 IS REFUTED: S2b FAILS T3 (and T5); R0568 does not pass; the correction is not designed in this
        amendment, because no admitted primary source describes an FS periodic fault on this controller or TT: the next
        step is an investigation (gate-deep-investigation) of FS interrupt-IN through the VL805's TT against xHCI 1.2c's
@@ -386,11 +418,13 @@ A2.8 THE HOST PROOF (SPEC6 B5-B9): the fake gains five models (INV 4, and the re
    excluded]; (F4) an FS receiver with three HID interfaces (3/1/1 ep 0x81 mps 8, 3/0/0 ep 0x82 mps 16, 3/0/0 ep 0x83 mps
    8, the last triple the fake's own [CONV]: S2 did not log it), conforming to F.3 by default (if0 reports every Interval
    when polled), the interface carrying the keys a scenario field, and a variant that NAKs every IN; (F5) FS periodic TDs
-   behind the TT never completed (the fake's controller never schedules them; LS and control unaffected) [CONV: a model of
-   S2b's REFUTED signature for the reader's tests, NOT a model of a mechanism]. The fake's Output Endpoint Context
+   behind the TT never completed (the fake's controller never schedules them; LS and control unaffected) [CONV: NOT a
+   model of a mechanism]. F5 only produces an input for T-READ2 (p3): both FS witnesses at EP State 1 with n = 0, the
+   mouse delivering, read NOT SEPARABLE under H34's C-4 form; it is never in a T-ENUM golden and never a mutant's killer
+   (review attempt 2 C-2). The fake's Output Endpoint Context
    write-back for interrupt endpoints writes EP State on every change and TR Dequeue only on entering Halted or Stopped;
    while Running the field holds a value that changes at every write-back, unrelated to progress [CONV], so no reading
-   can rest on it (review B-2). T-ENUM gains N36-N48 (SPEC6 B6); the mutants K77-K99 (SPEC6 B8). The models are built from
+   can rest on it (review B-2). T-ENUM gains N36-N49 (SPEC6 B6); the mutants K77-K100 (SPEC6 B8). The models are built from
    the primary texts and S2's observations; no ADR-0088 S2 (secondary) source is used for them (review N-6).
 
 
@@ -496,11 +530,12 @@ CONSEQUENCES
 - One boot, S2b, with the same three devices, the wireless keyboard switched on and paired before power-on; rule L read
   again as information (unless the structure check reads DIFFERS).
 - S2b can end three ways the text names before it: the FS pipes deliver (H34 CONFIRMED) and the rules are judged; the FS
-  pipes stay at zero while the mouse delivers (H34 REFUTED): an investigation of FS periodic delivery, no fix designed
-  here; or the receiver alone stays silent (H35 "no TD completed" with H34 CONFIRMED by the joystick): the class request or
+  pipes fail while the mouse delivers (H34 REFUTED: the joystick's cc 36 with no port change, the receiver at zero):
+  an investigation of FS periodic delivery, no fix designed here; the FS pipes silent with no cc 36 (H34 NOT
+  SEPARABLE): read with H32 and H35; or the receiver alone stays silent (H35 "no TD completed" with H34 CONFIRMED by the joystick): the class request or
   its own investigation, his to decide.
-- The host proof grows: the five fake models, N36-N48, the reader's KBD, H32-H35 rows and its required --kbd input, the
-  mutants K77-K99; the identity, the verify and the S2b image as at Gate 3.
+- The host proof grows: the five fake models, N36-N49, the reader's KBD, H32-H35 rows and its required --kbd input, the
+  mutants K77-K100; the identity, the verify and the S2b image as at Gate 3.
 
 
 QUESTIONS FOR FRANCESCO (docs/gate4/ratifica_a2.txt, in Italian)
@@ -530,3 +565,11 @@ REVISION LOG
   (C-1); the late-drop bound, H32's two REFUTED branches, the STALL's cost (C-2); hid's cc and H33's new-device check
   (C-3); A2-v put to him with its consequence (C-4); his sheet neutral (C-5); H35's short-capture case (C-6); the drain
   arithmetic (C-7); N-1..N-11. Next: a narrow re-review.
+- Draft 3 (2026-11-25): the narrow attempt 2 (docs/gate4/a2_blind_review_2.md, d6ac8d6f) PASS WITH CONDITIONS; disposed in
+  docs/gate4/a2_response_2.txt and applied: the slot-free J_ENUM only after rule 1's removal, N49/K100 (C-1); F5's one
+  consumer, T-READ2 (p3), never a golden or a killer (C-2); T-READ2 (q) on S2's records reads H34 NOT SEPARABLE (C-3);
+  H34 REFUTED from the cc 36 branch only, the joystick's silence NOT SEPARABLE under §7.2.4, "both at zero" [INF], the
+  coordinating session's choice with its reason (C-4); option (b) includes the mouse, its reason and cost (C-5); the epst
+  example's order (N-1); A2-vii's cost (N-2); H32's one window (N-3); H33 reads the rule's effect (N-4); F.3's opening
+  sentence (N-5); the late-drop bit on the slot (N-6, delta); question 3's fact (N-7, sheet); the ring's worst case 187
+  (N-8). Next: his ratification.

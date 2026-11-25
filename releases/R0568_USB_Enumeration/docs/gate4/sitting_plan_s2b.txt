@@ -1,13 +1,14 @@
 R0568 - PIANO DELLA SEDUTA S2b (l'enumerazione USB sul core 3, dopo la correzione dell'emendamento A2)
 =====================================================================================================
 
-Data: 2026-11-25, bozza 2. BOZZA: va con l'emendamento A2 dell'ADR-0090 (docs/adr_0090_a2_draft.txt, bozza 2) e la
-revisione 6 della specifica (specs/usb_host_rev6_delta.txt), prima alla revisione cieca e poi alla tua ratifica. NON E' DA
+Data: 2026-11-25, bozza 3. BOZZA: va con l'emendamento A2 dell'ADR-0090 (docs/adr_0090_a2_draft.txt, bozza 3) e la
+revisione 6 della specifica (specs/usb_host_rev6_delta.txt), alla tua ratifica. NON E' DA
 AVVIARE: l'immagine si costruisce al Gate 3 solo dopo la ratifica. Tutti i passi sulla scheda sono tuoi: io non collego,
 non carico e non avvio niente.
 (Bozza 2, 2026-11-25: la bozza 1 chiedeva "tastiera accesa e associata", diceva "come in S2" per la presa del joystick
 riattaccato, che dal log di S2 non si sa, e leggeva il silenzio della tastiera come normale. Corretto dopo la revisione
-cieca, docs/gate4/a2_blind_review_1.md.)
+cieca, docs/gate4/a2_blind_review_1.md. Bozza 3: H34 si smentisce solo con l'errore cc 36 del joystick, dopo la
+seconda revisione, docs/gate4/a2_blind_review_2.md.)
 
 UN SOLO AVVIO (la tua regola: "dobbiamo ridurre al minimo e all'essenziale i run sulla board"), con gli STESSI TRE DISPOSITIVI
 di S2: il mouse, la tastiera senza fili (il ricevitore 3151:4011) e il joystick Competition Pro.
@@ -64,17 +65,20 @@ LE IPOTESI E I LORO SEGNI, SCRITTI PRIMA DELLA SEDUTA (H32-H35 dell'emendamento 
 - H32, il joystick sparisce alla richiesta del descrittore (spiegazione dedotta, non osservata): CONFERMATA con "hid ...
   rd=dropped cc=6" entro un secondo, poi "gone ... reason=detach", un reset della stessa porta e una nuova enumerazione con
   "rd=skip". SMENTITA in due modi: "STALL vero" ("rd=stall cc=6" e nessun cambio della porta nei 10 secondi dopo: il
-  joystick resta) e "caduta tardiva" ("rd=stall cc=6" e poi lo stacco della regola 1: allora il joystick va nella lista e
-  si enumera di nuovo senza la richiesta).
+  joystick resta) e "caduta tardiva" ("rd=stall cc=6" e poi, entro 10 secondi dalla richiesta, lo stacco della regola 1:
+  allora il joystick va nella lista e si enumera di nuovo senza la richiesta).
 - H33, il cambio "piegato" (stacco e riattacco in un solo cambio dell'hub, la porta non piu' abilitata): CONFERMATA quando
   dopo la riga di porta seguono il "gone ... reason=detach", un reset, un nuovo indirizzo e un dispositivo con lo stesso
   VID:PID sulla stessa porta. SMENTITA se il reset o l'indirizzo falliscono. Se non avviene: un'informazione.
 - H34, il traffico periodico a piena velocita' (FS) attraverso il TT del VL805. S2 NON lo dimostra: in S2 nessun dispositivo
   FS ha mandato un rapporto, solo il mouse (bassa velocita'). Due testimoni in S2b: (1) il joystick dopo un'enumerazione
   corretta; (2) la prima interfaccia del ricevitore, una "tastiera boot" che secondo la specifica HID manda rapporti quando
-  viene interrogata, anche senza tasti premuti. CONFERMATA se uno dei due manda rapporti. SMENTITA se tutti e due restano a
-  zero mentre il mouse manda i suoi: allora il difetto puo' essere nel traffico FS attraverso il TT (l'ipotesi (c)).
-  NON SEPARABILE se si legge un solo testimone.
+  viene interrogata, anche senza tasti premuti. CONFERMATA se uno dei due manda rapporti. SMENTITA solo se il joystick da'
+  piu' volte l'errore cc 36 senza cambi della sua porta e il ricevitore resta a zero, mentre il mouse manda i suoi: allora
+  il difetto puo' essere nel traffico FS attraverso il TT (l'ipotesi (c); e' una deduzione, non un difetto osservato).
+  Se il joystick e' solo a zero, senza errori, e' NON SEPARABILE: un joystick che non si muove non manda niente, ed e'
+  normale. NON SEPARABILE anche se si legge un solo testimone. (Per questo, al punto 3, muovi il joystick dopo averlo
+  riattaccato.)
 - H35, i canali del ricevitore: CONFERMATA se uno dei tre manda rapporti (qualunque cosa tu dica della tastiera). SMENTITA
   "nessun TD completato" se, nelle ultime due righe di diagnosi (dopo i due minuti), tutti e tre sono in corsa, a zero
   rapporti e senza errori: le cause NON SI SEPARANO (il ricevitore aspetta una richiesta HID, non segue la specifica, la
@@ -90,8 +94,8 @@ T3 si giudica sempre sui tre dispositivi)
                                                                   |  disturbato la macchina)      |
   FAIL T3, il mouse a zero                                        | NON PASSA (il mouse mandava   | release correttiva
                                                                   |  in S2)                       |
-  FAIL T3/T5, H34 SMENTITA (il joystick e il ricevitore a zero,   | NON PASSA                     | prima un'indagine sul
-   il mouse manda)                                                |                               |  traffico FS attraverso
+  FAIL T3/T5, H34 SMENTITA (il joystick con cc 36 ripetuti, il    | NON PASSA                     | prima un'indagine sul
+   ricevitore a zero, il mouse manda)                             |                               |  traffico FS attraverso
                                                                   |                               |  il TT; nessuna
                                                                   |                               |  correzione decisa prima
   FAIL T3/T5 per il joystick, H32 SMENTITA ("STALL vero" o        | NON PASSA                     | release correttiva

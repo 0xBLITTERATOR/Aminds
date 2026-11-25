@@ -1,7 +1,7 @@
-SPEC DELTA - R0568 specs/usb_host.md revision 5 -> revision 6 (ADR-0090 AMENDMENT A2, draft 2; docs/adr_0090_a2_draft.txt)
+SPEC DELTA - R0568 specs/usb_host.md revision 5 -> revision 6 (ADR-0090 AMENDMENT A2, draft 3; docs/adr_0090_a2_draft.txt)
 =========================================================================================================================
 
-Status: PROPOSED with A2 draft 2 (2026-11-25), texts only. Applied to usb_host.md at Gate 3, after his ratification, by a
+Status: PROPOSED with A2 draft 3 (2026-11-25), texts only. Applied to usb_host.md at Gate 3, after his ratification, by a
 script whose every anchor is checked against revision 5's line and text (revision 5's method), each change a dated note
 "Revision 6 (A2.n): ..." where it stands, the text above it not removed. Line numbers are usb_host.md's at 079af466 (the
 file as revision 5 with G3-F1 a's corrections and 079af466's G3-F5 confirmation in 10.3), each anchor re-read there.
@@ -23,8 +23,8 @@ A2  4.1 the DMA block (:190-217): the defines (:193, :195-196) USBH_SLOT_PAGES 6
     2048) control data, [2048 + 512k, 2560 + 512k) ring k's report area, k = 0..3 (A..D). The scratchpad array's row (:200)
     and the scratchpad buffers' row (:210): pages 69..196 (were 53..180); entry k = page (69 + k)'s address. (A2.3)
 A3  4.2 usbh_state (:218-225): per slot four pipe records (were two): rings A-D with their DCI, endpoint state, reset
-    counts, the completion count since arming (n, for epst) and the last completion code; per port the late-drop flag's
-    input (the slot's "rd=stall seen" bit); the size stays a multiple of 128, _Static_assert'ed. (A2.1, A2.3, A2.4)
+    counts, the completion count since arming (n, for epst) and the last completion code; per SLOT the late drop's
+    input, its "rd=stall seen" bit (a slot's, not a port's: review attempt 2 N-6); the size stays a multiple of 128, _Static_assert'ed. (A2.1, A2.3, A2.4)
 A4  6.6 E12-E13 (:562-567): E13's "for each of the first two HID interfaces" (:565) -> "for each of the first FOUR HID
     interfaces (class 3) of alternate 0 with an interrupt-IN endpoint, the endpoint chosen (its first interrupt IN) if its
     wMaxPacketSize is at most 512 (else not armed, note what=mpsmax n=<MPS>); a fifth or later HID interface: not armed,
@@ -69,8 +69,10 @@ A9  6.10 (:629-639): root ports (:630-633) gain "A Port Status Change Event whos
     a port whose child is live: H9r's rule (CSC = 'Change in CCS', xHCI Table 5-27, p.376; PED 'shall automatically be
     cleared to 0 by a disconnect event', p.372); with PED = 1: as H9r's enabled case". The removal of a worker slot
     (:635-638) gains: "its pipes' n cleared and the queued jobs naming it dropped (usbh_job_purge, Gate 3's G3-F7,
-    unchanged); then, if the port it held reads connection 1 with its debounce over, not queued and now without a child,
-    the port's J_ENUM is queued (the debounce's end is one-shot: A2.1); if the slot's enumeration had ended rd=stall on
+    unchanged); then, ONLY IF THE REMOVAL IS H9r's (reason detach, queued by rule 1), if the port it held reads connection
+    1 with its debounce over, not queued and now without a child, the port's J_ENUM is queued (the debounce's end is
+    one-shot: A2.1); an abandon's, a parent's or a disconnect's removal queues nothing (an abandoned device's port is left
+    as it is until its next connection change, T6; review attempt 2 C-1); if the slot's enumeration had ended rd=stall on
     some interface and its pipes counted zero reports, and the removal is H9r's, its VID:PID is added to the dropped list
     (the late drop, THE SESSION'S CHOICE (A2-vii))". And: "no J_REMOVE is queued for a child whose J_REMOVE is queued or
     is the running job (idempotence)". (A2.1)
@@ -110,9 +112,12 @@ A14 8 the reader (:738-843):
     - H18-H31 (:793) -> H18-H35; H22 INFO (the ports printed beside the sheet's sockets and his replug answer); H23 as T3;
     - H32-H35 by A2.7's checks: H32's CONFIRMED requires cc=6, its REFUTED in two branches ("genuine STALL", "late drop");
       H33's CONFIRMED requires the reset, a NEW addr record and a dev record with the same VID:PID on the same port, its
-      REFUTED a failed reset or address; H34 from its two FS witnesses (W1 the joystick's pipe after a correct
-      enumeration, W2 the receiver's if0), REFUTED only when both count zero while the mouse counts > 0, NOT SEPARABLE
-      when one is not reached; H35 from the counts whatever --kbd says, "no TD completed" from the capture's last two epst
+      REFUTED a failed reset or address; H32's two REFUTED branches exclusive by one 10 s window from the request (N-3);
+      H34 from its two FS witnesses (W1 the joystick's pipe after a correct enumeration, W2 the receiver's if0), REFUTED
+      only from the cc 36 branch (W1's cc 36 at least twice with no port change within the following second, AND W2 at
+      EP State 1, n = 0 in two successive snapshots, the mouse counting > 0), NOT SEPARABLE when W1 is at EP State 1, n =
+      0 with no cc 36 (an unmoved joystick is legitimate, HID 1.11 §7.2.4) or when one witness is not reached (the
+      coordinating session's choice, review attempt 2 C-4); H35 from the counts whatever --kbd says, "no TD completed" from the capture's last two epst
       snapshots at t >= 120 s (EP State 1, n = 0, enq one past its arming, no err record; deq NEVER used), "halted" from
       a state >= 2, NOT-REACHED "capture short" with fewer than two snapshots at t >= 120 s (review C-6);
     - E prints the ifx and epst records;
@@ -122,22 +127,26 @@ A15 11.2 T-READ2 (:1060) gains: (m) N36's transcript wrapped -> T3 PASS for the 
     CONFIRMED; (n) N38's (keys on if2) with --kbd si -> H35 CONFIRMED naming DCI 7, H34 CONFIRMED; (o) N38u's with --kbd si
     -> H35 "no TD completed", T3 FAIL; the same with --kbd no -> H35 "no TD completed" listing the keyboard's state among
     its NOT SEPARABLE causes, T3 FAIL (A2-v (c)); (o2) N38u's with every epst deq edited to differ between snapshots ->
-    H35 unchanged (deq not used: K98); (p) a capture with cc 36 recurring on the joystick's re-enumerated pipe and no port
+    H35 unchanged (deq not used: K98); (p) a hand-made capture (not F5's) with cc 36 recurring on the joystick's re-enumerated pipe and no port
     change, the receiver's pipes at n = 0, the mouse delivering -> H34 REFUTED "(c) not excluded"; (p2) the same but the
-    receiver's if0 counting > 0 -> H34 CONFIRMED, the joystick's zero read with H32 (K99); (q) S2's own [USBH] records
+    receiver's if0 counting > 0 -> H34 CONFIRMED, the joystick's zero read with H32 (K99); (p3) F5's transcript (B9): both
+    FS witnesses at EP State 1 with n = 0, no cc 36, the mouse delivering -> H34 NOT SEPARABLE, H35 "no TD completed"
+    (review attempt 2 C-2, C-4); (q) S2's own [USBH] records
     (docs/gate4/s2_usbh_records.txt) wrapped, with --kbd no -> T3, T5 FAIL, H32 REFUTED "genuine STALL"-or-"late drop"
     read as INFO "revision 5 capture: no cc field, branch not decided", H33 INFO "a folded change not acted on" (#35), H34
-    REFUTED, H35 NOT-REACHED (no epst records) - the reader's reading of S2 itself; (r) N36's transcript with the hid
+    NOT SEPARABLE with INFO "revision 5 capture" (W1 not reached: the joystick's cc 36 was followed about 147 ms later by
+    its port's change, #34 -> #35; W2 needs epst records, which a revision-5 capture has none of; review attempt 2 C-3),
+    H35 NOT-REACHED (no epst records) - the reader's reading of S2 itself; (r) N36's transcript with the hid
     record's cc edited to 4 -> H32 INFO "drop not as STALL" (K97); (s) a capture without --kbd -> exit 2.
 A16 9 the identity (:844-872): "usbh_dma ... size 741,376" -> "806,912"; the .bss bound row reads A2.3's arithmetic.
 A17 11.1a the fake (:1035-1050): gains B9 (below).
-A18 11.3 T-ENUM (:1114-1201): gains N36-N48 (B6); N15's "a third HID interface (if3 note, not armed)" (:1140-1141) -> "a
+A18 11.3 T-ENUM (:1114-1201): gains N36-N49 (B6); N15's "a third HID interface (if3 note, not armed)" (:1140-1141) -> "a
     fifth HID interface (ifmax)"; N1's golden regenerated (no ifx record: every S2-like device's interfaces armed; the
     nominal LS keyboard's two HID interfaces unchanged), every golden whose device gains an armed interface, an ifx record
     or an epst record re-cut and reviewed.
-A19 12 the mutants (:1202-1291): gains K77-K99 (B8).
+A19 12 the mutants (:1202-1291): gains K77-K100 (B8).
 A20 13 acceptance (:1292-1326): AT-1c "ADR-0090 Amendment A2 RATIFIED after a blind Gate 2, before any code of A2's"; AT-6
-    "N1-N35" -> "N1-N48"; AT-10 (:1315) reads S2b: "read_s2.py on r0568_s2b_usbhost.log with his --demo and --kbd answers
+    "N1-N35" -> "N1-N49"; AT-10 (:1315) reads S2b: "read_s2.py on r0568_s2b_usbhost.log with his --demo and --kbd answers
     prints S2 VERDICT PASS; every H18-H35 row recorded".
 A21 14 order of work (:1327-1350): step 7 (:1344) names S2b (kernel8-r0568-s2b-usbhost, r0568_s2b_usbhost.log,
     docs/gate4/sitting_plan_s2b.txt).
@@ -145,9 +154,11 @@ A22 15 open items (:1351-1365): gains R-USB-KBD-SILENT, R-USB-HID-CLASSREQ, R-US
     amendment's Register).
 A23 16 revision log (:1366-): revision 6's entry.
 A24 6.6 E1 (:537): gains "(and at a slot's free, 6.10)".
-A25 If he chooses A2-vi (b): a new E15a after E15: "for each armed HID interface of subclass 1 (boot), SET_PROTOCOL
-    (bmRequestType 21h, bRequest 0Bh, wValue 1 = report protocol, wIndex the interface, wLength 0; HID 1.11 §7.2.6, PDF
-    p.64); a STALL logged (note what=setproto n=<interface>) and accepted"; N49 and K100. Not applied under (a).
+A25 If he chooses A2-vi (b): a new E15a after E15: "for each armed HID interface of subclass 1 (boot) - the keyboard's and
+    the mouse's alike (A2.6 (b): §7.2.6 makes no distinction) - SET_PROTOCOL (bmRequestType 21h, bRequest 0Bh, wValue 1 =
+    report protocol, wIndex the interface, wLength 0; HID 1.11 §7.2.6, PDF p.64); a STALL logged (note what=setproto
+    n=<interface>) and accepted"; N50 and K101. Not applied under (a). [DATED CORRECTION, 2026-11-25, draft 3: draft 2
+    named them N49 and K100, now C-1's. Fixed, not worked around.]
 
 PART B - THE NEW TEST TEXTS (carried into 11.1a, 11.3 and 12 at application)
 -----------------------------------------------------------------------------
@@ -189,9 +200,13 @@ B6  T-ENUM's new scenarios (each with its golden, reviewed by hand, pinned):
         start) and read after the enumeration with PORT_ENABLE 1 -> note cconn, cleared, the child kept, no gone record.
     N48 IDEMPOTENCE (review C-1): two folded changes on one port, the second read while the child's J_REMOVE is the
         running job -> one gone record, one re-enumeration.
+    N49 AN ABANDONED DEVICE IS NOT RE-ENUMERATED AT ITS FREE (review attempt 2 C-1): an FS device whose E6 fails twice on
+        a hub port (abandoned, its port disabled first, conn left 1) -> one gone reason=abandon, no second enumeration of
+        that port until its next connection change; then a folded change on it -> rule 1 is not applied (no child), the
+        attach enumerates it once.
     N-epst-civac: within N38u, the fake's controller writes each Output Endpoint Context's EP State only to DRAM (D6.2's
         model): a read without the civac sees the zeroed page (K85).
-B7  T-READ2: A15's cases (m)-(s); the reader's mutants K88-K90, K97-K99.
+B7  T-READ2: A15's cases (m)-(s), (o2), (p2), (p3); the reader's mutants K88-K90, K97-K99.
 B8  The mutants (each must make at least the named test fail):
     | K77 | H9r removed (a connected change on a live child only debounces) | T-ENUM N36, N37 |
     | K78 | H9r not applied while the child's own enumeration is in progress on that port (HB_W_CLR's case) | T-ENUM N36 |
@@ -216,6 +231,7 @@ B8  The mutants (each must make at least the named test fail):
     | K97 | the reader reading H32 CONFIRMED without cc=6 | T-READ2 (r) |
     | K98 | the reader requiring an unmoved deq for "no TD completed" | T-READ2 (o2) |
     | K99 | the reader reading H34 from the joystick's witness alone | T-READ2 (p2) |
+    | K100 | the slot-free J_ENUM queued for every removal, not only H9r's | T-ENUM N49 (the abandoned device enumerated again, without end within the scenario's bound) |
 B9  The fake's new models (fake_xhc_u.c, fake_hub_u.c, fake_dev_u.c), each a recorded mechanism built from the primary
     texts and S2's observations, no ADR-0088 S2 (secondary) source used (review N-6):
     F1 an LS/FS control transfer behind a TT that the device leaves unanswered (it departs) completes with STALL, cc 6,
@@ -231,7 +247,8 @@ B9  The fake's new models (fake_xhc_u.c, fake_hub_u.c, fake_dev_u.c), each a rec
        S2 logged none; its configuration 84 bytes as #23); by default conforming to HID 1.11 F.3 (if0 completes a report
        at every Interval when polled); a scenario field names the interface carrying the keys; a NAK variant NAKs every IN;
     F5 FS periodic TDs behind the TT never completed (the fake never schedules them; LS periodic and every control
-       transfer unaffected) [CONV: a model of H34's REFUTED signature for the reader's tests, not of a mechanism];
+       transfer unaffected) [CONV, not a model of a mechanism]; it only produces T-READ2 (p3)'s input, never a T-ENUM
+       golden and never a mutant's killer (review attempt 2 C-2);
     and the fake's Output Endpoint Context write-back for interrupt endpoints (today written only for EP0 at Address
     Device), which epst needs: EP State written on every change; TR Dequeue written only on entering Halted or Stopped,
     and while Running a value that changes at every write-back, unrelated to progress [CONV] (review B-2). Plus a device
@@ -248,3 +265,7 @@ REVISION LOG
   slot-free J_ENUM, idempotence (C-1); the late drop (C-2); hid's cc, H32/H33 checks (C-3); --kbd required and T3 under
   A2-v (C-4, N-8); H35 capture short (C-6); the drain figures (C-7); N36's 237 ms (N-10); ifx's "-" (N-3); N46/K94 (N-7);
   B9's wording (N-6); N43-N48, K91-K99, T-READ2 (o2), (p2), (r), (s), F5.
+- Draft 3 (2026-11-25): the narrow attempt 2 (docs/gate4/a2_blind_review_2.md, d6ac8d6f) applied: A9's slot-free J_ENUM
+  only after H9r's removal, N49, K100 (C-1); F5's consumer (p3), (p) hand-made (C-2); (q)'s H34 NOT SEPARABLE (C-3); A14's
+  H34 from the cc 36 branch only (C-4); A25 includes the mouse and is renumbered N50/K101 (C-5); A3's bit on the slot
+  (N-6); A14's H32 window (N-3).

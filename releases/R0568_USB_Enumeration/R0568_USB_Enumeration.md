@@ -1,6 +1,11 @@
 R0568 - NATIVE USB INPUT, P3: ENUMERATION ON CORE 3 (the worker, the xHCI host, the hub and its TT, plug and unplug)
 ====================================================================================================================
 
+Status (2026-11-25, A2 draft 3): the narrow attempt 2 read draft 2 PASS WITH CONDITIONS (docs/gate4/a2_blind_review_2.md,
+d6ac8d6f); C-1..C-5 and N-1..N-8 disposed in docs/gate4/a2_response_2.txt and applied in draft 3 (texts only); H34 REFUTED
+from the joystick's cc 36 branch only (the coordinating session's choice). Next: his ratification on
+docs/gate4/ratifica_a2.txt. (2026-11-25: the status below said a narrow re-review was next, true only until it ran.
+Fixed, not worked around.)
 Status (2026-11-25, A2 draft 2): A2's blind Gate 2, attempt 1, BLOCKED (docs/gate4/a2_blind_review_1.md, c417f4fa: B-1..B-4,
 C-1..C-7, N-1..N-11); every finding disposed in docs/gate4/a2_response_1.md and applied in draft 2 of the amendment, the
 spec delta, the S2b plan and his sheet (texts only, no code). Among them: candidate (c), an FS periodic fault through the
