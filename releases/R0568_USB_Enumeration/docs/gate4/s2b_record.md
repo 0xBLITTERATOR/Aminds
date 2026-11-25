@@ -68,3 +68,25 @@ Whether the request triggers the switch, or a timer inside the device does, is n
 ## The decided outcome table
 
 The table in `sitting_plan_s2b.txt` has no row for a FAIL on T4/T5 with all three devices delivering. Under the plan, a valid boot is not repeated and the correction is proposed to him. Next: the question to him, after its question check (`question_check_s2b.md`).
+
+## The re-reading under spec revision 7 (2026-11-25)
+
+His answer was "a: correggo regola e rileggo (Recommended)" (`risposte_s2b.md`). Revision 7, which names the joystick by lineage, was RATIFIED: "a: ratifico (Recommended)" (`ratifica_rev7.md`), after three blind reviews and a mechanical check. Its Gate 3 is at `25d45f57` (`../gate3_rev7_record.md`). The same log was then read with the same command and the same answers. The output is in `s2b_reader_output_rev7.txt`.
+
+| Row | Result |
+|---|---|
+| T2 | PASS. Three HID lineages: mouse {046d:c05a}; keyboard {3151:4011}; joystick {0738:2217, 0079:181c}, joined by links b and c. |
+| T3 | PASS. Mouse 802, keyboard 138, joystick 57,801. |
+| T4 | PASS. The joystick was unplugged at t=119,293 ms (disconnect #47). |
+| T5 | PASS. It was replugged on slot 3 and sent 43,447 reports after the replug. |
+| T6 | PASS. |
+| H22 | INFO. The replug was on hub port 2. |
+| H32 | INFO. Neither CONFIRMED nor REFUTED. |
+| H33 | INFO. The identity before the change is not recorded. |
+| Verdict | **S2 VERDICT PASS** |
+
+S2's log re-read under revision 7 gives the same statuses and verdict as under revision 6: FAIL (T3, T5).
+
+The FAIL under revision 6, recorded above, stays as it is.
+
+**S2b therefore PASSES under the ratified revision 7.** The sitting plan's row is "PASS, demo si: PASSA, la release va avanti".
