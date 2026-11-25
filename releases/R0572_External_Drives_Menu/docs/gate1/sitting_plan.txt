@@ -1,4 +1,4 @@
-R0572 - PIANO DELLA SEDUTA (quattro avvii) - bozza revisione 2, Gate 1, 2026-11-25 (rev. 3: l'icona è di due caselle, tua risposta "b"; la forma scrittura è ARANCIONE, in blu sulla scheda scelta, tue parole del 2026-11-25; la riga 5 e il passo c2 cambiano di conseguenza)
+R0572 - PIANO DELLA SEDUTA (quattro avvii) - REVISIONE 4 (dopo il Gate 2 cieco, 2026-11-25; seguita da: bozza revisione 2, Gate 1, 2026-11-25 (rev. 3: l'icona è di due caselle, tua risposta "b"; la forma scrittura è ARANCIONE, in blu sulla scheda scelta, tue parole del 2026-11-25; la riga 5 e il passo c2 cambiano di conseguenza)
 
 BOZZA, NON DA AVVIARE. Le immagini si costruiscono al Gate 3, solo dopo la tua ratifica e dopo che R0568 e R0571 sono su main; il
 Gate 3 scrive il foglio di esecuzione (run sheet) con i nomi e gli sha256 definitivi. Tutti i passi sulla scheda e sul Pi sono tuoi: io non
@@ -64,15 +64,15 @@ L'AVVIO 3 (immagine F, scheda con drives.txt; tutto con la tastiera e il mouse c
      poi F2: la spia di F2 è ACCESA (piena), non lampeggia; si spegne quando il drive si ferma. Poi Esc.                  -> RIGA 4
   c2. Con il mouse avvia una copia che duri (per esempio trascina il cassetto "C" del Workbench su D, o un file grosso: servono
      una decina di secondi o più). MENTRE LA COPIA GIRA premi F12: il menu si apre su F1 e la spia di F2, nella riga delle schede,
-     LAMPEGGIA in ARANCIONE (alterna pieno bianco e puntinato arancione, circa sei volte al secondo) finché la copia scrive. Poi
+     LAMPEGGIA in ARANCIONE (alterna pieno bianco e puntinato arancione, circa sei lampeggi completi al secondo, cioè dodici cambi) finché la copia scrive. Poi
      premi F2: ora la spia di F2 sta sulla scheda scelta (sfondo arancione) e lampeggia in BLU (pieno e puntinato). Il menu congela
      il mouse e la tastiera, la copia va avanti da sola. Poi Esc.                                                           -> RIGA 5
      (Se la copia finisce prima che tu apra il menu, ripeti la copia: non è un avvio nuovo.)
   d. Guarda l'icona, nelle sue tre forme (spenta, accesa, scrittura) sul tuo schermo: forma, leggibilità, dimensione. L'hai già
      vista sull'anteprima (docs/gate1/preview_tabs.png e preview_icon_zoom.png: l'icona è di DUE caselle, tua risposta "b" del 2026-11-25); qui la confermi.                                               -> RIGA 6
-  e. Aspetta che la copia sia finita e che il drive si fermi, poi spegni. SOLO dopo: sul PC il lettore confronta lo sha256 di D con
-     quello di prima (D deve essere cambiato, e il file copiato deve esserci) e quello di NAME e della COPIA del Workbench (non
-     devono essere cambiati).
+  e. Aspetta che la copia sia finita e che il drive si fermi, poi spegni. SOLO dopo, sul PC, il lettore confronta gli sha256: D deve essere cambiato e il file copiato deve esserci (è la prova
+     che la scrittura è arrivata sulla SD). Se cambia anche lo sha256 del dischetto di DF0 o di NAME: è SOLO INFORMAZIONE, non un FAIL e non un avvio invalido (Workbench e AmigaDOS possono
+     scrivere da soli [IPOTESI]); se DF0 è stato scritto, due dischetti sono stati scritti, e R-XD-PERSIST NON si legge da questo avvio (tua D6 a: non è una riga della seduta).
 
 LE SEI RIGHE CHE MI DICI (si/no, con una parola se no):
   1. Il menu si apre sulla scheda F1 e F2 mostra NAME.
@@ -80,24 +80,25 @@ LE SEI RIGHE CHE MI DICI (si/no, con una parola se no):
   3. D è comparso come volume sul Workbench.
   4. La spia di F2 era accesa mentre DF1 girava.
   5. La spia di F2 lampeggiava durante la copia: arancione con F1 scelta, blu con F2 scelta.
-  6. L'icona va bene (forma e leggibilità, nelle tre forme). Se no: che cosa cambieresti.
+  6. L'icona va bene (forma e leggibilità, nelle tre forme; sulla scheda scelta SCRITTURA è blu come ACCESO e solo la forma li distingue: guarda che il lampeggio lì si veda). Se no: che cosa cambieresti.
   Più, come sempre: "nessun rallentamento e nessun crepitio, si/no".
 
 CHE COSA LEGGE IL LETTORE DAI LOG (Gate 3 scrive lo script del lettore; i criteri sono questi, scritti PRIMA):
   avvio 1: regola L in ogni finestra (lead_min_us >= -5.000 us), throttled 0; "[XD] drives.txt: absent - profile a500_pal"; righe SD prima del
            banner (R-XD-BOOTORDER); banner con ext-drives=on; il menu aperto una volta (le righe "[R0564] menu opened/closed at field").
-  avvio 2: board_compare.sh PASS (Oracolo di scheda, Workbench 1.3, profilo di DF0).
-  avvio 4: "[XD] drives.txt: external=1 profile=a500_pal_df1"; "[BM] df1 medium_id=" uguale a quello di NAME; board_compare.sh con l'ADF di
+  avvio 2: board_compare.sh PASS, replay con refexport_xd (la scorciatoia dell'ADR-0092 D8.4: il log ha una riga [XD]); la cartella di build (come build-r0564-cmp in R0564) e il --version di refexport_xd stanno nel foglio di esecuzione (Oracolo di scheda, Workbench 1.3, profilo di DF0).
+  avvio 4 (stesso refexport_xd e stesso --version): "[XD] drives.txt: external=1 profile=a500_pal_df1"; "[BM] df1 medium_id=" uguale a quello di NAME; board_compare.sh con l'ADF di
            NAME: PASS. Se AmigaDOS scrive NAME da sé mentre è montato (ipotesi: non lo sappiamo), board_compare.sh rifiuta il confronto
            invece di dare un PASS falso (ADR-0092 D8.4): la riga NON è un FAIL, è da ripetere con un altro NAME.
   avvio 3: le righe di DF1 (insert, sd: inserted df1, i [R0529] df1 ...); il campo di stato con i contatori twosel e pbon_sel3 (C2-4,
            informazione); il tempo di avvio con NAME caricato (R-XD-BOOTTIME, informazione); nessun "WARNING ... kept".
+  La regola L si legge SOLO nell'avvio 1, sul profilo di DF0, apposta: l'immagine di serie non ha drive esterni; l'avvio 3 usa il profilo con DF1 (+2,31 % di tempo sul PC, R0570) e non ha criterio di regola L.
   Il verdetto della regola L nell'avvio 1 DECIDE: se il controllo di struttura dell'immagine legge DIFFERS (atteso, è un'ipotesi: lo legge il
   Gate 3), questo avvio è la riga "Spooky" che ADR-0023 D-A3.8 punto 4 richiede; se legge SAME, resta informazione. In ogni caso si fa.
 
 AVVIO INVALIDO (non conta, non dà verdetto, si RIPETE; il lettore lo dice dalla testata del log, prima di guardare l'esito):
-  - il log non parte dal banner, o manca la riga SD iniziale (cattura avviata tardi);
-  - il banner non nomina l'immagine attesa (nome e ext-drives=on) o lo sha256 della cartella non è quello del foglio;
+  - il log non parte dalle righe SD iniziali (nell'immagine con i drive stanno PRIMA del banner di Kickstart, la riga "[R0449 KS]", ADR-0092 D3.1), o ne manca una (cattura avviata tardi);
+  - il banner (l'identificativo dell'immagine, con ext-drives=on) non nomina l'immagine attesa (nome e ext-drives=on) o lo sha256 della cartella non è quello del foglio;
   - la riga [XD] drives.txt: non corrisponde alla scheda di QUELL'avvio (avvii 1-2: "absent"; avvii 3-4: "external=1 profile=a500_pal_df1");
     se dice un rifiuto del file, è la scheda sbagliata o una riga scritta male: si corregge il file e si ripete;
   - il dischetto in DF0 non è quello atteso (la riga dell'insert nel log), o NAME/D non sono quelli del foglio;
@@ -108,7 +109,7 @@ AVVIO INVALIDO (non conta, non dà verdetto, si RIPETE; il lettore lo dice dalla
 AVVIO VALIDO CHE FALLISCE (FAIL): non si ripete per vedere se passa. Regola L violata nell'avvio 1: la release torna al Gate 1 (il percorso di
   R0563 e R0565) con il controllo di struttura e il confronto del ciclo caldo (spec 12.9) come prove. board_compare.sh FAIL nell'avvio 2 o 4:
   stessa cosa, con il confronto sull'host. Un "no" tuo nell'avvio 3: si registra, si corregge, e si ripete SOLO l'avvio 3 (e solo se la
-  correzione cambia l'immagine F; allora anche l'avvio 1 va riletto, perché la regola L vale per l'immagine che si consegna).
+  correzione cambia l'immagine F; allora anche l'avvio 1 va RIPETUTO, perché la regola L vale per l'immagine che si consegna).
 
 RIENTRO: la cartella kernel8-r0569-shipped/ (l'immagine consegnata oggi), con il suo config.txt, resta in /home/francesco/aminds-target-images/
   per tutta la seduta e dopo; non si tocca. Se qualcosa non va, rimetti quella cartella sulla scheda: l'immagine di oggi ignora drives.txt.

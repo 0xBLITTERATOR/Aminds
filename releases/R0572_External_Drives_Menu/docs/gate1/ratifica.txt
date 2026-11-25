@@ -1,113 +1,116 @@
-R0572 - Foglio di ratifica (bozza revisione 3, 2026-11-25, Gate 1, PRIMA del Gate 2 cieco; RIVISTA ANCORA il 2026-11-25 sulle tue parole "La scrittura deve essere lampeggiante arancione" ("a: arancione e acceso normale", "a: in blu sulla scheda scelta"): la forma scrittura è ARANCIONE; RIVEDUTA il 2026-11-25 sulla tua risposta "b: due caselle, più larga (Recommended)": l'icona è di DUE caselle: la versione che ti pongo alla ratifica sarà rivista dopo)
+R0572 - Foglio di ratifica, REVISIONE 4 (2026-11-25). Dopo il Gate 2 cieco (tentativo 1: PASS WITH CONDITIONS, tutte applicate: docs/gate2/blind_review_1.md, risposte in
+docs/gate2/response_1.txt). Cambiata dopo la revisione 1 per tre tue risposte del 2026-11-25: l'icona di DUE caselle ("b: due caselle, più larga"), la forma scrittura ARANCIONE
+("La scrittura deve essere lampeggiante arancione", "a: arancione e acceso normale", "a: in blu sulla scheda scelta"), e le condizioni del Gate 2.
 
-Testi: docs/adr_0086_a3_draft.txt (l'emendamento A3 dell'ADR-0086, il menu), docs/adr_0091_a1_draft.txt (l'emendamento A1 dell'ADR-0091, la macchina e
-l'opzione), specs/external_drives_menu.txt (la specifica, revisione 1), docs/gate1/sitting_plan.txt (la seduta di quattro avvii), docs/gate1/preview_tabs.png,
-preview_tabs_1080p.png e preview_icon_zoom.png (l'anteprima dal PC dell'icona, ridisegnata a due caselle: la tua D5 a e la tua risposta "b"). Una domanda, in fondo. Modello: Sonnet 5.5 per i Gate 1-5 (regola 11: nessuna
-architettura nuova); il Gate 0 è girato su Opus (una deviazione registrata).
-Gradi: [FONTE] un passo del manuale ufficiale (AHRM); [CODICE] visto nel repository (file e riga); [DEDOTTO] un nostro ragionamento, con la ragione;
-[CONVENZIONE] una scelta nostra, non un fatto, con la ragione; [IPOTESI] da provare, con la prova nominata.
+Testi (tutti a revisione 4): docs/adr_0086_a3_draft.txt (ADR-0086, emendamento A3: il menu), docs/adr_0091_a1_draft.txt (ADR-0091, emendamento A1: la macchina e l'opzione),
+specs/external_drives_menu.txt (la specifica), docs/gate1/sitting_plan.txt (la seduta), docs/gate1/preview_tabs.png, preview_tabs_1080p.png, preview_icon_zoom.png (l'anteprima dal PC).
+Una domanda, in fondo. Modello: Sonnet 5.5 per i Gate 1-5 (regola 11: nessuna architettura nuova); se un risultato del ciclo caldo, del controllo di struttura o della regola L
+non si spiega con R0563/R0565, solo quello va al sottoagente gate-deep-investigation. Il Gate 0 è girato su Opus (deviazione registrata).
+Gradi: [FONTE] manuale ufficiale (AHRM); [CODICE] visto nel repository (file e riga); [DEDOTTO] un nostro ragionamento; [CALCOLO] aritmetica su cifre citate;
+[CONVENZIONE] una scelta nostra, non un fatto; [IPOTESI] da provare, con la prova nominata. Una frase senza grado è una tua risposta o una cosa già ratificata.
 
-COSA FANNO I TESTI, IN PAROLE POVERE
+COSA FANNO I TESTI
 
-1. Quattro schede nel menu F12 (la tua richiesta, e le tue D1-D3). F1, F2, F3, F4 scelgono DF0, DF1, DF2, DF3; Invio inserisce il dischetto nel drive della scheda
-   scelta. Il menu si apre sempre su F1 (D3 a). Una scheda di un drive non collegato si può scegliere e dice "DF1: not connected (/aminds/drives.txt, then restart)"
-   (collegare un drive si fa con il file sulla scheda SD e un riavvio: già deciso da te, B1 a). I tasti F1-F4 arrivano già al menu e oggi vengono ignorati
-   [CODICE: am_disk_menu.c:185; FONTE: node019B, "50-59 Function keys F1-F10"]: nessuna modifica all'input, al pacchetto o al firmware.
-2. La scheda scelta in negativo (D1 a): nei colori della barra del cursore (blu su arancione), con la spia dentro che è solo una FORMA, mai un colore.
-3. La spia (D1, D2): un piccolo floppy, ora di DUE caselle affiancate (tua risposta "b", 2026-11-25), disegnato in tre forme, spento / acceso / scrittura (guarda l'anteprima e lo zoom). Spento = il motore del drive è fermo; acceso =
-   il motore gira [FONTE: node018F, "DSKMOTOR* also controls the activity light on the front of the disk drive"; che la spia di un drive ESTERNO segua il suo motore
-   è una lettura nostra, [DEDOTTO]]; scrittura = acceso e il drive ha scritto una parola negli ultimi 8 campi: la spia alterna "acceso" e "scrittura" ogni 4 campi
-   (circa sei volte al secondo) (D2 a). [RIVISTO 2026-11-25, tue parole sopra] Durante la scrittura la spia alterna la forma ACCESO nei colori normali della riga e la forma SCRITTURA ARANCIONE; sulla scheda scelta, che ha lo sfondo arancione, la forma scrittura è in BLU (il colore del testo invertito). Questo cambia la tua D1 a ("spia solo come forma") solo per la forma scrittura; la scheda scelta in negativo resta. Il lampeggio NON è dell'hardware: non esiste in nessuna fonte, è una nostra aggiunta e l'ADR lo dice [CONVENZIONE]. La spia
-   si legge e si disegna solo con il menu aperto (la tua risposta di Roadmap): a menu chiuso non cambia niente. Nessuna legenda sul pannello (D2 a).
-4. La voce già in un altro drive (D4 a): nella lista compare "(in DF1)" accanto al nome. Se premi Invio su una voce che un altro drive ha già, il menu rifiuta subito
-   ("<nome> is in DF1"), senza espellere niente. Il controllo vero, che non si fida del nome ma del file (anche con maiuscole diverse o due nomi dello stesso file), resta
-   quello dell'ADR-0092 che hai già ratificato; se la lettura del file fallisce il menu dice "cannot read <nome> on the card".
-5. L'interruttore: l'immagine di serie nuova (F) e quella dell'Oracolo di scheda (H) hanno i drive acceso di serie (il default è calcolato, come quello del menu).
-   Con -DAMINDS_EXT_DRIVES=OFF la build dà l'immagine di oggi byte per byte (D7 a): il nuovo codice del menu sta dietro la stessa opzione, quindi il menu ha due forme
-   nel codice finché una release non toglie la vecchia (il costo che hai accettato). Il file kernel8-r0569-shipped.img resta il ritorno indietro.
-6. Il costo che pesa: con i drive nell'immagine cambiano la macchina (+0,6 % di tempo sul PC con il solo DF0) e i dati (circa 8,2 MB di memoria in più):
-   la regola L su Spooky Town può cambiare, come in R0563 e R0565 per la forma del codice. Il controllo di struttura probabilmente legge DIFFERS [IPOTESI: lo prova il Gate 3];
-   per la regola già ratificata (D-A3.8, punto 4) l'avvio 1 della seduta è comunque la riga "Spooky Town". Se la regola L fallisce, la release torna al Gate 1 come R0563/R0565.
-   Il confronto del ciclo caldo (il 12.9 di R0570, spostato qui da te) si fa su questa immagine e la differenza si spiega.
-7. La seduta (docs/gate1/sitting_plan.txt): quattro avvii, due kernel, una modifica della scheda; ordine 1, 2, 4, 3; l'avvio che scrive (3) è l'ultimo. Tu rispondi sì/no a sei
-   righe dell'avvio 3 e dici se la demo va come sempre nell'avvio 1; il resto lo leggono i lettori dai log. Nessuna scrittura su due drive insieme (D6 a).
+1. Quattro schede nel menu F12. F1-F4 scelgono DF0-DF3; Invio inserisce il dischetto nel drive della scheda scelta; il menu si apre sempre su F1 (D3 a). Un drive non collegato ha la
+   sua scheda: "DF1: not connected (/aminds/drives.txt, then restart)" (collegarlo si fa con il file sulla SD e un riavvio: B1 a). I tasti F1-F4 arrivano già al menu e oggi sono ignorati
+   [CODICE: am_disk_menu.c:185; FONTE: node019B, "50-59 Function keys F1-F10"]: nessuna modifica a input, pacchetto, firmware.
+2. La scheda scelta è in negativo (D1 a), nei colori della barra (blu su arancione).
+3. La spia: un floppy di DUE caselle affiancate, in tre forme (spento / acceso / scrittura), nell'anteprima. Spento = motore fermo; acceso = motore in moto [FONTE: node018F,
+   "DSKMOTOR* also controls the activity light on the front of the disk drive"; che la spia di un drive ESTERNO segua il suo motore è una lettura [DEDOTTO]]; scrittura = acceso e il
+   drive ha scritto negli ultimi 8 campi. Durante la scrittura la spia alterna ACCESO (colori normali) e SCRITTURA ARANCIONE, sulla scheda scelta SCRITTURA in blu (tue parole sopra: questo
+   cambia la tua D1 a "spia solo come forma" solo per la forma scrittura). Il ritmo, corretto dopo il Gate 2: la mezza-durata è 4 campi (79,9 ms), cioè 12,5 cambi al secondo e un
+   lampeggio completo (acceso-scrittura-acceso) ogni 8 campi, circa 6,3 lampeggi al secondo [CALCOLO]. La tua D2 a dice "cambia ogni 4 quadri (circa 6 volte al secondo)": la leggo come
+   mezza-durata di 4 campi e "6 volte" come lampeggi completi, l'unica lettura in cui le due cifre tornano [CONVENZIONE]; la tua risposta non è stata cambiata. Il lampeggio e l'arancione
+   NON sono dell'hardware (nessuna fonte: il colore e il cablaggio della spia dell'A500 non sono in nessuna fonte letta): l'ADR lo dichiara. Spia letta e disegnata solo a menu aperto.
+4. La voce già in un altro drive (D4 a): nella lista "(in DF1)" accanto al nome; Invio su quella voce è rifiutato subito ("<nome> is in DF1"), senza espellere niente. Il controllo vero, sul
+   FILE e non sul nome, resta quello dell'ADR-0092 già ratificato; se la lettura fallisce: "cannot read <nome> on the card". Ogni rifiuto scrive una riga nel log [CONVENZIONE].
+5. L'interruttore (D7 a): le immagini di serie e di misura (F, H, e quelle che misurano la serie, come la sonda del core 0) hanno i drive acceso di serie; sono SPENTE le immagini di ricerca e
+   di banco (le stesse che l'opzione dei core esclude) e quelle con la USB nativa. Con -DAMINDS_EXT_DRIVES=OFF la ricetta di R0569 (releases/R0569_Disk_Menu_Long_Names/tests/target/
+   build_shipped_r0569.sh) più quel solo flag deve dare un file IDENTICO byte per byte a kernel8-r0569-shipped.img (sha256 daf1645b...8c0a): la stessa ricetta l'ha già dato a R0568
+   [CODICE: releases/R0568_USB_Enumeration/docs/gate3_a2/identity_record_ef6613bc.txt righe 8, 21, 38-39]; lo prova il Gate 3, e se non riesce la release torna indietro (non si attenua).
+   Il nuovo codice del menu sta dietro la stessa opzione, quindi il menu ha due forme nel codice finché una release non toglie la vecchia (il costo che hai accettato).
+   Il file kernel8-r0569-shipped.img resta il ritorno indietro.
+6. Il costo che pesa: con i drive nell'immagine cambiano la macchina (+0,6 % di tempo sul PC con il solo DF0 [CODICE: R0570, R-XD-NUMBERS]) e i dati (circa 8,2 MB di memoria in più [CALCOLO]):
+   la regola L su Spooky Town può cambiare, come in R0563 e R0565. Il controllo di struttura probabilmente legge DIFFERS [IPOTESI: lo prova il Gate 3]; per la regola già ratificata (D-A3.8, punto
+   4) l'avvio 1 è comunque la riga "Spooky Town". La regola L si legge solo sul profilo di DF0 (avvio 1, nessun drives.txt): l'avvio 3 usa il profilo con DF1 e non ha criterio di regola L,
+   apposta (l'immagine di serie non ha drive esterni). Se la regola L fallisce, la release torna al Gate 1. Il confronto del ciclo caldo (il 12.9 di R0570, spostato qui da te) si fa
+   su questa immagine, con uno script nuovo di questa release, e la differenza si spiega.
+7. La seduta (docs/gate1/sitting_plan.txt): quattro avvii, due kernel, una modifica della scheda; ordine 1, 2, 4, 3; l'avvio che scrive (3) è l'ultimo. Rispondi sì/no a sei righe dell'avvio 3 e
+   dici se la demo va come sempre nell'avvio 1; il resto lo leggono i lettori dai log. Nessuna scrittura su due drive (D6 a). Se dopo l'avvio 3 cambia lo sha256 di DF0 o di NAME (Workbench e
+   AmigaDOS possono scrivere da soli [IPOTESI]) è solo informazione, non un FAIL e non un avvio invalido; R-XD-PERSIST non si legge da lì.
 
-LE SCELTE DELLA SESSIONE DENTRO LE TUE RISPOSTE (tu non le hai scelte: le ho scelte io, ciascuna con la sua ragione; se ne rifiuti una, cambia quello che è scritto)
+LE SCELTE DELLA SESSIONE (le ho fatte io dentro le tue risposte; se ne rifiuti una cambia quello che è scritto)
 
-(A3-i) La riga delle schede [RIVISTA 2026-11-25, tua risposta "b"]: ogni scheda occupa 11 caselle (" F1 DF0 ## ": sono le 8 di prima più le DUE della spia e una vuota), la scheda
-   scelta è invertita sulle sue 11 caselle, la posizione "n/N" resta a destra (casella 78), il titolo "DF0: choose a diskette" sparisce. Le quattro schede finiscono alla casella 43
-   e "n/N" (al massimo "256/256", 7 caselle) comincia alla 72: restano 28 caselle libere, ci sta [calcolo; lo scrive e lo verifica lo script dell'anteprima]. [CONVENZIONE: ADR-0086
-   chiedeva una riga titolo che nomina il drive; ora nomina tutti.] Se rifiuti: dimmi la riga che vuoi; cambia la specifica (2.1) e un test.
-(A3-ii) I disegni della spia [RIVISTA 2026-11-25, tua risposta "b"]: SEI glifi (la metà sinistra e la destra di spento, acceso, scrittura) ai codici 0x01-0x06 del font (dopo il glifo
-   "sostituto"; il font passa da 96 a 102 glifi), e ogni byte sotto 0x20 in un nome di dischetto viene mostrato come il quadratino vuoto di sempre, così nessun nome può disegnare
-   una spia e nessun pixel di nessun nome cambia. [DEDOTTO: FatFs chiude un nome al primo carattere sotto 0x20, ff.c:2916, quindi un tale nome non si potrebbe aprire.] UNA eccezione
-   dichiarata alla regola del font: la metà SINISTRA può usare la colonna 7 (di norma vuota), perché le due caselle formino un solo disegno senza un buco in mezzo; le metà destre e la
-   riga 7 restano come da regola. Se rifiuti: altri codici o una cella sovrapposta fuori dal testo (più codice), o una linea vuota in mezzo al floppy (senza eccezione).
-(A3-iii) Che cos'è "ha scritto": l'ultima parola scritta dal drive è entro 8 campi lunghi (8 x 313 linee x 227 cicli = 568.408 cicli) dall'orologio della macchina; la fase del
-   lampeggio è dal conto dei campi del driver (stessa fase su tutte le schede); con il motore fermo la spia è SPENTA anche se si è appena scritto. [CONVENZIONE: l'8 e il 4 sono
-   le tue; il resto è mio.] Se rifiuti: cambia solo la regola di 6.3-6.4 della specifica e due test.
-(A3-iv) Nessuna memoria del cursore per scheda: cambiando scheda il cursore va sul dischetto di quel drive (o sulla prima voce) e la riga di stato si cancella. [CONVENZIONE:
-   lo stato più piccolo.] Se rifiuti: un dato in più nel menu per ogni scheda.
-(A3-v) Un rifiuto ("eject refused", "<nome> is in DF1"...) si vede solo nella scheda dove l'hai chiesto; sulle altre la riga di stato è vuota. [CONVENZIONE: un rifiuto di DF1
-   sotto la scheda di DF2 direbbe una cosa falsa.] Se rifiuti: si vede sempre, con il rischio detto.
-(A3-vi) Il rifiuto subito, per indice, quando la voce è già mostrata "(in DFk)" (nessun accesso alla scheda SD, nessuna espulsione), in più del controllo dell'ADR-0092 che
-   resta. [DEDOTTO: una voce è un solo nome, quindi un solo file.] Se rifiuti: si aspetta sempre il fotogramma "Inserting" e il controllo del file, con un breve stop in più.
-(A3-vii) Le parole dei due esiti nuovi e del rifiuto per un altro drive: "<nome> is in DF<j>", "cannot read <nome> on the card", "DF<j>: empty - <nome> is being inserted".
-   [CONVENZIONE.] Se rifiuti: dimmi i testi.
-(A3-viii) Il testo della scheda non collegata e quello della riga di aiuto ("F1-F4 drive  Up/Down move ..."). [CONVENZIONE; tutto il pannello è in inglese.] Se rifiuti: i testi.
-(A3-ix) AMINDS_USB_HOST (la USB nativa) insieme ai drive è rifiutato in configurazione, finché non si progetta un'immagine con tutte e due. [DEDOTTO: nessuna delle due letture
-   di regola L esiste sull'immagine dell'altra; circa 8,2 MB + 0,7 MB di memoria.] Se rifiuti: si ammette, e la regola L va letta su quell'immagine (la seconda release che arriva).
-(A3-x) Il default calcolato dei drive è SPENTO se è acceso AMINDS_USB_HOST, e i drive si possono compilare anche senza menu (serve alla misura del ciclo caldo). [CONVENZIONE.]
-   Se rifiuti: il default segue solo il menu.
-(A3-xi) Nell'avvio 1 premi anche F2, F3, F4, F1 con il menu aperto (un tasto al secondo): il costo di un cambio scheda si misura solo sulla scheda. [CONVENZIONE: costa solo
-   quattro tasti nello stesso avvio.] Se rifiuti: l'avvio 1 apre e chiude il menu e basta.
-(A3-xii) La spia si legge con UNA funzione nuova e di sola lettura della macchina (non leggendo la struttura dal driver): è l'ADR-0091 A1. Non cambia lo stato né l'hash.
-   [CONVENZIONE: la regola che il progetto già ha per il medium_id.] Se rifiuti: il driver legge i campi, contro quella regola.
-(A3-xiii) Il DISEGNO delle sei metà [RIVISTO 2026-11-25]: il floppy è ora quadrato (15 colonne per 7 righe di glifo = 15 x 14 pixel dello schermo, perché un pixel del font è 1 colonna x
-   2 righe): con la linguetta in alto e l'etichetta in basso. SPENTO = contorno con l'etichetta vuota (un rettangolo); ACCESO = corpo tutto pieno; SCRITTURA = contorno con l'etichetta
-   a puntini (a scacchiera, 3 righe): il lampeggio alterna pieno e a puntini, che si distinguono bene sullo zoom. Il disegno l'ho fatto io, da sole le regole del font, senza aprire
-   nessun font né icona (dichiarato nella specifica 8.4; "certifica solo quello che ho aperto, non quello che ricordo"). Il disegno di una casella è sostituito. Se non ti piace: dimmi cosa
-   cambiare; si rifà l'anteprima prima del Gate 2.
-(A3-xvi) [NUOVA 2026-11-25, tue parole sul colore] CHE COSA CAMBIA NEL DISEGNO DEL PANNELLO, in parole povere: oggi il pannello colora solo righe intere (testo, barra, filetto). Per
-   la forma scrittura serve un colore per CASELLA. La modifica più piccola: la funzione che disegna una riga (fb_panel_draw_row, am_fb_rpi4.c:1249) guarda il CODICE della casella;
-   se è una delle due metà della forma scrittura (0x05 o 0x06) e la casella non è in negativo, la disegna in arancione (il colore 3 del pannello, quello della barra; nessun colore
-   nuovo); dentro la scheda scelta (negativo) vale il negativo di sempre, cioè il blu su arancione. Una sola regola, nessuno stato in più, il compositore del testo e le parole di
-   passaggio non cambiano, e non si tocca la riga dell'immagine (fb_on_line: il controllo T-ID resta). Nessun nome di dischetto può diventare arancione (i byte sotto 0x20 sono già
-   mostrati come il quadratino vuoto). Costo: un confronto per casella in una riga che si ridisegna già (al massimo 80); lo giudico sotto 1 microsecondo [IPOTESI, calcolo]: lo
-   legge la regola L dell'avvio 1. Alternative scartate: una "zona arancione" per riga o una maschera per casella (stato in più, fino a quattro spie nella stessa riga), e un colore
-   nuovo. Se rifiuti: dimmi quale alternativa; costa stato in più nel pannello e nel compositore.
-(A3-xvii) [NUOVA 2026-11-25] Il disegno a puntini della forma SCRITTURA resta (non lo semplifico), anche se ora è arancione: sulla scheda scelta lo sfondo è arancione e la scrittura
-   è blu, come il resto del testo invertito, e lo sono anche ACCESO e SPENTO; lì solo la forma distingue ACCESO da SCRITTURA. Sulle altre schede la differenza è doppia (forma e colore).
-   Se rifiuti: la forma scrittura uguale ad ACCESO, e sulla scheda scelta il lampeggio non si vedrebbe.
-(A3-xiv) La voce che il drive scelto già tiene non ha il segno; un DF0 con un dischetto "straniero" (non in catalogo) non segna nessuna voce. [CONVENZIONE.] Il rifiuto vero
-   resta quello del file. Se rifiuti: si segna anche quella, con una lettura del file in più.
-(A3-xv) Il menu si apre sempre su F1 in ogni immagine, anche in quella hash. [CONVENZIONE su D3 a.]
+A3, il menu:
+(A3-i) Riga delle schede: ogni scheda 11 caselle (" F1 DF0 ## "), la scelta invertita sulle sue 11, "n/N" a destra (casella 78), il titolo "DF0: choose a diskette" sparisce. Le quattro schede
+   finiscono alla casella 43 e "n/N" (al massimo 7 caselle) comincia alla 72: ci sta [CALCOLO, verificato dallo script dell'anteprima]. [CONVENZIONE] Se rifiuti: dimmi la riga; cambia la specifica 2.1.
+(A3-ii) Sei glifi ai codici 0x01-0x06 (il font passa da 96 a 102), ogni byte sotto 0x20 in un nome mostrato come il quadratino vuoto (nessun nome può disegnare la spia e nessun pixel di nome
+   cambia) [DEDOTTO: FatFs chiude un nome a un byte sotto 0x20, ff.c:2916]; UNA eccezione alla regola del font: la metà sinistra può usare la colonna 7, per non avere un buco in mezzo al floppy.
+   Se rifiuti: altri codici (più codice) o un buco in mezzo.
+(A3-iii) "Ha scritto" = l'ultima parola del drive è entro 8 campi lunghi (8 x 313 x 227 = 568.408 cicli) dall'orologio [CALCOLO]; fase del lampeggio dal conto campi del driver, uguale su tutte le schede;
+   con il motore fermo la spia è spenta anche se si è appena scritto; e la lettura di "6 volte" del punto 3. [CONVENZIONE] Se rifiuti: cambia 6.3-6.4 della specifica e due test.
+(A3-iv) Nessuna memoria del cursore per scheda; cambiando scheda il cursore va sul dischetto di quel drive e la riga di stato si cancella. [CONVENZIONE] Se rifiuti: un dato in più per scheda.
+(A3-v) Un rifiuto si vede solo sulla scheda dove l'hai chiesto. [CONVENZIONE: un rifiuto di DF1 sotto DF2 direbbe il falso] Se rifiuti: si vede sempre.
+(A3-vi) Rifiuto subito, per indice, se la voce è già marcata "(in DFk)" (nessun accesso alla SD), oltre al controllo sul file. [DEDOTTO: una voce è un solo nome, quindi un solo file] Se rifiuti: si
+   aspetta sempre il fotogramma "Inserting" e il controllo del file.
+(A3-vii) Le parole dei due esiti nuovi e del rifiuto per un altro drive ("<nome> is in DF<j>", "cannot read <nome> on the card", "DF<j>: empty - <nome> is being inserted"). [CONVENZIONE] Se rifiuti: i testi.
+(A3-viii) Il testo della scheda non collegata e della riga di aiuto ("F1-F4 drive  Up/Down move ..."). [CONVENZIONE] Se rifiuti: i testi.
+(A3-ix) USB nativa e drive insieme sono rifiutati in configurazione finché non si progetta un'immagine con tutte e due. [DEDOTTO: nessuna regola L esiste sull'immagine dell'altra; 8,2 MB + 0,7 MB
+   di memoria, CALCOLO] Se rifiuti: si ammette, e la seconda release che arriva legge la regola L su quell'immagine.
+(A3-x) I drive si possono compilare anche senza menu (serve alla misura del ciclo caldo, che però ora si fa con il menu acceso). [CONVENZIONE] Se rifiuti: i drive seguono il menu.
+(A3-xi) Nell'avvio 1 premi anche F2, F3, F4, F1 con il menu aperto (un tasto al secondo): il costo di un cambio scheda si misura solo sulla scheda. [CONVENZIONE] Se rifiuti: l'avvio 1 apre e chiude e basta.
+(A3-xii) La spia si legge con UNA funzione nuova di sola lettura della macchina (ADR-0091 A1), non leggendo la struttura dal driver (la regola che il progetto ha già per il medium_id). [CONVENZIONE]
+   Se rifiuti: il driver legge i campi, contro quella regola.
+(A3-xiii) Il disegno delle sei metà, fatto da me dalle sole regole del font senza aprire font o icone (certifica solo quello che ho aperto, non quello che ricordo): floppy quadrato (15 x 14 pixel dello
+   schermo); SPENTO contorno con etichetta vuota, ACCESO pieno, SCRITTURA contorno con etichetta a scacchiera. Se non ti piace: dimmi cosa cambiare e rifaccio l'anteprima.
+(A3-xiv) La voce che il drive scelto già tiene non ha il segno; un DF0 con dischetto "straniero" non segna nessuna voce. [CONVENZIONE] Se rifiuti: si segna, con una lettura del file in più.
+(A3-xv) Il menu si apre sempre su F1 in ogni immagine, anche in quella hash. [CONVENZIONE su D3 a]
+(A3-xvi) Il COLORE per casella, in parole povere: oggi il pannello colora solo righe intere. Per la forma scrittura serve un colore per casella. La modifica più piccola: la funzione che disegna una riga
+   (fb_panel_draw_row, am_fb_rpi4.c:1249) guarda il CODICE della casella; se è una metà della forma scrittura (0x05, 0x06) e non è in negativo, la disegna nel colore 3 del pannello, l'arancione
+   della barra (nessun colore nuovo); nella scheda scelta vale il negativo di sempre (blu su arancione). I colori della riga si calcolano una volta per riga e non per ogni pixel [CODICE: oggi
+   si scelgono dentro il ciclo, righe 1263-1267]. Nessuno stato in più; non si tocca la riga dell'immagine (fb_on_line, T-ID); nessun nome può diventare arancione. Costo: 80 confronti
+   per riga ridisegnata al posto dei 640 di oggi [CALCOLO]; nessun cambio misurabile [IPOTESI: la regola L dell'avvio 1 lo legge]. Scartati: una zona o una maschera per riga (più stato) e un
+   colore nuovo. Se rifiuti: dimmi l'alternativa.
+(A3-xvii) Il disegno a scacchiera di SCRITTURA resta anche ora che è arancione: sulla scheda scelta è blu come ACCESO e SPENTO, e lì solo la forma li distingue (lo confermi alla riga 6 dell'avvio 3).
+   Se rifiuti: SCRITTURA uguale ad ACCESO, e sulla scheda scelta il lampeggio non si vedrebbe.
+(A3-xviii) La funzione che dà la forma (spento/acceso/scrittura) dai valori della macchina sta nell'unità del menu, senza stato, così si prova da sola sul PC. [CONVENZIONE] Se rifiuti: sta in main.c e
+   si prova solo con l'estrazione del driver.
+(A3-xix) Ogni rifiuto del menu scrive una riga di log nella forma di quelle del gesto (ADR-0092 D7.4). [CONVENZIONE] Se rifiuti: nessuna riga.
+
+A1, la macchina e l'opzione:
+(A1-i) Il default dei drive è STRETTO: acceso solo dove l'opzione dei core resta accesa (spento per le immagini di ricerca e di banco e per la taratura), più spento con la USB nativa. NON sono esclusi:
+   l'immagine hash (serve ai drive), la sonda del core 0 e la sonda USB di R0567 (la loro immagine è "la serie più la sonda" [CODICE: CMakeLists.txt:316 e :817-818]: se la serie ha i drive li ha anche
+   la sonda; chi vuole rifare la sonda storica passa -DAMINDS_EXT_DRIVES=OFF). Il caso sonda USB più drive non è mai stato eseguito [IPOTESI: il Gate 3 legge check_flip_mbox.sh su quell'immagine].
+   Se rifiuti: la sonda USB diventa un'esclusione (la sua immagine resta quella di oggi), o il default segue il menu (più largo, scartato dal Gate 2).
+(A1-ii) L'immagine hash H ha i drive di serie: serve all'avvio 4 [DEDOTTO dall'accettazione]. Se rifiuti: H si costruisce con -DAMINDS_EXT_DRIVES=ON a mano.
+(A1-iii) La nuova funzione della macchina restituisce anche l'orologio (così il driver non legge mai la struttura). [CONVENZIONE] Se rifiuti: il driver legge l'orologio dalla struttura.
+(A1-iv) Il ciclo caldo (12.9) si confronta spento contro acceso sullo stesso albero, con la ricetta di serie, non contro il commit di base: la domanda è che cosa fa l'interruttore. [CONVENZIONE]
+   Se rifiuti: si confronta anche contro la base.
+(A1-v) Il segno "ext-drives=on" nel banner sta dopo "disk-menu=on" e prima di "disk="; la dichiarazione dell'opzione sale sopra il punto dove il banner si congela. [CONVENZIONE] Se rifiuti: altra posizione.
+(A1-vi) Il campo nella riga di stato con i contatori twosel e pbon_sel3 (un obbligo di R0570): lo scrive il Gate 3; se serve una funzione di lettura in più si aggiunge con una nota datata.
+(A1-vii) La prova dell'identità (punto 5): la ricetta di R0569 più un flag, in uno script nuovo di questa release (l'originale non si tocca). [CONVENZIONE] Se rifiuti: si modifica la ricetta di R0569.
 
 CHE COSA RESTA FUORI, O NON SO
-
-- Il colore e il collegamento vero della spia sul case dell'A500: in nessuna fonte letta. Il lampeggio: è un'aggiunta, non hardware.
-- Se AmigaDOS scrive da sé il dischetto montato di DF1 (avvio 4): non lo so [IPOTESI]; se succede, board_compare.sh rifiuta il confronto invece di dare un PASS falso e l'avvio
-  4 si ripete con un altro NAME.
+- Il colore e il cablaggio veri della spia sul case dell'A500: in nessuna fonte letta. Il lampeggio e l'arancione sono una nostra aggiunta.
+- Se AmigaDOS scrive da sé un dischetto montato (DF0 o NAME): non lo so [IPOTESI]. Per NAME, nell'avvio 4, board_compare.sh rifiuta il confronto invece di dare un PASS falso e l'avvio si ripete con un altro NAME.
 - La pausa quando due drive scrivono per la prima volta dopo una lunga inattività resta non misurata (D6 a: R-XD-PERSIST aperta).
-- Che il controllo di struttura legga DIFFERS è una mia ipotesi. Il gate che conta è la regola L nell'avvio 1.
+- Che il controllo di struttura legga DIFFERS è un'ipotesi; il gate che conta è la regola L nell'avvio 1.
 
 IL REGISTRO
-- Si chiudono (se vanno come previsto): R-XD-MENUXD (Gate 3), R-XD-NOREQ (Gate 3, confermato dall'avvio 3), R-XD-CFGOFF (congelamento), R-XD-HOTLOOP (congelamento, con il 12.9
-  spiegato e la regola L che regge), R-XD-BSS e la metà-scheda di R-XD-BOOTORDER (avvio 1).
-- Si leggono, non si chiudono: R-XD-HOTPLUG, R-0070-SWAP (l'immagine hash rifiuta su ogni scheda), R-XD-BOOTTIME (informazione dagli avvii 3-4), R-DM-PROBE-L, R-DM-CUTSAME.
-- Si dichiarano: R-XD-LIGHT (la spia di un drive esterno segue il suo motore, [DEDOTTO]) e R-XD-BLINK (il lampeggio non è hardware).
-- Restano aperte per tua scelta: R-XD-PERSIST. Analizzata: R-XD-USBXD (rifiutata la combinazione, A3-ix).
-- Nuove: R-XD-ICONCODE (i codici 0x01-0x06), R-XD-TABMARK (il segno confronta gli indici, il rifiuto i file), R-XD-ICONDRAW (il disegno è di un modello; l'ultimo passo è il tuo occhio).
+- Si chiudono (se vanno come previsto): R-XD-MENUXD, R-XD-NOREQ (confermato dall'avvio 3), R-XD-CFGOFF, R-XD-HOTLOOP (con il 12.9 spiegato e la regola L che regge), R-XD-BSS e la metà-scheda di R-XD-BOOTORDER.
+- Si leggono: R-XD-HOTPLUG, R-0070-SWAP, R-XD-BOOTTIME (informazione dagli avvii 3-4), R-DM-PROBE-L, R-DM-CUTSAME.
+- Si dichiarano: R-XD-LIGHT (la spia di un drive esterno segue il suo motore, [DEDOTTO]) e R-XD-BLINK (il lampeggio e l'arancione non sono hardware).
+- Aperta per tua scelta: R-XD-PERSIST. Analizzata: R-XD-USBXD (combinazione rifiutata, A3-ix). Nuove: R-XD-ICONCODE, R-XD-TABMARK, R-XD-ICONDRAW (il disegno è di un modello; l'ultimo passo è il tuo occhio).
 
-COME GUARDARE L'ANTEPRIMA: apri docs/gate1/preview_icon_zoom.png (le tre forme a due caselle ingrandite 8 volte, su una scheda non scelta con la scrittura arancione e sulla scheda scelta con la scrittura blu), docs/gate1/preview_tabs.png (la riga delle schede in tutte le forme e un pannello intero) e preview_tabs_1080p.png (l'immagine intera come sul tuo
-schermo a 1080p50, la scheda F2 scelta; un pixel del font è 1 colonna x 2 righe e lo schermo ingrandisce di 2,11 volte). I nomi dei dischetti nell'anteprima sono inventati; nessun
-pixel viene dall'immagine della demo, da un ADF o dalla ROM. La stessa immagine la ridisegna il codice al Gate 3 (T-XD-PANEL (e) li confronta pixel per pixel).
+COME GUARDARE L'ANTEPRIMA: preview_icon_zoom.png (le tre forme a due caselle ingrandite 8 volte: su una scheda non scelta la scrittura è arancione, sulla scheda scelta è blu), preview_tabs.png (la riga
+delle schede in tutte le forme e un pannello intero), preview_tabs_1080p.png (l'immagine intera come sul tuo schermo a 1080p50; scala 2,11 [CALCOLO]). I nomi dei dischetti sono inventati; nessun pixel viene
+da una demo, da un ADF o dalla ROM. Il codice ridisegna la stessa immagine al Gate 3 (T-XD-PANEL (e) li confronta pixel per pixel).
 
 DOMANDA D1 - La ratifica
 
-Ratifichi l'emendamento A3 dell'ADR-0086, l'emendamento A1 dell'ADR-0091 e la specifica (revisione 1), con le tue risposte D1-D7 e le scelte (A3-i)...(A3-xvii), compreso il disegno
-dell'icona a due caselle come lo vedi nell'anteprima e nello zoom?
+Ratifichi l'emendamento A3 dell'ADR-0086, l'emendamento A1 dell'ADR-0091 e la specifica, REVISIONE 4, con le tue risposte D1-D7 e le tue parole di oggi, le scelte (A3-i)...(A3-xix) e (A1-i)...(A1-vii), compreso il
+disegno dell'icona a due caselle come lo vedi nell'anteprima e nello zoom?
    a: ratifico (Recommended)
    b: ratifico, ma cambio una o più scelte (dimmi quali; per l'icona dimmi cosa non va dell'anteprima)
    c: no, ne parliamo
-Dopo la tua ratifica (con il Gate 2 cieco fatto) il Gate 3 parte quando R0568 e R0571 sono su main: i loro file toccano gli stessi di questa release.
+Dopo la ratifica il Gate 3 parte quando R0568 e R0571 sono su main: i loro file toccano gli stessi di questa release.
