@@ -1,0 +1,194 @@
+R0568 - MECHANICAL CHECK of specs/usb_host_rev7_delta.txt draft 4 (2d38fc81) and QUESTION CHECK of docs/gate4/ratifica_rev7.md
+Checker: a fresh agent (wrote neither document, none of the three reviews). Nothing else in the repository edited, nothing committed.
+Read: the delta (whole, and `git diff bc71af4f 2d38fc81` of it), rev7_blind_review_1/2/3.txt, ratifica_rev7.md, risposte_s2b.md, domanda_s2b.md,
+s2b_record.md, s2b_usbh_records.txt and the real S2b log (sha256 ae62532b...71d7a1, which matches), usb_host.md's T-READ2 text, read_s2.py (H32/H33),
+NATIVE_USB_INPUT_MILESTONE_STATE.md (worktree), CLAUDE.md on main, CONCURRENT_RELEASE_PROTOCOL.md rule 4, R0571's gate5_freeze.md.
+Method for TASK 1: review 3's own prototype (scratchpad/rev7_review3/) copied to scratchpad/mc/ and extended with the one draft-4 corner that
+changes link (c) (a candidate that tied one enumeration is no longer counted; K111 = skip the "no earlier instance" condition). The lost>0 corner
+and U-7's name text were NOT prototyped (see MC-4). Cases rebuilt from the delta's recipes: t1, t3, t4 (two variants), t11, t12, K104, K110, K111.
+  scratchpad = /tmp/claude-1000/-home-francesco-projects-Aminds/bb2d4b3e-4dd7-4fbc-bae5-1b9bacf30f9a/scratchpad/mc/ (t.py, t2.py).
+
+=====================================================================================================================================
+TASK 1 - DRAFT 4 AGAINST BLIND REVIEW 3
+=====================================================================================================================================
+THE DIFF, hunk by hunk (every hunk maps to a U-n or the status/correction text; nothing else changed):
+  status line "draft 3" -> "draft 4"; the new DATED CORRECTION block (U-1..U-8); R7.2 (c)'s B bullet; (c)'s "Corners (U-6)"; R7.2's joystick
+  name text; R7.5's H32 sentence; R7.7's K102-K111; (t3); (t4)'s two assertions; (t11) replaced; (t12) and K111 added.
+  R7.0, R7.1, R7.3, R7.4, R7.6 and PART B are byte-identical. No hunk is unexplained.
+
+U-n APPLIED AS ASKED?
+| U-n | verdict | note |
+| U-1 | APPLIED | (t11) is review 3's t11b with its edit list ("remove #32-#36 and #47-#48, add after #31 a disconnect, then a connect, a new 3/0/0 on slot 3"), and asserts "links -". I built it (replug #54-#59 kept; review 3's own build removed it): correct rule -> abcd:0001 "links -", joystick "links c"; under K110 -> abcd:0001 joins the joystick lineage ("links bc"). K110 is killed on the T2 line. |
+| U-2 | APPLIED, BUT THE EXPECTED VERDICT IS WRONG | MC-1 |
+| U-3 | APPLIED | the two asserted lines are exactly review 3's strings and I reproduced both (T2 "device 0738:2217={0738:2217} links b ... joystick={0079:181c} links -"; T3 "mouse 802, keyboard 138, device 0738:2217 14354"). K104 differs on them (joystick "links c", T3 "joystick 43447 ..."), also with the new corner. |
+| U-4 | APPLIED (a different mutant from the "e.g." one, allowed) | (t12) + K111; holds, see MC-9 |
+| U-5 | PART | free range K102-K111 applied; the ordering request ("reorder or number the cases by use") not applied, MC-8 |
+| U-6 | PART | (ii) and the lost-line idea applied in R7.2, but (i) is applied to the wrong bullet, (ii) is not in R7.0's limits, (iii) not stated; and the new corners have no case and one breaks (t4) as written: MC-2..MC-5 |
+| U-7 | PART | the circularity is gone; "if two lineages qualify, the first by addr" not added, and R7.4 not made to refer to R7.2: MC-6 |
+| U-8 | APPLIED, SCOPE UNCLEAR | MC-7 |
+
+FINDINGS
+
+MC-1  MAJOR  (t3)'s expected verdict is wrong as the recipe is written.
+  Delta: "(t1) cut after #46, end=120, with xs's 3:<n> as in (t1) for t < 120 -> T4 FAIL, T5 FAIL, VERDICT FAIL (T4, T5)". In (t1) <n> = 0 before
+  t = 140, so xs gives 3:0 for the whole cut capture. I ran it (end=120, 3:0): T4 FAIL, T5 FAIL, and also T3 FAIL "no reports from joystick" (the
+  joystick's gone record #48 is cut, so its count is the last status line's x= = 0); verdict "S2 VERDICT FAIL (T3, T4, T5)". Review 3's own run
+  (t3') used a non-zero value (3:7000 / 14354 from t = 115), which is why it saw "(T4, T5)"; its remark "(and x 3:0 or the pre-unplug count)" was
+  not run for 3:0 (its t3 with 3:0 was the INVALID one).
+  Fix: (t3) "with xs's 3:<n> = 14354 for 115 s <= t < 120 s (the pre-unplug count), 0 before" or any positive value, expecting T3 PASS, T4 FAIL,
+  T5 FAIL, VERDICT FAIL (T4, T5); or keep 3:0 and expect VERDICT FAIL (T3, T4, T5). The first keeps the case about T4 alone.
+
+MC-2  MAJOR  The new corner "a candidate ties at most ONE enumeration" breaks (t4) when the mouse's re-enumeration carries rd=skip.
+  (t4) says: after #14 a "hid ... rd=dropped cc=6", its gone, "and a re-enumeration of the mouse". It does not say what the re-enumeration's hid
+  record is. A device whose VID:PID went on the drop list is re-enumerated with rd=skip (usb_enum.c :895-912); that is the realistic record. With
+  rd=skip (I replaced #15's rdlen=52 by rd=skip): the mouse's re-enumeration is a B (skip, VID:PID 046d:c05a that no earlier INSTANCE shows, exactly
+  one candidate before it, the dropped first enumeration); (c) ties it and CONSUMES that candidate; at #57 the single remaining candidate is #28,
+  so (c) ties the replug: T2 "joystick={0738:2217,0079:181c} links bc", T4 PASS, T5 PASS, S2 VERDICT PASS - the opposite of (t4)'s expectation
+  ("two candidates, so (c) ties nothing ... T4 FAILs ... T5 FAILs"). With the re-enumeration keeping the original hid (rdlen=52), as review 3's
+  build had, (t4) holds exactly as written (I reproduced both). Draft 3 (no consumption) fails to tie in both variants.
+  So the corner is not wrong, but (t4) is ambiguous, and its "two candidates" premise only holds if the second candidate is never consumed.
+  Fix: (t4) must say the mouse's re-enumeration keeps its original hid record (rdlen, not rd=skip), and add a case for the corner itself:
+  (t13) = (t4) with the re-enumeration's hid rd=skip -> the mouse lineage "links c", the joystick joins by (c) at #57, T2-T6 PASS. Mutant K112
+  "(c) counts candidates already tied" killed by (t13).
+
+MC-3  MAJOR  The two corners added in U-6 have no case and no mutant, although R7.7 says "Every case is required" and U-4 asked for a case per new rule text.
+  - "A candidate ties at most ONE enumeration": no case in t1-t12 distinguishes it (K111 is killed with or without it: with consumption by T5 FAIL, without
+    it by T2 FAIL "two instances alive at once"; I ran both). Only MC-2's (t13) would.
+  - "If any status line before B reports lost > 0, (c) ties nothing": no case, no mutant, and wrap() would need a lost= parameter on its status lines.
+  Fix: (t13) as above; (t14) = (t1) with one status line before #57 at lost=1 -> the replug's lineage "links -", T4/T5 FAIL (T5 on the lineage), and a
+  mutant K113 "(c) ignores lost" killed by (t14). The K-range then ends K113; U-5's free-range check follows.
+
+MC-4  MINOR  The lost-line corner is defined on status lines only.
+  Review 3's U-6 (ii) was a lost DEV-LESS drop record. Two sources carry a loss: the status line's "lost=" (a cumulative counter, polled each 5 s) and the
+  "[USBH] lost n=" line, which read_s2.py's g1() already uses (C["lost"]). A record lost after the last status line before B is invisible to the draft's
+  test; the "lost n=" line (printed when stat.lost grew) would catch it. Fix: "if any status line before B shows lost > 0, or a 'lost n=' line precedes B".
+  On the real S2b log all 99 status lines read lost=0 and there is no "lost n=" line, so (t1) is not affected (checked).
+
+MC-5  MINOR  U-6 (i) and (iii) are applied to the wrong place, and R7.0's limits were not touched.
+  (i) Review 3 asked that the CANDIDATE's wording be "has a hid record with rd=dropped or rd=stall". Draft 4 changed B's bullet ("ANY of its hid records
+  is rd=skip") and left the candidate's "whose hid record is rd=dropped or rd=stall" in the singular. (iii) The root-port premise ("only one hub")
+  is not stated; the draft added "B is behind the hub (as every enumeration here)", which is true by R7.2's definition of ENUMERATION and says nothing
+  new. (ii) was asked "in R7.0's limits"; R7.0 is unchanged and still says link (c) ties nothing when "the boot holds more than one candidate drop",
+  which is now inexact (candidates not yet tied, before B, in the capture).
+  Fix: the candidate's hid wording; one line in R7.0's limits for each corner and the one-hub premise.
+
+MC-6  MINOR  U-7 only half applied.
+  The fallback now reads: an instance with gone (detach, t > 20 s) "preceded on its port, after its addr record, by a port record ev=disconnect". It
+  is consistent with R7.4's T4 ("a port record ev=disconnect on its port between that instance's addr record and its gone record", t > 20 s): same
+  condition, same inclusivity. But (1) the tie-break review 3 asked for ("if two lineages qualify, the first by addr") is missing, so a capture with
+  the mouse (non-boot) and a replugged joystick both unplugged has an undefined name; (2) the condition is now written twice (R7.2 and R7.4) instead of
+  "defined once and R7.4 refers to it", the drift risk review 3 named. Fix: add the tie-break; in R7.4 write "the unplug condition of R7.2".
+
+MC-7  MAJOR (wording)  H32's new INFO is not scoped to the branch that uses "next enumeration".
+  R7.5: "Its 'next enumeration' is ... If that first enumeration never ended (no gone record), H32 prints INFO 'the joystick's first enumeration did not end'
+  (U-8). Its CONFIRMED is unchanged ...". Read plainly, the INFO applies whenever the first enumeration has no gone record. read_s2.py (:200-225) uses
+  gone/next only in the rd=dropped branch; today a first enumeration that never ends gives: genuine STALL kept -> REFUTED "genuine STALL ... the device
+  kept"; rdlen/skip (every nominal capture, e.g. N3) -> INFO "the joystick answers its report descriptor"; rd=dropped without gone -> INFO "without the
+  rest of the signature". The unscoped sentence would replace the first two, contradicting "Its REFUTED branches are unchanged" and R7.7's "every other
+  existing case keeps its expected rows". Review 3 asked only to STATE what happens ("revision 6's code takes the next addr on P after the first's line").
+  Fix: "In the rd=dropped cc=6 branch, if the first enumeration has no gone record, H32 prints INFO ..."; every other branch unchanged.
+
+MC-8  MINOR  U-5's ordering request not applied. K110 still refers to (t11) which comes after K110; K111 follows (t12). Cosmetic; either list each
+  K with its case, or move the cases above the mutants.
+
+MC-9  CONFIRMED, with two small wording points  (t12) and K111 hold with the new corner.
+  Built: Y = 1234:5678 on hub port 2 (hid rd=stall, folded connect, gone detach xfer=0, replug rd=skip), t = 25-27 s, before #57.
+  Correct rule: Y "links ab", joystick {0738:2217,0079:181c} "links bc", T2-T6 PASS, VERDICT PASS (as the delta says).
+  K111 with the corner (Y's replug takes #28's candidate, #57 finds none): the 0738 lineage becomes {0738:2217,1234:5678} "links abc", the replug
+  0079:181c is alone "links -", T4 FAIL and T5 FAIL, VERDICT FAIL (T4, T5). So K111 IS killed, as stated, and the argument needs the corner (without it
+  K111 is killed by T2 FAIL "two instances alive at once" instead - also killed). Wording points: (1) the delta says "(T5 FAIL)"; T4 FAILs too
+  (the joystick-by-name lineage has no unplug) - say "T4 FAIL, T5 FAIL". (2) "a free port": only hub port 2 is free, and the joystick's replug uses it
+  at 140 s, so Y must leave (disconnect + gone) before t = 140 s, or two devices share port 2; and the recipe gives no slot (slot 4 works).
+  (t1) with the corner: unchanged (T2 "links bc", 57,801, T4 119293, T5 slot 3, VERDICT PASS); no B before #57 has rd=skip.
+
+MC-10  MINOR  (t11) puts the new device on slot 3, the slot the replug (#56) also uses (the replug is kept). The new device's enumeration is cut
+  by the replug's addr with no gone record; the T2 line asserted is unaffected (I ran it), but a Gate 3 builder may trip on G1/T6 side effects. Say slot 5.
+
+MC-11  MINOR  The DATED CORRECTION says "The rule itself is unchanged" and that U-6..U-8 are "three clarifications". The consumption corner changes
+  which captures tie (MC-2: the same capture ties or not by the corner), the lost corner removes ties, U-7 adds a name condition, U-8 a new output.
+  Say "changes the rule in two corners of link (c) and in the fallback name; none changes S2b's or S2's reading (checked: t1 and the S2/(q) rows)".
+
+NOT FOUND (checked, holds): (t1), (t2), (t11) as built, (t12), K104, K110 and K111 killed; no U-n changed anything outside its stated place;
+T4/T5/R7.4 vs R7.2's naming text consistent; the K102-K111 range is ten mutants; no text in R7.3-R7.6 contradicts the corners.
+
+=====================================================================================================================================
+TASK 2 - QUESTION CHECK of ratifica_rev7.md
+=====================================================================================================================================
+Legend: CONFIRMED / WRONG / OVERSTATED (true but said too strongly or incompletely). Corrected Italian wording follows each non-CONFIRMED row.
+
+Q-1  "T3 conta i rapporti su tutta la catena" - CONFIRMED (R7.3).
+Q-2  "T4 diventa più severo: lo stacco deve avere la riga di disconnessione della presa" - CONFIRMED (R7.4; at S2b #47 before #48).
+Q-3  "Il lettore non riconosce più un dispositivo dal solo codice VID:PID ... catena ... (a) lo stesso codice, cioè la regola di oggi; (b) ... senza uno stacco
+     vero in mezzo" - CONFIRMED (R7.2 (a), (b); R7.0: the revision 6 link is the same VID:PID).
+Q-4  "(c) al riattacco il descrittore viene saltato, e nell'avvio c'è stata una sola caduta di un dispositivo di cui il log non ha scritto il codice"
+     - OVERSTATED (small). (c) counts candidate enumerations in the whole capture before the skip, not "nell'avvio", and a candidate is a drop OR a
+     late drop (rd=stall) of an enumeration without a dev record; the skipped code must also be one no earlier device shows.
+     Corrected: "(c) un riattacco in cui il descrittore viene saltato, con un codice che nessun dispositivo precedente ha mostrato, e prima del quale il
+     log ha una sola enumerazione caduta senza che il suo codice sia stato scritto".
+Q-5  "T5 accetta il riattacco anche con un'identità diversa, purché legata alla catena da (a), (b) o (c)" - OVERSTATED. Link (a) is the same code, so
+     it cannot give a different identity; only (b) and (c) do (R7.0). Corrected: "T5 accetta il riattacco anche con un'identità diversa, purché legata
+     alla catena da (b) o (c) (con (a) resta il codice uguale, come oggi)".
+Q-6  "Tre righe informative (H22, H32, H33) smettono di stampare cose sbagliate" - WRONG as a count. R7.5 and Part B change FOUR rows: H22, H32, H33 and
+     H34's W1 (it reads the joystick lineage, no longer 0079:181C alone); H23 also prints counts by lineage (R7.3). And only H22 (printed "None") and
+     H33 (CONFERMATA without evidence) printed something wrong; H32 and H34 W1 now read the right device. Corrected: "Quattro righe informative (H22,
+     H32, H33 e la parte W1 di H34) leggono il dispositivo giusto: H22 non stampa più «None», H33 non dice più CONFERMATA ..."
+Q-7  "H33 non dice più CONFERMATA quando l'identità prima del cambio non è scritta nel log. Questo sposta un caso di prova esistente da CONFERMATA a INFO"
+     - CONFIRMED. The case is (m), the transcript of N36 (read_s2.py :740, usb_host.md :1277): "H33 CONFIRMED" becomes INFO "the identity before the
+     change not recorded" (R7.5, S-3; review 3 ran the whole existing self-test: that is the only case that moves). Name it: "il caso (m) (N36)".
+Q-8  "Due dispositivi identici non si distinguono. Se due enumerazioni della stessa catena sono vive insieme, T2 fallisce" - CONFIRMED in substance (R7.0,
+     R7.2, (t10)); exact term: two INSTANCES (enumerations with a dev record).
+Q-9  "Con più di una caduta candidata, il legame (c) non lega niente" - OVERSTATED (incomplete). It is also silent when a status line before the skip
+     reports lost > 0 (new in draft 4), and a candidate already tied no longer counts. Add: "né quando il log ha perso dei record prima del riattacco".
+Q-10 "Che cosa non cambia: quello che T3-T6 chiedono a ogni dispositivo" - OVERSTATED, and it contradicts the line above it. R7.0 says the same, but T4
+     is stricter (the disconnect row), T3 sums over the lineage, T5 widens. The four requirements (count > 0, unplug at t > 20 s, re-enumeration with
+     reports, not abandoned) are unchanged; the way T3-T5 read a device is not. Corrected: "quello che si chiede a ogni dispositivo (rapporti > 0,
+     stacco dopo 20 s, riattacco con rapporti, non abbandonato), salvo che T4 vuole anche la riga di disconnessione".
+Q-11 "il codice del Pi, l'immagine, e il FAIL letto con la regola di oggi, che resta nel verbale" - CONFIRMED (Part B; s2b_record.md keeps it).
+Q-12 "Le revisioni: tre alla cieca. La prima e la seconda hanno bloccato, la terza dice «passa con modifiche»" - CONFIRMED (verdicts BLOCKED, BLOCKED,
+     PASS WITH CHANGES).
+Q-13 "La seconda e la terza hanno provato la regola su un prototipo del lettore" - CONFIRMED for review 2 (prototype of draft 2: S2b, S2, self-test, t1-t7)
+     and review 3 (prototype of draft 3: t1-t11 and mutants); review 1 read the records by hand, no prototype. OVERSTATED only in what follows: both
+     prototypes ran drafts 2 and 3, not draft 4. Draft 4's (t1) I re-ran here with the one corner that touches (c): still PASS, 57,801. Corrected:
+     "ho provato anch'io la bozza 4 sul caso S2b: PASS" (and the other corners are not prototyped, MC-4).
+Q-14 "su S2b dà PASS: joystick 57.801 rapporti (14.354 + 43.447), riattacco sulla presa 2" - CONFIRMED: #48 "gone ... xfer=14354"; status line t=495 s
+     "3:43447" (x=0:9,1:802,2:138,3:43447); 14354 + 43447 = 57801; #54 "port hub=0.2 ev=connect", #56 addr "port=hub=0.2"; T5 "slot 3, 43447", H22 "the
+     replug on 2". Both reviews 2 and 3 report the same.
+Q-15 "S2 resta com'era" - CONFIRMED (review 3: S2 rows identical to revision 6: T3 FAIL, T5 FAIL, T4 PASS at 86776). It means S2 still reads FAIL.
+Q-16 "i casi di prova esistenti restano com'erano, salvo quello di H33 già detto" - CONFIRMED (review 3: exactly one selftest failure, (m)).
+Q-17 "12 casi di prova nuovi e 10 mutanti (K102-K111)" - CONFIRMED by count: (t1)..(t12) = 12 new cases ((m) amended is not new); K102..K111 = 10
+     mutants. Note (t9) was never built by a reviewer, and MC-2/MC-3 may add cases (t13), (t14) and mutants K112, K113 before Gate 3: the figure
+     holds for draft 4 only.
+Q-18 "Gate 3: il lettore cambia ... Rilettura: poi rileggo lo stesso log di S2b, senza nessuna seduta" - CONFIRMED (delta header, R7.6, Part B; the log's
+     sha256 matches s2b_record.md). Incomplete: Gate 3 also applies the spec text (usb_host.md revision 7 as dated notes) and reruns the host verify.
+Q-19 "Se dà PASS: R0568 si riallinea su main ed entra, poi la congelo" - OVERSTATED. Consistent with CLAUDE.md (main): "R0568 rebases onto main at its own
+     merge", and with R0572 "Gate 3 after R0568's merge". But (1) a PASS of the re-read is not the end of Gate 4: the release's Gate 4 record and
+     Gate 5 follow; (2) in both precedents the freeze and the merge came with HIS answer to "Congelo e unisco?" (R0567 "a: congela e unisci"; R0571's
+     gate5_freeze.md section 1); the sheet reads as if the session would do it unasked. Rule 4 does order "merge, full suite, Gate 4-5, freeze".
+     Corrected: "Se dà PASS: chiudo il Gate 4, ti chiedo «congelo e unisco?», e solo con la tua risposta R0568 si riallinea su main, entra e si congela".
+Q-20 "Se non dà PASS: torno da te" - CONFIRMED (consistent with fail-stop; no contrary text).
+Q-21 (not in the sheet, a premise it leaves out) The sheet never says that revision 7 is NOT the rule he chose in the earlier question's option a. There
+     the rule was "il joystick è il dispositivo che hai staccato, cioè quello con lo stacco dopo i 20 secondi, qualunque identità abbia; T5 accetta
+     un'identità diversa" (domanda_s2b.md). Revision 7 is more: lineages with three links, T4 with a disconnect row, T2 failing on two identical
+     devices; the "stacco dopo 20 s" is now only a FALLBACK for the name (R7.2). He may ratify thinking he gets the simple rule. Add one sentence:
+     "Questa è più di quello che avevi scelto con «a»: invece di «il dispositivo con lo stacco dopo 20 s» il lettore lega le enumerazioni da record
+     precisi, e il «dispositivo staccato» resta solo come ripiego per il nome."
+Q-22 OPTION c: "c: non ratifico - Si torna alla tua scelta di prima: indagine sulle due identità o un'altra seduta" - WRONG. His earlier choice (risposte_s2b.md)
+     was "a: correggo regola e rileggo", which is what is being ratified. Indagine and another sitting were the two options he did NOT choose: "b: prima
+     indago le due identità" (a source investigation; R0568 stands still until it ends) and "c: un'altra seduta" (S2c that never asks the joystick's
+     descriptor; it too needs a spec amendment, blind review, his ratification and a code change; one more boot). Corrected: "c: non ratifico - «Si
+     ripropongono le alternative di prima: b (prima un'indagine sulle due identità) o c (un'altra seduta S2c); il FAIL di S2b resta com'è»".
+     (Note also that "a" as chosen is itself the thing he is now asked to ratify; there is no earlier choice to return to.)
+Q-23 Summary header "R0568: ... bozza 4" and "(specs/usb_host_rev7_delta.txt, bozza 4)" - CONFIRMED (2d38fc81 is HEAD; "Status: PROPOSED, draft 4").
+
+NEXT-STEP CONSISTENCY with the state files (not an error of the sheet, but the sheet's premise "S2b sat and read FAIL (T4, T5)" is true only on disk):
+  - s2b_record.md, risposte_s2b.md, domanda_s2b.md, the S2b log and the reader output exist and say so: the premise is supported.
+  - NATIVE_USB_INPUT_MILESTONE_STATE.md (worktree) R0568 row ends at "delivered ... next: S2b (one boot, his), then its reading at Gate 4"; CLAUDE.md
+    on main says "sitting S2b is Francesco's, then Gate 4". Both predate the sitting, its FAIL (T4, T5) read under revision 6, his "a", and
+    revision 7's drafts 1-4. They are stale, not contradicted; the next commit that touches them should say: S2b sat 2026-11-25, FAIL (T4, T5) under
+    revision 6, spec revision 7 at draft 4 awaiting his ratification, then Gate 3 on the reader, the re-read, Gate 4, "congelo e unisco?".
+  - "R0568 rebases onto main at its own merge" (CLAUDE.md) and R0572's "Gate 3 after R0568's merge" agree with the sheet's rebase step.
+
+SUMMARY of what must change before the sheet or the delta goes to him:
+  Delta: MC-1 (t3), MC-2 (t4's re-enumeration hid), MC-3 (cases for the two corners), MC-7 (H32 scope); minor MC-4, MC-5, MC-6, MC-8, MC-9, MC-10, MC-11.
+  Sheet: Q-4, Q-5, Q-6 (four rows, not three), Q-9, Q-10, Q-13 (draft 4 was not prototyped by a reviewer), Q-19 (his "congelo e unisco?" first),
+  Q-21 (add: more than the rule he chose with "a"), Q-22 (option c wrongly says "la tua scelta di prima").

@@ -20,6 +20,13 @@
 #       usb_probe_hw.h) and, in mmu.c and am_fb_rpi4.c, in none of their #ifdef AM_USB_PROBE blocks (am_fb_rpi4.c's ARM_TO_VC_BUS spells
 #       0xC0000000u outside the option: the VideoCore bus alias, not an address of the path);
 #   (g) usb_probe.c calls no am_fb_rpi4_query_firmware_revision (Gate 2 B-2).
+# [Amended by ADR-0090 (R0568), RATIFIED by Francesco 2026-11-23 ("a: ratifico (Recommended)"); spec revision 5, 10.6, 2026-11-24: R0568 widens the
+#  probe's directive lines in mmu.c (three: the include, the constants, the assignments) and am_fb_rpi4.c/.h to
+#  `#if defined(AM_USB_PROBE) || defined(AM_CORES_USB)`; (a) and (f) accept that directive as the same block. And (a) takes R0568's OWN additions
+#  out before it compares with B - its #ifdef AM_CORES_USB blocks (main.c), and in the board CMakeLists its if(AMINDS_USB_HOST ...) blocks and
+#  its option() line, each with the R0568 comment lines above it - since every line R0568 adds is R0568's to account for (its T-STRUCT-U (a)),
+#  not R0567's; this second part is the session's extension of 10.6's "accept the widened directive", recorded in R0568's Gate 3 record. The
+#  rows' texts are otherwise unchanged.]
 # Usage: bash check_usbp_structure.sh [--root <tree>] [--base <commit>] [--elf <probe aminds_rpi4_boot.elf>]
 set -u
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"; ROOT="$(cd "${HERE}/../../../.." && pwd)"
@@ -68,10 +75,30 @@ import sys, re
 b = open(sys.argv[1], encoding="utf-8").read().split("\n"); c = open(sys.argv[2], encoding="utf-8").read().split("\n"); f = sys.argv[3]
 # THE OPTION'S BLOCKS TAKEN OUT: what remains must be the base, byte for byte (every added line under the option, none removed)
 keep, n_out = [], 0
+WIDE = re.compile(r"^\s*#\s*if\s+defined\s*\(\s*AM_USB_PROBE\s*\)\s*\|\|\s*defined\s*\(\s*AM_CORES_USB\s*\)")   # [R0568: the widened directive]
+def r0568_comments():   # [R0568] the comment lines above an R0568 addition, up to and including the one that opens "# R0568"
+    global n_out
+    j = len(keep)
+    while j > 0 and keep[j - 1].strip().startswith("#"):
+        j -= 1
+        if keep[j].strip().startswith("# R0568"):
+            n_out += len(keep) - j; del keep[j:]; return
 if f.endswith("CMakeLists.txt"):
     i = 0
     while i < len(c):
         s = c[i].strip()
+        if re.match(r"if\s*\(\s*AMINDS_USB_HOST\b", s) or s.startswith("option(AMINDS_USB_HOST "):   # [R0568's own additions]
+            r0568_comments()
+            if s.startswith("option("):
+                i += 1; n_out += 1; continue
+            depth = 0
+            while i < len(c):
+                t = c[i].strip()
+                if re.match(r"if\s*\(", t): depth += 1
+                elif re.match(r"endif\s*\(", t): depth -= 1
+                i += 1; n_out += 1
+                if depth == 0: break
+            continue
         if re.match(r"if\s*\(\s*AMINDS_USB_PROBE\b", s) or s.startswith("option(AMINDS_USB_PROBE "):
             while keep and keep[-1].strip().startswith("#") and any("R0567" in x for x in keep[-6:]) and "R0567" in "".join(keep[-6:]):
                 if not keep[-1].strip().startswith("#"): break
@@ -90,7 +117,7 @@ if f.endswith("CMakeLists.txt"):
 else:
     i = 0
     while i < len(c):
-        if re.match(r"^\s*#\s*ifdef\s+AM_USB_PROBE\b", c[i]):
+        if re.match(r"^\s*#\s*ifdef\s+(AM_USB_PROBE|AM_CORES_USB)\b", c[i]) or WIDE.match(c[i]):   # [R0568: the widened directive; R0568's own blocks]
             depth = 0
             while i < len(c):
                 m = re.match(r"^\s*#\s*(ifdef|ifndef|if|endif)\b", c[i])
@@ -212,7 +239,8 @@ def blocks(t):
     out, st, keep = [], [], []
     for l in t.split("\n"):
         m = re.match(r"^\s*#\s*(ifdef|ifndef|if|elif|else|endif)\b\s*(\S*)", l)
-        if m and m.group(1) in ("ifdef", "ifndef", "if"): st.append(m.group(1) == "ifdef" and m.group(2) == "AM_USB_PROBE"); continue
+        if m and m.group(1) in ("ifdef", "ifndef", "if"):   # [R0568: the widened directive is the same block]
+            st.append((m.group(1) == "ifdef" and m.group(2) == "AM_USB_PROBE") or bool(re.match(r"^\s*#\s*if\s+defined\s*\(\s*AM_USB_PROBE\s*\)\s*\|\|\s*defined\s*\(\s*AM_CORES_USB\s*\)", l))); continue
         if m and m.group(1) == "endif":
             if st: st.pop()
             continue

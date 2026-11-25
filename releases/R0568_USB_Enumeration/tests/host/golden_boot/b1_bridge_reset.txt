@@ -1,0 +1,10 @@
+[USBH] > B1 rd swinit
+[USBH] boot rc pre swinit=0x00000003 t_us=1
+[USBH] > B1 reset
+[USBH] boot rc reset swinit=0x00000003 hdbg=none ok=0
+[USBH] boot FAIL B1 reason=bridge reset t_us=202
+[USBH] boot start=2
+STATUS t=5 usb: st=none dev=0 hub=0 ev=0 cmd=0 err=0 lost=0 late=0 polls=0 ttq=0 stk=0 x=- aw: fields=250
+STATUS t=5 usb: st=none dev=0 hub=0 ev=0 cmd=0 err=0 lost=0 late=0 polls=0 ttq=0 stk=0 x=- aw: fields=250
+STATUS t=5 usb: st=none dev=0 hub=0 ev=0 cmd=0 err=0 lost=0 late=0 polls=0 ttq=0 stk=0 x=- aw: fields=250
+STATUS t=5 usb: st=none dev=0 hub=0 ev=0 cmd=0 err=0 lost=0 late=0 polls=0 ttq=0 stk=0 x=- aw: fields=250

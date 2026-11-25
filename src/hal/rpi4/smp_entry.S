@@ -252,6 +252,12 @@ smp_idle:
     cmp     x21, #2
     b.eq    smp_flip_worker
 #endif
+#ifdef AM_CORES_USB
+    /* R0568 (ADR-0090 D4 U1): in a USB-host image core 3 leaves the idle loop for the USB worker (smp_usb_worker.S),
+     * after the core-2 branch; AMINDS_SMP_BARRIER is refused with AMINDS_FLIP_CORE, so never with this. */
+    cmp     x21, #3
+    b.eq    smp_usb_worker
+#endif
 #ifdef AMINDS_SMP_BARRIER
     b       smp_bar_worker                   /* ADR-0075 D8: the idle loop continues in smp_bar_worker.S (assembly, no call) */
 #else

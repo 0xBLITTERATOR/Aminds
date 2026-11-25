@@ -1,0 +1,138 @@
+R0568 - PIANO DELLA SEDUTA S2 (l'enumerazione USB sul core 3) - REVISIONE 4, CON L'EMENDAMENTO A1
+================================================================================================
+
+Data: 2026-11-24, bozza 3 (dopo il secondo Gate 2 cieco dell'emendamento, docs/gate3/a1_blind_review_2.md, risposte in
+docs/gate3/a1_response_2.md; prima, docs/gate3/a1_blind_review_1.md e docs/gate3/a1_response_1.md). BOZZA: va col testo dell'emendamento A1 dell'ADR-0090 (docs/adr_0090_a1_draft.txt), con la
+revisione 5 della specifica (specs/usb_host_rev5_delta.txt) e con l'aggiunta A2 dell'ADR-0088 (docs/adr_0088_a2_draft.txt),
+prima al Gate 2 cieco e poi alla tua ratifica. Sostituisce per la S2 il
+piano del Gate 1 (docs/gate1/sitting_plan.md), di cui tiene tutto quello che non e' scritto diverso qui.
+NON E' DA AVVIARE: l'immagine si costruisce al Gate 3 solo dopo la tua ratifica dell'emendamento A1. Tutti i passi sulla
+scheda sono tuoi: io non collego, non carico e non avvio niente.
+
+UN SOLO AVVIO (la tua regola: "dobbiamo ridurre al minimo e all'essenziale i run sulla board"). Niente seduta impilata:
+la S1 di R0567 e' fallita, ma la correzione era R0567 stessa (l'emendamento A1 dell'ADR-0089), la S1b e' passata e R0567
+e' congelata e unita a main prima di P3. Quindi la S2 e' un avvio da solo (o entra in una visita gia' fissata).
+
+  kernel                                    | nome log              | esito da verificare
+  ------------------------------------------+-----------------------+------------------------------------------------------
+  kernel8-r0568-s2-usbhost/                 | r0568_s2_usbhost.log  | PRIMA di accendere, nelle prese USB del Pi: tastiera
+  (l'immagine consegnata oggi,              |                       | nella presa NERA in alto, mouse nella presa BLU in alto,
+   kernel8-r0569-shipped, + l'enumerazione, |                       | joystick nella presa NERA in basso; la presa BLU in
+   -DAMINDS_USB_HOST=ON; la cartella ha il  |                       | basso resta LIBERA. Nel drive una COPIA di Spooky Town.
+   suo config.txt con kernel= e il suo      |                       | Accendi. Quando parte la demo (circa un minuto): muovi
+   SHA256SUMS; sha256 dell'immagine:        |                       | il mouse, premi qualche tasto, muovi il joystick e
+   a60f5041...6ab8, al Gate 3)              |                       | premi il fuoco, per una decina di secondi. Poi STACCA
+                                            |                       | il joystick, conta fino a dieci, e RIATTACCALO nella
+                                            |                       | presa BLU in basso; muovilo e premi il fuoco ancora
+                                            |                       | qualche secondo. Poi lascia andare Spooky Town come
+                                            |                       | nelle sedute di Spooky Town di prima, e spegni.
+                                            |                       | Tu guardi solo una cosa: la demo va come sempre,
+                                            |                       | immagine e suono (rallentamenti o crepitii si/no).
+                                            |                       | Mi dici "demo come sempre si/no".
+
+RIENTRO: la cartella kernel8-r0569-shipped (l'immagine consegnata oggi), col suo config.txt. Nessuna release di questo
+milestone cambia un'immagine di serie fino a P6.
+
+COSA COLLEGARE E COSA NO
+- Nelle prese USB del Pi SOLO questi tre: la tastiera (nera in alto), il mouse (blu in alto), il joystick (nera in
+  basso, poi blu in basso dopo lo stacco). NIENTE chiavette, niente hub, niente dispositivi USB 3, niente nella presa blu
+  in basso all'accensione.
+- Al Pico NON resta attaccato niente (ne' tastiera, ne' mouse, ne' joystick). Il Pico resta collegato e alimentato come
+  oggi; non si tocca e non si riprogramma. In questa immagine l'Amiga riceve ancora l'ingresso dal Pico: con i tre
+  dispositivi sul Pi l'Amiga resta senza ingresso, ed e' voluto (il "filo virtuale" nasce in P4, la tua N2 a).
+- La cattura della UART come al solito, avviata prima di accendere, salvata col nome r0568_s2_usbhost.log.
+- Nel drive una COPIA del file ADF di Spooky Town, non l'originale.
+
+PERCHE' SPOOKY TOWN E NON WORKBENCH: in P3 il Pi legge i dispositivi ma non li passa ancora all'Amiga. Spooky Town gira da
+sola, e lo stesso avvio da' anche la regola L sul titolo piu' pesante con il core 3 al lavoro.
+
+LA REGOLA L (Spooky Town): come nel piano del Gate 1. Al Gate 3 scrivo qui quale dei due casi vale:
+  controllo di struttura sull'immagine USB: SAME (Gate 3, 2026-11-25: check_cck_structure.sh in modo stretto, l'ELF F della base
+  contro l'ELF della S2 e contro quello di U: SC1 e SC2 SAME STRUCTURE; docs/gate3/cck_strict_s2.txt)
+Con SAME la regola L e' un'informazione; con DIFFERS diventa un criterio (lead_min_us >= -5.000 us in ogni finestra),
+come hai deciso per D-A3.8 ("b: avviso + riga Spooky"). Nessun avvio in piu' in nessuno dei due casi.
+
+CHE COSA CAMBIA CON L'EMENDAMENTO A1 (le tue risposte del 2026-11-24)
+- Il controller USB viene staccato dal bus a ogni errore dopo il messaggio alla VideoCore, e la sua BAR si misura con
+  memoria e bus master spenti (come in R0567: "a: sì, come in R0567"). Nel log: "cmd=" sulla riga del messaggio (S1 e S1b:
+  0x00100146) e "cmd0=" sulla riga della BAR (atteso 0x00000000/0x00100000). Sono informazioni, non condizioni.
+- Le velocita' USB 2 (la tua "a: convenzione dichiarata"): il core 3 legge e scrive nel log la parola PSI del
+  controller (la riga "[USBH] psi ...", prima a 10h e, se li' non c'e' nessuna parola simmetrica a 480 Mb/s, a 14h: la tua "b:
+  tollerare 14h"), prende da li' il valore
+  dell'alta velocita' (l'hub dentro il VL805), e per la tastiera e il mouse (bassa velocita') e il joystick (piena
+  velocita') dietro l'hub usa 2 e 1, una convenzione dichiarata. La specifica xHCI 1.2c non li definisce in questo caso
+  [DEDOTTO, nelle parti lette]; la sua appendice I.4.8 riporta quei valori [PRIMARIA che il testo c'e'] come testo tolto
+  nella 1.2 [DEDOTTO: il barrato e' letto dalla geometria del PDF, non da una pagina resa]; Linux, U-Boot e Circle li usano [IPOTESI, ammessi dall'aggiunta A2 dell'ADR-0088, la tua "a:
+  aggiunta all'ADR-0088"]. Per ogni dispositivo il log scrive una riga "[USBH] addr ..." quando ha avuto il suo indirizzo,
+  col valore usato (sctx=). La S2 e' la conferma.
+
+LE DUE ATTESE E I LORO SEGNI, SCRITTI PRIMA DELLA SEDUTA (ipotesi H30 e H31 dell'emendamento A1)
+- H30, la parola PSI. Atteso: "[USBH] psi ... psic=1 d=<la parola a 10h> ... hs=3 ... at=10", parola simmetrica a
+  480 Mb/s. (Cambiato il 2026-11-24 dopo la ratifica, la tua N-9 rivista: "b: tollerare 14h (Recommended)".) Due modi
+  di smentirla:
+  - SMENTITA MA TOLLERATA: la riga psi dice at=14 e c'e' una riga "[USBH] note what=psi14": la parola sta a 14h e non a
+    10h; il controller parte lo stesso con quella, e la seduta va avanti normalmente;
+  - SMENTITA, CONTROLLER FERMO: la riga psi e' seguita da "[USBH] dead why=psic": a 10h e a 14h non c'e' una parola
+    usabile; non si enumera niente (C1 FAIL). La riga psi mostra le parole lette.
+- H31, la convenzione per bassa e piena velocita'. Atteso: tastiera, mouse e joystick ognuno con la sua riga "[USBH] addr
+  ... sctx=2" (bassa velocita') o "sctx=1" (piena velocita'). Se NESSUNO dei dispositivi lenti dietro l'hub ha la sua riga
+  addr, almeno uno e' lasciato al passo E6 (righe "err ... step=E6 ... try=2 act=abandon" e "gone ... reason=abandon") e
+  l'hub stesso c'e' (le sue righe addr e hub), il lettore scrive "H20/H31 NOT SEPARABLE" (NON SEPARABILE, la tua "a: no, si
+  scrive NON SEPARABILE"): la causa puo' essere la convenzione (H31), il VL805 che non instrada per la Route String (H20),
+  il TT dell'hub (H23) o i campi del genitore nel contesto; da questa lettura non si distinguono, e T2 e' FAIL ("meno di tre
+  dispositivi"). Se solo alcuni hanno la riga addr e altri no, il lettore scrive "mixed" con la lista: un'informazione.
+- H30 e H31 sono ATTESE, non condizioni: non entrano nel verdetto da sole. Quello che le smentirebbe fa pero' fallire una
+  regola (C1 per H30, T2 per H31), e allora l'avvio e' VALIDO, NON si ripete, e segue una release correttiva (per H31, il
+  suo primo passo e' separare le cause).
+
+ESITO DELLA SEDUTA, DECISO PRIMA (read_s2.py riceve anche la tua risposta: demo come sempre si/no)
+- "S2 VERDICT PASS" vuol dire quello che diceva il piano del Gate 1 (il PCIe e il firmware del VL805 come alla S1b; il
+  controller partito sul core 3 e mai fermo; l'hub dentro il VL805 enumerato per primo; tastiera, mouse e joystick
+  enumerati dietro l'hub, ognuno con indirizzo, velocita', porta e VID:PID; i rapporti HID arrivati da tutti e tre; lo
+  stacco e il riattacco del joystick visti, con i rapporti dopo; nessun dispositivo abbandonato; nessun "dead", FATAL o
+  "WARNING flip-mbox"; lo stack del core 3 sotto 4 KiB; la demo come sempre). H30 e H31 non sono condizioni (sopra):
+  attese "CONFIRMED", possono uscire diverse accanto a un PASS (per esempio H30 smentita perche' il valore dell'alta
+  velocita' non e' 3, o perche' psic non e' 1, mentre il controller parte lo stesso; o H31 "mixed").
+
+  quello che stampa read_s2.py + quello che vedi tu              | che cosa e'                  | dopo
+  ---------------------------------------------------------------+------------------------------+---------------------------
+  PASS, demo si                                                  | PASSA                        | la release va avanti (P4)
+  PASS, demo no                                                  | NON PASSA (il core 3 ha      | release correttiva
+                                                                 |  disturbato la macchina)     |
+  FAIL C1 con "dead why=psic" e la riga psi prima (ne' a 10h ne' | NON PASSA; H30 SMENTITA      | release correttiva (la
+   a 14h una parola usabile)                                     |  (la parola PSI)             |  riga psi dice perche')
+  la riga psi con at=14 e "note what=psi14"                      | PASSA (se il resto passa);   | un'informazione: la
+                                                                 |  H30 SMENTITA MA TOLLERATA   |  parola sta a 14h
+  FAIL T2: nessun dispositivo lento ha la riga addr, almeno uno  | NON PASSA; "H20/H31 NOT      | release correttiva: per
+   e' lasciato al passo E6, e l'hub c'e'                         |  SEPARABLE" (una di quattro  |  prima separa le cause
+                                                                 |  cause, non si sa quale)     |
+  FAIL in un'altra regola (l'hub non c'e', zero rapporti da un   | NON PASSA: VERDICT FAIL con  | release correttiva
+   dispositivo usato, lo stacco o il riattacco non visti, un     |  il nome della regola        |
+   dispositivo abbandonato, "dead", FATAL, WARNING flip-mbox)    |                              |
+  il joystick riattaccato finisce sulla stessa porta di prima,   | PASSA; H22 SMENTITA          | e' un'informazione per P4
+   o le prese non corrispondono alle porte come previsto         |  (l'informazione)            |
+  il Competition Pro sparisce dopo la richiesta del suo          | PASSA, con la segnalazione   | e' l'informazione di U7
+   descrittore (come sul Pico) e torna senza quella richiesta    |  "dropped after report"      |
+  regola L non rispettata in qualche finestra, struttura SAME    | PASSA per P3 (informazione)  | prima del Gate 2 di P4
+  regola L non rispettata, struttura DIFFERS                     | NON PASSA                    | release correttiva
+  INVALID: nessuna riga "[USBH] boot start="; due righe          | NON E' UNA LETTURA           | si RIPETE UNA VOLTA lo
+   "=== Aminds IMAGE" (riavvio); manca " usb-host=on"; il log    |                              |  stesso avvio; se e' di
+   finisce prima di due minuti senza FATAL e senza segnale; il   |                              |  nuovo INVALID mi fermo e
+   log e' illeggibile (read_s2.py esce con codice 2)             |                              |  ti scrivo
+
+- Per ogni avvio VALIDO non si ripete niente: il log dice dove si e' fermato, e ti propongo io la correzione con la sua
+  seduta (Roadmap v2.3, "Contingency").
+- SICUREZZA: se il core 3 si blocca o va in errore, il core 0 toglie al controller l'accesso alla RAM alla riga di stato
+  ("[USBH] boot disable ... why=fault" o "why=stalled"); se l'avvio del controller fallisce dopo il messaggio alla
+  VideoCore, lo fa subito ("why=start2"). La macchina continua.
+- Le altre ipotesi (H18-H29) non decidono l'esito: escono CONFERMATE, SMENTITE o NON RAGGIUNTE, ed e' un'informazione per
+  P4 e P5.
+
+Non si unisce alla S3: la S3 ha bisogno del filo virtuale di P4, che parte dall'esito di questa.
+
+[Gate 3, 2026-11-25 (R0568's second Gate 3 session): finalised as spec 14.7 asks - the image's sha256 (in full:
+ a60f5041f6b2127b5b48489531fc634f5718dde57cbdc262d3478141af866ab8, kernel8-r0568-s2-usbhost.img, 1,038,124 byte, costruita due volte da
+ un git archive di aed77d0c, i due file identici) and 10.8 (b)'s reading (SAME); the image's folder is
+ /home/francesco/aminds-build/r0568-images/kernel8-r0568-s2-usbhost/ (the coordinator delivers it, A1.7 I-15); the run sheet is
+ docs/gate3/run_sheet_s2.txt. Il disco nel drive: spooky_town_fixed.adf (il nome dei dischi di Spooky Town delle immagini F). Before
+ the sitting: his answer to G3-F5 (docs/gate3_record.md section 4) and Gate 4. The text above is not otherwise changed.]

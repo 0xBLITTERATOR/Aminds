@@ -1,0 +1,6 @@
+ADR-0088 ADDENDUM A1 - PROPOSED TEXT (R0568 Gate 1, 2026-11-23). Placed at R0568's Gate 3 in docs/adr/0088-native-usb-input-sources.md as its own section after "## Register" and before "## Questions for Francesco" (ADR-0073's addenda stand after its Register, 0073:182-212), with a pointer in S1's table and in S5, everything below the rule unchanged.
+==============================================================================
+
+## Addendum A1 — USB 3.2 Revision 1.1, section 8.9 only (2026-11-23)
+
+**Decided by Francesco 2026-11-23**, R0568's D1, his word as received: *"A"* (`releases/R0568_USB_Enumeration/docs/gate0/risposte.md`; the option it names, `docs/gate0/domande.md` D1 (a)): **USB 3.2 Specification, Revision 1.1 (June 2022, usb.org), `USB 3.2 Revision 1.1.pdf` sha256 `26e025a56ce0352f4f91fcaaca67b622d8e9e030ca429804bf7da98f52e674fd` (from `usb_32_202206_1.zip`, sha256 `a0bd7833e466f8be4e7b2466efa8d051fc6934e4651d588efb72d98144755ddd`; `releases/R0568_USB_Enumeration/docs/gate0/sources_r0568.md` §3), is admitted as PRIMARY for section 8.9 (8.9-8.9.3, the Route String Field's format) only, for the xHCI Slot Context's Route String, and for nothing else; every other section stays "needs asking" (S5), and S7's terms apply (local copy outside the repository, short attributed extracts only).**

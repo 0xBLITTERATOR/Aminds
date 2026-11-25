@@ -1,0 +1,48 @@
+R0568 - FOGLIO DI SEDUTA S2 (l'enumerazione USB sul core 3) - UN SOLO AVVIO
+==========================================================================
+
+  kernel                              | nome log              | esito da verificare
+  ------------------------------------+-----------------------+---------------------------------------------------------------
+  kernel8-r0568-s2-usbhost/           | r0568_s2_usbhost.log  | la demo Spooky Town va come sempre (immagine e suono, nessun
+  (kernel8-r0568-s2-usbhost.img,      |                       | rallentamento, nessun crepitio): mi dici "demo come sempre
+   sha256 a60f5041...6ab8)            |                       | si/no". Tutto il resto lo legge read_s2.py dal log.
+
+  sha256 completo dell'immagine: a60f5041f6b2127b5b48489531fc634f5718dde57cbdc262d3478141af866ab8 (anche nel SHA256SUMS della cartella)
+
+PRIMA DI ACCENDERE
+- Nelle prese USB del Pi (non nel Pico):
+    tastiera  -> presa NERA in alto
+    mouse     -> presa BLU in alto
+    joystick  -> presa NERA in basso
+    presa BLU in basso: LIBERA all'accensione.
+  Niente altro sul Pi: niente chiavette, niente hub, niente dispositivi USB 3.
+- Il Pico resta com'e': collegato e alimentato come oggi, senza niente attaccato, non si tocca e non si riprogramma.
+  (In questa immagine l'Amiga non riceve la tastiera, il mouse e il joystick del Pi: e' voluto, il "filo virtuale" e' P4.)
+- Sulla scheda SD, nella cartella dell'immagine: kernel8-r0568-s2-usbhost.img e il suo config.txt (gia' pronti, con
+  SHA256SUMS). Sulla scheda, come nelle sedute di Spooky Town: una COPIA di Spooky Town col nome spooky_town_fixed.adf.
+- Avvia la cattura della UART prima di accendere; salvala col nome r0568_s2_usbhost.log.
+
+DURANTE L'AVVIO
+1. Accendi. Quando parte la demo (circa un minuto): muovi il mouse, premi qualche tasto, muovi il joystick e premi il fuoco,
+   per una decina di secondi.
+2. STACCA il joystick, conta fino a dieci, RIATTACCALO nella presa BLU in basso; muovilo e premi il fuoco ancora qualche
+   secondo.
+3. Lascia andare Spooky Town come nelle sedute di Spooky Town di prima; poi spegni.
+Guardi solo una cosa: la demo va come sempre.
+
+REGOLA L (Spooky Town): il controllo di struttura sull'immagine USB (check_cck_structure.sh, spec 10.8 (b)) dice SAME (la funzione per colore
+  di clock ha la struttura dell'immagine di serie, docs/gate3/cck_strict_s2.txt).
+Quindi la regola L su Spooky Town e' un'INFORMAZIONE, non un criterio (come hai deciso per D-A3.8). Nessun avvio in piu'.
+
+SE QUALCOSA VA STORTO
+- Rientro: la cartella kernel8-r0569-shipped (l'immagine di serie), col suo config.txt.
+- Se il log e' illeggibile, finisce prima di due minuti senza un messaggio di errore, o mostra un riavvio: l'avvio NON e' una
+  lettura e si ripete UNA volta (il piano: docs/gate3/sitting_plan_a1.txt). Ogni altro esito e' una lettura: non si ripete.
+
+COSA MI SERVE DOPO: il file r0568_s2_usbhost.log e la tua frase "demo come sempre si" oppure "no".
+(La lettura: python3 -I -B releases/R0568_USB_Enumeration/tests/target/read_s2.py r0568_s2_usbhost.log --demo si|no)
+
+CONSEGNA (2026-11-25, la sessione che coordina): la cartella copiata in /home/francesco/aminds-target-images/
+kernel8-r0568-s2-usbhost/ (sha256sum -c del suo SHA256SUMS: OK); la cartella kernel8-r0567-s1b-usbprobe/ (S1b, seduta fatta)
+tolta; lo SHA256SUMS di livello alto riscritto e verificato (r0565-shipped, r0568-s2-usbhost, r0569-shipped, rp2040-firmware).
+Il rientro resta kernel8-r0569-shipped/.

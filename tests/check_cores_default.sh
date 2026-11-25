@@ -84,6 +84,22 @@ TERMS = ["AMINDS_SMP", "AMINDS_KICKSTART_ROM", 'AMINDS_LAYOUT STREQUAL "default"
 #  pinned declared patch (the AMINDS_USB_PROBE option, its banner token, its refusals R0567-1..5, its define and its sources) comes off first of all,
 #  before R0564's, zero fuzz, its pin read from tests/r0542_frozen_view.py's R0567_DECLARED. TERMS unchanged: the probe image keeps the cores and the
 #  flip core.]
+# [Amended by ADR-0090 (R0568), RATIFIED by Francesco 2026-11-23 ("a: ratifico (Recommended)"); spec revision 5, 10.2: a fifteenth layer, the first to come off (R0568 integrated after R0570 and R0571, ADR-0092 D13.3) - the USB
+#  host's pinned declared patch (the AMINDS_USB_HOST option, its banner token, its refusals R0568-1..6, its define and its sources) comes off first of
+#  all, before R0571's, zero fuzz, its pin read from tests/r0542_frozen_view.py's R0568_DECLARED. TERMS unchanged: the USB-host image keeps the cores
+#  and the flip core.]
+pf68 = os.path.join(root, "releases/R0568_USB_Enumeration/tests/host/declared/src__hal__rpi4__CMakeLists.txt.patch")
+mod68 = open(os.path.join(root, "tests/r0542_frozen_view.py"), encoding="utf-8").read()
+m68 = re.search(r'R0568_DECLARED\s*=\s*\{[^}]*"src/hal/rpi4/CMakeLists.txt":\s*"([0-9a-f]{64})"', mod68)
+if not os.path.exists(pf68) or not m68 or m68.group(1) != hashlib.sha256(open(pf68, "rb").read()).hexdigest():
+    bad.append("R0568's declared patch is missing or differs from R0568_DECLARED's pin")
+else:
+    t68 = tempfile.mkdtemp(prefix="cd1r0568.")
+    p68 = os.path.join(t68, "pre_r0568")
+    if subprocess.run(["patch", "-R", "-F", "0", "-s", "-f", "-o", p68, p, pf68], capture_output=True).returncode != 0:
+        bad.append("R0568's declared patch does not reverse-apply (patch -R -F 0) to src/hal/rpi4/CMakeLists.txt")
+    else:
+        p = p68
 # [Amended by ADR-0091 (R0570), RATIFIED by Francesco 2026-11-24 ("a: sì, ratifico (Recommended)"); spec 1.3: an eleventh layer - R0570's
 #  pinned declared patch (the AMINDS_EXT_DRIVES option and its definition block, OFF by default) comes off first of all, before R0567's, zero
 #  fuzz, its pin read from tests/r0542_frozen_view.py's R0570_DECLARED. TERMS unchanged: the option is not a term of the cores default (CD7
@@ -469,6 +485,7 @@ EXEMPT = {
     "AMINDS_USB_PROBE": "an instrument ADDED to the shipped configuration, not a deny term: the probe image is the shipped flip-core image plus the probe (OFF by default; refused without AMINDS_FLIP_CORE or the ROM, and with the hash, K and core-0 probe images, R0567-1..5); the condition does not read it, so it cannot turn the cores default on or off (spec 2: TERMS unchanged)",   # [Amended by ADR-0089 (R0567), RATIFIED by Francesco 2026-11-23]
     # [Amended by ADR-0091 (R0570), RATIFIED by Francesco 2026-11-24 ("a: sì, ratifico (Recommended)"), D3.4]
     "AMINDS_EXT_DRIVES": "a machine option, not a deny term: DF1-DF3 in the machine behind AM_EXT_DRIVES, OFF by default, no delivered image turns it on before P3 (R0570, ADR-0091 D3.4); it changes the machine's layout, not whether the cores are on",
+    "AMINDS_USB_HOST": "an instrument ADDED to the shipped configuration, not a deny term: the USB-host image is the shipped flip-core image plus the host on core 3 (OFF by default; refused with the probe, without AMINDS_FLIP_CORE or the ROM, and with the hash, K and core-0 probe images, R0568-1..6); the condition does not read it, so it cannot turn the cores default on or off (spec 2: TERMS unchanged)",   # [Amended by ADR-0090 (R0568), RATIFIED by Francesco 2026-11-23; spec revision 5, 10.2]
 }
 inputs = set()
 inputs |= set(re.findall(r"^\s*option\((AMINDS_[A-Z0-9_]+)\b", txt, re.M))

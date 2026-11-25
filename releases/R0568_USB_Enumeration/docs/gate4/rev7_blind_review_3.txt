@@ -1,0 +1,160 @@
+R0568 - BLIND REVIEW 3 of specs/usb_host_rev7_delta.txt (draft 3, 2026-11-25)
+Reviewer: blind (did not write the delta, not an earlier reviewer). Read: the delta; reviews 1 and 2; read_s2.py; usb_host.md (T2-T6, H32-H35, T-READ2,
+mutants); usb_enum.c (drop list, E15, removal path); s2b_usbh_records.txt, s2_usbh_records.txt, the S2b/S2 logs; goldens N3, N36, N45.
+Nothing in the repository edited except this file; nothing committed. ... = releases/R0568_USB_Enumeration.
+Method: a PROTOTYPE of draft 3's rule (links a/b/c, T2 two-alive, T3-T6, H22/H23, H32/H33/H34 joystick reads) in a scratch copy of read_s2.py
+(/tmp/claude-1000/-home-francesco-projects-Aminds/bb2d4b3e-4dd7-4fbc-bae5-1b9bacf30f9a/scratchpad/rev7_review3/, with t.py building t1-t11 and mutant switches).
+
+VERDICT: PASS WITH CHANGES. No BLOCKING defect: every citation I checked carries its claim, link (c)'s candidate argument is sound against all three
+usbh_drop_add call sites, the rule gives the expected result on S2b and keeps S2 and the whole existing --selftest except the one case the delta names.
+But three of the new cases do not do what R7.7 says (U-1 to U-3), and S-2's requested regression case is still missing (U-4). All are test-text fixes;
+the rule needs no change.
+
+---------------------------------------------------------------------------------------------------------------------------------
+PROTOTYPE RESULTS
+Existing --selftest with the prototype: every case as expected EXCEPT (m) N36, whose "H33 CONFIRMED" becomes INFO "re-enumerated as 0079:181c; the
+identity before the change not recorded". That is exactly R7.5/S-3's declared change; no other existing case moves ((b) non-boot mouse, (b) replug
+on the same port, (q) S2's records, (c) H rows, (r), (n), (o), (p) all hold). So S-1's regression is really gone.
+S2b log (--demo si --kbd si), wrapped S2b records (t1): matches every expected row of (t1):
+  T2 PASS "mouse={046d:c05a} links -; keyboard={3151:4011} links -; joystick={0738:2217,0079:181c} links bc"; T3 PASS joystick 57801, mouse 802,
+  keyboard 138; T4 PASS 119293 (#47 the disconnect); T5 PASS slot 3, 43447; T6 PASS; H22 "the replug on 2"; H32 INFO "...re-enumerated as 0738:2217
+  with its descriptor asked (rdlen=49)..."; H33 INFO "#29 on hub=0.4: re-enumerated as 0738:2217; the identity before the change not recorded";
+  S2 VERDICT PASS (exit 0). The real log gives the same (T2 line, counts, verdict).
+S2 log (--demo si --kbd no): rows identical to revision 6's (T3 FAIL, T5 FAIL, T4 PASS at 86776, H32/H33/H34/H35 as before). Holds.
+Cases, as written in R7.7:
+  t1 HOLDS.
+  t2 HOLDS (T5 FAIL "the replugged joystick sent no report"; T3 still PASS at 14,354, T3 not named in t2, fine).
+  t3 DOES NOT HOLD as written: end=118 makes the capture end before 120 s -> "S2 VERDICT INVALID (the capture ends at t=115s, before 120 s...)", exit 3,
+     no T rows at all (invalid() :~700). With end=120 (and x 3:0 or the pre-unplug count) it gives T4 FAIL, T5 FAIL, S2 VERDICT FAIL (T4, T5). See U-2.
+  t4 HOLDS on the rows it states (T4 FAIL, T5 FAIL; the replug 0079:181c its own lineage and the joystick by name), built by inserting after #14 a
+     hid rd=dropped cc=6, a gone detach and a second addr for slot 1, then renumbering. But the stated rows do not distinguish K104 (U-3).
+  t5 HOLDS (built from N3: joystick never unplugged, mouse unplugged at 30 s and replugged at 35 s with reports): T4 FAIL, T5 FAIL; mouse lineage
+     joined by (a).
+  t6 HOLDS (S2b records with the mouse's if cls 3/1/2 -> 3/0/0: lineages 'device 046d:c05a', keyboard, joystick; T2-T6 PASS, VERDICT PASS).
+  t7 HOLDS (gone reason=abandon on slot 3 after the replug's reports -> T6 FAIL "abandoned: joystick").
+  t8 HOLDS (N3 with a fold at 30 s on the joystick's port, no disconnect, re-enumeration: T4 FAIL, T5 FAIL; joystick lineage joined by (a)+(b)).
+  t9: not built separately; the existing (m)-without-re-enumeration case passes under the prototype with H33 REFUTED (revision 6's text kept).
+  t10 HOLDS (second 0738:2217 on port 2 alive with the first -> T2 FAIL "joystick: two instances alive at once (0738:2217,0738:2217)").
+  t11 HOLDS on its stated rows but is VACUOUS for K110 (U-1): the same output with link (b)'s no-connect/disconnect condition removed.
+  t4b (review 2's S-2 case, built by me: a device Y with N45's signature - rd=stall, folded connect, gone detach xfer=0, rd=skip replug - added to
+     S2b): the joystick lineage is unchanged ({0738:2217,0079:181c}, bc), Y its own lineage (links ab); T2-T6 and VERDICT PASS. The rule holds; the
+     delta has no such case (U-4).
+Mutants run on the prototype: K110 (no no-connect condition): identical to correct on t11, differs only on a case I built (t11b, below). K104 (no
+single-candidate condition): identical T4/T5 rows to correct on t4, differs only on the T2 and T3 lines (U-3).
+Other expected rows (K102 revision 6's naming, K105, K106, K107, K108, K109) were not each built; K102/K109/K108 follow from t1/t8/t5 as run.
+
+---------------------------------------------------------------------------------------------------------------------------------
+FINDINGS
+
+U-1  MAJOR  (t11) does not kill K110; the delta's stated reason is wrong.
+     Evidence: t11 adds a 3/0/0 device on hub port 4 after #48 and says "#47's disconnect breaks link (b)". But link (b) only starts from a FOLDED
+     port record with an enumeration live at it; the only fold in S2b is #29, whose A is #28 and whose B is #33, both before #47. The new device is
+     never a candidate B for any fold, so with the no-connect/disconnect condition REMOVED the prototype prints the identical T2 line
+     ("joystick={0738:2217,0079:181c} links bc; device abcd:0001={abcd:0001} links -") and identical rows. K110 survives t11.
+     A case that does kill K110 (my t11b): S2b with #32-#36 and #47-#48 removed (so the fold's re-enumeration is absent), then after #31 a
+     port disconnect and a connect on hub=0.4, and a new 3/0/0 device enumerated there (slot 3). Correct rule: its lineage has links "-"; K110: links "b"
+     (it is wrongly joined to #28). This is also review 2's S-4 scenario (a stranger after a real unplug).
+     Fix: replace (t11) by that construction (state the edit list), and assert the T2 line's links for the new device ("links -"), not only that
+     T3-T6 are unchanged.
+
+U-2  MAJOR  (t3) as written ends in INVALID, not "T4 FAIL, T5 FAIL".
+     Evidence: R7.7 (t3) "(t1) cut after #46, end=118". wrap() with end=118 writes status lines to t=115 only; invalid() (read_s2.py :796-ish, "the
+     capture ends at t=%ds, before 120 s, with no FATAL and no marker last") fires, exit 3, and no T row is printed. I ran it.
+     Fix: end=120 (status lines at 5 s steps; the last cut record is #46 at t=119177, before 120 s), xs's 3:<n> as in (t1) for t < 120; expected
+     T4 FAIL, T5 FAIL, VERDICT FAIL (T4, T5). Or state that the expected outcome is INVALID and what that proves (nothing about T4).
+
+U-3  MAJOR  (t4) does not distinguish K104 on the rows R7.7 names.
+     Evidence: R7.7 says K104 "link (c) without the single-candidate condition: (t4)". With K104 (union with the first candidate when there are >= 1)
+     the prototype gives, on t4, T4 FAIL, T5 FAIL, VERDICT FAIL (T4, T5) - the same as the correct rule. The difference is only in the T2 and T3 lines:
+       correct: T2 "...device 0738:2217={0738:2217} links b; joystick={0079:181c} links -"; T3 "mouse 802, keyboard 138, device 0738:2217 14354"
+       K104:    T2 "joystick={0079:181c} links c; mouse=...; ..."; T3 "joystick 43447, mouse 802, keyboard 138" (the joystick joins the mouse's dev-less
+                first enumeration and becomes first by addr).
+     Fix: R7.7 (t4) must assert those two lines (links "-" on the replug's lineage; T3's three devices and their order), or K104 is not killed.
+
+U-4  MINOR  S-2's requested regression case and mutant are not carried (answer by argument only).
+     Review 2 asked for (t4b): (t1) plus a device with N45's signature (rd=stall, folded connect, gone detach xfer=0, rd=skip replug); the joystick's
+     lineage must not absorb it, with its mutant. Draft 3 gives the (c) wording that makes this true (verified: t4b passes) but no case and no mutant
+     (e.g. K111: "candidate" defined as "any enumeration with rd=dropped or rd=stall" without the no-dev-record clause).
+     Fix: add t4b with that expectation (Y its own lineage, T3-T6 unchanged) and the mutant K111.
+
+U-5  MINOR  Mutant numbering.  R7.7 says "K102-K108 are checked free ... at Gate 3" and then defines K109 and K110; the free-range check must cover
+     K102-K111 (usb_host.md's table ends at K100 today, :1545). Also (t11) is listed after K110 refers to it: reorder or number the cases by use.
+
+U-6  MINOR  Link (c)'s wording leaves two corner cases open.
+     (i) "A candidate is an enumeration ... whose hid record is rd=dropped or rd=stall": an enumeration has several hid records (one per HID interface:
+     a first interface may answer rdlen, a later one drop). Say "has a hid record with ...". (ii) Candidates are counted over the whole capture before
+     B, consumed or not: after A has been tied to a B1, a later second dev-less drop A2 plus its skip B2 sees two candidates and ties nothing (safe, a
+     false negative). Say so in R7.0's limits, with the other limit: G1 allows record gaps explained by lost lines; a lost dev-less drop would make
+     "exactly one candidate" unsound, so (c) should apply only when the capture has no lost line before B (or R7.0 should state the dependence).
+     (iii) A candidate must also be behind the hub ("enumeration" is defined behind the hub): a dev-less drop of a root-port device would not be counted;
+     irrelevant on this board (the hub is the only root-port device), but it is the premise "only one hub" and should be said.
+
+U-7  MINOR  R7.2's joystick fallback names "the HID lineage ... that has T4's unplug", while T4 itself is defined on "the joystick lineage" (R7.4):
+     circular as written. The prototype takes T4's unplug as "an instance with gone detach t > 20 s and a disconnect on its port between its addr and gone".
+     Define it once (in R7.2) and let R7.4 refer to it. If two lineages qualify (the mouse unplugged too, a non-boot mouse), say "the first by addr".
+
+U-8  MINOR  H32 text.  R7.5 says "its 'next enumeration' is the next addr record on P after that enumeration's gone record": the prototype follows it and
+     prints t1's expected INFO. For an enumeration with gone == None (the first enumeration never ended) the text says nothing; revision 6's code takes
+     the next addr on P after the first's line. State it.
+
+---------------------------------------------------------------------------------------------------------------------------------
+LINK (c)'s "CANDIDATE" ARGUMENT, against the source (the brief's explicit check)
+usbh_drop_add call sites in usb_enum.c: :573 (the removal path: d->rule1 && reason == DETACH && d->rdstall && d->xfer == 0u), :1226 (E15 abort, after
+logging rd=dropped just before) and :1266 (E15W abort, rd=dropped logged just before); the definition :889-894; usbh_dropped test :879-887; rd=skip is
+logged only where usbh_dropped(vid<<16|pid) is true (:906-908, inside usbh_enum_e15_next :895-). The list is never reset (ndrop has no other writer).
+- :1226/:1266 call usbh_job_to_remove right after, before E16: usbh_dev_records (:484, the dev record) is only reached at the end of configuration
+  (:932), so an rd=dropped enumeration NEVER has a dev record. Candidate = right.
+- :573: rdstall is set only by usbh_e15_stall_kept (:944) after logging rd=stall; the enumeration then continues to E16 and logs its dev record. So a
+  late-dropped device ALMOST always has a dev record (golden N45: #27 rd=stall, #28 dev, #34 folded, #35 gone xfer=0, #38 rd=skip), and link (a) ties its
+  replug. It lacks one only if rule 1's removal arrives between the E15 stall and the dev record: usbh_port_detach sets rule1 on the slot being
+  enumerated (:323-324), so a fold DURING that enumeration is reachable. That is why draft 3's "rd=stall, no dev record" candidate is needed, and it is
+  right (one more reason U-4's case matters).
+- Soundness of the tie: B's skip means B's VID:PID is on the list; if no earlier instance has that VID:PID (so (a) cannot decide), the entry was put
+  there by a dev-less enumeration, i.e. a candidate; with exactly one candidate A, B's VID:PID IS A's: the tie is "same VID:PID" (revision 6's own
+  link) with the identity read off the drop list. Sound; the only soundness gaps are U-6 (ii) lost lines, (iii) root-port.
+So the citation carries its claim. No BLOCKING.
+
+LINK (b) against review 2's S-4: as written ("no connect or disconnect on P between the folded record and B's addr", A live at the fold and gone
+after it) it excludes a real unplug, which logs the disconnect before the gone: the stranger-after-unplug case does not join (t11b prototype: links
+"-"). Answered.
+
+---------------------------------------------------------------------------------------------------------------------------------
+EARLIER FINDINGS
+| #    | Status          | Where / how I checked |
+| R-1  | ANSWERED        | grouping by lineage, no exclusion; (b) non-boot mouse case passes (selftest) and (t6) passes in the prototype. |
+| R-2  | ANSWERED        | R7.0 states the widening and the stricter T4; limits listed. |
+| R-3  | ANSWERED        | `three` = first three HID lineages; t1 counts the replug (57,801). T6 covers every instance (t7). |
+| R-4  | ANSWERED        | the at-once guard is gone; T2's "no lineage has two instances alive" is defined by record position (t10 FAILs it, no existing case does). |
+| R-5  | ANSWERED        | keyboard first, then mouse, stated. |
+| R-6  | ANSWERED        | H34 W1 reads the joystick lineage (R7.5); prototype keeps H34 rows on S2b/S2. |
+| R-7  | ANSWERED        | H32's INFO branch and its keys stated; prototype reproduces t1's text. (U-8: one open corner.) |
+| R-8  | ANSWERED        | anchors re-checked: usb_host.md :4, :875-880, :881-884, :885-888, :889-890, :948-949, :961, :1221, :1294; read_s2.py :168-181, :192-194, :196, :238-241, :247-249, :271, :394; usb_enum.c :572-573, :895-912, :1226, :1266 all carry. |
+| R-9  | PARTLY ANSWERED | cases t1-t11 and K102-K110 added; K104 and K110 are not killed by the cases R7.7 names (U-3, U-1). |
+| R-10 | ANSWERED (minor remainder) | R7.6: revision named in the first line, a separate rev7 output, revision 6's output kept. Review 1 also asked the re-read to say "PASS under revision 7 (revision 6 read FAIL)"; R7.6 does not, harmless. |
+| S-1  | ANSWERED        | three devices = first three HID lineages, names INFO; existing non-boot mouse case passes T2/T3/VERDICT in the prototype. |
+| S-2  | ANSWERED in text, case missing | candidate argument verified above; t4b not added (U-4). |
+| S-3  | ANSWERED        | the only existing case that moves is (m); declared and amended. Checked: exactly one selftest failure. |
+| S-4  | ANSWERED        | (b) as stated; verified by t11b (U-1 supplies the test). |
+| S-5  | ANSWERED        | R7.0 limits; T4 needs a disconnect (t8 FAILs); T2 two-alive FAIL (t10). |
+| S-6  | ANSWERED        | the three anchors fixed; :192-194 cited. |
+| S-7  | PARTLY ANSWERED | t1's recipe now executable (I ran it); t3's end=118 is not (U-2). |
+| S-8  | ANSWERED        | interval by record position, inclusive/exclusive; T5-ANY mutant (K108); K107 reworded. |
+| S-9  | ANSWERED        | H32 reads the lineage's first enumeration, next addr on P; NOT-REACHED with no joystick lineage (U-8 corner). |
+
+---------------------------------------------------------------------------------------------------------------------------------
+IS THE RULE SIMPLE ENOUGH, AND IS THERE A SIMPLER EQUALLY SAFE ONE?
+Implementable and auditable: yes. My prototype of the lineage builder is ~45 lines (union-find over enumerations; three small link tests); the name,
+T2-T6 and H changes are about 60 more. The tests (t1-t11) are the audit.
+A simpler rule: the obvious one is revision 6's VID:PID devices plus "T5 = any later HID instance that is not the keyboard's or the mouse's VID:PID,
+with reports > 0, after T4's unplug" (no folds, no drop list, no candidates, ~15 lines). It passes S2b, and (t5)'s mouse replug fails it correctly.
+It is NOT equally safe: it cannot tell "the joystick came back" from "a stranger HID device appeared", which is precisely what (b)/(c) buy (t11b: a
+different device on the same port after a disconnect would pass T5; under draft 3 it does not). If Francesco decides T5 only needs "a HID device
+enumerates and reports after the unplug" (the identity being P5's question, not P3's, as the delta itself says), that simpler rule is enough and
+removes (b), (c), the candidate argument and U-1/U-3/U-4/U-6; draft 3 keeps the identity tie, and its complexity is the price of that. I found no
+rule between the two that keeps the tie with less machinery: (b) alone ties 0738 to the dev-less first enumeration, (c) alone ties 0079 to it,
+and T5 needs both.
+
+SUMMARY: PASS WITH CHANGES. U-1 MAJOR t11 does not kill K110 (replace by t11b). U-2 MAJOR t3 as written is INVALID (end=120). U-3 MAJOR t4 does not
+kill K104 on its stated rows (assert the T2/T3 lines). U-4 MINOR t4b and K111 missing. U-5 MINOR mutant numbering K102-K111. U-6 MINOR (c)'s
+corner cases: any hid record, consumed candidates, lost lines, root-port. U-7 MINOR circular "T4's unplug" definition. U-8 MINOR H32's next
+enumeration when the first never ended.

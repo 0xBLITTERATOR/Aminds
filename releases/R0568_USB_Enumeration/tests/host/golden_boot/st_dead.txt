@@ -1,0 +1,33 @@
+[USBH] > B1 rd swinit
+[USBH] boot rc pre swinit=0x00000003 t_us=1
+[USBH] > B1 reset
+[USBH] boot rc reset swinit=0x00000001 hdbg=0x00200002 ok=1
+[USBH] > B1 rd rev
+[USBH] > B1 rd status
+[USBH] > B1 rd hdbg
+[USBH] > B1 rd miscctl
+[USBH] > B1 rd id
+[USBH] > B1 rd class
+[USBH] > B1 rd hdr
+[USBH] boot rc released rev=0x00000304 status=0x00000080 hdbg=0x00200002 miscctl=0x00000000 id=0x271114e4 class=0x06040010 hdr=0x00010000 t_us=7
+[USBH] > B2 rc cfg
+[USBH] boot rc cfg miscctl=0x88003480/0x88003480 bar1=0x00000000/0x00000000 bar2=0x00000011/0x00000011 bar2hi=0x00000000/0x00000000 bar3=0x00000000/0x00000000 linkcap=0x00000000/0x00000000 idval3=0x00060400/0x00060400 win0lo=0xf8000000/0xf8000000 win0hi=0x00000000/0x00000000 bl=0x03f00000/0x03f00000 bh=0x00000006/0x00000006 lh=0x00000006/0x00000006 vreg1=0x00000000/0x00000000 status=0x00000080 mode=rc diff=none
+[USBH] > B3 perst release
+[USBH] > B4 ssc
+[USBH] boot link=up t_us=100003 speed=2 width=1
+[USBH] boot rc ssc set=1 ssc=1 pll=1 lnksta=0x0012
+[USBH] > B4 bridge
+[USBH] boot rc bridge id=0x271114e4 class=0x06040010 hdr=0x00010000 bus=0x00010100/0x00010100 mem=0xfbf0f800/0xfbf0f800 cmd=0x00000006/0x00100006 diff=none
+[USBH] > B5 vl805 id
+[USBH] boot dev id=0x34831106 w50pre=0x00000000 t_us=1
+[USBH] > B6 notify A
+[USBH] boot notify form=A code=0x80000000 tagw=0x80000004 id=0x34831106 w50=0x000138c3 cmd=0x00100146 evidence=1 pre=0 link=up rc=same
+[USBH] > B7 bar0
+[USBH] boot bar0 cmd0=0x00000000/0x00100000 pcie=0xf8000000 size=0x00010000 cmd=0x00100006
+[USBH] > B8 start
+[USBH] boot start=1
+STATUS t=5 usb: st=run dev=0 hub=0 ev=0 cmd=0 err=0 lost=0 late=0 polls=100 ttq=0 stk=1024 x=- aw: fields=250
+STATUS t=5 usb: st=dead dev=0 hub=0 ev=0 cmd=0 err=0 lost=0 late=0 polls=101 ttq=0 stk=1024 x=- aw: fields=250
+[USBH] > D disable
+[USBH] boot disable cmd=0x00000000 why=dead
+STATUS t=5 usb: st=dead dev=0 hub=0 ev=0 cmd=0 err=0 lost=0 late=0 polls=102 ttq=0 stk=1024 x=- aw: fields=250

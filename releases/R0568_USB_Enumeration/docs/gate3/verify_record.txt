@@ -1,0 +1,41 @@
+R0568 GATE 3 - THE FULL VERIFY (AT-9)
+=====================================
+
+Model in force: Opus 5.5 (claude-opus-5-5), the gate-new-mechanism-implementation subagent.
+Recipe (R0567's verify record's), on a clean clone outside the work tree, ALONE, under the host's timing lock:
+  flock -x /home/francesco/aminds-build/.timing.lock, then
+  git clone -q --no-checkout /home/francesco/aminds-build/r0568-gate0-wt <clone>; git -C <clone> checkout -q --detach <commit>
+  cd <clone> && cmake -B build-verify
+  TMPDIR=/home/francesco/aminds-build/tmp nice -n 19 cmake --build build-verify -j3 --target verify
+The lock was held by R0570's freeze verify (another session) from 20:46:19; attempt 1 waited for it (queued 21:17:39). Nothing of
+this session ran during either attempt. Each clone was removed by its literal path after its run.
+
+ATTEMPT 1 - d963011e (/home/francesco/aminds-build/r0568-g3-verify1)
+  QUEUED 2026-11-24 21:17:39; CLONE status=[0] d963011e304301fe1febab55c41c7f93901af9f8; START 2026-11-24 22:24:31; VERIFY_EXIT=2; END 2026-11-24 22:48:35; 
+  FAILED for a NON-TIMING reason, R0568's own: the first R0568 verify line, echo "Running R0568 T-ENC-U and T-INTV - the USB host's
+  encoders ...", broke the generated /bin/sh command on its apostrophe ("/bin/sh: 1: Syntax error: Unterminated quoted string"),
+  right after R0567's T-STRUCT (R0565's recorded lesson, verify.attempt1-apostrophe.log, not heeded): a test-authoring bug, fixed at
+  aed77d0c (two echo strings re-worded; every R0568 echo checked for no apostrophe and no parenthesis; the 25 generated R0568 command
+  lines syntax-checked with sh -n before attempt 2). Lines beginning [FAIL]: 0; [PASS]: 32605 up to the stop.
+  log sha256 5e11cc612f6d33a0096179b8713d31219bc6d17799f0e600a75e57bcbd8f94c4 (47128 lines)
+
+ATTEMPT 2 - aed77d0c (/home/francesco/aminds-build/r0568-g3-verify2; src/ = 386c38fa's = d963011e's)
+  QUEUED 2026-11-24 22:50:11; CLONE status=[0] aed77d0c5f68360f7afd119c263582cc250423d8; START 2026-11-24 22:50:12; VERIFY_EXIT=0; END 2026-11-25 00:29:08; 
+  VERIFY_EXIT=0
+  lines beginning [FAIL] (with or without indentation): 0 (the 68 lines that contain "[FAIL]" are self-tests' quotations of a
+    planted defect's expected output, e.g. "-> '[FAIL] the FP/SIMD scan is broken'", as in every earlier verify)
+  lines containing [PASS]: 35055
+  [SKIP] lines: 4, each by design: R0568's T-STRUCT-U (g) and check_usb_worker.sh's ELF rules (no USB-host image in verify, stated;
+    both run on U's ELF by build_identity_r0568.sh), R0536's B14 and R0534's S1 (as in R0567's record)
+  the host-timing tests passed at the first run: R0536 T10 ("T10 PASS: Part A 18 lines chk=0 to=0; 1 window(s) checked; dead=0x0 at the end") and T11 ("T11 PASS");
+    R0541 T-WAKE-LAT ("real: p90 500 ns below 550 ns", "T-WAKE-LAT: 0 failure(s)"): no re-run
+  check_cck_structure --verify (spec 10.8 (a), ctest r0563_cck_structure): "check_cck_structure: PASS (report-only mode: the candidate's per-colour-clock function and SC2's functions have the base's structure)" against the
+    script's pinned base at the code commit, BASE_COMMIT 836a7801, BASE_IMG 8d83b2106298..., BASE_ELF cf3d89b70b4c..., UNMOVED
+    ("[PASS] SC1 enter_one_cck.part.0: SAME STRUCTURE; 2800 instructions, the same masked sequence, all 539 internal branch ta")
+  log: /home/francesco/aminds-build/r0568-g3-verify2.log (51123 lines, sha256 e68ac2d45a5ea8e0e2a529e24b54ba04ebea623398c30e46da2b7b825f1edffa)
+
+THE COUNT: 35055 = 34,772 (R0567's A1 verify count at 1b35b5ad, main's code at R0568's base being R0567 + R0569 as
+  that verify read it) + 280 (R0568's own verify commands: T-ENC-U/T-INTV, T-ENUM 75 and its golden pin, T-CELLS, T-BOOT 13 and its
+  pin, T-MMU-U, T-READ2, T-REF2, T-STRUCT-U, T-WORKER and its self-test) + 3 (check_flip_mbox.sh's self-test K9f, K9g, K9h).
+  Not predicted before the run (the session counted it after); every term accounted for.
+Verify failed twice for a non-timing reason: NO (attempt 1 failed once, R0568's own echo string; attempt 2 PASS).

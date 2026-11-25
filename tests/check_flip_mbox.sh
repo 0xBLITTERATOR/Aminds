@@ -33,6 +33,21 @@
 #   M6 in M and CAL: kernel_main assigns g_flip_ctx.shared exactly once, `g_flip_ctx.shared = (uint64_t)(uintptr_t)&g_flip_shared;`, before its
 #      one smp_rpi4_release_all() (the Kickstart path and the calibration path share that site)
 #   M7 in F and M: in fc_start, `g_fc_active = 1;` precedes `g_fb_mbox_closed = 1;`, which precedes the release-store of ctl.start
+#   [Amended by R0568 (ADR-0090 Amends row 5, RATIFIED by Francesco 2026-11-23; spec revision 5, 10.3), 2026-11-24, PART 1: M2's list and M3's
+#    BOOT gain usb0_prop (usb_boot.c, the USB host's one binding, an init-time caller); M9 (b) reads both callers. M9 (a), (c)-(f) for the
+#    USB-host image and the selftest's K9f-K9h follow with main.c's and am_fb_rpi4's hunks (R0568 Gate 3, next step).]
+#   [Amended by R0568 (spec revision 5, 10.3), 2026-11-24, PART 2: R0568 widens am_fb_rpi4_probe_property's #ifdef AM_USB_PROBE to
+#    `#if defined(AM_USB_PROBE) || defined(AM_CORES_USB)`, a directive naming an AM_CORES* macro, which the views resolve. AM_USB_PROBE stays
+#    visible in every view as R0567 had it (no view resolves it): it is in each view's macro set, so the widened directive reads true in F, M and
+#    CAL exactly as `#ifdef AM_USB_PROBE` did, and M1 is unchanged. M3 also reads the USB-host view (F plus AM_CORES_USB). M9, each clause
+#    read for both images: (a) the definition and the declaration lie inside the widened directive; (c) and (d) also for usb_boot_run (once,
+#    from kernel_main, under #ifdef AM_CORES_USB, after the release and before marker 5, before am_machine_init); (e) also for usb_boot.c:
+#    every function other than usb_boot_run, usb0_prop, usb0_status_field and usb0_after_status is static [usb0_after_status: G3-F1 a's call
+#    site, the Gate 3 reading G3-F5 for his confirmation, spec 10.3], and usb0_prop is named in no file but usb_boot.c and its one declaration
+#    in usb_boot.h; (f) new: usb0_status_field and usb0_after_status reach no mailbox function (their call graph in the source names none of
+#    M1's API, mbox_call, usbp_prop or usb0_prop). The selftest's K9c anchor is re-cut to the widened directive (it must still fail M9 (a)),
+#    and K9f (a run-phase function calls usb0_prop: M9 (e)), K9g (usb0_status_field calls am_fb_rpi4_probe_property: M9 (f) and M2) and K9h
+#    (usb_boot_run called after marker 5: M9 (c)) are added. The text above is not removed.]
 #   M9 [R0567, ADR-0089 D6.7; spec 10.3, Gate 2 C-10, C-21, N-10] over src/hal/rpi4/*.c AND *.h (the set this check reads; the host tests
 #      under releases/R0567_USB_Board_Probe/tests/host/ are outside it): (a) am_fb_rpi4_probe_property's definition and declaration each lie
 #      inside #ifdef AM_USB_PROBE; (b) its only caller is usb_probe.c's usbp_prop; (c) usb_probe_run is called exactly once, from kernel_main,
@@ -61,15 +76,20 @@ exec python3 -I -B - "${ROOT}" "${SELF}" <<'PY'
 import os, re, sys, shutil, tempfile
 ROOT, SELF = sys.argv[1], sys.argv[2] == "1"
 VIEWS = {"F": {"AM_CORES", "AM_CORES_FLIP", "AM_CORES_FLIP_CUT"}, "M": {"AM_CORES", "AM_CORES_FLIP"}, "CAL": {"AM_CORES_FLIP", "AM_CORES_FLIP_CAL"}}
+# [R0568, spec 10.3: AM_USB_PROBE visible in every view (as before the widening), and the USB-host view]
+for _v in VIEWS.values(): _v.add("AM_USB_PROBE")
+VIEWS["USB"] = {"AM_CORES", "AM_CORES_FLIP", "AM_CORES_FLIP_CUT", "AM_CORES_USB"}
 RESOLVED = re.compile(r"(?:^|[^A-Za-z0-9_])(AM_CORES\w*|AMINDS_VSYNC_ALIGN)\b")
 P2_API = ["am_fb_rpi4_flip", "am_fb_rpi4_init", "am_fb_rpi4_query_clock_rate", "am_fb_rpi4_query_clock_rate_measured", "am_fb_rpi4_query_dma_mask",
           "am_fb_rpi4_query_firmware_revision", "am_fb_rpi4_query_health", "am_fb_rpi4_query_power_state", "am_fb_rpi4_set_vsync_once",
           "am_fb_rpi4_probe_property"]   # [R0567, ADR-0089 D6.7: the tenth, the probe's one-word property call]
 P2_CALLERS = ["gov_present_gated", "kernel_main", "ks_on_status", "ks_storage_load", "print_health", "print_pmu_reading", "vs_calibrate", "vs_flip_now", "vs_poll",
               "usbp_prop",   # [R0567: the probe's one mailbox binding, usb_probe.c's board branch]
-              "ks_xd_boot_stop"]   # [R0571, ADR-0092 D3.5 (ADR-0084 D3.5 amended, RATIFIED 2026-11-24): the card's boot stop of an AMINDS_EXT_DRIVES image, before the composition]
+              "ks_xd_boot_stop",   # [R0571, ADR-0092 D3.5 (ADR-0084 D3.5 amended, RATIFIED 2026-11-24): the card's boot stop of an AMINDS_EXT_DRIVES image, before the composition]
+              "usb0_prop"]   # [R0568, ADR-0090 Amends row 5, spec 10.3: the USB host's one binding, usb_boot.c's board branch]
 BOOT = {"kernel_main", "ks_storage_load", "print_health", "print_pmu_reading", "usbp_prop",   # [R0567, Gate 2 B-2: usbp_prop is an init-time caller, M9]
-        "ks_xd_boot_stop"}   # [R0571, ADR-0092 D3.5: an init-time caller on core 0, reached only from kernel_main's Kickstart block before guest_run_kickstart]
+        "ks_xd_boot_stop",   # [R0571, ADR-0092 D3.5: an init-time caller on core 0, reached only from kernel_main's Kickstart block before guest_run_kickstart]
+        "usb0_prop"}   # [R0568, spec 10.3: usb0_prop is an init-time caller (usb_boot_run's B6), as usbp_prop is]
 
 class Die(Exception): pass
 
@@ -161,7 +181,7 @@ def load(root, vname):
 def rows(root):
     R = {}
     try:
-        V = {v: load(root, v) for v in ("U", "F", "M", "CAL")}
+        V = {v: load(root, v) for v in ("U", "F", "M", "CAL", "USB")}
     except Die as e:
         return {k: ["the view evaluator died: %s" % e] for k in ("M1", "M2", "M3", "M4", "M5", "M6", "M7", "M8", "M9")}
     main_raw = open(os.path.join(root, "src/hal/rpi4/main.c"), encoding="utf-8", errors="replace").read()
@@ -185,7 +205,7 @@ def rows(root):
     R["M2"] = [] if sorted(callers) == sorted(P2_CALLERS) else ["the callers of the mailbox API outside am_fb_rpi4.c are %s, want P2's %s" % (sorted(callers), sorted(P2_CALLERS))]
     # M3
     bad = []
-    for v in ("F", "M", "CAL"):
+    for v in ("F", "M", "CAL", "USB"):   # [R0568, spec 10.3: and the USB-host view]
         for f, fs in V[v].items():
             if f == "am_fb_rpi4.c": continue
             for n, bs in fs.items():
@@ -302,10 +322,12 @@ def m9(root):
     for f, rx in (("am_fb_rpi4.c", r"^int am_fb_rpi4_probe_property\("), ("am_fb_rpi4.h", r"^int am_fb_rpi4_probe_property\(")):
         m = re.search(rx, raw.get(f, ""), re.M)
         if not m: bad.append("(a) am_fb_rpi4_probe_property is not %s in %s" % ("defined" if f.endswith(".c") else "declared", f)); continue
-        if ("ifdef", "AM_USB_PROBE") not in guards(raw[f], m.start()): bad.append("(a) %s's am_fb_rpi4_probe_property is not inside #ifdef AM_USB_PROBE" % f)
+        # [R0568, spec 10.3 (a): inside the widened directive, `#if defined(AM_USB_PROBE) || defined(AM_CORES_USB)`]
+        if ("if", "defined(AM_USB_PROBE) || defined(AM_CORES_USB)") not in guards(raw[f], m.start()): bad.append("(a) %s's am_fb_rpi4_probe_property is not inside #if defined(AM_USB_PROBE) || defined(AM_CORES_USB)" % f)
     # (b)
     callers = sorted({(f, n) for f, fs in fn.items() for n, bs in fs.items() for b in bs if calls(b, "am_fb_rpi4_probe_property") and n != "am_fb_rpi4_probe_property"})
-    if callers != [("usb_probe.c", "usbp_prop")]: bad.append("(b) the callers of am_fb_rpi4_probe_property are %s, want usb_probe.c's usbp_prop alone" % callers)
+    # [R0568, ADR-0090 Amends row 5, spec 10.3 (b): the callers are usb_probe.c's usbp_prop and usb_boot.c's usb0_prop (one per image, R0568-1)]
+    if callers != [("usb_boot.c", "usb0_prop"), ("usb_probe.c", "usbp_prop")]: bad.append("(b) the callers of am_fb_rpi4_probe_property are %s, want usb_probe.c's usbp_prop and usb_boot.c's usb0_prop" % callers)
     # (c), (d)
     sites = [(f, n) for f, fs in fn.items() for n, bs in fs.items() for b in bs for _ in calls(b, "usb_probe_run")]
     if sites != [("main.c", "kernel_main")]: bad.append("(c) usb_probe_run is called at %s, want once, from kernel_main" % sites)
@@ -320,6 +342,60 @@ def m9(root):
         if rel < 0 or km.find('marker("5', ks, c) >= 0: bad.append("(c) the call is not after smp_rpi4_release_all(); and before marker(\"5")
         if mk < 0: bad.append("(c) no marker(\"5 after the call")
         if ami < 0 or (mk >= 0 and ami < mk) or km.find("am_machine_init(", ks, c) >= 0: bad.append("(d) the call does not precede am_machine_init")
+    # [R0568, spec 10.3 (c), (d): usb_boot_run likewise, under #ifdef AM_CORES_USB]
+    sites = [(f, n) for f, fs in fn.items() for n, bs in fs.items() for b in bs for _ in calls(b, "usb_boot_run")]
+    if sites != [("main.c", "kernel_main")]: bad.append("(c) usb_boot_run is called at %s, want once, from kernel_main" % sites)
+    cs = [m.start() for m in re.finditer(r"^\s*usb_boot_run\(\);", km, re.M)]
+    if len(cs) != 1 or ks < 0 or cs[0] < ks: bad.append("(c) kernel_main does not hold one `usb_boot_run();` line")
+    else:
+        c = cs[0]
+        rel, mk, ami = km.rfind("smp_rpi4_release_all();", ks, c), km.find('marker("5', c), km.find("am_machine_init(", c)
+        if ("ifdef", "AM_CORES_USB") not in guards(km, c): bad.append("(c) usb_boot_run's call is not under #ifdef AM_CORES_USB")
+        if rel < 0 or km.find('marker("5', ks, c) >= 0: bad.append("(c) usb_boot_run's call is not after smp_rpi4_release_all(); and before marker(\"5")
+        if mk < 0: bad.append("(c) no marker(\"5 after usb_boot_run's call")
+        if ami < 0 or (mk >= 0 and ami < mk) or km.find("am_machine_init(", ks, c) >= 0: bad.append("(d) usb_boot_run's call does not precede am_machine_init")
+    # (e)
+    def nonstatic(src, allowed, fname):
+        out = []; depth = 0; last = 0
+        for m in re.finditer(r"[{};]", src):
+            ch = m.group()
+            if ch == "{":
+                if depth == 0:
+                    head = src[last:m.start()]
+                    nm = re.findall(r"([A-Za-z_]\w*)\s*\(", head)
+                    if nm and "=" not in head and not re.match(r"\s*(typedef|struct|union|enum)\b", head) and nm[-1] not in ("if", "for", "while", "switch"):
+                        if nm[-1] not in allowed and not re.match(r"\s*static\b", head):
+                            out.append("(e) %s's %s is not static" % (fname, nm[-1]))
+                depth += 1
+            elif ch == "}":
+                depth -= 1
+                if depth == 0: last = m.end()
+            elif depth == 0:
+                last = m.end()
+        return out
+    ub = st.get("usb_boot.c", "")
+    if not ub: bad.append("(e) usb_boot.c is missing")
+    bad += nonstatic(ub, ("usb_boot_run", "usb0_prop", "usb0_status_field", "usb0_after_status"), "usb_boot.c")   # usb0_after_status: G3-F5
+    for f, t in st.items():
+        k = len(re.findall(r"\busb0_prop\b", t))
+        if f == "usb_boot.c": continue
+        if f == "usb_boot.h":
+            if k != 1: bad.append("(e) usb_boot.h names usb0_prop %d times, want its one declaration" % k)
+        elif k: bad.append("(e) %s names usb0_prop" % f)
+    # (f) [R0568, spec 10.3]: the status-line functions reach no mailbox function (the source call graph, every file of the set)
+    allfn = {}
+    for f, fs in fn.items():
+        for n, bs in fs.items(): allfn.setdefault(n, []).extend(bs)
+    MAILBOX = set(P2_API) | {"mbox_call", "usbp_prop", "usb0_prop"}
+    for root_fn in ("usb0_status_field", "usb0_after_status"):
+        if root_fn not in allfn: bad.append("(f) %s is not defined" % root_fn); continue
+        seen, todo = {root_fn}, [root_fn]
+        while todo:
+            n = todo.pop()
+            for b in allfn.get(n, []):
+                for c2 in set(re.findall(r"\b([A-Za-z_]\w*)\s*\(", b)):
+                    if c2 in allfn and c2 not in seen: seen.add(c2); todo.append(c2)
+                    if c2 in MAILBOX: bad.append("(f) %s reaches %s (through %s)" % (root_fn, c2, n))
     # (e)
     up = st.get("usb_probe.c", "")
     depth = 0; last = 0
@@ -386,10 +462,18 @@ if SELF:
             edit(t, "main.c", '    marker("5 C environment live, machine model linked");\n', '    marker("5 C environment live, machine model linked");\n#ifdef AM_USB_PROBE\n    usb_probe_run();\n#endif\n'))),
         ("K9b a new main.c function zz_probe_caller calls am_fb_rpi4_probe_property", "M2", lambda t: edit(t, "main.c", "static void ks_kbrst_prime(void *ctx)\n{",
             "static void zz_probe_caller(void) { uint32_t a, b, c; (void)am_fb_rpi4_probe_property(1u, 0u, 0u, &a, &b, &c); }\nstatic void ks_kbrst_prime(void *ctx)\n{")),
-        ("K9c am_fb_rpi4_probe_property outside #ifdef AM_USB_PROBE", "M9", lambda t: edit(t, "am_fb_rpi4.c", "#ifdef AM_USB_PROBE\n/*\n * R0567 (ADR-0089 D6.3, D6.7; RATIFIED by Francesco 2026-11-23, \"a: ratifico (D1 a) (Recommended)\"; spec 5.2): THE PROBE'S PROPERTY CALL.",
+        # [R0568, spec 10.3: K9c's anchor re-cut to the widened directive; the mutant must still fail M9 (a)]
+        ("K9c am_fb_rpi4_probe_property outside its #if (the widened directive)", "M9", lambda t: edit(t, "am_fb_rpi4.c", "#if defined(AM_USB_PROBE) || defined(AM_CORES_USB)    /* R0568 (ADR-0090 Amends row 9): the probe or the USB host (usb0_prop) */\n/*\n * R0567 (ADR-0089 D6.3, D6.7; RATIFIED by Francesco 2026-11-23, \"a: ratifico (D1 a) (Recommended)\"; spec 5.2): THE PROBE'S PROPERTY CALL.",
             "#if 1\n/*\n * R0567 (ADR-0089 D6.3, D6.7; RATIFIED by Francesco 2026-11-23, \"a: ratifico (D1 a) (Recommended)\"; spec 5.2): THE PROBE'S PROPERTY CALL.")),
         ("K9d the run-phase ks_on_status calls usbp_prop", "M9", lambda t: edit(t, "main.c", "static void ks_on_status(void *ctx, uint64_t seconds)\n{",
             "static void ks_on_status(void *ctx, uint64_t seconds)\n{\n    { uint32_t a, b, c; (void)usbp_prop(1u, 0u, 0u, &a, &b, &c); }")),
+        # [R0568, spec 10.3: K9f-K9h]
+        ("K9f the run-phase ks_on_status calls usb0_prop", "M9", lambda t: edit(t, "main.c", "static void ks_on_status(void *ctx, uint64_t seconds)\n{",
+            "static void ks_on_status(void *ctx, uint64_t seconds)\n{\n    { uint32_t a, b, c; (void)usb0_prop(1u, 0u, 0u, &a, &b, &c); }")),
+        ("K9g usb0_status_field calls am_fb_rpi4_probe_property", "M9", lambda t: edit(t, "usb_boot.c", "void usb0_status_field(void)\n{",
+            "void usb0_status_field(void)\n{\n    { uint32_t a, b, c; (void)am_fb_rpi4_probe_property(1u, 0u, 0u, &a, &b, &c); }")),
+        ("K9h usb_boot_run called after marker 5", "M9", lambda t: (edit(t, "main.c", "#ifdef AM_CORES_USB\n    usb_boot_run();     /* R0568", "#ifdef AM_CORES_USB\n    /* moved */     /* R0568"),
+            edit(t, "main.c", '    marker("5 C environment live, machine model linked");\n', '    marker("5 C environment live, machine model linked");\n#ifdef AM_CORES_USB\n    usb_boot_run();\n#endif\n'))),
     ]
     for name, row, mut in MUT:
         t = tempfile.mkdtemp(prefix="r0546_mbox.")

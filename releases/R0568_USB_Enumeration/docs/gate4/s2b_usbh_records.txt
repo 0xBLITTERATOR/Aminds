@@ -1,0 +1,123 @@
+[USBH] > B1 rd swinit
+[USBH] boot rc pre swinit=0x00000003 t_us=0
+[USBH] > B1 reset
+[USBH] boot rc reset swinit=0x00000001 hdbg=0x00200000 ok=1
+[USBH] > B1 rd rev
+[USBH] > B1 rd status
+[USBH] > B1 rd hdbg
+[USBH] > B1 rd miscctl
+[USBH] > B1 rd id
+[USBH] > B1 rd class
+[USBH] > B1 rd hdr
+[USBH] boot rc released rev=0x00000304 status=0x00000080 hdbg=0x00200000 miscctl=0x00000000 id=0x271114e4 class=0x06040020 hdr=0x00010000 t_us=1
+[USBH] > B2 rc cfg
+[USBH] boot rc cfg miscctl=0x88003480/0x88003480 bar1=0x00000000/0x00000000 bar2=0x00000011/0x00000011 bar2hi=0x00000000/0x00000000 bar3=0x00000000/0x00000000 linkcap=0x00315212/0x00315212 idval3=0x20060400/0x20060400 win0lo=0xf8000000/0xf8000000 win0hi=0x00000000/0x00000000 bl=0x03f00000/0x03f00000 bh=0x00000006/0x00000006 lh=0x00000006/0x00000006 vreg1=0x00000000/0x00000000 status=0x00000080 mode=rc diff=none
+[USBH] > B3 perst release
+[USBH] > B4 ssc
+[USBH] boot link=up t_us=100000 speed=2 width=1
+[USBH] boot rc ssc set=1 ssc=1 pll=1 lnksta=0x9012
+[USBH] > B4 bridge
+[USBH] boot rc bridge id=0x271114e4 class=0x06040020 hdr=0x00010000 bus=0x00010100/0x00010100 mem=0xfbf0f800/0xfbf0f800 cmd=0x00000006/0x00100006 diff=none
+[USBH] > B5 vl805 id
+[USBH] boot dev id=0x34831106 w50pre=0x00000000 t_us=29
+[USBH] > B6 notify A
+[USBH] boot notify form=A code=0x80000000 tagw=0x80000004 id=0x34831106 w50=0x000138c0 cmd=0x00100146 evidence=1 pre=0 link=up rc=same
+[USBH] > B7 bar0
+[USBH] boot bar0 cmd0=0x00000000/0x00100000 pcie=0xf8000000 size=0x00001000 cmd=0x00100006
+[USBH] > B8 start
+[USBH] boot start=1
+[USBH] psi t=1 psic=1 d=0x01e00023 past=0x00000000 hs=3 fs=1 ls=2 at=10 #1
+[USBH] up t=1 hciver=0x0100 slots=32 ports=5 csz=0 spb=31 ppc=1 usb2=1-1 stype=0 psic=1 iman=0x00000000 usbsts=0x00000010 w50=0x000138c0 #2
+[USBH] up2 t=1 dma=0x00b50000 #3
+[USBH] port t=1 root=1 ev=connect speed=- st=0x02e1 ch=0x4002 #4
+[USBH] port t=111 root=1 ev=reset speed=hs st=0x0e03 ch=0x4020 #5
+[USBH] addr t=124 slot=0 addr=1 speed=hs sctx=3 port=root=1 #6
+[USBH] hub t=126 slot=0 nports=4 chars=0x00e0 ttt=3 p2pg_ms=100 proto=1 ival=11 cfg_cc=1 ce_cc=1 #7
+[USBH] dev t=233 slot=0 id=1 addr=1 speed=hs root=1 route=0x00000 parent=- vid=0x2109 pid=0x3431 bcd=0x0210 cls=9/0/1 mps0=64 cfg=1 len=25 #8
+[USBH] if t=233 slot=0 if=0 cls=9/0/0 ep=0x81 mps=1 bint=12 ival=11 ring=A ce=1 #9
+[USBH] port t=234 hub=0.1 ev=connect speed=- st=0x0301 ch=0x0001 #10
+[USBH] port t=235 hub=0.3 ev=connect speed=- st=0x0101 ch=0x0001 #11
+[USBH] port t=236 hub=0.4 ev=connect speed=- st=0x0101 ch=0x0001 #12
+[USBH] port t=491 hub=0.1 ev=reset speed=ls st=0x0303 ch=0x0010 #13
+[USBH] addr t=503 slot=1 addr=2 speed=ls sctx=2 port=hub=0.1 #14
+[USBH] hid t=513 slot=1 if=0 rdlen=52 rdsum=0x00000a20 #15
+[USBH] dev t=513 slot=1 id=2 addr=2 speed=ls root=1 route=0x00001 parent=0.1 vid=0x046d pid=0xc05a bcd=0x0200 cls=0/0/0 mps0=8 cfg=1 len=34 #16
+[USBH] if t=513 slot=1 if=0 cls=3/1/2 ep=0x81 mps=4 bint=10 ival=6 ring=A ce=1 #17
+[USBH] port t=746 hub=0.3 ev=reset speed=fs st=0x0103 ch=0x0010 #18
+[USBH] addr t=759 slot=2 addr=3 speed=fs sctx=1 port=hub=0.3 #19
+[USBH] hid t=765 slot=2 if=0 rdlen=59 rdsum=0x00000db3 #20
+[USBH] hid t=767 slot=2 if=1 rdlen=177 rdsum=0x0000271d #21
+[USBH] hid t=767 slot=2 if=2 rdlen=20 rdsum=0x000006ba #22
+[USBH] dev t=767 slot=2 id=3 addr=3 speed=fs root=1 route=0x00003 parent=0.3 vid=0x3151 pid=0x4011 bcd=0x0200 cls=0/0/0 mps0=64 cfg=1 len=84 #23
+[USBH] if t=767 slot=2 if=0 cls=3/1/1 ep=0x81 mps=8 bint=1 ival=3 ring=A ce=1 #24
+[USBH] if t=767 slot=2 if=1 cls=3/0/0 ep=0x82 mps=16 bint=1 ival=3 ring=B ce=1 #25
+[USBH] if t=767 slot=2 if=2 cls=3/0/0 ep=0x83 mps=8 bint=1 ival=3 ring=C ce=1 #26
+[USBH] port t=1003 hub=0.4 ev=reset speed=fs st=0x0103 ch=0x0010 #27
+[USBH] addr t=1015 slot=3 addr=4 speed=fs sctx=1 port=hub=0.4 #28
+[USBH] port t=1259 hub=0.4 ev=connect speed=- st=0x0101 ch=0x0001 #29
+[USBH] hid t=1259 slot=3 if=0 rd=dropped cc=6 #30
+[USBH] gone t=1259 slot=3 reason=detach xfer=0 #31
+[USBH] port t=1515 hub=0.4 ev=reset speed=fs st=0x0103 ch=0x0010 #32
+[USBH] addr t=1527 slot=3 addr=4 speed=fs sctx=1 port=hub=0.4 #33
+[USBH] hid t=1534 slot=3 if=0 rdlen=49 rdsum=0x000009a8 #34
+[USBH] dev t=1534 slot=3 id=4 addr=4 speed=fs root=1 route=0x00004 parent=0.4 vid=0x0738 pid=0x2217 bcd=0x0100 cls=0/0/0 mps0=64 cfg=1 len=41 #35
+[USBH] if t=1534 slot=3 if=0 cls=3/0/0 ep=0x81 mps=8 bint=8 ival=6 ring=A ce=1 #36
+[USBH] epst t=60000 slot=0 dci=3 st=1 enq=7 n=6 cc=1 deq=0x00b58000 #37
+[USBH] epst t=60000 slot=1 dci=3 st=1 enq=6 n=640 cc=1 deq=0x00b60000 #38
+[USBH] epst t=60000 slot=2 dci=3 st=1 enq=117 n=116 cc=1 deq=0x00b68000 #39
+[USBH] epst t=60000 slot=2 dci=5 st=1 enq=1 n=0 cc=0 deq=0x00b69000 #40
+[USBH] epst t=60000 slot=2 dci=7 st=1 enq=1 n=0 cc=0 deq=0x00b6a000 #41
+[USBH] epst t=60000 slot=3 dci=3 st=1 enq=28 n=7139 cc=13 deq=0x00b70000 #42
+[USBH] err t=119105 slot=3 step=X cc=36 try=1 act=reset #43
+[USBH] err t=119132 slot=3 step=X cc=36 try=1 act=reset #44
+[USBH] err t=119151 slot=3 step=X cc=36 try=1 act=reset #45
+[USBH] err t=119177 slot=3 step=X cc=36 try=1 act=disarm #46
+[USBH] port t=119293 hub=0.4 ev=disconnect speed=- st=0x0100 ch=0x0001 #47
+[USBH] gone t=119293 slot=3 reason=detach xfer=14354 #48
+[USBH] epst t=120000 slot=0 dci=3 st=1 enq=8 n=7 cc=1 deq=0x00b58000 #49
+[USBH] epst t=120000 slot=1 dci=3 st=1 enq=41 n=802 cc=1 deq=0x00b60000 #50
+[USBH] epst t=120000 slot=2 dci=3 st=1 enq=6 n=132 cc=1 deq=0x00b68000 #51
+[USBH] epst t=120000 slot=2 dci=5 st=1 enq=1 n=0 cc=0 deq=0x00b69000 #52
+[USBH] epst t=120000 slot=2 dci=7 st=1 enq=1 n=0 cc=0 deq=0x00b6a000 #53
+[USBH] port t=140032 hub=0.2 ev=connect speed=- st=0x0101 ch=0x0001 #54
+[USBH] port t=140287 hub=0.2 ev=reset speed=fs st=0x0103 ch=0x0010 #55
+[USBH] addr t=140300 slot=3 addr=4 speed=fs sctx=1 port=hub=0.2 #56
+[USBH] hid t=140306 slot=3 if=0 rd=skip #57
+[USBH] dev t=140306 slot=3 id=4 addr=4 speed=fs root=1 route=0x00002 parent=0.2 vid=0x0079 pid=0x181c bcd=0x0100 cls=0/0/0 mps0=64 cfg=1 len=41 #58
+[USBH] if t=140306 slot=3 if=0 cls=3/0/0 ep=0x81 mps=64 bint=8 ival=6 ring=A ce=1 #59
+[USBH] epst t=180000 slot=0 dci=3 st=1 enq=10 n=9 cc=1 deq=0x00b58000 #60
+[USBH] epst t=180000 slot=1 dci=3 st=1 enq=41 n=802 cc=1 deq=0x00b60000 #61
+[USBH] epst t=180000 slot=2 dci=3 st=1 enq=12 n=138 cc=1 deq=0x00b68000 #62
+[USBH] epst t=180000 slot=2 dci=5 st=1 enq=1 n=0 cc=0 deq=0x00b69000 #63
+[USBH] epst t=180000 slot=2 dci=7 st=1 enq=1 n=0 cc=0 deq=0x00b6a000 #64
+[USBH] epst t=180000 slot=3 dci=3 st=1 enq=20 n=4845 cc=13 deq=0x00b70000 #65
+[USBH] epst t=240000 slot=0 dci=3 st=1 enq=10 n=9 cc=1 deq=0x00b58000 #66
+[USBH] epst t=240000 slot=1 dci=3 st=1 enq=41 n=802 cc=1 deq=0x00b60000 #67
+[USBH] epst t=240000 slot=2 dci=3 st=1 enq=12 n=138 cc=1 deq=0x00b68000 #68
+[USBH] epst t=240000 slot=2 dci=5 st=1 enq=1 n=0 cc=0 deq=0x00b69000 #69
+[USBH] epst t=240000 slot=2 dci=7 st=1 enq=1 n=0 cc=0 deq=0x00b6a000 #70
+[USBH] epst t=240000 slot=3 dci=3 st=1 enq=115 n=12179 cc=13 deq=0x00b70000 #71
+[USBH] epst t=300000 slot=0 dci=3 st=1 enq=10 n=9 cc=1 deq=0x00b58000 #72
+[USBH] epst t=300000 slot=1 dci=3 st=1 enq=41 n=802 cc=1 deq=0x00b60000 #73
+[USBH] epst t=300000 slot=2 dci=3 st=1 enq=12 n=138 cc=1 deq=0x00b68000 #74
+[USBH] epst t=300000 slot=2 dci=5 st=1 enq=1 n=0 cc=0 deq=0x00b69000 #75
+[USBH] epst t=300000 slot=2 dci=7 st=1 enq=1 n=0 cc=0 deq=0x00b6a000 #76
+[USBH] epst t=300000 slot=3 dci=3 st=1 enq=74 n=19504 cc=13 deq=0x00b70000 #77
+[USBH] epst t=360000 slot=0 dci=3 st=1 enq=10 n=9 cc=1 deq=0x00b58000 #78
+[USBH] epst t=360000 slot=1 dci=3 st=1 enq=41 n=802 cc=1 deq=0x00b60000 #79
+[USBH] epst t=360000 slot=2 dci=3 st=1 enq=12 n=138 cc=1 deq=0x00b68000 #80
+[USBH] epst t=360000 slot=2 dci=5 st=1 enq=1 n=0 cc=0 deq=0x00b69000 #81
+[USBH] epst t=360000 slot=2 dci=7 st=1 enq=1 n=0 cc=0 deq=0x00b6a000 #82
+[USBH] epst t=360000 slot=3 dci=3 st=1 enq=36 n=26832 cc=13 deq=0x00b70000 #83
+[USBH] epst t=420000 slot=0 dci=3 st=1 enq=10 n=9 cc=1 deq=0x00b58000 #84
+[USBH] epst t=420000 slot=1 dci=3 st=1 enq=41 n=802 cc=1 deq=0x00b60000 #85
+[USBH] epst t=420000 slot=2 dci=3 st=1 enq=12 n=138 cc=1 deq=0x00b68000 #86
+[USBH] epst t=420000 slot=2 dci=5 st=1 enq=1 n=0 cc=0 deq=0x00b69000 #87
+[USBH] epst t=420000 slot=2 dci=7 st=1 enq=1 n=0 cc=0 deq=0x00b6a000 #88
+[USBH] epst t=420000 slot=3 dci=3 st=1 enq=2 n=34164 cc=13 deq=0x00b70000 #89
+[USBH] epst t=480000 slot=0 dci=3 st=1 enq=10 n=9 cc=1 deq=0x00b58000 #90
+[USBH] epst t=480000 slot=1 dci=3 st=1 enq=41 n=802 cc=1 deq=0x00b60000 #91
+[USBH] epst t=480000 slot=2 dci=3 st=1 enq=12 n=138 cc=1 deq=0x00b68000 #92
+[USBH] epst t=480000 slot=2 dci=5 st=1 enq=1 n=0 cc=0 deq=0x00b69000 #93
+[USBH] epst t=480000 slot=2 dci=7 st=1 enq=1 n=0 cc=0 deq=0x00b6a000 #94
+[USBH] epst t=480000 slot=3 dci=3 st=1 enq=91 n=41492 cc=13 deq=0x00b70000 #95

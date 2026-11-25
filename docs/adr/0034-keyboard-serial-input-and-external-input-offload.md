@@ -1132,6 +1132,8 @@ Unchanged, and restated so that Gate 2 can check them: the fields `{ver, seq, ty
 | R0566's check row M6 ("no Pi image links a unit") | amended by name when the units enter the Pi build behind the option | **P4** |
 | the default input source (D1's annotation above) | D the default, B the rollback | **P6** |
 
+> **[Annotated by ADR-0090 (R0568), RATIFIED by Francesco 2026-11-23 ("a: ratifico (Recommended)"); placed 2026-11-24.]** (ADR-0090 Amends row 10) The P3 row ("core 3 stays idle") is decided by ADR-0090: core 3's USB worker (D3, D4), its rule set U1-U12 (D4), in USB-host images only; ADR-0079 D1.3 and ADR-0084 D1.1 amended by its rows 1-2. The table above is not changed.
+
 > **[Annotated by ADR-0089 (R0567), RATIFIED by Francesco 2026-11-23 ("a: ratifico (D1 a) (Recommended)"); placed 2026-11-23.]** (ADR-0089 Amends row 3) The two **P2** rows above are decided by ADR-0089: the notify by D6 and its Amends row 1 (ADR-0084 D3.5 amended in place); the memory map by D3, the controller's DMA memory by D4. The form P2's Gate 0 chose is a new ADR. The other rows are unchanged.
 
 **A2 decides none of these.** Until each is ratified, the text it names stays true as written: in P1 the RP2040 is the only producer, UART0 the only link, core 3 idle.

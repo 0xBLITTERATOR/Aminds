@@ -1,0 +1,20 @@
+R0568 Gate 3 on A2 - spec 10.8 (b) on the S2b image: check_cck_structure.sh strict, B's F ELF (build_identity_r0568.sh's B = 74e5a65c,
+the shipped recipe) against the S2b ELF (ef6613bc, build_s2b_r0568.sh's first build). Exit 0: SAME STRUCTURE at SC1 and SC2. Verbatim:
+
+=== R0563 check_cck_structure: base a84c6bf7c1cd680d... /home/francesco/aminds-build/tmp/r0568a2/identity/B/F/aminds_rpi4_boot.elf
+                                candidate 5deca8879935a90c... /home/francesco/aminds-build/tmp/r0568a2/s2b/s2b-1/aminds_rpi4_boot.elf
+  [PASS] SC1 enter_one_cck.part.0: SAME STRUCTURE; 2800 instructions, the same masked sequence, all 539 internal branch targets equal
+  [PASS] SC2 enter_one_cck.lto_priv.0: SAME STRUCTURE; 64 instructions, the same masked sequence, all 12 internal branch targets equal
+  [PASS] SC2 enter_one_cck.constprop.0: SAME STRUCTURE; 72 instructions, the same masked sequence, all 13 internal branch targets equal
+  [PASS] SC2 am_bus_present: SAME STRUCTURE; 340 instructions, the same masked sequence, all 61 internal branch targets equal
+  [PASS] SC2 am_bus_settle.constprop.0: SAME STRUCTURE; 100 instructions, the same masked sequence, all 19 internal branch targets equal
+  [PASS] SC2 am_bus_instruction_boundary.constprop.0: SAME STRUCTURE; 144 instructions, the same masked sequence, all 27 internal branch targets equal
+  [PASS] SC2 am_bus_deliver_rows: SAME STRUCTURE; 260 instructions, the same masked sequence, all 39 internal branch targets equal
+  [PASS] SC2 cores_spin.lto_priv.0: SAME STRUCTURE; 208 instructions, the same masked sequence, all 35 internal branch targets equal
+  [PASS] SC2 bus_den_hand_over.lto_priv.0: SAME STRUCTURE; 228 instructions, the same masked sequence, all 16 internal branch targets equal
+  [PASS] SC2 am_memory_read16: SAME STRUCTURE; 140 instructions, the same masked sequence, all 37 internal branch targets equal
+  [PASS] SC2 am_memory_write16: SAME STRUCTURE; 128 instructions, the same masked sequence, all 34 internal branch targets equal
+  [info] SC3 guest_run_kickstart.constprop.0: 1988 -> 1988 instructions, 2 in changed regions
+  [info] SC3 am_bus_cpu_cycle: same structure; 220 instructions, the same masked sequence, all 37 internal branch targets equal
+  [info] SC3 ks_field.lto_priv.0: 1800 -> 1780 instructions, 761 in changed regions
+check_cck_structure: PASS

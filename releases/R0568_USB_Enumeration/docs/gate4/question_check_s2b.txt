@@ -1,0 +1,145 @@
+R0568 - QUESTION CHECK of docs/gate4/domanda_s2b.md (the S2b closing question), 2026-11-25
+=========================================================================================
+Rule: his "a", 2026-11-25 (a question with figures or premises is rechecked by an agent that did not write it).
+Checker: a fresh agent (Opus 5.5), which did not write the draft or s2b_record.md. Every figure was recomputed from:
+  - the board log /home/francesco/projects/Aminds/logs/r0568_s2b_usbhost.log (read with grep -a); its [USBH] records equal
+    docs/gate4/s2b_usbh_records.txt (cited below as #<seq>);
+  - the reader, re-run: python3 -I -B releases/R0568_USB_Enumeration/tests/target/read_s2.py <log> --demo si --kbd si
+    -> exit 1, output byte-identical to docs/gate4/s2b_reader_output.txt;
+  - specs/usb_host.md (T2-T6 :872-896; E15 rule 2, A5 :593-613);
+  - docs/gate4/sitting_plan_s2b.txt (H32-H35 :70-92; the outcome table :93-119);
+  - src/hal/rpi4/usb_enum.c (usbh_dropped :877, usbh_drop_add :889, its callers :573, :1226, :1266; E10 :1126-1141;
+    E15's skip :909);
+  - docs/gate4/s2_usbh_records.txt (S2), docs/gate4/risposte_s2b.md, NATIVE_USB_INPUT_MILESTONE_STATE.md :75-76,
+    Aminds_Strategic_Roadmap_v2.4.md :406-407.
+Nothing else was edited; nothing committed; the board not touched.
+
+-----------------------------------------------------------------------------------------------------------------------
+1. Counts and times - CONFIRMED
+   - mouse 802: last status line t=495s x=...1:802 (constant from t=110s).
+   - tastiera 138: last status line x=...2:138; epst slot 2 dci 3 n=138 from t=180000.
+   - joystick 14.354 before the unplug: #48 "gone t=119293 slot=3 reason=detach xfer=14354".
+   - unplug ~119 s: #47 disconnect hub=0.4 t=119293 (preceded by four cc 36 err records #43-#46, t=119105-119177).
+   - replug ~140 s: #54 connect hub=0.2 t=140032.
+   Extra figure, if wanted for "Ha mandato rapporti": the replugged 0079:181C counts 43.447 at the last status line
+   (t=495s, x=...3:43447).
+
+2. "All'accensione era il 0079:181C di S2" - CONFIRMED (by inference; the inference is sound)
+   - No dev record for the first enumeration: #28 addr t=1015 slot=3 hub=0.4, then #29-#31 (folded change, rd=dropped cc=6,
+     gone xfer=0); no #dev between.
+   - VID:PID is read at E10 (usb_enum.c:1139-1140, the device descriptor), before E11-E14 and before E15's request; so
+     usbh_drop_add((vid<<16)|pid) at :1226/:1266 adds the identity read at THAT enumeration.
+   - Only three callers of usbh_drop_add: :1226 and :1266 (each logs a rd=dropped record first: only #30 in the log) and
+     :573 (the late drop: requires d->rdstall, set only by usbh_e15_stall_kept, which logs rd=stall; no rd=stall in the
+     log). The list lives in usbh_state (BSS, one boot). lost=0 in all 99 status lines; G1: 95 records in sequence.
+   - So the single entry is #30's device, and #57 "rd=skip" for 0079:181C (#58) proves that entry was 0079:181C. Nothing
+     else could have put it there.
+   - Optional precision for him (the log does not print it directly):
+     "All'accensione era il 0079:181C di S2 (il log non stampa la sua identità: lo dice la lista dei saltati, dove solo
+     quel primo stacco poteva metterlo)."
+
+3. "si è staccato da solo alla richiesta del descrittore, come previsto da H32" - OVERSTATED
+   - H32's CONFIRMED sign (sitting_plan_s2b.txt :70-72): "hid ... rd=dropped cc=6 entro un secondo, poi gone ...
+     reason=detach, un reset della stessa porta e una nuova enumerazione con rd=skip".
+   - The log: #30 rd=dropped cc=6 (t=1259, within 1 s of #28 addr t=1015), #31 gone detach, #32 reset hub=0.4 - the first
+     three parts match. The fourth does not: the re-enumeration (#33-#35) was NOT rd=skip; the descriptor was asked and
+     answered (#34 rdlen=49) under a different identity (#35 0738:2217). Neither of H32's REFUTED branches occurred either.
+     H32 is therefore neither confirmed nor refuted; the reader prints it INFO.
+   - The reader's H32 line is itself misleading: "INFO the joystick answers its report descriptor (rd=skip)". It looks for
+     0079:181C's dev records, finds only the replug's on hub=0.2 (#58), takes that as the "first enumeration" and prints its
+     rd=skip as "answers" (read_s2.py :196-205, :225). It never evaluates the hub=0.4 signature. A reader-text defect, to be
+     recorded; it does not change T-rows.
+   - "da solo alla richiesta": the log shows a folded change (#29 st=0x0101, connected not enabled, ch=0x0001) during
+     E15's wait; that is observed. That the request CAUSED it remains H32's deduction.
+   Corrected wording:
+     "All'accensione era il 0079:181C di S2. Mentre aspettava la risposta alla richiesta del suo descrittore si è staccato
+     da solo, come H32 prevedeva; ma non è tornato come H32 prevedeva (con la richiesta saltata): è tornato come 0738:2217,
+     gli è stato chiesto il descrittore e ha risposto. H32 non è quindi né confermata né smentita."
+
+4. Replug: not asked its descriptor because of rule 2, stayed 0079:181C, sent reports - CONFIRMED
+   - #57 "hid t=140306 slot=3 if=0 rd=skip", #58 dev 0079:181c parent=0.2; no later gone/port record for it; reports
+     85 at t=140s up to 43.447 at t=495s.
+   - "regola 2 dell'A2": spec :596-613 (A5, "A2.1 rule 2") is the text that names rd=skip, and the boot entry came by
+     rule 2's wait (a STALL behind a TT, cc=6, then the disconnect: usb_enum.c :1249-1268). Fair.
+
+5. The ratified spec names the joystick 0079:181C if present; that is why T4/T5 fail - CONFIRMED
+   - spec :878-880: "joystick = VID:PID 0079:181C or the remaining one ... T3-T5 use the joystick as named here
+     (0079:181C if present, else the device he unplugged ...)".
+   - T4 (:885): gone reason=detach for the joystick's slot at t > 20 s. 0079:181C's only gone is #31 at t=1259 (< 20 s);
+     the gone at t=119293 (#48) is 0738:2217's. T5 (:886) is defined "after T4's record", so it fails with T4.
+     Reader: read_s2.py :398-404, same reading.
+
+6. The decided outcome table has no row for this case - CONFIRMED, but INCOMPLETE
+   - Table :93-117: no row with FAIL T4; the joystick row (:106-107) needs H32 REFUTED, not the case.
+   - The plan does say what follows a VALID boot not in the table (:118-119): "Per ogni avvio VALIDO non si ripete niente:
+     il log dice dove si è fermato, e ti propongo io la correzione con la sua seduta." Option a (no sitting) departs from
+     that default; he should see it.
+   Corrected wording (add after the sentence):
+     "La tabella degli esiti decisa prima della seduta non ha una riga per questo caso. Il piano dice solo, per ogni avvio
+     valido, che non si ripete l'avvio e che ti propongo la correzione con la sua seduta."
+
+7. All other rows pass - CONFIRMED (with notes on H rows that decide nothing)
+   - PASS: G1, B1, B2 (t=495s), P1, C1, C2, C3 (stk=560), T1, T2, T3, T6, D. INFO: U7, L (99 windows), KBD, CMDN, CMD0, PSI.
+     No H row REFUTED.
+   - Not used by the draft, but recorded: H33 CONFIRMED is lenient. H33's sign (:75-77) needs "un dispositivo con lo stesso
+     VID:PID sulla stessa porta"; the reader defaults "same" to true when the earlier enumeration has no dev record
+     (read_s2.py :246-247, want=None), and by item 2 the identity changed (0079:181C -> 0738:2217). Strictly H33 is INFO
+     here; s2b_record.md :28 inherits the CONFIRMED. H22 prints "the replug on None" (the replug is on hub=0.2, #54).
+   - Not in the brief's list but in the summary - "La tastiera, muta in S2, ora funziona: la correzione A2 regge." -
+     OVERSTATED. The 138 reports are all on DCI 3 (if0, the boot keyboard, ring A), which S2 also armed (S2 #24) and which
+     counted 0 there; the interfaces A2 newly armed (DCI 7, if2) count 0 in S2b; DCI 5 also 0. S2b's sheet also had the
+     keyboard switched on and paired ("sì"), which in S2 was not observed (risposte_s2.md). The log does not separate A2
+     from that.
+     Corrected wording:
+     "La tastiera, muta in S2, ora manda rapporti (138, tutti dalla prima interfaccia, che era attiva anche in S2; la terza,
+     attivata dall'A2, resta a zero). Se la differenza sia l'A2 o la tastiera accesa e associata, il log non lo dice."
+
+8. Option a: the amended rule makes T4/T5 pass on this same log - OVERSTATED (T5's wording must be amended too)
+   - With the joystick = "the device with the unplug after 20 s" = slot 3 as 0738:2217 (#48 t=119293): T4 PASSES.
+   - T5 as written (:886): "a dev record with the joystick's VID:PID (or, without one, its class triples)". The joystick's
+     VID:PID would be 0738:2217; the replug's dev record is 0079:181C (#58). The class-triple clause applies only "without
+     one" (a VID:PID): it has one. T5 FAILS as written. The reader matches a single id (read_s2.py :402), so it fails too.
+   - So option a needs T2's naming AND T5's matching amended (e.g. "a new enumeration on the hub after T4's record that is
+     none of the other two devices"), and read_s2.py changed (name(), T4, T5) with its self-test cases - not paper only.
+   - Note for him: this changes a ratified PASS rule after seeing the FAIL, on the same log; the draft should say so plainly.
+   Corrected option a text:
+     "a: correggo la regola del nome e rileggo lo stesso log (Recommended)": "Un emendamento della specifica: il joystick è
+     il dispositivo che hai staccato, cioè quello con lo stacco dopo i 20 secondi, qualunque identità abbia; e T5 accetta
+     al riattacco un'identità diversa (oggi chiede lo stesso VID:PID). Cambia anche il lettore (read_s2.py) con i suoi casi
+     di prova. Poi revisione alla cieca, la tua ratifica e la rilettura dello stesso log, senza un'altra seduta. È una
+     regola cambiata dopo aver visto l'esito. Le due identità si studiano in P5. Costo: un passaggio di carta e una
+     modifica al lettore, nessun avvio."
+
+9. Option c: "una modifica al codice prima" - CONFIRMED, but UNDERSTATED
+   - The skip happens only for a VID:PID on the dropped list (usb_enum.c :909), and the list starts empty at every boot
+     (usbh_state, BSS); the first enumeration always asks. "Never ask the joystick" needs new code (e.g. a pre-listed
+     0079:181C), and by Architecture before implementation a spec amendment first, with its blind review and his
+     ratification, as A2 had.
+   Corrected wording:
+     "Costo: un avvio in più, contro la regola di ridurre i run sulla scheda; e prima un emendamento della specifica, con
+     la revisione alla cieca e la tua ratifica, e la modifica al codice (oggi la richiesta si salta solo per un'identità
+     già staccata in quell'avvio)."
+
+10. S2's same self-detach at ~1258 ms on hub 0.4 (the record's claim; not in the question) - CONFIRMED, with a nuance
+   - S2 #35 "port t=1258 hub=0.4 ev=connect st=0x0101 ch=0x0001", not acted on (no gone until #37 t=86776). Also S2 #48
+     t=90360 after the S2 replug.
+   - Nuance: in S2 the request had already completed STALL (#28 rd=stall t=1021, then four cc 36, #31-#34) 237 ms before
+     the change; it was not pending. In all three cases (S2 boot, S2 replug, S2b boot) the change falls ~256 ms after the
+     port reset (1002->1258, 90104->90360, 1003->1259). Consistent with H32; also consistent with a timing tied to the
+     reset. Not needed in the question.
+
+11. Extra (premise in the summary and in option a): "riguarda P4, il filo virtuale" / "si studiano in P4" - WRONG
+   - NATIVE_USB_INPUT_MILESTONE_STATE.md :75-76 and Roadmap v2.4 :406-407: P4 is the keyboard end to end (the virtual wire
+     is born there); the joystick by its report descriptor and the Competition Pro on the VL805 (U7) are P5's, which may
+     merge into P4 by his decision at P4's Gate 0.
+   Corrected wording:
+     "Quale identità e quale formato di rapporto leggerà l'Amiga riguarda P5 (mouse e joystick), che può confluire in P4
+     per tua decisione al Gate 0 di P4."
+     (And in option a: "Le due identità si studiano in P5.")
+   - Related fact for P5, if useful: 0079:181C's report descriptor has never been read on the VL805 (S2: rd=stall; S2b:
+     rd=dropped at boot, rd=skip at the replug); only 0738:2217's was (49 bytes, #34).
+
+SUMMARY: not CONFIRMED - 3 (OVERSTATED: "come previsto da H32"), 6 (incomplete: the plan's valid-boot clause),
+7-extra (OVERSTATED: "la correzione A2 regge" for the keyboard; H33 lenient in the reader), 8 (OVERSTATED: T5 must be
+amended too, and the reader), 9 (UNDERSTATED: a spec amendment before the code), 11 (WRONG: P4 -> P5).
+CONFIRMED: 1, 2, 4, 5, 10.

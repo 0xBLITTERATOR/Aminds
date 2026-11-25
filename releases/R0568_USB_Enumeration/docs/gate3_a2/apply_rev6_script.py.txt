@@ -1,0 +1,90 @@
+#!/usr/bin/env python3
+"""Apply specs/usb_host_rev6_delta.txt (A1-A24, B5-B9; A25 NOT applied: his "a: no, niente richiesta in P3 (Recommended)")
+to specs/usb_host.md revision 5 (the file as at 079af466, unchanged to the A2 ratification). Revision 5's method: every
+anchor checked against its line number AND its text before anything is written; applied bottom-up. Per the delta's own
+status ("each change a dated note 'Revision 6 (A2.n): ...' where it stands, the text above it not removed") every item is a
+dated note carrying the delta's text AS RATIFIED, placed after the last line of the text it amends; only the status line
+(A1) and the revision log (A23) are new text. Part B is carried as 11.1b (B9), 11.2b (B5, B7), 11.3's N36-N49 (B6) and
+section 12's K77-K100 (B8). Usage: python3 apply_rev6_script.py <usb_host.md> <usb_host_rev6_delta.txt>"""
+import re, sys
+spec_p, delta_p = sys.argv[1], sys.argv[2]
+S = open(spec_p, encoding='utf-8').read().split('\n')
+D = open(delta_p, encoding='utf-8').read().split('\n')
+DATE = '2026-11-25'
+WORDS = '"a: ratifico (Recommended)"'
+
+def item(id_):
+    """the delta's lines of item id_ (header included) up to the next item, part header or the revision log"""
+    start = None
+    for i, l in enumerate(D):
+        if re.match(r'^%s\s' % re.escape(id_), l):
+            start = i
+            break
+    assert start is not None, id_
+    end = start + 1
+    while end < len(D) and not re.match(r'^(A\d+|B\d)\s', D[end]) and not D[end].startswith('PART') \
+            and not D[end].startswith('REVISION LOG'):
+        end += 1
+    while D[end - 1].strip() == '' or set(D[end - 1].strip()) <= set('-'):
+        end -= 1
+    return D[start:end]
+
+def note(ids, a2, indent='  '):
+    head = '%s[Revision 6 (%s), %s, ADR-0090 Amendment A2 RATIFIED %s (%s); the delta\'s %s as ratified:]' % (
+        indent, a2, DATE, DATE, WORDS, ', '.join(ids))
+    out = [head]
+    for id_ in ids:
+        for l in item(id_):
+            out.append((indent + '  ' + l) if l.strip() else '')
+    return out
+
+ops = []
+def after(n, expect, new):
+    ops.append((n, expect, new))
+
+after(3, '', [
+    'Status: revision 6, %s, after S2 (FAIL (T3, T5), docs/gate4/s2_record.md) and ADR-0090 Amendment A2, RATIFIED by' % DATE,
+    'Francesco %s (%s; draft 3 at e8ff0e39; his Q2 "a: no, niente richiesta in P3 (Recommended)", Q3 "c: T3 sempre sui' % (DATE, WORDS),
+    'tre (Recommended)"; docs/gate4/risposte_s2.md); revision 6 = revision 5 plus specs/usb_host_rev6_delta.txt (A1-A24,',
+    'B5-B9), applied here at Gate 3 (%s) as dated notes where each item stands; A25 (E15a SET_PROTOCOL, N50, K101) NOT' % DATE,
+    'applied, by his Q2 a. Revision 5\'s status, as its history:'])
+after(216, '  [P2:H13]), checked through usbh_hw_dma_ok', note(['A2'], 'A2.3'))
+after(224, '  list (at most 8); the start parameters.', note(['A3'], 'A2.1, A2.3, A2.4'))
+after(537, '  E1  the port\'s connection seen (6.10)', note(['A24'], 'A2.1', indent='      '))
+after(567, '      their Endpoint Contexts (D11.1); Configure Endpoint;', note(['A4'], 'A2.3', indent='      '))
+after(571, '      1 s of the request: rd=dropped, the VID:PID added', note(['A5'], 'A2.1 rule 2', indent='      ') + [
+    '      [Revision 6, %s: the delta\'s A25 (an E15a sending SET_PROTOCOL to the boot-subclass interfaces, N50, K101) is NOT' % DATE,
+    '      APPLIED: his answer to A2-vi, "a: no, niente richiesta in P3 (Recommended)"; P3 sends no HID class request (A2.6 (a)).]'])
+after(572, '  E16 rings A/B: one Normal TRB each (6.8)', note(['A6'], 'A2.3, A2.4', indent='      '))
+after(601, '      wPortStatus/wPortChange bit 5 masked;', note(['A8'], 'A2.1', indent='      '))
+after(606, '      deep note (a hub of more than 14 ports never reaches H9: H2).', note(['A7'], 'A2.1 rule 1', indent='      '))
+after(621, '  at the next enqueue (past the Link, cycle toggled)', note(['A10'], 'A2.3, A2.4'))
+after(638, '  stat.late++, dropped. The internal hub\'s own disconnect', note(['A9'], 'A2.1'))
+after(646, '    disarmed, err record act=disarm.', note(['A11'], 'A2.2', indent='    '))
+after(676, '  case. Once done, never again.', [''] + ['6.13 THE EPST SNAPSHOTS (new in revision 6; A2.4 (2), THE SESSION\'S CHOICE (A2-iii)):'] +
+      note(['A12'], 'A2.4'))
+after(727, '  Every record line ends " #<seq>"', note(['A13'], 'A2.1, A2.3, A2.4'))
+after(841, '  (section 12; revision 4, Gate 2 N3-5; revision 5, A24).', note(['A14'], 'A2.5, A2.7'))
+after(870, '    R0566\'s and R0567\'s); run at Gate 3 and Gate 4.', note(['A16'], 'A2.3'))
+after(1049, '     against 6-7 and pinned by sha256, as revision 4 says.', [''] +
+      ['11.1b Revision 6\'s fake (A17; the delta\'s B9, carried here as written):'] + note(['A17', 'B9'], 'A2.8'))
+after(1112, '     (f) no PCIe literal), T-ID2, section 10\'s frozen checks', [''] +
+      ['11.2b Revision 6\'s rows (the delta\'s A15, B5 and B7, carried here as written):'] + note(['A15', 'B5', 'B7'], 'A2.7, A2.8'))
+after(1199, '      TRB, an Input Context or a DCBAA entry, or any civac', note(['A18', 'B6'], 'A2.8'))
+after(1289, 'every path after the call reaches the flag;', [''] + note(['A19', 'B8'], 'A2.8', indent=''))
+after(1324, '      "PSIC = 0", replaced by A1.3; D15.5\'s stacked rule', note(['A20'], 'A2', indent='      '))
+after(1348, '   sitting is his (revision 5, A35).', note(['A21'], 'A2.5', indent='   '))
+after(1363, '  (check_cores_board_structure.sh S1); the rule-L method', note(['A22'], 'A2\'s Register'))
+after(1367, '----------------', ['', '- Revision 6 (%s, ADR-0090 A2 ratified %s, %s; Q2 "a: no, niente richiesta in P3' % (DATE, DATE, WORDS),
+      '  (Recommended)", Q3 "c: T3 sempre sui tre (Recommended)"): A1-A24 and B5-B9 of specs/usb_host_rev6_delta.txt (draft 3),',
+      '  each a dated note where it stands, the text above it not removed; Part B carried as 11.1b (B9), 11.2b (A15, B5, B7),',
+      '  11.3\'s N36-N49 (B6) and section 12\'s K77-K100 (B8). A25 not applied (his Q2 a). Applied at Gate 3 by a script,',
+      '  every anchor checked against revision 5\'s line and text (docs/gate3_a2/apply_rev6_script.py.txt).'])
+
+for n, expect, new in ops:
+    got = S[n - 1]
+    assert got.startswith(expect) if expect else got == '', (n, expect, got[:90])
+for n, expect, new in sorted(ops, key=lambda o: -o[0]):
+    S[n:n] = new
+open(spec_p, 'w', encoding='utf-8').write('\n'.join(S))
+print('revision 6 applied: %d anchored insertions' % len(ops))

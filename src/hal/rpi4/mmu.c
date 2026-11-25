@@ -16,7 +16,7 @@
 #include "mmu.h"
 #include <stdint.h>
 #include <stddef.h>
-#ifdef AM_USB_PROBE
+#if defined(AM_USB_PROBE) || defined(AM_CORES_USB)    /* R0568 (ADR-0090 Amends row 7): the probe or the USB host */
 #include "pcie_rpi4.h"   /* R0567 (ADR-0089 D3): the one definition of the PCIe path's addresses */
 #endif
 
@@ -99,7 +99,7 @@ static uint64_t device_block(uint64_t pa)
               | DESC_PXN | DESC_UXN;
 }
 
-#ifdef AM_USB_PROBE
+#if defined(AM_USB_PROBE) || defined(AM_CORES_USB)    /* R0568 (ADR-0090 Amends row 7): the probe or the USB host */
 /*
  * R0567 (ADR-0089 D3, RATIFIED by Francesco 2026-11-23, "a: ratifico (D1 a) (Recommended)"; its Amends row 5): THE PROBE IMAGE'S TWO
  * DEVICE BLOCKS, every value derived from pcie_rpi4.h's one definition of each address (Gate 2 C-4). Nothing else of this file changes:
@@ -147,7 +147,7 @@ static void build_tables(void)
                               : device_block(pa);
     }
     g_level1[3] = (uint64_t)(uintptr_t)g_level2_top | DESC_TYPE_TABLE;
-#ifdef AM_USB_PROBE
+#if defined(AM_USB_PROBE) || defined(AM_CORES_USB)    /* R0568 (ADR-0090 Amends row 7): the probe or the USB host */
     /* R0567 (ADR-0089 D3): the probe image only - the PCIe root complex's 2 MiB block and the 1 GiB block
      * holding the outbound window, Device-nGnRnE like every peripheral */
     g_level2_top[USBP_L2_RC_INDEX] = device_block(USBP_RC_BLOCK_PA);   /* 490: 0xFD400000 */

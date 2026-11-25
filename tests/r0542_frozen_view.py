@@ -43,6 +43,15 @@
 # [Annotated by ADR-0092 (R0571), RATIFIED by Francesco 2026-11-24 ("a: ratifico (Recommended)"); spec 1.3, 1.2: a FOURTEENTH LAYER.
 # pre_r0542 now takes R0571's declared patch off first for src/hal/rpi4/CMakeLists.txt (R0571_DECLARED below: the refusal of
 # AMINDS_EXT_DRIVES with AMINDS_DISK_MENU and the parser's source under the option). No caller changes. The text above is not removed.]
+# [Annotated by ADR-0090 (R0568), RATIFIED by Francesco 2026-11-23 ("a: ratifico (Recommended)"), with Amendment A1 RATIFIED 2026-11-24; spec
+# revision 5, 10.1: a THIRTEENTH LAYER at R0568's Gate 3 base (734a6218: R0567's was the twelfth, none integrated between), a FIFTEENTH at its integration after R0570's and R0571's layers (ADR-0092 D13.3, the order inverted; its patches re-cut against the text that carries theirs). pre_r0542
+# now takes R0568's declared patch off first, before R0571's, for mmu.c (the two directive lines R0568 widens - three at the merged text, the
+# include of pcie_rpi4.h having its own block), main.c (its four AM_CORES_USB hunks, which sit beside R0567's and would break its zero-fuzz
+# reverse), src/hal/rpi4/CMakeLists.txt (the option, its refusals, banner token, definition and sources) and tests/check_smp_release.sh (R13 and
+# R15 read smp_usb_worker.S, spec 10.4; the file is pinned through the view by check_smp_barrier.sh's unflip). Its readers: check_smp_release.sh
+# R8, check_smp_barrier.sh B11/B12 and check_smp_flip.sh F3. smp_entry.S and guest.c need no layer: their hunks are under AM_CORES_USB, which
+# mechanism (1) resolves OFF. The patches are cut by git diff --abbrev=7 against fd3b5fe7 (whose four files are 734a6218's) and RE-CUT in any
+# commit that edits the file, the previous pin recorded where it moves. No caller changes. The text above is not removed.]
 import hashlib, os, re, subprocess, tempfile
 
 DECLARED = {   # rel path -> sha256 of releases/R0542_Denise_Core1_Board/tests/host/declared/<rel with / as __>.patch
@@ -507,8 +516,35 @@ def undo_r0570(root, rel, data):
         subprocess.run(["rm", "-rf", d])
 
 
+R0568_DECLARED = {   # [ADR-0090 (R0568), RATIFIED by Francesco 2026-11-23 ("a: ratifico (Recommended)"); releases/R0568_USB_Enumeration/specs/usb_host.md 10.1] rel path -> sha256 of releases/R0568_USB_Enumeration/tests/host/declared/<rel with / as __>.patch
+    "src/hal/rpi4/mmu.c": "c7ddad4359b2a1d60aabf165b864719ec1e3c7c4fd55a3f834b3f1f63f3fc754",
+    "src/hal/rpi4/main.c": "faed338677ea07a5fe9fdbe60ab10e430d129fd8d6b0d33d97d2a7c0af216cf4",
+    "src/hal/rpi4/CMakeLists.txt": "23dd81daa06b78a591ec00064a62c098da83762b160634648ae06833e64fda12",
+    "tests/check_smp_release.sh": "b6ee7f77119d0127de49c95675cdced4a95fa9aae24c234c8984a0a8827da88e",
+}
+
+
+def undo_r0568(root, rel, data):
+    """R0568's declared patch (the USB host's edits of mmu.c, main.c, the board CMakeLists and check_smp_release.sh) reverse-applied with zero fuzz, or None (missing, pin wrong, or no fit)."""
+    pf = os.path.join(root, "releases/R0568_USB_Enumeration/tests/host/declared", rel.replace("/", "__") + ".patch")
+    if not os.path.exists(pf) or hashlib.sha256(open(pf, "rb").read()).hexdigest() != R0568_DECLARED[rel]:
+        return None
+    d = tempfile.mkdtemp(prefix="r0568_undo.")
+    try:
+        cur = os.path.join(d, "cur"); out = os.path.join(d, "out")
+        open(cur, "wb").write(data)
+        r = subprocess.run(["patch", "-R", "-F", "0", "-s", "-f", "-o", out, cur, pf], capture_output=True)
+        return open(out, "rb").read() if r.returncode == 0 else None
+    finally:
+        subprocess.run(["rm", "-rf", d])
+
+
 def pre_r0542(root, rel, data):
     """the file's bytes as they were before R0542 (bytes in, bytes or None out); [Annotated by ADR-0082 (R0543)] R0543's declared patch, where it has one, comes off first (the third layer). [Annotated by ADR-0084 (R0546)] R0546's, where it has one, comes off before it (the fourth layer)."""
+    if rel in R0568_DECLARED:   # [Annotated by ADR-0090 (R0568), RATIFIED by Francesco 2026-11-23] a FIFTEENTH LAYER, the very first (R0568 integrated after R0570 and R0571, ADR-0092 D13.3; its patches re-cut against the text that carries theirs): the USB host's declared patch of mmu.c, main.c, the board CMakeLists and check_smp_release.sh comes off before R0571's
+        data = undo_r0568(root, rel, data)
+        if data is None:
+            return None
     if rel in R0571_OFF:        # [Annotated by ADR-0092 (R0571)] the FOURTEENTH LAYER for R0571's C and header files: their AM_EXT_DRIVES OFF view
         data = off_r0571(data)
         if data is None:
