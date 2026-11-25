@@ -1,4 +1,4 @@
-R0571 Gate 3 - the mutants, FIRST RUN at 6dd584f1 (38 run, 33 killed; X13, X16, X26 BUILD FAILED and unprinted (a runner defect), X19 and C5 survived; each cause in docs/gate3_record.txt section 7)
+R0571 Gate 3 - the mutants, FIRST RUN at 6dd584f1 (38 run, 33 killed; X13, X16, X26 BUILD FAILED and unprinted (a runner defect), X19 and C5 survived; each cause in docs/gate3_record.md section 7)
 === mutate_r0571.sh at 6dd584f1dc23 ===
   X1    KILLED                     T-CFG exit 1     the parser accepts external 4
   X2    KILLED                     T-CFG exit 1     a bad line skipped instead of refusing the file

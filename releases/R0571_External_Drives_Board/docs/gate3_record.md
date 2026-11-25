@@ -23,12 +23,12 @@ executable (placed after :980, away from R0568's :988 hunk). R0568's branch was 
 ======================================================================
 1. COMMITS (each pushed to origin r0571-gate0)
 ======================================================================
-caa0632f  Gate 1 placement: docs/adr/0092-external-drives-board.txt (to be renamed .md), the Amends rows in place (ADR-0059 A4, ADR-0070 A2,
+caa0632f  Gate 1 placement: docs/adr/0092-external-drives-board.md (to be renamed .md), the Amends rows in place (ADR-0059 A4, ADR-0070 A2,
           ADR-0071 A1, ADR-0084 D3.5 placed text; annotations in ADR-0068 A2, ADR-0091 D2.4 and D3.4, ADR-0020 D1, ADR-0086 D7.2 and D7.6;
           R0570's Gate 0 record's dated note), the Release Document, the state file (stale "Where it stands" fixed by a dated note; R0571's
           register rows). Script: docs/gate1/place_adr0092_script.py.txt (with its recorded fix of the ADR-0020 note's position).
 3f247423  tests first: T-CFG, T-STOR (+ make_xd_images.sh), T-BOOT (check_xd_boot.sh), T-PON/T-SWAP-XD/T-W1 (test_xd_driver.c +
-          extract_xd_driver.sh), xd_off_view.py; docs/gate3/tests_on_base.txt (on B the C tests do not compile, the extraction finds no XD
+          extract_xd_driver.sh), xd_off_view.py; docs/gate3/tests_on_base.md (on B the C tests do not compile, the extraction finds no XD
           block, check_xd_boot fails ten rows).
 b496aa5c  the code (section 3) and the checks amended where they live (section 5).
 2a9b0335  the ROM-reading programs and scripts (xd_life_r0571.c, test_xd_hash.c, rx_r0571.sh, bss_hotloop_r0571.sh, build_identity_r0571.sh,
@@ -44,12 +44,12 @@ cc9506e0  two test-authoring fixes (T-HASH's capture rewrite, T-RX's X2) and the
 13.3 T-BOOT     check_xd_boot.sh: 16 rows PASS (B1-B6 in the XD and default views); on B: FAIL (ten rows; tests_on_base.txt).
 13.3a T-LIFE    xd_life_r0571 life, Kickstart 1.3, 200 fields: (i) forward self-test/shutdown then each of the four PAL objects, (ii) reverse
                 df1_df3/shutdown then am_machine_init: every one of 62,495 barriers equal to a fresh composition's, five lifetimes PASS
-                (docs/gate3/life_record.txt).
+                (docs/gate3/life_record.md).
 13.4 T-STOR     test_xd_storage: 51 checks, 0 failures, on four FAT32 images built by script (synthetic payloads): records, identity, read.
 13.5 T-PON      test_xd_driver (the board's own text extracted): DF1 present/absent/load-fail/insert-refused/in DF0 (exact and case
                 variant)/in DF1; C-3 a (DF0's load failing and its insert refused leave DF1 loaded); the profile unchanged; DF0's lines equal
                 the DEFAULT view of the same extracted ks_storage_load (four cases).
-13.5a K-DF1ONLY recorded, not asserted (docs/gate3/df1only_record.txt): a500_pal_df1, DF0 EMPTY, the Workbench 1.3 diskette in DF1, 6,000
+13.5a K-DF1ONLY recorded, not asserted (docs/gate3/df1only_record.md): a500_pal_df1, DF0 EMPTY, the Workbench 1.3 diskette in DF1, 6,000
                 fields: DF1 identified at field 104 (its 34 select falls all in that burst), NEVER selected again, no step, no track read,
                 its CHNG* never cleared; DF0 empty; the frame hash last changed at field 207 (stable for the remaining 5,793 fields: Kickstart's
                 insert-a-disk screen, by the hash's stability, no pixel); free memory 975,656 bytes (chip 476,944, other 498,712) from field
@@ -64,14 +64,14 @@ cc9506e0  two test-authoring fixes (T-HASH's capture rewrite, T-RX's X2) and the
                 failure pending while DF0's commit lands, retried on DF1's own cadence. test_xd_driver total: 88 checks, 0 failures.
 13.8 T-HASH     test_xd_hash (R0522's T3 harness included unchanged, two hooks): PASS over 131 fields (13,259 script events) with the DF1
                 ADF; another DF1 ADF REFUSED; DF1 ADF omitted REFUSED; [XD] naming a500_pal_df1_df2: FAIL at field 0 (F-HASH-PROF); an
-                inconsistent [XD] line REFUSED (docs/gate3/hash_record.txt). board_compare.sh --selftest: 30 of 30 (20 R0542 cases unchanged
+                inconsistent [XD] line REFUSED (docs/gate3/hash_record.md). board_compare.sh --selftest: 30 of 30 (20 R0542 cases unchanged
                 plus 10 XD cases).
 13.9 T-RX       rx_r0571.sh, 300 fields: X1 frame/audio equal to a field-0 script insert; X2 the first barrier holds DF1 (F-RX); X3 the
                 manifest's DF1 line; X4 exit 2 outside the profile; X5 refexport_xd (a500_pal) = refexport_new byte for byte.
-13.10 T-BSS/H1  bss_hotloop_r0571.sh: see docs/gate3/bss_record.txt (section 6).
-13.11 mutants   mutate_r0571.sh: see docs/gate3/mutants_record.txt (section 7).
-13.1 identity   build_identity_r0571.sh: see docs/gate3/identity_record.txt (section 8).
-13.12 verify    see docs/gate3/verify_record.txt (section 9).
+13.10 T-BSS/H1  bss_hotloop_r0571.sh: see docs/gate3/bss_record.md (section 6).
+13.11 mutants   mutate_r0571.sh: see docs/gate3/mutants_record.md (section 7).
+13.1 identity   build_identity_r0571.sh: see docs/gate3/identity_record.md (section 8).
+13.12 verify    see docs/gate3/verify_record.md (section 9).
 Also: xd_off_view.py --check (spec 1.1): every edited src/hal and tools file's AM_EXT_DRIVES OFF view equals the base's OFF view (12 files
 PASS; two new files). Registered as ctest r0571_off_view, not in the verify (it guards this release's diff against B, as R0570's
 check_xd_hunks.sh did; to be retired at the freeze).
@@ -167,7 +167,7 @@ flagged lines were false positives of the pre-scan's grep (a [FAIL] inside a kil
 partial host build had not built.
 
 ======================================================================
-6. T-BSS AND H1 (spec 13.10; docs/gate3/bss_record.txt, first run bss_record_run1.txt)
+6. T-BSS AND H1 (spec 13.10; docs/gate3/bss_record.md, first run bss_record_run1.txt)
 ======================================================================
 First run (cc9506e0): the XD board-hash image did NOT compile (ks_xd_tag unused there, -Werror) - a real defect of the code, fixed at
 18d34f01 (ks_xd_tag under #ifndef AMINDS_BOARD_HASH). Second run (18d34f01): T-BSS PASS - the XD F image (.bss 18,371,264 B; g_machine
@@ -179,7 +179,7 @@ differing); am_bus_cpu_cycle, am_bus_instruction_boundary.constprop.0 and the tw
 differing (addresses and layout). The obligation stays P3's (R-XD-HOTLOOP).
 
 ======================================================================
-7. THE MUTANTS (spec 13.11; docs/gate3/mutants_record.txt)
+7. THE MUTANTS (spec 13.11; docs/gate3/mutants_record.md)
 ======================================================================
 Final full run at 82235eba: 39 run (X1-X31 without X27b, plus X28b, X28c, X19b, and C1-C5), 38 KILLED, X19 SURVIVED; X19h (b22f0e75):
 SURVIVED. X27b does not apply (C-3 b was not chosen).
@@ -195,7 +195,7 @@ whole after the request block; ks_dm_apply by its definition line); C5 ran xd_of
 check called main.c "new" (fixed: XDOFF_GIT). Each defect was the test's, not the code's.
 
 ======================================================================
-8. THE IDENTITY (spec 13.1, acceptance 1; docs/gate3/identity_record.txt)
+8. THE IDENTITY (spec 13.1, acceptance 1; docs/gate3/identity_record.md)
 ======================================================================
 build_identity_r0571.sh f7e2a83e 6dd584f1 (R0570's script by citation, plus P-3; it never reads the delivery directory): PASS, 28 rows.
 F kernel8.img cmp-identical at B and R, 955,620 B, sha256 daf1645b552206406cac621abf6eec9b7b48480a770aab1a3cf9dda6dfbb8c0a = the shipped
@@ -204,7 +204,7 @@ refexport and refexport_new identical after objcopy --strip-debug -R .note.gnu.b
 output on F identical (57 lines, 41 PASS, 0 FAIL). The commits after 6dd584f1 change only releases/R0571_External_Drives_Board/tests,
 its records and the mutation runner (git diff 6dd584f1 HEAD -- src include tools CMakeLists.txt tests: see section 9).
 ======================================================================
-9. THE FULL VERIFY (spec 13.12; docs/gate3/verify_record.txt)
+9. THE FULL VERIFY (spec 13.12; docs/gate3/verify_record.md)
 ======================================================================
 One attempt, on a clean clone of 110dedeb (the commits after it are records only), alone under the lock: QUEUED/START 2026-11-25 14:10:52,
 END 15:49:04, VERIFY_EXIT=0; 34,941 [PASS], 0 [FAIL] at a line start, 2 [SKIP] by design (S1, B14). Against R0570's freeze verify on main
@@ -218,4 +218,4 @@ identity PASS (F = kernel8-r0569-shipped.img's sha256), the full verify VERIFY_E
 image stays kernel8-r0569-shipped.img. Next: Gate 4 (Sonnet), the host acceptance; then Gate 5 under rule 4 - R0571 merges first, R0568
 rebases (D13.3 inverted); R-XD-FATFS (the FatFs known-problems page re-read) is owed before the freeze; ctest r0571_off_view is to be
 retired at the freeze (it compares with B). Records to convert from .txt: this file and docs/gate3/*.txt (the *.py.txt scripts are kept as
-script records, R0568's practice); docs/adr/0092-external-drives-board.txt.
+script records, R0568's practice); docs/adr/0092-external-drives-board.md.

@@ -1,4 +1,4 @@
-R0571 Gate 3 - the mutants (spec 13.11, ADR-0092 D11): the full run at 82235eba (39 run, 38 killed, X19 survived) and X19h at b22f0e75 (survived); X19 argued equivalent in docs/gate3_record.txt section 7. The first runs: docs/gate3/mutants_record_run1.txt and section 7.
+R0571 Gate 3 - the mutants (spec 13.11, ADR-0092 D11): the full run at 82235eba (39 run, 38 killed, X19 survived) and X19h at b22f0e75 (survived); X19 argued equivalent in docs/gate3_record.md section 7. The first runs: docs/gate3/mutants_record_run1.md and section 7.
 === mutate_r0571.sh at 82235ebaa049 ===
   X1    KILLED                     T-CFG exit 1     the parser accepts external 4
   X2    KILLED                     T-CFG exit 1     a bad line skipped instead of refusing the file

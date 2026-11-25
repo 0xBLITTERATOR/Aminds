@@ -31,3 +31,7 @@ These are AskUserQuestion selections, recorded verbatim. The context of `ratific
 - **His answer:** **"a: ratifico (Recommended)"**
 
 **Consequence.** ADR-0092 revision 2.1 and the spec revision 2.1 (texts at `5b5b084a`) are **RATIFIED 2026-11-24**, with W1 a, C-3 a and X1 a. R0571's Gate 3 starts on main after R0568's merge.
+
+## B2 re-confirmed in conversation, 2026-11-25 (during Gate 3)
+
+He asked, as received: **"Io vorrei capire perché serve il file drives.txt"**, then **"Perché non possiamo supporre che i drive siano vuoti all'avvio?"**. The session explained that `external N` is needed in any case (an empty connected drive is still seen by the Kickstart, so "connected" must be decided before power-on and the default stays DF0 alone), that the `dfK NAME` lines are optional (a drive with no line starts empty) and exist by his B2 b for P3's PC-board comparison on a real diskette, and offered to remove them as a change to ratified text, the session recommending to keep them. His answer, as received: **"Lasciamo com'è"**. No ratified text changes; B2 b stands.
