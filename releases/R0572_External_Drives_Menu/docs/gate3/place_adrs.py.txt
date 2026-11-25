@@ -1,0 +1,96 @@
+# R0572 Gate 3: places ADR-0086 Amendment A3, ADR-0091 Amendment A1 and their dated notes (the drafts' A3.15 and A1.6 rows), RATIFIED 2026-11-25.
+# Anchored: every insertion names the START of exactly one line of the target file; a prefix that matches zero or several lines stops the script
+# before it writes anything. Run from the repository root:  python3 -I releases/R0572_External_Drives_Menu/docs/gate3/place_adrs.py.txt
+import sys, os
+
+REL = 'releases/R0572_External_Drives_Menu/docs/'
+RAT = 'RATIFIED by Francesco 2026-11-25 ("a: ratifico (Recommended)"); placed 2026-11-25.]**'
+A3 = '> **[Amended by ADR-0086 A3 (R0572), ' + RAT
+A1 = '> **[Amended by ADR-0091 A1 (R0572), ' + RAT
+ANN = '> **[Annotated by ADR-0086 A3 / ADR-0091 A1 (R0572), ' + RAT
+
+def read(p):
+    with open(p, 'r', newline='') as f:
+        return f.read()
+
+def insert_notes(text, notes):
+    lines = text.split('\n')
+    for prefix, note in notes:
+        hits = [i for i, l in enumerate(lines) if l.startswith(prefix)]
+        if len(hits) != 1:
+            sys.exit('anchor %r matched %d lines' % (prefix, len(hits)))
+    out, pending = [], dict((p, n) for p, n in notes)
+    for l in lines:
+        out.append(l)
+        for prefix in list(pending):
+            if l.startswith(prefix):
+                out.append(pending.pop(prefix))
+    return '\n'.join(out)
+
+# ---------------------------------------------------------------- ADR-0086
+a86 = read('docs/adr/0086-disk-menu.md')
+n86 = [
+ ('3. **What the panel shows**, in 16 text rows:', '   ' + A3 + ' (A3.3, A3.4; A3.15 row 1) Under AM_EXT_DRIVES row 0 is the TAB ROW, not the title row: " F1 DF0 ##  F2 DF1 ##  F3 DF2 ##  F4 DF3 ##" (the selected tab in inverse, the light in two cells per connected drive), the position n/N kept at cell 78; the drive row, the list, the status row and the help row follow A3.4. Without the option the rows are today\'s.'),
+ ('2. **Keys**, as the guest\'s post-keymap codes', '   ' + A3 + ' (A3.2; row 2) Under AM_EXT_DRIVES F1-F4 (0x50-0x53) select tab 0-3 after the first view; the open resets the tab to 0. "Every other key is ignored" is true of every other key.'),
+ ('   **The check:** `tests/check_component_observation.sh` gains a row for the menu unit', '   ' + A3 + ' (A3.6; row 3) Under AM_EXT_DRIVES the request word is (seq << 16) | (unit << 14) | (index + 1), the outcome word (seq << 16) | (aux << 8) | outcome; `tab` is a [host] member; the view carries a per-unit block ([driver]); the cross-group read gains `tab`. With unit 0 the words equal today\'s.'),
+ ('   - the menu leaves *inserting* at the first step of `kbd_input_poll`', '   ' + A3 + ' (row 4) Unchanged: F1-F4 are ignored while inserting (A3.2).'),
+ ('   The board measures it (§Acceptance, boot 4).', '   ' + A3 + ' (A3.5; rows 5, 5a) Under AM_EXT_DRIVES the panel carries a span per text row (cells drawn in the cursor bar\'s colours) and the write light\'s glyph codes 0x05/0x06 draw their ink in index 3 (the bar\'s orange) outside the inverse span; no new colour; `fb_on_line` and its store loops are not touched (A1.7, T-ID). A change of a light form re-composes row 0 only.'),
+ ('2. **Colours:** a palette of four or five indices', '   ' + A3 + ' (A3.5; row 5a) The palette stays four indices; the write form uses index 3 outside the span (his words of 2026-11-25, "La scrittura deve essere lampeggiante arancione").'),
+ ('   1. **Who:** Gate 3 drafts the glyphs', '   ' + A3 + ' (A3.9; row 6) Under AM_EXT_DRIVES the font is 102 glyphs (768 B + 48 B): six light glyphs at 0x01-0x06, approved first on the PC preview and then confirmed at the sitting (his D5 a). Without the option the table is today\'s 96 glyphs.'),
+ ('   **At the take the same tests are made again**, on that field\'s facts', '   ' + A3 + ' (A3.7; row 7) Under AM_EXT_DRIVES the first sight and the take are made for the request\'s unit (SAME per unit; REFUSED_PENDING for any unit\'s interval; the index and identity refusals REFUSED_INDRIVE / REFUSED_IDENT before any eject).'),
+ ('   **The hash image\'s gesture** (revision 3, R2-1)', '   ' + A3 + ' (A3.7; row 7) Two outcomes are appended under AM_EXT_DRIVES: REFUSED_INDRIVE = 9 (aux = the holder) and REFUSED_IDENT = 10; a request for DF1-DF3 writes neither `current` nor g_df0_drive and has per-unit drive words of its own (A3.7).'),
+ ('   > **[ADR-0092 (R0571), RATIFIED by Francesco 2026-11-24 ("a: ratifico (Recommended)"); placed 2026-11-25.]** Annotation (ADR-0092 D7.1a)', '   ' + A3 + ' (A3.7; row 7) ADR-0092 D7.1a\'s annotation above is now the menu\'s own text for XD images: the amendment it left to P3 is A3.7.'),
+ ('1. **`AMINDS_DISK_MENU`**, a CMake option.', '   ' + A3 + ' (A3.11, A3.12; row 8) The shipped image now carries the external drives too: AMINDS_EXT_DRIVES has a computed default (ADR-0091 A1.2). The menu\'s new code stands behind AM_EXT_DRIVES; the menu unit has two shapes until a later release retires the old one.'),
+ ('2. **What the option guards, and the identity claim, narrowed**', '   ' + A3 + ' (A3.12; row 8) This sentence stays true for AMINDS_DISK_MENU; for AMINDS_EXT_DRIVES an OFF build is today\'s image byte for byte (the R0569 recipe plus -DAMINDS_EXT_DRIVES=OFF is cmp-identical to kernel8-r0569-shipped.img).'),
+ ('3. **The hash image carries the menu, with swaps refused**', '   ' + A3 + ' (row 9) The tabs and the light work in the hash image; every tab refuses with REFUSED_HASH (R-0070-SWAP).'),
+ ('- **The machine** (`src/machine/`), the Frozen Reference', '  ' + A3 + ' (row 10) True but for ADR-0091 A1.1\'s one read-only entry, am_machine_drive_light_unit, under AM_EXT_DRIVES.'),
+ ('**A1.7 - Acceptance 10 (T-ID) replaced: the identity form**', A3 + ' (row 11) Unchanged: `fb_on_line` and its store loops are not touched by R0572; T-ID holds.'),
+ ('**A2.3 The list row (his D2 (a)).**', A3 + ' (row 12) The "(in DF<j>)" mark of A3.4 uses this cut rule: the mark is kept, the substitute is the last name cell.'),
+]
+a86 = insert_notes(a86, n86)
+a3 = read(REL + 'adr_0086_a3_draft.txt').split('\n')
+head = a3[0]
+assert head.startswith('## Amendment A3 (R0572; DRAFT revision 4') and 'NOT ratified) - ' in head
+rest = head.split('NOT ratified) - ', 1)[1]
+new_head = '## Amendment A3 (R0572; RATIFIED by Francesco 2026-11-25, "a: ratifico (Recommended)", revision 4; the draft is releases/R0572_External_Drives_Menu/docs/adr_0086_a3_draft.txt, placed at Gate 3) - ' + rest
+assert a3[2].startswith('Status: DRAFT revision 4') and a3[4].startswith('notes of A3.15')
+status = ('Status: RATIFIED by Francesco 2026-11-25, "a: ratifico (Recommended)" (docs/gate2/risposte.md), revision 4, after the blind Gate 2 attempt 1 and the mechanical check. '
+          'Placed at Gate 3 of R0572; the dated notes of A3.15 are applied inline above, in the project\'s form.')
+a3 = [new_head, a3[1], status] + a3[5:]
+if not a86.endswith('\n'):
+    a86 += '\n'
+a86 += '\n' + '\n'.join(a3)
+if not a86.endswith('\n'):
+    a86 += '\n'
+
+# ---------------------------------------------------------------- ADR-0091
+a91 = read('docs/adr/0091-external-drives-profile.md')
+n91 = [
+ ('2. Without AM_EXT_DRIVES the machine\'s code is today\'s.', '   ' + A1 + ' (A1.3; A1.6 row 3) And the HAL\'s: the proof of OFF builds is the R0569 recipe plus -DAMINDS_EXT_DRIVES=OFF, cmp-identical to the delivered image, and the differential method on H, the boot kernel and the host objects, both sides OFF explicitly.'),
+ ('4. The board option AMINDS_EXT_DRIVES (default OFF)', '   ' + A1 + ' (A1.2, A1.4; A1.6 rows 1, 2) The default is COMPUTED, ON for the shipped configuration (SMP_CORES\'s research and bench deny terms plus AMINDS_USB_HOST); "default OFF" and "no delivered image turns it on before P3" end at P3\'s freeze. The dated correction above is discharged: the hot loop is compared on the shipped image (tests/host/hotloop_r0572.sh).'),
+ ('2. The read of a drive\'s light state (motor latch, last_write_cck) is DEFERRED to P3', '   ' + A1 + ' (A1.1; row 4) Discharged: am_machine_drive_light_unit, one read-only entry under AM_EXT_DRIVES.'),
+ ('- The DF0 profile is proved identical on the host; the new code is off in every default image until P3.', '  ' + A1 + ' (row 5) True until P3\'s freeze; after it the default images carry the drives.'),
+ ('6. An OBLIGATION, not a test (review N-9)', '   ' + A1 + ' (A1.4; rows 6, 7) Discharged by tests/host/hotloop_r0572.sh. R-XD-LIGHT and R-XD-BLINK stand, declared in ADR-0086 A3.8, A3.10.'),
+]
+a91 = insert_notes(a91, n91)
+a1 = read(REL + 'adr_0091_a1_draft.txt').split('\n')
+h1 = a1[0]
+assert h1.startswith('## Amendment A1 (R0572; DRAFT revision 4') and 'NOT ratified) - ' in h1
+new_h1 = '## Amendment A1 (R0572; RATIFIED by Francesco 2026-11-25, "a: ratifico (Recommended)", revision 4; the draft is releases/R0572_External_Drives_Menu/docs/adr_0091_a1_draft.txt, placed at Gate 3) - ' + h1.split('NOT ratified) - ', 1)[1]
+assert a1[2].startswith('Status: DRAFT revision 4')
+a1 = [new_h1, a1[1], 'Status: RATIFIED by Francesco 2026-11-25, "a: ratifico (Recommended)" (docs/gate2/risposte.md), revision 4. Placed at Gate 3 of R0572; the dated notes of A1.6 are applied inline above.'] + a1[3:]
+if not a91.endswith('\n'):
+    a91 += '\n'
+a91 += '\n' + '\n'.join(a1)
+if not a91.endswith('\n'):
+    a91 += '\n'
+
+# ---------------------------------------------------------------- ADR-0092 (A3.15 row 13: "discharged")
+a92 = read('docs/adr/0092-external-drives-board.md')
+n92 = [('- The obligations R0570 carried (the status-line field', ANN + ' P3\'s obligations above are discharged by R0572: D7.5\'s and D10.3\'s refusal lifted (spec 9.2), the menu\'s row "(in DF<k>)", its status text and the per-drive request wiring (ADR-0086 A3.4, A3.7), the unconnected text, 12.9 on the shipped image (hotloop_r0572.sh), R-XD-USBXD analysed (A3.11: refused when both are explicit, a deny term of the default), the status-line field and the banner token (spec 9.1, 9.4). The board readings are the sitting\'s.')]
+a92 = insert_notes(a92, n92)
+
+for p, t in (('docs/adr/0086-disk-menu.md', a86), ('docs/adr/0091-external-drives-profile.md', a91), ('docs/adr/0092-external-drives-board.md', a92)):
+    with open(p, 'w', newline='') as f:
+        f.write(t)
+print('placed: ADR-0086 A3 (+16 notes), ADR-0091 A1 (+5 notes), ADR-0092 (+1 note)')

@@ -176,6 +176,7 @@ check_flip_mbox.sh (M2, M3: one boot caller; D3.5); check_fatfs_call_sites.sh (c
 - Read on the board: the boot stop at its new point (R-XD-BOOTORDER's board half), the boot time (R-XD-BOOTTIME), a two-drive write (R-XD-PERSIST), rule L with the larger .bss (R-XD-BSS), and 12.9 on the shipped image (R-XD-HOTLOOP).
 - Analyse AMINDS_USB_HOST with AMINDS_EXT_DRIVES (R-XD-USBXD).
 - The obligations R0570 carried (the status-line field for twosel and pbon_sel3; the XD banner token).
+> **[Annotated by ADR-0086 A3 / ADR-0091 A1 (R0572), RATIFIED by Francesco 2026-11-25 ("a: ratifico (Recommended)"); placed 2026-11-25.]** P3's obligations above are discharged by R0572: D7.5's and D10.3's refusal lifted (spec 9.2), the menu's row "(in DF<k>)", its status text and the per-drive request wiring (ADR-0086 A3.4, A3.7), the unconnected text, 12.9 on the shipped image (hotloop_r0572.sh), R-XD-USBXD analysed (A3.11: refused when both are explicit, a deny term of the default), the status-line field and the banner token (spec 9.1, 9.4). The board readings are the sitting's.
 
 ## Alternatives considered (Manifest §7.5)
 

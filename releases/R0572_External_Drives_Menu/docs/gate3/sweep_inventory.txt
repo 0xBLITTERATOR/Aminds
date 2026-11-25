@@ -1,0 +1,92 @@
+R0572 Gate 3, FIRST RECORD (spec 9.3, N-5): the inventory of image recipes that build with the defaults, and what the default flip does to each
+Written BEFORE the first line of src/ is changed (the R0543 form). Tree: r0572-gate0 at f53ce3b4 (main f53ce3b4 merged; ADR placement uncommitted at this writing).
+Method: every script of releases/*/tests/{target,host}/*.sh, tools/*.sh and tests/*.sh that names the board toolchain (rpi4-baremetal.toolchain.cmake or CMAKE_TOOLCHAIN_FILE): 73 scripts
+(the blind review counted 86 that reference the board toolchain; this count is by the two literal names, a narrower grep: the difference is scripts that reach the toolchain only through
+another script or the ctest's -D arguments, each of which is reached below by the script it calls). The computed default (spec 9.1) is ON only with AMINDS_KICKSTART_ROM, the default layout
+and none of the research or bench terms; so a recipe is touched by the flip only if it (1) configures with the ROM, (2) names none of those terms for the image in question, and
+(3) builds the tree under test and not a commit's extract that predates the option.
+
+CLASS A - no Kickstart ROM in any build: the default stays OFF (the option needs the ROM). UNAFFECTED.
+releases/R0534_Substrate_Probe/tests/host/mutate_probe.sh 
+releases/R0539_SMP_Flip/tests/host/mutate_flip.sh 
+releases/R0540_Cores_Allocation/tests/host/mutate_refbaseline.sh 
+tests/check_substrate_probe.sh 
+
+CLASS B - builds an extract of a NAMED COMMIT (git archive / git clone): the extract's own CMakeLists decides; a commit before R0572 has no computed default. UNAFFECTED
+(a recipe run on R0572's own commit builds the shipped image there, which now means 'the shipped image', spec 9.3, and is read as such: build_shipped_r0569.sh run at R
+gives the ON image; the OFF form is tests/target/build_shipped_r0572_off.sh, spec 10.1).
+releases/R0539_SMP_Flip/tests/target/build_bench_images.sh
+releases/R0543_Cores_Default_Flip/tests/target/build_bench_images.sh
+releases/R0542_Denise_Core1_Board/tests/target/build_bench_images.sh
+releases/R0540_Cores_Allocation/tests/target/build_reference_images.sh
+releases/R0544_Cores_Acceptance/tests/target/build_hash_images.sh
+releases/R0544_Cores_Acceptance/tests/target/control_identity.sh
+releases/R0549_Blitter_Idle_Correction/tests/target/build_r0549_images.sh
+releases/R0550_Presented_Area/tests/target/build_r0550_images.sh
+releases/R0550_Presented_Area/tests/target/identity_objects.sh
+releases/R0546_Flip_Core/tests/target/build_flip_images.sh
+releases/R0551_Scroll_Delayed_Load/tests/target/build_r0550_r0551_int_images.sh
+releases/R0551_Scroll_Delayed_Load/tests/target/build_r0551_images.sh
+releases/R0552_SIMD_Paths_Gate0/tests/target/build_k_spooky.sh
+releases/R0553_Denise_Replay/tests/target/build_r0553_images.sh
+releases/R0556_Spooky_Missing_Pictures/tests/target/build_r0556_images.sh
+releases/R0557_Spooky_Artefacts/tests/target/build_r0557_images.sh
+releases/R0555_Spooky_Real_Time/tests/target/build_r0555_images.sh
+releases/R0558_Spooky_Core0/tests/target/build_r0558_images.sh
+releases/R0559_Lazy_Audio/tests/target/count_arc_copies.sh
+releases/R0562_Core0_HAL/tests/target/build_r0562a_images.sh
+releases/R0562_Core0_HAL/tests/target/build_shipped_r0559.sh
+releases/R0562_Core0_HAL/tests/target/build_stack3_f.sh
+releases/R0562_Core0_HAL/tests/target/build_stack2_f.sh
+releases/R0559_Lazy_Audio/tests/target/build_r0559_images.sh
+releases/R0563_Eon_Interrupt_Sampling/tests/target/build_r0563_a3_images.sh
+releases/R0563_Eon_Interrupt_Sampling/tests/target/build_r0563_v2a_image.sh
+releases/R0563_Eon_Interrupt_Sampling/tests/target/build_r0563_images.sh
+releases/R0563_Eon_Interrupt_Sampling/tests/target/check_cck_structure.sh
+releases/R0562_Core0_HAL/tests/target/build_r0562_images.sh
+releases/R0564_Disk_Menu/tests/target/build_r0564_images.sh
+releases/R0563_Eon_Interrupt_Sampling/tests/target/c6_static_count.sh
+releases/R0562_Core0_HAL/tests/target/build_stack4_f.sh
+releases/R0565_Games_Corrections/tests/target/build_r0565_images.sh
+releases/R0569_Disk_Menu_Long_Names/tests/target/build_shipped_r0569.sh
+releases/R0564_Disk_Menu/tests/target/build_stack_r0563_r0564_images.sh
+releases/R0568_USB_Enumeration/tests/target/build_s2_r0568.sh
+releases/R0563_Eon_Interrupt_Sampling/tests/target/build_shipped_r0563.sh
+releases/R0565_Games_Corrections/tests/target/build_shipped_r0565.sh
+releases/R0564_Disk_Menu/tests/target/build_shipped_r0564.sh
+releases/R0568_USB_Enumeration/tests/target/build_s2b_r0568.sh
+releases/R0532_Window_Copy/tests/host/mutate_tier_check.sh
+releases/R0539_SMP_Flip/tests/host/offbuild_identity.sh
+releases/R0540_Cores_Allocation/tests/host/check_reference_recipe.sh
+releases/R0541_Denise_Core1/tests/host/offbuild_identity.sh
+releases/R0543_Cores_Default_Flip/tests/host/default_identity.sh
+releases/R0546_Flip_Core/tests/host/off_identity.sh
+releases/R0566_USB_Sources_And_Move/tests/host/build_identity_r0566.sh
+releases/R0567_USB_Board_Probe/tests/host/build_identity_r0567.sh
+releases/R0568_USB_Enumeration/tests/host/build_identity_r0568.sh
+releases/R0570_External_Drives_Profile/tests/host/build_identity_r0570.sh
+releases/R0568_USB_Enumeration/tests/host/mutate_usbh.sh
+releases/R0571_External_Drives_Board/tests/host/build_identity_r0571.sh
+releases/R0570_External_Drives_Profile/tests/host/hotloop_r0570.sh
+releases/R0571_External_Drives_Board/tests/host/bss_hotloop_r0571.sh
+
+CLASS C - builds THE TREE UNDER TEST (no extract): the flip reaches it. Disposition filled at the run (second block below).
+releases/R0559_Lazy_Audio/tests/target/check_audio_loop_split.sh
+releases/R0534_Substrate_Probe/tests/host/mutate_probe.sh
+releases/R0534_Substrate_Probe/tests/host/offbuild_identity.sh
+releases/R0535_Secondary_Release/tests/host/offbuild_identity.sh
+releases/R0536_Barrier_Instrument/tests/host/offbuild_identity.sh
+releases/R0537_Line_Profile/tests/host/offbuild_identity.sh
+releases/R0537_Line_Profile/tests/host/mutate_lprof.sh
+releases/R0539_SMP_Flip/tests/host/mutate_flip.sh
+releases/R0540_Cores_Allocation/tests/host/mutate_refbaseline.sh
+releases/R0543_Cores_Default_Flip/tests/host/mutate_default_flip.sh
+releases/R0542_Denise_Core1_Board/tests/host/check_cores_options.sh
+releases/R0562_Core0_HAL/tests/host/check_r0562_instrument.sh
+releases/R0567_USB_Board_Probe/tests/host/check_usbp_refusals.sh
+releases/R0568_USB_Enumeration/tests/host/check_usbh_refusals.sh
+tests/check_cores_default.sh
+tests/check_smp_flip.sh
+tests/check_substrate_probe.sh
+tests/check_smp_release.sh
+tests/check_smp_barrier.sh
