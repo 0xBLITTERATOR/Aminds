@@ -1,5 +1,5 @@
 R0572 - Foglio di ratifica, REVISIONE 4 (2026-11-25). Dopo il Gate 2 cieco (tentativo 1: PASS WITH CONDITIONS, tutte applicate: docs/gate2/blind_review_1.md, risposte in
-docs/gate2/response_1.txt). Cambiata dopo la revisione 1 per tre tue risposte del 2026-11-25: l'icona di DUE caselle ("b: due caselle, più larga"), la forma scrittura ARANCIONE
+docs/gate2/response_1.md). Cambiata dopo la revisione 1 per tre tue risposte del 2026-11-25: l'icona di DUE caselle ("b: due caselle, più larga"), la forma scrittura ARANCIONE
 ("La scrittura deve essere lampeggiante arancione", "a: arancione e acceso normale", "a: in blu sulla scheda scelta"), e le condizioni del Gate 2.
 
 Testi (tutti a revisione 4): docs/adr_0086_a3_draft.txt (ADR-0086, emendamento A3: il menu), docs/adr_0091_a1_draft.txt (ADR-0091, emendamento A1: la macchina e l'opzione),

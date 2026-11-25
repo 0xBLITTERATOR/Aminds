@@ -1,6 +1,6 @@
-## Amendment A1 (R0572; DRAFT revision 4, 2026-11-25 [rev 4: the blind Gate 2 attempt 1, PASS WITH CONDITIONS, applied: docs/gate2/response_1.txt]; NOT ratified) - the light's read-only machine entry, the option's computed default ON, the identity of OFF builds, spec 12.9 discharged
+## Amendment A1 (R0572; DRAFT revision 4, 2026-11-25 [rev 4: the blind Gate 2 attempt 1, PASS WITH CONDITIONS, applied: docs/gate2/response_1.md]; NOT ratified) - the light's read-only machine entry, the option's computed default ON, the identity of OFF builds, spec 12.9 discharged
 
-Status: DRAFT revision 4 (Gate 1 of R0572, after the blind Gate 2 attempt 1: docs/gate2/blind_review_1.md at 3c902b9d, dispositions docs/gate2/response_1.txt), for a blind Gate 2 and then his ratification. Nothing here binds until Francesco ratifies it (Manifest 6.3). When ratified it is
+Status: DRAFT revision 4 (Gate 1 of R0572, after the blind Gate 2 attempt 1: docs/gate2/blind_review_1.md at 3c902b9d, dispositions docs/gate2/response_1.md), for a blind Gate 2 and then his ratification. Nothing here binds until Francesco ratifies it (Manifest 6.3). When ratified it is
 appended to docs/adr/0091-external-drives-profile.md after its Revision log, and the dated notes of A1.6 are applied inline in the same commit.
 
 - **Release:** R0572 *External Drives Menu* (External Drives P3; Roadmap v2.4 section 9B; EXTERNAL_DRIVES_MILESTONE_STATE.md). Companion text: ADR-0086 Amendment A3
@@ -133,4 +133,4 @@ None open beyond the ratification (docs/gate1/ratifica.txt).
 | item | disposition | where |
 |---|---|---|
 | revision 1, 2026-11-25 | Gate 1 draft from Gate 0 and his answers D1-D7 | superseded |
-| revision 4, 2026-11-25 | blind Gate 2 attempt 1 (PASS WITH CONDITIONS C-1..C-9, N-1..N-8; docs/gate2/blind_review_1.md at 3c902b9d), every item disposed (docs/gate2/response_1.txt): A1.2 narrowed (C-1), A1.3 delivers the file (C-2), A1.4 a new hot-loop script (C-9), now_cck REPO (N-6), session choices (A1-i...) (C-8) | A1.1-A1.4, Alternatives, A1.7 |
+| revision 4, 2026-11-25 | blind Gate 2 attempt 1 (PASS WITH CONDITIONS C-1..C-9, N-1..N-8; docs/gate2/blind_review_1.md at 3c902b9d), every item disposed (docs/gate2/response_1.md): A1.2 narrowed (C-1), A1.3 delivers the file (C-2), A1.4 a new hot-loop script (C-9), now_cck REPO (N-6), session choices (A1-i...) (C-8) | A1.1-A1.4, Alternatives, A1.7 |
