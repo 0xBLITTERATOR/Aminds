@@ -1,27 +1,29 @@
-00000000000018f0 T usbh_abandon
+0000000000001dd0 T usbh_abandon
 0000000000000000 t usbh_buf16
-0000000000000170 T usbh_buf8
-0000000000001b10 T usbh_cfg_ep
+0000000000000250 T usbh_buf8
+0000000000001ff0 T usbh_cfg_ep
                  U usbh_cmd_issue
-0000000000000250 T usbh_ctl_begin
+0000000000000320 T usbh_ctl_begin
                  U usbh_ctl_bound_ms
-00000000000019c0 T usbh_ctl_result_retry
+0000000000001ea0 T usbh_ctl_result_retry
                  U usbh_ctt_wvalue
                  U usbh_ctx
-0000000000000060 t usbh_ctx_slot
+0000000000000050 t usbh_ctx_slot
                  U usbh_dead
-00000000000013f0 T usbh_dev_records
+0000000000001600 T usbh_dev_records
                  U usbh_doorbell
-0000000000001a80 T usbh_enum_after_reset
-0000000000000760 T usbh_enum_cce
-00000000000004e0 t usbh_enum_e15_next
-00000000000015a0 t usbh_enum_e16
-0000000000001800 T usbh_enum_finish
-0000000000001d10 T usbh_enum_run
-00000000000009a0 T usbh_enum_timers
-0000000000000fe0 T usbh_enum_xfer_event
+0000000000002440 T usbh_e15_wait_end
+0000000000001f60 T usbh_enum_after_reset
+0000000000000800 T usbh_enum_cce
+00000000000005a0 t usbh_enum_e15_next
+00000000000018f0 t usbh_enum_e16
+0000000000001cf0 T usbh_enum_finish
+0000000000002660 T usbh_enum_run
+0000000000000a10 T usbh_enum_timers
+0000000000001030 T usbh_enum_xfer_event
                  U usbh_ep_ctx
-0000000000000cf0 T usbh_hport
+0000000000001440 T usbh_epst_snapshot
+0000000000000d30 T usbh_hport
                  U usbh_hub_int
                  U usbh_hub_run
                  U usbh_hw_civac
@@ -33,12 +35,13 @@
                  U usbh_log
                  U usbh_mfindex_ok
                  U usbh_ms
-00000000000001b0 T usbh_op_cmd
-00000000000001f0 T usbh_op_timer
+0000000000000280 T usbh_op_cmd
+00000000000002c0 T usbh_op_timer
                  U usbh_pg
                  U usbh_pg_pa
-0000000000000ea0 T usbh_pipe_arm
-0000000000000d30 T usbh_port_change
+0000000000000ef0 T usbh_pipe_arm
+0000000000000d70 T usbh_port_change
+0000000000000150 t usbh_port_detach
                  U usbh_portsc
                  U usbh_portsc_write
                  U usbh_rd

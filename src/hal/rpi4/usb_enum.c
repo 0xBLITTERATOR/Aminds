@@ -1,7 +1,12 @@
 /*
  * usb_enum.c - R0568 (ADR-0090 D8, D10-D13; RATIFIED by Francesco 2026-11-23, "a: ratifico (Recommended)"; Amendment A1 RATIFIED
- * 2026-11-24; spec revision 5, 6.5, 6.6, 6.8, 6.10, 6.11): chapter 9 - the op engine (commands, control transfers and their recovery),
- * the job engine (enumeration E1-E16, removal, the interrupt pipe's reset), the root ports, the debounce. Model in force: Opus 5.5.
+ * 2026-11-24; Amendment A2 RATIFIED 2026-11-25; spec revision 6, 6.5, 6.6, 6.8, 6.10, 6.11, 6.13): chapter 9 - the op engine (commands,
+ * control transfers and their recovery), the job engine (enumeration E1-E16, removal, the interrupt pipe's reset), the root ports, the
+ * debounce. Model in force: Opus 5.5.
+ * Revision 6 (A2): rule 1, H9r (a connection change reading connected and NOT enabled on a port with a live child is a detach then an
+ * attach; enabled: note cconn, the child kept), the slot-free J_ENUM after rule 1's removal only, the late drop, the idempotent removal;
+ * rule 2 (behind a TT a STALL on the report descriptor waits for the disconnect); four HID interfaces, 512-byte report areas (mpsmax,
+ * ifmax); the ifx records at E16; the epst snapshots (6.13).
  * Built only with AMINDS_USB_HOST (spec 2). The rule set U1-U12 (ADR-0090 D4) binds this unit: see usb_host.h.
  *
  * THE ONE AGENT [CONV, inside spec 6.6's "one device past E3 at a time"]: the worker runs ONE job at a time from a FIFO queue
@@ -184,10 +189,12 @@ static void usbh_pipe_event(uint32_t ws, uint32_t pi, uint32_t cc, uint32_t resi
         return;
     }
     p->armed = 0u;
+    p->cc = (uint8_t)cc;
     if (cc == CC_SUCCESS || cc == CC_SHORT) {
         d->xfer++;
+        p->n++;
         p->len = p->mps > resid ? p->mps - resid : 0u;
-        usbh_hw_civac(usbh_pg(usbh_spg(ws, USBH_SPG_BUF)) + (pi == 0u ? USBH_BUF_A : USBH_BUF_B) / 4u, p->mps);
+        usbh_hw_civac(usbh_pg(usbh_spg(ws, USBH_SPG_BUF)) + USBH_BUF_RING(pi) / 4u, p->mps);
         if (d->is_hub && pi == 0u) {
             bm = usbh_buf8(ws, USBH_BUF_A) | (p->len > 1u ? usbh_buf8(ws, USBH_BUF_A + 1u) << 8 : 0u);
             usbh_hub_int(ws, bm);
@@ -216,7 +223,7 @@ void usbh_enum_xfer_event(uint32_t ws, uint32_t dci, uint32_t cc, uint32_t resid
     usbh_slot_t *d = slot(ws);
 
     if (dci != 1u) {
-        for (k = 0u; k < 2u; k++) {
+        for (k = 0u; k < USBH_PIPES; k++) {
             if (d->p[k].dci == dci) {
                 usbh_pipe_event(ws, k, cc, resid);
                 return;
@@ -301,13 +308,49 @@ usbh_hport_t *usbh_hport(uint32_t pref)
     return &S.rp[pref];
 }
 
-void usbh_port_change(uint32_t pref, uint32_t connected, uint32_t st, uint32_t ch)
+/* IDEMPOTENCE (A2.1, review C-1): no J_REMOVE is queued for a child whose J_REMOVE is queued or is the running job */
+static int usbh_rm_pending(uint32_t ws)
+{
+    return usbh_job_queued(J_REMOVE, ws, 0u) || (C.kind == J_REMOVE && C.ws == ws);
+}
+
+/* the child below a port treated as detached (H10; and rule 1's first half): an enumeration in progress on the port aborted (E15's
+ * wait then ends rd=dropped), else the child's removal queued, reason detach */
+static void usbh_port_detach(uint32_t pref, usbh_hport_t *h, uint32_t rule1)
+{
+    if (C.kind == J_ENUM && C.pref == pref) {
+        C.abort = 1u;
+        if (rule1 && C.ws != USBH_NONE8) {
+            slot(C.ws)->rule1 = 1u;
+        }
+    }
+    if (h->child != USBH_NONE8 && !(C.kind == J_ENUM && C.pref == pref) && !usbh_rm_pending(h->child)) {
+        usbh_job_push(J_REMOVE, h->child, 0u, USBH_GONE_DETACH);
+        if (rule1) {
+            slot(h->child)->rule1 = 1u;
+        }
+    }
+}
+
+void usbh_port_change(uint32_t pref, uint32_t connected, uint32_t enabled, uint32_t st, uint32_t ch)
 {
     usbh_hport_t *h = usbh_hport(pref);
     uint64_t now = usbh_hw_now();
 
     usbh_log(USBH_REC_PORT, USBH_NONE8, pref, st, ch, connected ? USBH_PEV_CONNECT : USBH_PEV_DISCONNECT, 0u, 0u);
     if (connected) {
+        if (h->child != USBH_NONE8) {
+            if (enabled) {
+                /* H9r, enabled: the change cannot follow a disconnect since the port's last reset (PORT_ENABLE / PED is set only by a
+                 * reset and cleared by a disconnect: USB 2.0 §11.24.2.7.1.2, PDF p.456; xHCI Table 5-27, p.372): a change left from
+                 * before that reset - cleared by the caller, a note, the child kept */
+                usbh_log(USBH_REC_NOTE, USBH_NONE8, USBH_NOTE_CCONN, pref & 0xFFu, 0u, 0u, 0u, 0u);
+                return;
+            }
+            /* H9r, RULE 1 (A2.1): connected and not enabled with a live child - a detach (the child removed, reason detach), then the
+             * attach below (C_PORT_CONNECTION: "set ... because of an attach or detach detect event", §11.24.2.7.2.1, PDF p.459) */
+            usbh_port_detach(pref, h, 1u);
+        }
         h->conn = 1u;
         h->deb = 1u;
         h->deb_end = now + usbh_ms(USBH_DEBOUNCE_MS);    /* E1: a disconnect within it restarts it on the next connect */
@@ -318,12 +361,7 @@ void usbh_port_change(uint32_t pref, uint32_t connected, uint32_t st, uint32_t c
         h->deb = 0u;
         usbh_log(USBH_REC_NOTE, USBH_NONE8, USBH_NOTE_DEBOUNCE, pref, 0u, 0u, 0u, 0u);
     }
-    if (C.kind == J_ENUM && C.pref == pref) {
-        C.abort = 1u;
-    }
-    if (h->child != USBH_NONE8 && !(C.kind == J_ENUM && C.pref == pref) && !usbh_job_queued(J_REMOVE, h->child, 0u)) {
-        usbh_job_push(J_REMOVE, h->child, 0u, USBH_GONE_DETACH);
-    }
+    usbh_port_detach(pref, h, 0u);
 }
 
 /* ---- the interrupt pipes (spec 6.8) ------------------------------------------------------------------------------------- */
@@ -331,7 +369,7 @@ void usbh_pipe_arm(uint32_t ws, uint32_t pi)
 {
     usbh_slot_t *d = slot(ws);
     usbh_pipe_t *p = &d->p[pi];
-    uint32_t t[4], off = pi == 0u ? USBH_BUF_A : USBH_BUF_B;
+    uint32_t t[4], off = USBH_BUF_RING(pi);
 
     if (p->dci == 0u || p->disarmed || p->armed || !d->used || d->removing) {
         return;
@@ -342,6 +380,33 @@ void usbh_pipe_arm(uint32_t ws, uint32_t pi)
     usbh_hw_civac(usbh_pg(usbh_spg(ws, USBH_SPG_BUF)) + off / 4u, p->mps);
     p->armed = 1u;
     usbh_doorbell(d->id, p->dci);
+}
+
+/* ---- 6.13 THE EPST SNAPSHOTS (A2.4 (2); THE SESSION'S CHOICE (A2-iii)) ------------------------------------------------------- */
+/* every interrupt pipe of every used, configured slot, in slot then ring order: the Output Endpoint Context civac'd (D6.2's rule for
+ * controller-written memory), then one epst record {slot, DCI, EP State (dword 0 bits 2:0, xHCI Table 6-8, p.413), the ring's enqueue
+ * index, n, the last completion code, the TR Dequeue Pointer's low dword (dword 2 & ~0xF, p.416) AS INFORMATION ONLY: undefined unless
+ * EP State is 2 or 3, Table 6-10, p.416}. Core 3 only; no MMIO read (the context is DMA memory) */
+void usbh_epst_snapshot(void)
+{
+    uint32_t w, k;
+    volatile uint32_t *c;
+
+    for (w = 0u; w < USBH_SLOTS; w++) {
+        usbh_slot_t *d = &S.s[w];
+        if (!d->used || !d->configured) {
+            continue;
+        }
+        for (k = 0u; k < USBH_PIPES; k++) {
+            usbh_pipe_t *p = &d->p[k];
+            if (p->dci == 0u) {
+                continue;
+            }
+            c = usbh_ctx(w, 0u, p->dci);
+            usbh_hw_civac(c, S.ctxsz);
+            usbh_log(USBH_REC_EPST, w, p->dci | (c[0] & 7u) << 8, c[2] & ~0xFu, p->r.idx, p->n, p->cc, 0u);
+        }
+    }
 }
 
 /* ---- the contexts (D10; spec 6.6 E5, E9, E13) ------------------------------------------------------------------------- */
@@ -425,7 +490,7 @@ void usbh_dev_records(uint32_t ws)
              d->parent | (uint32_t)d->pport << 8 | (uint32_t)d->addr << 16 | (uint32_t)d->id << 24,
              d->dclass[0] | (uint32_t)d->dclass[1] << 8 | (uint32_t)d->dclass[2] << 16,
              d->mps0 | (uint32_t)d->cfgval << 8 | (uint32_t)d->cfglen << 16);
-    for (k = 0u; k < 2u; k++) {
+    for (k = 0u; k < USBH_PIPES; k++) {
         usbh_pipe_t *p = &d->p[k];
         if (p->dci == 0u) {
             continue;
@@ -433,6 +498,14 @@ void usbh_dev_records(uint32_t ws)
         usbh_log(USBH_REC_IF, ws, p->ifn, p->cls[0] | (uint32_t)p->cls[1] << 8 | (uint32_t)p->cls[2] << 16,
                  p->epaddr | (uint32_t)p->mps << 8, p->bint | (uint32_t)p->ival << 8 | (k + 1u) << 16 | (uint32_t)d->hce_cc << 24,
                  0u, 0u);
+    }
+    if (d->is_hub) {
+        return;                                          /* ifx: non-hub devices only (A2.4 (1)) */
+    }
+    for (k = 0u; k < d->nifx && k < USBH_IFX; k++) {     /* A6: after the if records, one ifx per alternate-0 interface not armed */
+        usbh_ifx_t *x = &d->ifx[k];
+        usbh_log(USBH_REC_IFX, ws, x->ifn | (uint32_t)x->neps << 8, x->cls[0] | (uint32_t)x->cls[1] << 8 | (uint32_t)x->cls[2] << 16,
+                 x->ep | (uint32_t)x->attr << 8 | (uint32_t)x->bint << 16, x->mps, 0u, 0u);
     }
 }
 
@@ -464,6 +537,8 @@ static uint32_t usbh_ws_alloc(uint32_t id)
     return USBH_NONE8;
 }
 
+static void usbh_drop_add(uint32_t vidpid);
+
 static void usbh_ws_free(uint32_t ws, uint32_t reason)
 {
     usbh_slot_t *d = slot(ws);
@@ -491,6 +566,17 @@ static void usbh_ws_free(uint32_t ws, uint32_t reason)
     S.idmap[d->id] = USBH_NONE8;
     d->used = 0u;
     usbh_job_purge(ws);                                  /* G3-F7: no queued job outlives the slot it names */
+    if (d->rule1 && reason == USBH_GONE_DETACH) {        /* ONLY rule 1's removal (A2.1; review attempt 2 C-1) */
+        uint32_t pref = d->parent == USBH_NONE8 ? d->root : (USBH_PREF_HUB | (uint32_t)d->parent << 8 | d->pport);
+        usbh_hport_t *h = usbh_hport(pref);
+        if (d->rdstall && d->xfer == 0u) {
+            usbh_drop_add((uint32_t)d->vid << 16 | d->pid);   /* the late drop (THE SESSION'S CHOICE (A2-vii)) */
+        }
+        if (h->conn && !h->deb && !h->queued && h->child == USBH_NONE8) {
+            h->queued = 1u;                              /* the debounce's end is one-shot: the slot-free J_ENUM (6.10) */
+            usbh_job_push(J_ENUM, USBH_NONE8, pref, 0u);
+        }
+    }
 }
 
 /* ---- the job engine ---------------------------------------------------------------------------------------------------- */
@@ -645,16 +731,38 @@ static void usbh_enum_slot_fill(uint32_t ws)
     }
 }
 
-/* E12: the configuration's walk (D8.3) - alternate 0 only; the first two HID interfaces with an interrupt IN; a hub's one IN */
+/* an interface just ended in the walk: if of alternate 0 and not armed, its ifx entry (A2.4 (1); logged at E16, non-hub devices only) */
+static void usbh_walk_ifx(usbh_slot_t *d, const usbh_ifx_t *x, int valid, int armed)
+{
+    uint32_t k;
+    volatile uint8_t *a;
+    const volatile uint8_t *b;
+
+    if (!valid || armed || d->nifx >= USBH_IFX) {
+        return;
+    }
+    a = (volatile uint8_t *)&d->ifx[d->nifx];
+    b = (const volatile uint8_t *)x;
+    for (k = 0u; k < sizeof *x; k++) {
+        a[k] = b[k];
+    }
+    d->nifx++;
+}
+
+/* E12: the configuration's walk (D8.3) - alternate 0 only; the first FOUR HID interfaces with an interrupt IN of at most 512 bytes
+ * (A2.3; a fifth: note ifmax; above 512: not armed, note mpsmax); a hub's one IN; every alternate-0 interface not armed kept for ifx */
 static int usbh_enum_walk(uint32_t ws, uint32_t len)
 {
     usbh_slot_t *d = slot(ws);
-    uint32_t off = 0u, bl, ty, cur_cls = 0u, alt = 0u, nhid = 0u, taken = 0u, cur_if = 0u, k;
-    int in_hid = 0, ep_done = 0;
+    uint32_t off = 0u, bl, ty, cur_cls = 0u, alt = 0u, nhid = 0u, taken = 0u, cur_if = 0u, k, mps;
+    int in_hid = 0, ep_done = 0, valid = 0, armed = 0;
+    usbh_ifx_t x;
 
-    for (k = 0u; k < 2u; k++) {
+    for (k = 0u; k < USBH_PIPES; k++) {
         d->p[k].dci = 0u;
     }
+    d->nifx = 0u;
+    x.ifn = 0u; x.neps = 0u; x.ep = 0u; x.attr = 0u; x.bint = 0u; x.cls[0] = 0u; x.cls[1] = 0u; x.cls[2] = 0u; x.mps = 0u;
     d->cfgval = (uint8_t)usbh_buf8(ws, 5u);
     while (off + 2u <= len) {
         bl = usbh_buf8(ws, off);
@@ -666,19 +774,28 @@ static int usbh_enum_walk(uint32_t ws, uint32_t len)
             if (bl < 9u) {
                 return 0;                                /* a short interface descriptor */
             }
+            usbh_walk_ifx(d, &x, valid, armed);
             cur_if = usbh_buf8(ws, off + 2u);
             alt = usbh_buf8(ws, off + 3u);
             cur_cls = usbh_buf8(ws, off + 5u);
             if (cur_cls == HUB_CLASS) {
                 d->is_hub = 1u;
             }
+            valid = alt == 0u;
+            armed = 0;
+            x.ifn = (uint8_t)cur_if;
+            x.neps = (uint8_t)usbh_buf8(ws, off + 4u);
+            x.cls[0] = (uint8_t)cur_cls;
+            x.cls[1] = (uint8_t)usbh_buf8(ws, off + 6u);
+            x.cls[2] = (uint8_t)usbh_buf8(ws, off + 7u);
+            x.ep = 0u; x.attr = 0u; x.bint = 0u; x.mps = 0u;
             in_hid = 0;
             ep_done = 0;
             if (alt == 0u && (cur_cls == HID_CLASS || (cur_cls == HUB_CLASS && taken == 0u))) {
                 if (cur_cls == HID_CLASS) {
                     nhid++;
                 }
-                if (taken < 2u && (cur_cls == HUB_CLASS || nhid <= 2u)) {
+                if (taken < USBH_PIPES && (cur_cls == HUB_CLASS || nhid <= USBH_PIPES)) {
                     in_hid = 1;
                     d->p[taken].ifn = (uint8_t)cur_if;
                     d->p[taken].cls[0] = (uint8_t)cur_cls;
@@ -692,23 +809,36 @@ static int usbh_enum_walk(uint32_t ws, uint32_t len)
             if (bl < 7u) {
                 return 0;
             }
+            if (valid && x.ep == 0u) {                   /* the interface's first endpoint, for its ifx record */
+                x.ep = (uint8_t)usbh_buf8(ws, off + 2u);
+                x.attr = (uint8_t)usbh_buf8(ws, off + 3u);
+                x.mps = (uint16_t)usbh_buf16(ws, off + 4u);
+                x.bint = (uint8_t)usbh_buf8(ws, off + 6u);
+            }
             if (in_hid && !ep_done && (usbh_buf8(ws, off + 2u) & EPA_IN) != 0u && EPATTR_TYPE(usbh_buf8(ws, off + 3u)) == EPATTR_INT) {
                 usbh_pipe_t *p = &d->p[taken];
-                p->epaddr = (uint8_t)usbh_buf8(ws, off + 2u);
-                p->mps = (uint16_t)(usbh_buf16(ws, off + 4u) & 0x7FFu);
-                p->bint = (uint8_t)usbh_buf8(ws, off + 6u);
-                p->dci = (uint8_t)(2u * EPA_NUM(p->epaddr) + 1u);
+                mps = usbh_buf16(ws, off + 4u) & 0x7FFu;
                 ep_done = 1;
-                taken++;
                 in_hid = 0;
+                if (mps > USBH_BUF_AREA) {               /* above the 512-byte report area: not armed, logged (A2.3) */
+                    usbh_log(USBH_REC_NOTE, ws, USBH_NOTE_MPSMAX, mps, 0u, 0u, 0u, 0u);
+                } else {
+                    p->epaddr = (uint8_t)usbh_buf8(ws, off + 2u);
+                    p->mps = (uint16_t)mps;
+                    p->bint = (uint8_t)usbh_buf8(ws, off + 6u);
+                    p->dci = (uint8_t)(2u * EPA_NUM(p->epaddr) + 1u);
+                    taken++;
+                    armed = 1;
+                }
             }
         } else if (ty == DT_HID && bl >= 9u && in_hid && usbh_buf8(ws, off + 6u) == DT_HID_REPORT) {
             d->p[taken].rdlen = (uint16_t)usbh_buf16(ws, off + 7u);
         }
         off += bl;
     }
-    if (nhid > 2u) {
-        usbh_log(USBH_REC_NOTE, ws, USBH_NOTE_IF3, nhid, 0u, 0u, 0u, 0u);
+    usbh_walk_ifx(d, &x, valid, armed);
+    if (nhid > USBH_PIPES) {
+        usbh_log(USBH_REC_NOTE, ws, USBH_NOTE_IFMAX, nhid, 0u, 0u, 0u, 0u);   /* replacing note if3 (A2.3) */
     }
     if (d->dclass[0] == HUB_CLASS) {
         d->is_hub = 1u;
@@ -723,12 +853,14 @@ void usbh_cfg_ep(uint32_t ws, uint32_t hubf)
     uint32_t k, add = ICC_A0, maxdci = 1u;
 
     usbh_ctx_clear_in(ws);
-    for (k = 0u; k < 2u; k++) {
+    for (k = 0u; k < USBH_PIPES; k++) {
         usbh_pipe_t *p = &d->p[k];
         if (p->dci == 0u) {
             continue;
         }
-        usbh_ring_init(&p->r, usbh_spg(ws, k == 0u ? USBH_SPG_RA : USBH_SPG_RB));
+        p->n = 0u;
+        p->cc = 0u;
+        usbh_ring_init(&p->r, usbh_spg(ws, USBH_SPG_RA + k));
         p->ival = (uint8_t)usbh_ival(d->cls, p->bint, d->is_hub);
         ctx_ep(ws, p->dci, EP_TYPE_INT_IN, p->mps, p->ival, &p->r, p->mps);
         add |= 1u << p->dci;
@@ -768,7 +900,7 @@ static void usbh_enum_e15_next(uint32_t ws)
     usbh_pipe_t *p;
     uint32_t len;
 
-    while (C.ifi < 2u) {
+    while (C.ifi < USBH_PIPES) {
         p = &d->p[C.ifi];
         if (p->dci == 0u || !p->hid) {
             C.ifi++;
@@ -793,7 +925,7 @@ static void usbh_enum_e16(uint32_t ws)
     usbh_slot_t *d = slot(ws);
     uint32_t k;
 
-    for (k = 0u; k < 2u; k++) {
+    for (k = 0u; k < USBH_PIPES; k++) {
         usbh_pipe_arm(ws, k);
     }
     d->configured = 1u;
@@ -801,6 +933,32 @@ static void usbh_enum_e16(uint32_t ws)
     S.ndev++;
     usbh_dev_records(ws);
     usbh_job_end();
+}
+
+/* E15: rd=stall cc=6, the device kept, the next interface asked (its "rd=stall seen" bit, the late drop's input, A2.1) */
+static void usbh_e15_stall_kept(uint32_t ws)
+{
+    usbh_slot_t *d = slot(ws);
+
+    usbh_log(USBH_REC_HID, ws, d->p[C.ifi].ifn, USBH_HID_STALL, CC_STALL, 0u, 0u, 0u);
+    d->rdstall = 1u;
+    C.ifi++;
+    usbh_enum_e15_next(ws);
+    if (C.phase == EN_E16) {
+        usbh_enum_e16(ws);
+    }
+}
+
+/* E15's wait reached its bound (1 s from the request) with no disconnect: for a STALL (rule 2), rd=stall cc=6 and the device kept; for a
+ * timeout or a transaction error, revision 5's outcome, unchanged (the request failed twice: abandoned) */
+void usbh_e15_wait_end(uint32_t ws)
+{
+    if (C.rdcc == CC_STALL) {
+        S.o[0].kind = OP_NONE;
+        usbh_e15_stall_kept(ws);
+        return;
+    }
+    usbh_abandon(15u, CC_TRANSACTION, 2u);
 }
 
 static void usbh_in_enum_run(void)
@@ -1021,7 +1179,7 @@ static void usbh_in_enum_run(void)
             (void)usbh_hub_run();
             return;
         }
-        for (k = 0u, v = 0u; k < 2u; k++) {
+        for (k = 0u, v = 0u; k < USBH_PIPES; k++) {
             v += d->p[k].dci != 0u;
         }
         if (v == 0u) {
@@ -1064,22 +1222,22 @@ static void usbh_in_enum_run(void)
             }
         }
         if (C.abort) {
-            usbh_log(USBH_REC_HID, ws, d->p[C.ifi].ifn, USBH_HID_DROPPED, 0u, 0u, 0u, 0u);
+            usbh_log(USBH_REC_HID, ws, d->p[C.ifi].ifn, USBH_HID_DROPPED, o->code, 0u, 0u, 0u);
             usbh_drop_add((uint32_t)d->vid << 16 | d->pid);
             usbh_job_to_remove(ws, USBH_GONE_DETACH);
             return;
         }
-        if (o->code == CC_STALL) {
-            usbh_log(USBH_REC_HID, ws, d->p[C.ifi].ifn, USBH_HID_STALL, 0u, 0u, 0u, 0u);
-            C.ifi++;
-            usbh_enum_e15_next(ws);
-            if (C.phase == EN_E16) {
-                usbh_enum_e16(ws);
-            }
+        if (o->code == CC_STALL && d->tt_id == 0u) {
+            /* a STALL from a device NOT behind a TT: the device's answer to a request it does not support (USB 2.0 §9.4, PDF p.280;
+             * the Request Error, §9.2.7, PDF p.275): rd=stall at once, the device kept */
+            usbh_e15_stall_kept(ws);
             return;
         }
         if (o->code != CC_SUCCESS) {
-            /* the Competition Pro's case (U7): it drops off the bus at the request - wait up to 1 s from it for the disconnect */
+            /* the Competition Pro's case (U7): it drops off the bus at the request - wait up to 1 s from it for the disconnect. RULE 2
+             * (A2.1): behind a TT (the Slot Context's Parent Hub Slot ID != 0) a STALL takes this wait too, three transaction errors
+             * through a TT being reflected "as a stall status result" (USB 2.0 §11.17.1, PDF p.392) */
+            C.rdcc = o->code;
             C.phase = EN_E15W;
             if (C.pref & USBH_PREF_HUB) {
                 (void)usbh_hub_run();
@@ -1104,7 +1262,7 @@ static void usbh_in_enum_run(void)
         return;
     case EN_E15W:
         if (C.abort) {
-            usbh_log(USBH_REC_HID, ws, d->p[C.ifi].ifn, USBH_HID_DROPPED, 0u, 0u, 0u, 0u);
+            usbh_log(USBH_REC_HID, ws, d->p[C.ifi].ifn, USBH_HID_DROPPED, C.rdcc, 0u, 0u, 0u);
             usbh_drop_add((uint32_t)d->vid << 16 | d->pid);
             usbh_job_to_remove(ws, USBH_GONE_DETACH);
             return;
@@ -1113,7 +1271,7 @@ static void usbh_in_enum_run(void)
             (void)usbh_hub_run();
             return;
         }
-        usbh_abandon(15u, CC_TRANSACTION, 2u);           /* no disconnect within 1 s: the request failed twice */
+        usbh_e15_wait_end(ws);                           /* no disconnect within 1 s */
         return;
     default:
         (void)usbh_hub_run();
@@ -1158,7 +1316,7 @@ static void usbh_remove_run(void)
         if (C.phase == RM_STOP && o->kind == OP_CMD && o->done) {
             d->p[C.pipe].armed = 0u;
         }
-        for (k = 0u; k < 2u; k++) {
+        for (k = 0u; k < USBH_PIPES; k++) {
             if (d->p[k].dci != 0u && d->p[k].armed) {
                 C.phase = RM_STOP;
                 C.pipe = (uint8_t)k;

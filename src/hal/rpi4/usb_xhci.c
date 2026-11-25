@@ -1,6 +1,6 @@
 /*
  * usb_xhci.c - R0568 (ADR-0090 D6, D7, D13; RATIFIED by Francesco 2026-11-23, "a: ratifico (Recommended)"; Amendment A1 RATIFIED
- * 2026-11-24; spec revision 5, 4.1, 5.1, 6.2-6.4, 6.12): core 3's xHCI host - the DMA block, the seam's board half, the start W0-W14
+ * 2026-11-24; Amendment A2 RATIFIED 2026-11-25 (the slot's eight pages, A2.3; rule 1 at the root ports, A2.1); spec revision 6, 4.1, 5.1, 6.2-6.4, 6.12): core 3's xHCI host - the DMA block, the seam's board half, the start W0-W14
  * (W5's PSI selection by A1.3, his N-9 b and the C-7 fix (a)), the rings, commands and the event pass, the once-a-second USBSTS and
  * DEAD. Model in force: Opus 5.5. Built only with AMINDS_USB_HOST, -fno-lto -mno-outline-atomics -fno-jump-tables
  * -fno-tree-switch-conversion (spec 2). The rule set U1-U12 (ADR-0090 D4) binds this unit: see usb_host.h.
@@ -742,7 +742,7 @@ int usbh_xhci_start(void)
             usbh_portsc_write(i, v & PS_CHANGES);
         }
         if ((v & PS_CCS) != 0u) {
-            usbh_port_change(i, 1u, v & 0xFFFFu, v >> 16);
+            usbh_port_change(i, 1u, (v & PS_PED) != 0u, v & 0xFFFFu, v >> 16);
         }
     }
     /* W13 the USB 3 root ports: changes cleared, an ss note if connected */
@@ -872,8 +872,9 @@ static void usbh_ev_dispatch(const uint32_t t[4])
         if ((v & PS_OCC) != 0u) {
             usbh_log(USBH_REC_PORT, USBH_NONE8, port, v & 0xFFFFu, v >> 16, USBH_PEV_OC, 0u, 0u);
         }
-        if ((v & PS_CSC) != 0u) {
-            usbh_port_change(port, (v & PS_CCS) != 0u, v & 0xFFFFu, v >> 16);
+        if ((v & PS_CSC) != 0u) {                         /* CSC = "Change in CCS" (Table 5-27, p.376); with CCS 1 and PED 0 on a live child:
+                                                         * H9r (A2.1 rule 1), PED "shall automatically be cleared to 0 by a disconnect" (p.372) */
+            usbh_port_change(port, (v & PS_CCS) != 0u, (v & PS_PED) != 0u, v & 0xFFFFu, v >> 16);
         }
         return;
     }

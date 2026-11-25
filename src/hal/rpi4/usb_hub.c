@@ -1,6 +1,6 @@
 /*
  * usb_hub.c - R0568 (ADR-0090 D9, D12; RATIFIED by Francesco 2026-11-23, "a: ratifico (Recommended)"; Amendment A1 RATIFIED 2026-11-24;
- * spec revision 5, 6.7): chapter 11 - the hub's configuration (H1-H6, in the order SET_CONFIGURATION, GetHubDescriptor, the first
+ * Amendment A2 RATIFIED 2026-11-25; spec revision 6, 6.7 with H9r): chapter 11 - the hub's configuration (H1-H6, in the order SET_CONFIGURATION, GetHubDescriptor, the first
  * Configure Endpoint: D9.3), its status-change endpoint (H7), the hub-port reset (H8), connection and over-current (H9-H11), the
  * abandonment's hub-port disable and its escalation (spec 6.6, C3-5), H14's retry. Model in force: Opus 5.5. Built only with
  * AMINDS_USB_HOST (spec 2). The rule set U1-U12 (ADR-0090 D4) binds this unit: see usb_host.h.
@@ -233,8 +233,8 @@ static int usbh_hubchg_run(void)
         /* act on the change read before the clears (H9-H11) */
         if (C.bit != 0u && C.bit <= h->nports && C.bit <= USBH_HPORTS) {
             b = USBH_PREF_HUB | hw << 8 | C.bit;
-            if ((C.aux & WPC_CONNECTION) != 0u) {
-                usbh_port_change(b, (C.wps & WPS_CONNECTION) != 0u, C.wps, C.aux);
+            if ((C.aux & WPC_CONNECTION) != 0u) {     /* H9-H10 and H9r (A2.1 rule 1: PORT_ENABLE decides a live child's case) */
+                usbh_port_change(b, (C.wps & WPS_CONNECTION) != 0u, (C.wps & WPS_ENABLE) != 0u, C.wps, C.aux);
             }
             if ((C.aux & WPC_OVER_CURRENT) != 0u) {
                 usbh_log(USBH_REC_PORT, USBH_NONE8, b, C.wps, C.aux, USBH_PEV_OC, 0u, 0u);   /* not re-powered (D9.8) */
@@ -437,7 +437,7 @@ static int usbh_enum_hub_phases(void)
             return 1;
         }
         if (o->code == CC_TIMEOUT) {
-            usbh_abandon(15u, CC_TRANSACTION, 2u);
+            usbh_e15_wait_end(ws);                       /* no disconnect by the bound: rule 2's rd=stall, else revision 5's outcome */
             return 1;
         }
         C.phase = HB_W_GPS;
@@ -466,10 +466,20 @@ static int usbh_enum_hub_phases(void)
         usbh_hub_rest(hw);
         v = C.wps;
         if ((v & WPS_CONNECTION) == 0u) {
-            usbh_port_change(C.pref, 0u, C.wps, C.wpc);  /* sets the abort: rd=usbh_dropped (enum_run's E15W) */
+            usbh_port_change(C.pref, 0u, 0u, C.wps, C.wpc);   /* sets the abort: rd=usbh_dropped (enum_run's E15W) */
             C.phase = EN_E15W;
             o->kind = OP_NONE;
             return 0;
+        }
+        if ((C.wpc & WPC_CONNECTION) != 0u) {
+            /* H9r at E15's wait's port read (A2.1 rule 1; revision 5 acted here only on a disconnect): connected and not enabled with the
+             * child live - a detach then an attach, the abort set (rd=dropped); enabled - note cconn, the child kept, the wait goes on */
+            usbh_port_change(C.pref, 1u, (v & WPS_ENABLE) != 0u, C.wps, C.wpc);
+            if (C.abort) {
+                C.phase = EN_E15W;
+                o->kind = OP_NONE;
+                return 0;
+            }
         }
         C.phase = EN_E15W;
         o->kind = OP_NONE;

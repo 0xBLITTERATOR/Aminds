@@ -1,6 +1,7 @@
 0000000000000260 T usbh_dead
                  U usbh_enum_run
                  U usbh_enum_timers
+                 U usbh_epst_snapshot
                  U usbh_hub_timers
 0000000000000340 T usbh_job_purge
 00000000000002a0 T usbh_job_push

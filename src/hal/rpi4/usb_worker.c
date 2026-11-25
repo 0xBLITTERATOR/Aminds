@@ -1,6 +1,6 @@
 /*
  * usb_worker.c - R0568 (ADR-0090 D4, D5.4, D6.3-D6.4, D14; RATIFIED by Francesco 2026-11-23, "a: ratifico (Recommended)"; Amendment
- * A1 RATIFIED 2026-11-24; spec revision 5, 4.2-4.3, 6.3): core 3's poll usbh_worker_step, its private state usbh_state, the stat
+ * A1 RATIFIED 2026-11-24; Amendment A2 RATIFIED 2026-11-25; spec revision 6, 4.2-4.3, 6.3, 6.13 (the epst snapshots' times)): core 3's poll usbh_worker_step, its private state usbh_state, the stat
  * seqlock's writer, the log ring's producer and the job queue. Model in force: Opus 5.5. Built only with AMINDS_USB_HOST (spec 2).
  * The seqlock's barrier sequence is the flip worker's (smp_flip_worker_main.c:156-165, which holds on the board): the sequence word by
  * a relaxed load and a relaxed store, a release fence, the fields, the closing store with release; GCC's __atomic built-ins are used
@@ -213,6 +213,10 @@ uint32_t usbh_worker_step(usb_cells_t *c)
         usbh_hub_timers();
         if (S.abort_on != 1u) {
             usbh_enum_run();                          /* no job advances (so no next command) while an abort's CRR = 0 is awaited (G3-F8) */
+        }
+        if (S.epst_k < USBH_EPST_N && now - S.t0 >= (uint64_t)(S.epst_k + 1u) * USBH_EPST_S * S.freq) {
+            S.epst_k++;                               /* 6.13: at core 3's 60 s, 120 s, ..., 600 s, the first poll after each (A2-iii) */
+            usbh_epst_snapshot();
         }
     }
     if (S.phase != USB_ST_DEAD && S.guard != 0u) {

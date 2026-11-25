@@ -1,6 +1,6 @@
 /*
  * usb_host.h - R0568 (ADR-0090, RATIFIED by Francesco 2026-11-23, "a: ratifico (Recommended)"; its Amendment A1 RATIFIED 2026-11-24;
- * releases/R0568_USB_Enumeration/specs/usb_host.md revision 5): the USB worker's internal types and declarations, shared by its four
+ * its Amendment A2 RATIFIED 2026-11-25; releases/R0568_USB_Enumeration/specs/usb_host.md revision 6): the USB worker's internal types and declarations, shared by its four
  * units (usb_worker.c, usb_xhci.c, usb_enum.c, usb_hub.c) and by the host tests. Core 3 only; core 0 includes usb_cells.h, never this.
  *
  * Every register offset, bit, request code and descriptor field is a named macro with its citation (No Magic, Manifest 7.2). xHCI =
@@ -22,10 +22,10 @@
 /* ---- the DMA block (spec 4.1; ADR-0090 D6.1) ------------------------------------------------------------------------------- */
 #define USBH_PAGE        4096u
 #define USBH_SLOTS       USB_SLOTS      /* MaxSlotsEn, ADR-0090 D6.1 [CONV] */
-#define USBH_SLOT_PAGES  6u
+#define USBH_SLOT_PAGES  8u             /* revision 6 (A2.3): Output, Input, EP0, rings A-D, the buffer page (was 6) */
 #define USBH_SP_RESERVE  128u           /* ADR-0089 D7.5's reserve, carried */
-#define USBH_PAGES       (5u + USBH_SLOTS * USBH_SLOT_PAGES + USBH_SP_RESERVE)     /* 181 */
-#define USBH_DMA_BYTES   (USBH_PAGES * USBH_PAGE)                                  /* 741,376 */
+#define USBH_PAGES       (5u + USBH_SLOTS * USBH_SLOT_PAGES + USBH_SP_RESERVE)     /* 197 (A2.3; was 181) */
+#define USBH_DMA_BYTES   (USBH_PAGES * USBH_PAGE)                                  /* 806,912 (A2.3; was 741,376) */
 #define USBH_PW          (USBH_PAGE / 4u)
 #define USBH_PG_DCBAA    0u
 #define USBH_PG_SPARR    1u
@@ -33,17 +33,19 @@
 #define USBH_PG_CR       3u
 #define USBH_PG_ER       4u
 #define USBH_PG_SLOT0    5u
-#define USBH_PG_SP0      (5u + USBH_SLOTS * USBH_SLOT_PAGES)                       /* 53 */
+#define USBH_PG_SP0      (5u + USBH_SLOTS * USBH_SLOT_PAGES)                       /* 69 (A2.3; was 53) */
 #define USBH_SPG_OUT     0u             /* slot page offsets (spec 4.1's table) */
 #define USBH_SPG_IN      1u
 #define USBH_SPG_EP0     2u
-#define USBH_SPG_RA      3u
-#define USBH_SPG_RB      4u
-#define USBH_SPG_BUF     5u
-#define USBH_BUF_CTL     0u             /* the buffer page: [0, 2048) control data, [2048, 3072) ring A's, [3072, 4096) ring B's */
+#define USBH_SPG_RA      3u             /* ring k (A..D) = page USBH_SPG_RA + k (A2.3) */
+#define USBH_SPG_BUF     7u             /* (A2.3; was 5) */
+#define USBH_BUF_CTL     0u             /* the buffer page: [0, 2048) control data, [2048 + 512k, 2560 + 512k) ring k's report area (A2.3) */
 #define USBH_BUF_CTL_LEN 2048u
 #define USBH_BUF_A       2048u
-#define USBH_BUF_B       3072u
+#define USBH_BUF_AREA    512u           /* one ring's report area; an armed endpoint's Max Packet Size is at most this (A2.3, note mpsmax) */
+#define USBH_BUF_RING(k) (USBH_BUF_A + USBH_BUF_AREA * (k))
+#define USBH_PIPES       4u             /* the HID interfaces armed per device (A2.3, THE SESSION'S CHOICE (A2-i); was 2) */
+#define USBH_IFX         8u             /* the ifx entries kept per slot (A2.4's worst case, "at most 8 interfaces each") [CONV, Gate 3 on A2] */
 #define USBH_RING_TRBS   128u           /* every ring: 128 TRBs, TRB 127 a Link TRB with Toggle Cycle (spec 4.1) */
 #define USBH_LINK_IDX    127u
 #define USBH_TRB_BYTES   16u
@@ -304,7 +306,9 @@ extern volatile uint32_t usbh_dma[USBH_PAGES * USBH_PAGE / 4u];
 #define USBH_TRSTRCY_MS  10u            /* E3: reset recovery (USB 2.0 §7.1.7.5, p.153) */
 #define USBH_SETADDR_MS  2u             /* E7: SetAddress recovery (USB 2.0 §9.2.6.3, p.273) */
 #define USBH_PP_MS       20u            /* W12: after PP (p.371) */
-#define USBH_DROP_MS     1000u          /* E15: a disconnect within 1 s of the report request (D11.4) */
+#define USBH_DROP_MS     1000u          /* E15: a disconnect within 1 s of the report request (D11.4; behind a TT a STALL waits too: A2.1 rule 2) */
+#define USBH_EPST_S      60u            /* the epst snapshots: at core 3's 60 s, 120 s, ... (A2.4 (2), THE SESSION'S CHOICE (A2-iii)) */
+#define USBH_EPST_N      10u            /* ten snapshots, to 600 s */
 #define USBH_HUB_STAGE_MS 50u           /* per hub packet (USB 2.0 §11.24.1, p.447) */
 #define USBH_DEV_DATA_MS 500u           /* per data packet to a device (§9.2.6.4, p.274) */
 #define USBH_STATUS_MS   50u
@@ -329,16 +333,22 @@ typedef struct {                        /* a ring in usbh_dma: its page and the 
     uint8_t  cyc;                       /* the producer cycle, or the consumer cycle */
 } usbh_ring_t;
 
-typedef struct {                        /* an interrupt-IN pipe (ring A or B) */
+typedef struct {                        /* an interrupt-IN pipe (ring A, B, C or D: A2.3) */
     uint8_t  dci, epaddr, ifn, armed;   /* armed: a Normal TRB is outstanding */
-    uint8_t  disarmed, nreset, cls[3], hid, rsv;
+    uint8_t  disarmed, nreset, cls[3], hid, cc;   /* cc: the last completion code (A2.4, epst) */
     uint16_t rdlen;
     uint8_t  bint, ival;
     uint16_t mps;
     uint32_t len;                       /* the last report's length */
+    uint32_t n;                         /* the completions (Success, Short Packet) since its configuration (A2.4, epst) */
     uint64_t reset_t[USBH_RESET_MAX];   /* the times of the last resets (spec 6.11) */
     usbh_ring_t r;
 } usbh_pipe_t;
+
+typedef struct {                        /* an alternate-0 interface not armed, logged by an ifx record at E16 (A2.4 (1)) */
+    uint8_t  ifn, neps, ep, attr, bint, cls[3];
+    uint16_t mps;
+} usbh_ifx_t;
 
 typedef struct {                        /* one hub port's view */
     uint8_t  conn;                      /* connected as last seen */
@@ -355,12 +365,16 @@ typedef struct {
     uint8_t  is_hub, configured, cfg_failed, removing;
     uint8_t  mps0, cfgval, dclass[3];
     uint8_t  rd_kind, rd_if, counted, rsv1;
+    uint8_t  rule1;                     /* its removal was queued by rule 1 (A2.1: the slot-free J_ENUM and the late drop act only then) */
+    uint8_t  rdstall;                   /* "rd=stall seen": its enumeration ended rd=stall on some interface (the late drop's input, A2.1) */
+    uint8_t  nifx, rsv2;                /* the ifx entries held */
     uint32_t xfer;
     uint32_t route;
     uint16_t vid, pid, bcd, cfglen;
     uint64_t rd_t;                      /* when the report descriptor was asked (E15's 1 s rule) */
     usbh_ring_t ep0;
-    usbh_pipe_t p[2];                   /* rings A and B */
+    usbh_pipe_t p[USBH_PIPES];          /* rings A-D (A2.3) */
+    usbh_ifx_t ifx[USBH_IFX];
     /* the hub's own (H1-H14) */
     uint8_t  nports, ttt, proto, p2pg;
     uint16_t chars;
@@ -393,7 +407,7 @@ typedef struct {
     uint16_t wps, wpc;                  /* the last wPortStatus / wPortChange read */
     uint8_t  cls, sctx, step, hcf;      /* step: the E/H step a retry names; hcf: the C_ bit being cleared */
     uint8_t  rq_rt, rq_req, ifi, ab_up; /* the request a retry repeats; ifi: E15's interface index; ab_up: an escalated disable */
-    uint8_t  ntries, rsv2, rsv3, rsv4;  /* E6's one retry taken */
+    uint8_t  ntries, rdcc, rsv3, rsv4;  /* E6's one retry taken; rdcc: the report request's completion code during E15's wait (A2.1) */
     uint16_t rq_val, rq_idx, rq_len, ab_ws;
     uint32_t aux, aux2;
     uint64_t t_ref;
@@ -425,6 +439,7 @@ typedef struct {
     uint32_t qh, qn;
     uint32_t ndrop;
     uint32_t dropped[USBH_DROPPED];     /* VID << 16 | PID */
+    uint32_t epst_k;                    /* the epst snapshots taken (A2.4 (2)) */
     uint8_t  pad[128];
 } usbh_state_t;
 
@@ -498,7 +513,9 @@ void     usbh_enum_timers(void);
 void     usbh_ctl_begin(uint32_t i, uint32_t ws, uint32_t bmrt, uint32_t breq, uint32_t wval, uint32_t widx, uint32_t wlen);
 void     usbh_pipe_arm(uint32_t ws, uint32_t pi);
 void     usbh_remove_now(uint32_t ws, uint32_t reason);
-void     usbh_port_change(uint32_t pref, uint32_t connected, uint32_t st, uint32_t ch);
+void     usbh_port_change(uint32_t pref, uint32_t connected, uint32_t enabled, uint32_t st, uint32_t ch);   /* enabled: A2.1 rule 1 */
+void     usbh_e15_wait_end(uint32_t ws);                     /* E15's wait reached its bound with no disconnect (A2.1 rule 2) */
+void     usbh_epst_snapshot(void);                           /* one epst snapshot (A2.4 (2)) */
 void     usbh_cfg_ep(uint32_t ws, uint32_t hubf);
 usbh_hport_t *usbh_hport(uint32_t pref);
 

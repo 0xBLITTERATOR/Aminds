@@ -4,6 +4,7 @@
                  U usbh_ctl_begin
                  U usbh_dead
                  U usbh_dev_records
+                 U usbh_e15_wait_end
                  U usbh_enum_after_reset
                  U usbh_enum_finish
                  U usbh_hport

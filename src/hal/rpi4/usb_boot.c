@@ -13,7 +13,8 @@
  *   usb0_after_status (just after the status line's newline, from guest.c; spec 3.3 (e), his G3-F1 "a: subito dopo la riga di stato
  *     (Recommended)"): the lost line, CORE 0's DISABLE ("> D disable" flushed before the Command write; pending while the link is
  *     down), then the log drain of 7.3 (at most 512 bytes and 16 records, only with 1,024 bytes of UART room to spare).
- *   usb0_format_rec (static): the record lines of 7.2 - also the host tests' formatter: by his G3-F3 "a: i test includono usb_boot.c
+ *   usb0_format_rec (static): the record lines of 7.2 (revision 6, ADR-0090 A2 RATIFIED 2026-11-25: ifx and epst, the hid record's cc,
+ *     the notes ifmax, mpsmax, cconn, rings C and D) - also the host tests' formatter: by his G3-F3 "a: i test includono usb_boot.c
  *     (Recommended)" the tests #include this file (the formatter alone under USB0_FMT_ONLY), so nothing here is public for them.
  * Printing and time go through R0567's seam (usb_probe_hw.h: usbp_hw_puts, usbp_hw_flush, usbp_hw_now, usbp_hw_freq), the hardware
  * through pcie_rpi4's functions and usb0_prop only (T-STRUCT-U (b)).
@@ -179,6 +180,9 @@ static const char *note_name(uint32_t w)
     case USBH_NOTE_IF3: return "if3";
     case USBH_NOTE_SPEED: return "speed";
     case USBH_NOTE_PSI14: return "psi14";
+    case USBH_NOTE_IFMAX: return "ifmax";
+    case USBH_NOTE_MPSMAX: return "mpsmax";
+    case USBH_NOTE_CCONN: return "cconn";
     default: return "?";
     }
 }
@@ -254,6 +258,12 @@ static uint32_t usb0_format_rec(const usb_rec_t *r, char *out, uint32_t cap)
         break;
     case USBH_REC_DEAD:
         fb_s(&b, "dead");
+        break;
+    case USBH_REC_IFX:
+        fb_s(&b, "ifx");
+        break;
+    case USBH_REC_EPST:
+        fb_s(&b, "epst");
         break;
     default:
         fb_s(&b, "unknown");
@@ -360,7 +370,8 @@ static uint32_t usb0_format_rec(const usb_rec_t *r, char *out, uint32_t cap)
         fb_kd(&b, "mps", r->c >> 8);
         fb_kd(&b, "bint", r->d & 0xFFu);
         fb_kd(&b, "ival", (r->d >> 8) & 0xFFu);
-        fb_ks(&b, "ring", ((r->d >> 16) & 0xFFu) == 1u ? "A" : ((r->d >> 16) & 0xFFu) == 2u ? "B" : "-");
+        fb_ks(&b, "ring", ((r->d >> 16) & 0xFFu) == 1u ? "A" : ((r->d >> 16) & 0xFFu) == 2u ? "B" : ((r->d >> 16) & 0xFFu) == 3u ? "C"
+                          : ((r->d >> 16) & 0xFFu) == 4u ? "D" : "-");
         fb_kd(&b, "ce", r->d >> 24);
         break;
     case USBH_REC_HUB:
@@ -382,7 +393,36 @@ static uint32_t usb0_format_rec(const usb_rec_t *r, char *out, uint32_t cap)
             fb_kx(&b, "rdsum", r->d, 8u);
         } else {
             fb_ks(&b, "rd", r->b == USBH_HID_DROPPED ? "dropped" : r->b == USBH_HID_STALL ? "stall" : "skip");
+            if (r->b == USBH_HID_DROPPED || r->b == USBH_HID_STALL) {
+                fb_kd(&b, "cc", r->c);                   /* the request's completion code (A2.7 H32; review C-3) */
+            }
         }
+        break;
+    case USBH_REC_IFX:                                    /* [a if | neps << 8; b class triple; c ep | attr << 8 | bint << 16; d mps] */
+        fb_kd(&b, "slot", r->slot);
+        fb_kd(&b, "if", r->a & 0xFFu);
+        fb_cls(&b, r->b);
+        fb_kd(&b, "neps", r->a >> 8);
+        if ((r->a >> 8) == 0u || (r->c & 0xFFu) == 0u) { /* "-" when neps = 0 or ep = 0, never from mps or bInterval 0 (review N-3) */
+            fb_ks(&b, "ep", "-");
+            fb_ks(&b, "attr", "-");
+            fb_ks(&b, "mps", "-");
+            fb_ks(&b, "bint", "-");
+        } else {
+            fb_kx(&b, "ep", r->c & 0xFFu, 2u);
+            fb_kx(&b, "attr", (r->c >> 8) & 0xFFu, 2u);
+            fb_kd(&b, "mps", r->d);
+            fb_kd(&b, "bint", (r->c >> 16) & 0xFFu);
+        }
+        break;
+    case USBH_REC_EPST:                                   /* [a dci | st << 8; b deq; c enq; d n; e cc]; deq last, information only */
+        fb_kd(&b, "slot", r->slot);
+        fb_kd(&b, "dci", r->a & 0xFFu);
+        fb_kd(&b, "st", (r->a >> 8) & 7u);
+        fb_kd(&b, "enq", r->c);
+        fb_kd(&b, "n", r->d);
+        fb_kd(&b, "cc", r->e);
+        fb_kx(&b, "deq", r->b, 8u);
         break;
     case USBH_REC_GONE:
         fb_kd(&b, "slot", r->slot);

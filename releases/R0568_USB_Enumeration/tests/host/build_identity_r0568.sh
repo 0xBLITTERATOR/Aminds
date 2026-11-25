@@ -15,7 +15,7 @@
 #     directory, read only);
 #   - I2 at R, nm of each of F, H, boot and P holds no symbol matching usbh_|usb0_|smp_usb|g_usb_|uw_;
 #   - I3 at R, the USB-host image U (F's recipe plus -DAMINDS_USB_HOST=ON, name r0568-u, disk Wb13_1.adf) builds; its banner holds
-#     " usb-host=on" in R0567's place; nm: usbh_dma 64 KiB-aligned with size 741,376, g_usb_cells 128-aligned with size 8,960, usbh_state
+#     " usb-host=on" in R0567's place; nm: usbh_dma 64 KiB-aligned with size 806,912 (revision 6, A2.3; 741,376 before), g_usb_cells 128-aligned with size 8,960, usbh_state
 #     128-aligned with its size a multiple of 128 (Gate 2 C-6); every .rodata* section of the four worker objects of size 0 (U4, AT-4);
 #     tools/check_rpi4_boot_image.sh passes on it; tests/check_usb_worker.sh passes on its ELF; tests/check_den_worker.sh adds no rejection
 #     (its rows equal the F ELF's, F-1's W9-4 carried) and tests/check_flip_worker.sh passes; tests/check_cores_board_structure.sh (amended,
@@ -160,7 +160,9 @@ if [ -f "${U}/kernel8.img" ]; then
     case "${bn}" in *" disk-menu=on usb-host=on disk=${WB13}") pass "I3 its banner configuration: ${bn}";; *) fail "I3 its banner lacks usb-host=on in its place: ${bn}";; esac
     grep -qF "R0568 usb host: ON" "${U}/cfg.log" && pass "I3 the configure witness 'R0568 usb host: ON'" || fail "I3 no configure witness"
     sym() { "${TCBIN}/aarch64-none-elf-nm" -S "${U}/aminds_rpi4_boot.elf" | awk -v n="$1" '$4 == n {print $1, $2}'; }
-    for row in "usbh_dma 65536 741376 =" "g_usb_cells 128 8960 =" "usbh_state 128 128 %"; do
+    # [amended 2026-11-25, R0568's Gate 3 on ADR-0090 Amendment A2 (A2.3; spec revision 6, A16): eight pages per slot, 197 pages; before it
+    #  the row read "usbh_dma 65536 741376 =" (181 pages)]
+    for row in "usbh_dma 65536 806912 =" "g_usb_cells 128 8960 =" "usbh_state 128 128 %"; do
         set -- ${row}; s="$(sym "$1")"; a="${s% *}"; z="${s#* }"
         if [ -n "${s}" ] && [ $(( 16#${a} % $2 )) -eq 0 ] && { { [ "$4" = "=" ] && [ $(( 16#${z} )) -eq $3 ]; } || { [ "$4" = "%" ] && [ $(( 16#${z} % $3 )) -eq 0 ]; }; }; then
             pass "I3 $1 at 0x${a}, $2-aligned, size $(( 16#${z} )) bytes"

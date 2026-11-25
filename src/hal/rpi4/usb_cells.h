@@ -1,6 +1,6 @@
 /*
  * usb_cells.h - R0568 (ADR-0090 D6.4, RATIFIED by Francesco 2026-11-23, "a: ratifico (Recommended)"; its Amendment A1 RATIFIED
- * 2026-11-24; releases/R0568_USB_Enumeration/specs/usb_host.md revision 5, 4.3, 5.2, 7.2): THE SHARED BLOCK between core 0 and core 3
+ * 2026-11-24, its Amendment A2 RATIFIED 2026-11-25; releases/R0568_USB_Enumeration/specs/usb_host.md revision 6, 4.3, 5.2, 7.2): THE SHARED BLOCK between core 0 and core 3
  * in a USB-host image, header-only. Included by core 0's usb_boot.c, by smp_usb_ctx.c (the one definition, g_usb_cells), by the four
  * worker units and, under __ASSEMBLER__, by smp_usb_worker.S (the start word's offset and the CNTKCTL_EL1 constants, so the values the
  * .S assembles are the values T-ENC-U checks: Gate 2 N2-4).
@@ -103,7 +103,8 @@ _Static_assert(sizeof(usb_cells_t) == 8960u, "R0568: the block is 8,960 bytes");
 /* ---- the record types (spec 7.2) ----------------------------------------------------------------------------------------- */
 enum {
     USBH_REC_UP = 1, USBH_REC_UP2, USBH_REC_PSI, USBH_REC_ADDR, USBH_REC_PORT, USBH_REC_DEV, USBH_REC_IF, USBH_REC_HUB,
-    USBH_REC_HID, USBH_REC_GONE, USBH_REC_ERR, USBH_REC_NOTE, USBH_REC_DEAD
+    USBH_REC_HID, USBH_REC_GONE, USBH_REC_ERR, USBH_REC_NOTE, USBH_REC_DEAD,
+    USBH_REC_IFX, USBH_REC_EPST        /* revision 6 (ADR-0090 A2.4): an interface not armed; an armed pipe's Output Endpoint Context */
 };
 /* DEAD's why (spec 6.12), in that list's order */
 enum {
@@ -121,7 +122,8 @@ enum { USBH_ACT_RETRY = 0, USBH_ACT_ABANDON, USBH_ACT_RESET, USBH_ACT_DISARM, US
 enum { USBH_HID_LEN = 0, USBH_HID_DROPPED, USBH_HID_STALL, USBH_HID_SKIP };
 enum {
     USBH_NOTE_TTQ = 0, USBH_NOTE_DEBOUNCE, USBH_NOTE_LATE, USBH_NOTE_ERF, USBH_NOTE_SS, USBH_NOTE_PSIC, USBH_NOTE_DEEP,
-    USBH_NOTE_PORT16, USBH_NOTE_CFGLONG, USBH_NOTE_IF3, USBH_NOTE_SPEED, USBH_NOTE_PSI14
+    USBH_NOTE_PORT16, USBH_NOTE_CFGLONG, USBH_NOTE_IF3, USBH_NOTE_SPEED, USBH_NOTE_PSI14,
+    USBH_NOTE_IFMAX, USBH_NOTE_MPSMAX, USBH_NOTE_CCONN   /* revision 6 (A2.3, A2.1); if3 kept for revision-5 captures, never written */
 };
 #define USBH_STEP_H   0x100u           /* err step: E<n> = n, H<n> = 0x100 | n, X = 0x200 */
 #define USBH_STEP_X   0x200u
