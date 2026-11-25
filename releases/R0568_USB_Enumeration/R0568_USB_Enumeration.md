@@ -1,6 +1,12 @@
 R0568 - NATIVE USB INPUT, P3: ENUMERATION ON CORE 3 (the worker, the xHCI host, the hub and its TT, plug and unplug)
 ====================================================================================================================
 
+Status (2026-11-25, Gate 3 on A2 DONE at the host layer): docs/gate3_a2_record.txt (to convert). Tests first (the fake's F1-F5,
+N36-N49 and N38u, T-ENC-U's records, read_s2.py with --kbd and H32-H35), the code at ef6613bc, T-ENUM 90 of 90, 106 mutants (103
+killed, K4, K10, K96 equivalent argued), the identity PASS (F = kernel8-r0569-shipped.img, 10.8 (b) SAME), the full verify
+VERIFY_EXIT=0 (35,107 PASS, first attempt), the S2b image built twice, cmp-identical, sha256 98069226...dde3b, its strict structure
+check SAME (rule L information at S2b), the run sheet docs/gate4/run_sheet_s2b.txt. Next: Gate 4, the coordinator's delivery, then
+S2b (his). (2026-11-25: the status below said Gate 3 on A2 was next, true only until it ran. Fixed, not worked around.)
 Status (2026-11-25, A2 RATIFIED and placed): ADR-0090 Amendment A2 RATIFIED by Francesco 2026-11-25, "a: ratifico
 (Recommended)" (draft 3 at e8ff0e39), with his Q2 "a: no, niente richiesta in P3 (Recommended)" and Q3 "c: T3 sempre sui
 tre (Recommended)" (docs/gate4/risposte_s2.md). Placed: A2 at the end of docs/adr/0090-native-usb-host-stack.md, its

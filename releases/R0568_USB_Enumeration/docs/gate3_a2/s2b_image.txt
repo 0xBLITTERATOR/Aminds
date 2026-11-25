@@ -1,0 +1,14 @@
+R0568 Gate 3 on A2 - build_s2b_r0568.sh ef6613bc (TMPDIR=/home/francesco/aminds-build/tmp, R0568_J=3), after the verify. Verbatim:
+
+=== build_s2b_r0568.sh (R0568, A2) from ef6613bcd05c (a git archive outside every work tree); SOURCE_DATE_EPOCH=1795003200; aarch64-none-elf-gcc (Arm GNU Toolchain 15.2.Rel1 (Build arm-15.86)) 15.2.1 20251203 ===
+  [PASS] the S2b image built twice is cmp-identical (kernel8.img 1040332 B, sha256 980692262de115446b43b8c519691e05a483642b7bcf0ffa19518dccc97dde3b)
+  [PASS] the two ELFs are cmp-identical (5deca8879935a90c66c3f1a40a756eb642c729df62680f31cc8e3eeef86ae84e)
+  [PASS] the banner: layout=default kickstart=yes music=on stages=off smp=on smp-cores=on flip-core=on flip-cut=on disk-menu=on usb-host=on disk=spooky_town_fixed.adf
+  [PASS] tools/check_rpi4_boot_image.sh (41 PASS)
+  [PASS] tests/check_usb_worker.sh U1-U12 on the S2b ELF (12 PASS)
+  [PASS] config.txt: the tree's file with only kernel= changed (and the first comment line)
+980692262de115446b43b8c519691e05a483642b7bcf0ffa19518dccc97dde3b  kernel8-r0568-s2b-usbhost.img
+5534cb24e917895c738422aa5ae6f5a72f49c05b340f0206a9181456567cdca7  config.txt
+S2b r0568-s2b-usbhost spooky_town_fixed.adf 1040332 980692262de115446b43b8c519691e05a483642b7bcf0ffa19518dccc97dde3b 5deca8879935a90c66c3f1a40a756eb642c729df62680f31cc8e3eeef86ae84e
+R0568 S2b: ALL CHECKS PASS
+exit=0

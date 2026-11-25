@@ -1,9 +1,13 @@
 R0568 - PIANO DELLA SEDUTA S2b (l'enumerazione USB sul core 3, dopo la correzione dell'emendamento A2)
 =====================================================================================================
 
-Data: 2026-11-25, bozza 3. BOZZA: va con l'emendamento A2 dell'ADR-0090 (docs/adr_0090_a2_draft.txt, bozza 3) e la
-revisione 6 della specifica (specs/usb_host_rev6_delta.txt), alla tua ratifica. NON E' DA
-AVVIARE: l'immagine si costruisce al Gate 3 solo dopo la ratifica. Tutti i passi sulla scheda sono tuoi: io non collego,
+Data: 2026-11-25, bozza 3, RATIFICATA il 2026-11-25 con l'emendamento A2 ("a: ratifico (Recommended)"; domanda 2 "a: no, niente
+richiesta in P3 (Recommended)", domanda 3 "c: T3 sempre sui tre (Recommended)"). Al Gate 3 sull'emendamento (2026-11-25) l'immagine e'
+stata costruita due volte, identica: kernel8-r0568-s2b-usbhost.img, sha256
+980692262de115446b43b8c519691e05a483642b7bcf0ffa19518dccc97dde3b, in /home/francesco/aminds-build/r0568-images/kernel8-r0568-s2b-usbhost/
+(la consegna nella cartella delle immagini la fa la sessione che coordina); il foglio da tenere davanti e' docs/gate4/run_sheet_s2b.txt.
+(Prima della ratifica questa riga diceva "BOZZA ... NON E' DA AVVIARE: l'immagine si costruisce al Gate 3 solo dopo la ratifica":
+vero solo fino ad allora.) Tutti i passi sulla scheda sono tuoi: io non collego,
 non carico e non avvio niente.
 (Bozza 2, 2026-11-25: la bozza 1 chiedeva "tastiera accesa e associata", diceva "come in S2" per la presa del joystick
 riattaccato, che dal log di S2 non si sa, e leggeva il silenzio della tastiera come normale. Corretto dopo la revisione
@@ -18,7 +22,7 @@ di S2: il mouse, la tastiera senza fili (il ricevitore 3151:4011) e il joystick 
   kernel8-r0568-s2b-usbhost/                | r0568_s2b_usbhost.log  | la demo va come sempre ("demo come sempre si/no"); la
   (l'immagine di serie kernel8-r0569-       |                        | tastiera era accesa, associata e l'hai usata
    shipped + l'enumerazione corretta;       |                        | ("tastiera accesa, associata e usata si/no"); in quale
-   sha256: <al Gate 3>)                     |                        | presa hai riattaccato il joystick. Il resto lo legge
+   sha256: 98069226...dde3b)                |                        | presa hai riattaccato il joystick. Il resto lo legge
                                             |                        | read_s2.py dal log.
 
 PRIMA DI ACCENDERE
@@ -55,9 +59,10 @@ DOPO L'AVVIO mi dici tre cose:
 - "tastiera accesa, associata e usata si/no";
 - in quale presa hai riattaccato il joystick (e, se te lo ricordi, in quale l'avevi riattaccato in S2).
 
-LA REGOLA L (Spooky Town): come in S2; al Gate 3 scrivo qui il controllo di struttura sull'immagine: <SAME | DIFFERS, al Gate
-3>. Con SAME e' un'informazione; con DIFFERS diventa un criterio (lead_min_us >= -5.000 us in ogni finestra). Nessun avvio in
-piu' in nessuno dei due casi.
+LA REGOLA L (Spooky Town): come in S2; il controllo di struttura sull'immagine S2b (check_cck_structure.sh, spec 10.8 (b), al Gate 3
+sull'emendamento A2, 2026-11-25: docs/gate3_a2/cck_strict_s2b.txt) dice SAME: la funzione per colore di clock e le funzioni di SC2 hanno la
+struttura dell'immagine di serie. Quindi la regola L e' un'INFORMAZIONE, non un criterio (read_s2.py senza --cck). Con DIFFERS sarebbe
+diventata un criterio (lead_min_us >= -5.000 us in ogni finestra). Nessun avvio in piu'.
 
 RIENTRO: la cartella kernel8-r0569-shipped (l'immagine di serie), col suo config.txt.
 
