@@ -24,8 +24,8 @@
   
   **H34 CONFIRMED.** FS periodic traffic through the VL805's TT works: the receiver counts 138 with no cc 36. **H35 CONFIRMED.** The receiver delivers.
   
-  This means the keyboard failure that S2 left unsettled (S2: T3) is resolved by A2.
-- **H33 CONFIRMED.** The folded port change (#29 on hub port 4) is followed: gone detach, a reset, a new addr and a dev record.
+  All 138 reports came on DCI 3, the boot-keyboard interface. That interface was armed in S2 too, and counted 0 there. The third interface, which A2 armed (DCI 7), stays at 0, and so does DCI 5. In S2b the keyboard was also switched on and paired (his answer 2), which S2 never observed. **The log does not separate A2 from the keyboard's state as the cause** (question check, `question_check_s2b.txt`).
+- **H33: INFO, not the reader's CONFIRMED.** The folded port change (#29 on hub port 4) is followed: gone detach, a reset, a new addr and a dev record. But H33's sign needs the same VID:PID on the same port, and the identity changed. The reader assumes "same" when the earlier enumeration has no dev record (`read_s2.py` :246). This is a reader defect, recorded here, not corrected after the sitting. The reader's H22 line also prints "the replug on None", although the replug is on hub port 2 (#54). Its H32 line reads the replug as the first enumeration (:196-225). H32 is neither confirmed nor refuted: the drop matches its first three signs (#30-#32), but the return was not rd=skip. The descriptor was asked again and answered under a new identity.
 - **H22 (the socket map).** With his answer 3, the map is:
   - upper blue = port 1;
   - upper black = port 3;
@@ -63,7 +63,7 @@ What failed is the spec's naming rule. It assumed a device keeps one identity.
 - **Report descriptor requested:** it leaves the bus at once and comes back as 0738:2217. This happened at the S2b boot. S2 shows the same self-detach at 1,258 ms (#35), but S2's code did not act on it.
 - **Report descriptor not requested:** it stays 0079:181C. This happened at the S2b replug, with rd=skip.
 
-Whether the request triggers the switch, or a timer inside the device does, is not established. Both identities deliver reports. Which identity, and which report format, the Amiga's joystick will read is a P4 matter (the virtual wire).
+Whether the request triggers the switch, or a timer inside the device does, is not established. Both identities deliver reports. In the three enumerations where a report-descriptor request was made, the port change came about 256 ms after the port reset: S2's boot and replug (#35, #48), where the request had already been answered with a STALL, and S2b's boot (#29), where it was still pending. At S2b's replug, with no request, there was no change. Which identity, and which report format, the Amiga's joystick will read is a P5 matter (mouse and joystick, which may merge into P4 by his decision at P4's Gate 0: the state file, Roadmap v2.4).
 
 ## The decided outcome table
 
