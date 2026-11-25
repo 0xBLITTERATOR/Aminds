@@ -18,7 +18,11 @@ set -eu
 HASH=0
 if [ "${1:-}" = "--hash" ]; then HASH=1; shift; fi
 M="$1"; OUT="$2"
-fn() { awk -v pat="$1" '$0 ~ pat {p=1} p {print} p && /^}/ {exit}' "$M"; }
+# [Amended by ADR-0092 (R0571), RATIFIED by Francesco 2026-11-24 ("a: ratifico (Recommended)"); spec 7.2: ks_disk_swap takes the target drive in an
+# AM_EXT_DRIVES image, so its signature is a conditional pair, `#ifdef AM_EXT_DRIVES` / the XD signature / `#else` / today's / `#endif`. A match
+# directly under an `#ifdef AM_EXT_DRIVES` line starts at that line, so the pair is extracted whole and the harness, compiled without the option,
+# takes today's signature. Every other function is extracted as before.]
+fn() { awk -v pat="$1" '!p && $0 ~ pat {p=1; if (prev ~ /^#ifdef AM_EXT_DRIVES$/) print prev} p {print} p && /^}/ {exit} {prev=$0}' "$M"; }
 line() { grep -E "$1" "$M" | head -1; }
 need() { [ -n "$2" ] || { echo "extract_menu_driver.sh: $1 not found in ${M}" >&2; exit 1; }; }
 {

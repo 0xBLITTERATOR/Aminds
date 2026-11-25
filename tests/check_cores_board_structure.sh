@@ -63,6 +63,12 @@ KINDS = {"C": {"AM_CORES"}, "H": {"AM_CORES", "AM_CORES_FRAME_HASH", "AMINDS_BOA
 KNOWN = {"AM_CORES", "AM_CORES_FRAME_HASH", "AM_CORES_FORCE_WAIT", "AM_CORES_SWITCH", "AM_CORES_CHECK", "AMINDS_BOARD_HASH"}
 WFE_OK = {"park_loop", "hang", "smp_halt", "smp_core0_fatal", "smp_idle", "dw_loop"}
 CORE1 = {"smp_idle", "dw_loop", "dw_run", "smp_den_worker", "smp_den_worker_main"}
+# [Amended by ADR-0090 (R0568), RATIFIED by Francesco 2026-11-23 ("a: ratifico (Recommended)"), Amends row 4b; spec revision 5, 10.5: in a USB-host
+#  image core 3's worker waits with wfe at uw_loop and uw_idle (smp_usb_worker.S, entered only from smp_idle), so WFE_OK gains them; the stage must
+#  reach neither smp_usb_worker nor usbh_worker_step either; --selftest gains a wfe planted in core 0's status-line function usb0_status_field of a
+#  USB-host listing (S1 must fail it; run when the given ELF holds it). The text above is not changed.]
+WFE_OK |= {"uw_loop", "uw_idle"}
+CORE1 |= {"smp_usb_worker", "usbh_worker_step"}
 K_CALLS = {"am_pmu_rpi4_worker_begin", "am_cores_worker_step", "am_pmu_rpi4_worker_read", "k_ee_inc", "k_accumulate", "k_publish"}
 # the three machine-facing calls of D17.3 (c), and the refused start's own am_machine_shutdown (legal, N3: the machine is not started; S2c
 # checks that no other shutdown follows the start)
@@ -463,6 +469,15 @@ def selftest(T0, dis, nm):
         ok = failed == ["S1"]
         print("  [%s] selftest: mutant 'a wfe in a wait of core 0's path (%s)' fails %s" % ("PASS" if ok else "FAIL", victim.split("<")[1].rstrip(">:") if victim else "?", "S1" if ok else failed))
         fails += 0 if ok else 1
+        # [R0568, spec 10.5: the same mutant in a USB-host listing, in core 0's status-line function]
+        m = re.search(r"^[0-9a-f]+ <usb0_status_field>:$", dis, flags=re.M)
+        if m:
+            d3 = dis.replace(m.group(0), m.group(0) + "\n  ffffffff:\twfe", 1)
+            r = run(T0, d3, nm, quiet=True)
+            failed = sorted(k for k, v in r.items() if v)
+            ok = failed == ["S1"]
+            print("  [%s] selftest: mutant 'a wfe in core 0's usb0_status_field (a USB-host listing)' fails %s" % ("PASS" if ok else "FAIL", "S1" if ok else failed))
+            fails += 0 if ok else 1
     print("selftest: %s" % ("every mutant killed by its rule alone" if not fails else "%d case(s) not as declared" % fails))
     return fails
 

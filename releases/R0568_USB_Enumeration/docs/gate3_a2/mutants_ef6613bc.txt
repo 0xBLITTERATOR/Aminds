@@ -1,0 +1,183 @@
+R0568 Gate 3 on ADR-0090 A2 - mutate_usbh.sh: the full run on the code commit ef6613bc (K1-K100 with the twins: 106 mutants), then the
+re-run of K87, K95, K96 on f7ae93dc (the harness only changed: K87 and K95 re-cut, K96 argued equivalent). Both logs verbatim.
+
+=== RUN 1: ef6613bc, every mutant ===
+=== R0568 mutate_usbh.sh: K1-K100 on ef6613bcd05c (a shared clone in /home/francesco/aminds-build/tmp/r0568_mut.FQ0MYz/s) ===
+--- the killers on the UNMUTATED clone (each must pass) ---
+  [PASS] B12: [PASS] B12: boot.S, mmu.c, mmu.h, link.ld, uart0.*, config.txt (less R0554's declared hunk, pinned by sha256), smp_layout.h, substrate_probe.* and R05
+  [PASS] R8: [PASS] R8: mmu.c mmu.h boot.S link.ld uart0.c uart0.h equal the base 3977983b; the new files name no MMU internals
+  [PASS] T-BOOT: T-BOOT exit 0
+  [PASS] T-CELLS: T-CELLS exit 0
+  [PASS] T-ENC-U: T-ENC-U exit 0
+  [PASS] T-ENUM N1: T-ENUM passes
+  [PASS] T-ENUM N10: T-ENUM passes
+  [PASS] T-ENUM N12: T-ENUM passes
+  [PASS] T-ENUM N13hubdis: T-ENUM passes
+  [PASS] T-ENUM N13ped: T-ENUM passes
+  [PASS] T-ENUM N13twice: T-ENUM passes
+  [PASS] T-ENUM N19: T-ENUM passes
+  [PASS] T-ENUM N19dq: T-ENUM passes
+  [PASS] T-ENUM N1wake: T-ENUM passes
+  [PASS] T-ENUM N2: T-ENUM passes
+  [PASS] T-ENUM N20: T-ENUM passes
+  [PASS] T-ENUM N23cnr: T-ENUM passes
+  [PASS] T-ENUM N24race: T-ENUM passes
+  [PASS] T-ENUM N28: T-ENUM passes
+  [PASS] T-ENUM N29: T-ENUM passes
+  [PASS] T-ENUM N29stall: T-ENUM passes
+  [PASS] T-ENUM N3: T-ENUM passes
+  [PASS] T-ENUM N30: T-ENUM passes
+  [PASS] T-ENUM N31: T-ENUM passes
+  [PASS] T-ENUM N32: T-ENUM passes
+  [PASS] T-ENUM N33a: T-ENUM passes
+  [PASS] T-ENUM N33c: T-ENUM passes
+  [PASS] T-ENUM N33d: T-ENUM passes
+  [PASS] T-ENUM N33e: T-ENUM passes
+  [PASS] T-ENUM N33h: T-ENUM passes
+  [PASS] T-ENUM N33i: T-ENUM passes
+  [PASS] T-ENUM N33l: T-ENUM passes
+  [PASS] T-ENUM N33m: T-ENUM passes
+  [PASS] T-ENUM N33n: T-ENUM passes
+  [PASS] T-ENUM N33o: T-ENUM passes
+  [PASS] T-ENUM N34: T-ENUM passes
+  [PASS] T-ENUM N36: T-ENUM passes
+  [PASS] T-ENUM N37: T-ENUM passes
+  [PASS] T-ENUM N38: T-ENUM passes
+  [PASS] T-ENUM N38u: T-ENUM passes
+  [PASS] T-ENUM N40: T-ENUM passes
+  [PASS] T-ENUM N41: T-ENUM passes
+  [PASS] T-ENUM N42: T-ENUM passes
+  [PASS] T-ENUM N43: T-ENUM passes
+  [PASS] T-ENUM N44: T-ENUM passes
+  [PASS] T-ENUM N45: T-ENUM passes
+  [PASS] T-ENUM N46: T-ENUM passes
+  [PASS] T-ENUM N47: T-ENUM passes
+  [PASS] T-ENUM N48: T-ENUM passes
+  [PASS] T-ENUM N49: T-ENUM passes
+  [PASS] T-ENUM N7: T-ENUM passes
+  [PASS] T-ENUM N8: T-ENUM passes
+  [PASS] T-READ2: T-READ2 exit 0
+  [PASS] T-REF2: T-REF2 exit 0
+  [PASS] T-STRUCT-U (a): [PASS] (a): every added line under AM_CORES_USB / if(AMINDS_USB_HOST), the widened directives named (mmu.c 3, am_fb_rpi4.c 1, am_fb_rpi4.h 1), none re
+  [PASS] U-ELF: U-ELF exit 0
+  [PASS] U-SRC: U-SRC exit 0
+  [PASS] K1 KILLED (usbh_hw_clean of a command TRB removed): T-ENUM N1: [FAIL] N1: transcript differs from its golden at:
+  [PASS] K2 KILLED (usbh_hw_civac before the event reads removed): T-ENUM N1: [FAIL] N1: transcript differs from its golden at:
+  [PASS] K3 KILLED (the Input Context's clean removed before its command): T-ENUM N1: T-ENUM does not build: /home/francesco/aminds-build/tmp/r0568_mut.FQ0MYz/s/src/hal/rpi4/usb_enum.c: In function ‘usbh_ctx_clean_in’:
+  [EQUIV] K4 survived, an equivalent mutant (the IN buffer's civac before the doorbell removed): the CPU never stores to an IN buffer between its zeroing (civac'd) and its transfer, and every read after a completion is preceded by its own civac: no dirty or stale line can reach the read, with or without the pre-doorbell civac
+  [PASS] K5 KILLED (the civac of the Output Slot Context before E7's read removed): T-ENUM N1: [FAIL] N1: transcript differs from its golden at:
+  [PASS] K6 KILLED (the hub order: GetHubDescriptor before SET_CONFIGURATION): T-ENUM N1: [FAIL] N1: transcript differs from its golden at:
+  [PASS] K7 KILLED (the hub fields left out of the first Configure Endpoint (as if set by Evaluate Context after it)): T-ENUM N1: [FAIL] N1: transcript differs from its golden at:
+  [PASS] K8 KILLED (Parent Hub Slot ID left 0 for LS/FS children): T-ENUM N1: [FAIL] N1: transcript differs from its golden at:
+  [PASS] K9 KILLED (the Route String's field shifted one tier): T-ENUM N1: [FAIL] N1: transcript differs from its golden at:
+  [EQUIV] K10 survived, an equivalent mutant (the token taken after the port reset (E3) instead of before it): the worker runs ONE job at a time (spec 6.6's 'one device past E3 at a time', the record's [CONV]): no second port is reset before the first job ends or passes E8, wherever the token is taken
+  [PASS] K11 KILLED (the debounce removed): T-ENUM N10: [FAIL] N10: transcript differs from its golden at:
+  [PASS] K12 KILLED (the TT quirk removed): T-ENUM N8: [FAIL] N8: transcript differs from its golden at:
+  [PASS] K13 KILLED (the cycle state taken from the Output Endpoint Context in Set TR Dequeue): T-ENUM N12: [FAIL] N12: transcript differs from its golden at:
+  [PASS] K14 KILLED (a dequeue pointer set to a Link TRB (the wrap deferred to the next put)): T-ENUM N19dq: [FAIL] N19dq: violations:
+  [PASS] K15 KILLED (a TRB written into the upper half of a ring page): T-ENUM N19: [FAIL] N19: transcript differs from its golden at:
+  [PASS] K16 KILLED (ERDP written after every poll, empty or not): T-ENUM N1: [FAIL] N1: violations:
+  [PASS] K17 KILLED (the consumer cycle not toggled at the event ring's wrap): T-ENUM N19: [FAIL] N19: transcript differs from its golden at:
+  [PASS] K18 KILLED (SET_CONFIGURATION(0) sent to a hub after its failed Configure Endpoint): T-ENUM N31: [FAIL] N31: transcript differs from its golden at:
+  [PASS] K19 KILLED (the PORTSC write without the PRESERVE mask): T-ENUM N7: [FAIL] N7: transcript differs from its golden at:
+  [PASS] K20 KILLED (Disable Slot before Stop Endpoint on removal): T-ENUM N3: [FAIL] N3: violations:
+  [PASS] K21 KILLED (the late check removed): T-ENUM N20: [FAIL] N20: no late event counted
+  [PASS] K22 KILLED (the R/S guard removed (USBCMD written with CNR stuck)): T-ENUM N23cnr: [FAIL] N23cnr: transcript differs from its golden at:
+  [PASS] K23 KILLED (the 64 us floor removed): T-ENUM N1wake: [FAIL] N1wake: transcript differs from its golden at:
+  [PASS] K24 KILLED (the step polling MMIO (USBSTS) every poll): T-ENUM N1: [FAIL] N1: 26328 MMIO reads in idle polls from 4 s on (want the once-a-second USBSTS only)
+  [PASS] K25 KILLED (the report descriptor asked again after rd=dropped): T-ENUM N2: [FAIL] N2: transcript differs from its golden at:
+  [PASS] K26 KILLED (a TEST_MODE SET_FEATURE built for a device): T-ENUM N1: [FAIL] N1: transcript differs from its golden at:
+  [PASS] K27 KILLED (the core-3 branch in smp_idle before the core-2 branch): U-SRC: [FAIL] U1 smp_idle's core-3 branch after core 2's; the file without it is pre-R0568's; one branch to smp_usb_worker in the ELF: smp_entry.S without it
+  [PASS] K28 KILLED (a call of uart0_puts in usb_hub.c): U-SRC: [FAIL] U4 the four units' includes and names; no const table, string, initialised aggregate; .rodata* of size 0 in the four objects: usb_hub.c names u
+  [PASS] K29 KILLED (the drain not checking uart0_tx_room): T-CELLS: [FAIL] call 0 left 615 bytes of room after putting
+  [PASS] K30 KILLED (the reader judging zero joystick reports as PASS): T-READ2: [FAIL] selftest (b) the joystick never reporting: S2 VERDICT FAIL (T5) (exit 1) missing: ['T3 FAIL']
+  [PASS] K31 KILLED (the reader ignoring WARNING flip-mbox): T-READ2: [FAIL] selftest (b) WARNING flip-mbox: S2 VERDICT FAIL (C2) (exit 1) missing: ['B1 FAIL']
+  [PASS] K32 KILLED (the reader accepting a replug with zero reports after it): T-READ2: [FAIL] selftest (b) a replug with zero reports after it: S2 VERDICT PASS (exit 0) missing: ['T5 FAIL']
+  [PASS] K33 KILLED (the reader treating rule L as a criterion without --cck DIFFERS): T-READ2: [FAIL] selftest (b) the same window without --cck: S2 VERDICT FAIL (L) (exit 1) missing: ['L INFO rule L (information', 'S2 VERDICT PASS']
+  [PASS] K34 KILLED (R0568-1 removed): T-REF2: [FAIL] R1 real file: the combination of R0568-1 configures
+  [PASS] K35 KILLED (R0568's declared mmu.c patch one line short (re-pinned)): R8: [FAIL] R8: mmu.c: R0539's declared hunks do not reverse-apply
+  [PASS] K36 KILLED (usb_boot_run reading XB once (a capability read on core 0)): T-BOOT: [FAIL] nominal: R0567's fake recorded violations: a read of XB before evidence; an XB access with BAR0 or memory space not set;
+  [PASS] K37 KILLED (g_usb_ctx filled after smp_rpi4_release_all): T-STRUCT-U (a): [FAIL] (a): BAD main.c: g_usb_ctx is not filled once, by the address-of form, after the flip descriptor and before smp_rpi4_release_all() (K37)
+  [PASS] K38 KILLED (the second civac of the event double-read removed): T-ENUM N28: [FAIL] N28: transcript differs from its golden at:
+  [PASS] K39 KILLED (core 0's disable on a latched core-3 fault removed): T-BOOT: [FAIL] st_fault: the transcript differs from its golden at:
+  [PASS] K40 KILLED (core 0's disable on a frozen poll counter removed): T-BOOT: [FAIL] st_stalled: the transcript differs from its golden at:
+  [PASS] K41 KILLED (core 0's disable written with the link down): T-BOOT: [FAIL] b6_link_down: the transcript differs from its golden at:
+  [PASS] K42 KILLED (the reader never returning VOID): T-READ2: [FAIL] selftest (e) stacked: H11 REFUTED by MaxSlots = 4, boot 2 = N23 slots -> VOID: S2 VERDICT FAIL (C1, C2, T1, T2, T3, T4, T5) (exit 1) missing: [
+  [PASS] K42b KILLED (the reader always returning VOID on a failure): T-READ2: [FAIL] selftest (a) nominal, demo no: S2 VERDICT VOID () (exit 4) missing: ['S2 VERDICT FAIL (D)']
+  [PASS] K43 KILLED (ClearTTBuffer removed from the control pipe reset): T-ENUM N29: [FAIL] N29: transcript differs from its golden at:
+  [PASS] K44 KILLED (ClearFeature(ENDPOINT_HALT) sent only after a Stall): T-ENUM N30: [FAIL] N30: violations:
+  [PASS] K45 KILLED (USB_CNTKCTL_CLR_EVNTIS set to 0x10000 in usb_cells.h): T-ENC-U: [FAIL] CNTKCTL from 0xFFFFFFFF: 0xfffeffb7, want 0xfffdffb7
+  [PASS] K45b KILLED (the bic of USB_CNTKCTL_CLR_EVNTIS deleted from smp_usb_worker.S): U-ELF: [FAIL] U5 the range reads only cntpct_el0/cntfrq_el0, writes no system register; uw_go's block is the seven instructions of 5.2: uw_go's block is ['mr
+  [PASS] K46 KILLED (-fno-jump-tables removed from the four units' flags): U-ELF: [FAIL] U4 the four units' includes and names; no const table, string, initialised aggregate; .rodata* of size 0 in the four objects: usb_enum.c.obj: .
+  [PASS] K46b KILLED (-fno-tree-switch-conversion removed from a unit holding a value-returning switch): U-ELF: [FAIL] U4 the four units' includes and names; no const table, string, initialised aggregate; .rodata* of size 0 in the four objects: usb_xhci.c.obj: .
+  [PASS] K46c KILLED (a local uint32_t t[12] = {...} added to usb_enum.c): U-SRC: [FAIL] U4 the four units' includes and names; no const table, string, initialised aggregate; .rodata* of size 0 in the four objects: usb_enum.c: an ag
+  [PASS] K46d KILLED (a local struct of 64 bytes = {0} added to usb_hub.c): U-SRC: [FAIL] U4 the four units' includes and names; no const table, string, initialised aggregate; .rodata* of size 0 in the four objects: usb_hub.c: a zero
+  [PASS] K47 KILLED (the port disable removed from an abandonment that holds the token): T-ENUM N13twice: [FAIL] N13twice: transcript differs from its golden at:
+  [PASS] K48 KILLED (core 0's stall trigger not restricted to start == 1): T-BOOT: [FAIL] b1_bridge_reset: the transcript differs from its golden at:
+  [PASS] K49 KILLED (a torn stat read counted as equal): T-BOOT: [FAIL] st_stalled_torn: the transcript differs from its golden at:
+  [PASS] K50 KILLED (ClearTTBuffer skipped on a control STALL): T-ENUM N29stall: [FAIL] N29stall: no ClearTTBuffer sent (C-4, C2-7)
+  [PASS] K51 KILLED (the reader VOIDing on a whole hypothesis (H11 refuted by MaxPorts voids C1)): T-READ2: [FAIL] selftest (e) stacked: H11 REFUTED by MaxPorts only, boot 2 failing C1 -> FAIL: S2 VERDICT VOID (C1: dead why=slots | rests on H11.MaxSlots>=8 R
+  [PASS] K52 KILLED (the waiter of an aborted command failed although its own Success completion arrived): T-ENUM N24race: [FAIL] N24race: transcript differs from its golden at:
+  [PASS] K53 KILLED (the V table not closed (C2 on none, T1 without C1's parts)): T-READ2: [FAIL] selftest (e) stacked: H11 REFUTED by MaxSlots = 4, boot 2 = N23 slots -> VOID: S2 VERDICT FAIL (C1, C2, T1, T2, T3, T4, T5) (exit 1) missing: [
+  [PASS] K54 KILLED (a failed hub-port disable releasing the token anyway): T-ENUM N13hubdis: [FAIL] N13hubdis: transcript differs from its golden at:
+  [PASS] K54b KILLED (a root port's PED not read back): T-ENUM N13ped: [FAIL] N13ped: transcript differs from its golden at:
+  [PASS] K55 KILLED (core 0's disable latched at B7's Command write (revision 4's rule)): T-BOOT: [FAIL] b6_no_evidence: the transcript differs from its golden at:
+  [PASS] K56 KILLED (B7's pre-sizing Command 0 write skipped): T-BOOT: [FAIL] nominal: the transcript differs from its golden at:
+  [PASS] K57 KILLED (W5's 480 Mb/s requirement removed (a 10h set with none takes its first dword)): T-ENUM N33a: [FAIL] N33a: transcript differs from its golden at:
+  [PASS] K58 KILLED (the PSI dwords read from 0Ch): T-ENUM N1: [FAIL] N1: transcript differs from its golden at:
+  [PASS] K59 KILLED (LS/FS Slot Context Speed written as the HS PSIV): T-ENUM N1: [FAIL] N1: transcript differs from its golden at:
+  [PASS] K60 KILLED (A1.3.3's LS/FS guard removed): T-ENUM N33d: [FAIL] N33d: transcript differs from its golden at:
+  [PASS] K61 KILLED (E2's root-port speed check removed): T-ENUM N34: [FAIL] N34: transcript differs from its golden at:
+  [PASS] K62 KILLED (the psi record written after W5's checks): T-ENUM N33a: [FAIL] N33a: transcript differs from its golden at:
+  [PASS] K63 KILLED (the PSI read not bounded by the capability's extent): T-ENUM N33e: [FAIL] N33e: transcript differs from its golden at:
+  [PASS] K64 KILLED (the reader reading H31 CONFIRMED on the signature capture): T-READ2: [FAIL] selftest (f) N35, the signature: S2 VERDICT FAIL (T2, T3, T4, T5) (exit 1) missing: ['H31 INFO H20/H31 NOT SEPARABLE']
+  [PASS] K65 KILLED (the reader's G1 rejecting the revision-5 bar0 line): T-READ2: [FAIL] selftest (a) nominal, demo si: S2 VERDICT INVALID (malformed at line 13) (exit 2) missing: ['S2 VERDICT PASS', 'P1 PASS', 'C1 PASS', 'T2 PASS',
+  [PASS] K66 KILLED (usb_boot_run continuing after pcie_rpi4_reset's released = 0): T-BOOT: [FAIL] b1_bridge_reset: the transcript differs from its golden at:
+  [PASS] K67 KILLED (S0 restored to revision 4's seven reads before S1): T-BOOT: [FAIL] nominal: R0567's fake recorded violations: a root-complex access at 0x406c with the bridge in reset; a root-complex access at 0x4068 with the b
+  [PASS] K68 KILLED (A1.3.3 (ii)'s PSIV 1/2 guard removed): T-ENUM N33h: [FAIL] N33h: transcript differs from its golden at:
+  [PASS] K69 KILLED (the notify flag set only on a recognised reply): T-BOOT: [FAIL] b6_both_unrecognised: the transcript differs from its golden at:
+  [PASS] K70 KILLED (the reader keying H31 on dev records, not addr records): T-READ2: T-READ2 exit 1
+  [PASS] K71 KILLED (the 14h reading removed (draft 3's DEAD)): T-ENUM N33c: T-ENUM does not build: /home/francesco/aminds-build/tmp/r0568_mut.FQ0MYz/s/src/hal/rpi4/usb_xhci.c: In function ‘usbh_psi_select’:
+  [PASS] K72 KILLED (the 14h reading taken with Next = 0): T-ENUM N33l: T-ENUM does not build: /home/francesco/aminds-build/tmp/r0568_mut.FQ0MYz/s/src/hal/rpi4/usb_xhci.c: In function ‘usbh_psi_select’:
+  [PASS] K73 KILLED (the guards (ii), (iii) not applied to the 14h reading): T-ENUM N33m: [FAIL] N33m: transcript differs from its golden at:
+  [PASS] K74 KILLED (the reader reading H30 CONFIRMED on at=14): T-READ2: [FAIL] selftest (l) N33 (c): tolerated at 14h: S2 VERDICT FAIL (T4, T5) (exit 1) missing: ['H30 REFUTED REFUTED (at 14h, tolerated by N-9 b)']
+  [PASS] K75 KILLED (the withdrawn narrowing: a 10h set that trips (ii) or (iii) is DEAD before 14h is tried): T-ENUM N33n: [FAIL] N33n: transcript differs from its golden at:
+  [PASS] K76 KILLED (guard (iii) alone not applied to the 14h reading): T-ENUM N33o: [FAIL] N33o: transcript differs from its golden at:
+  [PASS] K77 KILLED (H9r removed (a connected change on a live child only debounces)): T-ENUM N36: [FAIL] N36: transcript differs from its golden at:
+  [PASS] K78 KILLED (H9r not applied at E15's wait's port read (HB_W_CLR)): T-ENUM N36: [FAIL] N36: transcript differs from its golden at:
+  [PASS] K79 KILLED (E15's STALL behind a TT kept as rd=stall (rule 2 removed)): T-ENUM N36: [FAIL] N36: transcript differs from its golden at:
+  [PASS] K80 KILLED (rule 2 applied without the TT condition): T-ENUM N41: [FAIL] N41: transcript differs from its golden at:
+  [PASS] K81 KILLED (rule 2's dropped-list entry omitted): T-ENUM N36: [FAIL] N36: transcript differs from its golden at:
+  [PASS] K82 KILLED (rule 2's timeout recorded rd=dropped, not rd=stall): T-ENUM N42: [FAIL] N42: transcript differs from its golden at:
+  [PASS] K83 KILLED (the arming bound back to two): T-ENUM N38: [FAIL] N38: transcript differs from its golden at:
+  [PASS] K84 KILLED (the bound five (past the slot's ring pages)): T-ENUM N40: [FAIL] N40: transcript differs from its golden at:
+  [PASS] K85 KILLED (the epst read without its civac): T-ENUM N38u: [FAIL] N38u: transcript differs from its golden at:
+  [PASS] K86 KILLED (epst's EP State read from the Input Context): T-ENUM N38u: [FAIL] N38u: transcript differs from its golden at:
+  [PASS] K87 KILLED (the ifx record omitted): T-ENUM N40: T-ENUM does not build: /home/francesco/aminds-build/tmp/r0568_mut.FQ0MYz/s/src/hal/rpi4/usb_enum.c: In function ‘usbh_dev_records’:
+  [PASS] K88 KILLED (the reader accepting a capture without --kbd): T-READ2: [FAIL] selftest (s) a capture without --kbd: exit 0
+  [PASS] K89 KILLED (the reader reading H33 CONFIRMED without the reset, the new addr and the dev record that follow): T-READ2: [FAIL] selftest (m) N36 without the re-enumeration after the gone record: S2 VERDICT FAIL (T2, T3, T4, T5) (exit 1) missing: ['H33 REFUTED']
+  [PASS] K90 KILLED (the reader reading H35 'no TD completed' from one snapshot, not two): T-READ2: [FAIL] selftest (o) N38u to 150 s: one snapshot at t >= 120 s: S2 VERDICT FAIL (T3, T4, T5) (exit 1) missing: ['H35 NOT-REACHED capture short (1 epst 
+  [PASS] K91 KILLED (the slot-free J_ENUM omitted): T-ENUM N43: [FAIL] N43: transcript differs from its golden at:
+  [PASS] K92 KILLED (H9r not applied at root ports): T-ENUM N44: [FAIL] N44: transcript differs from its golden at:
+  [PASS] K93 KILLED (the late-drop dropped-list entry omitted (A2-vii)): T-ENUM N45: [FAIL] N45: transcript differs from its golden at:
+  [PASS] K94 KILLED (the mpsmax check removed): T-ENUM N46: [FAIL] N46: transcript differs from its golden at:
+  [PASS] K95 KILLED (H9r without its PORT_ENABLE condition): T-ENUM N47: T-ENUM does not build: /home/francesco/aminds-build/tmp/r0568_mut.FQ0MYz/s/src/hal/rpi4/usb_enum.c: In function ‘usbh_port_change’:
+  [FAIL] K96 SURVIVED (the idempotence guard not extended to the running J_REMOVE): T-ENUM N48
+  [PASS] K97 KILLED (the reader reading H32 CONFIRMED without cc=6): T-READ2: [FAIL] selftest (r) N36, rd=dropped cc=4: S2 VERDICT FAIL (T4, T5) (exit 1) missing: ['H32 INFO drop not as STALL']
+  [PASS] K98 KILLED (the reader requiring an unmoved deq for 'no TD completed'): T-READ2: [FAIL] selftest (o2) N38u, every deq moved: S2 VERDICT FAIL (T3, T4, T5) (exit 1) missing: ['H35 REFUTED no TD completed']
+  [PASS] K99 KILLED (the reader reading H34 from the joystick's witness alone): T-READ2: [FAIL] selftest (p2) the same, the receiver's if0 counting: S2 VERDICT FAIL (T3, T4, T5) (exit 1) missing: ['H34 CONFIRMED']
+  [PASS] K100 KILLED (the slot-free J_ENUM queued for every removal, not only H9r's): T-ENUM N49: [FAIL] N49: transcript differs from its golden at:
+mutate_usbh: 103 of 106 mutant(s) killed, 2 equivalent (argued), 1 SURVIVED
+exit=1
+
+=== RUN 2: f7ae93dc, K87 K95 K96 ===
+=== R0568 mutate_usbh.sh: K1-K100 on f7ae93dc709f (a shared clone in /home/francesco/aminds-build/tmp/r0568_mut.vgDfIV/s) ===
+--- the killers on the UNMUTATED clone (each must pass) ---
+  [PASS] T-ENUM N40: T-ENUM passes
+  [PASS] T-ENUM N47: T-ENUM passes
+  [PASS] T-ENUM N48: T-ENUM passes
+  [PASS] K87 KILLED (the ifx record omitted): T-ENUM N40: [FAIL] N40: transcript differs from its golden at:
+  [PASS] K95 KILLED (H9r without its PORT_ENABLE condition): T-ENUM N47: [FAIL] N47: transcript differs from its golden at:
+  [EQUIV] K96 survived, an equivalent mutant (the idempotence guard not extended to the running J_REMOVE): a J_REMOVE queued for a slot whose removal is running ends at once with no record when it runs (usbh_remove_run's first test, the slot no longer used); it could act only on the slot RE-ALLOCATED before it runs, i.e. behind a J_ENUM queued between the running removal's start and the second change's read; a change is read during a running J_REMOVE only on a ROOT port (a hub port's change is read by a J_HUBCHG, which cannot run then: one job at a time), the VL805 and the fake have ONE USB 2 root port (P2:H12, usb2=1-1), whose child is the removal's own target, so a J_ENUM queued meanwhile names a port of that child's subtree and is purged at its free (usbh_job_purge, G3-F7): no observable difference in this machine (Gate 3 on A2)
+mutate_usbh: 2 of 3 mutant(s) killed, 1 equivalent (argued)
+exit=0

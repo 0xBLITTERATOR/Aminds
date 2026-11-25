@@ -29,6 +29,9 @@
 #ifdef AMINDS_SMP_BARRIER
 #include "smp_bar.h"        /* R0536 (ADR-0075): the barrier instrument - Kickstart bench images with AMINDS_SMP_BARRIER only */
 #endif
+#ifdef AM_CORES_USB
+#include "usb_boot.h"       /* R0568 (ADR-0090 D14.3 as corrected by his G3-F1 a): usb0_after_status, AMINDS_USB_HOST only */
+#endif
 
 #include "aminds/am_machine.h"
 #include "aminds/am_memory.h"
@@ -67,6 +70,15 @@ void guest_set_present_log(struct am_present_log *log)
 {
     g_ks_plog = log;
 }
+#ifdef AM_EXT_DRIVES
+/* R0571 (ADR-0092 D3.1; spec 3.2): the stage's profile (guest.h), or NULL = a500_pal; read only by the composition below */
+static const am_machine_profile_t *g_ks_profile;
+
+void guest_set_machine_profile(const am_machine_profile_t *p)
+{
+    g_ks_profile = p;
+}
+#endif
 
 /* R0532 (ADR-0072 A1.D3): the Kickstart run's copy range (guest.h); win_pers 0 = none declared */
 static unsigned g_ks_win_line0, g_ks_win_lines, g_ks_win_per0, g_ks_win_pers;
@@ -855,10 +867,18 @@ int guest_run_kickstart(am_machine_t *m,
 #ifdef AMINDS_SMP_BARRIER
     smp_bar_part_a(pmu_ok);   /* R0536 (ADR-0075 D6): the boot micro-benchmark, before the machine exists; the governor is primed after it (on_start) */
 #endif
+#ifdef AM_EXT_DRIVES
+    /* R0571 (ADR-0092 D3.2; spec 3.2): the composition with the profile the boot stop chose from /aminds/drives.txt */
+    if (am_machine_init_with_profile(m, g_ks_profile != NULL ? g_ks_profile : &am_machine_profile_a500_pal) != AM_OK) {
+        uart0_puts("[R0449 KS] [FAIL] am_machine_init\n");
+        return 4;
+    }
+#else
     if (am_machine_init(m) != AM_OK) {
         uart0_puts("[R0449 KS] [FAIL] am_machine_init\n");
         return 4;
     }
+#endif
     /* The ROM into the 256 KB window at $FC0000, then the reset: the
      * overlay (ADR-0016 D4) maps it at $000000, so the reset vectors are
      * the ROM's own. The overlay is the ROM's to release through CIA-A
@@ -1366,6 +1386,12 @@ int guest_run_kickstart(am_machine_t *m,
             }
 #else
             uart0_puts("\n");
+#endif
+#ifdef AM_CORES_USB
+            /* R0568 (spec revision 5, 3.3 (e); ADR-0090 D14.3 as corrected by his G3-F1 "a: subito dopo la riga di stato
+             * (Recommended)"): just after the status line's newline, the USB host's whole lines - the lost line, core 0's disable
+             * ("> D disable" flushed before the Command write) and the bounded log drain - so the line itself is never split */
+            usb0_after_status();
 #endif
 #ifdef AM_CORES_C0P
             c0p_window_print(next_status / (uint64_t)AM_TIMING_CCK_HZ_PAL);   /* R0562 (specs/core0_probe.md section 5): the W and S lines, labelled with the t the line above printed (R0454) */

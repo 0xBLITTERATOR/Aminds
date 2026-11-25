@@ -117,6 +117,16 @@ echo "  freestanding syntax check: src/hal/rpi4/am_sd_rpi4.c"
 $CC $FLAGS "$ROOT/src/hal/rpi4/am_sd_rpi4.c"
 echo "  freestanding syntax check: src/hal/rpi4/am_sha256.c"
 $CC $FLAGS "$ROOT/src/hal/rpi4/am_sha256.c"
+# R0568 (ADR-0090 D1, D2; spec revision 5, 1, 2; RATIFIED by Francesco 2026-11-23): the USB host lives behind AMINDS_USB_HOST, OFF in every
+# shipped image, so nothing else compiles its units in verify. Its eight C files (core 0's usb_boot.c and the cells, the four worker units)
+# and am_fb_rpi4.c under the widened directive, each with AM_CORES_USB, as the image's CMake gives it.
+echo "  freestanding syntax check: src/hal/rpi4/usb_boot.c, smp_usb_ctx.c (AM_CORES_USB)"
+$CC $FLAGS -DAMINDS_SMP=1 -DAM_CORES=1 -DAM_CORES_FLIP=1 -DAM_CORES_USB=1 "$ROOT/src/hal/rpi4/usb_boot.c"
+$CC $FLAGS -DAM_CORES_USB=1 "$ROOT/src/hal/rpi4/smp_usb_ctx.c"
+echo "  freestanding syntax check: src/hal/rpi4/usb_worker.c, usb_xhci.c, usb_enum.c, usb_hub.c (AM_CORES_USB: core 3's worker)"
+for u in usb_worker usb_xhci usb_enum usb_hub; do $CC $FLAGS -DAM_CORES_USB=1 "$ROOT/src/hal/rpi4/$u.c"; done
+echo "  freestanding syntax check: src/hal/rpi4/am_fb_rpi4.c (AM_CORES_USB: am_fb_rpi4_probe_property under the widened directive)"
+$CC $FLAGS -DAM_CORES_USB=1 "$ROOT/src/hal/rpi4/am_fb_rpi4.c"
 FW="-std=c17 -ffreestanding -fno-builtin -mgeneral-regs-only -Wall -Wextra -Werror -fsyntax-only -I $ROOT/include -I $ROOT/src/hal/usbhid"
 echo "  freestanding syntax check: src/hal/usbhid/am_kbd_state.c"
 $CC $FW "$ROOT/src/hal/usbhid/am_kbd_state.c"

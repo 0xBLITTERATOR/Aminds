@@ -84,10 +84,41 @@ TERMS = ["AMINDS_SMP", "AMINDS_KICKSTART_ROM", 'AMINDS_LAYOUT STREQUAL "default"
 #  pinned declared patch (the AMINDS_USB_PROBE option, its banner token, its refusals R0567-1..5, its define and its sources) comes off first of all,
 #  before R0564's, zero fuzz, its pin read from tests/r0542_frozen_view.py's R0567_DECLARED. TERMS unchanged: the probe image keeps the cores and the
 #  flip core.]
+# [Amended by ADR-0090 (R0568), RATIFIED by Francesco 2026-11-23 ("a: ratifico (Recommended)"); spec revision 5, 10.2: a fifteenth layer, the first to come off (R0568 integrated after R0570 and R0571, ADR-0092 D13.3) - the USB
+#  host's pinned declared patch (the AMINDS_USB_HOST option, its banner token, its refusals R0568-1..6, its define and its sources) comes off first of
+#  all, before R0571's, zero fuzz, its pin read from tests/r0542_frozen_view.py's R0568_DECLARED. TERMS unchanged: the USB-host image keeps the cores
+#  and the flip core.]
+pf68 = os.path.join(root, "releases/R0568_USB_Enumeration/tests/host/declared/src__hal__rpi4__CMakeLists.txt.patch")
+mod68 = open(os.path.join(root, "tests/r0542_frozen_view.py"), encoding="utf-8").read()
+m68 = re.search(r'R0568_DECLARED\s*=\s*\{[^}]*"src/hal/rpi4/CMakeLists.txt":\s*"([0-9a-f]{64})"', mod68)
+if not os.path.exists(pf68) or not m68 or m68.group(1) != hashlib.sha256(open(pf68, "rb").read()).hexdigest():
+    bad.append("R0568's declared patch is missing or differs from R0568_DECLARED's pin")
+else:
+    t68 = tempfile.mkdtemp(prefix="cd1r0568.")
+    p68 = os.path.join(t68, "pre_r0568")
+    if subprocess.run(["patch", "-R", "-F", "0", "-s", "-f", "-o", p68, p, pf68], capture_output=True).returncode != 0:
+        bad.append("R0568's declared patch does not reverse-apply (patch -R -F 0) to src/hal/rpi4/CMakeLists.txt")
+    else:
+        p = p68
 # [Amended by ADR-0091 (R0570), RATIFIED by Francesco 2026-11-24 ("a: sì, ratifico (Recommended)"); spec 1.3: an eleventh layer - R0570's
 #  pinned declared patch (the AMINDS_EXT_DRIVES option and its definition block, OFF by default) comes off first of all, before R0567's, zero
 #  fuzz, its pin read from tests/r0542_frozen_view.py's R0570_DECLARED. TERMS unchanged: the option is not a term of the cores default (CD7
 #  exempts it).]
+# [Amended by ADR-0092 (R0571), RATIFIED by Francesco 2026-11-24 ("a: ratifico (Recommended)"); spec 1.2-1.3: a twelfth layer - R0571's
+#  pinned declared patch (the refusal of AMINDS_EXT_DRIVES with AMINDS_DISK_MENU, the parser's source under the option) comes off first of all,
+#  before R0570's, zero fuzz, its pin read from tests/r0542_frozen_view.py's R0571_DECLARED. TERMS unchanged.]
+pf71 = os.path.join(root, "releases/R0571_External_Drives_Board/tests/host/declared/src__hal__rpi4__CMakeLists.txt.patch")
+mod71 = open(os.path.join(root, "tests/r0542_frozen_view.py"), encoding="utf-8").read()
+m71 = re.search(r'R0571_DECLARED\s*=\s*\{[^}]*"src/hal/rpi4/CMakeLists.txt":\s*"([0-9a-f]{64})"', mod71)
+if not os.path.exists(pf71) or not m71 or m71.group(1) != hashlib.sha256(open(pf71, "rb").read()).hexdigest():
+    bad.append("R0571's declared patch is missing or differs from R0571_DECLARED's pin")
+else:
+    t71 = tempfile.mkdtemp(prefix="cd1r0571.")
+    p71 = os.path.join(t71, "pre_r0571")
+    if subprocess.run(["patch", "-R", "-F", "0", "-s", "-f", "-o", p71, p, pf71], capture_output=True).returncode != 0:
+        bad.append("R0571's declared patch does not reverse-apply (patch -R -F 0) to src/hal/rpi4/CMakeLists.txt")
+    else:
+        p = p71
 pf70 = os.path.join(root, "releases/R0570_External_Drives_Profile/tests/host/declared/src__hal__rpi4__CMakeLists.txt.patch")
 mod70 = open(os.path.join(root, "tests/r0542_frozen_view.py"), encoding="utf-8").read()
 m70 = re.search(r'R0570_DECLARED\s*=\s*\{[^}]*"src/hal/rpi4/CMakeLists.txt":\s*"([0-9a-f]{64})"', mod70)
@@ -395,7 +426,11 @@ if run CD4; then
     # R0563 (ADR-0023 Amendment A3, RATIFIED 2026-11-21): the OFF figure moved 1486096 -> 1486080 (the measured figure); the cores figure did not. Amended where it lives.
     # R0565 (ADR-0011 A1, ADR-0087, RATIFIED 2026-11-22): the OFF figure moved 1486080 -> 1486096 (the measured figure); the cores figure did not. Amended where it lives.
     grep -q '_Static_assert(sizeof(am_machine_t) == 1486096u' "${ROOT}/src/hal/rpi4/main.c" || { ok=0; why="${why} main.c lacks the 1486096u assert;"; }
-    grep -q 'BSS_MAX=\$(( 8388608 + GM_SIZE - 1486096 ))' "${ROOT}/tools/check_rpi4_boot_image.sh" || { ok=0; why="${why} the script's bound is not 8388608 + GM_SIZE - 1486080;"; }
+    # R0571 (ADR-0092 D9.1-D9.2, RATIFIED 2026-11-24; spec 9.2, 11.6): main.c's XD arm (5099392u with AM_CORES, 1524704u without) and the bound's
+    # XD term (0 for a default image, so its bound is today's). Amended where it lives.
+    grep -q 'BSS_MAX=\$(( 8388608 + GM_SIZE - 1486096 + XD_SIZE ))' "${ROOT}/tools/check_rpi4_boot_image.sh" || { ok=0; why="${why} the script's bound is not 8388608 + GM_SIZE - 1486096 + XD_SIZE;"; }
+    grep -q '_Static_assert(sizeof(am_machine_t) == 5099392u' "${ROOT}/src/hal/rpi4/main.c" || { ok=0; why="${why} main.c lacks the XD cores 5099392u assert;"; }
+    grep -q '_Static_assert(sizeof(am_machine_t) == 1524704u' "${ROOT}/src/hal/rpi4/main.c" || { ok=0; why="${why} main.c lacks the XD 1524704u assert;"; }
     grep -q 'GM_SIZE=\$("\${NM}" -S "\${ELF}"' "${ROOT}/tools/check_rpi4_boot_image.sh" || { ok=0; why="${why} the script does not read g_machine's size from nm -S;"; }
     grep -q 'BSS_MIN=1400000; \[ "\${GM_SIZE}" -gt "\${BSS_MIN}" \] && BSS_MIN="\${GM_SIZE}"' "${ROOT}/tools/check_rpi4_boot_image.sh" || { ok=0; why="${why} the script's lower bound is not max(1400000, GM_SIZE);"; }
     if [ "${ok}" = 1 ]; then rule CD4 ok "main.c holds the _Static_asserts of 5060736u (cores) and 1486096u (OFF) and the boot-image check derives its .bss bound from nm -S (lower max(1,400,000, g_machine), upper 8,388,608 + g_machine - 1,486,080)"
@@ -450,6 +485,7 @@ EXEMPT = {
     "AMINDS_USB_PROBE": "an instrument ADDED to the shipped configuration, not a deny term: the probe image is the shipped flip-core image plus the probe (OFF by default; refused without AMINDS_FLIP_CORE or the ROM, and with the hash, K and core-0 probe images, R0567-1..5); the condition does not read it, so it cannot turn the cores default on or off (spec 2: TERMS unchanged)",   # [Amended by ADR-0089 (R0567), RATIFIED by Francesco 2026-11-23]
     # [Amended by ADR-0091 (R0570), RATIFIED by Francesco 2026-11-24 ("a: sì, ratifico (Recommended)"), D3.4]
     "AMINDS_EXT_DRIVES": "a machine option, not a deny term: DF1-DF3 in the machine behind AM_EXT_DRIVES, OFF by default, no delivered image turns it on before P3 (R0570, ADR-0091 D3.4); it changes the machine's layout, not whether the cores are on",
+    "AMINDS_USB_HOST": "an instrument ADDED to the shipped configuration, not a deny term: the USB-host image is the shipped flip-core image plus the host on core 3 (OFF by default; refused with the probe, without AMINDS_FLIP_CORE or the ROM, and with the hash, K and core-0 probe images, R0568-1..6); the condition does not read it, so it cannot turn the cores default on or off (spec 2: TERMS unchanged)",   # [Amended by ADR-0090 (R0568), RATIFIED by Francesco 2026-11-23; spec revision 5, 10.2]
 }
 inputs = set()
 inputs |= set(re.findall(r"^\s*option\((AMINDS_[A-Z0-9_]+)\b", txt, re.M))

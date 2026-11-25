@@ -1,0 +1,170 @@
+[USBH] psi t=2 psic=1 d=0x01e00023 past=0x00000000 hs=3 fs=1 ls=2 at=10 #1
+[USBH] up t=2 hciver=0x0100 slots=32 ports=5 csz=0 spb=0 ppc=1 usb2=1-1 stype=0 psic=1 iman=0x00000000 usbsts=0x00000000 w50=0x000138c0 #2
+[USBH] up2 t=2 dma=0x00400000 #3
+[USBH] port t=2 root=1 ev=connect speed=- st=0x02e1 ch=0x4002 #4
+[USBH] port t=112 root=1 ev=reset speed=hs st=0x0e03 ch=0x4020 #5
+[USBH] addr t=124 slot=0 addr=1 speed=hs sctx=3 port=root=1 #6
+[USBH] hub t=124 slot=0 nports=4 chars=0x0021 ttt=1 p2pg_ms=100 proto=1 ival=11 cfg_cc=1 ce_cc=1 #7
+[USBH] dev t=225 slot=0 id=1 addr=1 speed=hs root=1 route=0x00000 parent=- vid=0x2109 pid=0x3431 bcd=0x0210 cls=9/0/1 mps0=64 cfg=1 len=25 #8
+[USBH] if t=225 slot=0 if=0 cls=9/0/0 ep=0x81 mps=1 bint=12 ival=11 ring=A ce=1 #9
+[USBH] port t=300 hub=0.1 ev=connect speed=- st=0x0301 ch=0x0001 #10
+[USBH] port t=300 hub=0.2 ev=connect speed=- st=0x0301 ch=0x0001 #11
+[USBH] port t=300 hub=0.3 ev=connect speed=- st=0x0101 ch=0x0001 #12
+[USBH] port t=415 hub=0.1 ev=reset speed=ls st=0x0303 ch=0x0010 #13
+[USBH] addr t=427 slot=1 addr=2 speed=ls sctx=2 port=hub=0.1 #14
+[USBH] hid t=428 slot=1 if=0 rdlen=63 rdsum=0x00001b67 #15
+[USBH] hid t=428 slot=1 if=1 rdlen=50 rdsum=0x000014b1 #16
+[USBH] dev t=428 slot=1 id=2 addr=2 speed=ls root=1 route=0x00001 parent=0.1 vid=0x1209 pid=0x0001 bcd=0x0110 cls=0/0/0 mps0=8 cfg=1 len=59 #17
+[USBH] if t=428 slot=1 if=0 cls=3/1/1 ep=0x81 mps=8 bint=10 ival=6 ring=A ce=1 #18
+[USBH] if t=428 slot=1 if=1 cls=3/0/0 ep=0x82 mps=8 bint=10 ival=6 ring=B ce=1 #19
+[USBH] port t=443 hub=0.2 ev=reset speed=ls st=0x0303 ch=0x0010 #20
+[USBH] addr t=455 slot=2 addr=3 speed=ls sctx=2 port=hub=0.2 #21
+[USBH] hid t=456 slot=2 if=0 rdlen=52 rdsum=0x00001542 #22
+[USBH] dev t=456 slot=2 id=3 addr=3 speed=ls root=1 route=0x00002 parent=0.2 vid=0x1209 pid=0x0002 bcd=0x0110 cls=0/0/0 mps0=8 cfg=1 len=34 #23
+[USBH] if t=456 slot=2 if=0 cls=3/1/2 ep=0x81 mps=4 bint=10 ival=6 ring=A ce=1 #24
+[USBH] port t=471 hub=0.3 ev=reset speed=fs st=0x0103 ch=0x0010 #25
+[USBH] addr t=483 slot=3 addr=4 speed=fs sctx=1 port=hub=0.3 #26
+[USBH] hid t=484 slot=3 if=0 rdlen=107 rdsum=0x00003411 #27
+[USBH] dev t=484 slot=3 id=4 addr=4 speed=fs root=1 route=0x00003 parent=0.3 vid=0x0079 pid=0x181c bcd=0x0110 cls=0/0/0 mps0=64 cfg=1 len=34 #28
+[USBH] if t=484 slot=3 if=0 cls=3/0/0 ep=0x81 mps=8 bint=10 ival=6 ring=A ce=1 #29
+[USBH] note t=2999 what=ss n=3 #30
+[USBH] note t=2999 what=ss n=3 #31
+[USBH] note t=2999 what=ss n=3 #32
+[USBH] note t=2999 what=ss n=3 #33
+[USBH] note t=2999 what=ss n=3 #34
+[USBH] note t=2999 what=ss n=3 #35
+[USBH] note t=2999 what=ss n=3 #36
+[USBH] note t=2999 what=ss n=3 #37
+[USBH] note t=2999 what=ss n=3 #38
+[USBH] note t=2999 what=ss n=3 #39
+[USBH] note t=2999 what=ss n=3 #40
+[USBH] note t=2999 what=ss n=3 #41
+[USBH] note t=2999 what=ss n=3 #42
+[USBH] note t=2999 what=ss n=3 #43
+[USBH] note t=2999 what=ss n=3 #44
+[USBH] note t=2999 what=ss n=3 #45
+[USBH] note t=2999 what=ss n=3 #46
+[USBH] note t=2999 what=ss n=3 #47
+[USBH] note t=2999 what=ss n=3 #48
+[USBH] note t=2999 what=ss n=3 #49
+[USBH] note t=2999 what=ss n=3 #50
+[USBH] note t=2999 what=ss n=3 #51
+[USBH] note t=2999 what=ss n=3 #52
+[USBH] note t=2999 what=ss n=3 #53
+[USBH] note t=2999 what=ss n=3 #54
+[USBH] note t=2999 what=ss n=3 #55
+[USBH] note t=2999 what=ss n=3 #56
+[USBH] note t=2999 what=ss n=3 #57
+[USBH] note t=2999 what=ss n=3 #58
+[USBH] note t=2999 what=ss n=3 #59
+[USBH] note t=2999 what=ss n=3 #60
+[USBH] note t=2999 what=ss n=3 #61
+[USBH] note t=3000 what=ss n=3 #62
+[USBH] note t=3000 what=ss n=3 #63
+[USBH] note t=3000 what=ss n=3 #64
+[USBH] note t=3000 what=ss n=3 #65
+[USBH] note t=3000 what=ss n=3 #66
+[USBH] note t=3000 what=ss n=3 #67
+[USBH] note t=3000 what=ss n=3 #68
+[USBH] note t=3000 what=ss n=3 #69
+[USBH] note t=3000 what=ss n=3 #70
+[USBH] note t=3000 what=ss n=3 #71
+[USBH] note t=3000 what=ss n=3 #72
+[USBH] note t=3000 what=ss n=3 #73
+[USBH] note t=3000 what=ss n=3 #74
+[USBH] note t=3000 what=ss n=3 #75
+[USBH] note t=3000 what=ss n=3 #76
+[USBH] note t=3000 what=ss n=3 #77
+[USBH] note t=3000 what=ss n=3 #78
+[USBH] note t=3000 what=ss n=3 #79
+[USBH] note t=3000 what=ss n=3 #80
+[USBH] note t=3000 what=ss n=3 #81
+[USBH] note t=3000 what=ss n=3 #82
+[USBH] note t=3000 what=ss n=3 #83
+[USBH] note t=3000 what=ss n=3 #84
+[USBH] note t=3000 what=ss n=3 #85
+[USBH] note t=3000 what=ss n=3 #86
+[USBH] note t=3000 what=ss n=3 #87
+[USBH] note t=3000 what=ss n=3 #88
+[USBH] note t=3000 what=ss n=3 #89
+[USBH] note t=3000 what=ss n=3 #90
+[USBH] note t=3000 what=ss n=3 #91
+[USBH] note t=3000 what=ss n=3 #92
+[USBH] note t=3000 what=ss n=3 #93
+[USBH] note t=3000 what=ss n=3 #94
+[USBH] note t=3000 what=ss n=3 #95
+[USBH] note t=3000 what=ss n=3 #96
+[USBH] note t=3000 what=ss n=3 #97
+[USBH] note t=3000 what=ss n=3 #98
+[USBH] note t=3000 what=ss n=3 #99
+[USBH] note t=3000 what=ss n=3 #100
+[USBH] note t=3000 what=ss n=3 #101
+[USBH] note t=3000 what=ss n=3 #102
+[USBH] note t=3000 what=ss n=3 #103
+[USBH] note t=3000 what=ss n=3 #104
+[USBH] note t=3000 what=ss n=3 #105
+[USBH] note t=3000 what=ss n=3 #106
+[USBH] note t=3000 what=ss n=3 #107
+[USBH] note t=3000 what=ss n=3 #108
+[USBH] note t=3000 what=ss n=3 #109
+[USBH] note t=3000 what=ss n=3 #110
+[USBH] note t=3000 what=ss n=3 #111
+[USBH] note t=3000 what=ss n=3 #112
+[USBH] note t=3000 what=ss n=3 #113
+[USBH] note t=3000 what=ss n=3 #114
+[USBH] note t=3000 what=ss n=3 #115
+[USBH] note t=3000 what=ss n=3 #116
+[USBH] note t=3000 what=ss n=3 #117
+[USBH] note t=3000 what=ss n=3 #118
+[USBH] note t=3000 what=ss n=3 #119
+[USBH] note t=3000 what=ss n=3 #120
+[USBH] note t=3000 what=ss n=3 #121
+[USBH] note t=3000 what=ss n=3 #122
+[USBH] note t=3000 what=ss n=3 #123
+[USBH] note t=3000 what=ss n=3 #124
+[USBH] note t=3000 what=ss n=3 #125
+[USBH] note t=3000 what=ss n=3 #126
+[USBH] note t=3000 what=ss n=3 #127
+[USBH] note t=3000 what=ss n=3 #128
+[USBH] note t=3000 what=ss n=3 #129
+[USBH] note t=3000 what=ss n=3 #130
+[USBH] note t=3000 what=ss n=3 #131
+[USBH] note t=3000 what=ss n=3 #132
+[USBH] note t=3000 what=ss n=3 #133
+[USBH] note t=3000 what=ss n=3 #134
+[USBH] note t=3000 what=ss n=3 #135
+[USBH] note t=3000 what=ss n=3 #136
+[USBH] note t=3000 what=ss n=3 #137
+[USBH] note t=3000 what=ss n=3 #138
+[USBH] note t=3000 what=ss n=3 #139
+[USBH] note t=3000 what=ss n=3 #140
+[USBH] note t=3000 what=ss n=3 #141
+[USBH] note t=3000 what=ss n=3 #142
+[USBH] note t=3000 what=ss n=3 #143
+[USBH] note t=3000 what=ss n=3 #144
+[USBH] note t=3000 what=ss n=3 #145
+[USBH] note t=3000 what=ss n=3 #146
+[USBH] note t=3000 what=ss n=3 #147
+[USBH] note t=3000 what=ss n=3 #148
+[USBH] note t=3000 what=ss n=3 #149
+[USBH] note t=3000 what=ss n=3 #150
+[USBH] note t=3000 what=ss n=3 #151
+[USBH] note t=3000 what=ss n=3 #152
+[USBH] note t=3000 what=ss n=3 #153
+[USBH] note t=3000 what=ss n=3 #154
+[USBH] note t=3000 what=ss n=3 #155
+[USBH] note t=3000 what=erf n=1 #156
+[USBH] note t=3000 what=ss n=3 #157
+[USBH] note t=3000 what=ss n=3 #158
+[USBH] note t=3000 what=ss n=3 #159
+[USBH] note t=3000 what=ss n=3 #160
+[USBH] note t=3000 what=ss n=3 #161
+[USBH] note t=3000 what=ss n=3 #162
+[USBH] note t=3000 what=ss n=3 #163
+[USBH] note t=3000 what=ss n=3 #164
+[USBH] note t=3000 what=ss n=3 #165
+[USBH] note t=3000 what=ss n=3 #166
+[USBH] note t=3000 what=ss n=3 #167
+[USBH] note t=3000 what=ss n=3 #168
+[USBH] note t=3000 what=ss n=3 #169
+[USBH] note t=3000 what=ss n=3 #170

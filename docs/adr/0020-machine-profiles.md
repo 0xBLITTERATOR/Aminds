@@ -55,6 +55,8 @@ it — the shape §15.2 exists to prevent.
    setters, and is never copied into the machine — the machine holds a
    pointer to it.
 
+   > **[ADR-0092 (R0571), RATIFIED by Francesco 2026-11-24 ("a: ratifico (Recommended)"); placed 2026-11-25.]** Annotation (ADR-0092 D3.1): an XD board image chooses one of the const profile objects at run time, before the composition, from /aminds/drives.txt, through a STAGE setter (guest_set_machine_profile) read only by guest.c's composition. It sets no field of a profile object and nothing in a composed machine: this Decision holds, and no profile setter exists.
+
 2. **The profile carries exactly what it controls. No exception.**
 
    *Final form, R0399.* As R0394 wrote it this rule read "exactly what

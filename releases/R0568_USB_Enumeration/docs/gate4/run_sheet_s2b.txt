@@ -1,0 +1,62 @@
+R0568 - FOGLIO DI SEDUTA S2b (l'enumerazione USB sul core 3, corretta dall'emendamento A2) - UN SOLO AVVIO
+==========================================================================================================
+
+Il piano ratificato con l'emendamento A2 e' docs/gate4/sitting_plan_s2b.txt (le ipotesi H32-H35 e l'esito deciso prima sono li').
+Questo foglio e' quello da tenere davanti durante la seduta. Tutti i passi sulla scheda sono tuoi: io non collego, non carico e non
+avvio niente.
+
+  kernel                              | nome log               | esito da verificare
+  ------------------------------------+------------------------+---------------------------------------------------------------
+  kernel8-r0568-s2b-usbhost/          | r0568_s2b_usbhost.log  | la demo Spooky Town va come sempre (immagine e suono, nessun
+  (kernel8-r0568-s2b-usbhost.img,     |                        | rallentamento, nessun crepitio): "demo come sempre si/no";
+   sha256 98069226...dde3b)           |                        | "tastiera accesa, associata e usata si/no"; in quale presa
+                                      |                        | hai riattaccato il joystick. Tutto il resto lo legge
+                                      |                        | read_s2.py dal log.
+
+  sha256 completo dell'immagine: 980692262de115446b43b8c519691e05a483642b7bcf0ffa19518dccc97dde3b (anche nel SHA256SUMS della cartella)
+
+PRIMA DI ACCENDERE
+- LA TASTIERA SENZA FILI: accendila e assicurati che sia ASSOCIATA al suo ricevitore (basta che, con lo stesso ricevitore, i tasti
+  funzionino su un PC). Poi metti il ricevitore nel Pi. Va fatto PRIMA di accendere il Pi.
+- Gli STESSI TRE DISPOSITIVI di S2, nelle STESSE PRESE USB del Pi (non nel Pico):
+    ricevitore della tastiera -> presa NERA in alto
+    mouse                     -> presa BLU in alto
+    joystick                  -> presa NERA in basso
+    presa BLU in basso: LIBERA all'accensione.
+  Niente altro sul Pi: niente chiavette, niente hub, niente dispositivi USB 3.
+- Il Pico resta com'e': collegato e alimentato come oggi, senza niente attaccato, non si tocca e non si riprogramma.
+  (In questa immagine l'Amiga non riceve ancora la tastiera, il mouse e il joystick del Pi: e' voluto, il "filo virtuale" e' P4.)
+- Sulla scheda SD, nella cartella dell'immagine: kernel8-r0568-s2b-usbhost.img, il suo config.txt e SHA256SUMS (gia' pronti).
+  Sulla scheda, come in S2: una COPIA di Spooky Town col nome spooky_town_fixed.adf.
+- Avvia la cattura della UART prima di accendere; salvala col nome r0568_s2b_usbhost.log.
+
+DURANTE L'AVVIO
+1. Accendi. Quando parte la demo (circa un minuto): muovi il mouse, PREMI DIVERSI TASTI della tastiera senza fili (anche lettere
+   diverse, per qualche secondo), muovi il joystick e premi il fuoco, per una decina di secondi in tutto.
+2. Dopo circa un altro minuto, PREMI DI NUOVO qualche tasto della tastiera (le righe di diagnosi si scrivono ogni minuto: cosi' ce
+   n'e' una dopo i tasti).
+3. STACCA il joystick, conta fino a dieci, RIATTACCALO nella presa BLU in basso; muovilo e premi il fuoco ancora qualche secondo.
+   Ricordati in quale presa l'hai messo.
+4. Lascia andare Spooky Town almeno DIECI MINUTI dall'accensione (le righe di diagnosi servono fino ad almeno tre minuti), poi spegni.
+Guardi solo una cosa: la demo va come sempre.
+
+REGOLA L (Spooky Town): il controllo di struttura sull'immagine S2b (check_cck_structure.sh, spec 10.8 (b);
+  docs/gate3_a2/cck_strict_s2b.txt) dice SAME: la funzione per colore di clock ha la struttura dell'immagine di serie.
+  Quindi la regola L su Spooky Town e' un'INFORMAZIONE, non un criterio (come in S2). Nessun avvio in piu'.
+
+SE QUALCOSA VA STORTO
+- Rientro: la cartella kernel8-r0569-shipped (l'immagine di serie), col suo config.txt.
+- Se il log non ha la riga "boot start=", mostra due avvii, non ha usb-host=on, finisce prima di due minuti senza un messaggio di
+  errore, o e' illeggibile: l'avvio NON e' una lettura (INVALID) e si ripete UNA volta lo stesso avvio; se e' di nuovo INVALID mi
+  fermo. Ogni altro esito e' una lettura: non si ripete niente, e ti propongo io la correzione con la sua seduta.
+- Sicurezza: come in S2 (il core 0 toglie al controller l'accesso alla RAM se il core 3 si ferma o va in errore).
+
+DOPO L'AVVIO mi dici tre cose, e mi dai il file r0568_s2b_usbhost.log:
+- "demo come sempre si/no";
+- "tastiera accesa, associata e usata si/no" (con la tua risposta alla domanda 3, "c: T3 sempre sui tre": la frase serve a leggere le
+  cause, la riga T3 si giudica sempre sui tre dispositivi);
+- in quale presa hai riattaccato il joystick (e, se te lo ricordi, in quale l'avevi riattaccato in S2).
+(La lettura: python3 -I -B releases/R0568_USB_Enumeration/tests/target/read_s2.py r0568_s2b_usbhost.log --demo si|no --kbd si|no)
+
+L'immagine e' in /home/francesco/aminds-build/r0568-images/kernel8-r0568-s2b-usbhost/ (non consegnata: la copia in
+/home/francesco/aminds-target-images/ la fa la sessione che coordina).

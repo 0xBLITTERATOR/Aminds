@@ -192,6 +192,21 @@ int am_inrec_bm_format(char *buf, size_t n, uint64_t medium_id, uint32_t insert_
     return finish(&o);
 }
 
+#ifdef AM_EXT_DRIVES
+/* R0571 (ADR-0092 D8.3, ADR-0070 Amendment A2 D4; spec 7.6): DF1-DF3's power-on line, am_inrec_bm_format's rule with the drive after the tag */
+int am_inrec_bm_format_unit(char *buf, size_t n, unsigned unit, uint64_t medium_id, uint32_t insert_us)
+{
+    out_t o = { buf, n, 0u, 0 };
+
+    put_s(&o, "[BM] df");
+    put_u(&o, unit);
+    put_s(&o, " medium_id=");
+    put_x(&o, medium_id, 16u);
+    put_s(&o, " insert_us=");
+    put_u(&o, insert_us);
+    return finish(&o);
+}
+#endif
 uint64_t am_inrec_bh_fold(uint64_t fold, uint64_t barrier_hash)
 {
     return fold_le(fold, barrier_hash, 8u);

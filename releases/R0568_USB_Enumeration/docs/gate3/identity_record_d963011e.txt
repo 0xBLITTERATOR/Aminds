@@ -1,0 +1,57 @@
+=== build_identity_r0568.sh: B 74e5a65c84e5, R d963011e3043; SOURCE_DATE_EPOCH=1795003200; -j2; T=/home/francesco/aminds-build/tmp/r0568-identity/t ===
+  toolchain: aarch64-none-elf-gcc (Arm GNU Toolchain 15.2.Rel1 (Build arm-15.86)) 15.2.1 20251203 (/home/francesco/.local/opt/arm-gnu-toolchain-15.2.rel1-aarch64-aarch64-none-elf/bin)
+  cmake:     cmake version 3.31.6
+  F name r0569-f (from releases/R0569_Disk_Menu_Long_Names/tests/target/build_shipped_r0569.sh at B), H name r0568-h, probe name r0567-s1b-usbprobe; ROM and diskette by name only
+=== B = 74e5a65c84e582786ec49d049ea61731ae1d6e83 extracted into /home/francesco/aminds-build/tmp/r0568-identity/t ===
+  [INFO] B F: built
+  [INFO] B H: built
+  [INFO] B boot: built
+  [INFO] B probe: built
+=== R = d963011e304301fe1febab55c41c7f93901af9f8 extracted into /home/francesco/aminds-build/tmp/r0568-identity/t ===
+  [INFO] R F: built
+  [INFO] R H: built
+  [INFO] R boot: built
+  [INFO] R probe: built
+  [INFO] R usb: built
+=== P-1: the default images (R0566's P-1) ===
+  [PASS] P-1 (a) F kernel8.img cmp-identical at B and R, 955620 B, sha256 daf1645b552206406cac621abf6eec9b7b48480a770aab1a3cf9dda6dfbb8c0a
+  [PASS] P-1 (a) F aminds_rpi4_boot.elf cmp-identical at B and R, 1100528 B, sha256 a84c6bf7c1cd680d71c5646df09233d13352fffd07ba75b9aefd0ab4705287f3
+  [PASS] P-1 (a) H kernel8.img cmp-identical at B and R, 964264 B, sha256 56d81b5de1e39ccfaeaf8cff37e4c8f23e0f687da3484602117a4eb703b3a7e5
+  [PASS] P-1 (a) H aminds_rpi4_boot.elf cmp-identical at B and R, 1109096 B, sha256 33d91ea24da87b57292441c5fdd90c284ead05f7ee377cfc2a2ccde998b5f4e6
+  [PASS] P-1 (a) boot kernel8.img cmp-identical at B and R, 641620 B, sha256 046301c10dbd67003d0aad60e851448c2ae494b3cf1dd016ae38cf52dab46347
+  [PASS] P-1 (a) boot aminds_rpi4_boot.elf cmp-identical at B and R, 781360 B, sha256 f31116ac062db2b1845706fb22e60392738cb1739b0860dd67f6b0ae52f24ce0
+  [PASS] P-1 (a) probe kernel8.img cmp-identical at B and R, 986816 B, sha256 fb4d227e69185d7d41ea38828fac17257ac253f43131eb2819ecfec031e99520
+  [PASS] P-1 (a) probe aminds_rpi4_boot.elf cmp-identical at B and R, 1133072 B, sha256 aea7419daa398a0236009ba2a7cbf648e00615af2fc6ea8fffad1d6361570c2d
+  [PASS] P-1 (b) B F's configure log carries 'R0546 flip: ON, cut: ON, cal: OFF', 'R0542 cores: ON', 'R0564 disk menu: ON'
+  [PASS] P-1 (b) B F's banner has no usb-probe=on
+  [PASS] P-1 (b) R F's configure log carries 'R0546 flip: ON, cut: ON, cal: OFF', 'R0542 cores: ON', 'R0564 disk menu: ON'
+  [PASS] P-1 (b) R F's banner has no usb-probe=on
+  [PASS] P-1 B H carries board-hash=on
+  [PASS] P-1 B H's build identity reads unknown-dirty (an extract, not a repository)
+  [PASS] P-1 R H carries board-hash=on
+  [PASS] P-1 R H's build identity reads unknown-dirty (an extract, not a repository)
+=== R0568's rows ===
+  [PASS] I1 F's kernel8.img at R has the shipped image's sha256 daf1645b552206406cac621abf6eec9b7b48480a770aab1a3cf9dda6dfbb8c0a (kernel8-r0569-shipped.img)
+  [PASS] I1 F's kernel8.img is cmp-identical to /home/francesco/aminds-target-images/kernel8-r0569-shipped/kernel8-r0569-shipped.img (read only)
+  [PASS] I2 R F: none of the ELF's 1553 symbols matches usbh_|usb0_|smp_usb|g_usb_|uw_
+  [PASS] I2 R H: none of the ELF's 1561 symbols matches usbh_|usb0_|smp_usb|g_usb_|uw_
+  [PASS] I2 R boot: none of the ELF's 1447 symbols matches usbh_|usb0_|smp_usb|g_usb_|uw_
+  [PASS] I2 R probe: none of the ELF's 1584 symbols matches usbh_|usb0_|smp_usb|g_usb_|uw_
+  [PASS] I3 U builds at R: kernel8.img 1038084 B, sha256 246bad174b9f66ac598be90cb3cb193a7a0a31a63325f898172bb3020ad52a53; ELF sha256 42348f07c9d55e9a2c4731ae94bf2e6c47f770febc63799a8667720e80be736d
+  [PASS] I3 its banner configuration: layout=default kickstart=yes music=on stages=off smp=on smp-cores=on flip-core=on flip-cut=on disk-menu=on usb-host=on disk=Wb13_1.adf
+  [PASS] I3 the configure witness 'R0568 usb host: ON'
+  [PASS] I3 usbh_dma at 0x0000000000b50000, 65536-aligned, size 741376 bytes
+  [PASS] I3 g_usb_cells at 0x0000000000b43180, 128-aligned, size 8960 bytes
+  [PASS] I3 usbh_state at 0x0000000000b45500, 128-aligned, size 7680 bytes
+  [PASS] I3 U4 on the real objects: every .rodata* section of usb_worker, usb_xhci, usb_enum, usb_hub .c.obj has size 0
+  [PASS] I3 tools/check_rpi4_boot_image.sh passes on U (41 PASS; .bss is 11099640 bytes)
+  [PASS] I3 tests/check_usb_worker.sh U1-U12 on U's ELF: 12 PASS
+  [INFO] I3 tests/check_den_worker.sh on U: exit 1, 8 PASS, 1 FAIL; on F: exit 1
+  [PASS] I3 tests/check_den_worker.sh: U's rows equal the shipped F ELF's: R0568 adds no rejection (spec 10.7; F-1 carried)
+  [INFO] I3 tests/check_flip_worker.sh on U: exit 0, 11 PASS, 0 FAIL; on F: exit 0
+  [PASS] I3 tests/check_flip_worker.sh: U's rows equal the shipped F ELF's: R0568 adds no rejection (spec 10.7; F-1 carried)
+  [PASS] I3 tests/check_flip_worker.sh passes on U
+  [PASS] I3 tests/check_cores_board_structure.sh passes on U's ELF (S1 with uw_loop/uw_idle)
+  [PASS] I3 T-STRUCT-U with --elf on U: [PASS] (g): OK 45 functions reachable from the 11 per-line roots; usb0_status_field from ['ks_on_status.lto_priv.0']; usb0_after_status from ['guest_run_kickstart.constprop.0']
+  [PASS] 10.8 (b) check_cck_structure.sh strict, B's F ELF against U's ELF: SAME STRUCTURE at SC1 and SC2 (11 functions)
+R0568 IDENTITY: PASS

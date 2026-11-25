@@ -1,0 +1,225 @@
+#!/usr/bin/env python3
+"""R0568 Gate 1 placement part 2: the dated notes ADR-0090's Amends table (rows 1-14) and A1's tables name.
+Each entry: (file, line_after (1-based, current file), expected-prefix of that line or of the anchor, note lines).
+Inserted bottom-up per file so the line numbers stay valid; every anchor is checked before anything is written."""
+import sys, textwrap, os, collections
+
+ROOT = sys.argv[1]
+H90 = ('**[%s by ADR-0090 (R0568), RATIFIED by Francesco 2026-11-23 ("a: ratifico (Recommended)"); '
+       'placed 2026-11-24.]**')
+H90A1 = ('**[%s by ADR-0090 (R0568) and its Amendment A1, RATIFIED by Francesco 2026-11-23 and 2026-11-24 '
+         '("a: ratifico (Recommended)", both); placed 2026-11-24.]**')
+HA1 = ('[Amendment A1 (R0568), RATIFIED by Francesco 2026-11-24 ("a: ratifico (Recommended)"); placed 2026-11-24.]')
+
+def md(kind, body, indent='', a1=False):
+    head = (H90A1 if a1 else H90) % kind
+    return ['', indent + '> ' + head + ' ' + body]
+
+def txt(body, indent='   ', head=HA1, width=118):
+    lines = textwrap.wrap(head + ' ' + body, width=width - len(indent) - 2)
+    return [indent + '> ' + l for l in lines]
+
+def txt90(kind, body, indent='   ', a1=False):
+    head = ((H90A1 if a1 else H90) % kind).replace('**', '')
+    return txt(body, indent=indent, head=head)
+
+N = collections.defaultdict(list)
+def add(f, after, expect, lines):
+    N[f].append((after, expect, lines))
+
+A74 = 'docs/adr/0074-secondary-core-release.md'
+A75 = 'docs/adr/0075-cross-core-barrier-instrument.md'
+A79 = 'docs/adr/0079-cores-allocation-and-schedule-contract.md'
+A81 = 'docs/adr/0081-denise-replay-on-core-1-board-instruments.md'
+A84 = 'docs/adr/0084-flip-core.md'
+A89 = 'docs/adr/0089-native-usb-board-probe.md'
+A34 = 'docs/adr/0034-keyboard-serial-input-and-external-input-offload.md'
+A88 = 'docs/adr/0088-native-usb-input-sources.md'
+A90 = 'docs/adr/0090-native-usb-host-stack.md'
+SIMD = 'SIMD_PATHS_MILESTONE_STATE.md'
+
+# ---- row 1: ADR-0079 D1.3 and its R0546 annotation
+add(A79, 131, '   > **[Annotated by ADR-0084 (R0546)', md('Amended', '**In images built with `AMINDS_USB_HOST` core 3 runs '
+    'the USB worker** (ADR-0090 D3, D4; its Amends row 1) with its cells (`ctl`, `stat`, `logw`, `logr`, ADR-0090 D6.4); '
+    '"core 3 stays idle" holds in every other image. The text above is not removed.', indent='   '))
+# ---- row 3: ADR-0079 D3 W1 as annotated by ADR-0084
+add(A79, 201, '   > **[Annotated by ADR-0084 (R0546)', md('Annotated', '(ADR-0090 D4; its Amends row 3) **Met by ADR-0090 D4**: '
+    'the USB worker on core 3 has its own rule set U1-U12 and its own checker; W1-W9 and F1-F10 are unchanged; the Denise '
+    'and flip scans run unchanged on an image holding all three workers (the Denise scan adds no new rejection, ADR-0090 '
+    'A1.4). The text above is not removed.', indent='   ', a1=True))
+# ---- row 11 (the restatement in ADR-0079 D2.3)
+add(A79, 148, '   > **[Amended by ADR-0084 (R0546)', md('Amended', '(ADR-0090 D6.4; its Amends row 11) The cell rule as '
+    'restated here is amended as ADR-0075 D5 is (the note there): in `AM_CORES_USB` images four more cells may be of '
+    'several 64-byte lines, `ctl` (128 bytes), `stat` (384), `logw` (8,320), `logr` (128), each 128-byte aligned, a '
+    'multiple of 128 bytes, one (writer, reader) pair, no other object on its lines, its size `_Static_assert`ed; every '
+    'other cell keeps the two-line rule. The text above is not removed.', indent='   '))
+# ---- row 2: ADR-0084 D1.1 and its Amends row 1
+add(A84, 101, '1. **Placement.** Core 2 leaves', md('Amended', '(ADR-0090 D3, D4 U1; its Amends row 2) **As ADR-0079 D1.3 is '
+    'amended:** in images built with `AMINDS_USB_HOST` core 3 runs the USB worker, reached by a branch in `smp_idle` after '
+    'the core-2 branch (ADR-0090 D4 U1); "core 3 stays idle" holds in every other image. The text above is not removed.',
+    indent='   '))
+add(A84, 395, '|', md('Annotated', '(ADR-0090 Amends row 2) Row 1\'s "core 3 stays idle": core 3 runs the USB worker in '
+    'USB-host images (ADR-0090 D3, D4). The table above is not changed.'))
+# ---- row 5: ADR-0084 D3.5 as amended by ADR-0089 row 1
+add(A84, 133, '   > **[Amended by ADR-0089 (R0567)', md('Amended', '(ADR-0090 D3.5; its Amends row 5) In an image built with '
+    '`AMINDS_USB_HOST` the list above gains one init-time caller on core 0 before the handover: `usb_boot.c`\'s '
+    '`usb0_prop` (tag `0x00030058` only), reached only from `kernel_main` through `usb_boot_run`, after '
+    '`smp_rpi4_release_all()` and before marker 5, through `am_fb_rpi4_probe_property`. `tests/check_flip_mbox.sh` is '
+    'amended where it lives (R0568 spec 10.3): M2\'s callers and M3\'s BOOT set gain `usb0_prop`, M9\'s clauses are read for '
+    'both images. With the option OFF (every default image) nothing here changes. The text above is not removed.',
+    indent='   '))
+# ---- row 4: ADR-0074 D8.1-D8.2 (after the ADR-0084 amendment, the last note of D8)
+add(A74, 172, '> **[Amended by ADR-0084 (R0546)', md('Amended', '(ADR-0090 D4; its Amends row 4) **D8.1 and D8.2 are amended '
+    'for the USB worker as ADR-0079 and ADR-0084 amended them for theirs:** C on core 3 in `AM_CORES_USB` images; D8.2 '
+    'stands for it whole (it never prints, never calls `uart0_*` or `am_pmu_rpi4_*`, never clears `.bss`, never runs '
+    '`mmu_enable`, never `sev`); its one exception is xHCI MMIO through the outbound window, never the mailbox. The text '
+    'above is not removed.'))
+# ---- row 4a: D8.3's wake sources (after the R0536 annotation of D8.3)
+add(A74, 168, '> **[Annotated by ADR-0075 (R0536)', md('Amended', '(ADR-0090 D5.2; its Amends row 4a) D8.3\'s list of wake '
+    'sources gains, in `AM_CORES_USB` images, core 3\'s own event stream as its worker\'s intended wake source (the note '
+    'at D3 step 9). The text above is not removed.'))
+# ---- row 13: D4.5 (after the ADR-0089 annotation) and the Register row
+add(A74, 274, '|', md('Annotated', '(ADR-0090 Amends row 13) **R-SMP-MAPCOUPLE FIRES again at R0568:** `mmu.c`\'s '
+    'condition for R0567\'s two Device descriptors is widened to `AM_USB_PROBE` or `AM_CORES_USB` (ADR-0090 Amends row 7); '
+    'it is re-checked mechanically at R0568\'s Gate 3 (R0568 spec 10.7: the tables of a USB-host image must equal the '
+    'probe image\'s). The row stays OPEN for the next `mmu.c` edit.'))
+add(A74, 110, '   > **[Annotated by ADR-0089 (R0567)', md('Annotated', '(ADR-0090 Amends row 13) R0568\'s `mmu.c` edit '
+    'widens the condition of R0567\'s two Device descriptors to `AM_USB_PROBE` or `AM_CORES_USB` (nothing else of `mmu.c` '
+    'changes) and FIRES R-SMP-MAPCOUPLE again; it is re-checked mechanically at R0568\'s Gate 3 (spec 10.7: the tables of '
+    'a USB-host image must equal the probe image\'s). The row stays OPEN. The text above is not removed.', indent='   '))
+# ---- row 4a: D3 step 9 (after D3's table)
+add(A74, 99, '|', md('Amended', '(ADR-0090 D5.2; its Amends row 4a) **Step 9 is unchanged and still runs on every '
+    'secondary;** in `AM_CORES_USB` images core 3\'s worker then enables `CNTKCTL_EL1`\'s event stream (EVNTEN 1, EVNTI '
+    '11, EVNTDIR 0); "no event streams" holds for cores 1 and 2, and for core 3 in every other image. The table above is '
+    'not changed.'))
+# ---- row 4b: ADR-0081 D2.2 and D10.7
+add(A81, 63, '   `dw_run:', md('Amended', '(ADR-0090 D4; its Amends row 4b) In `AM_CORES_USB` images '
+    '`smp_usb_worker.S`\'s `uw_loop` and `uw_idle` hold `wfe` too (core 3\'s, entered only from `smp_entry.S`): "the only '
+    '`wfe` outside the existing park, halt and idle routines" is amended for those images and holds in every other image. '
+    'The text above is not removed.', indent='   '))
+add(A81, 171, '7. **No `WFE` and no `WFI` on core 0', md('Annotated', '(ADR-0090 Amends row 4b) Its check is amended where '
+    'it lives: `tests/check_cores_board_structure.sh` S1\'s `WFE_OK` gains the two labels `uw_loop` and `uw_idle` (core 3\'s, '
+    'USB-host images); "no `WFE` and no `WFI` on core 0 inside a counted interval" is unchanged. The text above is not '
+    'removed.', indent='   '))
+# ---- row 11: ADR-0075 D5 (after the ADR-0084 amendment)
+add(A75, 110, '> **[Amended by ADR-0084 (R0546)', md('Amended', '(ADR-0090 D6.4; its Amends row 11) **In `AM_CORES_USB` '
+    'images four more cells may be of several 64-byte lines:** `ctl` (128 bytes), `stat` (384), `logw` (8,320), `logr` '
+    '(128), each 128-byte aligned, a multiple of 128 bytes, one (writer, reader) pair, no other object on its lines, its '
+    'size `_Static_assert`ed (ADR-0090 D6.4); every other cell keeps D5\'s two-line rule (as amended by ADR-0084 for the '
+    'flip worker\'s `stat`). The text above is not removed.'))
+# ---- row 10: ADR-0034 A2.4's P3 row (after the table)
+add(A34, 1133, '|', md('Annotated', '(ADR-0090 Amends row 10) The P3 row ("core 3 stays idle") is decided by ADR-0090: '
+    'core 3\'s USB worker (D3, D4), its rule set U1-U12 (D4), in USB-host images only; ADR-0079 D1.3 and ADR-0084 D1.1 '
+    'amended by its rows 1-2. The table above is not changed.'))
+# ---- row 12: ADR-0088 S1's USB 2.0 row and its Register row
+add(A88, 43, '|', md('Annotated', '(ADR-0090 Amends row 12) The USB 2.0 row\'s residual (the four USB 2.0 package files '
+    'on chapter 9/11 subjects, owed before P3\'s Gate 2) is discharged at R0568\'s Gate 0 '
+    '(`releases/R0568_USB_Enumeration/docs/gate0/sources_r0568.md` §2) and accepted by R0568\'s Gate 2 (attempt 1, N-13: '
+    '"AT-11 Accepted", `docs/gate2/blind_review_1.md`); the dispositions: one parser rule (IAD), nothing else. Row 12a '
+    '(ADR-0090 A1): Addendum A2 below adds one S2 subject, for A1.3.5. The table above is not changed.', a1=True))
+add(A88, 155, '|', md('Annotated', '(ADR-0090 Amends row 12) The row "the four USB 2.0 package files on chapter 9/11 '
+    'subjects" is discharged at R0568\'s Gate 0 and accepted by its Gate 2 (attempt 1, N-13); CLOSED. The table above is '
+    'not changed.'))
+# ---- ADR-0089: rows 6, 7, 8, 9, 9a and A1's annotations
+add(A89, 156, '   is research and P3 decides', txt90('Annotated', '(ADR-0090 D1.2; its Amends row 6) Decided: pcie_rpi4 is '
+    'kept unchanged and called from usb_boot.c; usb_probe is kept unchanged and not built in a USB-host image. The text '
+    'above is not removed.'))
+add(A89, 206, '   records it, it does not re-decide it.', txt90('Amended', '(ADR-0090 Amends row 7) The two descriptors '
+    'of D3.1 are also built in USB-host images: mmu.c\'s condition is widened to AM_USB_PROBE or AM_CORES_USB; nothing else '
+    'of mmu.c changes (R-SMP-MAPCOUPLE fires again, re-checked at R0568\'s Gate 3, spec 10.7). The text above is not '
+    'removed.'))
+add(A89, 264, '7. If a later release finds', txt90('Annotated', '(ADR-0090 D6.2, H26; its Amends row 8) D4 and D4.3\'s '
+    'hand-over rules are carried to core 3 and extended to Output Device Contexts, Input Contexts, transfer rings and IN '
+    'buffers; D4.4\'s 0xC000_0000 check is kept for usbh_dma; D4.7\'s opening for (b) is unchanged. The text above is not '
+    'removed.'))
+add(A89, 383, '   is one new caller, inside the seam', txt90('Amended', '(ADR-0090 Amends row 9) am_fb_rpi4_probe_property '
+    'is compiled with AMINDS_USB_PROBE or AMINDS_USB_HOST (never both: refusal R0568-1). The text above is not removed.'))
+add(A89, 493, '   > 0x00100146, A1.11), so DISABLE', txt90('Annotated', '(ADR-0090 D13.6-D13.7, A1.1, A1.2; its Amends '
+    'row 9a as A1 restates it) D8.4 as amended by A1.11 (a.1) and (a.2) is carried to the USB-host image by ADR-0090 A1.1 '
+    'and A1.2: the MMIO half on core 3 under the same guard; the configuration half on core 0 on DEAD, on start = 2 after '
+    'the notify (the notify-sent flag set before the first usb0_prop call), on a latched core-3 fault or a stalled poll '
+    'counter, pending while the link is down; the device\'s Command register written 0 before BAR0 is sized. The text '
+    'above is not removed.', a1=True))
+add(A89, 631, '|', txt90('Annotated', '(ADR-0090 A1.7 I-1) R-USBP-RCRESET is inherited by R0568\'s B1: usb_boot_run '
+    'accesses no root-complex offset other than 0x9210 until a SW_INIT_1 read after S1\'s release write shows bit 1 = 0 '
+    '(R0568 spec 6.1 B1-B4, revision 5). The row stays open; owner P3.', indent='', a1=True))
+
+# ---- ADR-0090's own lines (A1's table "RATIFIED TEXT THAT CHANGES"); line numbers of the placed file
+add(A90, 1070, '|', txt('(A1\'s Register) R-USB-PSIC is CLOSED by A1.3 (the PSI dwords read and the speeds mapped at W5); '
+    'R-USB-LSFS-SPEED and R-USB-XHCI-ERRATA are new (A1\'s REGISTER). The table above is not changed.', indent=''))
+add(A90, 1052, '| - | Manifest, Roadmap', txt('Row 9a reads "... the configuration half on core 0 on DEAD, start 2 after '
+    'the notify (A1.1), ..."; a new row 12a: "ADR-0088 Addendum A2 (88A2): one S2 subject added, for A1.3.5". The table '
+    'above is not changed.', indent=''))
+add(A90, 998, '| the worker\'s units -fno-lto', txt('New conventions (A1): the notify-sent flag (A1.1); the pre-sizing '
+    'Command write and the bar0 line (A1.2); the PSI bound and witness (A1.3.2); the 480 Mb/s requirement and its guards '
+    '(A1.3.3); the root-port speed check (A1.3.4); FS 1 / LS 2, and HS behind a hub, under PSIC != 0 (A1.3.5); the addr '
+    'record (A1.5). The table above is not changed.', indent=''))
+add(A90, 949, '| S1\'s PORTSC after Run', txt('(A1.7 I-4, I-5) H12: S1b read PSIC = 1 on the USB 2 protocol, the PSI '
+    'dwords unread; A1.3 replaces H12\'s part "PSIC = 0". H15: after Run, without a port reset, port 1 reports the '
+    'internal hub\'s connection: CCS 1, PED 0, PR 0, PLS 7, PP 1 (89A1.6); P3 resets the port before it reads the speed '
+    '(E2). The last row: S1b read PPC 1, PP 1 on port 1. The table above is not changed.', indent=''))
+add(A90, 933, '| H29 | power:', txt('(A1.6) The register continues with H30 and H31 (A1.6); ADR-0089 A1\'s own H18 is '
+    'written [P2:H18] in this ADR (A1.7 I-7). The table above is not changed.', indent=''))
+add(A90, 896, '   drain; every default image', txt('(A1.7 I-8) The shipped image is kernel8-r0569-shipped.img since '
+    'R0569\'s freeze. The text above is not removed.'))
+add(A90, 889, '   (d) a VOID boot is not repeated', txt('(A1.7 I-6) D15.3\'s stacked case and D15.5 did not arise at '
+    'R0568: S1 FAILED, the corrective was R0567 itself returned to Gate 1, S1b sat and PASSED before P3 is built; S2 is '
+    'one boot of its own. The text above is not removed.'))
+add(A90, 782, '   (b) on start = 2 after B7', txt('(A1.1) The lead\'s "ALWAYS once S8 has written it" reads as amended by '
+    '89A1.11 (a.1): on every FAIL after the first notify was sent; (b) reads "on start = 2 after the notify was sent '
+    '(A1.1)". The text above is not removed.', indent='       '))
+add(A90, 645, '   built, D15.4].', txt('(A1.3.6) D10.4 is REPLACED by A1.3.6\'s text. The text above is not removed.'))
+add(A90, 570, '   The internal hub [P2:H15; H18]', txt('(A1.7 I-4) High speed after P3\'s port reset (89A1.6). The text '
+    'above is not removed.'))
+add(A90, 464, '   1.1 or 1.2 is used.', txt('(A1.3) And, with PSIC != 0, the USB 2 capability\'s PSI dwords read and '
+    'logged (A1.3). The text above is not removed.'))
+add(A90, 258, '   (D14.2).', txt('(A1.1, A1.2) The notify-sent flag is set before the first usb0_prop (A1.1); cmd= on the '
+    'notify line (A1.2); the Command register written 0 before BAR0 is sized, cmd0= on the bar0 line (A1.2). The text '
+    'above is not removed.'))
+add(A90, 123, '', txt('(A1.7 I-1) For B1-B4, "P2 SPEC <n>" is revision 5 as merged to main. The text above is not '
+    'removed.', indent='  '))
+
+# ---- SIMD Paths register rows 13 and 14 (appended inside the status cell, before " | owner:")
+SIMD_NOTES = {
+    '| **R-SMP-MAPCOUPLE**': ' **[Annotated by ADR-0090 (R0568), RATIFIED by Francesco 2026-11-23 ("a: ratifico '
+        '(Recommended)"); placed 2026-11-24.]** (its Amends row 13) R0568\'s `mmu.c` edit (R0567\'s two Device descriptors '
+        'also built under `AM_CORES_USB`) FIRES the row again; re-checked mechanically at R0568\'s Gate 3 (spec 10.7). '
+        'The row stays OPEN.',
+    '| **R-PRES-CORE3**': ' **[Annotated by ADR-0090 (R0568), RATIFIED by Francesco 2026-11-23 ("a: ratifico '
+        '(Recommended)"); placed 2026-11-24.]** (its Amends row 14) Core 3 runs the USB worker in USB-host images from '
+        'R0568; the row stays HELD (Q7 a).',
+}
+
+ok = True
+for f, items in N.items():
+    p = os.path.join(ROOT, f)
+    L = open(p, encoding='utf-8').read().split('\n')
+    for after, expect, lines in items:
+        got = L[after - 1]
+        if expect and not got.startswith(expect):
+            print('ANCHOR MISMATCH', f, after, repr(got[:80]), 'expected', repr(expect)); ok = False
+        if expect == '|' and not (L[after] == ''):
+            print('TABLE END MISMATCH', f, after, repr(L[after][:60])); ok = False
+for key in SIMD_NOTES:
+    cnt = sum(1 for l in open(os.path.join(ROOT, SIMD), encoding='utf-8') if l.startswith(key))
+    if cnt != 1: print('SIMD anchor count', key, cnt); ok = False
+if not ok: sys.exit(1)
+for f, items in N.items():
+    p = os.path.join(ROOT, f)
+    L = open(p, encoding='utf-8').read().split('\n')
+    for after, expect, lines in sorted(items, key=lambda x: -x[0]):
+        ins = lines if lines[0] == '' else ([''] + lines if not lines[0].startswith(' ') or True else lines)
+        if f.endswith('0089-native-usb-board-probe.md') or f.endswith('0090-native-usb-host-stack.md'):
+            ins = lines  # plain-text files: the note follows its line directly, as A1's own notes do
+        L[after:after] = ins
+    open(p, 'w', encoding='utf-8').write('\n'.join(L))
+p = os.path.join(ROOT, SIMD)
+L = open(p, encoding='utf-8').read().split('\n')
+for i, l in enumerate(L):
+    for key, note in SIMD_NOTES.items():
+        if l.startswith(key):
+            k = l.rfind(' | owner:')
+            assert k > 0
+            L[i] = l[:k] + note + l[k:]
+open(p, 'w', encoding='utf-8').write('\n'.join(L))
+print('placed', sum(len(v) for v in N.values()), 'notes and', len(SIMD_NOTES), 'register notes')

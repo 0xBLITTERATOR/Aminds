@@ -42,6 +42,8 @@ Every source below enters under Manifest §4.3.1's "additional information sourc
 | **HID 1.11** — *Device Class Definition for HID, Firmware Specification, Version 1.11* | `206272dacaf01ff34beda038b8ed59abbb02f028394896345c393bc026795d36` | the HID class: the boot protocol (Appendix B), the boot keyboard (Appendix F), the class requests (SET_PROTOCOL, SET_IDLE, SET_REPORT) |
 | **HUT 1.7** — *HID Usage Tables, Version 1.7* (2026-01-27) | `65e85bd8cb146a7ee5c905bf5ab0a12a6d6925d1c866bad609a772fbdfeb8df5` | usage codes: the keyboard page `0x07`, the generic desktop page for pads |
 
+> **[Annotated by ADR-0090 (R0568) and its Amendment A1, RATIFIED by Francesco 2026-11-23 and 2026-11-24 ("a: ratifico (Recommended)", both); placed 2026-11-24.]** (ADR-0090 Amends row 12) The USB 2.0 row's residual (the four USB 2.0 package files on chapter 9/11 subjects, owed before P3's Gate 2) is discharged at R0568's Gate 0 (`releases/R0568_USB_Enumeration/docs/gate0/sources_r0568.md` §2) and accepted by R0568's Gate 2 (attempt 1, N-13: "AT-11 Accepted", `docs/gate2/blind_review_1.md`); the dispositions: one parser rule (IAD), nothing else. Row 12a (ADR-0090 A1): Addendum A2 below adds one S2 subject, for A1.3.5. The table above is not changed.
+
 **Reading limits — PROPOSED wording of his 3a:**
 - Each is primary **for its own subject only**, the subjects in the table. A question outside them (the BCM2711's PCIe controller, the VL805's own registers, the mailbox) is not answered by them.
 - **The VL805 is an xHCI 1.0 controller** [HYP: its `HCIVERSION` reads `0x100` in the implementations; confirmed on the board at P2]. xHCI 1.2c is read accordingly: a 1.1 or 1.2 feature is used only behind the capability bit that announces it (research F1.6). Revision 1.0 itself was not located.
@@ -56,7 +58,7 @@ Every source below enters under Manifest §4.3.1's "additional information sourc
 | U-Boot v2026.10 | commit `5508406582f6f7120dce0c4b3059819a41788db2` |
 | Circle, tag Step51.1.1 | commit `7a81e1b480fe7d19fc1fc695b89bff0a0848f44b` |
 
-- **Subjects, only these three** (his 3b): the BCM2711 PCIe root complex's registers and bring-up order (reset, link-up, the outbound and inbound windows); the mailbox tag `0x00030058` (the VL805 notify) and its payload; the VL805's quirks. **PROPOSED reading:** "the VL805's quirks" covers what the implementations do differently for the VL805 than for a generic xHC (the firmware load and its notify, the quirk flags the drivers set for its PCI IDs), and nothing of the generic xHCI programming model, which is S1's.
+- **Subjects, only these three** (his 3b; *a fourth by Addendum A2, R0568, RATIFIED 2026-11-24: the Slot Context Speed a driver writes for an LS/FS device behind a HS hub*): the BCM2711 PCIe root complex's registers and bring-up order (reset, link-up, the outbound and inbound windows); the mailbox tag `0x00030058` (the VL805 notify) and its payload; the VL805's quirks. **PROPOSED reading:** "the VL805's quirks" covers what the implementations do differently for the VL805 than for a generic xHC (the firmware load and its notify, the quirk flags the drivers set for its PCI IDs), and nothing of the generic xHCI programming model, which is S1's.
 - **On PCIe the four count as ONE witness** (his 3b; F2.4): Circle's bridge is ported from Linux, U-Boot's follows the same sequence, and the downstream tree is Linux. Agreement among them is not corroboration.
 - **PROPOSED (the session's, Gate 2 N-7): on the tag `0x00030058` and the VL805 quirks, independence is not presumed either** (the emulator-source admission's rule, `GATE0_RESEARCH_PROTOCOL.md:214-216`): before two of them are counted as two witnesses on either subject, the record shows in writing that neither took the fact from the other.
 - **Terms**, the emulator-source admission's, restated for these four (`GATE0_RESEARCH_PROTOCOL.md:200-220`):
@@ -101,7 +103,7 @@ The layout of the PCI configuration header (Type 0 for the VL805, Type 1 for the
 - **TinyUSB** as a source for the Pi stack (S-TUSB). *(It stays third-party code inside the RP2040 firmware's own SDK build, as today; this ruling changes nothing there.)*
 - Forums and mailing lists beyond a pointer to a commit (S-UBML, S-FBSD).
 - The unofficial VL805 datasheet copy (S-VL805) and **any third-party copy of a vendor document**: only a copy from its publisher's own server is taken (`ev_pci_header.md`, *Search*).
-- Every other source not named in S1-S4: it needs asking, as ADR-0073 S5 says. In particular no source above has authority over the Amiga (S0).
+- Every other source not named in S1-S4 *(or in Addenda A1 and A2 below, R0568)*: it needs asking, as ADR-0073 S5 says. In particular no source above has authority over the Amiga (S0).
 
 ### S6 — Terms read and recorded (N6 a, his)
 
@@ -154,7 +156,99 @@ Each row was checked against the text it cites (tree at `50b54669`). *(2026-11-2
 | R-USB-DATASHEET (Manifest §13.2's premise) | recorded, not changed | Francesco | a Manifest revision, or his word |
 | A public PCI-SIG text found later (S4) | needs asking | Francesco | its discovery |
 
+> **[Annotated by ADR-0090 (R0568), RATIFIED by Francesco 2026-11-23 ("a: ratifico (Recommended)"); placed 2026-11-24.]** (ADR-0090 Amends row 12) The row "the four USB 2.0 package files on chapter 9/11 subjects" is discharged at R0568's Gate 0 and accepted by its Gate 2 (attempt 1, N-13); CLOSED. The table above is not changed.
+
 > **[Annotated by ADR-0089 (R0567), RATIFIED by Francesco 2026-11-23 ("a: ratifico (D1 a) (Recommended)"); placed 2026-11-23.]** (ADR-0089 Amends row 4) "The mailbox wiki's pin (S3)": DISCHARGED at R0567's Gate 0 (`73641bb3`, blob `5b80b6a8`, sha256 `1197d7f5...60dd8b`, equal to R0440's copy). "`HCIVERSION` = `0x100` on the board's VL805" and "The PCI header layout on the board": owned by R0567's sitting S1, read on its lines L11 (HCIVERSION) and L7, L8 (the root port's Type 1 and the device's Type 0 halves), and closed by S1's reading whatever the values.
+
+## Addendum A1 — USB 3.2 Revision 1.1, section 8.9 only (2026-11-23)
+
+**RATIFIED by Francesco 2026-11-23 with ADR-0090** ("a: ratifico (Recommended)", texts at `48c9159a`). **Decided by Francesco 2026-11-23**, R0568's D1, his word as received: *"A"* (`releases/R0568_USB_Enumeration/docs/gate0/risposte.md`; the option it names, `docs/gate0/domande.md` D1 (a)): **USB 3.2 Specification, Revision 1.1 (June 2022, usb.org), `USB 3.2 Revision 1.1.pdf` sha256 `26e025a56ce0352f4f91fcaaca67b622d8e9e030ca429804bf7da98f52e674fd` (from `usb_32_202206_1.zip`, sha256 `a0bd7833e466f8be4e7b2466efa8d051fc6934e4651d588efb72d98144755ddd`; `releases/R0568_USB_Enumeration/docs/gate0/sources_r0568.md` §3), is admitted as PRIMARY for section 8.9 (8.9-8.9.3, the Route String Field's format) only, for the xHCI Slot Context's Route String, and for nothing else; every other section stays "needs asking" (S5), and S7's terms apply (local copy outside the repository, short attributed extracts only).**
+
+## Addendum A2 — one more S2 subject: the Slot Context Speed a driver writes for a low- or full-speed device behind a high-speed hub (2026-11-24)
+
+**Decided by Francesco 2026-11-24**, his answer as received to B-2 of ADR-0090 A1's blind Gate 2 attempt 1: *"a: aggiunta
+all'ADR-0088 (Recommended)"* (`releases/R0568_USB_Enumeration/docs/gate3/risposte_a1_impact.md`, the question and its two
+options recorded there; the finding, `docs/gate3/a1_blind_review_1.md` B-2). **RATIFIED by Francesco 2026-11-24 with ADR-0090 Amendment A1** ("a: ratifico (Recommended)"; draft 2 at `1aeed184`;
+`releases/R0568_USB_Enumeration/docs/gate3/risposte_a1_impact.md`, "The ratification"). Placed here at R0568's Gate 3 from
+`releases/R0568_USB_Enumeration/docs/adr_0088_a2_draft.txt`, unchanged below this line.
+
+**The ruling.** The four implementations of S2 - Linux mainline v6.12 (`adc218676eef25575469234709c2d87185ca223a`), the
+Raspberry Pi downstream tree `rpi-6.12.y` (`dcc3a57b713fe33c33a9eba7e0704bc87aed6698`), U-Boot v2026.10
+(`5508406582f6f7120dce0c4b3059819a41788db2`) and Circle Step51.1.1 (`7a81e1b480fe7d19fc1fc695b89bff0a0848f44b`), at
+EXACTLY S2's pins - are admitted, HYPOTHESIS-GRADE, for ONE more subject beside S2's three:
+
+- **the value a driver writes into an xHCI Slot Context's Speed field (dword 0, bits 23:20) for a low-speed or
+  full-speed device attached behind a high-speed hub, and whether the driver consults the Supported Protocol
+  capability's PSI dwords to choose it.**
+
+Nothing else of the generic xHCI programming model enters S2 by this addendum: that stays S1's (xHCI 1.2c), and every other
+subject stays "needs asking" (S5).
+
+**Why the subject is needed.** xHCI 1.2c does not state that value when the USB 2 capability's PSIC is non-zero: p.481
+forbids implied Speed ID mappings then; the p.482-483 note gives an integrated hub's single PSI dword (PSIV 3) and no ID
+for the LS/FS devices behind it; Table 6-4 (p.408) refers the Speed field to the PORTSC Port Speed values, which are PSIVs
+(Table 5-27, p.376) (`docs/gate3/x3_psic_investigation.md`, items 2-6). R0567's sitting S1b read PSIC = 1 on the VL805's USB 2
+capability. ADR-0090 Amendment A1 (A1.3.5) therefore declares a convention, FS 1 and LS 2, and states its grounds; this
+addendum admits the one ground that is not S1.
+
+**The primary text cited beside it (S1, no admission needed).** xHCI 1.2c's own Appendix I.4.8 (p.597), the record of the
+changes in revision 1.2 ("removed text is marked with strikethrough", p.596), shows the pre-1.2 Slot Context MTT text "Low-
+/Full-speed device (Speed = '1' or '2', and Hub = '0')" as removed. Grades: that the text EXISTED, [PRIMARY] (xHCI 1.2c is
+S1, and the words are in it); that it is MARKED REMOVED, [INF], because the strikethrough is read from the PDF's geometry
+(pdfminer rectangles through the lines at y 533, 523 and 512), not from a rendered page (`x3_psic_investigation.md` item
+10); that the xHCI 1.0 text the VL805 reports (HCIVERSION 0x0100) carried the same values, [INF]. The removal is not read as forbidding the values; it is read only as the specification
+having given them once and giving nothing now.
+
+**Terms: S2's, unchanged, for this subject too.**
+- read and cited at the pin, file and line; where a held extract's commit cannot be verified, cited by its git blob hash
+  as well (the rpi tree: `drivers/usb/host/xhci-mem.c` blob `3613d9b6`, `xhci-pci.c` blob `0757c969`; the review's
+  `git hash-object`, `a1_blind_review_1.md` N-3); the Linux v6.12 files fetched at the pin are identified by the sha256s
+  `x3_psic_investigation.md` lists;
+- **never copied, translated or paraphrased line by line, never linked, never a code donor**; Circle is consult-only by
+  "decisione b"; an S2 source is cited for a fact, never for a code shape;
+- **counted as ONE witness**: Circle's and U-Boot's xHCI drivers follow the same model as Linux, and the rpi tree is Linux;
+  their agreement on 1/2 is not corroboration (S2's PCIe rule, applied here; the emulator-source admission's independence
+  rule, `GATE0_RESEARCH_PROTOCOL.md:214-216`, not met in writing);
+- S2's term, VERBATIM (ADR-0088:65): "**every fact is confirmed on the board before anything is built on it** (his 3b;
+  §4.3.1's rule that an assumption not supported by primary documentation or hardware is marked as a hypothesis). Once
+  observed on the board, the fact is a validated observation for this card and firmware, as ADR-0073 S3's park-and-release
+  protocol became at R0535". THE READING APPLIED HERE IS THE TERM'S ESTABLISHED APPLICATION, not a change of it: the image
+  whose sitting READS a fact may carry the code that rests on it, the fact [HYP] until read; nothing beyond that image is
+  built on it. Precedents, both ratified: ADR-0089's probe image carried the PCIe bring-up resting on S2 facts (its H1,
+  "Linux bcm2711.dtsi:552-557", and H3, "Linux :152, :155", docs/adr/0089-native-usb-board-probe.md:521, :523), read at
+  S1; ADR-0090's S2 image carries the VLI_HUB_TT_QUIRK at [HYP] (its H27, "[HYP] rpi-6.12.y xhci-pci.c:30, :471-472,
+  xhci-ring.c:3696-3736", adr_0090_draft.md:920), read at S2. So here: the S2 image carries the convention, ADR-0090
+  A1's H31 is the reading, and nothing beyond S2 (P4 included) is built on it before that reading; until it is read the
+  convention is [CONV] and its witness [HYP]. The board check is stated in
+  ADR-0090 A1.6, with the limit the review found: an Address Device failure of every LS/FS device behind the hub is "H20/H31
+  NOT SEPARABLE", not a refutation of this subject's fact alone;
+- the licences stay as recorded in `docs/research/usb_native/sources.md`; nothing of them enters the tree but short
+  attributed quotations in release records (S7).
+
+**What the lineage says on the subject, as read for R0568** (`x3_psic_investigation.md`, "What the lineage does"; the facts
+ADR-0090 A1 Context 5 cites): Linux v6.12 writes 3/1/2 for HS/FS/LS from the USB core's device speed
+(`drivers/usb/host/xhci-mem.c:1096-1106`; `xhci-port.h:43-45`, `:58-60`), the speed behind a hub from the hub's port status
+(`drivers/usb/core/hub.c:2994-2999`), and reads the PSI dwords from 10h but uses them only for USB 3 (`xhci-mem.c:2043-2074`;
+`xhci-hub.c:72-211`); the rpi tree the same (`xhci-mem.c:1085-1104`, `:2074-2105`); U-Boot the same fixed values
+(`drivers/usb/host/xhci-mem.c:795-806`; `include/usb/xhci.h:286-298`), no PSI read found; Circle FULL 1, LOW 2, HIGH 3 outside
+every RASPPI branch (`include/circle/usb/xhciconfig.h:95-104`; `lib/usb/xhciusbdevice.cpp:228`). Circle's comment describing
+the VL805's own capability content (`xhciconfig.h:78`) is NOT under this subject (it is a fact about the controller, not
+about the value a driver writes) and is not used.
+
+**Alternatives (Manifest §7.5).**
+- (b) ground the convention on the specification alone (Appendix I.4.8 and Table 7-13), the lineage removed from ADR-0090
+  A1: refused by his B-2 a. Its cost, stated: Table 7-13's values cannot be cited while PSIC != 0 (p.481), so the
+  convention would rest on removed text only.
+- A wider subject ("the generic xHCI programming model as the lineage implements it"): not proposed; S2's exclusion of it
+  (S2, the PROPOSED reading of its third subject) stands, and one value needs one subject.
+- No admission, the convention resting on nothing but the session's declaration: against Manifest §6.4 and §7.2 (a chosen
+  value with its reason); not proposed.
+
+**What does not change.** S1 (xHCI 1.2c stays primary for every generic xHCI fact); S2's pins, its three subjects, its
+terms and its one-witness rule; S3-S7; Addendum A1 (USB 3.2 §8.9); the Manifest; ADR-0073 S5 for every other subject.
+
+**Register.** No new row of ADR-0088's. ADR-0090 A1 opens R-USB-LSFS-SPEED (the convention, read at S2) and R-USB-XHCI-ERRATA
+(no xHCI errata document held or searched for), and those rows carry this subject's open questions.
 
 ## Questions for Francesco
 

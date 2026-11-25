@@ -58,6 +58,10 @@
  * 512-byte cluster) the most clusters too (spec §1.2's table). */
 #define AM_STORAGE_MAX_SECTORS  1760u
 #define AM_STORAGE_MAX_CLUSTERS 1760u
+#ifdef AM_EXT_DRIVES
+/* R0571 (ADR-0092 D4.1): the load records, one per drive, DF0's first */
+#define AM_STORAGE_RECS 4u
+#endif
 
 /* ==================================================================== */
 /* Return codes: a closed, named set (spec §1.2, §6)                     */
@@ -90,6 +94,10 @@ enum {
     AM_STORAGE_ERR_SHORT_WRITE,        /* guard 5: fewer bytes written       */
     AM_STORAGE_ERR_SYNC,               /* guard 5: f_sync                    */
     AM_STORAGE_ERR_CLOSE,              /* guard 5: f_close, or a read close  */
+#ifdef AM_EXT_DRIVES
+    AM_STORAGE_ERR_ABSENT,             /* R0571: /aminds/drives.txt is not there */
+    AM_STORAGE_ERR_NO_IDENTITY,        /* R0571: a file with no data cluster */
+#endif
     AM_STORAGE_ERR_COUNT
 };
 
@@ -185,6 +193,26 @@ int am_storage_load(const am_storage_blockdev_t *bd,
                     const am_storage_medium_view_t *medium,
                     uint64_t stop_start_us);
 
+#ifdef AM_EXT_DRIVES
+/*
+ * R0571 (ADR-0092 D4, D2.2, RATIFIED by Francesco 2026-11-24, "a: ratifico (Recommended)"; spec 2.2, 4.2-4.4) - THE RECORDS, THE IDENTITY,
+ * THE CONFIGURATION. am_storage_load_rec and am_storage_write_sectors_rec take a load record 0..3 (outside: AM_STORAGE_ERR_ARGUMENT); the
+ * unit-less am_storage_load and am_storage_write_sectors are record 0. A load into record u discards record u only; CONV-SD8's words are
+ * set and reset only by a load into record 0. am_storage_writeback and _span have no record variant and are record 0's.
+ * am_storage_identify: the file's first data cluster (its identity), read from its directory entry; no data read, no record touched.
+ * am_storage_rec_identity: a record's first recorded cluster while it is loaded, else 0.
+ * am_storage_read_config: /aminds/drives.txt, at most `cap` bytes, into buf (AM_STORAGE_ERR_ABSENT when the file is not there,
+ * AM_STORAGE_ERR_SIZE above cap, nothing read).
+ */
+int am_storage_load_rec(const am_storage_blockdev_t *bd, const am_storage_env_t *env, unsigned rec,
+                        const char *name, const am_storage_medium_view_t *medium, uint64_t stop_start_us);
+int am_storage_write_sectors_rec(const am_storage_blockdev_t *bd, unsigned rec,
+                                 const am_storage_medium_view_t *medium, uint32_t first_sector, uint32_t count);
+int am_storage_identify(const am_storage_blockdev_t *bd, const am_storage_env_t *env, const char *name, uint32_t *out_cluster);
+uint32_t am_storage_rec_identity(unsigned rec);
+int am_storage_read_config(const am_storage_blockdev_t *bd, const am_storage_env_t *env,
+                           uint8_t *buf, uint32_t cap, uint32_t *out_len);
+#endif
 /*
  * Sample the writes-quiet query at a 5 s status and answer whether a
  * write-back is due (CONV-SD8, spec §5.2). window_open is the stage's

@@ -98,12 +98,21 @@ typedef struct am_disk_io {
     uint8_t           retry;                  /* [host] a run failed: scan again on the cadence */
     uint32_t          commits, sectors, failures, long_stops;   /* [host] */
     uint64_t          max_stop_us, first_stop_us, last_stop_us; /* [host] */
+#ifdef AM_EXT_DRIVES
+    uint8_t           unit;                   /* [machine] the drive, set at wiring (R0571, ADR-0092 D5.1): 0 = DF0, 1-3 = DF1-DF3 */
+#endif
 } am_disk_io_t;
 
 /* Wiring: once, before the run, with no diskette in the drive. The buffer
  * starts lent (nothing is inserted yet). */
 void am_disk_io_init(am_disk_io_t *io, am_disk_medium_t *medium,
                      const am_disk_io_card_t *card, uint64_t long_stop_us);
+#ifdef AM_EXT_DRIVES
+/* R0571 (ADR-0092 D5.1, RATIFIED 2026-11-24; spec 5.1): the wiring of drive `unit` (0..3); the machine half then calls
+ * am_machine_disk_insert_unit / _eject_unit for a unit of 1-3 and today's unit-less entries for 0. am_disk_io_init is unit 0. */
+void am_disk_io_init_unit(am_disk_io_t *io, uint8_t unit, am_disk_medium_t *medium,
+                          const am_disk_io_card_t *card, uint64_t long_stop_us);
+#endif
 
 /* ---- machine half: at the barrier, between steps ---------------------- */
 

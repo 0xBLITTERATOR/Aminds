@@ -1,0 +1,61 @@
+#!/usr/bin/env python3
+"""R0568 Gate 3 on spec revision 7 (R7.7): the reader's mutants K102-K113. Each mutation is applied to a scratch copy of
+tests/target/read_s2.py (placed beside it, so its relative paths resolve; removed at the end), the copy's --selftest is run, and the
+named killing case must be among the failing cases. Usage: python3 -I -B mutate_rev7.py <release dir>  (the original is never written)."""
+import os, re, subprocess, sys
+REL = os.path.abspath(sys.argv[1])
+SRC = os.path.join(REL, "tests/target/read_s2.py")
+TMP = os.path.join(REL, "tests/target/_mut_read_s2.py")
+ORIG = open(SRC).read()
+MUT = [
+ ("K102", "the joystick named by revision 6's rule (0079:181C's instances only)", ["(t1)"],
+  'if x and x["gone"] == "detach" and x["t1"] > 20000:', 'if x and x["id"] == "0079:181c" and x["gone"] == "detach" and x["t1"] > 20000:'),
+ ("K103", "T3 counting one identity of a lineage only", ["(t1)"],
+  'def gcount(g): return sum(icount(enums[i]["inst"]) for i in groups[g] if enums[i]["inst"])',
+  'def gcount(g): return sum(icount(enums[i]["inst"]) for i in groups[g] if enums[i]["inst"] and enums[i]["inst"]["id"] == gids(g)[0])'),
+ ("K104", "link (c) without the single-candidate condition", ["(t4)"], 'if len(cs) == 1:', 'if len(cs) >= 1:'),
+ ("K105", "H33's \"same\" taken as true when the earlier dev record is missing", ["(t1)", "(m) N36"],
+  'same = dv is not None and want is not None and dv["vid"] + ":" + dv["pid"] == want',
+  'same = dv is not None and (want is None or dv["vid"] + ":" + dv["pid"] == want)',
+  'if rst and ad and dv is not None and want is None:', 'if False:'),
+ ("K106", "T6 over the first three VID:PIDs (revision 6's three)", ["(t7)"],
+  'ab = [gname[g] for g in three for i in groups[g] if enums[i]["inst"] and enums[i]["inst"]["gone"] == "abandon"]',
+  'ab = [gname[g] for g in hg for i in groups[g] if enums[i]["inst"] and enums[i]["inst"]["gone"] == "abandon" and enums[i]["inst"]["id"] in [y for g2 in hg for y in gids(g2)][:3]]'),
+ ("K107", "the three devices as the keyboard, mouse and joystick lineages (draft 2's R7.3)", ["(b) a mouse that is not a boot mouse", "(t6)"],
+  'three = hg[:3] ', 'three = [g for g in hg if gname[g] in ("keyboard", "mouse", "joystick")][:3] '),
+ ("K108", "T5 accepting a later instance of ANY lineage", ["(t5)"],
+  're_ = next((enums[i]["inst"] for i in groups[jg_] if jg and enums[i]["inst"] and enums[i]["line"] > jg["gline"]), None) if jg_ is not None else None',
+  're_ = next((enums[i]["inst"] for g in hg for i in groups[g] if enums[i]["inst"] and enums[i]["line"] > min([x["gline"] for x in inst if x["gone"] == "detach" and x["t1"] > 20000] or [10 ** 9])), None)'),
+ ("K109", "T4 without its disconnect condition", ["(t8)"], 'if d: return x, d', 'return x, d or {"seq": 0}'),
+ ("K110", "link (b) without its \"no connect or disconnect\" condition", ["(t11)"],
+  '            if any(x["type"] == "port" and x["port"] == P and x["ev"] in ("connect", "disconnect") and r["line"] < x["line"] < enums[Bn]["line"] for x in recs): continue\n', ''),
+ ("K111", "link (c) applied even when B's VID:PID matches an earlier instance", ["(t12)"],
+  '        if any(enums[j]["inst"] and enums[j]["inst"]["id"] == B["inst"]["id"] for j in en if enums[j]["line"] < B["line"]): continue   # (a) decides\n', ''),
+ ("K112", "the consumption corner removed (a candidate counted after it has tied)", ["(t13)"], ' and j not in consumed]', ']'),
+ ("K113", "the lost corner removed", ["(t14)"],
+  '        if any(s["usb"] and s["usb"]["lost"] > 0 and s["line"] < B["line"] for s in C["status"]) or any(n < B["line"] for n, _ in C["lost"]): continue   # the lost corner\n', ''),
+]
+def selftest(path):
+    p = subprocess.run([sys.executable, "-I", "-B", path, "--selftest"], capture_output=True, text=True, cwd=REL)
+    return p.returncode, [l for l in p.stdout.split("\n") if "[FAIL]" in l]
+rc, fails = selftest(SRC)
+print("unmutated: exit %d, %d failing case(s)" % (rc, len(fails)))
+assert rc == 0 and not fails
+survived = 0
+try:
+    for k, desc, killers, *edits in MUT:
+        src = ORIG
+        for old, new in zip(edits[0::2], edits[1::2]):
+            assert src.count(old) == 1, (k, old[:70], src.count(old))
+            src = src.replace(old, new)
+        open(TMP, "w").write(src)
+        rc, fails = selftest(TMP)
+        hit = [f for f in fails if any(kc in f for kc in killers)]
+        ok = rc != 0 and bool(hit)
+        survived += not ok
+        print("  [%s] %s %s (%s): selftest exit %d; failing: %s" % ("PASS" if ok else "FAIL", k, "KILLED" if ok else "NOT KILLED by " + "/".join(killers), desc, rc,
+              " | ".join(re.sub(r"^\s*\[FAIL\] selftest ", "", f)[:110] for f in fails) or "none"))
+finally:
+    if os.path.exists(TMP): os.remove(TMP)
+print("mutants: %d killed by their named case, %d not" % (len(MUT) - survived, survived))
+sys.exit(1 if survived else 0)

@@ -1,0 +1,143 @@
+R0568 - BLIND REVIEW 2 of specs/usb_host_rev7_delta.txt (DRAFT 2, 2026-11-25)
+Reviewer: blind (did not write the delta; not review 1's author). ... = releases/R0568_USB_Enumeration.
+Read: the delta, rev7_blind_review_1.txt, s2b_record.md / risposte_s2b.md / question_check_s2b.txt, s2b_usbh_records.txt, s2_usbh_records.txt,
+s2b_reader_output.txt, usb_host.md (:4, :875-890, :938-949, :961, :1221, :1277-1294, mutants), read_s2.py (all of read(), a2_rows(), selftest()),
+the goldens N2/N3/N36/N45, and usb_enum.c (every call site of usbh_drop_add).
+Nothing was edited in the repository and nothing committed. To test the rule rather than read it, I wrote a prototype of R7.2-R7.4 in the scratchpad
+(/tmp/claude-1000/-home-francesco-projects-Aminds/bb2d4b3e-4dd7-4fbc-bae5-1b9bacf30f9a/scratchpad/proto/{mk.py,rp.py,tt.py}: a COPY of read_s2.py with
+T2-T6, H22, H23 rebased on lineages, links (a)(b)(c) as the delta words them) and ran S2b, S2, the full existing --selftest and cases t1-t7 through it.
+
+WHAT HOLDS (so the findings below are read against it)
+- S2b under the delta's rule (prototype): lineage {#28 dev-less, #33 0738:2217, #56 0079:181c} by (b) 3>4 and (c) 3>5. T2 PASS (keyboard 3151:4011,
+  mouse 046d:c05a, joystick 0079:181c/0738:2217); T3 PASS keyboard 138, mouse 802, joystick 57,801 (= 14,354 + 43,447); T4 PASS at 119293; T5 PASS,
+  slot 3, 43,447 after; T6 PASS; H22 "the replug on 2"; H23 CONFIRMED; S2 VERDICT PASS. The delta's (t1) claim is correct.
+- Link (b) applies to #29-#33 exactly as written: fold #29 (st=0x0101 ch=0x0001) between #28's addr and #31's gone; the next connect/disconnect on 0.4 is
+  #47, after the gone; #33's addr follows #31's gone with no disconnect between. It does not fire on #10-#12 or #54 (no live enumeration on the port).
+- S2 (case (q)): the joystick folds too (#35, t=1258), but the next connect/disconnect on 0.4 (#36, the real disconnect) comes BEFORE the gone (#37), so under
+  H33's reading ("not acted on", read_s2.py :236-241) link (b) does NOT apply to A=#27. And it would change nothing if it did (#27 and #40 are the same
+  VID:PID, link (a)). All S2 rows unchanged: confirmed. (q) passes in the prototype.
+- The existing self-test, under the prototype: every case keeps its expected rows EXCEPT "(b) a mouse that is not a boot mouse" (S-1). N2, N36, N45, N3 (nominal,
+  same port, no replug, zero reports) and (m)-(r) keep their T-rows.
+- t2, t3, t4, t5, t7 run through the prototype give exactly the delta's expected outcomes (t4: T4 FAIL, T5 FAIL; K104's mutant, link (c) tied to the first
+  rd=dropped, turns it into "FAIL (T5)", so (t4) kills K104; t7: T6 FAIL; K106 killed by (t7)).
+
+FINDINGS
+
+S-1  BLOCKING  R7.3 breaks the existing non-boot-mouse case on T3 and the verdict, and (t6) is silent exactly there.
+     Evidence: R7.3 "The three devices are the keyboard, the mouse and the joystick LINEAGES". The existing case (read_s2.py selftest, `notboot` =
+     n3 with cls=3/1/2 -> 3/0/0, expects "T2 PASS" and "S2 VERDICT PASS"; usb_host.md :1221 "a mouse that is not a boot mouse (T2 PASS, its name INFO)";
+     Gate 2 C-12, :877) has NO lineage with an if of 3/1/2, so there is no "mouse lineage": the third of `three` does not exist, and T3 prints "fewer than three
+     devices" (FAIL). Prototype: "[FAIL] selftest (b) a mouse that is not a boot mouse: S2 VERDICT FAIL (T3) ... missing: ['S2 VERDICT PASS']". Same on
+     (t6)'s own capture (S2b with its mouse 3/1/2 -> 3/0/0): T2 PASS, T4 PASS, T5 PASS, T3 FAIL, verdict FAIL. (t6) lists T2, T4, T5 and stops; and its last
+     sentence ("stays T2 PASS, unchanged") carefully omits the verdict that the existing case asserts. R7.7's "every existing case keep their expected rows" is
+     therefore false. This is review 1's R-1 again, one row further along: T2 was repaired by lineage, T3/T6/H23 (which read `three`) were not.
+     Fix: define `three` in R7.3: the keyboard lineage, the mouse lineage, the joystick lineage, and when the mouse is absent (no 3/1/2) the first remaining
+     HID lineage by first addr record (revision 6's `ids[:3]` did that implicitly; the lineage form must say it). Add to (t6) "T3 PASS, S2 VERDICT PASS" and
+     require the existing case to be run unchanged with its verdict. Add a mutant: `three` built from named lineages only (killed by that case).
+
+S-2  BLOCKING  Link (c)'s premise "the list gains an entry only at a drop" is false: a third call site adds on a late drop, logged as rd=stall.
+     Evidence: usb_enum.c has THREE call sites of usbh_drop_add: :1226 (E15 abort, logs rd=dropped just before), :1266 (E15W abort, logs rd=dropped just
+     before), and :572-573 in the removal path: `if (d->rule1 && reason == USBH_GONE_DETACH) { ... if (d->rdstall && d->xfer == 0u) usbh_drop_add(...) }`
+     ("the late drop, THE SESSION'S CHOICE (A2-vii)"). rdstall is set in usbh_e15_stall_kept (:943-944) right after logging hid rd=STALL, and the golden N45
+     shows the result: #27 hid rd=stall cc=6, #28 dev, folded connect #34, #35 gone detach xfer=0, #38 hid rd=skip, with NO rd=dropped record anywhere. So
+     "the boot so far holds exactly one rd=dropped" does not count the entries that late drops put on the list. Consequence on a plausible capture: X is
+     dropped (rd=dropped, no dev) and Y late-drops (rd=stall, dev present); Y's replug logs rd=skip; (c) counts one rd=dropped (X) and ties Y's replug to X's
+     lineage, merging two physical devices (and, with (a), Y's own lineage). The delta's cited source (usbh_enum_e15_next, usbh_dropped test) does not carry
+     the "only at a drop" clause; per the brief this is BLOCKING.
+     Fix (one rule that needs no count of late drops): a late-dropped device always has a dev record, so its VID:PID is in the records and link (a) already
+     ties its replug. State (c) so that it applies only to a rd=skip enumeration B whose VID:PID equals NO earlier instance's VID:PID (then the entry was put
+     there by a dev-less drop, i.e. by an rd=dropped enumeration, since the drop path removes the slot before E16's dev record) and count only rd=dropped
+     enumerations before B; exactly one -> tie. Correct the sentence to "the list gains an entry at a drop (rd=dropped, :1226, :1266) and at a late drop
+     (rd=stall followed by rule 1's detach with xfer=0, :572-573)". Add a case (t4b): (t1) plus a second device with N45's signature (rd=stall, folded
+     connect, gone xfer=0, rd=skip replug): the joystick's lineage must not absorb it. Add the matching mutant.
+
+S-3  MAJOR  R7.5's H33 change moves an existing case's expected row, and the delta says no existing case moves.
+     Evidence: selftest (m) "N36" expects "H33 CONFIRMED" (read_s2.py selftest, case (m); usb_host.md :1277-1278 A15 "(m) ... H33 CONFIRMED"; K89's
+     killing cases "(q), (m)", :1534). N36's first enumeration (#26-#29) is dev-less (rd=dropped before the dev record), so `want = None` (read_s2.py :247)
+     and R7.5 now prints INFO "re-enumerated as <VID:PID>; the identity before the change not recorded". (m)'s expectation therefore changes
+     CONFIRMED -> INFO; K89 loses (m) as a killing case for its CONFIRMED half. R7.7 "every existing case keep their expected rows" and Part B are wrong
+     on this row.
+     Fix: name the change: (m)'s H33 expectation becomes INFO (with its text), and A15's (m) text in usb_host.md is amended by dated note; say K89 is
+     killed by (q) alone for the "without the reset/addr/dev" half, and by (t8) for the missing-addr half.
+
+S-4  MAJOR  Link (b) is not stated operationally; "caused by a folded change ... (H33's reading)" plus "no disconnect record between them" lets a real unplug
+     merge two devices.
+     Evidence: a real unplug logs `port ev=disconnect` BEFORE the gone record (S2: #36 then #37; N3: #30 then #32), so "no disconnect record on P between [A's
+     gone and B's addr]" is true for every unplug-and-replug and excludes nothing. What separates S2b #29-#33 from S2's #35-#40 is H33's reading: no connect or
+     disconnect on P between the FOLD and A's gone (read_s2.py :236-241, `nextp`). The delta cites that reading but writes a different condition. Read
+     literally ("a folded change occurred in A's life, A ended gone detach, B on the same port after, no disconnect between gone and addr"), a joystick on 0.3
+     with a harmless fold early, then unplugged at 40 s, then a DIFFERENT device plugged into 0.3, joins the joystick lineage; T4/T5/T3 then judge the stranger.
+     Prototype confirms the operational form (fold in A's span, nextp after the gone) fires only at #29-#33.
+     Fix: write (b) as: "a port record on P that is folded (connect, enabled bit clear, C_PORT_CONNECTION set) with A's addr line < its line < A's gone line, and
+     no other connect or disconnect record on P between that fold and A's gone record; B is the next enumeration on P after A's gone." Drop the "no disconnect
+     between them" clause or move it to between fold and gone. Add a case (t9): S2b with a disconnect inserted on 0.4 between #29 and #31 -> (b) does not
+     tie; and a limit sentence in R7.0: a fold is indistinguishable in the records from a very fast swap of two devices on one port (S2b's own case rests on
+     his word for that).
+
+S-5  MAJOR  R7.0 does not state two further widenings, one of which is the same-device assumption itself.
+     Evidence: (i) T4 reads "a gone detach at t > 20 s for an instance of the lineage" and T5 "a later instance"; with (b), a FOLD at t > 20 s (a device glitch,
+     no human unplug: S2b #29 is one, at 1.2 s) plus its re-enumeration passes T4 and T5 without a physical unplug. That was already true of same-VID:PID
+     in revision 6, but (b) extends it to any VID:PID, and R7.0 says T4/T5 "are unchanged". (ii) link (a) merges two identical devices (two receivers, two
+     identical joysticks) into one lineage; for T5 a second identical joystick plugged after the first is unplugged is read as the replug. Revision 6 had this
+     too. R7.0 says the reader "decides on records alone" and never says what it cannot tell. R7.0 is otherwise honest about (b) and (c) and about his word.
+     Fix: add the two limits to R7.0 in one sentence each (the reader cannot tell a fold from an unplug at t > 20 s, nor one device from an identical second);
+     keep "unchanged" only for the counts/thresholds.
+
+S-6  MINOR  Line anchors: three are wrong, the rest carry.
+     - R7.7: "the --selftest sentence (:938-939)": :938-939 is the V section's "refuted by MaxPorts ..." text; the --selftest sentence is :948-949 (copied from
+       review 1's own "~939", which was already off). The B7 line is :1294 (correct in substance, given without an anchor).
+     - R7.3: "read_s2.py `three` :386": :386 is `lastx = next(...)`; `three` is :394 (T6's `ab` :405, H22's `ports` :461). Review 1 had :392.
+     - R7.2: "T2's devices and names (:876-880)": T2 starts at :875; the names sentence to replace is :877 ("The names") to :880. "(:876-880)" is the
+       continuation lines; harmless but not the span being replaced.
+     - Carried correctly: :4, :881-884 (T3), :885-888 (T4/T5), :889-890 (T6), :961 (H33), :1221, read_s2.py :168-181, :196, :229-233 (the fl loop and the
+       "not fl" branch; the folded() test itself is :192-195, which R7.2 (b) needs and does not cite), :247-249, :271; usb_enum.c usbh_enum_e15_next/usbh_dropped
+       (:909). The delta's header "Line numbers ... at 3d9cac3d": the files in the worktree match them except the three above.
+     Fix: correct to :948-949, :394, :875-880; add :192-195 for (b).
+
+S-7  MINOR  (t1) is not executable as written, and several cases leave their construction open.
+     Evidence: "S2b's own [USBH] records ... wrapped (as (q))": s2b_usbh_records.txt starts with 8 "[USBH] > B.." / "boot ..." lines; wrap() adds BOOTL itself and
+     crashes on them (AttributeError in wrap's `re.search(r" t=(\d+) ", ...)`; I ran it). (q)'s S2 file has no boot lines. The exact 57,801 also needs the status
+     lines' x= to be given (the wrapper synthesizes them): slot 3 must read 43,447 at the end, slot 1 802, slot 2 138. (t5) "the nominal capture with the
+     mouse's slot detached ... and the joystick never unplugged" is a heavy edit of N3 (whose joystick IS unplugged at 40 s) with no recipe; (t4) "#30 duplicated as
+     a second rd=dropped in another enumeration" reads as a second record with the same seq (a G1 failure); the working recipe (what I used) rewrites the mouse's
+     #15 hid line to rd=dropped cc=6 keeping its seq.
+     Fix: in R7.7 say "the records with the boot lines removed (lines 1-N of the file), xs = 0:9,1:802,2:138,3:43447"; give (t4)'s edit as a text edit of #15; give
+     (t5)'s as S2b's records with #47-#48, #54-#59 removed and a mouse unplug/replug appended (my version passes: T4 FAIL, T5 FAIL).
+
+S-8  MINOR  The "alive at once" definition is stated but its edges are not, and a mutant is missing.
+     R7.2: "alive from its addr record to its gone record" - the reader's own samples are dev records' t (read_s2.py's `alive` at each dev t0, t1 > t); ties (a gone and
+     a dev at the same ms, as S2b #31/#32? no, but N3 #30-#32 all t=40000) and whether the interval is closed are unspecified; and the sentence counts only
+     INSTANCES (with dev), so a dev-less enumeration never counts, which is right but unstated. Review 1's R-4(b) (a dev for a slot still in cur: devices()
+     leaves the old instance open) falls with the guard but still affects `alive`. A mutant for "T5 accepting a later instance of ANY lineage" is covered by
+     (t5) but not listed (review 1's K108); K107 now names a rule (exclusion) that no longer exists in draft 2 and is killed by S-1's case, not by "(t6) and the
+     existing case" as the delta says (the existing case is currently killed by T3, S-1).
+     Fix: define the interval by (line, t) with ties by line order; list the T5 mutant; reword K107 or drop it.
+
+S-9  MINOR  H32's new text does not say what the row prints when the joystick lineage has no 0079:181C instance, nor which "next enumeration".
+     R7.5: "the joystick lineage's FIRST enumeration" and "the next enumeration's hid record is rdlen=<n>". Revision 6 took `nxt` as the next enumeration ON THE PORT
+     (read_s2.py :213); R7.2's lineage may have the next enumeration on another port. And revision 6 prints NOT-REACHED when no 0079:181C instance is present
+     (:201); the delta keeps U7/H24 on 181C but gives H32 a different trigger. On (t3) (cut after #46) the joystick lineage is {#28, #33} without 181C, which
+     the delta's own rule names the joystick: H32 would be reached and read #28 (rd=dropped cc=6), no longer NOT-REACHED. Not wrong, unspecified.
+     Fix: state "next enumeration of the lineage" (S2b: #33, rdlen=49 -> INFO as the delta says), and H32's NOT-REACHED condition.
+
+REVIEW 1's FINDINGS
+
+| R   | Sev   | Status          | Where / why |
+|-----|-------|-----------------|-------------|
+| R-1 | BLOCKING | NOT ANSWERED | The exclusion grouping and the at-once guard are gone, T2 is repaired, and the non-boot mouse is no longer swallowed (T2 PASS). But the same case now fails T3 (R7.3's three = keyboard/mouse/joystick lineages) and its verdict; the delta's claim that existing cases keep their rows is false (S-1). |
+| R-2 | MAJOR  | ANSWERED (with S-5) | R7.0 states the widening and that his word is not a link; WHY states 0079:181C at power-on is known only from the drop list. Two further limits are missing (S-5). |
+| R-3 | MAJOR  | ANSWERED (with S-1, S-6) | R7.3: T3, T6, H23 over lineages; T6 over every instance; (t7) and K106 exist and work in the prototype. `three`'s mouse-less case is the hole (S-1); the :386 anchor is wrong (S-6). |
+| R-4 | MAJOR  | ANSWERED (partly; S-8) | The guard is retired; "alive at once" is by lineage with a stated interval. Edge cases remain (S-8). |
+| R-5 | MINOR  | ANSWERED | R7.2: keyboard first, a lineage with both 3/1/1 and 3/1/2 is the keyboard, mouse is "not the keyboard". |
+| R-6 | MINOR  | ANSWERED | R7.5: H34's W1 reads the joystick lineage's instances; Part B names H34's W1 as changed. |
+| R-7 | MINOR  | ANSWERED (partly; S-9) | The condition of the new INFO is given and the first enumeration is the lineage's earliest addr record; "next enumeration" and the NOT-REACHED trigger remain open. |
+| R-8 | MINOR  | NOT ANSWERED | :961, :247-249 and the K-numbers are fixed; but the --selftest sentence is cited as :938-939 (it is :948-949) and `three` as :386 (it is :394) (S-6). |
+| R-9 | MAJOR  | ANSWERED (partly; S-3, S-7, S-8) | (t1) asserts 57,801 exactly; (t5), (t6), (t7), (t8) and K102-K107 are in; K102, K103, K105, K106 verified killing in the prototype, K104 killed by (t4). Gaps: (t6) silent on T3/verdict (S-1), (m) moves (S-3), (t1) not runnable as written (S-7), no case for the late-drop merge (S-2) or the real-unplug merge (S-4). |
+| R-10| MINOR  | ANSWERED | R7.6: first line "read_s2.py revision 7 (lineages)", the T2 line prints VID:PIDs and links, output to s2b_reader_output_rev7.txt beside revision 6's; Part B keeps the revision 6 FAIL in s2b_record.md. (Review 1 asked for a verdict line that says the verdict changed with the rule; R7.6 prints the revision, which is enough, but a sentence "S2 VERDICT PASS under revision 7 (revision 6 read FAIL (T4, T5))" would be better.) |
+
+VERDICT: BLOCKED
+
+Why: S-1 is a regression on an existing, spec-listed case that the delta says is untouched (the third time this one class of defect appears: draft 1's exclusion,
+draft 2's `three`). S-2 is a premise contradicted by the code (:572-573) and by a golden (N45). S-3 and S-4 are MAJOR and cheap to fix in the same revision.
+The core idea is right and, with S-1..S-4 fixed, I expect PASS WITH CHANGES or PASS: the prototype reads S2b, S2, and every other existing capture as
+intended, and t2/t3/t4/t5/t7 behave exactly as the delta says.

@@ -107,7 +107,9 @@ M = [   # (id, what, mutation, killers)
      edit(MAIN, '    marker("5 C environment live, machine model linked");\n', '    marker("5 C environment live, machine model linked");\n#ifdef AM_USB_PROBE\n    usb_probe_run();\n#endif\n')), ["M9"]),
  ("K9b", "a second caller of am_fb_rpi4_probe_property: a new main.c function zz_probe_caller", lambda: edit(MAIN, "static void ks_kbrst_prime(void *ctx)\n{",
      "static void zz_probe_caller(void) { uint32_t a, b, c; (void)am_fb_rpi4_probe_property(1u, 0u, 0u, &a, &b, &c); }\nstatic void ks_kbrst_prime(void *ctx)\n{"), ["M2", "M9"]),
- ("K9c", "am_fb_rpi4_probe_property outside #ifdef AM_USB_PROBE", lambda: edit(FB, "#ifdef AM_USB_PROBE\n/*\n * R0567 (ADR-0089 D6.3, D6.7; RATIFIED by Francesco 2026-11-23, \"a: ratifico (D1 a) (Recommended)\"; spec 5.2): THE PROBE'S PROPERTY CALL.",
+ # [Amended by ADR-0090 (R0568), RATIFIED by Francesco 2026-11-23; spec revision 5, 10.3, 2026-11-24: K9c's anchor re-cut to R0568's widened
+ #  directive (the mutant still fails M9 (a)); the text above is not otherwise changed]
+ ("K9c", "am_fb_rpi4_probe_property outside its #if (the widened directive)", lambda: edit(FB, "#if defined(AM_USB_PROBE) || defined(AM_CORES_USB)    /* R0568 (ADR-0090 Amends row 9): the probe or the USB host (usb0_prop) */\n/*\n * R0567 (ADR-0089 D6.3, D6.7; RATIFIED by Francesco 2026-11-23, \"a: ratifico (D1 a) (Recommended)\"; spec 5.2): THE PROBE'S PROPERTY CALL.",
      "#if 1\n/*\n * R0567 (ADR-0089 D6.3, D6.7; RATIFIED by Francesco 2026-11-23, \"a: ratifico (D1 a) (Recommended)\"; spec 5.2): THE PROBE'S PROPERTY CALL."), ["M9"]),
  ("K9d", "a run-phase function (ks_on_status) calls usbp_prop", lambda: edit(MAIN, "static void ks_on_status(void *ctx, uint64_t seconds)\n{",
      "static void ks_on_status(void *ctx, uint64_t seconds)\n{\n    { uint32_t a, b, c; (void)usbp_prop(1u, 0u, 0u, &a, &b, &c); }"), ["M9"]),

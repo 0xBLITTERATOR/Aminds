@@ -318,6 +318,30 @@ if [ "${ok10}" -eq 1 ]; then
 else
     fail "(10) board: load='${L_LD}' kbd='${L_KI}' ptr='${L_PI}' insert in the load=${N_INS} on_start='${L_OS}' watch='${L_WI}' loop='${L_LOOP}'; exporter: insert='${L_XI}' kbd='${L_XK}' ptr='${L_XP}' loop='${L_XL}'"
 fi
+# [Amended by ADR-0092 (R0571), RATIFIED by Francesco 2026-11-24 ("a: ratifico (Recommended)"); spec 11.4] (10) in an AMINDS_EXT_DRIVES image: the
+# DF1-DF3 power-on inserts (ks_xd_poweron, one per branch of the hash option) lie after DF0's - ks_xd_poweron is called only from ks_storage_load,
+# never before DF0's insert - so before ks_on_start's model inits; the `[BM] df<K>` line is formatted only inside the insert's success test, after
+# the insert; and refexport_xd's DF1-DF3 power-on inserts lie after DF0's and before its model inits.
+PON=$(fbody "${MC}" '^static void ks_xd_poweron\(am_machine_t \*m\)')
+N_XINS=$(printf '%s\n' "${PON}" | grep -c 'am_disk_io_insert(&g_xd_io\[k - 1u\], m)' || true)
+N_PCALL=$(printf '%s\n' "${MC}" | grep -c 'ks_xd_poweron(m);' || true)
+N_PCALL_SL=$(printf '%s\n' "${SL}" | grep -c 'ks_xd_poweron(m);' || true)
+L_FIRSTP=$(lnum "${SL}" 'ks_xd_poweron\(m\);'); L_DF0I=$(lnum "${SL}" 'am_disk_io_insert\(&g_disk_io, m\)'); L_DF0L=$(lnum "${SL}" 'am_disk_io_load\(&g_disk_io, ')
+HB=$(printf '%s\n' "${PON}" | awk '/^#ifdef AMINDS_BOARD_HASH/ {p=1} p {print} p && /^#else/ {exit}')
+L_HI=$(lnum "${HB}" 'st = am_disk_io_insert\('); L_HOK=$(lnum "${HB}" 'if \(st == AM_OK\) \{'); L_HF=$(lnum "${HB}" 'am_inrec_bm_format_unit\(')
+N_HF=$(printf '%s\n' "${MC}" | grep -c 'am_inrec_bm_format_unit(' || true)
+L_XU=$(lnum "${RUN}" 'am_machine_disk_insert_unit\(&s->m, \(unsigned\)\(i \+ 1\), &s->xmedium\[i\]\[0\]\)')
+ok10x=1
+for v in "${L_FIRSTP}" "${L_DF0I}" "${L_DF0L}" "${L_HI}" "${L_HOK}" "${L_HF}" "${L_XU}"; do [ -z "$v" ] && ok10x=0; done
+if [ "${ok10x}" -eq 1 ]; then
+    { [ "${N_XINS}" -eq 2 ] && [ "${N_PCALL}" -eq 3 ] && [ "${N_PCALL_SL}" -eq 3 ] && [ "${L_DF0L}" -lt "${L_FIRSTP}" ] && [ "${L_HI}" -lt "${L_HOK}" ] \
+      && [ "${L_HOK}" -lt "${L_HF}" ] && [ "${N_HF}" -eq 1 ] && [ "${L_XI}" -lt "${L_XU}" ] && [ "${L_XU}" -lt "${L_XK}" ]; } || ok10x=0
+fi
+if [ "${ok10x}" -eq 1 ]; then
+    pass "(10) [R0571] the DF1-DF3 power-on inserts lie after DF0's load in ks_storage_load and so before the model inits, the [BM] df<K> line only inside the insert's success test, and refexport_xd's DF1-DF3 inserts after DF0's and before its model inits"
+else
+    fail "(10) [R0571] XD: inserts in ks_xd_poweron=${N_XINS} (want 2), its calls ${N_PCALL}/${N_PCALL_SL} in ks_storage_load (want 3/3), DF0 load='${L_DF0L}' < first call='${L_FIRSTP}'; hash branch insert='${L_HI}' < success test='${L_HOK}' < format='${L_HF}' (format calls ${N_HF}, want 1); exporter DF0 insert='${L_XI}' < DF1-3 insert='${L_XU}' < kbd='${L_XK}'"
+fi
 
 # --- (11) no floating point in the published state's code ----------------------------
 F11=""

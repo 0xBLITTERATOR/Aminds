@@ -1,0 +1,30 @@
+[USBH] psi t=2 psic=1 d=0x00000000 past=0x01e00023 hs=3 fs=1 ls=2 at=14 #1
+[USBH] note t=2 what=psi14 n=3 #2
+[USBH] up t=2 hciver=0x0100 slots=32 ports=5 csz=0 spb=0 ppc=1 usb2=1-1 stype=0 psic=1 iman=0x00000000 usbsts=0x00000000 w50=0x000138c0 #3
+[USBH] up2 t=2 dma=0x00400000 #4
+[USBH] port t=2 root=1 ev=connect speed=- st=0x02e1 ch=0x4002 #5
+[USBH] port t=112 root=1 ev=reset speed=hs st=0x0e03 ch=0x4020 #6
+[USBH] addr t=124 slot=0 addr=1 speed=hs sctx=3 port=root=1 #7
+[USBH] hub t=124 slot=0 nports=4 chars=0x0021 ttt=1 p2pg_ms=100 proto=1 ival=11 cfg_cc=1 ce_cc=1 #8
+[USBH] dev t=225 slot=0 id=1 addr=1 speed=hs root=1 route=0x00000 parent=- vid=0x2109 pid=0x3431 bcd=0x0210 cls=9/0/1 mps0=64 cfg=1 len=25 #9
+[USBH] if t=225 slot=0 if=0 cls=9/0/0 ep=0x81 mps=1 bint=12 ival=11 ring=A ce=1 #10
+[USBH] port t=300 hub=0.1 ev=connect speed=- st=0x0301 ch=0x0001 #11
+[USBH] port t=300 hub=0.2 ev=connect speed=- st=0x0301 ch=0x0001 #12
+[USBH] port t=300 hub=0.3 ev=connect speed=- st=0x0101 ch=0x0001 #13
+[USBH] port t=415 hub=0.1 ev=reset speed=ls st=0x0303 ch=0x0010 #14
+[USBH] addr t=427 slot=1 addr=2 speed=ls sctx=2 port=hub=0.1 #15
+[USBH] hid t=428 slot=1 if=0 rdlen=63 rdsum=0x00001b67 #16
+[USBH] hid t=428 slot=1 if=1 rdlen=50 rdsum=0x000014b1 #17
+[USBH] dev t=428 slot=1 id=2 addr=2 speed=ls root=1 route=0x00001 parent=0.1 vid=0x1209 pid=0x0001 bcd=0x0110 cls=0/0/0 mps0=8 cfg=1 len=59 #18
+[USBH] if t=428 slot=1 if=0 cls=3/1/1 ep=0x81 mps=8 bint=10 ival=6 ring=A ce=1 #19
+[USBH] if t=428 slot=1 if=1 cls=3/0/0 ep=0x82 mps=8 bint=10 ival=6 ring=B ce=1 #20
+[USBH] port t=443 hub=0.2 ev=reset speed=ls st=0x0303 ch=0x0010 #21
+[USBH] addr t=455 slot=2 addr=3 speed=ls sctx=2 port=hub=0.2 #22
+[USBH] hid t=456 slot=2 if=0 rdlen=52 rdsum=0x00001542 #23
+[USBH] dev t=456 slot=2 id=3 addr=3 speed=ls root=1 route=0x00002 parent=0.2 vid=0x1209 pid=0x0002 bcd=0x0110 cls=0/0/0 mps0=8 cfg=1 len=34 #24
+[USBH] if t=456 slot=2 if=0 cls=3/1/2 ep=0x81 mps=4 bint=10 ival=6 ring=A ce=1 #25
+[USBH] port t=471 hub=0.3 ev=reset speed=fs st=0x0103 ch=0x0010 #26
+[USBH] addr t=483 slot=3 addr=4 speed=fs sctx=1 port=hub=0.3 #27
+[USBH] hid t=484 slot=3 if=0 rdlen=107 rdsum=0x00003411 #28
+[USBH] dev t=484 slot=3 id=4 addr=4 speed=fs root=1 route=0x00003 parent=0.3 vid=0x0079 pid=0x181c bcd=0x0110 cls=0/0/0 mps0=64 cfg=1 len=34 #29
+[USBH] if t=484 slot=3 if=0 cls=3/0/0 ep=0x81 mps=8 bint=10 ival=6 ring=A ce=1 #30

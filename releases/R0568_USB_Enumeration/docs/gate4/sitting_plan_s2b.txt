@@ -1,0 +1,120 @@
+R0568 - PIANO DELLA SEDUTA S2b (l'enumerazione USB sul core 3, dopo la correzione dell'emendamento A2)
+=====================================================================================================
+
+Data: 2026-11-25, bozza 3, RATIFICATA il 2026-11-25 con l'emendamento A2 ("a: ratifico (Recommended)"; domanda 2 "a: no, niente
+richiesta in P3 (Recommended)", domanda 3 "c: T3 sempre sui tre (Recommended)"). Al Gate 3 sull'emendamento (2026-11-25) l'immagine e'
+stata costruita due volte, identica: kernel8-r0568-s2b-usbhost.img, sha256
+980692262de115446b43b8c519691e05a483642b7bcf0ffa19518dccc97dde3b, in /home/francesco/aminds-build/r0568-images/kernel8-r0568-s2b-usbhost/
+(la consegna nella cartella delle immagini la fa la sessione che coordina); il foglio da tenere davanti e' docs/gate4/run_sheet_s2b.txt.
+(Prima della ratifica questa riga diceva "BOZZA ... NON E' DA AVVIARE: l'immagine si costruisce al Gate 3 solo dopo la ratifica":
+vero solo fino ad allora.) Tutti i passi sulla scheda sono tuoi: io non collego,
+non carico e non avvio niente.
+(Bozza 2, 2026-11-25: la bozza 1 chiedeva "tastiera accesa e associata", diceva "come in S2" per la presa del joystick
+riattaccato, che dal log di S2 non si sa, e leggeva il silenzio della tastiera come normale. Corretto dopo la revisione
+cieca, docs/gate4/a2_blind_review_1.md. Bozza 3: H34 si smentisce solo con l'errore cc 36 del joystick, dopo la
+seconda revisione, docs/gate4/a2_blind_review_2.md.)
+
+UN SOLO AVVIO (la tua regola: "dobbiamo ridurre al minimo e all'essenziale i run sulla board"), con gli STESSI TRE DISPOSITIVI
+di S2: il mouse, la tastiera senza fili (il ricevitore 3151:4011) e il joystick Competition Pro.
+
+  kernel                                    | nome log               | esito da verificare
+  ------------------------------------------+------------------------+-----------------------------------------------------
+  kernel8-r0568-s2b-usbhost/                | r0568_s2b_usbhost.log  | la demo va come sempre ("demo come sempre si/no"); la
+  (l'immagine di serie kernel8-r0569-       |                        | tastiera era accesa, associata e l'hai usata
+   shipped + l'enumerazione corretta;       |                        | ("tastiera accesa, associata e usata si/no"); in quale
+   sha256: 98069226...dde3b)                |                        | presa hai riattaccato il joystick. Il resto lo legge
+                                            |                        | read_s2.py dal log.
+
+PRIMA DI ACCENDERE
+- LA TASTIERA SENZA FILI: accendila e assicurati che sia ASSOCIATA al suo ricevitore (basta che, con lo stesso ricevitore, i
+  tasti funzionino su un PC). Poi metti il ricevitore nel Pi.
+- Nelle prese USB del Pi (non nel Pico), le stesse che il foglio di S2 chiedeva:
+    ricevitore della tastiera -> presa NERA in alto
+    mouse                     -> presa BLU in alto
+    joystick                  -> presa NERA in basso
+    presa BLU in basso: LIBERA all'accensione.
+  (In S2 il log ha messo il mouse sulla porta 1, la tastiera sulla 3, il joystick sulla 4 e anche il joystick riattaccato
+  sulla 4: e' solo un'informazione, nessun criterio.) Niente altro sul Pi: niente chiavette, niente hub, niente dispositivi
+  USB 3.
+- Il Pico resta com'e': collegato e alimentato come oggi, senza niente attaccato, non si tocca e non si riprogramma.
+  (In questa immagine l'Amiga non riceve ancora la tastiera, il mouse e il joystick del Pi: e' voluto, il "filo virtuale" e'
+  P4.)
+- Sulla scheda SD, nella cartella dell'immagine: il kernel, il suo config.txt e SHA256SUMS; sulla scheda, come in S2, una
+  COPIA di Spooky Town col nome spooky_town_fixed.adf.
+- La cattura della UART avviata prima di accendere, salvata col nome r0568_s2b_usbhost.log.
+
+DURANTE L'AVVIO
+1. Accendi. Quando parte la demo (circa un minuto): muovi il mouse, PREMI DIVERSI TASTI della tastiera senza fili (anche
+   lettere diverse, per qualche secondo), muovi il joystick e premi il fuoco, per una decina di secondi in tutto.
+2. Dopo circa un altro minuto, PREMI DI NUOVO qualche tasto della tastiera (le righe di diagnosi si scrivono ogni minuto: cosi'
+   ce n'e' una dopo i tasti).
+3. STACCA il joystick, conta fino a dieci, RIATTACCALO nella presa BLU in basso; muovilo e premi il fuoco ancora qualche
+   secondo. Ricordati in quale presa l'hai messo.
+4. Lascia andare Spooky Town almeno DIECI MINUTI dall'accensione (le righe di diagnosi servono fino ad almeno tre minuti),
+   poi spegni.
+Tu guardi solo: la demo va come sempre.
+
+DOPO L'AVVIO mi dici tre cose:
+- "demo come sempre si/no";
+- "tastiera accesa, associata e usata si/no";
+- in quale presa hai riattaccato il joystick (e, se te lo ricordi, in quale l'avevi riattaccato in S2).
+
+LA REGOLA L (Spooky Town): come in S2; il controllo di struttura sull'immagine S2b (check_cck_structure.sh, spec 10.8 (b), al Gate 3
+sull'emendamento A2, 2026-11-25: docs/gate3_a2/cck_strict_s2b.txt) dice SAME: la funzione per colore di clock e le funzioni di SC2 hanno la
+struttura dell'immagine di serie. Quindi la regola L e' un'INFORMAZIONE, non un criterio (read_s2.py senza --cck). Con DIFFERS sarebbe
+diventata un criterio (lead_min_us >= -5.000 us in ogni finestra). Nessun avvio in piu'.
+
+RIENTRO: la cartella kernel8-r0569-shipped (l'immagine di serie), col suo config.txt.
+
+LE IPOTESI E I LORO SEGNI, SCRITTI PRIMA DELLA SEDUTA (H32-H35 dell'emendamento A2; nessuna e' da sola un criterio)
+- H32, il joystick sparisce alla richiesta del descrittore (spiegazione dedotta, non osservata): CONFERMATA con "hid ...
+  rd=dropped cc=6" entro un secondo, poi "gone ... reason=detach", un reset della stessa porta e una nuova enumerazione con
+  "rd=skip". SMENTITA in due modi: "STALL vero" ("rd=stall cc=6" e nessun cambio della porta nei 10 secondi dopo: il
+  joystick resta) e "caduta tardiva" ("rd=stall cc=6" e poi, entro 10 secondi dalla richiesta, lo stacco della regola 1:
+  allora il joystick va nella lista e si enumera di nuovo senza la richiesta).
+- H33, il cambio "piegato" (stacco e riattacco in un solo cambio dell'hub, la porta non piu' abilitata): CONFERMATA quando
+  dopo la riga di porta seguono il "gone ... reason=detach", un reset, un nuovo indirizzo e un dispositivo con lo stesso
+  VID:PID sulla stessa porta. SMENTITA se il reset o l'indirizzo falliscono. Se non avviene: un'informazione.
+- H34, il traffico periodico a piena velocita' (FS) attraverso il TT del VL805. S2 NON lo dimostra: in S2 nessun dispositivo
+  FS ha mandato un rapporto, solo il mouse (bassa velocita'). Due testimoni in S2b: (1) il joystick dopo un'enumerazione
+  corretta; (2) la prima interfaccia del ricevitore, una "tastiera boot" che secondo la specifica HID manda rapporti quando
+  viene interrogata, anche senza tasti premuti. CONFERMATA se uno dei due manda rapporti. SMENTITA solo se il joystick da'
+  piu' volte l'errore cc 36 senza cambi della sua porta e il ricevitore resta a zero, mentre il mouse manda i suoi: allora
+  il difetto puo' essere nel traffico FS attraverso il TT (l'ipotesi (c); e' una deduzione, non un difetto osservato).
+  Se il joystick e' solo a zero, senza errori, e' NON SEPARABILE: un joystick che non si muove non manda niente, ed e'
+  normale. NON SEPARABILE anche se si legge un solo testimone. (Per questo, al punto 3, muovi il joystick dopo averlo
+  riattaccato.)
+- H35, i canali del ricevitore: CONFERMATA se uno dei tre manda rapporti (qualunque cosa tu dica della tastiera). SMENTITA
+  "nessun TD completato" se, nelle ultime due righe di diagnosi (dopo i due minuti), tutti e tre sono in corsa, a zero
+  rapporti e senza errori: le cause NON SI SEPARANO (il ricevitore aspetta una richiesta HID, non segue la specifica, la
+  tastiera era spenta o non associata, o il controller non interroga mai quei canali: si legge con H34). SMENTITA "fermo"
+  se un canale e' in stato di errore. NON RAGGIUNTA se il log ha meno di due righe di diagnosi dopo i due minuti.
+
+ESITO DELLA SEDUTA, DECISO PRIMA (read_s2.py riceve le tue risposte; il testo e' scritto con la (c) della tua domanda 3:
+T3 si giudica sempre sui tre dispositivi)
+  quello che stampa read_s2.py + quello che dici tu               | che cosa e'                   | dopo
+  ----------------------------------------------------------------+-------------------------------+--------------------------
+  PASS, demo si                                                   | PASSA                         | la release va avanti
+  PASS, demo no                                                   | NON PASSA (il core 3 ha       | release correttiva
+                                                                  |  disturbato la macchina)      |
+  FAIL T3, il mouse a zero                                        | NON PASSA (il mouse mandava   | release correttiva
+                                                                  |  in S2)                       |
+  FAIL T3/T5, H34 SMENTITA (il joystick con cc 36 ripetuti, il    | NON PASSA                     | prima un'indagine sul
+   ricevitore a zero, il mouse manda)                             |                               |  traffico FS attraverso
+                                                                  |                               |  il TT; nessuna
+                                                                  |                               |  correzione decisa prima
+  FAIL T3/T5 per il joystick, H32 SMENTITA ("STALL vero" o        | NON PASSA                     | release correttiva
+   "caduta tardiva"), H34 CONFERMATA dal ricevitore               |                               |
+  FAIL T3 per il ricevitore, H35 "nessun TD completato", H34      | NON PASSA                     | la richiesta HID o la sua
+   CONFERMATA dal joystick                                        |                               |  indagine, tua decisione
+  FAIL T3, H35 SMENTITA "fermo"                                   | NON PASSA                     | release correttiva con
+                                                                  |                               |  la sua indagine
+  tastiera "accesa, associata e usata no" e ricevitore a zero     | NON PASSA (con la (c));       | con la (a) o la (b) della
+                                                                  |  le cause si leggono in H35   |  domanda 3 questa riga
+                                                                  |                               |  cambia (vedi la domanda)
+  INVALID (nessuna riga "boot start="; due avvii; manca           | NON E' UNA LETTURA            | si RIPETE UNA VOLTA lo
+   usb-host=on; il log finisce prima di due minuti senza errore;  |                               |  stesso avvio; se e' di
+   il log e' illeggibile)                                         |                               |  nuovo INVALID mi fermo
+- Per ogni avvio VALIDO non si ripete niente: il log dice dove si e' fermato, e ti propongo io la correzione con la sua
+  seduta.
+- SICUREZZA: come in S2 (il core 0 toglie al controller l'accesso alla RAM se il core 3 si ferma o va in errore).

@@ -35,7 +35,13 @@
 #        f_open     2  open_read() with FA_READ - the load AND guard 1's walk;
 #                      open_write() with FA_OPEN_EXISTING | FA_WRITE - the
 #                      write-back only (S3.7 bounds CVE-2026-6686 here)
-#        f_read     1  the load's one-cluster-at-a-time loop (D5)
+#        f_read     2  the load's one-cluster-at-a-time loop (D5); and [R0571, ADR-0092 D2.2, ADR-0059
+#                      Amendment A4 D4, RATIFIED 2026-11-24] am_storage_read_config(), the ONE read of
+#                      /aminds/drives.txt at the card's boot stop, at most 4,096 bytes, the whole file
+#                      in one call (an image built with AMINDS_EXT_DRIVES only; it reuses open_read(),
+#                      so f_open's count is unchanged, and am_storage_identify adds no f_* site).
+#                      ADR-0060's trigger fired: R-XD-FATFS (the known-problems page re-read before
+#                      R0571's freeze).
 #        f_lseek    2  guard 1's walk, read-only, never past the size (D5);
 #                      and R0480's WRITE-THROUGH SPAN - the write-back now
 #                      writes only the sectors the guest changed, so it must
@@ -134,19 +140,37 @@ while IFS= read -r f; do
 done < <(find "${ROOT}/src" "${ROOT}/include" -type f \( -name '*.c' -o -name '*.h' \))
 
 # --- 5. the expected number of call sites, one line each in the header ---
+# [R0571, ADR-0092 D11; spec 11.2] COUNTED IN EACH VIEW OF AM_EXT_DRIVES: the storage file's AM_EXT_DRIVES arms are written whole
+# (spec 1.1: #else keeps today's text), so a call inside an arm is in the text twice and compiled once. The default view (the option
+# undefined) must give R0463-R0480's counts exactly; the XD view (defined) the same with f_read 2 (the header's reason above).
 EXPECTED_SITES="f_mount:1 f_opendir:1 f_readdir:1 f_closedir:1 f_open:2 f_read:1 f_lseek:2 f_write:1 f_sync:1 f_close:1"
+EXPECTED_SITES_XD="f_mount:1 f_opendir:1 f_readdir:1 f_closedir:1 f_open:2 f_read:2 f_lseek:2 f_write:1 f_sync:1 f_close:1"
+xd_view() {   # xd_view FILE 0|1: the file with #ifdef/#ifndef AM_EXT_DRIVES resolved (1 = defined), every other directive kept
+    perl -e 'my $d = $ARGV[1]; open(my $f, "<", $ARGV[0]) or die; my @st; my $act = 1;
+        while (my $l = <$f>) {
+            if ($l =~ /^\s*#\s*(ifdef|ifndef)\s+AM_EXT_DRIVES\b/) { my $c = ($1 eq "ifdef") ? $d : !$d; push @st, [1, $act, $c]; $act = $act && $c; print "\n"; next; }
+            if ($l =~ /^\s*#\s*(if|ifdef|ifndef)\b/) { push @st, [0]; print($act ? $l : "\n"); next; }
+            if ($l =~ /^\s*#\s*else\b/ && @st && $st[-1][0]) { my $s = $st[-1]; $act = $s->[1] && !$s->[2]; print "\n"; next; }
+            if ($l =~ /^\s*#\s*endif\b/ && @st) { my $s = pop @st; if ($s->[0]) { $act = $s->[1]; print "\n"; next; } }
+            print($act ? $l : "\n");
+        }' "$1" "$2"
+}
 if [ -f "${ROOT}/${ALLOWED_FILE}" ]; then
-    ACODE=$(strip "${ROOT}/${ALLOWED_FILE}")
-    for kv in ${EXPECTED_SITES}; do
-        name="${kv%%:*}"; want="${kv#*:}"
-        got=$(printf '%s\n' "${ACODE}" | grep -oE "\\b${name}[[:space:]]*\\(" | wc -l)
-        if [ "${got}" -ne "${want}" ]; then
-            echo "  [FAIL] ${ALLOWED_FILE}: ${name} appears ${got} time(s), this check's header lists ${want} - add or remove the call site THERE, with its reason (ADR-0060 Register: a new f_* call site is the CVE rows' trigger)"
-            FAIL=1
-        fi
+    for V in 0 1; do
+        if [ "${V}" -eq 0 ]; then SITES="${EXPECTED_SITES}"; VN="default view"; else SITES="${EXPECTED_SITES_XD}"; VN="AM_EXT_DRIVES view"; fi
+        ACODE=$(xd_view "${ROOT}/${ALLOWED_FILE}" "${V}" | perl -0777 -pe 's{/\*.*?\*/}{ }gs; s{//[^\n]*}{}g; s{"(\\.|[^"\\\n])*"}{""}g')
+        for kv in ${SITES}; do
+            name="${kv%%:*}"; want="${kv#*:}"
+            got=$(printf '%s\n' "${ACODE}" | grep -oE "\\b${name}[[:space:]]*\\(" | wc -l)
+            if [ "${got}" -ne "${want}" ]; then
+                echo "  [FAIL] ${ALLOWED_FILE} (${VN}): ${name} appears ${got} time(s), this check's header lists ${want} - add or remove the call site THERE, with its reason (ADR-0060 Register: a new f_* call site is the CVE rows' trigger)"
+                FAIL=1
+            fi
+        done
     done
     if [ "${FAIL}" -eq 0 ]; then
         echo "  [PASS] the twelve call sites are exactly the ones this check's header lists, with their reasons"
+        echo "  [PASS] [R0571] in an AMINDS_EXT_DRIVES image thirteen: f_read twice, the configuration's read the header names"
     fi
 fi
 

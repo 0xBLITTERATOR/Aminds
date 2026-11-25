@@ -1,6 +1,6 @@
 # ADR-0059 — The SD storage path: a disk image loaded and written back only while the machine is stopped
 
-- **Status:** **RATIFIED by Francesco 2026-09-15 ("ratifico ADR-0059"), revision 7.**
+- **Status:** **RATIFIED by Francesco 2026-09-15 ("ratifico ADR-0059"), revision 7.** **AMENDED by Amendment A4 (ADR-0092, R0571), RATIFIED by Francesco 2026-11-24 ("a: ratifico (Recommended)"):** in an image built with AMINDS_EXT_DRIVES the card has a first stop before the machine is composed (D3), one new f_read site and no new f_* name (D4), four load records (D5, D9), a second path /aminds/drives.txt (D6), and every connected drive persisted in the field it was written in (A2, A3; his W1 "a: tutti entro il campo (Recommended)"). Without the option the text below stands. The amendment is at the end of this file; dated notes at D3, D4, D5, D6, D9, A2 and A3.
   - Gate 2 attempt 5 (blind; Fable, a rule-14 deviation) returned **PASS
     WITH CONDITIONS** on revision 6. Revision 7 applies every condition and
     minor; the mapping is
@@ -171,6 +171,8 @@ and no DMA, so every buffer is CPU-only memory.
 
 ### D3 — The card is touched only at a stop point
 
+> **[ADR-0092 (R0571), RATIFIED by Francesco 2026-11-24 ("a: ratifico (Recommended)"); placed 2026-11-25.]** Amendment A4 (ADR-0092 D3). In an image built with AMINDS_EXT_DRIVES the card has a FIRST stop before the machine is composed: kernel_main's Kickstart block, after am_fb_rpi4_init and am_audio_rpi4_init and before guest_run_kickstart, makes the mailbox read-backs, the as-found dump and am_sd_rpi4_init, then reads /aminds/drives.txt once (ADR-0092 D2, D3.1). No machine exists at that point, so this Decision's definition holds ("an interval in which no colour clocks advance and the card is read or written"); D3.3's placement sentence (the load stop in on_start, before the prime) holds for the load stop, which keeps its place and its part after the SD's initialisation (ADR-0092 D3.3). The SD lines and the [XD] line print before the Kickstart banner in such an image. Without the option this Decision stands as written.
+
 **A stop point** is an interval in which no colour clocks advance and the
 card is read or written.
 
@@ -270,6 +272,8 @@ card is read or written.
 
 ### D4 — The filesystem is FatFs, used this narrowly
 
+> **[ADR-0092 (R0571), RATIFIED by Francesco 2026-11-24 ("a: ratifico (Recommended)"); placed 2026-11-25.]** Amendment A4 (ADR-0092 D2.2, D4.3). The call list is unchanged in names and open modes: the configuration's read adds ONE f_read call site (tests/check_fatfs_call_sites.sh clause 5: f_read 2) and reuses open_read() and close_file(); the file's identity (am_storage_identify) adds no f_* call site. ADR-0060's register trigger "any new f_* call site" fires: R-XD-FATFS (the known-problems page re-read before the freeze).
+
 - **FatFs as ADR-0060 S2 and S3 fix it.** Aminds writes no FAT code.
 - **FAT32 only.**
   - A mounted volume FatFs reports as anything else is refused with a
@@ -291,6 +295,8 @@ card is read or written.
   VFS.
 
 ### D5 — Writes go to the medium, and are written back in place
+
+> **[ADR-0092 (R0571), RATIFIED by Francesco 2026-11-24 ("a: ratifico (Recommended)"); placed 2026-11-25.]** Amendment A4 (ADR-0092 D4). Under AM_EXT_DRIVES the unit keeps FOUR load records (one per drive: the sectors, the clusters, the directory sector and its flag, the cluster size, `loaded`) in place of the one; am_storage_load_rec and am_storage_write_sectors_rec take a record 0..3 (outside: argument) and the unit-less entries are record 0; a load into record u discards record u only; the CONV-SD8 words are set and reset only by a load into record 0. am_storage_writeback and _span get no record variant (unreached from the Kickstart image) and stay record 0's. A file's identity is its first data cluster (am_storage_identify; ADR-0092 D4.3; R-XD-SAMEFILE).
 
 Persistence is a requirement, so both halves ship.
 
@@ -412,6 +418,8 @@ changes (Register).
 
 ### D6 — The directory
 
+> **[ADR-0092 (R0571), RATIFIED by Francesco 2026-11-24 ("a: ratifico (Recommended)"); placed 2026-11-25.]** Amendment A4 (ADR-0092 D2.1). A second path, /aminds/drives.txt on the same FAT boot partition, beside /aminds/disks/ and outside it, spelled once beside AM_STORAGE_DIR (AM_STORAGE_XD_CONFIG), in an image built with AMINDS_EXT_DRIVES only. The catalogue's walk never sees it.
+
 **`/aminds/disks/`** on the card's FAT boot partition, spelled once. A
 missing directory produces a printed message.
 
@@ -499,6 +507,8 @@ missing directory produces a printed message.
   on screen without any input device.
 
 ### D9 — Where the code lives, and who owns what
+
+> **[ADR-0092 (R0571), RATIFIED by Francesco 2026-11-24 ("a: ratifico (Recommended)"); placed 2026-11-25.]** Amendment A4 (ADR-0092 D4.1, D2.3). "ONE context" holds: one FATFS, FIL, DIR, FILINFO, path, med_lo/med_hi, run, walk buffer and line, each set by the call that uses it; under AM_EXT_DRIVES the context's load record becomes four (above, D5). The parser of /aminds/drives.txt is a portable HAL unit outside this file (src/hal/am_xd_config.c): it calls nothing.
 
 **Placement.** The code lives in `src/hal/rpi4/`: an EMMC2 block driver,
 and the storage file described in D8.
@@ -1294,6 +1304,8 @@ B is built instead.
 
 ## Amendment A2 (R0479, R0480) — the card is touched when the guest's data needs it, not on a schedule
 
+> **[ADR-0092 (R0571), RATIFIED by Francesco 2026-11-24 ("a: ratifico (Recommended)"); placed 2026-11-25.]** Amendment A4 (ADR-0092 D6). Per drive: every connected drive's write-through runs at the field boundary in unit order, DF0 first, each drive written in a field reaching the card in that field (his W1 "a: tutti entro il campo (Recommended)", confirmed on the corrected cost: about 5.4 ms for two commits after recent ones; 181-333 ms for a first commit after idle, the card's or each file's, unsourced; R-XD-PERSIST).
+
 > **RATIFIED by Francesco, 2026-09-21**, after being shown in plain terms what
 > each release is: R0479 is the disk change he had already used on the board
 > that day, R0480 is the answer to his own question about switching off after
@@ -1441,6 +1453,8 @@ that **CONV-SD8's guards bind the periodic policy alone**.
 
 ## Amendment A3 (R0482) — a commit is one block write, and a short stop is absorbed rather than forgiven
 
+> **[ADR-0092 (R0571), RATIFIED by Francesco 2026-11-24 ("a: ratifico (Recommended)"); placed 2026-11-25.]** Amendment A4 (ADR-0092 D6, Context 10). A3.2 holds per drive: one commit is one block write by the LBAs of THAT drive's load record; a stop of one field or more re-anchors the governor, per drive. This Amendment's board figures (2,677-2,727 us; 333,018 and 181,042 us for a first commit after idle) are ADR-0092's reference for every write-through cost.
+
 > **RATIFIED by Francesco, 2026-09-24** (*"ratifico DR-0059 A3 e ADR-0052 A2"*),
 > and **the ratification STANDS.**
 >
@@ -1563,3 +1577,16 @@ That **write-through writes by LBA through the load's own sector map**, that **a
 stop shorter than one field is absorbed rather than re-anchored**, and that **the
 periodic write-back is retired** in favour of write-through retrying its own
 failures.
+
+## Amendment A4 (R0571, ADR-0092) — external drives: a first card stop before the composition, a load record per drive, a second path
+
+- **Status:** **RATIFIED by Francesco 2026-11-24** ("a: ratifico (Recommended)"; ADR-0092 revision 2.1, text at 5b5b084a; releases/R0571_External_Drives_Board/docs/gate2/risposte.md). Placed 2026-11-25 at R0571's Gate 3. The decision is ADR-0092 (docs/adr/0092-external-drives-board.md); this section is its row of the Amends table, and the dated notes above are its placement.
+- **Scope:** an image built with AMINDS_EXT_DRIVES (OFF by default; no delivered image turns it on before P3). Without the option every Decision and Amendment of this ADR stands as written, and the default images are byte-identical (ADR-0092 D10.1).
+
+| clause | change (ADR-0092) |
+|---|---|
+| D3 (D3.3's placement) | a first card stop before the composition (D3) |
+| D4 (the call list) | names unchanged; one new f_read site (D2.2) |
+| D5, D9 ("ONE context") | four load records; the write-backs record 0's (D4) |
+| D6 ("/aminds/disks/ ... spelled once") | a second path, /aminds/drives.txt, spelled once (D2.1) |
+| A2, A3 | per drive; W1 a (D6) |

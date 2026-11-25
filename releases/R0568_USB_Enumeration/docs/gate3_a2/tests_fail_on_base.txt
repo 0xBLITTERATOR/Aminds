@@ -1,0 +1,66 @@
+R0568 Gate 3 on ADR-0090 A2 - the new tests run against revision 5's code (2026-11-25)
+Base: a541b80f (the Gate 1 placement commit; its src/ is the S2 code, 386c38fa's), extracted by git archive into a scratch directory;
+the tests are the working tree's (the fake's models F1-F5, N36-N49, T-ENC-U's revision-6 cases, the reader's grammar and cases).
+
+=== T-ENUM: the revision-6 fake and scenarios against revision 5's four units ===
+[FAIL] N2: transcript differs from its golden at:
+[FAIL] N11rd: transcript differs from its golden at:
+[FAIL] N15: transcript differs from its golden at:
+[FAIL] N19: transcript differs from its golden at:
+[FAIL] N29stall: transcript differs from its golden at:
+[FAIL] N36: transcript differs from its golden at:
+[FAIL] N36: rd=dropped cc=6 (rule 2 behind the TT, rule 1 at E15's wait)
+[FAIL] N36: its gone reason=detach
+[FAIL] N36: a reset of port 4 after it and its re-enumeration with rd=skip
+[FAIL] N36: no cc 36 (the pipe never armed on the departing device)
+[FAIL] N36: the joystick's reports counted after
+[FAIL] N37: transcript differs from its golden at:
+[FAIL] N37: gone reason=detach
+[FAIL] N37: a reset of its port, a new addr and dev record
+[FAIL] N38: transcript differs from its golden at:
+[FAIL] N38: three HID interfaces armed, rings A-C
+[FAIL] N38: two epst snapshots
+[FAIL] N38: reports on DCI 3 (if0, F.3) and DCI 7 (if2, the keys)
+[FAIL] N38u: transcript differs from its golden at:
+[FAIL] N38u: epst on all three pipes: st=1, n=0, enq one past its arming, at both snapshots
+[FAIL] N40: transcript differs from its golden at:
+[FAIL] N40: four armed (rings A-D), note ifmax n=5, an ifx for the fifth
+[FAIL] N41: transcript differs from its golden at:
+[FAIL] N41: rd=stall cc=6 at once (no TT: no 1 s wait)
+[FAIL] N42: transcript differs from its golden at:
+[FAIL] N42: rd=stall cc=6 after the 1 s wait (behind the TT), the device kept
+[FAIL] N43: transcript differs from its golden at:
+[FAIL] N43: port 3's removal after its 100 ms debounce (behind port 4's 1 s wait)
+[FAIL] N43: the re-attached device enumerated
+[FAIL] N44: transcript differs from its golden at:
+[FAIL] N44: gone reason=detach, a port reset, a new addr and dev record
+[FAIL] N45: transcript differs from its golden at:
+[FAIL] N45: rd=stall cc=6, cc 36 and its resets, the rule-1 detach, the re-enumeration with rd=skip
+[FAIL] N45: reports counted
+[FAIL] N46: transcript differs from its golden at:
+[FAIL] N46: note mpsmax n=1024, its ifx record, the other HID interface armed
+[FAIL] N47: transcript differs from its golden at:
+[FAIL] N47: note cconn, the child kept, no gone record
+[FAIL] N48: transcript differs from its golden at:
+[FAIL] N48: one gone record, one re-enumeration
+T-ENUM: 72 of 90 scenarios passed
+
+=== T-ENC-U: the revision-6 cases against revision 5's headers and formatter ===
+releases/R0568_USB_Enumeration/tests/host/test_usbh_encode.c:65:83: error: implicit declaration of function ‘USBH_BUF_RING’; did you mean ‘USBH_BUF_CTL’? [-Wimplicit-function-declaration]
+releases/R0568_USB_Enumeration/tests/host/test_usbh_encode.c:66:68: error: ‘USBH_BUF_AREA’ undeclared (first use in this function); did you mean ‘USBH_BUF_A’?
+releases/R0568_USB_Enumeration/tests/host/test_usbh_encode.c:69:48: error: ‘USBH_REC_EPST’ undeclared (first use in this function); did you mean ‘USBH_REC_PSI’?
+releases/R0568_USB_Enumeration/tests/host/test_usbh_encode.c:73:34: error: ‘USBH_REC_IFX’ undeclared (first use in this function); did you mean ‘USBH_REC_IF’?
+T-ENC-U build exit: 2
+
+=== T-READ2: revision 5's reader on revision 6's records and without --kbd ===
+  revision 5's reader on N36's records: exit 2, S2 VERDICT INVALID (malformed at line 33)
+  revision 5's reader on N38's records: exit 2, S2 VERDICT INVALID (malformed at line 26)
+  revision 5's reader on N40's records: exit 2, S2 VERDICT INVALID (malformed at line 38)
+  revision 5's reader without --kbd: exit 1 (revision 6 requires exit 2 'usage: --kbd required'): accepted
+
+Reading (recorded): every new scenario fails on revision 5's units by its own assertions (check6, written before the code) and by its
+golden, except two GUARDS, as spec 14 step 3 allows ("or be declared a guard"): N39 (a departure with the pipe armed, two changes not
+folded: revision 5 already removes and re-enumerates; it pins F3's cc 36 and the purge of the queued pipe reset) and N49 (an abandoned
+device is not re-enumerated at its free: revision 5 has no slot-free J_ENUM at all; N49 exists for the mutant K100). N3, N20 and N26 pass
+on the base: their goldens changed with the FAKE (F3: cc 36 for an absent FS device behind the TT), not with the code. The goldens of N2,
+N11rd, N15, N19 and N29stall changed with both (F1, rule 2, the bound of four interfaces, F3).

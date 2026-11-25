@@ -42,6 +42,10 @@
 
 /* ADR-0059 D6: the directory, spelled once. */
 #define AM_STORAGE_DIR "/aminds/disks"
+#ifdef AM_EXT_DRIVES
+/* R0571 (ADR-0092 D2.1; ADR-0059 Amendment A4, D6): the second path, spelled once, beside the directory and outside it */
+#define AM_STORAGE_XD_CONFIG "/aminds/drives.txt"
+#endif
 
 /* "/aminds/disks" + '/' + a 255-character name + NUL. */
 #define AM_STORAGE_PATH_MAX (sizeof(AM_STORAGE_DIR) + 1u + FF_MAX_LFN + 1u)
@@ -58,6 +62,26 @@ _Static_assert(FF_MAX_SS == AM_STORAGE_SECTOR_BYTES && FF_MIN_SS == AM_STORAGE_S
 /* The seam's state (ADR-0059 D5). Outside a write-back every disk_write is
  * refused; during a load every disk_read into the medium is recorded. */
 enum { SEAM_IDLE = 0, SEAM_LOAD, SEAM_WRITE };
+#ifdef AM_EXT_DRIVES
+/*
+ * R0571 (ADR-0092 D4.1, RATIFIED by Francesco 2026-11-24, "a: ratifico (Recommended)"; spec 4.1): ONE LOAD RECORD PER DRIVE. With two
+ * drives a single record would make one drive's write-through write its bytes into the file the other drive last loaded (ADR-0092
+ * Context 3). Exactly the fields a load records; everything else in the context stays single, set by the call that uses it (ADR-0060
+ * S3.4: the module is not re-entrant). Record 0 is DF0's and the write-backs'.
+ */
+struct am_storage_rec {
+    uint32_t sectors[AM_STORAGE_MAX_SECTORS];
+    uint32_t n_sectors;
+    uint32_t clusters[AM_STORAGE_MAX_CLUSTERS];
+    uint32_t n_clusters;
+    uint32_t dir_sect;
+    int      have_dir_sect;
+    uint32_t cluster_bytes;
+    int      loaded;
+};
+/* tools/check_rpi4_boot_image.sh's .bss bound adds three records for an XD image (ADR-0092 D9.1; spec 9.1): the figure it uses, asserted */
+_Static_assert(sizeof(struct am_storage_rec) == 14104u, "struct am_storage_rec changed size: update XD_REC in tools/check_rpi4_boot_image.sh");
+#endif
 
 /*
  * The unit's whole state: ONE context (ADR-0059 D9, ADR-0060 S3.4). No
@@ -90,6 +114,11 @@ static struct {
 
     /* what the load recorded (ADR-0059 D5) */
     uintptr_t med_lo, med_hi;
+#ifdef AM_EXT_DRIVES
+    struct am_storage_rec rec[AM_STORAGE_RECS];     /* R0571 (ADR-0092 D4.1): one load record per drive */
+    struct am_storage_rec *r;                       /* the record the running load or write names, set by its entry */
+    uint32_t walk[AM_STORAGE_MAX_CLUSTERS];         /* guard 1's walk        */
+#else
     uint32_t sectors[AM_STORAGE_MAX_SECTORS];
     uint32_t n_sectors;
     uint32_t clusters[AM_STORAGE_MAX_CLUSTERS];
@@ -99,6 +128,7 @@ static struct {
     int      have_dir_sect;
     uint32_t cluster_bytes;
     int      loaded;
+#endif
     char     path[AM_STORAGE_PATH_MAX];
 
     /* CONV-SD8 (spec §5.2) */
@@ -250,6 +280,15 @@ static int record_sector(uint32_t lba)
 {
     uint32_t i;
 
+#ifdef AM_EXT_DRIVES
+    for (i = 0u; i < g.r->n_sectors; i++) {
+        if (g.r->sectors[i] == lba) {             /* ADR-0059 D5: a cycle       */
+            g.seam_error = AM_STORAGE_ERR_DUPLICATE_SECTOR;
+            g.seam_lba = lba;
+            return 0;
+        }
+    }
+#else
     for (i = 0u; i < g.n_sectors; i++) {
         if (g.sectors[i] == lba) {             /* ADR-0059 D5: a cycle       */
             g.seam_error = AM_STORAGE_ERR_DUPLICATE_SECTOR;
@@ -257,12 +296,25 @@ static int record_sector(uint32_t lba)
             return 0;
         }
     }
+#endif
+#ifdef AM_EXT_DRIVES
+    if (g.r->n_sectors >= AM_STORAGE_MAX_SECTORS) {   /* spec §1.2's bound      */
+        g.seam_error = AM_STORAGE_ERR_LIST_BOUND;
+        g.seam_lba = lba;
+        return 0;
+    }
+#else
     if (g.n_sectors >= AM_STORAGE_MAX_SECTORS) {   /* spec §1.2's bound      */
         g.seam_error = AM_STORAGE_ERR_LIST_BOUND;
         g.seam_lba = lba;
         return 0;
     }
+#endif
+#ifdef AM_EXT_DRIVES
+    g.r->sectors[g.r->n_sectors++] = lba;
+#else
     g.sectors[g.n_sectors++] = lba;
+#endif
     return 1;
 }
 
@@ -270,17 +322,37 @@ static int record_cluster(uint32_t clst)
 {
     uint32_t i;
 
+#ifdef AM_EXT_DRIVES
+    for (i = 0u; i < g.r->n_clusters; i++) {
+        if (g.r->clusters[i] == clst) {           /* ADR-0059 D5: a cycle       */
+            g.seam_error = AM_STORAGE_ERR_DUPLICATE_CLUSTER;
+            return 0;
+        }
+    }
+#else
     for (i = 0u; i < g.n_clusters; i++) {
         if (g.clusters[i] == clst) {           /* ADR-0059 D5: a cycle       */
             g.seam_error = AM_STORAGE_ERR_DUPLICATE_CLUSTER;
             return 0;
         }
     }
+#endif
+#ifdef AM_EXT_DRIVES
+    if (g.r->n_clusters >= AM_STORAGE_MAX_CLUSTERS) {
+        g.seam_error = AM_STORAGE_ERR_LIST_BOUND;
+        return 0;
+    }
+#else
     if (g.n_clusters >= AM_STORAGE_MAX_CLUSTERS) {
         g.seam_error = AM_STORAGE_ERR_LIST_BOUND;
         return 0;
     }
+#endif
+#ifdef AM_EXT_DRIVES
+    g.r->clusters[g.r->n_clusters++] = clst;
+#else
     g.clusters[g.n_clusters++] = clst;
+#endif
     return 1;
 }
 
@@ -290,14 +362,28 @@ static int whitelisted(uint32_t lba)
 {
     uint32_t i;
 
+#ifdef AM_EXT_DRIVES
+    if (g.rec[0].have_dir_sect && lba == g.rec[0].dir_sect) {
+        return 1;
+    }
+#else
     if (g.have_dir_sect && lba == g.dir_sect) {
         return 1;
     }
+#endif
+#ifdef AM_EXT_DRIVES
+    for (i = 0u; i < g.rec[0].n_sectors; i++) {
+        if (g.rec[0].sectors[i] == lba) {
+            return 1;
+        }
+    }
+#else
     for (i = 0u; i < g.n_sectors; i++) {
         if (g.sectors[i] == lba) {
             return 1;
         }
     }
+#endif
     return 0;
 }
 
@@ -640,17 +726,28 @@ static int fail_load(const am_storage_env_t *env,
         cleanup_close();
     }
     zero_medium(medium);
+#ifdef AM_EXT_DRIVES
+    g.r->loaded = 0;
+    g.r->have_dir_sect = 0;
+#else
     g.loaded = 0;
     g.have_dir_sect = 0;
+#endif
     return fail(env, "load", code, fr);
 }
 
 /* CONV-SD8 (spec §5.2), evaluated from the last two samples. */
 static int due(int window_open)
 {
+#ifdef AM_EXT_DRIVES
+    if (!window_open || !g.rec[0].loaded || !g.has_prev || !g.has_cur || !g.has_mark) {
+        return 0;
+    }
+#else
     if (!window_open || !g.loaded || !g.has_prev || !g.has_cur || !g.has_mark) {
         return 0;
     }
+#endif
     if (!g.prev.quiet || !g.cur.quiet) {          /* guard 4 at BOTH samples */
         return 0;
     }
@@ -756,11 +853,21 @@ int am_storage_list_each(const am_storage_blockdev_t *bd,
 /* §5.1 - the load                                                       */
 /* ==================================================================== */
 
+#ifdef AM_EXT_DRIVES
+/* R0571 (ADR-0092 D4.2; spec 4.2): the load into record `rec` (0..3); the unit-less am_storage_load below is record 0 */
+int am_storage_load_rec(const am_storage_blockdev_t *bd,
+                        const am_storage_env_t *env,
+                        unsigned rec,
+                        const char *name,
+                        const am_storage_medium_view_t *medium,
+                        uint64_t stop_start_us)
+#else
 int am_storage_load(const am_storage_blockdev_t *bd,
                     const am_storage_env_t *env,
                     const char *name,
                     const am_storage_medium_view_t *medium,
                     uint64_t stop_start_us)
+#endif
 {
     FRESULT fr = FR_OK;
     UINT br;
@@ -775,6 +882,11 @@ int am_storage_load(const am_storage_blockdev_t *bd,
         medium == NULL || medium->bytes == NULL) {
         return fail(env, "load", AM_STORAGE_ERR_ARGUMENT, FR_OK);
     }
+#ifdef AM_EXT_DRIVES
+    if (rec >= AM_STORAGE_RECS) {
+        return fail(env, "load", AM_STORAGE_ERR_ARGUMENT, FR_OK);   /* spec 4.2: a record outside 0..3 */
+    }
+#endif
     nlen = st_len(name);
     if (nlen == 0u || nlen > (size_t)FF_MAX_LFN || st_has_separator(name)) {
         /* The caller names a file in AM_STORAGE_DIR, never a path. */
@@ -793,6 +905,19 @@ int am_storage_load(const am_storage_blockdev_t *bd,
     g.path[p] = '\0';
 
     /* A new load discards the old one's record and the old mark. */
+#ifdef AM_EXT_DRIVES
+    /* R0571 (spec 4.2): a load into record u discards record u only; the CONV-SD8 words are record 0's (review N2-3) */
+    g.r = &g.rec[rec];
+    g.r->loaded = 0;
+    g.r->have_dir_sect = 0;
+    g.r->n_sectors = 0u;
+    g.r->n_clusters = 0u;
+    if (rec == 0u) {
+        g.has_prev = 0;
+        g.has_cur = 0;
+        g.has_mark = 0;
+    }
+#else
     g.loaded = 0;
     g.have_dir_sect = 0;
     g.n_sectors = 0u;
@@ -800,6 +925,7 @@ int am_storage_load(const am_storage_blockdev_t *bd,
     g.has_prev = 0;
     g.has_cur = 0;
     g.has_mark = 0;
+#endif
     g.med_lo = 0u;
     g.med_hi = 0u;
 
@@ -820,7 +946,11 @@ int am_storage_load(const am_storage_blockdev_t *bd,
         return fail_load(env, medium, 1, AM_STORAGE_ERR_SIZE, fr);
     }
 
+#ifdef AM_EXT_DRIVES
+    g.r->cluster_bytes = (uint32_t)g.fs.csize * AM_STORAGE_SECTOR_BYTES;
+#else
     g.cluster_bytes = (uint32_t)g.fs.csize * AM_STORAGE_SECTOR_BYTES;
+#endif
     g.med_lo = (uintptr_t)medium->bytes;
     g.med_hi = g.med_lo + (uintptr_t)AM_STORAGE_DD_BYTES;
     g.mode = SEAM_LOAD;
@@ -829,8 +959,13 @@ int am_storage_load(const am_storage_blockdev_t *bd,
      * and a byte count of one cluster". On a cluster boundary f_read reads
      * the whole cluster straight into this buffer, in one disk_read. */
     for (off = 0u; off < AM_STORAGE_DD_BYTES; off += (uint32_t)br) {
+#ifdef AM_EXT_DRIVES
+        UINT want = (UINT)((AM_STORAGE_DD_BYTES - off < g.r->cluster_bytes)
+                           ? (AM_STORAGE_DD_BYTES - off) : g.r->cluster_bytes);
+#else
         UINT want = (UINT)((AM_STORAGE_DD_BYTES - off < g.cluster_bytes)
                            ? (AM_STORAGE_DD_BYTES - off) : g.cluster_bytes);
+#endif
 
         fr = f_read(&g.fil, medium->bytes + off, want, &br);
         if (g.seam_error != AM_STORAGE_OK) {
@@ -846,8 +981,13 @@ int am_storage_load(const am_storage_blockdev_t *bd,
         }
     }
 
+#ifdef AM_EXT_DRIVES
+    g.r->dir_sect = (uint32_t)g.fil.dir_sect;
+    g.r->have_dir_sect = 1;
+#else
     g.dir_sect = (uint32_t)g.fil.dir_sect;
     g.have_dir_sect = 1;
+#endif
     g.mode = SEAM_IDLE;
 
     fr = close_file();
@@ -860,9 +1000,20 @@ int am_storage_load(const am_storage_blockdev_t *bd,
     am_sha256_update(&g.sha, medium->bytes, (size_t)AM_STORAGE_DD_BYTES);
     am_sha256_final(&g.sha, g.digest);
 
+#ifdef AM_EXT_DRIVES
+    g.r->loaded = 1;
+#else
     g.loaded = 1;
+#endif
+#ifdef AM_EXT_DRIVES
+    if (rec == 0u) {                              /* R0571 (spec 4.2, N2-3): set by a load into record 0 only */
+        g.mark = (medium->generation != NULL) ? *medium->generation : 0u;
+        g.has_mark = 1;                           /* §5.2, I-SD11 */
+    }
+#else
     g.mark = (medium->generation != NULL) ? *medium->generation : 0u;
     g.has_mark = 1;                               /* §5.2, I-SD11 */
+#endif
     g.bd = NULL;
 
     ln_reset();
@@ -871,9 +1022,17 @@ int am_storage_load(const am_storage_blockdev_t *bd,
     ln_str(" bytes=");
     ln_u64((uint64_t)AM_STORAGE_DD_BYTES);
     ln_str(" clusters=");
+#ifdef AM_EXT_DRIVES
+    ln_u64((uint64_t)g.r->n_clusters);
+#else
     ln_u64((uint64_t)g.n_clusters);
+#endif
     ln_str(" sectors=");
+#ifdef AM_EXT_DRIVES
+    ln_u64((uint64_t)g.r->n_sectors);
+#else
     ln_u64((uint64_t)g.n_sectors);
+#endif
     ln_str(" stop=");
     ln_u64(elapsed_us(env, stop_start_us));
     ln_str("us sha256=");
@@ -914,9 +1073,17 @@ int am_storage_status(const am_storage_medium_view_t *medium, int window_open)
  * am_storage_writeback keeps its exact contract as the whole-span call, so
  * ADR-0059 D5's callers are untouched.
  */
+#ifdef AM_EXT_DRIVES
+/* R0571 (ADR-0092 D4.2; spec 4.2): the write through record `rec` (0..3); the unit-less am_storage_write_sectors below is record 0 */
+int am_storage_write_sectors_rec(const am_storage_blockdev_t *bd,
+                                 unsigned rec,
+                                 const am_storage_medium_view_t *medium,
+                                 uint32_t first_sector, uint32_t count)
+#else
 int am_storage_write_sectors(const am_storage_blockdev_t *bd,
                              const am_storage_medium_view_t *medium,
                              uint32_t first_sector, uint32_t count)
+#endif
 {
     uint32_t k;
     uint32_t run_first;
@@ -926,30 +1093,55 @@ int am_storage_write_sectors(const am_storage_blockdev_t *bd,
             || medium->bytes == NULL) {
         return AM_STORAGE_ERR_ARGUMENT;
     }
+#ifdef AM_EXT_DRIVES
+    if (rec >= AM_STORAGE_RECS) {
+        return AM_STORAGE_ERR_ARGUMENT;           /* spec 4.2 */
+    }
+    g.r = &g.rec[rec];
+    if (!g.r->loaded) {
+        return AM_STORAGE_ERR_NOT_LOADED;
+    }
+#else
     if (!g.loaded) {
         return AM_STORAGE_ERR_NOT_LOADED;
     }
+#endif
     /* The recorded list is the WHITELIST: a range outside it is refused, so
      * no LBA this function writes can be one the load did not read the file
      * from. A load that recorded fewer sectors than the image holds refuses
      * everything past its end rather than guessing. */
+#ifdef AM_EXT_DRIVES
+    if (count == 0u || first_sector >= g.r->n_sectors
+            || count > (g.r->n_sectors - first_sector)) {
+        return AM_STORAGE_ERR_ARGUMENT;
+    }
+#else
     if (count == 0u || first_sector >= g.n_sectors
             || count > (g.n_sectors - first_sector)) {
         return AM_STORAGE_ERR_ARGUMENT;
     }
+#endif
 
     run_first = first_sector;
     run_len = 1u;
     for (k = first_sector + 1u; k <= first_sector + count; k++) {
         int extends = (k < first_sector + count)
+#ifdef AM_EXT_DRIVES
+                   && (g.r->sectors[k] == g.r->sectors[k - 1u] + 1u);
+#else
                    && (g.sectors[k] == g.sectors[k - 1u] + 1u);
+#endif
 
         if (extends) {
             run_len++;
             continue;
         }
         /* one LBA-contiguous run: one device write (one CMD25 on the card) */
+#ifdef AM_EXT_DRIVES
+        if (bd->write(bd->dev, g.r->sectors[run_first],
+#else
         if (bd->write(bd->dev, g.sectors[run_first],
+#endif
                       medium->bytes + (size_t)run_first * 512u, run_len) != 0) {
             return AM_STORAGE_ERR_WRITE;
         }
@@ -1002,9 +1194,15 @@ static int writeback_body(const am_storage_blockdev_t *bd,
         medium == NULL || medium->bytes == NULL) {
         return fail(env, "writeback", AM_STORAGE_ERR_ARGUMENT, FR_OK);
     }
+#ifdef AM_EXT_DRIVES
+    if (!g.rec[0].loaded) {
+        return fail(env, "writeback", AM_STORAGE_ERR_NOT_LOADED, FR_OK);
+    }
+#else
     if (!g.loaded) {
         return fail(env, "writeback", AM_STORAGE_ERR_NOT_LOADED, FR_OK);
     }
+#endif
     /* R0480: a span outside the image, or an empty one, is an argument
      * error and never a silent no-op - a caller that computed a bad span
      * must learn it here and not by finding the card unchanged. */
@@ -1072,17 +1270,56 @@ static int writeback_body(const am_storage_blockdev_t *bd,
         cleanup_close();
         return fail(env, "writeback", AM_STORAGE_ERR_GUARD1_SIZE, fr);
     }
+#ifdef AM_EXT_DRIVES
+    if ((uint32_t)g.fil.dir_sect != g.rec[0].dir_sect) {
+        cleanup_close();
+        return fail(env, "writeback", AM_STORAGE_ERR_GUARD1_DIR_SECT, fr);
+    }
+#else
     if ((uint32_t)g.fil.dir_sect != g.dir_sect) {
         cleanup_close();
         return fail(env, "writeback", AM_STORAGE_ERR_GUARD1_DIR_SECT, fr);
     }
+#endif
+#ifdef AM_EXT_DRIVES
+    if ((uint32_t)g.fs.csize * AM_STORAGE_SECTOR_BYTES != g.rec[0].cluster_bytes) {
+        /* A different volume geometry: the walk below would compare
+         * sequences taken at two different cluster sizes. */
+        cleanup_close();
+        return fail(env, "writeback", AM_STORAGE_ERR_GUARD1_SEQUENCE, fr);
+    }
+#else
     if ((uint32_t)g.fs.csize * AM_STORAGE_SECTOR_BYTES != g.cluster_bytes) {
         /* A different volume geometry: the walk below would compare
          * sequences taken at two different cluster sizes. */
         cleanup_close();
         return fail(env, "writeback", AM_STORAGE_ERR_GUARD1_SEQUENCE, fr);
     }
+#endif
 
+#ifdef AM_EXT_DRIVES
+    for (k = 1u; k <= g.rec[0].n_clusters; k++) {
+        FSIZE_t ofs = (FSIZE_t)k * (FSIZE_t)g.rec[0].cluster_bytes;
+
+        if (ofs > (FSIZE_t)AM_STORAGE_DD_BYTES) {
+            ofs = (FSIZE_t)AM_STORAGE_DD_BYTES;   /* never past the size */
+        }
+        fr = f_lseek(&g.fil, ofs);
+        if (fr != FR_OK || g.seam_error != AM_STORAGE_OK) {
+            code = (g.seam_error != AM_STORAGE_OK) ? g.seam_error
+                                                   : AM_STORAGE_ERR_GUARD1_WALK;
+            cleanup_close();
+            return fail(env, "writeback", code, fr);
+        }
+        /* After a seek to k * cluster bytes, fp->clust holds cluster k-1
+         * (ADR-0059 D5), so the walk yields the load's sequence in order. */
+        g.walk[k - 1u] = (uint32_t)g.fil.clust;
+        if (g.walk[k - 1u] != g.rec[0].clusters[k - 1u]) {
+            cleanup_close();
+            return fail(env, "writeback", AM_STORAGE_ERR_GUARD1_SEQUENCE, fr);
+        }
+    }
+#else
     for (k = 1u; k <= g.n_clusters; k++) {
         FSIZE_t ofs = (FSIZE_t)k * (FSIZE_t)g.cluster_bytes;
 
@@ -1104,6 +1341,7 @@ static int writeback_body(const am_storage_blockdev_t *bd,
             return fail(env, "writeback", AM_STORAGE_ERR_GUARD1_SEQUENCE, fr);
         }
     }
+#endif
 
     fr = close_file();
     if (fr != FR_OK) {
@@ -1115,18 +1353,46 @@ static int writeback_body(const am_storage_blockdev_t *bd,
     if (fr != FR_OK) {
         return fail(env, "writeback", AM_STORAGE_ERR_OPEN, fr);
     }
+#ifdef AM_EXT_DRIVES
+    if ((uint32_t)g.fil.dir_sect != g.rec[0].dir_sect) {
+        cleanup_close();
+        return fail(env, "writeback", AM_STORAGE_ERR_GUARD2_DIR_SECT, fr);
+    }
+#else
     if ((uint32_t)g.fil.dir_sect != g.dir_sect) {
         cleanup_close();
         return fail(env, "writeback", AM_STORAGE_ERR_GUARD2_DIR_SECT, fr);
     }
+#endif
 
     database = (uint32_t)g.fs.database;
     csize = (uint32_t)g.fs.csize;
+#ifdef AM_EXT_DRIVES
+    if (g.rec[0].dir_sect < database || csize == 0u) {
+        /* On FAT32 the root, and every directory, lies in the data area. */
+        cleanup_close();
+        return fail(env, "writeback", AM_STORAGE_ERR_GUARD2_DIR_CLUSTER, fr);
+    }
+#else
     if (g.dir_sect < database || csize == 0u) {
         /* On FAT32 the root, and every directory, lies in the data area. */
         cleanup_close();
         return fail(env, "writeback", AM_STORAGE_ERR_GUARD2_DIR_CLUSTER, fr);
     }
+#endif
+#ifdef AM_EXT_DRIVES
+    dir_cluster_first = database + ((g.rec[0].dir_sect - database) / csize) * csize;
+    for (i = 0u; i < g.rec[0].n_sectors; i++) {
+        if (g.rec[0].sectors[i] >= dir_cluster_first &&
+            g.rec[0].sectors[i] < dir_cluster_first + csize) {
+            /* A chain cross-linked into the image's own directory cluster
+             * (ADR-0059 D5 guard 2). */
+            g.seam_lba = g.rec[0].sectors[i];
+            cleanup_close();
+            return fail(env, "writeback", AM_STORAGE_ERR_GUARD2_DIR_CLUSTER, fr);
+        }
+    }
+#else
     dir_cluster_first = database + ((g.dir_sect - database) / csize) * csize;
     for (i = 0u; i < g.n_sectors; i++) {
         if (g.sectors[i] >= dir_cluster_first &&
@@ -1138,6 +1404,7 @@ static int writeback_body(const am_storage_blockdev_t *bd,
             return fail(env, "writeback", AM_STORAGE_ERR_GUARD2_DIR_CLUSTER, fr);
         }
     }
+#endif
 
     /* ---- the write, then guard 5 ---------------------------------------- */
     /*
@@ -1232,6 +1499,165 @@ static int writeback_body(const am_storage_blockdev_t *bd,
     return AM_STORAGE_OK;
 }
 
+#ifdef AM_EXT_DRIVES
+/* ==================================================================== */
+/* R0571 (ADR-0092 D2.2, D4.2-D4.4; spec 2.2, 4.2-4.4): the records' unit-less entries, a file's identity, the configuration's read */
+/* ==================================================================== */
+
+/* spec 4.2: the unit-less entries are record 0 (DF0's), their contracts unchanged */
+int am_storage_load(const am_storage_blockdev_t *bd,
+                    const am_storage_env_t *env,
+                    const char *name,
+                    const am_storage_medium_view_t *medium,
+                    uint64_t stop_start_us)
+{
+    return am_storage_load_rec(bd, env, 0u, name, medium, stop_start_us);
+}
+
+int am_storage_write_sectors(const am_storage_blockdev_t *bd,
+                             const am_storage_medium_view_t *medium,
+                             uint32_t first_sector, uint32_t count)
+{
+    return am_storage_write_sectors_rec(bd, 0u, medium, first_sector, count);
+}
+
+/*
+ * spec 4.3 (ADR-0092 D4.3): THE IDENTITY OF A FILE is its first data cluster, FFOBJID.sclust (ff.h), the first entry the load records
+ * (record_cluster) and the one guard 1 walks from. The file is opened with open_read(), its size checked, the cluster taken and the file
+ * closed: no data is read and no record is touched. FatFs matches long names case-insensitively, so two names that differ only in case
+ * open one file and give one identity (ADR-0092 Context 6, D4.4). On a consistent FAT volume one cluster starts one chain [INF]; a
+ * cross-linked volume defeats it (R-XD-SAMEFILE).
+ */
+int am_storage_identify(const am_storage_blockdev_t *bd,
+                        const am_storage_env_t *env,
+                        const char *name,
+                        uint32_t *out_cluster)
+{
+    FRESULT fr = FR_OK;
+    int code;
+    size_t nlen, i, p;
+    uint32_t c;
+
+    if (out_cluster != NULL) {
+        *out_cluster = 0u;
+    }
+    if (env == NULL || env->print == NULL) {
+        return AM_STORAGE_ERR_ARGUMENT;
+    }
+    if (bd == NULL || bd->read == NULL || name == NULL || out_cluster == NULL) {
+        return fail(env, "identify", AM_STORAGE_ERR_ARGUMENT, FR_OK);
+    }
+    nlen = st_len(name);
+    if (nlen == 0u || nlen > (size_t)FF_MAX_LFN || st_has_separator(name)) {
+        return fail(env, "identify", AM_STORAGE_ERR_ARGUMENT, FR_OK);
+    }
+    p = 0u;
+    for (i = 0u; AM_STORAGE_DIR[i] != '\0'; i++) {
+        g.path[p++] = AM_STORAGE_DIR[i];
+    }
+    g.path[p++] = '/';
+    for (i = 0u; i < nlen; i++) {
+        g.path[p++] = name[i];
+    }
+    g.path[p] = '\0';
+
+    begin(bd);
+    code = mount_fat32(&fr);
+    if (code != AM_STORAGE_OK) {
+        return fail(env, "identify", code, fr);
+    }
+    fr = open_read();
+    if (fr != FR_OK) {
+        code = (fr == FR_NO_PATH) ? AM_STORAGE_ERR_NO_DIRECTORY : AM_STORAGE_ERR_OPEN;
+        return fail(env, "identify", code, fr);
+    }
+    if (g.fil.obj.objsize != (FSIZE_t)AM_STORAGE_DD_BYTES) {
+        cleanup_close();
+        return fail(env, "identify", AM_STORAGE_ERR_SIZE, fr);
+    }
+    c = (uint32_t)g.fil.obj.sclust;
+    if (c == 0u) {
+        cleanup_close();
+        return fail(env, "identify", AM_STORAGE_ERR_NO_IDENTITY, fr);   /* no data cluster: not an identity */
+    }
+    fr = close_file();
+    if (fr != FR_OK) {
+        return fail(env, "identify", AM_STORAGE_ERR_CLOSE, fr);
+    }
+    g.bd = NULL;
+    *out_cluster = c;
+    return AM_STORAGE_OK;
+}
+
+/* spec 4.4: the identity a record holds - its first recorded cluster while loaded, else 0 */
+uint32_t am_storage_rec_identity(unsigned rec)
+{
+    if (rec >= AM_STORAGE_RECS || !g.rec[rec].loaded || g.rec[rec].n_clusters == 0u) {
+        return 0u;
+    }
+    return g.rec[rec].clusters[0];
+}
+
+/*
+ * spec 2.2 (ADR-0092 D2.2): THE CONFIGURATION'S READ, once, at the card's first stop: the mount, the one spelling of the path, open_read()
+ * (FA_READ, the existing open site), a size above `cap` refused without reading, ONE f_read of the whole file into `buf`, close_file().
+ * The seam is idle throughout, so nothing is recorded and nothing can be written. A file that is not there (FR_NO_FILE, FR_NO_PATH) is
+ * AM_STORAGE_ERR_ABSENT, distinct from a card that cannot be read.
+ */
+int am_storage_read_config(const am_storage_blockdev_t *bd,
+                           const am_storage_env_t *env,
+                           uint8_t *buf, uint32_t cap, uint32_t *out_len)
+{
+    FRESULT fr = FR_OK;
+    UINT br = 0u;
+    int code;
+    size_t i;
+    uint32_t size;
+
+    if (out_len != NULL) {
+        *out_len = 0u;
+    }
+    if (env == NULL || env->print == NULL) {
+        return AM_STORAGE_ERR_ARGUMENT;
+    }
+    if (bd == NULL || bd->read == NULL || buf == NULL || out_len == NULL) {
+        return fail(env, "config", AM_STORAGE_ERR_ARGUMENT, FR_OK);
+    }
+    for (i = 0u; AM_STORAGE_XD_CONFIG[i] != '\0'; i++) {
+        g.path[i] = AM_STORAGE_XD_CONFIG[i];
+    }
+    g.path[i] = '\0';
+
+    begin(bd);
+    code = mount_fat32(&fr);
+    if (code != AM_STORAGE_OK) {
+        return fail(env, "config", code, fr);
+    }
+    fr = open_read();
+    if (fr != FR_OK) {
+        code = (fr == FR_NO_FILE || fr == FR_NO_PATH) ? AM_STORAGE_ERR_ABSENT : AM_STORAGE_ERR_OPEN;
+        return fail(env, "config", code, fr);
+    }
+    if (g.fil.obj.objsize > (FSIZE_t)cap) {
+        cleanup_close();
+        return fail(env, "config", AM_STORAGE_ERR_SIZE, fr);   /* refused whole, nothing read */
+    }
+    size = (uint32_t)g.fil.obj.objsize;
+    fr = f_read(&g.fil, buf, (UINT)size, &br);
+    if (g.seam_error != AM_STORAGE_OK || fr != FR_OK || br != (UINT)size) {
+        code = (g.seam_error != AM_STORAGE_OK) ? g.seam_error : AM_STORAGE_ERR_READ;
+        cleanup_close();
+        return fail(env, "config", code, fr);
+    }
+    fr = close_file();
+    if (fr != FR_OK) {
+        return fail(env, "config", AM_STORAGE_ERR_CLOSE, fr);
+    }
+    g.bd = NULL;
+    *out_len = size;
+    return AM_STORAGE_OK;
+}
+#endif /* AM_EXT_DRIVES */
 /* ==================================================================== */
 /* §6: the spellings                                                     */
 /* ==================================================================== */
@@ -1264,6 +1690,11 @@ const char *am_storage_error_name(int code)
         "short-write",
         "sync",
         "close"
+#ifdef AM_EXT_DRIVES
+        ,
+        "absent",
+        "no-identity"
+#endif
     };
 
     if (code < 0 || code >= (int)AM_STORAGE_ERR_COUNT) {

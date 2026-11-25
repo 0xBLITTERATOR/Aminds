@@ -1,0 +1,67 @@
+R0571 - Foglio di ratifica (bozza revisione 2.1, 2026-11-24, dopo la revisione cieca del Gate 2: tentativo 1 bloccato, tentativo 2 PASS
+WITH CONDITIONS, condizioni applicate)
+
+Testi: docs/adr_0092_draft.txt (l'ADR), specs/external_drives_board.txt (la specifica), docs/gate2/response_1.md e response_2.md (come è
+stato risolto ogni rilievo). Quattro domande.
+
+DOMANDA 1 - W1 da riconfermare: il costo che ti avevo scritto era sbagliato
+
+Nella domanda su W1 ti avevo scritto "una pausa di circa 70 ms". Era la misura di un vecchio modo di scrivere sulla SD, sostituito a
+settembre (ADR-0059 A3). Le misure sulla board con il modo attuale (sedute R0482 del 22 e 23 settembre): una scrittura normale costa
+circa 2,7 ms; la PRIMA scrittura dopo che la scheda è rimasta ferma a lungo costa 181-333 ms. Questa pausa lunga c'è già oggi, con il
+solo DF0. Non sappiamo se dipende dalla scheda (una volta sola, qualunque file) o da ogni file (una volta per file): nessuna misura le
+distingue.
+
+  a) Tutti i drive scritti nello stesso campo vanno sulla SD entro quel campo (quello che avevi scelto). Costo: due scritture normali
+     insieme circa 5,4 ms, assorbite senza rallentare. Se due drive scrivono per la prima volta dopo una lunga pausa della scheda, la
+     pausa resta 181-333 ms se dipende dalla scheda; se dipende da ogni file, arriva fino a circa il doppio. Solo in questo secondo caso
+     (a) aggiunge qualcosa rispetto a oggi.
+  b) Un drive per campo, a turno. Costo: la scrittura del secondo drive arriva sulla SD un campo dopo (con quattro drive scritti insieme,
+     l'ultimo fino a tre campi dopo, circa 60 ms), e la regola "entro un campo" vale solo per il primo. Nel caso raro di due prime
+     scritture lente, le due pause cadono in campi diversi ma non si accorciano.
+  (a) è la Raccomandata: il costo normale è ora trascurabile, e la regola "entro un campo" resta per ogni drive.
+
+DOMANDA 2 - C-3: se il dischetto di DF0 all'accensione non si carica
+
+Oggi, se il file di DF0 manca o non si carica, l'avvio non carica altro e la macchina parte senza dischetto. Con DF1-DF3 nominati in
+drives.txt:
+  a) DF1-DF3 si caricano comunque, e ogni errore viene scritto nel log (Raccomandata). Motivo: ogni drive ha il suo dischetto, e un file
+     di DF0 sbagliato non dice nulla su quello di DF1. Se è la scheda a non partire, l'avvio si ferma già prima di ogni caricamento.
+     Costo: la macchina può partire con DF0 vuoto e DF1 pieno, e non sappiamo ancora cosa faccia Kickstart 1.3 in quel caso. Il Gate 3
+     lo prova sul PC e lo registra prima della chiusura.
+  b) DF1-DF3 restano vuoti, con una riga nel log che dice perché. Costo: un errore sul solo file di DF0 svuota anche gli altri drive.
+
+DOMANDA 3 - X1: il menu F12 nell'immagine con i drive, prima di P3
+
+Il menu di oggi lavora solo su DF0 e potrebbe mettere in DF0 un dischetto che DF1 ha già. Per dirlo servirebbe una riga nuova nella
+tabella degli esiti del menu (ADR-0086), che si emenda in P3.
+  a) Fino a P3 l'immagine con i drive non contiene il menu: compilarla con il menu acceso dà un errore che dice cosa scrivere
+     (Raccomandata). Motivo: nessun messaggio dice il falso e l'emendamento dell'ADR-0086 resta a P3. Costo: in P2 l'immagine con i
+     drive, che non ti viene consegnata, è senza menu.
+  b) Lo stesso controllo nel menu, con un esito che esiste già. Costo: il menu mostrerebbe un testo non vero ("espulsione rifiutata").
+  c) Emendare l'ADR-0086 già in P2. Costo: anticipa una parte di P3, contro la divisione in tre release che hai scelto.
+
+DOMANDA 4 - La ratifica
+
+Ratifichi l'ADR-0092 e la specifica (revisione 2.1), con le risposte alle domande 1-3? In particolare ratificheresti:
+- l'ADR-0092 (nuovo) e questi emendamenti:
+  - ADR-0059 A4: la scheda letta prima di comporre la macchina, un registro del file per drive, il secondo percorso /aminds/drives.txt;
+  - ADR-0070 A2: il registro hash con il profilo e un [BM] per drive;
+  - ADR-0071 A1: un cambio alla volta con il drive di destinazione, e mai la stessa immagine in due drive;
+  - ADR-0084 D3.5: un chiamante in più della mailbox all'avvio, solo nell'immagine con i drive;
+- le annotazioni di ADR-0020, ADR-0068 A2, ADR-0091 D2.4 e D3.4, e di ADR-0086 D7.2 e D7.6. Quest'ultima dice che nell'immagine con i
+  drive un cambio di DF0 rifiutato perché è in corso il cambio di un altro drive lascia DF0 com'era. L'emendamento vero dell'ADR-0086
+  resta a P3;
+- le righe nuove del registro, ciascuna col suo responsabile:
+  - R-XD-SAMEFILE (tu): il file è riconosciuto dal primo cluster, e una scheda danneggiata può ingannare questo controllo;
+  - R-XD-BSS (P2 e P3); R-XD-FATFS e R-XD-STORREC (P2);
+  - R-XD-BOOTTIME (P3): fino a circa 2,5 s in più all'avvio con tre dischetti nominati;
+  - R-XD-CFGOFF, R-XD-NOREQ, R-XD-MENUXD e R-XD-USBXD (P3);
+- che nell'immagine con i drive le righe della SD e la riga [XD] compaiono PRIMA del banner di Kickstart;
+- che i nomi in drives.txt sono solo ASCII: un nome con lettere accentate non si può scrivere;
+- il costo corretto di W1 (domanda 1).
+
+Le alternative già scelte e il loro costo, una riga ciascuna:
+- S2, saltare il dischetto invece di rifiutarlo: cambierebbe il giro dei dischetti del gesto, che l'ADR-0086 fissa.
+- W1: vedi la domanda 1.
+- H1, nessun confronto del ciclo caldo fino a P3: un eventuale cambiamento si scoprirebbe una release dopo.

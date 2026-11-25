@@ -1605,7 +1605,7 @@ int am_fb_rpi4_query_firmware_revision(uint32_t *out_revision)
     }
     return 1;
 }
-#ifdef AM_USB_PROBE
+#if defined(AM_USB_PROBE) || defined(AM_CORES_USB)    /* R0568 (ADR-0090 Amends row 9): the probe or the USB host (usb0_prop) */
 /*
  * R0567 (ADR-0089 D6.3, D6.7; RATIFIED by Francesco 2026-11-23, "a: ratifico (D1 a) (Recommended)"; spec 5.2): THE PROBE'S PROPERTY CALL.
  * One tag with a 4-byte value buffer, built from mbox_begin() and posted with mbox_post's framing (g_mbox[0] = size, the end tag):

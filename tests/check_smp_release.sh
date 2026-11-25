@@ -826,6 +826,10 @@ rule("R12", not b12, "msr hcr_el2 written whole from mov #0x80000000; bic #4 bef
 hits = re.findall(r"uart0|am_pmu|kernel_main|mmu_enable|build_tables|__bss_start|__bss_end|_stack_top", CS_S)
 hits += re.findall(r"uart0|am_pmu|kernel_main|mmu_enable|build_tables|__bss_start|__bss_end|_stack_top|pm\w+_el0",   # R0542 (ADR-0081 D16): and the worker's file
                    strip_comments(read(os.path.join(SRC, "smp_den_worker.S"))) if os.path.exists(os.path.join(SRC, "smp_den_worker.S")) else "")
+# [Amended by ADR-0090 (R0568), RATIFIED by Francesco 2026-11-23 ("a: ratifico (Recommended)"), D4; spec revision 5, 10.4: R13's second findall reads
+#  the USB worker's file too, as it reads the den worker's. The text above is not changed.]
+hits += re.findall(r"uart0|am_pmu|kernel_main|mmu_enable|build_tables|__bss_start|__bss_end|_stack_top|pm\w+_el0",
+                   strip_comments(read(os.path.join(SRC, "smp_usb_worker.S"))) if os.path.exists(os.path.join(SRC, "smp_usb_worker.S")) else "")
 rule("R13", not hits, "smp_entry.S names no uart0, am_pmu, kernel_main, mmu_enable, build_tables, __bss_start/__bss_end, _stack_top" if not hits else "found: %s" % sorted(set(hits)))
 
 # ---------------------------------------------------------------- R14
@@ -855,6 +859,10 @@ if nsev != {"smp_layout.h": 0, "smp_rpi4.h": 0, "smp_rpi4.c": 1, "smp_entry.S": 
 _dws = strip_comments(read(os.path.join(SRC, "smp_den_worker.S"))) if os.path.exists(os.path.join(SRC, "smp_den_worker.S")) else ""
 if re.search(r"\b(sev|sevl|hvc|smc|wfi)\b", _dws):   # R0542 (ADR-0081 D16): the cores worker's file has none either
     bad.append("smp_den_worker.S holds a sev, sevl, hvc, smc or wfi")
+# [Amended by ADR-0090 (R0568), RATIFIED by Francesco 2026-11-23, D4; spec revision 5, 10.4: R15's _dws reads the USB worker's file too.]
+_dws = strip_comments(read(os.path.join(SRC, "smp_usb_worker.S"))) if os.path.exists(os.path.join(SRC, "smp_usb_worker.S")) else ""
+if re.search(r"\b(sev|sevl|hvc|smc|wfi)\b", _dws):
+    bad.append("smp_usb_worker.S holds a sev, sevl, hvc, smc or wfi")
 if any(mnem(e) == "hvc" for e in insns(VAR.get("cores", {}).get("st") or [])):
     bad.append("the cores variant of smp_entry.S holds an hvc")
 pl, fl = insns(VAR["plain"].get("st") or []), insns(VAR["fault"].get("st") or [])

@@ -1,0 +1,36 @@
+R0568 GATE 3 ON ADR-0090 AMENDMENT A2 - THE FULL VERIFY (AT-9)
+==============================================================
+
+Model in force: Opus 5.5 (claude-opus-5-5), the gate-new-mechanism-implementation subagent.
+Recipe (docs/gate3/verify_record.txt's, Gate 3 of revision 5), on a clean clone outside the work tree, ALONE, under the host's timing lock:
+  flock -x /home/francesco/aminds-build/.timing.lock, then
+  git clone -q --no-checkout /home/francesco/aminds-build/r0568-gate0-wt /home/francesco/aminds-build/r0568-a2-verify1;
+  git -C <clone> checkout -q --detach ef6613bc
+  cd <clone> && cmake -B build-verify
+  TMPDIR=/home/francesco/aminds-build/tmp nice -n 19 cmake --build build-verify -j3 --target verify
+No echo string was added to the verify command list by A2 (no CMakeLists.txt change); the wrapper script's own echo strings carry no
+apostrophe and no parenthesis (bash -n checked before the run). Nothing else of this session ran during the verify (the mutant run and the
+identity proof had ended before it was queued; the S2b image was built after it). The clone was removed by its literal path after the run.
+
+ATTEMPT 1 - ef6613bc (THE CODE COMMIT; /home/francesco/aminds-build/r0568-a2-verify1)
+  QUEUED 2026-11-25 09:09:45; START 2026-11-25 09:09:45 (the lock was free); CLONE status=0 ef6613bcd05cb63007640081707180f2795f20bc;
+  END 2026-11-25 10:46:40
+  VERIFY_EXIT=0
+  lines beginning [FAIL] (with or without indentation): 0
+  lines containing [PASS]: 35107
+  [SKIP] lines: 4, each by design, the same four as at Gate 3: R0568's T-STRUCT-U (g) and check_usb_worker.sh's ELF rules (no USB-host
+    image in verify, stated; both run on U's ELF by build_identity_r0568.sh: docs/gate3_a2/identity_record_ef6613bc.txt), R0536's B14
+    and R0534's S1
+  the host-timing tests passed at the first run: R0536 T10 ("T10 PASS: Part A 18 lines chk=0 to=0; 1 window(s) checked; dead=0x0 at the
+    end") and T11 ("T11 PASS"); R0541 T-WAKE-LAT ("real p50 84 ns p90 166 ns", below 550 ns): no re-run
+  check_cck_structure --verify (spec 10.8 (a), ctest r0563_cck_structure): "check_cck_structure: PASS (report-only mode: the candidate's
+    per-colour-clock function and SC2's functions have the base's structure)" against the script's pinned base, BASE_COMMIT 836a7801 /
+    BASE_IMG 8d83b210, UNMOVED ("[PASS] SC1 enter_one_cck.part.0: SAME STRUCTURE; 2800 instructions, the same masked sequence, all 539
+    internal branch targets equal")
+  R0568's own lines: "T-ENC-U: 0 failures", "T-ENUM: 90 of 90 scenarios passed" (after "[PASS] golden: 90 goldens equal their pinned
+    sha256"), "read_s2 selftest: every case as expected"
+  log: /home/francesco/aminds-build/r0568-a2-verify1.log (51170 lines, sha256 c4f348572af54261a8e3f8fb4b34c7a29a1f767a26dbb5d57c196bf7231004e9)
+
+THE COUNT: 35107 = 35055 (Gate 3's verify at aed77d0c) + 52, all R0568's, each counted after the run: T-ENC-U +23 (the DMA block's five
+  constants, the four report areas and the page end, thirteen record lines), T-ENUM +15 (N36-N49 and N38u), T-READ2 +14 ((m) x2, (n), (o)
+  x3, (o2), (p), (p2), (p3) x2 (its pin and its case), (q), (r), (s)).

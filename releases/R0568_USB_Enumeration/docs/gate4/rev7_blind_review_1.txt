@@ -1,0 +1,144 @@
+R0568 - BLIND REVIEW 1 of specs/usb_host_rev7_delta.txt (draft 1, 2026-11-25)
+Reviewer: blind (did not write the delta). Read: the delta, usb_host.md (at 83996b55, identical to HEAD for that file), read_s2.py,
+s2b_usbh_records.txt, s2b_reader_output.txt, s2_usbh_records.txt / s2_reader_output.txt, question_check_s2b.txt, risposte_s2b.md,
+tests/host/golden/*.txt (dev records). Nothing else edited, nothing committed. ... = releases/R0568_USB_Enumeration.
+
+WALK OF S2b (items 2 and 3) - the part that holds
+- Identities behind the hub with an if of class 3 (records #16-#17, #23-#26, #35-#36, #58-#59): 046d:c05a (3/1/2), 3151:4011 (3/1/1 + two
+  3/0/0), 0738:2217 (3/0/0), 0079:181c (3/0/0). The hub 2109:3431 has only a 9/0/0 if: out. Keyboard precedence over its 3/0/0 ifs is
+  fine (read_s2.py :374-377 tests 3/1/1 first). Joystick group = {0738:2217, 0079:181c}; three groups.
+- At-once guard on S2b: instances are dev records only (read_s2.py devices() :150-165). 0738:2217 = slot 3, t 1534..119293 (gone #48);
+  0079:181c = slot 3, t0 140306 (#58), open. No overlap. The first 0079:181C enumeration (#28-#31) has no dev record, so it is not an
+  instance, so the guard cannot see it; it is also dead (gone 1259) before 1534, so nothing is lost. The guard does not fire. T2 PASS.
+- T3: 14,354 (gone #48) + lastx[3] = 43,447 (question_check_s2b.txt item 1) = 57,801; mouse 802, keyboard 138. PASS.
+- T4: gone detach, t = 119,293 > 20,000, instance of the group (0738:2217). PASS.
+- T5: the next dev record of the group after that gone line is #58 (0079:181c, hub=0.2), count since its line = lastx[3] = 43,447 > 0.
+  PASS. H22: re_ parent "0.2" -> "2". (t2) lastx[3]=0 -> T5 FAIL: right.
+- H32 on S2b: group's first instance = 0738 on hub=0.4; first enumeration on that port = #28; h = #30 rd=dropped cc=6, 244 ms; gone
+  detach; reset #32 between; nxt = #33 whose hid list is [#34 rdlen=49] (the rd=skip #57 belongs to the later enumeration, #56): the
+  existing code gives INFO "rd=dropped cc=6 without the rest of the signature"; the delta's new text is a new branch. Consistent with
+  (t1), but it is a code change the delta only half-describes (R-7).
+- H33 on S2b: only #29 is a folded change with a live enumeration (#28, dev None); read_s2.py :247 want=None and :249
+  "same = dv is not None and (want is None or ...)" make want=None count as the same: the revision-6 CONFIRMED in s2b_reader_output.txt
+  line 36 is exactly this. The delta's diagnosis is correct.
+- S2 (s2_usbh_records.txt): one identity 0079:181c for the joystick, three groups, no overlap: rows unchanged (T2 PASS, T4 PASS, T3/T5
+  FAIL as before).
+So S2b reads PASS under the new rule. The problems are elsewhere.
+
+FINDINGS
+
+R-1  BLOCKING  The existing self-test case "(b) a mouse that is not a boot mouse (T2 PASS, its name INFO)" breaks, and the delta says it
+     does not.
+     Evidence: read_s2.py :669-670 rewrites n3's cls=3/1/2 to 3/0/0 and expects "T2 PASS", "S2 VERDICT PASS"; usb_host.md :1221 lists the
+     case (and Gate 2 C-12: "a boot-protocol mouse is not assumed", :878). Under R7.2 that mouse (1209:0002, a 3/0/0 identity) is "EVERY
+     OTHER such identity" and joins the joystick group with 0079:181c. The two are alive at once from t=456 ms (golden N3 dev records),
+     so the at-once guard FIRES: T2 FAIL "two non-keyboard, non-mouse HID devices at once"; and even without the guard only two groups
+     exist (keyboard, joystick), so "three groups" fails too. T3-T5 then judge the mouse's reports and unplug as the joystick's. The
+     case turns T2 PASS -> FAIL and the verdict PASS -> FAIL. R7.6 states "every existing case keep[s] [its] expected rows": false.
+     Worse, (t4) ("a fourth HID device ... another 3/0/0 identity ... T2 FAIL") and this case are the same capture shape (a 3/0/0 identity
+     beside the joystick) with opposite expected outcomes; the rule as written cannot satisfy both, so the delta is self-contradictory and
+     a reader that passes one fails the other. The Manifest-grade requirement (C-12) that a non-boot mouse is a legitimate device is
+     silently dropped.
+     Fix: the group cannot be "every other identity". Define the joystick group from LINEAGE, not from exclusion: seed = the identity
+     (non-3/1/1, non-3/1/2) with a gone detach at t > 20 s (the old fallback, :879-880), extended by (a) the same-port re-enumeration
+     after a gone detach with a reset and a new addr within the H32 window (S2b #28-#35: same port 0.4, 244 ms), and (b) for T5 only, the
+     first non-keyboard, non-mouse-class... identity enumerated after the seed's unplug. An identity that is alive at the end with no
+     gone and no re-enumeration (the non-boot mouse) is never in the group. Or keep exclusion but break ties by the device that was
+     unplugged. Whatever is chosen, run the non-boot-mouse case unchanged and keep it T2 PASS; make (t4) discriminable from it (a fourth
+     device alive WITH three named devices, i.e. four groups of which none is the unplugged one).
+
+R-2  MAJOR  The delta relaxes T5 and T3 and says it does not.
+     Evidence: delta lines 19-20 and Part B ("does not change what T3-T6 require"). Old T5 (:886-887) required "a dev record with the
+     joystick's VID:PID (or, without one, its class triples)"; R7.4 retires both and accepts "a new identity that falls into the group",
+     i.e. any non-keyboard, non-mouse identity. Old T3 summed one VID:PID; R7.3 sums across identities. The only barrier against a
+     different physical device satisfying T4/T5/T3 is the at-once guard, which sees instances with dev records only and nothing that is
+     not alive at the same time (the joystick unplugged, a different 3/0/0 device plugged later, reports > 0: T5 PASS). The sameness of
+     the device is established by his word ("stesso joystick", risposte_s2b.md item 4) and by an inference (the power-on identity is
+     deduced from the drop list, question_check_s2b.txt item 2: "the log does not print it"), not by a record. WHY states "0079:181C at
+     power-on" as a fact; it is an inference.
+     Fix: say it plainly in Part A/B: the rule widens what T3/T5 accept, bounded by the guard and by lineage (R-1 fix), and rests on his
+     statement and the H32 signature; mark the power-on identity "inferred from the drop list". Keep the requirement on T5 that the new
+     instance is NOT of the keyboard or mouse group (add case, R-9). Do not state "does not change what T3-T6 require".
+
+R-3  MAJOR  T6 and `three` are not addressed; with four identities the replugged joystick falls outside them (a wrong PASS path).
+     Evidence: read_s2.py :392 "three = ids[:3]"; :395 T3 zero-list; :405 "ab = ... if d['id'] in three and gone == 'abandon'"; :466 H23.
+     S2b's ids in order are 046d:c05a, 3151:4011, 0738:2217, 0079:181c: `three` excludes 0079:181c, so a replugged joystick that ended
+     gone reason=abandon would not be seen by T6, and T3 would use 0738:2217 alone. The delta (R7.3) changes T3's sum but never says T3,
+     T6, H23 and the printed names iterate over GROUPS; Part B lists T6 and H23 under "no other rows change". K103 ("T3 counting from one
+     identity only") is the same bug and is not tied to T6/H23.
+     Fix: state that `three`, T3, T6, H23, the H22 `ports` map (:461) and T2's printed names are over the three groups, each group's
+     instances all included (T6: any instance abandoned -> FAIL); remove T6 and H23 from Part B's unchanged list or say "unchanged text,
+     re-based on groups". Add a case: (t1) with the replugged slot's gone reason=abandon -> T6 FAIL.
+
+R-4  MAJOR  The at-once guard is not defined precisely enough to implement or to test.
+     Open points: (a) instants: read_s2.py :353-358 samples "alive" at each dev t0 with "t1 > t"; ties (a gone and a dev with the same
+     ms) and records out of seq order are not specified (use line order). (b) a dev record for a slot that is still in `cur` (no gone
+     between) overwrites cur[slot] in devices() :150-165 and leaves the old instance with t1=None forever, so it stays "alive" and the
+     guard fires falsely for the next group member. (c) it ignores enumerations without a dev record (the first 0079:181C): stated
+     nowhere. (d) "two of them ... are" does not say whether the guard also applies when only the keyboard and mouse groups clash
+     (a combo receiver, R-5). (e) the message names "<ids>" but the guard's scope (whole capture or only the three-at-once instant) is
+     not stated; reading it as the whole capture can FAIL a capture with a late stray device that does not touch the three.
+     Fix: define alive by (line, t) intervals [dev line, gone line) with ties by line; close an instance when its slot gets a new dev
+     record; state (c) and (e); add a case for (b).
+
+R-5  MINOR  Keyboard/mouse precedence and composite identities are undefined.
+     R7.2 says keyboard = "the identities with an if of 3/1/1", mouse = "... 3/1/2" as two independent sets; an identity with both (a
+     combo receiver) is in two groups and two groups come from one device, so "three groups" can never be reached or is reached by one
+     device counted twice. The code has a precedence (:375-377: 181c, then 3/1/1, then 3/1/2). Also the first rule line of the old text
+     ("0079:181C if present") is gone but U7 :408 and H24 :~463 still key on 0079:181c, which is stated (good).
+     Fix: "keyboard first, then mouse; an identity belongs to the first group that matches".
+
+R-6  MINOR  H34's W1 and `joy` share one variable; the delta says H34 is unchanged.
+     Evidence: read_s2.py :196 `joy = [d for d in inst if d["id"] == "0079:181c"]` feeds H32 (:200-225) and W1 (:271 "w1 = [d for d in joy
+     ...]"). Redefining joy for H32 (R7.5) changes H34's W1 from "the replugged 0079:181c" to the group's instances (on S2b: the 0738:2217
+     instance added, the replug kept). H34 stays CONFIRMED on S2b via the keyboard, but the delta's Part B ("H34, H35 unchanged") is
+     inaccurate and W1's reading (the joystick's pipe "after a correct enumeration", spec :961) should be decided: the group.
+     Fix: say W1 reads the group's instances; or keep a separate variable and say W1 stays on 0079:181c with the reason.
+
+R-7  MINOR  H32's new branch is only partly specified.
+     R7.5 gives the INFO text for "re-enumerated with its descriptor asked (rdlen=<n>)" but not its condition (nxt exists and its hid list has
+     an rdlen/skip-less record?) nor what happens when the group's first instance is on a port whose first enumeration belongs to
+     another device. "first enumeration on the port of the group's first instance" is also the first enumeration of that PORT, not of that
+     device. On S2b they coincide (#28); a dev-less first enumeration on another port than the first dev-bearing instance would be missed.
+     Fix: condition the new INFO on "the same-port next enumeration has a hid record with rdlen=<n>", and key the first enumeration by
+     (port, addr-record preceding the group's first dev record's slot) or state the S2b-only assumption.
+
+R-8  MINOR  Line anchors and text slips.
+     - H33's "same VID:PID" is usb_host.md :961 (the lines :959-962 are the H32-H35 item), not :960. Checked at 83996b55 and HEAD (the
+       file is identical between them).
+     - The test-authoring defect is read_s2.py :247 (want) and :249 (same), not :246 (:246 is `err = ...`).
+     - "T2 (:876-880)" and "T2's naming rule (:878-880)" are right (T2 starts :875; names :878-880); T3 :881-884, T4/T5 :885-888, T-READ2
+       :1221, Status line :4, the mutants table K30-K100 at :1465-:1545, "H32 :196-225" (:200-225, `joy` at :196): all correct.
+     - Section 8's --selftest sentence (:~939, "the reader's mutants K30-K33, ... K74") and the T-READ2 B7 line (:1294) must also name K102-K105
+       at Gate 3; the delta only says "section 12 gains these mutants".
+     - sha256 ae62532b...71d7a1 matches /home/francesco/projects/Aminds/logs/r0568_s2b_usbhost.log.
+
+R-9  MAJOR  The new cases and mutants do not kill a regression to revision 6's rule on every path, nor the risks above.
+     - K102 is killed by (t1): yes (T4 FAIL, as in s2b_reader_output.txt:11-12).
+     - K103 "T3 counting from one identity only": T3 passes in both readings on (t1) (14,354 > 0 either way); it is killed only if the case
+       asserts the exact printed sum. Require "joystick 57801" in (t1)'s expected rows, and for the opposite variant (0079 only) (t2).
+     - K104 killed by (t4) - but (t4) contradicts the existing non-boot-mouse case (R-1).
+     - K105 killed by (t1). Fine.
+     - Not killed by anything: T6 over groups (R-3); a T5 satisfied by a keyboard/mouse replug (add (t5): after the joystick's unplug the
+       MOUSE is replugged, joystick not -> T5 FAIL); the non-boot-mouse swallowing (R-1; keep the existing case and add it to the list
+       of cases that must stay PASS, with (b) "mouse non-boot + joystick re-enumeration" combined); H32's port selection (R-7); the guard's
+       slot-reuse false fire (R-4(b)); H33 INFO must also be shown to stay REFUTED when no dev/addr follows (existing (m) variant is on
+       a capture whose first enumeration has a dev record, so it does not reach want=None).
+     - (t1)'s "S2 VERDICT PASS" is the very result the rule was changed after seeing; it is a regression of the fix, not an independent
+       check. (t4)/(t5) negatives are the independent part and must be non-optional.
+     Fix: add (t5) mouse-replug, (t6) non-boot mouse + the S2b joystick (T2 PASS), (t7) the slot-reuse guard case, (t8) the abandoned
+     replug (T6 FAIL), (t9) H33 REFUTED with want=None and no addr; K106 T6 over three identities, K107 guard that fires on non-boot mouse
+     (i.e. the exclusion grouping), K108 T5 accepting a keyboard/mouse instance.
+
+R-10 MINOR  Honesty about "rule changed after seeing the result" is mostly handled, with gaps.
+     Handled: the FAIL read under revision 6 stays in s2b_record.md (delta lines 20, 82); no sitting repeated; S2b's records are the same log
+     (sha256 given); S2's rows unchanged (checked). Gaps: (i) R-2: T3/T5 are widened and the text says they are not; (ii) a fix that only
+     fits S2b is validated by a test built from S2b ((t1)), so the independent evidence is the negatives (R-9); (iii) the delta does not
+     require the re-read output to print each group's identities and the "joystick = ... by his statement" basis, so the revision-7 verdict
+     line would look like a clean PASS. Fix: the re-read (s2b_reader_output_rev7.txt) must print "S2 VERDICT PASS under revision 7 (revision 6
+     read FAIL (T4, T5): the joystick named by lineage; see usb_host_rev7_delta.txt)" or the like, and s2b_record.md keeps both lines.
+
+VERDICT: BLOCKED
+R-1 is a regression on an existing, spec-listed case (:1221 "a mouse that is not a boot mouse (T2 PASS)") and makes (t4) contradict it;
+the grouping rule must be redefined by lineage and re-reviewed. R-2, R-3, R-4, R-9 are MAJOR and must be fixed in the same revision.
+The S2b walk itself passes (T2-T6, H22, H33 INFO), and the diagnosis of H33's defect (:247-249) is correct.
